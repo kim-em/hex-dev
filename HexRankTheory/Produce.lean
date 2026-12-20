@@ -50,7 +50,7 @@ theorem Inv.identity {A : Matrix (Fin n) (Fin m) R} {S : Hex.Matrix.ReducedForm 
 
 omit [DecidableEq R] in
 /-- The pivot rows of a state are distinct. -/
-theorem Inv.rows_injective [IsDomain R] {A : Matrix (Fin n) (Fin m) R} {t : Nat}
+theorem Inv.rows_injective {A : Matrix (Fin n) (Fin m) R} {t : Nat}
     {S : Hex.Matrix.ReducedForm R n m} (hS : Inv A t S) :
     Function.Injective S.profile.rows.get := by
   intro a b hab

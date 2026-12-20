@@ -409,8 +409,7 @@ theorem next_sign : next.signPoly nextQuery = 1 := by
     (Element.denote_inv (fun q : Rat => (q : ℝ))
       (fun _ => Rat.cast_eq_zero) (by simp) (fun _ _ => Rat.cast_add _ _)
       (fun _ _ => Rat.cast_sub _ _) (fun _ _ => Rat.cast_mul _ _)
-      (fun _ => by simp) rational_sign (fun _ => Rat.cast_neg _) (fun _ => Rat.cast_inv _)
-      (fun _ _ => Rat.cast_div _ _)) nextQuery signs
+      (fun _ => by simp) rational_sign (fun _ => Rat.cast_neg _) (fun _ => Rat.cast_inv _)) nextQuery signs
   simpa [signs, SelectedSigns.value] using h
 
 @[expose] def nextLiteral : Element next :=

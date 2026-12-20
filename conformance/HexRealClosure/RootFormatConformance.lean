@@ -10,6 +10,11 @@ public import HexSignDet.Codec.Bytes
 
 public section
 
+/-!
+Emitter for the `real_closure_root_format` oracle (`hexrealclosure_root_format_conformance`):
+serialized roots in their original predecessor, with rejected packets.
+-/
+
 open Hex Hex.RealClosure Hex.RealClosure.Tower
 open Hex.SignDet.Codec (Json)
 

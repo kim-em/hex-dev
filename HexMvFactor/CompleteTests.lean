@@ -153,6 +153,16 @@ private def noHugeImage : Config :=
         checkComplete subject answer.raw
   | .error _ => false
 
+/- Factors found over the occurring variables are certified at full arity. -/
+#guard
+  let a : MvPoly 4 Int Mono.lex := X 1
+  let b : MvPoly 4 Int Mono.lex := X 3
+  let subject := (a - b) * (a * b + 1)
+  match complete? subject with
+  | .ok answer =>
+      answer.raw.decomp.factors.length == 2 && checkComplete subject answer.raw
+  | .error _ => false
+
 /- At seed one the factorizer first sees the irreducible `x^4 + 1` image.
    Its advanced state makes certificate scouting stop at the reducible
    `x^4 - 1` image, so this exercises `completeWith`'s real fallback. -/

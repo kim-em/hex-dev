@@ -83,15 +83,45 @@ private def repeatedRoute : Bool :=
 
 #guard repeatedRoute
 
+/- Absent variables are dropped before the search: the factors found over
+   the occurring variables are carried back, renormalized for the caller's
+   order, and checked against the input. -/
+private abbrev P4 := MvPoly 4 Int Mono.lex
+private abbrev G4 := MvPoly 4 Int Mono.grlex
+
+private def compressedRoute : Bool :=
+  let a : P4 := X 1
+  let b : P4 := X 3
+  let subject := (a - b) * (a * b + 1) ^ 2 * (b + 2)
+  match factor? subject with
+  | .ok answer =>
+      answer.raw.factors.length == 3 && checkDecomp subject answer.raw &&
+        answer.raw.factors.all fun entry => entry.factor.vars ⊆ [1, 3]
+  | .error _ => false
+
+#guard compressedRoute
+
+private def compressedOrder : Bool :=
+  let a : G4 := X 0
+  let b : G4 := X 2
+  let subject := (a - b ^ 2) * (1 - a * b)
+  match factor? subject with
+  | .ok answer =>
+      answer.raw.factors.length == 2 && checkDecomp subject answer.raw
+  | .error _ => false
+
+#guard compressedOrder
+
 /- A zero point budget remains a point failure, carries an independently
    checked coarse decomposition, and does no shell work or RNG advancement. -/
 private def noPoints : Config :=
   { Config.default with
     rand := Rand.ofSeed 91
-    pointFuel := 0 }
+    pointFuel := 0
+    primePoints := 0 }
 
 #guard
-  let subject := ux + 1
+  let subject : P1 := ux ^ 2 + 1
   match factorWith noPoints subject with
   | .ok _ => false
   | .error stoppedAnswer =>
@@ -119,15 +149,16 @@ private def oneOrigin : Config :=
   { Config.default with
     rand := Rand.ofSeed 73
     pointFuel := 1
-    pointShell := 0 }
+    pointShell := 0
+    primePoints := 0 }
 
-/- The multiplicity-one component succeeds at the origin; the later
+/- The multiplicity-one component is degree one and needs no point; the later
    multiplicity-two component has the nonsquarefree image `x^2` and stops.
    The checked partial keeps the earlier factor and only leaves the stopped
    component coarse. -/
 #guard
   let first := x + 1
-  let later := x ^ 2 + y
+  let later := x ^ 2 + y ^ 2
   let subject := first * later ^ 2
   match factorWith oneOrigin subject with
   | .ok _ => false
@@ -142,8 +173,84 @@ private def oneOrigin : Config :=
           entry.factor == later && entry.multiplicity == 2) &&
         checkDecomp subject stoppedAnswer.found.raw
 
+/- A stopped search over the occurring variables carries back its reason,
+   its generator state and its checked partial answer: the same subject in
+   coordinates 1 and 3 of four stops exactly as it does in two. -/
+#guard
+  let a : P4 := X 1
+  let b : P4 := X 3
+  let wide := (a + 1) * (a ^ 2 + b ^ 2) ^ 2
+  let narrow := (x + 1) * (x ^ 2 + y ^ 2) ^ 2
+  match factorWith oneOrigin wide, factorWith oneOrigin narrow with
+  | .error w, .error c =>
+      (match (w.reason : Failure 4 Mono.lex) with
+       | .point _ (some .notSquarefree) => true
+       | _ => false) &&
+        w.rand == c.rand &&
+        w.found.raw.factors.map (·.multiplicity) ==
+          c.found.raw.factors.map (·.multiplicity) &&
+        w.found.raw.factors.all (fun entry => entry.factor.vars ⊆ [1, 3]) &&
+        checkDecomp wide w.found.raw
+  | _, _ => false
+
+/- A monomial keeps the structural route at full arity. -/
+#guard
+  let subject : P4 := X 1 ^ 2 * X 3
+  match factor? subject with
+  | .ok answer =>
+      answer.raw.factors.map (·.factor) == [X 1, X 3] &&
+        checkDecomp subject answer.raw
+  | .error _ => false
+
 /- Regardless of bounded-search outcome, both arms expose only data tied to
    the original subject by `checkDecomp`. -/
 #guard accepted ((C 2 * y * x + 1) * (C 3 * x + y))
+
+/- Recombination: with the shells alone, every scouted image of this product
+   of three irreducible quadratics has extra factors, so only grouped
+   recombination assembles them; prime coordinates give exactly three
+   images. -/
+private def recombinationThree : P2 :=
+  (x ^ 2 - (y ^ 3 - y) * x - 1) * (x ^ 2 - C 2 * (y ^ 2 - 4) * x - 4) *
+    (x ^ 2 - C 3 * (y ^ 2 - 1) * x - 9)
+
+#guard [Config.default, { Config.default with primePoints := 0 }].all fun cfg =>
+  match factorWith cfg recombinationThree with
+  | .ok (answer, _) =>
+      answer.raw.factors.length == 3 && checkDecomp recombinationThree answer.raw
+  | .error _ => false
+
+/- An irreducible target none of whose small-point images is irreducible:
+   the shell probes split into degrees `[4, 4]` and `[2, 1, 1, 4]` in `x₂`.
+   A prime-coordinate image is irreducible, which settles the target
+   without a recombination lift. -/
+private def twoSplit : MvPoly 4 Int Mono.lex := MvPoly.ofTerms [
+    (#v[0, 0, 0, 4], 16),
+    (#v[0, 0, 0, 6], -8),
+    (#v[0, 0, 0, 8], 1),
+    (#v[0, 0, 2, 4], -32),
+    (#v[0, 0, 2, 6], 4),
+    (#v[0, 0, 4, 2], -40),
+    (#v[0, 0, 4, 4], 6),
+    (#v[0, 0, 6, 0], -16),
+    (#v[0, 0, 6, 2], 4),
+    (#v[0, 0, 8, 0], 1),
+    (#v[0, 2, 2, 4], 16),
+    (#v[0, 2, 4, 2], 32),
+    (#v[0, 2, 6, 0], 16),
+    (#v[1, 0, 1, 4], 32),
+    (#v[1, 0, 1, 6], -8),
+    (#v[1, 0, 3, 2], 32),
+    (#v[1, 0, 3, 4], -24),
+    (#v[1, 0, 5, 2], -24),
+    (#v[1, 0, 7, 0], -8),
+    (#v[2, 0, 2, 4], 16),
+    (#v[2, 0, 4, 2], 32),
+    (#v[2, 0, 6, 0], 16)]
+
+#guard
+  match factor? twoSplit with
+  | .ok answer => answer.raw.factors.length == 1 && checkDecomp twoSplit answer.raw
+  | .error _ => false
 
 end Hex.MvFactor

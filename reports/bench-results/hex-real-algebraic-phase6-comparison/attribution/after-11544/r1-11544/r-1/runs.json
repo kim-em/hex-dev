@@ -1,0 +1,122 @@
+[
+ {
+  "exit": 0,
+  "cpu": "111",
+  "load_start": [
+   105.68,
+   76.47,
+   83.59
+  ],
+  "wall_seconds": 0.828,
+  "name": "Hex.RealAlgebraicBench.runSign",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "111",
+  "load_start": [
+   106.67,
+   77.16,
+   83.78
+  ],
+  "wall_seconds": 1.09,
+  "name": "Hex.RealAlgebraicBench.runSign",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "111",
+  "load_start": [
+   106.67,
+   77.16,
+   83.78
+  ],
+  "wall_seconds": 0.791,
+  "name": "Hex.RealAlgebraicBench.runSign",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "111",
+  "load_start": [
+   106.67,
+   77.16,
+   83.78
+  ],
+  "wall_seconds": 0.809,
+  "name": "Hex.RealAlgebraicBench.runSign",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "111",
+  "load_start": [
+   106.67,
+   77.16,
+   83.78
+  ],
+  "wall_seconds": 0.779,
+  "name": "Hex.RealAlgebraicBench.runSign",
+  "block": 2,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-2-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "111",
+  "load_start": [
+   106.67,
+   77.16,
+   83.78
+  ],
+  "wall_seconds": 0.805,
+  "name": "Hex.RealAlgebraicBench.runSign",
+  "block": 2,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-2-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "111",
+  "load_start": [
+   106.67,
+   77.16,
+   83.78
+  ],
+  "wall_seconds": 0.797,
+  "name": "Hex.RealAlgebraicBench.runSign",
+  "block": 3,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-3-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "111",
+  "load_start": [
+   111.34,
+   78.62,
+   84.22
+  ],
+  "wall_seconds": 0.806,
+  "name": "Hex.RealAlgebraicBench.runSign",
+  "block": 3,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-3-baseline"
+ }
+]

@@ -17,6 +17,9 @@ public import HexResultant.BrownTraub
 public import HexResultant.Subresultant
 public import HexResultant.SubresultantExt
 public import HexResultant.Discriminant
+public import HexResultant.Collins
+public import HexResultant.Pscs
+public import HexResultant.PscsWith
 
 public section
 

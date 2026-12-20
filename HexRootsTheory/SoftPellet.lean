@@ -265,8 +265,8 @@ private theorem normalize_encloses (bits : Nat) (raw : Hex.GaussDyadic)
     (error : _root_.Dyadic) (z : ℂ)
     (h : complexL1 (z - GaussDyadic.toComplex raw) ≤ Dyadic.toReal error) :
     Encloses (Hex.CoeffBall.normalize bits raw error) z := by
-  let re := raw.1.roundDown (Hex.CoeffBall.sigPrec bits raw.1)
-  let im := raw.2.roundDown (Hex.CoeffBall.sigPrec bits raw.2)
+  let re := Hex.CoeffBall.truncate raw.1 (Hex.CoeffBall.sigPrec bits raw.1)
+  let im := Hex.CoeffBall.truncate raw.2 (Hex.CoeffBall.sigPrec bits raw.2)
   let displacement := Hex.Dyadic.abs (raw.1 - re) + Hex.Dyadic.abs (raw.2 - im)
   have hdisp : complexL1
       (GaussDyadic.toComplex raw - GaussDyadic.toComplex (re, im)) =

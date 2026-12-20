@@ -26,4 +26,4 @@ Hex.SturmBench.runSigns    expected complexity: n ^ 2    [warm cache]
       256  4/4     650.385 µs  631.661 µs  701.135 µs  10.682%
       512  4/4       2.947 ms    2.499 ms    3.688 ms  40.374%
     1_024  4/4      27.176 ms   25.281 ms   27.310 ms  7.466% 
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-signs-unchanged/results.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-signs-unchanged/results.json

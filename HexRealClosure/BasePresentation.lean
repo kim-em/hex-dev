@@ -11,6 +11,16 @@ import all HexRealClosure.BaseContext
 
 public section
 
+/-!
+# Positional encoding of real-constant chains
+
+`RealChain.encode` and `RealChain.decode` are mutually inverse field embeddings between the carrier
+of a `RealChain` and the positional field `BaseTower` with one variable per registered constant,
+built level by level from `FieldEmbedding.rationalFunctions`. `RealChain.decode_encode` and
+`RealChain.encode_decode` prove the two compositions are identities. Variable reordering between
+chains (`RealChain.reorder?`) works through this encoding.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 variable {registry : Registry}

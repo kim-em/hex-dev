@@ -1,0 +1,62 @@
+[
+ {
+  "exit": 0,
+  "cpu": "105",
+  "load_start": [
+   97.66,
+   128.93,
+   117.54
+  ],
+  "wall_seconds": 35.154,
+  "name": "Hex.RankBench.runRowReduceLowRank2At64",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "105",
+  "load_start": [
+   91.85,
+   123.9,
+   116.27
+  ],
+  "wall_seconds": 39.76,
+  "name": "Hex.RankBench.runRowReduceLowRank2At64",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "105",
+  "load_start": [
+   88.41,
+   119.48,
+   115.07
+  ],
+  "wall_seconds": 32.189,
+  "name": "Hex.RankBench.runRowReduceLowRank2At64",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "105",
+  "load_start": [
+   86.4,
+   115.56,
+   113.92
+  ],
+  "wall_seconds": 23.408,
+  "name": "Hex.RankBench.runRowReduceLowRank2At64",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ }
+]

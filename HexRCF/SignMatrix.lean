@@ -54,7 +54,7 @@ real-polynomial evaluation. -/
 theorem evalSign_spec (p : ZPoly) (x : Dyadic) :
     SignType.sign (((evalSign p x).toInt : Int) : ℝ) =
       SignType.sign ((toPolyℝ p).eval (HexRealRootsTheory.Dyadic.toReal x)) := by
-  rw [evalSign, Sign.ofInt_spec, ← toReal_evalDyadic]
+  rw [evalSign, signAt_eq, Sign.ofInt_spec, ← toReal_evalDyadic]
   exact sign_dyadicSign _
 
 /-- A polynomial whose executable degree is not positive is constant after
@@ -462,6 +462,17 @@ theorem evalSigns_spec {formula : Formula} {signOf : ZPoly → Option Sign}
         simp_all only [Bool.not_false, Bool.not_true, Bool.false_or,
           Bool.true_or, Bool.false_eq_true, eq_self, Formula.toProp,
           false_iff, true_iff] <;> simp
+  | iff φ ψ ihφ ihψ =>
+      obtain ⟨left, hleft, hleftSound⟩ := ihφ (by
+        intro p hp
+        exact hlookup p (by simp [Formula.polys, hp]))
+      obtain ⟨right, hright, hrightSound⟩ := ihψ (by
+        intro p hp
+        exact hlookup p (by simp [Formula.polys, hp]))
+      refine ⟨left == right, by simp [evalSigns, hleft, hright], ?_⟩
+      cases left <;> cases right <;>
+        simp_all only [Bool.false_eq_true, eq_self, Formula.toProp,
+          false_iff, true_iff] <;> simp
 
 /-- Successful true formula evaluation is equivalent to the reflected
 semantics at the point. -/
@@ -527,7 +538,7 @@ theorem evalCell_spec {sentence : Sentence} {carrier : CarrierCert}
       have hfind := findSign?_of_build hentries (mem_dedupPolys.mpr hp)
       rw [hsign] at hfind
       exact ⟨sign, hfind, hsound sample hsample⟩)
-  refine ⟨value, by simp [evalCell?, commonPolys, hentries, hvalue], ?_⟩
+  refine ⟨value, by simp [evalCell?, evalCellWith?, commonPolys, hentries, hvalue], ?_⟩
   intro x hx
   have hformula := Formula.evalSigns_eq_true_iff
     (formula := sentence.formula)

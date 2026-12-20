@@ -7,28 +7,42 @@ with spec-driven development.
 `hex-mv-hensel` implements checked multivariate Hensel lifting over the
 integers. It translates an evaluation point to the origin, solves the
 univariate partial-fraction equation, introduces the remaining variables one
-at a time, and independently checks the reconstructed factor tuple.
+at a time, and independently checks the reconstructed factor tuple. It
+builds on [`hex-mv-gcd`](https://github.com/kim-em/hex-dev/tree/main/HexMvGcd) and
+[`hex-poly-z`](https://github.com/leanprover/hex-poly-z). See
+[`hex-mv-hensel-theory`](https://github.com/kim-em/hex-dev/tree/main/HexMvHenselTheory)
+for the correspondence with Mathlib.
 
 # Quickstart
 
-Add to your `lakefile.toml`:
+`hex-mv-hensel` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexMvHensel`.
 
-```toml
-[[require]]
-name = "hex-mv-hensel"
-git = "https://github.com/leanprover/hex-mv-hensel.git"
-rev = "main"
-```
+The example lifts the images `x + 2` and `x + 1` of `(x + y) * (x + 1)` at
+`y = 2` back to the two bivariate factors.
 
 ```lean
 import HexMvHensel
 
 open Hex Hex.MvHensel Hex.MvPoly
 
--- Build `Input` from a target, its univariate images, prescribed leading
--- coefficients, and a partial-fraction witness, then run:
--- #eval lift input
--- #eval liftWith Config.default input
+def p5 : ZMod64.Prime :=
+  { m := 5, bounds := { pPos := by omega, pLtR := by decide }
+    prime := Hex.Nat.isPrimeTrial_isPrime (by decide) }
+abbrev P := MvPoly 2 Int Mono.lex
+def x : P := X 0
+def y : P := X 1
+
+def input : Input 1 Mono.lex Mono.lex :=
+  { setup := { main := 0, point := fun _ => 2, prime := p5, exponent := 1 }
+    target := (x + y) * (x + 1)
+    images := [DensePoly.ofCoeffs #[2, 1], DensePoly.ofCoeffs #[1, 1]]
+    leading := [1, 1]
+    witness := [-1, 1] }
+
+#eval valid input
+#eval (lift input).toOption.map (·.factors.map termsList)
 ```
 
 # Functionality
@@ -52,6 +66,9 @@ bound and uniqueness of compatible lift tuples.
 ```lean
 theorem lift_checks {inp : Input n cmp cmp'} {cert : Cert n cmp}
     (h : lift inp = .ok cert) : check inp cert = true
+
+theorem check_sound {inp : Input n cmp cmp'} {cert : Cert n cmp}
+    (h : check inp cert = true) : IsLiftOf inp cert.factors
 ```
 
 The computational library is Mathlib-free. Algebraic correspondence and
@@ -60,6 +77,6 @@ UFD-facing consequences belong in its theory companion package.
 # Contributing
 
 Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
-monorepo, not in this published mirror. Contributions are welcome as pull
-requests to the `SPEC/` directory: describe the behaviour you want, and
-leave the implementation to the maintainer.
+monorepo. Contributions are welcome as pull requests to the `SPEC/` directory:
+describe the behaviour you want, and leave the implementation to the
+maintainer.

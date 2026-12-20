@@ -11,6 +11,7 @@ public import HexGFqTheory.GF2q
 public import HexGFqTheory.Subfield
 public import HexGFqTheory.Embeddings
 public import HexGFqTheory.Primitivity
+public import HexGFqTheory.Minimality
 
 public section
 
@@ -23,4 +24,7 @@ representation choice stays explicit.  This module packages the existing
 `HexGF2Theory` packed-to-generic ring equivalence as the public
 equivalence between the optimized binary Conway field and the generic Conway
 field.
+
+`HexGFqTheory.Minimality` proves that every committed entry is the Conway
+polynomial, including lexicographic minimality (`isConway_p_n`).
 -/

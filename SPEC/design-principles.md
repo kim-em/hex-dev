@@ -35,6 +35,14 @@
    bridge, transported along the equivalence so the operations stay the
    executable ones.
 
+   [cslib](https://github.com/leanprover/cslib) is admitted as a second
+   external dependency, for operation-count proofs. cslib depends on Mathlib,
+   so a computational library never imports it. A `*-theory` companion may
+   import cslib as well as Mathlib and prove operation-count theorems for
+   definitions in its computational library.
+   [hex-poly-fast-theory](../HexPolyFastTheory/SPEC/hex-poly-fast-theory.md)
+   is the first such companion.
+
 3. **Performant by default.** Dense array-backed representations, `UInt64`
    coefficients for `F_p`, Barrett/Montgomery reduction for modular
    arithmetic. New GMP `@[extern]` primitives where Lean's runtime

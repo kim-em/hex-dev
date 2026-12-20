@@ -1,0 +1,14 @@
+diff --git a/lakefile.lean b/lakefile.lean
+index 2cfaaf6324..c93b8bf6fa 100644
+--- a/lakefile.lean
++++ b/lakefile.lean
+@@ -3664,3 +3664,9 @@ lean_exe hexcad_bench where
+ lean_exe hexcoverings_bench where
+   srcDir := "bench"
+   root := `HexCoverings.Bench
++
++-- Paired timing harness for the compiled subresultant routes (measurement only).
++-- ci: none
++lean_exe hexcoverings_det_twin_time where
++  srcDir := "conformance"
++  root := `HexCoverings.DetTwinTime

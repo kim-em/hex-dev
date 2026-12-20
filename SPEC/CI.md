@@ -34,6 +34,12 @@ useful (currently the consolidated `ci.yml`).
 Other triggers (`schedule:`, `repository_dispatch:`, `release:`,
 `merge_group:`) are case-by-case; they must be documented in the
 workflow file with a comment explaining why they're justified.
+`ci.yml` has one daily `schedule:` run on `main`, the nightly tier of
+§ Tiers. It holds the checks taken off every pull request and `main` push
+to keep their latency down (the unfiltered bench verify with the ECM
+factor-policy replay, and HexManual), so they still run at least daily
+on the default branch. It is one run per day on one runner, outside the
+pull-request queue, and it saves no caches.
 `merge_group:` is **not** in use on this repo: GitHub's merge queue
 is unavailable on the personal-account plan that owns the repo, so
 adding a `merge_group:` trigger would just be dead configuration.
@@ -58,6 +64,61 @@ runs that will all eventually pick up runners — pure waste.
 flip it to `false` without a documented reason. Conformance "almost
 finished" on a now-superseded commit is not worth keeping.
 
+`ci.yml` documents three deviations.
+
+- It cancels in progress only for pull requests: a `main` run must finish to
+  save the build cache and publish the Lake artifact cache, and merges arrive
+  faster than a cold build.
+- Every `main` push gets its own group (`<workflow>-main-<run id>`). A group
+  keeps only its newest pending run, so with one shared `main` group each
+  merge replaced the pending run, the replacement went to the back of the
+  hosted queue behind every pull request, and `main` almost never ran or saved
+  the cache. With one group per push, each `main` run keeps its place in the
+  queue, and the main-push guard below makes the redundant ones cheap.
+- Scheduled and dispatched runs use their own groups
+  (`<workflow>-schedule-<ref>`, `<workflow>-workflow_dispatch-<ref>`), so a
+  nightly run neither displaces a pending dispatch nor is displaced by one.
+
+### Main-push guard
+
+The first step of a `main` push run, before checkout, reads the current tip of
+`main` through the GitHub API (read-only `actions` and `contents`
+permissions). It exits green, with every later step skipped, only if another
+`ci.yml` push run on `main`, in progress or successful, is building or has
+built a commit that contains that tip (the GitHub compare API reports
+`identical` or `ahead`). Runs the guard skipped are green but built nothing,
+so a successful run counts only if its library build step succeeded.
+
+Otherwise the run records the tip at once as an artifact named
+`main-building-<sha>`, which the API lists while the run is still in progress,
+checks the tip out, and builds, tests, saves and publishes that commit, not the
+one that triggered it: the cache keys, the Lake artifact-cache revision (the
+checked-out `HEAD`), the Conway provenance and every other commit-derived
+record use it. Runs without the artifact, from before the guard, count as
+building their triggering commit. The job summary records both the
+triggering and the built commit. API errors never skip a run: they fall
+through to a build of the tip, or of the triggering commit if the tip cannot be
+read. Other events build `github.sha` as before.
+
+Because a run skips only when the tip it would build is already covered, the
+newest commit on `main` is always built by some run.
+
+Races, all benign:
+
+- Two `main` runs starting together can both build, since the in-progress
+  check is best-effort. Their snapshot keys carry the run ID, so both saves
+  succeed as separate entries; the dependency-object key is shared, and the
+  second save of an existing key is refused by `actions/cache` with a warning,
+  not overwritten. Publishing the same revision twice uploads identical
+  content-addressed artifacts.
+- The tip can move after the guard reads it. The run builds the commit it
+  checked out; the newer push has its own queued run.
+- A revert is an ordinary new commit on `main`: it descends from what it
+  reverts, so no earlier success covers it and it is built.
+- Between a run's guard and its artifact upload there are a few seconds in
+  which a second run sees it building only its triggering commit. The second
+  run may then build too, which is the acceptable duplicate above.
+
 ## Job-count budget
 
 **Each workflow runs in exactly one ubuntu job, and the project uses
@@ -75,14 +136,16 @@ Concretely:
   libraries, the bench exes, the conformance `#guard` drivers, and the
   emit-fixture exes — including the `HexBerlekampZassenhausTheory`
   bridge required by integer-factorization correctness — followed by a
-  separate memory-bounded `lake build HexManual` when manual or library Lean
-  inputs changed, and on every non-pull-request run). On pushes to `main` and on
-  pull requests touching `HexConway/`, `HexConway.lean`, `HexGFq/`,
-  `HexGFq.lean`, `HexGFqTheory/`, `HexGFqTheory.lean`, `scripts/conway/`, or
-  `HexConway/SPEC/`, Conway and its companion first warm external imports, then
-  clean their restored outputs and measure their initial builds; the remaining
-  targets reuse those outputs. Other pull requests skip this supplementary
-  timing observation and proceed directly to the shared build. These hosted
+  separate memory-bounded `lake build HexManual` on the tiers that build the
+  manual, see § Tiers). The conformance build
+  is memory-scheduled: the few conformance modules measured above 6 GiB of
+  peak memory are checked one at a time after their imports, and the rest
+  build two Lake jobs at a time; see the comment in `ci.yml` for the
+  measured figures. On pushes to `main`, and on manual dispatches with the
+  `conway_rebuild` input, Conway and its companion first warm external
+  imports, then clean their restored outputs and measure their initial builds;
+  the remaining targets reuse those outputs. Pull requests skip this
+  supplementary timing observation and proceed directly to the shared build. These hosted
   observations use explicit resource limits and do not enforce the
   designated-machine Conway ceiling. It then runs the two
   independent verification tails concurrently as `background:` steps: the
@@ -90,31 +153,48 @@ Concretely:
   [SPEC/benchmarking.md §CI integration](benchmarking.md), and the
   conformance/oracle suite (FLINT, PARI, Conway) with the BZ gates. A
   `wait-all:` joins them and a fail-closed sentinel step fails the job
-  unless both tails signalled success. The oracle tail sets
+  unless every tail the tier runs signalled success. The oracle tail sets
   `HEX_REQUIRE_ORACLES=1`, so a missing FLINT, PARI, or Conway Python package
-  is a hard failure rather than a successful `SKIP`.
+  is a hard failure rather than a successful `SKIP`. While bench verify,
+  which has a wallclock cap, is still running, the oracle tail uses half the
+  runner's CPUs (at least one worker); when bench verify exits, for any
+  reason, it widens to one worker per CPU for the remaining tuples.
   **Bench verify runs on ubuntu**: per
   [SPEC/benchmarking.md §CI integration](benchmarking.md), `verify` is a
   smoke gate (does the bench module compile and run?), not a timing
   measurement; timing-relevant runs are collected manually on the shared host.
 
-  On pull requests, these two verification tails are scoped to the libraries
-  that own changed source, bench, conformance, fixture, or oracle paths. The
-  classifier uses `libraries.yml` ownership and the pull request's diff against
-  its merge base; changes to shared infrastructure and unclassified non-documentation
-  paths select every library. It reports both the selected library names and the
-  paths that caused the selection. Manual paths (`HexManual.lean` and
+  On pull requests, the verification work is scoped by the libraries that
+  own changed source, bench, conformance, fixture, oracle, or single-library
+  script paths. The classifier
+  (`scripts/ci/classify_changed_libraries.py`) uses `libraries.yml`
+  ownership and the pull request's diff against its merge base. A script
+  named after one library is owned by it: `scripts/ci/check_<lib>_*` (for
+  example `check_groebner_matrix.py`) and `scripts/bench/[test_]<lib>_*`
+  (for example `sign_det_joint.py`), matched by the longest library name the
+  script name starts with. Changes to shared infrastructure (`Hex/`, the rest
+  of `scripts/ci/` and `.github/`, Lake configuration, common oracle helpers,
+  bench scripts named after no library) and unclassified non-documentation
+  paths select every library. It reports both the selected library names and
+  the paths that caused the selection. Manual paths (`HexManual.lean` and
   `HexManual/**`) do not select libraries or widen a mixed change's filter.
-  This is deliberately an owner-only filter:
-  dependents are not added, so a change to `HexPoly` runs only `HexPoly`'s oracle
-  and bench verify. If an owning library has no oracle tuple or bench executable,
-  that verification tail has no per-library work for the change; downstream
-  coverage remains deferred to `main` by design.
-  The full conformance target set still builds before the tails, so this does
-  not weaken compile coverage. Pushes to `main` and manual runs leave the
-  filter empty and run every oracle, library-specific gate, and bench verify.
-  The oracle log records wall time for each tuple, and the bench log records
-  wall time for each executable.
+  The classifier produces two scopes:
+  - the **owner scope** (`library_filter`): the owning libraries only. It
+    scopes bench verify and the slower library-specific script tests in the
+    lint steps, so a change to `HexPoly` runs only `HexPoly`'s bench.
+  - the **downstream scope** (`oracle_filter`): the owners plus every
+    library that transitively depends on one of them through `libraries.yml`
+    `deps`. It scopes the conformance/oracle tail, the library-specific
+    conformance builds and gates, and the retained Sturm regression checks,
+    so a `HexPoly` change also runs the oracle tuples of its consumers.
+
+  If an owning library has no oracle tuple or bench executable, that tail has
+  no per-library work for the change. The full conformance target set still
+  builds before the tails, so this does not weaken compile coverage. Every
+  other tier leaves both scopes empty and runs every oracle,
+  library-specific gate, and bench verify, subject to § Tiers. The oracle
+  log records wall time for each tuple, and the bench log records wall time
+  for each executable.
 - Conformance used to be a second workflow (`conformance.yml`). It was
   folded into this job because a separate workflow re-elaborated the
   entire hex graph on a second runner — pure duplicated compute. Sharing
@@ -123,6 +203,73 @@ Concretely:
 - Future work: extend this one job. If a second runner is genuinely
   needed (e.g. a macOS dyld cross-check — not currently present), state
   the reason in a workflow-level comment.
+
+### Tiers
+
+What the single `build` job runs depends on the event. The classify step at
+the top of `ci.yml` decides the tier and its optional work and records them
+in the job summary; later steps test those outputs with `if:` conditions or
+shell guards. Tiers never add a job, a matrix entry, or a workflow; the
+required context stays `build` (§ Branch protection).
+
+- **Pull request.** The aim is about 15 minutes with a warm cache.
+  - All structural lints and Python unit tests, except that the report scan
+    (`scripts/ci/check_bench_records.py --base`) reads only the report files
+    the change adds or modifies, and the slower library-specific script tests
+    (HexSignDet's `scripts/bench/test_sign_det_*`, HexIntFactor's Phase-4
+    and core-telemetry tests) run only when their library is in the owner
+    scope.
+  - The library and bench-exe build, the conformance `#guard` modules and
+    emit-fixture targets, the Conway generation checks, and the
+    `HexRealClosure/verify.py` and `verify_algebraic.py` selected-root oracles
+    (a few seconds), and a compile of the rcf usefulness harness's Lean
+    templates (`scripts/bench/rcf_usefulness/lean`, about 35 s), which import
+    the tactic libraries and are built by no target.
+  - HexManual only when `HexManual.lean`, `HexManual/**`, `lakefile.lean`,
+    `lake-manifest.json` or `lean-toolchain` changes, or when the diff is
+    unreadable, empty, or not against a merge commit. A library change that
+    breaks the manual surfaces on `main`, in the nightly run, or in the
+    Pages deploy. The exception is the rcf chapters (`HexRealTactic`,
+    `RealTacticLanguage`, `HexVirtualSubst`, `HexCoverings`, `HexCAD`), which
+    pin the messages of the rcf tactics: a change to a `.lean` file of
+    `HexRealTactic`, `HexRealFormula*`, `HexVirtualSubst*`, `HexCoverings*`,
+    `HexCAD*`, `HexRCF*`, `HexRealCoefficients*` or `adapters/HexRCF` that does not build the manual
+    builds those five chapter modules.
+  - Bench verify in the owner scope, without the ECM factor-policy replay
+    (`scripts/ci/check_primality_factor_replay.py`, about 3 minutes). The
+    replay runs when the change touches `HexPrimality*`, `bench/HexPrimality*`,
+    `reports/primality/**`, the replay checker or `scripts/bench/primality_*`,
+    or when the diff cannot be read.
+  - The oracle tail in the downstream scope, without the two long HexGroebner
+    tuples (`hexgroebner_emit_f4`, which also holds the archived F4
+    measurement-evidence replays, and `hexgroebner_emit_fixtures`; together
+    about 40 minutes), skipped through `HEX_ORACLE_SKIP_EMITS`; their
+    executables are still built. The other HexGroebner tuples still run.
+  - No PARI or native ECPP cross-checks (`check_intfactor_pari.py --large`,
+    `check_ecpp_pari.py`, `check_ecpp_native.py`, `check_ecpp_auto.py`), no
+    Conway rebuild measurement, no cache saves.
+- **`main` push.** Everything a pull request runs, unscoped, plus: the two
+  HexGroebner tuples, the PARI and ECPP cross-checks, HexManual, the Conway
+  rebuild measurement, the build-cache and dependency-object saves
+  (§ Hex build cache), and the R2 Lake-cache publish after every gate
+  passes. Bench verify is unfiltered but skips the ECM replay.
+- **Nightly (`schedule:`, daily on `main`).** The build (as on `main`),
+  HexManual, and the unfiltered bench verify including the ECM
+  factor-policy replay. It runs no oracle tail and no PARI/ECPP
+  cross-checks (the `main` push of the same tree already did), measures
+  nothing, and saves and publishes no cache. The fail-closed gate requires
+  only the bench sentinel.
+- **Manual dispatch.** The `main` tier without cache saves or publishing.
+  Inputs opt into extra work: `groebner_evidence` replays the archived
+  HexGroebner F4 measurement evidence (the sparse, buffer, wide-prime, prime
+  and delayed reports under `reports/bench-results/`, deterministic
+  functions of the archives listed in `reports/bench-results/raw/MANIFEST.tsv`
+  (downloaded on demand), reports and checkers, so they run
+  only on request), `conway_rebuild` collects the Conway rebuild
+  measurement, and `nightly` runs the nightly tier instead.
+
+The docs-only and manual-only fast paths (§ Docs-only fast path) apply
+within the pull-request tier.
 
 ### Release consumer check
 
@@ -175,7 +322,12 @@ unit tests before that point (copyright headers, line counts, DAG,
 released manifest, manual split, `test_sync_released.py`, trust surface,
 Phase-4 and Phase-7 checks, conformance-matrix invariant) run on both
 paths; only the Mathlib-free bench lint, which reads Lean bench sources
-alone, is skipped.
+alone, is skipped. The report scan still reads every report the change
+adds or modifies.
+The DAG lint (`scripts/check_dag.py`) also walks the import closure of every
+Mathlib-free library and native carrier library. It rejects any module
+outside Lean core and the Mathlib-free Hex libraries, Batteries included, as
+[design-principles.md](design-principles.md) requires.
 
 The allowlist is deliberately simple and permissive; a missed edge case
 costs one slow-to-detect breakage on the next code PR, not a release:
@@ -183,33 +335,29 @@ costs one slow-to-detect breakage on the next code PR, not a release:
 - `**/*.md`, `SPEC/**`, `PLAN/**`, `docs/**`, `reports/**`,
   `libraries.yml`, `AGENTS.md`, `.claude/**`, `LICENSE`, `.gitignore`.
 
-`HexConway/SPEC/**` is the narrow exception: the Conway rebuild observation
-is collected when those files change, so such a pull request takes the full
-build path despite containing documentation only.
-
 A PR changing only `HexManual.lean`, `HexManual/**`, and documentation sets
 `manual_only=true`. It sets up Lean and restores caches, then runs
 `lake build HexManual`, which compiles the manual's imports as needed.
 It skips computational builds, benchmark verification, performance-figure
-checks, architecture experiments, and conformance/oracle runs. Manual imports
+checks, and conformance/oracle runs. Manual imports
 do not determine benchmark or oracle ownership. Mixed manual and library
 changes select verification using the library changes alone.
 
 Anything else (`lakefile.lean`, `lake-manifest.json`, `lean-toolchain`,
 `.github/**`, `scripts/**`, library `.lean` files, ...) makes the PR a full
-build. Pushes to `main` and workflow dispatches always build in full,
+build. Pushes to `main`, nightly runs and workflow dispatches always build in full,
 regardless of the changed files, so the Lake artifact cache publish only
 ever comes from a fully verified tree. The fast path is
 neither a second job nor a workflow-level `paths` filter: the required
 check stays the single `build` job and is reported green either way.
 
-Within the full-build path, `HexManual` runs for changes to `HexManual.lean`,
-`HexManual/**`, `lakefile.lean`, `lake-manifest.json`, `lean-toolchain`, and
-ordinary library `.lean` sources. It is skipped when the only non-documentation
-changes are under `bench/**`, `conformance/**`, or `Examples/**`, or affect CI
-automation and scripts without changing those inputs. A non-merge `HEAD`, an
-unreadable diff, or an empty diff fails closed and builds the manual. Every
-non-pull-request run also builds it unconditionally.
+Within the full-build path, `HexManual` runs only for changes to
+`HexManual.lean`, `HexManual/**`, `lakefile.lean`, `lake-manifest.json` and
+`lean-toolchain`; ordinary library `.lean` changes do not build it on a pull
+request, except that changes to the rcf libraries build the rcf chapters
+(§ Tiers). A non-merge `HEAD`, an unreadable diff, or an empty diff
+fails closed and builds the manual. Every non-pull-request run also builds it
+unconditionally.
 
 ### Polynomial-factorization performance artifacts
 
@@ -341,7 +489,7 @@ consumer builds that generated umbrella as well as ordinary per-library imports.
 against the `leanprover/hex` entry's `pins:` in
 `scripts/release/released.yml` and fails on drift, so publishing a new
 library updates this file rather than silently skipping it. The target is
-a `@[default_target] lean_lib` and is listed in `HEX_LIB_TARGETS`, so both
+a `@[default_target] lean_lib` tagged `lib` (see § Target lists), so both
 a bare local `lake build` and the single `build` job cover it.
 
 ## Mathlib cache is mandatory
@@ -382,23 +530,46 @@ content hash; restoring a stale cache is safe because Lake
 re-elaborates any module whose source has changed and reuses
 anything that hasn't.
 
-The key prefix MUST include runner OS, runner architecture, and the
-hash of `lean-toolchain` plus `lake-manifest.json`. Lake can reconcile
-ordinary Hex source changes, but artifacts from a different Lean
-toolchain or dependency graph are not useful enough to justify their
-download. The remaining key components are the commit SHA, the run ID and
-the run attempt; cache entries are immutable, so a rerun of the same commit
-needs its own key to save a more complete snapshot. Restore tries the
-commit's prefix first and then the dependency-scoped prefix.
+The key is layered: runner OS, runner architecture, the hash of
+`lean-toolchain`, the hash of `lake-manifest.json`, the built commit's SHA
+(the tip of `main` a `main` push checked out, § Main-push guard), the run
+ID and the run attempt. Cache entries are immutable, so a rerun of the same
+commit needs its own key to save a more complete snapshot. Restore tries, in
+order, the commit's prefix, the manifest's prefix and the toolchain's prefix,
+each time taking the newest matching entry.
+
+The toolchain prefix MUST be the coarsest restore key. Every Lake trace
+mixes in the Lean toolchain, so a snapshot from another toolchain would
+rebuild in full and is not worth its download. The manifest is only a
+preference, not a boundary, because restoring a snapshot built against
+other dependency pins is sound for the same reason a stale Hex snapshot is.
+Lake records in each module's trace the traces of its imports, and those of
+a dependency's modules hash that dependency's sources, so a pin change
+invalidates exactly the modules that transitively import a changed module
+and nothing else. A bump of a test-only package such as NautyFFI therefore
+rebuilds no Hex module, since none imports it, a TauCeti bump rebuilds the
+TauCeti modules that changed and their importers, and a Mathlib bump keeps
+the Mathlib-free computational libraries. Without the toolchain fallback any
+pin change, however narrow, would rebuild the whole graph, which comes close
+to GitHub's 6-hour job limit.
 
 Every `main` push that is not cancelled and whose restore step completed
-saves a snapshot as soon as its build steps end, before the verification
-steps, whether or not a build or later step failed. Every Pages deploy that is
+saves a snapshot as soon as its library, executable, conformance and manual
+builds end, before the verification steps, whether or not a build or later
+step failed. The key's commit, run and attempt components make every such
+save a fresh entry. Nightly runs and dispatches save nothing. Saving early
+matters because `main` runs are long and often
+superseded or queued; a snapshot that waited for the oracle suite would
+reach pull requests hours, and many commits, late. Every Pages deploy that is
 not cancelled also saves a snapshot once it has built the manual, so the next
-deploy rebuilds only what changed since the previous one. Restored oleans
-are safe for the same reason a stale cache is: Lake rebuilds every module
-whose inputs changed. Waiting for a fully green run would leave pull
-requests rebuilding everything merged since the last green `main`, which is
+deploy rebuilds only what changed since the previous one. Pages snapshots use
+their own `lake-manual` prefix and only the Pages workflow restores them: a
+Pages snapshot need not hold the conformance and bench modules,
+and since a deploy finishes long before the CI run of the same commit, a
+shared prefix would make it the newest match, so CI would restore it and
+rebuild every conformance module. Restored oleans are safe for the same
+reason a stale cache is: Lake rebuilds every module whose inputs changed.
+Waiting for a fully green run would leave pull requests rebuilding everything merged since the last green `main`, which is
 hours of work whenever `main` is red or verification is slow. Pull-request caches
 are scoped to that PR's merge ref and cannot seed another PR, while a
 cache saved on the default branch is available to pull requests. Saving
@@ -420,6 +591,22 @@ which Verso's precompiled modules need) in a separate entry keyed only on the
 runner and the `lean-toolchain` and `lake-manifest.json` hash, saved after a
 successful build when that key has no entry yet.
 
+`ci.yml` similarly caches the compiled native objects of the packages whose
+oleans and C sources come from `lake exe cache get` (Mathlib, Batteries, Aesop
+and the other Mathlib dependencies): the `*.c.o.*` files under their
+`.lake/build/ir` directories, with their Lake hash and trace files, excluding
+TauCeti, whose objects are in the project snapshot. Executables that import
+Mathlib link about 3,000 of these objects, and the upstream cache does not
+supply them. The entry is keyed on the runner and the `lean-toolchain` and
+`lake-manifest.json` hashes alone, falls back to the toolchain's newest
+entry when the manifest changes, and only a `main` push saves it, right after the
+conformance build, once all build steps so far have succeeded and when no
+entry exists for that key yet, so a partial set is never stored under the
+immutable key. It is about 200 MB
+uncompressed (about 30 MB compressed), so it does not displace the project
+snapshots. Lake still checks
+each restored object against its trace and recompiles any that do not match.
+
 Released mirrors may add TauCeti outputs with `dependency_caches` in the
 release manifest; the managed workflow checker
 requires identical restore and save paths for those packages' `lib/lean` and
@@ -435,6 +622,11 @@ may lose prerelease artifacts that remain present in the canonical release.
 The helper owns no whole-`.lake` cache; the explicit Hex cache below owns this
 policy and Mathlib's cache is managed separately. The public R2/Lake artifact
 cache is a fallback only when the GitHub cache has no compatible match.
+Lake fetches its artifacts in one parallel `curl` run with retries but no
+stall timeout, so the fallback step gives curl a `.curlrc` (through
+`CURL_HOME`) that aborts any transfer slower than 1 KB/s for 60 s, and
+bounds the whole fetch at 10 minutes. A stalled transfer is then retried
+or dropped instead of holding the job until the outer timeout.
 The GitHub snapshot is saved as above; the R2 artifact cache is published
 by successful trusted `main` builds after all verification gates pass.
 
@@ -443,16 +635,21 @@ Coverage:
 - `.lake/build/lib/lean` and `.lake/build/ir` — the project's own elaboration
   and IR outputs, including non-`Hex` namespaces such as `Examples`.
 - NOT Mathlib's build outputs — those come from `lake exe cache get`
-  and are handled separately (see § Mathlib cache is mandatory).
+  and are handled separately (see § Mathlib cache is mandatory), apart
+  from the dependency native objects in their own entry described above.
 
 Anti-patterns:
 
 - Keying on a content hash of the Hex source tree. The key changes
   on every commit, so the cache misses on every PR — buying
   nothing for what is otherwise the dominant build-time cost.
-- Omitting the toolchain and manifest from the restore prefix. That
-  downloads a large snapshot across a Lean or dependency upgrade even
-  though Lake must rebuild it.
+- Omitting the toolchain from the coarsest restore prefix. That
+  downloads a large snapshot across a Lean upgrade even though Lake must
+  rebuild all of it.
+- Making the manifest hash a hard boundary. One test-only pin bump then
+  rebuilds the whole graph.
+- Sharing a prefix between snapshots that cover different module sets.
+  Restore takes the newest match, which may be the smaller snapshot.
 - Saving on pull-request refs. Those snapshots consume quota but are
   not available to other pull requests.
 - Skipping the cache because "Lake should be fast." Lake from a
@@ -498,14 +695,129 @@ drift.
 
 ## Runners
 
-GitHub-hosted runners only at this stage: `ubuntu-latest`,
-`macos-latest`. Self-hosted runners would solve the concurrency
-problem but introduce maintenance burden, secrets management, and a
-trust boundary that this project hasn't decided on. If the
-single-job budget plus the cache discipline isn't enough, revisit
-self-hosted runners explicitly rather than drifting toward them.
+`ci.yml` runs on GitHub-hosted runners (`ubuntu-latest`, plus the macOS
+job) by default. When the hosted concurrency cap leaves pull requests
+queued, temporary self-hosted **burst runners** may take this
+repository's own pull requests and its pushes to `main`. They change
+where the single `build` job runs, not the job-count budget: each run
+still holds one runner.
+
+- **Routing.** The `runs-on` expression sends a pull request to the
+  `hex-burst` label only while the repository variable
+  `HEX_BURST_RUNNER` is `1`, and only when its head branch is in this
+  repository and its author, actor and triggering actor are all
+  `kim-em`, and a push to this repository's `main` only when its actor
+  and triggering actor are `kim-em`. Merges to `main` are made by
+  `kim-em` (squash merges, committed by GitHub), so that is the actor
+  every `main` push run carries; a merge by any other account or bot
+  stays hosted. Routing `main` matters because only `main` saves the
+  shared build cache: on hosted runners `main` runs queue for hours
+  behind pull requests, and the concurrency group keeps only the newest
+  pending `main` run, so most merges never save a snapshot. Pages and
+  release workflows, workflow dispatches, pushes to other refs, and every
+  fork pull request stay on GitHub-hosted runners. A job already queued
+  for `hex-burst` stays queued if the runners go away, so set the
+  variable to `0` and let the queue drain before tearing down.
+- **Trust boundary.** The routing expression lives in the workflow file,
+  which a pull request can edit, so it is not the boundary. Admission is
+  enforced outside the repository: fork pull request workflows require
+  maintainer approval for all outside collaborators (repository Actions
+  setting), and `scripts/ci/burst-runner/supervise.sh`, run by the
+  maintainer, creates a host only for a queued `hex-burst` job of a
+  same-repository pull request, or a push to `main`, whose actor and
+  triggering actor are `kim-em`, cancelling any other queued run that
+  requests the label. Each host also runs `guard.sh` as a root-owned
+  job-started hook with the same checks (for a push, the ref must be
+  `refs/heads/main`). Admitting `main` adds no new code to the burst
+  hosts: a push run builds content that `kim-em` has already merged
+  into `main`, which every later pull request builds on anyway, and it
+  runs on a single-use host like any other job, so it cannot affect a later job or
+  persist anything beyond its own cache save, which hosted `main` runs
+  make too. The hook is defence in depth only: it runs with the
+  job's environment, which the workflow controls. Do not approve fork
+  workflow runs while routing is enabled.
+- **Hosts.** Every runner is a single-use just-in-time registration for
+  exactly one job on its own disposable EC2 instance, which terminates
+  when that job ends, so no job can affect a later one. Instances run
+  Ubuntu 24.04 in an isolated account with no inbound security-group
+  rules, no key pair, no instance profile and IMDSv2 only, and carry only
+  the `hex-burst` label. The runner user has passwordless `sudo`,
+  matching the hosted image the workflow assumes.
+  The supervisor launches hosts on demand up to a cap and terminates any
+  host older than a maximum age; `teardown.sh` disables routing, terminates
+  every host and removes leftover registrations.
+- **Caches.** Burst runners use the same `actions/cache` keys (Linux,
+  x64) and the mandatory Mathlib cache as hosted runners.
+- **Disk.** The disk-reclaim step runs only on GitHub-hosted runners, and
+  there only when the image starts with less than 60 GB free: a warm-cache
+  run adds about 36 GB, and the hosted image usually starts with about 77 GB
+  free, so removing its unused SDKs (2-3 minutes, mostly `rm`) is normally
+  unnecessary. Burst hosts have a 200 GB volume and none of those SDKs.
+
+## Checkout
+
+`ci.yml` checks out the full history without the contents of older files
+(`fetch-depth: 0` with `filter: blob:none`). The classifier, the line-count
+and Phase-4 merge bases, the `release-sync-baseline` admission check, and the
+sweep-freshness and Sturm regression checks read history; the few that read an
+older file's content fetch that blob on demand. The commits and trees are tens
+of MB, so this costs about as much as a depth-1 checkout of the same tree,
+whose own files are most of the transfer.
+
+## Target lists
+
+`ci.yml` keeps no per-library target lists. The library, executable,
+conformance and bench-verify lists are derived from `lakefile.lean` by
+`scripts/ci/lake_targets.py`, so adding a library touches only
+`lakefile.lean` and concurrent library PRs do not conflict in the workflow.
+Every `lean_lib` and `lean_exe` declaration carries a marker line directly
+above it and its attributes (only other line comments may come between
+them). The declaration starts at column 0 as `lean_lib Name` or
+`lean_exe name`, with any attributes on their own lines:
+
+```lean
+-- ci: lib
+@[default_target]
+lean_lib HexFoo where
+
+-- ci: exe bench=HexFoo
+lean_exe hexfoo_bench where
+```
+
+The tags are:
+
+- `lib` (`lean_lib` only): built and cached, `HEX_LIB_TARGETS`. The
+  publish step lists this set's outputs.
+- `exe` (`lean_exe` only): built in the same `lake build` as the
+  libraries but left out of the cache, `HEX_EXE_TARGETS`.
+- `conformance`: built by the conformance step,
+  `HEX_CONFORMANCE_TARGETS`.
+- `bench=<Library>` (`lean_exe` only): run by `Bench verify` on behalf of
+  `<Library>`, a `libraries.yml` entry, as the `Library=exe` pairs in
+  `HEX_BENCH_VERIFY_PAIRS`.
+- `none`, alone: in no derived list. The target may still be built as a
+  dependency, by the oracle registry, or by a step that names it.
+
+The step that defines the cache and build target sets writes the lists to
+`$GITHUB_ENV` with `lake_targets.py --env`; every step that reads them runs
+after it. The `Check lakefile CI target markers` step runs on every event and in
+every tier (unless the main-push guard skips the run) and fails when a declaration has no marker or is not in the form above, a
+marker is misplaced, a tag is unknown or applies to the other declaration
+kind, a target is declared twice, or a `bench=` owner is not a
+`libraries.yml` library. A new target therefore has to state its membership,
+either by joining a list or with `none`. Lines inside `/- ... -/` block
+comments are ignored.
+
+The lists are in lakefile order, which is the order `Bench verify` runs its
+pairs in. `ci.yml` still names a few targets outside these lists by hand:
+the `NautyFFI/nautyffi_tests` dependency target, `HexManual` in the publish
+step, the extra build-step targets and modules, and the modules the
+architecture checks name.
 
 ## How to add new CI work
+
+A new Lake target only needs its `-- ci:` marker in `lakefile.lean`
+(§ Target lists); do not add target names to `ci.yml`.
 
 To add a new conformance check, oracle, benchmark, or build target:
 

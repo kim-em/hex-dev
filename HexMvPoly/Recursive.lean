@@ -9,6 +9,7 @@ module
 import HexBasic.Fold
 public import HexMvPoly.Structural
 public import HexPoly
+public import Std.Data.TreeMap
 
 @[expose] public section
 
@@ -107,6 +108,30 @@ def toUnivariateStep [Lean.Grind.Semiring R] [DecidableEq R]
   let e := Mono.degreeOf i term.1
   let c := (coeffs.getD e 0).addMonomial (removeVar i term.1) term.2
   coeffs.set! e c
+
+/-- Compiled `toUnivariateStep`, in place: `Array.modify` takes the bucket out
+of the array before updating it, so the bucket is not shared. -/
+def toUnivariateStepImpl [Lean.Grind.Semiring R] [DecidableEq R]
+    [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp']
+    (i : Fin (n + 1)) (coeffs : Array (MvPoly n R cmp'))
+    (term : Mono (n + 1) × R) : Array (MvPoly n R cmp') :=
+  coeffs.modify (Mono.degreeOf i term.1)
+    (·.addMonomial (removeVar i term.1) term.2)
+
+/-- Compile `toUnivariateStep` as an in-place bucket update. -/
+@[csimp] theorem toUnivariateStep_eq_impl :
+    @toUnivariateStep = @toUnivariateStepImpl := by
+  funext n R cmp' _ _ _ _ i coeffs term
+  unfold toUnivariateStep toUnivariateStepImpl
+  apply Array.ext
+  · simp
+  · intro j h₁ h₂
+    have hj' : j < coeffs.size := by simpa using h₂
+    simp only [Array.set!_eq_setIfInBounds, Array.getElem_modify]
+    by_cases hj : Mono.degreeOf i term.1 = j
+    · subst hj
+      simp [Array.getD, hj']
+    · simp [hj, Array.getElem_setIfInBounds_ne hj' hj]
 
 /-- Dense coefficient array obtained by two linear passes over sparse terms:
 one to determine the array size and one to populate its buckets. -/
@@ -219,6 +244,57 @@ def ofUnivariate [Lean.Grind.Semiring R] [DecidableEq R]
         acc)
     0
 
+/-- Compiled `ofUnivariate`: every reinserted term goes through `ofTerms`, so
+one combining pass, after a sort only when the terms are out of order. -/
+def ofUnivariateImpl [Lean.Grind.Semiring R] [DecidableEq R]
+    (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering)
+    [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp']
+    (q : DensePoly (MvPoly n R cmp')) : MvPoly (n + 1) R cmp :=
+  ofTerms ((List.range q.size).flatMap fun e =>
+    (q.coeff e).termsList.map fun t => (insertVar i e t.1, t.2))
+
+/-- Compile `ofUnivariate` through `ofTerms`. -/
+@[csimp] theorem ofUnivariate_eq_impl : @ofUnivariate = @ofUnivariateImpl := by
+  funext n R cmp _ _ _ _ i cmp' _ _ q
+  unfold ofUnivariate ofUnivariateImpl ofTerms
+  rw [List.foldl_flatMap]
+  congr 1
+  funext acc e
+  rw [foldTerms_eq_foldl_termsList, List.foldl_map]
+
+/-- Summing the terms of `p` whose exponent of variable `i` is `e` and whose other
+exponents are `m` gives the coefficient of the reinserted monomial. -/
+private theorem bucketFold_eq [Lean.Grind.Semiring R] [DecidableEq R]
+    (i : Fin (n + 1)) (p : MvPoly (n + 1) R cmp) (e : Nat) (m : Mono n) :
+    p.termsList.foldl
+        (fun acc term =>
+          if Mono.degreeOf i term.1 = e then
+            if m = removeVar i term.1 then acc + term.2 else acc
+          else acc) 0 =
+      coeff (insertVar i e m) p := by
+  rw [← coeff_terms (insertVar i e m) p, List.foldl_filter]
+  apply List.foldl_congr
+  intro acc term _
+  simp only [decide_eq_true_eq]
+  by_cases hkey : term.1 = insertVar i e m
+  · have hdegree : Mono.degreeOf i term.1 = e := by
+      rw [hkey, degreeOf_insertVar]
+    have hremove : m = removeVar i term.1 := by
+      rw [hkey, removeVar_insertVar]
+    rw [ite_eq_left hdegree, ite_eq_left hremove, ite_eq_left hkey]
+  · by_cases hdegree : Mono.degreeOf i term.1 = e
+    · by_cases hremove : m = removeVar i term.1
+      · have hkey' : term.1 = insertVar i e m := by
+          calc
+            term.1 =
+                insertVar i (Mono.degreeOf i term.1)
+                  (removeVar i term.1) :=
+              (insertVar_removeVar i term.1).symm
+            _ = insertVar i e m := by rw [hdegree, ← hremove]
+        exact (hkey hkey').elim
+      · rw [ite_eq_left hdegree, ite_eq_right hremove, ite_eq_right hkey]
+    · rw [ite_eq_right hdegree, ite_eq_right hkey]
+
 /-- A recursive-view coefficient is the source coefficient indexed by the
 inserted main-variable exponent. -/
 theorem toUnivariate_coeff [Lean.Grind.Semiring R] [DecidableEq R]
@@ -245,28 +321,99 @@ theorem toUnivariate_coeff [Lean.Grind.Semiring R] [DecidableEq R]
             (0 : MvPoly n R cmp')).getD e 0) = 0 := by
     simp [Array.getD]
   rw [hinit]
-  rw [← coeff_terms (insertVar i e m) p, List.foldl_filter]
-  apply List.foldl_congr
-  intro acc term _
-  simp only [decide_eq_true_eq]
-  by_cases hkey : term.1 = insertVar i e m
-  · have hdegree : Mono.degreeOf i term.1 = e := by
-      rw [hkey, degreeOf_insertVar]
-    have hremove : m = removeVar i term.1 := by
-      rw [hkey, removeVar_insertVar]
-    rw [ite_eq_left hdegree, ite_eq_left hremove, ite_eq_left hkey]
-  · by_cases hdegree : Mono.degreeOf i term.1 = e
-    · by_cases hremove : m = removeVar i term.1
-      · have hkey' : term.1 = insertVar i e m := by
-          calc
-            term.1 =
-                insertVar i (Mono.degreeOf i term.1)
-                  (removeVar i term.1) :=
-              (insertVar_removeVar i term.1).symm
-            _ = insertVar i e m := by rw [hdegree, ← hremove]
-        exact (hkey hkey').elim
-      · rw [ite_eq_left hdegree, ite_eq_right hremove, ite_eq_right hkey]
-    · rw [ite_eq_right hdegree, ite_eq_right hkey]
+  exact bucketFold_eq i p e m
+
+/-- The coefficients of `p` in variable `i`, keyed by exponent: the buckets of
+{name}`toUnivariate` for the exponents that occur, without its dense array. -/
+def coeffTree [Lean.Grind.Semiring R] [DecidableEq R]
+    (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering)
+    [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp']
+    (p : MvPoly (n + 1) R cmp) : Std.TreeMap Nat (MvPoly n R cmp') compare :=
+  p.termsList.foldl
+    (fun t term =>
+      t.alter (Mono.degreeOf i term.1)
+        fun c => some ((c.getD 0).addMonomial (removeVar i term.1) term.2))
+    ∅
+
+/-- The coefficients of `p` in variable `i` at the exponents that occur, in increasing
+exponent order: the nonzero coefficients of {name}`toUnivariate`. Only exponents that occur
+are visited and no degree-sized array is allocated; each term costs one map update with the
+same {name}`MvPoly.addMonomial` bucket insertion that {name}`toUnivariate` performs. -/
+def coeffsIn [Lean.Grind.Semiring R] [DecidableEq R]
+    (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering)
+    [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp']
+    (p : MvPoly (n + 1) R cmp) : List (MvPoly n R cmp') :=
+  (coeffTree i cmp' p).toList.map (·.2)
+
+/-- Folding terms into the exponent-keyed buckets accumulates exactly the matching
+coefficients. -/
+private theorem coeff_foldTree [Lean.Grind.Semiring R] [DecidableEq R]
+    (i : Fin (n + 1)) [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp']
+    (terms : List (Mono (n + 1) × R))
+    (t : Std.TreeMap Nat (MvPoly n R cmp') compare) (e : Nat) (m : Mono n) :
+    coeff m
+        ((terms.foldl
+          (fun t term =>
+            t.alter (Mono.degreeOf i term.1)
+              fun c => some ((c.getD 0).addMonomial (removeVar i term.1) term.2))
+          t).getD e 0) =
+      terms.foldl
+        (fun acc term =>
+          if Mono.degreeOf i term.1 = e then
+            if m = removeVar i term.1 then acc + term.2 else acc
+          else acc)
+        (coeff m (t.getD e 0)) := by
+  induction terms generalizing t with
+  | nil => rfl
+  | cons term terms ih =>
+      simp only [List.foldl_cons]
+      rw [ih]
+      congr 1
+      rw [Std.TreeMap.getD_alter]
+      by_cases heq : Mono.degreeOf i term.1 = e
+      · have hc : compare (Mono.degreeOf i term.1) e = .eq := by
+          rw [heq]; exact Nat.compare_eq_eq.mpr rfl
+        rw [ite_eq_left hc, ite_eq_left heq, Option.getD_some, coeff_addMonomial,
+          ← Std.TreeMap.getD_eq_getD_getElem?, heq]
+      · have hc : compare (Mono.degreeOf i term.1) e ≠ .eq := by
+          intro h; exact heq (Nat.compare_eq_eq.mp h)
+        rw [ite_eq_right hc, ite_eq_right heq]
+
+/-- A bucket of {name}`coeffTree` is the coefficient of {name}`toUnivariate` at its
+exponent. -/
+theorem coeffTree_getD [Lean.Grind.Semiring R] [DecidableEq R]
+    (i : Fin (n + 1)) [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp']
+    (p : MvPoly (n + 1) R cmp) (e : Nat) :
+    (coeffTree i cmp' p).getD e 0 = (toUnivariate i cmp' p).coeff e := by
+  ext m
+  rw [toUnivariate_coeff, coeffTree, coeff_foldTree, Std.TreeMap.getD_emptyc, coeff_zero]
+  exact bucketFold_eq i p e m
+
+/-- Every entry of {name}`coeffsIn` is a coefficient of {name}`toUnivariate`. -/
+theorem exists_coeff_of_mem_coeffsIn [Lean.Grind.Semiring R] [DecidableEq R]
+    (i : Fin (n + 1)) [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp']
+    (p : MvPoly (n + 1) R cmp) {q : MvPoly n R cmp'} (hq : q ∈ coeffsIn i cmp' p) :
+    ∃ e, (toUnivariate i cmp' p).coeff e = q := by
+  rcases List.mem_map.mp hq with ⟨⟨e, c⟩, hmem, rfl⟩
+  refine ⟨e, ?_⟩
+  rw [← coeffTree_getD, Std.TreeMap.getD_eq_getD_getElem?,
+    Std.TreeMap.mem_toList_iff_getElem?_eq_some.mp hmem]
+  rfl
+
+/-- Every nonzero coefficient of {name}`toUnivariate` is an entry of {name}`coeffsIn`. -/
+theorem coeff_mem_coeffsIn [Lean.Grind.Semiring R] [DecidableEq R]
+    (i : Fin (n + 1)) [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp']
+    (p : MvPoly (n + 1) R cmp) (e : Nat) (he : (toUnivariate i cmp' p).coeff e ≠ 0) :
+    (toUnivariate i cmp' p).coeff e ∈ coeffsIn i cmp' p := by
+  rw [← coeffTree_getD] at he ⊢
+  have hmem : e ∈ coeffTree i cmp' p := by
+    by_cases h : e ∈ coeffTree i cmp' p
+    · exact h
+    · exact absurd (Std.TreeMap.getD_eq_fallback h) he
+  apply List.mem_map.mpr
+  refine ⟨(e, (coeffTree i cmp' p).getD e 0), ?_, rfl⟩
+  exact Std.TreeMap.mem_toList_iff_getElem?_eq_some.mpr
+    (Std.TreeMap.getElem?_eq_some_getD hmem)
 
 /-- Folding one recursive coefficient into the multivariate result changes
 exactly its inserted monomials. -/
@@ -302,8 +449,7 @@ private theorem coeff_foldInsert [Lean.Grind.Semiring R] [DecidableEq R]
         intro init
         simp only [List.foldl_cons]
         rw [ih, coeff_addMonomial]
-  unfold foldTerms
-  rw [Std.ExtTreeMap.foldl_eq_foldl_toList, aux]
+  rw [foldTerms_eq_foldl_termsList, aux]
   change
     p.termsList.foldl
         (fun acc term =>

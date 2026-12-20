@@ -1,0 +1,8 @@
+{"wall_s": 90.52468790698913, "timed_out": false, "outcomes": ["proved"], "elab_ns": 37986022751, "name": "zankl/matrix-1-all-54.smt2", "order": "AB", "arm": "A", "cpu": "16"}
+{"wall_s": 69.93383344999165, "timed_out": false, "outcomes": ["proved"], "elab_ns": 9601771968, "name": "zankl/matrix-1-all-54.smt2", "order": "AB", "arm": "B", "cpu": "16"}
+{"wall_s": 38.25533968099626, "timed_out": false, "outcomes": ["proved"], "elab_ns": 13832940390, "name": "tower4", "order": "AB", "arm": "A", "cpu": "16"}
+{"wall_s": 56.23438334799721, "timed_out": false, "outcomes": ["proved"], "elab_ns": 15315494496, "name": "tower4", "order": "AB", "arm": "B", "cpu": "16"}
+{"wall_s": 129.11016743001528, "timed_out": false, "outcomes": ["proved"], "elab_ns": 64883207434, "name": "zankl/matrix-1-all-54.smt2", "order": "BA", "arm": "B", "cpu": "84"}
+{"wall_s": 85.3546569919854, "timed_out": false, "outcomes": ["proved"], "elab_ns": 12724796240, "name": "zankl/matrix-1-all-54.smt2", "order": "BA", "arm": "A", "cpu": "84"}
+{"wall_s": 70.15757435999694, "timed_out": false, "outcomes": ["proved"], "elab_ns": 2741234285, "name": "tower4", "order": "BA", "arm": "B", "cpu": "12"}
+{"wall_s": 13.800340023997705, "timed_out": false, "outcomes": ["proved"], "elab_ns": 2736054903, "name": "tower4", "order": "BA", "arm": "A", "cpu": "12"}

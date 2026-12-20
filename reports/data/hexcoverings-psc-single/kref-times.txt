@@ -1,0 +1,8 @@
+arm=n6 exit=0 secs=15.749487473
+arm=base6 exit=0 secs=16.031073038
+arm=n8 exit=0 secs=270.800549143
+arm=c8 exit=0 secs=271.583046803
+arm=c8 exit=0 secs=2.134824736
+arm=n8 exit=0 secs=271.614307729
+arm=base6 exit=0 secs=16.821868368
+arm=n6 exit=0 secs=16.325618741

@@ -1,0 +1,18 @@
+{
+ "names": [
+  "Hex.RankBench.Witness.lowRank8At1024",
+  "Hex.RankBench.Quotient.blockFull"
+ ],
+ "orders": [
+  "AB",
+  "BA"
+ ],
+ "extra_run_args": [
+  "--signal-floor-multiplier",
+  "1.0"
+ ],
+ "absent": {
+  "baseline": [],
+  "candidate": []
+ }
+}

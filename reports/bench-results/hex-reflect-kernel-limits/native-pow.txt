@@ -1,0 +1,3 @@
+$ lean --run NativePow.lean
+INTERNAL PANIC: Nat.pow exponent is too big
+exit 1

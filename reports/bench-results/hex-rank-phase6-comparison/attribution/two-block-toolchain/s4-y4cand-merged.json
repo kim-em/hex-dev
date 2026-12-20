@@ -1,0 +1,129 @@
+{
+ "declared": 8,
+ "missing": [],
+ "undeclared": [],
+ "duplicated": [],
+ "counts": {
+  "pass": 4,
+  "inconclusive": 0,
+  "incomplete": 3,
+  "invalid": 0,
+  "regression": 1
+ },
+ "not_pass": [
+  {
+   "name": "Hex.RankBench.runCheckRankDeficientMinusOne",
+   "verdict": "incomplete",
+   "problems": [],
+   "incomplete_params": [
+    16,
+    32,
+    64
+   ],
+   "params": [
+    {
+     "param": 192,
+     "ratios": [
+      1.1371,
+      0.9997
+     ],
+     "median_ratio": 1.0684,
+     "verdict": "inconclusive"
+    },
+    {
+     "param": 256,
+     "ratios": [
+      1.426,
+      0.9638
+     ],
+     "median_ratio": 1.1949,
+     "verdict": "inconclusive"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Certify.lowRank2At64",
+   "verdict": "incomplete",
+   "problems": [],
+   "incomplete_params": [
+    96
+   ],
+   "params": [
+    {
+     "param": 64,
+     "ratios": [
+      1.1691,
+      1.0008
+     ],
+     "median_ratio": 1.0849,
+     "verdict": "inconclusive"
+    },
+    {
+     "param": 192,
+     "ratios": [
+      1.1331,
+      0.88
+     ],
+     "median_ratio": 1.0066,
+     "verdict": "inconclusive"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.runRowReduceLowRank2At64",
+   "verdict": "incomplete",
+   "problems": [],
+   "incomplete_params": [
+    48,
+    256
+   ],
+   "params": [
+    {
+     "param": 24,
+     "ratios": [
+      1.5845,
+      1.0052
+     ],
+     "median_ratio": 1.2948,
+     "verdict": "inconclusive"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Certify.dense",
+   "verdict": "regression",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 48,
+     "ratios": [
+      1.0928,
+      1.204
+     ],
+     "median_ratio": 1.1484,
+     "verdict": "inconclusive"
+    },
+    {
+     "param": 96,
+     "ratios": [
+      1.1016,
+      1.1795
+     ],
+     "median_ratio": 1.1405,
+     "verdict": "regression"
+    },
+    {
+     "param": 128,
+     "ratios": [
+      1.2191,
+      1.0063
+     ],
+     "median_ratio": 1.1127,
+     "verdict": "inconclusive"
+    }
+   ]
+  }
+ ],
+ "hash_differences": []
+}

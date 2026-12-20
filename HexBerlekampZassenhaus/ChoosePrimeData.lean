@@ -167,6 +167,17 @@ def probePrimeData? (f : ZPoly) (c : SmallPrimeCandidate) :
     Option PrimeChoiceData :=
   (primeChoiceDataScore f c).map (·.data)
 
+/-- Ticked twin of `probePrimeData?`, through `berlekampFactorsModPM`. -/
+def probePrimeDataM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (f : ZPoly) (c : SmallPrimeCandidate) : m (Option PrimeChoiceData) :=
+  letI := c.bounds
+  if isGoodPrime f c.m then do
+    let fModP := ZPoly.modP c.m f
+    let factorsModP ← berlekampFactorsModPM tick f c
+    pure (some { p := c.m, fModP, factorsModP })
+  else
+    pure none
+
 /-- Whether a checked prime removes at least one quarter of the current modular
 factors. -/
 private def isMaterialFactorReduction (oldCount newCount : Nat) : Bool :=
@@ -1267,6 +1278,18 @@ def henselLiftData (f : ZPoly) (B : Nat) (d : PrimeChoiceData) : LiftData :=
     p_pos := ZMod64.Bounds.pPos (p := d.p)
     k := B
     liftedFactors := ZPoly.multifactorLiftQuadratic d.p B f factors }
+
+/-- Ticked twin of `henselLiftData`, through `ZPoly.multifactorLiftQuadraticM`. -/
+def henselLiftDataM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (f : ZPoly) (B : Nat) (d : PrimeChoiceData) : m LiftData :=
+  letI := d.bounds
+  do
+  let factors := d.factorsModP.map (fun factor => FpPoly.liftToZ factor)
+  let liftedFactors ← ZPoly.multifactorLiftQuadraticM tick d.p B f factors
+  pure { p := d.p
+         p_pos := ZMod64.Bounds.pPos (p := d.p)
+         k := B
+         liftedFactors }
 
 /-- The lift data keeps the selected prime. -/
 @[simp, grind =] theorem henselLiftData_p (f : ZPoly) (B : Nat) (d : PrimeChoiceData) :

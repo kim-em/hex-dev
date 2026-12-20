@@ -816,6 +816,7 @@ theorem certifyNode_replays {ctx : Ctx n}
         · -- keyCmp = .lt: replay accepts, subtree strictly below
           refine ⟨false, ?_, fun _ => ?_⟩
           · rw [checkNode]
+            dsimp only
             rw [heq]
             dsimp only
             rw [ite_eq_left hdisc, hkc]
@@ -824,6 +825,7 @@ theorem certifyNode_replays {ctx : Ctx n}
         · -- keyCmp = .eq: replay accepts and achieves
           refine ⟨true, ?_, fun hx => Bool.noConfusion hx⟩
           rw [checkNode]
+          dsimp only
           rw [heq]
           dsimp only
           rw [ite_eq_left hdisc, hkc]

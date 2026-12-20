@@ -376,7 +376,7 @@ theorem graph_rejected : check literalGraph sharedParent.queries = false := by
 #guard_msgs in
 #print axioms reduction_node_roundtrip
 
-/-- info: 'Hex.SignDet.ValueCodec.nat_lawful' depends on axioms: [propext] -/
+/-- info: 'Hex.SignDet.ValueCodec.nat_lawful' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms ValueCodec.nat_lawful
 /-- info: 'Hex.SignDet.ValueCodec.rat_lawful' depends on axioms: [propext, Classical.choice, Quot.sound] -/

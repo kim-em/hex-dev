@@ -46,16 +46,10 @@ theorem floor_candidates (a : RealAlgebraicNumber) :
   constructor
   · change (⌊lo⌋ : Int) ≤ ⌊hi⌋
     apply Int.floor_mono
-    exact_mod_cast he.1.trans he.2
+    exact (Rat.cast_le (K := ℝ)).mp (he.1.trans he.2)
   · have hltInt : hi.floor < lo.floor + 2 := by exact_mod_cast hlt
     change hi.floor ≤ lo.floor + 1
     omega
-
-private theorem floor_of_none (a : RealAlgebraicNumber) (h : a.toRat? = none) :
-    a.floor = if a.floorLower = a.floorUpper then a.floorLower
-      else if a < (a.floorUpper : RealAlgebraicNumber) then a.floorLower else a.floorUpper := by
-  simp only [floor, h]
-  rfl
 
 /-- The executable floor satisfies the defining real inequalities. -/
 theorem floor_bounds (a : RealAlgebraicNumber) :
@@ -69,7 +63,7 @@ theorem floor_bounds (a : RealAlgebraicNumber) :
   | none =>
     have he := floor_enclosure a
     have hc := floor_candidates a
-    rw [floor_of_none a h]
+    rw [floor_of_toRat?_none a h]
     split
     · rename_i heq
       exact ⟨he.1, by simpa only [heq] using he.2⟩
@@ -113,7 +107,8 @@ theorem ceil_toReal (a : RealAlgebraicNumber) : a.ceil = ⌈a.toReal⌉ := by
 theorem ceil_eq (a : RealAlgebraicNumber) : a.ceil = -(-a).floor := by
   rw [ceil_toReal, floor_toReal, neg_toReal, Int.floor_neg, neg_neg]
 
-instance : FloorRing RealAlgebraicNumber where
+/-- The executable floor and ceiling form a Mathlib `FloorRing`. -/
+instance instFloorRing : FloorRing RealAlgebraicNumber where
   floor := floor
   ceil := ceil
   gc_coe_floor n a := by

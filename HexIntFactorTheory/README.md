@@ -5,7 +5,7 @@ library for Lean 4. The aim is fast executable code, fully verified, built
 with spec-driven development.
 
 The Mathlib correspondence layer for
-[`hex-int-factor`](https://github.com/leanprover/hex-int-factor). It identifies
+[`hex-int-factor`](https://github.com/kim-em/hex-dev/tree/main/HexIntFactor). It identifies
 checked executable factorizations with `Nat.factorization`, divisor functions,
 squarefree decomposition, and Mathlib's multiplicative order. It also uses
 [`hex-primality-theory`](https://github.com/leanprover/hex-primality-theory)
@@ -13,12 +13,9 @@ to transport the primality evidence carried by factor entries.
 
 # Quickstart
 
-```toml
-[[require]]
-name = "hex-int-factor-theory"
-git = "https://github.com/leanprover/hex-int-factor-theory.git"
-rev = "main"
-```
+`hex-int-factor-theory` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexIntFactorTheory`.
 
 ```lean
 import HexIntFactorTheory
@@ -85,14 +82,13 @@ theorem orderOf_eq {c : OrderCert} (h : checkOrder c = true) :
         (ZMod.unitOfCoprime c.base (coprime_of_checkOrder h)) = c.order
 ```
 
-Use [`hex-int-factor`](https://github.com/leanprover/hex-int-factor) alone for
+Use [`hex-int-factor`](https://github.com/kim-em/hex-dev/tree/main/HexIntFactor) alone for
 computation. This package is for theorem statements and interoperability with
 Mathlib. See the [SPEC](SPEC/hex-int-factor-theory.md) for the complete
 correspondence boundary.
 
 # Contributing
 
-Development happens in the
-[`hex-dev`](https://github.com/kim-em/hex-dev) monorepo, not in this published
-mirror. Contributions are welcome as pull requests to the `SPEC/` directory:
+Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
+monorepo. Contributions are welcome as pull requests to the `SPEC/` directory:
 describe the behavior you want and leave the implementation to the maintainer.

@@ -19,6 +19,9 @@ import statistics
 import subprocess
 
 from cpu_lease import cpu_lease
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 BENCH = "Hex.SturmBench.runSigns"
@@ -59,7 +62,7 @@ def main():
     os.sched_setaffinity(0, {cpu})
     record = dict(status="running", benchmark=BENCH, parameters=PARAMETERS,
                   trials=TRIALS, target_nanos=TARGET_NANOS, cpu=cpu,
-                  original_affinity=affinity, host=platform.node(),
+                  original_affinity=affinity, host=neutral.host(),
                   platform=platform.platform(), load_start=os.getloadavg(),
                   protocol="ordinary registered after ladder; paired trial-major alternating AB/BA",
                   arms={arm: dict(binary=str(binary), binary_sha256=digest(binary),

@@ -1,0 +1,27 @@
+Hex.MvGcdBench.Flint.runFlintMpolyOverhead    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=986822a-dirty, 2026-12-17T00:38:34Z, host=hex-build
+  repeat 0  15.137 µs  (×2^14, total 248.015 ms)
+  repeat 1  15.130 µs  (×2^14, total 247.894 ms)
+  repeat 2  15.214 µs  (×2^14, total 249.267 ms)
+  repeat 3  15.287 µs  (×2^14, total 250.468 ms)
+  repeat 4  15.097 µs  (×2^14, total 247.366 ms)
+  median: 15.137 µs    min: 15.097 µs    max: 15.287 µs
+  hash: all repeats agree
+  observed hash: 0x7
+  expected hash: matches
+  peak RSS: 69_512 kB..70_404 kB (across 5 ok repeat(s))
+
+Hex.MvGcdBench.Singular.runOverhead    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=986822a-dirty, 2026-12-17T00:38:38Z, host=hex-build
+  repeat 0  35.333 µs  (×2^13, total 289.449 ms)
+  repeat 1  35.702 µs  (×2^13, total 292.473 ms)
+  repeat 2  36.323 µs  (×2^13, total 297.566 ms)
+  repeat 3  35.872 µs  (×2^13, total 293.866 ms)
+  repeat 4  35.924 µs  (×2^13, total 294.292 ms)
+  median: 35.872 µs    min: 35.333 µs    max: 36.323 µs
+  hash: all repeats agree
+  observed hash: 0x7
+  expected hash: matches
+  peak RSS: 70_276 kB..70_452 kB (across 5 ok repeat(s))
+
+exported to out/p4full/gcd-overhead.json

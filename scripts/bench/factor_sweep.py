@@ -46,13 +46,14 @@ import os
 import platform
 import queue
 import shutil
-import socket
 import subprocess
 import sys
 import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 CORPUS_PATH = ROOT / "bench" / "corpus" / "hexbz-factor-corpus.jsonl"
@@ -454,7 +455,7 @@ def env_block(exe_name: str) -> dict:
         "arch": platform.machine(),
         "cpu_model": platform.processor() or None,
         "cpu_cores": os.cpu_count(),
-        "hostname": socket.gethostname(),
+        "hostname": neutral.host(),
         "exe_name": exe_name,
         "lean_bench_version": None,
         "git_commit": commit,

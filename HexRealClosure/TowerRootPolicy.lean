@@ -10,6 +10,16 @@ public import HexRealClosure.RootPolicy
 
 public section
 
+/-!
+# Tower root isolation with a chosen policy
+
+`Context.rootsWith` and `Context.rootsWith?` run `Roots.Policy.roots` and `Roots.Policy.roots?`
+with a given `Isolation.Policy` over a tower context and materialize the result as a `RootSet`.
+`Context.rootsWith_standard` and `Context.rootsWith?_standard` show the standard policy agrees
+with `Context.roots` / `Context.roots?`, and `Context.rootsWith_finite` relates a finite result to
+the policy producer's entries.
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry}
@@ -44,5 +54,8 @@ theorem Context.rootsWith_finite {parent : Context registry} (policy : Isolation
   | all => simp [Context.rootsWith, RootSet.ofOutput, produced] at returned
   | finite entries =>
     exact ⟨entries, rfl, by simpa [Context.rootsWith, RootSet.ofOutput, produced] using returned.symm⟩
+  | error error =>
+    simp only [Context.rootsWith, RootSet.ofOutput, produced] at returned
+    exact nomatch returned
 
 end Hex.RealClosure.Tower

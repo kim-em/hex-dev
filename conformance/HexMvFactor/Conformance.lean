@@ -158,7 +158,7 @@ private def accepted {n : Nat} {cmp : Mono n → Mono n → Ordering}
   | .error _ => false
 
 private def noPoints : Config :=
-  { Config.default with rand := Rand.ofSeed 91, pointFuel := 0 }
+  { Config.default with rand := Rand.ofSeed 91, pointFuel := 0, primePoints := 0 }
 
 private def initialPointFailure (failure : Failure 1 Mono.lex) : Bool :=
   match failure with
@@ -171,11 +171,11 @@ private def isPointFailure (failure : Failure 1 Mono.lex) : Bool :=
   | _ => false
 
 #guard
-  match factorWith noPoints (ux + 1) with
+  match factorWith noPoints (ux ^ 2 + 1) with
   | .ok _ => false
   | .error stoppedAnswer =>
       initialPointFailure stoppedAnswer.reason &&
-        checkDecomp (ux + 1) stoppedAnswer.found.raw &&
+        checkDecomp (ux ^ 2 + 1) stoppedAnswer.found.raw &&
         stoppedAnswer.rand == noPoints.rand
 
 #guard
@@ -298,9 +298,11 @@ private def image₂ : ZPoly := DensePoly.ofList [5, 3]
   | none => false
 
 #guard nonDivisors 6 [12] |>.isNone
-#guard distribute? 0 Mono.lex atFive
-  (⟨2, [⟨innerY + 1, 2⟩]⟩ : Decomp 1 Mono.lex)
-  [DensePoly.ofList [1, 9]] 8 |>.isNone
+/- `(yx + 2)(x + 1)` at `y = 4` has image `2·(2x + 1)(x + 1)`; the image
+   content `2` strips `Ω(4) = 4` to `1`, so the separation rejects the point. -/
+#guard distribute? 0 Mono.lex (fun _ => 4)
+  (⟨1, [⟨innerY, 1⟩]⟩ : Decomp 1 Mono.lex)
+  [DensePoly.ofList [1, 2], DensePoly.ofList [1, 1]] 2 |>.isNone
 #guard distribute? 0 Mono.lex atFive constantLeading [] 1 |>.isNone
 
 private def acceptedProbe : Probe 1 Mono.lex Mono.lex :=
@@ -321,7 +323,7 @@ private def acceptedProbe : Probe 1 Mono.lex Mono.lex :=
 #guard (shellPoints 2 1).length == 8
 #guard
   let seed := Rand.ofSeed 44
-  let cfg := { Config.default with pointFuel := 0 }
+  let cfg := { Config.default with pointFuel := 0, primePoints := 0 }
   let result := scoutPoints cfg 0 Mono.lex (x + 1) constantLeading seed
   result.attempts == 0 && result.accepted.isEmpty && result.rand == seed
 

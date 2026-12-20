@@ -38,6 +38,8 @@ Provide these capabilities:
 - Direct F4 in degree reverse lexicographic, graded lexicographic,
   lexicographic and elimination block orders. Degree reverse lexicographic
   order is the primary performance target.
+- Signature-based F4 candidate production alongside plain F4, with degree
+  reverse lexicographic order over prime fields as its primary target.
 - Deterministic elimination and accelerated probabilistic candidate
   computation, with a checked complete-result interface.
 - Polynomial division, canonical normal forms against a completed basis,
@@ -46,9 +48,11 @@ Provide these capabilities:
   bounded execution and independently bounded certificate construction and
   checking.
 
-Rational reconstruction over `ℚ`, FGLM, Gröbner walks, root enumeration,
-general module and noncommutative bases, and signature-based F5 are separate
-extensions. Keep monomial tables and F4 traces reusable by those consumers.
+Rational reconstruction over `ℚ`, FGLM, Gröbner walks, root enumeration, and
+general module and noncommutative bases are separate extensions. Keep
+monomial tables and F4 traces reusable by those consumers. Signature module
+monomials are internal labels of the signature-based route, not a module
+Gröbner-basis API.
 An implementation over a finite extension field is in scope, not a promise
 to compute over the rationals by pretending a large prime is characteristic
 zero.
@@ -194,8 +198,10 @@ operational interruption, not mathematical evidence of absence.
 Partial results may expose a resumable state but must retain unresolved
 pairs, order/field identity and advanced random state. Resumption with
 incompatible inputs is invalid. No hidden unbounded fallback follows an
-exhausted call. Deterministic reference F4 has a separate termination argument
-for unbounded mathematical execution.
+exhausted call. Termination of unbounded mathematical execution is a property
+of the reference F4 of
+[§Reference F4 and executable refinement](#reference-f4-and-executable-refinement),
+not a promise about any finite allowance.
 
 ## F4 algorithm and invariants
 
@@ -204,7 +210,13 @@ Maintain the evolving basis, its leading monomial ideal, a critical-pair
 queue and the dependency information needed by pair criteria.
 
 1. Normalize input generators and eliminate initial redundancies without
-   changing their ideal. Create the initial critical pairs.
+   changing their ideal. Create the initial critical pairs. Before
+   normalization, `computeWith` may apply a gated unit saturation. If a
+   generator `b = c + a·m` has a nonzero constant `c`, every variable `z`
+   dividing `m` is a unit modulo the ideal. A generator `f` may then be
+   replaced by `(f − s·b)/z^k` when `s` cancels its constant. The gate is a
+   heuristic: grevlex, and the rewrite lowers the degree of at least two
+   generators and at least half of them. The equality of ideals is proved.
 2. Select a degree or sugar-degree batch. Make batch size and pair limits
    configurable and report them. Fair selection must eventually process or
    soundly discard every outstanding pair.
@@ -232,12 +244,250 @@ indices with monomials, and completeness of the resolved-pair information.
 Prove strict growth of the leading monomial ideal at an insertion and use
 Dickson's lemma, together with fair finite processing between insertions,
 for termination. Finiteness of the coefficient field alone does not prove
-termination of a polynomial algorithm.
+termination of a polynomial algorithm. The reference F4 proves them for its
+own rounds. The executable's rounds differ, so its termination applies the same
+growth argument to the executable rounds.
 
-Inhomogeneous systems use a documented sugar-degree strategy or verified
-homogenization and dehomogenization. If homogenization is used, prove the
+Inhomogeneous systems support documented fair total-degree and sugar-degree
+strategies, with an explicit choice retained across resumption. Total-degree
+selection uses the actual critical-pair LCM degree; sugar labels remain separate
+propagated metadata. A new pair may have lower degree than an earlier batch.
+Neither scheduling strategy replaces pair coverage, the Gröbner-property proof
+or independent final certification. Verified homogenization and dehomogenization
+is another permitted route. If homogenization is used, prove the
 order compatibility and dehomogenization result. Do not assume that a basis
 computed in one order remains a basis after reordering the output.
+
+## Signature-based F4
+
+Provide signature-based F4 as a second candidate route beside plain F4. It
+follows the framework of the Eder–Faugère survey: each round is an F4 Macaulay
+matrix whose rows carry signatures, and signature criteria can avoid building
+many rows that would reduce to zero. The route shares the field adapters,
+packed polynomials, monomial arena, reducer lookup, symbolic preprocessing,
+matrix kernels, final interreduction and result types of plain F4. Degree
+reverse lexicographic order over the optimized prime-field route is its
+primary target. Other lawful orders and fields may use it once they have the
+same conformance coverage.
+
+Input normalization brings the generators to reduced row echelon form by
+deterministic elimination, which preserves the ideal, discards zero rows and
+sorts the remaining rows by increasing leading monomial. The results
+`f₁, …, fₘ` are the indexed generators; their indices are fixed for the rest
+of the computation. A labelled polynomial is a pair `(u, g)` of a module
+element `u = Σⱼ aⱼ eⱼ` and its image `g = Σⱼ aⱼ fⱼ`. Its signature `sig(u)` is
+the leading module monomial of `u`; different lifts of the same polynomial can
+have different signatures. The implementation stores only `g` and `sig(u)`.
+The signature order is a fixed well-founded total order on module monomials,
+compatible with multiplication by monomials and restricting to the selected
+monomial order on each component. The reference route uses the Schreyer
+order: compare `t·lm(fᵢ)` with `s·lm(fⱼ)` in the selected monomial order, then
+the indices, with `eᵢ > eⱼ` for `i > j`. Any other signature order is a
+separately named strategy, retained in results and continuations. For
+labelled polynomials `(u, g)` and `(v, h)` with nonzero images, the ratio
+comparison `ratio(g) < ratio(h)` holds when `lm(h)·sig(u) < lm(g)·sig(v)`;
+equal ratios are the singular case.
+
+The labelled basis starts with the indexed generators `(eᵢ, fᵢ)`. Maintain it
+together with one minimal set of syzygy signatures per index and the pending
+signatures. Each element added to the basis, including each generator, is
+paired with every earlier element, including earlier elements added in the
+same round. A pair of distinct ratios is regular: its pending signature is the
+larger of its two multiplied signatures. Pairs of equal ratio are not formed.
+Syzygy signatures consist of:
+
+- for generators `fᵢ` and `fⱼ`, the larger of `lm(fⱼ)·eᵢ` and `lm(fᵢ)·eⱼ`,
+  from their Koszul syzygy; in the Schreyer order this is `lm(fⱼ)·eᵢ` for
+  `j < i`;
+- for each new element `(u, g)` and generator `fⱼ`, the larger of
+  `lm(fⱼ)·sig(u)` and `lm(g)·eⱼ` when they differ, from the principal syzygy
+  `fⱼ·u − g·eⱼ`; nothing is inserted when they are equal;
+- the signatures of regular pairs with coprime leading monomials;
+- the signatures of rows reduced to zero.
+
+Each round proceeds as follows.
+
+1. Select the pending signatures of least selection degree, the degree of
+   the Schreyer monomial `t·lm(fᵢ)` of `t·eᵢ`. When the batch limit caps a
+   degree class, select its increasing-signature prefix, counting only the
+   signatures the syzygy criterion of step 2 keeps where that criterion is
+   applied to the whole class first. The selection degree
+   must be compatible with the signature order. For monomial orders that are
+   not degree compatible, select by signature alone.
+2. Apply the syzygy criterion: discard a pending signature divisible by a
+   syzygy signature of the same index.
+3. Apply the rewrite criterion: a signature `s` yields at most one row,
+   `a·g` for the basis element `(u, g)` of largest ratio with `sig(u)`
+   dividing `s`. Among equal ratios the reference prefers the larger `sig(u)`,
+   then the earlier element. When no element of the basis at the start of
+   the round whose leading monomial divides `lm(a·g)` has strictly smaller
+   ratio than `g`, `a·g` admits no regular top reduction by that basis, and
+   `s` may be consumed without a row. This does not make the basis a
+   signature Gröbner basis below `s`: a pair installed later can yield an
+   element of smaller signature that regularly top-reduces `a·g`. A rule that
+   keeps the row more often, for example when a new element of the round
+   regularly top-reduces `a·g`, is an optimization.
+
+   The argument for this rule is the cover criterion of Gao–Volny–Wang. Let
+   `G` be a finite set of labelled polynomials, each with its exact
+   signature, containing the indexed generators `(eᵢ, fᵢ)`. For a regular
+   pair of `G` of signature `T`, let `L` be the LCM of the two leading
+   monomials, so its J-pair is the multiple of the larger-ratio element with
+   leading monomial `L`. The pair is covered by `G` when some `(v, h)` in `G`
+   with `sig(v)` dividing `T` has `lm((T/sig(v))·h) < L`. If every regular
+   pair of `G` is covered or has a signature divisible by the signature of a
+   genuine syzygy, `G` is a signature Gröbner basis.
+
+   Apply this to a run whose labelled phase ends because no pending
+   signature remains, with every round's elements and pairs installed. A
+   constant found earlier gives the basis `[1]` by ideal membership, and a
+   handover leaves the result to plain F4. Fix a regular pair `(x, y)` of the
+   final basis, with `x` of larger ratio and signature `T`. If installation
+   records its signature as a syzygy signature or finds one dividing it, the
+   syzygy alternative holds. Otherwise `T` became pending after both `x` and
+   `y` were installed, so both are in the basis at the start of the round of
+   the last selection of `T`. The rewriter `g` of that selection has ratio at
+   least that of `x`, so `lm(a·g) ≤ L`. At that selection:
+   - a syzygy discard or a zero reduction makes `T` divisible by a syzygy
+     signature;
+   - a new element `h` of signature `T`, from the selected row, covers the
+     pair when `lm(h) < L`. When `lm(h) = L`, `h` and `y` form a regular pair
+     of signature `T`. Its installation either finds a syzygy signature
+     dividing `T`, and the syzygy alternative holds, or makes `T` pending
+     again, so this is not the last selection;
+   - a signature consumed by this rule, with or without a row in the matrix,
+     has `lm(a·g) < L`. Equality would give `g` the ratio of `x`,
+     and then `y`, of strictly smaller ratio and with `lm(y)` dividing `L`,
+     would regularly top-reduce `a·g`. So `g` covers the pair.
+
+   The argument assumes exact labels: the selected row, which comes first
+   among rows of its signature, is reduced only by pivots of strictly
+   smaller signature. It needs every regular pair formed and either kept
+   pending until it is selected or discarded by a syzygy signature. It does
+   not need signatures selected in increasing order, or each selected only
+   once. It is a conditional argument, not a proof. It says nothing about
+   termination and does not guarantee that certification accepts the
+   candidate.
+4. Symbolic preprocessing adds, for each support monomial, at most one reducer
+   row: a multiple of a basis element of least ratio whose leading monomial
+   divides it, with a documented tie-break. A reducer row whose signature is
+   not below the largest signature of the rows selected in step 3, computed
+   before preprocessing, is not added. Every reducer row carries its own
+   signature. Among rows of equal signature, a row selected in step 3 takes
+   precedence over reducer rows, and otherwise the first reducer row in the
+   documented order enters the matrix. Document why a column whose reducer is
+   dropped this way retains the reductions the round requires.
+5. Sort the matrix rows by increasing signature and reduce them in that order.
+   Each row is reduced, in leading and tail terms, only by pivots of rows with
+   strictly smaller signature. A row reducing to zero adds its signature to
+   the syzygy signatures. Every other row becomes a pivot. It also becomes a
+   new labelled basis element, unless it is a reducer row whose leading column
+   was free before reduction.
+6. Install the pairs and syzygy signatures of the new elements before testing
+   for completion. The labelled phase ends when no pending signature remains
+   or a constant appears. Then remove redundant elements, interreduce, make
+   monic and sort as in step 6 of plain F4, and return the result as a
+   candidate. Only certification establishes that a completed result is the
+   reduced basis.
+
+State each criterion with its exact condition beside its implementation.
+Buchberger's chain criterion and Gebauer–Möller retirement are not part of
+this route unless the implementation documents why the remaining signatures
+still cover the omitted pairs. A wrong deletion can make certification reject
+the candidate; it never makes a completed result wrong.
+
+Signature elimination keeps the row-space contract of the elimination
+interface for the rows actually placed in the matrix, and adds an order
+contract: rows are processed in the supplied signature order and each pivot
+application requires a strictly smaller pivot signature than its row.
+Known-pivot, grouped, delayed-reduction and multithreaded kernels may serve
+the route only when they preserve that contract.
+
+A handover policy may stop the signature route and run plain F4 from the
+indexed generators when measured work shows that signatures do not pay off,
+for example a low proportion of zero reductions among new rows, most new
+leading monomials divisible by older ones, or sharp growth of matrix work. It
+may also hand over before the first round on documented features of the
+indexed generators. The policy also hands over when the labelled phase reaches
+a fixed number of committed rounds with signatures still pending. The cap is a
+constant, independent of the input and of every allowance, set far above the
+labelled rounds of every corpus and held-out run, with the measured maximum
+documented beside it, so it changes no corpus result or cost. It bounds the
+labelled phase, so a termination proof for the handover route reduces to one
+for plain F4 restarted from the indexed generators.
+The signature run that never hands over fails with the route error at the same
+cap, as on an unsupported context: the cap is not an allowance, and resumption
+cannot pass it.
+The route and handover policy are explicit computation options, fixed when
+the computation starts; any default is a documented rule on the order and
+field. The default route is signature-based F4 with handover (`.auto`) on
+supported contexts and plain F4 on the others. Part (1) of
+`computeWith_refines` (output correctness) covers every route, including
+`.auto`; part (2) (settling under large allowances) covers only
+`route := .f4`. The policy is deterministic and its thresholds are documented. A
+signature run that never hands over is available for testing. The chosen
+route, any handover round and its reason, and the counts of signatures,
+syzygies, rewritten and singular signatures and zero reductions are part of
+the result statistics.
+
+The deterministic reference behaviour is a pure function of the validated
+input, field, order, signature order, selection degree, tie-breaks, batch
+limits and handover policy. Native, portable and multithreaded kernels produce
+the same rows, labels, syzygies, handover decisions and counters. Random
+combinations do not carry signatures. A probabilistic route may use them only
+to test whether a run of consecutive rows reduces to zero, against a fixed
+set of pivots admissible for every tested row. A zero random combination does
+not show that each row is zero. Syzygy signatures inferred this way remain
+probabilistic producer state, and the result follows the seeded retry and
+verification contract of
+[probabilistic computation](#probabilistic-computation-and-traces).
+
+A trace learned by a signature run records the supports, leading monomials
+and order of the indexed generators, the signature order, the selected
+signatures, symbolic rows and pivots. Replay recomputes the indexed generators
+over the replay field, compares their order, supports and leading monomials,
+and validates the recorded pivots with the new coefficients under the
+[trace rules](#probabilistic-computation-and-traces); changed coefficients can
+change the echelon generators and their indices. A signature
+run may also supply plain F4 with pair hints that record their originating
+pairs. Hints change only plain F4 scheduling, never its fair pair coverage,
+and a plain trace is learned from the pivots of the actual plain run.
+Equality of final bases on the learning input does not validate the
+intermediate pivots of a replay.
+
+Budgets and resumption follow the plain route. Each round is an atomic
+checkpoint holding the indexed generators, labelled basis, syzygy and pending
+signatures, route, signature order, tie-breaks, batch and handover policy,
+and whether the computation is in its signature or plain phase. Exhaustion
+restores the algebraic state of the last checkpoint, preserving every pending
+signature, while charged work and the advanced random state persist.
+Resumption with a different route, signature order or handover policy is
+invalid. A handover charges the abandoned signature work, and plain F4
+continues within the remaining allowance.
+
+The route produces an unchecked candidate with the same contract as plain F4.
+Signatures are untrusted producer data. `basisWith` may use the signature
+route to produce its candidate, but the acceptance decision of `certifyWith`,
+`basisWith` and `checkBasis` neither reads nor requires signatures. A
+certificate for a signature candidate establishes the same four obligations
+against the original generators, through the derivations of the echelon
+generators from them. Whether a rejected candidate is reported or followed by
+plain F4 is an explicit policy option. A plain continuation is charged after
+the production and certification work already spent, and its candidate is
+certified within the remaining allowance. A rejected candidate is never
+repaired by trusting signatures. Consequently `checkBasis_sound` and
+`basisWith_sound` cover every completed result of this route, and no separate
+signature soundness theorem is required. `f4_spec` remains the termination and
+correctness theorem of plain deterministic F4. Documentation must not claim
+that the signature route terminates, or that its candidates always pass
+certification, without proofs of the signature Gröbner-basis criterion and of
+termination for the chosen rewrite rule.
+
+Conformance includes signature runs with handover disabled that produce new
+basis elements, compared with plain F4 on the whole canonical basis, and a
+forced handover with exhaustion and resumption on both sides of the handover
+round, checking the basis and counters, and the round cap reached on both
+signature routes.
 
 ## Specialized linear algebra and arithmetic
 
@@ -333,7 +583,10 @@ of add, scale and monomial-multiply operations. Validate node order, every
 index and every referenced polynomial. S-pair witnesses may be leading-term
 division traces: each step checks the nonzero divisor, leading monomial
 divisibility, coefficient quotient and exact subtraction, terminating at
-zero. An alternative standard representation must enforce the monomial
+zero. An S-pair entry may also name only the pair and a step bound and leave
+the division to the checker, which divides the S-polynomial by the basis with
+a fixed divisor rule and checks the quotients it obtains as an explicit
+quotient row. An alternative standard representation must enforce the monomial
 bounds required by Buchberger's criterion. An arbitrary ideal-membership
 identity for an S-polynomial is insufficient, since such an identity always
 exists even for a non-Gröbner generating set.
@@ -380,9 +633,16 @@ field, order and representation hypotheses explicit:
   basis of the ideal generated by `F` in `MvPolynomial (Fin n) K`.
 - `basisWith_sound`: every successful checked computation satisfies that
   same postcondition, with no producer-provenance hypothesis.
-- `f4_spec`: deterministic mathematical F4 terminates and returns that
-  reduced basis. Resource-limited execution has sound successful results,
-  not a promise to finish within arbitrary limits.
+- `f4_spec`: the reference plain F4 over `MvPolynomial σ K`, for a Mathlib
+  `MonomialOrder σ` with finite `σ`, terminates and returns the reduced
+  Gröbner basis of the ideal generated by its input.
+- `computeWith_refines`: every successful executable result, on every route,
+  denotes the reference F4 output for the same field, order and generators,
+  and with sufficiently large limits on the plain F4 route
+  (`limits.route = .f4`) the executable ends in success or a hard
+  representation cap only. Its output clause follows from executable
+  soundness and `f4_eq`; see
+  [§Reference F4 and executable refinement](#reference-f4-and-executable-refinement).
 - `normalForm_spec`: division by an accepted basis gives the unique
   irreducible representative modulo the input ideal.
 - `checkMember_sound`: accepted cofactors prove ideal membership without
@@ -405,6 +665,93 @@ exceeds its budget, report proof-production exhaustion while retaining any
 separately identified native result. Native checking alone is not a Lean
 kernel proof. Kernel examples and replay benchmarks must import only the
 modules required by their actual result.
+
+### Reference F4 and executable refinement
+
+F4 correctness is specified at two levels: a mathematical reference F4 in
+`HexGroebnerTheory`, and the executable `computeWith`, whose successful results
+equal its output on every route.
+
+The executable cannot satisfy an unconditional termination contract. Its
+packed representation has hard caps that are not `Limits` fields and that no
+allowance raises: each exponent is at most `2^32 − 1`, total degree is below
+`2^64`, the monomial table holds at most `2^32 − 1` monomials, and every
+allocation is below `USize.size`. These caps are reachable by inputs whose
+reduced basis exceeds them. Over `𝔽₇` in lex order with `x > y`, the
+generators `x − y^(2^31)` and `x²` have reduced basis
+`{x − y^(2^31), y^(2^32)}`. Symbolic preprocessing needs the product
+`y^(2^31) · (x − y^(2^31))`, so `computeWith` with any limits large enough to
+reach it returns `.representation .exponent`, and resumption with larger
+limits returns it again. A theorem that `computeWith` succeeds with the reduced
+basis is therefore false, so `f4_spec` is about the reference F4. The
+executable statement is `computeWith_refines`.
+
+**(b) Reference F4.** It lives only in `HexGroebnerTheory`, over
+`MvPolynomial σ K` for an arbitrary field `K` and a Mathlib
+`MonomialOrder σ` with `[Finite σ]`. Exponents are unbounded and there are no
+budgets, packing or native operations. It is a deterministic function of the
+order and an input list `F`, with the F4 steps of
+[§F4 algorithm and invariants](#f4-algorithm-and-invariants). It discards zero
+inputs and creates the initial pairs. Each round selects pending pairs and
+forms the two multiplied rows of each selected S-polynomial. Symbolic
+preprocessing closes their supports under basis reducers in decreasing monomial
+order. Gaussian elimination turns the rows into nonzero rows with pairwise
+distinct leading monomials and the same `K`-span (row-echelon form up to row
+order). The new
+polynomials are the echelon rows whose leading monomials are not leading
+monomials of preprocessed rows. Pairs for new polynomials are installed
+subject to Buchberger's product and chain criteria. When no pairs remain,
+redundant generators are removed and the rest are interreduced to the monic
+reduced basis. Degree and sugar scheduling are not part of the reference. The
+selection rule is fixed and processes every outstanding pair.
+
+```lean
+theorem f4_spec {σ K : Type*} [Field K] (m : MonomialOrder σ) [Finite σ]
+    (F : List (MvPolynomial σ K)) :
+    IsGroebnerBasis m {g | g ∈ f4 m F} (Ideal.span {f | f ∈ F}) ∧
+      IsReduced m {g | g ∈ f4 m F}
+```
+
+Termination is a theorem, not fuel: the one-round relation is well-founded.
+A round with a new polynomial strictly enlarges the leading monomial ideal
+(Dickson's lemma). A round without one empties the pair queue. Correctness is
+pair coverage: every pair is reduced by a round, discarded by the product
+criterion, or discarded by the chain criterion through a middle basis member
+under a well-founded measure. `reduced_unique` then identifies the output with
+every reduced Gröbner basis of `Ideal.span F`.
+
+**(a) Executable refinement.** Let the generators be valid for `context`, let
+`m` be `toMonomialOrder` for the context order, and denote raw polynomials in
+`MvPolynomial (Fin n) (ZMod p)` through the existing interpretation.
+
+Part 1 holds on every route, including the default `.auto`. Part 2 assumes
+`limits.route = .f4`: settling on the default `.auto` route is not yet
+proved, and `route := .f4` selects the route on which both parts hold.
+
+1. If `computeWith context limits generators randomState` returns
+   `.candidate c _`, then the denotations of `c.polynomials` form the set
+   `{g | g ∈ f4 m F}`, where `F` lists the denoted generators. The array is in
+   strictly decreasing leading-monomial order, so its list of denotations is
+   determined by that set.
+2. For each `context`, `generators` and `randomState` there are allowances
+   `L₀` such that for every `limits` whose `Nat` allowances, including
+   `batchSize`, dominate those of `L₀` componentwise, with any `scheduling`,
+   Boolean flags and `batchProbe`, the result is `.candidate` or `.representation` with a
+   hard-cap `MonomialError` (not `.work`, `.monomials` or `.packedBytes`). It
+   is never `.exhausted`, `.internal` or `.invalid`.
+
+The executable does not run the reference rounds. Degree and sugar batches
+select fewer pairs per round, the inputs are echelonized before pairs are
+installed, and Gebauer–Möller retirement removes installed pairs, so the
+intermediate bases differ. Part (1) is proved at the level of outputs: the
+denoted candidate is a reduced Gröbner basis of `Ideal.span F`, by
+`repBelow_of_mem` for each executable matrix, `groebner_of_cover` for the
+executable pair queue, and minimization and full tail reduction at
+finalization; `f4_eq` then gives the set equality. Part (2) applies the
+leading-monomial growth argument (`extends_wf`) to the executable rounds and
+bounds every allowance by quantities of that executable run. It does not
+exclude `.representation` for inputs whose reduced basis fits the caps, since
+intermediate products can exceed them.
 
 ## Approved native operations and compiler evolution
 
@@ -567,11 +914,19 @@ overfitting.
 
 The minimum external comparator set is msolve, Groebner.jl, Giac and Singular
 for their supported routes, supplemented by any faster fully open-source F4
-implementation. GamBa, Magma and FGb are performance targets wherever usable.
+or signature-based implementation. GamBa, Magma and FGb are performance targets wherever usable.
 Verify licensing and source availability for the exact compared version.
 A partially published implementation remains a speed comparator even when
 it cannot qualify as fully open source. Published author timings motivate
 tests but are not substitute measurements on the same host.
+
+Compare msolve with its signature dispatch left at its default for the
+matched basis-output task. Its plain F4 forced by `--signature-f4 0` is a
+secondary comparison, reported separately and never substituted for the
+default. Leadership against msolve means leadership against the default
+configuration, whichever Hex route produced the result. Record the msolve
+version and, where it reports them, whether each run started signature F4,
+handed over or used plain F4 directly.
 
 Use matched coefficient fields, outputs, thread counts, instruction-set
 availability and comparable deterministic or probabilistic guarantees.
@@ -644,6 +999,18 @@ computation to another CAS meets this SPEC.
 
 - Faugère, [A new efficient algorithm for computing Gröbner bases
   (F4)](https://doi.org/10.1016/S0022-4049(99)00005-5), 1999.
+- Faugère, [A new efficient algorithm for computing Gröbner bases without
+  reduction to zero (F5)](https://doi.org/10.1145/780506.780516), 2002.
+- Eder and Faugère, [A survey on signature-based algorithms for computing
+  Gröbner bases](https://doi.org/10.1016/j.jsc.2016.07.031), 2017, for the
+  signature framework, rewrite criteria and termination.
+- Roune and Stillman, [Practical Gröbner basis computation](https://doi.org/10.1145/2442829.2442860),
+  2012, and Arri and Perry, [The F5 criterion
+  revised](https://doi.org/10.1016/j.jsc.2011.05.004), 2011.
+- Eder, [An analysis of inhomogeneous signature-based Gröbner basis
+  computations](https://doi.org/10.1016/j.jsc.2013.08.001), 2013, and Lairez,
+  [Axioms for a theory of signature bases](https://doi.org/10.1016/j.jsc.2023.102275),
+  2024.
 - Faugère and Lachartre, [Parallel Gaussian Elimination for Gröbner bases
   computations in finite fields](https://hpac.imag.fr/gbla/data/bib/FaLa10.pdf),
   2010, and [GBLA](https://github.com/ederc/gbla) for specialized matrix

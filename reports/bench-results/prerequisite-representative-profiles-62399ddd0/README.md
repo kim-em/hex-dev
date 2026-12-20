@@ -19,7 +19,7 @@ leased CPUs, without an idle-core preflight or a load rejection rule.
 
 Raw perf data, original and normalized samply profiles, kernel-window sidecars,
 symbols, diagnostics, source snapshots and command stdout/stderr remain under
-`/home/kim/.local/state/hex/issue-10577-profiles/` at the paths in the manifests.
+`~/.local/state/hex/issue-10577-profiles/` at the paths in the manifests.
 `artifact-check.json` records 126 matching artifact checksums, 42 per capture.
 Each manifest records every raw artifact's SHA-256; these files can be
 reprocessed while that persistent storage remains available.

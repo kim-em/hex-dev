@@ -26,7 +26,7 @@ is exhausted.
 -/
 namespace Hex
 
-universe u
+universe u v
 
 /-- Executable result of a degree-ordered Brown PRS run.
 
@@ -614,6 +614,42 @@ def subresultantAux [One R] [Add R] [Sub R] [Mul R] [Div R]
   | fuel + 1 =>
       let delta := prev.size - curr.size
       let hCurr := divExp curr.leadingCoeff hPrev delta
+      if curr.size == 1 then
+        ⟨chain, hCurr⟩
+      else
+        let p := (pseudoDivMod prev curr).2
+        if p.isZero then
+          ⟨chain, hCurr⟩
+        else
+          let divisor := negOnePow (delta + 1) * prev.leadingCoeff * powNat hPrev delta
+          let next := divScalarImpl p divisor
+          if next.isZero then
+            ⟨chain, hCurr⟩
+          else
+            subresultantAux curr next hCurr (chain.push next) fuel
+
+/-- The pseudo-remainder by a constant is zero, so the constant check in
+`subresultantAux` only skips that division. -/
+theorem pseudoDivMod_isZero_of_size_one [One R] [Add R] [Sub R] [Mul R]
+    (prev curr : DensePoly R) (h : curr.size = 1) :
+    (pseudoDivMod prev curr).2.isZero = true := by
+  have hne : curr ≠ 0 := by
+    intro hz
+    rw [hz] at h
+    simp at h
+  have hlt := pseudoDivMod_remainder_lt prev curr hne
+  cases hz : (pseudoDivMod prev curr).2.isZero with
+  | true => rfl
+  | false =>
+      have := (isZero_eq_false_iff _).1 hz
+      omega
+
+/-- One step of `subresultantAux`, without the constant check. -/
+theorem subresultantAux_succ [One R] [Add R] [Sub R] [Mul R] [Div R]
+    (prev curr : DensePoly R) (hPrev : R) (chain : Array (DensePoly R)) (fuel : Nat) :
+    subresultantAux prev curr hPrev chain (fuel + 1) =
+      let delta := prev.size - curr.size
+      let hCurr := divExp curr.leadingCoeff hPrev delta
       let p := (pseudoDivMod prev curr).2
       if p.isZero then
         ⟨chain, hCurr⟩
@@ -623,7 +659,10 @@ def subresultantAux [One R] [Add R] [Sub R] [Mul R] [Div R]
         if next.isZero then
           ⟨chain, hCurr⟩
         else
-          subresultantAux curr next hCurr (chain.push next) fuel
+          subresultantAux curr next hCurr (chain.push next) fuel := by
+  by_cases h : curr.size = 1
+  · simp [subresultantAux, h, pseudoDivMod_isZero_of_size_one prev curr h]
+  · simp [subresultantAux, h]
 
 /-- Brown's recurrence for two nonzero inputs already ordered by decreasing
 dense degree, with an explicit proof-audit fuel parameter. -/
@@ -793,14 +832,14 @@ private theorem subresultantAux_fuel_eq
           let p := (pseudoDivMod prev curr).2
           cases hp : p.isZero with
           | true =>
-              simp [subresultantAux, p, hp]
+              simp [subresultantAux_succ, p, hp]
           | false =>
               let divisor :=
                 negOnePow (delta + 1) * prev.leadingCoeff * powNat hPrev delta
               let next := divScalarImpl p divisor
               cases hnext : next.isZero with
               | true =>
-                  simp [subresultantAux, delta, p, hp, divisor, next,
+                  simp [subresultantAux_succ, delta, p, hp, divisor, next,
                     hnext]
               | false =>
                   have hnext_ne : next ≠ 0 :=
@@ -814,7 +853,7 @@ private theorem subresultantAux_fuel_eq
                     omega
                   have hrec := ih curr next hCurr (chain.push next) fuel'
                     hnext_ne (by omega) (by omega)
-                  simpa [subresultantAux, delta, hCurr, p, hp, divisor, next,
+                  simpa [subresultantAux_succ, delta, hCurr, p, hp, divisor, next,
                     hnext] using hrec
 
 /-- The worker preserves the invariant that every stored chain term is
@@ -833,7 +872,7 @@ private theorem subresultantAux_ne_zero
       let p := (pseudoDivMod prev curr).2
       cases hp : p.isZero with
       | true =>
-          simpa [subresultantAux, p, hp] using hchain
+          simpa [subresultantAux_succ, p, hp] using hchain
       | false =>
           let divisor :=
             negOnePow (delta + 1) * prev.leadingCoeff * powNat hPrev delta
@@ -848,7 +887,7 @@ private theorem subresultantAux_ne_zero
                       prev.leadingCoeff * powNat hPrev (prev.size - curr.size))).isZero =
                     true := by
                 simpa only [next, divisor, delta, p] using hnext
-              simpa [subresultantAux, hp', hnext'] using hchain
+              simpa [subresultantAux_succ, hp', hnext'] using hchain
           | false =>
               have hnext_ne : next ≠ 0 :=
                 ne_zero_of_isZero_false next hnext
@@ -858,7 +897,7 @@ private theorem subresultantAux_ne_zero
                 · exact hchain q hq
                 · exact hnext_ne
               have hrec := ih curr next hCurr (chain.push next) hpush
-              simpa [subresultantAux, delta, hCurr, p, hp, divisor, next,
+              simpa [subresultantAux_succ, delta, hCurr, p, hp, divisor, next,
                 hnext] using hrec
 
 /-- Ordered nonzero inputs seed a worker chain containing only nonzero terms. -/
@@ -962,7 +1001,7 @@ private theorem subresultantAux_terminal {S : Type u}
             have : p = 0 := eq_zero_of_isZero_true p hpzero
             simpa only [p] using this
           unfold terminalValue
-          simp only [subresultantAux, p, hpzero, ↓reduceIte]
+          simp only [subresultantAux_succ, p, hpzero, ↓reduceIte]
           rw [hlast]
           by_cases hconst : curr.size = 1
           · rw [ite_eq_left hconst]
@@ -1017,7 +1056,7 @@ private theorem subresultantAux_terminal {S : Type u}
               getD_push_last]
           have hrec := ih curr next hCurr (chain.push next) hstep
             (by have := hstep.2.2.1; omega) hlast'
-          simpa only [subresultantAux, delta, hCurr, p, hpzero,
+          simpa only [subresultantAux_succ, delta, hCurr, p, hpzero,
             Bool.false_eq_true, ↓reduceIte, divisor, nextImpl, hnextZero,
             hnextEq] using hrec
 
@@ -1059,7 +1098,7 @@ private theorem subresultantAux_strict
       let p := (pseudoDivMod prev curr).2
       cases hp : p.isZero with
       | true =>
-          simpa [subresultantAux, p, hp] using hstrict
+          simpa [subresultantAux_succ, p, hp] using hstrict
       | false =>
           let divisor :=
             negOnePow (delta + 1) * prev.leadingCoeff * powNat hPrev delta
@@ -1072,7 +1111,7 @@ private theorem subresultantAux_strict
                       prev.leadingCoeff * powNat hPrev (prev.size - curr.size))).isZero =
                     true := by
                 simpa only [next, divisor, delta, p] using hnext
-              simpa [subresultantAux, hp, hnext'] using hstrict
+              simpa [subresultantAux_succ, hp, hnext'] using hstrict
           | false =>
               have hnext_ne : next ≠ 0 :=
                 ne_zero_of_isZero_false next hnext
@@ -1092,7 +1131,7 @@ private theorem subresultantAux_strict
                   getD_push_last]
               have hrec := ih curr next hCurr (chain.push next) hnext_ne
                 hlast' hstrict'
-              simpa [subresultantAux, delta, hCurr, p, hp, divisor, next,
+              simpa [subresultantAux_succ, delta, hCurr, p, hp, divisor, next,
                 hnext] using hrec
 
 /-- Ordered nonzero inputs produce a chain with strict descent after its first
@@ -1156,7 +1195,7 @@ private theorem subresultantAux_size_le
       let p := (pseudoDivMod prev curr).2
       cases hp : p.isZero with
       | true =>
-          simp only [subresultantAux, p, hp, ↓reduceIte]
+          simp only [subresultantAux_succ, p, hp, ↓reduceIte]
           have hpos := size_pos_of_ne_zero curr hcurr
           omega
       | false =>
@@ -1173,7 +1212,7 @@ private theorem subresultantAux_size_le
                       prev.leadingCoeff * powNat hPrev (prev.size - curr.size))).isZero =
                     true := by
                 simpa only [next, divisor, delta, p] using hnext
-              simp only [subresultantAux, hp', Bool.false_eq_true, ↓reduceIte,
+              simp only [subresultantAux_succ, hp', Bool.false_eq_true, ↓reduceIte,
                 hnext']
               have hpos := size_pos_of_ne_zero curr hcurr
               omega
@@ -1192,7 +1231,7 @@ private theorem subresultantAux_size_le
                   (subresultantAux curr next hCurr (chain.push next) fuel).chain.size + 1 ≤
                     chain.size + 1 + next.size := by
                 simpa only [Array.size_push] using hrec
-              simpa [subresultantAux, delta, hCurr, p, hp, divisor, next,
+              simpa [subresultantAux_succ, delta, hCurr, p, hp, divisor, next,
                 hnext] using (show
                   (subresultantAux curr next hCurr (chain.push next) fuel).chain.size + 1 ≤
                     chain.size + curr.size by omega)
@@ -1337,6 +1376,81 @@ def resultantOrdered [One R] [Add R] [Sub R] [Mul R] [Div R]
   let run := subresultantOrdered f g
   let last := run.chain.getD (run.chain.size - 1) 0
   if last.size = 1 then run.scale else 0
+
+/-- `subresultantAux` in a monad, running `tick` before each step and through its scale
+(`divExpM`), pseudo-remainder (`pseudoDivModM`), divisor (`powNatM`, and before each of its two
+products) and exact division (`divScalarM`). With `tick = pure ()` in `Id` it is
+`subresultantAux` (`subresultantAuxM_pure`). -/
+def subresultantAuxM {m : Type u → Type v} [Monad m] [MonadCharge m] [Weigh R] [One R] [Add R] [Sub R] [Mul R] [Div R]
+    (tick : m PUnit) (prev curr : DensePoly R) (hPrev : R) (chain : Array (DensePoly R)) :
+    Nat → m (PRSResult R)
+  | 0 => pure ⟨chain, hPrev⟩
+  | fuel + 1 => do
+    tick
+    let delta := prev.size - curr.size
+    let hCurr ← divExpM tick curr.leadingCoeff hPrev delta
+    if curr.size == 1 then return ⟨chain, hCurr⟩
+    let p := (← pseudoDivModM tick prev curr).2
+    if p.isZero then return ⟨chain, hCurr⟩
+    let s ← powNatM tick hPrev delta
+    tick
+    let a := negOnePow (delta + 1) * prev.leadingCoeff
+    tick
+    let next ← divScalarM tick p (a * s)
+    if next.isZero then return ⟨chain, hCurr⟩
+    subresultantAuxM tick curr next hCurr (chain.push next) fuel
+
+theorem subresultantAuxM_pure [Weigh R] [One R] [Add R] [Sub R] [Mul R] [Div R]
+    (prev curr : DensePoly R) (hPrev : R) (chain : Array (DensePoly R)) (fuel : Nat) :
+    Id.run (subresultantAuxM (pure PUnit.unit) prev curr hPrev chain fuel) =
+      subresultantAux prev curr hPrev chain fuel := by
+  induction fuel generalizing prev curr hPrev chain with
+  | zero => rfl
+  | succ fuel ih =>
+    simp only [subresultantAuxM, subresultantAux, beq_iff_eq]
+    by_cases h1 : curr.size = 1
+    · simp [h1, divExpM_pure]
+    by_cases h2 : (pseudoDivMod prev curr).2.isZero = true
+    · simp [h1, h2, divExpM_pure, pseudoDivModM_pure]
+    · simp only [h1, h2, divExpM_pure, pseudoDivModM_pure, powNatM_pure, divScalarM_pure,
+        Id.run_bind, ite_false, Bool.false_eq_true]
+      split <;> simp [ih]
+
+/-- `subresultantOrdered` in a monad, running `tick` first and through its scale (`powNatM`),
+pseudo-remainder (`pseudoDivModM`) and later steps (`subresultantAuxM`). With
+`tick = pure ()` in `Id` it is `subresultantOrdered` (`subresultantOrderedM_pure`). -/
+def subresultantOrderedM {m : Type u → Type v} [Monad m] [MonadCharge m] [Weigh R] [One R] [Add R] [Sub R] [Mul R]
+    [Div R] (tick : m PUnit) (f g : DensePoly R) : m (PRSResult R) := do
+  tick
+  let delta := f.size - g.size
+  let h₂ ← powNatM tick g.leadingCoeff delta
+  let p := (← pseudoDivModM tick f g).2
+  if p.isZero then return ⟨#[f, g], h₂⟩
+  let g₃ := scaleImpl (negOnePow (delta + 1)) p
+  if g₃.isZero then return ⟨#[f, g], h₂⟩
+  subresultantAuxM tick g g₃ h₂ #[f, g, g₃] (g.size + 1)
+
+theorem subresultantOrderedM_pure [Weigh R] [One R] [Add R] [Sub R] [Mul R] [Div R]
+    (f g : DensePoly R) :
+    Id.run (subresultantOrderedM (pure PUnit.unit) f g) = subresultantOrdered f g := by
+  simp only [subresultantOrderedM, subresultantOrdered, subresultantOrderedFuel]
+  by_cases h : (pseudoDivMod f g).2.isZero = true
+  · simp [h, powNatM_pure, pseudoDivModM_pure]
+  · simp only [h, powNatM_pure, pseudoDivModM_pure, Id.run_bind, ite_false,
+      Bool.false_eq_true]
+    split <;> simp [subresultantAuxM_pure]
+
+/-- `resultantOrdered` in a monad, by `subresultantOrderedM`. With `tick = pure ()` in `Id`
+it is `resultantOrdered` (`resultantOrderedM_pure`). -/
+def resultantOrderedM {m : Type u → Type v} [Monad m] [MonadCharge m] [Weigh R] [One R] [Add R] [Sub R] [Mul R] [Div R]
+    (tick : m PUnit) (f g : DensePoly R) : m R := do
+  let run ← subresultantOrderedM tick f g
+  let last := run.chain.getD (run.chain.size - 1) 0
+  return if last.size = 1 then run.scale else 0
+
+theorem resultantOrderedM_pure [Weigh R] [One R] [Add R] [Sub R] [Mul R] [Div R] (f g : DensePoly R) :
+    Id.run (resultantOrderedM (pure PUnit.unit) f g) = resultantOrdered f g := by
+  simp [resultantOrderedM, resultantOrdered, ← subresultantOrderedM_pure]
 
 /-- For ordered nonzero inputs, Brown's corrected terminal value is the
 zeroth generalized subresultant coefficient. -/
@@ -1492,7 +1606,7 @@ def resultant [One R] [Add R] [Sub R] [Mul R] [Div R]
     let ySubT : DensePoly (DensePoly Int) := ofList [0 - t, one]
     resultant ySqSubT ySubT = t * t - t
 
-/-- info: 'Hex.DensePoly.resultant' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.DensePoly.resultant' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms resultant
 

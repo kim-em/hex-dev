@@ -5,8 +5,8 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexRCF.RealCoefficients
-public meta import HexRCF.RealCoefficients
+public import HexRealCoefficients.Basic
+public meta import HexRealCoefficients.Basic
 public meta import HexRCF.ProofEvidence
 
 public section
@@ -91,7 +91,11 @@ run_elab do
     throwError "nested guard admission failed"
   unless admitted == #[true, true, true, false] do
     throwError "guard admission changed original order or hid unsupported syntax"
-  let power : Q(ℝ) := q((2 : ℝ) ^ (3 : ℕ))
+  -- `(1 + 1) * (2 * (1 + 1)) = 8` fits in 8 bits, but its coefficient-bit
+  -- estimate is 9 (one collection bit for the two-term left factor), so it is
+  -- refused on its own; the scalar admission of `1 / p` is within the limit
+  -- and covers `p`.
+  let power : Q(ℝ) := q(((1 : ℝ) + 1) * (2 * (1 + 1)))
   let checkGuards (guards : Array Expr) := ((Coefficients.admitGuards guards).run
     {config, budget := .ofBudget config.ring.budget}).run
   let .error (.budget exhausted) ← checkGuards #[power] |
@@ -168,22 +172,20 @@ theorem perfect_cube : ∀ x : ℝ,
 theorem shared_anchor : ∀ x : ℝ,
     x ^ 2 + Real.sqrt 2 - (4 : ℝ) ^ (1 / 4 : ℝ) = x ^ 2 := by rcf
 
-/-- error: rcf: budget exhausted in dimension literal exponent: limit 2, consumed 2, requested 4 (common-field degree; see rcf.algebraic.commonDegree) -/
+/-- error: rcf: common-field degree (rcf.algebraic.commonDegree) exceeded: limit 2, consumed 2, requested 4 -/
 #guard_msgs (whitespace := lax) in
 set_option rcf.algebraic.commonDegree 2 in
 example : ∀ x : ℝ, x ^ 2 + Real.sqrt 2 + Real.sqrt 3 > 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + 0 / (Real.sqrt (1 / 2) - Real.sqrt (1 / 2)) ≥ 0 := by rcf
 
-/-- error: rcf: symbolic or non-rational coefficient
-  √(1 / 2 + 0 / (1 - 1)) -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + Real.sqrt (1 / 2 + 0 / (1 - 1)) > 0 := by rcf
 
-/-- error: rcf: symbolic or non-rational coefficient
-  3 ^ (1 / (3 + 0 / (1 - 1))) -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + (3 : ℝ) ^ (1 / (3 + 0 / (1 - 1)) : ℝ) > 0 := by rcf
 
@@ -234,9 +236,9 @@ run_elab do
     throwError "negative real-power branch was admitted"
   let .error (.unsupported _ _) ← RationalRoot.parameters? q((2 : ℝ) ^ (2 / 3 : ℝ)) |
     throwError "nonreciprocal root exponent was admitted"
-  let .error (.budget _) ← RationalRoot.parameters? q((2 : ℝ) ^ (1 / 10000 : ℝ))
-      {ring := {budget := {Hex.Reflect.Budget.default with exponent := 8}}} |
-    throwError "shared root-degree budget was ignored"
+  let .error (.exceeded name ..) ← RationalRoot.parameters? q((2 : ℝ) ^ (1 / 10000 : ℝ)) |
+    throwError "the root-degree guard was ignored"
+  unless name == EvalGuard.exponentName do throwError "the root degree exceeded another limit"
   let .ok (some inverseParameters) ← RationalRoot.parameters? q(Real.sqrt ((2 : ℝ)⁻¹)) |
     throwError "inverse-base notation was not admitted"
   unless inverseParameters.base == 1 / 2 && inverseParameters.degree == 2 do
@@ -247,7 +249,8 @@ run_elab do
   let .ok (some wrappedParameters) ← RationalRoot.parameters? wrapped |
     throwError "metadata hid root parameters"
   let _ ← RationalRoot.identify wrapped wrappedParameters
-  let large : Q(ℝ) := q(Real.sqrt (1 / (((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ))))
+  -- `2 ^ 262144` is one bit past the coefficient-bit guard.
+  let large : Q(ℝ) := q(Real.sqrt (1 / ((((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (64 : ℕ))))
   let budgetGoal := q(∀ x : ℝ, x ^ 2 + Real.sqrt 3 + $large > 0)
   let .ok _ ← Reify.prepare budgetGoal |
     throwError "coefficient-size control did not reach leaf classification"
@@ -255,7 +258,7 @@ run_elab do
     throwError "coefficient-size control did not exhaust recognition"
   let beforeBudget ← getMCtx
   let budgetNames := (← (← getEnv).getLocalConstantInfos).map (·.name)
-  let .error (.budget _) ← Coefficients.prepare budgetGoal |
+  let .error (.budget _) ← Coefficients.prepareField budgetGoal |
     throwError "coefficient preparation did not preserve structured recognition exhaustion"
   unless (← getMCtx).mvarCounter == beforeBudget.mvarCounter &&
       (← (← getEnv).getLocalConstantInfos).map (·.name) == budgetNames do
@@ -267,7 +270,7 @@ run_elab do
       throwError "unsupported-sibling control did not reach leaf classification"
     let before ← getMCtx
     let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
-    let .error (.unsupported declined _) ← Coefficients.prepare target |
+    let .error (.unsupported declined _) ← Coefficients.prepareField target |
       throwError "recognition exhaustion preempted an unsupported sibling"
     unless declined == target do
       throwError "unsupported-sibling control did not decline at the environment boundary"
@@ -277,9 +280,9 @@ run_elab do
   for target in #[q(∀ x : ℝ,
       x ^ 2 + Real.sqrt 3 + $large + Real.sqrt (Real.sqrt 2) > 0),
       q(∀ x : ℝ, x ^ 2 + Real.sqrt (Real.sqrt 2) + $large + Real.sqrt 3 > 0)] do
-    let .error (.budget _) ← Coefficients.prepare target |
+    let .error (.budget _) ← Coefficients.prepareField target |
       throwError "supported nested-root sibling hid rational recognition exhaustion"
-  let largeBase : Q(ℝ) := q(1 / (((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)))
+  let largeBase : Q(ℝ) := q(1 / ((((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (64 : ℕ)))
   let .error (.budget _) ← RationalRoot.parameters?
       q(Real.sqrt ($largeBase + 0 / (1 - 1))) |
     throwError "bounded arithmetic did not exhaust before an unevaluated zero divisor"
@@ -297,7 +300,7 @@ run_elab do
         throwError "unsupported root-base control did not reach leaf classification"
       let before ← getMCtx
       let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
-      let .error (.unsupported declined _) ← Coefficients.prepare target |
+      let .error (.unsupported declined _) ← Coefficients.prepareField target |
         throwError "unsupported root-base operand order changed the refusal category"
       unless declined == target do
         throwError "unsupported root-base control did not decline at the environment boundary"
@@ -309,7 +312,7 @@ run_elab do
     let target := q(∀ x : ℝ, x ^ 2 + $root > 0)
     let before ← getMCtx
     let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
-    let .error (.budget _) ← Coefficients.prepare target |
+    let .error (.budget _) ← Coefficients.prepareField target |
       throwError "algebraic root base bypassed rational-subexpression admission"
     unless (← getMCtx).mvarCounter == before.mvarCounter &&
         (← (← getEnv).getLocalConstantInfos).map (·.name) == names do
@@ -320,7 +323,7 @@ run_elab do
       throwError "base exhaustion preempted an unsupported root exponent"
   let .error (.unsupported _ _) ← RationalRoot.parameters? q($largeBase ^ (2 / 3 : ℝ)) |
     throwError "base exhaustion preempted a nonreciprocal root exponent"
-  let largeNatural : Q(ℝ) := q(Real.sqrt (((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)))
+  let largeNatural : Q(ℝ) := q(Real.sqrt ((((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (64 : ℕ)))
   let naturalGoal := q(∀ x : ℝ, x ^ 2 + Real.sqrt 3 + $largeNatural > 0)
   let .ok _ ← Reify.prepare naturalGoal |
     throwError "natural-radicand control did not reach leaf classification"
@@ -328,20 +331,20 @@ run_elab do
     throwError "natural radicand bypassed the shared recognition budget"
   let beforeNatural ← getMCtx
   let naturalNames := (← (← getEnv).getLocalConstantInfos).map (·.name)
-  let .error (.budget _) ← Coefficients.prepare naturalGoal |
+  let .error (.budget _) ← Coefficients.prepareField naturalGoal |
     throwError "natural-radicand preparation bypassed structured recognition exhaustion"
   unless (← getMCtx).mvarCounter == beforeNatural.mvarCounter &&
       (← (← getEnv).getLocalConstantInfos).map (·.name) == naturalNames do
     throwError "natural-radicand exhaustion changed caller state"
   let inverseLarge := q(Real.sqrt ((2 : ℝ)⁻¹ * 2 *
-    (((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ))))
+    ((((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (64 : ℕ))))
   let .error (.budget _) ← RationalRoot.parameters? inverseLarge |
     throwError "inverse-containing radicand bypassed bounded normalization"
   let wrappedLarge := Expr.mdata {} inverseLarge
   let .error (.budget _) ← RationalRoot.parameters? wrappedLarge |
     throwError "metadata hid inverse-containing radicand exhaustion"
   refuses (AlgebraicBounds.enclose wrappedLarge (1 / 4))
-  let powerLarge : Q(ℝ) := q((((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (1 / 2 : ℝ))
+  let powerLarge : Q(ℝ) := q(((((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (1 / 2 : ℝ))
   let powerArgs := powerLarge.getAppArgs
   let wrappedType := mkAppN powerLarge.getAppFn
     (powerArgs.set! 1 (.mdata {} powerArgs[1]!))
@@ -379,17 +382,18 @@ run_elab do
   let combined := q(∀ x : ℝ, x ^ 2 + Real.sqrt 2 + Real.sqrt 3 > 0)
   let beforeCombined ← getMCtx
   let combinedNames := (← (← getEnv).getLocalConstantInfos).map (·.name)
-  let .error (.budget exhausted) ← withOptions (CommonTactic.rcf.algebraic.commonDegree.set · 2)
-      (Coefficients.prepare combined) |
+  let .error (.exceeded name limit consumed requested) ←
+      withOptions (CommonTactic.rcf.algebraic.commonDegree.set · 2)
+        (Coefficients.prepareField combined) |
     throwError "combined generator degree was not bounded"
-  unless exhausted.dimension == .exponent && exhausted.limit == 2 &&
-      exhausted.consumed == 2 && exhausted.requested == 4 do
+  unless name == AlgebraicRoot.commonDegreeName && limit == 2 &&
+      consumed == 2 && requested == 4 do
     throwError "combined generator degree report lost its exact admission bounds"
   unless (← getMCtx).mvarCounter == beforeCombined.mvarCounter &&
       (← (← getEnv).getLocalConstantInfos).map (·.name) == combinedNames do
     throwError "combined degree exhaustion changed caller state"
   let .ok _ ← withOptions (CommonTactic.rcf.algebraic.commonDegree.set · 2) <|
-      Coefficients.prepare q(∀ x : ℝ,
+      Coefficients.prepareField q(∀ x : ℝ,
         x ^ 2 + Real.sqrt 2 - (4 : ℝ) ^ (1 / 4 : ℝ) = x ^ 2) |
     throwError "repeated selected anchor was charged twice"
   let .ok division ← Reify.prepare q(∀ x : ℝ,
@@ -398,14 +402,14 @@ run_elab do
     throwError "higher-root division reached shared reification with a parameter denominator"
   unless division.coefficients.any (fun e => e.isAppOfArity ``Inv.inv 3) do
     throwError "higher-root divisor was not abstracted as a closed inverse"
-  let .ok prepared ← Coefficients.prepare q(∀ x : ℝ, x ^ 2 + Real.sqrt (1 / 2) > 0) |
+  let .ok prepared ← Coefficients.prepareField q(∀ x : ℝ, x ^ 2 + Real.sqrt (1 / 2) > 0) |
     throwError "rational-root coefficient environment was not prepared"
   let _ ← prepared.proveReplay
-  let .ok falseInput ← Coefficients.prepare
+  let .ok falseInput ← Coefficients.prepareField
       q(∀ x : ℝ, x ^ 2 - Real.sqrt (1 / 2) > 0) |
     throwError "false sentence failed before coefficient preparation"
   refuses falseInput.proveReplay
-  let .ok nested ← Coefficients.prepare
+  let .ok nested ← Coefficients.prepareField
       q(∀ x : ℝ, x ^ 2 + Real.sqrt (Real.sqrt 2) > 0) |
     throwError "nested algebraic-base root was not prepared"
   let _ ← nested.proveReplay
@@ -469,72 +473,72 @@ run_meta do
       (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.RationalRoot.selected) do
     throwError "rational-root proof did not authenticate the new selected embedding"
   unless ← Hex.RCF.ProofEvidence.contains `Hex.RCF.RationalRoots.fraction
-      (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkForall_sound ||
-        e.isConstOf ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkExists_sound) do
+      (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.FieldCells.forall_formula ||
+        e.isConstOf ``Hex.RCF.RealCoefficients.FieldCells.exists_formula) do
     throwError "rational-root proof did not use fixed-field literal replay"
   Hex.RCF.checkAxioms `Hex.RCF.RationalRoots.fraction (Lean.mkConst `Hex.RCF.RationalRoots.fraction)
   unless ← Hex.RCF.ProofEvidence.contains `Hex.RCF.RationalRoots.square
       (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.RationalRoot.selected) do
     throwError "rational-root proof did not authenticate the new selected embedding"
   unless ← Hex.RCF.ProofEvidence.contains `Hex.RCF.RationalRoots.square
-      (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkForall_sound ||
-        e.isConstOf ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkExists_sound) do
+      (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.FieldCells.forall_formula ||
+        e.isConstOf ``Hex.RCF.RealCoefficients.FieldCells.exists_formula) do
     throwError "rational-root proof did not use fixed-field literal replay"
   Hex.RCF.checkAxioms `Hex.RCF.RationalRoots.square (Lean.mkConst `Hex.RCF.RationalRoots.square)
   unless ← Hex.RCF.ProofEvidence.contains `Hex.RCF.RationalRoots.cube
       (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.RationalRoot.selected) do
     throwError "rational-root proof did not authenticate the new selected embedding"
   unless ← Hex.RCF.ProofEvidence.contains `Hex.RCF.RationalRoots.cube
-      (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkForall_sound ||
-        e.isConstOf ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkExists_sound) do
+      (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.FieldCells.forall_formula ||
+        e.isConstOf ``Hex.RCF.RealCoefficients.FieldCells.exists_formula) do
     throwError "rational-root proof did not use fixed-field literal replay"
   Hex.RCF.checkAxioms `Hex.RCF.RationalRoots.cube (Lean.mkConst `Hex.RCF.RationalRoots.cube)
   unless ← Hex.RCF.ProofEvidence.contains `Hex.RCF.RationalRoots.fourth
       (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.RationalRoot.selected) do
     throwError "rational-root proof did not authenticate the new selected embedding"
   unless ← Hex.RCF.ProofEvidence.contains `Hex.RCF.RationalRoots.fourth
-      (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkForall_sound ||
-        e.isConstOf ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkExists_sound) do
+      (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.FieldCells.forall_formula ||
+        e.isConstOf ``Hex.RCF.RealCoefficients.FieldCells.exists_formula) do
     throwError "rational-root proof did not use fixed-field literal replay"
   Hex.RCF.checkAxioms `Hex.RCF.RationalRoots.fourth (Lean.mkConst `Hex.RCF.RationalRoots.fourth)
   unless ← Hex.RCF.ProofEvidence.contains `Hex.RCF.RationalRoots.inverse_exponent
       (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.RationalRoot.selected) do
     throwError "rational-root proof did not authenticate the new selected embedding"
   unless ← Hex.RCF.ProofEvidence.contains `Hex.RCF.RationalRoots.inverse_exponent
-      (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkForall_sound ||
-        e.isConstOf ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkExists_sound) do
+      (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.FieldCells.forall_formula ||
+        e.isConstOf ``Hex.RCF.RealCoefficients.FieldCells.exists_formula) do
     throwError "rational-root proof did not use fixed-field literal replay"
   Hex.RCF.checkAxioms `Hex.RCF.RationalRoots.inverse_exponent (Lean.mkConst `Hex.RCF.RationalRoots.inverse_exponent)
   unless ← Hex.RCF.ProofEvidence.contains `Hex.RCF.RationalRoots.direct_power
       (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.RationalRoot.selected) do
     throwError "rational-root proof did not authenticate the new selected embedding"
   unless ← Hex.RCF.ProofEvidence.contains `Hex.RCF.RationalRoots.direct_power
-      (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkForall_sound ||
-        e.isConstOf ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkExists_sound) do
+      (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.FieldCells.forall_formula ||
+        e.isConstOf ``Hex.RCF.RealCoefficients.FieldCells.exists_formula) do
     throwError "rational-root proof did not use fixed-field literal replay"
   Hex.RCF.checkAxioms `Hex.RCF.RationalRoots.direct_power (Lean.mkConst `Hex.RCF.RationalRoots.direct_power)
   unless ← Hex.RCF.ProofEvidence.contains `Hex.RCF.RationalRoots.field_root
       (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.RationalRoot.selected) do
     throwError "rational-root proof did not authenticate the new selected embedding"
   unless ← Hex.RCF.ProofEvidence.contains `Hex.RCF.RationalRoots.field_root
-      (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkForall_sound ||
-        e.isConstOf ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkExists_sound) do
+      (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.FieldCells.forall_formula ||
+        e.isConstOf ``Hex.RCF.RealCoefficients.FieldCells.exists_formula) do
     throwError "rational-root proof did not use fixed-field literal replay"
   Hex.RCF.checkAxioms `Hex.RCF.RationalRoots.field_root (Lean.mkConst `Hex.RCF.RationalRoots.field_root)
   unless ← Hex.RCF.ProofEvidence.contains `Hex.RCF.RationalRoots.guarded_division
       (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.RationalRoot.selected) do
     throwError "rational-root proof did not authenticate the new selected embedding"
   unless ← Hex.RCF.ProofEvidence.contains `Hex.RCF.RationalRoots.guarded_division
-      (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkForall_sound ||
-        e.isConstOf ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkExists_sound) do
+      (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.FieldCells.forall_formula ||
+        e.isConstOf ``Hex.RCF.RealCoefficients.FieldCells.exists_formula) do
     throwError "rational-root proof did not use fixed-field literal replay"
   Hex.RCF.checkAxioms `Hex.RCF.RationalRoots.guarded_division (Lean.mkConst `Hex.RCF.RationalRoots.guarded_division)
   unless ← Hex.RCF.ProofEvidence.contains `Hex.RCF.RationalRoots.half_open
       (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.RationalRoot.selected) do
     throwError "rational-root proof did not authenticate the new selected embedding"
   unless ← Hex.RCF.ProofEvidence.contains `Hex.RCF.RationalRoots.half_open
-      (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkForall_sound ||
-        e.isConstOf ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkExists_sound) do
+      (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.FieldCells.forall_formula ||
+        e.isConstOf ``Hex.RCF.RealCoefficients.FieldCells.exists_formula) do
     throwError "rational-root proof did not use fixed-field literal replay"
   Hex.RCF.checkAxioms `Hex.RCF.RationalRoots.half_open (Lean.mkConst `Hex.RCF.RationalRoots.half_open)
 

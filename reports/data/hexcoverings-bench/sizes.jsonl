@@ -1,0 +1,56 @@
+{"family":"produce","param":4,"steps":3,"terms":[12, 12, 8, 0],"x_degree":[3, 5, 7, 0],"max_bits":18}
+{"family":"produce","param":8,"steps":7,"terms":[27, 36, 40, 40, 36, 28, 16, 0],"x_degree":[3, 5, 7, 9, 11, 13, 15, 0],"max_bits":40}
+{"family":"produce","param":16,"steps":15,"terms":[60, 84, 100, 107, 121, 139, 144, 144, 140, 132, 120, 104, 84, 60, 32, 0],"x_degree":[3, 5, 7, 8, 10, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 0],"max_bits":91}
+{"family":"produce","param":32,"steps":31,"terms":[123, 180, 232, 280, 324, 364, 400, 432, 460, 484, 504, 520, 532, 540, 544, 544, 540, 532, 520, 504, 484, 460, 432, 400, 364, 324, 280, 232, 180, 124, 64, 0],"x_degree":[3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 39, 41, 43, 45, 47, 49, 51, 53, 55, 57, 59, 61, 63, 0],"max_bits":209}
+{"family":"rationalModel","param":64,"certificate_bytes":2330,"checked":true}
+{"family":"rationalModel","param":128,"certificate_bytes":2330,"checked":true}
+{"family":"rationalModel","param":256,"certificate_bytes":2331,"checked":true}
+{"family":"rationalModel","param":512,"certificate_bytes":2331,"checked":true}
+{"family":"rationalModel","param":1024,"certificate_bytes":2331,"checked":true}
+{"family":"algebraicModel","param":32,"certificate_bytes":4163,"checked":true}
+{"family":"algebraicModel","param":64,"certificate_bytes":4485,"checked":true}
+{"family":"algebraicModel","param":128,"certificate_bytes":5589,"checked":true}
+{"family":"algebraicModel","param":256,"certificate_bytes":9646,"checked":true}
+{"family":"algebraicModel","param":512,"certificate_bytes":25161,"checked":true}
+{"family":"coefficient","param":128,"cells":2,"operator":"mcCallum","chain_points":2,"nodes":2,"facts":8,"certificate_bytes":69456,"count_certificate_bytes":599,"checked":true}
+{"family":"coefficient","param":256,"cells":2,"operator":"mcCallum","chain_points":2,"nodes":2,"facts":8,"certificate_bytes":76214,"count_certificate_bytes":599,"checked":true}
+{"family":"coefficient","param":512,"cells":2,"operator":"mcCallum","chain_points":2,"nodes":2,"facts":8,"certificate_bytes":89612,"count_certificate_bytes":599,"checked":true}
+{"family":"coefficient","param":1024,"cells":2,"operator":"mcCallum","chain_points":2,"nodes":2,"facts":8,"certificate_bytes":116420,"count_certificate_bytes":599,"checked":true}
+{"family":"coefficient","param":2048,"cells":2,"operator":"mcCallum","chain_points":2,"nodes":2,"facts":8,"certificate_bytes":170040,"count_certificate_bytes":599,"checked":true}
+{"family":"coefficient","param":4096,"cells":2,"operator":"mcCallum","chain_points":2,"nodes":2,"facts":8,"certificate_bytes":277366,"count_certificate_bytes":599,"checked":true}
+{"family":"chain","param":4,"cells":8,"operator":"mcCallum","chain_points":8,"nodes":8,"facts":68,"certificate_bytes":508808,"count_certificate_bytes":599,"checked":true}
+{"family":"chain","param":8,"cells":16,"operator":"mcCallum","chain_points":16,"nodes":16,"facts":260,"certificate_bytes":1914790,"count_certificate_bytes":599,"checked":true}
+{"family":"chain","param":16,"cells":32,"operator":"mcCallum","chain_points":32,"nodes":32,"facts":1028,"certificate_bytes":7524212,"count_certificate_bytes":599,"checked":true}
+{"family":"chain","param":32,"cells":64,"operator":"mcCallum","chain_points":64,"nodes":64,"facts":4100,"certificate_bytes":30054196,"count_certificate_bytes":599,"checked":true}
+{"family":"chain","param":64,"cells":128,"operator":"mcCallum","chain_points":128,"nodes":128,"facts":16388,"certificate_bytes":121316760,"count_certificate_bytes":599,"checked":true}
+{"family":"chainReversed","param":4,"cells":8,"operator":"mcCallum","chain_points":8,"nodes":8,"facts":68,"certificate_bytes":510504,"count_certificate_bytes":599,"checked":true}
+{"family":"chainReversed","param":8,"cells":16,"operator":"mcCallum","chain_points":16,"nodes":16,"facts":260,"certificate_bytes":1922490,"count_certificate_bytes":599,"checked":true}
+{"family":"chainReversed","param":16,"cells":32,"operator":"mcCallum","chain_points":32,"nodes":32,"facts":1028,"certificate_bytes":7556681,"count_certificate_bytes":599,"checked":true}
+{"family":"chainReversed","param":32,"cells":64,"operator":"mcCallum","chain_points":64,"nodes":64,"facts":4100,"certificate_bytes":30186857,"count_certificate_bytes":599,"checked":true}
+{"family":"chainReversed","param":64,"cells":128,"operator":"mcCallum","chain_points":128,"nodes":128,"facts":16388,"certificate_bytes":121853207,"count_certificate_bytes":599,"checked":true}
+{"family":"interleaved","param":4,"cells":8,"operator":"mcCallum","chain_points":8,"nodes":8,"facts":128,"certificate_bytes":941426,"count_certificate_bytes":599,"checked":true}
+{"family":"interleaved","param":8,"cells":16,"operator":"mcCallum","chain_points":16,"nodes":16,"facts":512,"certificate_bytes":3726743,"count_certificate_bytes":599,"checked":true}
+{"family":"interleaved","param":16,"cells":32,"operator":"mcCallum","chain_points":32,"nodes":32,"facts":2048,"certificate_bytes":14830538,"count_certificate_bytes":599,"checked":true}
+{"family":"interleaved","param":32,"cells":64,"operator":"mcCallum","chain_points":64,"nodes":64,"facts":8192,"certificate_bytes":59178568,"count_certificate_bytes":599,"checked":true}
+{"family":"interleavedAlgebraic","param":4,"cells":15,"operator":"mcCallum","chain_points":16,"nodes":15,"facts":248,"certificate_bytes":2832910,"count_certificate_bytes":843,"checked":true}
+{"family":"interleavedAlgebraic","param":8,"cells":31,"operator":"mcCallum","chain_points":32,"nodes":31,"facts":1008,"certificate_bytes":11428537,"count_certificate_bytes":845,"checked":true}
+{"family":"interleavedAlgebraic","param":16,"cells":63,"operator":"mcCallum","chain_points":64,"nodes":63,"facts":4064,"certificate_bytes":45921052,"count_certificate_bytes":845,"checked":true}
+{"family":"interleavedAlgebraic","param":32,"cells":127,"operator":"mcCallum","chain_points":128,"nodes":127,"facts":16320,"certificate_bytes":184476482,"count_certificate_bytes":854,"checked":true}
+{"family":"atoms","param":16,"cells":35,"operator":"mcCallum","chain_points":17,"nodes":35,"facts":884,"certificate_bytes":6440050,"count_certificate_bytes":599,"checked":true}
+{"family":"atoms","param":32,"cells":67,"operator":"mcCallum","chain_points":33,"nodes":67,"facts":3300,"certificate_bytes":23902242,"count_certificate_bytes":599,"checked":true}
+{"family":"atoms","param":64,"cells":131,"operator":"mcCallum","chain_points":65,"nodes":131,"facts":12740,"certificate_bytes":92022973,"count_certificate_bytes":599,"checked":true}
+{"family":"atoms","param":128,"cells":259,"operator":"mcCallum","chain_points":129,"nodes":259,"facts":50052,"certificate_bytes":null,"count_certificate_bytes":599,"checked":true}
+{"family":"atoms","param":256,"cells":515,"operator":"mcCallum","chain_points":257,"nodes":515,"facts":198404,"certificate_bytes":null,"count_certificate_bytes":599,"checked":true}
+{"family":"repeated","param":16,"raw":779,"members":1}
+{"family":"repeated","param":32,"raw":2835,"members":1}
+{"family":"repeated","param":64,"raw":10787,"members":1}
+{"family":"repeated","param":128,"raw":42051,"members":1}
+{"family":"repeated","param":256,"raw":166019,"members":1}
+{"family":"repeatedRoots","param":16,"cells":35,"operator":"mcCallum","chain_points":17,"nodes":35,"facts":884,"certificate_bytes":6440050,"count_certificate_bytes":599,"checked":true}
+{"family":"repeatedRoots","param":32,"cells":67,"operator":"mcCallum","chain_points":33,"nodes":67,"facts":3300,"certificate_bytes":23902242,"count_certificate_bytes":599,"checked":true}
+{"family":"repeatedRoots","param":64,"cells":131,"operator":"mcCallum","chain_points":65,"nodes":131,"facts":12740,"certificate_bytes":92022973,"count_certificate_bytes":599,"checked":true}
+{"family":"repeatedRoots","param":128,"cells":259,"operator":"mcCallum","chain_points":129,"nodes":259,"facts":50052,"certificate_bytes":null,"count_certificate_bytes":599,"checked":true}
+{"family":"degreeDrop","param":4,"cells":14,"operator":"mcCallum","chain_points":6,"nodes":14,"facts":308,"certificate_bytes":2456529,"count_certificate_bytes":599,"checked":true}
+{"family":"degreeDrop","param":8,"cells":22,"operator":"mcCallum","chain_points":10,"nodes":22,"facts":1068,"certificate_bytes":8411145,"count_certificate_bytes":599,"checked":true}
+{"family":"degreeDrop","param":16,"cells":38,"operator":"mcCallum","chain_points":18,"nodes":38,"facts":4032,"certificate_bytes":31500634,"count_certificate_bytes":599,"checked":true}
+{"family":"degreeDrop","param":32,"cells":70,"operator":"mcCallum","chain_points":34,"nodes":70,"facts":15616,"certificate_bytes":121609073,"count_certificate_bytes":599,"checked":true}

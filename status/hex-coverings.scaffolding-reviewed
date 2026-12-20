@@ -1,0 +1,59 @@
+HexCoverings Phase 2 scaffolding reviewed.
+
+Independent review against HexCoverings/SPEC/hex-coverings.md and the
+PLAN/Phase2.md questions, at source 9486e4a757. The reviewer is Claude, which did
+not write the scaffolding, and Codex (GPT-6.2) gave an independent second read.
+The findings are in status/reviews/hex-coverings-phase2.md and
+status/reviews/hex-coverings-phase2-sol.md. This token attests main at
+fd74e0b2bd0198a4c629efae6537f3057b222a9a.
+
+The review covered SPEC-declaration coverage, data-level placeholders, the shape
+and canonical cost of every compiled and kernel-facing body, externs, native-type
+detours, aliases, the grep words and the DAG. It found no data-level placeholder,
+`sorry`, `axiom`, `native_decide`, `@[extern]` or native-type detour, and the
+grep words have no hit. Cost, interruption, fallback and documentation findings
+were fixed in #11497, #11551, #11590, #11592, #11594, #11595, #11614, #11643,
+#11670, #11703, #11708, #11726, #11730, #11773, #11804, #11805, #11816, #11825,
+#11847, #11867, #11871, #11876, #12007, #12067, #12088 and #12099.
+
+Four cost findings were narrowed by those fixes, and what remains was measured
+rather than changed. The data and reasons are in reports/data/hexcoverings-pr-d/
+(#12076), measured on main 07d3a662db with AB/BA pairs on one CPU:
+- `Chain.pow` stays repeated multiplication. The compiled `powM` ticks inside
+  each product, and non-canonical points are declined before any kernel check.
+  Square-and-multiply measured 1.5 to 9.2 times slower on multivariate packed
+  powers (median B/A).
+- Compiled `specialize` keeps its sort over degree runs. Array accumulation
+  measured mixed: median B/A 0.91 to 1.21.
+- The endpoint-bucket and root-array scans of the `nra` exporter
+  `Covering.exportCoverM`, and the list indexing of `fam` in
+  `requiredProjectionM`, were changed together in one candidate. Measured through
+  `Covering.refutationAutoM`, its certify per-trial totals had median B/A 0.9991
+  on the corpus and 1.0016 on the targeted cases. The largest top-covering chain
+  observed on the corpus had 5 points. The `Cert.exportCoverM` exporter shares the
+  endpoint key but was not timed in this comparison; no tactic calls it.
+- `List.eraseDups` stays in the `Budget.countWork` tallies, which only the
+  characterization report sets.
+
+Open follow-ups:
+- https://github.com/kim-em/hex-dev/issues/12051 (exporting an algebraic
+  sample: `exportSampleM` guards the field degree and ticks between its steps,
+  but the primitive element's power table is built with no interruption point)
+- https://github.com/kim-em/hex-dev/issues/11798 (Collins lifting on
+  `kahan-axis`; the `Sample.sign` fallback is uninterruptible)
+- https://github.com/kim-em/hex-dev/issues/11837 (integer content in
+  `eliminant`)
+- https://github.com/kim-em/hex-dev/issues/11872 (`searchDegreeDrop` bench
+  complexity under the `.covering` default)
+- https://github.com/kim-em/hex-dev/issues/11709,
+  https://github.com/kim-em/hex-dev/issues/11710 and
+  https://github.com/kim-em/hex-dev/issues/11787 (aliases, duplicate bodies,
+  names; no cost defect)
+- https://github.com/kim-em/hex-dev/issues/11741 (shared atom traversal in
+  HexRealFormula)
+
+Out of scope here, tracked against HexCAD: #12104 (`linkOf` recomputes
+presentations with no tick) and #12132 (`aliasesAt` root scans and the
+Lazard fibre check).
+
+Carried deferrals: reports/deferrals/HexCoverings.md.

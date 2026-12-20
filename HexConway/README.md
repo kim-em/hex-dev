@@ -131,8 +131,15 @@ is empty and the generator has order one. `primitiveCheck` verifies that the
 supplied prime powers multiply to `p^n - 1`, so a missing factor cannot silently
 weaken the order test. Larger factors use Mathlib-free Pocklington certificates.
 
-The polynomial choice is imported from Lübeck's table. Irreducibility,
-primitivity and compatibility do not prove lexicographic minimality.
+The polynomial choice is imported from Lübeck's table. `HexConway.Order`
+defines Conway's order (`rank`, `ofRank`) and the predicate `IsConway p n g`:
+`g` is admissible (monic of degree `n`, irreducible, primitive, and compatible
+with the Conway polynomial at every proper divisor degree) and no admissible
+polynomial has smaller rank. `HexConway.Reject` replays rejection codes for
+the earlier candidates on Kronecker-packed `Nat` arithmetic. The soundness of
+those codes needs Mathlib, so the theorems `isConway_p_n`, which prove that
+every one of the 594 committed entries is the Conway polynomial, live in
+[`hex-gfq-theory`](https://github.com/leanprover/hex-gfq-theory).
 
 On-demand search for pairs the table does not cover is specified but not
 implemented. There is no API for it, and no `(p, n)` outside the committed

@@ -97,7 +97,7 @@ def _atoms(formula: dict[str, Any]) -> Iterator[dict[str, Any]]:
         yield formula
     elif tag == "not":
         yield from _atoms(formula["arg"])
-    elif tag in {"and", "or", "imp"}:
+    elif tag in {"and", "or", "imp", "iff"}:
         yield from _atoms(formula["left"])
         yield from _atoms(formula["right"])
 
@@ -256,6 +256,10 @@ def _eval_formula(
         return (not _eval_formula(formula["left"], sample, root)) or _eval_formula(
             formula["right"], sample, root
         )
+    if tag == "iff":
+        return _eval_formula(formula["left"], sample, root) == _eval_formula(
+            formula["right"], sample, root
+        )
     raise OracleMismatch(f"unsupported formula tag {tag!r}")
 
 
@@ -363,6 +367,10 @@ def check(
             failures += 1
         else:
             cases[key] = record
+
+    if not cases:
+        print("FAIL rcf_flint.py: empty fixture stream", file=sys.stderr)
+        failures += 1
 
     for (lib, case_id), record in cases.items():
         emitted = results.pop((lib, case_id), [])

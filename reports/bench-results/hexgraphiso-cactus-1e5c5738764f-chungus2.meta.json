@@ -39,7 +39,7 @@
     "neg-circ96-vs-2circ48",
     "neg-paley61-vs-circulant61"
   ],
-  "plot_python": "/home/kim/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/sparse-validation/plotenv/bin/python",
+  "plot_python": "~/worktrees/hex-dev/hex-dev-sparse-nauty/.lake/sparse-validation/plotenv/bin/python",
   "matplotlib_version": "3.11.1",
   "memory_limit_validation": {
     "case": "neg-circ48-vs-2circ24",

@@ -9,6 +9,14 @@ public import HexRealClosure.TowerContext
 
 public section
 
+/-!
+# Equality and comparison of tower values
+
+`Context.equal` and `Context.compare` decide equality and order of two values of one tower
+`Context` from the native sign of their difference, so stored representatives that differ
+literally but denote the same real number compare equal.
+-/
+
 namespace Hex.RealClosure.Tower
 variable {registry : BaseContext.Registry}
 

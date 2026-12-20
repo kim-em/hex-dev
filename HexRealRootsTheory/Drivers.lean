@@ -31,9 +31,10 @@ public section
 * `refine1_isolates_same`: one bisection refinement preserves the isolated root
   and halves the interval width (the fallback branch is unreachable for
   squarefree `p`).
-* `isolateSturm?_isSome`, `isolateRealRoots?_isSome`: the Sturm engine (and hence the
-  top-level driver) succeeds on nonzero squarefree input (positive degree is
-  the real content; a nonzero constant certifies through the empty chain).
+* `isolateSturm?_isSome`: the Sturm engine succeeds on nonzero squarefree input
+  (positive degree is the real content; a nonzero constant certifies through
+  the empty chain). The top-level driver's `isolateRealRoots?_isSome` is in
+  `TwoCircle.lean`, from the Descartes engine's completeness.
 
 ## The `±rootBound` counts match `ZPoly.rootCount` with no chain-element gap
 
@@ -369,7 +370,7 @@ theorem isRoot_toPolyℂ {r : ℝ} (hr : (toPolyℝ p).IsRoot r) :
         = ((HexPolyZTheory.toPolynomial p).map (Int.castRingHom ℝ)).map (algebraMap ℝ ℂ)
     rw [Polynomial.map_map, hcomp]
   rw [hmap]
-  have h2 : Polynomial.IsRoot ((toPolyℝ p).map (algebraMap ℝ ℂ)) (algebraMap ℝ ℂ r) := hr.map
+  have h2 : Polynomial.IsRoot ((toPolyℝ p).map (algebraMap ℝ ℂ)) (algebraMap ℝ ℂ r) := hr.map (algebraMap ℝ ℂ)
   simpa using h2
 
 /-- **Separation caps the count.** An interval no wider than `2^(−sepPrec p)`
@@ -706,17 +707,6 @@ theorem isolateSturm?_isSome (p : Hex.ZPoly) (hp0 : p ≠ 0)
     · exact isolateSturm?_isSome_of_degree_zero hd
     · exact isolateSturm?_isSome_of_degree_pos
         (by simp [Hex.DensePoly.natDegree_eq_degree?_getD, hd]) hp
-
-/-- **The top-level driver succeeds on nonzero squarefree input.** A one-liner
-over `isolateSturm?_isSome`: `ZPoly.isolateRealRoots?` keeps whichever engine's certified
-output arrives first, and the Sturm engine always has one. -/
-theorem isolateRealRoots?_isSome (p : Hex.ZPoly) (hp0 : p ≠ 0)
-    (hp : Hex.ZPoly.SquareFreeRat p) : (Hex.ZPoly.isolateRealRoots? p).isSome := by
-  have hs := isolateSturm?_isSome p hp0 hp
-  unfold Hex.ZPoly.isolateRealRoots?
-  cases hD : Hex.ZPoly.isolateDescartes? p with
-  | some a => rfl
-  | none => rw [hD] at *; simpa using hs
 
 end
 

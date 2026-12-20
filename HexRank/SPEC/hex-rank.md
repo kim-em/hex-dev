@@ -3,7 +3,9 @@
 The rank of a matrix over any nontrivial integral domain, with a certificate
 that bounds the rank from both sides and a checker that needs only ring
 arithmetic and equality tests. The certificate names an `r × r` submatrix `B`
-of `A` and carries the adjugate of `B` together with `d = det B`. From those
+of `A` and carries a matrix and a scalar `d` with `B * adj = d • 1` (for the
+producer with an exact quotient, the adjugate and determinant of `B`).
+From those
 the checker verifies that `B` is nonsingular (so the rank is at least `r`)
 and that `d • A` is a combination of the `r` selected columns of `A` (so the
 rank is at most `r`). The producer is rectangular fraction-free Gauss-Jordan
@@ -12,12 +14,19 @@ row and column rank profiles. Mathlib-free. The companion
 [hex-rank-theory](../../HexRankTheory/SPEC/hex-rank-theory.md) proves that a checked certificate
 determines `Matrix.rank` over the domain itself and over any fraction field,
 proves that the producer's certificate checks, and relates the certificate
-to Mathlib's `Echelon.Decomposition`.
+to Mathlib's `Echelon.Decomposition`. Its
+[headline theorem](../../HexRankTheory/SPEC/hex-rank-theory.md#headline-correctness-theorem)
+is `checkRank_sound`.
 
 This is the shared foundation for certified integer rank in
 [hex-modular-matrix](../../HexModularMatrix/SPEC/hex-modular-matrix.md), for the generic rank of
 polynomial matrices, and for the symbolic arm of the `rank` tactic
 ([SPEC/matrix-tactics.md](../../SPEC/matrix-tactics.md)).
+
+`HexRank` sets `precompileModules`. The library's own compile-time `#guard`s
+evaluate the producer and checker during elaboration, and without the flag
+the build of `HexRank.Kernel` fails because the interpreter finds no native
+implementation of `Hex.Matrix.ofFn`, which they call ([measurement](../../reports/20261216-real-arith-precompile.md)).
 
 ## Why this library exists
 
@@ -66,7 +75,7 @@ pass between them.
 ## Scope and dependencies
 
 `HexRank` is Mathlib-free. Its dependency list is `HexBareiss`,
-`HexDeterminant`, `HexMatrix`, `HexArith`, `HexBasic`:
+`HexDeterminant`, `HexMatrix`, `HexArith`, `HexBasic`, `HexPoly`:
 
 - `HexMatrix` for `Matrix`, `selectRows`, `selectCols`, `identity`, scalar
   multiplication and the linear-buffer discipline;
@@ -81,7 +90,12 @@ pass between them.
 - `HexArith` for `HexArith.Int.exactDiv`, the GMP-backed exact quotient
   that the `Int` instantiation passes as `quot`;
 - `HexBasic` for `Hex.ExactDivLaws`, `Hex.exactDiv` and the domain law
-  package below.
+  package below;
+- `HexPoly` only for the untrusted polynomial-quotient witness producer
+  `HexRank/PolyProduce.lean`, which eliminates over `DensePoly Rat`
+  coordinates before reducing to the integer witness that
+  `HexRank/Polynomial.lean` checks. The checker, the generic certificate
+  and its producer do not use it.
 
 It does not depend on `hex-row-reduce`: the field algorithm is a different
 algorithm, and the rank-versus-minors theorem that would identify the two
@@ -89,8 +103,9 @@ over a field is [hex-determinantal-ideal](../../SPEC/Libraries/hex-determinantal
 It does not depend on `hex-determinantal-ideal` either. That SPEC states
 the relationship: the two are independent siblings, and this library's
 certificate is an instance of the nonzero-minor direction proved there,
-not a dependency of it. It does not depend on `hex-mv-poly`, `hex-poly`
-or `hex-mv-gcd`: the polynomial carriers are instantiated outside the
+not a dependency of it. It does not depend on `hex-mv-poly` or
+`hex-mv-gcd`, and it uses `hex-poly` only for the witness producer above:
+the polynomial carrier instantiations of `rankWith` live outside the
 production library, see [Placement](#placement).
 
 In scope: the certificate and its checker, the soundness and completeness
@@ -186,8 +201,9 @@ namespace Hex.Matrix
 
 /-- A two-sided rank certificate: a `rank × rank` submatrix `B` of `A` at
 `rows × cols`, and a matrix `adj` and scalar `denom ≠ 0` with
-`B * adj = denom • 1`. The producer fills them with `adjugate B` and
-`det B`; the checker requires only the identity. -/
+`B * adj = denom • 1`. With an exact quotient over a nontrivial ring, the
+producer fills them with exactly `adjugate B` and `det B`; the checker
+requires only the identities. -/
 structure RankCert (R : Type u) (n m : Nat) where
   rank : Nat
   rows : Vector (Fin n) rank
@@ -201,7 +217,8 @@ Writing `B := selectedSubmatrix A c.rows c.cols` (`rank × rank`),
 (`rank × m`), the certificate asserts three things:
 
 1. `c.denom ≠ 0`;
-2. `B * c.adj = c.denom • identity c.rank`, so `B` is nonsingular;
+2. `B * c.adj = c.denom • identity c.rank`, so over a domain `B` is
+   nonsingular;
 3. `c.denom • A = C * (c.adj * P)`, so every column of `A` is, after
    clearing the denominator, a combination of the columns of `C`.
 
@@ -214,18 +231,25 @@ The three identities are the whole contract. A passing check does not
 establish that `denom` is `det B` or that `adj` is `adjugate B`: for
 `A = B = 2 • identity 2`, the fields `denom = 2`, `adj = identity 2` pass
 all three tests, while `det B = 4` and `adjugate B = 2 • identity 2`. What
-a checked certificate carries is a denominator and numerator for `B⁻¹`,
-and that is all soundness needs. The producer's fields are `det B` and
-`adjugate B`, which is the companion's normalisation theorem
-`rowReduceWith_spec`, not a checker property, and the field names are
-chosen for the producer's values.
+a checked certificate carries is, over a domain, a denominator and
+numerator for `B⁻¹` over the fraction field, and that is all soundness
+needs. With an exact quotient over a nontrivial ring, the producer's fields
+are exactly `det B` and `adjugate B`, because the second pass picks its pivot
+rows in the order `0, 1, …` (see [Entry points](#entry-points)); that is a
+property of the producer, not of
+the checker, and the field names are chosen for the producer's values.
 
 The vectors `rows` and `cols` are index selections, not sets: they may be
 in any order, and the checker imposes no ordering or distinctness
-condition on them. None is needed. A repeated row or column index makes
-`B` have two equal rows or columns, hence `det B = 0`, hence identity 2
-fails (`det B · det adj = d ^ rank ≠ 0`). Distinctness is a consequence of
-a passing check, not a precondition of it. This is one difference from
+condition on them. With `d ≠ 0`, a repeated row index fails identity 2
+over every commutative ring: two equal rows of `B` give two equal rows of
+`B * adj = d • 1`, so `d = 0`. Over a domain a repeated column index fails
+too, since `B` then has two equal columns, hence `det B = 0`, while
+`det B · det adj = d ^ rank ≠ 0`. Distinctness is then a consequence of a
+passing check, not a precondition of it. Without `DomainLaws` column
+distinctness is not: over `ℚ[x, y]/(x², y²)`, `A = [[x, x], [y, y]]`
+with `rows = [0, 1]`, `cols = [0, 0]`, `adj = [[y, x], [0, 0]]` and
+`denom = xy` passes all three identities. This is one difference from
 the certificate in hex-modular-matrix, whose complement-of-`cols`
 indexing forced a strictly-increasing check.
 
@@ -675,8 +699,9 @@ follows from soundness and is stated in the companion.
 def rankProfileWith (quot : R → R → R) (A : Matrix R n m) : RankProfile n m :=
   (rowReduceWith quot A).profile
 
-/-- The certificate: the profile and denominator of one pass over `A`,
-and the adjugate of the pivot block from one pass over `[B | identity]`. -/
+/-- The certificate: the profile of one pass over `A`, and the denominator
+and right block of one pass over `[B | identity]`, which with an exact
+quotient over a nontrivial ring are exactly `det B` and `adjugate B`. -/
 def rankCertWith (quot : R → R → R) (A : Matrix R n m) : RankCert R n m
 
 /-- The certificate, checked. -/
@@ -697,14 +722,17 @@ def certifyRank (A : Matrix Int n m) : Option (RankCert Int n m)
 def rank (A : Matrix Int n m) : Nat
 ```
 
-`rankCertWith` runs `rowReduceWith` on `A` to obtain `rows`, `cols` and
-`denom`, forms `[B | identity rank]` (`rank × 2·rank`, by `ofFn`), runs
+`rankCertWith` runs `rowReduceWith` on `A` to obtain `rows` and `cols`,
+forms `[B | identity rank]` (`rank × 2·rank`, by `ofFn`), runs
 `rowReduceWith` on it, and reads `adj` off the right block of the pivot
-rows. The second pass finds every column of `B` a pivot column and every
-row a pivot row, in some order `π`; its pivot rows, restricted to the
-right block and taken in the order of `π`, are `sign π · adjugate B`, and
-its `denom` is `sign π · det B`. The certificate takes both from the
-second pass, so the pair is consistent whatever `π` is. (`rankCertWith`
+rows. With an exact quotient over a nontrivial commutative ring, the
+second pass finds every column of `B` a pivot column and every
+row a pivot row, in the order `0, 1, …, rank - 1`: before column `k` its
+pivot rows are `0, …, k - 1`, and the eliminated entry of row `k` is the
+leading `(k + 1) × (k + 1)` minor of `B`, which is nonzero because `B`'s
+rows are in the first pass's elimination order. So its pivot rows,
+restricted to the right block, are `adjugate B`, and its `denom` is
+`det B` (`rankCertWith_denom`, `rankCertWith_adj` in hex-rank-theory). (`rankCertWith`
 does not use the first pass's `denom`; it is reported by `rowReduceWith`
 for consumers that want `det B` without the adjugate.)
 
@@ -825,7 +853,7 @@ theorems for the compiler, per
 [matrix-tactics §Kernel discipline](../../SPEC/matrix-tactics.md#kernel-discipline);
 no `Array`, `Vector`, `Fin`, `Finset`, `dite` or well-founded recursion
 appears on the path. Entries are never read by an indexed access per
-entry: `nthInt` costs `O(index)`, so reading the `rank²` block entries
+entry: an indexed list read costs `O(index)`, so reading the `rank²` block entries
 that way cost about as many list steps as the multiplications (measured
 as about half the kernel time on the `40 × 40` full-rank bench matrix).
 The pivot block is read by walking each pivot row once against the
@@ -1055,8 +1083,9 @@ rank:
 ### Placement
 
 `scripts/check_dag.py` enforces the production graph from
-`libraries.yml`, and `HexBareiss`, hence `HexRank`, cannot depend on
-`HexMvPoly`, `HexPoly` or `HexMvGcd`. So:
+`libraries.yml`. `HexBareiss` cannot depend on `HexMvPoly`, `HexPoly` or
+`HexMvGcd`; `HexRank` may use `HexPoly`, and does so only in the
+polynomial-quotient witness producer, not for a carrier instantiation. So:
 
 - the `Int` instantiation is production code in `HexRank/Int.lean`;
 - the `Rat`, `ZMod64 p`, `DensePoly F`, `ZPoly` and `MvPoly`

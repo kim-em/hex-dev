@@ -14,6 +14,7 @@ public import HexRealClosure.IsolationPolicy
 public import HexRealClosure.RootPolicy
 public import HexRealClosure.TowerRootPolicy
 public import HexRealClosure.IsolationRoots
+public import HexRealClosure.RootMerge
 public import HexRealClosure.RootOrder
 public import HexRealClosure.ZeroFactor
 public import HexRealClosure.RootFactors
@@ -76,12 +77,15 @@ public import HexRealClosure.ReconciledGather
 public import HexRealClosure.ReconciledLive
 public import HexRealClosure.ReconciledBase
 public import HexRealClosure.LiveRequest
+public import HexRealClosure.TowerSplit
+public import HexRealClosure.LiveTransport
 public import HexRealClosure.LiveFrame
 public import HexRealClosure.SharedPresentation
 public import HexRealClosure.TowerRoots
 public import HexRealClosure.RootTransport
 public import HexRealClosure.RootCollection
 public import HexRealClosure.Sample
+public import HexRealClosure.SampleSigns
 public import HexRealClosure.QAdjoin
 public import HexRealClosure.NumberField
 public import HexRealClosure.NumberFieldTower
@@ -90,3 +94,17 @@ public import HexRealClosure.RootBytes
 public import HexRealClosure.TowerRepr
 
 public import HexRealClosure.BaseStagedReorder
+
+/-!
+# HexRealClosure
+
+Executable finite towers of real extensions over an ordered base: staged bases of
+registered real constants and positive infinitesimals, followed by algebraic
+levels that each adjoin one real root, selected by a checked descriptor whose defining
+polynomial, interval and derivative signs together determine a unique root. Provides
+exact arithmetic, signs and comparison at every level, Yun decomposition,
+complete ordered root sets with multiplicities, section and sector samples,
+checked enlargement and transport between contexts, and serialization. The
+companion `HexRealClosureTheory` proves the correspondence with ordered real
+closed fields.
+-/

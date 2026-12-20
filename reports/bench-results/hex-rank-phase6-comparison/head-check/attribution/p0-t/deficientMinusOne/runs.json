@@ -1,0 +1,122 @@
+[
+ {
+  "exit": 0,
+  "cpu": "182",
+  "load_start": [
+   89.8,
+   78.43,
+   75.87
+  ],
+  "wall_seconds": 736.844,
+  "name": "Hex.RankBench.Certify.deficientMinusOne",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "182",
+  "load_start": [
+   97.78,
+   105.88,
+   98.56
+  ],
+  "wall_seconds": 755.152,
+  "name": "Hex.RankBench.Certify.deficientMinusOne",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "182",
+  "load_start": [
+   68.85,
+   82.77,
+   91.71
+  ],
+  "wall_seconds": 762.047,
+  "name": "Hex.RankBench.Certify.deficientMinusOne",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "182",
+  "load_start": [
+   100.36,
+   97.54,
+   91.2
+  ],
+  "wall_seconds": 765.009,
+  "name": "Hex.RankBench.Certify.deficientMinusOne",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "182",
+  "load_start": [
+   118.61,
+   115.26,
+   102.48
+  ],
+  "wall_seconds": 803.939,
+  "name": "Hex.RankBench.Certify.deficientMinusOne",
+  "block": 2,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-2-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "182",
+  "load_start": [
+   87.66,
+   102.05,
+   106.26
+  ],
+  "wall_seconds": 776.882,
+  "name": "Hex.RankBench.Certify.deficientMinusOne",
+  "block": 2,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-2-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "182",
+  "load_start": [
+   101.96,
+   94.54,
+   97.86
+  ],
+  "wall_seconds": 766.671,
+  "name": "Hex.RankBench.Certify.deficientMinusOne",
+  "block": 3,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-3-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "182",
+  "load_start": [
+   74.66,
+   82.34,
+   89.92
+  ],
+  "wall_seconds": 807.831,
+  "name": "Hex.RankBench.Certify.deficientMinusOne",
+  "block": 3,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-3-baseline"
+ }
+]

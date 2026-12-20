@@ -5,36 +5,37 @@ Mathlib and pinned Tau Ceti. `TarskiFoundation.lean`, `TarskiSoundness.lean`
 and `TarskiReal.lean` belong to this companion and build with its normal
 library target. The public umbrella exports the shared semantics and integer
 specialization. The existing release tool carries their Tau Ceti requirement
-and exact lock into candidate packages and downstream consumers. Integration
-in the development source does not assert availability in an existing
-published version; publication follows the maintainer’s package sync.
+and exact lock into the published package and downstream consumers.
 
 Theory companion for [hex-real-roots](https://github.com/leanprover/hex-real-roots). Proves
 **soundness** of the certified isolations (a `RealRootIsolation`
 witness implies a unique real root in its half-open interval, and a
 `RealRootIsolations` value captures every real root exactly once) and
-**completeness** of the driver (`ZPoly.isolateRealRoots? p ≠ none` for squarefree
-`p`, through the Sturm engine). One theorem is deferred: that the
-Descartes engine alone never falls back. It is stated here, its
-prerequisite is named, and nothing else depends on it.
+**completeness** of the driver (`ZPoly.isolateRealRoots? p ≠ none` for nonzero
+squarefree `p`, from termination of the Descartes engine, the two-circle
+theorem), and completeness of the Sturm engine on its own.
 
-**Scope.** The theorem everything rests on is **Sturm's theorem**,
+**Scope.** The theorem soundness rests on is **Sturm's theorem**,
 which Mathlib does not have (it is on the 1000+-theorems target
 list). The formalisation is well-trodden elsewhere: Isabelle has
 Eberl's Sturm entry and Li's Sturm-Tarski entry in the AFP, and
 Coq/MathComp has the Cohen-Mahboubi real-closed-field development.
 The proof is elementary real analysis over `ℝ[X]`: local sign
 behaviour of the chain at finitely many points, with no complex
-analysis anywhere in the load-bearing path. The development is
+analysis. The default driver's completeness additionally uses the
+two-circle theorem below, which reasons about complex roots. The development is
 organised as a self-contained slice over `Polynomial ℝ` with no
 `HexRealRoots` dependence, so it can be contributed to Mathlib once
 exercised here.
 
-Mathlib's Descartes material
-(`Mathlib.Algebra.Polynomial.RuleOfSigns`) is deliberately **not**
-cited: the Descartes engine is an uncertified search wrapped in Sturm
+The Descartes engine is an uncertified search wrapped in Sturm
 certificates, so no Descartes soundness statement is an obligation of
-this library.
+this library. Mathlib's Descartes material
+(`Mathlib.Algebra.Polynomial.RuleOfSigns`) is cited only by the
+termination proof: `DescartesParity.lean` uses Mathlib's bound
+`Polynomial.roots_countP_pos_le_signVariations` for the zero-variation
+case, and combines it with its own proof of the parity half of the rule
+of signs for the one-variation case.
 
 ## What we cite from Mathlib (no work)
 
@@ -434,46 +435,55 @@ import Mathlib; the ℝ-valued statements above necessarily live here.
 ## Bounds and depths
 
 ```lean
-theorem rootBound_bounds_roots (p : ZPoly) :
-    ∀ r : ℝ, (toPolyℝ p).IsRoot r → |r| < (Hex.rootBound p : ℝ)
+theorem rootBound_bounds_roots (p : ZPoly) (hp : toPolyℝ p ≠ 0) :
+    ∀ r : ℝ, (toPolyℝ p).IsRoot r → |r| < Dyadic.toReal (Hex.rootBound p)
   -- via Polynomial.IsRoot.norm_lt_cauchyBound and the power-of-two
   -- rounding.
 
-theorem sepPrec_separates (p : ZPoly) (hp : SquareFreeRat p) :
+theorem sepPrec_separates (p : ZPoly)
+    (hsep : ((toPolynomial p).map (Int.castRingHom ℚ)).Separable) :
     ∀ z₁ z₂ : ℂ, (toPolyℂ p).IsRoot z₁ → (toPolyℂ p).IsRoot z₂ →
       z₁ ≠ z₂ → (2 : ℝ)^(−(Hex.sepPrec p : ℤ)) < ‖z₁ − z₂‖ / 4
   -- Pairwise, hence vacuous for degree ≤ 1, where no consumer needs
   -- it. Mahler's bound with |disc p| ≥ 1 and Landau's inequality.
   -- toPolyℂ is the ℂ-cast analogue of toPolyℝ.
+
+theorem sepPrec_separates' (p : ZPoly) (hp : p ≠ 0)
+    (hsq : SquareFreeRat p) :
+    ∀ z₁ z₂ : ℂ, (toPolyℂ p).IsRoot z₁ → (toPolyℂ p).IsRoot z₂ →
+      z₁ ≠ z₂ → (2 : ℝ)^(−(Hex.sepPrec p : ℤ)) < ‖z₁ − z₂‖ / 4
+  -- the SquareFreeRat form, in ChainCorrespond.lean.
 ```
 
-The separation development is the same closed form as
-hex-roots-theory's (§"Discriminant / separation development" there),
-and like the Sturm slice it has no dependence on the executable
-library. When both root libraries are active the proof should be
-hosted once, in hex-poly-z-theory (a dependency of both companions),
-and cited from each. Neither companion should carry a private copy.
+The analytic Mahler bound is shared with hex-roots-theory
+(§"Discriminant / separation development" there) and, like the Sturm
+slice, has no dependence on the executable library. It is hosted once, in hex-poly-z-theory
+(`HexPolyZTheory.MahlerSeparation` and `HexPolyZTheory.Discriminant`,
+a dependency of both companions), and cited from each. The estimate for
+the executable `sepPrec` (its degree and coefficient-bound
+calculations) is proved here, in `Separation.lean`, against
+`HexRealRoots.Prec`.
 
 ## Driver completeness
 
 ```lean
-/-- The Sturm engine succeeds on squarefree input: at
+/-- The Sturm engine succeeds on nonzero squarefree input: at
     `isolationDepth p` every interval is narrower than `sep(p)/4`,
     hence narrower than any gap between real roots, hence has Sturm
     count 0 or 1, so the worklist drains and the totals match. -/
-theorem isolateSturm?_isSome (p : ZPoly) (hp : SquareFreeRat p) :
-    (Hex.ZPoly.isolateSturm? p).isSome
-
-theorem isolateRealRoots?_isSome (p : ZPoly) (hp : SquareFreeRat p) :
-    (Hex.ZPoly.isolateRealRoots? p).isSome
+theorem isolateSturm?_isSome (p : ZPoly) (hp0 : p ≠ 0)
+    (hp : SquareFreeRat p) : (Hex.ZPoly.isolateSturm? p).isSome
 ```
+
+The driver's `isolateRealRoots?_isSome` has the same hypotheses and is proved
+from the Descartes engine's `isolateDescartes?_isSome` below.
 
 Note this argument needs only the real-pair instances of
 `sepPrec_separates` (distinct real roots are at least
 `4 · 2^{−sepPrec p}` apart). Exact
 counts are what make the real-gap quantity sufficient. The Descartes
 engine's variation counts are also disturbed by nearby non-real
-roots, which is why its termination statement (deferred, below) needs
+roots, which is why its termination statement (below) needs
 the two-circle theorem rather than this argument.
 
 ## Refinement and root identity
@@ -515,8 +525,8 @@ theorem isolateDescartes?_isSome (p : ZPoly) (hp0 : p ≠ 0)
 
 Proven in `TwoCircle.lean`; with it the companion is fully
 `sorry`-free. The Descartes engine alone returns `some` on every
-nonzero square-free input, so the runtime never falls back to the
-Sturm engine.
+nonzero square-free input. Since `ZPoly.isolateRealRoots?` is that engine,
+`isolateRealRoots?_isSome` follows from it, also in `TwoCircle.lean`.
 
 Prerequisite: the **Obreshkoff two-circle theorem**, in its correct
 *λ-graded* form (Obreschkoff 1963; Krandick-Mehlhorn 2006,
@@ -527,10 +537,10 @@ coefficient sequence has at most `λ` sign variations. The naive count
 bound "variation count ≤ number of roots in the two-circle region" is
 **false** — `(X²+X+1)·(X²−(3/2)X+1)` has four sign variations while
 only two of its roots lie outside the sector (the counterexample is
-recorded in `TwoCircleSector.lean`). We use only the two lowest graded
-cases, `λ ∈ {0, 1}`: `Polynomial.signVariations_le_one_of_sector`
-(`TwoCircleSector.lean`, the `λ = 1` bound via Hoggar log-concavity)
-and its `λ = 0` corollary.
+recorded in `TwoCircleSector.lean`). The termination proof uses only
+the `λ = 1` case over the `π/3` sector,
+`Polynomial.signVariations_le_one_of_sector` (`TwoCircleSector.lean`,
+via Hoggar log-concavity).
 
 Route (`TwoCircle.lean`): at each node the Descartes count `V` equals
 `signVariations` of the Möbius transform; the Descartes parity exports
@@ -548,19 +558,16 @@ via `roots_mobiusPoly`/`not_inTwoCircle_iff_mem_sector` to two distinct
 
 Status and boundaries:
 
-- The two-circle theorem is now formalised here (the sector core
+- The two-circle theorem is formalised here (the sector core
   `signVariations_le_one_of_sector`, the region geometry
   `TwoCircleRegion.lean`, and the Descartes parity). The classical
   proof (Obreschkoff 1963; Krandick-Mehlhorn 2006, Eigenwillig 2008)
   runs by induction on multiplying in linear and conjugate-quadratic
   factors, with sector inequalities on coefficient sequences.
-- **Nothing else waited for it.** `isolateRealRoots?_isSome`, all soundness
-  theorems, and hex-rcf's decision procedure were complete without it;
-  its value is to retire the Sturm fallback path from the trusted
-  runtime story. The executable conformance stand-ins for this
-  theorem (`ZPoly.isolateDescartes?` succeeds and agrees with `ZPoly.isolateRealRoots?` per
-  fixture) are retired in the same change now that the theorem carries
-  the claim.
+- **The driver's completeness depends on it.** `isolateRealRoots?_isSome`
+  is a corollary; the soundness theorems and `isolateSturm?_isSome` are
+  proved without it. Conformance exercises the engine per fixture
+  through the default driver.
 - Like the Sturm slice, the sector/region/parity development is stated
   against `Polynomial ℝ`/`ℂ` with no `HexRealRoots` dependence, ready
   as a Mathlib contribution in its own right.
@@ -609,22 +616,14 @@ nonconstant terminal gcds. `TarskiSigns.lean` turns that comparison into finite 
 endpoint sign-array equality and extracts the checked variation value.
 These algebraic proofs do not assume the signed-remainder/root-sum theorem.
 
-First extend endpoint evaluation to the computational owner's
-`sturmVarAtRat`. Prove `sturmVarAtRat_eq` by positivity of the homogeneous
-denominator factor in each chain entry, `sturmVarAtRat_dyadic` by equality
-of exact signs at a dyadic's rational value, and `sturmCountRat_eq` by the
-existing half-open Sturm theorem at rational endpoints cast to `ℝ`.
-An upper endpoint root contributes one; a lower endpoint root contributes
-zero. This rational-count extension does not require the root-free guards
-of the separate Tarski-query API.
-
 The [Tarski-query primitive](../../HexRealRoots/SPEC/hex-real-roots.md#tarski-queries)
 uses the general signed-remainder/Cauchy-index semantics proved in the
 companion semantic modules. Its contract requires
 `tarskiQuery_eq`, identifying the executable variation drop with the sum of
 `sign (f(α))` over the real roots of squarefree nonzero `p` in the interval,
 under its non-root endpoint guards. Prove `tarskiQuery_isSome` for that domain
-and `tarskiQuery_sign` when the interval isolates exactly one root. Zero `f`,
+and `tarskiQuery_sign` when the query returns a value and the interval
+contains exactly one root. Zero `f`,
 zero initial remainder, a nonconstant common gcd, negative query values and
 constant `p` are part of the contract.
 
@@ -643,9 +642,9 @@ The abstract foundation is imported from Tau Ceti through this companion’s
 It is not a second proof from the existing derivative-chain theorem.
 The [Sturm–Tarski theorem](https://www.isa-afp.org/entries/Sturm_Tarski.html)
 is prior art, not an existing Lean import. This companion supplies
-the root/sign semantics; `hex-number-field-theory` composes them with its
-chosen-real-embedding theorem to prove `QAdjoin.signTarski_eq` against
-`realCompare`. No reverse dependency on number fields is introduced.
+the root/sign semantics; the planned `QAdjoin.signTarski_eq`, future work of
+`hex-number-field-theory`, would compose them with its chosen-real-embedding
+theorem against `realCompare`. No reverse dependency on number fields is introduced.
 Literal kernel replay belongs to the fresh-module proof evidence track;
 query construction and endpoint evaluation belong to the computational
 owner's ordinary benchmarks. A general comparison elaborator is deferred.
@@ -674,11 +673,16 @@ distinct-root set under squarefreeness and endpoint nonvanishing.
 query-one identity with the mathematical root sum; the rational companion
 transports this identity through positive denominator clearing.
 `TarskiFoundation.lean` connects accepted positive-scaled remainder chains to
-Tau Ceti’s abstract Sturm–Tarski identity. `Tarski.check_rootSum` proves the
-shared checker’s semantics for arbitrary coefficient and endpoint
-representations over an ordered real closed field. `TarskiReal.lean` specializes
+Tau Ceti’s abstract Sturm–Tarski identity. `Tarski.checkRootSum_rootSum` proves the
+root-sum checker’s semantics for arbitrary coefficient and endpoint
+representations over an ordered real closed field, with no squarefree
+hypothesis; `Tarski.check_rootSum` is its consequence for the full checker.
+`Tarski.checkSquarefree_squarefree` proves the separate squarefree witness
+sound, and `Tarski.squarefree?_isSome` characterizes its producer. `TarskiReal.lean` specializes
 it to integer coefficients and dyadic endpoints, including the query producer
-and unique-root sign theorem. The existing derivative-Sturm proofs remain
+and unique-root sign theorem, and gives
+`IntTarskiCertificate.checkRootSum_sound`, `certifyRootSum_checks`,
+`certifyRootSum_sound` and `certifyRootSum_isSome` for the integer root-sum layer. The existing derivative-Sturm proofs remain
 available independently.
 
 ### Shared foundation and proof ownership
@@ -688,14 +692,17 @@ The foundation is imported through
 `TauCeti.Sturm.sum_sign`, `sum_sign_Ioi`, `sum_sign_Iio`, and `sum_sign_univ`
 provide the finite, right-unbounded, left-unbounded, and whole-field identities.
 They assume `[Field R] [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R]`,
-a signed remainder sequence, a Tarski seed, simple roots in the relevant
-interval, and nonvanishing at finite endpoints. `IsTarskiSeed` expresses
-agreement of the second chain entry with `F * P′` at roots of `P`, so initial
+a signed remainder sequence and a Tarski seed; the finite identity also needs
+`a < b` and nonvanishing at both endpoints, while the half-line identities use one-sided
+variations at their finite endpoint. Repeated roots are allowed and the sums
+run over distinct roots. `IsTarskiSeed` states `u*(F*P′) = A*P + v*S₁` for the
+second entry `S₁` and some `u,v > 0`, with no degree bound on `S₁`, so initial
 reduction modulo `P` is supported. No coprimality hypothesis is imposed.
 
 Hex proves the passage from its checked positive-scaled recurrence identities
-to these hypotheses, the squarefree-to-simple-root implication, the endpoint
-variation correspondence, and the zero-seed singleton-chain case. The resulting
+to these hypotheses, the endpoint variation correspondence with ordinary
+variations under finite endpoint nonvanishing, and the zero-seed
+singleton-chain case. The resulting
 shared theorem covers zero queries, nonconstant terminal gcds, constant heads,
 and infinite endpoints. Root count is its query-one specialization. Its exact
 upstream revision is recorded by the Tau Ceti dependency in the Lake manifest;
@@ -706,8 +713,8 @@ the Mathlib pin alone does not supply this foundation.
 Use `sgn : R → Int` with values `-1,0,1`, and the finite set
 `Roots(P;a,b)` of **distinct** roots (`P.roots.toFinset` filtered by strict
 endpoint inequalities). Infinite endpoint inequalities impose no bound on
-that side. Require `P≠0`, `Squarefree P`, `a<b` and nonzero evaluations of
-`P` at finite endpoints. For arbitrary `F : Polynomial R`, the
+that side. Require `P≠0`, `a<b` and nonzero evaluations of
+`P` at finite endpoints; repeated roots of `P` are allowed. For arbitrary `F : Polynomial R`, the
 checker accepts the following explicit certificate identities:
 
 ```text
@@ -730,7 +737,7 @@ All branches retain the domain guards.
 `check_signed` translates the checked recurrence and terminal identities into
 `TauCeti.Sturm.IsSignedRemainderSeq`; `check_seed` translates the initial
 identity into `TauCeti.Sturm.IsTarskiSeed`. The proved `variation_eq` takes
-these two predicates, `Squarefree P`, ordered endpoints and nonvanishing at
+these two predicates, ordered endpoints and nonvanishing at
 finite endpoints. It does not take the raw certificate identities separately.
 
 For a chain entry at a finite endpoint use its evaluation sign. At `+∞`
@@ -821,23 +828,19 @@ bounds establish termination without a user threshold.
 ### Real specialization
 
 The Mathlib audit refers to revision
-`1cf325a0cf67aca2b04d76b5380ff6a9e410aefa` in `lake-manifest.json`.
+`1cf325a0cf67aca2b04d76b5380ff6a9e410aefa`, the `lake-manifest.json` pin when
+it was made.
 `Mathlib.FieldTheory.IsRealClosed.Basic` supplies the class and
-`IsRealClosed.of_linearOrderedField`, but not `IsRealClosed ℝ` or generic
-polynomial IVT/Rolle/Sturm–Tarski. `Mathlib.Analysis.Polynomial.Order`
+`IsRealClosed.of_linearOrderedField`, but not generic polynomial
+IVT/Rolle/Sturm–Tarski. `Mathlib.FieldTheory.IsRealClosed.Real`, present at the
+current pin `b19a33db3379b26e9dd8e640ee93c4f0548fca0a`, supplies `IsRealClosed ℝ`. `Mathlib.Analysis.Polynomial.Order`
 states its sign results over `ℝ`; those cannot be cited over arbitrary `R`.
 The existing local `Sturm.IsSturmChain` likewise remains a structure over `ℝ`
 with derivative root flanks and a root-free tail, not this signed theorem.
 
-This companion proves `Real.instIsRealClosed` in `RealClosed.lean` using
-`IsRealClosed.of_linearOrderedField`. Its nonnegative-square obligation is
-supplied by `Real.sqrt` and `Real.sq_sqrt`. The private `real_odd_root`
-proves that every odd-degree polynomial over ℝ has a root: assuming no root
-makes both root-bound hypotheses vacuous, so Mathlib's polynomial order
-lemmas at zero give contradictory signs in odd degree (split on the
-leading-coefficient sign). Those real order lemmas already use continuity/IVT
-internally. This uses existing real analysis, not the generic Tau Ceti IVT
-that already assumes `IsRealClosed`.
+`RealClosed.lean` re-exports Mathlib's `IsRealClosed ℝ` instance from
+`Mathlib.FieldTheory.IsRealClosed.Real`; this companion proves no instance of
+its own.
 The umbrella exports the instance; the downstream real-algebraic companion
 uses `IsRealClosed.exists_isRoot_of_odd_natDegree`. The lower companion has no
 import of hex-real-algebraic-theory, and the odd-root proof has only one copy.
@@ -846,18 +849,18 @@ Instantiate the shared domain/replay bridge with `D=ℤ`, `j=Int.castRingHom ℝ
 and exact dyadic evaluation to prove `ZPoly.tarskiQuery_eq` and
 `IntTarskiCertificate.check_sound` in the companion module
 `TarskiReal.lean`. Also retain `tarskiQuery_isSome` for exactly
-the nonzero/squarefree/root-free domain and `tarskiQuery_sign` for a singleton
-root set. `DyadicInterval.lt` already supplies endpoint ordering. Optimized
+the nonzero/squarefree/root-free domain and `tarskiQuery_sign` for a
+successful query whose interval has a singleton root set. `DyadicInterval.lt` already supplies endpoint ordering. Optimized
 integer content and dyadic Horner operations must correspond to the shared
 kernel. No generic field frontend is imported to prove these specializations.
 
-[hex-sturm-theory](../../SPEC/Libraries/hex-sturm-theory.md) consumes these
+[hex-sturm-theory](../../HexSturmTheory/SPEC/hex-sturm-theory.md) consumes these
 shared results for field guards, generic endpoint sign operations, coefficient-proof
 composition, positive rational denominator clearing and `rootCount_eq`.
 The pinned Tau Ceti also supplies ordered real-closure existence, consumed
 downstream by hex-real-closure-theory. The shared semantic theorems above are
-proved in this companion and exposed by its public umbrella; publication
-of the integrated sources remains separate. The existing
+proved in this companion and exported by its published umbrella;
+hex-sturm-theory is not yet released. The existing
 derivative `Sturm.IsSturmChain` development remains unchanged.
 
 Shared replay conformance must include negative sums, common gcds, zero
@@ -877,7 +880,7 @@ proof generator rather than hidden behind a unit-cost oracle.
 
 ```
 HexRealRootsTheory/
-  RealClosed.lean      -- Real.instIsRealClosed from real analysis
+  RealClosed.lean      -- re-exports Mathlib's IsRealClosed ℝ
   SturmChainDefs.lean  -- IsSturmChain, sturmVar over Polynomial ℝ
   SturmTheorem.lean    -- the counting theorem and the line form
   SturmCertificate.lean -- certificates over Mathlib polynomials
@@ -901,10 +904,10 @@ HexRealRootsTheory/
   IsolateRoots.lean    -- IsolatedRealRoots, its constructors, the
                           bridge tactic, and the isolate_roots
                           term elaborator
-  Drivers.lean         -- isolateSturm?_isSome, isolateRealRoots?_isSome,
-                          refine1_isolates_same
+  Drivers.lean         -- isolateSturm?_isSome, refine1_isolates_same
   SimpleRealRoot.lean  -- overlaps_iff_same_root, toReal, sameRoot_iff
-  TwoCircle.lean       -- the deferred development
+  TwoCircle.lean       -- isolateDescartes?_isSome (the two-circle theorem),
+                          isolateRealRoots?_isSome
 ```
 
 `conformance/HexRealRootsTheory/Conformance.lean`: `#guard`-style

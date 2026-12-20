@@ -1,0 +1,32 @@
+Oracle library filter: HexVirtualSubst
+PASS real-algebraic oracle preflight: python-flint 0.9.0 / FLINT 3.6.0
+Build completed successfully (367 jobs).
+
+==========================================================
+>>> HexVirtualSubst :: emit=hexvirtualsubst_emit_fixtures oracle=scripts/oracle/virtual_subst_z3.py
+==========================================================
+HexVirtualSubst: 99 cases, 0 failures (z3-solver 4.15.4.0; False/unsat=2, True/sat=8, declined=1, equivalent=49, inequivalent=6, sat=3, unknown=13, unsat=17)
+HexVirtualSubst: not decided by Z3: random-4, random-6, random-7, random-10, random-11, random-12, random-23, random-25, random-26, random-28, random-29, random-31, random-32
+OK: HexVirtualSubst
+TIMING: HexVirtualSubst (hexvirtualsubst_emit_fixtures) 62s
+
+==========================================================
+>>> HexVirtualSubst :: emit=hexvirtualsubst_emit_fixtures oracle=scripts/oracle/virtual_subst_redlog.py
+==========================================================
+SKIP HexVirtualSubst: Redlog (redcsl) unavailable
+SKIP: HexVirtualSubst :: scripts/oracle/virtual_subst_redlog.py
+TIMING: HexVirtualSubst (hexvirtualsubst_emit_fixtures) 0s
+
+==========================================================
+>>> HexVirtualSubst :: emit=hexvirtualsubst_emit_fixtures oracle=scripts/oracle/virtual_subst_isabelle.py
+==========================================================
+SKIP HexVirtualSubst: AFP Virtual_Substitution export unavailable
+SKIP: HexVirtualSubst :: scripts/oracle/virtual_subst_isabelle.py
+TIMING: HexVirtualSubst (hexvirtualsubst_emit_fixtures) 0s
+
+Conformance: oracles skipped as not installed:
+  HexVirtualSubst :: scripts/oracle/virtual_subst_redlog.py
+  HexVirtualSubst :: scripts/oracle/virtual_subst_isabelle.py
+
+Conformance: all oracles passed.
+rc=0

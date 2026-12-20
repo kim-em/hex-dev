@@ -8,8 +8,37 @@ module
 public import HexSignDet.QueryHandle
 public import HexPoly.Lcm
 public import HexPoly.PseudoGcd
+public import HexRealClosure.Scaled
 
 public section
+
+/-!
+# Simple algebraic extensions by a selected real root
+
+This file defines `Context`, a simple extension of a predecessor field by one real root of a
+defining polynomial, selected by a `SignDet.Descriptor`, and `Element`, its values stored as
+predecessor-coefficient polynomials with a cached sign and a unique stored zero. Contexts are built
+by `Context.adjoin` or restored by `Context.ofChecked`.
+
+Signs of representatives are computed by `Context.signPoly`: queries are first reduced by
+`Context.queryPoly`; a constant query takes its coefficient sign, and otherwise the sign comes from
+the linear endpoint test of `Context.intervalSign?` (when the endpoint signs are strictly opposite
+in a count-one interval, `Context.rootSide` evaluates the defining polynomial at the query's root
+and, if that is nonzero, at the upper endpoint), one Sturm query in a count-one interval
+(`Context.singleSign?`), or the shared BKR sign determination (`Context.signQuery`).
+`Element.ofPoly` reduces by a monic clean defining polynomial (`Context.reduce`) and packs the
+result by its sign. The field operations are polynomial arithmetic followed by `ofPoly`; inversion
+(`Element.invert`) first reduces the operand modulo the defining polynomial, which inverts the
+defining polynomial's leading coefficient when the operand's degree is not smaller. When that
+remainder is linear, inversion pseudo-divides the defining polynomial by it, which inverts no
+coefficient, and when the pseudo-remainder is a nonzero constant it inverts only that constant.
+Otherwise inversion continues the extended gcd against the defining
+polynomial and, only when that gcd is not a nonzero constant, divides out the gcd of the operand
+and the defining polynomial (`Element.inverseFactors`) and runs an extended gcd against the
+resulting cofactor (`Element.inversePolynomial`), using the division of `Scaled`, which reuses the
+inverse of the divisor's leading coefficient. Interpretation and field/order laws are proved in
+the companion theory.
+-/
 
 namespace Hex.RealClosure.Algebraic
 
@@ -271,9 +300,26 @@ theorem Context.queryPoly_degree (context : Context E Ctx coeffSign parent) (p :
       rw [DensePoly.natDegree_eq_size_sub_one] at hpos ⊢
       omega
 
+/-- The side of a linear query's root `c` on which the selected root lies,
+for a count-one interval whose finite endpoints give the query strict
+opposite signs `left` and `right`. Then `c` is inside the interval, and the
+squarefree defining polynomial changes sign on `(c, upper)` exactly when the
+selected root lies there, so one evaluation at `c` decides the query's sign.
+A zero at `c` means the selected root is `c`. -/
+@[expose] def Context.rootSide (context : Context E Ctx coeffSign parent)
+    (p : DensePoly E) (upper : E) (left right : Int) : Option Int :=
+  let head := context.root.raw.head
+  let atRoot := coeffSign (head.eval ((0 - p.coeff 0) * (p.coeff 1)⁻¹))
+  if atRoot = 0 then some 0
+  else
+    let atUpper := coeffSign (head.eval upper)
+    if atUpper = 0 then none
+    else if atRoot = atUpper then some left else some right
+
 /-- A linear query with the same strict sign at both finite descriptor
 endpoints has that sign throughout the selected interval. A zero at one
-endpoint uses the other endpoint's sign. Other queries use
+endpoint uses the other endpoint's sign. With strict opposite signs and a
+count-one interval, `Context.rootSide` decides the sign. Other queries use
 the shared selected-sign producer. -/
 @[expose] def Context.intervalSign? (context : Context E Ctx coeffSign parent)
     (p : DensePoly E) : Option Int :=
@@ -284,7 +330,11 @@ the shared selected-sign producer. -/
       let right := coeffSign (p.eval upper)
       if left = 0 then some right
       else if right = 0 then some left
-      else if (left = 1 ∨ left = -1) ∧ right = left then some left else none
+      else if ¬(left = 1 ∨ left = -1) then none
+      else if right = left then some left
+      else if right = 0 - left ∧ context.rootCount = some 1 then
+        context.rootSide p upper left right
+      else none
     | _, _ => none
   else none
 
@@ -300,8 +350,9 @@ The root count is cached once when the immutable context is constructed. -/
 
 /-- Selected-root signs use the bounded query without changing stored syntax.
 The companion proves the preliminary pseudo-remainder preserves the sign.
-Linear queries may use endpoint signs. A count-one interval uses one prepared
-Sturm scalar query; other intervals retain the shared BKR producer and its
+Linear queries may use endpoint signs, plus one defining-polynomial
+evaluation in a count-one interval. Otherwise a count-one interval uses one
+prepared Sturm scalar query; other intervals retain the shared BKR producer and its
 checked reduced-query certificate. -/
 @[expose] def Context.signPoly (context : Context E Ctx coeffSign parent)
     (p : DensePoly E) : Int :=
@@ -542,29 +593,109 @@ theorem sign_eq_zero (a : Element context) : a.sign = 0 ↔ a = 0 := by
     simp [sign, stored_zero]
 
 @[expose] def add (a b : Element context) : Element context := ofPoly (a.polynomial + b.polynomial)
+/-- Negation packs `0 - a.polynomial`, so it calls `Context.signPoly` on the
+representative returned by `Context.reduce`: `coeffSign` has no required compatibility
+with subtraction, so the cached sign of `a` determines neither the sign nor the
+zero status of the negated representative. -/
 @[expose] def neg (a : Element context) : Element context := ofPoly (0 - a.polynomial)
 @[expose] def sub (a b : Element context) : Element context := ofPoly (a.polynomial - b.polynomial)
 @[expose] def mul (a b : Element context) : Element context := ofPoly (a.polynomial * b.polynomial)
 
 /-- The local gcd and complementary factor for a defining polynomial and
-an operand. Coefficient operations are parameters of this computation. -/
+an operand. Coefficient operations are parameters of this computation; each
+division inverts the divisor's leading coefficient once (`Scaled`), and
+normalizing the gcd reuses the inverse from its last division when one was
+computed. A constant
+gcd leaves the defining polynomial as the complementary factor, without a
+division. -/
 @[expose] def inverseFactors (head p : DensePoly E) : DensePoly E × DensePoly E :=
-  let g := DensePoly.monicize (DensePoly.gcd head p)
-  (g, (DensePoly.divMod head g).1)
+  let g := Scaled.monicGcd head p
+  if g.size = 1 then (g, head) else (g, (Scaled.divMod head g).1)
 
 /-- The actual local gcd and its complementary factor in the definition. -/
 @[expose] def inverseFactor (a : Element context) : DensePoly E × DensePoly E :=
   inverseFactors context.root.raw.head a.polynomial
 
-/-- Split locally by the actual gcd, divide the defining polynomial by it,
-and scale the one-sided Bézout coefficient by its computed constant gcd. -/
+/-- Inversion from `direct`, the operand's one-sided extended gcd with the defining
+polynomial together with the reciprocal its last division computed: scale the
+Bézout coefficient when the gcd is a nonzero constant, and otherwise split by the
+actual gcd (`inverseFactors`) and scale the Bézout coefficient for the
+complementary factor. -/
+@[expose] def inverseFinish (head p : DensePoly E)
+    (direct : DensePoly.XGCDLeftResult E × Option E) : DensePoly E :=
+  if direct.1.gcd.size = 1 then
+    DensePoly.scale (Scaled.recip direct.1.gcd direct.2) direct.1.left
+  else
+    let eg := Scaled.xgcdLeftInv p (inverseFactors head p).2
+    DensePoly.scale (Scaled.recip eg.1.gcd eg.2) eg.1.left
+
+/-- Run the one-sided extended gcd against the defining polynomial first. When its
+gcd is a nonzero constant, scale the Bézout coefficient by the reciprocal of that
+constant, which the extended gcd's last division already computed; for every other gcd, split locally by the actual gcd (`inverseFactors`) and
+scale the one-sided Bézout coefficient for the complementary factor. Under the
+interpretation hypotheses of the companion theorem, for an operand that is nonzero at
+the selected root, the value is that of the split-first computation. The representative
+is the same whenever the direct gcd has size one exactly when the monicized gcd in
+`inverseFactors` does, which holds for lawful coefficient operations. -/
 @[expose] def inversePolynomial (head p : DensePoly E) : DensePoly E :=
-  let eg := DensePoly.xgcdLeft p (inverseFactors head p).2
-  DensePoly.scale eg.gcd.leadingCoeff⁻¹ eg.left
+  inverseFinish head p (Scaled.xgcdLeftInv p head)
+
+omit [One E] [Add E] [Neg E] [Div E] [NatCast E] in
+/-- The local gcd and complementary factor with the plain monic gcd. -/
+theorem inverseFactors_eq (head p : DensePoly E) :
+    inverseFactors head p =
+      let g := DensePoly.monicize (Scaled.gcd head p)
+      if g.size = 1 then (g, head) else (g, (Scaled.divMod head g).1) := by
+  simp only [inverseFactors, Scaled.monicGcd_eq]
+
+omit [Neg E] [Div E] [NatCast E] in
+/-- Inversion with the plain extended gcd, inverting each final gcd's leading
+coefficient afresh. -/
+theorem inversePolynomial_eq (head p : DensePoly E) :
+    inversePolynomial head p =
+      let direct := Scaled.xgcdLeft p head
+      if direct.gcd.size = 1 then DensePoly.scale direct.gcd.leadingCoeff⁻¹ direct.left
+      else
+        let eg := Scaled.xgcdLeft p (inverseFactors head p).2
+        DensePoly.scale eg.gcd.leadingCoeff⁻¹ eg.left := by
+  simp only [inversePolynomial, inverseFinish, Scaled.xgcdLeftInv_fst, Scaled.recip_xgcdLeftInv]
+
+/-- Inversion of an operand against the defining polynomial. The first division
+of `inversePolynomial`'s extended gcd reduces the operand modulo the defining
+polynomial, inverting the defining polynomial's leading coefficient when the
+operand's degree is not smaller. When that remainder is linear, `b·X + a`,
+pseudo-division `bⁿ·head = q·(b·X + a) + c` inverts no coefficient, and when `c`
+is a nonzero constant, `-q·c⁻¹` is the inverse at the selected root, with the one
+further inverse `c⁻¹`; `b` is not inverted. Otherwise, including a zero `c`, the
+extended gcd continues from its first division, which is `inversePolynomial`
+(`Element.inverseFinish_step`). -/
+@[expose] def invert (head p : DensePoly E) : DensePoly E :=
+  if head.isZero then inversePolynomial head p
+  else
+    let first := Scaled.divModInv p head
+    let r := first.1.2
+    if r.size = 2 then
+      let qc := DensePoly.pseudoDivMod head r
+      if qc.2.size = 1 then DensePoly.scale qc.2.leadingCoeff⁻¹ (0 - qc.1)
+      else inverseFinish head p
+        (Scaled.xgcdLeftAuxInv head 0 r (1 - first.1.1 * 0) first.2 (p.size + head.size))
+    else inverseFinish head p
+      (Scaled.xgcdLeftAuxInv head 0 r (1 - first.1.1 * 0) first.2 (p.size + head.size))
+
+omit [Neg E] [Div E] [NatCast E] in
+/-- Continuing the extended gcd after its first division is `inversePolynomial`. -/
+theorem inverseFinish_step (head p : DensePoly E) (hhead : head.isZero = false) :
+    inverseFinish head p
+        (Scaled.xgcdLeftAuxInv head 0 (Scaled.divModInv p head).1.2
+          (1 - (Scaled.divModInv p head).1.1 * 0) (Scaled.divModInv p head).2
+          (p.size + head.size)) =
+      inversePolynomial head p := by
+  simp only [inversePolynomial, Scaled.xgcdLeftInv, Scaled.xgcdLeftAuxInv, hhead,
+    Bool.false_eq_true, ↓reduceIte]
 
 /-- The inverse polynomial for this operand and its exact defining head. -/
 @[expose] def inverseCandidate (a : Element context) : DensePoly E :=
-  inversePolynomial context.root.raw.head a.polynomial
+  invert context.root.raw.head a.polynomial
 
 @[expose] def inv (a : Element context) : Element context :=
   match a.stored with

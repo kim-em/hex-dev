@@ -1,0 +1,24 @@
+A==B 11 of 11
+common den True deg 30
+den factor degrees [(4, 1), (4, 2), (6, 1), (6, 2)]
+k 0 numDeg 56 gcdDeg 0 maxbits 238
+k 1 numDeg 57 gcdDeg 0 maxbits 234
+k 2 numDeg 58 gcdDeg 0 maxbits 232
+k 3 numDeg 59 gcdDeg 0 maxbits 223
+k 4 numDeg 60 gcdDeg 0 maxbits 215
+k 5 numDeg 59 gcdDeg 0 maxbits 200
+k 6 numDeg 60 gcdDeg 0 maxbits 193
+k 7 numDeg 59 gcdDeg 0 maxbits 185
+k 8 numDeg 60 gcdDeg 0 maxbits 179
+k 9 numDeg 59 gcdDeg 0 maxbits 168
+k 10 numDeg 58 gcdDeg 0 maxbits 161
+k 11 numDeg 57 gcdDeg 0 maxbits 151
+k 12 numDeg 56 gcdDeg 0 maxbits 143
+k 13 numDeg 55 gcdDeg 0 maxbits 134
+k 14 numDeg 54 gcdDeg 0 maxbits 126
+k 15 numDeg 53 gcdDeg 0 maxbits 113
+k 16 numDeg 52 gcdDeg 0 maxbits 104
+k 17 numDeg 47 gcdDeg 0 maxbits 90
+k 18 numDeg 46 gcdDeg 0 maxbits 87
+k 19 numDeg 41 gcdDeg 0 maxbits 75
+k 20 numDeg 40 gcdDeg 0 maxbits 64

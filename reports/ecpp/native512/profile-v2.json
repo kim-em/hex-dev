@@ -55,7 +55,7 @@
         "taskset",
         "-c",
         "85",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10600/.lake/build/bin/hexecpp_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10600/.lake/build/bin/hexecpp_bench",
         "_child",
         "--bench",
         "runNative512",
@@ -117,7 +117,7 @@
     {
       "command": [
         "python3",
-        "/home/kim/.local/state/hex/issue-10377-profiles/lean-bench-samply/scripts/filter_samply.py",
+        "~/.local/state/hex/issue-10377-profiles/lean-bench-samply/scripts/filter_samply.py",
         "--samply-json",
         "/tmp/profile-v2-native-production-512/normalized.json.gz",
         "--sidecar",

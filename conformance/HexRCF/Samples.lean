@@ -5,8 +5,8 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexRCF.RealCoefficients.Samples
-public meta import HexRCF.RealCoefficients.Samples
+public import HexRealCoefficients.Samples
+public meta import HexRealCoefficients.Samples
 public import HexRCF.TowerSamples
 public meta import HexRCF.TowerSamples
 public meta import HexRealClosure.TowerContext
@@ -171,3 +171,6 @@ example (d : TowerSamples.Selection) :
     TowerSamples.schema .existsReal
 
 end Hex.RCF.RealCoefficients.SamplesTests
+/-- info: 'Hex.RCF.RealCoefficients.Samples.row_formula' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RCF.RealCoefficients.Samples.row_formula

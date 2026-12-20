@@ -1,0 +1,241 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+import VersoManual
+import HexCoveringsTheory.Tactic
+
+open Verso.Genre Manual
+open Verso.Genre.Manual.InlineLean
+
+set_option pp.rawOnError true
+
+#doc (Manual) "HexCoverings: nonlinear real arithmetic by cylindrical coverings" =>
+%%%
+tag := "hex-coverings"
+%%%
+
+`nra` decides whether a system of polynomial constraints in several real
+variables has a solution. It finds exact solutions, which may be irrational,
+proves that there are none, and reports counterexamples. It proves goals of
+the form `∀ x₁ … xₙ, φ` and `∃ x₁ … xₙ, φ` with `φ` quantifier-free, of any
+degree. It is one of the methods of {ref "hex-real-tactic"}[`rcf`], and lives
+in `HexCoveringsTheory`.
+
+# A solution, a proof and a counterexample
+%%%
+tag := "hex-coverings-examples"
+%%%
+
+An irrational solution. The only `x > 1` with `x * x = x + 1` is the golden
+ratio `(1 + √5) / 2`. `nra` finds it as an exact algebraic number and checks
+both constraints there.
+
+```lean
+example : ∃ x : ℝ, x * x = x + 1 ∧ x > 1 := by
+  nra
+```
+
+An intersection of two curves. The two unit circles centred at `(0, 0)` and
+`(1, 0)` meet at `(1/2, √3/2)`:
+
+```lean
+example : ∃ x y : ℝ, x * x + y * y = 1 ∧
+    (x - 1) * (x - 1) + y * y = 1 ∧ y > 0 := by
+  nra
+```
+
+A universal statement. No point of the unit circle has `x ≥ 2`. `nra`
+proves this by showing that the negation, `x * x + y * y = 1 ∧ x ≥ 2`, has
+no solution.
+
+```lean
+example : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by
+  nra
+```
+
+Local hypotheses. Real variables of the context are treated as universally
+quantified, and their hypotheses are used:
+
+```lean
+example (x : ℝ) (hx : 1 < x) (y : ℝ) (hy : x < y) :
+    x * x < y * y := by
+  nra
+```
+
+A counterexample. At `x = -1`, `y = -2` the left side is `2` and the right
+side `1`:
+
+```lean
+/--
+error: nra: the goal is false; the search found a
+  counterexample: x = -1, y = -2
+-/
+#guard_msgs (whitespace := lax) in
+example : ∀ x y : ℝ, x * y ≤ x * x := by
+  nra
+```
+
+A counterexample is a diagnostic. It does not close the goal, and it is not
+a proof of the negation.
+
+# When to use `nra`
+%%%
+tag := "hex-coverings-usage"
+%%%
+
+`nra` takes one block of quantifiers, all `∀` or all `∃`, over a
+quantifier-free formula. A goal that mixes `∀` and `∃` needs
+{ref "hex-virtual-subst"}[virtual substitution] or {ref "hex-cad"}[`cad`].
+There is no degree bound. Here the solution is the real root of a quintic
+that is not solvable by radicals:
+
+```lean
+example : ∃ x : ℝ, x ^ 5 - x - 1 = 0 := by
+  nra
+```
+
+A universal goal uses every hypothesis of the context that is a
+quantifier-free polynomial formula over the real variables of the context.
+An existential goal uses no hypothesis, and may not mention real variables
+of the context:
+
+```lean
+/--
+error: nra: an existential goal may not mention real
+  variables of the local context
+-/
+#guard_msgs (whitespace := lax) in
+example (x : ℝ) : ∃ y : ℝ, y > x := by
+  nra
+```
+
+Use {ref "hex-cad"}[`cad`] for such a goal: it treats `x` as a parameter.
+
+Compared with `nlinarith`, `nra` rests on a decision procedure for its
+fragment, finds witnesses of existential goals, and reports
+counterexamples, but it is slower on goals that both prove, and its
+certificate export has limits (below).
+
+# Results and limits
+%%%
+tag := "hex-coverings-limits"
+%%%
+
+`nra` ends in one of three ways:
+
+* *Proved.* The search found a model of an existential goal, or showed that
+  the negation of a universal goal has no solution, and the certificate was
+  exported and checked by the kernel.
+* *False.* The search found a model of the negation of a universal goal and
+  used every hypothesis of the context, or showed that an existential goal
+  has no solution when the context has no hypothesis it could use. This is a diagnostic: the solver checks its result in
+  compiled code, but no proof of the negation is built. The counterexample
+  shows exact values for rational
+  coordinates, six decimals for irrational ones (`≈ 1.414214`), and
+  `is irrational` when an approximation would be too expensive. The decimals
+  are for reading only; the model itself is exact.
+* *Undecided.* The search found the goal false without a hypothesis it
+  could not read, or the certificate could not be exported or checked, or
+  the search reached `maxHeartbeats`.
+
+The search has no cell, sample or degree budget. It runs until it decides
+the goal or reaches `maxHeartbeats`, and its loops check for heartbeats and
+cancellation as they go. Two guards remain on certificate export. Each
+bounds one compiled step that cannot be interrupted, and an export that
+reaches one leaves the goal undecided and names it:
+
+* `exportDegree` (default 64) bounds the product of the degrees of a
+  sample's coordinates, an upper bound on the degree of the number field they
+  generate;
+* `exportFuel` (default 12) bounds the number of refinements of a sample's
+  isolating interval, each doubling its precision, starting from 8 bits.
+
+The `nra` tactic takes no options. The guards are fields of the
+`Hex.Coverings.Budget` structure, for callers of the library.
+
+The projection polynomials grow in degree with each eliminated variable, so
+the cost rises steeply with the number of variables and the degree.
+
+# How the search works
+%%%
+tag := "hex-coverings-method"
+%%%
+
+The search is the cylindrical algebraic coverings method of Ábrahám,
+Davenport, England and Kremer. Like NLSAT (Jovanović and de Moura), it
+constructs a model one coordinate at a time and explains each failure by a
+cell. It decides whether `φ` has a solution in `ℝⁿ` as follows.
+
+1. *Assign one coordinate.* Over a partial assignment
+   `x₁ = a₁, …, xₖ₋₁ = aₖ₋₁`, choose a sample value `aₖ` for `xₖ`.
+2. *Exclude an interval.* Either `φ` is already false at the partial
+   assignment, or every extension of it fails, which is found by covering the
+   line of `xₖ₊₁` recursively. In both cases the failure holds on a whole
+   point or open interval around `aₖ`, bounded by real roots of the
+   polynomials involved.
+3. *Cover the line.* Repeat with a sample outside the intervals found so
+   far, until the intervals and points cover the whole line of `xₖ`. Then no
+   extension of `x₁ = a₁, …, xₖ₋₁ = aₖ₋₁` exists.
+4. *Project.* The polynomials bounding these intervals are projected to
+   polynomials in `x₁ … xₖ₋₁`: the discriminant and coefficients of each,
+   the resultant of each with the polynomials bounding its interval, and the
+   resultants of the polynomials bounding adjacent intervals (the
+   covering-based characterization of Ábrahám et al.). Where these keep
+   their signs, the bounding roots vary continuously and do not cross, so the
+   same covering works. This gives a cell around `(a₁, …, aₖ₋₁)` on which
+   no extension exists, and the search continues at level `k - 1`.
+
+A covering of the line of `x₁` by such cells proves that `φ` has no solution.
+If the search instead reaches a point where `φ` holds, that point is a model.
+
+For the circle example above, the negation is `x * x + y * y = 1 ∧ x ≥ 2`,
+and a covering that refutes it can be found like this. Over a sample `x < 2`
+the conjunct `x ≥ 2` is false whatever `y` is, so the
+whole interval `x < 2` is excluded. Over the sample `x = 2`, the equation
+`y * y = 1 - x * x` has no root in `y`, so the line of `y` is covered.
+Projecting `x * x + y * y - 1` gives `1 - x * x`, whose roots are `±1`, so the
+same covering of `y` works on the whole interval `x > 1`. The intervals
+`x < 2` and `x > 1` overlap and cover the line of `x`.
+
+Unlike a cylindrical algebraic decomposition (see {ref "hex-cad"}[`cad`]),
+the cells of a covering may overlap, and only the polynomials needed for
+each explanation must keep their signs on it. The search is guided by
+samples, so it can stop early at a model or at a covering, whereas a
+decomposition is organized so that quantifiers can be evaluated in sequence.
+
+# What the kernel checks
+%%%
+tag := "hex-coverings-kernel"
+%%%
+
+The solver exports both kinds of result as certificates and checks them in
+compiled code. The kernel replays a certificate when it proves the goal:
+
+* a *model* proves an existential goal, by exact evaluation of every atom at
+  the point, whose coordinates are algebraic numbers in an explicit number
+  field;
+* a *refutation* of the negation proves a universal goal, checked cell by
+  cell: sign and root-count facts at exact sample points, projection
+  identities, and the coverage of each cylinder.
+
+A counterexample, or a refutation of an existential goal, is reported as a
+diagnostic and not replayed.
+
+The search projects with the covering-based characterization of step 4;
+`Budget.characterization := .full` instead projects the whole set of bounding
+polynomials with Collins' projection. The exporter first tries to certify
+the covering with McCallum's smaller projection, and falls back to Collins'
+when that export fails or is not accepted. The
+soundness theorem covers both operators, and rests on Collins' and
+McCallum's delineability theorems from the Tau Ceti library.
+
+References: D. Jovanović and L. de Moura, _Solving non-linear arithmetic_,
+IJCAR 2012; E. Ábrahám, J. H. Davenport, M. England and G. Kremer, _Deciding
+the consistency of non-linear real arithmetic constraints with a conflict
+driven search using cylindrical algebraic coverings_, JLAMP 119 (2021);
+G. E. Collins, _Quantifier elimination for real closed fields by cylindrical
+algebraic decomposition_, 1975; S. McCallum, _An improved projection
+operation for cylindrical algebraic decomposition_, 1998.

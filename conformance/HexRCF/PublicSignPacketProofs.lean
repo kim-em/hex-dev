@@ -42,9 +42,9 @@ run_meta do
       unless dependencies.contains required do throwError "public packet omitted {required}"
     let originalNames := (← (← getEnv).getLocalConstantInfos).map (·.name)
     let modules := (← getEnv).header.moduleNames
-    let allowed := #[`HexRCF.PublicSignPacket,`HexRCF.PublicSignPacketValues,`HexRCF.RealCoefficients.RootQuote,
+    let allowed := #[`HexRCF.PublicSignPacket,`HexRCF.PublicSignPacketValues,`HexRealCoefficients.RootQuote,
       `HexRCF.RootQuoteCases,`HexRCF.RootQuoteSource,`HexRCF.RootQuoteData,
-      `HexRCF.RealCoefficients.ScalarPacket]
+      `HexRealCoefficients.ScalarPacket]
     let mut theorems : Nat := 0
     let mut definitions : Nat := 0
     let mut traces : Nat := 0
@@ -74,7 +74,7 @@ run_meta do
             ``Descriptor.ofReplay?] then
         throwError "public packet reduced producer {producer}: {count}; body={name}"
       if !diagnostics.unfoldCounter.isEmpty then traces := traces+1
-    unless theorems == 656 && definitions == 67 && traces == 713 do
+    unless theorems == 664 && definitions == 67 && traces == 721 do
       throwError "public packet body inventory changed: {theorems}/{definitions}/{traces}"
     unless (← (← getEnv).getLocalConstantInfos).map (·.name) == originalNames do
       throwError "public packet audit retained declarations"

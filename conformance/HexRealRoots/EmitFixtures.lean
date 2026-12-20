@@ -38,12 +38,9 @@ Operations covered:
   polynomial and non-square-free inputs), where the driver declines.
 
 Records are emitted from the single top-level driver `Hex.ZPoly.isolateRealRoots? p`.
-The Descartes/Sturm cross-engine agreement check this driver once
-carried (the executable stand-in for the termination theorem) is
-retired now that `HexRealRootsTheory.isolateDescartes?_isSome` is
-proven; `ZPoly.isolateRealRoots?` is Descartes-first, so on a square-free input its
-output is exactly the Descartes engine's, and the emitted stream is
-unchanged.
+`ZPoly.isolateRealRoots?` is the Descartes engine, which
+`HexRealRootsTheory.isolateDescartes?_isSome` makes total on nonzero square-free
+input.
 
 **ci tier.**  Thirty degree-15 polynomials with coefficients in
 `[−9, 9]` drawn from the POSIX `rand` LCG
@@ -77,7 +74,7 @@ private def isoRows {p : ZPoly} (res : RealRootIsolations p) : List (List Int) :
     dyadicPair iso.interval.lower ++ dyadicPair iso.interval.upper
 
 /-- Emit one case from the top-level driver `ZPoly.isolateRealRoots? p`.  When
-`squarefree`, `ZPoly.isolateRealRoots?` must return `some` (guaranteed by
+`squarefree` (nonzero and square-free), `ZPoly.isolateRealRoots?` must return `some` (guaranteed by
 `isolateRealRoots?_isSome`); the run is emitted from its output.  Otherwise it
 must return `none` and the case is a rejection.  Any deviation `throw`s,
 exiting non-zero. -/
@@ -91,7 +88,7 @@ private def emitCase (id : String) (coeffs : List Int) (squarefree : Bool) : IO 
       emitResult lib id "isolations" (intMatrixValue (isoRows r))
     | none =>
       throw <| IO.userError
-        s!"{lib}/{id}: ZPoly.isolateRealRoots? fell back to none on a square-free input"
+        s!"{lib}/{id}: ZPoly.isolateRealRoots? returned none on a square-free input"
   else
     match ZPoly.isolateRealRoots? p with
     | none =>

@@ -4,11 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-module
-
-public import HexMvGcd
-
-public section
+import HexMvGcd
 
 /-!
 Kernel-only replay probes for the recursive `hex-mv-gcd` certificate checker.
@@ -24,33 +20,11 @@ namespace Hex.MvGcdBench.Kernel
 open Hex
 open Hex.MvPoly
 
-abbrev P0 := MvPoly 0 Int Mono.lex
-abbrev P1 := MvPoly 1 Int Mono.lex
-abbrev Q0 := MvPoly 0 Rat Mono.lex
+private abbrev P0 := MvPoly 0 Int Mono.lex
+private abbrev P1 := MvPoly 1 Int Mono.lex
+private abbrev Q0 := MvPoly 0 Rat Mono.lex
 
-def x : P1 := X 0
-
-private theorem normalizeOneP0 : polyNormalize (1 : P0) == 1 := by
-  change polyNormalize (C 1 : P0) == C 1
-  unfold polyNormalize polyNormUnit
-  rw [leadingTerm_C (by decide : (1 : Int) ≠ 0)]
-  decide +kernel
-
-private theorem normalizeOneP1 : polyNormalize (1 : P1) == 1 := by
-  change polyNormalize (C 1 : P1) == C 1
-  unfold polyNormalize polyNormUnit
-  rw [leadingTerm_C (by decide : (1 : Int) ≠ 0)]
-  decide +kernel
-
-private theorem normalizeSixP0 : polyNormalize (C 6 : P0) == C 6 := by
-  unfold polyNormalize polyNormUnit
-  rw [leadingTerm_C (by decide : (6 : Int) ≠ 0)]
-  decide +kernel
-
-private theorem normalizeX : polyNormalize x == x := by
-  unfold x X polyNormalize polyNormUnit
-  rw [leadingTerm_monomial (by decide : (1 : Int) ≠ 0)]
-  decide +kernel
+private def x : P1 := X 0
 
 private def zeroZeroStep : GcdCert 0 Int Mono.lex :=
   .mk 0 1 1 .unit
@@ -75,96 +49,62 @@ private def primeTwo : ZMod64.Prime where
 private def noPoint (i : Fin 0) : @ZMod64 primeTwo.m primeTwo.bounds :=
   Fin.elim0 i
 
-private theorem viewX :
-    (toUnivariate 0 Mono.lex x).toArray.toList = [0, 1] := by
-  unfold x
-  decide +kernel
-
-private theorem viewXPlusOne :
-    (toUnivariate 0 Mono.lex (x + 1)).toArray.toList = [1, 1] := by
-  unfold x
-  decide +kernel
-
-private theorem modularDegreeX :
-    letI : ZMod64.Bounds primeTwo.m := primeTwo.bounds
-    letI : ZMod64.PrimeModulus primeTwo.m :=
-      ZMod64.primeModulusOfPrime primeTwo.prime
-    decide ((imageAt primeTwo (intCoeffHom primeTwo) noPoint
-      0 Mono.lex x).degree? = (toUnivariate 0 Mono.lex x).degree?) = true := by
-  unfold x imageAt
-  decide +kernel
-
-private theorem modularDegreeXPlusOne :
-    letI : ZMod64.Bounds primeTwo.m := primeTwo.bounds
-    letI : ZMod64.PrimeModulus primeTwo.m :=
-      ZMod64.primeModulusOfPrime primeTwo.prime
-    decide ((imageAt primeTwo (intCoeffHom primeTwo) noPoint
-      0 Mono.lex (x + 1)).degree? =
-        (toUnivariate 0 Mono.lex (x + 1)).degree?) = true := by
-  unfold x imageAt
-  decide +kernel
-
-private theorem modularCombination :
-    letI : ZMod64.Bounds primeTwo.m := primeTwo.bounds
-    letI : ZMod64.PrimeModulus primeTwo.m :=
-      ZMod64.primeModulusOfPrime primeTwo.prime
-    let fImage := imageAt primeTwo (intCoeffHom primeTwo)
-      noPoint 0 Mono.lex x
-    let hImage := imageAt primeTwo (intCoeffHom primeTwo)
-      noPoint 0 Mono.lex (x + 1)
-    (1 * fImage + 1 * hImage == 1) = true := by
-  unfold x imageAt
-  decide +kernel
-
-def modularSplit : CoprimeCert 1 Int Mono.lex :=
+private def modularSplit : CoprimeCert 1 Int Mono.lex :=
   .split 0 Mono.lex primeTwo (intCoeffHom primeTwo) noPoint
     1 1 xContent xPlusOneContent .unit
 
-def badModularSplit : CoprimeCert 1 Int Mono.lex :=
+private def badModularSplit : CoprimeCert 1 Int Mono.lex :=
   .split 0 Mono.lex primeTwo (intCoeffHom primeTwo) noPoint
     1 0 xContent xPlusOneContent .unit
 
 theorem modularSplitValid : checkCoprime x (x + 1) modularSplit = true := by
-  simp only [checkCoprime, succCheckCoprime, Cert.succCheck, modularSplit]
-  unfold checkContentUsing checkContentSteps checkGcdUsing
-    xContent xPlusOneContent zeroZeroStep zeroOneStep oneOneStep
-  unfold baseCheckCoprime Cert.baseCheck
-  unfold Nat.Internal.elimOffset
-  dsimp only
-  simp only [modularDegreeX, modularDegreeXPlusOne, modularCombination,
-    viewX, viewXPlusOne, polyNormalize_zero, normalizeOneP0]
-  simp only [checkContentSteps, normalizeOneP0]
   decide +kernel
 
 theorem modularSplitCorrupt :
     checkCoprime x (x + 1) badModularSplit = false := by
   decide +kernel
 
-def bezoutSplit : CoprimeCert 1 Int Mono.lex :=
+private def bezoutSplit : CoprimeCert 1 Int Mono.lex :=
   .splitBezout 0 Mono.lex (-1) 1 1
     xContent xPlusOneContent .unit
 
-def badBezoutSplit : CoprimeCert 1 Int Mono.lex :=
+private def badBezoutSplit : CoprimeCert 1 Int Mono.lex :=
   .splitBezout 0 Mono.lex (-1) 1 2
     xContent xPlusOneContent .unit
 
 theorem bezoutSplitValid : checkCoprime x (x + 1) bezoutSplit = true := by
-  unfold checkCoprime checkOps succCheckCoprime Cert.succCheck bezoutSplit
-  dsimp only
-  unfold checkContentUsing checkContentSteps checkGcdUsing
-    xContent xPlusOneContent zeroZeroStep zeroOneStep oneOneStep
-  unfold baseCheckCoprime Cert.baseCheck
-  unfold Nat.Internal.elimOffset
-  dsimp only
-  simp only [viewX, viewXPlusOne, polyNormalize_zero, normalizeOneP0]
-  simp only [checkContentSteps, normalizeOneP0]
   decide +kernel
 
 theorem bezoutSplitCorrupt :
     checkCoprime x (x + 1) badBezoutSplit = false := by
   decide +kernel
 
-def strippedReplay (cert : CoprimeCert 1 Int Mono.lex) : Bool :=
+private abbrev P2 := MvPoly 2 Int Mono.lex
+
+private def zeroPoint (_ : Fin 1) : @ZMod64 primeTwo.m primeTwo.bounds :=
+  letI := primeTwo.bounds
+  ZMod64.ofNat primeTwo.m 0
+
+/-- `x + y + 1` and `x + y` are coprime: both probes at the zero point have
+images of full degree with a constant gcd modulo `2`, and the constant
+coefficient `1` of the first input is the scalar weight. -/
+private def probePair : P2 × P2 := (X 0 + X 1 + 1, X 0 + X 1)
+
+private def probeCert : CoprimeCert 2 Int Mono.lex :=
+  .probes Mono.lex primeTwo (intCoeffHom primeTwo) [some zeroPoint, some zeroPoint]
+    [(Mono.zero, 1)] []
+
+private def badProbeCert : CoprimeCert 2 Int Mono.lex :=
+  .probes Mono.lex primeTwo (intCoeffHom primeTwo) [some zeroPoint, some zeroPoint]
+    [(Mono.zero, 2)] []
+
+theorem probesValid : checkCoprime probePair.1 probePair.2 probeCert = true := by
+  decide +kernel
+
+theorem probesCorrupt : checkCoprime probePair.1 probePair.2 badProbeCert = false := by
+  decide +kernel
+
+private def strippedReplay (cert : CoprimeCert 1 Int Mono.lex) : Bool :=
   match Cert.stripCoprime? cert with
   | none => false
   | some ordinary =>
@@ -174,18 +114,16 @@ def strippedReplay (cert : CoprimeCert 1 Int Mono.lex) : Bool :=
 
 /-- Extraction preserves modular replay, including both content folds. -/
 theorem stripModularValid : strippedReplay modularSplit = true := by
-  change checkCoprime x (x + 1) modularSplit = true
-  exact modularSplitValid
+  decide +kernel
 
 /-- Extraction preserves Bézout replay, including both content folds. -/
 theorem stripBezoutValid : strippedReplay bezoutSplit = true := by
-  change checkCoprime x (x + 1) bezoutSplit = true
-  exact bezoutSplitValid
+  decide +kernel
 
-def directBezout : CoprimeCert 1 Int Mono.lex :=
+private def directBezout : CoprimeCert 1 Int Mono.lex :=
   .bezout (-1) 1
 
-def badDirectBezout : CoprimeCert 1 Int Mono.lex :=
+private def badDirectBezout : CoprimeCert 1 Int Mono.lex :=
   .bezout 0 1
 
 theorem directBezoutValid :
@@ -200,28 +138,22 @@ theorem directBezoutCorrupt :
   unfold x
   decide +kernel
 
-def baseCert : GcdCert 0 Int Mono.lex :=
+private def baseCert : GcdCert 0 Int Mono.lex :=
   .mk (C 6) (C 2) (C 3) (.base (-1) 1)
 
-def badBaseCert : GcdCert 0 Int Mono.lex :=
+private def badBaseCert : GcdCert 0 Int Mono.lex :=
   .mk (C 6) (C 2) (C 3) (.base 0 1)
 
 theorem baseValid : checkGcd (C 12 : P0) (C 18) baseCert = true := by
-  unfold checkGcd checkOps checkGcdUsing baseCert
-  dsimp only
-  rw [normalizeSixP0]
   decide +kernel
 
 theorem baseCorrupt : checkGcd (C 12 : P0) (C 18) badBaseCert = false := by
-  unfold checkGcd checkOps checkGcdUsing badBaseCert
-  dsimp only
-  rw [normalizeSixP0]
   decide +kernel
 
-def ratLift : CoprimeCert 0 Rat Mono.lex :=
+private def ratLift : CoprimeCert 0 Rat Mono.lex :=
   .ratLift 2 3 1 1 .unit
 
-def badRatLift : CoprimeCert 0 Rat Mono.lex :=
+private def badRatLift : CoprimeCert 0 Rat Mono.lex :=
   .ratLift 2 4 1 1 .unit
 
 theorem ratLiftValid : checkCoprime (C 2 : Q0) (C 3) ratLift = true := by
@@ -237,56 +169,24 @@ private def firstNestedStep : GcdCert 1 Int Mono.lex :=
 private def secondNestedStep : GcdCert 1 Int Mono.lex :=
   .mk 1 x (x + 1) bezoutSplit
 
-def nestedContent : ContentCert 1 Int Mono.lex :=
+private def nestedContent : ContentCert 1 Int Mono.lex :=
   .ofSteps 1 [firstNestedStep, secondNestedStep]
 
-def badNestedContent : ContentCert 1 Int Mono.lex :=
+private def badNestedContent : ContentCert 1 Int Mono.lex :=
   .ofSteps 2 [firstNestedStep, secondNestedStep]
-
-private theorem firstNestedValid :
-    checkGcdUsing (succCheckCoprime (checkOps 0))
-      (0 : P1) x firstNestedStep = true := by
-  unfold checkGcdUsing firstNestedStep
-  rw [normalizeX]
-  unfold x
-  decide +kernel
-
-private theorem bezoutReplay :
-    succCheckCoprime (checkOps 0) x (x + 1) bezoutSplit = true := by
-  exact bezoutSplitValid
-
-private theorem secondNestedValid :
-    checkGcdUsing (succCheckCoprime (checkOps 0))
-      x (x + 1) secondNestedStep = true := by
-  unfold checkGcdUsing secondNestedStep
-  rw [normalizeOneP1, bezoutReplay]
-  unfold x
-  decide +kernel
-
-private theorem firstNestedGcd : firstNestedStep.gcd = x := by
-  rfl
-
-private theorem secondNestedGcd : secondNestedStep.gcd = 1 := by
-  rfl
 
 theorem nestedContentValid :
     checkContent [x, x + 1] nestedContent = true := by
-  unfold checkContent checkOps checkContentUsing nestedContent
-  simp only [checkContentSteps, firstNestedGcd,
-    secondNestedGcd, firstNestedValid, secondNestedValid]
   decide +kernel
 
 theorem nestedContentCorrupt :
     checkContent [x, x + 1] badNestedContent = false := by
-  unfold checkContent checkOps checkContentUsing badNestedContent
-  simp only [checkContentSteps, firstNestedGcd,
-    secondNestedGcd, firstNestedValid, secondNestedValid]
   decide +kernel
 
-def zeroCert : GcdCert 0 Int Mono.lex :=
+private def zeroCert : GcdCert 0 Int Mono.lex :=
   .mk 0 1 1 .unit
 
-def badZeroCert : GcdCert 0 Int Mono.lex :=
+private def badZeroCert : GcdCert 0 Int Mono.lex :=
   .mk 1 1 1 .unit
 
 theorem zeroValid : checkGcd (0 : P0) 0 zeroCert = true := by
@@ -295,22 +195,16 @@ theorem zeroValid : checkGcd (0 : P0) 0 zeroCert = true := by
 theorem zeroCorrupt : checkGcd (0 : P0) 0 badZeroCert = false := by
   decide +kernel
 
-def unitCert : GcdCert 1 Int Mono.lex :=
+private def unitCert : GcdCert 1 Int Mono.lex :=
   .mk 1 1 (x + 1) .unit
 
-def badUnitCert : GcdCert 1 Int Mono.lex :=
+private def badUnitCert : GcdCert 1 Int Mono.lex :=
   .mk 1 1 x .unit
 
 theorem unitValid : checkGcd 1 (x + 1) unitCert = true := by
-  unfold checkGcd checkOps checkGcdUsing unitCert
-  dsimp only
-  rw [normalizeOneP1]
   decide +kernel
 
 theorem unitCorrupt : checkGcd 1 (x + 1) badUnitCert = false := by
-  unfold checkGcd checkOps checkGcdUsing badUnitCert
-  dsimp only
-  rw [normalizeOneP1]
   decide +kernel
 
 section ConstructionApi
@@ -336,7 +230,7 @@ end ConstructionApi
 private def orderedProducer (_ q : P0) : GcdCert 0 Int Mono.lex :=
   .mk q 0 0 .unit
 
-def orderedContent : ContentCert 0 Int Mono.lex :=
+private def orderedContent : ContentCert 0 Int Mono.lex :=
   contentCertWith orderedProducer [C 2, C 3, C 5]
 
 /-- Producer accumulation preserves coefficient order in the public steps. -/
@@ -344,7 +238,7 @@ theorem orderedContentSteps :
     orderedContent.steps.map GcdCert.gcd = [C 2, C 3, C 5] := by
   decide +kernel
 
-def flatRatLift : RatLiftCert 0 Mono.lex where
+private def flatRatLift : RatLiftCert 0 Mono.lex where
   scaleL := 2
   scaleR := 3
   left := 1

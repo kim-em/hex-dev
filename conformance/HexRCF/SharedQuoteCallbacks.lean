@@ -65,7 +65,7 @@ private meta def emit (name : Name) (reader : Expr) (result : RootQuote.Result) 
     addDecl (.thmDecl {name,levelParams := [],type := statement,value := proof})
 
 private meta def config (limit : Nat) : Hex.RealFormula.Reify.Config :=
-  {ring := {budget := {Hex.Reflect.Budget.default with proofNodes := limit}}}
+  {ring := {budget := {Hex.Reflect.Budget.default with coefficientBits := limit}}}
 
 private meta def unchanged (action : MetaM Unit) : MetaM Unit := do
   let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
@@ -89,9 +89,11 @@ run_meta do
           if ← withNewMCtxDepth <| withTransparency .reducible
               (isDefEq context (mkConst ``Data.native)) then
             calls.modify (·+1)
-            charge .sourceNodes 17
             let result ← ScalarQuote.quoteDecodeWith expression (mkConst ``Records.facts)
               (fun e => liftM (RationalQuote.decoder (mkConst ``Data.registry) e))
+            -- Charged after the nested quotation, so a one-below limit fails
+            -- late, once the predecessor's auxiliaries exist.
+            charge .coefficientBits 17
             completed.modify (·+1)
             return some (← mkAppM ``RootQuote.read_eq #[expression,result.value,result.proof])
       liftM (RationalQuote.decoder (mkConst ``Data.registry) expression)
@@ -100,10 +102,8 @@ run_meta do
     let .ok quoted ← RootQuote.runWith
         (ScalarQuote.quotePolyWith original (mkConst ``facts) decode)
       | throwError "nested predecessor polynomial quotation failed"
-    unless quoted.usage.proofNodes == 9143 do
-      throwError "nested transport proof-node accounting changed: {quoted.usage.proofNodes}"
     let count ← calls.get
-    unless count == 1 && (← completed.get) == 1 && quoted.usage.sourceNodes == 17 do
+    unless count == 1 && (← completed.get) == 1 && quoted.usage.coefficientBits == 17 do
       throwError "polynomial did not invoke and charge its actual predecessor callback"
     withExporting (isExporting := true) do
       let statement ← mkEq (← mkAppM ``Except.toOption #[mkConst ``reader])
@@ -112,18 +112,18 @@ run_meta do
         name := `Hex.RCF.SharedQuoteCallbacks.read_checked,levelParams := [],
         type := statement,value := ← Hex.RCF.checkProof `nestedPolynomial statement quoted.proof})
     let .ok exact ← RootQuote.runWith
-        (ScalarQuote.quotePolyWith original (mkConst ``facts) decode) (config quoted.usage.proofNodes)
+        (ScalarQuote.quotePolyWith original (mkConst ``facts) decode) (config quoted.usage.coefficientBits)
       | throwError "exact nested projection budget failed"
-    unless exact.usage.proofNodes == quoted.usage.proofNodes do
+    unless exact.usage == quoted.usage do
       throwError "nested projection quotation changed its usage"
     unchanged do
       let .error (.budget exhausted) ← RootQuote.runWith
           (ScalarQuote.quotePolyWith original (mkConst ``facts) decode)
-          (config (quoted.usage.proofNodes-1))
+          (config (quoted.usage.coefficientBits-1))
         | throwError "one-below nested projection budget did not exhaust"
-      unless exhausted.dimension == .proofNodes do throwError "wrong nested budget dimension"
-      unless exhausted.consumed == 8137 && exhausted.requested == 1006 do
-        throwError "nested final transport charge changed: consumed={exhausted.consumed}, requested={exhausted.requested}"
+      unless exhausted.dimension == .coefficientBits do throwError "wrong nested budget dimension"
+      unless exhausted.consumed == 0 && exhausted.requested == 17 do
+        throwError "nested callback charge changed: consumed={exhausted.consumed}, requested={exhausted.requested}"
       logInfo m!"nested exhausted: consumed={exhausted.consumed}, requested={exhausted.requested}"
     let codec := match subject.getAppFn with
       | .proj ``ValueCodec 1 codec => codec
@@ -177,7 +177,7 @@ run_meta do
     let .ok bare ← RootQuote.run subject decode
       | throwError "protected canonical decode did not reach its callback"
     emit `Hex.RCF.SharedQuoteCallbacks.bare_read subject bare
-    unless (← calls.get) > 0 && bare.usage.sourceNodes == (← calls.get)*17 do
+    unless (← calls.get) > 0 && bare.usage.coefficientBits == 17 do
       throwError "bare protected decoder did not charge its accepted proposal"
     unchanged do
       rejected (RootQuote.run subject)
@@ -203,6 +203,6 @@ run_meta do
       let .error (.providerDeclined (.unsupportedCarrier _) _ _) ← RootQuote.run subject terminal
         | throwError "structured provider decline was retried or changed"
     unless (← calls.get) == 1 do throwError "structured provider decline called a fallback"
-    logInfo m!"nested polynomial predecessor callbacks={count}; sourceNodes={quoted.usage.sourceNodes}; proofNodes={quoted.usage.proofNodes}"
+    logInfo m!"nested polynomial predecessor callbacks={count}; terms={quoted.usage.coefficientBits}"
     logInfo "protected codec, wrong second sign, trailing zero and malformed heads checked with rollback"
 end Hex.RCF.SharedQuoteCallbacks

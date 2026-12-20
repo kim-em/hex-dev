@@ -77,10 +77,12 @@ omit [Dvd R] in
     scalarContent (0 : MvPoly n R cmp) = 0 := by
   rfl
 
+/-- Divisibility in a lawful gcd domain is reflexive. -/
 private theorem dvdRefl [LawfulGcdOps R] (a : R) : a ∣ a := by
   apply (LawfulGcdOps.dvd_iff a a).mpr
   exact ⟨1, (Lean.Grind.Semiring.mul_one a).symm⟩
 
+/-- Divisibility in a lawful gcd domain is transitive. -/
 private theorem dvdTrans [LawfulGcdOps R] {a b c : R}
     (hab : a ∣ b) (hbc : b ∣ c) : a ∣ c := by
   rcases (LawfulGcdOps.dvd_iff a b).mp hab with ⟨x, rfl⟩
@@ -88,6 +90,7 @@ private theorem dvdTrans [LawfulGcdOps R] {a b c : R}
   apply (LawfulGcdOps.dvd_iff a ((a * x) * y)).mpr
   exact ⟨x * y, Lean.Grind.Semiring.mul_assoc a x y⟩
 
+/-- The normalization of a scalar divides it. -/
 private theorem normalize_dvd [LawfulGcdOps R] (a : R) : normalize a ∣ a := by
   rcases LawfulGcdOps.normUnit_unit a with ⟨u, hu⟩
   apply (LawfulGcdOps.dvd_iff (normalize a) a).mpr
@@ -97,10 +100,12 @@ private theorem normalize_dvd [LawfulGcdOps R] (a : R) : normalize a ∣ a := by
     _ = a * (GcdOps.normUnit a * u) := by rw [hu]
     _ = normalize a * u := (Lean.Grind.Semiring.mul_assoc ..).symm
 
+/-- A scalar divides its normalization. -/
 private theorem dvd_normalize [LawfulGcdOps R] (a : R) : a ∣ normalize a := by
   apply (LawfulGcdOps.dvd_iff a (normalize a)).mpr
   exact ⟨GcdOps.normUnit a, rfl⟩
 
+/-- The gcd fold over the coefficients of `terms` divides its starting value. -/
 private theorem foldGcd_dvd_acc [LawfulGcdOps R]
     (terms : List (Mono n × R)) (acc : R) :
     terms.foldl (fun g term => GcdOps.gcd g term.2) acc ∣ acc := by
@@ -110,6 +115,7 @@ private theorem foldGcd_dvd_acc [LawfulGcdOps R]
       exact dvdTrans (ih (GcdOps.gcd acc term.2))
         (LawfulGcdOps.gcd_dvd_left acc term.2)
 
+/-- The gcd fold over the coefficients of `terms` divides the coefficient of each term. -/
 private theorem foldGcd_dvd_term [LawfulGcdOps R]
     (terms : List (Mono n × R)) (acc : R) {term : Mono n × R}
     (hterm : term ∈ terms) :
@@ -122,6 +128,8 @@ private theorem foldGcd_dvd_term [LawfulGcdOps R]
           (LawfulGcdOps.gcd_dvd_right acc term.2)
       · exact ih (GcdOps.gcd acc head.2) hterm
 
+/-- A common divisor of the starting value and every coefficient of `terms` divides their gcd
+fold. -/
 private theorem dvd_foldGcd [LawfulGcdOps R]
     (terms : List (Mono n × R)) (acc d : R)
     (hacc : d ∣ acc) (hterms : ∀ term ∈ terms, d ∣ term.2) :
@@ -212,6 +220,8 @@ theorem normalize_scalarContent [LawfulGcdOps R] (p : MvPoly n R cmp) :
       simp only
       exact LawfulGcdOps.normalize_idem _
 
+/-- If a product of monomials is the zero monomial (the constant monomial `1`), then the left factor
+is zero; exponents are natural numbers and cannot cancel. -/
 theorem eq_zero_of_mul_eq_zero {a b : Mono n}
     (h : Mono.mul a b = Mono.zero) : a = Mono.zero := by
   apply Vector.ext
@@ -227,6 +237,8 @@ theorem eq_zero_of_mul_eq_zero {a b : Mono n}
   rw [Mono.getElem_zero]
   exact (Nat.eq_zero_of_add_eq_zero hj').1
 
+/-- Under a monomial order, the only monomial below or equal to the zero monomial is the zero
+monomial itself, since the zero monomial is the least element. -/
 theorem eq_zero_of_isLE [IsMonomialOrder cmp] {m : Mono n}
     (h : (cmp m Mono.zero).isLE) : m = Mono.zero := by
   cases hcmp : cmp m Mono.zero with
@@ -378,7 +390,7 @@ theorem zero_product
           cases hnone
 
 /-- Unit recognition is sound and complete under the coefficient gcd laws. -/
-theorem polyIsUnit_iff [IsMonomialOrder cmp] [LawfulGcdOps R]
+theorem polyIsUnit_iff [LawfulGcdOps R]
     (p : MvPoly n R cmp) :
     polyIsUnit p = true ↔ ∃ q, p * q = 1 := by
   constructor

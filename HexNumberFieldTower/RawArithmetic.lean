@@ -479,8 +479,8 @@ theorem invCoords_size (levels : List Level) (a : Array Rat) :
       split
       · simp
       · split
-        · split <;> simp [Hex.panicWith]
-        · simp [Hex.panicWith]
+        · split <;> simp [Hex.panicWith_eq]
+        · simp [Hex.panicWith_eq]
 
 instance (levels : List Level) : Inv (RawElem levels) :=
   ⟨fun a => raw levels (invCoords levels a.data)⟩

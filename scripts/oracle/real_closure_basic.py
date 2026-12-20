@@ -14,7 +14,8 @@ from scripts.oracle.sign_det_z3 import RCF, check_version
 from scripts.oracle.real_closure_isolation import native_value, sign
 from scripts.oracle.real_closure_number_field_samples import require
 
-CASES = ['basic square root', 'basic infinitesimal', 'original ex2 successive', 'basic unsupported']
+CASES = ['basic square root', 'basic infinitesimal', 'original ex2 successive', 'paper example 3',
+         'basic unsupported']
 
 
 def parse_record(text):
@@ -46,12 +47,19 @@ class Reader:
         integers(data)
         return native_value(self.rcf, data, roots, depth)
 
-    def selected(self, frame, roots, depth):
+    def selected(self, frame, roots, depth, scale=None):
+        # Example 3 emits only descriptor fields (scale given); its replay is checked natively.
         integers(frame)
-        require(type(frame) is list and len(frame) == 7 and frame[0] == [0] and
-                type(frame[6]) is list and frame[6], 'incomplete selected root')
+        require(type(frame) is list and frame[:1] == [[0]] and
+                (len(frame) == 6 if scale is not None else
+                 len(frame) == 7 and type(frame[6]) is list and frame[6]), 'incomplete selected root')
         r = self.rcf
         head = [self.value(c, roots, depth) for c in frame[1]]
+        if scale is not None:
+            # Z3 4.15.4 MkRoots mis-reads reciprocal infinitesimal coefficients;
+            # select from the positive multiple with polynomial coefficients.
+            require(scale > 0, 'nonpositive head scale')
+            head = [scale*c for c in head]
         require(len(head) > 1 and head[-1] != 0 and r.squarefree(head), 'invalid selected head')
         def endpoint(raw):
             if raw == [0]:
@@ -176,13 +184,33 @@ def verify(rows):
     require(successive_values == expected_successive and
             successive['signs'] == [1,1,-1,-1] and
             all(type(s) is int for s in successive['signs']), 'wrong original ex2 successive comparisons')
-    require(rows[3] == {'case':'basic unsupported',
+    example = rows[3]
+    require(set(example) == {'case','head','roots','multiplicities','third_derivative_signs'},
+            'wrong Example 3 record')
+    head = [r.value(a, [], 1) for a in example['head']]
+    require(head == [q.one,q.zero,-epsilon,-epsilon,q.zero,epsilon*epsilon], 'wrong Example 3 polynomial')
+    require(len(q.api.MkRoots(head,q.context)) == 3 and q.squarefree(head) and
+            example['multiplicities'] == [1,1,1] and all(type(n) is int for n in example['multiplicities']),
+            'wrong independent Example 3 count/multiplicity')
+    require(type(example['roots']) is list and len(example['roots']) == 3, 'wrong Example 3 roots')
+    scale = epsilon*epsilon
+    require(all(type(frame) is list and len(frame) == 6 and
+                [scale*r.value(c, [], 1) for c in frame[1]] == head for frame in example['roots']),
+            'Example 3 descriptor head is not the normalized polynomial')
+    lower, middle, upper = [r.selected(frame, [], 1, scale) for frame in example['roots']]
+    require(lower < 0 < 1 < middle < upper and epsilon*lower*lower == 1 and
+            epsilon*middle**3 == 1 and epsilon*upper*upper == 1, 'Example 3 roots are not -v < u < v')
+    third = [epsilon*epsilon*60*a*a-epsilon*6 for a in (lower,middle,upper)]
+    require(example['third_derivative_signs'] == [sign(a) for a in third] == [1,-1,1] and
+            all(type(s) is int for s in example['third_derivative_signs']),
+            'wrong Example 3 third-derivative signs')
+    require(rows[4] == {'case':'basic unsupported',
                        'cases':['pi-infinitesimal-cubic','pi-infinitesimal-comparison'],
                        'cubic_coefficients':['-pi','sqrt(2)+pi','epsilon','1'],
                        'comparison':'2+2*pi+pi^2-2*epsilon-2*pi*epsilon+epsilon^2 < 2+2*pi+pi^2',
                        'reason':'requires a caller-validated pi approximation provider and progress laws'},
             'missing source non-coverage')
-    return len(values) + len(retained_values) + 8
+    return len(values) + len(retained_values) + 11
 
 
 if __name__ == '__main__':

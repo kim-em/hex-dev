@@ -1,0 +1,1058 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+module
+
+public import HexRCF.Tactic
+public import HexVirtualSubstTheory.Tactic
+public import HexCoveringsTheory.Tactic
+public import HexCADTheory.Tactic
+public import HexRealTactic.Purify
+public import HexRealTactic.Separate
+
+/-!
+# One real-arithmetic tactic
+
+Importing this module makes `rcf` the single front-end for the real-arithmetic decision
+procedures of Hex. It reads the shape of the goal, keeps the methods that can apply, and tries
+them in order until one closes the goal:
+
+* `rcf`: one quantified real variable and no real parameters, with the closed real coefficients
+  that the `@[rcf_handler]` handlers in the environment read: those of the library
+  `HexRealCoefficients` read `Real.sqrt 2` and registered constants such as `Real.pi`;
+* `psatz`: a universal polynomial goal, by a Positivstellensatz certificate: the negated goal
+  and the hypotheses are refuted by a nonnegative combination of their products and of squares,
+  found by linear programming and checked by the kernel as one polynomial identity;
+* `virtual_subst`: virtual substitution, for goals of low degree in the quantified variables;
+* `nra`: one block of quantifiers that are all `∀` or all `∃`, by cylindrical coverings;
+* `cad`: any polynomial first-order goal, by cylindrical algebraic decomposition.
+
+Every method closes the goal only through its own kernel-checked certificate; the front-end adds
+no trusted step. A method that fails is rolled back and the next one runs. When every method
+fails, the error lists each method with why it did not apply or how it failed.
+
+The front-end syntax has higher parser priority than the univariate `rcf` of `HexRCF`, so a file
+that does not import this module keeps the univariate tactic, and a file that does gets the
+front-end, which still reaches the univariate method as `(method := .rcf)`.
+-/
+
+public meta section
+
+namespace Hex.RealTactic
+
+open Lean Meta Elab Tactic
+
+initialize registerTraceClass `rcf.dispatch
+
+/-- `set_option trace.rcf.limits true` shows whether each stage of dispatch runs under a
+heartbeat limit. -/
+initialize registerTraceClass `rcf.limits
+
+/-- Trace whether `stage` runs under a heartbeat limit. -/
+def traceLimit (stage : String) : CoreM Unit := do
+  let limited := (← readThe Core.Context).maxHeartbeats != 0
+  trace[rcf.limits] "{stage}: {if limited then "limited" else "unlimited"}"
+
+/-- A decision procedure the front-end can dispatch to. `auto` lets the front-end choose. -/
+inductive Method where
+  | auto
+  | rcf
+  | psatz
+  | virtualSubst
+  | nra
+  | cad
+  deriving DecidableEq, Repr, Inhabited
+
+/-- The methods in dispatch order. -/
+def order : List Method := [.rcf, .psatz, .virtualSubst, .nra, .cad]
+
+/-- The tactic that runs a method on its own. -/
+def Method.name : Method → String
+  | .auto => "auto"
+  | .rcf => "rcf"
+  | .psatz => "psatz"
+  | .virtualSubst => "virtual_subst"
+  | .nra => "nra"
+  | .cad => "cad"
+
+/-- Options of the front-end. -/
+structure Config where
+  /-- Run only this method, and report its own error if it fails. -/
+  method : Method := .auto
+  /-- The methods the front-end may try. -/
+  methods : List Method := order
+  /-- When no method proves the goal, purify its non-polynomial terms and try the polynomial
+  methods again; and try the univariate method on a closed goal under a dummy quantifier. -/
+  purify : Bool := true
+  /-- Separate a closed comparison by a rational before giving it to the univariate method
+  (`Separate.prove?`). -/
+  separate : Bool := true
+
+declare_config_elab elabConfig Config
+
+/-! ## The shape of a goal -/
+
+/-- What the dispatcher reads off a goal. -/
+structure Shape where
+  /-- Kinds of the leading block of real quantifiers, `true` for `∀`. Propositional antecedents
+  between them do not end the block. -/
+  block : Array Bool := #[]
+  /-- A real quantifier occurs outside the leading block. -/
+  nested : Bool := false
+  /-- The leading block has a negated `∃`, which `nra` reads as the `∀` of the negated body. -/
+  negated : Bool := false
+  /-- Real quantifiers in the goal. -/
+  binders : Nat := 0
+  /-- Real variables of the local context that occur in the goal. -/
+  params : Nat := 0
+  /-- A hypothesis `t = c` or `c = t` with `c` closed, through which the univariate method may
+  read a variable or local definition `t` as the coefficient `c`. -/
+  aliased : Bool := false
+  /-- A real term that is not a polynomial in the variables, such as `Real.pi` or `Real.sqrt x`. -/
+  atom : Option Expr := none
+
+/-- Heads of real terms that the polynomial reifier does not read: only the univariate method
+handles them, through its coefficient handlers. -/
+def opaqueHeads : List Name :=
+  [``Real.pi, ``Real.sqrt, ``NNReal.sqrt, ``Real.exp, ``Real.log, ``Real.sin, ``Real.cos,
+    ``Real.tan, ``Real.arctan, ``Real.rpow]
+
+/-- `ℝ`, up to definitional unfolding of a closed type, as the methods' reifiers check it. A
+type that mentions an enclosing binder is not read as `ℝ`. -/
+def isReal (ty : Expr) : MetaM Bool := do
+  if ty.isConstOf ``Real then return true
+  if ty.hasLooseBVars || ty.hasMVar then return false
+  withNewMCtxDepth <| isDefEq ty (mkConst ``Real)
+
+/-- The arity of an arithmetic operation on real terms and the positions of its real operands,
+which the shape pass searches for non-polynomial terms: the reifier's polynomial operations and
+the operations that purification interprets. -/
+def operands : List (Name × Nat × List Nat) :=
+  [(``HAdd.hAdd, 6, [4, 5]), (``HSub.hSub, 6, [4, 5]), (``HMul.hMul, 6, [4, 5]),
+    (``HDiv.hDiv, 6, [4, 5]), (``HPow.hPow, 6, [4]), (``Neg.neg, 3, [2]), (``Inv.inv, 3, [2]),
+    (``abs, 4, [3]), (``Max.max, 4, [2, 3]), (``Min.min, 4, [2, 3])]
+
+/-- What a scan of a subterm finds: its real quantifiers, counted in its unshared tree, and its
+first non-polynomial real term. -/
+structure Scan where
+  /-- Real quantifiers. -/
+  binders : Nat := 0
+  /-- The first non-polynomial real term. -/
+  atom : Option Expr := none
+
+/-- Quantifier counts saturate here, so that a count costs constant space. -/
+def maxBinders : Nat := 2 ^ 32
+
+/-- One more real quantifier. -/
+def Scan.bind (a : Scan) : Scan := { a with binders := min maxBinders (a.binders + 1) }
+
+/-- Combine the scans of two subterms. -/
+def Scan.add (a b : Scan) : Scan :=
+  { binders := min maxBinders (a.binders + b.binders), atom := a.atom.or b.atom }
+
+/-- The scans of the subterms read so far, terms and propositions apart, and the free
+variables met as operands. -/
+structure ScanCache where
+  terms : Std.HashMap Sym.ExprPtr (Option Expr) := {}
+  props : Std.HashMap Sym.ExprPtr Scan := {}
+  vars : Std.HashSet FVarId := {}
+  /-- The subterms of non-polynomial terms whose free variables are recorded. -/
+  visited : Std.HashSet Sym.ExprPtr := {}
+  /-- Whether each type read is `ℝ`. -/
+  reals : Std.HashMap Sym.ExprPtr Bool := {}
+
+/-- A scan that remembers the subterms it has read. -/
+abbrev ScanM := StateRefT ScanCache MetaM
+
+/-- `isReal`, remembered for each type read and read through metadata one node at a time, so a
+shared chain of metadata is read once. -/
+partial def realType (ty : Expr) : ScanM Bool := do
+  if let some b := (← get).reals[(⟨ty⟩ : Sym.ExprPtr)]? then return b
+  let b ← if let .mdata _ t := ty then realType t else isReal ty
+  modify fun c => { c with reals := c.reals.insert ⟨ty⟩ b }
+  return b
+
+/-- A non-polynomial real term: a head in `opaqueHeads`, or a power with a real exponent. -/
+def isOpaque (e : Expr) : ScanM Bool := do
+  match Purify.head? e with
+  | some (n, args) =>
+      if opaqueHeads.contains n then return true
+      if n == ``HPow.hPow && args.size == 6 then realType args[1]! else return false
+  | none => return false
+
+/-- A real existential `∃ x : ℝ, p x`, with its body under the bound variable. -/
+def realExists? (e : Expr) : ScanM (Option Expr) := do
+  match Purify.head? e with
+  | some (``Exists, #[ty, .lam _ _ body _]) => return if ← realType ty then some body else none
+  | _ => return none
+
+/-- Record every free variable of `e`. Each distinct subterm is read once. -/
+partial def recordVars (e : Expr) : ScanM Unit := do
+  unless e.hasFVar do return
+  if (← get).visited.contains ⟨e⟩ then return
+  modify fun c => { c with visited := c.visited.insert ⟨e⟩ }
+  Core.checkSystem "rcf"
+  match e with
+  | .fvar x => modify fun c => { c with vars := c.vars.insert x }
+  | .app f a => recordVars f; recordVars a
+  | .lam _ d b _ | .forallE _ d b _ => recordVars d; recordVars b
+  | .letE _ t v b _ => recordVars t; recordVars v; recordVars b
+  | .mdata _ b | .proj _ _ b => recordVars b
+  | _ => pure ()
+
+/-- The first non-polynomial real term in the arithmetic of the real term `e`, read through the
+operations in `operands`, recording the free variables met as operands and every free variable
+of a non-polynomial term. Each distinct subterm is read once. -/
+partial def termAtom (e : Expr) : ScanM (Option Expr) := do
+  if let some r := (← get).terms[(⟨e⟩ : Sym.ExprPtr)]? then return r
+  Core.checkSystem "rcf"
+  let r ← do
+    if let .mdata _ b := e then termAtom b
+    else if let .fvar x := e then
+      modify fun c => { c with vars := c.vars.insert x }
+      pure none
+    else if ← isOpaque e then
+      recordVars e
+      pure (some e)
+    else
+      match Purify.head? e with
+      | some (n, args) =>
+          match operands.find? (·.1 == n) with
+          | some (_, arity, positions) =>
+              if args.size != arity then pure none
+              else positions.foldlM (fun r i => return r.or (← termAtom args[i]!)) none
+          | none => pure none
+      | none => pure none
+  modify fun c => { c with terms := c.terms.insert ⟨e⟩ r }
+  return r
+
+/-- Scan the proposition `p` as the reifiers read it: through the connectives, implications, the
+real quantifiers and the real comparisons. A binder whose domain is not `ℝ` is read as an
+implication. Each distinct subterm is read once, and no type is inferred, so a goal built with
+sharing is read with one visit per distinct subterm; checking a type against `ℝ` is a Lean
+`isDefEq`, whose cost is its own. -/
+partial def propScan (p : Expr) : ScanM Scan := do
+  if let some r := (← get).props[(⟨p⟩ : Sym.ExprPtr)]? then return r
+  Core.checkSystem "rcf"
+  let atom (es : List Expr) : ScanM Scan := do
+    return { atom := ← es.foldlM (fun r e => return r.or (← termAtom e)) none }
+  let r ← match p with
+    | .mdata _ b => propScan b
+    | .forallE _ d b _ => do
+        let body ← propScan b
+        if ← realType d then pure body.bind
+        else pure ((← propScan d).add body)
+    | .letE _ _ _ b _ => propScan b
+    | _ =>
+        match (Purify.head? p).getD (.anonymous, #[]) with
+        | (``Exists, #[ty, .lam _ _ body _]) => do
+            let r ← propScan body
+            pure (if ← realType ty then r.bind else r)
+        | (``Not, #[a]) => propScan a
+        | (``And, #[a, b]) | (``Or, #[a, b]) | (``Iff, #[a, b]) => do
+            pure ((← propScan a).add (← propScan b))
+        | (``Eq, #[ty, a, b]) | (``Ne, #[ty, a, b])
+        | (``LT.lt, #[ty, _, a, b]) | (``LE.le, #[ty, _, a, b])
+        | (``GT.gt, #[ty, _, a, b]) | (``GE.ge, #[ty, _, a, b]) => do
+            if ← realType ty then atom [a, b] else pure {}
+        | _ => pure {}
+  modify fun c => { c with props := c.props.insert ⟨p⟩ r }
+  return r
+
+/-- Scan `e`, every real quantifier of which lies outside the leading block. -/
+def scanRest (e : Expr) : StateT Shape ScanM Unit := do
+  let r ← propScan e
+  let nested := r.binders != 0
+  modify fun s =>
+    { s with binders := min maxBinders (s.binders + r.binders), nested := s.nested || nested,
+             atom := s.atom.or r.atom }
+
+/-- Read the leading block of real quantifiers of `e`, then the rest. A binder whose domain is
+not `ℝ`, such as an antecedent `x > 0 →`, does not end the block. -/
+partial def scanBlock (e : Expr) : StateT Shape ScanM Unit := do
+  Core.checkSystem "rcf"
+  match e with
+  | .mdata _ b => scanBlock b
+  | .forallE _ d b _ =>
+      if ← realType d then
+        modify fun s =>
+          { s with block := s.block.push true, binders := min maxBinders (s.binders + 1) }
+      else scanRest d
+      scanBlock b
+  | _ =>
+      match ← realExists? e with
+      | some body =>
+          modify fun s =>
+            { s with block := s.block.push false, binders := min maxBinders (s.binders + 1) }
+          scanBlock body
+      | none =>
+          match Purify.head? e with
+          | some (``Not, #[a]) =>
+              match ← realExists? a.consumeMData with
+              | some body =>
+                  modify fun s =>
+                    { s with block := s.block.push true, negated := true,
+                             binders := min maxBinders (s.binders + 1) }
+                  scanBlock (mkNot body)
+              | none => scanRest e
+          | _ => scanRest e
+
+/-- The local that the hypothesis type `ty` equates with a closed real value, if `ty` is `y = c`
+or `c = y`: a coefficient alias the univariate method may read `y` through. The metadata around
+the equation and its sides is removed without a memo, so hypotheses whose sides share a long
+metadata chain each read it (#11771). -/
+def alias? (ty : Expr) : MetaM (Option FVarId) := do
+  let closed (e : Expr) := !e.hasFVar && !e.hasMVar && !e.hasLooseBVars
+  let some (t, a, b) := ty.consumeMData.eq? | return none
+  let a := a.consumeMData
+  let b := b.consumeMData
+  let y? := if a.isFVar && closed b then some a.fvarId!
+    else if b.isFVar && closed a then some b.fvarId! else none
+  let some y := y? | return none
+  return if ← isReal t then some y else none
+
+/-- The hypotheses the univariate method reads as coefficient aliases of the variables of
+`target`: for each local `y` that the shape scan finds in a real term of `target`, not in a binder
+type or a proof, the first hypothesis `y = c` or `c = y` over a type defeq to `ℝ`
+with `c` closed. This is the candidate rule of `Hex.RCF.Reify.closeCoefficient?`, which
+substitutes that hypothesis after checking it: the equation is read without unfolding or removing
+metadata, and `y` is compared structurally. The variables here are those of the shape scan, and
+no substitution is checked. One pass over the local context finds every alias. -/
+def usedAliases (target : Expr) : MetaM (Array FVarId) := withNewMCtxDepth do
+  let real := mkConst ``Real
+  let closed (e : Expr) := !e.hasFVar && !e.hasMVar && !e.hasLooseBVars
+  let ((), cache) ← ((scanBlock target).run' {}).run {}
+  let mut vars : Std.HashSet FVarId := {}
+  for id in cache.vars.toArray do
+    if ← isDefEq (← inferType (mkFVar id)) real then vars := vars.insert id
+  let mut used := #[]
+  for d in ← getLCtx do
+    if vars.isEmpty then break
+    let some (ty, lhs, rhs) := d.type.eq? | continue
+    let y? := if lhs.isFVar && vars.contains lhs.fvarId! then
+        if closed rhs then some lhs.fvarId! else none
+      else if rhs.isFVar && vars.contains rhs.fvarId! && closed lhs then some rhs.fvarId!
+      else none
+    let some y := y? | continue
+    unless ← isDefEq ty real do continue
+    used := used.push d.fvarId
+    vars := vars.erase y
+  return used
+
+/-- The shape of `target` in the current local context. Local definitions are unfolded first,
+as the methods do. -/
+def shape (target : Expr) : MetaM Shape := do
+  traceLimit "shape scan"
+  let target ← Hex.RealFormula.Reify.unfoldLets (← instantiateMVars target)
+  let (((), s), cache) ← ((scanBlock target).run {}).run {}
+  let mut aliased := false
+  let mut params := 0
+  for d in ← getLCtx do
+    if (← alias? d.type).isSome then aliased := true
+    if d.isImplementationDetail || d.isLet || (← isProp d.type) then continue
+    if (← isReal d.type) && cache.vars.contains d.fvarId then params := params + 1
+  return { s with params, aliased }
+
+/-- A non-polynomial term as the report names it: whole when it is closed, and by its head when
+it mentions a bound variable of the goal. -/
+def shownAtom (e : Expr) : MessageData :=
+  if e.hasLooseBVars then m!"{e.getAppFn}" else m!"{e}"
+
+/-- Why `m` cannot prove a goal of shape `s`, if it cannot. With `closed`, the univariate method
+accepts a goal without real quantifiers, which it proves under a dummy quantifier, when the goal
+has no real variables or a hypothesis may let it read them as coefficients. -/
+def notApplicable (s : Shape) (closed : Bool := false) : Method → Option MessageData
+  | .rcf =>
+      if closed && s.binders == 0 && (s.params == 0 || s.aliased) then none
+      else if s.binders != 1 then
+        some m!"it needs exactly one quantified real variable, and the goal has {s.binders}"
+      else if s.nested || s.negated then some m!"the quantifier is not at the head of the goal"
+      else if s.params != 0 && !s.aliased then
+        some m!"the goal mentions {s.params} real variable(s) of the local context"
+      else none
+  | .nra =>
+      if let some e := s.atom then
+        some m!"the goal is not polynomial: it contains {shownAtom e}"
+      else if s.nested || (s.block.any id && s.block.any (!·)) then
+        some m!"it needs one block of quantifiers that are all `∀` or all `∃`"
+      else if s.block.any (!·) && s.params != 0 then
+        some m!"an existential goal may not mention real variables of the local context"
+      else none
+  | .psatz =>
+      if let some e := s.atom then
+        some m!"the goal is not polynomial: it contains {shownAtom e}"
+      else if s.nested || s.negated || s.block.any (!·) then
+        some m!"it needs one block of `∀` quantifiers"
+      else none
+  | .virtualSubst | .cad =>
+      if let some e := s.atom then
+        some m!"the goal is not polynomial: it contains {shownAtom e}"
+      else none
+  | .auto => some m!"internal error: `auto` is not a method"
+
+/-! ## Running a method -/
+
+/-- The hypotheses of the local context that reify quantifier-free over its real variables:
+those `nra` and `cad` use, and the dropped rest. -/
+def contextHyps : TacticM (Array Expr × Array Hex.RealFormula.Reify.Dropped) :=
+  withMainContext do Hex.RealFormula.Reify.contextHyps (← Hex.Coverings.Tactic.localReals)
+
+/-- Prove the main goal by `virtual_subst` from the hypotheses `hyps`, the others being
+`dropped?` (by default, every hypothesis not in `hyps`). -/
+def runVirtualSubst (stx : Syntax) (hyps : Array Expr)
+    (dropped? : Option (Array Hex.RealFormula.Reify.Dropped) := none) : TacticM Unit := do
+  let goal ← getMainGoal
+  goal.withContext do
+    let target ← instantiateMVars (← goal.getType)
+    let (proof, _) ← Hex.VirtualSubst.Tactic.prove {} stx target hyps dropped?
+    let some proof ← Hex.RealFormula.Reify.statedAs? proof target
+      | throwError "virtual_subst: assembled proof has the wrong type (implementation failure)"
+    goal.assign proof
+  replaceMainGoal []
+
+/-- How the univariate method's checked false verdicts begin. -/
+def univariateFalse : List String :=
+  ["rcf: the existential sentence is false", "rcf: the universal sentence is false",
+    "rcf: real-coefficient statement is false", "rcf: the prepared finite sentence is false"]
+
+/-- Run `x` with a fresh, finite heartbeat allowance when `maxHeartbeats` is `0`
+(`Hex.Reflect.effectiveMaxHeartbeats`), for a stage that another stage follows; otherwise run
+it unchanged. Both the elaborator's limit and the `maxHeartbeats` option, which the kernel
+reads, are set. Under `0` only the last stage runs without a limit, so that no stage keeps a
+later one from running, and the tactic still never gives up for lack of heartbeats. -/
+def bounded {m : Type → Type} {α : Type} [Monad m] [MonadLiftT BaseIO m] [MonadControlT CoreM m]
+    [MonadReaderOf Core.Context m] [MonadWithReaderOf Core.Context m] [MonadWithOptions m]
+    (x : m α) : m α := do
+  if (← readThe Core.Context).maxHeartbeats != 0 then return ← x
+  withOptions (maxHeartbeats.set · Hex.Reflect.defaultMaxHeartbeats) <|
+    withTheReader Core.Context
+      (fun ctx => { ctx with maxHeartbeats := Hex.Reflect.effectiveMaxHeartbeats 0 }) <|
+      withCurrHeartbeats x
+
+/-- Run `x` unchanged as the final stage, or the purification before it, keeping the caller's
+limit (unlimited only under `maxHeartbeats 0`); otherwise `bounded`. -/
+def allowance {α : Type} (final : Bool) (x : TacticM α) : TacticM α :=
+  if final then x else bounded x
+
+/-- Run `first`, and if it fails, `retry` from the same state, with a fresh heartbeat budget that
+is finite even under `maxHeartbeats 0` (`bounded`). `first` keeps the attempt's limit, so in the
+final or pinned attempt under `maxHeartbeats 0` it runs without one: it is the complete run, and
+`retry` a heuristic that only a failure of `first` reaches. The error reported is that of
+`first`. Interrupts propagate. -/
+def retryBounded {α : Type} (first retry : TacticM α) : TacticM α := do
+  let saved ← saveState
+  tryCatchRuntimeEx first fun e => do
+    if e.isInterrupt then throw e
+    saved.restore (restoreInfo := true)
+    tryCatchRuntimeEx (withCurrHeartbeats (bounded retry)) fun e' => do
+      if e'.isInterrupt then throw e'
+      saved.restore (restoreInfo := true)
+      throw e
+
+/-- Run `m` on the main goal. Without hints, `virtual_subst` receives the hypotheses that `nra`
+and `cad` use, and if it fails with them it runs again with none, since a hypothesis can raise
+the degree of a goal it does not need (`retryBounded`). The error reported is that of the first
+run. -/
+def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
+    TacticM Unit := do
+  match m with
+  | .psatz =>
+      let goal ← getMainGoal
+      goal.withContext do
+        let target ← instantiateMVars (← goal.getType)
+        let hyps ← match hints with | some hs => pure hs | none => pure (← contextHyps).1
+        let proof ← Hex.VirtualSubst.Tactic.provePsatz stx target hyps
+        let some proof ← Hex.RealFormula.Reify.statedAs? proof target
+          | throwError "psatz: assembled proof has the wrong type (implementation failure)"
+        goal.assign proof
+      replaceMainGoal []
+  | .rcf =>
+      let goal ← getMainGoal
+      goal.withContext do
+        -- The goal's own `let`s are unfolded; local definitions of the context are kept, so that
+        -- the method's coefficient aliases still see them.
+        let target := Hex.RealFormula.Reify.elimLets (← instantiateMVars (← goal.getType))
+        -- A false verdict without the hypotheses is final only if there were none. A coefficient
+        -- alias of a variable of the goal is not reported unused, since the method may read it.
+        let falsity (msg : String) (e : Exception) (aliases := true) : MetaM Expr := do
+          let aliases ← if aliases then usedAliases target else pure #[]
+          let dropped ← Hex.RealFormula.Reify.dropAll
+            m!"the univariate method reads only the goal and one coefficient alias of each of its \
+              variables" aliases
+          let some undecided ← Hex.RealFormula.Reify.undecided? "rcf"
+            m!"{String.ofList (msg.toList.drop "rcf: ".length)}" dropped
+            | throw e
+          throwError undecided
+        let verdict (x : MetaM Expr) : MetaM Expr :=
+          tryCatch x fun e => do
+            let msg ← (← addMessageContext e.toMessageData).toString
+            unless univariateFalse.any (msg.startsWith ·) do throw e
+            falsity msg e
+        -- A closed goal, under a dummy quantifier: the univariate method needs one.
+        let closed (t : Expr) : MetaM Expr := do
+          let proof ← Hex.RCF.proveGoal (.forallE `_x (mkConst ``Real) t .default)
+          return mkApp proof (← mkNumeral (mkConst ``Real) 0)
+        -- The scan precedes both proofs below, so it runs at the attempt's limit.
+        let s ← shape target
+        if cfg.purify && s.binders == 0 && (s.params == 0 || s.aliased) then
+          -- Separated by a rational, each side is a single coordinate.
+          if cfg.separate then
+            if let some proof ← bounded (Separate.prove? closed target) then
+              return ← goal.assign proof
+            if let some fact ← bounded (Separate.refute? closed target) then
+              let msg := s!"rcf: the closed comparison is false: it proves {← ppExpr fact}"
+              -- The separated comparison is closed, so it read no alias.
+              discard <| falsity msg (.error (← getRef) msg) (aliases := false)
+          -- A separation that ran out of heartbeats leaves the comparison a fresh allowance.
+          let direct := verdict (closed target)
+          goal.assign (← if cfg.separate then withCurrHeartbeats direct else direct)
+        else goal.assign (← verdict (Hex.RCF.proveGoal target))
+      replaceMainGoal []
+  | .virtualSubst =>
+      match hints with
+      | some hs => runVirtualSubst stx hs
+      | none =>
+          let (hyps, dropped) ← contextHyps
+          if hyps.isEmpty then return ← runVirtualSubst stx #[] dropped
+          retryBounded (runVirtualSubst stx hyps dropped) (runVirtualSubst stx #[])
+  | .nra =>
+      Hex.Coverings.Tactic.nra (← getMainGoal)
+      replaceMainGoal []
+  | .cad => Hex.CAD.Tactic.run
+  | .auto => throwError "rcf: internal error: `auto` is not a method"
+
+/-- Run `m` with a fresh heartbeat budget, rolling back and returning its error and its time in
+milliseconds if it fails, including a runtime error such as heartbeat exhaustion. Interrupts
+propagate. Unless `final`, the budget is finite even under `maxHeartbeats 0` (`bounded`). -/
+def attempt (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
+    (final : Bool) : TacticM (Option (Exception × Float)) := do
+  let saved ← saveState
+  let start ← IO.monoNanosNow
+  let body := do traceLimit m.name; run m cfg stx hints
+  let result ← tryCatchRuntimeEx
+      (withCurrHeartbeats (allowance final body) *> pure none)
+    fun e => do
+      if e.isInterrupt then throw e
+      saved.restore (restoreInfo := true)
+      pure (some e)
+  let ms := ((← IO.monoNanosNow) - start).toFloat / 1e6
+  if let some e := result then
+    trace[rcf.dispatch] "{m.name}: failed in {ms} ms: {e.toMessageData}"
+    return some (e, ms)
+  trace[rcf.dispatch] "{m.name}: proved in {ms} ms"
+  return none
+
+/-- How the methods' checked false verdicts begin, the univariate method's included. -/
+def falseVerdicts : List String :=
+  univariateFalse ++
+    ["rcf: the closed comparison is false", "virtual_subst: the closed computation is false",
+      "nra: the goal is false", "cad: the goal is false",
+      "cad: the stated answer disagrees with the elimination"]
+
+/-- Whether the local context may constrain the goal's variables: it has a propositional
+hypothesis, including a local definition or an implementation detail, or a local whose type
+mentions another local, such as `h : PLift (0 < x)`. -/
+def constrained : TacticM Bool := withMainContext do
+  for d in ← getLCtx do
+    if d.isAuxDecl then continue
+    if (← isProp d.type) || (← instantiateMVars d.type).hasFVar then return true
+  return false
+
+/-- The methods tried again on a purified goal, in this order. -/
+def purifiedMethods : List Method := [.virtualSubst, .nra, .cad]
+
+/-! ## The report -/
+
+register_option rcf.times : Bool := {
+  defValue := true
+  descr := "show the time of each attempt that took a second or more in the report of `rcf` \
+    when no method proves the goal"
+}
+
+/-- The name of a method in the report. The univariate method, run by `rcf` itself, is named
+for what it does. -/
+def Method.label : Method → String
+  | .rcf => "univariate"
+  | m => m.name
+
+/-- The constructor that pins a method, as written in `rcf (method := …)`. -/
+def Method.pin : Method → String
+  | .auto => ".auto"
+  | .rcf => ".rcf"
+  | .psatz => ".psatz"
+  | .virtualSubst => ".virtualSubst"
+  | .nra => ".nra"
+  | .cad => ".cad"
+
+/-- How a failed attempt ended. -/
+inductive Ending where
+  /-- A false verdict. -/
+  | falsified
+  /-- Heartbeat exhaustion. -/
+  | heartbeats
+  /-- A limit that no option raises (an uninterruptible-evaluation guard). -/
+  | fixedLimit
+  /-- The goal compares values that are not real. -/
+  | notReal
+  /-- Any other failure. -/
+  | other
+  deriving BEq, Inhabited
+
+/-- One line of the report: a method, what happened, and the time of the attempt. -/
+structure Row where
+  label : String
+  text : String
+  ending : Ending := .other
+  ms : Option Float := none
+  /-- The text leaves out detail that the pinned method reports. -/
+  shortened : Bool := false
+  deriving Inhabited
+
+/-- The text after the first occurrence of `pre` in `s`, if any. -/
+def after? (s pre : String) : Option String :=
+  match s.splitOn pre with
+  | _ :: rest@(_ :: _) => some (pre.intercalate rest)
+  | _ => none
+
+/-- `s` without the prefix `pre`, if it has it. -/
+def dropPrefix (s pre : String) : String :=
+  if s.startsWith pre then String.ofList (s.toList.drop pre.length) else s
+
+/-- `s` up to the first occurrence of `pre`, and whether it occurs. -/
+def before (s pre : String) : String × Bool :=
+  match s.splitOn pre with
+  | a :: _ :: _ => (a, true)
+  | _ => (s, false)
+
+/-- The text of a method's error after the method's name and the `failed: ` and
+`real-formula: ` heads that its own error and the shared reifier's put before the reason. -/
+def reason (m : Method) (msg : String) : String :=
+  dropPrefix (dropPrefix (dropPrefix msg s!"{m.name}: ") "failed: ") "real-formula: "
+
+/-- The comparison a non-real-comparison reason names, after its first line. -/
+def notRealComparison? (text : String) : Option String :=
+  if text.startsWith "comparisons must have real operands" ||
+      text.startsWith "comparison operand is not real" then
+    some ((after? text "\n").getD "").trimAscii.toString
+  else none
+
+/-- The row of a failed attempt of `m` with error `e`, whose message is `msg`. The method's
+name, repeated at the head of its own message, is dropped. A false verdict is recognized first,
+by how it begins, so that nothing it quotes changes its category. A heartbeat stop is one
+phrase; a typeclass-synthesis timeout, which has its own option, keeps Lean's message. A reason
+whose first line says that a limit named as an uninterruptible-evaluation guard was exceeded or
+exhausted is a fixed limit.
+`virtual_subst` keeps only why its first route declined. -/
+def failedRow (m : Method) (e : Exception) (msg : String) (ms : Float) : CoreM Row := do
+  let row : Row := { label := m.label, text := "", ms := some ms }
+  if falseVerdicts.any (msg.startsWith ·) then
+    return { row with text := dropPrefix msg s!"{m.name}: ", ending := .falsified }
+  let mut text := reason m msg
+  let timeout := text.startsWith "(deterministic) timeout" ||
+    text.startsWith "(kernel) deterministic timeout"
+  if (e.isMaxHeartbeat || timeout) && (msg.splitOn "synthInstance.maxHeartbeats").length == 1 then
+    -- Under `maxHeartbeats 0`, an attempt that stops ran with a finite allowance (`bounded`).
+    -- Otherwise the kernel reads the `maxHeartbeats` option, which a tactic-level `set_option`
+    -- can set apart from the elaborator's limit.
+    let option := maxHeartbeats.get (← getOptions)
+    let current := (← read).maxHeartbeats
+    let max := if current == 0 then
+        s!"its allowance of {Hex.Reflect.defaultMaxHeartbeats} under maxHeartbeats 0"
+      else if text.startsWith "(kernel)" && option != 0 then s!"maxHeartbeats {option}"
+      else s!"maxHeartbeats {current / 1000}"
+    -- Where it stopped, as Lean's message names it: the stage that last polled for heartbeats.
+    let stage := match after? text "timeout at `" with
+      | some rest => match rest.splitOn "`" with
+        | name :: _ :: _ => s!", in {name}"
+        | _ => ""
+      | none => ""
+    return { row with text := s!"stopped at {max}{stage}", ending := .heartbeats }
+  if (notRealComparison? text).isSome then
+    return { row with text, ending := .notReal }
+  let mut shortened := false
+  if m == .virtualSubst then
+    let (first, cut) := before text "; residual prefix"
+    text := first
+    shortened := cut
+    -- The first route's reason opens with its constructor name, as in `degreeExceeded: `.
+    if let some (tag :: rest@(_ :: _)) := some (text.splitOn ": ") then
+      if tag.all Char.isAlpha then text := ": ".intercalate rest
+  let guard := "(uninterruptible-evaluation guard)"
+  let head := (text.splitOn "\n").headD ""
+  if (head.splitOn guard).length > 1 &&
+      ((head.splitOn " exceeded").length > 1 || (head.splitOn " exhausted").length > 1) &&
+      !text.startsWith "could not decide" then
+    let fixed := "(fixed limit)".intercalate (text.splitOn guard)
+    return { row with text := fixed, ending := .fixedLimit }
+  return { row with text, shortened }
+
+/-- Seconds, to one decimal. -/
+def seconds (ms : Float) : String :=
+  let t := (ms / 100).round.toUInt64.toNat
+  s!"{t / 10}.{t % 10} s"
+
+/-- Render rows, method names aligned, continuation lines indented under the text. With
+`times`, an attempt that took a second or more shows its time. -/
+def renderRows (times : Bool) (rows : Array Row) : String :=
+  let width := rows.foldl (fun w r => max w r.label.length) 0
+  let pad := "".pushn ' ' (width + 4)
+  "\n".intercalate <| rows.toList.map fun r =>
+    let time := match r.ms with
+      | some ms => if times && ms ≥ 1000 then s!" ({seconds ms})" else ""
+      | none => ""
+    let text := ("\n" ++ pad).intercalate (r.text.splitOn "\n")
+    s!"  {r.label.pushn ' ' (width - r.label.length)}  {text}{time}"
+
+/-- The advice for a report whose rows are `rows`: how to give one method more heartbeats, and
+how to see a shortened message in full. -/
+def advice (rows : Array Row) (methods : Array (Method × Row)) : CoreM (Array String) := do
+  let mut lines := #[]
+  if let some (m, _) := methods.reverse.find? (·.2.ending == .heartbeats) then
+    let current := (← read).maxHeartbeats / 1000
+    let max := Nat.max current (maxHeartbeats.get (← getOptions))
+    lines := lines.push <| if current == 0 then
+      s!"Try: under maxHeartbeats 0 all but one of the methods `rcf` tries get a finite \
+        allowance. `rcf (method := {m.pin})` runs that method alone."
+    else
+      s!"Try: each method has its own budget of maxHeartbeats. To give one \
+        method more, write `set_option maxHeartbeats {10 * max} in` before the declaration and \
+        call `rcf (method := {m.pin})`."
+  else if !rows.isEmpty && rows.all (·.ending == .fixedLimit) then
+    lines := lines.push "No option raises a fixed limit; only a smaller statement of the goal \
+      can fit under it."
+  if let some (m, _) := methods.find? (·.2.shortened) then
+    lines := lines.push s!"`rcf (method := {m.pin})` reports the full reason."
+  return lines
+
+/-- Try the polynomial methods on the purified main goal (`Purify.purify`). Returns `none` when
+one proved it, and otherwise the head line naming the purified terms and the rows of the
+attempts, or `some ("", #[])` when nothing was purified. A failure on the purified goal never
+decides the original goal: the purified goal can generalize opaque terms, and the methods may
+drop hypotheses, so a false verdict there is reported as undecided. Hints are purified with the
+goal, and `virtual_subst` receives them together with the constraints. Under `maxHeartbeats 0`
+its last attempt runs without a limit only if `finalAllowed`, that is, when no method applied to
+the original goal. -/
+def purified (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
+    (finalAllowed : Bool) : TacticM (Option (String × Array (Method × Row))) := do
+  let saved ← saveState
+  -- Purification and its shape scan come before the purified attempts. They are bounded
+  -- unless the last of those attempts is the final one, which cannot run without them.
+  -- A failure here propagates to `dispatch`, which reports it.
+  let purifiedShape ← allowance finalAllowed do
+    traceLimit "purification"
+    let some r ← Purify.purify (← getMainGoal) hints | return none
+    return some (r, ← r.goal.withContext do shape (← r.goal.getType))
+  let some (r, s) := purifiedShape | return some ("", #[])
+  replaceMainGoal [r.goal]
+  let hints := r.hints.map (· ++ r.hyps.map Expr.fvar)
+  let result ← r.goal.withContext do
+    let head := s!"{", ".intercalate (r.entries.toList.map (·.shown))}\
+      {r.generalized}"
+    trace[rcf.dispatch] "purified: {head}"
+    let mut rows := #[]
+    let last := (purifiedMethods.filter fun m =>
+      cfg.methods.contains m && (notApplicable s false m).isNone).getLast?
+    for m in purifiedMethods do
+      unless cfg.methods.contains m do continue
+      if let some why := notApplicable s false m then
+        trace[rcf.dispatch] "{m.name} after purification: not applicable: {why}"
+        let why ← (← addMessageContext why).toString
+        rows := rows.push (m, { label := m.label, text := s!"not applicable: {why}" })
+        continue
+      match ← attempt m cfg stx hints (final := finalAllowed && last == some m) with
+      | none => return none
+      | some (e, ms) =>
+          let msg ← (← addMessageContext e.toMessageData).toString
+          let row ← failedRow m e msg ms
+          rows := rows.push <| (m, if row.ending == .falsified then
+            { row with text := "the formula it read from the purified goal is false, which \
+              does not decide the goal" }
+          else row)
+    return some (head, rows)
+  if result.isSome then saved.restore (restoreInfo := true)
+  return result
+
+/-- The front-end: run the pinned method, or try the applicable allowed methods in order.
+
+A method's false verdict decides the goal under the hypotheses that method used, and the methods
+use different hypotheses. Dispatch therefore stops at a false verdict only when there are no
+hints and the local context does not constrain the goal's variables (`constrained`), so that
+every method decides the same sentence. -/
+def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : TacticM Unit := do
+  if cfg.method != .auto then
+    trace[rcf.dispatch] "{cfg.method.name}: pinned"
+    return ← run cfg.method cfg stx hints
+  -- The shape scan precedes every attempt, so it runs at the caller's limit: under
+  -- `maxHeartbeats 0`, a bound here could end dispatch before the final attempt.
+  let s ← withMainContext do shape (← getMainTarget)
+  let atom := match s.atom with | some e => m!"{e}" | none => m!"none"
+  trace[rcf.dispatch] "shape: block {s.block}, nested {s.nested}, negated {s.negated}, \
+    {s.binders} binder(s), \
+    {s.params} parameter(s), non-polynomial term {atom}"
+  let decisive := hints.isNone && !(← constrained)
+  let times := rcf.times.get (← getOptions)
+  let mut tried : Array (Method × Row) := #[]
+  let mut skipped : Array Row := #[]
+  let mut disallowed : Array String := #[]
+  -- Under `maxHeartbeats 0` only the last attempt runs without a limit: the last applicable
+  -- method below, or, when none applies, the last on the purified goal.
+  let applicable := order.filter fun m =>
+    cfg.methods.contains m && (notApplicable s cfg.purify m).isNone
+  let last := applicable.getLast?
+  for m in order do
+    unless cfg.methods.contains m do
+      trace[rcf.dispatch] "{m.name}: not allowed by `methods`"
+      disallowed := disallowed.push m.label
+      continue
+    if let some why := notApplicable s cfg.purify m then
+      trace[rcf.dispatch] "{m.name}: not applicable: {why}"
+      let why ← withMainContext do (← addMessageContext why).toString
+      skipped := skipped.push { label := m.label, text := s!"not applicable: {why}" }
+      continue
+    match ← attempt m cfg stx hints (final := last == some m) with
+    | none => return
+    | some (e, ms) =>
+        let msg ← (← addMessageContext e.toMessageData).toString
+        let row ← failedRow m e msg ms
+        tried := tried.push (m, row)
+        if row.ending == .falsified && decisive then
+          throwError "rcf: the goal is false, so no further method was tried.\n\
+            {renderRows times (tried.map (·.2))}"
+  let footer := if disallowed.isEmpty then "" else
+    s!"\n  not allowed by `methods`: {", ".intercalate disallowed.toList}"
+  let mut after : Option (String × Array (Method × Row)) := none
+  if cfg.purify && purifiedMethods.any cfg.methods.contains then
+    -- A fresh heartbeat budget, as for each attempt: the methods above may have used the
+    -- tactic's whole budget before timing out. A failure of purification itself, heartbeat
+    -- exhaustion included, keeps the report of the attempts above.
+    let saved ← saveState
+    let start ← IO.monoNanosNow
+    let lines ← tryCatchRuntimeEx
+        (withCurrHeartbeats (purified cfg stx hints (finalAllowed := applicable.isEmpty)))
+        fun e => do
+      if e.isInterrupt then throw e
+      saved.restore (restoreInfo := true)
+      let msg ← (← addMessageContext e.toMessageData).toString
+      trace[rcf.dispatch] "purification: failed: {msg}"
+      let ms := ((← IO.monoNanosNow) - start).toFloat / 1e6
+      let row ← failedRow .auto e msg ms
+      pure (some ("", #[(.auto, { row with label := "purification" })]))
+    match lines with
+    | none => return
+    | some (head, rows) => if !rows.isEmpty then after := some (head, rows)
+  -- A goal that no method reads as a comparison of reals, and on which purification tried no
+  -- method.
+  if after.isNone && !tried.isEmpty && tried.all (·.2.ending == .notReal) then
+    -- The reifier's message names the whole comparison; the univariate method's, one operand.
+    let reifier := tried.filter fun r =>
+      (r.2.text.splitOn "comparisons must have real operands").length > 1
+    let shown := ((reifier ++ tried).findSome? (notRealComparison? ·.2.text)).getD ""
+    throwError "rcf: the goal has a comparison whose sides are not real numbers, which no \
+      method reads:\
+      {indentD shown}\nIf the hypotheses are contradictory, try `exfalso` and then `rcf`."
+  let rows := tried.map (·.2)
+  let stopped := (tried ++ (after.map (·.2)).getD #[]).filter (·.2.ending == .heartbeats)
+  let header := if stopped.isEmpty then "rcf: no method proved the goal."
+    else s!"rcf: no method proved the goal; {stopped.size} \
+      {if stopped.size == 1 then "attempt" else "attempts"} ran out of heartbeats."
+  let mut out := s!"{header}\n{renderRows times (rows ++ skipped)}{footer}"
+  -- A false verdict of `virtual_subst` is diagnostic only: name another method's when there is one.
+  let falsified := tried.filter (·.2.ending == .falsified)
+  if let some (m, _) := (falsified.find? (·.1 != .virtualSubst)).orElse fun _ => falsified[0]? then
+    out := out ++ s!"\nThe goal may be false: {m.label} reports a false verdict under the \
+      hypotheses it reads. With hypotheses or hints, `rcf` does not take one method's false \
+      verdict as final."
+  if let some (head, prows) := after then
+    out := out ++ if head.isEmpty then s!"\n{renderRows times (prows.map (·.2))}" else
+      s!"\nAfter purification ({head}):\n{renderRows times (prows.map (·.2))}"
+    if prows.any (·.2.ending == .falsified) then
+      out := out ++ "\nTry: state what the proof needs about the purified terms as hypotheses, \
+        with `have`, and run `rcf` again without hints: the methods then use them, purified with \
+        the goal."
+  -- A pinned method runs on the original goal, so the advice names only those attempts.
+  let advised ← advice rows tried
+  for line in advised do out := out ++ s!"\n{line}"
+  throwError out
+
+/-! ## Splitting a universal conjunction -/
+
+/-- What a split remembers, keyed by subterm so that a goal built with sharing is read once:
+the shape of each subterm, whether each subterm is free of quantifiers, the proof of each
+conjunct at each binder depth, and the conjuncts' goals. -/
+structure SplitCache where
+  shapes : Std.HashMap Expr Bool := {}
+  free : Std.HashMap Expr Bool := {}
+  proofs : Std.HashMap (Expr × Nat) Expr := {}
+  leaves : Array MVarId := #[]
+
+/-- A split's scan and assembly. -/
+abbrev SplitM := StateRefT SplitCache MetaM
+
+/-- Whether `p`, under the binders of the leading block, is a conjunct that splitting keeps
+whole: it has no quantifier of its own, so that its conjunct goal has the block's prefix only.
+The test is syntactic: `Exists`, a dependent `∀`, or a `∀` over `ℝ` written as such, used or
+not, is a quantifier; a non-dependent arrow, as in `¬A` or `A → B`, is not. -/
+partial def splitLeaf (p : Expr) : SplitM Bool := do
+  if let some b := (← get).free[p]? then return b
+  Core.checkSystem "rcf split"
+  let b ← match p with
+    | .const n _ => pure (n != ``Exists)
+    | .forallE _ ty b _ =>
+      if b.hasLooseBVar 0 || ty.consumeMData.isConstOf ``Real then pure false
+      else if ← splitLeaf ty then splitLeaf b else pure false
+    | .app f a | .lam _ f a _ => if ← splitLeaf f then splitLeaf a else pure false
+    | .letE _ t v b _ =>
+      if ← splitLeaf t then (if ← splitLeaf v then splitLeaf b else pure false) else pure false
+    | .mdata _ e | .proj _ _ e => splitLeaf e
+    | _ => pure true
+  modify fun s => { s with free := s.free.insert p b }
+  return b
+
+/-- Whether `p` is a block of `∀` over `ℝ` whose body is a conjunction, with conjuncts that
+`splitLeaf` keeps whole or that are again such a block. -/
+partial def splitShape (p : Expr) : SplitM Bool := do
+  if let some b := (← get).shapes[p]? then return b
+  Core.checkSystem "rcf split"
+  let b ← match p with
+    | .forallE _ ty body _ => if ← isReal ty then splitShape body else pure false
+    | .mdata _ e => splitShape e
+    | _ =>
+      let (``And, #[a, b]) := p.getAppFnArgs | pure false
+      -- A conjunction is split, or the goal is kept whole: a conjunction that is not such a
+      -- block has a conjunct with a quantifier, and `splitLeaf` would reject it too.
+      let conjunct (c : Expr) : SplitM Bool := do
+        let c' := c.consumeMData
+        if c'.isAppOfArity ``And 2 then return ← splitShape c
+        if c'.isForall then
+          if ← splitShape c then return true
+        splitLeaf c
+      if ← conjunct a then conjunct b else pure false
+  modify fun s => { s with shapes := s.shapes.insert p b }
+  return b
+
+/-- The proof of `p`, under the binders `bs` (outermost first) of the enclosing blocks, from a
+fresh goal `∀ bs, Aᵢ` for each distinct conjunct `Aᵢ`: the conjunction is assembled by
+`And.intro` under the binders, and a nested block of `∀` becomes a `fun`. The conjuncts' goals
+are applied to the bound variables, so that assigning them beta-reduces each once. A subterm
+met again at the same depth reuses its proof. -/
+partial def splitProof (bs : Array (Name × Expr × BinderInfo)) (p : Expr) : SplitM Expr := do
+  if let some e := (← get).proofs[(p, bs.size)]? then return e
+  Core.checkSystem "rcf split"
+  let leaf : SplitM Expr := do
+    let ty := bs.foldr (fun (n, t, bi) acc => .forallE n t acc bi) p
+    let m ← mkFreshExprSyntheticOpaqueMVar ty
+    modify fun s => { s with leaves := s.leaves.push m.mvarId! }
+    return mkAppN m ((List.range bs.size).reverse.map Expr.bvar).toArray
+  let e ← match p with
+    | .mdata _ e => splitProof bs e
+    | .forallE n ty body bi =>
+      if ← splitShape p then pure (.lam n ty (← splitProof (bs.push (n, ty, bi)) body) bi)
+      else leaf
+    | _ =>
+      let (``And, #[a, b]) := p.getAppFnArgs | leaf
+      pure (mkApp4 (mkConst ``And.intro) a b (← splitProof bs a) (← splitProof bs b))
+  modify fun s => { s with proofs := s.proofs.insert (p, bs.size) e }
+  return e
+
+/-- Run `x`, a conjunct's dispatch, with `left` heartbeats (in Core's units, at least `1000`):
+the counter starts afresh, the elaborator's limit is `left`, and the `maxHeartbeats` option, which
+the kernel reads for the checks that methods run on auxiliary declarations, is `left / 1000`, or
+the option's value if that is lower and nonzero. -/
+def conjunctBudget {α : Type} (left : Nat) (x : TacticM α) : TacticM α := do
+  let option := maxHeartbeats.get (← getOptions)
+  let kernel := if option == 0 then left / 1000 else min option (left / 1000)
+  withOptions (maxHeartbeats.set · kernel) <|
+    withTheReader Core.Context (fun c => { c with maxHeartbeats := left }) (withCurrHeartbeats x)
+
+/-- Prove a goal `∀ x₁ … xₖ : ℝ, A₁ ∧ … ∧ Aₙ` by proving each `∀ x₁ … xₖ, Aᵢ` with `dispatch`,
+or return `false` if the goal has another shape. Conjuncts that are again such blocks are
+split too. The conjuncts' proofs are joined under the binders, so the kernel checks `n` small
+certificates in place of one joint certificate, which for the univariate method grows
+quadratically in `n`.
+
+The goal is the conjunction of its conjuncts, so it fails when one of them does, and the first
+failure is the error, naming that conjunct by its position among the distinct conjuncts. A
+failure restores the state before the split. Under a nonzero `maxHeartbeats` the conjuncts share
+one budget, counted from the start of the split: each is dispatched with what the earlier ones
+left in place of the whole limit, so no conjunct starts once the limit is spent, and no attempt
+on a conjunct runs longer than what remained when the conjunct started, in the elaborator or
+in a kernel check of an auxiliary declaration. Under `maxHeartbeats 0`, each conjunct is
+dispatched as an unsplit goal is. The other goals are kept. -/
+def splitDispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
+    TacticM Bool := do
+  let limit := (← readThe Core.Context).maxHeartbeats
+  let start ← IO.getNumHeartbeats
+  let saved ← saveState
+  let goal ← getMainGoal
+  let rest := (← getGoals).drop 1
+  let some (proof, leaves) ← goal.withContext do
+      let target ← instantiateMVars (← goal.getType)
+      unless target.consumeMData.isForall do return none
+      let (proof?, cache) ← (do
+          unless ← splitShape target do return none
+          return some (← splitProof #[] target)).run {}
+      return proof?.map (·, cache.leaves)
+    | return false
+  let n := leaves.size
+  trace[rcf.dispatch] "split: {n} conjuncts"
+  for h : i in [:n] do
+    let leaf := leaves[i]
+    let statement : MetaM MessageData := leaf.withContext do
+      return indentD (← ppExpr (← leaf.getType))
+    -- A failure restores the state before the split, so no conjunct's goal is left behind.
+    let fail (msg : MessageData) : TacticM Unit := do
+      let msg ← addMessageContext msg
+      saved.restore
+      throwError msg
+    -- What is left of the budget, which must be at least the kernel's unit of `1000`.
+    let left := limit - ((← IO.getNumHeartbeats) - start)
+    if limit != 0 && left < 1000 then
+      fail m!"rcf: conjunct {i + 1} of {n} was not tried: the split had used the goal's budget \
+        of maxHeartbeats {limit / 1000}.{← statement}"
+    setGoals [leaf]
+    let run := dispatch cfg stx hints
+    -- Heartbeat exhaustion outside the methods' attempts, as in dispatch's shape scan, is
+    -- caught here too, so that the error names the conjunct. Interrupts propagate.
+    tryCatchRuntimeEx (if limit == 0 then run else conjunctBudget left run)
+      fun e => do
+        if e.isInterrupt then throw e
+        -- The head names how the conjunct's own report below ends: a false verdict that ended
+        -- its dispatch, heartbeat exhaustion, or a fixed limit.
+        let report ← (← addMessageContext e.toMessageData).toString
+        let head := (report.splitOn "\n").headD ""
+        let how := if report.startsWith "rcf: the goal is false" then
+            "is false, so the goal is false"
+          else if e.isMaxHeartbeat || (head.splitOn "ran out of heartbeats").length > 1 then
+            "is not proved: it ran out of heartbeats"
+          else if (report.splitOn "(fixed limit)").length > 1 then
+            "is not proved: it reached a fixed limit"
+          else "is not proved"
+        fail m!"rcf: conjunct {i + 1} of {n} {how}:{← statement}\n{e.toMessageData}"
+  goal.assign proof
+  setGoals rest
+  return true
+
+/-- Prove a real-arithmetic goal with the cheapest decision procedure that applies: the
+univariate `rcf`, `psatz`, `virtual_subst`, `nra` or `cad`, falling through to the next when one
+fails. `(method := .cad)` runs one method only; `(methods := [.nra, .cad])` restricts the methods
+tried; `[h₁, …]` lists the hypotheses for `psatz` and `virtual_subst`, which otherwise receive
+those that `nra` and `cad` use.
+`set_option trace.rcf.dispatch true` shows the methods tried and their times. Unless a method
+is pinned, `∀ x₁ … xₖ : ℝ, A₁ ∧ … ∧ Aₙ` is proved one conjunct at a time (`splitDispatch`).
+
+This syntax has higher priority than the univariate `rcf` of `HexRCF`, so it takes over every
+`rcf` parsed where this module is imported. Syntax quoted as `(tactic| rcf)` by a module that
+does not import it keeps the univariate tactic. -/
+syntax (name := rcf) (priority := high) "rcf" optConfig (" [" term,* "]")? : tactic
+
+@[tactic rcf] def evalRcf : Tactic := fun stx => withMainContext do
+  let cfg ← elabConfig stx[1]
+  let hints ← if stx[2].isNone then pure none else
+    some <$> stx[2][1].getSepArgs.mapM fun t => elabTerm t none
+  if cfg.method == .auto then
+    if ← splitDispatch cfg stx hints then return
+  dispatch cfg stx hints
+
+end Hex.RealTactic

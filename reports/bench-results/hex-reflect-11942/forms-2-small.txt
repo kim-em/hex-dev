@@ -1,0 +1,3 @@
+x+1^16 mode=2 t=64 terms=17 A=[(some 43973), (some 42575), (some 33675), (some 33120), (some 34760), (some 39700)] B=[(some 33580), (some 40463), (some 30908), (some 36254), (some 41866), (some 34177)]
+x+1^64 mode=2 t=64 terms=65 A=[(some 619867), (some 607214), (some 718887), (some 550274), (some 543787), (some 534392)] B=[(some 632939), (some 615454), (some 651231), (some 585944), (some 540626), (some 580621)]
+x+y+1^16 mode=2 t=64 terms=153 A=[(some 544102), (some 544043), (some 543495), (some 530453), (some 518628), (some 554267)] B=[(some 576743), (some 538855), (some 548235), (some 552263), (some 540183), (some 536766)]

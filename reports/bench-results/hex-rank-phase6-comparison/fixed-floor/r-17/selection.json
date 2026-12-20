@@ -1,0 +1,17 @@
+{
+ "names": [
+  "Hex.RankBench.Certify.deficientMinusOne"
+ ],
+ "orders": [
+  "AB",
+  "BA"
+ ],
+ "extra_run_args": [
+  "--signal-floor-multiplier",
+  "1.0"
+ ],
+ "absent": {
+  "baseline": [],
+  "candidate": []
+ }
+}

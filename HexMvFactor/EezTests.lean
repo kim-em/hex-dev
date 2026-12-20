@@ -127,7 +127,8 @@ private def noPrimes : Config :=
 private def oneOrigin : Config :=
   { Config.default with
     pointFuel := 1
-    pointShell := 0 }
+    pointShell := 0
+    primePoints := 0 }
 
 /- Prime/V6 exhaustion abandons the point without being mislabeled as
    subset recombination. -/
@@ -144,12 +145,91 @@ private def oneOrigin : Config :=
   | .ok (.declined .recombine) => true
   | _ => false
 
-/- Queue failure retains both an already accepted atom and the exact pending
-   work.  The second target has nonsquarefree origin image `x^2`, providing a
-   controlled failure after the first target succeeds. -/
+private def unitLeading : Decomp 1 Mono.lex := { content := 1, factors := [] }
+
+/- After that failed lift `tryAccepted` probes prime points: `x^2 ± 11` is
+   irreducible, so the target is returned as an atom, and the generator
+   state is the one after drawing the prime points. -/
 #guard
-  let first := x + 1
-  let later := x ^ 2 + y
+  let r := Rand.ofSeed 7
+  match tryAccepted Config.default 0 (x ^ 2 + y) unitLeading false []
+      r [unluckyProbe] with
+  | (.ok (.found (.atoms [f])), r') =>
+      f == x ^ 2 + y && r' == (primeOrder 1 scoutPrimePoints r).2
+  | _ => false
+
+/- Without prime points, or when the accepted probes already come from
+   them, the decline is recombination's and the generator is untouched. -/
+#guard
+  let r := Rand.ofSeed 7
+  let declined : Except EezError (ProbeSearch Mono.lex) × Rand → Bool
+    | (.ok (.declined .recombine), r') => r' == r
+    | _ => false
+  declined (tryAccepted { Config.default with primePoints := 0 } 0 (x ^ 2 + y)
+      unitLeading false [] r [unluckyProbe]) &&
+    declined (tryAccepted Config.default 0 (x ^ 2 + y) unitLeading true []
+      r [unluckyProbe])
+
+/- A target whose first lift succeeds probes no prime point. -/
+#guard
+  let target := (x + y + 1) * (x + 2)
+  let scouting := scoutPoints Config.default 0 Mono.lex target unitLeading
+    (Rand.ofSeed 12)
+  match tryAccepted Config.default 0 target unitLeading false
+      scouting.tried scouting.rand scouting.accepted with
+  | (.ok (.found (.atoms factors)), r') =>
+      factors.length == 2 && r' == scouting.rand
+  | _ => false
+
+/- `x³ - x + 90y` is irreducible with three image factors at the origin.
+   With one prime point, `y = ±11`, its two-factor image is lifted next and
+   fails, recombination at the origin fails, and the decline is
+   recombination's, with the generator advanced past that point. -/
+#guard
+  let target := x ^ 3 - x + 90 * y
+  let shellCfg := { Config.default with
+    pointFuel := 1, pointShell := 0, primePoints := 0 }
+  let scouting := scoutPoints shellCfg 0 Mono.lex target unitLeading
+    (Rand.ofSeed 7)
+  let onePrime := { Config.default with primePoints := 1 }
+  (scouting.accepted.map (·.images.length)) == [3] &&
+    (match (tryAccepted onePrime 0 target unitLeading false [] scouting.rand
+        scouting.accepted : Except EezError (ProbeSearch Mono.lex) × Rand) with
+     | (.ok (.declined .recombine), r') =>
+         r' == (primeOrder 1 1 scouting.rand).2
+     | _ => false) &&
+    (match scoutPrimes onePrime 0 Mono.lex target unitLeading 3 []
+        scouting.rand with
+     | (some probe, _) => probe.images.length == 2
+     | _ => false)
+
+/- `(x² - y - 1)(x + y + 3)` has three image factors at the origin, so the
+   full lift there fails.  The prime point `y = ±11` has the true two, and
+   its lift returns both factors as atoms rather than the grouping that
+   recombination at the origin would give. -/
+#guard
+  let target := (x ^ 2 - y - 1) * (x + y + 3)
+  let shellCfg := { Config.default with
+    pointFuel := 1, pointShell := 0, primePoints := 0 }
+  let scouting := scoutPoints shellCfg 0 Mono.lex target unitLeading
+    (Rand.ofSeed 7)
+  let onePrime := { Config.default with primePoints := 1 }
+  (scouting.accepted.map (·.images.length)) == [3] &&
+    (match (tryAccepted onePrime 0 target unitLeading false [] scouting.rand
+        scouting.accepted : Except EezError (ProbeSearch Mono.lex) × Rand) with
+     | (.ok (.found (.atoms factors)), r') =>
+         factors.length == 2 && MvHensel.mvProduct factors == target &&
+           r' == (primeOrder 1 1 scouting.rand).2
+     | _ => false)
+
+/- Queue failure retains both the atoms of an already split target and the
+   exact pending work.  The first target splits at the origin into two atoms;
+   the second has nonsquarefree origin image `x^2`, providing a controlled
+   failure after the first target succeeds.  The two atoms and the pending
+   target, rather than the two queued targets, show that the split was kept. -/
+#guard
+  let first := (x + 1) * (x + y + 2)
+  let later := x ^ 2 + y ^ 2
   match factorQueue structuralLower oneOrigin 0 5 [first, later] []
       (Rand.ofSeed 11) with
   | .ok _ => false
@@ -157,7 +237,8 @@ private def oneOrigin : Config :=
       (match progress.error.reason with
        | .point _ (some .notSquarefree) => true
        | _ => false) &&
-        progress.factors.length == 2 &&
+        progress.factors.length == 3 && progress.factors.contains (x + 1) &&
+        progress.factors.contains (x + y + 2) && progress.factors.contains later &&
         MvHensel.mvProduct progress.factors == first * later
 
 end Hex.MvFactor

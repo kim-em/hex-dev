@@ -5,12 +5,12 @@ library for Lean 4. The aim is fast executable code, fully verified, built
 with spec-driven development.
 
 `hex-rank-theory` is the theory companion of
-[`hex-rank`](https://github.com/leanprover/hex-rank). It proves that a
+[`hex-rank`](https://github.com/kim-em/hex-dev/tree/main/HexRank). It proves that a
 checked rank certificate determines Mathlib's `Matrix.rank` over the domain
 and after any injective ring homomorphism into a domain, that the rank is
 unchanged by extension of scalars to a fraction field, and that the producer
 `rankCertWith` emits a certificate that checks. It depends on
-[`hex-rank`](https://github.com/leanprover/hex-rank),
+[`hex-rank`](https://github.com/kim-em/hex-dev/tree/main/HexRank),
 [`hex-bareiss-theory`](https://github.com/leanprover/hex-bareiss-theory),
 [`hex-determinant-theory`](https://github.com/leanprover/hex-determinant-theory),
 [`hex-matrix-theory`](https://github.com/leanprover/hex-matrix-theory) and
@@ -18,14 +18,9 @@ Mathlib.
 
 # Quickstart
 
-Add to your `lakefile.toml`:
-
-```toml
-[[require]]
-name = "hex-rank-theory"
-git = "https://github.com/leanprover/hex-rank-theory.git"
-rev = "main"
-```
+`hex-rank-theory` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexRankTheory`.
 
 ```lean
 import HexRankTheory
@@ -57,6 +52,13 @@ open HexMatrixTheory
 - `rankCertWith_check`, `rankWith_eq`, `Rank.rank_eq`: producer correctness and
   the identification of the unchecked rank with `Matrix.rank`;
 - `exists_rankCert`: completeness of the certificate shape over every domain;
+- `RankCert.decomposition`, `RankCert.decomposition_pivot_card`,
+  `exists_decomposition`, `exists_decomposition_of_checkRank` and
+  `exists_rankCert_of_decomposition`: conversions between checked
+  certificates and Mathlib's `Echelon.Decomposition`;
+- `rankCertWith_denom` and `rankCertWith_adj`: with an exact quotient over a
+  nontrivial ring the
+  producer's `denom` and `adj` are exactly `det B` and `adjugate B`;
 - `rank_map_eq`, `rank_map_eq_rank_fractionRing`, `rank_eq_ratFunc_rank'`:
   rank invariance under extension of scalars to a fraction field;
 - `rowReduceWith_cols_eq_colProfile` and `rowReduceWith_rows_eq_rowProfile`:
@@ -97,12 +99,20 @@ theorem rank_map_eq [CommRing R] [IsDomain R] {K : Type v} [Field K] [Algebra R 
     (M.map (algebraMap R K)).rank = M.rank
 ```
 
-The adapters to Mathlib's `Echelon.Decomposition` named in the SPEC are not
-yet provided.
+`HexRankTheory.Decomposition` relates checked certificates to Mathlib's
+`Echelon.Decomposition`, a predicate on `L`, `σ` and `pivot`:
+`RankCert.decomposition` builds a decomposition with `c.rank` pivots from a
+checked certificate and a lower triangular transform `T` of its pivot rows
+with nonzero diagonal putting them in echelon form, over any commutative
+ring, and
+`exists_rankCert_of_decomposition` gives a checking certificate of a
+decomposition's pivot count over a domain. Over a domain every matrix has a
+decomposition (`exists_decomposition`), built from the producer's elimination
+states.
 
 # Contributing
 
 Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
-monorepo, not in this published mirror. Contributions are welcome as pull
-requests to the `SPEC/` directory: describe the behaviour you want, and leave
-the implementation to the maintainer.
+monorepo. Contributions are welcome as pull requests to the `SPEC/` directory:
+describe the behaviour you want, and leave the implementation to the
+maintainer.

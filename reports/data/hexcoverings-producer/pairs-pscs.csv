@@ -1,0 +1,1225 @@
+trial,order,arm,case,ns,result
+0,AB,A,projectDense-3,314230,12
+0,AB,A,projectDense-4,1140621,22
+0,AB,A,projectDense-5,22053342,40
+0,AB,A,projectDense-6,1220916512,64
+0,AB,A,qe-Hex.CAD.Operator.collins-circle-parabola-sentence,11241367,ok:Hex.CAD.Operator.collins:[8, 11]
+0,AB,A,qe-Hex.CAD.Operator.collins-sqrt-exists,1212070,ok:Hex.CAD.Operator.collins:[3, 4]
+0,AB,A,qe-Hex.CAD.Operator.collins-inverse-exists,831181,ok:Hex.CAD.Operator.collins:[2, 3]
+0,AB,A,qe-Hex.CAD.Operator.collins-lower-bound,621220,ok:Hex.CAD.Operator.collins:[1, 1]
+0,AB,A,qe-Hex.CAD.Operator.collins-bounded-above,8783945,ok:Hex.CAD.Operator.collins:[6, 28]
+0,AB,A,qe-Hex.CAD.Operator.collins-disc,3092512,ok:Hex.CAD.Operator.collins:[5, 11]
+0,AB,A,qe-Hex.CAD.Operator.collins-circle-parabola,22754083,ok:Hex.CAD.Operator.collins:[11, 59]
+0,AB,A,qe-Hex.CAD.Operator.collins-quadratic-nonneg,5031002,ok:Hex.CAD.Operator.collins:[7, 15]
+0,AB,A,qe-Hex.CAD.Operator.collins-invertible,1212791,ok:Hex.CAD.Operator.collins:[3, 5]
+0,AB,A,qe-Hex.CAD.Operator.collins-negative-root,1976661,ok:Hex.CAD.Operator.collins:[3, 8]
+0,AB,A,qe-Hex.CAD.Operator.collins-kahan-centre,200527970,ok:Hex.CAD.Operator.collins:[23, 189, 543]
+0,AB,A,qe-Hex.CAD.Operator.collins-product-value,2407331,ok:Hex.CAD.Operator.collins:[3, 7, 11]
+0,AB,A,qe-Hex.CAD.Operator.collins-discriminant-witness,5859624,ok:Hex.CAD.Operator.collins:[3, 7, 21]
+0,AB,A,qe-Hex.CAD.Operator.collins-quadratic-root,21347812,ok:Hex.CAD.Operator.collins:[3, 9, 35, 61]
+0,AB,A,qe-Hex.CAD.Operator.collins-davenport-heintz,163732866,ok:Hex.CAD.Operator.collins:[7, 71, 266, 339]
+0,AB,A,qe-Hex.CAD.Operator.mcCallum-circle-parabola-sentence,10811236,ok:Hex.CAD.Operator.mcCallum:[8, 11]
+0,AB,A,qe-Hex.CAD.Operator.mcCallum-sqrt-exists,1200230,ok:Hex.CAD.Operator.mcCallum:[3, 4]
+0,AB,A,qe-Hex.CAD.Operator.mcCallum-inverse-exists,744241,ok:Hex.CAD.Operator.mcCallum:[2, 3]
+0,AB,A,qe-Hex.CAD.Operator.mcCallum-lower-bound,615280,ok:Hex.CAD.Operator.mcCallum:[1, 1]
+0,AB,A,qe-Hex.CAD.Operator.mcCallum-bounded-above,8842285,ok:Hex.CAD.Operator.mcCallum:[6, 28]
+0,AB,A,qe-Hex.CAD.Operator.mcCallum-disc,2927282,ok:Hex.CAD.Operator.mcCallum:[5, 11]
+0,AB,A,qe-Hex.CAD.Operator.mcCallum-circle-parabola,22667093,ok:Hex.CAD.Operator.mcCallum:[11, 59]
+0,AB,A,qe-Hex.CAD.Operator.mcCallum-quadratic-nonneg,5002624,ok:Hex.CAD.Operator.mcCallum:[7, 15]
+0,AB,A,qe-Hex.CAD.Operator.mcCallum-invertible,1194140,ok:Hex.CAD.Operator.mcCallum:[3, 5]
+0,AB,A,qe-Hex.CAD.Operator.mcCallum-negative-root,1985591,ok:Hex.CAD.Operator.mcCallum:[3, 8]
+0,AB,A,qe-Hex.CAD.Operator.mcCallum-kahan-centre,154198121,ok:Hex.CAD.Operator.mcCallum:[15, 141, 455]
+0,AB,A,qe-Hex.CAD.Operator.mcCallum-product-value,3715063,ok:Hex.CAD.Operator.collins:[3, 7, 11]
+0,AB,A,qe-Hex.CAD.Operator.mcCallum-discriminant-witness,5780604,ok:Hex.CAD.Operator.mcCallum:[3, 7, 21]
+0,AB,A,qe-Hex.CAD.Operator.mcCallum-quadratic-root,30366857,ok:Hex.CAD.Operator.collins:[3, 9, 35, 61]
+0,AB,A,qe-Hex.CAD.Operator.mcCallum-davenport-heintz,164694686,ok:Hex.CAD.Operator.mcCallum:[7, 71, 266, 339]
+0,AB,A,qe-Hex.CAD.Operator.lazard-circle-parabola-sentence,10887778,ok:Hex.CAD.Operator.lazard:[8, 11]
+0,AB,A,qe-Hex.CAD.Operator.lazard-sqrt-exists,1170781,ok:Hex.CAD.Operator.lazard:[3, 4]
+0,AB,A,qe-Hex.CAD.Operator.lazard-inverse-exists,756581,ok:Hex.CAD.Operator.lazard:[2, 3]
+0,AB,A,qe-Hex.CAD.Operator.lazard-lower-bound,617410,ok:Hex.CAD.Operator.lazard:[1, 1]
+0,AB,A,qe-Hex.CAD.Operator.lazard-bounded-above,8859906,ok:Hex.CAD.Operator.lazard:[6, 28]
+0,AB,A,qe-Hex.CAD.Operator.lazard-disc,2965661,ok:Hex.CAD.Operator.lazard:[5, 11]
+0,AB,A,qe-Hex.CAD.Operator.lazard-circle-parabola,22768173,ok:Hex.CAD.Operator.lazard:[11, 59]
+0,AB,A,qe-Hex.CAD.Operator.lazard-quadratic-nonneg,3990932,ok:Hex.CAD.Operator.lazard:[5, 13]
+0,AB,A,qe-Hex.CAD.Operator.lazard-invertible,1216371,ok:Hex.CAD.Operator.lazard:[3, 5]
+0,AB,A,qe-Hex.CAD.Operator.lazard-negative-root,1968021,ok:Hex.CAD.Operator.lazard:[3, 8]
+0,AB,A,qe-Hex.CAD.Operator.lazard-kahan-centre,127522285,ok:Hex.CAD.Operator.lazard:[13, 115, 365]
+0,AB,A,qe-Hex.CAD.Operator.lazard-product-value,2681241,ok:Hex.CAD.Operator.lazard:[3, 7, 11]
+0,AB,A,qe-Hex.CAD.Operator.lazard-discriminant-witness,4071142,ok:Hex.CAD.Operator.lazard:[3, 5, 15]
+0,AB,A,qe-Hex.CAD.Operator.lazard-quadratic-root,21792404,ok:Hex.CAD.Operator.lazard:[3, 9, 35, 61]
+0,AB,A,qe-Hex.CAD.Operator.lazard-davenport-heintz,164948129,ok:Hex.CAD.Operator.lazard:[7, 71, 266, 339]
+0,AB,A,solve-square-negative,13913068,unsat
+0,AB,A,solve-sum-squares-negative,8259544,unsat
+0,AB,A,solve-hyperbola-quadrant,10057666,unsat
+0,AB,A,solve-nlsat-example5,11304936,sat
+0,AB,A,solve-circle-parabola,34276439,unsat
+0,AB,A,solve-circle-parabola-model,32625719,sat
+0,AB,A,solve-two-circles,63235007,unsat
+0,AB,A,solve-two-circles-model,9395146,sat
+0,AB,A,solve-kahan-specialization,85673001,unsat
+0,AB,A,solve-kahan-specialization-model,5499283,sat
+0,AB,A,solve-tower4,58908446,unsat
+0,AB,A,solve-tower4-model,17150900,sat
+0,AB,A,solve-tower8,224231351,unsat
+0,AB,A,solve-disjunction,2790961,sat
+0,AB,A,solve-negated-implication,18025300,unsat
+0,AB,A,solve-sphere-section,98295838,sat
+0,AB,A,solve-sphere-product,371410589,unsat
+0,AB,A,solve-constant-false,183650,unsat
+0,AB,A,solve-constant-true,10710,sat
+0,AB,A,solve-lower-factor,3247282,sat
+0,AB,A,solve-narrow-gap,9139977,sat
+0,AB,A,solve-random2-0,3263802,unsat
+0,AB,A,solve-random2-1,2554452,sat
+0,AB,A,solve-random2-2,3097332,sat
+0,AB,A,solve-random2-3,3185832,unsat
+0,AB,A,solve-random2-4,1013721,sat
+0,AB,A,solve-random2-5,1058781,sat
+0,AB,A,solve-random2-6,2241611,sat
+0,AB,A,solve-random2-7,1530961,unsat
+0,AB,A,solve-random2-8,1351260,sat
+0,AB,A,solve-random2-9,1010541,sat
+0,AB,A,solve-random2-10,3306652,unsat
+0,AB,A,solve-random2-11,2417071,sat
+0,AB,A,solve-random2-12,6081204,sat
+0,AB,A,solve-random2-13,2350871,sat
+0,AB,A,solve-random2-14,1592261,sat
+0,AB,A,solve-random2-15,58506483,unsat
+0,AB,A,solve-random2-16,3335782,sat
+0,AB,A,solve-random2-17,4211993,sat
+0,AB,A,solve-random2-18,4293583,sat
+0,AB,A,solve-random2-19,3357822,sat
+0,AB,A,solve-random2-20,579930,sat
+0,AB,A,solve-random2-21,1477551,sat
+0,AB,A,solve-random2-22,14820189,unsat
+0,AB,A,solve-random2-23,2154341,sat
+0,AB,A,solve-random3-0,965471,sat
+0,AB,A,solve-random3-1,2430231,unsat
+0,AB,A,solve-random3-2,3692302,sat
+0,AB,A,solve-random3-3,701200,sat
+0,AB,A,solve-random3-4,1056271,sat
+0,AB,A,solve-random3-5,1309281,sat
+0,AB,A,solve-random3-6,26552265,unsat
+0,AB,A,solve-random3-7,412560,unsat
+0,AB,B,projectDense-3,184450,12
+0,AB,B,projectDense-4,384770,22
+0,AB,B,projectDense-5,1164731,40
+0,AB,B,projectDense-6,2832701,64
+0,AB,B,qe-Hex.CAD.Operator.collins-circle-parabola-sentence,11165676,ok:Hex.CAD.Operator.collins:[8, 11]
+0,AB,B,qe-Hex.CAD.Operator.collins-sqrt-exists,1189631,ok:Hex.CAD.Operator.collins:[3, 4]
+0,AB,B,qe-Hex.CAD.Operator.collins-inverse-exists,748640,ok:Hex.CAD.Operator.collins:[2, 3]
+0,AB,B,qe-Hex.CAD.Operator.collins-lower-bound,611111,ok:Hex.CAD.Operator.collins:[1, 1]
+0,AB,B,qe-Hex.CAD.Operator.collins-bounded-above,8809315,ok:Hex.CAD.Operator.collins:[6, 28]
+0,AB,B,qe-Hex.CAD.Operator.collins-disc,3017291,ok:Hex.CAD.Operator.collins:[5, 11]
+0,AB,B,qe-Hex.CAD.Operator.collins-circle-parabola,22773375,ok:Hex.CAD.Operator.collins:[11, 59]
+0,AB,B,qe-Hex.CAD.Operator.collins-quadratic-nonneg,5024313,ok:Hex.CAD.Operator.collins:[7, 15]
+0,AB,B,qe-Hex.CAD.Operator.collins-invertible,1214790,ok:Hex.CAD.Operator.collins:[3, 5]
+0,AB,B,qe-Hex.CAD.Operator.collins-negative-root,2048521,ok:Hex.CAD.Operator.collins:[3, 8]
+0,AB,B,qe-Hex.CAD.Operator.collins-kahan-centre,201376589,ok:Hex.CAD.Operator.collins:[23, 189, 543]
+0,AB,B,qe-Hex.CAD.Operator.collins-product-value,2401311,ok:Hex.CAD.Operator.collins:[3, 7, 11]
+0,AB,B,qe-Hex.CAD.Operator.collins-discriminant-witness,5883133,ok:Hex.CAD.Operator.collins:[3, 7, 21]
+0,AB,B,qe-Hex.CAD.Operator.collins-quadratic-root,21415722,ok:Hex.CAD.Operator.collins:[3, 9, 35, 61]
+0,AB,B,qe-Hex.CAD.Operator.collins-davenport-heintz,164559658,ok:Hex.CAD.Operator.collins:[7, 71, 266, 339]
+0,AB,B,qe-Hex.CAD.Operator.mcCallum-circle-parabola-sentence,10923558,ok:Hex.CAD.Operator.mcCallum:[8, 11]
+0,AB,B,qe-Hex.CAD.Operator.mcCallum-sqrt-exists,1164001,ok:Hex.CAD.Operator.mcCallum:[3, 4]
+0,AB,B,qe-Hex.CAD.Operator.mcCallum-inverse-exists,750660,ok:Hex.CAD.Operator.mcCallum:[2, 3]
+0,AB,B,qe-Hex.CAD.Operator.mcCallum-lower-bound,672711,ok:Hex.CAD.Operator.mcCallum:[1, 1]
+0,AB,B,qe-Hex.CAD.Operator.mcCallum-bounded-above,8786525,ok:Hex.CAD.Operator.mcCallum:[6, 28]
+0,AB,B,qe-Hex.CAD.Operator.mcCallum-disc,2983381,ok:Hex.CAD.Operator.mcCallum:[5, 11]
+0,AB,B,qe-Hex.CAD.Operator.mcCallum-circle-parabola,22710663,ok:Hex.CAD.Operator.mcCallum:[11, 59]
+0,AB,B,qe-Hex.CAD.Operator.mcCallum-quadratic-nonneg,4990203,ok:Hex.CAD.Operator.mcCallum:[7, 15]
+0,AB,B,qe-Hex.CAD.Operator.mcCallum-invertible,1260811,ok:Hex.CAD.Operator.mcCallum:[3, 5]
+0,AB,B,qe-Hex.CAD.Operator.mcCallum-negative-root,2001791,ok:Hex.CAD.Operator.mcCallum:[3, 8]
+0,AB,B,qe-Hex.CAD.Operator.mcCallum-kahan-centre,154434171,ok:Hex.CAD.Operator.mcCallum:[15, 141, 455]
+0,AB,B,qe-Hex.CAD.Operator.mcCallum-product-value,3742402,ok:Hex.CAD.Operator.collins:[3, 7, 11]
+0,AB,B,qe-Hex.CAD.Operator.mcCallum-discriminant-witness,5874294,ok:Hex.CAD.Operator.mcCallum:[3, 7, 21]
+0,AB,B,qe-Hex.CAD.Operator.mcCallum-quadratic-root,30488288,ok:Hex.CAD.Operator.collins:[3, 9, 35, 61]
+0,AB,B,qe-Hex.CAD.Operator.mcCallum-davenport-heintz,163133456,ok:Hex.CAD.Operator.mcCallum:[7, 71, 266, 339]
+0,AB,B,qe-Hex.CAD.Operator.lazard-circle-parabola-sentence,10850286,ok:Hex.CAD.Operator.lazard:[8, 11]
+0,AB,B,qe-Hex.CAD.Operator.lazard-sqrt-exists,1174451,ok:Hex.CAD.Operator.lazard:[3, 4]
+0,AB,B,qe-Hex.CAD.Operator.lazard-inverse-exists,757410,ok:Hex.CAD.Operator.lazard:[2, 3]
+0,AB,B,qe-Hex.CAD.Operator.lazard-lower-bound,639151,ok:Hex.CAD.Operator.lazard:[1, 1]
+0,AB,B,qe-Hex.CAD.Operator.lazard-bounded-above,8792405,ok:Hex.CAD.Operator.lazard:[6, 28]
+0,AB,B,qe-Hex.CAD.Operator.lazard-disc,2932031,ok:Hex.CAD.Operator.lazard:[5, 11]
+0,AB,B,qe-Hex.CAD.Operator.lazard-circle-parabola,22655744,ok:Hex.CAD.Operator.lazard:[11, 59]
+0,AB,B,qe-Hex.CAD.Operator.lazard-quadratic-nonneg,4048003,ok:Hex.CAD.Operator.lazard:[5, 13]
+0,AB,B,qe-Hex.CAD.Operator.lazard-invertible,1207390,ok:Hex.CAD.Operator.lazard:[3, 5]
+0,AB,B,qe-Hex.CAD.Operator.lazard-negative-root,1999252,ok:Hex.CAD.Operator.lazard:[3, 8]
+0,AB,B,qe-Hex.CAD.Operator.lazard-kahan-centre,127064344,ok:Hex.CAD.Operator.lazard:[13, 115, 365]
+0,AB,B,qe-Hex.CAD.Operator.lazard-product-value,2691111,ok:Hex.CAD.Operator.lazard:[3, 7, 11]
+0,AB,B,qe-Hex.CAD.Operator.lazard-discriminant-witness,4122013,ok:Hex.CAD.Operator.lazard:[3, 5, 15]
+0,AB,B,qe-Hex.CAD.Operator.lazard-quadratic-root,21824664,ok:Hex.CAD.Operator.lazard:[3, 9, 35, 61]
+0,AB,B,qe-Hex.CAD.Operator.lazard-davenport-heintz,164917338,ok:Hex.CAD.Operator.lazard:[7, 71, 266, 339]
+0,AB,B,solve-square-negative,14088648,unsat
+0,AB,B,solve-sum-squares-negative,8166315,unsat
+0,AB,B,solve-hyperbola-quadrant,10040365,unsat
+0,AB,B,solve-nlsat-example5,11156047,sat
+0,AB,B,solve-circle-parabola,34576729,unsat
+0,AB,B,solve-circle-parabola-model,32566501,sat
+0,AB,B,solve-two-circles,63357096,unsat
+0,AB,B,solve-two-circles-model,9423375,sat
+0,AB,B,solve-kahan-specialization,85805621,unsat
+0,AB,B,solve-kahan-specialization-model,5431953,sat
+0,AB,B,solve-tower4,58431876,unsat
+0,AB,B,solve-tower4-model,17174920,sat
+0,AB,B,solve-tower8,223241241,unsat
+0,AB,B,solve-disjunction,2760362,sat
+0,AB,B,solve-negated-implication,18243530,unsat
+0,AB,B,solve-sphere-section,97935768,sat
+0,AB,B,solve-sphere-product,371517909,unsat
+0,AB,B,solve-constant-false,169290,unsat
+0,AB,B,solve-constant-true,10970,sat
+0,AB,B,solve-lower-factor,3222783,sat
+0,AB,B,solve-narrow-gap,9094286,sat
+0,AB,B,solve-random2-0,3150801,unsat
+0,AB,B,solve-random2-1,2476922,sat
+0,AB,B,solve-random2-2,3166702,sat
+0,AB,B,solve-random2-3,3086411,unsat
+0,AB,B,solve-random2-4,1015671,sat
+0,AB,B,solve-random2-5,1063770,sat
+0,AB,B,solve-random2-6,2298852,sat
+0,AB,B,solve-random2-7,1536061,unsat
+0,AB,B,solve-random2-8,1383600,sat
+0,AB,B,solve-random2-9,1025221,sat
+0,AB,B,solve-random2-10,3344352,unsat
+0,AB,B,solve-random2-11,2471191,sat
+0,AB,B,solve-random2-12,6058624,sat
+0,AB,B,solve-random2-13,2366611,sat
+0,AB,B,solve-random2-14,1597641,sat
+0,AB,B,solve-random2-15,58645834,unsat
+0,AB,B,solve-random2-16,3384263,sat
+0,AB,B,solve-random2-17,4146042,sat
+0,AB,B,solve-random2-18,4390483,sat
+0,AB,B,solve-random2-19,3392332,sat
+0,AB,B,solve-random2-20,582061,sat
+0,AB,B,solve-random2-21,1454001,sat
+0,AB,B,solve-random2-22,14991369,unsat
+0,AB,B,solve-random2-23,2136081,sat
+0,AB,B,solve-random3-0,952240,sat
+0,AB,B,solve-random3-1,2357022,unsat
+0,AB,B,solve-random3-2,3738232,sat
+0,AB,B,solve-random3-3,705040,sat
+0,AB,B,solve-random3-4,1062751,sat
+0,AB,B,solve-random3-5,1318690,sat
+0,AB,B,solve-random3-6,26509474,unsat
+0,AB,B,solve-random3-7,457841,unsat
+1,BA,B,projectDense-3,182850,12
+1,BA,B,projectDense-4,386951,22
+1,BA,B,projectDense-5,1128010,40
+1,BA,B,projectDense-6,2796982,64
+1,BA,B,qe-Hex.CAD.Operator.collins-circle-parabola-sentence,11087307,ok:Hex.CAD.Operator.collins:[8, 11]
+1,BA,B,qe-Hex.CAD.Operator.collins-sqrt-exists,1208151,ok:Hex.CAD.Operator.collins:[3, 4]
+1,BA,B,qe-Hex.CAD.Operator.collins-inverse-exists,751860,ok:Hex.CAD.Operator.collins:[2, 3]
+1,BA,B,qe-Hex.CAD.Operator.collins-lower-bound,611830,ok:Hex.CAD.Operator.collins:[1, 1]
+1,BA,B,qe-Hex.CAD.Operator.collins-bounded-above,8788755,ok:Hex.CAD.Operator.collins:[6, 28]
+1,BA,B,qe-Hex.CAD.Operator.collins-disc,3000412,ok:Hex.CAD.Operator.collins:[5, 11]
+1,BA,B,qe-Hex.CAD.Operator.collins-circle-parabola,22869503,ok:Hex.CAD.Operator.collins:[11, 59]
+1,BA,B,qe-Hex.CAD.Operator.collins-quadratic-nonneg,5015133,ok:Hex.CAD.Operator.collins:[7, 15]
+1,BA,B,qe-Hex.CAD.Operator.collins-invertible,1205700,ok:Hex.CAD.Operator.collins:[3, 5]
+1,BA,B,qe-Hex.CAD.Operator.collins-negative-root,1974821,ok:Hex.CAD.Operator.collins:[3, 8]
+1,BA,B,qe-Hex.CAD.Operator.collins-kahan-centre,201721950,ok:Hex.CAD.Operator.collins:[23, 189, 543]
+1,BA,B,qe-Hex.CAD.Operator.collins-product-value,2403121,ok:Hex.CAD.Operator.collins:[3, 7, 11]
+1,BA,B,qe-Hex.CAD.Operator.collins-discriminant-witness,5874363,ok:Hex.CAD.Operator.collins:[3, 7, 21]
+1,BA,B,qe-Hex.CAD.Operator.collins-quadratic-root,21618772,ok:Hex.CAD.Operator.collins:[3, 9, 35, 61]
+1,BA,B,qe-Hex.CAD.Operator.collins-davenport-heintz,166667239,ok:Hex.CAD.Operator.collins:[7, 71, 266, 339]
+1,BA,B,qe-Hex.CAD.Operator.mcCallum-circle-parabola-sentence,10852118,ok:Hex.CAD.Operator.mcCallum:[8, 11]
+1,BA,B,qe-Hex.CAD.Operator.mcCallum-sqrt-exists,1160341,ok:Hex.CAD.Operator.mcCallum:[3, 4]
+1,BA,B,qe-Hex.CAD.Operator.mcCallum-inverse-exists,761280,ok:Hex.CAD.Operator.mcCallum:[2, 3]
+1,BA,B,qe-Hex.CAD.Operator.mcCallum-lower-bound,619061,ok:Hex.CAD.Operator.mcCallum:[1, 1]
+1,BA,B,qe-Hex.CAD.Operator.mcCallum-bounded-above,8820345,ok:Hex.CAD.Operator.mcCallum:[6, 28]
+1,BA,B,qe-Hex.CAD.Operator.mcCallum-disc,2936892,ok:Hex.CAD.Operator.mcCallum:[5, 11]
+1,BA,B,qe-Hex.CAD.Operator.mcCallum-circle-parabola,22787912,ok:Hex.CAD.Operator.mcCallum:[11, 59]
+1,BA,B,qe-Hex.CAD.Operator.mcCallum-quadratic-nonneg,4987552,ok:Hex.CAD.Operator.mcCallum:[7, 15]
+1,BA,B,qe-Hex.CAD.Operator.mcCallum-invertible,1196621,ok:Hex.CAD.Operator.mcCallum:[3, 5]
+1,BA,B,qe-Hex.CAD.Operator.mcCallum-negative-root,1981631,ok:Hex.CAD.Operator.mcCallum:[3, 8]
+1,BA,B,qe-Hex.CAD.Operator.mcCallum-kahan-centre,153151461,ok:Hex.CAD.Operator.mcCallum:[15, 141, 455]
+1,BA,B,qe-Hex.CAD.Operator.mcCallum-product-value,3655512,ok:Hex.CAD.Operator.collins:[3, 7, 11]
+1,BA,B,qe-Hex.CAD.Operator.mcCallum-discriminant-witness,5817703,ok:Hex.CAD.Operator.mcCallum:[3, 7, 21]
+1,BA,B,qe-Hex.CAD.Operator.mcCallum-quadratic-root,30382687,ok:Hex.CAD.Operator.collins:[3, 9, 35, 61]
+1,BA,B,qe-Hex.CAD.Operator.mcCallum-davenport-heintz,164565878,ok:Hex.CAD.Operator.mcCallum:[7, 71, 266, 339]
+1,BA,B,qe-Hex.CAD.Operator.lazard-circle-parabola-sentence,10737888,ok:Hex.CAD.Operator.lazard:[8, 11]
+1,BA,B,qe-Hex.CAD.Operator.lazard-sqrt-exists,1148450,ok:Hex.CAD.Operator.lazard:[3, 4]
+1,BA,B,qe-Hex.CAD.Operator.lazard-inverse-exists,774230,ok:Hex.CAD.Operator.lazard:[2, 3]
+1,BA,B,qe-Hex.CAD.Operator.lazard-lower-bound,623780,ok:Hex.CAD.Operator.lazard:[1, 1]
+1,BA,B,qe-Hex.CAD.Operator.lazard-bounded-above,8776665,ok:Hex.CAD.Operator.lazard:[6, 28]
+1,BA,B,qe-Hex.CAD.Operator.lazard-disc,2953142,ok:Hex.CAD.Operator.lazard:[5, 11]
+1,BA,B,qe-Hex.CAD.Operator.lazard-circle-parabola,22559283,ok:Hex.CAD.Operator.lazard:[11, 59]
+1,BA,B,qe-Hex.CAD.Operator.lazard-quadratic-nonneg,3904272,ok:Hex.CAD.Operator.lazard:[5, 13]
+1,BA,B,qe-Hex.CAD.Operator.lazard-invertible,1237481,ok:Hex.CAD.Operator.lazard:[3, 5]
+1,BA,B,qe-Hex.CAD.Operator.lazard-negative-root,1989291,ok:Hex.CAD.Operator.lazard:[3, 8]
+1,BA,B,qe-Hex.CAD.Operator.lazard-kahan-centre,126915504,ok:Hex.CAD.Operator.lazard:[13, 115, 365]
+1,BA,B,qe-Hex.CAD.Operator.lazard-product-value,2713761,ok:Hex.CAD.Operator.lazard:[3, 7, 11]
+1,BA,B,qe-Hex.CAD.Operator.lazard-discriminant-witness,4115813,ok:Hex.CAD.Operator.lazard:[3, 5, 15]
+1,BA,B,qe-Hex.CAD.Operator.lazard-quadratic-root,22004753,ok:Hex.CAD.Operator.lazard:[3, 9, 35, 61]
+1,BA,B,qe-Hex.CAD.Operator.lazard-davenport-heintz,166115658,ok:Hex.CAD.Operator.lazard:[7, 71, 266, 339]
+1,BA,B,solve-square-negative,13856538,unsat
+1,BA,B,solve-sum-squares-negative,8175535,unsat
+1,BA,B,solve-hyperbola-quadrant,10023406,unsat
+1,BA,B,solve-nlsat-example5,11116337,sat
+1,BA,B,solve-circle-parabola,34478249,unsat
+1,BA,B,solve-circle-parabola-model,32490382,sat
+1,BA,B,solve-two-circles,63215475,unsat
+1,BA,B,solve-two-circles-model,9310565,sat
+1,BA,B,solve-kahan-specialization,84668511,unsat
+1,BA,B,solve-kahan-specialization-model,5309213,sat
+1,BA,B,solve-tower4,58009994,unsat
+1,BA,B,solve-tower4-model,17122611,sat
+1,BA,B,solve-tower8,222078381,unsat
+1,BA,B,solve-disjunction,2692041,sat
+1,BA,B,solve-negated-implication,18073231,unsat
+1,BA,B,solve-sphere-section,97271367,sat
+1,BA,B,solve-sphere-product,368221137,unsat
+1,BA,B,solve-constant-false,167290,unsat
+1,BA,B,solve-constant-true,10710,sat
+1,BA,B,solve-lower-factor,3149582,sat
+1,BA,B,solve-narrow-gap,9074636,sat
+1,BA,B,solve-random2-0,3133162,unsat
+1,BA,B,solve-random2-1,2487232,sat
+1,BA,B,solve-random2-2,3135472,sat
+1,BA,B,solve-random2-3,3047272,unsat
+1,BA,B,solve-random2-4,1037641,sat
+1,BA,B,solve-random2-5,1050161,sat
+1,BA,B,solve-random2-6,2258201,sat
+1,BA,B,solve-random2-7,1581181,unsat
+1,BA,B,solve-random2-8,1389481,sat
+1,BA,B,solve-random2-9,1029271,sat
+1,BA,B,solve-random2-10,3274632,unsat
+1,BA,B,solve-random2-11,2483561,sat
+1,BA,B,solve-random2-12,5970843,sat
+1,BA,B,solve-random2-13,2361352,sat
+1,BA,B,solve-random2-14,1597561,sat
+1,BA,B,solve-random2-15,58417452,unsat
+1,BA,B,solve-random2-16,3367102,sat
+1,BA,B,solve-random2-17,4183203,sat
+1,BA,B,solve-random2-18,4336584,sat
+1,BA,B,solve-random2-19,3415382,sat
+1,BA,B,solve-random2-20,589080,sat
+1,BA,B,solve-random2-21,1460411,sat
+1,BA,B,solve-random2-22,14899558,unsat
+1,BA,B,solve-random2-23,2128421,sat
+1,BA,B,solve-random3-0,937961,sat
+1,BA,B,solve-random3-1,2343491,unsat
+1,BA,B,solve-random3-2,3639362,sat
+1,BA,B,solve-random3-3,734251,sat
+1,BA,B,solve-random3-4,1041040,sat
+1,BA,B,solve-random3-5,1312851,sat
+1,BA,B,solve-random3-6,26629746,unsat
+1,BA,B,solve-random3-7,421451,unsat
+1,BA,A,projectDense-3,312960,12
+1,BA,A,projectDense-4,1156661,22
+1,BA,A,projectDense-5,22254725,40
+1,BA,A,projectDense-6,1248766545,64
+1,BA,A,qe-Hex.CAD.Operator.collins-circle-parabola-sentence,11253416,ok:Hex.CAD.Operator.collins:[8, 11]
+1,BA,A,qe-Hex.CAD.Operator.collins-sqrt-exists,1192871,ok:Hex.CAD.Operator.collins:[3, 4]
+1,BA,A,qe-Hex.CAD.Operator.collins-inverse-exists,763870,ok:Hex.CAD.Operator.collins:[2, 3]
+1,BA,A,qe-Hex.CAD.Operator.collins-lower-bound,665551,ok:Hex.CAD.Operator.collins:[1, 1]
+1,BA,A,qe-Hex.CAD.Operator.collins-bounded-above,8773546,ok:Hex.CAD.Operator.collins:[6, 28]
+1,BA,A,qe-Hex.CAD.Operator.collins-disc,3091862,ok:Hex.CAD.Operator.collins:[5, 11]
+1,BA,A,qe-Hex.CAD.Operator.collins-circle-parabola,22669734,ok:Hex.CAD.Operator.collins:[11, 59]
+1,BA,A,qe-Hex.CAD.Operator.collins-quadratic-nonneg,4995873,ok:Hex.CAD.Operator.collins:[7, 15]
+1,BA,A,qe-Hex.CAD.Operator.collins-invertible,1256101,ok:Hex.CAD.Operator.collins:[3, 5]
+1,BA,A,qe-Hex.CAD.Operator.collins-negative-root,1996851,ok:Hex.CAD.Operator.collins:[3, 8]
+1,BA,A,qe-Hex.CAD.Operator.collins-kahan-centre,200628087,ok:Hex.CAD.Operator.collins:[23, 189, 543]
+1,BA,A,qe-Hex.CAD.Operator.collins-product-value,2394681,ok:Hex.CAD.Operator.collins:[3, 7, 11]
+1,BA,A,qe-Hex.CAD.Operator.collins-discriminant-witness,5871654,ok:Hex.CAD.Operator.collins:[3, 7, 21]
+1,BA,A,qe-Hex.CAD.Operator.collins-quadratic-root,21414724,ok:Hex.CAD.Operator.collins:[3, 9, 35, 61]
+1,BA,A,qe-Hex.CAD.Operator.collins-davenport-heintz,164555586,ok:Hex.CAD.Operator.collins:[7, 71, 266, 339]
+1,BA,A,qe-Hex.CAD.Operator.mcCallum-circle-parabola-sentence,10794856,ok:Hex.CAD.Operator.mcCallum:[8, 11]
+1,BA,A,qe-Hex.CAD.Operator.mcCallum-sqrt-exists,1238451,ok:Hex.CAD.Operator.mcCallum:[3, 4]
+1,BA,A,qe-Hex.CAD.Operator.mcCallum-inverse-exists,749310,ok:Hex.CAD.Operator.mcCallum:[2, 3]
+1,BA,A,qe-Hex.CAD.Operator.mcCallum-lower-bound,611481,ok:Hex.CAD.Operator.mcCallum:[1, 1]
+1,BA,A,qe-Hex.CAD.Operator.mcCallum-bounded-above,8836725,ok:Hex.CAD.Operator.mcCallum:[6, 28]
+1,BA,A,qe-Hex.CAD.Operator.mcCallum-disc,2954351,ok:Hex.CAD.Operator.mcCallum:[5, 11]
+1,BA,A,qe-Hex.CAD.Operator.mcCallum-circle-parabola,22560215,ok:Hex.CAD.Operator.mcCallum:[11, 59]
+1,BA,A,qe-Hex.CAD.Operator.mcCallum-quadratic-nonneg,5022744,ok:Hex.CAD.Operator.mcCallum:[7, 15]
+1,BA,A,qe-Hex.CAD.Operator.mcCallum-invertible,1224231,ok:Hex.CAD.Operator.mcCallum:[3, 5]
+1,BA,A,qe-Hex.CAD.Operator.mcCallum-negative-root,1988911,ok:Hex.CAD.Operator.mcCallum:[3, 8]
+1,BA,A,qe-Hex.CAD.Operator.mcCallum-kahan-centre,154078069,ok:Hex.CAD.Operator.mcCallum:[15, 141, 455]
+1,BA,A,qe-Hex.CAD.Operator.mcCallum-product-value,3744452,ok:Hex.CAD.Operator.collins:[3, 7, 11]
+1,BA,A,qe-Hex.CAD.Operator.mcCallum-discriminant-witness,5825834,ok:Hex.CAD.Operator.mcCallum:[3, 7, 21]
+1,BA,A,qe-Hex.CAD.Operator.mcCallum-quadratic-root,30688388,ok:Hex.CAD.Operator.collins:[3, 9, 35, 61]
+1,BA,A,qe-Hex.CAD.Operator.mcCallum-davenport-heintz,165925748,ok:Hex.CAD.Operator.mcCallum:[7, 71, 266, 339]
+1,BA,A,qe-Hex.CAD.Operator.lazard-circle-parabola-sentence,10842816,ok:Hex.CAD.Operator.lazard:[8, 11]
+1,BA,A,qe-Hex.CAD.Operator.lazard-sqrt-exists,1203221,ok:Hex.CAD.Operator.lazard:[3, 4]
+1,BA,A,qe-Hex.CAD.Operator.lazard-inverse-exists,755050,ok:Hex.CAD.Operator.lazard:[2, 3]
+1,BA,A,qe-Hex.CAD.Operator.lazard-lower-bound,639971,ok:Hex.CAD.Operator.lazard:[1, 1]
+1,BA,A,qe-Hex.CAD.Operator.lazard-bounded-above,8890275,ok:Hex.CAD.Operator.lazard:[6, 28]
+1,BA,A,qe-Hex.CAD.Operator.lazard-disc,2940721,ok:Hex.CAD.Operator.lazard:[5, 11]
+1,BA,A,qe-Hex.CAD.Operator.lazard-circle-parabola,22619136,ok:Hex.CAD.Operator.lazard:[11, 59]
+1,BA,A,qe-Hex.CAD.Operator.lazard-quadratic-nonneg,4003352,ok:Hex.CAD.Operator.lazard:[5, 13]
+1,BA,A,qe-Hex.CAD.Operator.lazard-invertible,1215131,ok:Hex.CAD.Operator.lazard:[3, 5]
+1,BA,A,qe-Hex.CAD.Operator.lazard-negative-root,1982491,ok:Hex.CAD.Operator.lazard:[3, 8]
+1,BA,A,qe-Hex.CAD.Operator.lazard-kahan-centre,126963043,ok:Hex.CAD.Operator.lazard:[13, 115, 365]
+1,BA,A,qe-Hex.CAD.Operator.lazard-product-value,2660601,ok:Hex.CAD.Operator.lazard:[3, 7, 11]
+1,BA,A,qe-Hex.CAD.Operator.lazard-discriminant-witness,4075263,ok:Hex.CAD.Operator.lazard:[3, 5, 15]
+1,BA,A,qe-Hex.CAD.Operator.lazard-quadratic-root,21692705,ok:Hex.CAD.Operator.lazard:[3, 9, 35, 61]
+1,BA,A,qe-Hex.CAD.Operator.lazard-davenport-heintz,164038275,ok:Hex.CAD.Operator.lazard:[7, 71, 266, 339]
+1,BA,A,solve-square-negative,14113328,unsat
+1,BA,A,solve-sum-squares-negative,8289396,unsat
+1,BA,A,solve-hyperbola-quadrant,10030286,unsat
+1,BA,A,solve-nlsat-example5,11320976,sat
+1,BA,A,solve-circle-parabola,34542651,unsat
+1,BA,A,solve-circle-parabola-model,32489478,sat
+1,BA,A,solve-two-circles,63369189,unsat
+1,BA,A,solve-two-circles-model,9467195,sat
+1,BA,A,solve-kahan-specialization,86088811,unsat
+1,BA,A,solve-kahan-specialization-model,5482213,sat
+1,BA,A,solve-tower4,58126645,unsat
+1,BA,A,solve-tower4-model,17021089,sat
+1,BA,A,solve-tower8,222373282,unsat
+1,BA,A,solve-disjunction,2783441,sat
+1,BA,A,solve-negated-implication,18014080,unsat
+1,BA,A,solve-sphere-section,97567667,sat
+1,BA,A,solve-sphere-product,372975361,unsat
+1,BA,A,solve-constant-false,165820,unsat
+1,BA,A,solve-constant-true,12320,sat
+1,BA,A,solve-lower-factor,3270792,sat
+1,BA,A,solve-narrow-gap,8999675,sat
+1,BA,A,solve-random2-0,3211612,unsat
+1,BA,A,solve-random2-1,2583801,sat
+1,BA,A,solve-random2-2,3089472,sat
+1,BA,A,solve-random2-3,3132432,unsat
+1,BA,A,solve-random2-4,1017960,sat
+1,BA,A,solve-random2-5,1094001,sat
+1,BA,A,solve-random2-6,2278451,sat
+1,BA,A,solve-random2-7,1534301,unsat
+1,BA,A,solve-random2-8,1370221,sat
+1,BA,A,solve-random2-9,1023840,sat
+1,BA,A,solve-random2-10,3312282,unsat
+1,BA,A,solve-random2-11,2469292,sat
+1,BA,A,solve-random2-12,6053354,sat
+1,BA,A,solve-random2-13,2403082,sat
+1,BA,A,solve-random2-14,1600011,sat
+1,BA,A,solve-random2-15,58933394,unsat
+1,BA,A,solve-random2-16,3374472,sat
+1,BA,A,solve-random2-17,4213733,sat
+1,BA,A,solve-random2-18,4370992,sat
+1,BA,A,solve-random2-19,3414332,sat
+1,BA,A,solve-random2-20,584550,sat
+1,BA,A,solve-random2-21,1465061,sat
+1,BA,A,solve-random2-22,15046929,unsat
+1,BA,A,solve-random2-23,2144562,sat
+1,BA,A,solve-random3-0,955701,sat
+1,BA,A,solve-random3-1,2435811,unsat
+1,BA,A,solve-random3-2,3698152,sat
+1,BA,A,solve-random3-3,702151,sat
+1,BA,A,solve-random3-4,1036460,sat
+1,BA,A,solve-random3-5,1310411,sat
+1,BA,A,solve-random3-6,26663035,unsat
+1,BA,A,solve-random3-7,414230,unsat
+2,AB,A,projectDense-3,324791,12
+2,AB,A,projectDense-4,1173770,22
+2,AB,A,projectDense-5,22197023,40
+2,AB,A,projectDense-6,1237566950,64
+2,AB,A,qe-Hex.CAD.Operator.collins-circle-parabola-sentence,11220329,ok:Hex.CAD.Operator.collins:[8, 11]
+2,AB,A,qe-Hex.CAD.Operator.collins-sqrt-exists,1160630,ok:Hex.CAD.Operator.collins:[3, 4]
+2,AB,A,qe-Hex.CAD.Operator.collins-inverse-exists,763691,ok:Hex.CAD.Operator.collins:[2, 3]
+2,AB,A,qe-Hex.CAD.Operator.collins-lower-bound,626030,ok:Hex.CAD.Operator.collins:[1, 1]
+2,AB,A,qe-Hex.CAD.Operator.collins-bounded-above,8751736,ok:Hex.CAD.Operator.collins:[6, 28]
+2,AB,A,qe-Hex.CAD.Operator.collins-disc,3010302,ok:Hex.CAD.Operator.collins:[5, 11]
+2,AB,A,qe-Hex.CAD.Operator.collins-circle-parabola,22472522,ok:Hex.CAD.Operator.collins:[11, 59]
+2,AB,A,qe-Hex.CAD.Operator.collins-quadratic-nonneg,4998823,ok:Hex.CAD.Operator.collins:[7, 15]
+2,AB,A,qe-Hex.CAD.Operator.collins-invertible,1208741,ok:Hex.CAD.Operator.collins:[3, 5]
+2,AB,A,qe-Hex.CAD.Operator.collins-negative-root,2009561,ok:Hex.CAD.Operator.collins:[3, 8]
+2,AB,A,qe-Hex.CAD.Operator.collins-kahan-centre,199007178,ok:Hex.CAD.Operator.collins:[23, 189, 543]
+2,AB,A,qe-Hex.CAD.Operator.collins-product-value,2385571,ok:Hex.CAD.Operator.collins:[3, 7, 11]
+2,AB,A,qe-Hex.CAD.Operator.collins-discriminant-witness,5835783,ok:Hex.CAD.Operator.collins:[3, 7, 21]
+2,AB,A,qe-Hex.CAD.Operator.collins-quadratic-root,21129772,ok:Hex.CAD.Operator.collins:[3, 9, 35, 61]
+2,AB,A,qe-Hex.CAD.Operator.collins-davenport-heintz,160853795,ok:Hex.CAD.Operator.collins:[7, 71, 266, 339]
+2,AB,A,qe-Hex.CAD.Operator.mcCallum-circle-parabola-sentence,10671236,ok:Hex.CAD.Operator.mcCallum:[8, 11]
+2,AB,A,qe-Hex.CAD.Operator.mcCallum-sqrt-exists,1143451,ok:Hex.CAD.Operator.mcCallum:[3, 4]
+2,AB,A,qe-Hex.CAD.Operator.mcCallum-inverse-exists,737600,ok:Hex.CAD.Operator.mcCallum:[2, 3]
+2,AB,A,qe-Hex.CAD.Operator.mcCallum-lower-bound,625820,ok:Hex.CAD.Operator.mcCallum:[1, 1]
+2,AB,A,qe-Hex.CAD.Operator.mcCallum-bounded-above,8715347,ok:Hex.CAD.Operator.mcCallum:[6, 28]
+2,AB,A,qe-Hex.CAD.Operator.mcCallum-disc,2953852,ok:Hex.CAD.Operator.mcCallum:[5, 11]
+2,AB,A,qe-Hex.CAD.Operator.mcCallum-circle-parabola,22372542,ok:Hex.CAD.Operator.mcCallum:[11, 59]
+2,AB,A,qe-Hex.CAD.Operator.mcCallum-quadratic-nonneg,4906033,ok:Hex.CAD.Operator.mcCallum:[7, 15]
+2,AB,A,qe-Hex.CAD.Operator.mcCallum-invertible,1258051,ok:Hex.CAD.Operator.mcCallum:[3, 5]
+2,AB,A,qe-Hex.CAD.Operator.mcCallum-negative-root,1939501,ok:Hex.CAD.Operator.mcCallum:[3, 8]
+2,AB,A,qe-Hex.CAD.Operator.mcCallum-kahan-centre,151797857,ok:Hex.CAD.Operator.mcCallum:[15, 141, 455]
+2,AB,A,qe-Hex.CAD.Operator.mcCallum-product-value,3691441,ok:Hex.CAD.Operator.collins:[3, 7, 11]
+2,AB,A,qe-Hex.CAD.Operator.mcCallum-discriminant-witness,5786613,ok:Hex.CAD.Operator.mcCallum:[3, 7, 21]
+2,AB,A,qe-Hex.CAD.Operator.mcCallum-quadratic-root,29962239,ok:Hex.CAD.Operator.collins:[3, 9, 35, 61]
+2,AB,A,qe-Hex.CAD.Operator.mcCallum-davenport-heintz,162221748,ok:Hex.CAD.Operator.mcCallum:[7, 71, 266, 339]
+2,AB,A,qe-Hex.CAD.Operator.lazard-circle-parabola-sentence,10645563,ok:Hex.CAD.Operator.lazard:[8, 11]
+2,AB,A,qe-Hex.CAD.Operator.lazard-sqrt-exists,1156100,ok:Hex.CAD.Operator.lazard:[3, 4]
+2,AB,A,qe-Hex.CAD.Operator.lazard-inverse-exists,744610,ok:Hex.CAD.Operator.lazard:[2, 3]
+2,AB,A,qe-Hex.CAD.Operator.lazard-lower-bound,611331,ok:Hex.CAD.Operator.lazard:[1, 1]
+2,AB,A,qe-Hex.CAD.Operator.lazard-bounded-above,8826693,ok:Hex.CAD.Operator.lazard:[6, 28]
+2,AB,A,qe-Hex.CAD.Operator.lazard-disc,2965181,ok:Hex.CAD.Operator.lazard:[5, 11]
+2,AB,A,qe-Hex.CAD.Operator.lazard-circle-parabola,22622039,ok:Hex.CAD.Operator.lazard:[11, 59]
+2,AB,A,qe-Hex.CAD.Operator.lazard-quadratic-nonneg,3999322,ok:Hex.CAD.Operator.lazard:[5, 13]
+2,AB,A,qe-Hex.CAD.Operator.lazard-invertible,1222791,ok:Hex.CAD.Operator.lazard:[3, 5]
+2,AB,A,qe-Hex.CAD.Operator.lazard-negative-root,2044110,ok:Hex.CAD.Operator.lazard:[3, 8]
+2,AB,A,qe-Hex.CAD.Operator.lazard-kahan-centre,126287334,ok:Hex.CAD.Operator.lazard:[13, 115, 365]
+2,AB,A,qe-Hex.CAD.Operator.lazard-product-value,2668681,ok:Hex.CAD.Operator.lazard:[3, 7, 11]
+2,AB,A,qe-Hex.CAD.Operator.lazard-discriminant-witness,4072011,ok:Hex.CAD.Operator.lazard:[3, 5, 15]
+2,AB,A,qe-Hex.CAD.Operator.lazard-quadratic-root,21595808,ok:Hex.CAD.Operator.lazard:[3, 9, 35, 61]
+2,AB,A,qe-Hex.CAD.Operator.lazard-davenport-heintz,163269857,ok:Hex.CAD.Operator.lazard:[7, 71, 266, 339]
+2,AB,A,solve-square-negative,14008815,unsat
+2,AB,A,solve-sum-squares-negative,8226224,unsat
+2,AB,A,solve-hyperbola-quadrant,9924104,unsat
+2,AB,A,solve-nlsat-example5,11176802,sat
+2,AB,A,solve-circle-parabola,34578183,unsat
+2,AB,A,solve-circle-parabola-model,32117040,sat
+2,AB,A,solve-two-circles,63422533,unsat
+2,AB,A,solve-two-circles-model,9444264,sat
+2,AB,A,solve-kahan-specialization,86158951,unsat
+2,AB,A,solve-kahan-specialization-model,5402582,sat
+2,AB,A,solve-tower4,58053511,unsat
+2,AB,A,solve-tower4-model,16727094,sat
+2,AB,A,solve-tower8,221068199,unsat
+2,AB,A,solve-disjunction,2902610,sat
+2,AB,A,solve-negated-implication,17947946,unsat
+2,AB,A,solve-sphere-section,95580014,sat
+2,AB,A,solve-sphere-product,369347939,unsat
+2,AB,A,solve-constant-false,174010,unsat
+2,AB,A,solve-constant-true,11700,sat
+2,AB,A,solve-lower-factor,3297212,sat
+2,AB,A,solve-narrow-gap,9081543,sat
+2,AB,A,solve-random2-0,3328102,unsat
+2,AB,A,solve-random2-1,2566641,sat
+2,AB,A,solve-random2-2,3068901,sat
+2,AB,A,solve-random2-3,3137661,unsat
+2,AB,A,solve-random2-4,1010991,sat
+2,AB,A,solve-random2-5,1065150,sat
+2,AB,A,solve-random2-6,2234741,sat
+2,AB,A,solve-random2-7,1517361,unsat
+2,AB,A,solve-random2-8,1368620,sat
+2,AB,A,solve-random2-9,1034861,sat
+2,AB,A,solve-random2-10,3313541,unsat
+2,AB,A,solve-random2-11,2438250,sat
+2,AB,A,solve-random2-12,6101232,sat
+2,AB,A,solve-random2-13,2337910,sat
+2,AB,A,solve-random2-14,1582271,sat
+2,AB,A,solve-random2-15,58331001,unsat
+2,AB,A,solve-random2-16,3348470,sat
+2,AB,A,solve-random2-17,4265302,sat
+2,AB,A,solve-random2-18,4332901,sat
+2,AB,A,solve-random2-19,3398982,sat
+2,AB,A,solve-random2-20,583420,sat
+2,AB,A,solve-random2-21,1479821,sat
+2,AB,A,solve-random2-22,14876636,unsat
+2,AB,A,solve-random2-23,2115250,sat
+2,AB,A,solve-random3-0,960211,sat
+2,AB,A,solve-random3-1,2396561,unsat
+2,AB,A,solve-random3-2,3678891,sat
+2,AB,A,solve-random3-3,695481,sat
+2,AB,A,solve-random3-4,1058820,sat
+2,AB,A,solve-random3-5,1320571,sat
+2,AB,A,solve-random3-6,26565127,unsat
+2,AB,A,solve-random3-7,415530,unsat
+2,AB,B,projectDense-3,218880,12
+2,AB,B,projectDense-4,392100,22
+2,AB,B,projectDense-5,1133371,40
+2,AB,B,projectDense-6,2793120,64
+2,AB,B,qe-Hex.CAD.Operator.collins-circle-parabola-sentence,10976164,ok:Hex.CAD.Operator.collins:[8, 11]
+2,AB,B,qe-Hex.CAD.Operator.collins-sqrt-exists,1164270,ok:Hex.CAD.Operator.collins:[3, 4]
+2,AB,B,qe-Hex.CAD.Operator.collins-inverse-exists,745761,ok:Hex.CAD.Operator.collins:[2, 3]
+2,AB,B,qe-Hex.CAD.Operator.collins-lower-bound,619530,ok:Hex.CAD.Operator.collins:[1, 1]
+2,AB,B,qe-Hex.CAD.Operator.collins-bounded-above,8703704,ok:Hex.CAD.Operator.collins:[6, 28]
+2,AB,B,qe-Hex.CAD.Operator.collins-disc,3023301,ok:Hex.CAD.Operator.collins:[5, 11]
+2,AB,B,qe-Hex.CAD.Operator.collins-circle-parabola,22517939,ok:Hex.CAD.Operator.collins:[11, 59]
+2,AB,B,qe-Hex.CAD.Operator.collins-quadratic-nonneg,4954541,ok:Hex.CAD.Operator.collins:[7, 15]
+2,AB,B,qe-Hex.CAD.Operator.collins-invertible,1210370,ok:Hex.CAD.Operator.collins:[3, 5]
+2,AB,B,qe-Hex.CAD.Operator.collins-negative-root,2028431,ok:Hex.CAD.Operator.collins:[3, 8]
+2,AB,B,qe-Hex.CAD.Operator.collins-kahan-centre,198910939,ok:Hex.CAD.Operator.collins:[23, 189, 543]
+2,AB,B,qe-Hex.CAD.Operator.collins-product-value,2521341,ok:Hex.CAD.Operator.collins:[3, 7, 11]
+2,AB,B,qe-Hex.CAD.Operator.collins-discriminant-witness,5754112,ok:Hex.CAD.Operator.collins:[3, 7, 21]
+2,AB,B,qe-Hex.CAD.Operator.collins-quadratic-root,21133587,ok:Hex.CAD.Operator.collins:[3, 9, 35, 61]
+2,AB,B,qe-Hex.CAD.Operator.collins-davenport-heintz,161958868,ok:Hex.CAD.Operator.collins:[7, 71, 266, 339]
+2,AB,B,qe-Hex.CAD.Operator.mcCallum-circle-parabola-sentence,10865034,ok:Hex.CAD.Operator.mcCallum:[8, 11]
+2,AB,B,qe-Hex.CAD.Operator.mcCallum-sqrt-exists,1160030,ok:Hex.CAD.Operator.mcCallum:[3, 4]
+2,AB,B,qe-Hex.CAD.Operator.mcCallum-inverse-exists,739390,ok:Hex.CAD.Operator.mcCallum:[2, 3]
+2,AB,B,qe-Hex.CAD.Operator.mcCallum-lower-bound,611631,ok:Hex.CAD.Operator.mcCallum:[1, 1]
+2,AB,B,qe-Hex.CAD.Operator.mcCallum-bounded-above,8794152,ok:Hex.CAD.Operator.mcCallum:[6, 28]
+2,AB,B,qe-Hex.CAD.Operator.mcCallum-disc,2924611,ok:Hex.CAD.Operator.mcCallum:[5, 11]
+2,AB,B,qe-Hex.CAD.Operator.mcCallum-circle-parabola,22437848,ok:Hex.CAD.Operator.mcCallum:[11, 59]
+2,AB,B,qe-Hex.CAD.Operator.mcCallum-quadratic-nonneg,4999742,ok:Hex.CAD.Operator.mcCallum:[7, 15]
+2,AB,B,qe-Hex.CAD.Operator.mcCallum-invertible,1232801,ok:Hex.CAD.Operator.mcCallum:[3, 5]
+2,AB,B,qe-Hex.CAD.Operator.mcCallum-negative-root,2010800,ok:Hex.CAD.Operator.mcCallum:[3, 8]
+2,AB,B,qe-Hex.CAD.Operator.mcCallum-kahan-centre,151312433,ok:Hex.CAD.Operator.mcCallum:[15, 141, 455]
+2,AB,B,qe-Hex.CAD.Operator.mcCallum-product-value,3709471,ok:Hex.CAD.Operator.collins:[3, 7, 11]
+2,AB,B,qe-Hex.CAD.Operator.mcCallum-discriminant-witness,5745472,ok:Hex.CAD.Operator.mcCallum:[3, 7, 21]
+2,AB,B,qe-Hex.CAD.Operator.mcCallum-quadratic-root,29868482,ok:Hex.CAD.Operator.collins:[3, 9, 35, 61]
+2,AB,B,qe-Hex.CAD.Operator.mcCallum-davenport-heintz,160350026,ok:Hex.CAD.Operator.mcCallum:[7, 71, 266, 339]
+2,AB,B,qe-Hex.CAD.Operator.lazard-circle-parabola-sentence,10616374,ok:Hex.CAD.Operator.lazard:[8, 11]
+2,AB,B,qe-Hex.CAD.Operator.lazard-sqrt-exists,1230531,ok:Hex.CAD.Operator.lazard:[3, 4]
+2,AB,B,qe-Hex.CAD.Operator.lazard-inverse-exists,740690,ok:Hex.CAD.Operator.lazard:[2, 3]
+2,AB,B,qe-Hex.CAD.Operator.lazard-lower-bound,627560,ok:Hex.CAD.Operator.lazard:[1, 1]
+2,AB,B,qe-Hex.CAD.Operator.lazard-bounded-above,8784443,ok:Hex.CAD.Operator.lazard:[6, 28]
+2,AB,B,qe-Hex.CAD.Operator.lazard-disc,2978730,ok:Hex.CAD.Operator.lazard:[5, 11]
+2,AB,B,qe-Hex.CAD.Operator.lazard-circle-parabola,22356988,ok:Hex.CAD.Operator.lazard:[11, 59]
+2,AB,B,qe-Hex.CAD.Operator.lazard-quadratic-nonneg,3972992,ok:Hex.CAD.Operator.lazard:[5, 13]
+2,AB,B,qe-Hex.CAD.Operator.lazard-invertible,1232440,ok:Hex.CAD.Operator.lazard:[3, 5]
+2,AB,B,qe-Hex.CAD.Operator.lazard-negative-root,1975631,ok:Hex.CAD.Operator.lazard:[3, 8]
+2,AB,B,qe-Hex.CAD.Operator.lazard-kahan-centre,125618925,ok:Hex.CAD.Operator.lazard:[13, 115, 365]
+2,AB,B,qe-Hex.CAD.Operator.lazard-product-value,2703351,ok:Hex.CAD.Operator.lazard:[3, 7, 11]
+2,AB,B,qe-Hex.CAD.Operator.lazard-discriminant-witness,4075972,ok:Hex.CAD.Operator.lazard:[3, 5, 15]
+2,AB,B,qe-Hex.CAD.Operator.lazard-quadratic-root,21573986,ok:Hex.CAD.Operator.lazard:[3, 9, 35, 61]
+2,AB,B,qe-Hex.CAD.Operator.lazard-davenport-heintz,161844389,ok:Hex.CAD.Operator.lazard:[7, 71, 266, 339]
+2,AB,B,solve-square-negative,13727793,unsat
+2,AB,B,solve-sum-squares-negative,8124973,unsat
+2,AB,B,solve-hyperbola-quadrant,9962604,unsat
+2,AB,B,solve-nlsat-example5,11119974,sat
+2,AB,B,solve-circle-parabola,34427582,unsat
+2,AB,B,solve-circle-parabola-model,31741642,sat
+2,AB,B,solve-two-circles,63082992,unsat
+2,AB,B,solve-two-circles-model,9244223,sat
+2,AB,B,solve-kahan-specialization,85601930,unsat
+2,AB,B,solve-kahan-specialization-model,5276732,sat
+2,AB,B,solve-tower4,58421800,unsat
+2,AB,B,solve-tower4-model,16689657,sat
+2,AB,B,solve-tower8,222224648,unsat
+2,AB,B,solve-disjunction,2789221,sat
+2,AB,B,solve-negated-implication,18020337,unsat
+2,AB,B,solve-sphere-section,95106273,sat
+2,AB,B,solve-sphere-product,368075250,unsat
+2,AB,B,solve-constant-false,197330,unsat
+2,AB,B,solve-constant-true,11100,sat
+2,AB,B,solve-lower-factor,3229172,sat
+2,AB,B,solve-narrow-gap,8967513,sat
+2,AB,B,solve-random2-0,3179570,unsat
+2,AB,B,solve-random2-1,2557321,sat
+2,AB,B,solve-random2-2,3086001,sat
+2,AB,B,solve-random2-3,3120811,unsat
+2,AB,B,solve-random2-4,1008780,sat
+2,AB,B,solve-random2-5,1052500,sat
+2,AB,B,solve-random2-6,2272001,sat
+2,AB,B,solve-random2-7,1521221,unsat
+2,AB,B,solve-random2-8,1388650,sat
+2,AB,B,solve-random2-9,1015571,sat
+2,AB,B,solve-random2-10,3257621,unsat
+2,AB,B,solve-random2-11,2501581,sat
+2,AB,B,solve-random2-12,5985352,sat
+2,AB,B,solve-random2-13,2358091,sat
+2,AB,B,solve-random2-14,1563891,sat
+2,AB,B,solve-random2-15,58306910,unsat
+2,AB,B,solve-random2-16,3319042,sat
+2,AB,B,solve-random2-17,4161782,sat
+2,AB,B,solve-random2-18,4378851,sat
+2,AB,B,solve-random2-19,3364372,sat
+2,AB,B,solve-random2-20,599130,sat
+2,AB,B,solve-random2-21,1448310,sat
+2,AB,B,solve-random2-22,14919355,unsat
+2,AB,B,solve-random2-23,2164930,sat
+2,AB,B,solve-random3-0,951980,sat
+2,AB,B,solve-random3-1,2375331,unsat
+2,AB,B,solve-random3-2,3686521,sat
+2,AB,B,solve-random3-3,706970,sat
+2,AB,B,solve-random3-4,1043621,sat
+2,AB,B,solve-random3-5,1334660,sat
+2,AB,B,solve-random3-6,26545911,unsat
+2,AB,B,solve-random3-7,435210,unsat
+3,BA,B,projectDense-3,182010,12
+3,BA,B,projectDense-4,390840,22
+3,BA,B,projectDense-5,1108921,40
+3,BA,B,projectDense-6,2794581,64
+3,BA,B,qe-Hex.CAD.Operator.collins-circle-parabola-sentence,11018044,ok:Hex.CAD.Operator.collins:[8, 11]
+3,BA,B,qe-Hex.CAD.Operator.collins-sqrt-exists,1165430,ok:Hex.CAD.Operator.collins:[3, 4]
+3,BA,B,qe-Hex.CAD.Operator.collins-inverse-exists,738821,ok:Hex.CAD.Operator.collins:[2, 3]
+3,BA,B,qe-Hex.CAD.Operator.collins-lower-bound,601820,ok:Hex.CAD.Operator.collins:[1, 1]
+3,BA,B,qe-Hex.CAD.Operator.collins-bounded-above,8706302,ok:Hex.CAD.Operator.collins:[6, 28]
+3,BA,B,qe-Hex.CAD.Operator.collins-disc,3008271,ok:Hex.CAD.Operator.collins:[5, 11]
+3,BA,B,qe-Hex.CAD.Operator.collins-circle-parabola,22604328,ok:Hex.CAD.Operator.collins:[11, 59]
+3,BA,B,qe-Hex.CAD.Operator.collins-quadratic-nonneg,5003552,ok:Hex.CAD.Operator.collins:[7, 15]
+3,BA,B,qe-Hex.CAD.Operator.collins-invertible,1201531,ok:Hex.CAD.Operator.collins:[3, 5]
+3,BA,B,qe-Hex.CAD.Operator.collins-negative-root,1970641,ok:Hex.CAD.Operator.collins:[3, 8]
+3,BA,B,qe-Hex.CAD.Operator.collins-kahan-centre,198884150,ok:Hex.CAD.Operator.collins:[23, 189, 543]
+3,BA,B,qe-Hex.CAD.Operator.collins-product-value,2394281,ok:Hex.CAD.Operator.collins:[3, 7, 11]
+3,BA,B,qe-Hex.CAD.Operator.collins-discriminant-witness,5838461,ok:Hex.CAD.Operator.collins:[3, 7, 21]
+3,BA,B,qe-Hex.CAD.Operator.collins-quadratic-root,21038918,ok:Hex.CAD.Operator.collins:[3, 9, 35, 61]
+3,BA,B,qe-Hex.CAD.Operator.collins-davenport-heintz,160222346,ok:Hex.CAD.Operator.collins:[7, 71, 266, 339]
+3,BA,B,qe-Hex.CAD.Operator.mcCallum-circle-parabola-sentence,10803914,ok:Hex.CAD.Operator.mcCallum:[8, 11]
+3,BA,B,qe-Hex.CAD.Operator.mcCallum-sqrt-exists,1181940,ok:Hex.CAD.Operator.mcCallum:[3, 4]
+3,BA,B,qe-Hex.CAD.Operator.mcCallum-inverse-exists,746920,ok:Hex.CAD.Operator.mcCallum:[2, 3]
+3,BA,B,qe-Hex.CAD.Operator.mcCallum-lower-bound,619021,ok:Hex.CAD.Operator.mcCallum:[1, 1]
+3,BA,B,qe-Hex.CAD.Operator.mcCallum-bounded-above,8776513,ok:Hex.CAD.Operator.mcCallum:[6, 28]
+3,BA,B,qe-Hex.CAD.Operator.mcCallum-disc,2909201,ok:Hex.CAD.Operator.mcCallum:[5, 11]
+3,BA,B,qe-Hex.CAD.Operator.mcCallum-circle-parabola,22341108,ok:Hex.CAD.Operator.mcCallum:[11, 59]
+3,BA,B,qe-Hex.CAD.Operator.mcCallum-quadratic-nonneg,4935131,ok:Hex.CAD.Operator.mcCallum:[7, 15]
+3,BA,B,qe-Hex.CAD.Operator.mcCallum-invertible,1187131,ok:Hex.CAD.Operator.mcCallum:[3, 5]
+3,BA,B,qe-Hex.CAD.Operator.mcCallum-negative-root,2004460,ok:Hex.CAD.Operator.mcCallum:[3, 8]
+3,BA,B,qe-Hex.CAD.Operator.mcCallum-kahan-centre,151952224,ok:Hex.CAD.Operator.mcCallum:[15, 141, 455]
+3,BA,B,qe-Hex.CAD.Operator.mcCallum-product-value,3646162,ok:Hex.CAD.Operator.collins:[3, 7, 11]
+3,BA,B,qe-Hex.CAD.Operator.mcCallum-discriminant-witness,5804092,ok:Hex.CAD.Operator.mcCallum:[3, 7, 21]
+3,BA,B,qe-Hex.CAD.Operator.mcCallum-quadratic-root,29714599,ok:Hex.CAD.Operator.collins:[3, 9, 35, 61]
+3,BA,B,qe-Hex.CAD.Operator.mcCallum-davenport-heintz,160185877,ok:Hex.CAD.Operator.mcCallum:[7, 71, 266, 339]
+3,BA,B,qe-Hex.CAD.Operator.lazard-circle-parabola-sentence,10800403,ok:Hex.CAD.Operator.lazard:[8, 11]
+3,BA,B,qe-Hex.CAD.Operator.lazard-sqrt-exists,1168711,ok:Hex.CAD.Operator.lazard:[3, 4]
+3,BA,B,qe-Hex.CAD.Operator.lazard-inverse-exists,744500,ok:Hex.CAD.Operator.lazard:[2, 3]
+3,BA,B,qe-Hex.CAD.Operator.lazard-lower-bound,618090,ok:Hex.CAD.Operator.lazard:[1, 1]
+3,BA,B,qe-Hex.CAD.Operator.lazard-bounded-above,8756144,ok:Hex.CAD.Operator.lazard:[6, 28]
+3,BA,B,qe-Hex.CAD.Operator.lazard-disc,2904311,ok:Hex.CAD.Operator.lazard:[5, 11]
+3,BA,B,qe-Hex.CAD.Operator.lazard-circle-parabola,22447709,ok:Hex.CAD.Operator.lazard:[11, 59]
+3,BA,B,qe-Hex.CAD.Operator.lazard-quadratic-nonneg,3978831,ok:Hex.CAD.Operator.lazard:[5, 13]
+3,BA,B,qe-Hex.CAD.Operator.lazard-invertible,1203660,ok:Hex.CAD.Operator.lazard:[3, 5]
+3,BA,B,qe-Hex.CAD.Operator.lazard-negative-root,1974431,ok:Hex.CAD.Operator.lazard:[3, 8]
+3,BA,B,qe-Hex.CAD.Operator.lazard-kahan-centre,125722534,ok:Hex.CAD.Operator.lazard:[13, 115, 365]
+3,BA,B,qe-Hex.CAD.Operator.lazard-product-value,2660110,ok:Hex.CAD.Operator.lazard:[3, 7, 11]
+3,BA,B,qe-Hex.CAD.Operator.lazard-discriminant-witness,4061551,ok:Hex.CAD.Operator.lazard:[3, 5, 15]
+3,BA,B,qe-Hex.CAD.Operator.lazard-quadratic-root,21455289,ok:Hex.CAD.Operator.lazard:[3, 9, 35, 61]
+3,BA,B,qe-Hex.CAD.Operator.lazard-davenport-heintz,159956066,ok:Hex.CAD.Operator.lazard:[7, 71, 266, 339]
+3,BA,B,solve-square-negative,13834305,unsat
+3,BA,B,solve-sum-squares-negative,8110423,unsat
+3,BA,B,solve-hyperbola-quadrant,9953014,unsat
+3,BA,B,solve-nlsat-example5,11094133,sat
+3,BA,B,solve-circle-parabola,34253903,unsat
+3,BA,B,solve-circle-parabola-model,31712020,sat
+3,BA,B,solve-two-circles,62843492,unsat
+3,BA,B,solve-two-circles-model,9242084,sat
+3,BA,B,solve-kahan-specialization,85377991,unsat
+3,BA,B,solve-kahan-specialization-model,5274172,sat
+3,BA,B,solve-tower4,57798071,unsat
+3,BA,B,solve-tower4-model,16657004,sat
+3,BA,B,solve-tower8,221358308,unsat
+3,BA,B,solve-disjunction,2732341,sat
+3,BA,B,solve-negated-implication,17899716,unsat
+3,BA,B,solve-sphere-section,95567565,sat
+3,BA,B,solve-sphere-product,367777418,unsat
+3,BA,B,solve-constant-false,163670,unsat
+3,BA,B,solve-constant-true,10380,sat
+3,BA,B,solve-lower-factor,3121171,sat
+3,BA,B,solve-narrow-gap,8973424,sat
+3,BA,B,solve-random2-0,3127661,unsat
+3,BA,B,solve-random2-1,2480211,sat
+3,BA,B,solve-random2-2,3030172,sat
+3,BA,B,solve-random2-3,3070641,unsat
+3,BA,B,solve-random2-4,1017890,sat
+3,BA,B,solve-random2-5,1044711,sat
+3,BA,B,solve-random2-6,2278801,sat
+3,BA,B,solve-random2-7,1484160,unsat
+3,BA,B,solve-random2-8,1352721,sat
+3,BA,B,solve-random2-9,1009370,sat
+3,BA,B,solve-random2-10,3253182,unsat
+3,BA,B,solve-random2-11,2460780,sat
+3,BA,B,solve-random2-12,5935382,sat
+3,BA,B,solve-random2-13,2312481,sat
+3,BA,B,solve-random2-14,1627090,sat
+3,BA,B,solve-random2-15,58175361,unsat
+3,BA,B,solve-random2-16,3366691,sat
+3,BA,B,solve-random2-17,4131041,sat
+3,BA,B,solve-random2-18,4335591,sat
+3,BA,B,solve-random2-19,3368221,sat
+3,BA,B,solve-random2-20,574250,sat
+3,BA,B,solve-random2-21,1436421,sat
+3,BA,B,solve-random2-22,14851856,unsat
+3,BA,B,solve-random2-23,2132081,sat
+3,BA,B,solve-random3-0,945790,sat
+3,BA,B,solve-random3-1,2392961,unsat
+3,BA,B,solve-random3-2,3746902,sat
+3,BA,B,solve-random3-3,699540,sat
+3,BA,B,solve-random3-4,1041350,sat
+3,BA,B,solve-random3-5,1308351,sat
+3,BA,B,solve-random3-6,26343388,unsat
+3,BA,B,solve-random3-7,450390,unsat
+3,BA,A,projectDense-3,313210,12
+3,BA,A,projectDense-4,1148340,22
+3,BA,A,projectDense-5,22148817,40
+3,BA,A,projectDense-6,1221902422,64
+3,BA,A,qe-Hex.CAD.Operator.collins-circle-parabola-sentence,11259693,ok:Hex.CAD.Operator.collins:[8, 11]
+3,BA,A,qe-Hex.CAD.Operator.collins-sqrt-exists,1172900,ok:Hex.CAD.Operator.collins:[3, 4]
+3,BA,A,qe-Hex.CAD.Operator.collins-inverse-exists,759881,ok:Hex.CAD.Operator.collins:[2, 3]
+3,BA,A,qe-Hex.CAD.Operator.collins-lower-bound,624930,ok:Hex.CAD.Operator.collins:[1, 1]
+3,BA,A,qe-Hex.CAD.Operator.collins-bounded-above,8765503,ok:Hex.CAD.Operator.collins:[6, 28]
+3,BA,A,qe-Hex.CAD.Operator.collins-disc,3028932,ok:Hex.CAD.Operator.collins:[5, 11]
+3,BA,A,qe-Hex.CAD.Operator.collins-circle-parabola,22623828,ok:Hex.CAD.Operator.collins:[11, 59]
+3,BA,A,qe-Hex.CAD.Operator.collins-quadratic-nonneg,4966651,ok:Hex.CAD.Operator.collins:[7, 15]
+3,BA,A,qe-Hex.CAD.Operator.collins-invertible,1216680,ok:Hex.CAD.Operator.collins:[3, 5]
+3,BA,A,qe-Hex.CAD.Operator.collins-negative-root,1985841,ok:Hex.CAD.Operator.collins:[3, 8]
+3,BA,A,qe-Hex.CAD.Operator.collins-kahan-centre,198529280,ok:Hex.CAD.Operator.collins:[23, 189, 543]
+3,BA,A,qe-Hex.CAD.Operator.collins-product-value,2393771,ok:Hex.CAD.Operator.collins:[3, 7, 11]
+3,BA,A,qe-Hex.CAD.Operator.collins-discriminant-witness,5814683,ok:Hex.CAD.Operator.collins:[3, 7, 21]
+3,BA,A,qe-Hex.CAD.Operator.collins-quadratic-root,21328968,ok:Hex.CAD.Operator.collins:[3, 9, 35, 61]
+3,BA,A,qe-Hex.CAD.Operator.collins-davenport-heintz,164116437,ok:Hex.CAD.Operator.collins:[7, 71, 266, 339]
+3,BA,A,qe-Hex.CAD.Operator.mcCallum-circle-parabola-sentence,10773044,ok:Hex.CAD.Operator.mcCallum:[8, 11]
+3,BA,A,qe-Hex.CAD.Operator.mcCallum-sqrt-exists,1193720,ok:Hex.CAD.Operator.mcCallum:[3, 4]
+3,BA,A,qe-Hex.CAD.Operator.mcCallum-inverse-exists,745180,ok:Hex.CAD.Operator.mcCallum:[2, 3]
+3,BA,A,qe-Hex.CAD.Operator.mcCallum-lower-bound,615361,ok:Hex.CAD.Operator.mcCallum:[1, 1]
+3,BA,A,qe-Hex.CAD.Operator.mcCallum-bounded-above,8815912,ok:Hex.CAD.Operator.mcCallum:[6, 28]
+3,BA,A,qe-Hex.CAD.Operator.mcCallum-disc,2924031,ok:Hex.CAD.Operator.mcCallum:[5, 11]
+3,BA,A,qe-Hex.CAD.Operator.mcCallum-circle-parabola,22599138,ok:Hex.CAD.Operator.mcCallum:[11, 59]
+3,BA,A,qe-Hex.CAD.Operator.mcCallum-quadratic-nonneg,5000702,ok:Hex.CAD.Operator.mcCallum:[7, 15]
+3,BA,A,qe-Hex.CAD.Operator.mcCallum-invertible,1213860,ok:Hex.CAD.Operator.mcCallum:[3, 5]
+3,BA,A,qe-Hex.CAD.Operator.mcCallum-negative-root,1983721,ok:Hex.CAD.Operator.mcCallum:[3, 8]
+3,BA,A,qe-Hex.CAD.Operator.mcCallum-kahan-centre,153734633,ok:Hex.CAD.Operator.mcCallum:[15, 141, 455]
+3,BA,A,qe-Hex.CAD.Operator.mcCallum-product-value,3732072,ok:Hex.CAD.Operator.collins:[3, 7, 11]
+3,BA,A,qe-Hex.CAD.Operator.mcCallum-discriminant-witness,5796272,ok:Hex.CAD.Operator.mcCallum:[3, 7, 21]
+3,BA,A,qe-Hex.CAD.Operator.mcCallum-quadratic-root,30415121,ok:Hex.CAD.Operator.collins:[3, 9, 35, 61]
+3,BA,A,qe-Hex.CAD.Operator.mcCallum-davenport-heintz,163640628,ok:Hex.CAD.Operator.mcCallum:[7, 71, 266, 339]
+3,BA,A,qe-Hex.CAD.Operator.lazard-circle-parabola-sentence,10833074,ok:Hex.CAD.Operator.lazard:[8, 11]
+3,BA,A,qe-Hex.CAD.Operator.lazard-sqrt-exists,1161331,ok:Hex.CAD.Operator.lazard:[3, 4]
+3,BA,A,qe-Hex.CAD.Operator.lazard-inverse-exists,739060,ok:Hex.CAD.Operator.lazard:[2, 3]
+3,BA,A,qe-Hex.CAD.Operator.lazard-lower-bound,616250,ok:Hex.CAD.Operator.lazard:[1, 1]
+3,BA,A,qe-Hex.CAD.Operator.lazard-bounded-above,8778872,ok:Hex.CAD.Operator.lazard:[6, 28]
+3,BA,A,qe-Hex.CAD.Operator.lazard-disc,2928351,ok:Hex.CAD.Operator.lazard:[5, 11]
+3,BA,A,qe-Hex.CAD.Operator.lazard-circle-parabola,22601049,ok:Hex.CAD.Operator.lazard:[11, 59]
+3,BA,A,qe-Hex.CAD.Operator.lazard-quadratic-nonneg,4044441,ok:Hex.CAD.Operator.lazard:[5, 13]
+3,BA,A,qe-Hex.CAD.Operator.lazard-invertible,1199081,ok:Hex.CAD.Operator.lazard:[3, 5]
+3,BA,A,qe-Hex.CAD.Operator.lazard-negative-root,1989671,ok:Hex.CAD.Operator.lazard:[3, 8]
+3,BA,A,qe-Hex.CAD.Operator.lazard-kahan-centre,127209055,ok:Hex.CAD.Operator.lazard:[13, 115, 365]
+3,BA,A,qe-Hex.CAD.Operator.lazard-product-value,2662131,ok:Hex.CAD.Operator.lazard:[3, 7, 11]
+3,BA,A,qe-Hex.CAD.Operator.lazard-discriminant-witness,4056922,ok:Hex.CAD.Operator.lazard:[3, 5, 15]
+3,BA,A,qe-Hex.CAD.Operator.lazard-quadratic-root,21734785,ok:Hex.CAD.Operator.lazard:[3, 9, 35, 61]
+3,BA,A,qe-Hex.CAD.Operator.lazard-davenport-heintz,164141708,ok:Hex.CAD.Operator.lazard:[7, 71, 266, 339]
+3,BA,A,solve-square-negative,13881635,unsat
+3,BA,A,solve-sum-squares-negative,8284304,unsat
+3,BA,A,solve-hyperbola-quadrant,10034254,unsat
+3,BA,A,solve-nlsat-example5,11293154,sat
+3,BA,A,solve-circle-parabola,34719641,unsat
+3,BA,A,solve-circle-parabola-model,32811682,sat
+3,BA,A,solve-two-circles,63780363,unsat
+3,BA,A,solve-two-circles-model,9528472,sat
+3,BA,A,solve-kahan-specialization,86627302,unsat
+3,BA,A,solve-kahan-specialization-model,5506552,sat
+3,BA,A,solve-tower4,59007201,unsat
+3,BA,A,solve-tower4-model,17190176,sat
+3,BA,A,solve-tower8,224834729,unsat
+3,BA,A,solve-disjunction,2768161,sat
+3,BA,A,solve-negated-implication,18169545,unsat
+3,BA,A,solve-sphere-section,98999157,sat
+3,BA,A,solve-sphere-product,370445119,unsat
+3,BA,A,solve-constant-false,184450,unsat
+3,BA,A,solve-constant-true,10890,sat
+3,BA,A,solve-lower-factor,3247021,sat
+3,BA,A,solve-narrow-gap,9217564,sat
+3,BA,A,solve-random2-0,3273901,unsat
+3,BA,A,solve-random2-1,2540281,sat
+3,BA,A,solve-random2-2,3134372,sat
+3,BA,A,solve-random2-3,3205631,unsat
+3,BA,A,solve-random2-4,1014670,sat
+3,BA,A,solve-random2-5,1061631,sat
+3,BA,A,solve-random2-6,2259071,sat
+3,BA,A,solve-random2-7,1529070,unsat
+3,BA,A,solve-random2-8,1379341,sat
+3,BA,A,solve-random2-9,1041720,sat
+3,BA,A,solve-random2-10,3341851,unsat
+3,BA,A,solve-random2-11,2469651,sat
+3,BA,A,solve-random2-12,6128492,sat
+3,BA,A,solve-random2-13,2342360,sat
+3,BA,A,solve-random2-14,1585531,sat
+3,BA,A,solve-random2-15,58494960,unsat
+3,BA,A,solve-random2-16,3366521,sat
+3,BA,A,solve-random2-17,4236222,sat
+3,BA,A,solve-random2-18,4347091,sat
+3,BA,A,solve-random2-19,3399562,sat
+3,BA,A,solve-random2-20,580410,sat
+3,BA,A,solve-random2-21,1491951,sat
+3,BA,A,solve-random2-22,14845576,unsat
+3,BA,A,solve-random2-23,2170560,sat
+3,BA,A,solve-random3-0,957831,sat
+3,BA,A,solve-random3-1,2421491,unsat
+3,BA,A,solve-random3-2,3686081,sat
+3,BA,A,solve-random3-3,696801,sat
+3,BA,A,solve-random3-4,1067240,sat
+3,BA,A,solve-random3-5,1312411,sat
+3,BA,A,solve-random3-6,26520407,unsat
+3,BA,A,solve-random3-7,422240,unsat
+4,AB,A,projectDense-3,319190,12
+4,AB,A,projectDense-4,1155990,22
+4,AB,A,projectDense-5,22580508,40
+4,AB,A,projectDense-6,1233797735,64
+4,AB,A,qe-Hex.CAD.Operator.collins-circle-parabola-sentence,11138765,ok:Hex.CAD.Operator.collins:[8, 11]
+4,AB,A,qe-Hex.CAD.Operator.collins-sqrt-exists,1211400,ok:Hex.CAD.Operator.collins:[3, 4]
+4,AB,A,qe-Hex.CAD.Operator.collins-inverse-exists,758691,ok:Hex.CAD.Operator.collins:[2, 3]
+4,AB,A,qe-Hex.CAD.Operator.collins-lower-bound,622350,ok:Hex.CAD.Operator.collins:[1, 1]
+4,AB,A,qe-Hex.CAD.Operator.collins-bounded-above,8684543,ok:Hex.CAD.Operator.collins:[6, 28]
+4,AB,A,qe-Hex.CAD.Operator.collins-disc,3041451,ok:Hex.CAD.Operator.collins:[5, 11]
+4,AB,A,qe-Hex.CAD.Operator.collins-circle-parabola,22412797,ok:Hex.CAD.Operator.collins:[11, 59]
+4,AB,A,qe-Hex.CAD.Operator.collins-quadratic-nonneg,5003842,ok:Hex.CAD.Operator.collins:[7, 15]
+4,AB,A,qe-Hex.CAD.Operator.collins-invertible,1200530,ok:Hex.CAD.Operator.collins:[3, 5]
+4,AB,A,qe-Hex.CAD.Operator.collins-negative-root,1986421,ok:Hex.CAD.Operator.collins:[3, 8]
+4,AB,A,qe-Hex.CAD.Operator.collins-kahan-centre,198132271,ok:Hex.CAD.Operator.collins:[23, 189, 543]
+4,AB,A,qe-Hex.CAD.Operator.collins-product-value,2416351,ok:Hex.CAD.Operator.collins:[3, 7, 11]
+4,AB,A,qe-Hex.CAD.Operator.collins-discriminant-witness,5812162,ok:Hex.CAD.Operator.collins:[3, 7, 21]
+4,AB,A,qe-Hex.CAD.Operator.collins-quadratic-root,21213656,ok:Hex.CAD.Operator.collins:[3, 9, 35, 61]
+4,AB,A,qe-Hex.CAD.Operator.collins-davenport-heintz,161650079,ok:Hex.CAD.Operator.collins:[7, 71, 266, 339]
+4,AB,A,qe-Hex.CAD.Operator.mcCallum-circle-parabola-sentence,10604982,ok:Hex.CAD.Operator.mcCallum:[8, 11]
+4,AB,A,qe-Hex.CAD.Operator.mcCallum-sqrt-exists,1155151,ok:Hex.CAD.Operator.mcCallum:[3, 4]
+4,AB,A,qe-Hex.CAD.Operator.mcCallum-inverse-exists,741890,ok:Hex.CAD.Operator.mcCallum:[2, 3]
+4,AB,A,qe-Hex.CAD.Operator.mcCallum-lower-bound,624960,ok:Hex.CAD.Operator.mcCallum:[1, 1]
+4,AB,A,qe-Hex.CAD.Operator.mcCallum-bounded-above,8684963,ok:Hex.CAD.Operator.mcCallum:[6, 28]
+4,AB,A,qe-Hex.CAD.Operator.mcCallum-disc,2963361,ok:Hex.CAD.Operator.mcCallum:[5, 11]
+4,AB,A,qe-Hex.CAD.Operator.mcCallum-circle-parabola,22297409,ok:Hex.CAD.Operator.mcCallum:[11, 59]
+4,AB,A,qe-Hex.CAD.Operator.mcCallum-quadratic-nonneg,4943012,ok:Hex.CAD.Operator.mcCallum:[7, 15]
+4,AB,A,qe-Hex.CAD.Operator.mcCallum-invertible,1182971,ok:Hex.CAD.Operator.mcCallum:[3, 5]
+4,AB,A,qe-Hex.CAD.Operator.mcCallum-negative-root,1968881,ok:Hex.CAD.Operator.mcCallum:[3, 8]
+4,AB,A,qe-Hex.CAD.Operator.mcCallum-kahan-centre,150869181,ok:Hex.CAD.Operator.mcCallum:[15, 141, 455]
+4,AB,A,qe-Hex.CAD.Operator.mcCallum-product-value,3691582,ok:Hex.CAD.Operator.collins:[3, 7, 11]
+4,AB,A,qe-Hex.CAD.Operator.mcCallum-discriminant-witness,5723132,ok:Hex.CAD.Operator.mcCallum:[3, 7, 21]
+4,AB,A,qe-Hex.CAD.Operator.mcCallum-quadratic-root,29694699,ok:Hex.CAD.Operator.collins:[3, 9, 35, 61]
+4,AB,A,qe-Hex.CAD.Operator.mcCallum-davenport-heintz,161506959,ok:Hex.CAD.Operator.mcCallum:[7, 71, 266, 339]
+4,AB,A,qe-Hex.CAD.Operator.lazard-circle-parabola-sentence,10688813,ok:Hex.CAD.Operator.lazard:[8, 11]
+4,AB,A,qe-Hex.CAD.Operator.lazard-sqrt-exists,1180420,ok:Hex.CAD.Operator.lazard:[3, 4]
+4,AB,A,qe-Hex.CAD.Operator.lazard-inverse-exists,741751,ok:Hex.CAD.Operator.lazard:[2, 3]
+4,AB,A,qe-Hex.CAD.Operator.lazard-lower-bound,619090,ok:Hex.CAD.Operator.lazard:[1, 1]
+4,AB,A,qe-Hex.CAD.Operator.lazard-bounded-above,8700222,ok:Hex.CAD.Operator.lazard:[6, 28]
+4,AB,A,qe-Hex.CAD.Operator.lazard-disc,2926331,ok:Hex.CAD.Operator.lazard:[5, 11]
+4,AB,A,qe-Hex.CAD.Operator.lazard-circle-parabola,22310180,ok:Hex.CAD.Operator.lazard:[11, 59]
+4,AB,A,qe-Hex.CAD.Operator.lazard-quadratic-nonneg,4051261,ok:Hex.CAD.Operator.lazard:[5, 13]
+4,AB,A,qe-Hex.CAD.Operator.lazard-invertible,1191621,ok:Hex.CAD.Operator.lazard:[3, 5]
+4,AB,A,qe-Hex.CAD.Operator.lazard-negative-root,1988790,ok:Hex.CAD.Operator.lazard:[3, 8]
+4,AB,A,qe-Hex.CAD.Operator.lazard-kahan-centre,125304915,ok:Hex.CAD.Operator.lazard:[13, 115, 365]
+4,AB,A,qe-Hex.CAD.Operator.lazard-product-value,2662311,ok:Hex.CAD.Operator.lazard:[3, 7, 11]
+4,AB,A,qe-Hex.CAD.Operator.lazard-discriminant-witness,3999061,ok:Hex.CAD.Operator.lazard:[3, 5, 15]
+4,AB,A,qe-Hex.CAD.Operator.lazard-quadratic-root,21485416,ok:Hex.CAD.Operator.lazard:[3, 9, 35, 61]
+4,AB,A,qe-Hex.CAD.Operator.lazard-davenport-heintz,162413497,ok:Hex.CAD.Operator.lazard:[7, 71, 266, 339]
+4,AB,A,solve-square-negative,13935116,unsat
+4,AB,A,solve-sum-squares-negative,8263153,unsat
+4,AB,A,solve-hyperbola-quadrant,10069164,unsat
+4,AB,A,solve-nlsat-example5,11304474,sat
+4,AB,A,solve-circle-parabola,34757052,unsat
+4,AB,A,solve-circle-parabola-model,31818241,sat
+4,AB,A,solve-two-circles,63413832,unsat
+4,AB,A,solve-two-circles-model,9416573,sat
+4,AB,A,solve-kahan-specialization,86236312,unsat
+4,AB,A,solve-kahan-specialization-model,5308542,sat
+4,AB,A,solve-tower4,58171110,unsat
+4,AB,A,solve-tower4-model,16694156,sat
+4,AB,A,solve-tower8,222552648,unsat
+4,AB,A,solve-disjunction,2782340,sat
+4,AB,A,solve-negated-implication,18322015,unsat
+4,AB,A,solve-sphere-section,95930355,sat
+4,AB,A,solve-sphere-product,370653869,unsat
+4,AB,A,solve-constant-false,196470,unsat
+4,AB,A,solve-constant-true,10260,sat
+4,AB,A,solve-lower-factor,3320171,sat
+4,AB,A,solve-narrow-gap,9094294,sat
+4,AB,A,solve-random2-0,3212541,unsat
+4,AB,A,solve-random2-1,2575671,sat
+4,AB,A,solve-random2-2,3170152,sat
+4,AB,A,solve-random2-3,3154951,unsat
+4,AB,A,solve-random2-4,1015910,sat
+4,AB,A,solve-random2-5,1049111,sat
+4,AB,A,solve-random2-6,2309731,sat
+4,AB,A,solve-random2-7,1531260,unsat
+4,AB,A,solve-random2-8,1378271,sat
+4,AB,A,solve-random2-9,1031200,sat
+4,AB,A,solve-random2-10,3270262,unsat
+4,AB,A,solve-random2-11,2460291,sat
+4,AB,A,solve-random2-12,6090361,sat
+4,AB,A,solve-random2-13,2319771,sat
+4,AB,A,solve-random2-14,1623140,sat
+4,AB,A,solve-random2-15,59045271,unsat
+4,AB,A,solve-random2-16,3425751,sat
+4,AB,A,solve-random2-17,4241571,sat
+4,AB,A,solve-random2-18,4440411,sat
+4,AB,A,solve-random2-19,3421972,sat
+4,AB,A,solve-random2-20,589840,sat
+4,AB,A,solve-random2-21,1460951,sat
+4,AB,A,solve-random2-22,15073636,unsat
+4,AB,A,solve-random2-23,2166431,sat
+4,AB,A,solve-random3-0,958600,sat
+4,AB,A,solve-random3-1,2421191,unsat
+4,AB,A,solve-random3-2,3750602,sat
+4,AB,A,solve-random3-3,699620,sat
+4,AB,A,solve-random3-4,1059790,sat
+4,AB,A,solve-random3-5,1356091,sat
+4,AB,A,solve-random3-6,26940168,unsat
+4,AB,A,solve-random3-7,433150,unsat
+4,AB,B,projectDense-3,184460,12
+4,AB,B,projectDense-4,395790,22
+4,AB,B,projectDense-5,1125450,40
+4,AB,B,projectDense-6,2825721,64
+4,AB,B,qe-Hex.CAD.Operator.collins-circle-parabola-sentence,11000513,ok:Hex.CAD.Operator.collins:[8, 11]
+4,AB,B,qe-Hex.CAD.Operator.collins-sqrt-exists,1141260,ok:Hex.CAD.Operator.collins:[3, 4]
+4,AB,B,qe-Hex.CAD.Operator.collins-inverse-exists,740551,ok:Hex.CAD.Operator.collins:[2, 3]
+4,AB,B,qe-Hex.CAD.Operator.collins-lower-bound,604100,ok:Hex.CAD.Operator.collins:[1, 1]
+4,AB,B,qe-Hex.CAD.Operator.collins-bounded-above,8734594,ok:Hex.CAD.Operator.collins:[6, 28]
+4,AB,B,qe-Hex.CAD.Operator.collins-disc,2988961,ok:Hex.CAD.Operator.collins:[5, 11]
+4,AB,B,qe-Hex.CAD.Operator.collins-circle-parabola,22558339,ok:Hex.CAD.Operator.collins:[11, 59]
+4,AB,B,qe-Hex.CAD.Operator.collins-quadratic-nonneg,4987591,ok:Hex.CAD.Operator.collins:[7, 15]
+4,AB,B,qe-Hex.CAD.Operator.collins-invertible,1199341,ok:Hex.CAD.Operator.collins:[3, 5]
+4,AB,B,qe-Hex.CAD.Operator.collins-negative-root,1954430,ok:Hex.CAD.Operator.collins:[3, 8]
+4,AB,B,qe-Hex.CAD.Operator.collins-kahan-centre,198671659,ok:Hex.CAD.Operator.collins:[23, 189, 543]
+4,AB,B,qe-Hex.CAD.Operator.collins-product-value,2377001,ok:Hex.CAD.Operator.collins:[3, 7, 11]
+4,AB,B,qe-Hex.CAD.Operator.collins-discriminant-witness,5790863,ok:Hex.CAD.Operator.collins:[3, 7, 21]
+4,AB,B,qe-Hex.CAD.Operator.collins-quadratic-root,20948977,ok:Hex.CAD.Operator.collins:[3, 9, 35, 61]
+4,AB,B,qe-Hex.CAD.Operator.collins-davenport-heintz,159680077,ok:Hex.CAD.Operator.collins:[7, 71, 266, 339]
+4,AB,B,qe-Hex.CAD.Operator.mcCallum-circle-parabola-sentence,10614364,ok:Hex.CAD.Operator.mcCallum:[8, 11]
+4,AB,B,qe-Hex.CAD.Operator.mcCallum-sqrt-exists,1143940,ok:Hex.CAD.Operator.mcCallum:[3, 4]
+4,AB,B,qe-Hex.CAD.Operator.mcCallum-inverse-exists,737311,ok:Hex.CAD.Operator.mcCallum:[2, 3]
+4,AB,B,qe-Hex.CAD.Operator.mcCallum-lower-bound,609890,ok:Hex.CAD.Operator.mcCallum:[1, 1]
+4,AB,B,qe-Hex.CAD.Operator.mcCallum-bounded-above,8699403,ok:Hex.CAD.Operator.mcCallum:[6, 28]
+4,AB,B,qe-Hex.CAD.Operator.mcCallum-disc,2886170,ok:Hex.CAD.Operator.mcCallum:[5, 11]
+4,AB,B,qe-Hex.CAD.Operator.mcCallum-circle-parabola,22156288,ok:Hex.CAD.Operator.mcCallum:[11, 59]
+4,AB,B,qe-Hex.CAD.Operator.mcCallum-quadratic-nonneg,4887662,ok:Hex.CAD.Operator.mcCallum:[7, 15]
+4,AB,B,qe-Hex.CAD.Operator.mcCallum-invertible,1174890,ok:Hex.CAD.Operator.mcCallum:[3, 5]
+4,AB,B,qe-Hex.CAD.Operator.mcCallum-negative-root,1942771,ok:Hex.CAD.Operator.mcCallum:[3, 8]
+4,AB,B,qe-Hex.CAD.Operator.mcCallum-kahan-centre,151216843,ok:Hex.CAD.Operator.mcCallum:[15, 141, 455]
+4,AB,B,qe-Hex.CAD.Operator.mcCallum-product-value,3641771,ok:Hex.CAD.Operator.collins:[3, 7, 11]
+4,AB,B,qe-Hex.CAD.Operator.mcCallum-discriminant-witness,5789222,ok:Hex.CAD.Operator.mcCallum:[3, 7, 21]
+4,AB,B,qe-Hex.CAD.Operator.mcCallum-quadratic-root,29748912,ok:Hex.CAD.Operator.collins:[3, 9, 35, 61]
+4,AB,B,qe-Hex.CAD.Operator.mcCallum-davenport-heintz,161570686,ok:Hex.CAD.Operator.mcCallum:[7, 71, 266, 339]
+4,AB,B,qe-Hex.CAD.Operator.lazard-circle-parabola-sentence,10697674,ok:Hex.CAD.Operator.lazard:[8, 11]
+4,AB,B,qe-Hex.CAD.Operator.lazard-sqrt-exists,1158631,ok:Hex.CAD.Operator.lazard:[3, 4]
+4,AB,B,qe-Hex.CAD.Operator.lazard-inverse-exists,753920,ok:Hex.CAD.Operator.lazard:[2, 3]
+4,AB,B,qe-Hex.CAD.Operator.lazard-lower-bound,611100,ok:Hex.CAD.Operator.lazard:[1, 1]
+4,AB,B,qe-Hex.CAD.Operator.lazard-bounded-above,8752203,ok:Hex.CAD.Operator.lazard:[6, 28]
+4,AB,B,qe-Hex.CAD.Operator.lazard-disc,2915341,ok:Hex.CAD.Operator.lazard:[5, 11]
+4,AB,B,qe-Hex.CAD.Operator.lazard-circle-parabola,22377207,ok:Hex.CAD.Operator.lazard:[11, 59]
+4,AB,B,qe-Hex.CAD.Operator.lazard-quadratic-nonneg,4005592,ok:Hex.CAD.Operator.lazard:[5, 13]
+4,AB,B,qe-Hex.CAD.Operator.lazard-invertible,1195640,ok:Hex.CAD.Operator.lazard:[3, 5]
+4,AB,B,qe-Hex.CAD.Operator.lazard-negative-root,1981291,ok:Hex.CAD.Operator.lazard:[3, 8]
+4,AB,B,qe-Hex.CAD.Operator.lazard-kahan-centre,125412815,ok:Hex.CAD.Operator.lazard:[13, 115, 365]
+4,AB,B,qe-Hex.CAD.Operator.lazard-product-value,2628651,ok:Hex.CAD.Operator.lazard:[3, 7, 11]
+4,AB,B,qe-Hex.CAD.Operator.lazard-discriminant-witness,4061811,ok:Hex.CAD.Operator.lazard:[3, 5, 15]
+4,AB,B,qe-Hex.CAD.Operator.lazard-quadratic-root,21325418,ok:Hex.CAD.Operator.lazard:[3, 9, 35, 61]
+4,AB,B,qe-Hex.CAD.Operator.lazard-davenport-heintz,161259257,ok:Hex.CAD.Operator.lazard:[7, 71, 266, 339]
+4,AB,B,solve-square-negative,13673575,unsat
+4,AB,B,solve-sum-squares-negative,8093162,unsat
+4,AB,B,solve-hyperbola-quadrant,9931533,unsat
+4,AB,B,solve-nlsat-example5,11120844,sat
+4,AB,B,solve-circle-parabola,34088703,unsat
+4,AB,B,solve-circle-parabola-model,31337951,sat
+4,AB,B,solve-two-circles,62543622,unsat
+4,AB,B,solve-two-circles-model,9216674,sat
+4,AB,B,solve-kahan-specialization,84603108,unsat
+4,AB,B,solve-kahan-specialization-model,5224232,sat
+4,AB,B,solve-tower4,57843500,unsat
+4,AB,B,solve-tower4-model,16808596,sat
+4,AB,B,solve-tower8,221304366,unsat
+4,AB,B,solve-disjunction,2745310,sat
+4,AB,B,solve-negated-implication,17844546,unsat
+4,AB,B,solve-sphere-section,94984842,sat
+4,AB,B,solve-sphere-product,365734454,unsat
+4,AB,B,solve-constant-false,177630,unsat
+4,AB,B,solve-constant-true,11120,sat
+4,AB,B,solve-lower-factor,3234971,sat
+4,AB,B,solve-narrow-gap,8957304,sat
+4,AB,B,solve-random2-0,3106531,unsat
+4,AB,B,solve-random2-1,2468101,sat
+4,AB,B,solve-random2-2,3027211,sat
+4,AB,B,solve-random2-3,3084671,unsat
+4,AB,B,solve-random2-4,1013451,sat
+4,AB,B,solve-random2-5,1064770,sat
+4,AB,B,solve-random2-6,2236871,sat
+4,AB,B,solve-random2-7,1507661,unsat
+4,AB,B,solve-random2-8,1417480,sat
+4,AB,B,solve-random2-9,1007311,sat
+4,AB,B,solve-random2-10,3218710,unsat
+4,AB,B,solve-random2-11,2404881,sat
+4,AB,B,solve-random2-12,5954282,sat
+4,AB,B,solve-random2-13,2306000,sat
+4,AB,B,solve-random2-14,1583181,sat
+4,AB,B,solve-random2-15,58453200,unsat
+4,AB,B,solve-random2-16,3334571,sat
+4,AB,B,solve-random2-17,4193822,sat
+4,AB,B,solve-random2-18,4327101,sat
+4,AB,B,solve-random2-19,3421252,sat
+4,AB,B,solve-random2-20,582810,sat
+4,AB,B,solve-random2-21,1455610,sat
+4,AB,B,solve-random2-22,14807834,unsat
+4,AB,B,solve-random2-23,2160391,sat
+4,AB,B,solve-random3-0,997680,sat
+4,AB,B,solve-random3-1,2378141,unsat
+4,AB,B,solve-random3-2,3685771,sat
+4,AB,B,solve-random3-3,701621,sat
+4,AB,B,solve-random3-4,1059780,sat
+4,AB,B,solve-random3-5,1371421,sat
+4,AB,B,solve-random3-6,26523859,unsat
+4,AB,B,solve-random3-7,424251,unsat
+5,BA,B,projectDense-3,192120,12
+5,BA,B,projectDense-4,385560,22
+5,BA,B,projectDense-5,1134131,40
+5,BA,B,projectDense-6,2792720,64
+5,BA,B,qe-Hex.CAD.Operator.collins-circle-parabola-sentence,10982263,ok:Hex.CAD.Operator.collins:[8, 11]
+5,BA,B,qe-Hex.CAD.Operator.collins-sqrt-exists,1186781,ok:Hex.CAD.Operator.collins:[3, 4]
+5,BA,B,qe-Hex.CAD.Operator.collins-inverse-exists,749860,ok:Hex.CAD.Operator.collins:[2, 3]
+5,BA,B,qe-Hex.CAD.Operator.collins-lower-bound,609230,ok:Hex.CAD.Operator.collins:[1, 1]
+5,BA,B,qe-Hex.CAD.Operator.collins-bounded-above,8749583,ok:Hex.CAD.Operator.collins:[6, 28]
+5,BA,B,qe-Hex.CAD.Operator.collins-disc,3091982,ok:Hex.CAD.Operator.collins:[5, 11]
+5,BA,B,qe-Hex.CAD.Operator.collins-circle-parabola,22623357,ok:Hex.CAD.Operator.collins:[11, 59]
+5,BA,B,qe-Hex.CAD.Operator.collins-quadratic-nonneg,5012071,ok:Hex.CAD.Operator.collins:[7, 15]
+5,BA,B,qe-Hex.CAD.Operator.collins-invertible,1276110,ok:Hex.CAD.Operator.collins:[3, 5]
+5,BA,B,qe-Hex.CAD.Operator.collins-negative-root,1995941,ok:Hex.CAD.Operator.collins:[3, 8]
+5,BA,B,qe-Hex.CAD.Operator.collins-kahan-centre,199986289,ok:Hex.CAD.Operator.collins:[23, 189, 543]
+5,BA,B,qe-Hex.CAD.Operator.collins-product-value,2448111,ok:Hex.CAD.Operator.collins:[3, 7, 11]
+5,BA,B,qe-Hex.CAD.Operator.collins-discriminant-witness,5864372,ok:Hex.CAD.Operator.collins:[3, 7, 21]
+5,BA,B,qe-Hex.CAD.Operator.collins-quadratic-root,21200017,ok:Hex.CAD.Operator.collins:[3, 9, 35, 61]
+5,BA,B,qe-Hex.CAD.Operator.collins-davenport-heintz,162034755,ok:Hex.CAD.Operator.collins:[7, 71, 266, 339]
+5,BA,B,qe-Hex.CAD.Operator.mcCallum-circle-parabola-sentence,10888785,ok:Hex.CAD.Operator.mcCallum:[8, 11]
+5,BA,B,qe-Hex.CAD.Operator.mcCallum-sqrt-exists,1205850,ok:Hex.CAD.Operator.mcCallum:[3, 4]
+5,BA,B,qe-Hex.CAD.Operator.mcCallum-inverse-exists,759150,ok:Hex.CAD.Operator.mcCallum:[2, 3]
+5,BA,B,qe-Hex.CAD.Operator.mcCallum-lower-bound,633591,ok:Hex.CAD.Operator.mcCallum:[1, 1]
+5,BA,B,qe-Hex.CAD.Operator.mcCallum-bounded-above,8799532,ok:Hex.CAD.Operator.mcCallum:[6, 28]
+5,BA,B,qe-Hex.CAD.Operator.mcCallum-disc,2946591,ok:Hex.CAD.Operator.mcCallum:[5, 11]
+5,BA,B,qe-Hex.CAD.Operator.mcCallum-circle-parabola,22611427,ok:Hex.CAD.Operator.mcCallum:[11, 59]
+5,BA,B,qe-Hex.CAD.Operator.mcCallum-quadratic-nonneg,4995882,ok:Hex.CAD.Operator.mcCallum:[7, 15]
+5,BA,B,qe-Hex.CAD.Operator.mcCallum-invertible,1197690,ok:Hex.CAD.Operator.mcCallum:[3, 5]
+5,BA,B,qe-Hex.CAD.Operator.mcCallum-negative-root,2033391,ok:Hex.CAD.Operator.mcCallum:[3, 8]
+5,BA,B,qe-Hex.CAD.Operator.mcCallum-kahan-centre,152619002,ok:Hex.CAD.Operator.mcCallum:[15, 141, 455]
+5,BA,B,qe-Hex.CAD.Operator.mcCallum-product-value,3703681,ok:Hex.CAD.Operator.collins:[3, 7, 11]
+5,BA,B,qe-Hex.CAD.Operator.mcCallum-discriminant-witness,5831771,ok:Hex.CAD.Operator.mcCallum:[3, 7, 21]
+5,BA,B,qe-Hex.CAD.Operator.mcCallum-quadratic-root,29945291,ok:Hex.CAD.Operator.collins:[3, 9, 35, 61]
+5,BA,B,qe-Hex.CAD.Operator.mcCallum-davenport-heintz,162285714,ok:Hex.CAD.Operator.mcCallum:[7, 71, 266, 339]
+5,BA,B,qe-Hex.CAD.Operator.lazard-circle-parabola-sentence,10867364,ok:Hex.CAD.Operator.lazard:[8, 11]
+5,BA,B,qe-Hex.CAD.Operator.lazard-sqrt-exists,1179171,ok:Hex.CAD.Operator.lazard:[3, 4]
+5,BA,B,qe-Hex.CAD.Operator.lazard-inverse-exists,762520,ok:Hex.CAD.Operator.lazard:[2, 3]
+5,BA,B,qe-Hex.CAD.Operator.lazard-lower-bound,636060,ok:Hex.CAD.Operator.lazard:[1, 1]
+5,BA,B,qe-Hex.CAD.Operator.lazard-bounded-above,8848994,ok:Hex.CAD.Operator.lazard:[6, 28]
+5,BA,B,qe-Hex.CAD.Operator.lazard-disc,2995501,ok:Hex.CAD.Operator.lazard:[5, 11]
+5,BA,B,qe-Hex.CAD.Operator.lazard-circle-parabola,22529976,ok:Hex.CAD.Operator.lazard:[11, 59]
+5,BA,B,qe-Hex.CAD.Operator.lazard-quadratic-nonneg,4022892,ok:Hex.CAD.Operator.lazard:[5, 13]
+5,BA,B,qe-Hex.CAD.Operator.lazard-invertible,1224620,ok:Hex.CAD.Operator.lazard:[3, 5]
+5,BA,B,qe-Hex.CAD.Operator.lazard-negative-root,2036651,ok:Hex.CAD.Operator.lazard:[3, 8]
+5,BA,B,qe-Hex.CAD.Operator.lazard-kahan-centre,125597502,ok:Hex.CAD.Operator.lazard:[13, 115, 365]
+5,BA,B,qe-Hex.CAD.Operator.lazard-product-value,2675001,ok:Hex.CAD.Operator.lazard:[3, 7, 11]
+5,BA,B,qe-Hex.CAD.Operator.lazard-discriminant-witness,4121771,ok:Hex.CAD.Operator.lazard:[3, 5, 15]
+5,BA,B,qe-Hex.CAD.Operator.lazard-quadratic-root,21500629,ok:Hex.CAD.Operator.lazard:[3, 9, 35, 61]
+5,BA,B,qe-Hex.CAD.Operator.lazard-davenport-heintz,162698944,ok:Hex.CAD.Operator.lazard:[7, 71, 266, 339]
+5,BA,B,solve-square-negative,13769585,unsat
+5,BA,B,solve-sum-squares-negative,8159254,unsat
+5,BA,B,solve-hyperbola-quadrant,10016884,unsat
+5,BA,B,solve-nlsat-example5,11158893,sat
+5,BA,B,solve-circle-parabola,34668731,unsat
+5,BA,B,solve-circle-parabola-model,32114181,sat
+5,BA,B,solve-two-circles,63200363,unsat
+5,BA,B,solve-two-circles-model,9285682,sat
+5,BA,B,solve-kahan-specialization,85709889,unsat
+5,BA,B,solve-kahan-specialization-model,5324922,sat
+5,BA,B,solve-tower4,58399939,unsat
+5,BA,B,solve-tower4-model,16697537,sat
+5,BA,B,solve-tower8,222035094,unsat
+5,BA,B,solve-disjunction,2778531,sat
+5,BA,B,solve-negated-implication,17986827,unsat
+5,BA,B,solve-sphere-section,95450781,sat
+5,BA,B,solve-sphere-product,368081675,unsat
+5,BA,B,solve-constant-false,209081,unsat
+5,BA,B,solve-constant-true,11340,sat
+5,BA,B,solve-lower-factor,3236941,sat
+5,BA,B,solve-narrow-gap,9032563,sat
+5,BA,B,solve-random2-0,3234660,unsat
+5,BA,B,solve-random2-1,2598091,sat
+5,BA,B,solve-random2-2,3058971,sat
+5,BA,B,solve-random2-3,3089661,unsat
+5,BA,B,solve-random2-4,1025030,sat
+5,BA,B,solve-random2-5,1037780,sat
+5,BA,B,solve-random2-6,2313741,sat
+5,BA,B,solve-random2-7,1513711,unsat
+5,BA,B,solve-random2-8,1364300,sat
+5,BA,B,solve-random2-9,1048101,sat
+5,BA,B,solve-random2-10,3253871,unsat
+5,BA,B,solve-random2-11,2488871,sat
+5,BA,B,solve-random2-12,6033502,sat
+5,BA,B,solve-random2-13,2363291,sat
+5,BA,B,solve-random2-14,1599151,sat
+5,BA,B,solve-random2-15,58549519,unsat
+5,BA,B,solve-random2-16,3320511,sat
+5,BA,B,solve-random2-17,4165621,sat
+5,BA,B,solve-random2-18,4399351,sat
+5,BA,B,solve-random2-19,3385042,sat
+5,BA,B,solve-random2-20,580560,sat
+5,BA,B,solve-random2-21,1463931,sat
+5,BA,B,solve-random2-22,14988196,unsat
+5,BA,B,solve-random2-23,2154701,sat
+5,BA,B,solve-random3-0,956900,sat
+5,BA,B,solve-random3-1,2386971,unsat
+5,BA,B,solve-random3-2,3688601,sat
+5,BA,B,solve-random3-3,697280,sat
+5,BA,B,solve-random3-4,1036301,sat
+5,BA,B,solve-random3-5,1316500,sat
+5,BA,B,solve-random3-6,26636658,unsat
+5,BA,B,solve-random3-7,427400,unsat
+5,BA,A,projectDense-3,316240,12
+5,BA,A,projectDense-4,1157780,22
+5,BA,A,projectDense-5,22163348,40
+5,BA,A,projectDense-6,1221686866,64
+5,BA,A,qe-Hex.CAD.Operator.collins-circle-parabola-sentence,11206662,ok:Hex.CAD.Operator.collins:[8, 11]
+5,BA,A,qe-Hex.CAD.Operator.collins-sqrt-exists,1170101,ok:Hex.CAD.Operator.collins:[3, 4]
+5,BA,A,qe-Hex.CAD.Operator.collins-inverse-exists,749690,ok:Hex.CAD.Operator.collins:[2, 3]
+5,BA,A,qe-Hex.CAD.Operator.collins-lower-bound,619300,ok:Hex.CAD.Operator.collins:[1, 1]
+5,BA,A,qe-Hex.CAD.Operator.collins-bounded-above,8837673,ok:Hex.CAD.Operator.collins:[6, 28]
+5,BA,A,qe-Hex.CAD.Operator.collins-disc,3061411,ok:Hex.CAD.Operator.collins:[5, 11]
+5,BA,A,qe-Hex.CAD.Operator.collins-circle-parabola,22693898,ok:Hex.CAD.Operator.collins:[11, 59]
+5,BA,A,qe-Hex.CAD.Operator.collins-quadratic-nonneg,4967091,ok:Hex.CAD.Operator.collins:[7, 15]
+5,BA,A,qe-Hex.CAD.Operator.collins-invertible,1215050,ok:Hex.CAD.Operator.collins:[3, 5]
+5,BA,A,qe-Hex.CAD.Operator.collins-negative-root,1991051,ok:Hex.CAD.Operator.collins:[3, 8]
+5,BA,A,qe-Hex.CAD.Operator.collins-kahan-centre,202604139,ok:Hex.CAD.Operator.collins:[23, 189, 543]
+5,BA,A,qe-Hex.CAD.Operator.collins-product-value,2470671,ok:Hex.CAD.Operator.collins:[3, 7, 11]
+5,BA,A,qe-Hex.CAD.Operator.collins-discriminant-witness,5918632,ok:Hex.CAD.Operator.collins:[3, 7, 21]
+5,BA,A,qe-Hex.CAD.Operator.collins-quadratic-root,21412157,ok:Hex.CAD.Operator.collins:[3, 9, 35, 61]
+5,BA,A,qe-Hex.CAD.Operator.collins-davenport-heintz,165273736,ok:Hex.CAD.Operator.collins:[7, 71, 266, 339]
+5,BA,A,qe-Hex.CAD.Operator.mcCallum-circle-parabola-sentence,10785503,ok:Hex.CAD.Operator.mcCallum:[8, 11]
+5,BA,A,qe-Hex.CAD.Operator.mcCallum-sqrt-exists,1151251,ok:Hex.CAD.Operator.mcCallum:[3, 4]
+5,BA,A,qe-Hex.CAD.Operator.mcCallum-inverse-exists,750690,ok:Hex.CAD.Operator.mcCallum:[2, 3]
+5,BA,A,qe-Hex.CAD.Operator.mcCallum-lower-bound,655080,ok:Hex.CAD.Operator.mcCallum:[1, 1]
+5,BA,A,qe-Hex.CAD.Operator.mcCallum-bounded-above,8772822,ok:Hex.CAD.Operator.mcCallum:[6, 28]
+5,BA,A,qe-Hex.CAD.Operator.mcCallum-disc,2952681,ok:Hex.CAD.Operator.mcCallum:[5, 11]
+5,BA,A,qe-Hex.CAD.Operator.mcCallum-circle-parabola,22597259,ok:Hex.CAD.Operator.mcCallum:[11, 59]
+5,BA,A,qe-Hex.CAD.Operator.mcCallum-quadratic-nonneg,4963442,ok:Hex.CAD.Operator.mcCallum:[7, 15]
+5,BA,A,qe-Hex.CAD.Operator.mcCallum-invertible,1247990,ok:Hex.CAD.Operator.mcCallum:[3, 5]
+5,BA,A,qe-Hex.CAD.Operator.mcCallum-negative-root,2021910,ok:Hex.CAD.Operator.mcCallum:[3, 8]
+5,BA,A,qe-Hex.CAD.Operator.mcCallum-kahan-centre,153355181,ok:Hex.CAD.Operator.mcCallum:[15, 141, 455]
+5,BA,A,qe-Hex.CAD.Operator.mcCallum-product-value,3738311,ok:Hex.CAD.Operator.collins:[3, 7, 11]
+5,BA,A,qe-Hex.CAD.Operator.mcCallum-discriminant-witness,5803043,ok:Hex.CAD.Operator.mcCallum:[3, 7, 21]
+5,BA,A,qe-Hex.CAD.Operator.mcCallum-quadratic-root,30359631,ok:Hex.CAD.Operator.collins:[3, 9, 35, 61]
+5,BA,A,qe-Hex.CAD.Operator.mcCallum-davenport-heintz,165579986,ok:Hex.CAD.Operator.mcCallum:[7, 71, 266, 339]
+5,BA,A,qe-Hex.CAD.Operator.lazard-circle-parabola-sentence,10819864,ok:Hex.CAD.Operator.lazard:[8, 11]
+5,BA,A,qe-Hex.CAD.Operator.lazard-sqrt-exists,1166630,ok:Hex.CAD.Operator.lazard:[3, 4]
+5,BA,A,qe-Hex.CAD.Operator.lazard-inverse-exists,753331,ok:Hex.CAD.Operator.lazard:[2, 3]
+5,BA,A,qe-Hex.CAD.Operator.lazard-lower-bound,618880,ok:Hex.CAD.Operator.lazard:[1, 1]
+5,BA,A,qe-Hex.CAD.Operator.lazard-bounded-above,8826043,ok:Hex.CAD.Operator.lazard:[6, 28]
+5,BA,A,qe-Hex.CAD.Operator.lazard-disc,2934761,ok:Hex.CAD.Operator.lazard:[5, 11]
+5,BA,A,qe-Hex.CAD.Operator.lazard-circle-parabola,22659297,ok:Hex.CAD.Operator.lazard:[11, 59]
+5,BA,A,qe-Hex.CAD.Operator.lazard-quadratic-nonneg,3993792,ok:Hex.CAD.Operator.lazard:[5, 13]
+5,BA,A,qe-Hex.CAD.Operator.lazard-invertible,1204040,ok:Hex.CAD.Operator.lazard:[3, 5]
+5,BA,A,qe-Hex.CAD.Operator.lazard-negative-root,1993491,ok:Hex.CAD.Operator.lazard:[3, 8]
+5,BA,A,qe-Hex.CAD.Operator.lazard-kahan-centre,126976692,ok:Hex.CAD.Operator.lazard:[13, 115, 365]
+5,BA,A,qe-Hex.CAD.Operator.lazard-product-value,2670721,ok:Hex.CAD.Operator.lazard:[3, 7, 11]
+5,BA,A,qe-Hex.CAD.Operator.lazard-discriminant-witness,4092832,ok:Hex.CAD.Operator.lazard:[3, 5, 15]
+5,BA,A,qe-Hex.CAD.Operator.lazard-quadratic-root,21789818,ok:Hex.CAD.Operator.lazard:[3, 9, 35, 61]
+5,BA,A,qe-Hex.CAD.Operator.lazard-davenport-heintz,164818445,ok:Hex.CAD.Operator.lazard:[7, 71, 266, 339]
+5,BA,A,solve-square-negative,14159285,unsat
+5,BA,A,solve-sum-squares-negative,8369873,unsat
+5,BA,A,solve-hyperbola-quadrant,10101422,unsat
+5,BA,A,solve-nlsat-example5,11309335,sat
+5,BA,A,solve-circle-parabola,34847451,unsat
+5,BA,A,solve-circle-parabola-model,32831333,sat
+5,BA,A,solve-two-circles,63797790,unsat
+5,BA,A,solve-two-circles-model,9477784,sat
+5,BA,A,solve-kahan-specialization,86381359,unsat
+5,BA,A,solve-kahan-specialization-model,5536852,sat
+5,BA,A,solve-tower4,58699520,unsat
+5,BA,A,solve-tower4-model,17255516,sat
+5,BA,A,solve-tower8,223745557,unsat
+5,BA,A,solve-disjunction,2783241,sat
+5,BA,A,solve-negated-implication,18080855,unsat
+5,BA,A,solve-sphere-section,97739792,sat
+5,BA,A,solve-sphere-product,372598617,unsat
+5,BA,A,solve-constant-false,197500,unsat
+5,BA,A,solve-constant-true,11620,sat
+5,BA,A,solve-lower-factor,3303181,sat
+5,BA,A,solve-narrow-gap,9098724,sat
+5,BA,A,solve-random2-0,3312571,unsat
+5,BA,A,solve-random2-1,2573711,sat
+5,BA,A,solve-random2-2,3143922,sat
+5,BA,A,solve-random2-3,3215991,unsat
+5,BA,A,solve-random2-4,1039350,sat
+5,BA,A,solve-random2-5,1055630,sat
+5,BA,A,solve-random2-6,2249131,sat
+5,BA,A,solve-random2-7,1552020,unsat
+5,BA,A,solve-random2-8,1388841,sat
+5,BA,A,solve-random2-9,1034550,sat
+5,BA,A,solve-random2-10,3349071,unsat
+5,BA,A,solve-random2-11,2452360,sat
+5,BA,A,solve-random2-12,6144492,sat
+5,BA,A,solve-random2-13,2344521,sat
+5,BA,A,solve-random2-14,1584211,sat
+5,BA,A,solve-random2-15,58971410,unsat
+5,BA,A,solve-random2-16,3382732,sat
+5,BA,A,solve-random2-17,4281402,sat
+5,BA,A,solve-random2-18,4367461,sat
+5,BA,A,solve-random2-19,3412032,sat
+5,BA,A,solve-random2-20,619380,sat
+5,BA,A,solve-random2-21,1467000,sat
+5,BA,A,solve-random2-22,14989674,unsat
+5,BA,A,solve-random2-23,2178161,sat
+5,BA,A,solve-random3-0,1007160,sat
+5,BA,A,solve-random3-1,2433351,unsat
+5,BA,A,solve-random3-2,3738361,sat
+5,BA,A,solve-random3-3,717491,sat
+5,BA,A,solve-random3-4,1045970,sat
+5,BA,A,solve-random3-5,1332871,sat
+5,BA,A,solve-random3-6,26825918,unsat
+5,BA,A,solve-random3-7,416380,unsat

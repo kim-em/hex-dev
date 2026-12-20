@@ -1,0 +1,39 @@
+kahan-centre op=collins used=Hex.CAD.Operator.collins ms=192 projection=[15, 5, 2] cells=[23, 189, 543] total=755 free=23 augmented=false atoms=2
+  rss=78572kB wall=0.23s
+  rc=0 (kahan-centre collins)
+kahan-centre op=mcCallum used=Hex.CAD.Operator.mcCallum ms=148 projection=[9, 5, 2] cells=[15, 141, 455] total=611 free=15 augmented=false atoms=2
+  rss=78744kB wall=0.19s
+  rc=0 (kahan-centre mcCallum)
+kahan-centre op=lazard used=Hex.CAD.Operator.lazard ms=124 projection=[8, 5, 2] cells=[13, 115, 365] total=493 free=13 augmented=false atoms=2
+  rss=76304kB wall=0.16s
+  rc=0 (kahan-centre lazard)
+kahan-axis op=mcCallum used=Hex.CAD.Operator.mcCallum ms=2139 projection=[8, 7, 5, 2] cells=[15, 189, 1253, 4458] total=5915 free=189 augmented=false atoms=5
+  rss=79416kB wall=2.18s
+  rc=0 (kahan-axis mcCallum)
+kahan-axis op=lazard used=Hex.CAD.Operator.lazard ms=1817 projection=[8, 6, 5, 2] cells=[15, 167, 1063, 3654] total=4899 free=167 augmented=false atoms=5
+  rss=78524kB wall=1.92s
+  rc=0 (kahan-axis lazard)
+kahan-axis op=collins proj-ms=19 projection=[26, 13, 5, 2]
+  rss=71620kB wall=0.13s
+  rc=0 (kahan-axis collins proj)
+Command exited with non-zero status 124
+  rss=259780kB wall=1800.00s
+  rc=124 (kahan-axis collins)
+phi-2 op=collins used=Hex.CAD.Operator.collins ms=2825 projection=[9, 8, 9, 6, 6, 5, 3] cells=[7, 71, 440, 548, 855, 4041, 3630] total=9592 free=7 augmented=false atoms=2
+  rss=76004kB wall=2.90s
+  rc=0 (phi-2 collins)
+phi-2 op=mcCallum used=Hex.CAD.Operator.mcCallum ms=2832 projection=[9, 8, 9, 6, 6, 5, 3] cells=[7, 71, 440, 548, 855, 4041, 3630] total=9592 free=7 augmented=false atoms=2
+  rss=77684kB wall=2.87s
+  rc=0 (phi-2 mcCallum)
+phi-2 op=lazard used=Hex.CAD.Operator.lazard ms=2856 projection=[9, 8, 9, 6, 6, 5, 3] cells=[7, 71, 440, 548, 855, 4041, 3630] total=9592 free=7 augmented=false atoms=2
+  rss=79036kB wall=2.89s
+  rc=0 (phi-2 lazard)
+Command exited with non-zero status 124
+  rss=2129112kB wall=1800.03s
+  rc=124 (phi-3 lazard proj)
+Command exited with non-zero status 124
+  rss=708792kB wall=1800.01s
+  rc=124 (phi-3 collins proj)
+Command exited with non-zero status 124
+  rss=2130540kB wall=1800.02s
+  rc=124 (phi-3 lazard)

@@ -345,7 +345,7 @@ run = subprocess.run(
 actual = []
 continuation = False
 for line in (run.stdout + run.stderr).splitlines():
-    match = re.match(r"info: HexRealClosure/Tests\.lean:\d+:0: (.*)", line)
+    match = re.match(r"info: conformance/HexRealClosure/Tests\.lean:\d+:0: (.*)", line)
     if match:
         actual.append(match.group(1))
         continuation = True

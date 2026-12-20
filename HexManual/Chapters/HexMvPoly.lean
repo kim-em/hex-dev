@@ -72,8 +72,8 @@ needed by leading-term and reduction algorithms.
 tag := "hex-mv-poly-type"
 %%%
 
-{name}`Hex.MvPoly` bundles an ordered tree map with the invariant that no
-stored coefficient is zero. Duplicate terms are combined and
+{name}`Hex.MvPoly` bundles an array of terms, strictly increasing in the
+monomial order, with the invariant that no stored coefficient is zero. Duplicate terms are combined and
 cancellations are deleted, leaving one representation for each
 polynomial.
 
@@ -98,11 +98,10 @@ through the following API:
 
 {docstring Hex.MvPoly.termCount}
 
-The reusable map machinery is kept below the polynomial layer in
-`HexBasic/ExtTreeMap.lean`. Its deletion-capable merge API is independent
-of coefficient types and polynomial policy, making that file a candidate
-for later upstreaming. `HexMvPoly` supplies only the coefficient
-combination and zero-elision rules.
+The strictly sorted term-list algorithms (lookup, insertion, merge, and
+sort-and-combine) and their laws live in `HexMvPoly/Terms.lean`. The
+operations are stated through them on the array's term list, so each law
+is proved once.
 
 # Arithmetic and correctness
 %%%
@@ -252,7 +251,7 @@ tag := "hex-mv-poly-cross-references"
 
 * {ref "hex-poly"}[`HexPoly`] supplies the dense polynomial used by the
   recursive view.
-* `HexBasic/ExtTreeMap.lean` contains the reusable ordered-map algorithms
-  used by sparse addition and canonicalization.
+* `HexMvPoly/Terms.lean` contains the sorted term-list algorithms used by
+  sparse addition and canonicalization.
 * `HexMvPolyTheory` is the proof boundary: it imports Mathlib, while
   `HexMvPoly` and its executable consumers do not.

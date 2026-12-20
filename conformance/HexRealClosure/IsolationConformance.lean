@@ -14,6 +14,15 @@ public import HexOrderedFn.Infinitesimal
 
 public section
 
+/-!
+Emitter for the `real_closure_isolation` oracle (`hexrealclosure_isolation_conformance`): root
+isolation and its assembly over the rationals and infinitesimal stages.
+
+The oracle does not replay the emitted certificate graphs; independent replay is tracked with
+`certify` and `Replay.check` in `reports/deferrals/HexRealClosure.md`
+([#10378](https://github.com/kim-em/hex-dev/issues/10378)).
+-/
+
 open Hex Hex.RealClosure Hex.RealClosure.Isolation
 open Hex.SignDet.Codec (Json)
 
@@ -48,8 +57,18 @@ private def emit {E : Type} [Zero E] [DecidableEq E] [One E] [Add E] [Sub E]
             ("cells", .arr (frontier.cells.toArray.map fun cell => object [
               ("lower", encode cell.lower), ("upper", encode cell.upper),
               ("count", Json.of cell.count)]))]
-      object [("route", route), ("points", .arr (completion.roots.points.toArray.map encode)),
-        ("descriptors", .arr (completion.roots.descriptors.toArray.map fun d => object [
+      let points := completion.roots.roots.filterMap fun
+        | .point x => some x
+        | .selected _ => none
+      let descriptors := completion.roots.roots.filterMap fun
+        | .point _ => none
+        | .selected d => some d
+      let order := completion.roots.roots.map fun
+        | .point _ => (.string "point" : Json)
+        | .selected _ => (.string "selected" : Json)
+      object [("route", route), ("order", .arr order.toArray),
+        ("points", .arr (points.toArray.map encode)),
+        ("descriptors", .arr (descriptors.toArray.map fun d => object [
           ("context", Json.of d.raw.context),
           ("head", .arr (d.raw.head.toArray.map encode)),
           ("lower", SignDet.Codec.endpoint ⟨encode, fun _ => .error "encode only"⟩ d.raw.lower),
@@ -71,6 +90,7 @@ private def emitAssembly {E : Type} [Zero E] [DecidableEq E] [One E] [Add E]
   let output := match Roots.roots? sign context p with
     | .error error => object [("error", .string (reprStr error))]
     | .ok .all => object [("kind", .string "all")]
+    | .ok (.error error) => object [("error", .string (reprStr error))]
     | .ok (.finite entries) => object [("kind", .string "finite"),
         ("entries", .arr (entries.toArray.map fun entry =>
           let root := match entry.root with
@@ -143,7 +163,7 @@ def main : IO Unit := do
   emitRat "four roots" ((x * x - 2) * (x * x - 3))
   let epsilon : RationalFn Rat := RationalFn.X
   let sign := OrderedFn.Infinitesimal.sign Sturm.orderSign
-  emit "whole-line inverse infinitesimal" 1 sign fraction (DensePoly.ofCoeffs #[-epsilon⁻¹, 1])
+  emit "whole-line inverse infinitesimal" 1 sign fraction (DensePoly.ofCoeffs #[-1, epsilon])
   emit "inseparable by rational bisection" 1 sign fraction
     (DensePoly.ofCoeffs #[-epsilon, 1] * DensePoly.ofCoeffs #[-(2 * epsilon), 1])
   emitAssemblyRat "assembly zero" 0
@@ -181,3 +201,5 @@ def main : IO Unit := do
   emitAssemblyRat "assembly nonzero cut point" (cutFactor * cutFactor)
   emitCollection
   Hex.RealClosure.NestedReplay.emit
+  -- Every dyadic candidate rejects `X - 1/ε`; the height candidate `2 + 1/ε` passes.
+  emit "height inverse infinitesimal" 1 sign fraction (DensePoly.ofCoeffs #[-epsilon⁻¹, 1])

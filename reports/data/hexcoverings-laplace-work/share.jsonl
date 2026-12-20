@@ -1,0 +1,4 @@
+{"case":"kahan-centre","copies":1,"kernel_ns":6477132590,"level":0,"nodes":1802}
+{"case":"kahan-centre","copies":2,"kernel_ns":6097914137,"level":0,"nodes":1802}
+{"case":"davenport-heintz","copies":1,"kernel_ns":330426504,"level":1,"nodes":166}
+{"case":"davenport-heintz","copies":2,"kernel_ns":355797030,"level":1,"nodes":166}

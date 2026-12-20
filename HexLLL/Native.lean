@@ -560,6 +560,99 @@ def lllNative (b : Matrix Int n m) (δ : Rat := 3/4)
 
 namespace Internal
 
+variable {M : Type → Type} [Monad M]
+
+/-- `LLLState.ofBasis b`, through `GramSchmidt.Int.dataM`, which runs `tick`
+before each Gram row and each Schur entry. -/
+@[expose] def LLLState.ofBasisM (tick : M Unit) (b : Matrix Int n m) : M (LLLState n m) := do
+  let gs ← GramSchmidt.Int.dataM tick b
+  pure { b, ν := gs.ν, d := gs.d }
+
+theorem LLLState.ofBasisM_id (b : Matrix Int n m) :
+    Id.run (LLLState.ofBasisM (pure ()) b) = LLLState.ofBasis b := by
+  have h := GramSchmidt.Int.dataM_id b
+  simp only [Id.run] at h
+  simp only [LLLState.ofBasisM, LLLState.ofBasis, Id.run, bind_pure_comp, h]
+  rfl
+
+/-- `lllLoop`, running `tick` before each size reduction and before each swap. -/
+@[expose]
+def lllLoopM (tick : M Unit) (s : LLLState n m) (k : Nat) (δ : Rat)
+    (hδ : 1/4 < δ) (hδ' : δ ≤ 1) (hk : 1 ≤ k) (hkn : k ≤ n) :
+    Nat → M (Matrix Int n m)
+  | 0 =>
+      pure s.b
+  | fuel + 1 =>
+      if hdone : k = n then
+        pure s.b
+      else do
+        tick
+        have hlt : k < n := Nat.lt_of_le_of_ne hkn hdone
+        have hkm1lt : k - 1 < n :=
+          Nat.lt_of_le_of_lt (Nat.sub_le k 1) hlt
+        let sReduced := s.sizeReduce k
+        let kFin : Fin n := ⟨k, hlt⟩
+        let km1Fin : Fin n := ⟨k - 1, hkm1lt⟩
+        let dkPrev := sReduced.d.get
+          ⟨k - 1, Nat.lt_trans hkm1lt (Nat.lt_succ_self n)⟩
+        let dk := sReduced.d.get ⟨k, Nat.lt_succ_of_lt hlt⟩
+        let dkNext := sReduced.d.get ⟨k + 1, Nat.succ_lt_succ hlt⟩
+        let B := (sReduced.ν.getRow kFin).get km1Fin
+        let lovaszLhs : Int :=
+          Int.ofNat δ.den * (Int.ofNat dkNext * Int.ofNat dkPrev + B ^ 2)
+        let lovaszRhs : Int :=
+          δ.num * (Int.ofNat dk ^ 2)
+        if lovaszLhs ≥ lovaszRhs then
+          lllLoopM tick sReduced (k + 1) δ hδ hδ' (Nat.succ_pos k) (Nat.succ_le_of_lt hlt) fuel
+        else do
+          tick
+          let sSwapped := sReduced.swapStep k
+          let k' := max (k - 1) 1
+          lllLoopM tick sSwapped k' δ hδ hδ' (Nat.le_max_right (k - 1) 1)
+            (by
+              exact (Nat.max_le).2
+                ⟨Nat.le_trans (Nat.sub_le k 1) hkn, Nat.le_trans hk hkn⟩)
+            fuel
+
+theorem lllLoopM_id (s : LLLState n m) (k : Nat) (δ : Rat)
+    (hδ : 1/4 < δ) (hδ' : δ ≤ 1) (hk : 1 ≤ k) (hkn : k ≤ n) (fuel : Nat) :
+    Id.run (lllLoopM (pure ()) s k δ hδ hδ' hk hkn fuel) = lllLoop s k δ hδ hδ' hk hkn fuel := by
+  induction fuel generalizing s k with
+  | zero => rfl
+  | succ f ih =>
+    rw [lllLoopM, lllLoop]
+    by_cases hdone : k = n
+    · simp only [dite_eq_left hdone]
+      rfl
+    · simp only [dite_eq_right hdone]
+      split
+      · exact ih _ _ _ _
+      · exact ih _ _ _ _
+
+end Internal
+
+open Hex.Internal
+
+/-- `lllNative b`, through `LLLState.ofBasisM` and `lllLoopM`: `tick` runs before
+each Gram row, each Schur entry, each size reduction and each swap. -/
+@[expose]
+def lllNativeM {M : Type → Type} [Monad M] (tick : M Unit) (b : Matrix Int n m)
+    (δ : Rat := 3/4)
+    (hδ : 1/4 < δ := by grind) (hδ' : δ ≤ 1 := by grind) (hn : 1 ≤ n := by grind) :
+    M (Matrix Int n m) := do
+  let s ← LLLState.ofBasisM tick b
+  lllLoopM tick s 1 δ hδ hδ' (Nat.le_refl 1) hn (lllFuel s)
+
+theorem lllNativeM_id (b : Matrix Int n m) (δ : Rat)
+    (hδ : 1/4 < δ) (hδ' : δ ≤ 1) (hn : 1 ≤ n) :
+    Id.run (lllNativeM (pure ()) b δ hδ hδ' hn) = lllNative b δ hδ hδ' hn := by
+  have h := LLLState.ofBasisM_id b
+  simp only [Id.run] at h
+  simp only [lllNativeM, lllNative, lllAux, Id.run, bind, h]
+  exact lllLoopM_id _ _ _ _ _ _ _ _
+
+namespace Internal
+
 /-- `121/400 < δ` implies `1/4 < δ`: relays the public `lll` (`η = 11/20`)
 precondition through to the native body (`η = 1/2`). -/
 theorem one_quarter_lt_of_eta_eleven_twentieths {δ : Rat}

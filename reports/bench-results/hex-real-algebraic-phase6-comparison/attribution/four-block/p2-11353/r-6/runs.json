@@ -1,0 +1,122 @@
+[
+ {
+  "exit": 0,
+  "cpu": "114",
+  "load_start": [
+   72.14,
+   104.13,
+   110.04
+  ],
+  "wall_seconds": 0.524,
+  "name": "Hex.RealAlgebraicBench.runCloseCompare",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "114",
+  "load_start": [
+   72.14,
+   104.13,
+   110.04
+  ],
+  "wall_seconds": 0.489,
+  "name": "Hex.RealAlgebraicBench.runCloseCompare",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "114",
+  "load_start": [
+   72.14,
+   104.13,
+   110.04
+  ],
+  "wall_seconds": 0.472,
+  "name": "Hex.RealAlgebraicBench.runCloseCompare",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "114",
+  "load_start": [
+   72.14,
+   104.13,
+   110.04
+  ],
+  "wall_seconds": 0.522,
+  "name": "Hex.RealAlgebraicBench.runCloseCompare",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "114",
+  "load_start": [
+   72.14,
+   104.13,
+   110.04
+  ],
+  "wall_seconds": 0.52,
+  "name": "Hex.RealAlgebraicBench.runCloseCompare",
+  "block": 2,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-2-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "114",
+  "load_start": [
+   72.14,
+   104.13,
+   110.04
+  ],
+  "wall_seconds": 0.487,
+  "name": "Hex.RealAlgebraicBench.runCloseCompare",
+  "block": 2,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-2-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "114",
+  "load_start": [
+   72.14,
+   104.13,
+   110.04
+  ],
+  "wall_seconds": 0.471,
+  "name": "Hex.RealAlgebraicBench.runCloseCompare",
+  "block": 3,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-3-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "114",
+  "load_start": [
+   72.14,
+   104.13,
+   110.04
+  ],
+  "wall_seconds": 0.541,
+  "name": "Hex.RealAlgebraicBench.runCloseCompare",
+  "block": 3,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-3-baseline"
+ }
+]

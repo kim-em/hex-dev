@@ -10,6 +10,18 @@ public import HexRealClosure.RecordPackets
 import all HexRealClosure.InversePacking
 
 public section
+
+/-!
+# Serialized inverse certificates
+
+`Context.buildInversePacket` computes the selected-root signs of an operand and of
+`operand * result - 1` and exports their evidence as a JSON graph. `InverseFact.readPacket?`
+decodes and validates such a graph at the context's root domain and checks it with
+`Packing.Inverse.readMemo?` against a given operand and packing record, producing an
+`InverseFact`. `InverseFact.readPacket_bindings` shows an accepted fact keeps that record and
+operand.
+-/
+
 namespace Hex.RealClosure.Algebraic
 open SignDet
 

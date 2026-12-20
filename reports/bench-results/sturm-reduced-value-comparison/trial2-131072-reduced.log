@@ -6,4 +6,4 @@ Hex.SturmBench.runReducedRational    expected complexity: m ^ 2    [warm cache]
   per-spawn floor (harness self-measurement): 22.567 ms
   peak RSS: 72_680 kB (across 1 ok row(s))
   ‼ only 1 verdict-eligible row(s) survived warmup-trim + signal-floor filter; the verdict is below resolution. Lower `--warmup-fraction`, raise `--param-ceiling`, or use `where { paramSchedule := .custom #[...] }` to pin a tractable rung set.
-exported to /home/kim/.local/state/hex/issue-10577-proposals/sturm-value-remainder-only/trial2-131072-reduced.json
+exported to ~/.local/state/hex/issue-10577-proposals/sturm-value-remainder-only/trial2-131072-reduced.json

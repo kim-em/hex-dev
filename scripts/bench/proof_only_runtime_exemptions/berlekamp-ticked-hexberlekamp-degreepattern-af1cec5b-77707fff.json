@@ -1,0 +1,6 @@
+{
+  "path": "HexBerlekamp/DegreePattern.lean",
+  "baseline_blob": "af1cec5bf48e7c0719a9f9ca386829bc2ebf14e5",
+  "current_blob": "77707fff0d06951b74db05b24c5ccea2cc3afa59",
+  "reason": "Appends `degreePatternLoopM` and `scoutDegreePatternM`, ticked twins of the degree-pattern scout. The new definitions are outside the measured service's factorization call graph: hexbz_factor_service still dispatches to the pure ZPoly.factorize, and no definition it reaches is edited, so the compiled code the hex-factor sweep times is unchanged."
+}

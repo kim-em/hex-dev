@@ -2,14 +2,21 @@
 """Independently parse actual printed tower packets with Python's JSON parser.
 
 Check printed/structured packet agreement, top-level signature and frame field
-structure, stage/frame counts, and specified rational, Unicode and defining-head literals. Algebraic
-payload values and replay graphs are not independently established here.
-Field arithmetic is covered by the existing algebraic conformance oracles;
-native readers exercise reconstruction/rejection and have exact roundtrip proofs.
+structure, stage/frame counts, and specified rational, Unicode and defining-head literals.
+The value and polynomial payloads of the algebraic and infinitesimal cases are decoded in
+one exact Z3 RCF context and compared with independently constructed expected values:
+`(sqrt(2) - 3)^(-1)` and `Y^2 - sqrt(2)`, `2^(1/4) + sqrt(2)` and `Z^2 - sqrt(2)`, and
+`1/delta` and `U - delta` for the second infinitesimal `delta` of `Q(epsilon, delta)`. Replay graphs are not independently established here; native
+readers check them, and certificate replay is tracked with `certify` and `Replay.check` in
+reports/deferrals/HexRealClosure.md (https://github.com/kim-em/hex-dev/issues/10378).
 """
 import json
 from pathlib import Path
 import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.oracle.real_closure_basic import Reader
+from scripts.oracle.sign_det_z3 import check_version
 
 CASES = ['rational bytes','reducible inverse bytes','nested root bytes',
          'successive infinitesimal bytes','Unicode provider binding']
@@ -99,7 +106,35 @@ def verify(rows):
         elif i in (1,2):
             require(same_json(signature[2][0][1],[[0,6,1],[0,-2,1],[0,-3,1],[0,1,1]]),
                     'reducible selected predecessor changed')
+    payloads(rows)
     return len(rows)
+
+
+def payloads(rows):
+    """Decode the payloads of the reducible inverse, nested root and successive
+    infinitesimal cases and compare them with independently constructed expected values."""
+    check_version()
+    r = Reader()
+    q = r.rcf
+    def decoded(row, depth, count):
+        roots = r.context(row['value_json'][0], depth, count)
+        value = r.value(row['value_json'][1], roots, depth)
+        polynomial = [r.value(c, roots, depth) for c in row['polynomial_json'][1]]
+        return roots, value, polynomial
+    roots, value, polynomial = decoded(rows[1], 0, 1)
+    alpha = roots[0]
+    require(alpha > 0 and alpha*alpha == 2, 'reducible selected root is not sqrt(2)')
+    require(value == q.one.__div__(alpha - 3), 'wrong reducible inverse payload')
+    require(polynomial == [-alpha, q.zero, q.one], 'wrong reducible polynomial payload')
+    roots, value, polynomial = decoded(rows[2], 0, 2)
+    require(roots[0] == alpha and roots[1] > 0 and roots[1]*roots[1] == alpha,
+            'nested selected root is not 2^(1/4)')
+    require(value == roots[1] + alpha, 'wrong nested root payload')
+    require(polynomial == [-alpha, q.zero, q.one], 'wrong nested polynomial payload')
+    roots, value, polynomial = decoded(rows[3], 2, 0)
+    delta = q.levels[1]
+    require(value == q.one.__div__(delta), 'wrong successive infinitesimal payload')
+    require(polynomial == [-delta, q.one], 'wrong successive infinitesimal polynomial payload')
 
 
 if __name__ == '__main__':

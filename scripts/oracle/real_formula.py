@@ -1,15 +1,24 @@
 #!/usr/bin/env python3
 """Independent list normalization and exact rational Boolean interpretation.
 
-Quantifier rows check binding metadata only. Rational samples do not certify
-real quantified truth; that contract is covered by Lean equivalence proofs.
+Prenex rows check checked decoding, encoding and adjacent quantifier swaps
+against an independent normalization. Rational samples do not certify real
+quantified truth; that contract is covered by Lean equivalence proofs.
 """
 
 from __future__ import annotations
 
 from fractions import Fraction
 import json
+from pathlib import Path
 import sys
+import traceback
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from scripts.oracle.common import write_failure  # noqa: E402
+
+FAILURE_DIR = ROOT / "conformance-failures"
 
 
 def natural(x: object) -> bool:
@@ -35,7 +44,7 @@ def normalize(tree: dict, arity: int) -> dict:
         return {"op": op}
     if op == "not":
         return {"op": op, "arg": normalize(tree["arg"], arity)}
-    if op in {"and", "or"}:
+    if op in {"and", "or", "iff"}:
         # Always visit both sides, even if one side determines the truth value.
         return {"op": op, "left": normalize(tree["left"], arity),
                 "right": normalize(tree["right"], arity)}
@@ -58,6 +67,8 @@ def evaluate(tree: dict, point: list[Fraction]) -> bool:
     if op == "not":
         return not evaluate(tree["arg"], point)
     left, right = evaluate(tree["left"], point), evaluate(tree["right"], point)
+    if op == "iff":
+        return left == right
     return (left and right) if op == "and" else (left or right)
 
 
@@ -65,7 +76,7 @@ def node_count(tree: dict) -> int:
     op = tree["op"]
     if op == "not":
         return 1 + node_count(tree["arg"])
-    if op in {"and", "or"}:
+    if op in {"and", "or", "iff"}:
         return 1 + node_count(tree["left"]) + node_count(tree["right"])
     return 1
 
@@ -76,7 +87,7 @@ def map_atoms(tree: dict, transform) -> dict:
         return transform(tree)
     if op == "not":
         return {"op": op, "arg": map_atoms(tree["arg"], transform)}
-    if op in {"and", "or"}:
+    if op in {"and", "or", "iff"}:
         return {"op": op, "left": map_atoms(tree["left"], transform),
                 "right": map_atoms(tree["right"], transform)}
     return tree
@@ -91,6 +102,9 @@ def nnf(tree: dict, negative: bool = False) -> dict:
         return nnf(tree["arg"], not negative)
     if op in {"true", "false"}:
         return {"op": ("false" if op == "true" else "true") if negative else op}
+    if op == "iff":
+        # A negated biconditional complements its right operand only.
+        return {"op": op, "left": nnf(tree["left"]), "right": nnf(tree["right"], negative)}
     return {"op": ("or" if op == "and" else "and") if negative else op,
             "left": nnf(tree["left"], negative), "right": nnf(tree["right"], negative)}
 
@@ -117,7 +131,7 @@ def check_operations(case: dict, tree: dict | None) -> None:
             a, terms=[[e[:i] + e[i + 1:], c] for e, c in a["terms"]]))
         drops.append(dropped)
     assert case["operations"] == {
-        "nodes": node_count(tree), "polynomials": len(polynomials),
+        "nodes": node_count(tree), "polynomials": polynomials,
         "support": [i for i, degree in enumerate(degrees) if degree], "degrees": degrees,
         "nnf": nnf(tree), "lift": lifted, "drops": drops}
 
@@ -141,6 +155,43 @@ def check_rename(case: dict) -> None:
     assert case["result"] == expected
 
 
+def check_prenex(case: dict) -> None:
+    n, prefix = case["arity"], case["prefix"]
+    assert all(q in {"forall", "exists"} for q in prefix)
+    assert len(case["binderNames"]) == len(prefix)
+    total = n + len(prefix)
+    try:
+        if (case["wireVersion"] != 1 or case["freeArity"] != n
+                or case["matrixVersion"] != 1 or case["matrixArity"] != total):
+            raise ValueError("wrong version or arity")
+        matrix = normalize(case["body"], total)
+    except ValueError:
+        assert case["decoded"] is None and case["swaps"] is None
+        return
+    record = {"wireVersion": 1, "freeArity": n, "matrixVersion": 1, "matrixArity": total}
+    assert case["decoded"] == dict(record, prefix=prefix, body=matrix)
+
+    def swapped(depth: int) -> dict | None:
+        # Only equal adjacent quantifiers commute; their coordinates exchange.
+        if depth + 1 >= len(prefix) or prefix[depth] != prefix[depth + 1]:
+            return None
+        i, j = n + depth, n + depth + 1
+
+        def exchange(atom: dict) -> dict:
+            terms = []
+            for exponents, coefficient in atom["terms"]:
+                e = list(exponents)
+                e[i], e[j] = e[j], e[i]
+                terms.append([e, coefficient])
+            return dict(atom, terms=terms)
+
+        order = list(prefix)
+        order[depth], order[depth + 1] = order[depth + 1], order[depth]
+        return dict(record, prefix=order, body=normalize(map_atoms(matrix, exchange), total))
+
+    assert case["swaps"] == [swapped(d) for d in range(len(prefix))]
+
+
 def decode_dag(case: dict) -> dict:
     inputs = [normalize(p, case["arity"]) for p in case["inputs"]]
     decoded = []
@@ -156,7 +207,7 @@ def decode_dag(case: dict) -> dict:
             result = lookup(inputs, node["id"])
         elif op == "not":
             result = {"op": op, "arg": lookup(decoded, node["arg"])}
-        elif op in {"and", "or"}:
+        elif op in {"and", "or", "iff"}:
             result = {"op": op, "left": lookup(decoded, node["left"]),
                       "right": lookup(decoded, node["right"])}
         else:
@@ -166,7 +217,7 @@ def decode_dag(case: dict) -> dict:
 
 
 def validate(case: dict) -> None:
-    assert case["schema"] == "hex-real-formula" and case["version"] == 1
+    assert case["schema"] == "hex-real-formula" and case["version"] == 2
     assert case["library"] == "HexRealFormula" and natural(case["arity"])
     assert len(case["freeOrder"]) == case["arity"]
     assert len(set(case["freeOrder"])) == case["arity"]
@@ -175,11 +226,7 @@ def validate(case: dict) -> None:
         check_rename(case)
         return
     if kind == "prenex":
-        assert all(q in {"forall", "exists"} for q in case["prefix"])
-        assert len(case["binderNames"]) == len(case["prefix"])
-        assert case["matrixArity"] == case["arity"] + len(case["prefix"])
-        assert normalize(case["body"], case["matrixArity"]) == case["body"]
-        assert case["roundTrip"] is True
+        check_prenex(case)
         return
     try:
         if case["wireVersion"] != 1:
@@ -218,8 +265,17 @@ def main() -> int:
             ids.add(case["case"])
             validate(case)
         except (AssertionError, ValueError, KeyError, TypeError, IndexError) as error:
+            info = case if isinstance(case, dict) else {}
+            path = write_failure(
+                FAILURE_DIR, library="HexRealFormula", profile=str(info.get("profile", "ci")),
+                seed=info.get("seed", 0), case_id=str(info.get("case", f"line-{line_number}")),
+                kind=str(info.get("kind", "?")), input_record=info or {"line": line.rstrip()},
+                lean_output=None, oracle_output=None, oracle_name="python fractions",
+                oracle_version=sys.version.split()[0],
+                diff=traceback.format_exc(limit=-1))
+            print(f"failure record: {path}", file=sys.stderr)
             print(f"HexRealFormula profile=ci seed=0 line={line_number} "
-                  f"case={case.get('case', '?')}: {error}\ninput={line.rstrip()}", file=sys.stderr)
+                  f"case={info.get('case', '?')}: {error}\ninput={line.rstrip()}", file=sys.stderr)
             return 1
         count += 1
     if not count:

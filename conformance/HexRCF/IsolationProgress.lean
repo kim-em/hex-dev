@@ -5,8 +5,8 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexRCF.RealCoefficients
-public meta import HexRCF.RealCoefficients
+public import HexRealCoefficients.Basic
+public meta import HexRealCoefficients.Basic
 
 namespace Hex.RCF.IsolationProgressTests
 
@@ -34,7 +34,7 @@ private theorem closePolynomial : HexPolyTheory.Interpret.interpret
     simp [closeHead, DensePoly.coeff_ofCoeffs, Array.getD_eq_getD_getElem?, absent,
       Polynomial.coeff_sub,
       Polynomial.coeff_C_mul, Polynomial.coeff_X, Polynomial.coeff_X_pow,
-      show i ≠ 2 by omega, show 1 ≠ i by omega]
+      show i ≠ 2 by omega, show i ≠ 1 by omega]
     exact RealAlgebraicNumber.zero_toReal
 private theorem closeSquarefree : Squarefree (HexPolyTheory.Interpret.interpret
     RealAlgebraicNumber.toReal algebraic_zero closeHead) := by
@@ -100,7 +100,7 @@ private theorem tinyPolynomial : HexPolyTheory.Interpret.interpret
       List.getElem?_eq_none (by simpa using large)
     simp [tinyHead, DensePoly.coeff_ofCoeffs, Array.getD_eq_getD_getElem?, absent,
       Polynomial.coeff_sub, Polynomial.coeff_C_mul, Polynomial.coeff_X,
-      Polynomial.coeff_X_pow, show i ≠ 2 by omega, show 1 ≠ i by omega]
+      Polynomial.coeff_X_pow, show i ≠ 2 by omega, show i ≠ 1 by omega]
     exact Field.value_zero fieldRep rfl fieldReal
 private theorem tinySquarefree : Squarefree (HexPolyTheory.Interpret.interpret
     (Field.value fieldRep) (Field.value_eq_zero fieldRep rfl fieldReal) tinyHead) := by

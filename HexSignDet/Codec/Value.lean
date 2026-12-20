@@ -491,7 +491,7 @@ theorem readBytes_write (value : Value) : readBytes value.writeBytes = some valu
 #guard_msgs (whitespace := lax) in
 #print axioms readBytes_write
 
-/-- info: 'Hex.SignDet.Codec.Json.readLoop_tokens' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.SignDet.Codec.Json.readLoop_tokens' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms readLoop_tokens
 

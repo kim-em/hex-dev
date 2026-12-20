@@ -9,6 +9,16 @@ public import HexRealClosure.BaseInclusion
 
 public section
 
+/-!
+# Identity and next-level base inclusions
+
+`Chain.embedding?_self` and `PackedContext.embedding?_self` show that embedding a staged base into
+itself yields the identity field embedding. For the tower's cached base inclusions,
+`BaseInclusion.self_value` shows an inclusion of a base into itself fixes every value, and
+`BaseInclusion.next_value` shows an inclusion into the next infinitesimal level is the inclusion
+into the previous level followed by `BaseContext.Element.embed`.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 variable {registry : Registry}

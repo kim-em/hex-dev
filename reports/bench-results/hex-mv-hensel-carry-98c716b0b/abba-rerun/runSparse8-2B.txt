@@ -1,0 +1,13 @@
+Hex.MvFactorBench.runSparse8    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=8fbcf1e-dirty, 2026-12-14T23:33:08Z, host=dev-desktop
+  repeat 0  2.827 ms  (×2^7, total 361.909 ms)
+  repeat 1  2.822 ms  (×2^7, total 361.270 ms)
+  repeat 2  2.779 ms  (×2^7, total 355.703 ms)
+  repeat 3  2.854 ms  (×2^7, total 365.342 ms)
+  repeat 4  2.921 ms  (×2^7, total 373.934 ms)
+  median: 2.827 ms    min: 2.779 ms    max: 2.921 ms
+  hash: all repeats agree
+  observed hash: 0xa31335450d329df7
+  expected hash: matches
+  peak RSS: 74_776 kB..75_568 kB (across 5 ok repeat(s))
+exported to /tmp/a358/ab4-rerun/runSparse8-2B.json

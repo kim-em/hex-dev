@@ -1,0 +1,1587 @@
+{
+  "source": "b75c1797dc681df00da4af2720b1b99d1f971517",
+  "cpu": 73,
+  "host": "cloud-desktop",
+  "observations": 48,
+  "comparisons": [
+    {
+      "gap": 0,
+      "pair": "localSigns",
+      "alternative_ms": {
+        "samples": 6,
+        "median": 0.031112854736328126,
+        "minimum": 0.03095069403076172,
+        "maximum": 0.031210462646484374,
+        "values": [
+          0.031165596130371093,
+          0.031210462646484374,
+          0.03116973077392578,
+          0.031060113342285155,
+          0.031012147277832032,
+          0.03095069403076172
+        ]
+      },
+      "infinitesimal_ms": {
+        "samples": 6,
+        "median": 0.5185066010742188,
+        "minimum": 0.491024328125,
+        "maximum": 0.5227628984375,
+        "values": [
+          0.520164283203125,
+          0.491024328125,
+          0.5227628984375,
+          0.5168489189453125,
+          0.4921227255859375,
+          0.5207267490234375
+        ]
+      },
+      "alternative_over_infinitesimal": {
+        "samples": 6,
+        "median": 0.06000502995017776,
+        "minimum": 0.0594374959396769,
+        "maximum": 0.06356194766492125,
+        "values": [
+          0.059914909840514514,
+          0.06356194766492125,
+          0.05962498652274257,
+          0.06009515005984101,
+          0.06301710054317843,
+          0.0594374959396769
+        ]
+      }
+    },
+    {
+      "gap": 4,
+      "pair": "localSigns",
+      "alternative_ms": {
+        "samples": 6,
+        "median": 0.031233242919921876,
+        "minimum": 0.028362277252197265,
+        "maximum": 0.0314553017578125,
+        "values": [
+          0.031194368103027344,
+          0.028362277252197265,
+          0.03141923236083984,
+          0.0314553017578125,
+          0.031160162658691405,
+          0.03127211773681641
+        ]
+      },
+      "infinitesimal_ms": {
+        "samples": 6,
+        "median": 0.5207410698242187,
+        "minimum": 0.4833607548828125,
+        "maximum": 0.56451948046875,
+        "values": [
+          0.5242391083984375,
+          0.51724303125,
+          0.4901968779296875,
+          0.534077134765625,
+          0.4833607548828125,
+          0.56451948046875
+        ]
+      },
+      "alternative_over_infinitesimal": {
+        "samples": 6,
+        "median": 0.05920031817029106,
+        "minimum": 0.054833560896229594,
+        "maximum": 0.0644656446430906,
+        "values": [
+          0.059504084306733346,
+          0.054833560896229594,
+          0.06409512947845933,
+          0.058896552033848776,
+          0.0644656446430906,
+          0.05539599397145611
+        ]
+      }
+    },
+    {
+      "gap": 8,
+      "pair": "localSigns",
+      "alternative_ms": {
+        "samples": 6,
+        "median": 0.02978654570007324,
+        "minimum": 0.02833821731567383,
+        "maximum": 0.03127467218017578,
+        "values": [
+          0.03109686071777344,
+          0.02833821731567383,
+          0.028476230682373045,
+          0.028376756072998048,
+          0.031196084899902343,
+          0.03127467218017578
+        ]
+      },
+      "infinitesimal_ms": {
+        "samples": 6,
+        "median": 0.49378675439453124,
+        "minimum": 0.4830308969726563,
+        "maximum": 0.517510140625,
+        "values": [
+          0.517510140625,
+          0.49123733984375,
+          0.51598875390625,
+          0.489643853515625,
+          0.4830308969726563,
+          0.4963361689453125
+        ]
+      },
+      "alternative_over_infinitesimal": {
+        "samples": 6,
+        "median": 0.05902162215450613,
+        "minimum": 0.05518769637283004,
+        "maximum": 0.06458403612568143,
+        "values": [
+          0.06008937463566913,
+          0.05768742523662287,
+          0.05518769637283004,
+          0.057953869673343136,
+          0.06458403612568143,
+          0.06301106817710417
+        ]
+      }
+    },
+    {
+      "gap": 12,
+      "pair": "localSigns",
+      "alternative_ms": {
+        "samples": 6,
+        "median": 0.02871560710144043,
+        "minimum": 0.02841992874145508,
+        "maximum": 0.032980626159667965,
+        "values": [
+          0.032980626159667965,
+          0.028441628662109374,
+          0.02841992874145508,
+          0.03135160614013672,
+          0.02871763427734375,
+          0.028713579925537108
+        ]
+      },
+      "infinitesimal_ms": {
+        "samples": 6,
+        "median": 0.486472048828125,
+        "minimum": 0.4804237329101563,
+        "maximum": 0.565549751953125,
+        "values": [
+          0.4804237329101563,
+          0.48255350439453126,
+          0.4897676767578125,
+          0.565549751953125,
+          0.516331013671875,
+          0.4831764208984375
+        ]
+      },
+      "alternative_over_infinitesimal": {
+        "samples": 6,
+        "median": 0.05848360592345238,
+        "minimum": 0.05543562884054676,
+        "maximum": 0.06864903604967336,
+        "values": [
+          0.06864903604967336,
+          0.05893984481118961,
+          0.05802736703571514,
+          0.05543562884054676,
+          0.05561865066581808,
+          0.0594266994075289
+        ]
+      }
+    }
+  ],
+  "raw_batches": [
+    {
+      "trial": 0,
+      "gap": 0,
+      "pair": "localSigns",
+      "arm": "localSigns",
+      "export": "00-gap0-localSigns-localSigns.json",
+      "command_index": 5,
+      "exit_code": 0,
+      "per_call_ms": 0.031165596130371093,
+      "raw_point": {
+        "total_nanos": 510617127,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69564,
+        "inner_repeats": 16384,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 0,
+      "gap": 0,
+      "pair": "localSigns",
+      "arm": "infinitesimal",
+      "export": "00-gap0-localSigns-infinitesimal.json",
+      "command_index": 6,
+      "exit_code": 0,
+      "per_call_ms": 0.520164283203125,
+      "raw_point": {
+        "total_nanos": 532648226,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69804,
+        "inner_repeats": 1024,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 0,
+      "gap": 4,
+      "pair": "localSigns",
+      "arm": "localSigns",
+      "export": "00-gap4-localSigns-localSigns.json",
+      "command_index": 7,
+      "exit_code": 0,
+      "per_call_ms": 0.031194368103027344,
+      "raw_point": {
+        "total_nanos": 511088527,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69508,
+        "inner_repeats": 16384,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 0,
+      "gap": 4,
+      "pair": "localSigns",
+      "arm": "infinitesimal",
+      "export": "00-gap4-localSigns-infinitesimal.json",
+      "command_index": 8,
+      "exit_code": 0,
+      "per_call_ms": 0.5242391083984375,
+      "raw_point": {
+        "total_nanos": 536820847,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69536,
+        "inner_repeats": 1024,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 0,
+      "gap": 8,
+      "pair": "localSigns",
+      "arm": "localSigns",
+      "export": "00-gap8-localSigns-localSigns.json",
+      "command_index": 9,
+      "exit_code": 0,
+      "per_call_ms": 0.03109686071777344,
+      "raw_point": {
+        "total_nanos": 509490966,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69492,
+        "inner_repeats": 16384,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 0,
+      "gap": 8,
+      "pair": "localSigns",
+      "arm": "infinitesimal",
+      "export": "00-gap8-localSigns-infinitesimal.json",
+      "command_index": 10,
+      "exit_code": 0,
+      "per_call_ms": 0.517510140625,
+      "raw_point": {
+        "total_nanos": 529930384,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69536,
+        "inner_repeats": 1024,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 0,
+      "gap": 12,
+      "pair": "localSigns",
+      "arm": "localSigns",
+      "export": "00-gap12-localSigns-localSigns.json",
+      "command_index": 11,
+      "exit_code": 0,
+      "per_call_ms": 0.032980626159667965,
+      "raw_point": {
+        "total_nanos": 540354579,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69368,
+        "inner_repeats": 16384,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 0,
+      "gap": 12,
+      "pair": "localSigns",
+      "arm": "infinitesimal",
+      "export": "00-gap12-localSigns-infinitesimal.json",
+      "command_index": 12,
+      "exit_code": 0,
+      "per_call_ms": 0.4804237329101563,
+      "raw_point": {
+        "total_nanos": 983907805,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69516,
+        "inner_repeats": 2048,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 1,
+      "gap": 0,
+      "pair": "localSigns",
+      "arm": "infinitesimal",
+      "export": "01-gap0-localSigns-infinitesimal.json",
+      "command_index": 13,
+      "exit_code": 0,
+      "per_call_ms": 0.491024328125,
+      "raw_point": {
+        "total_nanos": 502808912,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69536,
+        "inner_repeats": 1024,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 1,
+      "gap": 0,
+      "pair": "localSigns",
+      "arm": "localSigns",
+      "export": "01-gap0-localSigns-localSigns.json",
+      "command_index": 14,
+      "exit_code": 0,
+      "per_call_ms": 0.031210462646484374,
+      "raw_point": {
+        "total_nanos": 511352220,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69760,
+        "inner_repeats": 16384,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 1,
+      "gap": 4,
+      "pair": "localSigns",
+      "arm": "infinitesimal",
+      "export": "01-gap4-localSigns-infinitesimal.json",
+      "command_index": 15,
+      "exit_code": 0,
+      "per_call_ms": 0.51724303125,
+      "raw_point": {
+        "total_nanos": 529656864,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69536,
+        "inner_repeats": 1024,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 1,
+      "gap": 4,
+      "pair": "localSigns",
+      "arm": "localSigns",
+      "export": "01-gap4-localSigns-localSigns.json",
+      "command_index": 16,
+      "exit_code": 0,
+      "per_call_ms": 0.028362277252197265,
+      "raw_point": {
+        "total_nanos": 929375101,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69696,
+        "inner_repeats": 32768,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 1,
+      "gap": 8,
+      "pair": "localSigns",
+      "arm": "infinitesimal",
+      "export": "01-gap8-localSigns-infinitesimal.json",
+      "command_index": 17,
+      "exit_code": 0,
+      "per_call_ms": 0.49123733984375,
+      "raw_point": {
+        "total_nanos": 503027036,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69424,
+        "inner_repeats": 1024,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 1,
+      "gap": 8,
+      "pair": "localSigns",
+      "arm": "localSigns",
+      "export": "01-gap8-localSigns-localSigns.json",
+      "command_index": 18,
+      "exit_code": 0,
+      "per_call_ms": 0.02833821731567383,
+      "raw_point": {
+        "total_nanos": 928586705,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69876,
+        "inner_repeats": 32768,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 1,
+      "gap": 12,
+      "pair": "localSigns",
+      "arm": "infinitesimal",
+      "export": "01-gap12-localSigns-infinitesimal.json",
+      "command_index": 19,
+      "exit_code": 0,
+      "per_call_ms": 0.48255350439453126,
+      "raw_point": {
+        "total_nanos": 988269577,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69780,
+        "inner_repeats": 2048,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 1,
+      "gap": 12,
+      "pair": "localSigns",
+      "arm": "localSigns",
+      "export": "01-gap12-localSigns-localSigns.json",
+      "command_index": 20,
+      "exit_code": 0,
+      "per_call_ms": 0.028441628662109374,
+      "raw_point": {
+        "total_nanos": 931975288,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69572,
+        "inner_repeats": 32768,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 2,
+      "gap": 0,
+      "pair": "localSigns",
+      "arm": "localSigns",
+      "export": "02-gap0-localSigns-localSigns.json",
+      "command_index": 21,
+      "exit_code": 0,
+      "per_call_ms": 0.03116973077392578,
+      "raw_point": {
+        "total_nanos": 510684869,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69572,
+        "inner_repeats": 16384,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 2,
+      "gap": 0,
+      "pair": "localSigns",
+      "arm": "infinitesimal",
+      "export": "02-gap0-localSigns-infinitesimal.json",
+      "command_index": 22,
+      "exit_code": 0,
+      "per_call_ms": 0.5227628984375,
+      "raw_point": {
+        "total_nanos": 535309208,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69916,
+        "inner_repeats": 1024,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 2,
+      "gap": 4,
+      "pair": "localSigns",
+      "arm": "localSigns",
+      "export": "02-gap4-localSigns-localSigns.json",
+      "command_index": 23,
+      "exit_code": 0,
+      "per_call_ms": 0.03141923236083984,
+      "raw_point": {
+        "total_nanos": 514772703,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69536,
+        "inner_repeats": 16384,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 2,
+      "gap": 4,
+      "pair": "localSigns",
+      "arm": "infinitesimal",
+      "export": "02-gap4-localSigns-infinitesimal.json",
+      "command_index": 24,
+      "exit_code": 0,
+      "per_call_ms": 0.4901968779296875,
+      "raw_point": {
+        "total_nanos": 501961603,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69164,
+        "inner_repeats": 1024,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 2,
+      "gap": 8,
+      "pair": "localSigns",
+      "arm": "localSigns",
+      "export": "02-gap8-localSigns-localSigns.json",
+      "command_index": 25,
+      "exit_code": 0,
+      "per_call_ms": 0.028476230682373045,
+      "raw_point": {
+        "total_nanos": 933109127,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69476,
+        "inner_repeats": 32768,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 2,
+      "gap": 8,
+      "pair": "localSigns",
+      "arm": "infinitesimal",
+      "export": "02-gap8-localSigns-infinitesimal.json",
+      "command_index": 26,
+      "exit_code": 0,
+      "per_call_ms": 0.51598875390625,
+      "raw_point": {
+        "total_nanos": 528372484,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69168,
+        "inner_repeats": 1024,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 2,
+      "gap": 12,
+      "pair": "localSigns",
+      "arm": "localSigns",
+      "export": "02-gap12-localSigns-localSigns.json",
+      "command_index": 27,
+      "exit_code": 0,
+      "per_call_ms": 0.02841992874145508,
+      "raw_point": {
+        "total_nanos": 931264225,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69572,
+        "inner_repeats": 32768,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 2,
+      "gap": 12,
+      "pair": "localSigns",
+      "arm": "infinitesimal",
+      "export": "02-gap12-localSigns-infinitesimal.json",
+      "command_index": 28,
+      "exit_code": 0,
+      "per_call_ms": 0.4897676767578125,
+      "raw_point": {
+        "total_nanos": 501522101,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69684,
+        "inner_repeats": 1024,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 3,
+      "gap": 0,
+      "pair": "localSigns",
+      "arm": "infinitesimal",
+      "export": "03-gap0-localSigns-infinitesimal.json",
+      "command_index": 29,
+      "exit_code": 0,
+      "per_call_ms": 0.5168489189453125,
+      "raw_point": {
+        "total_nanos": 529253293,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69200,
+        "inner_repeats": 1024,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 3,
+      "gap": 0,
+      "pair": "localSigns",
+      "arm": "localSigns",
+      "export": "03-gap0-localSigns-localSigns.json",
+      "command_index": 30,
+      "exit_code": 0,
+      "per_call_ms": 0.031060113342285155,
+      "raw_point": {
+        "total_nanos": 508888897,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69500,
+        "inner_repeats": 16384,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 3,
+      "gap": 4,
+      "pair": "localSigns",
+      "arm": "infinitesimal",
+      "export": "03-gap4-localSigns-infinitesimal.json",
+      "command_index": 31,
+      "exit_code": 0,
+      "per_call_ms": 0.534077134765625,
+      "raw_point": {
+        "total_nanos": 546894986,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69720,
+        "inner_repeats": 1024,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 3,
+      "gap": 4,
+      "pair": "localSigns",
+      "arm": "localSigns",
+      "export": "03-gap4-localSigns-localSigns.json",
+      "command_index": 32,
+      "exit_code": 0,
+      "per_call_ms": 0.0314553017578125,
+      "raw_point": {
+        "total_nanos": 515363664,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69480,
+        "inner_repeats": 16384,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 3,
+      "gap": 8,
+      "pair": "localSigns",
+      "arm": "infinitesimal",
+      "export": "03-gap8-localSigns-infinitesimal.json",
+      "command_index": 33,
+      "exit_code": 0,
+      "per_call_ms": 0.489643853515625,
+      "raw_point": {
+        "total_nanos": 501395306,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69944,
+        "inner_repeats": 1024,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 3,
+      "gap": 8,
+      "pair": "localSigns",
+      "arm": "localSigns",
+      "export": "03-gap8-localSigns-localSigns.json",
+      "command_index": 34,
+      "exit_code": 0,
+      "per_call_ms": 0.028376756072998048,
+      "raw_point": {
+        "total_nanos": 929849543,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69528,
+        "inner_repeats": 32768,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 3,
+      "gap": 12,
+      "pair": "localSigns",
+      "arm": "infinitesimal",
+      "export": "03-gap12-localSigns-infinitesimal.json",
+      "command_index": 35,
+      "exit_code": 0,
+      "per_call_ms": 0.565549751953125,
+      "raw_point": {
+        "total_nanos": 579122946,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69840,
+        "inner_repeats": 1024,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 3,
+      "gap": 12,
+      "pair": "localSigns",
+      "arm": "localSigns",
+      "export": "03-gap12-localSigns-localSigns.json",
+      "command_index": 36,
+      "exit_code": 0,
+      "per_call_ms": 0.03135160614013672,
+      "raw_point": {
+        "total_nanos": 513664715,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69760,
+        "inner_repeats": 16384,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 4,
+      "gap": 0,
+      "pair": "localSigns",
+      "arm": "localSigns",
+      "export": "04-gap0-localSigns-localSigns.json",
+      "command_index": 37,
+      "exit_code": 0,
+      "per_call_ms": 0.031012147277832032,
+      "raw_point": {
+        "total_nanos": 508103021,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69244,
+        "inner_repeats": 16384,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 4,
+      "gap": 0,
+      "pair": "localSigns",
+      "arm": "infinitesimal",
+      "export": "04-gap0-localSigns-infinitesimal.json",
+      "command_index": 38,
+      "exit_code": 0,
+      "per_call_ms": 0.4921227255859375,
+      "raw_point": {
+        "total_nanos": 503933671,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69756,
+        "inner_repeats": 1024,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 4,
+      "gap": 4,
+      "pair": "localSigns",
+      "arm": "localSigns",
+      "export": "04-gap4-localSigns-localSigns.json",
+      "command_index": 39,
+      "exit_code": 0,
+      "per_call_ms": 0.031160162658691405,
+      "raw_point": {
+        "total_nanos": 510528105,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69472,
+        "inner_repeats": 16384,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 4,
+      "gap": 4,
+      "pair": "localSigns",
+      "arm": "infinitesimal",
+      "export": "04-gap4-localSigns-infinitesimal.json",
+      "command_index": 40,
+      "exit_code": 0,
+      "per_call_ms": 0.4833607548828125,
+      "raw_point": {
+        "total_nanos": 989922826,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69484,
+        "inner_repeats": 2048,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 4,
+      "gap": 8,
+      "pair": "localSigns",
+      "arm": "localSigns",
+      "export": "04-gap8-localSigns-localSigns.json",
+      "command_index": 41,
+      "exit_code": 0,
+      "per_call_ms": 0.031196084899902343,
+      "raw_point": {
+        "total_nanos": 511116655,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69688,
+        "inner_repeats": 16384,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 4,
+      "gap": 8,
+      "pair": "localSigns",
+      "arm": "infinitesimal",
+      "export": "04-gap8-localSigns-infinitesimal.json",
+      "command_index": 42,
+      "exit_code": 0,
+      "per_call_ms": 0.4830308969726563,
+      "raw_point": {
+        "total_nanos": 989247277,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69468,
+        "inner_repeats": 2048,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 4,
+      "gap": 12,
+      "pair": "localSigns",
+      "arm": "localSigns",
+      "export": "04-gap12-localSigns-localSigns.json",
+      "command_index": 43,
+      "exit_code": 0,
+      "per_call_ms": 0.02871763427734375,
+      "raw_point": {
+        "total_nanos": 941019440,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69688,
+        "inner_repeats": 32768,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 4,
+      "gap": 12,
+      "pair": "localSigns",
+      "arm": "infinitesimal",
+      "export": "04-gap12-localSigns-infinitesimal.json",
+      "command_index": 44,
+      "exit_code": 0,
+      "per_call_ms": 0.516331013671875,
+      "raw_point": {
+        "total_nanos": 528722958,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69172,
+        "inner_repeats": 1024,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 5,
+      "gap": 0,
+      "pair": "localSigns",
+      "arm": "infinitesimal",
+      "export": "05-gap0-localSigns-infinitesimal.json",
+      "command_index": 45,
+      "exit_code": 0,
+      "per_call_ms": 0.5207267490234375,
+      "raw_point": {
+        "total_nanos": 533224191,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69608,
+        "inner_repeats": 1024,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 5,
+      "gap": 0,
+      "pair": "localSigns",
+      "arm": "localSigns",
+      "export": "05-gap0-localSigns-localSigns.json",
+      "command_index": 46,
+      "exit_code": 0,
+      "per_call_ms": 0.03095069403076172,
+      "raw_point": {
+        "total_nanos": 507096171,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69540,
+        "inner_repeats": 16384,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 5,
+      "gap": 4,
+      "pair": "localSigns",
+      "arm": "infinitesimal",
+      "export": "05-gap4-localSigns-infinitesimal.json",
+      "command_index": 47,
+      "exit_code": 0,
+      "per_call_ms": 0.56451948046875,
+      "raw_point": {
+        "total_nanos": 578067948,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69704,
+        "inner_repeats": 1024,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 5,
+      "gap": 4,
+      "pair": "localSigns",
+      "arm": "localSigns",
+      "export": "05-gap4-localSigns-localSigns.json",
+      "command_index": 48,
+      "exit_code": 0,
+      "per_call_ms": 0.03127211773681641,
+      "raw_point": {
+        "total_nanos": 512362377,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69104,
+        "inner_repeats": 16384,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 5,
+      "gap": 8,
+      "pair": "localSigns",
+      "arm": "infinitesimal",
+      "export": "05-gap8-localSigns-infinitesimal.json",
+      "command_index": 49,
+      "exit_code": 0,
+      "per_call_ms": 0.4963361689453125,
+      "raw_point": {
+        "total_nanos": 508248237,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69604,
+        "inner_repeats": 1024,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 5,
+      "gap": 8,
+      "pair": "localSigns",
+      "arm": "localSigns",
+      "export": "05-gap8-localSigns-localSigns.json",
+      "command_index": 50,
+      "exit_code": 0,
+      "per_call_ms": 0.03127467218017578,
+      "raw_point": {
+        "total_nanos": 512404229,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69532,
+        "inner_repeats": 16384,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 5,
+      "gap": 12,
+      "pair": "localSigns",
+      "arm": "infinitesimal",
+      "export": "05-gap12-localSigns-infinitesimal.json",
+      "command_index": 51,
+      "exit_code": 0,
+      "per_call_ms": 0.4831764208984375,
+      "raw_point": {
+        "total_nanos": 989545310,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69632,
+        "inner_repeats": 2048,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    },
+    {
+      "trial": 5,
+      "gap": 12,
+      "pair": "localSigns",
+      "arm": "localSigns",
+      "export": "05-gap12-localSigns-localSigns.json",
+      "command_index": 52,
+      "exit_code": 0,
+      "per_call_ms": 0.028713579925537108,
+      "raw_point": {
+        "total_nanos": 940886587,
+        "status": "ok",
+        "result_hash": "0x1",
+        "repeat_index": 0,
+        "peak_rss_kb": 69468,
+        "inner_repeats": 32768,
+        "error": null,
+        "alloc_bytes": null
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 1,
+        "min_total_seconds": 0.5,
+        "max_seconds_per_call": 120,
+        "expected_hash": "0x1"
+      },
+      "budget_truncated": false
+    }
+  ],
+  "inference": "descriptive paired batch estimates on this shared host; no significance or asymptotic claim"
+}

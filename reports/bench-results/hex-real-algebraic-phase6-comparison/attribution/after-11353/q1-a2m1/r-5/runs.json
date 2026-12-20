@@ -1,0 +1,122 @@
+[
+ {
+  "exit": 0,
+  "cpu": "113",
+  "load_start": [
+   53.55,
+   69.4,
+   91.18
+  ],
+  "wall_seconds": 0.457,
+  "name": "Hex.RealAlgebraicBench.runApprox",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "113",
+  "load_start": [
+   53.55,
+   69.4,
+   91.18
+  ],
+  "wall_seconds": 0.617,
+  "name": "Hex.RealAlgebraicBench.runApprox",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "113",
+  "load_start": [
+   53.55,
+   69.4,
+   91.18
+  ],
+  "wall_seconds": 0.47,
+  "name": "Hex.RealAlgebraicBench.runApprox",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "113",
+  "load_start": [
+   53.55,
+   69.4,
+   91.18
+  ],
+  "wall_seconds": 0.477,
+  "name": "Hex.RealAlgebraicBench.runApprox",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "113",
+  "load_start": [
+   53.55,
+   69.4,
+   91.18
+  ],
+  "wall_seconds": 0.472,
+  "name": "Hex.RealAlgebraicBench.runApprox",
+  "block": 2,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-2-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "113",
+  "load_start": [
+   53.55,
+   69.4,
+   91.18
+  ],
+  "wall_seconds": 0.464,
+  "name": "Hex.RealAlgebraicBench.runApprox",
+  "block": 2,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-2-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "113",
+  "load_start": [
+   53.55,
+   69.4,
+   91.18
+  ],
+  "wall_seconds": 0.466,
+  "name": "Hex.RealAlgebraicBench.runApprox",
+  "block": 3,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-3-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "113",
+  "load_start": [
+   55.11,
+   69.46,
+   91.08
+  ],
+  "wall_seconds": 0.462,
+  "name": "Hex.RealAlgebraicBench.runApprox",
+  "block": 3,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-3-baseline"
+ }
+]

@@ -5,8 +5,8 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexRCF.RealCoefficients
-public meta import HexRCF.RealCoefficients
+public import HexRealCoefficients.Basic
+public meta import HexRealCoefficients.Basic
 
 namespace Hex.RCF.TotalAlgebraicProofs
 
@@ -51,7 +51,7 @@ example (_impossible : False) : ∀ x : ℝ, x ^ 2 < Real.sqrt 2 := by
 
 -- Lean defines division by zero, but this extension rejects every original zero divisor.
 example (_impossible : False) : ∀ _x : ℝ, 0 / (Real.sqrt 2 - Real.sqrt 2) = 0 := by
-  expect_rcf_error "rcf: original closed divisor is zero"
+  expect_rcf_error "rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf"
 
 -- A quoted proof through the same prepared-sign fallback used by the tactic.
 set_option rcf.algebraic.directDepth 0 in
@@ -66,12 +66,12 @@ set_option rcf.algebraic.directDepth 0 in
 set_option rcf.algebraic.maxDoublings 8 in
 example (_impossible : False) : ∃ x : ℝ, x = Real.sqrt 2 ∧
     x < Real.sqrt 2 + 1 / (5444517870735015415413993718908291383296 : ℝ) := by
-  expect_rcf_error "rcf: algebraic interval refinement budget exhausted; increase rcf.algebraic.maxDoublings or rcf.algebraic.directDepth"
+  expect_rcf_error "rcf: algebraic interval refinement budget exhausted; increase rcf.algebraic.maxDoublings (currently 8) or rcf.algebraic.directDepth (currently 0)"
 
 set_option rcf.algebraic.directDepth 0 in
 set_option rcf.algebraic.maxDoublings 0 in
 example (_impossible : False) : ∃ x : ℝ, x = Real.sqrt 2 ∧ x ≠ 0 := by
-  expect_rcf_error "rcf: algebraic interval refinement budget exhausted; increase rcf.algebraic.maxDoublings or rcf.algebraic.directDepth"
+  expect_rcf_error "rcf: algebraic interval refinement budget exhausted; increase rcf.algebraic.maxDoublings (currently 0) or rcf.algebraic.directDepth (currently 0)"
 
 end Hex.RCF.TotalAlgebraicProofs
 

@@ -4,17 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-module
-
-public import HexRCF.RealCoefficients.Field
-public import HexRCF.RealCoefficients.CommonPresentation
-public import HexRCF.RealCoefficients.SquareTwo
-public meta import HexRCF.RealCoefficients.IntervalSign
-public meta import HexRCF.RealCoefficients.LiteralSign
-public meta import HexRCF.RealCoefficients.SquareTwo
-public meta import HexRCF.RealCoefficients.CommonPresentation
-
-public section
+import HexRealCoefficients.Field
+import HexRealCoefficients.CommonPresentation
+import HexRealCoefficients.SquareTwo
 
 open Hex Hex.RCF.RealCoefficients
 
@@ -58,18 +50,18 @@ private def mixedTable? : Option (LiteralSign.Table (DensePoly Rat)) :=
         { entry with evidence := some table.count } }).check id &&
       !({ table with lower := 3, upper := 4 }).check id
 
-def cubePoly : ZPoly := DensePoly.ofList [-2, 0, 0, 1]
-def cubeSquare : DyadicSquare :=
+private def cubePoly : ZPoly := DensePoly.ofList [-2, 0, 0, 1]
+private def cubeSquare : DyadicSquare :=
   ⟨Dyadic.ofIntWithPrec 5411319705 32, 0, 32⟩
-theorem cubeWitness : atomWitness cubePoly cubeSquare := by decide +kernel
-theorem cubePrecision :
+private theorem cubeWitness : atomWitness cubePoly cubeSquare := by decide +kernel
+private theorem cubePrecision :
     (mahlerPrec cubePoly : Int) ≤ cubeSquare.prec := by decide +kernel
 private theorem cubeIrred :
     ZPoly.checkIrredWitness cubePoly (.eisenstein 2 0) = true := by decide +kernel
 private theorem cubeDegree : 0 < cubePoly.natDegree := by decide +kernel
 private theorem cubeReal : cubeSquare.meetsRealAxis = true := by decide +kernel
 
-abbrev CubeField := PolyQuot cubePoly
+private abbrev CubeField := PolyQuot cubePoly
   (SimpleRoot.ofSquare cubePoly cubeSquare cubeWitness cubePrecision)
 
 private def root : CubeField :=

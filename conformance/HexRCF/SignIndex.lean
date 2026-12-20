@@ -5,9 +5,9 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexRCF.RealCoefficients
-public import HexRCF.RealCoefficients.FieldIndex
-public meta import HexRCF.RealCoefficients
+public import HexRealCoefficients.Basic
+public import HexRealCoefficients.FieldIndex
+public meta import HexRealCoefficients.Basic
 public meta import HexRCF.ProofEvidence
 public section
 
@@ -184,7 +184,7 @@ run_meta do
       ``FieldBuild.Result.checkForallIndex_eq),
       (`Hex.RCF.SignIndexTests.further, ``FieldBuild.Result.checkExistsIndex_eq),
       (`Hex.RCF.SignIndexTests.combined, ``FieldBuild.Result.checkExistsIndex_eq),
-      (`Hex.RCF.SignIndexTests.reciprocal, ``FieldBuild.Result.checkForallIndex_eq),
+      (`Hex.RCF.SignIndexTests.reciprocal, ``FieldCells.checkIndex_eq),
       (`Hex.RCF.SignIndexTests.domain, ``FieldBuild.Result.checkExistsIndex_eq)] do
     unless ← Hex.RCF.ProofEvidence.contains name (fun e => e.isConstOf route) do
       throwError "indexed proof regression did not use indexed replay"

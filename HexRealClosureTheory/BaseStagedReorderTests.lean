@@ -9,6 +9,26 @@ public import HexRealClosureTheory.BaseStagedReorder
 
 public section
 
+/-!
+# Staged reconciliation conformance checks
+
+Checks the staged reconciliation lemmas of `HexRealClosureTheory.BaseStagedReorder` for a source
+chain with constants `[α, β]` and one infinitesimal inside a target with constants `[β, α]` and two
+infinitesimals, stated as a theorem.
+
+- **Oracle:** none (expected facts are theorem statements proved from the library lemmas)
+- **Mode:** always
+- **Covered operations:**
+  - `Chain.subsequence?`
+  - `Chain.reconcile?`
+- **Covered properties:**
+  - the ordered inclusion rejects reversed keys while reconciliation succeeds
+  - the reconciliation map preserves native signs and inherited real values
+  - the theorem depends only on the standard axioms
+- **Covered edge cases:**
+  - reversed constant keys
+-/
+
 namespace Hex.RealClosure.BaseContext.ReorderTests
 
 /-- Reverse two actual provider keys while retaining the source infinitesimal

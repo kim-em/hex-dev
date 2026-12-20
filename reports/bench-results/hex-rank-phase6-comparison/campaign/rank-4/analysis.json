@@ -1,0 +1,980 @@
+{
+ "rule": "per parameter with two valid pairs (AB, BA): regression if both paired candidate/baseline ratios > 1.10; inconclusive if exactly one is; else pass. invalid: a failed, truncated, hash-guard-failing or missing arm; incomplete: a parameter without a pair in every block.",
+ "counts": {
+  "pass": 28,
+  "inconclusive": 0,
+  "incomplete": 3,
+  "invalid": 1,
+  "regression": 1
+ },
+ "hash_differences": [],
+ "registrations": [
+  {
+   "name": "Hex.RankBench.Certify.lowRank8At1024",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 16,
+     "ratios": [
+      1.0005,
+      0.9681
+     ],
+     "median_ratio": 0.9843,
+     "verdict": "pass"
+    },
+    {
+     "param": 24,
+     "ratios": [
+      0.9991,
+      0.9626
+     ],
+     "median_ratio": 0.9809,
+     "verdict": "pass"
+    },
+    {
+     "param": 32,
+     "ratios": [
+      1.0035,
+      0.9605
+     ],
+     "median_ratio": 0.982,
+     "verdict": "pass"
+    },
+    {
+     "param": 48,
+     "ratios": [
+      1.0081,
+      0.9905
+     ],
+     "median_ratio": 0.9993,
+     "verdict": "pass"
+    },
+    {
+     "param": 64,
+     "ratios": [
+      0.9993,
+      0.9804
+     ],
+     "median_ratio": 0.9898,
+     "verdict": "pass"
+    },
+    {
+     "param": 96,
+     "ratios": [
+      1.0023,
+      0.9968
+     ],
+     "median_ratio": 0.9995,
+     "verdict": "pass"
+    },
+    {
+     "param": 128,
+     "ratios": [
+      1.0098,
+      1.0016
+     ],
+     "median_ratio": 1.0057,
+     "verdict": "pass"
+    },
+    {
+     "param": 192,
+     "ratios": [
+      1.0236,
+      0.9957
+     ],
+     "median_ratio": 1.0096,
+     "verdict": "pass"
+    },
+    {
+     "param": 256,
+     "ratios": [
+      1.0049,
+      1.0141
+     ],
+     "median_ratio": 1.0095,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Second.lowRank2At64",
+   "verdict": "regression",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 16,
+     "ratios": [
+      1.1344,
+      1.1921
+     ],
+     "median_ratio": 1.1632,
+     "verdict": "regression"
+    },
+    {
+     "param": 24,
+     "ratios": [
+      0.9471,
+      1.2094
+     ],
+     "median_ratio": 1.0782,
+     "verdict": "inconclusive"
+    },
+    {
+     "param": 32,
+     "ratios": [
+      1.0526,
+      1.0686
+     ],
+     "median_ratio": 1.0606,
+     "verdict": "pass"
+    },
+    {
+     "param": 48,
+     "ratios": [
+      1.1064,
+      1.1988
+     ],
+     "median_ratio": 1.1526,
+     "verdict": "regression"
+    },
+    {
+     "param": 64,
+     "ratios": [
+      0.946,
+      0.9739
+     ],
+     "median_ratio": 0.9599,
+     "verdict": "pass"
+    },
+    {
+     "param": 96,
+     "ratios": [
+      1.087,
+      1.1986
+     ],
+     "median_ratio": 1.1428,
+     "verdict": "inconclusive"
+    },
+    {
+     "param": 128,
+     "ratios": [
+      1.0298,
+      1.0132
+     ],
+     "median_ratio": 1.0215,
+     "verdict": "pass"
+    },
+    {
+     "param": 192,
+     "ratios": [
+      1.1665,
+      1.0677
+     ],
+     "median_ratio": 1.1171,
+     "verdict": "inconclusive"
+    },
+    {
+     "param": 256,
+     "ratios": [
+      0.9436,
+      1.0809
+     ],
+     "median_ratio": 1.0123,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Quotient.pivotColsDeficient",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 128,
+     "ratios": [
+      0.9237,
+      0.9878
+     ],
+     "median_ratio": 0.9558,
+     "verdict": "pass"
+    },
+    {
+     "param": 192,
+     "ratios": [
+      0.9272,
+      0.9942
+     ],
+     "median_ratio": 0.9607,
+     "verdict": "pass"
+    },
+    {
+     "param": 256,
+     "ratios": [
+      0.9061,
+      1.0033
+     ],
+     "median_ratio": 0.9547,
+     "verdict": "pass"
+    },
+    {
+     "param": 384,
+     "ratios": [
+      0.9045,
+      1.0095
+     ],
+     "median_ratio": 0.957,
+     "verdict": "pass"
+    },
+    {
+     "param": 512,
+     "ratios": [
+      0.8873,
+      1.012
+     ],
+     "median_ratio": 0.9497,
+     "verdict": "pass"
+    },
+    {
+     "param": 768,
+     "ratios": [
+      0.9145,
+      1.0097
+     ],
+     "median_ratio": 0.9621,
+     "verdict": "pass"
+    },
+    {
+     "param": 1024,
+     "ratios": [
+      0.8978,
+      1.0104
+     ],
+     "median_ratio": 0.9541,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Witness.lowRank2At64",
+   "verdict": "invalid",
+   "problems": [
+    "block 1 candidate: exit 2"
+   ],
+   "incomplete_params": [
+    24,
+    48,
+    96,
+    192,
+    256
+   ],
+   "excluded_params": [
+    16,
+    32,
+    64,
+    128
+   ],
+   "hash_differences": [],
+   "params": []
+  },
+  {
+   "name": "Hex.RankBench.Witness.dense",
+   "verdict": "incomplete",
+   "problems": [],
+   "incomplete_params": [
+    16,
+    24,
+    32,
+    48,
+    64,
+    96
+   ],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 128,
+     "ratios": [
+      0.9926,
+      0.9857
+     ],
+     "median_ratio": 0.9891,
+     "verdict": "pass"
+    },
+    {
+     "param": 192,
+     "ratios": [
+      1.0059,
+      0.9978
+     ],
+     "median_ratio": 1.0018,
+     "verdict": "pass"
+    },
+    {
+     "param": 256,
+     "ratios": [
+      1.0116,
+      0.9645
+     ],
+     "median_ratio": 0.988,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.runRankCertLowRank8At1024",
+   "verdict": "incomplete",
+   "problems": [],
+   "incomplete_params": [
+    24,
+    48,
+    64
+   ],
+   "excluded_params": [
+    16,
+    32
+   ],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 96,
+     "ratios": [
+      0.9193,
+      0.9669
+     ],
+     "median_ratio": 0.9431,
+     "verdict": "pass"
+    },
+    {
+     "param": 128,
+     "ratios": [
+      0.9401,
+      0.9648
+     ],
+     "median_ratio": 0.9524,
+     "verdict": "pass"
+    },
+    {
+     "param": 192,
+     "ratios": [
+      0.9859,
+      0.9652
+     ],
+     "median_ratio": 0.9755,
+     "verdict": "pass"
+    },
+    {
+     "param": 256,
+     "ratios": [
+      0.95,
+      0.9614
+     ],
+     "median_ratio": 0.9557,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.runRowReduceLowRank2At1024",
+   "verdict": "incomplete",
+   "problems": [],
+   "incomplete_params": [
+    24,
+    64,
+    128,
+    256
+   ],
+   "excluded_params": [
+    16,
+    32
+   ],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 48,
+     "ratios": [
+      1.0724,
+      1.0533
+     ],
+     "median_ratio": 1.0628,
+     "verdict": "pass"
+    },
+    {
+     "param": 96,
+     "ratios": [
+      1.0291,
+      1.0244
+     ],
+     "median_ratio": 1.0268,
+     "verdict": "pass"
+    },
+    {
+     "param": 192,
+     "ratios": [
+      1.0092,
+      1.0297
+     ],
+     "median_ratio": 1.0195,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Quotient.finishFull",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 128,
+     "ratios": [
+      0.9702,
+      0.966
+     ],
+     "median_ratio": 0.9681,
+     "verdict": "pass"
+    },
+    {
+     "param": 192,
+     "ratios": [
+      0.9367,
+      0.9729
+     ],
+     "median_ratio": 0.9548,
+     "verdict": "pass"
+    },
+    {
+     "param": 256,
+     "ratios": [
+      0.9337,
+      0.9701
+     ],
+     "median_ratio": 0.9519,
+     "verdict": "pass"
+    },
+    {
+     "param": 384,
+     "ratios": [
+      0.9839,
+      0.9666
+     ],
+     "median_ratio": 0.9752,
+     "verdict": "pass"
+    },
+    {
+     "param": 512,
+     "ratios": [
+      0.9613,
+      0.9655
+     ],
+     "median_ratio": 0.9634,
+     "verdict": "pass"
+    },
+    {
+     "param": 768,
+     "ratios": [
+      0.98,
+      0.9614
+     ],
+     "median_ratio": 0.9707,
+     "verdict": "pass"
+    },
+    {
+     "param": 1024,
+     "ratios": [
+      0.982,
+      0.9572
+     ],
+     "median_ratio": 0.9696,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.runMvDeficientCertify8",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.3015,
+      0.2992
+     ],
+     "median_ratio": 0.3004,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Comparison.Int.LowRank8At1024.native24",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.0016,
+      1.0022
+     ],
+     "median_ratio": 1.0019,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Comparison.Rat.LowRank8At64.native96",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.9984,
+      0.9919
+     ],
+     "median_ratio": 0.9951,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Comparison.Rat.LowRank2At1024.native64",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.9918,
+      0.9986
+     ],
+     "median_ratio": 0.9952,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Comparison.Int.Dense.native256",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.9947,
+      0.9964
+     ],
+     "median_ratio": 0.9955,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Comparison.Rat.LowRank2At64.native16",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.9827,
+      0.9677
+     ],
+     "median_ratio": 0.9752,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Comparison.Rat.DeficientHalf.native128",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.0714,
+      1.0516
+     ],
+     "median_ratio": 1.0615,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.runMvDeficientCertify12",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.3713,
+      0.3728
+     ],
+     "median_ratio": 0.3721,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.runRatPolySecond4",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.9773,
+      0.9905
+     ],
+     "median_ratio": 0.9839,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.runRatPolyCheck8",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.9906,
+      0.9871
+     ],
+     "median_ratio": 0.9889,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Comparison.Int.DeficientMinusOne.native32",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.9622,
+      0.9975
+     ],
+     "median_ratio": 0.9799,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Comparison.Rat.DeficientMinusOne.native192",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.0471,
+      1.0495
+     ],
+     "median_ratio": 1.0483,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Comparison.Rat.DeficientHalfShifted.native256",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.0573,
+      1.0615
+     ],
+     "median_ratio": 1.0594,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Comparison.Rat.Dense.native64",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.0056,
+      1.0911
+     ],
+     "median_ratio": 1.0483,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Comparison.Rat.LowRank8At1024.native16",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.0009,
+      0.9959
+     ],
+     "median_ratio": 0.9984,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.runRatPolyCertify4",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.9913,
+      0.974
+     ],
+     "median_ratio": 0.9827,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Comparison.Rat.LowRank2At1024.native16",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.9964,
+      0.9964
+     ],
+     "median_ratio": 0.9964,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Comparison.Int.LowRank8At64.native48",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.9985,
+      1.0
+     ],
+     "median_ratio": 0.9992,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Comparison.Int.LowRank8At64.native32",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.9971,
+      1.0039
+     ],
+     "median_ratio": 1.0005,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.runRatPolyDeficientCheck8",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.9798,
+      0.9829
+     ],
+     "median_ratio": 0.9814,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Comparison.Int.LowRank8At64.native128",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.0057,
+      1.0148
+     ],
+     "median_ratio": 1.0102,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Comparison.Rat.LowRank8At1024.native64",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.0045,
+      1.004
+     ],
+     "median_ratio": 1.0042,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Comparison.Int.DeficientMinusOne.native16",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.9729,
+      0.9767
+     ],
+     "median_ratio": 0.9748,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Comparison.Rat.DeficientHalfShifted.native16",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.985,
+      0.9791
+     ],
+     "median_ratio": 0.9821,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Comparison.Int.LowRank2At1024.native48",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.0019,
+      1.0046
+     ],
+     "median_ratio": 1.0033,
+     "verdict": "pass"
+    }
+   ]
+  }
+ ]
+}

@@ -5,9 +5,9 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexRCF.RealCoefficients.RegisteredGather
-public import HexRCF.RealFormula
-public meta import HexRCF.RealFormula
+public import HexRealCoefficients.RegisteredGather
+public import HexRealCoefficients.RealFormula
+public meta import HexRealCoefficients.RealFormula
 public import HexOrderedFnTheory.LiouvilleTests
 public meta import Lean.Util.CollectAxioms
 

@@ -8,12 +8,23 @@ module
 
 public import HexResultantTheory.Basic
 public import Mathlib.Data.Fin.Rev
+public import TauCeti.RingTheory.Polynomial.Subresultant.Basic
 
 public section
 
 /-!
 Full-value correspondence between Brown's executable recurrence and Mathlib's
 Sylvester-determinant resultant.
+
+Hex's coefficient minor `coeffMinorAt m n j j f g` is Tau Ceti's fixed-bound
+principal subresultant coefficient `Polynomial.psc f g m n j`, with no sign
+change, at every index `j ≤ min m n`, provided the bounds dominate the dense
+sizes (`f.size ≤ m + 1`, `g.size ≤ n + 1`): Tau Ceti's matrix only reads
+coefficients up to the bound, Hex's reads all of them. The two square matrices
+agree after reversing both their rows and their columns: Hex lists the
+`f`-columns first and reads rows from the top degree down, while Tau Ceti
+lists the `g`-columns first and reads rows from degree `j` up. The double
+reversal has determinant one. Index zero is the resultant.
 -/
 namespace Hex
 
@@ -76,38 +87,6 @@ end SubresultantMinor
 namespace DensePoly
 namespace Subresultant
 
-/-- A value-indexed presentation of Mathlib's Sylvester matrix. -/
-private def sylvesterByVal [CommRing R] (f g : Polynomial R) (df dg : Nat) :
-    _root_.Matrix (Fin (df + dg)) (Fin (df + dg)) R :=
-  _root_.Matrix.of fun i j =>
-    if _ : j.val < df then
-      if j.val ≤ i.val ∧ i.val ≤ j.val + dg then
-        g.coeff (i.val - j.val)
-      else 0
-    else
-      let jj := j.val - df
-      if jj ≤ i.val ∧ i.val ≤ jj + df then
-        f.coeff (i.val - jj)
-      else 0
-
-/-- Mathlib's `Fin.addCases`-defined Sylvester matrix agrees with its
-value-indexed presentation, which rewrites cleanly against the numeric
-indexing of `coeffMatrixAt`. -/
-private theorem sylvester_eq_byVal [CommRing R] (f g : Polynomial R)
-    (df dg : Nat) :
-    Polynomial.sylvester f g df dg = sylvesterByVal f g df dg := by
-  ext i j
-  induction j using Fin.addCases with
-  | left j =>
-      have hle : Fin.castAdd dg j ≤ i ↔ j.val ≤ i.val := by
-        change (Fin.castAdd dg j).val ≤ i.val ↔ j.val ≤ i.val
-        rw [Fin.val_castAdd]
-      simp [Polynomial.sylvester, sylvesterByVal, Set.mem_Icc]
-      simp only [hle]
-  | right j =>
-      simp [Polynomial.sylvester, sylvesterByVal, Set.mem_Icc]
-      split <;> simp_all <;> omega
-
 /-- Integer coefficient lookup is the bounded coefficient selected by one
 reversed Sylvester block. -/
 private theorem coeffInt_eq_ite [CommRing R] [DecidableEq R]
@@ -127,89 +106,130 @@ private theorem coeffInt_eq_ite [CommRing R] [DecidableEq R]
       exact coeff_eq_zero_of_size_le p (by omega)
   · rw [ite_eq_left (by omega), ite_eq_right (by omega)]
 
-/-- At index zero, the generalized coefficient matrix is Mathlib's
-Sylvester matrix with both axes reversed. -/
-private theorem coeffMatrixAt_zero_eq_sylvester [CommRing R] [DecidableEq R]
-    (df dg : Nat) (f g : DensePoly R) (hf : f.size ≤ df + 1)
-    (hg : g.size ≤ dg + 1) :
-    _root_.Matrix.of (coeffMatrixAt df dg 0 0 f g) =
-      (Polynomial.sylvester (HexPolyTheory.toPolynomial f)
-        (HexPolyTheory.toPolynomial g) df dg).submatrix
+/-- A value-indexed presentation of Tau Ceti's principal subresultant matrix. -/
+private def subresultantByVal [CommRing R] (f g : Polynomial R) (m n j : Nat) :
+    _root_.Matrix (Fin ((m - j) + (n - j))) (Fin ((m - j) + (n - j))) R :=
+  _root_.Matrix.of fun i c =>
+    if _ : c.val < m - j then
+      if c.val ≤ i.val + j ∧ i.val + j ≤ c.val + n then
+        g.coeff (i.val + j - c.val)
+      else 0
+    else
+      let k := c.val - (m - j)
+      if k ≤ i.val + j ∧ i.val + j ≤ k + m then
+        f.coeff (i.val + j - k)
+      else 0
+
+private theorem subresultantMatrix_eq_byVal [CommRing R] (f g : Polynomial R)
+    (m n j : Nat) :
+    Polynomial.subresultantMatrix f g m n j = subresultantByVal f g m n j := by
+  ext i c
+  induction c using Fin.addCases with
+  | left c =>
+      simp [subresultantByVal]
+  | right c =>
+      simp only [subresultantByVal, Polynomial.subresultantMatrix_natAdd,
+        _root_.Matrix.of_apply, Fin.val_natAdd]
+      rw [dite_eq_right (by omega)]
+      exact if_congr (by simp only [Nat.add_sub_cancel_left])
+        (by simp only [Nat.add_sub_cancel_left]) rfl
+
+/-- At index `j = l ≤ min m n`, Hex's coefficient matrix is Tau Ceti's principal
+subresultant matrix with both axes reversed. -/
+theorem coeffMatrixAt_eq_subresultantMatrix [CommRing R] [DecidableEq R]
+    (m n j : Nat) (f g : DensePoly R) (hf : f.size ≤ m + 1)
+    (hg : g.size ≤ n + 1) (hjm : j ≤ m) (hjn : j ≤ n) :
+    _root_.Matrix.of (coeffMatrixAt m n j j f g) =
+      (Polynomial.subresultantMatrix (HexPolyTheory.toPolynomial f)
+        (HexPolyTheory.toPolynomial g) m n j).submatrix
           Fin.revPerm Fin.revPerm := by
-  rw [sylvester_eq_byVal]
-  ext i j
+  rw [subresultantMatrix_eq_byVal]
+  ext i c
   simp only [_root_.Matrix.of_apply, _root_.Matrix.submatrix_apply, Fin.revPerm_apply]
-  unfold coeffMatrixAt sylvesterByVal
-  simp only [Nat.sub_zero, _root_.Matrix.of_apply, HexPolyTheory.coeff_toPolynomial,
-    Int.ofNat_eq_natCast, Int.natCast_zero]
-  by_cases hj : j.val < dg
-  · rw [ite_eq_left hj]
-    have hiBound : i.val < df + dg := by simp
+  unfold coeffMatrixAt subresultantByVal
+  simp only [_root_.Matrix.of_apply, HexPolyTheory.coeff_toPolynomial,
+    Int.ofNat_eq_natCast]
+  have hiBound : i.val < (m - j) + (n - j) := i.isLt
+  have hcBound : c.val < (m - j) + (n - j) := c.isLt
+  by_cases hc : c.val < n - j
+  · rw [ite_eq_left hc]
     have hrow :
-        (if i.val = df + dg - 1 then
-            coeffInt f ((0 : Int) - (dg - 1 : Nat) + j.val)
-          else coeffInt f ((df : Int) - i.val + j.val)) =
-          coeffInt f ((df : Int) - i.val + j.val) := by
-      by_cases hi : i.val = df + dg - 1
+        (if i.val = (m - j) + (n - j) - 1 then
+            coeffInt f ((j : Int) - ((n - j - 1 : Nat) : Int) + c.val)
+          else coeffInt f ((m : Int) - i.val + c.val)) =
+          coeffInt f ((m : Int) - i.val + c.val) := by
+      by_cases hi : i.val = (m - j) + (n - j) - 1
       · rw [ite_eq_left hi]
         congr 1
         omega
       · rw [ite_eq_right hi]
-    rw [hrow, coeffInt_eq_ite f df i.val j.val hf]
-    have hjrev : ¬(Fin.rev j).val < df := by
+    rw [hrow, coeffInt_eq_ite f m i.val c.val hf]
+    have hcrev : ¬(Fin.rev c).val < m - j := by
       simp [Fin.rev]
       omega
-    rw [dite_eq_right hjrev]
-    by_cases hji : j.val ≤ i.val ∧ i.val ≤ df + j.val
-    · rw [ite_eq_left hji]
+    rw [dite_eq_right hcrev]
+    by_cases hci : c.val ≤ i.val ∧ i.val ≤ m + c.val
+    · rw [ite_eq_left hci]
       have hraw :
-          (Fin.rev j).val - df ≤ (Fin.rev i).val ∧
-            (Fin.rev i).val ≤ (Fin.rev j).val - df + df := by
+          (Fin.rev c).val - (m - j) ≤ (Fin.rev i).val + j ∧
+            (Fin.rev i).val + j ≤ (Fin.rev c).val - (m - j) + m := by
         simp [Fin.rev]
         omega
       rw [ite_eq_left hraw]
       congr 1
       simp [Fin.rev]
       omega
-    · rw [ite_eq_right hji]
-      rw [ite_eq_right]
-      simp [Fin.rev] at hji ⊢
+    · rw [ite_eq_right hci, ite_eq_right]
+      simp [Fin.rev] at hci ⊢
       omega
-  · rw [ite_eq_right hj]
-    have hiBound : i.val < df + dg := by simp
+  · rw [ite_eq_right hc]
     have hrow :
-        (if i.val = df + dg - 1 then
-            coeffInt g
-              ((0 : Int) - (df - 1 : Nat) + ((j.val - dg : Nat) : Int))
-          else coeffInt g
-            ((dg : Int) - i.val + ((j.val - dg : Nat) : Int))) =
-          coeffInt g
-            ((dg : Int) - i.val + ((j.val - dg : Nat) : Int)) := by
-      by_cases hi : i.val = df + dg - 1
+        (if i.val = (m - j) + (n - j) - 1 then
+            coeffInt g ((j : Int) - ((m - j - 1 : Nat) : Int) +
+              ((c.val - (n - j) : Nat) : Int))
+          else coeffInt g ((n : Int) - i.val + ((c.val - (n - j) : Nat) : Int))) =
+          coeffInt g ((n : Int) - i.val + ((c.val - (n - j) : Nat) : Int)) := by
+      by_cases hi : i.val = (m - j) + (n - j) - 1
       · rw [ite_eq_left hi]
         congr 1
         omega
       · rw [ite_eq_right hi]
-    rw [hrow, coeffInt_eq_ite g dg i.val (j.val - dg) hg]
-    have hjrev : (Fin.rev j).val < df := by
+    rw [hrow, coeffInt_eq_ite g n i.val (c.val - (n - j)) hg]
+    have hcrev : (Fin.rev c).val < m - j := by
       simp [Fin.rev]
       omega
-    rw [dite_eq_left hjrev]
-    by_cases hji : j.val - dg ≤ i.val ∧ i.val ≤ dg + (j.val - dg)
-    · rw [ite_eq_left hji]
+    rw [dite_eq_left hcrev]
+    by_cases hci : c.val - (n - j) ≤ i.val ∧ i.val ≤ n + (c.val - (n - j))
+    · rw [ite_eq_left hci]
       have hraw :
-          (Fin.rev j).val ≤ (Fin.rev i).val ∧
-            (Fin.rev i).val ≤ (Fin.rev j).val + dg := by
+          (Fin.rev c).val ≤ (Fin.rev i).val + j ∧
+            (Fin.rev i).val + j ≤ (Fin.rev c).val + n := by
         simp [Fin.rev]
         omega
       rw [ite_eq_left hraw]
       congr 1
       simp [Fin.rev]
       omega
-    · rw [ite_eq_right hji]
-      rw [ite_eq_right]
-      simp [Fin.rev] at hji ⊢
+    · rw [ite_eq_right hci, ite_eq_right]
+      simp [Fin.rev] at hci ⊢
       omega
+
+/-- **Principal subresultant coefficients.** At explicit formal degree bounds
+`m, n` dominating the dense sizes and any index `j ≤ min m n`, Hex's
+coefficient minor `coeffMinorAt m n j j f g` is Tau Ceti's principal
+subresultant coefficient `psc f g m n j`, with no sign change. -/
+theorem coeffMinorAt_eq_psc [CommRing R] [DecidableEq R]
+    (m n j : Nat) (f g : DensePoly R) (hf : f.size ≤ m + 1)
+    (hg : g.size ≤ n + 1) (hj : j ≤ min m n) :
+    coeffMinorAt m n j j f g =
+      Polynomial.psc (HexPolyTheory.toPolynomial f)
+        (HexPolyTheory.toPolynomial g) m n j := by
+  unfold coeffMinorAt
+  rw [Hex.SubresultantMinor.det_eq_matrixDet,
+    coeffMatrixAt_eq_subresultantMatrix m n j f g hf hg
+      (le_trans hj (min_le_left _ _)) (le_trans hj (min_le_right _ _)),
+    Polynomial.psc_def]
+  exact _root_.Matrix.det_submatrix_equiv_self Fin.revPerm _
 
 /-- The zeroth generalized coefficient minor at explicit degree bounds is
 Mathlib's Sylvester determinant at those same bounds. -/
@@ -220,10 +240,8 @@ theorem coeffMinorAt_zero_eq_resultant [CommRing R] [DecidableEq R]
       Polynomial.resultant (HexPolyTheory.toPolynomial f)
         (HexPolyTheory.toPolynomial g)
         (m := df) (n := dg) := by
-  unfold coeffMinorAt Polynomial.resultant
-  rw [Hex.SubresultantMinor.det_eq_matrixDet]
-  rw [coeffMatrixAt_zero_eq_sylvester _ _ f g hf hg]
-  exact _root_.Matrix.det_submatrix_equiv_self Fin.revPerm _
+  rw [← Polynomial.psc_zero]
+  exact coeffMinorAt_eq_psc df dg 0 f g hf hg (Nat.zero_le _)
 
 /-- The zeroth generalized coefficient minor is Mathlib's Sylvester
 determinant at the same formal degrees. -/
@@ -241,6 +259,30 @@ theorem coeffMinor_zero_eq_resultant [CommRing R] [DecidableEq R]
     omega
   unfold coeffMinor
   exact coeffMinorAt_zero_eq_resultant _ _ f g hf hg
+
+/-- The principal coefficient of Hex's `J`-th generalized subresultant, at the
+default formal degrees, is Tau Ceti's principal subresultant coefficient at
+those degrees. -/
+theorem coeffMinor_eq_psc [CommRing R] [DecidableEq R]
+    (J : Nat) (f g : DensePoly R)
+    (hJ : J ≤ min (formalDegree f) (formalDegree g)) :
+    coeffMinor J J f g =
+      Polynomial.psc (HexPolyTheory.toPolynomial f)
+        (HexPolyTheory.toPolynomial g) (formalDegree f) (formalDegree g) J := by
+  unfold coeffMinor
+  exact coeffMinorAt_eq_psc _ _ _ f g (by unfold formalDegree; omega)
+    (by unfold formalDegree; omega) hJ
+
+/-- The degree-`J` coefficient of Hex's `J`-th generalized subresultant is
+Tau Ceti's principal subresultant coefficient at the default formal
+degrees. -/
+theorem coeff_poly_self_eq_psc [CommRing R] [DecidableEq R]
+    (J : Nat) (f g : DensePoly R)
+    (hJ : J ≤ min (formalDegree f) (formalDegree g)) :
+    (poly J f g).coeff J =
+      Polynomial.psc (HexPolyTheory.toPolynomial f)
+        (HexPolyTheory.toPolynomial g) (formalDegree f) (formalDegree g) J := by
+  rw [coeff_poly, ite_eq_left (Nat.lt_succ_self J), coeffMinor_eq_psc J f g hJ]
 
 end Subresultant
 
@@ -342,6 +384,22 @@ theorem toPolynomial_resultant [CommRing R] [DecidableEq R]
       · rw [ite_eq_right hfg]
         rw [resultantOrdered_eq_coeffMinor f g hf hg (by omega)]
         rw [Subresultant.coeffMinor_zero_eq_resultant, hdf, hdg]
+
+/-- Each Brown scale `hᵢ` is the principal subresultant coefficient, at the
+index `deg Gᵢ` and the default formal degrees, of the pair `(f, g)` recorded
+by the invariant. For a `subresultantRun` that is the degree-ordered pair, not
+necessarily the caller's order; `Polynomial.psc_comm` gives the swap sign. -/
+theorem BrownInv.nextScale_eq_psc [CommRing R] [DecidableEq R] [Div R]
+    [ExactDivLaws R] (f g prev curr : DensePoly R) (hPrev : R)
+    (hinv : BrownInv f g prev curr hPrev)
+    (hdeg : curr.size - 1 ≤
+      min (Subresultant.formalDegree f) (Subresultant.formalDegree g)) :
+    divExp curr.leadingCoeff hPrev (prev.size - curr.size) =
+      Polynomial.psc (HexPolyTheory.toPolynomial f)
+        (HexPolyTheory.toPolynomial g) (Subresultant.formalDegree f)
+        (Subresultant.formalDegree g) (curr.size - 1) := by
+  rw [(BrownInv.nextScale f g prev curr hPrev hinv).1]
+  exact Subresultant.coeff_poly_self_eq_psc _ f g hdeg
 
 /-! Trust-surface regression check for the headline resultant correspondence. -/
 

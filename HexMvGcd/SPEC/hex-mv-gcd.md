@@ -579,7 +579,9 @@ an identity. The modular and recursive witnesses below cover pairs for which
 no direct identity exists. Candidate checking recognises two common direct
 forms before invoking recursive PRS: a unit difference, and a one-step
 polynomial division whose remainder is `1` or `-1`. In the latter case the
-quotient and sign give the two Bézout coefficients immediately.
+quotient and sign give the two Bézout coefficients immediately. Over the
+integers, `intCheckedCandidate?` also tries a route-1 image witness between
+the direct forms and PRS (see the non-coprime route below).
 
 ### The modular witness, which is primary when available
 
@@ -605,7 +607,11 @@ def imageAt (P : ZMod64.Prime)
 Here `evalAt` is recursive evaluation through univariate views.  Its zero,
 addition, and multiplication laws are proved from the corresponding view and
 dense-evaluation laws, so the checker replays the image homomorphism without
-assuming unproved laws for `MvPoly.eval`.
+assuming unproved laws for `MvPoly.eval`. Compiled code runs `imageTerms` in
+its place (`@[csimp]`, proved by `imageAt_eq_imageTerms`): each term `c·xᵐ`
+adds `φ_R(c)·∏_{j≠i} a_jᵐʲ` to the coefficient of `x_i^{m_i}`, so no view is
+built and no exponent of another variable is expanded densely. The kernel
+and the soundness proofs see `imageAt`.
 
 If the degrees of `toUnivariate i cmp' f'` and
 `imageAt P φ_R a i cmp' f'` agree, and likewise for `h'`, and
@@ -620,9 +626,20 @@ degrees. The image of `d` divides the checked Bézout identity, so it is a
 unit and `d` has degree zero in `xᵢ`. The checked degree equalities already
 say that the evaluated leading coefficients do not vanish.
 
-What remains is a common divisor of both coefficient contents. Those
-contents and the gcd certificates used to compute them are data in the
-certificate rather than fresh calls to `contentIn`.
+What remains is a common divisor of both coefficient contents. The `split`
+certificate carries those contents and the gcd certificates used to compute
+them, rather than making fresh calls to `contentIn`.
+
+The `probes` certificate instead repeats the image argument in every
+variable, with the image gcd in place of a Bézout identity. Its checker
+compares each image's size with the size of the view read off the terms, and
+requires `DensePoly.gcd` of the two images to be a nonzero constant; the
+image of a common divisor divides that gcd, so it is a unit. A common divisor `d` that is constant in each `xᵢ` is a constant
+`C r`, so `r` divides every coefficient of `f'` and `h'`. Scalar weights
+with `Σ uₘ·coeffₘ f' + Σ vₘ·coeffₘ h' = 1` then make `r`, and so `d`, a unit.
+A variable in which `f'` or `h'` is a nonzero constant needs no image, since
+every divisor of that input is constant in it. The certificate has no lower-arity
+children.
 
 ### The certificate type and the checker
 
@@ -644,6 +661,7 @@ constructors cannot substitute operation dictionaries.
 | `Cert.Coprime.base u v` | A scalar Bézout identity, at arity zero. |
 | `Cert.Coprime.bezout u v` | A polynomial Bézout identity. |
 | `Cert.Coprime.split` | A bundled prime, coefficient homomorphism, evaluation point, image Bézout coefficients, two lower-arity content folds, and their coprimality certificate. |
+| `Cert.Coprime.probes` | A bundled prime and coefficient homomorphism, one probe per variable (an evaluation point of the other variables, or none when an input is nonzero and constant in the variable), and scalar weights on coefficients of the two inputs summing to `1`. |
 | `Cert.Coprime.splitBezout` | A variable, a nonzero polynomial constant in that variable, its Bézout expression, two lower-arity content folds, and their coprimality certificate. |
 | `Cert.Coprime.leaf` | Data in `E` at the current arity and order. |
 | `Cert.Gcd.mk` | A gcd, two exact cofactors, and their coprimality certificate. |
@@ -948,6 +966,10 @@ theorem gcdList_dvd [LawfulGcdOps R] [LawfulBezoutOps R] :
     p ∈ ps → gcdList ps ∣ p
 theorem dvd_gcdList [LawfulGcdOps R] [LawfulBezoutOps R] :
     (∀ p ∈ ps, d ∣ p) → d ∣ gcdList ps
+theorem gcdList_normalized [LawfulGcdOps R] [LawfulBezoutOps R] :
+    normalize (gcdList ps) = gcdList ps
+theorem gcdList_eq_foldl [LawfulGcdOps R] [LawfulBezoutOps R] :
+    gcdList ps = ps.foldl gcd 0
 theorem dvd_lcm_left [LawfulGcdOps R] [LawfulBezoutOps R] : f ∣ lcm f h
 theorem dvd_lcm_right [LawfulGcdOps R] [LawfulBezoutOps R] : h ∣ lcm f h
 theorem lcm_dvd [LawfulGcdOps R] [LawfulBezoutOps R] :
@@ -959,6 +981,16 @@ theorem lcm_normalized [LawfulGcdOps R] [LawfulBezoutOps R] :
 Degenerate contracts are `gcd 0 0 = 0`, `gcd f 0 = normalize f`,
 `gcd f h = 1` whenever either side is a unit, `gcdList [] = 0`, and
 `lcm f 0 = lcm 0 f = 0`. Each has a matching certificate case above.
+
+`gcdList` returns `1` without a gcd when some entry is a unit (a
+one-term unit constant; the term count is tested first). Otherwise it
+drops the zero entries and folds `gcd` over the rest, smallest first by
+`termCount * (totalDegree + 1)` (`sparseKey`, `sparseFirst`), and returns
+`1` once the running gcd is a unit (`gcdFold`). A content check over many
+coefficients usually meets a small or coprime entry early, while the
+left fold in list order computed every gcd. Under the coefficient laws,
+`gcdList_eq_foldl` proves the result is the left fold of `gcd` from `0`:
+both are normalized and each divides the other.
 The library installs `GcdOps (MvPoly n R cmp)` and its
 `LawfulGcdOps` instance from these theorems. The low-priority backend is
 always the deterministic fallback, so downstream generic code cannot
@@ -1035,21 +1067,66 @@ acceptance condition.
 
 ### 1. Coprime detection, the case that dominates
 
-`tryCoprimeCert?` runs, per variable, one evaluation and one univariate
-gcd: pick a prime and a random point for all remaining variables,
-check the degrees survive, and compute `gcd` in `FpPoly p`. A result of
-`1` yields the `split` constructor and the recursion continues on the
-contents one arity down. A result other than `1` proves
+`tryCoprimeCert?` proves coprimality with one image probe per variable; the
+certificate has no lower-arity children. At one prime, for each variable `xᵢ` it picks a random point
+for the other variables, checks that both degrees in `xᵢ` survive, and
+computes the image gcd in `FpPoly p`. A nonzero constant gives that variable's
+probe, and a nonzero input constant in `xᵢ` needs no image; the checker
+confirms that by a scan of its terms before building any view. Together with scalar
+weights on the coefficients of the two inputs whose weighted sum is `1`,
+the probes form the `probes` constructor. A nonconstant gcd proves
 nothing (the point may be unlucky) and the route falls through.
 
 That asymmetry is the point: the cheap test is conclusive exactly in the
-case that occurs most often. The cost is up to one image gcd per
-variable, not one in total.
+case that occurs most often. The cost is one image of each input and one
+univariate gcd per variable, and the checker recomputes the same images and
+gcds. Producer and compiled checker both compute an image term by term with
+`termImage`, from a point whose coordinates are materialized once.
+
+A variable whose image gcd is not constant is retried at up to eight fresh
+points. An attempt that fails says why (`CoprimeMiss`): an unusable image
+(`image`), images with a common factor (`common`), or no scalar weights,
+because a non-unit scalar divides every coefficient of both inputs
+(`content`). In a field below `2^16`, where unlucky points are frequent,
+the retries continue past every miss. At a word-sized prime they continue
+past `image` misses and one `common` miss and stop at a second `common`
+miss in a row. The integer route's prime supply is `wordPrimes`, sixteen
+primes below `2^31`. It moves to the next prime after an `image` or
+`common` miss and stops at a `content` miss, which does not depend on the
+prime. A probe of `xᵢ` loses degree at every prime that divides the
+integer leading coefficient of an input in `xᵢ`, so a pair such as
+`y + Mx + 1`, `y + 2Mx + 2` with `M` the product of `wordPrimes` exhausts
+the supply; the dispatcher then goes on to the later routes.
+
+The probe certificate cannot certify every coprime pair over a small
+field: over `𝔽₂`, `f = y + 1` and `h = y + 1 + x² + x` give identical
+images in `y` at every value of `x`. Below `2^16` a missed probe attempt
+therefore falls back to the content-fold certificate `split`, which draws
+its points from the same state as the probe attempt did. It certifies
+one variable by an image, then the coprimality of the two coefficient
+contents one arity down, and each fold step is itself a gcd certificate
+offered to the same image test at fresh points, up to eight times. With
+`exact = false` an inconclusive fold step at arity two or more abandons the
+attempt; with `exact = true` it falls back to the PRS certificate. The
+fixed-prime producers run both settings at their one prime. At a
+word-sized prime, including every integer prime, there is no fold
+fallback: on a product of linear forms the coefficient contents share
+factors at every level, and their PRS certificates cost almost all of a
+route-1 run.
+
+The integer route returns its certificate unchecked: the dispatcher's
+acceptance gate, the replay on the original inputs after route 0's factor
+is restored, is the only replay. `tryCoprimeCert?`, used by the squarefree
+decomposition, replays its certificate itself.
 
 The public `isCoprime` remains the exact wrapper specified above. The
-requirement this route places on the implementation is that `gcd f h` must
-not compute an interpolation when `f` and `h` are coprime. The benchmark
-family "coprime pairs" checks it.
+requirement this route places on the implementation is that `gcd f h`
+does not compute an interpolation on typical coprime inputs; the benchmark
+family "coprime pairs" checks it. It is not a guarantee: when every route-1
+prime loses a degree of `f` (for example `f = M·x + y` and `h = x + 1`
+with `M` divisible by every route-1 prime and too large for GCDHEU's bit
+budget),
+route 1 declines and the pair reaches Brown.
 
 ### 2. The heuristic gcd
 
@@ -1060,7 +1137,12 @@ powers `ξ, ξ², ξ³, …` is wrong, because `x₂` and `x₁²` then receive 
 same value and their coefficients add. Take the integer gcd of the two
 values with hex-arith's `Int.gcd`, reconstruct a polynomial from the
 symmetric mixed-radix digits, take the primitive part, and offer the
-result to `checkGcd`.
+result to `checkGcd`. For odd `ξ ≥ 3`, which every caller uses, the digits
+are read by splitting the value at `ξ^⌊k/2⌋` and recursing on both halves:
+the low half is exactly the symmetric residue modulo that power. A value of
+`k` digits then costs a few big multiplications and divisions instead of `k`
+divisions of a `k`-digit number. For even `ξ` the split can introduce a
+carry, so those bases read one digit at a time.
 
 Two things about this route are easy to state too strongly.
 Reconstruction being exact does **not** follow from the input
@@ -1083,6 +1165,10 @@ of variables grows.
 
 ### 3. Brown's dense modular algorithm
 
+For integer coefficients, route 3 first offers sparse inputs to Zippel's
+sparse interpolation, described in the next section, and runs Brown when
+that declines.
+
 Two nested evaluation and reconstruction schemes: primes with CRT for the
 integer coefficients, and points with dense interpolation for each
 variable.
@@ -1093,11 +1179,12 @@ Fix the main variable `i`. Recursion on the remaining variables:
   coefficients in `xᵢ` do not vanish.
 - Compute the gcd of the images at each evaluation point `a` for the
   outermost remaining variable.
-- **Leading-coefficient correction.** The image gcd is monic and the
-  true gcd is not. Compute `γ` as the gcd of the two `DensePoly.leadingCoeff`s
+- **Leading-coefficient correction.** The image gcd is defined only up
+  to a unit, and the true gcd is not monic. Compute `γ` as the gcd of the two `DensePoly.leadingCoeff`s
   of `toUnivariate i cmp' f` and `toUnivariate i cmp' h`
-  recursively, and scale each image gcd so that its leading coefficient
-  in `xᵢ` equals `γ` evaluated at that point. Interpolating uncorrected
+  recursively, and scale each image gcd by `γ(a)` divided by its own
+  leading coefficient in `xᵢ`, so that leading coefficient equals `γ`
+  evaluated at that point. Interpolating uncorrected
   images gives the wrong polynomial.
 - **Rejected points** are of two kinds and both must be handled.
   *Bad* points are those where a leading coefficient of an input
@@ -1113,11 +1200,51 @@ Fix the main variable `i`. Recursion on the remaining variables:
   too: it must not start the complete multivariate PRS fallback inside a
   modular image, because the surrounding point or prime loop can cheaply try
   its next value.
-- Reconstruction may stop before the dense degree bound when the current
-  interpolant predicts the next accepted image exactly. This is only an
-  untrusted early-termination heuristic. The completed field image is checked
-  by exact division and a cofactor certificate before the prime layer uses it,
-  and the eventual integer candidate passes the same public checker.
+- Every layer draws its points from the list `0, 1, …, L − 1`
+  (`L = min(brownPointFuel, p)` over `𝔽_p`, `L = brownPointFuel` over `ℚ`).
+- A layer returns an interpolant only after the exact-division gate: its
+  primitive part in the main variable must divide both primitive inputs
+  `f′` and `h′`. A primitive divisor of both is then `G` up to a unit, so a
+  returned layer image is never wrong. The gate runs when the next image is
+  predicted by the current interpolant at the new point, and when the
+  degree bound below is reached. A gate failure at the bound shows the
+  current main degree is too high: the layer restarts and accepts only
+  images of strictly smaller main degree from then on.
+- The degree bound is `min(deg_y f′, deg_y h′) + 1` points, where `y` is the
+  interpolated variable and `f′`, `h′` are the primitive parts. The
+  interpolated image is `γ·G/lc(G)` for `G = gcd(f′, h′)`; writing
+  `f′ = G·a`, `γ = lc(G)·gcd(lc a, lc b)`, so `γ/lc(G)` divides `lc a` and
+  `deg_y(γ·G/lc(G)) ≤ deg_y a + deg_y G = deg_y f′`, and likewise for `h′`.
+  A prediction checked at one further point is not accepted on its own: it
+  can hold by coincidence, and the evaluation points are fixed, so a
+  coincidence can recur at every prime. On `g²` and `∂g²/∂x₀` with
+  `g = (x₀ − x₃)² + (x₁ − x₄)² + x₂² − 1`, once `x₄` is evaluated at `a`
+  the layer interpolating `x₁` sees equal images at `x₁ = b₁` and `x₁ = b₂`
+  whenever `b₁ + b₂ ≡ 2a`.
+- Points are classified by the image degree in the main variable only. At a
+  point where the leading coefficient in another variable vanishes, a
+  correct image legitimately has smaller degree in that variable, so
+  comparing those degrees would discard correct images. A common factor
+  that the evaluation introduces and that is free of the main variable is
+  absorbed by the `γ` correction: either `γ(a)` is not divisible by the
+  image's leading coefficient and the point is skipped, or the corrected
+  image is the true one. Field images are defined up to a
+  unit; the prime layer rescales them by `γ`. The completed field image must
+  divide both field inputs before the prime layer uses it, with cofactors
+  that the route-1 probes find coprime at that prime. When the probes are
+  inconclusive they are tried once more at fresh points, then the cheap
+  unit-difference and unit-remainder tests are tried, and a further miss
+  skips the prime. The image is never trusted, so certifying its cofactors
+  instead, by a multivariate PRS over the field, would buy nothing and can
+  take minutes. The fuelled prime loop still ends, and when it declines the
+  dispatcher's route 4 stays reachable. The univariate leaf is the Euclidean algorithm over the
+  field. The eventual integer candidate passes the same public checker.
+
+The prime layer draws its primes from the largest primes below `2^31`
+(`brownPrimeSupply`), up to `brownPrimeFuel` of them. A small prime is wrong
+here: a layer has only `min(brownPointFuel, p)` points, fewer than the degree
+bound needs once `p` is below it, and the probes on an image's cofactors miss
+spuriously in a small field.
 
 The prime layer needs the same machinery, one level up: primes must
 preserve the input degrees, primes giving a larger modular gcd degree
@@ -1143,26 +1270,126 @@ and the support has stabilised, but it does not prove that either happens.
 Route 3 is therefore specified without a completeness theorem, which is
 consistent with its being one of the unverified producers.
 
-### Future extension: Zippel's sparse interpolation
+### Zippel's sparse interpolation
 
-Learn the skeleton (which monomials appear in each coefficient of the
-gcd) from one dense image, then determine the coefficients at later
-points by solving transposed Vandermonde systems at powers of a random
-point, which costs `O(t²)` for `t` terms rather than `O(t³)`.
+`Zippel.lean` holds Zippel's sparse interpolation over a word-sized prime
+field `F_p`, and the integer route built on it, which route 3 tries before
+Brown.
 
-One image does not reliably learn the skeleton, and a usable sparse gcd
-needs more than the sketch above: a term bound or an early-termination
-criterion, diversification so that distinct terms are distinguishable,
-a field large enough (or an extension) for the random points, collision
-handling, and a normalisation strategy for the nonmonic case. Huang and
-Gao set out a modern version with those pieces at
-[arXiv:2207.13874](https://arxiv.org/abs/2207.13874).
+The interpolated polynomial `H` is seen only through an *image oracle*:
+given values `a` for the `n` variables other than the main one, it returns
+the coefficients of `H(a)` in the main variable, or `none` at a bad
+point. `gcdImage?` is the oracle for a gcd. From the coefficients of `f`
+and `h` in the main variable and a polynomial `γ` in the other variables,
+it returns the univariate gcd of `f(a)` and `h(a)`, scaled so that its
+leading coefficient is `γ(a)`. It returns `none` when a leading
+coefficient of `f` or `h`, or `γ(a)`, vanishes. When `lc(gcd(f, h))`
+divides `γ`, every image of the true degree is an image of the one
+polynomial `γ · gcd(f, h) / lc(gcd(f, h))`. That is the same
+normalisation Brown uses, and it removes the scaling ambiguity of the
+nonmonic case.
 
-The paragraph above is a research direction, not an implementable route
-contract. Zippel is therefore outside the core dispatch and milestones.
-Adding it requires a separate SPEC amendment that fixes the term bound or
-early-termination theorem, diversification, field-size policy, collision
-handling, and restart semantics before assigning it performance claims.
+`interpolateAll?` adds the variables one at a time, each with a supplied
+degree bound `B_j`, so no early-termination criterion is involved:
+
+- The image at a random anchor point fixes the degree in the main
+  variable and the first *skeleton*: for each main-variable degree, the
+  monomials found so far with their coefficients at the anchor.
+- To add variable `j`, it draws a random point `θ` for the variables
+  already added and `B_j` random values `β` for `x_j`, which together
+  with the anchor's value must be distinct. For each `β` it takes the
+  images at the powers `θ^1, …, θ^(T+1)`, where `T` is the size of the
+  largest skeleton block, with `x_j = β` and the remaining variables at
+  the anchor. Starting at the first power keeps every image away from the
+  point whose powered coordinates are all `1`, where `γ` or a leading
+  coefficient may vanish identically. The coefficients of each
+  main-variable degree then solve a transposed Vandermonde system whose
+  nodes `kᵢ` are that block's monomials evaluated at `θ`, in the unknowns
+  `cᵢ kᵢ`. `vandermondeSolve?` solves it in `O(t²)` for `t` unknowns, by
+  one division of `∏ (z - kᵢ)` by each linear factor. Dense interpolation
+  in `x_j` through the anchor value and the `B_j` values `β` then extends
+  the skeleton.
+- *Checks and collisions.* Every block has at least one image beyond its
+  unknowns, and each solve is checked against all of them. A skeleton
+  that missed a monomial is therefore usually caught at the next
+  variable, though not always: the missing terms can agree with the
+  skeleton at the sampled powers, and a variable with bound `0` adds no
+  check. Two monomials with equal values at `θ`, repeated interpolation
+  values, an image of the wrong size, or a bad point abandons the attempt
+  with `none`. Collisions are rare at a word-sized prime when the
+  exponent differences share no large factor with `p - 1`; they are not
+  bounded here, and the core is meant only for primes near `2^31`.
+  Diversification is unnecessary because a fresh `θ` is drawn for every
+  variable.
+
+`solveSkeleton?` reuses a complete support: one set of power images in all
+variables at once gives every coefficient, which is the step a later prime
+needs once one prime has found the support. `assemble` turns a skeleton
+back into a polynomial with the main variable first.
+
+**The integer route.** `intZippelCert?` runs on the route-0-reduced pair:
+
+- *When it runs.* Both inputs must be sparse, with at most a quarter of
+  the monomials of a dense polynomial of the same degrees, and the degree
+  bounds below must sum to at most `4 (t_f + t_h) + 64`, since each prime
+  costs at least one image per unit of bound; other inputs go to Brown.
+  Rational gcds reach this route through their primitive integer models. The main variable is the one of smallest larger degree
+  among those of positive degree in both inputs at which at least one
+  of the two leading coefficients is a single term. With no such
+  variable the route makes the constant-leading-coefficient attempt below.
+- *Normalisation.* `γ` is that single term, or the monomial gcd times
+  the integer gcd when both leading coefficients are single terms. Then
+  `lc(gcd)` divides `γ`, so `γ · gcd / lc(gcd)` differs from the gcd by
+  a single term and is as sparse as it.
+- *Degree bounds.* The bound for a variable is its degree in `γ` plus
+  the smaller of its degrees in the inputs.
+- *Primes.* The route tries up to eight primes below `2^31`, skipping
+  without charge those dividing the scalar of `γ` or of either leading
+  coefficient. The first runs the full interpolation. Later primes reuse its support through
+  `solveSkeleton?` and fall back to the full interpolation when that
+  fails. A prime whose support differs starts the CRT afresh, and a
+  failed interpolation skips the prime.
+- *Candidate.* Once the accumulated CRT lifts of two successive primes
+  agree on the same support, the reconstructed polynomial with its
+  monomial content and integer content removed is the candidate; when the
+  primes run out, the last lift is offered once unstabilized. The gcd's
+  content in the other variables divides the single-term leading
+  coefficient, so it is an integer times a monomial, which route 0 has
+  already removed. A rejected candidate sends the route on to the next
+  prime, and it finally declines to Brown. Each interpolation attempt
+  draws from a generator seeded by a fresh word, so a failed attempt
+  never passes its draws on.
+- *The constant-leading-coefficient attempt.* With no single-term leading coefficient, the route
+  tries the constant `γ` that is the integer gcd of the contents of the two
+  leading coefficients. When the gcd's leading coefficient in the main
+  variable is a constant, that constant divides `γ`, so the images scaled
+  to leading coefficient `γ` are the images of one integer multiple of the
+  gcd. The candidate main variables are those of positive degree in both
+  inputs whose bounds, and whose own larger degree, fit the budget above,
+  ordered as above. Up to three of them, the first whose monic image at
+  one random point modulo the first word prime has positive degree, are
+  tried in order, stopping at the first accepted certificate, since a gcd
+  of degree zero in the main variable has a constant image at almost every
+  point. Each is tried on at most one prime (none when every supply prime
+  is filtered out), so the multiple of the gcd lifts only while its
+  coefficients stay below half the prime, and a variable is abandoned at its first
+  inconsistent image or rejected candidate. The attempt is opportunistic
+  and changes no result: only the candidate check below decides. The
+  general case, a gcd whose leading coefficient in every variable has
+  several terms, needs leading-coefficient reconstruction (LINZIP) and is
+  not specified.
+- *Acceptance.* The candidate goes through `intCheckedCandidateM` (the
+  entry point without ticks, `intZippelCert?`, runs the same code in `Id`) on the route-0-reduced
+  pair in its original variable order: exact division by the candidate, a
+  coprimality certificate for the two cofactors, and `checkGcd`. The
+  dispatcher then checks the restored certificate against the unreduced
+  inputs. This route adds no
+  certificate constructor and no proof obligation; like Brown it is an
+  unverified producer.
+
+Nothing here is trusted. A polynomial assembled from these images can
+reach a caller only as a candidate that `intCheckedCandidate?` and
+`checkGcd` accept or reject, like Brown's.
 
 The random point is an explicit argument rather than a monad, following
 the pattern [hex-finite-field](../../SPEC/Libraries/hex-finite-field.md) sets under
@@ -1208,10 +1435,13 @@ the architecture.
 
 ### Routes not specified here
 
-Neither Zippel interpolation nor sparse Hensel lifting is specified as a
-core route. Until one receives its own complete amendment, the performance
-claim against FLINT is "competitive on the dense and coprime families",
-not "approaching FLINT in general", and the benchmark section says so.
+Sparse Hensel lifting is not specified as a route. The Zippel route
+covers sparse integer gcds whose inputs have a single-term leading
+coefficient in some variable or whose gcd has a constant leading
+coefficient in a low-degree variable, and rational gcds through their integer
+models; sparse prime-field gcds still go to Brown. The performance claim against FLINT is therefore
+"competitive on the dense and coprime families", not "approaching FLINT
+in general", and the benchmark section says so.
 
 ## Squarefree decomposition
 
@@ -1329,9 +1559,19 @@ operation is exposed until the future decomposition is specified.
 theorem isSquarefree_iff [PerfectFrac R] :
     isSquarefree p = true ↔ Squarefree p
 theorem radical_squarefree [NatNoZero R] (hp : p ≠ 0) : Squarefree (radical p)
+theorem radical_dvd_sqfPrimitiveSplit [NatNoZero R] :
+    radical p ∣ (sqfPrimitiveSplit p).2
 theorem radical_dvd [NatNoZero R] : radical p ∣ p
 theorem radical_zero [NatNoZero R] : radical (0 : MvPoly n R cmp) = 0
 ```
+
+`radical_dvd_sqfPrimitiveSplit` is the divisibility before the scalar of
+`sqfPrimitiveSplit` is restored; `radical_dvd` follows from it and
+`sqfPrimitiveSplit_product`. For `p ≠ 0` the normalized primitive part has
+content `1`, so every constant dividing the radical is a unit; the theory
+layer uses this to show that the radical of a nonzero input is squarefree in
+Mathlib's sense. At `p = 0` both the part and the radical are `0`, which every
+constant divides.
 
 `NatNoZero R` asserts `(m : R) ≠ 0` for `0 < m`, which is characteristic
 zero stated Mathlib-free, with instances for `Int` and `Rat`. The cast in
@@ -1400,6 +1640,81 @@ characteristic zero such a factor has nonzero derivative in `xᵢ`, so
 every other repeated factor is inside the content and is found one
 variable down. The two families are automatically coprime, so the merged
 decomposition needs no further gcd.
+
+### The integer form
+
+`sqfDecomp` is generic in the coefficient ring, and the only facts it has
+about a gcd are the certificates the dispatcher replays. Over `Int` the
+lawful coefficient instances make the canonical gcd unique: any certificate
+that `checkGcd` accepts names the same normalized polynomial
+(`gcd_eq_of_checkGcd`). `intSqfDecomp` is `sqfDecomp` with four
+substitutions, each proved equal to the operation it replaces:
+
+- `intGcd` answers zero and unit arguments directly. Otherwise it tries one
+  route-1 certificate at a word-sized prime (`coprimePrime`, the first of
+  `wordPrimes`) before the dispatcher, and returns `1` if it replays.
+  On the pair `(f, ∂f)` the dispatcher's first steps are slow: the one-step
+  remainder prepass, then route 1's pass over its prime supply.
+  If that image is inconclusive, `wordGcdCert?` proposes the gcd before
+  the dispatcher runs; see below.
+- `intQuotient` skips the division loop when the divisor is `1` or the
+  dividend itself.
+- `intContentIn` returns `1` without a gcd when some coefficient is a
+  unit; the dense subjects have a constant leading coefficient. Otherwise
+  it folds `intGcd` over the nonzero coefficients, smallest first by
+  term count times total degree plus one (`sparseFirst`), and returns `1`
+  once the running gcd is a unit (`intGcdFold`, which is `gcdFold`). The order matters when two
+  large coefficients share a small factor while a smaller coefficient is
+  coprime to the rest: the low-to-high fold computed the non-coprime gcd
+  first, which can fall through to dense Brown, while the small
+  coefficient usually reaches `1` within two gcds. `intContentIn_eq`
+  proves the result is `contentIn`: both are normalized and each divides
+  the other.
+- `intGcdCof` is `intGcd` together with the quotients of both arguments by
+  it (`intGcdCof_eq`). When a certificate decides the gcd, the quotients are
+  its cofactors. `intYunLoop` is `yunLoop` with `intGcdCof`, and the first
+  step uses it too, so no exact division is repeated after the gcd.
+
+**The non-coprime route.** On inputs with repeated factors the gcds that
+find them are not coprime. A candidate's coprime cofactors need a
+coprimality witness, and the generic `checkedCandidate?` uses the PRS
+certificate. On `f²g` with `f` and `g` dense of degree 2 in three
+variables, that PRS took 2.5 of the gcd's 3.4 s, while a route-1 image
+certificate for the same cofactors takes 3 ms. Over the integers the
+dispatcher's heuristic, Zippel and Brown candidates therefore go through
+`intCheckedCandidate?`, which is `checkedCandidate?` with one more witness
+tried before PRS: a route-1 image certificate at `coprimePrime`
+(`wordCoprime?`). A witness the checker rejects, or an inconclusive image,
+falls back to PRS, so the same candidates are accepted with the same gcd and
+cofactors; only the coprimality witness inside the certificate can differ.
+The attempt is the probe certificate at that one prime, with the retries of
+route 1 at a word-sized prime.
+The dispatcher's `remainderCert?` and the arity-one `intArityOneCert` keep
+the generic checker: the first is generic in the coefficient ring, and the
+second checks a univariate candidate.
+`wordGcdCert?` therefore proposes a heuristic (GCDHEU) candidate from the
+dispatcher's first evaluation base, with at most three larger bases under
+the same bit budget, and certifies it with `wordCertify?`: the cofactors'
+coprimality witness is a route-1 certificate at `coprimePrime`, and
+`checkGcd` is the acceptance gate. The candidate is computed as route 2's,
+but the Kronecker evaluation is Horner's rule over the terms in decreasing
+position (`kroneckerEval`), and the cofactors are read off the same images,
+`f(ξ) / g(ξ)`, rather than by exact division. Proposed cofactors that fail
+the checker are replaced by exact division before the candidate is given up.
+`wordCertify?` tests the product identities `g · cofL = f` and
+`g · cofR = h`, total degrees first, before it searches for the coprimality
+witness: a wrong candidate comes with arbitrary cofactors, and on the
+squarefree 12-variable quintic of `SquarefreeTests.lean` the search on the
+cofactors of its first, degree-6, candidate did not finish within five
+minutes.
+If every base declines, `intGcd` calls `gcd`, so the route affects only
+speed. Any accepted certificate names the canonical gcd, and that is the
+whole proof of `intGcd_eq`.
+
+`intSqfDecomp_eq` proves the two decompositions equal, so every statement
+here is about `sqfDecomp`. hex-mv-factor's driver calls it through
+`@[csimp]`. The public `gcd` over `Int` still runs the dispatcher, whose heuristic,
+Zippel and Brown candidates use the same route-1 cofactor witness.
 
 ### Future extension: decomposition in positive characteristic
 
@@ -1472,16 +1787,17 @@ decomposition.
 | `toUnivariate` | partition by the exponent of `xᵢ` | `O(n · t log t)` machine ops |
 | `contentIn` | `d` gcds on polynomials of `t/d` terms | `d` recursive gcds |
 | `divExact?` | leading-monomial cancellation, early failure | `O(n · t_q · t_g · log)` machine ops |
-| `tryCoprimeCert?` | one image gcd per variable | `≤ n` image gcds |
+| `tryCoprimeCert?` | one image probe per variable, up to eight points each | `≤ n` image gcds certified; probes try `≤ 8n` per prime, and below `2^16` the content-fold fallback adds its own |
 | `isCoprime` | exact checked gcd followed by a unit test | dispatcher-dependent |
 | heuristic gcd | one `Int.gcd`, integers of `O(t · log ξ · ∏(dⱼ+1))` bits | 1 integer gcd |
+| Zippel | per added variable, `B_j (T + 1)` images for `T` the largest skeleton block; `T + 1` per later prime | `O(n · d · T)` image gcds |
 | Brown | one image gcd per evaluation point, per prime | `O(D)` image gcds |
 | extended PRS | subresultant chain, primitive part once | no useful bound |
 | `sqfDecomp` | one gcd per level per variable | `O(n · M)` gcds |
 | `radical` | gcd of `p` and `n` derivatives | `n` gcds |
 
-The table makes the dispatch order argument: route 1 costs at most `n`
-probes and settles the most common input, route 2 costs one and settles
+The table makes the dispatch order argument: route 1 costs `n` probes when
+its points are lucky and settles the most common input, route 2 costs one and settles
 small inputs, route 3 is bounded by the dense size, and route 4 has no
 useful bound and settles the rest.
 
@@ -1490,7 +1806,7 @@ useful bound and settles the rest.
 The kernel replay closure is `checkGcd`, `checkCoprime`, `checkContent`,
 and what they call: polynomial multiplication and equality from
 hex-mv-poly, `toUnivariate`, `imageAt`, `constIn`, `mapCoeffs`, `eval`,
-and `FpPoly` multiplication, addition, degree, and equality. It does not
+and `FpPoly` multiplication, addition, degree, gcd, and equality. It does not
 contain `contentIn`, `gcd`, any `GcdProducer`, or `divExact?`; nested
 `ContentCert` and `GcdCert` values carry all producer results needed for
 replay. The closure also includes `polyIsUnit`, `polyNormUnit`,
@@ -1617,17 +1933,17 @@ certificates through `by decide +kernel`: base, direct Bézout, modular split,
 `splitBezout`, `ratLift`, nested content folds, zero, and unit cases. Hex-mv-poly's
 kernel suite cannot substitute for this recursive checker coverage.
 
-Families chosen to isolate each core route and to expose the known sparse
-gap:
+Families chosen to isolate each core route:
 
 - **Coprime pairs**, 2 to 8 variables, dense and sparse. Decides whether
   route 1 works. The required property is that the time is a small
-  multiple of the time to evaluate the inputs `n` times. A regression
-  means an interpolation is running when it should not.
+  multiple of route 1's operation bound: the `n` input evaluations to
+  univariate images plus the `n` image gcds at degree `d`, which the
+  proposal and the check each perform once. A regression means an
+  interpolation is running when it should not.
 - **Dense gcds**, 3 to 5 variables, degree 5 to 20 in each. Route 3.
-- **Sparse stress**, 5 to 12 variables, high degree, few terms. This
-  records the known gap while no sparse route is specified; it does not
-  claim to isolate a route.
+- **Sparse stress**, 5 to 12 variables, high degree, few terms. The
+  Zippel route.
 - **Swell cases**, small inputs whose subresultant remainder sequence has
   enormous coefficients. Route 4, and the argument for having the others.
 - **Rational coefficients**, the same inputs over `ℚ`, checking the
@@ -1637,6 +1953,10 @@ gap:
   Yun runs one level at a time.
 - **Cofactor-heavy**, where the gcd is small and the cofactors are large,
   which stresses `divExact?` rather than the interpolation.
+- **Repeated factors**, `gcd(p, ∂₀p)` for `p = ∏ f_j^{m_j}` with dense
+  factors `f_j` in 2 to 4 variables (`f²g`, `f³`, `f·g²·h³`), the first gcd
+  of the squarefree decomposition. It is not coprime. The Hex arm is
+  `intGcd`, the gcd `intSqfDecomp` runs, against FLINT's `fmpz_mpoly.gcd`.
 
 **Comparators.** Every family has two matched endpoints and three arms: Hex,
 FLINT, and Singular. The arms return Hex's ascending canonical term list (or
@@ -1650,14 +1970,37 @@ is not a performance comparator.
 
 Both performance comparators are recorded for orientation. FLINT selects among Brown,
 Zippel, a sparse Hensel route, and subresultants with tuned crossovers, while
-this library specifies Brown and the subresultant fallback; Singular likewise
-has sparse routes outside this SPEC. A required broad ratio would therefore
+this library specifies Brown, a Zippel route for sparse integer inputs with a
+single-term leading coefficient or a gcd with a constant leading coefficient, and the subresultant fallback; Singular
+likewise has sparse routes outside this SPEC. A required broad ratio would therefore
 check routes that do not exist. Performance target: on
 the **coprime** family the ratio should be within a small constant, since all
 three sides should discharge the inputs without full interpolation. A large
 ratio there means the fast path is not firing. No advance ratio claim is made
-on the remaining families, especially sparse stress, where the comparator
-route has no Hex counterpart.
+on the remaining families.
+
+## Headline correctness theorem
+
+The headline correctness theorem is `HexMvGcdTheory.gcd_spec`, in
+`HexMvGcdTheory/Gcd.lean`:
+
+```lean
+theorem gcd_spec (f h : MvPoly n Int cmp) :
+    e (gcd f h) ∣ e f ∧ e (gcd f h) ∣ e h ∧
+      (∀ d, d ∣ e f → d ∣ e h → d ∣ e (gcd f h)) ∧
+      polyNormalize (gcd f h) = gcd f h ∧
+      e f = e (gcd f h) * e (cofactors f h).1 ∧
+      e h = e (gcd f h) * e (cofactors f h).2 ∧
+      ∀ d, d ∣ e (cofactors f h).1 → d ∣ e (cofactors f h).2 → IsUnit d
+```
+
+It is the end-to-end post-condition of the gcd API. `gcd f h` is a greatest
+common divisor in `MvPolynomial (Fin n) ℤ`, so by `gcd_associated` it is
+associated to every other one. It is the canonical associate for `cmp`
+(`polyNormalize` fixes it), which pins down the sign. The cofactors
+reconstruct both inputs and are relatively prime. The proof composes
+`gcd_dvd_left`, `gcd_dvd_right`, `dvd_gcd`, `gcd_normalized`, `cofactors_spec`
+and `cofactors_relPrime`.
 
 ## The theory layer
 
@@ -1670,17 +2013,46 @@ for hex-mv-poly's
 theorem gcd_dvd_left  : e (gcd f h) ∣ e f
 theorem gcd_dvd_right : e (gcd f h) ∣ e h
 theorem dvd_gcd (d) : d ∣ e f → d ∣ e h → d ∣ e (gcd f h)
-theorem gcd_normalized : normalize (e (gcd f h)) = e (gcd f h)
+theorem gcd_associated (g) : g ∣ e f → g ∣ e h →
+    (∀ d, d ∣ e f → d ∣ e h → d ∣ g) → Associated (e (gcd f h)) g
 
 theorem contentIn_dvd_coeff (k) :
     e (contentIn i cmp' p) ∣ e ((toUnivariate i cmp' p).coeff k)
 theorem dvd_contentIn (d) :
     (∀ k, d ∣ e ((toUnivariate i cmp' p).coeff k)) → d ∣ e (contentIn i cmp' p)
+theorem primPartIn_primitive (hp : p ≠ 0) (d) :
+    (∀ k, d ∣ e ((toUnivariate i cmp' (primPartIn i cmp' p)).coeff k)) → IsUnit d
 
 theorem squarefree_spec :
     Hex.MvPoly.Squarefree p ↔ _root_.Squarefree (e (primPart p))
-theorem sqfDecomp_unique : ...   -- up to units, from unique factorization
+theorem squarefree_iff_field :   -- over a field
+    Hex.MvPoly.Squarefree p ↔ _root_.Squarefree (e p)
+theorem radical_squarefree (hp : p ≠ 0) : _root_.Squarefree (e (radical p))
+theorem sqfDecomp_unique (hp : p ≠ 0)
+    (hprod : e p = C c * (fs.map fun x => x.1 ^ x.2).prod)
+    (hfs : ∀ x ∈ fs, Squarefree x.1 ∧ 0 < x.1.totalDegree ∧ 0 < x.2 ∧
+      ∀ r : ℤ, C r ∣ x.1 → IsUnit r)
+    (hpair : fs.Pairwise fun x y => x.2 ≠ y.2 ∧ IsRelPrime x.1 y.1) :
+    Associated c (sqfDecomp p).content ∧
+      (∀ x ∈ fs, ∃ y ∈ (sqfDecomp p).factors,
+        x.2 = y.multiplicity ∧ Associated x.1 (e y.factor)) ∧
+      (∀ y ∈ (sqfDecomp p).factors, ∃ x ∈ fs,
+        x.2 = y.multiplicity ∧ Associated x.1 (e y.factor))
 ```
+
+These statements are made at `R = ℤ` (and the squarefree one also over a
+field). The executable coefficient laws for `Int` are stated against Lean
+core's `Lean.Grind.CommRing Int`, which is not definitionally the instance
+derived from Mathlib's `CommRing ℤ`, so a statement generic in a Mathlib
+`CommRing R` could not be instantiated at `ℤ`. Uniqueness needs `p ≠ 0`:
+for `p = 0` any factor list with `c = 0` reconstructs `p`.
+
+`normalize (e (gcd f h)) = e (gcd f h)` is not stated: Mathlib has no
+`NormalizationMonoid` on `MvPolynomial`, so the expression does not
+typecheck. The normalization fact stays the Mathlib-free `gcd_normalized`.
+`gcd_associated` states that `e (gcd f h)` is associated to every greatest
+common divisor in Mathlib's sense; it follows from divisibility and
+maximality alone.
 
 Mathlib has `Polynomial.content` for `R[X]` over a `NormalizedGCDMonoid`
 and no multivariate counterpart, so the content correspondence is the two
@@ -1703,7 +2075,16 @@ instance : Decidable (Squarefree p)   -- MvPolynomial (Fin n) ℚ
 instance : Decidable (Squarefree p)   -- MvPolynomial (Fin n) ℤ
 ```
 
-Divisibility is decidable over `ℤ` because it is exactly `divExact?`.
+These instances are noncomputable: they reach the executable test through
+`equiv.symm`, which rebuilds an `MvPoly` from a Mathlib polynomial's support
+by the choice-based `Finset.toList`. They make the predicates decidable for
+classical reasoning but cannot be evaluated; executable decisions run on
+`MvPoly` through `divExact?` and `isSquarefree` (plus the content check
+below over `ℤ`).
+
+Divisibility is decidable over `ℤ` because, for a nonzero divisor, it is
+exactly success of `divExact?`; a zero divisor divides only zero, which the
+instance tests directly.
 Over `ℚ` the content is a unit and the relative and ring-theoretic
 predicates agree. Over `ℤ`, the instance combines the checked primitive
 part with Mathlib's decision procedure for squarefreeness of the integer
@@ -1777,11 +2158,13 @@ HexMvGcd/
   Cert.lean         -- certificate replay and checker soundness
   Content.lean      -- certificate-producing content/primitive parts and Gauss laws
   Prs.lean          -- the extended-subresultant fallback, route 4
-  Fast.lean         -- routes 0 and 1, tryCoprimeCert?
+  Fast.lean         -- routes 0 and 1, tryCoprimeCert?, intCheckedCandidate?
   Heu.lean          -- route 2, the Kronecker substitution and its budget
   Brown.lean        -- route 3
+  Zippel.lean       -- sparse interpolation over a prime field, route 3's sparse producer
   Gcd.lean          -- config/backends, dispatch, public API, GcdOps instance
   Squarefree.lean   -- Yun, the content recursion, radical, isSquarefree
+  Squarefree/Int.lean -- intSqfDecomp, the integer form equal to sqfDecomp
 HexMvGcd.lean
 HexMvGcdTheory/
   Gcd.lean          -- transport of divisibility and Associated statements
@@ -1790,19 +2173,16 @@ HexMvGcdTheory/
 HexMvGcdTheory.lean
 ```
 
-`libraries.yml` records the active core library and the planned companion:
+`libraries.yml` records the core library and its companion; their phase and
+status are recorded there, not here:
 
 ```yaml
   HexMvGcd:
     deps: [HexBasic, HexMvPoly, HexPoly, HexPolyFp, HexResultant, HexArith, HexModArith, HexModular, HexPolyZGcd]
     mathlib: false
-    done_through: 1
-    status: active
   HexMvGcdTheory:
     deps: [HexMvGcd, HexMvPolyTheory]
     mathlib: true
-    done_through: 0
-    status: planned
 ```
 
 `HexPolyZGcd` is the arity-one case, called rather than reimplemented;
@@ -1816,10 +2196,7 @@ bundled bounded-prime stream.
 `HexArith` is for the integer gcd and the extended Euclidean algorithm.
 `HexPoly` comes in through `DensePoly`, which `toUnivariate` returns.
 
-All dependencies named above are active. `HexMvGcd` is registered as active
-at `done_through: 1`; the prerequisite and coefficient-kernel milestone is
-complete. `HexMvGcdTheory` remains a planned companion and is not yet
-registered in `libraries.yml`.
+All dependencies named above are active.
 
 ## Why gcd and squarefree decomposition are one library
 
@@ -1844,13 +2221,11 @@ decomposition. It is between verification and fast routes:
 - **Whether `cancel` needs a reduced kernel closure.** Checking only the
   cofactor identities in the kernel shrinks the proof term. Whether it
   matters depends on certificate sizes in practice.
-- **Which sparse algorithm merits a later amendment.** Zippel and sparse
-  Hensel lifting have different prerequisites and failure policies. The
-  sparse stress benchmarks measure the gap, but this SPEC intentionally
-  does not choose an underspecified route.
-  [hex-mv-hensel](../../HexMvHensel/SPEC/hex-mv-hensel.md) has the same open question about its
-  own dense diophantine recursion, and the two should be decided
-  together: one sparse interpolation layer could serve both.
+- **Whether the sparse interpolation layer serves hex-mv-hensel too.**
+  This SPEC chooses Zippel's interpolation for the sparse gcd.
+  [hex-mv-hensel](../../HexMvHensel/SPEC/hex-mv-hensel.md) has an open question about its own
+  dense diophantine recursion, and the same interpolation core could
+  serve it.
 - **Sparse exponent vectors.** hex-mv-poly leaves open whether a large
   arity with few active variables wants a sparse `Mono`. The sparse gcd
   family here, at 12 variables, is one of the two measurements that would

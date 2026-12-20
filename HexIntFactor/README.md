@@ -11,16 +11,13 @@ orders, and primitive roots for Lean 4, without Mathlib. It builds on
 [`hex-basic`](https://github.com/leanprover/hex-basic). The optional mixed
 extension uses [`hex-ecpp`](https://github.com/leanprover/hex-ecpp). Correspondence with
 Mathlib's factorization and order APIs lives in
-[`hex-int-factor-theory`](https://github.com/leanprover/hex-int-factor-theory).
+[`hex-int-factor-theory`](https://github.com/kim-em/hex-dev/tree/main/HexIntFactorTheory).
 
 # Quickstart
 
-```toml
-[[require]]
-name = "hex-int-factor"
-git = "https://github.com/leanprover/hex-int-factor.git"
-rev = "main"
-```
+`hex-int-factor` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexIntFactor`.
 
 ```lean
 import HexIntFactor
@@ -208,7 +205,6 @@ fuel contracts.
 
 # Contributing
 
-Development happens in the
-[`hex-dev`](https://github.com/kim-em/hex-dev) monorepo, not in this published
-mirror. Contributions are welcome as pull requests to the `SPEC/` directory:
+Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
+monorepo. Contributions are welcome as pull requests to the `SPEC/` directory:
 describe the behavior you want and leave the implementation to the maintainer.

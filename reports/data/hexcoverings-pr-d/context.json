@@ -1,0 +1,12 @@
+{
+  "purpose": "Paired AB/BA measurements of the remaining Phase-2 cost items in HexCoverings (C3, C6, C9(a), C9(b), C11(a)) and the HexCAD coeffsAfter grouping (C11).",
+  "screen": "hexcoverings_prd_screen <trial> <order> <arm>: arm A runs the current function, arm B the candidate defined in PrdScreen.lean; same binary, built on main 07d3a662db. Runs 1 and 2 (screen-pairs-{1,2}.csv); run 2 adds required-N.",
+  "cross": "hexcoverings_prd_time <trial> <order> <arm> [prefix]: arm A built on main 07d3a662db, arm B on main with arm-B.patch (C9(a), C9(b) and C11(a) together); same harness in both trees. Runs 1 and 2 (cross-pairs-{1,2}.csv); run 2 uses D-root shared-D cases, adds the Collins-projection quintics-m cases and records chain sizes. The harness files are run 2's.",
+  "schedule": "run_pairs.sh, 6 trials per run, AB on even trials and BA on odd, one leased CPU per run, shared host. Every completed run is retained.",
+  "outcome": "No candidate shows an end-to-end gain; none is kept (summary.txt).",
+  "environment": {
+    "host": "shared build host (192 cores), one thread per core",
+    "toolchain": "leanprover/lean4:v4.37.0",
+    "load": "recorded per run in the .meta files; other jobs ran on the remaining cores"
+  }
+}

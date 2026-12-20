@@ -8,20 +8,21 @@ witness is a **Sturm count**: the sign-variation difference of the
 Sturm chain of `p` evaluated at the two endpoints, which counts the
 roots in the interval exactly.
 
-Isolation runs two engines over the same output type:
+Two isolation engines share the same output type:
 
 - a **Descartes search** (Collins-Akritas bisection: Descartes' rule
-  of signs applied to Möbius transforms of `p`), which is fast but
-  whose termination bound is not certified here, and
+  of signs applied to Möbius transforms of `p`), which is fast and is
+  the default driver `ZPoly.isolateRealRoots?`, and
 - a **Sturm search** (bisection on exact Sturm counts), which is
-  slower per node but provably terminates at a computable depth.
+  slower per node and is kept as an independent engine.
 
 Every emitted isolation carries a Sturm-count witness regardless of
 which engine found it, and every full output is checked against the
 exact total root count. The Descartes engine therefore contributes
-speed and no trust. The correctness and completeness theorems in
+speed and no trust. The correctness theorems in
 [hex-real-roots-theory](https://github.com/leanprover/hex-real-roots-theory) rest on Sturm
-counts alone.
+counts alone; the default driver's completeness rests on the Descartes
+engine's termination theorem `isolateDescartes?_isSome`.
 
 The companion library to [hex-roots](https://github.com/leanprover/hex-roots) (complex root
 isolation): the same conventions for dyadic data, exact witness
@@ -101,44 +102,28 @@ every input explicitly:
 functions. For `deg p ≤ 0` they return the empty chain, `1`, `0`,
 and `depthSlack` respectively, and no theorem reads those values.
 
-## Rational Sturm evaluation
-
-The point-comparison consumer also needs exact rational endpoints:
-
-```lean
-def sturmVarAtRat (chain : Array ZPoly) (x : Rat) : Nat
-def ZPoly.sturmCountRat (p : ZPoly) (lower upper : Rat) : Int
-```
-
-For `x=u/v`, `v>0`, compute the sign of each entry `s` by homogeneous
-integer Horner evaluation of `v^deg(s) * s(u/v)`, then count nonzero sign
-variations. Positive denominator powers preserve signs, including exact zero.
-`sturmCountRat` is the variation difference of the derivative chain at its
-two rational endpoints. It is total; the root-count theorem requires nonzero
-squarefree `p` and `lower < upper`, with the same half-open convention as the
-dyadic count. A root at `upper` is included and one at `lower` is excluded.
-
-Require companion `sturmVarAtRat_eq` identifying the result with real
-polynomial evaluation, `sturmVarAtRat_dyadic` for agreement at `x.toRat`, and
-`sturmCountRat_eq` for the root count in `(lower,upper]`. Point comparison
-builds one shared chain and uses its two variation evaluations directly;
-it need not rebuild a chain for each endpoint. Each evaluation takes one
-finite Horner walk per chain entry, with at most `deg p + 1` entries for a
-derivative chain. Computing denominator powers is bounded exponentiation in
-the entry degrees. This adds no refinement, isolation or factorization.
-Test non-dyadic rational endpoints, exact roots, and agreement with the
-dyadic counts. These primitives belong here, not in the number-field layer.
-
 ## Tarski queries
 
 The query and replay declarations are implemented in `SignedRemainderChain.lean` and
 `Tarski.lean`, with array-loop replay invariants in `TarskiProofs.lean`.
 The ordered-domain kernel is shared with the
-[ordered-field frontend](../../SPEC/Libraries/hex-sturm.md). The companion
+[ordered-field frontend](../../HexSturm/SPEC/hex-sturm.md). The companion
 proves algebraic correspondence, produced-certificate acceptance and exact
-semantic domain equivalence. The root-sum theorem is proved in the development
-`HexQuerySemantics` adapters. Publication of that semantic layer and the
-remaining Phase-4 evidence are still required.
+semantic domain equivalence. Its `TarskiReal.lean` publishes the semantic
+layer for the integer frontend below:
+
+- `ZPoly.tarskiQuery_eq`: a returned value equals `Tarski.rootSum`, the sum of
+  `sign (f(α))` over the distinct real roots `α` of `p` in the open interval
+  `(I.lower, I.upper)`.
+- `ZPoly.tarskiQuery_isSome`: the query returns a value exactly when `p ≠ 0`,
+  `p` is squarefree over `ℝ`, and neither endpoint is a root of `p`.
+- `ZPoly.tarskiQuery_sign`: when the query returns a value and that interval
+  contains exactly one root `α`, the value is `sign (f(α))`.
+
+The `HexQuerySemantics` adapters hold regression tests only. Phase-4 evidence
+for the query is the `ZPoly.tarskiQuery` registration `runInteger` and its
+companion stages in `hexsturm_bench`, recorded in the
+[Sturm–Tarski performance report](https://github.com/kim-em/hex-dev/blob/main/reports/hex-sturm-performance.md).
 
 Preserve the following public integer/dyadic frontend for the
 [fixed-field sign consumer](../../HexNumberField/SPEC/hex-number-field.md#fixed-field-sign):
@@ -157,13 +142,13 @@ The open and half-open sums coincide under the endpoint guard. A nonzero
 constant `p` returns `some 0`; `p=0`, nonsquarefree positive-degree `p`, or
 an endpoint root returns `none`, not a misleading root count. Check `p` and
 endpoints before the `f=0` shortcut, which then returns `some 0`. Arbitrary
-`f`, including common factors with `p`, is supported. The fixed-field wrapper
-constructs a root-free interval directly from its refined complex square;
+`f`, including common factors with `p`, is supported. The planned fixed-field
+wrapper, future work in hex-number-field, constructs a root-free interval directly from its refined complex square;
 an arbitrary `RealRootIsolation` alone need not have root-free endpoints.
-Its count-one witness does not remove this guard. Ordinary point comparison
-continues to use the half-open derivative Sturm count and therefore handles
-a rational point exactly equal to a root without calling this query on a
-root endpoint.
+Its count-one witness does not remove this guard. Point comparison against a
+rational never calls this query on a root endpoint: the implemented
+`RealAlgebraicNumber.compareRat` refines an isolation and falls back to exact
+comparison.
 
 Compute the Sturm–Tarski variation drop for `(p, f*p')` with exact integer
 arithmetic. First reduce `f*p'` modulo `p` over `ℚ`, using positive-scaled
@@ -247,7 +232,8 @@ The query value is the `Int` variation drop.
 
 The frontend supplies the mathematical domain: nonzero `p`, squarefree over
 the fraction field of `D`, strictly ordered endpoints and no finite endpoint
-roots. Check guards before zero-query or constant shortcuts. Integer `4*X`
+roots. The root-sum layer below drops squarefreeness and sums over the
+distinct roots. Check guards before zero-query or constant shortcuts. Integer `4*X`
 is admissible; content does not create repeated roots. The public integer
 frontend retains `Option Int`, with `none` exactly on invalid mathematical
 input. A false certificate check means the proposed evidence is incorrect,
@@ -274,11 +260,11 @@ hex-sturm. No upstream module imports hex-sturm for these generic helpers.
 Keep existing derivative `sturmChain`, half-open `sturmCount`, RCF replay
 and `Polynomial ℝ` proofs intact. The shared abstract soundness theorem and
 integer specialization are owned by hex-real-roots-theory; field frontend
-correspondence is owned by hex-sturm-theory. These proved semantic modules
-are built by their normal theory companion targets and public umbrellas;
-existing published versions predate that integration. Publishing the layer requires the
-companion managed paths and Tau Ceti release pins specified by the companion
-SPEC. BKR matrices remain downstream.
+correspondence is owned by hex-sturm-theory. Both are built by their normal
+theory companion targets. The published hex-real-roots-theory umbrella exports
+the abstract theorem and integer specialization, with the Tau Ceti release
+pins specified by its SPEC; hex-sturm-theory is not yet released. BKR matrices
+remain downstream.
 
 ### Literal query certificates
 
@@ -299,6 +285,17 @@ acceptance predicate. The certificate contains:
   certificate), non-root endpoint tests, and exact endpoint evaluation/sign
   data whose recomputed variation difference equals the claimed integer.
 
+The squarefree witness is separate from the query evidence. The root-sum
+layer `TarskiCertificate.checkRootSum`, `certifyRootSum` and `queryRootSum`
+checks and produces the signed root sum for any nonzero `p` with strictly
+ordered, root-free endpoints, without the squarefree chain; `certifyRootSum`
+stores the placeholder `SignedRemainderChain.empty`, which `check` rejects.
+`checkSquarefree` and `squarefree?` check and produce the squarefree witness
+alone. `check` is `checkRootSum` together with `checkSquarefree`, and
+`certify` is `certifyRootSum` with the `squarefree?` chain attached; the
+certificate format is shared. `IntTarskiCertificate.certifyRootSum` and
+`checkRootSum` are the integer/dyadic specializations.
+
 The checker walks bounded literal arrays and checks multiplication identities;
 it does not search for chains or roots in the kernel. Bound accepted chain
 length by `deg p + 1`; degree checks reject oversized chains. Singleton,
@@ -311,16 +308,17 @@ descent and a terminal nonzero constant. Common-root packages replay the gcd's
 own derivative chain. Consequently it does not check a general Tarski query.
 Its soundness theorem yields `Sturm.IsSturmChain`, whose root-flank orientation
 and constant-tail conditions cannot describe negative or zero contributions.
-The signed-remainder/Cauchy-index theorem is proved in the development adapters of
+The signed-remainder/Cauchy-index theorem is proved in
 [hex-real-roots-theory](../../HexRealRootsTheory/SPEC/hex-real-roots-theory.md#sturm-tarski-correspondence),
 including arbitrary common gcd and zero remainder; it is not a corollary
 of the root-count theorem. Keep the current RCF checker intact;
 shared recurrence helpers can move downward without creating an import cycle.
 
 Require `tarskiQuery_eq` for the displayed signed sum and `tarskiQuery_isSome`
-for exactly the guarded domain. When `I` contains one root `α`, derive
-`tarskiQuery_sign`, equating the query to `sign (f(α))`. In the number-field
-companion this composes into `signTarski_eq` against `realCompare`; the
+for exactly the guarded domain. When the query returns a value and `I`
+contains one root `α`, derive `tarskiQuery_sign`, equating the query to `sign (f(α))`. The planned
+number-field `signTarski_eq`, future work of that companion, composes this
+against `realCompare`; the
 root library itself never imports algebraic-number semantics. The theorem
 and the literal checker are required delivery, while a user-facing comparison
 elaborator is deferred under the consumer's certificate policy.
@@ -328,9 +326,10 @@ elaborator is deferred under the consumer's certificate policy.
 Conformance covers queries `-1,0,1`, several roots with cancelling signs,
 `f=0`, `f` divisible by `p`, a proper common factor, degree `f ≥ deg p`,
 constant/zero/nonsquarefree `p`, and endpoint-root rejection. Generate expected
-signed sums from python-flint's exact selected roots and signs. Benchmark chain
-construction separately from endpoint evaluation under the
-[consumer's comparison evidence contract](../../SPEC/Libraries/hex-real-algebraic.md#comparison-conformance-and-phase-4-evidence).
+signed sums from python-flint's exact selected roots and signs. Chain
+construction and endpoint evaluation are benchmarked as separate stages in
+`hexsturm_bench`; see the
+[Sturm–Tarski performance report](https://github.com/kim-em/hex-dev/blob/main/reports/hex-sturm-performance.md).
 
 ## Sturm counts
 
@@ -453,10 +452,11 @@ interval, compute the Sturm count:
 
 After the worklist drains, assemble the emitted isolations in
 increasing order and check `complete` (via `if h : _`). A failed
-check also returns `none`. A `none` from this engine has one precise
-meaning: an interval at separation depth still reported two or more
-roots, or the totals disagreed. The companion proves both impossible
-for squarefree input, so `ZPoly.isolateSturm?` is total in the sense that
+check also returns `none`. On nonzero squarefree input a `none` from
+this engine has one precise meaning: an interval at separation depth
+still reported two or more roots, or the assembled isolations failed
+the ordering or total check. The companion proves this impossible
+for nonzero squarefree input, so `ZPoly.isolateSturm?` is total in the sense that
 matters. The `Option` is the same fuel discipline as hex-roots'
 drivers.
 
@@ -494,25 +494,50 @@ engine trusts neither: every candidate is certified by computing its
 Sturm count, and a candidate whose count is not `1` aborts the engine
 with `none`. Bisection past `isolationDepth p` also returns `none`,
 as does a failed final `complete` check. The classical analysis says
-none of these happen (see "Termination"), but nothing here depends on
-that: the Descartes engine is a search heuristic wrapped in Sturm
+none of these happen (see "Termination"); the driver's completeness rests
+on that, but the soundness of returned certificates does not: the Descartes engine is a search heuristic wrapped in Sturm
 certificates, and it carries **no proof obligations** in the
-companion beyond the deferred termination statement.
+companion beyond its termination theorem `isolateDescartes?_isSome`.
 
 The per-node cost is one Möbius transform (`O(n²)` integer
 operations via Taylor shift) against the Sturm engine's full chain
-evaluation, which is why this engine runs first.
+evaluation, which is why this engine is the driver.
 
 ## The driver
 
 ```lean
 def ZPoly.isolateRealRoots? (p : ZPoly) : Option (RealRootIsolations p) :=
-  ZPoly.isolateDescartes? p <|> ZPoly.isolateSturm? p
+  ZPoly.isolateDescartes? p
 ```
 
-The companion proves `ZPoly.isolateRealRoots? p ≠ none` for squarefree `p` (through
-the Sturm engine). Downstream libraries that need a total function
-(hex-rcf) obtain one by combining `ZPoly.isolateRealRoots?` with that theorem.
+The Descartes engine is the single default driver. The companion proves
+`ZPoly.isolateRealRoots? p ≠ none` for nonzero squarefree `p` from the
+Descartes engine's completeness `isolateDescartes?_isSome`. The Sturm engine
+`ZPoly.isolateSturm?` stays public, with its own completeness theorem
+`isolateSturm?_isSome`, as the independent engine for conformance and the
+cross-engine bench comparison.
+
+`HexRealRoots/Tick.lean` gives interruptible forms of the drivers:
+`ZPoly.isolateRealRootsM`, `ZPoly.isolateDescartesM` and
+`ZPoly.isolateSturmM`, with `ZPoly.sturmChainM` and `ZPoly.spemM` for the
+chain and `mobiusTransformM` for the transform. Each runs in a caller's monad
+and calls the caller's `tick : m Unit` once per pseudo-division step, per
+chain step, per Horner step of a Möbius transform (and once after each
+transform), per step of the square-freeness gcd (`HexPoly`'s `gcdM`) and per
+visited interval. For the isolation drivers and `mobiusTransformM`,
+`fooM_id` proves `Id.run (fooM (pure ()) p) = foo p`; `ZPoly.sturmChainM`
+returns the chain together with its equation to `ZPoly.sturmChain`, which the
+isolation witnesses need, and `ZPoly.spemM` its result with its equation to
+`ZPoly.spem`. A tactic passes `Core.checkSystem`. Polling is
+cooperative: between two ticks there remain linear passes (denominator
+clearing, dilation, reversal, a sign scan, one evaluation of `p`, a primitive
+part) and, at each interval, the Sturm-chain sign evaluations, whose cost is
+the total size of the chain, quadratic in the degree for a full chain, and
+the final ordering check of `assemble?`, quadratic in the number of roots,
+which runs after the last tick.
+Without ticks, one Möbius transform of `x^4096 + 3x^2 - 5x + 7` on
+`(−rootBound p, rootBound p]` ran for about a minute on one CPU of the shared
+host. The pure drivers and their proofs are unchanged.
 
 ## Termination
 
@@ -529,8 +554,10 @@ is required. What the depth budget *suffices for* differs:
   Obreshkoff two-circle theorem; Krandick-Mehlhorn 2006) shows that
   once an interval's width is below a constant multiple of `sep(p)`
   (the minimum distance between distinct complex roots), its
-  variation count is `0` or `1`, so `ZPoly.isolateDescartes? p ≠ none` for
-  squarefree `p` at this depth. The mechanism is the *λ-graded* sector
+  variation count is `0` or `1`. Together with the Sturm count bound,
+  which rules out the remaining bisecting case `V = 1 ∧ p(b) = 0` at
+  the depth limit, this gives `ZPoly.isolateDescartes? p ≠ none` for
+  nonzero squarefree `p` at this depth. The mechanism is the *λ-graded* sector
   bound (not a general count bound — the reading "variation count ≤
   number of roots in the two-circle region" is false): at most `λ`
   roots outside the half-angle-`π/(λ+2)` sector force at most `λ` sign
@@ -538,10 +565,8 @@ is required. What the depth budget *suffices for* differs:
   two roots, and a lone non-real root there is excluded because the
   region is symmetric about the real axis (conjugate pairs), so the
   outside-sector count stays `≤ 1` and hence the variation count `≤ 1`.
-  This is now a theorem of the companion
-  (`isolateDescartes?_isSome`): it retires the Sturm fallback from the
-  runtime story, though no other theorem depends on it and the driver's
-  completeness never waited for it.
+  This is a theorem of the companion (`isolateDescartes?_isSome`), and
+  the driver's completeness `isolateRealRoots?_isSome` rests on it.
 
 Note the separation quantity is over **complex** roots in both cases.
 A real-gap bound is not enough for the Descartes engine: a conjugate
@@ -658,12 +683,13 @@ re-refine from a stored coarse representative. See
 
 ## Design choices not taken
 
-- **A single engine.** Sturm alone is provably complete but pays a
+- **An uncertified search engine.** Sturm alone is provably complete but pays a
   full chain evaluation per bisection node. Descartes alone is fast,
-  but its termination proof needs the unformalised two-circle
-  theorem. Running Descartes inside Sturm certificates takes the
-  speed of one and the theorems of the other, at the cost of one
-  extra (cheap) certification per emitted root.
+  but its termination proof needs the two-circle theorem, and its
+  soundness would need Descartes' rule of signs. Running Descartes
+  inside Sturm certificates takes the speed of one and the soundness
+  theorems of the other, at the cost of one extra (cheap)
+  certification per emitted root.
 - **The Sylvester-Habicht / subresultant chain.** Computing the chain
   through hex-resultant's subresultant sequence would avoid the
   content gcds, at the price of the sign-management bookkeeping and a
@@ -672,8 +698,12 @@ re-refine from a stored coarse representative. See
   polynomial, so the content gcds are not on the hot path.
 - **Tighter root bounds (Akritas-Strzeboński's LMQ).** Mathlib
   already has `Polynomial.cauchyBound` with its root-bound theorem. A
-  tighter start bound would save only the top few bisection levels
-  and would add a fresh analytic proof obligation.
+  tighter start bound lowers `isolationDepth` by about the difference
+  of the base-two logarithms of the two starting widths. That difference
+  can be `Θ(h)` (`h = log ‖p‖∞`) on sparse inputs: for
+  `x¹⁰ − 2¹⁰⁰⁰(x² − 3x + 2)` the Cauchy bound is about `2¹⁰⁰²` and the
+  largest root about `2¹²⁵`. A tighter bound would also add a fresh
+  analytic proof obligation.
 - **Vincent / continued-fraction search (VCA, VAS).** Faster than
   bisection in some regimes, but Vincent's theorem is formalised
   nowhere and the search does not change the certificate story.
@@ -721,30 +751,25 @@ Per [SPEC/testing.md](../../SPEC/testing.md), fixtures are tiered into
   - Non-squarefree rejection: `(x − 1)²(x + 1)` returns `none` from
     both engines, and its `squareFreeCore` isolates.
 - *ci* (CI, with external oracle): 30 degree-15 polynomials with
-  small coefficients from a deterministic seed. Expected isolations
-  from SageMath or python-flint.
+  small coefficients from a deterministic seed. python-flint computes
+  the real roots independently and checks that each emitted half-open
+  interval holds exactly one root and that every real root is covered.
 - *local* (developer-driven): Mignotte `xⁿ − (a·x − 1)²` for
   `n ∈ {10, 20}` and `a ∈ {1000, 10⁶}` (a close real root pair, the
   known worst case for Descartes variation counts), the Wilkinson
   polynomial of degree 20, Chebyshev `T₂₀` and `T₅₀` (roots
   clustering near `±1`).
 
-External oracles, in role order: SageMath (`real_roots`),
-python-flint (`fmpz_poly` real root API), FLINT/Arb.
+External oracle: python-flint (`fmpz_poly` factorisation and
+certified complex-root balls, FLINT/Arb), in
+`scripts/oracle/realroots_flint.py`.
 
-**Descartes-engine checks (retired).** While
-`isolateDescartes?_isSome` was open, the conformance suite asserted on
-every fixture that `ZPoly.isolateDescartes?` returns `some` and agrees with
-`ZPoly.isolateRealRoots?`, standing in for the theorem. Now that
-`isolateDescartes?_isSome` is proven in the companion, those stand-ins
-are retired: the theorem carries the claim, and re-testing it per
-fixture is noise. The suite keeps only the ordinary input-contract
-checks — the `ZPoly.isolateDescartes? = none` rejection of the zero and
-non-squarefree inputs (which test the engine's classification of
-inadmissible input, not the termination theorem) — and the executable
-`mobiusTransform`/`descartesVar` transform tests. `EmitFixtures` emits
-from `ZPoly.isolateRealRoots?` alone; the cross-engine agreement check it once carried
-is removed with the same change.
+The Descartes engine's termination is carried by
+`isolateDescartes?_isSome`. The per-fixture checks run through the default
+driver `ZPoly.isolateRealRoots?`, which is that engine and which `EmitFixtures`
+emits from; the suite also tests `ZPoly.isolateDescartes?` directly on its input
+contract (`none` on zero and non-squarefree input) and on the
+`mobiusTransform`/`descartesVar` transforms.
 
 ## Complexity contract
 
@@ -771,16 +796,24 @@ Write `n = deg p` and `h = log ‖p‖∞`.
 
 ## Time budgets (Phase 4 validation)
 
-Rough first guesses, to be measured against SageMath and Arb on the
-same fixtures during Phase 4:
+The budgets are for isolation of well-separated roots, one call of
+`ZPoly.isolateRealRoots?` on `∏_{k=1}^{n} (x−k)`:
 
-- Degree 10, well-separated roots: under 1 second.
-- Degree 50: under 10 seconds.
-- Degree 100: under 1 minute.
+| Degree `n` | Budget | Measured per call |
+| ---: | --- | ---: |
+| 10 | under 1 second | 1.903 ms |
+| 50 | under 10 seconds | 1.110 s |
+| 100 | under 1 minute | 24.621 s |
 
-Mignotte clusters at `a = 10⁶` may exceed these. Bench will surface
-the constants and whether the Descartes engine's node cost advantage
-holds where it should.
+The [performance report](https://github.com/kim-em/hex-dev/blob/main/reports/hex-real-roots-performance.md#spec-time-budgets)
+records these single-rung `runIsolateWellSep` measurements at commit
+`49cf630a3c21`; the degree-100 value is one point measurement, not a scaling
+verdict. Absolute times are observations on the measuring host. No external
+isolation timing comparison has been run: the SageMath and python-flint
+real-root comparators are informational and are not wired into the bench, so
+the report records no comparator ratios. Its Descartes-versus-Sturm compare
+group covers the engine comparison. Mignotte clusters at `a = 10⁶` may exceed
+these budgets.
 
 ## References
 

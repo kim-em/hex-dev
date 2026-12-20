@@ -2,6 +2,12 @@
 # Get a second opinion from OpenAI Codex
 # Usage: codex-opinion "prompt" [working-dir]
 #        echo "context" | codex-opinion "prompt" [working-dir]
+# Piped context is read only if its first byte arrives within
+# CODEX_STDIN_TIMEOUT seconds (default 2); otherwise stdin is ignored.
+#
+# Model: defaults to Sol (global.openai.gpt-6.2-sol). Override with the
+# CODEX_MODEL environment variable, e.g. CODEX_MODEL=global.openai.gpt-6.2-astra for really
+# hard proofs, or CODEX_MODEL= (empty) to use Codex's configured default.
 
 set -euo pipefail
 
@@ -11,13 +17,25 @@ if ! command -v codex &> /dev/null; then
     exit 1
 fi
 
+MODEL="${CODEX_MODEL-global.openai.gpt-6.2-sol}"
+MODEL_ARGS=()
+if [ -n "$MODEL" ]; then
+    MODEL_ARGS=(-m "$MODEL")
+fi
+
 PROMPT="${1:-Provide your analysis of this context}"
 WORKDIR="${2:-$(pwd)}"
 CONTEXT=""
 
-# Read context from stdin if available
+# Read context from stdin if it arrives. Agents call this from shells whose
+# stdin is open but never written or closed, so a bare `cat` would block
+# forever: wait up to CODEX_STDIN_TIMEOUT seconds (default 2) for the first
+# byte, and only then read the rest.
 if [ ! -t 0 ]; then
-    CONTEXT=$(cat)
+    FIRST=""
+    if IFS= read -r -N 1 -t "${CODEX_STDIN_TIMEOUT:-2}" FIRST; then
+        CONTEXT="$FIRST$(cat)"
+    fi
 fi
 
 # Find current Claude Code conversation log
@@ -47,10 +65,13 @@ If you need to review the full conversation I've been having with the user up to
 fi
 
 # Run codex from working directory (allows exploring codebase)
-# Use --full-auto to enable tool use
+# Codex may read and run commands but only write inside the workspace.
+# `codex exec` itself reads a non-terminal stdin and appends it to the prompt,
+# so give it /dev/null: any piped context is already in FULL_PROMPT, and an
+# open-but-silent stdin would otherwise block it forever.
 cd "$WORKDIR"
 if git rev-parse --git-dir > /dev/null 2>&1; then
-    codex exec --full-auto "$FULL_PROMPT"
+    codex exec "${MODEL_ARGS[@]}" --sandbox workspace-write "$FULL_PROMPT" < /dev/null
 else
-    codex exec --full-auto --skip-git-repo-check "$FULL_PROMPT"
+    codex exec "${MODEL_ARGS[@]}" --sandbox workspace-write --skip-git-repo-check "$FULL_PROMPT" < /dev/null
 fi

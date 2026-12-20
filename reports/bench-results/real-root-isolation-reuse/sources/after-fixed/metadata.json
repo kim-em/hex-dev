@@ -4599,7 +4599,7 @@
   },
   "binaries": {
     "hexrealalgebraic_bench": {
-      "path": "/home/kim/.local/state/hex/issue-10577-root-cache/after-fixed/hexrealalgebraic_bench",
+      "path": "~/.local/state/hex/issue-10577-root-cache/after-fixed/hexrealalgebraic_bench",
       "sha256": "2b6e864e794c8c1cd87718b75d7e024dccadb03e6fb44c1f48370a20dbf7aeab"
     }
   }

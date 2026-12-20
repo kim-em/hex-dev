@@ -4,6 +4,8 @@
 Checks the actual inputs, scalar-preserving deflation, retained cell counts,
 selected roots, exact deflated Yun heads, completeness and absence of duplicates.
 Proof graphs and producer totality are not replayed by this oracle.
+Independent certificate replay is tracked with `certify` and `Replay.check` in
+reports/deferrals/HexRealClosure.md (https://github.com/kim-em/hex-dev/issues/10378).
 """
 from __future__ import annotations
 import json
@@ -23,7 +25,8 @@ CASES = ["zero", "constant", "repeated", "nonmonic linear", "quadratic",
          "assembly repeated factors", "assembly root-free factor", "assembly simple zero",
          "nested algebraic coefficients", "nested algebraic multiplicities",
          "assembly nonzero cut point", "native common root contexts",
-         "nested infinitesimal algebraic replay"]
+         "nested infinitesimal algebraic replay", "height inverse infinitesimal"]
+HEIGHT = CASES.index("height inverse infinitesimal")
 RATIONAL_HEADS = [[], [5], [1, -2, 1], [-3, 2], [-2, 0, 1],
                   [0, 6, 0, -3], [-2, 0, 0, 1], [6, 0, -5, 0, 1]]
 
@@ -100,6 +103,17 @@ def squarefree_factors(rcf, p):
     require(all(len(gcd(rcf, a, b)) == 1 for i, a in enumerate(ordered) for b in ordered[i+1:]),
             "oracle decomposition factors are not coprime")
     return factors
+
+
+def require_ordered(points, descriptor_roots, order):
+    """Interleave cut points and descriptor roots by the completion's recorded
+    order and check that the completion lists its roots in increasing order."""
+    require(isinstance(order, list) and all(tag in ("point", "selected") for tag in order) and
+            order.count("point") == len(points) and
+            order.count("selected") == len(descriptor_roots), "malformed root order")
+    point_values, selected_values = iter(points), iter(descriptor_roots)
+    listed = [next(point_values) if tag == "point" else next(selected_values) for tag in order]
+    require(all(a < b for a, b in zip(listed, listed[1:])), "completion roots out of order")
 
 
 def verify_factor_heads(rcf, p, points, heads):
@@ -289,7 +303,7 @@ def verify_nested(row, assembly_row):
     roots = list(rcf.api.MkRoots(p, rcf.context))
     require(len(roots) == 2, "wrong independent nested root count")
     output = row["output"]
-    require(isinstance(output, dict) and set(output) == {"route", "points", "descriptors"},
+    require(isinstance(output, dict) and set(output) == {"route", "order", "points", "descriptors"},
             "nested producer failed or malformed completion")
     require(output["points"] == [], "unexpected nested cut point")
     route = output["route"]
@@ -320,6 +334,8 @@ def verify_nested(row, assembly_row):
         intervals.append((lower, upper, count))
     require(all(hi <= lo2 or hi2 <= lo for i, (lo, hi, _) in enumerate(intervals)
                 for lo2, hi2, _ in intervals[i+1:]), "overlapping nested cells")
+    require(all(a[1] <= b[0] for a, b in zip(intervals, intervals[1:])),
+            "nested cells out of order")
     selected = []
     for descriptor in output["descriptors"]:
         require(isinstance(descriptor, dict) and
@@ -338,6 +354,7 @@ def verify_nested(row, assembly_row):
         selected.append(candidates[0])
     require(len(selected) == 2 and selected[0] != selected[1] and
             sorted(selected) == sorted(roots), "nested roots missing or duplicated")
+    require_ordered([], selected, output["order"])
 
     require(set(assembly_row) == {"base", "case", "mode", "head", "output"} and
             assembly_row["mode"] == "assembly" and assembly_row["base"] == base_raw,
@@ -641,7 +658,8 @@ def verify_nested_replay(row):
 def verify(rows):
     check_version()
     require([r.get("case") for r in rows] == CASES, "missing, repeated or reordered cases")
-    for index, row in enumerate(rows[:10]):
+    # The direct isolation rows: the first ten and the final height row.
+    for index, row in [*enumerate(rows[:10]), (HEIGHT, rows[HEIGHT])]:
         require(set(row) == {"case", "depth", "head", "output"}, "foreign fixture fields")
         depth = row["depth"]
         require(type(depth) is int and depth == (0 if index < 8 else 1), "wrong coefficient depth")
@@ -670,14 +688,15 @@ def verify(rows):
             return list(rcf.api.MkRoots(p, rcf.context)) if len(p) > 1 else []
         p = polynomial(row["head"])
         eps = rcf.levels[0]
-        expected = RATIONAL_HEADS[index] if index < 8 else (
-            [-rcf.one.__div__(eps), rcf.one] if index == 8 else [2 * eps * eps, -3 * eps, rcf.one])
+        expected = RATIONAL_HEADS[index] if index < 8 else {
+            8: [-rcf.one, eps], 9: [2 * eps * eps, -3 * eps, rcf.one],
+            HEIGHT: [-rcf.one.__div__(eps), rcf.one]}[index]
         require(p == expected, "fixture does not contain the assigned input")
         output = row["output"]
         if not p or not rcf.squarefree(p):
             require(output is None, "invalid domain accepted")
             continue
-        require(isinstance(output, dict) and set(output) == {"route", "points", "descriptors"},
+        require(isinstance(output, dict) and set(output) == {"route", "order", "points", "descriptors"},
                 "producer failed or malformed completion")
         points = [decode(c) for c in output["points"]]
         route = output["route"]
@@ -691,7 +710,10 @@ def verify(rows):
         def absolute(value):
             return -value if value < 0 else value
         candidates = [2 ** i for i in range(1, 2 * len(p) + 1)]
-        accepted_bounds = [b for b in candidates if all(absolute(a) < (b - 1) * absolute(p[-1]) for a in p[:-1])]
+        # The coefficient-height candidate 2 + sum_{i<n} |a_i| follows the dyadics.
+        candidates.append(2 + sum((absolute(a) for a in p[:-1]), 0))
+        accepted_bounds = [b for b in candidates if b > 1 and
+                           all(absolute(a) < (b - 1) * absolute(p[-1]) for a in p[:-1])]
         if not accepted_bounds:
             require(set(route) == {"kind", "head"} and route["kind"] == "whole" and not points,
                     "wrong whole-line fallback")
@@ -714,9 +736,21 @@ def verify(rows):
                 intervals.append((lo, hi))
             require(all(hi <= lo2 or hi2 <= lo for i, (lo, hi) in enumerate(intervals)
                         for lo2, hi2 in intervals[i+1:]), "overlapping retained cells")
+            require(all(a[1] <= b[0] for a, b in zip(intervals, intervals[1:])),
+                    "retained cells out of order")
             if index == 9:
                 require(route["nodes"] == 2 * len(p) and any(c["count"] > 1 for c in cells),
                         "close-root fixture did not exercise capped BKR completion")
+            if index == HEIGHT:
+                # Every dyadic candidate fails; the single root needs no bisection,
+                # so the route keeps its initial cell (-B, B).
+                bound = decode(route["bound"])
+                require(accepted_bounds == [candidates[-1]] and
+                        bound == 2 + rcf.one.__div__(eps),
+                        "height fixture did not take the coefficient-height bound")
+                require(route["nodes"] == 0 and intervals == [(-bound, bound)] and
+                        cells[0]["count"] == 1 and not points,
+                        "height fixture did not keep its initial cell")
         selected = points.copy()
         require(isinstance(output["descriptors"], list), "malformed descriptor list")
         for d in output["descriptors"]:
@@ -749,6 +783,7 @@ def verify(rows):
         require(all(a != b for i, a in enumerate(selected) for b in selected[i+1:]),
                 "root emitted twice")
         require(sorted(selected) == sorted(roots(p)), "completion lost or added a root")
+        require_ordered(points, selected[len(points):], output["order"])
     for index, row in enumerate(rows[10:16], start=10):
         verify_assembly(row, index)
     verify_nested(rows[16], rows[17])

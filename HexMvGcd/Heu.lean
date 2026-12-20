@@ -17,12 +17,6 @@ namespace Hex.MvPoly
 
 universe u
 
-/-- A conservative projected-size bound for the Kronecker route. -/
-def heuristicProjectedBits {n : Nat}
-    (degrees : Mono n) (coefficientBits : Nat) : Nat :=
-  coefficientBits * (List.finRange n).foldl
-    (fun acc i => acc * (degrees[i] + 1)) 1
-
 /-- Mixed-radix stride of variable `i`. -/
 def heuristicStride {n : Nat} (degrees : Mono n) (i : Fin n) : Nat :=
   (List.finRange n).foldl
@@ -38,14 +32,41 @@ def heuristicDecode {n : Nat} (degrees : Mono n) (index : Nat) : Mono n :=
   Hex.Vector.ofFn' fun i =>
     index / heuristicStride degrees i % (degrees[i] + 1)
 
-/-- Symmetric base digits, low digit first and explicitly fuel bounded. -/
-def heuristicDigits (base : Nat) : Int → Nat → List Int
-  | _, 0 => []
-  | value, fuel + 1 =>
+/-- The nonzero symmetric base-`base` digits of `value` at positions
+`offset, …, offset + count - 1`, low first, one division per digit and
+stopping once the value is exhausted. -/
+def heuristicDigitsLoop (base : Nat) : Int → Nat → Nat → List (Nat × Int)
+  | _, _, 0 => []
+  | value, offset, count + 1 =>
       if value = 0 then []
       else
         let digit := Modular.symMod value base
-        digit :: heuristicDigits base ((value - digit) / Int.ofNat base) fuel
+        let rest := heuristicDigitsLoop base ((value - digit) / Int.ofNat base)
+          (offset + 1) count
+        if digit = 0 then rest else (offset, digit) :: rest
+
+/-- The same digits as `heuristicDigitsLoop`. For odd `base ≥ 3` a long range
+is split in half at `base ^ (count / 2)`: the low half is exactly the
+symmetric residue modulo that power, so the work is a few big multiplications
+and divisions rather than one division of the whole value per digit. The
+count is first cut to the number of digits the value can have, which also
+bounds the powers. -/
+def heuristicDigits (base : Nat) (value : Int) (offset count : Nat) :
+    List (Nat × Int) :=
+  if base < 3 || base % 2 = 0 then heuristicDigitsLoop base value offset count
+  else
+    let count := min count ((value.natAbs.log2 + 1) / base.log2 + 2)
+    if value = 0 then []
+    else if count ≤ 16 then heuristicDigitsLoop base value offset count
+    else
+      let half := count / 2
+      let modulus := base ^ half
+      let low := Modular.symMod value modulus
+      heuristicDigits base low offset half ++
+        heuristicDigits base ((value - low) / Int.ofNat modulus) (offset + half)
+          (count - half)
+termination_by count
+decreasing_by all_goals omega
 
 /-- Largest absolute input coefficient. -/
 def heuristicCoeffNorm {n : Nat} {cmp : Mono n → Mono n → Ordering}
@@ -65,14 +86,12 @@ def heuristicReconstruct {n : Nat}
     {cmp : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp] (degrees : Mono n) (base : Nat)
     (value : Int) : MvPoly n Int cmp :=
-  let slots := heuristicSlots degrees
-  let digits := heuristicDigits base value (slots + 1)
-  ofTerms <| (List.range (min slots digits.length)).map fun index =>
-    (heuristicDecode degrees index, digits.getD index 0)
+  ofTerms <| (heuristicDigits base value 0 (heuristicSlots degrees)).map
+    fun entry => (heuristicDecode degrees entry.1, entry.2)
 
 /-- One genuine GCDHEU candidate over integers.  Accidental factors in the
 evaluated cofactors remain possible and are intentionally left for
-`checkedCandidate?` to reject. -/
+`intCheckedCandidate?` to reject. -/
 def intHeuristicCandidateAt {n : Nat}
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
     (f h : MvPoly n Int cmp) (base : Nat) : MvPoly n Int cmp :=
@@ -97,33 +116,44 @@ def intHeuristicCost {n : Nat}
   coeffBits + heuristicSlots degrees * (Nat.log2 (max 2 base) + 1)
 
 /-- Retry GCDHEU while charging every growing evaluation against the caller's
-projected-bit budget. -/
-def intHeuristicLoop {n : Nat}
+projected-bit budget. `tick` runs before each evaluation, so a caller in
+`CoreM` can raise the heartbeat error between them; candidates are accepted
+only through `intCheckedCandidateM`. -/
+def intHeuristicLoopM {m : Type → Type v} [Monad m] (tick : m PUnit) {n : Nat}
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
-    (f h : MvPoly n Int cmp) : Nat → Nat → Option (GcdCert n Int cmp)
-  | _, 0 => none
-  | base, remaining + 1 =>
+    (f h : MvPoly n Int cmp) : Nat → Nat → m (Option (GcdCert n Int cmp))
+  | _, 0 => pure none
+  | base, remaining + 1 => do
+      tick
       let cost := intHeuristicCost f h base
-      if cost > remaining + 1 then none
+      if cost > remaining + 1 then pure none
       else
-        match checkedCandidate? f h (intHeuristicCandidateAt f h base) with
-        | some cert => some cert
+        match ← intCheckedCandidateM tick f h (intHeuristicCandidateAt f h base) with
+        | some cert => pure (some cert)
         | none =>
-            intHeuristicLoop f h (2 * base + 1)
+            intHeuristicLoopM tick f h (2 * base + 1)
               (remaining + 1 - max 1 cost)
 termination_by _ remaining => remaining
 decreasing_by
   omega
 
-/-- Route 2 over integers. -/
+/-- Route 2 over integers, ticking once per evaluation. -/
+def intHeuristicCertM {m : Type → Type v} [Monad m] (tick : m PUnit) {n : Nat}
+    {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
+    (cfg : GcdConfig) (f h : MvPoly n Int cmp) :
+    m (Option (GcdCert n Int cmp)) :=
+  let norm := max (heuristicCoeffNorm f) (heuristicCoeffNorm h)
+  let base := max 3 (2 * norm + 1)
+  intHeuristicLoopM tick f h base cfg.heuristicBitBudget
+
+/-- Route 2 over integers: `intHeuristicCertM` with no tick. -/
 def intHeuristicCert? {n : Nat}
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
     (cfg : GcdConfig) (f h : MvPoly n Int cmp) :
     Option (GcdCert n Int cmp) :=
-  let norm := max (heuristicCoeffNorm f) (heuristicCoeffNorm h)
-  let base := max 3 (2 * norm + 1)
-  intHeuristicLoop f h base cfg.heuristicBitBudget
+  Id.run (intHeuristicCertM (pure PUnit.unit) cfg f h)
 
+/-- The gcd producer over `FpPoly p` coefficients: route 1 through `fpFastProposal`. -/
 instance fpPolyProducer {p : Nat} [hp : ZMod64.Bounds p]
     [ZMod64.PrimeModulus p] : GcdProducer (@FpPoly p hp) where
   propose := fun cmp _ cfg f h => fpFastProposal cmp cfg f h

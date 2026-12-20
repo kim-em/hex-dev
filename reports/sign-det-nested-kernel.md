@@ -230,7 +230,7 @@ polynomial-generator graph family. It does not establish an asymptotic
 bound, count allocated bytes, or implement shared coefficient-sign proofs
 across field levels. The current in-process proof assembly and finite
 coefficient-fact interfaces supply cross-level kernel checking; the
-[in-process proof example](../experiments/KernelReplay/ProofProbe.lean) supplies
+[in-process proof example](../conformance/KernelReplay/ProofProbe.lean) supplies
 the CI kernel check. The [consolidated report](sign-det-performance.md) records the
 separate compiled evidence and prerequisite phase gate.
 

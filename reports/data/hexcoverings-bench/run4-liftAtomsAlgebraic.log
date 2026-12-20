@@ -1,0 +1,34 @@
+Hex.Coverings.Bench.liftAtomsAlgebraic    expected complexity: k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=0d0f8ec-dirty, 2026-12-16T10:00:44Z, host=shared-build-host
+  param  per-call    repeats  C
+     64   92.458 ms  ×2^0     C=1452814.016 [trial 1/4] †
+    128  179.673 ms  ×2^0     C=1403274.000 [trial 1/4]
+    256  352.569 ms  ×2^0     C=1399033.146 [trial 1/4]
+    512  706.574 ms  ×2^0     C=1400598.451 [trial 1/4]
+  1_024    1.428 s   ×2^0     C=1417647.181 [trial 1/4]
+     64   91.552 ms  ×2^0     C=1452814.016 [trial 2/4] †
+    128  179.566 ms  ×2^0     C=1403274.000 [trial 2/4]
+    256  357.379 ms  ×2^0     C=1399033.146 [trial 2/4]
+    512  705.626 ms  ×2^0     C=1400598.451 [trial 2/4]
+  1_024    1.465 s   ×2^0     C=1417647.181 [trial 2/4]
+     64   94.796 ms  ×2^0     C=1452814.016 [trial 3/4] †
+    128  181.439 ms  ×2^0     C=1403274.000 [trial 3/4]
+    256  366.247 ms  ×2^0     C=1399033.146 [trial 3/4]
+    512  741.438 ms  ×2^0     C=1400598.451 [trial 3/4]
+  1_024    1.455 s   ×2^0     C=1417647.181 [trial 3/4]
+     64   93.502 ms  ×2^0     C=1452814.016 [trial 4/4] †
+    128  178.721 ms  ×2^0     C=1403274.000 [trial 4/4]
+    256  358.926 ms  ×2^0     C=1399033.146 [trial 4/4]
+    512  727.639 ms  ×2^0     C=1400598.451 [trial 4/4]
+  1_024    1.448 s   ×2^0     C=1417647.181 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=1399033.146, cMax=1417647.181, β=+0.005)
+  per-spawn floor (harness self-measurement): 39.505 ms
+  peak RSS: 78_652 kB..81_880 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       64  4/4      92.980 ms   91.552 ms   94.796 ms  3.489%
+      128  4/4     179.619 ms  178.721 ms  181.439 ms  1.513%
+      256  4/4     358.152 ms  352.569 ms  366.247 ms  3.819%
+      512  4/4     717.106 ms  705.626 ms  741.438 ms  4.994%
+    1_024  4/4       1.452 s     1.428 s     1.465 s   2.542%
+exported to reports/data/hexcoverings-bench/run4-liftAtomsAlgebraic.jsonl

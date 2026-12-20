@@ -25,6 +25,8 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/bench"))
 from cpu_lease import cpu_lease
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 
 def main():
@@ -91,7 +93,7 @@ def main():
                     "in alternate trials and alternate subjects; no supplied factors; retain every result and timeout. "
                     + ("Custom corpus subjects were frozen independently of factor search."
                        if args.corpus else "Named controls and previously inspected subjects are exploratory tuning data."),
-        "argv": sys.argv, "host": platform.node(), "platform": platform.platform(),
+        "argv": sys.argv, "host": neutral.host(), "platform": platform.platform(),
         "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT,
                                           text=True).strip(),
         "toolchain": (ROOT / "lean-toolchain").read_text().strip(),

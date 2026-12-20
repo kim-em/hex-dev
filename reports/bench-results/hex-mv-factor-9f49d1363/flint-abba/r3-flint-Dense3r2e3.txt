@@ -1,0 +1,13 @@
+Hex.MvFactorBench.runFlintDense3r2e3    [fixed] repeats=5
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=9f49d13, 2026-12-18T03:54:27Z, host=dev-desktop
+  repeat 0  733.624 µs  (×2^9, total 375.616 ms)
+  repeat 1  726.200 µs  (×2^9, total 371.815 ms)
+  repeat 2  725.622 µs  (×2^9, total 371.519 ms)
+  repeat 3  728.955 µs  (×2^9, total 373.225 ms)
+  repeat 4  724.051 µs  (×2^9, total 370.714 ms)
+  median: 726.200 µs    min: 724.051 µs    max: 733.624 µs
+  hash: all repeats agree
+  observed hash: 0xc3578d91d70d6100
+  expected hash: matches
+  peak RSS: 77_092 kB..77_904 kB (across 5 ok repeat(s))
+exported to flint-abba/r3-flint-Dense3r2e3.json

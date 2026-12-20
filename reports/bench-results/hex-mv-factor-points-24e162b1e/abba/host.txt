@@ -1,0 +1,8 @@
+cpu 82
+ 21:18:05 up 2 days, 17:44, 11 users,  load average: 204.60, 185.41, 174.63
+AB-A rc 0
+AB-B rc 0
+BA-B rc 0
+BA-A rc 0
+ 21:31:09 up 2 days, 17:57, 11 users,  load average: 153.21, 155.61, 165.89
+done

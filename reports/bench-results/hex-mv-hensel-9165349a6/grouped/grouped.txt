@@ -1,0 +1,53 @@
+Hex.MvHenselBench.runGrouped2    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=9165349-dirty, 2026-12-17T01:16:36Z, host=hex-build
+  repeat 0  917.992 µs  (×2^8, total 235.006 ms)
+  repeat 1  880.905 µs  (×2^8, total 225.512 ms)
+  repeat 2  891.121 µs  (×2^8, total 228.127 ms)
+  repeat 3  886.351 µs  (×2^8, total 226.906 ms)
+  repeat 4  884.429 µs  (×2^8, total 226.414 ms)
+  median: 886.351 µs    min: 880.905 µs    max: 917.992 µs
+  hash: all repeats agree
+  observed hash: 0x6835abb2327727ba
+  expected hash: matches
+  peak RSS: 62_340 kB..66_632 kB (across 5 ok repeat(s))
+
+Hex.MvHenselBench.runGrouped4    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=9165349-dirty, 2026-12-17T01:16:42Z, host=hex-build
+  repeat 0  920.144 µs  (×2^8, total 235.557 ms)
+  repeat 1  941.114 µs  (×2^8, total 240.925 ms)
+  repeat 2  949.732 µs  (×2^8, total 243.131 ms)
+  repeat 3  952.260 µs  (×2^8, total 243.779 ms)
+  repeat 4  933.187 µs  (×2^8, total 238.896 ms)
+  median: 941.114 µs    min: 920.144 µs    max: 952.260 µs
+  hash: all repeats agree
+  observed hash: 0x38e6a93ca8cef7f3
+  expected hash: matches
+  peak RSS: 66_404 kB..67_128 kB (across 5 ok repeat(s))
+
+Hex.MvHenselBench.runGrouped6    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=9165349-dirty, 2026-12-17T01:16:46Z, host=hex-build
+  repeat 0  1.212 ms  (×2^8, total 310.387 ms)
+  repeat 1  1.210 ms  (×2^8, total 309.828 ms)
+  repeat 2  1.205 ms  (×2^8, total 308.600 ms)
+  repeat 3  1.237 ms  (×2^8, total 316.641 ms)
+  repeat 4  1.196 ms  (×2^8, total 306.196 ms)
+  median: 1.210 ms    min: 1.196 ms    max: 1.237 ms
+  hash: all repeats agree
+  observed hash: 0x7a7fa43a194487c2
+  expected hash: matches
+  peak RSS: 66_400 kB..67_156 kB (across 5 ok repeat(s))
+
+Hex.MvHenselBench.runGrouped8    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=9165349-dirty, 2026-12-17T01:16:50Z, host=hex-build
+  repeat 0  855.865 µs  (×2^8, total 219.102 ms)
+  repeat 1  835.259 µs  (×2^8, total 213.826 ms)
+  repeat 2  848.843 µs  (×2^8, total 217.304 ms)
+  repeat 3  856.982 µs  (×2^8, total 219.387 ms)
+  repeat 4  859.714 µs  (×2^8, total 220.087 ms)
+  median: 855.865 µs    min: 835.259 µs    max: 859.714 µs
+  hash: all repeats agree
+  observed hash: 0x76502bc9119123fa
+  expected hash: matches
+  peak RSS: 66_244 kB..66_992 kB (across 5 ok repeat(s))
+
+exported to OUT/grouped.json

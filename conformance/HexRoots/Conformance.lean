@@ -32,6 +32,8 @@ roots of committed polynomials — the number of roots (fundamental theorem of
 algebra), the exact rational roots, roots of unity on the unit circle,
 Chebyshev roots on the real axis, the closed-form separation and Cauchy
 precisions — never a value obtained by re-running the operation under test.
+The one exception is the ticked twin check, which compares
+`DyadicRootIsolation.refineToM?` with the pure `refineTo?` it is proved equal to.
 Disc containment and geometry are checked in exact `Rat` arithmetic via
 `Dyadic.toRat` of the stored centres and radii.
 
@@ -272,6 +274,172 @@ atom whose disc covers the origin. -/
     | some a => a.size == 1 && coverCount 0 0 a == 1
     | none => false)
 
+/-! # Floating-point seeding: untrusted estimates.
+
+`ZPoly.isolateWith?` takes the root estimator as a parameter. The estimates
+only guide the coarse subdivision; the seeded atoms are kept only when they
+pass `Seed.accepts`, and otherwise the exact pipeline runs. Each fixture is
+run with deliberately wrong estimates: random points, the true estimates
+shifted off the roots, one root's estimate replaced by another's (right
+count, one root missing), and one estimate dropped. Every run must still
+return exactly the roots found by the unseeded NK-only strategy, and the
+seeded result must have been rejected. With the real Aberth estimates the
+seeded result is accepted. -/
+
+/-- A deterministic pseudo-random estimate per root, in `[−4, 4]²`. -/
+private def randomEstimates (p : ZPoly) : Array Seed.Approx :=
+  (Array.range p.natDegree).map fun i =>
+    let u := (i * 7919 + 104729) % 997
+    let v := (i * 6271 + 15485863) % 991
+    { re := Float.ofNat u / 997 * 8 - 4, im := Float.ofNat v / 991 * 8 - 4, err := 0 }
+
+/-- The real estimates moved off the roots. -/
+private def shiftedEstimates (p : ZPoly) : Array Seed.Approx :=
+  (Seed.approx p).map fun a => { a with re := a.re + 0.37, im := a.im + 0.21 }
+
+/-- The real estimates with the first replaced by the second: the count is
+right but one root has no estimate. -/
+private def duplicatedEstimates (p : ZPoly) : Array Seed.Approx :=
+  let a := Seed.approx p
+  a.set! 0 a[1]!
+
+/-- The real estimates with the last one dropped. -/
+private def droppedEstimates (p : ZPoly) : Array Seed.Approx :=
+  (Seed.approx p).pop
+
+/-- Whether the seeded branch alone produced an accepted family. -/
+private def seedAccepted (p : ZPoly) (prec : Int) (estimate : ZPoly → Array Seed.Approx) : Bool :=
+  if hd : 0 < p.natDegree then
+    let target := max prec (separationDepth p : Int)
+    match Seed.atoms? p target .nkThenPellet hd estimate with
+    | some atoms => Seed.accepts target atoms
+    | none => false
+  else false
+
+/-- A wrongly seeded run returns the same roots as the NK-only strategy, and
+its seeded result was rejected. -/
+private def fallsBack (p : ZPoly) (estimate : ZPoly → Array Seed.Approx) : Bool :=
+  !seedAccepted p 32 estimate &&
+    if h : HasOnlySimpleRoots p then
+      match p.isolateWith? h 32 estimate, isoAtoms p 32 .nk with
+      | some a, some b => a.size == p.natDegree && matchAcross a b
+      | _, _ => false
+    else false
+
+#guard [rat1, rat2, phi5, phi12, cheb10, mignotte].all fun p =>
+  seedAccepted p 32 Seed.approx
+
+/-! Seeding stays finite for large degree and root bound. Aberth starts on the
+circle of radius `2^(rootBoundExp p − 1)`, where the leading term of `p′` has
+modulus `n·|lc p|·2^((n − 1)·(rootBoundExp p − 1))`; these fixtures put
+`(n − 1)·(rootBoundExp p − 1)` above 511, so its square exceeds the binary64
+range. -/
+
+/-- `x²⁰ − 2⁶⁰⁰`: twenty roots of modulus `2³⁰`, root bound exponent 31, so
+`(n − 1)·(rootBoundExp − 1) = 570`. -/
+private def wideRoots : ZPoly :=
+  DensePoly.ofCoeffs (#[-(2 ^ 600 : Int)] ++ Array.replicate 19 0 ++ #[1])
+
+#guard rootBoundExp wideRoots = 31
+
+-- A full set of finite estimates, each of modulus `2³⁰` within relative error `10⁻⁹`.
+#guard
+  let rs := Seed.approx wideRoots
+  rs.size == 20 && rs.all fun a =>
+    (Float.sqrt (a.re * a.re + a.im * a.im) / Float.scaleB 1 30 - 1).abs < 1e-9
+
+/-- A degree-78 squarefree core from a number-field eliminant, coefficients up
+to 137 bits, root bound exponent 10 (`(n − 1)·(rootBoundExp − 1) = 693`). -/
+private def eliminantCore : ZPoly := DensePoly.ofCoeffs #[
+  20282409603651670423947251286016, -507060240091291760598681282150400,
+  5207508665737566381348456767684608, -25550765498200191816567549807558656,
+  33965430182515178583702665684844544, 246866080840246078335672472324538368,
+  -1130276968472908980807594943432359936, -19904015899483543947600485379211264,
+  10688827167366904828432723247236120576, -14086267365330734216161899107414179840,
+  -95036204551876451340317656130032500736, 362299932902844814864534510371965239296,
+  2978856520975385124753684493267632128, -3195943686539745317450654211804734947328,
+  9976691547948985862265999465843949305856, -13122228137684992892318773276023873077248,
+  -1054412855830349793045705219871223054336, 30131657143586851513221506150661760221184,
+  -35112142367540867298186862002839035576320, -23283504337698613435664250357127804092416,
+  104787946340258466648994573346259565805568, -95707874565861089913888610147434458251264,
+  -38790569117465475005632018467848355577856, 153807421770836968565346338176888054218752,
+  -88269197167718223497817073253166471970816, -92250002675723900837247779543782476742656,
+  160078362908249126611518060758080774209536, -41097148880274300449383718010711548362752,
+  -92796805183902816422885196997372197994496, 84964664083547079574789969795681676689408,
+  8806903257270179149226652896632305090560, -52169915907155954808620176437216771309568,
+  25277282227038916792886506646405338103808, -823996611793525630261443094904832000000,
+  9319666450069923336512698843639987568640, -17039328094990000279684544811354933952512,
+  901457878978754614344240916050518999040, 20630096953069999063430497386800867180544,
+  -24340252716281305010334460360735840010240, 11771426801505795180341838347047224213504,
+  1513714841676571092310556760236881870848, -6594499573492457957339479939258916012032,
+  5252767208178053767955244565345914060800, -2426557737385601406717482267553854128128,
+  666650622865507546041785296081490280448, -47384913703761124003064483102513430528,
+  -61392779606958740423771406158740324352, 50388173714425549566286103374712537088,
+  -31856246365849514473315644926949588992, 17844787173558054627829590283184504832,
+  -7932888437517767616432968278801907712, 2401237345359029454037345746693390336,
+  -253299841802931934339936350860476416, -209541299428897747015845912950865920,
+  162278684717631326385434113798569984, -69503723243539011307403433505456128,
+  21912358070142868219106783764938752, -5468301287675862472773146867924992,
+  1109317748160920915907657705979904, -184448339272956629519821197803520,
+  25067622968131076201622473277440, -2753456352878517724153701728256,
+  240770989714179159108886724608, -16950193906281987271869595648, 1152477682236259947979472896,
+  -118816696567301191961149440, 16989397274450501836865536, -2171141228762020191928320,
+  216750756364908805029888, -16761830649469301293056, 1010650697593389563904,
+  -47556583489727004672, 1733719280474145024, -48169041508447488, 991842207519168,
+  -14465516020416, 138429751680, -751103280, 1594323]
+
+#guard eliminantCore.natDegree = 78 && rootBoundExp eliminantCore = 10
+
+-- As many finite estimates as the degree.
+#guard (Seed.approx eliminantCore).size == 78
+
+/-- `x·(2⁵¹x − 1)·(x − 3·2⁴⁹⁸)`: root bound exponent 500, so the two small
+roots are `2⁻⁵⁵¹` apart in the scaled iteration, where the square of their
+difference underflows. -/
+private def spreadRoots : ZPoly :=
+  let a : Int := 3 * 2 ^ 498
+  let b : Int := 2 ^ 51
+  DensePoly.ofCoeffs #[0, a, -(1 + a * b), b]
+
+#guard rootBoundExp spreadRoots = 500
+
+-- As many finite estimates as the degree.
+#guard (Seed.approx spreadRoots).size == 3
+
+#guard [rat1, rat2, phi5, phi12, cheb10, mignotte].all fun p =>
+  fallsBack p randomEstimates && fallsBack p shiftedEstimates &&
+    fallsBack p duplicatedEstimates && fallsBack p droppedEstimates
+
+/-- Estimates at `1, 2, 2` for `rat1`, whose roots are `1, 2, −3`. -/
+private def missingThird (_ : ZPoly) : Array Seed.Approx :=
+  #[{ re := 1, im := 0, err := 0 }, { re := 2, im := 0, err := 0 },
+    { re := 2, im := 0, err := 0 }]
+
+-- The seeded run itself succeeds with the two atoms at `1` and `2`; only the
+-- count check rejects it, and the fallback recovers all three roots.
+#guard
+  (if hd : 0 < rat1.natDegree then
+    let target := max 32 (separationDepth rat1 : Int)
+    match Seed.atoms? rat1 target .nkThenPellet hd missingThird with
+    | some atoms =>
+        atoms.size == 2 && coverCount 1 0 atoms == 1 && coverCount 2 0 atoms == 1 &&
+          !Seed.accepts target atoms
+    | none => false
+  else false)
+#guard fallsBack rat1 missingThird
+
+-- A degree-sized family at the target precision that repeats one atom passes
+-- the count and precision checks and is rejected by disjointness alone.
+#guard
+  (match isoAtoms rat1 32 .nkThenPellet with
+    | some a =>
+        let target := max 32 (separationDepth rat1 : Int)
+        if h : 2 ≤ a.size then
+          a.size == 3 && Seed.accepts target a &&
+            !Seed.accepts target #[a[0], a[0], a[1]]
+        else false
+    | none => false)
+
 /-! # `isolateAll?`: clusters and direct atom output.
 
 The multiple-root input keeps its double root as a `k = 2` cluster whose
@@ -354,9 +522,80 @@ private def atom2_20 : DyadicRootIsolation rat1 := rootAtom 2 20 (Or.inl (by dec
     | none => false)
 -- Local atom refinement takes its first successful Newton jump. In particular,
 -- it does not first subdivide to the full driver's `completenessDepth rat1 24 =
--- 31`, which would make the same jump overshoot to precision 61.
-#guard (atom1_20.refineTo? 24 .nk).map (·.square.prec) == some 35
+-- 31`, which would make the same jump overshoot to precision 59. From the
+-- doubled stored square, precision 19, one round reaches 35. The coarsest start
+-- that also needs one round is `mahlerPrec rat1 = 16`, which lands at
+-- `2·16 − 3 = 29`.
+#guard fastStart rat1 .nk 20 24 == 16
+#guard (atom1_20.refineTo? 24 .nk).map (·.square.prec) == some 29
 #guard (atom1_20.refineTo? 20 .nkThenPellet).map (·.square.prec) == some 20
+-- For target 119 from precision 40, the doubled square needs two rounds
+-- (75, 145). Start 33 also needs two (63, 121). The Pellet chain, `2c − 4` then
+-- `a ↦ 2a − 6`, needs two from 39 (74, 142) and from 34 (64, 122).
+#guard fastStart rat1 .nk 40 119 == 33
+#guard fastStart rat1 .pellet 40 119 == 34
+-- From precision 20 the doubled square already lands at 125 after three rounds,
+-- and no coarser start does so in three. The start is never coarser than
+-- `mahlerPrec` unless the doubled stored square already is.
+#guard fastStart rat1 .nk 20 119 == 19
+#guard (atom1_20.refineTo? 119 .nk).map (·.square.prec) == some 125
+#guard fastStart rat1 .nk 17 119 == 16
+-- The complete driver, which `refineTo?` runs when the local pass fails, still
+-- refines the atom from its doubled stored square.
+#guard
+  (match refineAtom? atom1_20 64 .nkThenPellet with
+    | some r => 64 ≤ r.square.prec && DyadicSquare.discsMeet atom1_20.square r.square
+    | none => false)
+
+/-! Atoms with a large `|c₂/c₁|`. Near a simple root the Newton step leaves
+error about `|c₂/c₁|·e²`, so the atom target is `max (prec + 2) (2·prec − max 0 (L − 2))`
+with `L` an upper bound on `log₂ |c₂/c₁|`.
+For `√2·2^{-50}` (`2^{100}X² − 2`) and `1 + √2·2^{-50}` that ratio is about
+`2^{48}`; for `√2·2^{-200}` it is about `2^{198}`. -/
+
+private def sqrt2Small : ZPoly := DensePoly.ofCoeffs #[-2, 0, 2 ^ 100]
+private def onePlusSmall : ZPoly := DensePoly.ofCoeffs #[2 ^ 100 - 2, -(2 ^ 101), 2 ^ 100]
+private def sqrt2Tiny : ZPoly := DensePoly.ofCoeffs #[-2, 0, 2 ^ 400]
+
+/-- The isolated atom of `p` with the largest real centre. -/
+private def rightAtom (p : ZPoly) : Option (DyadicRootIsolation p) :=
+  (isoAtoms p 1 .nkThenPellet).bind fun isos =>
+    isos.foldl (fun acc i => match acc with
+      | none => some i
+      | some j => if j.square.re < i.square.re then some i else some j) none
+
+/-- The lineage-local loop from the concentric square at precision `start`
+reaches `target` with one atom within `fuel` rounds, and that atom meets the
+stored one. -/
+private def fastReaches (p : ZPoly) (start target : Int) (fuel : Nat) : Bool :=
+  match rightAtom p with
+  | none => false
+  | some iso =>
+    match refineFastLoop p target .nkThenPellet fuel
+        #[⟨#[{ iso.square with prec := start }], 1⟩] with
+    | some #[.atom r] => target ≤ r.square.prec && DyadicSquare.discsMeet iso.square r.square
+    | _ => false
+
+-- Two hundred bits above the stored precision take at most four refinement rounds,
+-- not one round per bit.
+#guard (rightAtom sqrt2Small).any fun iso =>
+  fastReaches sqrt2Small (iso.square.prec - 1) (iso.square.prec + 200) 4
+#guard (rightAtom onePlusSmall).any fun iso =>
+  fastReaches onePlusSmall (iso.square.prec - 1) (iso.square.prec + 200) 4
+-- At the stored centre for `2^{400}X² − 2` the bound is `L = 199`. At precision
+-- 198, `2·prec − (L − 2) = 199` is below the clamp, so the atom step requests
+-- `prec + 2 = 200`. From precision 199 the certifying test and subdivision still
+-- reach precision 600.
+#guard (rightAtom sqrt2Tiny).any fun iso =>
+  (newtonSquare sqrt2Tiny { iso.square with prec := 198 } 1).prec == 200
+#guard fastReaches sqrt2Tiny 199 600 64
+#guard
+  (match rightAtom sqrt2Tiny with
+    | some iso => match iso.refineTo? (iso.square.prec + 1000) with
+      | some r => iso.square.prec + 1000 ≤ r.square.prec &&
+          DyadicSquare.discsMeet iso.square r.square
+      | none => false
+    | none => false)
 
 private def repeatedAwayAtom : DyadicRootIsolation repeatedAway :=
   ⟨⟨1, 0, 32⟩, .nk (by decide)⟩
@@ -594,6 +833,78 @@ roots are preserved under every atom strategy. -/
     | some a, some b => a.size == 5 && b.size == 5
     | _, _ => false
   else false)
+
+/-! # Reflection equivariance of the soft Pellet check.
+
+`AtomCertificate.neg` and `.conj` transport a certificate to the reflected
+square without re-running a checker, and callers such as `rcf` later re-decide
+`atomWitness` on the transported square, so every atom check must give the
+same answer on a square and on its reflection. The soft Graeffe check rounds ball
+centres, and that rounding must be an odd function for this to hold. Each
+instance below sits within a few units of the soft check's acceptance threshold
+at the 256-bit tier: the exact Pellet check rejects it, and so does the
+Newton-Kantorovich check in the negation instance. With direction-dependent
+centre rounding, the reflected check rejects; the kernel checks the reflected
+side. -/
+
+/-- Monic cubic with roots `-3`, `-3 - β` and `-3 - β - 2^257 - 12345`, where
+the local root ratio `β·2^{-260}` lies just above the soft acceptance threshold
+for the square of half-width `2^{260}` centred at `-3`. -/
+private def negThreshold : ZPoly := DensePoly.ofCoeffs
+  #[338194883439624061979871656604449510102735571492596751245794891808320774911499951509784079974280167738825360916448104679081237397005931502076106203882056836254,
+    112731627813208020659957218868149836700911857164198917081931630602773591637166714212140508513312150788870250595021113037617765473807679216366813704189282933211,
+    21236293049507295142736420598985401692714863562113824122905224926100965087995934, 1]
+
+private def negSquare : DyadicSquare := ⟨Dyadic.ofInt (-3), 0, -260⟩
+
+#guard !nkWitnessCheck negThreshold negSquare
+#guard !TaylorShift.witnessCheck negSquare (TaylorShift.compute negThreshold negSquare.center) 1
+
+#guard witnessCheck negThreshold negSquare 1
+
+set_option maxRecDepth 100000 in
+theorem negThreshold_neg_atom :
+    atomWitness negThreshold.negRoots negSquare.neg := by decide +kernel
+
+/-- Quartic with roots `3 ± n·i` and `3 + β ± n·i`, `n = 40·2^{260} + 7`, where
+`β` puts the square of half-width `2^{260}` centred at `3 + n·i` just above the
+soft Pellet acceptance threshold. -/
+private def conjThreshold : ZPoly := DensePoly.ofCoeffs
+  #[30768018442023321690193988361694808282984135921588642878379751301099002111570547999461024724180857410309716166343345590863660886080532976000088550191854315361120826086455944354138872910225984726017554267964021059707707371633726941067373575466885573573414630246382289722537080986296629296946600327587635440759959598431524,
+    -115543378137115553850326665391785876691905870900736982306286259843852749464165465508881101795489405288457998529850173464579603913983702755479938341148150844297895550845904244965247569369879434855638644219864019894624436826632435926579200000,
+    11094337277627477688579354536900759694300438533204153753517669887272076416773939771970630361295965286740141168654401071520091041900989970262413006052695371704400,
+    -21039108480969638710478117042658656442085955411816596693854969186888404769536000, 1]
+
+private def conjSquare : DyadicSquare :=
+  ⟨Dyadic.ofInt 3,
+    Dyadic.ofInt 74106937111882365071085430405560261026092790186009960985252853765064402969559047,
+    -260⟩
+
+#guard !TaylorShift.witnessCheck conjSquare (TaylorShift.compute conjThreshold conjSquare.center) 1
+
+#guard witnessCheck conjThreshold conjSquare 1
+
+set_option maxRecDepth 100000 in
+theorem conjThreshold_conj_witness :
+    witness conjThreshold conjSquare.conj 1 := by decide +kernel
+
+
+/-! The ticked refinement returns the pure refinement: counting ticks in `StateM Nat`, every
+root of the isolation reaches `target`, agrees with `refineTo?`, and ticks more than twice. -/
+
+/-- Every root's `refineToM?` agrees with `refineTo?`, reaches `target`, and ticks at least
+three times. -/
+private def refineTicks (p : ZPoly) (target : Int) : Bool :=
+  if h : HasOnlySimpleRoots p then
+    match ZPoly.isolateComplexRoots? p h 0 with
+    | some isos => isos.size == p.natDegree && isos.all fun iso =>
+      let (r, n) := (iso.refineToM? (modify (· + 1) : StateM Nat Unit) target).run 0
+      r.1.map (·.square) == (iso.refineTo? target).map (·.square) &&
+        r.1.any (fun i => decide (target ≤ i.square.prec)) && decide (2 < n)
+    | none => false
+  else false
+
+#guard refineTicks phi5 2000 && refineTicks phi12 2000
 
 end RootsConformance
 end Hex

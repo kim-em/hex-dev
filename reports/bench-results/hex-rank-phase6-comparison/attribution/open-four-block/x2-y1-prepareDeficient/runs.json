@@ -1,0 +1,122 @@
+[
+ {
+  "exit": 0,
+  "cpu": "108",
+  "load_start": [
+   59.31,
+   65.29,
+   57.25
+  ],
+  "wall_seconds": 1077.104,
+  "name": "Hex.RankBench.Quotient.prepareDeficient",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "108",
+  "load_start": [
+   43.92,
+   47.83,
+   52.28
+  ],
+  "wall_seconds": 1063.306,
+  "name": "Hex.RankBench.Quotient.prepareDeficient",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "108",
+  "load_start": [
+   39.45,
+   42.88,
+   46.27
+  ],
+  "wall_seconds": 1067.082,
+  "name": "Hex.RankBench.Quotient.prepareDeficient",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "108",
+  "load_start": [
+   88.05,
+   87.92,
+   69.59
+  ],
+  "wall_seconds": 1072.146,
+  "name": "Hex.RankBench.Quotient.prepareDeficient",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "108",
+  "load_start": [
+   59.08,
+   55.35,
+   65.95
+  ],
+  "wall_seconds": 1072.328,
+  "name": "Hex.RankBench.Quotient.prepareDeficient",
+  "block": 2,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-2-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "108",
+  "load_start": [
+   47.02,
+   58.03,
+   59.47
+  ],
+  "wall_seconds": 1071.812,
+  "name": "Hex.RankBench.Quotient.prepareDeficient",
+  "block": 2,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-2-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "108",
+  "load_start": [
+   87.84,
+   98.02,
+   79.32
+  ],
+  "wall_seconds": 1070.074,
+  "name": "Hex.RankBench.Quotient.prepareDeficient",
+  "block": 3,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-3-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "108",
+  "load_start": [
+   60.02,
+   54.92,
+   61.61
+  ],
+  "wall_seconds": 1081.646,
+  "name": "Hex.RankBench.Quotient.prepareDeficient",
+  "block": 3,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-3-baseline"
+ }
+]

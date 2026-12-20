@@ -1,0 +1,29 @@
+Hex.SturmBench.runReplay    expected complexity: n ^ 4    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=00b5cd9, 2026-12-17T21:20:41Z, host=redacted
+  param  per-call    repeats  C
+    256   44.254 ms  ×2^1     C=0.011 [trial 1/4]
+    512  239.846 ms  ×2^0     C=0.004 [trial 1/4]
+  1_024    1.090 s   ×2^0     C=0.001 [trial 1/4]
+  2_048    8.391 s   ×2^0     C=0.000 [trial 1/4]
+    256   53.523 ms  ×2^0     C=0.011 [trial 2/4]
+    512  282.410 ms  ×2^0     C=0.004 [trial 2/4]
+  1_024    1.375 s   ×2^0     C=0.001 [trial 2/4]
+  2_048    7.601 s   ×2^0     C=0.000 [trial 2/4]
+    256   43.513 ms  ×2^1     C=0.011 [trial 3/4]
+    512  244.722 ms  ×2^0     C=0.004 [trial 3/4]
+  1_024    1.252 s   ×2^0     C=0.001 [trial 3/4]
+  2_048    7.621 s   ×2^0     C=0.000 [trial 3/4]
+    256   53.769 ms  ×2^0     C=0.011 [trial 4/4]
+    512  197.507 ms  ×2^0     C=0.004 [trial 4/4]
+  1_024    1.081 s   ×2^0     C=0.001 [trial 4/4]
+  2_048    8.019 s   ×2^0     C=0.000 [trial 4/4]
+  verdict: inconclusive (cMin=0.000, cMax=0.011, β=-1.576, looks faster than declared by ~n^1.576)
+  per-spawn floor (harness self-measurement): 36.399 ms
+  peak RSS: 76_708 kB..568_880 kB (across 16 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread 
+      256  4/4      48.888 ms   43.513 ms   53.769 ms  20.978%
+      512  4/4     242.284 ms  197.507 ms  282.410 ms  35.042%
+    1_024  4/4       1.171 s     1.081 s     1.375 s   25.035%
+    2_048  4/4       7.820 s     7.601 s     8.391 s   10.110%
+exported to bench/4-A-runReplay.json

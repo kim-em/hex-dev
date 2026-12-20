@@ -3,13 +3,9 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-module
-
-public import HexRCF.CellReplay.Check
-public import HexRCF.CellReplay.ZeroLiterals
-public import HexRCF.RealCoefficients.CellQuote
-
-public section
+import HexRCF.CellReplay.Check
+import HexRCF.CellReplay.ZeroLiterals
+import HexRealCoefficients.CellQuote
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 open Hex.RCF.SelectedRootTests Hex.RCF.RealCoefficients
 open RootReplayConformance Hex.RCF.RealCoefficients.CellReplayTests.Schema

@@ -5,8 +5,8 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexRCF.RealCoefficients
-public meta import HexRCF.RealCoefficients
+public import HexRealCoefficients.Basic
+public meta import HexRealCoefficients.Basic
 public meta import HexRCF.ProofEvidence
 
 public section
@@ -88,15 +88,16 @@ run_elab do
             ``Replay.build, ``Replay.buildTotal, ``Field.prepareSign,
             ``Sturm.queryPrepared, ``Sturm.certifyPrepared,
             ``RealAlgebraicNumber.ofAlgebraic?, ``PolyQuot.toAlgebraicNumber,
-            ``AlgebraicRoot.identify,
+            ``AlgebraicRoot.identify, ``AlgebraicRoot.identifyCoordinates,
+            ``FiniteLiteral.prove,
             ``QAdjoin.common, ``RealAlgebraicNumber.approxBall,
             ``HexBerlekampZassenhaus.FactorTactic.searchWitness,
             ``Hex.certifyIrreducible?, ``Hex.QuadraticNormCertificate.certify?].contains n)) then
       throwError "tactic proof transitively includes native production"
     unless ← Hex.RCF.ProofEvidence.contains name (fun e =>
-        e.isConstOf ``FieldBuild.Result.checkForall_sound ||
-        e.isConstOf ``FieldBuild.Result.checkExists_sound) do
-      throwError "tactic proof omitted ordinary cell replay soundness"
+        e.isConstOf ``FieldCells.forall_formula ||
+        e.isConstOf ``FieldCells.exists_formula) do
+      throwError "tactic proof omitted finite cell replay soundness"
 
 /-- info: 'Hex.RCF.AlgebraicRoots.square' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
@@ -146,7 +147,7 @@ run_elab do
   let calls ← IO.mkRef 0
   let prepareBase target := do
     calls.modify (· + 1)
-    Coefficients.prepare target
+    Coefficients.prepareField target
   let limit := CommonTactic.rcf.algebraic.commonDegree.get (← getOptions)
   let .ok _ ← (AlgebraicRoot.identify q(Real.sqrt (3 + Real.sqrt 2))
       q(3 + Real.sqrt 2) 2 prepareBase limit (some cache)).run |
@@ -155,17 +156,17 @@ run_elab do
       q(3 + Real.sqrt 2) 3 prepareBase limit (some cache)).run |
     throwError "cube-root cache fixture failed"
   unless (← calls.get) == 1 do throwError "shared base repeated authentication"
-  let .error (.budget exhausted) ← (AlgebraicRoot.identify
+  let .error (.exceeded _ _ consumed requested) ← (AlgebraicRoot.identify
       q((3 + Real.sqrt 2) ^ (1 / 3 : ℝ)) q(3 + Real.sqrt 2) 3
       prepareBase 4 (some cache)).run |
     throwError "cached base bypassed degree admission"
-  unless exhausted.consumed == 2 && exhausted.requested == 6 &&
+  unless consumed == 2 && requested == 6 &&
       (← calls.get) == 1 do throwError "cached degree admission was incorrect"
-  let .error (.budget early) ← (AlgebraicRoot.identify
+  let .error (.exceeded _ _ earlyConsumed earlyRequested) ← (AlgebraicRoot.identify
       q((3 + Real.sqrt 2) ^ (1 / 5 : ℝ)) q(3 + Real.sqrt 2) 5
       prepareBase 4).run |
     throwError "oversized root was not refused before base preparation"
-  unless early.consumed == 0 && early.requested == 5 &&
+  unless earlyConsumed == 0 && earlyRequested == 5 &&
       (← calls.get) == 1 do throwError "early degree refusal ran base preparation"
   let base : Expr ← pure q((3 : ℝ) + Real.sqrt 2)
   let some entry := (← cache.get)[base]? |
@@ -197,7 +198,30 @@ run_elab do
     throwError "inner subterm refusal was not preserved"
   unless subject == q(Real.sin 0) do throwError "precise inner subject was replaced"
 
-example : ∀ x : ℝ, x ^ 2 + Real.sqrt (-Real.sqrt 2) ≥ 0 := by
+-- The negative-base branch keeps the zero guard of its radicand.
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + Real.sqrt (-Real.sqrt 2 + 0 / (Real.sqrt 2 - Real.sqrt 2)) ≥ 0 := by
+  rcf
+
+-- `Real.sqrt` of a nonpositive algebraic is zero.
+theorem sqrtNegative : ∀ x : ℝ, x + Real.sqrt (-Real.sqrt 2) = x := by rcf
+
+theorem sqrtNegativeNested : ∀ x : ℝ,
+    x ^ 2 + Real.sqrt (Real.sqrt 2 - Real.sqrt 3) + Real.sqrt 2 > x ^ 2 := by rcf
+
+run_elab do
+  let .ok guarded ← Coefficients.prepareField q(∀ x : ℝ,
+      x + Real.sqrt (-(1 / (4 + Real.sqrt 2))) = x) |
+    throwError "guarded nonpositive square root failed preparation"
+  let _ ← guarded.proveReplay
+  let mut found := false
+  for i in [:guarded.source.divisors.size] do
+    if ← isDefEq guarded.source.divisors[i]! q((4 : ℝ) + Real.sqrt 2) then
+      found := true
+  unless found do throwError "nonpositive square root omitted its original divisor"
+
+example : ∀ x : ℝ, x ^ 2 + (-(3 + Real.sqrt 2)) ^ (1 / 3 : ℝ) * 0 ≥ 0 := by
   run_tac do
     let original ← Lean.Elab.Tactic.getGoals
     let before ← getMCtx
@@ -216,27 +240,28 @@ example : ∀ x : ℝ, x ^ 2 + Real.sqrt (-Real.sqrt 2) ≥ 0 := by
         (← (← getEnv).getLocalConstantInfos).map (·.name) == names do
       throwError "negative-base final decline changed caller state"
   intro x
+  rw [mul_zero, add_zero]
   positivity
 
 run_elab do
   let before ← getMCtx
   let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
-  let .error (.budget exhausted) ←
+  let .error (.exceeded name limit consumed requested) ←
       withOptions (CommonTactic.rcf.algebraic.commonDegree.set · 2) <|
-        Coefficients.prepare q(∀ x : ℝ, x ^ 2 + Real.sqrt (Real.sqrt 2) > 0) |
+        Coefficients.prepareField q(∀ x : ℝ, x ^ 2 + Real.sqrt (Real.sqrt 2) > 0) |
     throwError "nested root did not exhaust its degree admission"
-  unless exhausted.dimension == .exponent && exhausted.limit == 2 &&
-      exhausted.consumed == 2 && exhausted.requested == 4 do
+  unless name == AlgebraicRoot.commonDegreeName && limit == 2 &&
+      consumed == 2 && requested == 4 do
     throwError "nested root degree admission returned the wrong budget report"
   unless (← getMCtx).mvarCounter == before.mvarCounter &&
       (← (← getEnv).getLocalConstantInfos).map (·.name) == names do
     throwError "nested root degree exhaustion changed caller state"
   let .ok repeated ← withOptions (CommonTactic.rcf.algebraic.commonDegree.set · 4) <|
-      Coefficients.prepare q(∀ x : ℝ,
+      Coefficients.prepareField q(∀ x : ℝ,
         x ^ 2 + Real.sqrt (Real.sqrt 2) - (2 : ℝ) ^ (1 / 4 : ℝ) = x ^ 2) |
     throwError "rational and algebraic aliases charged the same selected anchor twice"
   let _ ← repeated.proveReplay
-  let .ok guarded ← Coefficients.prepare q(∀ x : ℝ,
+  let .ok guarded ← Coefficients.prepareField q(∀ x : ℝ,
       x ^ 2 + Real.sqrt (1 / (4 + Real.sqrt 2)) > 0) |
     throwError "guarded root source failed preparation"
   let mut found := false
@@ -252,24 +277,25 @@ run_elab do
     q(∀ x : ℝ, x ^ 2 + Real.sqrt (0 / (Real.sqrt 2 - Real.sqrt 2)) ≥ 0),
     q(∀ x : ℝ, x ^ 2 + 0 * Real.sqrt (1 / (Real.sqrt 2 - Real.sqrt 2)) ≥ 0),
     q(∀ x : ℝ, x / Real.sqrt (Real.sqrt 2 - Real.sqrt 2) = 0),
-    q(∀ x : ℝ, x ^ 2 + Real.sqrt (Real.sqrt 2 + 1 / (2 - 2)) ≥ 0)]
-  let unsupportedTargets := #[
+    q(∀ x : ℝ, x ^ 2 + Real.sqrt (Real.sqrt 2 + 1 / (2 - 2)) ≥ 0),
     q(∀ x : ℝ, x ^ 2 + (Real.sqrt 2) ^ (1 / (2 - 2) : ℝ) ≥ 0),
+    q(∀ x : ℝ, x ^ 2 + Real.sqrt (-Real.sqrt 2 + 0 / (Real.sqrt 2 - Real.sqrt 2)) ≥ 0)]
+  let unsupportedTargets := #[
     q(∀ x : ℝ, x ^ 2 + Real.sqrt (Real.sin 0 + Real.sqrt 2) ≥ 0),
     q(∀ x : ℝ, x ^ 2 + Real.sqrt (x + Real.sqrt 2) ≥ 0)]
   let negativeTargets := #[
-    q(∀ x : ℝ, x ^ 2 + Real.sqrt (-Real.sqrt 2) ≥ 0),
-    q(∀ x : ℝ, x ^ 2 + (-(3 + Real.sqrt 2)) ^ (1 / 3 : ℝ) ≥ 0)]
+    q(∀ x : ℝ, x ^ 2 + (-(3 + Real.sqrt 2)) ^ (1 / 3 : ℝ) ≥ 0),
+    q(∀ x : ℝ, x ^ 2 + (-Real.sqrt 2) ^ (1 / 2 : ℝ) ≥ 0)]
   for target in zeroTargets ++ unsupportedTargets ++ negativeTargets do
     let before ← getMCtx
     let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
     let outcome ← tryCatchRuntimeEx
-      (Except.ok <$> Coefficients.prepare target) fun error => do
+      (Except.ok <$> Coefficients.prepareField target) fun error => do
         if error.isRuntime || error.isInterrupt then throw error
         pure (.error (← error.toMessageData.toString))
     if zeroTargets.contains target then
       match outcome with
-      | .error "rcf: original closed divisor is zero" => pure ()
+      | .error "rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf" => pure ()
       | .ok (.error (.unsupported _ "division by zero is unsupported")) => pure ()
       | _ => throwError "zero-divisor source did not fail with its guard diagnostic: {target}\n{match outcome with
           | .error message => m!"{message}"
@@ -320,11 +346,11 @@ run_elab do
 
 run_elab do
   let .ok selected ← (AlgebraicRoot.identify q(Real.sqrt (3 + Real.sqrt 2))
-      q(3 + Real.sqrt 2) 2 Coefficients.prepare
+      q(3 + Real.sqrt 2) 2 Coefficients.prepareField
       (CommonTactic.rcf.algebraic.commonDegree.get (← getOptions))).run |
     throwError "correct root source failed authentication"
   let .ok conjugate ← (AlgebraicRoot.identify q(Real.sqrt (3 - Real.sqrt 2))
-      q(3 - Real.sqrt 2) 2 Coefficients.prepare
+      q(3 - Real.sqrt 2) 2 Coefficients.prepareField
       (CommonTactic.rcf.algebraic.commonDegree.get (← getOptions))).run |
     throwError "positive conjugate fixture failed authentication"
   let p := selected.value.toAlgebraic.p
@@ -347,7 +373,7 @@ run_elab do
 
 run_elab do
   let target := q(∀ x : ℝ, x ^ 2 + Real.sqrt (Real.sqrt 2) < 0)
-  let prepared ← match ← Coefficients.prepare target with
+  let prepared ← match ← Coefficients.prepareField target with
     | .ok prepared => pure prepared
     | .error error => throwError "false fixture failed preparation: {error.toMessageData}"
   letI : ZPoly.CheckedIrreducible prepared.polynomial := prepared.checked

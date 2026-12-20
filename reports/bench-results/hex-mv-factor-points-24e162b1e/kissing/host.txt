@@ -1,0 +1,4 @@
+cpu 87
+ 21:18:49 up 2 days, 17:45, 11 users,  load average: 206.88, 188.79, 176.29
+ 21:33:25 up 2 days, 18:00, 11 users,  load average: 154.76, 156.81, 165.04
+done

@@ -51,8 +51,22 @@ class ArchiveTests(unittest.TestCase):
     def test_changed_cpu_affinity(self):
         (self.extracted / 'metadata.json').write_text(json.dumps({
             'status': 'completed', 'observations': [None] * 96,
-            'cpu': 60, 'affinity': [61]}))
+            'cpu': 60, 'affinity': [61],
+            'pairs': [['midpoint', 'infinitesimal'], ['dyadic', 'infinitesimal']]}))
         with self.assertRaisesRegex(ValueError, 'affinity'):
+            analyze(self.extracted)
+
+    def test_duplicate_pairs(self):
+        (self.extracted / 'metadata.json').write_text(json.dumps({
+            'status': 'completed', 'observations': [None] * 96, 'cpu': 60, 'affinity': [60],
+            'pairs': [['localSigns', 'infinitesimal'], ['localSigns', 'infinitesimal']]}))
+        with self.assertRaisesRegex(ValueError, 'pairs'):
+            analyze(self.extracted)
+
+    def test_missing_pairs(self):
+        (self.extracted / 'metadata.json').write_text(json.dumps({
+            'status': 'completed', 'observations': [None] * 96, 'cpu': 60, 'affinity': [60]}))
+        with self.assertRaisesRegex(ValueError, 'pairs'):
             analyze(self.extracted)
 
 

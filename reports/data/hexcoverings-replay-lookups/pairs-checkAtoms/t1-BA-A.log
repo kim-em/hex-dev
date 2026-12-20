@@ -1,0 +1,34 @@
+Hex.Coverings.Bench.checkAtoms    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=9c0c4cb, 2026-12-16T18:40:14Z, host=shared-build-host
+  param  per-call    repeats  C
+     16    5.358 ms  ×2^4     C=21153.262 [trial 1/4] †
+     32   20.922 ms  ×2^2     C=20395.928 [trial 1/4]
+     64   82.112 ms  ×2^0     C=20060.984 [trial 1/4]
+    128  328.132 ms  ×2^0     C=19903.273 [trial 1/4]
+    256    1.264 s   ×2^0     C=19362.272 [trial 1/4]
+     16    5.417 ms  ×2^4     C=21153.262 [trial 2/4] †
+     32   20.849 ms  ×2^2     C=20395.928 [trial 2/4]
+     64   82.228 ms  ×2^0     C=20060.984 [trial 2/4]
+    128  324.058 ms  ×2^0     C=19903.273 [trial 2/4]
+    256    1.253 s   ×2^0     C=19362.272 [trial 2/4]
+     16    5.413 ms  ×2^4     C=21153.262 [trial 3/4] †
+     32   19.929 ms  ×2^2     C=20395.928 [trial 3/4]
+     64   83.351 ms  ×2^0     C=20060.984 [trial 3/4]
+    128  337.888 ms  ×2^0     C=19903.273 [trial 3/4]
+    256    1.273 s   ×2^0     C=19362.272 [trial 3/4]
+     16    5.420 ms  ×2^4     C=21153.262 [trial 4/4] †
+     32   21.645 ms  ×2^2     C=20395.928 [trial 4/4]
+     64   82.081 ms  ×2^0     C=20060.984 [trial 4/4]
+    128  322.502 ms  ×2^0     C=19903.273 [trial 4/4]
+    256    1.278 s   ×2^0     C=19362.272 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=19362.272, cMax=20395.928, β=-0.024)
+  per-spawn floor (harness self-measurement): 41.314 ms
+  peak RSS: 78_232 kB..379_908 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       16  4/4       5.415 ms    5.358 ms    5.420 ms  1.144%
+       32  4/4      20.885 ms   19.929 ms   21.645 ms  8.215%
+       64  4/4      82.170 ms   82.081 ms   83.351 ms  1.545%
+      128  4/4     326.095 ms  322.502 ms  337.888 ms  4.718%
+      256  4/4       1.269 s     1.253 s     1.278 s   1.981%
+exported to /var/tmp/w22e-d-pairs2-atoms/t1-BA-A.jsonl

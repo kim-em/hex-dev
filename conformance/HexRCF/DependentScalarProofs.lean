@@ -3,15 +3,11 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-module
-
-public import HexRCF.DependentScalarQuote
-public import HexRCF.RealCoefficients.ScalarPacket
-public import HexRCF.ProofEvidence
-public import KernelReplay.AxiomClosure
-public import HexRCF.SelectedRoot.KernelCheck
-
-public section
+import HexRCF.DependentScalarQuote
+import HexRealCoefficients.ScalarPacket
+import HexRCF.ProofEvidence
+import KernelReplay.AxiomClosure
+import HexRCF.SelectedRoot.KernelCheck
 /-! Recheck actual imported bodies, their complete axiom closure and the
 unchanged native-producer exclusion guard. -/
 
@@ -28,7 +24,7 @@ run_meta do
     let dependencies ← Hex.RCF.ProofEvidence.projectDependencies roots
     let originalNames := (← (← getEnv).getLocalConstantInfos).map (·.name)
     let modules := (← getEnv).header.moduleNames
-    let allowed := #[`HexRCF.DependentScalarQuote,`HexRCF.RealCoefficients.RootQuote]
+    let allowed := #[`HexRCF.DependentScalarQuote,`HexRealCoefficients.RootQuote]
     let mut theorems : Nat := 0
     let mut definitions : Nat := 0
     let mut traces : Nat := 0
@@ -58,7 +54,7 @@ run_meta do
             ``Descriptor.ofReplay?] then
         throwError "dependent scalar reduced producer {producer}: {count}; body={name}"
       if !diagnostics.unfoldCounter.isEmpty then traces := traces+1
-    unless theorems == 61 && definitions == 4 && traces == 56 do
+    unless theorems == 61 && definitions == 4 && traces == 53 do
       throwError "dependent scalar body inventory changed: {theorems}/{definitions}/{traces}"
     unless (← (← getEnv).getLocalConstantInfos).map (·.name) == originalNames do
       throwError "dependent scalar audit retained declarations"

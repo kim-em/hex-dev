@@ -84,8 +84,9 @@ private theorem add_assoc (a b c : List Int) : add (add a b) c = add a (add b c)
       | nil => simp [add]
       | cons c cs => simp [add, ih, Int.add_assoc]
 
--- Rows are read-only. Borrow their spines so each dot avoids reference-count
--- writes along both rows; the polynomial accumulator remains owned.
+/-- `acc` plus the polynomial dot product of `a` and `b`, truncated at the
+shorter list (`dotAcc_eq`). The rows are borrowed, so each dot avoids
+reference-count writes along both rows; the accumulator remains owned. -/
 private def dotAcc (a b : @& List (List Int)) (acc : List Int) : List Int :=
   match a, b with
   | a :: as, b :: bs => dotAcc as bs (add acc (mul a b))
@@ -103,10 +104,14 @@ private theorem dotAcc_eq (a b : List (List Int)) (acc : List Int) :
 /-- Native dot product with a tail-recursive accumulator. -/
 def dotImpl (a b : @& List (List Int)) : List Int := dotAcc a b []
 
+/-- The compiler replaces the kernel-reducible dot product by its accumulator implementation. -/
 @[csimp] theorem dot_eq_impl : @dot = @dotImpl := by
   funext a b
   simp [dotImpl, dotAcc_eq, add]
 
+/-- `acc` plus the products `a[j] * b[j]` for `j` in `[i, i + fuel)`, missing
+entries read as `0` (`dotArrayAcc_eq`); `dotArray` starts at `0` with fuel
+the shorter size. -/
 private def dotArrayAcc (a b : @& Array (List Int)) : Nat → Nat → List Int → List Int
   | 0, _, acc => acc
   | fuel + 1, i, acc =>
@@ -142,6 +147,7 @@ private theorem fold_products (a b : List (List Int)) (acc : List Int) :
     | nil => cases acc <;> simp [dot, add]
     | cons b bs => simp [dot, ih, add_assoc]
 
+/-- The array dot product agrees with the list dot product. -/
 theorem dotArray_toArray (a b : List (List Int)) :
     dotArray a.toArray b.toArray = dot a b := by
   simp only [dotArray, dotArrayAcc_eq, List.size_toArray, List.getElem?_toArray,
@@ -193,6 +199,11 @@ private theorem zeroDots_toArray (M : Nat) (f : List Int) (a : List (List Int))
   | cons b bs ih =>
     cases qs <;> simp [zeroDotsArray, zeroDots, checkDotArray, checkDot, dotArray_toArray, ih]
 
+/-- Array-backed `lowerCheck` (`lowerArray_toArray`). The dot product of
+row `k` of the first list with entry `k` of the second must be `1`, and with
+each later entry `0`: each dot product equals the target plus `f * q`,
+coefficientwise modulo `M`, for its quotient `q` in row `k` of the third list;
+so quotient row `k` holds the entries from the diagonal rightwards. -/
 private def lowerArray (M : Nat) (f : List Int) :
     List (Array (List Int)) → List (Array (List Int)) → List (List (List Int)) → Bool
   | [], [], [] => true
@@ -221,6 +232,7 @@ list checker remains the definition used by the kernel. -/
 def lowerCheckImpl (M : Nat) (f : List Int) (A B Q : List (List (List Int))) : Bool :=
   lowerArray M f (A.map List.toArray) (B.map List.toArray) Q
 
+/-- The compiler replaces the list lower-block check by its array implementation. -/
 @[csimp] theorem lowerCheck_eq_impl : @lowerCheck = @lowerCheckImpl := by
   funext M f A B Q
   exact (lowerArray_toArray M f A B Q).symm

@@ -1,6 +1,6 @@
 # Certificate serialization and recursive production
 
-These individual assessments cover 147 named declarations in eleven modules.
+These individual assessments cover 169 named declarations in eleven modules.
 Literal reconstruction, caller subject binding and independent arithmetic
 replay retain separate contracts. The JSON encoding/decoding classes and
 source fields are included; this remains partial computational review.
@@ -18,8 +18,11 @@ source fields are included; this remains partial computational review.
 | `Codec.vector` | Checks actual input length against the declared dimension before decoding and verifies the resulting vector length. |
 | `Codec.matrix` | Reads every integer row under both declared dimensions; no matrix identity or rank is asserted. |
 | `Codec.encodeMatrix` | Encodes every integer matrix entry in row order, retaining both dimensioned traversals. |
+| `Codec.encodeMatrix_eq` | Field equation: every row and coefficient in stored order, so ordinary-import clients can rewrite matrix literals without unfolding the encoder. |
 | `Codec.index` | Accepts a natural literal only when strictly below the supplied bound; returns the exact bounded index. |
 | `Codec.option` | Uses zero or one array entries to preserve absence/presence and the literal supplied value. |
+| `Codec.option_none` | Absence encodes as the empty array. |
+| `Codec.option_some` | Presence encodes exactly one payload; together with `option_none` this characterizes the optional encoder. |
 | `Codec.readOption` | Rejects arrays with more than one entry; the supplied value reader still owns presence decoding. |
 | `Codec.poly` | Encodes the existing increasing-exponent coefficient array without arithmetic or semantic normalization. |
 | `Codec.readPoly` | Rejects any decoded vector changed by canonical polynomial construction, including trailing stored zeros; arithmetic validity remains separate. |
@@ -45,18 +48,31 @@ source fields are included; this remains partial computational review.
 | `Codec.readDescriptorBinding_of` | Actual successful parsing of the exact caller raw subject implies binding acceptance without extra root hypotheses. |
 | `Codec.read_descriptor_of` | Roundtrip needs only actual context/head/finite-endpoint coverage, preserving derivative lists through existing scalar laws; no global partial-reader law. |
 | `Codec.remainder` | Retains both supplied scales and the complete quotient polynomial; it does not compute a division witness. |
+| `Codec.remainder_eq` | Field equation retaining both scales and every quotient coefficient. |
+| `Codec.remainder_fn` | Function form of the remainder encoder, for rewriting beneath array maps. |
 | `Codec.readRemainder` | Reads exactly those three fields without checking the division identity or positive scaling. |
 | `Codec.terminal` | Retains the literal terminal scale and polynomial, including mathematically invalid witnesses. |
+| `Codec.terminal_eq` | Field equation for the scale/polynomial pair, without validation. |
+| `Codec.terminal_fn` | Function form of the terminal encoder, for arbitrary optional payloads. |
 | `Codec.readTerminal` | Reads both literal terminal fields without asserting terminal-gcd correctness. |
 | `Codec.chain` | Retains the full polynomial/degree lists, initial witness, ordered steps and optional terminal. |
+| `Codec.chain_eq` | Field equation for every chain field in order, including a present terminal. |
 | `Codec.readChain` | Checks exact five-field syntax and reads every supplied chain component; no replacement chain is produced. |
 | `Codec.tarski` | Retains all twelve fields, both complete chains, full subject, endpoint signs, variations and claimed integer value. |
+| `Codec.tarski_eq` | Field equation for all twelve certificate fields, including both remainder chains. |
+| `Codec.tarski_fn` | Function form of the certificate encoder, for rewriting under moment arrays. |
 | `Codec.readTarski` | Parses all twelve fields literally; domain, recurrence, signs, variations and root-sum claims remain independent replay obligations. |
 | `Codec.reductionStep` | Retains factor index, next polynomial and the complete supplied remainder witness. |
+| `Codec.reductionStep_eq` | Field equation; the stored factor index is serialized without an index bound. |
+| `Codec.reductionStep_fn` | Function form of the step encoder, for rewriting beneath ordered lists. |
 | `Codec.readReductionStep` | Checks factor index below actual arity before construction; arithmetic witnesses remain unchecked raw data. |
 | `Codec.reduction` | Retains ordered reduction steps and the literal final polynomial. |
+| `Codec.reduction_eq` | Field equation for the ordered steps and result polynomial. |
+| `Codec.reduction_fn` | Function form of the reduction encoder, including inside optional arrays. |
 | `Codec.readReduction` | Reads every bounded-index step and final polynomial without proving reduction identities. |
 | `Codec.preparation` | Retains the original ordered query-preprocessing step list. |
+| `Codec.preparation_eq` | Field equation retaining every original-query step in order. |
+| `Codec.preparation_fn` | Function form of the preparation encoder, for arbitrary optional payloads. |
 | `Codec.readPreparation` | Reads each bounded-index preprocessing step without recomputing original query reductions. |
 | `Codec.read_remainder` | Global literal coefficient law reconstructs both scales and quotient, without arithmetic correctness hypotheses. |
 | `Codec.read_terminal` | Global literal coefficient law reconstructs both terminal fields, including false terminal witnesses. |
@@ -66,10 +82,13 @@ source fields are included; this remains partial computational review.
 | `Codec.read_reduction` | Uses actual membership-wise factor-index bounds for every ordered step and retains the final polynomial. |
 | `Codec.read_preparation` | Uses only each actual preprocessing step index bound and the coefficient roundtrip law. |
 | `Codec.system` | Retains all six ordered system fields, including counts, moments, inverse entries and denominator; integer identities remain replay obligations. |
+| `Codec.system_eq` | Field equation for the six stored system fields; no arithmetic acceptance premise. |
 | `Codec.readSystem` | Checks every row/column word arity and all size-indexed vectors/matrix before constructing raw system data. |
 | `Codec.basis` | Retains claimed rank, ordered bounded indices, denominator and complete inverse block without asserting rank correctness. |
+| `Codec.basis_eq` | Field equation for rank, selected indices, scale and numerator matrix. |
 | `Codec.readBasis` | Rejects rank above either supplied dimension before rank-sized reads, and validates every Fin index; nonsingularity is not assumed. |
 | `Codec.node` | Retains all eleven literal fields, every moment and reduction witness, optional preparation and complete basis. |
+| `Codec.node_eq` | Field equation for all eleven node fields in literal order. |
 | `Codec.readNode` | Uses one decoded size for all fields; computes rank column dimension from actual positive counts rather than a separate unbound input. |
 | `Codec.bindings` | Checks full context/head/endpoints for the node and every moment, using literal equality rather than coefficient interpretation. |
 | `Codec.bindings_iff` | Exact decode-time context/head/endpoints criterion for node and every moment; query lists/polynomials and arithmetic acceptance remain replay obligations. Reused in the existing false-graph control. |
@@ -128,7 +147,10 @@ source fields are included; this remains partial computational review.
 | `Codec.Json.read_of_bool` | Actual Boolean scalar dictionaries roundtrip exactly; appropriate simp normalization. |
 | `Codec.Json.read_of_string` | Actual string scalar dictionaries roundtrip exactly; appropriate simp normalization. |
 | `Codec.entry` | Retains the complete literal node and the ordered optional child pair. |
+| `Codec.entry_eq` | Field equation for the literal entry fields, without validating the node or child references. |
+| `Codec.entry_fn` | Function form of the entry encoder, for rewriting beneath array maps. |
 | `Codec.graph` | Version-one literal root/entry encoding has exact positional field counts; malformed data can still be printed. |
+| `Codec.graph_eq` | Field equation for the version, root and ordered entries of every encoded graph. |
 | `Codec.readChildren` | Requires both supplied child indices strictly below the actual earlier-entry count, preserving left/right order and absence. |
 | `Codec.readEntry` | Checks exact pair shape, earlier children and full node/moment subject bindings before returning raw entry data. |
 | `Codec.readGraph` | Checks version, existing root, all entries and their actual ordered earlier counts; unreachable entries are parsed and bound too. |

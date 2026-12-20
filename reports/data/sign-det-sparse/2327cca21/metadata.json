@@ -251,48 +251,48 @@
     [
       "inventory",
       [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_bench",
         "inspect"
       ]
     ],
     [
       "runProduce",
       [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_bench",
         "run",
         "Hex.SignDetBench.runProduce",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377/reports/data/sign-det-sparse/2327cca21/runProduce.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10377/reports/data/sign-det-sparse/2327cca21/runProduce.json"
       ]
     ],
     [
       "runDirect",
       [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_bench",
         "run",
         "Hex.SignDetBench.runDirect",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377/reports/data/sign-det-sparse/2327cca21/runDirect.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10377/reports/data/sign-det-sparse/2327cca21/runDirect.json"
       ]
     ],
     [
       "runTree",
       [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_bench",
         "run",
         "Hex.SignDetBench.runTree",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377/reports/data/sign-det-sparse/2327cca21/runTree.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10377/reports/data/sign-det-sparse/2327cca21/runTree.json"
       ]
     ],
     [
       "runGraph",
       [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10377/.lake/build/bin/hexsigndet_bench",
         "run",
         "Hex.SignDetBench.runGraph",
         "--export-file",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377/reports/data/sign-det-sparse/2327cca21/runGraph.json"
+        "~/worktrees/hex-dev/hex-dev-issue-10377/reports/data/sign-det-sparse/2327cca21/runGraph.json"
       ]
     ]
   ],

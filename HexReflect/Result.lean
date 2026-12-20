@@ -9,6 +9,7 @@ module
 public import HexReflect.Budget
 public import Lean.Meta.Sym.ExprPtr
 public import Lean.Message
+public import Std.Data.HashSet
 
 public section
 
@@ -50,7 +51,9 @@ inductive RequestedView where
 
 /-- Stable provider identity: declaration name plus a configuration version. -/
 structure ProviderId where
+  /-- The declaration name of the provider. -/
   name : Name
+  /-- The configuration version, distinguishing configurations of one provider. -/
   version : Nat := 0
   deriving Repr, BEq, DecidableEq, Hashable, Inhabited
 
@@ -119,9 +122,14 @@ inductive ProviderOutcome (α : Type) where
 /-- A transformed value whose equality proof holds under the listed
 conditions. -/
 structure ConditionalResult where
+  /-- The quoted result value. -/
   value : Expr
+  /-- The equality proof, valid under `conditions`. -/
   proof : Expr
+  /-- The conditions the proof depends on. -/
   conditions : Array Condition
+  /-- The sealed atom environment, as presentation data and valuation for the
+  source and proof. -/
   atoms : Array Expr
   deriving Inhabited
 
@@ -152,10 +160,16 @@ inductive PropertyEvidence where
 its justification. A failed certificate is never replaced with a weaker claim
 about the display value. -/
 structure PropertyResult where
+  /-- The computed display value. -/
   value : Expr
+  /-- The library-specific property of the value. -/
   property : Expr
+  /-- The justification of the property: a checked certificate plus its
+  soundness theorem, or a direct correctness theorem. -/
   evidence : PropertyEvidence
+  /-- The conditions the property depends on, if any. -/
   conditions : Array Condition := #[]
+  /-- The budget the request consumed. -/
   usage : BudgetUsage := Budget.zero
   deriving Inhabited
 
@@ -198,35 +212,51 @@ def usage : ProviderOutcome α → BudgetUsage
 
 end ProviderOutcome
 
-namespace Condition
+/-- The deduplication identity of a condition as a hashable key: its provenance
+(provider, source subexpression, operation and reason) together with its
+canonical proposition, with the source and proposition compared by pointer. -/
+structure ConditionKey where
+  /-- The provider that introduced the condition. -/
+  provider : Name
+  /-- The source subexpression, compared by pointer. -/
+  source : Meta.Sym.ExprPtr
+  /-- The operation that introduced the condition. -/
+  operation : String
+  /-- Why the operation needs the condition. -/
+  reason : String
+  /-- The canonical proposition, compared by pointer. -/
+  proposition : Meta.Sym.ExprPtr
+  deriving BEq, Hashable
 
-/-- Provenance identity: provider, source subexpression, operation, and
-reason. -/
-def sameProvenance (a b : Condition) : Bool :=
-  a.provider == b.provider && Meta.Sym.isSameExpr a.source b.source &&
-    a.operation == b.operation && a.reason == b.reason
+/-- The deduplication key of a condition. -/
+def Condition.key (c : Condition) : ConditionKey :=
+  { provider := c.provider, source := { expr := c.source }, operation := c.operation,
+    reason := c.reason, proposition := { expr := c.proposition } }
 
-/-- Deduplication identity: provenance together with canonical proposition
-identity. -/
-def sameCondition (a b : Condition) : Bool :=
-  sameProvenance a b && Meta.Sym.isSameExpr a.proposition b.proposition
-
-end Condition
+/-- A condition list in first-occurrence order together with the keys of its
+entries, so each insertion is an expected constant-time membership test. -/
+structure Conditions where
+  /-- The conditions, in first-occurrence order. -/
+  items : Array Condition := #[]
+  /-- The keys of `items`. -/
+  keys : Std.HashSet ConditionKey := {}
 
 /-- Append a condition unless an equal one is already present. The first
 occurrence is preserved so side-goal order stays deterministic. -/
-def addCondition (cs : Array Condition) (c : Condition) : Array Condition :=
-  if cs.any (fun c' => c'.sameCondition c) then cs else cs.push c
+def Conditions.add (cs : Conditions) (c : Condition) : Conditions :=
+  if cs.keys.contains c.key then cs else { items := cs.items.push c, keys := cs.keys.insert c.key }
 
-/-- Deduplicate a condition list, preserving first occurrences. -/
+/-- Deduplicate a condition list, preserving first occurrences, in expected
+linear time. -/
 def dedupConditions (cs : Array Condition) : Array Condition :=
-  cs.foldl addCondition #[]
+  (cs.foldl Conditions.add {}).items
 
+/-- Deduplication never lengthens a condition list. -/
 theorem dedupConditions_size_le (cs : Array Condition) :
     (dedupConditions cs).size ≤ cs.size := by
   unfold dedupConditions
-  have aux : ∀ (l : List Condition) (acc : Array Condition),
-      (l.foldl addCondition acc).size ≤ acc.size + l.length := by
+  have aux : ∀ (l : List Condition) (acc : Conditions),
+      (l.foldl Conditions.add acc).items.size ≤ acc.items.size + l.length := by
     intro l
     induction l with
     | nil => intro acc; simp
@@ -234,12 +264,12 @@ theorem dedupConditions_size_le (cs : Array Condition) :
       intro acc
       rw [List.foldl_cons]
       refine Nat.le_trans (ih _) ?_
-      unfold addCondition
+      unfold Conditions.add
       split
       · simp only [List.length_cons]; omega
       · simp only [Array.size_push, List.length_cons]; omega
   rw [← Array.foldl_toList]
-  simpa using aux cs.toList #[]
+  simpa using aux cs.toList {}
 
 /-! # Diagnostics -/
 
@@ -264,18 +294,13 @@ def RequestedView.describe : RequestedView → String
 
 /-- Human-readable name of a budget dimension. -/
 def BudgetDimension.describe : BudgetDimension → String
-  | .sourceNodes => "source nodes"
-  | .atoms => "atoms"
-  | .reflectedNodes => "reflected nodes"
-  | .exponent => "literal exponent"
-  | .terms => "polynomial terms"
   | .coefficientBits => "coefficient bits"
-  | .proofNodes => "proof nodes"
 
 /-- Diagnostic text for a budget report. -/
 def BudgetExhausted.toMessageData (b : BudgetExhausted) : MessageData :=
-  m!"budget exhausted in dimension {b.dimension.describe}: limit {b.limit}, \
-    consumed {b.consumed}, requested {b.requested}"
+  let step := if b.step.isEmpty then "" else s!" by {b.step}"
+  m!"{b.dimension.describe} (uninterruptible-evaluation guard) exceeded: \
+    limit {b.limit}, requested {b.requested}{step}"
 
 /-- Diagnostic text for a decline. -/
 def Decline.toMessageData : Decline → MessageData

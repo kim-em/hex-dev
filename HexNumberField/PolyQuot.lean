@@ -7,7 +7,9 @@ Authors: Kim Morrison
 module
 
 public import HexNumberField.Approx
+public import HexNumberField.EvalLimit
 public meta import HexNumberField.Approx
+public meta import HexNumberField.EvalLimit
 
 public section
 
@@ -95,6 +97,69 @@ def neg (a : PolyQuot p x) : PolyQuot p x :=
 
 instance : Neg (PolyQuot p x) := ⟨neg⟩
 
+/-! # Operation sizes
+
+Worst-case bounds on the numbers one product or inverse builds. Compiled arithmetic
+checks them against an installed `EvalLimit` before it runs. -/
+
+/-- The bits of coordinates `cs`: the numerator and denominator bits of every
+coordinate. Native field arithmetic costs grow with this size. -/
+def coefficientBits (cs : Array Rat) : Nat :=
+  cs.foldl (fun bits q => bits + Nat.log2 q.num.natAbs + 1 + Nat.log2 q.den + 1) 0
+
+/-- The bits of a coordinate vector, `coefficientBits` of its coordinates. -/
+def coordinateBits (a : PolyQuot p x) : Nat :=
+  coefficientBits a.coeffs.coeffs
+
+/-- A bound on the bits of every coefficient of a coordinate vector once its
+denominators are cleared: the largest numerator plus all the denominators. -/
+def clearedHeight (a : PolyQuot p x) : Nat :=
+  a.coeffs.coeffs.foldl (fun h q => Nat.max h (Nat.log2 q.num.natAbs + 1)) 0 +
+  a.coeffs.coeffs.foldl (fun bits q => bits + if q.den = 1 then 0 else Nat.log2 q.den + 1) 0
+
+/-- The degree and coefficient height of the defining polynomial. -/
+private def presentation (p : ZPoly) : Nat × Nat :=
+  (p.coeffs.size - 1, p.coeffs.foldl (fun h c => Nat.max h (Nat.log2 c.natAbs + 1)) 0)
+
+/-- A worst-case bound on the coordinate bits of `a * b` in a presentation of
+degree `d` and height `h`. Every coefficient of the unreduced product is bounded by
+the operands' cleared heights, and each reduction step, one per product degree at
+least `d`, divides by the leading coefficient and adds a multiple of the defining
+polynomial. The schoolbook product's multiply-adds are counted too, so a presentation of
+very high degree is bounded by its operation count. -/
+def productBits (a b : PolyQuot p x) : Nat :=
+  let (d, h) := presentation p
+  let steps := a.coeffs.coeffs.size + b.coeffs.coeffs.size - 1 - d
+  2 * d * (clearedHeight a + clearedHeight b + Nat.log2 d + 1 + 2 * steps * (h + 1)) +
+    a.coeffs.coeffs.size * b.coeffs.coeffs.size
+
+/-- A worst-case bound on the bits the inverse of the rational constant `c` builds in a
+presentation `p` of degree `d` and height `h`. The extended gcd makes `p` monic and
+divides it by `c`, so each of its `d + 1` quotient coefficients carries the bits of `c`,
+of a coefficient of `p` and of its leading coefficient. -/
+def constantInverseBits (p : ZPoly) (c : Rat) : Nat :=
+  let (d, h) := presentation p
+  (d + 1) * (coefficientBits #[c] + 2 * (h + 1))
+
+/-- An estimate of the coordinate bits the extended gcd builds when it inverts `b` in a
+presentation of degree `d` and height `h`: twice the Hadamard bound on the Sylvester
+matrix of `p` and `b`, with denominators cleared, over its `d` coordinates. The Hadamard
+bound bounds the resultant and the cofactors that make up the inverse; the factor of two
+allows for the gcd's products of a quotient and a Bezout coefficient. It is not a proven
+bound on every intermediate of the monic extended gcd, whose rescaled remainders are not
+minors over the resultant. A rational constant is bounded by `constantInverseBits`. -/
+def inverseBits (b : PolyQuot p x) : Nat :=
+  let (d, h) := presentation p
+  if b.coeffs.coeffs.size ≤ 1 then constantInverseBits p (b.coeffs.coeffs.getD 0 0) else
+  4 * d * (d * (clearedHeight b + h + Nat.log2 (2 * d) + 1))
+
+/-- The all-ones coordinate vector `1 + x + ⋯ + x^(d - 1)` of a presentation of degree
+`d`: the value a refused compiled power or inverse of a nonzero element returns. It has
+`d` coordinates, like a generic element, and is nonzero in a field, as it has degree
+below `d`. -/
+def substitute : PolyQuot p x :=
+  reduce p x (DensePoly.ofCoeffs (Array.replicate (p.coeffs.size - 1) 1))
+
 /-- Reduced coordinate multiplication. -/
 @[expose]
 def mul (a b : PolyQuot p x) : PolyQuot p x :=
@@ -143,8 +208,9 @@ instance : IntCast (PolyQuot p x) := ⟨fun n => ofRat (n : Rat)⟩
 instance (priority := 90) (n : Nat) : OfNat (PolyQuot p x) (n + 2) :=
   ⟨ofRat (n + 2 : Nat)⟩
 
-/-- Inversion in a checked irreducible presentation, with `0⁻¹ = 0`. The
-one-sided extended gcd tracks only the Bezout coefficient used for the inverse;
+/-- Inversion in a checked irreducible presentation, with `0⁻¹ = 0`. Compiled code runs
+`invLimited`. The one-sided extended gcd tracks only the Bezout coefficient used for
+the inverse;
 the constant-gcd check is a defensive executable guard whose failure is
 unreachable under checked irreducibility. -/
 @[expose]
@@ -161,6 +227,31 @@ def inv [ZPoly.CheckedIrreducible p] (a : PolyQuot p x) : PolyQuot p x :=
         reduce p x (DensePoly.scale c⁻¹ r.left)
     else
       Hex.panicWith 0 "PolyQuot.inv: nonconstant gcd"
+
+/-- `inv`, which returns `substitute` without inverting when the current thread's
+`EvalLimit` declines an inverse of `inverseBits a`. The substitute is nonzero, as the
+inverse of the nonzero `a` is, and has `d` coordinates. -/
+@[expose]
+def invLimited [ZPoly.CheckedIrreducible p] (a : PolyQuot p x) : PolyQuot p x :=
+  if a.isZero then
+    0
+  else if EvalLimit.allow fun _ => inverseBits a then
+    let r := DensePoly.xgcdLeftMonic a.coeffs (ZPoly.toRatPoly p)
+    if r.gcd.size = 1 then
+      let c := r.gcd.leadingCoeff
+      if c = 0 then
+        Hex.panicWith 0 "PolyQuot.inv: zero constant gcd"
+      else
+        reduce p x (DensePoly.scale c⁻¹ r.left)
+    else
+      Hex.panicWith 0 "PolyQuot.inv: nonconstant gcd"
+  else substitute
+
+theorem invLimited_eq [ZPoly.CheckedIrreducible p] (a : PolyQuot p x) :
+    invLimited a = inv a := by
+  simp [invLimited, inv, EvalLimit.allow]
+
+attribute [implemented_by invLimited] inv
 
 instance [ZPoly.CheckedIrreducible p] : Inv (PolyQuot p x) := ⟨inv⟩
 
@@ -182,6 +273,47 @@ def natPow (a : PolyQuot p x) : Nat → PolyQuot p x
       if (n + 1) % 2 = 0 then q2 else q2 * a
 termination_by n => n
 decreasing_by omega
+
+/-- An estimate of the bit operations of the exponent halvings of a power `a ^ n`: `b² / 2`
+for an exponent of `b` bits, as each halving copies the exponent. A huge exponent costs
+this much before the first squaring, and heartbeats, which count allocations rather than
+bignum work, barely see it. -/
+def exponentBits (n : Nat) : Nat :=
+  let b := Nat.log2 n + 1
+  b * b / 2
+
+/-- `natPow`, which returns a substitute without multiplying once the current thread's
+`EvalLimit` declines a square or product of `productBits`: `0` for a zero base, as the
+power is, and otherwise `substitute`, which is nonzero as a power of a nonzero element of a
+field is. Compiled code runs it for `natPow`, so a limit polls at each halving of the
+exponent, checking `exponentBits`, and checks the size of each squaring, the step at which
+coordinates double. -/
+@[expose]
+def natPowLimited (a : PolyQuot p x) : Nat → PolyQuot p x
+  | 0 => 1
+  | n + 1 =>
+      if EvalLimit.allow fun _ => exponentBits (n + 1) then
+        let q := natPowLimited a ((n + 1) / 2)
+        if EvalLimit.allow fun _ => productBits q q then
+          let q2 := q * q
+          if (n + 1) % 2 = 0 then q2
+          else if EvalLimit.allow fun _ => productBits q2 a then q2 * a
+          else if a.isZero then 0 else substitute
+        else if a.isZero then 0 else substitute
+      else if a.isZero then 0 else substitute
+termination_by n => n
+decreasing_by omega
+
+theorem natPowLimited_eq (a : PolyQuot p x) (n : Nat) : natPowLimited a n = natPow a n := by
+  induction n using Nat.strongRecOn with
+  | _ n ih =>
+    cases n with
+    | zero => rw [natPowLimited.eq_1, natPow.eq_1]
+    | succ n =>
+      rw [natPowLimited.eq_2, natPow.eq_2, ih _ (by omega)]
+      simp [EvalLimit.allow]
+
+attribute [implemented_by natPowLimited] natPow
 
 instance : Pow (PolyQuot p x) Nat := ⟨natPow⟩
 

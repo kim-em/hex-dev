@@ -23,7 +23,9 @@ Covered operations:
 - `DensePoly.pseudoDivMod`;
 - `DensePoly.subresultantChain` and the scale-bearing `subresultantRun`;
 - `DensePoly.resultant`;
-- `DensePoly.disc`.
+- `DensePoly.disc`;
+- `DensePoly.pairPscsWith`, the pair part of `collinsProjectionWith`;
+- `DensePoly.pscs`, all principal subresultant coefficients from one Brown run.
 
 Covered properties:
 - exact quotients, binary powers, and coefficientwise quotients obey their
@@ -623,5 +625,40 @@ private instance : Div F5 where
 #guard
   let f : DensePoly F5 := ofList [0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 2]
   disc f = 1
+
+/-! # Collins projection pairs -/
+
+-- Each unordered pair of the list is computed once, in list order, with the
+-- self pairs: `[a, b, c]` gives the pairs `aa ab ac bb bc cc`.
+#guard
+  let a := poly [-1, 0, 1]
+  let b := poly [-2, 1]
+  let c := poly [3, 0, 0, 1]
+  let pairs := fun r s => Subresultant.pscsWith SubresultantMinor.det r s
+  pairPscsWith SubresultantMinor.det [a, b, c] =
+    pairs a a ++ pairs a b ++ pairs a c ++ (pairs b b ++ pairs b c) ++ pairs c c
+
+-- The other order differs by the sign `(-1) ^ ((m - j) * (n - j))`: for two linear
+-- polynomials the resultants are negatives of each other, and the last coefficients agree.
+#guard
+  let f := poly [-2, 1]
+  let g := poly [-3, 1]
+  match Subresultant.pscsWith SubresultantMinor.det f g,
+      Subresultant.pscsWith SubresultantMinor.det g f with
+  | [r, u], [r', u'] => r ≠ 0 && r' = -r && u = u'
+  | _, _ => false
+
+/-! # Principal subresultant coefficients from one Brown run -/
+
+-- A defective drop (`x^5 + x^2 + x` against `x^3 + 1`) and the swap sign.
+#guard pscs (poly [0, 1, 1, 0, 0, 1]) (poly [1, 0, 0, 1]) = [1, 1, 0, 1]
+#guard pscs (poly [1, 0, 0, 1]) (poly [0, 1, 1, 0, 0, 1]) = [-1, 1, 0, 1]
+
+-- `pscs` agrees with one Laplace determinant per index, zero inputs included.
+#guard
+  let ps := [poly [], poly [3], poly [-2, 1], poly [1, 0, -1], poly [0, 1, 1, 0, 0, 1],
+    poly [1, 0, 0, 1], poly [2, -3, 0, 1], poly [-1, 0, 2, 0, 1], poly [4, 4, 1],
+    poly [1, 2, 3, 4, 5, 6]]
+  ps.all fun f => ps.all fun g => pscs f g == Subresultant.pscsWith SubresultantMinor.det f g
 
 end Hex.ResultantConformance

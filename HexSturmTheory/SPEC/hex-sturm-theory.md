@@ -3,7 +3,10 @@
 Correspondence and literal replay soundness for the ordered-field
 Sturm–Tarski frontend in [hex-sturm](../../HexSturm/SPEC/hex-sturm.md).
 
-## Status, scope and dependencies
+Phase status is in [libraries.yml](../../libraries.yml); evidence is under
+[reports/](../../reports/).
+
+## Scope and dependencies
 
 `HexSturmTheory/Domain.lean` proves the exact semantic domain equivalence
 for `query` and `prepare`, exact prepared input bindings, validity of every
@@ -47,32 +50,24 @@ The ordinary `HexSturmTheory` target exposes proved root-sum/replay semantics,
 root counts, nonnegativity and degree bounds, and singleton-root signs through
 the shared hex-real-roots-theory foundation. The theorem for arbitrary
 accepted certificates has no producer-success hypothesis. All these results
-use only Lean's standard logical axioms. Independent scaffolding reviews are
-retained in `status/`; ordinary-kernel correctness checks are complete. Phase
-attestation in `libraries.yml` records Phase 7. The
-[readiness audit](../../reports/real-closure-prerequisites.md) records Phase-4
-evidence after the core and its direct dependencies; the
-[proof acceptance](../../reports/sturm-proof-acceptance.md) records complete
-proofs and conformance. The [individual API/manual assessment](../../reports/sturm-declaration-review/README.md) records Phases 6–7. The named headline `query_iff` and the independent prepared and
+use only Lean's standard logical axioms. The named headline `query_iff` and the independent prepared and
 checker contracts are exposed by the public umbrella. The `HexSturmTheoryTests` target builds
 the ordinary companion checks under `HexSturmTheory/Tests`. Semantic axiom
 guards remain in regression modules under `adapters/` and build
 through `HexQuerySemantics`. This theorem-only layer has no dedicated Phase-4 timing
 deliverable under the current policy.
 
-`Soundness.lean` is part of this companion and its public umbrella. This
-companion is not yet released. Its pinned HexRealRootsTheory dependency
-carries the shared Tau Ceti foundation; no computational package depends
-on a proof companion or Tau Ceti. Publication remains separate from
-monorepo API availability.
+`Soundness.lean` is part of this companion and its public umbrella. Its
+HexRealRootsTheory dependency carries the shared Tau Ceti foundation; no
+computational package depends on a proof companion or Tau Ceti.
 
 `HexSturmTheory` imports `HexSturm`, `HexPolyTheory` and
 `HexRealRootsTheory`. The shared signed-remainder theorem, representation and
 positive-scaling bridges, and shared replay soundness live in
 [hex-real-roots-theory](../../HexRealRootsTheory/SPEC/hex-real-roots-theory.md#shared-foundation-and-proof-ownership).
 Its Tau Ceti import and general integer/dyadic specialization are confined to
-that theory companion. The companion module `RealClosed.lean` proves
-`IsRealClosed ℝ` independently. This companion proves the field frontend's domain guards,
+that theory companion. The companion module `RealClosed.lean` re-exports
+Mathlib's `IsRealClosed ℝ` instance. This companion proves the field frontend's domain guards,
 endpoint sign operations, query-proof composition and root-count API
 against the shared theorem, instantiating its domain and embedding as
 `D := K` and `j := ι`. A field is an admissible domain instance; the shared
@@ -145,8 +140,11 @@ For valid inputs define `Domain(P;a,b)` by `P≠0`, `Squarefree P`, `a<b`, and
 `P` nonvanishing at each finite endpoint in `K`. Prove equivalence to those
 guards after mapping to `R`; squarefreeness transport uses characteristic
 zero/separability, not a squarefree predicate on raw arrays. In particular,
-nonzero constants satisfy the domain's polynomial guards. Zero and
-nonsquarefree heads fail even if `F=0` or the initial remainder vanishes.
+nonzero constants satisfy the domain's polynomial guards. For the ordinary
+query, zero and nonsquarefree heads fail even if `F=0` or the initial
+remainder vanishes. `QueryDomain(P;a,b)` drops `Squarefree P` from `Domain`;
+it is the domain of the root-sum operations, which accept repeated roots and
+sum over distinct roots.
 
 Define `Roots(P;a,b)` as the finite set obtained from `(Pᴿ.roots.toFinset)`
 by keeping roots strictly between the mapped endpoints. At an infinite
@@ -222,6 +220,10 @@ in the lawful semantic field described above.
 | `query_bound` | `|TaQ| ≤ Roots.card ≤ P.natDegree`; nonzero constant heads give zero. |
 | `query_sign` | Under the domain and `Roots(P;a,b)={α}`, the query equals `sgn(Fᴿ.eval α)`. |
 | `certify_checks` | Certificates produced on the domain pass replay and have the same value as `query`. |
+| `domain_iff_query` | `Domain(P;a,b)` holds exactly when `QueryDomain(P;a,b)` (nonzero head, ordered endpoints, finite endpoint nonvanishing) holds and `P` is squarefree. |
+| `checkRootSum_sound` | An accepted root-sum certificate implies `QueryDomain(P;a,b)` and the claimed signed sum over distinct roots; the head need not be squarefree. `check_sound` derives its value from it. |
+| `queryRootSum_iff` | `queryRootSum p f a b = some q` if and only if `QueryDomain(P;a,b)` and `q = TaQ(F,P;a,b)`. `queryRootSum_isSome`, `queryRootSum_sound` and `queryRootSum_count` give the domain, value and query-one count. |
+| `certifyRootSum_checks` | Root-sum certificates produced on the root-sum domain pass `checkRootSum`. |
 | `certifyCountPrepared_checks` | The certificate made using the stored query-one chain passes ordinary literal replay for the current endpoints and supplied context. |
 | `query_congr` | Order-preserving field maps and transported endpoints preserve the entire query result and domain validity. |
 | `check_congr` | Accepted certificates for positive-scaled inputs have equal values; produced-certificate acceptance gives whole-`Option` rational/integer agreement despite different normalizers. |
@@ -253,10 +255,7 @@ which the ordinary query does not expose. They retain their ordinary-kernel
 axiom guards. The headline itself and its noninjective-storage instantiation
 have guards in `adapters/HexSturmTheory/Tests/Replay/Semantics.lean`.
 These regression guards build through `HexQuerySemantics`. The theorem itself
-builds in the ordinary companion and is exported by its public umbrella; the
-source import integration from #10575 is merged. Final split-package publication
-and consumer checks remain with #10575. Naming the theorem is not Phase-4
-attestation.
+builds in the ordinary companion and is exported by its public umbrella.
 
 ### Root-count boundary
 
@@ -264,7 +263,8 @@ attestation.
 the distinct-root set under the companion's operation/sign-preserving,
 zero-reflecting interpretation into an ordered real closed field.
 `query_nonneg` therefore proves nonnegativity of the actual computed answer.
-`Hex.Sturm.rootCount` maps the query through `Int.toNat`; `rootCount_query`
+`Hex.Sturm.rootCount` counts through preparation, and `rootCount_eq_query`
+identifies it with the query of `1` mapped through `Int.toNat`; `rootCount_query`
 proves the exact round trip `(n : Int) = value`, so no lawful query answer is
 clamped. `rootCount_eq` identifies the natural answer with the root-set
 cardinality, and `rootCount_isSome` preserves the existing query domain
@@ -302,7 +302,7 @@ Success entails both endpoint-root-free guards. The half-open API's behavior
 at an upper root is preserved.
 
 The existing integer root-count APIs and their proofs remain available.
-The general `Hex.Sturm.rootCount` uses the same shared query computation.
+The general `Hex.Sturm.rootCount` uses the same shared chain producer.
 
 ## Integer/dyadic specialization and positive clearing
 
@@ -340,8 +340,9 @@ kernel; this frontend theorem must not introduce another chain algorithm.
 
 ## Failure, termination and completeness
 
-The public query has `Option` solely for mathematical invalidity: zero or
-nonsquarefree head, unordered endpoints or a finite root endpoint. Prove the
+The public `query` has `Option` solely for mathematical invalidity: zero or
+nonsquarefree head, unordered endpoints or a finite root endpoint;
+`queryRootSum` fails on the same conditions except nonsquarefreeness. Prove the
 guards equivalent to the semantic domain, including constant heads and zero
 query shortcuts. A false replay rejects the proposed certificate; it cannot
 establish absence of a mathematical query value.

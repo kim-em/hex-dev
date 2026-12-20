@@ -12,6 +12,25 @@ public import HexPolyTheory.GrindTransport
 
 public section
 
+/-!
+# Sign correctness of staged base-field constructors
+
+Proves that the signs computed by the executable `BaseContext` constructors are the signs of the
+intended ordered values. For a registered real constant `τ` relatively transcendental over the
+predecessor, `RealModel.evalHom` embeds the native rational-function carrier into `ℝ`, inducing
+`RealModel.linearOrder`; `RealContext.registration` and `RealContext.register` derive the search
+progress proofs, and `RealContext.constant_sign`, `RealContext.constant_contains`,
+`RealContext.constant_orderSign` and `RealContext.constant_zero` (with their `RealContext.register`
+counterparts) show signs and approximation bounds are correct for the evaluated value.
+
+For an adjoined infinitesimal, `InfinitesimalModel.embed` embeds the carrier into Hahn series,
+inducing `InfinitesimalModel.linearOrder` in which `X` is a positive infinitesimal
+(`InfinitesimalModel.X_pos`, `InfinitesimalModel.X_lt_C`). `Element.infinitesimal_sign` and
+`Element.infinitesimal_orderSign` show the executable sign is this order's sign, so the step
+iterates. `Element.embed_sign`, `Element.embed_compare`, `Element.embedConstant_sign` and
+`Element.embedConstant_compare` show both inclusions preserve signs and comparisons.
+-/
+
 -- The native and semantic dictionaries are related by the explicit `compatible`
 -- equality below; stored contexts retain the native dictionary in their indices.
 namespace Hex.RealClosure.BaseContext

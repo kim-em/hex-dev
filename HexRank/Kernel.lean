@@ -92,7 +92,7 @@ Structural recursion over lists, `Nat.mul`/`Nat.add`/`Nat.mod` and
 Nothing here touches `Array`, `Vector`, `Fin` or an instance chain, so the
 kernel reduces each step in a bounded number of unfoldings.  The pivot
 block is read in one walk of each pivot row against the increasing pivot
-columns (`pickCols`), never by an indexed read per entry: `nthInt` is
+columns (`pickCols`), never by an indexed read per entry: such a read is
 `O(index)`, and reading `r²` entries that way cost as many list steps as
 the arithmetic. -/
 
@@ -102,12 +102,6 @@ per element walked; `List.getD` is specified in terms of it. -/
   | [], _ => []
   | a :: _, 0 => a
   | _ :: as, i + 1 => nthRow as i
-
-/-- Entry `j` of a row, `0` past the end. -/
-@[expose] def nthInt : List Int → Nat → Int
-  | [], _ => 0
-  | a :: _, 0 => a
-  | _ :: as, j + 1 => nthInt as j
 
 /-- The residue of `a` modulo `M`, as a natural number. -/
 @[expose] def residue (M : Nat) (a : Int) : Nat := (Int.emod a (Int.ofNat M)).toNat
@@ -196,10 +190,13 @@ the kernel instead of `r` multiply-adds.  Exactness needs entries below
 @[expose] noncomputable def scaleRow (d : Int) : List Int → List Int :=
   List.rec (motive := fun _ => List Int) [] (fun a _ ih => Int.mul d a :: ih)
 
+/-- Scaling the empty row gives the empty row. -/
 @[simp] theorem scaleRow_nil (d : Int) : scaleRow d [] = [] := rfl
+/-- Scaling a row scales its head and then its tail. -/
 @[simp] theorem scaleRow_cons (d a : Int) (as : List Int) :
     scaleRow d (a :: as) = Int.mul d a :: scaleRow d as := rfl
 
+/-- The compiler replaces the kernel-reducible row scaling by its tail-recursive implementation. -/
 @[csimp] theorem scaleRow_eq_impl : @scaleRow = @scaleRowImpl := by
   funext d a
   induction a with
@@ -219,11 +216,15 @@ the kernel instead of `r` multiply-adds.  Exactness needs entries below
       | a :: as => Int.add (Int.mul z p) a :: ih as
       | [] => []) l₁
 
+/-- Adding a multiple of the empty row gives the empty row. -/
 @[simp] theorem addScaled_nil (z : Int) (l : List Int) : addScaled z [] l = [] := rfl
+/-- Adding a multiple of a row to the empty row gives the empty row. -/
 @[simp] theorem addScaled_cons_nil (z p : Int) (ps : List Int) : addScaled z (p :: ps) [] = [] := rfl
+/-- `addScaled z p a` computes `z * p + a` entrywise on the common prefix. -/
 @[simp] theorem addScaled_cons_cons (z p a : Int) (ps as : List Int) :
     addScaled z (p :: ps) (a :: as) = Int.add (Int.mul z p) a :: addScaled z ps as := rfl
 
+/-- The compiler replaces the kernel-reducible row update by its tail-recursive implementation. -/
 @[csimp] theorem addScaled_eq_impl : @addScaled = @addScaledImpl := by
   funext z a b
   induction a generalizing b with

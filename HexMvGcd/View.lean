@@ -47,6 +47,7 @@ omit [BEq R] [LawfulBEq R] in
     toUnivariate i cmp' (constIn (cmp := cmp) i cmp' c) = DensePoly.C c := by
   exact toUnivariate_ofUnivariate i (DensePoly.C c)
 
+/-- The univariate view of the zero polynomial is the zero dense polynomial. -/
 @[simp] theorem toUnivariate_zero (i : Fin (n + 1)) :
     toUnivariate i cmp' (0 : MvPoly (n + 1) R cmp) = 0 := by
   apply DensePoly.ext_coeff
@@ -55,6 +56,7 @@ omit [BEq R] [LawfulBEq R] in
   intro m
   simp only [toUnivariate_coeff, coeff_zero, DensePoly.coeff_zero]
 
+/-- The univariate view in variable `i` is additive. -/
 theorem toUnivariate_add (i : Fin (n + 1))
     (p q : MvPoly (n + 1) R cmp) :
     toUnivariate i cmp' (p + q) =
@@ -67,7 +69,7 @@ theorem toUnivariate_add (i : Fin (n + 1))
 
 /-- The degree-`k` recursive coefficient of `constIn c` is `c` at zero and
 zero elsewhere. -/
-@[simp] theorem coeff_constIn (i : Fin (n + 1))
+theorem coeff_constIn (i : Fin (n + 1))
     (c : MvPoly n R cmp') (k : Nat) :
     (toUnivariate i cmp' (constIn (cmp := cmp) i cmp' c)).coeff k =
       if k = 0 then c else 0 := by
@@ -121,24 +123,7 @@ zero elsewhere. -/
     change coeff (removeVar i m) (0 : MvPoly n R cmp') = coeff m 1
     rw [coeff_zero, coeff_one, ite_eq_right hm]
 
-/-- Constant embedding preserves addition. -/
-theorem constIn_add (i : Fin (n + 1)) (a b : MvPoly n R cmp') :
-    constIn (cmp := cmp) i cmp' (a + b) =
-      constIn i cmp' a + constIn i cmp' b := by
-  apply MvPoly.ext
-  intro m
-  unfold constIn
-  rw [← insertVar_removeVar i m, ofUnivariate_coeff, coeff_add,
-    ofUnivariate_coeff, ofUnivariate_coeff, DensePoly.coeff_C,
-    DensePoly.coeff_C, DensePoly.coeff_C]
-  by_cases hdegree : Mono.degreeOf i m = 0
-  · simp only [hdegree, ite_eq_left, coeff_add]
-  · simp only [hdegree]
-    change coeff (removeVar i m) (0 : MvPoly n R cmp') =
-      coeff (removeVar i m) (0 : MvPoly n R cmp') +
-        coeff (removeVar i m) (0 : MvPoly n R cmp')
-    rw [coeff_zero, Lean.Grind.AddCommMonoid.zero_add]
-
+/-- The exponent of `x_i` in a product of monomials is the sum of the exponents. -/
 private theorem degreeOf_mul (i : Fin (n + 1))
     (a b : Mono (n + 1)) :
     Mono.degreeOf i (Mono.mul a b) =
@@ -146,6 +131,8 @@ private theorem degreeOf_mul (i : Fin (n + 1))
   unfold Mono.degreeOf
   exact Mono.getElem_mul a b i
 
+/-- Inserting an exponent of `x_i` is multiplicative: inserting `ea + eb` into `a b` gives the
+product of inserting `ea` into `a` and `eb` into `b`. -/
 private theorem insertVar_mul (i : Fin (n + 1)) (ea eb : Nat)
     (a b : Mono n) :
     insertVar i (ea + eb) (Mono.mul a b) =
@@ -157,6 +144,7 @@ private theorem insertVar_mul (i : Fin (n + 1)) (ea eb : Nat)
   · by_cases hlt : j < i.val <;>
       simp [insertVar, Mono.mul, heq, hlt]
 
+/-- Removing `x_i` from monomials is multiplicative. -/
 private theorem removeVar_mul (i : Fin (n + 1)) (a b : Mono (n + 1)) :
     removeVar i (Mono.mul a b) =
       Mono.mul (removeVar i a) (removeVar i b) := by
@@ -164,6 +152,9 @@ private theorem removeVar_mul (i : Fin (n + 1)) (a b : Mono (n + 1)) :
   intro j hj
   by_cases hlt : j < i.val <;> simp [removeVar, Mono.mul, hlt]
 
+/-- The factorizations of `x_i ^ e · m` into ordered pairs of monomials are, up to permutation,
+the factorizations of `m` with the exponent `e` distributed as `d` and `e - d` over the two
+factors, for `d ≤ e`. -/
 private theorem splits_insertVar_perm (i : Fin (n + 1)) (e : Nat)
     (m : Mono n) :
     ((List.range (e + 1)).flatMap fun d =>
@@ -225,6 +216,8 @@ private theorem splits_insertVar_perm (i : Fin (n + 1)) (e : Nat)
         exact insertVar_removeVar i z.2
 
 
+/-- The factorizations of `m` with exponent zero of `x_i` inserted in both factors are, up to
+permutation, the factorizations of `m` with `x_i ^ 0` inserted. -/
 private theorem splits_insertVar_zero_perm (i : Fin (n + 1)) (m : Mono n) :
     ((Mono.splits m).map fun ab =>
       (insertVar i 0 ab.1, insertVar i 0 ab.2)).Perm
@@ -261,6 +254,8 @@ theorem coeff_constIn_term (i : Fin (n + 1))
         change coeff (removeVar i m) (0 : MvPoly n R cmp') = 0
         rw [coeff_zero]
 
+/-- The factorizations of `x_i ^ e · m` whose first factor is free of `x_i` are, up to
+permutation, the factorizations of `m` with `x_i ^ e` inserted in the second factor. -/
 private theorem splits_const_perm (i : Fin (n + 1)) (e : Nat)
     (m : Mono n) :
     ((Mono.splits m).map fun ab =>
@@ -472,10 +467,7 @@ theorem constIn_mul (i : Fin (n + 1)) (a b : MvPoly n R cmp') :
         exact coeff_zero _
       rw [hz, Lean.Grind.Semiring.mul_zero]
 
-private theorem insertVar_zero_eq_prepend (e : Nat) (m : Mono n) :
-    insertVar (0 : Fin (n + 1)) e m = Mono.prepend e m := by
-  rfl
-
+/-- The coefficient at `m` of a sum built by a left fold is the left fold of the coefficients. -/
 private theorem coeff_foldl_add_term
     {cmp0 : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp0] [Std.LawfulEqCmp cmp0]
@@ -548,13 +540,6 @@ theorem constIn_injective (i : Fin (n + 1)) :
   rw [toUnivariate_constIn, toUnivariate_constIn] at hview
   have hcoeff := congrArg (fun p : DensePoly (MvPoly n R cmp') => p.coeff 0) hview
   simpa using hcoeff
-
-/-- The degree in the selected variable, with `none` distinguishing zero from
-a constant polynomial. -/
-def degreeIn? (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering)
-    [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp']
-    (p : MvPoly (n + 1) R cmp) : Option Nat :=
-  (toUnivariate i cmp' p).degree?
 
 /-- Coefficient slice at a named degree in the selected variable. -/
 def coeffIn (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering)

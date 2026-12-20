@@ -10,6 +10,18 @@ public import HexSturm
 
 public section
 
+/-!
+# Bisection cuts of Sturm-prepared intervals
+
+A cut at a point classifies as `Mode.regular` when the polynomial is nonzero there and as
+`Mode.root` when it vanishes there, in which case the linear factor is removed by `deflate?`
+(`Mode.read?`); `Mode.head` is the polynomial used afterwards. `Split` holds the two
+`Sturm.PreparedDomain`s on either side of the cut, both prepared for that head. `split?` cuts
+only at a strictly interior point, and `splitPrepared?` cuts an existing prepared domain, reusing
+its Sturm sequence for a regular cut (`splitPrepared?_eq` shows the results agree).
+`split?_isSome` characterizes success, and `bisect?` cuts a finite interval at its `midpoint`.
+-/
+
 namespace Hex.RealClosure.Bisection
 
 variable {E : Type u} [Zero E] [DecidableEq E] [One E] [Add E] [Sub E] [Mul E]
@@ -76,56 +88,70 @@ def split? (sign : E → Int) (p : DensePoly E) (lower upper : Endpoint E) (poin
             Sturm.prepare_eq_some _ _ _ _ _ hl, Sturm.prepare_eq_some _ _ _ _ _ hr⟩
   else none
 
-/-- Reuse the unchanged head's chain for a regular cut. Deflation changes the
-head and therefore prepares its derivative chain afresh. -/
-def Mode.prepare? (domain : Sturm.PreparedDomain E) {point : E}
-    (mode : Mode domain.sign domain.head point) (lower upper : Endpoint E) :
+/-- Prepare a side of a cut from a validated chain for `p`. A regular cut
+reuses the unchanged head's chain; deflation changes the head and therefore
+prepares its derivative chain afresh. -/
+def Mode.prepare? {sign : E → Int} {p : DensePoly E} (chain : Sturm.PreparedDomain E) {point : E}
+    (mode : Mode sign p point) (lower upper : Endpoint E) :
     Option (Sturm.PreparedDomain E) :=
   match mode with
-  | .regular _ => domain.withEndpoints? lower upper
-  | .root d => Sturm.prepare domain.sign d.quotient lower upper
+  | .regular _ => chain.withEndpoints? lower upper
+  | .root d => Sturm.prepare sign d.quotient lower upper
 
 /-- Cached preparation returns exactly the same whole domain as fresh work. -/
-theorem Mode.prepare?_eq (domain : Sturm.PreparedDomain E) {point : E}
-    (mode : Mode domain.sign domain.head point) (lower upper : Endpoint E) :
-    mode.prepare? domain lower upper = Sturm.prepare domain.sign mode.head lower upper := by
+theorem Mode.prepare?_eq {sign : E → Int} {p : DensePoly E} (chain : Sturm.PreparedDomain E)
+    (bound : chain.sign = sign ∧ chain.head = p) {point : E}
+    (mode : Mode sign p point) (lower upper : Endpoint E) :
+    mode.prepare? chain lower upper = Sturm.prepare sign mode.head lower upper := by
   cases mode with
-  | regular nonroot => exact domain.withEndpoints_eq lower upper
+  | regular nonroot =>
+    rw [Mode.prepare?, chain.withEndpoints_eq, bound.1, bound.2]
+    rfl
   | root d => rfl
 
-/-- Split an existing validated domain. Regular cuts retain its derivative
-chain while checking both new endpoints; root cuts prepare the deflated head. -/
-def splitPrepared? (domain : Sturm.PreparedDomain E) (point : E) :
-    Option (Split domain.sign domain.head domain.lower domain.upper point) :=
-  if domain.lower.lt (EndpointSigns.ofSign domain.sign) (.finite point) &&
-      (Endpoint.finite point).lt (EndpointSigns.ofSign domain.sign) domain.upper then
-    match Mode.read? domain.sign domain.head point with
+/-- Split on a validated chain for `p`. The left side reuses the chain for a
+regular cut and prepares the deflated head for a root cut; the right side
+reuses the left side's chain in both cases, so a cut builds at most one chain. -/
+def splitOn? {sign : E → Int} {p : DensePoly E} (chain : Sturm.PreparedDomain E)
+    (bound : chain.sign = sign ∧ chain.head = p) (lower upper : Endpoint E) (point : E) :
+    Option (Split sign p lower upper point) :=
+  if lower.lt (EndpointSigns.ofSign sign) (.finite point) &&
+      (Endpoint.finite point).lt (EndpointSigns.ofSign sign) upper then
+    match Mode.read? sign p point with
     | none => none
     | some mode =>
-      match hl : mode.prepare? domain domain.lower (.finite point) with
+      match hl : mode.prepare? chain lower (.finite point) with
       | none => none
       | some left =>
-        match hr : mode.prepare? domain (.finite point) domain.upper with
+        have leftBound := Sturm.prepare_eq_some _ _ _ _ _
+          ((mode.prepare?_eq chain bound _ _).symm.trans hl)
+        match hr : left.withEndpoints? (.finite point) upper with
         | none => none
-        | some right => some ⟨mode, left, right,
-            Sturm.prepare_eq_some _ _ _ _ _ ((mode.prepare?_eq _ _ _).symm.trans hl),
-            Sturm.prepare_eq_some _ _ _ _ _ ((mode.prepare?_eq _ _ _).symm.trans hr)⟩
+        | some right => some ⟨mode, left, right, leftBound,
+            Sturm.prepare_eq_some _ _ _ _ _ (by
+              have h := (left.withEndpoints_eq _ _).symm.trans hr
+              rw [leftBound.2.1] at h
+              rwa [leftBound.1] at h)⟩
   else none
 
-/-- Prepared splitting changes no output, including its mode and whole domains. -/
-theorem splitPrepared?_eq (domain : Sturm.PreparedDomain E) (point : E) :
-    splitPrepared? domain point =
-      split? domain.sign domain.head domain.lower domain.upper point := by
-  unfold splitPrepared? split?
+/-- Splitting on a chain changes no output, including its mode and whole domains. -/
+theorem splitOn?_eq {sign : E → Int} {p : DensePoly E} (chain : Sturm.PreparedDomain E)
+    (bound : chain.sign = sign ∧ chain.head = p) (lower upper : Endpoint E) (point : E) :
+    splitOn? chain bound lower upper point = split? sign p lower upper point := by
+  unfold splitOn? split?
   split
-  · cases hm : Mode.read? domain.sign domain.head point with
+  · cases hm : Mode.read? sign p point with
     | none => rfl
     | some mode =>
+      have hl := mode.prepare?_eq chain bound lower (.finite point)
+      have hr : ∀ left, Sturm.prepare sign mode.head lower (.finite point) = some left →
+          left.withEndpoints? (.finite point) upper =
+            Sturm.prepare sign mode.head (.finite point) upper := by
+        intro left h
+        have leftBound := Sturm.prepare_eq_some _ _ _ _ _ h
+        rw [left.withEndpoints_eq, leftBound.1, leftBound.2.1]
       repeat' first | rfl | split
-      all_goals have hl := mode.prepare?_eq domain domain.lower (.finite point)
-      all_goals have hr := mode.prepare?_eq domain (.finite point) domain.upper
       all_goals grind
-
   · rfl
 
 /-- Success means both actual preparations passed for the classified cut. -/
@@ -178,6 +204,6 @@ end Hex.RealClosure.Bisection
 #guard_msgs in
 #print axioms Hex.RealClosure.Bisection.split?_isSome
 
-/-- info: 'Hex.RealClosure.Bisection.splitPrepared?_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Bisection.splitOn?_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms Hex.RealClosure.Bisection.splitPrepared?_eq
+#print axioms Hex.RealClosure.Bisection.splitOn?_eq

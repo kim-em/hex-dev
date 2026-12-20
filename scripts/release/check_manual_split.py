@@ -35,6 +35,7 @@ CHAPTER_LIBRARIES = {
     "FactorTactics": ["HexBerlekampTheory", "HexBerlekampZassenhausTheory"],
     "HexSmith": ["HexSmith", "HexSmithTheory"],
     "NautyAlgorithm": ["HexGraphIso"],
+    "RealTacticLanguage": ["HexRealTactic", "HexRealFormula"],
 }
 
 # Include level: released chapters sit at the top level, unreleased ones are

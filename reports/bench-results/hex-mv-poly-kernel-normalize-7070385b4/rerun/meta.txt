@@ -1,0 +1,6 @@
+A=bd8f336a52862d89e566e043dc846bf8ba1d6228 B=fc4282dd9d4054fb244edab61bcb04eb0976b593 cpus=137 start=2026-12-17T00:38:50Z load=416.94 426.93 323.74
+hexcoverings_bench 1 A exit 0 2026-12-17T00:38:53Z load=416.94 426.93 323.74
+hexcoverings_bench 2 B exit 0 2026-12-17T00:38:56Z load=420.79 427.56 324.50
+hexcoverings_bench 3 B exit 0 2026-12-17T00:38:58Z load=420.79 427.56 324.50
+hexcoverings_bench 4 A exit 0 2026-12-17T00:39:00Z load=425.69 428.46 325.35
+end 2026-12-17T00:39:00Z

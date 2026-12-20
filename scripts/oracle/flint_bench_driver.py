@@ -90,6 +90,15 @@ traversal into Hex's canonical ascending lexicographic traversal.
   remainder.
 * ``squarefree`` — returns the sorted multiplicities from FLINT's squarefree
   factorisation of ``a``.
+* ``factor`` — returns ``{"content": c, "factors": [[terms, m], ...]}`` from
+  ``fmpz_mpoly_factor`` on ``a``: the signed integer content and each
+  irreducible factor with its multiplicity, in FLINT's order.
+* ``factor_prepare`` — the ``factor`` reply for ``a``, after storing the
+  constructed polynomial under the string ``key``.
+* ``factor_cached`` — runs ``fmpz_mpoly_factor`` on the polynomial stored
+  under ``key`` and returns only the number of distinct factors. A fixed
+  benchmark prepares in its warmup call, so its timed requests carry no
+  size-dependent conversion in either direction.
 * ``overhead`` — returns an empty term list without constructing a context;
   this is the steady-state framing / dispatch calibration.
 
@@ -453,6 +462,45 @@ def _fmpz_mpoly_squarefree(req: dict[str, Any]) -> list[int]:
     return sorted(int(multiplicity) for _factor, multiplicity in factors)
 
 
+def _fmpz_mpoly_factor(req: dict[str, Any]) -> dict[str, Any]:
+    ctx = _fmpz_mpoly_context(req)
+    polynomial = _fmpz_mpoly(ctx, req, "a")
+    if polynomial == 0:
+        raise ValueError("fmpz_mpoly factorisation of zero")
+    content, factors = polynomial.factor()
+    return {
+        "content": int(content),
+        "factors": [
+            [_fmpz_mpoly_encode(factor), int(multiplicity)]
+            for factor, multiplicity in factors
+        ],
+    }
+
+
+_FMPZ_MPOLY_FACTOR_CACHE: dict[str, Any] = {}
+
+
+def _fmpz_mpoly_factor_prepare(req: dict[str, Any]) -> dict[str, Any]:
+    key = req.get("key")
+    if not isinstance(key, str):
+        raise ValueError("fmpz_mpoly factor_prepare requires a string 'key'")
+    ctx = _fmpz_mpoly_context(req)
+    polynomial = _fmpz_mpoly(ctx, req, "a")
+    if polynomial == 0:
+        raise ValueError("fmpz_mpoly factorisation of zero")
+    _FMPZ_MPOLY_FACTOR_CACHE[key] = polynomial
+    return _fmpz_mpoly_factor(req)
+
+
+def _fmpz_mpoly_factor_cached(req: dict[str, Any]) -> int:
+    key = req.get("key")
+    polynomial = _FMPZ_MPOLY_FACTOR_CACHE.get(key) if isinstance(key, str) else None
+    if polynomial is None:
+        raise ValueError(f"fmpz_mpoly factor_cached: no prepared polynomial {key!r}")
+    _content, factors = polynomial.factor()
+    return len(factors)
+
+
 def _fmpz_mpoly_overhead(_req: dict[str, Any]) -> list[list[Any]]:
     return []
 
@@ -461,6 +509,9 @@ _FMPZ_MPOLY_OPS: dict[str, Callable[[dict[str, Any]], Any]] = {
     "gcd": _fmpz_mpoly_gcd,
     "divexact": _fmpz_mpoly_divexact,
     "squarefree": _fmpz_mpoly_squarefree,
+    "factor": _fmpz_mpoly_factor,
+    "factor_prepare": _fmpz_mpoly_factor_prepare,
+    "factor_cached": _fmpz_mpoly_factor_cached,
     "overhead": _fmpz_mpoly_overhead,
 }
 

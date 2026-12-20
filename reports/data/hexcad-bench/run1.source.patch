@@ -1,0 +1,131 @@
+diff --git a/bench/HexCAD/Bench.lean b/bench/HexCAD/Bench.lean
+index f764ed1eab..d77fe63bba 100644
+--- a/bench/HexCAD/Bench.lean
++++ b/bench/HexCAD/Bench.lean
+@@ -21,6 +21,12 @@ the cell counts of the run.
+ 
+ The parametric registration lifts the full decomposition of `ℝ²` for `n`
+ lines in general position over their prepared projection set.
++
++The doubly exponential stress cases of the SPEC are fixed registrations: Kahan's ellipse with
++free centre and free axis (`kahan-axis` of the corpus, outside its conformance list) under
++McCallum's and Lazard's operators, and the Davenport–Heintz formula `Φ_2(x, 1)` under Lazard's.
++`hexcad_bench sizes <case> <operator> [proj]` prints the projection and cell inventory of one
++run.
+ -/
+ 
+ namespace Hex.CAD.Bench
+@@ -44,12 +50,17 @@ private def hashResult {n : Nat} : Except String (Result n) → UInt64
+ 
+ initialize caseRef : IO.Ref (List Case) ← IO.mkRef Corpus.all
+ 
+-private def runCase (name : String) (opts : Options := {}) : IO UInt64 := do
+-  let some c := (← caseRef.get).find? (·.name == name) | return 0
++/-- The hash of `qe` on `c`; `1` when the run fell back to another operator. -/
++private def runOn (c : Case) (opts : Options := {}) : UInt64 :=
+   let r := qe c.formula opts
+   -- A fallback to another operator is a different run: fail the hash.
+-  if let .ok r := r then if r.operator ≠ opts.operator then return 1
+-  return hashResult r
++  match r with
++  | .ok r' => if r'.operator ≠ opts.operator then 1 else hashResult r
++  | .error _ => hashResult r
++
++private def runCase (name : String) (opts : Options := {}) : IO UInt64 := do
++  let some c := (← caseRef.get).find? (·.name == name) | return 0
++  return runOn c opts
+ 
+ def circleParabolaQE : Unit → IO UInt64 := fun () => runCase "circle-parabola"
+ def kahanCentreQE : Unit → IO UInt64 := fun () => runCase "kahan-centre"
+@@ -124,6 +135,90 @@ def liftLines (P : Projection 2) : UInt64 :=
+ -- `O(log n)` bits), lifting does `Θ(n⁴)` work. The hash reads the per-level cell counts only.
+ setup_benchmark liftLines n => n * n * n * n with prep := prepLineProjection
+ 
++/-! # Doubly exponential stress cases -/
++
++/-- Coordinate `i` of `ℝᴺ`, `0` when `i ≥ N`; the families below index within range. -/
++private def coord {N : Nat} (i : Nat) : RealFormula.Poly N :=
++  if h : i < N then MvPoly.X ⟨i, h⟩ else 0
++
++/-- The matrix of the Davenport–Heintz formula from level `j` on, with `r` levels left, over the
++pair `(u, v)`: `¬ ((a = u ∧ b = z) ∨ (a = z ∧ b = v)) ∨ Φ(a, b)` with `z, a, b` the coordinates
++`3 j + 1, 3 j + 2, 3 j + 3`, and `v = u²` when no level is left. -/
++private def phiMatrix {N : Nat} : Nat → Nat → RealFormula.Poly N → RealFormula.Poly N → QF N
++  | 0, _, u, v => at' (u * u - v) .eq
++  | r + 1, j, u, v =>
++    let z := coord (3 * j + 1)
++    let a := coord (3 * j + 2)
++    let b := coord (3 * j + 3)
++    let guard := QF.or (conj [at' (a - u) .eq, at' (b - z) .eq])
++      (conj [at' (a - z) .eq, at' (b - v) .eq])
++    .or (.not guard) (phiMatrix r (j + 1) a b)
++
++/-- The Davenport–Heintz formula `Φ_k(x, 1)`, with `Φ_0(x, y) := y = x²` and
++`Φ_{k+1}(x, y) := ∃ z ∀ a ∀ b. (a = x ∧ b = z) ∨ (a = z ∧ b = y) → Φ_k(a, b)`, which says
++`y = x^(2^(2^k))`; so `Φ_k(x, 1)` is `x² = 1`. Coordinates: `x`, then `z, a, b` per level, so
++`3 k + 1` in all; `Φ_1` is the corpus case `davenport-heintz` up to the order of `a` and `b`. -/
++def phi (k : Nat) : Case :=
++  ⟨s!"phi-{k}", 1, pre 1 (List.replicate k [E, A, A]).flatten (phiMatrix k 0 (coord 0) (K 1))⟩
++
++/-- The stress cases, `kahan-axis`, `phi-2` and `phi-3`, read through a reference like
++`caseRef` so that the compiler does not evaluate a registration's elimination once as a closed
++term. -/
++initialize stressRef : IO.Ref (List Case) ← IO.mkRef [kahanAxis, phi 2, phi 3]
++
++private def runStress (name : String) (op : Operator) : IO UInt64 := do
++  let some c := (← stressRef.get).find? (·.name == name) | return 0
++  return runOn c { operator := op }
++
++/-- Kahan's ellipse with free centre and free axis under McCallum's operator. -/
++def kahanAxisMcCallumQE : Unit → IO UInt64 := fun () => runStress "kahan-axis" .mcCallum
++/-- Kahan's ellipse with free centre and free axis under Lazard's operator. -/
++def kahanAxisLazardQE : Unit → IO UInt64 := fun () => runStress "kahan-axis" .lazard
++/-- `Φ_2(x, 1)`, on seven coordinates, under Lazard's operator. -/
++def phi2LazardQE : Unit → IO UInt64 := fun () => runStress "phi-2" .lazard
++
++-- Representative observations of the doubly exponential stress cases, with no scaling claim
++-- (reports/hexcad-performance.md). Collins' operator on `kahan-axis`, and Collins' and Lazard's
++-- on `phi-3`, exceed the measurement caps, so they are not registered; `sizes` runs them.
++setup_fixed_benchmark kahanAxisMcCallumQE where { expectedHash := some 0x1bd41b2a7cdc20b5 }
++setup_fixed_benchmark kahanAxisLazardQE where { expectedHash := some 0x49d4e4ae54a2e755 }
++setup_fixed_benchmark phi2LazardQE where { expectedHash := some 0x91b0cf6683dee310 }
++
++private def atomCount {n : Nat} : QF n → Nat
++  | .atom _ => 1
++  | .tt | .ff => 0
++  | .not p => atomCount p
++  | .and p q | .or p q => atomCount p + atomCount q
++
++/-- `sizes <case> collins|mcCallum|lazard [proj]`, for a case of the corpus or a stress case:
++time `qe` and print the operator that ran, the projection sizes, the cell counts and the
++answer's atom count; with `proj`, time and print only the projection of the matrix. -/
++def sizes (name : String) (opName : String) (projOnly : Bool) : IO UInt32 := do
++  let some c := ((← caseRef.get) ++ (← stressRef.get)).find? (·.name == name)
++    | IO.println s!"unknown case {name}"; return 1
++  let op : Operator := match opName with
++    | "lazard" => .lazard | "mcCallum" => .mcCallum | _ => .collins
++  let t0 ← IO.monoNanosNow
++  if projOnly then
++    match Projection.build c.formula.toView.matrix.polys 0 op with
++    | some P =>
++      IO.println s!"{c.name} op={opName} proj-ms={((← IO.monoNanosNow) - t0) / 1000000} \
++        projection={P.sizes}"
++      return 0
++    | none => IO.println s!"{c.name} op={opName} projection refused"; return 1
++  match qe c.formula { operator := op } with
++  | .ok r =>
++    let t1 ← IO.monoNanosNow
++    IO.println s!"{c.name} op={opName} used={repr r.operator} ms={(t1 - t0) / 1000000} \
++      projection={r.projection} cells={r.stats.cells.toList} total={r.stats.total} \
++      free={r.freeCells} augmented={r.augmented} atoms={atomCount r.formula}"
++    return 0
++  | .error e => IO.println s!"{c.name} op={opName} error={e}"; return 1
++
+ end Hex.CAD.Bench
+ 
+-def main (args : List String) : IO UInt32 := LeanBench.Cli.dispatch args
++def main (args : List String) : IO UInt32 :=
++  match args with
++  | ["sizes", name, op] => Hex.CAD.Bench.sizes name op false
++  | ["sizes", name, op, "proj"] => Hex.CAD.Bench.sizes name op true
++  | _ => LeanBench.Cli.dispatch args

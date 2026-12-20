@@ -1,0 +1,13 @@
+diff --git a/HexReflect/Budget.lean b/HexReflect/Budget.lean
+index 357577c211..916f58f97d 100644
+--- a/HexReflect/Budget.lean
++++ b/HexReflect/Budget.lean
+@@ -76,7 +76,7 @@ def zero : Budget :=
+ promptly at a small `maxHeartbeats`. The measurements are in
+ `SPEC/hex-reflect.md`, "Budgets and declines". -/
+ @[expose] def default : Budget :=
+-  { coefficientBits := 2 ^ 18 }
++  { coefficientBits := 2 ^ 40 }
+ 
+ /-- Pointwise maximum. -/
+ def max (a b : Budget) : Budget :=

@@ -12,6 +12,7 @@ public import HexSignDet.SignOperands
 public import HexSignDet.Counts
 public import HexSignDet.Induction
 public import HexSignDet.Produce
+public import HexSignDet.MomentCache
 public import HexSignDet.Reference
 public import HexSignDet.Reduction
 public import HexSignDet.Moment
@@ -43,8 +44,6 @@ public import HexSignDet.DagEncode
 public import HexSignDet.DagReplay
 public import HexSignDet.DagExpand
 public import HexSignDet.DagBounds
-public import HexSignDet.Dependencies
-public import HexSignDet.DependenciesCodec
 public import HexSignDet.Codec
 public import HexSignDet.Codec.Descriptor
 public import HexSignDet.Codec.EvidenceLaws

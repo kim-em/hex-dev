@@ -34,17 +34,35 @@ def Quantifier.dual : Quantifier → Quantifier
 def Quantifier.toProp (q : Quantifier) (p : ℝ → Prop) : Prop :=
   match q with | .existsReal => ∃ x, p x | .forallReal => ∀ x, p x
 
-/-- Move the right prefix out, lifting the left matrix past each fresh binder. -/
-def Prenex.joinMatrix (c : Connective) (p : QF n) : Prenex n → Prenex n
-  | .matrix q => .matrix (c.apply p q)
-  | .quant q rest => .quant q (rest.joinMatrix c p.lift)
+/-- Include a matrix in a larger arity whose extra coordinates are appended binders.
+Equal arities are returned unchanged, so no traversal is spent on them. -/
+def QF.widen (h : m ≤ n) (p : QF m) : QF n :=
+  if e : m = n then e ▸ p else p.rename (Fin.castLE h)
+
+/-- Include a prefix formula in a larger free arity, fixing its own binders. -/
+def Prenex.widen (h : m ≤ n) (p : Prenex m) : Prenex n :=
+  if e : m = n then e ▸ p else p.rename (Fin.castLE h)
+
+/-- Move the right prefix out. The left matrix is widened once, at the right
+matrix, past every binder moved over it. -/
+def Prenex.joinMatrix (c : Connective) (p : QF m) (h : m ≤ n) : Prenex n → Prenex n
+  | .matrix q => .matrix (c.apply (p.widen h) q)
+  | .quant q rest => .quant q (rest.joinMatrix c p (Nat.le_succ_of_le h))
 
 /-- Move the left prefix first, preserving binder order inside each operand.
-Free-coordinate renaming fixes every binder already belonging to the right operand. -/
-def Prenex.join (c : Connective) (p q : Prenex n) : Prenex n :=
+The right operand, of free arity `m`, is widened once, after the left prefix;
+widening fixes every binder already belonging to it. -/
+def Prenex.joinLE (c : Connective) (p : Prenex n) (q : Prenex m) (h : m ≤ n) : Prenex n :=
   match p with
-  | .matrix p => q.joinMatrix c p
-  | .quant k rest => .quant k (rest.join c (q.rename Fin.castSucc))
+  | .matrix p => (q.widen h).joinMatrix c p (Nat.le_refl _)
+  | .quant k rest => .quant k (rest.joinLE c q (Nat.le_succ_of_le h))
+
+/-- Combine two prefix formulas over the same free coordinates. Each matrix is
+renamed at most once, at its final arity, and equal arities skip renaming. The
+left prefix is walked once; a widened right prefix is walked twice, by
+`Prenex.rename` and by `joinMatrix`. Renaming rebuilds exponent vectors at the
+target arity and normalizes the renamed polynomials. -/
+def Prenex.join (c : Connective) (p q : Prenex n) : Prenex n := p.joinLE c q (Nat.le_refl n)
 
 /-- Frontend syntax with local binding before prenex conversion. -/
 inductive Scoped : Nat → Type where
@@ -52,11 +70,11 @@ inductive Scoped : Nat → Type where
   | not (p : Scoped n) : Scoped n
   | and (p q : Scoped n) : Scoped n
   | or (p q : Scoped n) : Scoped n
+  | iff (p q : Scoped n) : Scoped n
   | quant (q : Quantifier) (p : Scoped (n + 1)) : Scoped n
   deriving DecidableEq
 
 def Scoped.imp (p q : Scoped n) : Scoped n := .or (.not p) q
-def Scoped.iff (p q : Scoped n) : Scoped n := .and (p.imp q) (q.imp p)
 
 def Scoped.toProp (p : Scoped n) (ρ : Fin n → ℝ) : Prop :=
   match p with
@@ -64,10 +82,14 @@ def Scoped.toProp (p : Scoped n) (ρ : Fin n → ℝ) : Prop :=
   | .not p => ¬p.toProp ρ
   | .and p q => p.toProp ρ ∧ q.toProp ρ
   | .or p q => p.toProp ρ ∨ q.toProp ρ
+  | .iff p q => (p.toProp ρ ↔ q.toProp ρ)
   | .quant q p => q.toProp fun x => p.toProp (append ρ x)
 
 /-- Normalize polarity on the scoped tree before moving any quantifier.
-Negated quantifiers are dualized, and implication is already expanded. -/
+Negated quantifiers are dualized. Implication is already expanded. A
+biconditional of two quantifier-free operands stays one matrix node, with
+`¬(p ↔ q)` normalized to `p ↔ ¬q`; one with a quantified operand expands to
+`(¬p ∨ q) ∧ (¬q ∨ p)`, since no quantifier moves across `↔`. -/
 def Scoped.toPrenexWith (neg : Bool) (p : Scoped n) : Prenex n :=
   match p with
   | .matrix p => .matrix (p.nnfWith neg)
@@ -76,6 +98,19 @@ def Scoped.toPrenexWith (neg : Bool) (p : Scoped n) : Prenex n :=
       (p.toPrenexWith neg) (q.toPrenexWith neg)
   | .or p q => Prenex.join (if neg then .and else .or)
       (p.toPrenexWith neg) (q.toPrenexWith neg)
+  | .iff p q =>
+    let pf := p.toPrenexWith false
+    let q' := q.toPrenexWith neg
+    match pf, q' with
+    | .matrix a, .matrix b => .matrix (.iff a b)
+    | _, _ =>
+      let pt := p.toPrenexWith true
+      let p' := if neg then pt else pf
+      let np := if neg then pf else pt
+      let nq := q.toPrenexWith (!neg)
+      Prenex.join (if neg then .or else .and)
+        (Prenex.join (if neg then .and else .or) np q')
+        (Prenex.join (if neg then .and else .or) nq p')
   | .quant q p => .quant (if neg then q.dual else q) (p.toPrenexWith neg)
 
 def Scoped.toPrenex (p : Scoped n) : Prenex n := p.toPrenexWith false
@@ -110,29 +145,63 @@ theorem Prenex.quant_correct (q : Quantifier) (p : Prenex (n + 1)) (ρ : Fin n �
     (quant q p).toProp ρ ↔ q.toProp (fun x => p.toProp (append ρ x)) := by
   cases q <;> rfl
 
-theorem Prenex.joinMatrix_correct (c : Connective) (p : QF n) (q : Prenex n)
+theorem QF.widen_correct (h : m ≤ n) (p : QF m) (ρ : Fin n → ℝ) :
+    (p.widen h).toProp ρ ↔ p.toProp (ρ ∘ Fin.castLE h) := by
+  unfold widen
+  split
+  · rename_i e
+    subst e
+    rfl
+  · exact rename_correct _ p ρ
+
+theorem Prenex.widen_correct (h : m ≤ n) (p : Prenex m) (ρ : Fin n → ℝ) :
+    (p.widen h).toProp ρ ↔ p.toProp (ρ ∘ Fin.castLE h) := by
+  unfold widen
+  split
+  · rename_i e
+    subst e
+    rfl
+  · exact rename_correct _ p ρ
+
+theorem append_castLE (ρ : Fin n → ℝ) (x : ℝ) (h : m ≤ n) (h' : m ≤ n + 1) :
+    append ρ x ∘ Fin.castLE h' = ρ ∘ Fin.castLE h := by
+  funext i
+  have hi : i.val < n := Nat.lt_of_lt_of_le i.isLt h
+  simp [append, hi]
+  rfl
+
+theorem Prenex.joinMatrix_correct (c : Connective) (p : QF m) (h : m ≤ n) (q : Prenex n)
     (ρ : Fin n → ℝ) :
-    (q.joinMatrix c p).toProp ρ ↔ c.toProp (p.toProp ρ) (q.toProp ρ) := by
+    (q.joinMatrix c p h).toProp ρ ↔ c.toProp (p.toProp (ρ ∘ Fin.castLE h)) (q.toProp ρ) := by
   induction q with
-  | matrix q => exact c.apply_correct p q ρ
+  | matrix q => exact (c.apply_correct _ q ρ).trans (c.congr (p.widen_correct h ρ) Iff.rfl)
   | quant q rest ih =>
     simp only [joinMatrix, quant_correct]
-    rw [Quantifier.congr q (fun x => ih p.lift (append ρ x))]
-    simp_rw [QF.lift_correct]
+    rw [Quantifier.congr q (fun x => ih (Nat.le_succ_of_le h) (append ρ x))]
+    simp_rw [append_castLE _ _ h]
     exact q.move_right c _ _
+
+theorem Prenex.joinLE_correct (c : Connective) (p : Prenex n) (q : Prenex m) (h : m ≤ n)
+    (ρ : Fin n → ℝ) :
+    (p.joinLE c q h).toProp ρ ↔ c.toProp (p.toProp ρ) (q.toProp (ρ ∘ Fin.castLE h)) := by
+  induction p with
+  | matrix p =>
+    simp only [joinLE]
+    rw [joinMatrix_correct, widen_correct]
+    have e : ρ ∘ Fin.castLE (Nat.le_refl _) = ρ := by funext i; rfl
+    rw [e]
+    rfl
+  | quant k p ih =>
+    simp only [joinLE, quant_correct]
+    rw [Quantifier.congr k (fun x => ih (Nat.le_succ_of_le h) (append ρ x))]
+    simp_rw [append_castLE _ _ h]
+    exact k.move_left c _ _
 
 theorem Prenex.join_correct (c : Connective) (p q : Prenex n) (ρ : Fin n → ℝ) :
     (p.join c q).toProp ρ ↔ c.toProp (p.toProp ρ) (q.toProp ρ) := by
-  induction p with
-  | matrix p => exact joinMatrix_correct c p q ρ
-  | quant k p ih =>
-    simp only [join, quant_correct]
-    rw [Quantifier.congr k (fun x => ih (q.rename Fin.castSucc) (append ρ x))]
-    simp_rw [rename_correct]
-    have h : ∀ x, append ρ x ∘ Fin.castSucc = ρ := by
-      intro x; funext i; simp [append]
-    simp_rw [h]
-    exact k.move_left c _ _
+  rw [join, joinLE_correct]
+  have e : ρ ∘ Fin.castLE (Nat.le_refl n) = ρ := by funext i; rfl
+  rw [e]
 
 theorem Scoped.toPrenexWith_correct (p : Scoped n) (neg : Bool) (ρ : Fin n → ℝ) :
     (p.toPrenexWith neg).toProp ρ ↔ if neg then ¬p.toProp ρ else p.toProp ρ := by
@@ -142,6 +211,25 @@ theorem Scoped.toPrenexWith_correct (p : Scoped n) (neg : Bool) (ρ : Fin n → 
   | and p q ihp ihq | or p q ihp ihq =>
     cases neg <;> simp [toPrenexWith, Prenex.join_correct, toProp,
       Connective.toProp, ihp, ihq, imp_iff_not_or]
+  | iff p q ihp ihq =>
+    simp only [toPrenexWith]
+    split
+    · rename_i a b ha hb
+      have ha' := ihp false ρ
+      have hb' := ihq neg ρ
+      rw [ha] at ha'
+      rw [hb] at hb'
+      change (a.toProp ρ ↔ b.toProp ρ) ↔ _
+      simp only [Prenex.toProp, Bool.false_eq_true, ↓reduceIte] at ha' hb'
+      rw [ha', hb']
+      cases neg
+      · simp only [toProp, Bool.false_eq_true, ↓reduceIte]
+      · simp only [toProp, ↓reduceIte]; tauto
+    · have h1 := ihp true ρ
+      have h2 := ihp false ρ
+      simp only [↓reduceIte, Bool.false_eq_true] at h1 h2
+      cases neg <;> simp only [Prenex.join_correct, toProp, Connective.toProp, ihq] <;>
+        simp <;> tauto
   | quant q p ih =>
     cases neg <;> cases q <;>
       simp [toPrenexWith, toProp, Prenex.toProp, Quantifier.toProp, Quantifier.dual, ih]

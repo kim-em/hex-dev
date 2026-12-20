@@ -32,13 +32,16 @@ attribute [local instance] Lean.Grind.Ring.intCast
 
 /-- Mathlib-free characteristic zero for the coefficient ring's own natural cast. -/
 class NatNoZero (R : Type u) [Lean.Grind.CommRing R] : Prop where
+  /-- Every positive natural number casts to a nonzero element. -/
   natCast_ne_zero : ∀ m : Nat, 0 < m → (m : R) ≠ 0
 
+/-- `Int` has characteristic zero. -/
 instance instNatNoZeroInt : NatNoZero Int := by
   constructor
   intro m hm
   omega
 
+/-- `Rat` has characteristic zero. -/
 instance instNatNoZeroRat : NatNoZero Rat := by
   constructor
   intro m hm
@@ -47,9 +50,11 @@ instance instNatNoZeroRat : NatNoZero Rat := by
   have : (m : Int) = 0 := Rat.intCast_eq_zero_iff.mp h
   omega
 
+/-- `Int` is nontrivial, as the fraction-field construction requires. -/
 instance instFractionNonzeroOneInt : Hex.Fraction.NonzeroOne Int :=
   ⟨by decide⟩
 
+/-- `Rat` is nontrivial, as the fraction-field construction requires. -/
 instance instFractionNonzeroOneRat : Hex.Fraction.NonzeroOne Rat :=
   ⟨by decide⟩
 
@@ -72,11 +77,14 @@ instance instFractionNonzeroOneField {K : Type u} [Lean.Grind.Field K] :
 semantic decision theorem; the Boolean checker itself uses gcd replay. -/
 class PerfectFrac (R : Type u) [Lean.Grind.CommRing R] [Div R]
     [ExactDivLaws R] [Hex.Fraction.NonzeroOne R] : Prop where
+  /-- The fraction field has characteristic zero, or has prime characteristic `p` with every element
+  a `p`th power. -/
   charZeroOrPerfect :
     (∀ m : Nat, 0 < m → (m : Hex.Fraction R) ≠ 0) ∨
     ∃ p : Nat, Hex.Nat.Prime p ∧ (p : Hex.Fraction R) = 0 ∧
       ∀ a : Hex.Fraction R, ∃ b : Hex.Fraction R, b ^ p = a
 
+/-- The fraction field of `Int` has characteristic zero, hence is perfect. -/
 instance instPerfectFracInt : PerfectFrac Int := by
   constructor
   left
@@ -86,6 +94,7 @@ instance instPerfectFracInt : PerfectFrac Int := by
   have : (m : Int) = 0 := (Hex.Fraction.ofCoeff_eq_zero_iff _).mp h
   omega
 
+/-- The fraction field of `Rat` has characteristic zero, hence is perfect. -/
 instance instPerfectFracRat : PerfectFrac Rat := by
   constructor
   left
@@ -135,10 +144,13 @@ def Squarefree {n : Nat} {R : Type u}
     (p : MvPoly n R cmp) : Prop :=
   p ≠ 0 ∧ ∀ d, d * d ∣ p → IsConst d
 
+/-- One factor of a squarefree decomposition, tagged with its multiplicity. -/
 structure SqfFactor (n : Nat) (R : Type u) [Zero R]
     (cmp : Mono n → Mono n → Ordering)
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] where
+  /-- The squarefree factor. -/
   factor : MvPoly n R cmp
+  /-- The exponent with which `factor` divides the input. -/
   multiplicity : Nat
 
 /-- Scalar content and the multiplicity-tagged square-free polynomial factors. -/
@@ -226,6 +238,7 @@ theorem derivative_mul (i : Fin n) (p q : MvPoly n R cmp) :
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- The derivative of `0` is `0`. -/
 @[simp] private theorem mvDerivative_zero (i : Fin n) :
     derivative i (0 : MvPoly n R cmp) = 0 := by
   apply MvPoly.ext
@@ -322,8 +335,7 @@ private theorem isConst_of_derivatives_zero [NatNoZero R]
   intro i hi
   have hdegree : degreeOf i p = 0 := by
     rw [degreeOf_eq]
-    unfold foldTerms
-    rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
+    rw [foldTerms_eq_foldl_termsList]
     have hterm : ∀ term ∈ p.termsList, Mono.degreeOf i term.1 = 0 := by
       intro term ht
       have hm : term.1 ∈ p.monomials := by
@@ -346,6 +358,7 @@ private theorem isConst_of_derivatives_zero [NatNoZero R]
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- A constant polynomial has no variables. -/
 theorem isConst_C (c : R) : IsConst (C c : MvPoly n R cmp) := by
   apply List.eq_nil_iff_forall_not_mem.mpr
   intro i hi
@@ -359,6 +372,7 @@ theorem isConst_C (c : R) : IsConst (C c : MvPoly n R cmp) := by
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- Multiplication of constants is multiplication of coefficients. -/
 theorem C_mul_C (a b : R) :
     (C a : MvPoly n R cmp) * C b = C (a * b) := by
   apply MvPoly.ext
@@ -408,7 +422,8 @@ theorem squarefree_primPart (p : MvPoly n R cmp) :
           (MvPoly.mul_assoc ..).symm
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
-theorem isConst_of_unit [IsMonomialOrder cmp]
+/-- A unit polynomial is constant. -/
+theorem isConst_of_unit
     (d : MvPoly n R cmp)
     (hd : polyIsUnit d = true) : IsConst d := by
   rcases (polyIsUnit_iff d).mp hd with ⟨u, hu⟩
@@ -418,7 +433,8 @@ theorem isConst_of_unit [IsMonomialOrder cmp]
   exact isConst_C c
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
-theorem unit_of_const_dvd_primitive [IsMonomialOrder cmp]
+/-- A constant divisor of a primitive polynomial is a unit. -/
+theorem unit_of_const_dvd_primitive
     {q d : MvPoly n R cmp} (hq : Primitive q)
     (hdconst : IsConst d) (hdq : d ∣ q) : polyIsUnit d = true := by
   let c := coeff Mono.zero d
@@ -444,6 +460,8 @@ theorem unit_of_const_dvd_primitive [IsMonomialOrder cmp]
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- If `d * d` divides `q`, then `d` divides every partial derivative of `q`, by the product rule;
+this is the classical reason why a squarefree test may use derivatives. -/
 theorem derivative_dvd_of_square_dvd (i : Fin n)
     {d q : MvPoly n R cmp} (h : d * d ∣ q) : d ∣ derivative i q := by
   rcases h with ⟨a, ha⟩
@@ -453,6 +471,7 @@ theorem derivative_dvd_of_square_dvd (i : Fin n)
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- A common divisor of two polynomials divides their sum. -/
 theorem dvd_add_poly {a b d : MvPoly n R cmp}
     (ha : d ∣ a) (hb : d ∣ b) : d ∣ a + b := by
   rcases ha with ⟨x, hx⟩
@@ -463,6 +482,7 @@ theorem dvd_add_poly {a b d : MvPoly n R cmp}
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- A common divisor of `a` and `b` divides `a - b`. -/
 private theorem dvd_sub_poly {a b d : MvPoly n R cmp}
     (ha : d ∣ a) (hb : d ∣ b) : d ∣ a - b := by
   rcases ha with ⟨x, hx⟩
@@ -473,6 +493,7 @@ private theorem dvd_sub_poly {a b d : MvPoly n R cmp}
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- A divisor of `a` divides `a * b`. -/
 theorem dvd_mul_right_poly {a d : MvPoly n R cmp}
     (b : MvPoly n R cmp) (h : d ∣ a) : d ∣ a * b := by
   rcases h with ⟨x, hx⟩
@@ -482,6 +503,7 @@ theorem dvd_mul_right_poly {a d : MvPoly n R cmp}
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- A divisor of `a` divides `b * a`. -/
 theorem dvd_mul_left_poly {a d : MvPoly n R cmp}
     (b : MvPoly n R cmp) (h : d ∣ a) : d ∣ b * a := by
   rw [MvPoly.mul_comm b a]
@@ -489,39 +511,7 @@ theorem dvd_mul_left_poly {a d : MvPoly n R cmp}
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
-private theorem pow_dvd_pow_succ (d : MvPoly n R cmp) (k : Nat) :
-    d ^ k ∣ d ^ (k + 1) := by
-  refine ⟨d, ?_⟩
-  rw [MvPoly.pow_succ, MvPoly.mul_comm]
-
-omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
-    [GcdProducer R] in
-private theorem pow_dvd_derivative_pow (i : Fin n)
-    (d : MvPoly n R cmp) :
-    ∀ k : Nat, d ^ k ∣ derivative i (d ^ (k + 1)) := by
-  intro k
-  induction k with
-  | zero =>
-      simpa only [MvPoly.pow_zero, MvPoly.pow_succ,
-        MvPoly.one_mul] using
-        (show (1 : MvPoly n R cmp) ∣ derivative i d from
-          ⟨derivative i d, (MvPoly.mul_one _).symm⟩)
-  | succ k ih =>
-      change d ^ (k + 1) ∣ derivative i (d ^ ((k + 1) + 1))
-      rw [show d ^ ((k + 1) + 1) = d ^ (k + 1) * d from
-        MvPoly.pow_succ d (k + 1)]
-      rw [derivative_mul]
-      apply dvd_add_poly
-      · rcases ih with ⟨x, hx⟩
-        refine ⟨x, ?_⟩
-        calc
-          derivative i (d ^ (k + 1)) * d = (x * d ^ k) * d := by rw [hx]
-          _ = x * d ^ (k + 1) := by rw [MvPoly.pow_succ]; grind
-      · refine ⟨derivative i d, ?_⟩
-        grind
-
-omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
-    [GcdProducer R] in
+/-- If `d` divides `a · ∂ᵢ d`, then every power `d ^ (k + 1)` divides `a · ∂ᵢ (d ^ (k + 1))`. -/
 private theorem pow_succ_dvd_mul_derivative (i : Fin n)
     {d a : MvPoly n R cmp} (h : d ∣ a * derivative i d) :
     ∀ k : Nat, d ^ (k + 1) ∣
@@ -552,6 +542,8 @@ private theorem pow_succ_dvd_mul_derivative (i : Fin n)
           _ = x * (d ^ (k + 1) * d) := by grind
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- In characteristic zero, the derivative in `x_i` of a polynomial in which `x_i` occurs is
+nonzero. -/
 private theorem derivative_ne_zero_of_mem_vars [NatNoZero R]
     {m : Nat} {order : Mono (m + 1) → Mono (m + 1) → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order]
@@ -584,8 +576,7 @@ private theorem derivative_ne_zero_of_mem_vars [NatNoZero R]
       · exact False.elim (hcoefficient hzeroCoeff)
   have hdegree : degreeOf i p = 0 := by
     rw [degreeOf_eq]
-    unfold foldTerms
-    rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
+    rw [foldTerms_eq_foldl_termsList]
     have fold_zero : ∀ (terms : List (Mono (m + 1) × R)),
         (∀ term ∈ terms, Mono.degreeOf i term.1 = 0) →
           terms.foldl
@@ -602,6 +593,7 @@ private theorem derivative_ne_zero_of_mem_vars [NatNoZero R]
   exact (mem_vars_iff i p).mp hi hdegree
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- If variable `i` occurs in `p`, the univariate view of `p` in `i` has positive degree. -/
 theorem view_size_gt_one_of_mem_vars [NatNoZero R]
     {m : Nat} {order : Mono (m + 1) → Mono (m + 1) → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order]
@@ -625,6 +617,7 @@ theorem view_size_gt_one_of_mem_vars [NatNoZero R]
   omega
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- If variable `i` occurs in `p`, then `p ^ (k + 1)` has degree at least `k + 1` in `i`. -/
 theorem view_pow_size_lower [NatNoZero R]
     {m : Nat} {order : Mono (m + 1) → Mono (m + 1) → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order]
@@ -666,6 +659,8 @@ theorem view_pow_size_lower [NatNoZero R]
       omega
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- Over a ring of characteristic zero, a polynomial all of whose powers divide a fixed nonzero
+polynomial is constant, since the degrees of the powers grow without bound. -/
 theorem isConst_of_all_powers_dvd [NatNoZero R]
     {p d : MvPoly n R cmp} (hp : p ≠ 0)
     (hall : ∀ k : Nat, d ^ (k + 1) ∣ p) : IsConst d := by
@@ -719,24 +714,22 @@ theorem isConst_of_all_powers_dvd [NatNoZero R]
       rw [toUnivariate_mul, hproduct] at hviewEq
       omega
 
+/-- The gcd of the zero polynomial and its derivatives is zero. -/
 @[simp] theorem gcdList_derivatives_zero [IsMonomialOrder cmp] :
     gcdList ((0 : MvPoly n R cmp) :: derivatives 0) = 0 := by
-  unfold gcdList derivatives
-  simp only [mvDerivative_zero, List.foldl_cons, gcd_zero_zero]
-  have fold_zero : ∀ (xs : List (MvPoly n R cmp)),
-      (∀ x ∈ xs, x = 0) → xs.foldl gcd 0 = 0 := by
-    intro xs hall
-    induction xs with
-    | nil => rfl
-    | cons head tail ih =>
-        rw [List.foldl_cons, hall head (by simp), gcd_zero_zero]
-        apply ih
-        intro x hx
-        exact hall x (by simp [hx])
-  apply fold_zero
-  intro x hx
-  rcases List.mem_map.mp hx with ⟨i, _, rfl⟩
-  exact mvDerivative_zero i
+  have hzero : (0 : MvPoly n R cmp) ∣ gcdList ((0 : MvPoly n R cmp) :: derivatives 0) := by
+    apply dvd_gcdList
+    intro x hx
+    have hx0 : x = 0 := by
+      rcases List.mem_cons.mp hx with rfl | hx
+      · rfl
+      · unfold derivatives at hx
+        rcases List.mem_map.mp hx with ⟨i, _, rfl⟩
+        exact mvDerivative_zero i
+    rw [hx0]
+    exact ⟨0, (MvPoly.zero_mul _).symm⟩
+  rcases hzero with ⟨q, hq⟩
+  rw [hq, MvPoly.mul_zero]
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
@@ -752,6 +745,8 @@ private theorem natCast_choose_prime_eq_zero {S : Type u}
     Lean.Grind.Semiring.zero_mul] at hcast
   exact hcast
 
+/-- In a nontrivial ring where the prime `prime` is zero, a natural number that is zero in the
+ring is divisible by `prime`. -/
 private theorem prime_dvd_of_natCast_eq_zero {S : Type u}
     [Lean.Grind.CommRing S] {prime value : Nat}
     (hprime : Hex.Nat.Prime prime) (hchar : (prime : S) = 0)
@@ -766,7 +761,7 @@ private theorem prime_dvd_of_natCast_eq_zero {S : Type u}
   rw [show Nat.gcd prime value = 1 from hcop] at hbez
   have hcast := congrArg (fun z : Int => (z : S)) hbez
   simp only [Lean.Grind.Ring.intCast_add, Lean.Grind.Ring.intCast_mul,
-    Lean.Grind.Ring.intCast_natCast, Lean.Grind.Ring.intCast_one,
+    Lean.Grind.Ring.intCast_natCast,
     hchar, hvalue, Lean.Grind.Semiring.mul_zero,
     Lean.Grind.AddCommMonoid.add_zero] at hcast
   apply hone
@@ -774,35 +769,34 @@ private theorem prime_dvd_of_natCast_eq_zero {S : Type u}
     (1 : S) = ((1 : Nat) : S) := Lean.Grind.Semiring.natCast_one.symm
     _ = 0 := hcast.symm
 
+/-- The power `a ^ k`, computed by repeated multiplication on the right. -/
 private def sqfPow {S : Type u} [One S] [Mul S] (a : S) : Nat → S
   | 0 => 1
   | k + 1 => sqfPow a k * a
 
-private theorem sqfPow_add {S : Type u} [Lean.Grind.CommRing S]
-    (a : S) (j k : Nat) : sqfPow a (j + k) = sqfPow a j * sqfPow a k := by
-  induction k with
-  | zero => rw [Nat.add_zero, sqfPow, Lean.Grind.Semiring.mul_one]
-  | succ k ih =>
-      rw [Nat.add_succ, sqfPow, ih, sqfPow,
-        Lean.Grind.Semiring.mul_assoc]
-
+/-- `sqfPow` peels a factor on the left: `a ^ (k + 1) = a * a ^ k`. -/
 private theorem sqfPow_succ_left {S : Type u} [Lean.Grind.CommRing S]
     (a : S) (k : Nat) : sqfPow a (k + 1) = a * sqfPow a k := by
   rw [sqfPow, Lean.Grind.CommSemiring.mul_comm]
 
+/-- `sqfPow a 0 = 1`. -/
 private theorem sqfPow_zero {S : Type u} [Lean.Grind.CommRing S]
     (a : S) : sqfPow a 0 = 1 := rfl
 
+/-- The binomial term `choose degree k * a ^ (degree - k) * b ^ k`. -/
 private def sqfBinomTerm {S : Type u} [Lean.Grind.CommRing S]
     (a b : S) (degree k : Nat) : S :=
   (Hex.Nat.choose degree k : S) *
     (sqfPow a (degree - k) * sqfPow b k)
 
+/-- The partial binomial sum of the terms `sqfBinomTerm a b degree j` for `j < k`. -/
 private def sqfBinomSum {S : Type u} [Lean.Grind.CommRing S]
     (a b : S) (degree : Nat) : Nat → S
   | 0 => 0
   | k + 1 => sqfBinomSum a b degree k + sqfBinomTerm a b degree k
 
+/-- The `0`-th binomial term of degree `degree + 1` is `a` times the `0`-th term of degree
+`degree`. -/
 private theorem sqfBinomTerm_succ_zero {S : Type u}
     [Lean.Grind.CommRing S] (a b : S) (degree : Nat) :
     sqfBinomTerm a b (degree + 1) 0 = a * sqfBinomTerm a b degree 0 := by
@@ -811,6 +805,9 @@ private theorem sqfBinomTerm_succ_zero {S : Type u}
     Nat.sub_zero, sqfPow_zero, Lean.Grind.Semiring.mul_one,
     Lean.Grind.Semiring.one_mul, sqfPow_succ_left]
 
+/-- Pascal's rule for binomial terms: for `k ≤ degree`, the `(k + 1)`-th term of degree
+`degree + 1` is `a` times the `(k + 1)`-th term plus `b` times the `k`-th term of degree
+`degree`. -/
 private theorem sqfBinomTerm_succ_succ {S : Type u}
     [Lean.Grind.CommRing S] (a b : S) {degree k : Nat} (hk : k ≤ degree) :
     sqfBinomTerm a b (degree + 1) (k + 1) =
@@ -836,6 +833,9 @@ private theorem sqfBinomTerm_succ_succ {S : Type u}
     rw [hsub1, hsub2, sqfPow_succ_left, sqfPow_succ_left]
     grind
 
+/-- Pascal's rule for partial binomial sums: for `count ≤ degree + 1`, the sum of the first
+`count + 1` terms of degree `degree + 1` is `a` times the corresponding sum of degree
+`degree` plus `b` times the sum of its first `count` terms. -/
 private theorem sqfBinomSum_succ_row {S : Type u}
     [Lean.Grind.CommRing S] (a b : S) (degree count : Nat)
     (hcount : count ≤ degree + 1) :
@@ -856,6 +856,7 @@ private theorem sqfBinomSum_succ_row {S : Type u}
       rw [hsum]
       grind
 
+/-- The binomial sum of degree `degree` gains nothing past its last term `degree`. -/
 private theorem sqfBinomSum_top_succ {S : Type u}
     [Lean.Grind.CommRing S] (a b : S) (degree : Nat) :
     sqfBinomSum a b degree (degree + 1 + 1) =
@@ -868,6 +869,8 @@ private theorem sqfBinomSum_top_succ {S : Type u}
   rw [htop]
   exact Lean.Grind.AddCommMonoid.add_zero _
 
+/-- The binomial theorem for `sqfPow`: `(a + b) ^ degree` is the sum of the terms
+`choose degree k * a ^ (degree - k) * b ^ k` for `k ≤ degree`. -/
 private theorem sqfPow_add_binom {S : Type u} [Lean.Grind.CommRing S]
     (a b : S) (degree : Nat) :
     sqfPow (a + b) degree = sqfBinomSum a b degree (degree + 1) := by
@@ -883,6 +886,7 @@ private theorem sqfPow_add_binom {S : Type u} [Lean.Grind.CommRing S]
         sqfBinomSum_top_succ a b degree]
       grind
 
+/-- The `0`-th binomial term of degree `prime` is `a ^ prime`. -/
 private theorem sqfBinomTerm_prime_zero {S : Type u}
     [Lean.Grind.CommRing S] (a b : S) (prime : Nat) :
     sqfBinomTerm a b prime 0 = sqfPow a prime := by
@@ -891,6 +895,7 @@ private theorem sqfBinomTerm_prime_zero {S : Type u}
     Nat.sub_zero, sqfPow_zero]
   grind
 
+/-- The last binomial term of degree `prime` is `b ^ prime`. -/
 private theorem sqfBinomTerm_prime_top {S : Type u}
     [Lean.Grind.CommRing S] (a b : S) (prime : Nat) :
     sqfBinomTerm a b prime prime = sqfPow b prime := by
@@ -899,6 +904,8 @@ private theorem sqfBinomTerm_prime_top {S : Type u}
     Nat.sub_self, sqfPow_zero]
   grind
 
+/-- In characteristic `prime`, every binomial term of degree `prime` strictly between the first
+and the last vanishes, since `prime` divides the binomial coefficient. -/
 private theorem sqfBinomTerm_prime_middle {S : Type u}
     [Lean.Grind.CommRing S] {prime : Nat} (hprime : Hex.Nat.Prime prime)
     (hchar : (prime : S) = 0) (a b : S) {k : Nat}
@@ -908,6 +915,8 @@ private theorem sqfBinomTerm_prime_middle {S : Type u}
   rw [natCast_choose_prime_eq_zero hprime hchar hk0 hkp]
   exact Lean.Grind.Semiring.zero_mul _
 
+/-- In characteristic `prime`, any partial binomial sum of degree `prime` that stops before the
+last term is `a ^ prime`. -/
 private theorem sqfBinomSum_prime_middle {S : Type u}
     [Lean.Grind.CommRing S] {prime : Nat} (hprime : Hex.Nat.Prime prime)
     (hchar : (prime : S) = 0) (a b : S) {count : Nat}
@@ -924,6 +933,7 @@ private theorem sqfBinomSum_prime_middle {S : Type u}
           (by omega : 0 < count + 1) (by omega)]
       grind
 
+/-- The Frobenius identity `(a + b) ^ p = a ^ p + b ^ p` in characteristic `p`, for `sqfPow`. -/
 private theorem sqfPow_add_prime {S : Type u} [Lean.Grind.CommRing S]
     {prime : Nat} (hprime : Hex.Nat.Prime prime)
     (hchar : (prime : S) = 0) (a b : S) :
@@ -936,6 +946,7 @@ private theorem sqfPow_add_prime {S : Type u} [Lean.Grind.CommRing S]
     simpa [Nat.sub_add_cancel hprimePos] using h
   rw [hmiddle, sqfBinomTerm_prime_top]
 
+/-- `sqfPow` agrees with the ring power. -/
 private theorem sqfPow_eq_pow {S : Type u} [Lean.Grind.CommRing S]
     (a : S) (k : Nat) : sqfPow a k = a ^ k := by
   induction k with
@@ -943,6 +954,7 @@ private theorem sqfPow_eq_pow {S : Type u} [Lean.Grind.CommRing S]
   | succ k ih =>
       rw [sqfPow, ih, Lean.Grind.Semiring.pow_succ]
 
+/-- The Frobenius identity `(a + b) ^ p = a ^ p + b ^ p` in characteristic `p`. -/
 private theorem pow_add_prime {S : Type u} [Lean.Grind.CommRing S]
     {prime : Nat} (hprime : Hex.Nat.Prime prime)
     (hchar : (prime : S) = 0) (a b : S) :
@@ -950,6 +962,7 @@ private theorem pow_add_prime {S : Type u} [Lean.Grind.CommRing S]
   rw [← sqfPow_eq_pow, ← sqfPow_eq_pow, ← sqfPow_eq_pow]
   exact sqfPow_add_prime hprime hchar a b
 
+/-- The `k`-th power of the term `c · m` is `c ^ k · m ^ k`. -/
 private theorem mvMonomial_pow {S : Type u} [Lean.Grind.CommRing S]
     [DecidableEq S] [BEq S] [LawfulBEq S]
     (m : Mono n) (c : S) (k : Nat) :
@@ -970,17 +983,21 @@ private theorem mvMonomial_pow {S : Type u} [Lean.Grind.CommRing S]
           rw [Mono.one_scale]
         _ = Mono.scale (k + 1) m := (Mono.add_scale k 1 m).symm
 
+/-- The monomial whose exponents are those of `m` divided by `prime`, rounding down. -/
 private def monoDiv (prime : Nat) (m : Mono n) : Mono n :=
   Hex.Vector.ofFn' fun i => m[i] / prime
 
-@[simp] private theorem get_monoDiv (prime : Nat) (m : Mono n)
+/-- Each exponent of `monoDiv prime m` is the corresponding exponent of `m` divided by `prime`. -/
+private theorem get_monoDiv (prime : Nat) (m : Mono n)
     (i : Fin n) : (monoDiv prime m)[i] = m[i] / prime := by
   unfold monoDiv
   change (Hex.Vector.ofFn' fun i : Fin n => m[i] / prime)[i.val] =
     m[i] / prime
   rw [Hex.Vector.getElem_ofFn' _ i.val i.isLt]
 
-private theorem scale_monoDiv {prime : Nat} (hprime : 0 < prime)
+/-- If `prime` divides every exponent of `m`, then `m` is the `prime`-th power of
+`monoDiv prime m`. -/
+private theorem scale_monoDiv {prime : Nat}
     (m : Mono n) (hdiv : ∀ i : Fin n, prime ∣ m[i]) :
     Mono.scale prime (monoDiv prime m) = m := by
   apply Vector.ext
@@ -992,6 +1009,7 @@ private theorem scale_monoDiv {prime : Nat} (hprime : 0 < prime)
     exact Nat.div_mul_cancel (hdiv j)
   exact hgoal
 
+/-- The polynomial `Σ c * x^m` over a list of `(m, c)` terms. -/
 private def termSum {S : Type u} [Lean.Grind.CommRing S]
     [DecidableEq S] [BEq S] [LawfulBEq S]
     (terms : List (Mono n × S)) : MvPoly n S cmp :=
@@ -999,16 +1017,18 @@ private def termSum {S : Type u} [Lean.Grind.CommRing S]
   | [] => 0
   | term :: rest => monomial term.1 term.2 + termSum rest
 
+/-- Folding `addMonomial` over `terms` from `acc` gives `acc` plus the sum of the terms. -/
 private theorem foldTerms_eq_add_sum {S : Type u} [Lean.Grind.CommRing S]
     [DecidableEq S] [BEq S] [LawfulBEq S]
     (terms : List (Mono n × S)) (acc : MvPoly n S cmp) :
     terms.foldl (fun p term => addMonomial p term.1 term.2) acc =
       acc + termSum terms := by
   induction terms generalizing acc with
-  | nil => exact rfl
+  | nil => exact (add_zero acc).symm
   | cons term rest ih =>
       rw [List.foldl_cons, ih, addMonomial_eq, termSum, add_assoc]
 
+/-- A polynomial is the sum of its own terms. -/
 private theorem termSum_termsList {S : Type u} [Lean.Grind.CommRing S]
     [DecidableEq S] [BEq S] [LawfulBEq S]
     (p : MvPoly n S cmp) : termSum p.termsList = p := by
@@ -1021,6 +1041,8 @@ private theorem termSum_termsList {S : Type u} [Lean.Grind.CommRing S]
       intro m
       rw [coeff_ofTerms, coeff_terms]
 
+/-- Frobenius on a sum of terms: in characteristic `prime`, the `prime`-th power of
+`Σ c · m` is `Σ c ^ prime · m ^ prime`. -/
 private theorem termSum_map_add_prime {S : Type u}
     [Lean.Grind.CommRing S] [DecidableEq S] [BEq S] [LawfulBEq S]
     {prime : Nat} (hprime : Hex.Nat.Prime prime)
@@ -1050,17 +1072,21 @@ private theorem termSum_map_add_prime {S : Type u}
             (Mono.scale prime term.1, term.2 ^ prime))
       rw [pow_add_prime hprime hcharPoly, mvMonomial_pow, ih]
 
+/-- A chosen `prime`-th root of `a` in a ring where every element has a `prime`-th root. -/
 private noncomputable def perfectCoeffRoot {S : Type u}
     [Lean.Grind.CommRing S] {prime : Nat}
     (hperfect : ∀ a : S, ∃ b : S, b ^ prime = a) (a : S) : S :=
   Classical.choose (hperfect a)
 
+/-- The chosen root `perfectCoeffRoot hperfect a` is a `prime`-th root of `a`. -/
 private theorem perfectCoeffRoot_pow {S : Type u}
     [Lean.Grind.CommRing S] {prime : Nat}
     (hperfect : ∀ a : S, ∃ b : S, b ^ prime = a) (a : S) :
     (perfectCoeffRoot hperfect a) ^ prime = a :=
   Classical.choose_spec (hperfect a)
 
+/-- The term-by-term `prime`-th root of `p` over the fraction field: each term `c * x^m` becomes
+a chosen `prime`-th root of `c` times `x^(m / prime)`. -/
 private noncomputable def perfectPolyRoot
     [Div R] [ExactDivLaws R] [Hex.Fraction.NonzeroOne R]
     {prime : Nat}
@@ -1071,6 +1097,9 @@ private noncomputable def perfectPolyRoot
     (monoDiv prime term.1,
       perfectCoeffRoot hperfect (Hex.Fraction.ofCoeff term.2)))
 
+omit [LawfulBezoutOps R] [GcdProducer R] [LawfulGcdOps R] [Dvd R] [BezoutOps R] in
+/-- The embedding into the fraction field sends the term `c · m` to the term `c · m` with `c`
+embedded. -/
 private theorem fractionMap_monomial
     [Div R] [ExactDivLaws R] [Hex.Fraction.NonzeroOne R]
     (m : Mono n) (c : R) :
@@ -1086,6 +1115,8 @@ private theorem fractionMap_monomial
   · rw [ite_eq_right hkm, ite_eq_right hkm]
     exact (Hex.Fraction.ofCoeff_eq_zero_iff _).mpr rfl
 
+omit [LawfulBezoutOps R] [GcdProducer R] [LawfulGcdOps R] [Dvd R] [BezoutOps R] in
+/-- The embedding into the fraction field commutes with sums of terms. -/
 private theorem fractionMap_termSum
     [Div R] [ExactDivLaws R] [Hex.Fraction.NonzeroOne R]
     (terms : List (Mono n × R)) :
@@ -1105,6 +1136,9 @@ private theorem fractionMap_termSum
             (term.1, Hex.Fraction.ofCoeff term.2))
       rw [fractionMap_add, fractionMap_monomial, ih]
 
+omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- When `prime` is a prime that vanishes in the fraction field and every partial derivative of
+`p` is zero, every exponent of every term of `p` is divisible by `prime`. -/
 private theorem exponent_dvd_of_derivatives_zero
     [Div R] [ExactDivLaws R] [Hex.Fraction.NonzeroOne R]
     {prime : Nat} (hprime : Hex.Nat.Prime prime)
@@ -1125,9 +1159,7 @@ private theorem exponent_dvd_of_derivatives_zero
   have hc : c ≠ 0 := by
     intro hzero
     subst c
-    have hget :=
-      (Std.ExtTreeMap.mem_toList_iff_getElem?_eq_some).mp hterm
-    exact p.nonzeroInternal m hget
+    exact coeff?_ne_zero p m (mem_termsList_iff.mp hterm)
   have hcoeffTerm : coeff m p = c := coeff_eq_of_mem_terms p hterm
   rw [hcoeffTerm] at hcoeff
   change ((Mono.degreeOf i (predAt i m) + 1 : Nat) : R) * c = 0 at hcoeff
@@ -1143,6 +1175,10 @@ private theorem exponent_dvd_of_derivatives_zero
   exact prime_dvd_of_natCast_eq_zero hprime hchar
     (fun h => Lean.Grind.Field.zero_ne_one h.symm) hcastF
 
+omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- If `prime` is a prime vanishing in the fraction field, every element of the fraction field
+has a `prime`-th root, and every partial derivative of `p` is zero, then
+`perfectPolyRoot hperfect p` is a `prime`-th root of `fractionMap p`. -/
 private theorem perfectPolyRoot_pow
     [Div R] [ExactDivLaws R] [Hex.Fraction.NonzeroOne R]
     {prime : Nat} (hprime : Hex.Nat.Prime prime)
@@ -1164,7 +1200,7 @@ private theorem perfectPolyRoot_pow
     apply List.map_congr_left
     intro term hterm
     apply Prod.ext
-    · exact scale_monoDiv (Hex.Nat.Prime.pos hprime) term.1
+    · exact scale_monoDiv term.1
         (exponent_dvd_of_derivatives_zero hprime hchar p hderiv term hterm)
     · exact perfectCoeffRoot_pow hperfect _
   calc
@@ -1180,6 +1216,7 @@ private theorem perfectPolyRoot_pow
     _ = fractionMap p := by rw [termSum_termsList]
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- A primitive polynomial has executable content `1`. -/
 theorem content_eq_one_of_primitive
     {p : MvPoly n R cmp} (hprimitive : Primitive p) : content p = 1 := by
   have hcommon : ∀ c, c ∈ coefficientList p → content p ∣ c := by
@@ -1198,7 +1235,8 @@ theorem content_eq_one_of_primitive
     _ = 1 := LawfulGcdOps.normalize_unit _ hunit
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
-theorem primitive_of_dvd_primitive [IsMonomialOrder cmp]
+/-- A divisor of a primitive polynomial is primitive. -/
+theorem primitive_of_dvd_primitive
     {p q : MvPoly n R cmp} (hp : Primitive p) (hqp : q ∣ p) :
     Primitive q := by
   rcases hqp with ⟨a, ha⟩
@@ -1229,14 +1267,7 @@ theorem primitive_of_dvd_primitive [IsMonomialOrder cmp]
     _ = 1 := hpContent
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
-private theorem squarefree_of_dvd
-    {p q : MvPoly n R cmp} (hp : Squarefree p)
-    (hqp : q ∣ p) (hq0 : q ≠ 0) : Squarefree q := by
-  refine ⟨hq0, ?_⟩
-  intro d hdd
-  exact hp.2 d (Hex.dvdTrans hdd hqp)
-
-omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- If `q * r = p` with `p` and `r` normalized and `r` nonzero, then `q` is normalized. -/
 theorem normalized_left_factor [IsMonomialOrder cmp]
     {p q r : MvPoly n R cmp} (hp : polyNormalize p = p)
     (hr : polyNormalize r = r) (hr0 : r ≠ 0)
@@ -1255,6 +1286,7 @@ theorem normalized_left_factor [IsMonomialOrder cmp]
   · exact False.elim (hr0 hzero)
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- A primitive, constant, normalized polynomial is `1`. -/
 theorem primitive_const_normalized_eq_one [IsMonomialOrder cmp]
     {p : MvPoly n R cmp} (hp : Primitive p)
     (hconst : IsConst p) (hnormalized : polyNormalize p = p) : p = 1 := by
@@ -1264,6 +1296,8 @@ theorem primitive_const_normalized_eq_one [IsMonomialOrder cmp]
     p = polyNormalize p := hnormalized.symm
     _ = 1 := polyNormalize_unit p hunit
 
+/-- A divisor of a polynomial whose content in variable `i` is `1` also has content `1` in that
+variable. -/
 theorem contentIn_one_of_dvd
     {m : Nat} {order : Mono (m + 1) → Mono (m + 1) → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order]
@@ -1285,6 +1319,8 @@ theorem contentIn_one_of_dvd
       (contentIn_normalized i Mono.lex d).symm
     _ = 1 := polyNormalize_unit _ hunit
 
+/-- Dividing two polynomials by their gcd leaves exact quotients that are coprime; this is the step
+Yun's squarefree decomposition iterates. -/
 theorem gcd_quotients [IsMonomialOrder cmp]
     {b d : MvPoly n R cmp} (hb0 : b ≠ 0) :
     let factor := gcd b d
@@ -1337,6 +1373,7 @@ theorem gcd_quotients [IsMonomialOrder cmp]
     grind
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- A power of a normalized polynomial is normalized. -/
 theorem polyNormalize_pow [IsMonomialOrder cmp]
     {p : MvPoly n R cmp} (hp : polyNormalize p = p) :
     ∀ k : Nat, polyNormalize (p ^ k) = p ^ k := by
@@ -1351,6 +1388,7 @@ theorem polyNormalize_pow [IsMonomialOrder cmp]
       rw [MvPoly.pow_succ, polyNormalize_mul, ih, hp]
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- A power of a nonzero polynomial is nonzero. -/
 theorem mv_pow_ne_zero {p : MvPoly n R cmp} (hp : p ≠ 0) :
     ∀ k : Nat, p ^ k ≠ 0 := by
   intro k
@@ -1367,6 +1405,7 @@ theorem mv_pow_ne_zero {p : MvPoly n R cmp} (hp : p ≠ 0) :
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- Every power of `1` is `1`. -/
 theorem mv_one_pow :
     ∀ k : Nat, (1 : MvPoly n R cmp) ^ k = 1 := by
   intro k
@@ -1374,7 +1413,9 @@ theorem mv_one_pow :
   | zero => exact MvPoly.pow_zero 1
   | succ k ih => rw [MvPoly.pow_succ, ih, MvPoly.one_mul]
 
-private theorem primitive_mul_self [IsMonomialOrder cmp]
+omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- The square of a primitive polynomial is primitive. -/
+private theorem primitive_mul_self
     {p : MvPoly n R cmp} (hprimitive : Primitive p) :
     Primitive (p * p) := by
   apply primitive_of_scalarContent_one
@@ -1382,7 +1423,9 @@ private theorem primitive_mul_self [IsMonomialOrder cmp]
   rw [content_mul, content_eq_one_of_primitive hprimitive,
     Lean.Grind.Semiring.one_mul]
 
-theorem primitive_mul [IsMonomialOrder cmp]
+omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- Gauss's lemma: the product of primitive polynomials is primitive. -/
+theorem primitive_mul
     {p q : MvPoly n R cmp} (hp : Primitive p) (hq : Primitive q) :
     Primitive (p * q) := by
   apply primitive_of_scalarContent_one
@@ -1390,6 +1433,8 @@ theorem primitive_mul [IsMonomialOrder cmp]
   rw [content_mul, content_eq_one_of_primitive hp,
     content_eq_one_of_primitive hq, Lean.Grind.Semiring.one_mul]
 
+omit [LawfulBezoutOps R] [GcdProducer R] [LawfulGcdOps R] [Dvd R] [BezoutOps R] in
+/-- A polynomial that becomes a unit over the fraction field is a constant. -/
 private theorem isConst_of_fractionMap_unit
     [Div R] [ExactDivLaws R] [Hex.Fraction.NonzeroOne R]
     (p : MvPoly n R cmp)
@@ -1422,8 +1467,11 @@ private theorem isConst_of_fractionMap_unit
   rw [hpC']
   exact isConst_C _
 
+omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- Over a ring whose fraction field is perfect of prime characteristic, a nonzero divisor of a
+squarefree polynomial whose partial derivatives all vanish is constant: such a divisor would be a
+`p`th power and hence not squarefree. -/
 theorem isConst_of_derivatives_zero_perfect
-    [IsMonomialOrder cmp]
     [Div R] [ExactDivLaws R] [Hex.Fraction.NonzeroOne R]
     {prime : Nat} (hprime : Hex.Nat.Prime prime)
     (hchar : (prime : Hex.Fraction R) = 0)
@@ -1498,6 +1546,9 @@ theorem isConst_of_derivatives_zero_perfect
     _ = 1 ^ prime := by rw [hu]
     _ = 1 := Lean.Grind.Semiring.one_pow prime
 
+/-- For a primitive polynomial, the gcd with all partial derivatives is a unit exactly when the
+polynomial is squarefree, provided divisors with vanishing derivatives are constant; the hypothesis
+isolates the only place where the characteristic matters. -/
 theorem gcdList_unit_iff_squarefree_of_kernel [IsMonomialOrder cmp]
     (q : MvPoly n R cmp) (hprimitive : Primitive q)
     (hkernel : Squarefree q → ∀ g : MvPoly n R cmp, g ∣ q → g ≠ 0 →
@@ -1591,6 +1642,8 @@ theorem gcdList_unit_iff_squarefree_charZero [IsMonomialOrder cmp]
   intro _ g _ _ hderiv
   exact isConst_of_derivatives_zero g hderiv
 
+/-- If `q = r * g` with `g` the gcd of `q` and its derivatives, and `d` divides `r` and all
+derivatives of `r`, then every power of `d` divides `g`. -/
 theorem powers_dvd_derivative_gcd [IsMonomialOrder cmp]
     {q g r d : MvPoly n R cmp}
     (hg : g = gcdList (q :: derivatives q))

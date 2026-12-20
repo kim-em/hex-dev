@@ -1,0 +1,32 @@
+module
+
+public meta import RcfUse.Render
+
+/-!
+`rcfuse_classify "id"` prints the rendering of the goal after `intros` as
+`RCFUSE classify {json}`, then closes the goal with `sorry`.
+-/
+
+public meta section
+
+open Lean Elab Tactic
+
+namespace RcfUse
+
+syntax (name := rcfuseClassify) "rcfuse_classify " str : tactic
+
+/-- Print the rendering of the goal after `intros` as `RCFUSE classify {json}`,
+then close it with `sorry`. -/
+@[tactic rcfuseClassify] def evalClassify : Tactic := fun stx => do
+  let id := stx[1].isStrLit?.getD ""
+  let (_, g) ← (← getMainGoal).intros
+  let r ← renderGoal g
+  let out ← IO.getStdout
+  out.putStrLn s!"RCFUSE classify {(Json.mkObj [("id", toJson id), ("rendered", toJson r)]).compress}"
+  out.flush
+  g.admit
+  replaceMainGoal []
+
+end RcfUse
+
+end

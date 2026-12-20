@@ -136,6 +136,8 @@ theorem exactFactor?_sound (a : AlgebraicRoot) (q : ZPoly)
     b.toComplex = a.toComplex := by
   rw [AlgebraicRoot.exactFactor?_eq] at h
   split at h
+  · cases h
+  split at h
   · rename_i hprim
     split at h
     · rename_i hpos
@@ -192,6 +194,12 @@ theorem exactFactor?_isSome (a : AlgebraicRoot) (q : ZPoly)
     (hroot : (HexRootsTheory.toPolyℂ q).IsRoot a.toComplex) :
     (a.exactFactor? q).isSome := by
   rw [AlgebraicRoot.exactFactor?_eq]
+  have hfree : Hex.rootFree q a.rep.1.square = false := by
+    cases h : Hex.rootFree q a.rep.1.square
+    · rfl
+    · exact absurd hroot (HexRootsTheory.rootFree_closedDisc h
+        (HexRootsTheory.RefinedIsolation.root_mem_closedDisc a.rep))
+  simp only [hfree, Bool.and_false, Bool.false_eq_true, if_false]
   rw [dite_eq_left hprim, dite_eq_left hpos, dite_eq_left hdegree, dite_eq_left hirred,
     dite_eq_left hsimple]
   have hqne : q ≠ 0 := by
@@ -523,8 +531,8 @@ private theorem adjoinRoot_repr [ZPoly.CheckedIrreducible p]
 
 private noncomputable def adjoinRootAlgEquiv [ZPoly.CheckedIrreducible p] :
     PolyQuot p x ≃ₐ[Rat] AdjoinRoot (definingPolynomial p) :=
-  AlgEquiv.ofRingEquiv
-      (f := adjoinRootEquiv (p := p) (x := x)) fun r => by
+  AlgEquiv.ofCommutes
+      (adjoinRootEquiv (p := p) (x := x)) fun r => by
     rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one]
     change toAdjoinRoot (r • (1 : PolyQuot p x)) =
       r • (1 : AdjoinRoot (definingPolynomial p))

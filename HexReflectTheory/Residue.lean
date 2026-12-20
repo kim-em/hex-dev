@@ -15,6 +15,17 @@ public meta import HexArith.Nat.Prime
 
 public section
 
+/-!
+The positive-characteristic coefficient provider. For `[Hex.ZMod64.Bounds p]`,
+`residueHom p F` interprets `Hex.ZMod64 p` in any commutative ring `F` with
+`CharP F p`; it is injective and factors through the constant maps of polynomial
+rings. `residueCoefficients` registers the provider at priority 5. For a
+classified carrier of prime characteristic `p < 2^31` with Mathlib `CommRing`,
+`IsDomain` and `CharP` evidence, whose integer cast, zero and addition agree
+definitionally with the classified ring's operations, it quotes residue
+coefficients; otherwise it declines or leaves the integer provider to apply.
+-/
+
 namespace HexReflectTheory
 
 open Hex.Reflect
@@ -30,6 +41,19 @@ including when the field is an extension of its prime field. -/
 theorem residueHom_injective (p : Nat) [Hex.ZMod64.Bounds p]
     (F : Type u) [CommRing F] [CharP F p] : Function.Injective (residueHom p F) :=
   (ZMod.castHom_injective F (n := p)).comp HexModArithTheory.ZMod64.equiv.injective
+
+/-- Residue interpretation agrees with the cast of the canonical representative. -/
+theorem residueHom_apply {p : Nat} [Hex.ZMod64.Bounds p]
+    {F : Type u} [CommRing F] [CharP F p] (a : Hex.ZMod64 p) :
+    residueHom p F a = ((a.toNat : Int) : F) := by
+  have ha : (a.toNat : Hex.ZMod64 p) = a := by
+    apply HexModArithTheory.ZMod64.equiv.injective
+    change HexModArithTheory.ZMod64.toZMod (a.toNat : Hex.ZMod64 p) = _
+    rw [HexModArithTheory.ZMod64.toZMod_natCast]
+    rfl
+  calc
+    residueHom p F a = residueHom p F (a.toNat : Hex.ZMod64 p) := congrArg _ ha.symm
+    _ = ((a.toNat : Int) : F) := by rw [map_natCast]; simp
 
 /-- Residue interpretation commutes with ring homomorphisms. -/
 theorem residueHom_comp (p : Nat) [Hex.ZMod64.Bounds p]

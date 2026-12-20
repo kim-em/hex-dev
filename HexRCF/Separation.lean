@@ -85,7 +85,7 @@ theorem classify_sound {f : ZPoly} {replay : SturmReplay}
         have hend : endpoint ≤ cert.intervals[i].upper := Dyadic.not_lt.mp hright
         change (if replay.count initial = 0 then some RootCmp.gt
           else if replay.count initial = 1 then
-            if Hex.dyadicSign (f.evalDyadic endpoint) = 0 then some RootCmp.eq
+            if signAt f endpoint = 0 then some RootCmp.eq
             else some RootCmp.lt
           else none) = some cmp at hcmp
         split at hcmp
@@ -133,7 +133,7 @@ theorem classify_sound {f : ZPoly} {replay : SturmReplay}
               have heq : RootCmp.eq = cmp := Option.some.inj hcmp
               subst cmp
               have hendRoot : (toPolyℝ f).IsRoot (HexRealRootsTheory.Dyadic.toReal endpoint) :=
-                (evalSign_zero_iff f endpoint).mp heval
+                (evalSign_zero_iff f endpoint).mp (signAt_eq f endpoint ▸ heval)
               have hendI : Literal.InInterval cert.intervals[i]
                   (HexRealRootsTheory.Dyadic.toReal endpoint) := by
                 exact ⟨toReal_lt_toReal (Dyadic.not_le.mp hleft),
@@ -145,6 +145,7 @@ theorem classify_sound {f : ZPoly} {replay : SturmReplay}
               apply lt_of_le_of_ne hrootEnd
               intro heqRoot
               apply heval
+              rw [signAt_eq]
               apply (evalSign_zero_iff f endpoint).mpr
               rw [← heqRoot]
               exact hroot.1
@@ -193,7 +194,7 @@ theorem classify_exists {f : ZPoly} {replay : SturmReplay}
         exact_mod_cast hzero
       change ∃ cmp, (if replay.count initial = 0 then some RootCmp.gt
         else if replay.count initial = 1 then
-          if Hex.dyadicSign (f.evalDyadic endpoint) = 0 then some RootCmp.eq
+          if signAt f endpoint = 0 then some RootCmp.eq
           else some RootCmp.lt
         else none) = some cmp
       exact ⟨RootCmp.gt, by simp [hzero']⟩
@@ -202,10 +203,10 @@ theorem classify_exists {f : ZPoly} {replay : SturmReplay}
         exact_mod_cast hone
       change ∃ cmp, (if replay.count initial = 0 then some RootCmp.gt
         else if replay.count initial = 1 then
-          if Hex.dyadicSign (f.evalDyadic endpoint) = 0 then some RootCmp.eq
+          if signAt f endpoint = 0 then some RootCmp.eq
           else some RootCmp.lt
         else none) = some cmp
-      by_cases heval : Hex.dyadicSign (f.evalDyadic endpoint) = 0
+      by_cases heval : signAt f endpoint = 0
       · exact ⟨RootCmp.eq, by simp [hone', heval]⟩
       · exact ⟨RootCmp.lt, by simp [hone', heval]⟩
 

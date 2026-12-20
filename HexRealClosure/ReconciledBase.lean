@@ -10,6 +10,18 @@ public import HexRealClosure.ReconciledLive
 
 public section
 
+/-!
+# Choosing a common base for reconciled gathering
+
+`SharedBase.chooseReconciled?` selects, from a catalog, the first installed real-constant prefix
+whose distinct keys contain every source base's keys in any order (`SharedBase.acceptsKeys`),
+extended to the largest requested infinitesimal depth, as a `SharedBase.Reconciled` target.
+`Shared.gatherReconciledFrom?` and `Live.Request.gatherReconciledFrom?` choose this base and then
+run `Shared.gatherReconciled?` or `Live.Request.gatherReconciled?` over it. The accompanying
+theorems characterize when selection succeeds and recover the gathered result and the chosen
+prefix.
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry}

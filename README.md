@@ -27,6 +27,14 @@ The authoritative list of published libraries, in topological order and with
 each one's cross-repo pins, is
 [`scripts/release/released.yml`](scripts/release/released.yml).
 
+## Lean toolchain
+
+hex-dev moves to every Lean release, release candidates included (currently `v4.37.0`), one
+`chore: bump toolchain to vX` PR per release. Tau Ceti is pinned at its toolchain tag for that
+release, Mathlib at the revision Tau Ceti pins, and verso and Cli at the matching tags. The bump
+PRs are opened by an AI agent ([kim-em/toolchain-bumps](https://github.com/kim-em/toolchain-bumps))
+and reviewed and merged by this repository's own session.
+
 ## Orientation
 
 - Specification: [SPEC/SPEC.md](SPEC/SPEC.md)

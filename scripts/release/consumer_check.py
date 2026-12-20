@@ -46,7 +46,12 @@ LEAN_REQUIRE = re.compile(
 MAIN = """import Consumer.Imports
 
 def main : IO Unit := do
-  -- `extGcd` runs through HexArith's GMP-backed extern in compiled code.
+  -- `mulHi` runs through HexArith's own C extern (`lean_hex_uint64_mul_hi`),
+  -- so this links and calls Hex-owned native code from a downstream package.
+  let hi := UInt64.mulHi 0xFFFFFFFFFFFFFFFF 0xFFFFFFFFFFFFFFFF
+  unless hi == 0xFFFFFFFFFFFFFFFE do
+    throw <| IO.userError s!"mulHi (2^64-1) (2^64-1) returned {hi}"
+  -- `extGcd` is HexArith's signed API over core's `Nat.extendedGcd`.
   let (g, s, t) := HexArith.Int.extGcd 240 46
   unless g == 2 && s * 240 + t * 46 == 2 do
     throw <| IO.userError s!"extGcd 240 46 returned {(g, s, t)}"

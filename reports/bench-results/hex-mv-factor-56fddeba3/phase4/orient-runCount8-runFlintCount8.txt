@@ -1,0 +1,30 @@
+env: lean=4.37.0, os=linux, arch=x86_64, commit=56fddeb, 2026-12-18T03:26:12Z, host=dev-desktop
+Hex.MvFactorBench.runCount8    [fixed] repeats=5
+  repeat 0  4.537 ms  (×2^6, total 290.356 ms)
+  repeat 1  4.524 ms  (×2^6, total 289.529 ms)
+  repeat 2  4.533 ms  (×2^6, total 290.139 ms)
+  repeat 3  4.452 ms  (×2^6, total 284.898 ms)
+  repeat 4  4.447 ms  (×2^6, total 284.627 ms)
+  median: 4.524 ms    min: 4.447 ms    max: 4.537 ms
+  hash: all repeats agree
+  observed hash: 0xc8732b4f0d1b4e2
+  expected hash: matches
+  peak RSS: 77_416 kB..78_116 kB (across 5 ok repeat(s))
+
+Hex.MvFactorBench.runFlintCount8    [fixed] repeats=5
+  repeat 0  331.108 µs  (×2^10, total 339.055 ms)
+  repeat 1  331.783 µs  (×2^10, total 339.747 ms)
+  repeat 2  331.504 µs  (×2^10, total 339.460 ms)
+  repeat 3  337.675 µs  (×2^10, total 345.779 ms)
+  repeat 4  333.025 µs  (×2^10, total 341.019 ms)
+  median: 331.783 µs    min: 331.108 µs    max: 337.675 µs
+  hash: all repeats agree
+  observed hash: 0xc8732b4f0d1b4e2
+  expected hash: matches
+  peak RSS: 77_260 kB..77_956 kB (across 5 ok repeat(s))
+
+relative median (baseline = Hex.MvFactorBench.runCount8, the first CLI argument):
+  Hex.MvFactorBench.runCount8: 1.000× (4.524 ms)
+  Hex.MvFactorBench.runFlintCount8: 0.073× (331.783 µs)
+agreement: all functions agree on output
+exported to orient-runCount8-runFlintCount8.json

@@ -143,12 +143,12 @@ import all Init.Data.Nat.Fold
 import all Init.Data.Range.Basic
 public import HexRCF.SuppliedIrreducible
 public import HexRCF.CertificationInputs
-public import HexRCF.RealCoefficients
+public import HexRealCoefficients.Basic
 public meta import HexRCF.SuppliedIrreducible
 public meta import HexRCF.CertificationInputs
 public meta import HexRCF.ProofEvidence
 public meta import Lean.Elab.Command
-public meta import HexRCF.RealCoefficients
+public meta import HexRealCoefficients.Basic
 /-! Matched build-only probes for the cost of reconstructing the degree-eight
 irreducibility theorem versus reusing an imported theorem. Both arms deliberately
 carry the same private executable closure; ordinary-import support is tested
@@ -156,6 +156,19 @@ separately by `SuppliedIrreducibleProofs`. No runtime benchmark imports this fil
 public section
 open Hex Hex.RCF Hex.RCF.RealCoefficients
 set_option maxRecDepth 32768
+
+-- Exercise the explicit whole-field interface in both construction-cost arms.
+-- The automatic finite handler does not consume a common-field instance.
+open Lean Meta in
+local elab "legacy_field_proof" : tactic => do
+  let goal ← Lean.Elab.Tactic.getMainGoal
+  let target ← goal.getType
+  let .ok prepared ← Coefficients.prepareField target |
+    throwError "legacy field preparation declined the supplied cost fixture"
+  let proof ← prepared.prove
+  goal.assign (← Hex.RCF.checkProof `suppliedCost target proof)
+  Lean.Elab.Tactic.replaceMainGoal []
+
 namespace Hex.RCF.ProofProbe.Supplied.Reconstruct
 set_option maxHeartbeats 8000000 in
 theorem irreducible : SuppliedIrreducible.polynomial.Irreducible :=
@@ -164,7 +177,7 @@ private instance supplied : SuppliedIrreducible.polynomial.CheckedIrreducible :=
   ⟨(ZPoly.isIrreducible_iff SuppliedIrreducible.polynomial).mpr irreducible, by decide +kernel⟩
 
 theorem positive : ∀ x : ℝ,
-    x ^ 2 + CertificationInputs.realAlgebraic.toReal + Real.sqrt 2 > 0 := by rcf
+    x ^ 2 + CertificationInputs.realAlgebraic.toReal + Real.sqrt 2 > 0 := by legacy_field_proof
 /-- info: 'Hex.RCF.ProofProbe.Supplied.Reconstruct.positive' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms positive

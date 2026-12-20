@@ -9,7 +9,7 @@ public import HexRCF.NamedConstants
 public meta import HexRCF.NamedConstants
 public import HexRCF.NormalizedInputs
 public meta import HexRCF.NormalizedInputs
-public meta import HexRCF.RealCoefficients
+public meta import HexRealCoefficients.Basic
 public meta import HexRCF.ProofEvidence
 
 public section
@@ -69,10 +69,20 @@ theorem pi_negative_divisor : ∀ x : ℝ,
 theorem pi_cancelled : ∀ x : ℝ,
     x ^ 2 + Real.pi + 0 / (Real.pi - Real.sqrt 2) > 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ,
     x ^ 2 + Real.pi + 0 / (Real.sqrt 2 - Real.sqrt 2) > 0 := by rcf
+
+/-- A source divisor inside a rational radicand stays a guard of the original
+sentence: the monotone root enclosure does not discharge it. -/
+theorem pi_rational_guard : ∀ x : ℝ,
+    x ^ 2 + Real.pi - Real.sqrt (2 + 1 / (3 - 1)) > 0 := by rcf
+
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
+#guard_msgs in
+example : ∀ x : ℝ,
+    x ^ 2 + Real.pi - Real.sqrt (2 + 0 / (1 - 1)) > 0 := by rcf
 
 /-- error: rcf: original closed divisor remains unresolved in supplied bounds -/
 #guard_msgs in
@@ -101,32 +111,32 @@ theorem pi_guarded_root : ∀ x : ℝ,
 theorem pi_nested_divisor : ∀ x : ℝ,
     x ^ 2 + 1 / (Real.pi - Real.sqrt (Real.sqrt 2)) > 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ,
     x ^ 2 + Real.pi + Real.sqrt (0 / (Real.sqrt 2 - Real.sqrt 2)) > 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ,
     x ^ 2 + Real.pi + 0 * Real.sqrt (1 / (Real.sqrt 2 - Real.sqrt 2)) > 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x ∈ Set.Ioc (1 : ℝ) 0,
     x ^ 2 + Real.pi + Real.sqrt (0 / (Real.sqrt 2 - Real.sqrt 2)) > 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + Real.pi +
     0 * (3 + Real.sqrt 2 + 0 / (Real.sqrt 2 - Real.sqrt 2)) ^ (1 / 3 : ℝ) > 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x ∈ Set.Ioc (1 : ℝ) 0, x ^ 2 + Real.pi +
     (3 + Real.sqrt 2 + 0 / (Real.sqrt 2 - Real.sqrt 2)) ^ (1 / 3 : ℝ) > 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + Real.pi +
     0 * Real.rpow (3 + Real.sqrt 2 + 0 / (Real.sqrt 2 - Real.sqrt 2)) (1 / 3) > 0 := by rcf
@@ -136,22 +146,23 @@ example : ∀ x : ℝ, x ^ 2 + Real.pi +
 example : ∀ x : ℝ,
     x ^ 2 + Real.pi + 0 / (NamedConstants.unknown - Real.sqrt (Real.sqrt 2)) > 0 := by rcf
 
-/-- error: rcf: budget exhausted in dimension literal exponent: limit 2, consumed 2, requested 4 -/
+/-- error: rcf: common-field degree (rcf.algebraic.commonDegree) exceeded: limit 2, consumed 2, requested 4 -/
 #guard_msgs in
 set_option rcf.algebraic.commonDegree 2 in
 example : ∀ x : ℝ,
     x ^ 2 + Real.pi - Real.sqrt (Real.sqrt 2) > 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + Real.pi + 0 / (Real.sqrt 4 - 2) > 0 := by rcf
 
-/-- error: rcf: original closed divisor remains unresolved in supplied bounds -/
+-- The divisor `2 ^ (1 / 3) - ∛2` is exact syntax and exactly zero.
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ,
     x ^ 2 + Real.pi + 0 / ((2 : ℝ) ^ (1 / 3 : ℝ) - CubeTwo.realAlgebraic.toReal) > 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x ∈ Set.Ioc (1 : ℝ) 0,
     x ^ 2 + Real.pi + 0 / (Real.sqrt 2 - Real.sqrt 2) > 0 := by rcf
@@ -171,24 +182,138 @@ private meta def refuses (action : MetaM α) (expected : Option String := none) 
   unless (← (← getEnv).getLocalConstantInfos).map (·.name) == names do
     throwError "failed mixed finite API leaked proof auxiliaries"
 
-/-- error: rcf: budget exhausted in dimension coefficient bits: limit 4096, consumed 3, requested 4097 -/
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262145 -/
 #guard_msgs (whitespace := lax) in
 example : ∀ x : ℝ,
     x ^ 2 + Real.pi + Real.sqrt ((((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (64 : ℕ)) > 0 := by rcf
 
-/-- error: rcf: budget exhausted in dimension coefficient bits: limit 4096, consumed 3, requested 4097 -/
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262145 -/
 #guard_msgs (whitespace := lax) in
 example : ∀ x : ℝ,
     x ^ 2 + Real.pi + Real.sqrt
       (Real.sqrt ((((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (64 : ℕ))) > 0 := by rcf
 
-/-- error: rcf: budget exhausted in dimension coefficient bits: limit 4096, consumed 3, requested 4097 -/
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262145 -/
 #guard_msgs (whitespace := lax) in
 example : ∀ x : ℝ, x ^ 2 + Real.pi +
-    Real.sqrt ((2 : ℝ)⁻¹ * 2 * (((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ))) > 0 := by rcf
+    Real.sqrt ((2 : ℝ)⁻¹ * 2 * ((((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (64 : ℕ))) > 0 := by rcf
+
+-- Nested powers of an algebraic base: each exponent passes the exponent guard,
+-- but the coefficient is `2 ^ (2 ^ 29)`. Fixed-field compilation bounds the
+-- coordinates of every operand before native arithmetic uses it.
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262146 -/
+#guard_msgs (whitespace := lax) in
+example : ∀ x : ℝ, x ^ 2 + ((((Real.sqrt 2 ^ 64) ^ 64) ^ 64) ^ 64) ^ 64 > 0 := by rcf
+
+-- A zero power still compiles its base, so the base is bounded too.
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262146 -/
+#guard_msgs (whitespace := lax) in
+example : ∀ x : ℝ,
+    x ^ 2 + (((((Real.sqrt 2 ^ 64) ^ 64) ^ 64) ^ 64) ^ 64) ^ 0 > 0 := by rcf
+
+-- An inverse is bounded by its computed coordinates before a product uses it.
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 655360 -/
+#guard_msgs (whitespace := lax) in
+example : ∀ x : ℝ,
+    x ^ 2 + 1 / (Real.sqrt 2 - (((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (32 : ℕ)) > 0 := by rcf
+
+-- In a field of higher degree, the worst-case bound declines the extended gcd before it
+-- runs.
+/-- error: rcf: field operation bits (uninterruptible-evaluation guard) exceeded: limit 8388608, requested 33556480 -/
+#guard_msgs (whitespace := lax) in
+example : ∀ x : ℝ, x ^ 2 + 1 / ((2 : ℝ) ^ (1 / 8 : ℝ) -
+    (((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (32 : ℕ)) > 0 := by rcf
+
+-- Two levels stay below the guard.
+example : ∀ x : ℝ, x ^ 2 + (Real.sqrt 2 ^ 64) ^ 64 > 0 := by rcf
+
+-- The bound is on the computed coordinates, so a nest of powers of `1` passes.
+example : ∀ x : ℝ,
+    x ^ 2 + ((((Real.sqrt 2 - Real.sqrt 2 + 1) ^ 64) ^ 64) ^ 64) ^ 64 > 0 := by rcf
+
+-- A `QAdjoin` payload is evaluated by the guarded field arithmetic, so nested powers of
+-- the generator decline before their coordinates grow: 0.29 s on one core, where
+-- evaluating the payload as written computes 357913945 bits in 11 s first.
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 349529 -/
+#guard_msgs (whitespace := lax) in
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    (((((CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ 64) ^ 64) ^ 64) ^ 64) ^ 64)).toReal > 0 := by
+  rcf
+
+-- `let` in a payload is evaluated through its body: 0.26 s.
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 349529 -/
+#guard_msgs (whitespace := lax) in
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    (let g := CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ 64; ((g ^ 64) ^ 64) ^ 64)).toReal > 0 := by
+  rcf
+
+-- A payload leaf is evaluated as written, with its field powers and inverses bounded
+-- and polling through `Hex.EvalLimit`: a definition computing `(1 + γ) ^ (10 ^ 9)`
+-- declines at its first oversized product. The exponent is an argument, so the power is
+-- computed when the leaf is evaluated, not when this module is initialized.
+private def bigCoordinates (n : ℕ) : DensePoly Rat :=
+  ((1 + CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin) ^ n).coeffs
+
+/-- error: rcf: field operation bits (uninterruptible-evaluation guard) exceeded: limit 8388608, requested 13784517 -/
+#guard_msgs (whitespace := lax) in
+set_option maxHeartbeats 20000 in
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    (QAdjoin.ofCoeffs CubeTwo.realAlgebraic.toAlgebraic
+      (bigCoordinates (10 ^ 9)))).toReal > 0 := by
+  rcf
+
+-- The same for a literal power inside the leaf.
+/-- error: rcf: field operation bits (uninterruptible-evaluation guard) exceeded: limit 8388608, requested 9765649 -/
+#guard_msgs (whitespace := lax) in
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    (QAdjoin.ofCoeffs CubeTwo.realAlgebraic.toAlgebraic
+      (CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ (10 ^ 10 : ℕ)).coeffs)).toReal > 0 := by
+  rcf
+
+-- Leaves with small powers still prove.
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    (CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ (1 + 1 : ℕ))).toReal > 0 := by
+  rcf
+
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    (QAdjoin.ofCoeffs CubeTwo.realAlgebraic.toAlgebraic
+      (CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ 2).coeffs)).toReal > 0 := by
+  rcf
+
+-- A huge exponent of a base whose powers stay small still proves: the leaf's exponent
+-- halvings are within their bound. `2 ^ 288` is the largest power-of-two exponent for
+-- which this goal proves; from `2 ^ 289` its kernel `decide` fails, whatever the bound.
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    (QAdjoin.ofCoeffs CubeTwo.realAlgebraic.toAlgebraic
+      ((-1 : QAdjoin CubeTwo.realAlgebraic.toAlgebraic) ^ (2 ^ 64 : ℕ)).coeffs)).toReal > 0 := by
+  rcf
+
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    (QAdjoin.ofCoeffs CubeTwo.realAlgebraic.toAlgebraic
+      ((-1 : QAdjoin CubeTwo.realAlgebraic.toAlgebraic) ^ (2 ^ 288 : ℕ)).coeffs)).toReal > 0 := by
+  rcf
+
+-- The same through a payload power, whose literal exponent `2 ^ 289` (the largest
+-- power-of-two exponent for which this goal proves) bounds its halvings before they run.
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    ((-1 : QAdjoin CubeTwo.realAlgebraic.toAlgebraic) ^
+      (994646472819573284310764496293641680200912301594695434880927953786318994025066751066112 : ℕ))).toReal > 0 := by
+  rcf
+
+-- A payload under a transcendental constant is bounded before its exact value is
+-- evaluated for the enclosure: 0.62 s, where it ran past 70 s unbounded.
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 349529 -/
+#guard_msgs (whitespace := lax) in
+example : ∀ x : ℝ, x ^ 2 + Real.pi + (Coefficients.ofField CubeTwo.realAlgebraic
+    (((((CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ 64) ^ 64) ^ 64) ^ 64) ^ 64)).toReal > 0 := by
+  rcf
+
+-- Exact enclosure powers of a transcendental constant stay below the endpoint guard: 2.1 s
+-- on one core, though its interval products exceed 262144 bits.
+example : ∀ x : ℝ, x ^ 2 + (Real.pi ^ 64) ^ 64 > 0 := by rcf
 
 private meta def enclosePower (typeArgument : Expr) (direct : Bool := false) : MetaM Unit := do
-  let power : Q(ℝ) := q((((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (1 / 2 : ℝ))
+  let power : Q(ℝ) := q(((((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (1 / 2 : ℝ))
   let source := mkAppN power.getAppFn (power.getAppArgs.set! 1 typeArgument)
   let _ ← Hex.RCF.checkProof `Hex.RCF.MixedConstants.powerType
     (← mkEq source source) (← mkEqRefl source)
@@ -199,15 +324,15 @@ private meta def enclosePower (typeArgument : Expr) (direct : Bool := false) : M
   let _ ← Finite.prepare q(∀ x : ℝ, x ^ 2 + Real.pi + $source > 0)
   throwError "expected real-power admission exhaustion"
 
-/-- error: rcf: budget exhausted in dimension coefficient bits: limit 4096, consumed 3, requested 4097 -/
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262145 -/
 #guard_msgs (whitespace := lax) in
 run_elab enclosePower (.mdata {} q(ℝ))
 
-/-- error: rcf: budget exhausted in dimension coefficient bits: limit 4096, consumed 3, requested 4097 -/
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262145 -/
 #guard_msgs (whitespace := lax) in
 run_elab enclosePower q(id ℝ)
 
-/-- error: rcf: budget exhausted in dimension coefficient bits: limit 4096, consumed 3, requested 4097 -/
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262145 -/
 #guard_msgs (whitespace := lax) in
 run_elab enclosePower q(id ℝ) true
 
@@ -302,10 +427,10 @@ run_elab do
   refuses (Finite.build nestedFalse)
   refuses (AlgebraicBounds.enclose
     q(Real.sqrt (0 / (Real.sqrt 2 - Real.sqrt 2))) (1 / 16))
-    (some "rcf: original closed divisor is zero")
+    (some "rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf")
   refuses (withOptions (CommonTactic.rcf.algebraic.commonDegree.set · 2)
     (AlgebraicBounds.enclose q(Real.sqrt (Real.sqrt 2)) (1 / 16)))
-    (some "rcf: budget exhausted in dimension literal exponent: limit 2, consumed 2, requested 4")
+    (some "rcf: common-field degree (rcf.algebraic.commonDegree) exceeded: limit 2, consumed 2, requested 4")
   refuses (AlgebraicBounds.enclose q(Real.sqrt Real.pi) (1 / 16))
     (some "rcf: no selected-field environment\n  √Real.pi")
   let shared ← Finite.prepare q(∀ x : ℝ, x ^ 2 + 1 / (Real.pi - Real.sqrt 2) > 0)
@@ -331,68 +456,102 @@ end Hex.RCF.MixedConstants
 
 open Hex Hex.RCF.RealCoefficients
 
-private meta def checkRootProof (name : Lean.Name) : Lean.MetaM Unit := do
+/-- Constants reached from a theorem's proof and its local auxiliaries, with
+imported bodies as leaves: the set that `ProofEvidence.contains` would test
+with `isConstOf`, collected once per theorem instead of once per query. -/
+private meta structure Reach where
+  expressions : Std.HashSet Lean.Expr := {}
+  declarations : Lean.NameHashSet := {}
+  constants : Lean.NameHashSet := {}
+
+mutual
+  private meta partial def reachExpr (e : Lean.Expr) : StateT Reach Lean.MetaM Unit := do
+    if (← get).expressions.contains e then return
+    modify fun s => {s with expressions := s.expressions.insert e}
+    match e with
+    | .app f a => reachExpr f; reachExpr a
+    | .lam _ t b _ | .forallE _ t b _ => reachExpr t; reachExpr b
+    | .letE _ t v b _ => reachExpr t; reachExpr v; reachExpr b
+    | .mdata _ b | .proj _ _ b => reachExpr b
+    | .const name _ =>
+      modify fun s => {s with constants := s.constants.insert name}
+      reachDecl name
+    | _ => pure ()
+  private meta partial def reachDecl (name : Lean.Name) : StateT Reach Lean.MetaM Unit := do
+    if (← get).declarations.contains name then return
+    modify fun s => {s with declarations := s.declarations.insert name}
+    if (← Lean.getEnv).getModuleIdxFor? name |>.isSome then return
+    let info ← Lean.getConstInfo name
+    let some body := info.value? (allowOpaque := true) | return
+    reachExpr body
+end
+
+private meta def reached (theoremName : Lean.Name) : Lean.MetaM Lean.NameHashSet :=
+  return (← (reachDecl theoremName).run {}).2.constants
+
+private meta def checkRootProof (name : Lean.Name) (seen : Lean.NameHashSet) : Lean.MetaM Unit := do
   for marker in [``CommonPresentation.checkEntry_sound_of_selected,
-      ``CommonPresentation.checkRoot_sound, ``Replay.check_sound] do
-    unless ← Hex.RCF.ProofEvidence.contains name (fun e => e.isConstOf marker) do
+      ``CommonPresentation.checkRoot_sound, ``FieldCells.forall_formula] do
+    unless seen.contains marker do
       throwError "mixed algebraic-base proof omitted ordinary replay {marker}"
   for forbidden in [``rootInterval, ``RealAlgebraicNumber.approxBall, ``Replay.build,
       ``FieldBuild.produceWithin, ``AlgebraicRoot.identify, ``AlgebraicBounds.enclose,
       ``Finite.prepare, ``Finite.build, ``FieldBuild.buildTable, ``Coefficients.root,
       ``Sturm.queryPrepared, ``Sturm.certifyPrepared, ``QAdjoin.common,
       ``RealAlgebraicNumber.ofAlgebraic?, ``PolyQuot.toAlgebraicNumber] do
-    if ← Hex.RCF.ProofEvidence.contains name (fun e => e.isConstOf forbidden) then
+    if seen.contains forbidden then
       throwError "mixed algebraic-base quotation includes native production {forbidden}"
   Hex.RCF.checkAxioms name (Lean.mkConst name)
 
 run_meta do
+  -- A square root of a rational is enclosed by monotonicity from its exact
+  -- radicand: no exact frontend, selected-field replay or embedding.
   for name in [`Hex.RCF.MixedConstants.pi_radical, `Hex.RCF.MixedConstants.pi_other_radical,
-      `Hex.RCF.MixedConstants.exp_radical, `Hex.RCF.MixedConstants.pi_rational_root,
-      `Hex.RCF.MixedConstants.exp_selected, `Hex.RCF.MixedConstants.exp_normalized,
-      `Hex.RCF.MixedConstants.exp_field, `Hex.RCF.MixedConstants.pi_negative_field,
+      `Hex.RCF.MixedConstants.pi_rational_root, `Hex.RCF.MixedConstants.pi_inverse_root,
       `Hex.RCF.MixedConstants.pi_positive_divisor,
       `Hex.RCF.MixedConstants.pi_negative_divisor, `Hex.RCF.MixedConstants.pi_cancelled,
+      `Hex.RCF.MixedConstants.pi_rational_guard] do
+    let seen ← reached name
+    unless seen.contains ``Contains.sqrt do
+      throwError "rational square root was not enclosed by monotonicity"
+    for forbidden in [``SquareTwo.valuation, ``RationalRoot.selected,
+        ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkForall_sound,
+        ``Hex.RCF.RealCoefficients.Replay.check_sound,
+        ``Hex.RCF.RealCoefficients.rootInterval, ``Hex.RealAlgebraicNumber.approxBall] do
+      if seen.contains forbidden then
+        throwError "rational square root used the algebraic route {forbidden}"
+    Hex.RCF.checkAxioms name (Lean.mkConst name)
+  for name in [`Hex.RCF.MixedConstants.exp_radical,
+      `Hex.RCF.MixedConstants.exp_selected, `Hex.RCF.MixedConstants.exp_normalized,
+      `Hex.RCF.MixedConstants.exp_field, `Hex.RCF.MixedConstants.pi_negative_field,
       `Hex.RCF.MixedConstants.pi_nested, `Hex.RCF.MixedConstants.exp_shifted,
       `Hex.RCF.MixedConstants.pi_algebraic_rpow,
       `Hex.RCF.MixedConstants.pi_guarded_root, `Hex.RCF.MixedConstants.pi_nested_divisor] do
-    unless ← Hex.RCF.ProofEvidence.contains name
-        (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkForall_sound ||
-          e.isConstOf ``Hex.RCF.RealCoefficients.Replay.check_sound) do
+    let seen ← reached name
+    unless [``Hex.RCF.RealCoefficients.FieldBuild.Result.checkForall_sound,
+        ``Hex.RCF.RealCoefficients.FieldCells.forall_formula,
+        ``Hex.RCF.RealCoefficients.FieldCells.exists_formula,
+        ``Hex.RCF.RealCoefficients.Replay.check_sound].any seen.contains do
       throwError "mixed constant proof did not use algebraic literal replay"
     for forbidden in [``Hex.RCF.RealCoefficients.rootInterval,
         ``Hex.RealAlgebraicNumber.approxBall, ``Hex.RCF.RealCoefficients.Replay.build,
         ``Hex.RCF.RealCoefficients.FieldBuild.produceWithin] do
-      if ← Hex.RCF.ProofEvidence.contains name (fun e => e.isConstOf forbidden) then
+      if seen.contains forbidden then
         throwError "mixed constant proof embedded algebraic production"
-  unless ← Hex.RCF.ProofEvidence.contains `Hex.RCF.MixedConstants.pi_rational_root
-      (fun e => e.isConstOf ``RationalRoot.selected) do
-    throwError "mixed rational-root proof did not use its checked embedding"
   for name in [`Hex.RCF.MixedConstants.pi_nested, `Hex.RCF.MixedConstants.exp_shifted,
       `Hex.RCF.MixedConstants.pi_algebraic_rpow,
       `Hex.RCF.MixedConstants.pi_guarded_root, `Hex.RCF.MixedConstants.pi_nested_divisor] do
-    checkRootProof name
-  unless ← Hex.RCF.ProofEvidence.contains `Hex.RCF.MixedConstants.pi_inverse_root
-      (fun e => e.isConstOf ``RationalRoot.selected) do
-    throwError "inverse-written root did not use its checked embedding"
-  Hex.RCF.checkAxioms `Hex.RCF.MixedConstants.pi_inverse_root
-    (Lean.mkConst `Hex.RCF.MixedConstants.pi_inverse_root)
-  unless ← Hex.RCF.ProofEvidence.contains `Hex.RCF.MixedConstants.pi_other_radical
-      (fun e => e.isConstOf ``Hex.RCF.RealCoefficients.Replay.check_sound) do
-    throwError "mixed sqrt3 proof did not use prepared finite replay"
-  for (name, marker) in [(`Hex.RCF.MixedConstants.pi_radical, ``SquareTwo.valuation),
-      (`Hex.RCF.MixedConstants.pi_positive_divisor, ``SquareTwo.valuation),
-      (`Hex.RCF.MixedConstants.pi_negative_divisor, ``SquareTwo.valuation),
-      (`Hex.RCF.MixedConstants.pi_cancelled, ``SquareTwo.valuation),
-      (`Hex.RCF.MixedConstants.exp_radical, ``CubeTwo.valuation),
+    checkRootProof name (← reached name)
+  for (name, marker) in [(`Hex.RCF.MixedConstants.exp_radical, ``CubeTwo.valuation),
       (`Hex.RCF.MixedConstants.exp_selected, ``Selected.valuation),
       (`Hex.RCF.MixedConstants.exp_field, ``Selected.field_valuation),
       (`Hex.RCF.MixedConstants.pi_negative_field, ``Selected.field_valuation)] do
-    unless ← Hex.RCF.ProofEvidence.contains name (fun e => e.isConstOf marker) do
+    let seen ← reached name
+    unless seen.contains marker do
       throwError "mixed proof used the wrong exact frontend"
-    if ← Hex.RCF.ProofEvidence.contains name (fun e => e.isConstOf ``Replay.check_sound) then
+    if seen.contains ``Replay.check_sound then
       throwError "mixed exact frontend unexpectedly used prepared replay"
-  unless ← Hex.RCF.ProofEvidence.contains `Hex.RCF.MixedConstants.exp_normalized
-      (fun e => e.isConstOf ``Replay.check_sound) do
+  unless (← reached `Hex.RCF.MixedConstants.exp_normalized).contains ``FieldCells.forall_formula do
     throwError "normalized leaf did not use prepared replay"
 
 /-- info: 'Hex.RCF.MixedConstants.pi_radical' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -476,6 +635,9 @@ set_option maxHeartbeats 2400000
 theorem pi_registered_base : ∀ x : ℝ,
     x ^ 2 + Real.pi - Real.sqrt (Real.sqrt 2) > 0 := by rcf
 
+/-- A reducible alias of `π`, matched by the same registration. -/
+private noncomputable abbrev piAlias : ℝ := Real.pi
+
 run_elab do
   let target := q(∀ x : ℝ, x ^ 2 + Real.pi - Real.sqrt (Real.sqrt 2) > 0)
   let prepared ← Finite.prepare target
@@ -497,6 +659,27 @@ run_elab do
   let some observation := evidence.observations[0]? | throwError "missing inner observation"
   refuses (Finite.check prepared.source (corrupt #[{observation with version := 999}]))
     (some "rcf: enclosure has a stale provider version")
+  refuses (Finite.check prepared.source (corrupt #[observation, observation]))
+    (some "rcf: enclosure repeats a provider observation")
+  -- A subject shared through a DAG keeps one provider claim: doubling `π`
+  -- six times would otherwise freeze sixty-four copies.
+  let shared := q(Real.pi + Real.pi)
+  let shared := q($shared + $shared)
+  let shared := q($shared + $shared)
+  let shared := q($shared + $shared)
+  let shared := q($shared + $shared)
+  let shared := q($shared + $shared)
+  let doubled ← Finite.prepare q(∀ x : ℝ, x ^ 2 + $shared > 0)
+  unless doubled.coefficients.map (·.observations.map (·.declaration)) ==
+      #[#[``NamedConstants.piRegistration]] do
+    throwError "shared registered subject froze repeated provider claims"
+  let _ ← Finite.check doubled.source (← Finite.build doubled)
+  -- An alias occurrence is another claim of the same registration.
+  let aliased ← Finite.prepare q(∀ x : ℝ, x ^ 2 + (Real.pi + piAlias) > 0)
+  unless aliased.coefficients.map (·.observations.map (·.declaration)) ==
+      #[#[``NamedConstants.piRegistration]] do
+    throwError "aliased registered subject froze repeated provider claims"
+  let _ ← Finite.check aliased.source (← Finite.build aliased)
 
 end Hex.RCF.MixedConstants
 
@@ -504,7 +687,9 @@ end Hex.RCF.MixedConstants
 #guard_msgs in
 #print axioms Hex.RCF.MixedConstants.pi_registered_base
 
-run_meta checkRootProof `Hex.RCF.MixedConstants.pi_registered_base
+run_meta do
+  checkRootProof `Hex.RCF.MixedConstants.pi_registered_base
+    (← reached `Hex.RCF.MixedConstants.pi_registered_base)
 
 namespace Hex.RCF.MixedConstants
 
@@ -512,10 +697,8 @@ open Lean Meta Qq
 set_option maxRecDepth 16384
 set_option maxHeartbeats 2400000
 
-/-- error: rcf: no selected-field environment
-  √Real.pi -/
-#guard_msgs in
-example : ∀ x : ℝ, x ^ 2 + Real.sqrt Real.pi > 0 := by rcf
+-- `√π` has no selected-field presentation; it is enclosed from `π`'s bounds.
+theorem sqrtPi : ∀ x : ℝ, x ^ 2 + Real.sqrt Real.pi > 0 := by rcf
 
 @[rcf_constant] def outerRegistration : Registration (Real.sqrt (Real.sqrt 2)) where
   version := 1
@@ -554,4 +737,30 @@ run_elab do
   let certificate ← Finite.build prepared
   let _ ← Finite.check prepared.source certificate
 
+-- A coarse provider for a rational radicand does not widen the root: the
+-- radicand's exact value is used and the provider claim is still observed.
+@[rcf_constant] def threeRegistration : Registration (3 : ℝ) where
+  version := 1
+  approximation _ := ⟨0, 100, by decide⟩
+  containment _ _ := by norm_num [Hex.OrderedFn.Oracle.Contains]
+
+theorem pi_coarse_radicand : ∀ x : ℝ, x ^ 2 + Real.pi - Real.sqrt 3 > 0 := by rcf
+
+run_elab do
+  let prepared ← Finite.prepare q(∀ x : ℝ, x ^ 2 + Real.pi - Real.sqrt 3 > 0)
+  let some evidence := prepared.coefficients.find? fun e => e.source == q(Real.sqrt 3) |
+    throwError "missing rational-root enclosure with a coarse radicand provider"
+  -- Outward rounding moves each endpoint by at most one grid step.
+  unless evidence.bounds.upper - evidence.bounds.lower ≤ prepared.request / 2 &&
+      evidence.observations.map (·.declaration) == #[``threeRegistration] do
+    throwError "coarse radicand provider widened the root or lost its observation: \
+      {evidence.bounds.lower}, {evidence.bounds.upper}, \
+      {evidence.observations.map (·.declaration)}"
+  let certificate ← Finite.build prepared
+  let _ ← Finite.check prepared.source certificate
+
 end Hex.RCF.MixedConstants
+
+/-- info: 'Hex.RCF.MixedConstants.pi_coarse_radicand' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Hex.RCF.MixedConstants.pi_coarse_radicand

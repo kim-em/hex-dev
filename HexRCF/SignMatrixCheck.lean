@@ -51,91 +51,12 @@ def ofInt (value : Int) : Sign :=
 
 end Sign
 
-/-- Exact executable sign of an integer polynomial at a dyadic point. -/
+/-- Exact executable sign of an integer polynomial at a dyadic point. The
+kernel-reduced `signAt` equals `Hex.dyadicSign (p.evalDyadic x)`
+(`HexRCF.SignAt`). -/
 @[expose]
 def evalSign (p : ZPoly) (x : Dyadic) : Sign :=
-  Sign.ofInt (Hex.dyadicSign (p.evalDyadic x))
-
-/-- Coefficient-equality membership test for literal polynomials. This avoids
-the derived array equality that does not kernel-reduce through modules. -/
-@[expose]
-def containsPoly (p : ZPoly) : List ZPoly → Bool
-  | [] => false
-  | q :: qs => DensePoly.beqCoeffs p q || containsPoly p qs
-
-/-- Coefficient-based polynomial membership agrees with list membership. -/
-theorem containsPoly_iff {p : ZPoly} {ps : List ZPoly} :
-    containsPoly p ps = true ↔ p ∈ ps := by
-  induction ps with
-  | nil => simp [containsPoly]
-  | cons q qs ih =>
-      simp [containsPoly, Bool.or_eq_true, DensePoly.beqCoeffs_iff_eq, ih]
-
-/-- The coefficient-equality membership test is false exactly on
-nonmembership. -/
-theorem containsPoly_eq_false_iff {p : ZPoly} {ps : List ZPoly} :
-    containsPoly p ps = false ↔ p ∉ ps := by
-  rw [Bool.eq_false_iff]
-  exact not_congr containsPoly_iff
-
-/-- First-occurrence-preserving duplicate removal with an explicit seen set. -/
-@[expose]
-def dedupPolysAux (seen : List ZPoly) : List ZPoly → List ZPoly
-  | [] => []
-  | p :: ps =>
-      if containsPoly p seen then dedupPolysAux seen ps
-      else p :: dedupPolysAux (p :: seen) ps
-
-/-- Deterministic first-occurrence-preserving duplicate removal using only
-coefficient equality. -/
-@[expose]
-def dedupPolys (ps : List ZPoly) : List ZPoly := dedupPolysAux [] ps
-
-/-- A polynomial survives duplicate removal exactly when it occurs in the
-input and has not already occurred in `seen`. -/
-theorem mem_dedupPolysAux {p : ZPoly} {seen ps : List ZPoly} :
-    p ∈ dedupPolysAux seen ps ↔ p ∈ ps ∧ p ∉ seen := by
-  classical
-  induction ps generalizing seen p with
-  | nil => simp [dedupPolysAux]
-  | cons q qs ih =>
-      simp only [dedupPolysAux]
-      split <;> rename_i hq
-      · have hqmem : q ∈ seen := containsPoly_iff.mp hq
-        simp only [ih, List.mem_cons]
-        by_cases hpq : p = q
-        · subst p
-          simp [hqmem]
-        · simp [hpq]
-      · have hqmem : q ∉ seen := by
-          apply containsPoly_eq_false_iff.mp
-          cases h : containsPoly q seen <;> simp_all
-        simp only [List.mem_cons, ih]
-        by_cases hpq : p = q
-        · subst p
-          simp [hqmem]
-        · simp [hpq]
-
-/-- Duplicate removal preserves polynomial membership. -/
-theorem mem_dedupPolys {p : ZPoly} {ps : List ZPoly} :
-    p ∈ dedupPolys ps ↔ p ∈ ps := by
-  simp [dedupPolys, mem_dedupPolysAux]
-
-/-- Duplicate removal with an initial seen list produces no duplicate entries. -/
-theorem dedupPolysAux_nodup (seen ps : List ZPoly) :
-    (dedupPolysAux seen ps).Nodup := by
-  induction ps generalizing seen with
-  | nil => simp [dedupPolysAux]
-  | cons p ps ih =>
-      simp only [dedupPolysAux]
-      split
-      · exact ih seen
-      · apply List.nodup_cons.mpr
-        exact ⟨by simp [mem_dedupPolysAux], ih (p :: seen)⟩
-
-/-- Duplicate removal produces no duplicate entries. -/
-theorem dedupPolys_nodup (ps : List ZPoly) : (dedupPolys ps).Nodup :=
-  dedupPolysAux_nodup [] ps
+  Sign.ofInt (signAt p x)
 
 /-- Pair a recomputed polynomial order with common-root packages and validate
 every package. Length mismatches and malformed packages are rejected. -/
@@ -152,7 +73,7 @@ def checkCommon (carrier : ZPoly) :
 def findCommon? (p : ZPoly) :
     List ZPoly → List CommonRootCert → Option CommonRootCert
   | q :: qs, common :: commons =>
-      if DensePoly.beqCoeffs p q then some common
+      if CoeffList.beqPoly p q then some common
       else findCommon? p qs commons
   | _, _ => none
 
@@ -173,12 +94,12 @@ theorem findCommon?_of_check {carrier p : ZPoly} {ps : List ZPoly}
           rcases hcheck with ⟨hhead, htail⟩
           by_cases hpq : p = q
           · subst q
-            exact ⟨common, by simp [findCommon?, DensePoly.beqCoeffs_iff_eq], hhead⟩
+            exact ⟨common, by simp [findCommon?, CoeffList.beqPoly_iff], hhead⟩
           · have htailMem : p ∈ qs := by
               simpa [hpq] using hmem
             obtain ⟨found, hfind, hfound⟩ := ih htail htailMem
             refine ⟨found, ?_, hfound⟩
-            simp [findCommon?, DensePoly.beqCoeffs_iff_eq, hpq, hfind]
+            simp [findCommon?, CoeffList.beqPoly_iff, hpq, hfind]
 
 /-- Common-root data carried by the sign-matrix layer. No signs or formula
 truth values are trusted fields: both are recomputed exactly. -/
@@ -235,7 +156,7 @@ structure SignEntry where
 def findSign? (p : ZPoly) : List SignEntry → Option Sign
   | [] => none
   | entry :: entries =>
-      if DensePoly.beqCoeffs p entry.poly then some entry.sign
+      if CoeffList.beqPoly p entry.poly then some entry.sign
       else findSign? p entries
 
 /-- Materialize a sign row once for each polynomial in a recomputed distinct
@@ -268,9 +189,9 @@ theorem findSign?_of_build {signOf : ZPoly → Option Sign} {ps : List ZPoly}
               subst entries
               by_cases hpq : p = q
               · subst q
-                simp [findSign?, DensePoly.beqCoeffs_iff_eq, hq]
+                simp [findSign?, CoeffList.beqPoly_iff, hq]
               · have htail : p ∈ qs := by simpa [hpq] using hmem
-                simp [findSign?, DensePoly.beqCoeffs_iff_eq, hpq,
+                simp [findSign?, CoeffList.beqPoly_iff, hpq,
                   ih hrest htail]
 
 /-- A total option-valued environment builds a complete cached row. -/
@@ -288,12 +209,19 @@ theorem buildSigns?_total {signOf : ZPoly → Option Sign} {ps : List ZPoly}
 
 namespace SignMatrixCert
 
+/-- Package alignment against a supplied distinct nonconstant atom list.
+Callers pass `dedupPolys sentence.polys`, computed once per replay. -/
+@[expose]
+def checkWith (commonPolys : List ZPoly) (carrier : CarrierCert)
+    (cert : SignMatrixCert) : Bool :=
+  checkCommon carrier.carrier commonPolys cert.commonRoots
+
 /-- Recompute the distinct nonconstant atom order and validate exact package
 alignment against the checked carrier. -/
 @[expose]
 def check (sentence : Sentence) (carrier : CarrierCert)
     (cert : SignMatrixCert) : Bool :=
-  checkCommon carrier.carrier (dedupPolys sentence.polys) cert.commonRoots
+  cert.checkWith (dedupPolys sentence.polys) carrier
 
 /-- Look up the package associated with one nonconstant atom. -/
 @[expose]
@@ -377,6 +305,10 @@ def evalSigns (signOf : ZPoly → Option Sign) : Formula → Option Bool
       let left ← φ.evalSigns signOf
       let right ← ψ.evalSigns signOf
       pure (!left || right)
+  | .iff φ ψ => do
+      let left ← φ.evalSigns signOf
+      let right ← ψ.evalSigns signOf
+      pure (left == right)
 
 /-- Evaluate a formula whose atoms are all constant, without constructing a
 carrier decomposition. -/
@@ -388,17 +320,27 @@ end Formula
 
 namespace SignMatrixCert
 
+/-- One cell's formula value from precomputed atom lists. `commonPolys` must be
+`dedupPolys sentence.polys`, whose order assigns each nonconstant atom its
+common-root package, and `formulaPolys` must be
+`dedupPolys sentence.formula.polys`. A replay over many cells deduplicates once
+and passes both lists to every cell. -/
+@[expose]
+def evalCellWith? (cert : SignMatrixCert) (commonPolys formulaPolys : List ZPoly)
+    (sentence : Sentence) (isolations : IsolationCert)
+    (cell : Cell isolations.intervals.size) : Option Bool := do
+  let entries ← buildSigns? (cert.signWith? commonPolys isolations cell) formulaPolys
+  sentence.formula.evalSigns (findSign? · entries)
+
 /-- Recompute the formula truth value on one carrier cell after materializing
 one exact sign per distinct polynomial. Repeated atom occurrences reuse the
 cached row entry. -/
 @[expose]
 def evalCell? (cert : SignMatrixCert) (sentence : Sentence)
     (isolations : IsolationCert) (cell : Cell isolations.intervals.size) :
-    Option Bool := do
-  let commonPolys := dedupPolys sentence.polys
-  let entries ← buildSigns? (cert.signWith? commonPolys isolations cell)
-    (dedupPolys sentence.formula.polys)
-  sentence.formula.evalSigns (findSign? · entries)
+    Option Bool :=
+  cert.evalCellWith? (dedupPolys sentence.polys) (dedupPolys sentence.formula.polys)
+    sentence isolations cell
 
 end SignMatrixCert
 

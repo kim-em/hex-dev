@@ -89,7 +89,7 @@ theorem check_initial [NatCast D] [LinearOrder K] [IsStrictOrderedRing K]
         (interpret f hz g * (interpret f hz p).derivative) =
       interpret f hz cert.initial.quotient * interpret f hz p +
         Polynomial.C (f cert.initial.rightScale) * interpret f hz (cert.chain.getD 1 0) := by
-  simp only [SignedRemainderChain.check, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at h
+  simp only [SignedRemainderChain.check, Array.all_toList, ← Array.toList_range, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at h
   obtain ⟨_, _, _, _, _, _, _, hl, hr, hi, _⟩ := h
   refine ⟨(hsign _).mp hl, (hsign _).mp hr, ?_⟩
   have hi' := (sub_isZero f hz hs _ _).mp hi
@@ -112,7 +112,7 @@ theorem check_step [NatCast D] [LinearOrder K] [IsStrictOrderedRing K]
           interpret f hz (cert.chain.getD (i + 1) 0) -
         Polynomial.C (f (cert.steps.getD i ⟨0, 0, 0⟩).rightScale) *
           interpret f hz (cert.chain.getD (i + 2) 0) := by
-  simp only [SignedRemainderChain.check, hn, ↓reduceIte, Bool.and_eq_true,
+  simp only [SignedRemainderChain.check, Array.all_toList, ← Array.toList_range, hn, ↓reduceIte, Bool.and_eq_true,
     decide_eq_true_eq, and_assoc] at h
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hsteps, _⟩ := h
   have hstep := (Array.all_eq_true_iff_forall_mem.mp hsteps) i (Array.mem_range.mpr hi)
@@ -129,7 +129,7 @@ theorem check_terminal [NatCast D] [LinearOrder K] [IsStrictOrderedRing K]
     (ht : cert.terminal = some (u, q)) :
     0 < f u ∧ Polynomial.C (f u) * interpret f hz (cert.chain.getD (cert.chain.size - 2) 0) =
       interpret f hz q * interpret f hz (cert.chain.getD (cert.chain.size - 1) 0) := by
-  simp only [SignedRemainderChain.check, hn, ↓reduceIte, ht, Bool.and_eq_true,
+  simp only [SignedRemainderChain.check, Array.all_toList, ← Array.toList_range, hn, ↓reduceIte, ht, Bool.and_eq_true,
     decide_eq_true_eq, and_assoc] at h
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, hu, heq⟩ := h
   refine ⟨(hsign _).mp hu, ?_⟩
@@ -141,7 +141,7 @@ omit [One D] in
 theorem check_bound [NatCast D] (sign : D → Int)
     (p g : DensePoly D) (cert : SignedRemainderChain D) (h : SignedRemainderChain.check sign p g cert = true) :
     0 < cert.chain.size ∧ cert.chain.size ≤ (interpret f hz p).natDegree + 1 := by
-  simp only [SignedRemainderChain.check, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at h
+  simp only [SignedRemainderChain.check, Array.all_toList, ← Array.toList_range, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at h
   obtain ⟨_, hn, hb, _⟩ := h
   rw [natDegree_interpret, natDegree_eq_size_sub_one]
   exact ⟨hn, by omega⟩
@@ -151,7 +151,7 @@ omit [One D] in
 theorem check_nonzero [NatCast D] (sign : D → Int)
     (p g : DensePoly D) (cert : SignedRemainderChain D) (h : SignedRemainderChain.check sign p g cert = true)
     (r : DensePoly D) (hr : r ∈ cert.chain) : interpret f hz r ≠ 0 := by
-  simp only [SignedRemainderChain.check, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at h
+  simp only [SignedRemainderChain.check, Array.all_toList, ← Array.toList_range, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at h
   obtain ⟨_, _, _, _, _, hentries, _⟩ := h
   have he := (Array.all_eq_true_iff_forall_mem.mp hentries) r hr
   change (!r.isZero) = true at he

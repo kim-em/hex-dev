@@ -57,6 +57,25 @@ theorem ofAlgebraic?_isSome (f : AlgebraicPoly) :
     · intro hr
       exact False.elim (h (Array.all_eq_true_iff_forall_mem.mpr hr))
 
+/-- Successful checked conversion returns the input polynomial itself. -/
+theorem ofAlgebraic?_eq_some (f : AlgebraicPoly) (g : RealAlgebraicPoly) :
+    ofAlgebraic? f = some g ↔ f = g.toAlgebraic := by
+  unfold ofAlgebraic?
+  split
+  · constructor
+    · intro h
+      exact congrArg Subtype.val (Option.some.inj h)
+    · intro h
+      subst h
+      rfl
+  · rename_i h
+    constructor
+    · intro h'
+      cases h'
+    intro hf
+    subst hf
+    exact absurd (Array.all_eq_true_iff_forall_mem.mpr g.property) h
+
 end RealAlgebraicPoly
 
 /-- A canonical real root with its positive polynomial multiplicity. -/
@@ -72,12 +91,14 @@ structure RealRootCount where
 inductive RealRootSet where
   /-- Every real algebraic number is a root. -/
   | all
-  /-- Distinct increasing roots with positive multiplicities. -/
+  /-- A finite array of roots with positive multiplicities. The constructor
+  imposes no order or distinctness; `RealAlgebraicPoly.roots` returns
+  distinct roots in increasing order. -/
   | finite (roots : Array RealRootCount)
 
 namespace RealRootSet
 
-/-- Finite roots, with zero-polynomial roots represented by none. -/
+/-- The entries of `.finite`, and `none` for `.all`. -/
 @[expose] def finite? : RealRootSet → Option (Array RealRootCount)
   | .all => none
   | .finite roots => some roots
@@ -100,6 +121,13 @@ namespace RealAlgebraicPoly
 @[expose] def realRoot? (r : RootCount) : Option RealRootCount := do
   let a ← RealAlgebraicNumber.ofRoot? r.root
   return ⟨a, r.multiplicity, r.multiplicity_pos⟩
+
+/-- `realRoot?` attaches the input multiplicity to each successful `ofRoot?`. -/
+theorem realRoot?_eq (r : RootCount) :
+    realRoot? r = (RealAlgebraicNumber.ofRoot? r.root).map
+      fun a => ⟨a, r.multiplicity, r.multiplicity_pos⟩ := by
+  unfold realRoot?
+  cases RealAlgebraicNumber.ofRoot? r.root <;> rfl
 
 /-- Extract real roots from an existing root set and sort by exact value. -/
 @[expose] noncomputable def realRoots : RootSet → RealRootSet

@@ -12,6 +12,23 @@ public import HexRealClosure.TowerOrder
 
 public section
 
+/-!
+# Section and sector samples for polynomial families over a tower
+
+A `Cell` is a section (a point) or an open sector between two endpoints, and a `Sample` is a value
+in a context reached by a `Conversion` of `parent`, together with its cell; `Sample.signs`
+evaluates polynomial signs at it. For a list of polynomials, `Sample.roots` collects their real
+roots. `Sample.partition` orders and deduplicates the root handles with `Root.sort`, gathers them
+into one shared context with `Context.collect`, and builds a `Partition` whose `sections` and
+`sectors` sample every section and every sector (midpoints and offsets on the two rays), while
+`sector?` and `sectorBetween?` select one sector's endpoints before computing its sample.
+`Sample.family` also sorts root handles with `Root.sort`, into a `Family`, whose `Region`s are
+sampled one at a time in their own contexts by `Region.sample`. `Sample.sector` is the checked
+sector request: it accepts only adjacent boundaries of the complete family.
+The accompanying theorems count the sections and sectors and show the exterior rays, whole line
+and bounded sectors are present.
+-/
+
 namespace Hex.RealClosure.Tower
 variable {registry : BaseContext.Registry} {parent : Context registry}
 
@@ -76,33 +93,21 @@ multiplicities in `Context.roots`; cell boundaries need each distinct value once
     | .all => []
     | .finite entries => entries.map (·.root)
 
-/-- Insert by native value comparison, retaining one representative of equal roots. -/
-@[expose] def insert (context : Context registry) (value : context.Value) :
-    List context.Value → List context.Value
-  | [] => [value]
-  | next :: rest => match context.compare value next with
-    | .lt => value :: next :: rest
-    | .eq => next :: rest
-    | .gt => next :: insert context value rest
-
-/-- Sort the collected boundaries and remove semantic duplicate roots. -/
-@[expose] def boundaries (context : Context registry) (values : List context.Value) : List context.Value :=
-  values.reverse.foldl (fun sorted value => insert context value sorted) []
-
-/-- A complete polynomial family in one native arithmetic context. The erased
-bindings retain the actual root producer, collection and boundary sorting. -/
+/-- A complete polynomial family in one native arithmetic context. Root handles
+are ordered and deduplicated with `Root.sort` before the shared context is built,
+so the collected values are the boundaries in increasing order. -/
 structure Partition (parent : Context registry) (polynomials : List parent.Poly) : Type 1 where
   private mk ::
   collection : Collection parent
-  collected : collection = parent.collect (roots parent polynomials)
+  collected : collection = parent.collect (Root.sort (roots parent polynomials))
   values : List collection.input.context.Value
-  ordered : values = boundaries collection.input.context collection.values
+  ordered : values = collection.values
 
-/-- Construct every boundary from actual complete roots before selecting sectors. -/
+/-- Order and deduplicate the complete roots, then collect them into one context. -/
 def partition (parent : Context registry) (polynomials : List parent.Poly) :
     Partition parent polynomials :=
-  let collection := parent.collect (roots parent polynomials)
-  Partition.mk collection rfl (boundaries collection.input.context collection.values) rfl
+  let collection := parent.collect (Root.sort (roots parent polynomials))
+  Partition.mk collection rfl collection.values rfl
 
 private def bounded (context : Context registry) (lower upper : context.Value) : context.Value × Cell context :=
   (((lower + upper) / (1 + 1)), .sector (.finite lower) (.finite upper))
@@ -123,6 +128,36 @@ private def sectors (context : Context registry) :
   | [] => [(0, .sector .negInf .posInf)]
   | first :: rest => leftRay context first :: between context first rest
 
+private def afterCuts {V : Type} (lower : V) : List V → List (Endpoint V × Endpoint V)
+  | [] => [(.finite lower, .posInf)]
+  | upper :: rest => (.finite lower, .finite upper) :: afterCuts upper rest
+
+/-- The endpoints of each sector of an ordered boundary list, without arithmetic. -/
+private def cuts {V : Type} : List V → List (Endpoint V × Endpoint V)
+  | [] => [(.negInf, .posInf)]
+  | first :: rest => (.negInf, .finite first) :: afterCuts first rest
+
+/-- The sample for one sector, computed from its endpoints alone. -/
+private def build (context : Context registry) :
+    Endpoint context.Value × Endpoint context.Value → context.Value × Cell context
+  | (.finite lower, .finite upper) => bounded context lower upper
+  | (.negInf, .finite upper) => leftRay context upper
+  | (.finite lower, .posInf) => rightRay context lower
+  | (lower, upper) => (0, .sector lower upper)
+
+private theorem between_eq (context : Context registry) (lower : context.Value)
+    (rest : List context.Value) : between context lower rest = (afterCuts lower rest).map (build context) := by
+  induction rest generalizing lower with
+  | nil => rfl
+  | cons upper rest ih => simp only [between, afterCuts, List.map_cons, ih]; rfl
+
+/-- Every sector sample is built from its own endpoint pair. -/
+private theorem sectors_eq (context : Context registry) (values : List context.Value) :
+    Sample.sectors context values = (cuts values).map (build context) := by
+  cases values with
+  | nil => rfl
+  | cons first rest => simp only [Sample.sectors, cuts, List.map_cons, between_eq]; rfl
+
 /-- Sections at each distinct boundary, using the single common context. -/
 def Partition.sections {polynomials : List parent.Poly} (family : Partition parent polynomials) :
     List (Sample parent) :=
@@ -136,10 +171,14 @@ def Partition.sectors {polynomials : List parent.Poly} (family : Partition paren
   (Sample.sectors family.collection.input.context family.values).map fun (value, cell) =>
     Sample.mk family.collection.input value cell
 
-/-- Request a sector by its position in the complete ordered family. An index
-outside that list is rejected, rather than accepting incomplete boundaries. -/
-@[expose] def Partition.sector? {polynomials : List parent.Poly} (family : Partition parent polynomials)
-    (index : Nat) : Option (Sample parent) := family.sectors[index]?
+/-- Request a sector by its position in the complete ordered family. Only the
+selected sector's sample is computed. An index outside that list is rejected,
+rather than accepting incomplete boundaries. -/
+def Partition.sector? {polynomials : List parent.Poly} (family : Partition parent polynomials)
+    (index : Nat) : Option (Sample parent) :=
+  (cuts family.values)[index]?.map fun pair =>
+    let (value, cell) := build family.collection.input.context pair
+    Sample.mk family.collection.input value cell
 
 /-- The actual section and sector cells in the common coefficient context. -/
 def Partition.cells {polynomials : List parent.Poly} (family : Partition parent polynomials) :
@@ -166,13 +205,40 @@ private def requested (context : Context registry) (lower upper : Endpoint conte
   | .section _ => false
   | .sector a b => sameEndpoint context lower a && sameEndpoint context upper b
 
-/-- Check requested boundaries against the complete adjacent sector family.
-Finite boundaries are compared by value; non-adjacent requests are rejected. -/
+private def requestedCut (context : Context registry) (lower upper : Endpoint context.Value)
+    (pair : Endpoint context.Value × Endpoint context.Value) : Bool :=
+  sameEndpoint context lower pair.1 && sameEndpoint context upper pair.2
+
+/-- Check requested boundaries against the complete adjacent sector family,
+then compute only the accepted sector's sample. Finite boundaries are compared
+by value; non-adjacent requests are rejected. -/
 def Partition.sectorBetween? {polynomials : List parent.Poly} (family : Partition parent polynomials)
     (lower upper : Endpoint family.collection.input.context.Value) : Option (Tower.Sample parent) :=
-  ((Sample.sectors family.collection.input.context family.values).find?
-    (requested family.collection.input.context lower upper)).map fun point =>
-      Tower.Sample.mk family.collection.input point.1 point.2
+  ((cuts family.values).find? (requestedCut family.collection.input.context lower upper)).map
+    fun pair =>
+      let (value, cell) := build family.collection.input.context pair
+      Tower.Sample.mk family.collection.input value cell
+
+/-- An indexed request is the sector at that position of the complete list. -/
+theorem Partition.sector?_eq {polynomials : List parent.Poly} (family : Partition parent polynomials)
+    (index : Nat) : family.sector? index = family.sectors[index]? := by
+  simp only [Partition.sector?, Partition.sectors, sectors_eq, List.map_map, List.getElem?_map]
+  rfl
+
+/-- A boundary request is the first complete-list sector with those endpoints. -/
+private theorem Partition.sectorBetween?_eq {polynomials : List parent.Poly}
+    (family : Partition parent polynomials) (lower upper : Endpoint family.collection.input.context.Value) :
+    family.sectorBetween? lower upper =
+      ((Sample.sectors family.collection.input.context family.values).find?
+        (requested family.collection.input.context lower upper)).map fun point =>
+          Tower.Sample.mk family.collection.input point.1 point.2 := by
+  have same : requested family.collection.input.context lower upper ∘
+      build family.collection.input.context = requestedCut family.collection.input.context lower upper := by
+    funext pair
+    obtain ⟨a, b⟩ := pair
+    cases a <;> cases b <;> rfl
+  rw [Partition.sectorBetween?, sectors_eq, List.find?_map, same, Option.map_map]
+  rfl
 
 private theorem between_length (context : Context registry) (lower : context.Value)
     (rest : List context.Value) : (between context lower rest).length = rest.length + 1 := by
@@ -267,18 +333,20 @@ theorem Partition.sector?_success {polynomials : List parent.Poly} (family : Par
   have bounds : index < family.sectors.length := by
     rw [family.sectors_length]
     exact Nat.lt_succ_iff.mpr valid
-  exact ⟨family.sectors[index]'bounds, List.getElem?_eq_some_iff.mpr ⟨bounds, rfl⟩⟩
+  exact ⟨family.sectors[index]'bounds, by
+    rw [family.sector?_eq]; exact List.getElem?_eq_some_iff.mpr ⟨bounds, rfl⟩⟩
 
 /-- Only positions beyond the complete sector family are rejected. -/
 theorem Partition.sector?_none {polynomials : List parent.Poly} (family : Partition parent polynomials)
     (index : Nat) : family.sector? index = none ↔ family.values.length < index := by
-  rw [Partition.sector?, List.getElem?_eq_none_iff, family.sectors_length]
+  rw [family.sector?_eq, List.getElem?_eq_none_iff, family.sectors_length]
   omega
 
 /-- Indexed sector results belong to the actual complete sample list. -/
 theorem Partition.sector?_mem {polynomials : List parent.Poly} (family : Partition parent polynomials)
     (index : Nat) (sample : Tower.Sample parent) (returned : family.sector? index = some sample) :
     sample ∈ family.sectors := by
+  rw [family.sector?_eq] at returned
   obtain ⟨bounds, equal⟩ := List.getElem?_eq_some_iff.mp returned
   exact equal ▸ List.getElem_mem bounds
 
@@ -286,11 +354,12 @@ theorem Partition.sector?_mem {polynomials : List parent.Poly} (family : Partiti
 theorem Partition.sectorBetween?_mem {polynomials : List parent.Poly} (family : Partition parent polynomials)
     (lower upper : Endpoint family.collection.input.context.Value) (sample : Tower.Sample parent)
     (returned : family.sectorBetween? lower upper = some sample) : sample ∈ family.sectors := by
+  rw [Partition.sectorBetween?_eq family] at returned
   cases found : (Sample.sectors family.collection.input.context family.values).find?
       (requested family.collection.input.context lower upper) with
-  | none => simp [Partition.sectorBetween?, found] at returned
+  | none => simp [found] at returned
   | some point =>
-    simp only [Partition.sectorBetween?, found, Option.map_some, Option.some.injEq] at returned
+    simp only [found, Option.map_some, Option.some.injEq] at returned
     subst sample
     exact List.mem_map.mpr ⟨point, List.mem_of_find?_eq_some found, rfl⟩
 
@@ -404,6 +473,14 @@ then construct just the accepted sector. Non-adjacent requests are rejected. -/
 def Family.sectorBetween? {polynomials : List parent.Poly} (family : Family parent polynomials)
     (lower upper : Endpoint (Root parent)) : Option (Tower.Sample parent) :=
   (family.regions.find? (matchesRegion lower upper)).map Region.sample
+
+/-- A checked sector request for the polynomial family `polynomials`. The
+complete family's ordered, deduplicated roots supply the boundaries; only a
+pair of adjacent boundaries (or a ray or the whole line) is accepted, compared
+by value, and only that sector's sample is constructed in its own context. -/
+def sector (parent : Context registry) (polynomials : List parent.Poly)
+    (lower upper : Endpoint (Root parent)) : Option (Tower.Sample parent) :=
+  (Sample.family parent polynomials).sectorBetween? lower upper
 
 private theorem afterRegions_length (lower : Root parent) (rest : List (Root parent)) :
     (afterRegions lower rest).length = rest.length + 1 := by

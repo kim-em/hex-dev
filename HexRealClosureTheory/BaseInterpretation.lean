@@ -9,6 +9,24 @@ public import HexRealClosureTheory.BaseContext
 
 public section
 
+/-!
+# Real interpretations of real prefixes
+
+`RealContext.Interpretation` is a ring homomorphism from a real prefix's native carrier into `ℝ`
+whose signs are the native signs and whose values lie in the computed approximation bounds.
+`RealContext.Interpretation.rational` starts with the rationals, and
+`RealContext.Interpretation.constant` and `RealContext.Interpretation.register` extend an
+interpretation by a registered constant `τ` from its containment, width and relative transcendence
+premises, with `RealContext.Interpretation.source_correct` and `RealContext.Interpretation.valid`
+deriving the provider's coefficient premises from the parent.
+
+`RealChain.approx_width` and `RealContext.approx_width` show the computed bounds have the requested
+width, so `RealContext.Interpretation.hom_unique` shows any two interpretations of a prefix have the
+same homomorphism. `RealModel.evalHom_C`, `RealModel.evalHom_X` and
+`RealContext.Interpretation.constant_embed` show an extension keeps the old coefficients and maps
+the generator to `τ`.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 open OrderedFn OrderedFn.Oracle

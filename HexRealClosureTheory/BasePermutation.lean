@@ -14,6 +14,22 @@ import all HexRealClosureTheory.BaseSubsequence
 
 public section
 
+/-!
+# Real values are preserved by reordering registered constants
+
+`real_hom_ext` shows a real interpretation of a native rational-function field is determined by its
+coefficient map and the image of `X`, and `BaseTower.hom_ext` that an interpretation of the
+positional tower `BaseTower n` is determined by the images of its generators.
+
+For realized real chains, `RealChain.Realization.slot_provider` shows each positional generator
+denotes a value contained in its registered provider's bounds, and
+`RealChain.Realization.provider_unique` that those bounds contain only one real value. Hence a
+checked key permutation preserves each generator's value (`RealChain.Realization.reordered_slot`)
+and every element (`RealChain.Realization.inclusion`), and the native reordering
+`RealChain.reorder?` preserves real values and signs (`RealChain.Realization.reorder`,
+`RealChain.Realization.reorder_sign`).
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 /-- Real field interpretations of native rational functions are determined

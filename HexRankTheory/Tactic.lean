@@ -46,6 +46,10 @@ open Lean Meta Elab Hex.Matrix
 
 deriving instance ToExpr for Hex.Matrix.RankWitness
 
+-- The derived instance's name carries the module suffix that `deriving` adds.
+attribute [nolint defsWithUnderscore] instToExprRankWitness_hexRankTheory
+  instToExprRankWitness_hexRankTheory.toExpr
+
 /-- The comparison a target states between `A.rank` and the other side. -/
 inductive Rel where
   /-- `A.rank = r` (or `r = A.rank`). -/
@@ -256,6 +260,7 @@ def rankFallback : Tactic.Tactic := fun _ => Tactic.withMainContext do
   | .ok _ => throwUnsupportedSyntax
 
 -- Ordinary errors commit; unsupported syntax still tries the next handler.
+/-- Elaborate `rank`: certify the target's rank (in)equality on a closed literal matrix. -/
 @[tactic rankTac, no_fallback]
 def evalRankTac : Tactic.Tactic := fun stx => Tactic.withMainContext do
   let cfg ← HexMatrixTheory.Literal.elabKernelConfig stx[1]

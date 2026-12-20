@@ -45,43 +45,23 @@ refined isolation with canonical exactification followed by the reality check.
 Its ordinary-kernel guard protects the complete equality, including nonreal
 inputs; the root completeness and multiplicity results reuse that equality.
 
-This theorem builds in the ordinary companion target. `libraries.yml` records
-Phase 4 after the core, with ordinary-kernel correctness and axiom checks in
-the [readiness audit](../../reports/real-closure-prerequisites.md).
+This theorem builds in the ordinary companion target. Its ordinary-kernel
+correctness and axiom checks are recorded in the
+[readiness audit](../../reports/real-closure-prerequisites.md).
 
 ## Array and comparison correspondence
 
-This section specifies the forward comparison-strategy extension owned by
-HexNumberField and HexNumberFieldTower. These new array and transport
-obligations are unimplemented and excluded from the shipped surface's current
-phase attestations, as specified at the end of the shared exact-comparison
-contract. The implemented `compare_eq` and polynomial-root correspondence
-remain required and are proved in the modules named above.
-
-
-The [exact comparison contract](../../SPEC/Libraries/hex-real-algebraic.md#exact-comparison-strategies)
-adds `sort_perm` and `sort_sorted`, identifying the array sort with a permutation
-in nondecreasing `realCompare` order. On canonical values, equality of comparison
-keys is equality of values, so no separate stability theorem is needed for an
-untagged array. `min?_eq` and `max?_eq` identify Lean's array extrema with folds
-of the reference scalar operations, including empty arrays. `compareArray_eq`
-identifies the existing array `Ord` with lexicographic `realCompare` after
-projecting to canonical algebraic numbers.
-
-`compareIndex_eq` requires indices into a certified strictly increasing array
-of distinct real values. Use the existing `realAlgebraicRoots_sorted` and
-`realAlgebraicRoots_nodup` for the exact-sorted root view. To reuse raw
-`algebraicRoots` order without sorting, require that all real entries share
-one minimal polynomial and use the new number-field `rootLe_real` bridge.
-Do not infer value order from `algebraicRoots_sorted` across different factors;
-that theorem concerns stored centre keys. The initial exact sort for a general
-reducible polynomial is part of the computational cost.
-
-The number-field companion owns `realCompare_eq_exact` and all point, lazy,
-and fixed-field correspondence. This companion transports those equations
-through the real subtype and retains its existing `compare_eq`, order laws,
-and executable dictionaries. When implemented, the new array obligations will need conformance and
-performance evidence in `HexRealAlgebraic`; no proof-generation API is added.
+The implemented `compare_eq` and polynomial-root correspondence are proved in
+the modules named above. Array sorting, extrema, lexicographic and index
+comparison are [further work](../../SPEC/future-work.md#ordered-real-algebraic-numbers),
+and correspondence for the planned point, lazy and fixed-field strategies,
+including `realCompare_eq_exact`, belongs to the
+[number-field companion](../../HexNumberFieldTheory/SPEC/hex-number-field-theory.md#real-comparison-correspondence).
+None is part of this companion's current phase attestations; the implemented
+`RealAlgebraicNumber.compareRat_eq`, `signField_spec` and `signField_eq` are. This companion
+would transport those equations through the real subtype, retaining its
+existing `compare_eq`, order laws and executable dictionaries; no
+proof-generation API is added.
 
 Phase attestation is recorded in `libraries.yml`; the readiness audit gives
 the conformance/correctness evidence and remaining requirements.

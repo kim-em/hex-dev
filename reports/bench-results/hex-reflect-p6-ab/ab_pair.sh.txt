@@ -1,0 +1,22 @@
+#!/bin/bash
+# Paired AB/BA of the six hexreflect_bench registrations: four adjacent blocks
+# AB BA AB BA on the leased CPU. Usage: hr6_pair.sh A_DIR B_DIR OUT
+set -eu
+# Each arm runs from its own checkout with LD_LIBRARY_PATH unset, so a binary
+# never sees the other toolchain's runtime. TARGETS overrides the registrations.
+A=$1/.lake/build/bin/hexreflect_bench
+B=$2/.lake/build/bin/hexreflect_bench
+out=$3
+TARGETS=${TARGETS:-Hex.ReflectBench.runSession Hex.ReflectBench.runConvert Hex.ReflectBench.runConvertChar3 Hex.ReflectBench.runQuoteTerms Hex.ReflectBench.runQuoteAtoms Hex.ReflectBench.runDedupConditions}
+mkdir -p $out
+export LEAN_BENCH_HOST=shared-build-host
+echo "cpus: $HEXR_CPUS"
+i=0
+for order in AB BA AB BA; do
+  i=$((i+1))
+  for arm in ${order:0:1} ${order:1:1}; do
+    bin=$A; dir=$1; [ $arm = B ] && { bin=$B; dir=$2; }
+    (cd $dir && env -u LD_LIBRARY_PATH taskset -c $HEXR_CPUS $bin run $TARGETS --export-file $out/$arm-$i.jsonl > $out/$arm-$i.log 2>&1)
+    echo "block $i arm $arm done"
+  done
+done

@@ -1,0 +1,2087 @@
+{
+  "schema": 1,
+  "status": "completed",
+  "started_utc": "2026-12-16T09:29:57.214166+00:00",
+  "host": "leased-build-host",
+  "platform": "Linux-6.18.65-133.195.amzn2023.x86_64-x86_64-with-glibc2.34",
+  "python": "3.12.16 (main, Oct 26 2026, 11:37:43) [GCC 15.3.0]",
+  "cpus": [
+    96,
+    181
+  ],
+  "trials": 6,
+  "target_inner_nanos": 500000000,
+  "full_tower_cap_seconds": 1800,
+  "schedule": "trial-major; prefix 1 then 2; adjacent clean/eager, AB even trials, BA odd",
+  "arms": {
+    "A": "clean",
+    "B": "eager"
+  },
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "stdout": "0.stdout",
+      "stderr": "0.stderr",
+      "load": [
+        171.52,
+        154.66,
+        149.52
+      ],
+      "started_utc": "2026-12-16T09:29:57.216528+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 4301181
+    },
+    {
+      "argv": [
+        "git",
+        "status",
+        "--porcelain"
+      ],
+      "stdout": "1.stdout",
+      "stderr": "1.stderr",
+      "load": [
+        171.52,
+        154.66,
+        149.52
+      ],
+      "started_utc": "2026-12-16T09:29:57.224471+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 164894672
+    },
+    {
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "--version"
+      ],
+      "stdout": "2.stdout",
+      "stderr": "2.stderr",
+      "load": [
+        171.52,
+        154.66,
+        149.52
+      ],
+      "started_utc": "2026-12-16T09:29:57.391596+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 1699560248
+    },
+    {
+      "argv": [
+        "lake",
+        "build",
+        "hexrealclosure_tower"
+      ],
+      "stdout": "3.stdout",
+      "stderr": "3.stderr",
+      "load": [
+        171.52,
+        154.66,
+        149.52
+      ],
+      "started_utc": "2026-12-16T09:29:59.093801+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 34205169128
+    },
+    {
+      "argv": [
+        "~/hex-tools/env/bin/python3",
+        "-c",
+        "import z3; print(z3.get_version_string())"
+      ],
+      "stdout": "4.stdout",
+      "stderr": "4.stderr",
+      "load": [
+        162.81,
+        154.56,
+        149.69
+      ],
+      "started_utc": "2026-12-16T09:30:33.447205+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 114815740
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "functional",
+        "clean",
+        "1"
+      ],
+      "stdout": "functional-clean-1.stdout",
+      "stderr": "functional-clean-1.stderr",
+      "load": [
+        162.81,
+        154.56,
+        149.69
+      ],
+      "started_utc": "2026-12-16T09:30:33.563325+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 465542937
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "functional",
+        "eager",
+        "1"
+      ],
+      "stdout": "functional-eager-1.stdout",
+      "stderr": "functional-eager-1.stderr",
+      "load": [
+        162.81,
+        154.56,
+        149.69
+      ],
+      "started_utc": "2026-12-16T09:30:34.030944+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 465931177
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "functional",
+        "clean",
+        "2"
+      ],
+      "stdout": "functional-clean-2.stdout",
+      "stderr": "functional-clean-2.stderr",
+      "load": [
+        162.81,
+        154.56,
+        149.69
+      ],
+      "started_utc": "2026-12-16T09:30:34.498528+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 8278500407
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "functional",
+        "eager",
+        "2"
+      ],
+      "stdout": "functional-eager-2.stdout",
+      "stderr": "functional-eager-2.stderr",
+      "load": [
+        164.44,
+        155.19,
+        149.95
+      ],
+      "started_utc": "2026-12-16T09:30:42.779390+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 4423326345
+    },
+    {
+      "argv": [
+        "~/hex-tools/env/bin/python3",
+        "scripts/oracle/real_closure_tower.py",
+        "/var/tmp/w22i-p4-tower-2/functional-clean-1.stdout",
+        "/var/tmp/w22i-p4-tower-2/functional-eager-1.stdout",
+        "/var/tmp/w22i-p4-tower-2/functional-clean-2.stdout",
+        "/var/tmp/w22i-p4-tower-2/functional-eager-2.stdout"
+      ],
+      "stdout": "oracle-prefix.stdout",
+      "stderr": "oracle-prefix.stderr",
+      "load": [
+        164.97,
+        155.46,
+        150.07
+      ],
+      "started_utc": "2026-12-16T09:30:47.205188+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 114625982
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "compare",
+        "Hex.RealClosure.TowerMeasurements.clean1",
+        "Hex.RealClosure.TowerMeasurements.eager1",
+        "--export-file",
+        "/var/tmp/w22i-p4-tower-2/compare-1.json"
+      ],
+      "stdout": "compare-1.stdout",
+      "stderr": "compare-1.stderr",
+      "load": [
+        164.97,
+        155.46,
+        150.07
+      ],
+      "started_utc": "2026-12-16T09:30:47.322572+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 19849442600
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "compare",
+        "Hex.RealClosure.TowerMeasurements.clean2",
+        "Hex.RealClosure.TowerMeasurements.eager2",
+        "--export-file",
+        "/var/tmp/w22i-p4-tower-2/compare-2.json"
+      ],
+      "stdout": "compare-2.stdout",
+      "stderr": "compare-2.stderr",
+      "load": [
+        158.86,
+        154.78,
+        149.97
+      ],
+      "started_utc": "2026-12-16T09:31:07.174176+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 144310947491
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "_child",
+        "--bench",
+        "Hex.RealClosure.TowerMeasurements.clean1",
+        "--fixed",
+        "--min-total-nanos",
+        "500000000"
+      ],
+      "stdout": "trial0-clean1.stdout",
+      "stderr": "trial0-clean1.stderr",
+      "load": [
+        129.34,
+        147.69,
+        148.2
+      ],
+      "started_utc": "2026-12-16T09:33:31.487146+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 1717299198
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "_child",
+        "--bench",
+        "Hex.RealClosure.TowerMeasurements.eager1",
+        "--fixed",
+        "--min-total-nanos",
+        "500000000"
+      ],
+      "stdout": "trial0-eager1.stdout",
+      "stderr": "trial0-eager1.stderr",
+      "load": [
+        128.35,
+        147.18,
+        148.03
+      ],
+      "started_utc": "2026-12-16T09:33:33.207577+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 1717795639
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "_child",
+        "--bench",
+        "Hex.RealClosure.TowerMeasurements.clean2",
+        "--fixed",
+        "--min-total-nanos",
+        "500000000"
+      ],
+      "stdout": "trial0-clean2.stdout",
+      "stderr": "trial0-clean2.stderr",
+      "load": [
+        128.35,
+        147.18,
+        148.03
+      ],
+      "started_utc": "2026-12-16T09:33:34.928446+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 14942247980
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "_child",
+        "--bench",
+        "Hex.RealClosure.TowerMeasurements.eager2",
+        "--fixed",
+        "--min-total-nanos",
+        "500000000"
+      ],
+      "stdout": "trial0-eager2.stdout",
+      "stderr": "trial0-eager2.stderr",
+      "load": [
+        128.12,
+        146.14,
+        147.67
+      ],
+      "started_utc": "2026-12-16T09:33:49.873935+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 8128676466
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "_child",
+        "--bench",
+        "Hex.RealClosure.TowerMeasurements.eager1",
+        "--fixed",
+        "--min-total-nanos",
+        "500000000"
+      ],
+      "stdout": "trial1-eager1.stdout",
+      "stderr": "trial1-eager1.stderr",
+      "load": [
+        124.99,
+        144.9,
+        147.25
+      ],
+      "started_utc": "2026-12-16T09:33:58.006209+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 1717616208
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "_child",
+        "--bench",
+        "Hex.RealClosure.TowerMeasurements.clean1",
+        "--fixed",
+        "--min-total-nanos",
+        "500000000"
+      ],
+      "stdout": "trial1-clean1.stdout",
+      "stderr": "trial1-clean1.stderr",
+      "load": [
+        124.99,
+        144.9,
+        147.25
+      ],
+      "started_utc": "2026-12-16T09:33:59.728371+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 1667266258
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "_child",
+        "--bench",
+        "Hex.RealClosure.TowerMeasurements.eager2",
+        "--fixed",
+        "--min-total-nanos",
+        "500000000"
+      ],
+      "stdout": "trial1-eager2.stdout",
+      "stderr": "trial1-eager2.stderr",
+      "load": [
+        124.99,
+        144.9,
+        147.25
+      ],
+      "started_utc": "2026-12-16T09:34:01.399682+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 8278196114
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "_child",
+        "--bench",
+        "Hex.RealClosure.TowerMeasurements.clean2",
+        "--fixed",
+        "--min-total-nanos",
+        "500000000"
+      ],
+      "stdout": "trial1-clean2.stdout",
+      "stderr": "trial1-clean2.stderr",
+      "load": [
+        121.97,
+        143.6,
+        146.8
+      ],
+      "started_utc": "2026-12-16T09:34:09.681977+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 14689552193
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "_child",
+        "--bench",
+        "Hex.RealClosure.TowerMeasurements.clean1",
+        "--fixed",
+        "--min-total-nanos",
+        "500000000"
+      ],
+      "stdout": "trial2-clean1.stdout",
+      "stderr": "trial2-clean1.stderr",
+      "load": [
+        118.75,
+        141.86,
+        146.19
+      ],
+      "started_utc": "2026-12-16T09:34:24.375373+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 1617445170
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "_child",
+        "--bench",
+        "Hex.RealClosure.TowerMeasurements.eager1",
+        "--fixed",
+        "--min-total-nanos",
+        "500000000"
+      ],
+      "stdout": "trial2-eager1.stdout",
+      "stderr": "trial2-eager1.stderr",
+      "load": [
+        118.75,
+        141.86,
+        146.19
+      ],
+      "started_utc": "2026-12-16T09:34:25.996675+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 1667531059
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "_child",
+        "--bench",
+        "Hex.RealClosure.TowerMeasurements.clean2",
+        "--fixed",
+        "--min-total-nanos",
+        "500000000"
+      ],
+      "stdout": "trial2-clean2.stdout",
+      "stderr": "trial2-clean2.stderr",
+      "load": [
+        116.45,
+        141.0,
+        145.88
+      ],
+      "started_utc": "2026-12-16T09:34:27.668918+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 15240947286
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "_child",
+        "--bench",
+        "Hex.RealClosure.TowerMeasurements.eager2",
+        "--fixed",
+        "--min-total-nanos",
+        "500000000"
+      ],
+      "stdout": "trial2-eager2.stdout",
+      "stderr": "trial2-eager2.stderr",
+      "load": [
+        123.02,
+        141.14,
+        145.85
+      ],
+      "started_utc": "2026-12-16T09:34:42.914375+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 9080745141
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "_child",
+        "--bench",
+        "Hex.RealClosure.TowerMeasurements.eager1",
+        "--fixed",
+        "--min-total-nanos",
+        "500000000"
+      ],
+      "stdout": "trial3-eager1.stdout",
+      "stderr": "trial3-eager1.stderr",
+      "load": [
+        127.66,
+        141.81,
+        146.04
+      ],
+      "started_utc": "2026-12-16T09:34:51.999673+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 1767635097
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "_child",
+        "--bench",
+        "Hex.RealClosure.TowerMeasurements.clean1",
+        "--fixed",
+        "--min-total-nanos",
+        "500000000"
+      ],
+      "stdout": "trial3-clean1.stdout",
+      "stderr": "trial3-clean1.stderr",
+      "load": [
+        127.61,
+        141.56,
+        145.93
+      ],
+      "started_utc": "2026-12-16T09:34:53.771778+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 1717470960
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "_child",
+        "--bench",
+        "Hex.RealClosure.TowerMeasurements.eager2",
+        "--fixed",
+        "--min-total-nanos",
+        "500000000"
+      ],
+      "stdout": "trial3-eager2.stdout",
+      "stderr": "trial3-eager2.stderr",
+      "load": [
+        127.61,
+        141.56,
+        145.93
+      ],
+      "started_utc": "2026-12-16T09:34:55.493823+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 8228808043
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "_child",
+        "--bench",
+        "Hex.RealClosure.TowerMeasurements.clean2",
+        "--fixed",
+        "--min-total-nanos",
+        "500000000"
+      ],
+      "stdout": "trial3-clean2.stdout",
+      "stderr": "trial3-clean2.stderr",
+      "load": [
+        124.05,
+        140.35,
+        145.49
+      ],
+      "started_utc": "2026-12-16T09:35:03.727172+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 14690111630
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "_child",
+        "--bench",
+        "Hex.RealClosure.TowerMeasurements.clean1",
+        "--fixed",
+        "--min-total-nanos",
+        "500000000"
+      ],
+      "stdout": "trial4-clean1.stdout",
+      "stderr": "trial4-clean1.stderr",
+      "load": [
+        119.07,
+        138.42,
+        144.78
+      ],
+      "started_utc": "2026-12-16T09:35:18.421982+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 1667788951
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "_child",
+        "--bench",
+        "Hex.RealClosure.TowerMeasurements.eager1",
+        "--fixed",
+        "--min-total-nanos",
+        "500000000"
+      ],
+      "stdout": "trial4-eager1.stdout",
+      "stderr": "trial4-eager1.stderr",
+      "load": [
+        119.07,
+        138.42,
+        144.78
+      ],
+      "started_utc": "2026-12-16T09:35:20.094971+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 1669041683
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "_child",
+        "--bench",
+        "Hex.RealClosure.TowerMeasurements.clean2",
+        "--fixed",
+        "--min-total-nanos",
+        "500000000"
+      ],
+      "stdout": "trial4-clean2.stdout",
+      "stderr": "trial4-clean2.stderr",
+      "load": [
+        119.07,
+        138.42,
+        144.78
+      ],
+      "started_utc": "2026-12-16T09:35:21.769502+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 14639555045
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "_child",
+        "--bench",
+        "Hex.RealClosure.TowerMeasurements.eager2",
+        "--fixed",
+        "--min-total-nanos",
+        "500000000"
+      ],
+      "stdout": "trial4-eager2.stdout",
+      "stderr": "trial4-eager2.stderr",
+      "load": [
+        115.18,
+        136.63,
+        144.09
+      ],
+      "started_utc": "2026-12-16T09:35:36.414895+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 8229734191
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "_child",
+        "--bench",
+        "Hex.RealClosure.TowerMeasurements.eager1",
+        "--fixed",
+        "--min-total-nanos",
+        "500000000"
+      ],
+      "stdout": "trial5-eager1.stdout",
+      "stderr": "trial5-eager1.stderr",
+      "load": [
+        115.59,
+        136.03,
+        143.81
+      ],
+      "started_utc": "2026-12-16T09:35:44.649694+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 1717242522
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "_child",
+        "--bench",
+        "Hex.RealClosure.TowerMeasurements.clean1",
+        "--fixed",
+        "--min-total-nanos",
+        "500000000"
+      ],
+      "stdout": "trial5-clean1.stdout",
+      "stderr": "trial5-clean1.stderr",
+      "load": [
+        115.59,
+        136.03,
+        143.81
+      ],
+      "started_utc": "2026-12-16T09:35:46.372670+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 1817597684
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "_child",
+        "--bench",
+        "Hex.RealClosure.TowerMeasurements.eager2",
+        "--fixed",
+        "--min-total-nanos",
+        "500000000"
+      ],
+      "stdout": "trial5-eager2.stdout",
+      "stderr": "trial5-eager2.stderr",
+      "load": [
+        116.75,
+        135.93,
+        143.74
+      ],
+      "started_utc": "2026-12-16T09:35:48.195853+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 8428617146
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "_child",
+        "--bench",
+        "Hex.RealClosure.TowerMeasurements.clean2",
+        "--fixed",
+        "--min-total-nanos",
+        "500000000"
+      ],
+      "stdout": "trial5-clean2.stdout",
+      "stderr": "trial5-clean2.stderr",
+      "load": [
+        117.17,
+        135.69,
+        143.62
+      ],
+      "started_utc": "2026-12-16T09:35:56.630257+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 14838016865
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "96",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "functional",
+        "clean",
+        "5"
+      ],
+      "stdout": "full-clean.stdout",
+      "stderr": "full-clean.stderr",
+      "load": [
+        113.28,
+        133.93,
+        142.92
+      ],
+      "started_utc": "2026-12-16T09:36:11.474119+00:00",
+      "exit_code": -9,
+      "censored": true,
+      "elapsed_ns": 1800005904760
+    },
+    {
+      "argv": [
+        "taskset",
+        "-c",
+        "181",
+        "/var/tmp/w22i-p4-tower-2/hexrealclosure_tower",
+        "functional",
+        "eager",
+        "5"
+      ],
+      "stdout": "full-eager.stdout",
+      "stderr": "full-eager.stderr",
+      "load": [
+        113.28,
+        133.93,
+        142.92
+      ],
+      "started_utc": "2026-12-16T09:36:11.475404+00:00",
+      "exit_code": -9,
+      "censored": true,
+      "elapsed_ns": 1801008168588
+    },
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "stdout": "38.stdout",
+      "stderr": "38.stderr",
+      "load": [
+        61.09,
+        114.71,
+        143.97
+      ],
+      "started_utc": "2026-12-16T10:06:12.487799+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 4381432
+    },
+    {
+      "argv": [
+        "git",
+        "status",
+        "--porcelain"
+      ],
+      "stdout": "39.stdout",
+      "stderr": "39.stderr",
+      "load": [
+        61.09,
+        114.71,
+        143.97
+      ],
+      "started_utc": "2026-12-16T10:06:12.495643+00:00",
+      "exit_code": 0,
+      "elapsed_ns": 181635782
+    }
+  ],
+  "measurements": [
+    {
+      "trial": 0,
+      "stages": 1,
+      "arm": "A",
+      "order": "AB",
+      "load": [
+        129.34,
+        147.69,
+        148.2
+      ],
+      "exit_code": 0,
+      "rows": [
+        {
+          "schema_version": 1,
+          "kind": "fixed",
+          "function": "Hex.RealClosure.TowerMeasurements.clean1",
+          "repeat_index": 0,
+          "inner_repeats": 2,
+          "total_nanos": 737521397,
+          "result_hash": "0x512172fdf52148c0",
+          "status": "ok",
+          "error": null,
+          "alloc_bytes": null,
+          "peak_rss_kb": 90480,
+          "env": {
+            "arch": "x86_64",
+            "cpu_cores": 192,
+            "cpu_model": "AMD EPYC 9R14",
+            "exe_name": "hexrealclosure_tower",
+            "git_commit": "6d9d3ceb508e9d933ee9efcacbddcecfed1c2608",
+            "git_dirty": false,
+            "hostname": "leased-build-host",
+            "lean_bench_version": "0.1.0",
+            "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+            "lean_version": "4.37.0-rc2",
+            "os": "linux",
+            "platform_target": "x86_64-unknown-linux-gnu",
+            "timestamp_iso": "2026-12-16T09:33:31Z",
+            "timestamp_unix_ms": 1797413611746
+          }
+        }
+      ]
+    },
+    {
+      "trial": 0,
+      "stages": 1,
+      "arm": "B",
+      "order": "AB",
+      "load": [
+        128.35,
+        147.18,
+        148.03
+      ],
+      "exit_code": 0,
+      "rows": [
+        {
+          "schema_version": 1,
+          "kind": "fixed",
+          "function": "Hex.RealClosure.TowerMeasurements.eager1",
+          "repeat_index": 0,
+          "inner_repeats": 2,
+          "total_nanos": 701283651,
+          "result_hash": "0x512172fdf52148c0",
+          "status": "ok",
+          "error": null,
+          "alloc_bytes": null,
+          "peak_rss_kb": 90284,
+          "env": {
+            "arch": "x86_64",
+            "cpu_cores": 192,
+            "cpu_model": "AMD EPYC 9R14",
+            "exe_name": "hexrealclosure_tower",
+            "git_commit": "6d9d3ceb508e9d933ee9efcacbddcecfed1c2608",
+            "git_dirty": false,
+            "hostname": "leased-build-host",
+            "lean_bench_version": "0.1.0",
+            "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+            "lean_version": "4.37.0-rc2",
+            "os": "linux",
+            "platform_target": "x86_64-unknown-linux-gnu",
+            "timestamp_iso": "2026-12-16T09:33:33Z",
+            "timestamp_unix_ms": 1797413613460
+          }
+        }
+      ]
+    },
+    {
+      "trial": 0,
+      "stages": 2,
+      "arm": "A",
+      "order": "AB",
+      "load": [
+        128.35,
+        147.18,
+        148.03
+      ],
+      "exit_code": 0,
+      "rows": [
+        {
+          "schema_version": 1,
+          "kind": "fixed",
+          "function": "Hex.RealClosure.TowerMeasurements.clean2",
+          "repeat_index": 0,
+          "inner_repeats": 1,
+          "total_nanos": 7349374695,
+          "result_hash": "0xebf6862164078bb3",
+          "status": "ok",
+          "error": null,
+          "alloc_bytes": null,
+          "peak_rss_kb": 89908,
+          "env": {
+            "arch": "x86_64",
+            "cpu_cores": 192,
+            "cpu_model": "AMD EPYC 9R14",
+            "exe_name": "hexrealclosure_tower",
+            "git_commit": "6d9d3ceb508e9d933ee9efcacbddcecfed1c2608",
+            "git_dirty": false,
+            "hostname": "leased-build-host",
+            "lean_bench_version": "0.1.0",
+            "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+            "lean_version": "4.37.0-rc2",
+            "os": "linux",
+            "platform_target": "x86_64-unknown-linux-gnu",
+            "timestamp_iso": "2026-12-16T09:33:35Z",
+            "timestamp_unix_ms": 1797413615180
+          }
+        }
+      ]
+    },
+    {
+      "trial": 0,
+      "stages": 2,
+      "arm": "B",
+      "order": "AB",
+      "load": [
+        128.12,
+        146.14,
+        147.67
+      ],
+      "exit_code": 0,
+      "rows": [
+        {
+          "schema_version": 1,
+          "kind": "fixed",
+          "function": "Hex.RealClosure.TowerMeasurements.eager2",
+          "repeat_index": 0,
+          "inner_repeats": 1,
+          "total_nanos": 3889532083,
+          "result_hash": "0xebf6862164078bb3",
+          "status": "ok",
+          "error": null,
+          "alloc_bytes": null,
+          "peak_rss_kb": 90392,
+          "env": {
+            "arch": "x86_64",
+            "cpu_cores": 192,
+            "cpu_model": "AMD EPYC 9R14",
+            "exe_name": "hexrealclosure_tower",
+            "git_commit": "6d9d3ceb508e9d933ee9efcacbddcecfed1c2608",
+            "git_dirty": false,
+            "hostname": "leased-build-host",
+            "lean_bench_version": "0.1.0",
+            "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+            "lean_version": "4.37.0-rc2",
+            "os": "linux",
+            "platform_target": "x86_64-unknown-linux-gnu",
+            "timestamp_iso": "2026-12-16T09:33:50Z",
+            "timestamp_unix_ms": 1797413630124
+          }
+        }
+      ]
+    },
+    {
+      "trial": 1,
+      "stages": 1,
+      "arm": "B",
+      "order": "BA",
+      "load": [
+        124.99,
+        144.9,
+        147.25
+      ],
+      "exit_code": 0,
+      "rows": [
+        {
+          "schema_version": 1,
+          "kind": "fixed",
+          "function": "Hex.RealClosure.TowerMeasurements.eager1",
+          "repeat_index": 0,
+          "inner_repeats": 2,
+          "total_nanos": 715400960,
+          "result_hash": "0x512172fdf52148c0",
+          "status": "ok",
+          "error": null,
+          "alloc_bytes": null,
+          "peak_rss_kb": 82636,
+          "env": {
+            "arch": "x86_64",
+            "cpu_cores": 192,
+            "cpu_model": "AMD EPYC 9R14",
+            "exe_name": "hexrealclosure_tower",
+            "git_commit": "6d9d3ceb508e9d933ee9efcacbddcecfed1c2608",
+            "git_dirty": false,
+            "hostname": "leased-build-host",
+            "lean_bench_version": "0.1.0",
+            "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+            "lean_version": "4.37.0-rc2",
+            "os": "linux",
+            "platform_target": "x86_64-unknown-linux-gnu",
+            "timestamp_iso": "2026-12-16T09:33:58Z",
+            "timestamp_unix_ms": 1797413638259
+          }
+        }
+      ]
+    },
+    {
+      "trial": 1,
+      "stages": 1,
+      "arm": "A",
+      "order": "BA",
+      "load": [
+        124.99,
+        144.9,
+        147.25
+      ],
+      "exit_code": 0,
+      "rows": [
+        {
+          "schema_version": 1,
+          "kind": "fixed",
+          "function": "Hex.RealClosure.TowerMeasurements.clean1",
+          "repeat_index": 0,
+          "inner_repeats": 2,
+          "total_nanos": 696283474,
+          "result_hash": "0x512172fdf52148c0",
+          "status": "ok",
+          "error": null,
+          "alloc_bytes": null,
+          "peak_rss_kb": 91212,
+          "env": {
+            "arch": "x86_64",
+            "cpu_cores": 192,
+            "cpu_model": "AMD EPYC 9R14",
+            "exe_name": "hexrealclosure_tower",
+            "git_commit": "6d9d3ceb508e9d933ee9efcacbddcecfed1c2608",
+            "git_dirty": false,
+            "hostname": "leased-build-host",
+            "lean_bench_version": "0.1.0",
+            "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+            "lean_version": "4.37.0-rc2",
+            "os": "linux",
+            "platform_target": "x86_64-unknown-linux-gnu",
+            "timestamp_iso": "2026-12-16T09:33:59Z",
+            "timestamp_unix_ms": 1797413639976
+          }
+        }
+      ]
+    },
+    {
+      "trial": 1,
+      "stages": 2,
+      "arm": "B",
+      "order": "BA",
+      "load": [
+        124.99,
+        144.9,
+        147.25
+      ],
+      "exit_code": 0,
+      "rows": [
+        {
+          "schema_version": 1,
+          "kind": "fixed",
+          "function": "Hex.RealClosure.TowerMeasurements.eager2",
+          "repeat_index": 0,
+          "inner_repeats": 1,
+          "total_nanos": 3924506071,
+          "result_hash": "0xebf6862164078bb3",
+          "status": "ok",
+          "error": null,
+          "alloc_bytes": null,
+          "peak_rss_kb": 89712,
+          "env": {
+            "arch": "x86_64",
+            "cpu_cores": 192,
+            "cpu_model": "AMD EPYC 9R14",
+            "exe_name": "hexrealclosure_tower",
+            "git_commit": "6d9d3ceb508e9d933ee9efcacbddcecfed1c2608",
+            "git_dirty": false,
+            "hostname": "leased-build-host",
+            "lean_bench_version": "0.1.0",
+            "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+            "lean_version": "4.37.0-rc2",
+            "os": "linux",
+            "platform_target": "x86_64-unknown-linux-gnu",
+            "timestamp_iso": "2026-12-16T09:34:01Z",
+            "timestamp_unix_ms": 1797413641646
+          }
+        }
+      ]
+    },
+    {
+      "trial": 1,
+      "stages": 2,
+      "arm": "A",
+      "order": "BA",
+      "load": [
+        121.97,
+        143.6,
+        146.8
+      ],
+      "exit_code": 0,
+      "rows": [
+        {
+          "schema_version": 1,
+          "kind": "fixed",
+          "function": "Hex.RealClosure.TowerMeasurements.clean2",
+          "repeat_index": 0,
+          "inner_repeats": 1,
+          "total_nanos": 7226415478,
+          "result_hash": "0xebf6862164078bb3",
+          "status": "ok",
+          "error": null,
+          "alloc_bytes": null,
+          "peak_rss_kb": 90100,
+          "env": {
+            "arch": "x86_64",
+            "cpu_cores": 192,
+            "cpu_model": "AMD EPYC 9R14",
+            "exe_name": "hexrealclosure_tower",
+            "git_commit": "6d9d3ceb508e9d933ee9efcacbddcecfed1c2608",
+            "git_dirty": false,
+            "hostname": "leased-build-host",
+            "lean_bench_version": "0.1.0",
+            "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+            "lean_version": "4.37.0-rc2",
+            "os": "linux",
+            "platform_target": "x86_64-unknown-linux-gnu",
+            "timestamp_iso": "2026-12-16T09:34:09Z",
+            "timestamp_unix_ms": 1797413649925
+          }
+        }
+      ]
+    },
+    {
+      "trial": 2,
+      "stages": 1,
+      "arm": "A",
+      "order": "AB",
+      "load": [
+        118.75,
+        141.86,
+        146.19
+      ],
+      "exit_code": 0,
+      "rows": [
+        {
+          "schema_version": 1,
+          "kind": "fixed",
+          "function": "Hex.RealClosure.TowerMeasurements.clean1",
+          "repeat_index": 0,
+          "inner_repeats": 2,
+          "total_nanos": 680725367,
+          "result_hash": "0x512172fdf52148c0",
+          "status": "ok",
+          "error": null,
+          "alloc_bytes": null,
+          "peak_rss_kb": 90060,
+          "env": {
+            "arch": "x86_64",
+            "cpu_cores": 192,
+            "cpu_model": "AMD EPYC 9R14",
+            "exe_name": "hexrealclosure_tower",
+            "git_commit": "6d9d3ceb508e9d933ee9efcacbddcecfed1c2608",
+            "git_dirty": false,
+            "hostname": "leased-build-host",
+            "lean_bench_version": "0.1.0",
+            "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+            "lean_version": "4.37.0-rc2",
+            "os": "linux",
+            "platform_target": "x86_64-unknown-linux-gnu",
+            "timestamp_iso": "2026-12-16T09:34:24Z",
+            "timestamp_unix_ms": 1797413664620
+          }
+        }
+      ]
+    },
+    {
+      "trial": 2,
+      "stages": 1,
+      "arm": "B",
+      "order": "AB",
+      "load": [
+        118.75,
+        141.86,
+        146.19
+      ],
+      "exit_code": 0,
+      "rows": [
+        {
+          "schema_version": 1,
+          "kind": "fixed",
+          "function": "Hex.RealClosure.TowerMeasurements.eager1",
+          "repeat_index": 0,
+          "inner_repeats": 2,
+          "total_nanos": 692228512,
+          "result_hash": "0x512172fdf52148c0",
+          "status": "ok",
+          "error": null,
+          "alloc_bytes": null,
+          "peak_rss_kb": 91224,
+          "env": {
+            "arch": "x86_64",
+            "cpu_cores": 192,
+            "cpu_model": "AMD EPYC 9R14",
+            "exe_name": "hexrealclosure_tower",
+            "git_commit": "6d9d3ceb508e9d933ee9efcacbddcecfed1c2608",
+            "git_dirty": false,
+            "hostname": "leased-build-host",
+            "lean_bench_version": "0.1.0",
+            "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+            "lean_version": "4.37.0-rc2",
+            "os": "linux",
+            "platform_target": "x86_64-unknown-linux-gnu",
+            "timestamp_iso": "2026-12-16T09:34:26Z",
+            "timestamp_unix_ms": 1797413666243
+          }
+        }
+      ]
+    },
+    {
+      "trial": 2,
+      "stages": 2,
+      "arm": "A",
+      "order": "AB",
+      "load": [
+        116.45,
+        141.0,
+        145.88
+      ],
+      "exit_code": 0,
+      "rows": [
+        {
+          "schema_version": 1,
+          "kind": "fixed",
+          "function": "Hex.RealClosure.TowerMeasurements.clean2",
+          "repeat_index": 0,
+          "inner_repeats": 1,
+          "total_nanos": 7670398498,
+          "result_hash": "0xebf6862164078bb3",
+          "status": "ok",
+          "error": null,
+          "alloc_bytes": null,
+          "peak_rss_kb": 90052,
+          "env": {
+            "arch": "x86_64",
+            "cpu_cores": 192,
+            "cpu_model": "AMD EPYC 9R14",
+            "exe_name": "hexrealclosure_tower",
+            "git_commit": "6d9d3ceb508e9d933ee9efcacbddcecfed1c2608",
+            "git_dirty": false,
+            "hostname": "leased-build-host",
+            "lean_bench_version": "0.1.0",
+            "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+            "lean_version": "4.37.0-rc2",
+            "os": "linux",
+            "platform_target": "x86_64-unknown-linux-gnu",
+            "timestamp_iso": "2026-12-16T09:34:27Z",
+            "timestamp_unix_ms": 1797413667914
+          }
+        }
+      ]
+    },
+    {
+      "trial": 2,
+      "stages": 2,
+      "arm": "B",
+      "order": "AB",
+      "load": [
+        123.02,
+        141.14,
+        145.85
+      ],
+      "exit_code": 0,
+      "rows": [
+        {
+          "schema_version": 1,
+          "kind": "fixed",
+          "function": "Hex.RealClosure.TowerMeasurements.eager2",
+          "repeat_index": 0,
+          "inner_repeats": 1,
+          "total_nanos": 4310781229,
+          "result_hash": "0xebf6862164078bb3",
+          "status": "ok",
+          "error": null,
+          "alloc_bytes": null,
+          "peak_rss_kb": 89872,
+          "env": {
+            "arch": "x86_64",
+            "cpu_cores": 192,
+            "cpu_model": "AMD EPYC 9R14",
+            "exe_name": "hexrealclosure_tower",
+            "git_commit": "6d9d3ceb508e9d933ee9efcacbddcecfed1c2608",
+            "git_dirty": false,
+            "hostname": "leased-build-host",
+            "lean_bench_version": "0.1.0",
+            "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+            "lean_version": "4.37.0-rc2",
+            "os": "linux",
+            "platform_target": "x86_64-unknown-linux-gnu",
+            "timestamp_iso": "2026-12-16T09:34:43Z",
+            "timestamp_unix_ms": 1797413683188
+          }
+        }
+      ]
+    },
+    {
+      "trial": 3,
+      "stages": 1,
+      "arm": "B",
+      "order": "BA",
+      "load": [
+        127.66,
+        141.81,
+        146.04
+      ],
+      "exit_code": 0,
+      "rows": [
+        {
+          "schema_version": 1,
+          "kind": "fixed",
+          "function": "Hex.RealClosure.TowerMeasurements.eager1",
+          "repeat_index": 0,
+          "inner_repeats": 2,
+          "total_nanos": 738616279,
+          "result_hash": "0x512172fdf52148c0",
+          "status": "ok",
+          "error": null,
+          "alloc_bytes": null,
+          "peak_rss_kb": 90104,
+          "env": {
+            "arch": "x86_64",
+            "cpu_cores": 192,
+            "cpu_model": "AMD EPYC 9R14",
+            "exe_name": "hexrealclosure_tower",
+            "git_commit": "6d9d3ceb508e9d933ee9efcacbddcecfed1c2608",
+            "git_dirty": false,
+            "hostname": "leased-build-host",
+            "lean_bench_version": "0.1.0",
+            "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+            "lean_version": "4.37.0-rc2",
+            "os": "linux",
+            "platform_target": "x86_64-unknown-linux-gnu",
+            "timestamp_iso": "2026-12-16T09:34:52Z",
+            "timestamp_unix_ms": 1797413692266
+          }
+        }
+      ]
+    },
+    {
+      "trial": 3,
+      "stages": 1,
+      "arm": "A",
+      "order": "BA",
+      "load": [
+        127.61,
+        141.56,
+        145.93
+      ],
+      "exit_code": 0,
+      "rows": [
+        {
+          "schema_version": 1,
+          "kind": "fixed",
+          "function": "Hex.RealClosure.TowerMeasurements.clean1",
+          "repeat_index": 0,
+          "inner_repeats": 2,
+          "total_nanos": 719771391,
+          "result_hash": "0x512172fdf52148c0",
+          "status": "ok",
+          "error": null,
+          "alloc_bytes": null,
+          "peak_rss_kb": 90064,
+          "env": {
+            "arch": "x86_64",
+            "cpu_cores": 192,
+            "cpu_model": "AMD EPYC 9R14",
+            "exe_name": "hexrealclosure_tower",
+            "git_commit": "6d9d3ceb508e9d933ee9efcacbddcecfed1c2608",
+            "git_dirty": false,
+            "hostname": "leased-build-host",
+            "lean_bench_version": "0.1.0",
+            "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+            "lean_version": "4.37.0-rc2",
+            "os": "linux",
+            "platform_target": "x86_64-unknown-linux-gnu",
+            "timestamp_iso": "2026-12-16T09:34:54Z",
+            "timestamp_unix_ms": 1797413694027
+          }
+        }
+      ]
+    },
+    {
+      "trial": 3,
+      "stages": 2,
+      "arm": "B",
+      "order": "BA",
+      "load": [
+        127.61,
+        141.56,
+        145.93
+      ],
+      "exit_code": 0,
+      "rows": [
+        {
+          "schema_version": 1,
+          "kind": "fixed",
+          "function": "Hex.RealClosure.TowerMeasurements.eager2",
+          "repeat_index": 0,
+          "inner_repeats": 1,
+          "total_nanos": 3984709160,
+          "result_hash": "0xebf6862164078bb3",
+          "status": "ok",
+          "error": null,
+          "alloc_bytes": null,
+          "peak_rss_kb": 90024,
+          "env": {
+            "arch": "x86_64",
+            "cpu_cores": 192,
+            "cpu_model": "AMD EPYC 9R14",
+            "exe_name": "hexrealclosure_tower",
+            "git_commit": "6d9d3ceb508e9d933ee9efcacbddcecfed1c2608",
+            "git_dirty": false,
+            "hostname": "leased-build-host",
+            "lean_bench_version": "0.1.0",
+            "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+            "lean_version": "4.37.0-rc2",
+            "os": "linux",
+            "platform_target": "x86_64-unknown-linux-gnu",
+            "timestamp_iso": "2026-12-16T09:34:55Z",
+            "timestamp_unix_ms": 1797413695753
+          }
+        }
+      ]
+    },
+    {
+      "trial": 3,
+      "stages": 2,
+      "arm": "A",
+      "order": "BA",
+      "load": [
+        124.05,
+        140.35,
+        145.49
+      ],
+      "exit_code": 0,
+      "rows": [
+        {
+          "schema_version": 1,
+          "kind": "fixed",
+          "function": "Hex.RealClosure.TowerMeasurements.clean2",
+          "repeat_index": 0,
+          "inner_repeats": 1,
+          "total_nanos": 7171629485,
+          "result_hash": "0xebf6862164078bb3",
+          "status": "ok",
+          "error": null,
+          "alloc_bytes": null,
+          "peak_rss_kb": 90264,
+          "env": {
+            "arch": "x86_64",
+            "cpu_cores": 192,
+            "cpu_model": "AMD EPYC 9R14",
+            "exe_name": "hexrealclosure_tower",
+            "git_commit": "6d9d3ceb508e9d933ee9efcacbddcecfed1c2608",
+            "git_dirty": false,
+            "hostname": "leased-build-host",
+            "lean_bench_version": "0.1.0",
+            "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+            "lean_version": "4.37.0-rc2",
+            "os": "linux",
+            "platform_target": "x86_64-unknown-linux-gnu",
+            "timestamp_iso": "2026-12-16T09:35:03Z",
+            "timestamp_unix_ms": 1797413703978
+          }
+        }
+      ]
+    },
+    {
+      "trial": 4,
+      "stages": 1,
+      "arm": "A",
+      "order": "AB",
+      "load": [
+        119.07,
+        138.42,
+        144.78
+      ],
+      "exit_code": 0,
+      "rows": [
+        {
+          "schema_version": 1,
+          "kind": "fixed",
+          "function": "Hex.RealClosure.TowerMeasurements.clean1",
+          "repeat_index": 0,
+          "inner_repeats": 2,
+          "total_nanos": 694033282,
+          "result_hash": "0x512172fdf52148c0",
+          "status": "ok",
+          "error": null,
+          "alloc_bytes": null,
+          "peak_rss_kb": 90372,
+          "env": {
+            "arch": "x86_64",
+            "cpu_cores": 192,
+            "cpu_model": "AMD EPYC 9R14",
+            "exe_name": "hexrealclosure_tower",
+            "git_commit": "6d9d3ceb508e9d933ee9efcacbddcecfed1c2608",
+            "git_dirty": false,
+            "hostname": "leased-build-host",
+            "lean_bench_version": "0.1.0",
+            "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+            "lean_version": "4.37.0-rc2",
+            "os": "linux",
+            "platform_target": "x86_64-unknown-linux-gnu",
+            "timestamp_iso": "2026-12-16T09:35:18Z",
+            "timestamp_unix_ms": 1797413718667
+          }
+        }
+      ]
+    },
+    {
+      "trial": 4,
+      "stages": 1,
+      "arm": "B",
+      "order": "AB",
+      "load": [
+        119.07,
+        138.42,
+        144.78
+      ],
+      "exit_code": 0,
+      "rows": [
+        {
+          "schema_version": 1,
+          "kind": "fixed",
+          "function": "Hex.RealClosure.TowerMeasurements.eager1",
+          "repeat_index": 0,
+          "inner_repeats": 2,
+          "total_nanos": 681980916,
+          "result_hash": "0x512172fdf52148c0",
+          "status": "ok",
+          "error": null,
+          "alloc_bytes": null,
+          "peak_rss_kb": 90396,
+          "env": {
+            "arch": "x86_64",
+            "cpu_cores": 192,
+            "cpu_model": "AMD EPYC 9R14",
+            "exe_name": "hexrealclosure_tower",
+            "git_commit": "6d9d3ceb508e9d933ee9efcacbddcecfed1c2608",
+            "git_dirty": false,
+            "hostname": "leased-build-host",
+            "lean_bench_version": "0.1.0",
+            "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+            "lean_version": "4.37.0-rc2",
+            "os": "linux",
+            "platform_target": "x86_64-unknown-linux-gnu",
+            "timestamp_iso": "2026-12-16T09:35:20Z",
+            "timestamp_unix_ms": 1797413720343
+          }
+        }
+      ]
+    },
+    {
+      "trial": 4,
+      "stages": 2,
+      "arm": "A",
+      "order": "AB",
+      "load": [
+        119.07,
+        138.42,
+        144.78
+      ],
+      "exit_code": 0,
+      "rows": [
+        {
+          "schema_version": 1,
+          "kind": "fixed",
+          "function": "Hex.RealClosure.TowerMeasurements.clean2",
+          "repeat_index": 0,
+          "inner_repeats": 1,
+          "total_nanos": 7157037868,
+          "result_hash": "0xebf6862164078bb3",
+          "status": "ok",
+          "error": null,
+          "alloc_bytes": null,
+          "peak_rss_kb": 90264,
+          "env": {
+            "arch": "x86_64",
+            "cpu_cores": 192,
+            "cpu_model": "AMD EPYC 9R14",
+            "exe_name": "hexrealclosure_tower",
+            "git_commit": "6d9d3ceb508e9d933ee9efcacbddcecfed1c2608",
+            "git_dirty": false,
+            "hostname": "leased-build-host",
+            "lean_bench_version": "0.1.0",
+            "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+            "lean_version": "4.37.0-rc2",
+            "os": "linux",
+            "platform_target": "x86_64-unknown-linux-gnu",
+            "timestamp_iso": "2026-12-16T09:35:22Z",
+            "timestamp_unix_ms": 1797413722019
+          }
+        }
+      ]
+    },
+    {
+      "trial": 4,
+      "stages": 2,
+      "arm": "B",
+      "order": "AB",
+      "load": [
+        115.18,
+        136.63,
+        144.09
+      ],
+      "exit_code": 0,
+      "rows": [
+        {
+          "schema_version": 1,
+          "kind": "fixed",
+          "function": "Hex.RealClosure.TowerMeasurements.eager2",
+          "repeat_index": 0,
+          "inner_repeats": 1,
+          "total_nanos": 4020557367,
+          "result_hash": "0xebf6862164078bb3",
+          "status": "ok",
+          "error": null,
+          "alloc_bytes": null,
+          "peak_rss_kb": 89996,
+          "env": {
+            "arch": "x86_64",
+            "cpu_cores": 192,
+            "cpu_model": "AMD EPYC 9R14",
+            "exe_name": "hexrealclosure_tower",
+            "git_commit": "6d9d3ceb508e9d933ee9efcacbddcecfed1c2608",
+            "git_dirty": false,
+            "hostname": "leased-build-host",
+            "lean_bench_version": "0.1.0",
+            "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+            "lean_version": "4.37.0-rc2",
+            "os": "linux",
+            "platform_target": "x86_64-unknown-linux-gnu",
+            "timestamp_iso": "2026-12-16T09:35:36Z",
+            "timestamp_unix_ms": 1797413736665
+          }
+        }
+      ]
+    },
+    {
+      "trial": 5,
+      "stages": 1,
+      "arm": "B",
+      "order": "BA",
+      "load": [
+        115.59,
+        136.03,
+        143.81
+      ],
+      "exit_code": 0,
+      "rows": [
+        {
+          "schema_version": 1,
+          "kind": "fixed",
+          "function": "Hex.RealClosure.TowerMeasurements.eager1",
+          "repeat_index": 0,
+          "inner_repeats": 2,
+          "total_nanos": 717694737,
+          "result_hash": "0x512172fdf52148c0",
+          "status": "ok",
+          "error": null,
+          "alloc_bytes": null,
+          "peak_rss_kb": 90544,
+          "env": {
+            "arch": "x86_64",
+            "cpu_cores": 192,
+            "cpu_model": "AMD EPYC 9R14",
+            "exe_name": "hexrealclosure_tower",
+            "git_commit": "6d9d3ceb508e9d933ee9efcacbddcecfed1c2608",
+            "git_dirty": false,
+            "hostname": "leased-build-host",
+            "lean_bench_version": "0.1.0",
+            "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+            "lean_version": "4.37.0-rc2",
+            "os": "linux",
+            "platform_target": "x86_64-unknown-linux-gnu",
+            "timestamp_iso": "2026-12-16T09:35:44Z",
+            "timestamp_unix_ms": 1797413744905
+          }
+        }
+      ]
+    },
+    {
+      "trial": 5,
+      "stages": 1,
+      "arm": "A",
+      "order": "BA",
+      "load": [
+        115.59,
+        136.03,
+        143.81
+      ],
+      "exit_code": 0,
+      "rows": [
+        {
+          "schema_version": 1,
+          "kind": "fixed",
+          "function": "Hex.RealClosure.TowerMeasurements.clean1",
+          "repeat_index": 0,
+          "inner_repeats": 2,
+          "total_nanos": 762763887,
+          "result_hash": "0x512172fdf52148c0",
+          "status": "ok",
+          "error": null,
+          "alloc_bytes": null,
+          "peak_rss_kb": 90220,
+          "env": {
+            "arch": "x86_64",
+            "cpu_cores": 192,
+            "cpu_model": "AMD EPYC 9R14",
+            "exe_name": "hexrealclosure_tower",
+            "git_commit": "6d9d3ceb508e9d933ee9efcacbddcecfed1c2608",
+            "git_dirty": false,
+            "hostname": "leased-build-host",
+            "lean_bench_version": "0.1.0",
+            "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+            "lean_version": "4.37.0-rc2",
+            "os": "linux",
+            "platform_target": "x86_64-unknown-linux-gnu",
+            "timestamp_iso": "2026-12-16T09:35:46Z",
+            "timestamp_unix_ms": 1797413746627
+          }
+        }
+      ]
+    },
+    {
+      "trial": 5,
+      "stages": 2,
+      "arm": "B",
+      "order": "BA",
+      "load": [
+        116.75,
+        135.93,
+        143.74
+      ],
+      "exit_code": 0,
+      "rows": [
+        {
+          "schema_version": 1,
+          "kind": "fixed",
+          "function": "Hex.RealClosure.TowerMeasurements.eager2",
+          "repeat_index": 0,
+          "inner_repeats": 1,
+          "total_nanos": 4024220598,
+          "result_hash": "0xebf6862164078bb3",
+          "status": "ok",
+          "error": null,
+          "alloc_bytes": null,
+          "peak_rss_kb": 90132,
+          "env": {
+            "arch": "x86_64",
+            "cpu_cores": 192,
+            "cpu_model": "AMD EPYC 9R14",
+            "exe_name": "hexrealclosure_tower",
+            "git_commit": "6d9d3ceb508e9d933ee9efcacbddcecfed1c2608",
+            "git_dirty": false,
+            "hostname": "leased-build-host",
+            "lean_bench_version": "0.1.0",
+            "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+            "lean_version": "4.37.0-rc2",
+            "os": "linux",
+            "platform_target": "x86_64-unknown-linux-gnu",
+            "timestamp_iso": "2026-12-16T09:35:48Z",
+            "timestamp_unix_ms": 1797413748451
+          }
+        }
+      ]
+    },
+    {
+      "trial": 5,
+      "stages": 2,
+      "arm": "A",
+      "order": "BA",
+      "load": [
+        117.17,
+        135.69,
+        143.62
+      ],
+      "exit_code": 0,
+      "rows": [
+        {
+          "schema_version": 1,
+          "kind": "fixed",
+          "function": "Hex.RealClosure.TowerMeasurements.clean2",
+          "repeat_index": 0,
+          "inner_repeats": 1,
+          "total_nanos": 7247204890,
+          "result_hash": "0xebf6862164078bb3",
+          "status": "ok",
+          "error": null,
+          "alloc_bytes": null,
+          "peak_rss_kb": 89904,
+          "env": {
+            "arch": "x86_64",
+            "cpu_cores": 192,
+            "cpu_model": "AMD EPYC 9R14",
+            "exe_name": "hexrealclosure_tower",
+            "git_commit": "6d9d3ceb508e9d933ee9efcacbddcecfed1c2608",
+            "git_dirty": false,
+            "hostname": "leased-build-host",
+            "lean_bench_version": "0.1.0",
+            "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+            "lean_version": "4.37.0-rc2",
+            "os": "linux",
+            "platform_target": "x86_64-unknown-linux-gnu",
+            "timestamp_iso": "2026-12-16T09:35:56Z",
+            "timestamp_unix_ms": 1797413756885
+          }
+        }
+      ]
+    }
+  ],
+  "reruns": "one capture; every completed or failed command retained; no rerun",
+  "commit": "6d9d3ceb508e9d933ee9efcacbddcecfed1c2608",
+  "lean_version": "Lean (version 4.37.0-rc2, x86_64-unknown-linux-gnu, commit 97c12b4b3a30da846df0acb6ea9bedffa21428ea, Release)",
+  "dependency_pins": {
+    "mathlib": "a7bad5ae42e320dcf36ebf887120108d5239c727",
+    "TauCeti": "72c256cf62d0869c61eec2b325b9c445354a8cd0",
+    "\u00ablean-bench\u00bb": "6bec307b3cc9ca2031d044df4a555a851b5884c1",
+    "NautyFFI": "c3aa3d03b4f35bc220b6e5fc262b9138a807bc06",
+    "verso": "822fb5789080d95bd20302e90cea438d1c2af396",
+    "plausible": "10a034bc597af9a00d9a375e525ec4a2cc927a07",
+    "LeanSearchClient": "ea7f49dfb79d83c4be55752d361cac9a90586fb4",
+    "importGraph": "8ed31b1765ebc5b43f2076e6c166c578db04cc12",
+    "proofwidgets": "5ba14dbfd751c6cabd0e00ec7e483dbb058a4d1a",
+    "aesop": "b6c08e4ab3d2e53692e6ff1d59c05756b30633a7",
+    "Qq": "7a1919c71246628c549c802b971212a21af77eb3",
+    "batteries": "9366b6c3c179c5467e413af7137bd07c5e3b573b",
+    "Cli": "ede83ee5d3be8ccd213d851768a67f53536c52b1",
+    "illuminate": "4cd138b97ba9b81a9f297f54c252936827009a84",
+    "MD4Lean": "1651a1ae9f51979811c934203503a2c383c79d3e",
+    "subverso": "afe54f502fc65cbb8a970a5fc76b64d1ca5a4c7e"
+  },
+  "executable_sha256": "6bc02b6b2ed4ffcbf2bb90babd1e6f434fb68397dcf65dedf12a61d05a16f0b7",
+  "oracle_version": "4.15.4",
+  "fingerprints": {
+    "functional-clean-1.stdout": 5846080226368506048,
+    "functional-eager-1.stdout": 5846080226368506048,
+    "functional-clean-2.stdout": 17002924921154145203,
+    "functional-eager-2.stdout": 17002924921154145203
+  },
+  "compare_hashes": {
+    "1": {
+      "clean": "0x512172fdf52148c0",
+      "eager": "0x512172fdf52148c0"
+    },
+    "2": {
+      "clean": "0xebf6862164078bb3",
+      "eager": "0xebf6862164078bb3"
+    }
+  },
+  "full_tower": {
+    "clean": {
+      "censored": true,
+      "completed_stages": [
+        "r0",
+        "r1"
+      ]
+    },
+    "eager": {
+      "censored": true,
+      "completed_stages": [
+        "r0",
+        "r1"
+      ]
+    }
+  },
+  "finished_utc": "2026-12-16T10:06:12.681234+00:00",
+  "artifacts": {
+    "0.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "0.stdout": "927bfc864d6fb46b1d2ecad5c950db67fce49e2dd6946064872ee0ed52ea8e8a",
+    "1.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "1.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "2.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "2.stdout": "ec4081d6960ed7c1abbfcba63a5756a979c77fce2c663e8bc6c9cf9f9f72c902",
+    "3.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "3.stdout": "8ced11abd5e3d49efbe2f129359676585ca6efdcf3942e3da23d3e15458bf0e4",
+    "38.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "38.stdout": "927bfc864d6fb46b1d2ecad5c950db67fce49e2dd6946064872ee0ed52ea8e8a",
+    "39.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "39.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "4.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "4.stdout": "ef90be15bf417dfaad344efd0dd5493e2724e60e9b1c25e057b9ca9561d5bac2",
+    "compare-1.json": "d271741928df5bef6fec7ae03be209171f05fb604340dbedb09149459d030184",
+    "compare-1.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "compare-1.stdout": "257d84c122d64adc900d22805edb0a7160e6e89df8386e39ed0c4f492cdb7e4b",
+    "compare-2.json": "1e6507d005ad5c2679a298b1173e8c5728c94db3915df87c63136642b0594dce",
+    "compare-2.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "compare-2.stdout": "5725537c12676ca3aaa9eaa5e852ab6f0c7cb3e919e939b116791c1eb717e42c",
+    "full-clean.stderr": "012eb1c1328d2d1cfe9b16d67e8c27e5ee32133e37367b981441e00a16250fd0",
+    "full-clean.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "full-eager.stderr": "58f5e9b5bed81c2f072a07f824b3dab2868705dec503336cb237ea99518bf1e7",
+    "full-eager.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "functional-clean-1.stderr": "c78cadb2fc9364f87fb4c454dd39b31f2c979b1ae9452c1ed8fed2067e9e781c",
+    "functional-clean-1.stdout": "fb966986e17946e5250c9be9b9663a2f7d1e4cf88e25a907deb189b0d0ab79dd",
+    "functional-clean-2.stderr": "ae34b48bc9cb65f38481fe89f6008b121613417322aea6579305dc829758d421",
+    "functional-clean-2.stdout": "9be1e3cc72bdc976210e9eb75171f4864035d5c52490208b8e1bcc8a3121b0e1",
+    "functional-eager-1.stderr": "ef765738d511969a22bffc05d33932bc24b69617641344e3d825cb67b2435732",
+    "functional-eager-1.stdout": "189da331e3d3be9d506b9a7985c68b3cf213a2bd445a53ff43f22ce855ed6c79",
+    "functional-eager-2.stderr": "a06040a8d549dcf865d343bb35d4ff9670ca1625cd5f589271d4921eacb895a3",
+    "functional-eager-2.stdout": "29ad60dbaee9b3aa2b896c465098c58f7abefe167404e4531e008cf28f336d68",
+    "hexrealclosure_tower": "6bc02b6b2ed4ffcbf2bb90babd1e6f434fb68397dcf65dedf12a61d05a16f0b7",
+    "oracle-prefix.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "oracle-prefix.stdout": "df8e320bd573198c30e3c97de9da5c637bf9fc990ac7ad5e0b53c8d4aadeebeb",
+    "trial0-clean1.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trial0-clean1.stdout": "e765a61bb319d5367e948ffc540c2d9e902cfefb2c2fe609d7727cf3f8406b4b",
+    "trial0-clean2.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trial0-clean2.stdout": "d586e108a06df1d74de15fb97077462c679049b6e54d2d4e76b0828906f49598",
+    "trial0-eager1.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trial0-eager1.stdout": "72670eb0ee41c9886454b017c19884fa7f3f6b0003aaa28582dcd6c0ec594b35",
+    "trial0-eager2.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trial0-eager2.stdout": "1554b49b9055a5e054af82a9481ef016a700e180cb97520472b4a7b31a2f8630",
+    "trial1-clean1.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trial1-clean1.stdout": "9c9cad64a6a7530e36ec61f27150787d9787b20ff8c37fdedec44050ba765281",
+    "trial1-clean2.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trial1-clean2.stdout": "1e316cdc4337e6a5646c4bc2253ef9b3bd919d78017f0f6a40891e7d81f0dd5e",
+    "trial1-eager1.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trial1-eager1.stdout": "24cfe2b80a15f4147c0d4d666a70292b947da8b48c46f92a6ca8f2df9cff8036",
+    "trial1-eager2.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trial1-eager2.stdout": "9b00f337df46a692ed6b4f7ec9a1faf1fb4404eb5d9cf895388c82f610db9f7e",
+    "trial2-clean1.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trial2-clean1.stdout": "cc4d737712729e62c62f306ed290806befe417f98c07f7aa7ba75398b8a83d0e",
+    "trial2-clean2.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trial2-clean2.stdout": "bf2eaa4f3e9c564aa933beffefa98b6036cffc3976c175600525c2342f61df96",
+    "trial2-eager1.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trial2-eager1.stdout": "9706ebb74860f10990cc8db8d06a521a1bf97c2b7579e0e419e6c3c4000751ff",
+    "trial2-eager2.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trial2-eager2.stdout": "f7ce40e6852b725e43d23caeb4abb7c44682aacd4689293e0f453ac1f345fdb2",
+    "trial3-clean1.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trial3-clean1.stdout": "4811a807722601867b6a9dd292a832b5ce6366492b6e212646f86a480310a960",
+    "trial3-clean2.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trial3-clean2.stdout": "7de4a985133f3884ea23cf7a8ddbe87ad78b085bea19ae10a9ded69be517f1c8",
+    "trial3-eager1.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trial3-eager1.stdout": "f95daf7a6e7f36e8bd82b5fe405e7e87cbf3e40092305e38f26706d5f9b76d50",
+    "trial3-eager2.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trial3-eager2.stdout": "776b18ec489885f824e2b105ba1bf16c69527d86e64a78dff677964abb62b519",
+    "trial4-clean1.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trial4-clean1.stdout": "d2b6a6b2c2583eb1d3377bc11b535cc66b6e91dc7345750443bfb05fb635618f",
+    "trial4-clean2.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trial4-clean2.stdout": "13728b511769c6b6f7e0180bc8b1b38c42f7962001fb0417cf376981a6a7eef1",
+    "trial4-eager1.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trial4-eager1.stdout": "79d07e060f5c4f45626b3544dec171eaaf9538234ac007bb54c6bf929fbd2fdb",
+    "trial4-eager2.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trial4-eager2.stdout": "cf9f0420a6ec863f5c003f1de2343f3678bef8787e14492e33c1546a641d1f19",
+    "trial5-clean1.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trial5-clean1.stdout": "d1c6a17a826dbd7f04edec06cb3bf6ee6d245c6477de62a5d935327345c41d7a",
+    "trial5-clean2.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trial5-clean2.stdout": "037a37ea008d12f6b93647c46d55a9fc8f938fda440f075d920caa4159c632ef",
+    "trial5-eager1.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trial5-eager1.stdout": "4b1d9aca83d0cb7dcf63dd5d83fc82fedd6f451ef8cfe829f0a4960580944956",
+    "trial5-eager2.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trial5-eager2.stdout": "177f3f358573c861efc3c8d5690208338e426d38dbb25734cb3f553fbed972b2"
+  }
+}

@@ -16,6 +16,12 @@ public import Lean.Data.Json.FromToJson.Basic
 
 public section
 
+/-!
+Emitter for the `real_closure_deflation` oracle (`hexrealclosure_deflation_conformance`):
+deflation, splitting, frontier and bound-search results over the rationals and infinitesimal
+stages.
+-/
+
 open Hex Hex.RealClosure
 
 private def fraction (f : RationalFn Rat) : Lean.Json :=
@@ -72,20 +78,32 @@ private def emitSplit {E : Type} [Zero E] [DecidableEq E] [One E]
 private def emitRatSplit := emitSplit (E := Rat) (depth := 0)
   (encode := fun a => .str (toString a)) (sign := Sturm.orderSign)
 
+/-- The frontier's head, the head of its shared derivative chain, its cells
+and emitted points, with `order` recording the position of each in the
+frontier's item list. -/
+private def frontierJson {E : Type} [Zero E] [DecidableEq E] [One E]
+    [Add E] [Sub E] [Mul E] [Neg E] [NatCast E] [Inv E]
+    {sign : E → Int} (encode : E → Lean.Json) (frontier : Bisection.Frontier sign) : Lean.Json :=
+  Lean.Json.mkObj [
+    ("active", .arr (frontier.head.toArray.map encode)),
+    ("chain", .arr (frontier.chain.head.toArray.map encode)),
+    ("removed", .arr (frontier.removed.toArray.map encode)),
+    ("nodes", Lean.toJson frontier.nodes),
+    ("cells", .arr (frontier.cells.toArray.map fun cell => Lean.Json.mkObj [
+      ("lower", endpoint encode (.finite cell.lower)),
+      ("upper", endpoint encode (.finite cell.upper)),
+      ("count", Lean.toJson cell.count)])),
+    ("order", .arr (frontier.items.toArray.map fun
+      | .cell _ => .str "cell"
+      | .point _ => .str "point"))]
+
 private def emitFrontier {E : Type} [Zero E] [DecidableEq E] [One E]
     [Add E] [Sub E] [Mul E] [Neg E] [NatCast E] [Inv E]
     (name : String) (depth : Nat) (encode : E → Lean.Json) (sign : E → Int)
     (p : DensePoly E) (lower upper : E) : IO Unit := do
   let initial := Bisection.Frontier.prepare? sign p lower upper
   let result := initial.bind fun frontier => frontier.refine?
-  let payload := result.map fun frontier => Lean.Json.mkObj [
-    ("active", .arr (frontier.head.toArray.map encode)),
-    ("removed", .arr (frontier.removed.toArray.map encode)),
-    ("nodes", Lean.toJson frontier.nodes),
-    ("cells", .arr (frontier.cells.toArray.map fun cell => Lean.Json.mkObj [
-      ("head", .arr (cell.domain.head.toArray.map encode)),
-      ("lower", endpoint encode cell.domain.lower), ("upper", endpoint encode cell.domain.upper),
-      ("count", Lean.toJson cell.count)]))]
+  let payload := result.map (frontierJson encode)
   IO.println (Lean.Json.mkObj [
     ("kind", .str "frontier"), ("name", .str name), ("depth", Lean.toJson depth),
     ("coefficients", .arr (p.toArray.map encode)), ("lower", encode lower), ("upper", encode upper),
@@ -107,14 +125,7 @@ private def emitSearch {E : Type} [Zero E] [DecidableEq E] [One E]
       ("count", Lean.toJson (Sturm.queryPrepared whole.domain 1))]
     | .bounded bound frontier => Lean.Json.mkObj [
       ("route", .str "bounded"), ("bound", encode bound.value),
-      ("frontier", Lean.Json.mkObj [
-        ("active", .arr (frontier.head.toArray.map encode)),
-        ("removed", .arr (frontier.removed.toArray.map encode)),
-        ("nodes", Lean.toJson frontier.nodes),
-        ("cells", .arr (frontier.cells.toArray.map fun cell => Lean.Json.mkObj [
-          ("head", .arr (cell.domain.head.toArray.map encode)),
-          ("lower", endpoint encode cell.domain.lower), ("upper", endpoint encode cell.domain.upper),
-          ("count", Lean.toJson cell.count)]))])]
+      ("frontier", frontierJson encode frontier)]
   IO.println (Lean.Json.mkObj [
     ("kind", .str "dispatch"), ("name", .str name), ("depth", Lean.toJson depth),
     ("coefficients", .arr (p.toArray.map encode)), ("result", payload.getD .null)]).compress
@@ -186,7 +197,7 @@ def main : IO Unit := do
   emitSplit "split nested root endpoint" 2 nestedFraction sign₂ nested delta 1
 
   let pending := linearFactor (-3 : Rat) * linearFactor 1 * linearFactor 2 * linearFactor 3
-  emitRatFrontier "frontier reprepare count-one cell" (DensePoly.scale 3 pending) (-4) 4
+  emitRatFrontier "frontier transport count-one cell" (DensePoly.scale 3 pending) (-4) 4
   emitRatFrontier "frontier negative scalar" (DensePoly.scale (-3) pending) (-4) 4
   emitRatFrontier "frontier fractional scalar" (DensePoly.scale (1 / 2) pending) (-4) 4
   emitRatFrontier "frontier cubic both sides" cubic (-2) 4
@@ -204,7 +215,7 @@ def main : IO Unit := do
   emitFrontier "frontier root cut before exhausted fallback" 1 fraction sign₁
     (linearFactor (0 : RationalFn Rat) * close) (-1) 1
 
-  emitRatFrontier "frontier reprepare multi-root pending cell"
+  emitRatFrontier "frontier transport multi-root pending cell"
     (linearFactor (-3 : Rat) * linearFactor (-2) * linearFactor (-1) *
       linearFactor 1 * linearFactor 2 * linearFactor 3) (-4) 4
 
@@ -212,16 +223,25 @@ def main : IO Unit := do
   emitRatSearch "dispatch bounded nonmonic" (DensePoly.scale 3 dispatchCubic)
   emitRatSearch "dispatch bounded negative scalar" (DensePoly.scale (-3) dispatchCubic)
   emitRatSearch "dispatch bounded fractional scalar" (DensePoly.scale (1 / 2) dispatchCubic)
-  emitRatSearch "dispatch whole rational root" (linearFactor (1000 : Rat))
+  emitRatSearch "dispatch height rational root" (linearFactor (1000 : Rat))
+  emitRatSearch "dispatch whole rational root" (DensePoly.ofCoeffs #[-1 / 2, (1 / 1000 : Rat)])
   emitRatSearch "dispatch constant" (DensePoly.C 3)
   emitRatSearch "dispatch zero rejected" 0
   emitRatSearch "dispatch repeated root rejected" (linearFactor (1 : Rat) * linearFactor 1)
   emitSearch "dispatch bounded close infinitesimals" 1 fraction sign₁ close
-  emitSearch "dispatch whole inverse infinitesimal" 1 fraction sign₁ (linearFactor epsilon⁻¹)
-  emitSearch "dispatch whole inverse second infinitesimal" 2 nestedFraction sign₂ (linearFactor delta⁻¹)
+  emitSearch "dispatch height inverse infinitesimal" 1 fraction sign₁ (linearFactor epsilon⁻¹)
+  emitSearch "dispatch height inverse second infinitesimal" 2 nestedFraction sign₂
+    (linearFactor delta⁻¹)
+  emitSearch "dispatch whole infinitesimal leading coefficient" 1 fraction sign₁
+    (DensePoly.ofCoeffs #[-1, epsilon])
+  emitSearch "dispatch whole second infinitesimal leading coefficient" 2 nestedFraction sign₂
+    (DensePoly.ofCoeffs #[-1, delta])
 
-  emitRatSearch "dispatch whole negative scalar" (DensePoly.scale (-3) (linearFactor (1000 : Rat)))
-  emitRatSearch "dispatch whole root-free" (DensePoly.ofCoeffs #[1000000, 0, (1 : Rat)])
+  emitRatSearch "dispatch height negative scalar" (DensePoly.scale (-3) (linearFactor (1000 : Rat)))
+  emitRatSearch "dispatch height root-free" (DensePoly.ofCoeffs #[1000000, 0, (1 : Rat)])
+  emitRatSearch "dispatch whole negative scalar"
+    (DensePoly.scale (-1 / 2000) (linearFactor (1000 : Rat)))
+  emitRatSearch "dispatch whole root-free" (DensePoly.ofCoeffs #[1, 0, (1 / 1000000 : Rat)])
   emitRatSearch "dispatch whole repeated root rejected" (linearFactor (1000 : Rat) * linearFactor 1000)
   emitZeroRat "extract zero polynomial" 0
   emitZeroRat "extract positive constant" (DensePoly.C 3)

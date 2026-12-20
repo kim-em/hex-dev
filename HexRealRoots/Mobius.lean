@@ -53,7 +53,7 @@ common exponent `s = max(0, kₐ, k_b)` and the integer numerators `α = a·2^s`
 Because `s ≥ kₐ, k_b` the two scalings `2^{s-kₐ}`, `2^{s-k_b}` are genuine
 integers, and because `a < b` the result satisfies `α < β`. Returns
 `(α, β, s)`. -/
-private def mobiusEndpoints (I : DyadicInterval) : Int × Int × Nat :=
+def mobiusEndpoints (I : DyadicInterval) : Int × Int × Nat :=
   let (na, ka) := dyadicNumExp I.lower
   let (nb, kb) := dyadicNumExp I.upper
   let sInt := max 0 (max ka kb)

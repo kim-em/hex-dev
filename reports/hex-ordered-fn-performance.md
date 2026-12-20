@@ -7,7 +7,7 @@ API review and conformance are recorded separately from these runtime results.
 The current library-local performance requirements are satisfied by the
 measurements below. Historical inconclusive runs remain recorded with their
 original verdicts. Algebraic tower integration measurements belong to
-[hex-real-closure](../SPEC/Libraries/hex-real-closure.md#conformance-and-phase-4-evidence)
+[hex-real-closure](../HexRealClosure/SPEC/hex-real-closure.md#conformance-and-phase-4-evidence)
 and [#10378](https://github.com/kim-em/hex-dev/issues/10378).
 
 ## Bench targets
@@ -81,7 +81,7 @@ historical quadratic or quartic measurements as passing results.
 
 Inherited fraction arithmetic uses HexRationalFn's informational
 [FLINT comparison and ratios](hex-rational-fn-performance.md#comparator-ratios).
-The [SPEC's comparator coverage](../SPEC/Libraries/hex-ordered-fn.md#comparator-coverage)
+The [SPEC's comparator coverage](../HexOrderedFn/SPEC/hex-ordered-fn.md#comparator-coverage)
 classifies this reuse as `structural-layer`. Z3 RCF supplies the informational
 comparison of subtraction followed by sign described below. It has no
 caller-approximation entry point for the real-search targets. No external
@@ -605,7 +605,7 @@ profile at n=8192 and does not justify reusing its quadratic limb-cost model.
 Filtering retains 5762 samples over 4111 operation regions (5.775 s), with
 1.201 ms alignment residual and a passing ±5 ms sensitivity check. All raw
 perf/imported/filtered data, sidecars, and symbol tables are retained at
-`/home/kim/bench-results/issue-10376-scalar-profile`; the committed context and
+`~/bench-results/issue-10376-scalar-profile`; the committed context and
 summary identify the commands and source. Both measurements and the profile
 use source `6b751bcaad0c7a4cc88c5cd5196e8f86827eb3af`. Each context records
 matching executable hashes before and after execution. Host load is retained

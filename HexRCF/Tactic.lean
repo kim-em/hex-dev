@@ -8,6 +8,7 @@ module
 
 public import HexRCF.Reify
 public meta import HexRCF.DecisionCheck
+public meta import HexRCF.Tick
 
 public section
 
@@ -74,17 +75,67 @@ private meta opaque evalHandler (name : Name) : MetaM Handler
 private meta def ordinaryAxiom (name : Name) : Bool :=
   [``propext, ``Classical.choice, ``Quot.sound].contains name
 
+/-- Local declarations whose whole dependency closure passed `checkAxioms`.
+The state lives in the environment, so a rolled-back declaration takes its
+entry with it and a name added again later is checked again. -/
+private meta initialize admittedExt : EnvExtension NameSet ←
+  registerEnvExtension (pure {}) (asyncMode := .local)
+
+/-- Visit each local dependency once within one admission check. Imported
+closures use Lean's authoritative module inventories, including hidden bodies.
+Local declarations admitted by an earlier check in this environment are not
+visited again. -/
+private meta partial def checkConstant (handler : Name) (environment : Environment)
+    (root current : Name) : StateRefT NameSet MetaM Unit := do
+  let seen : NameSet ← get
+  if seen.contains current || (admittedExt.getState environment).contains current then return
+  modify fun (seen : NameSet) => seen.insert current
+  if (environment.getModuleIdxFor? current).isSome then
+    for dependency in ← collectAxioms current do
+      unless ordinaryAxiom dependency do
+        throwError "rcf: handler {handler} proposed a proof using forbidden axiom {dependency} (through {root})"
+    return
+  let visit (expression : Expr) := expression.getUsedConstants.forM fun dependency =>
+    checkConstant handler environment root dependency
+  match environment.checked.get.find? current with
+  | some (.axiomInfo info) =>
+      unless ordinaryAxiom current do
+        throwError "rcf: handler {handler} proposed a proof using forbidden axiom {current} (through {root})"
+      visit info.type
+  | some (.defnInfo info) => visit info.type; visit info.value
+  | some (.thmInfo info) => visit info.type; visit info.value
+  | some (.opaqueInfo info) => visit info.type; visit info.value
+  | some (.quotInfo _) => pure ()
+  | some (.ctorInfo info) => visit info.type
+  | some (.recInfo info) => visit info.type
+  | some (.inductInfo info) =>
+      visit info.type
+      info.ctors.forM (checkConstant handler environment root)
+  | none => pure ()
+
 /-- Optional solvers may depend only on Lean's standard logical axioms.
 Imported dependency inventories also cover theorem bodies hidden by modules. -/
 meta def checkAxioms (name : Name) (proof : Expr) : MetaM Unit := do
-  let proof ← instantiateMVars proof
-  -- Universe metavariables do not hide declarations in an inventory probe.
-  -- Expression metavariables can hide arbitrary proof dependencies.
-  if proof.hasExprMVar then throwError "rcf: handler {name} returned an unresolved proof"
-  for constant in proof.getUsedConstants do
-    for dependency in ← collectAxioms constant do
-      unless ordinaryAxiom dependency do
-        throwError "rcf: handler {name} proposed a proof using forbidden axiom {dependency} (through {constant})"
+  profileitM Exception "rcf axiom dependency check" (← getOptions) do
+    let proof ← instantiateMVars proof
+    -- Universe metavariables do not hide declarations in an inventory probe.
+    -- Expression metavariables can hide arbitrary proof dependencies.
+    if proof.hasExprMVar then throwError "rcf: handler {name} returned an unresolved proof"
+    let environment ← getEnv
+    let ((), seen) ← (proof.getUsedConstants.forM fun constant =>
+      checkConstant name environment constant constant).run ({} : NameSet)
+    -- Admit only after the whole check succeeds: a visit that reached a
+    -- declaration still in progress is clean only once that one is. A walk
+    -- that met an absent name admits nothing, since a declaration added under
+    -- that name later is part of every visited closure that reached it.
+    let isLocal (constant : Name) := (environment.getModuleIdxFor? constant).isNone
+    let admitted := admittedExt.getState environment
+    unless seen.any fun constant => isLocal constant && (environment.checked.get.find? constant).isNone do
+      let fresh := seen.foldl (init := #[]) fun fresh constant =>
+        if isLocal constant && !admitted.contains constant then fresh.push constant else fresh
+      -- Changing the environment resets Lean's caches; do it only to add entries.
+      unless fresh.isEmpty do
+        modifyEnv (admittedExt.setState · (fresh.foldl NameSet.insert admitted))
 
 /-- Screen closed expression data before native evaluation or proof acceptance.
 Local hypotheses remain permitted; unresolved and nonstandard dependencies do not. -/
@@ -92,7 +143,9 @@ meta def checkExpr (name : Name) (expression : Expr) : MetaM Expr := do
   let expression ← instantiateMVars expression
   if expression.hasMVar then throwError "rcf: {name} contains unresolved metavariables"
   checkAxioms name expression
-  if (← getEnv).hasUnsafe expression then
+  let usesUnsafe ← profileitM Exception "rcf unsafe dependency check" (← getOptions) do
+    pure ((← getEnv).hasUnsafe expression)
+  if usesUnsafe then
     throwError "rcf: {name} uses an unsafe declaration"
   return expression
 
@@ -110,7 +163,9 @@ meta def checkProof (name : Name) (target proof : Expr)
   unless agrees do
     throwError "rcf: handler {name} proposed a proof of a different goal"
   checkAxioms name proof
-  if (← getEnv).hasUnsafe proof then
+  let usesUnsafe ← profileitM Exception "rcf unsafe dependency check" (← getOptions) do
+    pure ((← getEnv).hasUnsafe proof)
+  if usesUnsafe then
     throwError "rcf: handler {name} proposed a proof using an unsafe declaration"
   let proof ← profileitM Exception (category ++ " candidate check") (← getOptions) do
     withOptions (fun opts => debug.skipKernelTC.set (Elab.async.set opts false) false) do
@@ -162,19 +217,23 @@ private meta def relevantCell (sentence : Sentence) (data : CellsCert)
 /-- Locate the first checked universal counterexample cell. -/
 private meta def failingCell? (sentence : Sentence) (data : CellsCert) :
     Option (Cell data.isolations.intervals.size) :=
+  let commonPolys := dedupPolys sentence.polys
+  let formulaPolys := dedupPolys sentence.formula.polys
   (Cell.all data.isolations.intervals.size).find? fun cell =>
     relevantCell sentence data cell &&
-      data.signs.evalCell? sentence data.isolations cell == some false
+      data.signs.evalCellWith? commonPolys formulaPolys sentence data.isolations cell ==
+        some false
 
-/-- Render the exact sample or isolating interval attached to a cell. -/
+/-- Render the sample or isolating interval attached to a cell (`renderRat`). -/
 private meta def describeCell (data : CellsCert)
     (cell : Cell data.isolations.intervals.size) : MessageData :=
   match cell with
   | .open cut =>
-      m!"open cell at dyadic sample {data.isolations.openPoint cut |>.toRat}"
+      m!"open cell at dyadic sample {renderRat (data.isolations.openPoint cut |>.toRat)}"
   | .root i =>
       let interval := data.isolations.intervals[i]
-      m!"root cell isolated in ({interval.lower.toRat}, {interval.upper.toRat}]"
+      m!"root cell isolated in ({renderRat interval.lower.toRat}, \
+        {renderRat interval.upper.toRat}]"
 
 /-- Diagnostic for a checked false verdict. False results never enter the
 proof-producing path. -/
@@ -199,21 +258,26 @@ private meta def falseMessage (sentence : Sentence)
 selects evidence, while `Certificate.check` and `check_sound` are the only
 certificate trust boundary. -/
 private meta def proveRational (target : Expr) (reflected : Reify.SentenceResult) : MetaM Expr := do
-  let sentence ← Reify.sentenceExpr reflected.sentence
-  unless ← isDefEq sentence reflected.expr do
-    throwError "rcf: internal runtime/literal sentence mismatch"
-  let some result := build? reflected.sentence
+  -- The reifier's own literal, not a rebuild by `sentenceExpr`: a parsed atom
+  -- keeps the `ofCoeffs` form `rcf_ring` needs, so a rebuilt sentence would
+  -- differ there, and checking the two defeq unfolds the trimming in Meta, past
+  -- the default `maxRecDepth` from degree 40. The check below is syntactic.
+  let sentence := reflected.expr
+  unless ← Reify.sentenceMatches reflected.sentence sentence do
+    throwError "rcf: internal reification mismatch"
+  let tick ← Reify.tickEIO
+  let some result ← (build?EIO tick reflected.sentence : EIO Exception _)
     | throwError "rcf: certificate construction failed"
+  -- `verdict` comes from the builder's `Certificate.replay?` call on
+  -- `certificate`; the kernel check below is the only trust boundary.
   unless result.verdict do
     throwError (falseMessage reflected.sentence result.certificate)
-  unless result.certificate.check reflected.sentence do
-    throwError "rcf: internal error: a true builder verdict failed replay"
   let certificate ← Reify.certificateExpr result.certificate
-  let check ← mkAppM ``Certificate.check #[sentence, certificate]
-  let checkType ← mkAppM ``Eq #[check, mkConst ``Bool.true]
-  let checked ← mkDecideProof checkType
-  let sound ← mkAppM ``check_sound
-    #[sentence, certificate, checked]
+  -- The kernel evaluates `Certificate.check sentence certificate` when it
+  -- checks `Eq.refl true` against `check … = true`. Assigning
+  -- `Lean.reflBoolTrue` directly avoids the `Decidable` wrapper of
+  -- `mkDecideProof` (reports/hexrcf-kernel-replay.md).
+  let sound := mkApp3 (mkConst ``check_sound) sentence certificate reflBoolTrue
   let proof ← mkAppM ``Iff.mp #[reflected.proof, sound]
   unless ← isDefEq (← inferType proof) target do
     throwError "rcf: internal final proof mismatch"
@@ -224,9 +288,7 @@ syntax and unsuccessful proof attempts restore the metavariable state. -/
 meta def proveRationalGoal (target : Expr) : MetaM Expr := do
   let saved ← saveState
   let (proof, _) ← tryFinally' (do
-    match ← (Reify.recognizeSentence target).run with
-    | .ok reflected => proveRational target reflected
-    | .error reason => throwError reason.message)
+    proveRational target (← Reify.reifySentence target))
     (fun result => unless result.isSome do saved.restore)
   return proof
 

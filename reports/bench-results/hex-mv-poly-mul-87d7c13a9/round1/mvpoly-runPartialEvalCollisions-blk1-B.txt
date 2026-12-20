@@ -1,0 +1,33 @@
+Hex.MvPolyBench.runPartialEvalCollisions    expected complexity: n    [warm cache]
+  env: lean=4.35.0, os=linux, arch=x86_64, commit=6a7c5e5-dirty, 2026-12-12T07:25:51Z, host=dev-desktop
+  param  per-call    repeats  C
+     64   25.394 µs  ×2^13    C=391.920 [trial 1/3] †
+    128   52.108 µs  ×2^12    C=407.094 [trial 1/3]
+    256  113.985 µs  ×2^10    C=445.256 [trial 1/3]
+    512  263.289 µs  ×2^9     C=514.237 [trial 1/3]
+    768  454.118 µs  ×2^8     C=604.584 [trial 1/3]
+  1_024  673.413 µs  ×2^8     C=662.888 [trial 1/3]
+     64   24.988 µs  ×2^13    C=391.920 [trial 2/3] †
+    128   52.590 µs  ×2^12    C=407.094 [trial 2/3]
+    256  114.160 µs  ×2^10    C=445.256 [trial 2/3]
+    512  260.915 µs  ×2^9     C=514.237 [trial 2/3]
+    768  468.104 µs  ×2^8     C=604.584 [trial 2/3]
+  1_024  678.797 µs  ×2^8     C=662.888 [trial 2/3]
+     64   25.082 µs  ×2^13    C=391.920 [trial 3/3] †
+    128   51.742 µs  ×2^12    C=407.094 [trial 3/3]
+    256  112.967 µs  ×2^10    C=445.256 [trial 3/3]
+    512  274.181 µs  ×2^9     C=514.237 [trial 3/3]
+    768  464.320 µs  ×2^8     C=604.584 [trial 3/3]
+  1_024  696.207 µs  ×2^8     C=662.888 [trial 3/3]
+  verdict: inconclusive (cMin=407.094, cMax=662.888, β=+0.236, looks slower than declared by ~n^0.236)
+  per-spawn floor (harness self-measurement): 31.829 ms
+  peak RSS: 66_032 kB..67_092 kB (across 18 ok row(s))
+  trial summaries (3 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       64  3/3      25.082 µs   24.988 µs   25.394 µs  1.621%
+      128  3/3      52.108 µs   51.742 µs   52.590 µs  1.628%
+      256  3/3     113.985 µs  112.967 µs  114.160 µs  1.046%
+      512  3/3     263.289 µs  260.915 µs  274.181 µs  5.038%
+      768  3/3     464.320 µs  454.118 µs  468.104 µs  3.012%
+    1_024  3/3     678.797 µs  673.413 µs  696.207 µs  3.358%
+exported to /tmp/mvpbench/out/mvpoly-runPartialEvalCollisions-blk1-B.json

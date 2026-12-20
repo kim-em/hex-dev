@@ -3,15 +3,11 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-module
-
-public import HexRCF.RealCoefficients.RootQuote
-public import HexRCF.RealCoefficients.Replay
-public import HexRCF.CellReplay.Algebraic.Inputs
-public import HexRCF.CellReplay.Algebraic.Records
-public import HexRCF.RealCoefficients.RationalQuote
-
-public section
+import HexRealCoefficients.RootQuote
+import HexRealCoefficients.Replay
+import HexRCF.CellReplay.Algebraic.Inputs
+import HexRCF.CellReplay.Algebraic.Records
+import HexRealCoefficients.RationalQuote
 open Lean Meta Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
 namespace Hex.RCF.RootTableQuoteTests
 set_option maxHeartbeats 12000000
@@ -35,5 +31,5 @@ run_meta do
     let .error (.providerFailure (.invalidProviderEvidence ..) _) ←
         RootQuote.quote (mkConst ``badLiteral)
       | throwError "structured-error failure reader was accepted"
-    logInfo m!"structured-error reader checked; proofNodes={result.usage.proofNodes}"
+    logInfo m!"structured-error reader checked"
 end Hex.RCF.RootTableQuoteTests

@@ -12,6 +12,21 @@ public import HexRealClosure.TowerReuse
 
 public section
 
+/-!
+# Inclusion caches for rebuilding towers in a shared target
+
+An `InclusionCache target` stores tower contexts with their `Inclusion`s into `target` and a list
+of candidate generator values. `InclusionCache.insert`, `extend` and `append` maintain it, and
+`InclusionCache.find?` looks a source context up by decidable context equality.
+`InclusionCache.findRoot?` searches for an existing value satisfying a descriptor's root
+constraints, trying the root of a linear head and then cached generators and their negatives, and
+`Inclusion.reuseRoot` uses such a value as the generator of a source root level.
+`Suffix.prefixes` records the inclusions of every predecessor of a suffix.
+`InclusionCache.rebuild?` rebuilds a source suffix over the target, reusing cached contexts and
+matching roots before adjoining a further level, producing a `CacheResult`; the `rebuild?_hit`,
+`rebuild?_reuse`, `rebuild?_miss` and `rebuild?_cached` theorems describe each case.
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry}

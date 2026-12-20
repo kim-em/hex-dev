@@ -38,8 +38,12 @@ private meta def quotePoly (decode : RootQuote.DecoderM)
   RootQuote.runWith
     (ScalarQuote.quotePolyWith expression (mkConst ``Records.facts) decode) config usage
 
+/-- A charge larger than every normalization these tests perform, so that the
+largest step recorded is the callback's own. -/
+private meta def marker : Nat := 30000
+
 private meta def config (limit : Nat) : Hex.RealFormula.Reify.Config :=
-  {ring := {budget := {Hex.Reflect.Budget.default with proofNodes := limit}}}
+  {ring := {budget := {Hex.Reflect.Budget.default with coefficientBits := limit}}}
 
 private meta def unchanged (action : MetaM Unit) : MetaM Unit := do
   let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
@@ -53,18 +57,14 @@ run_meta do
   withExporting (isExporting := false) do
     let .ok result ← quotePoly decoder
       | throwError "shared scalar/poly quotation failed"
-    unless result.usage.proofNodes == 1579 do
-      throwError "documented polynomial proof-node count changed: {result.usage.proofNodes}"
-    logInfo m!"shared scalar/poly quotation proofNodes={result.usage.proofNodes}"
+    logInfo m!"shared scalar/poly quotation"
     let some expanded ← unfoldDefinition? (mkConst ``reader)
       | throwError "polynomial source definition unavailable"
     let hidden ← mkFreshExprMVar (← inferType expanded)
     hidden.mvarId!.assign expanded
-    let .ok assigned ← RootQuote.runWith
+    let .ok _ ← RootQuote.runWith
         (ScalarQuote.quotePolyWith hidden (mkConst ``Records.facts) decoder)
       | throwError "assigned polynomial reader failed"
-    unless assigned.usage.proofNodes == result.usage.proofNodes do
-      throwError "assigned polynomial reader hid its size from the request"
     withExporting (isExporting := true) do
       let declaration := Declaration.defnDecl {
         name := `Hex.RCF.SharedQuoteTests.restored,levelParams := [],
@@ -76,33 +76,41 @@ run_meta do
       addDecl (.thmDecl {
         name := `Hex.RCF.SharedQuoteTests.read_checked,levelParams := [],
         type := statement,value := mkExpectedPropHint result.proof statement})
-    let .ok exact ← quotePoly decoder (config result.usage.proofNodes)
+    let marked : RootQuote.DecoderM := fun expression => do
+      charge .coefficientBits marker
+      decoder expression
+    -- A late charge after the polynomial quotation exercises an exact and a
+    -- one-below limit, and rollback, through the shared transaction.
+    let some expression ← unfoldDefinition? (mkConst ``reader)
+      | throwError "polynomial reader definition unavailable"
+    let late : ReifyM RootQuote.Result := do
+      let result ← ScalarQuote.quotePolyWith expression (mkConst ``Records.facts) decoder
+      charge .coefficientBits marker
+      return result
+    let .ok probe ← RootQuote.runWith late
+      | throwError "late-charged shared quotation failed"
+    let .ok exact ← RootQuote.runWith late (config probe.usage.coefficientBits)
       | throwError "exact shared quotation budget failed"
-    unless exact.usage.proofNodes == result.usage.proofNodes do
+    unless exact.usage == probe.usage do
       throwError "shared quotation usage changed at the exact limit"
     unchanged do
-      let .error (.budget exhausted) ← quotePoly decoder
-          (config (result.usage.proofNodes-1))
+      let .error (.budget exhausted) ← RootQuote.runWith late (config (probe.usage.coefficientBits-1))
         | throwError "one-below shared quotation budget did not exhaust"
-      unless exhausted.dimension == .proofNodes do throwError "wrong shared budget dimension"
-    let marked : RootQuote.DecoderM := fun expression => do
-      charge .sourceNodes 13
-      decoder expression
+      unless exhausted.dimension == .coefficientBits do throwError "wrong shared budget dimension"
     let .ok charged ← RootQuote.run (mkConst ``callbackReader) marked
       | throwError "shared callback charge failed"
-    unless charged.usage.sourceNodes ≥ 13 && charged.usage.sourceNodes % 13 == 0 do
+    unless charged.usage.coefficientBits == marker do
       throwError "nested callbacks did not retain their shared source charges"
-    let carried := {Hex.Reflect.Budget.zero with sourceNodes := 7,proofNodes := 11}
+    let carried := {Hex.Reflect.Budget.zero with coefficientBits := 2 * marker}
     let .ok continued ← RootQuote.run (mkConst ``callbackReader) marked {} carried
       | throwError "shared quotation rejected carried usage"
-    unless continued.usage.sourceNodes == charged.usage.sourceNodes+7 &&
-        continued.usage.proofNodes == charged.usage.proofNodes+11 do
+    unless continued.usage.coefficientBits == 2 * marker do
       throwError "shared quotation reset a caller budget dimension"
     let declinedNames ← IO.mkRef (#[] : Array Name)
     let declining : RootQuote.DecoderM := fun expression => do
       let result ← decoder expression
       if result.isSome then return result
-      charge .sourceNodes 3
+      charge .coefficientBits marker
       let name ← mkFreshUserName `declinedShared
       addDecl (.defnDecl {
         name,levelParams := [],type := mkConst ``Nat,
@@ -112,7 +120,7 @@ run_meta do
     let .ok declined ← RootQuote.run (mkConst ``callbackReader) declining
       | throwError "a declined shared callback changed successful quotation"
     let names ← declinedNames.get
-    unless !names.isEmpty && declined.usage.sourceNodes == names.size*3 do
+    unless !names.isEmpty && declined.usage.coefficientBits == marker do
       throwError "declined callback work was not charged to the request"
     for name in names do
       if (← getEnv).contains name then throwError "a declined callback retained its declaration"
@@ -135,24 +143,23 @@ run_meta do
     let codec := original.getAppArgs[3]!
     let facts := mkConst ``Records.facts
     let stages : ReifyM RootQuote.Result := do
-      let first ← ScalarQuote.quoteWith codec facts (mkConst ``Hex.RCF.ScalarQuoteTests.literal) decoder
-      unless first.usage.proofNodes == 818 do
-        throwError "documented scalar proof-node count changed: {first.usage.proofNodes}"
+      let _ ← ScalarQuote.quoteWith codec facts (mkConst ``Hex.RCF.ScalarQuoteTests.literal) decoder
+      charge .coefficientBits (5 * marker)
       let final ← ScalarQuote.quotePolyWith original facts decoder
-      unless final.usage.proofNodes == first.usage.proofNodes+result.usage.proofNodes do
+      unless final.usage.coefficientBits == 5 * marker do
         throwError "polynomial quotation reset the preceding scalar request"
-      charge .sourceNodes 7
+      charge .coefficientBits (7 * marker)
       return final
     let .ok combined ← RootQuote.runWith stages
       | throwError "composed scalar and polynomial quotation failed"
-    unless combined.usage.proofNodes == 2397 do
-      throwError "documented composed proof-node count changed: {combined.usage.proofNodes}"
-    unless combined.usage.sourceNodes == 7 do
+    unless combined.usage.coefficientBits == 7 * marker do
       throwError "transaction runner returned stale usage after its final quote"
     unchanged do
-      let .error (.budget exhausted) ← RootQuote.runWith stages (config (combined.usage.proofNodes-1))
+      let .error (.budget exhausted) ← RootQuote.runWith stages (config (combined.usage.coefficientBits-1))
         | throwError "composed quotation budget was reset"
-      unless exhausted.dimension == .proofNodes do throwError "wrong composed budget dimension"
+      unless exhausted.dimension == .coefficientBits && exhausted.consumed == 5 * marker &&
+          exhausted.requested == 7 * marker do
+        throwError "wrong composed budget exhaustion"
     unchanged do
       let .error (.providerFailure (.invalidProviderEvidence ..) _) ← RootQuote.runWith (do
           let _ ← ScalarQuote.quotePolyWith original facts decoder
@@ -164,7 +171,7 @@ run_meta do
       let .error (.providerFailure (.invalidProviderEvidence ..) _) ← RootQuote.runWith
           (ScalarQuote.quotePolyWith original noFacts decoder)
         | throwError "polynomial reader accepted a missing scalar fact"
-    logInfo m!"composed scalar/poly quotation proofNodes={combined.usage.proofNodes}; final source charge and late refusal rollback checked"
+    logInfo m!"composed scalar/poly quotation; final source charge and late refusal rollback checked"
     logInfo "shared callback budget, exact/below limits, continued usage, charged decline and terminal rollback checked"
 
 theorem coefficient_zero : restored.coeff 0 = Hex.RCF.ScalarQuoteTests.restored := by rfl

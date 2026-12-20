@@ -1,0 +1,34 @@
+Hex.Coverings.Bench.liftAtomsRational    expected complexity: k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=0d0f8ec-dirty, 2026-12-16T10:00:39Z, host=shared-build-host
+  param  per-call    repeats  C
+     64   27.195 ms  ×2^2     C=425791.854 [trial 1/4] †
+    128   51.668 ms  ×2^0     C=421271.316 [trial 1/4]
+    256  110.981 ms  ×2^0     C=419823.938 [trial 1/4]
+    512  224.039 ms  ×2^0     C=432574.225 [trial 1/4]
+  1_024  445.705 ms  ×2^0     C=418871.246 [trial 1/4]
+     64   25.204 ms  ×2^2     C=425791.854 [trial 2/4] †
+    128   53.666 ms  ×2^0     C=421271.316 [trial 2/4]
+    256  104.549 ms  ×2^0     C=419823.938 [trial 2/4]
+    512  218.917 ms  ×2^0     C=432574.225 [trial 2/4]
+  1_024  431.098 ms  ×2^0     C=418871.246 [trial 2/4]
+     64   27.588 ms  ×2^1     C=425791.854 [trial 3/4] †
+    128   54.670 ms  ×2^0     C=421271.316 [trial 3/4]
+    256  110.401 ms  ×2^0     C=419823.938 [trial 3/4]
+    512  225.117 ms  ×2^0     C=432574.225 [trial 3/4]
+  1_024  424.832 ms  ×2^0     C=418871.246 [trial 3/4]
+     64   27.306 ms  ×2^1     C=425791.854 [trial 4/4] †
+    128   54.179 ms  ×2^0     C=421271.316 [trial 4/4]
+    256  104.548 ms  ×2^0     C=419823.938 [trial 4/4]
+    512  213.931 ms  ×2^0     C=432574.225 [trial 4/4]
+  1_024  426.751 ms  ×2^0     C=418871.246 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=418871.246, cMax=432574.225, β=+0.002)
+  per-spawn floor (harness self-measurement): 43.524 ms
+  peak RSS: 76_312 kB..81_888 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       64  4/4      27.251 ms   25.204 ms   27.588 ms  8.750%
+      128  4/4      53.923 ms   51.668 ms   54.670 ms  5.568%
+      256  4/4     107.475 ms  104.548 ms  110.981 ms  5.986%
+      512  4/4     221.478 ms  213.931 ms  225.117 ms  5.050%
+    1_024  4/4     428.924 ms  424.832 ms  445.705 ms  4.866%
+exported to reports/data/hexcoverings-bench/run4-liftAtomsRational.jsonl

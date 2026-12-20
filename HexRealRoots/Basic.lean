@@ -62,25 +62,43 @@ namespace ZPoly
 The pair `(a, k)` represents `a * 2^(-k)`. Zero accumulators discard the
 precision, so constants and exact cancellations do not shift by an unused
 endpoint exponent. Zero coefficients retain the signed precision without
-materializing powers of two, including at enormous integral endpoints. -/
+materializing powers of two, including at enormous integral endpoints.
+The accumulator is destructured once rather than projected at each use, which
+keeps the kernel's recursion depth on the fold small. -/
 @[expose] def hornerDyadic (n e c : Int) (acc : Int × Int) : Int × Int :=
-  if acc.1 = 0 then (c, 0)
+  let (a, prec) := acc
+  if a = 0 then (c, 0)
   else
-    let k := acc.2 + e
-    if c = 0 then (n * acc.1, k)
-    else if 0 ≤ k then ((c <<< k.toNat) + n * acc.1, k)
-    else (c + ((n * acc.1) <<< (-k).toNat), 0)
+    let k := prec + e
+    if c = 0 then (n * a, k)
+    else if 0 ≤ k then ((c <<< k.toNat) + n * a, k)
+    else (c + ((n * a) <<< (-k).toNat), 0)
 
 /-- Evaluate an integer polynomial at a dyadic point by Horner's rule,
 returning an exact `Dyadic` value.
 
-At integer points, the array fold carries an integer numerator and binary
+At integer points, the fold carries an integer numerator and binary
 precision, normalizing only the final result. At fractional points, ordinary
 dyadic arithmetic normalizes intermediate values to avoid accumulating
 cancellable powers of two.
-Coefficients are stored in ascending degree order. -/
+Coefficients are stored in ascending degree order.
+
+The folds run over the coefficient list, so kernel reduction takes one Horner
+step per coefficient; the kernel unfolds `Array.foldr` with quadratic cost.
+Compiled code runs the array folds of `evalDyadicImpl`. -/
 @[expose]
-def evalDyadic (p : ZPoly) (x : Dyadic) : Dyadic :=
+noncomputable def evalDyadic (p : ZPoly) (x : Dyadic) : Dyadic :=
+  let (n, e) := match x with
+    | .zero => (0, 0)
+    | .ofOdd n e _ => (n, e)
+  if 0 < e then
+    p.toArray.toList.foldr (fun c acc => Dyadic.ofInt c + x * acc) 0
+  else
+    let (a, k) := p.toArray.toList.foldr (hornerDyadic n e) (0, 0)
+    Dyadic.ofIntWithPrec a k
+
+/-- Compiled implementation of `evalDyadic`, folding over the coefficient array. -/
+def evalDyadicImpl (p : ZPoly) (x : Dyadic) : Dyadic :=
   let (n, e) := match x with
     | .zero => (0, 0)
     | .ofOdd n e _ => (n, e)
@@ -95,6 +113,11 @@ def evalDyadic (p : ZPoly) (x : Dyadic) : Dyadic :=
   else
     let (a, k) := p.toArray.foldr (hornerDyadic n e) (0, 0)
     Dyadic.ofIntWithPrec a k
+
+/-- Compiled code runs `evalDyadicImpl`, which agrees with `evalDyadic`. -/
+@[csimp] theorem evalDyadic_eq_impl : @evalDyadic = @evalDyadicImpl := by
+  funext p x
+  simp only [evalDyadic, evalDyadicImpl, Array.foldr_toList]
 
 end ZPoly
 

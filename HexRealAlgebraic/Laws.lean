@@ -100,40 +100,49 @@ class Laws : Prop where
   /-- Positive right multiplication preserves strict order. -/
   mul_lt_right : ∀ {a b c : RealAlgebraicNumber}, a < b → 0 < c → a * c < b * c
 
+/-- Executable equality is lawful under the law package. -/
 instance (priority := 1100) [Laws] : LawfulBEq RealAlgebraicNumber where
   eq_of_beq := (Laws.beq_iff _ _).mp
   rfl := (Laws.beq_iff _ _).mpr rfl
 
+/-- Decidable equality from the lawful executable equality. -/
 instance (priority := 1100) [Laws] : DecidableEq RealAlgebraicNumber := instDecidableEqOfLawfulBEq
 
+/-- The executable order is a linear order under the law package. -/
 instance (priority := 1100) [Laws] : Std.IsLinearOrder RealAlgebraicNumber where
   le_refl := Laws.le_refl
   le_trans := Laws.le_trans
   le_antisymm := Laws.le_antisymm
   le_total := Laws.le_total
 
+/-- Strict order is the strict part of the executable order. -/
 instance (priority := 1100) [Laws] : Std.LawfulOrderLT RealAlgebraicNumber := ⟨Laws.lt_iff⟩
 
+/-- Under the law package, `a == b` holds exactly when `a ≤ b` and `b ≤ a`. -/
 instance (priority := 1100) [Laws] : Std.LawfulOrderBEq RealAlgebraicNumber where
   beq_iff_le_and_ge a b := by
     rw [Laws.beq_iff]
     exact ⟨fun h => by subst b; exact ⟨Laws.le_refl a, Laws.le_refl a⟩,
       fun h => Laws.le_antisymm _ _ h.1 h.2⟩
 
+/-- Executable comparison agrees with the executable order. -/
 instance (priority := 1100) [Laws] : Std.LawfulOrderOrd RealAlgebraicNumber where
   isLE_compare a b := by
     change (compare a b).isLE = true ↔ compare a b ≠ .gt
     cases compare a b <;> decide
   isGE_compare := Laws.compare_ge
 
+/-- The executable minimum returns its left argument when it is not greater. -/
 instance : Std.LawfulOrderLeftLeaningMin RealAlgebraicNumber where
   min_eq_left _ _ h := ite_eq_left h
   min_eq_right _ _ h := ite_eq_right h
 
+/-- The executable maximum returns its left argument when it is not smaller. -/
 instance : Std.LawfulOrderLeftLeaningMax RealAlgebraicNumber where
   max_eq_left _ _ h := ite_eq_left h
   max_eq_right _ _ h := ite_eq_right h
 
+/-- The executable operations form a `grind` field under the law package. -/
 instance (priority := 1100) [Laws] : Lean.Grind.Field RealAlgebraicNumber where
   add := (· + ·)
   mul := (· * ·)
@@ -196,6 +205,7 @@ instance (priority := 1100) [Laws] : Lean.Grind.Field RealAlgebraicNumber where
   zpow_succ := Laws.zpow_succ
   zpow_neg := Laws.zpow_neg
 
+/-- The executable order is compatible with the ring operations under the law package. -/
 instance (priority := 1100) [Laws] : Lean.Grind.OrderedRing RealAlgebraicNumber where
   add_le_left_iff c := Laws.add_le_iff _ _ c
   zero_lt_one := Laws.zero_lt_one

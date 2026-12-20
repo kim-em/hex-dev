@@ -1,0 +1,34 @@
+Hex.Coverings.Bench.exportChain    expected complexity: n * n * n    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=b2c2a22-dirty, 2026-12-16T08:32:26Z, host=shared-build-host
+  param  per-call    repeats  C
+      4   30.400 ms  ×2^1     C=476723.508 [trial 1/4] †
+      8  114.622 ms  ×2^0     C=226108.242 [trial 1/4]
+     16  468.371 ms  ×2^0     C=113941.867 [trial 1/4]
+     32    1.921 s   ×2^0     C= 59429.438 [trial 1/4]
+     64    8.791 s   ×2^0     C= 32875.270 [trial 1/4]
+      4   30.621 ms  ×2^1     C=476723.508 [trial 2/4] †
+      8  116.591 ms  ×2^0     C=226108.242 [trial 2/4]
+     16  483.198 ms  ×2^0     C=113941.867 [trial 2/4]
+     32    1.992 s   ×2^0     C= 59429.438 [trial 2/4]
+     64    8.769 s   ×2^0     C= 32875.270 [trial 2/4]
+      4   28.943 ms  ×2^1     C=476723.508 [trial 3/4] †
+      8  114.943 ms  ×2^0     C=226108.242 [trial 3/4]
+     16  465.041 ms  ×2^0     C=113941.867 [trial 3/4]
+     32    1.973 s   ×2^0     C= 59429.438 [trial 3/4]
+     64    8.467 s   ×2^0     C= 32875.270 [trial 3/4]
+      4   30.966 ms  ×2^1     C=476723.508 [trial 4/4] †
+      8  117.861 ms  ×2^0     C=226108.242 [trial 4/4]
+     16  463.399 ms  ×2^0     C=113941.867 [trial 4/4]
+     32    1.878 s   ×2^0     C= 59429.438 [trial 4/4]
+     64    8.369 s   ×2^0     C= 32875.270 [trial 4/4]
+  verdict: inconclusive (cMin=32875.270, cMax=226108.242, β=-0.928, looks faster than declared by ~n^0.928)
+  per-spawn floor (harness self-measurement): 36.343 ms
+  peak RSS: 78_916 kB..135_064 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        4  4/4      30.510 ms   28.943 ms   30.966 ms  6.630%
+        8  4/4     115.767 ms  114.622 ms  117.861 ms  2.798%
+       16  4/4     466.706 ms  463.399 ms  483.198 ms  4.242%
+       32  4/4       1.947 s     1.878 s     1.992 s   5.827%
+       64  4/4       8.618 s     8.369 s     8.791 s   4.901%
+exported to reports/data/hexcoverings-bench/run2-exportChain.jsonl

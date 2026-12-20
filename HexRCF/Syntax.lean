@@ -40,7 +40,7 @@ inductive Cmp where
   | gt
   /-- The relation `≠`. -/
   | ne
-  deriving @[expose] DecidableEq
+  deriving DecidableEq
 
 /-- An atomic comparison between an integer polynomial and zero. -/
 structure Atom where
@@ -48,7 +48,7 @@ structure Atom where
   p : ZPoly
   /-- The comparison with zero. -/
   cmp : Cmp
-  deriving @[expose] DecidableEq
+  deriving DecidableEq
 
 /-- Boolean combinations of univariate polynomial atoms. -/
 inductive Formula where
@@ -66,7 +66,9 @@ inductive Formula where
   | or (φ ψ : Formula)
   /-- Boolean implication. -/
   | imp (φ ψ : Formula)
-  deriving @[expose] DecidableEq
+  /-- Boolean biconditional. -/
+  | iff (φ ψ : Formula)
+  deriving DecidableEq
 
 /-- A quantifier-free formula under exactly one real or bounded-real
 quantifier. Bounded quantifiers use the half-open convention `(a, b]` inherited
@@ -80,7 +82,7 @@ inductive Sentence where
   | forallIoc (a b : Dyadic) (φ : Formula)
   /-- Existential quantification over the half-open dyadic interval `(a, b]`. -/
   | existsIoc (a b : Dyadic) (φ : Formula)
-  deriving @[expose] DecidableEq
+  deriving DecidableEq
 
 /-- All atom polynomials in a formula, in deterministic left-to-right order. -/
 @[expose]
@@ -88,7 +90,32 @@ def Formula.polys : Formula → List ZPoly
   | .atom a => [a.p]
   | .tt | .ff => []
   | .not φ => φ.polys
-  | .and φ ψ | .or φ ψ | .imp φ ψ => φ.polys ++ ψ.polys
+  | .and φ ψ | .or φ ψ | .imp φ ψ | .iff φ ψ => φ.polys ++ ψ.polys
+
+/-- `φ.polys ++ acc`, walking the right subformula first so that no list is
+copied: linear in the size of `φ` however it nests, where `Formula.polys`
+copies the accumulated left list at each binary connective. Compiled code runs
+`Formula.polys` through it (`polys_eq_polysTR`); the kernel still reduces
+`Formula.polys` (issue #11770). -/
+def Formula.polysAux : Formula → List ZPoly → List ZPoly
+  | .atom a, acc => a.p :: acc
+  | .tt, acc | .ff, acc => acc
+  | .not φ, acc => φ.polysAux acc
+  | .and φ ψ, acc | .or φ ψ, acc | .imp φ ψ, acc | .iff φ ψ, acc =>
+    φ.polysAux (ψ.polysAux acc)
+
+/-- The accumulator walk appends `Formula.polys` to its accumulator. -/
+theorem Formula.polysAux_eq (φ : Formula) (acc : List ZPoly) :
+    φ.polysAux acc = φ.polys ++ acc := by
+  induction φ generalizing acc <;> simp [polysAux, polys, *]
+
+/-- `Formula.polys` by `Formula.polysAux`, which compiled code runs. -/
+def Formula.polysTR (φ : Formula) : List ZPoly := φ.polysAux []
+
+/-- Compiled code computes `Formula.polys` by `Formula.polysTR`. -/
+@[csimp] theorem Formula.polys_eq_polysTR : @Formula.polys = @Formula.polysTR := by
+  funext φ
+  simp [polysTR, polysAux_eq]
 
 /-- The body of a one-quantifier sentence. -/
 @[expose]
@@ -102,8 +129,5 @@ are evaluated, do not contribute carrier boundaries. -/
 def Sentence.polys (s : Sentence) : List ZPoly :=
   s.formula.polys.filter fun p => decide (0 < p.natDegree)
 
-/-- The product of all nonconstant atom polynomials. -/
-@[expose]
-def Sentence.product (s : Sentence) : ZPoly := s.polys.prod
 
 end Hex.RCF

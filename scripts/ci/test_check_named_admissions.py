@@ -12,26 +12,6 @@ from check_named_admissions import ADMISSION, IMPORT, code_only
 
 
 class AdmissionScannerTests(unittest.TestCase):
-    def test_guard_roots(self):
-        with TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            directory = root / "experiments/KernelReplay"
-            (directory / "GuardNested").mkdir(parents=True)
-            for name in ("GuardFresh.lean", "GuardNested/Leaf.lean", "FrameOther.lean"):
-                (directory / name).write_text("theorem valid : True := by trivial\n")
-            with patch.object(audit, "ROOT", root):
-                roots = audit.guard_roots()
-                self.assertEqual(roots, ["KernelReplay.GuardFresh", "KernelReplay.GuardNested.Leaf"])
-                paths = audit.import_cones(roots)
-                self.assertIn(Path("experiments/KernelReplay/GuardFresh.lean"), paths)
-                (directory / "GuardFresh.lean").write_text("theorem bad : False := by sorry\n")
-                self.assertTrue(audit.find_admissions(code_only((directory / "GuardFresh.lean").read_text())))
-                shadow = root / "KernelReplay/GuardFresh.lean"
-                shadow.parent.mkdir()
-                shadow.write_text("theorem hidden : True := by trivial\n")
-                with self.assertRaisesRegex(ValueError, "shadowed"):
-                    audit.guard_roots()
-
     def test_imports_behind_comments_and_on_one_line(self):
         source = 'public import Foo.Bar /- note -/ import Baz.Qux\n'
         self.assertEqual([m.group(1) for m in IMPORT.finditer(code_only(source))],
@@ -54,6 +34,20 @@ class AdmissionScannerTests(unittest.TestCase):
             with self.subTest(token=token):
                 self.assertIsNotNone(ADMISSION.search(code_only(token)))
         self.assertIsNone(ADMISSION.search(code_only("rw [Array.foldl_push_eq_append (stop := n) rfl]")))
+
+    def test_identifier_boundaries(self):
+        # `'`, `!`, `?` and subscripts continue a Lean identifier, so these are
+        # other names, not the admitting keyword or tactic.
+        for source in ("(stop' : α × δ → γ → Bool)", "stop?", "stop₀", "nonstop",
+                       "admit'", "axiom₁", "native_decide'"):
+            with self.subTest(source=source):
+                self.assertIsNone(ADMISSION.search(code_only(source)))
+        # A variable named `stop` cannot be told from the tactic textually, and
+        # any name containing `sorry` is reported.
+        for source in ("(stop : Bool)", "foldlMUntil pre stop next", "sorry'",
+                       "!!sorry", "mySorry", "!stop", "(stop)", "by stop\n", "stop²"):
+            with self.subTest(source=source):
+                self.assertIsNotNone(ADMISSION.search(code_only(source)))
 
     def test_expression_admission_detector(self):
         for source in ("proof.hasSorry", "Expr.hasSorry proof", "type.hasSorry",
@@ -80,6 +74,19 @@ class AdmissionScannerTests(unittest.TestCase):
         self.assertIsNone(ADMISSION.search(code_only("theorem width : Bounds where\n  constant := h\n")))
         self.assertIsNone(ADMISSION.search(code_only("structure Approximation where\n  constant : Rat → Bounds\n")))
         self.assertIsNotNone(ADMISSION.search(code_only("private constant hidden : False\n")))
+
+    def test_constant_as_multiplicative_factor(self):
+        source = """have hone : constant * inverse = 1 := by
+  calc
+    constant * inverse = inverse * constant := mul_comm ..
+    _ = 1 := hinverse.symm
+"""
+        self.assertIsNone(ADMISSION.search(code_only(source)))
+        for declaration in ("constant α : False", "constant «hidden value» : False",
+                            "private constant Namespace.hidden : False",
+                            "constant\n  α : False"):
+            with self.subTest(declaration=declaration):
+                self.assertIsNotNone(ADMISSION.search(code_only(declaration)))
 
     def test_interpolated_admission_fails_closed(self):
         for prefix in ("s!", "m!", "f!"):
@@ -120,7 +127,7 @@ class AdmissionScannerTests(unittest.TestCase):
     def test_import_cone_and_present_adapter(self):
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
-            entry = root / "adapters/HexRCF/RealCoefficients.lean"
+            entry = root / "HexRealCoefficients/Basic.lean"
             bridge = root / "HexRealRootsTheory/TarskiSoundness.lean"
             sign = root / "adapters/HexSignDetTheory/RootProducer.lean"
             sign_umbrella = root / "HexSignDetTheory.lean"
@@ -333,82 +340,31 @@ class AdmissionScannerTests(unittest.TestCase):
                 "adapters/HexRealClosureTheory/FiniteDependencies.lean",
                 "adapters/HexRealClosureTheory/FiniteConditions.lean",
                 "adapters/HexRealClosureTheory/FiniteReconstruction.lean",
-                "experiments/KernelReplay/FiniteReconstruction.lean",
-                "experiments/KernelReplay/FiniteThomWitness.lean",
-                "experiments/KernelReplay/FiniteThomJoint.lean",
                 "adapters/HexRealClosureTheory/FiniteChain.lean",
-                "experiments/KernelReplay/FiniteChain.lean",
                 "adapters/HexRealClosureTheory/NativePackets.lean",
-                "experiments/KernelReplay/NativePackets.lean",
                 "adapters/HexRealClosureTheory/NativeModels.lean",
                 "adapters/HexRealClosureTheory/SignReplay.lean",
                 "HexRealClosure/RecordOperations.lean",
                 "adapters/HexRealClosureTheory/NativeReplay.lean",
-                "experiments/KernelReplay/NativeReplay.lean",
                 "HexRealClosure/RecordQueries.lean",
                 "HexRealClosure/InversePackets.lean",
                 "adapters/HexRealClosureTheory/NativeValues.lean",
                 "adapters/HexRealClosureTheory/NativeRecords.lean",
                 "adapters/HexRealClosureTheory/NativeFactory.lean",
-                "experiments/KernelReplay/NativeValues.lean",
-                "experiments/KernelReplay/NativeFactory.lean",
                 "HexRealClosure/ChildPackets.lean",
                 "adapters/HexRealClosureTheory/NativeCodecs.lean",
-                "experiments/KernelReplay/NativeChildren.lean",
                 "HexRealClosure/RecordReaders.lean",
                 "HexRealClosure/QueryOperations.lean",
                 "adapters/HexRealClosureTheory/NativeReaders.lean",
-                "experiments/KernelReplay/NativeReaders.lean",
                 "adapters/HexRealClosureTheory/NativeAssembly.lean",
                 "adapters/HexRealClosureTheory/NativeAssemblyModels.lean",
-                "experiments/KernelReplay/NativeAssembly.lean",
-                "experiments/KernelReplay/NativeAssemblyModels.lean",
-                "experiments/KernelReplay/NativeAssemblyStaged.lean",
-                "experiments/KernelReplay/FrameEncode.lean",
-                "experiments/KernelReplay/FrameData.lean",
-                "experiments/KernelReplay/FrameDataProbe.lean",
-                "experiments/KernelReplay/FrameSource.lean",
-                "experiments/KernelReplay/NativeAssemblyNestedData.lean",
-                "experiments/KernelReplay/FrameNested.lean",
-                "experiments/KernelReplay/FrameJoint.lean",
-                "experiments/KernelReplay/FrameFrontier.lean",
-                "experiments/KernelReplay/FrameOwners.lean",
-                "experiments/KernelReplay/FrameOperand.lean",
-                "experiments/KernelReplay/FrameStorage.lean",
-                "experiments/KernelReplay/FramePublic.lean",
-                "experiments/KernelReplay/DecisionTrace.lean",
-                "experiments/KernelReplay/CoefficientSuffix.lean",
-                "experiments/KernelReplay/CoefficientMembers.lean",
-                "experiments/KernelReplay/NativeAssemblyUse.lean",
-                "experiments/KernelReplay/NativeModels.lean",
-                "experiments/KernelReplay/FiniteDependencies.lean",
-                "experiments/KernelReplay/FiniteBase.lean",
-                "experiments/KernelReplay/BaseLookup.lean",
-                "experiments/KernelReplay/CoefficientLookup.lean",
-                "experiments/KernelReplay/PackingLookup.lean",
-                "experiments/KernelReplay/LookupReplay.lean",
-                "experiments/KernelReplay/ProofAudit.lean",
-                "experiments/KernelReplay/AxiomClosure.lean",
-                "experiments/KernelReplay/AxiomClosureNative.lean",
-                "experiments/KernelReplay/AxiomClosureTest.lean",
-                "experiments/KernelReplay/AxiomClosureImports.lean",
-                "experiments/KernelReplay/SupportAudit.lean",
-                "experiments/KernelReplay/ProviderHistoryAudit.lean",
-                "experiments/KernelReplay/RationalCodecAudit.lean",
+                "conformance/KernelReplay/DecisionTrace.lean",
+                "conformance/KernelReplay/AxiomClosure.lean",
                 "HexRealClosure/BaseJsonTests.lean",
                 "HexRealClosure/SignatureCodecTests.lean",
-                "experiments/KernelReplay/GuardDependencyControls.lean",
-                "experiments/KernelReplay/GuardJointPublicAudit.lean",
-                "experiments/KernelReplay/FiniteRange.lean",
-                "experiments/KernelReplay/FiniteChecks.lean",
-                "experiments/KernelReplay/CoefficientMembers.lean",
-                "experiments/KernelReplay/CoefficientEntry.lean",
-                "experiments/KernelReplay/FiniteLift.lean",
-                "experiments/KernelReplay/FiniteOperands.lean",
-                "experiments/KernelReplay/FiniteSupport.lean",
-                "experiments/KernelReplay/FiniteData.lean",
-                "experiments/KernelReplay/FiniteWitness.lean",
-                "experiments/KernelReplay/FiniteJoint.lean",
+                "conformance/KernelReplay/FiniteData.lean",
+                "conformance/KernelReplay/FiniteWitness.lean",
+                "conformance/KernelReplay/FiniteJoint.lean",
                 "adapters/HexRealClosureTheory/SampleTests.lean",
                 "adapters/HexRealClosureTheory/RootTransport.lean",
                 "adapters/HexRealClosureTheory/RootCollection.lean",
@@ -467,10 +423,15 @@ class AdmissionScannerTests(unittest.TestCase):
                          qadjoin, qadjoin_tests, dependency, *arithmetic):
                 path.parent.mkdir(parents=True, exist_ok=True)
             for path in arithmetic:
-                path.write_text("public import HexRCF.RealCoefficients\n", encoding="utf-8")
+                path.write_text("public import HexRealCoefficients.Basic\n", encoding="utf-8")
             entry.write_text("public import HexRealRootsTheory.TarskiSoundness\n", encoding="utf-8")
+            # Neither root imports the other, so each is checked as a root.
+            umbrella = root / "HexRealCoefficients.lean"
+            umbrella.write_text("public import HexRealCoefficients.Basic\n", encoding="utf-8")
+            tactic_root = root / "HexRealTactic.lean"
+            tactic_root.write_text("theorem checked : True := by trivial\n", encoding="utf-8")
             bridge.write_text("theorem check_rootSum : True := by trivial\n", encoding="utf-8")
-            sign.write_text("public import HexRCF.RealCoefficients\n", encoding="utf-8")
+            sign.write_text("public import HexRealCoefficients.Basic\n", encoding="utf-8")
             sign_umbrella.write_text("public import HexSignDetTheory.Relocated\n", encoding="utf-8")
             relocated.write_text("theorem checked : True := by trivial\n", encoding="utf-8")
             conformance.write_text("public import HexExtra.SelectedField\n", encoding="utf-8")
@@ -638,6 +599,21 @@ class AdmissionScannerTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "unapproved admission in adapters/HexSignDetTheory/Nested/AnotherAdapter"):
                     audit.check()
                 nested_adapter.unlink()
+                tactic_root.write_text("theorem bad : True := by stop skip\n", encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "unapproved admission in HexRealTactic.lean"):
+                    audit.check()
+                tactic_root.write_text("theorem checked : True := by trivial\n", encoding="utf-8")
+                umbrella.write_text("public import HexRealCoefficients.Basic\ntheorem bad : True := by stop skip\n",
+                                    encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "unapproved admission in HexRealCoefficients.lean"):
+                    audit.check()
+                umbrella.write_text("public import HexRealCoefficients.Basic\n", encoding="utf-8")
+                companion = root / "HexRealClosureTheory/Unreferenced.lean"
+                companion.parent.mkdir(parents=True, exist_ok=True)
+                companion.write_text("theorem bad : True := by sorry\n", encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "unapproved admission in HexRealClosureTheory/Unreferenced"):
+                    audit.check()
+                companion.unlink()
                 for library in ("NestedTransport", "FiniteMatrix"):
                     nested_rcf = root / f"conformance/HexRCF/{library}/Source.lean"
                     nested_rcf.parent.mkdir(parents=True, exist_ok=True)
@@ -646,7 +622,7 @@ class AdmissionScannerTests(unittest.TestCase):
                             f"unapproved admission in conformance/HexRCF/{library}/Source"):
                         audit.check()
                     nested_rcf.unlink()
-                sign.write_text("public import HexRCF.RealCoefficients\ntheorem bad : True := by stop\n",
+                sign.write_text("public import HexRealCoefficients.Basic\ntheorem bad : True := by stop\n",
                                 encoding="utf-8")
                 with self.assertRaisesRegex(ValueError, "unapproved admission"):
                     audit.check()

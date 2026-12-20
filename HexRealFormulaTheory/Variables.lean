@@ -66,6 +66,10 @@ theorem QF.drop_correct (i : Fin (n + 1)) (p : QF (n + 1))
     have hp : p.degree i = 0 := Nat.eq_zero_of_le_zero ((Nat.le_max_left ..).trans_eq h)
     have hq : q.degree i = 0 := Nat.eq_zero_of_le_zero ((Nat.le_max_right ..).trans_eq h)
     exact or_congr (ihp hp) (ihq hq)
+  | iff p q ihp ihq =>
+    have hp : p.degree i = 0 := Nat.eq_zero_of_le_zero ((Nat.le_max_left ..).trans_eq h)
+    have hq : q.degree i = 0 := Nat.eq_zero_of_le_zero ((Nat.le_max_right ..).trans_eq h)
+    exact iff_congr (ihp hp) (ihq hq)
 
 /-- Converting another lawful order to the public lexicographic order preserves evaluation. -/
 theorem Poly.reorder_correct {cmp : Mono n → Mono n → Ordering}
@@ -76,14 +80,21 @@ theorem Poly.reorder_correct {cmp : Mono n → Mono n → Ordering}
     HexMvPolyTheory.toMvPolynomial_reorder, HexMvPolyTheory.eval₂_toMvPolynomial]
 
 theorem append_swap (ρ : Fin n → ℝ) (x y : ℝ) :
-    append (append ρ x) y ∘ swapLast = append (append ρ y) x := by
+    append (append ρ x) y ∘ QF.exchange ⟨n, by omega⟩ ⟨n + 1, by omega⟩ =
+      append (append ρ y) x := by
   funext i
   by_cases hi : i.val = n
-  · simp [swapLast, append, hi]
+  · have : i = ⟨n, by omega⟩ := Fin.ext hi
+    rw [this]
+    simp [QF.exchange, append]
   · by_cases hj : i.val = n + 1
-    · simp [swapLast, append, hj]
+    · have : i = ⟨n + 1, by omega⟩ := Fin.ext hj
+      rw [this]
+      simp [QF.exchange, append]
     · have hn : i.val < n := by omega
-      simp [swapLast, append, hi, hj, hn, Nat.lt_succ_of_lt hn]
+      have h1 : i ≠ ⟨n, by omega⟩ := fun e => hi (congrArg Fin.val e)
+      have h2 : i ≠ ⟨n + 1, by omega⟩ := fun e => hj (congrArg Fin.val e)
+      simp [QF.exchange, append, h1, h2, hn, Nat.lt_succ_of_lt hn]
 
 /-- The checked exchange never permutes a quantifier alternation. -/
 theorem Prenex.swap_correct (depth : Nat) (p q : Prenex n) (ρ : Fin n → ℝ)

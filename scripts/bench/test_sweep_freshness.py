@@ -110,6 +110,20 @@ lean_exe hexgraphiso_cactus where
         self.assertFalse(
             graphiso_guard.lakefile_texts_differ(self.BASE, after))
 
+    def test_ci_markers_do_not_change_cactus_build(self):
+        after = self.BASE.replace("lean_lib HexGraphIso where", "-- ci: lib\nlean_lib HexGraphIso where")
+        after = after.replace("lean_exe hexgraphiso_cactus", "-- ci: none\nlean_exe hexgraphiso_cactus")
+        self.assertFalse(
+            graphiso_guard.lakefile_texts_differ(self.BASE, after))
+        other = self.BASE.replace("lean_exe hexgraphiso_cactus", "-- note\nlean_exe hexgraphiso_cactus")
+        self.assertTrue(
+            graphiso_guard.lakefile_texts_differ(self.BASE, other))
+        # The same text inside a string literal is code.
+        def flags(text):
+            return 'def flags := "\n' + text + '\n"\n'
+        self.assertNotEqual(freshness.lakefile_blocks(flags("-- ci: a")),
+                            freshness.lakefile_blocks(flags("-- ci: b")))
+
     def test_cactus_executable_change_is_relevant(self):
         after = self.BASE.replace("HexGraphIso.Cactus", "HexGraphIso.CactusV2")
         self.assertTrue(

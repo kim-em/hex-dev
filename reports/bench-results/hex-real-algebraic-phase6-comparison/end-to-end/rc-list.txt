@@ -1,0 +1,18 @@
+registered benchmarks:
+  Hex.RealClosure.Bench.runMetiSecond    expected complexity: n ^ 3
+  Hex.RealClosure.Bench.measureMetiSecond    expected complexity: n ^ 3
+  Hex.RealClosure.Bench.runIsolation    [fixed] repeats=10
+  Hex.RealClosure.Bench.runNativeRoots    [fixed] repeats=10
+  Hex.RealClosure.Bench.runGeneral    [fixed] repeats=10
+  Hex.RealClosure.Bench.runMetiFirst    [fixed] repeats=10
+  Hex.RealClosure.Bench.runTransport    [fixed] repeats=10
+  Hex.RealClosure.Bench.runPacked    [fixed] repeats=10
+  Hex.RealClosure.Bench.runAssembly    [fixed] repeats=10
+  Hex.RealClosure.Bench.runPoly    [fixed] repeats=10
+  Hex.RealClosure.Bench.runRoots    [fixed] repeats=10
+  Hex.RealClosure.Bench.runTransportCached    [fixed] repeats=10
+  Hex.RealClosure.Bench.runCanonical    [fixed] repeats=10
+  Hex.RealClosure.Bench.runYun    [fixed] repeats=10
+  Hex.RealClosure.Bench.runNested    [fixed] repeats=10
+  Hex.RealClosure.Bench.runPolyCached    [fixed] repeats=10
+  Hex.RealClosure.Bench.runPackedCached    [fixed] repeats=10

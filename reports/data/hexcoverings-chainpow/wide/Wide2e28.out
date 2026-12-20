@@ -1,0 +1,27 @@
+import took 896ms
+Kron.check natural interpreted_ms=1.387095
+natural W=55 bits=63580; wide W=232210 bits=268434760 ok=true cap=4294967296
+Kron.check wide interpreted_ms=17634.797316
+wide some=true same=true
+interpretation of _private._unknown.0._eval._boxed took 17.7s
+cumulative profiling times:
+	attribute application 0.134ms
+	blocked (unaccounted) 6.57ms
+	compilation (IR) 1.14ms
+	compilation (LCNF base) 18.3ms
+	compilation (LCNF impure) 3.28ms
+	compilation (LCNF mono) 32.9ms
+	do element elaborator 29.4ms
+	elaboration 36.8ms
+	fix level params 0.0746ms
+	import 896ms
+	initialization 29.6ms
+	instantiate metavars 0.115ms
+	interpretation 17.7s
+	let-to-have transformation 0.712ms
+	linting 3.29ms
+	parsing 3.22ms
+	process pre-definitions 36.2ms
+	share common exprs 0.448ms
+	type checking 2.89ms
+	typeclass inference 31.2ms

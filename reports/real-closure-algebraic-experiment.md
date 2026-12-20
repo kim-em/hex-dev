@@ -16,7 +16,7 @@ must be compared before selecting that policy.
 
 ## What was tested
 
-[Source and commands](../experiments/RealClosureAlgebraic/README.md).
+[Source and commands](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/RealClosureAlgebraic/README.md).
 The experiment uses positive sqrt(2) in `(1,3/2]`, with both `X²−2` and
 `(X²−2)(X²−3)` as defining polynomials. A representative is zero exactly when
 its remainder is zero, or its gcd with the defining polynomial has a root in
@@ -77,9 +77,9 @@ against an independent oracle.
 
 ## Measurement
 
-[Protocol](../experiments/RealClosureAlgebraic/PROTOCOL.md),
-[raw data](../experiments/RealClosureAlgebraic/results/timing),
-[summary](../experiments/RealClosureAlgebraic/results/summary.json).
+[Protocol](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/RealClosureAlgebraic/PROTOCOL.md),
+[raw data](https://github.com/kim-em/hex-dev/tree/50b0c538e/experiments/RealClosureAlgebraic/results/timing),
+[summary](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/RealClosureAlgebraic/results/summary.json).
 The run retained all 144 measured arm samples: 12 cases, six adjacent AB/BA
 blocks each, no rerun or activity-based filtering. lean-bench owns timing and
 auto-tunes inner repeats to a 50ms floor. Inputs are prepared before timing;
@@ -214,10 +214,10 @@ statements, proof dependencies, and conformance/performance acceptance criteria:
 
 | Computational SPEC / companion SPEC | Decisions to write or revise |
 |---|---|
-| [hex-sturm](../SPEC/Libraries/hex-sturm.md) / [hex-sturm-theory](../SPEC/Libraries/hex-sturm-theory.md) | Operation-only kernels, sign and endpoint interfaces, Tarski replay and trivial-tower agreement; identify the abstract Sturm–Tarski statements consumed from Tau Ceti and the Hex correspondence proofs. |
-| [hex-sign-det](../SPEC/Libraries/hex-sign-det.md) / [hex-sign-det-theory](../SPEC/Libraries/hex-sign-det-theory.md) | Thom identity/order, BKR certificates including support completeness, and the sample-point interface; state correctness and imported abstract-field obligations. |
-| [hex-ordered-fn](../SPEC/Libraries/hex-ordered-fn.md) / [hex-ordered-fn-theory](../SPEC/Libraries/hex-ordered-fn-theory.md) | Infinitesimal arithmetic and order; caller-supplied approximation with separate containment and requested-width proofs, relative-transcendence termination and its computational proof interface. Keep hex-interval and bundled pi/e providers out of scope. |
-| [hex-real-closure](../SPEC/Libraries/hex-real-closure.md) / [hex-real-closure-theory](../SPEC/Libraries/hex-real-closure-theory.md) | Storage policy, validated descriptors, recursive contexts, splitting/transport, total isolation and extension order; selected-root arithmetic/sign semantics, proof slices, and exploration/tactic integration boundaries. Preserve the existing real-algebraic fast path and its one-way dependency relationship. |
+| [hex-sturm](../HexSturm/SPEC/hex-sturm.md) / [hex-sturm-theory](../HexSturmTheory/SPEC/hex-sturm-theory.md) | Operation-only kernels, sign and endpoint interfaces, Tarski replay and trivial-tower agreement; identify the abstract Sturm–Tarski statements consumed from Tau Ceti and the Hex correspondence proofs. |
+| [hex-sign-det](../HexSignDet/SPEC/hex-sign-det.md) / [hex-sign-det-theory](../HexSignDetTheory/SPEC/hex-sign-det-theory.md) | Thom identity/order, BKR certificates including support completeness, and the sample-point interface; state correctness and imported abstract-field obligations. |
+| [hex-ordered-fn](../HexOrderedFn/SPEC/hex-ordered-fn.md) / [hex-ordered-fn-theory](../HexOrderedFnTheory/SPEC/hex-ordered-fn-theory.md) | Infinitesimal arithmetic and order; caller-supplied approximation with separate containment and requested-width proofs, relative-transcendence termination and its computational proof interface. Keep hex-interval and bundled pi/e providers out of scope. |
+| [hex-real-closure](../HexRealClosure/SPEC/hex-real-closure.md) / [hex-real-closure-theory](../HexRealClosureTheory/SPEC/hex-real-closure-theory.md) | Storage policy, validated descriptors, recursive contexts, splitting/transport, total isolation and extension order; selected-root arithmetic/sign semantics, proof slices, and exploration/tactic integration boundaries. Preserve the existing real-algebraic fast path and its one-way dependency relationship. |
 
 Specify the first rational-algebraic slice explicitly: its owning library,
 reuse of existing real-algebraic functionality, general sign interface,

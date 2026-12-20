@@ -1,0 +1,24 @@
+{
+ "source_commit": "1990090a740ae075db35c0dd45a1c3daf43ce1fe",
+ "modules": {
+  "HexMvFactor.lean": "39413399b788c8d687c4e1e81a06450b5d7eab2b0134c39d6e762666d5b9368d",
+  "HexMvFactor/CompleteTests.lean": "782366612476d618ee0359e796131e65b9307a783bb63254a01232c1180f103d",
+  "HexMvFactor/Decomp.lean": "72bbc23b37f214be07750875b3ac2f708f0a45991d1bfa04e24438b681764512",
+  "HexMvFactor/Eez.lean": "a6119d96453e7c4fedfe23bdc083b5a4102d80cb8e522e4549fdf6d51ec61337",
+  "HexMvFactor/EezTests.lean": "0b87f91ebd43d22e31e2618a0e0e8ba965ded3205ba3f73edc506758f371294a",
+  "HexMvFactor/Factor.lean": "95f4a057e78a2a123837b22dd902ab689fd7101980970c68579cb64e58132e00",
+  "HexMvFactor/FactorTests.lean": "d983ff2508e7d85b6a69e575b87ab759603f5856213df2866876e42753be7dd5",
+  "HexMvFactor/Input.lean": "2bad1a32f950e2fb0e02ef2ff894187b37b96b1439e083bc39be91a65995552c",
+  "HexMvFactor/InputTests.lean": "948787b4b9132290c076847b6c67faff06c39f85e35b4d8fe562a872004c7c50",
+  "HexMvFactor/Irred.lean": "d8add65ea1ee1a5d9f018d75aad0c2fe89fcfbf74bcfb2c7d4b630e193bb6377",
+  "HexMvFactor/IrredData.lean": "f37f129d4c85a97c6811672f9043417153397b0b8b498b5fbc349c126f05f472",
+  "HexMvFactor/KernelTests.lean": "6106f0a14a0be03c697fb4b9f39d0b9d9250a8e9248e30f62a668ccc3d3cfde3",
+  "HexMvFactor/KronLaws.lean": "e7ae0ba15686fd449bba733428212f048d7f10d218a851d2549451fa91edeafb",
+  "HexMvFactor/Kronecker.lean": "5426701eb67702f34637f67b59279fb2b28e8079688c2d53caf5cc2bcec477fe",
+  "HexMvFactor/KroneckerTests.lean": "08873a4b0326bf94792057e637bdecb73b9e37b270bf73e7a8895b7f3b0b1d11",
+  "HexMvFactor/Leading.lean": "0466862e30774eb5ee84652baccd506329919fd89f4d5aca94763c65d6cedd3b",
+  "HexMvFactor/LeadingTests.lean": "bb294b0a6114d43616984206c7f6be685cd42a5091d57e60c7f02ed858542616",
+  "HexMvFactor/Point.lean": "4708217ec4f3b84abf917e9f3d36d9f31fcf046f77fc07458d0f3b6e097891f4",
+  "HexMvFactor/PointTests.lean": "d4cfeb580f00253532170e2ff8a9fc2854b102bfa649b5a5b1826123b9b114c6"
+ }
+}

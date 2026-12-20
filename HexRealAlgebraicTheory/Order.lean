@@ -17,10 +17,12 @@ namespace Hex.RealAlgebraicNumber
 
 -- These witnesses do not depend on Laws: the companion must first construct
 -- its structures independently, then prove that proof-only package.
+/-- Executable equality is lawful, by its real interpretation. -/
 instance (priority := 900) instSemanticBEq : LawfulBEq RealAlgebraicNumber where
   eq_of_beq := (beq_iff _ _).mp
   rfl := (beq_iff _ _).mpr rfl
 
+/-- Decidable equality from the lawful executable equality. -/
 instance (priority := 900) instSemanticDecidableEq : DecidableEq RealAlgebraicNumber :=
   instDecidableEqOfLawfulBEq
 
@@ -50,6 +52,10 @@ instance (priority := 900) instSemanticDecidableEq : DecidableEq RealAlgebraicNu
     (fun {_ _} => (le_iff _ _).symm) (fun {_ _} => (lt_iff _ _).symm)
     min_toReal max_toReal (fun _ _ => (compare_eq _ _).symm)
 
+/-- The linear order whose data fields are the executable ones: `≤`, `<`,
+their decision procedures, `min`, `max`, `compare` and the semantic
+`DecidableEq`. Only the proof fields come from `linearOrder`, so instance
+paths through `LinearOrder` compute with the native comparison. -/
 instance instLinearOrder : LinearOrder RealAlgebraicNumber where
   le := (· ≤ ·)
   lt := (· < ·)
@@ -68,7 +74,8 @@ instance instLinearOrder : LinearOrder RealAlgebraicNumber where
   max_def := linearOrder.max_def
   compare_eq_compareOfLessAndEq := linearOrder.compare_eq_compareOfLessAndEq
 
-instance : IsStrictOrderedRing RealAlgebraicNumber :=
+/-- The executable order makes the real algebraic numbers a strict ordered ring. -/
+instance instIsStrictOrderedRing : IsStrictOrderedRing RealAlgebraicNumber :=
   Function.Injective.isStrictOrderedRing toReal zero_toReal one_toReal
     add_toReal mul_toReal (fun {_ _} => (le_iff _ _).symm)
     (fun {_ _} => (lt_iff _ _).symm)

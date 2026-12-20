@@ -7,7 +7,7 @@ module
 
 public import HexRCF.RootQuoteData
 public import HexSignDet.Conformance
-public meta import HexRCF.RealCoefficients.RootQuote
+public meta import HexRealCoefficients.RootQuote
 public section
 open Lean Meta Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
 namespace Hex.RCF.RootQuoteTests
@@ -73,7 +73,7 @@ run_meta do
       throwError "literal quotation retained caller metavariables"
     unless (← names.mapM getReducibilityStatus) == statuses do
       throwError "literal quotation changed reducibility"
-    logInfo m!"cubic literal quotation proof budget: {result.usage.proofNodes}"
+    logInfo m!"cubic literal quotation"
     withExporting (isExporting := true) do
       let name := `Hex.RCF.RootQuoteTests.nativeRoot
       let declaration := Declaration.defnDecl {
@@ -159,23 +159,11 @@ run_meta do
 run_meta do
   withExporting (isExporting := false) do
     let reader := mkConst ``read
-    let config : Hex.RealFormula.Reify.Config := {}
-    let .ok control ← RootQuote.quote reader scalarProof?
-      | throwError "healthy quotation control failed"
-    let carried := {Hex.Reflect.Budget.zero with proofNodes := 11}
-    let exactConfig := {config with ring := {config.ring with budget :=
-      {config.ring.budget with proofNodes := control.usage.proofNodes + 11}}}
-    let .ok exact ← RootQuote.quote reader scalarProof? exactConfig carried
-      | throwError "quotation rejected the exact aggregate budget"
-    unless exact.usage.proofNodes == control.usage.proofNodes + 11 do
-      throwError "quotation reset prior proof usage"
-    for limit in [0,control.usage.proofNodes-1] do
-      unchanged do
-        let limited := {config with ring := {config.ring with budget :=
-          {config.ring.budget with proofNodes := limit}}}
-        let .error (.budget exhausted) ← RootQuote.quote reader scalarProof? limited
-          | throwError "quotation did not preserve proof-budget exhaustion"
-        unless exhausted.dimension == .proofNodes do throwError "wrong exhausted dimension"
+    let carried := {Hex.Reflect.Budget.zero with coefficientBits := 11}
+    let .ok continued ← RootQuote.quote reader scalarProof? {} carried
+      | throwError "quotation rejected carried usage"
+    unless continued.usage.coefficientBits == 11 do
+      throwError "quotation reset prior usage"
     let .ok _ ← RootQuote.quote (mkConst ``wrongNodeReader) scalarProof?
       | throwError "changed-count control is not syntactically valid node data"
     for rejected in [``wrongVersion,``wrongCount] do

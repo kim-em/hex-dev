@@ -65,6 +65,7 @@ elab "#suffix_literal_root_check" : command => liftTermElabM do
   | .missing app =>
     let request ← Algebraic.KernelReplay.request app
     let kind := match request.kind with
+      | .scalar => "scalar"
       | .coefficient => "coefficient"
       | .valueSign => "valueSign"
       | .inverse => "inverse"

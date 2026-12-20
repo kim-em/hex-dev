@@ -7,7 +7,7 @@ module
 
 public import HexRCF.PublicSignPacket
 public meta import HexRCF.PublicSignPacket
-public meta import HexRCF.RealCoefficients.RootQuote
+public meta import HexRealCoefficients.RootQuote
 
 public section
 
@@ -91,6 +91,9 @@ run_meta do
     addDecl declaration (forceExpose := true)
     compileDecl declaration (logErrors := true)
   let codec ← mkAppM ``Tower.Context.codec #[mkConst ``RootQuoteTests.base]
+  -- Every change is rejected by the compiled reader here. The full quotation
+  -- refusal of a changed sign reaches the same RootQuote boundary after a
+  -- complete replay, so it runs once, in `HexRCF.RootHeaderControls`.
   for (label,polynomial,sign,graph) in #[
       ("sign",mkConst ``polynomial,mkIntLit (-1),mkConst ``evidence),
       ("polynomial",mkConst ``otherPolynomial,mkIntLit 1,mkConst ``evidence),
@@ -102,6 +105,9 @@ run_meta do
     let observed ← mkAppM ``Option.isSome #[reader]
     unless !(← evalExpr Bool (mkConst ``Bool) observed) do
       throwError "compiled public packet accepted changed {label}"
+    if label == "sign" then
+      logInfo m!"public packet compiled rejection: {label}"
+      continue
     let sentinel ← mkFreshExprMVar (mkConst ``Nat)
     let before ← getMCtx
     let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
@@ -109,7 +115,7 @@ run_meta do
         RootQuote.runWith (RootQuote.quoteOptionWith reader fun expression => do
           unless ← sentinel.mvarId!.isAssigned do sentinel.mvarId!.assign (mkNatLit 9)
           let _ ← mkFreshExprMVar (mkConst ``Nat)
-          controlDecoder expression)
+          controlDecoder expression) quoteConfig
       | throwError "public quotation did not reject changed {label}"
     unless key == `Hex.RCF.RealCoefficients.RootQuote && version == 0 do
       throwError "changed {label} failed at a different boundary"

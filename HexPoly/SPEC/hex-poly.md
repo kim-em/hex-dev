@@ -146,9 +146,28 @@ Given coprime `a, b` with Bezout coefficients `s, t`, constructs `h`
 with `h ≡ u (mod a)` and `h ≡ v (mod b)`. Used by hex-hensel,
 hex-gfq-ring, and hex-berlekamp-theory (Berlekamp correctness proof).
 
+## Interruptible forms
+
+`HexPoly/Tick.lean` gives `mulM`, `composeM`, `divModM`, `modM`, `gcdM` and `xgcdM`, for
+coefficient types in `Type`. Each runs in a caller's monad and calls the
+caller's `tick : m Unit` once per row of a product (and once after the last),
+per Horner step (and once after the last), per elimination step of long
+division and per Euclidean step, with `xgcdM`'s Bézout products ticked through
+`mulM`, and `fooM_id` proves
+`Id.run (fooM (pure ()) …) = foo …`. A tactic passes `Core.checkSystem`, so a
+single long composition or gcd, such as a Taylor shift or a square-freeness
+test at degree several thousand, stops at the heartbeat limit or on
+cancellation. Polling is cooperative: between two ticks there is one Horner
+step (a product with the inner polynomial, linear in the degree for a Taylor
+shift), one elimination step with its degree scan, or one row of a product, so a run can overshoot its budget by that much. `gcdM` uses the
+remainder-only elimination loop of the compiled `gcd`. The pure operations,
+their compiled implementations and their proofs are unchanged, so the pure path keeps its speed: in paired AB/BA runs
+on degree 256–1024 `Rat` and `Int` inputs, gcd, xgcd, divMod and compose took
+0.92–1.07 times their previous times, within the run-to-run spread.
+
 ## Ordered-domain pseudo-division
 
-The [ordered-field Sturm contract](../../SPEC/Libraries/hex-sturm.md) uses
+The [ordered-field Sturm contract](../../HexSturm/SPEC/hex-sturm.md) uses
 ordinary `DensePoly D` over a nontrivial ordered commutative domain with
 executable equality. Preserve the existing total polynomial operations and
 field algorithms. For representation coefficients follow the family

@@ -5,10 +5,10 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexRCF.RealCoefficients
+public import HexRealCoefficients.Basic
 public import HexBerlekamp.IrreducibilityElab
 public meta import HexBerlekampZassenhaus.FactorTactic
-public meta import HexRCF.RealCoefficients
+public meta import HexRealCoefficients.Basic
 public meta import Lean.Elab.Command
 
 namespace Hex.RCF.AlgebraicDivision
@@ -155,27 +155,39 @@ when its selected generator belongs to the earlier single-coefficient path. -/
 theorem direct_selected_positive : ∀ x : ℝ,
     x ^ 2 + directSelected.toReal > 0 := by rcf
 
+/-- A closed rational inverse outside every coordinate is a rational division. -/
+theorem rational_inverse : ∀ x : ℝ, x + (2 : ℝ)⁻¹ + Real.sqrt 2 > x := by rcf
+
+theorem rational_inverse_nested : ∀ x : ℝ,
+    x * (3 + (2 : ℝ)⁻¹)⁻¹ + Real.sqrt 2 > x * (2 / 7) := by rcf
+
+-- A zero inverse is still refused.
+example : True := by
+  fail_if_success
+    have : ∀ x : ℝ, x + (0 : ℝ)⁻¹ + Real.sqrt 2 > x := by rcf
+  trivial
+
 /-- error: rcf: the universal sentence is false on the prepared cells -/
 #guard_msgs in
 example : ∀ x : ℝ, x / Real.sqrt 2 = Real.sqrt 2 * x := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x / ((Real.sqrt 2 - Real.sqrt 2)⁻¹) = 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + 0 / (0 * Real.sqrt 2) ≥ 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + 0 / (Real.sqrt 2 - Real.sqrt 2) ≥ 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x ≤ 0 → 0 < x → 0 / (alpha.toReal - alpha.toReal) = 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example (a : ℝ) (h : a = Real.sqrt 2 - Real.sqrt 2) :
     ∀ x : ℝ, x ^ 2 + 0 / a ≥ 0 := by rcf

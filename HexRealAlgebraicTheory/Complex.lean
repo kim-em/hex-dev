@@ -51,16 +51,19 @@ theorem im_toComplex (a : AlgebraicNumber) :
       rfl
     rw [RealAlgebraicNumber.pack_val _ h, im_formula]
 
+/-- The real part interprets as the real part of the complex value. -/
 @[simp] theorem re_toReal (a : AlgebraicNumber) : a.re.toReal = a.toComplex.re := by
   change a.re.toAlgebraic.toComplex.re = _
   rw [re_toComplex]
   rfl
 
+/-- The imaginary part interprets as the imaginary part of the complex value. -/
 @[simp] theorem im_toReal (a : AlgebraicNumber) : a.im.toReal = a.toComplex.im := by
   change a.im.toAlgebraic.toComplex.re = _
   rw [im_toComplex]
   rfl
 
+/-- A real algebraic number viewed as complex has the same complex value. -/
 @[simp] theorem ofReal_toComplex (a : RealAlgebraicNumber) :
     (ofReal a).toComplex = (a.toReal : ℂ) :=
   (RealAlgebraicNumber.ofReal_toReal a).symm
@@ -73,11 +76,13 @@ theorem re_toAlgebraic (a : AlgebraicNumber) : a.re.toAlgebraic = (a + a.conj) /
 theorem im_toAlgebraic (a : AlgebraicNumber) : a.im.toAlgebraic = (a - a.conj) / (2 * I) :=
   toComplex_injective ((im_toComplex a).trans (im_formula a).symm)
 
+/-- The real part of a real algebraic number is itself. -/
 @[simp] theorem re_ofReal (a : RealAlgebraicNumber) : (ofReal a).re = a := by
   apply RealAlgebraicNumber.toReal_injective
   rw [re_toReal, ofReal_toComplex]
   rfl
 
+/-- The imaginary part of a real algebraic number is zero. -/
 @[simp] theorem im_ofReal (a : RealAlgebraicNumber) : (ofReal a).im = 0 := by
   apply RealAlgebraicNumber.toReal_injective
   rw [im_toReal, ofReal_toComplex, RealAlgebraicNumber.zero_toReal]
@@ -98,61 +103,77 @@ theorem re_add_im (a : AlgebraicNumber) : ofReal a.re + ofReal a.im * I = a := b
     simpa only [im_toReal] using congrArg RealAlgebraicNumber.toReal hi
   exact toComplex_injective (Complex.ext hr' hi')
 
+/-- Conjugation preserves the real part. -/
 @[simp] theorem re_conj (a : AlgebraicNumber) : a.conj.re = a.re := by
   apply RealAlgebraicNumber.toReal_injective
   simp [conj_toComplex]
 
+/-- Conjugation negates the imaginary part. -/
 @[simp] theorem im_conj (a : AlgebraicNumber) : a.conj.im = -a.im := by
   apply RealAlgebraicNumber.toReal_injective
   simp [conj_toComplex]
 
+/-- The real part is additive. -/
 @[simp] theorem re_add (a b : AlgebraicNumber) : (a + b).re = a.re + b.re := by
   apply RealAlgebraicNumber.toReal_injective
   simp [add_toComplex]
 
+/-- The imaginary part is additive. -/
 @[simp] theorem im_add (a b : AlgebraicNumber) : (a + b).im = a.im + b.im := by
   apply RealAlgebraicNumber.toReal_injective
   simp [add_toComplex]
 
+/-- The real part commutes with negation. -/
 @[simp] theorem re_neg (a : AlgebraicNumber) : (-a).re = -a.re := by
   apply RealAlgebraicNumber.toReal_injective
   simp [neg_toComplex]
 
+/-- The imaginary part commutes with negation. -/
 @[simp] theorem im_neg (a : AlgebraicNumber) : (-a).im = -a.im := by
   apply RealAlgebraicNumber.toReal_injective
   simp [neg_toComplex]
 
+/-- The real part commutes with subtraction. -/
 @[simp] theorem re_sub (a b : AlgebraicNumber) : (a - b).re = a.re - b.re := by
   apply RealAlgebraicNumber.toReal_injective
   simp [sub_toComplex]
 
+/-- The imaginary part commutes with subtraction. -/
 @[simp] theorem im_sub (a b : AlgebraicNumber) : (a - b).im = a.im - b.im := by
   apply RealAlgebraicNumber.toReal_injective
   simp [sub_toComplex]
 
+/-- The real part of a product. -/
 @[simp] theorem re_mul (a b : AlgebraicNumber) : (a * b).re = a.re * b.re - a.im * b.im := by
   apply RealAlgebraicNumber.toReal_injective
   simp [mul_toComplex, Complex.mul_re]
 
+/-- The imaginary part of a product. -/
 @[simp] theorem im_mul (a b : AlgebraicNumber) : (a * b).im = a.re * b.im + a.im * b.re := by
   apply RealAlgebraicNumber.toReal_injective
   simp [mul_toComplex, Complex.mul_im]
 
+/-- The real part of `0` is `0`. -/
 @[simp] theorem re_zero : (0 : AlgebraicNumber).re = 0 := by
   apply RealAlgebraicNumber.toReal_injective
   simp
+/-- The imaginary part of `0` is `0`. -/
 @[simp] theorem im_zero : (0 : AlgebraicNumber).im = 0 := by
   apply RealAlgebraicNumber.toReal_injective
   simp
+/-- The real part of `1` is `1`. -/
 @[simp] theorem re_one : (1 : AlgebraicNumber).re = 1 := by
   apply RealAlgebraicNumber.toReal_injective
   simp
+/-- The imaginary part of `1` is `0`. -/
 @[simp] theorem im_one : (1 : AlgebraicNumber).im = 0 := by
   apply RealAlgebraicNumber.toReal_injective
   simp
+/-- The real part of `I` is `0`. -/
 @[simp] theorem re_I : I.re = 0 := by
   apply RealAlgebraicNumber.toReal_injective
   simp [I_toComplex]
+/-- The imaginary part of `I` is `1`. -/
 @[simp] theorem im_I : I.im = 1 := by
   apply RealAlgebraicNumber.toReal_injective
   simp [I_toComplex]

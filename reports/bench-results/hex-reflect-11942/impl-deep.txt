@@ -1,0 +1,2 @@
+(x+1)^400 A(us)=[depth, depth] B(us)=[29752195, 30728378]
+(x*y)^1000 A(us)=[depth, depth] B(us)=[7560, 6774]

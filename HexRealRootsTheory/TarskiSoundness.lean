@@ -16,18 +16,19 @@ namespace HexRealRootsTheory.Tarski
 
 open Hex HexPolyTheory.Interpret
 
-/-- Every accepted shared query certificate gives the sum of signs at the
+/-- Every accepted root-sum certificate gives the sum of signs at the
 distinct roots in its open interval. Coefficient representations need only
 reflect zero and preserve the actual operations; endpoint representations
 may differ from coefficients. This includes infinite endpoints, constant
-heads, zero queries and common factors, with no producer-success premise. -/
-theorem check_rootSum
+heads, zero queries, common factors and repeated roots of the head, with no
+producer-success premise. -/
+theorem checkRootSum_rootSum
     {D : Type u} {E : Type v} {Ctx : Type w} {R : Type u₁}
     [Zero D] [DecidableEq D] [One D] [Add D] [Sub D] [Mul D] [NatCast D]
     [DecidableEq E] [DecidableEq Ctx]
     [Field R] [DecidableEq R] [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R]
     (f : D → R) (hz : ∀ a, f a = 0 ↔ a = 0)
-    (h1 : f 1 = 1) (ha : ∀ a b, f (a + b) = f a + f b)
+    (ha : ∀ a b, f (a + b) = f a + f b)
     (hs : ∀ a b, f (a - b) = f a - f b)
     (hm : ∀ a b, f (a * b) = f a * f b)
     (hnat : ∀ n : Nat, f (n : D) = (n : R))
@@ -37,7 +38,7 @@ theorem check_rootSum
     (heval : ∀ p a, ends.evalSign p a = (SignType.sign ((interpret f hz p).eval (point a)) : Int))
     (context : Ctx) (p q : DensePoly D) (a b : Endpoint E) (value : Int)
     (certificate : TarskiCertificate D E Ctx)
-    (checked : TarskiCertificate.check sign ends context p q a b value certificate = true) :
+    (checked : TarskiCertificate.checkRootSum sign ends context p q a b value certificate = true) :
     value = rootSum (interpret f hz p) (interpret f hz q) (a.map point) (b.map point) := by
   have cast_one : ∀ s : SignType, (s : Int) = 1 ↔ s = 1 := by decide
   have cast_zero : ∀ s : SignType, (s : Int) = 0 ↔ s = 0 := by decide
@@ -45,11 +46,10 @@ theorem check_rootSum
   have hpos (x : D) : sign x = 1 ↔ 0 < f x := by
     rw [hsign, cast_one, sign_eq_one_iff]
   have guards := checked
-  simp only [TarskiCertificate.check_eq, Bool.and_eq_true, decide_eq_true_eq,
-    and_assoc] at guards
-  obtain ⟨_, _, _, _, _, _, he, _⟩ := guards
+  simp only [TarskiCertificate.checkRootSum, Bool.and_eq_true] at guards
+  have he := guards.1.2
   simp only [TarskiCertificate.checkEndpoints, Bool.and_eq_true] at he
-  obtain ⟨hr, hv⟩ := check_value sign ends context p q a b value certificate checked
+  obtain ⟨hr, hv⟩ := checkRootSum_value sign ends context p q a b value certificate checked
   rw [hv, signs_variations f hz sign point ends hsign heval,
     signs_variations f hz sign point ends hsign heval]
   have hc := check_signed f hz ha hs hm sign hpos p q certificate.remainders hr
@@ -95,5 +95,28 @@ theorem check_rootSum
         have hn := he.2
         simpa only [Endpoint.nonvanishing, bne_iff_ne, heval, ne_eq, cast_zero,
           sign_eq_zero_iff] using hn
+
+/-- Every accepted shared query certificate gives the sum of signs at the
+distinct roots in its open interval; see `checkRootSum_rootSum`. -/
+theorem check_rootSum
+    {D : Type u} {E : Type v} {Ctx : Type w} {R : Type u₁}
+    [Zero D] [DecidableEq D] [One D] [Add D] [Sub D] [Mul D] [NatCast D]
+    [DecidableEq E] [DecidableEq Ctx]
+    [Field R] [DecidableEq R] [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R]
+    (f : D → R) (hz : ∀ a, f a = 0 ↔ a = 0)
+    (h1 : f 1 = 1) (ha : ∀ a b, f (a + b) = f a + f b)
+    (hs : ∀ a b, f (a - b) = f a - f b)
+    (hm : ∀ a b, f (a * b) = f a * f b)
+    (hnat : ∀ n : Nat, f (n : D) = (n : R))
+    (sign : D → Int) (hsign : ∀ a, sign a = (SignType.sign (f a) : Int))
+    (point : E → R) (ends : EndpointSigns D E)
+    (hcompare : ∀ a b, ends.compare a b = (SignType.sign (point a - point b) : Int))
+    (heval : ∀ p a, ends.evalSign p a = (SignType.sign ((interpret f hz p).eval (point a)) : Int))
+    (context : Ctx) (p q : DensePoly D) (a b : Endpoint E) (value : Int)
+    (certificate : TarskiCertificate D E Ctx)
+    (checked : TarskiCertificate.check sign ends context p q a b value certificate = true) :
+    value = rootSum (interpret f hz p) (interpret f hz q) (a.map point) (b.map point) :=
+  checkRootSum_rootSum f hz ha hs hm hnat sign hsign point ends hcompare heval context p q a b
+    value certificate (TarskiCertificate.checkRootSum_of_check checked)
 
 end HexRealRootsTheory.Tarski

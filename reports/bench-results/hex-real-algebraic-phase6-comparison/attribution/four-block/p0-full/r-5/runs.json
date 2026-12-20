@@ -1,0 +1,122 @@
+[
+ {
+  "exit": 0,
+  "cpu": "113",
+  "load_start": [
+   76.46,
+   104.49,
+   110.13
+  ],
+  "wall_seconds": 0.548,
+  "name": "Hex.RealAlgebraicScaling.runCeil16",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "113",
+  "load_start": [
+   76.9,
+   104.12,
+   109.98
+  ],
+  "wall_seconds": 0.509,
+  "name": "Hex.RealAlgebraicScaling.runCeil16",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "113",
+  "load_start": [
+   76.9,
+   104.12,
+   109.98
+  ],
+  "wall_seconds": 0.49,
+  "name": "Hex.RealAlgebraicScaling.runCeil16",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "113",
+  "load_start": [
+   76.9,
+   104.12,
+   109.98
+  ],
+  "wall_seconds": 0.53,
+  "name": "Hex.RealAlgebraicScaling.runCeil16",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "113",
+  "load_start": [
+   76.9,
+   104.12,
+   109.98
+  ],
+  "wall_seconds": 0.542,
+  "name": "Hex.RealAlgebraicScaling.runCeil16",
+  "block": 2,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-2-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "113",
+  "load_start": [
+   76.9,
+   104.12,
+   109.98
+  ],
+  "wall_seconds": 0.496,
+  "name": "Hex.RealAlgebraicScaling.runCeil16",
+  "block": 2,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-2-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "113",
+  "load_start": [
+   76.9,
+   104.12,
+   109.98
+  ],
+  "wall_seconds": 0.506,
+  "name": "Hex.RealAlgebraicScaling.runCeil16",
+  "block": 3,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-3-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "113",
+  "load_start": [
+   76.9,
+   104.12,
+   109.98
+  ],
+  "wall_seconds": 0.543,
+  "name": "Hex.RealAlgebraicScaling.runCeil16",
+  "block": 3,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-3-baseline"
+ }
+]

@@ -1,0 +1,9 @@
+Hex.RealClosure.Bench.runRoots    [fixed] repeats=1
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=930e435-dirty, 2026-12-16T14:02:09Z, host=shared-build-host
+  repeat 0  10.564 ms  (×2^5, total 338.051 ms)
+  median: 10.564 ms    min: 10.564 ms    max: 10.564 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 91_264 kB (across 1 ok repeat(s))
+exported to /work/w22n-sector/frozen-pd/results2/runRoots-5-Before.json

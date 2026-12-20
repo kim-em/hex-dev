@@ -1,0 +1,135 @@
+{
+ "rule": "per parameter with two valid pairs (AB, BA): regression if both paired candidate/baseline ratios > 1.10; inconclusive if exactly one is; else pass. invalid: a failed, truncated, hash-guard-failing or missing arm; incomplete: a parameter without a pair in every block.",
+ "counts": {
+  "pass": 2,
+  "inconclusive": 1,
+  "incomplete": 0,
+  "invalid": 0,
+  "regression": 0
+ },
+ "hash_differences": [],
+ "registrations": [
+  {
+   "name": "Hex.RankBench.Certify.deficientMinusOne",
+   "verdict": "inconclusive",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [
+    64
+   ],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 16,
+     "ratios": [
+      0.851,
+      1.3402
+     ],
+     "median_ratio": 1.0956,
+     "verdict": "inconclusive"
+    },
+    {
+     "param": 24,
+     "ratios": [
+      0.7791,
+      1.1619
+     ],
+     "median_ratio": 0.9705,
+     "verdict": "inconclusive"
+    },
+    {
+     "param": 32,
+     "ratios": [
+      0.9945,
+      1.2917
+     ],
+     "median_ratio": 1.1431,
+     "verdict": "inconclusive"
+    },
+    {
+     "param": 48,
+     "ratios": [
+      1.008,
+      0.7614
+     ],
+     "median_ratio": 0.8847,
+     "verdict": "pass"
+    },
+    {
+     "param": 96,
+     "ratios": [
+      1.0036,
+      0.8484
+     ],
+     "median_ratio": 0.926,
+     "verdict": "pass"
+    },
+    {
+     "param": 128,
+     "ratios": [
+      1.2053,
+      1.002
+     ],
+     "median_ratio": 1.1036,
+     "verdict": "inconclusive"
+    },
+    {
+     "param": 192,
+     "ratios": [
+      0.9113,
+      1.0923
+     ],
+     "median_ratio": 1.0018,
+     "verdict": "pass"
+    },
+    {
+     "param": 256,
+     "ratios": [
+      1.0443,
+      1.0716
+     ],
+     "median_ratio": 1.0579,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.runMvDeficientCertify4",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.7895,
+      0.8002
+     ],
+     "median_ratio": 0.7948,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.runMvSecond4",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.7723,
+      0.7687
+     ],
+     "median_ratio": 0.7705,
+     "verdict": "pass"
+    }
+   ]
+  }
+ ]
+}

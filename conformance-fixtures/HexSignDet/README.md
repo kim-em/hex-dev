@@ -1,6 +1,6 @@
 # Exact sign-table and descriptor fixtures
 
-`sign_det.jsonl` contains 102 cases emitted by `hexsigndet_emit_fixtures`.
+`sign_det.jsonl` contains 109 cases emitted by `hexsigndet_emit_fixtures`.
 The 59 table records include ascending rational polynomial coefficients as exact
 `[numerator, denominator]` pairs, open finite/infinite endpoints, and the
 complete sparse tables from reduced and unreduced BKR. Lists of at most four
@@ -44,6 +44,14 @@ their exact numerical positions. It also verifies both common-head encodings and
 argument orders. Every comparison case has adversarial missing, malformed and
 wrong-order total-result tests.
 It does not assume that the producer's Thom comparison is correct.
+Seven cell records enumerate several intervals of one head twice: `cached`
+retargets one prepared domain and threads a moment cache through the
+intervals in order (`Descriptor.buildRootsWith`), and `direct` runs
+`buildRoots` on each interval. Intervals repeat, overlap, have root endpoints
+or are reversed; heads include negative leading coefficients, close root
+pairs, shared irrational roots, a constant, a root-free quadratic and a
+nonsquarefree head that cannot be prepared. FLINT checks both lists against
+the exact increasing roots of each interval.
 The oracle requires every case name; a truncated nonempty stream does not pass.
 The repository's `lean-toolchain` and `lake-manifest.json` pin Lean-side inputs.
 

@@ -53,8 +53,6 @@ not a compiled complexity verdict or timing sweep of ordinary laws. These
 observations supply no numerical complexity attestation; a generic timeout
 does not supply a scientific budget. Precision and nested
 depth, bounded failures and common/repeated-root scaling remain separate work.
-The earlier [root-section report](hexrcf-production-proofs.md) preserves actual
-close-section/further-root observations without claiming independent scaling.
 
 ## Shared syntax and serialized evidence
 

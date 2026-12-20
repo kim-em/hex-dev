@@ -8,6 +8,7 @@ module
 
 public import HexNumberField.Basic
 public import HexNumberField.Approx
+public import HexNumberField.EvalLimit
 public import HexNumberField.PolyQuot
 public import HexNumberField.Convert
 public import HexNumberField.Lazy
@@ -21,6 +22,9 @@ public import HexNumberField.Order
 public import HexNumberField.Radical
 
 public import HexNumberField.RealSign
+public import HexNumberField.Ticked
+public import HexNumberField.TickedExact
+public import HexNumberField.TickedLazy
 
 public section
 

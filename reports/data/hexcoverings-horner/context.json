@@ -1,0 +1,69 @@
+{
+ "platform": "Linux x86_64, shared build host, one leased CPU per job (cores 96-191, NUMA node 1)",
+ "lean": "4.37.0-rc2",
+ "host": "shared build host",
+ "harness": {
+  "replay": "conformance/HexCoverings/ReplayTime.lean (hexcoverings_replay_time) with models-harness.patch applied to every arm, measurement only: it also rechecks the KernelModels theorems accepted0-3 (cases model0-3). Cases refutation0-4 are the KernelRefutations theorems, the other cases the 15 succeeding nra goals of TacticTests, each elaborated by its own arm.",
+  "driver": "run_pairs.sh <tree A> <tree B> <out.csv> 6: six paired trials, AB/BA alternating, on the job's leased CPU (taskset)",
+  "pow": "PowKernel.lean: lake env lean --run PowKernel.lean 6 on a leased CPU; definitions under test are listed in its header"
+ },
+ "arms": {
+  "main": "9486e4a75 (origin/main); with models-harness.patch",
+  "C1": "94acd1f6a: BPoly.evalAt by homogenized Horner; source: arm-C1.patch against 9486e4a75 (plus models-harness.patch)",
+  "C2": "34dff3828: C1 + shared power tables in clearedSubst/specialize, coefficient buckets in specialize; source: arm-C2.patch against 9486e4a75 (plus models-harness.patch)",
+  "final": "cc02482f6: C2 + square-and-multiply powZ, Nat.pow powI, Chain.pow returning the base at exponent 1, Cert.homEval by Horner (HexCAD, not in the replay); source: arm-final.patch against 9486e4a75 (plus models-harness.patch)",
+  "final-sqchain": "682b37e4d: as final but Chain.pow by square-and-multiply (superseded); source: arm-final-sqchain.patch against 9486e4a75 (plus models-harness.patch)",
+  "final-dfree": "b84ce9a2e with dfree-tables.patch applied (the exact measured source; both arms also carry models-harness.patch) (rejected)"
+ },
+ "runs": {
+  "pairs-main-c1.csv": "A = main, B = C1",
+  "pairs-c1-c2.csv": "A = C1, B = C2",
+  "pairs-c2-final-sqchain.csv": "A = C2, B = final-sqchain",
+  "pairs-c2-final.csv": "A = C2, B = final",
+  "pairs-main-final.csv": "A = main, B = final",
+  "pow-kernel-first.csv": "PowKernel.lean before its header rewrite, run at final-sqchain; its chainPowLin1 arm A is the then-current square-and-multiply Chain.pow, so the cases measure the same definitions as pow-kernel.csv The archived PowKernel.lean differs from the harness of this run in its timed expression: this run's arm A called the then-current Chain.pow (square-and-multiply), while the archived harness calls an explicit powSq with the same algorithm, so this run is an equivalent-algorithm comparison, not an exact replay of the archived harness.",
+  "pow-kernel.csv": "PowKernel.lean at final",
+  "pairs-final-tables.csv": "A = final (b84ce9a2e), B = final-dfree; six paired AB/BA trials on one leased core"
+ },
+ "not_retained": "A main vs final-sqchain run (six paired trials, total ratio median 0.892, 6/6 faster) was overwritten by pairs-main-final.csv; two PowKernel runs with a harness that timed only the outer theorem (not the decide +kernel auxiliary lemmas) or shared auxiliary lemmas between arms were discarded as invalid",
+ "summary": {
+  "ratio": "median over trials of per-trial B/A kernel time, with range and trials where B is faster",
+  "pairs-main-final.csv": {
+   "models": "0.927 (0.795-1.001, 5/6)",
+   "refutations": "0.983 (0.904-1.133, 5/6)",
+   "goals": "0.933 (0.899-0.995, 6/6)",
+   "total": "0.942 (0.901-0.991, 6/6)"
+  },
+  "pairs-main-c1.csv": {
+   "models": "1.038 (0.901-1.168, 2/6)",
+   "refutations": "0.915 (0.857-1.101, 5/6)",
+   "goals": "0.971 (0.871-1.070, 3/6)",
+   "total": "0.970 (0.883-1.047, 4/6)"
+  },
+  "pairs-c1-c2.csv": {
+   "models": "0.894 (0.750-1.052, 5/6)",
+   "refutations": "0.961 (0.821-1.108, 4/6)",
+   "goals": "0.975 (0.890-0.996, 6/6)",
+   "total": "0.957 (0.889-1.009, 5/6)"
+  },
+  "pairs-c2-final.csv": {
+   "models": "0.988 (0.962-1.022, 4/6)",
+   "refutations": "1.005 (0.961-1.146, 3/6)",
+   "goals": "1.004 (0.988-1.081, 2/6)",
+   "total": "1.000 (0.990-1.079, 3/6)"
+  },
+  "pairs-c2-final-sqchain.csv": {
+   "total": "1.003 (0.968-1.072, 3/6)"
+  },
+  "pairs-final-tables.csv": {
+   "models": "1.156 (0.979-1.207, 1/6)",
+   "refutations": "1.035 (0.979-1.173, 1/6)",
+   "goals": "1.042 (0.973-1.059, 1/6)",
+   "total": "1.046 (0.988-1.066, 1/6)"
+  }
+ },
+ "decisions": {
+  "power tables": "Tables keep the cleared powers a^i d^(E-i): the d-free variant (pairs-final-tables.csv) is slower in the kernel (total 1.046, 1/6 trials faster). Its only advantage is retained space in compiled code for sparse members of high degree, whose degrees here are formula degrees.",
+  "Chain.pow": "Linear with the base at exponent 1: PowKernel.lean shows square-and-multiply slower from exponent 3 on the tested inputs; the end-to-end replay pairs against C2 (pairs-c2-final.csv, pairs-c2-final-sqchain.csv) are both near parity, and the overwritten main-versus-final-sqchain run (0.892) is not retained, so it is not used as evidence."
+ }
+}

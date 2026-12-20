@@ -161,8 +161,7 @@ noncomputable abbrev upperEmbedding : Element context → ℝ :=
     (Element.denote_inv (fun q : Rat => (q : ℝ))
       (fun _ => Rat.cast_eq_zero) (by simp) (fun _ _ => Rat.cast_add _ _)
       (fun _ _ => Rat.cast_sub _ _) (fun _ _ => Rat.cast_mul _ _)
-      (fun _ => by simp) rational_sign (fun _ => Rat.cast_neg _) (fun _ => Rat.cast_inv _)
-      (fun _ _ => Rat.cast_div _ _)) p claimed memo index
+      (fun _ => by simp) rational_sign (fun _ => Rat.cast_neg _) (fun _ => Rat.cast_inv _)) p claimed memo index
 
 /-- The upper literal stores the lower graph-derived coefficient itself.
 Removing that lower fact rejects byte decoding at the dependency boundary. -/

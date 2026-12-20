@@ -1,0 +1,19 @@
+{
+  "purpose": "Paired AB/BA timing of the producer-complexity change: Brown resultants in Poly.pscM, in-place divModK, hash-set deduplication and one-pass atom collection on the compiled export paths.",
+  "arm_A": "52114373fdf187405628534a25ece1f422e871ea (main) plus harness-lakefile.patch and conformance/HexCoverings/ProducerTime.lean",
+  "arm_B": "4b08ad4a0, the PR's source before the review fixes. The timings are those of 4b08ad4a0. The later changes were not re-timed: divModK returns (#[], a) at once for an empty divisor or a dividend shorter than the divisor, and otherwise reduces the dividend's coefficients once before the loop (4b08ad4a0 ran the loop on the unreduced dividend); docstrings. They add one coefficient-reduction pass per division that reaches the loop, and leave every emitted output byte-identical.",
+  "harness": "hexcoverings_producer_time <trial> <order> <arm>: collinsRawM on the bench's dense d (d = 3..6), compiled qe on every HexCAD corpus case under Collins, McCallum and Lazard, and solve on every HexCoverings corpus case. One CSV line per case, wall-clock ns and a result summary that must agree between arms.",
+  "schedule": "run_pairs.sh, 6 trials, AB on even trials and BA on odd, one leased CPU, shared host. Every completed run is retained; no reruns.",
+  "outputs_identical": "result column equal across arms for every case (summary.txt); emitted search.jsonl, qe.jsonl and the KernelModels/KernelRefutations exports byte-identical, so kernel replay inputs are unchanged and kernel replay was not re-timed",
+  "summary": "summary.txt (summ.py pairs-main-producer.csv)",
+  "csv_note": "The result field is the last column and is unquoted; for qe cases it contains commas (cell counts). summ.py splits off the first five fields only.",
+  "environment": {
+    "host": "shared remote build host (192 cores, 2 NUMA nodes, one thread per core)",
+    "cpu_model": "AMD EPYC 9R14",
+    "cpu": "core 120 (NUMA node 1), leased exclusively for the run; both arms pinned to it with taskset",
+    "start": "2026-12-16T11:17:39Z",
+    "toolchain": "leanprover/lean4:v4.37.0-rc2",
+    "build": "lake build of each arm on the same host (release executables)",
+    "load": "not recorded; other jobs ran on the remaining cores (shared host)"
+  }
+}

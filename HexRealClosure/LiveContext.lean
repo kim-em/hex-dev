@@ -10,6 +10,25 @@ public import HexRealClosure.TowerEnlargement
 
 public section
 
+/-!
+# Shared tower contexts for several live contexts
+
+`Inclusions target owners` holds a checked `Inclusion` from each owner context into `target`, in
+owner order (`Inclusions.get`, `Inclusions.extend`, `Inclusions.snoc`). `Shared base owners` is a
+tower context over the staged base `base` together with such inclusions and an `InclusionCache`.
+Starting from `Shared.empty`, `Shared.add?` registers one more context: it includes the owner's base
+into the shared base (`Inclusion.base?`), rebuilds the owner's root suffix on top using the cache to
+reuse existing levels and selected-root values, and extends every earlier inclusion by the resulting
+map. `Shared.register?` and `Shared.registerOrigin?` also return that map as a `Registration`.
+`Shared.collect?` and `Shared.gather?` register a list of contexts in order, and `Shared.value` and
+`Shared.polynomial` transport an owner's data.
+
+`Shared.enlarge?` rebuilds the shared context over the base extended by one infinitesimal, giving a
+`SharedEnlargement` with the map from the old shared context (`SharedEnlargement.previous`) and the
+added infinitesimal (`SharedEnlargement.parameter`); every owner map becomes the old map followed by
+that inclusion.
+-/
+
 open scoped List
 
 namespace Hex.RealClosure.Tower

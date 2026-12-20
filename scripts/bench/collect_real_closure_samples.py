@@ -18,15 +18,17 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.cpu_lease import cpu_lease
+from scripts.bench import neutral  # noqa: E402
 
 GAPS = (0, 4, 8, 12)
-PAIRS = (('midpoint', 'infinitesimal'), ('dyadic', 'infinitesimal'))
-SOURCES = ('bench/HexRealClosure/SampleMeasurements.lean',
-           'scripts/bench/collect_real_closure_samples.py',
-           'scripts/oracle/real_closure_sample_measurements.py',
-           'scripts/bench/cpu_lease.py',
-           'reports/bench-results/real-closure-samples/protocol.md',
-           'conformance-fixtures/HexRealClosure/sample-measurements.jsonl')
+# Each registered comparison and the committed protocol it follows.
+PROTOCOLS = {('midpoint', 'dyadic'): 'reports/bench-results/real-closure-samples/protocol.md',
+             ('localSigns',): 'reports/bench-results/real-closure-local-signs/protocol.md'}
+COMMON_SOURCES = ('bench/HexRealClosure/SampleMeasurements.lean',
+                  'scripts/bench/collect_real_closure_samples.py',
+                  'scripts/oracle/real_closure_sample_measurements.py',
+                  'scripts/bench/cpu_lease.py',
+                  'conformance-fixtures/HexRealClosure/sample-measurements.jsonl')
 
 
 def digest(path):
@@ -45,7 +47,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('destination', type=Path)
     parser.add_argument('--oracle-python', type=Path, required=True)
+    parser.add_argument('--alternatives', default='midpoint,dyadic',
+                        help='comma-separated arms each paired with infinitesimal')
     args = parser.parse_args()
+    alternatives = tuple(args.alternatives.split(','))
+    if alternatives not in PROTOCOLS:
+        parser.error('alternatives must be one registered comparison: ' +
+                     '; '.join(','.join(key) for key in PROTOCOLS))
+    PAIRS = tuple((arm, 'infinitesimal') for arm in alternatives)
+    SOURCES = COMMON_SOURCES + (PROTOCOLS[alternatives],)
     destination = args.destination.resolve()
     if destination == ROOT or ROOT in destination.parents:
         parser.error('retain raw evidence outside the frozen checkout')
@@ -53,7 +63,7 @@ def main():
         parser.error('commit the protocol and source before measurement')
     destination.mkdir(parents=True, exist_ok=False)
     record = dict(status='preparing', source=git('rev-parse', 'HEAD'),
-                  host=platform.node(), platform=platform.platform(), started_utc=utc(),
+                  host=neutral.host(), platform=platform.platform(), started_utc=utc(),
                   gaps=GAPS, pairs=PAIRS, rounds=6, observations=[],
                   schedule='trial-major, gaps 0/4/8/12, adjacent pairs alternate AB/BA',
                   process_timeout_seconds=3600,

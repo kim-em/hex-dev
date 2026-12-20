@@ -29,7 +29,7 @@ The exact producer equation and endpoint proofs are transported, not rerun. -/
   let lower := @PreparedDomain.lower E _ _ one add sub mul natCast neg inv domain
   let upper := @PreparedDomain.upper E _ _ one add sub mul natCast neg inv domain
   let squarefree := @PreparedDomain.squarefree E _ _ one add sub mul natCast neg inv domain
-  @PreparedDomain.ofChecked E _ _ targetOne targetAdd targetSub targetMul targetNatCast
+  @PreparedDomain.mk E _ _ targetOne targetAdd targetSub targetMul targetNatCast
     targetNeg targetInv sign head lower upper squarefree
     (by
       have endpoints := @PreparedDomain.endpoints_valid E _ _ one add sub mul natCast neg inv domain
@@ -41,7 +41,7 @@ The exact producer equation and endpoint proofs are transported, not rerun. -/
     (by
       have produced := @PreparedDomain.produced E _ _ one add sub mul natCast neg inv domain
       change squarefree = @SignedRemainderChain.build E _ _ one add sub mul neg natCast sign
-        (@normalize E _ _ mul neg inv sign) head
+        (@normalize E _ _ one mul neg inv sign) head
         (@One.one (DensePoly E) (@DensePoly.instOne E _ _ one)) at produced
       rw [ho, ha, hs, hm, hn, hg, hi] at produced
       exact produced)
@@ -73,15 +73,12 @@ theorem changeOps_data (one : One E) (add : Add E) (sub : Sub E)
       @PreparedDomain.lower E _ _ one add sub mul natCast neg inv domain,
       @PreparedDomain.upper E _ _ one add sub mul natCast neg inv domain,
       @PreparedDomain.squarefree E _ _ one add sub mul natCast neg inv domain) := by
-  unfold changeOps
-  exact @PreparedDomain.ofChecked_data E _ _ targetOne targetAdd targetSub targetMul
-    targetNatCast targetNeg targetInv _ _ _ _ _ _ _ _
+  rfl
 
 /-- Identity transport preserves the complete prepared-domain value. -/
 theorem changeOps_self (domain : PreparedDomain E) :
     changeOps targetOne targetAdd targetSub targetMul targetNatCast targetNeg targetInv
       rfl rfl rfl rfl rfl rfl rfl domain = domain := by
-  unfold changeOps
-  exact PreparedDomain.ofChecked_eq domain
+  rfl
 
 end Hex.Sturm.PreparedDomain

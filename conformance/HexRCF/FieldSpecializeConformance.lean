@@ -4,43 +4,35 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-module
-
-public import HexRCF.RealCoefficients.FieldSpecialize
-public import HexRCF.RealCoefficients.SignInputs
-public import HexRCF.RealCoefficients.FieldCarrier
-public meta import HexRCF.RealCoefficients.FieldSpecialize
-public meta import HexSturm.Basic
-public meta import HexRCF.RealCoefficients.SignInputs
-public meta import HexRCF.RealCoefficients.FieldCarrier
-
-public section
+import HexRealCoefficients.FieldSpecialize
+import HexRealCoefficients.SignInputs
+import HexRealCoefficients.FieldCarrier
 
 open Hex Hex.RCF.RealCoefficients Hex.RealFormula
 
 namespace Hex.RCF.FieldSpecializeConformance
 
-def cubePoly : ZPoly := DensePoly.ofList [-2, 0, 0, 1]
-def cubeSquare : DyadicSquare :=
+private def cubePoly : ZPoly := DensePoly.ofList [-2, 0, 0, 1]
+private def cubeSquare : DyadicSquare :=
   ⟨Dyadic.ofIntWithPrec 5411319705 32, 0, 32⟩
-theorem cubeWitness : atomWitness cubePoly cubeSquare := by decide +kernel
-theorem cubePrecision :
+private theorem cubeWitness : atomWitness cubePoly cubeSquare := by decide +kernel
+private theorem cubePrecision :
     (mahlerPrec cubePoly : Int) ≤ cubeSquare.prec := by decide +kernel
-theorem cubeReal : cubeSquare.meetsRealAxis = true := by decide +kernel
+private theorem cubeReal : cubeSquare.meetsRealAxis = true := by decide +kernel
 private theorem cubeIrred :
     ZPoly.checkIrredWitness cubePoly (.eisenstein 2 0) = true := by decide +kernel
 private theorem cubeDegree : 0 < cubePoly.natDegree := by decide +kernel
 
-abbrev CubeField := PolyQuot cubePoly
+private abbrev CubeField := PolyQuot cubePoly
   (SimpleRoot.ofSquare cubePoly cubeSquare cubeWitness cubePrecision)
 
-def root : CubeField :=
+private def root : CubeField :=
   PolyQuot.ofSquare cubePoly cubeSquare (DensePoly.ofList [0, 1])
     cubeWitness cubePrecision
 
-def atom : RealFormula.Poly 2 := MvPoly.X 1 - MvPoly.X 0
+private def atom : RealFormula.Poly 2 := MvPoly.X 1 - MvPoly.X 0
 
-def specialized : DensePoly CubeField :=
+private def specialized : DensePoly CubeField :=
   FieldSpecialize.literalPolynomial (fun _ : Fin 1 => root) atom
 
 -- The executable substitution uses only the reduced rational coordinates.
@@ -63,9 +55,9 @@ private def guarded : RealFormula.QF 3 :=
 #guard (FieldSpecialize.prepare (fun _ : Fin 2 => root) guarded).map
   DensePoly.natDegree == [2, 0, 1, 1]
 
-instance : ZPoly.CheckedIrreducible cubePoly :=
+private instance : ZPoly.CheckedIrreducible cubePoly :=
   Field.checkedIrreducible cubePoly (.eisenstein 2 0) cubeIrred cubeDegree
-noncomputable instance : Field CubeField :=
+private noncomputable instance : Field CubeField :=
   Hex.PolyQuot.field cubePoly
     (SimpleRoot.ofSquare cubePoly cubeSquare cubeWitness cubePrecision)
 

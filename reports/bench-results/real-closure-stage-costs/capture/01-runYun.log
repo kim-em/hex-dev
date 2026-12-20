@@ -6,4 +6,4 @@ Hex.RealClosure.Bench.runYun    [fixed] repeats=1
   observed hash: 0x1
   expected hash: matches
   peak RSS: 69_720 kB (across 1 ok repeat(s))
-exported to /home/kim/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/01-runYun.json
+exported to ~/.codex/tasks/hex-10378/stage-costs-bd5e4f-capture/01-runYun.json

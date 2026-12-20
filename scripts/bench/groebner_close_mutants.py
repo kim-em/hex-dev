@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Check that the native closure attempt and monomial index selftests reject
+every recorded mutant.
+
+Each mutation changes one exact fragment of `ffi/close_attempt.c` or of the
+open-addressed index probes in `ffi/monomial_hit.c`; the corresponding selftest
+(`ffi/close_attempt_selftest.c` or `ffi/intern_packed_selftest.c`) is built
+against the mutated copy and a mutant is killed when it fails at run time. The
+unmutated control of each selftest must pass."""
+import argparse
+import json
+import os
+from pathlib import Path
+import resource
+import shutil
+import subprocess
+
+ROOT = Path(__file__).resolve().parents[2]
+FFI = ROOT/'HexGroebner/ffi'
+MUTATIONS = [
+    ('closed-cursor', '{++cursor;++steps;continue;}', '{++steps;continue;}'),
+    ('choice-divides', 'if(divides) {reducer=(int64_t)rv;search=0;}', '{reducer=(int64_t)rv;search=0;}'),
+    ('choice-coordinates', 'divides=read_le(arena+(a*arity+i)*width,width)<=read_le(arena+(m*arity+i)*width,width);',
+     'divides=read_le(arena+(a*arity+i)*width,width)<=read_le(arena+(m*arity+i)*width,width)+1;'),
+    ('choice-work', 'w=work+vars+1;', 'w=work;'),
+    ('width-bound', 'if((width==1 && degree>255) || (width==2 && degree>65535)) break;', ''),
+    ('monomial-bound', 'if(count+terms+1>=max_count) break;', 'if(count+terms+1>max_count) break;'),
+    ('work-bound', 'if(w>max_work || need_work>max_work-w) break;',
+     'if(w>max_work || need_work>max_work-w+1) break;'),
+    ('byte-bound', 'need_bytes>packed-allocated-tb) break;', 'need_bytes>packed-allocated-tb+1) break;'),
+    ('young-base', '''                    if(cl_same_bytes(lean_ctor_get(eb,0),gs) && cl_same_bytes(lean_ctor_get(eb,1),gc)) {
+                        product=ep;lean_inc(ep);
+                    }''', '''                    if(cl_same_bytes(lean_ctor_get(eb,0),gs)) {
+                        product=ep;lean_inc(ep);
+                    }'''),
+    ('young-miss', 'if(y!=missing) {', 'if(y==missing) {'),
+    ('old-miss', 'if(o!=missing) {', 'if(o==missing) {'),
+    ('constant-quotient', 'if(qdeg==0) {product=g;lean_inc(g);}', 'if(qdeg==1) {product=g;lean_inc(g);}'),
+    ('sugar', 'lean_nat_add(lean_ctor_get(elem,1),lean_box(qdeg))', 'lean_nat_add(lean_ctor_get(elem,1),lean_box(0))'),
+    ('queue-push', '                    queue=lean_array_push(queue,lean_box(id));\n', ''),
+    ('bitmap-mark', '                    target[id/8]|=mask;\n', ''),
+    ('batch-start', 'for(size_t start=0;start<terms;start+=batch) {', 'for(size_t start=0;start+1<terms;start+=batch) {'),
+    ('cursor-commit', 'lean_dec(cursor_o);cursor_o=lean_uint64_to_nat(cursor);', 'lean_dec(cursor_o);cursor_o=lean_uint64_to_nat(cursor+1);'),
+    ('remember-admitted', '        cache=cl_remember(cache,m,(uint64_t)reducer+1);\n', ''),
+    ('remember-value', 'cache=cl_remember(cache,m,(uint64_t)reducer+1);', 'cache=cl_remember(cache,m,(uint64_t)reducer);'),
+    ('remember-shared', 'lean_is_exclusive(cache) && lean_is_exclusive(leads)) {', 'lean_is_exclusive(cache)) {'),
+    ('remember-copy', 'if(!lean_is_exclusive(leads) || grown>lean_sarray_capacity(leads)) {',
+     'if(grown>lean_sarray_capacity(leads)) {'),
+    ('remember-double', 'if(4*m+4>size) {grown=2*size;', 'if(4*m+4>size) {grown=size;'),
+    ('remember-zeros', '    memset(lean_sarray_cptr(leads)+size,0,grown-size);\n', ''),
+]
+# Probes of the open-addressed monomial index: the owned product (`hit_compute`),
+# the packed intern and product batches with planned insertions.
+INDEX_MUTATIONS = [
+    ('hit-step', """        pos=(pos+1)&(capacity-1);
+        link=hit_read32(slot_data+pos*8);
+        if(stored!=key) continue;
+        if(coordinates""", """        pos=(pos+2)&(capacity-1);
+        link=hit_read32(slot_data+pos*8);
+        if(stored!=key) continue;
+        if(coordinates"""),
+    ('hit-tag', """        if(stored!=key) continue;
+        if(coordinates""", """        if(coordinates"""),
+    ('hit-empty', 'while(link && visits<=count && visits<4096) {', 'while(visits<=count && visits<4096) {'),
+    ('hit-capacity', 'count>=lean_unbox(max_count) || (count+1)*4>capacity) goto fallback;',
+     'count>=lean_unbox(max_count)) goto fallback;'),
+    ('intern-step', """        pos=(pos+1)&(capacity-1);
+        link=hit_read32(slot_data+pos*8);
+        if(stored!=key) continue;
+        if(arity>allowed-work) goto portable;""", """        pos=(pos+2)&(capacity-1);
+        link=hit_read32(slot_data+pos*8);
+        if(stored!=key) continue;
+        if(arity>allowed-work) goto portable;"""),
+    ('intern-wrap', """        pos=(pos+1)&(capacity-1);
+        link=hit_read32(slot_data+pos*8);
+        if(stored!=key) continue;
+        if(arity>allowed-work) goto portable;""", """        pos=pos+1<capacity?pos+1:pos;
+        link=hit_read32(slot_data+pos*8);
+        if(stored!=key) continue;
+        if(arity>allowed-work) goto portable;"""),
+    ('intern-tag', """        if(stored!=key) continue;
+        if(arity>allowed-work) goto portable;""", """        if(arity>allowed-work) goto portable;"""),
+    ('intern-home', """    size_t pos=(size_t)(mixed&(capacity-1));
+    const uint8_t *arena=lean_sarray_cptr(exponents),*slot_data""", """    size_t pos=(size_t)((mixed>>32)&(capacity-1));
+    const uint8_t *arena=lean_sarray_cptr(exponents),*slot_data"""),
+    ('intern-capacity', 'if(link || count>=lean_unbox(max_count) || (count+1)*4>capacity) goto portable;',
+     'if(link || count>=lean_unbox(max_count)) goto portable;'),
+    ('intern-stored-tag', """hit_write64(m+8,mask);hit_write64(m+16,hash);
+        fields[5]=lean_sarray_ensure_exclusive(fields[5]);
+        hit_write32(lean_sarray_cptr(fields[5])+pos*8,count+1);
+        hit_write32(lean_sarray_cptr(fields[5])+pos*8+4,key);""", """hit_write64(m+8,mask);hit_write64(m+16,hash);
+        fields[5]=lean_sarray_ensure_exclusive(fields[5]);
+        hit_write32(lean_sarray_cptr(fields[5])+pos*8,count+1);
+        hit_write32(lean_sarray_cptr(fields[5])+pos*8+4,key^1);"""),
+    ('batch-overlay', 'if(!link && inserted) {', 'if(!link && !inserted) {'),
+    ('batch-overlay-slot', 's.slots[s.overlay[probe]-1]!=pos', 's.slots[s.overlay[probe]-1]==pos'),
+    ('batch-step', """            pos=(pos+1)&(capacity-1);
+            if((word>>32)==key) {""", """            pos=(pos+2)&(capacity-1);
+            if((word>>32)==key) {"""),
+    ('batch-tag', 'if((word>>32)==key) {', 'if(1) {'),
+    ('batch-capacity', 'current>=lean_unbox(max_count) || (current+1)*4>capacity) PRODUCTS_REFUSE();',
+     'current>=lean_unbox(max_count)) PRODUCTS_REFUSE();'),
+    ('batch-published-tag', 'hit_write32(published+s.slots[i]*8+4,s.keys[i]);',
+     'hit_write32(published+s.slots[i]*8+4,0);'),
+]
+SUITES = [
+    ('close_attempt.c', 'close_attempt_selftest.c', MUTATIONS),
+    ('monomial_hit.c', 'intern_packed_selftest.c', INDEX_MUTATIONS),
+]
+
+
+def no_core():
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('output', type=Path)
+    p.add_argument('--cc', default=os.environ.get('CC', 'cc'))
+    p.add_argument('--lean-prefix', default=None)
+    args = p.parse_args()
+    prefix = args.lean_prefix or subprocess.run(['lean', '--print-prefix'], check=True,
+                                                capture_output=True, text=True).stdout.strip()
+    args.output.mkdir(exist_ok=False)
+    records = []
+    for target, selftest, mutations in SUITES:
+        source = (FFI/target).read_text()
+        for name, old, new in [('control', '', ''), *mutations]:
+            text = source
+            if name != 'control':
+                if source.count(old) != 1 or new == old:
+                    raise ValueError('mutation must change one exact fragment: '+name)
+                text = source.replace(old, new)
+            label = name if name != 'control' else 'control-'+Path(target).stem
+            directory = args.output/label
+            shutil.copytree(FFI, directory, ignore=shutil.ignore_patterns('*.o'))
+            (directory/target).write_text(text)
+            binary = directory/'test'
+            command = [args.cc, '-O1', '-std=c11', '-Wall', '-Wextra', '-I', prefix+'/include',
+                       str(directory/selftest), '-o', str(binary),
+                       '-L', prefix+'/lib/lean', '-lleanshared', '-Wl,-rpath,'+prefix+'/lib/lean']
+            with (directory/'compile.log').open('w') as log:
+                if subprocess.run(command, stdout=log, stderr=subprocess.STDOUT).returncode:
+                    raise RuntimeError('mutant did not compile: '+label)
+            with (directory/'stdout').open('w') as out, (directory/'stderr').open('w') as err:
+                try:
+                    code = subprocess.run([str(binary)], stdout=out, stderr=err, preexec_fn=no_core,
+                                          timeout=120).returncode
+                except subprocess.TimeoutExpired:
+                    code = 'timeout'
+            records.append(dict(name=label, file=target, old=old, new=new, code=code))
+            (args.output/'status.json').write_text(json.dumps(records, indent=2)+'\n')
+            if name == 'control' and code != 0:
+                raise RuntimeError('control failed: '+label+' '+str(code))
+            if name != 'control' and code == 0:
+                raise RuntimeError('mutant survived: '+label)
+            print(label, code, flush=True)
+
+
+if __name__ == '__main__':
+    main()

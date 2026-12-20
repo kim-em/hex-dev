@@ -1,0 +1,26 @@
+{
+  "platform": "Linux-6.12.120-145.219.amzn2023.x86_64-x86_64-with-glibc2.34",
+  "lean": "4.37.0",
+  "host": "shared development host",
+  "setup": "build with harness-lakefile.patch applied (exes hexcoverings_laplace_calibrate, hexcad_laplace_census), LAKE_RESTORE_ARTIFACTS=true; each process under a 32G memory scope, pinned to one CPU chosen by scripts/bench/idle_core.py unless noted",
+  "runs": {
+    "calibrate.csv": "run_calibrate.sh: kernel replay time (ns) of the Collins projection of each calibration family, three trials, job order reversed on odd trials; dense5 once, killed by the 32G memory scope (oom32G)",
+    "calibrate-cost.csv": "the same families, trial 'estimate': estimated cost units in the last column, no kernel check",
+    "cad-census.jsonl": "run_cad_census.sh, then kahan-axis: per HexCAD corpus case and requested operator, the certified operator, the Collins trigger, the estimated work, and per distinct cover family its uses, work and kernel time; the first three kahan-axis lines (exit 2) are runs of a build whose case list lacked it; kahan-axis under Collins timed out (exit 124); its work counts every use of a family, and its per-family kernel times are those of one theorem per distinct family",
+    "census-estimate.jsonl": "HEX_CENSUS_NO_KERNEL=1 hexcad_laplace_census <case> collins, unpinned: estimated work with distinct checks counted once; kahan-axis times out at 1800 s before a certificate exports",
+    "share.jsonl": "hexcad_laplace_census share <case> 2: kernel time of the heaviest distinct Collins family checked once and twice in one theorem",
+    "uses.jsonl": "hexcad_laplace_census uses <case>: kernel time of one theorem conjoining the Collins projection check of every cover against one conjoining each distinct family once, order distinct, every use, every use, distinct",
+    "goals.jsonl": "hexcad_laplace_census goals goals.txt: elaboration and kernel time of each theorem that cad adds, with the trace.cad.laplace lines (estimate counting every use)",
+    "kissing-levels.jsonl": "hexcad_laplace_census kissing <D> <K> 300, unpinned: estimated Collins and certificate-free McCallum work of each projected level of the kissing-number instances, stopping after a level above 300 pairs; kissing 3 4 timed out at 900 s (an earlier estimate with no budget, stateCap 200000, and native resultants in the primitivity count)",
+    "sweep.jsonl": "HEX_SWEEP_LAPLACE=1 scripts/bench/coverings_sweep.py over the 109 nra sweep goals, 300 s per goal, 3 jobs: outcome, reason and the trace.nra.laplace lines (estimate counting every use)",
+    "estimate-time.csv": "hexcoverings_laplace_calibrate estimate <job>, unpinned: trial,job,level,size,nodes,products,dets,estimate_ns,cost; the estimate's own time, no environment imported (peak RSS of the whole process about 104 MB for dense1 and dense5 alike); the first five lines ran under lake env",
+    "kissing-budget.jsonl": "hexcad_laplace_census kissing 2 5 300 with budget: per projected level, Collins and certificate-free McCallum estimates with their own times (collins_ns, mccallum_ns); peak RSS of the whole process, which also projects the instance, 223 MB; lines 1-3 from the first budgeted build, lines 4-6 from the committed estimate (no pair list materialized, witnesses zipped)"
+  },
+  "source_sha256": {
+    "reports/data/hexcoverings-laplace-work/LaplaceCalibrate.lean": "8e00058371b8c9fbfc5c2acfaf598bf4b4644af08863bcef6d21d8c0a419e507",
+    "reports/data/hexcoverings-laplace-work/CadCensus.lean": "b53abaabcca304b790b61791519a27dca52da0553efc24f667dfd6bfb9ce8ed8",
+    "HexCoverings/LaplaceWork.lean": "2fde808ed7586a75cb2d160c9e22adb44735f16e8eeac92648f6bf0ca63be2f8",
+    "HexCAD/LaplaceWork.lean": "6df672bc49c39f7abe5048902477ddf9d9995bbae03a41f16681c148c0ef9920"
+  },
+  "note": "source_sha256 is of the committed sources; the runs used earlier revisions of the estimate, as noted per run"
+}

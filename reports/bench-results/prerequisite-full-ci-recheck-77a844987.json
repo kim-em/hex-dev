@@ -667,17 +667,17 @@
   "scope": "The single unchanged all-library operational CI recheck of source77a. All57 executables complete every result check, but the unchanged total cap fails. The remaining all-library oracle step was cancelled after that completed failure to retrieve logs promptly; no full-oracle success is claimed. Owned oracles pass separately in required filtered run37179867279. No further unchanged recheck or scientific rerun is performed. No completed same-base main breakdown establishes causal attribution.",
   "retained_logs": [
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/root-rejection-full-ci-recheck-jobs.json",
+      "path": "~/.local/state/hex/issue-10577-verification/root-rejection-full-ci-recheck-jobs.json",
       "bytes": 9941,
       "sha256": "e04a2063876c2251c7da661f7c640b0bce86cb32b5c3c685a5dcc6318650b878"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/root-rejection-full-ci-recheck.log",
+      "path": "~/.local/state/hex/issue-10577-verification/root-rejection-full-ci-recheck.log",
       "bytes": 6828995,
       "sha256": "148a42ad87179a4fdf0c4f4a98dee385110698576c154884648c5ec1ab4d8a62"
     },
     {
-      "path": "/home/kim/.local/state/hex/issue-10577-verification/root-rejection-full-ci-recheck-watch.log",
+      "path": "~/.local/state/hex/issue-10577-verification/root-rejection-full-ci-recheck-watch.log",
       "bytes": 97265,
       "sha256": "1c6a19446aeb3bfa53af4339270c77316187a7635dd3951f55f179e091235fa4"
     }

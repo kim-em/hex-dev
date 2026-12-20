@@ -253,9 +253,9 @@ theorem realCompare_eq (a b : AlgebraicNumber) (ha : a.isReal = true)
     · dsimp only
       split
       · rename_i o ho
-        exact (Interval.search_sound Interval.realOrder?
+        exact (Interval.searchTo_sound Interval.realOrder?
           (fun z w v => compare z.re w.re = v)
-          (fun a b _ h => Interval.realOrder?_sound a b h) _ a.rep b.rep ho).symm
+          (fun a b _ h => Interval.realOrder?_sound a b h) _ _ _ a.rep b.rep ho).symm
       · exact realCompareExact_eq a b ha hb
 
 /-- The complex interpretation of `X² + 1`. -/

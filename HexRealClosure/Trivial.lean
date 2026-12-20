@@ -10,6 +10,17 @@ public import HexRealClosure.Canonical
 
 public section
 
+/-!
+# Generic rational root isolation converted to `RealAlgebraicNumber`
+
+Over the trivial base field `Rat`, `Trivial.Rational.roots` runs the generic `Roots.roots` and
+converts its output to the real-algebraic backend's `RealRootSet` through `canonical`, `entry` and
+`output`, preserving order, multiplicities and the `all` case. `Trivial.Rational.compare` compares
+converted roots with `RealAlgebraicNumber.compare`. These conversions support the theory-side
+agreement theorem with the backend and differential tests; `polynomial` converts a rational
+polynomial to a `RealAlgebraicPoly`.
+-/
+
 namespace Hex.RealClosure.Trivial.Rational
 
 /-- The existing real-algebraic backend's coefficient representation for a
@@ -28,10 +39,16 @@ conversion; point roots retain their rational value. -/
 @[expose] def entry {context : Nat} (root : Roots.Entry (Sturm.orderSign : Rat → Int) context) : RealRootCount :=
   ⟨canonical root.root, root.multiplicity, root.positive⟩
 
-/-- Convert the complete generic output, retaining `all`, order and labels. -/
+/-- Convert the complete generic output, retaining `all`, order and labels. On
+`.error` it prints a diagnostic and returns `.all`. `Trivial.Rational.roots`
+passes the output of `Roots.roots` at `Sturm.orderSign`, which is never
+`.error` (`Roots.roots_success` with `roots?_ne_error`). -/
 @[expose] def output {context : Nat} : Roots.Output (Sturm.orderSign : Rat → Int) context → RealRootSet
   | .all => .all
   | .finite entries => .finite ((entries.map entry).toArray)
+  | .error error =>
+    letI : Inhabited RealRootSet := ⟨.all⟩
+    panic! s!"Trivial.Rational.output: internal error {repr error}"
 
 /-- The generic rational route after conversion to the existing canonical
 real-algebraic carrier, for the agreement theorem and differential tests.

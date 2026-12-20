@@ -43,6 +43,20 @@ def rename (cmp' : Mono k → Mono k → Ordering)
     (fun acc m c => acc.addMonomial (Mono.rename f m) c)
     0
 
+/-- Compiled `rename`: the renamed terms go through `ofTerms`, so one
+combining pass, after a sort only when they are out of order. -/
+def renameImpl (cmp' : Mono k → Mono k → Ordering)
+    [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp']
+    [Lean.Grind.Semiring R] [DecidableEq R]
+    (f : Fin n → Fin k) (p : MvPoly n R cmp) : MvPoly k R cmp' :=
+  ofTerms (p.termsList.map fun t => (Mono.rename f t.1, t.2))
+
+/-- Compile `rename` through `ofTerms`. -/
+@[csimp] theorem rename_eq_impl : @rename = @renameImpl := by
+  funext n k R cmp _ _ cmp' _ _ _ _ f p
+  unfold rename renameImpl ofTerms
+  rw [foldTerms_eq_foldl_termsList, List.foldl_map]
+
 /-- Decrease the exponent at `i` by one, leaving every other exponent
 unchanged. -/
 def predAt (i : Fin n) (m : Mono n) : Mono n :=
@@ -156,6 +170,24 @@ def derivative [Zero R] [NatCast R] [Add R] [Mul R] [DecidableEq R]
       else acc.addMonomial (predAt i m) ((e : R) * c))
     0
 
+/-- Compiled `derivative`: the differentiated terms go through `ofTerms`.
+Under a monomial order they stay in order and are combined without a sort;
+under another lawful comparator they may be sorted first. -/
+def derivativeImpl [Zero R] [NatCast R] [Add R] [Mul R] [DecidableEq R]
+    (i : Fin n) (p : MvPoly n R cmp) : MvPoly n R cmp :=
+  ofTerms (p.termsList.filterMap fun t =>
+    let e := Mono.degreeOf i t.1
+    if e = 0 then none else some (predAt i t.1, (e : R) * t.2))
+
+/-- Compile `derivative` through `ofTerms`. -/
+@[csimp] theorem derivative_eq_impl : @derivative = @derivativeImpl := by
+  funext n R cmp _ _ _ _ _ _ _ i p
+  unfold derivative derivativeImpl ofTerms
+  rw [foldTerms_eq_foldl_termsList, List.foldl_filterMap]
+  congr 1
+  funext acc t
+  by_cases h : Mono.degreeOf i t.1 = 0 <;> simp [h]
+
 /-- Homogeneous component of total degree `d`. -/
 def homogeneousComponent [Lean.Grind.Semiring R] [DecidableEq R]
     (d : Nat) (p : MvPoly n R cmp) : MvPoly n R cmp :=
@@ -178,8 +210,8 @@ theorem bind_eq [Zero R] [Lean.Grind.Semiring S] [DecidableEq S]
     bind f g p =
       p.termsList.foldl
         (fun acc term => acc + C (f term.2) * Mono.prod g term.1) 0 := by
-  unfold bind foldTerms termsList
-  rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
+  unfold bind
+  rw [foldTerms_eq_foldl_termsList]
 
 /-- Substitute polynomials for variables without changing the coefficient
 type. -/
@@ -270,9 +302,8 @@ theorem coeff_rename [Lean.Grind.Semiring R] [DecidableEq R]
       · simp [ht, coeff_addMonomial]
       · have hmt : m ≠ Mono.rename f t.1 := fun h => ht h.symm
         simp [ht, hmt, coeff_addMonomial]
-  unfold rename foldTerms
-  rw [Std.ExtTreeMap.foldl_eq_foldl_toList, aux, coeff_zero]
-  rfl
+  unfold rename
+  rw [foldTerms_eq_foldl_termsList, aux, coeff_zero]
 
 /-- A derivative coefficient is the successor coefficient scaled by its
 corresponding exponent. -/
@@ -356,13 +387,13 @@ theorem coeff_derivative [Lean.Grind.Semiring R] [DecidableEq R]
       intro init
       rw [List.foldl_cons, ← Lean.Grind.Semiring.left_distrib, ih,
         List.foldl_cons]
-  unfold derivative foldTerms
-  rw [Std.ExtTreeMap.foldl_eq_foldl_toList, aux]
+  unfold derivative
+  rw [foldTerms_eq_foldl_termsList, aux]
   rw [coeff_zero]
   simp only [step]
   rw [filter_fold]
   change
-    (p.termsInternal.toList.filter fun t => t.1 = Mono.succAt i m).foldl
+    (p.termsList.filter fun t => t.1 = Mono.succAt i m).foldl
         (fun acc t => acc + scale * t.2) 0 =
       scale * coeff (Mono.succAt i m) p
   rw [← Lean.Grind.Semiring.mul_zero scale, scale_fold]
@@ -386,8 +417,8 @@ theorem subst_eq [Lean.Grind.Semiring R] [DecidableEq R]
     subst f p =
       p.termsList.foldl
         (fun acc term => acc + C term.2 * Mono.prod f term.1) 0 := by
-  unfold subst bind foldTerms
-  rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
+  unfold subst bind
+  rw [foldTerms_eq_foldl_termsList]
   unfold termsList
   rfl
 
@@ -480,9 +511,9 @@ theorem rename_eq_subst [Lean.Grind.Semiring R] [DecidableEq R]
     (f : Fin n → Fin k) (p : MvPoly n R cmp) :
     rename targetCmp f p =
       subst (targetCmp := targetCmp) (fun i => X (f i)) p := by
-  unfold rename subst bind foldTerms
-  rw [Std.ExtTreeMap.foldl_eq_foldl_toList,
-    Std.ExtTreeMap.foldl_eq_foldl_toList]
+  unfold rename subst bind
+  rw [foldTerms_eq_foldl_termsList,
+    foldTerms_eq_foldl_termsList]
   apply List.foldl_congr
   intro acc term _
   rw [addMonomial_eq, prod_X_rename]
@@ -567,9 +598,9 @@ theorem partialEval_eq_subst [Lean.Grind.Semiring R] [DecidableEq R]
     partialEval s p =
       subst (targetCmp := cmp)
         (fun i => match s i with | some x => C x | none => X i) p := by
-  unfold partialEval subst bind foldTerms
-  rw [Std.ExtTreeMap.foldl_eq_foldl_toList,
-    Std.ExtTreeMap.foldl_eq_foldl_toList]
+  unfold partialEval subst bind
+  rw [foldTerms_eq_foldl_termsList,
+    foldTerms_eq_foldl_termsList]
   apply List.foldl_congr
   intro acc term _
   rcases term with ⟨m, c⟩
@@ -623,18 +654,7 @@ variable [Zero R] [Zero S] [BEq S] [LawfulBEq S]
 Terms are never merged, since the monomials are untouched, so this is the
 one member of the substitution family that cannot create a collision. -/
 def mapCoeffs (φ : R → S) (p : MvPoly n R cmp) : MvPoly n S cmp :=
-  letI : DecidableEq S := instDecidableEqOfLawfulBEq
-  { termsInternal := p.termsInternal.filterMap fun _ c =>
-      let c' := φ c
-      if c' = 0 then none else some c'
-    nonzeroInternal := by
-      intro m
-      rw [Std.ExtTreeMap.getElem?_filterMap']
-      cases hcoeff : p.termsInternal[m]? with
-      | none => simp
-      | some c =>
-          simp only [Option.bind_some]
-          split <;> simp_all }
+  mapNZ (fun _ c => φ c) p
 
 /-- Coefficients of a coefficient map, for a `φ` that fixes zero. -/
 @[simp]
@@ -642,12 +662,9 @@ theorem coeff_mapCoeffs {φ : R → S} (hzero : φ 0 = 0) (m : Mono n)
     (p : MvPoly n R cmp) :
     coeff m (mapCoeffs φ p) = φ (coeff m p) := by
   letI : DecidableEq S := instDecidableEqOfLawfulBEq
-  change ((mapCoeffs φ p).termsInternal[m]?).getD 0 = φ ((p.termsInternal[m]?).getD 0)
-  change ((p.termsInternal.filterMap fun _ c =>
-    let c' := φ c
-    if c' = 0 then none else some c')[m]?).getD 0 = _
-  rw [Std.ExtTreeMap.getElem?_filterMap']
-  cases hcoeff : p.termsInternal[m]? with
+  unfold mapCoeffs coeff
+  rw [coeff?_mapNZ]
+  cases hcoeff : p.coeff? m with
   | none => simp [hzero]
   | some c =>
       simp only [Option.bind_some]

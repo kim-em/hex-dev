@@ -29,7 +29,6 @@ public import HexRealRootsTheory.Sign
 public import HexRealRootsTheory.ChainCorrespond
 public import HexRealRootsTheory.LiteralChain
 public import HexRealRootsTheory.LiteralIsolations
-public import HexRealRootsTheory.LiteralChainTests
 public import HexRealRootsTheory.SquareFreeCore
 public import HexRealRootsTheory.Isolations
 public import HexRealRootsTheory.IsolateRoots
@@ -67,10 +66,11 @@ isolation semantics for its supplied counts; `Separation` supplies the Mahler
 separation bound, using `HexPolyZTheory.MahlerSeparation` and the analysis
 re-exported by the `Discr`/`Hadamard` modules; `Isolations` and `Drivers` prove
 isolation soundness, run
-completeness, driver completeness, and refinement; `SimpleRealRoot` proves the
+completeness, Sturm-engine completeness, and refinement; `SimpleRealRoot` proves the
 root-identity theorems (overlap classes are the real roots); and `TwoCircle`
 proves Descartes-engine termination
-({name}`HexRealRootsTheory.isolateDescartes?_isSome`) behind its
+({name}`HexRealRootsTheory.isolateDescartes?_isSome`) and hence driver completeness
+({name}`HexRealRootsTheory.isolateRealRoots?_isSome`) behind its
 Obreshkoff two-circle prerequisite (the λ-graded sector bound in
 `TwoCircleSector`, the region geometry in `TwoCircleRegion`, and the Descartes
 parity in `DescartesParity`).

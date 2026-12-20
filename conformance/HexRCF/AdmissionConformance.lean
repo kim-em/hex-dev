@@ -8,7 +8,7 @@ module
 public import HexRCF.Tactic
 public import HexRealRootsTheory.TarskiSoundness
 public import HexSturmTheory.Soundness
-public import HexRCF.RealCoefficients.FieldBuild
+public import HexRealCoefficients.FieldBuild
 
 public section
 

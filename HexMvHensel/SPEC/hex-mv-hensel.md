@@ -717,14 +717,39 @@ termination count: stage `t` needs at most `d_t` steps, and the whole
 lift needs at most `Σ_{t} d_t` steps, with no coefficient bound involved
 in the ideal-adic direction at all.
 
+**Stopping early.** Once the box error `E` is zero, every later step of
+the stage solves a zero equation. When that solve's corrections reduce to
+zero, the remaining steps leave the factors unchanged, so the compiled stage
+stops there (`liftStageFast`, run through `@[csimp] liftShifted_eq_fast`).
+Factors whose degrees are below the target's reach that point early; on the
+dense benchmark factors it skips half of every stage. Both conditions are
+checked at run time, and the lemma proves the stopped loop equal to the full
+one, so every statement in this SPEC is about the full loop. FLINT's
+`fmpz_mpoly_hlift` stops on the same zero-error test.
+
+**Carrying the error.** The box error needs the product of the current
+factors at every step, although a correction changes each factor by one
+slice. For two factors the compiled stage (`liftStageInc`, through
+`@[csimp] liftStageFast_eq_inc`) carries the reduced box error itself and
+subtracts the product's change `(f + a)(g + b) - fg = a·g + (f + a)·b`,
+which multiplies slices by factors and never forms the product. Reducing
+and truncating the carried error again gives the same polynomial as
+reducing and truncating `T - ∏ f_j` (`reduceMod_truncate_sub`). Longer
+tuples recompute the error from the product. FLINT's `fmpz_mpoly_hlift`
+computes only the error's next coefficient, which would also drop the full
+error the stopping test reads.
+
 ### The univariate solve
 
 At the base of the recursion the equation is over `ℤ/q`:
 
 ```lean
-/-- Given `Σ_j σ_j b_j ≡ 1 (mod q)` with unit leading coefficients,
-return the unique `(τ_1, …, τ_r)` with `deg τ_j < deg F_j` and
-`Σ_j τ_j b_j ≡ c (mod q)`. -/
+/-- Given one witness per image, images of positive degree with unit
+leading coefficients, `Σ_j σ_j b_j ≡ 1 (mod q)`, and
+`deg (reduceUni q c) < deg ∏_j F_j`, return a tuple `(τ_1, …, τ_r)` with
+`deg τ_j < deg F_j` and `Σ_j τ_j b_j ≡ c (mod q)`. Such a tuple is unique up
+to congruence modulo `q`, and the returned one is the unique solution with
+symmetric-canonical coefficients. -/
 def solveUni (q : Nat) (images witness : List ZPoly) (c : ZPoly) :
     List ZPoly
 ```
@@ -733,21 +758,50 @@ def solveUni (q : Nat) (images witness : List ZPoly) (c : ZPoly) :
 which is defined because V5 makes `lc F_j` a unit modulo `q`.
 
 ```lean
-theorem solveUni_spec (h : valid inp = true)
-    (hc : (reduceMod q c).degree < d₁) :
-    Σ_j (solveUni q images witness c)[j] * b_j ≡ c  (mod q)
-theorem solveUni_degree : ((solveUni q images witness c)[j]).degree < (F j).degree
-theorem solveUni_symCanonical : SymCanonical q ((solveUni q images witness c)[j])
-theorem solveUni_unique (h : valid inp = true)
-    (hτ : ∀ j, (τ j).degree < (F j).degree)
-    (hsum : Σ_j τ j * b_j ≡ c (mod q)) :
-    ∀ j, τ j ≡ (solveUni q images witness c)[j]  (mod q)
-theorem solveUni_eq
-    (hτ : ∀ j, (τ j).degree < (F j).degree)
-    (hsum : Σ_j τ j * b_j ≡ c (mod q))
-    (hcanonical : ∀ j, UniSymCanonical q (τ j)) :
-    ∀ j, τ j = (solveUni q images witness c)[j]
+theorem solveUni_spec (hq : 1 < q) (hw : witness.length = images.length)
+    (hpos : ∀ j < images.length, 0 < (images.getD j 0).natDegree)
+    (hunit : ∀ j < images.length,
+      Int.gcd (images.getD j 0).leadingCoeff (q : Int) = 1)
+    (hid : UniCongr q (uniCombination witness (complements images)) 1)
+    (hc : (reduceUni q c).natDegree < (uniProduct images).natDegree) :
+    UniCongr q (uniCombination (solveUni q images witness c) (complements images)) c
+theorem solveUni_length (h : witness.length = images.length) :
+    (solveUni q images witness c).length = images.length
+theorem solveUni_degree (j : Nat) (hpos : 0 < (images.getD j 0).natDegree) :
+    ((solveUni q images witness c).getD j 0).natDegree < (images.getD j 0).natDegree
+theorem solveUni_symCanonical (hq : 0 < q) (j : Nat) :
+    UniSymCanonical q ((solveUni q images witness c).getD j 0)
+theorem solveUni_unique (hq : 1 < q) (hw : witness.length = images.length)
+    (hunit : ∀ j < images.length,
+      Int.gcd (images.getD j 0).leadingCoeff (q : Int) = 1)
+    (hid : UniCongr q (uniCombination witness (complements images)) 1)
+    (hlen : tau.length = images.length)
+    (hdegree : ∀ j < images.length,
+      (tau.getD j 0).natDegree < (images.getD j 0).natDegree)
+    (hsum : UniCongr q (uniCombination tau (complements images)) c) :
+    ∀ j < images.length,
+      UniCongr q (tau.getD j 0) ((solveUni q images witness c).getD j 0)
+theorem solveUni_eq (hq : 1 < q) (hw : witness.length = images.length)
+    (hunit : ∀ j < images.length,
+      Int.gcd (images.getD j 0).leadingCoeff (q : Int) = 1)
+    (hid : UniCongr q (uniCombination witness (complements images)) 1)
+    (hlen : tau.length = images.length)
+    (hdegree : ∀ j < images.length,
+      (tau.getD j 0).natDegree < (images.getD j 0).natDegree)
+    (hsum : UniCongr q (uniCombination tau (complements images)) c)
+    (hcanonical : ∀ j < images.length, UniSymCanonical q (tau.getD j 0)) :
+    ∀ j < images.length, tau.getD j 0 = (solveUni q images witness c).getD j 0
 ```
+
+`UniValid q images witness` collects what a valid lift input supplies to the
+solver: `1 < q`, one witness per image, images of positive degree whose
+leading coefficients are coprime to `q`, the identity `Σ_j σ_j b_j ≡ 1
+(mod q)`, and witnesses of degree below their images. The solver theorems
+take only the fields their proofs use; none of them needs the witness-degree
+field. Lookups `getD j 0` default to zero, so
+`solveUni_symCanonical` holds at every index, and `solveUni_degree` needs
+only the positive degree of the `j`-th image, because a missing component
+or a failed division gives zero.
 
 **Uniqueness is modulo `q`, and it cannot be an equality of `ZPoly`
 values.** The solution is unique as a tuple of residue classes, not as a
@@ -756,10 +810,10 @@ tuple of integer polynomials. At `q = 5`, `F_1 = x`, `F_2 = x + 1`,
 satisfies both degree bounds and `5(x+1) - 5x = 5 ≡ 0`. An equality
 conclusion would be false on that input. `solveUni` returns the
 symmetric-canonical representative, so the equality *does* hold under the
-extra hypothesis `∀ j, SymCanonical q (τ j)`, and that is the form the
-lift uses.
+extra hypothesis `∀ j, UniSymCanonical q (τ j)`. The lift itself uses the
+congruence form, `solveUni_unique`, to obtain coefficientwise divisibility.
 
-The degree hypothesis is stated on `reduceMod q c` rather than on `c`
+The degree hypothesis is stated on `reduceUni q c` rather than on `c`
 itself for the same reason: `q · x^(d₁)` has `ZPoly` degree `d₁` and
 reduces to zero, so raw degree is the wrong measurement.
 
@@ -819,7 +873,14 @@ present, set `y_m = 0` to get a problem in `m - 1` variables, solve it,
 and then correct in powers of `y_m`: at power `s`, the right-hand side is
 the coefficient of `y_m^s` in `c - Σ_j Δ_j b_j` for the partial solution
 `Δ` so far, and the correction is another `(m-1)`-variable solve. Stop at
-`s = d_m`.
+`s = d_m`. The compiled recursion stops sooner, once `c - Σ_j Δ_j b_j` is
+zero and the zero equation one level down returns zeros
+(`diophantineAuxFast`, through `@[csimp] diophantinePrefix_eq_fast`), as
+FLINT's `fmpz_mpoly_pfrac` does. It also carries `c - Σ_j Δ_j b_j` from
+step to step, subtracting `Σ_j r_j b_j` for each step's raised corrections
+`r_j` instead of re-forming the sum, and the final equation check reads the
+top level's carried remainder rather than multiplying the solution by the
+bases again.
 
 At stage `t`, the zero slice of every base and every recursive right-hand
 side contains only the prefix `y_1, …, y_(t-1)`, so the stage passes
@@ -959,7 +1020,7 @@ is the part the lift actually reconstructs.
 
 Two derivations are available and they differ enormously in quality.
 
-The one this project can already discharge is **Kronecker substitution
+The one proved here is **Kronecker substitution
 plus the univariate Mignotte bound**. With `D = d₁` and `e_t` the degree
 of the shifted target in `y_t`, substitute
 
@@ -975,7 +1036,7 @@ most `e_t` in each variable and at most `D` in `x_i`, on the monomials of
 every divisor as well. So a factorization maps to a factorization of a
 univariate integer polynomial with the same coefficients, and
 hex-poly-z's Mignotte bound applies. It is valid and it is very weak: the
-image has degree `(D + 1) · ∏_t (e_t + 1) - 1`, so the binomial factor in
+image has degree up to `(D + 1) · ∏_t (e_t + 1) - 1`, so the binomial factor in
 Mignotte's bound is astronomically large as soon as there are several
 variables.
 
@@ -1075,9 +1136,12 @@ def IsLiftOf (inp : Input n cmp cmp') (fs : List (MvPoly (n+1) Int cmp)) : Prop 
 
 theorem check_sound : check inp c = true → IsLiftOf inp c.factors
 theorem lift_checks : lift inp = .ok c → check inp c = true
+theorem lift_valid : lift inp = .ok c → valid inp = true
 ```
 
 `check_sound` is immediate: the checked conditions are the definition.
+`lift_valid` holds because `lift` rejects every input that fails
+validation before it starts.
 The content of this library is in the theorems that follow.
 
 **Progress.** Under V1 to V6 the lift never stalls: every diophantine
@@ -1238,11 +1302,10 @@ through V6 along this chain:
 7. V5 and V6 together give coprimality over `ℚ`, which is what makes
    `lift_unique` unconditional.
 
-Two conclusions the chain does **not** support, and which earlier drafts
-of this design get wrong. Uniqueness at the base is uniqueness of residue
+Two conclusions the chain does **not** support. Uniqueness at the base is uniqueness of residue
 classes, so `solveUni_unique` concludes congruence modulo `q` and only
 becomes an equality of `ZPoly` values under the extra
-`SymCanonical q` hypothesis. And `lift_complete` needs a bound on the
+`UniSymCanonical q` hypothesis. And `lift_complete` needs a bound on the
 *shifted* factors, not on the factors themselves, because shifting
 amplifies coefficients by a factor depending on the point.
 
@@ -1406,7 +1469,7 @@ main variable, `d_j` the degree in non-main variable `j`, `t` terms in
 | `shift` | per-variable Taylor shift by synthetic division | `O(Σ_j t_j · d_j)` coefficient operations, `t_j` the term count before shifting `y_j` |
 | `imageAt` | Horner per `x_i`-slice of the recursive view | `O(t · n)` coefficient operations |
 | `lcIn` | the top slice of `toUnivariate` | `O(n · t log t)` machine operations |
-| `truncate` | `restrictBy` on the exponent vector | `O(n · t)` machine operations |
+| `truncate` | `restrictBy` on the exponent vector, with the box tabulated once per call (`truncateImpl`) | `O(n · t)` machine operations |
 | `coeffBound` | one coordinate-degree pass, one mixed-radix weight scan shared across the sparse support, then one encoded-degree pass | `O(n · t)` exponent operations, plus arithmetic in the encoded degree and norm |
 | `witnessOf?` | one prefix/suffix complement pass, one `FpPoly` xgcd per factor, then `l` linear steps carrying their modulus | `O(r)` complement multiplications, `r` xgcds, and `r · l` divisions |
 | `solveUni` | `r` multiplications and remainders modulo `F_j` | `r` divisions of degree `d₁` |
@@ -1581,12 +1644,38 @@ library against a whole factorizer. A required ratio therefore waits for
 SPEC assigns none. That is the same reasoning
 [hex-mv-gcd](../../HexMvGcd/SPEC/hex-mv-gcd.md) applies to FLINT's `fmpz_mpoly_gcd`.
 
+## Headline correctness theorem
+
+The headline correctness theorem is `HexMvHenselTheory.lift_spec`, in
+`HexMvHenselTheory/Bound.lean`:
+
+```lean
+theorem lift_spec (hv : valid inp = true) :
+    (∀ cert, lift inp = .ok cert →
+      IsLift inp (cert.factors.map e) ∧
+      (∀ Fs, IsLift inp Fs → cert.factors.map e = Fs) ∧
+      ∀ g ∈ cert.factors, ∀ u,
+        (coeff u (shift inp.setup.main inp.setup.point g)).natAbs ≤ coeffBound inp) ∧
+    (2 * coeffBound inp < inp.setup.modulus →
+      ∀ Fs, IsLift inp Fs → ∃ cert, lift inp = .ok cert ∧ cert.factors.map e = Fs)
+```
+
+For a valid input, the first clause holds at every modulus. Every
+certificate `lift` returns is a lift (`IsLift`): its factors multiply to the
+target, agree with the images modulo the evaluation ideal, and carry the
+prescribed leading coefficients. It is the only lift, and every shifted
+factor's coefficients lie within `coeffBound`. The second clause is
+completeness. Once the modulus exceeds twice `coeffBound`, `lift` succeeds
+whenever a lift exists, and returns it. The proof composes `lift_isLift`,
+`lift_eq`, `boundsFactors_coeffBound` and `lift_complete`.
+
 ## The theory layer
 
 `hex-mv-hensel-theory` states in Mathlib's language the objects the
 Mathlib-free layer computes with, transports the checked identities, and
 discharges the coefficient bound. Writing `e` for hex-mv-poly's
-`equiv : MvPoly (n+1) Int cmp ≃+* MvPolynomial (Fin (n+1)) ℤ`:
+`equiv : MvPoly (n+1) Int cmp ≃+* MvPolynomial (Fin (n+1)) ℤ` and `eZ` for
+hex-poly-z-theory's `equiv : ZPoly ≃+* Polynomial ℤ`:
 
 ```lean
 /-- The evaluation ideal as a Mathlib ideal. -/
@@ -1599,42 +1688,82 @@ def boxIdeal (i : Fin (n+1)) (a : Fin n → Int) (d : Fin n → Nat) :
     Ideal (MvPolynomial (Fin (n+1)) ℤ) :=
   Ideal.span (Set.range fun j => (X (i.succAbove j) - C (a j)) ^ (d j + 1))
 
+-- `CongrAt` and `BoxCongr` are stated in shifted coordinates.
 theorem congrAt_iff (k m) :
-    CongrAt i k m p q ↔
+    CongrAt i k m (shift i a p) (shift i a q) ↔
       e p - e q ∈ evalIdeal i a ^ (k+1) ⊔ Ideal.span {(m : MvPolynomial _ ℤ)}
 
 theorem boxCongr_iff (d m) :
-    BoxCongr i d m p q ↔
+    BoxCongr i d m (shift i a p) (shift i a q) ↔
       e p - e q ∈ boxIdeal i a d ⊔ Ideal.span {(m : MvPolynomial _ ℤ)}
 
 theorem evalIdeal_pow_le_boxIdeal : evalIdeal i a ^ (Σ_j d j + 1) ≤ boxIdeal i a d
 
-theorem isLiftOf_iff :
-    IsLiftOf inp fs ↔
-      (fs.map e).prod = e inp.target ∧
-      ∀ j, MvPolynomial.eval (pointOf i a) (e fs[j]) = … ∧ …
+/-- The recursive view in the main variable: Mathlib's `optionEquivLeft`
+after renaming along `finSuccEquiv' i`. -/
+def view (i : Fin (n+1)) :
+    MvPolynomial (Fin (n+1)) ℤ ≃ₐ[ℤ] Polynomial (MvPolynomial (Fin n) ℤ) :=
+  (renameEquiv ℤ (finSuccEquiv' i)).trans (optionEquivLeft ℤ (Fin n))
 
-theorem quotient_evalIdeal :
+@[simp] theorem view_X_self : view i (X i) = Polynomial.X
+@[simp] theorem view_X_succAbove : view i (X (i.succAbove j)) = Polynomial.C (X j)
+
+/-- `IsLiftOf` in Mathlib: product, images under `imageMap` (evaluation of
+the remaining variables), and leading coefficients of the recursive `view`. -/
+def IsLift (inp : Input n cmp cmp') (Fs : List (MvPolynomial (Fin (n+1)) ℤ)) : Prop
+
+theorem isLiftOf_iff : IsLiftOf inp fs ↔ IsLift inp (fs.map e)
+
+def quotientEvalIdealEquiv :
     (MvPolynomial (Fin (n+1)) ℤ ⧸ evalIdeal i a) ≃+* Polynomial ℤ
 
-theorem lift_unique' : …    -- lift_unique transported
-theorem irreducible_of_image_irreducible' : …
+theorem lift_unique' (h : valid inp = true) :
+    IsLift inp Fs → IsLift inp Gs → Fs = Gs
+-- Primitivity is Mathlib's `IsPrimitive` of the recursive view.
+theorem irreducible_of_image_irreducible' (hv : valid inp = true)
+    (h : check inp cert = true) (hprim : (view main (e inp.target)).IsPrimitive)
+    (hirr : ∀ j < inp.images.length, Irreducible (eZ inp.images[j])) :
+    ∀ j < cert.factors.length, Irreducible (e cert.factors[j])
+
+/-- `solveUni_spec` modulo the constant `q`, with only the premises its proof
+uses, all implied by `UniValid q images witness`. -/
+theorem solveUni_spec' (hq : 1 < q) (hw : witness.length = images.length)
+    (hpos : ∀ j < images.length, 0 < (eZ (images.getD j 0)).natDegree)
+    (hunit : ∀ j < images.length,
+      Int.gcd (images.getD j 0).leadingCoeff (q : ℤ) = 1)
+    (hid : ((witness.zip (complements images)).map fun x => eZ x.1 * eZ x.2).sum - 1 ∈
+      Ideal.span {(q : Polynomial ℤ)})
+    (hc : (reduceUni q c).natDegree < (uniProduct images).natDegree) :
+    (((solveUni q images witness c).zip (complements images)).map
+        fun x => eZ x.1 * eZ x.2).sum - eZ c ∈ Ideal.span {(q : Polynomial ℤ)}
 
 /-- The bound the Mathlib-free `lift_complete` takes as a hypothesis. -/
-theorem boundsFactors_coeffBound : BoundsFactors inp (coeffBound inp)
+theorem boundsFactors_coeffBound (h : valid inp = true) :
+    BoundsFactors inp (coeffBound inp)
 ```
 
-`quotient_evalIdeal` is the statement that makes the whole design legible
+`quotientEvalIdealEquiv` is the statement that makes the whole design legible
 in Mathlib terms: the evaluation ideal's residue ring is the univariate
 polynomial ring, so "lift along `I`" means what it appears to mean. It is
-proved from hex-mv-poly-theory's `finSuccEquiv` and
-`MvPolynomial.eval` rather than reproved from scratch.
+the first isomorphism theorem for `imageMap`, whose kernel is the evaluation
+ideal.
+
+`boundsFactors_coeffBound` needs `valid inp`, because a zero target admits
+lifts with unbounded coefficients. Take main variable `x`, one remaining
+variable `y` evaluated at `0`, target `0`, images `[0, x]` and prescribed
+leading coefficients `[0, 1]`. Then `[0, x + N*y]` is a lift for every integer
+`N`, while `coeffBound` of the zero target is zero. Validity is used only to make
+the target nonzero, and `boundsFactors_coeffBound_of_ne_zero` states the
+bound under that hypothesis alone. Likewise `irreducible_of_image_irreducible'`
+uses validity only for V2, and `irreducible_of_image` takes that degree
+condition directly in place of `valid`.
 
 `boxIdeal` is the second ideal the design needs, and naming it here is
 what stops the two being confused. The truncation bounds each variable
-separately, so it is not a power of the evaluation ideal; the containment
-runs one way only, which is `evalIdeal_pow_le_boxIdeal` and the
-Mathlib-side form of `boxCongr_of_congrAt`.
+separately, so it need not be a power of the evaluation ideal. It is one
+when a single variable remains or when every `d j` is zero, but in general
+the containment runs one way only, which is `evalIdeal_pow_le_boxIdeal`
+and the Mathlib-side form of `boxCongr_of_congrAt`.
 
 `boundsFactors_coeffBound` is the one theorem here that is not transport.
 It needs a factor-coefficient inequality, which is analysis, so it is on
@@ -1649,8 +1778,8 @@ boundary. Whichever route is taken, the statement is about `shift i a g`
 rather than `g`, for the reason under "Reconstruction and the modulus".
 
 Following the project split, no other mathematical theorem about
-`MvPoly` belongs in the companion, plus one correspondence lemma per
-public semantic operation: `shift`, `imageAt`, `lcIn`, `truncate`,
+`MvPoly` belongs in the companion, plus at least one correspondence lemma
+per public semantic operation: `shift`, `imageAt`, `lcIn`, `truncate`,
 `seed`, `setLc`, `solveUni`, `diophantine`, and `lift`.
 
 ## Future extension: sparse Hensel lifting
@@ -1707,7 +1836,7 @@ the gap in the meantime.
 6. **Conformance and benchmarks.** Both fixture kinds, the SymPy oracle
    driver, the kernel replay suite, and the six benchmark families.
 
-7. **The companion.** `evalIdeal`, `quotient_evalIdeal`, `congrAt_iff`,
+7. **The companion.** `evalIdeal`, `quotientEvalIdealEquiv`, `congrAt_iff`,
    the transported statements, and `boundsFactors_coeffBound`. It can
    begin after milestone 4; only the last theorem needs milestone 5.
 
@@ -1720,29 +1849,34 @@ HexMvHensel/
   Uni.lean          -- solveUni, witnessOf?, the p-adic tuple lift
   Diophantine.lean  -- the multivariate solver and its recursion
   Seed.lean         -- setLc, seed, Setup/Input/Failure, valid
+  Frame.lean        -- coefficient formulas, supports, restrictions
+  Products.lean     -- ordered and complementary products
+  Prefix.lean       -- omitting absent variables from the diophantine solve
+  Box.lean          -- box congruences, first-order product expansion
   Lift.lean         -- the stage loop, reconstruction, lift, liftWith
+  Fiber.lean        -- main-variable fibres; uniqueness of lifts modulo q
+  Reduced.lean      -- computed coefficients are symmetric residues in the box
   Cert.lean         -- Cert, check, soundness, uniqueness, irreducibility
 HexMvHensel.lean
 HexMvHenselTheory/
-  Ideal.lean        -- evalIdeal, quotient_evalIdeal, congrAt_iff
+  Irred.lean        -- Mathlib-free irreducibility is `Irreducible`
+  Coordinates.lean  -- view, imageMap, shiftMap and their executable forms
+  Ideal.lean        -- evalIdeal, quotientEvalIdealEquiv, congrAt_iff
   Correspondence.lean -- transport of IsLiftOf and the per-operation lemmas
   Bound.lean        -- boundsFactors_coeffBound
 HexMvHenselTheory.lean
 ```
 
-`libraries.yml` records the active core library and the planned companion:
+`libraries.yml` records the core library and its companion; their phase and
+status are recorded there, not here:
 
 ```yaml
   HexMvHensel:
     deps: [HexBasic, HexMvPoly, HexMvGcd, HexPoly, HexPolyZ, HexPolyFp, HexModArith, HexModular, HexArith]
     mathlib: false
-    done_through: 1
-    status: active
   HexMvHenselTheory:
     deps: [HexMvHensel, HexMvPolyTheory, HexPolyTheory, HexPolyZTheory]
     mathlib: true
-    done_through: 0
-    status: planned
 ```
 
 `HexMvGcd` supplies exact division, the `GcdOps` and `LawfulGcdOps`
@@ -1760,10 +1894,7 @@ the integer extended gcd underneath the `ZMod64` inverses.
 gives the reasons and "Open questions" records the amendment that would
 add it.
 
-All dependencies named above are active. `HexMvHensel` is registered as
-active at `done_through: 1`; the coordinates-and-modulus milestone is
-complete. `HexMvHenselTheory` remains a planned companion and is not yet
-registered in `libraries.yml`.
+All dependencies named above are active.
 
 ## Why the lift and the diophantine solver are one library
 

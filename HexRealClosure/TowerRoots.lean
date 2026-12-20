@@ -11,6 +11,18 @@ public import HexRealClosure.TowerTransport
 
 public section
 
+/-!
+# Real roots over tower contexts
+
+A tower `Root parent` is either a point of `parent` or a selected root given by a descriptor and
+the extension `parent.adjoin descriptor`. `Root.context`, `Root.value`, `Root.embed`,
+`Root.conversion` and `Root.embedPoly` give its owning context, its value there and the embedding
+of `parent`; `Root.signAt` evaluates polynomial signs at the root, and `Root.compare?` /
+`Root.compare` order roots through their isolating descriptors. `Context.roots` runs
+`Roots.roots` and `Context.roots?` runs `Roots.roots?` (which keeps producer errors) over a tower
+context, materializing the output as a `RootSet` of `RootEntry`s with multiplicities.
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry}
@@ -126,11 +138,19 @@ inductive RootSet (parent : Context registry) : Type 1 where
   | all
   | finite (entries : List (RootEntry parent))
 
-/-- Materialize a complete root result without changing its order or labels. -/
+/-- Materialize a complete root result without changing its order or labels.
+On `.error` it prints a diagnostic and returns `.all`. Its callers
+`Context.roots` and `Context.rootsWith` pass the output of `Roots.roots` and
+`Roots.Policy.roots` at the context sign, which is never `.error` when the
+context has a `Tower.Model` (`Roots.roots_success`, `Roots.Policy.roots_success`
+with `roots?_ne_error`). -/
 @[expose] def RootSet.ofOutput (parent : Context registry) :
     Roots.Output parent.sign parent.signature → RootSet parent
   | .all => .all
   | .finite entries => .finite (entries.map (RootEntry.ofEntry parent))
+  | .error error =>
+    letI : Inhabited (RootSet parent) := ⟨.all⟩
+    panic! s!"Tower.RootSet.ofOutput: internal error {repr error}"
 
 /-- Complete roots over a native tower. Each entry carries its actual extension
 context, native root value and explicit embedding of the input coefficients. -/
@@ -153,5 +173,8 @@ theorem Context.roots_finite {parent : Context registry} (p : DensePoly parent.V
   | all => simp [Context.roots, RootSet.ofOutput, produced] at returned
   | finite entries =>
     exact ⟨entries, rfl, by simpa [Context.roots, RootSet.ofOutput, produced] using returned.symm⟩
+  | error error =>
+    simp only [Context.roots, RootSet.ofOutput, produced] at returned
+    exact nomatch returned
 
 end Hex.RealClosure.Tower

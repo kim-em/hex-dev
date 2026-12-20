@@ -1,0 +1,13 @@
+	Command being timed: "lake --no-cache -v build HexConway"
+	User time (seconds): 951.33
+	System time (seconds): 159.65
+	Percent of CPU this job got: 368%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 5:01.89
+	Maximum resident set size (kbytes): 3668848
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 8814669
+	Voluntary context switches: 1002529
+	Involuntary context switches: 4708
+	File system inputs: 0
+	File system outputs: 407816
+	Exit status: 0

@@ -22,9 +22,10 @@ public section
 Core conformance checks for `HexRealRoots`.
 
 Oracle: core uses Lean-only checks (Sturm counts, exact dyadic evaluation, and
-cross-engine agreement are their own algebraic oracle); the CI oracle profile
-uses `python-flint` (`fmpz_poly` real-root isolation) via
-`scripts/oracle/realroots_flint.py`, landing in the parallel oracle PR.
+agreement of the Sturm engine's isolation count with the driver's are their own
+algebraic oracle); the CI oracle profile uses `python-flint`
+(`fmpz_poly.factor()` and `fmpz_poly.complex_roots()`) via
+`scripts/oracle/realroots_flint.py`.
 Mode: always for core, `if_available` for the `python-flint` oracle profile.
 
 Covered operations:
@@ -214,10 +215,10 @@ count equals the mathematically known real-root count `ZPoly.rootCount`, every
 interval brackets a real root, and the intervals are ordered and disjoint; and
 the Sturm engine's count agreement.
 
-The Descartes engine's per-fixture `some`/agreement stand-ins are retired: the
-companion theorem `HexRealRootsTheory.isolateDescartes?_isSome` now carries the
-claim that `ZPoly.isolateDescartes?` never falls back on nonzero square-free input, so
-re-testing it here is noise. The zero / non-square-free `ZPoly.isolateDescartes? =
+Separate per-fixture calls of `ZPoly.isolateDescartes?` are not needed: the
+default driver checked above is that engine, and the companion theorem
+`HexRealRootsTheory.isolateDescartes?_isSome` says it never returns `none` on
+nonzero square-free input. The zero / non-square-free `ZPoly.isolateDescartes? =
 none` rejections below stay: they test the engine's input-contract
 classification, not the termination theorem. -/
 
@@ -252,7 +253,7 @@ private def isolatesAs (p : ZPoly) (expected : Array (Dyadic × Dyadic)) (n : Na
 
 -- The Sturm engine's intervals need NOT coincide with the driver's: for
 -- `x³ − x − 1` the Sturm search emits the whole initial interval `(−4, 4]` (the
--- count is already `1`, so it never bisects) while `ZPoly.isolateRealRoots?` (Descartes-first)
+-- count is already `1`, so it never bisects) while `ZPoly.isolateRealRoots?` (the Descartes engine)
 -- narrows to `(0, 4]`. Only the count is invariant across engines.
 #guard endpoints (ZPoly.isolateSturm? cubicSingle) = some #[(di (-4), di 4)]
 #guard endpoints (ZPoly.isolateRealRoots? cubicSingle) = some #[(di 0, di 4)]

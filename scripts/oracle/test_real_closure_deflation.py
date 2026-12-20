@@ -121,15 +121,20 @@ class DeflationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unknown fixture kind"):
             verify(self.changed("split constant", "kind", "unknown"))
 
-    def mutate_frontier(self, change, name="frontier reprepare count-one cell"):
+    def mutate_frontier(self, change, name="frontier transport count-one cell"):
         rows = deepcopy(self.fixtures)
         change(next(row for row in rows if row["name"] == name)["result"])
         return rows
 
-    def test_rejects_stale_count_one_head(self):
-        head = next(row for row in self.fixtures if row["name"] == "frontier reprepare count-one cell")["coefficients"]
-        with self.assertRaisesRegex(ValueError, "stale pending head"):
-            verify(self.mutate_frontier(lambda result: result["cells"][2].update(head=head)))
+    @staticmethod
+    def retained(result):
+        """The count-one cell (-4, 0) carried across the root-cut deflation."""
+        return next(cell for cell in result["cells"] if cell["lower"] == {"finite": "-4"})
+
+    def test_rejects_stale_chain_head(self):
+        head = next(row for row in self.fixtures if row["name"] == "frontier transport count-one cell")["coefficients"]
+        with self.assertRaisesRegex(ValueError, "stale chain head"):
+            verify(self.mutate_frontier(lambda result: result.update(chain=head)))
 
     def test_rejects_wrong_cached_count(self):
         with self.assertRaisesRegex(ValueError, "wrong cached count"):
@@ -137,15 +142,23 @@ class DeflationTests(unittest.TestCase):
 
     def test_rejects_dropped_count_one_cell(self):
         with self.assertRaisesRegex(ValueError, "lost or duplicated cell"):
-            verify(self.mutate_frontier(lambda result: result["cells"].pop()))
+            verify(self.mutate_frontier(lambda result: result["cells"].remove(self.retained(result))))
+
+    def test_rejects_point_moved_across_cell(self):
+        def move(result):
+            order = result["order"]
+            self.assertEqual(order, ["cell", "cell", "point", "cell"])
+            order[1], order[2] = order[2], order[1]
+        with self.assertRaisesRegex(ValueError, "items out of order"):
+            verify(self.mutate_frontier(move))
 
     def test_rejects_interval_gap(self):
         with self.assertRaisesRegex(ValueError, "interval gap or overlap"):
-            verify(self.mutate_frontier(lambda result: result["cells"][0].update(lower={"finite": "1/2"})))
+            verify(self.mutate_frontier(lambda result: result["cells"][1].update(lower={"finite": "1/2"})))
 
     def test_rejects_interval_overlap(self):
         with self.assertRaisesRegex(ValueError, "interval gap or overlap"):
-            verify(self.mutate_frontier(lambda result: result["cells"][0].update(upper={"finite": "5/2"})))
+            verify(self.mutate_frontier(lambda result: result["cells"][1].update(upper={"finite": "5/2"})))
 
     def test_rejects_node_allowance(self):
         with self.assertRaisesRegex(ValueError, "wrong node allowance"):
@@ -219,7 +232,17 @@ class DeflationTests(unittest.TestCase):
     def test_rejects_whole_line_wrong_count(self):
         with self.assertRaisesRegex(ValueError, "wrong whole-line count"):
             verify(self.mutate_dispatch(lambda result: result.update(count=0),
-                                       "dispatch whole inverse infinitesimal"))
+                                       "dispatch whole infinitesimal leading coefficient"))
+
+    def test_rejects_wrong_height_bound(self):
+        with self.assertRaisesRegex(ValueError, "wrong first accepted bound"):
+            verify(self.mutate_dispatch(lambda result: result.update(bound="1001"),
+                                       "dispatch height rational root"))
+
+    def test_rejects_height_route_as_whole_line(self):
+        with self.assertRaisesRegex(ValueError, "wrong dispatch route"):
+            verify(self.mutate_dispatch(lambda result: result.update(route="whole"),
+                                       "dispatch height inverse infinitesimal"))
 
     def test_rejects_whole_line_success_on_repeated_input(self):
         with self.assertRaisesRegex(ValueError, "wrong dispatch success"):

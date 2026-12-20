@@ -1,0 +1,87 @@
+import HexReflect
+import HexGenericRankTheory.Tactic
+import Mathlib.Algebra.Field.ZMod
+
+open Lean Elab Command Meta
+open Hex.Reflect.Kernel
+abbrev RE := Lean.Grind.CommRing.Expr
+
+set_option maxHeartbeats 0
+set_option Elab.async false
+
+/-- Time and count heartbeats of one command, including its kernel check. -/
+elab "#probe " s:str " in " c:command : command => do
+  let t0 ← IO.monoNanosNow
+  let h0 ← IO.getNumHeartbeats
+  let e0 := (← get).messages.toList.countP (·.severity == .error)
+  elabCommand c
+  let bad := (← get).messages.toList.countP (·.severity == .error) > e0
+  let h1 ← IO.getNumHeartbeats
+  let t1 ← IO.monoNanosNow
+  logInfo m!"PROBE {s.getString} ms={(t1 - t0).toFloat / 1e6} hb={(h1 - h0) / 1000} {if bad then "ERR" else "ok"}"
+
+/-- Kernel-check `beq (replay) a = true` by `rfl`, with `a` computed natively. -/
+def kernelReplay (name : String) (p? : Option Nat) (k : Nat) (e : RE) : CommandElabM Unit := do
+  let ty ← liftTermElabM do
+    let lhs ← match p? with
+      | none => mkAppM ``ringList #[toExpr k, Lean.Meta.Sym.Arith.ofRingExpr e]
+      | some p => mkAppM ``ringListMod #[toExpr p, toExpr k, Lean.Meta.Sym.Arith.ofRingExpr e]
+    let rhs := match p? with
+      | none => toExpr (ringList k e)
+      | some p => toExpr (ringListMod p k e)
+    let b ← mkAppM ``Hex.MvPoly.Kernel.beq #[lhs, rhs]
+    mkEq b (mkConst ``Bool.true)
+  let declName := Name.mkSimple s!"probe_{name}"
+  let value := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true)
+  let t0 ← IO.monoNanosNow
+  let h0 ← IO.getNumHeartbeats
+  let ok ← try
+      liftCoreM <| addDecl (.thmDecl { name := declName, levelParams := [], type := ty, value })
+      pure "ok"
+    catch ex => pure s!"FAIL {← ex.toMessageData.toString}"
+  let h1 ← IO.getNumHeartbeats
+  let t1 ← IO.monoNanosNow
+  logInfo m!"PROBE kernel:{name} ms={(t1 - t0).toFloat / 1e6} hb={(h1 - h0) / 1000} {ok}"
+
+elab "#replay " s:str : command => do
+  let x : RE := .var 0
+  let y : RE := .var 1
+  let cases : List (String × Option Nat × Nat × RE) := [
+    ("x^4096", none, 2, .pow x 4096),
+    ("(x+1)^8", none, 1, .pow (.add x (.num 1)) 8),
+    ("(x+1)^30", none, 1, .pow (.add x (.num 1)) 30),
+    ("(x+y)^6", none, 2, .pow (.add x y) 6),
+    ("(x+y)^12", none, 2, .pow (.add x y) 12),
+    ("(2x)^20", none, 1, .pow (.mul (.num 2) x) 20),
+    ("(2x)^200", none, 1, .pow (.mul (.num 2) x) 200),
+    ("(x-y)(x+y)+x^2y", none, 2, .add (.mul (.sub x y) (.add x y)) (.mul (.pow x 2) y)),
+    ("mod2 (1+x)^1024", some 2, 1, .pow (.add (.num 1) x) 1024),
+    ("mod2 (1+x)^1023", some 2, 1, .pow (.add (.num 1) x) 1023),
+    ("mod3 (x+1)^81", some 3, 1, .pow (.add x (.num 1)) 81),
+    ("mod5 (x+y)^5", some 5, 2, .pow (.add x y) 5),
+    ("mod7 (x+y+1)^10", some 7, 2, .pow (.add (.add x y) (.num 1)) 10),
+    ("mod7 x^2y^3-3xy+1", some 7, 2,
+      .add (.sub (.mul (.pow x 2) (.pow y 3)) (.mul (.num 3) (.mul x y))) (.num 1))]
+  for (n, p?, k, e) in cases do
+    kernelReplay s!"{s.getString}:{n}" p? k e
+
+#replay "r"
+
+open Matrix MvPolynomial
+instance : Fact (Nat.Prime 5) := ⟨by decide⟩
+instance : Fact (Nat.Prime 7) := ⟨by decide⟩
+#probe "rank mod3 X^3-X" in
+example : (!![X (0 : Fin 1) ^ 3 - X 0] : Matrix (Fin 1) (Fin 1) (MvPolynomial (Fin 1) (ZMod 3))).rank = 1 := by rank
+#probe "rank mod5 X^200" in
+example : (!![X (0 : Fin 1) ^ 200] : Matrix (Fin 1) (Fin 1) (MvPolynomial (Fin 1) (ZMod 5))).rank = 1 := by rank
+#probe "rank mod5 X^2000" in
+example : (!![X (0 : Fin 1) ^ 2000] : Matrix (Fin 1) (Fin 1) (MvPolynomial (Fin 1) (ZMod 5))).rank = 1 := by rank
+#probe "rank mod7 2x2 X^60,Y^60" in
+example : (!![X (0 : Fin 2) ^ 60, 1; 1, X 1 ^ 60] : Matrix (Fin 2) (Fin 2) (MvPolynomial (Fin 2) (ZMod 7))).rank = 2 := by rank
+#probe "rank mod7 2x2 ordinary" in
+example : (!![X (0 : Fin 2), 1; 1, X 1] : Matrix (Fin 2) (Fin 2) (MvPolynomial (Fin 2) (ZMod 7))).rank = 2 := by rank
+#probe "rank mod5 (X+1)^4" in
+example : (!![(X (0 : Fin 1) + 1) ^ 4] : Matrix (Fin 1) (Fin 1) (MvPolynomial (Fin 1) (ZMod 5))).rank = 1 := by rank
+#probe "rank mod2 3x3 audit" in
+example : (!![X 0, X 0, 0; X 0, 0, X 0; 0, X 0, X 0] :
+      Matrix (Fin 3) (Fin 3) (MvPolynomial (Fin 1) (ZMod 2))).rank = 2 := by rank

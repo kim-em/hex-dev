@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT))
 from scripts.bench.idle_core import pick
 from scripts.bench.primality_cactus import run
 from scripts.bench.primality_kernel_direct import SUFFIX
+from scripts.bench import neutral  # noqa: E402
 
 
 def main():
@@ -89,7 +90,7 @@ run_cmd Lean.Elab.Command.liftTermElabM do
         pc_sources['render'] = base + search + f'  logInfo (PrimeCert.Meta.constructionSource {n} state)\n'
     cpu = pick()
     record = dict(schema='primality-replay-pair/1', kind=args.kind, cpu=cpu,
-        host=platform.node(), platform=platform.platform(),
+        host=neutral.host(), platform=platform.platform(),
         protocol='four fixed trial-major blocks, adjacent AB/BA; every completed sample retained',
         versions={arm: dict(commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),
             toolchain=(root/'lean-toolchain').read_text().strip(),

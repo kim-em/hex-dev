@@ -44,6 +44,16 @@ def family_test_modules(lakefile):
             entry = entry.strip()
             if not entry:
                 continue
+            tree = re.fullmatch(r'(?:\.submodules|Glob\.submodules)\s+`([A-Za-z_][\w.]*)', entry)
+            if tree is not None:
+                src = re.search(r'\bsrcDir\s*:=\s*"([^"]*)"', body)
+                base = lakefile.parent / (src.group(1) if src else '.')
+                found = sorted('.'.join(path.relative_to(base).with_suffix('').parts)
+                               for path in (base / tree.group(1).replace('.', '/')).rglob('*.lean'))
+                if not found:
+                    raise ValueError('empty test glob: ' + name + ': ' + entry)
+                modules.update(found)
+                continue
             module = re.fullmatch(r'(?:\.one\s+|Glob\.one\s+)?`([A-Za-z_][\w.]*)', entry)
             if module is None:
                 raise ValueError('unsupported test glob: ' + name + ': ' + entry)

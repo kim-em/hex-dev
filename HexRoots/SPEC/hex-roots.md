@@ -31,11 +31,29 @@ cₖ = Σ_{j ≥ k} binomial(j,k) · aⱼ · (a + b·i)^{j−k}
 each term an integer times a Gaussian-dyadic power, so
 `cₖ ∈ Dyadic[i]` *exactly*.
 
+`taylor` is specified as repeated synthetic division over Gaussian dyadics.
+Compiled code runs `taylorInt` instead, registered by the proved `@[csimp]`
+equality `taylor_eq_taylorInt`. Write the centre as `z = m·2^{−e}` with `m` a
+Gaussian integer. Here `e` is the maximum of zero and the precisions of the two
+dyadic components, a zero component contributing zero. Then
+`P(Y) = 2^{e(n−1)}·p(Y/2^e)` has integer coefficients `aⱼ·2^{e(n−1−j)}`, and the
+same passes run over Gaussian integers with centre `m`. Entry `j` of the integer
+array always equals `2^{e(n−1−j)}` times entry `j` of the dyadic array, and each
+coefficient is unscaled once at the end. Integer arithmetic avoids the
+exponent alignment and odd-mantissa normalisation of every intermediate dyadic
+operation.
+
 The exact Taylor array remains the fallback certificate kernel. The fast
 front end instead encloses coefficients of the locally scaled polynomial
 `p(c + hX)`, `h = 2^(−s.prec)`, in `CoeffBall`s: a Gaussian-dyadic centre
-and a nonnegative dyadic `L¹` error radius. Centres are rounded to a requested
-number of significant bits and every radius is rounded outward. Addition,
+and a nonnegative dyadic `L¹` error radius. Centres are truncated toward zero
+to a requested number of significant bits and every radius is rounded outward.
+Truncation is odd, so ball arithmetic commutes with conjugation and with
+sign changes. Conjugating the square conjugates every ball. Reflecting the
+polynomial through the origin changes the sign of the ball for coefficient `k`
+by a parity rule, and the first Graeffe step cancels those signs. Every soft
+verdict is therefore unchanged by certificate transport through reflection
+(`AtomCertificate.neg`, `.conj`). Addition,
 subtraction, multiplication, and Taylor accumulation transport the error
 radius exactly, so coefficient magnitude is decoupled from the working
 mantissa length without introducing floating-point trust.
@@ -74,9 +92,24 @@ square of half-width `2^{−prec}` the circumscribed disc has radius
 `2^{−prec} · √2`. In witnesses that radius appears only through its
 dyadic bounds `2^{−prec} · 181/128` and `2^{−prec} · 1449/1024`.
 
-`prec` is an `Int`, not a `Nat`: the initial square from the Cauchy
+`prec` is an `Int`, not a `Nat`: the initial square from the root
 bound has half-width `2^{−prec}` with `prec` negative whenever the
 root bound exceeds 1.
+
+The initial square uses `rootBoundExp p = min (cauchyExp p) (fujiwaraExp p)`.
+`cauchyExp` is the base-two ceiling of the Cauchy bound `1 + max_i |aᵢ/aₙ|`.
+`fujiwaraMin p` is the least `t` with `|aᵢ| ≤ |aₙ|·2^{(n−i)·t}` for all
+`i < n`, computed in one coefficient pass from `ceilLog2 ⌈|aᵢ|/|aₙ|⌉`.
+`fujiwaraExp` is `t + 1` for that `t` when `t < cauchyExp p` and the test
+`fujiwaraOk p t` confirms it, which bounds every root by `2^{t+1}` (the
+Fujiwara bound `2·max_k |a_{n−k}/aₙ|^{1/k}`). Otherwise, as for `Xⁿ`, it falls
+back to `cauchyExp p`. The Cauchy
+bound is dominated by the largest coefficient, while the Fujiwara bound
+weights the k-th coefficient below the top by a k-th root. When the large
+coefficients sit at low degree, as in addition eliminants, the Fujiwara square
+is many levels smaller. Each level saved is a subdivision round, and every
+round before the squares reach the scale of the roots keeps the whole
+neighbourhood of the root set.
 
 Distances between centres are compared through their squares, which
 are exact dyadics. In particular "the discs of two squares intersect"
@@ -137,11 +170,39 @@ soft success implies the ordinary `witness` proposition. Failure at every tier
 invokes the exact cached-shift test and has no semantic meaning.
 
 The subdivision discard `rootFree` keeps an exact fallback. Before constructing
-the rounded Taylor array, its soft filter checks the constant-coefficient ball.
-If that ball contains zero, it skips Graeffe iteration: the coefficient
+the rounded Taylor array, the fully soft filter checks the constant-coefficient
+ball. If that ball contains zero, it skips Graeffe iteration: the coefficient
 uncertainty permits a root at the centre, so this route cannot certify exclusion.
-Other precision tiers and the exact fallback remain available. Smaller
-polynomials continue to use the exact check directly.
+Other precision tiers and the exact fallback remain available.
+
+`rootFree` chooses its route by square depth and polynomial size. Coarse
+squares (`prec < 32`) of polynomials with at least `coarseSoftSize = 21`
+coefficients (degree at least 20) use `coarseRootFree`. It computes one exact
+Taylor shift and runs the exact test on it first. If that is inconclusive, the
+same coefficients seed 64-bit balls for the Graeffe levels. Each level tests
+the `k = 0` comparison at the base radius. Every level before the last also
+stops the search when some positive root count passes (`softPositiveCount`),
+because the circumscribed disc then contains a root and no later level can
+exclude it. One pass over the coefficients evaluates every positive count. With
+`uᵢ = hiᵢ·rhiⁱ`, `ℓᵢ = loᵢ·rloⁱ` and `U = Σ uᵢ`, count `k` passes when
+`U − uₖ < ℓₖ`, so some `k > 0` passes exactly when `U < max_{k>0}(uₖ + ℓₖ)`.
+Stopping early only removes successes, so it needs no soundness argument. Deep squares (`prec ≥ 32`) of polynomials with at least 32
+coefficients use the fully soft filter with the exact fallback. Every other
+square uses the exact test directly.
+
+The exact single-radius test generally fails to exclude a square within
+about `n` disc radii of a root, while Graeffe iteration shrinks that halo to a
+few squares. The halo matters most in the coarse rounds, where the squares are
+still larger than the root set. The threshold comes from a paired sweep
+([hex-roots performance report](../../reports/hex-roots-performance.md#coarse-soft-filter-threshold)).
+That sweep covered seven families of degree 4–40: two random families,
+Chebyshev, `Xⁿ − 2`, Mignotte, Wilkinson, and addition eliminants. Below 21
+coefficients the coarse soft filter is slower on most families. From 21
+coefficients the family geometric-mean speedup is at least 1.4×, and it grows
+with degree. Wilkinson inputs and addition eliminants are up to 1.4× slower at
+21 coefficients. That sweep predates the `k = 0`-only discard with its
+positive-count stop and shared Taylor shift. That change makes Mignotte inputs,
+whose two roots are very close together, 1.3–1.8× faster at degrees 20–28.
 
 ## Newton-Kantorovich atom witnesses
 
@@ -277,6 +338,10 @@ def AtomCertificate.isNK : AtomCertificate p s → Bool
 inductive AtomStrategy | nk | pellet | nkThenPellet
 ```
 
+The transports do not rerun the checkers. The theory theorem
+`AtomCertificate.atomWitness` (hex-roots-theory, `Transport.lean`) shows that
+every certificate, transported or not, still satisfies `atomWitness p s`.
+
 Note the two disjuncts certify different regions (the closed square
 for `nkWitness`, the circumscribed disc for the Pellet form). Every
 consumer below needs only the shared consequences: the root lies in
@@ -393,7 +458,8 @@ def certify? (p : ZPoly) (strategy : AtomStrategy := .nkThenPellet) :
     Component → Option (Certified p)
 
 /-- The starting component: a single square centred at 0 covering the
-    Cauchy root bound, with `candidateK = deg p`. -/
+    root bound `2^{rootBoundExp p}`, with `candidateK = deg p`. The name is
+    retained from the Cauchy-only start. -/
 def cauchy (p : ZPoly) (h : 0 < p.natDegree) : Component
 end Component
 
@@ -421,15 +487,21 @@ def isolateAll? (p : ZPoly) (target : Int) (worklist : Array Component)
     (strategy : AtomStrategy := .nkThenPellet) :
     Option (Array (Certified p))
 
-/-- All-atoms output for polynomials with only simple roots: run
-    `isolateAll?` from `Component.cauchy` with
-    `target := max atom_prec (separationDepth p)`, and require every
-    result to be an atom. `none` if `isolateAll?` fails or
-    (impossible for squarefree `p`, proven in the companion) some
-    result is a `k ≥ 2` cluster. `HasOnlySimpleRoots` does not force
-    positive degree, so the degenerate inputs are pinned here: a
+/-- All-atoms isolation with a supplied root estimator, with
+    `target := max atom_prec (separationDepth p)`. The seeded run
+    `Seed.atoms?` from `estimate p` is kept when it passes
+    `Seed.accepts`; otherwise run `isolateAll?` from `Component.cauchy`
+    and require every result to be an atom. `none` if `isolateAll?`
+    fails or (impossible for squarefree `p`, proven in the companion)
+    some result is a `k ≥ 2` cluster. `HasOnlySimpleRoots` does not
+    force positive degree, so the degenerate inputs are pinned here: a
     nonzero constant returns `some #[]` (no roots to isolate), and
     the zero polynomial returns `none`. -/
+def ZPoly.isolateWith? (p : ZPoly) (h : Hex.HasOnlySimpleRoots p) (atom_prec : Int)
+    (estimate : ZPoly → Array Seed.Approx) (strategy : AtomStrategy := .nkThenPellet) :
+    Option (Array (DyadicRootIsolation p))
+
+/-- `ZPoly.isolateWith?` with the Aberth estimates `Seed.approx`. -/
 def ZPoly.isolateComplexRoots? (p : ZPoly) (h : Hex.HasOnlySimpleRoots p) (atom_prec : Int)
     (strategy : AtomStrategy := .nkThenPellet) :
     Option (Array (DyadicRootIsolation p))
@@ -460,7 +532,15 @@ kernel can receive coefficients from another centre.
 The speculative Newton step computes `x' = x − k · c₀/c₁` (with
 `k = 1` for atoms; the k-order step for clusters is BSSY §5), places a
 much smaller square at `x'`, and re-runs the witness. If the witness
-certifies, the step gains quadratic precision. If not, the result is
+certifies and the containment guard holds, the candidate is adopted (the NK
+form stores it doubled, one level coarser than requested): the gain is
+quadratic in the Newton regime and possibly only a few bits otherwise. For atoms the requested
+precision is `max (prec + 2) (2·prec − max 0 (L − 2))`, where `L`
+(`TaylorShift.contraction`) bounds `log₂ |c₂/c₁|` from the same Taylor
+coefficients: near a simple root the step leaves error about
+`|c₂/c₁|·e²`, so a doubling request can fail when `|c₂/c₁|` is large. The
+`− 2` is heuristic slack, and the target is only a schedule; certification
+decides acceptance. If not, the result is
 discarded and subdivision proceeds. There is no a-priori "Newton
 ready" precondition. The Gaussian inversion `1/c₁ = c̄₁ / |c₁|²` uses
 `Dyadic.invAtPrec` for the single real reciprocal `1/|c₁|²`, which
@@ -552,7 +632,123 @@ already a target-ready atom with pairwise-disjoint discs. At the
 normalized depth, every component is
 root-bearing; the theory companion proves that all three strategies
 certify it as an atom and that the atom discs are pairwise disjoint.
-Thus `ZPoly.isolateComplexRoots?` returns `some` for every nonzero squarefree input.
+Thus the exact branch of `ZPoly.isolateComplexRoots?` returns `some` for
+every nonzero squarefree input, and so does the function itself, since it
+falls back to that branch whenever the seeded run is rejected.
+
+### Interruption points
+
+`HexRoots/Ticked.lean` gives the driver ticked twins for callers that must
+stay interruptible, such as compiled tactic entry points that poll
+`Core.checkSystem`. Each twin takes a caller-supplied `tick : m Unit` in any
+`Monad m`. It returns its pure counterpart's value together with the equation
+identifying the two, `m {r // r = f x}`, so facts proved about the pure value
+apply to the result. The twins are structural on the same fuel and lists as the
+pure functions and assume no monad laws.
+
+The chain runs from `ZPoly.isolateComplexRootsM?` through `ZPoly.isolateWithM?`,
+`Seed.atomsM?`, `exactAtomsM?`, `isolateAllM?` and `isolateLoopM` to the round
+steps (`IsolationLoop.attemptsM`, `nextM`, `finishAtomsM?`). It then reaches the
+refinement loops (`refineFastLoopM`, `refineFastAtomM?`, `refineLoopM`,
+`refineAtomM?`) and the `T₀` discard
+(`rootFreeM`, `coarseRootFreeM`, which computes its Taylor shift through
+`taylorM`). Ticks fall between components of a
+certification round, before each child's `T₀` test, before each Graeffe level,
+and before each output coefficient of a Graeffe step (`graeffeM`).
+`Component.certifyM?` computes the component's Taylor shift through
+`TaylorShift.computeM`, then runs the Newton–Kantorovich half of `certify?`
+(`certifyNkM?`) and its Pellet half (`certifyWideM?`). The Pellet half ticks
+before each count of the soft candidate search and of the exact fallback, and
+computes a recentred candidate's shift through `computeM`. Exact Pellet
+comparisons (`TaylorShift.witnessCheckM`, through `pelletAtM`) tick before each
+term of the comparison sum. Newton–Kantorovich witness checks
+(`TaylorShift.nkWitnessCheckM`) tick before the fold's coefficient indices
+`0, nkTerms, 2·nkTerms, …` (`TaylorShift.nkTerms`; the Lipschitz summands start
+at index `2`). `certifyAtomM?` computes the Taylor shift through `taylorM`,
+whose synthetic-division passes (`Taylor.intPassM`) tick before each row of
+zero-based index `0, passRows, 2·passRows, …` (`Taylor.passRows`). It also decides the soft
+Pellet witness through
+`TaylorShift.softWitnessCheckM`, which ticks before each working precision,
+each Graeffe level and each term of a Pellet comparison, and before each Taylor
+ball when the balls are built from `p` (`taylorBallsM`); balls rounded from an
+already computed shift are built after a single tick.
+`DyadicRootIsolation.refineToM?` and `RefinedIsolation.refineToM?` refine one
+root through the same loops, ticking before each round of the lineage-local
+pass and, if that pass fails, of the full driver. In the refined form, the
+result's precision check and the `Intersects` re-check run whole after a final
+tick.
+
+The seeded run computes its Aberth estimates through `Seed.approxM`, which
+ticks before each Aberth sweep and, on each attempt, before the final error
+radii, and its coarse worklist through `Seed.workM?`,
+which ticks before each level of the guided descent and before each square's
+frozen test and guided step. `ZPoly.isolateWithM?` takes the estimator's twin
+alongside the estimator.
+
+Each of the following runs to completion with no tick inside it:
+- the deep-square soft and exact `T₀` tests, and the exact `T₀` test of a
+  coarse square of a polynomial with fewer than `coarseSoftSize` coefficients;
+- the computation of one coefficient of one Taylor ball;
+- one Aberth sweep (at most 400 per attempt), and the error radii of an
+  attempt's final estimates;
+- the regluing of a round's surviving squares, and of the seeded descent's
+  survivors (`glueCovered`), and the round's pairwise disjointness guards;
+- the acceptance check of a seeded run (`Seed.accepts`).
+
+### Floating-point seeding
+
+Before the exact driver, `ZPoly.isolateWith?` tries a seeded run. For the
+Pellet-bearing strategies (the NK-only strategy is not seeded):
+
+1. `Seed.approx p` runs the Aberth–Ehrlich iteration in binary64 arithmetic
+   (at most 400 sweeps per attempt, from points on a circle of radius half
+   the root bound). It iterates on `q(w) = p(2^R w)/(lc p · 2^{nR})` with
+   `R = rootBoundExp p`, whose roots lie in the unit disc and whose
+   coefficients have modulus at most one up to rounding, and evaluates points
+   outside the unit disc through the reversed polynomial; complex division
+   uses Smith's formula. In exact arithmetic the Horner values and
+   derivatives are then bounded by `n` times the sum of the coefficient
+   moduli, whatever the degree, root bound or coefficient size. Each estimate `z` carries the error radius
+   `n·(|p(z)| + ε·Σ|cⱼ||z|ʲ)/|p′(z)|`, computed for the polynomial with the
+   stored binary64 coefficients. The result is empty if a converted coefficient or an output
+   value is not finite.
+2. `Seed.work?` descends from the root-bound square to depth
+   `Seed.depth target`. Each level splits every
+   square and keeps a child when some estimate `z` lies within
+   `1.5·2^{−prec} + err + 10⁻¹²(1 + |z|)` of the child's centre (just over
+   the circumscribed radius, enlarged by the error radius and a margin).
+   Only children below precision `seedPrec = 32` are discarded this way. A
+   square near an estimate whose error radius exceeds its half-width is not
+   split again. The descent stops early when every square is frozen or the
+   survivors would exceed `64·n + 64`. The survivors are glued into
+   components; gluing only joins squares of equal precision. Seeding is
+   skipped when an estimate is not finite or has a negative radius, when the
+   root bound exceeds `2^512`, or when the descent ends with no squares or
+   with the starting squares unchanged. In the doubling model an atom certified on a
+   component of precision `d` has precision `2d − 5`, and each later
+   refinement round doubles the same way, so the fixed depth 31 would
+   overshoot small targets (precision 57 for target 36); every consumer of
+   the atoms would then carry the extra digits. `Seed.depth target` is the
+   depth `d ≤ 31` whose modelled chain `d ↦ 2d − 5`, taken at least once,
+   reaches the target with the least overshoot. It is a heuristic only:
+   the result is still checked in step 4.
+3. `Seed.atoms?` runs `isolateAll?` separately from each component and
+   collects the results, stopping as soon as one is a cluster or the atoms
+   outnumber the degree.
+4. `Seed.accepts` checks that there are exactly `p.natDegree` atoms, each at
+   precision at least the target, with pairwise disjoint circumscribed
+   discs. Each atom certifies one root in its disc, so a passing family
+   selects `natDegree` distinct roots, which are all of them.
+
+A failed seeded run, or one whose atom family is incomplete or overlapping,
+falls back to the exact Cauchy-started driver. Nothing about the
+floating-point values is trusted: the companion
+proves soundness and completeness of `ZPoly.isolateWith?` for every
+estimator. Wrong estimates can discard a root-bearing square or keep empty
+ones; the check catches the first and the exact certification handles the
+second. Running each component separately keeps the exact work on a tight
+cluster local to its component, which the final disjointness check makes
+sound.
 `stopSlack` leaves three further rounds for the general driver and
 non-squarefree inputs. A `none` from a driver means only that its full
 emission condition was not reached within the fixed fuel bound; it does
@@ -574,7 +770,21 @@ all roots merely to select one.
 
 The one-atom `DyadicRootIsolation.refineTo?` wrapper first spends a fixed small
 budget on the lineage-local transition, preserving the logarithmic precision
-doubling of successful speculative Newton steps. That result is accepted only
+doubling of successful speculative Newton steps in the quadratic regime. Because in the modelled
+chain each step roughly doubles the precision, starting from the doubled stored square at `prec − 1`
+can overshoot the target by nearly a factor of two. The pass therefore starts
+from the concentric square at precision `fastStart p strategy prec target`.
+Under the strategy's modelled chain, which assumes accepted jumps at the
+doubling target and omits the `|c₂/c₁|` loss, the first atom from a component of
+precision `c` has precision `2c − 3` and each later round maps `a ↦ 2a − 5`
+for the Newton-Kantorovich form; the Pellet form gives `2c − 4` and
+`a ↦ 2a − 6`. If the chain from `prec − 1` takes `k` rounds to reach the
+target, `fastStart` is the coarsest start, but no coarser than
+`mahlerPrec p` when that is at most `prec − 1`, that also reaches it in `k`
+rounds. It is `prec − 1` when
+`prec − 1` is below the per-round loss. The start never adds a modelled round, and a
+coarser concentric square still contains the atom's root, so the choice
+affects only cost. That result is accepted only
 when it is exactly one target-ready atom. If the pass exhausts its budget or
 splits into an unsuitable worklist, refinement restarts from the original atom
 under the globally reglued loop. Even a one-square start can subdivide into
@@ -873,9 +1083,16 @@ is made here for pure Pellet refinement of a non-squarefree ambient polynomial.
   worklist, including the local first-refinable-atom search, `stopDepth`, the
   Φ termination measure discussion, and `DyadicRootIsolation.refineTo?` as a
   thin wrapper.
-- `HexRoots/IsolateAll.lean`: `isolateAll?`, `ZPoly.isolateComplexRoots?`, and the local
+- `HexRoots/Seed.lean`: the floating-point estimates `Seed.approx` and the
+  guided coarse worklist `Seed.work?`.
+- `HexRoots/IsolateAll.lean`: `isolateAll?`, the seeded run `Seed.atoms?`
+  with its check `Seed.accepts`, `ZPoly.isolateWith?`,
+  `ZPoly.isolateComplexRoots?`, and the local
   `isolateOne?` entry point as thin wrappers over the shared driver loops, and
   the refined threading operation `RefinedIsolation.refineTo?` (below).
+- `HexRoots/Ticked.lean`: the ticked twins of the isolation driver,
+  of the Taylor shift, of the soft Graeffe witness and of `certifyAtom?`
+  (see "Interruption points").
 - `HexRoots/SimpleRoot.lean`: `RefinedIsolation`, `Intersects`,
   `SimpleRoot`, `sameRoot`, and the constructor
   `DyadicRootIsolation.toRefined?`; the threading-pattern guidance

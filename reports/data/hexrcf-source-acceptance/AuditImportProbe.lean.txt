@@ -1,2 +1,0 @@
-import HexRCF.AlgebraicPreparationConformance
-import HexManual

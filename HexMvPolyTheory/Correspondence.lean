@@ -74,12 +74,8 @@ private theorem foldl_max_eq_sup {α : Type*} [DecidableEq α]
     (i : Fin n) (p : MvPoly n R cmp) :
     degreeOf i p = MvPolynomial.degreeOf i (toMvPolynomial p) := by
   rw [degreeOf_eq]
-  unfold foldTerms
-  rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
+  rw [foldTerms_eq_foldl_termsList]
   rw [← List.foldl_map]
-  change
-    (p.termsList.map fun t => Mono.degreeOf i t.1).foldl max 0 =
-      MvPolynomial.degreeOf i (toMvPolynomial p)
   have hmap :
       p.termsList.map (fun t => Mono.degreeOf i t.1) =
         p.monomials.map (Mono.degreeOf i) := by
@@ -131,12 +127,8 @@ theorem monoDegree_eq_sum (m : Mono n) :
     (p : MvPoly n R cmp) :
     totalDegree p = MvPolynomial.totalDegree (toMvPolynomial p) := by
   rw [totalDegree_eq]
-  unfold foldTerms
-  rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
+  rw [foldTerms_eq_foldl_termsList]
   rw [← List.foldl_map]
-  change
-    (p.termsList.map fun t => Mono.degree t.1).foldl max 0 =
-      MvPolynomial.totalDegree (toMvPolynomial p)
   have hmap :
       p.termsList.map (fun t => Mono.degree t.1) =
         p.monomials.map Mono.degree := by
@@ -204,12 +196,13 @@ theorem subst_eq_aeval [CommSemiring R] [DecidableEq R]
   unfold subst Hex.MvPoly.bind eval₂
   simp [algebraMap_apply]
 
-/-- Executable substitution agrees with Mathlib's variable bind. -/
+/-- Executable substitution agrees with Mathlib's algebra evaluation into
+`MvPolynomial`. -/
 @[simp] theorem toMvPolynomial_subst
     [CommSemiring R] [DecidableEq R]
     (g : Fin n → MvPoly k R targetCmp) (p : MvPoly n R cmp) :
     toMvPolynomial (subst g p) =
-      MvPolynomial.bind₁ (fun i => toMvPolynomial (g i))
+      MvPolynomial.aeval (fun i => toMvPolynomial (g i))
         (toMvPolynomial p) := by
   rw [subst_eq_aeval]
   rw [← algEquiv_apply (cmp := targetCmp) (aeval g p)]
@@ -217,7 +210,7 @@ theorem subst_eq_aeval [CommSemiring R] [DecidableEq R]
   change
     (algEquiv (cmp := targetCmp)).toAlgHom
         (MvPolynomial.aeval g (toMvPolynomial p)) =
-      MvPolynomial.bind₁ (fun i => toMvPolynomial (g i))
+      MvPolynomial.aeval (fun i => toMvPolynomial (g i))
         (toMvPolynomial p)
   rw [MvPolynomial.comp_aeval_apply]
   simp
@@ -228,7 +221,7 @@ constants and leaving the other variables unchanged. -/
     [CommSemiring R] [DecidableEq R]
     (s : Fin n → Option R) (p : MvPoly n R cmp) :
     toMvPolynomial (partialEval s p) =
-      MvPolynomial.bind₁
+      MvPolynomial.aeval
         (fun i =>
           match s i with
           | some x => MvPolynomial.C x
@@ -245,7 +238,7 @@ as substitution. -/
     [CommSemiring R] [DecidableEq R]
     (g : Fin n → MvPoly k R targetCmp) (p : MvPoly n R cmp) :
     toMvPolynomial (bind₁ g p) =
-      MvPolynomial.bind₁ (fun i => toMvPolynomial (g i))
+      MvPolynomial.aeval (fun i => toMvPolynomial (g i))
         (toMvPolynomial p) := by
   change toMvPolynomial (subst g p) = _
   exact toMvPolynomial_subst g p

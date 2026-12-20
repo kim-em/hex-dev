@@ -44,6 +44,19 @@ setup_fixed_benchmark runFlintCoprimeSparse8 where
 setup_fixed_benchmark runSingularCoprimeSparse8 where
   config "coprime-pairs" "singular" 0xc81d2f17120678a5
 
+setup_fixed_benchmark runLeanCoprimeRouteDense8 where
+  config "coprime-pairs" "lean" 0xc81d2f17120678a5
+setup_fixed_benchmark runFlintCoprimeRouteDense8 where
+  config "coprime-pairs" "flint" 0xc81d2f17120678a5
+setup_fixed_benchmark runSingularCoprimeRouteDense8 where
+  config "coprime-pairs" "singular" 0xc81d2f17120678a5
+setup_fixed_benchmark runLeanCoprimeRouteSparse8 where
+  config "coprime-pairs" "lean" 0xc81d2f17120678a5
+setup_fixed_benchmark runFlintCoprimeRouteSparse8 where
+  config "coprime-pairs" "flint" 0xc81d2f17120678a5
+setup_fixed_benchmark runSingularCoprimeRouteSparse8 where
+  config "coprime-pairs" "singular" 0xc81d2f17120678a5
+
 /-! `dense-gcds` -/
 
 setup_fixed_benchmark runLeanDense3d5 where

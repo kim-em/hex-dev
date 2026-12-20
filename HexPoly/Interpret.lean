@@ -101,7 +101,7 @@ private theorem trim_map (a : List E) :
   induction a with
   | nil => rfl
   | cons a as ih =>
-    simp only [List.map_cons, trimTrailingZerosList, ih]
+    simp only [List.map_cons, trimTrailingZerosList_cons, ih]
     by_cases h : trimTrailingZerosList as = [] ∧ a = (Zero.zero : E)
     · simp [h.1, h.2, map_zero f hz]
     · have hh : ¬ ((trimTrailingZerosList as).map f = [] ∧ f a = (Zero.zero : F)) := by
@@ -468,6 +468,6 @@ theorem map_monicize (f : E → F) (hz : ∀ x, f x = 0 ↔ x = 0)
 end Interpret
 end Hex.DensePoly
 
-/-- info: 'Hex.DensePoly.Interpret.map_divModMonic' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.DensePoly.Interpret.map_divModMonic' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Hex.DensePoly.Interpret.map_divModMonic

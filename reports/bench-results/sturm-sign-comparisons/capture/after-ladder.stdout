@@ -26,4 +26,4 @@ Hex.SturmBench.runSigns    expected complexity: n ^ 2    [warm cache]
       256  4/4     326.242 µs  244.339 µs  411.960 µs  51.379% 
       512  4/4       2.156 ms    1.091 ms    6.299 ms  241.557%
     1_024  4/4       8.060 ms    6.260 ms   31.610 ms  314.526%
-exported to /home/kim/.local/state/hex/issue-10577-sign-fix/capture/after-ladder.json
+exported to ~/.local/state/hex/issue-10577-sign-fix/capture/after-ladder.json

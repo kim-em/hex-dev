@@ -24,6 +24,8 @@ namespace Hex.RealAlgebraicPoly
   f.toAlgebraic.coeffs.foldr
     (fun a p => Polynomial.C a.toComplex.re + Polynomial.X * p) 0
 
+/-- On real coefficients, the real Horner fold over real parts maps to the
+complex Horner fold over the coefficients. -/
 private theorem map_horner (l : List AlgebraicNumber)
     (hl : ∀ a ∈ l, a.isReal = true) :
     (l.foldr (fun (a : AlgebraicNumber) (p : Polynomial ℝ) => Polynomial.C a.toComplex.re + Polynomial.X * p) 0).map
@@ -53,6 +55,8 @@ theorem ofReal_eval (f : RealAlgebraicPoly) (r : ℝ) :
     Polynomial.eval₂ Complex.ofRealHom (Complex.ofRealHom r) f.toPolynomial
   rw [Polynomial.eval₂_at_apply]
 
+/-- The real Horner fold over `toReal` maps to the complex Horner fold over
+the underlying canonical values. -/
 private theorem map_real_horner (l : List RealAlgebraicNumber) :
     (l.foldr (fun a p => Polynomial.C a.toReal + Polynomial.X * p) (0 : Polynomial ℝ)).map
         Complex.ofRealHom =

@@ -4,16 +4,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 module
-public import HexRCF.RealCoefficients.ScalarPacketQuote
+public import HexRealCoefficients.ScalarPacketQuote
 public import HexRealClosureTheory.NumberFieldTower
 public import HexRCF.RootQuoteCases
 public import HexRCF.RootQuoteSource
 public meta import HexRCF.RootQuoteData
 public meta import HexRCF.RootQuoteCases
 public meta import HexRCF.RootQuoteSource
-public meta import HexRCF.RealCoefficients.ScalarPacketQuote
-public meta import HexRCF.RealCoefficients.RationalQuote
-public meta import HexRCF.RealCoefficients.RootQuote
+public meta import HexRealCoefficients.ScalarPacketQuote
+public meta import HexRealCoefficients.RationalQuote
+public meta import HexRealCoefficients.RootQuote
 public section
 
 /-! Quote the original scalar-packet reader from a public module. Context slots
@@ -107,6 +107,8 @@ meta def decoder : RootQuote.DecoderM := fun expression => do
         return some (mkApp (mkConst ``Tower.Signature.codec_lawful) signature)
   liftM (RationalQuote.decoder (mkConst ``RootQuoteTests.registry) expression)
 
+meta def quoteConfig : Hex.RealFormula.Reify.Config := {}
+
 run_meta do
   withExporting (isExporting := false) do
     let codec ← mkAppM ``Tower.Context.codec #[mkConst ``RootQuoteTests.base]
@@ -131,11 +133,11 @@ run_meta do
     let reader ← mkAppM ``ScalarPacket.read
       #[mkConst ``model,codec,mkConst ``context,mkConst ``polynomial,mkIntLit 1,
         mkConst `Hex.RCF.PublicSignPacket.evidence]
-    let outcome ← RootQuote.runWith (RootQuote.quoteOptionWith reader decoder)
+    let outcome ← RootQuote.runWith (RootQuote.quoteOptionWith reader decoder) quoteConfig
     let quoted ← match outcome with
       | .ok result => pure result
       | .error error => throwError "public sign packet quotation: {Hex.RealFormula.Reify.Error.toMessageData error}"
-    logInfo m!"original optional reader quoted; nodes={quoted.usage.proofNodes}"
+    logInfo m!"original optional reader quoted"
     let factType ← inferType quoted.value
     withExporting (isExporting := true) do
       let declaration := Declaration.defnDecl {
@@ -148,7 +150,7 @@ run_meta do
     withExporting (isExporting := true) do
       addDecl (.thmDecl {
         name := `Hex.RCF.PublicSignPacket.read_checked,levelParams := [],type := statement,value := proof})
-    logInfo m!"ordinary module sign packet proofNodes={quoted.usage.proofNodes}"
+    logInfo m!"ordinary module sign packet"
 
 theorem accepted :
     (ScalarPacket.read model RootQuoteTests.base.codec context polynomial 1 evidence).isSome = true := by

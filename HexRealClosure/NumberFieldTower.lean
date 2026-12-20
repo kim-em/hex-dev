@@ -11,6 +11,19 @@ public import HexRealClosure.Sample
 
 public section
 
+/-!
+# Real number fields as tower contexts
+
+A `NumberField.Presentation generator registry` is a native root of the generator's minimal
+polynomial `defining` over the rational tower base `base`, checked to map to the given
+`RealAlgebraicNumber` under `Trivial.Map.rational`. `present?` finds that root among the complete
+roots of the minimal polynomial. Over a presentation, `Presentation.pack` and
+`Presentation.polynomial` evaluate `QAdjoin` coordinates at the generator, `Presentation.roots`
+and `roots?` isolate roots of polynomials over the number field, and `Presentation.family` builds
+the `Tower.Sample.Family` for a list of such polynomials. `base_encode`, `base_decode` and
+`decode_payload` describe the JSON codec of the rational base.
+-/
+
 namespace Hex.RealClosure.NumberField
 
 /-- The rational predecessor used to retain an existing selected number field. -/

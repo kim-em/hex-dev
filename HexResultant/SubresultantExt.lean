@@ -68,6 +68,35 @@ def subresultantAuxExt [One R] [Add R] [Sub R] [Mul R] [Div R]
   | fuel + 1 =>
       let delta := prev.size - curr.size
       let hCurr := divExp curr.leadingCoeff hPrev delta
+      if curr.size == 1 then
+        chain
+      else
+        let qr := pseudoDivMod prev curr
+        let q := qr.1
+        let p := qr.2
+        if p.isZero then
+          chain
+        else
+          let divisor :=
+            negOnePow (delta + 1) * prev.leadingCoeff * powNat hPrev delta
+          let next := divScalarImpl p divisor
+          if next.isZero then
+            chain
+          else
+            let a := powNat curr.leadingCoeff (delta + 1)
+            let nextU := divScalarImpl (numerator a q prevU currU) divisor
+            let nextV := divScalarImpl (numerator a q prevV currV) divisor
+            subresultantAuxExt curr next hCurr currU currV nextU nextV
+              (chain.push (nextU, nextV, next)) fuel
+
+/-- One step of `subresultantAuxExt`, without the constant check. -/
+theorem subresultantAuxExt_succ [One R] [Add R] [Sub R] [Mul R] [Div R]
+    (prev curr : DensePoly R) (hPrev : R)
+    (prevU prevV currU currV : DensePoly R)
+    (chain : Array (Entry R)) (fuel : Nat) :
+    subresultantAuxExt prev curr hPrev prevU prevV currU currV chain (fuel + 1) =
+      let delta := prev.size - curr.size
+      let hCurr := divExp curr.leadingCoeff hPrev delta
       let qr := pseudoDivMod prev curr
       let q := qr.1
       let p := qr.2
@@ -84,7 +113,10 @@ def subresultantAuxExt [One R] [Add R] [Sub R] [Mul R] [Div R]
           let nextU := divScalarImpl (numerator a q prevU currU) divisor
           let nextV := divScalarImpl (numerator a q prevV currV) divisor
           subresultantAuxExt curr next hCurr currU currV nextU nextV
-            (chain.push (nextU, nextV, next)) fuel
+            (chain.push (nextU, nextV, next)) fuel := by
+  by_cases h : curr.size = 1
+  · simp [subresultantAuxExt, h, pseudoDivMod_isZero_of_size_one prev curr h]
+  · simp [subresultantAuxExt, h]
 
 /-- Extended Brown recurrence for two nonzero, degree-ordered inputs, supplied
 with their transformation cofactors relative to the caller's inputs. -/
@@ -129,6 +161,119 @@ def subresultantChainExt [One R] [Add R] [Sub R] [Mul R] [Div R]
   else
     subresultantOrderedExt f g 1 0 0 1
 
+/-! Ticked twins.
+
+`subresultantAuxExtM`, `subresultantOrderedExtM` and `subresultantChainExtM`
+repeat the three definitions above with a monadic `tick` run once per chain
+step, so a caller in `CoreM` can raise the heartbeat error inside a long
+chain. With `tick := pure ()` in `Id` they are the pure definitions
+(`subresultantChainExtM_id`). -/
+
+/-- Ticked twin of `subresultantAuxExt`: `tick` runs before each chain step. -/
+@[expose]
+def subresultantAuxExtM {m : Type u → Type v} [Monad m] (tick : m PUnit)
+    [One R] [Add R] [Sub R] [Mul R] [Div R]
+    (prev curr : DensePoly R) (hPrev : R)
+    (prevU prevV currU currV : DensePoly R)
+    (chain : Array (Entry R)) : Nat → m (Array (Entry R))
+  | 0 => pure chain
+  | fuel + 1 => do
+      tick
+      let delta := prev.size - curr.size
+      let hCurr := divExp curr.leadingCoeff hPrev delta
+      if curr.size == 1 then
+        pure chain
+      else
+        let qr := pseudoDivMod prev curr
+        let q := qr.1
+        let p := qr.2
+        if p.isZero then
+          pure chain
+        else
+          let divisor :=
+            negOnePow (delta + 1) * prev.leadingCoeff * powNat hPrev delta
+          let next := divScalarImpl p divisor
+          if next.isZero then
+            pure chain
+          else
+            let a := powNat curr.leadingCoeff (delta + 1)
+            let nextU := divScalarImpl (numerator a q prevU currU) divisor
+            let nextV := divScalarImpl (numerator a q prevV currV) divisor
+            subresultantAuxExtM tick curr next hCurr currU currV nextU nextV
+              (chain.push (nextU, nextV, next)) fuel
+
+/-- Ticked twin of `subresultantOrderedExt`. -/
+@[expose]
+def subresultantOrderedExtM {m : Type u → Type v} [Monad m] (tick : m PUnit)
+    [One R] [Add R] [Sub R] [Mul R] [Div R]
+    (f g fU fV gU gV : DensePoly R) : m (Array (Entry R)) := do
+  tick
+  let delta := f.size - g.size
+  let h₂ := powNat g.leadingCoeff delta
+  let qr := pseudoDivMod f g
+  let q := qr.1
+  let p := qr.2
+  let seed := #[(fU, fV, f), (gU, gV, g)]
+  if p.isZero then
+    pure seed
+  else
+    let sign := negOnePow (delta + 1)
+    let g₃ := scaleImpl sign p
+    if g₃.isZero then
+      pure seed
+    else
+      let a := powNat g.leadingCoeff (delta + 1)
+      let g₃U := scaleImpl sign (numerator a q fU gU)
+      let g₃V := scaleImpl sign (numerator a q fV gV)
+      subresultantAuxExtM tick g g₃ h₂ gU gV g₃U g₃V
+        (seed.push (g₃U, g₃V, g₃)) (g.size + 1)
+
+/-- Ticked twin of `subresultantChainExt`. -/
+@[expose]
+def subresultantChainExtM {m : Type u → Type v} [Monad m] (tick : m PUnit)
+    [One R] [Add R] [Sub R] [Mul R] [Div R]
+    (f g : DensePoly R) : m (Array (DensePoly R × DensePoly R × DensePoly R)) :=
+  if f.isZero then
+    pure (if g.isZero then #[] else #[(0, 1, g)])
+  else if g.isZero then
+    pure #[(1, 0, f)]
+  else if f.size < g.size then
+    subresultantOrderedExtM tick g f 0 1 1 0
+  else
+    subresultantOrderedExtM tick f g 1 0 0 1
+
+theorem subresultantAuxExtM_id [One R] [Add R] [Sub R] [Mul R] [Div R]
+    (prev curr : DensePoly R) (hPrev : R)
+    (prevU prevV currU currV : DensePoly R)
+    (chain : Array (Entry R)) (fuel : Nat) :
+    subresultantAuxExtM (m := Id) (pure PUnit.unit) prev curr hPrev
+        prevU prevV currU currV chain fuel =
+      subresultantAuxExt prev curr hPrev prevU prevV currU currV chain fuel := by
+  induction fuel generalizing prev curr hPrev prevU prevV currU currV chain with
+  | zero => rfl
+  | succ fuel ih =>
+      simp only [subresultantAuxExtM, subresultantAuxExt, ih, pure_bind]
+      split <;> (try split) <;> rfl
+
+/-- With a no-op tick in `Id`, the ticked chain is `subresultantChainExt`. -/
+theorem subresultantChainExtM_id [One R] [Add R] [Sub R] [Mul R] [Div R]
+    (f g : DensePoly R) :
+    subresultantChainExtM (m := Id) (pure PUnit.unit) f g =
+      subresultantChainExt f g := by
+  have hord : ∀ f g fU fV gU gV : DensePoly R,
+      subresultantOrderedExtM (m := Id) (pure PUnit.unit) f g fU fV gU gV =
+        subresultantOrderedExt f g fU fV gU gV := by
+    intro f g fU fV gU gV
+    simp only [subresultantOrderedExtM, subresultantOrderedExt,
+      subresultantAuxExtM_id, pure_bind]
+    split <;> (try split) <;> rfl
+  unfold subresultantChainExtM subresultantChainExt
+  split
+  · split <;> rfl
+  · split
+    · rfl
+    · split <;> exact hord ..
+
 /-- Projecting an extended worker result to its polynomial components gives
 the original Brown worker result. -/
 private theorem subresultantAuxExt_values [One R] [Add R] [Sub R] [Mul R]
@@ -150,7 +295,7 @@ private theorem subresultantAuxExt_values [One R] [Add R] [Sub R] [Mul R]
       let p := qr.2
       cases hp : p.isZero with
       | true =>
-          simpa [subresultantAuxExt, subresultantAux, delta, hCurr, qr, q,
+          simpa [subresultantAuxExt_succ, subresultantAux_succ, delta, hCurr, qr, q,
             p, hp] using hchain
       | false =>
           let divisor :=
@@ -158,7 +303,7 @@ private theorem subresultantAuxExt_values [One R] [Add R] [Sub R] [Mul R]
           let next := divScalarImpl p divisor
           cases hnext : next.isZero with
           | true =>
-              simpa [subresultantAuxExt, subresultantAux, delta, hCurr, qr,
+              simpa [subresultantAuxExt_succ, subresultantAux_succ, delta, hCurr, qr,
                 q, p, hp, divisor, next, hnext] using hchain
           | false =>
               let a := powNat curr.leadingCoeff (delta + 1)
@@ -173,7 +318,7 @@ private theorem subresultantAuxExt_values [One R] [Add R] [Sub R] [Mul R]
                 rw [hchain]
               have hrec := ih curr next hCurr currU currV nextU nextV
                 (chain.push (nextU, nextV, next)) (plain.push next) hpush
-              simpa [subresultantAuxExt, subresultantAux, delta, hCurr, qr,
+              simpa [subresultantAuxExt_succ, subresultantAux_succ, delta, hCurr, qr,
                 q, p, hp, divisor, next, hnext, a, nextU, nextV] using hrec
 
 /-- Projecting an extended degree-ordered run gives the existing ordered
@@ -379,7 +524,7 @@ private theorem subresultantAuxExt_law {S : Type u}
         by exact ⟨hprev, hcurr, hlt, hhPrev, hfamily⟩
       cases hpzero : p.isZero with
       | true =>
-          simpa [subresultantAuxExt, delta, hCurr, qr, q, p, hpzero] using hlaw
+          simpa [subresultantAuxExt_succ, delta, hCurr, qr, q, p, hpzero] using hlaw
       | false =>
           have hp : p ≠ 0 := by
             intro hz
@@ -566,7 +711,7 @@ private theorem subresultantAuxExt_law {S : Type u}
             (by rw [Array.size_push]; omega) hcurrBez hnextBez
             hlastPrev' hlastCurr' hscale'
             hcurrU' hcurrV' hnextU' hnextV' hnextUStrong hnextVStrong
-          simpa [subresultantAuxExt, delta, hCurr, qr, q, p, hpzero,
+          simpa [subresultantAuxExt_succ, delta, hCurr, qr, q, p, hpzero,
             divisor, nextImpl, hnextZero, a, numU, numV, nextU, nextV, x]
             using hrec
 
@@ -765,7 +910,7 @@ private theorem subresultantAuxExt_swap [One R] [Add R] [Sub R] [Mul R]
   induction fuel generalizing prev curr hPrev prevU prevV currU currV chain with
   | zero => rfl
   | succ fuel ih =>
-      unfold subresultantAuxExt
+      rw [subresultantAuxExt_succ, subresultantAuxExt_succ]
       let delta := prev.size - curr.size
       let hCurr := divExp curr.leadingCoeff hPrev delta
       let qr := pseudoDivMod prev curr
@@ -979,7 +1124,7 @@ theorem subresultantChainExt_exact {S : Type u}
     subresultantChainExt linear 0 = #[(1, 0, linear)] &&
     subresultantChainExt (0 : DensePoly Int) 0 = #[]
 
-/-- info: 'Hex.DensePoly.subresultantChainExt' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.DensePoly.subresultantChainExt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms subresultantChainExt
 

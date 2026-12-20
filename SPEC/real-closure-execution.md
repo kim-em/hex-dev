@@ -94,8 +94,8 @@ is not part of the contract.
 A verified irreducibility fact allows remainder-only zero testing. It is an
 optional fast path with checked provenance for the exact defining polynomial
 and context, never an unvalidated flag or a requirement to factor every
-squarefree definition. The general gcd/selected-root zero test remains total
-without it. State correctness for both paths and agreement of their results.
+squarefree definition. The general zero test (for algebraic
+contexts, selected-root sign determination) remains total without it. State correctness for both paths and agreement of their results.
 
 Batching may postpone zero packing inside addition/multiplication buffers,
 provided the completed coefficient is packed before it becomes a `DensePoly E`
@@ -106,20 +106,27 @@ step. No multiplication measurement licenses dropping those decisions or
 assuming predecessor-level packing costs disappear in a nested tower.
 
 Contexts are immutable, with opaque validated constructors. Persistent
-refinement returns a new context and explicit maps for requested live values
-and their dependency closure. Rebuild dependent defining polynomials,
-endpoints and root selections in predecessor order, checking that each
-selected root is preserved; transport of the top value alone is insufficient.
+refinement (`Tower.Split.build?`) returns a new context and an explicit map of
+every old value and polynomial into it. It rebuilds the caller-supplied suffix
+of dependent defining polynomials, endpoints and root selections in
+predecessor order, revalidating each selected root, and revalidates the root
+descriptors of a submitted frame; transport of the top value alone is
+insufficient. Roots outside the supplied suffix and frame are not rebuilt.
 Old handles remain valid in their old contexts. No heterogeneous operation
 silently accepts them in the new context. Local inverse splitting keeps the
 original context and returns an equivalent representative there.
 
-Certificate/cache bindings include full literal context identity and operands.
-A persistent refinement invalidates reuse under the new binding even if an
-operand's literal is unchanged. Reuse needs explicit checked transport or
-recomputation; hashes and copied derivative signs are insufficient. Semantic
-identities compare zero differences, while context/operand binding compares
-literal data. These are different checks.
+Certificate/cache bindings include full literal context identity and operands. After a
+persistent refinement, the old binding is rejected even if an operand's literal is unchanged.
+A value or selected-root packet still bound to the old signature is rejected
+(`Context.read_stale`, `Context.readRoot_stale`). Under the new binding, `Context.read`
+checks only the binding and decodes a value packet, while a selected-root payload is accepted
+only if `Context.readDescriptor` checks its replay graph over the new predecessor and
+`Context.readFrame` finds the supplied frame equal to the canonical one. `Split.build?`
+returns the new head, its re-encoding, the rebuilt suffix and the transported frame and no
+other evidence, so callers must recompute any other evidence they need in the new context.
+Hashes and copied derivative signs are insufficient. Semantic identities compare zero
+differences, while context/operand binding compares literal data. These are different checks.
 
 ## Interpretation and semantic fields
 
@@ -251,15 +258,17 @@ a synthetic trial or claim unresolved relative transcendence is proved.
 
 ## Validation boundary
 
-[The executable prototype](../experiments/RealClosureRepresentation/README.md)
+The interface mechanism is validated by two retained prototypes, pinned at
+`50b0c538e`. The [representation prototype](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/RealClosureRepresentation/README.md)
 checks two levels of zero-normalized representations against the existing
 polynomial kernels, proves a generic remainder-degree statement for its
 selected-root example, and compiles a real-constant refinement example with
-a finite termination witness. It establishes the interface mechanism, not
-the full tower implementation, BKR correctness or Phase-4 performance.
-The [genuine algebraic experiment](../experiments/RealClosureAlgebraic/README.md)
-adds reducible sqrt(2), a second algebraic level, conditional division/gcd
-transfer proofs, and storage/refinement experiments. These validate concrete
-fixtures and generic conditional lemmas, not universal selected-root semantics.
+a finite termination witness. The [algebraic prototype](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/RealClosureAlgebraic/README.md)
+adds reducible sqrt(2), a second algebraic level and conditional division/gcd
+transfer proofs; its storage and refinement measurements are in the
+[algebraic](../reports/real-closure-algebraic-experiment.md) and
+[storage](../reports/real-closure-storage-experiments.md) reports. Neither
+establishes the full tower implementation, BKR correctness, universal
+selected-root semantics or Phase-4 performance.
 Production implementations and companion proofs remain required.
 All existing Mathlib-free benchmark import rules remain unchanged.

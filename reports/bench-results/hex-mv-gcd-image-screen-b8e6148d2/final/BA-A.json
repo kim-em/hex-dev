@@ -1,0 +1,232 @@
+{
+  "results": [
+    {
+      "points": [
+        {
+          "total_nanos": 1020995372,
+          "status": "ok",
+          "result_hash": "0xcb197b68a2a27c66",
+          "repeat_index": 0,
+          "peak_rss_kb": 95900,
+          "inner_repeats": 1,
+          "error": null,
+          "alloc_bytes": null
+        },
+        {
+          "total_nanos": 1003634270,
+          "status": "ok",
+          "result_hash": "0xcb197b68a2a27c66",
+          "repeat_index": 1,
+          "peak_rss_kb": 94520,
+          "inner_repeats": 1,
+          "error": null,
+          "alloc_bytes": null
+        },
+        {
+          "total_nanos": 984060699,
+          "status": "ok",
+          "result_hash": "0xcb197b68a2a27c66",
+          "repeat_index": 2,
+          "peak_rss_kb": 96156,
+          "inner_repeats": 1,
+          "error": null,
+          "alloc_bytes": null
+        }
+      ],
+      "observed_hash": "0xcb197b68a2a27c66",
+      "min_nanos": 984060699,
+      "median_nanos": 1003634270,
+      "max_nanos": 1020995372,
+      "kind": "fixed",
+      "hashes_agree": true,
+      "hashable": true,
+      "function": "Hex.MvGcdBench.Matrix.runRationalGcd5d5",
+      "expected_hash_check": {
+        "status": "match"
+      },
+      "env": {
+        "timestamp_unix_ms": 1797397069698,
+        "timestamp_iso": "2026-12-16T04:57:49Z",
+        "platform_target": "x86_64-unknown-linux-gnu",
+        "os": "linux",
+        "lean_version": "4.37.0-rc2",
+        "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+        "lean_bench_version": "0.1.0",
+        "hostname": "hex-build",
+        "git_dirty": true,
+        "git_commit": "02da82ea252d5e31553638db1b2910ca5488ebbc",
+        "exe_name": "hexmvgcd_bench",
+        "cpu_model": "AMD EPYC 9R14",
+        "cpu_cores": 192,
+        "arch": "x86_64"
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 3,
+        "min_total_seconds": 0.001,
+        "max_seconds_per_call": 45,
+        "expected_hash": "0xcb197b68a2a27c66"
+      },
+      "budget_truncated": false
+    },
+    {
+      "points": [
+        {
+          "total_nanos": 11916266244,
+          "status": "ok",
+          "result_hash": "0xbd6798d21ee1b1e0",
+          "repeat_index": 0,
+          "peak_rss_kb": 89796,
+          "inner_repeats": 1,
+          "error": null,
+          "alloc_bytes": null
+        },
+        {
+          "total_nanos": 11968486960,
+          "status": "ok",
+          "result_hash": "0xbd6798d21ee1b1e0",
+          "repeat_index": 1,
+          "peak_rss_kb": 89832,
+          "inner_repeats": 1,
+          "error": null,
+          "alloc_bytes": null
+        },
+        {
+          "total_nanos": 11780112034,
+          "status": "ok",
+          "result_hash": "0xbd6798d21ee1b1e0",
+          "repeat_index": 2,
+          "peak_rss_kb": 89672,
+          "inner_repeats": 1,
+          "error": null,
+          "alloc_bytes": null
+        }
+      ],
+      "observed_hash": "0xbd6798d21ee1b1e0",
+      "min_nanos": 11780112034,
+      "median_nanos": 11916266244,
+      "max_nanos": 11968486960,
+      "kind": "fixed",
+      "hashes_agree": true,
+      "hashable": true,
+      "function": "Hex.MvGcdBench.Matrix.runDenseGcd5d5",
+      "expected_hash_check": {
+        "status": "match"
+      },
+      "env": {
+        "timestamp_unix_ms": 1797397078557,
+        "timestamp_iso": "2026-12-16T04:57:58Z",
+        "platform_target": "x86_64-unknown-linux-gnu",
+        "os": "linux",
+        "lean_version": "4.37.0-rc2",
+        "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+        "lean_bench_version": "0.1.0",
+        "hostname": "hex-build",
+        "git_dirty": true,
+        "git_commit": "02da82ea252d5e31553638db1b2910ca5488ebbc",
+        "exe_name": "hexmvgcd_bench",
+        "cpu_model": "AMD EPYC 9R14",
+        "cpu_cores": 192,
+        "arch": "x86_64"
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 3,
+        "min_total_seconds": 0.001,
+        "max_seconds_per_call": 90,
+        "expected_hash": "0xbd6798d21ee1b1e0"
+      },
+      "budget_truncated": false
+    },
+    {
+      "points": [
+        {
+          "total_nanos": 237822153,
+          "status": "ok",
+          "result_hash": "0xccb4f856deae8744",
+          "repeat_index": 0,
+          "peak_rss_kb": 78640,
+          "inner_repeats": 1,
+          "error": null,
+          "alloc_bytes": null
+        },
+        {
+          "total_nanos": 237569481,
+          "status": "ok",
+          "result_hash": "0xccb4f856deae8744",
+          "repeat_index": 1,
+          "peak_rss_kb": 78080,
+          "inner_repeats": 1,
+          "error": null,
+          "alloc_bytes": null
+        },
+        {
+          "total_nanos": 237193562,
+          "status": "ok",
+          "result_hash": "0xccb4f856deae8744",
+          "repeat_index": 2,
+          "peak_rss_kb": 78580,
+          "inner_repeats": 1,
+          "error": null,
+          "alloc_bytes": null
+        }
+      ],
+      "observed_hash": "0xccb4f856deae8744",
+      "min_nanos": 237193562,
+      "median_nanos": 237569481,
+      "max_nanos": 237822153,
+      "kind": "fixed",
+      "hashes_agree": true,
+      "hashable": true,
+      "function": "Hex.MvGcdBench.Matrix.runSparseStress12d16",
+      "expected_hash_check": {
+        "status": "match"
+      },
+      "env": {
+        "timestamp_unix_ms": 1797397174668,
+        "timestamp_iso": "2026-12-16T04:59:34Z",
+        "platform_target": "x86_64-unknown-linux-gnu",
+        "os": "linux",
+        "lean_version": "4.37.0-rc2",
+        "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+        "lean_bench_version": "0.1.0",
+        "hostname": "hex-build",
+        "git_dirty": true,
+        "git_commit": "02da82ea252d5e31553638db1b2910ca5488ebbc",
+        "exe_name": "hexmvgcd_bench",
+        "cpu_model": "AMD EPYC 9R14",
+        "cpu_cores": 192,
+        "arch": "x86_64"
+      },
+      "config": {
+        "warmup_first_iter": true,
+        "warmup": true,
+        "repeats": 3,
+        "min_total_seconds": 0.001,
+        "max_seconds_per_call": 20,
+        "expected_hash": "0xccb4f856deae8744"
+      },
+      "budget_truncated": false
+    }
+  ],
+  "lean_bench_version": "0.1.0",
+  "export_schema_version": 1,
+  "env": {
+    "timestamp_unix_ms": 1797397069698,
+    "timestamp_iso": "2026-12-16T04:57:49Z",
+    "platform_target": "x86_64-unknown-linux-gnu",
+    "os": "linux",
+    "lean_version": "4.37.0-rc2",
+    "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+    "lean_bench_version": "0.1.0",
+    "hostname": "hex-build",
+    "git_dirty": true,
+    "git_commit": "02da82ea252d5e31553638db1b2910ca5488ebbc",
+    "exe_name": "hexmvgcd_bench",
+    "cpu_model": "AMD EPYC 9R14",
+    "cpu_cores": 192,
+    "arch": "x86_64"
+  }
+}

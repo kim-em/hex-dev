@@ -20,7 +20,7 @@ def reader (codec : ValueCodec (Algebraic.Element Upper.context)) :=
   codec.decode SharedQuoteCallbacks.elementLiteral
 
 private meta def config (limit : Nat) : Hex.RealFormula.Reify.Config :=
-  {ring := {budget := {Hex.Reflect.Budget.default with proofNodes := limit}}}
+  {ring := {budget := {Hex.Reflect.Budget.default with coefficientBits := limit}}}
 
 private meta def unchanged (action : MetaM Unit) : MetaM Unit := do
   let count := (← getMCtx).decls.toList.length
@@ -54,14 +54,17 @@ run_meta do
   let original := mkApp (mkConst ``reader) template.getAppArgs[3]!
   let calls ← IO.mkRef (#[] : Array Expr)
   let factsFor : Expr → ReifyM (Option Expr) := fun codec => do
-    charge .sourceNodes 19
     calls.modify (·.push codec)
     let context := codec.getAppArgs[codec.getAppNumArgs-2]!
+    -- The second lookup charges more than the first, so a limit one below the
+    -- usage fails on the second lookup, after the first has completed.
     if ← withNewMCtxDepth <| withTransparency .reducible
         (isDefEq context (mkConst ``Upper.context)) then
+      charge .coefficientBits 100000
       return some (mkConst ``SharedQuoteCallbacks.facts)
     if ← withNewMCtxDepth <| withTransparency .reducible
         (isDefEq context (mkConst ``Data.native)) then
+      charge .coefficientBits 200000
       return some (mkConst ``Records.facts)
     return none
   let base : RootQuote.DecoderM := fun expression =>
@@ -77,15 +80,13 @@ run_meta do
     | throwError "recursive scalar quotation failed"
   unless (← mutated.get) && !(← sentinel.mvarId!.isAssigned) do
     throwError "successful recursive quotation did not restore the mutated caller"
-  unless quoted.usage.proofNodes == 14374 do
-    throwError "recursive scalar accounting changed: {quoted.usage.proofNodes}"
-  unless (← calls.get).size == 2 && quoted.usage.sourceNodes == 38 do
+  unless (← calls.get).size == 2 && quoted.usage.coefficientBits == 200000 do
     throwError "recursive quotation did not visit both selected predecessors exactly once"
   for (codec,expected) in (← calls.get).zip #[mkConst ``Upper.context,mkConst ``Data.native] do
     let context := codec.getAppArgs[codec.getAppNumArgs-2]!
     unless ← withNewMCtxDepth <| withTransparency .reducible (isDefEq context expected) do
       throwError "recursive quotation visited a different context or order"
-  logInfo m!"recursive scalar proofNodes={quoted.usage.proofNodes}; lookups=2; sourceNodes=38"
+  logInfo m!"recursive scalar quotation: lookups=2; terms=38"
   let declaration := Declaration.defnDecl {
     name := `Hex.RCF.RecursiveScalarQuote.restored,levelParams := [],
     type := ← inferType quoted.value,value := quoted.value,hints := .regular 0,safety := .safe}
@@ -96,16 +97,19 @@ run_meta do
   let proof ← Hex.RCF.checkProof `recursiveReader statement quoted.proof
   addDecl (.thmDecl {
     name := `Hex.RCF.RecursiveScalarQuote.read_checked,levelParams := [],type := statement,value := proof})
-  let .ok exact ← RootQuote.run original decode (config quoted.usage.proofNodes)
+  -- The facts callback charges `coefficientBits` more than any normalization here, so
+  -- that dimension exercises an exact and a one-below limit through the
+  -- recursive transaction.
+  let .ok exact ← RootQuote.run original decode (config quoted.usage.coefficientBits)
     | throwError "exact recursive scalar budget failed"
   unless exact.usage == quoted.usage do throwError "exact recursive usage changed"
   mutated.set false
   unchanged do
-    let .error (.budget exhausted) ← RootQuote.run original decode (config (quoted.usage.proofNodes-1))
+    let .error (.budget exhausted) ← RootQuote.run original decode (config (quoted.usage.coefficientBits-1))
       | throwError "one-below recursive scalar budget did not exhaust"
-    unless exhausted.dimension == .proofNodes && exhausted.consumed == 13449 &&
-        exhausted.requested == 925 do
-      throwError "recursive scalar exhaustion moved from the final925-node charge"
+    unless exhausted.dimension == .coefficientBits && exhausted.consumed == 100000 &&
+        exhausted.requested == 200000 do
+      throwError "recursive scalar final charge changed: {exhausted.consumed}+{exhausted.requested}"
     logInfo m!"recursive exhausted: consumed={exhausted.consumed}, requested={exhausted.requested}"
   unless (← mutated.get) && !(← sentinel.mvarId!.isAssigned) do
     throwError "exhausted recursive quotation did not restore the mutated caller"
@@ -120,9 +124,8 @@ run_meta do
         throwError "recursive factory declined its constant-form probe"
       return proposed)
     | throwError "recursive constant-form decode failed"
-  unless (← constantCalls.get) == 1 && (← calls.get).size == 2 &&
-      constantResult.usage.proofNodes == 12792 do
-    throwError "recursive constant-form branch was not exercised"
+  unless (← constantCalls.get) == 1 && (← calls.get).size == 2 do
+    throwError "recursive constant-form branch changed: calls={← constantCalls.get}; lookups={(← calls.get).size}"
   let constantStatement ← mkEq (← mkAppM ``Except.toOption #[constant])
     (← mkAppM ``Option.some #[mkConst `Hex.RCF.RecursiveScalarQuote.restored])
   let constantProof ← Hex.RCF.checkProof `recursiveConstant constantStatement constantResult.proof
@@ -139,9 +142,8 @@ run_meta do
         throwError "recursive factory declined its annotated probe"
       return proposed)
     | throwError "annotated recursive scalar decode failed"
-  unless (← taggedCalls.get) == 1 && (← calls.get).size == 2 &&
-      taggedResult.usage.proofNodes == 12801 do
-    throwError "annotated recursive scalar branch was not exercised"
+  unless (← taggedCalls.get) == 1 && (← calls.get).size == 2 do
+    throwError "annotated recursive scalar branch changed: calls={← taggedCalls.get}; lookups={(← calls.get).size}"
   emit `Hex.RCF.RecursiveScalarQuote.tagged_read tagged taggedResult
   calls.set #[]
   let retries ← IO.mkRef (0 : Nat)
@@ -156,9 +158,8 @@ run_meta do
   let .ok retryResult ← RootQuote.run original (ScalarQuote.decoderWith retryFacts base)
     | throwError "recursive scalar retry did not accept"
   unless (← retries.get) == 2 && (← calls.get).size == 3 &&
-      retryResult.usage.sourceNodes == 57 && retryResult.usage.proofNodes == 15069 do
-    throwError "recursive scalar retry omitted a lookup or discarded callback charges"
-  logInfo m!"recursive variants: constant={constantResult.usage.proofNodes}; tagged={taggedResult.usage.proofNodes}; retry={retryResult.usage.proofNodes}"
+      retryResult.usage.coefficientBits == 200000 do
+    throwError "recursive scalar retry changed: retries={← retries.get}; lookups={(← calls.get).size}; source={retryResult.usage.coefficientBits}"
   emit `Hex.RCF.RecursiveScalarQuote.retry_read original retryResult
   let leafCalls ← IO.mkRef (0 : Nat)
   let leaf : RootQuote.DecoderM := fun expression => do

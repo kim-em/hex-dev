@@ -9,6 +9,17 @@ public import HexRealClosure.BaseContext
 
 public section
 
+/-!
+# Recursive syntax for staged base-field values
+
+`Syntax` is finite recursive coefficient data: a rational, or a fraction whose numerator and
+denominator coefficients are syntax one level down. `RealChain.write`, `Chain.write` and
+`Context.write` print a base-field value level by level, and the matching `read` functions check
+the level shape and rebuild each fraction with `RationalFn.ofFraction?`, so every denominator is
+validated; `Context.read_write` is the roundtrip. `Serialized` pairs a payload with its context
+`Signature`, and `Element.read` rejects a mismatched binding before reading coefficients.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 /-- Finite recursive coefficient data. Fractions belong to one extension level. -/

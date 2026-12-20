@@ -4,13 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-module
-
-public import HexRCF.SelectedRoot.Upper
-public import HexRCF.RealCoefficients.SelectedFormula
-public import HexRealClosure.SignEvidence
-
-public section
+import HexRCF.SelectedRoot.Upper
+import HexRealCoefficients.SelectedFormula
+import HexRealClosure.SignEvidence
 
 open Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
 open Hex.RCF.SelectedRootTests.Data Hex.RCF.SelectedRootTests.Upper

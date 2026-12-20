@@ -14,6 +14,11 @@ public import HexSignDet.Codec
 
 public section
 
+/-!
+Emitter for the `real_closure_number_field` oracle
+(`hexrealclosure_number_field_conformance`): selected queries and inverses over number fields.
+-/
+
 open Hex Hex.RealClosure
 open Hex.SignDet.Codec (Json)
 
@@ -70,6 +75,7 @@ private def emit (generator : RealAlgebraicNumber) (name : String)
   let output := NumberField.roots generator context p
   let output ← match output with
     | .all => pure (object [("kind", .string "all")])
+    | .error error => throw (IO.userError s!"number-field roots failed: {reprStr error}")
     | .finite entries => do
       for (left, right) in entries.zip entries.tail do
         unless left.root.compare right.root matches .ok .lt do

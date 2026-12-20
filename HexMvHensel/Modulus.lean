@@ -62,6 +62,7 @@ def BoxCongr (i : Fin (n + 1)) (d : Fin n → Nat) (m : Nat)
     (∀ j : Fin n, Mono.degreeOf (remainingVar i j) u ≤ d j) →
       (MvPoly.coeff u p - MvPoly.coeff u q) % (m : Int) = 0
 
+/-- Congruence modulo `m`, stated as `(a - b) % m = 0`, is symmetric. -/
 private theorem modDiff_symm {a b : Int} {m : Nat}
     (h : (a - b) % (m : Int) = 0) :
     (b - a) % (m : Int) = 0 := by
@@ -69,6 +70,7 @@ private theorem modDiff_symm {a b : Int} {m : Nat}
   rw [show b - a = -(a - b) by omega]
   exact Int.dvd_neg.mpr (Int.dvd_of_emod_eq_zero h)
 
+/-- Congruence modulo `m`, stated as `(a - b) % m = 0`, is transitive. -/
 private theorem modDiff_trans {a b c : Int} {m : Nat}
     (hab : (a - b) % (m : Int) = 0)
     (hbc : (b - c) % (m : Int) = 0) :
@@ -78,6 +80,7 @@ private theorem modDiff_trans {a b c : Int} {m : Nat}
   exact Int.dvd_add (Int.dvd_of_emod_eq_zero hab)
     (Int.dvd_of_emod_eq_zero hbc)
 
+/-- Congruences modulo `m` add: `a ≡ b` and `c ≡ d` give `a + c ≡ b + d`. -/
 private theorem modDiff_add {a b c d : Int} {m : Nat}
     (hab : (a - b) % (m : Int) = 0)
     (hcd : (c - d) % (m : Int) = 0) :
@@ -87,6 +90,7 @@ private theorem modDiff_add {a b c d : Int} {m : Nat}
   exact Int.dvd_add (Int.dvd_of_emod_eq_zero hab)
     (Int.dvd_of_emod_eq_zero hcd)
 
+/-- Congruence modulo `m` is compatible with multiplication. -/
 private theorem modDiff_mul {a b c d : Int} {m : Nat}
     (hab : (a - b) % (m : Int) = 0)
     (hcd : (c - d) % (m : Int) = 0) :
@@ -97,6 +101,8 @@ private theorem modDiff_mul {a b c d : Int} {m : Nat}
     (Int.dvd_mul_of_dvd_left (Int.dvd_of_emod_eq_zero hab))
     (Int.dvd_mul_of_dvd_right (Int.dvd_of_emod_eq_zero hcd))
 
+/-- Summing termwise congruent terms modulo `m` onto congruent starting values gives congruent
+sums: the two left folds of `acc + f x` and `acc + g x` agree modulo `m`. -/
 private theorem foldlModDiff {A : Type} (xs : List A) (f g : A → Int)
     {a b : Int} {m : Nat} (hab : (a - b) % (m : Int) = 0)
     (hfg : ∀ x, x ∈ xs → (f x - g x) % (m : Int) = 0) :
@@ -110,6 +116,7 @@ private theorem foldlModDiff {A : Type} (xs : List A) (f g : A → Int)
       intro y hy
       exact hfg y (List.mem_cons_of_mem x hy)
 
+/-- A sum fold is monotone in its start and in the summand pointwise on the list. -/
 private theorem foldlAdd_le {A : Type} (xs : List A) (f g : A → Nat)
     {a b : Nat} (hab : a ≤ b) (hfg : ∀ x, x ∈ xs → f x ≤ g x) :
     xs.foldl (fun acc x => acc + f x) a ≤
@@ -122,6 +129,8 @@ private theorem foldlAdd_le {A : Type} (xs : List A) (f g : A → Nat)
       intro y hy
       exact hfg y (List.mem_cons_of_mem x hy)
 
+/-- Degree bound: the non-main total degree of each factor of a monomial product is at most that
+of the product. -/
 private theorem nonMainDegree_le_parts (i : Fin (n + 1))
     {a b u : Mono (n + 1)} (hmul : Mono.mul a b = u) :
     nonMainDegree i a ≤ nonMainDegree i u ∧
@@ -146,10 +155,13 @@ private theorem nonMainDegree_le_parts (i : Fin (n + 1))
     intro j _
     exact (hcoord j).2
 
-private theorem symMod_zero (m : Nat) : Hex.Modular.symMod 0 m = 0 := by
+/-- The symmetric residue of `0` is `0` for every modulus, so `reduceMod` is a
+zero-preserving coefficient map. -/
+theorem symMod_zero (m : Nat) : Hex.Modular.symMod 0 m = 0 := by
   unfold Hex.Modular.symMod
   split <;> simp_all
 
+/-- The symmetric residue of `a` modulo `m` is congruent to `a` modulo `m`. -/
 private theorem symMod_modDiff (a : Int) (m : Nat) :
     (Hex.Modular.symMod a m - a) % (m : Int) = 0 := by
   cases m with
@@ -160,23 +172,27 @@ private theorem symMod_modDiff (a : Int) (m : Nat) :
 
 /-! Ideal-adic congruence laws. -/
 
+/-- `CongrAt i k m` is reflexive. -/
 theorem congrAt_refl (i : Fin (n + 1)) (k m : Nat)
     (p : MvPoly (n + 1) Int cmp) : CongrAt i k m p p := by
   intro u _
   simp
 
+/-- `CongrAt i k m` is symmetric. -/
 theorem congrAt_symm {i : Fin (n + 1)} {k m : Nat}
     {p q : MvPoly (n + 1) Int cmp} :
     CongrAt i k m p q → CongrAt i k m q p := by
   intro hpq u hu
   exact modDiff_symm (hpq u hu)
 
+/-- `CongrAt i k m` is transitive. -/
 theorem congrAt_trans {i : Fin (n + 1)} {k m : Nat}
     {p q r : MvPoly (n + 1) Int cmp} :
     CongrAt i k m p q → CongrAt i k m q r → CongrAt i k m p r := by
   intro hpq hqr u hu
   exact modDiff_trans (hpq u hu) (hqr u hu)
 
+/-- `CongrAt i k m` is compatible with addition. -/
 theorem congrAt_add {i : Fin (n + 1)} {k m : Nat}
     {p p' q q' : MvPoly (n + 1) Int cmp}
     (hp : CongrAt i k m p p') (hq : CongrAt i k m q q') :
@@ -185,6 +201,9 @@ theorem congrAt_add {i : Fin (n + 1)} {k m : Nat}
   rw [MvPoly.coeff_add, MvPoly.coeff_add]
   exact modDiff_add (hp u hu) (hq u hu)
 
+/-- `CongrAt i k m` is compatible with multiplication: a coefficient of non-main total
+degree at most `k` in a product only involves factor coefficients of degree at most `k`.
+This is what makes it a congruence modulo `m` and a power of the evaluation ideal. -/
 theorem congrAt_mul {i : Fin (n + 1)} {k m : Nat}
     {p p' q q' : MvPoly (n + 1) Int cmp}
     (hp : CongrAt i k m p p') (hq : CongrAt i k m q q') :
@@ -198,6 +217,7 @@ theorem congrAt_mul {i : Fin (n + 1)} {k m : Nat}
   exact modDiff_mul (hp ab.1 (Nat.le_trans hparts.1 hu))
     (hq ab.2 (Nat.le_trans hparts.2 hu))
 
+/-- Symmetric coefficient reduction modulo `m` preserves the class under `CongrAt i k m`. -/
 theorem congrAt_reduceMod (i : Fin (n + 1)) (k m : Nat)
     (p : MvPoly (n + 1) Int cmp) :
     CongrAt i k m (reduceMod m p) p := by
@@ -206,6 +226,8 @@ theorem congrAt_reduceMod (i : Fin (n + 1)) (k m : Nat)
   rw [MvPoly.coeff_mapCoeffs (symMod_zero m)]
   exact symMod_modDiff _ _
 
+/-- A congruence through non-main degree `k` implies the congruence through any smaller
+degree `k' ≤ k`. -/
 theorem congrAt_mono {i : Fin (n + 1)} {k k' m : Nat}
     {p q : MvPoly (n + 1) Int cmp} (h : k' ≤ k)
     (hpq : CongrAt i k m p q) : CongrAt i k' m p q := by
@@ -214,23 +236,20 @@ theorem congrAt_mono {i : Fin (n + 1)} {k k' m : Nat}
 
 /-! Box congruence laws. -/
 
+/-- `BoxCongr i d m` is reflexive. -/
 theorem boxCongr_refl (i : Fin (n + 1)) (d : Fin n → Nat) (m : Nat)
     (p : MvPoly (n + 1) Int cmp) : BoxCongr i d m p p := by
   intro u _
   simp
 
-theorem boxCongr_symm {i : Fin (n + 1)} {d : Fin n → Nat} {m : Nat}
-    {p q : MvPoly (n + 1) Int cmp} :
-    BoxCongr i d m p q → BoxCongr i d m q p := by
-  intro hpq u hu
-  exact modDiff_symm (hpq u hu)
-
+/-- `BoxCongr i d m` is transitive. -/
 theorem boxCongr_trans {i : Fin (n + 1)} {d : Fin n → Nat} {m : Nat}
     {p q r : MvPoly (n + 1) Int cmp} :
     BoxCongr i d m p q → BoxCongr i d m q r → BoxCongr i d m p r := by
   intro hpq hqr u hu
   exact modDiff_trans (hpq u hu) (hqr u hu)
 
+/-- `BoxCongr i d m` is compatible with addition. -/
 theorem boxCongr_add {i : Fin (n + 1)} {d : Fin n → Nat} {m : Nat}
     {p p' q q' : MvPoly (n + 1) Int cmp}
     (hp : BoxCongr i d m p p') (hq : BoxCongr i d m q q') :
@@ -239,6 +258,8 @@ theorem boxCongr_add {i : Fin (n + 1)} {d : Fin n → Nat} {m : Nat}
   rw [MvPoly.coeff_add, MvPoly.coeff_add]
   exact modDiff_add (hp u hu) (hq u hu)
 
+/-- `BoxCongr i d m` is compatible with multiplication: a coefficient inside the box `d`
+in a product only involves factor coefficients inside the box. -/
 theorem boxCongr_mul {i : Fin (n + 1)} {d : Fin n → Nat} {m : Nat}
     {p p' q q' : MvPoly (n + 1) Int cmp}
     (hp : BoxCongr i d m p p') (hq : BoxCongr i d m q q') :
@@ -263,6 +284,8 @@ theorem boxCongr_mul {i : Fin (n + 1)} {d : Fin n → Nat} {m : Nat}
     (hp ab.1 (fun j => Nat.le_trans (hcoord j).1 (hu j)))
     (hq ab.2 (fun j => Nat.le_trans (hcoord j).2 (hu j)))
 
+/-- Symmetric coefficient reduction modulo `m` preserves the class under
+`BoxCongr i d m`. -/
 theorem boxCongr_reduceMod (i : Fin (n + 1)) (d : Fin n → Nat) (m : Nat)
     (p : MvPoly (n + 1) Int cmp) :
     BoxCongr i d m (reduceMod m p) p := by
@@ -315,6 +338,8 @@ theorem reduceMod_symCanonical (m : Nat) (hm : 0 < m)
     exact hbound'
   · omega
 
+/-- Two integers in the symmetric interval `(-m/2, m/2]` that are congruent modulo `m` are
+equal. -/
 private theorem eq_of_symBounds {a b : Int} {m : Nat}
     (ha : -(m : Int) < 2 * a ∧ 2 * a ≤ (m : Int))
     (hb : -(m : Int) < 2 * b ∧ 2 * b ≤ (m : Int))

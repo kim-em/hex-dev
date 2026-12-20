@@ -15,7 +15,7 @@ from scripts.oracle.sign_det_common import require
 from scripts.oracle.sign_det_z3 import check_version
 
 GAPS = (0, 4, 8, 12)
-METHODS = ('midpoint', 'dyadic', 'infinitesimal')
+METHODS = ('midpoint', 'dyadic', 'infinitesimal', 'localSigns')
 FIELDS = {'gap', 'method', 'polynomials', 'context', 'value', 'signs', 'value_sign', 'dyadic_cuts'}
 
 
@@ -58,11 +58,23 @@ def verify(rows):
         # have odd numerator and power-of-two denominator.
         require(original == expected, 'changed original sample polynomial')
         roots = reader.context(row['context'])
-        require(len(roots) == {'midpoint': 2, 'dyadic': 0, 'infinitesimal': 1}[method],
+        require(len(roots) == {'midpoint': 2, 'dyadic': 0, 'infinitesimal': 1, 'localSigns': 1}[method],
                 'sample retained unrelated algebraic owners')
         point = reader.value(row['value'], roots)
         polynomials = [[reader.base(c, 0) for c in p] for p in original]
-        observed = [sign(r.eval(p, point)) for p in polynomials]
+        if method == 'localSigns':
+            # Right-hand signs at the lower boundary: evaluate at sqrt(2) + epsilon
+            # in an independent one-infinitesimal RCF context.
+            require(roots[0] > 0 and roots[0]**2 == 2 * r.one and point == roots[0],
+                    'local signs changed their lower boundary root')
+            right = Reader(1).rcf
+            two = [right.coeff([-2, 1], 0), right.zero, right.one]
+            boundary = [a for a in right.api.MkRoots(two, right.context) if a > 0]
+            require(len(boundary) == 1, 'independent boundary root changed')
+            nearby = boundary[0] + right.levels[0]
+            observed = [sign(right.eval([right.coeff(c[1:], 0) for c in q], nearby)) for q in original]
+        else:
+            observed = [sign(r.eval(p, point)) for p in polynomials]
         require(observed == [1, -1] and row['signs'] == observed,
                 'sample did not preserve the original sign condition')
         require(sign(point) == 1 and row['value_sign'] == 1,
@@ -78,7 +90,7 @@ def verify(rows):
                     'infinitesimal sample changed its retained lower root')
             require(point == roots[0] + r.levels[0],
                     'sample is not the retained lower root plus the new infinitesimal')
-        else:
+        elif method == 'dyadic':
             expected_point, cuts = dyadic(gap)
             require(point == r.coeff([int(expected_point.numerator), int(expected_point.denominator)], 0)
                     and row['dyadic_cuts'] == cuts, 'dyadic point or cut count changed')

@@ -119,19 +119,19 @@ Hint: The binding can be removed (if unused) or named `_` (if used implicitly). 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
 All targets up-to-date (552 jobs).
 Traceback (most recent call last):
-  File "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-joint-evidence/scripts/bench/sign_det_joint_timing.py", line 230, in <module>
+  File "~/worktrees/hex-dev/hex-dev-issue-10377-joint-evidence/scripts/bench/sign_det_joint_timing.py", line 230, in <module>
     raise SystemExit(main())
                      ~~~~^^
-  File "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-joint-evidence/scripts/bench/sign_det_joint_timing.py", line 195, in main
+  File "~/worktrees/hex-dev/hex-dev-issue-10377-joint-evidence/scripts/bench/sign_det_joint_timing.py", line 195, in main
     summary["observations"][name] = validate_single(target, name, expected, revision)
                                     ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-joint-evidence/scripts/bench/sign_det_joint_timing.py", line 98, in validate_single
+  File "~/worktrees/hex-dev/hex-dev-issue-10377-joint-evidence/scripts/bench/sign_det_joint_timing.py", line 98, in validate_single
     return validate_result(export["results"][0], name, expected, revision)
-  File "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-joint-evidence/scripts/bench/sign_det_joint_timing.py", line 87, in validate_result
+  File "~/worktrees/hex-dev/hex-dev-issue-10377-joint-evidence/scripts/bench/sign_det_joint_timing.py", line 87, in validate_result
     validate_points(result["points"], name, expected,
     ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
                     [(trial, n) for trial in range(TRIALS) for n in DEGREES])
                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-joint-evidence/scripts/bench/sign_det_joint_timing.py", line 63, in validate_points
+  File "~/worktrees/hex-dev/hex-dev-issue-10377-joint-evidence/scripts/bench/sign_det_joint_timing.py", line 63, in validate_points
     raise ValueError("failed, incorrect or substituted scientific observation")
 ValueError: failed, incorrect or substituted scientific observation

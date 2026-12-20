@@ -1,0 +1,1 @@
+emit:hexcoverings_emit_fixtures emit:hexcoverings_emit_fixtures:refutations emit:hexcad_emit_fixtures bench:hexcoverings_bench bench:hexcad_bench lean:conformance/HexCoverings/KernelModels.lean lean:conformance/HexCoverings/KernelRefutations.lean lean:conformance/HexCoverings/Conformance.lean lean:HexCoverings/Solve.lean

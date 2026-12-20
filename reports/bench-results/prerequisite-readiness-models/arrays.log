@@ -100,4 +100,4 @@ Hex.RealAlgebraicBench.runRootSet    expected complexity: 1    [warm cache]
       128  4/4     46.000 ns  46.000 ns  47.000 ns  0.760%
       256  4/4     47.000 ns  46.000 ns  47.000 ns  0.735%
 
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-readiness-models/arrays.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-readiness-models/arrays.json

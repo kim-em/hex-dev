@@ -1,0 +1,26 @@
+result mismatches: []
+pow-uni8-8: A 0.08 ms  B 0.07 ms  B/A median 0.792 range 0.733-0.802 n=6
+pow-uni8-32: A 5.31 ms  B 4.82 ms  B/A median 0.906 range 0.845-0.910 n=6
+pow-uni8-128: A 119.29 ms  B 100.10 ms  B/A median 0.831 range 0.772-0.855 n=6
+pow-uni32-8: A 1.33 ms  B 1.07 ms  B/A median 0.808 range 0.740-0.828 n=6
+pow-uni32-32: A 104.76 ms  B 79.68 ms  B/A median 0.755 range 0.692-0.801 n=6
+pow-uni32-128: A 2356.74 ms  B 1792.93 ms  B/A median 0.765 range 0.675-0.778 n=6
+pow-lin3-4: A 0.04 ms  B 0.09 ms  B/A median 2.096 range 1.703-2.800 n=6
+pow-lin3-8: A 0.37 ms  B 0.66 ms  B/A median 1.804 range 1.693-5.196 n=6
+pow-lin3-16: A 4.66 ms  B 16.80 ms  B/A median 3.628 range 3.438-4.311 n=6
+pow-lin3-32: A 95.05 ms  B 841.13 ms  B/A median 8.950 range 8.060-9.297 n=6
+pow-lin6-4: A 0.39 ms  B 0.61 ms  B/A median 1.513 range 1.475-1.787 n=6
+pow-lin6-8: A 11.73 ms  B 48.78 ms  B/A median 3.958 range 3.213-4.537 n=6
+pow-lin6-12: A 106.93 ms  B 880.78 ms  B/A median 8.467 range 6.877-9.305 n=6
+lookup-8: A 4.37 ms  B 2.33 ms  B/A median 0.529 range 0.408-0.710 n=6
+rootindex-8: A 5.49 ms  B 2.33 ms  B/A median 0.411 range 0.287-0.579 n=6
+lookup-12: A 19.04 ms  B 4.09 ms  B/A median 0.198 range 0.141-0.261 n=6
+rootindex-12: A 18.04 ms  B 4.03 ms  B/A median 0.206 range 0.136-0.266 n=6
+lookup-16: A 47.76 ms  B 14.13 ms  B/A median 0.278 range 0.214-0.373 n=6
+rootindex-16: A 39.29 ms  B 14.11 ms  B/A median 0.339 range 0.252-0.459 n=6
+coeffsAfter-3-8: A 0.76 ms  B 0.13 ms  B/A median 0.164 range 0.159-0.189 n=6
+coeffsAfter-3-16: A 15.53 ms  B 0.80 ms  B/A median 0.051 range 0.050-0.057 n=6
+coeffsAfter-4-6: A 9.13 ms  B 0.34 ms  B/A median 0.037 range 0.036-0.040 n=6
+specialize-8: A 1.17 ms  B 1.15 ms  B/A median 0.998 range 0.944-1.030 n=6
+specialize-16: A 23.53 ms  B 27.65 ms  B/A median 1.178 range 1.146-1.285 n=6
+specialize-32: A 3013.16 ms  B 2789.04 ms  B/A median 0.922 range 0.901-0.990 n=6

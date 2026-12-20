@@ -4,15 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-module
-
-public import HexRCF.RealFormula
-public import HexRealFormulaTheory.Reify
-public import Lean.Elab.Tactic
-public meta import HexRCF.RealFormula
-public meta import HexRCF.Syntax
-
-public section
+import HexRealCoefficients.RealFormula
+import HexRealFormulaTheory.Reify
+import Lean.Elab.Tactic
 
 /-!
 Oracle: none. Mode: always.
@@ -28,7 +22,7 @@ degree-three residues, and rejection of zero or multiple remaining quantifiers.
 
 namespace Hex.RCF.RealFormulaConformance
 
-open Hex.RealFormula Hex.RCF.RealFormula Qq
+open Hex.RealFormula Hex.RCF.RealFormula Hex.VirtualSubst.RCF Qq
 
 private def cubic : ZPoly := DensePoly.ofCoeffs #[(-1 : Int), -1, 0, 1]
 
@@ -101,6 +95,24 @@ example (ρ : Fin 0 → ℝ) :
     (ofSentence (.forallReal .tt)).toProp ρ :=
   RealFormula.check_sound (t := .forallReal .tt) (by decide) .constants (by decide) ρ
 
+private def cubicSentence : Hex.RCF.Sentence := .existsReal (.atom ⟨cubic, .eq⟩)
+private def positive : Hex.RCF.Sentence :=
+  .forallReal (.atom ⟨DensePoly.ofCoeffs #[(1 : Int), 0, 1], .gt⟩)
+private def certificate (t : Hex.RCF.Sentence) : Certificate :=
+  match Hex.RCF.build? t with
+  | some r => r.certificate
+  | none => .constants
+
+#guard toSentence? (ofSentence cubicSentence) == some cubicSentence
+
+example (ρ : Fin 0 → ℝ) : (ofSentence cubicSentence).toProp ρ :=
+  RealFormula.check_sound (t := cubicSentence) (by decide +kernel)
+    (certificate cubicSentence) (by decide +kernel) ρ
+
+example (ρ : Fin 0 → ℝ) : (ofSentence positive).toProp ρ :=
+  RealFormula.check_sound (t := positive) (by decide +kernel)
+    (certificate positive) (by decide +kernel) ρ
+
 /-- Exercise the emitted syntax all the way through checked RCF decision. -/
 example : ∃ x : ℝ, x / 2 = 1 := by
   run_tac
@@ -115,5 +127,19 @@ example : ∃ x : ℝ, x / 2 = 1 := by
     let proof ← Lean.Meta.mkAppM ``Iff.mp
       #[Lean.mkApp r.proof q(Fin.elim0 : Fin 0 → ℝ), h]
     goal.assign proof
+
+-- The `virtual_subst` hand-off: one residual quantifier, decoded and certified by `rcf`.
+private def cubeQs : List Quantifier := [.existsReal]
+private def cubeMatrix : Hex.VirtualSubst.Formula := .atom [([3], 1), ([0], -2)] .eq
+private def certifies (qs : List Quantifier) (φ : Hex.VirtualSubst.Formula) (s : Sentence) : Bool :=
+  match Hex.RCF.build? s with
+  | some r => Hex.VirtualSubst.RCF.check qs φ {} r.certificate
+  | none => false
+#guard certifies cubeQs cubeMatrix (.existsReal (.atom ⟨DensePoly.ofCoeffs #[(-2 : Int), 0, 0, 1], .eq⟩))
+-- Two remaining quantifiers, a matrix of the wrong arity, and a mismatched certificate are refused.
+#guard !Hex.VirtualSubst.RCF.check [.forallReal, .existsReal]
+  (.atom [([0, 3], 1), ([1, 0], -1)] .eq) {} .constants
+#guard !Hex.VirtualSubst.RCF.check cubeQs (.atom [([3, 0], 1)] .eq) {} .constants
+#guard !certifies cubeQs cubeMatrix (.forallReal .tt)
 
 end Hex.RCF.RealFormulaConformance

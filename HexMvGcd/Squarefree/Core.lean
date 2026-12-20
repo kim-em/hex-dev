@@ -41,6 +41,7 @@ def mergeSqfFactor (entry : SqfFactor n R cmp) :
           multiplicity := entry.multiplicity } :: tail
       else head :: mergeSqfFactor entry tail
 
+/-- The product of the factors of a decomposition, each raised to its multiplicity. -/
 def sqfProduct (factors : List (SqfFactor n R cmp)) :
     MvPoly n R cmp :=
   factors.foldl (fun acc factor =>
@@ -48,6 +49,7 @@ def sqfProduct (factors : List (SqfFactor n R cmp)) :
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- Folding factor powers onto any starting value multiplies it by `sqfProduct`. -/
 theorem sqfProduct_from (factors : List (SqfFactor n R cmp))
     (start : MvPoly n R cmp) :
     factors.foldl (fun acc factor =>
@@ -70,11 +72,13 @@ theorem sqfProduct_from (factors : List (SqfFactor n R cmp))
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- The empty decomposition has product `1`. -/
 @[simp] theorem sqfProduct_nil :
     sqfProduct ([] : List (SqfFactor n R cmp)) = 1 := rfl
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- The product of a decomposition with a leading factor is that factor's power times the rest. -/
 theorem sqfProduct_cons (factor : SqfFactor n R cmp)
     (factors : List (SqfFactor n R cmp)) :
     sqfProduct (factor :: factors) =
@@ -86,6 +90,8 @@ theorem sqfProduct_cons (factor : SqfFactor n R cmp)
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- Merging `entry` into a factor list multiplies its product by
+`entry.factor ^ entry.multiplicity`. -/
 private theorem sqfProduct_merge (entry : SqfFactor n R cmp)
     (factors : List (SqfFactor n R cmp)) :
     sqfProduct (mergeSqfFactor entry factors) =
@@ -111,6 +117,7 @@ private theorem sqfProduct_merge (entry : SqfFactor n R cmp)
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- Merging factors into an accumulator by multiplicity preserves the total product. -/
 theorem sqfProduct_merge_fold
     (entries acc : List (SqfFactor n R cmp)) :
     sqfProduct (entries.foldl
@@ -126,6 +133,7 @@ theorem sqfProduct_merge_fold
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- The product of concatenated decompositions is the product of their products. -/
 theorem sqfProduct_append
     (left right : List (SqfFactor n R cmp)) :
     sqfProduct (left ++ right) = sqfProduct left * sqfProduct right := by
@@ -137,6 +145,7 @@ theorem sqfProduct_append
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- Embedding a constant as a polynomial constant in variable `i` gives the same constant. -/
 theorem constIn_C
     {m : Nat}
     {order : Mono (m + 1) → Mono (m + 1) → Ordering}
@@ -182,6 +191,7 @@ theorem constIn_C
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- Embedding as a polynomial constant in `x_i` commutes with powers. -/
 private theorem constIn_pow
     {m : Nat}
     {order : Mono (m + 1) → Mono (m + 1) → Ordering}
@@ -200,6 +210,8 @@ private theorem constIn_pow
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- Embedding each factor as a constant in variable `i` commutes with taking the product, so a
+decomposition of the content lifts to the full arity. -/
 theorem sqfProduct_map_constIn
     {m : Nat}
     {order : Mono (m + 1) → Mono (m + 1) → Ordering}
@@ -217,13 +229,14 @@ theorem sqfProduct_map_constIn
       rw [List.map_cons, sqfProduct_cons, sqfProduct_cons, ih,
         ← constIn_pow, ← constIn_mul]
 
+omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- A divisor of a nonzero polynomial constant in `x_i` is itself constant in `x_i`. -/
 private theorem eq_constIn_of_dvd
     {m : Nat}
     {order : Mono (m + 1) → Mono (m + 1) → Ordering}
     {lowerOrder : Mono m → Mono m → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order]
     [Std.TransCmp lowerOrder] [Std.LawfulEqCmp lowerOrder]
-    [IsMonomialOrder order] [IsMonomialOrder lowerOrder]
     (i : Fin (m + 1)) {d : MvPoly (m + 1) R order}
     {r : MvPoly m R lowerOrder} (hr : r ≠ 0)
     (hdiv : d ∣ constIn (cmp := order) i lowerOrder r) :
@@ -282,13 +295,15 @@ private theorem eq_constIn_of_dvd
       rw [hdense]
     _ = constIn i lowerOrder c := rfl
 
+omit [LawfulBezoutOps R] [GcdProducer R] [LawfulGcdOps R] [Dvd R] [BezoutOps R] in
+/-- If a polynomial `c` constant in `x_i` divides `f`, then `c` divides every coefficient of `f`
+viewed as a polynomial in `x_i`. -/
 private theorem coeff_dvd_of_constIn_dvd
     {m : Nat}
     {order : Mono (m + 1) → Mono (m + 1) → Ordering}
     {lowerOrder : Mono m → Mono m → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order]
     [Std.TransCmp lowerOrder] [Std.LawfulEqCmp lowerOrder]
-    [IsMonomialOrder order] [IsMonomialOrder lowerOrder]
     (i : Fin (m + 1)) {c : MvPoly m R lowerOrder}
     {d f : MvPoly (m + 1) R order}
     (hd : d = constIn i lowerOrder c) (hdf : d ∣ f) (k : Nat) :
@@ -304,6 +319,9 @@ private theorem coeff_dvd_of_constIn_dvd
       coeff_constIn_mul i c q k
     _ = (toUnivariate i lowerOrder q).coeff k * c := MvPoly.mul_comm _ _
 
+omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- A scalar dividing every entry of the coefficient list of `p` divides every coefficient of
+`p`, including the zero coefficients of absent monomials. -/
 private theorem common_coefficient {p : MvPoly n R cmp} {d : R}
     (hd : ∀ c, c ∈ coefficientList p → d ∣ c) :
     ∀ m, d ∣ coeff m p := by
@@ -320,13 +338,14 @@ private theorem common_coefficient {p : MvPoly n R cmp} {d : R}
     apply (LawfulGcdOps.dvd_iff d 0).mpr
     exact ⟨0, (Lean.Grind.Semiring.mul_zero d).symm⟩
 
+omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- Embedding as a constant in variable `i` preserves primitivity. -/
 theorem primitive_constIn
     {m : Nat}
     {order : Mono (m + 1) → Mono (m + 1) → Ordering}
     {lowerOrder : Mono m → Mono m → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order]
     [Std.TransCmp lowerOrder] [Std.LawfulEqCmp lowerOrder]
-    [IsMonomialOrder order] [IsMonomialOrder lowerOrder]
     (i : Fin (m + 1)) {p : MvPoly m R lowerOrder}
     (hp : Primitive p) : Primitive (constIn (cmp := order) i lowerOrder p) := by
   intro d hd
@@ -354,6 +373,8 @@ theorem primitive_constIn
 
 omit [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+omit [Dvd R] in
+/-- A polynomial whose embedding as a constant in variable `i` is constant is itself constant. -/
 theorem isConst_of_constIn
     {m : Nat}
     {order : Mono (m + 1) → Mono (m + 1) → Ordering}
@@ -373,6 +394,8 @@ theorem isConst_of_constIn
 
 omit [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+omit [Dvd R] in
+/-- Embedding a constant as a polynomial constant in `x_i` gives a constant. -/
 private theorem isConst_constIn
     {m : Nat}
     {order : Mono (m + 1) → Mono (m + 1) → Ordering}
@@ -386,13 +409,15 @@ private theorem isConst_constIn
   rw [hpC, constIn_C]
   exact isConst_C c
 
+omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- Embedding as a constant in variable `i` preserves squarefreeness, so squarefree factors of the
+content stay squarefree. -/
 theorem squarefree_constIn
     {m : Nat}
     {order : Mono (m + 1) → Mono (m + 1) → Ordering}
     {lowerOrder : Mono m → Mono m → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order]
     [Std.TransCmp lowerOrder] [Std.LawfulEqCmp lowerOrder]
-    [IsMonomialOrder order] [IsMonomialOrder lowerOrder]
     (i : Fin (m + 1)) {p : MvPoly m R lowerOrder}
     (hp : Squarefree p) :
     Squarefree (constIn (cmp := order) i lowerOrder p) := by
@@ -417,6 +442,8 @@ theorem squarefree_constIn
   rw [hd]
   exact isConst_constIn i (hp.2 c hcSquare)
 
+/-- A nonzero polynomial constant in variable `i` is coprime to any polynomial of content `1` in
+`i`; this keeps content factors coprime to the primitive-part factors. -/
 theorem coprime_constIn_of_content_one
     {m : Nat}
     {order : Mono (m + 1) → Mono (m + 1) → Ordering}
@@ -446,13 +473,14 @@ theorem coprime_constIn_of_content_one
       _ = 1 := hv.symm
   rw [hcv, constIn_one]
 
+omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- Embedding as constants in variable `i` preserves coprimality. -/
 theorem coprime_constIn
     {m : Nat}
     {order : Mono (m + 1) → Mono (m + 1) → Ordering}
     {lowerOrder : Mono m → Mono m → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order]
     [Std.TransCmp lowerOrder] [Std.LawfulEqCmp lowerOrder]
-    [IsMonomialOrder order] [IsMonomialOrder lowerOrder]
     (i : Fin (m + 1)) {a b : MvPoly m R lowerOrder} (ha0 : a ≠ 0)
     (hab : ∀ d, d ∣ a → d ∣ b → polyIsUnit d = true) :
     ∀ d, d ∣ constIn (cmp := order) i lowerOrder a →
@@ -471,6 +499,7 @@ theorem coprime_constIn
   rw [hd, ← constIn_mul]
   rw [hv, constIn_one]
 
+/-- The product of two coprime squarefree polynomials is squarefree. -/
 private theorem squarefree_mul_of_coprime [IsMonomialOrder cmp]
     {p q : MvPoly n R cmp} (hp : Squarefree p) (hq : Squarefree q)
     (hcoprime : ∀ d, d ∣ p → d ∣ q → polyIsUnit d = true) :
@@ -580,6 +609,7 @@ private theorem squarefree_mul_of_coprime [IsMonomialOrder cmp]
   rw [hrC]
   exact isConst_C _
 
+/-- If nonzero `p` and `q` are each coprime to `r`, then `p * q` is coprime to `r`. -/
 private theorem coprime_mul_left [IsMonomialOrder cmp]
     {p q r : MvPoly n R cmp} (hp0 : p ≠ 0) (hq0 : q ≠ 0)
     (hpr : ∀ d, d ∣ p → d ∣ r → polyIsUnit d = true)
@@ -646,6 +676,9 @@ private theorem coprime_mul_left [IsMonomialOrder cmp]
     d * (ia * ib) = (b * ib) * (a * ia) := by rw [← hba]; grind
     _ = 1 := by rw [hib, hia, MvPoly.one_mul]
 
+omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- Under `NatNoZero R`, a nonconstant polynomial in `m + 1` variables times a nonzero polynomial
+is nonconstant. -/
 private theorem nonconstant_mul_left [NatNoZero R]
     {m : Nat} {order : Mono (m + 1) → Mono (m + 1) → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order]
@@ -690,6 +723,8 @@ private theorem nonconstant_mul_left [NatNoZero R]
         exact DensePoly.size_C_le_one _
       omega
 
+omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- Under `NatNoZero R`, a nonconstant polynomial times a nonzero polynomial is nonconstant. -/
 private theorem nonconstant_mul [NatNoZero R]
     {p q : MvPoly n R cmp} (hp : ¬ IsConst p) (hq0 : q ≠ 0) :
     ¬ IsConst (p * q) := by
@@ -702,28 +737,40 @@ private theorem nonconstant_mul [NatNoZero R]
       simp [Mono.support]
   | succ m => exact nonconstant_mul_left hp hq0
 
+/-- Two polynomials are coprime when every common divisor is a unit. -/
 def CoprimePoly (p q : MvPoly n R cmp) : Prop :=
   ∀ d, d ∣ p → d ∣ q → polyIsUnit d = true
 
+omit [LawfulBezoutOps R] [GcdProducer R] [LawfulGcdOps R] [DecidableEq R] [Dvd R] in
+/-- Coprimality of polynomials is symmetric. -/
 private theorem coprimePoly_symm {p q : MvPoly n R cmp}
     (hpq : CoprimePoly p q) : CoprimePoly q p := by
   intro d hdq hdp
   exact hpq d hdp hdq
 
+/-- If nonzero `p` and `q` are each coprime to `r`, so is `p q`. -/
 private theorem coprimePoly_mul_left [IsMonomialOrder cmp]
     {p q r : MvPoly n R cmp} (hp0 : p ≠ 0) (hq0 : q ≠ 0)
     (hpr : CoprimePoly p r) (hqr : CoprimePoly q r) :
     CoprimePoly (p * q) r :=
   coprime_mul_left hp0 hq0 hpr hqr
 
+/-- The structural properties of a list of decomposition factors established by the squarefree
+decomposition. -/
 structure FactorProperties
     (factors : List (SqfFactor n R cmp)) : Prop where
+  /-- Every factor is squarefree. -/
   squarefree : ∀ factor ∈ factors, Squarefree factor.factor
+  /-- Every factor is primitive. -/
   primitive : ∀ factor ∈ factors, Primitive factor.factor
+  /-- Every factor is nonconstant. -/
   nonconstant : ∀ factor ∈ factors, ¬ IsConst factor.factor
+  /-- Distinct factors are pairwise coprime. -/
   pairwise : factors.Pairwise fun left right =>
     CoprimePoly left.factor right.factor
 
+omit [LawfulBezoutOps R] [GcdProducer R] [LawfulGcdOps R] in
+/-- The empty list of factors has all the factor properties. -/
 theorem properties_nil :
     FactorProperties ([] : List (SqfFactor n R cmp)) :=
   { squarefree := by simp
@@ -731,6 +778,8 @@ theorem properties_nil :
     nonconstant := by simp
     pairwise := by simp }
 
+omit [LawfulBezoutOps R] [GcdProducer R] [LawfulGcdOps R] [DecidableEq R] [Dvd R] in
+/-- Pairwise coprimality of a list gives coprimality of any two distinct members. -/
 theorem coprime_of_mem
     {factors : List (SqfFactor n R cmp)}
     (hpairwise : factors.Pairwise fun left right =>
@@ -753,9 +802,12 @@ theorem coprime_of_mem
           exact coprimePoly_symm (hsource.1 left hleft)
         · exact ih hsource.2 left hleft right hright hne
 
+/-- Every factor of `left` is coprime to every factor of `right`. -/
 def CrossFactors (left right : List (SqfFactor n R cmp)) : Prop :=
   ∀ a ∈ left, ∀ b ∈ right, CoprimePoly a.factor b.factor
 
+/-- A polynomial coprime to `entry` and to every accumulated factor is coprime to every factor
+after `mergeSqfFactor`. -/
 private theorem coprime_merge [IsMonomialOrder cmp]
     (entry : SqfFactor n R cmp)
     {factors : List (SqfFactor n R cmp)} {p : MvPoly n R cmp}
@@ -803,6 +855,8 @@ private theorem coprime_merge [IsMonomialOrder cmp]
           · exact hhead
           · exact ih htail0 htail factor hfactor
 
+/-- Merging a squarefree, primitive, nonconstant entry coprime to every accumulated factor
+preserves `FactorProperties`. -/
 private theorem properties_merge [NatNoZero R] [IsMonomialOrder cmp]
     (entry : SqfFactor n R cmp) {factors : List (SqfFactor n R cmp)}
     (hentrySqf : Squarefree entry.factor)
@@ -923,6 +977,8 @@ private theorem properties_merge [NatNoZero R] [IsMonomialOrder cmp]
                   · exact hheadTail
                 · exact hmerged.pairwise }
 
+/-- Merging a list of factors into an accumulator preserves the factor properties, provided both
+lists have them and are mutually coprime. -/
 theorem properties_merge_fold [NatNoZero R]
     [IsMonomialOrder cmp]
     (entries acc : List (SqfFactor n R cmp))
@@ -965,11 +1021,14 @@ theorem properties_merge_fold [NatNoZero R]
         (fun factor hfactor => hcross left (by simp [hleft]) factor hfactor)
         right hright
 
+/-- Every factor has a positive multiplicity. -/
 def PositiveMultiplicities (factors : List (SqfFactor n R cmp)) : Prop :=
   ∀ factor ∈ factors, 0 < factor.multiplicity
 
 omit [DecidableEq R] [Dvd R] [BezoutOps R] [LawfulGcdOps R]
     [LawfulBezoutOps R] [GcdProducer R] in
+/-- Merging a factor of positive multiplicity into a list of factors of positive multiplicity
+keeps every multiplicity positive. -/
 private theorem positive_merge (entry : SqfFactor n R cmp)
     (hentry : 0 < entry.multiplicity) {factors : List (SqfFactor n R cmp)}
     (hfactors : PositiveMultiplicities factors) :
@@ -986,6 +1045,8 @@ private theorem positive_merge (entry : SqfFactor n R cmp)
 
 omit [DecidableEq R] [Dvd R] [BezoutOps R] [LawfulGcdOps R]
     [LawfulBezoutOps R] [GcdProducer R] in
+/-- Merging factors with positive multiplicities into an accumulator with positive multiplicities
+keeps them positive. -/
 theorem positive_merge_fold (entries acc : List (SqfFactor n R cmp))
     (hentries : PositiveMultiplicities entries)
     (hacc : PositiveMultiplicities acc) :
@@ -1004,15 +1065,19 @@ theorem positive_merge_fold (entries acc : List (SqfFactor n R cmp))
         · exact hentries'.1
         · exact hacc
 
+/-- Every factor in the list has multiplicity greater than `bound`. -/
 private def MultiplicitiesAbove (bound : Nat)
     (factors : List (SqfFactor n R cmp)) : Prop :=
   ∀ factor ∈ factors, bound < factor.multiplicity
 
+/-- The factors are listed in strictly increasing order of multiplicity. -/
 def SortedMultiplicities (factors : List (SqfFactor n R cmp)) : Prop :=
   factors.Pairwise fun left right => left.multiplicity < right.multiplicity
 
 omit [DecidableEq R] [Dvd R] [BezoutOps R] [LawfulGcdOps R]
     [LawfulBezoutOps R] [GcdProducer R] in
+/-- Merging an entry of multiplicity above `bound` into factors with multiplicities above `bound`
+keeps all multiplicities above `bound`. -/
 private theorem above_merge (bound : Nat) (entry : SqfFactor n R cmp)
     (hentry : bound < entry.multiplicity) {factors : List (SqfFactor n R cmp)}
     (hfactors : MultiplicitiesAbove bound factors) :
@@ -1029,6 +1094,8 @@ private theorem above_merge (bound : Nat) (entry : SqfFactor n R cmp)
 
 omit [DecidableEq R] [Dvd R] [BezoutOps R] [LawfulGcdOps R]
     [LawfulBezoutOps R] [GcdProducer R] in
+/-- Merging an entry into factors listed in strictly increasing order of multiplicity keeps
+them in strictly increasing order. -/
 private theorem sorted_merge (entry : SqfFactor n R cmp)
     {factors : List (SqfFactor n R cmp)}
     (hfactors : SortedMultiplicities factors) :
@@ -1061,6 +1128,7 @@ private theorem sorted_merge (entry : SqfFactor n R cmp)
 
 omit [DecidableEq R] [Dvd R] [BezoutOps R] [LawfulGcdOps R]
     [LawfulBezoutOps R] [GcdProducer R] in
+/-- Merging factors into a sorted accumulator keeps it sorted by multiplicity. -/
 theorem sorted_merge_fold (entries acc : List (SqfFactor n R cmp))
     (hacc : SortedMultiplicities acc) :
     SortedMultiplicities (entries.foldl

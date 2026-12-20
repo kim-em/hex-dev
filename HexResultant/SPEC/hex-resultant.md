@@ -15,8 +15,8 @@ successive number-field extensions. The last consumer lives in
 A naive implementation could form the `(n+m) × (n+m)` Sylvester matrix
 and take its Bareiss determinant. That costs `O((n+m)³)` coefficient
 operations. The subresultant chain reaches the same value in at most
-`min(n, m) + 1` pseudo-division calls, `O(n·m)` coefficient operations
-total. Intermediate coefficients in both algorithms are (up to sign)
+`min(n, m) + 1` pseudo-division calls, `O((n + 1)(m + 1))` coefficient
+operations total (`O(n·m)` for positive degrees). Intermediate coefficients in both algorithms are (up to sign)
 minors of the Sylvester matrix, so both have the same well-controlled
 coefficient growth: bit-length `O((n+m) · (log(n+m) + log ‖f‖∞ +
 log ‖g‖∞))` over `R = Int`. The saving is the operation count, a
@@ -43,9 +43,9 @@ universe u
 variable {R : Type u}
 
 /-- Natural powers by binary exponentiation, using only the executable `One`
-    and `Mul` operations. -/
+    and `Mul` operations. The exponent `1` returns `x` without squaring it. -/
 def powNat [One R] [Mul R] (x : R) (n : Nat) : R :=
-  if n = 0 then 1 else
+  if n = 0 then 1 else if n = 1 then x else
     let y := powNat (x * x) (n / 2)
     if n % 2 = 0 then y else y * x
 
@@ -354,6 +354,10 @@ Gᵢ`, and `hPrev = hᵢ₋₁`. One step is exactly
 ```text
 δ := deg prev - deg curr
 hCurr := divExp (lc curr) hPrev δ
+
+if deg curr = 0:
+  return (chain, hCurr)
+
 p := prem prev curr
 
 if p = 0:
@@ -364,6 +368,12 @@ next := divScalar p divisor
 
 continue with (chain.push next, curr, next, hCurr)
 ```
+
+A constant `curr` stops the run before the pseudo-division: the
+pseudo-remainder by a nonzero constant is zero by size alone
+(`pseudoDivMod_remainder_lt`), so the check only skips forming a discarded
+quotient, which over multivariate coefficients can dwarf the rest of the run.
+`subresultantAux_succ` restates the step without the check.
 
 Thus `hCurr = lc(curr)^δ / hPrev^(δ-1)`, and `next` is the
 coefficientwise exact quotient of `prem prev curr` by
@@ -385,7 +395,8 @@ guarantees below remain independently useful and do not depend on `BrownLaw`.
 The public chain stores exactly Brown's nonzero `G₁, …, Gₖ`. It does not
 store the generated terminal zero, gap zeros from defective subresultants, the
 auxiliary `Hᵢ`, or the scalars `hᵢ`. Termination means
-`prem Gₖ₋₁ Gₖ = 0`.
+`prem Gₖ₋₁ Gₖ = 0`; when the loop reaches a constant `Gₖ` (`k ≥ 3`) this
+holds by size and is not computed.
 
 The structural API certifies this representation independently of the value
 correspondence: every stored term is nonzero, adjacent sizes strictly decrease
@@ -461,7 +472,9 @@ Brown entry) is delivered in `SubresultantExt.lean`:
 `subresultantChainExt_law` packages the Bezout and exactness laws,
 `subresultantChainExt_values` projects the stored values onto
 `subresultantChain`, and the determinantal cofactor development lives in
-`SubresultantCofactor.lean`. `hex-poly-z-gcd` reads the terminal entry for
+`SubresultantCofactor.lean`. Its worker `subresultantAuxExt` (and the ticked
+`subresultantAuxExtM`) makes the same branch decisions as `subresultantAux`,
+including the stop at a constant `curr`. `hex-poly-z-gcd` reads the terminal entry for
 its `CoprimeWitness.constant` route and `hex-mv-gcd` for its `splitBezout`
 constructor. It does not alter the resultant or discriminant contracts.
 
@@ -509,6 +522,49 @@ constructor. It does not alter the resultant or discriminant contracts.
   `Law`/`CofactorStep` packaging, `brownScale`, and the
   `subresultantChainExt_law` Bezout/exactness/value laws.
 - `HexResultant/Discriminant.lean`: the Mathlib-free executable `disc`.
+- `HexResultant/Collins.lean`: `reductum`/`reducta` (truncations),
+  `Subresultant.pscWith` (the principal subresultant coefficient
+  `det (coeffMatrixAt m n j j f g)` for a caller-supplied determinant), and
+  `collinsProjectionWith det F` / `collinsProjection F`, the list form of Tau
+  Ceti's `Finset.collinsProjection` up to sign (coefficients of all reducta
+  and all principal subresultant coefficients of reductum/derivative pairs
+  and of each unordered reductum/reductum pair, in one order, at actual
+  degrees; the other order differs by the sign of `Polynomial.psc_comm`, so
+  computing it would double the reductum-pair determinants without changing
+  the sign-invariance requirement). A reductum paired with itself is
+  listed in closed form (`selfPscs`: zero below its degree, where the
+  coefficient matrix has two equal columns, and one at it) rather than
+  expanded; `pscsWith_self` shows a lawful determinant gives the same
+  list. The default determinant is the
+  factorial Laplace `SubresultantMinor.det`, which hex-coverings also uses;
+  a caller may pass any lawful one. `HexResultantTheory/Collins.lean` and `CollinsMv.lean` prove the
+  correspondence, including the multivariate `MvPoly (n + 1) ℤ` form in
+  Tau Ceti's first-variable (`finSuccEquiv`) convention.
+- `HexResultant/Pscs.lean`: `pscs f g` (and `pscsM`, which runs a caller's
+  `tick` before every step), the list of principal subresultant coefficients
+  `coeffMinor j j f g` for `j ≤ min(deg f, deg g)`, read off one Brown run
+  of `subresultantAux`'s recursion: the scale at each chain degree, `lc(g)^{m−n}`
+  at `n = deg g`, zero elsewhere, with the swap sign when `deg g > deg f` and
+  the closed form for zero inputs. `pscsWith_det` proves it equal to
+  `Subresultant.pscsWith SubresultantMinor.det` for all inputs, so a caller
+  needing the Laplace list may compute this one instead. `pscAt f g j` (and
+  `pscAtM`) is `(pscs f g).getD j 0` (`pscAt_eq`, all inputs) from the same run
+  stopped at the first chain polynomial of degree at most `j`, with no
+  pseudo-division below degree `j`. `coeffMinor_above` gives the coefficient
+  above the smaller degree, `0` for a nonempty matrix (a zero last column).
+- `HexResultant/PscsWith.lean`: `pscsWithM`, `pscAtWithM` and `resultantWithM`
+  run the recurrences of `pscsM`, `pscAtM` and `resultant` with every
+  coefficient product and exact quotient, the swap signs of reversed inputs
+  included, through a caller's monadic `mul` and `div` (`powNatWith`,
+  `divExpWith`, `divScalarWith`, `scaleWith`) and the pseudo-division through
+  `pseudoDivModWith`, so a caller with polynomial coefficients polls inside each
+  Brown step; additions, subtractions and linear passes over a coefficient array
+  stay between two polls. `SubresultantMinor.detWith` is `det` with the products
+  of its first-row Laplace expansion through `mul` (`detWith_pure`). With `mul a b = pure (a * b)` and
+  `div a b = pure (a / b)` in `Id` each is its pure counterpart (`_pure`).
+  `resultantM tick` is `resultantWithM` over polynomial coefficients with
+  `DensePoly.mulM tick` and the quotient of `DensePoly.divModM tick`
+  (`resultantM_id`). The pure definitions and their compiled code are unchanged.
 - `HexResultantTheory/Discriminant.lean`: discriminant correspondence and
   the algebraic identities needed downstream. In characteristic zero, for
   positive-degree `f` and `g`, this includes
@@ -582,19 +638,29 @@ External oracles: python-flint (`fmpz_poly.resultant`) and cypari2
 ## Complexity contract
 
 - `pseudoDivMod` for `f, g` of degrees `n, m` runs in
-  `O((n − m + 1) · m)` coefficient operations, the same as schoolbook
-  polynomial division.
+  `O((n − m + 1) · (m + 1))` coefficient operations, the same as schoolbook
+  polynomial division; a constant divisor (`m = 0`) still costs `O(n + 1)`.
 - For two nonzero inputs, `subresultantChain f g` stores at most
-  `min(n, m) + 2` nonzero elements. It performs exactly one fewer
-  pseudo-division calls than stored elements, including the final call whose
-  zero result is not stored, hence at most `min(n, m) + 1` calls and
-  `O(n·m)` coefficient operations total. Zero-input wrappers store at most
+  `min(n, m) + 2` nonzero elements. A chain of `k` stored elements takes
+  `k − 1` pseudo-division calls, including the final call whose zero result is
+  not stored, except that when the loop reaches a constant `curr` (`k ≥ 3`) it
+  skips that final call and takes `k − 2`. The initial division of `G₁` by
+  `G₂` always runs, even for a constant `G₂`. Hence at most `min(n, m) + 1`
+  calls and
+  `O((n + 1)(m + 1))` coefficient operations total (`O(n·m)` for positive
+  degrees; a constant input still costs one linear pseudo-division). Zero-input wrappers store at most
   one element and perform no pseudo-division. Over `R = Int`, intermediate coefficients have
   bit-length `O((n+m) · (log(n+m) + log ‖f‖∞ + log ‖g‖∞))`, since
   every chain element's coefficients are (up to sign) minors of the
   Sylvester matrix (the subresultant theorem) and Hadamard's bound
   applies.
 - `resultant`, `disc`: dominated by the chain construction.
+- `pscs f g`: one Brown run, so `O((m + 1)(n + 1))` coefficient
+  operations, against the factorial Laplace expansion of each of the
+  `min(m, n) + 1` coefficient minors in `pscsWith SubresultantMinor.det`.
+- `pscAt f g j`: the steps of that run from the top down to the first
+  chain polynomial of degree at most `j`, so at most the cost of `pscs`,
+  without the pseudo-divisions below degree `j`.
 
 Sylvester+Bareiss costs `O((n+m)³)` coefficient operations on
 intermediate values of the same bit-length, so the subresultant chain

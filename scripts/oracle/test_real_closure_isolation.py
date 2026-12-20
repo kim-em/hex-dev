@@ -2,7 +2,7 @@
 import copy
 from pathlib import Path
 import unittest
-from scripts.oracle.real_closure_isolation import parse_record, verify, squarefree_factors
+from scripts.oracle.real_closure_isolation import HEIGHT, parse_record, verify, squarefree_factors
 from scripts.oracle.sign_det_z3 import RCF
 
 FIXTURE = Path(__file__).resolve().parents[2] / "conformance-fixtures/HexRealClosure/isolation.jsonl"
@@ -50,6 +50,27 @@ class IsolationTests(unittest.TestCase):
     def test_wrong_bound(self):
         self.rejects(lambda rows: rows[4]["output"]["route"].update(bound=[100, 1]))
 
+    def test_height_whole_line_substituted(self):
+        def whole(rows):
+            output = rows[HEIGHT]["output"]
+            output["route"] = {"kind": "whole", "head": output["route"]["head"]}
+            for d in output["descriptors"]:
+                d.update(lower=[0], upper=[2])
+        self.rejects(whole, "wrong bounded route")
+
+    def test_height_cell_outside_bound(self):
+        # 3/eps: an upper endpoint beyond the reported bound 2 + 1/eps.
+        outside = {"num": [[3, 1]], "den": [[0, 1], [1, 1]]}
+        def widen(rows):
+            output = rows[HEIGHT]["output"]
+            output["route"]["cells"][0]["upper"] = outside
+            output["descriptors"][0]["upper"] = [1, outside]
+        self.rejects(widen, "height fixture did not keep its initial cell")
+
+    def test_height_dyadic_bound(self):
+        self.rejects(lambda rows: rows[HEIGHT]["output"]["route"].update(
+            bound={"num": [[4, 1]], "den": [[1, 1]]}), "wrong finite bound policy")
+
     def test_exceeded_cap(self):
         self.rejects(lambda rows: rows[9]["output"]["route"].update(nodes=100))
 
@@ -80,6 +101,22 @@ class IsolationTests(unittest.TestCase):
             rows[4]["output"]["points"].clear()
             rows[4]["output"]["descriptors"].clear()
         self.rejects(empty)
+
+    def test_point_moved_across_descriptor(self):
+        def move(rows):
+            row = next(row for row in rows[:10] if row["output"] and row["output"]["points"] and
+                       row["output"]["descriptors"])
+            order = row["output"]["order"]
+            i = next(i for i in range(len(order) - 1) if order[i] != order[i + 1])
+            order[i], order[i + 1] = order[i + 1], order[i]
+        self.rejects(move, "completion roots out of order")
+
+    def test_cells_out_of_order(self):
+        def reverse(rows):
+            cells = next(row for row in rows[:10] if row["output"] and
+                         len(row["output"]["route"].get("cells", [])) > 1)["output"]["route"]["cells"]
+            cells.reverse()
+        self.rejects(reverse, "out of order")
 
     def test_overlapping_cells(self):
         self.rejects(lambda rows: rows[4]["output"]["route"]["cells"].append(

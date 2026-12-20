@@ -4,12 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-module
-
-public import HexRealFormula
-public import LeanBench
-
-public section
+import HexRealFormula
+import LeanBench
 
 /-!
 Compiled structural and exact-rational operations. Prepared inputs keep syntax,
@@ -23,28 +19,30 @@ namespace Hex.RealFormula.Bench
 
 private def hashCmp : Cmp → UInt64
   | .eq => 1 | .ne => 2 | .lt => 3 | .le => 4 | .gt => 5 | .ge => 6
-def hashPoly (p : Poly n) : UInt64 :=
+private def hashPoly (p : Poly n) : UInt64 :=
   p.termsList.foldl (fun h t => mixHash h (mixHash (hash t.1.toList) (hash t.2))) 0
-def hashBody : Kernel.Body → UInt64
+private def hashBody : Kernel.Body → UInt64
   | .atom p c => mixHash (hash p) (hashCmp c)
   | .tt => 11 | .ff => 12
   | .not p => mixHash 13 (hashBody p)
   | .and p q => mixHash 14 (mixHash (hashBody p) (hashBody q))
   | .or p q => mixHash 15 (mixHash (hashBody p) (hashBody q))
-def hashQF : QF n → UInt64
+  | .iff p q => mixHash 18 (mixHash (hashBody p) (hashBody q))
+private def hashQF : QF n → UInt64
   | .atom a => mixHash (hashPoly a.p) (hashCmp a.cmp)
   | .tt => 11 | .ff => 12
   | .not p => mixHash 13 (hashQF p)
   | .and p q => mixHash 14 (mixHash (hashQF p) (hashQF q))
   | .or p q => mixHash 15 (mixHash (hashQF p) (hashQF q))
-def hashPrenex : Prenex n → UInt64
+  | .iff p q => mixHash 18 (mixHash (hashQF p) (hashQF q))
+private def hashPrenex : Prenex n → UInt64
   | .matrix p => hashQF p
   | .quant q p => mixHash (if q == .existsReal then 16 else 17) (hashPrenex p)
 
 instance : Hashable (Poly n) where hash := hashPoly
 instance : Hashable (QF n) where hash := hashQF
 instance : Hashable (Prenex n) where hash := hashPrenex
-def hashPrefix (qs : List Quantifier) : UInt64 :=
+private def hashPrefix (qs : List Quantifier) : UInt64 :=
   hash (qs.map fun q => if q == .existsReal then (0 : Nat) else 1)
 instance : Hashable (Prenex.View n) where
   hash p := mixHash (hashPrefix p.prefix) (hashQF p.matrix)
@@ -386,8 +384,8 @@ setup_benchmark renameTerms terms => terms * Nat.log2 (terms + 1) with prep := p
     maxSecondsPerCall := 4.0
   }
 
-/- The raw grid has bounded exponents (at most 127) and fixed coefficients. Ascending raw terms force insertion normalization to traverse every existing suffix. This is quadratic in n; subsequent balanced-tree reconstruction and output hashing cost O(n log n) and O(n). -/
-setup_benchmark decodeTerms terms => terms * terms with prep := prepRawTerms
+/- The raw grid has bounded exponents (at most 127) and fixed coefficients. Decoding checks every exponent-vector length, then `MvPoly.ofTerms` sorts the n distinct terms once (O(n log n) comparisons of bounded-length vectors) and combines them in one pass; output hashing is O(n). -/
+setup_benchmark decodeTerms terms => terms * Nat.log2 (terms + 1) with prep := prepRawTerms
   where {
     paramSchedule := .custom #[256, 512, 1024, 2048, 4096, 8192]
     targetInnerNanos := 100000000
@@ -406,7 +404,7 @@ setup_benchmark evalArity arity => arity with prep := prepArity
     maxSecondsPerCall := 4.0
   }
 
-/- The single-term atom has every coordinate present. Each degree query reads one vector entry; producing and hashing the n-element support takes linear work. -/
+/- The single-term atom has every coordinate present. One pass marks the n exponents of its term, and reading off and hashing the n-element support takes linear work. -/
 setup_benchmark supportArity arity => arity with prep := prepArity
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]

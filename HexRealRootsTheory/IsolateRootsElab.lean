@@ -345,17 +345,21 @@ meta def radicalCert (orig core : Hex.ZPoly) :
   let aArr := a.toArray
   if repArr.size == 0 || aArr.size == 0 then throwError msg
   let t := aArr[aArr.size - 1]! / repArr[repArr.size - 1]!
-  let mut found : Option (Hex.ZPoly × Nat) := none
+  -- `acc = core ^ ee` at each trial exponent; the winning power is kept for the
+  -- final check.
+  let mut found : Option (Hex.ZPoly × Nat × Hex.ZPoly) := none
+  let mut acc : Hex.ZPoly := Hex.DensePoly.C 1
   for ee in [1:orig.size + 2] do
     if found.isNone then
-      match divExactInt (powZ core ee).toArray repArr with
-      | some bC => found := some (Hex.DensePoly.ofCoeffs bC, ee)
+      acc := acc * core
+      match divExactInt acc.toArray repArr with
+      | some bC => found := some (Hex.DensePoly.ofCoeffs bC, ee, acc)
       | none => pure ()
-  let some (b, e) := found | throwError msg
+  let some (b, e, coreE) := found | throwError msg
   -- sanity: core * a = orig, t • rep = a, rep * b = core ^ e
   if trimArr (core * a).toArray != trimArr orig.toArray then throwError msg
   if trimArr (Hex.DensePoly.scale t rep).toArray != trimArr aArr then throwError msg
-  if trimArr (rep * b).toArray != trimArr (powZ core e).toArray then throwError msg
+  if trimArr (rep * b).toArray != trimArr coreE.toArray then throwError msg
   if t == 0 then throwError msg
   return (a, b, t, e - 1)
 
@@ -455,7 +459,8 @@ meta def elabIsolate (widthStx : Option (TSyntax `term)) (pStx : TSyntax `term)
   let tyFn := ty.getAppFn
   let tyArgs := ty.getAppArgs
   let isZPoly := tyFn.isConstOf ``Hex.DensePoly && tyArgs.size ≥ 1 && tyArgs[0]!.isConstOf ``Int
-  let isPoly := tyFn.isConstOf ``Polynomial
+  -- `Polynomial R` is reducible to `AddMonoidAlgebra R ℕ`, which `whnfR` exposes.
+  let isPoly := tyFn.isConstOf ``AddMonoidAlgebra && tyArgs.size ≥ 2 && tyArgs[1]!.isConstOf ``Nat
   let (f, isPolyInput) ←
     if isZPoly then
       pure (← evalZPoly pE, false)

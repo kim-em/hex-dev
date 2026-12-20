@@ -107,11 +107,13 @@ end AlgebraicNumber
 
 namespace AlgebraicRoot
 
-/-- Try one normalized factor of a lazy root's enclosing polynomial. Candidate
-isolations are refined to the enclosing polynomial's separation precision
-before their discs are compared. -/
+/-- Try one normalized factor of a lazy root's enclosing polynomial. A proper
+factor certified root-free on the root's isolating disc is rejected before any
+isolation; otherwise candidate isolations are refined to the enclosing
+polynomial's separation precision before their discs are compared. -/
 @[expose]
 def exactFactor? (a : AlgebraicRoot) (q : ZPoly) : Option AlgebraicNumber :=
+  if q != a.p && rootFree q a.rep.1.square then none else
   if hprim : ZPoly.content q = 1 then
     if hpos : 0 < q.leadingCoeff then
       if hdegree : 0 < q.natDegree then
@@ -151,6 +153,7 @@ set_option backward.isDefEq.respectTransparency false in
 including its canonical stored representative and all checked failures. -/
 theorem exactFactor?_eq (a : AlgebraicRoot) (q : ZPoly) :
     exactFactor? a q =
+    if q != a.p && rootFree q a.rep.1.square then none else
     if hprim : ZPoly.content q = 1 then
         if hpos : 0 < q.leadingCoeff then
           if hdegree : 0 < q.natDegree then
@@ -176,6 +179,8 @@ theorem exactFactor?_eq (a : AlgebraicRoot) (q : ZPoly) :
       else
         none := by
   unfold exactFactor?
+  split
+  · rfl
   simp only [AlgebraicNumber.ofNormalizedIn?_eq]
   repeat' first | rfl | split
   all_goals simp_all
@@ -227,7 +232,8 @@ theorem exactParent?_eq (a : AlgebraicRoot)
   have hprim : ZPoly.content a.p = 1 := a.prim
   rw [exactFactor?_eq]
   simp only [exactParent?, AlgebraicNumber.ofNormalizedIn?_eq,
-    hprim, a.pos_lc, a.pos_degree, a.squarefree, dite_eq_left]
+    hprim, a.pos_lc, a.pos_degree, a.squarefree, dite_eq_left, bne_self_eq_false,
+    Bool.false_and, Bool.false_eq_true, ite_false]
   split
   · simp only [hisolate, hrefine, Option.bind_eq_bind, Option.bind_some]
   · rfl

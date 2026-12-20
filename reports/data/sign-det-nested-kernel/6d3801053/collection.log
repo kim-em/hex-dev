@@ -1,4 +1,4 @@
-Incremental samples: /home/kim/.local/state/hex/issue-10377-kernel-cost/6d3801053/nested-kernel-v2.json.samples.jsonl
+Incremental samples: ~/.local/state/hex/issue-10377-kernel-cost/6d3801053/nested-kernel-v2.json.samples.jsonl
 [warm] lake build +HexSignDetMathlib.NestedProofProbe.N3.Accept:deps +HexSignDetMathlib.NestedProofProbe.N3.ArithmeticCause:deps +HexSignDetMathlib.NestedProofProbe.N3.Baseline:deps +HexSignDetMathlib.NestedProofProbe.N3.RejectArithmetic:deps +HexSignDetMathlib.NestedProofProbe.N3.RejectStale:deps +HexSignDetMathlib.ProofProbe.Nested.N1.Accept:deps +HexSignDetMathlib.ProofProbe.Nested.N1.AcceptFraction:deps +HexSignDetMathlib.ProofProbe.Nested.N1.ArithmeticCause:deps +HexSignDetMathlib.ProofProbe.Nested.N1.Baseline:deps +HexSignDetMathlib.ProofProbe.Nested.N1.Certificates:deps +HexSignDetMathlib.ProofProbe.Nested.N1.FieldArithmetic:deps +HexSignDetMathlib.ProofProbe.Nested.N1.FractionBaseline:deps +HexSignDetMathlib.ProofProbe.Nested.N1.RejectArithmetic:deps +HexSignDetMathlib.ProofProbe.Nested.N1.RejectProduct:deps +HexSignDetMathlib.ProofProbe.Nested.N1.RejectStale:deps +HexSignDetMathlib.ProofProbe.Nested.N2.Accept:deps +HexSignDetMathlib.ProofProbe.Nested.N2.AcceptFraction:deps +HexSignDetMathlib.ProofProbe.Nested.N2.ArithmeticCause:deps +HexSignDetMathlib.ProofProbe.Nested.N2.Baseline:deps +HexSignDetMathlib.ProofProbe.Nested.N2.Certificates:deps +HexSignDetMathlib.ProofProbe.Nested.N2.FieldArithmetic:deps +HexSignDetMathlib.ProofProbe.Nested.N2.FractionBaseline:deps +HexSignDetMathlib.ProofProbe.Nested.N2.RejectArithmetic:deps +HexSignDetMathlib.ProofProbe.Nested.N2.RejectProduct:deps +HexSignDetMathlib.ProofProbe.Nested.N2.RejectStale:deps
 [pair] depth-1-Accept reference (HexSignDetMathlib.ProofProbe.Nested.N1.Baseline)
 [pair] depth-1-Accept candidate (HexSignDetMathlib.ProofProbe.Nested.N1.Accept)
@@ -240,4 +240,4 @@ Incremental samples: /home/kim/.local/state/hex/issue-10377-kernel-cost/6d380105
 [pair] depth-1-ArithmeticCause reference (HexSignDetMathlib.ProofProbe.Nested.N1.Baseline)
 [pair] depth-2-Accept candidate (HexSignDetMathlib.ProofProbe.Nested.N2.Accept)
 [pair] depth-2-Accept reference (HexSignDetMathlib.ProofProbe.Nested.N2.Baseline)
-/home/kim/.local/state/hex/issue-10377-kernel-cost/6d3801053/nested-kernel-v2.json
+~/.local/state/hex/issue-10377-kernel-cost/6d3801053/nested-kernel-v2.json

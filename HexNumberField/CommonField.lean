@@ -87,6 +87,47 @@ coordinates through its primitive generator. -/
     presentShift? theta alpha gamma 1
   else none
 
+/-- The value `x ∈ ℚ(g)` in a larger field `ℚ(h)`, given the coordinates `c` of `g` in
+`ℚ(h)`: the coordinates of `x` evaluated at `c` by Horner's rule. -/
+@[expose] def embed {g h : AlgebraicNumber} (c : QAdjoin h) (x : QAdjoin g) : QAdjoin h :=
+  x.coeffs.toArray.foldr (fun (q : Rat) acc => acc * c + q • (1 : QAdjoin h)) 0
+
+/-- Extend a presentation of the inputs `seen` by the input `b`. An input equal to one in `seen`
+reuses its coordinates; the generator and the rationals have their coordinates directly;
+otherwise `fastPair?` adjoins `b`, and the earlier coordinates are embedded in the new field. -/
+@[expose] def foldStep (seen : List AlgebraicNumber) (p : Presentation) (b : AlgebraicNumber) :
+    Option Presentation :=
+  match seen.idxOf? b with
+  | some i => some ⟨p.generator, p.entries.push (p.entries[i]?.getD 0)⟩
+  | none =>
+    if b == p.generator then some ⟨p.generator, p.entries.push p.generator.toQAdjoin⟩
+    else if b.p.natDegree = 1 then
+      let value : Rat := -(b.p.coeff 0 : Rat) / (b.p.coeff 1 : Rat)
+      some ⟨p.generator, p.entries.push (value • (1 : QAdjoin p.generator))⟩
+    else do
+      let q ← fastPair? p.generator b
+      let c := q.entries[0]?.getD 0
+      some ⟨q.generator, (p.entries.map (embed c)).push (q.entries[1]?.getD 0)⟩
+
+/-- Whether `p` presents `bs` in order, with a real generator when every input is real. -/
+@[expose] def presents (bs : Array AlgebraicNumber) (p : Presentation) : Bool :=
+  p.entries.size == bs.size &&
+    (List.range bs.size).all (fun i => (p.entries[i]?.getD 0).toAlgebraicNumber == bs[i]!) &&
+    (p.generator.isReal || !bs.all (·.isReal))
+
+/-- Start from the first irrational input and take the inputs in order by `foldStep`, then
+check the result by `presents`. Each new irrational input must have its full degree over the
+field so far, with shift one; for square roots this holds when the radicands are independent
+modulo squares. Returns `none` when a step fails or every input is rational. -/
+@[expose] def foldPairs? (bs : Array AlgebraicNumber) : Option Presentation := do
+  let g ← bs.find? fun b => 1 < b.p.natDegree
+  let (_, p) ← bs.toList.foldlM
+    (fun (acc : List AlgebraicNumber × Presentation) b => do
+      let p ← foldStep acc.1 acc.2 b
+      some (acc.1 ++ [b], p))
+    ([], (⟨g, #[]⟩ : Presentation))
+  if presents bs p then some p else none
+
 /-- Internal trace-pairing fallback when the fast pair conversion does not apply. -/
 @[expose] def commonFallback (bs : Array AlgebraicNumber) : Presentation :=
   match AlgebraicPoly.Common.presentation? bs with
@@ -94,7 +135,8 @@ coordinates through its primitive generator. -/
   | none => Hex.panicWith ⟨0, #[]⟩ "QAdjoin.common: certification failed"
 
 /-- Find one number field containing every input, preserving order and duplicates.
-Empty and all-zero collections use `ℚ(0) = ℚ`. The primitive-element search can
+Empty and all-zero collections use `ℚ(0) = ℚ`. Two inputs try `fastPair?`, and other sizes
+try `foldPairs?`, before the trace-pairing fallback. The primitive-element search can
 be expensive; subsequent arithmetic in the resulting `QAdjoin` uses rational
 coordinates without further root isolation. -/
 @[expose] def common (bs : Array AlgebraicNumber) : Presentation :=
@@ -104,6 +146,9 @@ coordinates without further root isolation. -/
     match fastPair? bs[0]! bs[1]! with
     | some p => p
     | none => commonFallback bs
-  else commonFallback bs
+  else
+    match foldPairs? bs with
+    | some p => p
+    | none => commonFallback bs
 
 end Hex.QAdjoin

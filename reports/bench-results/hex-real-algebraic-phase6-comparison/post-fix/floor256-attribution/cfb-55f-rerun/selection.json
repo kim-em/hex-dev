@@ -1,0 +1,16 @@
+{
+ "names": [
+  "Hex.RealAlgebraicScaling.runFloor256"
+ ],
+ "orders": [
+  "AB",
+  "BA",
+  "AB",
+  "BA"
+ ],
+ "extra_run_args": [],
+ "absent": {
+  "baseline": [],
+  "candidate": []
+ }
+}

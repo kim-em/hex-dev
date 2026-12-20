@@ -10,6 +10,16 @@ public import HexRealClosure.FrameFormat
 
 public section
 
+/-!
+Emitter for the `real_closure_bytes` oracle (`hexrealclosure_bytes_conformance`): printed bytes
+and text of values, polynomials, recursive contexts and replay graphs, read back natively, with
+rejection paths.
+
+The oracle does not replay the emitted certificate graphs; independent replay is tracked with
+`certify` and `Replay.check` in `reports/deferrals/HexRealClosure.md`
+([#10378](https://github.com/kim-em/hex-dev/issues/10378)).
+-/
+
 open Hex Hex.RealClosure Hex.RealClosure.Tower
 open Hex.SignDet.Codec (Json)
 

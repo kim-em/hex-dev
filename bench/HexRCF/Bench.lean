@@ -111,6 +111,10 @@ private def formulaJson : Formula → Lean.Json
       ("tag", .str "imp"),
       ("left", formulaJson left),
       ("right", formulaJson right)]
+  | .iff left right => .mkObj [
+      ("tag", .str "iff"),
+      ("left", formulaJson left),
+      ("right", formulaJson right)]
 
 private def dyadicJson : Dyadic → Lean.Json
   | .zero => Hex.BenchOracle.Flint.intsToJson [0, 0]

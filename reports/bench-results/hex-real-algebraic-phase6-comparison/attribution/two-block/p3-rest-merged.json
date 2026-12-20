@@ -1,0 +1,137 @@
+{
+ "declared": 10,
+ "missing": [],
+ "undeclared": [],
+ "duplicated": [],
+ "counts": {
+  "pass": 3,
+  "inconclusive": 3,
+  "incomplete": 0,
+  "invalid": 0,
+  "regression": 4
+ },
+ "not_pass": [
+  {
+   "name": "Hex.RealAlgebraicScaling.runFloor16",
+   "verdict": "regression",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.1364,
+      1.1193
+     ],
+     "median_ratio": 1.1279,
+     "verdict": "regression"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicBench.runApprox",
+   "verdict": "inconclusive",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.9092,
+      6.57
+     ],
+     "median_ratio": 3.7396,
+     "verdict": "inconclusive"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicScaling.runFloor64",
+   "verdict": "inconclusive",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      10.5973,
+      0.1475
+     ],
+     "median_ratio": 5.3724,
+     "verdict": "inconclusive"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicScaling.runCeil16",
+   "verdict": "inconclusive",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.3762,
+      1.0219
+     ],
+     "median_ratio": 1.199,
+     "verdict": "inconclusive"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicBench.runCloseCompare",
+   "verdict": "regression",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.1293,
+      6.7504
+     ],
+     "median_ratio": 3.9398,
+     "verdict": "regression"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicScaling.runCompare256",
+   "verdict": "regression",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.2922,
+      9.9905
+     ],
+     "median_ratio": 5.6413,
+     "verdict": "regression"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicBench.runSign",
+   "verdict": "regression",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.2855,
+      1.5055
+     ],
+     "median_ratio": 1.3955,
+     "verdict": "regression"
+    }
+   ]
+  }
+ ],
+ "hash_differences": [
+  "Hex.RealAlgebraicBench.runApprox"
+ ]
+}

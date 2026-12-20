@@ -46,6 +46,8 @@ REQUIRED_CASES = {
         "same-head-overlap")),
     *(f"reencode/{name}" for name in ("shared-irrational", "outside-target", "missing-root",
         "invalid-target", "foreign-endpoints")),
+    *(f"cells/{name}" for name in ("unit-roots", "negative-head", "clustered",
+        "shared-irrational", "constant", "root-free", "unprepared")),
 }
 
 
@@ -126,6 +128,49 @@ def check_descriptor(data: dict[str, Any]) -> None:
             "selected-root query signs differ from exact evaluation")
 
 
+def expected_roots(head: Any, lower: Any, upper: Any) -> dict[str, Any]:
+    """The full increasing descriptor list of `buildRoots` on one interval."""
+    derivatives = derivative_queries(head)
+    n = len(derivatives)
+    words = root_words({"head": head, "lower": lower, "upper": upper, "queries": derivatives})
+    if words is None:
+        return {"status": "invalid-domain"}
+    return {"status": "ok", "roots": [{"indices": list(range(1, n + 1)), "signs": word[:n],
+                                       "replay": True, "bound": True} for word in words]}
+
+
+def check_cell_roots(result: Any, n: int) -> None:
+    """Strict literal types for one interval's root list, before value comparison."""
+    require(isinstance(result, dict) and type(result.get("status")) is str, "malformed cell result")
+    if result["status"] == "ok":
+        require(isinstance(result.get("roots"), list), "missing cell descriptor list")
+        for encoding in result["roots"]:
+            check_encoding(encoding, n)
+            require(encoding.get("bound") is True, "descriptor not bound to the requested interval")
+
+
+def check_cells(data: dict[str, Any]) -> None:
+    """Every interval of one head, enumerated with and without a shared moment cache."""
+    require(type(data["context"]) is int and data["context"] == 10377,
+            "unexpected cell enumeration context")
+    cells = data["cells"]
+    require(isinstance(cells, list) and all(isinstance(c, list) and len(c) == 2 for c in cells),
+            "malformed cell intervals")
+    expected = [expected_roots(data["head"], lower, upper) for lower, upper in cells]
+    n = len(derivative_queries(data["head"]))
+    for mode in ("direct", "cached"):
+        if isinstance(data[mode], list):
+            for result in data[mode]:
+                check_cell_roots(result, n)
+    require(data["direct"] == expected, "per-interval root lists differ from exact FLINT roots")
+    prepared = root_words({"head": data["head"], "lower": data["lower"], "upper": data["upper"],
+                           "queries": []}) is not None
+    if prepared:
+        require(data["cached"] == expected, "cached cell enumeration differs from exact FLINT roots")
+    else:
+        require(data["cached"] is None, "unprepared head was enumerated")
+
+
 def selection_constraints(raw: dict[str, Any]) -> tuple[list[Any], list[int]]:
     derivatives = derivative_queries(raw["head"])
     indices, signs = raw["indices"], raw["signs"]
@@ -200,7 +245,8 @@ def check_reencoding(data: dict[str, Any]) -> None:
 
 def check_record(record: dict[str, Any]) -> None:
     require(record.get("kind") == "result" and record.get("lib") == "HexSignDet" and
-            record.get("op") in ("table", "descriptor", "compare", "reencode"), "unexpected sign-determination fixture record")
+            record.get("op") in ("table", "descriptor", "compare", "reencode", "cells"),
+            "unexpected sign-determination fixture record")
     data = record["value"]
     require(isinstance(data, dict) and type(data.get("schema")) is int and data["schema"] == 1,
             "unsupported sign-table schema")
@@ -212,6 +258,9 @@ def check_record(record: dict[str, Any]) -> None:
         return
     if record["op"] == "descriptor":
         check_descriptor(data)
+        return
+    if record["op"] == "cells":
+        check_cells(data)
         return
     expected = expected_table(data)
     if expected is None:

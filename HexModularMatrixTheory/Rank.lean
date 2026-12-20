@@ -91,7 +91,7 @@ theorem kernel_span (h : Hex.Matrix.kernel? A fuel = some K) :
       (Hex.Matrix.kernel?_check h)
     have hd := LinearMap.finrank_range_add_finrank_ker
       (Matrix.mulVecLin ((matrixEquiv A).map (Int.castRingHom ℚ)))
-    change ((matrixEquiv A).map (Int.castRingHom ℚ)).rank + _ = _ at hd
+    rw [Matrix.finrank_range_mulVecLin] at hd
     rw [hr, Module.finrank_pi, Fintype.card_fin] at hd
     omega
 

@@ -4,7 +4,7 @@ Part of [`hex`](https://github.com/kim-em/hex-dev), a computer algebra library
 for Lean 4.
 
 This is the theory companion of
-[`hex-char-poly`](https://github.com/leanprover/hex-char-poly).  It proves that
+[`hex-char-poly`](https://github.com/kim-em/hex-dev/tree/main/HexCharPoly).  It proves that
 the executable Samuelson--Berkowitz polynomial is Mathlib's
 `Matrix.charpoly`, and derives Cayley--Hamilton, determinant and trace
 coefficient formulas, evaluation as `det (tI-A)`, and invariance under
@@ -12,14 +12,9 @@ transpose and similarity.
 
 # Quickstart
 
-Add to your `lakefile.toml`:
-
-```toml
-[[require]]
-name = "hex-char-poly-theory"
-git = "https://github.com/leanprover/hex-char-poly-theory.git"
-rev = "main"
-```
+`hex-char-poly-theory` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexCharPolyTheory`.
 
 ```lean
 import HexCharPolyTheory
@@ -49,6 +44,5 @@ Mathlib theorems across the matrix and polynomial equivalences.
 
 # Contributing
 
-Development happens in the
-[`hex-dev`](https://github.com/kim-em/hex-dev) monorepo; this repository is a
-published mirror. Contributions should be opened against the monorepo.
+Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
+monorepo. Contributions should be opened against the monorepo.

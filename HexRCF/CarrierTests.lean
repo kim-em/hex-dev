@@ -8,6 +8,7 @@ module
 
 public import HexRCF.Carrier
 import all HexRCF.Carrier
+public meta import HexRCF.Syntax
 
 public section
 
@@ -70,6 +71,11 @@ example : badReplay.check sentence = false := by decide
 /-- A genuine repeated-factor carrier: `Q = x²`, `P = x`, `R = x`, and
 `Q' = x * 2`. -/
 private def repeatedSentence : Sentence :=
+  .forallReal (.atom ⟨DensePoly.ofCoeffs #[(0 : Int), 0, 1], .ge⟩)
+
+/-- Repeated occurrences of one atom polynomial enter the product once:
+`Q = x`, `P = x`, `R = 1`, `Q' = 1`. -/
+private def duplicateSentence : Sentence :=
   .forallReal (.and (.atom ⟨x, .ge⟩) (.atom ⟨x, .le⟩))
 
 private def linearReplay : SturmReplay where
@@ -87,6 +93,9 @@ private def repeatedCert : CarrierCert where
 
 example : linearReplay.check x = true := by decide
 example : repeatedCert.check repeatedSentence = true := by decide
+example : repeatedCert.check duplicateSentence = false := by decide
+example : ({ repeatedCert with repeated := one, derivPart := one } : CarrierCert).check
+    duplicateSentence = true := by decide
 
 /-- The factor identity alone cannot justify dropping a root: for
 `Q = (x-1)(x+1)`, the derivative identity rejects `P = x-1`. -/
@@ -130,5 +139,21 @@ private def boundedExists : Sentence :=
 
 example : bounded.polys.length = 1 := by decide
 example : boundedExists.polys.length = 1 := by decide
+
+/-! `Formula.polys` runs compiled through `Formula.polysAux`, which keeps the
+left-to-right order and is linear on a left-nested formula (issue #11770). -/
+
+private def mixed : Formula :=
+  .and (.or (.atom ⟨quad, .lt⟩) (.not (.atom ⟨x, .eq⟩))) (.imp .tt (.atom ⟨twiceX, .le⟩))
+
+#guard mixed.polys == [quad, x, twiceX]
+example : mixed.polys = [quad, x, twiceX] := by decide
+
+/-- `((a ∧ a) ∧ a) ∧ …` with `n` atoms. -/
+private def leftChain (n : Nat) : Formula :=
+  (List.range (n - 1)).foldl (fun φ _ => .and φ (.atom ⟨x, .lt⟩)) (.atom ⟨x, .lt⟩)
+
+-- Quadratic copying took 12 s at this size.
+#guard (leftChain 100000).polys.length == 100000
 
 end Hex.RCF.CarrierTests

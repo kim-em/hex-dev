@@ -1,0 +1,166 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+module
+
+public import HexBerlekampZassenhausTheory.FactorTactic
+
+public import HexRealCoefficients.Registration
+public import HexRealCoefficients.AlgebraicBounds
+public meta import HexRealCoefficients.AlgebraicBounds
+public meta import HexRealCoefficients.Finite
+public import HexRealCoefficients.Relations
+public meta import HexRealCoefficients.Reify
+public meta import HexRealCoefficients.Interpret
+public import HexRealCoefficients.TowerCompile
+public meta import HexRealCoefficients.TowerCompile
+public import HexRealCoefficients.RationalRoot
+public meta import HexRealCoefficients.RationalRoot
+public import HexRealCoefficients.RootAliases
+public import HexRealCoefficients.Conversion
+public import HexRealCoefficients.Coefficients
+public import HexRealCoefficients.Specialize
+public import HexRealCoefficients.Formula
+public import HexRealCoefficients.Field
+public import HexRealCoefficients.CommonSource
+public import HexRealCoefficients.CommonPresentation
+public import HexRealCoefficients.SourceIdentity
+public meta import HexRealCoefficients.SourceIdentityQuote
+public import HexRealCoefficients.SourceBuild
+public import HexRealCoefficients.LiteralSign
+public import HexRealCoefficients.SignIndex
+public import HexRealCoefficients.FieldIndex
+public import HexRealCoefficients.FieldIsolation
+public import HexRealCoefficients.FieldCells
+public import HexRealCoefficients.FiniteIndex
+public import HexRealCoefficients.FieldSpecialize
+public import HexRealCoefficients.RepresentationSpecialize
+public import HexRealCoefficients.Samples
+public import HexRealCoefficients.SelectedFormula
+public import HexRealCoefficients.SelectedBytes
+public import HexRealCoefficients.NumberField
+public import HexRealCoefficients.Realization
+public import HexRealCoefficients.NativeFormula
+public import HexRealCoefficients.NativeSpecialize
+public import HexRealCoefficients.NativeSamples
+public import HexRealCoefficients.NativeSources
+public import HexRealCoefficients.NativeSelection
+public import HexRealCoefficients.SourceSelection
+public import HexRealCoefficients.FieldSelection
+public import HexRealCoefficients.SectionReplay
+public import HexRealCoefficients.ScalarPacket
+public import HexRealCoefficients.SectionBuild
+public meta import HexRealCoefficients.SectionQuote
+public import HexRealCoefficients.PointReplay
+public import HexRealCoefficients.PointBuild
+public meta import HexRealCoefficients.PointQuote
+public meta import HexRealCoefficients.Quote
+public import HexRealCoefficients.RootReplay
+public import HexRealCoefficients.RootBuild
+public import HexRealCoefficients.RootQuote
+public import HexRealCoefficients.RowQuote
+public meta import HexRealCoefficients.RowQuote
+public meta import HexRealCoefficients.RootHeader
+public meta import HexRealCoefficients.RootPrepare
+public meta import HexRealCoefficients.RootContext
+public meta import HexRealCoefficients.SignatureQuote
+public meta import HexRealCoefficients.RootQuote
+public meta import HexRealCoefficients.RationalQuote
+public import HexRealCoefficients.ScalarQuote
+public import HexRealCoefficients.ScalarPacketQuote
+public meta import HexRealCoefficients.ScalarQuote
+public meta import HexRealCoefficients.ScalarPacketQuote
+public import HexRealCoefficients.RepresentationCarrier
+public import HexRealCoefficients.RootCells
+public import HexRealCoefficients.RepresentationCells
+public import HexRealCoefficients.BoundarySigns
+public import HexRealCoefficients.SectorSamples
+public import HexRealCoefficients.PointRows
+public import HexRealCoefficients.CellReplay
+public import HexRealCoefficients.RowOperations
+public import HexRealCoefficients.RowReplay
+public import HexRealCoefficients.CellPackets
+public import HexRealCoefficients.CellPacketRead
+public import HexRealCoefficients.CellPacketConvert
+public import HexRealCoefficients.CellPacketTransport
+public import HexRealCoefficients.SectorReplay
+public import HexRealCoefficients.CellRead
+public import HexRealCoefficients.CellBuild
+public import HexRealCoefficients.CellDiscover
+public import HexRealCoefficients.CellAlignment
+public import HexRealCoefficients.CellDecision
+public import HexRealCoefficients.CellExecution
+public import HexRealCoefficients.CellCodec
+public import HexRealCoefficients.CellFootprint
+public import HexRealCoefficients.RootCodec
+public import HexRealCoefficients.RootTableCodec
+public import HexRealCoefficients.CellOperations
+public import HexRealCoefficients.CompleteReplay
+public import HexRealCoefficients.NumberFieldCells
+public import HexRealCoefficients.RowEncode
+public import HexRealCoefficients.CellReuse
+public meta import HexRealCoefficients.CellQuote
+public import HexRealCoefficients.RootTable
+public import HexRealCoefficients.RootTransport
+public import HexRealCoefficients.Gather
+public import HexRealCoefficients.GatherCells
+public import HexRealCoefficients.AlgebraicCells
+public meta import HexRealCoefficients.AlgebraicPreparation
+public meta import HexRealCoefficients.RealModel
+public import HexRealCoefficients.RegisteredGather
+public import HexRealCoefficients.ReconciledGather
+public import HexRealCoefficients.InverseReplay
+public import HexRealCoefficients.SignInputs
+public import HexRealCoefficients.QueryReplay
+public import HexRealCoefficients.IsolationTransport
+public import HexRealCoefficients.PolynomialBoundsSoundness
+public import HexRealCoefficients.PolynomialSignsSoundness
+public import HexRealCoefficients.PolynomialSoundness
+public import HexRealCoefficients.LinearAtomsSoundness
+public import HexRealCoefficients.FieldCarrier
+public import HexRealCoefficients.Carrier
+public import HexRealCoefficients.IsolationBuild
+public import HexRealCoefficients.Isolations
+public import HexRealCoefficients.IsolationSemantics
+public import HexRealCoefficients.IsolationAssembly
+public import HexRealCoefficients.IsolationProgress
+public import HexRealCoefficients.RadicalCheck
+public import HexRealCoefficients.Radical
+public import HexRealCoefficients.RadicalBuild
+public import HexRealCoefficients.RadicalProgress
+public import HexRealCoefficients.FieldDecision
+public import HexRealCoefficients.FieldRootSigns
+public import HexRealCoefficients.FieldRootSignsProgress
+public import HexRealCoefficients.FieldReplay
+public import HexRealCoefficients.FieldBuild
+public import HexRealCoefficients.FieldSignProgress
+public import HexRealCoefficients.FieldRoots
+public import HexRealCoefficients.FieldBuildProgress
+public import HexRealCoefficients.FieldDecisionProgress
+public import HexRealCoefficients.FieldBuildBudget
+public import HexRealCoefficients.FiniteSigns
+public import HexRealCoefficients.FiniteReplay
+public import HexRealCoefficients.Replay
+public import HexRealCoefficients.ReplayCells
+public import HexRealCoefficients.FieldCellProgress
+public import HexRealCoefficients.FieldRefinement
+public meta import HexRealCoefficients.FieldLiteral
+public meta import HexRealCoefficients.FieldCompile
+public meta import HexRealCoefficients.FieldRuntime
+public import HexRealCoefficients.SquareTwo
+public import HexRealCoefficients.SquareRoot
+public import HexRealCoefficients.CubeTwo
+public import HexRealCoefficients.Selected
+public meta import HexRealCoefficients.Tactic
+public meta import HexRealCoefficients.Preparation
+public meta import HexRealCoefficients.AlgebraicRoot
+public meta import HexRealCoefficients.CommonTactic
+public meta import HexRealCoefficients.FiniteQuote
+public import HexRealCoefficients.CellFormula
+
+/-! Algebraic coefficient conversion, source preparation, fixed-field
+specialization, root-isolation search and checked cell decisions behind the
+closed real coefficients of `rcf`. -/

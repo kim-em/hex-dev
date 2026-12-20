@@ -698,6 +698,16 @@ The `Bench verify` step lives in `ci.yml`'s `build` ubuntu job (per
 matrix. New compiled tracks at `done_through ≥ 4` append their bench target to
 that block.
 
+On a pull request, `Bench verify` runs only the benches of the libraries that
+own the change (the owner scope of
+[SPEC/CI.md §Job-count budget](CI.md#job-count-budget)), and skips the ECM
+factor-policy replay (`scripts/ci/check_primality_factor_replay.py`, about
+3 minutes) unless the change touches its inputs. Pushes to `main` run every
+bench without that replay; the nightly scheduled run, which exists for this,
+runs every bench and the replay
+([SPEC/CI.md § Tiers](CI.md#tiers)). The nightly run is still a smoke gate,
+not a timing run.
+
 ### Time budget
 
 The CI smoke wrapper enables `LEAN_ABORT_ON_PANIC=1` for
@@ -714,7 +724,8 @@ The `Bench verify` step has two enforced budgets:
   GitHub-hosted runner perf variance is real (2-3× single-run noise
   is normal), and a single-PR flake should not block merges.
 - **Repo-wide hard cap configured in CI**. The total time for the
-  `Bench verify` step (build + run, summed across all libraries)
+  `Bench verify` step (build + run, summed across all libraries; the
+  unfiltered set runs on `main` and nightly)
   MUST be under the cap. Crossing it fails the build with a
   per-library breakdown so the offender is obvious. The cap must sit
   above the step's time on the slowest runners CI is assigned, not
@@ -749,7 +760,9 @@ different settings layers; see [§Harness](#harness-lean-bench).
 The cap is enforced by
 `scripts/ci/check_bench_verify_budget.sh`, invoked at the tail of
 the `Bench verify` step. CI passes explicit `Library=X_bench` ownership
-pairs so pull-request filtering cannot depend on executable-name inference.
+pairs, derived from the `bench=` markers in `lakefile.lean` (see
+[SPEC/CI.md § Target lists](CI.md#target-lists)), so pull-request filtering
+cannot depend on executable-name inference.
 The script wraps the per-library `lake exe X_bench verify` invocations,
 captures wallclock per invocation, prints a
 sorted breakdown, logs the soft warnings, and exits non-zero if the
@@ -778,8 +791,32 @@ metadata:
   artefact. Schema (fields per row, `kind` discriminator for
   fixed-mode rows, status enum) is defined by lean-bench; do not
   re-specify it here.
-- Run metadata (git SHA, Lean toolchain, hostname, CPU model) is
-  recorded by the harness or by the script that invokes it.
+- Run metadata (git SHA, Lean toolchain, host, CPU model) is
+  recorded by the harness or by the script that invokes it. Committed
+  records name the host by a neutral label (`dev-desktop`, or
+  `$HEX_BENCH_HOST`), never its hostname, and give paths relative to the
+  repository or as `~/...`; recorders apply `scripts/bench/neutral.py`, and
+  `scripts/ci/check_bench_records.py` rejects internal hostnames and
+  home-directory paths anywhere under `reports/`, including
+  inside committed archives and the raw archives `upload_raw.py` publishes
+  (below). Tar archives record no local account names: pack them with
+  `tar --owner=0 --group=0 --numeric-owner`, and the checker rejects any
+  member (or PAX header) whose owner or group is not root.
+- Raw measurement archives (capsules, tarballs, logs and their `.partNN`
+  splits) are not committed. They are assets of the `bench-data` release,
+  listed in `reports/bench-results/raw/MANIFEST.tsv` (path relative to
+  `raw/`, SHA-256, size, asset URL). Scripts still name them as
+  `reports/bench-results/raw/NAME` and read them through
+  `scripts/bench/fetch_raw.py`, which uses a local file at that path if one
+  exists and otherwise downloads the asset into a cache shared by every
+  checkout (`${HEX_BENCH_RAW_CACHE:-~/.cache/hex-bench-raw}`, keyed by
+  SHA-256). To publish a new raw file, write it under
+  `reports/bench-results/raw/` (ignored by git), run
+  `python3 scripts/bench/upload_raw.py reports/bench-results/raw/NAME`,
+  and commit the manifest change. Assets are append-only: never replace or
+  delete one, and publish changed data under a new name.
+  `scripts/ci/check_raw_manifest.py` fails if anything but the manifest is
+  tracked under `raw/` or an existing manifest line changes.
 - Failures, timeouts, and budget skips are recorded explicitly via
   the `status` field rather than silently dropped.
 
@@ -830,10 +867,58 @@ and the checked rules are documented in the module docstring of
 outside those families carry no freshness check; adopting one is a
 per-family judgement.
 
+## Compiled solvers called from tactics
+
+Tactic libraries import Mathlib, so they are not precompiled, and the
+code compiled into their modules runs in Lean's IR interpreter. A
+solver that takes a heartbeat tick is generic in its monad,
+`fooM {m} [Monad m] (tick : m Unit)`. If a tactic calls it at `MetaM`,
+the compiler specializes `fooM`, and every monadic function it reaches,
+to `MetaM` inside the tactic's module. The whole solver then runs
+interpreted, even though its library is precompiled.
+
+To avoid this, each precompiled solver library exports a fixed-monad
+entry point for every driver that a tactic calls:
+
+```lean
+/-- `fooM` in `EIO ε`, compiled in this library. -/
+@[noinline] def fooEIO {ε : Type} (tick : EIO ε Unit) (args…) : EIO ε R :=
+  fooM tick args…
+```
+
+The specialization to `EIO ε` is then compiled natively in the solver's
+library. `fooEIO` has no instance argument, so the caller does not
+specialize it, and `@[noinline]` keeps the call to `fooM` from being
+inlined into the caller. The tactic passes
+`← Hex.RealFormula.Reify.tickEIO "name"`, which is `Core.checkSystem
+"name"` applied to the current context and state reference, and runs the call at
+`EIO Exception`:
+`match ← (fooEIO (← Reify.tickEIO "name") args : EIO Exception _) with …`.
+Only the drivers a tactic calls directly need an entry point; the
+functions below them are specialized inside the solver's library.
+
+The check is the generated C: after `lake build`,
+`.lake/build/ir/<TacticLib>/<Module>.c` must contain no function named
+`Hex_…_fooM___at___00…`, a specialization of a solver driver compiled
+into the tactic's module. The `EIO` specializations are in the solver
+library's own C files.
+The current entry points are:
+
+- `Hex.CAD.Cert.proveEIO` (`cad`);
+- `Hex.Coverings.solveEIO` (`nra`);
+- `Hex.VirtualSubst.qeEIO`, `nestedEIO`, `produceEIO`,
+  `decideCertEIO`, `produceRefuteEIO` and `refuteSentenceEIO`
+  (`virtual_subst`).
+
 ## Anti-patterns
 
 These behaviours have surfaced in past benchmarking work and are
 explicitly forbidden:
+
+- **Calling a ticked solver at `MetaM` from a tactic.** The solver is
+  specialized into the tactic's module, which is not precompiled, and
+  runs in the interpreter. Call its `EIO` entry point; see
+  [§Compiled solvers called from tactics](#compiled-solvers-called-from-tactics).
 
 - **Importing `Mathlib.*` into a bench module.** See
   [§Mathlib-free benches](#mathlib-free-benches). Bench targets

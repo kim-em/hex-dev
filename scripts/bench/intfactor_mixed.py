@@ -15,6 +15,8 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts/bench'))
 from cpu_lease import cpu_lease
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 
 def main():
@@ -28,7 +30,7 @@ def main():
     plan = json.loads((ROOT / 'reports/intfactor/mixed/acceptance-v1.json').read_text())
     template = (ROOT / 'scripts/bench/intfactor_mixed.lean.in').read_text()
     cpu, lease = cpu_lease()
-    record = dict(cpu=cpu, host=platform.node(), platform=platform.platform(),
+    record = dict(cpu=cpu, host=neutral.host(), platform=platform.platform(),
                   loadavg=list(os.getloadavg()), plan=plan, samples=[],
                   sources={str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
                            for p in [ROOT / 'HexIntFactor/Mixed/Import.lean', ROOT / 'HexIntFactor/Mixed/Export.lean',

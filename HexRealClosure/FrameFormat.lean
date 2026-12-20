@@ -12,6 +12,16 @@ import all HexRealClosure.TowerContext
 
 public section
 
+/-!
+# Total adjunction of a validated root to a tower context
+
+`Tower.Context.adjoin_isSome` shows that `Context.adjoin?` always succeeds, since frame data is
+already certificate JSON, so `Tower.Context.adjoin` is the total extension of a tower context by a
+validated `Descriptor`. `Context.adjoin_native` and `Context.adjoin_pack` show the resulting child
+context, coefficient embedding, generator and packing function are those of
+`Algebraic.Context.adjoin`.
+-/
+
 namespace Hex.RealClosure.Tower
 open SignDet
 

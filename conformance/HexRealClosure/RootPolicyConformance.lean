@@ -11,6 +11,11 @@ public import HexOrderedFn.Infinitesimal
 
 public section
 
+/-!
+Emitter for the `real_closure_policies` oracle (`hexrealclosure_policy_conformance`): complete
+roots under isolation policies.
+-/
+
 open Hex Hex.RealClosure Hex.RealClosure.Isolation
 open Hex.SignDet.Codec (Json)
 
@@ -35,6 +40,7 @@ private def emit {E : Type} [Zero E] [DecidableEq E] [One E] [Add E]
   let output := match Roots.Policy.roots? policy sign context p with
     | .error error => object [("error", .string (reprStr error))]
     | .ok .all => object [("kind", .string "all")]
+    | .ok (.error error) => object [("error", .string (reprStr error))]
     | .ok (.finite entries) => object [("kind", .string "finite"),
         ("entries", .arr (entries.toArray.map fun entry =>
           let root := match entry.root with

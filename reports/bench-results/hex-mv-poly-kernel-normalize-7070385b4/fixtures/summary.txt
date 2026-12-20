@@ -1,0 +1,18 @@
+head=6fd9958ce956aabeb0480e85d5192c5f33e0fabc start=2026-12-17T03:11:30Z
+IDENTICAL hexgroebner_emit_fixtures conformance-fixtures/HexGroebner/matrix.jsonl lines=175 sha256=ecdb24fa59ee519c
+IDENTICAL hexgroebner_emit_division conformance-fixtures/HexGroebner/division.jsonl lines=1778 sha256=0e96bcc6db586650
+IDENTICAL hexgroebner_emit_f4 conformance-fixtures/HexGroebner/f4.jsonl lines=2436 sha256=145a0cb97e4b0ba7
+IDENTICAL hexgroebner_emit_extension conformance-fixtures/HexGroebner/extension.jsonl lines=195 sha256=29a24e4c011a9415
+IDENTICAL hexcoverings_emit_fixtures conformance-fixtures/HexCoverings/search.jsonl lines=53 sha256=90e8b7d11dc38122
+IDENTICAL hexvirtualsubst_emit_fixtures conformance-fixtures/HexVirtualSubst/elim.jsonl lines=99 sha256=a90dc46c56376a1f
+IDENTICAL hexcad_emit_fixtures conformance-fixtures/HexCAD/qe.jsonl lines=45 sha256=4f3fc759e3c5065b
+IDENTICAL hexkronecker_emit_fixtures conformance-fixtures/HexKronecker/identities.jsonl lines=49 sha256=706f552ed3089018
+IDENTICAL hexpolydet_emit_fixtures conformance-fixtures/HexPolyDet/det.jsonl lines=42 sha256=7eab267c1d073607
+IDENTICAL hexmvpoly_emit_fixtures conformance-fixtures/HexMvPoly/mvpoly.jsonl lines=108 sha256=ecc7504c11885804
+IDENTICAL hexdeterminantalideal_emit_fixtures conformance-fixtures/HexDeterminantalIdeal/detideal.jsonl lines=135 sha256=02e1e0e0c2537065
+IDENTICAL hexmvhensel_emit_fixtures conformance-fixtures/HexMvHensel/mvhensel.jsonl lines=50 sha256=19e912103e002a0c
+IDENTICAL hexmvfactor_emit_fixtures conformance-fixtures/HexMvFactor/mvfactor.jsonl lines=96 sha256=f37799bfedae3959
+IDENTICAL hexrealformula_emit_fixtures conformance-fixtures/HexRealFormula/formula.jsonl lines=26 sha256=71a09087ac2e41b5
+IDENTICAL hexcoverings_emit_fixtures lean-models conformance/HexCoverings/KernelModels.lean
+IDENTICAL hexcoverings_emit_fixtures lean-refutations conformance/HexCoverings/KernelRefutations.lean
+end=2026-12-17T03:23:47Z fail=0

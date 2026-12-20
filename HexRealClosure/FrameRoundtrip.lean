@@ -11,6 +11,19 @@ import all HexRealClosure.RootFrame
 
 public section
 
+/-!
+# Reconstructing tower contexts from printed root frames
+
+`Suffix.frames` prints the root suffix of a tower context as its list of descriptor frames, in
+predecessor order, and `Suffix.signature_frames` and `Suffix.signature_base` show these frames with
+the base binding make up the context's signature. Starting from a catalog containing only staged
+bases (`Catalog.ofBase`), `Catalog.readFrames_suffix` and `Catalog.reconstruct_suffix` show
+`reconstruct` rebuilds exactly the original context from that signature whenever its base can be
+read. `Catalog.restoreElement_origin`, `Catalog.restorePolynomial_origin` and
+`Catalog.reconstruct_origin` give the resulting roundtrips for any context's signature, values and
+polynomials, with `_suffix` variants for an explicit suffix.
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry}
@@ -67,6 +80,7 @@ theorem Catalog.readFrames_suffix (base : BaseContext.Catalog registry)
     · change (Catalog.ofBase base).readFrames source
         ((source.adjoin descriptor).frame :: rest.frames) = _
       rw [Catalog.readFrames]
+      dsimp only
       split
       · rename_i message failed
         split at failed

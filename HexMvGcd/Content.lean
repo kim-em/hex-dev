@@ -60,6 +60,31 @@ def contentCertWith {R : Type u} {cmp : Mono n → Mono n → Ordering}
     (0, [])
   .ofSteps pair.1 pair.2.reverse
 
+/-- Ticked twin of `contentCertWith`: the lower-arity producer runs in `m`,
+so its ticks reach the caller. -/
+def contentCertWithM {m : Type u → Type v} [Monad m] {R : Type u}
+    {cmp : Mono n → Mono n → Ordering}
+    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] [Lean.Grind.CommRing R]
+    (produce : MvPoly n R cmp → MvPoly n R cmp → m (GcdCert n R cmp))
+    (coeffs : List (MvPoly n R cmp)) : m (ContentCert n R cmp) := do
+  let pair ← coeffs.foldlM
+    (fun state q => do
+      let step ← produce state.1 q
+      pure (step.gcd, step :: state.2))
+    (0, [])
+  pure (.ofSteps pair.1 pair.2.reverse)
+
+/-- In `Id`, `contentCertWithM` is `contentCertWith`. -/
+theorem contentCertWithM_id {R : Type u} {cmp : Mono n → Mono n → Ordering}
+    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] [Lean.Grind.CommRing R]
+    (produce : MvPoly n R cmp → MvPoly n R cmp → GcdCert n R cmp)
+    (coeffs : List (MvPoly n R cmp)) :
+    contentCertWithM (m := Id) (fun f h => pure (produce f h)) coeffs =
+      contentCertWith produce coeffs := by
+  simp only [contentCertWithM, contentCertWith, List.foldl_eq_foldlM, bind_pure_comp,
+    Id.run]
+  rfl
+
 /-- Forward-order specification of the reverse-accumulator content fold. -/
 private def contentTrace {R : Type u} {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] [Lean.Grind.CommRing R]
@@ -72,6 +97,8 @@ private def contentTrace {R : Type u} {cmp : Mono n → Mono n → Ordering}
       let tail := contentTrace produce step.gcd qs
       (tail.1, step :: tail.2)
 
+/-- The reverse-accumulator fold over `coeffs` agrees with `contentTrace`: it ends at the same
+running gcd, and its reversed step list is `done.reverse` followed by the traced steps. -/
 private theorem contentFold_eq_trace {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] [Lean.Grind.CommRing R]
@@ -93,6 +120,8 @@ private theorem contentFold_eq_trace {R : Type u}
       rw [ih]
       simp [List.append_assoc]
 
+/-- `contentCertWith produce coeffs` is the content certificate assembled from
+`contentTrace produce 0 coeffs`. -/
 private theorem contentCertWith_eq_trace {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] [Lean.Grind.CommRing R]
@@ -106,6 +135,8 @@ private theorem contentCertWith_eq_trace {R : Type u}
     (fun pair => ContentCert.ofSteps pair.1 pair.2)
     (contentFold_eq_trace produce coeffs 0 [])
 
+/-- If every certificate from `produce` passes `check`, then the steps traced by
+`contentTrace` from `acc` pass `checkContentSteps`. -/
 private theorem contentTrace_checks {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -123,42 +154,6 @@ private theorem contentTrace_checks {R : Type u}
       simp only [contentTrace, checkContentSteps]
       rw [hproduce, Bool.true_and]
       exact ih (produce acc q).gcd
-
-/-- A producer-built fold has exactly one step per coefficient. -/
-theorem contentCertWith_length {R : Type u}
-    {cmp : Mono n → Mono n → Ordering}
-    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] [Lean.Grind.CommRing R]
-    (produce : MvPoly n R cmp → MvPoly n R cmp → GcdCert n R cmp)
-    (coeffs : List (MvPoly n R cmp)) :
-    (contentCertWith produce coeffs).steps.length = coeffs.length := by
-  have aux : ∀ (xs : List (MvPoly n R cmp))
-      (state : MvPoly n R cmp × List (GcdCert n R cmp)),
-      (xs.foldl
-          (fun state q =>
-            let step := produce state.1 q
-            (step.gcd, step :: state.2))
-          state).2.length = state.2.length + xs.length := by
-    intro xs
-    induction xs with
-    | nil =>
-        intro state
-        simp
-    | cons q qs ih =>
-        intro state
-        rw [List.foldl_cons, ih]
-        simp only [List.length_cons]
-        omega
-  have ofList_length : ∀ (steps : List (GcdCert n R cmp)),
-      (GcdCerts.ofList steps).toList.length = steps.length := by
-    intro steps
-    induction steps with
-    | nil => rfl
-    | cons step steps ih =>
-        simp only [GcdCerts.toList, List.length_cons, ih]
-  unfold contentCertWith ContentCert.steps ContentCert.ofSteps
-  rw [ofList_length, List.length_reverse]
-  rw [aux]
-  simp
 
 /-- A producer-built fold checks when every supplied gcd certificate checks. -/
 theorem contentCertWith_checks {R : Type u}
@@ -264,13 +259,17 @@ theorem content_mul_primPart [LawfulGcdOps R] (p : MvPoly n R cmp) :
       Lean.Grind.CommSemiring.mul_comm]
 
 omit [Dvd R] in
+/-- The zero polynomial has content `0`. -/
 @[simp] theorem content_zero : content (0 : MvPoly n R cmp) = 0 := by
   rfl
 
 omit [Dvd R] in
+/-- The primitive part of the zero polynomial is `0`. -/
 @[simp] theorem primPart_zero : primPart (0 : MvPoly n R cmp) = 0 := by
   simp [primPart, content]
 
+/-- The primitive part of a nonzero polynomial has content `1`; this is what makes `primPart` a
+primitive representative of `p`. -/
 theorem content_primPart [LawfulGcdOps R] {p : MvPoly n R cmp} (hp : p ≠ 0) :
     content (primPart p) = 1 := by
   let c := content p
@@ -317,11 +316,13 @@ theorem content_primPart [LawfulGcdOps R] {p : MvPoly n R cmp} (hp : p ≠ 0) :
     _ = 1 := LawfulGcdOps.normalize_unit d hisUnit
 
 omit [Dvd R] [GcdOps R] in
+/-- The constant embedding is multiplicative: `C (a * b) = C a * C b`. -/
 private theorem C_mul (a b : R) :
     (C (a * b) : MvPoly n R cmp) = C a * C b := by
   unfold C
   rw [monomial_mul_monomial, Mono.zero_mul]
 
+/-- A scalar dividing the content of `p` divides `p` as a constant polynomial. -/
 private theorem C_dvd_of_dvd_content [LawfulGcdOps R]
     {p : MvPoly n R cmp} {d : R} (hd : d ∣ content p) : C d ∣ p := by
   rcases (LawfulGcdOps.dvd_iff d (content p)).mp hd with ⟨x, hx⟩
@@ -332,6 +333,7 @@ private theorem C_dvd_of_dvd_content [LawfulGcdOps R]
     _ = (C d * C x) * primPart p := by rw [C_mul]
     _ = (C x * primPart p) * C d := by grind
 
+/-- If the constant `C d` divides `p`, then `d` divides every coefficient of `p`. -/
 private theorem scalar_dvd_coeff_of_C_dvd [LawfulGcdOps R]
     {p : MvPoly n R cmp} {d : R} (hd : C d ∣ p) (m : Mono n) :
     d ∣ coeff m p := by
@@ -343,12 +345,15 @@ private theorem scalar_dvd_coeff_of_C_dvd [LawfulGcdOps R]
     _ = coeff m (C d * q) := by rw [MvPoly.mul_comm]
     _ = d * coeff m q := coeff_C_mul d q m
 
-private theorem dvd_polyNormalize [LawfulGcdOps R]
+omit [Dvd R] in
+/-- A polynomial divides its normalization. -/
+private theorem dvd_polyNormalize
     [IsMonomialOrder cmp] (p : MvPoly n R cmp) : p ∣ polyNormalize p := by
   refine ⟨polyNormUnit p, ?_⟩
   unfold polyNormalize
   exact MvPoly.mul_comm p (polyNormUnit p)
 
+/-- The normalization of a polynomial divides it. -/
 private theorem polyNormalize_dvd [LawfulGcdOps R]
     [IsMonomialOrder cmp] (p : MvPoly n R cmp) : polyNormalize p ∣ p := by
   rcases (polyIsUnit_iff (polyNormUnit p)).mp (polyNormUnit_isUnit p) with
@@ -357,6 +362,7 @@ private theorem polyNormalize_dvd [LawfulGcdOps R]
   unfold polyNormalize
   grind
 
+/-- A normalized scalar associate to `b` (each divides the other) is the normalization of `b`. -/
 private theorem eq_normalize_of_dvd [LawfulGcdOps R]
     (a b : R) (ha : normalize a = a) (hab : a ∣ b) (hba : b ∣ a) :
     a = normalize b := by
@@ -384,6 +390,8 @@ private theorem eq_normalize_of_dvd [LawfulGcdOps R]
       _ = a * 1 := by rw [ha, LawfulGcdOps.normalize_unit q hqunit]
       _ = a := Lean.Grind.Semiring.mul_one a
 
+/-- If `g` is a gcd of the `x_i`-coefficients of `p`, then the scalar contents of `p` and `g`
+are associates. -/
 private theorem scalarContent_view_assoc
     {sourceCmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [Std.TransCmp sourceCmp] [Std.LawfulEqCmp sourceCmp] [LawfulGcdOps R]
@@ -422,6 +430,7 @@ private theorem scalarContent_view_assoc
   exact ⟨hleft, hright⟩
 
 omit [DecidableEq R] [BEq R] [LawfulBEq R] [Dvd R] [GcdOps R] in
+/-- A polynomial in zero variables has no variables. -/
 private theorem vars_eq_nil
     {cmp0 : Mono 0 → Mono 0 → Ordering}
     [Std.TransCmp cmp0] [Std.LawfulEqCmp cmp0]
@@ -430,8 +439,9 @@ private theorem vars_eq_nil
   | nil => rfl
   | cons i is => exact Fin.elim0 i
 
+omit [Dvd R] in
 /-- Content of a constant is its normalized coefficient. -/
-theorem content_C [LawfulGcdOps R] (a : R) :
+theorem content_C (a : R) :
     content (C a : MvPoly n R cmp) = normalize a := by
   unfold content scalarContent
   rw [termsList_C]
@@ -441,6 +451,8 @@ theorem content_C [LawfulGcdOps R] (a : R) :
   · rw [ite_eq_right ha]
     rfl
 
+/-- Gauss's lemma for scalar content: the content of a product is the product of the contents, so
+multiplying primitive polynomials stays primitive. -/
 theorem content_mul [LawfulGcdOps R] (p q : MvPoly n R cmp) :
     content (p * q) = content p * content q := by
   induction n with
@@ -524,6 +536,8 @@ theorem content_mul [LawfulGcdOps R] (p q : MvPoly n R cmp) :
       rw [LawfulGcdOps.normalize_mul, hpNorm, hqNorm] at hcanon
       exact hcanon
 
+/-- Primitive part is multiplicative, a consequence of Gauss's lemma `content_mul`; it lets gcd
+computations split off content and work with primitive parts. -/
 theorem primPart_mul [LawfulGcdOps R] (p q : MvPoly n R cmp) :
     primPart (p * q) = primPart p * primPart q := by
   by_cases hp : p = 0

@@ -45,8 +45,8 @@ class RepositoryTests(unittest.TestCase):
         for release in status.RELEASE_LIBRARIES:
             if (ROOT / "Examples" / f"Release{release}.lean").exists():
                 self.assertIn(f"Examples.Release{release}", modules)
-        workflow = (ROOT / status.CI_WORKFLOW).read_text()
-        self.assertTrue(status.ci_builds_lib(workflow, status.EXAMPLES_LIB))
+        lakefile = (ROOT / "lakefile.lean").read_text()
+        self.assertTrue(status.ci_builds_lib(lakefile, status.EXAMPLES_LIB))
 
 
 if __name__ == "__main__":

@@ -36,9 +36,8 @@ example : ∃ x : ℝ, x ^ 3 - x - 1 = 0 ∧ 1 < x ∧ x < 2 := by rcf
 For an in-fragment sentence the compiled builder constructs a squarefree
 carrier polynomial, isolates its real roots with Sturm certificates, and
 decides the sentence on the resulting cell decomposition of `ℝ`, the
-one-variable case of Tarski's theorem. Neither `polyrith` nor `nlinarith`
-is complete on this fragment, and `decide` does not apply to quantifiers
-over `ℝ`.
+one-variable case of Tarski's theorem. `nlinarith` is not complete on this
+fragment, and `decide` does not apply to quantifiers over `ℝ`.
 
 - The `rcf` tactic reifies a goal, runs the builder, and replays the
   returned certificate through a small kernel checker.
@@ -92,8 +91,8 @@ Development happens in the
 mirror. Contributions are welcome as pull requests to the `SPEC/` directory:
 describe the behavior you want and leave the implementation to the maintainer.
 
-In the `hex-dev` development monorepo, the optional `HexRCF.RealCoefficients`
-import extends `rcf` with the documented selected algebraic/common-field inputs
+The separate library `hex-real-coefficients` (`import HexRealCoefficients.Basic`)
+extends `rcf` with the documented selected algebraic/common-field inputs
 and caller-registered finite bounds. `@[rcf_constant]` registers an exact closed
 real subject, an approximation procedure and its containment proof; width and
 progress guarantees remain separate. The finite path checks all original
@@ -124,7 +123,7 @@ Authentication then proceeds in source order: a terminal failure or exhaustion
 stops before later coefficients are authenticated, including later negative bases.
 Before common-field search, `rcf.algebraic.commonDegree` bounds the product of
 the canonical degrees of distinct selected generators (default 64). This
-conservative admission uses the shared exponent budget diagnostic; different
+conservative admission declines under its own name; different
 aliases for the same selected generator are counted once. It does not bound
 every subsequent operation or prove certificate-search completeness.
 The admission also applies to a single generator. For algebraic-base roots,
@@ -179,14 +178,17 @@ an equality conjunct `x = c` or `c = x` selects `c`. Otherwise the single
 witness attempt uses the first named or registered subject in coefficient
 order, retaining a closed reciprocal or quotient as a whole witness, or zero
 when there is none. Universal goals do not prepare witness evidence.
-The optional adapter is validated through the default `HexRCFRealCoefficients` Lake target
-and is not yet published to the split repository. See the
-[SPEC](SPEC/hex-rcf.md#planned-real-coefficient-extension).
+This support lives in the `HexRealCoefficients` library, which is not yet
+published to a split repository. See the
+[SPEC](https://github.com/kim-em/hex-dev/blob/main/HexRealCoefficients/SPEC/hex-real-coefficients.md).
 
 The explicit fixed-field API also separates preparation and finite replay.
 `Coefficients.prepare` authenticates the supported exact algebraic sources,
-coefficient order and all original divisors; `Environment.proveReplay` builds
-and quotes an ordinary proof through `Replay.check_sound`. `Specialize.prepare`
+coefficient order and all original divisors, returning `Coordinates` whose
+`build` produces a frozen certificate and whose `check` revalidates the source
+before replaying it. The legacy `Coefficients.prepareField` returns an
+`Environment`, whose `proveReplay` builds and quotes an ordinary proof through
+`Replay.check_sound`. `Specialize.prepare`
 and `FieldSpecialize.prepare` retain every shared atom, with proved evaluation
 and semantic degree. `Replay.Input` binds the complete formula, quantifier,
 coefficient order, divisor order and context; its type fixes the polynomial and
@@ -382,14 +384,38 @@ intermediate arithmetic requests through the owner's supplied equal operations.
 optional-reader equation through a supplied checked equality of contexts. Its
 legacy-fixture regression uses depth 32768; fully frozen public-module replay
 still needs the owner's signature-codec literal equation.
-The [public packet regression](../reports/hexrcf-public-packet-quotation.md)
+The public packet regression
 instead retains canonical encoder expressions in node and nested-moment context
 slots. It quotes a nonconstant scalar query, decodes a coefficient from that
 fact alone and proves its selected real value. Dependent branch proofs move
 by checked equality elimination; explicit replay functions remain abstract
 during conversion before instantiation. A fresh audit rechecks imported bodies
-with the unchanged producer guard. This does not supply the missing numerical
-signature equation or install the general tactic.
+with the unchanged producer guard. This does not install the general tactic.
+`RootHeader.quoteWith` reconstructs a root and independently parses its original
+raw subject through `RootReplay.readDescriptor_subject`. Their checked binding,
+quoted under one reflection budget, supplies the raw-root identity needed by a
+subsequent scalar packet. The [public consumer](../conformance/HexRCF/RootHeaderPacket.lean)
+constructs a new root/context, and the [coefficient consumer](../conformance/HexRCF/RootHeaderValues.lean)
+proves its selected real value and positivity without the old fixture's root
+identity. Canonical signature roundtrips use the existing public law at the
+actual encoded subject. `SignatureQuote.decoder` consumes the owner's public
+literal equation and a checked binding to the exact supplied signature. The
+new cubic packet retains frozen numerical node and nested-moment signatures;
+the [fresh signature tests](../conformance/HexRCF/FrozenSignatureProofs.lean)
+check distinct subjects and wrong bindings. This does not authenticate arbitrary
+registries or construct origin histories or deeper frozen root frames.
+`RootContext.packWith` assembles the actual native child from a closed retained
+parent and a checked descriptor, retaining the owner's serialization expression
+and checking its signature. The [ordinary-model regression](../conformance/HexRCF/RootContextConformance.lean)
+retains the coefficient's selected value and positive sign; its fresh audit
+also excludes serialization and graph encoding in the new packing bodies.
+This is checked typed-context construction, not fully frozen history assembly.
+`RootPrepare.prepareWith` retains a reconstructed descriptor and native context
+behind checked private definitions, with exact header and context equations.
+The [anonymous-reader regression](../conformance/HexRCF/RootPreparePacket.lean)
+composes its decoder with `ScalarPacket.quoteWith` to recover the original
+reader's equation. Header reconstruction, retention and replay share one
+request; retention and simplification poll heartbeats and cancellation.
 `SectionQuote.finish` freshly reifies the original target and checks its matrix,
 valuation and ordered original-divisor identities before transporting a proof.
 The [fresh-source tests](../conformance/HexRCF/SectionProduceConformance.lean)
@@ -448,7 +474,7 @@ Arbitrary recursive history assembly remains required. The generic
 ordinary-model `CellReplay.check_sound` theorem derives complete-cell soundness
 from the accepted whole-line root table, checked radical identities,
 adjacent-root bounds and whole same-point rows. Regressions cover both the rational base
-and ℚ(√2). The [fixed algebraic matrix](../reports/hexrcf-algebraic-cells.md)
+and ℚ(√2). The fixed algebraic matrix
 checks two root sections and three ordinary sectors for X²−√2 with 21 frozen
 scalar packets, quotes two original real sources and audits their actual proof
 bodies. Original divisor preflight precedes decoding; accepted false remains
@@ -521,14 +547,9 @@ Decoding also depends on the value codec; the fixture uses the strict sign-fact
 codec and its kernel proofs use writer/parser laws without evaluating production.
 The fresh byte regression proves the same original real sentence through a
 checked writer binding and lexical-limit proof. This still requires a faithful
-parent model and source authentication. See the
-[byte evidence and scope](../reports/hexrcf-selected-root.md#byte-decoding-of-the-same-selected-row).
+parent model and source authentication.
 
-The [adapter evidence record](../reports/hexrcf-adapter-evidence.md) maps the
-implemented interfaces to conformance, fresh proof examples and retained cost
-experiments, and states the remaining completion limits.
-
-The optional adapter can produce a checked tighter generator window with
+`HexRealCoefficients` can produce a checked tighter generator window with
 `rcf.algebraic.signRefinements`. Its original selected root remains bound by
 containment and checked root counts; frozen replay performs no refinement.
 The option defaults to zero because the
@@ -554,7 +575,7 @@ The accepted result retains its source guards and proves their conversion
 preserves nonzero values. Producer exclusion is checked during acceptance,
 while local body scans treat imported declarations as leaves. This is one checked
 conversion step; general history and finite scalar packing still require their
-own assembly. See the [transport report](../reports/hexrcf-root-transport.md).
+own assembly.
 
 The [deeper frozen transport](../conformance/HexRCF/NestedTransport/Read.lean)
 checks a second selected descriptor after rebuilding its coefficient context.
@@ -610,7 +631,7 @@ and transports their accepted data into `CellReplay.check_sound`.
 `CellReplay.Evidence.changeFormula` reuses checked rows only when the entire
 ordered specialization list is equal, including repeated, zero and domain-guard
 atoms. The new formula still needs a fresh strict fold and original-source
-quotation. [Comparison/Boolean controls](../reports/hexrcf-boolean-cells.md)
+quotation. Comparison and Boolean controls
 cover both quantifiers, all six comparisons and changed-order refusal over the
 same algebraic packet.
 
@@ -619,7 +640,7 @@ radical carrier and complete root table through `RootBuild.prepare`. Its
 progress theorem consumes the ordinary parent model and owner laws without
 assuming a carrier, squarefreeness or a returned root list. `CellBuild.build`
 produces all rows at proposed ordinary points, whose strict boundary signs
-are checked. [Construction controls](../reports/hexrcf-cell-build.md) reproduce
+are checked. Construction controls reproduce
 the existing algebraic packet and retain constant/zero cases and refusals.
 Complete algebraic source production,
 source/provider history, automatic common-field certification and accepted
@@ -631,7 +652,7 @@ its actual common context. `CellAlignment.aligned` proves exact agreement of
 the partition’s ordered real boundaries with the independently checked radical
 root table; `dimensions` derives the sector count. Accepted replay preserves
 the original shared sentence and guards through the actual collection model.
-[Discovery controls](../reports/hexrcf-cell-discovery.md) cover enlarged-context
+Discovery controls cover enlarged-context
 refusal, selected conjugates, zero atoms and half-open endpoint guards. Native
 conversion history is not frozen history evidence, and total frontend
 acceptance and strict arbitrary-missing-record compiled replay remain open.
@@ -643,17 +664,15 @@ section, sector and exact ordinary-point rows from the actual owner producers.
 `CellDecision.complete` proves mathematical existence of accepted typed evidence
 and exact true/false diagnostic semantics at the original coefficient values,
 under an explicit ordinary-real parent model and nonzero original guards.
-[Cell-decision evidence](../reports/hexrcf-cell-decision.md) records the 28 proof
-audits, native cases and substantial observed row-production cost. Frozen histories and strict arbitrary-missing-record compiled checking remain
+Row production has a substantial observed cost. Frozen histories and strict arbitrary-missing-record compiled checking remain
 separate from the finite-codec restoration and quotation laws below.
 
 `CellBuild.evidence` produces typed cells before freezing them in the existing
 layout. `CellDiscover.run_success` proves that the actual native discovery
 returns those frozen rows and both exact original-coefficient verdicts under
 an ordinary-real parent model and nonzero original guards. The exact returned
-vector is covered by `CellAlignment.sector_vector`. [Executable-cell evidence](../reports/hexrcf-cell-execution.md)
-distinguishes native construction from frozen-history and general frontend
-acceptance obligations.
+vector is covered by `CellAlignment.sector_vector`. Native construction is
+separate from the frozen-history and general frontend acceptance obligations.
 
 `CompleteReplay.read` independently restores the full root table and complete
 cell payload before `check` validates the radical identities and strict fold.
@@ -672,8 +691,7 @@ both original-coefficient verdicts. `CellQuote.finishPacket` authenticates that
 complete check against the freshly reified original goal, ordered original
 divisors and fixed coefficient valuation. Its fresh source-body audits reuse
 independently checked typed fixture data and finite codec laws; this is not a
-new literal-reader reduction measurement. [Serialization evidence](../reports/hexrcf-cell-codec.md)
-records the exact scopes and retained failures.
+new literal-reader reduction measurement.
 
 `GatherCells.build` preflights original typed guards, gathers independently
 owned native values, and emits complete packets. Coefficient arity and original
@@ -682,8 +700,6 @@ guard order are independent of owner count; repeated coordinates are retained.
 origins and an ordinary base interpretation. `NumberField.model_read` and
 `GatherCells.field_value` identify transported selected-field coordinates with
 their original real values through the actual canonical owner reader.
-[Gathering evidence](../reports/hexrcf-gather-cells.md) separates the native
-controls, actual proof bodies and source-bound manual validation.
 `build_sound` also derives compatible origins, guard validity and both accepted
 verdicts from the successful return, within the ordinary base interpretation.
 
@@ -696,17 +712,14 @@ progress theorem derives the rational interpretation, compatible owners and
 both original-value verdicts; `build_domains` concludes nonzero original real
 divisors. `build_sound` concludes both verdicts from the successful build equation
 without assuming guard validity. Every declared input is presented and gathered;
-unused irrational inputs can enlarge the tower. [Original-input evidence](../reports/hexrcf-algebraic-input-cells.md)
-separates the routine controls from the interrupted stronger stress case.
-The [rational-point evidence](../reports/hexrcf-rational-points.md) retains the
-stronger case's remaining timeout after this preparation change.
+unused irrational inputs can enlarge the tower. A stronger stress case
+does not finish within a 15-minute limit.
 
 `RationalQuote.decoder` proposes public decoding equations for canonical
 rational-base payloads. Its codec check uses reducible transparency and declines
 selected-root child codecs without unfolding their producer. The enclosing
 `RootQuote.quote` checks the exact proposed equations. This does not handle
-extension-context scalars or authenticate source/provider histories; see the
-[quotation evidence](../reports/hexrcf-rational-quotation.md).
+extension-context scalars or authenticate source/provider histories.
 
 `AlgebraicPreparation.prepare` returns ordered `AlgebraicPreparation.Inputs`
 from a source goal, with ordinary-kernel coefficient/divisor identities and one
@@ -727,8 +740,6 @@ supplied real base model. Original source-value identities remain required.
 predicate, transports acceptance to the canonical checker and authenticates
 the original goal, fixed valuation and every source divisor. Failed calls
 restore metavariables and auxiliary declarations.
-[Supplied-operation evidence](../reports/hexrcf-cell-operations.md) records
-the proof, packet and model validation scopes.
 
 These results do not reconstruct general frozen source/provider/predecessor
 histories, collect every intermediate reached arithmetic record, establish

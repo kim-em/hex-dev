@@ -62,5 +62,5 @@ They construct the coefficient owners needed by each case, rather than
 reproducing the original Python process's global allocation history. They
 make no original-runtime comparison, scientific timing claim, operation-count
 claim or ordinary-kernel theorem specific to these scripts. The required
-Phase 4 measurements and the general interleaved realization theorem remain
-separate obligations of #10378.
+Phase 4 measurements remain a separate obligation of #10378; the general
+interleaved realization theorem belongs to the deferred automatic kernel-proof generation contract ([#11889](https://github.com/kim-em/hex-dev/issues/11889)).

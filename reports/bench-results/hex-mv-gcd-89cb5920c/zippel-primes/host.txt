@@ -1,0 +1,3 @@
+cpu 32
+ 00:14:28 up 1 day, 20:41, 16 users,  load average: 73.27, 82.29, 101.11
+ 00:15:05 up 1 day, 20:41, 16 users,  load average: 70.70, 80.54, 99.82

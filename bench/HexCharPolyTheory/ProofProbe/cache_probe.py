@@ -10,6 +10,9 @@ import signal
 import subprocess
 import time
 from compare import kernel_seconds
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from scripts.bench import neutral  # noqa: E402
 
 
 def main():
@@ -34,7 +37,7 @@ def main():
         raise RuntimeError('all CPU leases held')
     os.sched_setaffinity(0, {cpu})
     os.environ['LEAN_NUM_THREADS'] = '1'
-    report = {'cpu': cpu, 'host': os.uname().nodename, 'load': os.getloadavg(),
+    report = {'cpu': cpu, 'host': neutral.host(), 'load': os.getloadavg(),
               'plan': {'paired_trials': 2, 'dimensions': [16, 32], 'timeout_s': 300,
                        'schedule': 'trial-major adjacent AB/BA',
                        'timeout_policy': 'retain timeout and stop'},

@@ -1,0 +1,24 @@
+{"seconds": 115.83, "exit": 1, "cpu": 6, "load": 68.16, "errors": ["nra_u4.lean:3:43: error: (deterministic) timeout at `whnf`, maximum number of heartbeats (200000) has been reached"], "goal": "nra_u4.lean", "trial": 0, "arm": "A"}
+{"seconds": 24.22, "exit": 0, "cpu": 6, "load": 62.45, "errors": [], "goal": "nra_u4.lean", "trial": 0, "arm": "B"}
+{"seconds": 19.53, "exit": 1, "cpu": 2, "load": 62.45, "errors": ["cad_u4.lean:3:43: error: cad: failed: projection exceeds the degree budget"], "goal": "cad_u4.lean", "trial": 0, "arm": "A"}
+{"seconds": 19.71, "exit": 1, "cpu": 2, "load": 61.51, "errors": ["cad_u4.lean:3:43: error: cad: failed: projection exceeds the degree budget"], "goal": "cad_u4.lean", "trial": 0, "arm": "B"}
+{"seconds": 28.75, "exit": 0, "cpu": 15, "load": 61.46, "errors": [], "goal": "nra_tests.lean", "trial": 0, "arm": "A"}
+{"seconds": 31.85, "exit": 0, "cpu": 189, "load": 64.19, "errors": [], "goal": "nra_tests.lean", "trial": 0, "arm": "B"}
+{"seconds": 31.63, "exit": 0, "cpu": 6, "load": 71.46, "errors": [], "goal": "cad_tests.lean", "trial": 0, "arm": "A"}
+{"seconds": 33.81, "exit": 0, "cpu": 13, "load": 67.16, "errors": [], "goal": "cad_tests.lean", "trial": 0, "arm": "B"}
+{"seconds": 20.53, "exit": 0, "cpu": 2, "load": 80.62, "errors": [], "goal": "nra_u4.lean", "trial": 1, "arm": "B"}
+{"seconds": 110.16, "exit": 1, "cpu": 13, "load": 76.58, "errors": ["nra_u4.lean:3:43: error: (deterministic) timeout at `whnf`, maximum number of heartbeats (200000) has been reached"], "goal": "nra_u4.lean", "trial": 1, "arm": "A"}
+{"seconds": 20.12, "exit": 1, "cpu": 6, "load": 67.77, "errors": ["cad_u4.lean:3:43: error: cad: failed: projection exceeds the degree budget"], "goal": "cad_u4.lean", "trial": 1, "arm": "B"}
+{"seconds": 20.32, "exit": 1, "cpu": 163, "load": 65.74, "errors": ["cad_u4.lean:3:43: error: cad: failed: projection exceeds the degree budget"], "goal": "cad_u4.lean", "trial": 1, "arm": "A"}
+{"seconds": 29.29, "exit": 0, "cpu": 1, "load": 63.94, "errors": [], "goal": "nra_tests.lean", "trial": 1, "arm": "B"}
+{"seconds": 28.04, "exit": 0, "cpu": 27, "load": 66.92, "errors": [], "goal": "nra_tests.lean", "trial": 1, "arm": "A"}
+{"seconds": 32.53, "exit": 0, "cpu": 67, "load": 75.56, "errors": [], "goal": "cad_tests.lean", "trial": 1, "arm": "B"}
+{"seconds": 32.86, "exit": 0, "cpu": 2, "load": 68.19, "errors": [], "goal": "cad_tests.lean", "trial": 1, "arm": "A"}
+{"seconds": 111.14, "exit": 1, "cpu": 104, "load": 72.07, "errors": ["nra_u4.lean:3:43: error: (deterministic) timeout at `whnf`, maximum number of heartbeats (200000) has been reached"], "goal": "nra_u4.lean", "trial": 2, "arm": "A"}
+{"seconds": 24.06, "exit": 0, "cpu": 97, "load": 54.5, "errors": [], "goal": "nra_u4.lean", "trial": 2, "arm": "B"}
+{"seconds": 26.03, "exit": 1, "cpu": 186, "load": 70.61, "errors": ["cad_u4.lean:3:43: error: cad: failed: projection exceeds the degree budget"], "goal": "cad_u4.lean", "trial": 2, "arm": "A"}
+{"seconds": 23.58, "exit": 1, "cpu": 164, "load": 120.59, "errors": ["cad_u4.lean:3:43: error: cad: failed: projection exceeds the degree budget"], "goal": "cad_u4.lean", "trial": 2, "arm": "B"}
+{"seconds": 38.51, "exit": 0, "cpu": 143, "load": 143.96, "errors": [], "goal": "nra_tests.lean", "trial": 2, "arm": "A"}
+{"seconds": 41.11, "exit": 0, "cpu": 72, "load": 187.09, "errors": [], "goal": "nra_tests.lean", "trial": 2, "arm": "B"}
+{"seconds": 49.18, "exit": 0, "cpu": 85, "load": 228.1, "errors": [], "goal": "cad_tests.lean", "trial": 2, "arm": "A"}
+{"seconds": 46.79, "exit": 0, "cpu": 15, "load": 241.2, "errors": [], "goal": "cad_tests.lean", "trial": 2, "arm": "B"}

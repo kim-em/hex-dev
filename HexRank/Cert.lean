@@ -32,20 +32,26 @@ variable {R : Type u} {n m : Nat}
 
 /-- A two-sided rank certificate: a `rank × rank` submatrix `B` of `A` at
 `rows × cols`, and a matrix `adj` and scalar `denom ≠ 0` with
-`B * adj = denom • 1`. The producer fills them with `adjugate B` and
-`det B`; the checker requires only the identity. The index vectors are
-selections, not sets: the checker imposes no ordering or distinctness
-condition on them, and a repeated index fails the nonsingularity test. -/
+`B * adj = denom • 1`. With an exact quotient over a nontrivial ring, the
+producer fills them with exactly `adjugate B` and `det B`; the checker
+requires only the identities. The
+index vectors are selections, not sets: the checker imposes no ordering or
+distinctness condition on them. With `denom ≠ 0`, a repeated row index
+fails `B * adj = denom • 1` over every commutative ring; a repeated column
+index fails it over a domain, but over a ring with zero divisors it need
+not. -/
 structure RankCert (R : Type u) (n m : Nat) where
   /-- The certified rank. -/
   rank : Nat
-  /-- Row indices of the nonsingular block, in any order. -/
+  /-- Row indices of the block `B`, in any order. -/
   rows : Vector (Fin n) rank
-  /-- Column indices of the nonsingular block, in any order. -/
+  /-- Column indices of the block `B`, in any order. -/
   cols : Vector (Fin m) rank
-  /-- The nonzero denominator of `B⁻¹`; `det B` for the producer. -/
+  /-- The nonzero scalar `d` of `B * adj = d • 1`. With an exact quotient over
+  a nontrivial ring, the producer's value is `det B`. -/
   denom : R
-  /-- The numerator of `B⁻¹`; `adjugate B` for the producer. -/
+  /-- The matrix `adj` of `B * adj = denom • 1`. With an exact quotient over a
+  nontrivial ring, the producer's value is `adjugate B`. -/
   adj : Matrix R rank rank
 
 /-- Compare literal fields after deciding the natural rank, so the decision

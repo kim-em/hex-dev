@@ -2005,6 +2005,107 @@ theorem berlekampFactor_factors_dvd
   have hdvd := dvd_factorProduct_of_mem (berlekampFactor f hmonic).factors hg
   rwa [factorProduct_berlekampFactor f hmonic] at hdvd
 
+/-! ## Ticked twins
+
+Each twin repeats its pure counterpart with a caller-supplied `tick`, so a caller in
+`CoreM` can raise the heartbeat error inside a large factorization. The twins are not
+proved equal to their counterparts; their factors are untrusted. -/
+
+/-- Ticked twin of `FpPoly.modCached`, running `tick` before each elimination step
+(`DensePoly.modLoopM`) with the divisor's leading inverse computed once. Word-sized
+coefficients do no big-number work, so it charges nothing (`leadW = qW = 0`). -/
+private def modCachedM {m : Type → Type} [Monad m] (tick : m PUnit) (f g : FpPoly p) :
+    m (FpPoly p) :=
+  if f.natDegree < g.natDegree then pure f
+  else if g.isZero then pure f
+  else do
+    let invLead := ZMod64.inv g.leadingCoeff
+    let r ← DensePoly.modLoopM tick g.toArray 0 0 (g.size - 1) (fun coeff => coeff * invLead)
+      (DensePoly.subDenseM tick g.toArray) f.size f.size f.toArray
+    pure (DensePoly.ofCoeffs (DensePoly.takeCoeffs r.1 r.2))
+
+/-- Ticked twin of `FpPoly.gcdAuxCached`, running `tick` before each Euclidean step and in
+each remainder (`modCachedM`). -/
+private def gcdAuxCachedM {m : Type → Type} [Monad m] (tick : m PUnit) :
+    FpPoly p → FpPoly p → Nat → m (FpPoly p)
+  | r₀, _, 0 => pure r₀
+  | r₀, r₁, fuel + 1 => do
+      tick
+      if r₁.isZero then pure r₀
+      else gcdAuxCachedM tick r₁ (← modCachedM tick r₀ r₁) fuel
+
+/-- Ticked twin of `splitFactorCached`, running `tick` in each Euclidean step and each
+elimination step of its gcd (`gcdAuxCachedM`, `DensePoly.gcdM`). -/
+private def splitFactorCachedM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (f witness reduced : FpPoly p) (c : ZMod64 p) : m (FpPoly p) :=
+  if 2 ≤ f.size ∧ f.size < witness.size then
+    gcdAuxCachedM tick f (reduced - FpPoly.C c) (f.size + witness.size - 1)
+  else
+    DensePoly.gcdM tick f (witness - FpPoly.C c)
+
+/-- Ticked twin of `cachedSplitAux`, running `tick` before each constant, within each
+candidate gcd (`splitFactorCachedM`) and in the cofactor division (`DensePoly.divModM`). -/
+private def cachedSplitAuxM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (f witness reduced : FpPoly p) : Nat → Nat → m (Option (SplitResult p))
+  | 0, _ => pure none
+  | fuel + 1, c => do
+      tick
+      let splitConstant := ZMod64.ofNat p c
+      let factor ← splitFactorCachedM tick f witness reduced splitConstant
+      if isNontrivialSplitFactor f factor then
+        let qr ← DensePoly.divModM tick f factor
+        pure <| some
+          { splitConstant
+            factor
+            cofactor := qr.1 }
+      else
+        cachedSplitAuxM tick f witness reduced fuel (c + 1)
+
+/-- Ticked twin of `kernelWitnessSplit?`, running `tick` in the witness reduction
+(`DensePoly.modM`) and through `cachedSplitAuxM`. -/
+def kernelWitnessSplitM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (f witness : FpPoly p) : m (Option (SplitResult p)) := do
+  let reduced ← DensePoly.modM tick witness f
+  if reduced.size ≤ 1 then pure none
+  else cachedSplitAuxM tick f witness reduced p 0
+
+/-- Ticked twin of `splitWithWitnesses?`, running `tick` before each witness. -/
+private def splitWithWitnessesM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (f : FpPoly p) : List (FpPoly p) → m (Option (SplitResult p))
+  | [] => pure none
+  | witness :: witnesses => do
+      tick
+      match ← kernelWitnessSplitM tick f witness with
+      | some split => pure (some split)
+      | none => splitWithWitnessesM tick f witnesses
+
+/-- Ticked twin of `fullySplit`, running `tick` before each split attempt. -/
+private def fullySplitM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (witnesses : List (FpPoly p)) : Nat → FpPoly p → m (List (FpPoly p))
+  | 0, f => pure [f]
+  | fuel + 1, f => do
+      if f.size ≤ 2 then pure [f]
+      else
+        tick
+        match ← splitWithWitnessesM tick f witnesses with
+        | none => pure [f]
+        | some split =>
+            pure ((← fullySplitM tick witnesses fuel split.factor) ++
+              (← fullySplitM tick witnesses fuel split.cofactor))
+
+/-- Ticked twin of `berlekampFactor`, running `tick` before the root scan and through
+the fixed-space kernel and the splitting. -/
+def berlekampFactorM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (f : FpPoly p) (hmonic : DensePoly.Monic f)
+    [ZMod64.PrimeModulus p] : m (Factorization p) := do
+  tick
+  match rootFactors? f with
+  | some factors => pure { input := f, factors }
+  | none =>
+      let witnesses := (← fixedSpaceKernelM tick f hmonic).toList
+      pure { input := f
+             factors := ← fullySplitM tick witnesses (f.size + 1) f }
+
 end Berlekamp
 
 end Hex

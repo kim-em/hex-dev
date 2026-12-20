@@ -12,7 +12,10 @@ result. This is an untimed diagnostic.
 The producer is pinned by the public
 [`measurements/10378/interval-sort-source-v1`](https://github.com/kim-em/hex-dev/tree/measurements/10378/interval-sort-source-v1)
 tag. The metadata records the repository path and Git blob of each source
-snapshot.
+snapshot at that commit. The inventory describes the insertion sorter of that
+source; root ordering now uses natural merge sorting
+([`real-closure-merge-sort`](../real-closure-merge-sort/README.md)), so the
+event counts below are historical.
 
 Run `python3 -m unittest scripts.bench.test_real_closure_order` to recheck the
 retained inventory, source digests, interval orders and summaries.

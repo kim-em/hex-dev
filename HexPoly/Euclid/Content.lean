@@ -893,13 +893,14 @@ private theorem foldl_gcd_natAbs_of_all_zero (xs : List Int) (acc : Nat)
       simp only [List.foldl_cons, hx, Int.natAbs_zero, Nat.gcd_zero_right]
       exact ih acc hxs'
 
-/-- The defining `cons` unfolding of {name}`trimTrailingZerosList` on `Int` lists:
+/-- The `cons` characterization of {name}`trimTrailingZerosList` on `Int` lists:
 the head is dropped only when the trimmed tail is empty and the head itself is
 zero, otherwise it is kept in front of the trimmed tail. -/
 private theorem trimTrailingZerosList_cons_int (x : Int) (xs : List Int) :
     trimTrailingZerosList (x :: xs) =
       if trimTrailingZerosList xs = [] ∧ x = (0 : Int) then ([] : List Int)
-      else x :: trimTrailingZerosList xs := rfl
+      else x :: trimTrailingZerosList xs :=
+  trimTrailingZerosList_cons x xs
 
 /-- If trimming trailing zeros empties a list entirely, then every entry of the
 original list was zero. The converse direction needed to push the gcd fold

@@ -13,6 +13,7 @@ import HexManual.Chapters.HexPrimality
 import HexManual.Chapters.HexECPP
 import HexManual.Chapters.HexPoly
 import HexManual.Chapters.HexMvPoly
+import HexManual.Chapters.HexGroebner
 import HexManual.Chapters.HexModArith
 import HexManual.Chapters.HexPolyFp
 import HexManual.Chapters.HexPolyZ
@@ -40,6 +41,7 @@ import HexManual.Chapters.HexResultant
 import HexManual.Chapters.HexNumberField
 import HexManual.Chapters.HexNumberFieldTower
 import HexManual.Chapters.HexRealAlgebraic
+import HexManual.Chapters.HexRank
 import HexManual.Chapters.HexTruncatedSeries
 import HexManual.Chapters.HexReflect
 import HexManual.Chapters.HexRealFormula
@@ -63,6 +65,11 @@ import HexManual.Chapters.HexMinPoly
 import HexManual.Chapters.HexPermGroup
 import HexManual.Chapters.HexGraphIso
 import HexManual.Chapters.NautyAlgorithm
+import HexManual.Chapters.HexVirtualSubst
+import HexManual.Chapters.HexCoverings
+import HexManual.Chapters.HexCAD
+import HexManual.Chapters.HexRealTactic
+import HexManual.Chapters.RealTacticLanguage
 -- Tutorials (application-first capstone pages, see SPEC/tutorials.md).
 import HexManual.Tutorials.AESField
 import HexManual.Tutorials.AESModulus
@@ -208,6 +215,8 @@ here to keep the reference chapters above focused on the released libraries.
 
 {include 2 HexManual.Chapters.HexRealAlgebraic}
 
+{include 2 HexManual.Chapters.HexRank}
+
 {include 2 HexManual.Chapters.HexReflect}
 
 {include 2 HexManual.Chapters.HexRealFormula}
@@ -241,3 +250,15 @@ here to keep the reference chapters above focused on the released libraries.
 {include 2 HexManual.Chapters.HexSmith}
 
 {include 2 HexManual.Chapters.HexMinPoly}
+
+{include 2 HexManual.Chapters.HexGroebner}
+
+{include 2 HexManual.Chapters.HexVirtualSubst}
+
+{include 2 HexManual.Chapters.HexCoverings}
+
+{include 2 HexManual.Chapters.HexCAD}
+
+{include 2 HexManual.Chapters.HexRealTactic}
+
+{include 2 HexManual.Chapters.RealTacticLanguage}

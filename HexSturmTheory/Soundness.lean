@@ -45,6 +45,26 @@ theorem sign_spec (x : E) :
   · simp [hsign, h]
   · simp [hsign, _root_.sign_pos h, h, ne_of_gt h, not_lt_of_ge h.le]
 
+include ha hs hm hnat hsign in
+/-- Arbitrary accepted root-sum certificates establish the root-sum domain and
+their value as the signed sum over the distinct interval roots. The head need
+not be squarefree. -/
+theorem checkRootSum_sound {Ctx : Type w} [DecidableEq Ctx] (context : Ctx)
+    (p q : DensePoly E) (a b : Endpoint E) (value : Int)
+    (certificate : TarskiCertificate E E Ctx)
+    (checked : Sturm.checkRootSum sign context p q a b value certificate = true) :
+    QueryDomain f hz p a b ∧
+      value = Tarski.rootSum (interpret f hz p) (interpret f hz q) (a.map f) (b.map f) := by
+  have hsg := sign_spec f sign hsign
+  refine ⟨checkRootSum_domain f hz ha hs hm sign (fun x => (hsg x).2.1)
+    (fun x => (hsg x).2.2.1) context p q a b value certificate checked, ?_⟩
+  apply Tarski.checkRootSum_rootSum f hz ha hs hm hnat sign hsign f
+    (EndpointSigns.ofSign sign) _ _ context p q a b value certificate checked
+  · intro x y
+    simp only [EndpointSigns.ofSign, hsign, hs]
+  · intro p x
+    simp only [EndpointSigns.ofSign, hsign, eval_interpret f hz ha hm]
+
 include h1 ha hs hm hnat hsign in
 /-- Arbitrary accepted field certificates establish both their domain and
 their mathematical query value through the shared replay theorem. -/
@@ -58,15 +78,56 @@ theorem check_sound {Ctx : Type w} [DecidableEq Ctx] (context : Ctx)
   refine ⟨check_domain f hz ha hs hm sign (fun x => (hsg x).2.1)
     (fun x => (hsg x).2.2.1) h1 hnat (fun x => (hsg x).1)
     context p q a b value certificate checked, ?_⟩
-  apply Tarski.check_rootSum f hz h1 ha hs hm hnat sign hsign f
-    (EndpointSigns.ofSign sign) _ _ context p q a b value certificate checked
-  · intro x y
-    simp only [EndpointSigns.ofSign, hsign, hs]
-  · intro p x
-    simp only [EndpointSigns.ofSign, hsign, eval_interpret f hz ha hm]
+  exact (checkRootSum_sound f hz ha hs hm hnat sign hsign context p q a b value certificate
+    (TarskiCertificate.checkRootSum_of_check checked)).2
 
 variable [Neg E] [Inv E]
 variable (hn : ∀ a, f (-a) = -f a) (hi : ∀ a, f a⁻¹ = (f a)⁻¹)
+
+include h1 ha hs hm hnat hsign hn hi in
+/-- A successful root-sum query is the signed sum over the distinct interval roots. -/
+theorem queryRootSum_sound (p q : DensePoly E) (a b : Endpoint E) (value : Int)
+    (result : Sturm.queryRootSum sign p q a b = some value) :
+    value = Tarski.rootSum (interpret f hz p) (interpret f hz q) (a.map f) (b.map f) := by
+  have hv : (Sturm.certifyRootSum sign () p q a b).map TarskiCertificate.value = some value := by
+    rw [Sturm.certifyRootSum_value, result]
+  obtain ⟨certificate, produced, hvalue⟩ := Option.map_eq_some_iff.mp hv
+  have hsg := sign_spec f sign hsign
+  have checked := certifyRootSum_checks f hz ha hs hm sign
+    (fun x => (hsg x).2.1) h1 hn hi (fun x => (hsg x).1)
+    (fun x => (hsg x).2.2.2) () p q a b certificate produced
+  rw [← hvalue]
+  exact (checkRootSum_sound f hz ha hs hm hnat sign hsign () _ _ _ _ _ _ checked).2
+
+include h1 ha hs hm hnat hsign hn hi in
+/-- The complete root-sum query contract: a value is returned exactly on the
+root-sum domain, and it is the signed sum over the distinct interval roots. -/
+theorem queryRootSum_iff (p q : DensePoly E) (a b : Endpoint E) (value : Int) :
+    Sturm.queryRootSum sign p q a b = some value ↔
+      QueryDomain f hz p a b ∧
+        value = Tarski.rootSum (interpret f hz p) (interpret f hz q) (a.map f) (b.map f) := by
+  have hsg := sign_spec f sign hsign
+  have hdom := queryRootSum_isSome f hz ha hs hm sign (fun x => (hsg x).2.1)
+    (fun x => (hsg x).2.2.1) p q a b
+  constructor
+  · intro result
+    refine ⟨hdom.mp ?_, queryRootSum_sound f hz h1 ha hs hm hnat sign hsign hn hi p q a b value result⟩
+    simp only [result, Option.isSome_some]
+  · rintro ⟨domain, value_eq⟩
+    have accepted := hdom.mpr domain
+    cases result : Sturm.queryRootSum sign p q a b with
+    | none => simp [result] at accepted
+    | some actual =>
+      have actual_eq := queryRootSum_sound f hz h1 ha hs hm hnat sign hsign hn hi p q a b actual result
+      simp only [actual_eq.trans value_eq.symm]
+
+include h1 ha hs hm hnat hsign hn hi in
+/-- A successful root-sum query of one counts the distinct interval roots. -/
+theorem queryRootSum_count (p : DensePoly E) (a b : Endpoint E) (value : Int)
+    (result : Sturm.queryRootSum sign p 1 a b = some value) :
+    value = (Tarski.rootsIn (interpret f hz p) (a.map f) (b.map f)).card := by
+  simpa only [interpret_one f hz h1, Tarski.rootSum_one] using
+    queryRootSum_sound f hz h1 ha hs hm hnat sign hsign hn hi p 1 a b value result
 
 include h1 ha hs hm hnat hsign hn hi in
 /-- Prepared querying has root-sum semantics without repeating preparation. -/
@@ -187,6 +248,7 @@ include h1 ha hs hm hnat hsign hn hi in
 theorem rootCount_eq (p : DensePoly E) (a b : Endpoint E) (n : Nat)
     (result : Sturm.rootCount sign p a b = some n) :
     n = (Tarski.rootsIn (interpret f hz p) (a.map f) (b.map f)).card := by
+  rw [Sturm.rootCount_eq_query] at result
   obtain ⟨value, hvalue, rfl⟩ := Option.map_eq_some_iff.mp result
   rw [query_count f hz h1 ha hs hm hnat sign hsign hn hi p a b value hvalue]
   exact Int.toNat_natCast _
@@ -197,7 +259,7 @@ omit [IsRealClosed R] in
 theorem rootCount_isSome (p : DensePoly E) (a b : Endpoint E) :
     (Sturm.rootCount sign p a b).isSome = true ↔ Domain f hz p a b := by
   have hsg := sign_spec f sign hsign
-  simpa only [Sturm.rootCount, Option.isSome_map] using
+  simpa only [Sturm.rootCount_eq_query, Option.isSome_map] using
     query_isSome f hz ha hs hm sign (fun x => (hsg x).2.1)
       (fun x => (hsg x).2.2.1) h1 hn hi hnat (fun x => (hsg x).1) p 1 a b
 
@@ -207,7 +269,7 @@ theorem rootCount_query (p : DensePoly E) (a b : Endpoint E) (value : Int)
     (result : Sturm.query sign p 1 a b = some value) :
     ∃ n, Sturm.rootCount sign p a b = some n ∧ (n : Int) = value := by
   refine ⟨value.toNat, ?_, Int.toNat_of_nonneg ?_⟩
-  · simp only [Sturm.rootCount, result, Option.map_some]
+  · simp only [Sturm.rootCount_eq_query, result, Option.map_some]
   · exact query_nonneg f hz h1 ha hs hm hnat sign hsign hn hi p a b value result
 
 include hz h1 ha hs hm hnat hsign hn hi in
@@ -215,9 +277,9 @@ include hz h1 ha hs hm hnat hsign hn hi in
 theorem rootCount_map (p : DensePoly E) (a b : Endpoint E) :
     (Sturm.rootCount sign p a b).map (fun n => (n : Int)) = Sturm.query sign p 1 a b := by
   cases result : Sturm.query sign p 1 a b with
-  | none => simp [Sturm.rootCount, result]
+  | none => simp [Sturm.rootCount_eq_query, result]
   | some value =>
-    simp only [Sturm.rootCount, result, Option.map_some]
+    simp only [Sturm.rootCount_eq_query, result, Option.map_some]
     exact congrArg some (Int.toNat_of_nonneg
       (query_nonneg f hz h1 ha hs hm hnat sign hsign hn hi p a b value result))
 

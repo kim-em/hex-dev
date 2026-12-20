@@ -1,0 +1,8 @@
+k=4 full members=6 pairs=15 cells=17 ms=27.719021
+k=4 covering members=6 pairs=6 cells=17 ms=7.312706
+k=8 full members=10 pairs=45 cells=29 ms=36.285490
+k=8 covering members=10 pairs=10 cells=29 ms=13.262959
+k=16 full members=18 pairs=153 cells=53 ms=134.961571
+k=16 covering members=18 pairs=18 cells=53 ms=25.911404
+k=32 full members=34 pairs=561 cells=101 ms=575.286479
+k=32 covering members=34 pairs=34 cells=101 ms=53.819003

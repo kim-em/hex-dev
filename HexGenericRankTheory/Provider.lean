@@ -35,6 +35,7 @@ structure Config where
 /-- Static proof statistics; timing is supplied by Lean's profiler and the
 external fresh-module runner, never by clocks in the provider. -/
 structure Measurements where
+  /-- Distinct proof nodes, computed only when `Hex.genericRank` tracing is on. -/
   proofNodes : Nat := 0
   deriving ToJson
 
@@ -163,7 +164,10 @@ def identification (lit : HexMatrixTheory.Literal.Recognized) (A source : Expr) 
   | .chain => HexMatrixTheory.Literal.identification lit A source
   | .entrywise =>
     let ofL ← mkAppM ``HexMatrixTheory.ofLists #[mkNatLit lit.n, mkNatLit lit.m, source]
-    finiteCongr lit.n A ofL (finiteEq lit.m)
+    -- `Matrix.ofArray` does not expose its body, so rewrite it entrywise first.
+    match ← HexMatrixTheory.Literal.ofArrayRewrite? A with
+    | some (fn, rewrite) => mkEqTrans rewrite (← finiteCongr lit.n fn ofL (finiteEq lit.m))
+    | none => finiteCongr lit.n A ofL (finiteEq lit.m)
 
 /-- Assemble the provider result from one sealed batch and one checked certificate. -/
 def batchResult (A : Expr) (lit : HexMatrixTheory.Literal.Recognized)
@@ -230,7 +234,7 @@ def batchResult (A : Expr) (lit : HexMatrixTheory.Literal.Recognized)
   let mut entryProofs := #[]
   for idx in [:batch.entries.size] do
     let e := batch.entries[idx]?.getD first
-    let ts := Hex.Reflect.quoteTerms e.conversion.sealed.n e.conversion.terms
+    let ts := e.result.value.appArg!
     let raw := toExpr (e.conversion.terms.map fun t => (t.1.toList, t.2))
     let rawProof ← mkEqRefl raw
     let proof ← match modulus with
@@ -347,6 +351,9 @@ def withEvidence (evidence : List Expr) (action : MetaM Result) : MetaM Result :
 /-- Count shared proof nodes using the reflection infrastructure. -/
 abbrev proofNodeCount := Hex.Reflect.proofNodeCount
 
+/-- The cap on the traced proof-node measurement. -/
+def measurementCap : Nat := 10000000
+
 /-- Reflect a whole symbolic matrix and return its checked certificate and
 single conditional rank statement, without creating goals. -/
 def rank (A : Expr) (cfg : Config := {}) : MetaM (ProviderOutcome Result) := do
@@ -392,18 +399,17 @@ def rank (A : Expr) (cfg : Config := {}) : MetaM (ProviderOutcome Result) := do
       catch ex =>
         if ex.isInterrupt then throw ex
         return .failure (.internal (← ex.toMessageData.toString))
-    let limit := cfg.reflection.budget.proofNodes
     let r := Lean.ShareCommon.shareCommon r
-    let nodes := proofNodeCount #[r.genericResult, r.conditional.proof, r.upperProof] (limit + 1)
-    if usage.proofNodes + nodes > limit then
-      return .declined (.budgetExhausted {
-        dimension := .proofNodes
-        limit := limit
-        consumed := usage.proofNodes
-        requested := nodes }) usage
-    let r := { r with measurements := { r.measurements with proofNodes := nodes } }
-    trace[Hex.genericRank] "{(toJson r.measurements).compress}"
-    return .success r { usage with proofNodes := usage.proofNodes + nodes }
+    -- Proof size is measured for the trace only; kernel checking of the result
+    -- is bounded by heartbeats, not by a reflection budget.
+    let r ← if ← isTracingEnabledFor `Hex.genericRank then
+        let nodes := proofNodeCount #[r.genericResult, r.conditional.proof, r.upperProof]
+          measurementCap
+        let r := { r with measurements := { r.measurements with proofNodes := nodes } }
+        trace[Hex.genericRank] "{(toJson r.measurements).compress}"
+        pure r
+      else pure r
+    return .success r usage
 
 /-- Local coefficient evidence for an optional proof. -/
 def withProofEvidence (evidence : List Expr) (action : MetaM (Option Expr)) :
@@ -416,7 +422,12 @@ def withProofEvidence (evidence : List Expr) (action : MetaM (Option Expr)) :
 
 /-- Recognize the single independent variable of a univariate polynomial ring. -/
 def independentUnivariate (A carrier : Expr) (r : Result) : MetaM (Option Expr) := do
-  let_expr Polynomial D _ := carrier | return none
+  -- `Polynomial D` is reducible to `AddMonoidAlgebra D ℕ`.
+  let D? : Option Expr ← match_expr carrier with
+    | Polynomial D _ => pure (some D)
+    | AddMonoidAlgebra D M _ => pure (if M.isConstOf ``Nat then some D else none)
+    | _ => pure none
+  let some D := D? | return none
   unless r.batch.sealed.n == 1 do return none
   let some atom := r.batch.sealed.atoms[0]? | return none
   unless atom.isAppOf ``Polynomial.X do return none

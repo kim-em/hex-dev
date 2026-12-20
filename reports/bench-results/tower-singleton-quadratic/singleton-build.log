@@ -1,6 +1,6 @@
 ✖ [1/412] Running HexNumberFieldTower.Reference
 error: no such file or directory (error code: 2)
-  file: /home/kim/worktrees/hex-dev/hex-dev-issue-10074/HexNumberFieldTower/Reference.lean
+  file: ~/worktrees/hex-dev/hex-dev-issue-10074/HexNumberFieldTower/Reference.lean
 ✖ [2/412] Running HexNumberFieldTower.FactorDiff
 error: bench/HexNumberFieldTower/FactorDiff.lean: bad import 'HexNumberFieldTower.Reference'
 ✖ [4/412] Running tower_factor_diff:exe
@@ -167,7 +167,7 @@ Hint: Omit it from the simp argument list.
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
 ℹ [637/753] Replayed HexPrimality.Table:c.o
 info: stderr:
-/home/kim/worktrees/hex-dev/hex-dev-issue-10074/.lake/build/ir/HexPrimality/Table.c:30:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]
+~/worktrees/hex-dev/hex-dev-issue-10074/.lake/build/ir/HexPrimality/Table.c:30:114: warning: implicit truncation from '__size_t' (aka 'unsigned long') to bit-field changes value from 76760 to 11224 [-Wbitfield-constant-conversion]
 1 warning generated.
 ✔ [731/753] Built HexNumberFieldTower.FactorRaw (1.6s)
 ✔ [732/753] Built HexNumberFieldTower.RawEvaluation (718ms)

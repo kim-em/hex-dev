@@ -520,6 +520,131 @@ theorem eq_of_normalized_dvd {p q : ZPoly}
         rfl
       rw [ha, haOne, DensePoly.mul_one_right_poly]
 
+/-- A divisor of a nonzero rational multiple divides the original polynomial. -/
+private theorem ratDvdOfDvdScale {d p : DensePoly Rat} {c : Rat} (hc : c ≠ 0)
+    (h : d ∣ DensePoly.scale c p) : d ∣ p := by
+  rcases h with ⟨r, hr⟩
+  refine ⟨DensePoly.scale c⁻¹ r, ?_⟩
+  rw [← DensePoly.mul_scale, ← hr, DensePoly.scale_scale, Rat.inv_mul_cancel c hc,
+    DensePoly.scale_one]
+
+/-- A divisor of a polynomial divides each of its rational multiples. -/
+private theorem ratDvdScale {d p : DensePoly Rat} (c : Rat) (h : d ∣ p) :
+    d ∣ DensePoly.scale c p := by
+  rcases h with ⟨r, hr⟩
+  exact ⟨DensePoly.scale c r, by rw [← DensePoly.mul_scale, ← hr]⟩
+
+/-- Two nonzero polynomials dividing each other have the same monic associate. -/
+private theorem monicizeEqOfDvd {p q : DensePoly Rat} (hp : p ≠ 0) (hq : q ≠ 0)
+    (hpq : p ∣ q) (hqp : q ∣ p) : DensePoly.monicize p = DensePoly.monicize q := by
+  apply DensePoly.monic_dvd_antisymm (DensePoly.monicize_monic hp)
+    (DensePoly.monicize_monic hq)
+  · rw [DensePoly.monicize_eq_scale q]
+    exact ratDvdScale _ (DensePoly.monicize_dvd_of_dvd hp hpq)
+  · rw [DensePoly.monicize_eq_scale p]
+    exact ratDvdScale _ (DensePoly.monicize_dvd_of_dvd hq hqp)
+
+/-- The modular rational gcd is the monic gcd over `Rat[x]`. -/
+theorem ratGcd_eq (f h : DensePoly Rat) :
+    ratGcd f h = DensePoly.monicize (DensePoly.gcd f h) := by
+  obtain ⟨F, H, cf, ch, hcf, hch, hF, hH, hr⟩ := ratGcd_cleared f h
+  rw [hr]
+  let G := gcd F H
+  let D := DensePoly.gcd f h
+  by_cases hzero : f = 0 ∧ h = 0
+  · obtain ⟨rfl, rfl⟩ := hzero
+    have hF0 : F = 0 := by
+      apply Classical.byContradiction
+      intro hne
+      apply toRatPoly_ne_zero_of_ne_zero F hne
+      rw [hF]
+      exact DensePoly.scale_zero_right cf
+    have hH0 : H = 0 := by
+      apply Classical.byContradiction
+      intro hne
+      apply toRatPoly_ne_zero_of_ne_zero H hne
+      rw [hH]
+      exact DensePoly.scale_zero_right ch
+    have hG : G = 0 := by
+      rcases dvd_gcd 0 F H ⟨0, by rw [hF0, DensePoly.zero_mul]⟩
+          ⟨0, by rw [hH0, DensePoly.zero_mul]⟩ with ⟨a, ha⟩
+      change G = 0 * a at ha
+      rw [ha, DensePoly.zero_mul]
+    change DensePoly.monicize (toRatPoly G) = DensePoly.monicize D
+    rw [hG, toRatPoly_zero]
+    change DensePoly.monicize 0 = DensePoly.monicize (DensePoly.gcd (0 : DensePoly Rat) 0)
+    rw [DensePoly.gcd_zero_zero]
+  · have hDne : D ≠ 0 := by
+      intro hD
+      apply hzero
+      constructor
+      · rcases DensePoly.gcd_dvd_left f h with ⟨a, ha⟩
+        change f = D * a at ha
+        rw [ha, hD, DensePoly.zero_mul]
+      · rcases DensePoly.gcd_dvd_right f h with ⟨a, ha⟩
+        change h = D * a at ha
+        rw [ha, hD, DensePoly.zero_mul]
+    have hGf : toRatPoly G ∣ f := by
+      have hd := toRatDvd (gcd_dvd_left F H)
+      rw [hF] at hd
+      exact ratDvdOfDvdScale hcf hd
+    have hGh : toRatPoly G ∣ h := by
+      have hd := toRatDvd (gcd_dvd_right F H)
+      rw [hH] at hd
+      exact ratDvdOfDvdScale hch hd
+    have hGD : toRatPoly G ∣ D := DensePoly.dvd_gcd _ f h hGf hGh
+    have hGne : toRatPoly G ≠ 0 := by
+      intro hG
+      apply hzero
+      constructor
+      · rcases hGf with ⟨a, ha⟩
+        rw [ha, hG, DensePoly.zero_mul]
+      · rcases hGh with ⟨a, ha⟩
+        rw [ha, hG, DensePoly.zero_mul]
+    let r := ratPolyPrimitivePart D
+    rcases ratPolyPrimitivePart_rational_associate D with ⟨u, hu⟩
+    have hrNe : r ≠ 0 := by
+      intro hrZero
+      apply hDne
+      change D = DensePoly.scale u (toRatPoly r) at hu
+      rw [hu, hrZero, toRatPoly_zero]
+      exact DensePoly.scale_zero_right u
+    have hrPrimitive : Primitive r := by
+      apply ratPolyPrimitivePart_primitive
+      intro hcontent
+      apply hrNe
+      have hreconstruct := content_mul_primitivePart r
+      rw [hcontent] at hreconstruct
+      exact hreconstruct.symm.trans
+        (DensePoly.scale_zero_left_semiring (primitivePart r))
+    have hrD : toRatPoly r ∣ D := by
+      refine ⟨DensePoly.scale u (1 : DensePoly Rat), ?_⟩
+      change D = toRatPoly r * DensePoly.scale u 1
+      rw [← DensePoly.mul_scale, DensePoly.mul_one_right_poly]
+      exact hu
+    have hrF : r ∣ F := by
+      apply dvd_of_toRatPoly_dvd_of_primitive hrPrimitive
+      rw [hF]
+      exact ratDvdScale cf (ratDvdTrans hrD (DensePoly.gcd_dvd_left f h))
+    have hrH : r ∣ H := by
+      apply dvd_of_toRatPoly_dvd_of_primitive hrPrimitive
+      rw [hH]
+      exact ratDvdScale ch (ratDvdTrans hrD (DensePoly.gcd_dvd_right f h))
+    have hDG : D ∣ toRatPoly G := by
+      have hrG := toRatDvd (dvd_gcd r F H hrF hrH)
+      change D = DensePoly.scale u (toRatPoly r) at hu
+      rw [hu]
+      rcases hrG with ⟨a, ha⟩
+      refine ⟨DensePoly.scale u⁻¹ a, ?_⟩
+      have hune : u ≠ 0 := by
+        intro hu0
+        apply hDne
+        rw [hu, hu0]
+        exact DensePoly.scale_zero_left_semiring (toRatPoly r)
+      rw [← DensePoly.scale_mul, ← DensePoly.mul_scale, DensePoly.scale_scale,
+        Rat.mul_inv_cancel u hune, DensePoly.scale_one, ← ha]
+    exact monicizeEqOfDvd hGne hDne hGD hDG
+
 end ZPoly
 
 end Hex

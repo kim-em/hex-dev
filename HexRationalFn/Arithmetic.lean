@@ -219,7 +219,8 @@ def inv (f : RationalFn K) : RationalFn K :=
       ofCoprime f.den f.num hm f.bezout.symm
     else
     let c := f.num.leadingCoeff⁻¹
-    have hc : c ≠ 0 := inv_ne_zero (leadingCoeff_ne_zero h)
+    have hc : c ≠ 0 := fun hz =>
+      leadingCoeff_ne_zero h (Lean.Grind.Field.inv_eq_zero_iff.mp hz)
     ofCoprime (scale c f.den) (scale c f.num)
       (by rw [scale_inv_eq_monicize h]; exact monicize_monic h)
       (((f.bezout.symm.scale_left hc).symm.scale_left hc).symm)
@@ -285,7 +286,7 @@ theorem polyPowWith_eq (plan : MulPlan K) (p : DensePoly K) (n : Nat) :
     by_cases hn : n = 0
     · subst n; simp [polyPowWith]
     by_cases h1 : n = 1
-    · subst n; simp [polyPowWith, natPow, Lean.Grind.Semiring.one_mul]
+    · subst n; simp [polyPowWith]
     · rw [polyPowWith, natPow]
       simp only [hn, h1, ↓reduceIte]
       rw [ih (n / 2) (by omega), plan.square_eq]

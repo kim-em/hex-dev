@@ -8,6 +8,7 @@ module
 
 
 public import HexPoly.Euclid.Reconstruction
+public import HexPoly.Charge
 
 public section
 
@@ -221,6 +222,11 @@ theorem coeff_natCast [Lean.Grind.CommRing R] [DecidableEq R]
           by_cases hi : i = 0
           · simp only [hi, ite_true]
           · simpa only [hi, ite_false] using (coeffZero_eq (R := R))
+
+/-- Limbs of a polynomial: the sum over its coefficients, so a product of polynomials
+`p * q` weighs `weigh p * weigh q`, its schoolbook limb products. -/
+instance instWeigh {R : Type u} [Zero R] [DecidableEq R] [Weigh R] : Weigh (DensePoly R) :=
+  ⟨fun p => p.toArray.foldl (fun s a => s + Weigh.weigh a) 0⟩
 
 end DensePoly
 

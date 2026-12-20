@@ -1,0 +1,5 @@
+HexMvGcdTheory Phase 4 has no deliverables.
+PLAN/Phase4.md lines 122-128 ("Theory libraries"): a `mathlib: true`
+library has no compiled track, and SPEC/benchmarking.md "Mathlib-free
+benches" forbids it a benchmark executable. HexMvGcdTheory owns no tactic,
+elaborator or proof generator, so it declares no `proof_probes` root.

@@ -6,11 +6,11 @@
 
 static int active;
 static uint64_t counts[7];
-static uint64_t callbacks[32][12];
+static uint64_t callbacks[32][14];
 static int callback_overflow;
-static const char *operations[12] = {
+static const char *operations[14] = {
     "add", "sub", "neg", "mul", "inv", "div", "sign", "zero", "eq",
-    "split", "inverse_gcd", "inverse_xgcd"
+    "split", "inverse_gcd", "inverse_xgcd", "inverse_direct", "inverse_linear"
 };
 
 /* The pinned runtime/object.cpp consumes the string via io_eprintln and
@@ -26,7 +26,7 @@ lean_object *__wrap_lean_dbg_trace(lean_object *string, lean_object *fn) {
         char operation[32], extra;
         int known = 0;
         if (sscanf(s, "NESTED %u %31s %c", &depth, operation, &extra) == 2 && depth < 32) {
-            for (unsigned i = 0; i < 12; i++) {
+            for (unsigned i = 0; i < 14; i++) {
                 if (strcmp(operation, operations[i]) == 0) {
                     callbacks[depth][i]++;
                     known = 1;
@@ -88,7 +88,7 @@ lean_object *__wrap_lean_io_prim_handle_put_str(lean_object *handle, lean_object
             callback_overflow ? "true" : "false");
         int first = 1;
         for (unsigned depth = 0; depth < 32; depth++) {
-            for (unsigned i = 0; i < 12; i++) {
+            for (unsigned i = 0; i < 14; i++) {
                 if (callbacks[depth][i]) {
                     fprintf(stderr, "%s\"%u:%s\":%llu", first ? "" : ",", depth,
                         operations[i], (unsigned long long)callbacks[depth][i]);

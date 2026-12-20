@@ -9,7 +9,7 @@ product together. These are 3778 clauses at the same readers and coordinates.
 The outer witnesses contain the interpretation and two real points; they are
 not three algebraic roots.
 
-[`GuardJointUse.coordinates`](../experiments/KernelReplay/GuardJointUse.lean)
+[`GuardJointUse.coordinates`](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/KernelReplay/GuardJointUse.lean)
 is an ordinary `module` consumer. It extracts the actual witnesses and derives
 both original raw defining-polynomial equations and the computed native square
 equation at those coordinates. The coefficient bound and coefficient identity
@@ -17,7 +17,7 @@ come from the independent finite operand reconstruction. The full dependency
 audit establishes independence from the older `FrameOperand` cached operand
 and its whole-field reference construction.
 
-[`GuardJointExport`](../experiments/KernelReplay/GuardJointExport.lean) uses
+[`GuardJointExport`](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/KernelReplay/GuardJointExport.lean) uses
 checked public names for the original native contexts and finite readers. It
 shares nested proof arguments as ordinary checked theorem constants at the
 propositions expected by their constructors. Inferring a cached proof's type can
@@ -27,7 +27,7 @@ against the complete original joint theorem; no clause or hypothesis is dropped.
 The exported proposition remains transparent to an ordinary importing module.
 
 The independent NONMODULE
-[`GuardJointPublicAudit`](../experiments/KernelReplay/GuardJointPublicAudit.lean)
+[`GuardJointPublicAudit`](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/KernelReplay/GuardJointPublicAudit.lean)
 compares every guard clause directly with the original discovery template at
 the shared readers, independently of the rewritten guard-theorem types. It also
 traverses the actual checked private and opaque bodies of the theorem,
@@ -36,7 +36,7 @@ The permitted axiom closure is exactly `propext`, `Classical.choice` and
 `Quot.sound`. The audit rejects transitive uses of
 `BaseContext.PackedContext.Realization.reference`, `Ambient.ofField`,
 `Ambient.exists_ambient` and `TauCeti.RealClosure.exists_realClosure`.
-It rejects declarations originating in `KernelReplay.FrameOperand`, including
+It rejects declarations originating in [`KernelReplay.FrameOperand`](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/KernelReplay/FrameOperand.lean), including
 nested, macro-scoped and private generated names. The parametric
 constant-polynomial constructor and its proof auxiliaries are allowed. Small
 controls reject the old conditional product theorem, a theorem whose cached
@@ -48,7 +48,10 @@ providers, both inventories, every original guard and the original native
 product. Its chosen-term absence check examines direct occurrences in the
 advertised predicate.
 
-Reproduce the full local correctness check from the repository root:
+The fixtures were removed from the tree after this record; they remain at
+revision [`50b0c538e`](https://github.com/kim-em/hex-dev/tree/50b0c538e/experiments/KernelReplay).
+Reproduce the full local correctness check from the root of a checkout of that
+revision:
 
 ```sh
 LEAN_NUM_THREADS=2 lake build KernelReplay.GuardJointPublicAudit
@@ -79,13 +82,13 @@ archival verifier and needs the recorded external worktrees and artifact
 archives. The Lean command above reproduces the mathematical checks from this
 repository; the archive verifier is a separate provenance check.
 
-The complete original fixture is a local validation target. The existing CI job
-compiles shared finite/staged reconstruction helpers and the public arithmetic
-helper. CI also compiles the shared dependency auditor and its small controls,
-using the existing public-frame dependencies. Its source-only admission scan
-discovers every Lean module beneath an `experiments/KernelReplay/Guard*` file
-or directory and checks its import cone; root discovery and source-shadowing
-checks have their own regression. The complete 3773-guard fixture is compiled
+The complete original fixture is a local validation target, as are the shared
+finite/staged reconstruction helpers, the public arithmetic helper, and the
+shared dependency auditor and its small controls, which use the existing
+public-frame dependencies; CI did not build the experiments. At that revision, the
+source-only admission scan discovered every Lean module beneath an `experiments/KernelReplay/Guard*` file
+or directory and checked its import cone; root discovery and source-shadowing
+checks had their own regression. The complete 3773-guard fixture is compiled
 locally. No CI job or workflow is added. The fixed counts identify this exact
 input, rather than production API limits.
 
@@ -99,7 +102,7 @@ validation remain separate.
 
 This is a fixed two-level fixture over two successive infinitesimals. It does
 not complete the recursive exporter for arbitrary interleaved live collections,
-general `Sample.realizeReplay`, strict compiled missing-inventory rejection or
+strict compiled missing-inventory rejection or
 the required Phase-4 tower measurements. Original π/e workloads remain
 unsupported without their specified caller providers; no substitute prefix is
 counted as the original workload. Issue #10378 remains open for its full scope.

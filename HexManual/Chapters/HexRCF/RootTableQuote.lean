@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 
 import VersoManual
-import HexRCF.RealCoefficients
+import HexRealCoefficients.Basic
 import HexRCF.RootTableQuote.Semantics
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
@@ -68,12 +68,10 @@ example :
 ```
 
 
-The fresh importing conformance module checks all 86 reachable example theorem
+The fresh importing conformance module checks all 103 reachable example theorem
 bodies and 14 definitions under the kernel producer guard, including private
 auxiliaries and the final witness. The complete axiom closure contains only
-`propext`, `Classical.choice` and `Quot.sound`. The stored polynomial request
-accounts for 1,827 proof nodes and the table request for 121,995; these are
-request accounting, not physical proof sharing or a speedup measurement.
+`propext`, `Classical.choice` and `Quot.sound`.
 
 Source-bound build observations are recorded separately in the linked report.
 They include reused dependencies and establish no scaling or matched
@@ -92,5 +90,3 @@ This is a direct checked API example. It does not install the general
 source-to-certificate tactic, authenticate arbitrary provider histories or
 prove accepted completeness. The missing-scalar control does not establish
 that every omitted arithmetic record prevents native work in a whole reader.
-The exact sources, completed diagnostics and proof inventory are retained in
-[the root-table quotation record](https://github.com/kim-em/hex-dev/blob/main/reports/hexrcf-packet-quotation.md).

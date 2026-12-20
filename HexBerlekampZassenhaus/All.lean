@@ -17,6 +17,7 @@ public import HexBerlekampZassenhaus.BhksCandidates
 public import HexBerlekampZassenhaus.BhksRecover
 public import HexBerlekampZassenhaus.Recombination
 public import HexBerlekampZassenhaus.Factorization
+public import HexBerlekampZassenhaus.Ticked
 public import HexBerlekampZassenhaus.EisensteinCriterion
 public import HexBerlekampZassenhaus.FactorIrreducibility
 public import HexBerlekampZassenhaus.IrreducibleDecide

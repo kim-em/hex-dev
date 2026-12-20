@@ -1,0 +1,29 @@
+import took 837ms
+/var/tmp/w22p/spec5b/probe-M1-256.lean:55:64: error: Tactic `decide` failed to reduce
+  @decide (((DensePoly.toArray (P.specM [] 1 f)).size == 257) = true)
+    (instDecidableEqBool ((DensePoly.toArray (P.specM [] 1 f)).size == 257) true)
+to `true` or `false`.
+
+Reduction got stuck at
+  (DensePoly.toArray (P.specM [] 1 f)).size.beq 257
+cumulative profiling times:
+	attribute application 0.246ms
+	blocked (unaccounted) 47.3ms
+	compilation (IR) 2.24ms
+	compilation (LCNF base) 42.1ms
+	compilation (LCNF impure) 11.6ms
+	compilation (LCNF mono) 22.8ms
+	elaboration 128ms
+	fix level params 0.152ms
+	import 837ms
+	initialization 28.1ms
+	instantiate metavars 1.38ms
+	interpretation 2.51ms
+	let-to-have transformation 2.81ms
+	linting 13.8ms
+	parsing 11.7ms
+	process pre-definitions 57.1ms
+	share common exprs 1.17ms
+	tactic execution 7.72ms
+	type checking 19.4ms
+	typeclass inference 55ms

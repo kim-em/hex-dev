@@ -1,0 +1,27 @@
+Hex.ReflectBench.runSession    expected complexity: n    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=3d90457-dirty, 2026-12-16T22:05:28Z, host=shared-build-host
+  param  per-call    repeats  C
+     64   20.571 ms  ×2^3     C=321423.150 †
+    128   38.259 ms  ×2^2     C=298901.506
+    256   76.013 ms  ×2^1     C=296925.143
+    512  165.010 ms  ×2^0     C=322284.244
+  1_024  326.356 ms  ×2^0     C=318706.994
+  2_048  681.623 ms  ×2^0     C=332823.676
+  4_096    1.370 s   ×2^0     C=334372.375
+  verdict: consistent with declared complexity (cMin=296925.143, cMax=334372.375, β=+0.037)
+  per-spawn floor (harness self-measurement): 41.709 ms
+  peak RSS: 1_450_864 kB..1_531_424 kB (across 7 ok row(s))
+
+Hex.ReflectBench.runConvert    expected complexity: 4 ^ n    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=3d90457-dirty, 2026-12-16T22:05:38Z, host=shared-build-host
+  param  per-call    repeats  C
+      4    4.482 µs  ×2^15    C=17.510 †
+      6   59.414 µs  ×2^11    C=14.505
+      8    1.026 ms  ×2^7     C=15.661
+     10   18.621 ms  ×2^3     C=17.758
+     12  328.086 ms  ×2^0     C=19.555
+  verdict: consistent with declared complexity (cMin=14.505, cMax=19.555, β=—)
+  per-spawn floor (harness self-measurement): 37.170 ms
+  peak RSS: 104_868 kB..105_704 kB (across 5 ok row(s))
+
+exported to /work/w22c-batch/reports/bench-results/hex-reflect-fd00cad1d/attest-ab-cda62cd0c/B-3.jsonl

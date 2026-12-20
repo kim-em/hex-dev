@@ -5,8 +5,8 @@ Authors: Kim Morrison
 -/
 module
 public import HexRCF.PublicSignPacketValues
-public meta import HexRCF.RealCoefficients.ScalarQuote
-public meta import HexRCF.RealCoefficients.RationalQuote
+public meta import HexRealCoefficients.ScalarQuote
+public meta import HexRealCoefficients.RationalQuote
 public section
 namespace Hex.RCF.DependentScalarQuote
 open Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
@@ -55,18 +55,24 @@ run_meta do
         (fun expression => liftM (RationalQuote.decoder (mkConst ``Hex.RCF.RootQuoteTests.registry) expression))
       let .ok result ← RootQuote.runWith (RootQuote.quoteOptionWith input decoder)
         | throwError "dependent scalar quotation declined"
+      -- One `terms` unit per decoder call gives exact and one-below limits.
+      let charged : RootQuote.DecoderM := fun expression => do
+        Hex.RealFormula.Reify.charge .coefficientBits 1
+        decoder expression
+      let .ok probe ← RootQuote.runWith (RootQuote.quoteOptionWith input charged)
+        | throwError "charged dependent scalar quotation declined"
       let config : Hex.RealFormula.Reify.Config := {}
       let exactConfig := {config with ring := {config.ring with budget :=
-        {config.ring.budget with proofNodes := result.usage.proofNodes}}}
-      let .ok exactResult ← RootQuote.runWith (RootQuote.quoteOptionWith input decoder) exactConfig
+        {config.ring.budget with coefficientBits := probe.usage.coefficientBits}}}
+      let .ok exactResult ← RootQuote.runWith (RootQuote.quoteOptionWith input charged) exactConfig
         | throwError "dependent scalar quotation failed at its exact budget"
-      unless exactResult.usage.proofNodes == result.usage.proofNodes do
+      unless exactResult.usage == probe.usage do
         throwError "dependent scalar quotation has unstable accounting"
       let small := {config with ring := {config.ring with budget :=
-        {config.ring.budget with proofNodes := result.usage.proofNodes-1}}}
-      let .error (.budget exhausted) ← RootQuote.runWith (RootQuote.quoteOptionWith input decoder) small
-        | throwError "dependent scalar quotation did not exhaust one node below its budget"
-      unless exhausted.dimension == .proofNodes do
+        {config.ring.budget with coefficientBits := probe.usage.coefficientBits-1}}}
+      let .error (.budget exhausted) ← RootQuote.runWith (RootQuote.quoteOptionWith input charged) small
+        | throwError "dependent scalar quotation did not exhaust one term below its budget"
+      unless exhausted.dimension == .coefficientBits do
         throwError "dependent scalar quotation exhausted a different resource"
       let statement ← mkEq input (← mkAppM ``Option.some #[result.value])
       let proof ← Hex.RCF.checkProof `dependentScalar statement result.proof
@@ -75,5 +81,5 @@ run_meta do
           name := if name == ``reader then `Hex.RCF.DependentScalarQuote.read_checked
             else `Hex.RCF.DependentScalarQuote.nested_checked,
           levelParams := [],type := statement,value := proof})
-      logInfo m!"dependent scalar original reader checked {name}; nodes={result.usage.proofNodes}"
+      logInfo m!"dependent scalar original reader checked {name}"
 end Hex.RCF.DependentScalarQuote

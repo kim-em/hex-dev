@@ -190,6 +190,32 @@ private theorem fastPair?_sound (theta alpha : AlgebraicNumber)
     exact presentShift?_sound theta alpha gamma 1 hp
   · simp [hdegree] at hp
 
+/-- A presentation accepted by `presents` preserves length and every input value, and has a real
+generator when every input is real. -/
+theorem presents_sound (bs : Array AlgebraicNumber) (p : Presentation)
+    (h : presents bs p = true) :
+    p.entries.size = bs.size ∧
+      (∀ i (hi : i < bs.size) (hp : i < p.entries.size),
+        p.entries[i].toAlgebraicNumber = bs[i]) ∧
+      (p.generator.isReal = true ∨ bs.all (·.isReal) = false) := by
+  unfold presents at h
+  simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.mem_range,
+    Bool.or_eq_true, Bool.not_eq_true'] at h
+  obtain ⟨⟨hs, hall⟩, hr⟩ := h
+  refine ⟨hs, fun i hi hp => ?_, hr⟩
+  simpa [getElem?_pos, hp, getElem!_pos bs i hi] using hall i hi
+
+/-- `foldPairs?` returns only presentations accepted by `presents`. -/
+theorem foldPairs?_presents (bs : Array AlgebraicNumber) {p : Presentation}
+    (h : foldPairs? bs = some p) : presents bs p = true := by
+  unfold foldPairs? at h
+  obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨⟨_, q⟩, _, h⟩ := Option.bind_eq_some_iff.mp h
+  by_cases hq : presents bs q = true
+  · simp only [hq, ↓reduceIte, Option.some.injEq] at h
+    exact h ▸ hq
+  · simp [hq] at h
+
 private theorem presentation_exists (bs : Array AlgebraicNumber)
     (h : bs.all (fun b => b.isZero) ≠ true) :
     ∃ p, presentation? bs = some p := by
@@ -248,9 +274,18 @@ theorem common_spec (bs : Array AlgebraicNumber) :
           rcases hi' with rfl | rfl
           · simpa [getElem!_pos bs 0 (by omega)] using hs.2.1 hpi
           · simpa [getElem!_pos bs 1 (by omega)] using hs.2.2 hpi
-    · unfold common
-      rw [ite_eq_right hz, ite_eq_right hsize]
-      exact commonFallback_spec bs hz
+    · cases hfold : foldPairs? bs with
+      | none =>
+          unfold common
+          rw [ite_eq_right hz, ite_eq_right hsize, hfold]
+          exact commonFallback_spec bs hz
+      | some p =>
+          have hs := presents_sound bs p (foldPairs?_presents bs hfold)
+          have hcommon : common bs = p := by
+            unfold common
+            rw [ite_eq_right hz, ite_eq_right hsize, hfold]
+          rw [hcommon]
+          exact ⟨hs.1, hs.2.1⟩
 
 @[simp] theorem common_size (bs : Array AlgebraicNumber) :
     (common bs).entries.size = bs.size := (common_spec bs).1

@@ -3,12 +3,8 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-module
-
-public import HexRCF.RootTableQuote.Cases
-public import HexRCF.RealCoefficients.ScalarQuote
-
-public section
+import HexRCF.RootTableQuote.Cases
+import HexRealCoefficients.ScalarQuote
 open Lean Meta Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
 open Hex.RCF.SelectedRootTests
 namespace Hex.RCF.RootTableQuoteTests
@@ -32,7 +28,7 @@ run_meta do
     let .ok result ← RootQuote.runWith
         (ScalarQuote.quotePolyWith reader (mkConst ``Records.facts) decode)
       | throwError "fixed polynomial quotation failed"
-    logInfo m!"fixed polynomial quotation proofNodes={result.usage.proofNodes}"
+    logInfo m!"fixed polynomial quotation"
     withExporting (isExporting := true) do
       let name := `Hex.RCF.RootTableQuoteTests.input
       let declaration := Declaration.defnDecl {

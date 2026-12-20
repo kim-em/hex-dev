@@ -27,12 +27,16 @@ namespace Hex
 
 /-! # Integers -/
 
+/-- `GcdOps` on `Int`: the nonnegative gcd, Euclidean division `Int.ediv` (so
+`-3 / 2 = -2`), the units `±1`, and the sign that makes an integer nonnegative. -/
 @[reducible] instance instGcdOpsInt : GcdOps Int where
   gcd a b := (Int.gcd a b : Int)
   exactDiv a b := a / b
   isUnit a := decide (a = 1 ∨ a = -1)
   normUnit a := if a < 0 then -1 else 1
 
+/-- `BezoutOps` on `Int`: the `GcdOps Int` operations, with Bézout coefficients from the
+extended Euclidean algorithm `HexArith.Int.extGcd`. -/
 instance instBezoutOpsInt : BezoutOps Int where
   gcd := GcdOps.gcd
   exactDiv := GcdOps.exactDiv
@@ -42,6 +46,7 @@ instance instBezoutOpsInt : BezoutOps Int where
     let r := HexArith.Int.extGcd a b
     (r.2.1, r.2.2)
 
+/-- Multiplying an integer by its sign normalization gives its absolute value. -/
 private theorem int_normalize_eq_natAbs (a : Int) :
     a * (if a < 0 then -1 else 1) = (a.natAbs : Int) := by
   by_cases h : a < 0
@@ -52,6 +57,8 @@ private theorem int_normalize_eq_natAbs (a : Int) :
       Int.ofNat_natAbs_of_nonneg (Int.le_of_not_gt h)]
     omega
 
+/-- The integer gcd operations (nonnegative gcd, sign normalization, integer division) satisfy the
+gcd-domain laws. -/
 instance instLawfulGcdOpsInt : LawfulGcdOps Int := by
   constructor
   · intro a b
@@ -110,6 +117,8 @@ instance instLawfulGcdOpsInt : LawfulGcdOps Int := by
     rw [decide_eq_true_eq] at ha
     rcases ha with rfl | rfl <;> decide
 
+/-- The extended Euclidean algorithm on integers returns Bézout coefficients for the nonnegative
+gcd. -/
 instance instLawfulBezoutOpsInt : LawfulBezoutOps Int := by
   constructor
   intro a b
@@ -129,18 +138,24 @@ the polynomial instances. -/
 instance instDvdRat : Dvd Rat where
   dvd a b := ∃ c, b = a * c
 
+/-- Bézout coefficients in the field `Rat`: `(0, 0)` for two zeros, and otherwise an inverse of a
+nonzero input, so that `u * a + v * b = 1`. -/
 def ratXgcd (a b : Rat) : Rat × Rat :=
   if a = 0 then
     if b = 0 then (0, 0) else (0, b⁻¹)
   else
     (a⁻¹, 0)
 
+/-- `GcdOps` on the field `Rat`: the gcd is `0` when both inputs vanish and `1` otherwise,
+every nonzero element is a unit, and `normUnit` is the inverse of a nonzero element. -/
 @[reducible] instance instGcdOpsRat : GcdOps Rat where
   gcd a b := if a = 0 ∧ b = 0 then 0 else 1
   exactDiv a b := a / b
   isUnit a := decide (a ≠ 0)
   normUnit a := if a = 0 then 1 else a⁻¹
 
+/-- `BezoutOps` on `Rat`: the field `GcdOps Rat` operations, with Bézout coefficients
+from `ratXgcd`. -/
 instance instBezoutOpsRat : BezoutOps Rat where
   gcd := GcdOps.gcd
   exactDiv := GcdOps.exactDiv
@@ -148,6 +163,8 @@ instance instBezoutOpsRat : BezoutOps Rat where
   normUnit := GcdOps.normUnit
   xgcd := ratXgcd
 
+/-- The field gcd operations on `Rat` (gcd `1` unless both inputs vanish) satisfy the gcd-domain
+laws. -/
 instance instLawfulGcdOpsRat : LawfulGcdOps Rat := by
   constructor
   · intro a b
@@ -230,6 +247,7 @@ instance instLawfulGcdOpsRat : LawfulGcdOps Rat := by
     have hne : a ≠ 0 := by simpa only [decide_eq_true_eq] using ha
     rw [ite_eq_right hne, Rat.mul_inv_cancel a hne]
 
+/-- `ratXgcd` returns Bézout coefficients for the normalized field gcd on `Rat`. -/
 instance instLawfulBezoutOpsRat : LawfulBezoutOps Rat := by
   constructor
   intro a b
@@ -258,6 +276,8 @@ namespace ZMod64
 
 variable {p : Nat} [hp : Bounds p] [PrimeModulus p]
 
+/-- Bézout coefficients in a prime field: `(0, 0)` for two zeros, and otherwise an inverse of a
+nonzero input, so that `u * a + v * b = 1`. -/
 def fieldXgcd (a b : @ZMod64 p hp) : @ZMod64 p hp × @ZMod64 p hp :=
   if a = 0 then
     if b = 0 then (0, 0) else (0, b⁻¹)
@@ -271,6 +291,10 @@ instance instDvdZMod64 {p : Nat} [hp : ZMod64.Bounds p] :
     Dvd (@ZMod64 p hp) where
   dvd a b := ∃ c, b = a * c
 
+/-- `GcdOps` on `ZMod64 p`, treated as a field: the gcd is `0` when both inputs vanish and
+`1` otherwise, `isUnit` accepts every nonzero element, and `normUnit` is the inverse on
+nonzero elements with `normUnit 0 = 1`. The unit claims hold when `p` is prime, which the
+lawful instance assumes. -/
 @[reducible] instance instGcdOpsZMod64 {p : Nat} [hp : ZMod64.Bounds p] :
     GcdOps (@ZMod64 p hp) where
   gcd a b := if a = 0 ∧ b = 0 then 0 else 1
@@ -278,6 +302,8 @@ instance instDvdZMod64 {p : Nat} [hp : ZMod64.Bounds p] :
   isUnit a := decide (a ≠ 0)
   normUnit a := if a = 0 then 1 else a⁻¹
 
+/-- `BezoutOps` on `ZMod64 p`: the field `GcdOps` operations, with Bézout coefficients
+from `ZMod64.fieldXgcd`. -/
 instance instBezoutOpsZMod64 {p : Nat} [hp : ZMod64.Bounds p] :
     BezoutOps (@ZMod64 p hp) where
   gcd := GcdOps.gcd
@@ -286,6 +312,7 @@ instance instBezoutOpsZMod64 {p : Nat} [hp : ZMod64.Bounds p] :
   normUnit := GcdOps.normUnit
   xgcd := ZMod64.fieldXgcd
 
+/-- The field gcd operations on `ZMod64 p` for prime `p` satisfy the gcd-domain laws. -/
 instance instLawfulGcdOpsZMod64 {p : Nat} [hp : ZMod64.Bounds p]
     [ZMod64.PrimeModulus p] :
     @LawfulGcdOps (@ZMod64 p hp) _ _ _ _ instDvdZMod64 instGcdOpsZMod64 := by
@@ -419,6 +446,7 @@ instance instLawfulGcdOpsZMod64 {p : Nat} [hp : ZMod64.Bounds p]
     change a * ZMod64.inv a = 1
     exact ZMod64.mul_inv_eq_one_of_ne_zero hne
 
+/-- `fieldXgcd` returns Bézout coefficients for the normalized field gcd on `ZMod64 p`. -/
 instance instLawfulBezoutOpsZMod64 {p : Nat} [hp : ZMod64.Bounds p]
     [ZMod64.PrimeModulus p] :
     @LawfulBezoutOps (@ZMod64 p hp) _ _ _ _ instDvdZMod64 instBezoutOpsZMod64
@@ -472,10 +500,12 @@ def normalizedXgcd (f g : @FpPoly p hp) : @FpPoly p hp × @FpPoly p hp :=
   let u := normUnit r.gcd
   (r.left * u, r.right * u)
 
+/-- For prime `p`, `1 ≠ 0` in `ZMod64 p`. -/
 private theorem coeffOne_ne_zero :
     (1 : ZMod64 p) ≠ 0 := fun h =>
   ZMod64.one_ne_zero_of_prime (ZMod64.PrimeModulus.prime (p := p)) h
 
+/-- For prime `p`, the polynomial `1` is nonzero. -/
 private theorem one_ne_zero : (1 : FpPoly p) ≠ 0 := by
   intro h
   have hcoeff := congrArg (fun f : FpPoly p => f.coeff 0) h
@@ -484,6 +514,7 @@ private theorem one_ne_zero : (1 : FpPoly p) ≠ 0 := by
   rw [DensePoly.coeff_C, DensePoly.coeff_zero] at hcoeff
   exact coeffOne_ne_zero hcoeff
 
+/-- For prime `p`, the inverse of a nonzero element of `ZMod64 p` is nonzero. -/
 private theorem inv_ne_zero {c : ZMod64 p} (hc : c ≠ 0) : c⁻¹ ≠ 0 := by
   intro hinv
   change ZMod64.inv c = 0 at hinv
@@ -492,6 +523,7 @@ private theorem inv_ne_zero {c : ZMod64 p} (hc : c ≠ 0) : c⁻¹ ≠ 0 := by
   exact coeffOne_ne_zero hone.symm
 
 omit [ZMod64.PrimeModulus p] in
+/-- Constants multiply as their coefficients: `C a * C b = C (a * b)`. -/
 private theorem C_mul_C_eq (a b : ZMod64 p) :
     (DensePoly.C a * DensePoly.C b : FpPoly p) = DensePoly.C (a * b) := by
   rw [C_mul_eq_scale]
@@ -503,6 +535,7 @@ private theorem C_mul_C_eq (a b : ZMod64 p) :
   cases n <;> rfl
 
 omit [ZMod64.PrimeModulus p] in
+/-- Scaling commutes with multiplication: `(a f) (b g) = (a b) (f g)`. -/
 private theorem scale_mul_scale (a b : ZMod64 p) (f g : FpPoly p) :
     DensePoly.scale a f * DensePoly.scale b g =
       DensePoly.scale (a * b) (f * g) := by
@@ -526,6 +559,7 @@ private theorem scale_mul_scale (a b : ZMod64 p) (f g : FpPoly p) :
       DensePoly.mul_assoc_poly _ _ _
 
 omit [ZMod64.PrimeModulus p] in
+/-- A polynomial of size one is the constant given by its coefficient at degree `0`. -/
 private theorem eq_C_of_size_one {f : FpPoly p} (hsize : f.size = 1) :
     f = DensePoly.C (f.coeff 0) := by
   apply DensePoly.ext_coeff
@@ -540,12 +574,15 @@ private theorem eq_C_of_size_one {f : FpPoly p} (hsize : f.size = 1) :
       simp
 
 omit [ZMod64.PrimeModulus p] in
+/-- A polynomial of size one has nonzero constant coefficient. -/
 private theorem coeff_zero_ne_zero_of_size_one {f : FpPoly p}
     (hsize : f.size = 1) : f.coeff 0 ≠ 0 := by
   have hlast := DensePoly.coeff_last_ne_zero_of_pos_size f (by omega)
   rwa [hsize] at hlast
 
 omit [ZMod64.PrimeModulus p] in
+/-- For nonzero `f`, the normalization `f * normUnit f` is `f` scaled by the inverse of its
+leading coefficient. -/
 private theorem canonical_eq_scale {f : FpPoly p} (hf : f ≠ 0) :
     f * normUnit f = DensePoly.scale f.leadingCoeff⁻¹ f := by
   rw [normUnit, ite_eq_right hf]
@@ -556,6 +593,7 @@ private theorem canonical_eq_scale {f : FpPoly p} (hf : f ≠ 0) :
     _ = DensePoly.scale f.leadingCoeff⁻¹ f :=
       C_mul_eq_scale _ _
 
+/-- The normalization `f * normUnit f` of a nonzero polynomial is monic. -/
 private theorem canonical_monic {f : FpPoly p} (hf : f ≠ 0) :
     DensePoly.Monic (f * normUnit f) := by
   rw [canonical_eq_scale hf]
@@ -566,6 +604,7 @@ private theorem canonical_monic {f : FpPoly p} (hf : f ≠ 0) :
   rw [leadingCoeff_scale_of_ne_zero_of_nonzero (inv_ne_zero hlead) f hsize]
   exact ZMod64.inv_mul_eq_one_of_ne_zero hlead
 
+/-- Normalization fixes monic polynomials. -/
 private theorem canonical_fixed_of_monic {f : FpPoly p}
     (hf : DensePoly.Monic f) : f * normUnit f = f := by
   have hf0 : f ≠ 0 := by
@@ -580,6 +619,7 @@ private theorem canonical_fixed_of_monic {f : FpPoly p}
   change DensePoly.scale (ZMod64.inv (1 : ZMod64 p)) f = f
   rw [hinvOne, scale_one_left]
 
+/-- Normalization `f ↦ f * normUnit f` is idempotent. -/
 private theorem canonical_idem (f : FpPoly p) :
     (f * normUnit f) * normUnit (f * normUnit f) = f * normUnit f := by
   by_cases hf : f = 0
@@ -587,6 +627,8 @@ private theorem canonical_idem (f : FpPoly p) :
     simp [normUnit]
   · exact canonical_fixed_of_monic (canonical_monic hf)
 
+/-- Normalization is multiplicative: the normalization of `f g` is the product of the
+normalizations of `f` and `g`. -/
 private theorem canonical_mul (f g : FpPoly p) :
     f * g * normUnit (f * g) =
       (f * normUnit f) * (g * normUnit g) := by
@@ -602,6 +644,7 @@ private theorem canonical_mul (f g : FpPoly p) :
         Lean.Grind.Field.inv_mul]
       exact (scale_mul_scale _ _ f g).symm
 
+/-- A nonzero constant normalizes to `1`. -/
 private theorem canonical_eq_one_of_size_one {f : FpPoly p}
     (hsize : f.size = 1) : f * normUnit f = 1 := by
   have hf : f ≠ 0 := by
@@ -616,6 +659,7 @@ private theorem canonical_eq_one_of_size_one {f : FpPoly p}
     DensePoly.leadingCoeff_C, ← C_mul_eq_scale, C_mul_C_eq, hcancel]
   rfl
 
+/-- `normUnit f` is a unit, including `normUnit 0 = 1`. -/
 private theorem normUnit_is_unit (f : FpPoly p) :
     ∃ g, normUnit f * g = 1 := by
   by_cases hf : f = 0
@@ -629,6 +673,7 @@ private theorem normUnit_is_unit (f : FpPoly p) :
     rw [normUnit, ite_eq_right hf, C_mul_C_eq, hcancel]
     rfl
 
+/-- The normalization `f * normUnit f` divides `f`. -/
 private theorem canonical_dvd_self (f : FpPoly p) :
     f * normUnit f ∣ f := by
   by_cases hf : f = 0
@@ -655,16 +700,19 @@ private theorem canonical_dvd_self (f : FpPoly p) :
       _ = f := DensePoly.mul_one_right_poly f
 
 omit [ZMod64.PrimeModulus p] in
+/-- `f` divides its normalization `f * normUnit f`. -/
 private theorem self_dvd_canonical (f : FpPoly p) :
     f ∣ f * normUnit f := ⟨normUnit f, rfl⟩
 
 omit [ZMod64.PrimeModulus p] in
+/-- Divisibility of polynomials over `ZMod64 p` is transitive. -/
 private theorem dvd_trans {a b c : FpPoly p} (hab : a ∣ b) (hbc : b ∣ c) :
     a ∣ c := by
   rcases hab with ⟨x, hx⟩
   rcases hbc with ⟨y, hy⟩
   exact ⟨x * y, hy.trans (hx ▸ DensePoly.mul_assoc_poly a x y)⟩
 
+/-- For prime `p`, factors of `1` are constants: `a * b = 1` forces both to have size one. -/
 private theorem size_one_of_mul_eq_one {a b : FpPoly p}
     (h : a * b = 1) : a.size = 1 ∧ b.size = 1 := by
   have ha : a ≠ 0 := by
@@ -688,6 +736,10 @@ instance instCommRingFpPoly {p : Nat} [hp : ZMod64.Bounds p] :
     Lean.Grind.CommRing (@FpPoly p hp) :=
   Hex.instGrindCommRingDensePoly
 
+/-- `GcdOps` on `FpPoly p`: the Euclidean gcd made monic, `FpPoly.normalizedGcd` (zero for
+the pair `(0, 0)`), Euclidean division, the nonzero constants as units, and `FpPoly.normUnit`,
+which makes a nonzero polynomial monic and is `1` at zero. The unit and monic claims hold
+when `p` is prime, which the lawful instance assumes. -/
 @[reducible] instance instGcdOpsFpPoly {p : Nat} [hp : ZMod64.Bounds p] :
     GcdOps (@FpPoly p hp) where
   gcd := FpPoly.normalizedGcd
@@ -695,6 +747,8 @@ instance instCommRingFpPoly {p : Nat} [hp : ZMod64.Bounds p] :
   isUnit f := decide (f.size = 1)
   normUnit := FpPoly.normUnit
 
+/-- `BezoutOps` on `FpPoly p`: the `GcdOps` operations, with Bézout coefficients from the
+extended Euclidean algorithm scaled by the same unit as the gcd (`FpPoly.normalizedXgcd`). -/
 instance instBezoutOpsFpPoly {p : Nat} [hp : ZMod64.Bounds p] :
     BezoutOps (@FpPoly p hp) where
   gcd := GcdOps.gcd
@@ -703,6 +757,7 @@ instance instBezoutOpsFpPoly {p : Nat} [hp : ZMod64.Bounds p] :
   normUnit := GcdOps.normUnit
   xgcd := FpPoly.normalizedXgcd
 
+/-- The monic Euclidean gcd operations on `FpPoly p` for prime `p` satisfy the gcd-domain laws. -/
 instance instLawfulGcdOpsFpPoly {p : Nat} [hp : ZMod64.Bounds p]
     [ZMod64.PrimeModulus p] :
     @LawfulGcdOps (@FpPoly p hp) instCommRingFpPoly _ _ _ _ instGcdOpsFpPoly := by
@@ -750,6 +805,8 @@ instance instLawfulGcdOpsFpPoly {p : Nat} [hp : ZMod64.Bounds p]
     rw [decide_eq_true_eq] at ha
     exact FpPoly.canonical_eq_one_of_size_one ha
 
+/-- The normalized extended Euclidean algorithm on `FpPoly p` returns Bézout coefficients for the
+monic gcd. -/
 instance instLawfulBezoutOpsFpPoly {p : Nat} [hp : ZMod64.Bounds p]
     [ZMod64.PrimeModulus p] :
     @LawfulBezoutOps (@FpPoly p hp) instCommRingFpPoly _ _ _ _ instBezoutOpsFpPoly

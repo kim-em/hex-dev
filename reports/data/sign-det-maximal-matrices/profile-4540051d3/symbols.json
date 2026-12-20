@@ -613,7 +613,7 @@
         "-S",
         "-n",
         "--defined-only",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-maximal-timing/.lake/build/bin/hexsigndet_bench"
+        "~/worktrees/hex-dev/hex-dev-issue-10377-maximal-timing/.lake/build/bin/hexsigndet_bench"
       ],
       "stderr": "",
       "binary_sha256": "213a2f6990e799d1659c441782f9c3951ab45318c821dfccb58058e52fc22603"
@@ -625,13 +625,13 @@
         "-S",
         "-n",
         "--defined-only",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-maximal-timing/.lake/build/bin/hexsigndet_bench"
+        "~/worktrees/hex-dev/hex-dev-issue-10377-maximal-timing/.lake/build/bin/hexsigndet_bench"
       ],
       "stderr": "",
       "binary_sha256": "213a2f6990e799d1659c441782f9c3951ab45318c821dfccb58058e52fc22603"
     },
     {
-      "path": "/home/kim/worktrees/hex-dev/hex-dev-issue-10377-maximal-timing/.lake/build/bin/hexsigndet_bench",
+      "path": "~/worktrees/hex-dev/hex-dev-issue-10377-maximal-timing/.lake/build/bin/hexsigndet_bench",
       "status": "symbolized",
       "resolved_addresses": 278,
       "unresolved_addresses": 2

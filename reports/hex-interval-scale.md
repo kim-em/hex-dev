@@ -15,9 +15,17 @@ network, duplicate proposal registry, or multi-generation instantiation
 recurrence, and it deliberately does not mix Core `Rat` cost into the
 structural comparison.
 
+## Archived sources
+
+The experiment sources, conformance drivers, proof probes and sweep harness
+named in this report are no longer on `main`. They are archived at tag
+`hexinterval-experiments-final`, commit `c111ffe94cffdba30d4065b7f416042afe398c39`; source links below point at
+that commit. The measurement record in `bench-results/` is kept on `main`, and
+the reproduction command below runs only from a checkout of that commit.
+
 ## Workloads and controls
 
-[`Scale.lean`](../HexInterval/Experiment/Scale.lean) defines four transparent,
+[`Scale.lean`](https://github.com/kim-em/hex-dev/blob/c111ffe94cffdba30d4065b7f416042afe398c39/HexInterval/Experiment/Scale.lean) defines four transparent,
 Mathlib-free workload families over the centered checker.
 
 | Family | Variable | Fixed dimensions | Exact indexed-lookup work |
@@ -45,7 +53,7 @@ must charge them or replace them with validated random access. Conformance
 checks exact acceptance, one-step-short rejection, dimensions, and component
 counts at the largest committed points.
 
-[`IntervalScaleSpike.lean`](../bench/HexBench/IntervalScaleSpike.lean) measures
+[`IntervalScaleSpike.lean`](https://github.com/kim-em/hex-dev/blob/c111ffe94cffdba30d4065b7f416042afe398c39/bench/HexBench/IntervalScaleSpike.lean) measures
 five compiled modes:
 
 - `build` constructs the exact requested workload behind a non-inlined generic
@@ -81,7 +89,7 @@ before every fresh build, pair order alternates, and axiom reports are required
 for theorem modules. The harness invokes Lean only through Lake and never uses
 `native_decide`.
 
-Reproduce the record with:
+Reproduce the record, from a checkout of the archive commit, with:
 
 ```sh
 python3 scripts/bench/interval_scale_sweep.py --samples 5 --target-ms 250 \

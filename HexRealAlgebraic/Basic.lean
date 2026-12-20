@@ -31,6 +31,10 @@ namespace RealAlgebraicNumber
 @[expose] def ofAlgebraic (a : AlgebraicNumber) (h : a.isReal = true) :
     RealAlgebraicNumber := ⟨a, h⟩
 
+/-- Packaging keeps the canonical value. -/
+@[simp] theorem toAlgebraic_ofAlgebraic (a : AlgebraicNumber) (h : a.isReal = true) :
+    (ofAlgebraic a h).toAlgebraic = a := rfl
+
 /-- Reject nonreal inputs; a successful check supplies the erased witness. -/
 @[expose] def ofAlgebraic? (a : AlgebraicNumber) : Option RealAlgebraicNumber :=
   if h : a.isReal = true then some (ofAlgebraic a h) else none
@@ -59,8 +63,12 @@ canonical exactification. The companion proves equality with exactify-then-check
       exact False.elim (by exact ‹¬ b.toAlgebraic.isReal = true› b.property)
 
 /-- Structural equality is equality of the underlying canonical values. -/
-@[ext] theorem ext {a b : RealAlgebraicNumber} (h : a.toAlgebraic = b.toAlgebraic) :
-    a = b := Subtype.ext h
+@[ext (iff := false)] theorem ext {a b : RealAlgebraicNumber}
+    (h : a.toAlgebraic = b.toAlgebraic) : a = b := Subtype.ext h
+
+/-- Two real algebraic numbers are equal exactly when their canonical values are. -/
+protected theorem ext_iff {a b : RealAlgebraicNumber} : a = b ↔ a.toAlgebraic = b.toAlgebraic :=
+  Subtype.ext_iff
 
 /-- Zero uses the explicit stored zero isolation, without any root search. -/
 @[expose] def zero : RealAlgebraicNumber := ⟨0, by

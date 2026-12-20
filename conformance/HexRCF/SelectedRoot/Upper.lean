@@ -4,13 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-module
-
-public import HexRCF.SelectedRoot.FrozenCollect
-public import HexRCF.RealCoefficients.SelectedFormula
-public import HexRealClosureTheory.FactReplay
-
-public section
+import HexRCF.SelectedRoot.FrozenCollect
+import HexRealCoefficients.SelectedFormula
+import HexRealClosureTheory.FactReplay
 
 open Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
 open Hex.RCF.SelectedRootTests.Data

@@ -1,0 +1,24 @@
+Hex.Coverings.Bench.projectRepeated    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=fc4282d-dirty, 2026-12-17T00:38:56Z, host=hex-build
+  param  per-call    repeats  C
+     16  548.956 µs  ×2^7     C=2144.362 †
+     32    2.112 ms  ×2^5     C=2062.504
+     64    8.429 ms  ×2^3     C=2057.925
+    128   34.050 ms  ×2^1     C=2078.240
+    256  148.970 ms  ×2^0     C=2273.097
+  verdict: consistent with declared complexity (cMin=2057.925, cMax=2273.097, β=+0.043)
+  per-spawn floor (harness self-measurement): 36.417 ms
+  peak RSS: 69_804 kB..88_740 kB (across 5 ok row(s))
+
+Hex.Coverings.Bench.searchDegreeDrop    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=fc4282d-dirty, 2026-12-17T00:38:57Z, host=hex-build
+  param  per-call    repeats  C
+      4    8.151 ms  ×2^3     C=509406.883
+      8   27.672 ms  ×2^1     C=432381.773
+     16  110.139 ms  ×2^0     C=430232.242
+     32  474.200 ms  ×2^0     C=463085.787
+  verdict: consistent with declared complexity (cMin=430232.242, cMax=509406.883, β=-0.042)
+  per-spawn floor (harness self-measurement): 36.505 ms
+  peak RSS: 69_948 kB..75_348 kB (across 4 ok row(s))
+
+exported to OUT/hexcoverings_bench-3-B.json

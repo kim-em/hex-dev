@@ -1,0 +1,25 @@
+{
+  "purpose": "Kernel-only Poly.detSquare / Poly.psc, compiled Poly.pscM / Poly.pscAt at the views' degrees, and DensePoly.pscAtM (a Brown run stopped at index j): the single-index crossover between direct Laplace expansion and the stopped run, paired AB/BA end-to-end timings of the compiled paths that changed, the kernel modules, the conformance module and HexCoverings/Solve.lean, and the KernelRefutations certificate-definition experiment.",
+  "arm_A": "15af5a124 (main, the branch's base)",
+  "arm_B": "the branch's source commit plus harness-lakefile.patch and PscBench.lean (as HexCoverings/PscBench.lean); the harness does not change any library code",
+  "harnesses": {
+    "psc_bench": "psc_bench <trials> <a> <df:dg:j>... (PscBench.lean, arm B only): bivariate views of main degrees df, dg with coefficients of degree a = 3 in the base variable and entries in [-9, 9]; per trial and case the three methods laplace (SubresultantMinor.det of the coefficient matrix), stopped (DensePoly.pscAt) and full ((DensePoly.pscs f g).getD j 0, the compiled path of Poly.psc on main at the views' degrees) in rotating order, each repeated the same number of times, chosen so that one run of full takes about 20 ms from one untimed evaluation of full (one evaluation for laplace above size 7); ns_per_eval per measurement; agree = equal to full's value.",
+    "run_pairs.sh": "run_pairs.sh <A> <B> <out.csv> <trials> <timeout s> <case>...: trial-major, AB on even trials and BA on odd, both arms adjacent, pinned with taskset to the one leased core. emit:<exe>[:<arg>] = a fixture emitter end to end, result = sha256 prefix of stdout; bench:<exe> = `<exe> verify`, result = exit status; lean:<module> = the module's compile as lake runs it (lake env lean with its setup file, to scratch outputs), result = exit status. Failed, empty or timed-out producers are recorded as such."
+  },
+  "runs": {
+    "psc.csv": "psc_bench 4 3 with the cases in psc-cases.txt, one leased core",
+    "pairs.csv": "run_pairs.sh A B pairs.csv 4 1800 with the cases in pairs-cases.txt, one leased core",
+    "kref-times.txt": "KernelRefutations experiment (kref-exp.sh, at #11657's head cd79c3746): lake build HexCoverings.KernelRefutations of the 6-case module (base6) and an 8-case module adding quintic-line and quintic-squares under .collins (c8), each also with its rformula/refutation definitions marked noncomputable (n6, n8); arms in the order n6 base6 n8 c8 c8 n8 base6 n6 on one leased core, LAKE_ARTIFACT_CACHE=false. The second c8 run is a lake no-op (2.1 s), since the module was unchanged since the previous run."
+  },
+  "summary": "summary.txt (python3 summ.py psc.csv pairs.csv)",
+  "environment": {
+    "host": "shared remote build host (192 cores, 2 NUMA nodes)",
+    "cpu_model": "AMD EPYC 9R14",
+    "cpu": "one core leased per job; other jobs ran on the remaining cores",
+    "toolchain": "leanprover/lean4:v4.37.0-rc2",
+    "build": "lake build of each arm on the same host (release executables)",
+    "load": "not recorded (shared host)"
+  },
+  "outputs_identical": "Per kind (summ.py, column `results agree`): emit: equal sha256 prefixes in both arms, each equal to the committed fixture's (search.jsonl bf5c361e9b35dd7f, refutations.jsonl c82ebcf926ec950c, HexCAD qe.jsonl 4f3fc759e3c5065b); bench: and lean: exit 0 in both arms; psc_bench: all three methods equal on all 312 measurements.",
+  "regen": "regen.sh (in the branch tree on the remote host): targeted build, fixture byte comparison (SEARCH-SAME, REFUT-SAME, FIXTURE-SAME HexCAD), regeneration of KernelModels/KernelRefutations from their header commands (KERNEL-SAME models, refutations) and the HexCoverings oracles with HEX_REQUIRE_ORACLES=1."
+}

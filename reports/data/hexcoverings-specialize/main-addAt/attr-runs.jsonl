@@ -1,0 +1,6 @@
+{"order":"A","arm":"A","round":1,"cpu":105,"file":"/var/tmp/w22p/spec5/F0-256.lean","exit":0,"wall_s":3.129,"type_checking":"4.75ms","load_before":"61.19 51.23 53.79","load_after":"61.49 51.46 53.85"}
+{"order":"A","arm":"A","round":1,"cpu":105,"file":"/var/tmp/w22p/spec5/F1-256.lean","exit":0,"wall_s":4.219,"type_checking":"1.08s","load_before":"61.49 51.46 53.85","load_after":"61.37 51.60 53.88"}
+{"order":"A","arm":"A","round":1,"cpu":105,"file":"/var/tmp/w22p/spec5/F2-256.lean","exit":0,"wall_s":3.028,"type_checking":"17.8ms","load_before":"61.37 51.60 53.88","load_after":"61.37 51.60 53.88"}
+{"order":"A","arm":"A","round":1,"cpu":105,"file":"/var/tmp/w22p/spec5/F0-1024.lean","exit":0,"wall_s":3.091,"type_checking":"21.3ms","load_before":"61.37 51.60 53.88","load_after":"62.62 52.03 54.01"}
+{"order":"A","arm":"A","round":1,"cpu":105,"file":"/var/tmp/w22p/spec5/F1-1024.lean","exit":0,"wall_s":24.338,"type_checking":"21s","load_before":"62.62 52.03 54.01","load_after":"59.37 52.17 54.00"}
+{"order":"A","arm":"A","round":1,"cpu":105,"file":"/var/tmp/w22p/spec5/F2-1024.lean","exit":0,"wall_s":3.236,"type_checking":"76.5ms","load_before":"59.37 52.17 54.00","load_after":"59.37 52.17 54.00"}

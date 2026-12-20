@@ -1,0 +1,16 @@
+== post-fix-baseline (e8627cdf5c2fae43d8087205ce57946d6c878f6777732dcb586db693b9bfa82e)
+	linux-vdso.so.1
+	libc.so.6 => /lib64/libc.so.6
+	/lib64/ld-linux-x86-64.so.2
+	libpthread.so.0 => /lib64/libpthread.so.0
+	libdl.so.2 => /lib64/libdl.so.2
+	librt.so.1 => /lib64/librt.so.1
+	libm.so.6 => /lib64/libm.so.6
+== post-fix-candidate (8a85d8193f3fb6c1d2648d2cb1e09223ef44950e39eea18889b09211aa472ab4)
+	linux-vdso.so.1
+	libc.so.6 => /lib64/libc.so.6
+	/lib64/ld-linux-x86-64.so.2
+	libpthread.so.0 => /lib64/libpthread.so.0
+	libdl.so.2 => /lib64/libdl.so.2
+	librt.so.1 => /lib64/librt.so.1
+	libm.so.6 => /lib64/libm.so.6

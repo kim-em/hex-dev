@@ -7,18 +7,13 @@ through spec-driven development.
 `hex-smith` computes Smith normal form for rectangular integer matrices. It
 builds on `hex-hermite` and is Mathlib-free; its correspondence with Mathlib
 bases and quotient modules lives in
-[`hex-smith-theory`](https://github.com/leanprover/hex-smith-theory).
+[`hex-smith-theory`](https://github.com/kim-em/hex-dev/tree/main/HexSmithTheory).
 
 # Quickstart
 
-Add to your `lakefile.toml`:
-
-```toml
-[[require]]
-name = "hex-smith"
-git = "https://github.com/leanprover/hex-smith.git"
-rev = "main"
-```
+`hex-smith` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexSmith`.
 
 ```lean
 import HexSmith
@@ -66,6 +61,6 @@ The executable path is native Lean and has no runtime oracle dependency.
 # Contributing
 
 Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
-monorepo, not in the published mirror. Contributions are welcome as pull
-requests to its `SPEC/` directory: describe the behaviour you want and leave
-the implementation to the maintainer.
+monorepo. Contributions are welcome as pull requests to its `SPEC/` directory:
+describe the behaviour you want and leave the implementation to the
+maintainer.

@@ -76,7 +76,7 @@ These are executable conformance cases, not ordinary-kernel semantic proofs or
 cross-level coefficient-proof certificates. Same-level BKR graph sharing does
 not discharge sharing and validation of lower-level sign proofs. Nested kernel
 proofs and their dependency checks are supplied by the
-[in-process proof examples](../experiments/KernelReplay/ProofProbe.lean) and
+[in-process proof examples](../conformance/KernelReplay/ProofProbe.lean) and
 [kernel evidence](sign-det-nested-kernel.md). The
 [operand supplement](sign-det-operand-work.md) records the actual interacting
 coefficients and the proved denominator-one arithmetic fast paths, with a

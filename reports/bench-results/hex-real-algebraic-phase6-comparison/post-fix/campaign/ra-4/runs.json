@@ -1,0 +1,1262 @@
+[
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   110.7,
+   95.41,
+   83.0
+  ],
+  "wall_seconds": 3.725,
+  "name": "Hex.RealAlgebraicBench.runPolyConstructors",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   112.56,
+   96.05,
+   83.27
+  ],
+  "wall_seconds": 3.27,
+  "name": "Hex.RealAlgebraicBench.runPolyConstructors",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   116.2,
+   97.08,
+   83.67
+  ],
+  "wall_seconds": 3.303,
+  "name": "Hex.RealAlgebraicBench.runPolyConstructors",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   116.2,
+   97.08,
+   83.67
+  ],
+  "wall_seconds": 3.755,
+  "name": "Hex.RealAlgebraicBench.runPolyConstructors",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   117.63,
+   97.7,
+   83.94
+  ],
+  "wall_seconds": 2421.753,
+  "name": "Hex.RealAlgebraicBench.runRationalFloor",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0001-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   61.17,
+   66.99,
+   70.27
+  ],
+  "wall_seconds": 2437.893,
+  "name": "Hex.RealAlgebraicBench.runRationalFloor",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0001-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   60.73,
+   68.2,
+   65.86
+  ],
+  "wall_seconds": 2433.788,
+  "name": "Hex.RealAlgebraicBench.runRationalFloor",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0001-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   56.34,
+   57.88,
+   55.94
+  ],
+  "wall_seconds": 2481.231,
+  "name": "Hex.RealAlgebraicBench.runRationalFloor",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0001-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   89.7,
+   76.08,
+   66.37
+  ],
+  "wall_seconds": 0.795,
+  "name": "Hex.RealAlgebraicBench.runIndependent2",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0002-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   89.7,
+   76.08,
+   66.37
+  ],
+  "wall_seconds": 1.027,
+  "name": "Hex.RealAlgebraicBench.runIndependent2",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0002-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   89.7,
+   76.08,
+   66.37
+  ],
+  "wall_seconds": 0.627,
+  "name": "Hex.RealAlgebraicBench.runIndependent2",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0002-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   89.24,
+   76.21,
+   66.47
+  ],
+  "wall_seconds": 0.648,
+  "name": "Hex.RealAlgebraicBench.runIndependent2",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0002-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   89.24,
+   76.21,
+   66.47
+  ],
+  "wall_seconds": 1.607,
+  "name": "Hex.RealAlgebraicBench.runQuadraticRoots4",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0003-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   89.24,
+   76.21,
+   66.47
+  ],
+  "wall_seconds": 0.668,
+  "name": "Hex.RealAlgebraicBench.runQuadraticRoots4",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0003-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   89.24,
+   76.21,
+   66.47
+  ],
+  "wall_seconds": 0.643,
+  "name": "Hex.RealAlgebraicBench.runQuadraticRoots4",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0003-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   89.24,
+   76.21,
+   66.47
+  ],
+  "wall_seconds": 1.571,
+  "name": "Hex.RealAlgebraicBench.runQuadraticRoots4",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0003-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   87.86,
+   76.14,
+   66.5
+  ],
+  "wall_seconds": 1.601,
+  "name": "Hex.RealAlgebraicBench.runRationalRoots8",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0004-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   87.86,
+   76.14,
+   66.5
+  ],
+  "wall_seconds": 0.705,
+  "name": "Hex.RealAlgebraicBench.runRationalRoots8",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0004-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   87.86,
+   76.14,
+   66.5
+  ],
+  "wall_seconds": 0.628,
+  "name": "Hex.RealAlgebraicBench.runRationalRoots8",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0004-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   87.86,
+   76.14,
+   66.5
+  ],
+  "wall_seconds": 1.539,
+  "name": "Hex.RealAlgebraicBench.runRationalRoots8",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0004-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   87.86,
+   76.14,
+   66.5
+  ],
+  "wall_seconds": 0.681,
+  "name": "Hex.RealAlgebraicBench.runComplexAbs",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0005-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   88.43,
+   76.46,
+   66.65
+  ],
+  "wall_seconds": 0.636,
+  "name": "Hex.RealAlgebraicBench.runComplexAbs",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0005-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   88.43,
+   76.46,
+   66.65
+  ],
+  "wall_seconds": 0.613,
+  "name": "Hex.RealAlgebraicBench.runComplexAbs",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0005-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   88.43,
+   76.46,
+   66.65
+  ],
+  "wall_seconds": 0.691,
+  "name": "Hex.RealAlgebraicBench.runComplexAbs",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0005-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   88.43,
+   76.46,
+   66.65
+  ],
+  "wall_seconds": 0.607,
+  "name": "Hex.RealAlgebraicBench.runApprox",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0006-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   88.43,
+   76.46,
+   66.65
+  ],
+  "wall_seconds": 0.63,
+  "name": "Hex.RealAlgebraicBench.runApprox",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0006-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   88.43,
+   76.46,
+   66.65
+  ],
+  "wall_seconds": 0.601,
+  "name": "Hex.RealAlgebraicBench.runApprox",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0006-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   88.43,
+   76.46,
+   66.65
+  ],
+  "wall_seconds": 0.592,
+  "name": "Hex.RealAlgebraicBench.runApprox",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0006-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   88.43,
+   76.46,
+   66.65
+  ],
+  "wall_seconds": 0.598,
+  "name": "Hex.RealAlgebraicBench.runInv",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0007-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   87.36,
+   76.43,
+   66.7
+  ],
+  "wall_seconds": 0.566,
+  "name": "Hex.RealAlgebraicBench.runInv",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0007-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   87.36,
+   76.43,
+   66.7
+  ],
+  "wall_seconds": 0.569,
+  "name": "Hex.RealAlgebraicBench.runInv",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0007-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   87.36,
+   76.43,
+   66.7
+  ],
+  "wall_seconds": 0.599,
+  "name": "Hex.RealAlgebraicBench.runInv",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0007-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   87.36,
+   76.43,
+   66.7
+  ],
+  "wall_seconds": 0.921,
+  "name": "Hex.RealAlgebraicScaling.runFloor64",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0008-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   87.36,
+   76.43,
+   66.7
+  ],
+  "wall_seconds": 0.733,
+  "name": "Hex.RealAlgebraicScaling.runFloor64",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0008-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   87.36,
+   76.43,
+   66.7
+  ],
+  "wall_seconds": 0.732,
+  "name": "Hex.RealAlgebraicScaling.runFloor64",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0008-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   87.36,
+   76.43,
+   66.7
+  ],
+  "wall_seconds": 0.911,
+  "name": "Hex.RealAlgebraicScaling.runFloor64",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0008-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   85.97,
+   76.33,
+   66.72
+  ],
+  "wall_seconds": 0.629,
+  "name": "Hex.RealAlgebraicBench.runBareNatPow",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0009-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   85.97,
+   76.33,
+   66.72
+  ],
+  "wall_seconds": 0.586,
+  "name": "Hex.RealAlgebraicBench.runBareNatPow",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0009-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   85.97,
+   76.33,
+   66.72
+  ],
+  "wall_seconds": 0.602,
+  "name": "Hex.RealAlgebraicBench.runBareNatPow",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0009-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   85.97,
+   76.33,
+   66.72
+  ],
+  "wall_seconds": 0.643,
+  "name": "Hex.RealAlgebraicBench.runBareNatPow",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0009-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   85.97,
+   76.33,
+   66.72
+  ],
+  "wall_seconds": 6.135,
+  "name": "Hex.RealAlgebraicBench.runIndependent8",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0010-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   85.41,
+   76.37,
+   66.78
+  ],
+  "wall_seconds": 0.763,
+  "name": "Hex.RealAlgebraicBench.runIndependent8",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0010-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   85.41,
+   76.37,
+   66.78
+  ],
+  "wall_seconds": 0.749,
+  "name": "Hex.RealAlgebraicBench.runIndependent8",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0010-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   83.86,
+   76.2,
+   66.78
+  ],
+  "wall_seconds": 6.07,
+  "name": "Hex.RealAlgebraicBench.runIndependent8",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0010-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   87.87,
+   77.16,
+   67.14
+  ],
+  "wall_seconds": 0.658,
+  "name": "Hex.RealAlgebraicScaling.runCeil16",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0011-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   87.87,
+   77.16,
+   67.14
+  ],
+  "wall_seconds": 0.619,
+  "name": "Hex.RealAlgebraicScaling.runCeil16",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0011-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   87.87,
+   77.16,
+   67.14
+  ],
+  "wall_seconds": 0.6,
+  "name": "Hex.RealAlgebraicScaling.runCeil16",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0011-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   87.87,
+   77.16,
+   67.14
+  ],
+  "wall_seconds": 0.636,
+  "name": "Hex.RealAlgebraicScaling.runCeil16",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0011-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   87.87,
+   77.16,
+   67.14
+  ],
+  "wall_seconds": 0.628,
+  "name": "Hex.RealAlgebraicBench.runCasts",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0012-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   87.87,
+   77.16,
+   67.14
+  ],
+  "wall_seconds": 0.613,
+  "name": "Hex.RealAlgebraicBench.runCasts",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0012-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   92.05,
+   78.2,
+   67.53
+  ],
+  "wall_seconds": 0.608,
+  "name": "Hex.RealAlgebraicBench.runCasts",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0012-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   92.05,
+   78.2,
+   67.53
+  ],
+  "wall_seconds": 0.673,
+  "name": "Hex.RealAlgebraicBench.runCasts",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0012-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   92.05,
+   78.2,
+   67.53
+  ],
+  "wall_seconds": 0.646,
+  "name": "Hex.RealAlgebraicBench.runCompare",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0013-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   92.05,
+   78.2,
+   67.53
+  ],
+  "wall_seconds": 0.596,
+  "name": "Hex.RealAlgebraicBench.runCompare",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0013-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   92.05,
+   78.2,
+   67.53
+  ],
+  "wall_seconds": 0.606,
+  "name": "Hex.RealAlgebraicBench.runCompare",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0013-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   92.05,
+   78.2,
+   67.53
+  ],
+  "wall_seconds": 0.626,
+  "name": "Hex.RealAlgebraicBench.runCompare",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0013-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   92.05,
+   78.2,
+   67.53
+  ],
+  "wall_seconds": 0.686,
+  "name": "Hex.RealAlgebraicBench.runQuadraticRoots2",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0014-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   92.05,
+   78.2,
+   67.53
+  ],
+  "wall_seconds": 0.606,
+  "name": "Hex.RealAlgebraicBench.runQuadraticRoots2",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0014-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   89.72,
+   77.95,
+   67.51
+  ],
+  "wall_seconds": 0.605,
+  "name": "Hex.RealAlgebraicBench.runQuadraticRoots2",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0014-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   89.72,
+   77.95,
+   67.51
+  ],
+  "wall_seconds": 0.716,
+  "name": "Hex.RealAlgebraicBench.runQuadraticRoots2",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0014-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   89.72,
+   77.95,
+   67.51
+  ],
+  "wall_seconds": 1.43,
+  "name": "Hex.RealAlgebraicBench.runHardBareNatPow",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0015-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   89.72,
+   77.95,
+   67.51
+  ],
+  "wall_seconds": 0.693,
+  "name": "Hex.RealAlgebraicBench.runHardBareNatPow",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0015-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   89.72,
+   77.95,
+   67.51
+  ],
+  "wall_seconds": 0.678,
+  "name": "Hex.RealAlgebraicBench.runHardBareNatPow",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0015-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   89.72,
+   77.95,
+   67.51
+  ],
+  "wall_seconds": 1.434,
+  "name": "Hex.RealAlgebraicBench.runHardBareNatPow",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0015-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   88.94,
+   77.98,
+   67.57
+  ],
+  "wall_seconds": 1.241,
+  "name": "Hex.RealAlgebraicBench.runHardMul",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0016-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   88.94,
+   77.98,
+   67.57
+  ],
+  "wall_seconds": 0.666,
+  "name": "Hex.RealAlgebraicBench.runHardMul",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0016-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   88.94,
+   77.98,
+   67.57
+  ],
+  "wall_seconds": 0.632,
+  "name": "Hex.RealAlgebraicBench.runHardMul",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0016-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   88.94,
+   77.98,
+   67.57
+  ],
+  "wall_seconds": 1.169,
+  "name": "Hex.RealAlgebraicBench.runHardMul",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0016-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   88.94,
+   77.98,
+   67.57
+  ],
+  "wall_seconds": 3.534,
+  "name": "Hex.RealAlgebraicScaling.runAdd8",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0017-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   88.71,
+   78.12,
+   67.67
+  ],
+  "wall_seconds": 0.697,
+  "name": "Hex.RealAlgebraicScaling.runAdd8",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0017-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   88.71,
+   78.12,
+   67.67
+  ],
+  "wall_seconds": 0.763,
+  "name": "Hex.RealAlgebraicScaling.runAdd8",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0017-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   88.71,
+   78.12,
+   67.67
+  ],
+  "wall_seconds": 3.532,
+  "name": "Hex.RealAlgebraicScaling.runAdd8",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0017-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   88.41,
+   78.23,
+   67.77
+  ],
+  "wall_seconds": 1.175,
+  "name": "Hex.RealAlgebraicScaling.runRational256",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0018-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   88.41,
+   78.23,
+   67.77
+  ],
+  "wall_seconds": 0.589,
+  "name": "Hex.RealAlgebraicScaling.runRational256",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0018-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   88.3,
+   78.38,
+   67.87
+  ],
+  "wall_seconds": 0.596,
+  "name": "Hex.RealAlgebraicScaling.runRational256",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0018-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   88.3,
+   78.38,
+   67.87
+  ],
+  "wall_seconds": 0.597,
+  "name": "Hex.RealAlgebraicScaling.runRational256",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0018-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   88.3,
+   78.38,
+   67.87
+  ],
+  "wall_seconds": 1.576,
+  "name": "Hex.RealAlgebraicScaling.runFloor256",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0019-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   88.3,
+   78.38,
+   67.87
+  ],
+  "wall_seconds": 1.383,
+  "name": "Hex.RealAlgebraicScaling.runFloor256",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0019-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   88.3,
+   78.38,
+   67.87
+  ],
+  "wall_seconds": 1.417,
+  "name": "Hex.RealAlgebraicScaling.runFloor256",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0019-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   88.35,
+   78.55,
+   67.98
+  ],
+  "wall_seconds": 1.611,
+  "name": "Hex.RealAlgebraicScaling.runFloor256",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0019-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   88.35,
+   78.55,
+   67.98
+  ],
+  "wall_seconds": 0.737,
+  "name": "Hex.RealAlgebraicBench.runSqrt",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0020-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   88.35,
+   78.55,
+   67.98
+  ],
+  "wall_seconds": 0.63,
+  "name": "Hex.RealAlgebraicBench.runSqrt",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0020-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   88.35,
+   78.55,
+   67.98
+  ],
+  "wall_seconds": 0.639,
+  "name": "Hex.RealAlgebraicBench.runSqrt",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0020-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "191",
+  "load_start": [
+   88.35,
+   78.55,
+   67.98
+  ],
+  "wall_seconds": 0.751,
+  "name": "Hex.RealAlgebraicBench.runSqrt",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0020-1-baseline"
+ }
+]

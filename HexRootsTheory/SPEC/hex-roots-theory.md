@@ -120,7 +120,8 @@ Mathlib revision this repository pins):
   homotopy argument in Rouché.
 - `Polynomial.cauchyBound` and `Polynomial.IsRoot.norm_lt_cauchyBound`
   (`Mathlib.Analysis.Polynomial.CauchyBound`): cited by the `cauchy`
-  constructor's correctness theorem.
+  constructor's correctness theorem, alongside the Fujiwara bound proved
+  locally.
 - `Polynomial.discr` and `Polynomial.resultant_deriv`
   (`Mathlib.RingTheory.Polynomial.Resultant.Basic`): the polynomial
   discriminant and `resultant(f, f') = ±lc · discr`.
@@ -290,6 +291,19 @@ developments above.
   ```
   including the out-of-bounds case. Its proof consumes the executable
   `taylor_getD` characterization rather than unfolding the in-place folds.
+- `HexRootsTheory/Transport.lean`: the atom checks are invariant under
+  the transports of `AtomCertificate`, so every structural certificate
+  still satisfies the original disjunction:
+  ```lean
+  theorem AtomCertificate.atomWitness :
+      AtomCertificate p s → atomWitness p s
+  ```
+  Negating the variable reflects the square through the origin and changes
+  the sign of the odd Taylor coefficients, while conjugation conjugates every
+  coefficient. Exact Newton-Kantorovich and Pellet quantities depend only on
+  coefficient magnitudes. The soft ball arithmetic truncates centres toward
+  zero, so it commutes with both maps, and the first Graeffe step removes the
+  parity signs.
 - `HexRootsTheory/HasOnlySimpleRoots.lean`:
   for `p ≠ 0`, `Hex.HasOnlySimpleRoots p` is equivalent to separability of
   `(toPolynomial p).map (Int.castRingHom ℚ)`. Connects
@@ -320,11 +334,17 @@ developments above.
   quotient. The `< sep/4` radius bound from item 4 makes the conditional
   `intersects_iff_root_eq` theorem true.
 - `HexRootsTheory/Cauchy.lean`: `Component.cauchy`
-  correctness. The starting closed square contains all of `Polynomial.roots p`
-  by `Polynomial.IsRoot.norm_lt_cauchyBound`: the executable maximum bounds
+  correctness. The starting closed square has half-width
+  `2^{rootBoundExp p}`, the smaller of the Cauchy and Fujiwara exponents, and
+  contains all of `Polynomial.roots p`. For the Cauchy exponent this follows from
+  `Polynomial.IsRoot.norm_lt_cauchyBound`: the executable maximum bounds
   every non-leading coefficient, its ceiling division bounds Mathlib's
   Cauchy bound, and `ceilLog2` rounds that integer bound up to the square's
-  power-of-two half-width. The degree-`n`
+  power-of-two half-width. For the Fujiwara exponent, `norm_lt_of_fujiwara`
+  proves directly that `|aᵢ| ≤ |aₙ|·R^{n−i}` for all `i < n` forces every root
+  below `2R`: at `‖z‖ ≥ 2R` the lower terms sum to at most
+  `(1 − 2^{−n})·|aₙ|·‖z‖ⁿ`. `norm_lt_of_fujiwaraOk` instantiates `R = 2^t`
+  for the executable test `fujiwaraOk p t`. The degree-`n`
   witness holds at the base, doubled, and quadrupled radii because the
   leading-term inequality `|aₙ|·Rⁿ > Σ_{i<n}|aᵢ|·Rⁱ` only improves as
   `R` grows past the Cauchy bound.
@@ -355,9 +375,16 @@ developments above.
 - `HexRootsTheory/Driver.lean` and `HexRootsTheory/Isolate.lean`: driver
   soundness. Retained squares cover every root, output discs are pairwise
   disjoint, and each certificate has its asserted multiplicity count. Thus
-  the general driver's certificate counts sum to the polynomial degree; when
-  `ZPoly.isolateComplexRoots?` successfully extracts only atoms, their distinct semantic roots
-  enumerate the root finset exactly.
+  the general driver's certificate counts sum to the polynomial degree. Both
+  branches of `ZPoly.isolateWith?` establish `Enumerates`: `natDegree` atoms
+  at the driver target with pairwise disjoint discs. The exact branch gets it
+  from the driver theorems; the floating-point-seeded branch gets it from the
+  executable check `Seed.accepts` alone (`Seed.accepts_enumerates`), with no
+  hypothesis on the estimates. Each atom selects one root in its disc, so
+  such a family selects `natDegree` distinct roots and therefore every root
+  (`Enumerates.root_mem`). The results are stated for `ZPoly.isolateWith?`
+  with an arbitrary estimator (`isolateWith?_sound`) and specialised to
+  `ZPoly.isolateComplexRoots?`.
   ```lean
   theorem isolateAll_count (p : ZPoly)
       (h : 0 < p.natDegree) {target strategy result}
@@ -545,6 +572,7 @@ Correspondence theorems (depend on hex-roots data structures):
   HexRootsTheory/Component.lean
   HexRootsTheory/Glue.lean
   HexRootsTheory/Certificate.lean
+  HexRootsTheory/Transport.lean
   HexRootsTheory/Loop.lean
   HexRootsTheory/NKCertify.lean
   HexRootsTheory/NKDriver.lean
@@ -590,7 +618,8 @@ whose semantic roots enumerate the root finset of the polynomial
 exactly, every atom meeting the requested precision. This is the
 end-to-end post-condition of the public API. Totality under the same
 hypotheses is `isolateComplexRoots?_isSome` (the completeness development's
-terminal theorem), packaged for consumers as the none-free
+terminal theorem, through `isolateWith?_exists`: a rejected seeded run falls
+back to the complete exact driver, for every estimator), packaged for consumers as the none-free
 `isolateComplexRoots` wrapper with its characterisation family (`isolateComplexRoots_eq`, `_count`,
 `_roots`, `_prec`, `_disjoint`); the general-multiplicity count
 identity is `isolateAll_count`. Those are independently justified

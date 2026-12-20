@@ -1,0 +1,842 @@
+[
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   418.07,
+   427.31,
+   323.31
+  ],
+  "wall_seconds": 2.952,
+  "name": "Hex.CAD.Bench.kahanCentreLazardQE",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   416.94,
+   426.93,
+   323.74
+  ],
+  "wall_seconds": 1.273,
+  "name": "Hex.CAD.Bench.kahanCentreLazardQE",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   416.94,
+   426.93,
+   323.74
+  ],
+  "wall_seconds": 1.255,
+  "name": "Hex.CAD.Bench.kahanCentreLazardQE",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   416.94,
+   426.93,
+   323.74
+  ],
+  "wall_seconds": 2.689,
+  "name": "Hex.CAD.Bench.kahanCentreLazardQE",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   420.79,
+   427.56,
+   324.5
+  ],
+  "wall_seconds": 2.669,
+  "name": "Hex.CAD.Bench.kahanCentreLazardQE",
+  "block": 2,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-2-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   420.79,
+   427.56,
+   324.5
+  ],
+  "wall_seconds": 1.242,
+  "name": "Hex.CAD.Bench.kahanCentreLazardQE",
+  "block": 2,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-2-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   420.79,
+   427.56,
+   324.5
+  ],
+  "wall_seconds": 1.27,
+  "name": "Hex.CAD.Bench.kahanCentreLazardQE",
+  "block": 3,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-3-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   425.69,
+   428.46,
+   325.35
+  ],
+  "wall_seconds": 2.696,
+  "name": "Hex.CAD.Bench.kahanCentreLazardQE",
+  "block": 3,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-3-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   425.69,
+   428.46,
+   325.35
+  ],
+  "wall_seconds": 3.088,
+  "name": "Hex.CAD.Bench.kahanCentreMcCallumQE",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0001-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   424.84,
+   428.24,
+   325.83
+  ],
+  "wall_seconds": 1.421,
+  "name": "Hex.CAD.Bench.kahanCentreMcCallumQE",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0001-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   424.84,
+   428.24,
+   325.83
+  ],
+  "wall_seconds": 1.422,
+  "name": "Hex.CAD.Bench.kahanCentreMcCallumQE",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0001-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   424.84,
+   428.24,
+   325.83
+  ],
+  "wall_seconds": 3.09,
+  "name": "Hex.CAD.Bench.kahanCentreMcCallumQE",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0001-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   424.37,
+   428.09,
+   326.33
+  ],
+  "wall_seconds": 3.066,
+  "name": "Hex.CAD.Bench.kahanCentreMcCallumQE",
+  "block": 2,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0001-2-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   424.1,
+   427.97,
+   326.84
+  ],
+  "wall_seconds": 1.417,
+  "name": "Hex.CAD.Bench.kahanCentreMcCallumQE",
+  "block": 2,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0001-2-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   424.1,
+   427.97,
+   326.84
+  ],
+  "wall_seconds": 1.416,
+  "name": "Hex.CAD.Bench.kahanCentreMcCallumQE",
+  "block": 3,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0001-3-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   424.1,
+   427.97,
+   326.84
+  ],
+  "wall_seconds": 3.069,
+  "name": "Hex.CAD.Bench.kahanCentreMcCallumQE",
+  "block": 3,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0001-3-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   425.21,
+   428.14,
+   327.44
+  ],
+  "wall_seconds": 0.844,
+  "name": "Hex.CAD.Bench.quadraticRootQE",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0002-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   425.21,
+   428.14,
+   327.44
+  ],
+  "wall_seconds": 0.611,
+  "name": "Hex.CAD.Bench.quadraticRootQE",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0002-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   425.21,
+   428.14,
+   327.44
+  ],
+  "wall_seconds": 0.616,
+  "name": "Hex.CAD.Bench.quadraticRootQE",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0002-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   425.21,
+   428.14,
+   327.44
+  ],
+  "wall_seconds": 0.866,
+  "name": "Hex.CAD.Bench.quadraticRootQE",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0002-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   425.21,
+   428.14,
+   327.44
+  ],
+  "wall_seconds": 0.865,
+  "name": "Hex.CAD.Bench.quadraticRootQE",
+  "block": 2,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0002-2-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   423.35,
+   427.7,
+   327.84
+  ],
+  "wall_seconds": 0.621,
+  "name": "Hex.CAD.Bench.quadraticRootQE",
+  "block": 2,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0002-2-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   423.35,
+   427.7,
+   327.84
+  ],
+  "wall_seconds": 0.623,
+  "name": "Hex.CAD.Bench.quadraticRootQE",
+  "block": 3,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0002-3-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   423.35,
+   427.7,
+   327.84
+  ],
+  "wall_seconds": 0.85,
+  "name": "Hex.CAD.Bench.quadraticRootQE",
+  "block": 3,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0002-3-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   423.35,
+   427.7,
+   327.84
+  ],
+  "wall_seconds": 3.059,
+  "name": "Hex.CAD.Bench.davenportHeintzQE",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0003-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   425.73,
+   428.12,
+   328.51
+  ],
+  "wall_seconds": 1.445,
+  "name": "Hex.CAD.Bench.davenportHeintzQE",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0003-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   425.73,
+   428.12,
+   328.51
+  ],
+  "wall_seconds": 1.446,
+  "name": "Hex.CAD.Bench.davenportHeintzQE",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0003-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   425.73,
+   428.12,
+   328.51
+  ],
+  "wall_seconds": 3.044,
+  "name": "Hex.CAD.Bench.davenportHeintzQE",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0003-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   427.75,
+   428.5,
+   329.17
+  ],
+  "wall_seconds": 3.069,
+  "name": "Hex.CAD.Bench.davenportHeintzQE",
+  "block": 2,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0003-2-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   427.75,
+   428.5,
+   329.17
+  ],
+  "wall_seconds": 1.466,
+  "name": "Hex.CAD.Bench.davenportHeintzQE",
+  "block": 2,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0003-2-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   424.49,
+   427.81,
+   329.48
+  ],
+  "wall_seconds": 1.445,
+  "name": "Hex.CAD.Bench.davenportHeintzQE",
+  "block": 3,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0003-3-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   424.49,
+   427.81,
+   329.48
+  ],
+  "wall_seconds": 3.043,
+  "name": "Hex.CAD.Bench.davenportHeintzQE",
+  "block": 3,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0003-3-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   417.96,
+   426.4,
+   329.55
+  ],
+  "wall_seconds": 0.661,
+  "name": "Hex.CAD.Bench.boundedAboveQE",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0004-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   417.96,
+   426.4,
+   329.55
+  ],
+  "wall_seconds": 0.534,
+  "name": "Hex.CAD.Bench.boundedAboveQE",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0004-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   417.96,
+   426.4,
+   329.55
+  ],
+  "wall_seconds": 0.542,
+  "name": "Hex.CAD.Bench.boundedAboveQE",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0004-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   417.96,
+   426.4,
+   329.55
+  ],
+  "wall_seconds": 0.665,
+  "name": "Hex.CAD.Bench.boundedAboveQE",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0004-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   417.96,
+   426.4,
+   329.55
+  ],
+  "wall_seconds": 0.66,
+  "name": "Hex.CAD.Bench.boundedAboveQE",
+  "block": 2,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0004-2-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   417.96,
+   426.4,
+   329.55
+  ],
+  "wall_seconds": 0.544,
+  "name": "Hex.CAD.Bench.boundedAboveQE",
+  "block": 2,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0004-2-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   417.96,
+   426.4,
+   329.55
+  ],
+  "wall_seconds": 0.544,
+  "name": "Hex.CAD.Bench.boundedAboveQE",
+  "block": 3,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0004-3-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   417.96,
+   426.4,
+   329.55
+  ],
+  "wall_seconds": 0.661,
+  "name": "Hex.CAD.Bench.boundedAboveQE",
+  "block": 3,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0004-3-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   418.29,
+   426.33,
+   330.05
+  ],
+  "wall_seconds": 3.776,
+  "name": "Hex.CAD.Bench.kahanCentreQE",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0005-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   418.29,
+   426.33,
+   330.05
+  ],
+  "wall_seconds": 1.69,
+  "name": "Hex.CAD.Bench.kahanCentreQE",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0005-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   419.3,
+   426.41,
+   330.59
+  ],
+  "wall_seconds": 1.71,
+  "name": "Hex.CAD.Bench.kahanCentreQE",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0005-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   419.3,
+   426.41,
+   330.59
+  ],
+  "wall_seconds": 3.75,
+  "name": "Hex.CAD.Bench.kahanCentreQE",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0005-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   417.12,
+   425.84,
+   330.92
+  ],
+  "wall_seconds": 3.749,
+  "name": "Hex.CAD.Bench.kahanCentreQE",
+  "block": 2,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0005-2-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   417.12,
+   425.84,
+   330.92
+  ],
+  "wall_seconds": 1.696,
+  "name": "Hex.CAD.Bench.kahanCentreQE",
+  "block": 2,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0005-2-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   417.11,
+   425.69,
+   331.38
+  ],
+  "wall_seconds": 1.699,
+  "name": "Hex.CAD.Bench.kahanCentreQE",
+  "block": 3,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0005-3-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   417.11,
+   425.69,
+   331.38
+  ],
+  "wall_seconds": 3.751,
+  "name": "Hex.CAD.Bench.kahanCentreQE",
+  "block": 3,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0005-3-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   417.74,
+   425.68,
+   331.89
+  ],
+  "wall_seconds": 0.84,
+  "name": "Hex.CAD.Bench.circleParabolaQE",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0006-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   417.74,
+   425.68,
+   331.89
+  ],
+  "wall_seconds": 0.62,
+  "name": "Hex.CAD.Bench.circleParabolaQE",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0006-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   417.74,
+   425.68,
+   331.89
+  ],
+  "wall_seconds": 0.615,
+  "name": "Hex.CAD.Bench.circleParabolaQE",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0006-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   417.74,
+   425.68,
+   331.89
+  ],
+  "wall_seconds": 0.843,
+  "name": "Hex.CAD.Bench.circleParabolaQE",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0006-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   417.52,
+   425.5,
+   332.33
+  ],
+  "wall_seconds": 0.839,
+  "name": "Hex.CAD.Bench.circleParabolaQE",
+  "block": 2,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0006-2-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   417.52,
+   425.5,
+   332.33
+  ],
+  "wall_seconds": 0.617,
+  "name": "Hex.CAD.Bench.circleParabolaQE",
+  "block": 2,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0006-2-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   417.52,
+   425.5,
+   332.33
+  ],
+  "wall_seconds": 0.624,
+  "name": "Hex.CAD.Bench.circleParabolaQE",
+  "block": 3,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0006-3-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   417.52,
+   425.5,
+   332.33
+  ],
+  "wall_seconds": 0.829,
+  "name": "Hex.CAD.Bench.circleParabolaQE",
+  "block": 3,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0006-3-baseline"
+ }
+]

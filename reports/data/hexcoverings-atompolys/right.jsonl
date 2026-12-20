@@ -1,0 +1,12 @@
+{"order":"AB","arm":"A","round":1,"cpu":109,"file":"R256.lean","exit":0,"wall_s":3.113,"type_checking":"25.2ms","load_before":"54.99 53.93 53.76","load_after":"54.99 53.93 53.76"}
+{"order":"AB","arm":"A","round":1,"cpu":109,"file":"R1024.lean","exit":0,"wall_s":3.212,"type_checking":"116ms","load_before":"54.99 53.93 53.76","load_after":"54.35 53.81 53.73"}
+{"order":"AB","arm":"A","round":1,"cpu":109,"file":"R2048.lean","exit":0,"wall_s":3.393,"type_checking":"276ms","load_before":"54.35 53.81 53.73","load_after":"53.60 53.66 53.68"}
+{"order":"AB","arm":"B","round":2,"cpu":109,"file":"R256.lean","exit":0,"wall_s":3.863,"type_checking":"16.9ms","load_before":"53.60 53.66 53.68","load_after":"53.95 53.74 53.70"}
+{"order":"AB","arm":"B","round":2,"cpu":109,"file":"R1024.lean","exit":0,"wall_s":3.98,"type_checking":"77.5ms","load_before":"53.95 53.74 53.70","load_after":"53.95 53.74 53.70"}
+{"order":"AB","arm":"B","round":2,"cpu":109,"file":"R2048.lean","exit":0,"wall_s":4.092,"type_checking":"193ms","load_before":"53.95 53.74 53.70","load_after":"55.32 54.02 53.80"}
+{"order":"BA","arm":"B","round":1,"cpu":115,"file":"R256.lean","exit":0,"wall_s":3.93,"type_checking":"17.4ms","load_before":"55.32 54.02 53.80","load_after":"58.58 54.72 54.02"}
+{"order":"BA","arm":"B","round":1,"cpu":115,"file":"R1024.lean","exit":0,"wall_s":4.105,"type_checking":"74.8ms","load_before":"58.58 54.72 54.02","load_after":"59.89 55.06 54.14"}
+{"order":"BA","arm":"B","round":1,"cpu":115,"file":"R2048.lean","exit":0,"wall_s":4.089,"type_checking":"169ms","load_before":"59.89 55.06 54.14","load_after":"61.42 55.45 54.27"}
+{"order":"BA","arm":"A","round":2,"cpu":115,"file":"R256.lean","exit":0,"wall_s":3.142,"type_checking":"25.6ms","load_before":"61.42 55.45 54.27","load_after":"61.42 55.45 54.27"}
+{"order":"BA","arm":"A","round":2,"cpu":115,"file":"R1024.lean","exit":0,"wall_s":3.288,"type_checking":"131ms","load_before":"61.42 55.45 54.27","load_after":"63.15 55.91 54.42"}
+{"order":"BA","arm":"A","round":2,"cpu":115,"file":"R2048.lean","exit":0,"wall_s":3.481,"type_checking":"289ms","load_before":"63.15 55.91 54.42","load_after":"63.94 56.20 54.52"}

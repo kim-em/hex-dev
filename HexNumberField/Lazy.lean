@@ -74,6 +74,27 @@ def mulSubstitute (q : ZPoly) : DensePoly ZPoly :=
 def mulEliminant (p q : ZPoly) : ZPoly :=
   DensePoly.resultant p.liftOuter q.mulSubstitute
 
+/-- `addEliminant`, running `tick` through the Brown run, coefficient products and coefficient
+divisions of `DensePoly.resultantM`. -/
+@[expose]
+def addEliminantM {m : Type → Type} [Monad m] (tick : m Unit) (p q : ZPoly) : m ZPoly :=
+  let y : DensePoly ZPoly := DensePoly.monomial 1 1
+  let t : DensePoly ZPoly := DensePoly.C ZPoly.X
+  DensePoly.resultantM tick p.liftOuter (DensePoly.compose q.liftOuter (t - y))
+
+theorem addEliminantM_id (p q : ZPoly) :
+    Id.run (addEliminantM (pure ()) p q) = addEliminant p q := by
+  simp only [addEliminantM, addEliminant, DensePoly.resultantM_id]
+
+/-- `mulEliminant`, running `tick` as `addEliminantM` does. -/
+@[expose]
+def mulEliminantM {m : Type → Type} [Monad m] (tick : m Unit) (p q : ZPoly) : m ZPoly :=
+  DensePoly.resultantM tick p.liftOuter q.mulSubstitute
+
+theorem mulEliminantM_id (p q : ZPoly) :
+    Id.run (mulEliminantM (pure ()) p q) = mulEliminant p q := by
+  simp only [mulEliminantM, mulEliminant, DensePoly.resultantM_id]
+
 /-- Remove the largest power of `X` dividing an integer polynomial. -/
 @[expose]
 def removeX (p : ZPoly) : ZPoly :=
@@ -190,6 +211,14 @@ def isolateAt? (p : ZPoly) (ball : DyadicComplexBall) (prec : Int) :
       iso.toRefined?
     else none
 
+/-- A square-free core of positive degree has only simple roots: the decomposition's
+square-free part is square-free over `Rat[x]`. -/
+theorem _root_.Hex.ZPoly.squareFreeCore_simple (raw : ZPoly)
+    (h : 0 < (ZPoly.squareFreeCore raw).natDegree) :
+    HasOnlySimpleRoots (ZPoly.squareFreeCore raw) :=
+  ZPoly.primitiveSquareFreeDecomposition_squareFreeCore raw fun h0 => by
+    simp [ZPoly.squareFreeCore, h0] at h
+
 /-- Select the enclosed root directly when possible. Otherwise run the
 consumer while the global producer's certified isolations are available.
 Callers prove the consumers agree using `withEliminant?_eq`. -/
@@ -208,7 +237,8 @@ def withEliminant? {α : Type} (raw : ZPoly)
   if hprim : ZPoly.content p = 1 then
     if hpos : 0 < p.leadingCoeff then
       if hdegree : 0 < p.natDegree then
-        if hsimple : HasOnlySimpleRoots p then do
+        have hsimple : HasOnlySimpleRoots p := ZPoly.squareFreeCore_simple raw hdegree
+        do
           let ball ← ballAt (separationDepth p : Int)
           match isolateAt? p ball (separationDepth p : Int) with
           | some matching =>
@@ -231,7 +261,6 @@ def withEliminant? {α : Type} (raw : ZPoly)
                           rep := matching, rep_mk := rfl }
                       finish a isolations refined hisolate hrefine
                   | _ => none
-        else none
       else none
     else none
   else none
@@ -297,7 +326,8 @@ theorem ofEliminant?_eq (raw : ZPoly)
   cases hball : ballAt (separationDepth (ZPoly.squareFreeCore raw) : Int)
     <;> simp only [Option.bind_none, Option.bind_some]
   repeat' first | split | rfl
-  all_goals simp_all only [Option.bind_none, Option.bind_some]
+  all_goals simp_all only [Option.bind_none, Option.bind_some, ZPoly.squareFreeCore_simple,
+    not_true_eq_false]
 
 -- Reducing the checked bind exposes the RefinedIsolation subtype projections.
 set_option backward.isDefEq.respectTransparency false in
@@ -321,7 +351,8 @@ theorem withEliminant?_eq {α : Type} (raw : ZPoly)
   cases hball : ballAt (separationDepth (ZPoly.squareFreeCore raw) : Int)
     <;> simp only [Option.bind_none, Option.bind_some]
   repeat' first | split | rfl
-  all_goals simp_all only [Option.bind_none, Option.bind_some]
+  all_goals simp_all only [Option.bind_none, Option.bind_some, ZPoly.squareFreeCore_simple,
+    not_true_eq_false]
 
 /-- Canonicalize a selected eliminant root, reusing its producer run for a
 factor equal to the whole enclosing polynomial. -/

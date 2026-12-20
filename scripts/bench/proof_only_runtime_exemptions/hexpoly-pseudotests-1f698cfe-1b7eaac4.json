@@ -1,0 +1,6 @@
+{
+  "path": "HexPoly/PseudoTests.lean",
+  "baseline_blob": "1f698cfe08cc7d5ff3e277e66ecb9c93607bdb3c",
+  "current_blob": "1b7eaac48dcdbdf921f5100ab9503b02a1353274",
+  "reason": "Adds kernel probes for DensePoly.beqCoeffs on polynomials of different sizes. This verification-only module is absent from the computational umbrella and is not called by the measured integer-factorization service."
+}

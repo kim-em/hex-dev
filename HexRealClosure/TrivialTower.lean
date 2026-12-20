@@ -11,6 +11,18 @@ public import HexRealAlgebraic.Roots
 
 public section
 
+/-!
+# Converting rational algebraic towers to `RealAlgebraicNumber`
+
+A `Trivial.Map parent` converts the values of a tower context to the real-algebraic backend's
+`RealAlgebraicNumber`. `Map.rational` handles the rational base, and `Map.adjoin`, `Map.extend` and
+`Map.ofSuffix` extend it along root adjunctions, finding each selected root in the backend with
+`Map.canonical?` / `Map.canonical`, which test endpoints and derivative signs with `Map.matches`.
+`Map.root`, `Map.entry`, `Map.output` and `Map.roots` convert tower roots and root sets, and
+`Map.compare` / `Map.compareRoots` compare through the backend. These maps support agreement
+theorems and differential checks against the backend.
+-/
+
 namespace Hex.RealClosure.Trivial
 
 variable {registry : BaseContext.Registry} {parent : Tower.Context registry}

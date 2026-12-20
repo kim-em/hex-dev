@@ -1,0 +1,9 @@
+Hex.RealClosure.Bench.runAssembly    [fixed] repeats=1
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=837c764-dirty, 2026-12-16T08:48:34Z, host=shared-build-host
+  repeat 0  328.382 µs  (×2^10, total 336.263 ms)
+  median: 328.382 µs    min: 328.382 µs    max: 328.382 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 92_376 kB (across 1 ok repeat(s))
+exported to /work/w22n-sort/reports/bench-results/real-closure-merge-sort/runAssembly-5-After.json

@@ -16,6 +16,18 @@ import all HexSignDet.Codec.Json
 
 public section
 
+/-!
+# Reconstructing tower contexts from serialized root frames
+
+`Context.readDescriptor` decodes a root descriptor's fields and evidence graph over a tower context
+and accepts it only through the shared descriptor checker (`Context.readDescriptor_data` gives the
+roundtrip). `Context.readFrame` rebuilds one root level as a `RestoredRoot`, requiring the
+re-encoded frame to equal the input (`RestoredRoot.frame_data`). `Catalog.readFrames` and
+`Catalog.reconstruct` rebuild a whole tower from a `Signature`, reusing catalog entries and reading
+the missing levels from their frames, and `Catalog.restoreElement` / `restorePolynomial` decode a
+`Serialized` value in the reconstructed context, with `_signature` and `_write` theorems.
+-/
+
 namespace Hex.RealClosure.Tower
 open SignDet
 open SignDet.Codec (Json)

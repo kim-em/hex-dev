@@ -1,0 +1,32 @@
+== head-check-candidate (18d93fa52ae693787c76d31b5526de135e6dd17dcd6ef2ed72117c33b4fce3ef)
+	linux-vdso.so.1
+	libc.so.6 => /lib64/libc.so.6
+	/lib64/ld-linux-x86-64.so.2
+	libpthread.so.0 => /lib64/libpthread.so.0
+	libdl.so.2 => /lib64/libdl.so.2
+	librt.so.1 => /lib64/librt.so.1
+	libm.so.6 => /lib64/libm.so.6
+== head-check-deps (760d58c532958f0514392cc8c717facd4214011b14dcdd21c6065a85e339c62c)
+	linux-vdso.so.1
+	libc.so.6 => /lib64/libc.so.6
+	/lib64/ld-linux-x86-64.so.2
+	libpthread.so.0 => /lib64/libpthread.so.0
+	libdl.so.2 => /lib64/libdl.so.2
+	librt.so.1 => /lib64/librt.so.1
+	libm.so.6 => /lib64/libm.so.6
+== head-check-lean (5feb4d6156cadf27db79aeb8eef0cee5b59d4ebc97d3c1d7bf16103987141ab9)
+	linux-vdso.so.1
+	libc.so.6 => /lib64/libc.so.6
+	/lib64/ld-linux-x86-64.so.2
+	libpthread.so.0 => /lib64/libpthread.so.0
+	libdl.so.2 => /lib64/libdl.so.2
+	librt.so.1 => /lib64/librt.so.1
+	libm.so.6 => /lib64/libm.so.6
+== head-check-head (b588f080a7b4869056d6a3f37bcadff085534e316962ec34e160f351e6286a5e)
+	linux-vdso.so.1
+	libc.so.6 => /lib64/libc.so.6
+	/lib64/ld-linux-x86-64.so.2
+	libpthread.so.0 => /lib64/libpthread.so.0
+	libdl.so.2 => /lib64/libdl.so.2
+	librt.so.1 => /lib64/librt.so.1
+	libm.so.6 => /lib64/libm.so.6

@@ -1,0 +1,12 @@
+{"seconds": 248.34, "exit": 0, "cpu": 3, "load": 118.22, "errors": [], "goal": "nra_u4_unbounded.lean", "trial": 0, "arm": "A"}
+{"seconds": 220.65, "exit": 0, "cpu": 45, "load": 116.51, "errors": [], "goal": "nra_u4_unbounded.lean", "trial": 0, "arm": "B"}
+{"seconds": 30.08, "exit": 0, "cpu": 16, "load": 92.67, "errors": [], "goal": "nra_tests_main.lean", "trial": 0, "arm": "A"}
+{"seconds": 27.75, "exit": 0, "cpu": 9, "load": 105.65, "errors": [], "goal": "nra_tests_main.lean", "trial": 0, "arm": "B"}
+{"seconds": 79.24, "exit": 0, "cpu": 28, "load": 108.0, "errors": [], "goal": "nra_u4_unbounded.lean", "trial": 1, "arm": "B"}
+{"seconds": 84.15, "exit": 0, "cpu": 55, "load": 112.29, "errors": [], "goal": "nra_u4_unbounded.lean", "trial": 1, "arm": "A"}
+{"seconds": 25.33, "exit": 0, "cpu": 5, "load": 91.74, "errors": [], "goal": "nra_tests_main.lean", "trial": 1, "arm": "B"}
+{"seconds": 24.46, "exit": 0, "cpu": 4, "load": 94.81, "errors": [], "goal": "nra_tests_main.lean", "trial": 1, "arm": "A"}
+{"seconds": 74.21, "exit": 0, "cpu": 43, "load": 99.55, "errors": [], "goal": "nra_u4_unbounded.lean", "trial": 2, "arm": "A"}
+{"seconds": 73.65, "exit": 0, "cpu": 37, "load": 86.6, "errors": [], "goal": "nra_u4_unbounded.lean", "trial": 2, "arm": "B"}
+{"seconds": 24.38, "exit": 0, "cpu": 3, "load": 85.53, "errors": [], "goal": "nra_tests_main.lean", "trial": 2, "arm": "A"}
+{"seconds": 23.94, "exit": 0, "cpu": 2, "load": 77.28, "errors": [], "goal": "nra_tests_main.lean", "trial": 2, "arm": "B"}

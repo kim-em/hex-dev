@@ -1,0 +1,6 @@
+{"id": "wrap:sqrt2_lt", "source": "wrap", "statement": ": ∀ _x : ℝ, √2 < 1.4143", "opens": ["Real"]}
+{"id": "wrap:gold_lt_two", "source": "wrap", "statement": ": ∀ _x : ℝ, (1 + √5) / 2 < 2", "opens": ["Real"]}
+{"id": "wrap:sqrt10", "source": "wrap", "statement": ": ∀ _x : ℝ, √2 + √3 < √10", "opens": ["Real"]}
+{"id": "wrap:pi_gt_d4", "source": "wrap", "statement": ": ∀ _x : ℝ, 3.1415 < π", "opens": ["Real"]}
+{"id": "wrap:sqrt_pi", "source": "wrap", "statement": ": ∀ _x : ℝ, √2 + √3 < π", "opens": ["Real"]}
+{"id": "wrap:gold_sq", "source": "wrap", "statement": ": ∀ _x : ℝ, ((1 + √5) / 2) ^ 2 = (1 + √5) / 2 + 1", "opens": ["Real"]}

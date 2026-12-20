@@ -346,9 +346,9 @@ variable [BEq R] [LawfulBEq R]
   by_cases h : m = Mono.unit i
   · subst m
     simp
-  · have h' : monoEquiv (Mono.unit i) ≠ monoEquiv m := by
+  · have h' : monoEquiv m ≠ monoEquiv (Mono.unit i) := by
       intro heq
-      exact h (monoEquiv.injective heq).symm
+      exact h (monoEquiv.injective heq)
     rw [ite_eq_right h, ite_eq_right h']
 
 /-- Forward conversion preserves the multiplicative identity. -/
@@ -685,7 +685,7 @@ construction. -/
 `R`-algebras. -/
 noncomputable def algEquiv [CommSemiring R] [DecidableEq R] :
     MvPoly n R cmp ≃ₐ[R] MvPolynomial (Fin n) R :=
-  AlgEquiv.ofRingEquiv (f := equiv) fun r => by
+  AlgEquiv.ofCommutes equiv fun r => by
     rw [algebraMap_apply, MvPolynomial.algebraMap_eq,
       equiv_apply, toMvPolynomial_C]
 

@@ -4,14 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-module
-
-public import HexRCF.RealCoefficients
-public import HexSturm.Basic
-public import HexRealAlgebraicTheory.Complex
-public import Lean.Elab.Command
-
-public section
+import HexRealCoefficients.Basic
+import HexSturm.Basic
+import HexRealAlgebraicTheory.Complex
+import Lean.Elab.Command
 
 /-! Exact source-schema equivalences and original divisor retention. -/
 
@@ -20,11 +16,11 @@ open Hex.RCF.RealCoefficients
 
 namespace Hex.RCF.RealCoefficientsConformance
 
-def cubic : Hex.RealAlgebraicNumber :=
+private def cubic : Hex.RealAlgebraicNumber :=
   (Hex.RealAlgebraicNumber.ofAlgebraic?
     (Hex.ZPoly.rootNear #p[-1, -1, 0, 1] 1.3)).getD 0
 
-def fieldCoefficient : Hex.RealAlgebraicNumber :=
+private def fieldCoefficient : Hex.RealAlgebraicNumber :=
   Coefficients.ofField cubic (cubic.toAlgebraic.toQAdjoin ^ 2 - 1)
 
 private abbrev plasticPolynomial : Hex.ZPoly :=
@@ -69,10 +65,13 @@ private theorem plasticReal : plasticAlgebraic.isReal = true := by
 private abbrev plasticCoefficient : Hex.RealAlgebraicNumber :=
   Hex.RealAlgebraicNumber.ofAlgebraic plasticAlgebraic plasticReal
 
+private theorem toAlgebraic_ofAlgebraic (a : Hex.AlgebraicNumber) (h : a.isReal = true) :
+    (Hex.RealAlgebraicNumber.ofAlgebraic a h).toAlgebraic = a := rfl
+
 private theorem plasticCoefficient_eq_selected :
-    plasticCoefficient = plasticSelected := by
-  apply Hex.RealAlgebraicNumber.ext
-  exact plasticNear
+    plasticCoefficient = plasticSelected :=
+  -- Keep the kernel from unfolding `rootNear` when comparing coordinates.
+  Hex.RealAlgebraicNumber.ext ((toAlgebraic_ofAlgebraic _ _).trans plasticNear)
 
 private theorem plasticPositive : ∀ x : ℝ,
     x + plasticSelected.toReal > x := by
@@ -118,6 +117,14 @@ private def repeatedAtom : RealFormula.QF 1 :=
 /-- info: 'Hex.RCF.RealCoefficients.Specialize.product_ne_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Specialize.product_ne_zero
+
+/-- Source preparation refuses `source` for a zero divisor, as a terminal error. -/
+private meta def zeroRefused (source : Expr) : MetaM Unit := do
+  let refused ← try
+      let _ ← Reify.prepare source
+      pure false
+    catch e => pure (((← e.toMessageData.toString).splitOn "original closed divisor is zero").length > 1)
+  unless refused do throwError "zero divisor accepted in {source}"
 
 private meta def prepared (source : Expr) (guards : Nat) : MetaM Reify.Source := do
   let result ← match ← Reify.prepare source with
@@ -231,8 +238,52 @@ run_meta do
   let exponential := q(Real.exp (@OfNat.ofNat ℝ 1 ⟨Real.pi⟩))
   unsupported q(∀ x : ℝ, x + $exponential = x)
 
+/-- Whether `x` stops at `maxHeartbeats` (here 1000 units), rather than
+finishing or returning a structured decline. -/
+private meta def stopsAtHeartbeats (x : MetaM Unit) : MetaM Bool :=
+  tryCatchRuntimeEx
+    (do
+      withTheReader Core.Context (fun ctx => { ctx with maxHeartbeats := 1000 * 1000 }) <|
+        withCurrHeartbeats x
+      pure false)
+    fun ex => if ex.isMaxHeartbeat then pure true else throw ex
+
+-- Repeated squaring shared as a DAG: 60 distinct products, an unshared tree
+-- of `2 ^ 61 - 1`. Source scans visit each distinct subterm once. The ring
+-- reifier walks the unshared tree polling `Core.checkSystem`, so preparation
+-- stops at `maxHeartbeats`; compiled evaluation of the closed coefficient is
+-- uninterruptible, so its node guard declines it first.
 run_meta do
-  for dimension in [Hex.Reflect.BudgetDimension.sourceNodes, .proofNodes, .exponent] do
+  let mut c : Q(ℝ) := q((1 : ℝ) + 1)
+  for _ in [0:60] do
+    c := q($c * $c)
+  unless ← stopsAtHeartbeats (discard <| Reify.prepare q(∀ x : ℝ, x + $c > 0)) do
+    throwError "closed DAG scalar did not stop at maxHeartbeats"
+  match ← ((Coefficients.interpret c (fun _ => pure none)).run
+      { config := {}, budget := .ofBudget Hex.Reflect.Budget.default }).run with
+  | .error (.exceeded name ..) =>
+    unless name == EvalGuard.nodesName do throwError "closed DAG: wrong guard {name}"
+  | _ => throwError "closed DAG coefficient was not declined by its node guard"
+  -- Under a rational cast the DAG reaches scalar normalization, whose size
+  -- bound a zeroth power resets at every level, so only the walk's
+  -- heartbeat polls stop it.
+  let mut r : Q(ℚ) := q((1 : ℚ) + 1)
+  for _ in [0:60] do
+    r := q(($r * $r) ^ 0)
+  unless ← stopsAtHeartbeats
+      (discard <| Reify.prepare q(∀ x : ℝ, x + (($r : ℚ) : ℝ) > 0)) do
+    throwError "rational cast DAG did not stop at maxHeartbeats"
+  withLocalDeclD `x q(ℝ) fun x => do
+    let x : Q(ℝ) := x
+    let mut s : Q(ℝ) := q($x + Real.sqrt 2)
+    for _ in [0:60] do
+      s := q($s * $s)
+    let goal ← mkForallFVars #[x] q($s > 0)
+    unless ← stopsAtHeartbeats (discard <| Reify.prepare goal) do
+      throwError "open DAG source did not stop at maxHeartbeats"
+
+run_meta do
+  for dimension in [Hex.Reflect.BudgetDimension.coefficientBits] do
     let result ← Reify.prepare q(∀ x : ℝ, x ^ 2 + Real.pi ^ 3 > 0)
       { ring := { budget := Hex.Reflect.Budget.default.set dimension 0 } }
     match result with
@@ -244,10 +295,10 @@ run_meta do
     | .ok _ => throwError "budget ignored"
 
 run_meta do
-  let .error (.formulaBudget _ _) ← Reify.prepare
+  let .error (.exceeded name _ _ _) ← Reify.prepare
       q(∀ x : ℝ, x > Real.pi ∨ x ≤ Real.pi) { formulaNodes := 1 }
-    | throwError "formula expansion budget ignored"
-  pure ()
+    | throwError "formula-node guard ignored"
+  unless name == Reify.formulaNodesName do throwError "wrong limit: {name}"
 
 /-- Quote an actual ordinary-kernel witness to the generated schema. -/
 local elab "source_schema% " proposition:term : term => do
@@ -336,7 +387,12 @@ run_meta do
       let _ ← prepared q(∀ x : ℝ, x + $a > x) 0
       pure ()
   let _ ← prepared q(∀ x : ℝ, x * (0 * Real.sqrt (1 / 0)) = 0) 1
-  unsupported q(∀ x : ℝ, x + (2 : ℝ) ^ (1 / (3 + 0 / 0) : ℝ) > x)
+  -- A zero divisor that would make its syntax declined is refused instead.
+  zeroRefused q(∀ x : ℝ, x + (2 : ℝ) ^ (1 / (3 + 0 / 0) : ℝ) > x)
+  zeroRefused q(∀ x ∈ Set.Ioc ((1 : ℝ) / 0) 1, x ≤ 1)
+  -- `(0 : ℝ)⁻¹` beside a symbolic coefficient: normalization would read it as `1 / 0`.
+  zeroRefused q(∀ x : ℝ, x ^ 2 + Real.pi + (0 : ℝ)⁻¹ ≥ 0)
+  zeroRefused q(∀ x : ℝ, x ^ 2 + Real.sqrt 2 + (0 : ℝ)⁻¹ ≥ 0)
   unsupported q(∀ x : ℝ, x + Real.sqrt x = 0)
   unsupported q(∀ x : ℝ, x ^ (1 / 3 : ℝ) = 0)
   unsupported q(∀ x : ℝ, (2 : ℝ) ^ x = 0)
@@ -425,23 +481,25 @@ run_meta do
       (fun _ => pure none)).run
     { config := {}, budget := .ofBudget Hex.Reflect.Budget.default }).run
     | throwError "unproved nonnegative base did not decline"
-  for (source, dimension, limit) in #[
-      (q((2 : ℝ) ^ (1 / 3 : ℝ)), Hex.Reflect.BudgetDimension.exponent, 2),
-      (q(Real.sqrt 2), .exponent, 1), (q(Real.sqrt 2), .proofNodes, 0),
-      (q(Real.sqrt 2), .sourceNodes, 0)] do
-    let .error (.budget b) ← ((Coefficients.interpret source nonnegative).run
-      { config := {}, budget := .ofBudget (Hex.Reflect.Budget.default.set dimension limit) }).run
-      | throwError "coefficient interpretation ignored its budget"
-    unless b.dimension == dimension do throwError "wrong coefficient budget dimension"
+  let .error (.budget b) ← ((Coefficients.interpret q(Real.sqrt 2) nonnegative).run
+    { config := {},
+      budget := .ofBudget (Hex.Reflect.Budget.default.set .coefficientBits 0) }).run
+    | throwError "coefficient interpretation ignored its budget"
+  unless b.dimension == .coefficientBits do throwError "wrong coefficient budget dimension"
+  for source in [q((2 : ℝ) ^ (1 / 65 : ℝ)), q((2 : ℝ) ^ (65 : ℕ))] do
+    let .error (.exceeded name ..) ← ((Coefficients.interpret source nonnegative).run
+      { config := {}, budget := .ofBudget Hex.Reflect.Budget.default }).run
+      | throwError "coefficient interpretation ignored its exponent guard"
+    unless name == EvalGuard.exponentName do throwError "wrong coefficient guard {name}"
 
 /-- info: 'Hex.RCF.RealCoefficients.Coefficients.ofField_toReal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Coefficients.ofField_toReal
 
 private def xPoly : Hex.DensePoly Rat := Hex.DensePoly.ofCoeffs #[0, 1]
-def xSquare : Hex.DensePoly Rat := xPoly * xPoly
+private def xSquare : Hex.DensePoly Rat := xPoly * xPoly
 
-def radical : RadicalCert Rat Nat :=
+private def radical : RadicalCert Rat Nat :=
   { context := 7, core := xPoly, quotient := xPoly,
     cofactor := 1, exponent := 0 }
 

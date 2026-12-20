@@ -5,8 +5,8 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexRCF.RealCoefficients
-public meta import HexRCF.RealCoefficients
+public import HexRealCoefficients.Basic
+public meta import HexRealCoefficients.Basic
 
 namespace Hex.RCF.ProductionProgressTests
 
@@ -167,7 +167,7 @@ end Hex.RCF.ProductionProgressTests
 /-- info: 'Hex.RCF.RealCoefficients.FieldBuild.Result.exists_decision' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RCF.RealCoefficients.FieldBuild.Result.exists_decision
-/-- info: 'Hex.RCF.RealCoefficients.doubling_cofinal' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RCF.RealCoefficients.doubling_cofinal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RCF.RealCoefficients.doubling_cofinal
 /-- info: 'Hex.RealFormula.QF.evalSigns_congr' depends on axioms: [propext, Classical.choice, Quot.sound] -/

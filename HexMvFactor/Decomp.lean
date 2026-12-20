@@ -70,7 +70,8 @@ variable {n : Nat} {cmp : Mono n → Mono n → Ordering}
       entries.all (fun other => decide (entry.factor ≠ other.factor)) &&
         distinctFactors entries
 
-/-- Replay all five decomposition conditions from the SPEC. -/
+/-- Replay a decomposition: its product is `f`, every factor has canonical
+shape, and the factors are pairwise distinct. -/
 @[reducible] def checkDecomp (f : MvPoly n Int cmp)
     (D : Decomp n cmp) : Bool :=
   (D.product == f) &&
@@ -334,13 +335,11 @@ theorem structural_checks {f : MvPoly n Int cmp} {D : Decomp n cmp}
           have hmem : (m, coefficient) ∈ f.termsList := by
             rw [hterms]
             exact List.mem_cons_self
-          unfold MvPoly.termsList at hmem
-          have hget :=
-            Std.ExtTreeMap.mem_toList_iff_getElem?_eq_some.mp hmem
+          have hget := MvPoly.mem_termsList_iff.mp hmem
           have hc : coefficient ≠ 0 := by
             intro hc
             subst coefficient
-            exact f.nonzeroInternal m hget
+            exact MvPoly.coeff?_ne_zero f m hget
           have hf : f = monomial m coefficient := by
             apply termsList_inj
             rw [hterms, termsList_monomial, ite_eq_right hc]

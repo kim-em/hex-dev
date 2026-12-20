@@ -52,8 +52,9 @@ theorem Descriptor.fullOrder_strict {context : Ctx}
 
 include hz h1 ha hs hm hnat hsign in
 /-- The actual shared-table extraction succeeds on distinct count-one full
-rows. Mathematical strict totality discharges every insertion guard. The
-public producer theorem separately derives these finite table premises. -/
+rows. Mathematical strict totality discharges every comparison guard of the
+Thom merge sort. The public producer theorem separately derives these finite
+table premises. -/
 theorem Descriptor.rootsFromTable_success {context : Ctx}
     (raw : RawDescriptor E Ctx) (t : Replay E Ctx)
     (hp : 0 < raw.head.natDegree) (hctx : raw.context = context)
@@ -62,35 +63,25 @@ theorem Descriptor.rootsFromTable_success {context : Ctx}
     (hrows : ∀ row ∈ rows, row ∈ (t.table hc).rows.toList)
     (hones : ∀ row ∈ rows, row.2 = 1) (hnd : (rows.map Prod.fst).Nodup) :
     ∃ out, rootsFromTable raw t hp hctx hc rows hrows = .ok out := by
-  induction rows with
-  | nil => exact ⟨[], rootsFromTable_nil raw t hp hctx hc hrows⟩
-  | cons row rows ih =>
-    have hone := hones row (by simp)
-    have hdistinct := List.nodup_cons.mp (by simpa only [List.map_cons] using hnd)
-    let tailMember := fun r hr => hrows r (List.mem_cons_of_mem _ hr)
-    obtain ⟨rest, hr⟩ := ih tailMember
-      (fun r hr => hones r (List.mem_cons_of_mem _ hr)) hdistinct.2
-    let d := ofFullRow raw t hp hctx hc row (hrows row (by simp)) hone
-    have hdraw : d.raw = raw.full row.1 := ofFullRow_raw _ _ _ _ _ _ _ _
-    have hrest := (rootsFromTable_eq raw t hp hctx hc rows tailMember).symm.trans hr
-    have hperm := rootsFrom_perm sign context raw t hrest
-    have hstrict : ∀ e ∈ rest, d.fullOrder e = some .lt ∨ d.fullOrder e = some .gt := by
-      intro e he
-      obtain ⟨word, hraw⟩ := rootsFrom_raw sign context raw t hrest e he
-      apply d.fullOrder_strict f hz h1 ha hs hm hnat hsign e
-      · rw [hdraw, hraw]; rfl
-      · rw [hdraw]; rfl
-      · rw [hraw]; rfl
-      · intro heq
-        apply hdistinct.1
-        have hmem : e.raw.signs ∈ rows.map Prod.fst :=
-          hperm.mem_iff.mp (List.mem_map.mpr ⟨e, he, rfl⟩)
-        simpa only [← heq, hdraw, RawDescriptor.full] using hmem
-    obtain ⟨out, hout⟩ := Thom.insert_success d rest hstrict
-    refine ⟨out, ?_⟩
-    rw [rootsFromTable_cons raw t hp hctx hc row rows hrows hone]
-    simp only [hr, Except.bind]
-    exact hout
+  obtain ⟨ds, hds⟩ := extractTable_success raw t hp hctx hc rows hrows hones
+  have hext := (extractTable_eq raw t hp hctx hc rows hrows).symm.trans hds
+  have hwords : (ds.map fun d => d.raw.signs).Pairwise (· ≠ ·) := by
+    rw [extract_signs sign context raw t hext]
+    exact hnd
+  have hstrict : ds.Pairwise Thom.Comparable := by
+    refine (List.pairwise_map.mp hwords).imp_of_mem ?_
+    intro d e hmd hme hne
+    obtain ⟨wd, hrd⟩ := extract_raw sign context raw t hext d hmd
+    obtain ⟨we, hre⟩ := extract_raw sign context raw t hext e hme
+    apply d.fullOrder_strict f hz h1 ha hs hm hnat hsign e
+    · rw [hrd, hre]; rfl
+    · rw [hrd]; rfl
+    · rw [hre]; rfl
+    · exact hne
+  obtain ⟨out, hout⟩ := Thom.sort_success hstrict
+  refine ⟨out, ?_⟩
+  rw [rootsFromTable_eq_sort, hds]
+  exact hout
 
 variable [Neg E] [Inv E]
 variable (hn : ∀ a, f (-a) = -f a) (hi : ∀ a, f a⁻¹ = (f a)⁻¹)
@@ -98,7 +89,7 @@ variable (hn : ∀ a, f (-a) = -f a) (hi : ∀ a, f a⁻¹ = (f a)⁻¹)
 include hz h1 ha hs hm hnat hn hi hsign in
 /-- Actual root enumeration succeeds on every valid domain. Shared query
 semantics and Tau Ceti Thom injectivity derive all count-one rows; strict
-Thom totality discharges insertion. No output or count premise is assumed. -/
+Thom totality discharges sorting. No output or count premise is assumed. -/
 theorem Descriptor.buildRoots_success (context : Ctx) (p : DensePoly E)
     (a b : Endpoint E) (hdom : HexSturmTheory.Domain f hz p a b) :
     ∃ out, Descriptor.buildRoots sign context p a b = .ok (some out) := by

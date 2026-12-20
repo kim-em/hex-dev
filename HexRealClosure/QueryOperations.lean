@@ -10,6 +10,18 @@ public import HexRealClosure.ContextOperations
 import all HexRealClosure.Algebraic
 
 public section
+
+/-!
+# Extension queries computed with supplied coefficient operations
+
+Given `Replay.Operations` (coefficient arithmetic proved equal to the ordinary instances), this file
+recomputes the polynomials that algebraic-extension operations send to sign determination:
+`Context.reduceOperations` (reduction modulo the defining polynomial), `Context.prefixOperations`
+(the descriptor's derivative queries), `Packing.queriesOperations`,
+`Packing.Inverse.queriesOperations` and `Element.inverseOperations`. Each has an `_eq` theorem
+identifying it with the ordinary computation.
+-/
+
 namespace Hex.RealClosure.Algebraic
 open SignDet
 
@@ -88,8 +100,10 @@ theorem Packing.Inverse.queriesOperations_eq (argument : Element context)
     cases ho; cases ha; cases hg; cases hs; cases hm; cases hi; cases hd; cases hn
     rfl
 
-/-- Compute the actual splitting inverse candidate with equal coefficient
-operations, without packing or replacing the original operand. -/
+/-- Compute the native inverse candidate (`Element.invert`: pseudo-division by a
+linear remainder when the pseudo-remainder is a nonzero constant, otherwise the
+splitting gcd/Bézout inversion) with equal coefficient operations, without
+packing or replacing the original operand. -/
 @[expose] def Element.inverseOperations (argument : Element context) : DensePoly E :=
   let head := context.root.raw.head
   let polynomial := argument.polynomial
@@ -103,7 +117,7 @@ operations, without packing or replacing the original operand. -/
     letI := inv
     letI := div
     letI := natCast
-    Element.inversePolynomial head polynomial
+    Element.invert head polynomial
 
 theorem Element.inverseOperations_eq (argument : Element context) :
     argument.inverseOperations operations = argument.inverseCandidate := by

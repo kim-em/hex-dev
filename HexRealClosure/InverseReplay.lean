@@ -11,6 +11,17 @@ import all HexRealClosure.Algebraic
 
 public section
 
+/-!
+# Inversion and division replayed from inverse records
+
+`InverseFact` pairs a `Packing` record with its checked `Packing.Inverse`, and `InverseFact.find`
+looks one up by the exact operand. `Element.replayInverse` inverts from a list of such facts,
+returning zero for zero and the opaque `Element.missingInverse` when no fact matches;
+`Element.replayQuotient` divides through it. `Element.replayInverse_eq` and
+`Element.replayQuotient_eq` show these equal the native operations, so inverses can be read from
+supplied facts instead of recomputed by the gcd algorithm.
+-/
+
 namespace Hex.RealClosure.Algebraic
 
 variable {E : Type u} {Ctx : Type v} [zero : Zero E] [dec : DecidableEq E]

@@ -36,35 +36,42 @@ private theorem natMod_eq (a b : Nat) : Nat.mod a b = a % b := rfl
 private theorem intMul_eq (a b : Int) : Int.mul a b = a * b := rfl
 private theorem intAdd_eq (a b : Int) : Int.add a b = a + b := rfl
 
+/-- `allLt k l` holds exactly when every entry of `l` is below `k`. -/
 theorem allLt_iff (k : Nat) (l : List Nat) : allLt k l = true ↔ ∀ i ∈ l, i < k := by
   induction l with
   | nil => simp [allLt]
   | cons a l ih => simp [allLt, ih]
 
+/-- `memNat` decides list membership. -/
 theorem memNat_iff (i : Nat) (l : List Nat) : memNat i l = true ↔ i ∈ l := by
   induction l with
   | nil => simp [memNat]
   | cons a l ih => simp [memNat, ih]
 
+/-- `rowsLen m L` holds exactly when every row of `L` has length `m`. -/
 theorem Rank.rowsLen_iff (m : Nat) (L : List (List Int)) : rowsLen m L = true ↔ ∀ r ∈ L, r.length = m := by
   induction L with
   | nil => simp [rowsLen]
   | cons r L ih => simp [rowsLen, ih]
 
+/-- `beqInt` decides equality of integer lists. -/
 theorem beqInt_iff (a b : List Int) : beqInt a b = true ↔ a = b := by
   induction a generalizing b with
   | nil => cases b <;> simp [beqInt]
   | cons x xs ih => cases b <;> simp [beqInt, ih]
 
+/-- `zeroRow M b cs` holds exactly when `b` is orthogonal modulo `M` to every column in `cs`. -/
 theorem zeroRow_iff (M : Nat) (b : List Nat) (cs : List (List Nat)) :
     zeroRow M b cs = true ↔ ∀ c ∈ cs, dotNat b c % M = 0 := by
   induction cs with
   | nil => simp [zeroRow]
   | cons c cs ih => simp [zeroRow, ih, natMod_eq]
 
+/-- `unitDiag M b c` holds exactly when the dot product of `b` and `c` is `1` modulo `M`. -/
 theorem unitDiag_iff (M : Nat) (b c : List Nat) : unitDiag M b c = true ↔ dotNat b c % M = 1 := by
   simp [unitDiag, natMod_eq]
 
+/-- A passing lower-block check gives a unit diagonal and zeros above it, modulo `M`. -/
 theorem lowerCheck_spec (M : Nat) (bs cs : List (List Nat)) (h : lowerCheck M bs cs = true) :
     bs.length = cs.length ∧ ∀ (i : Nat) (hi : i < bs.length),
       dotNat bs[i] (cs.getD i []) % M = 1 ∧ ∀ j, i < j → dotNat bs[i] (cs.getD j []) % M = 0 := by
@@ -97,11 +104,13 @@ theorem lowerCheck_spec (M : Nat) (bs cs : List (List Nat)) (h : lowerCheck M bs
         obtain ⟨j, rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
         simpa using h2 j (by omega)
 
+/-- Scaling a row preserves its length. -/
 theorem scaleRow_length (d : Int) (a : List Int) : (scaleRow d a).length = a.length := by
   induction a with
   | nil => rfl
   | cons x xs ih => simp [ih]
 
+/-- Each entry of a scaled row is the scaled entry. -/
 theorem scaleRow_getD (d : Int) (a : List Int) (j : Nat) :
     (scaleRow d a).getD j 0 = d * a.getD j 0 := by
   induction a generalizing j with
@@ -111,6 +120,7 @@ theorem scaleRow_getD (d : Int) (a : List Int) (j : Nat) :
     | zero => simp only [scaleRow_cons, List.getD_cons_zero, intMul_eq]
     | succ j => simp only [scaleRow_cons, List.getD_cons_succ, ih]
 
+/-- The row update has the length of the shorter input. -/
 theorem addScaled_length (z : Int) (p a : List Int) :
     (addScaled z p a).length = min p.length a.length := by
   induction p generalizing a with
@@ -120,6 +130,7 @@ theorem addScaled_length (z : Int) (p a : List Int) :
     | nil => simp
     | cons y ys => simp [ih]
 
+/-- Each entry of `addScaled z p a` is `z * p j + a j`. -/
 theorem addScaled_getD (z : Int) (p a : List Int) (j : Nat) (hj : j < p.length)
     (hj' : j < a.length) : (addScaled z p a).getD j 0 = z * p.getD j 0 + a.getD j 0 := by
   induction p generalizing a j with
@@ -134,11 +145,13 @@ theorem addScaled_getD (z : Int) (p a : List Int) (j : Nat) (hj : j < p.length)
         simp only [addScaled_cons_cons, List.getD_cons_succ]
         exact ih _ _ (by simpa using hj) (by simpa using hj')
 
+/-- `zeros m` has length `m`. -/
 theorem zeros_length (m : Nat) : (zeros m).length = m := by
   induction m with
   | zero => rfl
   | succ m ih => simp [zeros, ih]
 
+/-- Every entry of `zeros m` is zero. -/
 theorem zeros_getD (m j : Nat) : (zeros m).getD j 0 = 0 := by
   induction m generalizing j with
   | zero => simp [zeros]
@@ -147,6 +160,7 @@ theorem zeros_getD (m j : Nat) : (zeros m).getD j 0 = 0 := by
     | zero => simp only [zeros, List.getD_cons_zero]
     | succ j => simp only [zeros, List.getD_cons_succ, ih]
 
+/-- A linear combination of rows of length `m` has length `m`. -/
 theorem combo_length (m : Nat) (z : List Int) (P : List (List Int))
     (hP : ∀ p ∈ P, p.length = m) : (combo m z P).length = m := by
   induction P generalizing z with
@@ -158,6 +172,7 @@ theorem combo_length (m : Nat) (z : List Int) (P : List (List Int))
       have := ih zs fun q hq => hP q (List.mem_cons_of_mem _ hq)
       simp [combo, addScaled_length, this, hP p (List.mem_cons_self ..)]
 
+/-- Each entry of `combo m z P` is the `z`-weighted sum of the corresponding entries of `P`. -/
 theorem combo_getD (m : Nat) (z : List Int) (P : List (List Int))
     (hP : ∀ p ∈ P, p.length = m) (j : Nat) (hj : j < m) :
     (combo m z P).getD j 0 = ∑ l : Fin P.length, z.getD l 0 * (P[l]).getD j 0 := by
@@ -176,6 +191,7 @@ theorem combo_getD (m : Nat) (z : List Int) (P : List (List Int))
       rw [Fin.sum_univ_succ]
       simp [List.getElem_cons_succ]
 
+/-- A passing row check places each scanned row among the pivot rows or writes its `d`-multiple as a combination of `P`. -/
 theorem rowsCheck_spec (d : Int) (rows : List Nat) (P : List (List Int)) (m : Nat) :
     ∀ (i : Nat) (as zs : List (List Int)), rowsCheck d rows P m i as zs = true →
       ∀ (t : Nat) (ht : t < as.length),
@@ -206,6 +222,7 @@ theorem rowsCheck_spec (d : Int) (rows : List Nat) (P : List (List Int)) (m : Na
           have := ih (i + 1) zs hrest t (by simpa using ht)
           rwa [Nat.add_assoc, Nat.add_comm 1 t] at this
 
+/-- `nthRow` is `List.getD` with the empty row as default. -/
 theorem Rank.nthRow_eq_getD (A : List (List Int)) (i : Nat) : nthRow A i = A.getD i [] := by
   induction A generalizing i with
   | nil => simp [nthRow]
@@ -214,33 +231,30 @@ theorem Rank.nthRow_eq_getD (A : List (List Int)) (i : Nat) : nthRow A i = A.get
     | zero => simp [nthRow]
     | succ i => simp only [nthRow, List.getD_cons_succ, ih]
 
-theorem Rank.nthInt_eq_getD (a : List Int) (j : Nat) : nthInt a j = a.getD j 0 := by
-  induction a generalizing j with
-  | nil => simp [nthInt]
-  | cons x xs ih =>
-    cases j with
-    | zero => simp [nthInt]
-    | succ j => simp only [nthInt, List.getD_cons_succ, ih]
-
+/-- `pivotRows A rows` has one row for each selected index. -/
 theorem pivotRows_length (A : List (List Int)) (rows : List Nat) :
     (pivotRows A rows).length = rows.length := List.length_map ..
 
+/-- The `l`-th row of `pivotRows A rows` is row `rows[l]` of `A`. -/
 theorem pivotRows_getElem (A : List (List Int)) (rows : List Nat) (l : Nat)
     (hl : l < (pivotRows A rows).length) :
     (pivotRows A rows)[l] = A.getD (rows[l]'(by simpa [pivotRows] using hl)) [] := by
   simp only [pivotRows, List.getElem_map, Rank.nthRow_eq_getD]
 
+/-- The residue of `0` is `0`. -/
 theorem residue_zero (M : Nat) : residue M 0 = 0 := by
   have h : Int.emod 0 (Int.ofNat M) = 0 := Int.zero_emod _
   show Int.toNat (Int.emod 0 (Int.ofNat M)) = 0
   rw [h]
   rfl
 
+/-- `zerosLike cs` is the zero list of the same length as `cs`. -/
 theorem zerosLike_eq (cs : List Nat) : zerosLike cs = cs.map fun _ => 0 := by
   induction cs with
   | nil => rfl
   | cons c cs ih => simp [zerosLike, ih]
 
+/-- `strictInc` decides that a list is strictly increasing. -/
 theorem strictInc_iff (l : List Nat) : strictInc l = true ↔ l.Pairwise (· < ·) := by
   induction l with
   | nil => simp [strictInc]
@@ -305,9 +319,11 @@ theorem pickCols_eq (M : Nat) (row : List Int) (cols : List Nat) (k : Nat)
         have := hk1 j hj
         rw [show j - k = (j - (k + 1)) + 1 by omega, List.getD_cons_succ]
 
+/-- The selected block has one row for each selected row index. -/
 theorem block_length (M : Nat) (A : List (List Int)) (rows cols : List Nat) :
     (block M A rows cols).length = rows.length := List.length_map ..
 
+/-- Row `i` of the selected block holds the residues of the selected entries of row `rows[i]`. -/
 theorem block_getElem (M : Nat) (A : List (List Int)) (rows cols : List Nat)
     (hinc : cols.Pairwise (· < ·)) (i : Nat) (hi : i < (block M A rows cols).length) :
     (block M A rows cols)[i] =
@@ -316,6 +332,7 @@ theorem block_getElem (M : Nat) (A : List (List Int)) (rows cols : List Nat)
   rw [pickCols_eq M _ cols 0 hinc (fun _ _ => Nat.zero_le _)]
   simp
 
+/-- For nonzero `M`, the residue of `a` maps to `a` in `ZMod M`. -/
 theorem residue_cast (M : Nat) (hM : M ≠ 0) (a : Int) :
     ((residue M a : Nat) : ZMod M) = (a : ZMod M) := by
   have h1 : Int.emod a (Int.ofNat M) = a % (M : ℤ) := rfl
@@ -323,6 +340,7 @@ theorem residue_cast (M : Nat) (hM : M ≠ 0) (a : Int) :
     Int.toNat_of_nonneg (Int.emod_nonneg _ (by exact_mod_cast hM))
   rw [residue, h1, ← Int.cast_natCast, h2, ZMod.intCast_mod]
 
+/-- `combo_getD` for a combination of `r` rows, indexed by `Fin r` and read with `List.getD`. -/
 theorem combo_getD' (m : Nat) (z : List Int) (P : List (List Int))
     (hP : ∀ p ∈ P, p.length = m) (j : Nat) (hj : j < m) (r : Nat) (hr : P.length = r) :
     (combo m z P).getD j 0 = ∑ l : Fin r, z.getD l 0 * (P.getD l []).getD j 0 := by
@@ -338,12 +356,14 @@ The packed lower bound agrees with the plain one under the bounds the
 packed checker verifies, through `dotPacked_eq` of
 `HexMatrixTheory.Packed`. -/
 
+/-- `allLtRows k rs` holds exactly when every entry of every row of `rs` is below `k`. -/
 theorem allLtRows_iff (k : Nat) (rs : List (List Nat)) :
     allLtRows k rs = true ↔ ∀ r ∈ rs, ∀ x ∈ r, x < k := by
   induction rs with
   | nil => simp [allLtRows]
   | cons r rs ih => simp [allLtRows, allLt_iff, ih]
 
+/-- For positive `M`, the residue lies below `M`. -/
 theorem residue_lt (M : Nat) (hM : 0 < M) (a : Int) : residue M a < M := by
   have hpos : (0 : Int) < (M : Int) := by exact_mod_cast hM
   have h0 : 0 ≤ a % (M : Int) := Int.emod_nonneg a (by omega)
@@ -351,6 +371,7 @@ theorem residue_lt (M : Nat) (hM : 0 < M) (a : Int) : residue M a < M := by
   show (a % (M : Int)).toNat < M
   exact (Int.toNat_lt h0).mpr h1
 
+/-- The packed zero-row check agrees with `zeroRow` when no packed dot product overflows its field width. -/
 theorem zeroRowPacked_eq (M W r : Nat) (hM : 0 < M) (hW : r * (M * M) < 2 ^ W) (b : List Nat)
     (hb : b.length = r) (hbM : ∀ x ∈ b, x < M) (cs : List (List Nat))
     (hcs : ∀ c ∈ cs, ∀ x ∈ c, x < M) :
@@ -363,6 +384,7 @@ theorem zeroRowPacked_eq (M W r : Nat) (hM : 0 < M) (hW : r * (M * M) < 2 ^ W) (
       (padded_lt M r hM c (hcs c (by simp))) hW, dotNat_pad b c r hb,
       ih (fun c hc => hcs c (by simp [hc]))]
 
+/-- The packed lower-block check agrees with `lowerCheck` when no packed dot product overflows its field width. -/
 theorem lowerCheckPacked_eq (M W r : Nat) (hM : 0 < M) (hW : r * (M * M) < 2 ^ W)
     (bs : List (List Nat)) (hbs : ∀ b ∈ bs, b.length = r ∧ ∀ x ∈ b, x < M)
     (cs : List (List Nat)) (hcs : ∀ c ∈ cs, ∀ x ∈ c, x < M) :
@@ -380,6 +402,7 @@ theorem lowerCheckPacked_eq (M W r : Nat) (hM : 0 < M) (hW : r * (M * M) < 2 ^ W
         zeroRowPacked_eq M W r hM hW b hb hbM cs (fun c hc => hcs c (by simp [hc])),
         ih (fun b hb => hbs b (by simp [hb])) cs (fun c hc => hcs c (by simp [hc]))]
 
+/-- A passing packed row-span check gives `d * a j = z ⬝ cs[j]` for each column `cs[j]`. -/
 theorem rowSpanPacked_spec (W r k : Nat) (hW : r * (k * k) < 2 ^ W) (d : Int) (z : List Int)
     (hz : ∀ x ∈ z, x.natAbs < k) :
     ∀ (a : List Int) (cs : List (List Int)), (∀ c ∈ cs, c.length = r ∧ ∀ x ∈ c, x.natAbs < k) →
@@ -411,6 +434,7 @@ theorem rowSpanPacked_spec (W r k : Nat) (hW : r * (k * k) < 2 ^ W) (d : Int) (z
         simp only [List.getD_cons_succ]
         exact hj j (by simpa using hj')
 
+/-- A passing packed row check implies the unpacked row check, under the field-width bound. -/
 theorem rowsCheckPacked_imp (W r k m : Nat) (hW : r * (k * k) < 2 ^ W) (hk : 0 < k) (d : Int)
     (rows : List Nat) (P : List (List Int)) (hPlen : P.length = r) (hP : ∀ p ∈ P, p.length = m)
     (hPb : ∀ p ∈ P, ∀ x ∈ p, x.natAbs < k) :
@@ -648,16 +672,19 @@ theorem rank_eq_of_checkListPacked (W k n m : Nat) (L : List (List Int)) (c : Ra
     (h : checkRankListPacked W k n m L c = true) : (ofLists n m L).rank = c.rank :=
   rank_eq_of_checkList n m L c (checkRankList_of_packed W k n m L c h)
 
+/-- `rank_eq_of_checkListPacked` for a matrix equal to the matrix of a row list. -/
 theorem rank_eq_of_checkListPacked' {n m : Nat} (A : Matrix (Fin n) (Fin m) ℤ)
     (L : List (List Int)) (c : RankWitness) (W k : Nat) (hA : A = ofLists n m L)
     (h : checkRankListPacked W k n m L c = true) : A.rank = c.rank :=
   hA ▸ rank_eq_of_checkListPacked W k n m L c h
 
+/-- A passing packed check bounds the rank above by any `r ≥ c.rank`. -/
 theorem rank_le_of_checkListPacked' {n m : Nat} (A : Matrix (Fin n) (Fin m) ℤ)
     (L : List (List Int)) (c : RankWitness) (W k : Nat) (hA : A = ofLists n m L)
     (h : checkRankListPacked W k n m L c = true) {r : Nat} (hr : c.rank ≤ r) : A.rank ≤ r :=
   (rank_eq_of_checkListPacked' A L c W k hA h).le.trans hr
 
+/-- A passing packed check bounds the rank below by any `r ≤ c.rank`. -/
 theorem le_rank_of_checkListPacked' {n m : Nat} (A : Matrix (Fin n) (Fin m) ℤ)
     (L : List (List Int)) (c : RankWitness) (W k : Nat) (hA : A = ofLists n m L)
     (h : checkRankListPacked W k n m L c = true) {r : Nat} (hr : r ≤ c.rank) : r ≤ A.rank :=

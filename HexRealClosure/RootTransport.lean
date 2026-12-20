@@ -9,6 +9,19 @@ public import HexRealClosure.TowerRoots
 
 public section
 
+/-!
+# Moving tower roots along a coefficient conversion
+
+`Root.move?` carries a tower root along a `Conversion`: a coefficient point is mapped directly,
+and a selected root's descriptor is mapped and revalidated over the converted context,
+producing a `Moved` record: the root over the converted context together with conversions from the
+converted coefficient context and from the original root context into the moved root's context.
+A coefficient point keeps the converted context with its identity conversion; only a selected root
+adjoins a level.
+`Moved.point` and `Moved.selected` build the two cases, and `Root.move?_point` /
+`Root.move?_selected` state the result for each.
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry} {parent : Context registry}

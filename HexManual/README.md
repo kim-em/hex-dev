@@ -8,10 +8,11 @@ reference chapter lives in `Chapters/`. `HexManual.lean` serves as the table of 
 chapters as they elaborate. It does not produce a website.
 
 To view the manual, render it to static HTML by running `Main.lean` in the
-interpreter:
+interpreter. `scripts/render_manual.sh` does this, loading the MD4Lean
+shared library that Verso's Markdown parser needs:
 
     lake build HexManual HexManual.Theme
-    lake env lean --run Main.lean --output _out
+    scripts/render_manual.sh --output _out
     python3 -m http.server -d _out/html-multi   # then open localhost:8000
 
 CI publishes the rendered manual to GitHub Pages on every push to `main`

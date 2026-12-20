@@ -17,7 +17,7 @@ These are unpinned operational probes, not the adjacent shared-host scientific
 comparisons. [source.json](source.json) records the dirty benchmark fingerprint,
 parent revision, exact executable hash and purpose. [Bench.lean.txt](Bench.lean.txt)
 preserves the tested source. The exact executable remains in persistent storage
-under `/home/kim/.local/state/hex/issue-10577-verification/poly-roots-smoke/`.
+under `~/.local/state/hex/issue-10577-verification/poly-roots-smoke/`.
 No failed observation was discarded or repeated. The oversized registrations
 are absent from the shipped CI smoke ladder; their unresolved cap failures
 remain explicit performance concerns, and do not advance the phase counter.

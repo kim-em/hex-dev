@@ -14,6 +14,17 @@ public import HexRealFormula.Kernel
 
 namespace Hex.RealFormula
 
+/-- Encoding commutes with an arity transport. -/
+theorem kernelBody_cast {a b : Nat} (hab : a = b) (h : QF a = QF b) (p : QF a) :
+    (cast h p).kernelBody = p.kernelBody := by
+  subst hab; rfl
+
+/-- Decoding at two equal arities agrees up to the transport. -/
+theorem ofKernel?_cast {a b : Nat} (hab : a = b) (k : Kernel.QF) :
+    (QF.ofKernel? k : Option (QF a)).map (cast (congrArg QF hab)) = QF.ofKernel? k := by
+  subst hab
+  cases (QF.ofKernel? k : Option (QF a)) <;> rfl
+
 /-- A serialized prefix and a matrix whose arity includes the whole prefix. -/
 structure Prenex.View (n : Nat) where
   «prefix» : List Quantifier
@@ -54,11 +65,6 @@ theorem Prenex.toView_ofPrefix (qs : List Quantifier) (p : QF (n + qs.length)) :
     simp only [ofPrefix, toView, ih]
     simp [View.cons]
 
-/-- Swap the final two coordinates, fixing all earlier parameters. -/
-def swapLast (i : Fin (n + 1 + 1)) : Fin (n + 1 + 1) :=
-  if i.val = n then ⟨n + 1, by omega⟩
-  else if i.val = n + 1 then ⟨n, by omega⟩ else i
-
 /-- Only two adjacent quantifiers of the same kind may be commuted.
 The remaining prefix renames the exchanged coordinates and fixes later binders. -/
 def Prenex.swap? (depth : Nat) : Prenex n → Option (Prenex n)
@@ -67,7 +73,8 @@ def Prenex.swap? (depth : Nat) : Prenex n → Option (Prenex n)
     | 0 => match p with
       | .matrix _ => none
       | .quant r p => if q == r then
-          some (.quant r (.quant q (p.rename swapLast))) else none
+          some (.quant r (.quant q (p.rename (QF.exchange ⟨n, by omega⟩ ⟨n + 1, by omega⟩))))
+          else none
     | k + 1 => return .quant q (← p.swap? k)
 
 /-- Serialized prenex data uses the matrix's explicit total arity. -/
@@ -88,6 +95,67 @@ def Prenex.ofKernel? (p : Kernel.Prenex) : Option (Prenex n) := do
   if p.version != 1 || p.freeArity != n then none else do
     let matrix : QF (n + p.prefix.length) ← QF.ofKernel? p.matrix
     return ofView ⟨p.prefix, matrix⟩
+
+/-- The prefix and the encoded matrix, in one walk that carries the matrix
+arity as the free arity plus the binder depth. -/
+def Prenex.kernelParts : Prenex n → List Quantifier × Kernel.QF
+  | .matrix p => ([], p.toKernel)
+  | .quant q p => let r := p.kernelParts; (q :: r.1, r.2)
+
+theorem Prenex.kernelParts_eq (p : Prenex n) :
+    p.kernelParts = (p.toView.prefix, p.toView.matrix.toKernel) := by
+  induction p with
+  | matrix p => rfl
+  | @quant n q p ih =>
+    simp only [kernelParts, ih, toView, View.cons, Prod.mk.injEq, true_and]
+    have hlen : n + 1 + p.toView.prefix.length = n + (q :: p.toView.prefix).length := by
+      simp; omega
+    unfold QF.toKernel
+    simp only [Kernel.QF.mk.injEq, true_and]
+    refine ⟨by simp only [List.length_cons]; omega, ?_⟩
+    simp [kernelBody_cast hlen]
+
+/-- Compiled `Prenex.toKernel`: the prefix is walked once. -/
+def Prenex.toKernelFast (p : Prenex n) : Kernel.Prenex :=
+  let r := p.kernelParts
+  ⟨1, n, r.1, r.2⟩
+
+@[csimp] theorem Prenex.toKernel_eq_fast : @Prenex.toKernel = @Prenex.toKernelFast := by
+  funext n p
+  simp only [toKernel, toKernelFast, kernelParts_eq]
+
+/-- Decode a matrix under a prefix in one walk, checking the matrix arity at
+the base against the free arity plus the accumulated depth. -/
+def Prenex.ofKernelParts (k : Kernel.QF) : (qs : List Quantifier) → Option (Prenex n)
+  | [] => (QF.ofKernel? k).map .matrix
+  | q :: qs => (ofKernelParts k qs).map (.quant q)
+
+theorem Prenex.ofKernelParts_eq (k : Kernel.QF) (qs : List Quantifier) :
+    (ofKernelParts k qs : Option (Prenex n)) =
+      (QF.ofKernel? k : Option (QF (n + qs.length))).map (ofPrefix qs) := by
+  induction qs generalizing n with
+  | nil => rfl
+  | cons q qs ih =>
+    simp only [ofKernelParts, ih, Option.map_map]
+    have hlen : n + 1 + qs.length = n + (q :: qs).length := by simp; omega
+    rw [← ofKernel?_cast hlen k]
+    simp only [Option.map_map]
+    congr 1
+    funext x
+    simp [ofPrefix]
+
+/-- Compiled `Prenex.ofKernel?`: the prefix is walked once. -/
+def Prenex.ofKernelFast? (p : Kernel.Prenex) : Option (Prenex n) :=
+  if p.version != 1 || p.freeArity != n then none else ofKernelParts p.matrix p.prefix
+
+@[csimp] theorem Prenex.ofKernel?_eq_fast : @Prenex.ofKernel? = @Prenex.ofKernelFast? := by
+  funext n p
+  unfold ofKernel? ofKernelFast?
+  split
+  · rfl
+  · rw [ofKernelParts_eq]
+    simp only [ofView]
+    cases (QF.ofKernel? p.matrix : Option (QF (n + p.prefix.length))) <;> rfl
 
 /-- The checked prenex wire format is a structural round trip. -/
 theorem Prenex.ofKernel_toKernel (p : Prenex n) : ofKernel? p.toKernel = some p := by

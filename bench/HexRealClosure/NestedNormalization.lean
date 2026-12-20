@@ -4,37 +4,26 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-module
-
-public import HexRealClosure.Algebraic
-public import HexSignDet.Codec
-public import HexOrderedFn.Infinitesimal
-public import Lean.Data.Json
-public import LeanBench
-
-public section
+import HexRealClosure.Algebraic
+import HexRealClosure.BaseJson
+import HexSignDet.Codec
+import HexOrderedFn.Infinitesimal
+import Lean.Data.Json
+import LeanBench
 
 namespace Hex.RealClosure.NestedNormalization
 
 open SignDet
 
-/-- Compiled implementation of `traceOp`: when enabled, emits one diagnostic
-line before running the callback. -/
-def traceOpImpl {A : Type} (enabled : Bool) (depth : Nat) (operation : String)
+/-- Runtime diagnostics preserve the ordinary kernel computation. The event
+counts one executed callback; rational gcds internal to Rat are not observed. -/
+def traceOp {A : Type} (enabled : Bool) (depth : Nat) (operation : String)
     (run : Unit → A) : A :=
   if enabled then dbgTrace s!"NESTED {depth} {operation}" run else run ()
 
-/-- Runtime diagnostics preserve the ordinary kernel computation. The event
-counts one executed callback; rational gcds internal to Rat are not observed.
-Logically this is the callback; compiled code traces through `traceOpImpl`. -/
-@[implemented_by traceOpImpl]
-def traceOp {A : Type} (enabled : Bool) (depth : Nat) (operation : String)
-    (run : Unit → A) : A :=
-  run ()
-
 theorem traceOp_eq {A : Type} (enabled : Bool) (depth : Nat) (operation : String)
     (run : Unit → A) : traceOp enabled depth operation run = run () := by
-  simp only [traceOp]
+  cases enabled <;> rfl
 
 /-- Ordinary coefficient operations. Raw algebraic values are deliberately
 not given a ring or field instance. Each arm changes packing at every level. -/
@@ -61,6 +50,14 @@ structure Level where
   heads : Array Codec.Json := #[]
   roots : Array Codec.Json := #[]
   reductions : Array Bool := #[]
+  /-- The base infinitesimal `ε` embedded in this level (zero over `ℚ`). -/
+  eps : Carrier := zero.zero
+  /-- A representation-independent encoding: every level is reduced modulo the
+  monic minimal quadratic of its generator. Equal encodings denote equal values. -/
+  normal : Carrier → Codec.Json := encode
+  /-- Operand sizes, top level first: the largest stored polynomial length at
+  each algebraic level, then the largest encoded base coefficient in bytes. -/
+  profile : Carrier → List Nat := fun a => [(encode a).writeBytes.size]
 
 instance (level : Level) : Zero level.Carrier := level.zero
 instance (level : Level) : DecidableEq level.Carrier := level.equality
@@ -73,11 +70,11 @@ instance (level : Level) : Inv level.Carrier := level.inv
 instance (level : Level) : Div level.Carrier := level.div
 instance (level : Level) : NatCast level.Carrier := level.nat
 
-def ratJson (q : Rat) : Codec.Json := .arr #[.number q.num, .number q.den]
+private def ratJson (q : Rat) : Codec.Json := .arr #[.number q.num, .number q.den]
 
 /-- Rat retains its exact ordinary primitives. Trace wrappers add no arithmetic
 and never reject a completed operation or timing sample. -/
-@[expose] def rational (trace : Bool) : Level where
+def rational (trace : Bool) : Level where
   Carrier := Rat
   zero := inferInstance
   equality := fun a b =>
@@ -110,19 +107,59 @@ variable {E : Type} [Zero E] [DecidableEq E] [One E] [Add E] [Neg E]
   [Sub E] [Mul E] [Inv E] [Div E] [NatCast E] {sign : E → Int}
   {context : Algebraic.Context E Unit sign ()}
 
-/-- Execute inverseFactor and xgcdLeft once each, following the production
-inverseCandidate. The split event observes the already computed local gcd. These events count
+/-- Follow the production inverseCandidate (`Algebraic.invert`). One `inverse_direct`
+event covers the direct phase: the first division of the operand by the defining
+polynomial, then either pseudo-division of the defining polynomial by a linear
+remainder, when its pseudo-remainder is a nonzero constant (an `inverse_linear` event,
+which runs no xgcdLeft), or the scaled xgcdLeft continued against the defining polynomial. Only when that gcd is not a nonzero
+constant do inverseFactor and the scaled xgcdLeft against the complementary factor
+follow. The split event observes the already computed local gcd. These events count
 only the local inverse sites; gcd calls within other kernels are not counted. -/
 def inverseRaw (trace : Bool) (depth : Nat) (a : Algebraic.Element context) : DensePoly E :=
-  let factors := traceOp trace depth "inverse_gcd" (fun _ => a.inverseFactor)
-  let factors := traceOp (trace && factors.1.natDegree > 0) depth "split" (fun _ => factors)
-  let eg := traceOp trace depth "inverse_xgcd" (fun _ => DensePoly.xgcdLeft a.polynomial factors.2)
-  DensePoly.scale eg.gcd.leadingCoeff⁻¹ eg.left
+  let head := context.root.raw.head
+  let direct : DensePoly E ⊕ (DensePoly.XGCDLeftResult E × Option E) :=
+    traceOp trace depth "inverse_direct" fun _ =>
+      if head.isZero then .inr (Scaled.xgcdLeftInv a.polynomial head)
+      else
+        let first := Scaled.divModInv a.polynomial head
+        let r := first.1.2
+        let rest := fun (_ : Unit) => Sum.inr
+          (Scaled.xgcdLeftAuxInv head 0 r (1 - first.1.1 * 0) first.2
+            (a.polynomial.size + head.size))
+        if r.size = 2 then
+          let qc := DensePoly.pseudoDivMod head r
+          if qc.2.size = 1 then
+            .inl (traceOp trace depth "inverse_linear"
+              fun _ => DensePoly.scale qc.2.leadingCoeff⁻¹ (0 - qc.1))
+          else rest ()
+        else rest ()
+  match direct with
+  | .inl inverse => inverse
+  | .inr direct =>
+    if direct.1.gcd.size = 1 then
+      DensePoly.scale (Scaled.recip direct.1.gcd direct.2) direct.1.left
+    else
+      let factors := traceOp trace depth "inverse_gcd" (fun _ => a.inverseFactor)
+      let factors := traceOp (trace && factors.1.natDegree > 0) depth "split" (fun _ => factors)
+      let eg := traceOp trace depth "inverse_xgcd"
+        (fun _ => Scaled.xgcdLeftInv a.polynomial factors.2)
+      DensePoly.scale (Scaled.recip eg.1.gcd eg.2) eg.1.left
 
 theorem inverseRaw_eq (trace : Bool) (depth : Nat) (a : Algebraic.Element context) :
     inverseRaw trace depth a = a.inverseCandidate := by
-  simp only [inverseRaw, traceOp_eq]
-  rfl
+  simp only [inverseRaw, traceOp_eq, Algebraic.Element.inverseCandidate,
+    Algebraic.Element.invert, Algebraic.Element.inverseFactor]
+  by_cases h₀ : context.root.raw.head.isZero = true
+  · simp only [h₀, ↓reduceIte, Algebraic.Element.inversePolynomial,
+      Algebraic.Element.inverseFinish]
+  · simp only [h₀, Bool.false_eq_true, ↓reduceIte]
+    by_cases h₁ : (Scaled.divModInv a.polynomial context.root.raw.head).1.2.size = 2
+    · simp only [h₁, ↓reduceIte]
+      by_cases h₂ : (DensePoly.pseudoDivMod context.root.raw.head
+          (Scaled.divModInv a.polynomial context.root.raw.head).1.2).2.size = 1
+      · simp only [h₂, ↓reduceIte]
+      · simp only [h₂, ↓reduceIte, Algebraic.Element.inverseFinish]
+    · simp only [h₁, ↓reduceIte, Algebraic.Element.inverseFinish]
 
 private def treeNodes : Replay E Unit → Nat
   | .leaf _ => 1
@@ -134,12 +171,36 @@ private def graphJson (level : Level) (tree : Replay level.Carrier Unit) : Codec
   .arr #[.number (treeNodes tree), .number graph.entries.size,
     Codec.graph (codec level) unitCodec graph]
 
+/-- Reduce a stored polynomial modulo a monic quadratic over `parent` and encode
+the remainder through the parent's own normal form, trimming coefficients whose
+normal form is that of zero. -/
+def normalOf (parent : Level) {C : Type} (quadratic : DensePoly parent.Carrier)
+    (polynomial : C → DensePoly parent.Carrier) (a : C) : Codec.Json :=
+  let r := if monic : quadratic.leadingCoeff = 1 then
+      (DensePoly.divModMonic (polynomial a) quadratic monic).2
+    else polynomial a
+  let zero := parent.normal 0
+  let cs := (r.toArray.toList.map parent.normal).reverse.dropWhile (· == zero)
+  .arr cs.reverse.toArray
+
+/-- Elementwise maximum of two profiles. -/
+def profileMax : List Nat → List Nat → List Nat
+  | a :: as, b :: bs => max a b :: profileMax as bs
+  | [], bs => bs
+  | as, [] => as
+
+/-- Stored length at this level, then the maximum over coefficients below. -/
+def profileOf (parent : Level) {C : Type} (polynomial : C → DensePoly parent.Carrier)
+    (a : C) : List Nat :=
+  let p := polynomial a
+  p.size :: p.toArray.foldl (fun acc c => profileMax acc (parent.profile c)) []
+
 /-- Both storage arms retain one positive quadratic root and the extraneous
 root 3. The nonmonic family uses `(2X² - alpha)(X - 3)` and interval `(0,1]`;
 the monic family uses `(X² - alpha)(X - 3)` and interval `(0,2]`.
 Eager uses a monic working polynomial while retaining the original descriptor. -/
 def adjoin (parent : Level) (depth : Nat) (eager trace : Bool)
-    (monicDefinition : Bool := false) : Option Level :=
+    (monicDefinition : Bool := false) (splits : Bool := false) : Option Level :=
   let quadratic := DensePoly.monomial 2 (NatCast.natCast (if monicDefinition then 1 else 2) : parent.Carrier) - DensePoly.C parent.alpha
   let linear := DensePoly.monomial 1 (1 : parent.Carrier) - DensePoly.C (NatCast.natCast 3 : parent.Carrier)
   let head : DensePoly parent.Carrier := quadratic * linear
@@ -157,7 +218,7 @@ def adjoin (parent : Level) (depth : Nat) (eager trace : Bool)
         traceOp trace depth "inv" fun _ =>
           match a.stored with
           | none => 0
-          | some _ => pack (inverseRaw trace depth a)
+          | some _ => pack (inverseRaw (trace || splits) depth a)
       let multiply (a b : Algebraic.Element context) : Algebraic.Element context :=
         traceOp trace depth "mul" fun _ => pack (a.polynomial * b.polynomial)
       some {
@@ -201,22 +262,190 @@ def adjoin (parent : Level) (depth : Nat) (eager trace : Bool)
         heads := parent.heads.push (Codec.poly (codec parent) head)
         roots := parent.roots.push (graphJson parent descriptor.evidence)
         reductions := parent.reductions.push context.canReduce
+        eps := pack (DensePoly.C parent.eps)
+        normal := normalOf parent
+          (DensePoly.monomial 2 1 - DensePoly.C (parent.alpha *
+            (NatCast.natCast (if monicDefinition then 1 else 2) : parent.Carrier)⁻¹))
+          (fun a => a.polynomial)
+        profile := profileOf parent (fun a => a.polynomial)
       }
     else none
 
 /-- Assemble actual cached contexts outside the measured workload. -/
-def prepare (depth : Nat) (eager trace : Bool) (monicDefinition : Bool := false) : Option Level := do
+def prepare (depth : Nat) (eager trace : Bool) (monicDefinition : Bool := false)
+    (splits : Bool := false) : Option Level := do
   let mut level := if monicDefinition then { rational trace with alpha := (rational trace).nat.natCast 2 } else rational trace
   for index in List.range depth do
-    level ← adjoin level (index + 1) eager trace monicDefinition
+    level ← adjoin level (index + 1) eager trace monicDefinition splits
   return level
 
-/-- This grows the stored multiplication chain and exercises a genuine local
-inverse split at every requested top level: the selected root never equals 3. -/
+/-- This grows the stored multiplication chain and divides by `alpha - 3`. Over
+the T3 heads `(2X² - alpha)(X - 3)` that division exercises a genuine local
+inverse split at every requested top level, since the selected root never equals 3;
+over the irreducible quadratic heads of T1 and T2 the inversion is direct. -/
 @[noinline] def run (level : Level) (steps : Nat) (alpha : level.Carrier) : level.Carrier :=
   let seed := 1 + alpha
   let product := (List.range steps).foldl (fun a _ => a * seed) 1
   product / (alpha - NatCast.natCast 3)
+
+private def baseRegistry : BaseContext.Registry := fun _ => none
+private abbrev baseQ := BaseContext.rational baseRegistry
+private abbrev baseEps := baseQ.infinitesimal
+private abbrev EpsCarrier := BaseContext.Element baseEps
+
+/-- `ℚ(ε)` with one positive infinitesimal, canonical stored rational functions.
+Its generator `alpha` is `ε` itself. -/
+def infinitesimal (trace : Bool) : Level :=
+  let codec₀ := BaseContext.Element.codec baseEps
+  let e : EpsCarrier := BaseContext.Element.infinitesimal baseQ
+  { Carrier := EpsCarrier
+    zero := inferInstance
+    equality := inferInstance
+    one := inferInstance
+    add := ⟨fun a b => traceOp trace 0 "add" (fun _ => a + b)⟩
+    neg := ⟨fun a => traceOp trace 0 "neg" (fun _ => -a)⟩
+    sub := ⟨fun a b => traceOp trace 0 "sub" (fun _ => a - b)⟩
+    mul := ⟨fun a b => traceOp trace 0 "mul" (fun _ => a * b)⟩
+    inv := ⟨fun a => traceOp trace 0 "inv" (fun _ => a⁻¹)⟩
+    div := ⟨fun a b => traceOp trace 0 "div" (fun _ => a / b)⟩
+    nat := inferInstance
+    alpha := e
+    eps := e
+    sign := fun a => traceOp trace 0 "sign" (fun _ => BaseContext.Element.sign a)
+    clean := BaseContext.Element.isClean
+    encode := codec₀.encode
+    decode := codec₀.decode
+    replay := fun _ _ => .ok ()
+    replayRoots := fun _ => .ok ()
+    evidence := fun _ => .ok (.arr #[]) }
+
+/-- Adjoin the positive root of `X² − constant`, isolated on `(0, 2]`. The clean
+arm stores unreduced polynomials and passes no cleanliness predicate, so
+production never reduces; the eager arm reduces every stored value modulo the
+monic head and passes the parent's production predicate. -/
+def adjoinQuadratic (parent : Level) (depth : Nat) (eager trace : Bool)
+    (constant : parent.Carrier) (splits : Bool := false) : Option Level :=
+  let head : DensePoly parent.Carrier := DensePoly.monomial 2 (1 : parent.Carrier) - DensePoly.C constant
+  let raw : RawDescriptor parent.Carrier Unit := ⟨(), head, .finite 0, .finite (1 + 1), [], []⟩
+  match Descriptor.validate parent.sign () raw with
+  | none => none
+  | some descriptor =>
+    let context := Algebraic.Context.adjoin descriptor (if eager then parent.clean else fun _ => false)
+    if monic : head.leadingCoeff = 1 then
+      let pack (p : DensePoly parent.Carrier) : Algebraic.Element context :=
+        if eager then Algebraic.Element.ofPoly (DensePoly.divModMonic p head monic).2
+        else Algebraic.Element.ofPoly p
+      let inverse (a : Algebraic.Element context) : Algebraic.Element context :=
+        traceOp trace depth "inv" fun _ =>
+          match a.stored with
+          | none => 0
+          | some _ => pack (inverseRaw (trace || splits) depth a)
+      let multiply (a b : Algebraic.Element context) : Algebraic.Element context :=
+        traceOp trace depth "mul" fun _ => pack (a.polynomial * b.polynomial)
+      some {
+        Carrier := Algebraic.Element context
+        zero := inferInstance
+        equality := inferInstance
+        one := ⟨pack 1⟩
+        add := ⟨fun a b => traceOp trace depth "add" (fun _ => pack (a.polynomial + b.polynomial))⟩
+        neg := ⟨fun a => traceOp trace depth "neg" (fun _ => pack (0 - a.polynomial))⟩
+        sub := ⟨fun a b => traceOp trace depth "sub" (fun _ => pack (a.polynomial - b.polynomial))⟩
+        mul := ⟨multiply⟩
+        inv := ⟨inverse⟩
+        div := ⟨fun a b => traceOp trace depth "div" (fun _ => multiply a (inverse b))⟩
+        nat := ⟨fun n => pack (DensePoly.C n)⟩
+        alpha := pack (DensePoly.monomial 1 1)
+        eps := pack (DensePoly.C parent.eps)
+        sign := fun a => traceOp trace depth "sign" (fun _ => a.sign)
+        clean := Algebraic.Element.isClean
+        encode := fun a => Codec.poly (codec parent) a.polynomial
+        decode := fun j => do
+          let polynomial ← Codec.readPoly (codec parent) j
+          let value : Algebraic.Element context := Algebraic.Element.ofPoly polynomial
+          if Codec.poly (codec parent) value.polynomial == j then return value
+          else throw "noncanonical algebraic value"
+        replayRoots := fun _ => do
+          let _ ← parent.replayRoots ()
+          let packet ← Codec.tuple 3 (graphJson parent descriptor.evidence)
+          let _ ← Dag.decodeDescriptor (codec parent) unitCodec parent.sign () raw
+            packet[2].writeBytes
+          return ()
+        replay := fun a packet => do
+          let fields ← Codec.tuple 3 packet
+          let _ ← Dag.decodeSigns (codec parent) unitCodec descriptor [a.polynomial]
+            ⟨#[a.sign], rfl⟩ fields[2].writeBytes
+          return ()
+        evidence := fun a => do
+          let signs ← (descriptor.buildSigns [a.polynomial]).mapError (fun error => s!"{repr error}")
+          return graphJson parent signs.evidence
+        heads := parent.heads.push (Codec.poly (codec parent) head)
+        roots := parent.roots.push (graphJson parent descriptor.evidence)
+        reductions := parent.reductions.push context.canReduce
+        normal := normalOf parent head (fun a => a.polynomial)
+        profile := profileOf parent (fun a => a.polynomial)
+      }
+    else none
+
+/-- The nested-radical families over `ℚ(ε)`. `t1`: `α₀ = ε` and
+`α_k = √(2 + α_{k−1})`. `t2`: `α₀ = ε` and `α_k = √(α_{k−1} + 1 + ε)`. -/
+def prepareRadical (family : String) (depth : Nat) (eager trace : Bool)
+    (splits : Bool := false) : Option Level := do
+  let mut level := infinitesimal trace
+  for index in List.range depth do
+    let c : level.Carrier :=
+      if family == "t2" then level.alpha + 1 + level.eps
+      else NatCast.natCast 2 + level.alpha
+    level ← adjoinQuadratic level (index + 1) eager trace c splits
+  return level
+
+/-- Inversion workload: the inverse of `Σ_{j ≤ m} (j + 1)·αʲ`, one level-`d`
+element that is not a power of `α − 3`. -/
+@[noinline] def invSum (level : Level) (steps : Nat) (alpha : level.Carrier) : level.Carrier :=
+  let (b, _) := (List.range (steps + 1)).foldl (fun (acc, power) j =>
+    (acc + (NatCast.natCast (j + 1) : level.Carrier) * power, power * alpha)) (0, 1)
+  b⁻¹
+
+/-- Iterated inversion: `m` steps of `x ↦ (x + α)⁻¹` from `x = 1`. -/
+@[noinline] def invChain (level : Level) (steps : Nat) (alpha : level.Carrier) : level.Carrier :=
+  (List.range steps).foldl (fun x _ => (x + alpha)⁻¹) 1
+
+/-- One functional T-family measurement. Preparation, the timed workload and
+certificate production with replay are timed separately. -/
+def towerEmit (family : String) (depth steps : Nat) (workload : String) (eager trace : Bool)
+    (certify : Bool) (splits : Bool := false) : IO Unit := do
+  let t0 ← IO.monoNanosNow
+  let some level := (if family == "t3" then prepare depth eager trace false splits
+      else prepareRadical family depth eager trace splits)
+    | throw (IO.userError "tower preparation failed")
+  let input ← IO.mkRef (some level.alpha)
+  let some alpha ← input.get | throw (IO.userError "missing input")
+  let t1 ← IO.monoNanosNow
+  let value := if workload == "inv" then invSum level steps alpha
+    else if workload == "chain" then invChain level steps alpha else run level steps alpha
+  let encoded := level.encode value
+  let digest := hash encoded
+  let t2 ← IO.monoNanosNow
+  let normal := level.normal value
+  let sign := level.sign value
+  let t3 ← IO.monoNanosNow
+  let mut certified := false
+  if certify then
+    let .ok proof := level.evidence value | throw (IO.userError "query evidence production failed")
+    let .ok _ := level.replayRoots () | throw (IO.userError "root graph replay rejected")
+    let .ok _ := level.replay value proof | throw (IO.userError "query graph replay rejected")
+    certified := true
+  let t4 ← IO.monoNanosNow
+  IO.println <| (Lean.Json.mkObj [
+    ("family", Lean.toJson family), ("depth", Lean.toJson depth), ("steps", Lean.toJson steps),
+    ("workload", Lean.toJson workload), ("eager", Lean.toJson eager),
+    ("prepare_ns", Lean.toJson (t1 - t0)), ("run_ns", Lean.toJson (t2 - t1)),
+    ("normal_sign_ns", Lean.toJson (t3 - t2)), ("certify_ns", Lean.toJson (t4 - t3)),
+    ("certified", Lean.toJson certified), ("sign", Lean.toJson sign),
+    ("normal_hash", Lean.toJson (hash normal).toNat),
+    ("normal_bytes", Lean.toJson normal.writeBytes.size),
+    ("raw_hash", Lean.toJson digest.toNat), ("raw_bytes", Lean.toJson encoded.writeBytes.size),
+    ("profile", Lean.toJson (level.profile value)),
+    ("reductions", Lean.toJson level.reductions)]).compress
 
 private def leanJson (value : Codec.Json) : Except String Lean.Json :=
   Lean.Json.parse (String.fromUTF8! value.writeBytes)
@@ -557,6 +786,17 @@ def main (args : List String) : IO UInt32 := do
     let some steps := steps.toNat? | throw (IO.userError "invalid steps")
     unless depth > 0 do throw (IO.userError "positive depth required")
     Hex.RealClosure.NestedNormalization.emit depth steps false true true true
+  | ["tower", family, depth, steps, workload, policy, diagnostic, certify] =>
+    let some depth := depth.toNat? | throw (IO.userError "invalid depth")
+    let some steps := steps.toNat? | throw (IO.userError "invalid steps")
+    unless (family == "t1" || family == "t2" || family == "t3") &&
+        (workload == "run" || workload == "inv" || workload == "chain") &&
+        (policy == "clean" || policy == "eager") &&
+        (diagnostic == "plain" || diagnostic == "trace" || diagnostic == "splits") &&
+        (certify == "certify" || certify == "nocert") do
+      throw (IO.userError "usage: tower t1|t2|t3 depth steps run|inv|chain clean|eager plain|trace|splits certify|nocert")
+    Hex.RealClosure.NestedNormalization.towerEmit family depth steps workload
+      (policy == "eager") (diagnostic == "trace") (certify == "certify") (diagnostic == "splits")
   | [depth, steps, policy, diagnostic] =>
     let some depth := depth.toNat? | throw (IO.userError "invalid depth")
     let some steps := steps.toNat? | throw (IO.userError "invalid steps")

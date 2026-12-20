@@ -1,0 +1,28 @@
+env: lean=4.37.0, os=linux, arch=x86_64, commit=56fddeb, 2026-12-18T03:26:38Z, host=dev-desktop
+Hex.MvFactorBench.runChoiceRule    [fixed] repeats=3
+  repeat 0  1.796 ms  (×2^5, total 57.472 ms)
+  repeat 1  1.824 ms  (×2^5, total 58.357 ms)
+  repeat 2  1.816 ms  (×2^5, total 58.127 ms)
+  median: 1.816 ms    min: 1.796 ms    max: 1.824 ms
+  hash: all repeats agree
+  observed hash: 0xa66a6a17deb6a3b4
+  expected hash: matches
+  peak RSS: 77_168 kB..77_688 kB (across 3 ok repeat(s))
+
+Hex.MvFactorBench.runFlintChoice    [fixed] repeats=5
+  repeat 0  138.004 µs  (×2^11, total 282.633 ms)
+  repeat 1  137.618 µs  (×2^11, total 281.843 ms)
+  repeat 2  136.091 µs  (×2^11, total 278.715 ms)
+  repeat 3  137.819 µs  (×2^11, total 282.254 ms)
+  repeat 4  137.132 µs  (×2^11, total 280.848 ms)
+  median: 137.618 µs    min: 136.091 µs    max: 138.004 µs
+  hash: all repeats agree
+  observed hash: 0xa66a6a17deb6a3b4
+  expected hash: matches
+  peak RSS: 77_572 kB..78_012 kB (across 5 ok repeat(s))
+
+relative median (baseline = Hex.MvFactorBench.runChoiceRule, the first CLI argument):
+  Hex.MvFactorBench.runChoiceRule: 1.000× (1.816 ms)
+  Hex.MvFactorBench.runFlintChoice: 0.076× (137.618 µs)
+agreement: all functions agree on output
+exported to orient-runChoiceRule-runFlintChoice.json

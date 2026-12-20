@@ -1,0 +1,6 @@
+{
+  "path": "HexPoly.lean",
+  "baseline_blob": "2e4746c51454e4febf8c372c5621d4f73192ee24",
+  "current_blob": "aedea894af7723198d487a1549ed749ad64cb23f",
+  "reason": "Adds one line, public import HexPoly.Tick, to the umbrella. HexPoly.Tick defines only new, uncalled ticked M variants (composeM, divModM, modM, gcdAuxM, gcdM, xgcdAuxM, xgcdM, all @[expose]) with their loop helpers, and public and private _id theorems. It has no instance, csimp, implemented_by or other attribute on an existing declaration, and its import HexPoly.Euclid.DivGcd was already in the umbrella's closure. No integer-factorization computation names them, so the measured hex-factor code is unchanged."
+}

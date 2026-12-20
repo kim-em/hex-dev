@@ -23,7 +23,7 @@ class SampleTests(unittest.TestCase):
             verify(rows)
 
     def test_exact_all_arms(self):
-        self.assertEqual(len(verify(self.rows)), 12)
+        self.assertEqual(len(verify(self.rows)), 16)
 
     def test_cli_stdin_matches_file(self):
         script = Path(__file__).with_name('real_closure_sample_measurements.py')
@@ -33,7 +33,7 @@ class SampleTests(unittest.TestCase):
         named = subprocess.run(command + [str(FIXTURE)], text=True,
                                capture_output=True, check=True)
         self.assertEqual(piped.stdout, named.stdout)
-        self.assertEqual(json.loads(piped.stdout)['verified_arms'], 12)
+        self.assertEqual(json.loads(piped.stdout)['verified_arms'], 16)
 
     def test_changed_input(self):
         self.reject(lambda rows: rows[0]['polynomials'][0][0].__setitem__(1, -3))
@@ -48,7 +48,7 @@ class SampleTests(unittest.TestCase):
         self.reject(negative)
 
     def test_wrong_dyadic_work(self):
-        self.reject(lambda rows: rows[4].__setitem__('dyadic_cuts', 1))
+        self.reject(lambda rows: rows[5].__setitem__('dyadic_cuts', 1))
 
     def test_missing_infinitesimal(self):
         self.reject(lambda rows: rows[2]['value'][0].__setitem__(0, [1, [], [[0, 1, 1]]]))
@@ -61,6 +61,15 @@ class SampleTests(unittest.TestCase):
 
     def test_missing_arm(self):
         self.reject(lambda rows: rows.pop())
+
+    def test_false_local_signs(self):
+        self.reject(lambda rows: rows[3].__setitem__('signs', [1, 1]))
+
+    def test_local_wrong_boundary(self):
+        rows = copy.deepcopy(self.rows)
+        rows[3]['value'] = [[[0, 2, 1]], 1]
+        with self.assertRaisesRegex(Exception, 'lower boundary root'):
+            verify(rows)
 
     def test_boolean_sign(self):
         self.reject(lambda rows: rows[0].__setitem__('value_sign', True))

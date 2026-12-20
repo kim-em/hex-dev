@@ -1,0 +1,121 @@
+import HexRealTactic
+open Lean Meta Elab Tactic Hex Hex.RealFormula Hex.Coverings Hex.CAD
+open Classical
+
+meta unsafe def evalPrenexU (n : Nat) (e : Expr) : MetaM (Prenex n) :=
+  evalExpr (Prenex n) (mkApp (mkConst ``Prenex) (toExpr n)) e
+@[implemented_by evalPrenexU] meta opaque evalPrenexP (n : Nat) (e : Expr) : MetaM (Prenex n)
+
+meta def eqAtoms {n : Nat} : QF n → List (Poly n)
+  | .atom a => if a.cmp == .eq || a.cmp == .ne then [a.p] else []
+  | .not p => eqAtoms p
+  | .and p q | .or p q => eqAtoms p ++ eqAtoms q
+  | _ => []
+
+meta def varsOf {N : Nat} (k : Nat) (f : Poly N) : List Nat :=
+  (List.range k).filter fun j => Poly.degIn j f > 0
+
+meta def levelsLog {N : Nat} (log tag : String) (ps eqs : List (Poly N)) (op : Operator)
+    (ec : Bool) (pairCap capMs : Nat) : IO Unit := do
+  let say (s : String) : IO Unit :=
+    IO.FS.withFile log .append fun h => do h.putStrLn s!"{tag} {s}"; h.flush
+  let t0 ← IO.monoMsNow
+  let mut levels : Array (List (Poly N)) := Projection.file (Array.replicate N []) (factorSet ps)
+  let mut eqSet : List (List (Mono N × Int)) := (factorSet eqs).map MvPoly.termsList
+  say s!"N={N} eqs={eqs.length} eqfactors={eqSet.length} initial={levels.toList.map List.length}"
+  for i in [0:N] do
+    let k := N - 1 - i
+    let fam := levels.getD k []
+    if k = 0 then break
+    if fam.isEmpty then continue
+    let fa := fam.toArray
+    -- pair statistics: non-main variables disjoint
+    let vs := fa.map (varsOf k)
+    let mut disj := 0
+    let mut wAll := 0
+    let mut wDisj := 0
+    for a in [0:fa.size] do
+      for b in [a+1:fa.size] do
+        let w := fa[a]!.termsList.length * fa[b]!.termsList.length
+        wAll := wAll + w
+        if vs[a]!.all (fun j => !vs[b]!.contains j) then disj := disj + 1; wDisj := wDisj + w
+    let pairs := fa.size * (fa.size - 1) / 2
+    say s!"k={k} fam={fam.length} pairs={pairs} disjointPairs={disj} termsProdShareDisjoint={if wAll = 0 then 0 else wDisj * 1000 / wAll}/1000 terms={(fam.map fun f => f.termsList.length).foldl (· + ·) 0} maxterms={(fam.map fun f => f.termsList.length).foldl max 0} maxdegk={(fam.map (Poly.degIn k)).foldl max 0}"
+    -- normalization of the family
+    let tn ← IO.monoMsNow
+    let nonprim := fam.filter fun f => !Poly.isConst (MvPoly.gcdList (Poly.coeffsIn k f).toList)
+    let nonsqf := fam.filter fun f => !Poly.isConst (MvPoly.gcd f (Poly.derivIn k f))
+    let consts := fam.filter Poly.isConst
+    let negdup := fam.filter fun f => fam.any fun g => g.termsList == (-f).termsList
+    let reducible := if pairs ≤ pairCap then (fam.filter fun f => (Poly.factors f).length != 1).length else 0
+    say s!"  norm nonprim={nonprim.length} nonsqfree={nonsqf.length} const={consts.length} negdup={negdup.length} reducible={reducible} ({(← IO.monoMsNow) - tn}ms)"
+    if op != .collins then
+      let tp ← IO.monoMsNow
+      let mut firstFail : Option Nat := none
+      let mut toFail := 0
+      let mut fails : List Nat := []
+      let mut idx := 0
+      for f in fam do
+        let a ← IO.monoMsNow
+        let ok := Projection.primCert k f 4
+        let b ← IO.monoMsNow
+        if !ok then fails := fails ++ [idx]
+        if !ok && firstFail.isNone then firstFail := some idx; toFail := b - tp
+        idx := idx + 1
+        if b - tp > 60000 then break
+      say s!"  primCert firstFail={firstFail} msToFirstFail={toFail} fails={fails} checked={idx} total={(← IO.monoMsNow) - tp}ms"
+    if pairs > pairCap then say s!"  STOP pairs>{pairCap}"; break
+    let ta ← IO.monoMsNow
+    let ecPoly := if ec then
+      ((fam.filter fun f => eqSet.contains f.termsList).toArray.qsort
+        (fun a b => a.termsList.length < b.termsList.length)).toList.head? else none
+    let raw : List (Poly N) := match op, ecPoly with
+      | .collins, _ => Id.run (projectM (pure ()) k fam)
+      | _, some e =>
+          let others := fam.filter fun f => f.termsList != e.termsList
+          let de := Poly.degIn k e
+          let disc := if de ≥ 2 then [Poly.psc (Poly.toDense k e) (Poly.toDense k (Poly.derivIn k e)) de (de - 1) 0] else []
+          disc ++ others.map (fun g => Poly.psc (Poly.toDense k e) (Poly.toDense k g) de (Poly.degIn k g) 0) ++
+            Projection.lazardEnds k [e]
+      | _, none => (Id.run (Projection.resultantsM (pure ()) k fam).run).getD [] ++
+          (if op = .lazard then Projection.lazardEnds k fam else fam.flatMap fun f => (Poly.coeffsIn k f).toList)
+    let nraw := raw.length
+    let tb ← IO.monoMsNow
+    let facs := if op = .collins then raw else raw.flatMap Poly.factors
+    let uniq := eraseDupsOn MvPoly.termsList facs
+    let tc ← IO.monoMsNow
+    if let some e := ecPoly then
+      let otherEcs := fam.filter fun f => f.termsList != e.termsList && eqSet.contains f.termsList
+      for g in otherEcs do
+        let r := Poly.psc (Poly.toDense k e) (Poly.toDense k g) (Poly.degIn k e) (Poly.degIn k g) 0
+        eqSet := eqSet ++ (Poly.factors r).map MvPoly.termsList
+      say s!"  ec member terms={e.termsList.length} otherECs={otherEcs.length}"
+    let constRaw := (raw.filter Poly.isConst).length
+    say s!"  raw={nraw} constRaw={constRaw} facs={facs.length} distinct={uniq.length} nonconstDistinct={(uniq.filter fun f => !Poly.isConst f).length} proj={tb-ta}ms factor={tc-tb}ms"
+    levels := Projection.file levels uniq
+    if (← IO.monoMsNow) - t0 > capMs then say "CAP"; break
+  say s!"done sizes={levels.toList.map List.length} total={(← IO.monoMsNow) - t0}ms"
+
+syntax "projlevels " str ident ident num num : tactic
+elab_rules : tactic
+  | `(tactic| projlevels $log:str $opi:ident $eci:ident $pc:num $cap:num) => do
+  let goal ← getMainGoal
+  goal.withContext do
+    let target ← instantiateMVars (← goal.getType)
+    let params ← Hex.Coverings.Tactic.localReals
+    let (hyps, _) ← Hex.RealFormula.Reify.contextHyps params
+    let r ← Reify.reify! target params hyps
+    let n := params.size
+    let φ ← evalPrenexP n r.formula
+    let v := φ.toView
+    let N := n + v.prefix.length
+    let ps : List (Poly N) := (cast (by sorry) v.matrix.polys : List (Poly N))
+    let eqs : List (Poly N) := (cast (by sorry) (eqAtoms v.matrix) : List (Poly N))
+    let op : Operator := match opi.getId.toString with
+      | "lazard" => .lazard | "mcCallum" => .mcCallum | _ => .collins
+    let ec := eci.getId.toString == "ec"
+    levelsLog log.getString s!"[{opi.getId}{if ec then "+ec" else ""}]" ps eqs op ec pc.getNat cap.getNat
+  goal.admit
+  replaceMainGoal []
+set_option maxHeartbeats 0 in
+theorem t0 : ∀ (x0 x1 x2 x3 x4 x5 x6 x7 x8 : ℝ), ¬ (((x0 * x0) + ((x1 * x1) + (x2 * x2))) = (1 : ℝ) ∧ ((x3 * x3) + ((x4 * x4) + (x5 * x5))) = (1 : ℝ) ∧ ((x6 * x6) + ((x7 * x7) + (x8 * x8))) = (1 : ℝ) ∧ (((x0 - x3) * (x0 - x3)) + (((x1 - x4) * (x1 - x4)) + ((x2 - x5) * (x2 - x5)))) ≥ (1 : ℝ) ∧ (((x0 - x6) * (x0 - x6)) + (((x1 - x7) * (x1 - x7)) + ((x2 - x8) * (x2 - x8)))) ≥ (1 : ℝ) ∧ (((x3 - x6) * (x3 - x6)) + (((x4 - x7) * (x4 - x7)) + ((x5 - x8) * (x5 - x8)))) ≥ (1 : ℝ)) := by projlevels "pl.log" lazard noec 300 900000

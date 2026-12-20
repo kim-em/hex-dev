@@ -66,6 +66,9 @@ example {p n : Nat} [ZMod64.Bounds p] [ZMod64.PrimeModulus p]
   primitivity certificates into Mathlib's `orderOf` vocabulary, with named
   generated corollaries for every committed entry, including the trivial
   multiplicative group of `GF(2)`.
+- `isConway_p_n : IsConway p n (conwayPoly p n supportedEntry_p_n)` for every
+  committed entry: the committed polynomial is the Conway polynomial,
+  including lexicographic minimality in Lübeck's order.
 
 # Verification
 
@@ -135,6 +138,13 @@ The primitivity transport uses `ofPolyHom_powerResidue`, `ofPolyHom_eq_one_iff`,
 Mathlib's `orderOf_eq_of_pow_and_pow_div_prime`, and concludes
 `orderOf α = p ^ n - 1`. The `orderOf_gen_p_n` corollaries specialize this to
 every supported entry, including `GF(2)`.
+
+The minimality proofs replay `hex-conway`'s rejection codes. The packed
+arithmetic is proved correct against Mathlib polynomials (`norm_rep`,
+`Canon.mul`, `canon_powX`), each accepted code refutes admissibility of its
+candidate (`checkRange_sound`), and `rank_mod_of_admissible` uses the norm of
+the class of `x` to show that, from degree two on, only every `p`-th rank can
+be admissible. `isConway_of_refuted` then assembles `IsConway`.
 
 Use [`hex-gfq`](https://github.com/leanprover/hex-gfq) alone for computation;
 this package is for theorem statements and interoperability involving Mathlib.

@@ -8,6 +8,17 @@ module
 public import HexRealClosure.LiveRequest
 
 public section
+
+/-!
+# Frames of a live collection
+
+For a `Live.Collection` gathered from a request, `Collection.frame_transport` shows the frame at
+each request position is the original frame transported along the inclusion map stored at that
+position. `Collection.frame_values`, `Collection.frame_polynomials` and
+`Collection.frame_descriptors` spell out the consequence for the frame's values, polynomials and
+raw root descriptors.
+-/
+
 namespace Hex.RealClosure.Tower.Live
 
 variable {registry : BaseContext.Registry} {base : BaseContext.PackedContext registry}

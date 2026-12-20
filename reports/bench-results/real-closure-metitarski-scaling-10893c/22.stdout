@@ -1,0 +1,37 @@
+Hex.RealClosure.Bench.measureMetiSecond    expected complexity: n ^ 3    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=10893cb, 2026-12-16T10:08:53Z, host=leased-build-host
+  param  per-call    repeats  C
+      3  138.114 ms  ×2^1     C=5120293.222 [trial 1/6]
+      5  273.817 ms  ×2^0     C=2190625.388 [trial 1/6]
+      7  494.845 ms  ×2^0     C=1460950.415 [trial 1/6]
+      9  832.330 ms  ×2^0     C=1139016.075 [trial 1/6]
+      3  138.382 ms  ×2^1     C=5120293.222 [trial 2/6]
+      5  277.346 ms  ×2^0     C=2190625.388 [trial 2/6]
+      7  502.936 ms  ×2^0     C=1460950.415 [trial 2/6]
+      9  823.108 ms  ×2^0     C=1139016.075 [trial 2/6]
+      3  139.623 ms  ×2^1     C=5120293.222 [trial 3/6]
+      5  273.839 ms  ×2^0     C=2190625.388 [trial 3/6]
+      7  504.609 ms  ×2^0     C=1460950.415 [trial 3/6]
+      9  836.611 ms  ×2^0     C=1139016.075 [trial 3/6]
+      3  137.452 ms  ×2^2     C=5120293.222 [trial 4/6]
+      5  289.029 ms  ×2^0     C=2190625.388 [trial 4/6]
+      7  499.276 ms  ×2^0     C=1460950.415 [trial 4/6]
+      9  825.117 ms  ×2^0     C=1139016.075 [trial 4/6]
+      3  137.441 ms  ×2^2     C=5120293.222 [trial 5/6]
+      5  273.312 ms  ×2^0     C=2190625.388 [trial 5/6]
+      7  496.062 ms  ×2^0     C=1460950.415 [trial 5/6]
+      9  828.356 ms  ×2^0     C=1139016.075 [trial 5/6]
+      3  138.572 ms  ×2^1     C=5120293.222 [trial 6/6]
+      5  271.173 ms  ×2^0     C=2190625.388 [trial 6/6]
+      7  504.238 ms  ×2^0     C=1460950.415 [trial 6/6]
+      9  844.323 ms  ×2^0     C=1139016.075 [trial 6/6]
+  verdict: inconclusive (cMin=1139016.075, cMax=5120293.222, β=-1.378, looks faster than declared by ~n^1.378)
+  per-spawn floor (harness self-measurement): 33.942 ms
+  peak RSS: 75_352 kB..83_696 kB (across 24 ok row(s))
+  trial summaries (6 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        3  6/6     138.248 ms  137.441 ms  139.623 ms  1.578%
+        5  6/6     273.828 ms  271.173 ms  289.029 ms  6.521%
+        7  6/6     501.106 ms  494.845 ms  504.609 ms  1.949%
+        9  6/6     830.343 ms  823.108 ms  844.323 ms  2.555%
+exported to /var/tmp/w22i-p4-meti-1/measurements.json

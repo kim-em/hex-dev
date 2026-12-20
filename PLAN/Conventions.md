@@ -109,6 +109,10 @@ full rationale and the trigger / concurrency / Mathlib-cache rules
 every workflow must satisfy live in [SPEC/CI.md](../SPEC/CI.md); read
 it before editing any file under `.github/workflows/`.
 
+A new Lake target joins CI through its `-- ci:` marker in
+`lakefile.lean`, not by editing `ci.yml`; see
+[SPEC/CI.md § Target lists](../SPEC/CI.md#target-lists).
+
 For benchmark targets specifically, the structural and timing rules
 in [SPEC/benchmarking.md §Mathlib-free benches](../SPEC/benchmarking.md)
 and the "Time budget" subsection of

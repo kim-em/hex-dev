@@ -11,13 +11,17 @@ public import HexSturm.Basic
 
 public section
 
-/-! Rational selected-root expressions. These are unreduced expressions: checked
-sign determination is exposed separately because the producer currently returns
-`Except BuildError`. Canonical-zero storage requires its total-success bridge. -/
+/-!
+# Rational selected-root expressions
+
+Rational selected-root expressions: unreduced polynomial expressions at a
+checked selected root, with syntactic ring operations. `Expression.sign?` returns
+the checked sign or the producer's `BuildError` diagnostic. Canonical-zero storage
+is `Element` (`HexRealClosure/Element.lean`). -/
 namespace Hex.RealClosure
 
-/-- A checked descriptor tagged with a rational-base context version. The tag
-does not yet own a dependency graph or enforce a defining polynomial. -/
+/-- A checked descriptor tagged with a rational-base context version number.
+The tag identifies the version only and carries no dependency graph. -/
 abbrev Root (context : Nat) :=
   SignDet.Descriptor Rat Nat Sturm.orderSign context
 

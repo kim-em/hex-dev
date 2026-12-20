@@ -3,17 +3,13 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-module
-
-public import HexRCF.CellReplay.Operations
-public import HexRCF.SourceIdentityCases
-public import HexRCF.RealCoefficients.AlgebraicCells
-public import HexRCF.RealCoefficients.CellOperations
-public import HexRCF.RealCoefficients.RealModel
-public import HexRealClosureTheory.NativeAssemblyModels
-public import KernelReplay.AxiomClosure
-
-public section
+import HexRCF.CellReplay.Operations
+import HexRCF.SourceIdentityCases
+import HexRealCoefficients.AlgebraicCells
+import HexRealCoefficients.CellOperations
+import HexRealCoefficients.RealModel
+import HexRealClosureTheory.NativeAssemblyModels
+import KernelReplay.AxiomClosure
 namespace Hex.RCF.RealCoefficients.CellReplayTests.Assembled
 open Hex Lean Meta Elab Command Term
 open Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients

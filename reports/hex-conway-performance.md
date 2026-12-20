@@ -16,7 +16,9 @@ There are no holes in these ranges. They are closed under positive degree
 divisors, cover all 168 prime characteristics below 1000, and include 426
 entries of degree at least two. Every entry has an irreducibility proof and a
 primitivity proof, including the trivial group at `(2,1)`. All **522** supported
-proper-divisor pairs have compatibility proofs. Exact keys are exported as
+proper-divisor pairs have compatibility proofs. Every entry also has a
+minimality proof in the Mathlib companion (see
+[§Minimality certificates](#minimality-certificates)). Exact keys are exported as
 `supportedPairs` and committed in `scripts/conway/scope.json`.
 
 Generated `HexGFq.CommittedEntry` instances cover the same entries. The Mathlib
@@ -26,9 +28,10 @@ as verified coverage.
 
 ## Measurement contract
 
-The designated machine is **chungus2**, an AMD EPYC 9455 (48 physical cores,
-96 logical CPUs), Linux x86-64, with approximately 125 GiB RAM. The toolchain
-is `leanprover/lean4:v4.34.0-rc2`. Controlled builds set
+Measurements run on the shared measurement host. The accepted-scope runs
+below were taken on an AMD EPYC 9455 (48 physical cores, 96 logical CPUs),
+Linux x86-64, with approximately 125 GiB RAM, and toolchain
+`leanprover/lean4:v4.34.0-rc2`. Controlled builds set
 `LEAN_NUM_THREADS=8`, with Lake's default scheduling. The final generator
 uses four serial import chains per polynomial-proof family; each compatibility
 chain follows its primitivity chain. Factor-prime proofs form one serial chain.
@@ -48,12 +51,13 @@ unfinished rebuild and cannot establish verified coverage.
 
 Every linked JSON contains the exact pair list, toolchain, machine, thread
 settings, source and input hashes, wall time, per-module timings, output sizes
-by suffix, and links to compressed verbose logs and GNU time output. Lake's
-module times include elaboration, kernel checking and output generation;
-they are rounded by Lake and their sum is **not** build wall time.
+by suffix, and links to compressed verbose logs and resource-usage output.
+Lake's module times include elaboration, kernel checking and output
+generation; they are rounded by Lake and their sum is **not** build wall time.
 
-Memory has two distinct measures: GNU time's maximum child RSS and the maximum
-sampled sum of RSS over the process tree (sample interval 0.1 seconds). The
+Memory has two distinct measures: the maximum child RSS that `wait4` reports
+for the build process and the maximum sampled sum of RSS over the process
+tree (sample interval 0.1 seconds). The
 latter captures simultaneous compiler processes but can count shared mappings
 more than once. The original baseline records only maximum child RSS because
 the first tree sampler did not traverse children belonging to other threads.
@@ -311,6 +315,90 @@ umbrella, so subtracting them from the expanded full-companion measurements
 would not be a controlled estimate of marginal cost. The new measurements
 report the entire additional user-facing build instead.
 
+## Minimality certificates
+
+Every one of the 594 committed entries has a kernel-checked minimality proof,
+`HexGFqTheory.isConway_p_n`. The proofs replay rejection codes for every
+earlier candidate in Conway's order. From degree two on, only candidates with
+the constant coefficient fixed by the norm are checked. The counts come from
+`scripts/conway/minimality.py --analysis`:
+
+| Degree | Entries | Earlier candidates checked |
+|---|---:|---:|
+| 1 | 168 | 700 |
+| 2 | 168 | 539 |
+| 3 | 168 | 630 |
+| 4 | 62 | 53,924 |
+| 5–16 | 28 | 7,086 |
+| total | 594 | 62,879 |
+
+Without the first candidate of each entry (`x` in degree one, trace zero in
+degree two), degrees one and two have 532 and 371 candidates, the figures
+quoted in #10118. Without the norm constraint, the committed entries have
+11,157,831 earlier polynomials. By reason, the codes are 38,904 roots,
+8,112 factorizations, 14,742 incompatible divisor entries, 953 order
+witnesses and 168 degree-one `x^(p-1) ≠ 1` checks.
+
+The checker packs coefficients into one `Nat` and reduces with Barrett
+arithmetic, so the kernel's GMP-backed `Nat` operations do the work. On a
+fixed subset, measured with adjacent arms in alternating order, it costs
+1–3 ms per irreducible candidate and about 0.2 ms per root rejection. An
+`FpPoly` checker costs 30–1100 ms and 12–100 ms respectively, so the speedup
+is 25–450 times. The scope rule certifies an entry only when its divisor
+entries are certified and its predicted kernel cost is at most five CPU
+seconds. Every entry meets the rule; the most expensive entry predicts about
+three seconds.
+
+### Build cost
+
+These measurements were taken with `scripts/conway/measure.py` on the shared
+measurement host, recorded as `dev-desktop`: an AMD EPYC 9R14 with 192 logical
+CPUs, Lean `v4.35.0-rc3`, and `LEAN_NUM_THREADS=8` with Lake's default
+scheduling. Load averages were about 25–80 during the runs. No run rebuilt an
+external dependency.
+
+| Record | Run 1 | Run 2 | Run 3 | CPU s | Max child RSS GiB | Peak tree RSS GiB |
+|---|---:|---:|---:|---:|---:|---:|
+| [HexConway](conway/minimality-dev-desktop-uncapped.json) | 301.892 | 316.331 | 288.296 | 1042–1143 | 3.5 | 10.1 |
+| [Companion](conway/minimality-dev-desktop-bridge.json) | 72.339 | 72.759 | 73.049 | 392–397 | 1.9 | 12.8 |
+
+A [first HexConway run with the 300-second ceiling](conway/minimality-dev-desktop.json)
+was terminated at 300.114 seconds. On this host and toolchain the full Conway
+rebuild is therefore at the ceiling, unlike the accepted EPYC 9455 runs above;
+the accepted scope's margin needs re-establishing here.
+
+The HexConway modules `Order`, `Packed` and `Reject` take 2.29–2.60 seconds
+of Lake module time per run (about 0.9 s, 0.5 s and 0.9 s), matching the
+2.3 seconds they add to the Conway rebuild. The companion removes all
+`HexGFq` and `HexGFqTheory` outputs. Its `HexGFqTheory.Minimality` modules
+take 155–158 seconds of module time per run, 129–133 seconds of it in the
+generated `isConway_p_n` proofs.
+
+Earlier hand observations on the same host, before `measure.py` could run
+there, removed only the listed outputs:
+
+| Target (outputs removed) | Run 1 | Run 2 | Run 3 | CPU s | Peak RSS GiB |
+|---|---:|---:|---:|---:|---:|
+| `HexConway.{Order,Packed,Reject}` | 4.235 | 4.033 | 4.039 | 5.0 | 1.4 |
+| `HexGFqTheory.Minimality` (all) | 59.107 | 57.985 | 57.046 | 318–322 | 8.5 |
+
+Lake module times for the hand-observed companion runs:
+
+| Part | Run 1 | Run 2 | Run 3 |
+|---|---:|---:|---:|
+| Order, soundness and norm proofs (8 modules) | 23.7 | 21.6 | 20.5 |
+| Generated `isConway_p_n` proofs (27 modules) | 136.1 | 134.7 | 133.0 |
+
+No generated module takes more than 6.5 seconds. About 3 seconds of each
+module is the Mathlib import, so kernel replay of the 62,879 codes accounts
+for roughly 55 seconds. The generated modules follow four serial import
+chains, and all entries of one characteristic stay in one chain.
+
+The minimality theorems need Mathlib, for the norm and the field
+`F_p[x] / (g)`. They are therefore built and measured with the companion
+(`measure.py --companion`, which removes all `HexGFqTheory` outputs), not
+with `lake build HexConway`.
+
 ## Hosted CI observations
 
 [CI run 34135441514](https://github.com/kim-em/hex-dev/actions/runs/34135441514)
@@ -338,7 +426,7 @@ measures each initial clean build once, and reuses its outputs for subsequent
 targets. A 1800-second limit and conservative 14-GiB summed-RSS guard bound each
 hosted measurement. Summed RSS can count shared mappings more than once; it is
 not an exact physical-memory limit. The 300-second acceptance ceiling belongs
-to the designated machine, not these hosted observations.
+to the shared measurement host, not these hosted observations.
 
 ## Compiled runtime evidence
 

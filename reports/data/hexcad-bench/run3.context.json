@@ -1,0 +1,8 @@
+{
+  "commit": "64eac1d1ff5990bff018f08d280c66cedc9082fc + run3.source.patch",
+  "lean": "leanprover/lean4:v4.37.0-rc2",
+  "cpu": "AMD EPYC 9R14",
+  "pinned_cpu": "157",
+  "host": "shared-dev-desktop",
+  "end": "2026-12-17T20:07:23Z", "start": "2026-12-17T20:05:45Z"
+}

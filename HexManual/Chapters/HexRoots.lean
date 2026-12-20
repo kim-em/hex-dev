@@ -67,6 +67,14 @@ certificate to attempt:
 
 {docstring Hex.ZPoly.isolateComplexRoots?}
 
+The isolator first tries a run guided by floating-point root estimates, which
+discard far-away squares at coarse precision. The estimates are not trusted:
+the guided atoms are kept only when {name}`Hex.Seed.accepts` confirms that
+there is one per degree, at the target precision, with pairwise disjoint
+discs, and otherwise the exact subdivision runs from the root-bound square.
+{name}`Hex.ZPoly.isolateWith?` takes the estimator as a parameter, and the
+correctness theorems hold for every estimator.
+
 The simple-root precondition is decidable, so discharging it is a matter of
 `by decide` in the common case, or a companion lemma for a named polynomial.
 It casts the polynomial and its derivative to rationals and checks that their

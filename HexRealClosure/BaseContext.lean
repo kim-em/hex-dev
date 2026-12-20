@@ -11,6 +11,25 @@ public import HexRealClosure.BaseMap
 
 public section
 
+/-!
+# Staged base fields: registered real constants followed by infinitesimals
+
+A base field is the rationals extended first by real constants and then by positive
+infinitesimals, each step a rational function field over its predecessor. Constants are named by
+a `ConstantKey` in a fixed `Registry` of approximation providers. `RealChain` and `RealContext`
+build the real prefix (`RealContext.rational`, `RealContext.constant`), storing the search
+termination proofs used by `Real.sign` and `Real.approx`; `Chain` and `Context` finish that prefix
+(`Context.real`) and adjoin infinitesimals (`Context.infinitesimal`) with signs from
+`Infinitesimal.sign`. A `Signature` records the constant keys and the number of infinitesimals.
+
+`Element` binds a base-field value to its context and provides the field operations, `sign`,
+`compare`, the storage predicate `isClean`, and the inclusions `Element.embed` and
+`Element.embedConstant` with their homomorphism lemmas. `RealPrefix` and `PackedContext` hide the
+carrier type, and `RealPrefix.embedding?` and `PackedContext.embedding?` produce the field
+embedding of one staged base into a later one exactly when its constant keys are a prefix and it
+has no more infinitesimals (`PackedContext.embedding?_isSome`).
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 open OrderedFn OrderedFn.Oracle

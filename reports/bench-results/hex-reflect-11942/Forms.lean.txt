@@ -1,0 +1,127 @@
+import HexReflect
+
+open Lean Meta Hex Hex.Reflect
+open Lean.Grind.CommRing (Poly Mon)
+
+/-- Forces the whole polynomial: coefficients, variables and exponents. -/
+def monWeight : Mon → Nat
+  | .unit => 0
+  | .mult pw m => pw.x + pw.k + monWeight m
+
+def weight : Poly → Nat
+  | .num k => k.natAbs
+  | .add k m p => k.natAbs + monWeight m + weight p
+
+/-- Form 1: accumulator, forced at every step. -/
+def powAcc (p : Poly) : Nat → Poly → Poly
+  | 0, acc => acc
+  | k + 1, acc =>
+    let a := p.mul acc
+    match weight a with
+    | 0 => powAcc p k a
+    | _ + 1 => powAcc p k a
+
+/-- `j` unforced steps. -/
+def powRun (p : Poly) : Nat → Poly → Poly
+  | 0, acc => acc
+  | j + 1, acc => powRun p j (p.mul acc)
+
+/-- Form 2: blocks of `t` unforced steps, forced between blocks. -/
+def powBlocks (t : Nat) (p : Poly) : Nat → Nat → Poly → Poly
+  | 0, _, acc => acc
+  | fuel + 1, r, acc =>
+    if Nat.ble r t then powRun p r acc else
+      let a := powRun p t acc
+      match weight a with
+      | 0 => powBlocks t p fuel (r - t) a
+      | _ + 1 => powBlocks t p fuel (r - t) a
+
+/-- mode 1: accumulator; mode 2: blocks of `t`. `n ≥ 1`. -/
+def powT (mode t : Nat) (p : Poly) (n : Nat) : Poly :=
+  if mode == 1 then powAcc p (n - 1) p else powBlocks t p n (n - 1) p
+
+def toPolyT (mode t : Nat) : RingExpr → Poly
+  | .num k     => .num k
+  | .intCast k => .num k
+  | .natCast k => .num k
+  | .var x     => Poly.ofVar x
+  | .add a b   => (toPolyT mode t a).combine (toPolyT mode t b)
+  | .mul a b   => (toPolyT mode t a).mul (toPolyT mode t b)
+  | .neg a     => (toPolyT mode t a).mulConst (-1)
+  | .sub a b   => (toPolyT mode t a).combine ((toPolyT mode t b).mulConst (-1))
+  | .pow a k   =>
+    bif k == 0 then
+      .num 1
+    else  match a with
+    | .num n => .num (n^k)
+    | .intCast n => .num (n^k)
+    | .natCast n => .num (n^k)
+    | .var x => Poly.ofMon (.mult {x, k} .unit)
+    | _ => powT mode t (toPolyT mode t a) k
+
+def convT (mode t n : Nat) (e : RingExpr) : Option (List (Mono n × Int)) :=
+  if Nat.ble (RingExpr.varBound e) n then polyTerms? n (toPolyT mode t e) else none
+
+def intExpr : Expr := mkConst ``Int
+def intLit (n : Nat) : MetaM Expr := mkAppOptM ``OfNat.ofNat #[intExpr, mkRawNatLit n, none]
+def add (a b : Expr) : MetaM Expr := mkAppM ``HAdd.hAdd #[a, b]
+def mul (a b : Expr) : MetaM Expr := mkAppM ``HMul.hMul #[a, b]
+def pow (a : Expr) (k : Nat) : MetaM Expr := mkAppM ``HPow.hPow #[a, mkNatLit k]
+
+/-- Time the kernel check of `lhs = some ts` by `Eq.refl`, in microseconds. -/
+def kcheck (lhs rhs : Expr) : MetaM (Option Nat) := do
+  let ty ← mkEq lhs rhs
+  let val ← mkEqRefl rhs
+  let t0 ← IO.monoNanosNow
+  try
+    withoutModifyingEnv <| addDecl (.thmDecl { name := `probe.k, levelParams := [], type := ty, value := val })
+  catch _ => return none
+  let t1 ← IO.monoNanosNow
+  return some ((t1 - t0) / 1000)
+
+/-- Paired arms: A = `convertTerms?` (main), B = `convT t`. Blocks alternate AB/BA. -/
+def probe (tag : String) (input : Expr) (mode t : Nat) (blocks : Nat := 6) : MetaM Unit := do
+  match ← reflectRingBatch #[input] .grevlex { checkProofs := false } with
+  | .success batch _ =>
+    let some e := batch.entries[0]? | return
+    let n := e.conversion.sealed.n
+    let ts := quoteTerms n e.conversion.terms
+    let listTy := mkApp (mkConst ``List [.zero]) (termType n)
+    let rhs := mkApp2 (mkConst ``Option.some [.zero]) listTy ts
+    let eE := toExpr e.reflected.expr
+    let a := mkAppN (mkConst ``convertTerms?) #[mkNatLit n, mkApp (mkConst ``Option.none [.zero]) (mkConst ``Nat), eE]
+    let b := mkAppN (mkConst ``convT) #[mkNatLit mode, mkNatLit t, mkNatLit n, eE]
+    let mut as := #[]; let mut bs := #[]
+    for i in [0:blocks] do
+      if i % 2 == 0 then
+        as := as.push (← kcheck a rhs); bs := bs.push (← kcheck b rhs)
+      else
+        bs := bs.push (← kcheck b rhs); as := as.push (← kcheck a rhs)
+    IO.println s!"{tag} mode={mode} t={t} terms={e.conversion.terms.length} A={as.toList} B={bs.toList}"
+  | _ => IO.println s!"{tag} batch did not succeed"
+
+def withXs (k : Array Expr → MetaM Unit) : MetaM Unit :=
+  withLocalDeclsDND ((Array.range 3).map fun i => (Name.mkNum `x i, intExpr)) k
+
+set_option Elab.async false
+set_option maxHeartbeats 0 in
+run_meta withXs fun xs => do
+  let x := xs[0]!; let y := xs[1]!; let z := xs[2]!
+  let one ← intLit 1; let two ← intLit 2; let three ← intLit 3
+  let xp1 ← add x one
+  let xyp1 ← add (← add x y) one
+  let xyzp1 ← add (← add (← add x y) z) one
+  let xy ← mul x y
+  let twox3 ← add (← mul two x) three
+  let T := (← IO.getEnv "T").bind String.toNat? |>.getD 0
+  let M := (← IO.getEnv "M").bind String.toNat? |>.getD 1
+  let B := (← IO.getEnv "B").bind String.toNat? |>.getD 6
+  let cases := (← IO.getEnv "C").getD "small"
+  let small := [("x+1^16", ← pow xp1 16), ("x+1^64", ← pow xp1 64), ("x+y+1^16", ← pow xyp1 16)]
+  let big := [("x+1^255", ← pow xp1 255), ("x+1^256", ← pow xp1 256), ("x+1^300", ← pow xp1 300), ("x+1^350", ← pow xp1 350)]
+  let ns := (((← IO.getEnv "NS").getD "400").splitOn ",").filterMap String.toNat?
+  let deep ← ns.mapM fun n => do return (s!"xy^{n}", ← pow xy n)
+  let list := if cases == "small" then small else if cases == "big" then big else deep
+  for (tag, e) in list do
+    probe tag e M T B
+  let _ := (z, two, three, twox3, xyzp1)

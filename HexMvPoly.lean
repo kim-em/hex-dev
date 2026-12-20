@@ -7,13 +7,18 @@ Authors: Kim Morrison
 module
 
 public import HexMvPoly.Mono
+public import HexMvPoly.BlockOrder
 public import HexMvPoly.Basic
+public import HexMvPoly.DenseMul
 public import HexMvPoly.Operations
 public import HexMvPoly.Query
 public import HexMvPoly.Eval
 public import HexMvPoly.Structural
 public import HexMvPoly.Recursive
 public import HexMvPoly.Ring
+public import HexMvPoly.Heap
+public import HexMvPoly.HeapMul
+public import HexMvPoly.HeapDiv
 public import HexMvPoly.Kernel
 public import HexMvPoly.KernelMap
 public import HexMvPoly.KernelResidue

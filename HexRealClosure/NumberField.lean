@@ -10,6 +10,14 @@ public import HexRealAlgebraic.FieldSign
 
 public section
 
+/-!
+# Real roots over a real number field
+
+`NumberField.roots` and its diagnostic form `NumberField.roots?` compute the complete ordered real
+roots of a polynomial with coefficients in `QAdjoin` of a real algebraic generator, by running
+`Roots.roots` / `Roots.roots?` over the generator's sign field `signField`.
+-/
+
 namespace Hex.RealClosure.NumberField
 
 /-- Complete ordered roots over the coordinates of an existing selected real

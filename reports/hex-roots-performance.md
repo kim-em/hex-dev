@@ -172,6 +172,398 @@ This table is the earlier Taylor-reuse-only checkpoint. The Graeffe and
 soft-Pellet table above supersedes its ceilings and completes the next
 optimization steps tracked by issue #8751.
 
+## Fujiwara start square and coarse soft filter
+
+Complete isolation of the degree-20 addition eliminant
+`q = X²⁰ − 10X¹⁶ − 95X¹² + 625X¹⁰ − 40X⁸ + 3750X⁶ + 400X⁴ + 5000X² + 2869`
+spent about 31.5 s of 33.5 s in the exact `T₀` discard inside `refineAll`.
+Glue and coverage took about 1.2 s, certification 0.3 s, and Newton finishing
+0.15 s. Two effects compounded. The Cauchy start square had half-width `2¹³`,
+although every root has modulus below 3.6. Also, the exact single-radius test
+generally fails to exclude a square within about `n` disc radii of a root, so
+about 2200 squares around the root set survived each of the twelve coarse
+rounds.
+
+The start square now uses `rootBoundExp p`, the smaller of the Cauchy and
+Fujiwara exponents. `HexRootsTheory/Cauchy.lean` proves that every root lies
+inside it. For `q` the Fujiwara exponent is 3, so the start square has
+half-width 8 instead of `2¹³`. Coarse squares (`prec < 32`) of polynomials with
+at least `coarseSoftSize = 21` coefficients first try the seeded soft Graeffe
+count, then fall back to the exact test.
+
+### Coarse soft-filter threshold
+
+The threshold comes from a paired sweep. Both arms used the Fujiwara start.
+The `exact-coarse` arm kept the exact test on coarse squares, and the
+`soft-coarse` arm used the seeded soft count there at every size. The sweep
+covered seven families: two random families with coefficients in `[−10, 10]`,
+Chebyshev `Tₙ`, `Xⁿ − 2`, Mignotte `Xⁿ − (50X² − 20X + 2)`, Wilkinson
+`∏(X − i)`, and addition eliminants of `Xᵃ − X − 1` and `Xᵇ − 2`, plus `q`.
+Each case is one `ZPoly.isolateComplexRoots?` call to `separationDepth`. The
+arm order alternated between cases, with a 180 s timeout. The ratios below are
+`exact-coarse / soft-coarse` (values above 1 favour the soft filter):
+
+| coefficients | geometric mean | range over families |
+|---:|---:|---|
+| 5–11 | 0.27–0.66 | 0.09 (Wilkinson) to 0.82 |
+| 13–15 | 0.78–0.80 | 0.41 (Wilkinson) to 1.56 (Chebyshev) |
+| 17 | 1.11 | 0.50 (Wilkinson) to 1.98 (random) |
+| 19 | 1.18 | 0.62 (Mignotte) to 1.76 (Chebyshev) |
+| 21 | 1.41 | 0.71 (Wilkinson) to 2.75 (Chebyshev); `q` 1.32 |
+| 25–26 | 2.13–2.14 | 1.06 (Mignotte) to 3.76 (Chebyshev) |
+| 29–31 | 2.34–2.60 | 0.75 (Mignotte) to 4.25 (random) |
+| 33 | 4.17 | 3.11 (`X³² − 2`) to 5.18 (Chebyshev) |
+
+Below 21 coefficients the soft filter loses on most families. From 21
+coefficients upward the geometric mean is at least 1.4× and grows with degree.
+The losses that remain are Mignotte at most sizes and Wilkinson and
+eliminants at 21 coefficients. Mignotte at 33 coefficients is the worst
+case: the `exact-coarse` arm finished in 85 s and the `soft-coarse` arm exceeded
+the timeout. On these inputs the soft count rarely certifies `k = 0`, and the
+exact fallback then repeats the Taylor shift. All 168 rows are in
+`bench-results/hex-roots-fujiwara/threshold-sweep.jsonl`.
+
+### Paired before/after
+
+Two adjacent rounds, the first ordered before/after and the second
+after/before, were pinned to one leased CPU of the shared AMD EPYC 9R14 host.
+Host load averages ranged from 80 to 490 during the run. "Before" is the base
+commit; "after" adds the Fujiwara start and the coarse filter. Wall times, in
+seconds, are listed per round:
+
+| input | before | after | before / after |
+|---|---:|---:|---:|
+| `q` (degree 20) | 32.2, 33.4 | 3.77, 3.81 | 8.5, 8.8 |
+| addition eliminant, degree 20 | 28.1, 28.2 | 3.10, 3.77 | 9.1, 7.5 |
+| Wilkinson, degree 16 | 63.9, 65.4 | 6.25, 6.17 | 10.2, 10.6 |
+| Wilkinson, degree 10 | 3.09, 3.14 | 0.435, 0.430 | 7.1, 7.3 |
+| Chebyshev, degree 20 | 11.5, 11.7 | 4.03, 3.32 | 2.9, 3.5 |
+| random, degree 20 | 8.97, 8.90 | 4.88, 3.58 | 1.8, 2.5 |
+| random (second seed), degree 20 | 9.26, 9.09 | 5.14, 4.87 | 1.8, 1.9 |
+| `X²⁰ − 2` | 5.23, 4.79 | 3.76, 3.47 | 1.4, 1.4 |
+| Mignotte, degree 20 | 18.9, 19.2 | 12.8, 16.2 | 1.5, 1.2 |
+| random, degree 32 | 24.5, 21.6 | 16.6, 16.6 | 1.5, 1.3 |
+| Mignotte, degree 32 | 385, 326 | 311, 392 | 1.2, 0.8 |
+| random, degree 12 | 0.691, 0.671 | 0.677, 0.659 | 1.0, 1.0 |
+
+The fixed `hexroots_bench` registrations ran in the same rounds (medians of
+five repeats, in ms):
+
+| registration | before | after | before / after |
+|---|---:|---:|---:|
+| `runIsolateAll` | 12429, 15775 | 1439, 1835 | 8.6, 8.6 |
+| `runIsolate` | 701, 1252 | 119, 148 | 5.9, 8.5 |
+| `runIsolateNk` | 5739, 11384 | 2771, 4039 | 2.1, 2.8 |
+| `runIsolatePellet` | 3600, 6830 | 553, 691 | 6.5, 9.9 |
+| `runIsolateNkThenPellet` | 3167, 6012 | 469, 564 | 6.8, 10.7 |
+| `runCertify` | 4.72, 5.69 | 4.47, 9.28 | 1.1, 0.6 |
+
+These fixtures have at most 13 coefficients, so they never use the coarse
+soft filter. Their gain comes entirely from the smaller start square. `runCertify` does not depend
+on the start square or on `rootFree`. Its inconclusive pair got one unchanged
+rerun: 6.61 / 5.92 ms, then 6.76 / 9.57 ms (after first), so it shows no
+change. `runRefine1` now refines a different, smaller component, which moved its
+expected hash. Its times (2.9 and 4.3 ms before, 1.2 and 2.0 ms after) are
+therefore not a like-for-like comparison.
+The `runRefineTo` ladder stayed within ±25% at every rung, in both
+directions. Mignotte at degree 32 is unchanged within the host noise. All
+recorded samples are in `bench-results/hex-roots-fujiwara/paired.json`.
+
+## Integer-scaled Taylor shift and coarse k = 0 discard
+
+Two changes follow the Fujiwara start square. `taylor` now compiles to
+`taylorInt`, which runs the synthetic-division passes over Gaussian integers
+scaled by `2^{e(n−1−j)}` and unscales each coefficient once at the end. The
+replacement is registered by the proved `@[csimp]` equality
+`taylor_eq_taylorInt`. Coarse squares of polynomials with at least 21
+coefficients now use `coarseRootFree`, which computes one exact shift for both
+tests. It runs the exact `T₀` test first. It then runs the 64-bit Graeffe
+levels, testing only `k = 0` at each level and stopping early once some
+positive count passes (`softPositiveCount`, one pass for all counts). The
+previous coarse filter tested every count at every level, then recomputed the
+shift for the exact fallback.
+
+Two variants were rejected:
+- Testing only `k = 0` without the positive-count stop was about 2× slower
+  (the degree-20 eliminant `q` took 7.0 s instead of 3.75 s, Mignotte degree
+  20 took 32.5 s instead of 16.4 s). Squares containing roots then ran every
+  Graeffe level.
+- Lowering the coarse ball precision from 64 to 30 or 24 bits made the random,
+  Chebyshev, `X²⁰ − 2` and `q` inputs 1.5–2.1× faster, but Mignotte degree 20
+  2–3× slower. 64 bits is kept.
+
+On 200 squares of the bench polynomial `∏(2X − (2i + 1))`, `i < 12`, the
+integer shift took 24–86 µs per call against 29–193 µs for the dyadic passes,
+for centre exponents from 8 to 256.
+
+### Paired A/B
+
+A is the Fujiwara branch and B adds this change. Two adjacent rounds, the first
+ordered A/B and the second B/A, were pinned to one leased CPU; host load
+averages ranged from 90 to 300. Each polynomial is one
+`ZPoly.isolateComplexRoots?` call to `separationDepth`, listed per round:
+
+| input | A (s) | B (s) | A / B |
+|---|---:|---:|---:|
+| Mignotte, degree 20 | 13.5, 16.5 | 10.2, 9.1 | 1.3, 1.8 |
+| Mignotte, degree 24 | 33.3, 30.0 | 20.5, 19.2 | 1.6, 1.6 |
+| Mignotte, degree 28 | 58.6, 53.1 | 33.4, 31.1 | 1.8, 1.7 |
+| Mignotte, degree 32 | 343, timeout | 291, timeout | 1.2, — |
+| `q` (degree 20) | 4.42, 3.72 | 3.49, 3.13 | 1.3, 1.2 |
+| addition eliminant, degree 20 | 3.26, 2.88 | 2.61, 2.32 | 1.2, 1.2 |
+| addition eliminant, degree 25 | 8.92, 10.4 | 7.24, 6.22 | 1.2, 1.7 |
+| random, degree 20 | 5.55, 4.67 | 3.89, 3.43 | 1.4, 1.4 |
+| random (second seed), degree 20 | 5.65, 4.70 | 3.44, 3.32 | 1.6, 1.4 |
+| Chebyshev, degree 20 | 3.83, 3.24 | 2.93, 2.60 | 1.3, 1.2 |
+| Chebyshev, degree 28 | 12.8, 12.3 | 10.3, 9.74 | 1.2, 1.3 |
+| `X²⁰ − 2` | 3.85, 3.62 | 2.48, 2.37 | 1.6, 1.5 |
+| random, degree 24 | 6.55, 6.61 | 4.97, 5.14 | 1.3, 1.3 |
+| random, degree 32 | 31.0, 21.7 | 16.8, 12.6 | 1.8, 1.7 |
+| Wilkinson, degree 16 | 7.36, 6.11 | 3.78, 3.36 | 1.9, 1.8 |
+| Wilkinson, degree 10 | 0.553, 0.426 | 0.402, 0.307 | 1.4, 1.4 |
+| random, degree 12 | 0.741, 0.667 | 0.534, 0.461 | 1.4, 1.4 |
+
+The inputs below 21 coefficients gain only from the integer shift, through the
+exact test and certification. The Mignotte slowdown recorded for the coarse
+soft filter is reversed: at degrees 20–28 B is 1.3–1.8× faster than A. Both
+arms timed out in the second Mignotte degree-32 round, at 400 s.
+
+Fixed `hexroots_bench` registrations, medians in ms:
+
+| registration | A | B | A / B |
+|---|---:|---:|---:|
+| `runIsolateNk` | 3076, 3032 | 1995, 2116 | 1.5, 1.4 |
+| `runIsolate` | 140, 125 | 122, 128 | 1.2, 1.0 |
+| `runIsolatePellet` | 471, 520 | 449, 504 | 1.1, 1.0 |
+| `runIsolateNkThenPellet` | 531, 499 | 450, 477 | 1.2, 1.0 |
+| `runCertify` | 7.16, 7.75 | 5.35, 7.27 | 1.3, 1.1 |
+| `runIsolateAll` | 1443, 1492 | 1676, 1830 | 0.9, 0.8 |
+
+`runIsolateAll` got its one unchanged rerun, which reversed the first result:
+1709 / 1228 ms (A first), then 1385 / 1967 ms (B first). Taken together the
+two runs are inconclusive at this host load. The integer shift is faster at
+every centre type tried on that polynomial, so no regression is attributed.
+`runRefineTo` stayed within ±25% at every rung. All samples are in
+`bench-results/hex-roots-taylor-int/paired.json`.
+
+### Remaining profile
+
+One instrumented run of B timed each phase (time, calls):
+
+| input | total | coarse `rootFree` | other `rootFree` | certify | finish atoms |
+|---|---:|---:|---:|---:|---:|
+| `q` | 2.43 s | 2.30 s (980) | 0.003 s | 0.13 s (708) | 0.08 s |
+| random, degree 20 | 3.08 s | 2.95 s (1012) | 0.003 s | 0.13 s (703) | 0.06 s |
+| addition eliminant, degree 20 | 2.54 s | 2.39 s (884) | 0.003 s | 0.16 s (709) | 0.09 s |
+| Mignotte, degree 20 | 9.40 s | 7.78 s (3732) | 1.08 s deep (5952) | 0.53 s (1600) | 1.53 s |
+| Wilkinson, degree 16 | 3.69 s | — | 3.27 s exact (47292) | 0.05 s | 0.01 s |
+| random, degree 12 | 0.48 s | — | 0.42 s exact (17260) | 0.02 s | 0.02 s |
+
+Glue was at most 0.28 s. At 21 or more coefficients the coarse discard
+accounts for 85–96% of the time, at about 2 ms per call, and the Graeffe steps
+dominate that cost. The exact shift takes 0.1–0.2 ms per coarse square. One
+Graeffe step at degree 20 makes about 850 ball operations, each about 2 µs.
+Each operation runs about ten exact dyadic operations whose 64-bit mantissas
+exceed Lean's small-integer range, so every one allocates GMP integers. Below
+21 coefficients the exact test dominates. With about 0.1 ms per call, the
+number of halo squares is the cost there.
+
+## Floating-point seeding
+
+`ZPoly.isolateComplexRoots?` now runs a seeded isolation first. The
+Aberth–Ehrlich iteration in binary64 gives one estimate per root with an
+error radius. The estimates guide the subdivision from the root-bound square:
+a child square is kept only when some estimate lies near it, and only children
+below precision 32 are discarded this way. Each surviving component is then
+isolated exactly. The result is accepted only when there are `natDegree` atoms,
+all at the target precision, with pairwise disjoint discs. Otherwise the exact
+Cauchy-started pipeline runs unchanged. The NK-only strategy is not seeded.
+
+The descent depth is chosen from the target. An atom certified on a component
+of precision `d` usually has precision `2d − 5`, and each later refinement
+round doubles in the same way. A fixed depth of 31 therefore overshot small
+targets, for example precision 57 for a target of 36. `Seed.depth` picks the
+depth whose modelled chain reaches the target with the least overshoot. Seeded atoms now sit at or just above the target, and are
+usually coarser than the exact pipeline's:
+
+| input | target | seeded | exact |
+|---|---:|---:|---:|
+| `X⁴ − 10X² + 1` | 36 | 37 | 37 |
+| `X⁸ − 2` | 50 | 51–53 | 53 |
+| Chebyshev, degree 10 | 156 | 157 | 261 |
+| Wilkinson, degree 10 | 273 | 277 | 517 |
+| random, degree 20 | 195 | 197–205 | 261–325 |
+| Chebyshev, degree 20 | 556 | 581 | 773 |
+| Mignotte, degree 20 | 233 | 233–261 | 233–421 |
+
+The fixed depth also made bench fixtures fail: the
+`runCloseCompare` fixture shifts a number by `2^{−50}` and needs the two stored
+squares to overlap, and at precision 57 they no longer did.
+
+### Paired A/B
+
+A is the integer-scaled Taylor branch and B adds this change. Two adjacent
+rounds, the first ordered A/B and the second B/A, were pinned to one leased
+CPU; host load averages ranged from 100 to 340. Each polynomial is one
+`ZPoly.isolateComplexRoots?` call to `separationDepth`, listed per round; every
+run returned the full root count:
+
+| input | A (s) | B (s) | A / B |
+|---|---:|---:|---:|
+| Mignotte, degree 20 | 10.5, 8.90 | 2.35, 1.85 | 4.5, 4.8 |
+| Mignotte, degree 24 | 18.3, 33.6 | 2.84, 4.27 | 6.4, 7.9 |
+| Mignotte, degree 28 | 30.4, 30.2 | 4.62, 4.54 | 6.6, 6.6 |
+| `q` (degree 20) | 2.71, 2.35 | 0.061, 0.052 | 45, 45 |
+| random, degree 20 | 3.35, 3.26 | 0.043, 0.035 | 79, 93 |
+| random (second seed), degree 20 | 2.95, 3.38 | 0.035, 0.034 | 84, 98 |
+| Chebyshev, degree 20 | 2.60, 2.92 | 0.052, 0.057 | 50, 52 |
+| Chebyshev, degree 28 | 10.4, 14.1 | 0.278, 0.365 | 37, 39 |
+| `X²⁰ − 2` | 2.28, 5.30 | 0.030, 0.041 | 75, 129 |
+| random, degree 24 | 5.45, 11.0 | 0.084, 0.255 | 65, 43 |
+| random, degree 32 | 14.5, 29.0 | 0.211, 0.284 | 69, 102 |
+| Wilkinson, degree 16 | 3.45, 3.36 | 0.020, 0.020 | 172, 166 |
+| Wilkinson, degree 10 | 0.307, 0.366 | 0.006, 0.006 | 55, 60 |
+| random, degree 12 | 0.442, 0.483 | 0.006, 0.008 | 71, 61 |
+
+Mignotte keeps the exact cost of separating its two close roots, which share
+one guided component; the Aberth estimates separate the other roots.
+
+The chosen depth was compared with the fixed depth 31 in the same binary, on
+the seeded run alone, in two rounds ordered fixed/chosen then chosen/fixed.
+Every run passed `Seed.accepts`. The chosen depth was 1.0–1.3× faster on the
+random, Chebyshev, Wilkinson, `X²⁰ − 2` and `q` inputs. Mignotte was mixed:
+fixed/chosen ratios were 0.87 and 0.80 at degree 20, 1.03 and 0.72 at degree
+24, and 0.80 and 0.99 at degree 28. A shallower descent leaves more of the
+cluster to exact subdivision.
+
+Fixed registrations of the downstream libraries, medians in ms:
+
+| registration | A | B | A / B |
+|---|---:|---:|---:|
+| `RootsBench.runIsolate` | 174, 177 | 4.25, 4.37 | 41, 40 |
+| `RootsBench.runIsolatePellet` | 339, 358 | 6.89, 6.90 | 49, 52 |
+| `NumberFieldBench.runAlgebraicAdd` | 4.36, 4.03 | 0.463, 0.430 | 9.4, 9.4 |
+| `NumberFieldBench.runCommonExtend` | 29.1, 29.0 | 4.93, 4.78 | 5.9, 6.1 |
+| `RealAlgebraicScaling.runAdd8` | 70.1, 67.7 | 4.92, 4.86 | 14, 14 |
+| `RealAlgebraicScaling.runSqrt8` | 2678, 2637 | 105, 105 | 25, 25 |
+| `RealAlgebraicBench.runRationalRoots8` | 82.6, 80.0 | 3.25, 3.25 | 25, 25 |
+| `RealClosure.Bench.runPoly` | 278, 276 | 80.6, 80.3 | 3.5, 3.4 |
+| `RealClosure.Bench.runTransport` | 74.8, 72.9 | 25.1, 24.7 | 3.0, 3.0 |
+| `CAD.Bench.kahanCentreQE` | 2122, 3268 | 513, 518 | 4.1, 6.3 |
+| `CAD.Bench.davenportHeintzQE` | 480, 617 | 175, 176 | 2.7, 3.5 |
+
+Registrations that do no root isolation are unchanged, for example
+`RealClosure.Bench.runMetiFirst` (27.0 ms in both arms). Operations on
+already-built atoms are a few microseconds slower because the atoms are
+coarser and are refined more often. In the unchanged rerun,
+`RealAlgebraicBench.runFieldSign` took 2.9 and 2.8 µs (A) against 5.4 and
+4.8 µs (B), `runEquality` 0.17 against 0.30 µs, and `RootsBench.runSameRoot`
+40 against 68 µs. `runOrder` was inconclusive (0.65 and 1.15). In the first
+pass, `runIsolateAll` and `runIsolateNk` read 0.7–0.8; both run unchanged
+code, and the rerun gave 1.50/1.02 and 1.00/1.01. HexRealRoots and HexRCF do
+not depend on HexRoots and are unaffected. All samples are in
+`bench-results/hex-roots-float-seed/paired.json`.
+
+## Local refinement start
+
+Refining a stored atom to a target runs speculative Newton steps, and each
+step roughly doubles the precision. Starting from the doubled stored square,
+refinement could therefore overshoot the target by nearly a factor of two. A
+√2 atom stored at precision 17, refined for `approx 100` (target 119), landed
+at precision 197. `fastStart` keeps the modelled round count but starts from
+the coarsest concentric square that still reaches the target in that many
+rounds, so the same request now lands at 133.
+
+The approximation sweep times 1500 calls of `AlgebraicNumber.approx k`, each
+made from the stored atom. It ran on one leased CPU in six rounds, with the
+arm order rotated each round. Arms: before floating-point seeding (`pre`), the
+seeded driver (`main`), and this change (`seed`). Geometric means of per-round
+ratios over √2, ∛2 and `X⁵ − X − 1` at
+`k ∈ {16, 32, 48, 64, 83, 100, 119, 150, 200}`:
+
+| ratio | value |
+|---|---:|
+| `main / pre` | 1.47 |
+| `seed / pre` | 1.43 |
+| `seed / main` | 0.97 |
+
+Per-round ratios vary by about ±20%. The `main / pre` gap comes mostly from
+the coarser stored atoms that seeding produces (√2 21 → 17, ∛2 37 → 23,
+`X⁵ − X − 1` 37 → 31). Every call re-refines from the stored atom, and a
+better start cannot recover that. At `k = 100` the returned radii are
+`2^-133`, `2^-197` and `2^-133` for √2, and `2^-133`, `2^-149` and `2^-125`
+for ∛2, in the arm order above.
+
+Fixed registrations, paired A (seeded driver) against B (this change) on one
+leased CPU, four alternating AB/BA pairs, medians:
+
+| registration | A | B / A | pairs |
+|---|---:|---:|---|
+| `RootsBench.runSameRoot` | 73.1 µs | 0.52 | 0.50–0.54 |
+| `RealAlgebraicBench.runApprox` | 115 µs | 0.89 | 0.86–0.91 |
+| `RootsBench.runIsolate` | 4.42 ms | 0.97 | 0.95–0.99 |
+| `RootsBench.runIsolatePellet` | 6.81 ms | 1.01 | 0.98–1.04 |
+| `NumberFieldBench.runAlgebraicAdd` | 0.478 ms | 1.02 | 0.96–1.10 |
+| `NumberFieldBench.runCommonExtend` | 4.70 ms | 1.00 | 0.96–1.04 |
+| `RealAlgebraicScaling.runAdd8` | 4.83 ms | 1.01 | 0.99–1.03 |
+| `RealAlgebraicScaling.runSqrt8` | 98.5 ms | 0.99 | 0.99 |
+| `RealAlgebraicBench.runRationalRoots8` | 3.44 ms | 0.99 | 0.97–1.01 |
+| `RealAlgebraicBench.runFieldSign` | 3.18 µs | 0.93 | 0.78–1.00 |
+| `RealAlgebraicBench.runEquality` | 175 ns | 1.06 | 1.03–1.12 |
+| `RealClosure.Bench.runPoly` | 68.7 ms | 0.99 | 0.98–0.99 |
+| `RealClosure.Bench.runTransport` | 22.3 ms | 1.00 | 0.99–1.01 |
+| `CAD.Bench.kahanCentreQE` | 202 ms | 0.99 | 0.97–1.00 |
+| `CAD.Bench.davenportHeintzQE` | 165 ms | 1.00 | 0.99–1.02 |
+
+`runEquality` read 0.99 (0.97–1.01) in the run of an earlier build that
+changed only the start search, so that row is inconclusive. That earlier
+build chose the start with the least overshoot even when it added rounds.
+Its `runRationalRoots8` ratio was 1.06, which led to the round-preserving
+rule. Output hashes agree in every row except `runApprox`, whose balls are
+now nearer the requested radius.
+
+## Threading refined isolations through loops
+
+`PolyQuot.approx` returns the refined root isolation it evaluated on. A loop
+that asks for one number at increasing precisions could therefore pass that
+isolation to its next request instead of starting again from the stored atom.
+The variant was implemented in every such loop downstream of this library:
+- Coverings `ratBetween` and `fieldRoot?`, and `isolate` in the model exporter;
+- CAD `nonzeroSign`;
+- the `refine` loop of the real-coefficient front end's `isolateWithin`.
+
+On the CAD QE registrations the variant makes no measurable difference.
+Coverings and `isolateWithin` were not timed. Request traces log every
+approximation request that the loops above make while the CAD and Coverings
+fixture emitters and the real-coefficient production conformance modules
+run. They show that these loops
+rarely make a second request:
+- Coverings and CAD bounds calls (`ratBetween`, `nonzeroSign`, `fieldRoot?`)
+  occurred only at each loop's first precision. CAD made 817 calls at
+  precision 4 and 890 at precision 32; Coverings made 182 and 130. None of
+  these loops made a call at precision 8 or 64.
+- `isolate` always certified at its first precision, 8, so its single request
+  has no successor that could reuse the result.
+- `isolateWithin` is the only loop that repeated. Each of its two logged runs
+  took three rounds, at precisions 1, 2 and 4. The precisions held before
+  each round were 13 → 15 → 17, 13 → 17 → 19 and 13 → 15 → 15 for three
+  13-bit atoms. The 12- and 27-bit atoms held the same precision at the
+  start of all three rounds.
+
+A (this library's head) was paired against B (with threaded isolations) on
+one leased CPU, in four alternating AB/BA pairs. The geometric-mean B/A
+ratios lie between 0.999 and 1.009:
+
+| registration | B / A |
+|---|---:|
+| `circleParabolaQE` | 1.004 |
+| `kahanCentreQE` | 1.008 |
+| `kahanCentreMcCallumQE` | 1.005 |
+| `kahanCentreLazardQE` | 1.009 |
+| `davenportHeintzQE` | 1.005 |
+| `quadraticRootQE` | 0.999 |
+| `boundedAboveQE` | 1.004 |
+
 ## Bench Targets
 
 Mode-1 parametric registrations:

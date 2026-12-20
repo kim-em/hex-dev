@@ -8,18 +8,13 @@ with spec-driven development.
 witnesses, and fast square-free decomposition for dense polynomials in
 `ℤ[x]`. It depends on `hex-poly-z`, `hex-poly-fp`, `hex-modular`, and
 `hex-resultant`. Its Mathlib correspondence is
-[`hex-poly-z-gcd-theory`](https://github.com/leanprover/hex-poly-z-gcd-theory).
+[`hex-poly-z-gcd-theory`](https://github.com/kim-em/hex-dev/tree/main/HexPolyZGcdTheory).
 
 # Quickstart
 
-Add to your `lakefile.toml`:
-
-```toml
-[[require]]
-name = "hex-poly-z-gcd"
-git = "https://github.com/leanprover/hex-poly-z-gcd.git"
-rev = "main"
-```
+`hex-poly-z-gcd` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexPolyZGcd`.
 
 ```lean
 import HexPolyZGcd
@@ -69,6 +64,6 @@ transports divisibility and maximality to `Polynomial ℤ`.
 # Contributing
 
 Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
-monorepo, not in this published mirror. Contributions are welcome as pull
-requests to the `SPEC/` directory: describe the behaviour you want and leave
-the implementation to the maintainer.
+monorepo. Contributions are welcome as pull requests to the `SPEC/` directory:
+describe the behaviour you want and leave the implementation to the
+maintainer.

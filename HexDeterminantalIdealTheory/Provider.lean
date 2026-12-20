@@ -181,7 +181,7 @@ def reifyBatch (A : Expr) (lit : HexMatrixTheory.Literal.Recognized)
     let e := batch.entries[idx]?.getD first
     unless e.conversion.provider.id == provider.id do
       throwError "rank_locus: mixed coefficient providers"
-    let ts := Hex.Reflect.quoteTerms e.conversion.sealed.n e.conversion.terms
+    let ts := e.result.value.appArg!
     let rawE := toExpr raw[idx]!
     let hraw ← mkEqRefl rawE
     let proof ← match modulus with
@@ -248,14 +248,11 @@ def checkWork (p : Reified) (r : Nat) (cfg : Config) : MetaM Unit := do
 
 initialize registerTraceClass `Hex.rankLocus
 
-/-- Account for shared proof expressions as well as the original batch. -/
-def checkProofBudget (p : Reified) (proofs : Array Expr) (cfg : Config) : MetaM Nat := do
-  let limit := cfg.reflection.budget.proofNodes
-  let nodes := Hex.Reflect.proofNodeCount proofs (limit + 1)
-  if p.batch.usage.proofNodes + nodes > limit then
-    throwError "rank_locus: declined: proofNodes {p.batch.usage.proofNodes + nodes} exceeds {limit}"
-  trace[Hex.rankLocus] "proofNodes: {nodes}"
-  return nodes
+/-- Trace the distinct proof nodes of the emitted proofs. This is a measurement
+only: kernel checking is bounded by heartbeats, not by a reflection budget. -/
+def traceProofNodes (proofs : Array Expr) : MetaM Unit := do
+  if ← isTracingEnabledFor `Hex.rankLocus then
+    trace[Hex.rankLocus] "proofNodes: {Hex.Reflect.proofNodeCount proofs 10000000}"
 
 structure Generator where
   encoded : Expr
@@ -322,7 +319,7 @@ def locus (p : Reified) (r : Nat) (cfg : Config := {}) : MetaM Result :=
   let iffProof ← mkAppM ``HexDeterminantalIdealTheory.locus
     #[p.coefficientMap, p.valuation, p.polynomial, p.A, p.interpretation,
       mkNatLit r, values, generatorsProof, shown, displayProof]
-  let _ ← checkProofBudget p #[p.interpretation, iffProof] cfg
+  traceProofNodes #[p.interpretation, iffProof]
   return { matrix := p, threshold := r, generators := gs, generatorsProof, displayProof, iffProof }
 
 /-- The hypothesis type uses the expanded conjunction in source expressions. -/
@@ -418,7 +415,7 @@ def lower (p : Reified) (r : Nat) (cfg : Config := {}) : MetaM LowerResult :=
     mkLambdaFVars #[h] (← mkAppM ``minor_lower
       #[p.coefficientMap, p.valuation, p.polynomial, p.A, p.interpretation,
         mkNatLit r, g.value, membership, g.display, g.equality, h])
-  let _ ← checkProofBudget p #[p.interpretation, proof] cfg
+  traceProofNodes #[p.interpretation, proof]
   return { generator := g, rows, cols, condition := c, proof, resolved := resolved[0]?.map (·.2) }
 
 /-- Detect the symbolic-matrix case using the same atom and coefficient
@@ -477,7 +474,7 @@ def result (r : Result) (cfg : Config := {}) : MetaM Expr := withEvidence (fun p
           p.lit.carrier, mkConst ``Empty]
       mkAppOptM ``Option.none #[type]
   let result ← mkAppM ``LocusResult.mk #[shown, r.iffProof, poly, ideal]
-  let _ ← checkProofBudget p #[result] cfg
+  traceProofNodes #[result]
   return result
 
 /-- Programmatic entry point returning the same checked record as `rank_locus%`.

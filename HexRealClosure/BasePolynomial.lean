@@ -10,6 +10,17 @@ public import HexPoly.Interpret
 
 public section
 
+/-!
+# Polynomials over a staged base field
+
+`Polynomial context` is a polynomial over the base field of one `BaseContext.Context`, with ring
+operations, `coeff`, `eval` and `ofCoeffs`. `Polynomial.embed` and `Polynomial.embedConstant`
+include coefficients into the next infinitesimal or real-constant level; their lemmas show they
+commute with coefficients, evaluation and the ring operations and preserve size and degree.
+`Polynomial.write` and `Polynomial.read` serialize a polynomial with its context `Signature`,
+with roundtrip `Polynomial.read_write`.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 /-- A polynomial whose coefficients belong to one entire immutable base context. -/

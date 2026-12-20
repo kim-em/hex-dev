@@ -9,6 +9,7 @@ from libgraph import (
     EXTERNAL_IMPORT_ROOTS,
     PROOF_IMPORT_ROOTS,
     KNOWN_EXCEPTIONS,
+    NATIVE_CARRIER_LIBS,
     check_lakefile_alignment,
     library_owner_for_path,
     load_lakefile_libs,
@@ -37,17 +38,49 @@ IMPORT_ALL_RE = re.compile(
 # every owning exception must be an exact reviewed path rather than a suffix or
 # directory convention. The ECM diagnostic observes private preparation costs.
 SEALED_IMPORT_ALL_ALLOWLIST: dict[str, frozenset[Path]] = {
+    # Owning proofs inspect phase bodies and workspace updates. Replay creates
+    # states only through public start; consumers retain the constructor seal.
+    # These proof modules must not expose public unchecked State builders.
+    "HexGroebner.MatrixState": frozenset({
+        Path("HexGroebner/MatrixStateProof.lean"),
+        Path("HexGroebner/MatrixStateFuel.lean"),
+        Path("HexGroebner/MatrixStateSchedule.lean"),
+        Path("HexGroebner/EliminationOutcome.lean"),
+        Path("HexGroebner/EliminationWorkProof.lean"),
+        Path("HexGroebner/EliminationValidationProof.lean"),
+        Path("HexGroebner/EliminationPhaseProof.lean"),
+        Path("HexGroebner/EliminationGatherStep.lean"),
+        Path("HexGroebner/EliminationScanStep.lean"),
+        Path("HexGroebner/EliminationScanLoop.lean"),
+        Path("HexGroebner/EliminationOrderProof.lean"),
+        Path("HexGroebner/EliminationInputProof.lean"),
+        Path("HexGroebner/EliminationInvariant.lean"),
+        Path("HexGroebner/EliminationProof.lean"),
+        Path("HexGroebner/EliminationGatherProof.lean"),
+        Path("conformance/HexGroebner/MatrixStateReplay.lean"),
+        # The reference-kernel contract proofs of `computeWith_refines` inspect
+        # the same phase bodies; they state predicates on `State` and build no
+        # public `State` values.
+        Path("HexGroebnerTheory/Refines/Matrix.lean"),
+        Path("HexGroebnerTheory/Refines/MatrixInv.lean"),
+        Path("HexGroebnerTheory/Refines/MatrixPhaseGather.lean"),
+        Path("HexGroebnerTheory/Refines/MatrixPhaseInput.lean"),
+        Path("HexGroebnerTheory/Refines/MatrixPhaseScan.lean"),
+        Path("HexGroebnerTheory/Refines/MatrixPhases.lean"),
+        Path("HexGroebnerTheory/Refines/MatrixStep.lean"),
+        Path("HexGroebnerTheory/Refines/MatrixErrors/Step.lean"),
+        Path("HexGroebnerTheory/Refines/Thresholds/Step.lean")}),
+    # `interreduce_spec` and `decode_spec` are about private `F4` phases, so they
+    # are private too; only the driver composition of `computeWith_refines`
+    # and its every-route form (`Driver/Route.lean`, through `decodeBasis_spec`)
+    # reaches them.
+    "HexGroebnerTheory.Refines.Final": frozenset({
+        Path("HexGroebnerTheory/Refines/Driver.lean"),
+        Path("HexGroebnerTheory/Refines/Driver/Candidate.lean"),
+        Path("HexGroebnerTheory/Refines/Driver/Route.lean")}),
     "HexIntFactor.EcmStage2": frozenset({
         Path("bench/HexPrimality/EcmDiagnostics/EcmPreparation.lean")}),
-    # Ordinary-kernel replay of the actual validated native context needs the
-    # opaque preparation body. This fixture does not construct unchecked domains.
-    "HexSturm.Basic": frozenset({
-        Path("experiments/KernelReplay/NativeAssemblyStaged.lean"),
-        Path("experiments/KernelReplay/FrameDataProbe.lean"),
-        Path("experiments/KernelReplay/FrameJoint.lean"),
-        Path("experiments/KernelReplay/FrameOwners.lean"),
-        Path("experiments/KernelReplay/FrameOperand.lean"),
-        Path("experiments/KernelReplay/FrameFrontier.lean")}),
+    "HexSturm.Basic": frozenset(),
     # The model equation supports consumers without exposing the implementation.
     "HexRealClosureTheory.NumberFieldTower": frozenset(),
     "HexInterval.Executable": frozenset(),
@@ -65,7 +98,6 @@ UMBRELLA_BUILD_TARGETS = {
     "HexPosDefTheoryTests",
     "HexPosDefTheoryProofProbe",
     "HexOrderedFnTests",
-    "HexRealClosureTests",
     "HexRealClosureConformanceSupport",
     "HexRealClosureTheoryTests",
     "HexLLLBenchSupport",
@@ -91,6 +123,8 @@ UMBRELLA_BUILD_TARGETS = {
     "HexIntFactorFieldConformance",
     "HexMvGcdKernelProbe",
     "HexMvGcdBenchSupport",
+    "HexMvFactorBenchSupport",
+    "HexMvFactorKernelProbe",
     "HexRationalFnBenchSupport",
     "HexRationalFnKernelProbe",
     "HexMvPolyBenchSupport",
@@ -98,7 +132,6 @@ UMBRELLA_BUILD_TARGETS = {
     "HexMvPolyTheoryProofProbe",
     "HexBerlekampZassenhausTheoryProofProbe",
     "HexBerlekampTheoryProofProbe",
-    "HexIntervalExperiment",
     "HexGenericRankTests",
     "HexGenericRankTheoryProofProbe",
     "HexDeterminantalIdealTheoryProofProbe",
@@ -112,11 +145,11 @@ UMBRELLA_BUILD_TARGETS = {
     "HexPolyDetTheoryProofProbe",
     "HexPolyDetTheoryDiagnostics",
     "HexKroneckerTests",
-    "HexIntervalTheoryExperiment",
-    "HexIntervalPntFks2Local",
-    "HexIntervalPntFks2ConformanceLocal",
-    "HexIntervalReplayProbe",
-    "HexIntervalTheoryReplayProbe",
+    "HexVirtualSubstTests",
+    "HexRealTacticTests",
+    "HexVirtualSubstTheoryProofProbe",
+    "HexCoveringsTheoryProofProbe",
+    "HexVirtualSubstRouteProbes",
     "HexRealRootsTheoryReplayProbe",
     "HexRCFBenchSupport",
     "HexRCFProofProbe",
@@ -124,12 +157,13 @@ UMBRELLA_BUILD_TARGETS = {
     "HexRCFCellRequestedStress",
     "HexRCFAlgebraicCellsStress",
     "HexRealFormulaProofProbe",
-    "HexRCFRealFormula",
-    "HexRCFRealCoefficients",
     "HexQuerySemantics",
     "HexConformance",
     "HexFactorizationModules",
     "HexMvFactorizationTests",
+    "HexMvLintTests",
+    "HexReflectLintTests",
+    "HexRationalFnTests",
     "HexReleaseTests",
     "HexSparsePolyTests",
     "HexTruncatedSeriesTests",
@@ -241,6 +275,22 @@ def import_closure_in_library(
     return seen
 
 
+def check_groebner_imports(root: Path) -> list[str]:
+    """Keep optional phase/dispatch proofs out of executable library roots."""
+    modules: set[str] = set()
+    for entry in ["HexGroebner", "HexGroebner.Elimination"]:
+        modules |= import_closure_in_library(root, entry, "HexGroebner")
+    optional = {
+        module_name_for(path)
+        for path in SEALED_IMPORT_ALL_ALLOWLIST["HexGroebner.MatrixState"]
+        if path.parts[0] == "HexGroebner"
+    } | {"HexGroebner.EliminationDispatchProof"}
+    return [
+        f"HexGroebner executable imports optional proof module {module}"
+        for module in sorted(modules & optional)
+    ]
+
+
 def check_umbrella_completeness(
     root: Path, libraries, build_roots: set[str]
 ) -> list[str]:
@@ -337,6 +387,163 @@ def check_sealed_import_all(root: Path, files: list[Path]) -> list[str]:
     return errors
 
 
+# Lean's own packages. A Mathlib-free library imports only these and other
+# Mathlib-free Hex modules (SPEC/design-principles.md), so in particular it
+# does not reach Batteries, even through another library's imports.
+CORE_IMPORT_ROOTS = {"Init", "Std", "Lean", "Lake"}
+LEAN_GLOB_ENTRY_RE = re.compile(r"(?:\.(one|submodules|andSubmodules)\s+)?`([A-Z][A-Za-z0-9_.]+)")
+HEADER_KEYWORDS = {"module", "prelude", "public", "private", "meta", "all"}
+
+
+def header_imports(text: str) -> list[str]:
+    """Modules imported by a Lean file's header.
+
+    Comments (nested block comments included) are removed first, then the
+    header is read token by token up to the first token that is not part of
+    a `module`/`prelude`/`import` directive, so an import split across lines
+    or sharing a line with another directive is still found.
+    """
+    stripped: list[str] = []
+    depth = 0
+    i = 0
+    while i < len(text):
+        if text.startswith("/-", i):
+            if not depth:
+                stripped.append(" ")
+            depth += 1
+            i += 2
+        elif depth and text.startswith("-/", i):
+            depth -= 1
+            i += 2
+        elif depth:
+            i += 1
+        elif text.startswith("--", i):
+            newline = text.find("\n", i)
+            i = len(text) if newline < 0 else newline
+        else:
+            stripped.append(text[i])
+            i += 1
+    tokens = "".join(stripped).split()
+    imports: list[str] = []
+    index = 0
+    while index < len(tokens):
+        token = tokens[index]
+        if token == "import" and index + 1 < len(tokens):
+            index += 1
+            if tokens[index] == "all" and index + 1 < len(tokens):
+                index += 1
+            imports.append(tokens[index])
+        elif token not in HEADER_KEYWORDS:
+            break
+        index += 1
+    return imports
+
+
+def lean_lib_modules(lakefile: Path, targets: set[str]) -> dict[str, set[str]]:
+    """Modules named in the `roots` and `globs` of the selected `lean_lib`s."""
+    modules: dict[str, set[str]] = {target: set() for target in targets}
+    lists: list[tuple[str, str]] = []
+    current: str | None = None
+    buffer: list[str] | None = None
+    for line in lakefile.read_text(encoding="utf-8").splitlines():
+        target_match = LEAN_LIB_RE.match(line)
+        if target_match:
+            current = target_match.group(1)
+            buffer = None
+        elif line and not line[0].isspace():
+            current = None
+            buffer = None
+        if current not in targets:
+            continue
+        if buffer is None and ("roots := #[" in line or "globs := #[" in line):
+            buffer = []
+        if buffer is not None:
+            line = line.split("--", 1)[0]
+            buffer.append(line)
+            if "]" in line:
+                lists.append((current, " ".join(buffer)))
+                buffer = None
+    for target, text in lists:
+        for kind, name in LEAN_GLOB_ENTRY_RE.findall(text):
+            if kind in ("", "one", "andSubmodules"):
+                modules[target].add(name)
+            if kind in ("submodules", "andSubmodules"):
+                directory = lakefile.parent / name.replace(".", "/")
+                modules[target].update(
+                    module_name_for(path.relative_to(lakefile.parent))
+                    for path in directory.rglob("*.lean")
+                )
+    return modules
+
+
+def check_mathlib_free_closure(root: Path, libraries) -> list[str]:
+    """Walk each Mathlib-free library's import closure for non-core packages.
+
+    The seeds are the modules of every `mathlib: false` library and of every
+    native carrier `lean_lib`, which is Mathlib-free by contract. Modules found
+    in this repository are followed through their own imports. A module of a
+    Mathlib library, or of a package other than Lean's own, ends the walk with
+    an error naming one import chain that reaches it. A carrier that takes
+    modules of a Mathlib library (`HexRCFNative` takes `HexRCF`'s builders)
+    has that library's modules followed instead.
+    """
+    memo: dict[tuple[str, frozenset[str]], list[str] | None] = {}
+
+    def first_bad(module: str, follow: frozenset[str]) -> list[str] | None:
+        key = (module, follow)
+        if key in memo:
+            return memo[key]
+        memo[key] = None
+        top = module.split(".", 1)[0]
+        path = root / (module.replace(".", "/") + ".lean")
+        if top in CORE_IMPORT_ROOTS:
+            chain = None
+        elif top in libraries and libraries[top].mathlib and top not in follow:
+            chain = [module]
+        elif not path.is_file():
+            chain = [module]
+        else:
+            chain = None
+            for imported in header_imports(path.read_text(encoding="utf-8")):
+                tail = first_bad(imported, follow)
+                if tail is not None:
+                    chain = [module, *tail]
+                    break
+        memo[key] = chain
+        return chain
+
+    seeds: dict[str, tuple[list[str], frozenset[str]]] = {}
+    for owner, info in libraries.items():
+        if info.mathlib or info.is_external or owner in KNOWN_EXCEPTIONS:
+            continue
+        files = sorted((root / owner).rglob("*.lean")) if (root / owner).is_dir() else []
+        if (root / f"{owner}.lean").is_file():
+            files.append(root / f"{owner}.lean")
+        seeds[owner] = ([module_name_for(path.relative_to(root)) for path in files],
+                        frozenset())
+    lakefile = root / "lakefile.lean"
+    if lakefile.is_file():
+        for carrier, modules in sorted(lean_lib_modules(lakefile, NATIVE_CARRIER_LIBS).items()):
+            follow = frozenset(
+                module.split(".", 1)[0] for module in modules
+                if module.split(".", 1)[0] in libraries
+            )
+            seeds[carrier] = (sorted(modules), follow)
+
+    errors: list[str] = []
+    for owner, (modules, follow) in seeds.items():
+        reported: set[str] = set()
+        for module in modules:
+            chain = first_bad(module, follow)
+            if chain is None or chain[-1] in reported:
+                continue
+            reported.add(chain[-1])
+            errors.append(
+                f"Mathlib-free {owner} reaches {chain[-1]}: " + " -> ".join(chain)
+            )
+    return errors
+
+
 def import_roots(line: str) -> list[str]:
     match = IMPORT_RE.match(line.split("--", 1)[0].rstrip())
     if not match:
@@ -396,7 +603,9 @@ def main() -> int:
 
     lean_files = project_lean_files(root)
     errors.extend(check_sealed_import_all(root, lean_files))
+    errors.extend(check_groebner_imports(root))
     errors.extend(check_adapter_imports(root, lean_files, libraries))
+    errors.extend(check_mathlib_free_closure(root, libraries))
 
     for rel_path in lean_files:
         owner = library_owner_for_path(rel_path, libraries)

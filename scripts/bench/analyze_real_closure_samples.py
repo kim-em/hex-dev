@@ -10,7 +10,6 @@ import statistics
 import tarfile
 
 GAPS = (0, 4, 8, 12)
-PAIRS = ('midpoint', 'dyadic')
 
 
 def summarize(values):
@@ -41,8 +40,17 @@ def audit_archive(directory, index_path, digest_field='archive_sha256'):
 def analyze(directory, archive_index=None):
     directory = Path(directory)
     metadata = json.loads((directory / 'metadata.json').read_text())
-    if metadata['status'] != 'completed' or len(metadata['observations']) != 96:
-        raise ValueError('capture did not complete all 96 registered arms')
+    declared = metadata.get('pairs')
+    if (type(declared) is not list or not declared or
+            any(type(pair) is not list or len(pair) != 2 or pair[1] != 'infinitesimal'
+                for pair in declared)):
+        raise ValueError('capture pairs are not alternative/infinitesimal')
+    pairs = [pair[0] for pair in declared]
+    if len(set(pairs)) != len(pairs):
+        raise ValueError('capture pairs repeat an alternative')
+    expected_count = 6 * len(GAPS) * len(pairs) * 2
+    if metadata['status'] != 'completed' or len(metadata['observations']) != expected_count:
+        raise ValueError(f'capture did not complete all {expected_count} registered arms')
     if metadata['affinity'] != [metadata['cpu']]:
         raise ValueError('capture affinity differs from the selected CPU')
     omitted = archive_index.get('omitted_executable') if archive_index else None
@@ -57,7 +65,7 @@ def analyze(directory, archive_index=None):
     expected_schedule = []
     for trial in range(6):
         for gap in GAPS:
-            for pair in PAIRS:
+            for pair in pairs:
                 arms = (pair, 'infinitesimal')
                 if trial % 2:
                     arms = tuple(reversed(arms))
@@ -65,6 +73,9 @@ def analyze(directory, archive_index=None):
     rows = metadata['observations']
     if [(r['trial'], r['gap'], r['pair'], r['arm']) for r in rows] != expected_schedule:
         raise ValueError('paired adjacency or alternating trial schedule changed')
+    if (len({r['export'] for r in rows}) != len(rows) or
+            [r['command_index'] for r in rows] != sorted({r['command_index'] for r in rows})):
+        raise ValueError('observations reuse an export or command, or are out of order')
     timings = {}
     details = []
     for row in rows:
@@ -89,14 +100,14 @@ def analyze(directory, archive_index=None):
                             config=result['config'], budget_truncated=result['budget_truncated']))
     comparisons = []
     for gap in GAPS:
-        for pair in PAIRS:
+        for pair in pairs:
             a = [timings[trial, gap, pair, pair] for trial in range(6)]
             b = [timings[trial, gap, pair, 'infinitesimal'] for trial in range(6)]
             comparisons.append(dict(gap=gap, pair=pair, alternative_ms=summarize(a),
                                     infinitesimal_ms=summarize(b),
                                     alternative_over_infinitesimal=summarize([x/y for x, y in zip(a, b)])))
     return dict(source=metadata['source'], cpu=metadata['cpu'], host=metadata['host'],
-                observations=96, comparisons=comparisons, raw_batches=details,
+                observations=expected_count, comparisons=comparisons, raw_batches=details,
                 inference='descriptive paired batch estimates on this shared host; no significance or asymptotic claim')
 
 

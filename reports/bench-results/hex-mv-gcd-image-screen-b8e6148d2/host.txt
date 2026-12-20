@@ -1,0 +1,17 @@
+ 03:53:52 up  2:53,  0 users,  load average: 59.14, 48.44, 48.90
+g rc 0 cpu 121
+f rc 0
+ 03:59:00 up  2:58,  0 users,  load average: 54.83, 49.06, 49.05
+ 03:59:21 up  2:58,  0 users,  load average: 53.10, 49.07, 49.06
+g rc 0 cpu 118
+f rc 0
+ 04:03:25 up  3:02,  0 users,  load average: 34.56, 43.68, 47.08
+ 04:03:44 up  3:02,  0 users,  load average: 32.28, 42.57, 46.64
+g rc 0 cpu 117
+f rc 0
+ 04:07:48 up  3:06,  0 users,  load average: 70.26, 55.30, 50.52
+ 04:08:09 up  3:07,  0 users,  load average: 69.62, 56.41, 51.01
+g rc 0 cpu 114
+f rc 0
+ 04:13:15 up  3:12,  0 users,  load average: 47.85, 58.19, 54.00
+done

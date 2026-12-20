@@ -103,8 +103,10 @@ meta def elabIrreducibilityArgument (stx : Syntax) (t : Syntax)
   let pE ← Term.elabTerm t none
   Term.synthesizeSyntheticMVarsNoPostponing
   let pE ← instantiateMVars pE
-  checkClosed "irreducibility" pE
   let ty ← inferType pE
+  if pE.hasFVar || pE.hasExprMVar then
+    return ← applyOpenExtensions "irreducibility" pE
+      (fun prov => prov.openIrreducibility? stx pE ty expectedType?)
   match ← classify ty with
   | .fp p pE' boundsE _ _ _ =>
       elabIrreducibilityFp "irreducibility" p pE' boundsE pE

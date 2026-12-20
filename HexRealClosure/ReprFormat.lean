@@ -12,6 +12,16 @@ import all HexRealClosure.TowerBytes
 
 public section
 
+/-!
+# Text format for reconstructing tower values
+
+`ReprFormat.quote` prints a string as a JSON string literal (`quote_utf8` identifies its bytes with
+`Json.Value.writeBytes`), and `ReprFormat.write` assembles a reconstruction expression
+`(Hex.RealClosure.Tower.<reader> <binding> "<packet>")` from a reader name, a binding and the
+printed packet. `ReprFormat.readPacket` parses printed text back into a `Serialized` packet
+without an input-size cap, and `readPacket_write` proves every written packet reads back.
+-/
+
 namespace Hex.RealClosure.Tower.ReprFormat
 open SignDet
 open SignDet.Codec (Json)

@@ -232,6 +232,33 @@ and normalization behaviour differ, and gcd or division of sparse inputs
 usually becomes dense. Keep explicit conversions until several real consumers
 show which operations a common interface must support.
 
+### Fast multiplication in characteristic two, follow-ups
+
+The generic radix-3 algorithm and its triadic semantics are specified in
+[hex-poly-fast](../HexPolyFast/SPEC/hex-poly-fast.md). The packed
+characteristic-two implementation is specified in
+[hex-gf2](../HexGF2/SPEC/hex-gf2.md). Its generic coefficient-operation bound
+is specified in
+[hex-poly-fast-theory](../HexPolyFastTheory/SPEC/hex-poly-fast-theory.md). Those SPECs leave the
+following separate projects:
+
+- Specify and compare additive FFT multiplication, including Cantor and
+  Gao-Mateer variants, for `F_2[x]` and `F_(2^k)[x]`.
+- Specify the wrapped-product splitting reconstruction from §3.3 of Brent,
+  Gaudry, Thomé, and Zimmermann. It may reduce the performance discontinuities
+  caused by padding to an admissible schedule.
+- Instantiate the generic radix-3 plan for `F_(2^k)[x]` in the hex-gfq
+  libraries. The existing word-prime radix-2 NTT does not apply directly to
+  those coefficient fields.
+- Give integer Schönhage-Strassen multiplication its own motivation and SPEC.
+  Current large integer products use GMP through Lean's runtime.
+- Specify packed word-operation bounds in hex-gf2-theory.
+  The generic coefficient count cannot express that one word XOR processes
+  64 coefficients or that a base product uses CLMUL.
+- Add cslib to another theory companion only after identifying a
+  concrete theorem that justifies the dependency. Turing-machine complexity
+  is not planned.
+
 ### Positive-characteristic multivariate squarefree decomposition
 
 Amend `hex-mv-gcd` with squarefree decomposition over perfect fields of
@@ -270,7 +297,7 @@ algebra, and the Eder–Faugère survey of signature-based algorithms.
 That engine needs its own substrate: packed-exponent sparse polynomials over
 word-size prime fields, Macaulay-matrix construction with hybrid sparse and
 dense row reduction over `𝔽ₚ`, and a tracer-driven multi-modular lift.
-`hex-mv-poly`'s tree-map representation remains the certificate and kernel
+`hex-mv-poly`'s sorted term-array representation remains the certificate and kernel
 form, not the engine. Applications include ideal membership, intersection,
 quotient, elimination, implicitization, and radical membership through the
 Rabinowitsch trick.
@@ -972,6 +999,21 @@ Classification tables need versioned provenance, checked embeddings and a
 separate completeness policy. The initial computational library is useful
 independently and supplies infrastructure for certified Galois-group work.
 
+Short words for group elements are a later extension. The words that
+constructive membership returns are built from Schreier generators nested
+level by level, so their length grows rapidly with the depth of the chain: for
+the Rubik's cube group on its 54 facelets, a random element's word has
+hundreds of millions of letters before free reduction, while every element is
+a product of at most 20 face turns (counting half turns as one). Minkwitz's
+method (T. Minkwitz, "An algorithm for solving the factorization problem in
+permutation groups", J. Symbolic Comput. 26 (1998)) rebuilds the transversals
+of a stabilizer chain as short words, by sifting products of short words found
+so far and keeping the shorter of each pair of words for the same coset
+representative. It yields words of a few hundred letters for the cube. The
+result would be a word for every element, checked against the element by
+evaluation; shortness is a heuristic, not a guarantee, and no claim of
+minimality is made.
+
 ### Matrix groups and finite-dimensional modules
 
 `hex-algebra-module` should represent a finite-dimensional module over a
@@ -1128,6 +1170,72 @@ The new real-root API explicitly sorts with `realCompare`.
 This library provides exact real values for later sign determination and
 algebraic sample points without depending on a quantifier-elimination tactic.
 
+Array comparison of `RealAlgebraicNumber` is further work owned by
+hex-real-algebraic. Specification sketch:
+
+`RealAlgebraicNumber`'s `Ord`, `min`, and `max` keep the conventions of
+[hex-real-algebraic](Libraries/hex-real-algebraic.md#order-and-core-instances).
+Provide `sort : Array RealAlgebraicNumber → Array RealAlgebraicNumber` as a
+stable mergesort: `sort_perm` preserves all entries and multiplicities, and
+`sort_sorted` states nondecreasing reference order. Equal keys are equal
+canonical values, so there is no additional observable stability obligation
+on this untagged carrier; tagged callers may retain indices if needed. Its
+comparison count is at most
+`r * ceilLog2 (max 1 r)` for `r` entries; each call has the canonical bound.
+Use Lean's array `min?` and `max?` with these scalar instances, returning
+`none` on empty input and the first extremum on ties, with
+`min?_eq`/`max?_eq` equating them to folds of the reference binary operations.
+They use at most `r-1` comparisons. Lean's existing `Ord (Array α)` is
+lexicographic: require `compareArray_eq` identifying its result with
+`Array.compareLex` applied to the underlying `realCompare` reference. It
+uses at most `min r s` element comparisons for lengths `r,s`, followed by
+the length comparison if the common prefix is equal. Reuse that instance;
+sorting an array and comparing two arrays are separate operations.
+
+For values supplied with indices into one certified strictly increasing
+real-root array, compare indices instead. Require `compareIndex_eq` against
+`realCompare`, using the value-sortedness and distinctness witnesses. The
+existing `ZPoly.realAlgebraicRoots` supplies such an array by exact sorting.
+
+Raw `ZPoly.algebraicRoots` indices do not have this guarantee across different
+minimal polynomials: its `rootLe` sort uses canonical centres, as documented
+in the hex-real-algebraic proof inventory. Reuse that order without an additional sort
+only when the real entries share one minimal polynomial. Require the new
+`rootLe_real` bridge, proving centre order agrees with real order under this
+same-polynomial hypothesis and the stored separation bound. For a general
+reducible input, build the exact-sorted `realAlgebraicRoots` view once and
+retain its indices, charging that initial sort. Neither a shared enclosing
+polynomial nor raw array indices alone license the shortcut. General input
+arrays preserve duplicates and never order values by polynomial coefficients
+or unrelated centres.
+
+Companion obligations: `sort_perm` and `sort_sorted` identify the sort with
+a permutation in nondecreasing `realCompare` order; on canonical values equal
+comparison keys are equal values, so an untagged array needs no separate
+stability theorem. `min?_eq` and `max?_eq` identify Lean's array extrema with
+folds of the reference scalar operations, including empty arrays.
+`compareArray_eq` identifies the existing array `Ord` with lexicographic
+`realCompare` after projecting to canonical algebraic numbers.
+`compareIndex_eq` requires indices into a certified strictly increasing array
+of distinct real values; use the existing `realAlgebraicRoots_sorted` and
+`realAlgebraicRoots_nodup` for the exact-sorted root view. Reusing raw
+`algebraicRoots` order needs the number-field `rootLe_real` bridge, which is
+future work of the
+[number-field companion](../HexNumberFieldTheory/SPEC/hex-number-field-theory.md#real-comparison-correspondence);
+`algebraicRoots_sorted` concerns stored centre keys and gives no value order
+across different factors. The initial exact sort for a general reducible
+polynomial is part of the computational cost.
+
+Evidence: conformance uses shuffled real-root arrays, unrelated values and
+duplicates, empty and singleton arrays, and first-on-tie extrema; sort
+fixtures check permutation and ties. Benchmarks compare index reuse with the
+generic sort, measuring common-minimal-polynomial index reuse separately and
+registering the coefficient-one and coefficient-two Mignotte families as
+separate index-reuse cases.
+When implemented, these operations need conformance and performance evidence
+in `HexRealAlgebraic` under the
+[number-field comparison evidence rules](../HexNumberField/SPEC/hex-number-field.md#comparison-conformance-and-phase-4-evidence).
+
 ### Real closures of ordered fields
 
 This family extends exact real computation to the real closure of
@@ -1135,8 +1243,7 @@ This family extends exact real computation to the real closure of
 positive infinitesimals `εᵢ`. Its design follows [de Moura–Passmore, CADE
 2013](https://www.cl.cam.ac.uk/~gp351/infinitesimals.pdf) and is tracked by
 [#10143](https://github.com/kim-em/hex-dev/issues/10143). The family section
-fixes shared contracts; the directives below write the individual SPECs. It
-does not register or implement these libraries.
+fixes shared contracts; the individual SPECs below specify the libraries.
 
 #### Existing components and library boundaries
 
@@ -1152,8 +1259,8 @@ return the specified multiplicities.
 integer Sturm chains and the implemented `ZPoly.tarskiQuery` and `IntTarskiCertificate`.
 Their abstract root-sum and replay soundness theorems are proved in the
 ordinary HexRealRootsTheory companion using the pinned Tau Ceti foundation,
-with field frontend semantics exposed by HexSturmTheory. Publication in the
-split companions remains separate. Its ordinary root counts and
+with field frontend semantics exposed by HexSturmTheory. HexRealRootsTheory
+is published; HexSturmTheory is not yet released. Its ordinary root counts and
 `hex-rcf`'s derivative-seeded `SturmReplay` cannot certify general Tarski
 queries. Transcendental sign refinement consumes a caller-supplied approximation
 procedure. `hex-ordered-fn` owns the small exact finite-bound representation and
@@ -1176,10 +1283,10 @@ and arithmetic, so they stay in `hex-ordered-fn`, in separate modules.
 
 | Mathlib-free library | Responsibility | theory companion |
 | --- | --- | --- |
-| [hex-sturm](Libraries/hex-sturm.md) | Ordered-field query frontend, coefficient operations, generic endpoints and root counts | `hex-sturm-theory`: frontend correspondence and replay composition |
-| [hex-sign-det](Libraries/hex-sign-det.md) | BKR sign determination, complete sign tables, Thom root identity and comparison | [hex-sign-det-theory](Libraries/hex-sign-det-theory.md): sign-table correctness, Thom identity and order correspondence |
-| [hex-ordered-fn](Libraries/hex-ordered-fn.md) | Transcendental and infinitesimal orders on `RationalFn`, approximation protocol | [hex-ordered-fn-theory](Libraries/hex-ordered-fn-theory.md): order laws, real evaluation and infinitesimal model |
-| [hex-real-closure](Libraries/hex-real-closure.md) | Algebraic extension arithmetic, dynamic splitting, root isolation, staged towers and exploration | [hex-real-closure-theory](Libraries/hex-real-closure-theory.md): selected-root semantics, field laws, root completeness and trivial-tower agreement |
+| [hex-sturm](../HexSturm/SPEC/hex-sturm.md) | Ordered-field query frontend, coefficient operations, generic endpoints and root counts | `hex-sturm-theory`: frontend correspondence and replay composition |
+| [hex-sign-det](../HexSignDet/SPEC/hex-sign-det.md) | BKR sign determination, complete sign tables, Thom root identity and comparison | [hex-sign-det-theory](../HexSignDetTheory/SPEC/hex-sign-det-theory.md): sign-table correctness, Thom identity and order correspondence |
+| [hex-ordered-fn](../HexOrderedFn/SPEC/hex-ordered-fn.md) | Transcendental and infinitesimal orders on `RationalFn`, approximation protocol | [hex-ordered-fn-theory](../HexOrderedFnTheory/SPEC/hex-ordered-fn-theory.md): order laws, real evaluation and infinitesimal model |
+| [hex-real-closure](../HexRealClosure/SPEC/hex-real-closure.md) | Algebraic extension arithmetic, dynamic splitting, root isolation, staged towers and exploration | [hex-real-closure-theory](../HexRealClosureTheory/SPEC/hex-real-closure-theory.md): selected-root semantics, field laws, root completeness and trivial-tower agreement |
 
 Arrows point from dependencies to consumers. Additional direct imports must
 respect this graph, including the existing transitive dependencies of each
@@ -1222,11 +1329,19 @@ A checked irreducibility fact permits a remainder-only fast path but is never
 a requirement to factor every defining polynomial. Batch only inside justified
 ring-operation buffers; leading-zero tests in division remain mandatory.
 
-Persistent refinement creates a new immutable context and transports the
-requested dependency closure in predecessor order: later polynomials,
-endpoints, selected roots, values and evidence. Old contexts stay valid.
-Reject stale context bindings in the new context, including unchanged
-operand literals, unless explicit checked transport or recomputation is supplied.
+Persistent refinement (`Tower.Split.build?` in hex-real-closure) creates a new immutable
+context, rebuilds the caller-supplied later suffix in predecessor order (later
+polynomials, endpoints and selected roots) and transports a submitted frame of values,
+polynomials and root descriptors. Every old value and polynomial also maps through the
+returned inclusion. Evidence is not transported. Old contexts stay valid. Stale bindings
+are rejected even for unchanged operand literals. A value or selected-root packet still
+bound to the old signature is rejected (`Context.read_stale`, `Context.readRoot_stale`).
+Under the new binding, `Context.read` checks only the binding and decodes a value
+packet, while a selected-root payload is accepted only if `Context.readDescriptor`
+checks its replay graph over the new predecessor and `Context.readFrame` finds the
+supplied frame equal to the canonical one. `Split.build?` returns the new head, its
+re-encoding, the rebuilt suffix and the transported frame and no other evidence, so
+callers must recompute any other evidence they need in the new context.
 
 Experiments provide design evidence; the owning SPECs define APIs, proof
 hypotheses and acceptance criteria; production implementation follows those
@@ -1239,11 +1354,11 @@ gates; closing a SPEC or an experiment does not close its implementation.
 
 #### One Sturm–Tarski primitive
 
-The [hex-sturm SPEC](Libraries/hex-sturm.md) fixes the frontend API, failure
+The [hex-sturm SPEC](../HexSturm/SPEC/hex-sturm.md) fixes the frontend API, failure
 and termination contracts, replay and evidence requirements, and coordinated
 prerequisite contracts in hex-poly and hex-real-roots. The shared clauses
 below also govern the other family directives. The
-[hex-sturm-theory SPEC](Libraries/hex-sturm-theory.md) fixes the companion
+[hex-sturm-theory SPEC](../HexSturmTheory/SPEC/hex-sturm-theory.md) fixes the companion
 statements and the shared theorem contract in hex-real-roots-theory.
 
 For semantic fields use Lean core's existing field/order classes, with
@@ -1308,7 +1423,7 @@ corollary of derivative-chain root counting.
 
 #### Sign determination and encoded roots
 
-The [hex-sign-det SPEC](Libraries/hex-sign-det.md) fixes the complete-table
+The [hex-sign-det SPEC](../HexSignDet/SPEC/hex-sign-det.md) fixes the complete-table
 API, recursive support certificates, descriptor operations, failure and
 termination contracts, and production/replay evidence bounds. The shared
 clauses below continue to govern the other family directives.
@@ -1347,7 +1462,7 @@ equality. This is the BKR sign-determination library, not a multivariate
 quantifier-elimination algorithm; see the [BKR
 analysis](../reports/decision-procedures-alignment.md#ben-orkozenreif).
 
-The [hex-sign-det-theory SPEC](Libraries/hex-sign-det-theory.md) fixes the
+The [hex-sign-det-theory SPEC](../HexSignDetTheory/SPEC/hex-sign-det-theory.md) fixes the
 imported moment, recursive reduction and Thom theorem shapes, local replay
 correspondence, descriptor completion and changed-polynomial transport. The
 shared support, coefficient and termination contracts here continue to govern
@@ -1355,10 +1470,10 @@ the downstream tower directives.
 
 #### Ordered rational functions and termination
 
-The individual [hex-ordered-fn SPEC](Libraries/hex-ordered-fn.md) specifies
+The individual [hex-ordered-fn SPEC](../HexOrderedFn/SPEC/hex-ordered-fn.md) specifies
 ordinary exact fraction arithmetic, user approximation laws, sign proofs and
 executable total-search construction. The companion
-[hex-ordered-fn-theory SPEC](Libraries/hex-ordered-fn-theory.md) specifies
+[hex-ordered-fn-theory SPEC](../HexOrderedFnTheory/SPEC/hex-ordered-fn-theory.md) specifies
 real evaluation, the Hahn-series model, arithmetic correspondence and the
 laws supplied to that adapter. The clauses here remain the shared contract
 for both libraries and the downstream tower directives.
@@ -1433,11 +1548,11 @@ denominator nonvanishing obligations are certified.
 
 #### Algebraic towers, normalization and sampling
 
-The [hex-real-closure SPEC](Libraries/hex-real-closure.md) fixes the staged
+The [hex-real-closure SPEC](../HexRealClosure/SPEC/hex-real-closure.md) fixes the staged
 context and selected-root APIs, Yun decomposition, splitting/transport, complete
 root isolation, shared samples, failures and evidence requirements. The clauses
 below remain shared contracts for the companion and downstream directives.
-The [hex-real-closure-theory SPEC](Libraries/hex-real-closure-theory.md)
+The [hex-real-closure-theory SPEC](../HexRealClosureTheory/SPEC/hex-real-closure-theory.md)
 fixes relative and ambient-existence semantics, live splitting/enlargement
 transport, compatible-union proofs, finite-sign specialization and replay bounds.
 
@@ -1460,9 +1575,9 @@ is nonconstant, the selected root lies in `p/g`, since it is not a root of
 `g`. Replace the defining constraint with this smaller factor, re-encode the
 selected root using derivatives of the new polynomial (retaining the old
 descriptor as transport evidence), and use extended gcd there to obtain the
-inverse. Preserve denotations of all live elements and downstream levels under
-this refinement; versioned contexts or explicit transport must prevent stale
-certificates. Degree decrease bounds splitting. Specify zero inversion
+inverse. Rebuild the supplied later suffix, transport the submitted frame, and
+preserve the denotation of every value and polynomial of the old final context
+(`Split.model`); versioned contexts must prevent stale certificates. Degree decrease bounds splitting. Specify zero inversion
 consistently with the field API and a checked nonzero wrapper.
 
 Clean representations preserve integral coefficients at the base and,
@@ -1496,7 +1611,7 @@ are separate obligations; see the [execution contract](real-closure-execution.md
 `hex-sign-det` owns single-polynomial root descriptors, their identity, order,
 sign evaluation and replay. `hex-real-closure` owns the tower-level sample
 interface built from these operations. The shared interface for CAD lifting
-and [coverings](Libraries/hex-coverings.md)
+and [coverings](../HexCoverings/SPEC/hex-coverings.md)
 exposes opaque contexts, coefficient embeddings, ordered roots with
 multiplicities, root equality/order, polynomial sign at a root, and
 section/sector sample construction with replay evidence. A sector request
@@ -1509,7 +1624,7 @@ infinitesimal base and transporting the selected algebraic roots into its real
 closure, preserving their order. It cannot simply append an out-of-stage
 extension. The simpler dyadic/midpoint backend remains available.
 [#10301](https://github.com/kim-em/hex-dev/issues/10301) measures these
-alternatives. The [coverings SPEC](Libraries/hex-coverings.md#literal-samples-and-checked-export)
+alternatives. The [coverings SPEC](../HexCoverings/SPEC/hex-coverings.md#literal-samples-and-checked-export)
 fixes a literal integer-polynomial and isolated-parameter replay format,
 with a selected-root coefficient adapter to the shared Sturm interface.
 This family can supply alternate sample producers and root/sign evidence
@@ -1531,16 +1646,16 @@ preserves degree.
 
 | Owner/consumer | Imported statement from Tau Ceti | Correspondence proved in Hex |
 | --- | --- | --- |
-| Shared foundation in `hex-real-roots-theory`, consumed by `hex-sturm-theory` | Polynomial IVT on `[a,b]` and Rolle between distinct roots; signed-remainder/Cauchy-index identity equating variation drop to `∑ sign(f(α))` on root-free `(a,b)`, also at infinities and with a common gcd; root count as `f=1` | In real-roots: ordinary polynomial correspondence, positive pseudo-remainder/replay soundness, integer specialization and `IsRealClosed ℝ`. In sturm: field frontend, endpoint semantics and coefficient-certificate composition |
+| Shared foundation in `hex-real-roots-theory`, consumed by `hex-sturm-theory` | Polynomial IVT on `[a,b]` and Rolle between distinct roots; signed-remainder/Cauchy-index identity equating variation drop to `∑ sign(f(α))` on root-free `(a,b)`, also at infinities and with a common gcd; root count as `f=1` | In real-roots: ordinary polynomial correspondence, positive pseudo-remainder/replay soundness, integer specialization (`IsRealClosed ℝ` is Mathlib's instance). In sturm: field frontend, endpoint semantics and coefficient-certificate composition |
 | `hex-sign-det-theory` | Thom injectivity and root-order rule; for finite `Q`, actual-count moment identities and count recovery from an inverse and independently complete candidate support | Split-tree induction applies the imported recovery at each solve before pruning; literal matrix/replay checks imply exact counts and complete support; validity and comparison of partial descriptors, including different polynomials |
 | `hex-ordered-fn-theory` | No additional abstract real-closed-field theorem: uses Mathlib rational functions, real analysis and Hahn series | Real evaluation under relative transcendence; enclosure soundness and eventual success; Hahn embedding, sign rule and ordered-field laws |
-| `hex-real-closure-theory` | Existence of an algebraic real closed ordered extension of every ordered field (an explicit additional foundation requested alongside #10300); polynomial IVT/Rolle and Thom/sign determination through the preceding companions | Selected-root arithmetic and splitting transport, termination, ordered complete root lists, compatible-tower semantics and real-closedness of their algebraic union, trivial-tower agreement, finite-sign sector realization |
+| `hex-real-closure-theory` | Existence of an algebraic real closed ordered extension of every ordered field (`TauCeti.RealClosure.exists_realClosure`); real-closedness of the relative algebraic closure in a real closed field (`algebraicClosure.isRealClosed`); polynomial IVT/Rolle and Thom/sign determination through the preceding companions | Selected-root arithmetic and splitting transport, termination, ordered complete root lists, compatible-tower semantics and their algebraic union, trivial-tower agreement, finite-sign sector realization |
 
 The pinned Tau Ceti supplies polynomial IVT/Rolle, Sturm–Tarski, Thom
 identity/order, finite BKR counting and ordered algebraic real-closure
 existence. Hex's shared root-sum theorem and BKR/Thom interpretation consume
-these proofs; no admission exception applies. Use the shared
-`Real.instIsRealClosed` and the existing real-algebraic instance for concrete
+these proofs; no admission exception applies. Use Mathlib's
+`IsRealClosed ℝ` instance and the existing real-algebraic instance for concrete
 bases. For infinitesimal bases, `TauCeti.RealClosure.exists_realClosure`
 supplies an ordered real closed field `R` and an order-preserving embedding
 `ι : K →+* R`, with `R` algebraic over `ι(K)` in the same universe.
@@ -1581,15 +1696,14 @@ approximation/evidence interface; these are not bundled providers. Any total
 mode remains conditional as above. Generic infinitesimal examples
 are `#eval` demonstrations, with no nonstandard-analysis tactic claims.
 
-The downstream [`rcf` coefficient extension](../HexRCF/SPEC/hex-rcf.md#planned-real-coefficient-extension)
-is specified in the owning HexRCF SPEC: univariate sentences over `ℝ` with
+The downstream [`rcf` coefficient extension](../HexRealCoefficients/SPEC/hex-real-coefficients.md)
+is specified in the HexRealCoefficients SPEC: univariate sentences over `ℝ` with
 fixed real algebraic embeddings and authenticated caller-supplied constants,
 using the shared RealFormula frontend and kernel certificates with coefficient
 signs.
-Its optional import preserves the integer/rational fast path; the SPEC lists
-the actual implementation and semantic prerequisites without advancing a phase.
-That integration is new work; the integer-only replay cannot consume these
-contexts unchanged. Without transcendence proofs it can certify the fragment
+Its optional import preserves the integer/rational certificate path. The
+integer-only replay cannot consume these contexts unchanged. Without
+transcendence proofs it can certify the fragment
 where every required nonzero sign is separated by caller-supplied certified
 enclosures and all zero signs have algebraic/identity proofs. For example `∀ x : ℝ, x² > π - 4` needs only a certified `π < 4` and
 nonnegativity of squares. No completeness claim covers unresolved relations
@@ -1644,15 +1758,16 @@ Implementation and integration are coordinated by
 [#10331](https://github.com/kim-em/hex-dev/issues/10331). That issue records
 owners, remaining deliverables and assignment dependencies. The diagram above
 is the library import contract, not a worker schedule. Publication into split
-repositories is a separate deliverable; full CAD and coverings are downstream
-projects rather than family completion requirements.
+repositories is a separate deliverable. Virtual substitution, coverings and
+full CAD (with McCallum and Lazard variants) are part of the same programme,
+sequenced after these libraries but not optional.
 
 | Computational SPEC | Companion SPEC |
 | --- | --- |
-| [hex-sturm SPEC](Libraries/hex-sturm.md) ([#10311](https://github.com/kim-em/hex-dev/issues/10311)) | [hex-sturm-theory SPEC](Libraries/hex-sturm-theory.md) ([#10312](https://github.com/kim-em/hex-dev/issues/10312)) |
-| [hex-sign-det SPEC](Libraries/hex-sign-det.md) ([#10313](https://github.com/kim-em/hex-dev/issues/10313)) | [hex-sign-det-theory SPEC](Libraries/hex-sign-det-theory.md) ([#10314](https://github.com/kim-em/hex-dev/issues/10314)) |
-| [hex-ordered-fn #10315](https://github.com/kim-em/hex-dev/issues/10315) ([SPEC](Libraries/hex-ordered-fn.md)) | [hex-ordered-fn-theory #10316](https://github.com/kim-em/hex-dev/issues/10316) ([SPEC](Libraries/hex-ordered-fn-theory.md)) |
-| [hex-real-closure SPEC](Libraries/hex-real-closure.md) ([#10317](https://github.com/kim-em/hex-dev/issues/10317)) | [hex-real-closure-theory SPEC](Libraries/hex-real-closure-theory.md) ([#10318](https://github.com/kim-em/hex-dev/issues/10318)) |
+| [hex-sturm SPEC](../HexSturm/SPEC/hex-sturm.md) ([#10311](https://github.com/kim-em/hex-dev/issues/10311)) | [hex-sturm-theory SPEC](../HexSturmTheory/SPEC/hex-sturm-theory.md) ([#10312](https://github.com/kim-em/hex-dev/issues/10312)) |
+| [hex-sign-det SPEC](../HexSignDet/SPEC/hex-sign-det.md) ([#10313](https://github.com/kim-em/hex-dev/issues/10313)) | [hex-sign-det-theory SPEC](../HexSignDetTheory/SPEC/hex-sign-det-theory.md) ([#10314](https://github.com/kim-em/hex-dev/issues/10314)) |
+| [hex-ordered-fn #10315](https://github.com/kim-em/hex-dev/issues/10315) ([SPEC](../HexOrderedFn/SPEC/hex-ordered-fn.md)) | [hex-ordered-fn-theory #10316](https://github.com/kim-em/hex-dev/issues/10316) ([SPEC](../HexOrderedFnTheory/SPEC/hex-ordered-fn-theory.md)) |
+| [hex-real-closure SPEC](../HexRealClosure/SPEC/hex-real-closure.md) ([#10317](https://github.com/kim-em/hex-dev/issues/10317)) | [hex-real-closure-theory SPEC](../HexRealClosureTheory/SPEC/hex-real-closure-theory.md) ([#10318](https://github.com/kim-em/hex-dev/issues/10318)) |
 
 ### Lattice applications beyond factor recombination
 
@@ -1715,86 +1830,101 @@ Lean code are independently written.
 
 ### Cylindrical algebraic decomposition
 
-Extend the univariate decision procedure of `hex-rcf` to sentences and
-quantifier elimination in a small number of variables. The compiled pipeline
-decomposes into components that largely exist:
+Extend the univariate decision procedure of `hex-rcf` to quantifier
+elimination over `ℝ` with arbitrary quantifier alternation, and to exploration
+of semialgebraic sets (cell counts, adjacency, sample points). This is the
+third multivariate procedure of the family, after
+[virtual substitution](../HexVirtualSubst/SPEC/hex-virtual-subst.md) and
+[cylindrical coverings](../HexCoverings/SPEC/hex-coverings.md), which are implemented in
+parallel. Coverings certify only the cells a search visits and handle
+universal goals and alternation-free existentials. Full decompositions are
+for alternations and exploration. The three share the formula language, the
+projection arithmetic, the lifting primitive and the certificate checkers.
+The library, its certificate design and theory plan are specified in
+[hex-cad](../HexCAD/SPEC/hex-cad.md).
+
+The compiled pipeline decomposes into components that largely exist:
 
 - Projection. View a level-`k+1` polynomial as univariate in its main variable
   over `MvPoly k` (`toUnivariate`). Collins' operator takes, for every
-  reductum `r` of every polynomial `p` (truncations of `p` by successive
-  leading terms, which cover the degree drops when leading coefficients
-  vanish), the coefficients of `r`, the principal subresultant coefficients of
-  `(r, r')`, and the principal subresultant coefficients of `(r, s)` for
-  reducta `s` of the other polynomials; the chains come from `hex-resultant`
-  over `MvPoly` coefficients (`hex-mv-gcd` supplies the exact-division law
-  and already runs that chain), after squarefree and irreducible basis
-  reduction from `hex-mv-gcd` and `hex-mv-factor`. Use Collins' operator
-  first. McCallum, Brown, and Lazard shrink the projection set but change the
-  theorem, its side conditions, and (for Lazard) the lifting step, so each is
-  a separately certified variant rather than a search-time option.
+  reductum `r` of every polynomial (truncations by successive leading terms,
+  which cover the degree drops when leading coefficients vanish), the
+  coefficients of `r`, the principal subresultant coefficients of `(r, r')`,
+  and those of `(r, s)` for all reducta `s`. The chains come from
+  `hex-resultant` over `MvPoly` coefficients (`hex-mv-gcd` supplies the
+  exact-division law and already runs that chain). Squarefree and irreducible
+  basis reduction come from `hex-mv-gcd` and `hex-mv-factor`.
 - Base phase. `ZPoly.realAlgebraicRoots` and dyadic samples between roots.
 - Lifting. Substitute a sample point into each next-level polynomial to obtain
   a `RealAlgebraicPoly`, take `RealAlgebraicPoly.roots`, and choose samples
   between roots. Canonical `AlgebraicNumber` coordinates re-canonicalize at
-  every substitution, which is the known performance cliff; lazy
-  `AlgebraicRoot`s, `NumberTower` coordinates, and Thom encodings are the
-  alternatives. That choice is shared with
-  [#10142](https://github.com/kim-em/hex-dev/issues/10142) and
-  [#10143](https://github.com/kim-em/hex-dev/issues/10143) and should be made
-  once.
-- Sign evaluation at samples. Exact `RealAlgebraicNumber` arithmetic.
+  every substitution. Lazy `AlgebraicRoot`s, `NumberTower` coordinates and
+  Thom encodings are the alternatives. The choice is shared with the
+  real-closure family and coverings and is made by measurement.
+- Sign evaluation at samples. Exact `RealAlgebraicNumber` arithmetic, or the
+  sign-determination interfaces of hex-sign-det.
 - Cell semantics, sign rows, Boolean and quantifier folds. `hex-rcf`'s, by
-  induction on levels; cylindricity carries the fold across a quantifier
+  induction on levels. Cylindricity carries the fold across a quantifier
   block boundary.
 
-Correctness has one deep theorem and a large amount of replayable arithmetic.
-The theorem is delineability: over a connected cell on which the projection
-set is sign-invariant, each level polynomial either vanishes identically on
-the cylinder over the cell or has real roots given by finitely many
-continuous functions of constant multiplicity that never cross. For Collins'
-operator it needs continuity of the complex roots of a polynomial in its
-coefficients (the pinned Mathlib has the monic equal-degree case,
-`Polynomial.exists_roots_norm_sub_lt_of_norm_coeff_sub_lt`; multiplicity
-control, root functions, and the degree-drop cases remain), the relation
-between the first nonvanishing principal subresultant coefficient and the
-degree of the gcd (`hex-resultant-theory` has the resultant-zero and
-specialization facts only), and connectedness of sections and sectors over
-connected cells. Over `ℝ` that connectedness is topological; over an
-arbitrary real closed field intervals are not connected and the statement
-must use semialgebraic connectedness, so the first target is `ℝ`. Vermande's
-Rocq/MathComp proof (CPP 2026), the first formal correctness proof of CAD, is
-the reference for the statement shapes. The theorem is independent of every
-implementation choice and is the long pole; it belongs in a Tau Ceti roadmap,
-and the Hex companion that consumes it will import Tau Ceti. Nothing in this
-entry can be certified without it.
+**Theorems.** The deep results are proved in Tau Ceti
+(`TauCeti/Geometry/RealAlgebraic/`, roadmap
+[completed 2026-12-06](https://github.com/TauCetiProject/TauCetiRoadmap/blob/main/Completed/RealAlgebraicGeometry/STATUS.md)):
 
-The certificate must convince the kernel that the sample points meet every
-sign-invariant cell of the atom polynomials and that the atom signs at the
-samples are as claimed. Sign claims replay per sample. Completeness is the
-delineability theorem applied to literal polynomials that the kernel has
-checked are the required subresultant coefficients and leading coefficients:
-replay the subresultant chains with their multiplication-only recurrence
-witnesses level by level, as `hex-rcf` replays Sturm chains. Root isolation
-at each level over algebraic coefficients is then a Sturm replay over `ℚ(α)`,
-or a Thom-encoding replay with Tarski queries; this component has no Hex
-precedent and is the likely limit on replay cost. `hex-rcf`'s univariate
-replay already costs seconds per goal, and a multivariate design budgets from
-that baseline.
+| Result | Tau Ceti declaration |
+| --- | --- |
+| Collins delineability | `nonempty_delineation_of_signInvariant_collinsProjection` (`Projection/Delineability.lean`) |
+| Sign-invariant CAD existence | `exists_isCAD_signInvariant` (`CAD/Existence.lean`) |
+| Quantifier elimination over `ℝ` | `exists_isQF_realize_iff` (`Semialgebraic/QuantifierElimination.lean`) |
+| McCallum projection (well-oriented, order-invariant) | `exists_isCAD_orderAt_eq_of_isMcCallumWellOriented` (`CAD/McCallum/Basic.lean`) |
+| Lazard projection (valuation-invariant, no well-orientedness) | `exists_isCAD_lazardValuationReindex_eq` (`CAD/Lazard/Existence.lean`) |
 
-Sequencing: first the delineability theorem; in parallel an unverified
-compiled prototype of projection and lifting, measured on the standard small
-examples (Collins' circle and parabola pairs, Kahan's ellipse in the unit
-circle, a Davenport–Heintz family for the blowup) to fix the sample
-representation; then the certificate SPEC. Reserve full decompositions for
-quantifier elimination with alternations and for exploration. The tactic case
-(universal goals, and existential goals without alternation) should use
-[covering refutation](Libraries/hex-coverings.md), which shares the theorem,
-projection arithmetic, and lifting primitive but certifies only the cells a
-search visited.
+Thom's lemma, the Ben-Or–Kozen–Reif sign determination, Sturm–Tarski and the
+subresultant structure theorem are in the same development. The pin in
+`lake-manifest.json` has delineability, the stack and cell
+lemmas, and the subresultant theory. It also has
+the CAD existence, McCallum and Lazard theorems. Vermande's Rocq/MathComp
+proof (CPP 2026) was the first formal correctness proof of CAD. It is not
+executable.
+
+**Certificates.** The certificate must convince the kernel that the cells
+cover the space, that each is sign-invariant for the atom polynomials, and
+that the atom signs at the samples are as claimed. Sign-invariance comes from
+delineability applied level by level to literal polynomials that the kernel
+has checked are the required projection members. The Hex-local glue that
+connects checked literals to the Tau Ceti statements (coordinate order, root
+indices, cell identification, fibre coverage and projection correspondence)
+is specified once in
+[hex-coverings](../HexCoverings/SPEC/hex-coverings.md#hex-local-glue-to-the-tau-ceti-theorems)
+and reused here. Root isolation at each level over algebraic coefficients is
+a Sturm or Thom-encoding replay over `ℚ(α)`. Quantifier elimination adds a
+checked construction of the output formula from the cell signs (for example
+Brown's solution formula construction or a projection-definable description).
+
+**Projection variants.** McCallum's and Lazard's operators shrink the
+projection set but change the theorem, its side conditions and (for Lazard)
+the lifting step, so each is a separately certified variant rather than a
+search-time option. McCallum requires order-invariance: sign-invariance of
+the McCallum projection is provably insufficient
+(`exists_signInvariant_mcCallumProjection_stackCells_not_signInvariant` in
+`Projection/McCallum/SignInvariant.lean`). The certificate must therefore
+carry order-invariance evidence and well-orientedness checks. Lazard's
+variant needs Lazard valuations at samples, in the producer's order
+`x₀, x₁, …`; each local lifting step reindexes with `(finRotate _).symm`,
+while the assembled `IsCAD` is the image under coordinate reversal. Collins comes first, since its
+theorem has the weakest hypotheses.
+
+**Performance.** Replay encodings are chosen by benchmarking a generous set of
+candidates, listed in
+[hex-coverings](../HexCoverings/SPEC/hex-coverings.md#kernel-replay-candidate-encodings-to-benchmark).
+Only measured numbers are reported. The standard small examples are Collins'
+circle and parabola pairs, Kahan's ellipse in the unit circle, and a
+Davenport–Heintz family for the doubly exponential growth.
 
 Dependencies: `hex-mv-poly`, `hex-mv-gcd`, `hex-mv-factor`, `hex-resultant`,
-`hex-real-roots`, `hex-real-algebraic`, `hex-number-field`, `hex-reflect`, and
-the shared [real-arithmetic formula language](Libraries/hex-real-formula.md).
+`hex-real-roots`, `hex-real-algebraic`, `hex-number-field`, `hex-sign-det`,
+`hex-reflect`, the shared [real-arithmetic formula language](../HexRealFormula/SPEC/hex-real-formula.md),
+and Tau Ceti.
 
 ## Cross-cutting infrastructure
 

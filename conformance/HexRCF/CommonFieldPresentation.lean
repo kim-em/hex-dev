@@ -5,12 +5,12 @@ Authors: Kim Morrison
 -/
 module
 
-public meta import HexRCF.RealCoefficients.CommonPresentation
+public meta import HexRealCoefficients.CommonPresentation
 public meta import HexBerlekampZassenhaus.QuadraticNormRecover
-public import HexRCF.RealCoefficients.Field
-public import HexRCF.RealCoefficients.RootAliases
-public import HexRCF.RealCoefficients.CommonPresentation
-public import HexRCF.RealCoefficients.SquareTwo
+public import HexRealCoefficients.Field
+public import HexRealCoefficients.RootAliases
+public import HexRealCoefficients.CommonPresentation
+public import HexRealCoefficients.SquareTwo
 
 public section
 
@@ -130,11 +130,11 @@ theorem squareReal : square.meetsRealAxis = true := by decide +kernel
 
 theorem square_re :
     square.re.toRat = (6918708517617 : Rat) / 2199023255552 := by
-  decide_cbv
+  decide +kernel
 
 theorem square_radius :
     square.radiusHi.toRat = (1449 : Rat) / 140737488355328 := by
-  decide_cbv
+  decide +kernel
 
 theorem square_coordinates :
     let r := (Field.literalRep quartic square squareWitness squarePrecision).root.re
@@ -188,7 +188,7 @@ theorem coord3_value (s : DyadicSquare)
     · interval_cases n <;> norm_num at *
     · have hn' : 4 ≤ n := by omega
       have hn3 : n ≠ 3 := by omega
-      have h1n : 1 ≠ n := by omega
+      have h1n : n ≠ 1 := by omega
       simp [hn', h1n, hn3]; rfl
   rw [hpoly]
   simp [Polynomial.eval_sub, Polynomial.eval_mul]
@@ -211,7 +211,7 @@ theorem coord2_value (s : DyadicSquare)
     by_cases hn : n < 4
     · interval_cases n <;> norm_num at *
     · have hn' : 4 ≤ n := by omega
-      have h1n : 1 ≠ n := by omega
+      have h1n : n ≠ 1 := by omega
       have hn3 : n ≠ 3 := by omega
       simp [hn', h1n, hn3]; rfl
   rw [hpoly]
@@ -280,7 +280,7 @@ theorem small_re :
 
 theorem small_radius :
     smallSquare.radiusHi.toRat = (1449 : Rat) / 140737488355328 := by
-  decide_cbv
+  decide +kernel
 
 theorem flipped_coordinates :
     let r := (Field.literalRep quartic smallSquare smallWitness smallPrecision).root.re

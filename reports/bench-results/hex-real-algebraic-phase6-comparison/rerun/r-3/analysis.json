@@ -1,0 +1,44 @@
+{
+ "rule": "per parameter with two valid pairs (AB, BA): regression if both paired candidate/baseline ratios > 1.10; inconclusive if exactly one is; else pass. invalid: a failed, truncated, hash-guard-failing or missing arm; incomplete: a parameter without a pair in every block.",
+ "counts": {
+  "pass": 1,
+  "inconclusive": 0,
+  "incomplete": 0,
+  "invalid": 0,
+  "regression": 0
+ },
+ "hash_differences": [
+  "Hex.RealAlgebraicBench.runConj"
+ ],
+ "registrations": [
+  {
+   "name": "Hex.RealAlgebraicBench.runConj",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [
+    {
+     "param": 0,
+     "baseline": [
+      "0xc8b6082e03b0adb2"
+     ],
+     "candidate": [
+      "0xbf9551587e9e0010"
+     ]
+    }
+   ],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.0479,
+      1.0351
+     ],
+     "median_ratio": 1.0415,
+     "verdict": "pass"
+    }
+   ]
+  }
+ ]
+}

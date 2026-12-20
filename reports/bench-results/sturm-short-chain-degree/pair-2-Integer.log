@@ -8,4 +8,4 @@ Hex.SturmFrontendBench.runSparseInteger    expected complexity: n    [warm cache
   verdict: consistent with declared complexity (cMin=349.553, cMax=373.909, β=+0.034)
   per-spawn floor (harness self-measurement): 22.475 ms
   peak RSS: 96_504 kB..174_272 kB (across 4 ok row(s))
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-short-chain-degree/pair-2-Integer.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/sturm-short-chain-degree/pair-2-Integer.json

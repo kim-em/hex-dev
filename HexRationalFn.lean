@@ -15,3 +15,4 @@ public import HexRationalFn.Eval
 public import HexRationalFn.Cert
 public import HexRationalFn.Derivative
 public import HexRationalFn.Split
+public import HexRationalFn.Rat

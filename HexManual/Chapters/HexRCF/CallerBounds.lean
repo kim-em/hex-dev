@@ -7,7 +7,7 @@ Authors: Kim Morrison
 import VersoManual
 
 import HexRCF
-import HexRCF.RealCoefficients
+import HexRealCoefficients.Basic
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.Complex.ExponentialBounds
 import HexRealClosure
@@ -107,7 +107,11 @@ closed expressions reuse their checked enclosure proof; the original divisor
 checks still run before proof search. Distinct aliases do not automatically
 share an enclosure or supply an equality proof.
 
-The finite path requests width `1/16` once. The actual width here is `2`;
+The finite path requests widths `2⁻⁴, 2⁻⁸, 2⁻¹⁶, 2⁻³², 2⁻⁶⁴` in turn
+({name}`Hex.RCF.RealCoefficients.Finite.requests`), stopping at the first
+request whose certificate checks. A request whose frozen bounds repeat the
+previous attempt's is not rebuilt; this fixed bound ignores the request, so
+only the first is built. The actual width here is `2`;
 containment does not assert that the request was met. A requested-width theorem
 has the separate type
 {name}`Hex.OrderedFn.Oracle.ApproximationWidth`, applied to
@@ -117,27 +121,31 @@ search. This fixed bound makes no such claim. Finite proofs from containment
 need neither hypothesis.
 
 For the named constants below, the caller uses existing Mathlib theorems
-to supply `π ∈ [3, 63/20]` and `exp 1 ∈ [5/2, 11/4]`. These bounds suffice
-for the displayed finite proofs, including the original nonzero divisor
-`4 − π`. The imports are `Mathlib.Analysis.Real.Pi.Bounds` and
+to supply a fixed twenty-decimal interval for `π` and
+`exp 1 ∈ [5/2, 11/4]`. A coarse interval `π ∈ [3, 63/20]` already suffices
+for the first square inequality and the original divisor `4 − π`.
+The more precise interval also settles the comparisons needed to find and
+check roots. The imports are `Mathlib.Analysis.Real.Pi.Bounds` and
 `Mathlib.Analysis.Complex.ExponentialBounds`. These constant callbacks do
 not certify arbitrary requested widths or a convergent search.
 
 ```lean
-private def callerPiBounds (_ : Rat) : Bounds :=
-  ⟨3, mkRat 63 20, by norm_num⟩
+@[expose] private def callerPiBounds (_ : Rat) : Bounds :=
+  ⟨mkRat 314159265358979323846 100000000000000000000,
+    mkRat 314159265358979323847 100000000000000000000, by decide⟩
 private def callerExpBounds (_ : Rat) : Bounds :=
   ⟨mkRat 5 2, mkRat 11 4, by norm_num⟩
 
-@[rcf_constant] private def callerPi :
+@[expose, rcf_constant] private def callerPi :
     Registration Real.pi where
   version := 1
   approximation := callerPiBounds
   containment δ _ := by
-    norm_num [Contains, callerPiBounds]
-    constructor
-    · exact Real.pi_gt_three.le
-    · linarith [Real.pi_lt_d2]
+    have lower := Real.pi_gt_d20.le
+    have upper := Real.pi_lt_d20.le
+    norm_num at lower upper
+    norm_num [Contains, callerPiBounds, mkRat]
+    exact ⟨lower, upper⟩
 
 @[rcf_constant] private def callerExp :
     Registration (Real.exp 1) where
@@ -155,6 +163,11 @@ example : ∃ x : ℝ,
     x = Real.exp 1 ∧ 2 < x ∧ x < 3 := by rcf
 example : ∀ x : ℝ,
     x ^ 2 + 1 / (4 - Real.pi) > 0 := by rcf
+
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 8000000 in
+example : ∃ x : ℝ,
+    x ^ 2 = Real.pi ∧ 1 < x ∧ x < 2 := by rcf
 
 section
 set_option maxRecDepth 16384
@@ -191,11 +204,35 @@ example : ∀ x : ℝ,
       Real.sqrt (Real.sqrt 2) > 0 := by rcf
 end
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ,
     x ^ 2 + 0 / (Real.pi - Real.pi) ≥ 0 := by rcf
 ```
+
+The existential example finds a root; the caller supplies no witness.
+It raises `maxRecDepth` and `maxHeartbeats` as shown in the example;
+the complete polynomial certificate is not claimed to elaborate under Lean's
+default resource settings.
+The tactic checks the complete roots and signs of the equation and both
+inequalities, and obtains one ordinary real point satisfying all three.
+The same path handles repeated roots and literal-dyadic `Ioc` guards; see the
+[automatic root regressions](../../../conformance/HexRCF/PolynomialTactic.lean)
+and their [fresh ordinary-import audit](../../../conformance/HexRCF/PolynomialTacticProofs.lean).
+The computation uses fixed polynomial coordinates and authenticated signs,
+without assuming that registered constants form an executable ordered field.
+False verdicts are diagnostics, and unresolved comparisons or exhausted
+isolation depth stop the attempt. The existing direct containment examples
+retain their proof path. An existential conjunction fixing `x` by an explicit
+closed equality also retains that direct path, even with nonlinear conditions.
+Quadratic existential inequalities and equations already identical at the
+designated registered witness also retain direct containment. A nonlinear
+equation requiring a different witness selects complete cells, as do atoms
+of degree above two without an explicit equality witness. Quadratic universal
+and linear existential goals use direct containment.
+Selection occurs before search, and a failure never retries another method.
+This is bounded certified search; registering a
+constant alone promises neither eventual separation nor a total decision procedure.
 
 These additional examples combine supplied bounds with square and cube roots
 of algebraic bases. The real-power example takes the positive cube root of
@@ -220,7 +257,7 @@ The supplied interval also cannot certify that `sin 1` is nonzero: a bound
 containing zero proves neither equality to zero nor a strict sign.
 
 ```lean
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ,
     x ^ 2 + 2 + Real.sin 1 +
@@ -262,10 +299,13 @@ with conjunctions and a proposed ordinary real existential witness. The current
 witness comes from an equality conjunct `x = c` or `c = x` when present.
 Otherwise it is the first named or registered subject in coefficient order,
 retaining a closed reciprocal or quotient as a whole witness, or zero when
-there is none. This is one attempt, without witness search. The precision
-request stays at `1/16`, without refinement. It may fail on a true statement, and such a failure is an unresolved proof attempt, not a
+there is none. This is one attempt per precision request, without witness
+search. It may fail on a true statement, and such a failure is an unresolved proof attempt, not a
 false verdict. False and unresolved goals can both fail proof reconstruction;
-this path does not distinguish them by a decision verdict.
+this path does not distinguish them by a decision verdict. Goals routed to
+exact cells instead, such as an atom of degree above two or, after the first
+pass fails, the single quadratic atom of `∀ x, x ^ 2 - π * x + 3 > 0`, do
+receive a false verdict.
 Lean's execution limits can also interrupt it. Failures restore
 caller state and stop handler dispatch. The existing algebraic cell solver
 continues to handle its documented inputs. Registrations alone do not complete
@@ -276,8 +316,10 @@ The CI-built examples in `bench/HexRCF/ProofProbe/Registered/` also prove
 `∃ x, x=exp 1 ∧ 2<x ∧ x<3`, and the guarded
 `∀ x, x²+1/(4-π)>0`. Their callers supply coarse bounds
 `π ∈ [3,63/20]` and `exp 1 ∈ [27/10,14/5]`, with containment proved from
-Mathlib's existing numerical inequalities. These are test registrations;
-the optional library supplies no such providers. All four quoted theorem
+Mathlib's existing numerical inequalities. These are test registrations.
+The optional library supplies one provider, for `π`, in
+`HexRealCoefficients.Pi`, which a goal mentioning `Real.pi` imports instead
+of registering its own. All four quoted theorem
 dependencies are exactly `propext`, `Classical.choice` and `Quot.sound`.
 
 CI builds this four-proof module through `HexRCFProofProbe`. Its guarded axiom

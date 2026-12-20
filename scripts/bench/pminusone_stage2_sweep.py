@@ -13,12 +13,14 @@ import json
 import os
 from pathlib import Path
 import platform
-import socket
 import subprocess
 import time
 
 import idle_core
 import pminusone_stage2_fixtures as fixtures
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 EXE = ROOT / ".lake/build/bin/hexprimality_bench"
@@ -64,7 +66,7 @@ def main() -> int:
     output.parent.mkdir(parents=True, exist_ok=True)
     metadata = {
         "command": command, "cpu": cpu, "affinity": sorted(os.sched_getaffinity(0)),
-        "hostname": socket.gethostname(), "platform": platform.platform(),
+        "hostname": neutral.host(), "platform": platform.platform(),
         "load_before": os.getloadavg(), "source_sha256": {p: sha(ROOT / p) for p in SOURCES},
         "executable_sha256": sha(EXE), "fixture_count": len(rows),
         "schedule": "lean-bench fixed trial-major; all declared nonempty rungs",

@@ -767,6 +767,62 @@ def primitiveSquareFreeDecomposition (f : ZPoly) : PrimitiveSquareFreeDecomposit
 def squareFreeCore (f : ZPoly) : ZPoly :=
   (primitiveSquareFreeDecomposition f).squareFreeCore
 
+section Ticked
+
+variable {m : Type → Type} [Monad m] [MonadCharge m]
+
+/-- `primitiveSquareFreeDecomposition` in a monad: the rational gcd with the
+derivative and the exact division by it run through `DensePoly.gcdM` and
+`DensePoly.divModM`, which tick before each Euclidean step and each elimination
+step. The primitive parts and the derivative, single passes over the
+coefficients, do not tick. -/
+@[expose]
+def primitiveSquareFreeDecompositionM (tick : m Unit) (f : ZPoly) :
+    m PrimitiveSquareFreeDecomposition := do
+  let primitive := primitivePart f
+  if primitive.isZero then
+    pure { primitive, squareFreeCore := 0, repeatedPart := 0 }
+  else
+    let ratPrimitive := toRatPoly primitive
+    let derivative := DensePoly.derivative ratPrimitive
+    if derivative.isZero then
+      pure { primitive, squareFreeCore := normalizePrimitiveSign primitive, repeatedPart := 1 }
+    else
+      let repeatedRat ← DensePoly.gcdM tick ratPrimitive derivative
+      let quotient ← DensePoly.divModM tick ratPrimitive repeatedRat
+      pure { primitive
+             squareFreeCore := ratPolyPrimitivePart quotient.1
+             repeatedPart := ratPolyPrimitivePart repeatedRat }
+
+/-- With the trivial tick in `Id`, `primitiveSquareFreeDecompositionM` is
+`primitiveSquareFreeDecomposition`. -/
+theorem primitiveSquareFreeDecompositionM_id (f : ZPoly) :
+    Id.run (primitiveSquareFreeDecompositionM (pure ()) f) =
+      primitiveSquareFreeDecomposition f := by
+  unfold primitiveSquareFreeDecompositionM primitiveSquareFreeDecomposition
+  dsimp only
+  split
+  · rfl
+  · split
+    · rfl
+    · simp only [Id.run_bind]
+      rw [DensePoly.gcdM_id, DensePoly.divModM_id]
+      rfl
+
+/-- `squareFreeCore` in a monad (`primitiveSquareFreeDecompositionM`). -/
+@[expose]
+def squareFreeCoreM (tick : m Unit) (f : ZPoly) : m ZPoly :=
+  return (← primitiveSquareFreeDecompositionM tick f).squareFreeCore
+
+/-- With the trivial tick in `Id`, `squareFreeCoreM` is `squareFreeCore`. -/
+theorem squareFreeCoreM_id (f : ZPoly) :
+    Id.run (squareFreeCoreM (pure ()) f) = squareFreeCore f := by
+  unfold squareFreeCoreM squareFreeCore
+  rw [← primitiveSquareFreeDecompositionM_id]
+  rfl
+
+end Ticked
+
 /-- Coefficientwise congruence modulo `m` is reflexive. -/
 theorem congr_refl (f : ZPoly) (m : Nat) : congr f f m := by
   intro i

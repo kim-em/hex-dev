@@ -45,6 +45,12 @@ retains its core-only search.
 continuations within the same total attempt budget. This option defaults to
 `false`.
 
+`primality?` also consults an optional proof-producing extension when one is
+imported. `HexECPPTheory.Auto` registers a bounded elliptic-curve search: it
+runs before construction for inputs above 160 bits and after construction
+exhausts for smaller ones, and its suggestion is kernel-checked before it is
+offered. Without such an import, `primality?` is unchanged.
+
 Use `primality? using expression` to check and render a certificate supplied by
 another producer. The expression may use named intermediate certificates or
 custom Lean macros; the suggestion contains only ordinary constructor data.

@@ -7,7 +7,7 @@ with complete sign tables and literal replay certificates.
 
 This development computational library belongs to the
 [real-closure family](../../SPEC/future-work.md#real-closures-of-ordered-fields).
-The [README](../README.md) records the implemented replay surface. API names
+The [implementation overview](https://github.com/kim-em/hex-dev/blob/main/HexSignDet/OVERVIEW.md) records the implemented replay surface. API names
 and theorem statements below remain required shapes unless implemented there;
 registration does not claim phase completion. The combined computational and
 companion assignment is [#10377](https://github.com/kim-em/hex-dev/issues/10377). Its
@@ -28,7 +28,7 @@ live here.
 `HexPolyTheory`, `HexMatrixTheory` and
 `HexRankTheory`, with Tau Ceti foundations imported only in companions. These dependencies are acyclic.
 
-[hex-sturm](../../SPEC/Libraries/hex-sturm.md) owns ordered-field Tarski queries, domain guards and
+[hex-sturm](../../HexSturm/SPEC/hex-sturm.md) owns ordered-field Tarski queries, domain guards and
 exact coefficient arithmetic over the one shared kernel in hex-real-roots.
 It has consumers needing no sign matrix, and must not import this library.
 Existing polynomial, rational-function and real-algebraic libraries
@@ -287,6 +287,7 @@ the companion proves their semantic meanings.
 | `Descriptor.validate sign context raw` | `Option (Descriptor E Ctx sign context)`, with success exactly for a uniquely realized well-formed descriptor bound to the supplied context. `Descriptor.build` produces its evidence with an explicit diagnostic `Except` layer. |
 | `Descriptor.complete d` | Full descriptor of the same root, total on a validated descriptor. Its internal-error branch emits a diagnostic and returns `d`, whose encoding may be partial; `buildCompletion_success` and `complete_correct` prove the fallback unreachable and the result full under lawful interpretations. |
 | `Descriptor.buildRoots sign context p a b` | `Except BuildError (Option (List (Descriptor E Ctx sign context)))`. On a valid domain the actual builder succeeds with the complete strictly increasing root list. An invalid domain gives `.ok none`; a nonzero constant on a valid interval gives `.ok (some [])`. Multiplicities belong downstream. The companion excludes internal errors under lawful interpretations. |
+| `Descriptor.buildRootsWith cache context domain hd a b` | `buildRoots` on new endpoints of an already prepared head. `domain.withEndpoints? a b` replaces preparation, and each moment row's reduction, signed remainder chain and their replay result are taken from `cache : MomentCache sign p true` when present. The cache is returned extended with the rows computed here. The first component is exactly `buildRoots sign context p a b` (`buildRootsWith_eq`), and the first component of `buildPreparedWith` is exactly `buildPrepared` (`buildPreparedWith_eq`). Compiled `buildRoots` runs it on an empty cache (`buildRoots_eq_impl`, a `csimp` lemma). |
 | `Descriptor.signAt d q` | Total integer sign of `q` at the selected root. The actual `buildSigns` computation filters a joint table to count one. Its internal-error branch emits a diagnostic and returns `0`; `signAt_success` proves it unreachable under lawful interpretations. A singleton-interval shortcut additionally needs one root in the interval. |
 | `Descriptor.compare d₁ d₂` | Total `Ordering` of roots over the same coefficient field, using completion and joint re-encoding where necessary. Its internal-error branch emits a diagnostic and returns `eq`; `compare_success` proves it unreachable under lawful interpretations. |
 | `Descriptor.buildReencoding d h a b` | `Except BuildError (Option (Reencoding d h a b))`. It succeeds exactly when the target domain is valid and contains the selected root. The result includes a validated full target descriptor and its checked relation to the source. Invalid domain or absent root gives `.ok none`; the companion excludes internal errors under lawful interpretations. |
@@ -313,7 +314,8 @@ not an evidence-returning field interface.
 
 Different tower contexts must first be mapped into one compatible coefficient
 field by the tower owner. Re-encoding after a dynamic split is supported here;
-transporting all live tower values remains a hex-real-closure obligation.
+hex-real-closure's `Tower.Split.build?` uses it to rebuild a supplied suffix
+and transport a submitted frame.
 
 ### Selected-root subjects in composed certificate packets
 
@@ -411,7 +413,7 @@ at Mathlib `1cf325a0cf67aca2b04d76b5380ff6a9e410aefa`:
 | Row selection and invertibility | Existing HexRank/HexRankTheory certificates and row/column rank results. HexSignDet proves the permutation and inverse-format adapters. Square row-basis existence is linear algebra, not an additional Tau Ceti real-algebra import. |
 | Reduced moments | HexSignDet extracts the checked literal identities through `ReductionStep.check_eq`. HexSignDetTheory proves sign preservation at roots through `ReductionStep.check_sign` and `Reduction.check_sign`, then applies hex-sturm's query semantics to obtain the specified unreduced moments. |
 | Thom injectivity and order | Tau Ceti to hex-sign-det-theory: full derivative encodings at roots are injective and satisfy the largest-differing-index rule above. Hex proves completion, count-one validity, joint re-encoding and comparison correspondence. |
-| Ambient real closed field | Ordered real-closure existence requested from Tau Ceti by the family, consumed by hex-real-closure-theory. The pin has neither that theorem nor `IsRealClosed ℝ`; the latter is owned by hex-real-roots-theory. Rational-base semantics can use Hex's existing `IsRealClosed RealAlgebraicNumber`. |
+| Ambient real closed field | Ordered real-closure existence requested from Tau Ceti by the family, consumed by hex-real-closure-theory. Tau Ceti supplies that theorem, and Mathlib at the current pin `b19a33db3379b26e9dd8e640ee93c4f0548fca0a` supplies `IsRealClosed ℝ` (re-exported by hex-real-roots-theory). Rational-base semantics can use Hex's existing `IsRealClosed RealAlgebraicNumber`. |
 
 These are explicit import contracts, including those requested by
 [#10300](https://github.com/kim-em/hex-dev/issues/10300), not assumed existing
@@ -461,6 +463,17 @@ and `O(m³)` query slots. These are upper bounds, not tight estimates or a
 promise that matrix work is negligible. Count gcd, exact division,
 derivatives and target guards separately.
 
+Moment reductions and signed remainder chains depend on the head, the reduced
+operands and the exponent row, but not on the endpoints. When several
+intervals of one head are enumerated in turn, a `MomentCache` retains each
+computed row with its replay result, and later intervals reuse every matching
+entry instead of rebuilding or replaying it. Entries computed for a tree are
+added after its construction, and a failed construction adds none. Endpoint
+signs, variations, systems and supports are recomputed for each interval, and
+parent rows follow that interval's child supports. When the domain replays,
+every node of one replay shares that validated domain; otherwise each node
+checks the domain itself.
+
 Replay verifies only supplied literals and finite evidence; it does not rerun
 query production, gcd search, root isolation, row search or coefficient
 refinement. Reconstruct and check products, derivatives, selected rows,
@@ -500,30 +513,19 @@ Expansion recovers every encoded tree literally, and graph checking preserves
 both acceptance and rejection of that tree. Encoding visits every input tree
 occurrence, which can exceed the number of shared entries exponentially.
 Graph transformations should retain entry sharing through an index remapping.
-This fixed-domain format is the same-level component; it does not discharge
-the separate cross-level coefficient-evidence requirement below.
+This fixed-domain format is the same-level component. Coefficients in an
+ordered extension are themselves values whose signs need evidence; that
+cross-level evidence is owned by
+[hex-real-closure](../../HexRealClosure/SPEC/hex-real-closure.md), whose
+packet readers supply coefficient-sign facts to the coefficient codecs and
+sign functions consumed here.
 
-For nested coefficient levels, certificates form a finite DAG with references
-to earlier nodes only. A coefficient-sign dependency at level `ℓ` refers to
-strictly lower levels; same-level table recursion separately decreases query
-list length. Context identifiers include selected roots/embeddings and bind
-operands and results; stale evidence needs explicit transport. Decoding rejects
-cycles, forward references and mismatched contexts. Report nodes, edges,
-bytes, arithmetic calls and operand bit sizes; these are cost measurements,
-not an additional operation-result protocol.
-
-If a level-`ℓ` certificate requires at most `bℓ` lower-level subcertificates,
-its unshared size and checking cost satisfy
-`Sℓ ≤ Sℓ,local + bℓ*max Sℓ₋₁` and
-`Tℓ ≤ Tℓ,local + bℓ*max Tℓ₋₁`, respectively (local cost includes edge checks).
-Base coefficient facts are discharged by exact computation or supplied proofs.
-With deduplication, charge
-each distinct checked node once plus all reference validations; acceptance
-caches bind exact literals and context. Without sharing, charge every replay
-occurrence. State this potentially multiplicative depth dependence; a bound
-only on the top matrix is insufficient. Producers obey the corresponding
-child-work accounting as well. A truncated dependency graph is rejected;
-no theorem may rely on a missing child fact.
+Hex-sign-det supplies no separate cross-level certificate envelope. The
+cross-level finite DAG, its rejection of cycles, forward references and stale
+contexts, the depth-dependent size and checking recurrences and the
+corresponding producer child-work accounting are stated and owned by
+hex-real-closure
+([conformance and Phase-4 evidence](../../HexRealClosure/SPEC/hex-real-closure.md#conformance-and-phase-4-evidence)).
 
 ## Conformance and Phase-4 evidence
 

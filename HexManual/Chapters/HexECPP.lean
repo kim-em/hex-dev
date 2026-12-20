@@ -9,6 +9,7 @@ import HexECPP
 import HexECPPTheory
 import HexECPPTheory.Native
 import HexECPPTheory.Pari
+import HexECPPTheory.Auto
 
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
@@ -63,6 +64,8 @@ For Mathlib users, the main entry points are:
 * * `HexECPPTheory.Pari`
   * Certificate search using the external PARI/GP program,
     followed by a proof.
+* * `HexECPPTheory.Auto`
+  * Built-in search used automatically by plain `primality?`.
 :::
 
 The computational library `HexECPP` supplies the certificate checker
@@ -128,6 +131,54 @@ library does not change what ordinary `primality` or `norm_num` does.
 The integer in the goal must be a closed expression that Lean can
 reduce to a numeral, such as a literal or `2 ^ 127 - 1`.
 
+# Automatic elliptic-curve proofs in `primality?`
+%%%
+tag := "hex-ecpp-auto"
+%%%
+
+Plain `primality?` builds a Pocklington certificate, which needs a large
+factored part of `n - 1`. Once `n` has more than about 80 digits, that
+factorization often fails, and the search can run for minutes before it
+gives up. Importing `HexECPPTheory.Auto` adds the built-in elliptic curve
+search to plain `primality?`:
+
+* For an integer of more than 160 bits, `primality?` tries the elliptic curve
+  search first. If it fails, Pocklington construction runs as before.
+* For an integer of at most 160 bits, Pocklington construction runs first,
+  and the elliptic curve search is tried only if construction fails.
+
+The automatic search uses seed 0 and a smaller allocation than
+`primality? (method := ecpp) (bits := 512)`; on the measured corpus it
+finishes within a few seconds whether or not it finds a certificate. It
+accepts integers of at most 512 bits. The suggestion is the same kind of
+`ecpp using (ecpp_cert% ...)` replacement as above, and is checked by
+Lean's kernel before it is offered. For `Hex.Nat.Prime` goals it wraps that
+proof in `Hex.Nat.prime_iff`.
+
+This integer has 266 bits. Pocklington construction does not prove it
+within its attempt limit (with HexIntFactor's factoring it gives up after 652
+attempts), but the elliptic curve search finds a certificate
+with five curves in under a second:
+
+```lean
+example : Nat.Prime
+    75548379336667425548985584369618877860907747186876188565835593386789614339827923 := by
+  primality?
+```
+
+Because the elliptic curve search runs first above 160 bits, importing
+`HexECPPTheory.Auto` can change the suggestion for an integer that
+Pocklington construction already proves. Without the import, `primality?`
+and its suggestions are unchanged. If both searches fail, the error reports
+what each one tried; neither failure shows that the integer is composite.
+
+A complete unsuccessful construction uses about ten times Lean's default
+heartbeat limit. Below 160 bits, the elliptic curve search after it is
+therefore stopped by a heartbeat timeout unless you lower
+`(maxAttempts := ...)` or raise `maxHeartbeats`, for example with
+`set_option maxHeartbeats 4000000 in`. Above 160 bits the elliptic curve
+search runs before construction and needs no extra heartbeats.
+
 # Why elliptic curves prove primality
 
 Suppose `n > 3` is coprime to 6. Choose coefficients for a short
@@ -152,7 +203,7 @@ prime, its order is exactly `q`. Consequently,
 `q ≤ #E(𝔽_p) ≤ (√p + 1)²`.
 
 The second inequality is Hasse's bound. We use the formal proof
-from the [TauCeti project](https://github.com/TauCetiProject/TauCeti/blob/1c497c347f615b3087cb605f8cf743e591376105/TauCeti/AlgebraicGeometry/EllipticCurve/HasseBound.lean),
+from the [TauCeti project](https://github.com/TauCetiProject/TauCeti/blob/1ecb9b509a56896eaedec5eaeb327d43ce3bf9b4/TauCeti/AlgebraicGeometry/EllipticCurve/HasseBound.lean),
 imported as {name}`WeierstrassCurve.hasse_bound`.
 If we also require
 

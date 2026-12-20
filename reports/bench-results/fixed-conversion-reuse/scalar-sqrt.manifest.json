@@ -10,7 +10,7 @@
   ],
   "host": "chungus2",
   "platform": "Linux-6.12.111-x86_64-with-glibc2.42",
-  "raw": "/home/kim/.local/state/hex/issue-10577-fixed-conversion/profile-raw",
+  "raw": "~/.local/state/hex/issue-10577-fixed-conversion/profile-raw",
   "commands": [
     {
       "argv": [
@@ -32,7 +32,7 @@
       "argv": [
         "git",
         "-C",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/packages/lean-bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/packages/lean-bench",
         "rev-parse",
         "HEAD"
       ],
@@ -49,7 +49,7 @@
       "argv": [
         "git",
         "-C",
-        "/home/kim/.local/state/hex/issue-10377-profiles/lean-bench-samply",
+        "~/.local/state/hex/issue-10377-profiles/lean-bench-samply",
         "rev-parse",
         "HEAD"
       ],
@@ -59,7 +59,7 @@
       "argv": [
         "git",
         "-C",
-        "/home/kim/.local/state/hex/issue-10377-profiles/lean-bench-samply",
+        "~/.local/state/hex/issue-10377-profiles/lean-bench-samply",
         "config",
         "--get",
         "remote.origin.url"
@@ -93,11 +93,11 @@
         "--call-graph",
         "dwarf",
         "-o",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/profile-raw/perf.data",
+        "~/.local/state/hex/issue-10577-fixed-conversion/profile-raw/perf.data",
         "--",
         "env",
-        "LEAN_BENCH_TIMED_REGIONS_SIDECAR=/home/kim/.local/state/hex/issue-10577-fixed-conversion/profile-raw/timed-%p.jsonl",
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
+        "LEAN_BENCH_TIMED_REGIONS_SIDECAR=~/.local/state/hex/issue-10577-fixed-conversion/profile-raw/timed-%p.jsonl",
+        "~/worktrees/hex-dev/hex-dev-issue-10577/.lake/build/bin/hexrealalgebraic_bench",
         "profile",
         "Hex.RealAlgebraicScaling.runSqrt4",
         "--param",
@@ -117,8 +117,8 @@
         "--no-open",
         "--unstable-presymbolicate",
         "-o",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/profile-raw/samply.json.gz",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/profile-raw/perf.data"
+        "~/.local/state/hex/issue-10577-fixed-conversion/profile-raw/samply.json.gz",
+        "~/.local/state/hex/issue-10577-fixed-conversion/profile-raw/perf.data"
       ],
       "exit_code": 0
     },
@@ -130,39 +130,39 @@
         "-F",
         "pid,tid,time,event",
         "-i",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/profile-raw/perf.data"
+        "~/.local/state/hex/issue-10577-fixed-conversion/profile-raw/perf.data"
       ],
       "exit_code": 0
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-oracles/bin/python",
+        "~/.local/state/hex/issue-10577-oracles/bin/python",
         "scripts/profile/normalize_perf.py",
         "--profile",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/profile-raw/samply.json.gz",
+        "~/.local/state/hex/issue-10577-fixed-conversion/profile-raw/samply.json.gz",
         "--perf-script",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/profile-raw/perf-samples.txt",
+        "~/.local/state/hex/issue-10577-fixed-conversion/profile-raw/perf-samples.txt",
         "--spawn-anchor",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/profile-raw/spawn-anchor.json",
+        "~/.local/state/hex/issue-10577-fixed-conversion/profile-raw/spawn-anchor.json",
         "--output",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/profile-raw/normalized.json.gz"
+        "~/.local/state/hex/issue-10577-fixed-conversion/profile-raw/normalized.json.gz"
       ],
       "exit_code": 0
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-oracles/bin/python",
-        "/home/kim/.local/state/hex/issue-10377-profiles/lean-bench-samply/scripts/filter_samply.py",
+        "~/.local/state/hex/issue-10577-oracles/bin/python",
+        "~/.local/state/hex/issue-10377-profiles/lean-bench-samply/scripts/filter_samply.py",
         "--samply-json",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/profile-raw/normalized.json.gz",
+        "~/.local/state/hex/issue-10577-fixed-conversion/profile-raw/normalized.json.gz",
         "--sidecar",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/profile-raw/timed-1155717.jsonl",
+        "~/.local/state/hex/issue-10577-fixed-conversion/profile-raw/timed-1155717.jsonl",
         "--spawn-anchor",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/profile-raw/spawn-anchor.json",
+        "~/.local/state/hex/issue-10577-fixed-conversion/profile-raw/spawn-anchor.json",
         "--out",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/profile-raw/filtered.json.gz",
+        "~/.local/state/hex/issue-10577-fixed-conversion/profile-raw/filtered.json.gz",
         "--diagnostics",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/profile-raw/diagnostics.json",
+        "~/.local/state/hex/issue-10577-fixed-conversion/profile-raw/diagnostics.json",
         "--label-filter",
         "kernel"
       ],
@@ -170,29 +170,29 @@
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-oracles/bin/python",
+        "~/.local/state/hex/issue-10577-oracles/bin/python",
         "scripts/profile/elf_symbols.py",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/profile-raw/filtered.json.gz",
+        "~/.local/state/hex/issue-10577-fixed-conversion/profile-raw/filtered.json.gz",
         "--output",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/profile-raw/symbols.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/profile-raw/symbols.json"
       ],
       "exit_code": 0
     },
     {
       "argv": [
-        "/home/kim/.local/state/hex/issue-10577-oracles/bin/python",
+        "~/.local/state/hex/issue-10577-oracles/bin/python",
         "scripts/profile/summarize_profile.py",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/profile-raw/filtered.json.gz",
+        "~/.local/state/hex/issue-10577-fixed-conversion/profile-raw/filtered.json.gz",
         "--symbols",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/profile-raw/symbols.json",
+        "~/.local/state/hex/issue-10577-fixed-conversion/profile-raw/symbols.json",
         "--diagnostics",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/profile-raw/diagnostics.json",
+        "~/.local/state/hex/issue-10577-fixed-conversion/profile-raw/diagnostics.json",
         "--thread",
         "hexrealalgebrai",
         "--top",
         "20",
         "--output",
-        "/home/kim/.local/state/hex/issue-10577-fixed-conversion/profile/scalar-sqrt.summary.json"
+        "~/.local/state/hex/issue-10577-fixed-conversion/profile/scalar-sqrt.summary.json"
       ],
       "exit_code": 0
     }

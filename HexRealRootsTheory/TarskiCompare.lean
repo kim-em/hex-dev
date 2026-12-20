@@ -138,7 +138,7 @@ theorem check_descent (p g : DensePoly D) (cert : SignedRemainderChain D)
       apply Nat.pos_of_ne_zero
       intro he
       exact hnz (by rw [(DensePoly.size_eq_zero_iff _).mp he, interpret_zero])
-    simp only [SignedRemainderChain.check, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at h
+    simp only [SignedRemainderChain.check, Array.all_toList, ← Array.toList_range, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at h
     have hd := Array.all_eq_true_iff_forall_mem.mp h.2.2.2.2.2.2.1 i
       (Array.mem_range.mpr (by omega))
     simp only [decide_eq_true_eq] at hd

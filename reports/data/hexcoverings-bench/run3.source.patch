@@ -1,0 +1,719 @@
+diff --git a/bench/HexCoverings/Bench.lean b/bench/HexCoverings/Bench.lean
+new file mode 100644
+index 000000000..ddb1efa40
+--- /dev/null
++++ b/bench/HexCoverings/Bench.lean
+@@ -0,0 +1,700 @@
++/-
++Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
++Released under Apache 2.0 license as described in the file LICENSE.
++Authors: Kim Morrison
++-/
++
++import HexCoverings
++import HexCoverings.Literal
++import LeanBench
++import Lean.Data.Json
++
++/-!
++Compiled search, export, projection, projection witnesses and replay checkers of
++`HexCoverings`.
++
++Every family is built by a seed-free deterministic generator from its parameter,
++outside the timed region (`with prep`). The phases of one family are separate
++registrations over the same inputs: search (`search`), export
++(`Covering.refutation` with the operator `Covering.refutationAuto` chooses), and the
++compiled replay checkers (`Covering.checkRefutationWith`, `checkModel`). Kernel replay
++is the theory library's proof track and is not measured here.
++
++Families:
++
++* `atoms k`: `x ≥ 0 ∧ x ≤ k ∧ ⋀_{i<k} (x - i)(x - i - 1) > 0` over `ℝ¹`. Every unit
++  interval `[i, i + 1]` is refuted by its own atom, so the covering needs all `k` atoms.
++  Coefficients are at most `k²`: an atom-count ladder with bounded operands.
++* `chain n`: `x₀ = 0 ∧ ⋀_{i<n-1} x_{i+1} - x_i - 1 = 0 ∧ x_{n-1} < 0` over `ℝⁿ`. Every
++  level projects two linear polynomials in two coordinates: a variable-count ladder with
++  bounded degree and coefficients.
++* `chainReversed n`: the same constraints with the coordinates in the opposite order.
++* `coefficient b`: `B x - (B + 1) ≥ 0 ∧ (B + 1) x - (B + 2) ≤ 0` with `B = 2^b + 1`, two
++  linear atoms whose roots `1 + 1/B` and `1 + 1/(B + 1)` differ by about `2^{-2b}`: a
++  coefficient-size ladder at fixed shape.
++* `interleaved d`: `∏_{i<d} (x - 2i) = 0 ∧ ∏_{i<d} (x - 2i - 1) = 0`, a univariate degree
++  ladder whose `2d` sections are rational; `interleavedAlgebraic d` uses
++  `∏ (x² - (4i + 2))` and `∏ (x² - (4i + 3))`, whose sections are quadratic irrationals.
++* `rationalModel d` and `algebraicModel d`: one atom of degree `d`, `Σ_{e≤d} (e + 1) xᵉ ≠ 0`
++  at `x = -1` and `Σ_{e≤d} xᵉ > 0` at `x = √2`, checked by `checkModel` on the exported
++  model certificate.
++* `evalAt d`: the checker's homogenized evaluation `BPoly.evalAt` of a dense degree-`d`
++  polynomial with coefficients in `{1, 2, 3}` at `x = 1/1`, the operation the root-count
++  facts use at every bracket endpoint.
++* `dense d`: the dense bivariate polynomial `Σ_{b≤d} (b + 1 + (b mod 3 - 1) x) yᵇ` of
++  `hexcoverings_det_bench`, whose raw Collins projection (`collinsRaw`) the search
++  computes, and the pair of it with a second dense polynomial of degree `d - 1`, whose
++  subresultant-chain witness (`Chain.produce`) McCallum export produces.
++
++`lake exe hexcoverings_bench sizes` prints, for every family rung of the scientific
++schedules, the outcome, cell count, export operator, chain points, root-count facts and
++literal certificate bytes (`Literal.Covering.cover`, the text the kernel replay
++elaborates). These are deterministic counts, not timings.
++-/
++
++namespace Hex.Coverings.Bench
++
++open Hex Hex.RealFormula Hex.Coverings
++
++/-! # Formula builders -/
++
++/-- Coordinate `i` of `ℝⁿ` (zero outside the arity). -/
++def var (n i : Nat) : RealFormula.Poly n := if h : i < n then MvPoly.X ⟨i, h⟩ else 0
++
++/-- An integer constant. -/
++def K (n : Nat) (c : Int) : RealFormula.Poly n := MvPoly.C c
++
++def atom (p : RealFormula.Poly n) (c : Cmp) : QF n := .atom ⟨p, c⟩
++
++def conj : List (QF n) → QF n
++  | [] => .tt
++  | [p] => p
++  | p :: ps => .and p (conj ps)
++
++/-- `p ^ e` by repeated multiplication (input construction only). -/
++def pw (p : RealFormula.Poly n) : Nat → RealFormula.Poly n
++  | 0 => K n 1
++  | e + 1 => pw p e * p
++
++/-- A formula with its arity. -/
++abbrev Formula := (n : Nat) × QF n
++
++def atoms (k : Nat) : Formula :=
++  let k := max k 1
++  let x := var 1 0
++  ⟨1, conj ([atom x .ge, atom (x - K 1 k) .le] ++ (List.range k).map fun (i : Nat) =>
++    atom ((x - K 1 i) * (x - K 1 ((i : Int) + 1))) .gt)⟩
++
++/-- `chain n` with coordinate `i` read through `σ`. -/
++def chainWith (n : Nat) (σ : Nat → Nat) : Formula :=
++  let n := max n 1
++  let x (i : Nat) := var n (σ i)
++  ⟨n, conj ([atom (x 0) .eq] ++ (List.range (n - 1)).map (fun i =>
++    atom (x (i + 1) - x i - K n 1) .eq) ++ [atom (x (n - 1)) .lt])⟩
++
++def chain (n : Nat) : Formula := chainWith n id
++
++def chainReversed (n : Nat) : Formula := chainWith n fun i => n - 1 - i
++
++def coefficient (b : Nat) : Formula :=
++  let b := max b 1
++  let x := var 1 0
++  let B : Int := 2 ^ b + 1
++  ⟨1, conj [atom (K 1 B * x - K 1 (B + 1)) .ge, atom (K 1 (B + 1) * x - K 1 (B + 2)) .le]⟩
++
++def prodOf (fs : List (RealFormula.Poly 1)) : RealFormula.Poly 1 := fs.foldl (· * ·) (K 1 1)
++
++def interleaved (d : Nat) : Formula :=
++  let d := max d 1
++  let x := var 1 0
++  ⟨1, conj [atom (prodOf ((List.range d).map fun (i : Nat) => x - K 1 (2 * (i : Int)))) .eq,
++    atom (prodOf ((List.range d).map fun (i : Nat) => x - K 1 (2 * (i : Int) + 1))) .eq]⟩
++
++def interleavedAlgebraic (d : Nat) : Formula :=
++  let d := max d 1
++  let x := var 1 0
++  ⟨1, conj [atom (prodOf ((List.range d).map fun (i : Nat) => x * x - K 1 (4 * (i : Int) + 2))) .eq,
++    atom (prodOf ((List.range d).map fun (i : Nat) => x * x - K 1 (4 * (i : Int) + 3))) .eq]⟩
++
++/-! # Hashes -/
++
++instance : Hashable ZPoly where
++  hash p := hash p.toArray.toList
++
++private def hashDyadic (q : Dyadic) : UInt64 := mixHash (hash q.toRat.num) (hash q.toRat.den)
++
++private def hashSample (s : LiteralSample) : UInt64 :=
++  mixHash (hash s.m) (mixHash (mixHash (hashDyadic s.lo) (hashDyadic s.hi)) (hash s.coords))
++
++private def hashPoint (p : Cert.Point) : UInt64 :=
++  p.facts.foldl (fun h (j, f, fa) => mixHash h (mixHash (hash j) (mixHash (hash f)
++    (mixHash (hash (fa.chain.head.toArray.toList.map hash)) (hash fa.chain.steps.length)))))
++    (hashSample p.sample)
++
++private def hashCell : Covering.Cell → UInt64
++  | .section i => mixHash 1 (hash i)
++  | .sector lo hi => mixHash 2 (mixHash (hash lo) (hash hi))
++
++private def hashKnown : Option Cert.Known → UInt64
++  | none => 3
++  | some k => mixHash (hash k.sign.sign) (mixHash (hash k.sign.remainder)
++      (mixHash (hash k.factors.c) (mixHash (hash k.factors.d) (hash k.factors.factors))))
++
++mutual
++/-- Structural hash of an exported covering: families, products, chain points, facts,
++children and assignment. -/
++partial def hashCover : Covering.Cover → UInt64
++  | .mk fam req chain children assign certs =>
++    let h := mixHash (hash fam) (hash (req.map fun p => (p.c, p.d, p.factors)))
++    let h := chain.foldl (fun h b => mixHash h (mixHash (hash (b.member, b.index))
++      (hashPoint b.point))) h
++    let h := children.foldl (fun h c => mixHash h (hashNode c)) h
++    mixHash h (mixHash (hash assign) (hash certs.length))
++
++partial def hashNode : Covering.Node → UInt64
++  | .conflict c m p a => mixHash (hashCell c) (mixHash (hash m) (mixHash (hashPoint p)
++      (a.foldl (fun h k => mixHash h (hashKnown k)) 5)))
++  | .split c m p s => mixHash (hashCell c) (mixHash (hash m) (mixHash (hashPoint p)
++      (hashCover s)))
++end
++
++def hashOutcome : SearchOutcome n → UInt64
++  | .sat m => mixHash 1 (hash m.size)
++  | .unsat c => mixHash 2 (hash (Tree.size c))
++  | .unknown r => mixHash 3 (hash r)
++
++/-! # Phase inputs -/
++
++/-- A refuted formula with its covering and the operator of its checked export. -/
++structure Refuted where
++  n : Nat
++  φ : QF n
++  cover : List (Tree n)
++  op : Covering.Operator
++
++/-- An exported refutation certificate with its kernel formula. -/
++structure Exported where
++  n : Nat
++  body : Kernel.Body
++  op : Covering.Operator
++  cert : Covering.RefutationCert
++
++def refuted (f : Formula) : Except String Refuted :=
++  match f with
++  | ⟨n, φ⟩ =>
++    match search φ with
++    | .unsat c => do
++      let (op, _) ← Covering.refutationAuto φ c
++      return ⟨n, φ, c, op⟩
++    | _ => throw "the search did not refute the formula"
++
++/-- The certificate `Covering.refutationAuto` exports and checks, with its operator. -/
++def exported (f : Formula) : Except String Exported :=
++  match f with
++  | ⟨n, φ⟩ =>
++    match search φ with
++    | .unsat c => do
++      let (op, cert) ← Covering.refutationAuto φ c
++      return ⟨n, φ.kernelBody, op, cert⟩
++    | _ => throw "the search did not refute the formula"
++
++/-- Search, hashing the verdict and the cell count. -/
++def runSearch (f : Formula) : UInt64 :=
++  match f with
++  | ⟨_, φ⟩ => hashOutcome (search φ)
++
++/-- Export with the chosen operator; a failure panics instead of returning a hash. -/
++def runExport : Except String Refuted → UInt64
++  | .ok r => match Covering.refutation r.φ r.cover {} r.op with
++    | .ok cert => hashCover cert
++    | .error e => panic! s!"refutation export failed: {e}"
++  | .error e => panic! e
++
++/-- The compiled replay check; a failed preparation panics. -/
++def runCheck : Except String Exported → Bool
++  | .ok e => Covering.checkRefutationWith e.op e.n e.body e.cert
++  | .error e => panic! e
++
++/-! # Model certificates -/
++
++/-- A model certificate with its kernel formula. -/
++structure Model where
++  body : Kernel.Body
++  cert : ModelCert
++
++def modelOf (φ : QF 1) (x : RAN) : Except String Model := do
++  return ⟨φ.kernelBody, ← modelCert φ.kernelBody #[x]⟩
++
++def rationalModel (d : Nat) : Except String Model :=
++  let x := var 1 0
++  let q := (List.range (d + 1)).foldl (fun acc (e : Nat) => acc + K 1 ((e : Int) + 1) * pw x e) 0
++  modelOf (conj [atom (x + K 1 1) .eq, atom q .ne]) (RealAlgebraicNumber.ofRat (-1))
++
++def sqrt2 : RAN := (realRootsZ (DensePoly.ofList [-2, 0, 1]))[1]!
++
++def algebraicModel (d : Nat) : Except String Model :=
++  let x := var 1 0
++  let q := (List.range (d + 1)).foldl (fun acc (e : Nat) => acc + pw x e) 0
++  modelOf (conj [atom (x * x - K 1 2) .eq, atom x .gt, atom q .gt]) sqrt2
++
++/-- The compiled model check; a failed preparation panics. -/
++def runModel : Except String Model → Bool
++  | .ok m => checkModel 1 m.body m.cert
++  | .error e => panic! e
++
++/-! # Checker evaluation -/
++
++def denseB (d : Nat) : BPoly :=
++  DensePoly.ofCoeffs ((Array.range (d + 1)).map fun k => LiteralSample.constZ (((k % 3 : Nat) : Int) + 1))
++
++def runEvalAt (p : BPoly) : UInt64 := hash (BPoly.evalAt p (LiteralSample.constZ 1)
++  (LiteralSample.constZ 1))
++
++/-! # Projection and projection witnesses -/
++
++/-- `Σ_{b≤d} (b + 1 + (b mod 3 - 1) x) yᵇ` (`hexcoverings_det_bench`'s `dense d`). -/
++def dense (d : Nat) : RealFormula.Poly 2 :=
++  let d := max d 1
++  (List.range (d + 1)).foldl (fun acc (b : Nat) =>
++    acc + (K 2 ((b : Int) + 1) + K 2 (((b % 3 : Nat) : Int) - 1) * var 2 0) * pw (var 2 1) b) 0
++
++instance : Hashable (RealFormula.Poly n) where
++  hash p := hash (MvPoly.Kernel.toList p)
++
++def runProjection (f : RealFormula.Poly 2) : UInt64 := hash (collinsRaw 1 [f])
++
++/-- `f = Σ_{b≤d} (u_b + v_b x) yᵇ` and `g = Σ_{b<d} (u'_b + v'_b x) yᵇ` with small
++pseudo-random integer coefficients, in one variable `x`. Unlike `dense d` and its
++companion, whose subresultant chain stops after seven steps, the pair is generic: its
++chain has a step for every degree (`sizes produce` records the steps). -/
++def densePair (d : Nat) : DensePoly (RealFormula.Poly 1) × DensePoly (RealFormula.Poly 1) :=
++  let d := max d 2
++  let x := var 1 0
++  let r (s b : Nat) : Int := ((((1103515245 * (8 * b + s) + 12345) / 65536) % 11 : Nat) : Int) - 5
++  let f := DensePoly.ofCoeffs ((Array.range (d + 1)).map fun (b : Nat) =>
++    K 1 (r 3 b + if b == d then 6 else 0) + K 1 (r 5 b) * x)
++  let g := DensePoly.ofCoeffs ((Array.range d).map fun (b : Nat) =>
++    K 1 (r 2 b + if b + 1 == d then 6 else 0) + K 1 (r 7 b) * x)
++  (f, g)
++
++def runProduce (fg : DensePoly (RealFormula.Poly 1) × DensePoly (RealFormula.Poly 1)) :
++    UInt64 :=
++  let c := Chain.produce fg.1 fg.2
++  mixHash (hash c.h₂) (mixHash (hash c.g₃) (hash (c.steps.map fun s => (s.h, s.next))))
++
++/-! # Preparation -/
++
++instance : Hashable Formula where hash f := hash f.1
++instance : Hashable Refuted where hash r := mixHash (hash r.n) (hash (Tree.size r.cover))
++instance : Hashable Exported where hash e := mixHash (hash e.n) (hashCover e.cert)
++instance : Hashable Model where hash m := hash m.cert.signs.length
++instance : Hashable BPoly where hash p := hash p.size
++instance : Hashable (DensePoly (RealFormula.Poly 1) × DensePoly (RealFormula.Poly 1)) where
++  hash fg := mixHash (hash fg.1.size) (hash fg.2.size)
++instance [Hashable α] : Hashable (Except String α) where
++  hash | .ok a => hash a | .error e => hash e
++
++def refutedAtoms (k : Nat) := refuted (atoms k)
++def exportedAtoms (k : Nat) := exported (atoms k)
++def refutedChain (n : Nat) := refuted (chain n)
++def exportedChain (n : Nat) := exported (chain n)
++def exportedCoefficient (b : Nat) := exported (coefficient b)
++def exportedInterleaved (d : Nat) := exported (interleaved d)
++def exportedInterleavedAlgebraic (d : Nat) := exported (interleavedAlgebraic d)
++
++/-! # Registrations
++
++Scientific settings: a fixed custom schedule, four outer trials run trial-major,
++100 ms warm child-side inner batches. The spawn-floor filter is disabled
++(`signalFloorMultiplier := 1.0`, SPEC/benchmarking.md §Spawn-floor filter): the timed
++batches are child-side, the rungs are fixed here, and the measuring host's executable
++startup floor is about 40 ms, which would exclude every batch under 400 ms. The per-call
++cap also covers the child's preparation (search and export for the replay registrations),
++so registrations with expensive preparation carry a larger cap; it is an operational
++safeguard, not a time bound. `verify` uses its own reduced budget. -/
++
++def searchAtoms (f : Formula) : UInt64 := runSearch f
++def exportAtoms (r : Except String Refuted) : UInt64 := runExport r
++def checkAtoms (e : Except String Exported) : Bool := runCheck e
++
++-- Atom-count ladder (search). `prepare` factors each of the `k + 2` atoms once (bounded
++-- degree and coefficients). `atomConflicts` isolates the two roots of every factor and
++-- signs three sectors per atom, giving `3k + O(1)` conflict cells; the level is then
++-- covered and `pruneCover` tries removing each cell, each trial a `freeSlot` pass over all
++-- `Θ(k)` slot ranges, and `cellSlots` locates each endpoint by a linear `findIdx?` over the
++-- `Θ(k)` sorted endpoints. Both are `Θ(k²)` and dominate; sorting is `Θ(k log k)`.
++setup_benchmark searchAtoms k => k * k with prep := atoms
++  where {
++    paramSchedule := .custom #[16, 32, 64, 128, 256]
++    targetInnerNanos := 100000000
++    signalFloorMultiplier := 1.0
++    outerTrials := 4
++    maxSecondsPerCall := 10.0
++  }
++
++-- Atom-count ladder (export, Collins' operator over `ℝ⁰`, so no projection is stored).
++-- The family is the union of the `Θ(k)` children's boundary factors and every point
++-- (the `Θ(k)` chain points and children) carries one root-count fact per family member:
++-- `Θ(k²)` facts, each for a linear member at a rational sample, of bounded size. Each
++-- conflict node also signs its atoms (bounded degree), and finds every member by a linear
++-- `findIdx?` (`Θ(k)` per node). The fact count dominates: `Θ(k²)`. The result hash walks
++-- the certificate, which has `Θ(k²)` facts.
++setup_benchmark exportAtoms k => k * k with prep := refutedAtoms
++  where {
++    paramSchedule := .custom #[16, 32, 64, 128, 256]
++    targetInnerNanos := 100000000
++    signalFloorMultiplier := 1.0
++    outerTrials := 4
++    maxSecondsPerCall := 900.0
++  }
++
++-- Atom-count ladder (compiled replay). `Point.counts` checks each point's `Θ(k)` facts
++-- (bounded size), so the `Θ(k)` points cost `Θ(k²)`; each node reads its members' counts
++-- by `lookup`, a linear search of its point's `Θ(k)` counts, `O(1)` members per node, so
++-- `Θ(k²)` again. The quadratic fact checking dominates.
++setup_benchmark checkAtoms k => k * k with prep := exportedAtoms
++  where {
++    paramSchedule := .custom #[16, 32, 64, 128, 256]
++    targetInnerNanos := 100000000
++    signalFloorMultiplier := 1.0
++    outerTrials := 4
++    maxSecondsPerCall := 900.0
++  }
++
++def searchChain (f : Formula) : UInt64 := runSearch f
++def exportChain (r : Except String Refuted) : UInt64 := runExport r
++def checkChain (e : Except String Exported) : Bool := runCheck e
++def searchChainReversed (f : Formula) : UInt64 := runSearch f
++
++-- Variable-count ladder (search). The search descends the `n` levels with `O(1)` samples
++-- and cells per level, and each level projects two linear polynomials in two coordinates
++-- (bounded projection). At a sample of length `j`, `evalKM` signs every atom of level at
++-- most `j`, `Θ(j)` atoms, and each sign reads all `n` exponents of a `Mono n`
++-- (`Sample.monoRat`): `Θ(j · n)` per sample, so `Σ_j Θ(j n) = Θ(n³)`, which dominates the
++-- `Θ(n²)` cost of the per-level polynomial operations on `Poly n` (exponent arrays of
++-- length `n`) and sample copies.
++setup_benchmark searchChain n => n * n * n with prep := chain
++  where {
++    paramSchedule := .custom #[4, 8, 16, 32, 64]
++    targetInnerNanos := 100000000
++    signalFloorMultiplier := 1.0
++    outerTrials := 4
++    maxSecondsPerCall := 10.0
++  }
++
++-- Variable-count ladder (export). A point at depth `j` carries a fact for each required
++-- `(level, member)` pair: the bounds of the `j` ancestor cells and the level's own family,
++-- `Θ(j)` facts, each specializing a linear member in `j` coordinates (`Θ(j)`), so
++-- `Θ(j²)` per point and `Σ_j Θ(j²) = Θ(n³)` over the `O(1)` points per level. Each
++-- conflict node also factors and signs every atom (`Θ(n)` atoms, `Θ(n)` per operation on
++-- `Poly n`), `Θ(n²)` per node over `Θ(n)` nodes: `Θ(n³)`.
++setup_benchmark exportChain n => n * n * n with prep := refutedChain
++  where {
++    paramSchedule := .custom #[4, 8, 16, 32, 64]
++    targetInnerNanos := 100000000
++    signalFloorMultiplier := 1.0
++    outerTrials := 4
++    maxSecondsPerCall := 900.0
++  }
++
++-- Variable-count ladder (compiled replay). Checking a depth-`j` point's `Θ(j)` facts costs
++-- `Θ(j²)` (specialization of each linear member in `j` coordinates); the products of
++-- every level's projection members over the path and the conflict signs of the `Θ(n)`
++-- atoms at each of the `Θ(n)` conflict points, each a cleared substitution in `n`
++-- coordinates, are also `Θ(n³)` in total. Declared: `Θ(n³)`.
++setup_benchmark checkChain n => n * n * n with prep := exportedChain
++  where {
++    paramSchedule := .custom #[4, 8, 16, 32, 64]
++    targetInnerNanos := 100000000
++    signalFloorMultiplier := 1.0
++    outerTrials := 4
++    maxSecondsPerCall := 900.0
++  }
++
++-- Variable-order ladder (search): `chain n` with the coordinates reversed, so `x₀`'s only
++-- atom is `x₀ < 0` and the equalities determine the coordinates from the last one. Same
++-- derivation as `searchChain`: `O(1)` samples and bounded projections per level, `Θ(j n)`
++-- atom signs at depth `j`, `Θ(n³)` in total.
++setup_benchmark searchChainReversed n => n * n * n with prep := chainReversed
++  where {
++    paramSchedule := .custom #[4, 8, 16, 32, 64]
++    targetInnerNanos := 100000000
++    signalFloorMultiplier := 1.0
++    outerTrials := 4
++    maxSecondsPerCall := 10.0
++  }
++
++def searchCoefficient (f : Formula) : UInt64 := runSearch f
++def checkCoefficient (e : Except String Exported) : Bool := runCheck e
++
++-- Coefficient-size ladder (search), parameter `b` = bits of `B`. The operation count is
++-- fixed (two linear atoms, a bounded number of cells); every operand has `O(b)` bits.
++-- Cited upper bound: schoolbook multiplication and Euclidean gcd of `O(b)`-bit integers
++-- take `O(b²)` bit operations (Knuth, TAOCP vol. 2, §4.3.1 Algorithm M and §4.5.2), and
++-- the simplest rational between the two roots has a bounded continued fraction. Faster
++-- than `b²` (GMP's subquadratic products) satisfies the bound.
++setup_benchmark searchCoefficient b => b * b with prep := coefficient
++  where {
++    paramSchedule := .custom #[256, 1024, 4096, 16384, 65536]
++    targetInnerNanos := 100000000
++    signalFloorMultiplier := 1.0
++    outerTrials := 4
++    maxSecondsPerCall := 120.0
++  }
++
++-- Coefficient-size ladder (compiled replay). The certificate has a bounded number of
++-- points, facts and sign witnesses; the literal samples' dyadic brackets around the two
++-- roots need `Θ(b)` bits, and the Sturm and Tarski checks of linear members perform a
++-- bounded number of products and comparisons of `O(b)`-bit integers. Same cited bound:
++-- `O(b²)`.
++setup_benchmark checkCoefficient b => b * b with prep := exportedCoefficient
++  where {
++    paramSchedule := .custom #[128, 256, 512, 1024, 2048, 4096]
++    targetInnerNanos := 100000000
++    signalFloorMultiplier := 1.0
++    outerTrials := 4
++    maxSecondsPerCall := 900.0
++  }
++
++def searchInterleaved (f : Formula) : UInt64 := runSearch f
++def checkInterleaved (e : Except String Exported) : Bool := runCheck e
++def searchInterleavedAlgebraic (f : Formula) : UInt64 := runSearch f
++def checkInterleavedAlgebraic (e : Except String Exported) : Bool := runCheck e
++
++-- Degree ladder, rational sections (search). Representative observation: the formula is
++-- an operation count with a descriptive verdict and no timing-scaling claim. `prepare`
++-- factors two degree-`d` products whose coefficients have `Θ(d log d)` bits
++-- (`HexBerlekampZassenhaus`, `d` linear factors each); `atomConflicts` signs `Θ(d)`
++-- sectors, each a degree-`d` evaluation (`Θ(d)` products of `Θ(d log d)`-bit integers),
++-- and `pruneCover` is `Θ(d²)` on the `Θ(d)` cells. Source operation bound: `Θ(d²)` integer
++-- operations on `Θ(d log d)`-bit operands plus the factorizations.
++setup_benchmark searchInterleaved d => d * d with prep := interleaved
++  where {
++    paramSchedule := .custom #[4, 8, 16, 32]
++    targetInnerNanos := 100000000
++    signalFloorMultiplier := 1.0
++    outerTrials := 4
++    maxSecondsPerCall := 10.0
++  }
++
++-- Degree ladder, rational sections (compiled replay). Representative observation, as for
++-- `searchInterleaved`. `Θ(d)` points carry one fact per member of the `Θ(d)`-member family
++-- (linear members, bounded size), and each of the `Θ(d)` conflict nodes signs a degree-`d`
++-- atom by a cleared substitution (`LiteralSample.termValue`, `Θ(d²)` products with the
++-- per-term powers) and checks its product of `d` linear factors (`Θ(d²)` products).
++-- Source operation bound: `Θ(d³)` integer operations on `O(d log d)`-bit operands.
++setup_benchmark checkInterleaved d => d * d * d with prep := exportedInterleaved
++  where {
++    paramSchedule := .custom #[4, 8, 16, 32]
++    targetInnerNanos := 100000000
++    signalFloorMultiplier := 1.0
++    outerTrials := 4
++    maxSecondsPerCall := 900.0
++  }
++
++-- Degree ladder, quadratic irrational sections (search). Representative observation, as
++-- for `searchInterleaved`, with `2d` sections that are quadratic irrationals: each section
++-- sample signs the other atom in `ℚ(γ)` (`Sample.fieldValue`, `Θ(d)` field operations of
++-- degree 2 with `Θ(d log d)`-bit coefficients). Source operation bound as for
++-- `searchInterleaved`.
++setup_benchmark searchInterleavedAlgebraic d => d * d with prep := interleavedAlgebraic
++  where {
++    paramSchedule := .custom #[4, 8, 16, 32]
++    targetInnerNanos := 100000000
++    signalFloorMultiplier := 1.0
++    outerTrials := 4
++    maxSecondsPerCall := 10.0
++  }
++
++-- Degree ladder, quadratic irrational sections (compiled replay). Representative
++-- observation, as for `checkInterleaved`, with samples of degree 2: every cleared
++-- substitution and remainder is a polynomial in `t` of degree at most 1 after division
++-- by `m`, so the operation bound is that of `checkInterleaved` times the bounded cost of
++-- `ℤ[t]` arithmetic modulo a quadratic.
++setup_benchmark checkInterleavedAlgebraic d => d * d * d with prep := exportedInterleavedAlgebraic
++  where {
++    paramSchedule := .custom #[4, 8, 16, 32]
++    targetInnerNanos := 100000000
++    signalFloorMultiplier := 1.0
++    outerTrials := 4
++    maxSecondsPerCall := 900.0
++  }
++
++def checkRationalModel (m : Except String Model) : Bool := runModel m
++def checkAlgebraicModel (m : Except String Model) : Bool := runModel m
++def evalAt (p : BPoly) : UInt64 := runEvalAt p
++
++-- Model replay, rational sample `x = -1/1` (`m = t`), atom degree `d`. `checkSign` forms
++-- the cleared substitution `F = Σ_e c_e · a^e · 1^{d-e}` with `a = -1`: every operand is a
++-- bounded constant, so the intended evaluation (Horner, or one running power) does `Θ(d)`
++-- bounded products. `F` is a constant, so the product identity with `m` and the sign of
++-- the constant remainder are `O(1)`; the sample's own Tarski check is for `m = t`.
++-- Declared: `Θ(d)`.
++setup_benchmark checkRationalModel d => d with prep := rationalModel
++  where {
++    paramSchedule := .custom #[64, 128, 256, 512, 1024]
++    targetInnerNanos := 100000000
++    signalFloorMultiplier := 1.0
++    outerTrials := 4
++    maxSecondsPerCall := 10.0
++  }
++
++-- Model replay, algebraic sample `x = θ = √2` (`m = t² - 2`, coordinate `t/1`), atom
++-- degree `d`. With `a = t` the intended cleared substitution (Horner, `Θ(d)` products by
++-- `t`, each linear in the current length) costs `Θ(d²)` coefficient operations on bounded
++-- integers. The quotient by `m` has `Θ(d)` coefficients of at most `d/2` bits, so the
++-- identity `F = m q + r` costs `Θ(d)` products of `O(d)`-bit integers, and the linear
++-- remainder is signed by a bounded number of bisection steps. Declared: `Θ(d²)`.
++setup_benchmark checkAlgebraicModel d => d * d with prep := algebraicModel
++  where {
++    paramSchedule := .custom #[32, 64, 128, 256, 512]
++    targetInnerNanos := 100000000
++    signalFloorMultiplier := 1.0
++    outerTrials := 4
++    maxSecondsPerCall := 10.0
++  }
++
++-- Root-count endpoint evaluation `BPoly.evalAt p a d = Σ_k p_k a^k d^{deg-k}` of a dense
++-- degree-`d` polynomial at `a = d = 1`: bounded operands, so the intended homogenized
++-- Horner evaluation does `Θ(d)` bounded products. The result is a constant; its hash is
++-- `O(1)`. Declared: `Θ(d)`.
++setup_benchmark evalAt d => d with prep := denseB
++  where {
++    paramSchedule := .custom #[64, 128, 256, 512, 1024]
++    targetInnerNanos := 100000000
++    signalFloorMultiplier := 1.0
++    outerTrials := 4
++    maxSecondsPerCall := 10.0
++  }
++
++def projectDense (f : RealFormula.Poly 2) : UInt64 := runProjection f
++def produceWitness (fg : DensePoly (RealFormula.Poly 1) × DensePoly (RealFormula.Poly 1)) :
++    UInt64 := runProduce fg
++
++-- Raw Collins projection (`collinsRaw`) of `dense d`, the projection the search computes.
++-- `Θ(d)` reducta give `Θ(d²)` ordered pairs and `Θ(d³)` principal subresultant
++-- coefficients. Computed from the subresultant chain of each pair (the intended
++-- subresultant algorithm; the SPEC's "subresultants over multivariate coefficients"), a
++-- pair costs `O(d²)` products of polynomials in `x` of degree `O(d)` (`O(d²)` integer
++-- products each, `O(d log d)`-bit integers), so the projection is `O(d⁶)` integer
++-- products. Declared: `Θ(d⁶)` as the derived bound for this family.
++setup_benchmark projectDense d => d * d * d * d * d * d with prep := dense
++  where {
++    paramSchedule := .custom #[2, 3, 4, 5, 6]
++    targetInnerNanos := 100000000
++    signalFloorMultiplier := 1.0
++    outerTrials := 4
++    maxSecondsPerCall := 10.0
++  }
++
++-- Subresultant-chain witness (`Chain.produce`) for `Res(f, g)` with `deg f = d`,
++-- `deg g = d - 1` and coefficients linear in `x`. Brown's chain has `d` steps; the
++-- subresultant of degree `j` has coefficients of `x`-degree `O(d - j)` (minors of order
++-- `O(d - j)` with linear entries). A normal step from degree `j + 1` to `j` is a
++-- pseudo-remainder with two elimination rounds, `O(j)` products of such coefficients
++-- (`O((d - j)²)` integer products each), and an exact scalar division of the same cost:
++-- `O(j (d - j)²)`, so `Σ_j j (d - j)² = Θ(d⁴)` integer products. Integers have
++-- `O(d log d)` bits, at most a few words on this schedule, so their products are counted at
++-- unit cost; each sparse product inserts its term products into a tree map of `O(d)` terms,
++-- a `log d` factor. Declared: `Θ(d⁴ log d)`.
++setup_benchmark produceWitness d => d * d * d * d * (Nat.log2 d + 1) with prep := densePair
++  where {
++    paramSchedule := .custom #[4, 8, 16, 32]
++    targetInnerNanos := 100000000
++    signalFloorMultiplier := 1.0
++    outerTrials := 4
++    maxSecondsPerCall := 10.0
++  }
++
++/-! # Certificate sizes -/
++
++mutual
++partial def coverCounts : Covering.Cover → Nat × Nat × Nat
++  | .mk _ _ chain children _ _ =>
++    let c := (chain.length, 0, chain.foldl (fun a b => a + b.point.facts.length) 0)
++    children.foldl (fun (a, b, f) n => let (a', b', f') := nodeCounts n; (a + a', b + b', f + f')) c
++
++partial def nodeCounts : Covering.Node → Nat × Nat × Nat
++  | .conflict _ _ p _ => (0, 1, p.facts.length)
++  | .split _ _ p s => let (a, b, f) := coverCounts s; (a, b + 1, f + p.facts.length)
++end
++
++def opName : Covering.Operator → String
++  | .collins => "collins" | .mcCallum => "mcCallum"
++
++def sizeLine (family : String) (param : Nat) (f : Formula) : IO Unit := do
++  match refuted f, exported f with
++  | .ok r, .ok e =>
++    let (points, nodes, facts) := coverCounts e.cert
++    -- The literal text of the largest certificates runs to gigabytes; render only up to
++    -- 20,000 facts (about 150 MB) and report `null` above.
++    let bytes := if facts ≤ 20000 then toString (Literal.Covering.cover e.cert).utf8ByteSize
++      else "null"
++    let countBytes := match e.cert with
++      | .mk _ _ (b :: _) _ _ _ => (Literal.tarski b.point.sample.count).utf8ByteSize
++      | _ => 0
++    IO.println s!"\{\"family\":\"{family}\",\"param\":{param},\"cells\":{Tree.size r.cover},\
++\"operator\":\"{opName r.op}\",\"chain_points\":{points},\"nodes\":{nodes},\"facts\":{facts},\
++\"certificate_bytes\":{bytes},\"count_certificate_bytes\":{countBytes},\
++\"checked\":{runCheck (.ok e)}}"
++  | .error e, _ | _, .error e =>
++    IO.println s!"\{\"family\":\"{family}\",\"param\":{param},\"error\":{(Lean.Json.str e).compress}}"
++
++def modelLine (family : String) (param : Nat) (m : Except String Model) : IO Unit := do
++  match m with
++  | .ok c =>
++    let bytes := (Literal.model c.cert).utf8ByteSize
++    IO.println s!"\{\"family\":\"{family}\",\"param\":{param},\"certificate_bytes\":{bytes},\
++\"checked\":{runModel m}}"
++  | .error e =>
++    IO.println s!"\{\"family\":\"{family}\",\"param\":{param},\"error\":{(Lean.Json.str e).compress}}"
++
++/-- Deterministic sizes of the family rungs, one JSON line each; `only` restricts the families. -/
++def sizes (only : List String) : IO Unit := do
++  let want (f : String) := only.isEmpty || only.contains f
++  let out ← IO.getStdout
++  let line (f : String) (k : Nat) (x : Formula) := do sizeLine f k x; out.flush
++  if want "atoms" then for k in [16, 32, 64, 128, 256] do line "atoms" k (atoms k)
++  if want "chain" then for n in [4, 8, 16, 32, 64] do line "chain" n (chain n)
++  if want "chainReversed" then
++    for n in [4, 8, 16, 32, 64] do line "chainReversed" n (chainReversed n)
++  if want "coefficient" then
++    for b in [128, 256, 512, 1024, 2048, 4096] do line "coefficient" b (coefficient b)
++  if want "interleaved" then for d in [4, 8, 16, 32] do line "interleaved" d (interleaved d)
++  if want "interleavedAlgebraic" then
++    for d in [4, 8, 16, 32] do line "interleavedAlgebraic" d (interleavedAlgebraic d)
++  if want "produce" then
++    for d in [4, 8, 16, 32] do
++      let (f, g) := densePair d
++      let c := Chain.produce f g
++      let polys := c.g₃ :: c.steps.map (·.next)
++      let terms := polys.map fun p => p.foldl (fun a q => a + q.length) 0
++      let xdeg := polys.map fun p => p.foldl (fun a q => q.foldl (fun a t => max a (t.1.headD 0)) a) 0
++      IO.println s!"\{\"family\":\"produce\",\"param\":{d},\"steps\":{c.steps.length},\
++\"terms\":{terms},\"x_degree\":{xdeg}}"
++      out.flush
++  if want "rationalModel" then
++    for d in [64, 128, 256, 512, 1024] do modelLine "rationalModel" d (rationalModel d); out.flush
++  if want "algebraicModel" then
++    for d in [32, 64, 128, 256, 512] do modelLine "algebraicModel" d (algebraicModel d); out.flush
++
++/-- One untimed evaluation of a registration's operation at a parameter, for profiling. -/
++def once (name : String) (param : Nat) : IO UInt32 := do
++  let h : UInt64 ← match name with
++    | "searchCoefficient" => pure (runSearch (coefficient param))
++    | "searchAtoms" => pure (runSearch (atoms param))
++    | "searchChain" => pure (runSearch (chain param))
++    | "exportChain" => pure (runExport (refuted (chain param)))
++    | "projectDense" => pure (runProjection (dense param))
++    | "produceWitness" => pure (runProduce (densePair param))
++    | _ => throw <| IO.userError s!"unknown operation {name}"
++  IO.println s!"{name} {param} {h}"
++  return 0
++
++end Hex.Coverings.Bench
++
++def main (args : List String) : IO UInt32 :=
++  match args with
++  | "sizes" :: only => do Hex.Coverings.Bench.sizes only; return 0
++  | ["once", name, param] => Hex.Coverings.Bench.once name param.toNat!
++  | _ => LeanBench.Cli.dispatch args
+diff --git a/lakefile.lean b/lakefile.lean
+index 5dd2874e2..28ba86200 100644
+--- a/lakefile.lean
++++ b/lakefile.lean
+@@ -3622,3 +3622,8 @@ lean_exe hexgroebner_emit_division where
+ lean_exe hexcad_bench where
+   srcDir := "bench"
+   root := `HexCAD.Bench
++
++-- ci: exe bench=HexCoverings
++lean_exe hexcoverings_bench where
++  srcDir := "bench"
++  root := `HexCoverings.Bench

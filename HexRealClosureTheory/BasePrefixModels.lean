@@ -9,6 +9,15 @@ public import HexRealClosureTheory.BaseProvider
 
 public section
 
+/-!
+# Predecessor models of a real prefix
+
+`RealPrefix.Model.prefix?` retrieves the provider model of a predecessor path stored in a model's
+realization history. `RealPrefix.Model.prefix?_isSome` shows it succeeds exactly for prefixes of the
+model's constant keys, `RealPrefix.Model.prefix?_keys` that the result has the requested keys, and
+`RealPrefix.Model.prefix?_context` that it owns exactly the requested prefix.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 variable {registry : Registry}
@@ -50,11 +59,12 @@ private theorem RealChain.Realization.lookup_keys
     change (if keys = [] then some (RealPrefix.Model.rational registry) else none) =
       some found at produced
     split at produced
-    · cases Option.some.inj produced
+    · rename_i hkeys
+      cases Option.some.inj produced
       simp only [RealPrefix.Model.rational, RealPrefix.Model.context, RealPrefix.keys,
-        RealContext.keys, RealContext.ofChain_chain, RealChain.keys]
-      symm
-      assumption
+        RealContext.keys]
+      rw [hkeys]
+      exact (congrArg RealChain.keys (RealContext.ofChain_chain _)).trans rfl
     · contradiction
   | step parent previous earlier key bounds registered sp ap τ contained transcendental ih =>
     change (if keys = parent.keys ++ [key] then

@@ -10,6 +10,12 @@ public import HexSignDet.Codec
 
 public section
 
+/-!
+Nested selected-root replay over two successive infinitesimals: exported descriptors and signs
+are replayed from bytes, the context is reconstructed, and false, stale or cyclic evidence is
+rejected.
+-/
+
 namespace Hex.RealClosure.NestedReplay
 open SignDet Tower
 open SignDet.Codec (Json)
@@ -105,8 +111,9 @@ def emit : IO Unit := do
     unless scalar.signPoly q == scalar.signQuery (scalar.queryPoly q) do
       throw (IO.userError "nested scalar sign differs from checked producer")
   let crossing := y - DensePoly.C ((1 : first.context.Value) + 1 / (1 + 1 + 1 + 1 + 1))
-  unless (scalar.intervalSign? crossing).isNone && scalar.singleSign? crossing == some (-1) &&
-      scalar.signPoly crossing == -1 do
+  unless scalar.intervalSign? crossing == some (-1) && scalar.singleSign? crossing == some (-1) &&
+      scalar.signPoly crossing == -1 &&
+      scalar.signPoly crossing == scalar.signQuery (scalar.queryPoly crossing) do
     throw (IO.userError "nested count-one crossing sign failed")
   let secondSigns ← selectedFamily secondDescriptor secondQueries
   let values := #[beta, second.embed alpha, second.embed (first.embed epsilon),

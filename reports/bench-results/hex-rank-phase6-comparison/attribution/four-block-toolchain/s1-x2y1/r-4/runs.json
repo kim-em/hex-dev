@@ -1,0 +1,122 @@
+[
+ {
+  "exit": 0,
+  "cpu": "106",
+  "load_start": [
+   65.95,
+   80.87,
+   75.17
+  ],
+  "wall_seconds": 440.806,
+  "name": "Hex.RankBench.runCheckRankDeficientMinusOne",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "106",
+  "load_start": [
+   130.59,
+   92.14,
+   80.16
+  ],
+  "wall_seconds": 413.785,
+  "name": "Hex.RankBench.runCheckRankDeficientMinusOne",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "106",
+  "load_start": [
+   62.94,
+   73.79,
+   76.17
+  ],
+  "wall_seconds": 411.288,
+  "name": "Hex.RankBench.runCheckRankDeficientMinusOne",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "106",
+  "load_start": [
+   115.34,
+   78.04,
+   76.12
+  ],
+  "wall_seconds": 432.146,
+  "name": "Hex.RankBench.runCheckRankDeficientMinusOne",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "106",
+  "load_start": [
+   75.34,
+   81.34,
+   80.05
+  ],
+  "wall_seconds": 431.954,
+  "name": "Hex.RankBench.runCheckRankDeficientMinusOne",
+  "block": 2,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-2-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "106",
+  "load_start": [
+   188.26,
+   160.72,
+   114.93
+  ],
+  "wall_seconds": 415.934,
+  "name": "Hex.RankBench.runCheckRankDeficientMinusOne",
+  "block": 2,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-2-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "106",
+  "load_start": [
+   101.73,
+   122.73,
+   115.47
+  ],
+  "wall_seconds": 414.174,
+  "name": "Hex.RankBench.runCheckRankDeficientMinusOne",
+  "block": 3,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-3-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "106",
+  "load_start": [
+   65.89,
+   88.13,
+   103.04
+  ],
+  "wall_seconds": 413.851,
+  "name": "Hex.RankBench.runCheckRankDeficientMinusOne",
+  "block": 3,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-3-baseline"
+ }
+]

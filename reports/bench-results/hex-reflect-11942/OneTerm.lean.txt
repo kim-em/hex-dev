@@ -1,0 +1,9 @@
+import HexReflect
+open Hex.Reflect Lean.Grind.CommRing
+def e : RingExpr := .pow (.add (.var 0) (.num 0)) (10 ^ 7)
+#eval show IO Unit from do
+  for _ in [0:3] do
+    let t0 ← IO.monoNanosNow
+    let p ← (normalizeM (m := IO) (pure ()) (fun _ => pure ()) none e)
+    let t1 ← IO.monoNanosNow
+    IO.println s!"{(t1 - t0) / 1000} us {repr p}"

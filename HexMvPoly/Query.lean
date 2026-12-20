@@ -8,7 +8,7 @@ module
 
 public import HexMvPoly.Operations
 
-public section
+@[expose] public section
 
 /-!
 Degree, variable, leading-term, and support-restriction queries for
@@ -49,11 +49,8 @@ theorem degreeOf_monomial [Zero R] [BEq R] [LawfulBEq R]
     [DecidableEq R] (i : Fin n) (m : Mono n) (c : R) :
     degreeOf i (monomial m c : MvPoly n R cmp) =
       if c = 0 then 0 else m[i] := by
-  unfold degreeOf foldTerms
-  rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
-  change (monomial m c : MvPoly n R cmp).termsList.foldl
-      (fun d term => max d (Mono.degreeOf i term.1)) 0 = _
-  rw [termsList_monomial]
+  unfold degreeOf
+  rw [foldTerms_eq_foldl_termsList, termsList_monomial]
   by_cases hc : c = 0 <;> simp [hc, Mono.degreeOf]
 
 /-- The exponent of a supported monomial is bounded by the polynomial's
@@ -66,10 +63,8 @@ theorem degreeOf_monomial_le [Zero R] (i : Fin n) (p : MvPoly n R cmp)
   rcases term with ⟨k, c⟩
   simp only at hfirst
   subst k
-  unfold degreeOf foldTerms
-  rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
-  change Mono.degreeOf i m ≤ p.termsList.foldl
-    (fun d term => max d (Mono.degreeOf i term.1)) 0
+  unfold degreeOf
+  rw [foldTerms_eq_foldl_termsList]
   have le_start (terms : List (Mono n × R)) (init : Nat) :
       init ≤ terms.foldl
         (fun d term => max d (Mono.degreeOf i term.1)) init := by
@@ -124,10 +119,9 @@ theorem degrees_eq [Zero R] (p : MvPoly n R cmp) :
         apply ih
         rw [Mono.getElem_lcm, h]
         rfl
-  unfold degrees degreeOf foldTerms
-  rw [Std.ExtTreeMap.foldl_eq_foldl_toList,
-    Std.ExtTreeMap.foldl_eq_foldl_toList]
-  exact fold_get p.termsInternal.toList Mono.zero 0 (Mono.getElem_zero i)
+  unfold degrees degreeOf
+  rw [foldTerms_eq_foldl_termsList, foldTerms_eq_foldl_termsList]
+  exact fold_get p.termsList Mono.zero 0 (Mono.getElem_zero i)
 
 /-- Variables occurring in at least one supported monomial, in increasing
 index order. -/
@@ -202,16 +196,32 @@ theorem eq_C_of_vars_eq_nil [Zero R] [BEq R] [LawfulBEq R]
         change m[i] ≤ 0 at hle
         omega
 
-/-- Greatest supported term in the polynomial's monomial order. -/
-@[expose] def leadingTerm [Zero R] [IsMonomialOrder cmp]
+/-- Greatest supported term, read from the last array entry. This is the
+compiled implementation of `leadingTerm`. -/
+def leadingTermImpl [Zero R] [IsMonomialOrder cmp]
     (p : MvPoly n R cmp) : Option (Mono n × R) :=
   p.maxTerm?
 
-/-- The leading term is the maximum entry of the canonical term map. -/
+/-- Greatest supported term in the polynomial's monomial order: the last entry
+of the increasing term list. Compiled code reads the last array entry through
+`@[csimp]`. -/
+def leadingTerm [Zero R] [IsMonomialOrder cmp]
+    (p : MvPoly n R cmp) : Option (Mono n × R) :=
+  p.termsList.getLast?
+
+/-- The leading term is the last array entry. -/
 theorem leadingTerm_eq [Zero R] [IsMonomialOrder cmp]
     (p : MvPoly n R cmp) :
     leadingTerm p = p.maxTerm? := by
-  rfl
+  unfold leadingTerm maxTerm? termsList
+  rcases p.terms with ⟨l⟩
+  simp [Array.back?_eq_getElem?, List.getLast?_eq_getElem?]
+
+/-- Compiled code reads the leading term from the last array entry. -/
+@[csimp] theorem leadingTerm_eq_impl :
+    @leadingTerm = @leadingTermImpl := by
+  funext n R cmp _ _ _ _ p
+  exact leadingTerm_eq p
 
 /-- A leading term is exactly a stored coefficient whose monomial bounds
 every monomial in the canonical support. -/
@@ -219,8 +229,9 @@ theorem leadingTerm_eq_some_iff [Zero R] [IsMonomialOrder cmp]
     (p : MvPoly n R cmp) (m : Mono n) (c : R) :
     p.leadingTerm = some (m, c) ↔
       p.coeff? m = some c ∧
-        ∀ k ∈ p.monomials, (cmp k m).isLE :=
-  maxTerm?_eq_some_iff p m c
+        ∀ k ∈ p.monomials, (cmp k m).isLE := by
+  rw [leadingTerm_eq]
+  exact maxTerm?_eq_some_iff p m c
 
 /-- The coefficient recorded by a leading term is the public coefficient at
 its monomial. -/
@@ -284,8 +295,8 @@ theorem leadingTerm_C [Zero R] [BEq R] [LawfulBEq R] [DecidableEq R]
     leadingTerm (C c : MvPoly n R cmp) = some (Mono.zero, c) := by
   apply (leadingTerm_eq_some_iff (C c : MvPoly n R cmp) Mono.zero c).mpr
   constructor
-  · unfold coeff? C monomial
-    rw [dite_eq_right hc, Std.ExtTreeMap.getElem?_insert_self]
+  · rw [← mem_termsList_iff, termsList_C, ite_eq_right hc]
+    exact List.mem_singleton_self _
   · intro m hm
     have hcoeff := (mem_monomials_iff m (C c : MvPoly n R cmp)).mp hm
     rw [coeff_C] at hcoeff
@@ -304,8 +315,8 @@ theorem leadingTerm_monomial [Zero R] [BEq R] [LawfulBEq R]
   apply (leadingTerm_eq_some_iff
     (monomial m c : MvPoly n R cmp) m c).mpr
   constructor
-  · unfold coeff? monomial
-    rw [dite_eq_right hc, Std.ExtTreeMap.getElem?_insert_self]
+  · rw [← mem_termsList_iff, termsList_monomial, ite_eq_right hc]
+    exact List.mem_singleton_self _
   · intro k hk
     have hcoeff :=
       (mem_monomials_iff k (monomial m c : MvPoly n R cmp)).mp hk
@@ -322,54 +333,24 @@ theorem leadingTerm_monomial [Zero R] [BEq R] [LawfulBEq R]
     (p : MvPoly n R cmp) : p.leadingTerm = none ↔ p = 0 := by
   constructor
   · intro hnone
-    unfold leadingTerm maxTerm? at hnone
-    cases hmax : p.termsInternal.maxKey? with
-    | none =>
-        have hempty : p.termsInternal = ∅ :=
-          Std.ExtTreeMap.maxKey?_eq_none_iff.mp hmax
-        apply ext
-        intro m
-        rw [coeff_zero]
-        unfold coeff coeff?
-        rw [hempty]
-        simp
-    | some m =>
-        have hmem : m ∈ p.termsInternal :=
-          (Std.ExtTreeMap.maxKey?_eq_some_iff_mem_and_forall.mp hmax).1
-        have hisSome : p.termsInternal[m]?.isSome := by
-          rw [← Std.ExtTreeMap.mem_iff_isSome_getElem?]
-          exact hmem
-        cases hcoeff : p.termsInternal[m]? with
-        | none => simp [hcoeff] at hisSome
-        | some c => simp [hmax, hcoeff] at hnone
+    apply termsList_inj
+    exact List.getLast?_eq_none_iff.mp hnone
   · rintro rfl
-    unfold leadingTerm maxTerm?
-    change
-      ((∅ : Std.ExtTreeMap (Mono n) R cmp).maxKey?.bind fun m =>
-        (∅ : Std.ExtTreeMap (Mono n) R cmp)[m]?.map fun c => (m, c)) = none
-    rw [Std.ExtTreeMap.maxKey?_empty]
     rfl
 
 /-- Retain exactly the terms whose monomials satisfy `keep`. -/
-@[expose] def restrictBy [Zero R]
+def restrictBy [Zero R]
     (keep : Mono n → Bool) (p : MvPoly n R cmp) : MvPoly n R cmp where
-  termsInternal := p.termsInternal.filter fun m _ => keep m
-  nonzeroInternal := by
-    intro m
-    rw [Std.ExtTreeMap.getElem?_filter']
-    cases hcoeff : p.termsInternal[m]? with
-    | none => simp [Option.filter]
-    | some c =>
-      cases hkeep : keep m
-      · simp [Option.filter]
-      · have hc : c ≠ 0 := by
-          intro hzero
-          apply p.nonzeroInternal m
-          rw [hcoeff, hzero]
-        simpa [Option.filter] using hc
+  terms := p.terms.filter fun t => keep t.1
+  sorted := by
+    rw [Array.toList_filter]
+    exact p.sorted.filter _
+  nonzero := by
+    rw [Array.toList_filter]
+    exact fun t ht => p.nonzero t (List.mem_filter.mp ht).1
 
 /-- Retain the terms whose exponent of `i` is at most `bound`. -/
-@[expose] def restrictDegree [Zero R]
+def restrictDegree [Zero R]
     (i : Fin n) (bound : Nat) (p : MvPoly n R cmp) : MvPoly n R cmp :=
   p.restrictBy fun m => decide (Mono.degreeOf i m ≤ bound)
 
@@ -382,7 +363,7 @@ theorem restrictDegree_eq [Zero R]
   rfl
 
 /-- Retain the terms whose total degree is at most `bound`. -/
-@[expose] def restrictTotalDegree [Zero R]
+def restrictTotalDegree [Zero R]
     (bound : Nat) (p : MvPoly n R cmp) : MvPoly n R cmp :=
   p.restrictBy fun m => decide (Mono.degree m ≤ bound)
 
@@ -398,11 +379,11 @@ predicate. -/
 theorem coeff_restrictBy [Zero R]
     (keep : Mono n → Bool) (m : Mono n) (p : MvPoly n R cmp) :
     coeff m (restrictBy keep p) = if keep m then coeff m p else 0 := by
-  unfold restrictBy coeff coeff?
-  rw [Std.ExtTreeMap.getElem?_filter']
-  cases hcoeff : p.termsInternal[m]? <;>
-    cases hkeep : keep m <;>
-    simp [Option.filter]
+  unfold coeff coeff?
+  unfold restrictBy
+  simp only [Array.toList_filter]
+  rw [Terms.get?_filter p.sorted]
+  split <;> rfl
 
 /-- The zero polynomial has total degree zero. -/
 @[simp] theorem totalDegree_zero [Zero R] :
@@ -427,11 +408,6 @@ theorem coeff_restrictBy [Zero R]
 /-- The zero polynomial has no leading term. -/
 @[simp] theorem leadingTerm_zero [Zero R] [IsMonomialOrder cmp] :
     leadingTerm (0 : MvPoly n R cmp) = none := by
-  unfold leadingTerm maxTerm?
-  change
-    ((∅ : Std.ExtTreeMap (Mono n) R cmp).maxKey?.bind fun m =>
-      (∅ : Std.ExtTreeMap (Mono n) R cmp)[m]?.map fun c => (m, c)) = none
-  rw [Std.ExtTreeMap.maxKey?_empty]
   rfl
 
 /-- The zero polynomial has no leading monomial. -/

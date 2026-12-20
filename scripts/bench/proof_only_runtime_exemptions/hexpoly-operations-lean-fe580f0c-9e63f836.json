@@ -1,0 +1,6 @@
+{
+  "path": "HexPoly/Operations.lean",
+  "baseline_blob": "fe580f0cf92a96a79637e1d47e5f88f8a0021491",
+  "current_blob": "9e63f8365a0c95250ff959742d769146b18c2e61",
+  "reason": "Proof-only: two `simp` calls in `evalCoeffList_trimTrailingZerosList` use `trimTrailingZerosList_cons` instead of unfolding `trimTrailingZerosList`. No definition or compiled code changes."
+}

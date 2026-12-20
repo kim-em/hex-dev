@@ -71,7 +71,6 @@ example := @Hex.SignDet.determinePrepared
 example := @Hex.SignDet.Descriptor.signAt
 example := @Hex.SignDet.Descriptor.buildRoots
 example := @Hex.SignDet.SelectedSigns.ofMemo?
-example := @Hex.SignDet.Dependencies.Graph.validate?
 
 def sign : Rat → Int := Sturm.orderSign
 
@@ -186,19 +185,53 @@ def descriptorFailure (raw : RawDescriptor Rat Nat) (expected : DescriptorError)
 #guard (Descriptor.validate sign 7
   {descriptor [1] [1] with context := 8}).isNone
 
-/-- Public insertion rejects unrelated heads and partial derivative slots,
+/-- Public sorting rejects unrelated heads and partial derivative slots,
 even when their raw sign words would produce a strict comparison. -/
-def insertionRejected (left right : RawDescriptor Rat Nat) : Bool :=
+def sortRejected (left right : RawDescriptor Rat Nat) : Bool :=
   match Descriptor.build sign 7 left, Descriptor.build sign 7 right with
-  | .ok (.ok l), .ok (.ok r) => match Thom.insert l [r] with
+  | .ok (.ok l), .ok (.ok r) => match Thom.sort [l, r] with
     | .error .system => true
     | _ => false
   | _, _ => false
 
-#guard insertionRejected (descriptor [1, 2] [1, 1])
+#guard sortRejected (descriptor [1, 2] [1, 1])
   {descriptor [1, 2] [-1, 1] with head := (x - 2) * (x - 4)}
-#guard insertionRejected {descriptor [1, 3] [-1, 1] with head := x * x * x - x}
+#guard sortRejected {descriptor [1, 3] [-1, 1] with head := x * x * x - x}
   {descriptor [2, 3] [1, 1] with head := x * x * x - x}
+
+/-- Whole-line root descriptors of `(X - 1)(X - 2)⋯(X - 6)`. -/
+def sixRoots : Option (List (Descriptor Rat Nat sign 7)) :=
+  match Descriptor.buildRoots sign 7
+      ((List.range 6).foldl (fun q (k : Nat) => q * (x - DensePoly.C ((k : Rat) + 1))) 1)
+      .negInf .posInf with
+  | .ok (some ds) => some ds
+  | _ => none
+
+/-- The sign word of each root, in the returned order. -/
+def sixWords : Option (List (List Int)) := sixRoots.map (·.map (·.raw.signs))
+
+/-- Sorting the reversed root list returns the same list, and sorting a list
+with a repeated descriptor is an internal error. -/
+def sortChecks : Bool :=
+  match sixRoots with
+  | some ds =>
+    ds.length == 6 &&
+    (match Thom.sort ds.reverse with
+      | .ok out => out.map (·.raw.signs) == ds.map (·.raw.signs)
+      | .error _ => false) &&
+    (match ds.head? with
+      | some d => match Thom.sort (d :: ds) with
+        | .error .system => true
+        | _ => false
+      | none => false)
+  | none => false
+
+#guard sortChecks
+
+-- The roots come back in increasing order: the sign words of the derivatives
+-- at `1, 2, …, 6`.
+#guard sixWords == some [[-1, 1, -1, 1, -1, 1], [1, -1, -1, 1, -1, 1], [-1, 1, 1, -1, -1, 1],
+  [1, 1, -1, -1, 1, 1], [-1, -1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1]]
 
 /- A sign-equivalent query is still not the declared formal derivative;
 changing context also cannot recycle the original query tree. -/
@@ -1283,7 +1316,7 @@ theorem empty_rejected : (Replay.leaf emptyNode).check Sturm.orderSign 7
 /-- info: 'Hex.SignDet.Descriptor.rootsFrom_sorted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Descriptor.rootsFrom_sorted
-/-- info: 'Hex.SignedRemainderChain.check_sign_congr' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.SignedRemainderChain.check_sign_congr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms SignedRemainderChain.check_sign_congr
 /-- info: 'Hex.TarskiCertificate.check_sign_congr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -1490,7 +1523,7 @@ example : 0 < ((Replay.leaf literalNode).table literal_accepts).count [] := by
 #guard_msgs in
 #print axioms Hex.SignDet.RawDescriptor.check_iff
 
-/-- info: 'Hex.SignDet.RawDescriptor.completes_iff' depends on axioms: [propext] -/
+/-- info: 'Hex.SignDet.RawDescriptor.completes_iff' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms Hex.SignDet.RawDescriptor.completes_iff
 /-- info: 'Hex.SignDet.Descriptor.fullOrder_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -1503,7 +1536,7 @@ example : 0 < ((Replay.leaf literalNode).table literal_accepts).count [] := by
 #guard_msgs in
 #print axioms Hex.SignDet.Completion.bindings
 
-/-- info: 'Hex.SignDet.CommonProduct.check_iff' depends on axioms: [propext] -/
+/-- info: 'Hex.SignDet.CommonProduct.check_iff' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms Hex.SignDet.CommonProduct.check_iff
 /-- info: 'Hex.SignDet.Descriptor.checkReencoding_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -1528,9 +1561,9 @@ example : 0 < ((Replay.leaf literalNode).table literal_accepts).count [] := by
 #guard_msgs in
 #print axioms Hex.SignDet.Descriptor.rootsFrom_counts
 
-/-- info: 'Hex.SignDet.Thom.insert_nil' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Hex.SignDet.Thom.sort_nil' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
-#print axioms Hex.SignDet.Thom.insert_nil
+#print axioms Hex.SignDet.Thom.sort_nil
 
 /-- info: 'Hex.SignDet.Descriptor.prepareQueries_isSome' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
@@ -1540,11 +1573,11 @@ example : 0 < ((Replay.leaf literalNode).table literal_accepts).count [] := by
 #guard_msgs in
 #print axioms Hex.SignDet.QueryHandle.checkSigns_eq
 
-/-- info: 'Hex.SignDet.Dag.Expansion.step_isSome' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.SignDet.Dag.Expansion.step_isSome' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Hex.SignDet.Dag.Expansion.step_isSome
 
-/-- info: 'Hex.SignDet.Codec.bindings_iff' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.SignDet.Codec.bindings_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.SignDet.Codec.bindings_iff
 

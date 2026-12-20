@@ -20,14 +20,14 @@
       "returncode": 1,
       "started_ns": 1788786273149257883,
       "status": "failed",
-      "stderr": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-campaign-2-cleanup-validation.json.attempt/command-0000.stderr",
+      "stderr": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-campaign-2-cleanup-validation.json.attempt/command-0000.stderr",
       "stdin": null,
-      "stdout": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-campaign-2-cleanup-validation.json.attempt/command-0000.stdout",
+      "stdout": "~/worktrees/hex-dev/hex-dev-issue-9619/reports/bench-results/intfactor-campaign-2-cleanup-validation.json.attempt/command-0000.stdout",
       "timeout_seconds": 120
     }
   ],
   "commit": "b81bec66827f302e9aace29911ed3f791cfe9591",
-  "cwd": "/home/kim/worktrees/hex-dev/hex-dev-issue-9619",
+  "cwd": "~/worktrees/hex-dev/hex-dev-issue-9619",
   "error": "Cleanup-test observer encountered ESRCH while reading an already exiting process; corrected in the following test revision.",
   "hostname": "chungus2",
   "platform": "Linux-6.12.100-x86_64-with-glibc2.42",

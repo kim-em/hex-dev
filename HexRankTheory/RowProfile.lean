@@ -73,7 +73,7 @@ theorem rank_rowsTo_succ_le [IsDomain R] (A : Matrix (Fin n) (Fin m) R) {t : Nat
   let K := FractionRing R
   let φ := algebraMap R K
   rw [← rank_map_eq (K := K) (rowsTo A ht), ← rank_map_eq (K := K) (rowsTo A _)]
-  rw [Matrix.rank_eq_finrank_span_row, Matrix.rank_eq_finrank_span_row]
+  rw [← Matrix.finrank_span_range_row, ← Matrix.finrank_span_range_row]
   have hrange : Set.range ((rowsTo A ht).map φ).row =
       insert (((rowsTo A ht).map φ).row (Fin.last t))
         (Set.range ((rowsTo A (Nat.le_of_succ_le ht)).map φ).row) := by
@@ -88,11 +88,12 @@ theorem rank_rowsTo_succ_le [IsDomain R] (A : Matrix (Fin n) (Fin m) R) {t : Nat
 
 omit [DecidableEq R] in
 /-- The rank of the first `t` rows, as a total function of `t`. -/
-noncomputable def prefixRank [IsDomain R] (A : Matrix (Fin n) (Fin m) R) (t : Nat) : Nat :=
+noncomputable def prefixRank (A : Matrix (Fin n) (Fin m) R) (t : Nat) : Nat :=
   if ht : t ≤ n then (rowsTo A ht).rank else 0
 
 omit [DecidableEq R] in
-theorem prefixRank_eq [IsDomain R] (A : Matrix (Fin n) (Fin m) R) {t : Nat} (ht : t ≤ n) :
+/-- For `t ≤ n`, `prefixRank A t` is the rank of the first `t` rows. -/
+theorem prefixRank_eq (A : Matrix (Fin n) (Fin m) R) {t : Nat} (ht : t ≤ n) :
     prefixRank A t = (rowsTo A ht).rank := by
   simp [prefixRank, ht]
 
@@ -123,7 +124,7 @@ theorem prefixRank_eq_sum [IsDomain R] (A : Matrix (Fin n) (Fin m) R) :
 
 omit [DecidableEq R] in
 /-- The prefix rank of all the rows is the rank. -/
-theorem prefixRank_top [IsDomain R] (A : Matrix (Fin n) (Fin m) R) :
+theorem prefixRank_top (A : Matrix (Fin n) (Fin m) R) :
     prefixRank A n = A.rank := by
   rw [prefixRank_eq A (le_refl n)]
   have : rowsTo A (le_refl n) = A := by
@@ -158,7 +159,7 @@ theorem prefixRank_succ_of_pivot {quot : R → R → R}
     have hinj : Function.Injective φ := IsFractionRing.injective R K
     rw [prefixRank_eq E hpn, prefixRank_eq E (Nat.le_of_succ_le hpn)] at heq
     rw [← rank_map_eq (K := K) (rowsTo E hpn), ← rank_map_eq (K := K) (rowsTo E _),
-      Matrix.rank_eq_finrank_span_row, Matrix.rank_eq_finrank_span_row, range_fin_succ] at heq
+      ← Matrix.finrank_span_range_row, ← Matrix.finrank_span_range_row, range_fin_succ] at heq
     have hrows : ((rowsTo E hpn).map φ).row ∘ Fin.castSucc =
         ((rowsTo E (Nat.le_of_succ_le hpn)).map φ).row := by
       funext i

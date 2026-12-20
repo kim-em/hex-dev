@@ -1,0 +1,182 @@
+[
+ {
+  "exit": 0,
+  "cpu": "140",
+  "load_start": [
+   89.95,
+   96.09,
+   84.75
+  ],
+  "wall_seconds": 717.266,
+  "name": "Hex.RankBench.Certify.deficientMinusOne",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "140",
+  "load_start": [
+   49.39,
+   59.02,
+   69.79
+  ],
+  "wall_seconds": 719.193,
+  "name": "Hex.RankBench.Certify.deficientMinusOne",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "140",
+  "load_start": [
+   84.29,
+   72.52,
+   70.64
+  ],
+  "wall_seconds": 743.432,
+  "name": "Hex.RankBench.Certify.deficientMinusOne",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "140",
+  "load_start": [
+   66.45,
+   70.84,
+   71.88
+  ],
+  "wall_seconds": 721.248,
+  "name": "Hex.RankBench.Certify.deficientMinusOne",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "140",
+  "load_start": [
+   55.72,
+   69.16,
+   71.63
+  ],
+  "wall_seconds": 3.717,
+  "name": "Hex.RankBench.runMvDeficientCertify4",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0001-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "140",
+  "load_start": [
+   55.72,
+   69.16,
+   71.63
+  ],
+  "wall_seconds": 3.167,
+  "name": "Hex.RankBench.runMvDeficientCertify4",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0001-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "140",
+  "load_start": [
+   54.3,
+   68.65,
+   71.45
+  ],
+  "wall_seconds": 3.19,
+  "name": "Hex.RankBench.runMvDeficientCertify4",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0001-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "140",
+  "load_start": [
+   52.83,
+   68.1,
+   71.26
+  ],
+  "wall_seconds": 3.716,
+  "name": "Hex.RankBench.runMvDeficientCertify4",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0001-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "140",
+  "load_start": [
+   52.83,
+   68.1,
+   71.26
+  ],
+  "wall_seconds": 3.143,
+  "name": "Hex.RankBench.runMvSecond4",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0002-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "140",
+  "load_start": [
+   51.24,
+   67.52,
+   71.06
+  ],
+  "wall_seconds": 4.71,
+  "name": "Hex.RankBench.runMvSecond4",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0002-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "140",
+  "load_start": [
+   52.99,
+   67.61,
+   71.07
+  ],
+  "wall_seconds": 4.743,
+  "name": "Hex.RankBench.runMvSecond4",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0002-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "140",
+  "load_start": [
+   53.55,
+   67.49,
+   71.01
+  ],
+  "wall_seconds": 3.246,
+  "name": "Hex.RankBench.runMvSecond4",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0002-1-baseline"
+ }
+]

@@ -9,6 +9,24 @@ public import HexRealClosure.Canonical
 
 public section
 
+/-!
+# Rational-coefficient elements at a selected real algebraic root
+
+`Element d` stores a value of `Rat` adjoined a root selected by the descriptor `d` as an optional
+nonzero rational polynomial; zero is decided by evaluating at the canonical root (`isZero`, using
+`Root.toCanonical`). `Element.ofPoly` reduces by the defining polynomial when it is monic with
+integral coefficients (`packedPoly`) and then applies the zero test. Field operations are
+polynomial arithmetic followed by `ofPoly`, with `inv` using `Expression.inverseCandidate`;
+`value` and `sign` come from canonical real algebraic arithmetic. `transport`, `rebind` and
+`refine` (and their polynomial and handle-based variants) repack values after a checked
+re-encoding, context version change or factor split.
+
+`Root.Handle` variants (`ofPolyWith`, `Root.Handle.pack`, `Root.Handle.add`, and so on) use the
+cached canonical root and are proved equal to the plain operations. `Root.Handle.Value` wraps
+elements sharing one handle with the ordinary arithmetic instances, for use by generic polynomial
+algorithms.
+-/
+
 namespace Hex.RealClosure
 
 /-- Decide zero by evaluating the polynomial at the selected canonical root. -/

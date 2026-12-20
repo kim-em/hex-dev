@@ -43,7 +43,8 @@ def p : P := x ^ 2 + C 2 * x * y + C 3
 
 - Monomial arithmetic, divisibility, exact quotients, splits, least common
   multiples, and the named orders `Mono.lex`, `Mono.grlex`, and
-  `Mono.grevlex`.
+  `Mono.grevlex`, plus block (product/elimination) orders composed from
+  `Mono.onBlock` and `compareLex` with their `IsMonomialOrder` laws.
 - Canonical construction with `monomial`, `C`, `X`, `addMonomial`, and
   `ofTerms`; ordered iteration with `termsList`, `monomials`, and `foldTerms`.
 - Sparse addition, subtraction, negation, multiplication, and repeated-square

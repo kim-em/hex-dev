@@ -108,7 +108,7 @@
     5.16015625,
     9.44384765625
   ],
-  "executable": "/home/kim/.local/state/hex/issue-10377-session-progress/10635-current-common-fields",
+  "executable": "~/.local/state/hex/issue-10377-session-progress/10635-current-common-fields",
   "executableSha256": "50566938ab18c9a860652c4d4d4c0046412a5fbb80fa69af7330d80724b213aa",
   "revision": "615fc667c8427f8cc0f98aca21d64587a32b2d27",
   "dirty": "",

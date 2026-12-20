@@ -2,8 +2,11 @@
 
 `Codec.readGraph` and its supporting structured readers expose their definitions
 through ordinary public imports for kernel reduction on concrete inputs.
-These bodies are kernel-facing APIs: runtime optimizations should use a proved
+Reader bodies and the exposed encoders `array`, `list`, `poly`, `endpoint` and
+`descriptor` are kernel-facing APIs: runtime optimizations should use a proved
 `@[csimp]` implementation twin while preserving the reference definitions.
+The record encoders described by public field equations keep their bodies hidden;
+those equation statements must remain provable by an optimized implementation.
 Reading constructs raw graph data; successful decoding still needs independent
 replay before it supplies mathematical evidence. The
 [public-reader audit](../../reports/sign-det-public-codec.md) records the scope
@@ -111,6 +114,30 @@ Every structural record is a positional array with exactly the listed fields. An
 optional value is `[]` or `[value]`. Arrays and lists retain their original
 order; matrices are arrays of rows.
 
+`Codec.graph_eq`, `entry_eq` and `node_eq` give outer record equations through
+ordinary `import HexSignDet.Codec`. The function equation `entry_fn` rewrites
+the encoder beneath array maps. `option_none` and `option_some` identify absent
+and present payloads; `system_eq`, `basis_eq` and `encodeMatrix_eq` give the
+stored system, basis and matrix fields. The nested equations `tarski_eq`,
+`chain_eq`, `remainder_eq`, `terminal_eq`, `reductionStep_eq`, `reduction_eq`
+and `preparation_eq` expose every stored certificate field while keeping the
+encoder bodies hidden across imports.
+The function forms `tarski_fn`, `remainder_fn`, `reductionStep_fn`,
+`reduction_fn`, `terminal_fn` and `preparation_fn` rewrite partially applied
+encoders beneath arrays, lists and optional payloads without requiring concrete
+entries, lengths or option constructors.
+
+The ordinary-import `PublicCodec` consumer composes these equations to identify
+both a size-zero graph and a size-one numerical graph with nonempty moment and
+remainder-chain data, a present terminal, reduction and preparation. The second
+proof identifies the complete packet used by the existing nested reader test.
+These equations describe arbitrary stored records, including malformed witnesses;
+decoding success, context agreement and arithmetic validity remain separate
+requirements. A custom coefficient/context codec still needs its own literal
+encoding laws. `ValueCodec.Lawful` proves decoding an encoding returns the
+original value; it does not assert that every accepted input is that value's
+canonical encoding.
+
 | Record | Fields in order |
 | --- | --- |
 | Graph | `1`, root index, entries |
@@ -158,8 +185,8 @@ head with different literal coefficients. Byte parsing uses compiled execution;
 the separate ordinary-kernel graph probes and axiom audits remain in place.
 
 The BKR graph payload encodes same-level recursion and literal coefficient
-values. The dependency envelope below retains lower-level proof dependencies;
-local packet readers supply coefficient and root semantics. The companion's
+values. Lower-level coefficient evidence is supplied by the hex-real-closure
+packet readers, which also supply coefficient and root semantics. The companion's
 soundness theorems apply to arbitrary accepted evidence, with the required
 coefficient interpretation laws. Serialization and nested computation cost measurements are separate
 Phase-4 obligations tracked in [#10377](https://github.com/kim-em/hex-dev/issues/10377).
@@ -179,27 +206,6 @@ arbitrary accepted bytes. Callers holding a decoded graph can use its `replay?`,
 `descriptor?` or `selectedSigns?` interface with the corresponding finite
 sign-congruence theorem, reusing that graph without parsing the same input
 again.
-
-The coefficient-level dependency envelope is `Dependencies.Graph.codec`.
-Its version-one JSON layout is `[1, entries, roots]`. An entry is
-`[level, subject, payload, children]`, and a reference is
-`[index, level, subject]`. Subjects and payloads are complete integer-only JSON
-values, preserved without normalization. Entries retain checking order;
-references point to earlier entries at strictly lower levels. Same-level BKR
-recursion stays inside each packet's existing `Dag` payload.
-
-`Graph.decode` requires the caller's ordered `(level, subject)` results before
-it invokes the local mathematical packet readers. The codec's literal and
-byte roundtrip proofs assume no validity or parse-success premise. Graph
-acceptance additionally checks every reference and every payload through its
-local reader, including unused entries. Complete intermediate arithmetic
-facts and context reconstruction remain responsibilities of those readers.
-
-Resource limits apply to the complete envelope. An entry's payload gains three
-JSON array levels; references add their own arrays around the full subject. A
-payload within a standalone depth limit need not fit the same limit inside the
-envelope. `Graph.codec_bytes` requires the complete printed bytes to pass the
-shared precheck.
 
 The public `Codec.Descriptor` module supplies `descriptor`, `readDescriptor`
 and `readDescriptorBinding` for composed packets. The six fields are the full

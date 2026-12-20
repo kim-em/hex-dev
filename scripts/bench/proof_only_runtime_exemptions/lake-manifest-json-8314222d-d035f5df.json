@@ -1,0 +1,6 @@
+{
+  "path": "lake-manifest.json",
+  "baseline_blob": "8314222dbca13267c93e08b2d803fa6e5507f6f2",
+  "current_blob": "d035f5df26e7cd571514ef03e4fa15635405525f",
+  "reason": "The lockfile advances lean-bench as already admitted on main (8314222d -> 182d1503) and moves only the TauCeti revision to main-2026-12-14. Every other dependency keeps its revision. The exact import closure of HexBench.FactorService contains no TauCeti, Mathlib or LeanBench module, and neither TauCeti nor lean-bench declares an extern_lib, so the measured factorization binary is unchanged."
+}

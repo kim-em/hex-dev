@@ -5,9 +5,9 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexRCF.RealCoefficients
+public import HexRealCoefficients.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public meta import HexRCF.RealCoefficients
+public meta import HexRealCoefficients.Basic
 public meta import Lean.Elab.Command
 public meta import Lean.Elab.Term
 
@@ -92,12 +92,12 @@ value of the registered subject. The original division remains an input error. -
     simp only [zeroPayloadBounds, Hex.OrderedFn.Oracle.Contains, Rat.cast_neg, Rat.cast_one]
     exact ⟨Real.neg_one_le_sin _, Real.sin_le_one _⟩
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ,
     0 * Real.sin (RealAlgebraicNumber.ofRat (0 / (1 - 1))).toReal + x ^ 2 ≥ 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ,
     (Real.sin (RealAlgebraicNumber.ofRat (0 / (1 - 1))).toReal) ^ 0 + x ^ 2 > 0 := by rcf
@@ -120,11 +120,11 @@ local elab "refuse_source " source:term " expect " expected:str : tactic => do
 
 example : True := by
   refuse_source (∀ x : ℝ, x ^ 2 + (RealAlgebraicNumber.ofRat (0 / (1 - 1))).toReal > 0)
-    expect "rcf: original closed divisor is zero"
+    expect "rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf"
 
 example : True := by
   refuse_source (∀ x : ℝ, 0 * (x / (RealAlgebraicNumber.ofRat 0).toReal) = 0)
-    expect "rcf: original closed divisor is zero"
+    expect "rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf"
 
 example : True := by
   refuse_source (∀ x : ℝ, x ^ 2 + (RealAlgebraicNumber.ofRat (-1)).toReal > 0)
@@ -133,7 +133,7 @@ example : True := by
 example : True := by
   refuse_source (∀ x : ℝ, x ∈ Set.Ioc (1 : ℝ) 1 →
     0 * (x / (RealAlgebraicNumber.ofRat 0).toReal) = 0)
-    expect "rcf: original closed divisor is zero"
+    expect "rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf"
 
 example : True := by
   refuse_source (∃ x : ℝ, x ^ 2 + (RealAlgebraicNumber.ofRat (3 / 2)).toReal < 0)

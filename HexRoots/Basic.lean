@@ -104,7 +104,7 @@ end GaussDyadic
 A `DyadicSquare` is the closed axis-aligned square centred at
 `re + im·i` with half-width `2^{−prec}`. Its circumscribed disc (the
 region the Pellet tests run on) has radius `2^{−prec}·√2`. `prec` is an
-`Int`: the initial Cauchy-bound square has `prec` negative whenever the
+`Int`: the initial root-bound square has `prec` negative whenever the
 root bound exceeds 1. -/
 
 /-- A closed axis-aligned dyadic square in the complex plane: centre

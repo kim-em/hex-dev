@@ -48,6 +48,7 @@ def formulaHash : Formula → UInt64
   | .and φ ψ => hash (4, formulaHash φ, formulaHash ψ)
   | .or φ ψ => hash (5, formulaHash φ, formulaHash ψ)
   | .imp φ ψ => hash (6, formulaHash φ, formulaHash ψ)
+  | .iff φ ψ => hash (7, formulaHash φ, formulaHash ψ)
 
 instance : Hashable Formula where
   hash := formulaHash

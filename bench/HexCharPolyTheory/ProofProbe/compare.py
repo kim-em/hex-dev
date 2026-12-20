@@ -16,6 +16,9 @@ import signal
 import statistics
 import subprocess
 import time
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from scripts.bench import neutral  # noqa: E402
 
 
 def kernel_seconds(log):
@@ -77,7 +80,7 @@ def main():
         raise RuntimeError('all CPU leases held')
     os.sched_setaffinity(0, {cpu})
     os.environ['LEAN_NUM_THREADS'] = '1'
-    report = {'plan': plan, 'host': os.uname().nodename, 'cpu': cpu,
+    report = {'plan': plan, 'host': neutral.host(), 'cpu': cpu,
               'initial_load': os.getloadavg(), 'samples': [], 'skipped': [], 'source_sha256': {},
               'commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip(),
               'dirty_state': subprocess.check_output(['git', 'status', '--porcelain'], cwd=root, text=True),

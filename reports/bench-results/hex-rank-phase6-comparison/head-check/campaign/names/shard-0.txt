@@ -1,0 +1,3 @@
+Hex.RankBench.Certify.deficientMinusOne
+Hex.RankBench.runMvDeficientCertify4
+Hex.RankBench.runMvSecond4

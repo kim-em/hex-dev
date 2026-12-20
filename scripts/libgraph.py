@@ -18,7 +18,9 @@ KNOWN_EXCEPTIONS = {"Hex", "HexManual", "HexAggregateCheck", "HexGraph"}
 # Native carrier lean_libs: each takes the modules binding a library's C code,
 # plus the objects, so Windows can link them (PLAN/Conventions.md). They are part
 # of the library named by their prefix and are published inside its repository.
-NATIVE_CARRIER_LIBS = {"HexArithNative", "HexModArithNative"}
+# `HexRCFNative` instead takes the Mathlib-free builder modules of the Mathlib
+# library `HexRCF`, so that its tactic runs them natively.
+NATIVE_CARRIER_LIBS = {"HexArithNative", "HexModArithNative", "HexGroebnerNative", "HexGroebnerMonomialNative", "HexGroebnerEliminationNative", "HexGroebnerStateNative", "HexGroebnerMatrixNative", "HexGroebnerTrieNative", "HexGroebnerCombinationNative", "HexGroebnerInstallNative", "HexGroebnerFieldNative", "HexGroebnerContainmentNative", "HexGroebnerExtensionNative", "HexGroebnerPairsNative", "HexGroebnerSignatureNative", "HexGroebnerRewriteNative", "HexGroebnerTrieBuildNative", "HexGroebnerVectorsNative", "HexGroebnerDecodeNative", "HexGroebnerLeadsNative", "HexGroebnerCloseNative", "HexGroebnerRowBatchNative", "HexGroebnerRawNative", "HexGroebnerDivideNative", "HexGroebnerExitNative", "HexRCFNative"}
 # Build-only lean_libs for drivers, proof probes and examples under
 # `bench/`, `conformance/` and `examples/`. They are not project libraries (no libraries.yml
 # entry, no repo-root file); exempt them from the Lake-config alignment check only.
@@ -27,23 +29,26 @@ BUILD_ONLY_LIBS = {
     "HexPosDefTheoryProofProbe",
     "RealClosureConsumer",
     "HexOrderedFnTests",
-    "HexRealClosureTests",
     "HexRealClosureConformanceSupport",
     "HexRealClosureTheoryTests",
-    "CadSampleCostsExperiment",  # Manual experiments; no released library or CI target.
-    "KernelReplayExperiment",  # Kernel replay experiment; not a released library.
+    "HexRealClosureReplayTests",
     "HexGraphIsoProofProbe",
     "HexGraphIsoSparseProofProbe",
     "HexGraphIsoTheoryProofProbe",
     "HexPermGroupTheoryProofProbe",
     "HexLLLBenchSupport",
     "HexGF2BenchSupport",
+    "HexGroebnerBenchSupport",
+    "HexGroebnerDriverSupport",
     "HexRankBenchSupport",
     "HexSignDetBenchSupport",
     "HexSturmBenchSupport",
     "HexSignDetTheoryProofProbe",
     "HexSignDetTheoryDiagnostics",
     "HexSignDetTheoryDepthThree",
+    "HexCADTheoryKahan",
+    "HexCADTheoryReplay",
+    "HexCADTheoryProofProbe",
     "HexBerlekampKernelProbe",
     "HexPrimalityKernelProbe",
     "HexPrimalityElabProbe",
@@ -62,14 +67,17 @@ BUILD_ONLY_LIBS = {
     "HexIntFactorFieldConformance",
     "HexMvGcdKernelProbe",
     "HexMvGcdBenchSupport",
+    "HexMvFactorBenchSupport",
+    "HexMvFactorKernelProbe",
     "HexRationalFnBenchSupport",
     "HexRationalFnKernelProbe",
+    "HexReflectProofProbe",
     "HexMvPolyBenchSupport",
     "HexModularBenchSupport",
     "HexMvPolyTheoryProofProbe",
+    "HexMvFactorTheoryProofProbe",
     "HexBerlekampZassenhausTheoryProofProbe",
     "HexBerlekampTheoryProofProbe",
-    "HexIntervalExperiment",
     "HexGenericRankTests",
     "HexGenericRankTheoryProofProbe",
     "HexDeterminantalIdealTheoryProofProbe",
@@ -83,11 +91,12 @@ BUILD_ONLY_LIBS = {
     "HexPolyDetTheoryProofProbe",
     "HexPolyDetTheoryDiagnostics",
     "HexKroneckerTests",
-    "HexIntervalTheoryExperiment",
-    "HexIntervalPntFks2Local",
-    "HexIntervalPntFks2ConformanceLocal",
-    "HexIntervalReplayProbe",
-    "HexIntervalTheoryReplayProbe",
+    "HexVirtualSubstTests",
+    "HexRealTacticTests",
+    "HexVirtualSubstTheoryProofProbe",
+    "HexCoveringsTheoryProofProbe",
+    "HexVirtualSubstRouteProbes",
+    "HexVirtualSubstCoverage",
     "HexRealRootsTheoryReplayProbe",
     "HexRCFBenchSupport",
     "HexRCFProofProbe",
@@ -95,12 +104,13 @@ BUILD_ONLY_LIBS = {
     "HexRCFCellRequestedStress",
     "HexRCFAlgebraicCellsStress",
     "HexRealFormulaProofProbe",
-    "HexRCFRealFormula",
-    "HexRCFRealCoefficients",
     "HexQuerySemantics",
     "HexConformance",
     "HexFactorizationModules",
     "HexMvFactorizationTests",
+    "HexMvLintTests",
+    "HexReflectLintTests",
+    "HexRationalFnTests",
     "HexReleaseTests",
     "HexSparsePolyTests",
     "HexTruncatedSeriesTests",
@@ -608,7 +618,7 @@ def pascal_to_spec_path(name: str) -> str:
     i = 0
     while i < len(tail):
         matched = None
-        for token in ("GF2", "GFq", "LLL", "Fp", "CRT", "RCF", "ECPP"):
+        for token in ("GF2", "GFq", "LLL", "Fp", "CRT", "RCF", "ECPP", "CAD"):
             if tail.startswith(token, i):
                 matched = token
                 break
@@ -629,6 +639,7 @@ def pascal_to_spec_path(name: str) -> str:
         "CRT": "crt",
         "RCF": "rcf",
         "ECPP": "ecpp",
+        "CAD": "cad",
         "Z": "z",
     }
     parts = ["hex"]

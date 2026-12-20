@@ -628,9 +628,28 @@ In order, each of which shrinks the problem without any search:
 After these, `f` is primitive, nonconstant, and not divisible by any
 variable.
 
+**Absent variables.** Before any of this, `factorWith` drops the
+variables that do not occur in `f`. When `f.vars` is shorter than `n` and
+`f` is neither zero nor a monomial (those take the structural route above
+at full arity), `compress f.vars f` is `f` over the occurring variables only, in
+increasing index order and under `Mono.lex`; the pipeline factors it at
+arity `f.vars.length`, `expand` renames each factor back and
+renormalizes it for `cmp`, and `checkDecomp f` decides the carried-back
+answer, so nothing about the compression is trusted. A stopped search
+carries back its checked partial answer and its reason the same way.
+The search's cost grows with the arity of its ring, absent variables
+included: on `x₁₀x₁₆ − x₁₀x₁₂ − x₂x₃` in 19 variables the search at arity
+19 stops after 38–42 s with only the coarse answer, while `factorWith`
+returns the irreducible factor in about 3 ms. The compression is applied
+at this entry point only; the recursive entries of steps 2 and 4 run the
+arity-indexed pipeline directly.
+
 ### 1. Squarefree decomposition
 
-Call `sqfDecomp` from [hex-mv-gcd](../../HexMvGcd/SPEC/hex-mv-gcd.md). It returns
+Call `sqfDecomp` from [hex-mv-gcd](../../HexMvGcd/SPEC/hex-mv-gcd.md). The
+compiled driver runs its integer form `intSqfDecomp`, proved equal
+(`factorStep_eq_fast`), and step 2 runs `intContentIn` and `intQuotient`
+likewise (`factorSquarefree_eq_fast`). It returns
 `⟨c, [(s_k, k)]⟩` with the `s_k` squarefree, primitive, nonconstant,
 pairwise coprime, and of distinct multiplicities; `c` is `±1` here,
 because step 0 already removed the content, and it multiplies into
@@ -666,6 +685,17 @@ is used three times: it is what makes a factor constant in `x_i`
 impossible, it is the hypothesis of the `image` and `degreeOne`
 certificates, and it is what makes "the image never hides a
 factorization" below true.
+
+**Degree one.** Before step 3, and again for every target the same-arity
+queue takes up, a target `s` of degree one in some variable `x_j` with
+`contentIn j cmp' s = 1` is reported as a single factor with no point
+search (`linearPrimitive`). Then `s = a · x_j + b` with `a` and `b`
+coprime, and a factorization of `s` has a factor of degree zero in `x_j`
+dividing both, so `s` is irreducible. The test costs one degree scan per
+variable and a content only for variables of degree one. It matters when
+the main-variable rule keeps a large degree: on `y − z^900` the rule picks
+`z`, and the probes factor degree-900 images for more than 120 s; the test
+answers in 1 ms.
 
 **Choosing `i` is a heuristic with two opposed costs, and no rule
 dominates.** The lift costs `O(∏_{j ≠ i} (d_j + 1))` univariate solves,
@@ -729,7 +759,18 @@ A candidate `a : Fin n → Int` is admissible when:
    [hex-mv-gcd](../../HexMvGcd/SPEC/hex-mv-gcd.md) fixes under "What squarefree means
    here".
 3. **A usable leading-coefficient distribution exists**, in the sense
-   of the next section.
+   of the next section. A point whose image has exactly one irreducible
+   factor needs none and is admissible on conditions 1 and 2 alone: the
+   probe records the image and the whole leading coefficient as its
+   single piece. Both conditions are what make that one factor decisive.
+   With the degree in `x_i` preserved and the image squarefree, a
+   factorization `s = u · v` of the primitive subject into nonconstant
+   factors gives `F = u(a) · v(a)` with both factors of positive degree,
+   since neither `u` nor `v` is constant in `x_i`, so `F` would have at
+   least two irreducible factors. Requiring the assignment here would be
+   harmful as well as unnecessary: it cannot succeed when the evaluated
+   pieces of `Λ` are units, as they are for a product of variables at every
+   point whose coordinates in those variables are `±1`.
 
 Condition 2 is load-bearing in three separate places, which is why it
 is an admissibility condition rather than something discovered later.
@@ -751,6 +792,72 @@ starting from `0`, and within a shell draws the order from the supplied
 identity in a variable whose coordinate is zero, so a point with many
 zeros keeps the target sparse.
 
+**Prime coordinates.** Small coordinates share small primes with each
+other and with the content of the image, and Wang's assignment, which every
+probe with two or more image factors needs, requires every evaluated factor
+of `Λ` to keep a prime of its own. When `Λ` is a product of several
+variables, every such point of the small shells can fail that, as
+`.degreeDrop` where a coordinate is `0` and as `.leadingSplit` elsewhere.
+Small coordinates can also make an irreducible target split at every shell
+point, as for resultants of quadrics whose images at coordinates in
+`{-1, 0, 1}` all have four factors. The search therefore also uses points
+whose coordinates are distinct primes taken from the first `n + 8` primes
+from `11` upward. Point `k` rotates that list by `k`, so the smallest primes
+come first, and draws the coordinate signs from fresh random words. A product
+of variables then evaluates to values with pairwise distinct primes, which is
+the separation Wang's assignment needs; the image content can still share
+those primes, and such a point is rejected like any other. These points are
+larger, so they come only after the shells, in three ways:
+
+- when the shells yield no admissible point, up to `cfg.primePoints` prime
+  points are scouted exactly as the shells are;
+- when every admissible shell image has two or more factors, up to
+  `min cfg.primePoints scoutWidenPoints` prime points are probed before any
+  lift, with `scoutWidenPoints = 6`. A probe with fewer image factors than
+  the best so far is placed ahead of the others and the worst is dropped, so
+  at most `cfg.pointScouts` probes are kept. The probing stops at an
+  irreducible image and at the first admissible prime probe with no fewer
+  factors than the best: at a generic point the image of a reducible target
+  splits as the target does, so a tie is evidence that the split is genuine.
+  Without a kept probe the shell result, generator state included, is
+  returned with the probed points recorded as tried, so a genuinely reducible
+  target usually pays one extra probe;
+- when the full lift at the best accepted probe fails to reconstruct and
+  its image has at least two factors, `scoutPrimes` probes up to
+  `min cfg.primePoints scoutPrimePoints` prime points, with
+  `scoutPrimePoints = 4`, skipping the points of the accepted probes and the
+  tried points of the second case, and stopping at an irreducible image. The
+  probe with the fewest image factors, if it has fewer than the failed probe,
+  is tried next; recombination at the failed probe and the remaining probes
+  follow. When the accepted probes come from the first case, this pass is
+  skipped.
+
+Small coordinates are the non-generic case: a zero coordinate in particular
+can split the image of an irreducible target, while its image at a generic
+point is irreducible. Resultants met by the covering search are an example:
+every admissible shell point of a 514-term irreducible resultant in four
+variables had a zero coordinate and an image with two or four factors, and
+the lift at the two-factor image failed only after doubling its modulus to
+about 2400 bits. A univariate factorization at degree `d₁` costs far less
+than such a lift, so the prime points of the second case are probed before
+it.
+
+**Degree intersection.** A factor `u` of the primitive subject keeps its
+`x_i`-degree at an admissible point, since the leading coefficient does not
+vanish there, and its image is a product of some of the image factors,
+since the image is squarefree. Its degree is therefore a sum of a sublist of
+the image factor degrees at every admissible point. `scoutPoints` intersects
+these sets of sums over every admissible probe it examines, including probes
+it does not keep, and records `irreducible` when no degree strictly between
+`0` and `deg_{x_i} f` survives; `splitAt` then returns the subject as an
+irreducible atom without lifting, as for an irreducible image.
+
+An irreducible prime image ends EEZ lifting at once, as at a shell point; the
+checked decomposition is still certified by `checkDecomp`. None of the three
+cases runs when there are no variables besides the main one, since then the
+only point is the origin, or when `cfg.primePoints = 0` or
+`cfg.pointScouts = 0`.
+
 **Preferring points with fewer image factors.** The number of
 univariate factors bounds the recombination search, and different
 admissible points give different counts. The search examines up to
@@ -758,8 +865,11 @@ admissible points give different counts. The search examines up to
 the fewest factors, which is Wang's own rule. The count is only ever an
 upper bound for the number of true factors, so a point achieving the
 minimum over the scouted set is a heuristic and never a proof; a point
-whose image is irreducible is different, and that case exits
-immediately through the `image` certificate.
+whose image is irreducible is different: the subject is returned as an
+irreducible factor at once. A certificate, if one is wanted, comes from
+`completeWith`, which searches again; its image-certificate route uses
+shell points only, so it can stop with a checked partial answer even where
+this search succeeded.
 
 Randomness is an explicit `Rand` argument and the advanced state comes
 back with the result, following the convention
@@ -782,8 +892,9 @@ with the product multiplicity-free by admissibility condition 2.
 
 **A decomposition suffices here; irreducibility of the `Ω_m` is not
 needed.** V4 constrains the product and the values, not the nature of
-the pieces, so the recursive call is `factorWith` rather than
-`completeWith` and no certificate is produced for `Λ`. A coarser
+the pieces, so the recursive call runs the bounded pipeline one arity down
+(`lowerOps.run`, which `factorWith` wraps, without its compression) rather
+than `completeWith`, and no certificate is produced for `Λ`. A coarser
 decomposition only makes the assignment fail more often, which costs a
 point rather than correctness. This matters because the leading
 coefficient is one of the two places the pipeline recurses, and paying
@@ -793,21 +904,51 @@ Wang's assignment then works entirely in the integers, in two stages:
 first which `Ω_m` go where, then how much of `c` goes with them.
 
 **Stage one: the polynomial parts, by division by the evaluated
-factor.** Set `d_m = Ω_m(a)`. The assignment is unambiguous exactly
-when the `d_m` can be separated from each other and from `scalar`, and
-the test for that needs no prime factorization: strip
-`g = gcd(d_m, previous)` repeatedly from `d_m` while `g ≠ 1`, and
-require what is left to be more than `1`. That is Wang's non-divisor
+factor.** Set `d_m = Ω_m(a)`. The assignment is unambiguous when the
+`d_m` can be separated from each other and from `c · scalar` (a
+sufficient condition, not a necessary one), and the test for that needs
+no prime factorization: strip
+`g = gcd(d_m, previous)` repeatedly from `d_m` while `g ≠ 1`, starting
+from `previous = c · scalar`, and require what is left to be more than
+`1`. That is Wang's non-divisor
 condition, and it is the gcd loop
 `dmp_zz_wang_non_divisors` implements. When it fails, the point is
 rejected with `.leadingSplit` and the search moves on, which is one of
 the responses hex-mv-hensel names under "Leading coefficients" and
 costs one point rather than a search over distributions.
 
-With the condition in force, the exponent of `Ω_m` in `L_j` is the
-number of times `d_m` divides `lc h_j · c`, computed by repeated exact
-division, and the assignment is rejected unless those exponents sum
-over `j` to `b_m`.
+With the condition in force, the exponents for `L_j` come from Wang's
+running division: start from `lc h_j · scalar`, take the `Ω_m` last
+first, divide the running quotient by `d_m` as often as it divides (at
+most `b_m` times) and carry the quotient on. The exponent of `Ω_m` in
+`L_j` is that number of divisions, and the assignment is rejected unless
+those exponents sum over `j` to `b_m`. Carrying the quotient matters:
+for `(y(y+4)·x + 2)((y+15)·x + 1)` at `y = 6`, with the `Ω_m` in the
+order `y, y+4, y+15`, the image is `2·(30x + 1)(21x + 1)`, and
+`d = 6` divides `2 · 21`; taking `21` out first leaves `2`, so `y` is
+assigned only to the first factor.
+
+**Count against the image content, not `c`.** When each true factor
+specializes to one of the `h_j`, the evaluated true factor `F_j(a)` is
+`cont(F_j(a)) · h_j`, and `scalar` is the product of those contents with
+the integer content of `s`, so `lc h_j · scalar` is a multiple of
+`L_j(a)`. `lc h_j · c` need not be: when `scalar` shares a
+prime with some `d_m`, that prime has left `lc h_j` for the content and
+the count misses it, and this can hold at every admissible point. In a
+product with main variable `x` and the factor
+
+```text
+F₂ = x² · w(uv - t) - x · zv(uv - t) + zvts(v - 1)
+```
+
+`F₂(a)` has even content whenever `u, v, t` are odd, and then so is the
+value of the leading-coefficient factor `uv - t`. On such a product
+a count against `c` rejected every point the default search tried. SymPy's
+`dmp_zz_wang_non_divisors` and `dmp_zz_wang_lead_coeffs` use the image
+content in the same two places. Separation from `c · scalar` is
+stricter than separation from `c` alone, and is a sufficient condition
+for the running division to be unambiguous, so it can reject a point
+the weaker test would have accepted; the response is another point.
 
 **Divide by the value, not by a prime.** Counting instead the
 multiplicity of some prime `q_m ∣ d_m` in `lc h_j` is wrong whenever
@@ -855,8 +996,8 @@ assignment is the truth.
 
 **The residual placement can be genuinely ambiguous, and the recovery
 is the ordinary one.** The `need_j` are forced but the residual is not.
-With `Λ = 8` and `lc h_1 = lc h_2 = 2` the `need_j` are both `1` and
-the residual is `8`, so `(2, 4)` and `(4, 2)` both satisfy every
+With `Λ = 8` and `lc h_1 = lc h_2 = 2` the `need_j` are both `2` and
+the residual is `2`, so `(4, 2)` and `(2, 4)` both satisfy every
 constraint above and at most one matches the truth. Putting the
 residual on `L_1` is a deterministic choice, not a derivation; a wrong
 choice shows up as a `.reconstruct` failure, and the response is the
@@ -949,8 +1090,10 @@ records.
 ### 6. Reconstruction and the modulus schedule
 
 The starting exponent `l` is chosen so that `p^l` exceeds twice a
-*heuristic* estimate of the shifted factors' coefficients: the one-norm
-of `shift i a s` times a small factor, not `coeffBound inp`. On a
+*heuristic* estimate of the shifted factors' coefficients: an upper
+bound on the one-norm of `shift i a s`, the sum over the terms
+`c · ∏ x_j^{e_j}` of `s` of `|c| · ∏ (1 + |a_j|)^{e_j}`, which needs no
+shift, times a small factor, not `coeffBound inp`. On a
 `.reconstruct` failure `liftWith` doubles the exponent and re-derives
 the witness, up to `cfg.doublings` times, which is hex-mv-hensel's own
 escalation and needs nothing from this library except the budget.
@@ -1096,7 +1239,7 @@ structure Partial (f : MvPoly n Int cmp) where
 | failure | what it means | who acts |
 |---|---|---|
 | `.zero` | a complete factorization of `0` was requested | caller: the zero decomposition is available from `factor?` |
-| `.point` | no admissible point within `cfg.pointFuel`, with the last rejection recorded when there was one | caller: raise the fuel or the shell bound, and read `last` to learn which admissibility condition was failing |
+| `.point` | no admissible point within `cfg.pointFuel` shell points and `cfg.primePoints` prime-coordinate points, with the last rejection recorded when there was one | caller: raise the fuel or the shell bound, and read `last` to learn which admissibility condition was failing |
 | `.lift` | hex-mv-hensel refused in a way the retry policy does not handle, `.arity` and `.witnessDegree` in particular | producer bug in this library; these are the constructors a correct caller cannot trigger |
 | `.recombine` | groupings up to `cfg.recombLevels` were exhausted | caller: raise the level budget, or accept the decomposition found |
 | `.irreducible` | a decomposition was found but no `IrredCert` for the named factor was produced within budget | caller: enable the Kronecker route, or accept the decomposition |
@@ -1107,9 +1250,9 @@ assignment that cannot be built is a property of the point, it is
 already admissibility condition 3, and it is already
 `PointReject.leadingSplit`. A second constructor for it would be
 unreachable, and the aggregate that a caller actually wants is
-"`cfg.pointFuel` points tried, the last one rejected for this reason",
+"this many points tried, the last one rejected for this reason",
 which is what `.point` carries. `last` is an `Option` because
-`pointFuel = 0` and an empty shell both give up without having rejected
+a zero budget for both kinds of point gives up without having rejected
 anything.
 
 **Every failure carries the decomposition found so far.** `Partial`
@@ -1258,6 +1401,7 @@ structure Config where
   pointFuel    : Nat
   pointScouts  : Nat
   pointShell   : Nat
+  primePoints  : Nat
   primeFuel    : Nat
   doublings    : Nat
   recombLevels : Nat
@@ -1269,6 +1413,7 @@ def Config.default : Config := {
   pointFuel := 256
   pointScouts := 4
   pointShell := 8
+  primePoints := 32
   primeFuel := 16
   doublings := 6
   recombLevels := 3
@@ -1374,8 +1519,9 @@ pieces in the decomposition of `lcIn i cmp' f`.
 | structural reductions | monomial gcd fold, scalar content fold | `O(v · t)` machine operations |
 | `sqfDecomp` | hex-mv-gcd, Yun with content recursion | `O(v · M)` multivariate gcds |
 | one point test | one evaluation and one `ZPoly` gcd | `O(t · v)` coefficient operations plus one univariate gcd |
-| point search | shells until admissible, then scouting | `≤ pointFuel` point tests |
-| univariate factorization | `ZPoly.factorize` at degree `d₁` | one call per admissible point, so up to `pointScouts` of them |
+| point search | shells until admissible, then scouting, then prime coordinates if no shell point is admissible or every shell image has two or more factors | `≤ pointFuel + primePoints` point tests |
+| prime points after a failed lift | `scoutPrimes` | `≤ min primePoints 4` point tests per failed first lift |
+| univariate factorization | `ZPoly.factorize` at degree `d₁` | one call per point whose image keeps its degree and is squarefree, so at most `pointFuel + primePoints` of them, plus up to six before the lift when the best shell image splits and four per failed first lift |
 | leading-coefficient decomposition | recursive entry at arity `n`, hoisted out of the point loop | one factorization in `v - 1` variables per main variable |
 | distribution | gcd-stripping non-divisor test, then division by the evaluated factors | `O(w²)` integer gcds plus `O(r · w)` exact divisions, and no integer factorization |
 | one lift attempt | hex-mv-hensel `liftWith` | `O(∏_{j ≠ i} (d_j + 1))` univariate solves per doubling |
@@ -1596,9 +1742,11 @@ Families, chosen to isolate the costs the complexity table separates:
   assignment.
 - **Factor count**, `r` from 2 to 8 at fixed degrees, which drives the
   recombination search.
-- **Recombination stress**, inputs whose image splits into many more
-  pieces than `f` does, so that the measured cost is lifts per accepted
-  factor.
+- **Recombination stress**, inputs whose image at every shell point
+  splits into more pieces than `f` does. The rungs run with
+  `primePoints := 0`, so the measured cost is lifts per accepted factor.
+  One rung at the default configuration measures the prime-coordinate
+  phase, which finds a point with exactly as many images as factors.
 - **Point difficulty**, inputs whose small points mostly drop the
   degree or give non-squarefree images, measuring the point search
   rather than the lift.
@@ -1614,12 +1762,16 @@ Families, chosen to isolate the costs the complexity table separates:
 - **Sparse targets**, sparse `f` with dense lift intermediates. This
   records the known gap while no sparse route is specified; it does not
   claim to isolate a route.
+- **Repeated factors**, products `∏ f_j^{m_j}` of dense factors in 2 to 4
+  variables: `f²g`, `f³`, and `f·g²·h³`. Every other family is
+  squarefree, so its squarefree decomposition does only coprime gcds;
+  here the gcds that find a repeated factor are not coprime.
 
-**Performance target.** On the **dense EEZ** bench target, this library
+**Performance target.** On the **dense EEZ** and **repeated factors** bench targets, this library
 solves every rung that FLINT's `fmpz_mpoly_factor` solves under the
-declared cap and stays within a stated constant of it there. That is the
-ratio [hex-mv-hensel](../../HexMvHensel/SPEC/hex-mv-hensel.md) defers to
-this library, on the one family where the two implementations are doing
+declared cap and takes at most 25 times FLINT's time on each such rung.
+That is the ratio [hex-mv-hensel](../../HexMvHensel/SPEC/hex-mv-hensel.md) defers to
+this library, on the two families where the two implementations are doing
 the same work. On every other family FLINT is recorded for orientation
 only: its sparse Hensel lifting and Zippel interpolation have no
 counterpart here while hex-mv-hensel specifies only the dense diophantine
@@ -1652,23 +1804,37 @@ theorem checkIrred_irreducible (h : checkIrred g c = true)
     (ho : ∀ F ∈ obligations g c, Irreducible (eZ F)) :
     Irreducible (e g)
 
+/-- A factorization into nonconstant irreducibles up to an integer
+content, stated in Mathlib's terms. -/
+def IsFactorization (P : MvPolynomial (Fin n) ℤ) (c : ℤ)
+    (fs : List (MvPolynomial (Fin n) ℤ × Nat)) : Prop :=
+  P ≠ 0 ∧
+    P = C c * (fs.map fun x => x.1 ^ x.2).prod ∧
+    (∀ x ∈ fs, Irreducible x.1 ∧ 0 < x.1.totalDegree ∧ 0 < x.2) ∧
+    fs.Pairwise fun x y => ¬ Associated x.1 y.1
+
+/-- `D.factors` mapped through `e`, with multiplicities. -/
+def factorList (D : Decomp n cmp) : List (MvPolynomial (Fin n) ℤ × Nat)
+
 /-- The transported factorization statement. It takes the same
 obligation hypothesis `checkComplete_sound` does, because
 `checkComplete` does not establish it. -/
 theorem factorization_spec (h : checkComplete f K = true)
     (ho : ∀ e ∈ K.decomp.factors.zip K.certs,
-            ∀ F ∈ obligations e.1.factor e.2, Irreducible (eZ F)) : …
-    -- e f = C K.decomp.content * ∏ (e factor) ^ multiplicity,
-    -- with every factor irreducible and pairwise non-associated
+            ∀ F ∈ obligations e.1.factor e.2, Irreducible (eZ F)) :
+    IsFactorization (e f) K.decomp.content (factorList K.decomp)
 
 /-- The form a caller normally wants: provenance discharges the
 obligations through `obligations_irred`, so there is nothing left to
 supply. -/
 theorem factorization_spec_of_complete
-    (h : completeWith cfg f = .ok (K, r)) : …
+    (h : completeWith cfg f = .ok (K, r)) :
+    IsFactorization (e f) K.raw.decomp.content (factorList K.raw.decomp)
 
-theorem factorization_unique : …
-    -- against UniqueFactorizationMonoid (MvPolynomial (Fin n) ℤ)
+/-- Against `UniqueFactorizationMonoid (MvPolynomial (Fin n) ℤ)`. -/
+theorem factorization_unique (h : IsFactorization P c fs)
+    (h' : IsFactorization P c' fs') :
+    Associated c c' ∧ ∀ x ∈ fs, ∃ y ∈ fs', Associated x.1 y.1 ∧ x.2 = y.2
 
 theorem checkSplit_not_irreducible (h : checkSplit g S = true) :
     ¬ Irreducible (e g)
@@ -1834,8 +2000,8 @@ that:
   result shapes and introduction names remain compatible.
 
 The generic expression arm consumes the batch session, sealed atom table,
-`MvPoly` value, and interpretation proof supplied by `hex-reflect` and
-`hex-reflect-theory`. It does not add `HexMvFactorTheory/Reify.lean` or any
+`MvPoly` value, and interpretation proof supplied by `hex-reflect`.
+It does not add `HexMvFactorTheory/Reify.lean` or any
 other local expression parser. Its regression tests specify the supported
 `Sym.Arith` view and atom-order contract through that shared dependency.
 
@@ -1927,7 +2093,7 @@ HexMvFactor/
   Decomp.lean     -- Factor, Decomp, checkDecomp, soundness, structural reductions
   IrredData.lean  -- IrredCert, Split, Complete, and Verdict shared data
   Irred.lean      -- checkIrred, obligations, checkSplit, Complete replay, soundness
-  Point.lean      -- Config, probe, Probe, PointReject, the shell enumeration
+  Point.lean      -- Config, probe, Probe, PointReject, the shell and prime-coordinate enumerations
   Leading.lean    -- lc factorization, distribute?, the rescaling to V3 and V4
   Input.lean      -- building MvHensel.Input, prime selection, the modulus schedule
   Eez.lean        -- the per-squarefree driver, retries, recombination, normalization
@@ -1938,6 +2104,7 @@ HexMvFactorTheory/
   Correspondence.lean -- transport of checkDecomp and checkIrred
   Irreducible.lean    -- obligation discharge, irreducibility, the Decidable instance
   Unique.lean         -- uniqueness against UniqueFactorizationMonoid
+  Tests.lean          -- decision, producer-discharge, and soundness-boundary tests
   FactoredExpr.lean   -- certified result for an atom-reified ring expression
   FactorTactic.lean   -- MvPoly, MvPolynomial, and expression tactic extension
   FactorTacticTests.lean -- syntax, dispatch, soundness-boundary, and replay tests
@@ -1953,10 +2120,10 @@ HexMvFactorTheory.lean
     done_through: 1
     status: active
   HexMvFactorTheory:
-    deps: [HexMvFactor, HexMvHenselTheory, HexMvGcdTheory, HexMvPolyTheory, HexBerlekampZassenhausTheory, HexPolyZTheory, HexReflectTheory]
+    deps: [HexMvFactor, HexMvHenselTheory, HexMvPolyTheory, HexBerlekampZassenhausTheory, HexPolyZTheory, HexReflect]
     mathlib: true
-    done_through: 0
-    status: planned
+    done_through: 1
+    status: active
 ```
 
 `HexMvHensel` supplies the lift, `Irred`, and the failure vocabulary.
@@ -1973,8 +2140,10 @@ through `DensePoly`.
 
 The computational dependency chain through `HexModular`, `HexPolyZGcd`,
 `HexMvGcd`, and `HexMvHensel` is active and registered in `libraries.yml`.
-The theory companion remains planned: it starts only after the
-Mathlib-facing bridge libraries in its dependency list are available.
+The theory companion is registered as active. Its correspondence,
+obligation discharge, uniqueness, decision and tactic files are in place;
+the tactic surface (`FactoredExpr.lean`, `FactorTactic.lean`) depends on
+`HexReflect` for the expression arm's reification session.
 
 `HexIntFactor` is deliberately absent; "The two claims" gives the
 reason and "Open questions" records the flag that would add it.

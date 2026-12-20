@@ -1,0 +1,5 @@
+cpu 1
+ 02:41:26 up 1 day,  7:36,  8 users,  load average: 62.09, 70.42, 85.00
+Model name:                              AMD EPYC 9R14
+ 03:14:48 up 1 day,  8:09,  8 users,  load average: 34.80, 45.83, 52.69
+ 03:16:33 up 1 day,  8:11,  8 users,  load average: 35.06, 41.91, 50.49

@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexRCF.RealCoefficients
+public import HexRealCoefficients.Basic
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public meta import Lean.Elab.Command
@@ -86,7 +86,7 @@ theorem aliasedWitness (a : ℝ) (identity : a = supplied) :
     ∃ x : ℝ, x < supplied + 1 ∧ x = a ∧ x^2 < 5 := by rcf
 
 run_meta do
-  let original : Q(Prop) := q(∃ x : ℝ, x < supplied + 1 ∧ x = supplied)
+  let original : Q(Prop) := q(∃ x : ℝ, x < supplied + 1 ∧ x = supplied ∧ x ^ 2 < 5)
   let arguments := original.getAppArgs
   let target := mkAppN original.getAppFn
     (arguments.set! 1 (.mdata {} arguments[1]!))
@@ -107,6 +107,8 @@ run_meta do
     let dependencies ← Hex.RCF.ProofEvidence.projectDependencies #[name]
     unless dependencies.contains ``suppliedRegistration do
       throwError "registered witness bypassed the caller's containment evidence"
+    if dependencies.contains ``PolynomialBuild.check_sound then
+      throwError "registered witness unexpectedly entered polynomial root search"
   for (suffix, target) in #[
       (`metadataOuterWitness, Expr.mdata {} original),
       (`metadataBodyWitness, mkAppN original.getAppFn (arguments.set! 1
@@ -236,6 +238,17 @@ run_elab do
   refuses (Finite.check prepared.source
     { certificate with prepared := { prepared with registry := stale } })
   refuses (Finite.check { prepared.source with original := q(True) } certificate)
+  -- The divisor inventory is recovered from the original sentence: a source
+  -- and certificate that both drop a guard are refused.
+  let omitted := { prepared.source with divisors := #[] }
+  refuses (Finite.check omitted { certificate with prepared :=
+      { prepared with source := omitted, guards := #[], guardBounds := #[] } })
+    (some "rcf: finite certificate source differs from the original divisor inventory")
+  let cancelled := { prepared.source with
+    original := q(∀ x : ℝ, x ^ 2 + 1 / supplied + 0 / 0 > 0) }
+  refuses (Finite.check cancelled { certificate with prepared :=
+      { prepared with source := cancelled } })
+    (some "rcf: finite certificate source differs from the original divisor inventory")
   refuses (Finite.check prepared.source { certificate with proof := q(True.intro) })
   let swapped := prepared.coefficients.map fun evidence =>
     { evidence with source := q(uncertain) }
@@ -469,7 +482,7 @@ run_elab do
     let _ ← Finite.check prepared.source (← Finite.build prepared)
     attr.add ``squareRegistration stx .global
     let names ← Hex.RCF.handlerNames
-    let some exactIndex := names.idxOf? ``RealCoefficients.Tactic.handle |
+    let some exactIndex := names.idxOf? ``RealCoefficients.CommonTactic.dispatch |
       throwError "missing exact algebraic handler"
     let some suppliedIndex := names.idxOf? ``RealCoefficients.Tactic.supplied |
       throwError "missing supplied-bound handler"

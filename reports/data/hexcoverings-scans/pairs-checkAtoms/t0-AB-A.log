@@ -1,0 +1,34 @@
+Hex.Coverings.Bench.checkAtoms    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=a3c393f-dirty, 2026-12-17T01:49:44Z, host=shared-build-host
+  param  per-call    repeats  C
+     16    5.540 ms  ×2^4     C=21224.215 [trial 1/4] †
+     32   22.464 ms  ×2^2     C=21269.749 [trial 1/4]
+     64   83.799 ms  ×2^0     C=20194.555 [trial 1/4]
+    128  323.692 ms  ×2^0     C=20015.256 [trial 1/4]
+    256    1.280 s   ×2^0     C=19560.101 [trial 1/4]
+     16    5.465 ms  ×2^4     C=21224.215 [trial 2/4] †
+     32   22.022 ms  ×2^2     C=21269.749 [trial 2/4]
+     64   83.529 ms  ×2^0     C=20194.555 [trial 2/4]
+    128  331.280 ms  ×2^0     C=20015.256 [trial 2/4]
+    256    1.258 s   ×2^0     C=19560.101 [trial 2/4]
+     16    5.402 ms  ×2^4     C=21224.215 [trial 3/4] †
+     32   20.891 ms  ×2^2     C=21269.749 [trial 3/4]
+     64   81.905 ms  ×2^0     C=20194.555 [trial 3/4]
+    128  327.598 ms  ×2^0     C=20015.256 [trial 3/4]
+    256    1.291 s   ×2^0     C=19560.101 [trial 3/4]
+     16    5.398 ms  ×2^4     C=21224.215 [trial 4/4] †
+     32   21.539 ms  ×2^2     C=21269.749 [trial 4/4]
+     64   81.122 ms  ×2^0     C=20194.555 [trial 4/4]
+    128  328.262 ms  ×2^0     C=20015.256 [trial 4/4]
+    256    1.284 s   ×2^0     C=19560.101 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=19560.101, cMax=21269.749, β=-0.038)
+  per-spawn floor (harness self-measurement): 39.815 ms
+  peak RSS: 81_316 kB..386_468 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       16  4/4       5.433 ms    5.398 ms    5.540 ms  2.625%
+       32  4/4      21.780 ms   20.891 ms   22.464 ms  7.222%
+       64  4/4      82.717 ms   81.122 ms   83.799 ms  3.236%
+      128  4/4     327.930 ms  323.692 ms  331.280 ms  2.314%
+      256  4/4       1.282 s     1.258 s     1.291 s   2.626%
+exported to /var/tmp/w22e-scan-bench-atoms/t0-AB-A.jsonl

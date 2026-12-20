@@ -1,0 +1,6 @@
+{
+  "path": "HexPoly/Euclid/Content.lean",
+  "baseline_blob": "9d7237c33b7ac4c2160219a474414f9594c75a88",
+  "current_blob": "c71109246ceb18b7cd050b6034ecc9c8af3e7685",
+  "reason": "Proof-only: a private lemma now cites `trimTrailingZerosList_cons` instead of `rfl` after the definition of `trimTrailingZerosList` changed shape. No definition or compiled code changes."
+}

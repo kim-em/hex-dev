@@ -1,0 +1,6 @@
+D=16 bits=2^28 kron-wide stopAt=2 ticks=2 result=stop ms=0.383281 maxGapMs=0.305901
+D=16 bits=2^28 packed stopAt=2 ticks=2 result=stop ms=0.185060 maxGapMs=0.150850
+D=16 bits=2^28 kron-wide stopAt=1000000 ticks=354 result=true ms=18950.492057 maxGapMs=1036.804857
+D=16 bits=2^28 packed stopAt=1000000 ticks=6328 result=true ms=25.043504 maxGapMs=0.200731
+D=64 bits=2^20 kron-wide stopAt=50 ticks=1 result=false ms=0.600782 maxGapMs=0.007980
+D=64 bits=2^20 packed stopAt=50 ticks=50 result=stop ms=2.903081 maxGapMs=2.731320

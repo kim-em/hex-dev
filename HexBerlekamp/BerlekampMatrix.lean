@@ -869,6 +869,29 @@ theorem isFixedSpaceKernelPolynomial_iff_dvd_linearPow_sub_self
       rw [hw_mod] at hmod_eq
       exact hmod_eq
 
+/-- Ticked twin of `berlekampColumnPolys`, running `tick` before each column,
+each row of the column's product and each elimination step of its reduction. -/
+def berlekampColumnPolysM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (f : FpPoly p) (hmonic : DensePoly.Monic f)
+    (frobX : FpPoly p) : Nat → FpPoly p → Array (FpPoly p) → m (Array (FpPoly p))
+  | 0, _, acc => pure acc
+  | k + 1, current, acc => do
+      tick
+      let prod ← DensePoly.mulM tick current frobX
+      let next ← DensePoly.modByMonicM tick prod f hmonic
+      berlekampColumnPolysM tick f hmonic frobX k next (acc.push current)
+
+/-- With the trivial tick in `Id`, `berlekampColumnPolysM` is `berlekampColumnPolys`. -/
+theorem berlekampColumnPolysM_id (f : FpPoly p) (hmonic : DensePoly.Monic f)
+    (frobX : FpPoly p) (k : Nat) (current : FpPoly p) (acc : Array (FpPoly p)) :
+    Id.run (berlekampColumnPolysM (pure ()) f hmonic frobX k current acc) =
+      berlekampColumnPolys f hmonic frobX k current acc := by
+  induction k generalizing current acc with
+  | zero => rfl
+  | succ k ih =>
+      simp only [berlekampColumnPolysM, berlekampColumnPolys, Id.run_bind]
+      rw [← DensePoly.mulM_id, FpPoly.modByMonic, ← DensePoly.modByMonicM_id, ← ih]
+
 end Berlekamp
 
 end Hex

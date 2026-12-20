@@ -6,7 +6,7 @@ Authors: Kim Morrison
 
 import VersoManual
 import HexRealFormulaTheory
-import HexRCF.RealFormula
+import HexRealCoefficients.RealFormula
 import Mathlib.Tactic.NormNum
 
 open Verso.Genre Manual
@@ -92,9 +92,11 @@ biconditional expansion duplicates its quantifiers.
 
 Selected local hypotheses become explicit antecedents. Other hypotheses do
 not become hidden assumptions. `Config.reference` supplies the source syntax
-for declines. The ring configuration bounds expressions, exponents,
-coefficients, terms and proof reconstruction; `formulaNodes` bounds expanded
-formula size. Provider conditions and decline reasons remain structured.
+for declines. The ring configuration bounds coefficient sizes and terms;
+`formulaNodes` is an uninterruptible-evaluation guard on the formula's size
+after biconditional expansion, which the compiled passes of its consumers
+traverse without polling. Walks of the source poll `Core.checkSystem` at every
+node, so `maxHeartbeats` bounds them. Provider conditions and decline reasons remain structured.
 
 An expression such as `sin x`, `1/x` or `x^k` for symbolic `k` is rejected.
 It cannot become an independent quantified variable. Opaque real values may
@@ -127,15 +129,15 @@ def specialized : QF 2 :=
   inequality.map (MvPoly.subst fun i =>
   if i == 0 then MvPoly.C 1 else MvPoly.X 1)
 
-open Hex.RCF.RealFormula in
+open Hex.VirtualSubst.RCF in
 #guard residue? .existsReal inequality == none
-open Hex.RCF.RealFormula in
+open Hex.VirtualSubst.RCF in
 #guard residue? .existsReal specialized ==
   some (.existsReal (.atom
     ⟨DensePoly.ofCoeffs #[(-3 : Int), 2, 1], .le⟩))
 ```
 
-{name}`Hex.RCF.RealFormula.residue_correct` proves the correspondence at
+{name}`Hex.VirtualSubst.RCF.residue_correct` proves the correspondence at
 every original parameter valuation. RCF's certificate API then applies to
 the returned sentence. A cubic or higher-degree univariate residue is
 eligible; a symbolic coefficient such as `a*x` is not.

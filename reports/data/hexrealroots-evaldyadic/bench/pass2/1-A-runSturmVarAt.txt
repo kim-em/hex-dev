@@ -1,0 +1,13 @@
+Hex.RealRootsBench.runSturmVarAt    expected complexity: n ^ 2    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=00b5cd9, 2026-12-17T21:22:29Z, host=redacted
+  param  per-call    repeats  C
+     24  251.978 µs  ×2^8     C=437.463 †
+     32  454.960 µs  ×2^7     C=444.297
+     48    1.018 ms  ×2^6     C=441.693
+     64    2.070 ms  ×2^5     C=505.491
+     96    5.074 ms  ×2^4     C=550.614
+    128    9.556 ms  ×2^3     C=583.243
+  verdict: inconclusive (cMin=441.693, cMax=583.243, β=+0.218, looks slower than declared by ~n^0.218)
+  per-spawn floor (harness self-measurement): 38.574 ms
+  peak RSS: 72_436 kB..74_304 kB (across 6 ok row(s))
+exported to bench/1-A-runSturmVarAt.json

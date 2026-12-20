@@ -127,7 +127,7 @@ synthetic tests supply no computational performance pass or phase promotion.
 
 If the host-local capture directory is cleaned, restore the archived
 `capture/*.gz` contents at the exact recorded path
-`/home/kim/.codex/tasks/hex-10575/sturm-regression-acceptance/capture`, including
+`~/.codex/tasks/hex-10575/sturm-regression-acceptance/capture`, including
 `context.json`, `decision.json`, the source manifests and raw outputs. Keep the
 original persistent host-state directory and all reservation markers intact.
 Restoring capture data does not create a new allowance, and copying an archived

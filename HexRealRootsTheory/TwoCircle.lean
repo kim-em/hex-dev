@@ -24,15 +24,17 @@ import all HexRealRoots.Var
 import all HexRealRoots.Mobius
 import all HexRealRoots.Prec
 import all HexRealRoots.IsolateDescartes
+import all HexRealRoots.Isolate
 
 public section
 
 /-!
-# The Descartes engine never falls back (the two-circle termination theorem)
+# The Descartes engine succeeds on nonzero squarefree input (the two-circle termination theorem)
 
 This module proves `isolateDescartes?_isSome`: the *Descartes* isolation engine
-alone returns `some` on every nonzero square-free input, so the runtime never
-needs the Sturm fallback.
+alone returns `some` on every nonzero square-free input. The driver
+`ZPoly.isolateRealRoots?` is that engine, so its completeness
+`isolateRealRoots?_isSome` follows here.
 
 ## What the two-circle theorem actually says
 
@@ -184,12 +186,7 @@ private theorem node_candidate (hdeg : 1 ≤ p.natDegree)
     (hC : dispatchC p lo hi hlt = true) :
     (Hex.sturmVarAt (Hex.ZPoly.sturmChain p) lo : Int)
       - Hex.sturmVarAt (Hex.ZPoly.sturmChain p) hi = 1 := by
-  have hp0 : p ≠ 0 := by
-    intro hh; rw [hh] at hdeg; simp only [Hex.DensePoly.degree?_zero_getD] at hdeg; omega
-  have hP0 : toPolyℝ p ≠ 0 := fun h => hp0 (toPolyℝ_eq_zero_iff.mp h)
-  have hab : Dyadic.toReal lo < Dyadic.toReal hi := toReal_lt_toReal_iff.mpr hlt
   set M := mobiusPoly (p.natDegree) (Dyadic.toReal lo) (Dyadic.toReal hi) (toPolyℝ p) with hM
-  have hMne : M ≠ 0 := mobiusPoly_ne_zero_of_ne (ne_of_lt hab) hP0
   have hV : Hex.descartesVar (Hex.mobiusTransform p ⟨lo, hi, hlt⟩) = Polynomial.signVariations M :=
     descartesVar_mobiusTransform p ⟨lo, hi, hlt⟩ hdeg
   have hcnt := descartes_node_count hdeg hp hlt
@@ -202,7 +199,7 @@ private theorem node_candidate (hdeg : 1 ≤ p.natDegree)
     have hroot : (toPolyℝ p).IsRoot (Dyadic.toReal hi) := (bZero_iff hi).mp hbz
     rw [hcnt, hcp, ite_eq_left hroot]; norm_num
   · have hSV1 : Polynomial.signVariations M = 1 := by rw [← hV]; simpa using hV1
-    have hcp := Polynomial.countP_pos_eq_one_of_signVariations_eq_one hMne hSV1
+    have hcp := Polynomial.countP_pos_eq_one_of_signVariations_eq_one hSV1
     have hbzf : (Hex.dyadicSign (p.evalDyadic hi) == 0) = false := by simpa using hbz
     have hnroot : ¬ (toPolyℝ p).IsRoot (Dyadic.toReal hi) := fun hr => by
       rw [(bZero_iff hi).mpr hr] at hbzf; exact absurd hbzf (by decide)
@@ -348,16 +345,11 @@ theorem bisect_refute_double (hdeg : 1 ≤ p.natDegree)
     (hV1 : Hex.descartesVar (Hex.mobiusTransform p ⟨lo, hi, hlt⟩) = 1)
     (hbz : (Hex.dyadicSign (p.evalDyadic hi) == 0) = true) :
     False := by
-  have hp0 : p ≠ 0 := by
-    intro hh; rw [hh] at hdeg; simp only [Hex.DensePoly.degree?_zero_getD] at hdeg; omega
-  have hP0 : toPolyℝ p ≠ 0 := fun h => hp0 (toPolyℝ_eq_zero_iff.mp h)
-  have hab : Dyadic.toReal lo < Dyadic.toReal hi := toReal_lt_toReal_iff.mpr hlt
   set M := mobiusPoly (p.natDegree) (Dyadic.toReal lo) (Dyadic.toReal hi) (toPolyℝ p) with hM
-  have hMne : M ≠ 0 := mobiusPoly_ne_zero_of_ne (ne_of_lt hab) hP0
   have hV : Hex.descartesVar (Hex.mobiusTransform p ⟨lo, hi, hlt⟩) = Polynomial.signVariations M :=
     descartesVar_mobiusTransform p ⟨lo, hi, hlt⟩ hdeg
   have hSV1 : Polynomial.signVariations M = 1 := by rw [← hV]; exact hV1
-  have hcp := Polynomial.countP_pos_eq_one_of_signVariations_eq_one hMne hSV1
+  have hcp := Polynomial.countP_pos_eq_one_of_signVariations_eq_one hSV1
   have hroot : (toPolyℝ p).IsRoot (Dyadic.toReal hi) := (bZero_iff hi).mp hbz
   have hcnt := descartes_node_count hdeg hp hlt
   rw [← hM] at hcnt
@@ -610,8 +602,7 @@ private theorem isolateDescartes?_isSome_of_degree_zero (hd : p.degree? = some 0
 
 /-- **The Descartes engine succeeds on nonzero square-free input.**
 For nonzero `p` passing the executable `SquareFreeRat` test,
-`ZPoly.isolateDescartes? p ≠ none`, so the runtime never falls back to the Sturm
-engine.
+`ZPoly.isolateDescartes? p ≠ none`.
 
 Positive degree is the real content (`isolateDescartes?_isSome_of_degree_pos`,
 the two-circle termination argument); a nonzero constant certifies through the
@@ -625,6 +616,14 @@ theorem isolateDescartes?_isSome (p : Hex.ZPoly) (hp0 : p ≠ 0)
     · exact isolateDescartes?_isSome_of_degree_zero hd
     · exact isolateDescartes?_isSome_of_degree_pos
         (by simp [Hex.DensePoly.natDegree_eq_degree?_getD, hd]) hp
+
+/-- **The top-level driver succeeds on nonzero squarefree input.**
+`ZPoly.isolateRealRoots?` is the Descartes engine, so this is
+`isolateDescartes?_isSome`. -/
+theorem isolateRealRoots?_isSome (p : Hex.ZPoly) (hp0 : p ≠ 0)
+    (hp : Hex.ZPoly.SquareFreeRat p) : (Hex.ZPoly.isolateRealRoots? p).isSome := by
+  unfold Hex.ZPoly.isolateRealRoots?
+  exact isolateDescartes?_isSome p hp0 hp
 
 end
 

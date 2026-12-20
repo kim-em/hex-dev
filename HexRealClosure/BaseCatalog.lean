@@ -9,6 +9,21 @@ public import HexRealClosure.BasePolynomial
 
 public section
 
+/-!
+# Catalog of real prefixes and reconstruction of serialized base values
+
+`Catalog` is an immutable list of installed `RealPrefix` entries, keyed by their constant paths
+and always containing the rational prefix; `Catalog.insert` rejects an already installed path and
+`Catalog.lookup` resolves a path exactly. `Catalog.read` rebuilds a `PackedContext` from a
+`Signature` by looking up its real prefix and extending by the declared number of infinitesimals.
+`Catalog.readElement` and `Catalog.readPolynomial` then decode a `PackedElement` or
+`PackedPolynomial` in that context, checking its binding first.
+
+The lookup lemmas (`lookup_insert`, `lookup_of_insert`, `lookup_insert_other`) describe
+insertion, and `Catalog.read_write` and `Catalog.readPolynomial_write` prove roundtrips for any
+value whose real prefix is installed.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 namespace PackedContext

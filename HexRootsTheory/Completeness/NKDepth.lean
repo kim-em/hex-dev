@@ -120,7 +120,8 @@ theorem witness_of_simple {p : Hex.ZPoly} {s : Hex.DyadicSquare}
     dsimp [f] at hcoeff
     rw [coeff_toPolyℂ] at hcoeff
     apply Hex.DensePoly.coeff_last_ne_zero_of_pos_size p (by omega)
-    exact_mod_cast hcoeff
+    simp only [zero_apply, Int.cast_eq_zero] at hcoeff
+    exact hcoeff
   have hzmem : z ∈ f.roots := (mem_roots hf).2 hz
   obtain ⟨roots, hroots⟩ := Multiset.exists_cons_of_mem hzmem
   have hrootsEq : f.roots = z ::ₘ roots := hroots

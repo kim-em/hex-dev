@@ -521,6 +521,163 @@ private theorem coeffStage_final (p : ZPoly) (z : GaussDyadic) (k : Nat) :
   -- empty (`Nat` subtraction gives `0`), a no-op.
   (List.range n).foldl (init := a₀) (Taylor.pass n z)
 
+/-! # Integer-scaled Taylor shift
+
+`taylorInt` is the runtime implementation of `taylor`. With `z = m·2^{−e}` for a
+Gaussian integer `m`, the polynomial `P(Y) = 2^{e·N} p(Y/2^e)` (where `N = n − 1`)
+has integer coefficients `aⱼ·2^{e(N−j)}`, and `P(m + 2^e X) = 2^{e·N} p(z + X)`.
+The same synthetic-division passes therefore run over Gaussian integers: entry
+`j` of the integer array always equals `2^{e(N−j)}` times entry `j` of the
+Gaussian-dyadic array. The scale is removed once at the end. -/
+
+namespace Taylor
+
+/-- The least `e ≥ 0` with `d·2^e` an integer. -/
+@[expose] def dyadicExp : Dyadic → Nat
+  | .zero => 0
+  | .ofOdd _ k _ => k.toNat
+
+/-- `d·2^e` as an integer, exact whenever `dyadicExp d ≤ e`. -/
+@[expose] def scaleInt (d : Dyadic) (e : Nat) : Int :=
+  match d with
+  | .zero => 0
+  | .ofOdd n k _ => n <<< ((e : Int) - k).toNat
+
+theorem ofIntWithPrec_scaleInt (d : Dyadic) (e : Nat) (h : dyadicExp d ≤ e) :
+    Dyadic.ofIntWithPrec (scaleInt d e) e = d := by
+  cases d with
+  | zero => rfl
+  | ofOdd n k hn =>
+      simp only [dyadicExp] at h
+      simp only [scaleInt]
+      have key := Dyadic.ofIntWithPrec_shiftLeft_add (x := n) (i := k)
+        (n := ((e : Int) - k).toNat)
+      rw [show k + ((((e : Int) - k).toNat : Nat) : Int) = e by omega] at key
+      rw [key, ← Dyadic.ofOdd_eq_ofIntWithPrec]
+
+/-- Pair of integers read at a scale `2^{−s}` as a Gaussian dyadic. -/
+@[expose] def unscale (s : Nat) (v : Int × Int) : GaussDyadic :=
+  (Dyadic.ofIntWithPrec v.1 s, Dyadic.ofIntWithPrec v.2 s)
+
+/-- Scaled initial array: entry `i` is `aᵢ·2^{e(n−1−i)}`. -/
+@[expose] def intInit (p : ZPoly) (e : Nat) : Array (Int × Int) :=
+  ((List.range p.size).map fun i => (p.coeff i <<< (e * (p.size - 1 - i)), (0 : Int))).toArray
+
+/-- One synthetic-division pass over the scaled Gaussian-integer array. -/
+@[expose] def intPass (n : Nat) (m : Int × Int)
+    (a : Array (Int × Int)) (k : Nat) : Array (Int × Int) :=
+  (List.range ((n - 1) - k)).foldl (init := a) fun a jr =>
+    let j := n - 2 - jr
+    let x := a.getD j (0, 0)
+    let y := a.getD (j + 1) (0, 0)
+    a.setIfInBounds j (x.1 + (m.1 * y.1 - m.2 * y.2), x.2 + (m.1 * y.2 + m.2 * y.1))
+
+/-- Remove the per-index scale `2^{e(n−1−k)}`. -/
+@[expose] def unscaleAll (n e : Nat) (a : Array (Int × Int)) : Array GaussDyadic :=
+  a.mapIdx fun k v => unscale (e * (n - 1 - k)) v
+
+theorem unscaleAll_init (p : ZPoly) (e : Nat) :
+    unscaleAll p.size e (intInit p e) = init p := by
+  apply Array.ext
+  · simp [unscaleAll, intInit, init]
+  · intro i h₁ h₂
+    simp only [unscaleAll, intInit, init, Array.getElem_mapIdx, List.getElem_toArray,
+      List.getElem_map, List.getElem_range, unscale, GaussDyadic.ofInt]
+    have h := Dyadic.ofIntWithPrec_shiftLeft_add (x := p.coeff i) (i := 0)
+      (n := e * (p.size - 1 - i))
+    simp only [Int.zero_add] at h
+    rw [h]
+    rfl
+
+private theorem getD_unscaleAll (n e : Nat) (a : Array (Int × Int)) (j : Nat) :
+    (unscaleAll n e a).getD j (0, 0) = unscale (e * (n - 1 - j)) (a.getD j (0, 0)) := by
+  simp only [unscaleAll, Array.getD_eq_getD_getElem?, Array.getElem?_mapIdx]
+  cases a[j]? <;> simp [unscale]
+
+private theorem unscaleAll_set (n e : Nat) (a : Array (Int × Int)) (j : Nat)
+    (v : Int × Int) :
+    unscaleAll n e (a.setIfInBounds j v) =
+      (unscaleAll n e a).setIfInBounds j (unscale (e * (n - 1 - j)) v) := by
+  apply Array.ext
+  · simp [unscaleAll]
+  · intro i h₁ h₂
+    simp only [unscaleAll, Array.getElem_mapIdx]
+    rw [Array.getElem_setIfInBounds, Array.getElem_setIfInBounds]
+    · split
+      · subst j; rfl
+      · rw [Array.getElem_mapIdx]
+    · simpa [unscaleAll] using h₂
+
+private theorem unscale_step (s e : Nat) (m x y : Int × Int) :
+    unscale (s + e) (x.1 + (m.1 * y.1 - m.2 * y.2), x.2 + (m.1 * y.2 + m.2 * y.1)) =
+      GaussDyadic.add (unscale (s + e) x)
+        (GaussDyadic.mul (unscale e m) (unscale s y)) := by
+  simp only [unscale, GaussDyadic.add, GaussDyadic.mul, Prod.mk.injEq]
+  constructor <;>
+  · rw [← Dyadic.toRat_inj]
+    simp only [Dyadic.toRat_add, Dyadic.toRat_sub, Dyadic.toRat_mul,
+      Dyadic.toRat_ofIntWithPrec_eq_mul_two_pow, Rat.intCast_add, Rat.intCast_sub, Rat.intCast_mul]
+    have h2 : (2 : Rat) ^ (-((s + e : Nat) : Int)) = 2 ^ (-(e : Int)) * 2 ^ (-(s : Int)) := by
+      rw [← Rat.zpow_add (by decide)]
+      congr 1
+      omega
+    rw [h2]
+    grind
+
+theorem unscaleAll_pass (n e : Nat) (m : Int × Int) (a : Array (Int × Int)) (k : Nat) :
+    unscaleAll n e (intPass n m a k) = pass n (unscale e m) (unscaleAll n e a) k := by
+  unfold intPass pass
+  generalize hl : List.range ((n - 1) - k) = l
+  have hmem : ∀ jr ∈ l, jr < n - 1 := by
+    intro jr h
+    rw [← hl, List.mem_range] at h
+    omega
+  clear hl
+  induction l generalizing a with
+  | nil => rfl
+  | cons jr l ih =>
+      simp only [List.foldl_cons]
+      rw [ih _ (fun x hx => hmem x (List.mem_cons_of_mem _ hx))]
+      congr 1
+      have hjr := hmem jr List.mem_cons_self
+      rw [unscaleAll_set, getD_unscaleAll, getD_unscaleAll]
+      congr 1
+      have hs : e * (n - 1 - (n - 2 - jr)) = e * (n - 1 - (n - 2 - jr + 1)) + e := by
+        have : n - 1 - (n - 2 - jr) = (n - 1 - (n - 2 - jr + 1)) + 1 := by omega
+        rw [this, Nat.mul_add, Nat.mul_one]
+      rw [hs, unscale_step]
+
+end Taylor
+
+/-- Runtime implementation of `taylor` over scaled Gaussian integers. -/
+@[expose] def taylorInt (p : ZPoly) (z : GaussDyadic) : Array GaussDyadic :=
+  let n := p.size
+  let e := Nat.max (Taylor.dyadicExp z.1) (Taylor.dyadicExp z.2)
+  let m := (Taylor.scaleInt z.1 e, Taylor.scaleInt z.2 e)
+  Taylor.unscaleAll n e ((List.range n).foldl (init := Taylor.intInit p e) (Taylor.intPass n m))
+
+theorem taylorInt_eq (p : ZPoly) (z : GaussDyadic) : taylorInt p z = taylor p z := by
+  unfold taylorInt taylor
+  dsimp only
+  generalize he : Nat.max (Taylor.dyadicExp z.1) (Taylor.dyadicExp z.2) = e
+  have hz : Taylor.unscale e (Taylor.scaleInt z.1 e, Taylor.scaleInt z.2 e) = z := by
+    simp only [Taylor.unscale]
+    rw [Taylor.ofIntWithPrec_scaleInt _ _ (he ▸ Nat.le_max_left _ _),
+      Taylor.ofIntWithPrec_scaleInt _ _ (he ▸ Nat.le_max_right _ _)]
+  rw [← Taylor.unscaleAll_init p e]
+  generalize Taylor.intInit p e = a
+  generalize List.range p.size = l
+  induction l generalizing a with
+  | nil => rfl
+  | cons k l ih =>
+      simp only [List.foldl_cons]
+      rw [ih, Taylor.unscaleAll_pass, hz]
+
+/-- Compiled code computes `taylor` over scaled Gaussian integers. -/
+@[csimp] theorem taylor_eq_taylorInt : @taylor = @taylorInt := by
+  funext p z
+  exact (taylorInt_eq p z).symm
+
 set_option genInjectivity false in
 /-- Exact Taylor coefficients indexed by the polynomial and centre they
     represent. The equality is proof-only; compiled values contain just the

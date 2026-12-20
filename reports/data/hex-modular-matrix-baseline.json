@@ -20,7 +20,7 @@
   "runs": [
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench",
         "run",
         "Hex.ModularMatrixBench.runFlintOverhead",
         "--export-file",
@@ -145,7 +145,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench",
         "compare",
         "Hex.ModularMatrixBench.runModularStructuredN16B8",
         "Hex.ModularMatrixBench.runBareissStructuredN16B8",
@@ -452,7 +452,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench",
         "compare",
         "Hex.ModularMatrixBench.runFlintStructuredN24B8",
         "Hex.ModularMatrixBench.runBareissStructuredN24B8",
@@ -759,7 +759,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench",
         "compare",
         "Hex.ModularMatrixBench.runModularStructuredN32B8",
         "Hex.ModularMatrixBench.runBareissStructuredN32B8",
@@ -1066,7 +1066,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench",
         "compare",
         "Hex.ModularMatrixBench.runFlintStructuredN48B8",
         "Hex.ModularMatrixBench.runBareissStructuredN48B8",
@@ -1373,7 +1373,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench",
         "compare",
         "Hex.ModularMatrixBench.runModularStructuredN64B8",
         "Hex.ModularMatrixBench.runBareissStructuredN64B8",
@@ -1680,7 +1680,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench",
         "compare",
         "Hex.ModularMatrixBench.runFlintStructuredN96B8",
         "Hex.ModularMatrixBench.runBareissStructuredN96B8",
@@ -1987,7 +1987,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench",
         "compare",
         "Hex.ModularMatrixBench.runModularStructuredN128B8",
         "Hex.ModularMatrixBench.runBareissStructuredN128B8",
@@ -2294,7 +2294,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench",
         "compare",
         "Hex.ModularMatrixBench.runFlintStructuredN192B8",
         "Hex.ModularMatrixBench.runBareissStructuredN192B8",
@@ -2601,7 +2601,7 @@
     },
     {
       "command": [
-        "/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench",
+        "~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench",
         "compare",
         "Hex.ModularMatrixBench.runModularStructuredN256B8",
         "Hex.ModularMatrixBench.runBareissStructuredN256B8",
@@ -2612,7 +2612,7 @@
       "exit_code": 0,
       "wall_seconds": 200.32668692898005,
       "load": "314.28 336.21 300.04 268/10890 327491",
-      "log": "env: lean=4.34.0-rc2, os=linux, arch=x86_64, commit=f566403-dirty, 2026-09-12T21:15:17Z, host=chungus2\nHex.ModularMatrixBench.runModularStructuredN256B8    [fixed] repeats=5\n  repeat 0  20.899 s\n  repeat 1  16.555 s\n  repeat 2  15.914 s\n  repeat 3  12.166 s\n  repeat 4  12.820 s\n  median: 15.914 s    min: 12.166 s    max: 20.899 s\n  hash: all repeats agree\n  observed hash: 0x445f5aac7d555b2a\n  peak RSS: 222_528 kB..255_612 kB (across 5 ok repeat(s))\n\nHex.ModularMatrixBench.runBareissStructuredN256B8    [fixed] repeats=5\n  repeat 0  \u2014  [error: child exited with code 255; stderr: could not execute external process '/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)']\n  repeat 1  \u2014  [error: child exited with code 255; stderr: could not execute external process '/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)']\n  repeat 2  \u2014  [error: child exited with code 255; stderr: could not execute external process '/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)']\n  repeat 3  \u2014  [error: child exited with code 255; stderr: could not execute external process '/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)']\n  repeat 4  \u2014  [error: child exited with code 255; stderr: could not execute external process '/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)']\n  median: \u2014 (no successful repeats)\n  hash: all repeats agree\n\nHex.ModularMatrixBench.runFlintStructuredN256B8    [fixed] repeats=5\n  repeat 0  \u2014  [error: child exited with code 255; stderr: could not execute external process '/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)']\n  repeat 1  \u2014  [error: child exited with code 255; stderr: could not execute external process '/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)']\n  repeat 2  \u2014  [error: child exited with code 255; stderr: could not execute external process '/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)']\n  repeat 3  \u2014  [error: child exited with code 255; stderr: could not execute external process '/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)']\n  repeat 4  \u2014  [error: child exited with code 255; stderr: could not execute external process '/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)']\n  median: \u2014 (no successful repeats)\n  hash: all repeats agree\n\nrelative median (baseline = Hex.ModularMatrixBench.runModularStructuredN256B8, the first CLI argument):\n  Hex.ModularMatrixBench.runModularStructuredN256B8: 1.000\u00d7 (15.914 s)\n  Hex.ModularMatrixBench.runBareissStructuredN256B8: \u2014 (no successful repeats)\n  Hex.ModularMatrixBench.runFlintStructuredN256B8: \u2014 (no successful repeats)\nagreement: all functions agree on output\nexported to /tmp/modmat-flint-cdj8bsj3/9.json\n",
+      "log": "env: lean=4.34.0-rc2, os=linux, arch=x86_64, commit=f566403-dirty, 2026-09-12T21:15:17Z, host=chungus2\nHex.ModularMatrixBench.runModularStructuredN256B8    [fixed] repeats=5\n  repeat 0  20.899 s\n  repeat 1  16.555 s\n  repeat 2  15.914 s\n  repeat 3  12.166 s\n  repeat 4  12.820 s\n  median: 15.914 s    min: 12.166 s    max: 20.899 s\n  hash: all repeats agree\n  observed hash: 0x445f5aac7d555b2a\n  peak RSS: 222_528 kB..255_612 kB (across 5 ok repeat(s))\n\nHex.ModularMatrixBench.runBareissStructuredN256B8    [fixed] repeats=5\n  repeat 0  \u2014  [error: child exited with code 255; stderr: could not execute external process '~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)']\n  repeat 1  \u2014  [error: child exited with code 255; stderr: could not execute external process '~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)']\n  repeat 2  \u2014  [error: child exited with code 255; stderr: could not execute external process '~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)']\n  repeat 3  \u2014  [error: child exited with code 255; stderr: could not execute external process '~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)']\n  repeat 4  \u2014  [error: child exited with code 255; stderr: could not execute external process '~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)']\n  median: \u2014 (no successful repeats)\n  hash: all repeats agree\n\nHex.ModularMatrixBench.runFlintStructuredN256B8    [fixed] repeats=5\n  repeat 0  \u2014  [error: child exited with code 255; stderr: could not execute external process '~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)']\n  repeat 1  \u2014  [error: child exited with code 255; stderr: could not execute external process '~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)']\n  repeat 2  \u2014  [error: child exited with code 255; stderr: could not execute external process '~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)']\n  repeat 3  \u2014  [error: child exited with code 255; stderr: could not execute external process '~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)']\n  repeat 4  \u2014  [error: child exited with code 255; stderr: could not execute external process '~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)']\n  median: \u2014 (no successful repeats)\n  hash: all repeats agree\n\nrelative median (baseline = Hex.ModularMatrixBench.runModularStructuredN256B8, the first CLI argument):\n  Hex.ModularMatrixBench.runModularStructuredN256B8: 1.000\u00d7 (15.914 s)\n  Hex.ModularMatrixBench.runBareissStructuredN256B8: \u2014 (no successful repeats)\n  Hex.ModularMatrixBench.runFlintStructuredN256B8: \u2014 (no successful repeats)\nagreement: all functions agree on output\nexported to /tmp/modmat-flint-cdj8bsj3/9.json\n",
       "export": {
         "results": [
           {
@@ -2714,7 +2714,7 @@
                 "repeat_index": 0,
                 "peak_rss_kb": null,
                 "inner_repeats": 0,
-                "error": "child exited with code 255; stderr: could not execute external process '/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)'",
+                "error": "child exited with code 255; stderr: could not execute external process '~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)'",
                 "alloc_bytes": null
               },
               {
@@ -2724,7 +2724,7 @@
                 "repeat_index": 1,
                 "peak_rss_kb": null,
                 "inner_repeats": 0,
-                "error": "child exited with code 255; stderr: could not execute external process '/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)'",
+                "error": "child exited with code 255; stderr: could not execute external process '~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)'",
                 "alloc_bytes": null
               },
               {
@@ -2734,7 +2734,7 @@
                 "repeat_index": 2,
                 "peak_rss_kb": null,
                 "inner_repeats": 0,
-                "error": "child exited with code 255; stderr: could not execute external process '/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)'",
+                "error": "child exited with code 255; stderr: could not execute external process '~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)'",
                 "alloc_bytes": null
               },
               {
@@ -2744,7 +2744,7 @@
                 "repeat_index": 3,
                 "peak_rss_kb": null,
                 "inner_repeats": 0,
-                "error": "child exited with code 255; stderr: could not execute external process '/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)'",
+                "error": "child exited with code 255; stderr: could not execute external process '~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)'",
                 "alloc_bytes": null
               },
               {
@@ -2754,7 +2754,7 @@
                 "repeat_index": 4,
                 "peak_rss_kb": null,
                 "inner_repeats": 0,
-                "error": "child exited with code 255; stderr: could not execute external process '/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)'",
+                "error": "child exited with code 255; stderr: could not execute external process '~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)'",
                 "alloc_bytes": null
               }
             ],
@@ -2804,7 +2804,7 @@
                 "repeat_index": 0,
                 "peak_rss_kb": null,
                 "inner_repeats": 0,
-                "error": "child exited with code 255; stderr: could not execute external process '/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)'",
+                "error": "child exited with code 255; stderr: could not execute external process '~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)'",
                 "alloc_bytes": null
               },
               {
@@ -2814,7 +2814,7 @@
                 "repeat_index": 1,
                 "peak_rss_kb": null,
                 "inner_repeats": 0,
-                "error": "child exited with code 255; stderr: could not execute external process '/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)'",
+                "error": "child exited with code 255; stderr: could not execute external process '~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)'",
                 "alloc_bytes": null
               },
               {
@@ -2824,7 +2824,7 @@
                 "repeat_index": 2,
                 "peak_rss_kb": null,
                 "inner_repeats": 0,
-                "error": "child exited with code 255; stderr: could not execute external process '/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)'",
+                "error": "child exited with code 255; stderr: could not execute external process '~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)'",
                 "alloc_bytes": null
               },
               {
@@ -2834,7 +2834,7 @@
                 "repeat_index": 3,
                 "peak_rss_kb": null,
                 "inner_repeats": 0,
-                "error": "child exited with code 255; stderr: could not execute external process '/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)'",
+                "error": "child exited with code 255; stderr: could not execute external process '~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)'",
                 "alloc_bytes": null
               },
               {
@@ -2844,7 +2844,7 @@
                 "repeat_index": 4,
                 "peak_rss_kb": null,
                 "inner_repeats": 0,
-                "error": "child exited with code 255; stderr: could not execute external process '/home/kim/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)'",
+                "error": "child exited with code 255; stderr: could not execute external process '~/worktrees/hex-dev/hex-dev-issue-10219/.lake/build/bin/hexmodularmatrix_bench (deleted)'",
                 "alloc_bytes": null
               }
             ],

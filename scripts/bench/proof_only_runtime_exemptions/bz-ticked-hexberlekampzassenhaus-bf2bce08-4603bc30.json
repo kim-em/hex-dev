@@ -1,0 +1,6 @@
+{
+  "path": "HexBerlekampZassenhaus.lean",
+  "baseline_blob": "bf2bce08795dad33c959c6d1641ad2d7786a2533",
+  "current_blob": "4603bc30927ef704b388144d4fe6bea89938724f",
+  "reason": "Adds `public import HexBerlekampZassenhaus.Ticked` to the umbrella. The new definitions are outside the measured service's factorization call graph: hexbz_factor_service still dispatches to the pure ZPoly.factorize, and no definition it reaches is edited, so the compiled code the hex-factor sweep times is unchanged. The import adds only the new module's standard generated initializer to service startup."
+}

@@ -5,14 +5,14 @@ library for Lean 4. The aim is fast executable code, fully verified, built
 with spec-driven development.
 
 `hex-determinantal-ideal-theory` is the theory companion for
-[`hex-determinantal-ideal`](https://github.com/leanprover/hex-determinantal-ideal).
+[`hex-determinantal-ideal`](https://github.com/kim-em/hex-dev/tree/main/HexDeterminantalIdeal).
 It identifies the executable minors with `Matrix.det` of a `submatrix`,
 states the rank-versus-minors theorem for `Matrix.rank` under an arbitrary
 ring homomorphism into a field, reads the rank-drop locus of a polynomial
 matrix as `MvPolynomial.zeroLocus` of the determinantal ideal, and proves
 that `Ideal.span` of the minors is unchanged by invertible row and column
 operations. It depends on
-[`hex-determinantal-ideal`](https://github.com/leanprover/hex-determinantal-ideal),
+[`hex-determinantal-ideal`](https://github.com/kim-em/hex-dev/tree/main/HexDeterminantalIdeal),
 [`hex-determinant-theory`](https://github.com/leanprover/hex-determinant-theory),
 [`hex-row-reduce-theory`](https://github.com/leanprover/hex-row-reduce-theory),
 [`hex-mv-poly-theory`](https://github.com/leanprover/hex-mv-poly-theory),
@@ -20,14 +20,9 @@ and Mathlib.
 
 # Quickstart
 
-Add to your `lakefile.toml`:
-
-```toml
-[[require]]
-name = "hex-determinantal-ideal-theory"
-git = "https://github.com/leanprover/hex-determinantal-ideal-theory.git"
-rev = "main"
-```
+`hex-determinantal-ideal-theory` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexDeterminantalIdealTheory`.
 
 ```lean
 import HexDeterminantalIdealTheory
@@ -123,7 +118,7 @@ the Fitting-ideal theorem, which this library does not prove and Mathlib does
 not contain.
 
 The executable minors and the Mathlib-free proof of the rank theorem live in
-[`hex-determinantal-ideal`](https://github.com/leanprover/hex-determinantal-ideal).
+[`hex-determinantal-ideal`](https://github.com/kim-em/hex-dev/tree/main/HexDeterminantalIdeal).
 
 # Reference manual
 
@@ -133,6 +128,6 @@ The hex reference manual covers this library and its computational base at
 # Contributing
 
 Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
-monorepo, not in this published mirror. Contributions are welcome as pull
-requests to the `SPEC/` directory: describe the behaviour you want, and
-leave the implementation to the maintainer.
+monorepo. Contributions are welcome as pull requests to the `SPEC/` directory:
+describe the behaviour you want, and leave the implementation to the
+maintainer.

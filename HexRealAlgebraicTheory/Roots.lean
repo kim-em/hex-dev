@@ -36,10 +36,7 @@ namespace Hex.RealAlgebraicPoly
 /-- Retaining a root preserves its exact value and multiplicity. -/
 theorem realRoot?_sound (r : RootCount) (s : RealRootCount) (h : realRoot? r = some s) :
     s.root.toAlgebraic = r.root.exact ∧ s.multiplicity = r.multiplicity := by
-  change (RealAlgebraicNumber.ofRoot? r.root).bind (fun a =>
-    some (RealRootCount.mk a r.multiplicity r.multiplicity_pos)) = some s at h
-  rw [RealAlgebraicNumber.ofRoot?_eq] at h
-  simp only [Option.bind_eq_some_iff, Option.some.injEq] at h
+  rw [realRoot?_eq, RealAlgebraicNumber.ofRoot?_eq, Option.map_eq_some_iff] at h
   obtain ⟨a, ha, rfl⟩ := h
   exact ⟨((RealAlgebraicNumber.ofAlgebraic?_eq_some _ _).mp ha).symm, rfl⟩
 
@@ -51,8 +48,9 @@ theorem realRoot?_complete (r : RootCount) (x : ℝ) (h : r.root.toComplex = (x 
     rfl
   let a := RealAlgebraicNumber.ofAlgebraic r.root.exact hr
   refine ⟨⟨a, r.multiplicity, r.multiplicity_pos⟩, ?_, ?_⟩
-  · simp only [realRoot?, RealAlgebraicNumber.ofRoot?_eq, RealAlgebraicNumber.ofAlgebraic?,
-      dite_eq_left hr]
+  · rw [realRoot?_eq, RealAlgebraicNumber.ofRoot?_eq,
+      (RealAlgebraicNumber.ofAlgebraic?_eq_some _ a).mpr
+        (RealAlgebraicNumber.toAlgebraic_ofAlgebraic _ _).symm]
     rfl
   · change r.root.exact.toComplex.re = x
     rw [AlgebraicRoot.exact_toComplex, h]
@@ -87,6 +85,22 @@ theorem roots_all_iff (f : RealAlgebraicPoly) :
   rw [toPolynomial_eq_zero, ← AlgebraicPoly.roots_all_iff]
   unfold roots
   cases f.toAlgebraic.roots <;> simp [realRoots]
+
+/-- An array with a nonzero entry gives a polynomial with finitely many real roots. -/
+theorem ofArray_roots_finite (cs : Array RealAlgebraicNumber) (h : cs.all (· == 0) = false) :
+    ((ofArray cs).roots.finite?).isSome = true := by
+  obtain ⟨i, hi, hne⟩ : ∃ (i : Nat) (hi : i < cs.size), ¬ (cs[i] == 0) = true := by
+    simpa [Array.all_eq_false] using h
+  have hc : cs[i] ≠ 0 := fun e => hne ((RealAlgebraicNumber.beq_iff _ _).mpr e)
+  have hp : (ofArray cs).toPolynomial ≠ 0 := by
+    intro h0
+    have hcoeff := coeff_ofArray cs i
+    rw [h0, Polynomial.coeff_zero, Array.getD_eq_getD_getElem?, Array.getElem?_eq_getElem hi,
+      Option.getD_some] at hcoeff
+    exact hc (RealAlgebraicNumber.toReal_injective (by simpa using hcoeff.symm))
+  cases hr : (ofArray cs).roots with
+  | all => exact absurd ((roots_all_iff _).mp hr) hp
+  | finite rs => rfl
 
 /-- The real comparison sort puts all retained roots in nondecreasing order. -/
 theorem realRoots_sorted (roots : RootSet) :
@@ -124,6 +138,9 @@ theorem roots_sorted (f : RealAlgebraicPoly) :
     (realRoots_noDuplicates f.toAlgebraic.roots (AlgebraicPoly.roots_noDuplicates _))).imp
       (fun h => lt_of_le_of_ne h.1 h.2)
 
+/-- In a list with pairwise distinct complex values, looking up an entry's
+value finds that entry's multiplicity. Distinctness is what makes the first
+match the entry itself. -/
 private theorem findMultiplicity_mem (entries : List RootCount)
     (hn : entries.Pairwise (fun a b => a.root.toComplex ≠ b.root.toComplex))
     (r : RootCount) (hr : r ∈ entries) :
@@ -161,9 +178,8 @@ theorem roots_multiplicity (f : RealAlgebraicPoly) (s : RealRootCount)
       ← AlgebraicRoot.exact_toComplex, ← hv, ← RealAlgebraicNumber.ofReal_toReal]
     exact (Polynomial.eq_rootMultiplicity_map Complex.ofReal_injective s.root.toReal).symm
 
-/-- The representation carries a positive multiplicity for every finite root. -/
-theorem roots_positive (f : RealAlgebraicPoly) (s : RealRootCount)
-    (_hs : s ∈ f.roots.toArray) : 0 < s.multiplicity := s.multiplicity_pos
+/-- Every root count carries a positive multiplicity, by the structure invariant. -/
+theorem roots_positive (s : RealRootCount) : 0 < s.multiplicity := s.multiplicity_pos
 
 /-- The complete root-driver contract: the zero polynomial has universal roots;
 every real zero is represented; executable membership agrees with evaluation;
@@ -181,6 +197,6 @@ theorem roots_spec (f : RealAlgebraicPoly) :
   · intro a
     exact (RealRootSet.contains_iff f.roots a).trans (contains_roots_iff f a.toReal)
   · intro s hs
-    exact ⟨roots_multiplicity f s hs, roots_positive f s hs⟩
+    exact ⟨roots_multiplicity f s hs, roots_positive s⟩
 
 end Hex.RealAlgebraicPoly

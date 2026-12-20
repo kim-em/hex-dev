@@ -1,0 +1,23 @@
+label	stack	mode	k	exit	result	wall_s max_rss_kB
+base	8M	simp	100000	0	k=100000 simp=199997	0.12 48672
+base	8M	comb2	100000	0	k=100000 comb2=200001	0.05 36888
+base	8M	comb35	100000	0	k=100000 comb35=200067	0.04 50720
+base	8M	simp	300000	134	Stack overflow detected. Aborting.	0.95 119308
+base	8M	comb2	300000	134	Stack overflow detected. Aborting.	0.59 86524
+base	8M	comb35	300000	134	Stack overflow detected. Aborting.	0.67 107040
+base	8M	simp	1000000	134	Stack overflow detected. Aborting.	1.59 352832
+base	8M	comb2	1000000	134	Stack overflow detected. Aborting.	0.63 252460
+base	8M	comb35	1000000	134	Stack overflow detected. Aborting.	1.01 313908
+base	default	simp	20000000	0	k=20000000 simp=39999997	26.05 7536840
+base	default	simp	30000000	134	Stack overflow detected. Aborting.	30.18 10931044
+fix	8M	simp	100000	0	k=100000 simp=199997	0.15 48172
+fix	8M	comb2	100000	0	k=100000 comb2=200001	0.03 37848
+fix	8M	comb35	100000	0	k=100000 comb35=200067	0.05 46064
+fix	8M	simp	300000	0	k=300000 simp=599997	0.46 121820
+fix	8M	comb2	300000	0	k=300000 comb2=600001	0.08 93212
+fix	8M	comb35	300000	0	k=300000 comb35=600067	0.18 99356
+fix	8M	simp	1000000	0	k=1000000 simp=1999997	1.51 384060
+fix	8M	comb2	1000000	0	k=1000000 comb2=2000001	0.28 291844
+fix	8M	comb35	1000000	0	k=1000000 comb35=2000067	0.58 306200
+fix	default	simp	20000000	0	k=20000000 simp=39999997	35.18 7523916
+fix	default	simp	30000000	0	k=30000000 simp=59999997	62.76 11282064

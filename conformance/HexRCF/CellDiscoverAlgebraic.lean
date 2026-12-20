@@ -3,13 +3,9 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-module
-
-public import HexRCF.RealCoefficients.CellDiscover
-public import HexRCF.RealCoefficients.CompleteReplay
-public import HexRCF.CellReplay.Algebraic.Schema
-
-public section
+import HexRealCoefficients.CellDiscover
+import HexRealCoefficients.CompleteReplay
+import HexRCF.CellReplay.Algebraic.Schema
 namespace Hex.RCF.RealCoefficients.CellDiscoverAlgebraic
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.RealFormula
 open Hex.RCF.RealCoefficients Hex.RCF.SelectedRootTests

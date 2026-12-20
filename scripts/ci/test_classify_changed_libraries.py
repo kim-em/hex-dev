@@ -95,7 +95,9 @@ class ClassifyChangedLibrariesTests(unittest.TestCase):
                 with tempfile.TemporaryDirectory() as directory:
                     output = Path(directory) / "output"
                     write_github_output(output, result)
-                    self.assertEqual(output.read_text(), "library_filter=\nmanual_only=true\n")
+                    self.assertEqual(
+                        output.read_text(), "library_filter=\noracle_filter=\nmanual_only=true\n"
+                    )
 
     def test_manual_does_not_widen_mixed_change(self) -> None:
         for paths in (
@@ -119,10 +121,58 @@ class ClassifyChangedLibrariesTests(unittest.TestCase):
         self.assertFalse(result.manual_only)
         self.assertTrue(result.all_libraries)
 
-    def test_manual_does_not_skip_conway_spec_observation(self) -> None:
+    def test_conway_spec_is_documentation(self) -> None:
         result = self.classify("HexManual.lean", "HexConway/SPEC/hex-conway.md")
-        self.assertFalse(result.manual_only)
-        self.assertEqual(result.libraries, ("HexConway",))
+        self.assertTrue(result.manual_only)
+
+    def test_single_library_ci_script_selects_owner(self) -> None:
+        for path, owner in (
+            ("scripts/ci/check_groebner_matrix.py", "HexGroebner"),
+            ("scripts/ci/check_groebner_rows.sh", "HexGroebner"),
+            ("scripts/ci/check_ecpp_pari.py", "HexECPP"),
+            ("scripts/ci/check_primality_factor_replay.py", "HexPrimality"),
+            ("scripts/bench/groebner_cactus.py", "HexGroebner"),
+            ("scripts/bench/test_sign_det_joint.py", "HexSignDet"),
+        ):
+            with self.subTest(path=path):
+                result = self.classify(path)
+                self.assertFalse(result.all_libraries)
+                self.assertEqual(result.libraries, (owner,))
+
+    def test_shared_ci_and_bench_scripts_select_all(self) -> None:
+        for path in (
+            "scripts/ci/check_bench_records.py",
+            "scripts/ci/check_no_mathlib_rebuild.sh",
+            "scripts/ci/classify_changed_libraries.py",
+            "scripts/ci/test_check_bench_records.py",
+            "scripts/bench/neutral.py",
+            "scripts/bench/sweep_freshness.py",
+        ):
+            with self.subTest(path=path):
+                self.assertTrue(self.classify(path).all_libraries)
+
+    def test_oracle_filter_adds_downstream_dependents(self) -> None:
+        result = self.classify("HexGroebner/F4.lean")
+        self.assertEqual(result.library_filter, "HexGroebner")
+        oracle = result.oracle_filter.split()
+        self.assertIn("HexGroebner", oracle)
+        self.assertIn("HexGroebnerTheory", oracle)
+        self.assertNotIn("HexPoly", oracle)
+        upstream = self.classify("HexPoly/Basic.lean").oracle_filter.split()
+        self.assertIn("HexRoots", upstream)
+        self.assertIn("HexBerlekampZassenhaus", upstream)
+
+    def test_oracle_filter_follows_conformance_driver_imports(self) -> None:
+        # The HexSignDet common-field emitter imports HexRealAlgebraic, which
+        # HexSignDet itself does not depend on.
+        oracle = self.classify("HexRoots/Basic.lean").oracle_filter.split()
+        self.assertIn("HexSignDet", oracle)
+        # Top-level helpers count too: HexSparsePolyFixtures imports HexModArith.
+        oracle = self.classify("HexModArith/Basic.lean").oracle_filter.split()
+        self.assertIn("HexSparsePoly", oracle)
+
+    def test_full_suite_has_empty_oracle_filter(self) -> None:
+        self.assertEqual(self.classify("lakefile.lean").oracle_filter, "")
 
     def test_unclassified_path_widens_mixed_change(self) -> None:
         result = self.classify("HexRoots/Basic.lean", "scripts/libgraph.py")

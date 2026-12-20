@@ -4,19 +4,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-module
-
-public import HexMvGcd
-public import HexMvGcd.Families
-public import HexMvGcd.Matrix
-public import HexMvGcd.Comparators
-public import HexMvGcd.Profile
-public import HexMvPolyCorpus
-public import HexMvGcdFlint
-public import HexMvGcdSingular
-public import LeanBench
-
-public section
+import HexMvGcd
+import HexMvGcd.Families
+import HexMvGcd.Matrix
+import HexMvGcd.Comparators
+import HexMvGcd.Profile
+import HexMvGcd.MonicCase
+import HexMvPolyCorpus
+import HexMvGcdFlint
+import HexMvGcdSingular
+import LeanBench
 
 /-!
 Native benchmark registrations for `hex-mv-gcd`.
@@ -257,6 +254,20 @@ initialize sparse1 : IO.Ref SparseInput ← IO.mkRef (prepSparse 1)
 def runSparseFixed (_ : Unit) : IO UInt64 := do
   return runSparse (← sparse1.get)
 
+structure MonicInput where
+  left : MvPoly 13 Int Mono.lex
+  right : MvPoly 13 Int Mono.lex
+  deriving Nonempty
+
+initialize monicCase : IO.Ref MonicInput ←
+  IO.mkRef { left := MonicCase.left, right := MonicCase.right }
+
+/-- The public gcd of `MonicCase`, found by Zippel's constant-leading-coefficient
+attempt. -/
+def runMonicFixed (_ : Unit) : IO UInt64 := do
+  let input ← monicCase.get
+  return checksum (gcd input.left input.right)
+
 structure SwellInput where
   left : P2 Int
   right : P2 Int
@@ -475,6 +486,10 @@ setup_fixed_benchmark runSparseFixed where {
   expectedHash := some 0xb45fffc66bacdc5f
 }
 
+setup_fixed_benchmark runMonicFixed where {
+  expectedHash := some 0x8edba620e922ad48
+}
+
 /- The extended PRS has no useful asymptotic bound.  Degree and coefficient
 height jointly control swell, and the SPEC supplies neither a tight wall model
 nor a published bound for this implementation.  The fixed registration therefore uses the
@@ -497,6 +512,51 @@ setup_fixed_benchmark runSquarefreeFixed where {
   expectedHash := some 0x5262547c4fa35a9e
 }
 
+/-! # Second public size
+
+The public operations on `prepPublic 6`, the second size of the shared public
+input: the same common factor with dense degree-6 cofactor boxes. -/
+
+initialize public6 : IO.Ref PublicInput ← IO.mkRef (prepPublic 6)
+
+def runContentIn6 (_ : Unit) : IO UInt64 := do return runContentIn (← public6.get)
+def runPrimPartIn6 (_ : Unit) : IO UInt64 := do return runPrimPartIn (← public6.get)
+def runGcd6 (_ : Unit) : IO UInt64 := do return runGcd (← public6.get)
+def runCofactors6 (_ : Unit) : IO UInt64 := do return runCofactors (← public6.get)
+def runIsCoprime6 (_ : Unit) : IO UInt64 := do return runIsCoprime (← public6.get)
+def runGcdList6 (_ : Unit) : IO UInt64 := do return runGcdList (← public6.get)
+def runLcm6 (_ : Unit) : IO UInt64 := do return runLcm (← public6.get)
+def runSqfDecomp6 (_ : Unit) : IO UInt64 := do return runSqfDecomp (← public6.get)
+def runRadical6 (_ : Unit) : IO UInt64 := do return runRadical (← public6.get)
+def runIsSquarefree6 (_ : Unit) : IO UInt64 := do return runIsSquarefree (← public6.get)
+
+def secondPublicConfig : LeanBench.FixedBenchmarkConfig :=
+  { repeats := 3, maxSecondsPerCall := 30.0, warmupFirstIter := true,
+    tags := #[scheduledHardwareTag] }
+
+setup_fixed_benchmark runContentIn6 where
+  { secondPublicConfig with expectedHash := some 0xd1f9ea943ea7ea73 }
+setup_fixed_benchmark runPrimPartIn6 where
+  { secondPublicConfig with expectedHash := some 0x6233ac39d7f52f17 }
+setup_fixed_benchmark runGcd6 where
+  { secondPublicConfig with expectedHash := some 0x1a55d7eea73bbb3 }
+setup_fixed_benchmark runCofactors6 where
+  { secondPublicConfig with expectedHash := some 0xf33df2d2fbb951f9 }
+setup_fixed_benchmark runIsCoprime6 where
+  { secondPublicConfig with expectedHash := some 0xd }
+setup_fixed_benchmark runGcdList6 where
+  { secondPublicConfig with expectedHash := some 0x1a55d7eea73bbb3 }
+setup_fixed_benchmark runLcm6 where
+  { secondPublicConfig with expectedHash := some 0x8f8c253b96d4dbfc }
+setup_fixed_benchmark runSqfDecomp6 where
+  { secondPublicConfig with expectedHash := some 0x24b577553788f8ae }
+setup_fixed_benchmark runRadical6 where
+  { secondPublicConfig with expectedHash := some 0x8f8c253b96d4dbfc }
+setup_fixed_benchmark runIsSquarefree6 where
+  { secondPublicConfig with expectedHash := some 0xd }
+/- The second size of the swell family, degree 3. -/
+setup_fixed_benchmark runSwell3 where
+  { secondPublicConfig with expectedHash := some 0x9fac850485b60c86 }
 /-! # FLINT comparator registrations
 
 The pair returns the same canonical sparse term list, so `compare` also checks
@@ -511,6 +571,83 @@ setup_fixed_benchmark Flint.runLeanCoprime2 where
 setup_fixed_benchmark Flint.runFlintCoprime2 where
   Flint.flintCompareConfig 0x227808efbc4a0df6
 
+/-! # Repeated factors against FLINT
+
+`gcd(p, ∂₀p)` for `p = ∏ f_j ^ m_j` with dense factors `f_j`, the first gcd
+of the squarefree decomposition and the one that is not coprime. Rungs are
+written as variables, per-factor degree and multiplicities. The Hex arm is
+`intGcd`, the integer gcd `intSqfDecomp` runs (equal to `gcd` by
+`intGcd_eq`); the FLINT arm is `fmpz_mpoly_gcd`. Both return the canonical
+term list. -/
+
+initialize repeated2e2m21 : IO.Ref (P2 Int × P2 Int) ←
+  IO.mkRef (let p := repeated 1 2 [2, 1]; (p, derivative 0 p))
+initialize repeated3e2m21 : IO.Ref (P3 Int × P3 Int) ←
+  IO.mkRef (let p := repeated 2 2 [2, 1]; (p, derivative 0 p))
+initialize repeated3e2m3 : IO.Ref (P3 Int × P3 Int) ←
+  IO.mkRef (let p := repeated 2 2 [3]; (p, derivative 0 p))
+initialize repeated3e1m123 : IO.Ref (P3 Int × P3 Int) ←
+  IO.mkRef (let p := repeated 2 1 [1, 2, 3]; (p, derivative 0 p))
+initialize repeated4e1m21 : IO.Ref (P 4 Int × P 4 Int) ←
+  IO.mkRef (let p := repeated 3 1 [2, 1]; (p, derivative 0 p))
+initialize repeated4e2m21 : IO.Ref (P 4 Int × P 4 Int) ←
+  IO.mkRef (let p := repeated 3 2 [2, 1]; (p, derivative 0 p))
+
+def hexRepeatedGcd {n : Nat} (input : P n Int × P n Int) : Flint.IntTerms :=
+  Flint.intTerms (MvPoly.intGcd input.1 input.2)
+
+def runRepeatedGcd2e2m21 (_ : Unit) : IO Flint.IntTerms := do
+  return hexRepeatedGcd (← repeated2e2m21.get)
+def runRepeatedGcd3e2m21 (_ : Unit) : IO Flint.IntTerms := do
+  return hexRepeatedGcd (← repeated3e2m21.get)
+def runRepeatedGcd3e2m3 (_ : Unit) : IO Flint.IntTerms := do
+  return hexRepeatedGcd (← repeated3e2m3.get)
+def runRepeatedGcd3e1m123 (_ : Unit) : IO Flint.IntTerms := do
+  return hexRepeatedGcd (← repeated3e1m123.get)
+def runRepeatedGcd4e1m21 (_ : Unit) : IO Flint.IntTerms := do
+  return hexRepeatedGcd (← repeated4e1m21.get)
+def runRepeatedGcd4e2m21 (_ : Unit) : IO Flint.IntTerms := do
+  return hexRepeatedGcd (← repeated4e2m21.get)
+
+def runFlintRepeatedGcd2e2m21 (_ : Unit) : IO Flint.IntTerms := do
+  Flint.intGcd (← repeated2e2m21.get)
+def runFlintRepeatedGcd3e2m21 (_ : Unit) : IO Flint.IntTerms := do
+  Flint.intGcd (← repeated3e2m21.get)
+def runFlintRepeatedGcd3e2m3 (_ : Unit) : IO Flint.IntTerms := do
+  Flint.intGcd (← repeated3e2m3.get)
+def runFlintRepeatedGcd3e1m123 (_ : Unit) : IO Flint.IntTerms := do
+  Flint.intGcd (← repeated3e1m123.get)
+def runFlintRepeatedGcd4e1m21 (_ : Unit) : IO Flint.IntTerms := do
+  Flint.intGcd (← repeated4e1m21.get)
+def runFlintRepeatedGcd4e2m21 (_ : Unit) : IO Flint.IntTerms := do
+  Flint.intGcd (← repeated4e2m21.get)
+
+/-- Scientific comparator rungs: run manually, with python-flint installed.
+Both arms warm the first iteration, as the hex-mv-factor comparator rungs do. -/
+def repeatedConfig (expectedHash : UInt64) : LeanBench.FixedBenchmarkConfig :=
+  { repeats := 5, maxSecondsPerCall := 60.0, minTotalSeconds := 0.2,
+    warmupFirstIter := true, expectedHash := some expectedHash,
+    tags := #[scheduledHardwareTag] }
+
+def flintRepeatedConfig (expectedHash : UInt64) : LeanBench.FixedBenchmarkConfig :=
+  { repeats := 5, maxSecondsPerCall := 12.0, minTotalSeconds := 0.2,
+    warmupFirstIter := true, expectedHash := some expectedHash,
+    tags := #[scheduledHardwareTag] }
+
+setup_fixed_benchmark runRepeatedGcd2e2m21 where repeatedConfig 0xf4fbc17f7b647c37
+setup_fixed_benchmark runRepeatedGcd3e2m21 where repeatedConfig 0x7f1bab94f043e452
+setup_fixed_benchmark runRepeatedGcd3e2m3 where repeatedConfig 0x3546111ac6a41bc1
+setup_fixed_benchmark runRepeatedGcd3e1m123 where repeatedConfig 0x48591e23a38bd0c8
+setup_fixed_benchmark runRepeatedGcd4e1m21 where repeatedConfig 0x05dc91df0772f60b
+setup_fixed_benchmark runRepeatedGcd4e2m21 where repeatedConfig 0x995b8cd911edfba5
+
+setup_fixed_benchmark runFlintRepeatedGcd2e2m21 where flintRepeatedConfig 0xf4fbc17f7b647c37
+setup_fixed_benchmark runFlintRepeatedGcd3e2m21 where flintRepeatedConfig 0x7f1bab94f043e452
+setup_fixed_benchmark runFlintRepeatedGcd3e2m3 where flintRepeatedConfig 0x3546111ac6a41bc1
+setup_fixed_benchmark runFlintRepeatedGcd3e1m123 where flintRepeatedConfig 0x48591e23a38bd0c8
+setup_fixed_benchmark runFlintRepeatedGcd4e1m21 where flintRepeatedConfig 0x05dc91df0772f60b
+setup_fixed_benchmark runFlintRepeatedGcd4e2m21 where flintRepeatedConfig 0x995b8cd911edfba5
+
 /- Singular runs in a separate persistent process and certifies the same
 coprime result over `Q[x,y]`.  Its empty overhead request calibrates the two
 process-framing layers without polynomial work. -/
@@ -519,9 +656,11 @@ setup_fixed_benchmark Singular.runOverhead where
 setup_fixed_benchmark Singular.runCoprime2 where
   Singular.config 0x227808efbc4a0df6
 
-/- With a three-term divisor and a dense quotient, exact division visits each
-quotient/divisor term pair and performs logarithmic support updates. -/
-setup_benchmark runCofactor n => n * n * Nat.log2 (n + 1)
+/- Heap division by the divisor's rows costs `O(t_q · t_g · log t_g)` monomial
+comparisons plus one read per dividend term. Here the quotient is a dense
+degree-`n` box of `(n + 1)²` terms and the divisor `x + y + 1` has three terms,
+so the heap holds at most two entries and the cost is quadratic in `n`. -/
+setup_benchmark runCofactor n => n * n
   with prep := prepCofactor
   where {
     paramSchedule := .custom #[16, 32, 64, 128]

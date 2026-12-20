@@ -1,0 +1,1507 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+module
+
+public meta import HexRCF.Tactic
+public meta import HexRealCoefficients.Reify
+public meta import HexRealCoefficients.AlgebraicBounds
+public meta import HexRealCoefficients.Relations
+public meta import HexRealCoefficients.PolynomialLiteral
+public import HexRealCoefficients.Registration
+public meta import Mathlib.Tactic.Linarith
+public meta import Mathlib.Tactic.NormNum.RealSqrt
+
+public meta section
+
+/-! Finite supplied-bound proof construction. This path uses containment only,
+not a partial order as a field instance. It makes no completeness claim. Search
+executes caller approximations; checking examines frozen bounds and ordinary
+proofs, and does not call approximation or root search. -/
+
+namespace Hex.RCF.RealCoefficients.Finite
+
+open Lean Meta Qq Hex.OrderedFn.Oracle
+
+initialize registerTraceClass `Hex.RCF.Finite
+
+/-- A frozen callback result and its checked identity/containment. Replay binds
+it to the exact declaration, subject, version and positive request. -/
+structure Observation where
+  declaration : Name
+  subject : Expr
+  version : Nat
+  request : Rat
+  bounds : Bounds
+  identity : Expr
+  containment : Expr
+  deriving BEq
+
+structure Enclosure where
+  source : Expr
+  bounds : Bounds
+  literal : Expr
+  proof : Expr
+  observations : Array Observation := #[]
+  deriving BEq
+
+structure Prepared where
+  source : Reify.Source
+  registry : Array (Name × Expr)
+  request : Rat
+  coefficients : Array Enclosure
+  /-- Frozen bounds for a default existential witness, matching the recomputed
+  named source. Universal and explicit-equality goals use `none`. A hand-built
+  default-witness preparation must supply this checked enclosure. -/
+  witness : Option Enclosure := none
+  /-- The second pass of `handle`: split coordinates, square-root enclosures
+  of registered non-algebraic radicands and the quadratic routing rule. The
+  first pass, with this `false`, is the method selection without them. -/
+  extended : Bool := false
+  guards : Array (Expr × Expr)
+  guardBounds : Array Enclosure
+
+/-- The proposed proof is ordinary Lean evidence. All source guard proofs are
+checked separately, even if the conclusion's proof does not use them. -/
+structure Certificate where
+  prepared : Prepared
+  proof : Expr
+
+private def ratExpr (q : Rat) : MetaM Expr :=
+  mkAppM ``mkRat #[mkIntLit q.num, mkNatLit q.den]
+
+private def boundsExpr (b : Bounds) : MetaM Expr := do
+  let lower ← ratExpr b.lower
+  let upper ← ratExpr b.upper
+  let ordered ← mkDecideProof (← mkAppM ``LE.le #[lower, upper])
+  mkAppM ``Bounds.mk #[lower, upper, ordered]
+
+private unsafe def evalBoundsUnsafe (e : Expr) : MetaM Bounds :=
+  evalExpr Bounds (mkConst ``Bounds) e
+
+@[implemented_by evalBoundsUnsafe]
+private opaque evalBounds (e : Expr) : MetaM Bounds
+
+private unsafe def evalNatUnsafe (e : Expr) : MetaM Nat :=
+  evalExpr Nat (mkConst ``Nat) e
+
+@[implemented_by evalNatUnsafe]
+private opaque evalNat (e : Expr) : MetaM Nat
+
+private def transaction (action : MetaM α) : MetaM α := do
+  let saved ← saveState
+  let (result, _) ← tryFinally' action fun result => do
+    match result with
+    | some _ => modify fun state => { state with
+        mctx := saved.meta.mctx, postponed := saved.meta.postponed,
+        zetaDeltaFVarIds := saved.meta.zetaDeltaFVarIds }
+    | none => saved.restore
+  return result
+
+/-- Check and close proof auxiliaries while retaining their transitive ordinary
+axiom dependencies. Disable the auxiliary cache: another proof of the same type
+must not validate this candidate. -/
+private def ordinary (proof : Expr) (expected : Expr) : MetaM Expr := do
+  let proof ← instantiateMVars proof
+  if proof.hasMVar then throwError "rcf: unresolved finite evidence"
+  unless ← withNewMCtxDepth (isDefEq (← inferType proof) expected) do
+    throwError "rcf: finite evidence proves the wrong proposition"
+  Hex.RCF.checkAxioms `Hex.RCF.RealCoefficients.Finite proof
+  if (← getEnv).hasUnsafe proof then throwError "rcf: unsafe finite evidence"
+  withOptions (fun opts => debug.skipKernelTC.set (Elab.async.set opts false) false) do
+    mkAuxTheorem expected proof (zetaDelta := true) (cache := false)
+
+/-- The larger of the two endpoints' combined numerator and denominator bits. Each endpoint
+of a product of two enclosures is a product of their endpoints, of at most the sum of
+their bits. -/
+private def endpointBits (bounds : Bounds) : Nat :=
+  let bits (q : Rat) := Nat.log2 q.num.natAbs + 1 + Nat.log2 q.den + 1
+  max (bits bounds.lower) (bits bounds.upper)
+
+/-- Decline an interval product or quotient whose endpoints could exceed
+`EvalGuard.maxEndpointBits`, before the native rational arithmetic runs. A quotient's
+corners are products with the divisor's endpoints inverted, of the same bits. -/
+private def guardProduct (x y : Bounds) : MetaM Unit :=
+  EvalGuard.bits (endpointBits x + endpointBits y) EvalGuard.maxEndpointBits
+
+private def checked (source : Expr) (bounds : Bounds) (proof : Expr)
+    (observations : Array Observation := #[]) (computed : Option Expr := none) :
+    MetaM Enclosure := do
+  -- Every enclosure is bounded before a later operation, or the kernel's check of its
+  -- endpoint identity, uses it.
+  EvalGuard.bits (endpointBits bounds) EvalGuard.maxEndpointBits
+  let literal ← boundsExpr bounds
+  let expected ← mkAppM ``Contains #[literal, source]
+  let actual := computed.getD literal
+  -- Native arithmetic proposes the endpoints; explicit equality reduction
+  -- checks them. Do not rely on elaborator definitional equality of fractions.
+  let identity ← mkDecideProof (← mkAppM ``Eq #[actual, literal])
+  let predicate ← withLocalDeclD `bounds (mkConst ``Bounds) fun b => do
+    mkLambdaFVars #[b] (← mkAppM ``Contains #[b, source])
+  let transported ← mkAppM ``Eq.mp
+    #[← mkAppM ``congrArg #[predicate, identity], proof]
+  return ⟨source, bounds, literal, ← ordinary transported expected, observations⟩
+
+private def runStrict (goal : MVarId) (code : Syntax) : MetaM (List MVarId) := do
+  instantiateMVarDeclMVars goal
+  let action : Elab.TermElabM (List MVarId) :=
+    Elab.Term.withSynthesize do
+      Elab.Tactic.run goal <| Elab.Tactic.withoutRecover
+        (Elab.Tactic.evalTactic code *> Elab.Tactic.pruneSolvedGoals)
+  action.run' {} {}
+
+private def rational (source : Expr) : MetaM Enclosure := do
+  let source : Q(ℝ) := source
+  let ⟨value, _, _, _⟩ ← Mathlib.Meta.NormNum.deriveRat source (_inst := q(inferInstance))
+  let bounds := Bounds.singleton value
+  let literal ← boundsExpr bounds
+  let expected ← mkAppM ``Contains #[literal, source]
+  let goal ← mkFreshExprMVar expected
+  let rest ← runStrict goal.mvarId!
+    (← `(tactic| norm_num [Contains, Bounds.mk, mkRat]))
+  unless rest.isEmpty do throwError "rcf: could not quote rational containment"
+  checked source bounds (← instantiateMVars goal)
+
+/-- Checked enclosures of closed algebraic coefficients, shared by every
+provider request, pass and reduced target of one `handle` call. Each is proved
+once, at the finest request, outside every attempt's transaction, so its proof
+auxiliaries survive the restores of failed attempts. An attempt that meets an
+algebraic coefficient without one records it in `pending` and fails; `handle`
+then proves the pending enclosures and runs again. If the finest enclosure
+fails, each attempt encloses that coefficient at its own request, as without
+sharing. -/
+private structure Shared where
+  /-- Bounds, containment proof, and the type of every constant the proof uses. -/
+  enclosures : IO.Ref (ExprMap (Option (Bounds × Expr × Array (Name × Expr))))
+  pending : IO.Ref (Array Expr)
+
+/-- The declarations `proof` uses, with their types. A restore that dropped an
+auxiliary can be followed by a different auxiliary under the same name. -/
+private def Shared.signature (proof : Expr) : MetaM (Array (Name × Expr)) :=
+  proof.getUsedConstants.mapM fun name => return (name, (← getConstInfo name).type)
+
+private def Shared.deferred (shared : Option Shared) : MetaM Bool := do
+  let some shared := shared | return false
+  return !(← shared.pending.get).isEmpty
+
+-- One preparation fixes the registry and request. Exact source keys preserve
+-- subject/embedding identity; the local cache never enters a certificate.
+private structure Cache where
+  map : IO.Ref (ExprMap Enclosure)
+  /-- Whether the extensions of the second, split pass apply (`Prepared.extended`). -/
+  extended : Bool
+  /-- The enclosures of `handle`'s algebraic coefficients; `none` encloses in place. -/
+  shared : Option Shared := none
+
+/-- Dyadic bounds for `√x` from bounds for `x`, rounded outward to a grid of
+width at most `request / 4`, finer when needed to keep a positive lower bound
+positive. An endpoint is exact only when its root lies on the grid. -/
+private def sqrtBounds (request : Rat) (a : Bounds) : Bounds :=
+  -- The least `e` with `2 ^ e ≥ 4 / request`.
+  let target := (4 / request).ceil.toNat
+  let grid := if 2 ^ target.log2 < target then target.log2 + 1 else target.log2
+  -- A positive lower bound `x ≥ 2 ^ (-s)` has `√x ≥ 2 ^ (-(s + 1) / 2)`; a finer
+  -- grid keeps it positive.
+  let small := if 0 < a.lower then (a.lower.den.log2 + 1) - a.lower.num.natAbs.log2 else 0
+  let scale : Nat := 2 ^ max grid (small / 2 + 2)
+  let lower : Rat := if a.lower ≤ 0 then 0 else
+    (Nat.sqrt (a.lower * (scale * scale : Nat)).floor.toNat : Rat) / scale
+  -- `√x = 0` for `x ≤ 0`; a radicand bound at most zero gives exactly zero.
+  let n := (a.upper * (scale * scale : Nat)).ceil.toNat
+  let root := Nat.sqrt n
+  let upper : Rat := (if root * root == n then root else root + 1 : Nat) / scale
+  if h : lower ≤ upper then ⟨lower, upper, h⟩ else .singleton upper
+
+/-- A square root the extended pass encloses as one coordinate: its radicand
+mentions a registered subject, and the root is outside both the rational-root
+and the exact algebraic syntax, as for `√π`. As for `deferExact`, the goal's
+syntax decides, so a registered algebraic alias keeps the exact route. Matching
+is read-only; the providers used are validated during preparation. -/
+private def rootCoordinate (entries : Array (Name × Expr)) (source : Expr) : MetaM Bool := do
+  let e := source.consumeMData
+  unless e.isAppOfArity ``Real.sqrt 1 do return false
+  if ← RationalRoot.hasSyntax source then return false
+  if (← Registration.matching entries #[e.appArg!]).isEmpty then return false
+  return !(← Registration.exactSyntax e.appArg!)
+
+/-- Bounds for `√x` from an enclosure of `x`, rounded outward by `sqrtBounds`. -/
+private def sqrtOf (request : Rat) (source : Expr) (inner : Enclosure) : MetaM Enclosure := do
+  let bounds := sqrtBounds request inner.bounds
+  EvalGuard.bits (endpointBits bounds) EvalGuard.maxEndpointBits
+  let literal ← boundsExpr bounds
+  let lower ← mkAppM ``Bounds.lower #[literal]
+  let upper ← mkAppM ``Bounds.upper #[literal]
+  let lowerSide ← mkDecideProof (← mkAppM ``Or
+    #[← mkAppM ``LE.le #[lower, ← ratExpr 0],
+      ← mkAppM ``LE.le #[← mkAppM ``HMul.hMul #[lower, lower],
+        ← mkAppM ``Bounds.lower #[inner.literal]]])
+  let upperSide ← mkDecideProof (← mkAppM ``And
+    #[← mkAppM ``LE.le #[← ratExpr 0, upper],
+      ← mkAppM ``LE.le #[← mkAppM ``Bounds.upper #[inner.literal],
+        ← mkAppM ``HMul.hMul #[upper, upper]]])
+  checked source bounds
+    (← mkAppM ``Contains.sqrt #[inner.proof, literal, lowerSide, upperSide]) inner.observations
+
+/-- The diagnostic for an exactly zero original divisor. Finer bounds cannot
+change it. -/
+private def zeroDivisor : String := Hex.RCF.Reify.zeroDivisor
+
+/-- Whether `e` is a rational literal of the source: a numeral, a decimal literal, a cast to `ℝ`
+of a natural, integer or rational term built from numerals, negation and division, or the
+negation of one. Its value is decided exactly, so
+a divisor that is a rational literal has its guard decided in the original pass, even when a
+provider is registered for it. -/
+private partial def rationalLiteral (e : Expr) : Bool :=
+  let e := e.consumeMData
+  match e.getAppFnArgs with
+  | (``OfNat.ofNat, #[_, n, _]) => n.rawNatLit?.isSome
+  | (``OfScientific.ofScientific, #[_, _, m, _, d]) => m.rawNatLit?.isSome && d.rawNatLit?.isSome
+  | (``Nat.cast, #[_, _, a]) | (``Int.cast, #[_, _, a]) | (``Rat.cast, #[_, _, a]) =>
+    payload a
+  | (``Neg.neg, #[_, _, a]) => rationalLiteral a
+  | _ => false
+where
+  /-- A natural, integer or rational term built from numerals, negation and division. -/
+  payload (e : Expr) : Bool :=
+    let e := e.consumeMData
+    match e.getAppFnArgs with
+    | (``OfNat.ofNat, #[_, n, _]) => n.rawNatLit?.isSome
+    | (``OfScientific.ofScientific, #[_, _, m, _, d]) => m.rawNatLit?.isSome && d.rawNatLit?.isSome
+    | (``Neg.neg, #[_, _, a]) => payload a
+    | (``HDiv.hDiv, #[_, _, _, _, a, b]) => payload a && payload b
+    | _ => false
+
+/-- The tag of the failure of a quotient whose divisor's bounds contain zero, by which a caller
+recognizes it, rather than by its text. -/
+private def separationTag : Name := `Hex.RCF.RealCoefficients.Finite.separation
+
+/-- Fail for a quotient whose divisor's bounds contain zero. -/
+private def throwSeparation : MetaM α := do
+  throw (.error (← getRef)
+    (.tagged separationTag m!"rcf: supplied bounds do not separate a divisor from zero"))
+
+/-- Whether every ring operation, negation and inversion of the real term `e` is the standard
+one, also over a reducible alias of `ℝ`. -/
+private def standardArithmetic (e : Expr) : MetaM Bool := do
+  let standard ← IO.mkRef true
+  discard <| Meta.transform e (pre := fun s => do
+    unless ← standard.get do return .done s
+    let (op, args) := s.getAppFnArgs
+    let canonical? : Option Expr ← match op, args.size with
+      | ``HAdd.hAdd, 6 | ``HSub.hSub, 6 | ``HMul.hMul, 6 | ``HDiv.hDiv, 6 =>
+        if (← whnfR args[0]!).isConstOf ``Real then do
+          let a : Q(ℝ) := args[4]!
+          let b : Q(ℝ) := args[5]!
+          pure <| some <| if op == ``HAdd.hAdd then q($a + $b)
+            else if op == ``HSub.hSub then q($a - $b)
+            else if op == ``HMul.hMul then q($a * $b) else q($a / $b)
+        else pure none
+      | ``Neg.neg, 3 | ``Inv.inv, 3 =>
+        if (← whnfR args[0]!).isConstOf ``Real then do
+          let a : Q(ℝ) := args[2]!
+          pure <| some <| if op == ``Neg.neg then q(-$a) else q($a⁻¹)
+        else pure none
+      | _, _ => pure none
+    if let some canonical := canonical? then
+      unless ← withNewMCtxDepth (isDefEq s canonical) do
+        standard.set false
+        return .done s
+    return .continue)
+  standard.get
+
+/-- The observations of two subterms, each provider once. A registration fixes
+one subject, so at one request any of its claims serves every occurrence,
+including a reducibly equal alias; the first is kept. -/
+private def union (left right : Array Observation) : Array Observation :=
+  right.foldl (init := left) fun acc o =>
+    if acc.any (·.declaration == o.declaration) then acc else acc.push o
+
+mutual
+private partial def enclose (cache : Cache) (entries : Array (Name × Expr)) (request : Rat)
+    (source : Expr) : MetaM Enclosure := do
+  if let some evidence := (← cache.map.get)[source]? then return evidence
+  let evidence ← encloseCore cache entries request source
+  cache.map.modify (·.insert source evidence)
+  return evidence
+
+private partial def observed (cache : Cache) (entries : Array (Name × Expr)) (request : Rat)
+    (evidence : Enclosure) : MetaM Enclosure := do
+  -- Exact leaf containment does not use a registered subterm's bounds.
+  -- Still freeze each matched provider claim for source/registry binding.
+  let mut observations := #[]
+  for (_, subject) in ← Registration.used entries #[evidence.source] do
+    let child ← enclose cache entries request subject
+    observations := union observations child.observations
+  return {evidence with observations}
+
+/-- A divisor's enclosure: exact for a rational literal, even when a provider is registered
+for it, whose claim is still frozen; otherwise, or when the literal does not evaluate, the
+ordinary enclosure. -/
+private partial def literalOrEnclose (cache : Cache) (entries : Array (Name × Expr))
+    (request : Rat) (divisor : Expr) : MetaM Enclosure := do
+  if rationalLiteral divisor then
+    let saved ← saveState
+    try
+      return ← observed cache entries request (← rational divisor)
+    catch ex =>
+      if ex.isInterrupt || ex.isRuntime then throw ex
+      saved.restore
+  enclose cache entries request divisor
+
+private partial def algebraic (cache : Cache) (entries : Array (Name × Expr)) (request : Rat)
+    (source : Expr) : MetaM Enclosure := do
+  let (bounds, proof) ← match cache.shared with
+    | none => AlgebraicBounds.enclose source request
+    | some shared => match (← shared.enclosures.get)[source]? with
+      | some (some (bounds, proof, signature)) =>
+        let env ← getEnv
+        unless signature.all fun (name, type) =>
+            (env.find? name).any (·.type == type) do
+          throwError "rcf: a shared algebraic enclosure lost its proof auxiliaries"
+        pure (bounds, proof)
+      -- The finest enclosure failed: enclose at this request, as before.
+      | some none => AlgebraicBounds.enclose source request
+      | none =>
+        shared.pending.modify (·.push source)
+        throwError "rcf: algebraic enclosure deferred to the shared enclosures"
+  observed cache entries request (← checked source bounds proof)
+
+/-- Bounds for `√x` from bounds for `x`, rounded outward by `sqrtBounds`. -/
+private partial def sqrt (cache : Cache) (entries : Array (Name × Expr)) (request : Rat)
+    (source radicand : Expr) : MetaM Enclosure := do
+  sqrtOf request source (← enclose cache entries request radicand)
+
+private partial def encloseCore (cache : Cache) (entries : Array (Name × Expr)) (request : Rat)
+    (source : Expr) : MetaM Enclosure := do
+  -- Whole-subject matching precedes arithmetic and rational normalization.
+  for (name, subject) in entries do
+    if ← Registration.sameSubject source subject then
+      let registration := mkConst name
+      let δ ← ratExpr request
+      let positive ← mkDecideProof (← mkAppM ``LT.lt #[← ratExpr 0, δ])
+      let computation ← mkAppM ``Registration.approximation #[registration, δ]
+      -- The provider's approximation runs as written; its bounds are bounded before the
+      -- kernel checks their identity.
+      let bounds ← evalBounds computation
+      EvalGuard.bits (endpointBits bounds) EvalGuard.maxEndpointBits
+      let literal ← boundsExpr bounds
+      let identity ← mkDecideProof (← mkAppM ``Eq #[computation, literal])
+      let identity ← ordinary identity (← mkAppM ``Eq #[computation, literal])
+      let containment ← mkAppM ``Registration.containment #[registration, δ, positive]
+      let transported ← mkAppM ``Eq.mp
+        #[← mkAppM ``congrArg #[← withLocalDeclD `bounds (mkConst ``Bounds) fun b => do
+          mkLambdaFVars #[b] (← mkAppM ``Contains #[b, source]), identity], containment]
+      let containment ← ordinary transported (← mkAppM ``Contains #[literal, source])
+      let version ← evalNat (← mkAppM ``Registration.version #[registration])
+      return ← checked source bounds containment
+        #[{ declaration := name, subject := source, version, request, bounds, identity, containment }]
+  let e := source.consumeMData
+  let (op, args) := e.getAppFnArgs
+  let realPower ← RationalRoot.isRealPower e
+  if e.isAppOfArity ``RealAlgebraicNumber.toReal 1 ||
+      e.isAppOfArity ``Real.sqrt 1 || e.isAppOfArity ``Real.rpow 2 || realPower then
+    if RationalRoot.isNotation source || realPower then
+      unless ← RationalRoot.hasSyntax source do
+        -- `√π` has no selected-field presentation: in the extended pass,
+        -- enclose it from the radicand's bounds as one more coordinate.
+        if cache.extended && (← rootCoordinate entries source) then
+          return ← sqrt cache entries request source e.appArg!
+        -- General algebraic bases need checked source authentication before
+        -- whole-root rational normalization, even when their value is rational.
+        return ← algebraic cache entries request source
+      match ← RationalRoot.parameters? source with
+      | .error error => throwError "rcf: {Hex.RealFormula.Reify.Error.toMessageData error}"
+      | .ok _ => pure ()
+    if (← (Hex.RCF.Reify.recognizeCoefficient source).run).isOk then
+      return ← observed cache entries request (← rational source)
+    -- `√q` for a rational `q`: monotonicity from the radicand's exact
+    -- enclosure (`Contains.sqrt`), without a selected-field presentation.
+    if e.isAppOfArity ``Real.sqrt 1 then
+      if (← (Hex.RCF.Reify.recognizeCoefficient e.appArg!).run).isOk then
+        -- The exact radicand, even when a provider matches it; its claims are
+        -- still frozen as observations.
+        return ← observed cache entries request (← sqrtOf request source (← rational e.appArg!))
+    return ← algebraic cache entries request source
+  if [``HAdd.hAdd, ``HSub.hSub, ``HMul.hMul, ``HDiv.hDiv].contains op && args.size == 6 then
+    let left ← enclose cache entries request args[4]!
+    -- A divisor that is a rational literal is enclosed exactly, as its guard is decided, even
+    -- when a provider is registered for it; the provider's claim is still frozen.
+    let right ← if op == ``HDiv.hDiv then literalOrEnclose cache entries request args[5]!
+      else enclose cache entries request args[5]!
+    if op == ``HSub.hSub then
+      if ← Registration.sameSubject left.source right.source then
+        let zero ← rational q((0 : ℝ))
+        let proof ← mkAppM ``Eq.mp #[← mkAppM ``congrArg
+          #[← withLocalDeclD `value q(ℝ) fun x => do
+            mkLambdaFVars #[x] (← mkAppM ``Contains #[zero.literal, x]),
+            ← mkEqSymm (← mkAppM ``sub_self #[left.source])], zero.proof]
+        return ← checked source zero.bounds proof (union left.observations right.observations)
+      let operand : Q(ℝ) := right.source
+      let negative ← checked q(-$operand) right.bounds.neg
+        (← mkAppM ``Contains.neg #[right.proof]) right.observations
+        (some (← mkAppM ``Bounds.neg #[right.literal]))
+      let x : Q(ℝ) := left.source
+      let y : Q(ℝ) := right.source
+      let sum ← checked q($x + -$y) (left.bounds.add negative.bounds)
+        (← mkAppM ``Contains.add #[left.proof, negative.proof]) #[]
+        (some (← mkAppM ``Bounds.add #[left.literal, negative.literal]))
+      let equality ← mkAppM ``Eq.symm #[← mkAppM ``sub_eq_add_neg #[x, y]]
+      let literal ← boundsExpr (left.bounds.add negative.bounds)
+      let predicate ← withLocalDeclD `value q(ℝ) fun value => do
+        mkLambdaFVars #[value] (← mkAppM ``Contains #[literal, value])
+      let transported ← mkAppM ``Eq.mp
+        #[← mkAppM ``congrArg #[predicate, equality], sum.proof]
+      return ← checked source (left.bounds.add negative.bounds) transported (union left.observations right.observations)
+    if op == ``HAdd.hAdd then
+      return ← checked source (left.bounds.add right.bounds)
+        (← mkAppM ``Contains.add #[left.proof, right.proof]) (union left.observations right.observations)
+        (some (← mkAppM ``Bounds.add #[left.literal, right.literal]))
+    if op == ``HMul.hMul then
+      guardProduct left.bounds right.bounds
+      return ← checked source (left.bounds.mul right.bounds)
+        (← mkAppM ``Contains.mul #[left.proof, right.proof]) (union left.observations right.observations)
+        (some (← mkAppM ``Bounds.mul #[left.literal, right.literal]))
+    -- A divisor enclosed by the singleton `0` is exactly zero, which no finer request
+    -- changes: the guard fails before the quotient's work guard and its retryable diagnostic.
+    if right.bounds.lower == 0 && right.bounds.upper == 0 then throwError zeroDivisor
+    guardProduct left.bounds right.bounds
+    let some bounds := left.bounds.div? right.bounds | throwSeparation
+    let divided ← mkAppM ``Contains.div
+      #[left.proof, right.proof, ← mkDecideProof
+        (← mkAppM ``Eq #[← mkAppM ``Bounds.div? #[left.literal, right.literal],
+          ← mkAppM ``Option.some #[← boundsExpr bounds]])]
+    return ← checked source bounds (← mkAppM ``And.left #[divided]) (union left.observations right.observations)
+  if op == ``Neg.neg && args.size == 3 then
+    let child ← enclose cache entries request args[2]!
+    return ← checked source child.bounds.neg (← mkAppM ``Contains.neg #[child.proof]) child.observations
+      (some (← mkAppM ``Bounds.neg #[child.literal]))
+  if op == ``Inv.inv && args.size == 3 then
+    let x : Q(ℝ) := args[2]!
+    let quotient ← enclose cache entries request q((1 : ℝ) / $x)
+    let predicate ← withLocalDeclD `value q(ℝ) fun value => do
+      mkLambdaFVars #[value] (← mkAppM ``Contains #[quotient.literal, value])
+    let proof ← mkAppM ``Eq.mp #[← mkAppM ``congrArg
+      #[predicate, ← mkAppM ``one_div #[x]], quotient.proof]
+    return ← checked source quotient.bounds proof quotient.observations
+  if op == ``HPow.hPow && args.size == 6 then
+    unless ← isNatExponent args[5]! do
+      throwError "rcf: supplied bounds support natural coefficient powers"
+    let some exponent ← natExponent? args[5]! |
+      throwError "rcf: supplied bounds support natural coefficient powers"
+    let base ← enclose cache entries request args[4]!
+    let mul (x y : Enclosure) : MetaM Enclosure := do
+      guardProduct x.bounds y.bounds
+      let a : Q(ℝ) := x.source
+      let b : Q(ℝ) := y.source
+      checked q($a * $b) (x.bounds.mul y.bounds)
+        (← mkAppM ``Contains.mul #[x.proof, y.proof]) base.observations
+        (some (← mkAppM ``Bounds.mul #[x.literal, y.literal]))
+    -- Square and multiply over the binary digits after the leading one.
+    let digits := Id.run do
+      let mut digits := #[]
+      let mut m := exponent
+      while 1 < m do
+        digits := digits.push (m % 2 == 1)
+        m := m / 2
+      return digits.reverse
+    let mut result ← if exponent = 0 then
+        pure { (← rational q((1 : ℝ))) with observations := base.observations }
+      else pure base
+    for digit in digits do
+      result ← mul result result
+      if digit then result ← mul result base
+    let equality ← mkFreshExprMVar (← mkAppM ``Eq #[result.source, source])
+    let rest ← runStrict equality.mvarId! (← `(tactic| ring))
+    unless rest.isEmpty do throwError "rcf: failed to reconstruct coefficient power"
+    let predicate ← withLocalDeclD `value q(ℝ) fun x => do
+      mkLambdaFVars #[x] (← mkAppM ``Contains #[result.literal, x])
+    let proof ← mkAppM ``Eq.mp #[← mkAppM ``congrArg
+      #[predicate, ← instantiateMVars equality], result.proof]
+    return ← checked source result.bounds proof result.observations
+  observed cache entries request (← rational source)
+end
+
+/-- Prefer the witness fixed by an equality in an existential conjunction.
+Coefficient traversal order need not put that value first. -/
+private partial def equalityWitness? (expression : Expr) : Option Expr := do
+  let expression := expression.consumeMData
+  if expression.isAppOfArity ``And 2 then
+    let args := expression.getAppArgs
+    return ← equalityWitness? args[0]! <|> equalityWitness? args[1]!
+  unless expression.isAppOfArity ``Eq 3 do none
+  let args := expression.getAppArgs
+  for (candidate, value) in [(args[1]!.consumeMData,args[2]!),
+      (args[2]!.consumeMData,args[1]!)] do
+    if candidate == .bvar 0 && !value.hasLooseBVars && !value.hasMVar then
+      return value
+  none
+
+private def existentialBody? (expression : Expr) : Option Expr := do
+  let expression := expression.consumeMData
+  unless expression.isAppOfArity ``Exists 2 do none
+  let .lam _ _ body _ := expression.getAppArgs[1]!.consumeMData | none
+  return body
+
+/-- Recognize an equation requiring root construction before either solver
+runs. Definitional identities at the designated witness retain direct bounds.
+This is syntax/identity recognition, not a failed proof search. -/
+private partial def needsRoot (statement witness : Expr) : MetaM Bool := do
+  let statement := statement.consumeMData
+  if statement.isAppOfArity ``And 2 || statement.isAppOfArity ``Or 2 ||
+      statement.isAppOfArity ``Iff 2 then
+    return (← needsRoot statement.getAppArgs[0]! witness) ||
+      (← needsRoot statement.getAppArgs[1]! witness)
+  if statement.isAppOfArity ``Not 1 then return ← needsRoot statement.appArg! witness
+  -- An implication is a nondependent binder; its body sees the witness at
+  -- de Bruijn index 1, so lower it back to index 0.
+  if let .forallE _ premise conclusion _ := statement then
+    if !conclusion.hasLooseBVar 0 then
+      return (← needsRoot premise witness) ||
+        (← needsRoot (conclusion.lowerLooseBVars 1 1) witness)
+  unless statement.isAppOfArity ``Eq 3 && statement.hasLooseBVars do return false
+  let arguments := statement.getAppArgs
+  return !(← withNewMCtxDepth <| withTransparency .reducible <|
+    isDefEq (arguments[1]!.instantiate1 witness) (arguments[2]!.instantiate1 witness))
+
+/-- Recognize a conjunct strict inequality whose sides are definitionally equal
+at the designated witness, such as `x ^ 2 < π ^ 2` at `x = π`. Bounds enclose
+the two sides independently and cannot see the tie; the witness is refuted. -/
+private partial def strictTie (statement witness : Expr) : MetaM Bool := do
+  let statement := statement.consumeMData
+  if statement.isAppOfArity ``And 2 then
+    return (← strictTie statement.getAppArgs[0]! witness) ||
+      (← strictTie statement.getAppArgs[1]! witness)
+  unless (statement.isAppOfArity ``LT.lt 4 || statement.isAppOfArity ``GT.gt 4) &&
+      statement.hasLooseBVars do return false
+  let arguments := statement.getAppArgs
+  withNewMCtxDepth <| withTransparency .reducible <|
+    isDefEq (arguments[2]!.instantiate1 witness) (arguments[3]!.instantiate1 witness)
+
+/-- Maximum degree of the selected coordinate over equation atoms. Negated
+equations are disequations after normalization and still name roots. -/
+private def equationDegree (i : Fin n) : Hex.RealFormula.QF n → Nat
+  | .atom a => if a.cmp == .eq || a.cmp == .ne then a.p.degreeOf i else 0
+  | .tt | .ff => 0
+  | .not p => equationDegree i p
+  | .and p q | .or p q | .iff p q => max (equationDegree i p) (equationDegree i q)
+
+-- The supported source has exactly one quantifier. Universal goals never
+-- need a witness, and explicit equality witnesses need no default enclosure.
+private def witnessSource? (source : Reify.Source) (entries : Array (Name × Expr)) :
+    MetaM (Option Expr) := do
+  let some statement := existentialBody? source.original | return none
+  if (equalityWitness? statement).isSome then return none
+  Reify.firstNamed? (entries.map Prod.snd) source.coefficients
+
+/-- Freeze supplied bounds and discharge every source guard before proof search.
+An exact zero is invalid; a nonseparating bound is unresolved. -/
+private def prepareCore (target : Expr) (request : Rat := 1 / 16)
+    (source? : Option Reify.Source := none) (extended : Bool := false)
+    (shared : Option Shared := none) : MetaM Prepared := do
+  unless 0 < request do throwError "rcf: bound request must be positive"
+  let candidates ← Registration.candidates
+  let source ← match source? with
+    | some source => pure source
+    | none => match ← Reify.prepare target {} (candidates.map Prod.snd) with
+      | .ok source => pure source
+      | .error error => throwError "rcf: {Hex.RealFormula.Reify.Error.toMessageData error}"
+  let entries ← Registration.used candidates (source.coefficients ++ source.divisors)
+  let cache : Cache := { map := ← IO.mkRef {}, extended, shared }
+  let mut guards := #[]
+  let mut guardBounds := #[]
+  -- A rational literal's guard is decided exactly, even when a provider is registered for the
+  -- literal; the provider's claim is still frozen as an observation. Every divisor is
+  -- enclosed before any is reported, so the verdict does not depend on their order.
+  let mut enclosures : Array (Except Exception Enclosure) := #[]
+  for divisor in source.divisors do
+    -- A failure is held, and the first is rethrown below unless a divisor is zero; a
+    -- deferral is rethrown too, after the later divisors have recorded theirs.
+    -- Interruptions and runtime failures propagate at once.
+    enclosures := enclosures.push <| ← try
+        .ok <$> literalOrEnclose cache entries request divisor
+      catch ex => if ex.isInterrupt || ex.isRuntime then throw ex else pure (.error ex)
+  if enclosures.any fun | .ok e => e.bounds.lower == 0 && e.bounds.upper == 0 | _ => false then
+    throwError zeroDivisor
+  -- A divisor whose enclosure fails or contains zero may still be exactly zero, as a ring
+  -- identity in its atoms or through an exact algebraic value (`π - (π + 1) + 1`), which no
+  -- finer request separates. The collector reads arithmetic as standard, so the divisor's
+  -- instances are checked first.
+  if enclosures.any fun | .ok e => !e.bounds.separated | .error _ => true then
+    if ← source.divisors.anyM fun d => do
+        unless ← standardArithmetic d do return false
+        Relations.zero? entries #[d] #[[([1], 1)]] (formal := true) then
+      throwError zeroDivisor
+  for divisor in source.divisors, enclosure in enclosures do
+    let evidence ← match enclosure with
+      | .ok evidence => pure evidence
+      | .error ex => throw ex
+    unless evidence.bounds.separated do
+      throwError "rcf: original closed divisor remains unresolved in supplied bounds"
+    let separated ← mkDecideProof (← mkAppM ``Eq
+      #[← mkAppM ``Bounds.separated #[evidence.literal], mkConst ``Bool.true])
+    let nonzero ← mkAppM ``Contains.ne_zero #[evidence.proof, separated]
+    guardBounds := guardBounds.push evidence
+    guards := guards.push (divisor, ← ordinary nonzero (← mkAppM ``Ne #[divisor, q((0 : ℝ))]))
+  let coefficients ← source.coefficients.mapM (enclose cache entries request)
+  let witness ← match ← witnessSource? source entries with
+    | some value => some <$> enclose cache entries request value
+    | none => pure none
+  let registry ← entries.mapM fun (name, _) => do
+    return (name, mkNatLit (← evalNat (← mkAppM ``Registration.version #[mkConst name])))
+  return { source, registry, request, coefficients, witness, guards, guardBounds, extended }
+
+/-- Prepare transactionally, preserving caller metavariables on success and
+restoring the complete saved state on every failure or interruption. -/
+def prepare (target : Expr) (request : Rat := 1 / 16) : MetaM Prepared :=
+  transaction (prepareCore target request)
+
+private partial def prove (target : Expr) (witness : Expr) : MetaM Expr := do
+  let target := target.consumeMData
+  let goal ← mkFreshExprMVar target
+  if target.isForall then
+    let (_, body) ← goal.mvarId!.intro1
+    let proof ← body.withContext <| prove (← body.getType) witness
+    body.assign proof
+  else if target.isAppOfArity ``And 2 then
+    let args := target.getAppArgs
+    goal.mvarId!.assign (← mkAppM ``And.intro #[← prove args[0]! witness, ← prove args[1]! witness])
+  else if target.isAppOfArity ``Exists 2 then
+    let body := target.getAppArgs[1]!
+    let selected := match body.consumeMData with
+      | .lam _ _ statement _ => equalityWitness? statement
+      | _ => none
+    let witness := selected.getD witness
+    let proof ← prove (mkApp body witness).headBeta witness
+    goal.mvarId!.assign (← mkAppOptM ``Exists.intro
+      #[some (← inferType witness), some body, some witness, some proof])
+  else
+    -- Keep polynomial containment facts polynomial: unrestricted simp can
+    -- replace a squared lower bound by an absolute-value inequality.
+    let normalized ← runStrict goal.mvarId!
+      (← `(tactic| norm_num only [mkRat, div_eq_mul_inv] at *))
+    for subgoal in normalized do
+      -- A failed search is a diagnostic of this method, not a linarith trace.
+      let rest ← try runStrict subgoal (← `(tactic| nlinarith))
+        catch error =>
+          if error.isInterrupt || error.isRuntime then throw error
+          throwError "rcf: supplied bounds did not establish the goal"
+      unless rest.isEmpty do throwError "rcf: supplied bounds did not establish the goal"
+  return ← instantiateMVars goal
+
+/-- Marks a cell failure that no provider request can change. -/
+private def repeatedTag : Name := `rcfRepeatedRoot
+
+/-- The largest estimated work (`PolynomialBuild.chainWork`) of one pseudo-division of a
+signed remainder chain. Chains over coefficient variables are built without content
+removal, so their coefficients can grow exponentially along the chain. The limit gives
+an early, named failure; `chainTick` stops a long division on heartbeats. On the measured
+chains a division estimated at `4.5 * 10 ^ 9` took 0.8 s, and one at `1.2 * 10 ^ 9`
+took 0.17 s. -/
+def maxChainWork : Nat := 10000000000
+
+/-- Marks a remainder-chain work failure, which `buildCore` reports when direct
+containment also fails. -/
+private def chainWorkTag : Name := `rcfChainWork
+
+/-- Poll heartbeats and cancellation, then refuse a pseudo-division whose estimated work
+exceeds `maxChainWork`, by name. -/
+def chainGuard {n : Nat} (prev cur : DensePoly (PolynomialBounds.Poly n)) : MetaM Unit := do
+  Core.checkSystem "rcf remainder chain"
+  let work := PolynomialBuild.chainWork prev cur
+  if work > maxChainWork then
+    throw <| .error (← getRef) (.tagged chainWorkTag
+      m!"rcf: remainder-chain work {work} of one pseudo-division exceeds the limit \
+        {maxChainWork}")
+
+/-- Poll heartbeats and cancellation between two coefficient products of a
+pseudo-division, so that `maxHeartbeats` and cancellation stop a long division. -/
+def chainTick : MetaM Unit :=
+  Core.checkSystem "rcf pseudo-division"
+
+/-- Whether the radical of the non-linear atoms' product has a repeated root at
+the source valuation, shown by the signed remainder chain of the radical and its
+derivative: every element up to some `Cⱼ₋₁` of positive degree has a leading
+coefficient with a nonzero sign in `bounds`, and every coefficient of `Cⱼ` is
+exactly zero (`Relations.zero?`). The pseudo-remainder multipliers are powers
+of those leading coefficients, so at the valuation `Cⱼ₋₁` is the gcd of the
+radical and its derivative. Replay requires a nonzero leading coefficient on
+every element of the radical's squarefree chain, so neither the whole-product
+cells nor the linear-atom split, whose other atoms have the same radical, can be
+certified at any provider request, singleton bounds included. -/
+private def repeatedRoot {n : Nat} (bounds : Fin n → Bounds)
+    (formula : Hex.RealFormula.QF (n + 1)) (coordinates : Array Expr) : MetaM Bool := do
+  let (linear, _) := LinearAtoms.classify formula
+  let polys := formula.polys.filter fun p => (LinearAtoms.find linear p).isNone
+  let product := RepresentationCarrier.product (polys.map PolynomialBuild.query)
+  let some radical := PolynomialRadical.build () product | return false
+  let sign := fun q => (PolynomialBounds.sign? bounds q).getD 0
+  let signM := fun q => return ((← PolynomialBounds.sign?M chainTick bounds q).getD 0)
+  let chain := (← PolynomialBuild.chainM chainGuard chainTick signM radical.core 1).chain
+  let resolved := fun (p : DensePoly (PolynomialBounds.Poly n)) =>
+    sign p.leadingCoeff != 0
+  let some j := chain.findIdx? (!resolved ·) | return false
+  let some previous := chain[j - 1]? | return false
+  let some element := chain[j]? | return false
+  if j < 2 || previous.natDegree == 0 then return false
+  -- A coefficient with a resolved nonzero sign is not zero; one with a
+  -- resolved zero sign is.
+  if element.coeffs.any (sign · != 0) then return false
+  let unresolved := element.coeffs.filter fun q => (PolynomialBounds.sign? bounds q).isNone
+  Relations.zero? (← Registration.candidates) coordinates <| unresolved.map fun q =>
+    q.toList.map fun (m, c) => (m.toList, c)
+
+/-- Assemble complete real-cell evidence after source, provider and original
+divisor preparation. A frozen replay proof supplies the shared source formula. -/
+private def buildPolynomial (prepared : Prepared)
+    (formula : Hex.RealFormula.QF (prepared.source.coefficients.size + 1))
+    (quantifier : Hex.RealFormula.Quantifier) : MetaM Certificate := do
+  let n := prepared.source.coefficients.size
+  if size : prepared.coefficients.size = n then
+    let bounds : Fin n → Bounds := fun i => prepared.coefficients[i.val]'(by omega) |>.bounds
+    let fallback ← mkAppM ``Bounds.singleton #[← ratExpr 0]
+    let boundsExpr ← FieldLiteral.finiteExpr (mkConst ``Bounds)
+      (prepared.coefficients.map (·.literal)) fallback
+    let sourceExpr ← whnf prepared.source.formula
+    unless sourceExpr.isAppOfArity ``Hex.RealFormula.Prenex.quant 3 do
+      throwError "rcf: polynomial source is not a quantified shared formula"
+    let matrix ← whnf sourceExpr.getAppArgs[2]!
+    unless matrix.isAppOfArity ``Hex.RealFormula.Prenex.matrix 2 do
+      throwError "rcf: polynomial source has no shared matrix"
+    let formulaExpr := matrix.getAppArgs[1]!
+    let containmentType ← withLocalDeclD `i (mkApp (mkConst ``Fin) (mkNatLit n)) fun i => do
+      mkForallFVars #[i] (← mkAppM ``Contains
+        #[mkApp boundsExpr i, mkApp prepared.source.valuation i])
+    let contained ← FieldLiteral.proveFinCases containmentType (prepared.coefficients.map (·.proof))
+    let depth := FieldLiteral.rcf.algebraic.directDepth.get (← getOptions)
+    -- Exact linear atoms beside the other atoms' cells; the whole product only
+    -- when no split is found or `checkLinear` declines it. A false verdict is
+    -- reported by `checkLinear` once checked; every other failure propagates.
+    if let some split ← LinearAtoms.buildM chainGuard bounds formula depth chainTick then
+      if let some proof ← PolynomialLiteral.checkLinear bounds formula quantifier split
+          boundsExpr prepared.source.valuation contained formulaExpr then
+        return ⟨prepared, proof⟩
+    let data ← match ← PolynomialBuild.buildResultM chainGuard bounds formula depth
+        (tick := chainTick) with
+      | .ok data => pure data
+      | .error error =>
+        let message := match error with
+          | .radical => "rcf: proposed polynomial radical failed replay"
+          | .query => "rcf: polynomial query production remains unresolved"
+          -- Proposal search reads an unresolved enclosure sign as zero, so search
+          -- limits and coarse bounds both end here: an unresolved search.
+          | .isolation => "rcf: polynomial root isolation remains unresolved with the current search limits and coefficient bounds"
+          | .signs => "rcf: polynomial coefficient signs remain unresolved in supplied bounds"
+          | .replay => "rcf: polynomial cell certificate failed replay"
+        -- The message is unchanged; the tag tells `handle` to stop refining.
+        if ← repeatedRoot bounds formula prepared.source.coefficients then
+          throw <| .error (← getRef) (.tagged repeatedTag message)
+        throwError message
+    let proof ← PolynomialLiteral.check bounds formula quantifier data boundsExpr
+      prepared.source.valuation contained formulaExpr
+    return ⟨prepared, proof⟩
+  else throwError "rcf: prepared coefficient count differs from the source"
+
+/-- Three-valued truth of one atom from a fixed enclosure of its value. -/
+private def atomTruth (value : Bounds) : Hex.RealFormula.Cmp → Option Bool
+  | .eq => value.exactSign?.map (· == 0)
+  | .ne => value.exactSign?.map (· != 0)
+  | .lt => if value.upper < 0 then some true else if 0 ≤ value.lower then some false else none
+  | .le => if value.upper ≤ 0 then some true else if 0 < value.lower then some false else none
+  | .gt => if 0 < value.lower then some true else if value.upper ≤ 0 then some false else none
+  | .ge => if 0 ≤ value.lower then some true else if value.upper < 0 then some false else none
+
+/-- Kleene evaluation of the matrix from atom enclosures. -/
+private def formulaTruth {n : Nat} (atom : Hex.RealFormula.Atom n → Option Bool) :
+    Hex.RealFormula.QF n → Option Bool
+  | .atom a => atom a
+  | .tt => some true
+  | .ff => some false
+  | .not p => (formulaTruth atom p).map (!·)
+  | .and p q => match formulaTruth atom p, formulaTruth atom q with
+    | some false, _ | _, some false => some false
+    | some true, some true => some true
+    | _, _ => none
+  | .or p q => match formulaTruth atom p, formulaTruth atom q with
+    | some true, _ | _, some true => some true
+    | some false, some false => some false
+    | _, _ => none
+  | .iff p q => match formulaTruth atom p, formulaTruth atom q with
+    | some a, some b => some ((!a || b) && (!b || a))
+    | _, _ => none
+
+/-- Registered bounds of the source coefficients, when they align. -/
+private def coefficientBounds (prepared : Prepared) :
+    Option (Fin prepared.source.coefficients.size → Bounds) :=
+  if size : prepared.coefficients.size = prepared.source.coefficients.size then
+    some fun i => prepared.coefficients[i.val]'(by omega) |>.bounds
+  else none
+
+/-- Whether a failed cell construction at the bounds of `prepared` ends its pass
+(`repeatedRoot`). -/
+def repeated (prepared : Prepared) : MetaM Bool := do
+  let some bounds := coefficientBounds prepared | return false
+  let sourceFormula ← FieldRuntime.evalFormula prepared.source.coefficients.size
+    prepared.source.formula
+  let .quant _ (.matrix formula) := sourceFormula | return false
+  repeatedRoot bounds formula prepared.source.coefficients
+
+/-- Whether the registered bounds refute the matrix at the designated witness.
+Enclosures are sound, so a refuted witness cannot be proved by direct bounds;
+an undecided one may still be. A witness that is itself a source coefficient
+is substituted exactly, so `x - c` at `x = c` is zero rather than an enclosure
+of width twice `c`'s. -/
+private def witnessFails (prepared : Prepared)
+    (formula : Hex.RealFormula.QF (prepared.source.coefficients.size + 1)) : Bool := Id.run do
+  let n := prepared.source.coefficients.size
+  let some bounds := coefficientBounds prepared | return false
+  let some witness := prepared.witness | return false
+  let index := (List.finRange n).find? fun i =>
+    (prepared.coefficients[i.val]?.map (·.source)) == some witness.source
+  let value := fun (atom : Hex.RealFormula.Poly (n + 1)) =>
+    match index with
+    | some i =>
+      let σ : Fin (n + 1) → Fin (n + 1) := fun j => if j = Fin.last n then i.castSucc else j
+      PolynomialBounds.enclose bounds
+        ((PolynomialBuild.query (MvPoly.rename Hex.Mono.lex σ atom)).coeff 0)
+    | none =>
+      (PolynomialBuild.query atom).coeffs.foldr
+        (fun c acc => (PolynomialBounds.enclose bounds c).add (witness.bounds.mul acc))
+        (Bounds.singleton 0)
+  return formulaTruth (fun a => atomTruth (value a.p) a.cmp) formula == some false
+
+/-- A quadratic atom with a rational leading coefficient, a constant term in
+the coordinates and a formally zero discriminant touches the axis at a double
+root, as in
+`x ^ 2 - 2 * π * x + π ^ 2` once `π` is one coordinate. Bounds cannot certify
+the tangency; exact cells can. -/
+private def tangent {n : Nat} (formula : Hex.RealFormula.QF (n + 1)) : Bool :=
+  formula.polys.any fun atom =>
+    let q := PolynomialBuild.query atom
+    q.natDegree == 2 && q.coeff 1 * q.coeff 1 - 4 * q.coeff 0 * q.coeff 2 == 0 &&
+      -- A rational tangent such as `x ^ 2`, or an explicit square with a
+      -- coordinate leading coefficient such as `(x * c) ^ 2`, is a square
+      -- that direct bounds prove.
+      (q.coeff 2).totalDegree == 0 && (q.coeff 0).totalDegree != 0
+
+/-- The universal quadratics the extended pass sends to cells: a tangent, or a
+normalized matrix with exactly one atom occurrence, under any Boolean
+connectives and constants, quadratic with a coefficient in the coordinates, as
+in `x ^ 2 - π * x + 3`. Direct containment proves such an atom only when
+`norm_num` and `nlinarith` do. With several atom occurrences this is true only through
+`tangent`. -/
+private def cellQuadratic {n : Nat} (formula : Hex.RealFormula.QF (n + 1)) : Bool :=
+  tangent formula || match formula.polys with
+    | [atom] =>
+      let q := PolynomialBuild.query atom
+      q.natDegree == 2 && q.coeffs.any fun c => c.totalDegree != 0
+    | _ => false
+
+/-- A universal statement whose body is a disjunction, such as
+`∀ x, x ^ 2 - π > 0 ∨ x < 2 ∨ x = 1 / 7`, with linear atoms beside other atoms.
+Direct containment has no disjunction case, so it cannot prove one; the
+linear-atom split can. -/
+private def disjunctive {n : Nat} (original : Expr)
+    (formula : Hex.RealFormula.QF (n + 1)) : Bool :=
+  let body := match original.consumeMData with
+    | .forallE _ _ body _ => body.consumeMData
+    | other => other
+  let linear := (LinearAtoms.classify formula).1
+  body.isAppOfArity ``Or 2 && !linear.isEmpty &&
+    !(LinearAtoms.symbolic linear formula).polys.isEmpty
+
+/-- Select proof construction before search. The direct containment path uses
+ordinary nonlinear arithmetic; the cell path checks a complete finite proposal. -/
+private def buildCore (prepared : Prepared) : MetaM Certificate := do
+  let sourceFormula ← FieldRuntime.evalFormula prepared.source.coefficients.size prepared.source.formula
+  let .quant quantifier (.matrix formula) := sourceFormula |
+    throwError "rcf: expected one real quantifier over a matrix"
+  let degree := formula.degree (Fin.last prepared.source.coefficients.size)
+  let statement := existentialBody? prepared.source.original
+  let explicitWitness := (statement.bind equalityWitness?).isSome
+  let rootEquation ← match statement, prepared.witness with
+    | some body, some witness => needsRoot body witness.source
+    | some _, none => pure (!explicitWitness)
+    | _, _ => pure false
+  let tie ← match statement, prepared.witness with
+    | some body, some witness => strictTie body witness.source
+    | _, _ => pure false
+  -- Choose before either proof search starts. Retain quadratic default-witness
+  -- bounds, including identities such as x² = c² at x = c.
+  -- Only a nonlinear equation names a root the designated witness may miss;
+  -- a linear equation beside a quadratic inequality keeps direct bounds.
+  let equations := equationDegree (Fin.last prepared.source.coefficients.size) formula
+  -- Inequalities do not name roots, but the designated witness must still
+  -- satisfy them: if the bounds or a strict tie refute the matrix there,
+  -- use cells.
+  let cells := !explicitWitness && (2 < degree ||
+    (quantifier == .existsReal && 1 < equations && rootEquation) ||
+    (quantifier == .existsReal && 1 < degree && (tie || witnessFails prepared formula)) ||
+    (prepared.extended && quantifier == .forallReal && cellQuadratic formula))
+  if cells then
+    return ← buildPolynomial prepared formula quantifier
+  -- Preserve only source variables and the hypotheses used by its checked
+  -- alias equivalence. Unrelated caller hypotheses cannot settle the search.
+  let roots := #[prepared.source.original, prepared.source.proof,
+    prepared.source.formula, prepared.source.valuation]
+  let used ← (roots.foldl (fun used e => Lean.collectFVars used e) {}).addDependencies
+  -- Without retained hypotheses the bound facts are consistent, so direct
+  -- containment can prove a disjunction only if `norm_num` removes it. Cells
+  -- come first; every failure other than an interruption, a replayed false
+  -- verdict or a zero divisor, resource exhaustion and a repeated root
+  -- included, falls back to direct containment, as before.
+  -- A remainder-chain work failure is reported if direct containment also fails, and
+  -- a resource exhaustion if direct containment exhausts its resources too.
+  let assumes ← used.fvarIds.anyM fun fvarId => do isProp (← fvarId.getType)
+  let mut guarded : Option Exception := none
+  let mut exhausted : Option Exception := none
+  if quantifier == .forallReal && !assumes && disjunctive prepared.source.original formula then
+    let saved ← saveState
+    let proved : Except Exception Certificate ← tryCatchRuntimeEx
+      (Except.ok <$> buildPolynomial prepared formula quantifier)
+      fun error => do
+        if error.isInterrupt then throw error
+        let message ← error.toMessageData.toString
+        if message == PolynomialLiteral.falseVerdict || message == zeroDivisor then throw error
+        saved.restore
+        pure (Except.error error)
+    match proved with
+    | .ok certificate => return certificate
+    | .error error =>
+      if error.isRuntime then exhausted := some error
+      if let .error _ (.tagged tag _) := error then
+        if tag == chainWorkTag then guarded := some error
+  let contain : MetaM Certificate := do
+    let vars := (← getLCtx).getFVarIds.map mkFVar
+    let (lctx, instances, _) ← removeUnused vars used
+    withLCtx lctx instances do
+      let extra := prepared.witness.toArray.filter fun witness =>
+        !prepared.coefficients.contains witness
+      let enclosures := prepared.coefficients ++ extra
+      let facts ← enclosures.flatMapM fun e => do
+        return #[← mkAppM ``And.left #[e.proof], ← mkAppM ``And.right #[e.proof]]
+      let witness := prepared.witness.map (·.source) |>.getD q((0 : ℝ))
+      -- Prove the statement with `sources` replaced by variables, then apply the
+      -- proof to the sources and their bound facts.
+      let close (sources : Array Expr) : MetaM Expr := do
+        let types ← sources.mapM inferType
+        withLocalDeclsDND (types.mapIdx fun j t => (Name.mkSimple s!"coefficient{j}", t))
+          fun values => do
+            let abstract := fun (e : Expr) => if sources.isEmpty then e else
+              e.replace fun s => (sources.idxOf? s).map (values[·]!)
+            let target := abstract prepared.source.original
+            let witness := abstract witness
+            let factTypes ← facts.mapM fun f => return abstract (← inferType f)
+            -- Replacement also reaches dependent arguments, which can leave an
+            -- ill-typed statement; it fails here, inside the attempt. A well-typed
+            -- one gives back the original syntax when the sources are applied.
+            unless sources.isEmpty do
+              for e in factTypes ++ #[target, witness] do Meta.check e
+            withLocalDeclsDND (factTypes.mapIdx fun i t => (Name.mkSimple s!"bound{i}", t))
+              fun parameters => do
+                let proof ← prove target witness
+                return mkAppN (← mkLambdaFVars (values ++ parameters) proof) (sources ++ facts)
+      -- `ring` inside `nlinarith` normalises a coefficient source as a tree, so a
+      -- source with shared subterms costs its unshared size. Try the statement
+      -- over coefficient variables first; their bounds are the only facts the
+      -- search receives. Relations between coefficients, such as `π` and `π ^ 2`,
+      -- are visible only in the original statement, which is tried next, as
+      -- before, after any failure of the first attempt, resource exhaustion
+      -- included. Both attempts share the caller's heartbeat budget.
+      let sources := enclosures.foldl (init := #[]) fun acc e =>
+        if acc.contains e.source then acc else acc.push e.source
+      let saved ← saveState
+      let direct : MetaM Expr := if sources.isEmpty then close #[] else
+        tryCatchRuntimeEx (close sources) fun error => do
+          if error.isInterrupt then throw error
+          saved.restore
+          trace[Hex.RCF.Finite] "direct bounds over coefficient variables failed; retrying the original statement"
+          close #[]
+      let originalProof ← match guarded with
+        | none => direct
+        | some guard => tryCatchRuntimeEx direct fun error => do
+            if error.isInterrupt then throw error
+            throw guard
+      return ⟨prepared, ← mkAppM ``Iff.mpr #[prepared.source.proof, originalProof]⟩
+  -- Direct containment after a resource exhaustion exhausts it again, in its setup or
+  -- its search; report the first exhaustion, and let an ordinary failure propagate.
+  match exhausted with
+  | none => contain
+  | some first => tryCatchRuntimeEx contain fun error => do
+      if error.isInterrupt || !error.isRuntime then throw error
+      throw first
+
+/-- Construct a finite proof transactionally from checked preparation data. -/
+def build (prepared : Prepared) : MetaM Certificate := transaction (buildCore prepared)
+
+/-- Whether the extended pass of `handle` could build a different certificate
+from the same coordinates: a universal quadratic the routing rule sends to cells,
+or a square root that `enclose` would treat as one coordinate. Like
+`enclose`, the scan stops at whole registered subjects and at other roots. -/
+private def extensible (entries : Array (Name × Expr)) (source : Reify.Source) :
+    MetaM Bool := do
+  let sourceFormula ← FieldRuntime.evalFormula source.coefficients.size source.formula
+  if let .quant .forallReal (.matrix formula) := sourceFormula then
+    -- Above degree two cells are selected anyway.
+    if formula.degree (Fin.last source.coefficients.size) ≤ 2 && cellQuadratic formula then
+      return true
+  (source.coefficients ++ source.divisors).anyM fun coefficient => do
+    let found ← IO.mkRef false
+    discard <| Meta.transform coefficient (pre := fun e => do
+      if ← found.get then return .done e
+      for (_, subject) in entries do
+        if ← Registration.sameSubject e subject then return .done e
+      if ← rootCoordinate entries e then
+        found.set true
+        return .done e
+      -- Other roots and real powers are leaves of `enclose`.
+      if e.isAppOfArity ``RealAlgebraicNumber.toReal 1 || e.isAppOfArity ``Real.sqrt 1 ||
+          e.isAppOfArity ``Real.rpow 2 || (← RationalRoot.isRealPower e) then
+        return .done e
+      return .continue)
+    found.get
+
+private def checkEnclosure (entries : Array (Name × Expr)) (request : Rat)
+    (evidence : Enclosure) : MetaM Unit := do
+  let literal ← boundsExpr evidence.bounds
+  unless ← withNewMCtxDepth (isDefEq evidence.literal literal) do
+    throwError "rcf: enclosure has a different bounds literal"
+  let expected ← Registration.used entries #[evidence.source]
+  let observed := evidence.observations.map (·.declaration) |>.qsort Name.lt |>.eraseReps
+  unless expected.map Prod.fst == observed do
+    throwError "rcf: enclosure omits or transplants provider observations"
+  unless evidence.observations.size == observed.size do
+    throwError "rcf: enclosure repeats a provider observation"
+  for observation in evidence.observations do
+    unless observation.request == request do
+      throwError "rcf: enclosure has a different provider precision request"
+    let some (_, subject) := entries.find? (fun entry => entry.1 == observation.declaration) |
+      throwError "rcf: enclosure uses an unregistered provider"
+    unless ← Registration.sameSubject subject observation.subject do
+      throwError "rcf: enclosure has a different provider subject"
+    let registration := mkConst observation.declaration
+    unless ← withNewMCtxDepth <| withTransparency .default <|
+        isDefEq (mkNatLit observation.version)
+          (← mkAppM ``Registration.version #[registration]) do
+      throwError "rcf: enclosure has a stale provider version"
+    let literal ← boundsExpr observation.bounds
+    let computation ← mkAppM ``Registration.approximation #[registration, ← ratExpr request]
+    let _ ← ordinary observation.identity (← mkAppM ``Eq #[computation, literal])
+    let _ ← ordinary observation.containment
+      (← mkAppM ``Contains #[literal, observation.subject])
+  let _ ← ordinary evidence.proof
+    (← mkAppM ``Contains #[literal, evidence.source])
+
+/-- Check exact source/registry/guard bindings and every proof. The divisor
+inventory is recovered from the original sentence by source preflight. Frozen
+enclosure proofs suffice: replay does not evaluate any approximation procedure. -/
+private def checkCore (source : Reify.Source) (certificate : Certificate)
+    (request : Rat) : MetaM Expr := do
+  let prepared := certificate.prepared
+  unless prepared.request == request && 0 < request do
+    throwError "rcf: finite certificate has a different precision request"
+  unless source.original == prepared.source.original && source.formula == prepared.source.formula &&
+      source.valuation == prepared.source.valuation && source.coefficients == prepared.source.coefficients &&
+      source.divisors == prepared.source.divisors do
+    throwError "rcf: finite certificate has a different source binding"
+  let candidates ← Registration.candidates
+  -- Recover the divisor inventory from the original sentence rather than
+  -- trusting the one the source records. The scan's cache follows expression
+  -- sharing, so compare the inventories as sets of divisor expressions.
+  match ← Reify.guards source.original {} (candidates.map Prod.snd) with
+  | .error error => throwError "rcf: {Hex.RealFormula.Reify.Error.toMessageData error}"
+  | .ok original =>
+    unless original.all source.divisors.contains && source.divisors.all original.contains do
+      throwError "rcf: finite certificate source differs from the original divisor inventory"
+  let entries ← Registration.used candidates (source.coefficients ++ source.divisors)
+  unless entries.map Prod.fst == prepared.registry.map Prod.fst do
+    throwError "rcf: finite certificate has a stale registry"
+  for (name, version) in prepared.registry do
+    unless ← withNewMCtxDepth <| withTransparency .default <|
+        isDefEq version (← mkAppM ``Registration.version #[mkConst name]) do
+      throwError "rcf: finite certificate has a stale provider version"
+  unless prepared.coefficients.size == source.coefficients.size && prepared.guards.size == source.divisors.size && prepared.guardBounds.size == source.divisors.size do
+    throwError "rcf: finite certificate omits source evidence"
+  let witness ← witnessSource? source entries
+  unless witness == prepared.witness.map (·.source) do
+    throwError "rcf: finite certificate has a different witness subject"
+  for (coefficient, evidence) in source.coefficients.zip prepared.coefficients do
+    unless evidence.source == coefficient do
+      throwError "rcf: finite certificate swaps coefficient subjects"
+    checkEnclosure entries request evidence
+  if let some evidence := prepared.witness then
+    -- Identical coefficient evidence has just been checked. A different frozen
+    -- claim for the same source must still be checked independently.
+    unless prepared.coefficients.contains evidence do checkEnclosure entries request evidence
+  for (expected, (divisor, proof)) in source.divisors.zip prepared.guards do
+    unless divisor == expected do throwError "rcf: finite certificate swaps divisor subjects"
+    let _ ← ordinary proof (← mkAppM ``Ne #[divisor, q((0 : ℝ))])
+  for (divisor, evidence) in source.divisors.zip prepared.guardBounds do
+    unless divisor == evidence.source do throwError "rcf: finite certificate swaps guard enclosures"
+    checkEnclosure entries request evidence
+  let schema ← mkAppM ``Hex.RealFormula.Prenex.toProp #[source.formula, source.valuation]
+  let proof ← ordinary certificate.proof schema
+  ordinary (← mkAppM ``Iff.mp #[source.proof, proof]) source.original
+
+/-- Replay frozen evidence with the expected source and precision request.
+Approximation search is not repeated. Failure restores all caller state. -/
+def check (source : Reify.Source) (certificate : Certificate)
+    (request : Rat := 1 / 16) : MetaM Expr := transaction (checkCore source certificate request)
+
+/-- Provider requests tried in order by the tactic, each the square of the
+previous one. -/
+def requests : Array Rat := #[1 / 2 ^ 4, 1 / 2 ^ 8, 1 / 2 ^ 16, 1 / 2 ^ 32, 1 / 2 ^ 64]
+
+/-- Every bound a preparation froze, in a fixed order. -/
+private def frozenBounds (prepared : Prepared) : Array Bounds :=
+  prepared.coefficients.map (·.bounds) ++ (prepared.witness.map (·.bounds)).toArray ++
+    prepared.guardBounds.map (·.bounds)
+
+/-- Whether `e` is rational syntax for the shared polynomial reifier. -/
+private def rationalSyntax (e : Expr) : MetaM Bool := do
+  try pure (← (Hex.RCF.Reify.recognizeCoefficient e).run).isOk
+  catch error =>
+    if error.isInterrupt || error.isRuntime then throw error
+    pure false
+
+/-- Whether `e` divides by, or inverts, something other than a rational
+literal, including the real-algebraic carrier divisions that source admission
+inventories (`Conversion.divisor?`). Such a subterm keeps its original divisor
+guard. -/
+private def hasDivisor (e : Expr) : MetaM Bool := do
+  let candidates ← Registration.candidates
+  -- Only a rational literal, whose guard the original pass decides exactly and which is no
+  -- registered subject, may lose its division in a rewrite.
+  let exempt (divisor : Expr) : MetaM Bool := do
+    unless rationalLiteral divisor do return false
+    if ← candidates.anyM fun (_, subject) => Registration.sameSubject divisor subject then
+      return false
+    match ← (Hex.RCF.Reify.recognizeCoefficient divisor).run with
+    | .ok value => return value != 0
+    | .error _ => return false
+  let found ← IO.mkRef false
+  discard <| Meta.transform e (pre := fun s => do
+    if ← found.get then return .done s
+    if (← Conversion.divisor? s).isSome then
+      found.set true
+      return .done s
+    let divisor? := if s.isAppOfArity ``HDiv.hDiv 6 || s.isAppOfArity ``Div.div 4 ||
+        s.isAppOfArity ``Inv.inv 3 then some s.appArg! else none
+    if let some divisor := divisor? then
+      unless ← exempt divisor do
+        found.set true
+        return .done s
+    return .continue)
+  found.get
+
+/-- Select closed algebraic subterms without registered subjects whose minimal
+polynomial is linear, replacing each selected occurrence by a fresh placeholder
+recorded with its rational literal and a proof of equality. Only the outermost
+such subterm is taken. The search stops at whole registered subjects, descends
+through ring operations, through subterms containing registered subjects and
+into numerators, and stops at any other leaf. A subterm with an original divisor
+is never selected, so every divisor keeps its guard. `memo` caches each probe. -/
+private partial def selectRational (entries : Array (Name × Expr)) (key : Name)
+    (memo : IO.Ref (ExprMap (Option (Expr × Expr))))
+    (holes : IO.Ref (Array (Expr × Expr × Expr × Expr))) (target : Expr) : MetaM Expr :=
+  Meta.transform target (skipConstInApp := true) (pre := fun e => do
+    -- A whole registered subject is a leaf; its interior is not a coefficient.
+    for (_, subject) in entries do
+      if ← Registration.sameSubject e subject then return .done e
+    if e.isAppOfArity ``HDiv.hDiv 6 then
+      let numerator ← selectRational entries key memo holes e.appFn!.appArg!
+      return .done (mkApp2 e.appFn!.appFn! numerator e.appArg!)
+    if e.isAppOfArity ``Inv.inv 3 then return .done e
+    if e.hasLooseBVars || e.hasFVar || e.hasMVar then return .continue
+    unless (← whnfR (← inferType e)).isConstOf ``Real do return .continue
+    if ← rationalSyntax e then return .done e
+    unless (← Registration.matching entries #[e]).isEmpty do return .continue
+    let probe ← match (← memo.get)[e]? with
+      | some probe => pure probe
+      | none =>
+          let probe ← if ← hasDivisor e then pure none else AlgebraicBounds.rational? e
+          memo.modify (·.insert e probe)
+          pure probe
+    if let some (value, proof) := probe then
+      -- A metadata marker survives binder abstraction unchanged, unlike a
+      -- metavariable created under the binder.
+      let index := (← holes.get).size
+      let hole := mkMData (KVMap.empty.insert key (.ofNat index)) (mkConst ``Real.pi)
+      holes.modify (·.push (hole, e, value, proof))
+      return .done hole
+    let (op, args) := e.getAppFnArgs
+    if ([``HAdd.hAdd, ``HSub.hSub, ``HMul.hMul].contains op && args.size == 6) ||
+        (op == ``Neg.neg && args.size == 3) ||
+        (op == ``HPow.hPow && args.size == 6 && !(← RationalRoot.isRealPower e)) then
+      return .continue
+    return .done e)
+
+/-- Replace exactly the occurrences `selectRational` selects by their rational
+values: the minimal polynomial is linear, so the reduction is exact and needs no
+coordinate. Returns the reduced target and a map from its proofs back to proofs
+of `target`, by one congruence over all selected occurrences. -/
+private def reduceRational (entries : Array (Name × Expr)) (target : Expr) :
+    MetaM (Expr × (Expr → MetaM Expr)) := do
+  let memo ← IO.mkRef {}
+  let holes ← IO.mkRef #[]
+  -- A key fresh for this call cannot collide with metadata already in `target`.
+  let key ← mkFreshUserName `rcfHole
+  let body ← selectRational entries key memo holes target
+  let holes ← holes.get
+  if holes.isEmpty then return (target, pure)
+  withLocalDeclsDND (holes.map fun _ => (`value, mkConst ``Real)) fun values => do
+    let body := body.replace fun s => match s with
+      | .mdata data _ => (data.find key).bind fun
+          | .ofNat i => values[i]?
+          | _ => none
+      | _ => none
+    let motive ← mkLambdaFVars values body
+    -- An occurrence in a dependent position would give an ill-typed motive.
+    unless ← isTypeCorrect motive do return (target, pure)
+    -- The congruence's left endpoint must be exactly the original target.
+    unless (mkAppN motive (holes.map (·.2.1))).headBeta == target do
+      return (target, pure)
+    -- `equality : motive e₁ … eₖ = motive q₁ … qₖ`, i.e. `target = reduced`.
+    let mut equality ← mkEqRefl motive
+    for (_, _, _, proof) in holes do
+      equality ← mkCongr equality proof
+    let reduced := (mkAppN motive (holes.map (·.2.2.1))).headBeta
+    return (reduced, fun proof => mkAppM ``Eq.mpr #[equality, proof])
+
+/-- A replayed false verdict or a zero divisor is final: finer bounds, another
+pass or a reduced target cannot change it. -/
+private def final (error : Exception) : MetaM Bool := do
+  return #[PolynomialLiteral.falseVerdict, zeroDivisor].contains
+    (← error.toMessageData.toString)
+
+/-- Enclosure-based proof for one target. `exhausted` is set exactly when the
+thrown exception is the failure of every provider request, so admission,
+elaboration and kernel errors are never mistaken for it. -/
+private def handleCore (exhausted : IO.Ref Bool) (shared : Option Shared) :
+    Hex.RCF.Handler := fun target => do
+  let entries ← Registration.candidates
+  let source ← match ← Reify.prepare target {} (entries.map Prod.snd) with
+    | .ok source => pure source
+    | .error (.unsupported _ _) => return .declined
+    | .error error => return .failed (Hex.RealFormula.Reify.Error.toMessageData error)
+  let mut status : Bool × Option Expr := (false, none)
+  for coefficient in source.coefficients ++ source.divisors do
+    let (_, next) ← (Meta.transformWithCache (m := StateRefT (Bool × Option Expr) MetaM)
+      coefficient {} (pre := fun e => do
+        for (_, subject) in entries do
+          if ← Registration.sameSubject e subject then
+            modify fun (_, missing) => (true, missing)
+            return .done e
+        if e.isConstOf ``Real.pi || e.isAppOfArity ``Real.exp 1 then
+          modify fun (used, _) => (used, some e)
+          return .done e
+        return .continue) (skipInstances := true)).run status
+    status := next
+  if let some missing := status.2 then
+    return .failed m!"rcf: missing rcf_constant registration for {missing}"
+  unless status.1 do return .declined
+  -- Refine the provider request until the proof settles. Each certificate
+  -- binds the request it was built at, and is checked at that request. Each
+  -- attempt is one transaction, so a failed attempt leaves no auxiliaries.
+  let refine (source : Reify.Source) (extended := false) :
+      MetaM (Except Exception Expr) := do
+    let tried ← IO.mkRef (none : Option (Array Bounds))
+    let mut failure : Option Exception := none
+    for request in requests do
+      let attempt : MetaM (Option Expr) := transaction do
+        let prepared ← prepareCore target request (some source) extended shared
+        let bounds := frozenBounds prepared
+        -- A provider may return the same bounds for a finer request; the
+        -- certificate would not change, so skip it but keep refining.
+        if (← tried.get) == some bounds then return none
+        tried.set (some bounds)
+        let certificate ← build prepared
+        return some (← check prepared.source certificate prepared.request)
+      let saved ← saveState
+      try
+        match ← attempt with
+        | some proof => return .ok proof
+        | none => saved.restore
+      catch error =>
+        -- A replayed false verdict or a zero divisor is final.
+        if ← final error then throw error
+        failure := some error
+        -- `handle` reruns once the deferred enclosures are proved.
+        if ← Shared.deferred shared then break
+        -- A repeated root of the cell radical fails at every request.
+        if let .error _ (.tagged tag _) := error then
+          if tag == repeatedTag then break
+    return .error (failure.getD (.error .missing m!"rcf: no provider request was attempted"))
+  -- Maximal coordinates first, so every goal they prove keeps its proof. Only
+  -- then split shared registered subjects, which exposes exact identities such
+  -- as `(2 * π) ^ 2 = 4 * π ^ 2` but loses the bounds of the whole subterms.
+  let firstError ← match ← refine source with
+    | .ok proof => return .proved proof
+    | .error error => pure error
+  if ← Shared.deferred shared then
+    exhausted.set true
+    throw firstError
+  -- The extended pass: shared subjects split, square roots of registered
+  -- non-algebraic radicands enclosed, and universal quadratics sent to cells.
+  let split ← match ← Reify.prepare target {} (entries.map Prod.snd) (split := true) with
+    | .ok split => pure split
+    | .error _ => pure source
+  unless split.coefficients != source.coefficients || (← extensible entries split) do
+    exhausted.set true
+    throw firstError
+  match ← refine split (extended := true) with
+  | .ok proof => return .proved proof
+  -- Report the maximal coordinates' failure, as before splitting existed.
+  | .error _ =>
+    exhausted.set true
+    throw firstError
+
+/-- Solve a reduced target without recursing into this handler: by the
+enclosure-based proof, or, when the reduction removed every registered
+subject, by the rational solver and then the exact algebraic handlers. -/
+private def solveReduced (shared : Shared) (target : Expr) : MetaM (Option Expr) := do
+  match ← handleCore (← IO.mkRef false) shared target with
+  | .proved proof => return some proof
+  | .failed _ => return none
+  | .declined =>
+    let saved ← saveState
+    try return some (← Hex.RCF.proveRationalGoal target)
+    catch error =>
+      if error.isInterrupt || error.isRuntime then throw error
+      saved.restore
+    for handler in [CommonTactic.handle, Tactic.handle] do
+      match ← handler target with
+      | .proved proof => return some proof
+      | _ => saved.restore
+    return none
+
+/-- One round of `handle` over the shared algebraic enclosures. -/
+private def run (shared : Shared) : Hex.RCF.Handler := fun target => do
+  let saved ← saveState
+  -- Only the failure of every provider request is retried; a decline, a
+  -- `.failed` result such as a source-admission error, a final verdict and any
+  -- other exception stand.
+  let exhausted ← IO.mkRef false
+  let failure ← try
+      return ← handleCore exhausted shared target
+    catch error =>
+      unless ← exhausted.get do throw error
+      pure error
+  saved.restore
+  -- `handle` reruns once the deferred enclosures are proved.
+  if ← Shared.deferred shared then throw failure
+  let rational : MetaM (Option Expr) := do
+    let (reduced, back) ← reduceRational (← Registration.candidates) target
+    if reduced == target then return none
+    match ← handleCore (← IO.mkRef false) shared reduced with
+    | .proved proof => return some (← back proof)
+    | _ => return none
+  -- The first collection bound that declined a comparison, named in the reported failure.
+  let declined ← IO.mkRef (none : Option Relations.Limit)
+  let relations (complete : Bool) : MetaM (Option Expr) := do
+    -- The rewrite could remove an original divisor and its guard.
+    if ← hasDivisor target then return none
+    -- The reduced target may lose a registered subject; validate the
+    -- providers of the original target first, so a registration error stands.
+    discard <| Registration.used (← Registration.candidates) #[target]
+    let (result, limit) ← Relations.reduceLimit? (← Registration.candidates) target complete
+    if let some l := limit then declined.modify fun d => d.orElse fun _ => some l
+    let some (reduced, back) := result | return none
+    let some proof ← solveReduced shared reduced | return none
+    return some (← back proof)
+  for attempt in [rational, relations false, relations true] do
+    -- One transaction: a proof keeps its auxiliaries; `none`, an ordinary
+    -- failure, interruption or resource exhaustion restores the saved state.
+    -- A retry is optional, so resource exhaustion in it reports the original
+    -- failure; an interruption propagates. Each reduced target is equal to the
+    -- original, so its final verdict is the original's and is reported.
+    let (proof?, _) ← tryFinally' (do
+        tryCatchRuntimeEx attempt fun error => do
+          if error.isInterrupt then throw error
+          if ← final error then throw error
+          pure none)
+      (fun result => do
+        match result with
+        | some (some _) => pure ()
+        | _ => saved.restore)
+    if let some proof := proof? then return .proved proof
+    -- A later retry must not prove the goal before this one could.
+    if ← Shared.deferred shared then throw failure
+  match ← declined.get, failure with
+  | some l, .error ref msg =>
+    throw (.error ref m!"{msg}\nthe coefficient rewrite was declined: {l.describe}")
+  | _, _ => throw failure
+
+/-- Registered-constant entry point. The original target is tried first, so
+every goal it proves keeps its proof and every final verdict stands. After the
+failure of every provider request, three reduced targets are tried in turn:
+closed algebraic subterms with a rational value replaced by that value
+(`reduceRational`), so `√2 * √2 - 2` is exactly zero; then every comparison
+whose collected coefficients have rational exact values rewritten with those
+values (`Relations.reduce?`), which uses relations such as `√2 · √2 = 2` that
+only appear after polynomial arithmetic; then comparisons quadratic in the
+variable with a rational leading coefficient rewritten to their completed
+squares when a coefficient of the residue reduces to a rational value
+(`Relations.square`, which also declines a shift whose providers do not
+validate), which uses relations between coefficients of different monomials,
+as in the tangent `x² - 2√2 π x + 2π² ≥ 0`; quartic comparisons are completed
+twice (`Relations.quartic`). Each reduced target is equal to the original, so
+a replayed false verdict or zero divisor on one is final, as in
+`∀ x, x² - 2√2 π x + 2π² > 0`, false at `x = √2 π`. If all fail, the original
+failure is reported.
+
+Closed algebraic coefficients are enclosed once for all of these attempts
+(`Shared`): a round that meets an unenclosed one is discarded, the enclosure is
+proved at the finest request, and the attempts run again. Each round encloses a
+new coefficient, so the rounds terminate. -/
+def handle : Hex.RCF.Handler := fun target => do
+  let shared : Shared := { enclosures := ← IO.mkRef {}, pending := ← IO.mkRef #[] }
+  let finest := requests.foldl min (1 / 2 ^ 64)
+  repeat
+    let saved ← saveState
+    let outcome ← try pure (Except.ok (← run shared target))
+      catch error =>
+        if error.isInterrupt || error.isRuntime then throw error
+        pure (.error error)
+    let pending ← shared.pending.get
+    if let .ok (.proved proof) := outcome then return .proved proof
+    -- A final verdict, such as a zero divisor found while enclosures were deferred, is
+    -- reported without another round.
+    if let .error error := outcome then
+      if ← final error then throw error
+    if pending.isEmpty then
+      match outcome with
+      | .ok result => return result
+      | .error error => throw error
+    saved.restore
+    shared.pending.set #[]
+    -- Only a miss is deferred, so some pending coefficient is new.
+    let known ← shared.enclosures.get
+    unless pending.any (!known.contains ·) do
+      throwError "rcf: deferred algebraic enclosures made no progress"
+    for source in pending do
+      if (← shared.enclosures.get).contains source then continue
+      -- Transactional: a proved enclosure keeps its auxiliaries for every
+      -- later round; a failed one leaves no state.
+      -- Any failure, including resource exhaustion, falls back to enclosing
+      -- at each request inside its attempt, as without sharing.
+      let enclosure ← tryCatchRuntimeEx
+        (do
+          let (bounds, proof) ← AlgebraicBounds.enclose source finest
+          return some (bounds, proof, ← Shared.signature proof)) fun error => do
+          if error.isInterrupt then throw error
+          pure none
+      shared.enclosures.modify (·.insert source enclosure)
+  throwError "rcf: unreachable"
+
+end Hex.RCF.RealCoefficients.Finite
+
+namespace Hex.RCF.RealCoefficients.Tactic
+
+/-- Lexical registry order places this after the exact handler
+`CommonTactic.dispatch`.
+Registering an algebraic alias must not replace its exact cell solver. -/
+@[rcf_handler] def supplied : Hex.RCF.Handler := Finite.handle
+
+end Hex.RCF.RealCoefficients.Tactic

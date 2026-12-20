@@ -182,8 +182,8 @@ theorem evalDyadic_eq_fold (q : Hex.ZPoly) (x : Dyadic) :
   apply Dyadic.toRat_inj.mp
   apply Rat.cast_injective (α := ℝ)
   change Dyadic.toReal _ = Dyadic.toReal _
-  rw [← Array.foldr_toList, toReal_horner_foldr]
-  unfold Hex.ZPoly.evalDyadic
+  rw [← Array.foldr_toList, toReal_horner_foldr, Hex.ZPoly.evalDyadic_eq_impl]
+  unfold Hex.ZPoly.evalDyadicImpl
   cases x with
   | zero =>
     simp only [lt_self_iff_false, ↓reduceIte, ← Array.foldr_toList, Dyadic.toReal,

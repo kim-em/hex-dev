@@ -18,8 +18,10 @@ public import HexMvGcd.Prs
 public import HexMvGcd.Fast
 public import HexMvGcd.Heu
 public import HexMvGcd.Brown
+public import HexMvGcd.Zippel
 public import HexMvGcd.Gcd
 public import HexMvGcd.Squarefree
+public import HexMvGcd.Squarefree.Int
 
 public section
 

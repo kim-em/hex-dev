@@ -1,0 +1,122 @@
+[
+ {
+  "exit": 0,
+  "cpu": "170",
+  "load_start": [
+   89.8,
+   78.43,
+   75.87
+  ],
+  "wall_seconds": 106.306,
+  "name": "Hex.RankBench.Certify.deficientHalfShifted",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "170",
+  "load_start": [
+   139.26,
+   101.84,
+   84.82
+  ],
+  "wall_seconds": 101.67,
+  "name": "Hex.RankBench.Certify.deficientHalfShifted",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "170",
+  "load_start": [
+   131.79,
+   111.1,
+   89.96
+  ],
+  "wall_seconds": 99.96,
+  "name": "Hex.RankBench.Certify.deficientHalfShifted",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "170",
+  "load_start": [
+   151.55,
+   123.2,
+   96.42
+  ],
+  "wall_seconds": 103.103,
+  "name": "Hex.RankBench.Certify.deficientHalfShifted",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "170",
+  "load_start": [
+   120.82,
+   121.82,
+   98.75
+  ],
+  "wall_seconds": 98.564,
+  "name": "Hex.RankBench.Certify.deficientHalfShifted",
+  "block": 2,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-2-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "170",
+  "load_start": [
+   109.29,
+   116.97,
+   99.33
+  ],
+  "wall_seconds": 103.564,
+  "name": "Hex.RankBench.Certify.deficientHalfShifted",
+  "block": 2,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-2-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "170",
+  "load_start": [
+   105.3,
+   111.14,
+   98.98
+  ],
+  "wall_seconds": 108.254,
+  "name": "Hex.RankBench.Certify.deficientHalfShifted",
+  "block": 3,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-3-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "170",
+  "load_start": [
+   94.45,
+   105.85,
+   98.4
+  ],
+  "wall_seconds": 100.57,
+  "name": "Hex.RankBench.Certify.deficientHalfShifted",
+  "block": 3,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-3-baseline"
+ }
+]

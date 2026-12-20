@@ -1,0 +1,6 @@
+{
+  "path": "HexBerlekampZassenhaus/Factorization.lean",
+  "baseline_blob": "7e3fd98b23da384268b9b377a8bf15f1917d07e2",
+  "current_blob": "973ede441fede17df25d1e47eb206928ec4fea73",
+  "reason": "Appends a `Ticked` section with ticked twins of the lattice loop, the cap check, `factorLatticeFactorsWithPlan` and `runLatticePlan`, with `Id` equations. No existing definition changes; hexbz_factor_service dispatches to the pure ZPoly.factorize, which reaches none of the new definitions, so the compiled code the hex-factor sweep times is unchanged."
+}

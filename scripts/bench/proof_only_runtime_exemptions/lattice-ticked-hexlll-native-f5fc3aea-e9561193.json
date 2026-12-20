@@ -1,0 +1,6 @@
+{
+  "path": "HexLLL/Native.lean",
+  "baseline_blob": "f5fc3aeaa6cae532b0de3ce2881afa6f254f0a9e",
+  "current_blob": "e956119341680e8b054f173e499426d662208789",
+  "reason": "Appends ticked twins `LLLState.ofBasisM`, `lllLoopM` and `lllNativeM` with `Id` equations. No existing definition changes; hexbz_factor_service dispatches to the pure ZPoly.factorize, which reaches none of the new definitions, so the compiled code the hex-factor sweep times is unchanged."
+}

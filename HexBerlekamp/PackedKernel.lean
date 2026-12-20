@@ -933,6 +933,61 @@ theorem kernelArray_eq (f : FpPoly p) (hmonic : DensePoly.Monic f) :
   have hrep := fixedSpace_rep f hmonic
   exact nullspaceArray_eq hq (reduce_rep hq hrep) (reduce_pivots hq hrep)
 
+/-- Ticked twin of `reduceLoop`, running `tick` after each column. The column step
+completes before `tick`, so the continuation captures only the updated state and the
+buffer stays unshared. -/
+def reduceLoopM {M : Type → Type} [Monad M] (tick : M PUnit)
+    (p : Nat) [ZMod64.Bounds p] [ZMod64.PrimeModulus p]
+    (q : UInt32) (col fuel : Nat) (s : State n m) : M (State n m) :=
+  match fuel with
+  | 0 => pure s
+  | fuel + 1 =>
+      if hRow : s.row < n then
+        if hCol : col < m then
+          let colFin : Fin m := ⟨col, hCol⟩
+          let next : State n m :=
+            match findPivot? s.echelon colFin s.row with
+            | none => s
+            | some pivot =>
+                let target : Fin n := ⟨s.row, hRow⟩
+                let swapped := Matrix.rowSwap s.echelon target pivot
+                let pivotVal := swapped[(target, colFin)]
+                let scaled := rowScale q swapped target (invMod p pivotVal)
+                let eliminated := eliminateColumn q scaled target colFin
+                { row := s.row + 1
+                  echelon := eliminated
+                  pivots := s.pivots.concat colFin }
+          do
+            tick
+            reduceLoopM tick p q (col + 1) fuel next
+        else
+          pure s
+      else
+        pure s
+
+/-- Ticked twin of `fixedSpace`, running `tick` before the Frobenius power and before
+each column. -/
+def fixedSpaceM {M : Type → Type} [Monad M] (tick : M PUnit)
+    (p : Nat) [ZMod64.Bounds p] (f : FpPoly p) (hmonic : DensePoly.Monic f) :
+    M (Matrix UInt32 (basisSize f) (basisSize f)) := do
+  tick
+  let frobX := FpPoly.frobeniusXMod f hmonic
+  let polys ← berlekampColumnPolysM tick f hmonic frobX (basisSize f) 1 #[]
+  tick
+  pure <| Matrix.ofFn fun i j =>
+    ofZMod ((polys[j.val]?.getD 0).coeff i.val - (if i = j then 1 else 0))
+
+/-- Ticked twin of `kernelArray`. -/
+def kernelArrayM {M : Type → Type} [Monad M] (tick : M PUnit)
+    (p : Nat) [ZMod64.Bounds p] [ZMod64.PrimeModulus p]
+    (f : FpPoly p) (hmonic : DensePoly.Monic f) :
+    M (Array (Vector (ZMod64 p) (basisSize f))) := do
+  let q := modWord p
+  let r ← reduceLoopM tick p q 0 (basisSize f)
+    { row := 0, echelon := (← fixedSpaceM tick p f hmonic), pivots := [] }
+  tick
+  pure (nullspaceArray q r.echelon r.pivots)
+
 end Packed
 
 
@@ -998,6 +1053,13 @@ theorem fixedSpaceKernel_sound (f : FpPoly p) (hmonic : DensePoly.Monic f)
   unfold IsFixedSpaceKernelPolynomial
   rw [hk, coeffVector_vectorToPoly]
   exact fixedSpaceKernelVectors_sound f hmonic k
+
+/-- Ticked twin of `fixedSpaceKernel`, returning the representatives as an array. -/
+def fixedSpaceKernelM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (f : FpPoly p) (hmonic : DensePoly.Monic f) [ZMod64.PrimeModulus p] :
+    m (Array (FpPoly p)) := do
+  let vectors ← Packed.kernelArrayM tick p f hmonic
+  pure (vectors.map vectorToPoly)
 
 end Berlekamp
 

@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 module
 public import KernelReplay.FiniteJoint
-public import HexRCF.RealCoefficients.RepresentationSpecialize
+public import HexRealCoefficients.RepresentationSpecialize
 public section
 namespace Hex.RCF.RealCoefficients.FiniteMatrixTests.Schema
 open Hex Hex.RealClosure.Algebraic Hex.RealClosure.Algebraic.KernelReplay

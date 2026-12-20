@@ -522,7 +522,7 @@ remained sub-cubic, so the fixed registration gives up asymptotic detection and 
 18 ms absolute budget, 8.14× the clean 2.211 ms baseline.
 -/
 setup_fixed_benchmark runNewtonSquare where {
-  repeats := 5, maxSecondsPerCall := 4.0, expectedHash := some 0x450307c7dcbe905c }
+  repeats := 5, maxSecondsPerCall := 4.0, expectedHash := some 0xc228ca8cb7dc4c21 }
 
 /-! # refinement primitives : canonical fixed fixtures -/
 
@@ -532,13 +532,13 @@ runs the `T₀` `rootFree` exclusion — one Taylor shift, `O(n²)` — on each 
 then glues the survivors. For a component of a bounded number of squares this
 is a bounded number of `O(n²)` shifts, so the op count is `n²` in the degree
 `n`. The canonical fixture is the degree-8 fixed-separation product, refined
-two rounds below its Cauchy component. On the repaired smooth-family schedule
+two rounds below its root-bound start component. On the repaired smooth-family schedule
 `4,6,8,10,12,14`, `time/n²` rose by more than 2×. The fixed registration therefore gives up
 asymptotic detection and enforces an 18 ms budget, 8.43× the clean 2.134 ms
 baseline, on the degree-8 midpoint.
 -/
 setup_fixed_benchmark runRefine1 where {
-  repeats := 5, maxSecondsPerCall := 4.0, expectedHash := some 0x6dd99fc71c5233ae }
+  repeats := 5, maxSecondsPerCall := 4.0, expectedHash := some 0xc01d39363e51fdd4 }
 
 /-
 Cost model. `certify?` under the default `nkThenPellet` strategy first tries
@@ -557,7 +557,7 @@ canonical hard input. The fixed registration gives up asymptotic detection and e
 a fixture-path or semantic regression visible.
 -/
 setup_fixed_benchmark runCertify where {
-  repeats := 5, maxSecondsPerCall := 4.0, expectedHash := some 0x1698ec123da6112f }
+  repeats := 5, maxSecondsPerCall := 4.0, expectedHash := some 0xd64b04fab8823c3f }
 
 /-! # whole-polynomial drivers -/
 

@@ -13,11 +13,12 @@ public import Mathlib.Analysis.Polynomial.CauchyBound
 public section
 
 /-!
-# Coverage by the initial Cauchy square
+# Coverage by the initial root-bound square
 
 The executable integer ceiling and base-two ceiling are related to Mathlib's
-Cauchy root bound.  Consequently the singleton component used to start the
-driver contains every complex root.
+Cauchy root bound, and the executable Fujiwara test to the Fujiwara-type bound
+`‖z‖ < 2R` proved here. Consequently the singleton component used to start the
+driver, sized by the smaller exponent, contains every complex root.
 -/
 
 open Polynomial Finset
@@ -125,33 +126,152 @@ theorem cauchyBound_le_two_pow (p : Hex.ZPoly) (h : 0 < p.natDegree) :
     _ = (2 : ℝ) ^ Hex.cauchyExp p := by
       simp only [Hex.cauchyExp, L, M, Q, ite_eq_right (Nat.ne_of_gt hL)]
 
-/-- Every root of the complex cast lies in the closed square stored in the
-executable initial component. -/
-theorem isRoot_mem_cauchySquare (p : Hex.ZPoly) (h : 0 < p.natDegree)
+private theorem sum_half_pow_succ (n : Nat) :
+    ∑ j ∈ range n, (1 / 2 : ℝ) ^ (j + 1) = 1 - (1 / 2 : ℝ) ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+      rw [Finset.sum_range_succ, ih, pow_succ]
+      ring
+
+private theorem sum_half_pow_sub_lt_one (n : Nat) :
+    ∑ i ∈ range n, (1 / 2 : ℝ) ^ (n - i) < 1 := by
+  have hreflect := Finset.sum_range_reflect (fun j => (1 / 2 : ℝ) ^ (j + 1)) n
+  have hrw : ∑ i ∈ range n, (1 / 2 : ℝ) ^ (n - i) =
+      ∑ j ∈ range n, (fun j => (1 / 2 : ℝ) ^ (j + 1)) (n - 1 - j) := by
+    apply Finset.sum_congr rfl
+    intro i hi
+    rw [Finset.mem_range] at hi
+    congr 1
+    omega
+  rw [hrw, hreflect, sum_half_pow_succ]
+  have : (0 : ℝ) < (1 / 2) ^ n := by positivity
+  linarith
+
+/-- Fujiwara-type root bound: if `|aᵢ| ≤ |aₙ|·R^{n−i}` for every `i < n` and
+`R > 0`, every complex root satisfies `‖z‖ < 2R`. -/
+theorem norm_lt_of_fujiwara (p : Hex.ZPoly) (h : 0 < p.natDegree) {R : ℝ}
+    (hR : 0 < R)
+    (hcoeff : ∀ i < p.natDegree, ((p.coeff i).natAbs : ℝ) ≤
+      (p.leadingCoeff.natAbs : ℝ) * R ^ (p.natDegree - i))
+    {z : ℂ} (hz : (toPolyℂ p).IsRoot z) : ‖z‖ < 2 * R := by
+  by_contra hge
+  push_neg at hge
+  have hdegree : p.natDegree = p.size - 1 :=
+    Hex.DensePoly.natDegree_eq_size_sub_one p
+  have hsize : 0 < p.size := by omega
+  set n := p.natDegree with hn
+  have hlead : p.leadingCoeff ≠ 0 := by
+    rw [Hex.DensePoly.leadingCoeff_eq_coeff_last p hsize]
+    exact Hex.DensePoly.coeff_last_ne_zero_of_pos_size p hsize
+  have hleadCoeff : p.coeff n = p.leadingCoeff := by
+    rw [Hex.DensePoly.leadingCoeff_eq_coeff_last p hsize]
+    congr 1
+  set L : ℝ := (p.leadingCoeff.natAbs : ℝ) with hL
+  have hLpos : 0 < L := by
+    rw [hL]
+    exact_mod_cast Int.natAbs_pos.mpr hlead
+  have hzpos : 0 < ‖z‖ := by linarith
+  have hnorm : ∀ i : Nat, ‖((p.coeff i : Int) : ℂ)‖ = ((p.coeff i).natAbs : ℝ) := by
+    intro i
+    rw [Complex.norm_intCast, Nat.cast_natAbs, Int.cast_abs]
+  have heval := hz.eq_zero
+  rw [Polynomial.eval_eq_sum_range, natDegree_toPolyℂ, ← hn,
+    Finset.sum_range_succ] at heval
+  simp only [coeff_toPolyℂ] at heval
+  have hlast : ‖((p.coeff n : Int) : ℂ) * z ^ n‖ = L * ‖z‖ ^ n := by
+    rw [norm_mul, hnorm, norm_pow, hleadCoeff]
+  have hrest : ‖∑ i ∈ range n, ((p.coeff i : Int) : ℂ) * z ^ i‖ ≤
+      ∑ i ∈ range n, L * ‖z‖ ^ n * (1 / 2 : ℝ) ^ (n - i) := by
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum ?_)
+    intro i hi
+    rw [Finset.mem_range] at hi
+    rw [norm_mul, hnorm, norm_pow]
+    have hRi : R ^ (n - i) ≤ (‖z‖ / 2) ^ (n - i) :=
+      pow_le_pow_left₀ hR.le (by linarith) _
+    have hsplit : ‖z‖ ^ n = ‖z‖ ^ (n - i) * ‖z‖ ^ i := by
+      rw [← pow_add]
+      congr 1
+      omega
+    calc ((p.coeff i).natAbs : ℝ) * ‖z‖ ^ i
+        ≤ L * R ^ (n - i) * ‖z‖ ^ i := by
+          gcongr
+          exact hcoeff i hi
+      _ ≤ L * (‖z‖ / 2) ^ (n - i) * ‖z‖ ^ i := by gcongr
+      _ = L * ‖z‖ ^ n * (1 / 2 : ℝ) ^ (n - i) := by
+          rw [hsplit, div_pow, one_div_pow]
+          field_simp
+  have hsum : ∑ i ∈ range n, L * ‖z‖ ^ n * (1 / 2 : ℝ) ^ (n - i) < L * ‖z‖ ^ n := by
+    rw [← Finset.mul_sum]
+    have hpos : 0 < L * ‖z‖ ^ n := by positivity
+    calc L * ‖z‖ ^ n * ∑ i ∈ range n, (1 / 2 : ℝ) ^ (n - i)
+        < L * ‖z‖ ^ n * 1 := mul_lt_mul_of_pos_left (sum_half_pow_sub_lt_one n) hpos
+      _ = L * ‖z‖ ^ n := mul_one _
+  have heq : ((p.coeff n : Int) : ℂ) * z ^ n =
+      -∑ i ∈ range n, ((p.coeff i : Int) : ℂ) * z ^ i := by
+    linear_combination heval
+  have := congrArg norm heq
+  rw [norm_neg, hlast] at this
+  linarith
+
+/-- A passing executable Fujiwara test bounds every root by `2^{t+1}`. -/
+theorem norm_lt_of_fujiwaraOk (p : Hex.ZPoly) (h : 0 < p.natDegree) {t : Nat}
+    (ht : Hex.fujiwaraOk p t = true) {z : ℂ} (hz : (toPolyℂ p).IsRoot z) :
+    ‖z‖ < (2 : ℝ) ^ (t + 1) := by
+  have hbound := norm_lt_of_fujiwara p h (R := (2 : ℝ) ^ t) (by positivity) (by
+    intro i hi
+    simp only [Hex.fujiwaraOk, List.all_eq_true, List.mem_range, decide_eq_true_eq] at ht
+    have hnat := ht i hi
+    rw [← pow_mul, mul_comm t]
+    exact_mod_cast hnat) hz
+  rw [pow_succ]
+  linarith
+
+/-- Every root lies strictly inside the executable root-bound radius. -/
+theorem norm_lt_two_pow_rootBoundExp (p : Hex.ZPoly) (h : 0 < p.natDegree)
     {z : ℂ} (hz : (toPolyℂ p).IsRoot z) :
-    z ∈ DyadicSquare.closedSquare
-      ⟨0, 0, -(Hex.cauchyExp p : Int)⟩ := by
+    ‖z‖ < (2 : ℝ) ^ Hex.rootBoundExp p := by
   have hp : toPolyℂ p ≠ 0 := by
     intro hp0
     have hnat : (toPolyℂ p).natDegree = p.natDegree := natDegree_toPolyℂ p
     rw [hp0, Polynomial.natDegree_zero] at hnat
     omega
-  have hroot : ‖z‖ < (Polynomial.cauchyBound (toPolyℂ p) : ℝ) := by
-    exact_mod_cast hz.norm_lt_cauchyBound hp
-  have hnorm : ‖z‖ < (2 : ℝ) ^ Hex.cauchyExp p :=
-    hroot.trans_le (cauchyBound_le_two_pow p h)
+  have hcauchy : ‖z‖ < (2 : ℝ) ^ Hex.cauchyExp p :=
+    (show ‖z‖ < (Polynomial.cauchyBound (toPolyℂ p) : ℝ) by
+      exact_mod_cast hz.norm_lt_cauchyBound hp).trans_le (cauchyBound_le_two_pow p h)
+  have hfujiwara : ‖z‖ < (2 : ℝ) ^ Hex.fujiwaraExp p := by
+    unfold Hex.fujiwaraExp; dsimp only
+    split
+    · rename_i hok
+      exact norm_lt_of_fujiwaraOk p h (Bool.and_eq_true_iff.mp hok).2 hz
+    · exact hcauchy
+  unfold Hex.rootBoundExp
+  rcases Nat.le_total (Hex.cauchyExp p) (Hex.fujiwaraExp p) with hle | hle
+  · rw [Nat.min_eq_left hle]
+    exact hcauchy
+  · rw [Nat.min_eq_right hle]
+    exact hfujiwara
+
+/-- Every root of the complex cast lies in the closed square stored in the
+executable initial component. -/
+theorem isRoot_mem_cauchySquare (p : Hex.ZPoly) (h : 0 < p.natDegree)
+    {z : ℂ} (hz : (toPolyℂ p).IsRoot z) :
+    z ∈ DyadicSquare.closedSquare
+      ⟨0, 0, -(Hex.rootBoundExp p : Int)⟩ := by
+  have hnorm : ‖z‖ < (2 : ℝ) ^ Hex.rootBoundExp p :=
+    norm_lt_two_pow_rootBoundExp p h hz
   change supNorm
-      (z - DyadicSquare.center ⟨0, 0, -(Hex.cauchyExp p : Int)⟩) ≤
-    DyadicSquare.halfWidth ⟨0, 0, -(Hex.cauchyExp p : Int)⟩
+      (z - DyadicSquare.center ⟨0, 0, -(Hex.rootBoundExp p : Int)⟩) ≤
+    DyadicSquare.halfWidth ⟨0, 0, -(Hex.rootBoundExp p : Int)⟩
   have hcenter : DyadicSquare.center
-      ⟨0, 0, -(Hex.cauchyExp p : Int)⟩ = 0 := by
+      ⟨0, 0, -(Hex.rootBoundExp p : Int)⟩ = 0 := by
     apply Complex.ext <;>
       simp [DyadicSquare.center, Hex.DyadicSquare.center, GaussDyadic.toComplex]
   rw [hcenter, sub_zero]
   calc
     supNorm z ≤ ‖z‖ := max_le (Complex.abs_re_le_norm z) (Complex.abs_im_le_norm z)
-    _ ≤ (2 : ℝ) ^ Hex.cauchyExp p := hnorm.le
-    _ = DyadicSquare.halfWidth ⟨0, 0, -(Hex.cauchyExp p : Int)⟩ := by
+    _ ≤ (2 : ℝ) ^ Hex.rootBoundExp p := hnorm.le
+    _ = DyadicSquare.halfWidth ⟨0, 0, -(Hex.rootBoundExp p : Int)⟩ := by
       rw [DyadicSquare.halfWidth_eq]
       simp
 
@@ -161,7 +281,7 @@ theorem exists_mem_component_cauchy (p : Hex.ZPoly) (h : 0 < p.natDegree)
     {z : ℂ} (hz : (toPolyℂ p).IsRoot z) :
     ∃ s ∈ (Hex.Component.cauchy p h).squares.toList,
       z ∈ DyadicSquare.closedSquare s := by
-  refine ⟨⟨0, 0, -(Hex.cauchyExp p : Int)⟩, ?_, isRoot_mem_cauchySquare p h hz⟩
+  refine ⟨⟨0, 0, -(Hex.rootBoundExp p : Int)⟩, ?_, isRoot_mem_cauchySquare p h hz⟩
   simp [Hex.Component.cauchy]
 
 end

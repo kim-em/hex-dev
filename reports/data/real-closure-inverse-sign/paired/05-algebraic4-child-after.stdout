@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.algebraic4.child    [fixed] repeats=1
+  env: lean=4.36.0, os=linux, arch=x86_64, commit=73f2a68, 2026-12-13T22:52:20Z, host=cloud-desktop
+  repeat 0  17.770 ms  (×2^4, total 284.327 ms)
+  median: 17.770 ms    min: 17.770 ms    max: 17.770 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 124_660 kB (across 1 ok repeat(s))
+exported to $DEST/final-paired/05-algebraic4-child-after.json

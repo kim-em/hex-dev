@@ -3,12 +3,8 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-module
-
-public import HexRCF.RealCoefficients.NativeSelection
-public import HexRCF.NativeSourcesConformance
-
-public section
+import HexRealCoefficients.NativeSelection
+import HexRCF.NativeSourcesConformance
 /-! Oracle: the existing frozen positive sqrt2 descriptor and independent
 selected-value facts; mode: always. Exercises exact ordered constraints,
 wrong-conjugate native rows, finite-reader composition, polynomial relations

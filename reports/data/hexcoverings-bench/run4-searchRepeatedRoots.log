@@ -1,0 +1,34 @@
+Hex.Coverings.Bench.searchRepeatedRoots    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=0d0f8ec-dirty, 2026-12-16T10:00:57Z, host=shared-build-host
+  param  per-call    repeats  C
+     16   15.564 ms  ×2^2     C=61276.799 [trial 1/4] †
+     32   31.272 ms  ×2^1     C=30329.340 [trial 1/4]
+     64   63.367 ms  ×2^0     C=15488.319 [trial 1/4]
+    128  131.451 ms  ×2^0     C= 7988.811 [trial 1/4]
+    256  274.215 ms  ×2^0     C= 4208.465 [trial 1/4]
+     16   15.726 ms  ×2^2     C=61276.799 [trial 2/4] †
+     32   30.875 ms  ×2^1     C=30329.340 [trial 2/4]
+     64   63.513 ms  ×2^0     C=15488.319 [trial 2/4]
+    128  134.289 ms  ×2^0     C= 7988.811 [trial 2/4]
+    256  288.650 ms  ×2^0     C= 4208.465 [trial 2/4]
+     16   15.796 ms  ×2^2     C=61276.799 [trial 3/4] †
+     32   31.239 ms  ×2^1     C=30329.340 [trial 3/4]
+     64   64.300 ms  ×2^0     C=15488.319 [trial 3/4]
+    128  130.326 ms  ×2^0     C= 7988.811 [trial 3/4]
+    256  273.687 ms  ×2^0     C= 4208.465 [trial 3/4]
+     16   15.648 ms  ×2^2     C=61276.799 [trial 4/4] †
+     32   30.554 ms  ×2^1     C=30329.340 [trial 4/4]
+     64   62.302 ms  ×2^0     C=15488.319 [trial 4/4]
+    128  129.661 ms  ×2^0     C= 7988.811 [trial 4/4]
+    256  277.397 ms  ×2^0     C= 4208.465 [trial 4/4]
+  verdict: inconclusive (cMin=4208.465, cMax=30329.340, β=-0.950, looks faster than declared by ~n^0.950)
+  per-spawn floor (harness self-measurement): 39.530 ms
+  peak RSS: 78_892 kB..79_872 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       16  4/4      15.687 ms   15.564 ms   15.796 ms  1.476%
+       32  4/4      31.057 ms   30.554 ms   31.272 ms  2.310%
+       64  4/4      63.440 ms   62.302 ms   64.300 ms  3.149%
+      128  4/4     130.889 ms  129.661 ms  134.289 ms  3.536%
+      256  4/4     275.806 ms  273.687 ms  288.650 ms  5.425%
+exported to reports/data/hexcoverings-bench/run4-searchRepeatedRoots.jsonl

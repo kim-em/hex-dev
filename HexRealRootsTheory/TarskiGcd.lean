@@ -55,7 +55,7 @@ variable (sign : D → Int) (hpos : ∀ a, sign a = 1 ↔ 0 < f a)
 /-- Accepted replay retains the exact input head. -/
 theorem check_head (p g : DensePoly D) (cert : SignedRemainderChain D)
     (h : SignedRemainderChain.check sign p g cert = true) : cert.chain.getD 0 0 = p := by
-  simp only [SignedRemainderChain.check, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at h
+  simp only [SignedRemainderChain.check, Array.all_toList, ← Array.toList_range, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at h
   obtain ⟨_, _, _, hhead, _⟩ := h
   rw [Array.getD_eq_getD_getElem?, hhead]
   rfl
@@ -64,7 +64,7 @@ theorem check_head (p g : DensePoly D) (cert : SignedRemainderChain D)
 theorem check_tail (p g : DensePoly D) (cert : SignedRemainderChain D)
     (h : SignedRemainderChain.check sign p g cert = true) (hn : cert.chain.size ≠ 1) :
     cert.steps.size + 2 = cert.chain.size ∧ ∃ u q, cert.terminal = some (u, q) := by
-  simp only [SignedRemainderChain.check, hn, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at h
+  simp only [SignedRemainderChain.check, Array.all_toList, ← Array.toList_range, hn, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at h
   obtain ⟨_, _, _, _, _, _, _, _, _, _, hlength, _, ht⟩ := h
   refine ⟨hlength, ?_⟩
   cases heq : cert.terminal with
@@ -162,6 +162,28 @@ theorem check_squarefree [One D] (h1 : f (1 : D) = 1)
     (check_gcd f hz ha hs hm hn sign hpos p 1 cert h).isUnit_iff,
     interpret_one f hz h1, one_mul, EuclideanDomain.gcd_isUnit_iff,
     ← Polynomial.separable_def, PerfectField.separable_iff_squarefree]
+
+include ha hs hm hn hpos in
+/-- An accepted squarefree witness proves the head squarefree over the
+semantic ordered field. -/
+theorem checkSquarefree_squarefree [One D] (h1 : f (1 : D) = 1)
+    (p : DensePoly D) (cert : SignedRemainderChain D)
+    (h : TarskiCertificate.checkSquarefree sign p cert = true) : Squarefree (interpret f hz p) := by
+  simp only [TarskiCertificate.checkSquarefree, SignedRemainderChain.checkList_eq_check,
+    Bool.and_eq_true] at h
+  exact (check_squarefree f hz ha hs hm hn sign hpos h1 p cert h.1).mp h.2
+
+include ha hs hm hn hpos in
+/-- For a nonzero head, the squarefree producer succeeds exactly on squarefree input. -/
+theorem squarefree?_isSome [One D] [Neg D] (h1 : f (1 : D) = 1)
+    (normalize : DensePoly D → D × DensePoly D)
+    (hchains : ∀ p g : DensePoly D, p ≠ 0 →
+      SignedRemainderChain.check sign p g (SignedRemainderChain.build sign normalize p g) = true)
+    (p : DensePoly D) (hp : p ≠ 0) :
+    (TarskiCertificate.squarefree? sign normalize p).isSome = true ↔ Squarefree (interpret f hz p) := by
+  rw [← check_squarefree f hz ha hs hm hn sign hpos h1 p _ (hchains p 1 hp)]
+  simp only [TarskiCertificate.squarefree?]
+  cases SignedRemainderChain.lastIsConstant (SignedRemainderChain.build sign normalize p 1) <;> rfl
 
 include ha hs hm hn hpos in
 /-- Query production succeeds exactly when the endpoint guards and semantic

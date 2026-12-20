@@ -1,18 +1,25 @@
 # hex-ordered-fn-theory
 
-`HexOrderedFnTheory` is part of [Hex](https://github.com/kim-em/hex-dev), a computer
-algebra library for Lean 4. The aim is fast executable code, fully verified,
-built with spec-driven development.
+Part of [`hex`](https://github.com/kim-em/hex-dev), a computer algebra
+library for Lean 4. The aim is fast executable code, fully verified, built
+with spec-driven development.
 
-It proves containment, evaluation and ordered-extension laws for `HexOrderedFn`,
-using `HexRationalFnTheory` and `HexPolyTheory`. This theory companion is an
-unreleased development library.
-The [manual](https://kim-em.github.io/hex-dev/find/?domain=Verso.Genre.Manual.section&name=hex-ordered-fn)
+`hex-ordered-fn-theory` is the theory companion of
+[`hex-ordered-fn`](https://github.com/kim-em/hex-dev/tree/main/HexOrderedFn). It proves
+containment, evaluation and ordered-extension laws for its operations. It
+depends on [`hex-ordered-fn`](https://github.com/kim-em/hex-dev/tree/main/HexOrderedFn),
+[`hex-rational-fn-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRationalFnTheory),
+[`hex-poly-theory`](https://github.com/leanprover/hex-poly-theory) and
+Mathlib. The
+[manual](https://kim-em.github.io/hex-dev/find/?domain=Verso.Genre.Manual.section&name=hex-ordered-fn)
 explains the proofs alongside their computational operations.
 
 # Quickstart
 
-Use this import from the `hex-dev` monorepo; there is no released package yet.
+`hex-ordered-fn-theory` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexOrderedFnTheory`.
+
 The infinitesimal is smaller than every positive rational constant. A valid
 real provider also supplies the ordered-ring laws for its registered extension.
 
@@ -98,5 +105,7 @@ for the full hypotheses.
 
 # Contributing
 
-Development happens in [hex-dev](https://github.com/kim-em/hex-dev).
-Contributions are welcome as PRs to `SPEC/`: describe the behavior you want.
+Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
+monorepo. Contributions are welcome as pull requests to the `SPEC/` directory:
+describe the behaviour you want and leave the implementation to the
+maintainer.

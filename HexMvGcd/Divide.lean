@@ -10,6 +10,7 @@ import HexBasic.Fold
 public import HexBasic.ExactDiv
 public import HexMvGcd.Coeff
 public import HexMvPoly.Query
+public import HexMvPoly.HeapDiv
 
 @[expose] public section
 set_option backward.proofsInPublic true
@@ -21,9 +22,8 @@ The loops use the well-founded monomial order, not an arbitrary fuel bound.
 Every coefficient quotient is checked by multiplying it back before it can
 affect the quotient polynomial.
 
-The SPEC originally omitted `LawfulGcdOps R` from quotient completeness and
-decidable divisibility. That assumption is necessary: a bare `GcdOps` may set
-`exactDiv` to a junk operation. The executable functions and forward soundness
+Quotient completeness and decidable divisibility assume `LawfulGcdOps R`,
+because a bare `GcdOps` may set `exactDiv` to a junk operation. The executable functions and forward soundness
 remain available under bare `GcdOps`; completeness and instances that consume
 it require the law package.
 -/
@@ -57,15 +57,19 @@ def leadRel (a b : MvPoly n R cmp) : Prop :=
   Option.lt (fun x y => cmp x y = .lt) a.leadingMono b.leadingMono
 
 omit [DecidableEq R] [BEq R] [LawfulBEq R] [Dvd R] [GcdOps R] in
+/-- `leadRel` is well-founded because the monomial order is; this justifies termination of the
+division loops, which strictly lower the leading monomial of the running dividend. -/
 theorem leadRel_wf :
     WellFounded (leadRel (n := n) (R := R) (cmp := cmp)) := by
   apply InvImage.wf (fun p : MvPoly n R cmp => p.leadingMono)
   exact Option.wellFounded_lt IsMonomialOrder.wf
 
+/-- Well-founded recursion on polynomials by leading monomial, used to define the division loops. -/
 local instance instDivideWf : WellFoundedRelation (MvPoly n R cmp) where
   rel := leadRel
   wf := leadRel_wf
 
+/-- Monomial multiplication is left-cancellative. -/
 private theorem mul_left_cancel {a b c : Mono n}
     (h : Mono.mul a b = Mono.mul a c) : b = c := by
   apply Vector.ext
@@ -77,6 +81,8 @@ private theorem mul_left_cancel {a b c : Mono n}
 
 omit [Std.LawfulEqCmp cmp] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [GcdOps R] in
+/-- Monomial multiplication is monotone in both arguments for the monomial order: `a ≤ b` and
+`c ≤ d` give `a c ≤ b d`. -/
 private theorem mul_isLE {a b c d : Mono n}
     (hab : (cmp a b).isLE) (hcd : (cmp c d).isLE) :
     (cmp (Mono.mul a c) (Mono.mul b d)).isLE := by
@@ -90,6 +96,7 @@ private theorem mul_isLE {a b c d : Mono n}
   exact Std.TransCmp.isLE_trans hleft hright
 
 omit [DecidableEq R] [BEq R] [LawfulBEq R] [Dvd R] [GcdOps R] in
+/-- If `a ≤ b`, `c ≤ d` and `a c = b d` in the monomial order, then `a = b`. -/
 private theorem left_eq_of_mul_eq {a b c d : Mono n}
     (hab : (cmp a b).isLE) (hcd : (cmp c d).isLE)
     (hmul : Mono.mul a c = Mono.mul b d) : a = b := by
@@ -112,6 +119,8 @@ private theorem left_eq_of_mul_eq {a b c d : Mono n}
   | gt => simp [hcmp] at hab
 
 omit [DecidableEq R] [Dvd R] [GcdOps R] in
+/-- Multiplying `g` with leading term `cg · mg` by the term `c · m` gives leading term
+`(c cg) · (m mg)`, provided `c cg ≠ 0`. -/
 private theorem leadingTerm_monomial_mul {g : MvPoly n R cmp}
     {m mg : Mono n} {c cg : R}
     (hg : g.leadingTerm = some (mg, cg)) (hprod : c * cg ≠ 0) :
@@ -275,6 +284,9 @@ theorem leadingTerm_mul [LawfulGcdOps R]
   leadingTerm_mul_of_no_zero_div LawfulGcdOps.no_zero_div hp hq
 
 omit [DecidableEq R] [Dvd R] [GcdOps R] in
+/-- Cancelling the leading term strictly lowers the leading monomial: if `r` has leading term
+`c * x ^ m` and `s` has coefficient `c` at `m` and no monomial above `m`, then
+`leadRel (r - s) r`. -/
 private theorem leadRel_sub_of_cancel {r s : MvPoly n R cmp}
     {m : Mono n} {c : R} (hr : r.leadingTerm = some (m, c))
     (hs : ∀ k ∈ s.monomials, (cmp k m).isLE)
@@ -321,6 +333,7 @@ private theorem leadRel_sub_of_cancel {r s : MvPoly n R cmp}
       | gt => simp [hcmp] at hle
 
 omit [DecidableEq R] [Dvd R] [GcdOps R] in
+/-- Removing the leading term strictly lowers the leading monomial. -/
 private theorem leadRel_moveLeading {r : MvPoly n R cmp}
     {m : Mono n} {c : R} (hr : r.leadingTerm = some (m, c)) :
     leadRel (r - monomial m c) r := by
@@ -341,6 +354,8 @@ private theorem leadRel_moveLeading {r : MvPoly n R cmp}
     simp
 
 omit [DecidableEq R] [Dvd R] [GcdOps R] in
+/-- A division step strictly lowers the leading monomial: subtracting the monomial multiple of
+`g` that cancels the leading term of `r`. -/
 private theorem leadRel_reduce {g r : MvPoly n R cmp}
     {mr mg mq : Mono n} {cr cg cq : R}
     (hr : r.leadingTerm = some (mr, cr))
@@ -437,6 +452,575 @@ def divExact? (f g : MvPoly n R cmp) : Option (MvPoly n R cmp) :=
   else
     divExactAux g 0 f
 
+namespace HeapDiv
+
+omit [Dvd R] in
+/-- The reference exact-division loop stops with its quotient once the remainder is zero. -/
+theorem divExactAux_none {g q r : MvPoly n R cmp} (hr : r.leadingTerm = none) :
+    divExactAux g q r = some q := by
+  unfold divExactAux
+  split
+  · rfl
+  · rename_i h; rw [hr] at h; cases h
+
+omit [Dvd R] in
+/-- The reference exact-division loop fails when the divisor's leading monomial
+does not divide the remainder's. -/
+theorem divExactAux_div_none {g q r : MvPoly n R cmp} {M mg : Mono n} {c cg : R}
+    (hr : r.leadingTerm = some (M, c)) (hg : g.leadingTerm = some (mg, cg))
+    (hd : Mono.div mg M = none) : divExactAux g q r = none := by
+  unfold divExactAux
+  split
+  · rename_i h; rw [hr] at h; cases h
+  · rename_i mr cr h
+    rw [hr] at h; cases h
+    split
+    · rfl
+    · rename_i mg' cg' h'
+      rw [hg] at h'; cases h'
+      split
+      · rfl
+      · rename_i mq h''; rw [hd] at h''; cases h''
+
+omit [Dvd R] in
+/-- One step of the reference exact-division loop when the leading monomials divide. -/
+theorem divExactAux_div_some {g q r : MvPoly n R cmp} {M mg mq : Mono n} {c cg : R}
+    (hr : r.leadingTerm = some (M, c)) (hg : g.leadingTerm = some (mg, cg))
+    (hd : Mono.div mg M = some mq) :
+    divExactAux g q r =
+      if GcdOps.exactDiv c cg * cg = c then
+        divExactAux g (q + monomial mq (GcdOps.exactDiv c cg))
+          (r - monomial mq (GcdOps.exactDiv c cg) * g)
+      else none := by
+  conv => lhs; unfold divExactAux
+  split
+  · rename_i h; rw [hr] at h; cases h
+  · rename_i mr cr h
+    rw [hr] at h; cases h
+    split
+    · rename_i h'; rw [hg] at h'; cases h'
+    · rename_i mg' cg' h'
+      rw [hg] at h'; cases h'
+      split
+      · rename_i h''; rw [hd] at h''; cases h''
+      · rename_i mq' h''
+        rw [hd] at h''; cases h''
+        rfl
+
+omit [Dvd R] in
+/-- The reference division loop returns quotient and remainder once the running dividend is zero. -/
+theorem divModAux_none {g q r s : MvPoly n R cmp} (hr : r.leadingTerm = none) :
+    divModAux g q r s = (q, s) := by
+  unfold divModAux
+  split
+  · rfl
+  · rename_i h; rw [hr] at h; cases h
+
+omit [Dvd R] in
+/-- The reference division loop moves a leading term the divisor does not cancel
+to the remainder. -/
+theorem divModAux_div_none {g q r s : MvPoly n R cmp} {M mg : Mono n} {c cg : R}
+    (hr : r.leadingTerm = some (M, c)) (hg : g.leadingTerm = some (mg, cg))
+    (hd : Mono.div mg M = none) :
+    divModAux g q r s = divModAux g q (r - monomial M c) (s + monomial M c) := by
+  conv => lhs; unfold divModAux
+  split
+  · rename_i h; rw [hr] at h; cases h
+  · rename_i mr cr h
+    rw [hr] at h; cases h
+    split
+    · rename_i h'; rw [hg] at h'; cases h'
+    · rename_i mg' cg' h'
+      rw [hg] at h'; cases h'
+      split
+      · rfl
+      · rename_i mq h''; rw [hd] at h''; cases h''
+
+omit [Dvd R] in
+/-- One step of the reference division loop when the leading monomials divide. -/
+theorem divModAux_div_some {g q r s : MvPoly n R cmp} {M mg mq : Mono n} {c cg : R}
+    (hr : r.leadingTerm = some (M, c)) (hg : g.leadingTerm = some (mg, cg))
+    (hd : Mono.div mg M = some mq) :
+    divModAux g q r s =
+      if GcdOps.exactDiv c cg * cg = c then
+        divModAux g (q + monomial mq (GcdOps.exactDiv c cg))
+          (r - monomial mq (GcdOps.exactDiv c cg) * g) s
+      else divModAux g q (r - monomial M c) (s + monomial M c) := by
+  conv => lhs; unfold divModAux
+  split
+  · rename_i h; rw [hr] at h; cases h
+  · rename_i mr cr h
+    rw [hr] at h; cases h
+    split
+    · rename_i h'; rw [hg] at h'; cases h'
+    · rename_i mg' cg' h'
+      rw [hg] at h'; cases h'
+      split
+      · rename_i h''; rw [hd] at h''; cases h''
+      · rename_i mq' h''
+        rw [hd] at h''; cases h''
+        rfl
+
+/-- Heap exact division: `divExactAux` reading the running remainder's
+leading term from the heap of unread products instead of forming the
+remainder. `F` bounds the leading monomials still to come. -/
+def divExactLoop [IsMonomialOrder cmp] (f g : MvPoly n R cmp) (mg : Mono n) (cg : R)
+    (F : Option (Mono n)) (fi : Nat) (H : Heap (Entry n)) (susp : List Nat)
+    (qs : Array (Mono n × R)) : Option (MvPoly n R cmp) :=
+  match _hn : nextLead qs g f fi H susp with
+  | (none, _) => some (ofTerms qs.toList.reverse)
+  | (some (M, c), fi', H', s') =>
+      if _hF : below (cmp := cmp) F M then
+        match Mono.div mg M with
+        | none => none
+        | some mq =>
+            let cq := GcdOps.exactDiv c cg
+            if cq * cg = c then
+              let k := qs.size
+              let qs' := qs.push (mq, cq)
+              divExactLoop f g mg cg (some M) fi' (resume qs' g k s' H') [] qs'
+            else none
+      else none
+termination_by Frontier.mk (cmp := cmp) F
+decreasing_by exact frontierLt_of_below _hF
+
+/-- Heap division with remainder: `divModAux` reading the running dividend's
+leading term from the heap. Terms that the divisor's leading term does not
+cancel go to the remainder array `ss`, in decreasing order. -/
+def divModLoop [IsMonomialOrder cmp] (f g : MvPoly n R cmp) (mg : Mono n) (cg : R)
+    (F : Option (Mono n)) (fi : Nat) (H : Heap (Entry n)) (susp : List Nat)
+    (qs ss : Array (Mono n × R)) : MvPoly n R cmp × MvPoly n R cmp :=
+  match _hn : nextLead qs g f fi H susp with
+  | (none, _) => (ofTerms qs.toList.reverse, ofTerms ss.toList.reverse)
+  | (some (M, c), fi', H', s') =>
+      if _hF : below (cmp := cmp) F M then
+        match Mono.div mg M with
+        | none => divModLoop f g mg cg (some M) fi' H' s' qs (ss.push (M, c))
+        | some mq =>
+            let cq := GcdOps.exactDiv c cg
+            if cq * cg = c then
+              let k := qs.size
+              let qs' := qs.push (mq, cq)
+              divModLoop f g mg cg (some M) fi' (resume qs' g k s' H') [] qs' ss
+            else divModLoop f g mg cg (some M) fi' H' s' qs (ss.push (M, c))
+      else (0, 0)
+termination_by Frontier.mk (cmp := cmp) F
+decreasing_by all_goals exact frontierLt_of_below _hF
+
+omit [Dvd R] in
+/-- What a quotient step does to the invariants: the facts both loops need
+after reading the leading term `(M, c)` of `r` with `Mono.div mg M = some mq`
+and an exact coefficient quotient. -/
+theorem quotStep {f g : MvPoly n R cmp} {mg mq M : Mono n} {cg c : R}
+    (hg : g.leadingTerm = some (mg, cg)) (F : Option (Mono n)) {fi : Nat}
+    {H : Heap (Entry n)} {susp : List Nat} {qs : Array (Mono n × R)}
+    (r : MvPoly n R cmp) (hwf : WF qs g H susp)
+    (hr : remainder qs g f fi H = r - monomial M c) (hlead : r.leadingTerm = some (M, c))
+    (hMF : ∀ F', F = some F' → cmp M F' = .lt)
+    (hqF : ∀ x ∈ qs.toList, ∀ F', F = some F' → (cmp F' (Mono.mul x.1 mg)).isLE)
+    (hqs : F = none → qs = #[])
+    (hd : Mono.div mg M = some mq) (hcq : GcdOps.exactDiv c cg * cg = c) :
+    let t := (mq, GcdOps.exactDiv c cg)
+    WF (qs.push t) g (resume (qs.push t) g qs.size susp H) [] ∧
+      remainder (qs.push t) g f fi (resume (qs.push t) g qs.size susp H) =
+        r - monomial t.1 t.2 * g ∧
+      (∀ m ∈ (r - monomial t.1 t.2 * g).monomials, ∀ F', some M = some F' →
+        cmp m F' = .lt) ∧
+      (∀ x ∈ (qs.push t).toList, ∀ F', some M = some F' →
+        (cmp F' (Mono.mul x.1 mg)).isLE) := by
+  intro t
+  have hmul : Mono.mul mq mg = M := by
+    rw [Mono.mul_comm]; exact (Mono.div_eq_some_iff mg M mq).mp hd
+  have hold : ∀ x ∈ qs.toList, cmp M (Mono.mul x.1 mg) = .lt := by
+    intro x hx
+    cases hFv : F with
+    | none => rw [hqs hFv] at hx; simp at hx
+    | some F' => exact Std.TransCmp.lt_of_lt_of_isLE (hMF F' hFv) (hqF x hx F' hFv)
+  have hlt : ∀ x ∈ qs.toList, cmp t.1 x.1 = .lt := by
+    intro x hx
+    rw [IsMonomialOrder.mul_mono (cmp := cmp) t.1 x.1 mg, hmul]
+    exact hold x hx
+  have hdesc := desc_push hwf.desc hlt
+  obtain ⟨hwf₂, hv₂⟩ := remainder_step (f := f) (fi := fi) hwf hdesc
+  have hsplit := (gTail_add hg).1
+  have hprod : monomial t.1 t.2 * g = monomial t.1 t.2 * gTail g + monomial M c := by
+    conv => lhs; rw [← hsplit]
+    rw [mul_add, monomial_mul_monomial, hmul, hcq]
+  have hr' : r - monomial t.1 t.2 * g =
+      (r - monomial M c) - monomial t.1 t.2 * gTail g := by
+    rw [hprod]; grind
+  refine ⟨hwf₂, by rw [hv₂, hr', hr], ?_, ?_⟩
+  · intro m hm F' hF'
+    cases hF'
+    rw [hr'] at hm
+    rcases mem_monomials_of_sub hm with hm | hm
+    · exact lt_of_sub_leadingTerm hlead m hm
+    · rw [← hmul]; exact lt_of_mul_gTail hg m hm
+  · intro x hx F' hF'
+    cases hF'
+    rw [Array.toList_push, List.mem_append, List.mem_singleton] at hx
+    rcases hx with hx | rfl
+    · rw [hold x hx]; rfl
+    · show (cmp M (Mono.mul mq mg)).isLE
+      rw [hmul, Std.ReflCmp.compare_self (cmp := cmp)]; rfl
+
+omit [Dvd R] [GcdOps R] in
+/-- Reading the next leading term: the facts both loops need. -/
+theorem readStep {f g : MvPoly n R cmp} (F : Option (Mono n)) {fi : Nat}
+    {H : Heap (Entry n)} {susp : List Nat} {qs : Array (Mono n × R)}
+    {r : MvPoly n R cmp} (hwf : WF qs g H susp) (hfi : fi ≤ f.terms.size)
+    (hr : remainder qs g f fi H = r)
+    (hF : ∀ m ∈ r.monomials, ∀ F', F = some F' → cmp m F' = .lt)
+    {M : Mono n} {c : R} {fi' : Nat} {H' : Heap (Entry n)} {s' : List Nat}
+    (hn : nextLead qs g f fi H susp = (some (M, c), fi', H', s')) :
+    WF qs g H' s' ∧ fi' ≤ f.terms.size ∧ r.leadingTerm = some (M, c) ∧
+      remainder qs g f fi' H' = r - monomial M c ∧ below (cmp := cmp) F M = true ∧
+      (∀ F', F = some F' → cmp M F' = .lt) ∧
+      (∀ m ∈ (r - monomial M c).monomials, ∀ F', some M = some F' → cmp m F' = .lt) := by
+  obtain ⟨hwf₁, hfi₁, hlead, hv⟩ := nextLead_spec (f := f) hwf hfi
+  rw [hn] at hwf₁ hfi₁ hlead hv
+  simp only [Option.map_some, Option.getD_some] at hwf₁ hfi₁ hlead hv
+  rw [hr] at hlead hv
+  have hlead' := hlead.symm
+  have hMr : M ∈ r.monomials :=
+    (mem_monomials_iff_isSome M r).mpr (by
+      rw [((leadingTerm_eq_some_iff r M c).mp hlead').1]; rfl)
+  refine ⟨hwf₁, hfi₁, hlead', by rw [hv]; grind, below_of_lt (hF M hMr), hF M hMr, ?_⟩
+  intro m hm F' hF'; cases hF'; exact lt_of_sub_leadingTerm hlead' m hm
+
+omit [Dvd R] in
+/-- The heap loop computes the reference loop from any state whose running
+remainder is the reference remainder. -/
+theorem divExactLoop_eq {f g : MvPoly n R cmp} {mg : Mono n} {cg : R}
+    (hg : g.leadingTerm = some (mg, cg)) (F : Option (Mono n)) {fi : Nat}
+    {H : Heap (Entry n)} {susp : List Nat} {qs : Array (Mono n × R)}
+    (q r : MvPoly n R cmp) (hwf : WF qs g H susp) (hfi : fi ≤ f.terms.size)
+    (hr : remainder qs g f fi H = r) (hq : ofTerms qs.toList.reverse = q)
+    (hF : ∀ m ∈ r.monomials, ∀ F', F = some F' → cmp m F' = .lt)
+    (hqF : ∀ x ∈ qs.toList, ∀ F', F = some F' → (cmp F' (Mono.mul x.1 mg)).isLE)
+    (hqs : F = none → qs = #[]) :
+    divExactLoop f g mg cg F fi H susp qs = divExactAux g q r := by
+  unfold divExactLoop
+  split
+  · rename_i hn
+    obtain ⟨-, -, hlead, -⟩ := nextLead_spec (f := f) hwf hfi
+    rw [hn, hr] at hlead
+    rw [divExactAux_none hlead.symm, hq]
+  · rename_i M c fi' H' s' hn
+    obtain ⟨hwf₁, hfi₁, hlead, hv, hbelow, hMF, -⟩ := readStep F hwf hfi hr hF hn
+    simp only [hbelow, ↓reduceDIte]
+    cases hd : Mono.div mg M with
+    | none => rw [divExactAux_div_none hlead hg hd]
+    | some mq =>
+        rw [divExactAux_div_some hlead hg hd]
+        dsimp only
+        by_cases hcq : GcdOps.exactDiv c cg * cg = c
+        · simp only [hcq, ↓reduceIte]
+          obtain ⟨hwf₂, hv₂, hF₂, hqF₂⟩ :=
+            quotStep hg F r hwf₁ hv hlead hMF hqF hqs hd hcq
+          exact divExactLoop_eq hg (some M) _ _ hwf₂ hfi₁ hv₂
+            (by rw [ofTerms_push, hq]) hF₂ hqF₂ (fun h => by cases h)
+        · simp only [hcq, ↓reduceIte]
+termination_by Frontier.mk (cmp := cmp) F
+decreasing_by exact frontierLt_of_below hbelow
+
+omit [Dvd R] in
+/-- The heap loop with remainder computes the reference loop from any state
+whose running dividend is the reference one. -/
+theorem divModLoop_eq {f g : MvPoly n R cmp} {mg : Mono n} {cg : R}
+    (hg : g.leadingTerm = some (mg, cg)) (F : Option (Mono n)) {fi : Nat}
+    {H : Heap (Entry n)} {susp : List Nat} {qs ss : Array (Mono n × R)}
+    (q r s : MvPoly n R cmp) (hwf : WF qs g H susp) (hfi : fi ≤ f.terms.size)
+    (hr : remainder qs g f fi H = r) (hq : ofTerms qs.toList.reverse = q)
+    (hs : ofTerms ss.toList.reverse = s)
+    (hF : ∀ m ∈ r.monomials, ∀ F', F = some F' → cmp m F' = .lt)
+    (hqF : ∀ x ∈ qs.toList, ∀ F', F = some F' → (cmp F' (Mono.mul x.1 mg)).isLE)
+    (hqs : F = none → qs = #[]) :
+    divModLoop f g mg cg F fi H susp qs ss = divModAux g q r s := by
+  unfold divModLoop
+  split
+  · rename_i hn
+    obtain ⟨-, -, hlead, -⟩ := nextLead_spec (f := f) hwf hfi
+    rw [hn, hr] at hlead
+    rw [divModAux_none hlead.symm, hq, hs]
+  · rename_i M c fi' H' s' hn
+    obtain ⟨hwf₁, hfi₁, hlead, hv, hbelow, hMF, hmove⟩ := readStep F hwf hfi hr hF hn
+    simp only [hbelow, ↓reduceDIte]
+    have hqF' : ∀ x ∈ qs.toList, ∀ F', some M = some F' →
+        (cmp F' (Mono.mul x.1 mg)).isLE := by
+      intro x hx F' hF'
+      cases hF'
+      cases hFv : F with
+      | none => rw [hqs hFv] at hx; simp at hx
+      | some F₀ =>
+          rw [Std.TransCmp.lt_of_lt_of_isLE (hMF F₀ hFv) (hqF x hx F₀ hFv)]; rfl
+    have hmoved : ofTerms (ss.push (M, c)).toList.reverse = s + monomial M c := by
+      rw [ofTerms_push, hs]
+    cases hd : Mono.div mg M with
+    | none =>
+        rw [divModAux_div_none hlead hg hd]
+        exact divModLoop_eq hg (some M) q _ _ hwf₁ hfi₁ hv hq hmoved hmove hqF'
+          (fun h => by cases h)
+    | some mq =>
+        rw [divModAux_div_some hlead hg hd]
+        dsimp only
+        by_cases hcq : GcdOps.exactDiv c cg * cg = c
+        · simp only [hcq, ↓reduceIte]
+          obtain ⟨hwf₂, hv₂, hF₂, hqF₂⟩ :=
+            quotStep hg F r hwf₁ hv hlead hMF hqF hqs hd hcq
+          exact divModLoop_eq hg (some M) _ _ _ hwf₂ hfi₁ hv₂
+            (by rw [ofTerms_push, hq]) hs hF₂ hqF₂ (fun h => by cases h)
+        · simp only [hcq, ↓reduceIte]
+          exact divModLoop_eq hg (some M) q _ _ hwf₁ hfi₁ hv hq hmoved hmove hqF'
+            (fun h => by cases h)
+termination_by Frontier.mk (cmp := cmp) F
+decreasing_by all_goals exact frontierLt_of_below hbelow
+
+/-- Heap exact division from the empty state. The zero tests of `divExact?`
+read the divisor's leading term and the dividend's size. -/
+def divExactHeap (f g : MvPoly n R cmp) : Option (MvPoly n R cmp) :=
+  match g.leadingTerm with
+  | none => none
+  | some (mg, cg) =>
+      if f.terms.size = 0 then some 0
+      else divExactLoop f g mg cg none f.terms.size .leaf (List.range (g.terms.size - 1)) #[]
+
+section Ticked
+
+universe v
+
+variable {m : Type u → Type v} [Monad m]
+
+/-- `divExactLoop` in a monad, reading the running remainder through `nextLeadM`,
+which runs `tick` before each monomial it reads. -/
+def divExactLoopM [IsMonomialOrder cmp] (tick : m PUnit) (f g : MvPoly n R cmp) (mg : Mono n)
+    (cg : R) (F : Option (Mono n)) (fi : Nat) (H : Heap (Entry n)) (susp : List Nat)
+    (qs : Array (Mono n × R)) : m (Option (MvPoly n R cmp)) := do
+  match ← nextLeadM tick qs g f fi H susp with
+  | (none, _) => pure (some (ofTerms qs.toList.reverse))
+  | (some (M, c), fi', H', s') =>
+      if _hF : below (cmp := cmp) F M then
+        match Mono.div mg M with
+        | none => pure none
+        | some mq =>
+            let cq := GcdOps.exactDiv c cg
+            if cq * cg = c then
+              let k := qs.size
+              let qs' := qs.push (mq, cq)
+              divExactLoopM tick f g mg cg (some M) fi' (resume qs' g k s' H') [] qs'
+            else pure none
+      else pure none
+termination_by Frontier.mk (cmp := cmp) F
+decreasing_by exact frontierLt_of_below _hF
+
+omit [Dvd R] in
+/-- With the trivial tick in `Id`, `divExactLoopM` is `divExactLoop`. -/
+theorem divExactLoopM_id (f g : MvPoly n R cmp) (mg : Mono n) (cg : R)
+    (F : Option (Mono n)) (fi : Nat) (H : Heap (Entry n)) (susp : List Nat)
+    (qs : Array (Mono n × R)) :
+    Id.run (divExactLoopM (pure PUnit.unit) f g mg cg F fi H susp qs) =
+      divExactLoop f g mg cg F fi H susp qs := by
+  rw [divExactLoopM, divExactLoop, ← nextLeadM_id, Id.run_bind]
+  generalize Id.run (nextLeadM (pure PUnit.unit) qs g f fi H susp) = r
+  obtain ⟨_ | ⟨M, c⟩, fi', H', s'⟩ := r
+  · rfl
+  · dsimp only
+    split
+    · split
+      · rfl
+      · split
+        · exact divExactLoopM_id ..
+        · rfl
+    · rfl
+termination_by Frontier.mk (cmp := cmp) F
+decreasing_by exact frontierLt_of_below ‹_›
+
+/-- `divExactHeap` in a monad, running `tick` before each monomial of the running
+remainder that it reads (`divExactLoopM`). -/
+def divExactHeapM (tick : m PUnit) (f g : MvPoly n R cmp) : m (Option (MvPoly n R cmp)) :=
+  match g.leadingTerm with
+  | none => pure none
+  | some (mg, cg) =>
+      if f.terms.size = 0 then pure (some 0)
+      else divExactLoopM tick f g mg cg none f.terms.size .leaf (List.range (g.terms.size - 1)) #[]
+
+omit [Dvd R] in
+/-- With the trivial tick in `Id`, `divExactHeapM` is `divExactHeap`. -/
+theorem divExactHeapM_id (f g : MvPoly n R cmp) :
+    Id.run (divExactHeapM (pure PUnit.unit) f g) = divExactHeap f g := by
+  unfold divExactHeapM divExactHeap
+  split
+  · rfl
+  · split
+    · rfl
+    · exact divExactLoopM_id ..
+
+end Ticked
+
+omit [Dvd R] [GcdOps R] in
+/-- A polynomial with no stored terms is zero. -/
+theorem eq_zero_of_size {f : MvPoly n R cmp} (h : f.terms.size = 0) : f = 0 :=
+  (leadingTerm_eq_none_iff f).mp (by
+    unfold leadingTerm termsList
+    rw [Array.size_eq_zero_iff.mp h]
+    rfl)
+
+omit [Dvd R] in
+/-- Heap exact division computes `divExact?`. -/
+theorem divExact?_eq_heap (f g : MvPoly n R cmp) : divExact? f g = divExactHeap f g := by
+  unfold divExactHeap
+  split
+  · rename_i hg
+    rw [leadingTerm_eq_none_iff] at hg
+    simp [divExact?, hg]
+  · rename_i mg cg hg
+    have hg0 : g ≠ 0 := by intro h; rw [h, leadingTerm_zero] at hg; cases hg
+    have href : divExact? f g = divExactAux g 0 f := by
+      unfold divExact?
+      simp only [hg0, ↓reduceIte]
+      split
+      · rename_i hf; subst hf; rw [divExactAux_none leadingTerm_zero]
+      · rfl
+    rw [href]
+    split
+    · rename_i hf
+      rw [eq_zero_of_size hf, divExactAux_none leadingTerm_zero]
+    exact (divExactLoop_eq hg none 0 f (wf_init g) (Nat.le_refl _) (remainder_init g f) rfl
+      (fun _ _ _ h => by cases h) (fun _ h => by simp at h) (fun _ => rfl)).symm
+
+/-- Heap division with remainder from the empty state. -/
+def divModHeap (f g : MvPoly n R cmp) : MvPoly n R cmp × MvPoly n R cmp :=
+  match g.leadingTerm with
+  | none => (0, f)
+  | some (mg, cg) =>
+      if f.terms.size = 0 then (0, 0)
+      else divModLoop f g mg cg none f.terms.size .leaf (List.range (g.terms.size - 1)) #[] #[]
+
+omit [Dvd R] in
+/-- Heap division with remainder computes `divMod`. -/
+theorem divMod_eq_heap (f g : MvPoly n R cmp) : divMod f g = divModHeap f g := by
+  unfold divModHeap
+  split
+  · rename_i hg
+    rw [leadingTerm_eq_none_iff] at hg
+    simp [divMod, hg]
+  · rename_i mg cg hg
+    have hg0 : g ≠ 0 := by intro h; rw [h, leadingTerm_zero] at hg; cases hg
+    unfold divMod
+    simp only [hg0, ↓reduceIte]
+    split
+    · rename_i hf
+      rw [eq_zero_of_size hf, divModAux_none leadingTerm_zero]
+    exact (divModLoop_eq hg none 0 f 0 (wf_init g) (Nat.le_refl _) (remainder_init g f) rfl rfl
+      (fun _ _ _ h => by cases h) (fun _ h => by simp at h) (fun _ => rfl)).symm
+
+section Ticked
+
+universe v
+
+variable {m : Type u → Type v} [Monad m]
+
+/-- `divModLoop` in a monad, reading the running remainder through `nextLeadM`,
+which runs `tick` before each monomial it reads. -/
+def divModLoopM [IsMonomialOrder cmp] (tick : m PUnit) (f g : MvPoly n R cmp) (mg : Mono n)
+    (cg : R) (F : Option (Mono n)) (fi : Nat) (H : Heap (Entry n)) (susp : List Nat)
+    (qs ss : Array (Mono n × R)) : m (MvPoly n R cmp × MvPoly n R cmp) := do
+  match ← nextLeadM tick qs g f fi H susp with
+  | (none, _) => pure (ofTerms qs.toList.reverse, ofTerms ss.toList.reverse)
+  | (some (M, c), fi', H', s') =>
+      if _hF : below (cmp := cmp) F M then
+        match Mono.div mg M with
+        | none => divModLoopM tick f g mg cg (some M) fi' H' s' qs (ss.push (M, c))
+        | some mq =>
+            let cq := GcdOps.exactDiv c cg
+            if cq * cg = c then
+              let k := qs.size
+              let qs' := qs.push (mq, cq)
+              divModLoopM tick f g mg cg (some M) fi' (resume qs' g k s' H') [] qs' ss
+            else divModLoopM tick f g mg cg (some M) fi' H' s' qs (ss.push (M, c))
+      else pure (0, 0)
+termination_by Frontier.mk (cmp := cmp) F
+decreasing_by all_goals exact frontierLt_of_below _hF
+
+omit [Dvd R] in
+/-- With the trivial tick in `Id`, `divModLoopM` is `divModLoop`. -/
+theorem divModLoopM_id (f g : MvPoly n R cmp) (mg : Mono n) (cg : R)
+    (F : Option (Mono n)) (fi : Nat) (H : Heap (Entry n)) (susp : List Nat)
+    (qs ss : Array (Mono n × R)) :
+    Id.run (divModLoopM (pure PUnit.unit) f g mg cg F fi H susp qs ss) =
+      divModLoop f g mg cg F fi H susp qs ss := by
+  rw [divModLoopM, divModLoop, ← nextLeadM_id, Id.run_bind]
+  generalize Id.run (nextLeadM (pure PUnit.unit) qs g f fi H susp) = r
+  obtain ⟨_ | ⟨M, c⟩, fi', H', s'⟩ := r
+  · rfl
+  · dsimp only
+    split
+    · split
+      · exact divModLoopM_id ..
+      · split
+        · exact divModLoopM_id ..
+        · exact divModLoopM_id ..
+    · rfl
+termination_by Frontier.mk (cmp := cmp) F
+decreasing_by all_goals exact frontierLt_of_below ‹_›
+
+/-- `divModHeap` in a monad (`divModLoopM`). -/
+def divModHeapM (tick : m PUnit) (f g : MvPoly n R cmp) :
+    m (MvPoly n R cmp × MvPoly n R cmp) :=
+  match g.leadingTerm with
+  | none => pure (0, f)
+  | some (mg, cg) =>
+      if f.terms.size = 0 then pure (0, 0)
+      else divModLoopM tick f g mg cg none f.terms.size .leaf (List.range (g.terms.size - 1))
+        #[] #[]
+
+omit [Dvd R] in
+/-- With the trivial tick in `Id`, `divModHeapM` is `divModHeap`. -/
+theorem divModHeapM_id (f g : MvPoly n R cmp) :
+    Id.run (divModHeapM (pure PUnit.unit) f g) = divModHeap f g := by
+  unfold divModHeapM divModHeap
+  split
+  · rfl
+  · split
+    · rfl
+    · exact divModLoopM_id ..
+
+end Ticked
+
+end HeapDiv
+
+/-- Compile `divExact?` as heap division. -/
+@[csimp] theorem divExact?_eq_divExactHeap :
+    @divExact? = @HeapDiv.divExactHeap := by
+  repeat (apply funext; intro)
+  exact HeapDiv.divExact?_eq_heap _ _
+
+/-- Compile `divMod` as heap division. -/
+@[csimp] theorem divMod_eq_divModHeap :
+    @divMod = @HeapDiv.divModHeap := by
+  repeat (apply funext; intro)
+  exact HeapDiv.divMod_eq_heap _ _
+
+section Ticked
+
+universe v
+
+variable {m : Type u → Type v} [Monad m]
+
+/-- `divMod f g` in a monad, running `tick` before each monomial of the running
+remainder that the heap division reads (`HeapDiv.divModHeapM`), as `divM` does. -/
+def divModM (tick : m PUnit) (f g : MvPoly n R cmp) : m (MvPoly n R cmp × MvPoly n R cmp) :=
+  HeapDiv.divModHeapM tick f g
+
+omit [Dvd R] in
+/-- With the trivial tick in `Id`, `divModM` is `divMod`. -/
+theorem divModM_id (f g : MvPoly n R cmp) :
+    Id.run (divModM (pure PUnit.unit) f g) = divMod f g := by
+  rw [HeapDiv.divMod_eq_heap, ← HeapDiv.divModHeapM_id]
+  rfl
+
+end Ticked
+
 /-- No term of `r` is cancellable by the leading term of `g`. -/
 def ReducedBy (r g : MvPoly n R cmp) : Prop :=
   ∀ m ∈ r.monomials,
@@ -454,6 +1038,7 @@ private def Above (r s : MvPoly n R cmp) : Prop :=
     ∀ k ∈ s.monomials, cmp m k = .lt
 
 omit [Dvd R] [GcdOps R] [IsMonomialOrder cmp] in
+/-- A monomial of `p + q` is a monomial of `p` or of `q`. -/
 private theorem mem_monomials_add {p q : MvPoly n R cmp} {m : Mono n}
     (h : m ∈ (p + q).monomials) :
     m ∈ p.monomials ∨ m ∈ q.monomials := by
@@ -468,6 +1053,8 @@ private theorem mem_monomials_add {p q : MvPoly n R cmp} {m : Mono n}
       exact False.elim (((mem_monomials_iff m (p + q)).mp h) hzero)
 
 omit [Dvd R] in
+/-- Adding a term `c · m` to a remainder `s` reduced by `g`, at a monomial absent from `s`,
+keeps it reduced by `g` when the leading term of `g` cannot reduce `c · m`. -/
 private theorem reduced_add_monomial {g s : MvPoly n R cmp}
     {m : Mono n} {c : R} (hs : ReducedBy s g) (hsm : coeff m s = 0)
     (hterm :
@@ -499,6 +1086,8 @@ private theorem reduced_add_monomial {g s : MvPoly n R cmp}
     simpa only [hcoeff] using hs k hks
 
 omit [DecidableEq R] [BEq R] [LawfulBEq R] [Dvd R] [GcdOps R] in
+/-- `Above` is inherited by a polynomial whose leading monomial is smaller: if every monomial of
+`s` lies above the leading monomial of `r` and `leadRel r' r`, then the same holds for `r'`. -/
 private theorem above_of_leadRel {r r' s : MvPoly n R cmp}
     (hrel : leadRel r' r) (hs : Above r s) : Above r' s := by
   intro m' c' hr' k hk
@@ -516,6 +1105,8 @@ private theorem above_of_leadRel {r r' s : MvPoly n R cmp}
       exact Std.TransCmp.lt_trans hm'm (hs hr k hk)
 
 omit [DecidableEq R] [Dvd R] [GcdOps R] in
+/-- Moving the leading term `c · m` of `r` into `s` keeps `s` above the next dividend `r'`
+when `leadRel r' r`. -/
 private theorem above_add_monomial {r r' s : MvPoly n R cmp}
     {m : Mono n} {c : R} (hr : r.leadingTerm = some (m, c))
     (hrel : leadRel r' r) (hs : Above r s) :
@@ -539,6 +1130,8 @@ private theorem above_add_monomial {r r' s : MvPoly n R cmp}
     exact hrel
 
 omit [Dvd R] in
+/-- Division invariant: `q * g + r + s` equals the returned quotient times `g` plus the returned
+remainder. -/
 private theorem divModAux_spec (g q r s : MvPoly n R cmp) :
     q * g + r + s =
       (divModAux g q r s).1 * g + (divModAux g q r s).2 := by
@@ -584,6 +1177,8 @@ private theorem divModAux_spec (g q r s : MvPoly n R cmp) :
           grind
 
 omit [Dvd R] in
+/-- For nonzero `g`, the remainder returned by division is reduced by `g`, provided the
+accumulated remainder `s` is reduced and the running dividend lies above it. -/
 private theorem divModAux_reduced (g q r s : MvPoly n R cmp)
     (hgzero : g ≠ 0) (hs : ReducedBy s g) (hrs : Above r s) :
     ReducedBy (divModAux g q r s).2 g := by
@@ -686,6 +1281,8 @@ omit [Dvd R] in
   simp [divExact?]
 
 omit [Dvd R] in
+/-- Invariant of the exact-division loop: if `divExactAux g q r` returns `out`, then
+`q * g + r = out * g`. -/
 private theorem divExactAux_spec (g q r out : MvPoly n R cmp)
     (hout : divExactAux g q r = some out) :
     q * g + r = out * g := by
@@ -740,6 +1337,7 @@ theorem eq_mul_of_divExact?_eq_some {f g q : MvPoly n R cmp}
         Lean.Grind.AddCommMonoid.zero_add] using
           divExactAux_spec g 0 f q h
 
+/-- Exact division of `q * g` by a nonzero `g` succeeds and adds `q` to the accumulator. -/
 private theorem divExactAux_mul [LawfulGcdOps R]
     (g q acc : MvPoly n R cmp) (hgzero : g ≠ 0) :
     divExactAux g acc (q * g) = some (acc + q) := by
@@ -790,6 +1388,7 @@ private theorem divExactAux_mul [LawfulGcdOps R]
           congr 1
           grind
 
+/-- Over a gcd domain, the product of nonzero polynomials is nonzero. -/
 private theorem mul_ne_zero [LawfulGcdOps R]
     {p q : MvPoly n R cmp} (hpzero : p ≠ 0) (hqzero : q ≠ 0) :
     p * q ≠ 0 := by
@@ -859,6 +1458,33 @@ instance instDecidableDvd [LawfulGcdOps R] (g f : MvPoly n R cmp) :
 value zero. -/
 instance instDiv : Div (MvPoly n R cmp) where
   div f g := (divExact? f g).getD 0
+
+section Ticked
+
+universe v
+
+variable {m : Type u → Type v} [Monad m]
+
+/-- `f / g` in a monad, running `tick` before each monomial of the running remainder
+that the heap division reads (`HeapDiv.divExactHeapM`). Between ticks it does the heap
+operations at one monomial: `collect`, then for a new quotient term the coefficient check
+and the reinsertion of the suspended divisor rows, each heap operation logarithmic in the
+heap size. Listing the divisor's rows before the first tick and converting the quotient
+after the last are linear.
+On the shared host, dividing a 33149-term integer polynomial in two variables by an
+8128-term one (8642 quotient terms) takes 50 to 57 s compiled, with at most about 9 ms
+between ticks. -/
+def divM (tick : m PUnit) (f g : MvPoly n R cmp) : m (MvPoly n R cmp) := do
+  return (← HeapDiv.divExactHeapM tick f g).getD 0
+
+omit [Dvd R] in
+/-- With the trivial tick in `Id`, `divM` is `/`. -/
+theorem divM_id (f g : MvPoly n R cmp) : Id.run (divM (pure PUnit.unit) f g) = f / g := by
+  change _ = (divExact? f g).getD 0
+  rw [HeapDiv.divExact?_eq_heap, ← HeapDiv.divExactHeapM_id]
+  rfl
+
+end Ticked
 
 /-- Total multivariate division cancels every known nonzero exact right
 factor. -/

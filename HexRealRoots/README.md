@@ -31,12 +31,12 @@ def p : ZPoly := DensePoly.ofCoeffs #[-2, 0, 0, 0, 1]
 
 # Functionality
 
-- `Hex.ZPoly.isolateRealRoots?` tries the Descartes search first and falls back to Sturm.
+- `Hex.ZPoly.isolateRealRoots?` is the default driver: the Descartes search.
 - `Hex.ZPoly.isolateSturm?` runs direct Sturm bisection.
 - `Hex.ZPoly.isolateDescartes?` runs only the Descartes search, while still
   certifying every emitted interval with Sturm.
-- `Hex.ZPoly.rootCount` computes the exact total real-root count.
-- `Hex.ZPoly.sturmCount` computes the exact count in one half-open interval.
+- `Hex.ZPoly.rootCount` computes the exact total real-root count, for nonzero squarefree `p`.
+- `Hex.ZPoly.sturmCount` computes the exact count in one half-open interval, for nonzero squarefree `p`.
 - `Hex.ZPoly.tarskiQuery` computes the signed variation drop for `(p, f*p')`
   on an open dyadic interval, with nonzero, squarefree and endpoint guards.
 - `Hex.IntTarskiCertificate.certify` retains the literal signed-remainder certificate;
@@ -45,9 +45,10 @@ def p : ZPoly := DensePoly.ofCoeffs #[-2, 0, 0, 0, 1]
 The query uses the shared `SignedRemainderChain` kernel, also available with generic
 endpoint sign operations and noncanonical coefficient representations. Produced-chain
 and certificate acceptance and exact semantic domain equivalence are proved in
-the companion. The Sturm–Tarski root-sum theorem is proved in the monorepo’s
-development adapters, outside the published package. Its publication and the
-remaining query performance evidence are specified in the SPEC.
+the companion, which also publishes the Sturm–Tarski root-sum theorem
+`Hex.ZPoly.tarskiQuery_eq`, the exact domain `tarskiQuery_isSome` and the
+single-root sign `tarskiQuery_sign`. The SPEC links the query's performance
+evidence.
 
 `TarskiCertificate.Domain.replay?` validates supplied endpoint and squarefree
 chain evidence once. `checkHit` reuses that evidence after exact context,
@@ -78,8 +79,9 @@ themselves.
 # Verification
 
 Descartes' rule of signs gives a fast search heuristic. Sturm counts provide
-the trust boundary and the total fallback. Every candidate interval—regardless
-of which engine found it—is accepted only after an exact Sturm check, and the
+the trust boundary, and direct Sturm bisection remains available as an
+independent engine. Every candidate interval—regardless of which engine found
+it—is accepted only after an exact Sturm check, and the
 final array is checked against the exact total count. Descartes contributes
 speed, not trust.
 

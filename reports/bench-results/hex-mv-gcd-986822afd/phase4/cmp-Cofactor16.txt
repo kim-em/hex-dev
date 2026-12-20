@@ -1,0 +1,37 @@
+env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=986822a-dirty, 2026-12-17T00:37:07Z, host=hex-build
+Hex.MvGcdBench.ComparatorCases.runLeanCofactor16    [fixed] repeats=3
+  repeat 0  162.820 µs  (×2^11, total 333.456 ms)
+  repeat 1  164.853 µs  (×2^11, total 337.621 ms)
+  repeat 2  162.675 µs  (×2^11, total 333.159 ms)
+  median: 162.820 µs    min: 162.675 µs    max: 164.853 µs
+  hash: all repeats agree
+  observed hash: 0x7c3948af38b08ac0
+  expected hash: matches
+  peak RSS: 70_008 kB..70_356 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.ComparatorCases.runFlintCofactor16    [fixed] repeats=3
+  repeat 0  917.753 µs  (×2^8, total 234.945 ms)
+  repeat 1  917.615 µs  (×2^8, total 234.909 ms)
+  repeat 2  923.960 µs  (×2^8, total 236.534 ms)
+  median: 917.753 µs    min: 917.615 µs    max: 923.960 µs
+  hash: all repeats agree
+  observed hash: 0x7c3948af38b08ac0
+  expected hash: matches
+  peak RSS: 71_996 kB..72_564 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.ComparatorCases.runSingularCofactor16    [fixed] repeats=3
+  repeat 0  1.686 ms  (×2^7, total 215.789 ms)
+  repeat 1  1.688 ms  (×2^7, total 216.081 ms)
+  repeat 2  1.663 ms  (×2^7, total 212.859 ms)
+  median: 1.686 ms    min: 1.663 ms    max: 1.688 ms
+  hash: all repeats agree
+  observed hash: 0x7c3948af38b08ac0
+  expected hash: matches
+  peak RSS: 72_048 kB..72_380 kB (across 3 ok repeat(s))
+
+relative median (baseline = Hex.MvGcdBench.ComparatorCases.runLeanCofactor16, the first CLI argument):
+  Hex.MvGcdBench.ComparatorCases.runLeanCofactor16: 1.000× (162.820 µs)
+  Hex.MvGcdBench.ComparatorCases.runFlintCofactor16: 5.637× (917.753 µs)
+  Hex.MvGcdBench.ComparatorCases.runSingularCofactor16: 10.354× (1.686 ms)
+agreement: all functions agree on output
+exported to out/p4full/cmp-Cofactor16.json

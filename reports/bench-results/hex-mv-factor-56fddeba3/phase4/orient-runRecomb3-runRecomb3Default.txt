@@ -1,0 +1,30 @@
+env: lean=4.37.0, os=linux, arch=x86_64, commit=56fddeb, 2026-12-18T03:26:57Z, host=dev-desktop
+Hex.MvFactorBench.runRecomb3    [fixed] repeats=5
+  repeat 0  83.266 ms  (×2^2, total 333.062 ms)
+  repeat 1  82.235 ms  (×2^2, total 328.940 ms)
+  repeat 2  85.613 ms  (×2^2, total 342.453 ms)
+  repeat 3  83.400 ms  (×2^2, total 333.598 ms)
+  repeat 4  84.099 ms  (×2^2, total 336.397 ms)
+  median: 83.400 ms    min: 82.235 ms    max: 85.613 ms
+  hash: all repeats agree
+  observed hash: 0x1677e07b2e46c668
+  expected hash: matches
+  peak RSS: 77_368 kB..78_188 kB (across 5 ok repeat(s))
+
+Hex.MvFactorBench.runRecomb3Default    [fixed] repeats=5
+  repeat 0  2.468 ms  (×2^7, total 315.870 ms)
+  repeat 1  2.488 ms  (×2^7, total 318.463 ms)
+  repeat 2  2.463 ms  (×2^7, total 315.209 ms)
+  repeat 3  2.507 ms  (×2^7, total 320.846 ms)
+  repeat 4  2.445 ms  (×2^7, total 312.910 ms)
+  median: 2.468 ms    min: 2.445 ms    max: 2.507 ms
+  hash: all repeats agree
+  observed hash: 0x1677e07b2e46c668
+  expected hash: matches
+  peak RSS: 77_348 kB..77_992 kB (across 5 ok repeat(s))
+
+relative median (baseline = Hex.MvFactorBench.runRecomb3, the first CLI argument):
+  Hex.MvFactorBench.runRecomb3: 1.000× (83.400 ms)
+  Hex.MvFactorBench.runRecomb3Default: 0.030× (2.468 ms)
+agreement: all functions agree on output
+exported to orient-runRecomb3-runRecomb3Default.json

@@ -1,7 +1,7 @@
 # SignDet core declaration-use assessment
 
-The retained computational source is `398f34c7f15ac4c7e9da1fff83ecbfc62eb69c72`,
-preserved by `audit/issue-10575-sign-det-core-use-input-v1`. The scoped kernel
+The captured computational source is main commit
+`5b4e41d98b41b5d6e3fc704810be665598c07bc7`. The scoped kernel
 capture matches the individually assessed source declarations, records structure
 projections separately, and traces every private helper to a handwritten public
 interface. Its owned-constant axiom union is exactly `propext`, `Classical.choice`,
@@ -13,21 +13,21 @@ inventory; this is not a proof of compiler provenance from their names.
 | Quantity | Count |
 | --- | ---: |
 | Core modules | 58 |
-| Attributed constants | 3,085 |
-| Handwritten declarations | 728 |
+| Attributed constants | 3,369 |
+| Handwritten declarations | 759 |
 | Structure fields | 98 |
-| Private helpers | 44 |
+| Private helpers | 46 |
 | Private helpers without a public path | 0 |
-| Required production import consumers | 377 |
-| Selected evidence modules | 120 |
-| Excluded executable entry points | 14 |
-| Imported environment modules | 15,028 |
-| Public declarations without an external-core production path | 149 |
-| Public declarations without direct named clients | 60 |
-| Outside-path theorems | 109 |
+| Required production import consumers | 458 |
+| Selected evidence modules | 86 |
+| Excluded executable entry points | 12 |
+| Imported environment modules | 16,926 |
+| Public declarations without an external-core production path | 167 |
+| Public declarations without direct named clients | 61 |
+| Outside-path theorems | 127 |
 | Outside-path definitions | 35 |
 | Outside-path inductive or structure declarations | 5 |
-| Open API or integration decisions | 30 |
+| Open API or integration decisions | 0 |
 
 ## Scope and API judgments
 
@@ -35,7 +35,7 @@ The source-role and import helpers cover every tracked Hex production module
 transitively reaching either SignDet root. Core modules are not external
 production roots; the Theory companion can be one. Evidence selection is explicit
 in [evidence-scope.json](evidence-scope.json): core conformance, benchmark support,
-selected-root tests, real-closure conformance and KernelReplay examples.
+selected-root tests, real-closure conformance and the KernelReplay conformance modules.
 The excluded executable modules can contain named helper declarations too; those
 helpers and their uses remain outside this term inventory. FieldChecks is a
 standalone executable whose source Lake does not resolve as a library import.
@@ -59,15 +59,14 @@ full-ternary comparison used by the captured `Conformance.agrees`.
 Diagnostic `compare_ofError` equality is not selected-root equality;
 `forIn_data` proves iteration correspondence without an allocation claim.
 
-The open dependency-envelope rows describe one unresolved integration requirement:
-[the owning SPEC's cross-level dependency DAG](../../../HexSignDet/SPEC/hex-sign-det.md).
+The 30 dependency-envelope rows are decided `remove`. At the captured revision
 `Dependencies` supplies raw packets, structural guards, typed local readers and
-ordered results. At this checkpoint, production tower/tactic code does not use this envelope;
-its conformance reader examples do not supply automatic reached-data/all-live
-assembly or semantic reader provenance. [#10378](https://github.com/kim-em/hex-dev/issues/10378)
-and [#10358](https://github.com/kim-em/hex-dev/issues/10358) retain that implementation
-ownership. This assessment keeps the existing APIs and makes the unconnected
-production path explicit, rather than introducing another implementation.
+ordered results for cross-level coefficient evidence, but no production module
+uses it; its only clients are a conformance fixture, one example and a manual
+section. Hex-real-closure carries child coefficient packets through the graph
+codec's element codec and owns the cross-level requirement in its SPEC. The
+deletion of the envelope, its fixture, example and manual section is a separate
+source change.
 
 Anonymous instances and field meaning retain the dispositions in the owning
 source-review groups. Counts, paths and lints do not replace those judgments.
@@ -87,7 +86,6 @@ Existing experiments can emit diagnostic results while building; that output
 carries no computational performance attestation.
 
 ```sh
-git fetch origin tag audit/issue-10575-sign-det-core-use-input-v1
 python3 reports/sign-det-declaration-review/core-use/check_bindings.py
 python3 reports/sign-det-declaration-review/core-use/check_bindings.py --current
 python3 reports/sign-det-declaration-review/core-use/test_tools.py
@@ -102,28 +100,30 @@ The companion's earlier v10 archive remains unchanged.
 Current-source controls in `test_tools.py` skip explicitly when live inputs have
 moved; run the isolated-checkout procedure below to exercise those controls.
 
-To reproduce after the source has moved, create an isolated checkout at the
-input tag and copy this report directory into it. Its Python, Markdown, compressed
-data and `.txt` producer add no tracked Lean input. From the current checkout:
+To reproduce after the source has moved, check out the captured revision in a
+separate worktree and copy the whole review directory into it, so the cited
+assessment tables match. Its Python, Markdown, compressed data and `.txt`
+producer add no tracked Lean input:
 
 ```sh
-git worktree add /tmp/signdet-core-use audit/issue-10575-sign-det-core-use-input-v1
-cp -R reports/sign-det-declaration-review/core-use \
-  /tmp/signdet-core-use/reports/sign-det-declaration-review/
+git worktree add /tmp/signdet-core-use 5b4e41d98b41b5d6e3fc704810be665598c07bc7
+cp -R reports/sign-det-declaration-review /tmp/signdet-core-use/reports/
 cd /tmp/signdet-core-use
-# Install the exact locked dependencies before indexing their source roots.
 lake env lean --print-prefix
 python3 reports/sign-det-declaration-review/core-use/check_bindings.py --current
 ```
 
 That recomputes the graph from saved raw output. To repeat the kernel capture,
-install the exact locked dependencies using the usual repository setup, copy
-`audit.lean.txt` to
+install the exact locked dependencies using the usual repository setup, run
+`generate.py` (it rewrites `audit.lean.txt` and `evidence-scope.json` from the
+current import graph), copy `audit.lean.txt` to
 `conformance/HexSignDetTheory/Diagnostics/CoreUseAudit.lean`, and set
 `HEX_SIGNDET_AUDIT_OUTPUT` to an empty directory. Run
 `lake build +HexSignDetTheory.Diagnostics.CoreUseAudit`, then remove the temporary
 source. The raw outputs are `declaration-use.json`, `structure-fields.json` and
 `audit-imports.json`. Compare constant/field rows after sorting by name/module;
-retain the imported-module sequence in its original order. Cached success without
+retain the imported-module sequence in its original order. `generate.py --bind
+DIR` then writes `inputs.json` and `additional-constants.json`, and `derive.py
+DIR` the derived graph. Cached success without
 new output is not a capture. No new timing campaign was run. The computational
 baseline comparison and final phase acceptance remain separate requirements.

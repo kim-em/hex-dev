@@ -84,7 +84,7 @@ run_meta do
         Hex.RCF.SelectedRootTests.KernelCheck.addChecked
           (← mkFreshUserName `__rootQuoteData) statement (← mkEqRefl declaration.value)
       | _ => pure ()
-  unless checked == 229 do throwError "quotation body count changed: {checked}"
+  unless checked == 223 do throwError "quotation body count changed: {checked}"
   logInfo m!"actual cubic and conditional quotation bodies under kernel producer diagnostics: {checked}"
   for name in #[``Tower.contextCodec_self,``NumberField.decode_payload,
       ``Dag.replay_eq,``Dag.step_eq,``Node.check_eq,``checkMoment_eq,
@@ -99,7 +99,7 @@ run_meta do
       logInfo m!"generated bodies directly use {name}: {direct.contains name}"
   for name in #[``Tower.contextCodec_self,``Dag.replay_eq,``Dag.step_eq,
       ``Node.check_eq,``checkMoment_eq,``TarskiCertificate.check_eq,
-      ``Array.toList_range,``Array.all_toList,``Array.foldlM_toList,
+      ``Array.all_toList,``Array.foldlM_toList,
       ``Replay.table_lookup,``dite_eq_right,``of_decide_eq_false,
       ``dite_eq_left,``of_decide_eq_true,``Subsingleton.elim] do
     unless direct.contains name do

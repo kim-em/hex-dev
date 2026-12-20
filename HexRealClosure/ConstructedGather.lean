@@ -9,6 +9,19 @@ public import HexRealClosure.ConstructedCatalog
 public import HexRealClosure.ReconciledBase
 
 public section
+
+/-!
+# Gathering live frames over a constructed common base
+
+`Live.Request.providerKeys` lists the real-constant keys of every owner in a request, in order.
+`Live.Request.gatherConstructed?` builds or reuses a real prefix containing all of them with
+`Catalog.construct?`, extends it by the largest requested infinitesimal depth, gathers the owners'
+algebraic ancestry over that base with `Live.Request.gatherReconciled?`, and transports the frames
+into the resulting shared tower context. It returns the construction packet, including the updated
+catalog, with the resulting `Live.Collection`; `gatherConstructed?_of_success` and
+`gatherConstructed?_gathered` describe accepted results.
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry}

@@ -1,5 +1,5 @@
 reading file "/tmp/issue-10377-joint-allocation-394c3c548/heaptrack.zst" - please wait, this might take some time...
-Debuggee command was: /home/kim/worktrees/hex-dev/hex-dev-issue-10377-height/.lake/build/bin/hexsigndet_bench _child --bench Hex.SignDetBench.Joint.runComparison --param 31 --target-nanos 100000000 --cache-mode cold
+Debuggee command was: ~/worktrees/hex-dev/hex-dev-issue-10377-height/.lake/build/bin/hexsigndet_bench _child --bench Hex.SignDetBench.Joint.runComparison --param 31 --target-nanos 100000000 --cache-mode cold
 finished reading file, now analyzing data:
 
 MOST CALLS TO ALLOCATION FUNCTIONS

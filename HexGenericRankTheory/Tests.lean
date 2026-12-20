@@ -130,6 +130,14 @@ example (x : ℚ) : True := by
   fail_if_success have : (!![x]).rank ≤ 1 := by rank (caseSplits := 1)
   trivial
 
+instance : Fact (Nat.Prime 5) := ⟨by decide⟩
+
+-- A large power of a variable replays in one kernel step.
+open MvPolynomial in
+example :
+    (!![X (0 : Fin 1) ^ 2000] : Matrix (Fin 1) (Fin 1) (MvPolynomial (Fin 1) (ZMod 5))).rank = 1 := by
+  rank
+
 open MvPolynomial in
 public theorem residueGeneric :
     (!![X (0 : Fin 1) ^ 3 - X 0] : Matrix (Fin 1) (Fin 1) (MvPolynomial (Fin 1) (ZMod 3))).rank = 1 := by
@@ -211,9 +219,9 @@ elab "inspect_generic " A:term : tactic => Tactic.withMainContext do
   let A ← Term.elabTerm A none
   Term.synthesizeSyntheticMVarsNoPostponing
   let A ← instantiateMVars A
-  let .success r usage ← HexGenericRankTheory.Provider.rank A
+  let .success r _ ← HexGenericRankTheory.Provider.rank A
     | throwError "expected successful symbolic provider"
-  unless r.rank == 1 && r.conditional.conditions.size == 1 && usage.atoms == 1 do
+  unless r.rank == 1 && r.conditional.conditions.size == 1 && r.conditional.atoms.size == 1 do
     throwError "incorrect rank, atom count or number of conditions"
   let c := r.conditional.conditions[0]!
   unless c.provider == HexGenericRankTheory.Provider.id.name &&
@@ -223,15 +231,26 @@ elab "inspect_generic " A:term : tactic => Tactic.withMainContext do
     conditions.normalizers := #[fun _ => throwError "normalizer ran before matching local hypothesis"] }
   unless (← HexGenericRankTheory.Provider.discharge r cfg).isSome do
     throwError "matching local hypothesis did not discharge the condition"
-  for dim in [BudgetDimension.sourceNodes, .atoms, .reflectedNodes, .exponent,
-      .terms, .coefficientBits, .proofNodes] do
+  Tactic.closeMainGoal `inspect_generic (mkConst ``True.intro)
+
+-- Every guard declines at a zero limit once an operation it bounds runs: normalizing
+-- `2 ^ 3 * x` evaluates a literal power.
+open Lean Meta Elab Hex.Reflect in
+elab "zero_limits_decline " A:term : tactic => Tactic.withMainContext do
+  let A ← Term.elabTerm A none
+  Term.synthesizeSyntheticMVarsNoPostponing
+  let A ← instantiateMVars A
+  for dim in BudgetDimension.all do
     let cfg : HexGenericRankTheory.Provider.Config := {
       reflection.budget := Budget.default.set dim 0 }
     match ← HexGenericRankTheory.Provider.rank A cfg with
     | .declined (.budgetExhausted exhausted) _ =>
       unless exhausted.dimension == dim do throwError "wrong exhausted dimension"
     | _ => throwError "zero resource limit did not decline"
-  Tactic.closeMainGoal `inspect_generic (mkConst ``True.intro)
+  Tactic.closeMainGoal `zero_limits_decline (mkConst ``True.intro)
+
+example (x : ℚ) : True := by
+  zero_limits_decline !![2 ^ 3 * x]
 
 example (x : ℚ) (_hx : x ^ 2 ≠ 0) : True := by
   inspect_generic !![x ^ 2]

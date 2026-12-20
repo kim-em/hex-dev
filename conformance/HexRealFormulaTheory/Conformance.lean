@@ -10,7 +10,32 @@ public import HexRealFormulaTheory
 
 public section
 
-/-! Scoped-normalization regressions and proved real-binder examples. -/
+/-!
+Scoped-normalization regressions and proved real-binder examples for
+`HexRealFormulaTheory`.
+
+Oracle: none. Quantified equivalence cannot be certified by sampling, so binder
+semantics are checked by proved examples and by the normalization theorem.
+Mode: always (`core` profile).
+
+Covered operations:
+- `Scoped.toPrenex` on conjunction, negation, implication, biconditional and
+  quantifiers, including binders under a free parameter;
+- `Prenex.toProp` and `QF.toProp` at concrete valuations.
+
+Covered properties:
+- negated quantifiers dualize (`¬∃` becomes `∀¬`), and double negation is the identity;
+- a `Scoped.iff` with a quantified operand normalizes exactly as its implication
+  expansion, in both polarities, and its prefix duplicates each operand's binders;
+- a `Scoped.iff` of quantifier-free operands stays one `QF.iff` matrix node, its
+  negation complementing only the right operand;
+- `Scoped.toPrenex_correct` holds at an arbitrary free valuation;
+- binder order is semantic: `∀x ∃y, x = y` holds and `∃x ∀y, x = y` does not.
+
+Covered edge cases: a free parameter lifted past an appended binder, a negated
+quantifier, implication with a quantified consequent, and a negated biconditional of
+oppositely quantified operands.
+-/
 
 namespace Hex.RealFormula.MathlibConformance
 
@@ -25,6 +50,15 @@ private def negated : Scoped 1 := .not (.quant .existsReal (.matrix bound))
 #guard (Scoped.not (.not nested)).toPrenex == nested.toPrenex
 #guard (nested.iff nested).toPrenex.toView.prefix ==
   [.forallReal, .existsReal, .forallReal, .existsReal]
+-- The biconditional constructor normalizes exactly as its expansion, in both polarities.
+#guard (nested.iff negated).toPrenex ==
+  ((nested.imp negated).and (negated.imp nested)).toPrenex
+#guard (Scoped.not (nested.iff negated)).toPrenex ==
+  (Scoped.not ((nested.imp negated).and (negated.imp nested))).toPrenex
+-- A quantifier-free biconditional is one matrix node in either polarity.
+#guard (Scoped.iff (.matrix free) (.matrix free)).toPrenex == .matrix (.iff free free)
+#guard (Scoped.not (.iff (.matrix free) (.matrix free))).toPrenex ==
+  .matrix (.iff free (.atom ⟨MvPoly.X 0, .ge⟩))
 #guard ((Scoped.matrix free).imp (.quant .forallReal (.matrix bound))).toPrenex ==
   .quant .forallReal (.matrix (.or (.atom ⟨MvPoly.X 0, .ge⟩) bound))
 

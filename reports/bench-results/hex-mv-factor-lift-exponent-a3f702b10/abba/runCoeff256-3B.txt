@@ -1,0 +1,13 @@
+Hex.MvFactorBench.runCoeff256    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=e80bf5c, 2026-12-14T22:40:38Z, host=dev-desktop
+  repeat 0  21.816 ms  (×2^4, total 349.051 ms)
+  repeat 1  21.797 ms  (×2^4, total 348.754 ms)
+  repeat 2  20.981 ms  (×2^4, total 335.689 ms)
+  repeat 3  21.093 ms  (×2^4, total 337.493 ms)
+  repeat 4  20.789 ms  (×2^4, total 332.619 ms)
+  median: 21.093 ms    min: 20.789 ms    max: 21.816 ms
+  hash: all repeats agree
+  observed hash: 0x94c23b42257e4bd
+  expected hash: matches
+  peak RSS: 74_776 kB..75_792 kB (across 5 ok repeat(s))
+exported to /tmp/a358/ab2/runCoeff256-3B.json

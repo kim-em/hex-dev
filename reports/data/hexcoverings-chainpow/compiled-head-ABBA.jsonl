@@ -1,0 +1,12 @@
+{"order":"ABBA","arm":"A","round":1,"cpu":160,"file":"ct/ct_lin_D16.lean","exit":0,"wall_s":4.406,"type_checking":"","load_before":"90.33 88.49 93.74","load_after":"90.47 88.55 93.73"}
+{"order":"ABBA","arm":"A","round":1,"cpu":160,"file":"ct/ct_quad_D16.lean","exit":0,"wall_s":25.128,"type_checking":"","load_before":"90.47 88.55 93.73","load_after":"96.82 90.21 94.14"}
+{"order":"ABBA","arm":"A","round":1,"cpu":160,"file":"ct3/ct_packed.lean","exit":0,"wall_s":5.012,"type_checking":"","load_before":"96.82 90.21 94.14","load_after":"93.39 89.60 93.93"}
+{"order":"ABBA","arm":"B","round":2,"cpu":160,"file":"ct/ct_lin_D16.lean","exit":0,"wall_s":5.006,"type_checking":"","load_before":"93.39 89.60 93.93","load_after":"96.40 90.29 94.13"}
+{"order":"ABBA","arm":"B","round":2,"cpu":160,"file":"ct/ct_quad_D16.lean","exit":0,"wall_s":24.88,"type_checking":"","load_before":"96.40 90.29 94.13","load_after":"92.09 89.73 93.84"}
+{"order":"ABBA","arm":"B","round":2,"cpu":160,"file":"ct3/ct_packed.lean","exit":0,"wall_s":5.198,"type_checking":"","load_before":"92.09 89.73 93.84","load_after":"91.44 89.64 93.78"}
+{"order":"ABBA","arm":"B","round":3,"cpu":160,"file":"ct/ct_lin_D16.lean","exit":0,"wall_s":4.482,"type_checking":"","load_before":"91.44 89.64 93.78","load_after":"90.28 89.43 93.69"}
+{"order":"ABBA","arm":"B","round":3,"cpu":160,"file":"ct/ct_quad_D16.lean","exit":0,"wall_s":23.219,"type_checking":"","load_before":"90.28 89.43 93.69","load_after":"76.90 86.34 92.56"}
+{"order":"ABBA","arm":"B","round":3,"cpu":160,"file":"ct3/ct_packed.lean","exit":0,"wall_s":5.334,"type_checking":"","load_before":"76.90 86.34 92.56","load_after":"77.15 86.23 92.49"}
+{"order":"ABBA","arm":"A","round":4,"cpu":160,"file":"ct/ct_lin_D16.lean","exit":0,"wall_s":4.203,"type_checking":"","load_before":"77.15 86.23 92.49","load_after":"78.58 86.38 92.50"}
+{"order":"ABBA","arm":"A","round":4,"cpu":160,"file":"ct/ct_quad_D16.lean","exit":0,"wall_s":23.618,"type_checking":"","load_before":"78.58 86.38 92.50","load_after":"83.26 86.80 92.47"}
+{"order":"ABBA","arm":"A","round":4,"cpu":160,"file":"ct3/ct_packed.lean","exit":0,"wall_s":4.912,"type_checking":"","load_before":"83.26 86.80 92.47","load_after":"83.56 86.80 92.44"}

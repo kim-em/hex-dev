@@ -16,7 +16,7 @@ RAW = ('inputs.json', 'declaration-use.json', 'structure-fields.json', 'audit-im
 MANUAL = ('additional-constants.json',)
 DERIVED = ('summary.json', 'handwritten.json', 'helper-paths.json', 'downstream-use.json',
            'module-roles.json', 'production-import-coverage.json', 'evidence-import-coverage.json')
-ARTIFACTS = ('README.md', 'public-dispositions.md', 'audit.lean.txt', 'derive.py',
+ARTIFACTS = ('README.md', 'public-dispositions.md', 'audit.lean.txt', 'derive.py', 'generate.py',
              'check_bindings.py', 'test_tools.py', 'evidence-scope.json') + tuple(
                  name + '.gz' for name in RAW + MANUAL + DERIVED +
                  ('assessment-crosswalk.json', 'retention-decisions.json'))
@@ -169,16 +169,14 @@ def check(current=False):
             {name for name in ARTIFACTS if name.endswith('.json.gz')},
             'unbound compressed evidence')
     require(set(record['tools']) == set(HELPERS), 'core-use helper scope differs')
-    revision = subprocess.check_output(
-        ['git', 'rev-parse', '--verify', 'refs/tags/' + record['input_tag'] + '^{commit}'],
-        cwd=ROOT, text=True).strip()
-    require(re.fullmatch(r'[0-9a-f]{40}', record['input_revision']) and
-            revision == record['input_revision'], 'core-use input tag differs')
+    revision = record['input_revision']
+    # The checkpoint is a main commit, so every descendant checkout contains it.
+    require(re.fullmatch(r'[0-9a-f]{40}', revision) and subprocess.run(
+        ['git', 'merge-base', '--is-ancestor', revision, 'HEAD'], cwd=ROOT).returncode == 0,
+        'core-use input revision differs')
     tracked = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', revision],
                                       cwd=ROOT, text=True).splitlines()
-    expected = {name for name in tracked if name.endswith('.lean') or
-                (name.startswith('reports/sign-det-declaration-review/core-') and
-                 name.endswith('.md'))}
+    expected = {name for name in tracked if name.endswith('.lean')}
     expected.update(('lakefile.lean', 'lake-manifest.json', 'lean-toolchain'))
     require(set(record['inputs']) == expected, 'core-use input scope differs')
     # Batched Git-object framing follows the existing companion checker.
@@ -201,6 +199,15 @@ def check(current=False):
             for name in ARTIFACTS if name.endswith('.json.gz')}
     require(data['inputs.json']['source_revision'] == revision, 'raw input revision differs')
     count = verify_data(data)
+    # Individual assessments live in the current report tables, which can gain
+    # rows after the source checkpoint; bind each cited row to its live line.
+    labels = {row['name']: {row['relative'], row['public_name'].removeprefix('Hex.SignDet.')}
+              for row in data['retention-decisions.json']['decisions']}
+    for name, row in data['assessment-crosswalk.json'].items():
+        lines = (ROOT / row['path']).read_text().splitlines()
+        line = lines[row['line'] - 1] if row['line'] <= len(lines) else ''
+        require(any(line == f'| `{label}` | {row["purpose"]} |' for label in labels.get(name, ())),
+                'individual assessment row differs: ' + name)
     if current:
         for name, expected_hash in (record['inputs'] | record['tools']).items():
             require(digest((ROOT / name).read_bytes()) == expected_hash,

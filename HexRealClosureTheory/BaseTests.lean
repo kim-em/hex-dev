@@ -37,6 +37,53 @@ public meta import HexOrderedFnTheory.LiouvilleTests
 
 public section
 
+/-!
+# Staged base-field conformance checks
+
+Checks the staged base fields of `HexRealClosure.BaseContext` and their companion theorems on a
+registry with one Liouville-number provider (`liouvilleNumber 2`, under keys of different versions),
+with `#guard`s, `#eval` and `example`s.
+
+- **Oracle:** none (expected values are hand calculations from the field operations and the
+  order of infinitesimals, and theorem statements proved from the library lemmas)
+- **Mode:** always
+- **Covered operations:**
+  - `RealPrefix.Model.register`, `RealPrefix.Model.staged`, `PackedContext.Realization.restrict?`
+  - `PackedContext.subsequence?`, `RealChain.reorder?`, `Chain.reorder?`,
+    `PackedContext.reconcile?`, `Tower.Inclusion.reconcileBase?`, `Tower.BaseInclusion.make?`
+  - `Element` arithmetic, `sign`, `compare`, `equal`, `inv?`, `embed`, `embedConstant`,
+    `Element.infinitesimal`
+  - `Polynomial.eval`, `Polynomial.embedConstant`, `Element.read`/`write`,
+    `Polynomial.read`/`write`
+  - `Catalog.insert`, `Catalog.read`, `Catalog.readElement`, `Catalog.readPolynomial`,
+    `Tower.SharedBase.choose?`, `Tower.SharedBase.chooseReconciled?`
+  - `Tower.Shared.gather?`, `Tower.Shared.gatherReconciled?`, `addReconciled?`
+  - `RealContext.constant_sign`, `constant_zero`, `constant_contains`, `constant_orderSign`,
+    `RealContext.register`, `Element.infinitesimal_sign`, `Element.embed_sign`,
+    `Element.embed_compare`, `Element.infinitesimal_pos`, `Element.infinitesimal_lt`,
+    `Element.embedConstant_compare`
+- **Covered properties:**
+  - inclusions, reorderings and reconciliations succeed for compatible keys and depths and reject
+    otherwise, and map `X` and sample fractions to the expected elements
+  - a square root of `positive + ε + 2` in `(1, 2)` has the expected signs for itself, its square
+    minus the radicand, its offsets from `1` and `2`, and its inverse
+  - gathering keeps an adjoined square root's defining equation and the order of earlier and later
+    infinitesimals
+  - signs and zero tests of registered constants and infinitesimals match their real and Hahn
+    series models, with the adjoined infinitesimal below positive old elements
+  - element and polynomial codecs roundtrip in the right context and reject others; elements of
+    different contexts do not typecheck together
+  - catalog installation, lookup and shared-base choice accept registered prefixes and reject
+    duplicates, unknown keys and empty catalogs
+  - a second arbitrary provider over a registered first one gives keys `[k₁, k₂]` and correct
+    signs and comparisons
+- **Covered edge cases:**
+  - zero and `positive - positive`, including `inv?` of zero
+  - empty catalog, duplicate catalog insertion and repeated key `[key 1, key 1]`
+  - unregistered key names
+  - inclusion into a shorter real prefix or an unrelated provider version
+-/
+
 namespace Hex.RealClosure.BaseContext.RealTests
 
 open OrderedFn OrderedFn.Oracle
@@ -81,8 +128,8 @@ example : ((providerModel.staged 2).restrict?
   simp only [PackedContext.extend_signature, RealPrefix.finish_signature]
   constructor
   · have keys : rationalModel.context.keys = [] := by
-      simp only [rationalModel, RealPrefix.Model.rational, RealPrefix.Model.context,
-        RealPrefix.keys, RealContext.keys, RealContext.ofChain_chain, RealChain.keys]
+      simp only [rationalModel, RealPrefix.Model.rational_context,
+        RealPrefix.keys_rational]
     rw [keys]
     exact List.nil_sublist _
   · decide
@@ -90,8 +137,8 @@ example : ((providerModel.staged 2).restrict?
 example : providerModel.context.keys = [key 1] := by
   exact (RealPrefix.Model.register_keys rationalModel (key 1) (present 1) (liouvilleNumber 2)
     providerContained providerWidth providerTranscendence).trans (by
-      simp only [rationalModel, RealPrefix.Model.rational, RealPrefix.Model.context,
-        RealPrefix.keys, RealContext.keys, RealContext.ofChain_chain, RealChain.keys,
+      simp only [rationalModel, RealPrefix.Model.rational_context,
+        RealPrefix.keys_rational,
         List.nil_append])
 
 private theorem cast_source (F G : Lean.Grind.Field Rat) (h : F = G)

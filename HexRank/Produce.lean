@@ -29,8 +29,13 @@ universe u
 variable {R : Type u} {n m : Nat}
 
 /-- The rank profile: pivot rows in elimination order, pivot columns
-increasing. Unchecked; its correctness is the companion's
-`rankCertWith_check` with soundness. -/
+increasing. Unchecked. When `quot` is an exact quotient
+(`quot (a * b) b = a` for `b ≠ 0`, over a nontrivial commutative ring, which
+forces a domain), the companion
+proves the set of pivot rows is the row rank profile and the pivot columns
+are the column rank profile (`rowReduceWith_rows_eq_rowProfile`,
+`rowReduceWith_cols_eq_colProfile`); `rankCertWith_check` with soundness
+gives their number. -/
 @[expose]
 def rankProfileWith [Zero R] [One R] [Sub R] [Mul R] [DecidableEq R] (quot : R → R → R)
     (A : Matrix R n m) : RankProfile n m :=
@@ -51,15 +56,19 @@ range and the default is never read. -/
 def pivotRowAt {r : Nat} (D : ReducedForm R r (r + r)) (k : Fin r) : Fin r :=
   D.profile.rows.toArray.getD k.val k
 
-/-- The adjugate of the pivot block, read off the right block of the pivot
-rows of a pass over `[B | 1]`, in elimination order. -/
+/-- The right block of the pivot rows of a pass over `[B | 1]`, in
+elimination order. When `B` is nonsingular and the pass uses an exact
+quotient, this is the adjugate of `B` with the sign of the pass's row order;
+for singular `B` it need not be. -/
 @[expose]
 def adjugateOf {r : Nat} (D : ReducedForm R r (r + r)) : Matrix R r r :=
   ofFn fun k l => D.matrix[(pivotRowAt D k, (⟨r + l.val, by omega⟩ : Fin (r + r)))]
 
 /-- The certificate assembled from a first pass `D` over `A`: the profile of
-`D`, and the adjugate of the pivot block with its determinant from one pass
-over `[B | 1]`. -/
+`D`, and the denominator and right block of one pass over `[B | 1]`. With an
+exact quotient over a nontrivial ring and `D` the first pass of
+`rowReduceWith`, these are exactly `det B` and `adjugate B`; for arbitrary
+`D` no such claim is made. -/
 @[expose]
 def rankCertOf [Zero R] [One R] [Sub R] [Mul R] [DecidableEq R] (quot : R → R → R)
     (A : Matrix R n m) (D : ReducedForm R n m) : RankCert R n m :=
@@ -70,8 +79,10 @@ def rankCertOf [Zero R] [One R] [Sub R] [Mul R] [DecidableEq R] (quot : R → R 
     denom := D₂.denom
     adj := adjugateOf D₂ }
 
-/-- The certificate: the profile of one pass over `A`, and the adjugate of the
-pivot block with its determinant from one pass over `[B | 1]`. -/
+/-- The certificate: the profile of one pass over `A`, and from one pass over
+`[B | 1]` its denominator and right block, which with an exact quotient over
+a nontrivial ring are exactly `det B` and `adjugate B`: the second pass picks
+its pivot rows in the order `0, 1, …`. -/
 @[expose]
 def rankCertWith [Zero R] [One R] [Sub R] [Mul R] [DecidableEq R] (quot : R → R → R)
     (A : Matrix R n m) : RankCert R n m :=
@@ -94,7 +105,7 @@ def rankWith [Zero R] [One R] [Sub R] [Mul R] [DecidableEq R] (quot : R → R �
     (A : Matrix R n m) : Nat :=
   (rankProfileWith quot A).rank
 
-/-- The certificate's index sets are the profile of the first pass. -/
+/-- The certificate's rank is the size of the first pass's profile. -/
 theorem rankCertWith_rank [Zero R] [One R] [Sub R] [Mul R] [DecidableEq R] (quot : R → R → R)
     (A : Matrix R n m) : (rankCertWith quot A).rank = rankWith quot A := rfl
 

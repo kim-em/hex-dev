@@ -5,6 +5,8 @@
 # advance through phases or are activated/deactivated.
 #
 # Semantics:
+# - deps: every library whose API L's code uses directly, even when another
+#   dep already brings it in transitively.
 # - done_through: K means phases 1..K are all complete for L (linear,
 #   no skipping — enforced by the phase-dep table in PLAN/README.md).
 # - done_through: 0 means no per-library phases are complete; L is
@@ -67,15 +69,15 @@ libraries:
     done_through: 7
     status: active
   HexRationalFn:
-    deps: [HexPoly, HexPolyFast]
+    deps: [HexPoly, HexPolyFast, HexPolyZGcd]
     mathlib: false
-    done_through: 4
+    done_through: 6
     status: active
     proof_probes: [bench/HexRationalFn/ProofProbe]
   HexRationalFnTheory:
     deps: [HexRationalFn, HexPolyTheory]
     mathlib: true
-    done_through: 4
+    done_through: 6
     status: active
   HexOrderedFn:
     deps: [HexRationalFn, HexPoly, HexPolyFast]
@@ -90,7 +92,7 @@ libraries:
   HexRealFormula:
     deps: [HexMvPoly]
     mathlib: false
-    done_through: 1
+    done_through: 3
     status: active
   HexRealFormulaTheory:
     deps: [HexRealFormula, HexMvPolyTheory, HexReflectTheory]
@@ -98,6 +100,23 @@ libraries:
     proof_probes: [bench/HexRealFormulaTheory/ProofProbe]
     done_through: 1
     status: active
+  HexVirtualSubst:
+    deps: [HexRealFormula, HexMvPoly]
+    mathlib: false
+    done_through: 2
+    status: active
+  HexVirtualSubstTheory:
+    deps: [HexVirtualSubst, HexRealFormulaTheory, HexMvPolyTheory, HexRCF]
+    mathlib: true
+    done_through: 2
+    status: active
+    proof_probes: [bench/HexVirtualSubstTheory/ProofProbe]
+  HexCoveringsTheory:
+    deps: [HexCoverings, HexRealFormulaTheory, HexMvPolyTheory, HexRealRootsTheory, HexResultantTheory]
+    mathlib: true
+    done_through: 2
+    status: active
+    proof_probes: [bench/HexCoveringsTheory/ProofProbe]
   HexMvPoly:
     deps: [HexPoly, HexBasic, HexModArith]
     mathlib: false
@@ -107,16 +126,16 @@ libraries:
     deps: [HexBasic, HexArith, HexModArith, HexMvPoly, HexGFqField, HexGF2]
     mathlib: false
     done_through: 0
-    status: planned
+    status: active
   HexGroebnerTheory:
     deps: [HexGroebner, HexMvPolyTheory, HexModArithTheory, HexGFqTheory]
     mathlib: true
     done_through: 0
-    status: planned
+    status: active
   HexMvGcd:
     deps: [HexBasic, HexMvPoly, HexPoly, HexPolyFp, HexResultant, HexArith, HexModArith, HexModular, HexPolyZGcd]
     mathlib: false
-    done_through: 3
+    done_through: 7
     status: active
   HexSparsePoly:
     deps: [HexPoly, HexBasic]
@@ -151,7 +170,7 @@ libraries:
   HexRank:
     deps: [HexBareiss, HexDeterminant, HexMatrix, HexArith, HexBasic, HexPoly]
     mathlib: false
-    done_through: 4
+    done_through: 7
     status: active
   HexDet:
     deps: [HexBareiss, HexCharPoly, HexRowReduce, HexPolyFp, HexResultant, HexMvGcd]
@@ -364,15 +383,32 @@ libraries:
     done_through: 7
     status: active
     proof_probes: [bench/HexMvPolyTheory/ProofProbe]
+  HexMvGcdTheory:
+    deps: [HexMvGcd, HexMvPolyTheory]
+    mathlib: true
+    done_through: 6
+    status: active
+  HexMvHenselTheory:
+    deps: [HexMvHensel, HexMvPolyTheory, HexPolyTheory, HexPolyZTheory]
+    mathlib: true
+    done_through: 6
+    status: active
+  HexMvFactorTheory:
+    deps: [HexMvFactor, HexMvHenselTheory, HexMvPolyTheory, HexBerlekampZassenhausTheory, HexPolyZTheory, HexReflect]
+    mathlib: true
+    done_through: 1
+    status: active
+    proof_probes: [bench/HexMvFactorTheory/ProofProbe]
   HexReflect:
     deps: [HexMvPoly, HexBasic]
     mathlib: false
-    done_through: 1
+    proof_probes: [bench/HexReflect/ProofProbe]
+    done_through: 7
     status: active
   HexReflectTheory:
     deps: [HexReflect, HexMvPolyTheory, HexModArithTheory]
     mathlib: true
-    done_through: 1
+    done_through: 3
     status: active
   HexKronecker:
     deps: [HexMvPoly, HexMatrix]
@@ -439,7 +475,7 @@ libraries:
     deps: [HexRank, HexBareissTheory, HexDeterminantTheory, HexMatrixTheory, HexNumberFieldTheory]
     mathlib: true
     proof_probes: [bench/HexRankTheory/ProofProbe]
-    done_through: 4
+    done_through: 7
     status: active
   HexGenericRank:
     deps: [HexRank, HexMvGcd, HexBareiss, HexDeterminant, HexMatrix, HexBasic]
@@ -582,12 +618,12 @@ libraries:
   HexMvHensel:
     deps: [HexBasic, HexMvPoly, HexMvGcd, HexPoly, HexPolyZ, HexPolyFp, HexModArith, HexModular, HexArith]
     mathlib: false
-    done_through: 3
+    done_through: 7
     status: active
   HexMvFactor:
     deps: [HexBasic, HexMvPoly, HexMvGcd, HexMvHensel, HexPoly, HexPolyZ, HexPolyZGcd, HexBerlekampZassenhaus, HexPolyFp, HexModArith, HexModular, HexArith]
     mathlib: false
-    done_through: 3
+    done_through: 7
     status: active
   HexInterval:
     deps: []
@@ -599,14 +635,13 @@ libraries:
     mathlib: true
     done_through: 0
     status: active
-    proof_probes: [bench/HexIntervalTheory]
   HexIntervalAlgebraic:
     deps: [HexIntervalTheory, HexRealRootsTheory, HexRootsTheory]
     mathlib: true
     done_through: 0
     status: planned
   HexResultantTheory:
-    deps: [HexResultant, HexPolyTheory]
+    deps: [HexResultant, HexPolyTheory, HexMvPolyTheory]
     mathlib: true
     done_through: 7
     status: active
@@ -623,12 +658,12 @@ libraries:
   HexRealAlgebraic:
     deps: [HexNumberField]
     mathlib: false
-    done_through: 4
+    done_through: 7
     status: active
   HexRealAlgebraicTheory:
     deps: [HexRealAlgebraic, HexNumberFieldTheory, HexRealRootsTheory]
     mathlib: true
-    done_through: 4
+    done_through: 7
     status: active
   HexNumberFieldTower:
     deps: [HexNumberField, HexResultant, HexBerlekampZassenhaus]
@@ -656,6 +691,32 @@ libraries:
     mathlib: false
     done_through: 7
     status: active
+  HexCoverings:
+    deps: [HexRealFormula, HexMvPoly, HexMvGcd, HexMvFactor, HexResultant, HexRealRoots, HexRealAlgebraic, HexNumberField]
+    mathlib: false
+    done_through: 2
+    status: active
+  HexCAD:
+    deps: [HexCoverings, HexRealFormula]
+    mathlib: false
+    done_through: 1
+    status: active
+  HexCADTheory:
+    deps: [HexCAD, HexCoveringsTheory, HexRealFormulaTheory]
+    mathlib: true
+    proof_probes: [bench/HexCADTheory/ProofProbe]
+    done_through: 1
+    status: active
+  HexRealTactic:
+    deps: [HexRCF, HexVirtualSubstTheory, HexCoveringsTheory, HexCADTheory]
+    mathlib: true
+    done_through: 2
+    status: active
+  HexRealCoefficients:
+    deps: [HexRealTactic, HexRCF, HexRealClosureTheory, HexNumberFieldTheory, HexRealAlgebraicTheory, HexRealFormulaTheory, HexBerlekampZassenhausTheory, HexPolyTheory, HexPolyZTheory, HexMvPolyTheory, HexMvGcd, HexOrderedFnTheory, HexSignDetTheory, HexSturmTheory, HexRealRootsTheory, HexRootsTheory, HexVirtualSubstTheory, HexReflect]
+    mathlib: true
+    done_through: 0
+    status: active
   HexSignDet:
     deps: [HexSturm, HexPoly, HexMatrix, HexRowReduce, HexRank]
     mathlib: false
@@ -670,12 +731,12 @@ libraries:
   HexRealClosure:
     deps: [HexSignDet, HexSturm, HexPoly, HexRealAlgebraic, HexOrderedFn]
     mathlib: false
-    done_through: 0
+    done_through: 2
     status: active
   HexRealClosureTheory:
-    deps: [HexRealClosure, HexSignDetTheory, HexSturmTheory, HexRealRootsTheory, HexPolyTheory, HexRealAlgebraicTheory, HexOrderedFnTheory]
+    deps: [HexRealClosure, HexSignDetTheory, HexSturmTheory, HexRealRootsTheory, HexPolyTheory, HexRealAlgebraicTheory, HexOrderedFnTheory, HexNumberFieldTheory]
     mathlib: true
-    done_through: 0
+    done_through: 1
     status: active
   HexSturmTheory:
     deps: [HexSturm, HexPolyTheory, HexRealRootsTheory]
@@ -683,10 +744,7 @@ libraries:
     done_through: 7
     status: active
   HexRCF:
-    # The existing shared-formula dependency and pins are retained for compatibility.
-    deps: [HexRealRoots, HexRealRootsTheory, HexPolyZ, HexPolyZTheory, HexRealFormulaTheory]
-    # Extra imports are confined to adapters/HexRCF; published pins stay unchanged.
-    adapter_deps: [HexRealAlgebraicTheory, HexSturm, HexSturmTheory, HexNumberFieldTheory, HexOrderedFnTheory, HexRealClosureTheory]
+    deps: [HexRealRoots, HexRealRootsTheory, HexPolyZ, HexPolyZTheory]
     mathlib: true
     done_through: 7
     status: active

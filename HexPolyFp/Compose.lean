@@ -627,9 +627,9 @@ private theorem composeScalarCoeffList_trim
       DensePoly.composeScalarCoeffList (DensePoly.trimTrailingZerosList cs) q =
         DensePoly.composeScalarCoeffList cs q
   | [] => by
-      simp [DensePoly.trimTrailingZerosList]
+      simp [DensePoly.trimTrailingZerosList_nil]
   | c :: cs => by
-      unfold DensePoly.trimTrailingZerosList
+      rw [DensePoly.trimTrailingZerosList_cons]
       by_cases htrim :
           DensePoly.trimTrailingZerosList cs = [] ∧ c = (Zero.zero : ZMod64 p)
       · rw [ite_eq_left htrim]

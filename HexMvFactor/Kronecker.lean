@@ -9,7 +9,6 @@ module
 public import HexMvFactor.IrredData
 public import HexBerlekampZassenhaus.FactorProduct
 public import HexPolyZ.ExactDivision
-public import Batteries.Data.Vector.Basic
 
 @[expose] public section
 set_option backward.proofsInPublic true
@@ -35,10 +34,20 @@ variable {n : Nat} {cmp : Mono n → Mono n → Ordering}
 def kronDegrees (p : MvPoly n Int cmp) : Vector Nat n :=
   Hex.Vector.ofFn' fun i => MvPoly.degreeOf i p
 
+/-- The running products `w, w * b₀, w * b₀ * b₁, …` before each base. -/
+def prefixProducts : List Nat → Nat → List Nat
+  | [], _ => []
+  | base :: bases, weight => weight :: prefixProducts bases (weight * base)
+
+/-- `prefixProducts` keeps one product per base. -/
+theorem length_prefixProducts (bases : List Nat) (weight : Nat) :
+    (prefixProducts bases weight).length = bases.length := by
+  induction bases generalizing weight <;> simp [prefixProducts, *]
+
 /-- All mixed-radix weights, computed in one left-to-right pass. -/
 def radixWeights (degrees : Fin n → Nat) : Vector Nat n :=
   let bases := Hex.Vector.ofFn' fun i => degrees i + 1
-  (bases.scanl (fun weight base => weight * base) 1).pop.cast (by omega)
+  ⟨(prefixProducts bases.toList 1).toArray, by simp [length_prefixProducts]⟩
 
 /-- Product of the earlier mixed-radix bases. -/
 def radixWeight (degrees : Fin n → Nat) (j : Fin n) : Nat :=
@@ -52,10 +61,6 @@ def radixSize (degrees : Fin n → Nat) : Nat :=
 def kronExponentWith (weights : Vector Nat n) (m : Mono n) : Nat :=
   (List.finRange n).foldl
     (fun exponent i => exponent + Mono.degreeOf i m * weights[i]) 0
-
-/-- Mixed-radix encoding of one exponent vector. -/
-def kronExponent (degrees : Fin n → Nat) (m : Mono n) : Nat :=
-  kronExponentWith (radixWeights degrees) m
 
 /-- Substitute with already tabulated mixed-radix weights. -/
 def kronWith (weights : Vector Nat n) (p : MvPoly n Int cmp) : ZPoly :=
@@ -130,10 +135,6 @@ def decodeExponentWith? (degrees : Fin n → Nat) (weights : Vector Nat n)
   else
     none
 
-/-- Decode an exponent inside the mixed-radix box. -/
-def decodeExponent? (degrees : Fin n → Nat) (exponent : Nat) : Option (Mono n) :=
-  decodeExponentWith? degrees (radixWeights degrees) (radixSize degrees) exponent
-
 /-- Decode the dense coefficients, rejecting any supported exponent outside
 the mixed-radix box. -/
 def unKronAux (degrees : Fin n → Nat) (weights : Vector Nat n) (size : Nat) :
@@ -167,6 +168,7 @@ def zPow (P : ZPoly) : Nat → ZPoly
   | 0 => 1
   | exponent + 1 => zPow P exponent * P
 
+/-- `zPow` is the power used by univariate `Factorization.product`. -/
 private theorem zPow_factorPower (P : ZPoly) : ∀ exponent,
     zPow P exponent = Factorization.factorPower P exponent
   | 0 => rfl
@@ -179,6 +181,7 @@ def uniProduct (scalar : Int) (uni : List (ZPoly × Nat)) : ZPoly :=
   uni.foldl (fun product entry => product * zPow entry.1 entry.2)
     (DensePoly.C scalar)
 
+/-- `uniProduct` of a univariate factorization's scalar and factor list is its product. -/
 private theorem uniProduct_factorization (factorization : Factorization) :
     uniProduct factorization.scalar factorization.factors.toList =
       factorization.product := by

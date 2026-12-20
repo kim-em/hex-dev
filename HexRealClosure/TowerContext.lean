@@ -14,6 +14,20 @@ import all HexSignDet.Codec.Json
 
 public section
 
+/-!
+# Tower contexts: staged base followed by algebraic root extensions
+
+A `Signature` is the full identity of a tower context: its base signature and the literal frame of
+each root descriptor, with `Signature.literal`, `Signature.ofLiteral` and the lawful
+`Signature.codec`; `contextCodec` encodes a reference to the enclosing signature as `[0]`.
+`rootData` serializes a descriptor with its evidence graph. A `Chain` builds a tower from a
+`BaseContext.Context` by successive `Algebraic.Context.adjoin` extensions, and `Context` packs a
+chain with its value type, field operations, `Context.sign`, `Context.signature` and
+`Context.codec`. `Context.base` packs a base context, and `Context.adjoin?` adds a root, returning
+an `Extension` with the extended context, the embedding of the predecessor, the generator and the
+packing map; `Context.adjoin_spec` and `Context.pack_spec` characterize it.
+-/
+
 namespace Hex.RealClosure.Tower
 open SignDet
 
@@ -27,10 +41,11 @@ structure Signature where
 
 attribute [-instance] instDecidableEqSignature
 
-/-- Exact equality, with core's sound pointer shortcut for the immutable
-signature shared by every node in one query. -/
+/-- Exact equality, with core's compiler-checked pointer shortcut for the
+immutable signature shared by every node in one query. -/
 instance (priority := high) : DecidableEq Signature := fun a b =>
-  withPtrEqDecEq a b (fun _ => instDecidableEqSignature a b)
+  withPtrEqDecEq withPtrEq (fun _ _ _ _ => rfl) a b
+    (fun _ => instDecidableEqSignature a b)
 
 @[expose] def Signature.literal (signature : Signature) : Literal :=
   .array (.cons (.array (Literals.ofList (signature.base.constants.map fun key =>
@@ -328,14 +343,17 @@ def Context.adjoin? (context : Context registry)
     (descriptor : Descriptor context.Value Signature context.sign context.signature) :
     Option (Extension context descriptor) := by
   cases context with
-  | @pack E _ _ _ _ _ _ _ _ _ _ sign clean codec binding chain =>
+  | @pack E zeroE decE oneE addE negE subE mulE invE divE natE sign clean codec binding chain =>
     dsimp only [Context.Value, Context.sign, Context.signature,
       instZeroValue, instDecidableEqValue, instOneValue, instAddValue,
       instSubValue, instMulValue, instNatCastValue] at descriptor
     exact match he : Literal.ofJson (rootData codec descriptor) with
       | none => none
       | some frame =>
-        let native := Algebraic.Context.adjoin descriptor clean
+        -- Use the chain's own instances, as the packed child does, so compiled
+        -- code prepares the child's root queries once rather than twice.
+        let native := @Algebraic.Context.adjoin E Signature zeroE decE oneE addE negE subE mulE
+          invE divE natE _ sign binding descriptor clean
         let handle : Context registry := .pack (.root chain descriptor frame he)
         some ⟨frame, he, handle, rfl, Algebraic.Element.ofCoeff (context := native),
           Algebraic.Element.ofPoly (context := native) (DensePoly.ofCoeffs #[0, 1]),

@@ -17,6 +17,7 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT))
 from scripts.bench.cpu_lease import cpu_lease
+from scripts.bench import neutral  # noqa: E402
 
 DEGREES = [3,5,7,9]
 FUNCTION = 'Hex.RealClosure.Bench.measureMetiSecond'
@@ -56,7 +57,7 @@ def main():
     oracle_python = args.oracle_python.absolute()
     os.chdir(ROOT)
     record = dict(schema=1,status='preparing',started_utc=datetime.now(timezone.utc).isoformat(),
-                  host=platform.node(),platform=platform.platform(),python=sys.version,
+                  host=neutral.host(),platform=platform.platform(),python=sys.version,
                   degrees=DEGREES,trials=6,commands=[],
                   schedule='lean-bench custom schedule; six trial-major rounds, 3/5/7/9 in each',
                   hypothesis='n^3 over one fixed algebraic coefficient context; no bit-complexity bound',

@@ -181,14 +181,16 @@ theorem inverse_key_sign : context.signPoly inverseKey = 1 := by
 
 set_option maxRecDepth 32768 in
 theorem nonconstant_candidate : small.inverseCandidate = inverseKey := by
-  simp only [Element.inverseCandidate, Element.inversePolynomial, Element.inverseFactors,
-    context, Context.root_adjoin,
-    CoefficientSignsConformance.source_raw]
+  simp only [Element.inverseCandidate, Element.invert, Element.inversePolynomial,
+    Element.inverseFinish,
+    Element.inverseFactors, context, Context.root_adjoin,
+    CoefficientSignsConformance.source_raw, Hex.SignDet.Conformance.singletonRaw,
+    DensePoly.pseudoDivMod, ← Array.foldl_toList, Array.toList_range]
   decide +kernel
 
 set_option maxRecDepth 32768 in
 /-- Inversion of the nonconstant representative 2X packs the exact remainder
-X/2 from its supplied fact; it retains the existing gcd/Bézout calculation. -/
+X/2 from its supplied fact; the linear operand is inverted by pseudo-division. -/
 theorem nonconstant_inverse :
     let inverse := @Inv.inv (Element context)
       (Element.cachedInv reduction reduction_eq inverseFacts) small
@@ -218,12 +220,13 @@ example : True := by
       decide +kernel⟩]
 
 set_option maxRecDepth 32768 in
-/-- The inverse polynomial is computed by the existing gcd/Bézout code. -/
+/-- The inverse polynomial of a constant is computed by the gcd/Bézout code. -/
 theorem constant_inverseCandidate :
     ((Element.cachedNatCast id opaque_reduction reciprocalFacts).natCast 3).inverseCandidate =
       DensePoly.C (1 / 3 : Rat) := by
-  simp only [Element.inverseCandidate, Element.inversePolynomial, Element.inverseFactors,
-    opaqueContext, Context.root_adjoin, opaque_root_raw]
+  simp only [Element.inverseCandidate, Element.invert, Element.inversePolynomial,
+    Element.inverseFinish,
+    Element.inverseFactors, opaqueContext, Context.root_adjoin, opaque_root_raw]
   decide +kernel
 
 set_option maxRecDepth 32768 in
@@ -283,7 +286,9 @@ private theorem foreign_query : foreign.queryPoly Sturm.Fixtures.p = 0 := by
   decide +kernel
 
 theorem foreign_zero : foreign.signPoly Sturm.Fixtures.p = 0 := by
-  rw [Context.signPoly, foreign_query, foreign.signQuery_const 0 (by decide +kernel)]
+  rw [Context.signPoly, foreign_query]
+  dsimp only
+  rw [foreign.signQuery_const 0 (by decide +kernel)]
   decide +kernel
 
 @[expose] def zeroFacts : List (SignFact foreign) :=

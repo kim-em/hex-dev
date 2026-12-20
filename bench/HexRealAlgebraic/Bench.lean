@@ -1005,22 +1005,22 @@ def runHardBareIntPow : Unit → IO UInt64 := fun _ => hardArithmetic 7 true
 
 -- Canonical-input calibration anchors. No absolute budget or Phase-4 claim
 -- is inferred from the operational cap; the report must discharge mode choice.
-setup_fixed_benchmark runHardAdd where { observations with maxSecondsPerCall := 60, expectedHash := some 0x7cc18faa80303c8 }
-setup_fixed_benchmark runHardBareAdd where { observations with maxSecondsPerCall := 60, expectedHash := some 0x7cc18faa80303c8 }
-setup_fixed_benchmark runHardSub where { observations with maxSecondsPerCall := 60, expectedHash := some 0xcfcded9e67ef422a }
-setup_fixed_benchmark runHardBareSub where { observations with maxSecondsPerCall := 60, expectedHash := some 0xcfcded9e67ef422a }
-setup_fixed_benchmark runHardMul where { observations with maxSecondsPerCall := 60, expectedHash := some 0x7b833c10aa349c1 }
-setup_fixed_benchmark runHardBareMul where { observations with maxSecondsPerCall := 60, expectedHash := some 0x7b833c10aa349c1 }
-setup_fixed_benchmark runHardDiv where { observations with maxSecondsPerCall := 60, expectedHash := some 0xf93e953cb46d6203 }
-setup_fixed_benchmark runHardBareDiv where { observations with maxSecondsPerCall := 60, expectedHash := some 0xf93e953cb46d6203 }
-setup_fixed_benchmark runHardNeg where { observations with maxSecondsPerCall := 60, expectedHash := some 0x90151aeb609428ad }
-setup_fixed_benchmark runHardBareNeg where { observations with maxSecondsPerCall := 60, expectedHash := some 0x90151aeb609428ad }
-setup_fixed_benchmark runHardInv where { observations with maxSecondsPerCall := 60, expectedHash := some 0x7f480553f9384a48 }
-setup_fixed_benchmark runHardBareInv where { observations with maxSecondsPerCall := 60, expectedHash := some 0x7f480553f9384a48 }
+setup_fixed_benchmark runHardAdd where { observations with maxSecondsPerCall := 60, expectedHash := some 0xf3665191e4596b1c }
+setup_fixed_benchmark runHardBareAdd where { observations with maxSecondsPerCall := 60, expectedHash := some 0xf3665191e4596b1c }
+setup_fixed_benchmark runHardSub where { observations with maxSecondsPerCall := 60, expectedHash := some 0xefaf35660d10e877 }
+setup_fixed_benchmark runHardBareSub where { observations with maxSecondsPerCall := 60, expectedHash := some 0xefaf35660d10e877 }
+setup_fixed_benchmark runHardMul where { observations with maxSecondsPerCall := 60, expectedHash := some 0xd63446602c670475 }
+setup_fixed_benchmark runHardBareMul where { observations with maxSecondsPerCall := 60, expectedHash := some 0xd63446602c670475 }
+setup_fixed_benchmark runHardDiv where { observations with maxSecondsPerCall := 60, expectedHash := some 0x6a18a7bd932565d8 }
+setup_fixed_benchmark runHardBareDiv where { observations with maxSecondsPerCall := 60, expectedHash := some 0x6a18a7bd932565d8 }
+setup_fixed_benchmark runHardNeg where { observations with maxSecondsPerCall := 60, expectedHash := some 0x905609b764221242 }
+setup_fixed_benchmark runHardBareNeg where { observations with maxSecondsPerCall := 60, expectedHash := some 0x905609b764221242 }
+setup_fixed_benchmark runHardInv where { observations with maxSecondsPerCall := 60, expectedHash := some 0xbd74ddf4aaf654c }
+setup_fixed_benchmark runHardBareInv where { observations with maxSecondsPerCall := 60, expectedHash := some 0xbd74ddf4aaf654c }
 setup_fixed_benchmark runHardNatPow where { observations with maxSecondsPerCall := 60, expectedHash := some 0xfac774ca5ef39829 }
 setup_fixed_benchmark runHardBareNatPow where { observations with maxSecondsPerCall := 60, expectedHash := some 0xfac774ca5ef39829 }
-setup_fixed_benchmark runHardIntPow where { observations with maxSecondsPerCall := 60, expectedHash := some 0xee54fcb23d356212 }
-setup_fixed_benchmark runHardBareIntPow where { observations with maxSecondsPerCall := 60, expectedHash := some 0xee54fcb23d356212 }
+setup_fixed_benchmark runHardIntPow where { observations with maxSecondsPerCall := 60, expectedHash := some 0xd223c83a70fae9d4 }
+setup_fixed_benchmark runHardBareIntPow where { observations with maxSecondsPerCall := 60, expectedHash := some 0xd223c83a70fae9d4 }
 
 /-- A single degree-one leaf with growing coefficient height. At the even
 scientific parameters, the odd numerator `A=(2^b-1)/3` and denominator `D=2^b+1`
@@ -1335,6 +1335,26 @@ setup_fixed_benchmark runZ3QuadraticRoots4 where { observations with maxSecondsP
 
 def runZ3QuadraticRoots4Protocol : Unit → IO (Array (Array Int × Int × Nat)) := fun _ => externalRoots "z3" 4 true true
 setup_fixed_benchmark runZ3QuadraticRoots4Protocol where { observations with maxSecondsPerCall := 60, expectedHash := some (hash (expectedRoots 4 true)) }
+
+initialize cancelRef : IO.Ref (Option (RealAlgebraicNumber × RealAlgebraicNumber)) ←
+  IO.mkRef none
+
+/-- With `r` the real root of `x^5 - x - 1`, the summands `-1 + -r` and
+`r^5 = r + 1` cancel. The addition eliminant's square-free core factors as a
+degree-20 factor before `x`, so exactification must reject the degree-20 factor
+without isolating its roots. Preparation is excluded. -/
+private def cancelPair : IO (RealAlgebraicNumber × RealAlgebraicNumber) := do
+  if let some pair ← cancelRef.get then return pair
+  let r := real (ZPoly.rootNear (DensePoly.ofList [-1, -1, 0, 0, 0, 1]) (7 / 6))
+  let pair := ((-1 : RealAlgebraicNumber) + -r, r ^ (5 : Nat))
+  cancelRef.set (some pair)
+  return pair
+
+def runCancellingAdd : Unit → IO Bool := fun _ => do
+  let (a, b) ← cancelPair
+  return a + b == 0
+setup_fixed_benchmark runCancellingAdd where
+  { observations with maxSecondsPerCall := 60, expectedHash := some (hash true) }
 
 /-- Manual larger-fixture correctness probe, including input preparation.
 It is outside the fixed CI registrations and is not operation-only timing. -/

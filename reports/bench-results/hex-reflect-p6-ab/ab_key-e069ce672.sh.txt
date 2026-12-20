@@ -1,0 +1,18 @@
+#!/bin/bash
+# Paired AB/BA: A = main d67fba118d (HexReflect sources identical to 58a3c6a4c), B = hex-reflect-p6.
+set -eu
+A=$ARM_A/.lake/build/bin/hexreflect_bench
+B=$ARM_B/.lake/build/bin/hexreflect_bench
+out=${OUT:?output directory}
+mkdir -p $out
+export LEAN_BENCH_HOST=shared-build-host
+echo "cpus: $HEXR_CPUS"
+i=0
+for order in AB BA AB BA; do
+  i=$((i+1))
+  for arm in ${order:0:1} ${order:1:1}; do
+    bin=$A; [ $arm = B ] && bin=$B
+    taskset -c $HEXR_CPUS $bin run Hex.ReflectBench.runSession Hex.ReflectBench.runConvert Hex.ReflectBench.runConvertChar3 Hex.ReflectBench.runQuoteTerms Hex.ReflectBench.runQuoteAtoms Hex.ReflectBench.runDedupConditions --export-file $out/$arm-$i.jsonl > $out/$arm-$i.log 2>&1
+    echo "block $i arm $arm done"
+  done
+done

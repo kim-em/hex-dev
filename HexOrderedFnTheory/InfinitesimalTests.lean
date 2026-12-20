@@ -62,12 +62,12 @@ theorem core_delta_lt_power (n : ℕ) : InfinitesimalTests.delta <
     InfinitesimalTests.lift (InfinitesimalTests.epsilon ^ n) := by
   unfold InfinitesimalTests.delta InfinitesimalTests.lift InfinitesimalTests.epsilon
     InfinitesimalTests.Second InfinitesimalTests.First
-  rw [← HexRationalFnTheory.ratField_eq]
+  rw [RationalFn.instFieldRat_eq, ← HexRationalFnTheory.ratField_eq]
   exact X_lt_pow n
 
 theorem core_delta_pos : (0 : InfinitesimalTests.Second) < InfinitesimalTests.delta := by
   unfold InfinitesimalTests.delta InfinitesimalTests.Second InfinitesimalTests.First
-  rw [← HexRationalFnTheory.ratField_eq]
+  rw [RationalFn.instFieldRat_eq, ← HexRationalFnTheory.ratField_eq]
   exact X_pos
 
 theorem core_reciprocal_gt_int (n : ℤ) :

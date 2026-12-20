@@ -10,6 +10,25 @@ public import HexRealClosure.BaseReconciliation
 
 public section
 
+/-!
+# Conversions between tower contexts
+
+A `Conversion source` is a target tower context with a value map from `source`, together with an
+erased `Transport` derivation recording how it was built. The constructors are
+`Conversion.identity`, `Conversion.comp`, `Conversion.cast`, the base inclusions `Conversion.base`
+and `Conversion.reconcileBase`, `Conversion.infinitesimal` (enlargement of a base by a positive
+infinitesimal), `Conversion.includeRoot` (inclusion into a root extension), `Conversion.refine`
+(re-encoding a root, from `Context.refine`), and `Conversion.adjoinCached`, `adjoinChecked` and
+`adjoin?`, which adjoin a later root over the converted context: the first two take a converted
+descriptor with its validation proof, and `adjoin?` performs the validation. A `Suffix` is a finite
+sequence of validated root extensions, with `Suffix.context` and `Suffix.embed`;
+`Conversion.extend?` and `Conversion.rebuild?` carry a conversion through a suffix, the latter
+returning a `Rebuilt` record of the rebuilt descriptors, and `Conversion.rebuild_result` shows both
+give the same final conversion. Theorems such as `Conversion.comp_spec`, `Conversion.refine_spec`
+and `Conversion.adjoin_spec` (and `adjoinChecked_context`, `adjoinChecked_value`) describe each
+constructor's target and value map.
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry}

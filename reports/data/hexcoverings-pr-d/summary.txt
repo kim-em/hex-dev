@@ -1,0 +1,80 @@
+Remaining Phase-2 cost items in HexCoverings: measurements and dispositions.
+
+Every completed run is kept. Each arm runs in its own process, pinned to one leased CPU of a
+shared host, in alternating AB/BA order. The host load before and after each run is in the
+*.meta files. The recorded result tags (fingerprints, counts or index sums in the screen;
+outcome, projection and, in run 2, top chain size in the cross pairs) agree between arms in
+every case.
+
+Two runs of each kind, 6 trials each:
+  screen-pairs-{1,2}.csv (PrdScreen.lean): one binary on main 07d3a662db. Arm A is the current
+    function and arm B the candidate written in the harness. Run 1 on CPU 119, run 2 on CPU
+    108. Run 2 adds required-N. Summaries: screen-summary-{1,2}.txt.
+  cross-pairs-{1,2}.csv (PrdTime.lean): A = main 07d3a662db; B = main with arm-B.patch, which
+    applies C9(a), C9(b) and C11(a) together, so the cross pairs measure the combined change.
+    Each case times the search, then `certify` on its outcome. Run 1 on CPU 116, run 2 on CPU
+    163. Summaries: cross-summary-{1,2}.txt; run 2 adds per-trial totals (totals.py). In run
+    1, shared-D used `prod (x - i) - 1`, which has 1 real root at D = 3 and 2 at D = 4. In run
+    2 it uses `prod (x - 2i) - 1`, with D real roots. Run 1's lines-m cases certify with
+    McCallum's projection, so they never reach `requiredProjectionM`. Run 2 adds quintics-m,
+    which certifies with Collins' projection. Run 2 also records the top covering's chain size
+    in each result. The harness files here are run 2's.
+Harness: harness-lakefile.patch adds both executables, arm-B.patch is arm B's library change,
+  run_pairs.sh runs the pairs, and summ.py and totals.py summarize them.
+
+C6, Chain.pow by square-and-multiply: not changed (screen only). Screen B/A on dense
+  univariate packed powers 0.72-0.86 (run 2; uni32^128: 2027 ms to 1743 ms). On packed powers
+  of 1 + x1 + ... + xk to exponent n it is 1.5-9.2 (lin3^16 3.42, lin3^32 9.16, lin6^8 3.27,
+  lin6^12 8.44). With schoolbook products, for p = 1 + x1 + ... + xk raised to exponent n,
+  repeated multiplication costs sum_j |p^j| |p| = Theta(n^(k+1)). The final squaring alone
+  costs |p^(n/2)|^2 = Theta(n^(2k)) (coefficient products, for fixed k). On dense univariate
+  input the two are the same order. The gap is a property of this multivariate shape; it does
+  not hold for every sparse p (for example 1 + x^M).
+
+C3, compiled `specialize` by array accumulation in place of the merge sort over degree runs:
+  not changed (screen only). Screen B/A on dense level-3 members: 0.998, 1.178, 0.922 (run 1)
+  and 1.000, 1.210, 0.913 (run 2) at d = 8, 16, 32. The screen times the whole
+  specialization, and both arms compute the same ZPoly products in `termValue`; the ratios are
+  mixed, and the cost of the run sort itself is not isolated.
+
+C9(a), an endpoint key that separates roots of one minimal polynomial (its isolating square):
+  not changed. Screen B/A on D lookups among the D roots of one irreducible polynomial,
+  repeated 200 times: 0.52, 0.19, 0.29 at D = 8, 12, 16 (run 2). End to end (run 2), shared-D
+  (`prod (x - 2i) - 1 = 0 and x > 2D + 2`, with D roots sharing one minimal polynomial):
+  certify B/A 1.004, 1.000, 1.001 at D = 3, 4, 5. On sharedLift-3 and sharedLift-4 it is
+  1.003 and 1.002. The C9(a) lookup scans a bucket of the retained chain, and the top
+  covering's chain has 2 points in every targeted case and at most 5 in the corpus (octic),
+  so the top covering's buckets stay small even when every root of every member is looked up.
+  Certify time grows steeply with D (3.1 s at D = 5) for another reason: exporting the
+  algebraic sample builds the power table of its primitive element through raw resultants of
+  degree D^2 (of two degree-D operands). That attribution comes from the export code and a
+  stack profile of the D = 6 case, not from these CSVs.
+
+C9(b), a table per member's roots in the covering exporter: not changed. Screen B/A on the
+  same roots: 0.39, 0.19, 0.34 at D = 8, 12, 16 (run 2); arm B there uses the C9(a) key, so
+  this measures the table and key together. The scan C9(b) removes is through a defining
+  member's full root array (D roots) once per retained chain point, so with 2 retained
+  points it is O(D) per member. End to end it is included in the shared-D figures above.
+
+C11(a), array indexing of `fam` in `requiredProjectionM`: not changed. Screen B/A for an
+  array-indexed copy over N one-line members: 0.944, 0.762, 0.499 at N = 250, 1000, 4000
+  (run 2). End to end on quintics-m, which certifies with Collins' projection: certify B/A
+  1.001, 1.002, 1.004 at m = 4, 8, 16, with certify at 377-539 ms. Every paired ratio lies in
+  0.994-1.006, so the combined arm-B change moves these cases by under 1%; the individual
+  effect of the indexing is not determined.
+
+C11, `List.eraseDups` in the Lazard fibre check (HexCAD.Cert.coeffsAfter): screen B/A for
+  one-pass hashed grouping on dense members: 0.12, 0.036, 0.033 (run 2). Not changed. End to
+  end (lzd-pairs, 6 trials AB/BA on one leased CPU, arm B = lzd-arm-B.patch on main f45ebba2b6),
+  certify under Lazard's operator is B/A 0.998 (0.945-1.028) on nullified-member cases and
+  0.988 (0.936-1.012) on the HexCAD corpus. A certificate has at most 2 nullified fibres, so
+  coeffsAfter runs on a few polynomials per certificate (lzd-summary.txt). The opt-in work tallies of the search
+  (`Budget.countWork`) keep `List.eraseDups`, because only the characterization report sets
+  that option.
+
+Regression (cross-pairs run 2), per-trial totals:
+  corpus:   certify B/A median 0.9991 (range 0.9964-1.0045), search 1.0005 (0.9933-1.0041).
+  targeted: certify 1.0016 (0.9982-1.0029), search 1.0042 (0.9989-1.0131).
+Run 1:
+  corpus:   certify 1.0068 (0.9800-1.0306), search 1.0020 (0.9724-1.0254).
+  targeted: certify 0.9996 (0.9754-1.0046), search 1.0052 (0.9690-1.0157).

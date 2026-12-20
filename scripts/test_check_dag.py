@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import dataclasses
 import sys
 import tempfile
 import unittest
@@ -13,6 +14,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_dag import (
     KNOWN_EXCEPTIONS,
     check_adapter_imports,
+    check_groebner_imports,
+    check_mathlib_free_closure,
+    header_imports,
     check_sealed_import_all,
     import_roots,
     import_closure_in_library,
@@ -24,16 +28,49 @@ from libgraph import (load_libraries, library_owner_for_path, may_import,
                       reachable_dependencies)
 
 
+class GroebnerProofImportTest(unittest.TestCase):
+    def test_proof_root_is_optional_and_indirect_import_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "HexGroebner").mkdir()
+            entry = root / "HexGroebner/Elimination.lean"
+            helper = root / "HexGroebner/MatrixState.lean"
+            entry.write_text("public import HexGroebner.MatrixState\n")
+            for name in ["EliminationProof", "MatrixStateFuel"]:
+                with self.subTest(module=name):
+                    helper.write_text("")
+                    (root / f"HexGroebner/{name}.lean").write_text(
+                        "public import HexGroebner.Elimination\n")
+                    self.assertEqual(check_groebner_imports(root), [])
+                    helper.write_text(f"import all HexGroebner.{name}\n")
+                    self.assertEqual(check_groebner_imports(root), [
+                        f"HexGroebner executable imports optional proof module HexGroebner.{name}"])
+
+    def test_umbrella_imports_are_checked_independently(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "HexGroebner").mkdir()
+            (root / "HexGroebner.lean").write_text("import HexGroebner.Runtime\n")
+            (root / "HexGroebner/Runtime.lean").write_text(
+                "import HexGroebner.EliminationDispatchProof\n")
+            (root / "HexGroebner/EliminationDispatchProof.lean").write_text("")
+            self.assertEqual(check_groebner_imports(root), [
+                "HexGroebner executable imports optional proof module HexGroebner.EliminationDispatchProof"])
+
+
 class AdapterOwnershipTest(unittest.TestCase):
     def test_development_adapter_keeps_library_owner(self) -> None:
         libraries = load_libraries()
         self.assertEqual(
-            library_owner_for_path(Path("adapters/HexRCF/RealFormula.lean"), libraries),
+            library_owner_for_path(Path("adapters/HexRCF/Extra.lean"), libraries),
             "HexRCF",
         )
 
     def test_adapter_imports_do_not_expand_base_or_published_closure(self) -> None:
         libraries = load_libraries()
+        # No library currently declares adapter_deps; exercise the rule on a copy.
+        libraries["HexRCF"] = dataclasses.replace(
+            libraries["HexRCF"], adapter_deps=("HexRealAlgebraicTheory", "HexNumberFieldTheory"))
         closure = reachable_dependencies(libraries)
         for dependency in ["HexRealAlgebraicTheory", "HexNumberFieldTheory"]:
             self.assertTrue(may_import("HexRCF", dependency, libraries, closure, adapter=True))
@@ -110,6 +147,87 @@ class ExternalProofDependencyTest(unittest.TestCase):
                                       errors.getvalue())
 
 
+class MathlibFreeClosureTest(unittest.TestCase):
+    def test_batteries_is_rejected_through_another_library(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "libraries.yml").write_text(
+                "libraries:\n"
+                "  HexBase:\n    deps: []\n    mathlib: false\n"
+                "    done_through: 0\n    status: active\n"
+                "  HexTop:\n    deps: [HexBase]\n    mathlib: false\n"
+                "    done_through: 0\n    status: active\n"
+                "  HexTopTheory:\n    deps: [HexTop]\n    mathlib: true\n"
+                "    done_through: 0\n    status: active\n")
+            sources = {
+                "HexBase.lean": "public import HexBase.Util\n",
+                "HexBase/Util.lean": "import Std.Data.HashMap\n",
+                "HexTop.lean": "public import HexTop.Main\n",
+                "HexTop/Main.lean": "public import HexBase\nimport Lean.Elab\n",
+                "HexTopTheory.lean": "public import HexTop\nimport Batteries.Data.List\n",
+            }
+            for name, text in sources.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(text)
+            libraries = load_libraries(root / "libraries.yml")
+            self.assertEqual(check_mathlib_free_closure(root, libraries), [])
+            (root / "HexBase/Util.lean").write_text("public meta import Batteries.Util.Panic\n")
+            self.assertEqual(check_mathlib_free_closure(root, libraries), [
+                "Mathlib-free HexBase reaches Batteries.Util.Panic: "
+                "HexBase.Util -> Batteries.Util.Panic",
+                "Mathlib-free HexTop reaches Batteries.Util.Panic: "
+                "HexTop.Main -> HexBase -> HexBase.Util -> Batteries.Util.Panic",
+            ])
+            (root / "HexBase/Util.lean").write_text("")
+            (root / "HexTop/Main.lean").write_text("import HexTopTheory\n")
+            self.assertEqual(check_mathlib_free_closure(root, libraries), [
+                "Mathlib-free HexTop reaches HexTopTheory: "
+                "HexTop.Main -> HexTopTheory",
+            ])
+
+
+class HeaderImportsTest(unittest.TestCase):
+    def test_header_is_read_as_tokens(self) -> None:
+        text = (
+            "/- Copyright -/\nmodule\n\n"
+            "public import A.B /- reason -/ import all C import/- c -/F\n"
+            "public meta import\n  D.E -- trailing\n"
+            "/- import Fake.Block /- nested -/ import Fake.Nested -/\n"
+            "-- import Fake.Line\n"
+            "public section\nimport Not.Header\n")
+        self.assertEqual(header_imports(text), ["A.B", "C", "F", "D.E"])
+
+
+class MathlibFreeCarrierTest(unittest.TestCase):
+    def test_native_carrier_follows_its_mathlib_owner(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "libraries.yml").write_text(
+                "libraries:\n"
+                "  HexRCF:\n    deps: []\n    mathlib: true\n"
+                "    done_through: 0\n    status: active\n")
+            sources = {
+                "HexRCF/Tick.lean": "public import HexRCF.Core\n",
+                "HexRCF/Core.lean": "import Std\n",
+                "HexRCF/Native/Extra.lean": "",
+                "lakefile.lean": ("lean_lib HexRCFNative where\n  roots := #[`HexRCF.Tick]\n"
+                                  "  globs := #[.submodules -- native modules\n    `HexRCF.Native]\n"),
+            }
+            for name, text in sources.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(text)
+            libraries = load_libraries(root / "libraries.yml")
+            self.assertEqual(check_mathlib_free_closure(root, libraries), [])
+            (root / "HexRCF/Native/Extra.lean").write_text("import Batteries.Data.List\n")
+            (root / "HexRCF/Core.lean").write_text("import Std\nimport Batteries.Util.Panic\n")
+            self.assertEqual(check_mathlib_free_closure(root, libraries), [
+                "Mathlib-free HexRCFNative reaches Batteries.Data.List: "
+                "HexRCF.Native.Extra -> Batteries.Data.List",
+                "Mathlib-free HexRCFNative reaches Batteries.Util.Panic: "
+                "HexRCF.Tick -> HexRCF.Core -> Batteries.Util.Panic",
+            ])
+
+
 class MetaImportTest(unittest.TestCase):
     def test_meta_imports_are_edges(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -168,7 +286,7 @@ class SealedImportAllTest(unittest.TestCase):
     def test_number_field_model_uses_public_imports(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            path = Path("adapters/HexRCF/RealCoefficients/NumberField.lean")
+            path = Path("HexRealCoefficients/NumberField.lean")
             full_path = root / path
             full_path.parent.mkdir(parents=True)
             module = "HexRealClosureTheory.NumberFieldTower"
@@ -180,13 +298,71 @@ class SealedImportAllTest(unittest.TestCase):
                 "trusted-internals allowlist"
             ])
 
-    def test_sturm_replay_exception_is_exact(self) -> None:
+    def test_matrix_state_proof_exceptions_are_exact(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            allowed = [
+                Path("HexGroebner/MatrixStateProof.lean"),
+                Path("HexGroebner/MatrixStateFuel.lean"),
+                Path("HexGroebner/MatrixStateSchedule.lean"),
+                Path("HexGroebner/EliminationOutcome.lean"),
+                Path("HexGroebner/EliminationWorkProof.lean"),
+                Path("HexGroebner/EliminationValidationProof.lean"),
+                Path("HexGroebner/EliminationPhaseProof.lean"),
+                Path("HexGroebner/EliminationGatherStep.lean"),
+                Path("HexGroebner/EliminationGatherProof.lean"),
+                Path("HexGroebner/EliminationScanStep.lean"),
+                Path("HexGroebner/EliminationScanLoop.lean"),
+                Path("HexGroebner/EliminationOrderProof.lean"),
+                Path("HexGroebner/EliminationInputProof.lean"),
+                Path("HexGroebner/EliminationInvariant.lean"),
+                Path("HexGroebner/EliminationProof.lean"),
+                Path("conformance/HexGroebner/MatrixStateReplay.lean"),
+                Path("HexGroebnerTheory/Refines/MatrixStep.lean"),
+            ]
+            denied = [
+                Path("HexGroebner/OtherProof.lean"),
+                Path("HexGroebnerTheory/Refines/Other.lean"),
+                Path("adapters/HexGroebner/MatrixStateProof.lean"),
+                Path("conformance/Other/MatrixStateReplay.lean"),
+            ]
+            for path in allowed + denied:
+                full_path = root / path
+                full_path.parent.mkdir(parents=True, exist_ok=True)
+                full_path.write_text("import all HexGroebner.MatrixState\n", encoding="utf-8")
+            self.assertEqual(check_sealed_import_all(root, allowed + denied), [
+                f"{path}:1 uses `import all HexGroebner.MatrixState` outside its exact "
+                "trusted-internals allowlist" for path in denied
+            ])
+
+    def test_final_exception_is_exact(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            allowed = [
+                Path("HexGroebnerTheory/Refines/Driver.lean"),
+                Path("HexGroebnerTheory/Refines/Driver/Candidate.lean"),
+            ]
+            denied = [
+                Path("HexGroebnerTheory/Refines/Round.lean"),
+                Path("HexGroebnerTheory/Refines/Driver/Trace.lean"),
+                Path("HexGroebner/Driver.lean"),
+            ]
+            for path in [*allowed, *denied]:
+                full_path = root / path
+                full_path.parent.mkdir(parents=True, exist_ok=True)
+                full_path.write_text(
+                    "import all HexGroebnerTheory.Refines.Final\n", encoding="utf-8")
+            self.assertEqual(check_sealed_import_all(root, [*allowed, *denied]), [
+                f"{path}:1 uses `import all HexGroebnerTheory.Refines.Final` outside its "
+                "exact trusted-internals allowlist" for path in denied
+            ])
+
+    def test_sturm_basic_is_sealed(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             paths = [
-                Path("experiments/KernelReplay/NativeAssemblyStaged.lean"),
-                Path("experiments/KernelReplay/Other.lean"),
-                Path("conformance/KernelReplay/NativeAssemblyStaged.lean"),
+                Path("conformance/KernelReplay/Assemble.lean"),
+                Path("HexSturmTheory/Other.lean"),
             ]
             for path in paths:
                 full_path = root / path
@@ -194,7 +370,7 @@ class SealedImportAllTest(unittest.TestCase):
                 full_path.write_text("import all HexSturm.Basic\n", encoding="utf-8")
             self.assertEqual(check_sealed_import_all(root, paths), [
                 f"{path}:1 uses `import all HexSturm.Basic` outside its exact "
-                "trusted-internals allowlist" for path in paths[1:]
+                "trusted-internals allowlist" for path in paths
             ])
 
     def test_ownerless_roots_are_checked(self) -> None:

@@ -1,0 +1,46 @@
+{
+ "names": [
+  "Hex.RankBench.Quotient.pivotColsFull",
+  "Hex.RankBench.Witness.deficientHalfShifted",
+  "Hex.RankBench.runCheckRankDeficientMinusOne",
+  "Hex.RankBench.runCheckRankLowRank8At1024",
+  "Hex.RankBench.runRowReduceDeficientHalf",
+  "Hex.RankBench.runRankCertLowRank8At64",
+  "Hex.RankBench.Second.lowRank8At64",
+  "Hex.RankBench.Quotient.checkFull",
+  "Hex.RankBench.Comparison.Rat.DeficientHalfShifted.native96",
+  "Hex.RankBench.Comparison.Int.LowRank8At1024.native256",
+  "Hex.RankBench.Comparison.Rat.Dense.native32",
+  "Hex.RankBench.Comparison.Int.LowRank8At1024.native64",
+  "Hex.RankBench.Comparison.Rat.DeficientHalfShifted.native192",
+  "Hex.RankBench.Comparison.Int.Dense.native24",
+  "Hex.RankBench.runRatPolyDeficientCertify4",
+  "Hex.RankBench.Comparison.Rat.LowRank8At64.native48",
+  "Hex.RankBench.Comparison.Int.DeficientMinusOne.native192",
+  "Hex.RankBench.runMvDeficientCert12",
+  "Hex.RankBench.Comparison.Int.DeficientMinusOne.native48",
+  "Hex.RankBench.Comparison.Int.DeficientHalfShifted.native32",
+  "Hex.RankBench.Comparison.Rat.LowRank2At64.native96",
+  "Hex.RankBench.runMvSecond12",
+  "Hex.RankBench.runMvDeficientCert8",
+  "Hex.RankBench.runMvDeficientRank8",
+  "Hex.RankBench.Comparison.Rat.LowRank2At64.native24",
+  "Hex.RankBench.Comparison.Rat.DeficientMinusOne.native48",
+  "Hex.RankBench.Comparison.Rat.LowRank8At64.native256",
+  "Hex.RankBench.Comparison.Int.DeficientHalfShifted.native48",
+  "Hex.RankBench.Comparison.Rat.LowRank2At1024.native32",
+  "Hex.RankBench.Comparison.Rat.Dense.native128",
+  "Hex.RankBench.runMvDeficientRank4",
+  "Hex.RankBench.Comparison.Rat.DeficientHalf.native96",
+  "Hex.RankBench.runRatPolyDeficientSecond8"
+ ],
+ "orders": [
+  "AB",
+  "BA"
+ ],
+ "extra_run_args": [],
+ "absent": {
+  "baseline": [],
+  "candidate": []
+ }
+}

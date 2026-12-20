@@ -50,12 +50,13 @@ run_meta withLocalDeclD `x (mkConst ``Int) fun x => do
 - `reflectRingBatch` reifies every input with `Lean.Meta.Sym.Arith.reifyRing?`
   inside one `SymM.run`, seals the atom environment once at size `n`,
   converts every reflected expression to a term list over `Hex.Mono n`
-  through `Expr.toPoly` (or `Expr.toPolyC` when Lean supplies characteristic
-  evidence), and reconstructs an interpretation proof for each entry.
+  through `toPoly` (or `toPolyC` when Lean supplies characteristic
+  evidence), core's normalizations with powers computed at bounded kernel
+  recursion depth, and reconstructs an interpretation proof for each entry.
 - `reifyCommRing`, `reifyCommSemiring`, `sealAtoms`, `convert`, and
   `Conversion.mkProof` expose the same steps to a session over any monad that
   lifts `SymM`, with `MonadMkVar` and `MonadGetVar` supplied for the batch.
-- `convertTerms?`, `convert?`, and `ofIntTerms` are the pure conversion
+- `convertTerms?` and `ofIntTerms` are the pure conversion
   functions; the polynomial is built with `Hex.MvPoly.ofTerms` under an
   explicitly requested comparator.
 - `Budget`, `BudgetState`, `Decline`, `Failure`, `ProviderOutcome`,
@@ -76,11 +77,14 @@ theorem eval₂_convertTerms [Lean.Grind.CommRing α] (laws : CoeffLaws ofInt in
 ```
 
 `eval₂_convertTermsC` is the characteristic-aware arm. The Meta proof returned
-to a caller applies these theorems to the quoted reflected syntax, sealed
-context, and term list; the equality between the pure conversion and the
-quoted term list is a kernel reduction of concrete reflected data, and the
-result is related to the caller's source by definitional equality. No kernel
-decision of symbolic evaluation is involved.
+to a caller applies their sparse forms, `eval₂_normalize_ctx` and
+`eval₂_normalizeC_ctx`, to the quoted reflected syntax, sealed context, and
+Grind normal form: the equality between `normalize` and the quoted normal form
+and the check that its variables are below the sealed size are kernel
+reductions of concrete reflected data, the term list is read off the normal
+form by `polyTerms?`, and the result is related to the caller's source by
+definitional equality. No exponent vector is built while checking the proof,
+and no kernel decision of symbolic evaluation is involved.
 
 # Contributing
 

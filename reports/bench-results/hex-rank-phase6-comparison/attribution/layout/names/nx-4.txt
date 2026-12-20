@@ -1,0 +1,3 @@
+Hex.RankBench.runRankCertDeficientMinusOne
+Hex.RankBench.Certify.lowRank2At64
+Hex.RankBench.runCheckRankDeficientHalfShifted

@@ -7,6 +7,8 @@ Authors: Kim Morrison
 module
 
 public import HexRealRoots.Var
+public import HexRCF.SignAtCheck
+public import HexRCF.CoeffListCheck
 
 public section
 
@@ -42,13 +44,15 @@ structure SturmReplay where
 
 namespace SturmReplay
 
-/-- Boolean validation of a supplied positive three-term identity. -/
+/-- Boolean validation of a supplied positive three-term identity
+`l·a = q·b − r·c`, compared on raw coefficient lists. -/
 @[expose]
 def checkStep (a b c : ZPoly) (step : SturmStep) : Bool :=
   decide (0 < step.leftScale) &&
   decide (0 < step.rightScale) &&
-  DensePoly.beqCoeffs (DensePoly.scale step.leftScale a)
-    (step.quotient * b - DensePoly.scale step.rightScale c)
+  CoeffList.eq (CoeffList.scale step.leftScale (CoeffList.of a))
+    (CoeffList.sub (CoeffList.mul (CoeffList.of step.quotient) (CoeffList.of b))
+      (CoeffList.scale step.rightScale (CoeffList.of c)))
 
 /-- Validate recurrence steps and the terminal nonzero constant. -/
 @[expose]
@@ -73,8 +77,9 @@ def checkDegrees : List ZPoly → Bool
 
 /-- Executable generalized Sturm replay checker.
 
-All polynomial comparisons use `DensePoly.beqCoeffs`, avoiding structural
-array equality during kernel reduction. Nonzero checking before strict degree
+All polynomial comparisons run on raw coefficient lists (`CoeffList`),
+avoiding structural array equality and intermediate normalization during
+kernel reduction. Nonzero checking before strict degree
 descent makes `natDegree` unambiguous and implies that an accepted head
 has positive degree. Degree descent is retained as an explicit certificate
 invariant even though the abstract `IsSturmChain` consequence does not need
@@ -84,21 +89,22 @@ def check (f : ZPoly) (cert : SturmReplay) : Bool :=
   match cert.chain.toList with
   | a :: s₁ :: rest =>
       decide (2 ≤ cert.chain.size) &&
-      DensePoly.beqCoeffs a f &&
+      CoeffList.beqPoly a f &&
       checkNonzero (a :: s₁ :: rest) &&
       checkDegrees (a :: s₁ :: rest) &&
       decide (cert.steps.size + 2 = cert.chain.size) &&
       decide (0 < cert.derivScale) &&
-      DensePoly.beqCoeffs (DensePoly.derivative f)
-        (DensePoly.scale cert.derivScale s₁) &&
+      CoeffList.eq (CoeffList.deriv (CoeffList.of f))
+        (CoeffList.scale cert.derivScale (CoeffList.of s₁)) &&
       checkSteps a s₁ rest cert.steps.toList
   | _ => false
 
 /-- Literal Sturm variation drop across the dyadic interval
-`(I.lower, I.upper]`. -/
+`(I.lower, I.upper]`. The kernel-reduced `varAt` equals `Hex.sturmVarAt`
+(`HexRCF.SignAt`). -/
 @[expose]
 def count (cert : SturmReplay) (I : DyadicInterval) : Int :=
-  (Hex.sturmVarAt cert.chain I.lower : Int) - Hex.sturmVarAt cert.chain I.upper
+  (varAt cert.chain I.lower : Int) - varAt cert.chain I.upper
 
 /-- Literal Sturm variation drop from negative to positive infinity. -/
 @[expose]
@@ -155,7 +161,7 @@ theorem head_ne_zero {f : ZPoly} {cert : SturmReplay}
       simp only [Bool.and_eq_true] at h
       obtain ⟨⟨⟨⟨⟨⟨⟨_hsize, hhead⟩, hnz⟩, _hdegrees⟩, _hcount⟩,
         _hderivPos⟩, _hderiv⟩, _hsteps⟩ := h
-      have ha : a = f := DensePoly.eq_of_beqCoeffs hhead
+      have ha : a = f := CoeffList.beqPoly_iff.mp hhead
       subst a
       exact checkNonzero_sound hnz f (by simp)
 

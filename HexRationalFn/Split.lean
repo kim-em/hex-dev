@@ -31,10 +31,6 @@ theorem proper_iff (f : RationalFn K) : Proper f ↔ f.num.size < f.den.size := 
     · exact h
   · exact Or.inr
 
-/-- Fast polynomial division leaves a remainder smaller than its nonzero divisor. -/
-theorem remainder_bound (plan : MulPlan K) (p q : DensePoly K) (hq : q ≠ 0) :
-    (divModWith plan p q).2.size < q.size := divModWith_size_lt plan p q hq
-
 /-- A division remainder retains coprimality with the denominator. -/
 theorem remainder_coprime (plan : MulPlan K) (f : RationalFn K) :
     Coprime (divModWith plan f.num f.den).2 f.den := by
@@ -69,7 +65,7 @@ theorem splitWith_spec (plan : MulPlan K) (f : RationalFn K) :
         (ofPoly (splitWith plan f).1 + (splitWith plan f).2).den at h
     rw [divModWith_eq] at h
     grind
-  · exact Or.inr (remainder_bound plan f.num f.den f.den_ne_zero)
+  · exact Or.inr (divModWith_size_lt plan f.num f.den f.den_ne_zero)
 
 /-- Default splitting reconstructs its input and leaves a proper rational function. -/
 theorem split_spec (f : RationalFn K) : f = ofPoly (split f).1 + (split f).2 ∧ Proper (split f).2 :=
@@ -85,6 +81,8 @@ theorem den_add_ofPoly (p : DensePoly K) (f : RationalFn K) : (ofPoly p + f).den
     rw [he] at h
     simpa only [Lean.Grind.Semiring.one_mul] using h
 
+/-- Division with remainder has a unique quotient: two decompositions of `a`
+by a nonzero `b`, each with remainder smaller than `b`, share their quotient. -/
 private theorem quotient_unique {a b q r q' r' : DensePoly K} (hb : b ≠ 0)
     (h : a = q * b + r) (h' : a = q' * b + r')
     (hr : r.size < b.size) (hr' : r'.size < b.size) : q = q' := by
@@ -119,7 +117,7 @@ theorem split_unique (f : RationalFn K) (p : DensePoly K) (s : RationalFn K)
       rw [divModWith_eq]
       exact hr.symm
     · exact hrec
-    · exact remainder_bound defaultPlan f.num f.den f.den_ne_zero
+    · exact divModWith_size_lt defaultPlan f.num f.den f.den_ne_zero
     · rw [hd]; exact (proper_iff s).mp hs
   have he : (split f).2 = s := by
     have h' := (split_spec f).1

@@ -22,7 +22,6 @@ import re
 import resource
 import signal
 import shutil
-import socket
 import statistics
 import subprocess
 import sys
@@ -51,6 +50,7 @@ from scripts.ci.check_benches_mathlib_free import (  # noqa: E402
     _parse_imports,
     _resolve_module,
 )
+from scripts.bench import neutral  # noqa: E402
 
 
 @dataclass(frozen=True)
@@ -563,7 +563,7 @@ def environment() -> dict[str, object]:
         "repository": repository,
         "dependency_checkouts": dependencies,
         "toolchain": (ROOT / "lean-toolchain").read_text(encoding="utf-8").strip(),
-        "hostname": socket.gethostname(),
+        "hostname": neutral.host(),
         "machine_id": _read_optional(Path("/etc/machine-id")),
         "platform": platform.platform(),
         "architecture": platform.machine(),
@@ -1920,13 +1920,10 @@ def run_cli(
         if args.cpu not in monitored_cpus:
             monitored_cpus.append(args.cpu)
         monitored_cpus.sort()
+        # A host without SMT has no sibling: monitor the pinned CPU alone.
         sibling_cpus = [
             cpu for cpu in monitored_cpus if cpu != args.cpu
         ]
-        if not sibling_cpus:
-            raise RuntimeError(
-                "shared-host CPU topology has no recorded SMT sibling"
-            )
 
     for round_index in range(args.samples):
         for slot_index, pair in enumerate(rotate(pairs, round_index)):

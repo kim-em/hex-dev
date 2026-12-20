@@ -117,7 +117,7 @@ def classify? (f : ZPoly) (replay : SturmReplay)
     let initial := DyadicInterval.mk I.lower endpoint (Dyadic.not_le.mp hleft)
     if replay.count initial = 0 then some .gt
     else if replay.count initial = 1 then
-      if Hex.dyadicSign (f.evalDyadic endpoint) = 0 then some .eq else some .lt
+      if signAt f endpoint = 0 then some .eq else some .lt
     else none
 
 /-- Recompute and check a claimed endpoint comparison. Sound use additionally

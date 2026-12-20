@@ -11,6 +11,11 @@ public import HexSignDet.Codec
 
 public section
 
+/-!
+Emitter for the `real_closure_samples` oracle (`hexrealclosure_sample_conformance`): section and
+sector samples, their cells and signs, and reconstruction of their contexts.
+-/
+
 open Hex Hex.RealClosure Hex.RealClosure.Tower
 open Hex.SignDet.Codec (Json)
 

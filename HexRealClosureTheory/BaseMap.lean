@@ -9,6 +9,14 @@ public import HexRealClosureTheory.BaseRealization
 
 public section
 
+/-!
+# Checked base embeddings as field homomorphisms
+
+`FieldEmbedding.hom` interprets a checked native `FieldEmbedding K L` as a ring homomorphism between
+the fields obtained from the native dictionaries by `fieldOfGrind`, and `FieldEmbedding.hom_apply`
+shows it is the embedding's stored value function.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 variable {K : Type} [Lean.Grind.Field K] [DecidableEq K]

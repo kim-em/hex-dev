@@ -21,7 +21,9 @@
 # form SPEC/CI.md permits: it raises no runner count.
 #
 # HEX_LIBRARY_FILTER is an optional whitespace-separated list of libraries.
-# Empty or unset means all libraries. `--list` prints the tuple registry without
+# Empty or unset means all libraries. HEX_ORACLE_SKIP_EMITS is an optional
+# whitespace-separated list of emit executables whose tuples are skipped (CI
+# skips the two long HexGroebner tuples on pull requests; SPEC/CI.md § Tiers). `--list` prints the tuple registry without
 # building or checking oracle dependencies for use by the CI classifier.
 # `--build-only` prepares the selected native targets before parallel CI tails.
 
@@ -38,6 +40,10 @@ trap 'rm -rf -- "$work_dir"' EXIT
 
 # Tuples are encoded as `lib|emit_exe|oracle_script|fixture_path`.
 ORACLES=(
+  "HexGroebner|hexgroebner_emit_fixtures|scripts/oracle/groebner_matrix.py|conformance-fixtures/HexGroebner/matrix.jsonl"
+  "HexGroebner|hexgroebner_emit_division|scripts/oracle/groebner_division.py|conformance-fixtures/HexGroebner/division.jsonl"
+  "HexGroebner|hexgroebner_emit_f4|scripts/oracle/groebner_sympy.py|conformance-fixtures/HexGroebner/f4.jsonl"
+  "HexGroebner|hexgroebner_emit_extension|scripts/oracle/groebner_extension.py|conformance-fixtures/HexGroebner/extension.jsonl"
   # python-flint backed
   "HexPoly|hexpoly_emit_fixtures|scripts/oracle/poly_flint.py|conformance-fixtures/HexPoly/poly.jsonl"
   "HexPolyFast|hexpolyfast_emit_fixtures|scripts/oracle/polyfast_flint.py|conformance-fixtures/HexPolyFast/polyfast.jsonl"
@@ -75,6 +81,16 @@ ORACLES=(
   "HexSignDet|hexsigndet_emit_infinitesimal|scripts/oracle/sign_det_z3.py|conformance-fixtures/HexSignDet/infinitesimal.jsonl"
   "HexSignDet|hexsigndet_emit_nested_fields|scripts/oracle/sign_det_nested_z3.py|conformance-fixtures/HexSignDet/nested-fields.jsonl"
   "HexOrderedFn|hexorderedfn_emit_fixtures|scripts/oracle/ordered_fn_z3.py|conformance-fixtures/HexOrderedFn/infinitesimal.jsonl"
+  "HexCoverings|hexcoverings_emit_fixtures|scripts/oracle/coverings_z3.py|conformance-fixtures/HexCoverings/search.jsonl"
+  "HexCoverings|hexcoverings_emit_fixtures|scripts/oracle/coverings_cvc5.py|conformance-fixtures/HexCoverings/search.jsonl"
+  "HexCoverings|hexcoverings_emit_fixtures|scripts/oracle/coverings_flint.py|conformance-fixtures/HexCoverings/search.jsonl"
+  "HexCoverings|hexcoverings_emit_fixtures|scripts/oracle/coverings_refutation_flint.py|conformance-fixtures/HexCoverings/refutations.jsonl"
+  "HexVirtualSubst|hexvirtualsubst_emit_fixtures|scripts/oracle/virtual_subst_z3.py|conformance-fixtures/HexVirtualSubst/elim.jsonl"
+  # Redlog and the AFP Virtual_Substitution export: `if_available` here (a
+  # missing install is a SKIP); `--profile local` makes them required.
+  "HexVirtualSubst|hexvirtualsubst_emit_fixtures|scripts/oracle/virtual_subst_redlog.py|conformance-fixtures/HexVirtualSubst/elim.jsonl"
+  "HexVirtualSubst|hexvirtualsubst_emit_fixtures|scripts/oracle/virtual_subst_isabelle.py|conformance-fixtures/HexVirtualSubst/elim.jsonl"
+  "HexCAD|hexcad_emit_fixtures|scripts/oracle/cad_z3.py|conformance-fixtures/HexCAD/qe.jsonl"
   "HexOrderedFn|hexorderedfn_emit_real_fixtures|scripts/oracle/ordered_fn_real.py|conformance-fixtures/HexOrderedFn/real.jsonl"
   # SymPy backed
   "HexKronecker|hexkronecker_emit_fixtures|scripts/oracle/kronecker_sympy.py|conformance-fixtures/HexKronecker/identities.jsonl"
@@ -151,10 +167,17 @@ library_selected() {
   [ -z "${HEX_LIBRARY_FILTER:-}" ] || [[ " $HEX_LIBRARY_FILTER " == *" $wanted "* ]]
 }
 
+emit_skipped() {
+  [[ " ${HEX_ORACLE_SKIP_EMITS:-} " == *" $1 "* ]]
+}
+
 if [ -z "${HEX_LIBRARY_FILTER:-}" ]; then
   echo "Oracle library filter: all libraries (no filter)"
 else
   echo "Oracle library filter: $HEX_LIBRARY_FILTER"
+fi
+if [ -n "${HEX_ORACLE_SKIP_EMITS:-}" ]; then
+  echo "Oracle tuples skipped by emit executable: $HEX_ORACLE_SKIP_EMITS"
 fi
 
 # Local development may intentionally run only the installed comparators, but
@@ -183,11 +206,16 @@ PY
   fi
 fi
 
+# Skipped tuples are still built (compile coverage), just not run.
 FILTERED_ORACLES=()
+BUILD_ORACLES=()
 for entry in "${ORACLES[@]}"; do
-  IFS='|' read -r lib _ _ _ <<<"$entry"
+  IFS='|' read -r lib emit _ _ <<<"$entry"
   if library_selected "$lib"; then
-    FILTERED_ORACLES+=("$entry")
+    BUILD_ORACLES+=("$entry")
+    if ! emit_skipped "$emit"; then
+      FILTERED_ORACLES+=("$entry")
+    fi
   fi
 done
 
@@ -197,10 +225,13 @@ failed=0
 # invocations would contend on the Lake build lock, and one build
 # parallelizes internally anyway.
 emits=()
-for entry in "${FILTERED_ORACLES[@]}"; do
+for entry in "${BUILD_ORACLES[@]}"; do
   IFS='|' read -r _ emit _ _ <<<"$entry"
   emits+=("$emit")
 done
+if library_selected HexGroebner; then
+  emits+=("hexgroebner_compute" "hexgroebner_compute_full" "hexgroebner_sample" "hexgroebner_sample_full" "hexgroebner_sampling_checks")
+fi
 if library_selected HexRealClosure; then
   emits+=("hexrealclosure_trivial_tests")
 fi
@@ -257,6 +288,9 @@ run_tuple() {
   if [ "$fixture" = "conformance-fixtures/HexRealClosure/trivial-distinct.jsonl" ]; then
     emit_command+=(emit-distinct)
   fi
+  if [ "$fixture" = "conformance-fixtures/HexCoverings/refutations.jsonl" ]; then
+    emit_command+=(refutations)
+  fi
   if [ "$oracle" = "scripts/oracle/real_closure_trivial.py" ]; then
     # Operational CI bound; manual validation retains the complete driver
     # without a limit. This does not set a scientific performance budget.
@@ -290,6 +324,21 @@ run_tuple() {
     return 1
   fi
 
+  # The kernel replay modules embed exported certificates; regenerate them from
+  # the case names recorded in their headers and compare.
+  if [ "$lib" = "HexCoverings" ]; then
+    local mode_name module names
+    for mode_name in models refutations; do
+      module="conformance/HexCoverings/Kernel${mode_name^}.lean"
+      names=$(sed -n "s/^\`hexcoverings_emit_fixtures lean-$mode_name \(.*\)\`.*/\1/p" "$module")
+      if [ -z "$names" ] ||
+          ! ".lake/build/bin/$emit" "lean-$mode_name" $names | diff -u "$module" -; then
+        echo "FAIL: $lib :: $module diverges from a fresh export"
+        return 1
+      fi
+    done
+  fi
+
   if [ "$oracle" = "scripts/oracle/real_closure_repr.py" ]; then
     local repr_fresh="$work_dir/HexRealClosure-ReprChecks.lean"
     if ! python3 "$oracle" --lean-checks "$fresh" >"$repr_fresh" ||
@@ -316,6 +365,114 @@ run_tuple() {
     if ! python3 -m unittest scripts.oracle.test_matrix_carriers; then
       echo "FAIL: $lib :: carrier oracle rejection checks failed"
       return 1
+    fi
+  fi
+
+  if [ "$oracle" = "scripts/oracle/groebner_matrix.py" ]; then
+    if ! bash scripts/ci/check_groebner_rows.sh; then
+      echo "FAIL: $lib :: native row-update paths failed"
+      return 1
+    fi
+    if ! python3 -m unittest scripts.oracle.test_groebner_matrix; then
+      echo "FAIL: $lib :: matrix oracle rejection checks failed"
+      return 1
+    fi
+  fi
+
+  if [ "$oracle" = "scripts/oracle/groebner_division.py" ]; then
+    if ! python3 -m unittest scripts.oracle.test_groebner_division; then
+      echo "FAIL: $lib :: division oracle rejection checks failed"
+      return 1
+    fi
+  fi
+  if [ "$oracle" = "scripts/oracle/groebner_extension.py" ]; then
+    if ! python3 -m unittest scripts.oracle.test_groebner_extension; then
+      echo "FAIL: $lib :: extension-field oracle rejection checks failed"
+      return 1
+    fi
+  fi
+  if [ "$oracle" = "scripts/oracle/groebner_sympy.py" ]; then
+    if ! .lake/build/bin/hexgroebner_sampling_checks ||
+        ! python3 scripts/ci/check_groebner_sampling.py ||
+        ! python3 scripts/ci/check_groebner_initialization.py --require-pinned --default .lake/build/bin/hexgroebner_sample --reference .lake/build/bin/hexgroebner_sample_full; then
+      echo "FAIL: HexGroebner :: sampled candidate/certification conformance"
+      return 1
+    fi
+    if ! python3 scripts/ci/check_groebner_initialization.py --require-pinned ||
+        ! python3 scripts/ci/check_groebner_driver.py ||
+        ! python3 scripts/ci/check_groebner_handover.py; then
+      echo "FAIL: HexGroebner :: standalone candidate driver conformance"
+      return 1
+    fi
+    if ! python3 -m unittest scripts.oracle.test_groebner_sympy scripts.oracle.test_groebner_singular \
+        scripts.bench.test_groebner_capsule scripts.bench.test_groebner_corpus \
+        scripts.bench.test_groebner_cli_measure scripts.bench.test_groebner_comparators; then
+      echo "FAIL: $lib :: Groebner oracle rejection checks failed"
+      return 1
+    fi
+    if ! python3 scripts/bench/groebner_corpus_report.py \
+        --archive reports/bench-results/raw/f4-fixed-corpus-v2.tar.xz \
+        --report reports/bench-results/hexgroebner-corpus.md --check --current ||
+        ! python3 scripts/bench/groebner_corpus_report.py \
+        --archive reports/bench-results/raw/f4-fixed-corpus-v3.tar.xz \
+        --report reports/bench-results/hexgroebner-corpus-v3.md --check --current; then
+      echo "FAIL: $lib :: fixed Groebner corpus validation failed"
+      return 1
+    fi
+    if ! python3 -m unittest scripts.bench.test_groebner_parts scripts.bench.test_groebner_sparse_basis; then
+      echo "FAIL: $lib :: scientific capsule parts validation failed"
+      return 1
+    fi
+    if ! python3 -m unittest scripts.bench.test_groebner_cactus scripts.bench.test_groebner_translated ||
+        ! python3 scripts/bench/groebner_cactus.py render --check; then
+      echo "FAIL: $lib :: F4 cactus plot is stale or its records are invalid"
+      return 1
+    fi
+    # Archived-measurement replays are pure functions of the archives listed
+    # in reports/bench-results/raw/MANIFEST.tsv (fetched by
+    # scripts/bench/fetch_raw.py), reports and checkers; CI sets
+    # HEX_GROEBNER_EVIDENCE=false on pull requests that change none of those
+    # inputs. Unset means replay.
+    if [ "${HEX_GROEBNER_EVIDENCE:-true}" = false ]; then
+      echo "SKIP: $lib :: archived F4 evidence replays (inputs unchanged in this pull request)"
+    else
+      if ! python3 scripts/bench/groebner_sparse_report.py \
+          --archive reports/bench-results/raw/f4-sparse-production-5fd07b982681.tar.xz \
+          --experiments reports/bench-results/raw/f4-sparse-experiments-e36a6d3dba87.tar.xz \
+          --heldout reports/bench-results/raw/f4-sparse-heldout-5fd07b982681.parts.json \
+          --report reports/bench-results/hexgroebner-sparse.md --check; then
+        echo "FAIL: $lib :: sparse F2 measured-snapshot evidence replay failed"
+        return 1
+      fi
+      if ! python3 scripts/bench/groebner_buffers_report.py \
+          --archive reports/bench-results/raw/f4-sparse-buffers-45745225e6b0.tar.xz \
+          --heldout reports/bench-results/raw/f4-buffer-heldout-45745225e6b0.parts.json \
+          --report reports/bench-results/hexgroebner-buffers.md --check; then
+        echo "FAIL: $lib :: sparse buffer evidence replay failed"
+        return 1
+      fi
+      if ! python3 scripts/bench/groebner_scatter_report.py \
+          --archive reports/bench-results/raw/f4-wide-production-8b78fab53166.parts.json \
+          --heldout reports/bench-results/raw/f4-wide-heldout-8b78fab53166.parts.json \
+          --report reports/bench-results/hexgroebner-wide-prime.md --check; then
+        echo "FAIL: $lib :: wide-prime measured-snapshot evidence replay failed"
+        return 1
+      fi
+      if ! python3 scripts/bench/groebner_prime_report.py \
+          --archive reports/bench-results/raw/f4-prime-current-c4cb8197a53d.tar.xz \
+          --replay reports/bench-results/raw/f4-delayed-m31-replay-fa4f77c3cf24.tar.xz \
+          --report reports/bench-results/hexgroebner-prime.md --check --snapshot; then
+        echo "FAIL: $lib :: delayed prime-field evidence replay failed"
+        return 1
+      fi
+      if ! python3 scripts/bench/groebner_delayed_report.py \
+          --archive reports/bench-results/raw/f4-delayed-p16-5d76c73aac25.tar.xz \
+          --replay reports/bench-results/raw/f4-delayed-replay-11e6d0100e34.tar.xz \
+          --audit reports/bench-results/raw/f4-delayed-config-dd9d311285d9.tar.xz \
+          --report reports/bench-results/hexgroebner-delayed.md --check; then
+        echo "FAIL: $lib :: historical small-prime evidence replay failed"
+        return 1
+      fi
     fi
   fi
 
@@ -465,9 +622,17 @@ run_tuple() {
   if [ "$fixture" = "conformance-fixtures/HexRealClosure/trivial-distinct.jsonl" ]; then
     oracle_args+=(--suite distinct)
   fi
-  if ! python3 "$oracle" "${oracle_args[@]}" <"$fresh"; then
+  local oracle_out="$work_dir/${lib}-${index}-oracle.out"
+  if ! python3 "$oracle" "${oracle_args[@]}" <"$fresh" | tee "$oracle_out"; then
     echo "FAIL: $lib :: oracle $oracle reported a divergence"
     return 1
+  fi
+  # An `if_available` oracle that is not installed prints a single `SKIP` line;
+  # record it for the summary rather than reporting the tuple as checked.
+  if [ "$(grep -c . "$oracle_out")" = 1 ] && grep -q '^SKIP ' "$oracle_out"; then
+    echo "SKIP: $lib :: $oracle"
+    echo "$lib :: $oracle" >"$work_dir/skip-${index}"
+    return 0
   fi
 
   echo "OK: $lib"
@@ -488,12 +653,42 @@ run_one() {
   return "$rc"
 }
 
+# The pool starts with HEX_ORACLE_JOBS workers. When HEX_ORACLE_WIDEN_FILE is
+# set, it widens to HEX_ORACLE_WIDE_JOBS workers (and HEX_EMIT_JOBS to
+# HEX_EMIT_WIDE_JOBS for tuples launched afterwards) once that file exists. CI
+# uses this to stay narrow while the concurrently running bench verify, which
+# has a wallclock cap, still needs the runner's CPUs.
 jobs="${HEX_ORACLE_JOBS:-$(nproc)}"
+wide_jobs="${HEX_ORACLE_WIDE_JOBS:-$jobs}"
+widen_file="${HEX_ORACLE_WIDEN_FILE:-}"
+widen() {
+  jobs="$wide_jobs"
+  if [ -n "${HEX_EMIT_WIDE_JOBS:-}" ]; then
+    export HEX_EMIT_JOBS="$HEX_EMIT_WIDE_JOBS"
+  fi
+  echo "Oracle pool: widened to $jobs workers at ${SECONDS}s"
+}
+watcher=
+if [ -n "$widen_file" ] && [ "$wide_jobs" -gt "$jobs" ]; then
+  if [ -e "$widen_file" ]; then
+    widen
+  else
+    # A child that exits when the file appears, so `wait -n` below wakes
+    # for it exactly as it does for a finished tuple.
+    (while [ ! -e "$widen_file" ]; do sleep 2; done) &
+    watcher=$!
+  fi
+fi
 running=0
 declare -A index_of_pid status_of
 reap() {
   local done_pid st
   if wait -n -p done_pid; then st=0; else st=$?; fi
+  if [ -n "$watcher" ] && [ "$done_pid" = "$watcher" ]; then
+    watcher=
+    widen
+    return
+  fi
   status_of["${index_of_pid[$done_pid]}"]=$st
   running=$((running - 1))
 }
@@ -502,13 +697,17 @@ for index in "${!FILTERED_ORACLES[@]}"; do
   run_one "$entry" "$index" &
   index_of_pid[$!]="$index"
   running=$((running + 1))
-  if [ "$running" -ge "$jobs" ]; then
+  while [ "$running" -ge "$jobs" ]; do
     reap
-  fi
+  done
 done
 while [ "$running" -gt 0 ]; do
   reap
 done
+if [ -n "$watcher" ]; then
+  kill "$watcher" 2>/dev/null || true
+  wait "$watcher" 2>/dev/null || true
+fi
 for index in "${!FILTERED_ORACLES[@]}"; do
   if [ "${status_of[$index]:-1}" -ne 0 ]; then
     failed=1
@@ -536,12 +735,23 @@ if library_selected HexRealClosure || library_selected HexSignDet; then
 fi
 
 # Exercise the independent Lean/native binding in process against the same
-# committed corpus. The executable is built by the shared build phase above;
+# committed corpus: canonical forms on every record, and on every
+# graphisoautos record the generators, orbits and group order hex-graph-iso
+# emits. The executable is built by the shared build phase above;
 # this adds only the FFI calls (about 0.1 s locally), not another elaboration.
 if library_selected HexGraphIso && ! .lake/packages/NautyFFI/.lake/build/bin/nautyffi_tests; then
   echo "Conformance: in-process nauty-ffi fixture check failed." >&2
   exit 1
 fi
 
+skipped=$(cat "$work_dir"/skip-* 2>/dev/null || true)
+if [ -n "$skipped" ]; then
+  echo
+  echo "Conformance: oracles skipped as not installed:"
+  echo "$skipped" | sed 's/^/  /'
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    { echo "Oracles skipped as not installed:"; echo "$skipped" | sed 's/^/- /'; } >>"$GITHUB_STEP_SUMMARY"
+  fi
+fi
 echo
 echo "Conformance: all oracles passed."

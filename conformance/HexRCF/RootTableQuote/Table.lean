@@ -34,7 +34,7 @@ run_meta do
     let decode := RationalQuote.decoder (mkConst ``Hex.RCF.SelectedRootTests.Data.registry)
     let .ok result ← RootQuote.quote (mkConst ``table) decode
       | throwError "algebraic root-table quotation failed"
-    logInfo m!"algebraic root-table quotation proofNodes={result.usage.proofNodes}"
+    logInfo m!"algebraic root-table quotation"
     withExporting (isExporting := true) do
       let name := `Hex.RCF.RootTableQuoteTests.restored
       let declaration := Declaration.defnDecl {

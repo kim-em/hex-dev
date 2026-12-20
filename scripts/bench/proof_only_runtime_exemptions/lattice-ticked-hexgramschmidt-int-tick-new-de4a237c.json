@@ -1,0 +1,6 @@
+{
+  "path": "HexGramSchmidt/Int/Tick.lean",
+  "baseline_blob": null,
+  "current_blob": "de4a237c343dcd3fd43cb39c774cf5f45ed85fbd",
+  "reason": "New module of ticked twins of the integer Gram rows and the Schur scaled Gram-Schmidt pass, with `Id` equations. hexbz_factor_service dispatches to the pure ZPoly.factorize, which reaches none of its definitions, so the compiled code the hex-factor sweep times is unchanged."
+}

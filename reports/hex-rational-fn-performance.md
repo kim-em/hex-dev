@@ -196,6 +196,223 @@ new ratio sweep above passes for both odd and even short lengths. The
 unbalanced profile confirms that balanced block products, not output copying,
 dominate.
 
+## Phase-6 regression check
+
+A = `83d220225762a783750c110949b37fb80479ba90` (the baseline above),
+B = `e3278b6a324cfb375da3a9809a71af6b3f96777e`. Besides the Phase-6 lint,
+docstring, test-library and lemma-removal changes, A..B includes everything
+merged to main in between, among them the toolchain move from
+`v4.34.0-rc2` to `v4.37.0-rc2` and upstream polynomial changes. The
+HexRationalFn diff is not purely non-computational: `normalizeWith` and
+`cancelWith` gained a denominator-one shortcut, and `NatCast`/`OfNat` now
+return the `0`/`1` instances directly. A was built with one uncommitted build
+fix (`_GNU_SOURCE` in `HexLLL/ffi/lean_hexlll_provider.c`, as on main), and with
+stale C objects from a newer toolchain removed from its build directory; its
+exports record `git_dirty: true`. The paired B exports record `false`.
+
+Both binaries ran on dev-desktop (AMD EPYC 9R14, shared) on one leased core,
+with the scientific settings above. For each of the three suites, the four
+runs A, B, B, A were adjacent, giving one AB and one BA pair. Every completed
+run is retained. Output hashes agree for all 320 common (registration,
+parameter) points. The table gives the B/A ratio of median per-call time over
+the three trials of each parameter. Med/range are taken over all parameters
+and both orders; AB and BA are the per-order medians. The last column lists
+the parameters where every B trial is slower than every A trial in both
+orders, and both ratios exceed the A-to-A spread. Trials that the harness
+flags as below its signal floor (for example, two B trials at `F.subtract` 64
+in the BA run) are retained in these ratios, which are computed from the raw points.
+The flag changes the harness's own trial summary and complexity verdict for
+that run (it reports `ok_count: 1` and `partially_below_signal_floor`), not the
+points.
+Exports: `bench-results/hex-rational-fn-{scaling,families,workloads}-regression-83d22022-e3278b6a-{AB,BA}-{A,B}.json`.
+
+| Case | Med B/A | Range | AB | BA | Beyond spread |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `S.different` | 0.925 | 0.771–1.013 | 0.875 | 0.974 | — |
+| `S.equal` | 0.895 | 0.836–1.002 | 0.900 | 0.881 | — |
+| `S.evaluate` | 0.979 | 0.970–0.988 | 0.978 | 0.980 | — |
+| `S.evaluatePole` | 0.974 | 0.952–0.986 | 0.978 | 0.971 | — |
+| `S.inverse` | 1.001 | 0.972–1.010 | 1.002 | 0.999 | — |
+| `S.negate` | 0.983 | 0.978–0.993 | 0.984 | 0.982 | — |
+| `S.reject` | 0.992 | 0.978–2.023 | 0.990 | 0.997 | — |
+| `S.replay` | 1.821 | 0.993–2.236 | 1.991 | 1.127 | [16384] |
+| `F.accept` | 0.987 | 0.976–2.115 | 0.995 | 0.985 | — |
+| `F.addCancel` | 1.258 | 0.969–1.287 | 1.123 | 1.269 | — |
+| `F.addCoprime` | 1.090 | 0.693–1.120 | 1.093 | 0.898 | — |
+| `F.addEqual` | 0.994 | 0.975–1.549 | 0.987 | 1.493 | — |
+| `F.addShared` | 1.111 | 0.968–1.245 | 1.108 | 1.111 | — |
+| `F.addTotal` | 0.983 | 0.960–1.464 | 1.447 | 0.972 | — |
+| `F.cancelMultiply` | 1.161 | 0.979–1.361 | 0.988 | 1.335 | — |
+| `F.checkedDivide` | 0.813 | 0.719–0.923 | 0.808 | 0.820 | — |
+| `F.checkedFraction` | 0.986 | 0.974–1.382 | 1.174 | 0.980 | — |
+| `F.checkedInverse` | 1.070 | 0.973–1.137 | 1.038 | 1.099 | — |
+| `F.divide` | 0.861 | 0.718–1.008 | 0.730 | 0.994 | — |
+| `F.generate` | 1.096 | 0.973–1.219 | 1.203 | 0.992 | [256] |
+| `F.inverse` | 0.977 | 0.972–0.994 | 0.978 | 0.977 | — |
+| `F.multiply` | 1.391 | 0.975–1.413 | 1.404 | 1.186 | — |
+| `F.normalizeCancel` | 1.344 | 0.967–1.364 | 1.347 | 1.341 | — |
+| `F.normalizeDegree` | 1.535 | 0.966–1.609 | 1.537 | 1.274 | — |
+| `F.subtract` | 0.716 | 0.701–1.111 | 0.873 | 0.716 | [64] |
+| `W.constructors` | 0.680 | 0.658–0.752 | 0.687 | 0.676 | — |
+| `W.derivative` | 1.573 | 0.987–1.631 | 1.570 | 1.578 | — |
+| `W.derivativeCancel` | 1.243 | 0.973–1.574 | 1.245 | 1.243 | — |
+| `W.derivativePolynomial` | 0.359 | 0.222–0.383 | 0.359 | 0.359 | — |
+| `W.heightAdd` | 0.596 | 0.535–0.879 | 0.578 | 0.632 | — |
+| `W.heightDerivative` | 1.029 | 0.981–1.246 | 1.078 | 1.011 | [8192] |
+| `W.heightMultiply` | 1.017 | 0.996–1.289 | 1.082 | 1.003 | [8192, 16384] |
+| `W.heightNormalize` | 1.080 | 0.993–1.327 | 1.047 | 1.181 | [16384] |
+| `W.multiply` | 0.933 | 0.656–0.968 | 0.937 | 0.933 | — |
+| `W.normalizeChain` | 0.941 | 0.920–0.945 | 0.941 | 0.940 | — |
+| `W.polynomialPart` | 1.406 | 0.973–1.919 | 1.845 | 0.979 | — |
+| `W.power` | 0.942 | 0.911–0.963 | 0.937 | 0.944 | — |
+| `W.square` | 0.982 | 0.965–1.476 | 0.985 | 0.981 | — |
+| `W.transportCoeffs` | — | — | — | — | B only |
+| `W.unbalanced` | 0.825 | 0.794–0.838 | 0.822 | 0.827 | — |
+| `W.unbalancedSchoolbook` | 1.232 | 0.846–1.873 | 1.604 | 0.874 | — |
+
+The A runs are tight. Measured against the AB baseline median, the medians of
+the two A runs agree to within 2% at 297 of 320 points. The largest
+disagreement is 11.7%, at `S.different` 512; on `S.equal` it is at most 5.9%.
+Most B trials fall into one of two clusters per child process: at A's speed or
+slightly faster, or in a slow cluster at a roughly constant per-registration
+factor, with some trials between or beyond (for example, at `W.derivative` 1024
+in the BA run the three B trials are 1.98×, 1.63× and 1.00× the A median). The
+typical slow factors are about 1.55–1.6× for `W.derivative`, 1.85–1.9× for `W.polynomialPart`, 1.4× for
+`F.multiply` and 1.55× for `F.normalizeDegree`. For `W.polynomialPart`, the
+one registration diagnosed, the mode depends on address layout: with ASLR
+disabled (`setarch -R`), all 24 trials of B are in the slow mode; with ASLR
+enabled they are a mixture
+([on](bench-results/hex-rational-fn-polynomialpart-aslr-on-e3278b6a.json),
+[off](bench-results/hex-rational-fn-polynomialpart-aslr-off-e3278b6a.json)).
+Both diagnostic exports record `git_dirty: true` because the diagnostic
+script and its output sat untracked in the B build tree. When the mode is fast,
+B matches or beats A.
+
+Rows slower beyond spread in both orders:
+
+- `S.replay` 16384: B slower, 1.74× (AB) and 1.90× (BA), against an A/A spread of 1.006. All six B
+  trials are slow. The size matches the slow-mode factor seen at the other
+  `S.replay` parameters.
+- `F.generate` 256: B slower, 1.21× (AB) and 1.21× (BA), against an A/A spread of 1.005. Five of the six B trials are near 1.21× A and one is near 1.03×.
+- `F.subtract` 64: B slower, 1.10× (AB) and 1.11× (BA), against an A/A spread of 1.006.
+- `W.heightDerivative` 8192: B slower, 1.05× (AB) and 1.01× (BA), against an A/A spread of 1.005.
+- `W.heightMultiply` 8192: B slower, 1.01× (AB) and 1.01× (BA), against an A/A spread of 1.005.
+- `W.heightMultiply` 16384: B slower, 1.02× (AB) and 1.03× (BA), against an A/A spread of 1.003.
+- `W.heightNormalize` 16384: B slower, 1.014 (AB) and 1.005 (BA), against an A/A spread of 1.002.
+
+Under A/B alone the result is not a clean pass. The A/B pair cannot separate
+the HexRationalFn change from the toolchain and upstream changes. B is faster in
+its fast mode and markedly faster on `W.derivativePolynomial`, `W.constructors`
+and `W.heightAdd`, and it has a slow cluster at 1.4–2.6×. The same-toolchain pair below separates the two.
+
+### Same-toolchain library pair
+
+A' is B with `HexRationalFn/` restored exactly to A's content. The B-only `HexRationalFn/Map.lean` is removed, along with its
+umbrella import and the B-only `W.transportCoeffs` registration that uses it.
+Every other path, including the toolchain (`v4.37.0-rc2`) and all upstream
+libraries, is B's. The pair isolates the HexRationalFn source change. The
+runs use the same suites, core lease and A', B, B, A' order as above. Every
+completed run is retained. The A' exports record `git_dirty: true` because
+the timing script and its output sat untracked in the A' build tree; A' has
+no source changes beyond those listed.
+Exports: `bench-results/hex-rational-fn-{scaling,families,workloads}-regression-82589d64-e3278b6a-{AB,BA}-{A,B}.json`,
+where `A` denotes A'.
+
+| Case | Med B/A' | Range | AB | BA | Beyond spread |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `S.different` | 1.012 | 0.945–1.079 | 1.012 | 1.008 | — |
+| `S.equal` | 0.968 | 0.895–1.077 | 0.930 | 0.999 | — |
+| `S.evaluate` | 0.993 | 0.988–0.999 | 0.995 | 0.992 | — |
+| `S.evaluatePole` | 0.997 | 0.986–1.004 | 0.994 | 1.000 | — |
+| `S.inverse` | 1.001 | 0.997–1.007 | 1.001 | 1.001 | 256 |
+| `S.negate` | 0.997 | 0.986–1.009 | 1.001 | 0.993 | — |
+| `S.reject` | 0.995 | 0.498–2.019 | 0.995 | 0.985 | — |
+| `S.replay` | 0.999 | 0.489–1.984 | 0.987 | 1.014 | — |
+| `F.accept` | 1.005 | 0.470–2.143 | 1.535 | 0.999 | — |
+| `F.addCancel` | 0.998 | 0.761–1.302 | 0.995 | 0.998 | — |
+| `F.addCoprime` | 0.726 | 0.465–1.124 | 0.717 | 0.733 | — |
+| `F.addEqual` | 0.990 | 0.617–1.575 | 0.815 | 0.995 | — |
+| `F.addShared` | 0.999 | 0.704–1.263 | 0.998 | 0.999 | — |
+| `F.addTotal` | 0.994 | 0.656–1.522 | 0.994 | 0.994 | — |
+| `F.cancelMultiply` | 0.693 | 0.667–1.388 | 0.811 | 0.682 | — |
+| `F.checkedDivide` | 0.734 | 0.600–0.934 | 0.752 | 0.671 | — |
+| `F.checkedFraction` | 0.999 | 0.733–1.410 | 1.000 | 0.998 | — |
+| `F.checkedInverse` | 0.999 | 0.872–1.175 | 0.899 | 1.002 | — |
+| `F.divide` | 0.735 | 0.520–1.038 | 0.746 | 0.728 | — |
+| `F.generate` | 0.996 | 0.778–1.236 | 0.981 | 0.998 | — |
+| `F.inverse` | 0.997 | 0.990–1.004 | 0.995 | 0.998 | — |
+| `F.multiply` | 1.182 | 0.697–1.435 | 0.995 | 1.403 | — |
+| `F.normalizeCancel` | 0.991 | 0.725–1.384 | 1.194 | 0.738 | — |
+| `F.normalizeDegree` | 0.993 | 0.613–1.639 | 0.990 | 0.996 | — |
+| `F.subtract` | 0.717 | 0.464–1.106 | 0.736 | 0.593 | — |
+| `W.constructors` | 0.702 | 0.647–0.764 | 0.714 | 0.700 | — |
+| `W.derivative` | 0.965 | 0.595–1.604 | 0.982 | 0.946 | — |
+| `W.derivativeCancel` | 0.957 | 0.594–1.534 | 0.784 | 0.997 | — |
+| `W.derivativePolynomial` | 0.226 | 0.127–0.393 | 0.285 | 0.225 | — |
+| `W.heightAdd` | 0.548 | 0.404–0.806 | 0.566 | 0.495 | — |
+| `W.heightDerivative` | 0.992 | 0.828–1.149 | 0.997 | 0.987 | — |
+| `W.heightMultiply` | 1.002 | 0.780–1.306 | 1.009 | 1.000 | — |
+| `W.heightNormalize` | 1.009 | 0.972–1.284 | 1.049 | 0.996 | — |
+| `W.multiply` | 0.872 | 0.660–0.997 | 0.850 | 0.884 | — |
+| `W.normalizeChain` | 1.007 | 0.994–1.022 | 1.007 | 1.008 | 128 |
+| `W.polynomialPart` | 0.993 | 0.512–1.942 | 0.989 | 0.993 | — |
+| `W.power` | 1.012 | 0.991–1.031 | 1.014 | 1.008 | 128 |
+| `W.square` | 0.995 | 0.678–1.086 | 0.995 | 0.995 | — |
+| `W.transportCoeffs` | — | — | — | — | B only |
+| `W.unbalanced` | 0.835 | 0.782–0.849 | 0.828 | 0.839 | — |
+| `W.unbalancedSchoolbook` | 0.894 | 0.484–1.758 | 0.910 | 0.888 | — |
+
+A' shows a per-process slow mode at the same per-registration factors as B,
+so B's HexRationalFn changes are not needed for it to occur. A trial counts as slow when it is more than 1.25× the fastest trial
+of its point across all four runs. On that count, A' has 28/48 slow trials on
+`S.replay` (B: 28/48), 22/48 on `W.derivative` (B: 26/48), 28/48 on
+`W.polynomialPart` (B: 24/48), 26/48 on `F.multiply` (B: 31/48) and 26/48 on
+`F.normalizeDegree` (B: 24/48). Over all 1920 common trials per arm, A' has
+786 slow trials and B has 536. Wide ranges in the table above (for example
+0.47–2.14) record which arm happened to draw the slow mode, not a
+consistent direction.
+
+The seven rows from the A/B pair, under A'/B:
+
+- `S.replay` 16384: 0.981 (AB), 1.626 (BA), against an A'/A' spread of 1.701.
+  The A' trials are 42255, 44243, 41854 µs (AB) and 24845, 40444, 24827 µs
+  (BA). The B trials are 41852, 41470, 25212 µs (AB) and 42764, 40406,
+  24668 µs (BA).
+- `F.generate` 256: 0.991 (AB), 0.995 (BA), against an A'/A' spread of 1.001.
+- `F.subtract` 64: 0.748 (AB), 0.471 (BA), against an A'/A' spread of 1.005.
+- `W.heightDerivative` 8192: 0.998 (AB), 0.995 (BA), against an A'/A' spread of 1.041.
+- `W.heightMultiply` 8192: 0.982 (AB), 1.002 (BA), against an A'/A' spread of 1.001.
+- `W.heightMultiply` 16384: 1.001 (AB), 0.991 (BA), against an A'/A' spread of 1.001.
+- `W.heightNormalize` 16384: 0.985 (AB), 0.989 (BA), against an A'/A' spread of 1.004.
+
+Under A'/B, three points are slower beyond spread in both orders:
+
+- `S.inverse` 256: 1.007 (AB) and 1.007 (BA), against an A'/A' spread of 1.000.
+- `W.normalizeChain` 128: 1.009 and 1.015, against 1.001.
+- `W.power` 128: 1.024 and 1.025, against 1.003.
+
+B is consistently faster than A' on `W.derivativePolynomial` (0.23×),
+`W.heightAdd` (0.55×), `W.constructors` (0.70×), `W.unbalanced` (0.84×) and
+`W.multiply` (0.87×).
+
+Dispositions of the rows slower beyond spread:
+
+- B's slow mode, `S.replay` 16384, `F.generate` 256, `F.subtract` 64 and the
+  four `W.height*` rows: toolchain or layout. This is the working explanation
+  the measurements support: the slow mode occurs with either library revision,
+  and layout sensitivity is shown directly for `W.polynomialPart`. Under A'/B none of them is slower
+  beyond spread in both orders. At `S.replay` 16384 A' itself is in the slow
+  mode.
+- `S.inverse` 256 and `W.power` 128: +0.7% / +2.4–2.5% in both orders; executable
+  path unchanged (`inv`; `powWith` = `polyPowWith` + `ofCoprime`); cause not
+  identified, plausibly code layout.
+- `W.normalizeChain` 128: a library cost, accepted. The chain goes through
+  `normalizeWith`, which in B begins with a constant-cost denominator-one
+  test. The matching shortcut in `cancelWith`, which `W.multiply` and
+  `W.unbalanced` reach, the direct `0`/`1` constructions, and `ofPoly`'s
+  directly built unit denominator, which `W.constructors` exercises, are the
+  library changes on the faster paths above.
+
 ## Comparator ratios
 
 ### Internal alternatives

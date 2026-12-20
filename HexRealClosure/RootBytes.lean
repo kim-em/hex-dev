@@ -11,6 +11,18 @@ import all HexRealClosure.TowerBytes
 
 public section
 
+/-!
+# Byte and text formats for tower roots and root sets
+
+`Root.writeBytes` / `writeText` and `RootSet.writeBytes` / `writeText` print roots and root sets
+through the shared `Serialized` byte format. `Context.readRootBytes`, `readRootText`,
+`readRootSetBytes` and `readRootSetText` read them back under the original predecessor context,
+rejecting a stale predecessor, and `Catalog.restoreRootBytes`, `restoreRootText`,
+`restoreRootSetBytes` and `restoreRootSetText` first reconstruct the predecessor from a catalog.
+The `_write` and `_origin` theorems show roundtrip, including reconstruction of roots, elements
+and polynomials from a catalog holding only their validated base.
+-/
+
 namespace Hex.RealClosure.Tower
 
 open SignDet

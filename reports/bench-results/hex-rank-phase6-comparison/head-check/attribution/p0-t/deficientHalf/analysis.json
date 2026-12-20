@@ -1,0 +1,122 @@
+{
+ "rule": "per parameter with four valid pairs: regression if the median paired candidate/baseline ratio > 1.10 and >= 3 of 4 ratios > 1.10; inconclusive if the median > 1.10 otherwise; else pass. invalid: a failed, truncated, hash-guard-failing or missing arm; incomplete: a parameter without a pair in every block.",
+ "counts": {
+  "pass": 0,
+  "inconclusive": 0,
+  "incomplete": 0,
+  "invalid": 0,
+  "regression": 1
+ },
+ "hash_differences": [],
+ "registrations": [
+  {
+   "name": "Hex.RankBench.Certify.deficientHalf",
+   "verdict": "regression",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 16,
+     "ratios": [
+      0.9672,
+      1.0043,
+      0.7997,
+      1.0036
+     ],
+     "median_ratio": 0.9854,
+     "verdict": "pass"
+    },
+    {
+     "param": 24,
+     "ratios": [
+      0.9864,
+      0.8572,
+      0.8421,
+      0.6967
+     ],
+     "median_ratio": 0.8497,
+     "verdict": "pass"
+    },
+    {
+     "param": 32,
+     "ratios": [
+      1.3449,
+      0.7061,
+      0.8478,
+      1.1739
+     ],
+     "median_ratio": 1.0108,
+     "verdict": "pass"
+    },
+    {
+     "param": 48,
+     "ratios": [
+      0.9546,
+      1.0081,
+      0.9966,
+      1.323
+     ],
+     "median_ratio": 1.0024,
+     "verdict": "pass"
+    },
+    {
+     "param": 64,
+     "ratios": [
+      0.849,
+      1.0288,
+      1.0059,
+      1.367
+     ],
+     "median_ratio": 1.0173,
+     "verdict": "pass"
+    },
+    {
+     "param": 96,
+     "ratios": [
+      0.7607,
+      0.9927,
+      1.1259,
+      1.288
+     ],
+     "median_ratio": 1.0593,
+     "verdict": "pass"
+    },
+    {
+     "param": 128,
+     "ratios": [
+      0.9759,
+      1.32,
+      1.1447,
+      1.1028
+     ],
+     "median_ratio": 1.1238,
+     "verdict": "regression"
+    },
+    {
+     "param": 192,
+     "ratios": [
+      0.9317,
+      0.8586,
+      1.0433,
+      0.8409
+     ],
+     "median_ratio": 0.8952,
+     "verdict": "pass"
+    },
+    {
+     "param": 256,
+     "ratios": [
+      1.0391,
+      0.9757,
+      0.9887,
+      0.9222
+     ],
+     "median_ratio": 0.9822,
+     "verdict": "pass"
+    }
+   ]
+  }
+ ]
+}

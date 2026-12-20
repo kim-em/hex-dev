@@ -205,9 +205,9 @@ pattern of `PolyQuot` and `hex-gfq-field`.
 
 ## Real sign and comparison
 
-The following additions implement the tower part of the
-[exact comparison contract](../../SPEC/Libraries/hex-real-algebraic.md#towers-and-arrays).
-They are specified work, not implemented order instances. A real tower means
+The following additions are future work extending the
+[exact comparison contract](../../SPEC/Libraries/hex-real-algebraic.md#exact-comparison-strategies)
+to towers. They are specified work, not implemented order instances. A real tower means
 that every **selected absolute generator** is real. Its other embeddings may
 be complex. Provide a checked real-tower predicate from the generators' exact
 reality tests and prove `isReal_iff`; do not equate this with being a totally
@@ -276,7 +276,10 @@ separately. The sign bound then uses all chosen complex generator embeddings
 and still applies to the certified real result.
 
 Conformance and Phase-4 sign/compare families, python-flint and Z3 RCF
-comparisons, and any required ceilings are specified by the consumer contract. Include coordinate zero, rational and negative values,
+comparisons, and any required ceilings follow the
+[number-field comparison evidence rules](../../HexNumberField/SPEC/hex-number-field.md#comparison-conformance-and-phase-4-evidence).
+Sweep depth, dimension and coordinate height independently, and compare
+recursive evaluation with materialization. Include coordinate zero, rational and negative values,
 relations reducing to zero, close nonzero values, multiple choices of real
 generator embedding, and rejection of nonreal elements. Measure norm setup
 and recursive evaluation separately; do not hide materialization or flattening

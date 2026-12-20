@@ -74,7 +74,6 @@ def print_scoped_library(libraries, name: str) -> int:
 
 
 EXAMPLES_LIB = "HexReleaseExamples"
-CI_WORKFLOW = Path(".github") / "workflows" / "ci.yml"
 
 
 def lean_lib_modules(lakefile_text: str, lib: str) -> list[str]:
@@ -98,12 +97,14 @@ def lean_lib_modules(lakefile_text: str, lib: str) -> list[str]:
     return modules
 
 
-def ci_builds_lib(workflow_text: str, lib: str) -> bool:
-    """Whether the CI workflow's `HEX_LIB_TARGETS` list contains `lib`."""
-    for match in re.finditer(r"HEX_LIB_TARGETS=([^\"\n]*)", workflow_text):
-        if lib in match.group(1).split():
-            return True
-    return False
+def ci_builds_lib(lakefile_text: str, lib: str) -> bool:
+    """Whether CI's `HEX_LIB_TARGETS`, derived from the lakefile's `-- ci:`
+    markers, contains `lib`."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
+    from lake_targets import derive, parse
+
+    targets, _ = parse(lakefile_text)
+    return lib in derive(targets)["lib"]
 
 
 def check_release(root: Path, release: int, libraries) -> int:
@@ -130,7 +131,7 @@ def check_release(root: Path, release: int, libraries) -> int:
     except ValueError as exc:
         print(str(exc), file=sys.stderr)
         return 1
-    ci_covered = registered and ci_builds_lib((root / CI_WORKFLOW).read_text(), EXAMPLES_LIB)
+    ci_covered = registered and ci_builds_lib((root / "lakefile.lean").read_text(), EXAMPLES_LIB)
     print(f"Release {release}")
     print(f"libraries (including transitive dependencies): {len(required)}")
     if missing:
@@ -145,7 +146,7 @@ def check_release(root: Path, release: int, libraries) -> int:
         print("missing libraries: none")
     print(f"integration example: {example.relative_to(root)}")
     print(f"exists: {'yes' if example.exists() else 'no'}")
-    print(f"CI-covered ({EXAMPLES_LIB} in {CI_WORKFLOW}): {'yes' if ci_covered else 'no'}")
+    print(f"CI-covered ({EXAMPLES_LIB} tagged `lib` in lakefile.lean): {'yes' if ci_covered else 'no'}")
     ready = not missing and example.exists() and ci_covered
     print(f"ready: {'yes, subject to green CI on the release commit' if ready else 'no'}")
     return 0

@@ -6,10 +6,10 @@ Authors: Kim Morrison
 module
 
 public import HexRCF.PublicSignPacket
-public import HexRCF.RealCoefficients.ScalarQuote
+public import HexRealCoefficients.ScalarQuote
 public meta import HexRCF.PublicSignPacket
-public meta import HexRCF.RealCoefficients.ScalarQuote
-public meta import HexRCF.RealCoefficients.RationalQuote
+public meta import HexRealCoefficients.ScalarQuote
+public meta import HexRealCoefficients.RationalQuote
 
 public section
 
@@ -46,7 +46,7 @@ run_meta do
   let proof ← Hex.RCF.checkProof `publicPacketCoefficient statement quoted.proof
   addDecl (.thmDecl {
     name := `Hex.RCF.PublicSignPacket.coefficient_read,levelParams := [],type := statement,value := proof})
-  logInfo m!"coefficient from public packet; proofNodes={quoted.usage.proofNodes}"
+  logInfo m!"coefficient from public packet"
 
 theorem coefficient_polynomial : coefficient.polynomial =
     DensePoly.ofCoeffs (#[⟨(0 : Rat)⟩,⟨(1 : Rat)⟩] : Array RootQuoteTests.base.Value) := by
@@ -78,7 +78,7 @@ private theorem polynomial_value :
   · rw [DensePoly.coeff_eq_zero_of_size_le _ (by change 2 ≤ i+1+1; omega)]
     have zero := (model.zero_iff 0).mpr rfl
     erw [zero]
-    rw [Polynomial.coeff_X, ite_eq_right (by omega : ¬1 = i+1+1)]
+    rw [Polynomial.coeff_X, ite_eq_right (by omega : ¬i+1+1 = 1)]
 
 theorem coefficient_value : coefficientReal = RootQuoteTests.realRoot := by
   unfold coefficientReal Algebraic.Element.denote

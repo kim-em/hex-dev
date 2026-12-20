@@ -1,0 +1,31 @@
+head=986822afd75dd5968eca037cb59ce270e3490ce3 cpus=120 start=2026-12-17T00:33:40Z load=496.02 394.04 272.70 flint=0.9.0 singular=found
+gcd-parametric exit 0 2026-12-17T00:34:17Z load=512.75 409.13 282.21
+gcd-mode3 exit 0 2026-12-17T00:35:04Z load=498.90 420.33 292.03
+cmp-CoprimeDense2 exit 0 2026-12-17T00:35:14Z load=483.72 419.67 293.19
+cmp-CoprimeSparse8 exit 0 2026-12-17T00:35:23Z load=481.69 421.35 295.09
+cmp-CoprimeRouteDense8 exit 0 2026-12-17T00:35:31Z load=482.82 423.58 297.17
+cmp-CoprimeRouteSparse8 exit 0 2026-12-17T00:35:40Z load=484.82 425.93 299.29
+cmp-Dense3d5 exit 0 2026-12-17T00:35:49Z load=488.60 427.70 300.54
+cmp-Dense4d5 exit 0 2026-12-17T00:35:58Z load=488.07 429.58 302.52
+cmp-Sparse5d4 exit 0 2026-12-17T00:36:07Z load=485.14 430.92 304.32
+cmp-Sparse5d16 exit 0 2026-12-17T00:36:15Z load=482.50 432.10 306.06
+cmp-Swell3 exit 0 2026-12-17T00:36:24Z load=479.02 432.22 306.77
+cmp-Swell5 exit 0 2026-12-17T00:36:34Z load=476.40 433.24 308.45
+cmp-Rational3d5 exit 0 2026-12-17T00:36:42Z load=473.41 434.00 310.03
+cmp-Rational4d5 exit 0 2026-12-17T00:36:51Z load=465.38 433.56 311.22
+cmp-Squarefree2m1 exit 0 2026-12-17T00:37:00Z load=465.27 434.06 312.04
+cmp-Squarefree4m7 exit 0 2026-12-17T00:37:07Z load=463.51 434.70 313.55
+cmp-Cofactor16 exit 0 2026-12-17T00:37:15Z load=461.64 435.26 315.03
+cmp-Cofactor64 exit 0 2026-12-17T00:37:24Z load=458.87 435.12 315.63
+cmp-CoprimeRouteDense8-rev exit 0 2026-12-17T00:37:32Z load=449.42 433.91 316.52
+cmp-CoprimeRouteSparse8-rev exit 0 2026-12-17T00:37:41Z load=435.32 431.33 316.93
+cmp-repeated-2e2m21 exit 0 2026-12-17T00:37:50Z load=437.41 431.91 318.35
+cmp-repeated-3e2m21 exit 0 2026-12-17T00:37:59Z load=435.61 431.63 318.87
+cmp-repeated-3e2m3 exit 0 2026-12-17T00:38:08Z load=432.78 431.12 319.91
+cmp-repeated-3e1m123 exit 0 2026-12-17T00:38:17Z load=430.17 430.61 320.93
+cmp-repeated-4e1m21 exit 0 2026-12-17T00:38:26Z load=418.50 428.08 321.29
+cmp-repeated-4e2m21 exit 0 2026-12-17T00:38:34Z load=418.06 427.83 321.78
+gcd-overhead exit 0 2026-12-17T00:38:42Z load=416.60 427.18 322.71
+hensel-parametric exit 0 2026-12-17T00:38:57Z load=420.79 427.56 324.50
+hensel-all exit 0 2026-12-17T00:40:08Z load=417.11 425.69 331.38
+end 2026-12-17T00:40:08Z

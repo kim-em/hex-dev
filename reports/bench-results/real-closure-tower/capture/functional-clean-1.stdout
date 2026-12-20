@@ -1,0 +1,2 @@
+{"arm":"clean","observation":{"definitionReduces":false,"degree":4,"equationSign":0,"generatorSign":-1,"isolationNanos":61112509,"multiplicities":[1,1,1,1],"record":"4|[1, 1, 1, 1]|[1, 2, 3, 4]|[-1, 1, -1, 1]|[ 1 , [ [ 0 , -91 , 64 ] ] , [ [ 0 , 1 , 1 ] ] ] |[ 1 , [ [ 0 , -45 , 32 ] ] , [ [ 0 , 1 , 1 ] ] ] ","roots":4,"stage":"r0"}}
+{"arm":"clean","fingerprint":5846080226368506048,"stages":1}

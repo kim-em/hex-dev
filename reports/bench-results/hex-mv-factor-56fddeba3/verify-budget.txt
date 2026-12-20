@@ -1,0 +1,99 @@
+Bench verify library filter: all libraries (no filter)
+::group::hexmvfactor_bench
+registered benchmarks:
+  Hex.MvFactorBench.runFlintChoice    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, main-variable, flint]
+  Hex.MvFactorBench.Flint.runFlintOverhead    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, overhead, flint]
+  Hex.MvFactorBench.runFlintRecomb3    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, recombination, flint]
+  Hex.MvFactorBench.runFlintDense4r2e2    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, dense-eez, flint]
+  Hex.MvFactorBench.runCount8    [fixed] repeats=5  [scheduled-hardware]
+  Hex.MvFactorBench.runRepeated3e3m21    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, repeated, hex]
+  Hex.MvFactorBench.runFlintRepeated2e4m21    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, repeated, flint]
+  Hex.MvFactorBench.runIrredKronOff    [fixed] repeats=3
+  Hex.MvFactorBench.runFlintPoints    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, points, flint]
+  Hex.MvFactorBench.runFlintCount8    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, factor-count, flint]
+  Hex.MvFactorBench.runDense4r2e3    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, dense-eez, hex]
+  Hex.MvFactorBench.runCoeff16    [fixed] repeats=3
+  Hex.MvFactorBench.runFlintRepeated2e2m21    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, repeated, flint]
+  Hex.MvFactorBench.runFlintRepeated3e2m21    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, repeated, flint]
+  Hex.MvFactorBench.runRepeatedSqf3e2m21    [fixed] repeats=5  [scheduled-hardware]
+  Hex.MvFactorBench.runRepeated4e2m21    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, repeated, hex]
+  Hex.MvFactorBench.runRepeated2e4m21    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, repeated, hex]
+  Hex.MvFactorBench.runFlintRepeated3e3m21    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, repeated, flint]
+  Hex.MvFactorBench.runSparse4    [fixed] repeats=3
+  Hex.MvFactorBench.runFlintRepeated4e1m123    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, repeated, flint]
+  Hex.MvFactorBench.runIrredKronOn    [fixed] repeats=3
+  Hex.MvFactorBench.runRepeated3e2m21    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, repeated, hex]
+  Hex.MvFactorBench.runIrredImageOff    [fixed] repeats=3
+  Hex.MvFactorBench.runChoiceLarger    [fixed] repeats=3
+  Hex.MvFactorBench.runCount4    [fixed] repeats=5  [scheduled-hardware]
+  Hex.MvFactorBench.runPoints    [fixed] repeats=3
+  Hex.MvFactorBench.runDense3r2e4    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, dense-eez, hex]
+  Hex.MvFactorBench.runSparse8    [fixed] repeats=5  [scheduled-hardware]
+  Hex.MvFactorBench.runCoeff256    [fixed] repeats=5  [scheduled-hardware]
+  Hex.MvFactorBench.runRepeated3e1m123    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, repeated, hex]
+  Hex.MvFactorBench.runChoiceSmaller    [fixed] repeats=3
+  Hex.MvFactorBench.runFlintDense3r2e2    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, dense-eez, flint]
+  Hex.MvFactorBench.runRepeated2e2m21    [fixed] repeats=3
+  Hex.MvFactorBench.runFlintRepeated3e1m123    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, repeated, flint]
+  Hex.MvFactorBench.runDenseSplit4r2e2    [fixed] repeats=5  [scheduled-hardware]
+  Hex.MvFactorBench.runDense2r3e4    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, dense-eez, hex]
+  Hex.MvFactorBench.runLeading3    [fixed] repeats=5  [scheduled-hardware]
+  Hex.MvFactorBench.runFlintDense2r2e2    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, dense-eez, flint]
+  Hex.MvFactorBench.runDense4r2e2    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, dense-eez, hex]
+  Hex.MvFactorBench.runFlintRepeated4e1m21    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, repeated, flint]
+  Hex.MvFactorBench.runRecomb1    [fixed] repeats=3
+  Hex.MvFactorBench.runFlintDense2r2e4    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, dense-eez, flint]
+  Hex.MvFactorBench.runFlintRepeated4e2m21    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, repeated, flint]
+  Hex.MvFactorBench.runFlintLeading3    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, leading, flint]
+  Hex.MvFactorBench.runCoeff64    [fixed] repeats=5  [scheduled-hardware]
+  Hex.MvFactorBench.runRecomb3    [fixed] repeats=5  [scheduled-hardware]
+  Hex.MvFactorBench.runDense2r2e6    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, dense-eez, hex]
+  Hex.MvFactorBench.runFlintDense4r2e3    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, dense-eez, flint]
+  Hex.MvFactorBench.runDense3r2e3    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, dense-eez, hex]
+  Hex.MvFactorBench.runDense2r2e2    [fixed] repeats=3
+  Hex.MvFactorBench.runDenseSplit3r2e2    [fixed] repeats=3
+  Hex.MvFactorBench.runDense3r2e2    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, dense-eez, hex]
+  Hex.MvFactorBench.runIrredImageOn    [fixed] repeats=3
+  Hex.MvFactorBench.runDense2r2e4    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, dense-eez, hex]
+  Hex.MvFactorBench.runRepeated4e1m21    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, repeated, hex]
+  Hex.MvFactorBench.runRecomb2    [fixed] repeats=5  [scheduled-hardware]
+  Hex.MvFactorBench.runCount2    [fixed] repeats=3
+  Hex.MvFactorBench.runFlintDense2r3e4    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, dense-eez, flint]
+  Hex.MvFactorBench.runRepeated3e2m3    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, repeated, hex]
+  Hex.MvFactorBench.runChoiceRule    [fixed] repeats=3
+  Hex.MvFactorBench.runFlintSparse8    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, sparse, flint]
+  Hex.MvFactorBench.runDenseSqf3r2e2    [fixed] repeats=5  [scheduled-hardware]
+  Hex.MvFactorBench.runLeading2    [fixed] repeats=3
+  Hex.MvFactorBench.runFlintDense3r2e3    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, dense-eez, flint]
+  Hex.MvFactorBench.runRecomb3Default    [fixed] repeats=5  [scheduled-hardware]
+  Hex.MvFactorBench.runRepeated4e1m123    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, repeated, hex]
+  Hex.MvFactorBench.runFlintDense2r2e6    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, dense-eez, flint]
+  Hex.MvFactorBench.runFlintRepeated3e2m3    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, repeated, flint]
+  Hex.MvFactorBench.runCount6    [fixed] repeats=5  [scheduled-hardware]
+  Hex.MvFactorBench.runFlintDense3r2e4    [fixed] repeats=5  [scheduled-hardware, mv-factor-comparator, dense-eez, flint]
+verifying 16 benchmark(s)...
+  [ok ] Hex.MvFactorBench.runIrredKronOff  [fixed]
+  [ok ] Hex.MvFactorBench.runCoeff16  [fixed]
+  [ok ] Hex.MvFactorBench.runSparse4  [fixed]
+  [ok ] Hex.MvFactorBench.runIrredKronOn  [fixed]
+  [ok ] Hex.MvFactorBench.runIrredImageOff  [fixed]
+  [ok ] Hex.MvFactorBench.runChoiceLarger  [fixed]
+  [ok ] Hex.MvFactorBench.runPoints  [fixed]
+  [ok ] Hex.MvFactorBench.runChoiceSmaller  [fixed]
+  [ok ] Hex.MvFactorBench.runRepeated2e2m21  [fixed]
+  [ok ] Hex.MvFactorBench.runRecomb1  [fixed]
+  [ok ] Hex.MvFactorBench.runDense2r2e2  [fixed]
+  [ok ] Hex.MvFactorBench.runDenseSplit3r2e2  [fixed]
+  [ok ] Hex.MvFactorBench.runIrredImageOn  [fixed]
+  [ok ] Hex.MvFactorBench.runCount2  [fixed]
+  [ok ] Hex.MvFactorBench.runChoiceRule  [fixed]
+  [ok ] Hex.MvFactorBench.runLeading2  [fixed]
+all 16 benchmark(s) passed
+::endgroup::
+
+=== Bench verify wallclock breakdown ===
+      0s  hexmvfactor_bench
+  -----
+      0s  TOTAL
+
+check_bench_verify_budget: OK (0s total, hard cap 600s, warn-only=0).

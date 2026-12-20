@@ -1,0 +1,23 @@
+Hex.MvGcdBench.ComparatorCases.runFlintCoprimeRouteDense8    [fixed] repeats=3
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=f5af341-dirty, 2026-12-15T02:02:36Z, host=dev-desktop
+  repeat 0  2.056 ms  (×2^7, total 263.189 ms)
+  repeat 1  2.083 ms  (×2^7, total 266.637 ms)
+  repeat 2  2.019 ms  (×2^7, total 258.440 ms)
+  median: 2.056 ms    min: 2.019 ms    max: 2.083 ms
+  hash: all repeats agree
+  observed hash: 0xc81d2f17120678a5
+  expected hash: matches
+  peak RSS: 78_468 kB..78_948 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.ComparatorCases.runFlintCoprimeRouteSparse8    [fixed] repeats=3
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=f5af341-dirty, 2026-12-15T02:02:39Z, host=dev-desktop
+  repeat 0  145.589 µs  (×2^11, total 298.168 ms)
+  repeat 1  144.376 µs  (×2^11, total 295.684 ms)
+  repeat 2  143.900 µs  (×2^11, total 294.707 ms)
+  median: 144.376 µs    min: 143.900 µs    max: 145.589 µs
+  hash: all repeats agree
+  observed hash: 0xc81d2f17120678a5
+  expected hash: matches
+  peak RSS: 76_424 kB..76_840 kB (across 3 ok repeat(s))
+
+exported to reports/bench-results/hex-mv-gcd-749797ca5/route1-probes/flint.json

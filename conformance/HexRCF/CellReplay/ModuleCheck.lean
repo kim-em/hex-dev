@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 module
-public import HexRCF.RealCoefficients.CellRead
+public import HexRealCoefficients.CellRead
 public meta import HexRCF.Tactic
 public section
 namespace Hex.RCF.RealCoefficients.CellReplayTests.ModuleCheck

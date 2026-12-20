@@ -85,4 +85,4 @@ Hex.SturmBench.runReplayHigh    expected complexity: m ^ 2    [warm cache]
     262_144  4/4     600.323 ms  596.752 ms  604.704 ms  1.325%
     524_288  4/4       2.109 s     2.100 s     2.152 s   2.472%
 
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-query-bit-cost-wide/query-bits.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10375/reports/bench-results/sturm-query-bit-cost-wide/query-bits.json

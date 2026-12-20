@@ -1,0 +1,85 @@
+import HexRealTactic
+open Lean Meta Elab Tactic Hex Hex.RealFormula Hex.Coverings Hex.CAD
+open Classical
+
+meta unsafe def evalPrenexU (n : Nat) (e : Expr) : MetaM (Prenex n) :=
+  evalExpr (Prenex n) (mkApp (mkConst ``Prenex) (toExpr n)) e
+@[implemented_by evalPrenexU] meta opaque evalPrenexP (n : Nat) (e : Expr) : MetaM (Prenex n)
+
+meta def eqAtoms {n : Nat} : QF n → List (Poly n)
+  | .atom a => if a.cmp == .eq || a.cmp == .ne then [a.p] else []
+  | .not p => eqAtoms p
+  | .and p q | .or p q => eqAtoms p ++ eqAtoms q
+  | _ => []
+
+meta def varsOf {N : Nat} (k : Nat) (f : Poly N) : List Nat :=
+  (List.range k).filter fun j => Poly.degIn j f > 0
+
+
+meta def skips {N : Nat} (ps : List (Poly N)) : Nat × Nat := Id.run do
+  let mut found : Array (Poly N) := #[]
+  let mut sk := 0
+  let mut nz := 0
+  for p in ps do
+    if p = 0 then continue
+    nz := nz + 1
+    let mut q := p
+    for f in found do
+      for _ in [0:p.totalDegree] do
+        match MvPoly.divExact? q f with
+        | some q' => q := q'
+        | none => break
+    if Poly.isConst q then sk := sk + 1
+    found := found ++ (Id.run (Poly.factorsM (pure ()) q))
+  return (sk, nz)
+
+meta def probe {N : Nat} (ps : List (Poly N)) : IO Unit := do
+  let mut levels : Array (List (Poly N)) := Projection.file (Array.replicate N []) (factorSet ps)
+  for k in [7, 8].reverse do
+    let fam := levels.getD k []
+    let raw := (Id.run (Projection.resultantsM (pure ()) k fam).run).getD [] ++ Projection.lazardEnds k fam
+    let (sk, nz) := skips raw
+    let rawRef ← IO.mkRef raw
+    let mut ta : Array Nat := #[]
+    let mut tb : Array Nat := #[]
+    let mut outA : List (Poly N) := []
+    let mut outB : List (Poly N) := []
+    for order in ["AB", "BA", "AB", "BA"] do
+      for c in order.toList do
+        let t0 ← IO.monoNanosNow
+        if c = 'A' then
+          let rr ← rawRef.get
+          let r := Id.run (factorSetM (pure ()) rr)
+          outA := r
+          IO.println s!"  _sz {r.length}"
+          ta := ta.push ((← IO.monoNanosNow) - t0)
+        else
+          let rr ← rawRef.get
+          let r := Id.run (Projection.factorSetDivM (pure ()) rr)
+          outB := r
+          IO.println s!"  _sz {r.length}"
+          tb := tb.push ((← IO.monoNanosNow) - t0)
+    let same := (outA.map MvPoly.termsList).all (fun t => (outB.map MvPoly.termsList).contains t) &&
+      (outB.map MvPoly.termsList).all (fun t => (outA.map MvPoly.termsList).contains t)
+    IO.println s!"td k={k} fam={fam.length} raw={raw.length} nonzero={nz} skipped={sk} sameSet={same} factorSetM_ms={ta.toList.map (· / 1000000)} factorSetDivM_ms={tb.toList.map (· / 1000000)}"
+    levels := Projection.file levels (Id.run (Projection.factorSetDivM (pure ()) raw))
+
+syntax "tdprobe" : tactic
+elab_rules : tactic
+  | `(tactic| tdprobe) => do
+  let goal ← getMainGoal
+  goal.withContext do
+    let target ← instantiateMVars (← goal.getType)
+    let params ← Hex.Coverings.Tactic.localReals
+    let (hyps, _) ← Hex.RealFormula.Reify.contextHyps params
+    let r ← Reify.reify! target params hyps
+    let n := params.size
+    let φ ← evalPrenexP n r.formula
+    let v := φ.toView
+    let N := n + v.prefix.length
+    let ps : List (Poly N) := (cast (by sorry) v.matrix.polys : List (Poly N))
+    probe ps
+  goal.admit
+  replaceMainGoal []
+set_option maxHeartbeats 0 in
+theorem t0 : ∀ (x0 x1 x2 x3 x4 x5 x6 x7 x8 : ℝ), ¬ (((x0 * x0) + ((x1 * x1) + (x2 * x2))) = (1 : ℝ) ∧ ((x3 * x3) + ((x4 * x4) + (x5 * x5))) = (1 : ℝ) ∧ ((x6 * x6) + ((x7 * x7) + (x8 * x8))) = (1 : ℝ) ∧ (((x0 - x3) * (x0 - x3)) + (((x1 - x4) * (x1 - x4)) + ((x2 - x5) * (x2 - x5)))) ≥ (1 : ℝ) ∧ (((x0 - x6) * (x0 - x6)) + (((x1 - x7) * (x1 - x7)) + ((x2 - x8) * (x2 - x8)))) ≥ (1 : ℝ) ∧ (((x3 - x6) * (x3 - x6)) + (((x4 - x7) * (x4 - x7)) + ((x5 - x8) * (x5 - x8)))) ≥ (1 : ℝ)) := by tdprobe

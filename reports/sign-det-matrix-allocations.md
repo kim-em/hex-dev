@@ -100,7 +100,7 @@ python3 -m unittest scripts.bench.test_sign_det_allocations
 The collector checks instrumented/native answer agreement. A newly collected
 dataset also needs an independent answer check before it can be interpreted as
 a successful computation. The original directories remain under
-`/home/kim/.local/state/hex/issue-10377-profiles/` as
+`~/.local/state/hex/issue-10377-profiles/` as
 `allocation-matrix-queries-25b179f5c` and `allocation-matrices-25b179f5c`.
 
 This collection supplies allocation observations for the complete finite sign

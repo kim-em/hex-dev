@@ -12,7 +12,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import platform
 import re
 import signal
 import statistics
@@ -23,6 +22,7 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.idle_core import pick
+from scripts.bench import neutral  # noqa: E402
 
 PREFIX = 'HexPrimality.ProofProbe.Curve25519.Cactus'
 HEADER = 'module\npublic import HexPrimality.Elab\npublic meta import HexPrimality.Elab\npublic section\n'
@@ -140,7 +140,7 @@ def main() -> None:
         case['primecert'] = ('module\npublic import PrimeCert\npublic section\n'
             'set_option maxRecDepth 2048\nset_option exponentiation.threshold 512\n' + body + '\n')
     cpu = pick()
-    record = {'schema': 'hex-primality-cactus/1', 'host': platform.node(),
+    record = {'schema': 'hex-primality-cactus/1', 'host': neutral.host(),
               'cpu': cpu, 'blocks': args.blocks, 'timeout': args.timeout,
               'hex_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
               'hex_toolchain': (ROOT/'lean-toolchain').read_text().strip(),

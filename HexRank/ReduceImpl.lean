@@ -43,22 +43,27 @@ def rowsToMatrixRect [Zero R] (rows : Array (Array R)) (n m : Nat) : Matrix R n 
 def RowsShaped (rows : Array (Array R)) (n m : Nat) : Prop :=
   rows.size = n ∧ ∀ (i : Nat) (hi : i < rows.size), rows[i].size = m
 
+/-- Reading an entry of the row-array form returns the matrix entry. -/
 theorem getEntry_matrixToRowsRect [Zero R] (M : Matrix R n m) (i : Fin n) (j : Fin m) :
     getEntry (matrixToRowsRect M) i.val j.val = M[i][j] := by
   simp [getEntry, matrixToRowsRect]
 
+/-- Converting a matrix to row arrays and back is the identity. -/
 theorem rowsToMatrixRect_matrixToRowsRect [Zero R] (M : Matrix R n m) :
     rowsToMatrixRect (matrixToRowsRect M) n m = M := by
   apply ext_getElem
   intro i j
   rw [rowsToMatrixRect, getElem_ofFn, getEntry_matrixToRowsRect]
 
+/-- The row-array form of an `n × m` matrix has `n` rows of length `m`. -/
 theorem matrixToRowsRect_shaped [Zero R] (M : Matrix R n m) :
     RowsShaped (matrixToRowsRect M) n m := by
   refine ⟨by simp [matrixToRowsRect], ?_⟩
   intro i hi
   simp [matrixToRowsRect]
 
+/-- Entries of the matrix rebuilt from row arrays are the stored entries, or `0` where a
+row or entry is missing. -/
 theorem getElem_rowsToMatrixRect [Zero R] (rows : Array (Array R)) (i : Fin n) (j : Fin m) :
     (rowsToMatrixRect rows n m)[i][j] = getEntry rows i.val j.val := by
   rw [rowsToMatrixRect, getElem_ofFn]
@@ -83,6 +88,7 @@ def findPivotRowArr? [Zero R] [DecidableEq R] (rows : Array (Array R)) (used : L
     (j : Fin m) : Option (Fin n) :=
   (List.finRange n).find? fun i => decide (i ∉ used) && decide (getEntry rows i.val j.val ≠ 0)
 
+/-- The array pivot search agrees with the matrix pivot search. -/
 theorem findPivotRowArr?_eq [Zero R] [DecidableEq R] (rows : Array (Array R))
     (used : List (Fin n)) (j : Fin m) :
     findPivotRowArr? rows used j = findPivotRow? (rowsToMatrixRect rows n m) used j := by
@@ -129,11 +135,13 @@ section Correspondence
 variable [Zero R] [Sub R] [Mul R] [DecidableEq R] {quot : R → R → R}
 
 omit [DecidableEq R] in
+/-- Updating a row preserves its length. -/
 theorem size_updateRow (pivotRow : Array R) (pivot prev : R) (j : Nat) (row : Array R) :
     (updateRow quot pivotRow pivot prev j row).size = row.size := by
   simp [updateRow]
 
 omit [DecidableEq R] in
+/-- A row update zeroes the pivot column and applies the fraction-free elimination formula elsewhere. -/
 theorem getD_updateRow (pivotRow : Array R) (pivot prev : R) (j : Nat) (row : Array R)
     {j' : Nat} (hj' : j' < row.size) :
     (updateRow quot pivotRow pivot prev j row).getD j' 0 =

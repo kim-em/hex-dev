@@ -1,0 +1,35 @@
+{
+ "declared": 4,
+ "missing": [],
+ "undeclared": [],
+ "duplicated": [],
+ "counts": {
+  "pass": 3,
+  "inconclusive": 0,
+  "incomplete": 0,
+  "invalid": 0,
+  "regression": 1
+ },
+ "not_pass": [
+  {
+   "name": "Hex.RealAlgebraicScaling.runFloor256",
+   "verdict": "regression",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.347,
+      1.3334
+     ],
+     "median_ratio": 1.3402,
+     "verdict": "regression"
+    }
+   ]
+  }
+ ],
+ "hash_differences": [
+  "Hex.RealAlgebraicBench.runConj"
+ ]
+}

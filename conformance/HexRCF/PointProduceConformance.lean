@@ -4,18 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-module
-
-public import HexRCF.RealCoefficients.PointBuild
-public import HexRCF.RealCoefficients.PointQuote
-public import HexRCF.RealCoefficients.ScalarPacket
-public import HexRCF.SelectedRoot.RowCollect
-public import HexRCF.SelectedRoot.RowTools
-public import HexRCF.RealCoefficients.FieldRuntime
-public import HexRCF.ProofEvidence
-public import HexRCF.PointReplayConformance
-
-public section
+import HexRealCoefficients.PointBuild
+import HexRealCoefficients.PointQuote
+import HexRealCoefficients.ScalarPacket
+import HexRCF.SelectedRoot.RowCollect
+import HexRCF.SelectedRoot.RowTools
+import HexRealCoefficients.FieldRuntime
+import HexRCF.ProofEvidence
+import HexRCF.PointReplayConformance
 
 open Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
 open Hex.RCF.SelectedRootTests
@@ -98,7 +94,7 @@ private def restoreProposal (scope : Name) (packet : Codec.Json) : MetaM Expr :=
 private def supply (scope : Name) (seen : IO.Ref (ExprMap Unit))
     (needed : Algebraic.KernelReplay.Request)
     (_inventory : Array Algebraic.KernelReplay.Inventory) : MetaM (Option Expr) := do
-  unless needed.kind == .coefficient do return none
+  unless needed.kind == .scalar do return none
   unless ← isDefEq needed.context (mkConst ``native) do return none
   let context := mkConst ``native
   let value ← mkAppM ``Tower.Context.codec #[mkConst ``base]

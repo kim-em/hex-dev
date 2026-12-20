@@ -141,8 +141,7 @@ def jointPass : Bool :=
     (Element.denote_inv (fun q : Rat => (q : ℝ))
       (fun _ => Rat.cast_eq_zero) (by simp) (fun _ _ => Rat.cast_add _ _)
       (fun _ _ => Rat.cast_sub _ _) (fun _ _ => Rat.cast_mul _ _)
-      (fun _ => by simp) rational_sign (fun _ => Rat.cast_neg _) (fun _ => Rat.cast_inv _)
-      (fun _ _ => Rat.cast_div _ _)) value ValueCodec.nat memo bytes
+      (fun _ => by simp) rational_sign (fun _ => Rat.cast_neg _) (fun _ => Rat.cast_inv _)) value ValueCodec.nat memo bytes
 
 @[expose] def negOneFact : SignFact context :=
   ⟨DensePoly.C (-1), -1, by

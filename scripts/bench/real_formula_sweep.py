@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from scripts.bench.cpu_lease import cpu_lease
+from scripts.bench import neutral  # noqa: E402
 
 
 def main() -> int:
@@ -32,11 +33,11 @@ def main() -> int:
                    "Hex.RealFormula.Bench", "--export-file", str(args.output), *forwarded]
         paths = [Path("bench/HexRealFormula/Bench.lean"), Path("HexRealFormula.lean"),
                  *sorted(Path("HexRealFormula").glob("*.lean")),
-                 Path("HexMvPoly/Mono.lean"), Path("HexMvPoly/Kernel.lean"),
+                 *sorted(Path("HexMvPoly").glob("*.lean")),
                  Path("scripts/bench/real_formula_sweep.py"), Path("lean-toolchain"),
                  Path("lake-manifest.json")]
         context = {
-            "command": command, "cpu": cpu, "host": platform.node(),
+            "command": command, "cpu": cpu, "host": neutral.host(),
             "platform": platform.platform(), "load": os.getloadavg(),
             "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
             "dirty": bool(subprocess.check_output(["git", "status", "--porcelain"])),

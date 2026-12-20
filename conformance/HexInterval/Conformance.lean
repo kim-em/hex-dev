@@ -4,12 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-module
-
-public import HexInterval
-public import HexInterval.Experiment.Representation
-
-public section
+import HexInterval
 
 /-!
 Conformance checks for exact raw interval cuts and canonical normalization.
@@ -72,11 +67,6 @@ private def smallPowLimits : Arithmetic.PowLimits where
 #guard (finite 0 true 1 true).consistent
 #guard !(finite 1 true 1 false).consistent
 #guard (finite 1 false 1 false).CutConsistent
-
--- The externally checked experiment rejects an unnormalized invalid trace
--- element rather than silently treating it as an empty proved interval.
-#guard !Experiment.Checked.valid (finite 1 true 1 false)
-#guard !Experiment.Checked.valid (Experiment.sample 5)
 
 -- The planner-facing entry point agrees with exact normalization on inputs
 -- whose endpoint and alignment costs fit its budget.

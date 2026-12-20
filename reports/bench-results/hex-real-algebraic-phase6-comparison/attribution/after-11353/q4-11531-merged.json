@@ -1,0 +1,15 @@
+{
+ "declared": 6,
+ "missing": [],
+ "undeclared": [],
+ "duplicated": [],
+ "counts": {
+  "pass": 6,
+  "inconclusive": 0,
+  "incomplete": 0,
+  "invalid": 0,
+  "regression": 0
+ },
+ "not_pass": [],
+ "hash_differences": []
+}

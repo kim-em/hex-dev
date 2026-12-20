@@ -1,0 +1,59 @@
+{
+ "rule": "per parameter with two valid pairs (AB, BA): regression if both paired candidate/baseline ratios > 1.10; inconclusive if exactly one is; else pass. invalid: a failed, truncated, hash-guard-failing or missing arm; incomplete: a parameter without a pair in every block.",
+ "counts": {
+  "pass": 1,
+  "inconclusive": 0,
+  "incomplete": 0,
+  "invalid": 0,
+  "regression": 0
+ },
+ "hash_differences": [],
+ "registrations": [
+  {
+   "name": "Hex.RealAlgebraicBench.runRationalCeil",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 262144,
+     "ratios": [
+      0.9996,
+      1.0019
+     ],
+     "median_ratio": 1.0007,
+     "verdict": "pass"
+    },
+    {
+     "param": 524288,
+     "ratios": [
+      1.006,
+      1.0062
+     ],
+     "median_ratio": 1.0061,
+     "verdict": "pass"
+    },
+    {
+     "param": 1048576,
+     "ratios": [
+      1.0096,
+      1.0109
+     ],
+     "median_ratio": 1.0102,
+     "verdict": "pass"
+    },
+    {
+     "param": 2097152,
+     "ratios": [
+      1.0372,
+      1.0514
+     ],
+     "median_ratio": 1.0443,
+     "verdict": "pass"
+    }
+   ]
+  }
+ ]
+}

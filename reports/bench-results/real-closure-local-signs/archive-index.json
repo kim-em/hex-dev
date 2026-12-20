@@ -1,0 +1,10 @@
+{
+  "source": "b75c1797dc681df00da4af2720b1b99d1f971517",
+  "archive_sha256": "62e3e407dcb86c38c1ef5d9cd1cf33f2b7343a2675c2ea9207034f2180c79678",
+  "retained_files": 162,
+  "omitted_executable": {
+    "path": "hexrealclosure_samples_bench",
+    "sha256": "9acb6574860a1607a5d55d9867f3f498b543b5898e7b2a348f4d795387d7b190"
+  },
+  "redaction": "Host name replaced by \"cloud-desktop\" after capture; home-directory paths replaced by \"<repo>\" and \"~\"; artifact digests recomputed after redaction. The executable digest is unchanged."
+}

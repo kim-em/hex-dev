@@ -4,17 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-module
-
-public import HexRealClosure.Element
-public import HexRealClosure.AlgebraicContext
-public import HexRealClosure.CompleteRoots
-public import HexRealClosure.TowerRoots
-public import HexRealClosure.LiveContext
-public import LeanBench
-public import Lean.Data.Json
-
-public section
+import HexRealClosure.Element
+import HexRealClosure.AlgebraicContext
+import HexRealClosure.CompleteRoots
+import HexRealClosure.TowerRoots
+import HexRealClosure.LiveContext
+import HexRealClosure.Sample
+import LeanBench
+import Lean.Data.Json
 
 namespace Hex.RealClosure.Bench
 
@@ -252,13 +249,103 @@ def runIsolation : Unit → IO UInt64 := fun _ => do
     | throw (IO.userError "isolation benchmark: missing input")
   match Isolation.complete? Sturm.orderSign (10378 : Nat) input with
   | .ok (some completion) =>
-    if completion.roots.points.length + completion.roots.descriptors.length == 3 then
+    if completion.roots.roots.length == 3 then
       return 1
     else
       throw (IO.userError "isolation benchmark: incorrect root count")
   | _ => throw (IO.userError "isolation benchmark: producer failed")
 
 setup_fixed_benchmark runIsolation where {
+  repeats := 10, maxSecondsPerCall := 10.0, expectedHash := some 0x1
+}
+
+/-- A degree-20 head with `c` root pairs `(4/3)·2⁻ʲ ± 2⁻⁶⁰` for `j < c` and
+`10 - c` real-rootless quadratics `X² + (j + 1)`. Pair `j` lies inside `(2⁻ʲ, 2¹⁻ʲ)`,
+so each cut between these dyadic bands leaves one pair to its right, and the
+node cap stops capped bisection before it separates any pair. Completion then
+enumerates `c` unresolved cells of two roots each on the same head. -/
+private def clustered (c : Nat) : DensePoly Rat :=
+  let eps : Rat := 1 / 2 ^ 60
+  let pairs := (List.range c).foldl (fun acc (j : Nat) =>
+    let center : Rat := 4 / 3 / 2 ^ j
+    acc * ((x - DensePoly.C center) * (x - DensePoly.C center) - DensePoly.C (eps * eps))) 1
+  (List.range (10 - c)).foldl (fun acc (j : Nat) => acc * (x * x + DensePoly.C ((j : Rat) + 1))) pairs
+
+initialize clusteredRef : IO.Ref (Option (Nat → DensePoly Rat)) ← IO.mkRef (some clustered)
+
+/-- Times construction of `clustered c`, bound search, capped bisection and
+completion. The call checks that `2c` roots are returned and that every
+unresolved cell has exactly two roots; the hash is the number of unresolved
+cells, which must be `c`. -/
+private def runClustered (c : Nat) : IO UInt64 := do
+  let some clustered ← clusteredRef.get
+    | throw (IO.userError "clustered benchmark: missing input")
+  let input := clustered c
+  match Isolation.complete? Sturm.orderSign (10378 : Nat) input with
+  | .ok (some completion) =>
+    if completion.roots.roots.length == 2 * c then
+      match completion.search.route with
+      | .bounded _ frontier =>
+        let unresolved := frontier.cells.filter (·.count ≥ 2)
+        if unresolved.all (·.count == 2) then return unresolved.length.toUInt64
+        else throw (IO.userError "clustered benchmark: unresolved cell without exactly two roots")
+      | .whole _ => return 0
+    else
+      throw (IO.userError "clustered benchmark: incorrect root count")
+  | _ => throw (IO.userError "clustered benchmark: producer failed")
+
+/-- Timed completion of one unresolved cell on a degree-20 head. -/
+def runClustered1 : Unit → IO UInt64 := fun _ => runClustered 1
+
+setup_fixed_benchmark runClustered1 where {
+  repeats := 5, maxSecondsPerCall := 120.0, expectedHash := some 1
+}
+
+/-- Timed completion of two unresolved cells on a degree-20 head. -/
+def runClustered2 : Unit → IO UInt64 := fun _ => runClustered 2
+
+setup_fixed_benchmark runClustered2 where {
+  repeats := 5, maxSecondsPerCall := 120.0, expectedHash := some 2
+}
+
+/-- Timed completion of five unresolved cells on a degree-20 head. -/
+def runClustered5 : Unit → IO UInt64 := fun _ => runClustered 5
+
+setup_fixed_benchmark runClustered5 where {
+  repeats := 5, maxSecondsPerCall := 120.0, expectedHash := some 5
+}
+
+/-- Timed completion of ten unresolved cells on a degree-20 head. -/
+def runClustered10 : Unit → IO UInt64 := fun _ => runClustered 10
+
+setup_fixed_benchmark runClustered10 where {
+  repeats := 5, maxSecondsPerCall := 120.0, expectedHash := some 10
+}
+
+private def integerRoots : DensePoly Rat :=
+  (List.range 15).foldl (fun acc (k : Nat) => acc * (x - DensePoly.C ((k : Rat) - 7))) 1
+
+initialize integerRootsRef : IO.Ref (Option (DensePoly Rat)) ← IO.mkRef (some integerRoots)
+
+/-- Timed capped bisection of `(X + 7)(X + 6)⋯(X - 7)` on `(-8, 8)`. Every
+midpoint the policy cuts is a root, so each of the seven nodes is a root cut
+that deflates the head, and the last six are made while other cells are
+pending; the eight odd roots are left in count-one cells. -/
+def runRootCuts : Unit → IO UInt64 := fun _ => do
+  let some p ← integerRootsRef.get
+    | throw (IO.userError "root cut benchmark: missing input")
+  let some initial := Bisection.Frontier.prepare? Sturm.orderSign p (-8) 8
+    | throw (IO.userError "root cut benchmark: domain rejected")
+  match initial.refine? with
+  | some result =>
+    if result.removed == [-6, -4, -2, 0, 2, 4, 6] && result.head.natDegree == 8 &&
+        result.cells.all (·.count == 1) then
+      return 1
+    else
+      throw (IO.userError "root cut benchmark: incorrect emitted roots")
+  | none => throw (IO.userError "root cut benchmark: traversal failed")
+
+setup_fixed_benchmark runRootCuts where {
   repeats := 10, maxSecondsPerCall := 10.0, expectedHash := some 0x1
 }
 
@@ -296,13 +383,39 @@ def runRoots : Unit → IO UInt64 := fun _ => do
     else
       throw (IO.userError "complete roots benchmark: incorrect ordered labels")
   | .all => throw (IO.userError "complete roots benchmark: unexpected all-roots result")
+  | .error _ => throw (IO.userError "complete roots benchmark: producer error")
 
 setup_fixed_benchmark runRoots where {
   repeats := 10, maxSecondsPerCall := 10.0, expectedHash := some 0x1
 }
 
-def nativeRegistry : BaseContext.Registry := fun _ => none
-@[expose] def nativeBase := Tower.Context.base (BaseContext.rational nativeRegistry)
+private def quadratics : DensePoly Rat :=
+  (x * x - 2) * (x * x - 3) * (x * x - 3) * (x * x - 5) * (x * x - 5) * (x * x - 5)
+
+initialize quadraticsRef : IO.Ref (Option (DensePoly Rat)) ← IO.mkRef (some quadratics)
+
+/-- Functional timing anchor for the complete root operation on
+`(X² - 2)(X² - 3)²(X² - 5)³`, whose three Yun factors have no linear factor,
+so every comparison across factors is between two quadratic descriptors.
+Labels are checked in root order. This anchor makes no asymptotic claim. -/
+def runRootsQuadratic : Unit → IO UInt64 := fun _ => do
+  let some p ← quadraticsRef.get
+    | throw (IO.userError "quadratic roots benchmark: missing input")
+  match Roots.roots Sturm.orderSign (10378 : Nat) p with
+  | .finite entries =>
+    if entries.map (·.multiplicity) == [3, 2, 1, 1, 2, 3] then
+      return 1
+    else
+      throw (IO.userError "quadratic roots benchmark: incorrect ordered labels")
+  | .all => throw (IO.userError "quadratic roots benchmark: unexpected all-roots result")
+  | .error _ => throw (IO.userError "quadratic roots benchmark: producer error")
+
+setup_fixed_benchmark runRootsQuadratic where {
+  repeats := 10, maxSecondsPerCall := 10.0, expectedHash := some 0x1
+}
+
+private def nativeRegistry : BaseContext.Registry := fun _ => none
+private def nativeBase := Tower.Context.base (BaseContext.rational nativeRegistry)
 
 private def nativeRepeated : DensePoly nativeBase.Value :=
   let two : nativeBase.Value := 1 + 1
@@ -515,6 +628,41 @@ initialize do
   LeanBench.register
     { name := ``measureMetiSecond, complexityFormula := "n ^ 3", hashable := true,
       config := metiConfig } metiRunner (fun n => n^3)
+
+private def partitionInput : List nativeBase.Poly :=
+  let y : nativeBase.Poly := DensePoly.ofCoeffs #[0, 1]
+  let two : nativeBase.Value := 1 + 1
+  let q := y * y - DensePoly.C two
+  let r := y * y - DensePoly.C (two + 1)
+  [q, q * r]
+
+initialize partitionRef : IO.Ref (Option (List nativeBase.Poly)) ← IO.mkRef (some partitionInput)
+
+/-- Timed shared partition of `X² - 2` and `(X² - 2)(X² - 3)`. The roots
+`±√2` occur in both members and `±√3` in the second, so the family has four
+distinct roots among six root handles. The call then requests the sector
+`(-√2, √2)` by index and the left ray by its boundary, and checks the
+boundary count and both sign vectors. Fixed input; it makes no complexity
+claim. -/
+def runPartitionSector : Unit → IO UInt64 := fun _ => do
+  let some qs ← partitionRef.get
+    | throw (IO.userError "partition benchmark: missing input")
+  let family := Tower.Sample.partition nativeBase qs
+  let some first := family.values[0]?
+    | throw (IO.userError "partition benchmark: no boundaries")
+  let some middle := family.sector? 2
+    | throw (IO.userError "partition benchmark: indexed sector rejected")
+  let some ray := family.sectorBetween? .negInf (.finite first)
+    | throw (IO.userError "partition benchmark: left ray rejected")
+  if family.values.length == 4 && middle.signs qs == [-1, 1] &&
+      ray.signs qs == [1, 1] then
+    return 1
+  else
+    throw (IO.userError "partition benchmark: incorrect boundaries or signs")
+
+setup_fixed_benchmark runPartitionSector where {
+  repeats := 10, maxSecondsPerCall := 10.0, expectedHash := some 0x1
+}
 
 end Hex.RealClosure.Bench
 

@@ -167,6 +167,34 @@ def degreePattern? (f : FpPoly p) (hmonic : DensePoly.Monic f) :
     degreePatternLoop f hmonic xMod none (basisSize f + 1) 1 xMod f #[]
   if pattern.complete then some pattern.separated else none
 
+/-- Ticked twin of `degreePatternLoop`, running `tick` before each Frobenius power. -/
+def degreePatternLoopM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (f : FpPoly p) (hmonic : DensePoly.Monic f)
+    (xMod : FpPoly p) (target : Option Nat) :
+    Nat → Nat → FpPoly p → FpPoly p → Array Nat → m DegreePattern
+  | 0, d, _, residual, found => pure ⟨found, residual.natDegree, max d 1⟩
+  | fuel + 1, d, prevFrob, residual, found => do
+      let deg := residual.natDegree
+      if residual.isZero || deg == 0 then
+        pure ⟨found, 0, max d 1⟩
+      else if deg < 2 * d then
+        pure ⟨found.push deg, 0, max d 1⟩
+      else if aboveTarget target found.size then
+        pure ⟨found, deg, d⟩
+      else
+        tick
+        let currentFrob := FpPoly.powModMonic prevFrob f hmonic p
+        let (extracted, residual) :=
+          degreePatternStep d (currentFrob - xMod) residual
+        degreePatternLoopM tick f hmonic xMod target fuel (d + 1) currentFrob residual
+          (found ++ extracted)
+
+/-- Ticked twin of `scoutDegreePattern`. -/
+def scoutDegreePatternM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (f : FpPoly p) (hmonic : DensePoly.Monic f) (target : Nat) : m DegreePattern :=
+  let xMod := FpPoly.modByMonic f FpPoly.X hmonic
+  degreePatternLoopM tick f hmonic xMod (some target) (basisSize f + 1) 1 xMod f #[]
+
 end Berlekamp
 
 end Hex

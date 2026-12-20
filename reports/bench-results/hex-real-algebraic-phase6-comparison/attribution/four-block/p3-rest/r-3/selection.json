@@ -1,0 +1,16 @@
+{
+ "names": [
+  "Hex.RealAlgebraicBench.runApprox"
+ ],
+ "orders": [
+  "AB",
+  "BA",
+  "AB",
+  "BA"
+ ],
+ "extra_run_args": [],
+ "absent": {
+  "baseline": [],
+  "candidate": []
+ }
+}

@@ -18,6 +18,8 @@ public import HexPoly.Interpret
 public import HexPoly.PseudoDiv
 public import HexPoly.PseudoGcd
 public import HexPoly.PseudoInterpret
+public import HexPoly.Charge
+public import HexPoly.Tick
 
 public section
 

@@ -69,6 +69,8 @@ private def fields (_ : Unit) : Bool :=
   let zeroPair := QAdjoin.common #[0, s]
   let reverseZeroPair := QAdjoin.common #[s, 0]
   let zs := QAdjoin.common #[0, 0]
+  let r := ZPoly.rootNear #p[-10, 0, 1] 3.1
+  let three := QAdjoin.common #[s, t, r]
   (QAdjoin.ofAlgebraic? cubic[0]! cubic[1]!).isNone &&
     (QAdjoin.ofAlgebraic? s (-s)).isSome && (QAdjoin.ofAlgebraic? s t).isNone &&
     chosen.all Option.isSome &&
@@ -83,6 +85,14 @@ private def fields (_ : Unit) : Bool :=
     reverseZeroPair.entries.map (·.toAlgebraicNumber) == #[s, 0] &&
     zs.entries.map (·.toAlgebraicNumber) == #[0, 0] &&
     (QAdjoin.common #[]).entries.isEmpty &&
+    (QAdjoin.foldPairs? #[s, t, r]).isSome && three.generator.p.natDegree == 8 &&
+    three.entries.map (·.toAlgebraicNumber) == #[s, t, r] &&
+    (QAdjoin.foldPairs? #[0, s, t, 0]).map (·.entries.map (·.toAlgebraicNumber)) ==
+      some #[0, s, t, 0] &&
+    (QAdjoin.foldPairs? #[s, t, 1]).map (·.generator.p.natDegree) == some 4 &&
+    (QAdjoin.foldPairs? #[s, AlgebraicNumber.I, t]).map (·.entries.map (·.toAlgebraicNumber)) ==
+      some #[s, AlgebraicNumber.I, t] &&
+    (QAdjoin.foldPairs? #[s, t, ZPoly.rootNear #p[-6, 0, 1] 2.4]).isNone &&
     (QAdjoin.ofAlgebraic? a s).map (·.coeffs) == some (#p[0, -9/2, 0, 1/2] : DensePoly Rat)
 
 private def fastPaths (_ : Unit) : Bool :=

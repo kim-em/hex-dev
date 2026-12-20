@@ -1,0 +1,5 @@
+trial,order,arm,case,ns,result
+0,AB,A,octic,1800005985653,timeout
+0,AB,B,octic,2342910,7:10004905050714561191
+1,BA,B,octic,102690,7:10004905050714561191
+1,BA,A,octic,1800006625382,timeout

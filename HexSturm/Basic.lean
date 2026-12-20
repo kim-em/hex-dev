@@ -22,18 +22,25 @@ variable {E : Type u} [Zero E] [DecidableEq E] [One E] [Add E] [Sub E] [Mul E] [
 
 /-- Scale by the inverse of the absolute leading coefficient chosen by `sign`.
 For a nonzero polynomial under a lawful interpretation this factor is positive,
-controlling coefficient growth without forcing positive-leading entries. -/
+controlling coefficient growth without forcing positive-leading entries. When
+the storage satisfies `1 * 1 = 1` and `1 ≠ 0`, a nonzero constant becomes the
+literal `1` or `-1` rather than the product `c⁻¹ * a`, whose stored
+representative need not be reduced. A multiplicative interpretation with
+trivial kernel into a field sends the stored `1` to the field's `1` whenever the
+guard holds. -/
 @[expose] def normalize [Neg E] [Inv E] (sign : E → Int) (p : DensePoly E) : E × DensePoly E :=
-  let c := if sign p.leadingCoeff < 0 then -p.leadingCoeff else p.leadingCoeff
-  (c, DensePoly.scale c⁻¹ p)
+  let s := sign p.leadingCoeff
+  let c := if s < 0 then -p.leadingCoeff else p.leadingCoeff
+  (c, if p.size = 1 ∧ (1 : E) * 1 = 1 ∧ (1 : E) ≠ 0 then
+      DensePoly.C (if s < 0 then -1 else 1)
+    else DensePoly.scale c⁻¹ p)
 
 /-- A validated head and pair of endpoints, retaining the sign operation used
-for validation. Its private constructor is reached through preparation or
-restoration from the exact producer equation and original validity proofs.
-The squarefree chain is reused by prepared queries. -/
+for validation. Its proof fields bind the stored chain to the exact producer
+equation and the endpoints to their guards, so a value can be built only from
+those proofs. The squarefree chain is reused by prepared queries. -/
 structure PreparedDomain (E : Type u) [Zero E] [DecidableEq E] [One E] [Add E] [Sub E] [Mul E]
     [NatCast E] [Neg E] [Inv E] where
-  private mk ::
   /-- The coefficient sign operation used by preparation and endpoint guards. -/
   sign : E → Int
   /-- The literal polynomial whose distinct roots are queried. -/
@@ -50,93 +57,6 @@ structure PreparedDomain (E : Type u) [Zero E] [DecidableEq E] [One E] [Add E] [
   last_constant : SignedRemainderChain.lastIsConstant squarefree = true
   /-- The retained chain is exactly the chain computed for query one. -/
   produced : squarefree = SignedRemainderChain.build sign (normalize sign) head 1
-
-/-- Restore a prepared domain from the same proofs required by preparation.
-In particular, the supplied chain must equal the actual producer's chain. -/
-def PreparedDomain.ofChecked [Neg E] [Inv E] (sign : E → Int) (head : DensePoly E)
-    (lower upper : Endpoint E) (squarefree : SignedRemainderChain E)
-    (endpoints : TarskiCertificate.checkEndpoints (EndpointSigns.ofSign sign)
-      head lower upper = true)
-    (last : SignedRemainderChain.lastIsConstant squarefree = true)
-    (produced : squarefree = SignedRemainderChain.build sign (normalize sign) head 1) :
-    PreparedDomain E :=
-  ⟨sign, head, lower, upper, squarefree, endpoints, last, produced⟩
-
-/-- The restoring constructor retains every literal prepared-domain field. -/
-theorem PreparedDomain.ofChecked_data [Neg E] [Inv E] (sign : E → Int) (head : DensePoly E)
-    (lower upper : Endpoint E) (squarefree : SignedRemainderChain E)
-    (endpoints : TarskiCertificate.checkEndpoints (EndpointSigns.ofSign sign)
-      head lower upper = true)
-    (last : SignedRemainderChain.lastIsConstant squarefree = true)
-    (produced : squarefree = SignedRemainderChain.build sign (normalize sign) head 1) :
-    let domain := ofChecked sign head lower upper squarefree endpoints last produced
-    (domain.sign, domain.head, domain.lower, domain.upper, domain.squarefree) =
-      (sign, head, lower, upper, squarefree) := by
-  unfold ofChecked
-  rfl
-
-/-- Restoration retains the sign operation used by the original endpoint guards. -/
-@[simp] theorem PreparedDomain.ofChecked_sign [Neg E] [Inv E] (sign : E → Int) (head : DensePoly E)
-    (lower upper : Endpoint E) (squarefree : SignedRemainderChain E)
-    (endpoints : TarskiCertificate.checkEndpoints (EndpointSigns.ofSign sign)
-      head lower upper = true)
-    (last : SignedRemainderChain.lastIsConstant squarefree = true)
-    (produced : squarefree = SignedRemainderChain.build sign (normalize sign) head 1) :
-    (ofChecked sign head lower upper squarefree endpoints last produced).sign = sign := by
-  unfold ofChecked
-  rfl
-
-/-- Restoration retains the literal head whose producer equation was supplied. -/
-@[simp] theorem PreparedDomain.ofChecked_head [Neg E] [Inv E] (sign : E → Int) (head : DensePoly E)
-    (lower upper : Endpoint E) (squarefree : SignedRemainderChain E)
-    (endpoints : TarskiCertificate.checkEndpoints (EndpointSigns.ofSign sign)
-      head lower upper = true)
-    (last : SignedRemainderChain.lastIsConstant squarefree = true)
-    (produced : squarefree = SignedRemainderChain.build sign (normalize sign) head 1) :
-    (ofChecked sign head lower upper squarefree endpoints last produced).head = head := by
-  unfold ofChecked
-  rfl
-
-/-- Restoration retains the excluded lower endpoint bound by its guard proof. -/
-@[simp] theorem PreparedDomain.ofChecked_lower [Neg E] [Inv E] (sign : E → Int) (head : DensePoly E)
-    (lower upper : Endpoint E) (squarefree : SignedRemainderChain E)
-    (endpoints : TarskiCertificate.checkEndpoints (EndpointSigns.ofSign sign)
-      head lower upper = true)
-    (last : SignedRemainderChain.lastIsConstant squarefree = true)
-    (produced : squarefree = SignedRemainderChain.build sign (normalize sign) head 1) :
-    (ofChecked sign head lower upper squarefree endpoints last produced).lower = lower := by
-  unfold ofChecked
-  rfl
-
-/-- Restoration retains the excluded upper endpoint bound by its guard proof. -/
-@[simp] theorem PreparedDomain.ofChecked_upper [Neg E] [Inv E] (sign : E → Int) (head : DensePoly E)
-    (lower upper : Endpoint E) (squarefree : SignedRemainderChain E)
-    (endpoints : TarskiCertificate.checkEndpoints (EndpointSigns.ofSign sign)
-      head lower upper = true)
-    (last : SignedRemainderChain.lastIsConstant squarefree = true)
-    (produced : squarefree = SignedRemainderChain.build sign (normalize sign) head 1) :
-    (ofChecked sign head lower upper squarefree endpoints last produced).upper = upper := by
-  unfold ofChecked
-  rfl
-
-/-- Restoration retains the supplied chain, including its exact producer binding. -/
-@[simp] theorem PreparedDomain.ofChecked_squarefree [Neg E] [Inv E] (sign : E → Int) (head : DensePoly E)
-    (lower upper : Endpoint E) (squarefree : SignedRemainderChain E)
-    (endpoints : TarskiCertificate.checkEndpoints (EndpointSigns.ofSign sign)
-      head lower upper = true)
-    (last : SignedRemainderChain.lastIsConstant squarefree = true)
-    (produced : squarefree = SignedRemainderChain.build sign (normalize sign) head 1) :
-    (ofChecked sign head lower upper squarefree endpoints last produced).squarefree = squarefree := by
-  unfold ofChecked
-  rfl
-
-/-- Reassembling an existing prepared domain retains the complete value. -/
-theorem PreparedDomain.ofChecked_eq [Neg E] [Inv E] (domain : PreparedDomain E) :
-    ofChecked domain.sign domain.head domain.lower domain.upper domain.squarefree
-      domain.endpoints_valid domain.last_constant domain.produced = domain := by
-  unfold ofChecked
-  cases domain
-  rfl
 
 /-- Reuse the same validated head and squarefree chain with new endpoints.
 Only the endpoint guards are recomputed; old endpoint evidence is not reused. -/
@@ -180,18 +100,18 @@ def prepare [Neg E] [Inv E] (sign : E → Int) (p : DensePoly E) (a b : Endpoint
     else none
   else none
 
-/-- Exact canonical chain evidence restores the same value as preparation,
+/-- Exact canonical chain evidence assembles the same value as preparation,
 without executing preparation when assembling the retained data. -/
-theorem prepare_ofChecked [Neg E] [Inv E] (sign : E → Int) (head : DensePoly E)
+theorem prepare_mk [Neg E] [Inv E] (sign : E → Int) (head : DensePoly E)
     (lower upper : Endpoint E) (squarefree : SignedRemainderChain E)
     (endpoints : TarskiCertificate.checkEndpoints (EndpointSigns.ofSign sign)
       head lower upper = true)
     (last : SignedRemainderChain.lastIsConstant squarefree = true)
     (produced : squarefree = SignedRemainderChain.build sign (normalize sign) head 1) :
     prepare sign head lower upper =
-      some (PreparedDomain.ofChecked sign head lower upper squarefree endpoints last produced) := by
+      some ⟨sign, head, lower, upper, squarefree, endpoints, last, produced⟩ := by
   subst squarefree
-  unfold prepare PreparedDomain.ofChecked
+  unfold prepare
   simp only [endpoints, last, ↓reduceDIte]
 
 /-- Retargeting has the same whole result as fresh preparation, but does not
@@ -216,16 +136,33 @@ theorem prepare_eq_some [Neg E] [Inv E] (sign : E → Int) (p : DensePoly E)
     · simp at h
   · simp at h
 
+/-- The query chain of a validated domain. Query one reuses the retained
+squarefree chain, which is the same producer chain. -/
+@[expose] def PreparedDomain.chain [Neg E] [Inv E] (domain : PreparedDomain E)
+    (f : DensePoly E) : SignedRemainderChain E :=
+  if f = 1 then domain.squarefree
+  else SignedRemainderChain.build domain.sign (normalize domain.sign) domain.head f
+
+/-- The query chain is the producer chain for every query polynomial. -/
+theorem PreparedDomain.chain_eq [Neg E] [Inv E] (domain : PreparedDomain E) (f : DensePoly E) :
+    domain.chain f = SignedRemainderChain.build domain.sign (normalize domain.sign) domain.head f := by
+  unfold PreparedDomain.chain
+  split
+  · rename_i h
+    rw [h]
+    exact domain.produced
+  · rfl
+
 /-- Query a validated domain without repeating its squarefreeness computation. -/
 @[expose] def queryPrepared [Neg E] [Inv E] (domain : PreparedDomain E) (f : DensePoly E) : Int :=
   (TarskiCertificate.fromChains domain.sign (EndpointSigns.ofSign domain.sign) () domain.head f domain.lower domain.upper
-    domain.squarefree (SignedRemainderChain.build domain.sign (normalize domain.sign) domain.head f)).value
+    domain.squarefree (domain.chain f)).value
 
 /-- Produce a literal query certificate with the caller's full context binding. -/
 @[expose] def certifyPrepared [Neg E] [Inv E] {Ctx : Type v} (context : Ctx)
     (domain : PreparedDomain E) (f : DensePoly E) : TarskiCertificate E E Ctx :=
   TarskiCertificate.fromChains domain.sign (EndpointSigns.ofSign domain.sign) context domain.head f domain.lower domain.upper
-    domain.squarefree (SignedRemainderChain.build domain.sign (normalize domain.sign) domain.head f)
+    domain.squarefree (domain.chain f)
 
 /-- A query-one certificate with fresh literal context and endpoint bindings,
 using the existing squarefree chain rather than building it a second time. -/
@@ -244,13 +181,13 @@ do not clamp an unexpected negative result. -/
 /-- Chain reuse preserves the ordinary prepared query-one result. -/
 theorem countPrepared_eq [Neg E] [Inv E] (domain : PreparedDomain E) :
     countPrepared domain = queryPrepared domain 1 := by
-  simp only [countPrepared, certifyCountPrepared, queryPrepared, ← domain.produced]
+  simp only [countPrepared, certifyCountPrepared, queryPrepared, PreparedDomain.chain, ↓reduceIte]
 
 /-- Chain reuse preserves the full literal query-one certificate. -/
 theorem certifyCountPrepared_eq [Neg E] [Inv E] {Ctx : Type v} (context : Ctx)
     (domain : PreparedDomain E) :
     certifyCountPrepared context domain = certifyPrepared context domain 1 := by
-  simp only [certifyCountPrepared, certifyPrepared, ← domain.produced]
+  simp only [certifyCountPrepared, certifyPrepared, PreparedDomain.chain, ↓reduceIte]
 
 /-- The literal context does not affect a prepared certificate's query value. -/
 theorem certifyPrepared_value [Neg E] [Inv E] {Ctx : Type v} (context : Ctx)
@@ -262,12 +199,14 @@ records mathematical domain failure; signs and arithmetic are total. -/
 @[expose] def query [Neg E] [Inv E] (sign : E → Int) (p f : DensePoly E) (a b : Endpoint E) : Option Int :=
   TarskiCertificate.query sign (EndpointSigns.ofSign sign) (normalize sign) p f a b
 
-/-- Count distinct roots on the same domain as a query. The companion
-theorems `query_nonneg` and `rootCount_query` prove that the conversion
-preserves every lawful query-one answer exactly. -/
+/-- Count distinct roots on the same domain as a query. Preparation's
+squarefree chain is the query-one chain, so it is built once. `rootCount_eq_query`
+identifies the result with the query-one answer; the companion theorems
+`query_nonneg` and `rootCount_query` prove that the conversion preserves every
+lawful query-one answer exactly. -/
 @[expose] def rootCount [Neg E] [Inv E] (sign : E → Int) (p : DensePoly E)
     (a b : Endpoint E) : Option Nat :=
-  (query sign p 1 a b).map Int.toNat
+  (prepare sign p a b).map fun domain => (countPrepared domain).toNat
 
 /-- Produce a certificate with exact literal context and input bindings. -/
 @[expose] def certify [Neg E] [Inv E] {Ctx : Type v} (sign : E → Int) (context : Ctx)
@@ -289,7 +228,7 @@ theorem query_prepared [Neg E] [Inv E] (domain : PreparedDomain E) (f : DensePol
     query domain.sign domain.head f domain.lower domain.upper = some (queryPrepared domain f) := by
   simp only [query, TarskiCertificate.query, TarskiCertificate.certify, domain.endpoints_valid, Bool.not_true,
     Bool.false_eq_true, ↓reduceIte, ← domain.produced, domain.last_constant, Option.map_some,
-    queryPrepared]
+    queryPrepared, PreparedDomain.chain_eq]
 
 /-- Prepared certification preserves the exact context and input bindings of
 ordinary certification. No semantic equality substitutes for those bindings. -/
@@ -298,10 +237,11 @@ theorem certify_prepared [Neg E] [Inv E] {Ctx : Type v} (context : Ctx)
     certify domain.sign context domain.head f domain.lower domain.upper =
       some (certifyPrepared context domain f) := by
   simp only [certify, TarskiCertificate.certify, domain.endpoints_valid, Bool.not_true,
-    Bool.false_eq_true, ↓reduceIte, ← domain.produced, domain.last_constant, certifyPrepared]
+    Bool.false_eq_true, ↓reduceIte, ← domain.produced, domain.last_constant, certifyPrepared,
+    PreparedDomain.chain_eq]
 
 /-- Preparation and querying have the same domain, independent of the query
-polynomial. Preparation's private constructor is never needed by a consumer. -/
+polynomial. -/
 theorem prepare_isSome [Neg E] [Inv E] (sign : E → Int) (p f : DensePoly E) (a b : Endpoint E) :
     (prepare sign p a b).isSome = (query sign p f a b).isSome := by
   simp only [prepare, query, TarskiCertificate.query, TarskiCertificate.certify, Option.isSome_map]
@@ -313,6 +253,23 @@ theorem prepare_isSome [Neg E] [Inv E] (sign : E → Int) (p f : DensePoly E) (a
   · rename_i hg
     have hg' := Bool.eq_false_iff.mpr hg
     simp only [hg', Bool.not_false, ↓reduceIte, Option.isSome_none]
+
+/-- Counting through preparation has the same whole result as converting the
+ordinary query of one. -/
+theorem rootCount_eq_query [Neg E] [Inv E] (sign : E → Int) (p : DensePoly E)
+    (a b : Endpoint E) :
+    rootCount sign p a b = (query sign p 1 a b).map Int.toNat := by
+  unfold rootCount
+  cases h : prepare sign p a b with
+  | none =>
+    have hq := prepare_isSome sign p 1 a b
+    rw [h, Option.isSome_none] at hq
+    cases hquery : query sign p 1 a b with
+    | none => rfl
+    | some _ => simp [hquery] at hq
+  | some domain =>
+    obtain ⟨rfl, rfl, rfl, rfl⟩ := prepare_eq_some sign p a b domain h
+    simp only [query_prepared, Option.map_some, countPrepared_eq]
 
 /-- Check a field query certificate through the shared finite checker. -/
 @[expose] def check {Ctx : Type v} [DecidableEq Ctx] (sign : E → Int) (context : Ctx)
@@ -334,6 +291,38 @@ theorem checkCached_eq {Ctx : Type v} [DecidableEq Ctx] (sign : E → Int) (cont
     (cert : TarskiCertificate E E Ctx) :
     checkCached sign context p f a b value cache cert = check sign context p f a b value cert :=
   TarskiCertificate.checkCached_eq sign (EndpointSigns.ofSign sign) context p f a b value cache cert
+
+/-- The signed root sum over a nonzero head with ordered, root-free finite
+endpoints. The head need not be squarefree. -/
+@[expose] def queryRootSum [Neg E] [Inv E] (sign : E → Int) (p f : DensePoly E)
+    (a b : Endpoint E) : Option Int :=
+  TarskiCertificate.queryRootSum sign (EndpointSigns.ofSign sign) (normalize sign) p f a b
+
+/-- Produce a root-sum certificate. Its squarefree chain is the placeholder
+`SignedRemainderChain.empty`, which `checkRootSum` ignores and `check` rejects. -/
+@[expose] def certifyRootSum [Neg E] [Inv E] {Ctx : Type v} (sign : E → Int) (context : Ctx)
+    (p f : DensePoly E) (a b : Endpoint E) : Option (TarskiCertificate E E Ctx) :=
+  TarskiCertificate.certifyRootSum sign (EndpointSigns.ofSign sign) (normalize sign) context p f a b
+
+/-- Check a root-sum certificate without reading its squarefree chain. -/
+@[expose] def checkRootSum {Ctx : Type v} [DecidableEq Ctx] (sign : E → Int) (context : Ctx)
+    (p f : DensePoly E) (a b : Endpoint E) (value : Int) (cert : TarskiCertificate E E Ctx) : Bool :=
+  TarskiCertificate.checkRootSum sign (EndpointSigns.ofSign sign) context p f a b value cert
+
+/-- Root-sum certification with any literal context has the root-sum query's value. -/
+theorem certifyRootSum_value [Neg E] [Inv E] {Ctx : Type v} (sign : E → Int) (context : Ctx)
+    (p f : DensePoly E) (a b : Endpoint E) :
+    (certifyRootSum sign context p f a b).map TarskiCertificate.value = queryRootSum sign p f a b := by
+  simp only [certifyRootSum, queryRootSum, TarskiCertificate.queryRootSum, TarskiCertificate.certifyRootSum]
+  split <;> rfl
+
+/-- Complete replay is root-sum replay plus the squarefree witness. -/
+theorem check_eq_checkRootSum {Ctx : Type v} [DecidableEq Ctx] (sign : E → Int) (context : Ctx)
+    (p f : DensePoly E) (a b : Endpoint E) (value : Int) (cert : TarskiCertificate E E Ctx) :
+    check sign context p f a b value cert =
+      (checkRootSum sign context p f a b value cert &&
+        TarskiCertificate.checkSquarefree sign p cert.squarefree) :=
+  TarskiCertificate.check_eq_checkRootSum sign (EndpointSigns.ofSign sign) context p f a b value cert
 
 /-- Accepted replay retains every literal binding, independently of semantic
 coefficient interpretation or producer provenance. -/

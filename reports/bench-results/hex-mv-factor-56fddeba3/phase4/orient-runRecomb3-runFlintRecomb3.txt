@@ -1,0 +1,30 @@
+env: lean=4.37.0, os=linux, arch=x86_64, commit=56fddeb, 2026-12-18T03:26:22Z, host=dev-desktop
+Hex.MvFactorBench.runRecomb3    [fixed] repeats=5
+  repeat 0  83.172 ms  (×2^2, total 332.690 ms)
+  repeat 1  82.500 ms  (×2^2, total 330.002 ms)
+  repeat 2  83.654 ms  (×2^2, total 334.616 ms)
+  repeat 3  81.585 ms  (×2^2, total 326.340 ms)
+  repeat 4  83.194 ms  (×2^2, total 332.778 ms)
+  median: 83.172 ms    min: 81.585 ms    max: 83.654 ms
+  hash: all repeats agree
+  observed hash: 0x1677e07b2e46c668
+  expected hash: matches
+  peak RSS: 77_396 kB..78_220 kB (across 5 ok repeat(s))
+
+Hex.MvFactorBench.runFlintRecomb3    [fixed] repeats=5
+  repeat 0  332.508 µs  (×2^10, total 340.489 ms)
+  repeat 1  335.904 µs  (×2^10, total 343.966 ms)
+  repeat 2  334.251 µs  (×2^10, total 342.273 ms)
+  repeat 3  336.306 µs  (×2^10, total 344.378 ms)
+  repeat 4  332.786 µs  (×2^10, total 340.774 ms)
+  median: 334.251 µs    min: 332.508 µs    max: 336.306 µs
+  hash: all repeats agree
+  observed hash: 0x1677e07b2e46c668
+  expected hash: matches
+  peak RSS: 77_280 kB..77_968 kB (across 5 ok repeat(s))
+
+relative median (baseline = Hex.MvFactorBench.runRecomb3, the first CLI argument):
+  Hex.MvFactorBench.runRecomb3: 1.000× (83.172 ms)
+  Hex.MvFactorBench.runFlintRecomb3: 0.004× (334.251 µs)
+agreement: all functions agree on output
+exported to orient-runRecomb3-runFlintRecomb3.json

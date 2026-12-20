@@ -34,13 +34,21 @@ mutual
   inductive Coprime (R : Type u) [Lean.Grind.CommRing R] (E : Leaves.{v}) :
       (n : Nat) → (cmp : Mono n → Mono n → Ordering) →
       [Std.TransCmp cmp] → [Std.LawfulEqCmp cmp] → Type (max u v)
+    /-- One of the two polynomials is a unit. -/
     | unit {n cmp} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] : Coprime R E n cmp
+    /-- A scalar Bézout identity `u * f + v * h = 1` between two constants. -/
     | base {cmp} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
         (u v : R) : Coprime R E 0 cmp
+    /-- A polynomial Bézout identity `u * f + v * h = 1`. -/
     | bezout {n cmp} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
         (u v : MvPoly n R cmp) : Coprime R E n cmp
+    /-- Optional leaf evidence, checked by the leaf checker of the replay. -/
     | leaf {n cmp} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
         (data : E n cmp) : Coprime R E n cmp
+    /-- Images at the point `a` of the variables other than `x_i`, reduced through `φ` modulo the
+    prime `P`, that keep the degrees of the two polynomials in `x_i` and satisfy
+    `α * F + β * H = 1`, together with content certificates in `x_i` for both polynomials and
+    coprimality evidence `rest` for the two contents. -/
     | split {n cmp} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
         (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering)
         [IsMonomialOrder cmp'] (P : ZMod64.Prime)
@@ -49,11 +57,24 @@ mutual
         (α β : @FpPoly P.m P.bounds)
         (left right : Content R E n cmp') (rest : Coprime R E n cmp') :
         Coprime R E (n + 1) cmp
+    /-- A Bézout identity `u * f + v * h = r` with `r` a nonzero polynomial in the variables
+    other than `x_i`, together with content certificates in `x_i` for both polynomials and
+    coprimality evidence `rest` for the two contents. -/
     | splitBezout {n cmp} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
         (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering)
         [IsMonomialOrder cmp'] (u v : MvPoly (n + 1) R cmp)
         (r : MvPoly n R cmp')
         (left right : Content R E n cmp') (rest : Coprime R E n cmp') :
+        Coprime R E (n + 1) cmp
+    /-- One probe per variable at the prime `P`, either absent (one polynomial is a nonzero
+    constant in that variable) or a point at which both images keep their degree and have a
+    nonzero constant gcd, together with weights `u`, `v` on coefficients whose weighted sum over
+    the two polynomials is `1`. -/
+    | probes {n cmp} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
+        (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+        (P : ZMod64.Prime) (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
+        (points : List (Option (Fin n → @ZMod64 P.m P.bounds)))
+        (u v : List (Mono (n + 1) × R)) :
         Coprime R E (n + 1) cmp
   /-- A gcd, exact cofactors, and their coprimality evidence. -/
   inductive Gcd (R : Type u) [Lean.Grind.CommRing R] (E : Leaves.{v}) :
@@ -89,23 +110,36 @@ abbrev IntCoprimeCert (n : Nat) (cmp : Mono n → Mono n → Ordering)
 operations or embeddings are certificate data. -/
 structure RatLiftCert (n : Nat) (cmp : Mono n → Mono n → Ordering)
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] where
+  /-- The nonzero rational scalar with `f = scaleL * left`. -/
   scaleL : Rat
+  /-- The nonzero rational scalar with `h = scaleR * right`. -/
   scaleR : Rat
+  /-- The primitive integer model of the left input. -/
   left : MvPoly n Int cmp
+  /-- The primitive integer model of the right input. -/
   right : MvPoly n Int cmp
+  /-- Integer coprimality evidence for `left` and `right`. -/
   cert : IntCoprimeCert n cmp
 
 /-- Identification of a coefficient ring with the canonical rational ring.
 The laws refer to the same ring parameter as the surrounding certificate;
 this representation witness supplies no replacement arithmetic for replay. -/
 structure RatModel (R : Type u) [Lean.Grind.CommRing R] where
+  /-- The identification of coefficients with rationals. -/
   toRat : R → Rat
+  /-- The inverse identification of rationals with coefficients. -/
   fromRat : Rat → R
+  /-- `fromRat` is a left inverse of `toRat`. -/
   left_inv : ∀ x, fromRat (toRat x) = x
+  /-- `fromRat` is a right inverse of `toRat`. -/
   right_inv : ∀ x, toRat (fromRat x) = x
+  /-- `toRat` preserves `0`. -/
   map_zero : toRat 0 = 0
+  /-- `toRat` preserves `1`. -/
   map_one : toRat 1 = 1
+  /-- `toRat` preserves addition. -/
   map_add : ∀ x y, toRat (x + y) = toRat x + toRat y
+  /-- `toRat` preserves multiplication. -/
   map_mul : ∀ x y, toRat (x * y) = toRat x * toRat y
 
 /-- A rational representation reflects equality. -/
@@ -143,7 +177,9 @@ def RatModel.rat : RatModel Rat where
 structure RatLeaf (R : Type u) [Lean.Grind.CommRing R]
     (n : Nat) (cmp : Mono n → Mono n → Ordering)
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] where
+  /-- The identification of the coefficient ring with `Rat`. -/
   model : RatModel R
+  /-- The rational scaling and integer-model coprimality evidence. -/
   data : RatLiftCert n cmp
 
 /-- Public coprimality evidence with canonical rational lift leaves. -/
@@ -187,10 +223,12 @@ variable {n : Nat} {R : Type u} [Lean.Grind.CommRing R] {E : Cert.Leaves.{v}}
   {cmp : Mono n → Mono n → Ordering}
   [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
 
+/-- The gcd certificates of a step list, as an ordinary list. -/
 @[reducible] def toList : Cert.Steps R E n cmp → List (Cert.Gcd R E n cmp)
   | .nil => []
   | .cons head tail => head :: toList tail
 
+/-- Packs an ordinary list of gcd certificates into a step list. -/
 @[reducible] def ofList : List (Cert.Gcd R E n cmp) → Cert.Steps R E n cmp
   | [] => .nil
   | head :: tail => .cons head (ofList tail)
@@ -203,15 +241,19 @@ variable {n : Nat} {R : Type u} [Lean.Grind.CommRing R] {E : Cert.Leaves.{v}}
   {cmp : Mono n → Mono n → Ordering}
   [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
 
+/-- The claimed gcd. -/
 @[reducible] def gcd : Cert.Gcd R E n cmp → MvPoly n R cmp
   | .mk gcd _ _ _ => gcd
 
+/-- The proposed cofactor of the left input; replay checks `gcd * cofL = f`. -/
 @[reducible] def cofL : Cert.Gcd R E n cmp → MvPoly n R cmp
   | .mk _ cofL _ _ => cofL
 
+/-- The proposed cofactor of the right input; replay checks `gcd * cofR = h`. -/
 @[reducible] def cofR : Cert.Gcd R E n cmp → MvPoly n R cmp
   | .mk _ _ cofR _ => cofR
 
+/-- Coprimality evidence for the two cofactors. -/
 @[reducible] def coprime : Cert.Gcd R E n cmp → Cert.Coprime R E n cmp
   | .mk _ _ _ coprime => coprime
 
@@ -223,9 +265,11 @@ variable {n : Nat} {R : Type u} [Lean.Grind.CommRing R] {E : Cert.Leaves.{v}}
   {cmp : Mono n → Mono n → Ordering}
   [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
 
+/-- The claimed content, a gcd of all the listed polynomials. -/
 @[reducible] def value : Cert.Content R E n cmp → MvPoly n R cmp
   | .mk value _ => value
 
+/-- The gcd certificates of the content fold, one per listed polynomial. -/
 @[reducible] def steps : Cert.Content R E n cmp → List (Cert.Gcd R E n cmp)
   | .mk _ steps => steps.toList
 
@@ -235,12 +279,14 @@ implementation detail of Lean's mutual-inductive positivity checker. -/
     Cert.Content R E n cmp :=
   .mk value (Cert.Steps.ofList steps)
 
-@[simp] theorem value_ofSteps (value : MvPoly n R cmp)
+/-- `ofSteps` stores the given value. -/
+theorem value_ofSteps (value : MvPoly n R cmp)
     (steps : List (Cert.Gcd R E n cmp)) :
     (ofSteps value steps).value = value := by
   rfl
 
-@[simp] theorem steps_ofSteps (value : MvPoly n R cmp)
+/-- `ofSteps` stores the given list of steps. -/
+theorem steps_ofSteps (value : MvPoly n R cmp)
     (steps : List (Cert.Gcd R E n cmp)) :
     (ofSteps value steps).steps = steps := by
   induction steps with
@@ -255,8 +301,10 @@ export Cert.Steps (nil cons)
 
 variable {n : Nat} {R : Type u} [Lean.Grind.CommRing R]
   {cmp : Mono n → Mono n → Ordering} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
+/-- The gcd certificates of a step list, as an ordinary list. -/
 @[reducible] def toList (steps : GcdCerts n R cmp) : List (GcdCert n R cmp) :=
   Cert.Steps.toList steps
+/-- Packs an ordinary list of gcd certificates into a step list. -/
 @[reducible] def ofList (steps : List (GcdCert n R cmp)) : GcdCerts n R cmp :=
   Cert.Steps.ofList steps
 end GcdCerts
@@ -264,9 +312,13 @@ end GcdCerts
 namespace GcdCert
 variable {n : Nat} {R : Type u} [Lean.Grind.CommRing R]
   {cmp : Mono n → Mono n → Ordering} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
+/-- The claimed gcd. -/
 @[reducible] def gcd (cert : GcdCert n R cmp) : MvPoly n R cmp := Cert.Gcd.gcd cert
+/-- The proposed cofactor of the left input; replay checks `gcd * cofL = f`. -/
 @[reducible] def cofL (cert : GcdCert n R cmp) : MvPoly n R cmp := Cert.Gcd.cofL cert
+/-- The proposed cofactor of the right input; replay checks `gcd * cofR = h`. -/
 @[reducible] def cofR (cert : GcdCert n R cmp) : MvPoly n R cmp := Cert.Gcd.cofR cert
+/-- Coprimality evidence for the two cofactors. -/
 @[reducible] def coprime (cert : GcdCert n R cmp) : CoprimeCert n R cmp :=
   Cert.Gcd.coprime cert
 end GcdCert
@@ -276,16 +328,20 @@ export Cert.Content (mk)
 
 variable {n : Nat} {R : Type u} [Lean.Grind.CommRing R]
   {cmp : Mono n → Mono n → Ordering} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
+/-- The claimed content, a gcd of all the listed polynomials. -/
 @[reducible] def value (cert : ContentCert n R cmp) : MvPoly n R cmp :=
   Cert.Content.value cert
+/-- The gcd certificates of the content fold, one per listed polynomial. -/
 @[reducible] def steps (cert : ContentCert n R cmp) : List (GcdCert n R cmp) :=
   Cert.Content.steps cert
 /-- Build a coefficient-content certificate from a list of gcd steps. -/
 @[reducible] def ofSteps (value : MvPoly n R cmp) (steps : List (GcdCert n R cmp)) :
     ContentCert n R cmp := Cert.Content.ofSteps value steps
-@[simp] theorem value_ofSteps (value : MvPoly n R cmp) (steps : List (GcdCert n R cmp)) :
+/-- `ofSteps` stores the given value. -/
+theorem value_ofSteps (value : MvPoly n R cmp) (steps : List (GcdCert n R cmp)) :
     (ofSteps value steps).value = value := Cert.Content.value_ofSteps value steps
-@[simp] theorem steps_ofSteps (value : MvPoly n R cmp) (steps : List (GcdCert n R cmp)) :
+/-- `ofSteps` stores the given list of steps. -/
+theorem steps_ofSteps (value : MvPoly n R cmp) (steps : List (GcdCert n R cmp)) :
     (ofSteps value steps).steps = steps := Cert.Content.steps_ofSteps value steps
 end ContentCert
 
@@ -295,6 +351,8 @@ variable {R : Type u} [Lean.Grind.CommRing R] {E : Leaves.{v}}
 
 /-- Extraction of ordinary evidence at one arity. -/
 structure StripOps (R : Type u) [Lean.Grind.CommRing R] (E : Leaves.{v}) (n : Nat) where
+  /-- Removes optional leaves from coprimality evidence at this arity, failing if a leaf occurs at
+  any depth. -/
   coprime : {cmp : Mono n → Mono n → Ordering} →
     [Std.TransCmp cmp] → [Std.LawfulEqCmp cmp] →
     Coprime R E n cmp → Option (Coprime R NoLeaves n cmp)
@@ -333,7 +391,8 @@ def stripOps : (n : Nat) → StripOps R E n
                 (← stripContentWith lower.coprime right) (← lower.coprime rest)
           | splitBezout i cmp' u v r left right rest => exact do
               return .splitBezout i cmp' u v r (← stripContentWith lower.coprime left)
-                (← stripContentWith lower.coprime right) (← lower.coprime rest) }
+                (← stripContentWith lower.coprime right) (← lower.coprime rest)
+          | probes cmp' P φ ps u v => exact some (.probes cmp' P φ ps u v) }
 
 /-- Remove optional leaves before using an integer certificate in rational replay. -/
 def stripCoprime? {n : Nat} {cmp : Mono n → Mono n → Ordering}

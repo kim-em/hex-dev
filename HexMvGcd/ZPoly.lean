@@ -18,12 +18,15 @@ Lawful gcd operations for the integer-polynomial kernel.
 
 namespace Hex
 
+/-- `GcdOps` on `ZPoly`: `ZPoly.gcd`, exact division by `ZPoly.divExact?` (zero when it
+fails), the units `±1`, and the sign that makes the leading coefficient positive. -/
 instance instGcdOpsZPoly : GcdOps ZPoly where
   gcd := ZPoly.gcd
   exactDiv f g := (ZPoly.divExact? f g).getD 0
   isUnit f := decide (f.size = 1 ∧ (f.coeff 0 = 1 ∨ f.coeff 0 = -1))
   normUnit f := if f = 0 ∨ 0 < f.leadingCoeff then 1 else -1
 
+/-- An integer polynomial of size one is the constant given by its coefficient at degree `0`. -/
 private theorem eqC_of_size_one {f : ZPoly} (hsize : f.size = 1) :
     f = DensePoly.C (f.coeff 0) := by
   apply DensePoly.ext_coeff
@@ -35,6 +38,7 @@ private theorem eqC_of_size_one {f : ZPoly} (hsize : f.size = 1) :
       rw [DensePoly.coeff_eq_zero_of_size_le f (by omega)]
       rfl
 
+/-- The units of `ZPoly` are `±1`: `f g = 1` forces `f` to be the constant `1` or `-1`. -/
 private theorem unit_of_mul_eq_one {f g : ZPoly} (hfg : f * g = 1) :
     f.size = 1 ∧ (f.coeff 0 = 1 ∨ f.coeff 0 = -1) := by
   have hf : f ≠ 0 := by
@@ -71,6 +75,7 @@ private theorem unit_of_mul_eq_one {f g : ZPoly} (hfg : f * g = 1) :
     have hnegOne := Int.eq_one_of_mul_eq_one_right hnegNonneg hnegMul
     omega
 
+/-- `ZPoly.gcd` returns a normalized gcd. -/
 private theorem normalized_gcd (f h : ZPoly) :
     ZPoly.NormalizedGcd (ZPoly.gcd f h) = true := by
   rw [ZPoly.gcd_eq_cert]
@@ -79,6 +84,7 @@ private theorem normalized_gcd (f h : ZPoly) :
   simp only [Bool.and_eq_true] at hc
   exact hc.1.1.2
 
+/-- The `GcdOps` normalization of an integer polynomial is `ZPoly.normalizePrimitiveSign`. -/
 private theorem normalize_eq_sign (f : ZPoly) :
     normalize f = ZPoly.normalizePrimitiveSign f := by
   unfold normalize ZPoly.normalizePrimitiveSign
@@ -97,6 +103,7 @@ private theorem normalize_eq_sign (f : ZPoly) :
       rw [DensePoly.mul_comm_poly]
       exact ZPoly.C_mul_eq_scale (-1) f
 
+/-- Sign normalization of integer polynomials is multiplicative. -/
 private theorem normalize_mul_sign (f h : ZPoly) :
     ZPoly.normalizePrimitiveSign (f * h) =
       ZPoly.normalizePrimitiveSign f * ZPoly.normalizePrimitiveSign h := by
@@ -157,6 +164,9 @@ private theorem normalize_mul_sign (f h : ZPoly) :
           rw [ite_eq_right (by omega), ite_eq_right hfNeg,
             ite_eq_right hhNeg]
 
+/-- The `GcdOps` operations on `ZPoly` satisfy the gcd-domain laws, so integer univariate
+polynomials can serve as coefficients for the multivariate gcd algorithms and their certificate
+checkers. -/
 instance instLawfulGcdOpsZPoly : LawfulGcdOps ZPoly := by
   refine {
     dvd_iff := ?_

@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 module
 
-import HexRCF.RealCoefficients
+import HexRealCoefficients.Basic
 
 open Hex
 

@@ -103,6 +103,45 @@ theorem reject_order : replay.check sign 7 p (.finite 1) (.finite 2)
 
 theorem reject_row : Samples.Row.eval formula [1] = none := by decide +kernel
 
+/-! Two more formulas over the same ordered queries reuse the accepted replay
+and its count-one row `[1, -1]`. -/
+
+/-- `1 ≤ x < 2` written with the guard conjunction's atom polynomials. -/
+private def closedOpen : QF 2 := .and (.atom ⟨MvPoly.X 1 - MvPoly.X 0, .ge⟩)
+  (.atom ⟨MvPoly.X 1 - 2, .lt⟩)
+
+/-- `¬ (1 < x) ∨ ¬ (2 < x)`, a disjunction over the same atom polynomials whose
+first branch is false and second branch true on the row `[1, -1]`. -/
+private def disjunction : QF 2 := .or (.not (.atom ⟨MvPoly.X 1 - MvPoly.X 0, .gt⟩))
+  (.not (.atom ⟨MvPoly.X 1 - 2, .gt⟩))
+
+theorem closedOpen_checked : replay.check sign 7 p (.finite 1) (.finite 2)
+    (queries values closedOpen) = true := by
+  have same : closedOpen.polys = formula.polys := rfl
+  simpa only [queries, RepresentationSpecialize.prepare, same] using checked
+
+theorem disjunction_checked : replay.check sign 7 p (.finite 1) (.finite 2)
+    (queries values disjunction) = true := by
+  have same : disjunction.polys = formula.polys := rfl
+  simpa only [queries, RepresentationSpecialize.prepare, same] using checked
+
+theorem closedOpen_source : ∃ x : ℝ, closedOpen.toProp
+    (append (fun i => (Rat.castHom ℝ) (values i)) x) :=
+  exists_real (Rat.castHom ℝ) Rat.cast_strictMono 7 values closedOpen p
+    (.finite 1) (.finite 2) replay closedOpen_checked [1, -1]
+    (by simp only [replay, Replay.table, node]; decide +kernel) (by decide +kernel)
+
+theorem disjunction_source : ∃ x : ℝ, disjunction.toProp
+    (append (fun i => (Rat.castHom ℝ) (values i)) x) :=
+  exists_real (Rat.castHom ℝ) Rat.cast_strictMono 7 values disjunction p
+    (.finite 1) (.finite 2) replay disjunction_checked [1, -1]
+    (by simp only [replay, Replay.table, node]; decide +kernel) (by decide +kernel)
+
+/-- The negated disjunction keeps the accepted queries but its row is false, so
+the truth premise of `exists_real` fails. -/
+theorem disjunction_refused : Samples.Row.eval disjunction.not [1, -1] = some false := by
+  decide +kernel
+
 end Hex.RCF.RealizationTests
 
 /-- info: 'Hex.RCF.RealizationTests.source' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -120,7 +159,7 @@ Unlisted foreign helpers are rejected even when they hide a producer outside
 its usual namespace. Constructors, projections and proofs are handled separately. -/
 private meta def dataPrimitives : Array Lean.Name := #[
     ``Field.toGrindField, ``Rat.instField,
-    ``instDecidableEqRat, ``Hex.RationalFn.instZero,
+    ``instDecidableEqRat, ``instOrdInt, ``Int.instLEInt, ``Hex.RationalFn.instZero,
     ``Hex.RationalFn.instDecidableEq, ``instOfNatNat,
     ``instHSub, ``Hex.DensePoly.instSub,
     ``Hex.RationalFn.instSub, ``Hex.DensePoly.ofList,
@@ -202,7 +241,7 @@ run_meta do
       ``Hex.RCF.RealizationTests.formula, ``Hex.RCF.RealizationTests.sign] do
     seen ← auditData dataModule seen name
   for (name, markers) in #[(``Hex.RCF.RealCoefficients.Realization.exists_real,
-      #[``Hex.RealClosure.Specialize.realizeBelow,
+      #[``Hex.RealClosure.Specialize.exists_near,
         ``Hex.RCF.RealCoefficients.Samples.Row.eval_true]),
       (``Hex.RealClosure.Specialize.realizeBelow,
         #[``Hex.RealClosure.Specialize.realizeReplay])] do

@@ -43,11 +43,12 @@ import argparse
 import hashlib
 import json
 import platform
-import socket
 import statistics
 import subprocess
 import sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench import neutral  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 CORPUS = ROOT / "bench" / "corpus" / "hexbz-factor-corpus.jsonl"
@@ -225,7 +226,7 @@ def main(argv: list[str]) -> int:
         "env": {
             "git_commit": git("rev-parse", "HEAD"),
             "git_dirty": source_dirty(),
-            "hostname": socket.gethostname(),
+            "hostname": neutral.host(),
             "arch": platform.machine(),
             "corpus_sha256": hashlib.sha256(CORPUS.read_bytes()).hexdigest(),
             "service_sha256": hashlib.sha256(SERVICE.read_bytes()).hexdigest(),

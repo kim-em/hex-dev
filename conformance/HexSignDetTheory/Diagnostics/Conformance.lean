@@ -96,11 +96,11 @@ theorem constant_query (d : Sturm.PreparedDomain Rat)
         (nodeReduction false d (QueryReduction.operands [] (nodePreparation false d [] none)) []))).value = 0 := by
   simp only [nodePreparation, nodeReduction, useReduction, Bool.false_and, Bool.false_eq_true,
     ↓reduceIte, QueryReduction.operands, queryPoly, moment]
-  rw [Sturm.certifyPrepared, d.produced, hs, hp, hl, hu]
+  rw [Sturm.certifyPrepared, Sturm.PreparedDomain.chain_eq, d.produced, hs, hp, hl, hu]
   decide +kernel
 
 /-- No observations on a constant head satisfy the actual query premise for
-an empty-query leaf. Prepared objects retain their ordinary private constructor. -/
+an empty-query leaf. -/
 theorem empty_model (d : Sturm.PreparedDomain Rat)
     (hs : d.sign = Sturm.orderSign) (hp : d.head = 1)
     (hl : d.lower = .negInf) (hu : d.upper = .posInf) :
@@ -226,7 +226,7 @@ example : tensor (Matrix.identity 2) (Matrix.identity 0) = Matrix.identity 0 := 
 /-- info: 'Hex.SignDet.System.retained_rank' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms System.retained_rank
-/-- info: 'Hex.SignDet.QueryReduction.slice_checks' depends on axioms: [propext] -/
+/-- info: 'Hex.SignDet.QueryReduction.slice_checks' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms QueryReduction.slice_checks
 /-- info: 'Hex.SignDet.Node.check_sign' depends on axioms: [propext, Classical.choice, Quot.sound] -/

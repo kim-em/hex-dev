@@ -1,0 +1,6 @@
+{
+  "path": "HexPolyZ/IntegerPolynomial.lean",
+  "baseline_blob": "2f34d09d6fd4da7332731f5b224b78d514b0d53e",
+  "current_blob": "a9cd8076987f00d4ab1ab76a0081c6ae7ff2341f",
+  "reason": "Adds `primitiveSquareFreeDecompositionM` and `squareFreeCoreM`, monadic twins of `primitiveSquareFreeDecomposition` and `squareFreeCore` that run a caller's tick in the rational gcd and division, and their `_id` lemmas; the pure definitions are byte-identical, their generated C is unchanged, and nothing in the factor service calls the twins, so the measured code is unchanged."
+}

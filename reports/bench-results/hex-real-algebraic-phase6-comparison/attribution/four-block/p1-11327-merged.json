@@ -1,0 +1,92 @@
+{
+ "declared": 10,
+ "missing": [],
+ "undeclared": [],
+ "duplicated": [],
+ "counts": {
+  "pass": 6,
+  "inconclusive": 3,
+  "incomplete": 0,
+  "invalid": 0,
+  "regression": 1
+ },
+ "not_pass": [
+  {
+   "name": "Hex.RealAlgebraicBench.runApprox",
+   "verdict": "regression",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.1985,
+      1.1226,
+      1.1759,
+      1.1435
+     ],
+     "median_ratio": 1.1597,
+     "verdict": "regression"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicBench.runCloseCompare",
+   "verdict": "inconclusive",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.2,
+      1.0026,
+      1.1873,
+      1.0836
+     ],
+     "median_ratio": 1.1354,
+     "verdict": "inconclusive"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicScaling.runCompare256",
+   "verdict": "inconclusive",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.1364,
+      1.0954,
+      1.1172,
+      1.0537
+     ],
+     "median_ratio": 1.1063,
+     "verdict": "inconclusive"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicScaling.runFloor256",
+   "verdict": "inconclusive",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.2418,
+      0.8712,
+      1.2393,
+      0.9836
+     ],
+     "median_ratio": 1.1115,
+     "verdict": "inconclusive"
+    }
+   ]
+  }
+ ],
+ "hash_differences": []
+}

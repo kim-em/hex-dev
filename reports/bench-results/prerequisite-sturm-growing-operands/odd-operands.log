@@ -100,4 +100,4 @@ Hex.SturmFrontendBench.runFractionalBits    expected complexity: bits ^ 2    [wa
     16_384  4/4       2.294 ms    2.291 ms    2.302 ms  0.493%
     32_768  4/4       5.987 ms    5.982 ms    5.992 ms  0.167%
 
-exported to /home/kim/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-sturm-growing-operands/odd-operands.json
+exported to ~/worktrees/hex-dev/hex-dev-issue-10577/reports/bench-results/prerequisite-sturm-growing-operands/odd-operands.json

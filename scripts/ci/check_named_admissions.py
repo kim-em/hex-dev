@@ -13,8 +13,16 @@ import re
 
 ROOT = Path(__file__).resolve().parents[2]
 BRIDGE = Path("HexRealRootsTheory/TarskiSoundness.lean")
+# A keyword followed by one of these characters is part of a longer Lean
+# identifier (`stop'`, `admit?`, `axiom₁`), which Lean lexes as that identifier,
+# never as the keyword. This is a subset of Lean's identifier characters, so
+# the check errs towards reporting.
+CONTINUES = r"(?![A-Za-z0-9_'!?₀-₉])"
 ADMISSION = re.compile(
-    r"\b[A-Za-z_]*[sS]orry[A-Za-z_]*\b|\b(?:admit|admitGoal|axiom|native_decide|ofReduceBool)\b|^\s*(?:(?:private|protected|noncomputable|unsafe)\s+)*constant\b(?!\s*:)|(?<!\.)\bstop\b(?!\s*:=)",
+    r"\b[A-Za-z_]*[sS]orry[A-Za-z_]*\b"
+    rf"|\b(?:admit|admitGoal|axiom|native_decide|ofReduceBool){CONTINUES}"
+    r"|^\s*(?:(?:private|protected|noncomputable|unsafe)\s+)*constant\b(?=\s+(?:[A-Za-z_]|[^\x00-\x7f]))"
+    rf"|(?<!\.)\bstop{CONTINUES}(?!\s*:=)",
     re.MULTILINE,
 )
 IMPORT = re.compile(r"\bimport\s+(?:all\s+)?(\S+)")
@@ -139,7 +147,7 @@ def interpolation_end(source: str, quote: int) -> int:
 def module_file(module: str) -> Path | None:
     relative = Path(*module.split(".")).with_suffix(".lean")
     for base in (ROOT, ROOT / "adapters", ROOT / "conformance", ROOT / "bench",
-                 ROOT / "experiments", ROOT / "examples"):
+                 ROOT / "examples"):
         candidate = base / relative
         if candidate.is_file():
             return candidate
@@ -182,77 +190,31 @@ def find_admissions(source: str) -> list[re.Match[str]]:
     )]
 
 
-def guard_roots() -> list[str]:
-    directory = ROOT / "experiments" / "KernelReplay"
-    roots = []
-    for path in sorted(directory.rglob("*.lean")):
-        relative = path.relative_to(directory)
-        if not relative.parts[0].startswith("Guard"):
-            continue
-        module = "KernelReplay." + ".".join(relative.with_suffix("").parts)
-        if module_file(module) != path:
-            raise ValueError(f"guard replay module {module} is shadowed by another source file")
-        roots.append(module)
-    return roots
-
-
 def check() -> None:
-    if module_file("HexRCF.RealCoefficients") is None:
-        raise ValueError("the optional rcf adapter module is missing")
+    if module_file("HexRealCoefficients.Basic") is None:
+        raise ValueError("the closed-coefficient module HexRealCoefficients.Basic is missing")
     roots = ["HexRealClosureTheory.FiniteData", "HexRealClosureTheory.FiniteSupport", "HexRealClosureTheory.FiniteBatch", "HexRealClosureTheory.NativeBatch",
              "HexRealClosureTheory.FiniteOperands", "HexRealClosureTheory.FiniteLift",
              "HexRealClosureTheory.FiniteScalars", "HexRealClosureTheory.FiniteBase",
              "HexRealClosureTheory.FiniteDependencies", "HexRealClosureTheory.FiniteConditions",
-             "HexRealClosureTheory.FiniteReconstruction", "KernelReplay.FiniteReconstruction",
-             "KernelReplay.FiniteThomWitness", "KernelReplay.FiniteThomJoint",
-             "HexRealClosureTheory.FiniteChain", "KernelReplay.FiniteChain",
-             "HexRealClosureTheory.NativePackets", "KernelReplay.NativePackets",
-             "HexRealClosureTheory.NativeModels", "KernelReplay.NativeModels",
+             "HexRealClosureTheory.FiniteReconstruction",
+             "HexRealClosureTheory.FiniteChain",
+             "HexRealClosureTheory.NativePackets",
+             "HexRealClosureTheory.NativeModels",
              "HexRealClosureTheory.SignReplay", "HexRealClosure.RecordOperations",
-             "HexRealClosureTheory.NativeReplay", "KernelReplay.NativeReplay",
+             "HexRealClosureTheory.NativeReplay",
              "HexRealClosure.RecordQueries", "HexRealClosure.InversePackets", "HexRealClosureTheory.NativeValues",
              "HexRealClosureTheory.NativeRecords", "HexRealClosureTheory.NativeFactory",
-             "KernelReplay.NativeValues", "KernelReplay.NativeFactory",
              "HexRealClosure.ChildPackets", "HexRealClosureTheory.NativeCodecs",
-             "KernelReplay.NativeChildren",
              "HexRealClosure.RecordReaders", "HexRealClosure.QueryOperations",
-             "HexRealClosureTheory.NativeReaders", "KernelReplay.NativeReaders",
+             "HexRealClosureTheory.NativeReaders",
              "HexRealClosureTheory.NativeAssembly", "HexRealClosureTheory.NativeAssemblyModels",
-             "KernelReplay.NativeAssembly", "KernelReplay.NativeAssemblyModels",
-             "KernelReplay.NativeAssemblyStaged", "KernelReplay.NativeAssemblyUse",
-             "KernelReplay.FrameEncode",
-             "KernelReplay.FrameData",
-             "KernelReplay.FrameDataProbe",
-             "KernelReplay.FrameSource",
-             "KernelReplay.NativeAssemblyNestedData",
-             "KernelReplay.FrameNested",
-             "KernelReplay.FrameJoint",
-             "KernelReplay.FrameFrontier",
-             "KernelReplay.FrameOwners",
-             "KernelReplay.FrameOperand",
-             "KernelReplay.FrameStorage",
-             "KernelReplay.FramePublic",
-             "KernelReplay.GuardDependencyControls",
-             "KernelReplay.GuardJointPublicAudit",
-             "KernelReplay.DecisionTrace",
-             "KernelReplay.CoefficientSuffix",
-             "KernelReplay.CoefficientMembers",
-             "KernelReplay.FiniteDependencies",
-             "KernelReplay.CoefficientLookup",
-             "KernelReplay.PackingLookup",
-             "KernelReplay.LookupReplay",
-             "KernelReplay.ProofAudit",
-             "KernelReplay.AxiomClosure", "KernelReplay.AxiomClosureNative", "KernelReplay.AxiomClosureTest",
-             "KernelReplay.AxiomClosureImports", "KernelReplay.SupportAudit",
-             "KernelReplay.ProviderHistoryAudit", "KernelReplay.RationalCodecAudit",
-             "KernelReplay.FiniteRange",
-             "KernelReplay.FiniteChecks",
-             "KernelReplay.CoefficientMembers", "KernelReplay.CoefficientEntry",
-             "KernelReplay.FiniteBase", "KernelReplay.BaseLookup", "KernelReplay.FiniteLift", "KernelReplay.FiniteOperands",
-             "KernelReplay.FiniteSupport", "KernelReplay.FiniteData", "KernelReplay.FiniteWitness", "KernelReplay.FiniteJoint",
+             "KernelReplay.DecisionTrace", "KernelReplay.AxiomClosure",
+             "KernelReplay.FiniteData", "KernelReplay.FiniteWitness", "KernelReplay.FiniteJoint",
              "RealClosureConsumer.Query", "RealClosureConsumer.Sign",
              "RealClosureConsumer.Ordered", "RealClosureConsumer.Tower",
-             "HexRCF.RealCoefficients", "HexRCF.SignDetFieldProofs",
+             "HexRealCoefficients", "HexRealTactic",
+             "HexRealCoefficients.Basic", "HexRCF.SignDetFieldProofs",
              "HexRCF.PublicGraphCodec", "HexSignDet.PublicCodec",
              "HexSignDet.FieldChecks", "HexSignDetTheory", "HexRealClosure.BaseTests",
              "HexRealClosure.BaseJsonTests",
@@ -398,12 +360,14 @@ def check() -> None:
              "HexRCF.AlgebraicCellsStress"] + [
         ".".join(path.relative_to(ROOT / "adapters").with_suffix("").parts)
         for path in sorted((ROOT / "adapters").rglob("*.lean"))] + [
+        ".".join(path.relative_to(ROOT).with_suffix("").parts)
+        for library in ("HexRealClosureTheory", "HexRealCoefficients")
+        for path in sorted((ROOT / library).rglob("*.lean"))] + [
         ".".join(path.relative_to(ROOT / "conformance").with_suffix("").parts)
-        for library in ("HexRCF/NestedTransport", "HexRCF/FiniteMatrix", "HexRCF/CellReplay", "HexSignDetTheory", "HexRealClosureTheory")
+        for library in ("HexRCF/NestedTransport", "HexRCF/FiniteMatrix", "HexRCF/CellReplay", "HexSignDetTheory", "HexRealClosureTheory", "KernelReplay")
         for path in sorted((ROOT / "conformance" / library).rglob("*.lean"))] + [
         ".".join(path.relative_to(ROOT / "bench").with_suffix("").parts)
         for path in sorted((ROOT / "bench" / "HexSignDetTheory" / "ProofProbe").rglob("*.lean"))]
-    roots += guard_roots()
     # Named roots remain mandatory; the glob also audits unnamed conformance
     # modules, including their own declarations and imported dependencies.
     roots = list(dict.fromkeys(roots))
@@ -411,7 +375,7 @@ def check() -> None:
         module = ".".join(path.relative_to(ROOT / "adapters").with_suffix("").parts)
         if module_file(module) != path:
             raise ValueError(f"adapter module {module} is shadowed by another source file")
-    for library in ("HexRCF/NestedTransport", "HexRCF/FiniteMatrix", "HexRCF/CellReplay", "HexSignDetTheory", "HexRealClosureTheory"):
+    for library in ("HexRCF/NestedTransport", "HexRCF/FiniteMatrix", "HexRCF/CellReplay", "HexSignDetTheory", "HexRealClosureTheory", "KernelReplay"):
         for path in sorted((ROOT / "conformance" / library).rglob("*.lean")):
             module = ".".join(path.relative_to(ROOT / "conformance").with_suffix("").parts)
             if module_file(module) != path:

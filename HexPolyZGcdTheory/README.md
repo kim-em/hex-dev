@@ -5,19 +5,16 @@ library for Lean 4. The aim is fast executable code, fully verified, built
 with spec-driven development.
 
 `hex-poly-z-gcd-theory` transports the verified gcd API from
-[`hex-poly-z-gcd`](https://github.com/leanprover/hex-poly-z-gcd) to Mathlib's
+[`hex-poly-z-gcd`](https://github.com/kim-em/hex-dev/tree/main/HexPolyZGcd) to Mathlib's
 `Polynomial ℤ`. It depends on `hex-poly-z-gcd`, `hex-poly-z-theory`, and
 `hex-poly-theory`; executable computation remains in the Mathlib-free
 package.
 
 # Quickstart
 
-```toml
-[[require]]
-name = "hex-poly-z-gcd-theory"
-git = "https://github.com/leanprover/hex-poly-z-gcd-theory.git"
-rev = "main"
-```
+`hex-poly-z-gcd-theory` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexPolyZGcdTheory`.
 
 ```lean
 import HexPolyZGcdTheory
@@ -53,6 +50,6 @@ theorem divExact?_eq_dvd (f g : ZPoly) :
 # Contributing
 
 Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
-monorepo, not in this published mirror. Contributions are welcome as pull
-requests to the `SPEC/` directory: describe the behaviour you want and leave
-the implementation to the maintainer.
+monorepo. Contributions are welcome as pull requests to the `SPEC/` directory:
+describe the behaviour you want and leave the implementation to the
+maintainer.

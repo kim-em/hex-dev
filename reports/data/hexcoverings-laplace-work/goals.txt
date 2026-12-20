@@ -1,0 +1,4 @@
+∀ c : ℝ, ((∀ x y : ℝ, 16 * (x - c) ^ 2 + 64 * y ^ 2 ≤ 1 → x ^ 2 + y ^ 2 ≤ 1) ↔ 16 * c ^ 2 ≤ 9) ::: intro c; cad (operator := .collins)
+∀ c : ℝ, ((∀ x y : ℝ, 16 * (x - c) ^ 2 + 64 * y ^ 2 ≤ 1 → x ^ 2 + y ^ 2 ≤ 1) ↔ 16 * c ^ 2 ≤ 9) ::: intro c; cad
+∀ d : ℝ, ((∃ c : ℝ, ∀ b a : ℝ, (a = d ∧ b = c) ∨ (a = c ∧ b = 1) → a ^ 2 = b) ↔ (d = 1 ∨ d = -1)) ::: intro d; cad (operator := .collins)
+∀ d : ℝ, ((∃ c : ℝ, ∀ b a : ℝ, (a = d ∧ b = c) ∨ (a = c ∧ b = 1) → a ^ 2 = b) ↔ (d = 1 ∨ d = -1)) ::: intro d; cad

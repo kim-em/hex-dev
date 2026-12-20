@@ -1,0 +1,108 @@
+{"arm":"normalize","input":"(x^2+1)^1000","kind":"compare","ms":122.933965,"order":"AB","terms":1000,"trial":1}
+{"arm":"normalizeM","input":"(x^2+1)^1000","kind":"compare","ms":127.021833,"order":"AB","terms":1000,"trial":1}
+{"arm":"normalizeM","input":"(x^2+1)^1000","kind":"compare","ms":129.825265,"order":"BA","terms":1000,"trial":2}
+{"arm":"normalize","input":"(x^2+1)^1000","kind":"compare","ms":124.811513,"order":"BA","terms":1000,"trial":2}
+{"arm":"normalize","input":"(x^2+1)^1000","kind":"compare","ms":124.778504,"order":"AB","terms":1000,"trial":3}
+{"arm":"normalizeM","input":"(x^2+1)^1000","kind":"compare","ms":127.023353,"order":"AB","terms":1000,"trial":3}
+{"arm":"normalizeM","input":"(x^2+1)^1000","kind":"compare","ms":127.387185,"order":"BA","terms":1000,"trial":4}
+{"arm":"normalize","input":"(x^2+1)^1000","kind":"compare","ms":124.475142,"order":"BA","terms":1000,"trial":4}
+{"arm":"normalize","input":"(x^2+1)^1000","kind":"compare","ms":124.330624,"order":"AB","terms":1000,"trial":5}
+{"arm":"normalizeM","input":"(x^2+1)^1000","kind":"compare","ms":126.124073,"order":"AB","terms":1000,"trial":5}
+{"arm":"normalizeM","input":"(x^2+1)^1000","kind":"compare","ms":149.866037,"order":"BA","terms":1000,"trial":6}
+{"arm":"normalize","input":"(x^2+1)^1000","kind":"compare","ms":122.981252,"order":"BA","terms":1000,"trial":6}
+{"arm":"normalize","input":"(x^2+1)^3000","kind":"compare","ms":1478.86421,"order":"AB","terms":3000,"trial":1}
+{"arm":"normalizeM","input":"(x^2+1)^3000","kind":"compare","ms":1466.412067,"order":"AB","terms":3000,"trial":1}
+{"arm":"normalizeM","input":"(x^2+1)^3000","kind":"compare","ms":1468.447037,"order":"BA","terms":3000,"trial":2}
+{"arm":"normalize","input":"(x^2+1)^3000","kind":"compare","ms":1448.212187,"order":"BA","terms":3000,"trial":2}
+{"arm":"normalize","input":"(x^2+1)^3000","kind":"compare","ms":1455.744457,"order":"AB","terms":3000,"trial":3}
+{"arm":"normalizeM","input":"(x^2+1)^3000","kind":"compare","ms":1485.186668,"order":"AB","terms":3000,"trial":3}
+{"arm":"normalizeM","input":"(x^2+1)^3000","kind":"compare","ms":1479.132556,"order":"BA","terms":3000,"trial":4}
+{"arm":"normalize","input":"(x^2+1)^3000","kind":"compare","ms":1462.258206,"order":"BA","terms":3000,"trial":4}
+{"arm":"normalize","input":"(x^2+1)^3000","kind":"compare","ms":1483.277727,"order":"AB","terms":3000,"trial":5}
+{"arm":"normalizeM","input":"(x^2+1)^3000","kind":"compare","ms":1504.128879,"order":"AB","terms":3000,"trial":5}
+{"arm":"normalizeM","input":"(x^2+1)^3000","kind":"compare","ms":1476.986875,"order":"BA","terms":3000,"trial":6}
+{"arm":"normalize","input":"(x^2+1)^3000","kind":"compare","ms":1466.288536,"order":"BA","terms":3000,"trial":6}
+{"arm":"normalize","input":"(2x+3)^1500","kind":"compare","ms":518.071255,"order":"AB","terms":1500,"trial":1}
+{"arm":"normalizeM","input":"(2x+3)^1500","kind":"compare","ms":533.424853,"order":"AB","terms":1500,"trial":1}
+{"arm":"normalizeM","input":"(2x+3)^1500","kind":"compare","ms":527.151466,"order":"BA","terms":1500,"trial":2}
+{"arm":"normalize","input":"(2x+3)^1500","kind":"compare","ms":518.327374,"order":"BA","terms":1500,"trial":2}
+{"arm":"normalize","input":"(2x+3)^1500","kind":"compare","ms":518.141074,"order":"AB","terms":1500,"trial":3}
+{"arm":"normalizeM","input":"(2x+3)^1500","kind":"compare","ms":530.273536,"order":"AB","terms":1500,"trial":3}
+{"arm":"normalizeM","input":"(2x+3)^1500","kind":"compare","ms":530.840494,"order":"BA","terms":1500,"trial":4}
+{"arm":"normalize","input":"(2x+3)^1500","kind":"compare","ms":520.623626,"order":"BA","terms":1500,"trial":4}
+{"arm":"normalize","input":"(2x+3)^1500","kind":"compare","ms":520.533004,"order":"AB","terms":1500,"trial":5}
+{"arm":"normalizeM","input":"(2x+3)^1500","kind":"compare","ms":528.825314,"order":"AB","terms":1500,"trial":5}
+{"arm":"normalizeM","input":"(2x+3)^1500","kind":"compare","ms":533.668646,"order":"BA","terms":1500,"trial":6}
+{"arm":"normalize","input":"(2x+3)^1500","kind":"compare","ms":522.703563,"order":"BA","terms":1500,"trial":6}
+{"arm":"normalize","input":"(x+y+1)^200","kind":"compare","ms":897.658743,"order":"AB","terms":20300,"trial":1}
+{"arm":"normalizeM","input":"(x+y+1)^200","kind":"compare","ms":907.85598,"order":"AB","terms":20300,"trial":1}
+{"arm":"normalizeM","input":"(x+y+1)^200","kind":"compare","ms":916.756032,"order":"BA","terms":20300,"trial":2}
+{"arm":"normalize","input":"(x+y+1)^200","kind":"compare","ms":913.330459,"order":"BA","terms":20300,"trial":2}
+{"arm":"normalize","input":"(x+y+1)^200","kind":"compare","ms":906.721043,"order":"AB","terms":20300,"trial":3}
+{"arm":"normalizeM","input":"(x+y+1)^200","kind":"compare","ms":959.650509,"order":"AB","terms":20300,"trial":3}
+{"arm":"normalizeM","input":"(x+y+1)^200","kind":"compare","ms":962.588822,"order":"BA","terms":20300,"trial":4}
+{"arm":"normalize","input":"(x+y+1)^200","kind":"compare","ms":965.643869,"order":"BA","terms":20300,"trial":4}
+{"arm":"normalize","input":"(x+y+1)^200","kind":"compare","ms":908.211153,"order":"AB","terms":20300,"trial":5}
+{"arm":"normalizeM","input":"(x+y+1)^200","kind":"compare","ms":913.09103,"order":"AB","terms":20300,"trial":5}
+{"arm":"normalizeM","input":"(x+y+1)^200","kind":"compare","ms":963.829736,"order":"BA","terms":20300,"trial":6}
+{"arm":"normalize","input":"(x+y+1)^200","kind":"compare","ms":912.279362,"order":"BA","terms":20300,"trial":6}
+{"arm":"normalize","input":"(x+y+z+w+1)^30","kind":"compare","ms":472.007708,"order":"AB","terms":46375,"trial":1}
+{"arm":"normalizeM","input":"(x+y+z+w+1)^30","kind":"compare","ms":555.975878,"order":"AB","terms":46375,"trial":1}
+{"arm":"normalizeM","input":"(x+y+z+w+1)^30","kind":"compare","ms":521.742148,"order":"BA","terms":46375,"trial":2}
+{"arm":"normalize","input":"(x+y+z+w+1)^30","kind":"compare","ms":510.583618,"order":"BA","terms":46375,"trial":2}
+{"arm":"normalize","input":"(x+y+z+w+1)^30","kind":"compare","ms":517.767178,"order":"AB","terms":46375,"trial":3}
+{"arm":"normalizeM","input":"(x+y+z+w+1)^30","kind":"compare","ms":469.824226,"order":"AB","terms":46375,"trial":3}
+{"arm":"normalizeM","input":"(x+y+z+w+1)^30","kind":"compare","ms":489.38799,"order":"BA","terms":46375,"trial":4}
+{"arm":"normalize","input":"(x+y+z+w+1)^30","kind":"compare","ms":474.334777,"order":"BA","terms":46375,"trial":4}
+{"arm":"normalize","input":"(x+y+z+w+1)^30","kind":"compare","ms":474.978867,"order":"AB","terms":46375,"trial":5}
+{"arm":"normalizeM","input":"(x+y+z+w+1)^30","kind":"compare","ms":548.977289,"order":"AB","terms":46375,"trial":5}
+{"arm":"normalizeM","input":"(x+y+z+w+1)^30","kind":"compare","ms":493.126076,"order":"BA","terms":46375,"trial":6}
+{"arm":"normalize","input":"(x+y+z+w+1)^30","kind":"compare","ms":513.463588,"order":"BA","terms":46375,"trial":6}
+{"arm":"normalize","input":"(x_1+1)...(x_12+1)","kind":"compare","ms":334.257165,"order":"AB","terms":4095,"trial":1}
+{"arm":"normalizeM","input":"(x_1+1)...(x_12+1)","kind":"compare","ms":344.277277,"order":"AB","terms":4095,"trial":1}
+{"arm":"normalizeM","input":"(x_1+1)...(x_12+1)","kind":"compare","ms":335.064864,"order":"BA","terms":4095,"trial":2}
+{"arm":"normalize","input":"(x_1+1)...(x_12+1)","kind":"compare","ms":333.153025,"order":"BA","terms":4095,"trial":2}
+{"arm":"normalize","input":"(x_1+1)...(x_12+1)","kind":"compare","ms":336.051976,"order":"AB","terms":4095,"trial":3}
+{"arm":"normalizeM","input":"(x_1+1)...(x_12+1)","kind":"compare","ms":338.832493,"order":"AB","terms":4095,"trial":3}
+{"arm":"normalizeM","input":"(x_1+1)...(x_12+1)","kind":"compare","ms":341.929746,"order":"BA","terms":4095,"trial":4}
+{"arm":"normalize","input":"(x_1+1)...(x_12+1)","kind":"compare","ms":336.394316,"order":"BA","terms":4095,"trial":4}
+{"arm":"normalize","input":"(x_1+1)...(x_12+1)","kind":"compare","ms":335.835694,"order":"AB","terms":4095,"trial":5}
+{"arm":"normalizeM","input":"(x_1+1)...(x_12+1)","kind":"compare","ms":335.243296,"order":"AB","terms":4095,"trial":5}
+{"arm":"normalizeM","input":"(x_1+1)...(x_12+1)","kind":"compare","ms":317.866415,"order":"BA","terms":4095,"trial":6}
+{"arm":"normalize","input":"(x_1+1)...(x_12+1)","kind":"compare","ms":314.681264,"order":"BA","terms":4095,"trial":6}
+{"arm":"normalize","input":"x_1+...+x_10000","kind":"compare","ms":2.86782,"order":"AB","terms":10000,"trial":1}
+{"arm":"normalizeM","input":"x_1+...+x_10000","kind":"compare","ms":5.5492,"order":"AB","terms":10000,"trial":1}
+{"arm":"normalizeM","input":"x_1+...+x_10000","kind":"compare","ms":5.456721,"order":"BA","terms":10000,"trial":2}
+{"arm":"normalize","input":"x_1+...+x_10000","kind":"compare","ms":2.46425,"order":"BA","terms":10000,"trial":2}
+{"arm":"normalize","input":"x_1+...+x_10000","kind":"compare","ms":2.4391,"order":"AB","terms":10000,"trial":3}
+{"arm":"normalizeM","input":"x_1+...+x_10000","kind":"compare","ms":5.43063,"order":"AB","terms":10000,"trial":3}
+{"arm":"normalizeM","input":"x_1+...+x_10000","kind":"compare","ms":5.38995,"order":"BA","terms":10000,"trial":4}
+{"arm":"normalize","input":"x_1+...+x_10000","kind":"compare","ms":2.49429,"order":"BA","terms":10000,"trial":4}
+{"arm":"normalize","input":"x_1+...+x_10000","kind":"compare","ms":2.47428,"order":"AB","terms":10000,"trial":5}
+{"arm":"normalizeM","input":"x_1+...+x_10000","kind":"compare","ms":5.387789,"order":"AB","terms":10000,"trial":5}
+{"arm":"normalizeM","input":"x_1+...+x_10000","kind":"compare","ms":5.42861,"order":"BA","terms":10000,"trial":6}
+{"arm":"normalize","input":"x_1+...+x_10000","kind":"compare","ms":2.44561,"order":"BA","terms":10000,"trial":6}
+{"arm":"normalize","input":"(x+y+1)^200 mod 7","kind":"compare","ms":33.072892,"order":"AB","terms":224,"trial":1}
+{"arm":"normalizeM","input":"(x+y+1)^200 mod 7","kind":"compare","ms":32.872059,"order":"AB","terms":224,"trial":1}
+{"arm":"normalizeM","input":"(x+y+1)^200 mod 7","kind":"compare","ms":32.402801,"order":"BA","terms":224,"trial":2}
+{"arm":"normalize","input":"(x+y+1)^200 mod 7","kind":"compare","ms":31.758801,"order":"BA","terms":224,"trial":2}
+{"arm":"normalize","input":"(x+y+1)^200 mod 7","kind":"compare","ms":31.758481,"order":"AB","terms":224,"trial":3}
+{"arm":"normalizeM","input":"(x+y+1)^200 mod 7","kind":"compare","ms":32.573369,"order":"AB","terms":224,"trial":3}
+{"arm":"normalizeM","input":"(x+y+1)^200 mod 7","kind":"compare","ms":32.571432,"order":"BA","terms":224,"trial":4}
+{"arm":"normalize","input":"(x+y+1)^200 mod 7","kind":"compare","ms":31.891759,"order":"BA","terms":224,"trial":4}
+{"arm":"normalize","input":"(x+y+1)^200 mod 7","kind":"compare","ms":32.078892,"order":"AB","terms":224,"trial":5}
+{"arm":"normalizeM","input":"(x+y+1)^200 mod 7","kind":"compare","ms":33.14971,"order":"AB","terms":224,"trial":5}
+{"arm":"normalizeM","input":"(x+y+1)^200 mod 7","kind":"compare","ms":32.57074,"order":"BA","terms":224,"trial":6}
+{"arm":"normalize","input":"(x+y+1)^200 mod 7","kind":"compare","ms":31.607391,"order":"BA","terms":224,"trial":6}
+{"arm":"normalize","input":"(x^2+1)^1000 mod 2^61-1","kind":"compare","ms":235.010614,"order":"AB","terms":1000,"trial":1}
+{"arm":"normalizeM","input":"(x^2+1)^1000 mod 2^61-1","kind":"compare","ms":242.178403,"order":"AB","terms":1000,"trial":1}
+{"arm":"normalizeM","input":"(x^2+1)^1000 mod 2^61-1","kind":"compare","ms":241.811413,"order":"BA","terms":1000,"trial":2}
+{"arm":"normalize","input":"(x^2+1)^1000 mod 2^61-1","kind":"compare","ms":240.129835,"order":"BA","terms":1000,"trial":2}
+{"arm":"normalize","input":"(x^2+1)^1000 mod 2^61-1","kind":"compare","ms":240.715584,"order":"AB","terms":1000,"trial":3}
+{"arm":"normalizeM","input":"(x^2+1)^1000 mod 2^61-1","kind":"compare","ms":244.366972,"order":"AB","terms":1000,"trial":3}
+{"arm":"normalizeM","input":"(x^2+1)^1000 mod 2^61-1","kind":"compare","ms":237.809673,"order":"BA","terms":1000,"trial":4}
+{"arm":"normalize","input":"(x^2+1)^1000 mod 2^61-1","kind":"compare","ms":235.718696,"order":"BA","terms":1000,"trial":4}
+{"arm":"normalize","input":"(x^2+1)^1000 mod 2^61-1","kind":"compare","ms":236.468822,"order":"AB","terms":1000,"trial":5}
+{"arm":"normalizeM","input":"(x^2+1)^1000 mod 2^61-1","kind":"compare","ms":242.331194,"order":"AB","terms":1000,"trial":5}
+{"arm":"normalizeM","input":"(x^2+1)^1000 mod 2^61-1","kind":"compare","ms":242.126894,"order":"BA","terms":1000,"trial":6}
+{"arm":"normalize","input":"(x^2+1)^1000 mod 2^61-1","kind":"compare","ms":240.930083,"order":"BA","terms":1000,"trial":6}

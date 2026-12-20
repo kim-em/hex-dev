@@ -7,7 +7,6 @@ Authors: Kim Morrison
 module
 
 public import HexSmith.Unique
-import Batteries.Data.Vector.Lemmas
 
 public section
 
@@ -404,7 +403,7 @@ private def pivotPrefix (D : RowEchelonData Int n m) (k : Nat) (hk : k ≤ D.ran
     {k : Nat} {hk : k ≤ D.rank} (i : Fin k) :
     (pivotPrefix D k hk).get i =
       D.pivotCols.get ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩ := by
-  simp only [pivotPrefix, Vector.get_ofFn]
+  exact Vector.getElem_ofFn _
 
 @[simp] private theorem pivotPrefix_getElem {D : RowEchelonData Int n m}
     {k : Nat} {hk : k ≤ D.rank} (i : Nat) (hi : i < k) :
