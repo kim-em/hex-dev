@@ -190,6 +190,45 @@ static uint64_t model_work(const struct sig_set *s,uint64_t arity,const uint8_t 
     return work;
 }
 
+/* The masked scan over arbitrary ranges of long member arrays, mostly mask
+   misses with a few hits, false hits and divisors placed anywhere, so the
+   32-member runs, the blocks of eight and the scalar tail all meet hits at
+   every offset: the scalar and vector scans agree with the member-by-member
+   model on the result and the work. */
+static void scan_case(uint64_t arity,size_t n,unsigned w) {
+    int avx=sig_has_avx512();
+    uint8_t *vecs=malloc(n*4*arity+4),*masks=malloc(n*8+8),*q=malloc(8*arity);
+    for(uint64_t i=0;i<arity;++i) sig_write(q+(size_t)w*i,w,2+below(3));
+    uint64_t qm=sig_divmask(arity,q,w);
+    for(size_t k=0;k<n;++k) {
+        uint8_t *v=vecs+4*arity*k;
+        unsigned kind=(unsigned)below(64);
+        for(uint64_t i=0;i<arity;++i)
+            sig_write(v+4*i,4,kind==0?below(3):kind==1?below(6):6+below(4));
+        uint64_t m=sig_divmask(arity,v,4);
+        /* kind 1 may divide or not; its mask is forced to hit either way. */
+        if(kind==1) m&=qm;
+        sig_write(masks+8*k,8,m);
+    }
+    for(unsigned t=0;t<40;++t) {
+        size_t from=below(n+1),to=from+below(n+1-from);
+        uint64_t work=0,hits=0;size_t found=0;
+        for(size_t k=from;k<to;++k) {
+            ++work;
+            uint64_t m=sig_ld64(masks+8*k);
+            if((m&qm)!=m) continue;
+            ++hits;work+=arity;
+            if(sig_divides(arity,vecs+4*arity*k,q,w)) {found=k+1;break;}
+        }
+        (void)hits;
+        uint64_t ws=0,wv=0;
+        size_t fs=sig_scan(masks,vecs,from,to,arity,q,w,qm,&ws,0);
+        size_t fv=sig_scan(masks,vecs,from,to,arity,q,w,qm,&wv,avx);
+        require(fs==found && fv==found && ws==work && wv==work,"ranged scan differs from model");
+    }
+    free(vecs);free(masks);free(q);
+}
+
 static void set_case(uint64_t arity,unsigned count,unsigned bound) {
     int avx=sig_has_avx512();
     struct sig_set s;memset(&s,0,sizeof s);
@@ -452,6 +491,8 @@ int main(void) {
     const uint64_t arities[]={1,2,3,7,8,21,63,64,65,70,200};
     for(unsigned i=0;i<sizeof arities/sizeof *arities;++i)
         for(unsigned t=0;t<8;++t) set_case(arities[i],200,2+(unsigned)below(6));
+    for(unsigned i=0;i<sizeof arities/sizeof *arities;++i)
+        for(unsigned t=0;t<8;++t) scan_case(arities[i],1+(size_t)below(700),t%2?8:4);
     for(unsigned i=0;i<sizeof arities/sizeof *arities;++i)
         for(unsigned t=0;t<8;++t) divisible_case(arities[i],(unsigned)below(120),300);
     printf("signature_selftest: ok (AVX-512 %s, narrow kernels %d, wide kernels %d)\n",
