@@ -566,7 +566,7 @@ later chunk. The payload additionally reserves `44*min(targets,free columns)`
 bytes for the extended heads and `52*min(targets,free columns)` bytes for
 sorting them. To admit a whole degree class,
 delayed frames take up to `2^20` targets, with a `2^48` shape bound and a
-`2^40` charged-work cap.
+`2^48` charged-work cap.
 
 Packed F2 frames with at least 32 nonempty targets, and sparse F2 frames with at
 least four (as msolve's `rows_per_group_gf2`), use the same grouped schedule
@@ -642,7 +642,7 @@ Word scans and gathers decode the same byte layout on every host.
 
 Requested F₂ frames beyond 131072 columns or known reducers use sparse borrowed
 pivot descriptors and UInt64 parity accumulators. Their limits are `2^20`
-columns, reducers and targets, a `2^48` conservative shape bound and `2^40`
+columns, reducers and targets, a `2^48` conservative shape bound and `2^48`
 charged work, so a degree class within those bounds and the parent allowances
 runs natively. Extra payload is `7*columns + 40*min(rows,columns)`, reserved against
 the parent allowance. Duplicate heads decline during installation; validation
