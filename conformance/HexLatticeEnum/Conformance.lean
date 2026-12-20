@@ -6,6 +6,7 @@ Authors: Kim Morrison
 module
 
 public import HexLatticeEnum
+public meta import HexLatticeEnum
 
 public section
 

@@ -10,6 +10,10 @@ public import HexCoveringsTheory
 public import HexCoverings.Literal
 public import HexCoverings.KernelModels
 public import HexCoverings.KernelRefutations
+public meta import HexCoveringsTheory
+public meta import HexCoverings.Literal
+public meta import HexCoverings.KernelModels
+public meta import HexCoverings.KernelRefutations
 
 public section
 

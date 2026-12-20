@@ -3,15 +3,10 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-module
-
-public import HexRealCoefficients.SourceSelection
-public import HexRCF.SourceSelectionCases
-public import HexRCF.SourceSelectionNegative
-public import HexRCF.ProofEvidence
-import all HexRCF.SourceSelectionCases
-
-public section
+import HexRealCoefficients.SourceSelection
+import HexRCF.SourceSelectionCases
+import HexRCF.SourceSelectionNegative
+import HexRCF.ProofEvidence
 namespace Hex.RCF.SourceSelectionConformance
 open Hex Hex.RealClosure Hex.RealFormula Hex.RCF.RealCoefficients
 open scoped Hex

@@ -8,6 +8,9 @@ module
 public import HexRealCoefficients.AlgebraicCells
 public import HexRCF.ProofEvidence
 public import HexRCF.Tactic
+public meta import HexRealCoefficients.AlgebraicCells
+public meta import HexRCF.ProofEvidence
+public meta import HexRCF.Tactic
 
 public section
 open Hex Hex.RealClosure Hex.RealFormula Hex.RCF.RealCoefficients

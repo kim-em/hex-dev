@@ -8,6 +8,8 @@ module
 
 public import HexGroebner
 public import HexGroebner.PairRows
+public meta import HexGroebner
+public meta import HexGroebner.PairRows
 
 public section
 

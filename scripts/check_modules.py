@@ -98,6 +98,9 @@ EXEMPT_FILES = {
     "conformance/HexRCF/QueryRingProofs.lean",
     "conformance/HexRCF/Realization.lean",
     "conformance/HexRCF/RowPacketControls.lean",
+    "conformance/HexRCF/SourceSelectionConformance.lean",
+    "conformance/HexRCF/SourceSelectionKernel.lean",
+    "conformance/HexRCF/SourceSelectionNative.lean",
     # Conformance checks whose `decide` reduces core and library definitions
     # (`Rat` arithmetic, `Std.Legacy.Range.forIn`, matrix products) that this
     # toolchain's modules do not expose.

@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexGroebner.Polynomial
+public meta import HexGroebner.Polynomial
 
 public section
 

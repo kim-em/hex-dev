@@ -8,6 +8,8 @@ module
 
 public import HexGroebner.ColumnMap
 public import HexGroebner.NativeRows
+public meta import HexGroebner.ColumnMap
+public meta import HexGroebner.NativeRows
 
 public section
 
