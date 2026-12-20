@@ -1,8 +1,8 @@
 # Real-closure fixed `compare` groups over canonical semantic results
 
-**Measured.** One lean-bench `compare` run for each of the three SPEC
-comparisons whose agreement was previously checked only by custom paired arms.
-The comparisons are nested clean versus eager storage, trivial-path delegation
+**Measured.** Five lean-bench `compare` runs covering three SPEC comparisons
+whose agreement was otherwise checked only by custom paired arms: two inputs
+each for the first two comparisons and one for the third. The comparisons are nested clean versus eager storage, trivial-path delegation
 against the real-algebraic backend, and midpoint/dyadic versus infinitesimal
 samples. Each arm computes the same mathematical result by its own route and
 returns a hash of a representation-independent encoding of that result, so the
@@ -13,7 +13,7 @@ same drivers are unchanged.
 | --- | --- | --- | --- |
 | Nested clean/eager, depths 1 and 2, four multiplication steps | `bench/HexRealClosure/NestedNormalization.lean` (`hexrealclosure_nested_normalization`), `Measure.Compare.Depth{1,2}` | `clean4`, `eager4` | `Measure.result`: the value's `normal` encoding (every level reduced modulo the monic minimal quadratic of its generator) and its sign |
 | Trivial delegation, `(X² − 2)⁴` and `(X² − 2)(X² − 3)` | `bench/HexRealClosure/TrivialMeasurements.lean` (`hexrealclosure_trivial_bench`), `Compare.{Multiplicity4,Quadratic4}` | `generic`, `canonical` | `canonical`: for each sorted root, its canonical minimal polynomial, its rank among that polynomial's real roots and its multiplicity |
-| Samples at gap 4 | `bench/HexRealClosure/SampleMeasurements.lean` (`hexrealclosure_samples_bench`), `Compare.Gap4` | `midpoint`, `dyadic`, `infinitesimal`, `localSigns` | `condition`: the value's sign and the signs of both original boundary polynomials there |
+| Samples at gap 4 | `bench/HexRealClosure/SampleMeasurements.lean` (`hexrealclosure_samples_bench`), `Compare.Gap4` | `midpoint`, `dyadic`, `infinitesimal`, `localSigns` | `condition`: the value's sign and the signs of both original boundary polynomials at the sample (for `localSigns`, their right-hand signs at the lower boundary) |
 
 The sample methods return different points in different contexts, so they
 share the sign condition, not the point. `localSigns` returns the right-hand
@@ -33,6 +33,10 @@ unhashed encodings of two arms and requires both to be computed:
 - nested clean versus eager at depth 1 with two steps;
 - trivial generic versus canonical on `(X² − 2)²`;
 - samples midpoint versus infinitesimal at gap 0.
+
+The guards check the routes' encodings, not which route each registration
+calls. Each `Compare` registration names its route explicitly in its
+definition.
 
 These are fixed functional registrations without a scaling model. The timings
 in the records are observations of single fixed inputs and include computing
@@ -75,10 +79,10 @@ every arm's `expected_hash_check` is `match`.
 | [trivial-quadratic4](trivial-quadratic4.json) | `0x5cf3efaba2272477` | generic 5.911 ms, canonical 1.951 ms |
 | [samples-gap4](samples-gap4.json) | `0xc3fa72a04dfa2aa0` | midpoint 660.257 µs, dyadic 1.817 ms, infinitesimal 376.619 µs, localSigns 29.419 µs |
 
-[`hash-probe/`](hash-probe/) holds the standard output of the unpinned
-`compare` runs that supplied the pinned hashes. They ran on uncommitted
-sources whose registrations carried a placeholder expected hash, so each
-reports an `expectedHash` failure. Each also reports the common hash above and
-the same agreement line. The two `probe2-*` runs used the final trivial
-encoding. The earlier `probe-t*` runs used an encoding of `all` that has since
-been changed, so their hash differs.
+[`hash-probe/`](hash-probe/) holds the combined standard error and standard
+output of the unpinned `compare` runs that supplied the pinned hashes. They ran
+on uncommitted sources whose registrations carried a placeholder expected hash,
+so each begins with an `expectedHash` failure, and each prints the agreement
+line. The nested, sample and `probe2-*` trivial runs report the common hashes
+above. The `probe-t*` runs used an earlier trivial encoding of `all`, so their
+common hashes differ from the pinned ones.
