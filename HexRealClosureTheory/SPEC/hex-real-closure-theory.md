@@ -2037,8 +2037,8 @@ contract. The `rcf` tactic libraries do not use it: no module of the
 `HexRealTactic`, `HexRCF` or `HexRealCoefficients` libraries imports,
 directly or transitively, `HexRealClosureTheory.KernelReplay`, `FiniteData`, `FiniteDependencies`,
 `SampleExport` or `SampleComplete`, nor the finite real readers of
-`HexRealClosureTheory.NativeRealization` and `FinitePoint`, which only the
-unreleased `HexRealCoefficientsSamples` imports. The partial assembly
+`HexRealClosureTheory.NativeRealization` and `FinitePoint`, which outside this
+companion only the unreleased `HexRealCoefficientsSamples` imports. The partial assembly
 code is imported by the companion umbrella (`HexRealClosureTheory.lean`
 imports `KernelReplay`, `FiniteData` and `FiniteDependencies`) and by
 conformance fixtures such as `conformance/HexRCF/SelectedRoot/PackingReplay.lean`

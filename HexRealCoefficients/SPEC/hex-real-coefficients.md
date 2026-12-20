@@ -10,9 +10,9 @@ HexNumberField, HexOrderedFn and HexRealClosure with their theory companions.
 Imports:
 
 - `import HexRealCoefficients.Basic` adds the three coefficient handlers
-  (`CommonTactic.dispatch`, `Tactic.single`, `Tactic.supplied`), the
-  `rcf_constant` registration interface and the coefficient constructors below
-  to the univariate `rcf`, and nothing else; a caller that registers its own
+  (`CommonTactic.dispatch`, `Tactic.single`, `Tactic.supplied`) with the
+  modules they run, the `rcf_constant` registration interface and the
+  coefficient constructors below to the univariate `rcf`, and nothing else; a caller that registers its own
   `π` imports this.
 - `import HexRealCoefficients` also imports the registration of `π`
   (`HexRealCoefficients.Pi`) and

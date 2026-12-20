@@ -1082,8 +1082,8 @@ array has an empty-array convention for zero and is not the complete API to
 copy. Do not impose generic tower overhead or new imports on that library.
 
 The `rcf` coefficient handlers (`HexRealCoefficients`) build no towers. They
-use the companion's transport and Yun results and nothing else of this
-family; `√2` is decided over a number
+use the companion's transport and Yun results and its decidable equality on
+`Except`, and nothing else of this family; `√2` is decided over a number
 field and `π` through `HexRealCoefficients`' own `rcf_constant` registration
 and certified rational enclosures. The tower consumers, which use the native
 checkers and the companion's finite real readers (`NativeRealization`,
