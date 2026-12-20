@@ -1,8 +1,7 @@
 # Real-closure fixed `compare` groups over canonical semantic results
 
-**Measured.** Five lean-bench `compare` runs covering three SPEC comparisons
-that had no lean-bench `compare` record: two inputs each for the first two
-comparisons and one for the third. The comparisons are nested clean versus eager storage, trivial-path delegation
+**Measured.** Five lean-bench `compare` runs covering three SPEC comparisons:
+two inputs each for the first two comparisons and one for the third. The comparisons are nested clean versus eager storage, trivial-path delegation
 against the real-algebraic backend, and midpoint/dyadic versus infinitesimal
 samples. Each arm computes the same mathematical result by its own route and
 returns a hash of a representation-independent encoding of that result, so the
@@ -45,7 +44,8 @@ timing claims remain with the measurements linked from the
 [Phase 4 report](../../real-closure-phase4.md).
 
 **Source.** Commit `76a75038c6`, a clean working tree (`git_dirty: false` in
-every record).
+every record). The current drivers differ from that source only in one
+docstring of `bench/HexRealClosure/SampleMeasurements.lean`.
 
 **Commands.** From the repository root, after
 `lake build hexrealclosure_nested_normalization hexrealclosure_samples_bench hexrealclosure_trivial_bench`,
@@ -86,6 +86,3 @@ carried a placeholder expected hash. Each begins with an `expectedHash`
 failure and prints the agreement line. The nested, sample and `probe2-*`
 trivial runs report the pinned hashes. The `probe-t*` runs hashed the trivial
 root list without its `Option` wrapper, so their common hashes differ.
-
-The only later change to the drivers is a docstring in
-`bench/HexRealClosure/SampleMeasurements.lean`.
