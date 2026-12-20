@@ -1373,7 +1373,8 @@ private meta partial def formulaStep (x source : Expr) : FormulaM (FormulaResult
       let proof ← mkAppM ``iff_congr #[leftResult.proof, rightResult.proof]
       let formula := Formula.iff leftResult.formula rightResult.formula
       return ({ formula := formula, expr := expr, proof := proof }, leftSize + rightSize + 1)
-  | (``Exists, _) => throwError "rcf: nested quantifiers are unsupported"
+  | (``Exists, _) =>
+      throwError "rcf: the univariate method reads one quantifier at the head; the body has another"
   | _ =>
       match source with
       | .forallE _ domain body _ =>
