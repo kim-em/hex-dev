@@ -764,14 +764,14 @@ static lean_object *support_own(lean_obj_arg bits,int alias) {
     return bits;
 }
 
-/* Native.Support.queuePortable. Validate the entire bounded slice before any
-   writes; retain a borrowed alias while copy-on-write replaces the bitmap. */
-LEAN_EXPORT lean_obj_res lean_hex_groebner_queue_support(uint64_t count,
-        b_lean_obj_arg ids,b_lean_obj_arg start_arg,b_lean_obj_arg terms_arg,
-        lean_obj_arg bits,lean_obj_arg pending) {
+/* Native.Support.queuePortable on owned buffers: 1 with *bits and *pending
+   updated, or 0 with both consumed. Validate the entire bounded slice before
+   any writes; retain a borrowed alias while copy-on-write replaces the bitmap. */
+static inline int queue_core(uint64_t count,b_lean_obj_arg ids,b_lean_obj_arg start_arg,
+        b_lean_obj_arg terms_arg,lean_object **bits_io,lean_object **pending_io) {
+    lean_object *bits=*bits_io,*pending=*pending_io,*alias=NULL;
     size_t start,terms,bytes=lean_sarray_size(ids),bit_bytes=lean_sarray_size(bits);
     const uint8_t *source=lean_sarray_cptr(ids);
-    lean_object *alias=NULL,*pair,*result;
     if(count>UINT64_C(4294967296) || (count+7)/8>bit_bytes || bytes%4 ||
        !lean_is_scalar(start_arg) || !lean_is_scalar(terms_arg)) goto invalid_support;
     start=lean_unbox(start_arg);terms=lean_unbox(terms_arg);
@@ -782,20 +782,63 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_queue_support(uint64_t count,
         if(bits==ids) {alias=bits;lean_inc(alias);}
         bits=support_own(bits,alias!=NULL);
         uint8_t *target=lean_sarray_cptr(bits);
-        for(size_t i=0;i<terms;++i) {
-            uint64_t id=read_le(source+(start+i)*4,4);
-            uint8_t mask=(uint8_t)(1u<<(id%8));
-            if(!(target[id/8]&mask)) {
-                target[id/8]|=mask;
-                pending=lean_array_push(pending,lean_unsigned_to_nat((unsigned)id));
+        if(lean_is_exclusive(pending)) {
+            /* Room for every term once, then unchecked appends of boxed u32 IDs. */
+            size_t size=lean_array_size(pending);
+            while(lean_array_capacity(pending)-size<terms) pending=lean_copy_expand_array(pending,1);
+            lean_object **out=lean_array_cptr(pending);
+            for(size_t i=0;i<terms;++i) {
+                uint64_t id=read_le(source+(start+i)*4,4);
+                uint8_t mask=(uint8_t)(1u<<(id%8));
+                if(!(target[id/8]&mask)) {
+                    target[id/8]|=mask;
+                    out[size++]=lean_unsigned_to_nat((unsigned)id);
+                }
+            }
+            lean_to_array(pending)->m_size=size;
+        } else {
+            for(size_t i=0;i<terms;++i) {
+                uint64_t id=read_le(source+(start+i)*4,4);
+                uint8_t mask=(uint8_t)(1u<<(id%8));
+                if(!(target[id/8]&mask)) {
+                    target[id/8]|=mask;
+                    pending=lean_array_push(pending,lean_unsigned_to_nat((unsigned)id));
+                }
             }
         }
     }
     if(alias) lean_dec(alias);
+    *bits_io=bits;*pending_io=pending;return 1;
+invalid_support:
+    lean_dec(bits);lean_dec(pending);return 0;
+}
+
+/* Native.Support.queuePortable. */
+LEAN_EXPORT lean_obj_res lean_hex_groebner_queue_support(uint64_t count,
+        b_lean_obj_arg ids,b_lean_obj_arg start_arg,b_lean_obj_arg terms_arg,
+        lean_obj_arg bits,lean_obj_arg pending) {
+    lean_object *pair,*result;
+    if(!queue_core(count,ids,start_arg,terms_arg,&bits,&pending)) return lean_box(0);
     pair=lean_alloc_ctor(0,2,0);lean_ctor_set(pair,0,bits);lean_ctor_set(pair,1,pending);
     result=lean_alloc_ctor(1,1,0);lean_ctor_set(result,0,pair);return result;
-invalid_support:
-    lean_dec(bits);lean_dec(pending);return lean_box(0);
+}
+
+/* SupportWorkspace.queuePortable: the scratch's two buffers are queued from
+   offset 0 and written back into the scratch itself when it is exclusive. */
+__attribute__((noinline)) LEAN_EXPORT lean_obj_res lean_hex_groebner_queue_owned(uint64_t count,
+        b_lean_obj_arg ids,b_lean_obj_arg terms_arg,lean_obj_arg scratch) {
+    lean_object *bits=lean_ctor_get(scratch,0),*pending=lean_ctor_get(scratch,1),*result;
+    if(lean_is_exclusive(scratch)) {
+        lean_ctor_set(scratch,0,lean_box(0));lean_ctor_set(scratch,1,lean_box(0));
+    } else {
+        lean_inc(bits);lean_inc(pending);lean_dec_ref(scratch);
+        scratch=lean_alloc_ctor(0,2,0);
+    }
+    if(!queue_core(count,ids,lean_box(0),terms_arg,&bits,&pending)) {
+        lean_free_object(scratch);return lean_box(0);
+    }
+    lean_ctor_set(scratch,0,bits);lean_ctor_set(scratch,1,pending);
+    result=lean_alloc_ctor(1,1,0);lean_ctor_set(result,0,scratch);return result;
 }
 
 
