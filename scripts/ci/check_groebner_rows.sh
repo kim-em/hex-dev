@@ -212,6 +212,16 @@ for variant in native portable; do
     -L"$lean_prefix/lib/lean" -lleanshared -Wl,-rpath,"$lean_prefix/lib/lean"
   ASAN_OPTIONS=detect_leaks=0 "$row_probe_dir/trie-build-$variant"
 done
+# Signature row copies carved from frame chunks against their source rows, with
+# every frame allocation released, in native and bytewise byte order, linked to
+# the Lean runtime.
+for variant in native portable; do
+  rows_flags=("${certificate_flags[@]}")
+  if [ "$variant" = portable ]; then rows_flags+=(-U__BYTE_ORDER__); fi
+  "$row_probe_cc" "${rows_flags[@]}" HexGroebner/ffi/signature_rows_selftest.c -o "$row_probe_dir/signature-rows-$variant" \
+    -L"$lean_prefix/lib/lean" -lleanshared -Wl,-rpath,"$lean_prefix/lib/lean"
+  ASAN_OPTIONS=detect_leaks=0 "$row_probe_dir/signature-rows-$variant"
+done
 python3 scripts/ci/check_groebner_matrix.py
 if [ "${HEX_GROEBNER_MATRIX_PROFILE:-regular}" = regular ]; then
   for matrix_profile in forced packed; do
