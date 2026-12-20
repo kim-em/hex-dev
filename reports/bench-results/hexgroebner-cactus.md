@@ -11,7 +11,7 @@ Second headline: the same family-balanced ratio over only the inputs on which de
 ## Corpora
 
 - `f4-fixed-corpus-v2` (frames 1–68): 90 primary inputs.
-- `f4-fixed-corpus-v3` (frames 69–85): 120 primary inputs.
+- `f4-fixed-corpus-v3` (frames 69–86): 120 primary inputs.
 
 Corpus v3 contains every v2 input unchanged and adds larger instances of the noon, minrank, dense-quadratic, triangular and positive-dimensional families (see [hexgroebner-corpus-v3.md](hexgroebner-corpus-v3.md)). Headline ratios of frames on different corpora are not comparable; the chained cross-check does not cross a corpus change. Every frame is drawn in the figures on the 90 v2 inputs, where the static comparator curves were measured, and the history gives each frame's balanced ratio on those inputs as well.
 
@@ -20,35 +20,35 @@ Corpus v3 contains every v2 input unchanged and adds larger instances of the noo
 Each capsule records its method (a capsule without `frame.json` is method 1).
 
 - Method 1 (frames 1–13): one campaign per family on one leased CPU; Hex and msolve adjacent per input in two blocks, AB then BA.
-- Method 2 (frames 14–85): one campaign per input on its own leased CPU (14 at a time); Hex, the previous frame's Hex and msolve adjacent in all six orders, trial-major; executables and their shared libraries read before the schedule, untimed; inputs the previous frame's Hex did not solve run Hex and msolve in two orders only.
+- Method 2 (frames 14–86): one campaign per input on its own leased CPU (14 at a time); Hex, the previous frame's Hex and msolve adjacent in all six orders, trial-major; executables and their shared libraries read before the schedule, untimed; inputs the previous frame's Hex did not solve run Hex and msolve in two orders only.
 - Host (frames 1–44): not recorded; shared development hosts under varying load.
 - Host (frames 45–74): dedicated m7a.48xlarge, leased NUMA-node-1 cores.
 - Host (frames 75–83): shared 192-core dev desktop, 8 concurrent campaigns.
 - Host (frame 84): shared 192-core dev desktop.
-- Host (frame 85): shared 192-core dev desktop, 8 concurrent campaigns.
-- Process limits. The limits revision: a process stops after 300 s of user+system CPU (RLIMIT_CPU, with a 1200 s wall-clock backstop) or 2 GiB of output per file, without a core dump, instead of 300 s of wall clock or 256 MiB, for every arm (Hex, previous Hex and msolve). Under the old limits a timed-out process's CPU time was not recorded; under the new limits a process stopped by the wall-clock backstop has its group's CPU time read from /proc before the kill. Frames measured under the new limits: 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85. Frames whose limit-stopped inputs were re-measured under the new limits (method `2r` in the history; every arm of each such input in its own schedule; the original runs stay in the frame's capsule): frame 14 (11 inputs); frame 15 (9 inputs); frame 16 (12 inputs); frame 17 (9 inputs); frame 18 (9 inputs); frame 19 (9 inputs); frame 20 (10 inputs); frame 21 (10 inputs); frame 22 (9 inputs); frame 23 (8 inputs); frame 24 (8 inputs); frame 25 (10 inputs); frame 26 (8 inputs); frame 27 (8 inputs); frame 28 (9 inputs); frame 29 (8 inputs); frame 30 (9 inputs); frame 31 (8 inputs); frame 32 (8 inputs); frame 33 (8 inputs). Frames 1–13 use the old limits (300 s of wall clock, 256 MiB of output per file); their timeouts include stalls from host load.
+- Host (frames 85–86): shared 192-core dev desktop, 8 concurrent campaigns.
+- Process limits. The limits revision: a process stops after 300 s of user+system CPU (RLIMIT_CPU, with a 1200 s wall-clock backstop) or 2 GiB of output per file, without a core dump, instead of 300 s of wall clock or 256 MiB, for every arm (Hex, previous Hex and msolve). Under the old limits a timed-out process's CPU time was not recorded; under the new limits a process stopped by the wall-clock backstop has its group's CPU time read from /proc before the kill. Frames measured under the new limits: 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86. Frames whose limit-stopped inputs were re-measured under the new limits (method `2r` in the history; every arm of each such input in its own schedule; the original runs stay in the frame's capsule): frame 14 (11 inputs); frame 15 (9 inputs); frame 16 (12 inputs); frame 17 (9 inputs); frame 18 (9 inputs); frame 19 (9 inputs); frame 20 (10 inputs); frame 21 (10 inputs); frame 22 (9 inputs); frame 23 (8 inputs); frame 24 (8 inputs); frame 25 (10 inputs); frame 26 (8 inputs); frame 27 (8 inputs); frame 28 (9 inputs); frame 29 (8 inputs); frame 30 (9 inputs); frame 31 (8 inputs); frame 32 (8 inputs); frame 33 (8 inputs). Frames 1–13 use the old limits (300 s of wall clock, 256 MiB of output per file); their timeouts include stalls from host load.
 
 Under method 2 each frame also reports, as cross-checks of its headline, Hex/previous (this frame's Hex over the previous frame's Hex, adjacent in the same campaign) and chained (the previous frame's Hex/msolve times Hex/previous, per family; it is given only when both frames are on the same clock), with their wall-time values beside them.
 
-## Latest frame: `bae9f8f63` (#12209)
+## Latest frame: `968882216` (#12215)
 
-Corpus `f4-fixed-corpus-v3`, 120 inputs. Headline family-balanced Hex/msolve **0.859**; on the inputs where msolve takes at least 1 s **0.593**; on the 90 v2 inputs **0.949** (CPU time; wall time 0.857, 0.592, 0.946).
+Corpus `f4-fixed-corpus-v3`, 120 inputs. Headline family-balanced Hex/msolve **0.824**; on the inputs where msolve takes at least 1 s **0.599**; on the 90 v2 inputs **0.897** (CPU time; wall time 0.824, 0.592, 0.902).
 
 ![HexGroebner F4 cactus plot, latest frame](hexgroebner-cactus.svg)
 
 | Family | Hex/msolve | Pairs | Solved Hex/msolve | Status | Hex/previous | Chained | Wall Hex/msolve | Wall Hex/previous | msolve ≥1 s: Hex/msolve | Inputs |
 |---|---:|---:|---|---|---:|---:|---:|---:|---:|---:|
-| cyclic | 1.037 | 42 | 7/7 | slower | 0.961 | 0.895 | 1.024 | 0.961 | 0.737 | 4 |
-| kat | 0.846 | 42 | 9/7 | faster | 0.981 | 0.831 | 0.854 | 0.988 | 0.500 | 2 |
-| eco | 0.701 | 46 | 9/7 | faster | 0.975 | 0.706 | 0.701 | 0.976 | 0.574 | 4 |
-| noon | 1.272 | 90 | 15/15 | slower | 0.978 | 1.140 | 1.260 | 0.977 | 1.203 | 4 |
-| reimer | 0.864 | 54 | 9/9 | faster | 0.985 | 0.786 | 0.864 | 0.992 | 0.609 | 2 |
-| minrank | 1.038 | 90 | 15/15 | slower | 0.976 | 0.894 | 1.037 | 0.983 | 0.766 | 5 |
-| sparse-structured | 0.592 | 54 | 9/9 | faster | 0.957 | 0.599 | 0.583 | 0.964 | 0.367 | 4 |
-| dense-quadratic | 0.860 | 90 | 15/15 | faster | 0.928 | 0.734 | 0.861 | 0.930 | 0.598 | 6 |
-| triangular | 0.680 | 90 | 15/15 | faster | 0.910 | 0.674 | 0.684 | 0.921 | 0.271 | 5 |
-| positive-dimensional | 0.901 | 90 | 15/15 | faster | 0.968 | 0.831 | 0.902 | 0.977 | 0.761 | 6 |
-| **family-balanced** | **0.859** | | **118/114** | | **0.962** | **0.797** | **0.857** | **0.967** | **0.593** | 42 |
+| cyclic | 0.939 | 42 | 7/7 | faster | 1.004 | 1.042 | 0.926 | 0.999 | 0.754 | 4 |
+| kat | 0.853 | 42 | 9/7 | faster | 1.003 | 0.848 | 0.852 | 1.009 | 0.507 | 2 |
+| eco | 0.716 | 42 | 9/7 | faster | 0.991 | 0.695 | 0.715 | 0.970 | 0.592 | 4 |
+| noon | 1.131 | 90 | 15/15 | slower | 0.977 | 1.243 | 1.134 | 0.979 | 1.189 | 4 |
+| reimer | 0.821 | 54 | 9/9 | faster | 1.005 | 0.869 | 0.829 | 1.002 | 0.618 | 2 |
+| minrank | 0.903 | 90 | 15/15 | faster | 1.003 | 1.041 | 0.887 | 0.994 | 0.751 | 5 |
+| sparse-structured | 0.620 | 54 | 9/9 | faster | 0.994 | 0.588 | 0.615 | 0.998 | 0.386 | 4 |
+| dense-quadratic | 0.799 | 90 | 15/15 | faster | 0.996 | 0.857 | 0.790 | 0.976 | 0.602 | 6 |
+| triangular | 0.675 | 90 | 15/15 | faster | 0.984 | 0.669 | 0.679 | 0.990 | 0.267 | 5 |
+| positive-dimensional | 0.900 | 90 | 15/15 | faster | 0.990 | 0.892 | 0.935 | 0.992 | 0.769 | 6 |
+| **family-balanced** | **0.824** | | **118/114** | | **0.995** | **0.855** | **0.824** | **0.991** | **0.599** | 42 |
 
 ## Magma and Maple
 
@@ -67,21 +67,21 @@ Default msolve, plain-F4 msolve, Giac and Groebner.jl ran on both hosts, in the 
 
 Overall RMS residual 16%. Left-out RMS predicts each native solver from a fit to the others, which is the error to expect for a further native solver. The last column extrapolates each shared solver as if it were new and compares its family-balanced ratio to default msolve with the ratio measured here. Per family it is larger (0.74–1.09), and Magma's and Maple's own compute-speed ratio between the two microarchitectures is not measurable here: refitting without one native anchor moves k over 0.94–1.03.
 
-Latest frame `bae9f8f63`: Hex over the extrapolated times, per-input medians, on inputs both solve (below 1 means Hex is faster).
+Latest frame `968882216`: Hex over the extrapolated times, per-input medians, on inputs both solve (below 1 means Hex is faster).
 
 | Family | Hex/Magma (est.) | Hex/Maple FGb (est.) |
 |---|---:|---:|
-| cyclic | 0.695 | 0.378 |
-| kat | 0.340 | 0.259 |
-| eco | 0.321 | 0.223 |
-| noon | 0.407 | 0.377 |
-| reimer | 0.450 | 0.425 |
-| minrank | 0.480 | 0.309 |
-| sparse-structured | 0.450 | 0.356 |
-| dense-quadratic | 0.436 | 0.302 |
-| triangular | 0.518 | 0.353 |
-| positive-dimensional | 0.533 | 0.344 |
-| **family-balanced** | **0.452** | **0.327** |
+| cyclic | 0.646 | 0.351 |
+| kat | 0.318 | 0.243 |
+| eco | 0.306 | 0.208 |
+| noon | 0.386 | 0.357 |
+| reimer | 0.408 | 0.385 |
+| minrank | 0.455 | 0.292 |
+| sparse-structured | 0.351 | 0.278 |
+| dense-quadratic | 0.354 | 0.245 |
+| triangular | 0.522 | 0.356 |
+| positive-dimensional | 0.495 | 0.320 |
+| **family-balanced** | **0.413** | **0.298** |
 
 Solved there (every block with the reference basis, or stopped by the output-file limit after computing it): Magma 84/90, Maple FGb 83/90. Process statuses: Magma 162 ok, 6 output_limit, 12 timeout; Maple FGb 162 ok, 4 solver_error, 14 timeout.
 
@@ -187,6 +187,7 @@ Hex/msolve by family; each frame's msolve arm is its own adjacent campaign. Anim
 | 83 | 80 | `0b21aaf7c` | #12108 | 2026-12-19 | `edf5bcd45e71` | 2 | v3 | 117/120 | cpu | 0.852 | 0.618 | 0.923 | 0.973 | 0.842 | 0.859 | 0.625 | 0.931 | 0.981 | 0.854 | 0.441 | 0.319 | 0.97 | 0.88 | 0.71 | 1.21 | 0.83 | 0.93 | 0.64 | 0.83 | 0.76 | 0.91 |
 | 84 | 81 | `5fe674713` | #12178 | 2026-12-20 | `f2e3132bd471` | 2 | v3 | 118/120 | cpu | 0.829 | 0.608 | 0.894 | 0.978 | 0.833 | 0.830 | 0.608 | 0.897 | 0.976 | 0.839 | 0.487 | 0.352 | 0.93 | 0.85 | 0.72 | 1.17 | 0.80 | 0.92 | 0.63 | 0.79 | 0.74 | 0.86 |
 | 85 | 82 | `bae9f8f63` | #12209 | 2026-12-20 | `856fcb27c9d8` | 2 | v3 | 118/120 | cpu | 0.859 | 0.593 | 0.949 | 0.962 | 0.797 | 0.857 | 0.592 | 0.946 | 0.967 | 0.803 | 0.452 | 0.327 | 1.04 | 0.85 | 0.70 | 1.27 | 0.86 | 1.04 | 0.59 | 0.86 | 0.68 | 0.90 |
+| 86 | 83 | `968882216` | #12215 | 2026-12-20 | `c70cf182196d` | 2 | v3 | 118/120 | cpu | 0.824 | 0.599 | 0.897 | 0.995 | 0.855 | 0.824 | 0.592 | 0.902 | 0.991 | 0.850 | 0.413 | 0.298 | 0.94 | 0.85 | 0.72 | 1.13 | 0.82 | 0.90 | 0.62 | 0.80 | 0.68 | 0.90 |
 
 ## Output-file limit
 
@@ -326,13 +327,17 @@ Every process may write at most 256 MiB per output file under the old limits, 2 
 | frame 85 `bae9f8f63` | Hex | kat15-31 | 6/6 | 196.2, 189.6, 186.8, 186.6, 183.1, 190.1 | yes |
 | frame 85 `bae9f8f63` | previous Hex | kat15-15 | 6/6 | 128.7, 133.5, 128.2, 129.3, 128.7, 132.0 | yes |
 | frame 85 `bae9f8f63` | previous Hex | kat15-31 | 6/6 | 190.7, 189.2, 184.5, 185.5, 187.6, 190.6 | yes |
+| frame 86 `968882216` | Hex | kat15-15 | 6/6 | 155.2, 141.7, 169.7, 137.8, 143.6, 142.3 | yes |
+| frame 86 `968882216` | Hex | kat15-31 | 6/6 | 223.4, 213.3, 204.5, 202.6, 203.1, 193.6 | yes |
+| frame 86 `968882216` | previous Hex | kat15-15 | 6/6 | 138.5, 142.3, 150.8, 132.9, 146.5, 133.8 | yes |
+| frame 86 `968882216` | previous Hex | kat15-31 | 6/6 | 207.3, 224.9, 199.6, 207.8, 205.9, 194.5 | yes |
 | msolve plain F4 | msolve plain F4 | kat14-15 | 2/2 | 225.0, 244.3 | yes |
 
 ## Curves
 
 | Solver | Campaign | Solved | Executable id | Capsule | Paired Hex fingerprint |
 |---|---|---:|---|---|---|
-| msolve default (target) | `msolve`, latest frame | 84 | `20bc95f1a6ec` | [`f4-cactus-bae9f8f63-856fcb27c9d8.tar.xz`](raw/f4-cactus-bae9f8f63-856fcb27c9d8.tar.xz) | `856fcb27c9d8` |
+| msolve default (target) | `msolve`, latest frame | 84 | `20bc95f1a6ec` | [`f4-cactus-968882216-c70cf182196d.tar.xz`](raw/f4-cactus-968882216-c70cf182196d.tar.xz) | `c70cf182196d` |
 | msolve plain F4 | `msolve-f4` | 83 | `20bc95f1a6ec` | [`f4-comparators-msolve-f4-primary-6690937e062b.tar.xz`](raw/f4-comparators-msolve-f4-primary-6690937e062b.tar.xz) | `6690937e062b` |
 | Groebner.jl | `groebnerjl` | 77 | `f75f255745cf` | [`f4-comparators-primary-cc563fc58405.tar.xz`](raw/f4-comparators-primary-cc563fc58405.tar.xz) | `cc563fc58405` |
 | Giac | `giac` | 78 | `2b1b98aa7e6f` | [`f4-cactus-giac-2b1b98aa7e6f-1e03fa56dc8e.tar.xz`](raw/f4-cactus-giac-2b1b98aa7e6f-1e03fa56dc8e.tar.xz) | `1e03fa56dc8e` |
@@ -405,6 +410,7 @@ The executable id hashes the comparator binary and its loaded engine libraries.
 | [`f4-cactus-9048c5587-48ef97d4778a.tar.xz`](raw/f4-cactus-9048c5587-48ef97d4778a.tar.xz) | `508c9b8e7e48052e8e18e042dc5d650fcfc7c33505c19328aef1654d3cc73db6` |
 | [`f4-cactus-9650ad3c7-de6a47b56adc-limits.tar.xz`](raw/f4-cactus-9650ad3c7-de6a47b56adc-limits.tar.xz) | `869fb4a07c94bc6c5033d7e0d2abd4b9e3dd828ddeba5a6607dc68ccb0cb1b68` |
 | [`f4-cactus-9650ad3c7-de6a47b56adc.tar.xz`](raw/f4-cactus-9650ad3c7-de6a47b56adc.tar.xz) | `0b66cee460958d90acb8ea04faab62b84447c0b9ad95a81ebae8a1c1d42905c0` |
+| [`f4-cactus-968882216-c70cf182196d.tar.xz`](raw/f4-cactus-968882216-c70cf182196d.tar.xz) | `25c2b92dbab24a1696be6856da7dd25477dafeeb6839d7910baa2bdec66d65ab` |
 | [`f4-cactus-98499e4fa-4ac5c4c3b97a.tar.xz`](raw/f4-cactus-98499e4fa-4ac5c4c3b97a.tar.xz) | `41eb9298e16fec5914f5debfe920cf71e194bb1a892ab7162487b0f83ede9dd9` |
 | [`f4-cactus-985e914d7-5e51cb56987b-limits.tar.xz`](raw/f4-cactus-985e914d7-5e51cb56987b-limits.tar.xz) | `7af02b95cd6c38e423dda141e092bfc3e55177754a5fa5fbc60336b6168c5cc8` |
 | [`f4-cactus-985e914d7-5e51cb56987b.tar.xz`](raw/f4-cactus-985e914d7-5e51cb56987b.tar.xz) | `31efeaaa5159aba0a35941f6e3358d8f5ebd6fa986e028f21f577c02e7e45993` |
@@ -486,6 +492,7 @@ The executable id hashes the comparator binary and its loaded engine libraries.
 - `0b21aaf7c`: Covers #12126 and #12108, measured on the shared 192-core dev desktop with 8 concurrent campaigns; the 1-minute load average was about 70-100 during the frame. The previous arm is the kept freeze of frame 82's commit, frame 82's recorded executable, so the chain continues. Like for like on frame 82's 114 paired inputs: headline 0.864 (frame 82: 0.870), msolve >= 1 s 0.625 (0.664). On that set msolve's own median CPU is 0.918x frame 82's (0.910x on inputs >= 1 s), and this frame's previous arm, the same executable as frame 82's Hex arm, runs 0.915x frame 82's Hex arm on inputs >= 1 s, so the host ran about 9% faster for every arm than during frame 82; ratios within the frame are unaffected. Hex/previous is 0.981, led by reimer (0.918) and positive-dimensional (0.940); per input from reimer8-15 0.659 and mq-n12-m10-2 0.714 to triangular200-31 1.032; eco is 1.047. Hex lost kat15-15: all six Hex runs stopped at the 8 GiB address-space limit (out of memory, at 95.8-99.7 s CPU and 6.87 GiB peak RSS), where the previous arm reaches the 2 GiB output limit in all six runs (127.0-146.4 s CPU, 6.68 GiB), as frame 82's Hex arm did; so this frame solves 117/114. Host contention: 7 of 811 completed runs over 1 s CPU took more than twice their CPU time in wall clock. Four are eco15-2 runs across all three arms (42.9-49.8 s wall for 4.7-5.4 s CPU, about 35.7 s each on the run queue, about 500 involuntary and at most 7 voluntary context switches), during which the preemption samples show Lean builds runnable on its leased CPU. The other three are short runs that finished before the first 10 s scheduler sample, with at most 6 voluntary switches: dense-quadratic12-31 Hex block 0 (7.1 s wall for 2.6 s CPU) and triangular200-31 Hex and previous block 0 (5.8 s for 2.7 s and 5.0 s for 2.4 s; Lean builds were runnable on that CPU). No campaign's cgroup was throttled (nr_throttled 0 in all 120). All runs were kept, and ratios use CPU time. Memory: one systemd user scope at MemoryMax=72G (MemorySwapMax=0): peak anon 38.7G in 30 s samples, memory.peak including page cache 48.4G, largest measurement-runner RSS 4.03 GiB (kat15-31), no OOM kill in the scope. cyclic10-15: both Hex runs stopped at the 8 GiB address-space limit, at 247.9 and 259.1 s CPU; neither arm solves it.
 - `5fe674713`: Covers #12153, #12150 and #12178, measured on the shared 192-core dev desktop with 8 concurrent campaigns; the 1-minute load average was about 95-195 (median about 180) during the frame. The previous arm is the kept freeze of frame 83's commit, frame 83's recorded executable, so the chain continues. Ratios use process CPU time. Both frames pair the same 114 inputs, so the headline is like for like with frame 83's (CPU: 0.852, msolve >= 1 s 0.618). On those inputs msolve's own median CPU is 1.12x frame 83's (1.13x on inputs >= 1 s), and this frame's previous arm, the same executable as frame 83's Hex arm, runs 1.10x frame 83's Hex arm (1.13x on inputs >= 1 s), so the host ran about 10-13% slower for every arm than during frame 83; ratios within the frame are unaffected. Hex/previous is 0.978, led by positive-dimensional (0.963), kat (0.970) and reimer (0.971); per input from KLYZ22-2 0.863 to triangular6-15 1.120. Hex regains kat15-15: both Hex runs reach the 2 GiB output limit (counted as solved) at 145.0 and 143.2 s CPU with 7.29 GiB peak RSS, where frame 83's six Hex runs stopped at the 8 GiB address-space limit; msolve hits the 300 s CPU limit in both runs, so this frame solves 118/114. Peak RSS (VmHWM) of the largest Hex runs: cyclic10-15 7.69 GiB (out of memory at 285.7 s CPU), kat15-15 7.29 GiB, cyclic10-2 7.01-7.02 GiB in all six runs (previous arm 7.61-7.65 GiB), cyclic10-31 6.65 GiB (CPU limit). Host contention: none of the 780 completed runs over 1 s CPU took more than twice its CPU time in wall clock; in 42 of 251 30-s preemption samples, threads outside the scope (mostly Lean builds) were runnable on a leased CPU. No campaign's cgroup was throttled (nr_throttled 0 in all 120). All runs were kept. Memory: one systemd user scope at MemoryMax=72G (MemorySwapMax=0): peak anon 36.7G in 30 s samples, memory.peak including page cache 40.5G, largest measurement-runner RSS 2.66 GiB (kat14-15), no OOM kill in the scope. cyclic10-15: one Hex run ran out of memory under the 8 GiB address-space limit and the other hit the CPU limit; neither arm solves it.
 - `bae9f8f63`: Covers #12203, #12207 and #12209, measured on the shared 192-core dev desktop with 8 concurrent campaigns; the 1-minute load average was about 45-165 (median about 130) during the frame. The previous arm is the kept freeze of frame 84's commit, frame 84's recorded executable, so the chain continues. Ratios use process CPU time. Both frames pair the same 114 inputs, so the headline is like for like with frame 84's (CPU: 0.829, msolve >= 1 s 0.608). The host did not shift every arm equally: msolve's own median CPU is 0.92x frame 84's (0.87x on inputs >= 1 s), and this frame's previous arm, the same executable as frame 84's Hex arm, runs 0.95x frame 84's Hex arm (0.87x on inputs >= 1 s). By family msolve sped up more than the previous arm on cyclic (0.83x against 0.92x), dense-quadratic (0.91x against 1.01x), noon (0.95x against 1.03x) and positive-dimensional (0.95x against 1.04x), so the headline rises against frame 84 while Hex/previous falls; the chained ratio, 0.797, is the cross-check unaffected by that shift. Hex/previous is 0.962, led by triangular (0.910) and dense-quadratic (0.928); per input from triangular200-2 0.527 (2.07 s against 3.92 s CPU) and triangular150-2 0.638 to dense-quadratic10-15 1.54, a 0.15 s input whose Hex and previous-arm runs both have a noisy tail (up to 0.72 s and 0.48 s CPU). kat15-15: all six Hex runs reach the 2 GiB output limit (counted as solved) at 125.4-133.7 s CPU and 7.29 GiB peak RSS, as do all six previous-arm runs (127.3-132.8 s, 7.29 GiB); msolve hits the 300 s CPU limit in all six runs, so this frame solves 118/114. Peak RSS (VmHWM) of the largest Hex runs: cyclic10-15 7.69 GiB (both runs out of memory, at 258.8 and 253.9 s CPU; neither arm solves it), kat15-15 7.29 GiB, cyclic10-2 7.00 GiB in all six runs (previous arm 7.02 GiB), cyclic10-31 6.65 GiB (CPU limit in both runs). Host contention: 18 of 782 completed runs over 1 s CPU took more than twice their CPU time in wall clock, all of them the 18 KLYZ13-31 runs across the three arms (2.0-9.3x, about 900-3300 involuntary and at most 16 voluntary context switches). In every preemption sample from 21:01Z to 21:35Z an outside benchmark process was runnable on that campaign's leased CPU. Their CPU times are unaffected (Hex 8.2-8.8 s, previous arm 8.3-8.6 s, frame 84 9.5-10.8 s). In 69 of 242 30-s preemption samples, threads outside the scope (mostly Lean builds) were runnable on a leased CPU. No campaign's cgroup was throttled (nr_throttled 0 in all 120). All runs were kept. Memory: one systemd user scope at MemoryMax=72G (MemorySwapMax=0): peak anon 38.8G in 30 s samples, memory.peak including page cache 44.9G, largest measurement-runner RSS 4.03 GiB (kat15-15), no OOM kill in the scope.
+- `968882216`: Covers #12211, #12214 and #12215, measured on the shared 192-core dev desktop with 8 concurrent campaigns; the 1-minute load average was about 90-170 (median about 115) during the frame. The previous arm is the kept freeze of frame 85's commit, frame 85's recorded executable, so the chain continues. Ratios use process CPU time. Both frames pair the same 114 inputs, so the headline is like for like with frame 85's (CPU: 0.859, msolve >= 1 s 0.593). msolve's own median CPU is 0.97x frame 85's (1.03x on inputs >= 1 s), and this frame's previous arm, the same executable as frame 85's Hex arm, runs 0.97x frame 85's Hex arm (1.03x on inputs >= 1 s). The overall shift is even, but by family the previous arm sped up more than msolve on dense-quadratic (0.90x against 0.97x), reimer (0.91x against 0.95x), minrank (0.93x against 0.96x) and cyclic (0.96x against 1.00x), which is most of the headline's fall from 0.859; the chained ratio, 0.855, is the cross-check unaffected by that shift. Hex/previous is 0.995 (wall 0.991), between 0.977 (noon) and 1.005 (reimer) by family; per input from noon10-31 0.894 to mq-n12-m10-2 1.074. kat14-31 (1.07) is consistent across blocks: Hex 30.3-33.2 s CPU against the previous arm's 28.9-30.1 s. kat15-15: all six Hex runs reach the 2 GiB output limit (counted as solved) at 136.0-149.1 s CPU and 7.29 GiB peak RSS, as do all six previous-arm runs (129.7-142.9 s, 7.29 GiB); msolve hits the 300 s CPU limit in all six runs, so this frame solves 118/114. Peak RSS (VmHWM) of the largest Hex runs: cyclic10-15 7.69-7.70 GiB (both runs out of memory, at 295.7 and 277.5 s CPU; neither arm solves it), kat15-15 7.29 GiB, cyclic10-2 6.99-7.00 GiB in all six runs (previous arm the same), cyclic10-31 6.65 GiB (CPU limit in both runs). Host contention: 19 of 775 completed runs over 1 s CPU took more than twice their CPU time in wall clock. 18 are the mq-n12-m10-31 runs across the three arms (1.9-10x, about 270-1150 involuntary context switches); from 23:48Z to 00:08Z the preemption samples show an outside benchmark process, then Lean builds, runnable on that campaign's leased CPU. Their CPU times are unaffected (Hex 2.7-2.8 s, previous arm 2.7-2.9 s). The other is one msolve run of minrank_d_2_p_2_q_9_r_2-31 (2.9 s wall for 1.4 s CPU). In 97 of 264 30-s preemption samples, threads outside the scope were runnable on a leased CPU. No campaign's cgroup was throttled (nr_throttled 0 in all 120). All runs were kept. Memory: one systemd user scope at MemoryMax=72G (MemorySwapMax=0): peak anon 41.6G in 30 s samples, memory.peak including page cache 46.0G, largest measurement-runner RSS 3.05 GiB (kat14-31), no OOM kill in the scope.
 - `msolve-f4`: Reuses the plain-F4 campaign of hexgroebner-comparators.md; same msolve build as the default-msolve frames.
 - `groebnerjl`: Reuses the first fixed-suite comparator sweep (hexgroebner-comparators.md); the installed executable is unchanged.
 - `singular`: Reuses the first fixed-suite comparator sweep (hexgroebner-comparators.md); the installed executable is unchanged.
