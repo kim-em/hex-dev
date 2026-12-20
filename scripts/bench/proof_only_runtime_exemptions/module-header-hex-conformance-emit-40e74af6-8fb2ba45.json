@@ -1,0 +1,6 @@
+{
+  "path": "Hex/Conformance/Emit.lean",
+  "baseline_blob": "40e74af6db3c1bf7993ec50e6d91346076a2dbef",
+  "current_blob": "8fb2ba455f024747ad42235b2a5a4c3877db5480",
+  "reason": "Composes the runtime-neutral RCF fixture-schema transition 40e74af6 -> ceecae0b, exempted in hex-conformance-emit-rcf-iff-40e74af6-ceecae0b.json, with converting the file to the module system without other edits: it inserts `module` and opens `public section` before the module docstring; undoing exactly that reproduces ceecae0b byte for byte. Neither step changes a definition, compiled code or runtime import of the measured executables."
+}
