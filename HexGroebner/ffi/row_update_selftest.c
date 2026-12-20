@@ -313,7 +313,96 @@ static void check_comparison_pages(void) {
 #endif
 }
 
+
+/* Support marking: `support_scan` and `support_below` (vector where available)
+   against their scalar specifications, and the marking loop of
+   `close_attempt.c` and `lean_hex_groebner_queue_support` (a scan, then a
+   scalar burst of at most sixteen identifiers) against the plain loop. The
+   bitmap's readable words end at a guard page, and some identifiers lie past
+   the words given to the scan or at or above its limit. */
+static size_t support_mark(uint8_t *bits,size_t words,const uint8_t *ids,size_t n,uint64_t limit,
+        uint32_t *queue,int burst) {
+    size_t queued=0;
+    if(!burst) {
+        for(size_t i=0;i<n;++i) {
+            uint64_t id=read_le(ids+i*4,4);
+            if(id>=limit) break;
+            if(!(bits[id/8]&(1u<<(id%8)))) {bits[id/8]|=(uint8_t)(1u<<(id%8));queue[queued++]=(uint32_t)id;}
+        }
+        return queued;
+    }
+    for(size_t i=0;(i=support_scan(bits,words,ids,i,n,limit))<n;) {
+        for(size_t end=n-i<16?n:i+16;i<end;++i) {
+            uint64_t id=read_le(ids+i*4,4);
+            if(id>=limit) return queued;
+            if(!(bits[id/8]&(1u<<(id%8)))) {bits[id/8]|=(uint8_t)(1u<<(id%8));queue[queued++]=(uint32_t)id;}
+        }
+    }
+    return queued;
+}
+static void check_support(void) {
+#if defined(__linux__)
+    long page_value=sysconf(_SC_PAGESIZE);
+    if(page_value<=0) fail("support page size");
+    size_t page=(size_t)page_value;
+    enum {N=300};
+    uint8_t ids[4*N],copy[4*N],saved[256],after[256];
+    uint32_t q0[N],q1[N];
+    unsigned cases=0;
+    for(unsigned trial=0;trial<4000;++trial) {
+        /* Callers pass a bitmap of at least ceil(limit/8) bytes and the whole
+           32-bit words of its capacity; a size that is not a multiple of four
+           leaves identifiers whose word is not whole. */
+        size_t bytes=1+random_word()%256,words=bytes/4,pages=(bytes+page-1)/page,total=(pages+2)*page;
+        uint8_t *mapping=mmap(NULL,total,PROT_NONE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
+        if(mapping==MAP_FAILED || mprotect(mapping+page,pages*page,PROT_READ|PROT_WRITE)) fail("support guard mapping");
+        uint8_t *bits=mapping+(pages+1)*page-bytes;
+        unsigned density=random_word()%4;
+        for(size_t i=0;i<bytes;++i) {
+            uint8_t b=(uint8_t)random_word();
+            bits[i]=density==0?0:density==1?b:density==2?(uint8_t)(b|random_word()):0xff;
+        }
+        uint64_t room=8*(uint64_t)bytes;
+        uint64_t limit=trial%5==0?room:trial%7==0?UINT64_C(4294967296):1+random_word()%room;
+        uint64_t below=limit<room?limit:room;
+        size_t n=random_word()%(N+1);
+        for(size_t i=0;i<n;++i) {
+            uint64_t id=random_word()%below;
+            if(limit<=UINT32_MAX && random_word()%61==0)
+                id=random_word()%3==0?UINT32_MAX:limit+random_word()%(UINT32_MAX-limit+1);
+            write_le(ids+i*4,4,id);
+        }
+        size_t i0=n?random_word()%(n+1):0;
+        /* The scan stops no later than the scalar one, with every skipped
+           identifier in range and marked; an earlier stop is at an identifier
+           whose word is not readable. */
+        size_t v=support_scan(bits,words,ids,i0,n,limit),w=support_scan_scalar(bits,ids,i0,n,limit);
+        if(v>w || v<i0 || (v<w && read_le(ids+v*4,4)/32<words))
+            fail("support scan position");
+        if(support_below(ids,n,limit)!=support_below_scalar(ids,n,limit)) fail("support range");
+        memcpy(saved,bits,bytes);memcpy(copy,ids,4*n);
+        size_t a=support_mark(bits,words,ids,n,limit,q0,0);
+        memcpy(after,bits,bytes);memcpy(bits,saved,bytes);
+        size_t b=support_mark(bits,words,ids,n,limit,q1,1);
+        if(a!=b || memcmp(q0,q1,a*4) || memcmp(after,bits,bytes) || memcmp(copy,ids,4*n))
+            fail("support marks");
+        if(munmap(mapping,total)) fail("support guard unmap");
+        ++cases;
+    }
+    /* An empty slice is in range for every limit, including zero. */
+    if(!support_below(ids,0,0) || !support_below(ids,0,1)) fail("support empty range");
+    /* The largest identifier equal to the limit, in a full step and in a tail. */
+    for(size_t n=15;n<=33;++n) for(size_t at=0;at<n;++at) {
+        for(size_t i=0;i<n;++i) write_le(ids+i*4,4,i%7);
+        write_le(ids+at*4,4,9);
+        if(support_below(ids,n,9) || !support_below(ids,n,10)) fail("support range boundary");
+    }
+    printf("row_update_selftest: support marking, %u cases OK\n",cases);
+#endif
+}
+
 int main(void) {
+    check_support();
     check_comparison();
     check_comparison_pages();
     check_bytes();

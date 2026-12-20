@@ -444,13 +444,18 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_close_attempt(b_lean_obj_arg context,
             } else bits=lean_sarray_ensure_exclusive(bits);
             uint8_t *target=lean_sarray_cptr(bits);
             const uint8_t *ids=lean_sarray_cptr(ps);
-            for(size_t i=0;i<pbytes/4;++i) {
-                uint64_t id=hit_read32(ids+i*4);
-                if(id>=now) cl_fail("support identifier");
-                uint8_t mask=(uint8_t)(1u<<(id%8));
-                if(!(target[id/8]&mask)) {
-                    target[id/8]|=mask;
-                    queue=lean_array_push(queue,lean_box(id));
+            /* Identifiers before the one `support_scan` returns are in range
+               and marked; at most one vector step per sixteen identifiers. */
+            size_t words=lean_sarray_capacity(bits)/4,terms=pbytes/4;
+            for(size_t i=0;(i=support_scan(target,words,ids,i,terms,now))<terms;) {
+                for(size_t end=terms-i<16?terms:i+16;i<end;++i) {
+                    uint64_t id=hit_read32(ids+i*4);
+                    if(id>=now) cl_fail("support identifier");
+                    uint8_t mask=(uint8_t)(1u<<(id%8));
+                    if(!(target[id/8]&mask)) {
+                        target[id/8]|=mask;
+                        queue=lean_array_push(queue,lean_box(id));
+                    }
                 }
             }
         }
