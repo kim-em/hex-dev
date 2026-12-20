@@ -1,0 +1,30 @@
+env: lean=4.37.0, os=linux, arch=x86_64, commit=f0e6104-dirty, 2026-12-20T20:40:03Z, host=dev-desktop
+Hex.RealClosure.TrivialMeasurements.Compare.Quadratic4.generic    [fixed] repeats=5
+  repeat 0  5.967 ms
+  repeat 1  6.023 ms
+  repeat 2  5.981 ms
+  repeat 3  5.811 ms
+  repeat 4  5.922 ms
+  median: 5.967 ms    min: 5.811 ms    max: 6.023 ms
+  hash: all repeats agree
+  observed hash: 0x5c4d1497e2fb9366
+  expected hash: matches
+  peak RSS: 74_260 kB..75_148 kB (across 5 ok repeat(s))
+
+Hex.RealClosure.TrivialMeasurements.Compare.Quadratic4.canonical    [fixed] repeats=5
+  repeat 0  1.839 ms
+  repeat 1  2.038 ms
+  repeat 2  1.955 ms
+  repeat 3  1.910 ms
+  repeat 4  1.923 ms
+  median: 1.923 ms    min: 1.839 ms    max: 2.038 ms
+  hash: all repeats agree
+  observed hash: 0x5c4d1497e2fb9366
+  expected hash: matches
+  peak RSS: 74_088 kB..74_912 kB (across 5 ok repeat(s))
+
+relative median (baseline = Hex.RealClosure.TrivialMeasurements.Compare.Quadratic4.generic, the first CLI argument):
+  Hex.RealClosure.TrivialMeasurements.Compare.Quadratic4.generic: 1.000× (5.967 ms)
+  Hex.RealClosure.TrivialMeasurements.Compare.Quadratic4.canonical: 0.322× (1.923 ms)
+agreement: all functions agree on output
+exported to reports/bench-results/real-closure-compare/trivial-quadratic4.json

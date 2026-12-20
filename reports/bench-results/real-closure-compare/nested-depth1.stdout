@@ -1,0 +1,30 @@
+env: lean=4.37.0, os=linux, arch=x86_64, commit=f0e6104-dirty, 2026-12-20T20:39:17Z, host=dev-desktop
+Hex.RealClosure.NestedNormalization.Measure.Compare.Depth1.clean4    [fixed] repeats=5
+  repeat 0  227.226 µs  (×2^12, total 930.719 ms)
+  repeat 1  244.466 µs  (×2^12, total 1.001 s)
+  repeat 2  226.542 µs  (×2^12, total 927.917 ms)
+  repeat 3  231.055 µs  (×2^12, total 946.404 ms)
+  repeat 4  249.367 µs  (×2^12, total 1.021 s)
+  median: 231.055 µs    min: 226.542 µs    max: 249.367 µs
+  hash: all repeats agree
+  observed hash: 0x752e9953970142a2
+  expected hash: matches
+  peak RSS: 73_324 kB..73_824 kB (across 5 ok repeat(s))
+
+Hex.RealClosure.NestedNormalization.Measure.Compare.Depth1.eager4    [fixed] repeats=5
+  repeat 0  223.785 µs  (×2^12, total 916.624 ms)
+  repeat 1  218.107 µs  (×2^12, total 893.369 ms)
+  repeat 2  223.180 µs  (×2^12, total 914.149 ms)
+  repeat 3  228.373 µs  (×2^12, total 935.416 ms)
+  repeat 4  216.905 µs  (×2^12, total 888.444 ms)
+  median: 223.180 µs    min: 216.905 µs    max: 228.373 µs
+  hash: all repeats agree
+  observed hash: 0x752e9953970142a2
+  expected hash: matches
+  peak RSS: 73_716 kB..74_000 kB (across 5 ok repeat(s))
+
+relative median (baseline = Hex.RealClosure.NestedNormalization.Measure.Compare.Depth1.clean4, the first CLI argument):
+  Hex.RealClosure.NestedNormalization.Measure.Compare.Depth1.clean4: 1.000× (231.055 µs)
+  Hex.RealClosure.NestedNormalization.Measure.Compare.Depth1.eager4: 0.966× (223.180 µs)
+agreement: all functions agree on output
+exported to reports/bench-results/real-closure-compare/nested-depth1.json
