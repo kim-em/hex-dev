@@ -223,6 +223,55 @@ setup_fixed_benchmark generic where { expectedHash := some 1, warmupFirstIter :=
 setup_fixed_benchmark canonical where { expectedHash := some 1, warmupFirstIter := true, maxSecondsPerCall := 120.0 }
 end Quadratic8
 
+/-- A representation-independent key of a complete real root set. A real
+algebraic number is determined by its canonical minimal polynomial and its rank
+among that polynomial's real roots. The input has rational coefficients, so
+every real root of each minimal polynomial occurring in a sorted complete
+result occurs in it, and the rank is the number of earlier entries with the
+same minimal polynomial. -/
+def key : RealRootSet → UInt64
+  | .all => hash (0 : Nat)
+  | .finite values =>
+    let entries := values.toList
+    hash (entries.zipIdx.map fun (entry, index) =>
+      let p := entry.root.toAlgebraic.p.toArray
+      let rank := (entries.take index).countP (fun (earlier : RealRootCount) =>
+        earlier.root.toAlgebraic.p.toArray == p)
+      (p, rank, entry.multiplicity))
+
+/-- The arms of a `compare` pair compute the same exact root set by different
+routes and return its `key`, so agreement of their hashes is the semantic
+check. The independent `check` is retained. -/
+def semantic (index : Nat) (method : Method) (_ : Unit) : IO UInt64 := do
+  let input ← getInput index
+  let result := roots input method
+  unless check input result do throw (IO.userError "trivial result mismatch")
+  return key result
+
+-- Both routes agree on the doubled square-root input `(X² - 2)²`.
+#guard key (roots (prepare 3) .generic) == key (roots (prepare 3) .canonical)
+
+/-! Fixed `compare` pairs: generic delegation against the real-algebraic
+backend, on one repeated-root and one irrational input. These are fixed
+functional registrations without a scaling model; the per-call cap is an
+operational safeguard. -/
+
+namespace Compare.Multiplicity4
+
+def generic := semantic 4 .generic
+def canonical := semantic 4 .canonical
+setup_fixed_benchmark generic where { expectedHash := some 0x753ac11d0b422fca, warmupFirstIter := true, maxSecondsPerCall := 120.0 }
+setup_fixed_benchmark canonical where { expectedHash := some 0x753ac11d0b422fca, warmupFirstIter := true, maxSecondsPerCall := 120.0 }
+end Compare.Multiplicity4
+
+namespace Compare.Quadratic4
+
+def generic := semantic 11 .generic
+def canonical := semantic 11 .canonical
+setup_fixed_benchmark generic where { expectedHash := some 0x5c4d1497e2fb9366, warmupFirstIter := true, maxSecondsPerCall := 120.0 }
+setup_fixed_benchmark canonical where { expectedHash := some 0x5c4d1497e2fb9366, warmupFirstIter := true, maxSecondsPerCall := 120.0 }
+end Compare.Quadratic4
+
 private def rat (value : Rat) : Lean.Json := Lean.toJson [value.num, (value.den : Int)]
 
 /-- Serialize exact rational inputs and canonical root presentations separately

@@ -86,6 +86,15 @@ def Result.signs (result : Result) (input : Input) : List Int :=
   result.localSigns.getD <| input.polynomials.map fun p => result.context.sign
     ((DensePoly.ofCoeffs (p.toArray.map result.embed)).eval result.value)
 
+/-- The semantic result shared by every method: the sign of the sample value
+and the signs of the original boundary polynomials there, read through the
+method's own context and inclusion. The methods return different points, so
+this sign condition, not the point, is what they agree on. -/
+def key (input : Input) (method : Method) : Except String UInt64 :=
+  match compute input method with
+  | .ok result => .ok (hash (result.context.sign result.value, result.signs input))
+  | .error message => .error message
+
 private def json (value : SignDet.Codec.Json) : IO Lean.Json :=
   match Lean.Json.parse (String.fromUTF8! value.writeBytes) with
   | .ok value => pure value
@@ -97,6 +106,8 @@ structure Prepared where
   gap : Nat
   run : Method → IO UInt64
   describe : Method → IO Lean.Json
+  /-- The `key` of a method's result, for the `compare` group. -/
+  semantic : Method → IO UInt64
 
 private def prepared (input : Input) : Prepared where
   gap := input.gap
@@ -116,6 +127,10 @@ private def prepared (input : Input) : Prepared where
       ("signs", Lean.toJson (result.signs input)),
       ("value_sign", Lean.toJson (result.context.sign result.value)),
       ("dyadic_cuts", Lean.toJson result.cuts)]
+  semantic := fun method =>
+    match key input method with
+    | .ok digest => pure digest
+    | .error message => throw (IO.userError message)
 
 initialize inputs : IO.Ref (Option (Array Prepared)) ← IO.mkRef none
 
@@ -188,6 +203,33 @@ setup_fixed_benchmark dyadic where { expectedHash := some 1, warmupFirstIter := 
 setup_fixed_benchmark infinitesimal where { expectedHash := some 1, warmupFirstIter := true, maxSecondsPerCall := 120.0 }
 setup_fixed_benchmark localSigns where { expectedHash := some 1, warmupFirstIter := true, maxSecondsPerCall := 120.0 }
 end Gap12
+
+-- The midpoint and infinitesimal samples realize the same sign condition at gap 0.
+#guard match prepare 0 with
+  | .ok input => (key input .midpoint).toOption == (key input .infinitesimal).toOption
+  | .error _ => false
+
+/-- Each arm computes its sample and returns the shared sign-condition key. -/
+def semantic (gap : Nat) (method : Method) (_ : Unit) : IO UInt64 := do
+  (← getInput gap).semantic method
+
+/-! Fixed `compare` group at gap 4: the midpoint, dyadic and infinitesimal
+samples and the boundary `localSigns` reader return the hash of the same sign
+condition. These are fixed functional registrations without a scaling model;
+the per-call cap is an operational safeguard. -/
+
+namespace Compare.Gap4
+
+def midpoint := semantic 4 .midpoint
+def dyadic := semantic 4 .dyadic
+def infinitesimal := semantic 4 .infinitesimal
+def localSigns := semantic 4 .localSigns
+
+setup_fixed_benchmark midpoint where { expectedHash := some 0xc3fa72a04dfa2aa0, warmupFirstIter := true, maxSecondsPerCall := 120.0 }
+setup_fixed_benchmark dyadic where { expectedHash := some 0xc3fa72a04dfa2aa0, warmupFirstIter := true, maxSecondsPerCall := 120.0 }
+setup_fixed_benchmark infinitesimal where { expectedHash := some 0xc3fa72a04dfa2aa0, warmupFirstIter := true, maxSecondsPerCall := 120.0 }
+setup_fixed_benchmark localSigns where { expectedHash := some 0xc3fa72a04dfa2aa0, warmupFirstIter := true, maxSecondsPerCall := 120.0 }
+end Compare.Gap4
 
 /-- Exact native inputs, outputs and sign vectors; records no timing. -/
 def emit : IO Unit := do
