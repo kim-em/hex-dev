@@ -13,11 +13,11 @@ monomial count, arity, coefficient bits and exponent ladders separate. Result
 checksums traverse the entire output, at no higher order than each measured
 operation. The harness consumes results through Hashable, outside operation-only
 profile regions. All registrations use two-sided family-specific cost models.
-Each requests 2.5 s inner batches, so that every timed batch clears the harness's
-default spawn-floor filter of ten times the per-spawn floor on the shared host:
-a timed batch can be as short as 0.39 of the target, and the floor has reached
-85 ms. The harness caps the target at a quarter of the call deadline left after
-the floor, so the 12 s deadline keeps it at 2.5 s.
+Each requests 2.5 s inner batches, so that timed batches clear the harness's
+default spawn-floor filter of ten times the per-spawn floor on the shared host,
+where the floor has reached 85 ms; the filter excludes the few batches that a
+slow tuning probe leaves short. The harness caps the target at a quarter of the
+call deadline left after the floor, so the 12 s deadline keeps it at 2.5 s.
 -/
 
 namespace Hex.RealFormula.Bench
@@ -114,8 +114,13 @@ def prefixEncode (p : Prenex 1) :=
 def prepPrefixKernel (n : Nat) := (prepPrefix n).toKernel
 def prefixDecode (p : Kernel.Prenex) := (Prenex.ofKernel? p : Option (Prenex 1))
 
+/-- The exponents of term `i`. Both lie in `0..31` at every `n`, so the powering work per term
+does not grow with `n`; they are distinct for `i < 1024`, since `i / 32` is the second minus the
+first modulo 32. -/
+def termExps (i : Nat) : Nat × Nat := (i % 32, (i / 32 + i) % 32)
+#guard ((List.range 1024).map termExps).eraseDups.length == 1024
 def prepTerms (n : Nat) : QF 2 := .atom ⟨MvPoly.ofTerms ((List.range n).map fun i =>
-  (⟨#[i % 32, i / 32], by rfl⟩, (1 : Int))), .gt⟩
+  (⟨#[(termExps i).1, (termExps i).2], by rfl⟩, (1 : Int))), .gt⟩
 def evalTerms (p : QF 2) := p.evalRat (fun _ => 1)
 def renameTerms (p : QF 2) := p.rename fun i => if i == 0 then (1 : Fin 2) else 0
 def prepRawTerms (n : Nat) : Kernel.QF :=
@@ -351,7 +356,7 @@ setup_benchmark prefixDecode binders => binders with prep := prepPrefixKernel
     maxSecondsPerCall := 12.0
   }
 
-/- The atom contains n distinct terms in a fixed two-coordinate grid. Exponents are bounded by 31, and evaluation at (1,1) keeps every intermediate integer within one word. Thus evaluation visits n bounded-cost terms. -/
+/- The atom contains n distinct terms in a fixed two-coordinate grid. Exponents are bounded by 31 and spread over the whole range at every n (`termExps`), so the powering work per term is bounded independently of n, and evaluation at (1,1) keeps every intermediate integer within one word. Thus evaluation visits n bounded-cost terms. -/
 setup_benchmark evalTerms terms => terms with prep := prepTerms
   where {
     paramSchedule := .custom #[32, 64, 128, 256, 512, 1024]
