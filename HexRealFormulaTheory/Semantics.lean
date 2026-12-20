@@ -78,9 +78,6 @@ theorem QF.imp_correct (p q : QF n) (ρ : Fin n → ℝ) :
     (p.imp q).toProp ρ ↔ (p.toProp ρ → q.toProp ρ) := by
   simp [imp, toProp, imp_iff_not_or]
 
-theorem QF.iff_correct (p q : QF n) (ρ : Fin n → ℝ) :
-    (p.iff q).toProp ρ ↔ (p.toProp ρ ↔ q.toProp ρ) := Iff.rfl
-
 theorem Poly.rename_correct (σ : Fin n → Fin m) (p : Poly n) (ρ : Fin m → ℝ) :
     Poly.eval (MvPoly.rename Mono.lex σ p) ρ = p.eval (ρ ∘ σ) := by
   unfold eval

@@ -628,7 +628,10 @@ private meta def coordinates (source : Reify.Source) (leafSources : Array Expr)
   let targetExpr ← FieldLiteral.finiteExpr fieldType targetEntries zeroExpr
   let formulaWhnf ← whnf source.formula
   let matrixExpr ← whnf formulaWhnf.getAppArgs.back!
-  let qfExpr := matrixExpr.getAppArgs.back!
+  -- State the matrix at the arity of its `.matrix` node, which is definitionally its
+  -- own type: the replayed verdict is rewritten with lemmas over `QF (n + 1)`.
+  let qfExpr ← mkExpectedTypeHint matrixExpr.getAppArgs.back!
+    (mkApp (mkConst ``RealFormula.QF) matrixExpr.getAppArgs[0]!)
   let targetFin := mkApp (mkConst ``Fin) (mkNatLit m)
   let targetEqGoal ← withLocalDeclD `i targetFin fun i => do
     let interpreted ← mkAppM ``Field.value #[repExpr, mkApp targetExpr i]

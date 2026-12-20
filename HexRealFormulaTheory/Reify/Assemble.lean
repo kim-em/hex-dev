@@ -383,15 +383,15 @@ def assemble (batch : Reflect.RingBatch) (scope : Array Expr) (tree : Tree) :
     checkpoint "real formula assembly"
     todo := todo.pop
     match step with
-    | .visit scope (.not _ p) => todo := todo.push .not |>.push (.visit scope p)
-    | .visit scope (.binary _ op p q) =>
+    | .visit scope (.not p) => todo := todo.push .not |>.push (.visit scope p)
+    | .visit scope (.binary op p q) =>
       todo := todo.push (.binary scope op) |>.push (.visit scope q) |>.push (.visit scope p)
-    | .visit scope (.quant _ kind x _ p) =>
+    | .visit scope (.quant kind x _ p) =>
       let mut run := #[(kind, x)]
       let mut body := p
       repeat
         match body with
-        | .quant _ k y _ b => run := run.push (k, y); body := b
+        | .quant k y _ b => run := run.push (k, y); body := b
         | _ => break
       todo := todo.push (.quant scope run) |>.push (.visit (scope ++ run.map (·.2)) body)
     | .visit _ t => done := done.push (← leaf batch t)
