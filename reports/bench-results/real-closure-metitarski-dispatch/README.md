@@ -25,9 +25,12 @@ small term on top of it.
 
 This accounting reads the current source. It is not instrumented here.
 
-- Every `ℚ(α)` arithmetic result is zero-tested by `Algebraic.Context.signPoly`
-  (`Element.ofPoly`, `HexRealClosure/Algebraic.lean`). A query of size at most
-  one after `Context.queryPoly` is a rational sign. Linear queries can use the
+- Addition, subtraction, negation, multiplication and nonzero inversion in
+  `ℚ(α)` pack their result through `Element.ofPoly`
+  (`HexRealClosure/Algebraic.lean`), which zero-tests it with
+  `Algebraic.Context.signPoly` and caches the sign. Inverting the stored zero,
+  cached sign reads and structural zero checks bypass `signPoly`. A query of
+  size at most one after `Context.queryPoly` is a rational sign. Linear queries can use the
   descriptor endpoints. Other queries in this count-one context run one
   prepared Sturm query (`Context.singleSign?`), which builds the signed
   remainder chain of the degree-15 head and `q·head′`. Only these are full
@@ -39,27 +42,41 @@ This accounting reads the current source. It is not instrumented here.
   the first candidate 2, which passes because `0 < c < 1`. The count-one cell
   `(−2, 2)` needs no split and completes with an empty derivative-query list
   (`Isolation.completeCell`), with endpoint evaluations by Horner's rule.
+  `Sturm.normalize` replaces the constant chain entry by the literal `±1`, so
+  the terminal pseudo-division raises a rational unit to a degree-dependent
+  power.
+- Inside `roots?`, the producer replays its query certificate and encodes the
+  descriptor (`SignDet.buildPrepared`, `Descriptor.ofReplay?`), repeating a
+  bounded number of these checks. Native materialization of the root prepares
+  the child domain again and signs its linear generator. Both are inside the
+  timer. The external functional and oracle validation is outside it.
 - Every coefficient of `p` other than `c` is rational, and so are the
-  coefficients these steps derive from them: `n`, `1/n` and the powers of `2`
-  at the endpoints. Their arithmetic and zero tests are `O(n)` rational
+  coefficients these steps derive from them: `n`, `1/n`, the powers of `2` at
+  the endpoints and the normalized unit chain entries. Their arithmetic and zero tests are `O(n)` rational
   operations per step on operands of `O(n)` bits, through `2ⁿ`. This is the
   degree-linear part of the count.
 - `c` and the values derived from it enter each step a bounded number of times,
-  independent of `n`. Examples are the last Horner step at each endpoint, the
-  remainder and its normalization, and the bound test `1 − c`. These give the
+  independent of `n`. Examples are the last Horner step at each endpoint
+  (Horner adds `c` only in its final iteration), the remainder and its
+  normalization, the bound test `1 − c`, and the bounded replay and
+  materialization checks. These give the
   full sign determinations. Their number does not grow with `n`. Their
   operands carry the `O(n)`-bit rationals above.
 
 The bound is therefore a fixed number of degree-15 sign determinations on
 operands of `O(n)` bits, plus `O(n)` rational operations on `O(n)`-bit
-operands. Time growing faster than that bound allows would be a finding.
+operands. The bound gives no numerical wall-time threshold: operand sizes
+can vary within the fixed number of full sign determinations.
 
 Two observations support this. The
 [retained counters](../real-closure-metitarski-counts/README.md) at source
-`bff9b56` show constant gcd, Yun, signed-chain and BKR entries. Over the
-ladder they also show `ℚ(α)` sign-dispatch entries that rise by about 257 per
-unit of degree, from 935 to 2,477. Their instrumentation is pinned to the
-Lean 4.35.0-rc3 ABI, so this capture does not repeat them. The stack samples
+`bff9b56` are historical corroboration. They show constant gcd, Yun,
+signed-chain and BKR entries, and `ℚ(α)` sign-dispatch entries that rise by
+about 257 per unit of degree, from 935 to 2,477. They count selected dispatch
+entries under a different boundary and ABI, so the formula `n` names the
+degree-linear component and those totals do not calibrate it. Their
+instrumentation is pinned to the Lean 4.35.0-rc3 ABI, so this capture does not
+repeat them. The stack samples
 below locate the sampled child activity in prepared Sturm queries at both
 degrees.
 
@@ -81,15 +98,18 @@ All 24 attempts completed above the ordinary signal floor. Medians run from
 73.0 ms at degree 3 to 75.3 ms at degree 9. Peak resident memory is 76,008 to
 76,980 KiB at every point. The descriptive verdict is `inconclusive` against
 the sign-dispatch count, as expected for a count that is not a wall-time model.
-Time grows by about 3% over the ladder, while the degree-linear part of the
-count triples. This fits the bound above: the fixed full sign determinations
-dominate, and the degree-linear rational work adds a small term. Growth stays
-within the bound. The observations establish no scaling law.
+The medians differ by about 3% across the ladder, with overlapping trial
+ranges, while the degree-linear part of the count triples. At these sizes this
+is consistent with the fixed number of prepared Sturm queries over the
+degree-15 head dominating, with the degree-dependent rational work adding a
+small term. The observations establish no scaling law and no numerical bound
+check.
 
 ## Attribution
 
 Thread stacks sampled from the measuring child at degrees 3 and 9 (see
-[attribution](attribution/README.md)) place the timed work in
+[attribution](attribution/README.md)) place nearly all sampled child activity,
+including setup, warm-up and autotuning probes, in
 `Algebraic.Context.signPoly`, through `Sturm.queryPrepared` and
 `SignedRemainderChain.build`: signs of `ℚ(α)` elements over the degree-15
 head.

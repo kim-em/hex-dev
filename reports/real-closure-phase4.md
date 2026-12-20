@@ -625,15 +625,17 @@ part of the `ℚ(α)` sign calls, under the representative-observation rule. It
 uses the ordinary signal floor and a 2-second inner target. The capture above,
 its `n³` declaration and its verdict stay as recorded. The
 [representative-observation report](bench-results/real-closure-metitarski-dispatch/README.md)
-states the current-source bound. At these sizes the cost is dominated by a
-fixed number of full sign determinations over the degree-15 head. The
-per-degree work is `O(n)` rational operations on `O(n)`-bit operands, a small
-additive term. Its fresh capture at `28a7b02` completed all 24 attempts above
+states the current-source bound, including the query-certificate replay and
+descriptor encoding inside `roots?`; functional and oracle validation stay
+outside the timer. At these sizes the cost is dominated by a fixed number of
+full sign determinations over the degree-15 head. The per-degree work is
+`O(n)` rational operations on `O(n)`-bit operands, a small additive term. Its fresh capture at `28a7b02` completed all 24 attempts above
 the ordinary floor. Medians are 73.0, 74.6, 74.6 and 75.3 ms at degrees 3, 5,
 7 and 9, with peak resident memory 76,008–76,980 KiB. Stack samples at
 degrees 3 and 9 place nearly all sampled child activity in prepared Sturm
-queries over the degree-15 head. Growth stays within the stated bound. The
-observations establish no scaling law.
+queries over the degree-15 head. The flat medians, with overlapping trial
+ranges, are consistent with that account at these sizes. The observations
+establish no scaling law and no numerical bound check.
 
 ## Phase-4 tower tables
 
