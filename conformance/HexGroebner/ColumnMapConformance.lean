@@ -264,6 +264,13 @@ private unsafe def takeCase (seed n : Nat) (positions : ByteArray) (merged broke
   else if share == 5 then
     kept := input; keptAt := (List.range 8).toArray
     shared := keptAt
+  -- Injectivity is checked only once the positions are at most 64 per reducer
+  -- plus 64 per identifier read; rows before that are copied.
+  let mut read := 0
+  for i in [:input.size] do
+    read := read + input[i]!.polynomial.support.size / 4
+    if positions.size / 4 > 64 * (input.size + read) && !shared.contains i then
+      shared := shared.push i
   -- Non-scalar charges take the portable definition, which copies every row.
   if merged || [work, workLimit, used, byteLimit].any (· ≥ 2^63) then
     shared := (List.range 8).toArray
@@ -288,9 +295,10 @@ private unsafe def takeChecksImpl (seed : Nat) (addressed : Bool) : Bool := Id.r
   let injective := buffer n (fun i => ((i * 7 + seed) % n + 1).toUInt64)
   -- Two identifiers share a column: no support may be overwritten.
   let repeated := Packed.set .u32 injective 1 (Packed.read .u32 injective 0)
+  -- Zero-padded positions: wider than 64 per reducer, so the check waits.
+  let wide := buffer (64 * 8 + 300) (fun i => if i < n then ((i * 7 + seed) % n + 1).toUInt64 else 0)
   let huge := 2^70 + seed
-  for merged in [false, true] do
-    let positions := if merged then repeated else injective
+  for (merged, positions) in [(false, injective), (true, repeated), (false, wide)] do
     for broken in [false, true] do
       for (work, workLimit, used, byteLimit) in [(seed, huge, seed, huge), (0, 2^40 + seed, 0, 2^40),
           (1, 10, 0, 2^40 + seed), (0, 2^40 + seed, 7, 9)] do

@@ -504,8 +504,9 @@ invalid:
    that failed, is restored through the inverse of the positions and the
    reducers are returned unchanged. Supports are overwritten only when distinct
    identifiers have distinct positions, all at most the number of identifiers,
-   so that inverse exists, and only when there are at most 64 identifiers per
-   reducer, so that checking this costs little beside the remap. Non-scalar
+   so that inverse exists. That is checked once per call, when the positions
+   are at most 64 per reducer plus 64 per identifier read so far, so that it
+   costs little beside the remap. Non-scalar
    charge arguments use the portable definition. */
 static int take_injective(const uint8_t *ps,size_t np) {
     uint64_t *seen=calloc(np/64+1,8);
@@ -536,7 +537,8 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_take_rows(b_lean_obj_arg positions,
     size_t n=lean_array_size(reducers),pb=lean_sarray_size(positions);
     const uint8_t *ps=lean_sarray_cptr(positions);
     lean_object *const *src=lean_array_cptr(reducers);
-    int own=n && lean_is_exclusive(reducers) && pb%4==0 && pb/4<=64*n && take_injective(ps,pb/4);
+    int own=n && lean_is_exclusive(reducers) && pb%4==0,injective=-1;
+    size_t seen=0;
     lean_object *rows=lean_alloc_array(n,n),*sugars=lean_alloc_array(n,n);
     size_t terms=0,bytes=0,entries=0,input=0,done=0,inplace=0,partial=0;
     lean_object *failed=NULL;
@@ -551,8 +553,13 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_take_rows(b_lean_obj_arg positions,
         lean_object *support=lean_ctor_get(p,0),*coefficients=lean_ctor_get(p,1);
         size_t sb=lean_sarray_size(support),count=sb/4;
         if(count && pb%4) goto invalid;
-        int mine=own && lean_is_exclusive(src[i]) && lean_is_exclusive(p) &&
+        int mine=own && injective && lean_is_exclusive(src[i]) && lean_is_exclusive(p) &&
             lean_is_exclusive(support);
+        seen+=count;
+        if(mine && injective<0) {
+            if(pb/4<=64*(n+seen)) injective=take_injective(ps,pb/4);
+            if(injective<=0) mine=0;
+        }
         lean_object *columns=mine?support:lean_alloc_sarray(1,count*4,count*4);
         const uint8_t *ss=lean_sarray_cptr(support);
         uint8_t *target=lean_sarray_cptr(columns);
