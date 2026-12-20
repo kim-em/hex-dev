@@ -797,6 +797,7 @@ and, run alone, a second line saying that other methods may still apply:
 | `exactSize` | 60000 entries | `Psatz.Options.exactSize` | `exact retry tableau entries exceeded: limit 60000, requested N at …` | hex-virtual-subst |
 | `splits` | 8 | `Psatz.Options.splits` | `degeneracy splits exhausted: limit 8` | hex-virtual-subst |
 | `work`, `splitWork` | 40,000,000 units each | `Psatz.Options.work`, `Psatz.Options.splitWork` | `work units exceeded: limit 40000000` | hex-virtual-subst |
+| `coefficientBits` (psatz) | 2¹⁸ bits | `Psatz.Options.coefficientBits` | `coefficient bits exceeded: limit 262144, requested N` | hex-virtual-subst |
 
 `virtual_subst`, whose row in the report of `rcf` keeps only why its first
 route declined; the pinned method reports the others (§ Dispatch):

@@ -1849,6 +1849,15 @@ private def iffFirst : List Formula := .iff .tt .ff :: List.replicate 40 (.or .t
 #guard Psatz.produce 1 [.atom [([1], 1)] .gt] { work := 3, splitWork := 5 } matches .error (.work 3)
 #guard Psatz.produce 1 [.atom [([1], 1)] .ge] { ladder := [], work := 1, splits := 0 }
   matches .error (.work 1)
+-- A coefficient above `coefficientBits` declines before any search, naming its size: the
+-- constant of `x + 2 ^ 262144 < 0` has 262145 bits, one above the default. At the limit the
+-- search runs.
+#guard Psatz.produce 1 [.atom [([1], 1), ([0], 2 ^ 262144)] .lt]
+  matches .error (.coefficientBits 262144 262145)
+#guard Psatz.produce 1 [.atom [([1], 1), ([0], 3)] .lt] { coefficientBits := 1 }
+  matches .error (.coefficientBits 1 2)
+#guard !(Psatz.produce 1 [.atom [([1], 1), ([0], 3)] .lt] { coefficientBits := 2 }
+  matches .error (.coefficientBits _ _))
 -- `(⊤ ∨ H) ↔ (⊥ ∨ ⊥)`, `H` the conjunction of 40 disjunctions `⊤ ∨ ⊤`: the case
 -- `¬p ∧ ¬q` closes on `⊥`, and the case `q ∧ p` splits `⊥ ∨ ⊥`, whose two cases close at once,
 -- before `⊤ ∨ H`.
