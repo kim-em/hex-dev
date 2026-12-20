@@ -635,8 +635,13 @@ static struct install_plan install_scan_dense(INSTALL_DENSE_PARAMS) {
 /* The nonzero exponents of one arena row, in increasing variable order. An
    all-zero 8-byte word of the row (whole exponents, since the width divides 8)
    is skipped with one load; the exponents of any other word are read singly,
-   so the scan is independent of host byte order. */
-__attribute__((noinline))
+   so the scan is independent of host byte order.
+
+   Page-aligned, as is install_scan: their data-dependent branches alias in the
+   branch predictor at some page offsets, depending on the ASLR load address
+   (triangular200 paid about 10M extra mispredictions, +4-5% cycles, in about
+   half the runs). Fixing both page offsets removed that mode. */
+__attribute__((noinline,aligned(4096)))
 static uint32_t install_support(const uint8_t *row,unsigned width,uint64_t arity,
         uint16_t *idx,uint32_t *val) {
     size_t bytes=(size_t)arity*width,at=0;
@@ -693,8 +698,8 @@ static int install_reserve(uint16_t **idx,uint32_t **val,size_t *cap,size_t need
    at the cost of one metadata load; it forms no LCM. Each other LCM is the
    merge of the supports of its two leading monomials, so such a pair costs one
    zero-skipping scan of the old row plus the two supports, rather than a pass
-   over every variable. */
-__attribute__((noinline))
+   over every variable. Page-aligned; see install_support. */
+__attribute__((noinline,aligned(4096)))
 static struct install_plan install_scan(uint8_t order,unsigned width,uint64_t arity,uint64_t count,
         uint64_t b,const uint8_t *arena,size_t arena_bytes,const uint8_t *meta,size_t meta_bytes,
         const uint32_t *leads,const uint32_t *ids,uint64_t n,uint8_t *flags,uint8_t *row) {
