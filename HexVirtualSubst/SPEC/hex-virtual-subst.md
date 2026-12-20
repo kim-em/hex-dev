@@ -565,9 +565,19 @@ of `Psatz.Options`, with these defaults:
   failure at 1.2 to 14 s without them and 0.15 to 0.9 s with them under
   `maxHeartbeats 0`, and at 1.2 to 3.8 s without them and 0.17 to 0.9 s with
   them under dispatch's allowance, and they lost no proof.
+- `coefficientBits = 2^18`: a coefficient of the conjuncts has more bits, so
+  no search runs. `work` charges an exact tableau entry whatever its size, and
+  big-integer arithmetic allocates few of the small objects that heartbeats
+  count, so on such a coefficient the exact simplex is bounded by neither:
+  the conjunct `x + 2^262144 < 0` kept the search running for about 500 s
+  under the default `maxHeartbeats`. The guard bounds the conjuncts'
+  coefficients only: a product column of rung `(k, D)` has coefficients of
+  up to about `2k` times as many bits, and exact pivoting grows them
+  further. Charging an exact entry by its size is tracked in
+  [#12230](https://github.com/kim-em/hex-dev/issues/12230).
 
-The guard reported is the work bound if the last search run spent all its
-units, and otherwise that of the first branch without a certificate in it: the
+The guard reported is the coefficient bound if no search ran, else the work
+bound if the last search run spent all its units, and otherwise that of the first branch without a certificate in it: the
 guard that cut its last rung or square family short;
 else the split count, if it had run out on a non-strict linear conjunct; else
 the ladder, by its last rung (`ladder = []` for an empty one). A family that does not apply (fewer than two or three

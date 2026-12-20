@@ -57,6 +57,10 @@ structure Options where
   splits : Nat := 8
   /-- Work units of the search with degeneracy splits. -/
   splitWork : Nat := 40000000
+  /-- Bits of the largest coefficient of the conjuncts. `work` charges an exact tableau entry
+  whatever its size, so on larger coefficients the exact simplex could run far longer than
+  `work` allows. -/
+  coefficientBits : Nat := 2 ^ 18
   deriving Repr, Inhabited
 
 /-- The guard at which a search that found no certificate stopped, with the guard's value. -/
@@ -79,6 +83,9 @@ inductive Decline where
   /-- The last search spent its work units, or could not pay for a step it needed
   (`Options.work`, or `Options.splitWork` for the search with degeneracy splits). -/
   | work (limit : Nat)
+  /-- A coefficient of the conjuncts has `requested` bits, more than `coefficientBits`, so no
+  search ran. -/
+  | coefficientBits (limit requested : Nat)
   /-- A malformed task list (implementation failure). -/
   | internal
   deriving Repr, Inhabited, BEq, DecidableEq
@@ -94,6 +101,7 @@ def Decline.message : Decline → String
     s!"exact retry tableau entries exceeded: limit {l}, requested {s} at (k, D) = ({k}, {D})"
   | .splits l => s!"degeneracy splits exhausted: limit {l}"
   | .work l => s!"work units exceeded: limit {l}"
+  | .coefficientBits l r => s!"coefficient bits exceeded: limit {l}, requested {r}"
   | .internal => "malformed task list (implementation failure)"
 
 /-- A heartbeat check of the search for a step of `units` work units, at every refutation node,
@@ -860,14 +868,23 @@ def produceAux {M : Type → Type} [Monad M] (meter : Meter M) (n : Nat) (cs : L
     M (Except Decline (Refutation × Nat)) :=
   produceLoop meter n opts [.start n cs] [] splits skipRecheck
 
+/-- The bits of the largest coefficient of the conjuncts' polynomials, `1` for `0`. -/
+def maxBits (cs : List Formula) : Nat :=
+  cs.foldl (init := 0) fun b φ =>
+    (Formula.polys φ).foldl (init := b) fun b p =>
+      p.foldl (init := b) fun b t => max b (t.2.natAbs.log2 + 1)
+
 /-- A Positivstellensatz refutation of the conjunct list `cs` of arity `n`, or the guard at which
 the last search stopped. If a conjunct has a non-strict linear atom and `opts.splits` is
 positive, a search without degeneracy splits within `opts.work` units comes first, and then one
 with up to `opts.splits` of them within `opts.splitWork` units; otherwise the search without
-splits is the only one. `tick` runs at every `charge`; a tactic passes
+splits is the only one. No search runs when a coefficient has more than
+`opts.coefficientBits` bits (`maxBits`). `tick` runs at every `charge`; a tactic passes
 `Core.checkSystem`, so heartbeat limits and cancellation stop the search. -/
 def produceM {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : List Formula)
     (opts : Options := {}) : M (Except Decline Refutation) := do
+  let bits := maxBits cs
+  if bits > opts.coefficientBits then return .error (.coefficientBits opts.coefficientBits bits)
   let first ← search 0 false opts.work
   -- without a non-strict linear atom, the second search would repeat the first
   if first matches .ok _ || opts.splits = 0 || !cs.any weak then return first
