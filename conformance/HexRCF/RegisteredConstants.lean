@@ -299,6 +299,12 @@ run_elab do
     (some "rcf: enclosure omits or transplants provider observations")
   let unresolved ← Finite.prepare q(∀ x : ℝ, x ^ 2 + uncertain > 0)
   refuses (Finite.build unresolved)
+  -- A disjunction with linear atoms tries cells first and falls back to direct
+  -- containment only on a failure of the request. A coefficient-count mismatch is an
+  -- invariant failure of cell construction: it is reported, with no fallback.
+  let disjunction ← Finite.prepare q(∀ x : ℝ, x ^ 2 - supplied > 0 ∨ x < 2 ∨ x = 1 / 7)
+  refuses (Finite.build { disjunction with coefficients := #[] })
+    (some "rcf: prepared coefficient count differs from the source")
   refuses (Finite.prepare target 0)
 
 def duplicateRegistration : Registration supplied := suppliedRegistration

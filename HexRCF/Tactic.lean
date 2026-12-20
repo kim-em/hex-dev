@@ -72,6 +72,21 @@ private meta unsafe def evalHandlerUnsafe (name : Name) : MetaM Handler :=
 @[implemented_by evalHandlerUnsafe]
 private meta opaque evalHandler (name : Name) : MetaM Handler
 
+/-- Marks a failed validation of a proof or certificate, or a failed internal
+invariant. Handler retries and fallbacks never retry it. -/
+meta def invariantTag : Name := `rcfInvariant
+
+/-- Throw `message` as a failed validation or invariant (`invariantTag`). -/
+meta def throwInvariant [Monad m] [MonadError m] (message : MessageData) : m α := do
+  let (ref, message) ← AddErrorMessageContext.add (← getRef) message
+  throw <| .error ref (.tagged invariantTag message)
+
+/-- Whether `error` is a failed validation or invariant (`invariantTag`), also when a
+caller has prepended context to its message. -/
+meta def invariant : Exception → Bool
+  | .error _ message => message.hasTag (· == invariantTag)
+  | _ => false
+
 private meta def ordinaryAxiom (name : Name) : Bool :=
   [``propext, ``Classical.choice, ``Quot.sound].contains name
 
@@ -93,14 +108,16 @@ private meta partial def checkConstant (handler : Name) (environment : Environme
   if (environment.getModuleIdxFor? current).isSome then
     for dependency in ← collectAxioms current do
       unless ordinaryAxiom dependency do
-        throwError "rcf: handler {handler} proposed a proof using forbidden axiom {dependency} (through {root})"
+        throwInvariant <| m!"rcf: handler {handler} proposed a proof using forbidden " ++
+          "axiom " ++ m!"{dependency} (through {root})"
     return
   let visit (expression : Expr) := expression.getUsedConstants.forM fun dependency =>
     checkConstant handler environment root dependency
   match environment.checked.get.find? current with
   | some (.axiomInfo info) =>
       unless ordinaryAxiom current do
-        throwError "rcf: handler {handler} proposed a proof using forbidden axiom {current} (through {root})"
+        throwInvariant <| m!"rcf: handler {handler} proposed a proof using forbidden " ++
+          "axiom " ++ m!"{current} (through {root})"
       visit info.type
   | some (.defnInfo info) => visit info.type; visit info.value
   | some (.thmInfo info) => visit info.type; visit info.value
@@ -120,7 +137,7 @@ meta def checkAxioms (name : Name) (proof : Expr) : MetaM Unit := do
     let proof ← instantiateMVars proof
     -- Universe metavariables do not hide declarations in an inventory probe.
     -- Expression metavariables can hide arbitrary proof dependencies.
-    if proof.hasExprMVar then throwError "rcf: handler {name} returned an unresolved proof"
+    if proof.hasExprMVar then throwInvariant m!"rcf: handler {name} returned an unresolved proof"
     let environment ← getEnv
     let ((), seen) ← (proof.getUsedConstants.forM fun constant =>
       checkConstant name environment constant constant).run ({} : NameSet)
@@ -141,12 +158,12 @@ meta def checkAxioms (name : Name) (proof : Expr) : MetaM Unit := do
 Local hypotheses remain permitted; unresolved and nonstandard dependencies do not. -/
 meta def checkExpr (name : Name) (expression : Expr) : MetaM Expr := do
   let expression ← instantiateMVars expression
-  if expression.hasMVar then throwError "rcf: {name} contains unresolved metavariables"
+  if expression.hasMVar then throwInvariant m!"rcf: {name} contains unresolved metavariables"
   checkAxioms name expression
   let usesUnsafe ← profileitM Exception "rcf unsafe dependency check" (← getOptions) do
     pure ((← getEnv).hasUnsafe expression)
   if usesUnsafe then
-    throwError "rcf: {name} uses an unsafe declaration"
+    throwInvariant m!"rcf: {name} uses an unsafe declaration"
   return expression
 
 /-- Accept only a closed ordinary proof of the exact target. Agreement cannot
@@ -156,22 +173,22 @@ meta def checkProof (name : Name) (target proof : Expr)
     (category : String := "rcf proof") : MetaM Expr := withNewMCtxDepth do
   let proof ← instantiateMVars proof
   if proof.hasMVar then
-    throwError "rcf: handler {name} returned an unresolved proof"
+    throwInvariant m!"rcf: handler {name} returned an unresolved proof"
   let proof := ShareCommon.shareCommon' proof
   let agrees ← profileitM Exception (category ++ " goal agreement") (← getOptions) do
     withNewMCtxDepth <| isDefEq (← inferType proof) target
   unless agrees do
-    throwError "rcf: handler {name} proposed a proof of a different goal"
+    throwInvariant m!"rcf: handler {name} proposed a proof of a different goal"
   checkAxioms name proof
   let usesUnsafe ← profileitM Exception "rcf unsafe dependency check" (← getOptions) do
     pure ((← getEnv).hasUnsafe proof)
   if usesUnsafe then
-    throwError "rcf: handler {name} proposed a proof using an unsafe declaration"
+    throwInvariant m!"rcf: handler {name} proposed a proof using an unsafe declaration"
   let proof ← profileitM Exception (category ++ " candidate check") (← getOptions) do
     withOptions (fun opts => debug.skipKernelTC.set (Elab.async.set opts false) false) do
       mkAuxTheorem target proof (zetaDelta := true) (cache := false)
   let .thmInfo _ ← withoutExporting <| getConstInfo proof.getAppFn.constName!
-    | throwError "rcf: handler {name} proposed a candidate that did not close as a theorem"
+    | throwInvariant m!"rcf: handler {name} proposed a candidate that did not close as a theorem"
   checkAxioms name proof
   return proof
 
@@ -264,7 +281,7 @@ private meta def proveRational (target : Expr) (reflected : Reify.SentenceResult
   -- the default `maxRecDepth` from degree 40. The check below is syntactic.
   let sentence := reflected.expr
   unless ← Reify.sentenceMatches reflected.sentence sentence do
-    throwError "rcf: internal reification mismatch"
+    throwInvariant m!"rcf: internal reification mismatch"
   let tick ← Reify.tickEIO
   let some result ← (build?EIO tick reflected.sentence : EIO Exception _)
     | throwError "rcf: certificate construction failed"
@@ -280,7 +297,7 @@ private meta def proveRational (target : Expr) (reflected : Reify.SentenceResult
   let sound := mkApp3 (mkConst ``check_sound) sentence certificate reflBoolTrue
   let proof ← mkAppM ``Iff.mp #[reflected.proof, sound]
   unless ← isDefEq (← inferType proof) target do
-    throwError "rcf: internal final proof mismatch"
+    throwInvariant m!"rcf: internal final proof mismatch"
   return proof
 
 /-- Prove a rational goal without dispatching coefficient handlers. Unsupported

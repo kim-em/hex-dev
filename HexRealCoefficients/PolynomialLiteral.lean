@@ -9,6 +9,7 @@ public meta import HexRealCoefficients.PolynomialSoundness
 public meta import HexRealCoefficients.LinearAtomsSoundness
 public meta import HexRealCoefficients.FieldLiteral
 public meta import HexMvPoly.Ring
+public meta import HexRealCoefficients.Retry
 public meta section
 /-! `coefficientExpr`, `certificateExpr` and `linearExpr` quote sparse
 polynomials, ordinary certificates, and certificates with exact linear
@@ -20,6 +21,7 @@ and failure restores the caller’s state. -/
 namespace Hex.RCF.RealCoefficients.PolynomialLiteral
 open Hex Lean Meta Hex.OrderedFn.Oracle
 open Hex.RealFormula (QF Quantifier)
+open Retry
 
 /-- Quote the existing sparse polynomial representation as ordinary terms. -/
 meta def coefficientExpr {n : Nat} (p : PolynomialBounds.Poly n) : MetaM Expr := do
@@ -43,7 +45,8 @@ meta def certificateExpr (formulaExpr : Expr) (formula : QF (n + 1))
     #[some (mkConst ``Rat), some (mkConst ``Rat), some (mkConst ``Unit), none, none]
   let absent ← mkAppOptM ``Option.none #[some evidenceTy]
   let entries ← cert.entries.toList.mapM fun entry => do
-    unless entry.evidence.isNone do throwError "rcf: polynomial sign entry has unrelated root evidence"
+    unless entry.evidence.isNone do
+      Hex.RCF.throwInvariant m!"rcf: polynomial sign entry has unrelated root evidence"
     mkAppM ``LiteralSign.Entry.mk #[← coefficientExpr entry.key, mkIntLit entry.value, absent]
   let ty ← mkAppM ``PolynomialBounds.Poly #[mkNatLit n]
   let entryTy ← mkAppM ``LiteralSign.Entry #[ty]
@@ -57,35 +60,42 @@ private meta def runStrict (goal : MVarId) (code : Syntax) : MetaM (List MVarId)
       (Elab.Tactic.evalTactic code *> Elab.Tactic.pruneSolvedGoals)
   action.run' {} {}
 
+/-- Check `proof` in the kernel (`replayed`). Its validation stands
+(`Hex.RCF.invariantTag`). -/
+private meta def checkReplay (target proof : Expr) : MetaM Expr :=
+  replayed <| Hex.RCF.checkProof `Hex.RCF.RealCoefficients.PolynomialLiteral target proof
+
 private meta def prove (target : Expr) (script : Syntax) : MetaM Expr := do
   let candidate ← mkFreshExprMVar target
-  let remaining ← runStrict candidate.mvarId! script
-  unless remaining.isEmpty do throwError "rcf: polynomial certificate replay left unproved checks"
-  Hex.RCF.checkProof `Hex.RCF.RealCoefficients.PolynomialLiteral target (← instantiateMVars candidate)
+  let remaining ← replayed (runStrict candidate.mvarId! script)
+  unless remaining.isEmpty do throwRetry "rcf: polynomial certificate replay left unproved checks"
+  checkReplay target candidate
 
-/-- The diagnostic for a replayed false verdict. Finer bounds cannot change it. -/
-meta def falseVerdict : String := "rcf: real-coefficient statement is false"
-
-/-- Run the replay of a verdict. Replaying a false verdict that exhausts a
-resource limit is an ordinary failure, so the caller retries it as it retries a
-failed replay; an interruption propagates. -/
+/-- Run the replay of a verdict. Replaying either verdict that reaches the maximum
+recursion depth, or a timeout of a fresh allowance, is an ordinary failure (`limit?`),
+so the caller retries it as it retries a failed replay. Exhaustion of the caller's
+heartbeat counter and an interruption propagate (`recover`); so does any other error. -/
 private meta def guardReplay (value : Bool) (action : MetaM α) : MetaM α := do
-  if value then action else
-    tryCatchRuntimeEx action fun error => do
-      if error.isInterrupt || !error.isRuntime then throw error
-      throwError "rcf: replay of a false verdict exhausted a resource limit"
+  tryCatchRuntimeEx action fun error => do
+    recover error
+    if Hex.RCF.invariant error then throw error
+    let some tag ← limit? error | throw error
+    let .error _ message := error | throw error
+    if tag == retryTag then throwRetry message
+    throwDepth m!"rcf: replay of a {if value then "true" else "false"} verdict reached the \
+      maximum recursion depth"
 
 private meta def checkCore (bounds : Fin n → Bounds) (formula : QF (n + 1))
     (quantifier : Quantifier) (cert : PolynomialBuild.Certificate n)
     (boundsExpr valuationExpr containedExpr formulaExpr : Expr) : MetaM Expr := do
   unless PolynomialBuild.check bounds formula cert do
-    throwError "rcf: polynomial certificate failed replay"
+    throwRetry "rcf: polynomial certificate failed replay"
   let some value := PolynomialBuild.run formula quantifier cert
-    | throwError "rcf: polynomial cell evaluation remains unresolved"
+    | throwRetry "rcf: polynomial cell evaluation remains unresolved"
   guardReplay value do
     let literal ← instantiateMVars (← certificateExpr formulaExpr formula cert)
     if literal.hasMVar || literal.hasFVar then
-      throwError "rcf: polynomial certificate data is not closed"
+      Hex.RCF.throwInvariant m!"rcf: polynomial certificate data is not closed"
     let frozenName ← mkAuxDeclName `PolynomialData
     let frozen ← mkAuxDefinitionFor frozenName literal (compile := false)
     enableRealizationsForConst frozenName
@@ -110,11 +120,10 @@ private meta def checkCore (bounds : Fin n → Bounds) (formula : QF (n + 1))
     unless value do
       -- A false verdict is reported only once its refutation has been checked.
       let refutation ← mkAppM ``PolynomialBuild.check_refutes arguments
-      let _ ← Hex.RCF.checkProof `Hex.RCF.RealCoefficients.PolynomialLiteral
-        (← inferType refutation) refutation
+      let _ ← checkReplay (← inferType refutation) refutation
       throwError falseVerdict
     let proof ← mkAppM ``PolynomialBuild.check_sound arguments
-    Hex.RCF.checkProof `Hex.RCF.RealCoefficients.PolynomialLiteral (← inferType proof) proof
+    checkReplay (← inferType proof) proof
 
 /-- Quote a split certificate. Linear atoms are copied from the reflected
 formula by position; the base rows are quoted against the symbolic formula. -/
@@ -127,7 +136,7 @@ meta def linearExpr (formulaExpr : Expr) (formula : QF (n + 1))
   let ratLit := fun (q : Rat) => mkAppM ``mkRat #[mkIntLit q.num, mkNatLit q.den]
   let linear ← cert.linear.toList.mapM fun l => do
     let some position := formula.polys.idxOf? l.atom |
-      throwError "rcf: linear atom is not in the source formula"
+      Hex.RCF.throwInvariant m!"rcf: linear atom is not in the source formula"
     let atom ← mkAppM ``List.getD #[polysExpr, mkNatLit position, fallback]
     mkAppM ``LinearAtoms.Linear.mk #[atom, ← ratLit l.constant, ← ratLit l.slope, mkNatLit l.index]
   let linearTy ← mkAppM ``LinearAtoms.Linear #[mkNatLit n]
@@ -143,7 +152,7 @@ private meta def checkLinearCore (formula : QF (n + 1))
   guardReplay value do
     let literal ← instantiateMVars (← linearExpr formulaExpr formula cert)
     if literal.hasMVar || literal.hasFVar then
-      throwError "rcf: polynomial certificate data is not closed"
+      Hex.RCF.throwInvariant m!"rcf: polynomial certificate data is not closed"
     let frozenName ← mkAuxDeclName `LinearData
     let frozen ← mkAuxDefinitionFor frozenName literal (compile := false)
     enableRealizationsForConst frozenName
@@ -168,11 +177,10 @@ private meta def checkLinearCore (formula : QF (n + 1))
     unless value do
       -- A false verdict is reported only once its refutation has been checked.
       let refutation ← mkAppM ``LinearAtoms.check_refutes arguments
-      let _ ← Hex.RCF.checkProof `Hex.RCF.RealCoefficients.PolynomialLiteral
-        (← inferType refutation) refutation
+      let _ ← checkReplay (← inferType refutation) refutation
       throwError falseVerdict
     let proof ← mkAppM ``LinearAtoms.check_sound arguments
-    Hex.RCF.checkProof `Hex.RCF.RealCoefficients.PolynomialLiteral (← inferType proof) proof
+    checkReplay (← inferType proof) proof
 
 /-- Run a replay with the kernel enabled. Failure restores the complete state;
 success restores caller metavariables. -/
