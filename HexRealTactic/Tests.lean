@@ -86,7 +86,10 @@ error: virtual_subst: the closed computation is false; the goal is not proved (a
 example : ∀ x : ℝ, x + (((2 : ℝ) ^ 64) ^ 64) ^ 64 ≥ 0 := by rcf (method := .virtualSubst)
 -- The numeral `2 ^ 262144`, of 262145 bits: each product coefficient converts to binary64 at
 -- once, so `psatz` ends within a small heartbeat allowance (#12031).
-/-- error: psatz: PLACEHOLDER -/
+/--
+error: psatz: ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
+Other methods may still apply: `rcf` tries them in turn.
+-/
 #guard_msgs in
 set_option maxHeartbeats 20000 in
 example : ∀ x : ℝ, x + (((2 : ℝ) ^ 64) ^ 64) ^ 64 ≥ 0 := by rcf (method := .psatz)
