@@ -348,6 +348,8 @@ def render_bytes(value):
     scalars = {byte: f"b{index}" for index, byte in enumerate(sorted(set(raw)))}
     lines = [COPYRIGHT.rstrip(), "", "module", "",
              "public import HexRCF.SelectedRoot.Literals", "public import HexSignDet.Codec.Bytes",
+             "-- The kernel check of `written` renders numbers with `Nat.toDigits`.",
+             "import all Init.Data.Repr",
              "", "@[expose] public section",
              "/-! Constructor bytes proposed from the retained selected-root JSON fixture.",
              "The kernel checks their exact binding to the owner writer; no producer is called. -/",

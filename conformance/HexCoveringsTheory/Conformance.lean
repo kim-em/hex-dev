@@ -154,7 +154,7 @@ def positive : QF 1 := .atom ⟨x * x + c 1, .gt⟩
 def circle : QF 2 := .or (.atom ⟨x2 * x2 + y2 * y2 - MvPoly.C 1, .ne⟩)
   (.atom ⟨x2 - MvPoly.C 2, .lt⟩)
 -- `x z + y` vanishes identically over `x = y = 0`, so McCallum's projection does not apply.
-private def nullified : QF 3 := .and (.atom ⟨x3 * z3 + y3, .gt⟩)
+def nullified : QF 3 := .and (.atom ⟨x3 * z3 + y3, .gt⟩)
   (.and (.atom ⟨x3, .eq⟩) (.and (.atom ⟨y3, .eq⟩) (.atom ⟨z3 - c3 1, .lt⟩)))
 def notPositive : QF 1 := QF.not positive
 def notCircle : QF 2 := QF.not circle

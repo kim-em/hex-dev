@@ -31,7 +31,20 @@ public import HexSignDet.DagReplay
 public import HexRealRoots.TarskiShared
 public import HexRealClosure.BaseContext
 public import HexRealClosure.BaseJson
-import all Init.Data.Range.Basic
+-- The kernel checks below reduce these modules' definitions.
+import all HexRealClosure.Algebraic
+import all HexRealClosure.BaseContext
+import all HexRealClosure.BaseJson
+import all HexRealClosure.TowerContext
+import all HexRealRoots.TarskiShared
+import all HexSignDet.Codec
+import all HexSignDet.Descriptor
+import all HexSignDet.Table
+import all HexSignDet.Codec.Basic
+import all HexSignDet.Codec.Node
+import all Init.Data.Array.Basic
+import all Init.Util
+import all HexSignDet.Codec.Evidence
 
 public section
 
@@ -98,10 +111,9 @@ theorem parent_eq : extension.context = parent := by
     lower frozenFrame frameEncoded
 
 set_option maxRecDepth 32768 in
-theorem signature_eq : parent.signature = frozenSignature := by
+theorem signature_eq : parent.signature = frozenSignature :=
   -- Decide with the structural instance; the default one adds a pointer shortcut.
-  letI : DecidableEq Tower.Signature := Tower.instDecidableEqSignature
-  decide +kernel
+  @of_decide_eq_true _ (Tower.instDecidableEqSignature _ _) (by decide +kernel)
 /-- info: 'Hex.RCF.SelectedRootTests.Data.frozenRootData' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms frozenRootData
@@ -186,7 +198,9 @@ theorem variableReduced : native.reduce coordinate = coordinate := by
   rw [← reduction_eq]
   decide +kernel
 
-theorem generator_eq : extension.generator = alpha := by
+-- Private: the statement needs the body of `Tower.Context.adjoin?`, which only
+-- `import all` reveals. Importers that rewrite with it use `import all` too.
+private theorem generator_eq : extension.generator = alpha := by
   change Algebraic.Element.ofPoly coordinate = alpha
   have equality := Algebraic.Element.ofPoly_restore (context := native) coordinate 1
     (show native.signPoly (native.reduce coordinate) = 1 by rw [variableReduced]; exact variableSign)

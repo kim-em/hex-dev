@@ -11,6 +11,9 @@ public import HexRCF.Tactic
 public meta import HexRealCoefficients.NumberFieldCells
 public meta import HexRCF.ProofEvidence
 public meta import HexRCF.Tactic
+-- The audit below reads these modules' theorem bodies.
+import all HexRealCoefficients.CellExecution
+import all HexRealCoefficients.NumberFieldCells
 
 public section
 open Hex Hex.RealClosure Hex.RCF.RealCoefficients

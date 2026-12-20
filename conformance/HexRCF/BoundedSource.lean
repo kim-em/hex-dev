@@ -3,19 +3,15 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-module
-
-public import HexRealCoefficients.SourceBuild
-public import HexRealCoefficients.SourceIdentity
-public import HexRealClosure.NumberFieldTower
-public import HexSignDet.Codec.Bytes
-public import HexRCF.BoundedSource.Positive
-public import HexRCF.BoundedSource.Negative
-public import HexRCF.BoundedSource.Cubic
-public import HexRCF.SelectedRoot.KernelCheck
-public import KernelReplay.AxiomClosure
-
-public section
+import HexRealCoefficients.SourceBuild
+import HexRealCoefficients.SourceIdentity
+import HexRealClosure.NumberFieldTower
+import HexSignDet.Codec.Bytes
+import HexRCF.BoundedSource.Positive
+import HexRCF.BoundedSource.Negative
+import HexRCF.BoundedSource.Cubic
+import HexRCF.SelectedRoot.KernelCheck
+import KernelReplay.AxiomClosure
 
 /-! Native bounded-source production and exact frozen-byte controls.
 Ordinary proof authentication is checked separately in `BoundedSource.Quote`. -/

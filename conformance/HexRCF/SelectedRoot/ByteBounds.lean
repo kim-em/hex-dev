@@ -8,6 +8,9 @@ module
 
 public import HexRCF.SelectedRoot.ByteData
 public import Batteries.Data.Except
+-- `bounded` unfolds and kernel-reduces these modules' definitions.
+import all HexSignDet.Codec.Bytes
+import all Batteries.Data.Except
 
 public section
 

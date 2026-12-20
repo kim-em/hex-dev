@@ -3,14 +3,10 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-module
-
-public import HexRCF.TowerFinishConformance
-public import HexRCF.ProofEvidence
-public import HexRCF.ProofPaths
-public import KernelReplay.AxiomClosure
-
-public section
+import HexRCF.TowerFinishConformance
+import HexRCF.ProofEvidence
+import HexRCF.ProofPaths
+import KernelReplay.AxiomClosure
 
 open Lean Meta Hex.RealClosure Hex.RCF.RealCoefficients
 set_option maxRecDepth 32768

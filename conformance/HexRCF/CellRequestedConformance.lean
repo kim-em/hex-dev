@@ -7,6 +7,7 @@ module
 
 public import HexRealCoefficients.CellDecision
 public import HexRCF.CellReplay.Algebraic.Schema
+public meta import HexRealFormula.Syntax
 
 public section
 namespace Hex.RCF.RealCoefficients.CellRequestedConformance

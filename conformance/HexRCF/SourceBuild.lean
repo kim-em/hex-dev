@@ -3,19 +3,15 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-module
-
-public import HexRealCoefficients.SourceBuild
-public import HexRealCoefficients.SourceIdentity
-public import HexRealClosure.NumberFieldTower
-public import HexSignDet.Codec.Bytes
-public import HexRCF.EnumeratedSource.Positive
-public import HexRCF.EnumeratedSource.Negative
-public import HexRCF.EnumeratedSource.Cubic
-public import HexRCF.SelectedRoot.KernelCheck
-public import KernelReplay.AxiomClosure
-
-public section
+import HexRealCoefficients.SourceBuild
+import HexRealCoefficients.SourceIdentity
+import HexRealClosure.NumberFieldTower
+import HexSignDet.Codec.Bytes
+import HexRCF.EnumeratedSource.Positive
+import HexRCF.EnumeratedSource.Negative
+import HexRCF.EnumeratedSource.Cubic
+import HexRCF.SelectedRoot.KernelCheck
+import KernelReplay.AxiomClosure
 
 /-! Native source proposals from enumerated roots, without a retained selected
 root fixture. These are producer/serialization controls, not quoted real proofs. -/

@@ -4,14 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-module
-
-public import HexGraphIso
-public import Hex.BenchOracle.Nauty
-import Lean.Data.Json.Printer
-import Lean.Data.Json.FromToJson.Basic
-
-public section
+import HexGraphIso
+import Hex.BenchOracle.Nauty
 
 /-!
 Per-instance timing sweep over the deterministic graph families for the

@@ -7,7 +7,10 @@ Authors: Kim Morrison
 module
 
 public import KernelReplay.FiniteTowerPackets
-import all Init.Data.Range.Basic
+-- `collectMany` reduces `program` through these modules' definitions.
+import all HexRealClosure.Packing
+import all HexRealClosure.Algebraic
+import all HexRealRoots.TarskiShared
 
 public section
 

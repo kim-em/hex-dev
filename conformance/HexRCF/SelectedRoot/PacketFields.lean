@@ -7,6 +7,8 @@ Authors: Kim Morrison
 module
 
 public import HexRCF.SelectedRoot.Read
+-- `fields` unfolds `Read.fromPacket?`.
+import all HexRCF.SelectedRoot.Read
 
 public section
 

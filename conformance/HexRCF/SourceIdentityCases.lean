@@ -11,6 +11,8 @@ public import HexRealCoefficients.SquareTwo
 public import HexRCF.SelectedRoot.Data
 public import HexRealClosureTheory.NativeAssemblyModels
 public import HexRCF.ProofEvidence
+-- `Data.generator_eq` is private: its statement needs an unexposed body.
+import all HexRCF.SelectedRoot.Data
 
 public section
 namespace Hex.RCF.SourceIdentityCases

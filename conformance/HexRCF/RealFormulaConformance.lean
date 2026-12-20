@@ -12,6 +12,15 @@ public import Lean.Elab.Tactic
 public meta import HexRCF.Syntax
 public meta import HexRealCoefficients.RealFormula
 public meta import HexVirtualSubstTheory.Residue
+-- The `decide +kernel` checks below reduce these modules' definitions.
+import all HexRCF.DecisionCheck
+import all HexRCF.Builder
+import all HexPolyZ.IntegerPolynomial
+import all HexRCF.SturmBuilder
+import all HexRealRoots.Isolate
+import all HexRealRoots.Mobius
+import all HexRCF.SeparationCheck
+import all Init.Data.Array.Basic
 
 public section
 

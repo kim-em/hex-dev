@@ -11,7 +11,7 @@ public import HexRCF.SelectedRoot.KernelCheck
 public section
 open Hex
 namespace Hex.RCF.RealCoefficients.FiniteSignsTests
-private def atom (cmp : RealFormula.Cmp) : RealFormula.QF 1 := .atom ⟨MvPoly.X 0, cmp⟩
+def atom (cmp : RealFormula.Cmp) : RealFormula.QF 1 := .atom ⟨MvPoly.X 0, cmp⟩
 /-- All comparisons retain their strict and nonstrict boundary behavior. -/
 theorem comparisons :
     [RealFormula.Cmp.eq, .ne, .lt, .le, .gt, .ge].map (fun cmp =>

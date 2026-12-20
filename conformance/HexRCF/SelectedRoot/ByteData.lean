@@ -8,6 +8,8 @@ module
 
 public import HexRCF.SelectedRoot.Literals
 public import HexSignDet.Codec.Bytes
+-- The kernel check of `written` renders numbers with `Nat.toDigits`.
+import all Init.Data.Repr
 
 @[expose] public section
 /-! Constructor bytes proposed from the retained selected-root JSON fixture.

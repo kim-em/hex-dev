@@ -10,7 +10,20 @@ public import HexRealCoefficients.Basic
 public import HexSturm.Basic
 public import HexRealAlgebraicTheory.Complex
 public import Lean.Elab.Command
+-- The `decide +kernel` checks below reduce these modules' definitions.
 import all Init.Data.Range.Basic
+import all HexBerlekampZassenhaus.PrimeSelection
+import all HexPolyZ.IntegerPolynomial
+import all HexBerlekampZassenhaus.Lattice
+import all HexBerlekampZassenhaus.Modular.PrimePlan
+import all HexBerlekamp.Factor
+import all HexRowReduce.Pivot
+import all HexBerlekamp.BerlekampMatrix
+import all HexRowReduce.Nullspace
+import all HexBerlekampZassenhaus.Factorization
+import all HexPolyFp.Field
+import all HexBerlekampZassenhaus.Classical.Obstruction
+import all HexPoly.Euclid.DivGcd
 
 public section
 

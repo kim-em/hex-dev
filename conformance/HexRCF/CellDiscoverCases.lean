@@ -8,6 +8,11 @@ module
 public import HexRealCoefficients.CellDiscover
 public import HexRealCoefficients.CompleteReplay
 public import HexRCF.CellReplay.Algebraic.Schema
+public meta import HexRealClosure.BaseContext
+public meta import HexRealFormula.Syntax
+public meta import HexRealClosure.Algebraic
+public meta import HexRealClosure.TowerContext
+public meta import HexRCF.SelectedRoot.Data
 
 public section
 namespace Hex.RCF.RealCoefficients.CellDiscoverCases

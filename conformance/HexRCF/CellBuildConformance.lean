@@ -13,6 +13,15 @@ public import HexRCF.CellReplay.Algebraic.Schema
 public import HexRCF.CellReplay.Algebraic.Literals
 public import HexRealCoefficients.RadicalBuild
 public import HexSignDet.Codec.Bytes
+public meta import HexRealClosure.BaseContext
+public meta import HexSignDet.Codec.Json
+public meta import HexRealCoefficients.CellBuild
+public meta import HexSignDet.Dag
+public meta import HexRCF.CellReplay.Algebraic.Schema
+public meta import HexRCF.SelectedRoot.Data
+public meta import HexRCF.CellReplay.Algebraic.LiteralData0
+public meta import HexRCF.CellReplay.Algebraic.Literals
+public meta import HexRealCoefficients.CompleteReplay
 
 public section
 namespace Hex.RCF.RealCoefficients.CellBuildConformance

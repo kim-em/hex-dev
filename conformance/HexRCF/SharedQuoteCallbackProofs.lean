@@ -3,16 +3,12 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-module
-
-public import HexRCF.SharedQuoteCallbacks
-public import HexRCF.PolynomialQuotePublic
-public import HexRCF.ScalarQuotePublic
-public import HexRCF.ProofEvidence
-public import KernelReplay.AxiomClosure
-public import HexRCF.SelectedRoot.KernelCheck
-
-public section
+import HexRCF.SharedQuoteCallbacks
+import HexRCF.PolynomialQuotePublic
+import HexRCF.ScalarQuotePublic
+import HexRCF.ProofEvidence
+import KernelReplay.AxiomClosure
+import HexRCF.SelectedRoot.KernelCheck
 open Lean Meta Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
 namespace Hex.RCF.SharedQuoteCallbackProofs
 set_option maxHeartbeats 12000000

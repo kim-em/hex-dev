@@ -4,13 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-module
-
-public import VersoManual
-public import HexManual
-public import HexManual.Theme
-
-public section
+import VersoManual
+import HexManual
+import HexManual.Theme
 
 open Verso.Genre Manual
 

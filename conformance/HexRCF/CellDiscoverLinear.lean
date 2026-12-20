@@ -8,6 +8,10 @@ module
 public import HexRealCoefficients.CellDiscover
 public import HexRealCoefficients.CompleteReplay
 public import HexRCF.SelectedRoot.Data
+public meta import HexRealClosure.TowerContext
+public meta import HexRealCoefficients.CellDiscover
+public meta import HexRCF.SelectedRoot.Data
+public meta import HexRealCoefficients.CompleteReplay
 
 public section
 namespace Hex.RCF.RealCoefficients.CellDiscoverLinear

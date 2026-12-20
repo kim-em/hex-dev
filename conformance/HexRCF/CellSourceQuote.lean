@@ -14,6 +14,8 @@ public import HexRCF.RootTableQuote.Input
 public import HexRealCoefficients.CellQuote
 public import HexRealCoefficients.TowerCompile
 public import HexRCF.SourceIdentityPacket
+-- `Data.generator_eq` is private: its statement needs an unexposed body.
+import all HexRCF.SelectedRoot.Data
 
 public section
 open Lean Meta Qq Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
