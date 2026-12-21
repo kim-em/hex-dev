@@ -299,6 +299,21 @@ private theorem round_body_stable (F : List (Solve.Poly context)) (raw : Array R
     | true => exact Stable.pure _ fun _ _ => trivial
     | false => exact commit_stable _ b.queue b.pairs b.matrix.cache b.matrix.choices new
 
+/-- The pure-power test of the finiteness marks ignores the cumulative work
+counter. -/
+private theorem purePower_work (T : MonomialTable) :
+    Exit.purePower { T with work := 0 } = Exit.purePower T := by
+  have go : ∀ id i d n, Exit.purePower.go { T with work := 0 } id i d n =
+      Exit.purePower.go T id i d n := by
+    intro id i d n
+    induction n generalizing i with
+    | zero => rfl
+    | succ n ih => simp only [Exit.purePower.go, ih]; rfl
+  funext id
+  unfold Exit.purePower
+  simp only [go]
+  rfl
+
 /-- **The `.pairs` body is stable** from the round invariant: the certified
 exit attempt, then a round. -/
 private theorem pairs_stable (F : List (Solve.Poly context)) (raw : Array RawPolynomial)
@@ -308,12 +323,24 @@ private theorem pairs_stable (F : List (Solve.Poly context)) (raw : Array RawPol
   unfold F4.pairs
   refine Stable.ite_flags (f.certifiedExit && !cp.queue.heap.isEmpty && cp.exit != cp.basis.size)
     (fun L hL => by rw [← hL]; rfl) (fun _ => ?_) fun _ => round_body_stable F raw cp
-  refine Stable.bind (attempt_stable (fun s _ h => h.frame rfl rfl) _ _ _ _) fun b => ?_
-  cases b with
-  | true => exact Stable.pure _ fun _ _ => trivial
-  | false =>
-    exact (round_body_stable F raw { cp with exit := cp.basis.size }).weaken (fun _ h => { h with })
+  have hm : ∀ T : MonomialTable, Exit.mark context.variables T cp.basis cp.scanned cp.pure =
+      Exit.mark context.variables { T with work := 0 } cp.basis cp.scanned cp.pure := by
+    intro T; unfold Exit.mark; rw [purePower_work]
+  refine Stable.get_bind (fun L s s' _ _ _ hv => ?_) (fun s₀ _ => ?_)
+  · have ht : { s.table with work := 0 } = { s'.table with work := 0 } := congrArg Values.table hv
+    simp only []
+    rw [hm s.table, hm s'.table, ht]
+  · simp only []
+    generalize Exit.mark context.variables s₀.table cp.basis cp.scanned cp.pure = marks
+    have next := (round_body_stable (f := f) F raw
+      { cp with exit := cp.basis.size, pure := marks, scanned := cp.basis.size }).weaken
+      (P' := fun s => Round.Inv context F s cp ∧ values s = values s₀) (fun _ h => { h.1 with })
       fun _ _ h => h
+    refine Stable.ite_flags (marks.all id) (fun _ _ => rfl) (fun _ => ?_) fun _ => next
+    refine Stable.bind (attempt_stable (fun s _ h => ⟨h.1.frame rfl rfl, h.2⟩) _ _ _ _) fun b => ?_
+    cases b with
+    | true => exact Stable.pure _ fun _ _ => trivial
+    | false => exact next
 
 /-- **One F4 round is stable** (the `round` field of `StepStable`). From a
 `.pairs` checkpoint satisfying the driver invariant, `F4.step` is stable for

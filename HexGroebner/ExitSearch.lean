@@ -89,6 +89,18 @@ where
     else false
   termination_by basis.size - j
 
+/-- `marks` (all `false` unless it has `n` entries) with entry `i` set for every
+variable `i` of which a leading monomial of `basis` from position `start` on is
+a positive pure power. Over a basis that only grows, marking each new suffix
+once gives `finite` incrementally: all entries are set exactly when `finite`
+holds. -/
+def mark (n : Nat) (table : MonomialTable) (basis : Array BasisElement) (start : Nat)
+    (marks : Array Bool) : Array Bool :=
+  (basis.extract start basis.size).foldl (init := if marks.size == n then marks else .replicate n false)
+    fun marks g => match purePower table (g.polynomial.monomial 0) with
+      | some i => marks.setIfInBounds i true
+      | none => marks
+
 /-- Whether the exponent vector `e` divides `v`. -/
 @[inline] private def dividesExponents (e v : Array Nat) : Bool := Id.run do
   for c in [:e.size] do
