@@ -253,8 +253,8 @@ native bodies in `HexGroebner/NativeSignature.lean`. They reuse
 `Refines/Compare` (`MonomialTable.compare`/`divides` against `toSyn` and
 `≤`), `Refines/Table` (`combine`, `intern`), `Coherent` and the mask lemmas
 of `Refines/Buchberger` (`CoprimeTest.sound`). Each native provider is
-trusted to agree with its Lean body (`installCore`, `reducersCore`,
-`screenCore`, `Syzygies.find`/`insert`).
+trusted to agree with its Lean body (`installCore`, `leadTableCore`,
+`reducersOnCore`, `screenCore`, `Syzygies.find`/`insert`).
 
 - **C1. Order bridge.** `compareSig` is the Schreyer order of A1;
   `compareRatio` and `State.ratio` are the ratio comparison of A3;

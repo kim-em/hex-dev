@@ -420,7 +420,7 @@ end Syzygies
 
 /-- Largest arity of the native syzygy, installation and reducer frames;
 callers use the cores (`Syzygies.find`, `Syzygies.insert`, `installCore`,
-`reducersCore`) beyond it. -/
+`leadTableCore`, `reducersOnCore`) beyond it. -/
 abbrev maxArity : Nat := 4096
 
 /-- Portable single syzygy test of a u64 query, `none` on invalid geometry. -/
@@ -633,27 +633,62 @@ def arenaVector (w arity : Nat) (arena : @& ByteArray) (id : Nat) : ByteArray :=
   for i in [:arity] do out := push32 out (read arena w ((id * arity + i) * w))
   return out
 
-/-- For each query monomial (u32 identifiers in `queries`), the position plus
-one of the first monomial of `leads` dividing it, or zero. Work is `arity + 1`
-per query, one unit per lead visited and `arity` per divisor-mask hit. `none`
-rejects invalid geometry, identifiers (any identifier names the empty vector
-when `arity = 0`), or more than `2^24` leads or queries. -/
-def reducersCore (width : UInt8) (arity : Nat) (arena leads queries : ByteArray) :
-    Option (ByteArray × Nat) := Id.run do
+/-- The leads of a reducer lookup, converted once for every lookup against them:
+their u32 arena identifiers, their packed u32 exponent vectors (`4 * arity`
+bytes each) and their divisor masks (`divmask arity 4`, one little-endian u64
+word each). -/
+structure LeadTable where
+  ids : ByteArray := {}
+  vectors : ByteArray := {}
+  masks : ByteArray := {}
+  deriving Inhabited
+
+/-- The lead table of `leads` (u32 identifiers into `arena`). `none` rejects
+invalid geometry, an identifier past the arena (any identifier names the empty
+vector when `arity = 0`), or more than `2^24` leads. -/
+def leadTableCore (width : UInt8) (arity : Nat) (arena leads : ByteArray) :
+    Option LeadTable := Id.run do
   let w := width.toNat
   if (w != 1 && w != 2 && w != 4) || arena.size % (arity * w) != 0 ||
-      leads.size % 4 != 0 || queries.size % 4 != 0 || leads.size > 4 * 16777216 ||
-      queries.size > 4 * 16777216 then return none
+      leads.size % 4 != 0 || leads.size > 4 * 16777216 then return none
   let count := arena.size / (arity * w)
-  let nl := leads.size / 4
   let mut vectors : ByteArray := {}
-  let mut masks : Array UInt64 := #[]
-  for k in [:nl] do
+  let mut masks : ByteArray := {}
+  for k in [:leads.size / 4] do
     let id := read leads 4 (4*k)
     if arity > 0 && id ≥ count then return none
     let v := arenaVector w arity arena id
     vectors := vectors ++ v
-    masks := masks.push (divmask arity 4 v 0)
+    masks := pushValue 8 masks (divmask arity 4 v 0).toNat
+  return some { ids := leads, vectors, masks }
+
+/-- `leadTableCore` for arities `1 ≤ arity ≤ maxArity`; `none` for any other arity. -/
+def leadTablePortable (width : UInt8) (arity : @& Nat) (arena leads : @& ByteArray) :
+    Option LeadTable :=
+  if arity == 0 || arity > maxArity then none else leadTableCore width arity arena leads
+
+/-- Native `leadTablePortable`; borrows every argument. -/
+@[extern "lean_hex_groebner_signature_lead_table"]
+def leadTable (width : UInt8) (arity : @& Nat) (arena leads : @& ByteArray) : Option LeadTable :=
+  leadTablePortable width arity arena leads
+
+/-- For each query monomial (u32 identifiers in `queries`), the position plus
+one of the first lead of `table` dividing it, or zero: the first `k` whose mask
+is a submask of the query's and whose vector divides it. Work is `arity + 1`
+per query, one unit per lead visited and `arity` per divisor-mask hit. `none`
+rejects invalid geometry or query identifiers, more than `2^24` leads or
+queries, and a table that is not one of `leads`: its identifiers must be
+`leads`, with one vector and one mask per lead. -/
+def reducersOnCore (width : UInt8) (arity : Nat) (arena : ByteArray) (table : LeadTable)
+    (leads queries : ByteArray) : Option (ByteArray × Nat) := Id.run do
+  let w := width.toNat
+  if (w != 1 && w != 2 && w != 4) || arena.size % (arity * w) != 0 ||
+      leads.size % 4 != 0 || queries.size % 4 != 0 || leads.size > 4 * 16777216 ||
+      queries.size > 4 * 16777216 || table.ids.data != leads.data ||
+      table.vectors.size != 4 * arity * (leads.size / 4) ||
+      table.masks.size != 8 * (leads.size / 4) then return none
+  let count := arena.size / (arity * w)
+  let nl := leads.size / 4
   let mut out : ByteArray := {}
   let mut work := 0
   for j in [:queries.size / 4] do
@@ -665,24 +700,26 @@ def reducersCore (width : UInt8) (arity : Nat) (arena leads queries : ByteArray)
     let mut found := 0
     for k in [:nl] do
       work := work + 1
-      if masks[k]! &&& mask == masks[k]! then
+      let m := (read table.masks 8 (8*k)).toUInt64
+      if m &&& mask == m then
         work := work + arity
-        if dividesAt arity vectors 4 (4*arity*k) q 4 0 then
+        if dividesAt arity table.vectors 4 (4*arity*k) q 4 0 then
           found := k + 1
           break
     out := push32 out found
   return some (out, work)
 
-/-- `reducersCore` for arities `1 ≤ arity ≤ maxArity`; `none` for any other arity. -/
-def reducersPortable (width : UInt8) (arity : @& Nat) (arena leads queries : @& ByteArray) :
-    Option (ByteArray × Nat) :=
-  if arity == 0 || arity > maxArity then none else reducersCore width arity arena leads queries
+/-- `reducersOnCore` for arities `1 ≤ arity ≤ maxArity`; `none` for any other arity. -/
+def reducersOnPortable (width : UInt8) (arity : @& Nat) (arena : @& ByteArray)
+    (table : @& LeadTable) (leads queries : @& ByteArray) : Option (ByteArray × Nat) :=
+  if arity == 0 || arity > maxArity then none
+  else reducersOnCore width arity arena table leads queries
 
-/-- Native `reducersPortable`; borrows every argument. -/
-@[extern "lean_hex_groebner_signature_reducers"]
-def reducers (width : UInt8) (arity : @& Nat) (arena leads queries : @& ByteArray) :
-    Option (ByteArray × Nat) :=
-  reducersPortable width arity arena leads queries
+/-- Native `reducersOnPortable`; borrows every argument. -/
+@[extern "lean_hex_groebner_signature_reducers_on"]
+def reducersOn (width : UInt8) (arity : @& Nat) (arena : @& ByteArray) (table : @& LeadTable)
+    (leads queries : @& ByteArray) : Option (ByteArray × Nat) :=
+  reducersOnPortable width arity arena table leads queries
 
 /-! # Divisible leading monomials -/
 

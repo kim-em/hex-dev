@@ -43,11 +43,13 @@ structure Round where
 
 /-- Reducer lookup for one immutable labelled basis: one element per leading
 monomial, the one of least ratio, then fewer terms, then the earlier element,
-listed in that priority order with their leading monomials as u32 identifiers
-(`Native.Signature.reducers`). -/
+listed in that priority order with their leading monomials as u32 identifiers,
+and those leading monomials converted once into the lead table that every
+lookup of the round scans (`Native.Signature.reducersOn`). -/
 structure Reducers where
   elements : Array Nat
   leads : ByteArray
+  table : Native.Signature.LeadTable
 
 namespace Reducers
 
@@ -69,7 +71,14 @@ def build (context : Context) (limits : Limits) (state : State) : Computation Re
   let elements := (best.toArray.map (·.2)).qsort (before state)
   allocate limits (4 * elements.size)
   let leads := elements.foldl (fun b k => Native.Signature.push32 b (state.leadingAt k)) {}
-  return ⟨elements, leads⟩
+  let monomials := (← get).table
+  let w := monomials.width.bytes.toUInt8
+  let arity := context.variables
+  let built := if limits.nativeRows && 0 < arity && arity ≤ Native.Signature.maxArity then
+      Native.Signature.leadTable w arity monomials.exponents leads
+    else Native.Signature.leadTableCore w arity monomials.exponents leads
+  let some table := built | throw (.matrix .dimensions)
+  return ⟨elements, leads, table⟩
 
 /-- For each monomial of `queries` (u32 identifiers), one plus the position in
 priority order of the first element whose leading monomial divides it, or `0`,
@@ -80,8 +89,8 @@ def findPacked (context : Context) (limits : Limits) (reducers : Reducers) (quer
   let w := table.width.bytes.toUInt8
   let arity := context.variables
   let result := if limits.nativeRows && 0 < arity && arity ≤ Native.Signature.maxArity then
-      Native.Signature.reducers w arity table.exponents reducers.leads queries
-    else Native.Signature.reducersCore w arity table.exponents reducers.leads queries
+      Native.Signature.reducersOn w arity table.exponents reducers.table reducers.leads queries
+    else Native.Signature.reducersOnCore w arity table.exponents reducers.table reducers.leads queries
   let some (found, work) := result | throw (.matrix .dimensions)
   spend limits work
   return found
