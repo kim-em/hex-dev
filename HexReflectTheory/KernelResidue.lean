@@ -34,6 +34,7 @@ noncomputable abbrev homMod {F : Type u} [CommRing F] [CharP F p]
     (k : Nat) (ctx : Lean.RArray F) : MvPoly k (Hex.ZMod64 p) Mono.grevlex →+* F :=
   HexMvPolyTheory.eval₂MathlibHom (residueHom p F) (ctxValuation ctx k)
 
+/-- The replayed residue constant `z` denotes `C z` over `ZMod64 p`. -/
 theorem denote_constantMod (k : Nat) (z : Int) :
     denoteMod p (cmp := Mono.grevlex) (constantMod p k z) =
       (MvPoly.C (z : Hex.ZMod64 p) : MvPoly k (Hex.ZMod64 p) Mono.grevlex) := by
@@ -49,6 +50,7 @@ theorem denote_constantMod (k : Nat) (z : Int) :
     apply HexMvPolyTheory.equiv.injective
     simp [HexMvPolyTheory.equiv_apply, HexMvPolyTheory.toMvPolynomial_C]
 
+/-- For `1 < p`, the replayed residue atom `i` denotes the variable `X i`. -/
 theorem denote_atomMod (hp : 1 < p) (k i : Nat) (hi : i < k) :
     denoteMod p (cmp := Mono.grevlex) (atomMod p k i) =
       (MvPoly.X ⟨i, hi⟩ : MvPoly k (Hex.ZMod64 p) Mono.grevlex) := by
@@ -56,6 +58,8 @@ theorem denote_atomMod (hp : 1 < p) (k i : Nat) (hi : i < k) :
     CoeffMap.map, List.map_cons, List.map_nil, denote, mono_unitExp k i hi, MvPoly.add_zero]
   rfl
 
+/-- Residue repeated squaring with enough fuel denotes the `n`-th power of a canonical
+residue list. -/
 theorem denote_powBySqMod (k : Nat) (a : PolyList Nat) (ha : CanonicalMod p k a)
     (fuel n : Nat) (hn : n ≤ fuel) :
     denoteMod p (cmp := Mono.grevlex) (powBySqMod p k a fuel n) =
@@ -82,6 +86,8 @@ theorem denote_powBySqMod (k : Nat) (a : PolyList Nat) (ha : CanonicalMod p k a)
         rw [ite_eq_right (by simpa using he), denoteMod_mulMod p (mulMod_canonical p hh hh) ha,
           denoteMod_mulMod p hh hh, ih']
 
+/-- The replayed residue power `powerMod p k a n` of a canonical list denotes the `n`-th
+power. -/
 theorem denote_powerMod (k : Nat) (a : PolyList Nat) (n : Nat) (ha : CanonicalMod p k a) :
     denoteMod p (cmp := Mono.grevlex) (powerMod p k a n) =
       (denoteMod p (cmp := Mono.grevlex) a : MvPoly k (Hex.ZMod64 p) Mono.grevlex) ^ n := by

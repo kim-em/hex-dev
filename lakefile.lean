@@ -1104,7 +1104,7 @@ lean_lib HexMvFactorTheory where
   roots := #[`HexMvFactorTheory, `HexMvFactorTheory.Tests,
     `HexMvFactorTheory.FactorTacticTests]
 
--- Declaration lint regression for HexReflect.
+-- Declaration lint regression for HexReflect and HexReflectTheory.
 -- ci: lib
 @[default_target]
 lean_lib HexReflectLintTests where

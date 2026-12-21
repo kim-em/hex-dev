@@ -5,6 +5,7 @@ Authors: Kim Morrison
 -/
 
 import HexReflect
+import HexReflectTheory
 import Batteries.Linter
 import Mathlib.Tactic.Linter.Lint
 
@@ -20,6 +21,9 @@ The run covers the Mathlib-free library `HexReflect`, which cannot carry
 every default linter, with two changes: theorem docstrings are checked too, and
 `unusedArguments` skips `Hex.Reflect.Budget.set`, whose one-field body does not
 read the budget it updates.
+
+A second run covers the theory companion `HexReflectTheory` with every default
+linter and theorem docstrings.
 -/
 
 namespace Hex.Reflect.Lint
@@ -46,3 +50,5 @@ end Hex.Reflect.Lint
 #lint- only deprecatedNoSince docBlame impossibleInstance nonClassInstance simpComm simpNF
   structureInType synTaut unusedHavesSuffices reflectUnusedArguments reflectDocBlameThm
   in HexReflect
+
+#lint- reflectDocBlameThm in HexReflectTheory
