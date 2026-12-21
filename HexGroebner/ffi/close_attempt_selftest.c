@@ -13,11 +13,17 @@
    product references append through the same model. Every completed iteration
    must match the model exactly, and a declined iteration must leave its state
    unchanged. The remembered reducers (`ReducerCache.remember`) are checked
-   against a model of the cache's `leads` bytes, unshared or shared. */
+   against a model of the cache's `leads` bytes, unshared or shared. The
+   attempt's generation lookups go to a model (`CL_FIND`); the native index
+   itself (`cl_probe`, `cl_find`, `lean_hex_groebner_cache_place`) is checked
+   separately against its contract over random indexes. */
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+#include <lean/lean.h>
 void lean_initialize_runtime_module(void);
+static lean_object *model_find(lean_object *g,uint64_t key);
+#define CL_FIND model_find
 #include "close_attempt.c"
 
 #define MAXC 512
@@ -166,7 +172,7 @@ static int is_cache(b_lean_obj_arg cache) {
     return !lean_is_scalar(cache) && lean_ctor_num_objs(cache)==CL_LEADS+1 &&
         lean_ctor_get(cache,0)==lean_box(41);
 }
-static lean_object *cache_young_hit,*cache_old_hit;
+static lean_object *cache_young_hit,*cache_old_hit,*young_generation,*old_generation;
 static unsigned keeps,binds,references;
 /* Hit bytes counted through `lean_hex_groebner_cache_hit`. */
 static uint64_t hit_bytes;
@@ -182,23 +188,16 @@ lean_object *lean_hex_groebner_choice_find(lean_obj_arg choices,lean_obj_arg m) 
     assert(lean_is_scalar(m) && lean_unbox(m)<MAXC);
     return lean_box((size_t)(choice[lean_unbox(m)]+1));
 }
-/* A fresh miss entry on every call: the attempt may only recognize the one
-   object it obtained. */
-lean_object *lean_hex_groebner_cache_missing(lean_obj_arg unit) {
-    assert(unit==lean_box(0));
-    lean_object *m=lean_alloc_ctor(0,2,0);
-    lean_ctor_set(m,0,lean_box(0));lean_ctor_set(m,1,lean_box(0));return m;
+/* The model lookup: the planted hit of the generation asked about, for every key. */
+static lean_object *model_find(lean_object *g,uint64_t key) {
+    (void)key;assert(cl_generation(g) && (g==young_generation || g==old_generation));
+    return g==young_generation?cache_young_hit:cache_old_hit;
 }
-static lean_object *cache_lookup(lean_obj_arg cache,lean_object *hit,lean_obj_arg missing) {
-    assert(is_cache(cache) && !lean_is_scalar(missing));lean_dec(cache);
-    if(!hit) return missing;
-    lean_dec(missing);lean_inc(hit);return hit;
-}
-lean_object *lean_hex_groebner_cache_young(lean_obj_arg cache,uint64_t key,lean_obj_arg missing) {
-    (void)key;return cache_lookup(cache,cache_young_hit,missing);
-}
-lean_object *lean_hex_groebner_cache_old(lean_obj_arg cache,uint64_t key,lean_obj_arg missing) {
-    (void)key;return cache_lookup(cache,cache_old_hit,missing);
+/* An empty generation: no entries and no slots. */
+static lean_object *empty_generation(void) {
+    lean_object *g=lean_alloc_ctor(0,2,0);
+    lean_ctor_set(g,0,lean_alloc_array(0,0));lean_ctor_set(g,1,lean_alloc_sarray(1,0,0));
+    return g;
 }
 lean_object *lean_hex_groebner_cache_bind(lean_obj_arg cache,lean_obj_arg context) {
     assert(is_cache(cache));lean_dec(context);++binds;return cache;
@@ -398,7 +397,8 @@ static void run(model_state *s,model_limits *l,uint64_t fuel,int cache_mode) {
             lean_object *c=lean_ctor_get(base,1);
             if(lean_sarray_size(c)) lean_sarray_cptr(c)[0]^=1;
         }
-        cached=lean_alloc_ctor(0,2,0);lean_ctor_set(cached,0,base);lean_ctor_set(cached,1,product);
+        cached=lean_alloc_ctor(0,2,8);lean_ctor_set(cached,0,base);lean_ctor_set(cached,1,product);
+        lean_ctor_set_uint64(cached,2*sizeof(void*),next_random());
         if(cache_mode==1) cache_young_hit=cached;else cache_old_hit=cached;
     }
     lean_object *context=lean_alloc_ctor(0,2,8);
@@ -438,7 +438,9 @@ static void run(model_state *s,model_limits *l,uint64_t fuel,int cache_mode) {
     if(leads_shared) lean_inc(leads_o);
     lean_object *cache=lean_alloc_ctor(0,CL_LEADS+1,0);
     lean_ctor_set(cache,0,lean_box(41));
-    for(unsigned i=1;i<CL_LEADS;++i) lean_ctor_set(cache,i,lean_box(0));
+    young_generation=empty_generation();old_generation=empty_generation();
+    lean_ctor_set(cache,1,young_generation);lean_ctor_set(cache,2,old_generation);
+    for(unsigned i=3;i<CL_LEADS;++i) lean_ctor_set(cache,i,lean_box(0));
     lean_ctor_set(cache,CL_LEADS,leads_o);
     lean_object *st=lean_alloc_ctor(0,2,0);lean_ctor_set(st,0,cache);lean_ctor_set(st,1,r2);
     lean_object *fuel_o=fuel==UINT64_MAX?lean_cstr_to_nat("100000000000000000000000"):lean_box(fuel);
@@ -509,7 +511,8 @@ static void run(model_state *s,model_limits *l,uint64_t fuel,int cache_mode) {
     }
     lean_object *c_cache=lean_ctor_get(c_out,0);
     assert(is_cache(c_cache));
-    for(unsigned i=1;i<CL_LEADS;++i) assert(lean_ctor_get(c_cache,i)==lean_box(0));
+    assert(lean_ctor_get(c_cache,1)==young_generation && lean_ctor_get(c_cache,2)==old_generation);
+    for(unsigned i=3;i<CL_LEADS;++i) assert(lean_ctor_get(c_cache,i)==lean_box(0));
     /* Every cached row is one hit, counted with its base's payload. */
     {
         uint64_t expected=0;
@@ -565,8 +568,102 @@ static void run(model_state *s,model_limits *l,uint64_t fuel,int cache_mode) {
     ++checks;
 }
 
+/* The native generation index against its contract: in an index of a power of
+   two slots holding at most half as many distinct keys, placed with
+   `lean_hex_groebner_cache_place`, every placed key probes to its value, the
+   latest when placed again, and an absent key to zero, also when it sits just
+   past an empty slot on its walk; a full index still answers, and a buffer of
+   no slot finds nothing and is not written; a shared buffer is copied, not
+   written;
+   `cl_find` returns an entry only when its position is in range and the entry
+   holds the key. */
+static unsigned probe_checks;
+static void check_index(void) {
+    for(unsigned round=0;round<20000;++round) {
+        unsigned shift=next_random()%8;
+        size_t count=next_random()%16==0?0:(size_t)1<<shift;
+        size_t extra=next_random()%4==0?next_random()%8:0;
+        size_t full=count && next_random()%8==0;
+        size_t n=full?count:(count?next_random()%(count/2+1):0);
+        lean_object *slots=lean_alloc_sarray(1,8*count+extra,8*count+extra);
+        memset(lean_sarray_cptr(slots),0,8*count+extra);
+        uint64_t keys[128];
+        for(size_t i=0;i<n;++i) {
+            /* Distinct keys, often sharing a leading half or a multiplier. */
+            for(;;) {
+                uint64_t lead=next_random()%3==0?next_random():next_random()%4,q=next_random()%3==0?next_random():next_random()%8;
+                keys[i]=lead<<32|(q&0xffffffffu);
+                int fresh=1;for(size_t j=0;j<i;++j) fresh&=keys[j]!=keys[i];
+                if(fresh) break;
+            }
+            int shared=next_random()%16==0;
+            lean_object *before=slots;
+            if(shared) lean_inc(slots);
+            lean_object *after=lean_hex_groebner_cache_place(slots,keys[i],i+1);
+            if(shared) {
+                assert(after!=before && cl_probe(before,keys[i])==0);
+                lean_dec(before);
+            }
+            slots=after;
+        }
+        for(size_t i=0;i<n;++i) {assert(cl_probe(slots,keys[i])==i+1);++probe_checks;}
+        if(n) {
+            /* Placing a key again replaces its value and leaves the others. */
+            size_t r=next_random()%n;
+            slots=lean_hex_groebner_cache_place(slots,keys[r],1000+r);
+            for(size_t i=0;i<n;++i) {assert(cl_probe(slots,keys[i])==(i==r?1000+r:i+1));++probe_checks;}
+            slots=lean_hex_groebner_cache_place(slots,keys[r],r+1);
+        }
+        for(unsigned k=0;k<4;++k) {
+            uint64_t key=next_random();int fresh=1;
+            for(size_t j=0;j<n;++j) fresh&=keys[j]!=key;
+            if(fresh) {assert(cl_probe(slots,key)==0);++probe_checks;}
+        }
+        if(!count) {
+            uint64_t key=next_random();
+            lean_object *same=lean_hex_groebner_cache_place(slots,key,1);
+            assert(same==slots && cl_probe(slots,key)==0);
+        } else if(n<count) {
+            /* A probe stops at the first empty slot: an absent key stored just
+               past an empty slot on its walk is not found. */
+            uint64_t key;int fresh;
+            do {key=next_random();fresh=1;for(size_t j=0;j<n;++j) fresh&=keys[j]!=key;} while(!fresh);
+            uint64_t mask=count-1,h=key*11400714819323198485ull,i=(h^(h>>32))&mask;
+            uint8_t *base=lean_sarray_cptr(slots);
+            while(hit_read32(base+8*i+4)) i=(i+1)&mask;
+            uint64_t past=(i+1)&mask;
+            if(!hit_read32(base+8*past+4) && count>1) {
+                hit_write32(base+8*past,h>>32);hit_write32(base+8*past+4,1);
+                assert(cl_probe(slots,key)==0);++probe_checks;
+                hit_write32(base+8*past,0);hit_write32(base+8*past+4,0);
+            }
+        }
+        /* cl_find over entries holding the placed keys, some replaced by another key or missing. */
+        size_t m=n&&next_random()%4==0?next_random()%n:n;
+        lean_object *entries=lean_alloc_array(0,m);
+        int wrong[128]={0};
+        for(size_t i=0;i<m;++i) {
+            lean_object *e=lean_alloc_ctor(0,2,8);
+            lean_ctor_set(e,0,poly_object(&(model_basis){0}));lean_ctor_set(e,1,poly_object(&(model_basis){0}));
+            wrong[i]=next_random()%8==0;
+            lean_ctor_set_uint64(e,2*sizeof(void*),wrong[i]?keys[i]^1:keys[i]);
+            entries=lean_array_push(entries,e);
+        }
+        lean_object *g=lean_alloc_ctor(0,2,0);lean_ctor_set(g,0,entries);lean_ctor_set(g,1,slots);
+        assert(cl_generation(g));
+        for(size_t i=0;i<n;++i) {
+            lean_object *e=cl_find(g,keys[i]);
+            if(i>=m || wrong[i]) assert(!e);
+            else assert(e==lean_array_get_core(entries,i));
+            ++probe_checks;
+        }
+        lean_dec(g);
+    }
+}
+
 int main(void) {
     lean_initialize_runtime_module();
+    check_index();
     static model_state s;
     for(unsigned round=0;round<100000;++round) {
         random_state(&s);
@@ -599,7 +696,7 @@ int main(void) {
         uint64_t fuel=fuels[next_random()%4];
         run(&s,&l,fuel,(int)(next_random()%6==0?1+next_random()%2:0));
     }
-    printf("close_attempt_selftest: %u checks, %u iterations, %u declined, %u cached rows, %u closed skips, %u reference calls\n",
-        checks,admitted,declined,cached_rows,skipped,references);
+    printf("close_attempt_selftest: %u index checks, %u checks, %u iterations, %u declined, %u cached rows, %u closed skips, %u reference calls\n",
+        probe_checks,checks,admitted,declined,cached_rows,skipped,references);
     return 0;
 }

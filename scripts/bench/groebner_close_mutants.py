@@ -33,8 +33,31 @@ MUTATIONS = [
                     }''', '''                    if(cl_same_bytes(lean_ctor_get(eb,0),gs)) {
                         product=ep;lean_inc(ep);
                     }'''),
-    ('young-miss', 'if(y!=missing) {', 'if(y==missing) {'),
-    ('old-miss', 'if(o!=missing) {', 'if(o==missing) {'),
+    ('young-miss', 'if(y) {', 'if(!y) {'),
+    ('old-miss', 'if(o) {', 'if(!o) {'),
+    ('probe-step', '''        i=(i+1)&mask;
+    }
+    return 0;
+}
+uint64_t lean_hex_groebner_cache_probe''', '''        i=(i+2)&mask;
+    }
+    return 0;
+}
+uint64_t lean_hex_groebner_cache_probe'''),
+    ('probe-empty', '        if(!v) return 0;\n', ''),
+    ('probe-tag', 'if(hit_read32(s+8*i)==tag) return v;', 'return v;'),
+    ('place-step', '''        }
+        i=(i+1)&mask;
+    }
+    return slots;''', '''        }
+        i=(i+2)&mask;
+    }
+    return slots;'''),
+    ('place-occupied', 'if(!hit_read32(at+4) || hit_read32(at)==h>>32) {', 'if(1) {'),
+    ('place-replace', 'if(!hit_read32(at+4) || hit_read32(at)==h>>32) {', 'if(!hit_read32(at+4)) {'),
+    ('place-shared', '            slots=lean_sarray_ensure_exclusive(slots);\n', ''),
+    ('find-key', 'return lean_ctor_get_uint64(e,2*sizeof(void*))==key?e:NULL;', 'return e;'),
+    ('find-range', '    if(!v || v-1>=lean_array_size(entries)) return NULL;', '    if(!v) return NULL;'),
     ('constant-quotient', 'if(qdeg==0) {product=g;lean_inc(g);}', 'if(qdeg==1) {product=g;lean_inc(g);}'),
     ('sugar', 'lean_nat_add(lean_ctor_get(elem,1),lean_box(qdeg))', 'lean_nat_add(lean_ctor_get(elem,1),lean_box(0))'),
     ('queue-push', '                    queue=lean_array_push(queue,lean_box(id));\n', ''),

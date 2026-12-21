@@ -16,6 +16,115 @@ open Computation
 private structure ReducerProduct where
   base : Polynomial
   product : Polynomial
+  /-- The cache key the entry was stored under. -/
+  key : UInt64 := 0
+
+/-- The first of `mask + 1` slots probed for `key`: a multiplicative mix, so keys
+sharing a leading identifier or a multiplier spread over the slots. -/
+@[inline] def cacheSlot (key : UInt64) (mask : Nat) : Nat :=
+  let h := key * 11400714819323198485
+  ((h ^^^ (h >>> 32)) &&& mask.toUInt64).toNat
+
+/-- The 32-bit fingerprint of `key` kept in its slot: the high half of the mix. -/
+@[inline] def cacheTag (key : UInt64) : UInt64 := (key * 11400714819323198485) >>> 32
+
+/-- Probe a cache generation's index for `key`. `slots` holds 8-byte slots of
+little-endian `u32` words: a key fingerprint (`cacheTag`) and an entry
+position plus one, zero for an empty slot. The probe runs linearly from
+`cacheSlot`, with the slot count rounded down from the buffer and used as the
+mask plus one; it returns the stored position plus one of the first slot with
+the fingerprint of `key`, or zero at an empty slot or after every slot. -/
+def cacheProbePortable (slots : @& ByteArray) (key : UInt64) : UInt64 := Id.run do
+  let count := slots.size / 8
+  if count == 0 then return 0
+  let mask := count - 1
+  let tag := cacheTag key
+  let mut i := cacheSlot key mask
+  for _ in [:count] do
+    let v := Packed.read .u32 slots (2*i+1)
+    if v == 0 then return 0
+    if Packed.read .u32 slots (2*i) == tag then return v
+    i := (i+1) &&& mask
+  return 0
+
+/-- Native `cacheProbePortable` (`lean_hex_groebner_cache_probe`). -/
+@[extern "lean_hex_groebner_cache_probe"]
+def cacheProbe (slots : @& ByteArray) (key : UInt64) : UInt64 := cacheProbePortable slots key
+
+/-- Store the fingerprint of `key` with the position plus one `value` in the
+first slot met by the `cacheProbePortable` walk that is empty or already holds
+that fingerprint, so a later entry under a key replaces the earlier one; a
+full index is returned unchanged. -/
+def cachePlacePortable (slots : ByteArray) (key value : UInt64) : ByteArray :=
+  let count := slots.size / 8
+  go slots (cacheSlot key (count-1)) count
+where
+  /-- Probe from slot `i` for at most `fuel` slots; the buffer stays unshared. -/
+  go (slots : ByteArray) (i : Nat) : Nat → ByteArray
+    | 0 => slots
+    | fuel+1 =>
+      if Packed.read .u32 slots (2*i+1) == 0 || Packed.read .u32 slots (2*i) == cacheTag key then
+        Packed.set .u32 (Packed.set .u32 slots (2*i) (cacheTag key)) (2*i+1) (value &&& 4294967295)
+      else go slots ((i+1) &&& (slots.size / 8 - 1)) fuel
+
+/-- Native `cachePlacePortable` (`lean_hex_groebner_cache_place`). -/
+@[extern "lean_hex_groebner_cache_place"]
+def cachePlace (slots : ByteArray) (key value : UInt64) : ByteArray :=
+  cachePlacePortable slots key value
+
+/-- One cache generation: its entries in insertion order and an open-addressing
+index over them (`cacheProbePortable`), whose slot count is zero or a power of
+two at least twice the number of entries. A lookup accepts only an entry
+stored under the key it asks for, so any index content is sound. Layout
+mirrored in `HexGroebner/ffi/close_attempt.c`. -/
+private structure Generation where
+  entries : Array ReducerProduct := #[]
+  slots : ByteArray := {}
+
+namespace Generation
+
+/-- The entry stored under `key`, probing natively when `native`. -/
+@[inline] private def find? (g : Generation) (native : Bool) (key : UInt64) : Option ReducerProduct :=
+  let v := (if native then cacheProbe g.slots key else cacheProbePortable g.slots key).toNat
+  if v == 0 then none
+  else if h : v - 1 < g.entries.size then
+    let e := g.entries[v-1]
+    if e.key == key then some e else none
+  else none
+
+/-- At least `size` zero bytes, by doubling appends: exactly `size` when it is
+eight times a power of two. -/
+private def zeros (size : Nat) : ByteArray := Id.run do
+  let mut out : ByteArray := ⟨#[0,0,0,0,0,0,0,0]⟩
+  for _ in [:64] do
+    if out.size ≥ size then break
+    out := out ++ out
+  return out
+
+/-- An empty generation with `count` slots, a power of two. -/
+private def withSlots (count : Nat) : Generation := ⟨#[], zeros (8*count)⟩
+
+/-- Append `entry`, doubling and rebuilding the index when it would pass half
+full. The index then leads to the newest entry under each key, as a map
+insertion would. -/
+private def insert (g : Generation) (native : Bool) (entry : ReducerProduct) : Generation :=
+  let place := fun slots key value => if native then cachePlace slots key value
+    else cachePlacePortable slots key value
+  let ⟨entries, slots⟩ := g
+  let count := slots.size / 8
+  let entries := entries.push entry
+  if 2 * entries.size ≤ count && entries.size ≤ 4294967295 then
+    ⟨entries, place slots entry.key entries.size.toUInt64⟩
+  else
+    let count := max 16 (2*count)
+    let slots := Id.run do
+      let mut slots := zeros (8*count)
+      for i in [:min entries.size 4294967295] do
+        if let some e := entries[i]? then slots := place slots e.key (i+1).toUInt64
+      return slots
+    ⟨entries, slots⟩
+
+end Generation
 
 /-- Multiplied reducers over one monomial arena produced by the interning API,
 in two generations. F4 keeps one cache for the whole pair phase and its final
@@ -36,8 +145,8 @@ arena. -/
 structure ReducerCache where
   private mk ::
   private context : Option Context
-  private rows : Std.HashMap UInt64 ReducerProduct
-  private old : Std.HashMap UInt64 ReducerProduct
+  private rows : Generation
+  private old : Generation
   /-- Product payload bytes of the young generation. -/
   private bytes : Nat
   /-- Product payload bytes of one generation before it ages. -/
@@ -93,19 +202,21 @@ private def bind (cache : ReducerCache) (context : Context) : ReducerCache :=
 /-- Enter `entry` under `key` in the young generation, which first ages when its
 product payload would pass the budget: into the old one, or, when its hits
 returned less than a sixteenth of its payload, out of the cache together with
-the old one, halving a budget above 32 MiB (never below it). -/
-private def keep (cache : ReducerCache) (key : UInt64) (entry : ReducerProduct) : ReducerCache :=
+the old one, halving a budget above 32 MiB (never below it). The index is
+updated natively when `native`. -/
+private def keep (cache : ReducerCache) (native : Bool) (key : UInt64) (entry : ReducerProduct) :
+    ReducerCache :=
   let size := entry.product.support.size + entry.product.coefficients.size
-  if cache.bytes + size > cache.budget && !cache.rows.isEmpty then
+  if cache.bytes + size > cache.budget && !cache.rows.entries.isEmpty then
+    let young := (Generation.withSlots (cache.rows.slots.size / 8)).insert native { entry with key }
     if 16 * cache.hits < cache.bytes then
-      ⟨cache.context, ({} : Std.HashMap UInt64 ReducerProduct).insert key entry, {}, size,
-        max (cache.budget / 2) (min cache.budget 33554432), 0, cache.leads⟩
+      ⟨cache.context, young, {}, size, max (cache.budget / 2) (min cache.budget 33554432), 0,
+        cache.leads⟩
     else
-      ⟨cache.context, ({} : Std.HashMap UInt64 ReducerProduct).insert key entry, cache.rows, size,
-        cache.budget, 0, cache.leads⟩
+      ⟨cache.context, young, cache.rows, size, cache.budget, 0, cache.leads⟩
   else
-    ⟨cache.context, cache.rows.insert key entry, cache.old, cache.bytes + size, cache.budget, cache.hits,
-      cache.leads⟩
+    ⟨cache.context, cache.rows.insert native { entry with key }, cache.old, cache.bytes + size,
+      cache.budget, cache.hits, cache.leads⟩
 
 /-- Count `bytes` of product payload returned by hits. -/
 private def hit (cache : ReducerCache) (bytes : Nat) : ReducerCache :=
@@ -118,7 +229,7 @@ private def store (cache : ReducerCache) (limits : Limits) (key : UInt64) (entry
   let state ← get
   if state.statistics.allocatedBytes + state.table.bytes + 8 ≤ limits.packedBytes then
     allocate limits 8
-    return cache.keep key entry
+    return cache.keep limits.nativeMonomials key entry
   return cache
 
 private def sameBytes (left right : @& ByteArray) : Bool := Id.run do
@@ -153,17 +264,17 @@ capacity follow the same exclusion as the other computation metadata. -/
   if multiplier > 4294967295 || leading > 4294967295 then
     return (← base.multiply context limits multiplier, cache)
   let key := leading.toUInt64 <<< 32 ||| multiplier.toUInt64
-  if let some entry := cache.rows[key]? then
+  if let some entry := cache.rows.find? limits.nativeMonomials key then
     spend limits (base.support.size + base.coefficients.size)
     if sameBytes entry.base.support base.support && sameBytes entry.base.coefficients base.coefficients then
       return (entry.product, cache.hit (base.support.size + base.coefficients.size))
-  else if let some entry := cache.old[key]? then
+  else if let some entry := cache.old.find? limits.nativeMonomials key then
     spend limits (base.support.size + base.coefficients.size)
     if sameBytes entry.base.support base.support && sameBytes entry.base.coefficients base.coefficients then
       let cache := cache.hit (base.support.size + base.coefficients.size)
       return (entry.product, ← cache.store limits key entry)
   let product ← base.multiply context limits multiplier
-  return (product, ← cache.store limits key ⟨base, product⟩)
+  return (product, ← cache.store limits key ⟨base, product, key⟩)
 
 private def sameProducts (table : MonomialTable) (native : Bool)
     (base product : Polynomial) (multiplier : Nat) : Bool := Id.run do
@@ -190,23 +301,9 @@ private def sameProducts (table : MonomialTable) (native : Bool)
     start := start+terms
   return true
 
-/-- Exports for the native closure attempt (`SymbolicMatrix.attempt`): the
-young and old entries under a key, binding and insertion. A lookup returns the
-stored entry itself, or `missing` when the key is absent, so it allocates
-nothing. The native caller passes the object it obtained from `missingExport`
-and recognizes a miss by that object's identity: every stored entry is
-constructed by `keep`, so none is that object. -/
-@[export lean_hex_groebner_cache_missing]
-private def missingExport (_ : Unit) : ReducerProduct := ⟨{}, {}⟩
-
-@[export lean_hex_groebner_cache_young]
-private def youngFind (cache : ReducerCache) (key : UInt64) (missing : ReducerProduct) : ReducerProduct :=
-  cache.rows.getD key missing
-
-@[export lean_hex_groebner_cache_old]
-private def oldFind (cache : ReducerCache) (key : UInt64) (missing : ReducerProduct) : ReducerProduct :=
-  cache.old.getD key missing
-
+/-- Exports for the native closure attempt (`SymbolicMatrix.attempt`): binding
+and insertion. The attempt looks entries up itself (`cacheProbe`, mirrored in
+`HexGroebner/ffi/close_attempt.c`). -/
 @[export lean_hex_groebner_cache_bind]
 def bindExport (cache : ReducerCache) (context : Context) : ReducerCache := cache.bind context
 
@@ -215,13 +312,13 @@ def hitExport (cache : ReducerCache) (bytes : Nat) : ReducerCache := cache.hit b
 
 @[export lean_hex_groebner_cache_keep]
 def keepExport (cache : ReducerCache) (key : UInt64) (base product : Polynomial) : ReducerCache :=
-  cache.keep key ⟨base, product⟩
+  cache.keep true key ⟨base, product, key⟩
 
 /-- Retained entries, in both generations. -/
-def size (cache : ReducerCache) : Nat := cache.rows.size + cache.old.size
+def size (cache : ReducerCache) : Nat := cache.rows.entries.size + cache.old.entries.size
 
 /-- Retained entries of the young generation. -/
-def young (cache : ReducerCache) : Nat := cache.rows.size
+def young (cache : ReducerCache) : Nat := cache.rows.entries.size
 
 /-- Whether every entry is the product of its base by its multiplier over
 `table`: the key holds the base's leading identifier and the multiplier, the
@@ -230,11 +327,12 @@ the base's and the multiplier's (in bounded native slices when `native`). A hit
 does not perform this check (`multiply`); conformance uses it to audit the
 caches the drivers build. -/
 def consistent (cache : ReducerCache) (table : MonomialTable) (native := true) : Bool :=
-  let check (ok : Bool) (key : UInt64) (entry : ReducerProduct) : Bool :=
+  let check (ok : Bool) (entry : ReducerProduct) : Bool :=
+    let key := entry.key
     ok && entry.base.size != 0 && (entry.base.monomial 0).toUInt64 == key >>> 32 &&
       entry.product.coefficients == entry.base.coefficients &&
       sameProducts table native entry.base entry.product (key &&& 4294967295).toNat
-  cache.old.fold check (cache.rows.fold check true)
+  cache.old.entries.foldl check (cache.rows.entries.foldl check true)
 
 end ReducerCache
 end Hex.Groebner
