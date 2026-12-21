@@ -39,6 +39,16 @@ def Quantifier.dual : Quantifier → Quantifier
 def Quantifier.toProp (q : Quantifier) (p : ℝ → Prop) : Prop :=
   match q with | .existsReal => ∃ x, p x | .forallReal => ∀ x, p x
 
+/-- Dualizing a quantifier twice gives it back. -/
+@[simp] theorem Quantifier.dual_dual (q : Quantifier) : q.dual.dual = q := by
+  cases q <;> rfl
+
+/-- Quantifier duality: the dual quantifier over `¬p` is the negation of `q` over `p`, so
+`∀ x, ¬p x ↔ ¬∃ x, p x` and `∃ x, ¬p x ↔ ¬∀ x, p x`. -/
+theorem Quantifier.toProp_dual (q : Quantifier) (p : ℝ → Prop) :
+    q.dual.toProp (fun x => ¬p x) ↔ ¬q.toProp p := by
+  cases q <;> simp [dual, toProp]
+
 /-- Frontend syntax with local binding before prenex conversion. -/
 inductive Scoped : Nat → Type where
   /-- A quantifier-free subformula over the `n` current coordinates. -/

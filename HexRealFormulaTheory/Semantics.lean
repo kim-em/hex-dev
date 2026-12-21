@@ -28,6 +28,10 @@ open scoped HexMvPolyTheory
 @[expose] noncomputable def Poly.eval (p : Poly n) (ρ : Fin n → ℝ) : ℝ :=
   MvPoly.eval₂ (Int.castRingHom ℝ) ρ p
 
+/-- Real evaluation of `p` at `ρ` is `MvPoly.eval₂` along the cast `ℤ → ℝ`. -/
+theorem Poly.eval_def (p : Poly n) (ρ : Fin n → ℝ) :
+    p.eval ρ = MvPoly.eval₂ (Int.castRingHom ℝ) ρ p := rfl
+
 /-- Atom interpretation. -/
 @[expose] def Atom.toProp (a : Atom n) (ρ : Fin n → ℝ) : Prop :=
   a.cmp.toProp (a.p.eval ρ)
@@ -41,6 +45,32 @@ open scoped HexMvPolyTheory
   | .and p q => p.toProp ρ ∧ q.toProp ρ
   | .or p q => p.toProp ρ ∨ q.toProp ρ
   | .iff p q => (p.toProp ρ ↔ q.toProp ρ)
+
+/-- An atom holds at `ρ` when its comparison with zero holds at `ρ`. -/
+theorem QF.toProp_atom (a : Atom n) (ρ : Fin n → ℝ) : (QF.atom a).toProp ρ ↔ a.toProp ρ :=
+  Iff.rfl
+
+/-- `QF.tt` holds at every valuation. -/
+theorem QF.toProp_tt (ρ : Fin n → ℝ) : (QF.tt : QF n).toProp ρ ↔ True := Iff.rfl
+
+/-- `QF.ff` holds at no valuation. -/
+theorem QF.toProp_ff (ρ : Fin n → ℝ) : (QF.ff : QF n).toProp ρ ↔ False := Iff.rfl
+
+/-- `QF.not p` holds at `ρ` when `p` does not. -/
+theorem QF.toProp_not (p : QF n) (ρ : Fin n → ℝ) : (QF.not p).toProp ρ ↔ ¬p.toProp ρ :=
+  Iff.rfl
+
+/-- `QF.and p q` holds at `ρ` when both `p` and `q` do. -/
+theorem QF.toProp_and (p q : QF n) (ρ : Fin n → ℝ) :
+    (QF.and p q).toProp ρ ↔ p.toProp ρ ∧ q.toProp ρ := Iff.rfl
+
+/-- `QF.or p q` holds at `ρ` when `p` or `q` does. -/
+theorem QF.toProp_or (p q : QF n) (ρ : Fin n → ℝ) :
+    (QF.or p q).toProp ρ ↔ p.toProp ρ ∨ q.toProp ρ := Iff.rfl
+
+/-- `QF.iff p q` holds at `ρ` when `p` and `q` have the same truth value at `ρ`. -/
+theorem QF.toProp_iff (p q : QF n) (ρ : Fin n → ℝ) :
+    (QF.iff p q).toProp ρ ↔ (p.toProp ρ ↔ q.toProp ρ) := Iff.rfl
 
 /-- Append one real value after all existing parameters and outer binders. -/
 @[expose] def append (ρ : Fin n → ℝ) (x : ℝ) (i : Fin (n + 1)) : ℝ :=
@@ -101,10 +131,7 @@ theorem Poly.rename_correct (σ : Fin n → Fin m) (p : Poly n) (ρ : Fin m → 
 theorem QF.rename_correct (σ : Fin n → Fin m) (p : QF n) (ρ : Fin m → ℝ) :
     (p.rename σ).toProp ρ ↔ p.toProp (ρ ∘ σ) := by
   induction p with
-  | atom a =>
-    change a.cmp.toProp (Poly.eval (MvPoly.rename Mono.lex σ a.p) ρ) ↔ _
-    rw [Poly.rename_correct]
-    rfl
+  | atom a => exact iff_of_eq (congrArg a.cmp.toProp (Poly.rename_correct σ a.p ρ))
   | tt | ff => rfl
   | not p ih => exact not_congr ih
   | and p q ihp ihq => exact and_congr ihp ihq

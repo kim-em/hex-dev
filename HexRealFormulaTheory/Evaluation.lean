@@ -45,9 +45,8 @@ theorem QF.evalRat_correct (p : QF n) (q : Fin n → ℚ) :
     p.evalRat q = true ↔ p.toProp (fun i => (q i : ℝ)) := by
   induction p with
   | atom a =>
-    change a.cmp.evalRat _ = true ↔ a.cmp.toProp _
-    rw [Cmp.evalRat_correct]
-    exact iff_of_eq (congrArg a.cmp.toProp (Poly.evalRat_cast a.p q))
+    exact (Cmp.evalRat_correct a.cmp _).trans
+      (iff_of_eq (congrArg a.cmp.toProp (Poly.evalRat_cast a.p q)))
   | tt | ff => simp [evalRat, toProp]
   | not p ih => simp [evalRat, toProp, Bool.eq_false_iff, ih]
   | and p q ihp ihq | or p q ihp ihq => simp [evalRat, toProp, ihp, ihq]

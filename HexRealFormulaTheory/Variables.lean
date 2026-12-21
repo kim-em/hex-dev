@@ -57,9 +57,7 @@ theorem QF.drop_correct (i : Fin (n + 1)) (p : QF (n + 1))
     (h : p.degree i = 0) (ρ : Fin (n + 1) → ℝ) :
     (p.drop i h).toProp (ρ ∘ i.succAbove) ↔ p.toProp ρ := by
   induction p with
-  | atom a =>
-    change a.cmp.toProp _ ↔ a.cmp.toProp _
-    rw [eval_remove i a.p ρ h]
+  | atom a => exact iff_of_eq (congrArg a.cmp.toProp (eval_remove i a.p ρ h))
   | tt | ff => rfl
   | not p ih => exact not_congr (ih h)
   | and p q ihp ihq =>

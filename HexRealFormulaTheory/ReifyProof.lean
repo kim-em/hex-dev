@@ -723,6 +723,10 @@ theorem Cmp.clear_correct (c : Cmp) {a b p : ℝ} {d : Nat}
   cases c <;> simp [toProp, rel, mul_neg_iff, mul_nonpos_iff, sub_eq_zero,
     hd', hd0, hd'.le, not_lt_of_ge hd'.le, not_le_of_gt hd']
 
+/-- A comparison of `a - b` with zero is the source comparison `c.rel a b`. -/
+theorem Cmp.toProp_sub (c : Cmp) (a b : ℝ) : c.toProp (a - b) ↔ c.rel a b :=
+  c.clear_correct Nat.one_pos (by simp)
+
 namespace Denominator
 
 /-- A coordinate is cleared to itself over the denominator `1`. -/
