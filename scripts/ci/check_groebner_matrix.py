@@ -502,6 +502,7 @@ static uint64_t fused_success=0,fused_insert=0,fused_unique=0,fused_deferred=0,u
 #define HEX_GROEBNER_HIT_FOUND() (++fused_success)
 #define HEX_GROEBNER_HIT_HELPERS
 #define lean_hex_monomial_products_attempt hex_test_products_attempt
+#define lean_hex_monomial_products_hit hex_test_products_hit
 #define lean_hex_groebner_combine_owned hex_test_combine_owned
 #define lean_hex_groebner_combine_hit hex_test_combine_hit
 #define lean_hex_groebner_sort_ids hex_test_unused_sort_ids
@@ -514,6 +515,7 @@ static uint64_t fused_success=0,fused_insert=0,fused_unique=0,fused_deferred=0,u
 #undef lean_hex_groebner_combine_owned
 #undef lean_hex_groebner_combine_hit
 #undef lean_hex_monomial_products_attempt
+#undef lean_hex_monomial_products_hit
 /* Build an RC=1 table directly: no Lean variable can retain a snapshot and
    accidentally turn the tested operation into the shared-table branch. */
 LEAN_EXPORT lean_obj_res hex_test_product_aliases(lean_obj_arg world) {
@@ -570,8 +572,8 @@ LEAN_EXPORT lean_obj_res hex_test_product_aliases(lean_obj_arg world) {
   product_snapshot=NULL;
   ok=ok && result!=NULL;
   assert(result!=NULL);
-  lean_object *updated=lean_ctor_get(result,1),*ids=lean_ctor_get(lean_ctor_get(result,0),0);
-  ok=ok && updated==table && lean_is_exclusive(updated) && lean_obj_tag(lean_ctor_get(result,0))==1;
+  lean_object *updated=lean_ctor_get(result,0),*ids=lean_ctor_get(result,1);
+  ok=ok && updated==table && lean_is_exclusive(updated);
   ok=ok && lean_unbox(lean_ctor_get(updated,0))==1 && lean_unbox(lean_ctor_get(updated,3))==count+1;
   ok=ok && lean_unbox(lean_ctor_get(updated,6))==0 && lean_unbox(lean_ctor_get(updated,7))==2*count+5;
   ok=ok && lean_ctor_get_uint8(updated,8*sizeof(void*))==2 && visited==2*count+5;
@@ -654,8 +656,8 @@ LEAN_EXPORT lean_obj_res hex_test_product_exclusive(lean_obj_arg world) {
   uint64_t visited=0;assert(lean_is_exclusive(table));
   lean_object *result=products_hits(table,support,lean_box(right),lean_box(0),lean_box(3),
     lean_box(100),lean_box(10000),lean_box(10000),1,&visited);
-  assert(result!=NULL);lean_object *actual=lean_ctor_get(result,1);
-  lean_object *output=lean_ctor_get(lean_ctor_get(result,0),0);
+  assert(result!=NULL);lean_object *actual=lean_ctor_get(result,0);
+  lean_object *output=lean_ctor_get(result,1);
   ok=ok && actual==table && lean_is_exclusive(actual) && test_product_tables_equal(actual,expected);
   ok=ok && lean_sarray_size(output)==12 && lean_unbox(lean_ctor_get(actual,3))==(insert?10:8);
   for(unsigned i=0;i<3;++i) ok=ok && read_le(lean_sarray_cptr(output)+i*4,4)==ids[i];
@@ -1166,6 +1168,12 @@ LEAN_EXPORT lean_obj_res __wrap_lean_hex_monomial_products_attempt(lean_obj_arg 
  lean_obj_arg max_count,lean_obj_arg max_bytes,lean_obj_arg max_work,uint8_t native) {
  return hex_test_products_attempt(table,support,monomial,start,count,max_count,max_bytes,max_work,native);
 }
+__typeof__(hex_test_products_hit) __wrap_lean_hex_monomial_products_hit;
+LEAN_EXPORT lean_obj_res __wrap_lean_hex_monomial_products_hit(lean_obj_arg table,
+ b_lean_obj_arg support,lean_obj_arg monomial,lean_obj_arg start,lean_obj_arg count,
+ lean_obj_arg max_count,lean_obj_arg max_bytes,lean_obj_arg max_work) {
+ return hex_test_products_hit(table,support,monomial,start,count,max_count,max_bytes,max_work);
+}
 LEAN_EXPORT lean_obj_res hex_test_batch_insertions(lean_obj_arg world) {
  (void)world;return lean_io_result_mk_ok(lean_box_uint64(batch_insertions));
 }
@@ -1467,7 +1475,7 @@ def probeO (pkg : Package) (name : String) (flags : Array String) : FetchM (Job 
                  "-DHEX_GROEBNER_GROUP_MIN_TARGETS=2"]
         if sanitize:
             flags += ["-fsanitize=address,undefined", "-fno-sanitize-recover=undefined", "-fno-omit-frame-pointer"]
-        link_args = ["-Wl,--wrap=lean_array_push", "-Wl,--wrap=lean_hex_groebner_queue_support", "-Wl,--wrap=lean_hex_groebner_queue_owned", "-Wl,--wrap=lean_hex_groebner_clear_support", "-Wl,--wrap=lean_hex_groebner_subtract_row", "-Wl,--wrap=lean_hex_monomial_products_attempt", "-Wl,--wrap=lean_hex_matrix_validate", "-Wl,--wrap=lean_hex_matrix_zeros", "-Wl,--wrap=lean_hex_matrix_advance", "-Wl,--wrap=lean_hex_groebner_remap_index", "-Wl,--wrap=lean_hex_groebner_append_zeros", "-Wl,--wrap=lean_hex_groebner_direct_columns", "-Wl,--wrap=lean_hex_groebner_remap_columns", "-Wl,--wrap=lean_hex_groebner_batch_rows", "-Wl,--wrap=lean_hex_groebner_take_rows", "-Wl,--wrap=lean_hex_scan_transition", "-Wl,--wrap=lean_hex_gather",
+        link_args = ["-Wl,--wrap=lean_array_push", "-Wl,--wrap=lean_hex_groebner_queue_support", "-Wl,--wrap=lean_hex_groebner_queue_owned", "-Wl,--wrap=lean_hex_groebner_clear_support", "-Wl,--wrap=lean_hex_groebner_subtract_row", "-Wl,--wrap=lean_hex_monomial_products_attempt", "-Wl,--wrap=lean_hex_monomial_products_hit", "-Wl,--wrap=lean_hex_matrix_validate", "-Wl,--wrap=lean_hex_matrix_zeros", "-Wl,--wrap=lean_hex_matrix_advance", "-Wl,--wrap=lean_hex_groebner_remap_index", "-Wl,--wrap=lean_hex_groebner_append_zeros", "-Wl,--wrap=lean_hex_groebner_direct_columns", "-Wl,--wrap=lean_hex_groebner_remap_columns", "-Wl,--wrap=lean_hex_groebner_batch_rows", "-Wl,--wrap=lean_hex_groebner_take_rows", "-Wl,--wrap=lean_hex_scan_transition", "-Wl,--wrap=lean_hex_gather",
                      "-Wl,--wrap=lean_hex_prepare_dense", "-Wl,--wrap=lean_hex_dense_transition",
                      "-Wl,--wrap=lean_hex_groebner_equal_bytes",
                      "-Wl,--wrap=lean_hex_groebner_equal_products",

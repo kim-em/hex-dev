@@ -984,8 +984,8 @@ static inline lean_object *products_hits_with(lean_obj_arg table,b_lean_obj_arg 
     lean_object *ids=lean_alloc_sarray(1,terms*4,terms*4);memcpy(lean_sarray_cptr(ids),s.output,terms*4);
     PRODUCT_SCRATCH_CLOSE();
 #undef PRODUCT_SCRATCH_CLOSE
-    lean_object *ok=lean_alloc_ctor(1,1,0);lean_ctor_set(ok,0,ids);
-    lean_object *result=lean_alloc_ctor(0,2,0);lean_ctor_set(result,0,ok);lean_ctor_set(result,1,updated);
+    /* ProductHit (table, output). */
+    lean_object *result=lean_alloc_ctor(0,2,0);lean_ctor_set(result,0,updated);lean_ctor_set(result,1,ids);
     HEX_GROEBNER_PRODUCTS_INSERTED(inserted);
     HEX_GROEBNER_PRODUCTS_FOUND(terms);
     return result;
@@ -1032,6 +1032,10 @@ HEX_GROEBNER_HIT_EXPORT lean_obj_res lean_hex_monomial_products_attempt(lean_obj
     lean_object *result=products_hits(table,support,monomial,start,count,max_count,max_bytes,max_work,native,&visited_work);
     if(result) {lean_dec(monomial);lean_dec(start);lean_dec(count);
         lean_dec(max_count);lean_dec(max_bytes);lean_dec(max_work);
+        /* The ProductHit cell becomes ProductResult (Except.ok output, table). */
+        lean_object *updated=lean_ctor_get(result,0),*ok=lean_alloc_ctor(1,1,0);
+        lean_ctor_set(ok,0,lean_ctor_get(result,1));
+        lean_ctor_set(result,0,ok);lean_ctor_set(result,1,updated);
         lean_object *accepted=lean_alloc_ctor(0,1,0);lean_ctor_set(accepted,0,result);
         return accepted;
     }
@@ -1040,6 +1044,24 @@ HEX_GROEBNER_HIT_EXPORT lean_obj_res lean_hex_monomial_products_attempt(lean_obj
     lean_dec(max_count);lean_dec(max_bytes);lean_dec(max_work);
     lean_object *deferred=lean_alloc_ctor(1,1,0);lean_ctor_set(deferred,0,table);
     return deferred;
+}
+
+/* `MonomialTable.productsHit`: ProductHit (table, output), where a deferred
+   batch returns the unchanged table and an empty output. An accepted batch has
+   at least one identifier. */
+HEX_GROEBNER_HIT_EXPORT lean_obj_res lean_hex_monomial_products_hit(lean_obj_arg table,
+        b_lean_obj_arg support,lean_obj_arg monomial,lean_obj_arg start,
+        lean_obj_arg count,lean_obj_arg max_count,lean_obj_arg max_bytes,
+        lean_obj_arg max_work) {
+    uint64_t visited_work=0;
+    lean_object *result=products_hits(table,support,monomial,start,count,max_count,max_bytes,max_work,1,&visited_work);
+    lean_dec(monomial);lean_dec(start);lean_dec(count);
+    lean_dec(max_count);lean_dec(max_bytes);lean_dec(max_work);
+    if(result) return result;
+    HEX_GROEBNER_PRODUCTS_DEFERRED(visited_work);
+    result=lean_alloc_ctor(0,2,0);
+    lean_ctor_set(result,0,table);lean_ctor_set(result,1,lean_alloc_sarray(1,0,0));
+    return result;
 }
 
 /* Stable decreasing sort of borrowed identifiers, `MonomialTable.sortAttempt`.
