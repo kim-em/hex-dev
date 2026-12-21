@@ -30,10 +30,6 @@ def Connective.apply (c : Connective) (p q : QF n) : QF n :=
 def Connective.toProp (c : Connective) (p q : Prop) : Prop :=
   match c with | .and => p ∧ q | .or => p ∨ q
 
-/-- The De Morgan dual connective, exchanging `and` and `or`. -/
-def Connective.dual : Connective → Connective
-  | .and => .or | .or => .and
-
 /-- The quantifier dual, exchanging `∃` and `∀`, so that `¬∃ x, P x` is `∀ x, ¬P x` and
 `¬∀ x, P x` is `∃ x, ¬P x`. -/
 def Quantifier.dual : Quantifier → Quantifier
