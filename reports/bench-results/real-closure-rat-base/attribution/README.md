@@ -14,8 +14,10 @@ with Hex frames is inside Yun's decomposition of the `r₂` head, below. Of the 
 
 [aggregate-after-clean.txt](aggregate-after-clean.txt) is the output of
 `../../real-closure-metitarski-dispatch/attribution/aggregate.py` on the
-decompressed stacks. Each line counts the samples whose stack contains the
-frame:
+decompressed stacks. Its `-- leaf` section counts the samples whose
+innermost frame is the named one; its `-- inclusive` section counts the
+samples whose stack contains the frame anywhere. The table uses inclusive
+counts:
 
 | Inclusive frame | Samples of 129 |
 | --- | --- |

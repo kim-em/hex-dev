@@ -62,15 +62,16 @@ The manifest's `peak_rss_kib` is `ru_maxrss` from `wait4`, and it is
 value comes from, so it supports no memory comparison. The prefix runs'
 lean-bench exports separately report fixed-child peaks of 75,180–76,364 KiB.
 
-Three properties of the runner bound what the manifest shows; none affects
+Four properties of the runner bound what the manifest shows; none affects
 this capture:
 - It polls `wait4`, then checks the cap, then sleeps 50 ms. A process whose
   exit `wait4` observes before the cap check is recorded as completed, even
   if it exited after the cap. Conversely, a process that exits between the
   `wait4` poll and the kill is recorded as censored with its own exit status.
-  If that status is 0, a censored prefix run with an export still supplies a
-  per-call time, and a censored nested run still supplies a parsed record.
-  Either then enters its arm's median and, when the other arm of its pair
+  If that status is 0, a censored prefix run still supplies a per-call time
+  when its export has one fixed point with status `ok` and a matching
+  expected hash (`prefix_ms`), and a censored nested run still supplies a
+  record when its last standard-output line parses. Either then enters its arm's median and, when the other arm of its pair
   also has data, a paired ratio; a nested record also enters the agreement
   check. A censored run in a nested point's first pair also skips that
   point's second pair for its storage arm. No completed run here took longer
@@ -78,9 +79,22 @@ this capture:
 - It appends a command's manifest entry after parsing its export or
   standard output, so an exit-zero command whose output failed to parse
   would have no entry. All 92 commands here have entries.
-- `results_agree` is true when the completed runs of a point show at most
-  one distinct result, including when only one arm or no arm completed.
-  Every summarized point here has two completed runs in each arm.
+- `results_agree` is true when the runs of a point that supplied a record,
+  completed or censored, show at most one distinct result, including when
+  only one arm or no arm supplied one. Every summarized point here has two
+  completed runs in each arm and no censored run.
+- A full-tower run can be killed after a stage's isolation finishes but
+  before its `STAGE` line is printed (`bench/HexRealClosure/TowerMeasurements.lean:143`
+  onwards), so a missing marker does not show that the stage's isolation
+  was unfinished. Here every censored tower run logged its `r₀` and `r₁`
+  markers.
+
+The runner's docstring overstates two of these: it says a censored run's
+`STAGE` markers list each stage whose isolation finished, and that every
+completed or censored command is retained, although a parse error drops the
+command's manifest entry. The runner is kept byte-identical to the one that
+produced this capture; its docstring will be corrected the next time the
+runner changes for a new capture.
 
 **Five-stage prefix**, per-call milliseconds, medians of six:
 
