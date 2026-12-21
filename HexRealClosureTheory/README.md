@@ -26,9 +26,14 @@ explains these theorems beside the computations.
 
 # Quickstart
 
-`hex-real-closure-theory` is not released as a separate repository yet. It builds in
-the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
-`lake build HexRealClosureTheory`.
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-real-closure-theory"
+git = "https://github.com/leanprover/hex-real-closure-theory.git"
+rev = "main"
+```
 
 ```lean
 import HexRealClosureTheory

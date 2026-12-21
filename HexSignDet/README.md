@@ -25,9 +25,14 @@ explains the API with checked examples.
 
 # Quickstart
 
-`hex-sign-det` is not released as a separate repository yet. It builds in
-the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
-`lake build HexSignDet`.
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-sign-det"
+git = "https://github.com/leanprover/hex-sign-det.git"
+rev = "main"
+```
 
 ```lean
 import HexSignDet

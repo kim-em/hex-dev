@@ -14,9 +14,14 @@ the correspondence with Mathlib's `MvPolynomial`.
 
 # Quickstart
 
-`hex-mv-gcd` is not released as a separate repository yet. It builds in
-the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
-`lake build HexMvGcd`.
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-mv-gcd"
+git = "https://github.com/leanprover/hex-mv-gcd.git"
+rev = "main"
+```
 
 ```lean
 import HexMvGcd

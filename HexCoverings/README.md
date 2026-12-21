@@ -27,9 +27,14 @@ A technical overview of the search and the certificate formats is in
 
 # Quickstart
 
-`hex-coverings` is not released as a separate repository yet. It builds in
-the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
-`lake build HexCoverings`.
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-coverings"
+git = "https://github.com/leanprover/hex-coverings.git"
+rev = "main"
+```
 
 ```lean
 import HexCoverings

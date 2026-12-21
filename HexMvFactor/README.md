@@ -16,9 +16,14 @@ for the correspondence with Mathlib's `MvPolynomial`.
 
 # Quickstart
 
-`hex-mv-factor` is not released as a separate repository yet. It builds in
-the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
-`lake build HexMvFactor`.
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-mv-factor"
+git = "https://github.com/leanprover/hex-mv-factor.git"
+rev = "main"
+```
 
 ```lean
 import HexMvFactor

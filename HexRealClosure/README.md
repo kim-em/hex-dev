@@ -31,9 +31,14 @@ explains the API with checked examples.
 
 # Quickstart
 
-`hex-real-closure` is not released as a separate repository yet. It builds in
-the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
-`lake build HexRealClosure`.
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-real-closure"
+git = "https://github.com/leanprover/hex-real-closure.git"
+rev = "main"
+```
 
 ```lean
 import HexRealClosure

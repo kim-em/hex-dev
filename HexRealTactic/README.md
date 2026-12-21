@@ -25,9 +25,14 @@ adds closed real coefficients such as `√2` and `π`, and
 
 # Quickstart
 
-`hex-real-tactic` is not released as a separate repository yet. It builds in
-the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
-`lake build HexRealTactic`.
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-real-tactic"
+git = "https://github.com/leanprover/hex-real-tactic.git"
+rev = "main"
+```
 
 ```lean
 import HexRealTactic

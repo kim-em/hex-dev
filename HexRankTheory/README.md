@@ -18,9 +18,14 @@ Mathlib.
 
 # Quickstart
 
-`hex-rank-theory` is not released as a separate repository yet. It builds in
-the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
-`lake build HexRankTheory`.
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-rank-theory"
+git = "https://github.com/leanprover/hex-rank-theory.git"
+rev = "main"
+```
 
 ```lean
 import HexRankTheory

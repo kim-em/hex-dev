@@ -22,9 +22,14 @@ Collins delineability theorem the cell arguments rest on.
 
 # Quickstart
 
-`hex-coverings-theory` is not released as a separate repository yet. It builds in
-the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
-`lake build HexCoveringsTheory`.
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-coverings-theory"
+git = "https://github.com/leanprover/hex-coverings-theory.git"
+rev = "main"
+```
 
 ```lean
 import HexCoveringsTheory

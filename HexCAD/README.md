@@ -19,9 +19,14 @@ soundness proof of the checker and the `cad` tactic are in
 
 # Quickstart
 
-`hex-cad` is not released as a separate repository yet. It builds in
-the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
-`lake build HexCAD`.
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-cad"
+git = "https://github.com/leanprover/hex-cad.git"
+rev = "main"
+```
 
 ```lean
 import HexCAD

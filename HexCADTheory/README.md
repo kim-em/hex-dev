@@ -20,9 +20,14 @@ Collins, McCallum and Lazard lifting theorems the proofs use.
 
 # Quickstart
 
-`hex-cad-theory` is not released as a separate repository yet. It builds in
-the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
-`lake build HexCADTheory`.
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-cad-theory"
+git = "https://github.com/leanprover/hex-cad-theory.git"
+rev = "main"
+```
 
 ```lean
 import HexCADTheory

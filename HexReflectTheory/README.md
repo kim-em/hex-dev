@@ -16,9 +16,14 @@ on Mathlib, `hex-reflect`,
 
 # Quickstart
 
-`hex-reflect-theory` is not released as a separate repository yet. It builds in
-the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
-`lake build HexReflectTheory`.
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-reflect-theory"
+git = "https://github.com/leanprover/hex-reflect-theory.git"
+rev = "main"
+```
 
 ```lean
 import HexReflectTheory

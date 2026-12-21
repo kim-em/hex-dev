@@ -16,9 +16,14 @@ explains the proofs alongside their computational operations.
 
 # Quickstart
 
-`hex-ordered-fn-theory` is not released as a separate repository yet. It builds in
-the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
-`lake build HexOrderedFnTheory`.
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-ordered-fn-theory"
+git = "https://github.com/leanprover/hex-ordered-fn-theory.git"
+rev = "main"
+```
 
 The infinitesimal is smaller than every positive rational constant. A valid
 real provider also supplies the ordered-ring laws for its registered extension.

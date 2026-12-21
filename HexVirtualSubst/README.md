@@ -21,9 +21,14 @@ code and by kernel reduction. The correctness proofs and the
 
 # Quickstart
 
-`hex-virtual-subst` is not released as a separate repository yet. It builds in
-the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
-`lake build HexVirtualSubst`.
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-virtual-subst"
+git = "https://github.com/leanprover/hex-virtual-subst.git"
+rev = "main"
+```
 
 ```lean
 import HexVirtualSubst

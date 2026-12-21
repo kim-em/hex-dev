@@ -11,9 +11,14 @@ brings in `hex-real-tactic` and the registration of `π`.
 
 # Quickstart
 
-`hex-real-coefficients` is not released as a separate repository yet. It builds in
-the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
-`lake build HexRealCoefficients`.
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-real-coefficients"
+git = "https://github.com/leanprover/hex-real-coefficients.git"
+rev = "main"
+```
 
 ```lean
 import HexRealCoefficients

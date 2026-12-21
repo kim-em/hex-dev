@@ -21,9 +21,14 @@ parameterized inequality.
 
 # Quickstart
 
-`hex-real-formula-theory` is not released as a separate repository yet. It builds in
-the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
-`lake build HexRealFormulaTheory`.
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-real-formula-theory"
+git = "https://github.com/leanprover/hex-real-formula-theory.git"
+rev = "main"
+```
 
 ```lean
 import HexRealFormulaTheory

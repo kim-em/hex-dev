@@ -18,9 +18,14 @@ description of the implementation and its conformance checks is in
 
 # Quickstart
 
-`hex-real-algebraic` is not released as a separate repository yet. It builds in
-the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
-`lake build HexRealAlgebraic`.
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-real-algebraic"
+git = "https://github.com/leanprover/hex-real-algebraic.git"
+rev = "main"
+```
 
 ```lean
 import HexRealAlgebraic

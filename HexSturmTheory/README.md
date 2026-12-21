@@ -18,9 +18,14 @@ documents the computations alongside their correspondence theorems.
 
 # Quickstart
 
-`hex-sturm-theory` is not released as a separate repository yet. It builds in
-the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
-`lake build HexSturmTheory`.
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-sturm-theory"
+git = "https://github.com/leanprover/hex-sturm-theory.git"
+rev = "main"
+```
 
 ```lean
 import HexSturmTheory

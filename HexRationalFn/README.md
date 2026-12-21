@@ -19,9 +19,14 @@ for the equivalence with Mathlib's `RatFunc K`.
 
 # Quickstart
 
-`hex-rational-fn` is not released as a separate repository yet. It builds in
-the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
-`lake build HexRationalFn`.
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-rational-fn"
+git = "https://github.com/leanprover/hex-rational-fn.git"
+rev = "main"
+```
 
 ```lean
 import HexRationalFn

@@ -17,9 +17,14 @@ explains the computational and semantic APIs with checked examples.
 
 # Quickstart
 
-`hex-ordered-fn` is not released as a separate repository yet. It builds in
-the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
-`lake build HexOrderedFn`.
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-ordered-fn"
+git = "https://github.com/leanprover/hex-ordered-fn.git"
+rev = "main"
+```
 
 ```lean
 import HexOrderedFn

@@ -19,9 +19,14 @@ correspondence with Mathlib's `Matrix.rank`.
 
 # Quickstart
 
-`hex-rank` is not released as a separate repository yet. It builds in
-the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
-`lake build HexRank`.
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-rank"
+git = "https://github.com/leanprover/hex-rank.git"
+rev = "main"
+```
 
 ```lean
 import HexRank
