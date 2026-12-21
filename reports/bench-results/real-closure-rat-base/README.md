@@ -68,9 +68,12 @@ this capture:
   exit `wait4` observes before the cap check is recorded as completed, even
   if it exited after the cap. Conversely, a process that exits between the
   `wait4` poll and the kill is recorded as censored with its own exit status.
-  If that status is 0, the run's per-call time or nested record still enters
-  the medians, paired ratios and agreement check, and a censored nested run
-  also suppresses its point's second pair. No completed run here took longer
+  If that status is 0, a censored prefix run with an export still supplies a
+  per-call time, and a censored nested run still supplies a parsed record.
+  Either then enters its arm's median and, when the other arm of its pair
+  also has data, a paired ratio; a nested record also enters the agreement
+  check. A censored run in a nested point's first pair also skips that
+  point's second pair for its storage arm. No completed run here took longer
   than 385 s, and every censored run has exit status −9 and no record.
 - It appends a command's manifest entry after parsing its export or
   standard output, so an exit-zero command whose output failed to parse
