@@ -409,7 +409,7 @@ libraries:
     deps: [HexReflect, HexMvPolyTheory, HexModArithTheory]
     mathlib: true
     proof_probes: [bench/HexReflectTheory/ProofProbe]
-    done_through: 4
+    done_through: 5
     status: active
   HexKronecker:
     deps: [HexMvPoly, HexMatrix]
