@@ -661,6 +661,9 @@ extended gcd continues from its first division, which is `inversePolynomial`
   else
     let first := Scaled.divModInv p head
     let r := first.1.2
+    -- `1 - first.1.1 * 0` below is the first Bézout coefficient update `s₀ - q*s₁` with
+    -- `s₀ = 1` and `s₁ = 0`. `DensePoly` multiplication makes `q*0` zero, but `E` has no law
+    -- for subtracting zero, so the update stays literal and matches `inverseFinish_step`.
     if r.size = 2 then
       let qc := DensePoly.pseudoDivMod head r
       if qc.2.size = 1 then DensePoly.scale qc.2.leadingCoeff⁻¹ (0 - qc.1)
