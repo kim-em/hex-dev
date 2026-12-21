@@ -491,21 +491,28 @@ def allowance {α : Type} (final : Bool) (x : TacticM α) : TacticM α :=
 heartbeat budget (`capped`), finite even under `maxHeartbeats 0` (`bounded`). `first` keeps the
 attempt's limit, so in the final or pinned attempt under `maxHeartbeats 0` it runs without one:
 it is the complete run, and `retry` a heuristic that only a failure of `first` reaches. The
-error reported is that of `first`. Interrupts propagate. -/
+error reported is that of `first`, unless `retry` ran out of heartbeats under a nonzero
+`maxHeartbeats`: then the report counts the attempt as one that ran out, so that raising the
+limit is suggested (#12263). When the limit is `spent` before `retry`, it does not run, and the
+error is that of `first`. Under `maxHeartbeats 0` it is that of `first` too, the complete run:
+`retry` ran out of a fixed allowance that no option raises. Interrupts propagate. -/
 def retryBounded {α : Type} (first retry : TacticM α) : TacticM α := do
   let saved ← saveState
   tryCatchRuntimeEx first fun e => do
     if e.isInterrupt then throw e
     saved.restore (restoreInfo := true)
-    tryCatchRuntimeEx (capped (bounded retry)) fun e' => do
+    let limited := (← readThe Core.Context).maxHeartbeats != 0
+    -- `capped` fails without running `retry` once the limit is spent; that is not its timeout.
+    let started ← IO.mkRef false
+    tryCatchRuntimeEx (capped (bounded do started.set true; retry)) fun e' => do
       if e'.isInterrupt then throw e'
       saved.restore (restoreInfo := true)
-      throw e
+      throw <| if limited && (← started.get) && (← Gauss.isTimeout e') then e' else e
 
 /-- Run `m` on the main goal as it is. Without hints, `virtual_subst` receives the hypotheses that
 `nra` and `cad` use, and if it fails with them it runs again with none, since a hypothesis can
 raise the degree of a goal it does not need (`retryBounded`). The error reported is that of the
-first run. -/
+first run, or the rerun's heartbeat timeout under a nonzero limit. -/
 def runMethod (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
     TacticM Unit := do
   match m with

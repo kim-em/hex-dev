@@ -1755,6 +1755,49 @@ example : True := by
       throwError "rerun after the limit was spent: {msg}, ran {← ran.get}"
   trivial
 
+-- When the first run declines and the rerun runs out of heartbeats, the error is the rerun's
+-- timeout, the elaborator's or the kernel's, so that the report counts the attempt as one that
+-- ran out (#12263). Any other failure of the rerun leaves the first run's error. The rerun that
+-- runs out charges just past its own limit, which leaves the caller's reserve.
+open Lean Elab Tactic in
+set_option maxHeartbeats 100000 in
+example : True := by
+  run_tac do
+    let caught (x : TacticM Unit) : TacticM String :=
+      tryCatchRuntimeEx (do x; pure "no error") fun e => e.toMessageData.toString
+    let declined := retryBounded (throwError "declined")
+    let msg ← caught (declined (throwError "again"))
+    unless msg == "declined" do throwError "rerun that declines: {msg}"
+    let kernel := "(kernel) deterministic timeout"
+    let msg ← caught (declined (throwError kernel))
+    unless msg == kernel do throwError "rerun stopped by the kernel: {msg}"
+    let timeout ← tryCatchRuntimeEx
+        (do
+          declined do
+            IO.addHeartbeats ((← readThe Core.Context).maxHeartbeats + 1000)
+            Core.checkSystem "rerun"
+          pure "no error")
+      fun e => do
+        unless e.isMaxHeartbeat do throwError "rerun out of heartbeats: {e.toMessageData}"
+        pure "timeout"
+    unless timeout == "timeout" do throwError "rerun out of heartbeats: {timeout}"
+  trivial
+
+-- Under `maxHeartbeats 0`, the first run is the complete one and the rerun's allowance is fixed,
+-- so a rerun that runs out of it leaves the first run's error.
+open Lean Elab Tactic in
+set_option maxHeartbeats 0 in
+example : True := by
+  run_tac do
+    let msg ← tryCatchRuntimeEx (do
+        retryBounded (throwError "declined") (do
+          IO.addHeartbeats (2 * Hex.Reflect.effectiveMaxHeartbeats 0)
+          Core.checkSystem "rerun")
+        pure "no error")
+      fun e => e.toMessageData.toString
+    unless msg == "declined" do throwError "rerun out of its allowance under 0: {msg}"
+  trivial
+
 -- `maxHeartbeats` bounds the whole call, so on a goal whose hypotheses are introduced by the
 -- tactic the report survives the elaborator's steps after it, and it is the only error (#12173).
 -- Where an attempt last polled for heartbeats depends on the code it runs, so Lean's timeout
