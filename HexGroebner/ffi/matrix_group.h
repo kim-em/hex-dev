@@ -580,15 +580,17 @@ static void group_update16_avx512(uint16_t *restrict acc,uint8_t *restrict touch
    [0,2p), so the wrapping UInt16 difference a*c-q*p is exact. For a cell t in
    [0,2p) the wrapping difference t-prod is t-prod in [0,2p) or, when t < prod,
    wraps to t-prod+2^16, and adding 2p modulo 2^16 gives t-prod+2p in (0,2p).
+   The wrap happens exactly when the difference exceeds t: without it the
+   difference is t-prod <= t, and with it the difference is t+(2^16-prod) > t.
+   Testing the difference rather than prod leaves GCC free to compute it as
+   (t-a*c)+q*p without an extra operation.
    Two entries per iteration keep two independent chains in flight. */
 __attribute__((target("avx512f,avx512bw"),always_inline))
 static inline __m512i group_shoup16(__m512i x,__m512i av,__m512i mv,__m512i pv,__m512i p2,uint32_t cf) {
     __m512i cv=_mm512_set1_epi16((short)cf);
     __m512i prod=_mm512_sub_epi16(_mm512_mullo_epi16(av,cv),_mm512_mullo_epi16(_mm512_mulhi_epu16(mv,cv),pv));
-    /* The all-lanes masked subtraction keeps GCC from reassociating
-       x-(a*c-q*p) into (x-a*c)+q*p, which costs one more vector operation. */
-    __m512i d=_mm512_maskz_sub_epi16((__mmask32)-1,x,prod);
-    return _mm512_mask_add_epi16(d,_mm512_cmplt_epu16_mask(x,prod),d,p2);
+    __m512i d=_mm512_sub_epi16(x,prod);
+    return _mm512_mask_add_epi16(d,_mm512_cmpgt_epu16_mask(d,x),d,p2);
 }
 __attribute__((target("avx512f,avx512bw"),always_inline))
 static inline void group_lazy_body(uint16_t *restrict acc,uint8_t *restrict touched,group_pivot pv,
