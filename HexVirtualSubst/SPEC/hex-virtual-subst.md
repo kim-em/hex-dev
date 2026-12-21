@@ -7,6 +7,8 @@ the remaining variables with no radicals, reciprocals, infinitesimals, or
 infinities. The shared language is the separate
 [hex-real-formula](../../HexRealFormula/SPEC/hex-real-formula.md) library. This document also specifies
 `hex-virtual-subst-theory` and its `virtual_subst` tactic.
+Its main correspondence and correctness theorems are listed in
+[hex-virtual-subst-theory](../../HexVirtualSubstTheory/SPEC/hex-virtual-subst-theory.md).
 
 ## Scope, dependencies, and proof order
 

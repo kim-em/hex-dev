@@ -1,0 +1,61 @@
+# hex-virtual-subst-theory (depends on hex-virtual-subst + Mathlib)
+
+The Mathlib-facing companion of `HexVirtualSubst`. It proves the
+elimination-set theorem for virtual substitution over `ℝ` (atoms of degree at
+most two in the eliminated variable) and Gauss elimination on an equation
+linear in it with a nonzero integer coefficient, the soundness of the
+reflected eliminator and of its certificate and refutation checkers, and the
+translation of a univariate residual into RCF's sentence language. It also
+implements the `virtual_subst` tactic, whose proof terms the kernel checks.
+
+The data types, algorithms, certificate formats, budgets and tactic API are
+specified in [hex-virtual-subst](../../HexVirtualSubst/SPEC/hex-virtual-subst.md).
+
+## Main correspondence theorems
+
+Namespace `Hex.VirtualSubst`. Each equivalence holds at every valuation of
+the free coordinates.
+
+| Theorem | Statement | Module |
+| --- | --- | --- |
+| `toProp_iff_holds` | The kernel formula semantics `toProp` at `ρ` agrees with `holds (List.ofFn ρ)` | `HexVirtualSubstTheory.Formula` |
+| `Root.value_eq` | For a `Quadratic` `q` and a formal root `(u + v√D)/w` satisfying `Root.Valid`, `Root.value` computes `(U, V)` with `U + V√D = w² · q((u + v√D)/w)` | `HexVirtualSubstTheory.Local` |
+| `Point.sign_correct` | At a valid test point (finite root, root plus infinitesimal, or `−∞`) the computed sign of an atom polynomial is the eventual sign, along the point's filter, of the quadratic formed from its coefficients of degree 0, 1 and 2 in the eliminated coordinate | `HexVirtualSubstTheory.Local` |
+| `substitute_eventually` | For a valid test point of a bounded formula, `holds (ρ ++ [x]) φ ↔ holds ρ (substitute ρ.length t φ)` eventually along the point's filter | `HexVirtualSubstTheory.Correct` |
+| `eliminate_correct` | `(∃ x, holds (ρ ++ [x]) φ) ↔ holds ρ (eliminate ρ.length φ)` for `Bounded ρ.length φ` | `HexVirtualSubstTheory.Correct` |
+| `elimSet_correct` | The same for the restricted elimination set `Kernel.elimSet` | `HexVirtualSubstTheory.Restricted` |
+| `Gauss.exists_iff` | For an equation `p` of `φ` (from `equations false φ`) with `linear? ρ.length p = some (b, c)` (so `p` evaluates as `b*x + c` with `b` a nonzero integer), `∃ x, φ` is equivalent to substituting its root | `HexVirtualSubstTheory.Gauss` |
+| `Gauss.batch_correct` | A successful `batch m sel φ` eliminates `∃` over the last `sel.length` coordinates, at valuations with `ρ.length + sel.length = m` | `HexVirtualSubstTheory.Gauss` |
+| `Kernel.elimCore_sound`, `Kernel.elim_sound` | A successful list-form elimination step is equivalent to `∃ x` of its input | `HexVirtualSubstTheory.Soundness` |
+| `Kernel.qe_correct`, `Kernel.qe_residual` | List-form prefix elimination: a success, or a residual, is equivalent to the input | `HexVirtualSubstTheory.Soundness` |
+| `Kernel.nested_correct` | A successful nested elimination of a list-form `Kernel.Tree` is equivalent to it | `HexVirtualSubstTheory.Soundness` |
+| `nestedScoped_correct` | The same for `toTree p` of a `Scoped n`, against `p.toPrenex` | `HexVirtualSubstTheory.Soundness` |
+| `Kernel.prenexToProp_swap` | For a matrix valid at arity `n + b + 1` and `n ≤ j ≤ n + b`, exchanging coordinate `j` of a single block of `b + 1` like quantifiers with its last preserves meaning | `HexVirtualSubstTheory.Soundness` |
+| `holds_simplify` | Formula simplification preserves `holds` | `HexVirtualSubstTheory.Simplify` |
+| `elim_sound` | A successful elimination of `∃ x` over a `QF (n+1)` matrix is equivalent to it | `HexVirtualSubstTheory.Soundness` |
+| `elim_ne_malformed` | The `QF` eliminator never declines with `.malformed` | `HexVirtualSubstTheory.Arity` |
+| `qe_correct`, `qe_residual` | Prenex elimination: a success, or a residual, is equivalent to the input | `HexVirtualSubstTheory.Soundness` |
+| `decideScoped_correct`, `decideLit_correct` | A closed nested or prenex decision of `true` proves the sentence | `HexVirtualSubstTheory.Soundness` |
+| `qeParts_residual`, `qeLit_correct` | A list-form residual or success on the kernel parts of a `Prenex` is equivalent to it | `HexVirtualSubstTheory.Soundness` |
+| `traceLit_correct` | An equivalence, supplied as a hypothesis, between a list-form output and the kernel parts of a `Prenex` transports to the `Prenex` | `HexVirtualSubstTheory.Soundness` |
+| `Kernel.traceStep`, `Kernel.traceSwap`, `Kernel.traceBatch` | A checked elimination step, coordinate exchange or Gauss batch on the innermost quantifier block is an equivalence of list-form prefix and matrix pairs; composed, they give the hypothesis of `traceLit_correct` | `HexVirtualSubstTheory.Soundness` |
+| `traceDecide` | Such a supplied equivalence with a closed output that evaluates to `true` proves the sentence | `HexVirtualSubstTheory.Soundness` |
+| `Kernel.checkElim_sound` | An accepted proposal's output formula is equivalent to the quantified input | `HexVirtualSubstTheory.Certificate` |
+| `Kernel.checkPrefix_correct` | A successfully checked prefix certificate gives an output equivalent to the prefix-quantified input | `HexVirtualSubstTheory.Certificate` |
+| `decideCert_correct` | A certificate decision of `true` proves the sentence | `HexVirtualSubstTheory.Certificate` |
+| `Leaf.check_sound` | An accepted leaf shows its conjuncts do not all hold at any valuation | `HexVirtualSubstTheory.Refute` |
+| `Kernel.checkRefute_sound` | An accepted refutation proves `¬ ∃ x, φ` | `HexVirtualSubstTheory.Refute` |
+| `Kernel.proveForall_sound` | An accepted refutation of the negated matrix proves the matrix at every valuation | `HexVirtualSubstTheory.Refute` |
+| `refuteSentence_correct` | An accepted refutation of the negated matrix proves the universal sentence | `HexVirtualSubstTheory.Refute` |
+| `RCF.toPoly_correct`, `RCF.toCmp_correct`, `RCF.toFormula_correct` | Translation of `Poly 1`, comparisons and `QF 1` to RCF syntax preserves evaluation | `HexVirtualSubstTheory.Residue` |
+| `RCF.univariate_correct`, `RCF.residue_correct`, `RCF.sentence_correct` | Removing absent parameter coordinates, and the resulting one-quantifier RCF sentence, preserve meaning | `HexVirtualSubstTheory.Residue` |
+| `RCF.check_sound` | If prenex elimination leaves exactly one quantifier over a decodable matrix and an `rcf` certificate for that sentence is accepted, the original sentence holds | `HexVirtualSubstTheory.Residue` |
+
+## Headline correctness theorems
+
+- `eliminate_correct`: the elimination-set theorem, in both directions.
+- `qe_correct` and `qe_residual`: `qe p budget = .success ψ` gives
+  `ψ.toProp ρ ↔ p.toProp ρ`, and `qe p budget = .residual p' r` gives
+  `p'.toProp ρ ↔ p.toProp ρ`, for every `ρ : Fin n → ℝ`.
+
+The semantic theorems are stated over `ℝ`.
