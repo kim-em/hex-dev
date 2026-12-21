@@ -253,7 +253,7 @@ it builds.
 The executable library is Mathlib-free. Mathlib enters only in
 `HexReflectTheory`, which restates the interpretation for `MvPolynomial`.
 
-# Mathlib correspondence
+# The Mathlib correspondence
 %%%
 tag := "hex-reflect-theory"
 %%%
@@ -310,3 +310,41 @@ an example: it has no `IsDomain` instance, and the conversion declines with
 `residue coefficients require Mathlib IsDomain evidence`. A consumer with its
 own soundness route can pass the integer provider to
 {name}`Hex.Reflect.convert` explicitly.
+
+## Kernel replay
+
+A certificate that is checked by kernel reduction cannot run the elaborator's
+normalizer. {name}`Hex.Reflect.Kernel.ringList` replays a reflected expression
+as a canonical integer term list by structural recursion, and
+{name}`Hex.Reflect.Kernel.ringListMod` does the same with natural residues
+modulo `p`. The theorems below interpret the replay in a commutative ring and,
+for the residue form, in a ring of characteristic `p`. A certificate's only
+computational premise is the structural list equality
+{name}`Hex.MvPoly.Kernel.beq` between the replayed list and the quoted one.
+
+{docstring HexReflectTheory.Kernel.eval_ringList}
+
+{docstring HexReflectTheory.Kernel.eval_checked}
+
+{docstring HexReflectTheory.Kernel.eval_ringListMod}
+
+{docstring HexReflectTheory.Kernel.eval_checkedMod}
+
+## Displaying side conditions
+
+The rank and determinantal-ideal frontends report the side conditions of a
+reflected computation, such as a pivot that must be nonzero, in the
+caller's own atoms. Two shared metaprograms do this, and neither is trusted:
+{name}`HexReflectTheory.displayPolynomial` returns a `Simp.Result` whose proof
+relates the displayed condition to the quoted one, and
+{name}`HexReflectTheory.closedNormNum` returns a proof of a closed numeral
+condition or `none`.
+
+{docstring HexReflectTheory.displayPolynomial}
+
+Residue coefficients are shown as signed representatives, so that `p - 1`
+reads as `-1`; the next theorem justifies the rewrite.
+
+{docstring HexReflectTheory.residue_signed}
+
+{docstring HexReflectTheory.closedNormNum}
