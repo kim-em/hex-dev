@@ -47,24 +47,25 @@ inductive Tree where
   index `id`, with `body` in the scope extended by `binder`. -/
   | quant (q : Quantifier) (binder : Expr) (id : Nat) (body : Tree)
 
-/-- The guarded size of the tree, and whether it has a binder, in one walk. A
-biconditional of binder-free operands is one node, as in the evaluated `QF` and the
-prenex matrix; one with a quantified operand counts as its expansion, both copies of
-each side, which `Tree.prefix` and `Scoped.toPrenex` build. -/
-def Tree.size : Tree → Nat × Bool
+/-- The size checked by the formula-node guard. A biconditional of binder-free
+operands is one node, as in the evaluated `QF` and the prenex matrix; one with a
+quantified operand counts as its expansion, both copies of each side, which
+`Tree.prefix` and `Scoped.toPrenex` build. -/
+def Tree.nodeCount (t : Tree) : Nat := (go t).1
+where
+  /-- The node count of a tree paired with whether it has a binder, in one walk, so
+  that a biconditional reads whether its operands have binders without walking them. -/
+  go : Tree → Nat × Bool
   | .atom .. | .truth .. => (1, false)
-  | .not p => let (n, b) := p.size; (1 + n, b)
-  | .quant _ _ _ p => (1 + p.size.1, true)
+  | .not p => let (n, b) := go p; (1 + n, b)
+  | .quant _ _ _ p => (1 + (go p).1, true)
   | .binary op p q =>
-    let (m, a) := p.size
-    let (n, b) := q.size
+    let (m, a) := go p
+    let (n, b) := go q
     match op with
     | .iff => (if a || b then 5 + 2 * m + 2 * n else 1 + m + n, a || b)
     | .imp => (2 + m + n, a || b)
     | _ => (1 + m + n, a || b)
-
-/-- The size checked by the formula-node guard (`Tree.size`). -/
-def Tree.nodeCount (t : Tree) : Nat := t.size.1
 
 /-- The binder skeleton of a `Tree`: its quantifiers and the Boolean nodes
 above them, with every binder-free subtree collapsed to `none`. -/
