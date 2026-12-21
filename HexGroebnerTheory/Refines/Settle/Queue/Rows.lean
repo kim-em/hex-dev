@@ -57,17 +57,17 @@ private theorem combine_frame {P : Workspace → Prop} (n : Nat) (op : MonomialT
 
 /-- The reducer cache keeps the arena and the cache valid and extends the arena. -/
 private theorem cached_frame {P : Workspace → Prop} (context : Context) (cache : ReducerCache)
-    (base : Hex.Groebner.Polynomial) (u : Nat) :
+    (base : Hex.Groebner.Polynomial) (u : Nat) (keep : Bool) :
     Stable f (fun s => (TableValid s.table context.variables ∧
         Cache.Valid s.table context.variables cache ∧ Canonical context s.table base ∧
         u < s.table.count) ∧ P s)
-      (fun L => ReducerCache.multiply context L cache base u)
+      (fun L => ReducerCache.multiply context L cache base u keep)
       (fun r s' => TableValid s'.table context.variables ∧
         Cache.Valid s'.table context.variables r.2 ∧ ∃ s, P s ∧ Extends s.table s'.table) := by
   have h₁ : Stable f (fun s => (TableValid s.table context.variables ∧
         Cache.Valid s.table context.variables cache ∧ Canonical context s.table base ∧
         u < s.table.count) ∧ P s)
-      (fun L => ReducerCache.multiply context L cache base u)
+      (fun L => ReducerCache.multiply context L cache base u keep)
       (fun r s' => TableValid s'.table context.variables ∧
         Cache.Valid s'.table context.variables r.2) :=
     Stable.of_values fun v => (Stable.cachedMultiply f context cache base u v).weaken
@@ -78,15 +78,15 @@ private theorem cached_frame {P : Workspace → Prop} (context : Context) (cache
   exact (Cache.multiply_spec hs.1.1 hs.1.2.1 hs.1.2.2.1 hs.1.2.2.2 h).2.1
 
 private theorem multiply_stable (context : Context) (basis : Array BasisElement)
-    (cache : ReducerCache) (source lcm sugar : Nat) :
+    (cache : ReducerCache) (source lcm sugar : Nat) (keep : Bool) :
     Stable f (RowsValid context basis cache)
-      (fun L => PairRows.multiply context L basis cache source lcm sugar)
+      (fun L => PairRows.multiply context L basis cache source lcm sugar keep)
       (fun r s => RowsValid context basis r.2 s) := by
   unfold PairRows.multiply
   refine Stable.bind ((combine_frame (P := RowsValid context basis cache) _ _ _ _).weaken
     (fun _ h => ⟨h, h.1⟩) fun _ _ h => h) fun u => ?_
   refine Stable.bind ((cached_frame (P := fun s => TableValid s.table context.variables ∧
-      ∀ g ∈ basis, Canonical context s.table g.polynomial) context cache _ u).weaken
+      ∀ g ∈ basis, Canonical context s.table g.polynomial) context cache _ u keep).weaken
     (fun s' ⟨hT, hu, s, ⟨⟨hT0, hC, hB⟩, _⟩, hx⟩ => ⟨⟨hT,
       hC.extend hT0.arity hx, (canonical_get hB source).extend hT0.arity hx, hu⟩,
       hT, fun g hg => (hB g hg).extend hT0.arity hx⟩) fun _ _ h => h) fun r => ?_
@@ -127,7 +127,7 @@ private theorem rows_stable (context : Context) (basis : Array BasisElement)
   · refine Stable.bind (Q := fun _ s => RowsValid context basis acc.1 s)
       (Stable.spend _ fun _ h => h) fun _ => ?_
     split
-    · refine Stable.bind (multiply_stable context basis acc.1 _ lcm _) fun r => ?_
+    · refine Stable.bind (multiply_stable context basis acc.1 _ lcm _ true) fun r => ?_
       rcases r with ⟨row, next⟩
       exact Stable.pure _ fun _ h => h
     · exact Stable.throw_bind (e := .representation .index) trivial
@@ -147,7 +147,7 @@ private theorem rows_stable (context : Context) (basis : Array BasisElement)
     (Stable.spend _ fun _ h => h) fun _ => ?_
   split
   · refine Stable.ite (fun _ => Stable.pure _ fun _ h => h) fun _ => ?_
-    refine Stable.bind (multiply_stable context basis acc.1 source p.lcm _) fun r => ?_
+    refine Stable.bind (multiply_stable context basis acc.1 source p.lcm _ false) fun r => ?_
     rcases r with ⟨row, next⟩
     exact Stable.pure _ fun _ h => h
   · exact Stable.throw_bind (e := .representation .index) trivial

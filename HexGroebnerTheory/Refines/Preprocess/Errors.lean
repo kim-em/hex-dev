@@ -156,16 +156,16 @@ theorem multiply_clean (context : Context) (limits : Limits) (p : Hex.Groebner.P
 
 set_option linter.deprecated.syntax false in
 set_option maxRecDepth 20000 in
-theorem cache_clean (context : Context) (limits : Limits) (cache : ReducerCache) (base : Hex.Groebner.Polynomial) (multiplier : Nat) :
-    NoMatrix (cache.multiply context limits base multiplier) := by
+theorem cache_clean (context : Context) (limits : Limits) (cache : ReducerCache) (base : Hex.Groebner.Polynomial) (multiplier : Nat) (keep : Bool := true) :
+    NoMatrix (cache.multiply context limits base multiplier keep) := by
   apply of_triple
   unfold ReducerCache.multiply ReducerCache.store Computation.spend Computation.allocate
   clean_tac
 
-@[spec] theorem cache_spec (context : Context) (limits : Limits) (cache : ReducerCache) (base : Hex.Groebner.Polynomial) (multiplier : Nat)
+@[spec] theorem cache_spec (context : Context) (limits : Limits) (cache : ReducerCache) (base : Hex.Groebner.Polynomial) (multiplier : Nat) (keep : Bool)
     (Q : PostCond (Hex.Groebner.Polynomial × ReducerCache) (.except ComputeError (.arg Workspace .pure))) :
-    Triple (cache.multiply context limits base multiplier) (Pre (cache.multiply context limits base multiplier) Q) Q :=
-  spec_of (cache_clean context limits cache base multiplier) Q
+    Triple (cache.multiply context limits base multiplier keep) (Pre (cache.multiply context limits base multiplier keep) Q) Q :=
+  spec_of (cache_clean context limits cache base multiplier keep) Q
 
 set_option linter.deprecated.syntax false in
 set_option maxRecDepth 20000 in
@@ -233,16 +233,16 @@ theorem sort_clean (context : Context) (limits : Limits) :
 
 set_option linter.deprecated.syntax false in
 set_option maxRecDepth 20000 in
-theorem rowMultiply_clean (context : Context) (limits : Limits) (basis : Array BasisElement) (cache : ReducerCache) (source lcm sugar : Nat) :
-    NoMatrix (Hex.Groebner.PairRows.multiply context limits basis cache source lcm sugar) := by
+theorem rowMultiply_clean (context : Context) (limits : Limits) (basis : Array BasisElement) (cache : ReducerCache) (source lcm sugar : Nat) (keep : Bool) :
+    NoMatrix (Hex.Groebner.PairRows.multiply context limits basis cache source lcm sugar keep) := by
   apply of_triple
   unfold Hex.Groebner.PairRows.multiply
   clean_tac
 
-@[spec] theorem rowMultiply_spec (context : Context) (limits : Limits) (basis : Array BasisElement) (cache : ReducerCache) (source lcm sugar : Nat)
+@[spec] theorem rowMultiply_spec (context : Context) (limits : Limits) (basis : Array BasisElement) (cache : ReducerCache) (source lcm sugar : Nat) (keep : Bool)
     (Q : PostCond (SymbolicReducer × ReducerCache) (.except ComputeError (.arg Workspace .pure))) :
-    Triple (Hex.Groebner.PairRows.multiply context limits basis cache source lcm sugar) (Pre (Hex.Groebner.PairRows.multiply context limits basis cache source lcm sugar) Q) Q :=
-  spec_of (rowMultiply_clean context limits basis cache source lcm sugar) Q
+    Triple (Hex.Groebner.PairRows.multiply context limits basis cache source lcm sugar keep) (Pre (Hex.Groebner.PairRows.multiply context limits basis cache source lcm sugar keep) Q) Q :=
+  spec_of (rowMultiply_clean context limits basis cache source lcm sugar keep) Q
 
 set_option linter.deprecated.syntax false in
 open Solve (holds_ite holds_throw holds_forIn') in

@@ -40,11 +40,12 @@ nonzero basis member `basis[src]` by the quotient of `L` by its leading
 monomial returns its lift to `L`, a valid extension of the arena with the same
 support scratch, and a valid cache. -/
 private theorem multiply_ok {context : Context} {limits : Limits} {basis : Array BasisElement}
-    {cache cache' : ReducerCache} {src L sugar : Nat} {s s' : Workspace} {r : SymbolicReducer}
+    {cache cache' : ReducerCache} {src L sugar : Nat} {store : Bool} {s s' : Workspace}
+    {r : SymbolicReducer}
     (hT : TableValid s.table context.variables) (hc : Cache.Valid s.table context.variables cache)
     (hsrc : src < basis.size) (hnz : basis[src]!.polynomial.size ≠ 0)
     (hf : Canonical context s.table basis[src]!.polynomial)
-    (h : (Hex.Groebner.PairRows.multiply context limits basis cache src L sugar).run s =
+    (h : (Hex.Groebner.PairRows.multiply context limits basis cache src L sugar store).run s =
       (.ok (r, cache'), s')) :
     TableValid s'.table context.variables ∧ Extends s.table s'.table ∧ s'.support = s.support ∧
       Cache.Valid s'.table context.variables cache' ∧ Lift s'.table context.variables basis r src L ∧
@@ -64,7 +65,7 @@ private theorem multiply_ok {context : Context} {limits : Limits} {basis : Array
   obtain ⟨hv1, hx1, hs1, -, hu⟩ := hcomb
   obtain ⟨hL, hl, hu1, hvec, hadm, -⟩ := hu u rfl
   have hf1 := hf.extend hT.arity hx1
-  rcases hmu : (ReducerCache.multiply context limits cache basis[src]!.polynomial u).run s1 with
+  rcases hmu : (ReducerCache.multiply context limits cache basis[src]!.polynomial u store).run s1 with
     ⟨_ | ⟨p, cache'⟩, s2⟩
   · trivial
   rw [holds_ok, holds_pure]
@@ -326,7 +327,8 @@ theorem prepare_spec {context : Context} {limits : Limits} {basis : Array BasisE
     split
     · rename_i g hgL
       rw [holds_bind]
-      rcases hm : (Hex.Groebner.PairRows.multiply context limits basis cache g.basis L g.sugar).run w1
+      rcases hm : (Hex.Groebner.PairRows.multiply context limits basis cache g.basis L g.sugar
+          true).run w1
         with ⟨_ | ⟨r, cache'⟩, w2⟩
       · trivial
       rw [holds_ok, holds_pure]
@@ -403,7 +405,7 @@ theorem prepare_spec {context : Context} {limits : Limits} {basis : Array BasisE
             exact ⟨r, List.mem_append_right _ (Array.mem_toList_iff.mpr hr), hl⟩
         · rw [holds_bind]
           rcases hm : (Hex.Groebner.PairRows.multiply context limits basis cache src pair.lcm
-              g.sugar).run w1 with ⟨_ | ⟨r, cache'⟩, w2⟩
+              g.sugar false).run w1 with ⟨_ | ⟨r, cache'⟩, w2⟩
           · trivial
           rw [holds_ok, holds_pure]
           obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hb1
