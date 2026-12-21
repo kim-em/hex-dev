@@ -540,7 +540,236 @@ run_meta do
   let mut e := mkConst ``True
   for _ in [0:3000] do
     e := .letE `p (mkSort .zero) e e false
-  unless Hex.RealFormula.Reify.elimLets e == mkConst ``True do throwError "not unfolded"
+  unless (← Hex.RealFormula.Reify.elimLets e) == mkConst ``True do throwError "not unfolded"
+
+-- `1000` nested `let`s around a conjunction of `1000` references to them are instantiated at
+-- once: the body is walked once, within `unfoldNodes`, not once per `let`.
+open Lean Meta in
+run_meta do
+  let k := 1000
+  let mut body := mkConst ``True
+  let mut expected := mkConst ``True
+  for i in [0:k] do
+    body := mkAnd (.bvar i) body
+    expected := mkAnd (mkConst ``True) expected
+  let mut e := body
+  for _ in [0:k] do
+    e := .letE `x (mkSort .zero) (mkConst ``True) e false
+  unless (← Hex.RealFormula.Reify.elimLets e) == expected do throwError "not unfolded"
+
+/-! Definitions that each apply the previous one twice unfold to a conjunction of depth `2ⁿ`.
+Unfolding declines once it has visited `unfoldNodes` nodes, and the collection of a formula declines
+once its size passes `formulaNodes`, before either recurses deeper. -/
+
+example : True := by
+  let f₀ := fun p : Prop => p ∧ True
+  let f₁ := fun p => f₀ (f₀ p)
+  let f₂ := fun p => f₁ (f₁ p)
+  let f₃ := fun p => f₂ (f₂ p)
+  let f₄ := fun p => f₃ (f₃ p)
+  let f₅ := fun p => f₄ (f₄ p)
+  let f₆ := fun p => f₅ (f₅ p)
+  let f₇ := fun p => f₆ (f₆ p)
+  let f₈ := fun p => f₇ (f₇ p)
+  let f₉ := fun p => f₈ (f₈ p)
+  let f₁₀ := fun p => f₉ (f₉ p)
+  have : f₁₀ True := by rcf
+  trivial
+
+/-- error: rcf: nodes visited by unfolding local definitions (fixed limit) exceeded: limit 262144 -/
+#guard_msgs in
+example : True := by
+  let f₀ := fun p : Prop => p ∧ True
+  let f₁ := fun p => f₀ (f₀ p)
+  let f₂ := fun p => f₁ (f₁ p)
+  let f₃ := fun p => f₂ (f₂ p)
+  let f₄ := fun p => f₃ (f₃ p)
+  let f₅ := fun p => f₄ (f₄ p)
+  let f₆ := fun p => f₅ (f₅ p)
+  let f₇ := fun p => f₆ (f₆ p)
+  let f₈ := fun p => f₇ (f₇ p)
+  let f₉ := fun p => f₈ (f₈ p)
+  let f₁₀ := fun p => f₉ (f₉ p)
+  let f₁₁ := fun p => f₁₀ (f₁₀ p)
+  let f₁₂ := fun p => f₁₁ (f₁₁ p)
+  let f₁₃ := fun p => f₁₂ (f₁₂ p)
+  let f₁₄ := fun p => f₁₃ (f₁₃ p)
+  let f₁₅ := fun p => f₁₄ (f₁₄ p)
+  let f₁₆ := fun p => f₁₅ (f₁₅ p)
+  let f₁₇ := fun p => f₁₆ (f₁₆ p)
+  let f₁₈ := fun p => f₁₇ (f₁₇ p)
+  have : f₁₈ True := by rcf
+  trivial
+
+/-- error: rcf: nodes visited by unfolding local definitions (fixed limit) exceeded: limit 262144 -/
+#guard_msgs in
+example : True := by
+  let f₀ := fun p : Prop => p ∧ True
+  let f₁ := fun p => f₀ (f₀ p)
+  let f₂ := fun p => f₁ (f₁ p)
+  let f₃ := fun p => f₂ (f₂ p)
+  let f₄ := fun p => f₃ (f₃ p)
+  let f₅ := fun p => f₄ (f₄ p)
+  let f₆ := fun p => f₅ (f₅ p)
+  let f₇ := fun p => f₆ (f₆ p)
+  let f₈ := fun p => f₇ (f₇ p)
+  let f₉ := fun p => f₈ (f₈ p)
+  let f₁₀ := fun p => f₉ (f₉ p)
+  let f₁₁ := fun p => f₁₀ (f₁₀ p)
+  let f₁₂ := fun p => f₁₁ (f₁₁ p)
+  let f₁₃ := fun p => f₁₂ (f₁₂ p)
+  let f₁₄ := fun p => f₁₃ (f₁₃ p)
+  let f₁₅ := fun p => f₁₄ (f₁₄ p)
+  let f₁₆ := fun p => f₁₅ (f₁₅ p)
+  let f₁₇ := fun p => f₁₆ (f₁₆ p)
+  let f₁₈ := fun p => f₁₇ (f₁₇ p)
+  let f₁₉ := fun p => f₁₈ (f₁₈ p)
+  let f₂₀ := fun p => f₁₉ (f₁₉ p)
+  let f₂₁ := fun p => f₂₀ (f₂₀ p)
+  let f₂₂ := fun p => f₂₁ (f₂₁ p)
+  let f₂₃ := fun p => f₂₂ (f₂₂ p)
+  let f₂₄ := fun p => f₂₃ (f₂₃ p)
+  let f₂₅ := fun p => f₂₄ (f₂₄ p)
+  let f₂₆ := fun p => f₂₅ (f₂₅ p)
+  let f₂₇ := fun p => f₂₆ (f₂₆ p)
+  let f₂₈ := fun p => f₂₇ (f₂₇ p)
+  let f₂₉ := fun p => f₂₈ (f₂₈ p)
+  let f₃₀ := fun p => f₂₉ (f₂₉ p)
+  have : f₃₀ True := by rcf
+  trivial
+
+-- Only the definitions that the goal reaches are unfolded: an unused chain beside it costs nothing.
+example (x : ℝ) : True := by
+  let f₀ := fun p : Prop => p ∧ True
+  let f₁ := fun p => f₀ (f₀ p)
+  let f₂ := fun p => f₁ (f₁ p)
+  let f₃ := fun p => f₂ (f₂ p)
+  let f₄ := fun p => f₃ (f₃ p)
+  let f₅ := fun p => f₄ (f₄ p)
+  let f₆ := fun p => f₅ (f₅ p)
+  let f₇ := fun p => f₆ (f₆ p)
+  let f₈ := fun p => f₇ (f₇ p)
+  let f₉ := fun p => f₈ (f₈ p)
+  let f₁₀ := fun p => f₉ (f₉ p)
+  let f₁₁ := fun p => f₁₀ (f₁₀ p)
+  let f₁₂ := fun p => f₁₁ (f₁₁ p)
+  let f₁₃ := fun p => f₁₂ (f₁₂ p)
+  let f₁₄ := fun p => f₁₃ (f₁₃ p)
+  let f₁₅ := fun p => f₁₄ (f₁₄ p)
+  let f₁₆ := fun p => f₁₅ (f₁₅ p)
+  let f₁₇ := fun p => f₁₆ (f₁₆ p)
+  let f₁₈ := fun p => f₁₇ (f₁₇ p)
+  let f₁₉ := fun p => f₁₈ (f₁₈ p)
+  let f₂₀ := fun p => f₁₉ (f₁₉ p)
+  let y := x * x
+  have : y ≥ 0 := by rcf
+  trivial
+
+-- The univariate method, pinned, unfolds the goal's own `let`s under the same limit.
+/-- error: nodes visited by unfolding local definitions (uninterruptible-evaluation guard) exceeded: limit 262144 -/
+#guard_msgs in
+example : True := by
+  have :
+    let f₀ := fun p : Prop => p ∧ True;
+    let f₁ := fun p => f₀ (f₀ p);
+    let f₂ := fun p => f₁ (f₁ p);
+    let f₃ := fun p => f₂ (f₂ p);
+    let f₄ := fun p => f₃ (f₃ p);
+    let f₅ := fun p => f₄ (f₄ p);
+    let f₆ := fun p => f₅ (f₅ p);
+    let f₇ := fun p => f₆ (f₆ p);
+    let f₈ := fun p => f₇ (f₇ p);
+    let f₉ := fun p => f₈ (f₈ p);
+    let f₁₀ := fun p => f₉ (f₉ p);
+    let f₁₁ := fun p => f₁₀ (f₁₀ p);
+    let f₁₂ := fun p => f₁₁ (f₁₁ p);
+    let f₁₃ := fun p => f₁₂ (f₁₂ p);
+    let f₁₄ := fun p => f₁₃ (f₁₃ p);
+    let f₁₅ := fun p => f₁₄ (f₁₄ p);
+    let f₁₆ := fun p => f₁₅ (f₁₅ p);
+    let f₁₇ := fun p => f₁₆ (f₁₆ p);
+    let f₁₈ := fun p => f₁₇ (f₁₇ p);
+    f₁₈ (∀ x : ℝ, x * x ≥ 0) := by
+    rcf (method := .rcf)
+  trivial
+
+-- An unused `let` is dropped before its value is expanded: the chain it alone uses costs nothing.
+example : True := by
+  have :
+    let f₀ := fun p : Prop => p ∧ True;
+    let f₁ := fun p => f₀ (f₀ p);
+    let f₂ := fun p => f₁ (f₁ p);
+    let f₃ := fun p => f₂ (f₂ p);
+    let f₄ := fun p => f₃ (f₃ p);
+    let f₅ := fun p => f₄ (f₄ p);
+    let f₆ := fun p => f₅ (f₅ p);
+    let f₇ := fun p => f₆ (f₆ p);
+    let f₈ := fun p => f₇ (f₇ p);
+    let f₉ := fun p => f₈ (f₈ p);
+    let f₁₀ := fun p => f₉ (f₉ p);
+    let f₁₁ := fun p => f₁₀ (f₁₀ p);
+    let f₁₂ := fun p => f₁₁ (f₁₁ p);
+    let f₁₃ := fun p => f₁₂ (f₁₂ p);
+    let f₁₄ := fun p => f₁₃ (f₁₃ p);
+    let f₁₅ := fun p => f₁₄ (f₁₄ p);
+    let f₁₆ := fun p => f₁₅ (f₁₅ p);
+    let f₁₇ := fun p => f₁₆ (f₁₆ p);
+    let f₁₈ := fun p => f₁₇ (f₁₇ p);
+    let dead := f₁₈ (∀ x : ℝ, x * x ≥ 0);
+    ∀ x : ℝ, x * x ≥ 0 := by
+    rcf (method := .rcf)
+  trivial
+
+-- The reachability pass over the local definitions polls for heartbeats as unfolding does: with
+-- `3000` definitions that the goal does not reach, the pass is cancelled at its first poll.
+open Lean Meta in
+run_meta do
+  let real := mkConst ``Real
+  withLocalDeclD `x real fun x => do
+    let mut lctx ← getLCtx
+    for i in [0:3000] do
+      lctx := lctx.mkLetDecl (← mkFreshFVarId) (Name.mkSimple s!"y{i}") real x
+    let goal := .letE `z real x (mkApp3 (mkConst ``Eq [1]) real (.bvar 0) (.bvar 0)) false
+    let r ← tryCatchRuntimeEx
+      (withTheReader Core.Context ({ · with maxHeartbeats := 1 }) do
+        discard <| withLCtx lctx (← getLocalInstances) (Hex.RealFormula.Reify.unfoldLets goal)
+        pure "finished")
+      fun ex => do
+        unless ex.isMaxHeartbeat do throw ex
+        ex.toMessageData.toString
+    unless (r.splitOn "unfolding local definitions").length > 1 do throwError "not polled: {r}"
+
+/-- `rcf` on `True ∧ True ∧ ⋯` with `n` conjunctions, nested to the left or to the right, on a
+goal of its own, which no declaration states. -/
+meta def deepAnd (n : Nat) (left : Bool) : Lean.Elab.TermElabM Unit := do
+  let t := Lean.mkConst ``True
+  let mut e := t
+  for _ in [0:n] do
+    e := if left then Lean.mkAnd e t else Lean.mkAnd t e
+  let g ← Lean.Meta.mkFreshExprMVar e
+  discard <| Lean.Elab.Tactic.run g.mvarId! (Lean.Elab.Tactic.evalTactic (← `(tactic| rcf)))
+
+/--
+error: rcf: no method proved the goal.
+  univariate     the formula has more than 20000 connectives and atoms
+  psatz          formula nodes after biconditional expansion (fixed limit) exceeded: limit 20000, consumed 0, requested 20001
+  virtual_subst  formula nodes after biconditional expansion (fixed limit) exceeded: limit 20000, consumed 0, requested 20001
+  nra            formula nodes after biconditional expansion (fixed limit) exceeded: limit 20000, consumed 0, requested 20001
+  cad            formula nodes after biconditional expansion (fixed limit) exceeded: limit 20000, consumed 0, requested 20001
+-/
+#guard_msgs in
+run_elab deepAnd 200000 true
+
+/--
+error: rcf: no method proved the goal.
+  univariate     the formula has more than 20000 connectives and atoms
+  psatz          formula nodes after biconditional expansion (fixed limit) exceeded: limit 20000, consumed 0, requested 20001
+  virtual_subst  formula nodes after biconditional expansion (fixed limit) exceeded: limit 20000, consumed 0, requested 20001
+  nra            formula nodes after biconditional expansion (fixed limit) exceeded: limit 20000, consumed 0, requested 20001
+  cad            formula nodes after biconditional expansion (fixed limit) exceeded: limit 20000, consumed 0, requested 20001
+-/
+#guard_msgs in
+run_elab deepAnd 200000 false
 abbrev R := ℝ
 example (x : R) : |x| ≥ 0 := by rcf
 

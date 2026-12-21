@@ -36,7 +36,8 @@ evaluated `QF`, but `Tree.prefix` and `Scoped.toPrenex` expand one with a quanti
 operand, copying both sides, so their time can be linear in `Tree.nodeCount`, which counts
 such a biconditional as its expansion and so doubles with each nested one while the walk
 grows by a constant. Those passes are pure compiled code that neither heartbeats nor
-cancellation can stop, so the expanded size is guarded before any of them runs. A
+cancellation can stop, so the expanded size is guarded before any of them runs. The walk
+itself declines as soon as it has visited more nodes than the limit (`visitNodes`). A
 biconditional of quantifier-free operands stays one node through prenex conversion, and
 counts as one: no compiled consumer copies a chain of them, since virtual substitution's
 simplifier expands a biconditional only when both simplified operands are
@@ -84,6 +85,8 @@ structure State where
   /-- The number of leading scope coordinates the current polynomial view uses,
   maintained by `arithmeticIn`. -/
   need : Nat := 0
+  /-- The number of formula nodes the collection walk has visited (`visitNodes`). -/
+  visited : Nat := 0
   /-- Proved valuation equalities `F = V`, shared by every atom of a scope. -/
   coordinates : Std.HashMap (Expr × Expr) Expr := {}
   /-- The valuation of each binder scope, built once and shared by every atom
@@ -152,6 +155,18 @@ private def guardKernelPow (base k : Nat) (step : String) : ReifyM Unit := do
 def checkNodes (nodes : Nat) : ReifyM Unit := do
   let limit := (← get).config.formulaNodes
   if nodes > limit then abort (.exceeded formulaNodesName limit 0 nodes)
+
+/-- Record that the collection walk visits `nodes` more nodes of the formula, and decline by
+`formulaNodesName` as soon as it has visited more than `Config.formulaNodes`. Each node of the
+collected tree counts at least once in `Tree.nodeCount`, so the number visited never exceeds the
+size that `checkNodes` checks after the walk, and a formula that `checkNodes` accepts is never
+declined here. The count bounds the walk while it runs: its continuations nest once per node
+visited, and a formula much larger than the limit is not read. -/
+def visitNodes (nodes : Nat) : ReifyM Unit := do
+  let visited := (← get).visited + nodes
+  let limit := (← get).config.formulaNodes
+  if visited > limit then abort (.exceeded formulaNodesName limit 0 visited)
+  modify fun s => { s with visited }
 
 /-- A cooperative heartbeat and cancellation point in a quoting or reification
 loop. Proof construction is bounded by `maxHeartbeats` and the cancellation
