@@ -65,6 +65,10 @@ fi
 # reports exactly that version.
 tools="${scratch}/tools"
 export PATH="${tools}/bin:${PATH}"
+# GCC 15 defaults to C23, in which the gnulib bundled with m4 1.4.19 places
+# `[[nodiscard]]` after `static inline` and fails to compile (gl_oset.h); the
+# pinned tools are built as GNU C17 (keeping configure's default -g -O2).
+tool_cflags="-std=gnu17"
 gnu_tool() {
   local name="$1" version="$2" sha="$3" binary="$4"
   if command -v "${binary}" >/dev/null 2>&1 &&
@@ -78,7 +82,8 @@ gnu_tool() {
     exit 1
   }
   tar -C "${scratch}" -xzf "${tarball}"
-  (cd "${scratch}/${name}-${version}" && nice -n 19 ./configure --prefix="${tools}" >/dev/null &&
+  (cd "${scratch}/${name}-${version}" &&
+    nice -n 19 ./configure --prefix="${tools}" CFLAGS="${CFLAGS:--g -O2} ${tool_cflags}" >/dev/null &&
     nice -n 19 make -j"${jobs}" >/dev/null && make install >/dev/null)
 }
 gnu_tool m4 1.4.19 3be4a26d825ffdfda52a56fc43246456989a3630093cced3fbddf4771ee58a70 m4
