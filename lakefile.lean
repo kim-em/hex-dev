@@ -1096,6 +1096,12 @@ lean_lib HexMvLintTests where
   globs := #[.one `HexMvGcdTheory.LintTests, .one `HexMvHenselTheory.LintTests,
     .one `HexMvFactorTheory.LintTests]
 
+-- Declaration lint regression for HexRealFormula.
+-- ci: lib
+@[default_target]
+lean_lib HexRealFormulaLintTests where
+  globs := #[.one `HexRealFormulaTheory.LintTests]
+
 -- ci: none
 @[default_target]
 lean_lib HexSparsePolyTheory where

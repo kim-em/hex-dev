@@ -27,7 +27,9 @@ theorem ofKernel?_cast {a b : Nat} (hab : a = b) (k : Kernel.QF) :
 
 /-- A serialized prefix and a matrix whose arity includes the whole prefix. -/
 structure Prenex.View (n : Nat) where
+  /-- The quantifiers, outermost first. -/
   «prefix» : List Quantifier
+  /-- The quantifier-free matrix over the free and bound coordinates. -/
   matrix : QF (n + prefix.length)
   deriving DecidableEq, BEq
 
@@ -79,9 +81,13 @@ def Prenex.swap? (depth : Nat) : Prenex n → Option (Prenex n)
 
 /-- Serialized prenex data uses the matrix's explicit total arity. -/
 structure Kernel.Prenex where
+  /-- The schema version; only `1` is accepted. -/
   version : Nat := 1
+  /-- The number of free coordinates. -/
   freeArity : Nat
+  /-- The quantifiers, outermost first. -/
   «prefix» : List Quantifier
+  /-- The matrix, whose arity counts the free and bound coordinates. -/
   matrix : Kernel.QF
   deriving DecidableEq, BEq, Repr
 
@@ -102,6 +108,7 @@ def Prenex.kernelParts : Prenex n → List Quantifier × Kernel.QF
   | .matrix p => ([], p.toKernel)
   | .quant q p => let r := p.kernelParts; (q :: r.1, r.2)
 
+/-- `kernelParts` returns the view's prefix and encoded matrix. -/
 theorem Prenex.kernelParts_eq (p : Prenex n) :
     p.kernelParts = (p.toView.prefix, p.toView.matrix.toKernel) := by
   induction p with
@@ -120,6 +127,7 @@ def Prenex.toKernelFast (p : Prenex n) : Kernel.Prenex :=
   let r := p.kernelParts
   ⟨1, n, r.1, r.2⟩
 
+/-- `Prenex.toKernel` compiles to `Prenex.toKernelFast`. -/
 @[csimp] theorem Prenex.toKernel_eq_fast : @Prenex.toKernel = @Prenex.toKernelFast := by
   funext n p
   simp only [toKernel, toKernelFast, kernelParts_eq]
@@ -130,6 +138,7 @@ def Prenex.ofKernelParts (k : Kernel.QF) : (qs : List Quantifier) → Option (Pr
   | [] => (QF.ofKernel? k).map .matrix
   | q :: qs => (ofKernelParts k qs).map (.quant q)
 
+/-- `ofKernelParts` decodes the matrix at the total arity and rebuilds the prefix. -/
 theorem Prenex.ofKernelParts_eq (k : Kernel.QF) (qs : List Quantifier) :
     (ofKernelParts k qs : Option (Prenex n)) =
       (QF.ofKernel? k : Option (QF (n + qs.length))).map (ofPrefix qs) := by
@@ -148,6 +157,7 @@ theorem Prenex.ofKernelParts_eq (k : Kernel.QF) (qs : List Quantifier) :
 def Prenex.ofKernelFast? (p : Kernel.Prenex) : Option (Prenex n) :=
   if p.version != 1 || p.freeArity != n then none else ofKernelParts p.matrix p.prefix
 
+/-- `Prenex.ofKernel?` compiles to `Prenex.ofKernelFast?`. -/
 @[csimp] theorem Prenex.ofKernel?_eq_fast : @Prenex.ofKernel? = @Prenex.ofKernelFast? := by
   funext n p
   unfold ofKernel? ofKernelFast?

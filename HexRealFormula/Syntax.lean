@@ -38,7 +38,9 @@ def Cmp.evalRat (c : Cmp) (x : Rat) : Bool :=
 
 /-- An atom compares its normalized polynomial with zero. -/
 structure Atom (n : Nat) where
+  /-- The polynomial compared with zero. -/
   p : Poly n
+  /-- The comparison with zero. -/
   cmp : Cmp
   deriving DecidableEq, BEq
 
@@ -71,6 +73,7 @@ def map (f : Poly n → Poly m) : QF n → QF m
 
 /-- Polynomials in left-to-right atom order, retaining repeated atoms. -/
 def polys (p : QF n) : List (Poly n) := go p [] where
+  /-- Prepend the polynomials of a formula, in atom order, to `tail`. -/
   go : QF n → List (Poly n) → List (Poly n)
     | .atom a, tail => a.p :: tail
     | .tt, tail | .ff, tail => tail
@@ -98,14 +101,19 @@ theorem polys_go_append (p : QF n) (tail : List (Poly n)) :
         _ = polys.go p (polys.go q []) ++ tail :=
               (congrArg (fun ys => ys ++ tail) (ihp (polys.go q []))).symm
 
+/-- An atom contributes its one polynomial. -/
 @[simp] theorem polys_atom (a : Atom n) : (QF.atom a).polys = [a.p] := rfl
+/-- Negation leaves the polynomials unchanged. -/
 @[simp] theorem polys_not (p : QF n) : p.not.polys = p.polys := rfl
+/-- A conjunction lists the left operand's polynomials, then the right's. -/
 @[simp] theorem polys_and (p q : QF n) :
     (p.and q).polys = p.polys ++ q.polys :=
   polys_go_append p (polys.go q [])
+/-- A disjunction lists the left operand's polynomials, then the right's. -/
 @[simp] theorem polys_or (p q : QF n) :
     (p.or q).polys = p.polys ++ q.polys :=
   polys_go_append p (polys.go q [])
+/-- A biconditional lists the left operand's polynomials, then the right's. -/
 @[simp] theorem polys_iff (p q : QF n) :
     (p.iff q).polys = p.polys ++ q.polys :=
   polys_go_append p (polys.go q [])
@@ -136,6 +144,8 @@ def rename (σ : Fin n → Fin m) : QF n → QF m :=
 def exchange (i j k : Fin n) : Fin n :=
   if k = i then j else if k = j then i else k
 
+/-- Exchanging the same two coordinates twice is the identity: `exchange i j` is an
+involution, and in particular a bijection of the coordinates. -/
 theorem exchange_involutive (i j k : Fin n) : exchange i j (exchange i j k) = k := by
   by_cases hi : k = i
   · subst k; by_cases hij : i = j <;> simp [exchange, hij, eq_comm]
@@ -184,6 +194,8 @@ def mapMonos (f : Mono n → Mono k) (p : Poly n)
     obtain ⟨u, hu, rfl⟩ := List.mem_map.mp ht
     exact p.nonzero u hu
 
+/-- The terms of `mapMonos f p` are those of `p` with `f` applied to each monomial, in
+the same order. -/
 theorem termsList_mapMonos (f : Mono n → Mono k) (p : Poly n) (hf) :
     (mapMonos f p hf).termsList = p.termsList.map fun t => (f t.1, t.2) := by
   simp [mapMonos, MvPoly.termsList]
@@ -317,6 +329,7 @@ theorem lex_removeVar (i : Fin (n + 1)) {a b : Mono (n + 1)}
 def lift (p : Poly n) : Poly (n + 1) :=
   mapMonos (fun m => m ++ #v[0]) p fun a _ b _ h => by rw [lex_append_zero]; exact h
 
+/-- The in-order `Poly.lift` agrees with renaming along `Fin.castSucc`. -/
 theorem lift_eq_rename (p : Poly n) : lift p = MvPoly.rename Mono.lex Fin.castSucc p := by
   rw [MvPoly.rename_eq_impl]
   apply MvPoly.termsList_inj
@@ -338,6 +351,7 @@ def dropOf (i : Fin (n + 1)) (p : Poly (n + 1)) (h : p.degreeOf i = 0) : Poly n 
         (List.mem_map.mpr ⟨t, ht, rfl⟩))
     rw [lex_removeVar i (hz a ha) (hz b hb)]; exact hab
 
+/-- The in-order `Poly.dropOf` agrees with removing the coordinate and renormalizing. -/
 theorem dropOf_eq (i : Fin (n + 1)) (p : Poly (n + 1)) (h : p.degreeOf i = 0) :
     dropOf i p h =
       MvPoly.ofTerms (p.termsList.map fun (m, c) => (MvPoly.removeVar i m, c)) := by
@@ -367,6 +381,7 @@ private theorem headD_le_of_compareLex :
     · exact Nat.le_of_eq (Nat.compare_eq_eq.mp hc)
     · simp [hc, Ordering.then] at h
 
+/-- Coordinate `0` of a monomial is the head of its exponent list. -/
 private theorem getElem_eq_headD (m : Mono n) (i : Fin n) (hi : i.1 = 0) :
     m[i] = m.toList.headD 0 := by
   obtain ⟨i, hlt⟩ := i
@@ -381,6 +396,7 @@ lexicographic order the first exponent never decreases along the terms. -/
 def degreeAt (i : Fin n) (p : Poly n) : Nat :=
   if i.1 = 0 then (p.maxTerm?.map fun t => t.1[i]).getD 0 else p.degreeOf i
 
+/-- Reading the greatest term gives the same degree as `degreeOf`. -/
 theorem degreeAt_eq (i : Fin n) (p : Poly n) : p.degreeAt i = p.degreeOf i := by
   unfold degreeAt
   split
@@ -430,6 +446,7 @@ def degreeFast (i : Fin n) : QF n → Nat
   | .not p => p.degreeFast i
   | .and p q | .or p q | .iff p q => max (p.degreeFast i) (q.degreeFast i)
 
+/-- `degree` compiles to `degreeFast`. -/
 @[csimp] theorem degree_eq_fast : @degree = @degreeFast := by
   funext n i p
   induction p with
@@ -457,6 +474,7 @@ def dropFast (i : Fin (n + 1)) : (p : QF (n + 1)) → p.degree i = 0 → QF n
   | .iff p q, h => .iff (dropFast i p (Nat.max_eq_zero_iff.mp h).1)
       (dropFast i q (Nat.max_eq_zero_iff.mp h).2)
 
+/-- `dropFast` agrees with `drop` on every formula and absence proof. -/
 theorem dropFast_eq (i : Fin (n + 1)) (p : QF (n + 1)) (h : p.degree i = 0) :
     dropFast i p h = p.drop i h := by
   induction p with
@@ -476,6 +494,7 @@ theorem dropFast_eq (i : Fin (n + 1)) (p : QF (n + 1)) (h : p.degree i = 0) :
     change QF.iff (dropFast i p h'.1) (dropFast i q h'.2) = QF.iff (p.drop i h'.1) (q.drop i h'.2)
     rw [ihp, ihq]
 
+/-- `lift` compiles to `liftFast`. -/
 @[csimp] theorem lift_eq_fast : @lift = @liftFast := by
   funext n p
   unfold lift liftFast rename
@@ -483,6 +502,7 @@ theorem dropFast_eq (i : Fin (n + 1)) (p : QF (n + 1)) (h : p.degree i = 0) :
   funext a
   exact (Poly.lift_eq_rename a).symm
 
+/-- `drop` compiles to `dropFast`. -/
 @[csimp] theorem drop_eq_fast : @drop = @dropFast := by
   funext n i p h
   exact (dropFast_eq i p h).symm
@@ -500,6 +520,7 @@ def absent (i : Fin n) : QF n → Bool
   | .not p => p.absent i
   | .and p q | .or p q | .iff p q => p.absent i && q.absent i
 
+/-- A running maximum is zero exactly when the start and every value are zero. -/
 private theorem foldl_max_eq_zero {α : Type} (f : α → Nat) (l : List α) (d : Nat) :
     l.foldl (fun d x => max d (f x)) d = 0 ↔ d = 0 ∧ ∀ x ∈ l, f x = 0 := by
   induction l generalizing d with
@@ -530,6 +551,7 @@ and acceptance rebuilds each atom once. -/
 def dropCheckedFast (i : Fin (n + 1)) (p : QF (n + 1)) : Option (QF n) :=
   if h : p.absent i = true then some (dropFast i p ((absent_iff i p).mp h)) else none
 
+/-- `drop?` compiles to `dropCheckedFast`. -/
 @[csimp] theorem drop?_eq_fast : @drop? = @dropCheckedFast := by
   funext n i p
   unfold drop? dropCheckedFast
@@ -586,6 +608,7 @@ evaluation that reads no coordinate does not call it. -/
 def evalRatFast (p : QF n) (ρ : Fin n → Rat) : Bool :=
   evalRatTab (Thunk.mk fun _ => Array.ofFn ρ) Array.size_ofFn p
 
+/-- `evalRat` compiles to `evalRatFast`. -/
 @[csimp] theorem evalRat_eq_fast : @evalRat = @evalRatFast := by
   funext n p ρ
   unfold evalRatFast
@@ -634,14 +657,19 @@ def Prenex.rename (σ : Fin n → Fin m) : Prenex n → Prenex m
 
 /-- A finite coordinate map with constant-time lookup and checked range. -/
 structure IndexMap (n m : Nat) where
+  /-- The target coordinate of each source coordinate. -/
   indices : Array Nat
+  /-- There is one entry per source coordinate. -/
   size : indices.size = n
+  /-- Every entry is a valid target coordinate. -/
   bounds : ∀ i (h : i < indices.size), indices[i] < m
 
+/-- The target of a source coordinate, by constant-time lookup. -/
 def IndexMap.get (σ : IndexMap n m) (i : Fin n) : Fin m :=
   ⟨σ.indices[i.val]'(by rw [σ.size]; exact i.isLt),
     σ.bounds i.val (by rw [σ.size]; exact i.isLt)⟩
 
+/-- Extend the map by sending the new last source coordinate to the new last target. -/
 def IndexMap.push (σ : IndexMap n m) : IndexMap (n + 1) (m + 1) :=
   { indices := σ.indices.push m
     size := by simp [σ.size]
@@ -653,6 +681,7 @@ def IndexMap.push (σ : IndexMap n m) : IndexMap (n + 1) (m + 1) :=
         subst i
         simp }
 
+/-- Lookup in `push` is `extend` of lookup. -/
 theorem IndexMap.get_push (σ : IndexMap n m) : σ.push.get = extend σ.get := by
   funext i
   have hs := σ.size
@@ -664,16 +693,19 @@ theorem IndexMap.get_push (σ : IndexMap n m) : σ.push.get = extend σ.get := b
     have hi : i.val = σ.indices.size := by omega
     simp [hi]
 
+/-- Tabulate a coordinate map. -/
 def IndexMap.ofFn (σ : Fin n → Fin m) : IndexMap n m :=
   { indices := Array.ofFn fun i => (σ i).val
     size := by simp
     bounds := by intro i hi; simp only [Array.getElem_ofFn]; exact (σ ⟨i, by simpa using hi⟩).isLt }
 
+/-- Lookup in a tabulated map is the map itself. -/
 theorem IndexMap.get_ofFn (σ : Fin n → Fin m) : (IndexMap.ofFn σ).get = σ := by
   funext i
   apply Fin.ext
   simp [IndexMap.ofFn, IndexMap.get]
 
+/-- Pointwise form of `IndexMap.get_ofFn`. -/
 theorem IndexMap.get_ofFn_apply (σ : Fin n → Fin m) (i : Fin n) :
     (IndexMap.ofFn σ).get i = σ i :=
   congrFun (IndexMap.get_ofFn σ) i
@@ -703,6 +735,7 @@ where
       (coords.foldl (fun acc i => acc.set (g i) (acc[g i] + x.1[i]))
         (Vector.replicate m 0), x.2))
 
+/-- Scattering through `σ` itself over every coordinate is `rename σ`. -/
 theorem renameFast.renameWith_eq (σ : Fin n → Fin m) (p : QF n) :
     renameFast.renameWith σ (List.finRange n) p = p.rename σ := by
   unfold rename renameFast.renameWith
@@ -712,6 +745,7 @@ theorem renameFast.renameWith_eq (σ : Fin n → Fin m) (p : QF n) :
   unfold MvPoly.renameImpl
   simp only [Mono.rename_eq_fast, Mono.renameFast]
 
+/-- `rename` compiles to `renameFast`. -/
 @[csimp] theorem rename_eq_fast : @rename = @renameFast := by
   funext n m σ p
   have hg : (fun i => (Thunk.mk fun _ => IndexMap.ofFn σ).get.get i) = σ :=
@@ -765,6 +799,7 @@ theorem rename_id (p : QF n) : p.rename (fun i => i) = p := by
 def moveLastFast (i : Fin (n + 1)) (p : QF (n + 1)) : QF (n + 1) :=
   if i.val = n then p else rename (exchange i ⟨n, Nat.lt_succ_self n⟩) p
 
+/-- `moveLast` compiles to `moveLastFast`. -/
 @[csimp] theorem moveLast_eq_fast : @moveLast = @moveLastFast := by
   funext n i p
   unfold moveLast moveLastFast
@@ -785,10 +820,12 @@ offset from the free arity. -/
 def shift (σ : Fin n → Fin m) (d : Nat) (i : Fin (n + d)) : Fin (m + d) :=
   if h : i.val < n then (σ ⟨i.val, h⟩).castAdd d else ⟨i.val - n + m, by omega⟩
 
+/-- Shifting past no binders is the original map. -/
 theorem shift_zero (σ : Fin n → Fin m) : shift σ 0 = σ := by
   funext i
   simp [shift]
 
+/-- Shifting past one more binder extends the shifted map by that binder. -/
 theorem shift_succ (σ : Fin n → Fin m) (d : Nat) :
     shift σ (d + 1) = extend (shift σ d) := by
   funext i
@@ -810,16 +847,19 @@ whether to tabulate it. -/
 def Prenex.renameFast (σ : Fin n → Fin m) (p : Prenex n) : Prenex m :=
   go σ 0 p
 where
+  /-- Rename the matrix under `d` binders by the map shifted past them. -/
   go {n m : Nat} (σ : Fin n → Fin m) (d : Nat) : Prenex (n + d) → Prenex (m + d)
     | .matrix p => .matrix (p.rename (shift σ d))
     | .quant q p => .quant q (go σ (d + 1) p)
 
+/-- Under `d` binders, `go` renames by the map shifted past them. -/
 theorem Prenex.renameFast.go_correct (σ : Fin n → Fin m) (d : Nat) (p : Prenex (n + d)) :
     renameFast.go σ d p = p.rename (shift σ d) := by
   induction d, p using renameFast.go.induct with
   | case1 d p => simp only [renameFast.go, rename]
   | case2 d q p ih => simp only [renameFast.go, rename, ih, shift_succ]
 
+/-- `Prenex.rename` compiles to `Prenex.renameFast`. -/
 @[csimp] theorem Prenex.rename_eq_fast : @Prenex.rename = @Prenex.renameFast := by
   funext n m σ p
   rw [renameFast, renameFast.go_correct, shift_zero]
