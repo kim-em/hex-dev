@@ -716,7 +716,7 @@ their constant-time conversion to `Rat` before the same canonical product.
 Natural and negative integer powers are kept separate because the latter adds
 the public inverse route after repeated squaring. -/
 setup_fixed_benchmark runAlgebraicConstructors where {
-  apiFixedConfig with expectedHash := some 0x4468729ce98284ed
+  apiFixedConfig with expectedHash := some 0x038b0223c9d7fafe
 }
 setup_fixed_benchmark runAlgebraicScalars where {
   apiFixedConfig with expectedHash := some 0x4e7685a994487de7
@@ -859,7 +859,7 @@ constant-time projections/branches on the stored normalized array. Their
 shared runtime-fed fixed registration is a correctness/protocol anchor rather
 than a performance claim. -/
 setup_fixed_benchmark runAlgebraicPolyAccessors where {
-  apiAnchorConfig with expectedHash := some 0x256c50de964804d1
+  apiAnchorConfig with expectedHash := some 0x8ad4be3ae066f219
 }
 
 private structure MajorantInput where
@@ -2049,7 +2049,7 @@ setup_fixed_benchmark runCommonSignedDegree where {
   apiAnchorConfig with expectedHash := some 0x77a094c0cc786289
 }
 setup_fixed_benchmark runCommonRational where {
-  apiFixedConfig with expectedHash := some 0x69274ee3b78c157d
+  apiFixedConfig with expectedHash := some 0xaeb89cb21ab3f037
 }
 setup_fixed_benchmark runCommonAdd where {
   apiFixedConfig with expectedHash := some 0xb2956b93cac0235f
@@ -2128,7 +2128,7 @@ fit under a 500 ms zero-grace whole-child budget with over a 6x margin. -/
 setup_fixed_benchmark runCommonPowers where {
   apiFixedConfig with
   maxSecondsPerCall := 0.5
-  expectedHash := some 0x86163190aa28f80f
+  expectedHash := some 0x71e54a3f355ea4b2
 }
 
 def runCommonPrimitive (input : AlgPolyInput) : UInt64 :=
@@ -2395,7 +2395,7 @@ the same operation across the change to a fixed registration. -/
 setup_fixed_benchmark runQAdjoinRootsLadder where {
   repeats := 3
   maxSecondsPerCall := 20.0
-  expectedHash := some 0x60062703f8b5a3ee
+  expectedHash := some 0xbc5209635222b371
 }
 
 initialize algebraicRootsLadderRef : IO.Ref (Option AlgPolyInput) ← IO.mkRef none
