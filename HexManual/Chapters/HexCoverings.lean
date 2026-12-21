@@ -143,18 +143,65 @@ tag := "hex-coverings-limits"
 
 The search has no cell, sample or degree budget. It runs until it decides
 the goal or reaches `maxHeartbeats`, and its loops check for heartbeats and
-cancellation as they go. Two guards remain on certificate export. Each
-bounds one compiled step that cannot be interrupted, and an export that
-reaches one leaves the goal undecided and names it:
+cancellation as they go. Two guards bound the export of samples, which
+runs compiled steps that cannot be interrupted. An export stopped by one
+leaves the goal undecided and names it:
 
-* `exportDegree` (default 64) bounds the product of the degrees of a
-  sample's coordinates, an upper bound on the degree of the number field they
-  generate;
+* `exportDegree` (default 64) bounds, for a sample with an irrational
+  coordinate, the product of the degrees of its coordinates, an upper bound
+  on the degree of the number field they generate;
 * `exportFuel` (default 12) bounds the number of refinements of a sample's
   isolating interval, each doubling its precision, starting from 8 bits.
 
 The `nra` tactic takes no options. The guards are fields of the
 `Hex.Coverings.Budget` structure, for callers of the library.
+
+Here `Hex.Coverings.solve` runs with each guard set too low for the
+solutions it finds. The only solutions of `x * x = 2` are `±√2`, and with
+`exportFuel := 0` export makes no attempt to isolate the model's coordinate,
+so the result is undecided with a reason that names the guard:
+
+```lean
+open Hex Hex.RealFormula Hex.Coverings in
+/-- `x * x - 2 = 0`. -/
+def twoSquare : QF 1 :=
+  .atom ⟨MvPoly.X 0 * MvPoly.X 0 - MvPoly.C 2, .eq⟩
+
+/--
+info: "model export failed: isolation precision
+  (uninterruptible-evaluation guard) exportFuel = 0
+  exhausted: isolating a sample's primitive element"
+-/
+#guard_msgs (whitespace := lax) in
+#eval
+  match Hex.Coverings.solve twoSquare
+      { exportFuel := 0 } with
+  | .unknown reason => reason
+  | _ => "decided"
+```
+
+The model of `x * x = 2 ∧ y * y = 3` has coordinates `±√2` and `±√3`, which
+generate a field of degree 4, so `exportDegree := 3` declines it:
+
+```lean
+open Hex Hex.RealFormula Hex.Coverings in
+/-- `x * x - 2 = 0 ∧ y * y - 3 = 0`. -/
+def twoThree : QF 2 :=
+  .and (.atom ⟨MvPoly.X 0 * MvPoly.X 0 - MvPoly.C 2, .eq⟩)
+    (.atom ⟨MvPoly.X 1 * MvPoly.X 1 - MvPoly.C 3, .eq⟩)
+
+/--
+info: "model export failed: sample field degree
+  (uninterruptible-evaluation guard) exportDegree = 3
+  exceeded: a sample's coordinate degrees have product 4"
+-/
+#guard_msgs (whitespace := lax) in
+#eval
+  match Hex.Coverings.solve twoThree
+      { exportDegree := 3 } with
+  | .unknown reason => reason
+  | _ => "decided"
+```
 
 The projection polynomials grow in degree with each eliminated variable, so
 the cost rises steeply with the number of variables and the degree.

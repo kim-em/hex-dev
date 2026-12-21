@@ -132,12 +132,26 @@ structure Budget where
   countWork : Bool := false
   deriving Inhabited, Repr
 
-/-- The name reported when `Budget.exportDegree` declines. Export finds one number field for a
-sample's coordinates by a primitive-element search (`presentation`, through
-`QAdjoin.common`), a single compiled call that neither heartbeats nor cancellation stops. Unless
-one coordinate's field contains the others, its cost grows steeply with the field degree: on
-one CPU, for real roots of `x ^ a - 2` and `x ^ b - 3`, 34 ms at degree 16, 1.2 s at 36,
-49 s at 64 and 116 s at 75. -/
+/-- The name reported when `Budget.exportDegree` declines. For a sample with an irrational
+coordinate, the guard bounds the degree of the number field export works in. Export finds one
+number field for a sample's coordinates (`presentation`). When every coordinate is the first
+coordinate of largest degree (`largest`) itself or rational, it reads the coordinates off in the
+field of that coordinate (`trivialEntries?`) and searches no field. Otherwise it recovers the
+coordinates in that field (`QAdjoin.ofAlgebraics?`) and, when they are not all there, searches
+for a primitive element (`QAdjoin.common`). On the tactic path (`exportSampleM`, through
+`presentationM`) these run as `QAdjoin.ofAlgebraicsM` and `QAdjoin.commonM`, which tick between
+their steps, but the work between two ticks runs without checking heartbeats or cancellation.
+Its largest parts are compiled calls such as an eliminant, root isolation with factorization, a
+conversion of a field element to an algebraic number, a trace-pairing solve, and one
+composition, Euclidean division or embedding over the field. The pure `exportSample` does not
+tick at all. The longest gap between ticks grows steeply with the field degree. Observed on one
+CPU of a shared host, for the presentation of the real roots of `x ^ a - 2` and `x ^ b - 3`
+(field degree `a * b`), the longest gap between ticks of `presentationM` was 32 ms at degree 16
+(`a = b = 4`), 2.2 s at 36 (`a = b = 6`), 68 s at 64 (`a = b = 8`) and 204 s at 75 (`a = 15`,
+`b = 5`), of totals of 46 ms, 2.3 s, 68 s and 206 s; the pure `presentation` took 46 ms, 2.3 s,
+68 s and 201 s. By its position among the ticks, the gap falls where `QAdjoin.commonM` isolates
+and factors the eliminant of the candidate primitive element; at degrees 36 and 64 computing
+that sum alone (`AlgebraicPoly.Common.add?`) takes as long. -/
 def exportDegreeName : String := "sample field degree (uninterruptible-evaluation guard)"
 
 /-- The name reported when `Budget.exportFuel` declines. Export refines an isolating interval
