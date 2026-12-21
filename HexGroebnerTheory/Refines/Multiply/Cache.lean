@@ -189,6 +189,14 @@ theorem Valid.remember {T : MonomialTable} {n : Nat} {cache : ReducerCache} (h :
   · exact he
   · exact he
 
+/-- Trimming keeps the invariant: it keeps both generations or drops them. -/
+theorem Valid.trim {T : MonomialTable} {n : Nat} {cache : ReducerCache} (h : Valid T n cache) :
+    Valid T n cache.trim := by
+  unfold ReducerCache.trim
+  split
+  · rintro e (hm | hm) <;> simp at hm
+  · exact h
+
 /-- Keeping a valid entry, possibly aging the young generation, keeps the invariant. -/
 private theorem Valid.keep {T : MonomialTable} {n : Nat} {cache : ReducerCache} {native : Bool}
     {key : UInt64} {entry : ReducerProduct} (h : Valid T n cache)

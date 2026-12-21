@@ -478,8 +478,8 @@ private theorem interreduce_spec {limits : Limits}
 
 
 /-- `F4.step` at the `.interreduce` checkpoint: on success the checkpoint is
-`.complete`, keeps its queue and cache, and its basis is the reduced Gröbner
-basis of `Interreduced`. -/
+`.complete`, keeps its queue, releases its cache, and its basis is the reduced
+Gröbner basis of `Interreduced`. -/
 public theorem step_interreduce {limits : Limits}
     {raw : Array RawPolynomial} {cp cp' : F4.Checkpoint} {s s' : Workspace}
     {I : Ideal (MvPolynomial (Fin context.variables) (K context.field))}
@@ -489,10 +489,10 @@ public theorem step_interreduce {limits : Limits}
     (hB : ∀ g ∈ cp.basis, Canonical context s.table g.polynomial ∧ 0 < g.polynomial.size)
     (hG : IsGroebnerBasis (order context) {x | x ∈ denotes context s.table cp.basis} I)
     (h : (F4.step context limits raw cp).run s = (.ok cp', s')) :
-    cp' = { cp with basis := cp'.basis, phase := .complete } ∧
+    cp' = { cp with basis := cp'.basis, phase := .complete, cache := .empty } ∧
       Interreduced context s.table s' I cp'.basis := by
   have H : Holds ((F4.step context limits raw cp).run s)
-      (fun cp' s' => cp' = { cp with basis := cp'.basis, phase := .complete } ∧
+      (fun cp' s' => cp' = { cp with basis := cp'.basis, phase := .complete, cache := .empty } ∧
         Interreduced context s.table s' I cp'.basis) (fun _ _ => True) := by
     unfold F4.step
     refine holds_spend_bind _ _ _ _ (fun s1 h1 => ?_) (fun _ _ => trivial)
@@ -502,7 +502,7 @@ public theorem step_interreduce {limits : Limits}
     refine holds_of_ok (fun basis s2 hrun => ?_)
     rw [holds_pure]
     have hT1 : TableValid s1.table context.variables := by rw [h1.1]; exact hT
-    have r := interreduce_spec hT1 (by rw [h1.2]; exact hS) (by rw [h1.1]; exact hcache)
+    have r := interreduce_spec hT1 (by rw [h1.2]; exact hS) (by rw [h1.1]; exact hcache.trim)
       (by rw [h1.1]; exact hB) (by rw [h1.1]; exact hG) hrun
     rw [h1.1] at r
     exact ⟨rfl, r⟩

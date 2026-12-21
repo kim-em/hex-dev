@@ -83,8 +83,8 @@ private theorem step_body {limits : Limits} {raw : Array RawPolynomial} {cp cp' 
       | .input => F4.inputBasis context limits raw
       | .pairs => F4.pairs context limits raw cp
       | .interreduce => do
-        let basis ← F4.interreduce context limits cp.basis cp.cache
-        return { cp with basis, phase := .complete }
+        let basis ← F4.interreduce context limits cp.basis cp.cache.trim
+        return { cp with basis, phase := .complete, cache := .empty }
       | .complete => return cp : Hex.Groebner.Computation F4.Checkpoint).run s₁) Q (fun _ _ => True))
     (h : (F4.step context limits raw cp).run s = (.ok cp', s')) : Q cp' s' := by
   refine Holds.ok (E := fun _ _ => True) ?_ h

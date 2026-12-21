@@ -264,7 +264,10 @@ def step (context : Context) (limits : Limits) (raw : Array RawPolynomial)
   | .input => inputBasis context limits raw
   | .pairs => pairs context limits raw checkpoint
   | .interreduce =>
-    let basis ← interreduce context limits checkpoint.basis checkpoint.cache
+    let basis := checkpoint.basis
+    let cache := checkpoint.cache
+    let checkpoint := { checkpoint with basis := #[], cache := .empty }
+    let basis ← interreduce context limits basis cache.trim
     return { checkpoint with basis, phase := .complete }
   | .complete => return checkpoint
 

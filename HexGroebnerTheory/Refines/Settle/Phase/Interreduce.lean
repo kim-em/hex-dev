@@ -326,13 +326,16 @@ theorem interreduce_stable (generators : Array RawPolynomial) (f : Flags) (cp : 
   have base : Stable f (Inv context generators cp) (fun L => F4.step context L generators cp)
       (fun _ _ => True) := by
     refine Stable.congr (y := fun L => Computation.spend L 1 >>= fun _ =>
-      F4.interreduce context L cp.basis cp.cache >>= fun basis =>
-        Pure.pure { cp with basis, phase := .complete }) ?_ fun L _ => by
+      F4.interreduce context L cp.basis cp.cache.trim >>= fun basis =>
+        Pure.pure { cp with basis, phase := .complete, cache := .empty }) ?_ fun L _ => by
       unfold F4.step; rw [hp]
     refine Stable.bind (Q := fun _ s => Round.Ready context
-        (generators.toList.map (denoteRaw context)) s cp.basis cp.cache)
-      (Stable.spend _ fun s h => { Driver.Inv.to_at (s := s) hp h with }) fun _ => ?_
-    exact Stable.bind (body_stable cp) fun _ => Stable.pure _ fun _ _ => trivial
+        (generators.toList.map (denoteRaw context)) s cp.basis cp.cache.trim)
+      (Stable.spend _ fun s h =>
+        let r := Driver.Inv.to_at (s := s) hp h
+        { r with cache := r.cache.trim }) fun _ => ?_
+    exact Stable.bind (body_stable { cp with cache := cp.cache.trim }) fun _ =>
+      Stable.pure _ fun _ _ => trivial
   refine (Stable.and_post base fun s L cp' s' hs _ hrun => ?_).weaken (fun _ h => h)
     fun _ _ h => h.2
   have hR := Driver.Inv.to_at hp hs
