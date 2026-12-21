@@ -551,8 +551,8 @@ have the same shape as the baseline:
 - **T1 clean inversion.** At `d = 2, m = 16` it took 1,715,578 ms in the
   table above, against 84 ms for the clean main workload at the same point,
   and against eager inversion's 7048 ms. On main `15b9e6f76e` it takes
-  2312 ms against eager's 633 ms (3.65×) over the generic base, and 104 ms
-  against 17 ms over the `RationalFn Rat` base ([paired base comparison](bench-results/real-closure-rat-base/README.md)).
+  2312 ms against eager's 633 ms (3.65×) over the generic base. With the
+  `RationalFn Rat` base of `a94f6c16a9` it takes 104 ms against 17 ms ([paired base comparison](bench-results/real-closure-rat-base/README.md)).
 - **`RationalFn Rat` base.** Every paired point is faster with the
   `RationalFn Rat` base, with identical results. For the five-stage prefix
   the median paired After/Before ratios are 0.51–0.53 through `r₀` (single
@@ -1593,7 +1593,12 @@ were recorded, so the samples do not apportion the `r₂` cost further.
 Yun's square-free decomposition keeps the reducible square-free head whole.
 The selected root's minimal polynomial over `ℚ(ε)` is the factor `X² − 2`,
 which has one root near `−√2`; defining `r₀` by it would give a count-one
-interval and the prepared Sturm path. Splitting such a head over the
+interval. Every reduced query would then be constant or linear
+(`Context.queryPoly_degree`, `HexRealClosure/Algebraic.lean:282`). A linear
+query is decided by `Context.intervalSign?` (`Algebraic.lean:324`) from its
+endpoint signs or `Context.rootSide`, and one it leaves undecided goes to
+the count-one Sturm query `Context.singleSign?` (`Algebraic.lean:344`), so
+no query would reach the BKR fallback. Splitting such a head over the
 coefficient field is a possible library improvement of unknown cost,
 recorded in [#12248](https://github.com/kim-em/hex-dev/issues/12248). The
 Phase-4 tower keeps the archived defining polynomial.
