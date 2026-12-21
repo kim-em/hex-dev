@@ -469,14 +469,16 @@ consulted value, or the selected-sign replay built for the queries. -/
     let later ← check? rest
     return first.append later
 
-/-- The meaning of a claim at an ordinary reader. -/
+/-- The meaning of a claim at an ordinary reader. A selected or packing claim
+also requires the descriptor alone to determine one root under `read`. -/
 @[expose] noncomputable def Claim.Holds {parent : Context registry} (read : parent.Value → ℝ) :
     Claim parent → Prop
   | .sign a expected => (SignType.sign (read a) : Int) = expected
   | .term t expected => read t.eval = t.real read ∧ (SignType.sign (t.real read) : Int) = expected
   | .selected d queries expected =>
-    ∃! x, x ∈ Transport.roots read d.raw.head d.raw.lower d.raw.upper (d.raw.queries ++ queries)
-      (d.raw.signs ++ expected)
+    DescriptorRealized d read ∧
+      ∃! x, x ∈ Transport.roots read d.raw.head d.raw.lower d.raw.upper (d.raw.queries ++ queries)
+        (d.raw.signs ++ expected)
   | .packing (descriptor := d) entry =>
     DescriptorRealized d read ∧
       ∀ x ∈ Transport.roots read d.raw.head d.raw.lower d.raw.upper d.raw.queries d.raw.signs,
@@ -549,7 +551,9 @@ theorem Claim.holds {parent : Context registry} (claim : Claim parent)
         change ∃! x, x ∈ Transport.roots read d.raw.head d.raw.lower d.raw.upper
           (d.raw.queries ++ queries) (d.raw.signs ++ signs.values.toList) at realized
         rw [same] at realized
-        exact realized
+        refine ⟨descriptor_realized d closed (satisfied.1.mono fun _ inside => ?_), realized⟩
+        exact List.mem_append_right _ (List.mem_flatMap.mpr ⟨_, List.mem_singleton_self _,
+          List.mem_append_right _ inside⟩)
       · cases accepted
     · cases accepted
   | packing entry =>
