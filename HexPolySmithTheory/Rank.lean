@@ -109,7 +109,7 @@ private theorem rank_ratMatrix_diag {F : Type u} [Field F] [DecidableEq F]
         exact hval)]
       simp [HexPolyTheory.toPolynomial_zero]
   have hlower : r ≤ D.rank := by
-    have h := Matrix.rank_submatrix_le D rows cols
+    have h := Matrix.rank_submatrix_le_of_finite_width D rows cols
     rw [hsub, Matrix.rank_diagonal] at h
     simpa [hw] using h
   have hupper : D.rank ≤ r := by

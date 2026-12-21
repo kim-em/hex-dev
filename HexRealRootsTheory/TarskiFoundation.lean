@@ -6,7 +6,7 @@ Authors: Kim Morrison
 module
 
 public import TauCeti.Algebra.Polynomial.Sturm.Infinity
-public import TauCeti.Algebra.Polynomial.Squarefree
+public import TauCeti.Algebra.Polynomial.Squarefree.Basic
 public import HexRealRootsTheory.TarskiGcd
 public import HexRealRootsTheory.TarskiSigns
 public import HexRealRootsTheory.TarskiSum

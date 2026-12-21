@@ -132,10 +132,11 @@ example {commons : List CommonRootCert}
 
 /-! The builders charge big-integer work in heartbeats through `MonadCharge`. The sentence
 `∃ x, f(x)² = 0`, where `f` is the degree-29 polynomial of `HexPoly.ChargeTests` (coefficients
-of up to 245 bits), costs about 9800 heartbeats through `build?EIO` with the tactics' tick,
-and about 1400 if the squarefree decomposition falls back to the uncharged `MonadCharge`
-instance. A limit of 3700, near their geometric mean, stops the first and would pass the
-second. -/
+of up to 245 bits), cost about 9800 heartbeats through `build?EIO` with the tactics' tick on
+Lean v4.37, and about 1400 if the squarefree decomposition falls back to the uncharged
+`MonadCharge` instance; a limit of 3700, near their geometric mean, stops the first and would
+pass the second. Since Lean v4.38 the runtime's own big-integer arithmetic allocates Lean
+objects, and the charged build takes about 69000 heartbeats, so the passing limit is 100000. -/
 
 /-- The degree-29 polynomial of `HexPoly.ChargeTests`, with coefficients of up to 245 bits. -/
 meta def wide : ZPoly := DensePoly.ofCoeffs #[
@@ -188,7 +189,7 @@ run_meta discard buildWide
 
 /-- info: true -/
 #guard_msgs in
-set_option maxHeartbeats 20000 in
+set_option maxHeartbeats 100000 in
 run_meta Lean.logInfo m!"{← buildWide}"
 
 end Hex.RCF.BuilderTests

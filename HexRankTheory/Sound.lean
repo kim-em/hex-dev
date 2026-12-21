@@ -75,7 +75,7 @@ theorem rank_eq_of_cert [CommRing R] [IsDomain R] {r : Nat} (M : Matrix (Fin n) 
       exact pow_ne_zero r hd hdet.symm
     calc r = Fintype.card (Fin r) := (Fintype.card_fin r).symm
       _ = (M.submatrix rows cols).rank := (rank_of_det_ne_zero hdet).symm
-      _ ≤ M.rank := rank_submatrix_le _ _ _
+      _ ≤ M.rank := rank_submatrix_le_of_finite_width _ _ _
 
 /-- A checked certificate determines `Matrix.rank` over the domain. -/
 theorem checkRank_sound [CommRing R] [IsDomain R] [DecidableEq R] {A : Hex.Matrix R n m}

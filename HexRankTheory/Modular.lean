@@ -46,7 +46,7 @@ theorem rank_eq_of_modular {R S : Type*} [CommRing R] [IsDomain R]
     calc
       r = Fintype.card (Fin r) := (Fintype.card_fin r).symm
       _ = (A.submatrix rows cols).rank := (Matrix.rank_of_det_ne_zero hB).symm
-      _ ≤ A.rank := Matrix.rank_submatrix_le _ _ _
+      _ ≤ A.rank := Matrix.rank_submatrix_le_of_finite_width _ _ _
 
 /-- Extension along any injective ring homomorphism between domains preserves
 matrix rank, including embeddings of integral orders in number fields. -/

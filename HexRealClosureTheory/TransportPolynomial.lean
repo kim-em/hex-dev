@@ -223,7 +223,7 @@ end Guarded
 
 end Hex.RealClosure.Transport
 
-/-- info: 'Hex.RealClosure.Transport.polynomial_coeff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Transport.polynomial_coeff' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.polynomial_coeff
 

@@ -62,7 +62,7 @@ theorem rank_rowsTo_le [IsDomain R] (A : Matrix (Fin n) (Fin m) R) {t : Nat} (ht
     ext i j
     simp [rowsTo]
   rw [h]
-  exact rank_submatrix_le _ _ _
+  exact rank_submatrix_le_of_finite_width _ _ _
 
 omit [DecidableEq R] in
 /-- Adding a row raises the rank by at most one. -/
