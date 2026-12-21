@@ -40,7 +40,7 @@ run_meta do
   for name in #[``Quote.original, ``Binding.inverse] do
     let .thmInfo info ← getConstInfo name | throwError "expected actual quotient proof body"
     let _ ← Hex.RCF.checkProof name info.type info.value
-    let axioms ← collectAxioms name
+    let axioms ← collectAxioms name (onUnresolved := .interactive)
     unless axioms.size == 3 && axioms.all (fun a => #[``propext, ``Classical.choice, ``Quot.sound].contains a) do
       throwError "unexpected complete quotient-source axiom inventory"
   let seen ← Hex.RCF.ProofEvidence.projectDependencies #[``Quote.original]
@@ -59,7 +59,7 @@ run_meta do
       (`HexRCF.FiniteMatrix.Guards.Quotient).isPrefixOf moduleNames[index]!
     else (`Hex.RCF.RealCoefficients.FiniteMatrixTests.Guards.Quotient).isPrefixOf name
     if belongs && declaration.isTheorem then
-      let axioms ← collectAxioms name
+      let axioms ← collectAxioms name (onUnresolved := .interactive)
       unless axioms.all (fun a => #[``propext, ``Classical.choice, ``Quot.sound].contains a) do
         throwError "unexpected quotient theorem axiom: {name}"
 end Hex.RCF.RealCoefficients.FiniteMatrixTests.Guards.Quotient.Ordinary

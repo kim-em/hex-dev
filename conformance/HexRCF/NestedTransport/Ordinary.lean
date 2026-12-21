@@ -62,7 +62,7 @@ run_meta do
   for name in #[``source, ``point_eq] do
     let .thmInfo info ← getConstInfo name | throwError "expected local theorem body"
     let _ ← Hex.RCF.checkProof name info.type info.value
-    let axioms ← collectAxioms name
+    let axioms ← collectAxioms name (onUnresolved := .interactive)
     unless axioms.size == 3 && axioms.all (fun a => #[``propext, ``Classical.choice, ``Quot.sound].contains a) do
       throwError "unapproved frozen suffix axiom"
   for law in #[``Descriptor.root_spec, ``Conversion.Model.root] do
@@ -115,7 +115,7 @@ run_meta do
         if theoremInfo.value.hasSorry || theoremInfo.value.hasMVar ||
             theoremInfo.type.hasSorry || theoremInfo.type.hasMVar then
           throwError "incomplete theorem {name}"
-        for axiomName in ← collectAxioms name do
+        for axiomName in ← collectAxioms name (onUnresolved := .interactive) do
           unless #[``propext, ``Classical.choice, ``Quot.sound].contains axiomName do
             throwError "unapproved axiom {axiomName} through {name}"
 end Hex.RCF.RealCoefficients.NestedTransportTests.Ordinary

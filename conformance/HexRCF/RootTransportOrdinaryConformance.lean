@@ -36,7 +36,7 @@ run_meta do
     let .thmInfo info ← getConstInfo name
       | throwError "expected a fresh local theorem body"
     let _ ← Hex.RCF.checkProof name info.type info.value
-    let axioms ← collectAxioms name
+    let axioms ← collectAxioms name (onUnresolved := .interactive)
     unless axioms.size == 3 && axioms.all (fun a => #[``propext, ``Classical.choice, ``Quot.sound].contains a) do
       throwError "unapproved fresh root transport axiom"
   for (name, law) in #[(``selected, ``Hex.RealClosure.Tower.Conversion.Model.root),

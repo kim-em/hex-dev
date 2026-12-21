@@ -40,6 +40,7 @@ run_meta do
   let .thmInfo info ← getConstInfo ``Hex.RCF.RealCoefficients.FiniteMatrixTests.Guards.Quote.original | throwError "expected quoted original"
   let _ ← Hex.RCF.checkProof ``Hex.RCF.RealCoefficients.FiniteMatrixTests.Guards.Quote.original info.type info.value
   let axioms ← collectAxioms ``Hex.RCF.RealCoefficients.FiniteMatrixTests.Guards.Quote.original
+    (onUnresolved := .interactive)
   unless axioms.size == 3 && axioms.all (fun a => #[``propext, ``Classical.choice, ``Quot.sound].contains a) do
     throwError "unexpected complete source axiom inventory"
   let seen ← Hex.RCF.ProofEvidence.projectDependencies
@@ -54,6 +55,7 @@ run_meta do
   let .thmInfo domains ← getConstInfo ``Hex.RCF.RealCoefficients.FiniteMatrixTests.Guards.Domains.original | throwError "expected original domains"
   let _ ← Hex.RCF.checkProof ``Hex.RCF.RealCoefficients.FiniteMatrixTests.Guards.Domains.original domains.type domains.value
   let axioms ← collectAxioms ``Hex.RCF.RealCoefficients.FiniteMatrixTests.Guards.Domains.original
+    (onUnresolved := .interactive)
   unless axioms.size == 3 && axioms.all (fun a => #[``propext, ``Classical.choice, ``Quot.sound].contains a) do
     throwError "unexpected original-domain axiom inventory"
   for (name, declaration) in environment.constants do
@@ -61,7 +63,7 @@ run_meta do
       (`HexRCF.FiniteMatrix.Guards).isPrefixOf moduleNames[index]!
     else (`Hex.RCF.RealCoefficients.FiniteMatrixTests.Guards).isPrefixOf name
     if belongs && declaration.isTheorem then
-      let axioms ← collectAxioms name
+      let axioms ← collectAxioms name (onUnresolved := .interactive)
       unless axioms.all (fun a => #[``propext, ``Classical.choice, ``Quot.sound].contains a) do
         throwError "unexpected guard theorem axiom: {name}"
 end Hex.RCF.RealCoefficients.FiniteMatrixTests.Guards.Ordinary

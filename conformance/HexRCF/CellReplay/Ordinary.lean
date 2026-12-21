@@ -42,9 +42,10 @@ run_meta do
   for (name, declaration) in environment.constants do
     if let some index := environment.getModuleIdxFor? name then
       if checked.contains modules[index]! && declaration.isTheorem then
-        let axioms ← collectAxioms name
+        let axioms ← collectAxioms name (onUnresolved := .interactive)
         unless axioms.all (fun a => #[``propext, ``Classical.choice, ``Quot.sound].contains a) do
           throwError "unexpected cell theorem axiom: {name}"
   let axioms ← collectAxioms ``Hex.RCF.RealCoefficients.CellReplayTests.Check.source
+    (onUnresolved := .interactive)
   unless axioms.size == 3 && axioms.all (fun a => #[``propext, ``Classical.choice, ``Quot.sound].contains a) do
     throwError "unexpected complete cell-source axiom inventory"

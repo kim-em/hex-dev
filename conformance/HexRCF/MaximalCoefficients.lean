@@ -29,7 +29,7 @@ private meta def check (target : Expr) (coefficients divisors : Array Expr)
   let expected ← mkAppM ``Iff
     #[← mkAppM ``RealFormula.Prenex.toProp #[source.formula,source.valuation],target]
   let proof ← Hex.RCF.checkProof `maximalCoefficientSource expected source.proof
-  let axioms ← collectAxioms proof.getAppFn.constName!
+  let axioms ← collectAxioms proof.getAppFn.constName! (onUnresolved := .interactive)
   unless axioms.all (#[``propext,``Classical.choice,``Quot.sound].contains ·) do
     throwError "maximal source equivalence has an unexpected axiom"
 

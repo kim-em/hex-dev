@@ -408,7 +408,7 @@ run_meta do
       ``Hex.RCF.RealCoefficients.RootTable.changeOps_self,
       ``Hex.RCF.RealCoefficients.RootTable.readWith_eq,
       ``Hex.RCF.RealCoefficients.RootReplay.readWith_eq] do
-    let axioms ← collectAxioms name
+    let axioms ← collectAxioms name (onUnresolved := .interactive)
     unless axioms.all (fun a => #[``propext, ``Classical.choice, ``Quot.sound].contains a) do
       throwError "nested root replay has an unapproved axiom"
     logInfo m!"{name}: {axioms}"

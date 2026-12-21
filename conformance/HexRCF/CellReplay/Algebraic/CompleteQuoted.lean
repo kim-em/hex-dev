@@ -16,7 +16,7 @@ run_meta do
   for name in #[``CompleteQuote.source, ``CompleteQuote.guarded_source] do
     let .thmInfo source ← getConstInfo name | throwError "expected actual complete source quotation"
     let _ ← Hex.RCF.checkProof name source.type source.value
-    let axioms ← collectAxioms name
+    let axioms ← collectAxioms name (onUnresolved := .interactive)
     unless axioms.size == 3 && axioms.all (#[``propext, ``Classical.choice, ``Quot.sound].contains ·) do
       throwError "unexpected complete source quotation axioms"
     let seen ← Hex.RCF.ProofEvidence.projectDependencies #[name]

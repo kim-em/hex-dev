@@ -52,7 +52,7 @@ private meta def retain (name : Name) (literal : Name) (anchor : SourceIdentity.
   let target ← inferType result.proof
   let proof ← Hex.RCF.checkProof `enumeratedSource target result.proof
   addDecl (.thmDecl {name,levelParams := [],type := target,value := proof})
-  let axioms ← collectAxioms name
+  let axioms ← collectAxioms name (onUnresolved := .interactive)
   unless axioms.all (fun name => [``propext,``Classical.choice,``Quot.sound].contains name) do
     throwError "enumerated source quotation has inadmissible dependencies"
   logInfo m!"enumerated source {name}; axioms={axioms}"

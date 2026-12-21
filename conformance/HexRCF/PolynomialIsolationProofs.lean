@@ -115,7 +115,7 @@ run_meta withoutExporting do
       throwError "source pi proof depends on a producer or source field law: {forbidden}"
   let mut traces : Nat := 0
   for name in bodies do
-    let axioms ← collectAxioms name
+    let axioms ← collectAxioms name (onUnresolved := .interactive)
     unless axioms.all (fun name => [``propext, ``Classical.choice, ``Quot.sound].contains name) do
       throwError "unexpected pi source proof axioms: {name}: {axioms}"
     let declaration ← match ← getConstInfo name with
@@ -133,7 +133,7 @@ run_meta withoutExporting do
     if nonempty then traces := traces + 1
     if name == source && !nonempty then throwError "source proof recheck has no conversion trace"
   unless bodies.size == 21 do throwError "missing actual pi proof or replay body"
-  let actualAxioms ← collectAxioms source
+  let actualAxioms ← collectAxioms source (onUnresolved := .interactive)
   unless actualAxioms.toList.mergeSort Name.quickLt ==
       [``propext, ``Classical.choice, ``Quot.sound].mergeSort Name.quickLt do
     throwError "unexpected complete original pi proof axioms: {actualAxioms}"

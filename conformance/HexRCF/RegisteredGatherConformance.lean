@@ -82,7 +82,7 @@ theorem decision (catalog : BaseContext.Catalog registry)
 
 run_meta do
   for name in #[``Gather.run_registered, ``decision] do
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     unless axioms == #[`propext, `Classical.choice, `Quot.sound] do
       throwError "unexpected axiom inventory {axioms}"
     Lean.logInfo m!"registered concrete gathering axioms {name}: {axioms}"
@@ -108,7 +108,7 @@ theorem total (coefficients : (i : Fin owners.length) → (owners[i]).Value)
 
 run_meta do
   for name in #[``installed, ``total] do
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     unless axioms == #[`propext, `Classical.choice, `Quot.sound] do
       throwError "unexpected axiom inventory {axioms}"
     Lean.logInfo m!"registered total gathering axioms {name}: {axioms}"
@@ -137,7 +137,7 @@ theorem source (formula : RealFormula.QF 2) (quantifier : RealFormula.Quantifier
 
 run_meta do
   for name in #[``coordinate_value, ``source] do
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     unless axioms == #[`propext, `Classical.choice, `Quot.sound] do
       throwError "unexpected axiom inventory {axioms}"
     Lean.logInfo m!"registered original source axioms {name}: {axioms}"
@@ -175,7 +175,7 @@ theorem positive_decision :
 
 run_meta do
   for name in #[``coefficient_positive, ``positive_decision] do
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     unless axioms == #[`propext, `Classical.choice, `Quot.sound] do
       throwError "unexpected axiom inventory {axioms}"
     Lean.logInfo m!"registered positive producer axioms {name}: {axioms}"
@@ -229,7 +229,7 @@ theorem root_decision :
 
 run_meta do
   for name in #[``false_decision, ``root_decision] do
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     unless axioms == #[`propext, `Classical.choice, `Quot.sound] do
       throwError "unexpected axiom inventory {axioms}"
     Lean.logInfo m!"registered false/root producer axioms {name}: {axioms}"
@@ -315,7 +315,7 @@ theorem guard_endpoints :
 
 run_meta do
   for name in #[``guardedRoot_correct, ``guarded_root, ``excluded_root, ``guard_endpoints] do
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     unless axioms == #[`propext, `Classical.choice, `Quot.sound] do
       throwError "unexpected guarded root axioms {axioms}"
     Lean.logInfo m!"registered guarded root axioms {name}: {axioms}"
@@ -423,7 +423,7 @@ theorem swapped_decision :
 run_meta do
   for name in #[``Gather.run_registered_many, ``pair_value, ``pair_source, ``above_one,
       ``pairRoot_correct, ``inverse_decision, ``swappedRoot_correct, ``swapped_decision] do
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     unless axioms == #[`propext, `Classical.choice, `Quot.sound] do
       throwError "unexpected axiom inventory {axioms}"
     Lean.logInfo m!"registered pair axioms {name}: {axioms}"
@@ -515,7 +515,7 @@ theorem repeated_negative :
 run_meta do
   for name in #[``coefficient_upper, ``repeatedRoot_correct, ``repeated_root,
       ``repeated_excluded, ``repeated_negative] do
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     unless axioms == #[`propext, `Classical.choice, `Quot.sound] do
       throwError "unexpected axiom inventory {axioms}"
     Lean.logInfo m!"registered repeated root axioms {name}: {axioms}"

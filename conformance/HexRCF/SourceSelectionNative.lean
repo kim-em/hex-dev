@@ -317,7 +317,7 @@ run_meta do
   let negative ← Hex.RCF.ProofEvidence.projectDependencies #[``counterexample]
   unless negative.contains ``SourceSelection.not_forall && negative.contains ``NativeSources.not_forall do
     Lean.throwError "native universal counterexample omitted its generated-authentication API"
-  let axioms ← Lean.collectAxioms ``witness
+  let axioms ← Lean.collectAxioms ``witness (onUnresolved := .interactive)
   unless axioms.size == 3 && axioms.all
       (fun a => [``propext,``Classical.choice,``Quot.sound].contains a) do
     Lean.throwError m!"native tuple has unexpected axioms: {axioms}"

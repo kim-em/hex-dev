@@ -155,7 +155,7 @@ run_cmd do
       ``inverse_kernel, ``solve_residual, ``solve_exists, ``solve_inconsistent,
       ``solve_affine, ``solve_separator, ``empty_inverse, ``empty_inverse_result,
       ``empty_solve, ``no_rows_solve, ``no_columns_solve, ``zero_solve, ``affine_coordinates] do
-    for axiomName in ← Lean.collectAxioms name do
+    for axiomName in ← Lean.collectAxioms name (onUnresolved := .interactive) do
       unless [``propext, ``Classical.choice, ``Quot.sound].contains axiomName do
         throwError "unexpected axiom in {name}: {axiomName}"
 

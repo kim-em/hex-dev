@@ -106,7 +106,7 @@ run_cmd do
   for (name, info) in constants do
     if info matches .axiomInfo _ then
       throwError "owned axiom declaration: {name}"
-    for axiomName in ← Lean.collectAxioms name do
+    for axiomName in ← Lean.collectAxioms name (onUnresolved := .interactive) do
       unless [``propext, ``Classical.choice, ``Quot.sound].contains axiomName do
         throwError "unexpected axiom in {name}: {axiomName}"
     count := count + 1

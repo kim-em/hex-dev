@@ -131,7 +131,7 @@ unsafe def elaborate : CommandElab := fun _ => liftTermElabM do
   unless direct == (#[``propext,``Classical.choice,``Quot.sound].qsort Name.lt) do
     throwError "direct checked-body axiom closure changed"
   addDecl (.thmDecl {name,levelParams:=[],type:=target,value:=quoted})
-  let axioms ← collectAxioms name
+  let axioms ← collectAxioms name (onUnresolved := .interactive)
   unless axioms.size == 3 && axioms.all (#[``propext,``Classical.choice,``Quot.sound].contains ·) do
     throwError "fresh assembled source proof has unexpected axioms"
   let seen ← Hex.RCF.ProofEvidence.projectDependencies #[name]

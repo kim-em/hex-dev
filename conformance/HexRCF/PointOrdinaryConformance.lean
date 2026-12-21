@@ -23,7 +23,7 @@ run_meta do
   for name in #[``PointReplay.row_signs, ``PointReplay.rowWith_eq, ``PointReplay.checkWith_eq,
       ``PointReplay.check_fields, ``PointReplay.check_domains,
       ``PointReplay.check_sound, ``PointReplay.check_false, ``PointReplay.check_zero, ``source] do
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     unless axioms.all (fun a => [``propext, ``Classical.choice, ``Quot.sound].contains a) do
       throwError "point replay has a forbidden axiom"
 end Hex.RCF.RealCoefficients.PointOrdinaryConformance

@@ -74,7 +74,7 @@ run_meta do
   let expected ← mkAppM ``Iff
     #[← mkAppM ``RealFormula.Prenex.toProp #[data.formula, data.valuation], source]
   let proof ← Hex.RCF.checkProof `registeredZeroProduct expected data.proof
-  let axioms ← collectAxioms proof.getAppFn.constName!
+  let axioms ← collectAxioms proof.getAppFn.constName! (onUnresolved := .interactive)
   unless axioms.all (#[``propext, ``Classical.choice, ``Quot.sound].contains ·) do
     throwError "registered zero-product equivalence has an unexpected axiom"
   logInfo "registered zero product retains whole coefficient, exact source and original divisor; original-goal equivalence kernel checked"

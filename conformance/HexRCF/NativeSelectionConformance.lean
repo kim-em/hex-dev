@@ -254,7 +254,7 @@ run_meta do
     for law in laws do
       unless ← Hex.RCF.ProofEvidence.contains name (fun e => e.isConstOf law) do
         Lean.throwError "generated selection omitted its actual source, row or finite-reader law"
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     unless axioms.size == 3 && axioms.all
         (fun a => [``propext, ``Classical.choice, ``Quot.sound].contains a) do
       Lean.throwError "generated selection has an unexpected complete axiom inventory"

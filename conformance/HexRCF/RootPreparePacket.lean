@@ -100,7 +100,7 @@ run_meta do
         publishWith quoted) config with
       | .ok result => pure result
       | .error error => throwError "retained original packet: {Hex.RealFormula.Reify.Error.toMessageData error}"
-    let axioms ← collectAxioms result.proof.getAppFn.constName!
+    let axioms ← collectAxioms result.proof.getAppFn.constName! (onUnresolved := .interactive)
     unless axioms.all (fun name => [``propext,``Classical.choice,``Quot.sound].contains name) do
       throwError "retained packet axiom closure changed: {axioms}"
     let kind ← inferType result.proof

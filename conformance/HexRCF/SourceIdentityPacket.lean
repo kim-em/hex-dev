@@ -105,7 +105,7 @@ run_meta do
     withExporting (isExporting := true) do
       addDecl (.thmDecl {
         name := `Hex.RCF.SourceIdentityPacket.selected,levelParams := [],type := target,value := proof})
-    let axioms ← collectAxioms `Hex.RCF.SourceIdentityPacket.selected
+    let axioms ← collectAxioms `Hex.RCF.SourceIdentityPacket.selected (onUnresolved := .interactive)
     unless axioms.all (fun name => [``propext,``Classical.choice,``Quot.sound].contains name) do
       throwError "quoted source selection has inadmissible dependencies"
     logInfo m!"quoted source selection; axioms={axioms}"

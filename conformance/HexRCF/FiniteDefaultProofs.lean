@@ -44,7 +44,7 @@ run_meta withoutExporting do
     presentations := presentations + (← Hex.RCF.FiniteEvidence.checkClasses root sources required (cache := classes))
   let mut bodies : Nat := 0
   for root in roots do
-    let axioms ← collectAxioms root
+    let axioms ← collectAxioms root (onUnresolved := .interactive)
     unless axioms.toList.mergeSort Name.quickLt ==
         [``propext, ``Classical.choice, ``Quot.sound].mergeSort Name.quickLt do
       throwError "unexpected default axioms: {root}: {axioms}"

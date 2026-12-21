@@ -390,7 +390,7 @@ run_meta do
     Lean.throwError "recognition discarded the cancelled original divisor"
   for name in #[``quoted, ``rightWitness, ``guardedWitness, ``betweenWitness,
       ``cancellationWitness, ``domainWitness, ``zeroAtomWitness, ``zeroWitness, ``leftWitness, ``ScalarPacket.fields] do
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     unless axioms.size == 3 && axioms.all
         (fun a => [``propext, ``Classical.choice, ``Quot.sound].contains a) do
       Lean.throwError "source quotation has an unexpected complete inventory"

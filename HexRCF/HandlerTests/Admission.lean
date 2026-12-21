@@ -20,7 +20,7 @@ private meta def reference (expression : Expr) : MetaM Bool := do
   let expression ← instantiateMVars expression
   if expression.hasExprMVar then return false
   for name in expression.getUsedConstants do
-    for axiomName in ← collectAxioms name do
+    for axiomName in ← collectAxioms name (onUnresolved := .interactive) do
       unless [``propext,``Classical.choice,``Quot.sound].contains axiomName do return false
   return true
 run_meta do

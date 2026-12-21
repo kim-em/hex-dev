@@ -39,7 +39,7 @@ run_meta do
   for name in #[``sound, ``domains] do
     let .thmInfo info ← getConstInfo name | throwError "expected actual public cell proof body"
     let _ ← Hex.RCF.checkProof name info.type info.value
-    let axioms ← collectAxioms name
+    let axioms ← collectAxioms name (onUnresolved := .interactive)
     unless axioms.all (fun a => #[``propext, ``Classical.choice, ``Quot.sound].contains a) do
       throwError "unexpected public cell proof axiom"
 end Hex.RCF.RealCoefficients.CellReplayTests.ModuleCheck

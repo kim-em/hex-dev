@@ -43,7 +43,7 @@ run_meta withoutExporting do
   for root in roots.push fourth do
     let required := if root == fourth then #[2] else #[8]
     presentations := presentations + (← Hex.RCF.FiniteEvidence.checkClasses root sources required (cache := classes))
-    let axioms ← collectAxioms root
+    let axioms ← collectAxioms root (onUnresolved := .interactive)
     unless axioms.toList.mergeSort Name.quickLt ==
         [``propext, ``Classical.choice, ``Quot.sound].mergeSort Name.quickLt do
       throwError "unexpected source axioms: {root}: {axioms}"

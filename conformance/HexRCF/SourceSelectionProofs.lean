@@ -32,7 +32,7 @@ run_meta withExporting (isExporting := false) do
       throwError "source selection omitted its checked selection or joint-reader law: {name}"
   let originalNames := (← (← getEnv).getLocalConstantInfos).map (·.name)
   for name in roots do
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     unless axioms.all
         (fun a => [``propext,``Classical.choice,``Quot.sound].contains a) do
       throwError "source selection has unexpected complete axioms: {name}: {axioms}"

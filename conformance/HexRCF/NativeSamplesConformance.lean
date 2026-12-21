@@ -188,7 +188,7 @@ theorem source_constants : (RepresentationSpecialize.prepare values constants).m
 run_meta do
   for name in #[``source_sizes, ``source_constants] do
     let _ ← Hex.RCF.checkProof name (← Lean.Meta.inferType (Lean.mkConst name)) (Lean.mkConst name)
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     unless axioms.size == 3 && axioms.all
         (fun a => [``propext, ``Classical.choice, ``Quot.sound].contains a) do
       Lean.throwError "source size word has an unexpected complete axiom inventory"
@@ -217,7 +217,7 @@ run_meta do
     unless ← Hex.RCF.ProofEvidence.contains name
         (fun e => e.isConstOf law) do
       Lean.throwError "sample regression lost the actual coefficient-conversion law"
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     unless axioms.size == 3 && axioms.all
         (fun a => [``propext, ``Classical.choice, ``Quot.sound].contains a) do
       Lean.throwError "sample regression has an unexpected complete axiom inventory"
@@ -333,7 +333,7 @@ run_meta do
     let _ ← Hex.RCF.checkProof name target proof
     unless ← Hex.RCF.ProofEvidence.contains name (fun e => e.isConstOf law) do
       Lean.throwError "nested sample lost its actual conversion or selected embedding law"
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     unless axioms.size == 3 && axioms.all
         (fun a => [``propext, ``Classical.choice, ``Quot.sound].contains a) do
       Lean.throwError "nested sample has an unexpected complete axiom inventory"
@@ -354,7 +354,7 @@ run_meta do
     for law in #[``NativeSamples.row_converted, ``CatalogSource.source] do
       unless ← Hex.RCF.ProofEvidence.contains name (fun e => e.isConstOf law) do
         Lean.throwError "nested word omitted conversion or selected-root source evidence"
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     unless axioms.size == 3 && axioms.all
         (fun a => [``propext, ``Classical.choice, ``Quot.sound].contains a) do
       Lean.throwError "nested word has an unexpected complete axiom inventory"
@@ -446,7 +446,7 @@ run_meta do
     for law in laws do
       unless ← Hex.RCF.ProofEvidence.contains name (fun e => e.isConstOf law) do
         Lean.throwError "point consumer omitted an actual premise or point API"
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     unless axioms.size == 3 && axioms.all
         (fun a => [``propext, ``Classical.choice, ``Quot.sound].contains a) do
       Lean.throwError "point consumer has an unexpected complete axiom inventory"

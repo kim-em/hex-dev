@@ -149,7 +149,7 @@ run_meta do
   for (name, law, computations) in #[(``degree_real, ``NativeSpecialize.true_real,
       #[``native_sizes, ``native_degrees, ``degree_truth]),
       (``leading_real, ``NativeSpecialize.row_real, #[``leading_size, ``parameter_sign])] do
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     unless axioms.size == 3 && axioms.all
         (fun a => #[``propext, ``Classical.choice, ``Quot.sound].contains a) do
       Lean.throwError "specialization regression has an unexpected complete axiom inventory: {axioms}"
