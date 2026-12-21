@@ -102,19 +102,41 @@ def eval (s : Array RAN) (p : Poly n) : RAN :=
       -- Group the rational part of each term before canonical arithmetic.
       p.termsList.foldl (fun acc (m, c) => acc + (c : RAN) * monoRAN s m) 0
 
-/-- Ticked twin of `monoRAN`, running `tick` before each canonical power and product. -/
+/-- Ticked twin of `monoRAN`, running `tick` before each canonical power and product, which
+tick inside through `RealAlgebraicNumber.natPowM` and `RealAlgebraicNumber.mulM`. -/
 def monoRANM {m : Type → Type} [Monad m] (tick : m PUnit) (s : Array RAN) (m' : Mono n) :
     m RAN :=
   (List.range n).foldlM (fun acc i => do
     let e := m'.toArray.getD i 0
     if e = 0 then return acc
     tick
-    let v := (s.getD i 0) ^ e
+    let v ← RealAlgebraicNumber.natPowM tick (s.getD i 0) e
     tick
-    return acc * v) 1
+    RealAlgebraicNumber.mulM tick acc v) 1
+
+/-- At `tick = pure ()` in `Id`, `monoRANM` is `monoRAN`. -/
+theorem monoRANM_id (s : Array RAN) (m' : Mono n) :
+    Id.run (monoRANM (pure ()) s m') = monoRAN s m' := by
+  simp only [monoRANM, monoRAN]
+  generalize (1 : RAN) = init
+  induction (List.range n) generalizing init with
+  | nil => rfl
+  | cons i is ih =>
+    simp only [List.foldlM_cons, List.foldl_cons]
+    split
+    · exact ih _
+    · have hp : RealAlgebraicNumber.natPowM (m := Id) (pure ()) (s.getD i 0)
+          (m'.toArray.getD i 0) = pure ((s.getD i 0) ^ m'.toArray.getD i 0) :=
+        RealAlgebraicNumber.natPowM_id _ _
+      have hm : RealAlgebraicNumber.mulM (m := Id) (pure ()) init
+          ((s.getD i 0) ^ m'.toArray.getD i 0) =
+          pure (init * (s.getD i 0) ^ m'.toArray.getD i 0) := RealAlgebraicNumber.mulM_id _ _
+      simp only [hp, hm, pure_bind]
+      exact ih _
 
 /-- Ticked twin of `eval`. Over several irrational coordinates it runs `tick` before each
-top-level canonical power, product and sum; a power is one canonical operation.
+top-level canonical power, product and sum, and each of these ticks inside through
+`RealAlgebraicNumber.natPowM`, `RealAlgebraicNumber.mulM` and `RealAlgebraicNumber.addM`.
 At a rational sample it builds the canonical number of the rational value, and with a single
 irrational coordinate it evaluates in `ℚ(γ)` and converts once, after one `tick`. Its value is
 `eval`'s. -/
@@ -127,9 +149,30 @@ def evalM {m : Type → Type} [Monad m] (tick : m PUnit) (s : Array RAN) (p : Po
     | _ => p.termsList.foldlM (fun acc (m', c) => do
         let v ← monoRANM tick s m'
         tick
-        let t := (c : RAN) * v
+        let t ← RealAlgebraicNumber.mulM tick (c : RAN) v
         tick
-        return acc + t) 0
+        RealAlgebraicNumber.addM tick acc t) 0
+
+/-- At `tick = pure ()` in `Id`, `evalM` is `eval`. -/
+theorem evalM_id (s : Array RAN) (p : Poly n) : Id.run (evalM (pure ()) s p) = eval s p := by
+  unfold evalM eval
+  split
+  · rfl
+  · split
+    · rfl
+    · generalize (0 : RAN) = init
+      induction p.termsList generalizing init with
+      | nil => rfl
+      | cons t ts ih =>
+        obtain ⟨m', c⟩ := t
+        have hv : monoRANM (m := Id) (pure ()) s m' = pure (monoRAN s m') := monoRANM_id s m'
+        have hm : RealAlgebraicNumber.mulM (m := Id) (pure ()) (c : RAN) (monoRAN s m') =
+            pure ((c : RAN) * monoRAN s m') := RealAlgebraicNumber.mulM_id _ _
+        have ha : RealAlgebraicNumber.addM (m := Id) (pure ()) init ((c : RAN) * monoRAN s m') =
+            pure (init + (c : RAN) * monoRAN s m') := RealAlgebraicNumber.addM_id _ _
+        simp only [List.foldlM_cons, List.foldl_cons]
+        simp only [hv, hm, ha, pure_bind]
+        exact ih _
 
 /-- The sign of a rational, valued in minus one, zero and one. -/
 def ratSign (q : Rat) : Int := if 0 < q then 1 else if q < 0 then -1 else 0
@@ -157,34 +200,6 @@ def signM {m : Type → Type} [Monad m] (tick : m PUnit) (s : Array RAN) (p : Po
       let v ← evalM tick s p
       tick
       return v.sign
-
-theorem monoRANM_id (s : Array RAN) (m' : Mono n) :
-    Id.run (monoRANM (pure ()) s m') = monoRAN s m' := by
-  unfold monoRANM monoRAN
-  rw [List.idRun_foldlM]
-  rfl
-
-theorem evalM_id (s : Array RAN) (p : Poly n) : Id.run (evalM (pure ()) s p) = eval s p := by
-  unfold evalM eval
-  generalize toRats? s = o
-  rcases o with _ | q
-  · have h : Id.run (p.termsList.foldlM (fun acc (m', c) => do
-          let v ← monoRANM (pure ()) s m'
-          pure ()
-          let t := (c : RAN) * v
-          pure ()
-          return acc + t) 0) =
-        p.termsList.foldl (fun acc (m, c) => acc + (c : RAN) * monoRAN s m) 0 := by
-      rw [List.idRun_foldlM]
-      refine congrArg (fun f => List.foldl f 0 p.termsList) (funext fun acc => funext fun mc => ?_)
-      obtain ⟨m', c⟩ := mc
-      simp only [Id.run_bind, Id.run_pure, monoRANM_id]
-    generalize irrational s = l
-    rcases l with _ | ⟨i, _ | ⟨j, l⟩⟩
-    · simp only; exact h
-    · simp only [Id.run_bind, Id.run_pure]
-    · simp only; exact h
-  · simp only [Id.run_pure]
 
 theorem signM_id (s : Array RAN) (p : Poly n) : Id.run (signM (pure ()) s p) = sign s p := by
   unfold signM sign

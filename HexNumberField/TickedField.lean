@@ -6,6 +6,7 @@ Authors: Kim Morrison
 module
 
 public import HexNumberField.CommonField
+public import HexNumberField.TickedLazy
 
 public section
 
@@ -17,10 +18,11 @@ returns its result together with a proof that it is the pure `foo`, so it holds 
 The public `fooM` forgets the proof, and `fooM_id` states that at `Id` with the trivial tick
 it is `foo`. A tactic passes `Core.checkSystem` as `tick`.
 
-Canonical multiplication and addition tick at every Euclidean step of the rational gcd in the
-square-free core of the eliminant (`ZPoly.squareFreeCoreTicked`). Each of the following runs
-as one step between ticks: the eliminant, the exact quotient that finishes the square-free
-core, root isolation with factorization, one fixed-field conversion
+`AlgebraicRoot.exactMulTicked` (for nonzero operands) and `AlgebraicRoot.exactAddTicked`
+compute the eliminant whole before a tick, then run through
+`AlgebraicRoot.exactEliminantM?`, which ticks through the operand refinement, root
+isolation and exactification. Each of the following runs as one step between ticks: the
+eliminant's square-free core, one fixed-field conversion
 `PolyQuot.toAlgebraicNumber?`, one trace-pairing solve, one composition or division in a
 fixed field, and one Horner embedding of a coordinate.
 -/
@@ -122,116 +124,37 @@ step `f b k` as `step b k`. -/
 
 namespace AlgebraicRoot
 
-/-- `withEliminant?` given the square-free core `p` of the eliminant, so that a caller
-can compute the core separately. -/
-@[expose]
-def withCore? {α : Type} (raw p : ZPoly) (hp : p = ZPoly.squareFreeCore raw)
-    (ballAt : Int → Option DyadicComplexBall)
-    (finish : (a : AlgebraicRoot) →
-      (isolations : Array (DyadicRootIsolation a.p)) →
-      (refined : Array (RefinedIsolation a.p)) →
-      ZPoly.isolateComplexRoots? a.p a.squarefree (separationDepth a.p : Int) =
-        some isolations →
-      isolations.mapM DyadicRootIsolation.toRefined? = some refined → Option α)
-    (localFinish : AlgebraicRoot → Option α) :
-    Option α := do
-  if hprim : ZPoly.content p = 1 then
-    if hpos : 0 < p.leadingCoeff then
-      if hdegree : 0 < p.natDegree then
-        have hsimple : HasOnlySimpleRoots p := by
-          subst hp; exact ZPoly.squareFreeCore_simple raw hdegree
-        do
-          let ball ← ballAt (separationDepth p : Int)
-          match isolateAt? p ball (separationDepth p : Int) with
-          | some matching =>
-              localFinish
-                { p, prim := hprim, pos_lc := hpos, pos_degree := hdegree,
-                  squarefree := hsimple, x := SimpleRoot.mk matching,
-                  rep := matching, rep_mk := rfl }
-          | none =>
-              match hisolate : ZPoly.isolateComplexRoots? p hsimple (separationDepth p : Int) with
-              | none => none
-              | some isolations =>
-                match hrefine : isolations.mapM DyadicRootIsolation.toRefined? with
-                | none => none
-                | some refined =>
-                  match refined.toList.filter fun r => r.1.square.meetsBall ball with
-                  | [matching] =>
-                      let a : AlgebraicRoot :=
-                        { p, prim := hprim, pos_lc := hpos, pos_degree := hdegree,
-                          squarefree := hsimple, x := SimpleRoot.mk matching,
-                          rep := matching, rep_mk := rfl }
-                      finish a isolations refined hisolate hrefine
-                  | _ => none
-      else none
-    else none
-  else none
-
-theorem withEliminant?_eq_withCore? {α : Type} (raw : ZPoly)
-    (ballAt : Int → Option DyadicComplexBall)
-    (finish : (a : AlgebraicRoot) →
-      (isolations : Array (DyadicRootIsolation a.p)) →
-      (refined : Array (RefinedIsolation a.p)) →
-      ZPoly.isolateComplexRoots? a.p a.squarefree (separationDepth a.p : Int) =
-        some isolations →
-      isolations.mapM DyadicRootIsolation.toRefined? = some refined → Option α)
-    (localFinish : AlgebraicRoot → Option α) :
-    withEliminant? raw ballAt finish localFinish =
-      withCore? raw (ZPoly.squareFreeCore raw) rfl ballAt finish localFinish :=
-  rfl
-
-/-- `withEliminant?`, computing the square-free core by `ZPoly.squareFreeCoreTicked` and
-running `tick` once more before isolation. -/
-@[expose]
-def withEliminantTicked {α : Type} (tick : m Unit) (raw : ZPoly)
-    (ballAt : Int → Option DyadicComplexBall)
-    (finish : (a : AlgebraicRoot) →
-      (isolations : Array (DyadicRootIsolation a.p)) →
-      (refined : Array (RefinedIsolation a.p)) →
-      ZPoly.isolateComplexRoots? a.p a.squarefree (separationDepth a.p : Int) =
-        some isolations →
-      isolations.mapM DyadicRootIsolation.toRefined? = some refined → Option α)
-    (localFinish : AlgebraicRoot → Option α) :
-    m {r // r = withEliminant? raw ballAt finish localFinish} := do
-  let core ← ZPoly.squareFreeCoreTicked tick raw
-  match ← DensePoly.tickThen tick core with
-  | ⟨⟨p, hp⟩, _⟩ =>
-    pure ⟨withCore? raw p hp ballAt finish localFinish, by
-      rw [withEliminant?_eq_withCore?]; subst hp; rfl⟩
-
-/-- `exactEliminant?` by `withEliminantTicked`. -/
-@[expose]
-def exactEliminantTicked (tick : m Unit) (raw : ZPoly)
-    (ballAt : Int → Option DyadicComplexBall) :
-    m {r // r = exactEliminant? raw ballAt} :=
-  withEliminantTicked tick raw ballAt _ _
-
-/-- `exactMul?` by `exactEliminantTicked`. -/
+/-- `exactMul?` by `exactEliminantM?`. The multiplication eliminant runs whole before a tick;
+the ball refinement, the square-free core, the root isolation and the exactification tick as in
+`AlgebraicNumber.mulM`. -/
 @[expose]
 def exactMulTicked (tick : m Unit) (a b : AlgebraicRoot) :
     m {r // r = a.exactMul? b} :=
   if h : (a.isZero || b.isZero) = true then
     pure ⟨a.exactMul? b, rfl⟩
   else do
-    let r ← exactEliminantTicked tick (ZPoly.mulEliminant a.p b.p).removeX (mulBall? a b)
-    pure ⟨r.1, by rw [r.2]; simp [exactMul?, h]⟩
+    let ⟨raw, hraw⟩ ← DensePoly.tickThen tick (ZPoly.mulEliminant a.p b.p).removeX
+    let r ← exactEliminantM? tick raw (mulBallM? tick a b)
+    pure ⟨r.1, by rw [r.2, hraw]; simp [exactMul?, h]⟩
 
-/-- `exactAdd?` by `exactEliminantTicked`. -/
+/-- `exactAdd?` by `exactEliminantM?`, as `exactMulTicked`. -/
 @[expose]
 def exactAddTicked (tick : m Unit) (a b : AlgebraicRoot) :
-    m {r // r = a.exactAdd? b} :=
-  exactEliminantTicked tick (ZPoly.addEliminant a.p b.p) (addBall? a b)
+    m {r // r = a.exactAdd? b} := do
+  let ⟨raw, hraw⟩ ← DensePoly.tickThen tick (ZPoly.addEliminant a.p b.p)
+  let r ← exactEliminantM? tick raw (addBallM? tick a b)
+  pure ⟨r.1, by rw [r.2, hraw]; rfl⟩
 
 end AlgebraicRoot
 
 namespace AlgebraicPoly.Common
 
-/-- `mul? a b`, ticking through the square-free core of its eliminant. -/
+/-- `mul? a b` through `AlgebraicRoot.exactMulTicked`. -/
 @[expose]
 def mulTicked (tick : m Unit) (a b : AlgebraicNumber) : m {r // r = mul? a b} :=
   AlgebraicRoot.exactMulTicked tick a.toRoot b.toRoot
 
-/-- `add? a b`, ticking through the square-free core of its eliminant. -/
+/-- `add? a b` through `AlgebraicRoot.exactAddTicked`. -/
 @[expose]
 def addTicked (tick : m Unit) (a b : AlgebraicNumber) : m {r // r = add? a b} :=
   AlgebraicRoot.exactAddTicked tick a.toRoot b.toRoot
