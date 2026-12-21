@@ -14,8 +14,9 @@ companion assignment is [#10377](https://github.com/kim-em/hex-dev/issues/10377)
 implementation and Phase-4 attestation are merged in
 [#10861](https://github.com/kim-em/hex-dev/pull/10861). The
 [proof acceptance](../../reports/sign-det-proof-acceptance.md) records complete
-proofs and passing conformance. This computational library remains at Phase 5;
-the companion’s independent
+proofs and passing conformance. The
+[computational acceptance](../../reports/sign-det-declaration-review/core-acceptance.md)
+completes this library’s Phases 6–7; the companion’s independent
 [proof/API and manual acceptance](../../reports/sign-det-declaration-review/theory-acceptance.md)
 completes the companion’s Phases 6–7. Publication eligibility remains separate.
 

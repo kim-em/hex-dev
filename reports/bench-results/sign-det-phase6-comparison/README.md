@@ -1,13 +1,198 @@
 # SignDet computational comparison
 
-The complete primary Phase-6 comparison reports **two regressions**. Its matched
-resolution campaign completed all 31 workloads and four balanced blocks; the
-native checker passes 29 workloads and flags direct joint checking at size 127
-and reduced joint production at size 255. The earlier stopped below-floor
-attempt remains retained. The independent interacting campaign passed both
-comparisons. These results do not establish core Phase-6 acceptance.
+The current Phase-6 comparison runs main commit
+`5b4e41d98b41b5d6e3fc704810be665598c07bc7` against
+`61153ea57efbef51a909cead7d0cd4e6be679541` and completes all 31 primary and
+both interacting workloads. All five joint workloads pass, including the two
+parameters flagged by the earlier campaign. The guard flags four phase
+microbenchmarks and one maximal-matrix parameter. Paired bisection attributes
+`runMatrices` to the toolchain bump; `runQueries` is a reproduced direct
+regression that the pairs do not localize; the other flags are inconclusive or
+below the threshold on rerun. The earlier campaign is retained below unchanged.
 
-## Inputs and scope
+## Current comparison
+
+[`main-5b4e41d-v1`](main-5b4e41d-v1/) retains every export, raw stream, guard
+report and run context, with a [primary](main-5b4e41d-v1/primary/manifest.json),
+[interacting](main-5b4e41d-v1/interacting/manifest.json) and
+[bisection](main-5b4e41d-v1/bisect/manifest.json) manifest, and the
+[collector and launch scripts](main-5b4e41d-v1/tools/).
+
+### Baseline and binaries
+
+No benchmark baseline is tagged. `61153ea57` is the most recent committed
+baseline on main, the case [Phase 6](../../../PLAN/Phase6.md#exit-criteria)
+provides for before any release is tagged. It is the earlier campaign's
+primary baseline. That campaign's interacting baseline `bfa40a88c` is not on
+main's history, so both profiles here use `61153ea57`.
+
+The baseline was built from `61153ea57` plus one build fix: the
+`#define _GNU_SOURCE` that [#11061](https://github.com/kim-em/hex-dev/pull/11061)
+added to `HexLLL/ffi/lean_hexlll_provider.c`, without which that commit does not
+compile on the current host (`RTLD_DEFAULT` undeclared). No other source
+differs. The candidate binaries were rebuilt from a clean checkout of
+`5b4e41d98` and are byte-identical to the measured ones.
+
+| Binary | SHA-256 |
+| --- | --- |
+| Baseline `hexsigndet_bench` | `3ca7641c6d0a921bcbf675c5923df5bec1b5fed3410a0e724c08e6c362c7add9` |
+| Baseline `hexsigndet_interacting_bench` | `c0d6fc06dfe4cc65650ed41a76ee9b600403b75917c955421b2203ea0db0231b` |
+| Candidate `hexsigndet_bench` | `604b7f7df5f57a88f9542f37dcbf6c271ac1aec8c0bca0b4e96acb93bd8d5070` |
+| Candidate `hexsigndet_interacting_bench` | `ace95ac5ebd3bfa333fd8ff9fa536b51c3f9068207cbde8319d8f0539caaacc2` |
+| Guard `hexsturm_compare_exports` | `1219d2be0c06d3729e657a980c6e4ff1256f228ecbbe5dc145075e733668e5e7` |
+
+The guard is built at `5b4e41d98` from
+`bench/HexSturm/CompareExports.lean`, byte-identical to the earlier campaign's
+comparator source. The LeanBench pin moved from `8a37daf10` to `6bec307b3`
+between the arms; the only change is the `LEAN_BENCH_HOST` hostname override,
+so statistics and comparison are unchanged. The baseline predates the override
+and records the host name; the archive replaces every recorded host name with
+`shared-host`, and the manifests bind the redacted bytes.
+
+From `5b4e41d98` to main `04d851bef`, the benchmark import cone changes only
+docstrings in `HexRank/{Cert,Produce,Reduce,ReduceImpl}.lean` and the umbrella's
+removal of the two deleted `Dependencies` modules. Those changes do not warrant
+new measurements.
+
+### Protocol
+
+Each job runs on one automatically leased CPU (180, 183, 184, 186 and 187). Four
+trial-major blocks alternate baseline-first and candidate-first order per
+workload. Parameterized workloads use one outer trial per export; the four
+floor-filtered workloads (`Height.runReduce`, `Height.runCheck`,
+`runSmallReduced`, `runSmallFull`) use the matched 2.25-second inner-work
+target in both arms. Both arms pass `verify` first. The pinned guard compares
+the four exports per arm under the unchanged ten-percent rule. The five jobs
+started together on December 16 at 09:01 UTC; the last ended at 18:37 UTC.
+Every completed observation is retained.
+
+### Joint workloads
+
+| Workload | Parameter | Baseline s/call | Candidate s/call | Change | Guard |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `Joint.runComparison` | 127 | 386.216 | 400.497 | +3.70% | Pass |
+| `Joint.runComparison` | 255 | 2,978.369 | 3,038.164 | +2.01% | Pass |
+| `Joint.runDirect` | 127 | 200.509 | 201.107 | +0.30% | Pass |
+| `Joint.runDirect` | 255 | 1,611.481 | 1,648.982 | +2.33% | Pass |
+| `Joint.runCheckReduced` | 127 | 81.227 | 85.830 | +5.67% | Pass |
+| `Joint.runCheckReduced` | 255 | 629.612 | 666.036 | +5.79% | Pass |
+| `Joint.runReduced` | 127 | 173.874 | 182.057 | +4.71% | Pass |
+| `Joint.runReduced` | 255 | 1,377.325 | 1,438.112 | +4.41% | Pass |
+| `Joint.runCheckDirect` | 127 | 92.415 | 95.104 | +2.91% | Pass |
+| `Joint.runCheckDirect` | 255 | 737.755 | 751.132 | +1.81% | Pass |
+
+Smaller parameters (15, 31, 63) pass in every joint workload, as does
+`Joint.runCompletion`. The earlier campaign's two flags, direct checking at 127
+and reduced production at 255, are +2.91% and +4.41%. No block shows the
+two-fold outliers recorded there.
+
+### Other workloads
+
+The interacting workloads pass: `depthOne` −13.00% and `depthTwo` +4.05%. The
+six fixed maximal and shared-root workloads pass, between −4.94% and −1.13%.
+`runProduce`, `runDirect`, `runTree`, `runGraph`, `runProducts`, both small
+solver workloads, `NestedSigns.runSign` and the four `NestedTables` workloads
+pass at every parameter.
+
+The guard flags these parameters:
+
+| Workload | Flagged parameters (change) |
+| --- | --- |
+| `runMatrices` | 64 (+22.8%), 128 (+24.0%), 256 (+19.2%), 512 (+21.1%), 1024 (+17.5%) |
+| `runQueries` | 64 (+34.5%), 256 (+16.4%), 512 (+11.8%), 1024 (+14.8%), 2048 (+12.9%) |
+| `runSolvers` | 64 (+14.6%), 512 (+10.5%) |
+| `runSigns` | 64 (+10.4%), 128 (+10.2%) |
+| `Height.runReduce` | 8192 (+34.3%), 32768 (+13.6%) |
+| `Height.runCheck` | 8192 (+12.8%), 16384 (+12.8%), 32768 (+11.1%) |
+| `MaximalMatrix.runTensorCheck` | 243 (+13.2%) |
+
+## Bisection
+
+Four chained pairs cover baseline to candidate, each built at an exact commit
+and measured like the primary run on its own leased CPU, with the flagged
+workloads:
+
+| Pair | Arms | Step |
+| --- | --- | --- |
+| 1 | `61153ea57` → `46a8c4e34` | Source changes on v4.35.0-rc3 |
+| 2 | `46a8c4e34` → `d4aeb8684` | v4.35.0 and v4.36.0 bumps with source changes |
+| 3 | `d4aeb8684` → `e7109d516` | The single commit [#11104](https://github.com/kim-em/hex-dev/pull/11104), v4.36.0 to v4.37.0-rc2 |
+| 4 | `e7109d516` → `5b4e41d98` | Source changes on v4.37.0-rc2 |
+
+One unchanged rerun of the five inconclusive workloads repeated all four pairs
+and added the direct baseline–candidate pair (`rerun-0`). No further runs were
+made. Percentages below are per parameter in ascending order.
+
+**`runMatrices`: attributed to #11104.** Pairs 1, 2 and 4 pass (all within
++8.6%). Pair 3 flags every parameter: +22.2, +26.2, +21.3, +20.1, +16.6,
++12.2%. The product of the four pairs, +14.6, +24.8, +18.7, +20.6, +13.1,
++19.1%, agrees with the direct run. `runMatrices` times `momentMatrix`
+(`HexSignDet/Matrix.lean`) and its hash. In #11104 the only changes to
+`HexSignDet` or `HexMatrix` are one proof rewrite and axiom-list
+`#guard_msgs`; no executable code on this path changes. The change is accepted
+as toolchain-attributable. The end-to-end workloads above do not show it.
+
+**`runQueries`: reproduced, not localized.** The direct comparison flags it in
+both rounds: +34.5, −4.3, +16.4, +11.8, +14.8, +12.9%, then +23.2, +12.6,
++24.2, +11.7, +9.8, −1.0%. Pair 1 passes in both rounds (within ±1.9% on
+rerun). Pairs 2–4 show isolated 12–27% flags that do not recur at the same
+parameters, with −9 to −21% elsewhere, and their products (+9.4, +25.4,
+−21.5, −17.7, −10.3, +9.8%; then −4.7, +28.5, +57.7, −25.6, −9.6, −9.9%) do
+not reproduce the direct result. After `46a8c4e34`, the only changes in its
+import cone are the new, uncalled `HexPoly/Tick.lean`, the replacement of
+`HexBasic`'s `Vector.modify` by core's (used only by `HexMatrix`), docstrings,
+`#guard_msgs` and proofs. The executable source of `Sturm.certifyPrepared`
+and its callees is unchanged in this repository, so the offset cannot be
+attributed to source here.
+
+**`runSigns`: reproducible below the threshold.** Pair 4 gives +9.2, +9.1,
++6.1, +3.7, +4.5, +2.2%, then +8.4, +9.5, +7.2, +3.7, +3.9, +2.6%; pairs 1–3
+are flat apart from single values at 2048. The direct rerun passes at +3.7 to
++9.5%. Pair 4's only import-cone change is the uncalled `HexPoly.Tick`.
+
+**`runSolvers` and `Height`: inconclusive.** The `runSolvers` flags move
+between parameters and pairs (2048 in pairs 2 and 3; 64 in rerun pair 2; 1024
+in the direct rerun). Every `Height` flag in both rounds falls between 8192 and
+32768 and changes sign between pairs. For example, `runCheck` at 8192 is
++34.5/+31.6% in pair 2 but −24.7/−11.8% in pair 3. From 65536 upward every pair
+and the direct run agree within 8%, mostly within 2%.
+
+**`MaximalMatrix.runTensorCheck`.** The flag at 243 is not reproduced: every
+pair is within +4.7% and the product is −0.2%.
+
+### Archive checks
+
+Each manifest binds the compressed and the redacted original bytes. From the
+repository root:
+
+```sh
+python3 - <<'PY'
+from pathlib import Path
+import gzip, hashlib, json
+root = Path('reports/bench-results/sign-det-phase6-comparison/main-5b4e41d-v1')
+for part in ('primary', 'interacting', 'bisect'):
+    manifest = json.loads((root / part / 'manifest.json').read_text())
+    for item in manifest['files']:
+        encoded = (root / part / item['path']).read_bytes()
+        assert hashlib.sha256(encoded).hexdigest() == item['gzip_sha256']
+        raw = gzip.decompress(encoded)
+        assert len(raw) == item['raw_bytes']
+        assert hashlib.sha256(raw).hexdigest() == item['raw_sha256']
+    print(part, len(manifest['files']), 'bindings pass')
+PY
+```
+
+Each guard verdict is `guard-<i>.json.gz` beside its exports. Decompressed,
+`tools/bis_summary.py DIR...` prints the per-parameter changes and the chained
+product over the given pair directories.
+
+## Earlier campaign
+
+The campaign below compared candidate `560daa57dc04d54e59faaaf60327733194bfbc92`
+and reported two regressions, direct joint checking at 127 and reduced joint
+production at 255. Its records are unchanged.
+
+### Inputs and scope
 
 The candidate is `560daa57dc04d54e59faaaf60327733194bfbc92`, retained by
 `audit/issue-10575-sign-det-integrated-candidate-v1`. It combines the reviewed
@@ -47,7 +232,7 @@ pass before timing. Separate source
 preflights also passed; their output directories remain local and are not part
 of this archive.
 
-## Primary stopped attempt
+### Primary stopped attempt
 
 [`initial-capture`](initial-capture/manifest.json) retains the entire output
 directory, including the decision, source inventories, native verification,
@@ -91,7 +276,7 @@ Its [proposal](resolution-proposal.json) binds this original failure and both
 exports. The completed campaign below uses that separate resolution reservation;
 it is not an unchanged retry of the stopped attempt.
 
-## Complete primary resolution result
+### Complete primary resolution result
 
 [`resolution-complete-v1`](resolution-complete-v1/manifest.json) retains all
 849 capture files and the consumed resolution reservation, with compressed and
@@ -163,7 +348,7 @@ host activity. A source cause has not been established. Both findings remain
 open for investigation. No unchanged retry or phase promotion follows from
 this result.
 
-## Interacting result
+### Interacting result
 
 [`interacting-complete-v1`](interacting-complete-v1/manifest.json) retains all
 16 parent exports and raw streams, both native checker reports and terminal
@@ -181,7 +366,7 @@ median has four observations per arm. Both reports contain zero regressions. The
 final source, tool, helper, executable and checker integrity checks pass.
 These are observations on this host, without a general speedup claim.
 
-## Archive checks
+### Archive checks (earlier campaign)
 
 Each manifest binds both compressed and original bytes. From the repository root:
 
