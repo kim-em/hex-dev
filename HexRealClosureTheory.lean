@@ -163,6 +163,7 @@ public import HexRealClosureTheory.Element
 public import HexRealClosureTheory.QAdjoin
 public import HexRealClosureTheory.NumberField
 public import HexRealClosureTheory.NumberFieldTower
+public import HexRealClosureTheory.NumberFieldRoundTrip
 public import HexRealClosureTheory.Polynomial
 public import HexRealClosureTheory.Yun
 public import HexRealClosureTheory.YunInvariant

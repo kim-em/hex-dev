@@ -1861,6 +1861,9 @@ including `all`, increasing order and exact multiplicities, by
 It covers coefficients in the rational-base algebraic fragment, not only
 integer polynomials. Prove conversion round trips and arithmetic agreement;
 both the delegated backend and generic backend obey these statements.
+`NumberField.present_roundtrip` is the round trip for a generator: every real
+algebraic number has a native presentation whose root `Trivial.Map.rational`
+converts back to that number, and whose real model gives its real value.
 Do not copy the zero-polynomial empty-array convention of a convenience API.
 
 The `repr_roundtrip` theorems (`Tower.Root`, `RootSet`, `PackedElement`,
