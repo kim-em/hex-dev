@@ -47,8 +47,8 @@ display operations.
   `norm_num`; every returned proof is accepted by the kernel;
 * `closedNormNum` returns no proof for a condition containing a metavariable,
   which it leaves unassigned, or a source value variable, even when the
-  condition is definitionally `1 ≠ 0`, or for one that `norm_num` does not
-  prove.
+  condition is definitionally `1 ≠ 0` or the variable's type is a class but it
+  is not a local instance, or for one that `norm_num` does not prove.
 
 **Covered edge cases:**
 
@@ -264,6 +264,22 @@ run_elab do
     let p ← mkAppM ``Ne #[mkApp (.lam `y rat one .default) x, zero]
     if (← HexReflectTheory.closedNormNum p).isSome then
       throwError "unexpected proof with a value variable"
+  -- A value of class type that is not a local instance is a source value, and
+  -- the same variable registered as a local instance is an instance parameter.
+  let inh := mkApp (Lean.mkConst ``Inhabited [1]) (Lean.mkConst ``Nat)
+  withLocalDeclD `x inh fun x => do
+    let p ← mkAppM ``Ne #[mkApp (.lam `y inh one .default) x, zero]
+    withTheReader Meta.Context
+        (fun ctx => { ctx with localInstances := ctx.localInstances.filter (·.fvar != x) })
+      do
+        if (← HexReflectTheory.closedNormNum p).isSome then
+          throwError "unexpected proof with an unregistered class-typed value"
+    unless (← getLocalInstances).any (·.fvar == x) do
+      throwError "the test value is not a local instance"
+    let some proof ← HexReflectTheory.closedNormNum p
+      | throwError "no proof with a registered instance parameter"
+    unless ← isDefEq (← inferType proof) p do throwError "proof has the wrong type"
+    kernelCheck #[x] proof
   checkClosed (← `(fun (x : ℚ) => x + 0 = x)) false
   -- A value variable in scope but absent from the condition does not matter.
   checkClosed (← `(fun (_ : ℚ) => (3 : ℚ) ≠ 0)) true

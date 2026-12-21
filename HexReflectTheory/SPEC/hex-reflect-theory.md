@@ -210,8 +210,9 @@ source syntax over the original atoms with a fixed base rewrite set, extended
 by caller-supplied definitions to unfold, showing residue coefficients by
 their signed representatives (`residue_signed`). It uses no local hypothesis
 and changes no denominator. `closedNormNum` attempts a condition that mentions
-no source value variable and no metavariable; type and instance parameters do
-not make a condition symbolic. It tries `one_ne_zero` for `1 ≠ 0` and
+no source value variable and no metavariable; type parameters and instance
+parameters, the registered local instances, do not make a condition symbolic.
+A value of class type that is not a local instance is a source value. It tries `one_ne_zero` for `1 ≠ 0` and
 otherwise `norm_num`, equalities included, and returns no proof when the
 condition is not closed or `norm_num` does not prove it.
 
@@ -258,7 +259,8 @@ denotation folded. It checks that `closedNormNum` proves closed numeral
 conditions, equalities included, with type and instance parameters, uses
 `one_ne_zero` exactly for `1 ≠ 0` when `NeZero (1 : F)` is available, and returns no proof for a metavariable
 (left unassigned), a source value variable (even in a condition definitionally
-equal to `1 ≠ 0`), a false condition, or `2 ≠ 0` in an abstract field without
+equal to `1 ≠ 0`, and also when its type is a class but it is not a local
+instance), a false condition, or `2 ≠ 0` in an abstract field without
 `CharZero`. The module is listed in the `HexConformance` globs, so CI's
 conformance step elaborates it.
 

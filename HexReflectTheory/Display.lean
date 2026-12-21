@@ -126,10 +126,12 @@ def displayPolynomial (d : Expr) (extraUnfold : Array Name := #[]) : MetaM Simp.
 def closedNormNum (p : Expr) : MetaM (Option Expr) := do
   if p.hasMVar then return none
   -- Type and instance parameters do not make a numeral condition symbolic.
-  -- A source value variable still keeps the default normalizer out.
+  -- A source value variable still keeps the default normalizer out, even one
+  -- of class type: an instance parameter is a registered local instance.
+  let insts ← getLocalInstances
   for fvar in (collectFVars {} p).fvarIds do
     let type ← inferType (mkFVar fvar)
-    unless (← whnf type).isSort || (← isClass? type).isSome do return none
+    unless (← whnf type).isSort || insts.any (·.fvar == mkFVar fvar) do return none
   -- `norm_num`'s simplification step knows this even without CharZero.
   -- Only the `1 ≠ 0` shortcut is specific to `Ne`; every other closed condition,
   -- equalities included, falls through to `norm_num`.
