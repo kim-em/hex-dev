@@ -93,12 +93,26 @@ static void frame_case(uint64_t p,unsigned w) {
             require(f.nowned-owned<=opened && f.nowned-owned<=2,"dropped allocations return");
             continue;
         }
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__==__ORDER_LITTLE_ENDIAN__
+        uint8_t *at=f.at;size_t owned=f.nowned;
+#endif
         struct sig_row x;
         require(sig_take(&f,rows,values,r,&x),"take");
         require(x.n==lean_sarray_size(lean_array_get_core(rows,r))/4,"length");
         uint64_t s=kind==2?1:1+below(p-1);
         require(sig_keep(&f,&x,s),"keep");
         require(!x.oc && !x.ov,"kept copies move to the frame");
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__==__ORDER_LITTLE_ENDIAN__
+        /* An unscaled pivot of 2-byte values reads them in place and returns
+           its widened copy to the frame. */
+        const struct sig_pivot *pv=&f.piv[f.npiv-1];
+        if(w==2 && s==1) {
+            require(pv->vw==2 && pv->val==(const void *)lean_sarray_cptr(lean_array_get_core(values,r)),
+                    "unscaled 2-byte pivot in place");
+            require(f.at==at || (f.nowned==owned+1 && f.at==(uint8_t *)f.owned[owned]),
+                    "widened copy returns");
+        } else require(pv->vw==4,"u32 pivot");
+#endif
         inv[kept]=s;source[kept++]=r;
     }
     require(f.npiv==kept,"pivot count");
@@ -108,7 +122,8 @@ static void frame_case(uint64_t p,unsigned w) {
         require(f.piv[k].n==n,"pivot length");
         for(size_t i=0;i<n;++i) {
             require(f.piv[k].col[i]==get(lean_sarray_cptr(cs)+4*i,4),"pivot column");
-            require(f.piv[k].val[i]==get(lean_sarray_cptr(vs)+(size_t)w*i,w)*inv[k]%p,"pivot value");
+            uint64_t v=f.piv[k].vw==2?((const uint16_t *)f.piv[k].val)[i]:((const sig_u32 *)f.piv[k].val)[i];
+            require(v==get(lean_sarray_cptr(vs)+(size_t)w*i,w)*inv[k]%p,"pivot value");
         }
     }
     for(size_t k=0;k<views;++k) {

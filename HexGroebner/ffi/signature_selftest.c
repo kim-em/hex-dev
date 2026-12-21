@@ -39,6 +39,7 @@ static void reduce_dense(uint64_t p,uint32_t columns,uint64_t *d,const uint32_t 
     }
 }
 
+static unsigned long u16_pivots;
 static void band_case(uint64_t p,uint32_t columns,unsigned npivots,unsigned nb,unsigned density) {
     struct sig_frame f;memset(&f,0,sizeof f);
     f.p=p;f.big=(UINT64_C(1)<<63)/p*p;f.columns=columns;f.w=p<=256?1:p<=65536?2:4;
@@ -51,7 +52,13 @@ static void band_case(uint64_t p,uint32_t columns,unsigned npivots,unsigned nb,u
         uint32_t *c=malloc(4*columns),*v=malloc(4*columns);
         uint32_t n=random_row(p,columns,lead,density,c,v);
         v[0]=1;
-        require(sig_own(&f,c) && sig_own(&f,v) && sig_push(&f,c,v,n),"allocation");
+        if(f.w==2 && (i&1)) {
+            /* u16 values, as a kept pivot of 2-byte coefficients reads them in place. */
+            uint16_t *h=malloc(2*(n?n:1));
+            for(uint32_t j=0;j<n;++j) h[j]=(uint16_t)v[j];
+            require(sig_own(&f,c) && sig_own(&f,v) && sig_own(&f,h) && sig_pushw(&f,c,h,n,2),"allocation");
+            ++u16_pivots;
+        } else require(sig_own(&f,c) && sig_own(&f,v) && sig_push(&f,c,v,n),"allocation");
         pc[made]=c;pv[made]=v;pn[made]=n;++made;
         f.slot[lead]=made;
     }
@@ -386,7 +393,13 @@ static void group_case(uint64_t p,uint32_t columns,unsigned npivots,unsigned nb,
         uint32_t *c=malloc(4*columns),*v=malloc(4*columns);
         uint32_t n=random_row(p,columns,lead,density,c,v);
         v[0]=1;
-        require(sig_own(&f,c) && sig_own(&f,v) && sig_push(&f,c,v,n),"allocation");
+        if(f.w==2 && (i&1)) {
+            /* u16 values, as a kept pivot of 2-byte coefficients reads them in place. */
+            uint16_t *h=malloc(2*(n?n:1));
+            for(uint32_t j=0;j<n;++j) h[j]=(uint16_t)v[j];
+            require(sig_own(&f,c) && sig_own(&f,v) && sig_own(&f,h) && sig_pushw(&f,c,h,n,2),"allocation");
+            ++u16_pivots;
+        } else require(sig_own(&f,c) && sig_own(&f,v) && sig_push(&f,c,v,n),"allocation");
         pc[made]=c;pv[made]=v;pn[made]=n;++made;
         f.slot[lead]=made;
     }
@@ -469,7 +482,7 @@ static void group_case(uint64_t p,uint32_t columns,unsigned npivots,unsigned nb,
                 uint32_t *c=malloc(4*bn[b]),*v=malloc(4*bn[b]);
                 for(uint32_t i=0;i<bn[b];++i) {
                     c[i]=bc[b][i];v[i]=(uint32_t)(bv[b][i]*inv%p);
-                    require(ip[0][b].col[i]==c[i] && ip[0][b].val[i]==v[i],"installed pivot");
+                    require(ip[0][b].col[i]==c[i] && ((const uint32_t *)ip[0][b].val)[i]==v[i],"installed pivot");
                 }
                 require(sig_own(&f,c) && sig_own(&f,v),"allocation");
                 pc[made]=c;pv[made]=v;pn[made]=bn[b];++made;
@@ -592,7 +605,8 @@ int main(void) {
         for(unsigned t=0;t<8;++t) scan_case(arities[i],1+(size_t)below(700),t%2?8:4);
     for(unsigned i=0;i<sizeof arities/sizeof *arities;++i)
         for(unsigned t=0;t<8;++t) divisible_case(arities[i],(unsigned)below(120),300);
-    printf("signature_selftest: ok (AVX-512 %s, narrow kernels %d, wide kernels %d)\n",
-           sig_has_avx512()?"checked":"unavailable",sig_narrow_simd()+1,sig_wide_simd()+1);
+    require(u16_pivots>0,"u16 pivots exercised");
+    printf("signature_selftest: ok (AVX-512 %s, narrow kernels %d, wide kernels %d, u16 pivots %lu)\n",
+           sig_has_avx512()?"checked":"unavailable",sig_narrow_simd()+1,sig_wide_simd()+1,u16_pivots);
     return 0;
 }

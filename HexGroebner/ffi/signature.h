@@ -52,7 +52,9 @@ typedef uint32_t __attribute__((may_alias)) sig_u32;
 #else
 typedef uint32_t sig_u32;
 #endif
-struct sig_pivot {const sig_u32 *col,*val;uint32_t n;};
+/* A pivot's values are u32 words, or u16 ones (vw = 2) read in place from a
+   borrowed row of 2-byte coefficients (sig_keep). */
+struct sig_pivot {const sig_u32 *col;const void *val;uint32_t n;uint8_t vw;};
 
 struct sig_frame {
     uint64_t p,big,columns;unsigned w;
@@ -79,15 +81,18 @@ static void sig_release(struct sig_frame *f) {
     for(size_t i=0;i<f->nowned;++i) free(f->owned[i]);
     free(f->owned);free(f->slot);free(f->piv);free(f->dense);free(f->ocol);free(f->oval);
 }
-static int sig_push(struct sig_frame *f,const sig_u32 *col,const sig_u32 *val,uint32_t n) {
+static int sig_pushw(struct sig_frame *f,const sig_u32 *col,const void *val,uint32_t n,uint8_t vw) {
     if(f->npiv==f->cap) {
         size_t cap=f->cap?2*f->cap:256;
         struct sig_pivot *q=realloc(f->piv,cap*sizeof *q);
         if(!q) return 0;
         f->piv=q;f->cap=cap;
     }
-    f->piv[f->npiv++]=(struct sig_pivot){col,val,n};
+    f->piv[f->npiv++]=(struct sig_pivot){col,val,n,vw};
     return 1;
+}
+static int sig_push(struct sig_frame *f,const sig_u32 *col,const sig_u32 *val,uint32_t n) {
+    return sig_pushw(f,col,val,n,4);
 }
 
 /* Whether a packed row is canonical; on success copies it to u32 words when
@@ -166,10 +171,17 @@ static uint64_t *sig_alloc_band(size_t n) {
 /* Subtract m[b] times the tail of the pivot from the interleaved band rows. */
 static void sig_band_sub_scalar(uint64_t *restrict bd,const struct sig_pivot *pv,
         const uint32_t *m,uint64_t big) {
-    const sig_u32 *c=pv->col,*v=pv->val;
-    for(uint32_t j=1;j<pv->n;++j) {
-        uint64_t *y=bd+(size_t)c[j]*SIG_BAND;uint64_t f=v[j];
-        for(unsigned b=0;b<SIG_BAND;++b) {uint64_t t=y[b]+m[b]*f;y[b]=t>=big?t-big:t;}
+    const sig_u32 *c=pv->col;
+    if(pv->vw==2) {const uint16_t *v=(const uint16_t *)pv->val;
+        for(uint32_t j=1;j<pv->n;++j) {
+            uint64_t *y=bd+(size_t)c[j]*SIG_BAND;uint64_t f=v[j];
+            for(unsigned b=0;b<SIG_BAND;++b) {uint64_t t=y[b]+m[b]*f;y[b]=t>=big?t-big:t;}
+        }
+    } else {const sig_u32 *v=(const sig_u32 *)pv->val;
+        for(uint32_t j=1;j<pv->n;++j) {
+            uint64_t *y=bd+(size_t)c[j]*SIG_BAND;uint64_t f=v[j];
+            for(unsigned b=0;b<SIG_BAND;++b) {uint64_t t=y[b]+m[b]*f;y[b]=t>=big?t-big:t;}
+        }
     }
 }
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
@@ -177,15 +189,27 @@ static void sig_band_sub_scalar(uint64_t *restrict bd,const struct sig_pivot *pv
 __attribute__((target("avx512f")))
 static void sig_band_sub_avx512(uint64_t *restrict bd,const struct sig_pivot *pv,
         const uint32_t *m,uint64_t big) {
-    const sig_u32 *c=pv->col,*v=pv->val;
-    const __m512i mv=_mm512_cvtepu32_epi64(_mm256_loadu_si256((const __m256i *)m));
-    const __m512i bv=_mm512_set1_epi64((long long)big);
-    for(uint32_t j=1;j<pv->n;++j) {
-        uint64_t *y=bd+(size_t)c[j]*SIG_BAND;
-        __m512i t=_mm512_add_epi64(_mm512_loadu_si512((const void *)y),
-            _mm512_mul_epu32(mv,_mm512_set1_epi64((long long)v[j])));
-        __mmask8 o=_mm512_cmpge_epu64_mask(t,bv);
-        _mm512_storeu_si512((void *)y,_mm512_mask_sub_epi64(t,o,t,bv));
+    const sig_u32 *c=pv->col;
+    if(pv->vw==2) {const uint16_t *v=(const uint16_t *)pv->val;
+        const __m512i mv=_mm512_cvtepu32_epi64(_mm256_loadu_si256((const __m256i *)m));
+        const __m512i bv=_mm512_set1_epi64((long long)big);
+        for(uint32_t j=1;j<pv->n;++j) {
+            uint64_t *y=bd+(size_t)c[j]*SIG_BAND;
+            __m512i t=_mm512_add_epi64(_mm512_loadu_si512((const void *)y),
+                _mm512_mul_epu32(mv,_mm512_set1_epi64((long long)v[j])));
+            __mmask8 o=_mm512_cmpge_epu64_mask(t,bv);
+            _mm512_storeu_si512((void *)y,_mm512_mask_sub_epi64(t,o,t,bv));
+        }
+    } else {const sig_u32 *v=(const sig_u32 *)pv->val;
+        const __m512i mv=_mm512_cvtepu32_epi64(_mm256_loadu_si256((const __m256i *)m));
+        const __m512i bv=_mm512_set1_epi64((long long)big);
+        for(uint32_t j=1;j<pv->n;++j) {
+            uint64_t *y=bd+(size_t)c[j]*SIG_BAND;
+            __m512i t=_mm512_add_epi64(_mm512_loadu_si512((const void *)y),
+                _mm512_mul_epu32(mv,_mm512_set1_epi64((long long)v[j])));
+            __mmask8 o=_mm512_cmpge_epu64_mask(t,bv);
+            _mm512_storeu_si512((void *)y,_mm512_mask_sub_epi64(t,o,t,bv));
+        }
     }
 }
 /* __builtin_cpu_supports reads the feature word the runtime initialises
@@ -203,9 +227,15 @@ static int sig_has_avx512(void) {return 0;}
 #endif
 static inline void sig_band_sub_one(uint64_t *restrict bd,const struct sig_pivot *pv,
         unsigned b,uint64_t m,uint64_t big) {
-    const sig_u32 *c=pv->col,*v=pv->val;
-    for(uint32_t j=1;j<pv->n;++j) {
-        uint64_t *y=bd+(size_t)c[j]*SIG_BAND+b;uint64_t t=*y+m*v[j];*y=t>=big?t-big:t;
+    const sig_u32 *c=pv->col;
+    if(pv->vw==2) {const uint16_t *v=(const uint16_t *)pv->val;
+        for(uint32_t j=1;j<pv->n;++j) {
+            uint64_t *y=bd+(size_t)c[j]*SIG_BAND+b;uint64_t t=*y+m*v[j];*y=t>=big?t-big:t;
+        }
+    } else {const sig_u32 *v=(const sig_u32 *)pv->val;
+        for(uint32_t j=1;j<pv->n;++j) {
+            uint64_t *y=bd+(size_t)c[j]*SIG_BAND+b;uint64_t t=*y+m*v[j];*y=t>=big?t-big:t;
+        }
     }
 }
 
@@ -296,12 +326,22 @@ static void sig_sub16_scalar(uint16_t *restrict bd,const struct sig_pivot *pv,
         const uint16_t *m,uint32_t p,uint32_t pi) {
     unsigned lanes[SIG_NARROW],active=0;
     for(unsigned r=0;r<SIG_NARROW;++r) if(m[r]) lanes[active++]=r;
-    const sig_u32 *c=pv->col,*v=pv->val;
-    for(uint32_t j=1;j<pv->n;++j) {
-        uint16_t *t=bd+(size_t)c[j]*SIG_NARROW;uint32_t cf=v[j];
-        for(unsigned k=0;k<active;++k) {
-            unsigned r=lanes[k];uint32_t prod=sig_mont(m[r],cf,p,pi);
-            t[r]=(uint16_t)(t[r]>=prod?t[r]-prod:t[r]+p-prod);
+    const sig_u32 *c=pv->col;
+    if(pv->vw==2) {const uint16_t *v=(const uint16_t *)pv->val;
+        for(uint32_t j=1;j<pv->n;++j) {
+            uint16_t *t=bd+(size_t)c[j]*SIG_NARROW;uint32_t cf=v[j];
+            for(unsigned k=0;k<active;++k) {
+                unsigned r=lanes[k];uint32_t prod=sig_mont(m[r],cf,p,pi);
+                t[r]=(uint16_t)(t[r]>=prod?t[r]-prod:t[r]+p-prod);
+            }
+        }
+    } else {const sig_u32 *v=(const sig_u32 *)pv->val;
+        for(uint32_t j=1;j<pv->n;++j) {
+            uint16_t *t=bd+(size_t)c[j]*SIG_NARROW;uint32_t cf=v[j];
+            for(unsigned k=0;k<active;++k) {
+                unsigned r=lanes[k];uint32_t prod=sig_mont(m[r],cf,p,pi);
+                t[r]=(uint16_t)(t[r]>=prod?t[r]-prod:t[r]+p-prod);
+            }
         }
     }
 }
@@ -311,18 +351,33 @@ static void sig_sub16_avx512(uint16_t *restrict bd,const struct sig_pivot *pv,
         const uint16_t *m,uint32_t p,uint32_t pi) {
     const __m512i pv32=_mm512_set1_epi16((short)p),piv=_mm512_set1_epi16((short)pi);
     const __m512i mv=_mm512_loadu_si512((const void *)m);
-    const sig_u32 *c=pv->col,*v=pv->val;
-    for(uint32_t j=1;j<pv->n;++j) {
-        uint16_t *t=bd+(size_t)c[j]*SIG_NARROW;
-        __m512i cv=_mm512_set1_epi16((short)v[j]);
-        __m512i hv=_mm512_mulhi_epu16(mv,cv);
-        __m512i bv=_mm512_mulhi_epu16(_mm512_mullo_epi16(_mm512_mullo_epi16(mv,cv),piv),pv32);
-        __m512i prod=_mm512_sub_epi16(hv,bv);
-        prod=_mm512_mask_add_epi16(prod,_mm512_cmplt_epu16_mask(hv,bv),prod,pv32);
-        __m512i x=_mm512_load_si512((const void *)t);
-        __m512i y=_mm512_sub_epi16(x,prod);
-        y=_mm512_mask_add_epi16(y,_mm512_cmplt_epu16_mask(x,prod),y,pv32);
-        _mm512_store_si512((void *)t,y);
+    const sig_u32 *c=pv->col;
+    if(pv->vw==2) {const uint16_t *v=(const uint16_t *)pv->val;
+        for(uint32_t j=1;j<pv->n;++j) {
+            uint16_t *t=bd+(size_t)c[j]*SIG_NARROW;
+            __m512i cv=_mm512_set1_epi16((short)v[j]);
+            __m512i hv=_mm512_mulhi_epu16(mv,cv);
+            __m512i bv=_mm512_mulhi_epu16(_mm512_mullo_epi16(_mm512_mullo_epi16(mv,cv),piv),pv32);
+            __m512i prod=_mm512_sub_epi16(hv,bv);
+            prod=_mm512_mask_add_epi16(prod,_mm512_cmplt_epu16_mask(hv,bv),prod,pv32);
+            __m512i x=_mm512_load_si512((const void *)t);
+            __m512i y=_mm512_sub_epi16(x,prod);
+            y=_mm512_mask_add_epi16(y,_mm512_cmplt_epu16_mask(x,prod),y,pv32);
+            _mm512_store_si512((void *)t,y);
+        }
+    } else {const sig_u32 *v=(const sig_u32 *)pv->val;
+        for(uint32_t j=1;j<pv->n;++j) {
+            uint16_t *t=bd+(size_t)c[j]*SIG_NARROW;
+            __m512i cv=_mm512_set1_epi16((short)v[j]);
+            __m512i hv=_mm512_mulhi_epu16(mv,cv);
+            __m512i bv=_mm512_mulhi_epu16(_mm512_mullo_epi16(_mm512_mullo_epi16(mv,cv),piv),pv32);
+            __m512i prod=_mm512_sub_epi16(hv,bv);
+            prod=_mm512_mask_add_epi16(prod,_mm512_cmplt_epu16_mask(hv,bv),prod,pv32);
+            __m512i x=_mm512_load_si512((const void *)t);
+            __m512i y=_mm512_sub_epi16(x,prod);
+            y=_mm512_mask_add_epi16(y,_mm512_cmplt_epu16_mask(x,prod),y,pv32);
+            _mm512_store_si512((void *)t,y);
+        }
     }
 }
 /* Shoup's method on lazy cells, for p < 2^15 so that 2p < 2^16: with
@@ -344,18 +399,33 @@ static void sig_sub16_lazy(uint16_t *restrict bd,const struct sig_pivot *pv,
         const uint16_t *a,const uint16_t *m,uint32_t p) {
     const __m512i pv16=_mm512_set1_epi16((short)p),p2=_mm512_set1_epi16((short)(2*p));
     const __m512i av=_mm512_load_si512((const void *)a),mv=_mm512_load_si512((const void *)m);
-    const sig_u32 *c=pv->col,*v=pv->val;
-    char *base=(char *)bd;
-    uint32_t j=1;
-    for(;j+1<pv->n;j+=2) {
-        __m512i *t0=(__m512i *)(base+((size_t)c[j]<<6)),*t1=(__m512i *)(base+((size_t)c[j+1]<<6));
-        __m512i x0=_mm512_load_si512((const void *)t0),x1=_mm512_load_si512((const void *)t1);
-        __m512i y0=sig_shoup16(x0,av,mv,pv16,p2,v[j]),y1=sig_shoup16(x1,av,mv,pv16,p2,v[j+1]);
-        _mm512_store_si512((void *)t0,y0);_mm512_store_si512((void *)t1,y1);
-    }
-    if(j<pv->n) {
-        __m512i *t0=(__m512i *)(base+((size_t)c[j]<<6));
-        _mm512_store_si512((void *)t0,sig_shoup16(_mm512_load_si512((const void *)t0),av,mv,pv16,p2,v[j]));
+    const sig_u32 *c=pv->col;
+    if(pv->vw==2) {const uint16_t *v=(const uint16_t *)pv->val;
+        char *base=(char *)bd;
+        uint32_t j=1;
+        for(;j+1<pv->n;j+=2) {
+            __m512i *t0=(__m512i *)(base+((size_t)c[j]<<6)),*t1=(__m512i *)(base+((size_t)c[j+1]<<6));
+            __m512i x0=_mm512_load_si512((const void *)t0),x1=_mm512_load_si512((const void *)t1);
+            __m512i y0=sig_shoup16(x0,av,mv,pv16,p2,v[j]),y1=sig_shoup16(x1,av,mv,pv16,p2,v[j+1]);
+            _mm512_store_si512((void *)t0,y0);_mm512_store_si512((void *)t1,y1);
+        }
+        if(j<pv->n) {
+            __m512i *t0=(__m512i *)(base+((size_t)c[j]<<6));
+            _mm512_store_si512((void *)t0,sig_shoup16(_mm512_load_si512((const void *)t0),av,mv,pv16,p2,v[j]));
+        }
+    } else {const sig_u32 *v=(const sig_u32 *)pv->val;
+        char *base=(char *)bd;
+        uint32_t j=1;
+        for(;j+1<pv->n;j+=2) {
+            __m512i *t0=(__m512i *)(base+((size_t)c[j]<<6)),*t1=(__m512i *)(base+((size_t)c[j+1]<<6));
+            __m512i x0=_mm512_load_si512((const void *)t0),x1=_mm512_load_si512((const void *)t1);
+            __m512i y0=sig_shoup16(x0,av,mv,pv16,p2,v[j]),y1=sig_shoup16(x1,av,mv,pv16,p2,v[j+1]);
+            _mm512_store_si512((void *)t0,y0);_mm512_store_si512((void *)t1,y1);
+        }
+        if(j<pv->n) {
+            __m512i *t0=(__m512i *)(base+((size_t)c[j]<<6));
+            _mm512_store_si512((void *)t0,sig_shoup16(_mm512_load_si512((const void *)t0),av,mv,pv16,p2,v[j]));
+        }
     }
 }
 /* The lanes of a pivot column: their residues (lazy cells reduced by
@@ -397,22 +467,42 @@ static void sig_sub16_avx2(uint16_t *restrict bd,const struct sig_pivot *pv,
     const __m256i pv16=_mm256_set1_epi16((short)p),piv=_mm256_set1_epi16((short)pi);
     __m256i mv[2];
     for(unsigned h=0;h<2;++h) mv[h]=_mm256_loadu_si256((const __m256i_u *)(m+16*h));
-    const sig_u32 *c=pv->col,*v=pv->val;
-    for(uint32_t j=1;j<pv->n;++j) {
-        uint16_t *t=bd+(size_t)c[j]*SIG_NARROW;
-        __m256i cv=_mm256_set1_epi16((short)v[j]);
-        for(unsigned h=0;h<halves;++h) {
-            __m256i hv=_mm256_mulhi_epu16(mv[h],cv);
-            __m256i bv=_mm256_mulhi_epu16(_mm256_mullo_epi16(_mm256_mullo_epi16(mv[h],cv),piv),pv16);
-            /* hv < bv iff min(hv,bv) != bv */
-            __m256i prod=_mm256_sub_epi16(hv,bv);
-            prod=_mm256_add_epi16(prod,_mm256_andnot_si256(
-                _mm256_cmpeq_epi16(_mm256_min_epu16(hv,bv),bv),pv16));
-            __m256i x=_mm256_load_si256((const __m256i *)(t+16*h));
-            __m256i y=_mm256_sub_epi16(x,prod);
-            y=_mm256_add_epi16(y,_mm256_andnot_si256(
-                _mm256_cmpeq_epi16(_mm256_min_epu16(x,prod),prod),pv16));
-            _mm256_store_si256((__m256i *)(t+16*h),y);
+    const sig_u32 *c=pv->col;
+    if(pv->vw==2) {const uint16_t *v=(const uint16_t *)pv->val;
+        for(uint32_t j=1;j<pv->n;++j) {
+            uint16_t *t=bd+(size_t)c[j]*SIG_NARROW;
+            __m256i cv=_mm256_set1_epi16((short)v[j]);
+            for(unsigned h=0;h<halves;++h) {
+                __m256i hv=_mm256_mulhi_epu16(mv[h],cv);
+                __m256i bv=_mm256_mulhi_epu16(_mm256_mullo_epi16(_mm256_mullo_epi16(mv[h],cv),piv),pv16);
+                /* hv < bv iff min(hv,bv) != bv */
+                __m256i prod=_mm256_sub_epi16(hv,bv);
+                prod=_mm256_add_epi16(prod,_mm256_andnot_si256(
+                    _mm256_cmpeq_epi16(_mm256_min_epu16(hv,bv),bv),pv16));
+                __m256i x=_mm256_load_si256((const __m256i *)(t+16*h));
+                __m256i y=_mm256_sub_epi16(x,prod);
+                y=_mm256_add_epi16(y,_mm256_andnot_si256(
+                    _mm256_cmpeq_epi16(_mm256_min_epu16(x,prod),prod),pv16));
+                _mm256_store_si256((__m256i *)(t+16*h),y);
+            }
+        }
+    } else {const sig_u32 *v=(const sig_u32 *)pv->val;
+        for(uint32_t j=1;j<pv->n;++j) {
+            uint16_t *t=bd+(size_t)c[j]*SIG_NARROW;
+            __m256i cv=_mm256_set1_epi16((short)v[j]);
+            for(unsigned h=0;h<halves;++h) {
+                __m256i hv=_mm256_mulhi_epu16(mv[h],cv);
+                __m256i bv=_mm256_mulhi_epu16(_mm256_mullo_epi16(_mm256_mullo_epi16(mv[h],cv),piv),pv16);
+                /* hv < bv iff min(hv,bv) != bv */
+                __m256i prod=_mm256_sub_epi16(hv,bv);
+                prod=_mm256_add_epi16(prod,_mm256_andnot_si256(
+                    _mm256_cmpeq_epi16(_mm256_min_epu16(hv,bv),bv),pv16));
+                __m256i x=_mm256_load_si256((const __m256i *)(t+16*h));
+                __m256i y=_mm256_sub_epi16(x,prod);
+                y=_mm256_add_epi16(y,_mm256_andnot_si256(
+                    _mm256_cmpeq_epi16(_mm256_min_epu16(x,prod),prod),pv16));
+                _mm256_store_si256((__m256i *)(t+16*h),y);
+            }
         }
     }
 }
@@ -491,10 +581,17 @@ static void sig_band16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *bc
             const int shoup_kernel=lazy && nz>1;
             const struct sig_pivot *pv=&f->piv[s-1];
             if(nz==1) {
-                const sig_u32 *c=pv->col,*w=pv->val;uint32_t mm=m[one];
-                for(uint32_t j=1;j<pv->n;++j) {
-                    uint16_t *t=bd+(size_t)c[j]*SIG_NARROW+one;uint32_t prod=sig_mont(mm,w[j],p,pi);
-                    *t=(uint16_t)(*t>=prod?*t-prod:*t+p-prod);
+                const sig_u32 *c=pv->col;
+                if(pv->vw==2) {const uint16_t *w=(const uint16_t *)pv->val;uint32_t mm=m[one];
+                    for(uint32_t j=1;j<pv->n;++j) {
+                        uint16_t *t=bd+(size_t)c[j]*SIG_NARROW+one;uint32_t prod=sig_mont(mm,w[j],p,pi);
+                        *t=(uint16_t)(*t>=prod?*t-prod:*t+p-prod);
+                    }
+                } else {const sig_u32 *w=(const sig_u32 *)pv->val;uint32_t mm=m[one];
+                    for(uint32_t j=1;j<pv->n;++j) {
+                        uint16_t *t=bd+(size_t)c[j]*SIG_NARROW+one;uint32_t prod=sig_mont(mm,w[j],p,pi);
+                        *t=(uint16_t)(*t>=prod?*t-prod:*t+p-prod);
+                    }
                 }
             }
             /* Rows nb.. are zero; up to 16 rows fit one 256-bit half. */
@@ -567,10 +664,17 @@ static void sig_sub32_scalar(uint32_t *restrict bd,const struct sig_pivot *pv,
         const uint32_t *a,const uint32_t *m,uint32_t p) {
     unsigned lanes[SIG_WIDE],active=0;
     for(unsigned r=0;r<SIG_WIDE;++r) if(a[r]) lanes[active++]=r;
-    const sig_u32 *c=pv->col,*v=pv->val;
-    for(uint32_t j=1;j<pv->n;++j) {
-        uint32_t *t=bd+(size_t)c[j]*SIG_WIDE;uint32_t cf=v[j];
-        for(unsigned k=0;k<active;++k) {unsigned r=lanes[k];t[r]=sig_lazy32(t[r],a[r],m[r],cf,p);}
+    const sig_u32 *c=pv->col;
+    if(pv->vw==2) {const uint16_t *v=(const uint16_t *)pv->val;
+        for(uint32_t j=1;j<pv->n;++j) {
+            uint32_t *t=bd+(size_t)c[j]*SIG_WIDE;uint32_t cf=v[j];
+            for(unsigned k=0;k<active;++k) {unsigned r=lanes[k];t[r]=sig_lazy32(t[r],a[r],m[r],cf,p);}
+        }
+    } else {const sig_u32 *v=(const sig_u32 *)pv->val;
+        for(uint32_t j=1;j<pv->n;++j) {
+            uint32_t *t=bd+(size_t)c[j]*SIG_WIDE;uint32_t cf=v[j];
+            for(unsigned k=0;k<active;++k) {unsigned r=lanes[k];t[r]=sig_lazy32(t[r],a[r],m[r],cf,p);}
+        }
     }
 }
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
@@ -585,17 +689,31 @@ static void sig_sub32_avx512(uint32_t *restrict bd,const struct sig_pivot *pv,
     const __m512i high=_mm512_setr_epi32(1,17,3,19,5,21,7,23,9,25,11,27,13,29,15,31);
     const __m512i av=_mm512_load_si512((const void *)a),me=_mm512_load_si512((const void *)m);
     const __m512i mo=_mm512_srli_epi64(me,32);
-    const sig_u32 *c=pv->col,*v=pv->val;
-    char *base=(char *)bd;
-    for(uint32_t j=1;j<pv->n;++j) {
-        __m512i *t=(__m512i *)(base+((size_t)c[j]<<6));
-        __m512i cv=_mm512_set1_epi32((int)v[j]);
-        __m512i q=_mm512_permutex2var_epi32(_mm512_mul_epu32(me,cv),high,_mm512_mul_epu32(mo,cv));
-        __m512i prod=_mm512_sub_epi32(_mm512_mullo_epi32(av,cv),_mm512_mullo_epi32(q,pv16));
-        __m512i x=_mm512_loadu_si512((const void *)t);
-        /* The all-lanes masked subtraction keeps x - prod as one operation. */
-        __m512i y=_mm512_maskz_sub_epi32((__mmask16)-1,x,prod);
-        _mm512_storeu_si512((void *)t,_mm512_mask_add_epi32(y,_mm512_cmplt_epu32_mask(x,prod),y,p2));
+    const sig_u32 *c=pv->col;
+    if(pv->vw==2) {const uint16_t *v=(const uint16_t *)pv->val;
+        char *base=(char *)bd;
+        for(uint32_t j=1;j<pv->n;++j) {
+            __m512i *t=(__m512i *)(base+((size_t)c[j]<<6));
+            __m512i cv=_mm512_set1_epi32((int)v[j]);
+            __m512i q=_mm512_permutex2var_epi32(_mm512_mul_epu32(me,cv),high,_mm512_mul_epu32(mo,cv));
+            __m512i prod=_mm512_sub_epi32(_mm512_mullo_epi32(av,cv),_mm512_mullo_epi32(q,pv16));
+            __m512i x=_mm512_loadu_si512((const void *)t);
+            /* The all-lanes masked subtraction keeps x - prod as one operation. */
+            __m512i y=_mm512_maskz_sub_epi32((__mmask16)-1,x,prod);
+            _mm512_storeu_si512((void *)t,_mm512_mask_add_epi32(y,_mm512_cmplt_epu32_mask(x,prod),y,p2));
+        }
+    } else {const sig_u32 *v=(const sig_u32 *)pv->val;
+        char *base=(char *)bd;
+        for(uint32_t j=1;j<pv->n;++j) {
+            __m512i *t=(__m512i *)(base+((size_t)c[j]<<6));
+            __m512i cv=_mm512_set1_epi32((int)v[j]);
+            __m512i q=_mm512_permutex2var_epi32(_mm512_mul_epu32(me,cv),high,_mm512_mul_epu32(mo,cv));
+            __m512i prod=_mm512_sub_epi32(_mm512_mullo_epi32(av,cv),_mm512_mullo_epi32(q,pv16));
+            __m512i x=_mm512_loadu_si512((const void *)t);
+            /* The all-lanes masked subtraction keeps x - prod as one operation. */
+            __m512i y=_mm512_maskz_sub_epi32((__mmask16)-1,x,prod);
+            _mm512_storeu_si512((void *)t,_mm512_mask_add_epi32(y,_mm512_cmplt_epu32_mask(x,prod),y,p2));
+        }
     }
 }
 /* The first 8*halves lanes; the others must have a[b] = 0. */
@@ -609,19 +727,36 @@ static void sig_sub32_avx2(uint32_t *restrict bd,const struct sig_pivot *pv,
         me[h]=_mm256_load_si256((const __m256i *)(m+8*h));
         mo[h]=_mm256_srli_epi64(me[h],32);
     }
-    const sig_u32 *c=pv->col,*v=pv->val;
-    for(uint32_t j=1;j<pv->n;++j) {
-        uint32_t *t=bd+(size_t)c[j]*SIG_WIDE;
-        __m256i cv=_mm256_set1_epi32((int)v[j]);
-        for(unsigned h=0;h<halves;++h) {
-            __m256i q=_mm256_blend_epi32(_mm256_srli_epi64(_mm256_mul_epu32(me[h],cv),32),
-                _mm256_mul_epu32(mo[h],cv),0xAA);
-            __m256i prod=_mm256_sub_epi32(_mm256_mullo_epi32(av[h],cv),_mm256_mullo_epi32(q,pv8));
-            __m256i x=_mm256_loadu_si256((const __m256i_u *)(t+8*h));
-            __m256i y=_mm256_sub_epi32(x,prod);
-            /* The difference wraps exactly when it exceeds x. */
-            __m256i keep=_mm256_cmpeq_epi32(_mm256_max_epu32(y,x),x);
-            _mm256_storeu_si256((__m256i_u *)(t+8*h),_mm256_add_epi32(y,_mm256_andnot_si256(keep,p2)));
+    const sig_u32 *c=pv->col;
+    if(pv->vw==2) {const uint16_t *v=(const uint16_t *)pv->val;
+        for(uint32_t j=1;j<pv->n;++j) {
+            uint32_t *t=bd+(size_t)c[j]*SIG_WIDE;
+            __m256i cv=_mm256_set1_epi32((int)v[j]);
+            for(unsigned h=0;h<halves;++h) {
+                __m256i q=_mm256_blend_epi32(_mm256_srli_epi64(_mm256_mul_epu32(me[h],cv),32),
+                    _mm256_mul_epu32(mo[h],cv),0xAA);
+                __m256i prod=_mm256_sub_epi32(_mm256_mullo_epi32(av[h],cv),_mm256_mullo_epi32(q,pv8));
+                __m256i x=_mm256_loadu_si256((const __m256i_u *)(t+8*h));
+                __m256i y=_mm256_sub_epi32(x,prod);
+                /* The difference wraps exactly when it exceeds x. */
+                __m256i keep=_mm256_cmpeq_epi32(_mm256_max_epu32(y,x),x);
+                _mm256_storeu_si256((__m256i_u *)(t+8*h),_mm256_add_epi32(y,_mm256_andnot_si256(keep,p2)));
+            }
+        }
+    } else {const sig_u32 *v=(const sig_u32 *)pv->val;
+        for(uint32_t j=1;j<pv->n;++j) {
+            uint32_t *t=bd+(size_t)c[j]*SIG_WIDE;
+            __m256i cv=_mm256_set1_epi32((int)v[j]);
+            for(unsigned h=0;h<halves;++h) {
+                __m256i q=_mm256_blend_epi32(_mm256_srli_epi64(_mm256_mul_epu32(me[h],cv),32),
+                    _mm256_mul_epu32(mo[h],cv),0xAA);
+                __m256i prod=_mm256_sub_epi32(_mm256_mullo_epi32(av[h],cv),_mm256_mullo_epi32(q,pv8));
+                __m256i x=_mm256_loadu_si256((const __m256i_u *)(t+8*h));
+                __m256i y=_mm256_sub_epi32(x,prod);
+                /* The difference wraps exactly when it exceeds x. */
+                __m256i keep=_mm256_cmpeq_epi32(_mm256_max_epu32(y,x),x);
+                _mm256_storeu_si256((__m256i_u *)(t+8*h),_mm256_add_epi32(y,_mm256_andnot_si256(keep,p2)));
+            }
         }
     }
 }
@@ -684,9 +819,15 @@ static void sig_band32(struct sig_frame *f,uint32_t *bd,const sig_u32 *const *bc
             if(!nz) continue;
             const struct sig_pivot *pv=&f->piv[s-1];
             if(nz==1) {
-                const sig_u32 *c=pv->col,*w=pv->val;uint32_t aa=a[one],mm=m[one];
-                for(uint32_t j=1;j<pv->n;++j) {
-                    uint32_t *t=bd+(size_t)c[j]*SIG_WIDE+one;*t=sig_lazy32(*t,aa,mm,w[j],p);
+                const sig_u32 *c=pv->col;
+                if(pv->vw==2) {const uint16_t *w=(const uint16_t *)pv->val;uint32_t aa=a[one],mm=m[one];
+                    for(uint32_t j=1;j<pv->n;++j) {
+                        uint32_t *t=bd+(size_t)c[j]*SIG_WIDE+one;*t=sig_lazy32(*t,aa,mm,w[j],p);
+                    }
+                } else {const sig_u32 *w=(const sig_u32 *)pv->val;uint32_t aa=a[one],mm=m[one];
+                    for(uint32_t j=1;j<pv->n;++j) {
+                        uint32_t *t=bd+(size_t)c[j]*SIG_WIDE+one;*t=sig_lazy32(*t,aa,mm,w[j],p);
+                    }
                 }
             }
             else if(simd==2) sig_sub32_avx512(bd,pv,a,m,p);
@@ -798,10 +939,17 @@ static void sig_group16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *b
                 t->subs+=pv->n;++t->red;if(pl>t->last) t->last=pl;
             }
             if(nz==1) {
-                const sig_u32 *c=pv->col,*w=pv->val;uint32_t mm=m[one];
-                for(uint32_t j=1;j<pv->n;++j) {
-                    uint16_t *t=bd+(size_t)c[j]*SIG_NARROW+one;uint32_t prod=sig_mont(mm,w[j],p,pi);
-                    *t=(uint16_t)(*t>=prod?*t-prod:*t+p-prod);
+                const sig_u32 *c=pv->col;
+                if(pv->vw==2) {const uint16_t *w=(const uint16_t *)pv->val;uint32_t mm=m[one];
+                    for(uint32_t j=1;j<pv->n;++j) {
+                        uint16_t *t=bd+(size_t)c[j]*SIG_NARROW+one;uint32_t prod=sig_mont(mm,w[j],p,pi);
+                        *t=(uint16_t)(*t>=prod?*t-prod:*t+p-prod);
+                    }
+                } else {const sig_u32 *w=(const sig_u32 *)pv->val;uint32_t mm=m[one];
+                    for(uint32_t j=1;j<pv->n;++j) {
+                        uint16_t *t=bd+(size_t)c[j]*SIG_NARROW+one;uint32_t prod=sig_mont(mm,w[j],p,pi);
+                        *t=(uint16_t)(*t>=prod?*t-prod:*t+p-prod);
+                    }
                 }
             }
             else if(lazy) sig_sub16_lazy(bd,pv,a,m,p);
@@ -833,7 +981,7 @@ static void sig_group16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *b
                     ln[b].unit=bv[b][0]*iv%p==1;
                     memcpy(pc,bc[b],4*bn[b]);
                     for(uint32_t i=0;i<bn[b];++i) pw[i]=bv[b][i]*iv%p;
-                    ip[b]=(struct sig_pivot){pc,pw,bn[b]};
+                    ip[b]=(struct sig_pivot){pc,pw,bn[b],4};
                     continue;
                 }
             }
@@ -868,7 +1016,7 @@ static void sig_group16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *b
                 t->subs+=pv->n;++t->red;if(pl>t->last) t->last=pl;
             }
             if(nz==1) {
-                const sig_u32 *c=pv->col,*w=pv->val;uint32_t mm=m[one];
+                const sig_u32 *c=pv->col,*w=(const sig_u32 *)pv->val;uint32_t mm=m[one];
                 for(uint32_t j=1;j<pv->n;++j) {
                     uint16_t *t=bd+(size_t)c[j]*SIG_NARROW+one;uint32_t prod=sig_mont(mm,w[j],p,pi);
                     *t=(uint16_t)(*t>=prod?*t-prod:*t+p-prod);
@@ -931,9 +1079,15 @@ static void sig_group32(struct sig_frame *f,uint32_t *bd,const sig_u32 *const *b
                 t->subs+=pv->n;++t->red;if(pl>t->last) t->last=pl;
             }
             if(nz==1) {
-                const sig_u32 *c=pv->col,*w=pv->val;uint32_t aa=a[one],mm=m[one];
-                for(uint32_t j=1;j<pv->n;++j) {
-                    uint32_t *t=bd+(size_t)c[j]*SIG_WIDE+one;*t=sig_lazy32(*t,aa,mm,w[j],p);
+                const sig_u32 *c=pv->col;
+                if(pv->vw==2) {const uint16_t *w=(const uint16_t *)pv->val;uint32_t aa=a[one],mm=m[one];
+                    for(uint32_t j=1;j<pv->n;++j) {
+                        uint32_t *t=bd+(size_t)c[j]*SIG_WIDE+one;*t=sig_lazy32(*t,aa,mm,w[j],p);
+                    }
+                } else {const sig_u32 *w=(const sig_u32 *)pv->val;uint32_t aa=a[one],mm=m[one];
+                    for(uint32_t j=1;j<pv->n;++j) {
+                        uint32_t *t=bd+(size_t)c[j]*SIG_WIDE+one;*t=sig_lazy32(*t,aa,mm,w[j],p);
+                    }
                 }
             }
             else if(simd==2) sig_sub32_avx512(bd,pv,a,m,p);
@@ -961,7 +1115,7 @@ static void sig_group32(struct sig_frame *f,uint32_t *bd,const sig_u32 *const *b
                     ln[b].unit=(uint64_t)bv[b][0]*iv%p==1;
                     memcpy(pc,bc[b],4*bn[b]);
                     for(uint32_t i=0;i<bn[b];++i) pw[i]=(uint32_t)((uint64_t)bv[b][i]*iv%p);
-                    ip[b]=(struct sig_pivot){pc,pw,bn[b]};
+                    ip[b]=(struct sig_pivot){pc,pw,bn[b],4};
                     continue;
                 }
             }
@@ -999,7 +1153,7 @@ static void sig_group32(struct sig_frame *f,uint32_t *bd,const sig_u32 *const *b
                 t->subs+=pv->n;++t->red;if(pl>t->last) t->last=pl;
             }
             if(nz==1) {
-                const sig_u32 *c=pv->col,*w=pv->val;uint32_t aa=a[one],mm=m[one];
+                const sig_u32 *c=pv->col,*w=(const sig_u32 *)pv->val;uint32_t aa=a[one],mm=m[one];
                 for(uint32_t j=1;j<pv->n;++j) {
                     uint32_t *t=bd+(size_t)c[j]*SIG_WIDE+one;*t=sig_lazy32(*t,aa,mm,w[j],p);
                 }
@@ -1034,14 +1188,24 @@ static void sig_single(struct sig_frame *f,uint64_t *restrict dr,const sig_u32 *
         uint32_t s=f->slot[k];
         if(s) {
             const struct sig_pivot *pv=&f->piv[s-1];
-            const sig_u32 *c=pv->col,*w=pv->val;const uint64_t m=p-v;const uint32_t pn=pv->n;
-            if(p<65536) for(uint32_t j=1;j<pn;++j) dr[c[j]]+=m*w[j];
-            else for(uint32_t j=1;j<pn;++j) {
-                uint64_t *y=dr+c[j];uint64_t t=*y+m*w[j];*y=t>=big?t-big:t;
+            const sig_u32 *c=pv->col;
+            if(pv->vw==2) {const uint16_t *w=(const uint16_t *)pv->val;const uint64_t m=p-v;const uint32_t pn=pv->n;
+                if(p<65536) for(uint32_t j=1;j<pn;++j) dr[c[j]]+=m*w[j];
+                else for(uint32_t j=1;j<pn;++j) {
+                    uint64_t *y=dr+c[j];uint64_t t=*y+m*w[j];*y=t>=big?t-big:t;
+                }
+                *work+=pv->n;*subs+=pv->n;++*reductions;
+                if(c[pv->n-1]>last) last=c[pv->n-1];
+                continue;
+            } else {const sig_u32 *w=(const sig_u32 *)pv->val;const uint64_t m=p-v;const uint32_t pn=pv->n;
+                if(p<65536) for(uint32_t j=1;j<pn;++j) dr[c[j]]+=m*w[j];
+                else for(uint32_t j=1;j<pn;++j) {
+                    uint64_t *y=dr+c[j];uint64_t t=*y+m*w[j];*y=t>=big?t-big:t;
+                }
+                *work+=pv->n;*subs+=pv->n;++*reductions;
+                if(c[pv->n-1]>last) last=c[pv->n-1];
+                continue;
             }
-            *work+=pv->n;*subs+=pv->n;++*reductions;
-            if(c[pv->n-1]>last) last=c[pv->n-1];
-            continue;
         }
         oc[o]=(uint32_t)k;ov[o++]=(uint32_t)v;
     }
@@ -1540,10 +1704,12 @@ static uint64_t sig_first(b_lean_obj_arg vs,unsigned w) {
 }
 /* A validated row of the step: read in place where sig_view reads it in place,
    otherwise a copy in `oc`/`ov` from the frame's chunks. */
-struct sig_row {const sig_u32 *col,*val;size_t n;uint32_t *oc,*ov;};
+/* v16, when set, is the row's borrowed u16 values, which a pivot kept unscaled
+   reads in place of the widened copy. */
+struct sig_row {const sig_u32 *col,*val;size_t n;uint32_t *oc,*ov;const uint16_t *v16;};
 static int sig_take(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg values,uint64_t r,
         struct sig_row *x) {
-    x->oc=x->ov=NULL;
+    x->oc=x->ov=NULL;x->v16=NULL;
 #if defined(__BYTE_ORDER__) && __BYTE_ORDER__==__ORDER_LITTLE_ENDIAN__
     if(f->w==4) {
         lean_object *cs=lean_array_get_core(rows,r),*vs=lean_array_get_core(values,r);
@@ -1556,6 +1722,7 @@ static int sig_take(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg value
     }
     if(!sig_narrow(f,rows,values,r,&x->col,&x->ov,&x->n)) return 0;
     x->val=x->ov;
+    if(f->w==2) x->v16=(const uint16_t *)(const void *)lean_sarray_cptr(lean_array_get_core(values,r));
     return 1;
 #else
     if(!sig_load(f,rows,values,r,&x->oc,&x->ov,&x->n)) return 0;
@@ -1570,9 +1737,15 @@ static void sig_drop(struct sig_frame *f,struct sig_row *x) {
     sig_unwords(f,x->ov,x->n);sig_unwords(f,x->oc,x->n);x->oc=x->ov=NULL;
 }
 /* Keeps a row as a pivot scaled by `inv`: values are scaled in the copy, or in
-   the frame's chunks when the row is read in place; aliased columns stay
-   borrowed. */
+   the frame's chunks when the row is read in place; aliased columns, and
+   unscaled 2-byte values, stay borrowed. */
 static int sig_keep(struct sig_frame *f,struct sig_row *x,uint64_t inv) {
+    if(inv==1 && x->v16 && !x->oc) {
+        /* Unscaled 2-byte values are read in place, as sig_narrow reads the
+           columns, and the widened copy goes back to the frame. */
+        sig_unwords(f,x->ov,x->n);x->ov=NULL;
+        return sig_pushw(f,x->col,x->v16,(uint32_t)x->n,2);
+    }
     if(inv!=1) {
         uint32_t *v=x->ov?x->ov:sig_words(f,x->n);
         for(size_t i=0;i<x->n;++i) v[i]=(uint32_t)(x->val[i]*inv%f->p);
@@ -1915,6 +2088,9 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
        duplicates inside a band do not make pivots, so `made` is increasing. */
     /* An installed row's packed columns are its input; so are its values
        when it was monic, the input being canonical at the same width. */
+    /* Only a monic installed row keeps 2-byte values in place (sig_keep with
+       inv 1), and its output is its input, so every pivot packed here holds
+       u32 values. */
     lean_object *ocols=lean_alloc_array(nmade,nmade),*ovals=lean_alloc_array(nmade,nmade);
     for(size_t i=0;i<nmade;++i) {
         const struct sig_pivot *pv=&f.piv[np+i];
@@ -1923,11 +2099,11 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
             lean_object *cs=lean_array_get_core(rows,row),*vs=lean_array_get_core(values,row);
             lean_inc(cs);lean_array_set_core(ocols,i,cs);
             if(sig_first(vs,f.w)==1) {lean_inc(vs);lean_array_set_core(ovals,i,vs);}
-            else lean_array_set_core(ovals,i,sig_pack(pv->val,pv->n,f.w));
+            else lean_array_set_core(ovals,i,sig_pack((const sig_u32 *)pv->val,pv->n,f.w));
             continue;
         }
         lean_array_set_core(ocols,i,sig_pack(pv->col,pv->n,4));
-        lean_array_set_core(ovals,i,sig_pack(pv->val,pv->n,f.w));
+        lean_array_set_core(ovals,i,sig_pack((const sig_u32 *)pv->val,pv->n,f.w));
     }
     lean_object *kb=sig_bytes(kinds,next-start);
     free(kinds);free(made);sig_release(&f);
