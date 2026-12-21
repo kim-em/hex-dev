@@ -223,6 +223,20 @@ def published_repositories(repo_root: Path = REPO_ROOT) -> set[str]:
     )
 
 
+def monorepo_dependency_links(text: str, released: dict[str, str]) -> list[str]:
+    """Links into the monorepo tree that name a library released.yml publishes.
+
+    `released` maps a library to its repository. A README of a published mirror
+    links such a dependency at `https://github.com/<repo>`, as the mirror itself does.
+    """
+    return [
+        f"{match.group(0)} (use https://github.com/{released[match.group(1)]})"
+        for match in re.finditer(
+            r"https://github\.com/kim-em/hex-dev/tree/main/([A-Za-z0-9]+)/?(?=[)#\s]|$)", text)
+        if match.group(1) in released
+    ]
+
+
 def check_phase_admission(entries: list[dict], libraries: dict, published: set[str]) -> None:
     """Require Phase 7 for entries that have never completed a real sync."""
     for entry in entries:
@@ -528,6 +542,9 @@ def main() -> int:
     seen_repos: set[str] = set()
     owner_by_repo: dict[str, str] = {}
     aggregate_entries: list[dict] = []
+    released_repos = {entry["lib"]: entry["repo"] for entry in entries
+                      if isinstance(entry, dict) and isinstance(entry.get("lib"), str)
+                      and isinstance(entry.get("repo"), str)}
 
     for index, entry in enumerate(entries, start=1):
         if not isinstance(entry, dict):
@@ -680,6 +697,10 @@ def main() -> int:
                     fail(f"{repo}: README Quickstart does not name its released repository")
                 if "https://github.com/kim-em/hex-dev" not in text:
                     fail(f"{repo}: README Contributing section does not link to hex-dev")
+                stale = monorepo_dependency_links(text, released_repos)
+                if stale:
+                    fail(f"{repo}: README links released dependencies into hex-dev: "
+                         + ", ".join(stale))
 
         if entry.get("lakefile") not in {"lean", "toml"}:
             fail(f"{repo}: lakefile must be 'lean' or 'toml'")
