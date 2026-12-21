@@ -2,12 +2,11 @@
 
 The Mathlib-free core has 34 compiled registrations covering structural operations,
 validated serialization, and exact rational evaluation. In the
-[runs at `2657d7e604`](#runs-at-2657d7e604), every registration then present is
-consistent with its declared two-sided scaling model in at least one of the two
-runs. The kernel has changed since that revision, and so have the `nnf` input
-and the `biconditional` operation, so those runs do not cover the current code;
-no run of the current code is reported yet. Reification, semantic proofs, and the RCF
-adapter use CI-built parameterized and alternation proof examples.
+[runs at `dfcb4880a0`](#runs-at-dfcb4880a0), all 34 are consistent with their
+declared two-sided scaling models in at least one run, and 33 in both;
+`evalTerms` is inconclusive in the first, for the reason under
+[Concerns](#concerns). CI-built parameterized and alternation proof
+examples exercise reification.
 
 This is implementation evidence for the compiled track; the libraries' phases are
 recorded in `libraries.yml`.
@@ -15,54 +14,52 @@ recorded in `libraries.yml`.
 ## Bench targets
 
 Names below are in `Hex.RealFormula.Bench`. The model column copies each
-`setup_benchmark` expression; medians and slopes come from the first of the
-[runs at `2657d7e604`](#runs-at-2657d7e604). Scientific timing includes complete structural
+`setup_benchmark` expression; medians and slopes come from the
+first of the [runs at `dfcb4880a0`](#runs-at-dfcb4880a0). Scientific timing includes complete structural
 result consumption through `Hashable`; operation-only profiles exclude that
 consumption. Implication shares its input in memory, but consumption visits the
-expanded result. `biconditional` now times `nnf` of `p ↔ p`, which builds both
-operands, and `nnf` now runs on a ladder with a negated biconditional at each
-step. Their rows below come from the earlier benchmarks: `biconditional` built
-`p.iff p`, which `QF.iff` then defined as `(p → p) ∧ (p → p)`, on the same
-ladder without normalizing it, and `nnf` ran on the ladder without biconditionals. The DAG ladder contains `n+1`
+expanded result. `biconditional` times `nnf` of `p ↔ p`, which builds both
+operands, and `nnf` runs on a ladder with a negated biconditional at each
+step. The DAG ladder contains `n+1`
 stored nodes and `2*n+1` expanded tree nodes; this is separate from potentially
 exponential expansion of arbitrary DAGs.
 
 | Target | Declared model | Parameter range | Median at largest parameter (µs) | Residual slope β |
 | --- | --- | --- | ---: | ---: |
-| `move` | `n` | 64–2048 | 1264.393 | 0.0081 |
-| `swap` | `n` | 64–2048 | 117.365 | -0.0151 |
-| `nnf` (earlier benchmark) | `n` | 64–2048 | 279.362 | 0.0109 |
-| `evaluateKernel` | `n` | 64–2048 | 7657.872 | -0.0131 |
-| `view` | `n` | 64–2048 | 72.351 | 0.0124 |
-| `evalBits` | `n` | 65536–2097152 | 330.940 | -0.0314 |
-| `ofView` | `n` | 64–2048 | 53.866 | 0.0763 |
-| `lift` | `n` | 64–2048 | 730.689 | 0.0158 |
-| `renameTerms` | `n * Nat.log2 (n + 1)` | 32–1024 | 281.279 | -0.0858 |
-| `validate` | `n` | 64–2048 | 96.023 | -0.0135 |
-| `drop` | `n` | 64–2048 | 802.537 | 0.0052 |
-| `rename` | `n` | 64–2048 | 1208.227 | 0.0120 |
-| `renameArity` | `n` | 64–2048 | 32.440 | -0.0370 |
-| `evaluate` | `n` | 64–2048 | 7843.585 | -0.0149 |
-| `decodeTerms` | `n * Nat.log2 (n + 1)` | 256–8192 | 2222.112 | -0.0573 |
-| `decode` | `n` | 64–2048 | 1267.446 | 0.0159 |
-| `evalExponent` | `Nat.log2 (n + 1)` | 256–281474976710656 | 12.323 | -0.0166 |
-| `implication` | `n` | 64–2048 | 467.424 | -0.0058 |
-| `encode` | `n` | 64–2048 | 542.968 | 0.0136 |
-| `equality` | `n` | 64–2048 | 5.289 | -0.0300 |
-| `prefixDecode` | `n` | 64–2048 | 78.554 | 0.0126 |
-| `evalArity` | `n` | 64–2048 | 2904.331 | 0.1150 |
-| `nodes` | `n` | 64–2048 | 26.283 | 0.1462 |
-| `polys` | `n` | 64–2048 | 208.733 | 0.0061 |
-| `evalTerms` | `n` | 32–1024 | 6797.316 | 0.1905 |
-| `prefixEquality` | `n` | 64–2048 | 5.470 | 0.0210 |
-| `biconditional` (earlier benchmark) | `n` | 64–2048 | 952.789 | -0.0192 |
-| `prefixNodes` | `n` | 64–2048 | 7.494 | 0.0493 |
-| `prefixRename` | `n` | 64–2048 | 117.919 | -0.0112 |
-| `prefixEncode` | `n` | 64–2048 | 59.313 | 0.0103 |
-| `support` | `n` | 64–2048 | 224.845 | 0.0182 |
-| `degree` | `n` | 64–2048 | 18.294 | 0.0184 |
-| `dag` | `n` | 64–2048 | 51.453 | -0.0098 |
-| `supportArity` | `n` | 64–2048 | 64.068 | -0.0207 |
+| `move` | `n` | 64–2048 | 1128.787 | 0.0239 |
+| `swap` | `n` | 64–2048 | 89.208 | -0.0198 |
+| `nnf` | `n` | 64–2048 | 571.204 | 0.0164 |
+| `evaluateKernel` | `n` | 64–2048 | 7303.649 | -0.0050 |
+| `view` | `n` | 64–2048 | 64.189 | -0.0048 |
+| `evalBits` | `n` | 65536–2097152 | 331.500 | -0.0331 |
+| `ofView` | `n` | 64–2048 | 51.375 | 0.0792 |
+| `lift` | `n` | 64–2048 | 750.854 | 0.0272 |
+| `renameTerms` | `n * Nat.log2 (n + 1)` | 32–1024 | 237.577 | -0.0420 |
+| `validate` | `n` | 64–2048 | 33.039 | -0.0075 |
+| `drop` | `n` | 64–2048 | 746.534 | 0.0119 |
+| `rename` | `n` | 64–2048 | 1103.993 | 0.0138 |
+| `renameArity` | `n` | 64–2048 | 37.775 | -0.0251 |
+| `evaluate` | `n` | 64–2048 | 9034.893 | -0.0115 |
+| `decodeTerms` | `n * Nat.log2 (n + 1)` | 256–8192 | 956.778 | -0.1147 |
+| `decode` | `n` | 64–2048 | 1139.873 | -0.0003 |
+| `evalExponent` | `Nat.log2 (n + 1)` | 256–281474976710656 | 15.030 | -0.0027 |
+| `implication` | `n` | 64–2048 | 532.284 | 0.0100 |
+| `encode` | `n` | 64–2048 | 387.464 | 0.0365 |
+| `equality` | `n` | 64–2048 | 4.825 | -0.0261 |
+| `prefixDecode` | `n` | 64–2048 | 58.582 | 0.0019 |
+| `evalArity` | `n` | 64–2048 | 1502.445 | -0.0662 |
+| `nodes` | `n` | 64–2048 | 22.284 | -0.0269 |
+| `polys` | `n` | 64–2048 | 204.096 | 0.0135 |
+| `evalTerms` | `n` | 32–1024 | 7371.410 | 0.2501 |
+| `prefixEquality` | `n` | 64–2048 | 5.521 | 0.0374 |
+| `biconditional` | `n` | 64–2048 | 537.200 | 0.0075 |
+| `prefixNodes` | `n` | 64–2048 | 7.840 | 0.1308 |
+| `prefixRename` | `n` | 64–2048 | 88.356 | -0.0233 |
+| `prefixEncode` | `n` | 64–2048 | 56.835 | 0.0503 |
+| `support` | `n` | 64–2048 | 53.954 | 0.0477 |
+| `degree` | `n` | 64–2048 | 14.354 | 0.0273 |
+| `dag` | `n` | 64–2048 | 48.307 | -0.0064 |
+| `supportArity` | `n` | 64–2048 | 36.375 | -0.0109 |
 
 Fixed-size atoms isolate syntax/prefix traversal. The monomial evaluation grid
 has bounded exponents and uses valuation `(1,1)`; permutation renaming rebuilds
@@ -85,7 +82,7 @@ All completed samples remain available. No samples were removed for host load.
 
 Run `python3 scripts/bench/real_formula_sweep.py compiled --output OUTPUT.jsonl`.
 The runner leases an automatically selected CPU on the shared host. The recorded
-run used CPU 2 on `chungus2`, AMD EPYC 9455, x86-64 NixOS, Lean 4.34.0. Timings
+run used CPU 2 on an earlier shared host, AMD EPYC 9455, x86-64 NixOS, Lean 4.34.0. Timings
 are host-specific observations. Exact command, load context, source SHA-256s,
 and repository base are in the [context](data/hex-real-formula/compiled-final.context.json).
 The run was made in a dirty implementation checkout based on
@@ -105,6 +102,66 @@ and lower-order overhead from the declared model. The final run moves checksum
 work into harness consumption so attribution profiles can exclude it. These
 runs are not paired AB/BA comparisons; no before/after speedup is inferred.
 
+## Runs at `dfcb4880a0`
+
+Two clean-checkout runs at `dfcb4880a0` cover the measured code: the
+[first export](data/hex-real-formula/compiled-dfcb4880a0.jsonl) and, because it
+was inconclusive, one [unchanged rerun](data/hex-real-formula/compiled-dfcb4880a0-rerun.jsonl).
+The PR head differs from `dfcb4880a0` in `bench/HexRealFormula/Bench.lean` only by
+the wording of the `evalTerms` comment. Each run leased one automatically selected CPU on the shared dev
+desktop, an AMD EPYC 9R14 with 192 logical CPUs, with Lean v4.37.0: CPU 45 at a
+one-minute load average of 102.2, then CPU 5 at 111.1. Commands, CPU, load and
+source SHA-256s are in the [first context](data/hex-real-formula/compiled-dfcb4880a0.context.json)
+and the [rerun context](data/hex-real-formula/compiled-dfcb4880a0-rerun.context.json).
+Every row completed, with four trial-major samples at each of six parameters
+(816 timed batches per run) and no truncated budgets. No samples were removed.
+
+Each registration requests 2.5 s inner batches with a 12 s call deadline, and
+the exports record an effective target of 2.5 s for every registration. The
+spawn-floor filter is in force at its default, ten times the per-spawn floor.
+The floor ranged from 33.1 to 42.6 ms in the first run and from 32.2 to
+51.8 ms in the rerun. The harness sizes each batch from a short probe, so a
+slow probe gives a short batch. In the first run the smallest batch is 31.0
+times the floor (`renameArity` at 1024) and the filter excluded none. In the
+rerun the smallest is 1.3 times the floor (`nodes` at 512), and the filter
+excluded 5 of 816 batches, one trial each: `decodeTerms` at 4096, `nodes` at
+128 and at 512, and `polys` at 1024 and at 2048. No rung lost more than one
+of its four trials, so every fit keeps every rung after warmup.
+
+- The first run gives 33 `consistent_with_declared_complexity` verdicts;
+  `evalTerms` (β 0.250) is `inconclusive`.
+- The rerun gives 34 consistent verdicts, `evalTerms` among them (β 0.023).
+
+The largest per-rung relative spread is 1.25, for `evalArity` at 2048, in the
+first run and 1.31, for `evalArity` at 1024, in the rerun; `evalArity` is
+consistent in both. CI's verify-budget wrapper, run locally on the same build,
+passes all 34 smoke registrations in 4 s
+([output](data/hex-real-formula/verify-dfcb4880a0.txt)); `verify` calls each
+function in process and uses neither the batch target nor the call deadline.
+
+Earlier runs are retained as context, not as evidence:
+
+- The [runs at `be975c2f41`](data/hex-real-formula/compiled-be975c2f41.jsonl)
+  ([context](data/hex-real-formula/compiled-be975c2f41.context.json),
+  [rerun](data/hex-real-formula/compiled-be975c2f41-rerun.jsonl),
+  [rerun context](data/hex-real-formula/compiled-be975c2f41-rerun.context.json))
+  used the same settings with the earlier `evalTerms` fixture, whose second
+  exponent was `i / 32` and so grew with the number of terms. Both gave 32
+  consistent verdicts, with `nodes` (β 0.173 and 0.154) and `evalTerms`
+  (β 0.393 and 0.156) inconclusive.
+- The [run at `b408efa844`](data/hex-real-formula/compiled-b408efa844.jsonl)
+  ([context](data/hex-real-formula/compiled-b408efa844.context.json)) used
+  100 ms batches with the spawn-floor filter disabled, which the benchmarking
+  SPEC does not permit here; every batch in it was below ten times the floor.
+- The [run at `8888ae1071`](data/hex-real-formula/compiled-8888ae1071.jsonl)
+  ([context](data/hex-real-formula/compiled-8888ae1071.context.json)) requested
+  3 s batches with a 4 s call deadline, which the harness capped at about
+  1.016 s.
+
+In every committed context the export path is given as its committed
+location. These are complexity-evidence runs, not paired AB/BA comparisons, so
+differences between them are observations on a shared host, not speedups.
+
 ## Runs at `2657d7e604`
 
 The kernel measured there has five changes:
@@ -115,7 +172,7 @@ The kernel measured there has five changes:
 - in-order `lift`/`drop`
 - lazy coordinate setup in prenex renaming and validated evaluation
 
-Two clean-checkout runs at `2657d7e604a0cec6018eded04e8b9750bb2baf9d` cover it. Each run leased one automatically selected CPU on the shared dev desktop, with Lean v4.37.0-rc2.
+Two runs at `2657d7e604a0cec6018eded04e8b9750bb2baf9d` cover it; their checkout flags are discussed under [Concerns](#concerns). Each run leased one automatically selected CPU on the shared dev desktop, with Lean v4.37.0-rc2.
 
 - The [first export](data/hex-real-formula/compiled-p4.jsonl) gives 33 `consistent_with_declared_complexity` verdicts. The remaining one, `evalTerms`, is `inconclusive`, with a maximum per-rung spread of 0.84.
 - The [unchanged rerun](data/hex-real-formula/compiled-p4-rerun.jsonl) gives 32 consistent verdicts. Its two inconclusive registrations are `nodes` and `prefixNodes`, with spreads 0.41 and 0.49. `evalTerms` is consistent in the rerun, and `nodes` and `prefixNodes` are consistent in the first run.
@@ -188,13 +245,60 @@ not selection for a quieter host.
 
 ## Concerns
 
-No registration is inconsistent with its declared model in either run at `2657d7e604`;
-each inconclusive verdict in one run is consistent in the other. Those runs
-predate the current kernel and the current `nnf` and `biconditional`
-registrations. Quantifier-free `nnf` keeps each biconditional, but the
+Two registrations needed a disposition.
+
+- `nodes` is consistent in both runs at `dfcb4880a0` (β -0.027 and 0.010). In
+  the runs at `be975c2f41` its median cost per ladder step rose from 7.8–8.9 ns
+  at 64 and 128 to 11.9–14.6 ns from 256 on, which took the fit just past the
+  0.15 slope tolerance. A [separate measurement](data/hex-real-formula/diagnostics/nodes-rungs-dfcb4880a0.jsonl)
+  ([context](data/hex-real-formula/diagnostics/nodes-rungs-dfcb4880a0.context.json))
+  at `dfcb4880a0` adds rungs between 128 and 256, with the harness's own child,
+  the 2.5 s target, four trial-major trials and one leased CPU
+  (`scripts/bench/real_formula_rungs.py`). The median cost per ladder step is
+  12.1, 12.3, 12.2, 11.2, 9.7, 9.6 and 10.3 ns at 64, 128, 160, 192, 224, 256
+  and 512. That shows no rise between 128 and 256. `nodeCount` is the same
+  code at both revisions and visits each of the `4n+1` nodes once; the
+  earlier step did not recur, and its cause is not determined.
+- `evalTerms` does linear work, and its inconclusive fit comes from a
+  factor of two between processes that is sensitive to address layout; the
+  arithmetic it runs is allocator- and GMP-heavy core `Rat`. What produces
+  the two modes is not isolated. [`perf stat`](data/hex-real-formula/diagnostics/evalterms-diag-dfcb4880a0.jsonl)
+  ([script](data/hex-real-formula/diagnostics/evalterms-diag.sh)) counts 64.8K
+  to 67.5K user instructions per term at 32, 64, 256 and 1024 terms, three
+  spawns each (whole-child counts divided by the timed repeats and terms, so
+  they include the tuning probe and setup), while cycles per term are either about 14.5K or about 27K in a
+  given spawn. In a further six spawns at 256 with
+  address-space randomization, three ran in the fast mode; with it disabled (`setarch -R`), all six ran in the
+  slow mode (25.5K to 37.5K cycles per term), at similar instruction counts
+  (67.1K to 71.9K per term).
+  The autotuner usually halves its repeat count in a slow spawn (one
+  spawn with randomization disabled used a quarter), so single batches
+  cluster near two values, about 3.65 and 7.2 µs per term (with outliers up
+  to 10.3 µs in the exports), and a rung's median
+  depends on how its four trials split; in the first run all four trials at
+  1024 were slow. A [flat profile](data/hex-real-formula/diagnostics/evalterms-profile-dfcb4880a0.txt)
+  at 256 puts about 55% of cycles in `malloc`, `free` and `realloc` and about
+  28% in GMP. A [standalone probe](data/hex-real-formula/diagnostics/rat-probe.lean.txt)
+  with no Hex code measures core `Rat` on one-word values at 225 ns per
+  multiplication by 1 and 119 ns per addition of 1
+  ([output](data/hex-real-formula/diagnostics/rat-probe-v4.37.0.txt)), and its
+  [flat profile](data/hex-real-formula/diagnostics/rat-probe-profile-v4.37.0.txt)
+  is likewise dominated by the allocator and GMP. Core `Rat` arithmetic is
+  therefore a large contributor to the constant, though the probe does not
+  measure its share of `evalTerms`; a Hex-side
+  small-rational path is
+  [#12269](https://github.com/kim-em/hex-dev/issues/12269). Each term has both
+  exponents in `0..31` at every rung (`termExps`), so the source work per term
+  is bounded.
+
+Under PLAN/Phase4.md an inconclusive slope alone does not call for a larger
+run, and both findings have a disposition from the source work and retained
+measurements. Quantifier-free `nnf` keeps each biconditional, but the
 measurements do not bound the expansion of a biconditional with a quantified
 operand during prenex conversion, which the frontend's formula-node budget
 limits, or the expansion of an arbitrary DAG, which remains output-sensitive. The earlier final run carries dirty-checkout
-provenance with exact snapshots; the runs at `2657d7e604` are from a clean checkout.
+provenance with exact snapshots. The contexts of the runs at `2657d7e604`
+record a clean checkout while their exports' `git_dirty` flag is true; their
+recorded source hashes match that commit. The later runs are clean in both.
 Proof examples build in CI. Neither evidence set substitutes
 for the repository's independent review gates.

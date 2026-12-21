@@ -1,0 +1,49 @@
+{
+  "command": [
+    ".lake/build/bin/hexrealformula_bench",
+    "run",
+    "--filter",
+    "Hex.RealFormula.Bench",
+    "--export-file",
+    "reports/data/hex-real-formula/compiled-dfcb4880a0.jsonl"
+  ],
+  "cpu": 45,
+  "host": "dev-desktop",
+  "platform": "Linux-6.12.120-145.220.amzn2023.x86_64-x86_64-with-glibc2.34",
+  "load": [
+    102.19,
+    106.97,
+    93.99
+  ],
+  "commit": "dfcb4880a0ce87d0b8a4681274ed5fffdc931183",
+  "dirty": false,
+  "source_sha256": {
+    "bench/HexRealFormula/Bench.lean": "0b479cfadb39a5bb3ebc9bdc111bc352771d45f4febcb0f27c9eeb6dcb6e321d",
+    "HexRealFormula.lean": "11cae1e36e3c7297e57e8710e1aee6a78b230d30b427821e767b5adbbe98f0ad",
+    "HexRealFormula/Kernel.lean": "9f40fd1cabac12eabbbff35fb3284cbb65829cec9aae2f3807b29f5392ee85dd",
+    "HexRealFormula/Prenex.lean": "f1566231193a73e1e65c4adfe78a35913d16f83866d378f349a60cfb253255bb",
+    "HexRealFormula/Syntax.lean": "3eb365321c55d4e1a3ddd26db4a4ca76e8fb2b91f6b5d0ca610840cd3720660f",
+    "HexMvPoly/Basic.lean": "ed651c0e318d5c8ce226e2a38931fd5e4d36feef1d800cc2d37453abba20840f",
+    "HexMvPoly/BlockOrder.lean": "0a28f0100421ff9d70997f8a844b4e51c851081ee04fe43794dee03d41223f53",
+    "HexMvPoly/DenseMul.lean": "c410493972375eb8c04ed26e636422127b63ec64fe9f7d39276f4981547dd481",
+    "HexMvPoly/Eval.lean": "3d8303449496b8d99cd2e74b6309e80d6397f81e13243d36c21635ae8f525222",
+    "HexMvPoly/Heap.lean": "7a7f2af2ccee44180b47c205dbd4c6358d4c95d8a13dc3b2b4952c3f24651bb1",
+    "HexMvPoly/HeapDiv.lean": "1ec0606745259e1a1d63d6e51a37c9c158b5403e7ec3e7618f4b2587b51abf7c",
+    "HexMvPoly/HeapMul.lean": "6682398c08a0ca531291123c4d75ba40a51d10b3ee79542f1b9d0136fe9232a3",
+    "HexMvPoly/Kernel.lean": "107e9dcabb4abd8d77b15750988149732e9725cd7b5ce45a3e8511398e938cff",
+    "HexMvPoly/KernelMap.lean": "afe0fadace39acf245ad945349c77783e320d7732b2deab74ffc9adf274430b6",
+    "HexMvPoly/KernelResidue.lean": "470628ab1bcd9032b1e9e59976b71052553813926cf8aba860d0cebe02a3f1e8",
+    "HexMvPoly/KernelResidueTests.lean": "5dde93578eee21ac926b2a0c7b89931790866e62a304ac4640d7c33b9c60364c",
+    "HexMvPoly/KernelTests.lean": "86bc1ffbdd615daf1b5f11589c807e9343e1fe78cc01aee7fa7582d2eef9ad64",
+    "HexMvPoly/Mono.lean": "c0cd78460a702c2fcfcc5af459fd51a4a3bfb828f7cd40fde6855985c122f706",
+    "HexMvPoly/Operations.lean": "4098b2e497575e0a596ff2472c3e8e6d01cd02449454ae2bbdbed10ba1a1ba43",
+    "HexMvPoly/Query.lean": "f04afe804d0bdef9ce372fe49fcccc4c434783ac7b0081d9a4f9c5170f064e1d",
+    "HexMvPoly/Recursive.lean": "baf2381e5c7c23d85a36f23e1427c89d204a1b97d431dce23bc6df9ee2cf25ff",
+    "HexMvPoly/Ring.lean": "552ab319dde036cd6533414bdb498972abf71622fc0544235aa4477bb64bc909",
+    "HexMvPoly/Structural.lean": "7e976bd6198af0d473b65d8f9205ecfefdeb4b51a57734ae3829c5121febd0d8",
+    "HexMvPoly/Terms.lean": "5feb1c11aa1e8160d8d1997a53035673692c0249c283c0a23c69e9f4a6e9d80e",
+    "scripts/bench/real_formula_sweep.py": "76692c1e3ef986e58c2d8824fc109bd2e3b9db481efe1b2e6f61d4654d3ae17f",
+    "lean-toolchain": "32041a819f6cae66777e74d0192fe085aca70cf6933c88130ce8a5a15166341e",
+    "lake-manifest.json": "a0a2bdc6db5401276279fba26b0ae1317aa7a4e2a04a804b7513d73cfaf9686a"
+  }
+}

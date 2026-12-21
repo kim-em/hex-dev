@@ -13,6 +13,11 @@ monomial count, arity, coefficient bits and exponent ladders separate. Result
 checksums traverse the entire output, at no higher order than each measured
 operation. The harness consumes results through Hashable, outside operation-only
 profile regions. All registrations use two-sided family-specific cost models.
+Each requests 2.5 s inner batches, so that timed batches clear the harness's
+default spawn-floor filter of ten times the per-spawn floor on the shared host,
+where the floor has reached 85 ms; the filter excludes the few batches that a
+slow tuning probe leaves short. The harness caps the target at a quarter of the
+call deadline left after the floor, so the 12 s deadline keeps it at 2.5 s.
 -/
 
 namespace Hex.RealFormula.Bench
@@ -109,8 +114,13 @@ def prefixEncode (p : Prenex 1) :=
 def prepPrefixKernel (n : Nat) := (prepPrefix n).toKernel
 def prefixDecode (p : Kernel.Prenex) := (Prenex.ofKernel? p : Option (Prenex 1))
 
+/-- The exponents of term `i`. Both lie in `0..31` at every `n`, so the powering work per term
+does not grow with `n`; they are distinct for `i < 1024`, since `i / 32` is the second minus the
+first modulo 32. -/
+def termExps (i : Nat) : Nat × Nat := (i % 32, (i / 32 + i) % 32)
+#guard ((List.range 1024).map termExps).eraseDups.length == 1024
 def prepTerms (n : Nat) : QF 2 := .atom ⟨MvPoly.ofTerms ((List.range n).map fun i =>
-  (⟨#[i % 32, i / 32], by rfl⟩, (1 : Int))), .gt⟩
+  (⟨#[(termExps i).1, (termExps i).2], by rfl⟩, (1 : Int))), .gt⟩
 def evalTerms (p : QF 2) := p.evalRat (fun _ => 1)
 def renameTerms (p : QF 2) := p.rename fun i => if i == 0 then (1 : Fin 2) else 0
 def prepRawTerms (n : Nat) : Kernel.QF :=
@@ -143,320 +153,288 @@ def dag (p : Kernel.Dag) := (p.decode #[]).map QF.toKernel
 setup_benchmark nodes conjuncts => conjuncts with prep := prepTree
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- There are 4*n+1 syntax nodes and fixed-size atom polynomials. Traversal and the complete result checksum are linear in n; Boolean evaluation visits every conjunct. -/
 setup_benchmark polys conjuncts => conjuncts with prep := prepTree
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- There are 4*n+1 syntax nodes and fixed-size atom polynomials. Traversal and the complete result checksum are linear in n; Boolean evaluation visits every conjunct. -/
 setup_benchmark support conjuncts => conjuncts with prep := prepTree
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- There are 4*n+1 syntax nodes and fixed-size atom polynomials. Traversal and the complete result checksum are linear in n; Boolean evaluation visits every conjunct. -/
 setup_benchmark degree conjuncts => conjuncts with prep := prepTree
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- There are 5*n+1 syntax nodes and fixed-size atom polynomials, with a negated biconditional at each step. `nnf` visits each node once, at one polarity, and keeps each biconditional, building 4*n+1 nodes, so the traversal and the complete result checksum are linear in n. -/
 setup_benchmark nnf conjuncts => conjuncts with prep := prepIffTree
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- There are 4*n+1 syntax nodes and fixed-size atom polynomials. Traversal and the complete result checksum are linear in n; Boolean evaluation visits every conjunct. -/
 setup_benchmark rename conjuncts => conjuncts with prep := prepTree
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- There are 4*n+1 syntax nodes and fixed-size atom polynomials. Traversal and the complete result checksum are linear in n; Boolean evaluation visits every conjunct. -/
 setup_benchmark lift conjuncts => conjuncts with prep := prepTree
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- There are 4*n+1 syntax nodes and fixed-size atom polynomials. Traversal and the complete result checksum are linear in n; Boolean evaluation visits every conjunct. -/
 setup_benchmark move conjuncts => conjuncts with prep := prepTree
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- There are 4*n+1 syntax nodes and fixed-size atom polynomials. Traversal and the complete result checksum are linear in n; Boolean evaluation visits every conjunct. -/
 setup_benchmark encode conjuncts => conjuncts with prep := prepTree
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- There are 4*n+1 syntax nodes and fixed-size atom polynomials. Traversal and the complete result checksum are linear in n; Boolean evaluation visits every conjunct. -/
 setup_benchmark evaluate conjuncts => conjuncts with prep := prepTree
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- There are 4*n+1 syntax nodes and fixed-size atom polynomials. Traversal and the complete result checksum are linear in n; Boolean evaluation visits every conjunct. -/
 setup_benchmark implication conjuncts => conjuncts with prep := prepTree
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- The ladder `p` has 4*n+1 syntax nodes and fixed-size atom polynomials, so `p ↔ p` has 8*n+3 expanded tree nodes. `nnf` visits both operands and drops their negations, building 4*n+3 nodes; the traversal and the complete result checksum are linear in n. -/
 setup_benchmark biconditional conjuncts => conjuncts with prep := prepTree
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- Each of n syntax steps has constant arity and bounded polynomial work. Equality differs at the deepest leaf; checked decode visits all nodes. Result consumption adds at most one linear traversal. -/
 setup_benchmark drop conjuncts => conjuncts with prep := prepDrop
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- Each of n syntax steps has constant arity and bounded polynomial work. Equality differs at the deepest leaf; checked decode visits all nodes. Result consumption adds at most one linear traversal. -/
 setup_benchmark decode conjuncts => conjuncts with prep := prepKernel
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- Each of n syntax steps has constant arity and bounded polynomial work. Equality differs at the deepest leaf; checked decode visits all nodes. Result consumption adds at most one linear traversal. -/
 setup_benchmark evaluateKernel conjuncts => conjuncts with prep := prepKernel
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- Each of n syntax steps has constant arity and bounded polynomial work. Equality differs at the deepest leaf; checked decode visits all nodes. Result consumption adds at most one linear traversal. -/
 setup_benchmark equality nodes => nodes with prep := prepEquality
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- There are n quantifiers and one constant atom whose exponent vector has length n+1. Prefix traversal, coordinate transport and complete result hashing take linear work. -/
 setup_benchmark prefixNodes binders => binders with prep := prepPrefix
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- There are n quantifiers and one constant atom whose exponent vector has length n+1. Prefix traversal, coordinate transport and complete result hashing take linear work. -/
 setup_benchmark view binders => binders with prep := prepPrefix
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- There are n quantifiers and one constant atom whose exponent vector has length n+1. Prefix traversal, coordinate transport and complete result hashing take linear work. -/
 setup_benchmark ofView binders => binders with prep := prepView
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- There are n quantifiers and one constant atom whose exponent vector has length n+1. Prefix traversal, coordinate transport and complete result hashing take linear work. -/
 setup_benchmark prefixRename binders => binders with prep := prepPrefix
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- There are n quantifiers and one constant atom whose exponent vector has length n+1. Prefix traversal, coordinate transport and complete result hashing take linear work. -/
 setup_benchmark swap binders => binders with prep := prepPrefix
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- There are n quantifiers and one constant atom whose exponent vector has length n+1. Prefix traversal, coordinate transport and complete result hashing take linear work. -/
 setup_benchmark prefixEncode binders => binders with prep := prepPrefix
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- There are n quantifiers and one constant atom whose exponent vector has length n+1. Prefix traversal, coordinate transport and complete result hashing take linear work. -/
 setup_benchmark prefixDecode binders => binders with prep := prepPrefixKernel
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
-/- The atom contains n distinct terms in a fixed two-coordinate grid. Exponents are bounded by 31, and evaluation at (1,1) keeps every intermediate integer within one word. Thus evaluation visits n bounded-cost terms. -/
+/- The atom contains n distinct terms in a fixed two-coordinate grid. Exponents are bounded by 31 and spread over the whole range at every n (`termExps`), so the powering work per term is bounded independently of n, and every intermediate value at (1,1) fits in one word, although core `Rat` arithmetic still allocates for each operation. Thus evaluation visits n bounded-cost terms. -/
 setup_benchmark evalTerms terms => terms with prep := prepTerms
   where {
     paramSchedule := .custom #[32, 64, 128, 256, 512, 1024]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- A coordinate permutation preserves n distinct terms of bounded exponent and coefficient size. Each term is inserted into a balanced map in logarithmic time; hashing the output is linear. -/
 setup_benchmark renameTerms terms => terms * Nat.log2 (terms + 1) with prep := prepTerms
   where {
     paramSchedule := .custom #[32, 64, 128, 256, 512, 1024]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- The raw grid has bounded exponents (at most 127) and fixed coefficients. Decoding checks every exponent-vector length, then `MvPoly.ofTerms` sorts the n distinct terms once (O(n log n) comparisons of bounded-length vectors) and combines them in one pass; output hashing is O(n). -/
 setup_benchmark decodeTerms terms => terms * Nat.log2 (terms + 1) with prep := prepRawTerms
   where {
     paramSchedule := .custom #[256, 512, 1024, 2048, 4096, 8192]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- One monomial has n coordinates of exponent one. At the all-one valuation, rational intermediates have bounded size and the monomial product visits every coordinate. -/
 setup_benchmark evalArity arity => arity with prep := prepArity
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- The single-term atom has every coordinate present. One pass marks the n exponents of its term, and reading off and hashing the n-element support takes linear work. -/
 setup_benchmark supportArity arity => arity with prep := prepArity
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- All n source coordinates map to one target coordinate. Accumulating n unit exponents is linear and normalization inserts just one term. The result checksum is constant-size. -/
 setup_benchmark renameArity arity => arity with prep := prepArity
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- A single n-bit odd coefficient is multiplied by the fixed rational 3/2. Small-integer multiplication and denominator handling traverse a linear number of limbs; comparison does not require a growing result checksum. -/
 setup_benchmark evalBits bits => bits with prep := prepBits
   where {
     paramSchedule := .custom #[65536, 131072, 262144, 524288, 1048576, 2097152]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- Binary powering at the exact rational point 1 performs logarithmically many constant-size rational multiplications. This isolates exponent traversal; the coefficient-bit ladder separately tests growing arithmetic operands. -/
 setup_benchmark evalExponent exponent => Nat.log2 (exponent + 1) with prep := prepExponent
   where {
     paramSchedule := .custom #[256, 65536, 16777216, 4294967296, 1099511627776, 281474976710656]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- The DAG has n+1 nodes, and its expanded tree has 2*n+1 nodes. Decode checks every reference and constructs one syntax node per DAG node; complete expanded-tree hashing remains linear. -/
 setup_benchmark dag nodes => nodes with prep := prepDag
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- Every raw syntax node and exponent-vector length is checked, including
@@ -464,10 +442,9 @@ unused branches. The fixed-arity, fixed-term family makes this linear. -/
 setup_benchmark validate conjuncts => conjuncts with prep := prepKernel
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 /- Two prefixes differ only at the final matrix truth value, forcing all n
@@ -475,10 +452,9 @@ binder comparisons, so the cost is linear. The output is one Boolean. -/
 setup_benchmark prefixEquality binders => binders with prep := prepPrefixEquality
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
-    targetInnerNanos := 100000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2500000000
     outerTrials := 4
-    maxSecondsPerCall := 4.0
+    maxSecondsPerCall := 12.0
   }
 
 end Hex.RealFormula.Bench

@@ -1,0 +1,1 @@
+mul 1 225 ns/op; add 10000000 119 ns/op

@@ -1,0 +1,81 @@
+Bench verify library filter: all libraries (no filter)
+::group::hexrealformula_bench
+registered benchmarks:
+  Hex.RealFormula.Bench.move    expected complexity: conjuncts
+  Hex.RealFormula.Bench.swap    expected complexity: binders
+  Hex.RealFormula.Bench.nnf    expected complexity: conjuncts
+  Hex.RealFormula.Bench.evaluateKernel    expected complexity: conjuncts
+  Hex.RealFormula.Bench.view    expected complexity: binders
+  Hex.RealFormula.Bench.evalBits    expected complexity: bits
+  Hex.RealFormula.Bench.ofView    expected complexity: binders
+  Hex.RealFormula.Bench.lift    expected complexity: conjuncts
+  Hex.RealFormula.Bench.renameTerms    expected complexity: terms * Nat.log2 (terms + 1)
+  Hex.RealFormula.Bench.validate    expected complexity: conjuncts
+  Hex.RealFormula.Bench.drop    expected complexity: conjuncts
+  Hex.RealFormula.Bench.rename    expected complexity: conjuncts
+  Hex.RealFormula.Bench.renameArity    expected complexity: arity
+  Hex.RealFormula.Bench.evaluate    expected complexity: conjuncts
+  Hex.RealFormula.Bench.decodeTerms    expected complexity: terms * Nat.log2 (terms + 1)
+  Hex.RealFormula.Bench.decode    expected complexity: conjuncts
+  Hex.RealFormula.Bench.evalExponent    expected complexity: Nat.log2 (exponent + 1)
+  Hex.RealFormula.Bench.implication    expected complexity: conjuncts
+  Hex.RealFormula.Bench.encode    expected complexity: conjuncts
+  Hex.RealFormula.Bench.equality    expected complexity: nodes
+  Hex.RealFormula.Bench.prefixDecode    expected complexity: binders
+  Hex.RealFormula.Bench.evalArity    expected complexity: arity
+  Hex.RealFormula.Bench.nodes    expected complexity: conjuncts
+  Hex.RealFormula.Bench.polys    expected complexity: conjuncts
+  Hex.RealFormula.Bench.evalTerms    expected complexity: terms
+  Hex.RealFormula.Bench.prefixEquality    expected complexity: binders
+  Hex.RealFormula.Bench.biconditional    expected complexity: conjuncts
+  Hex.RealFormula.Bench.prefixNodes    expected complexity: binders
+  Hex.RealFormula.Bench.prefixRename    expected complexity: binders
+  Hex.RealFormula.Bench.prefixEncode    expected complexity: binders
+  Hex.RealFormula.Bench.support    expected complexity: conjuncts
+  Hex.RealFormula.Bench.degree    expected complexity: conjuncts
+  Hex.RealFormula.Bench.dag    expected complexity: nodes
+  Hex.RealFormula.Bench.supportArity    expected complexity: arity
+verifying 34 benchmark(s)...
+  [ok ] Hex.RealFormula.Bench.move
+  [ok ] Hex.RealFormula.Bench.swap
+  [ok ] Hex.RealFormula.Bench.nnf
+  [ok ] Hex.RealFormula.Bench.evaluateKernel
+  [ok ] Hex.RealFormula.Bench.view
+  [ok ] Hex.RealFormula.Bench.evalBits
+  [ok ] Hex.RealFormula.Bench.ofView
+  [ok ] Hex.RealFormula.Bench.lift
+  [ok ] Hex.RealFormula.Bench.renameTerms
+  [ok ] Hex.RealFormula.Bench.validate
+  [ok ] Hex.RealFormula.Bench.drop
+  [ok ] Hex.RealFormula.Bench.rename
+  [ok ] Hex.RealFormula.Bench.renameArity
+  [ok ] Hex.RealFormula.Bench.evaluate
+  [ok ] Hex.RealFormula.Bench.decodeTerms
+  [ok ] Hex.RealFormula.Bench.decode
+  [ok ] Hex.RealFormula.Bench.evalExponent
+  [ok ] Hex.RealFormula.Bench.implication
+  [ok ] Hex.RealFormula.Bench.encode
+  [ok ] Hex.RealFormula.Bench.equality
+  [ok ] Hex.RealFormula.Bench.prefixDecode
+  [ok ] Hex.RealFormula.Bench.evalArity
+  [ok ] Hex.RealFormula.Bench.nodes
+  [ok ] Hex.RealFormula.Bench.polys
+  [ok ] Hex.RealFormula.Bench.evalTerms
+  [ok ] Hex.RealFormula.Bench.prefixEquality
+  [ok ] Hex.RealFormula.Bench.biconditional
+  [ok ] Hex.RealFormula.Bench.prefixNodes
+  [ok ] Hex.RealFormula.Bench.prefixRename
+  [ok ] Hex.RealFormula.Bench.prefixEncode
+  [ok ] Hex.RealFormula.Bench.support
+  [ok ] Hex.RealFormula.Bench.degree
+  [ok ] Hex.RealFormula.Bench.dag
+  [ok ] Hex.RealFormula.Bench.supportArity
+all 34 benchmark(s) passed
+::endgroup::
+
+=== Bench verify wallclock breakdown ===
+      4s  hexrealformula_bench
+  -----
+      4s  TOTAL
+
+check_bench_verify_budget: OK (4s total, hard cap 600s, warn-only=0).
