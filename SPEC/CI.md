@@ -283,8 +283,8 @@ within the pull-request tier.
 
 ### Release consumer check
 
-The manually dispatched `sync-released.yml` is the one exception to the
-single-job rule, because what it guards is platform-specific: whether a user
+The manually dispatched `sync-released.yml` is one of the two exceptions to
+the single-job rule (the other is § Nightly-testing lane), because what it guards is platform-specific: whether a user
 can `require` and `import` the published libraries. Its `stage` job runs the
 sync as a dry run with `--stage`, which keeps the selected dependency closure. A
 `consumer` job per platform (Ubuntu, macOS, Windows) then runs
