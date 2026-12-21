@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 import HexRCF.SourceIdentityPacket
+import HexRealCoefficients.Fixtures
 open Lean Meta Qq Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
 open Hex.RCF.SelectedRootTests Hex.RCF.SourceIdentityCases
 open Hex.RCF.SourceIdentityPacket

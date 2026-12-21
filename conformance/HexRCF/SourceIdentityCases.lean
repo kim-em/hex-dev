@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 import HexRealCoefficients.SourceIdentity
 import HexRealCoefficients.AlgebraicCells
-import HexRealCoefficients.SquareTwo
+import HexRealCoefficients.Fixtures
 import HexRCF.SelectedRoot.Data
 import HexRealClosureTheory.NativeAssemblyModels
 import HexRCF.ProofEvidence

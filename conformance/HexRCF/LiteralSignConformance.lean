@@ -6,7 +6,7 @@ Authors: Kim Morrison
 
 import HexRealCoefficients.Field
 import HexRealCoefficients.CommonPresentation
-import HexRealCoefficients.SquareTwo
+import HexRealCoefficients.Fixtures
 
 open Hex Hex.RCF.RealCoefficients
 

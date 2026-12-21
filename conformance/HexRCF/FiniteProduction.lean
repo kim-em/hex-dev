@@ -5,9 +5,9 @@ Authors: Kim Morrison
 -/
 module
 public import HexRealCoefficients.FieldCellProgress
-public import HexRealCoefficients.SquareTwo
+public import HexRealCoefficients.Fixtures
 public meta import HexRealCoefficients.FieldCellProgress
-public meta import HexRealCoefficients.SquareTwo
+public meta import HexRealCoefficients.Fixtures
 public meta import Lean.Elab.Command
 public section
 

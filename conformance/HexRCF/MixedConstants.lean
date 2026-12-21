@@ -10,7 +10,9 @@ public meta import HexRCF.NamedConstants
 public import HexRCF.NormalizedInputs
 public meta import HexRCF.NormalizedInputs
 public meta import HexRealCoefficients.Basic
+public meta import HexRealCoefficients.Fixtures
 public meta import HexRCF.ProofEvidence
+public import HexRealCoefficients.Fixtures
 
 public section
 

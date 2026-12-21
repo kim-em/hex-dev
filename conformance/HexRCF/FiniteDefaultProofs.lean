@@ -9,6 +9,7 @@ import HexRCF.FiniteCoordinates
 import HexRCF.ProofEvidence
 import HexRCF.FiniteEvidence
 import Lean
+import HexRealCoefficients.Fixtures
 open Lean Meta
 set_option maxHeartbeats 8000000
 

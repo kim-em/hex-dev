@@ -6,9 +6,10 @@ Authors: Kim Morrison
 module
 
 public import HexRealCoefficients.Basic
+public import HexRealCoefficients.Fixtures
 public meta import HexRealCoefficients.Replay
 public meta import HexRealCoefficients.FieldLiteral
-public meta import HexRealCoefficients.SquareTwo
+public meta import HexRealCoefficients.Fixtures
 public section
 
 namespace Hex.RCF.FiniteReplayTests

@@ -7,8 +7,10 @@ module
 
 public import HexRCF.GeneratorWindowInputs
 public meta import HexRealCoefficients.Basic
+public meta import HexRealCoefficients.Fixtures
 public meta import HexRCF.GeneratorWindowInputs
 public meta import HexRCF.ProofEvidence
+public import HexRealCoefficients.Fixtures
 @[expose] public section
 
 namespace Hex.RCF.GeneratorWindowTests

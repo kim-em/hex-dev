@@ -16,7 +16,7 @@ public import HexSignDetTheory.ThomReencoding
 public import HexSignDetTheory.ComparisonProducer
 public import HexSignDetTheory.Convert
 public import HexSignDetTheory.Embedding
-public import HexRealCoefficients.CubeTwo
+public import HexRealCoefficients.Fixtures
 public import HexRealCoefficients.FieldSpecialize
 public import HexRealRootsTheory.RealClosed
 public import HexRealRootsTheory.TarskiTests

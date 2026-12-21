@@ -518,8 +518,8 @@ It accepts a selected algebraic coefficient in
 an otherwise rational polynomial sentence. Its direct notation support covers
 positive rational square roots and positive rational bases with a reciprocal
 natural exponent, including Mathlib's `(2 : ℝ) ^ (1 / 3 : ℝ)`.
-It also accepts the checked
-Hex values `CubeTwo.realAlgebraic` and `CubeTwo.shifted`. For a different
+It also accepts checked Hex values built with `Selected.real` and
+`Coefficients.ofField`, such as `selectedCubic` and `fieldCoefficient` below. For a different
 coordinate in a chosen number field, write a `Selected.field` expression with
 the field element and its checked chosen root, as shown below. In these
 examples, the power in `(2 : ℝ) ^ (1 / 3 : ℝ)` defines a closed coefficient;
@@ -650,17 +650,17 @@ authentication of later coefficients, even when a later negative base would decl
 intermediate arithmetic in rational-root bases, reciprocal exponents and
 dyadic endpoints. Cancellation and zero powers do not erase those bounds.
 
-The selected-field constructions below use the real root of `X³ − 2`. `HexRealCoefficients` records an
-isolating square and verifies its root witness. It reconstructs Hex's
+The selected-field constructions below use the real root of `X³ − 2`. The
+example states the polynomial, an isolating square, an Eisenstein
+irreducibility certificate and a squarefreeness proof, then builds
+`selectedCubic` with {name}`Hex.RCF.RealCoefficients.Selected.real`, which
+verifies the root witness and reconstructs Hex's
 {name}`Hex.AlgebraicNumber` and {name}`Hex.RealAlgebraicNumber` through the
-existing canonical constructor. The second coefficient is computed as `1 + a`
-inside {name}`Hex.QAdjoin`, then converted through
+existing canonical constructor. The coefficient `fieldCoefficient` is computed
+as `1 + a` inside {name}`Hex.QAdjoin`, then converted through
 {name}`Hex.RCF.RealCoefficients.Coefficients.ofField`; its selected real value
-is proved to be `1 + a.toReal`. This `ofField` tactic example uses the specific
-checked value `CubeTwo.shifted`. The definitions `CubeTwo.realAlgebraic` and
-`CubeTwo.shifted` contain these constructions, and the following aliases show
-their types and use. The second construction below takes a checked selected
-root directly, computes `(a² + 1) / 2` with ordinary {name}`Hex.QAdjoin`
+is `1 + a.toReal`. The second construction below takes the same checked selected
+root, computes `(a² + 1) / 2` with ordinary {name}`Hex.QAdjoin`
 arithmetic, and uses {name}`Hex.RCF.RealCoefficients.Selected.field` to retain
 the same root when converting back to a real algebraic number. These examples
 set `maxRecDepth` to `2048` and `maxHeartbeats` to `1000000` so Lean can
@@ -865,20 +865,41 @@ open Hex.RCF.RealCoefficients
 set_option maxRecDepth 2048
 set_option maxHeartbeats 1000000
 
+private abbrev cubicPolynomial : Hex.ZPoly :=
+  Hex.DensePoly.ofList [-2, 0, 0, 1]
+
+private abbrev cubicSquare : Hex.DyadicSquare :=
+  ⟨Dyadic.ofInt 1290 >>> (10 : Int), 0, 12⟩
+
+private theorem cubicChecked :
+    cubicPolynomial.CheckedIrreducible :=
+  Field.checkedIrreducible cubicPolynomial (.eisenstein 2 0)
+    (by decide +kernel) (by decide)
+
+private theorem cubicSquarefree :
+    Hex.HasOnlySimpleRoots cubicPolynomial := by
+  have hne : cubicPolynomial ≠ 0 := by decide
+  letI : cubicPolynomial.CheckedIrreducible :=
+    cubicChecked
+  exact (HexRootsTheory.hasOnlySimpleRoots_iff_separable
+    cubicPolynomial hne).mpr
+    (Hex.ZPoly.CheckedIrreducible.separable
+      cubicPolynomial)
+
+private abbrev selectedCubic : Hex.RealAlgebraicNumber :=
+  Selected.real cubicPolynomial cubicSquare
+    (by decide) (by decide) (by rfl) (by decide) (by decide)
+    cubicChecked cubicSquarefree (by decide)
+
 private abbrev cubicGenerator : Hex.AlgebraicNumber :=
-  CubeTwo.realAlgebraic.toAlgebraic
+  selectedCubic.toAlgebraic
 
 private abbrev fieldCoordinate :
     Hex.QAdjoin cubicGenerator :=
   1 + cubicGenerator.toQAdjoin
 
 private abbrev fieldCoefficient : Hex.RealAlgebraicNumber :=
-  Coefficients.ofField CubeTwo.realAlgebraic fieldCoordinate
-
-private abbrev selectedCubic : Hex.RealAlgebraicNumber :=
-  Selected.real CubeTwo.polynomial CubeTwo.square
-    (by decide) (by decide) (by rfl) (by decide) (by decide)
-    CubeTwo.checked CubeTwo.squarefree (by decide)
+  Coefficients.ofField selectedCubic fieldCoordinate
 
 private abbrev selectedGenerator : Hex.AlgebraicNumber :=
   selectedCubic.toAlgebraic
@@ -890,9 +911,9 @@ private abbrev computedCoordinate :
 
 private abbrev computedCoefficient :
     Hex.RealAlgebraicNumber :=
-  Selected.field CubeTwo.polynomial CubeTwo.square
+  Selected.field cubicPolynomial cubicSquare
     (by decide) (by decide) (by rfl) (by decide) (by decide)
-    CubeTwo.checked CubeTwo.squarefree (by decide)
+    cubicChecked cubicSquarefree (by decide)
     computedCoordinate
 
 private abbrev plasticPolynomial : Hex.ZPoly :=
@@ -1091,7 +1112,7 @@ example : ∀ x : ℝ, x ^ 2 + (2 : ℝ) ^ (1 / 3 : ℝ) > 0 := by
   rcf
 
 example : ∀ x : ℝ, x ^ 2 +
-    CubeTwo.realAlgebraic.toReal > 0 := by
+    selectedCubic.toReal > 0 := by
   rcf
 
 example : ∀ x : ℝ, x ^ 2 + fieldCoefficient.toReal > 0 := by
@@ -1128,7 +1149,7 @@ over its fixed real number field and checks both inequalities at that same
 root in the interval example. The `fail_if_success` examples show that a false
 algebraic statement produces no proof, nonpolynomial syntax in the quantified
 variable is rejected, and a cancelled zero divisor remains an invalid input.
-`CubeTwo.realAlgebraic` exposes its checked selected-root construction, so
+`selectedCubic` exposes its checked selected-root construction, so
 its lone examples use the selected-root frontend. Earlier cubic measurements
 record their stated source revision and do not measure this routing change.
 `HexRealCoefficients`' source reifier preserves explicit coefficient aliases and
@@ -1449,7 +1470,7 @@ private abbrev signsField := Hex.QAdjoin cubicGenerator
 private def signsAlpha : signsField :=
   cubicGenerator.toQAdjoin
 private def signsFieldSign (a : signsField) : Int :=
-  (Coefficients.ofField CubeTwo.realAlgebraic a).sign
+  (Coefficients.ofField selectedCubic a).sign
 private def signsX : DensePoly signsField :=
   DensePoly.ofList [0, 1]
 private def signsHead : DensePoly signsField :=
@@ -1691,11 +1712,11 @@ private theorem cubic_zero (q : Rat) :
   rw [← Field.value_eq_zero cubicGenerator.rep
       cubicGenerator.rep_mk
       ((AlgebraicNumber.isReal_iff cubicGenerator).mp
-        CubeTwo.realAlgebraic.property),
+        selectedCubic.property),
     FieldSpecialize.value_ofRat cubicGenerator.rep
       cubicGenerator.rep_mk
       ((AlgebraicNumber.isReal_iff cubicGenerator).mp
-        CubeTwo.realAlgebraic.property),
+        selectedCubic.property),
     Rat.cast_eq_zero]
 
 private def convertedRootPasses : Bool :=
