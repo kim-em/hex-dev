@@ -835,7 +835,8 @@ literal identities over a rational-function field.
 Query specialization, `TarskiCertificate.specialize_near`: for a finite
 accepted Tarski replay `Γ` over `F(ε)`,
 with `F` ordered-embedded in `ℝ` and signs certified by the lowest-coefficient
-rule, there exists `η>0` such that every real `0<t<η` preserves its guards and
+rule, there exists `η>0` such that every real `0<t<η` preserves its guards,
+including survival of every denominator of its rational functions (`Regular`), and
 
 ```text
 TaQ(f_t,p_t;I_t) = Γ.count.
@@ -853,6 +854,9 @@ infinitesimal sign and `EndpointSigns.ofSign`, and concludes acceptance of the
 specialized certificate with the same integer on one positive neighborhood;
 `Specialize.finite_fractions_map` supplies denominator survival for the finite
 inventory, and `Tarski.check_rootSum` over `ℝ` gives the displayed equation.
+`Descriptor.specialize_near` and `SignDet.moment_specialize_near` carry the same
+guarantee: on their neighborhood every denominator in the descriptor's and the
+moment certificate's finite fraction inventory survives (`Regular`).
 `SignDet.Replay.table_near` preserves acceptance and every count lookup of a BKR
 replay, not merely an invertible submatrix.
 

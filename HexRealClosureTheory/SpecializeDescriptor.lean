@@ -233,11 +233,13 @@ variable [LinearOrder F] [IsStrictOrderedRing F]
 
 /-- Every parameter in one positive neighborhood gives a validated ordinary
 real descriptor returned by checking the mapped evidence and recomputed
-formal derivatives. No new sign determination is run. -/
+formal derivatives. No new sign determination is run. On that neighborhood no
+denominator of the descriptor's rational functions vanishes. -/
 theorem specialize_near (embedding : F →+* ℝ) (ordered : StrictMono embedding)
     (d : Descriptor (RationalFn F) Ctx
       (Hex.OrderedFn.Infinitesimal.sign Hex.OrderedFn.orderSign) context) :
     ∃ η > (0 : ℝ), ∀ t, 0 < t → t < η →
+      (∀ x ∈ d.raw.fractions d.evidence, Regular embedding t x) ∧
       ∃ target : Descriptor ℝ Ctx (fun x : ℝ => (SignType.sign x : Int)) context,
         target.raw = d.raw.specialize embedding t ∧
         target.evidence = d.evidence.specialize embedding t ∧
@@ -246,7 +248,7 @@ theorem specialize_near (embedding : F →+* ℝ) (ordered : StrictMono embeddin
         target.raw.queries = d.raw.queries.map (fun q => polynomial embedding q t) := by
   classical
   obtain ⟨η, positive, signs⟩ := finite_fractions_map embedding ordered (d.raw.fractions d.evidence)
-  refine ⟨η, positive, fun t ht small => ?_⟩
+  refine ⟨η, positive, fun t ht small => ⟨fun x hx => (signs t ht small x hx).1, ?_⟩⟩
   have data : ∀ x ∈ d.raw.fractions d.evidence,
       Regular embedding t x ∧ (evalMapped embedding x t = 0 ↔ x = 0) ∧
       (SignType.sign (evalMapped embedding x t) : Int) =
@@ -295,7 +297,7 @@ theorem selected_root_near (embedding : F →+* ℝ) (ordered : StrictMono embed
   obtain ⟨η₁, positive₁, descriptors⟩ := d.specialize_near embedding ordered
   obtain ⟨η₂, positive₂, realize⟩ := selected_near embedding ordered d qs s
   refine ⟨min η₁ η₂, lt_min positive₁ positive₂, fun t ht small => ?_⟩
-  obtain ⟨target, raw, evidence, checked, queries⟩ := descriptors t ht
+  obtain ⟨-, target, raw, evidence, checked, queries⟩ := descriptors t ht
     (lt_of_lt_of_le small (min_le_left _ _))
   obtain ⟨x, member, first, rest, unique⟩ := realize t ht
     (lt_of_lt_of_le small (min_le_right _ _))
