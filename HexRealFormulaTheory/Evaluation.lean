@@ -20,6 +20,8 @@ open scoped HexMvPolyTheory
 local instance (priority := 3000) : Lean.Grind.Semiring Int :=
   Lean.Grind.instCommRingInt.toCommSemiring.toSemiring
 
+/-- Exact rational evaluation of an integer polynomial, cast to `ℝ`, equals its real
+evaluation at the cast valuation `fun i => (q i : ℝ)`. -/
 theorem Poly.evalRat_cast (p : Poly n) (q : Fin n → ℚ) :
     ((MvPoly.eval₂ (Int.castRingHom ℚ) q p : ℚ) : ℝ) = p.eval (fun i => (q i : ℝ)) := by
   rw [← HexMvPolyTheory.eval₂_toMvPolynomial]
@@ -30,10 +32,15 @@ theorem Poly.evalRat_cast (p : Poly n) (q : Fin n → ℚ) :
     (HexMvPolyTheory.toMvPolynomial p) = _
   exact HexMvPolyTheory.eval₂_toMvPolynomial _ _ p
 
+/-- The Boolean rational comparison `c.evalRat q` is `true` exactly when the real comparison
+`c.toProp` holds at `(q : ℝ)`. -/
 theorem Cmp.evalRat_correct (c : Cmp) (q : ℚ) :
     c.evalRat q = true ↔ c.toProp (q : ℝ) := by
   cases c <;> simp [evalRat, toProp]
 
+/-- Exact rational evaluation decides the real semantics at rational points:
+`evalRat φ q = true ↔ φ.toProp (fun i => (q i : ℝ))` for every rational valuation `q`.
+It says nothing about quantification, which `evalRat` does not interpret. -/
 theorem QF.evalRat_correct (p : QF n) (q : Fin n → ℚ) :
     p.evalRat q = true ↔ p.toProp (fun i => (q i : ℝ)) := by
   induction p with
@@ -63,6 +70,9 @@ namespace Kernel
   | [] => 0
   | (m, c) :: ts => (c : ℝ) * MvPoly.Kernel.evalMono ρ m + evalPoly ρ ts
 
+/-- List evaluation of a raw term list agrees with real evaluation of its decoded polynomial
+`Kernel.denote p : Poly n`, at the valuation `i ↦ ρ.getD i 0`, provided the valuation list
+and every exponent vector have length `n`. -/
 theorem evalPoly_denote (p : MvPoly.Kernel.PolyList Int) (ρ : List ℝ)
     (hρ : ρ.length = n) (hp : ∀ t ∈ p, t.1.length = n) :
     evalPoly ρ p = Poly.eval (MvPoly.Kernel.denote p) (fun i : Fin n => ρ.getD i.val 0) := by
@@ -105,6 +115,8 @@ private theorem evalMono_ratCast (q : List ℚ) (m : List Nat) :
       exact map_pow (Rat.castHom ℝ) x e
     cases m <;> simp [evalMonoRat, MvPoly.Kernel.evalMono, pow_real, hpow, ih]
 
+/-- Exact rational list evaluation, cast to `ℝ`, equals real list evaluation at the cast
+valuation; this is the atom case of `Body.evalRat_correct`. -/
 private theorem evalPoly_ratCast (p : MvPoly.Kernel.PolyList Int) (q : List ℚ) :
     ((evalTermsRat q p : ℚ) : ℝ) = evalPoly (q.map fun x : ℚ => (x : ℝ)) p := by
   induction p with
@@ -166,6 +178,8 @@ theorem Body.decode_correct (p : Body) (φ : RealFormula.QF n) (ρ : Fin n → �
 
 end Kernel
 
+/-- The kernel list encoding `p.toKernel`, interpreted at its declared arity `n`, has the same
+real interpretation as `p` at every valuation, so a consumer may work with either form. -/
 theorem QF.kernel_correct (p : QF n) (ρ : Fin n → ℝ) :
     p.toKernel.toProp ρ ↔ p.toProp ρ :=
   Kernel.Body.decode_correct p.kernelBody p ρ p.decode_kernelBody

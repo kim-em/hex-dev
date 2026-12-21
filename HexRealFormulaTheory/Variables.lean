@@ -17,6 +17,8 @@ namespace Hex.RealFormula
 
 open scoped BigOperators HexMvPolyTheory
 
+/-- Moving coordinate `i` to the last slot by a transposition is substitution of valuations:
+the result holds at `ρ` exactly when `p` holds at `ρ` read through the same transposition. -/
 theorem QF.moveLast_correct (i : Fin (n + 1)) (p : QF (n + 1)) (ρ : Fin (n + 1) → ℝ) :
     (p.moveLast i).toProp ρ ↔ p.toProp (ρ ∘ exchange i ⟨n, Nat.lt_succ_self n⟩) :=
   p.rename_correct _ ρ
@@ -33,6 +35,8 @@ private theorem prod_remove (i : Fin (n + 1)) (m : Mono (n + 1))
   congr 1
   by_cases hj : j.val < i.val <;> simp [MvPoly.removeVar, Fin.succAbove, Fin.lt_def, hj]
 
+/-- Deleting coordinate `i` from every exponent vector of a polynomial of degree `0` in `i`
+preserves real evaluation, at the valuation restricted along `i.succAbove`. -/
 private theorem eval_remove (i : Fin (n + 1)) (p : Poly (n + 1))
     (ρ : Fin (n + 1) → ℝ) (h : p.degreeOf i = 0) :
     Poly.eval (MvPoly.ofTerms (p.termsList.map fun (m, c) => (MvPoly.removeVar i m, c)))
@@ -79,6 +83,8 @@ theorem Poly.reorder_correct {cmp : Mono n → Mono n → Ordering}
   rw [← HexMvPolyTheory.eval₂_toMvPolynomial,
     HexMvPolyTheory.toMvPolynomial_reorder, HexMvPolyTheory.eval₂_toMvPolynomial]
 
+/-- Appending `x` then `y` and exchanging the last two coordinates is appending `y` then `x`.
+This is the valuation identity behind `Prenex.swap_correct`. -/
 theorem append_swap (ρ : Fin n → ℝ) (x y : ℝ) :
     append (append ρ x) y ∘ QF.exchange ⟨n, by omega⟩ ⟨n + 1, by omega⟩ =
       append (append ρ y) x := by
@@ -96,7 +102,9 @@ theorem append_swap (ρ : Fin n → ℝ) (x y : ℝ) :
       have h2 : i ≠ ⟨n + 1, by omega⟩ := fun e => hj (congrArg Fin.val e)
       simp [QF.exchange, append, h1, h2, hn, Nat.lt_succ_of_lt hn]
 
-/-- The checked exchange never permutes a quantifier alternation. -/
+/-- If `p.swap? depth = some q`, then `q` and `p` are equivalent at every free valuation.
+`swap?` succeeds only when the quantifiers at prefix positions `depth` and `depth + 1` have
+the same kind, so a quantifier alternation is never exchanged. -/
 theorem Prenex.swap_correct (depth : Nat) (p q : Prenex n) (ρ : Fin n → ℝ)
     (h : p.swap? depth = some q) : q.toProp ρ ↔ p.toProp ρ := by
   induction depth generalizing n with

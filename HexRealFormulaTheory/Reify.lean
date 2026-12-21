@@ -41,20 +41,30 @@ def heartbeatsLeft : CoreM (Option Nat) := do
 
 /-- Source identities distinguish binders even when their user names coincide. -/
 structure Binder where
+  /-- The binder's index in the order in which `collect` opened binders. `Result.prefixMap`
+  refers to the binder by this index, and `Result.sealedMap` by `parameters.size + id`. -/
   id : Nat
+  /-- The binder's user name, which other binders may share. -/
   name : Name
 
-/-- A reification result contains closed syntax and proofs over arbitrary free
-valuations. Binder metadata contains stable indices, never escaped local constants. -/
+/-- The result of `reify`: closed formula syntax with its equivalence to the source at every
+valuation of the free parameters, and the same equivalence stated at the parameter local
+constants (`localProof`). Binder metadata contains stable indices, never escaped local
+constants. -/
 structure Result where
+  /-- The declared real parameters, as local constants: parameter `i` is free
+  coordinate `i`. -/
   parameters : Array Expr
+  /-- Every source binder opened during collection, indexed by `Binder.id`. -/
   binders : Array Binder
   /-- Each entry names a source binder and its normalized kind. Its output
   coordinate is `parameters.size + index`, including copies from iff expansion. -/
   prefixMap : Array (Nat × Quantifier)
   /-- Ring-atom order mapped to parameters followed by source-binder identities. -/
   sealedMap : Array Nat
+  /-- The closed `Scoped parameters.size` term before prenex conversion. -/
   scopedFormula : Expr
+  /-- The closed `Prenex parameters.size` term `Scoped.toPrenex scopedFormula`. -/
   formula : Expr
   /-- The executable formula that `scopedFormula` denotes, built alongside it
   from the same atom conversions and connectives. Consumers compute with this
@@ -66,6 +76,7 @@ structure Result where
   source : Expr
   /-- `∀ ρ, Prenex.toProp formula ρ ↔ source ρ`. -/
   proof : Expr
+  /-- The closed `QF parameters.size` term, when the source has no quantifier. -/
   qf? : Option Expr
   /-- The same contract with QF semantics, available for quantifier-free inputs. -/
   qfProof? : Option Expr
@@ -79,6 +90,7 @@ structure Result where
   localProof : Expr
   /-- The same over the parameter locals with QF semantics, for quantifier-free inputs. -/
   localQfProof? : Option Expr
+  /-- The ring budget consumed by the reification. -/
   usage : Reflect.BudgetUsage
 
 /-- The executable prenex formula that `formula` denotes. -/
@@ -86,7 +98,9 @@ def Result.formulaValue (r : Result) : Prenex r.parameters.size := r.scopedValue
 
 /-- Structured declines carry the caller's source location. -/
 structure Diagnostic where
+  /-- The syntax at which the decline is reported (`Config.reference`). -/
   reference : Syntax
+  /-- The structured reason for the decline. -/
   reason : Error
 
 /-- The diagnostic text of a decline. -/
@@ -100,11 +114,20 @@ def Error.toMessageData : Error → MessageData
   | .providerConditions cs => m!"ring provider returned {cs.size} undischarged conditions"
   | .internal reason => m!"proof reconstruction failed: {reason}"
 
+/-- The equivalences of a reification abstracted over an arbitrary free valuation. -/
 private structure Universal where
+  /-- The source as a function of the valuation, `fun ρ => source ρ`. -/
   source : Expr
+  /-- `∀ ρ, Prenex.toProp formula ρ ↔ source ρ`. -/
   proof : Expr
+  /-- `∀ ρ, QF.toProp qf ρ ↔ source ρ`, for quantifier-free inputs. -/
   qfProof? : Option Expr
 
+/-- The equivalences of `Universal` at the valuation local `ρ`, abstracted over `ρ`.
+The source and the proof over the parameter locals are instantiated at the
+coordinates `ρ i`, transported to `ρ` by `Scoped.transport` with the valuation
+equality `valuationEqAt`, and composed with `Scoped.toPrenex_correct`, or with
+`Scoped.toQF?_correct` for the quantifier-free contract. -/
 private def universalAt (params : Array Expr) (source : Expr) (r : ScopedResult)
     (ρ : Expr) : ReifyM Universal := do
   let n := params.size
@@ -450,7 +473,9 @@ def reify! (source : Expr) (parameters : Array Expr := #[]) (assumptions : Array
 /-- A propositional hypothesis of the local context that a decision procedure did not use, and
 why. A false verdict reached without it does not refute the goal. -/
 structure Dropped where
+  /-- The hypothesis, as a local constant. -/
   hyp : Expr
+  /-- Why the hypothesis was not used. -/
   reason : MessageData
 
 /-- The propositional hypotheses of the local context other than `skip`, split into those that

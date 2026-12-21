@@ -53,10 +53,14 @@ open scoped HexMvPolyTheory
   | .quant .existsReal p => ∃ x : ℝ, p.toProp (append ρ x)
   | .quant .forallReal p => ∀ x : ℝ, p.toProp (append ρ x)
 
+/-- `Cmp.complement` is logical negation of a comparison with zero: `c.complement` holds at
+`x` exactly when `c` fails at `x`. This is the atom case of negation normal form. -/
 theorem Cmp.complement_correct (c : Cmp) (x : ℝ) :
     c.complement.toProp x ↔ ¬c.toProp x := by
   cases c <;> simp [complement, toProp, not_lt, not_le]
 
+/-- Polarity-tracking negation normal form: `p.nnfWith neg` is equivalent to `p` at every
+valuation when `neg = false`, and to `¬p` when `neg = true`. -/
 theorem QF.nnfWith_correct (p : QF n) (neg : Bool) (ρ : Fin n → ℝ) :
     (p.nnfWith neg).toProp ρ ↔ if neg then ¬p.toProp ρ else p.toProp ρ := by
   induction p generalizing neg with
@@ -70,14 +74,21 @@ theorem QF.nnfWith_correct (p : QF n) (neg : Bool) (ρ : Fin n → ℝ) :
     · simp only [nnfWith, toProp, ihp, ihq, Bool.false_eq_true, ↓reduceIte]
     · simp only [nnfWith, toProp, ihp, ihq, ↓reduceIte]; tauto
 
+/-- Negation normal form preserves the real semantics: `p.nnf.toProp ρ ↔ p.toProp ρ` at
+every valuation `ρ`. -/
 theorem QF.nnf_correct (p : QF n) (ρ : Fin n → ℝ) :
     p.nnf.toProp ρ ↔ p.toProp ρ := by
   simpa [nnf] using nnfWith_correct p false ρ
 
+/-- The expansion `p.imp q = ¬p ∨ q` is interpreted as the implication
+`p.toProp ρ → q.toProp ρ`. -/
 theorem QF.imp_correct (p q : QF n) (ρ : Fin n → ℝ) :
     (p.imp q).toProp ρ ↔ (p.toProp ρ → q.toProp ρ) := by
   simp [imp, toProp, imp_iff_not_or]
 
+/-- Renaming the coordinates of a polynomial along `σ : Fin n → Fin m` commutes with real
+evaluation: evaluating the renamed polynomial at `ρ` equals evaluating `p` at `ρ ∘ σ`.
+This holds for every `σ`, including non-injective maps that merge terms. -/
 theorem Poly.rename_correct (σ : Fin n → Fin m) (p : Poly n) (ρ : Fin m → ℝ) :
     Poly.eval (MvPoly.rename Mono.lex σ p) ρ = p.eval (ρ ∘ σ) := by
   unfold eval
@@ -85,6 +96,8 @@ theorem Poly.rename_correct (σ : Fin n → Fin m) (p : Poly n) (ρ : Fin m → 
     HexMvPolyTheory.toMvPolynomial_rename, MvPolynomial.eval₂_rename,
     HexMvPolyTheory.eval₂_toMvPolynomial]
 
+/-- Coordinate renaming along `σ : Fin n → Fin m` is substitution of valuations:
+`(p.rename σ).toProp ρ ↔ p.toProp (ρ ∘ σ)` for every `ρ : Fin m → ℝ`. -/
 theorem QF.rename_correct (σ : Fin n → Fin m) (p : QF n) (ρ : Fin m → ℝ) :
     (p.rename σ).toProp ρ ↔ p.toProp (ρ ∘ σ) := by
   induction p with
@@ -98,16 +111,23 @@ theorem QF.rename_correct (σ : Fin n → Fin m) (p : QF n) (ρ : Fin m → ℝ)
   | or p q ihp ihq => exact or_congr ihp ihq
   | iff p q ihp ihq => exact iff_congr ihp ihq
 
+/-- `QF.lift` appends an unused last coordinate: the lifted formula holds at `append ρ x`
+exactly when `p` holds at `ρ`, whatever the value `x` of the new coordinate. -/
 theorem QF.lift_correct (p : QF n) (ρ : Fin n → ℝ) (x : ℝ) :
     p.lift.toProp (append ρ x) ↔ p.toProp ρ := by
   simpa [lift, Function.comp_def, append] using
     p.rename_correct Fin.castSucc (append ρ x)
 
+/-- Renaming commutes with appending a binder value: reading `append ρ x` through
+`extend σ` is appending `x` to `ρ ∘ σ`. This is the binder case of
+`Prenex.rename_correct`. -/
 theorem append_extend (σ : Fin n → Fin m) (ρ : Fin m → ℝ) (x : ℝ) :
     append ρ x ∘ extend σ = append (ρ ∘ σ) x := by
   funext i
   by_cases h : i.val < n <;> simp [extend, append, h]
 
+/-- Renaming the free coordinates of a prenex formula along `σ`, fixing its binders, is
+substitution of valuations: `(p.rename σ).toProp ρ ↔ p.toProp (ρ ∘ σ)`. -/
 theorem Prenex.rename_correct (σ : Fin n → Fin m) (p : Prenex n) (ρ : Fin m → ℝ) :
     (p.rename σ).toProp ρ ↔ p.toProp (ρ ∘ σ) := by
   induction p generalizing m with

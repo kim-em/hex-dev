@@ -18,6 +18,7 @@ namespace Hex.RealFormula.Reify
 
 open Lean Meta Qq
 
+/-- The constructor of a comparison, as an `Expr`. -/
 def quoteCmp : Cmp → Expr
   | .eq => mkConst ``Cmp.eq | .ne => mkConst ``Cmp.ne
   | .lt => mkConst ``Cmp.lt | .le => mkConst ``Cmp.le
@@ -29,10 +30,12 @@ def relLemma : Cmp → Name
   | .lt => ``Cmp.rel_lt | .le => ``Cmp.rel_le
   | .gt => ``Cmp.rel_gt | .ge => ``Cmp.rel_ge
 
+/-- The constructor of a quantifier, as an `Expr`. -/
 def quoteQuantifier : Quantifier → Expr
   | .existsReal => mkConst ``Quantifier.existsReal
   | .forallReal => mkConst ``Quantifier.forallReal
 
+/-- The element `⟨i, h⟩ : Fin n` as an `Expr`, with `i < n` proved by `decide`. -/
 def quoteFin (n i : Nat) : MetaM Expr := do
   let nQ : Q(ℕ) := toExpr n
   let iQ : Q(ℕ) := toExpr i
@@ -96,6 +99,8 @@ def scopeProjection (atoms scope : Array Expr) : ReifyM (Expr × Std.HashMap FVa
   modify fun s => { s with projections := s.projections.insert key r }
   return r
 
+/-- A proof of `target` by the tactic `tacticCode`, declined as an internal error when
+the tactic leaves goals open. -/
 def prove (target : Expr) (tacticCode : Syntax) : ReifyM Expr := do
   let goal ← mkFreshExprMVar target
   let goals ← liftM <| Lean.Elab.runTactic' goal.mvarId! tacticCode
@@ -138,9 +143,16 @@ def coordinate (rhs lhs : Expr) : ReifyM Expr := do
   prove (← mkEq rhs lhs)
     (← `(tactic| (unfold Poly.eval; congr 1 <;> (first | (funext i; fin_cases i <;> simp only [Nat.cast_zero] <;> rfl) | rfl))))
 
+/-- A subtree assembled in its binder scope: its `Scoped` syntax, a proof of
+`lhs ↔ rhs`, where `lhs` is definitionally `Scoped.toProp expr` at the scope's
+valuation and `rhs` is the source proposition, and its quantifier-free form when it
+has no binder. -/
 structure ScopedResult where
+  /-- The `Scoped` syntax of the subtree. -/
   expr : Expr
+  /-- A proof of `lhs ↔ rhs`. -/
   proof : Expr
+  /-- The `QF` syntax of the subtree, when it has no binder. -/
   qf? : Option Expr
   /-- A proof of `Scoped.toQF? expr = some qf`, built alongside `qf?`. -/
   qfEq? : Option Expr
@@ -202,6 +214,11 @@ private def atomPoly (batch : Reflect.RingBatch) (entry : Reflect.RingEntry)
     index[x]?.bind fun i => if hi : i < scope.size then some ⟨i, hi⟩ else none
   return Poly.project (fun i => targets[i.val]?.join) poly
 
+/-- The result for a comparison atom: `matrix (atom ⟨Poly.project σ p, cmp⟩)` for the
+ring batch's polynomial `p` of the view's numerator, projected into `scope`. Its
+equivalence with the source chains `Poly.project_correct`, the valuation equality,
+the ring certificate, `Cmp.clear_correct` on the view's denominator, the
+comparison's `relLemma`, and `instanceBridge` when needed. -/
 private def atom (batch : Reflect.RingBatch) (source : Expr) (scope : Array Expr)
     (cmp : Cmp) (view : Arithmetic) (id : Nat) : ReifyM ScopedResult := do
   let some entry := batch.entries[id]?
@@ -260,6 +277,8 @@ private inductive Step where
   binders, under the run's quantifiers. -/
   | quant (scope : Array Expr) (run : Array (Quantifier × Expr))
 
+/-- The result for a leaf of the tree: an atom by `atom`, and `True` or `False` as
+`QF.tt` or `QF.ff` with `Iff.rfl`. -/
 private def leaf (batch : Reflect.RingBatch) : Tree → ReifyM ScopedResult
   | .atom source scope cmp view id => atom batch source scope cmp view id
   | .truth value scope => do
@@ -271,6 +290,8 @@ private def leaf (batch : Reflect.RingBatch) : Tree → ReifyM ScopedResult
       ⟨scope.size, .matrix (if value then .tt else .ff)⟩, proposition, proposition⟩
   | _ => abort (.internal "a connective reached the leaf assembler")
 
+/-- The negation of a result, by `not_congr`, with `Scoped.toQF?_not` for its
+quantifier-free form. -/
 private def negate (p : ScopedResult) : ReifyM ScopedResult := do
   let (l, r) := (p.lhs, p.rhs)
   let qf? ← p.qf?.mapM fun q => mkAppM ``QF.not #[q]
@@ -278,6 +299,9 @@ private def negate (p : ScopedResult) : ReifyM ScopedResult := do
   return ⟨← mkAppM ``Scoped.not #[p.expr], mkApp3 (mkConst ``not_congr) l r p.proof, qf?, qfEq?,
     ⟨p.value.1, .not p.value.2⟩, mkNot l, mkNot r⟩
 
+/-- The connective `op` of two results in `scope`, by the matching congruence lemma. An
+implication or biconditional is restated by `Scoped.imp_correct` or
+`Scoped.iff_correct`, since `Scoped.imp` is encoded as `¬p ∨ q`. -/
 private def combine (scope : Array Expr) (op : BooleanOp) (p q : ScopedResult) :
     ReifyM ScopedResult := do
   let (lp, rp) := (p.lhs, p.rhs)

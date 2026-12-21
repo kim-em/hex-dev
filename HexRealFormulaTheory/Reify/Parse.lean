@@ -17,17 +17,34 @@ namespace Hex.RealFormula.Reify
 
 open Lean Meta Qq
 
+/-- The binary connectives of the frontend tree. -/
 inductive BooleanOp where
-  | and | or | imp | iff
+  /-- Conjunction. -/
+  | and
+  /-- Disjunction. -/
+  | or
+  /-- Implication, from a non-dependent `→` between propositions. -/
+  | imp
+  /-- Biconditional. -/
+  | iff
   deriving BEq
 
 /-- Open frontend syntax. Binder expressions remain live until the collector's
 continuation has finished reflection and closed every proof binder. -/
 inductive Tree where
+  /-- The comparison `source`, `a ⋈ b` for real expressions `a` and `b`, in the binder
+  scope `scope` (the parameters, then the enclosing binders, outermost first): its
+  comparison `cmp`, the denominator-cleared `view` of `a - b`, and the index `id` of
+  the view's numerator among the ring batch inputs. -/
   | atom (source : Expr) (scope : Array Expr) (cmp : Cmp) (view : Arithmetic) (id : Nat)
+  /-- `True` or `False` in the binder scope `scope`. -/
   | truth (value : Bool) (scope : Array Expr)
+  /-- Negation. -/
   | not (p : Tree)
+  /-- A binary connective. -/
   | binary (op : BooleanOp) (p q : Tree)
+  /-- The real quantifier `q` over the local constant `binder`, the source binder with
+  index `id`, with `body` in the scope extended by `binder`. -/
   | quant (q : Quantifier) (binder : Expr) (id : Nat) (body : Tree)
 
 /-- The guarded size of the tree, and whether it has a binder, in one walk. A
@@ -52,11 +69,17 @@ def Tree.nodeCount (t : Tree) : Nat := t.size.1
 /-- The binder skeleton of a `Tree`: its quantifiers and the Boolean nodes
 above them, with every binder-free subtree collapsed to `none`. -/
 inductive Binders where
+  /-- A subtree without binders. -/
   | none
+  /-- A negation above a binder. -/
   | not (p : Binders)
+  /-- The quantifier `q` of the source binder with index `id`. -/
   | quant (q : Quantifier) (id : Nat) (p : Binders)
+  /-- An implication above a binder, whose antecedent has the opposite polarity. -/
   | imp (p q : Binders)
+  /-- A biconditional above a binder, whose operands occur under both polarities. -/
   | iff (p q : Binders)
+  /-- A conjunction or disjunction above a binder, whose operands keep the polarity. -/
   | both (p q : Binders)
 
 /-- The binder skeleton, in one walk of the tree. -/
@@ -191,6 +214,9 @@ private def realRun (body : Expr) : MetaM (Array (Quantifier × Name) × Expr) :
       b := inner
   return (run, b)
 
+/-- The comparison `c`, carrier and operands `a`, `b` of `e` when its head is one of
+`=`, `≠`, `<`, `≤`, `>`, `≥`, matched syntactically, so that `e` is `c.rel a b` up to
+its carrier and order instance. -/
 private def comparison? (e : Expr) : Option (Cmp × Expr × Expr × Expr) :=
   match e.getAppFnArgs with
   | (``Eq, #[ty, a, b]) => some (.eq, ty, a, b)

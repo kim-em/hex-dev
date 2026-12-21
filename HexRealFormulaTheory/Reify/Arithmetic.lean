@@ -21,11 +21,14 @@ open Lean Meta Qq
 
 /-- The reifier's limits: the ring budgets and the formula-node guard. -/
 structure Config where
+  /-- The ring-reflection configuration passed to the batch. Its `coefficientBits`
+  budget also bounds every rational the reifier evaluates. -/
   ring : Reflect.Config := {}
   /-- The *uninterruptible-evaluation guard* on the size of the collected formula, each
   biconditional with a quantified operand counted as its expansion (`Tree.nodeCount`).
   See `formulaNodesName`. -/
   formulaNodes : Nat := 20000
+  /-- The syntax at which a decline is reported. -/
   reference : Syntax := .missing
 
 /-- The name reported when `Config.formulaNodes` declines.
@@ -47,36 +50,57 @@ def formulaNodesName : String := "formula nodes after biconditional expansion \
 
 /-- Provider diagnostics retain their original structured reason and usage. -/
 inductive Error where
+  /-- The expression `source` lies outside the accepted fragment, for `reason`. -/
   | unsupported (source : Expr) (reason : String)
+  /-- A charge against the ring budget, or a numeral-size guard, declined. -/
   | budget (reason : Reflect.BudgetExhausted)
   /-- A consumer's own named limit, outside the ring budget: `consumed` of it
   was already in use when `requested` more would exceed `limit`. -/
   | exceeded (name : String) (limit consumed requested : Nat)
+  /-- The ring provider declined the batch, with its usage and pending conditions. -/
   | providerDeclined (reason : Reflect.Decline) (usage : Reflect.BudgetUsage)
       (conditions : Array Reflect.Condition)
+  /-- The ring provider failed, with its pending conditions. -/
   | providerFailure (reason : Reflect.Failure) (conditions : Array Reflect.Condition)
+  /-- The ring provider succeeded but left side conditions undischarged; they are not
+  accepted as hidden assumptions. -/
   | providerConditions (conditions : Array Reflect.Condition)
+  /-- A proof-reconstruction invariant failed: a reifier bug, not an unsupported input. -/
   | internal (reason : String)
 
-/-- A proof of `source * denominator = numerator`, with a positive natural denominator. -/
+/-- A denominator-cleared view of a real source expression: an integer-coefficient numerator,
+a positive natural denominator, and a proof of `source * denominator = numerator`. -/
 structure Arithmetic where
+  /-- The cleared real expression: a polynomial in the scope's coordinates with integer
+  literal coefficients, which the ring batch reifies. -/
   numerator : Expr
+  /-- The positive denominator. -/
   denominator : Nat
+  /-- A proof of `source * (denominator : ℝ) = numerator`. -/
   proof : Expr
 
 /-- A binder scope's identity: its size and its last coordinate. Scopes extend
 by pushing fresh binders, so these determine the scope. -/
 abbrev ScopeKey := Nat × Option FVarId
 
+/-- The `ScopeKey` of `scope`. -/
 def scopeKey (scope : Array Expr) : ScopeKey := (scope.size, scope.back?.map (·.fvarId!))
 
+/-- The reifier's state during one reification: its configuration, the remaining ring
+budget, the ring batch inputs, the opened binders, and caches shared across binder
+scopes. -/
 structure State where
+  /-- The reifier's limits. -/
   config : Config
+  /-- The ring budget, charged by the reifier's own rational evaluations and by the batch. -/
   budget : Reflect.BudgetState
+  /-- The distinct atom numerators, in order of first occurrence: the ring batch inputs. -/
   inputs : Array Expr := #[]
   /-- The index in `inputs` of each numerator, so that equal atom numerators
   share one ring batch entry. -/
   inputIds : Std.HashMap Expr Nat := {}
+  /-- The real local constants of the source binders, in the order `collect` opened them;
+  a binder's index here is its `Binder.id`. -/
   binders : Array Expr := #[]
   /-- The position of each coordinate in its binder scope. Scopes extend by
   pushing fresh binders, so a coordinate `x` with position `i` belongs to a scope
@@ -104,8 +128,10 @@ structure State where
   numerator and proof, keeping the output shared too. -/
   arithmeticCache : Std.HashMap Sym.ExprPtr (Nat × Option Expr × Arithmetic) := {}
 
+/-- The reifier's monad: `MetaM` with a structured decline (`Error`) and the `State`. -/
 abbrev ReifyM := StateRefT State (ExceptT Error MetaM)
 
+/-- Decline with the structured reason `e`. -/
 def abort (e : Error) : ReifyM α := throwThe Error e
 
 /-- Check one step against an uninterruptible-evaluation guard of the ring
@@ -185,22 +211,27 @@ def position? (scope : Array Expr) (x : Expr) : ReifyM (Option Nat) := do
 def place (x : Expr) (i : Nat) : ReifyM Unit :=
   modify fun s => { s with positions := s.positions.insert x.fvarId! i }
 
+/-- The real `(n : ℝ)`, a cast of the natural literal `n`. -/
 def realNat (n : Nat) : Expr :=
   let n : Q(ℕ) := toExpr n
   q(($n : ℝ))
 
+/-- The real `(n : ℝ)`, a cast of the integer literal `n`. -/
 def realInt (n : Int) : Expr :=
   let n : Q(ℤ) := toExpr n
   q(($n : ℝ))
 
+/-- The real product `a * b`. -/
 def realMul (a b : Expr) : Expr :=
   let a : Q(ℝ) := a; let b : Q(ℝ) := b
   q($a * $b)
 
+/-- The real difference `a - b`. -/
 def realSub (a b : Expr) : Expr :=
   let a : Q(ℝ) := a; let b : Q(ℝ) := b
   q($a - $b)
 
+/-- The real negation `-a`. -/
 def realNeg (a : Expr) : Expr :=
   let a : Q(ℝ) := a
   q(-$a)
