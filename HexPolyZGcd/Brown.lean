@@ -95,13 +95,13 @@ private def BrownImage.vector? (image : BrownImage) :
     none
 
 /-- Start a CRT state from one accepted image. -/
-private def BrownState.start (image : BrownImage) (p : Nat) : Option BrownState := do
+protected def BrownState.start (image : BrownImage) (p : Nat) : Option BrownState := do
   let residues ← image.vector?
   let crt ← (Modular.CrtVec.init (image.degree + 1)).push residues p
   pure { degree := image.degree, crt }
 
 /-- Fold an equal-degree image into an existing state. -/
-private def BrownState.push (state : BrownState) (image : BrownImage)
+protected def BrownState.push (state : BrownState) (image : BrownImage)
     (p : Nat) : Option BrownState := do
   if hdegree : image.degree = state.degree then
     let residues ← image.vector?
@@ -171,14 +171,18 @@ and unlucky images; exhaustion remains a benign fall-through to PRS. -/
 def brownPrimeBudget (f h : ZPoly) : Nat :=
   2 * brownModuliNeeded f h + 8
 
-/-- Result of consuming one lazily generated batch of Brown primes. -/
-private inductive BrownProgress where
+/-- Result of consuming one lazily generated batch of Brown primes. Not user API: it is
+public only so that the ticked twins in `HexPolyZGcd.Ticked` can be specialized by
+importers. -/
+inductive GcdRoute.Internal.BrownProgress where
+  /-- A candidate passed the checker. -/
   | found (cert : GcdCert)
+  /-- The batch ended with this accumulated state. -/
   | pending (state : Option BrownState)
 
 /-- Four primes amortize supply construction while keeping the usual early
 acceptance path far below the pessimistic Landau--Mignotte budget. -/
-private def brownBatchSize : Nat :=
+protected def brownBatchSize : Nat :=
   4
 
 /-- Construct a bundled prime from compile-time checked evidence. Both proof
@@ -192,7 +196,7 @@ private def bundledPrime (m : Nat) (hbound : m < 2 ^ 31)
 /-- Descending 24-bit primes for the ordinary early-acceptance path. Sixteen
 entries reconstruct more than 368 bits; a larger pessimistic budget continues
 from the top of the dynamically generated 31-bit supply. -/
-private def brownBundledSupply : Array ZMod64.Prime :=
+protected def brownBundledSupply : Array ZMod64.Prime :=
   #[
     bundledPrime 16777213 (by decide) (by decide),
     bundledPrime 16777199 (by decide) (by decide),
@@ -215,7 +219,7 @@ private def brownBundledSupply : Array ZMod64.Prime :=
 /-- Fuel-bounded Brown loop.  Every successfully accumulated or restarted
 state is offered immediately to the exact certificate checker. -/
 private def brownLoop (f h : ZPoly) (supply : Array ZMod64.Prime)
-    (index fuel : Nat) (state : Option BrownState) : BrownProgress :=
+    (index fuel : Nat) (state : Option BrownState) : GcdRoute.Internal.BrownProgress :=
   if fuel = 0 then
     .pending state
   else if hi : index < supply.size then
@@ -238,7 +242,7 @@ private def brownBatches (f h : ZPoly) (remaining start : Nat)
   if remaining = 0 then
     none
   else
-    let count := min brownBatchSize remaining
+    let count := min ZPoly.brownBatchSize remaining
     let supply := (ZMod64.primesBelow start count).filter
       (fun p => 2 ^ 30 < p.m)
     match brownLoop f h supply 0 supply.size state with
@@ -248,8 +252,8 @@ private def brownBatches (f h : ZPoly) (remaining start : Nat)
         brownBatches f h (remaining - count) nextStart next
 termination_by remaining
 decreasing_by
-  have hcount : 0 < min brownBatchSize remaining := by
-    simp [brownBatchSize]
+  have hcount : 0 < min ZPoly.brownBatchSize remaining := by
+    simp [ZPoly.brownBatchSize]
     omega
   omega
 
@@ -258,15 +262,15 @@ pessimistic gamma-scaled Landau--Mignotte budget; if it is exhausted, the
 remaining finite budget comes from the dynamic 31-bit supply. Failure is
 benign: the dispatcher continues to its deterministic checked fallback. -/
 def brownCert? (f h : ZPoly) : Option GcdCert :=
-  match brownLoop f h brownBundledSupply 0 brownBundledSupply.size none with
+  match brownLoop f h ZPoly.brownBundledSupply 0 ZPoly.brownBundledSupply.size none with
   | .found cert => some cert
   | .pending state =>
       let budget := brownPrimeBudget f h
-      if budget <= brownBundledSupply.size then
+      if budget <= ZPoly.brownBundledSupply.size then
         none
       else
         let nextStart := 2 ^ 31 - 1
-        brownBatches f h (budget - brownBundledSupply.size) nextStart state
+        brownBatches f h (budget - ZPoly.brownBundledSupply.size) nextStart state
 
 /-- A certificate returned by one Brown supply traversal has passed the
 shared candidate checker. -/
@@ -328,12 +332,12 @@ private theorem brownBatches_checks (f h : ZPoly) (remaining start : Nat)
     contradiction
   · rw [ite_eq_right hremaining] at hcert
     dsimp only at hcert
-    let supply := (ZMod64.primesBelow start (min brownBatchSize remaining)).filter
+    let supply := (ZMod64.primesBelow start (min ZPoly.brownBatchSize remaining)).filter
       (fun p => 2 ^ 30 < p.m)
     change (match brownLoop f h supply 0 supply.size state with
       | .found found => some found
       | .pending next =>
-          brownBatches f h (remaining - min brownBatchSize remaining)
+          brownBatches f h (remaining - min ZPoly.brownBatchSize remaining)
             (supply.back?.map (fun p => p.m - 1) |>.getD 0) next) =
         some cert at hcert
     generalize hloop : brownLoop f h supply 0 supply.size state = progress at hcert
@@ -342,12 +346,12 @@ private theorem brownBatches_checks (f h : ZPoly) (remaining start : Nat)
         cases hcert
         exact brownLoop_checks f h supply 0 supply.size state hloop
     | pending next =>
-        exact brownBatches_checks f h (remaining - min brownBatchSize remaining)
+        exact brownBatches_checks f h (remaining - min ZPoly.brownBatchSize remaining)
           (supply.back?.map (fun p => p.m - 1) |>.getD 0) next hcert
 termination_by remaining
 decreasing_by
-  have hcount : 0 < min brownBatchSize remaining := by
-    simp [brownBatchSize]
+  have hcount : 0 < min ZPoly.brownBatchSize remaining := by
+    simp [ZPoly.brownBatchSize]
     omega
   exact Nat.sub_lt (Nat.zero_lt_of_ne_zero hremaining) hcount
 
@@ -357,21 +361,21 @@ theorem brownCert?_checks {f h : ZPoly} {cert : GcdCert}
     (hcert : brownCert? f h = some cert) :
     checkGcd f h cert = true := by
   unfold brownCert? at hcert
-  generalize hloop : brownLoop f h brownBundledSupply 0
-      brownBundledSupply.size none = progress at hcert
+  generalize hloop : brownLoop f h ZPoly.brownBundledSupply 0
+      ZPoly.brownBundledSupply.size none = progress at hcert
   cases progress with
   | found found =>
       cases hcert
-      exact brownLoop_checks f h brownBundledSupply 0
-        brownBundledSupply.size none hloop
+      exact brownLoop_checks f h ZPoly.brownBundledSupply 0
+        ZPoly.brownBundledSupply.size none hloop
   | pending state =>
       dsimp only at hcert
-      by_cases hbudget : brownPrimeBudget f h ≤ brownBundledSupply.size
+      by_cases hbudget : brownPrimeBudget f h ≤ ZPoly.brownBundledSupply.size
       · rw [ite_eq_left hbudget] at hcert
         contradiction
       · rw [ite_eq_right hbudget] at hcert
         exact brownBatches_checks f h
-          (brownPrimeBudget f h - brownBundledSupply.size) (2 ^ 31 - 1)
+          (brownPrimeBudget f h - ZPoly.brownBundledSupply.size) (2 ^ 31 - 1)
           state hcert
 
 /-! Route-level executable pins for the three easy-to-miss Brown rules. -/

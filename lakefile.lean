@@ -2039,7 +2039,7 @@ lean_lib HexConformance where
 -- ci: lib
 lean_lib HexReleaseTests where
   globs := #[`HexArith.ExtendedGcdTests, `HexPolyZGcd.Kernel, `HexECPPTheory.Tests, `HexPoly.InterpretTests, `HexPoly.PseudoTests,
-    `HexPoly.ChargeTests,
+    `HexPoly.ChargeTests, `HexPolyZGcd.ChargeTests,
     `HexPolyTheory.InterpretTests, `HexPolyTheory.PseudoTests,
     `HexMatrixTheory.Tests,
     `HexPolyTheory.LiteralTests,

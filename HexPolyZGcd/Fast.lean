@@ -73,7 +73,7 @@ private def witnessPrime (m : Nat) (hbound : m < 2 ^ 31)
 /-- Small ascending primes followed by large prechecked probes. The large
 probes handle inputs whose reductions collide at every small prime, such as a
 product of many consecutive linear factors. -/
-private def witnessSupply : Array ZMod64.Prime :=
+protected def witnessSupply : Array ZMod64.Prime :=
   (ZMod64.primesBelow 47 15).toList.reverse.toArray ++ #[
     witnessPrime 16777213 (by decide) (by decide),
     witnessPrime 16777199 (by decide) (by decide),
@@ -83,19 +83,19 @@ private def witnessSupply : Array ZMod64.Prime :=
 /-- Search small primes first for cheap replay, then the bundled large probes
 for structured inputs on which every small image is unlucky. -/
 def modularWitness (f h : ZPoly) : Option CoprimeWitness :=
-  modularWitness.go f h witnessSupply 0 witnessSupply.size
+  modularWitness.go f h ZPoly.witnessSupply 0 ZPoly.witnessSupply.size
 
 /-- The single small-prime probe used by route 1. A nonconstant image gcd is
 inconclusive and hands control to reconstruction immediately; exhausting the
 full witness supply here would turn the SPEC's one-image fast path into one
 image per available prime on every genuinely noncoprime input. -/
-private def coprimeSupply : Array ZMod64.Prime :=
+protected def coprimeSupply : Array ZMod64.Prime :=
   ZMod64.primesBelow 47 1
 
 /-- Route 1: offer `1` after one modular image and accept it only when the full
 checker validates the resulting coprimality witness. -/
 def coprimeCert? (f h : ZPoly) : Option GcdCert := do
-  match modularWitness.go f h coprimeSupply 0 coprimeSupply.size with
+  match modularWitness.go f h ZPoly.coprimeSupply 0 ZPoly.coprimeSupply.size with
   | none => none
   | some witness =>
       let candidate : GcdCert :=
@@ -209,7 +209,7 @@ theorem coprimeCert?_checks {f h : ZPoly} {cert : GcdCert}
     (hc : coprimeCert? f h = some cert) :
     checkGcd f h cert = true := by
   unfold coprimeCert? at hc
-  generalize hw : modularWitness.go f h coprimeSupply 0 coprimeSupply.size =
+  generalize hw : modularWitness.go f h ZPoly.coprimeSupply 0 ZPoly.coprimeSupply.size =
     witness? at hc
   cases witness? with
   | none => simp at hc

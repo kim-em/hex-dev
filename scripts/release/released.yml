@@ -621,12 +621,13 @@ repos:
     pins: [hex-basic, hex-arith, hex-mv-poly, hex-poly, hex-mod-arith, hex-poly-theory, hex-mod-arith-theory, hex-mv-poly-theory, hex-matrix, hex-determinant, hex-resultant, hex-matrix-theory]
     lakefile: toml
 
-  # `Kernel.lean` holds ordinary-kernel canaries for the certificate replay
-  # and has no public declarations, so it ships as a verification-only module.
+  # `Kernel.lean` holds ordinary-kernel canaries for the certificate replay and
+  # `ChargeTests.lean` the heartbeat-charge regressions of the ticked twins;
+  # neither has public declarations, so both ship as verification-only modules.
   - repo: leanprover/hex-poly-z-gcd
     component: Integer polynomial gcd
     lib: HexPolyZGcd
-    test_modules: [HexPolyZGcd.Kernel]
+    test_modules: [HexPolyZGcd.Kernel, HexPolyZGcd.ChargeTests]
     umbrella: true
     spec: hex-poly-z-gcd
     pins: [hex-basic, hex-arith, hex-poly, hex-mod-arith, hex-poly-fp, hex-poly-z, hex-matrix, hex-determinant, hex-resultant, hex-truncated-series, hex-modular, hex-poly-fast]

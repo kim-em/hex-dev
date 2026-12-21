@@ -845,7 +845,7 @@ private def constantRightCert? (f h : ZPoly) : Option GcdCert := do
 Every returned certificate has already passed `checkGcd`; `none` means that
 the pair is genuinely nonstructural or a checked arithmetic invariant
 regressed. -/
-private def structuralGcdCert? (f h : ZPoly) : Option GcdCert :=
+protected def structuralGcdCert? (f h : ZPoly) : Option GcdCert :=
   if f.isZero then
     if h.isZero then acceptStructural? f h zeroGcdCert else zeroLeftCert? h
   else if h.isZero then
@@ -928,9 +928,9 @@ private theorem constantRightCert?_checks {f h : ZPoly} {cert : GcdCert}
 /-- Every certificate returned by the mandatory zero/constant prepass passed
 the checker. -/
 private theorem structuralGcdCert?_checks {f h : ZPoly} {cert : GcdCert}
-    (hcert : structuralGcdCert? f h = some cert) :
+    (hcert : ZPoly.structuralGcdCert? f h = some cert) :
     checkGcd f h cert = true := by
-  unfold structuralGcdCert? at hcert
+  unfold ZPoly.structuralGcdCert? at hcert
   split at hcert
   · rename_i hfzero
     have hf : f = 0 :=
@@ -1172,12 +1172,12 @@ private theorem restoreStructural?_checks {f h : ZPoly}
 Brown reconstruction. Above this point dense evaluation builds integers whose
 bit width grows with the whole polynomial, while Brown can offer and check an
 image candidate directly. -/
-private def heuSizeLimit : Nat :=
+protected def heuSizeLimit : Nat :=
   32
 
 /-- Above this coefficient height, a full coprime image gcd on the unreduced
 ambient degree costs more than reconstructing the smaller common factor. -/
-private def brownBitCutoff : Nat :=
+protected def brownBitCutoff : Nat :=
   16
 
 private def brownOrFallback (f h : ZPoly) : GcdCert :=
@@ -1194,7 +1194,7 @@ private theorem brownOrFallback_checks (f h : ZPoly) :
   | none => exact fallbackGcdCert_checks f h
 
 private def afterCoprime (f h : ZPoly) : GcdCert :=
-  if max f.size h.size <= heuSizeLimit then
+  if max f.size h.size <= ZPoly.heuSizeLimit then
     match heuCert? f h with
     | some cert => cert
     | none => brownOrFallback f h
@@ -1204,7 +1204,7 @@ private def afterCoprime (f h : ZPoly) : GcdCert :=
 private theorem afterCoprime_checks (f h : ZPoly) :
     checkGcd f h (afterCoprime f h) = true := by
   unfold afterCoprime
-  by_cases hsmall : max f.size h.size ≤ heuSizeLimit
+  by_cases hsmall : max f.size h.size ≤ ZPoly.heuSizeLimit
   · rw [ite_eq_left hsmall]
     generalize hheu : heuCert? f h = cert?
     cases cert? with
@@ -1219,7 +1219,7 @@ def reducedGcdCert (f h : ZPoly) : GcdCert :=
   match differenceCert? f h with
   | some cert => cert
   | none =>
-      if brownBitCutoff < coefficientBits then
+      if ZPoly.brownBitCutoff < coefficientBits then
         brownOrFallback f h
       else
         match coprimeCert? f h with
@@ -1236,7 +1236,7 @@ private theorem reducedGcdCert_checks (f h : ZPoly) :
   cases difference? with
   | some cert => exact differenceCert?_checks hdiff
   | none =>
-      by_cases hbits : brownBitCutoff < max (maxAbs f).log2 (maxAbs h).log2
+      by_cases hbits : ZPoly.brownBitCutoff < max (maxAbs f).log2 (maxAbs h).log2
       · rw [ite_eq_left hbits]
         exact brownOrFallback_checks f h
       · rw [ite_eq_right hbits]
@@ -1256,7 +1256,7 @@ deriving BEq
 expanding the public API while allowing regression guards to assert that
 mandatory structural inputs never enter the generic producers. -/
 private def dispatchGcdCert (f h : ZPoly) : GcdCert × GcdRoute :=
-  match structuralGcdCert? f h with
+  match ZPoly.structuralGcdCert? f h with
   | some cert => (cert, .structural)
   | none =>
       match structuralReduction? f h with
@@ -1284,7 +1284,7 @@ def gcdCert (f h : ZPoly) : GcdCert :=
 theorem gcdCert_checks (f h : ZPoly) :
     checkGcd f h (gcdCert f h) = true := by
   unfold gcdCert dispatchGcdCert
-  generalize hstruct : structuralGcdCert? f h = structural?
+  generalize hstruct : ZPoly.structuralGcdCert? f h = structural?
   cases structural? with
   | some cert =>
       exact structuralGcdCert?_checks hstruct
@@ -1467,7 +1467,7 @@ theorem ratGcd_cleared (f h : DensePoly Rat) :
 #guard
   let f : ZPoly := DensePoly.ofList [1, 1]
   let h : ZPoly := DensePoly.ofList [2, 1]
-  match structuralGcdCert? f h, dispatchGcdCert f h with
+  match ZPoly.structuralGcdCert? f h, dispatchGcdCert f h with
   | none, (cert, .reduced) => checkGcd f h cert
   | _, _ => false
 

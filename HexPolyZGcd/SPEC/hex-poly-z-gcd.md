@@ -356,6 +356,48 @@ consumer of a gcd over a field expects, and it is what
 with the monic field gcd, so a compiled `ℚ[x]` consumer can replace the field
 Euclidean algorithm by it.
 
+## Ticked twins
+
+`HexPolyZGcd/Ticked.lean` runs the same route dispatch in a caller's monad, so
+that a tactic can interrupt it and its heartbeat limit bounds it:
+
+```lean
+def gcdCertM (tick : m Unit) (f h : ZPoly) : m GcdCert
+def checkedGcdM (tick : m Unit) (f h : ZPoly) : m ZPoly
+def sqfDecompM (tick : m Unit) (f : ZPoly) : m PrimitiveSquareFreeDecomposition
+def sqfCoreM (tick : m Unit) (f : ZPoly) : m ZPoly
+```
+
+Each takes `[Monad m] [MonadCharge m]` and has a `fooM_id` lemma: at `Id` with
+the trivial tick it is `gcdCert`, `gcd`, `sqfDecomp` or
+`(sqfDecomp f).squareFreeCore`. The caller's `tick` runs before each modular
+image, each GCDHEU evaluation, each candidate reconstruction, each CRT fold,
+each elimination step of the exact divisions, the image gcd and Bézout steps of
+a modular witness and of Brown's images (through hex-poly's `gcdM`, `xgcdM` and
+`mulM`), each step of both subresultant chains of the fallback (through
+hex-poly's `pseudoDivModM` and hex-resultant's `powNatM`, `divExpM` and
+`divScalarM`), and each product replay of the checker. A replay with a factor of
+at most `directLimit` coefficients, and a constant Bézout replay, runs through
+`mulM`; the other replays are one packed product each. The packed product
+replays, CRT folds, candidate reconstructions and GCDHEU evaluations charge
+their limb products through `MonadCharge`.
+
+Polling is cooperative. A candidate that leaves a nonzero remainder is rejected
+before its witness search and product replays. The pure steps that still run
+between two ticks (single passes over the inputs, the structural route's
+reductions, Brown's prime budget, the small-degree rational branch of
+`sqfDecomp` and the rational contingency) are listed in the module header; on
+pathological sizes they, and a single packed replay, can still run long, and
+these are known limits rather than polling points.
+
+The route twins live in `Hex.ZPoly.GcdRoute.Internal`, and the route helpers
+they call are `protected`, rather than private, so that a downstream caller can
+specialize the twins at its concrete monad.
+
+These are the twins of the integer route. The older `ZPoly.squareFreeCoreM` and
+`ZPoly.primitiveSquareFreeDecompositionM` in hex-poly-z tick the rational
+reference route.
+
 ## The algorithms
 
 Every route produces a candidate `GcdCert` and `gcdCert` accepts it only
@@ -751,6 +793,9 @@ HexPolyZGcd/
   Prs.lean          -- route 4
   Gcd.lean          -- the dispatch, gcd, cofactors, gcdList, lcm, ratGcd
   Maximal.lean      -- dvd_gcd_of_coprimeCofactors
+  SquareFree.lean   -- sqfDecomp, the integer square-free decomposition
+  Ticked.lean       -- the ticked and charged twins
+  ChargeTests.lean  -- heartbeat charges of the ticked twins
 HexPolyZGcd.lean
 HexPolyZGcdTheory/
   Gcd.lean          -- divisibility, maximality, the Associated statements
