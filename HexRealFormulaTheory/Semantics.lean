@@ -76,6 +76,11 @@ theorem QF.toProp_iff (p q : QF n) (ρ : Fin n → ℝ) :
 @[expose] def append (ρ : Fin n → ℝ) (x : ℝ) (i : Fin (n + 1)) : ℝ :=
   if h : i.val < n then ρ ⟨i.val, h⟩ else x
 
+/-- Appending `x` to `ρ` is `Fin.snoc ρ x`, by definition: the casts in `Fin.snoc` are
+between equal types. -/
+theorem append_eq_snoc (ρ : Fin n → ℝ) (x : ℝ) : append ρ x = Fin.snoc (α := fun _ => ℝ) ρ x :=
+  rfl
+
 /-- Prefix interpretation proceeds from the outermost binder. -/
 @[expose] def Prenex.toProp (p : Prenex n) (ρ : Fin n → ℝ) : Prop :=
   match p with
