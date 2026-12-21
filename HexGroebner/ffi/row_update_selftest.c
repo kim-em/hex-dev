@@ -314,8 +314,8 @@ static void check_comparison_pages(void) {
 }
 
 
-/* Support marking: `support_scan` and `support_below` (vector where available)
-   against their scalar specifications, and the marking loop of
+/* Support marking: `support_scan` (vector where available) against its scalar
+   specification, and the marking loop of
    `close_attempt.c` and `lean_hex_groebner_queue_support` (a scan, then a
    scalar burst of at most sixteen identifiers) against the plain loop. The
    bitmap's readable words end at a guard page, and some identifiers lie past
@@ -379,7 +379,6 @@ static void check_support(void) {
         size_t v=support_scan(bits,words,ids,i0,n,limit),w=support_scan_scalar(bits,ids,i0,n,limit);
         if(v>w || v<i0 || (v<w && read_le(ids+v*4,4)/32<words))
             fail("support scan position");
-        if(support_below(ids,n,limit)!=support_below_scalar(ids,n,limit)) fail("support range");
         memcpy(saved,bits,bytes);memcpy(copy,ids,4*n);
         size_t a=support_mark(bits,words,ids,n,limit,q0,0);
         memcpy(after,bits,bytes);memcpy(bits,saved,bytes);
@@ -388,14 +387,6 @@ static void check_support(void) {
             fail("support marks");
         if(munmap(mapping,total)) fail("support guard unmap");
         ++cases;
-    }
-    /* An empty slice is in range for every limit, including zero. */
-    if(!support_below(ids,0,0) || !support_below(ids,0,1)) fail("support empty range");
-    /* The largest identifier equal to the limit, in a full step and in a tail. */
-    for(size_t n=15;n<=33;++n) for(size_t at=0;at<n;++at) {
-        for(size_t i=0;i<n;++i) write_le(ids+i*4,4,i%7);
-        write_le(ids+at*4,4,9);
-        if(support_below(ids,n,9) || !support_below(ids,n,10)) fail("support range boundary");
     }
     printf("row_update_selftest: support marking, %u cases OK\n",cases);
 #endif

@@ -639,6 +639,42 @@ theorem queue_fold (arity : Nat) (plan : Install) (ks : List Nat)
       · simp [hk]
       · simp [hk]
 
+/-- `State.degreeFrom` sums the coordinates `base + v`, `v < count`. -/
+theorem degreeFrom_eq (exps : ByteArray) (base count acc : Nat) :
+    Hex.Groebner.Signature.State.degreeFrom exps base count acc =
+      List.foldl (fun b v => b + (Packed.read .u32 exps (base + v)).toNat) acc
+        (List.range' 0 count) := by
+  induction count generalizing acc with
+  | zero => rfl
+  | succ c ih =>
+    rw [Hex.Groebner.Signature.State.degreeFrom, ih, List.range'_concat, List.foldl_append,
+      List.foldl_cons, List.foldl_nil]
+    have shift : ∀ (l : List Nat) (x a : Nat),
+        List.foldl (fun b v => b + (Packed.read .u32 exps (base + v)).toNat) (a + x) l =
+          List.foldl (fun b v => b + (Packed.read .u32 exps (base + v)).toNat) a l + x := by
+      intro l
+      induction l with
+      | nil => intro x a; rfl
+      | cons v l ih' => intro x a; simp only [List.foldl_cons]; rw [← ih']; congr 1; omega
+    rw [shift]
+    simp
+
+/-- `State.enqueueFrom` is the queueing fold over the entries `k, …, k + count - 1`. -/
+theorem enqueueFrom_eq (arity : Nat) (plan : Install) (k count : Nat)
+    (q : Std.TreeMap Nat Hex.Groebner.Signature.Pending) :
+    Hex.Groebner.Signature.State.enqueueFrom arity plan.pendingIndex plan.pendingExps k count q =
+      (List.range' k count).foldl (enqueue arity plan) q := by
+  induction count generalizing k q with
+  | zero => rfl
+  | succ c ih =>
+    rw [Hex.Groebner.Signature.State.enqueueFrom, ih, List.range'_succ, List.foldl_cons]
+    congr 1
+    have hd : Hex.Groebner.Signature.State.degreeFrom plan.pendingExps (k * arity) arity 0 =
+        degree arity plan.pendingExps k := by
+      rw [degreeFrom_eq, degree_eq]
+    simp only [enqueue, hd]
+    rfl
+
 /-- A successful `State.install` runs `installCore` to status `1`, replaces the
 syzygy sets by the plan's and queues each pending entry into the class of its
 degree; nothing else changes, and the table is unchanged. -/
@@ -680,16 +716,13 @@ theorem State.install_spec {context : Context} {limits : Limits}
   obtain ⟨_, s₅, hb, h⟩ := bind_ok.1 h
   simp only [Hex.Groebner.Signature.State.bump, modify_ok] at hb
   obtain ⟨_, s₆, hsp', h⟩ := bind_ok.1 h
-  simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, Nat.sub_zero,
-    Nat.add_sub_cancel, Nat.div_one, List.forIn_pure_yield_eq_foldl, pure_bind] at h
   rw [pure_ok] at h
   obtain ⟨rfl, rfl⟩ := h
   obtain ⟨-, rfl⟩ := spend_ok.1 hsp
   obtain ⟨-, rfl⟩ := spend_ok.1 hsp'
   subst hb
   refine ⟨hst, (Normalize.allocate_ok hal).1, ?_⟩
-  simp only [degree_eq, List.range_eq_range']
-  congr 2
+  rw [enqueueFrom_eq, List.range_eq_range']
 
 theorem Pending.add_sigs (arity : Nat) (plan : Install) (e : Hex.Groebner.Signature.Pending)
     (ks : List Nat) : (ks.foldl (Pending.add arity plan) e).sigs = e.sigs := by

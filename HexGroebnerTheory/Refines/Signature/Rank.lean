@@ -598,11 +598,11 @@ theorem rankNewest_spec {context : Context} {limits : Limits} {state state' : St
           obtain ⟨rfl, rfl⟩ := hbody
         · have hv : cur + State.gap =
               acc (State.ratio s.table context.order state) C pref.length := by
-            rw [← hnext]; simp only [hcond, ite_true]
+            rw [← hnext]; exact (if_pos hcond).symm
           obtain ⟨h1, h2⟩ := hfinal _ hv
           exact ⟨rfl, h1, h2, by simp [hv]⟩
         · have hv : cur = acc (State.ratio s.table context.order state) C pref.length := by
-            rw [← hnext]; simp only [hcond, Bool.false_eq_true, ite_false]
+            rw [← hnext]; exact (if_neg hcond).symm
           obtain ⟨h1, h2⟩ := hfinal _ hv
           exact ⟨rfl, h1, h2, by simp [hv]⟩
       obtain ⟨rfl, hsz, hent, -⟩ := inv

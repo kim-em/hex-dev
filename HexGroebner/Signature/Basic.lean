@@ -212,17 +212,21 @@ def rankNewest (context : Context) (limits : Limits) (state : State) : Computati
     | .gt => lo := mid + 1
     | .lt => hi := mid
   spend limits (classes.size + 1)
+  -- Release the state's references, so the arrays are updated in place.
+  -- `ratio` reads neither of them.
+  let rank := state.rank
+  let state := { state with rank := #[], classes := #[] }
   if let some mid := equal then
-    return { state with rank := state.rank.push state.rank[classes[mid]!]!,
+    return { state with rank := rank.push rank[classes[mid]!]!,
                         classes := classes.insertIdxIfInBounds mid n }
-  let below := if lo > 0 then state.rank[classes[lo - 1]!]! else 0
-  let above := if lo < classes.size then state.rank[classes[lo]!]! else below + 2 * gap
+  let below := if lo > 0 then rank[classes[lo - 1]!]! else 0
+  let above := if lo < classes.size then rank[classes[lo]!]! else below + 2 * gap
   let classes := classes.insertIdxIfInBounds lo n
   if above - below ≥ 2 then
-    return { state with rank := state.rank.push ((below + above) / 2), classes }
+    return { state with rank := rank.push ((below + above) / 2), classes }
   -- Renumber all classes with equal gaps.
   spend limits (classes.size * (3 * (context.variables + 1)))
-  let mut rank := state.rank.push 0
+  let mut rank := rank.push 0
   let mut current := 0
   for i in [:classes.size] do
     if i == 0 || state.ratio table context.order classes[i]! classes[i-1]! != .eq then
