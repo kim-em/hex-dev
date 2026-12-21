@@ -6,6 +6,7 @@ Authors: Kim Morrison
 
 import HexGroebner.Extension
 import HexGFqField.Example
+import HexPrimality.Search
 import Lean.Data.Json.Parser
 import Lean.Data.Json.FromToJson.Basic
 
@@ -49,12 +50,21 @@ private def rabin (p : Nat) [ZMod64.Bounds p] (hp : Hex.Nat.Prime p) (coeffs : A
 private instance : ZMod64.Bounds 3 := ⟨by decide, by decide⟩
 private instance : ZMod64.Bounds 7 := ⟨by decide, by decide⟩
 
+/-- The prime field of a raw modulus, admitted by the checked primality
+decision `Hex.Nat.isPrime?` within its default fuel. A composite modulus and
+an exhausted search are both refused. -/
+private def primeOf? (p : Nat) : Option Adapter :=
+  match h : Hex.Nat.isPrime? p (Hex.Rand.ofSeed p) (Hex.Nat.defaultPrimeFuel p) with
+  | .ok (true, _) => some (Adapter.primeOf p ((Hex.Nat.isPrime?_spec h).mp rfl))
+  | _ => none
+
 set_option compiler.extract_closed false in
 /-- Named fields: `gfq5^4` is `F_5[a]/(a^4 + 2)`, `gfq3^2` and `gfq7^3` use
-the Conway moduli `a^2 + 2a + 2` and `a^3 + 6a^2 + 4`, and `gf2^n` are packed
-fields `F_2[a]/(a^n + irr)`. Only the requested field is built: closed-term
-extraction is off so that the others are not constructed, with their tables, at
-startup. -/
+the Conway moduli `a^2 + 2a + 2` and `a^3 + 6a^2 + 4`, `gf2^n` are packed
+fields `F_2[a]/(a^n + irr)`, and `prime:<p>` is the prime field of any prime
+`p`, including `p ≥ 2^31`, on the portable route. Only the requested field is
+built: closed-term extraction is off so that the others are not constructed,
+with their tables, at startup. -/
 private def field? : String → Option Adapter
   | "gfq5^4" => some (gf625 ())
   | "gfq3^2" => rabin 3 (by decide) #[2, 2, 1]
@@ -62,7 +72,8 @@ private def field? : String → Option Adapter
   | "gf2^4" => Adapter.binary? 4 0b0011
   | "gf2^8" => Adapter.binary? 8 0x1B
   | "gf2^16" => Adapter.binary? 16 0x2D
-  | _ => none
+  | name =>
+    if name.startsWith "prime:" then (name.drop 6).toNat?.bind primeOf? else none
 
 private def parseTerm (j : Json) : Except String (List Nat × Nat) := do
   let values ← j.getArr?

@@ -66,6 +66,8 @@ standard foundational axioms. No native success bit is a proof assumption. -/
 #guard_msgs in #print axioms HexGroebnerTheory.Certificate.leading_coefficient
 /-- info: 'HexGroebnerTheory.Presentation.prime' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms HexGroebnerTheory.Presentation.prime
+/-- info: 'HexGroebnerTheory.Presentation.primeOf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.Presentation.primeOf
 
 /-- info: 'HexGroebnerTheory.Certificate.sPolynomial_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms HexGroebnerTheory.Certificate.sPolynomial_eq

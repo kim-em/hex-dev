@@ -175,7 +175,8 @@ checks a supplied witness under cumulative replay limits and returns a sealed
 `CheckedBasis` on acceptance.
 
 `PrimeField.ofZMod64` reuses actual primality and bounds evidence. Every prime
-`2 ≤ p < 2^31` is supported. A context can also carry a proof from
+`2 ≤ p < 2^31` is supported on this route; larger primes use the generic
+adapter `Adapter.primeOf` (below). A context can also carry a proof from
 `Hex.Nat.isPrimeTrial_isPrime`; no unchecked primality flag is accepted.
 `Polynomial.toMvPoly` and `ofMvPoly` preserve the fixed-arity interchange terms.
 
@@ -326,6 +327,28 @@ checked whole process ranges from 0.86 to 1.8 times Singular with tables and
 0.5 to 2.2 times msolve; the remainder of a checked run is certificate
 production and independent replay. F4 replaced the Buchberger producer on
 cyclic-6 at 0.35–0.42 of its checked time.
+
+### Primes at and above `2^31`
+
+The optimized prime route (`PrimeField`, `ZMod64.Bounds`, the native matrix
+kernels and packed widths) covers only `2 ≤ p < 2^31`. Larger primes use the
+generic adapter `Adapter.primeOf p hp`: residues as natural codes below `p`
+with ordinary residue arithmetic (`Coefficients.prime p`), for any prime `p`
+with supplied `Hex.Nat.Prime p` evidence and no bound on `p`. It installs no
+native kernel (`Adapter.kernel = none`), so every computation takes the
+portable generic route, and `Adapter.Basis.route` reports the producer.
+Results are certified by the same independent checker, and
+`HexGroebnerTheory.Presentation.primeOf` presents `ZMod p`, so the generic
+soundness theorems apply. `Adapter.prime` is `primeOf` at the field's modulus.
+No performance is claimed for primes at or above `2^31`: there is no native
+kernel and no specialized 63-bit arithmetic yet. The library takes supplied
+primality evidence only; trial division (`isPrimeTrial`) does not scale to
+these primes, so the `hexgroebner_extension` driver admits a raw `prime:<p>`
+field through HexPrimality's checked `Hex.Nat.isPrime?` decision and refuses
+composite moduli and exhausted searches. `WidePrimeConformance` certifies the
+extension fixture systems over primes just above `2^31` and `2^32` and near
+`2^61`, `2^62` and `2^64`, and checks that the generic route returns the
+optimized route's basis at `2^31 - 1`.
 
 `resumeWith` accepts a sealed state and larger absolute cumulative allowances.
 Its immutable identity retains the generators, field, order and seed. Input
