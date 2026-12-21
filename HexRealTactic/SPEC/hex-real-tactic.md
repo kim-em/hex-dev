@@ -69,7 +69,8 @@ remain available as the entry points of their methods.
   runs again with none, since a hypothesis the goal does not need can raise
   its degree. The first run keeps the attempt's limits; the rerun has what
   the first run left of the call's budget, finite even under
-  `maxHeartbeats 0` (§ Dispatch). The error reported is that of the first run. The hints are
+  `maxHeartbeats 0` (§ Dispatch). The error reported is that of the first run, unless the
+  rerun runs out of heartbeats under a nonzero limit: then it is the rerun's timeout. The hints are
   also the hypotheses of `psatz`, which otherwise uses those that `nra` and
   `cad` use, once. The univariate method uses no hypotheses other than the
   coefficient aliases of its variables (§ Dispatch).
@@ -330,7 +331,8 @@ the later ones little or nothing (a stage nested in an attempt keeps its own
 reserve, which the attempt can still spend), and the cheaper methods, tried first, are the ones
 that always run; a method that does not run has the row `not tried: this
 call's maxHeartbeats was spent before it`, and a rerun that does not run
-leaves the first run's error. When a shape scan or the split runs out, no
+leaves the first run's error. A rerun that runs out of heartbeats under a
+nonzero limit reports its own timeout in place of the first run's decline. When a shape scan or the split runs out, no
 method was tried, and the error is the one line `rcf: no method proved the
 goal; <stage> ran out of heartbeats at maxHeartbeats N, before any method
 was tried.` The report names the call's limit. A pinned method runs as one
