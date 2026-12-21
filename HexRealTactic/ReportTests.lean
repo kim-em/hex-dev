@@ -57,6 +57,34 @@ example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by rcf
 set_option maxHeartbeats 2000 in
 example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by rcf
 
+-- A pinned method runs with what is left of the call's limit after the reserve, as each attempt
+-- of dispatch does, so when it runs out of heartbeats the reserve is still left for the
+-- elaborator's steps after the call (#12262). Its timeout names the declaration's limit, not the
+-- lower one the method ran under, and still names the stage where the method stopped.
+open Lean Meta Elab Tactic in
+set_option maxHeartbeats 4000 in
+example (b c : ℝ) (_hb₀ : 0 < b ^ 2) (_hb : b ^ 2 ≤ 1) (_hc : 16 * c ^ 2 ≤ 1) : True := by
+  run_tac do
+    let ctx ← readThe Core.Context
+    let main ← getMainGoal
+    let goal ← withMainContext do
+      let (b, c) := (mkIdent `b, mkIdent `c)
+      mkFreshExprMVar (← elabTerm (← `(∀ x y : ℝ,
+        4 * $b ^ 2 * (x - $c) ^ 2 + 16 * y ^ 2 ≤ $b ^ 2 → x ^ 2 + y ^ 2 ≤ 1)) none)
+    setGoals [goal.mvarId!]
+    let msg ← tryCatchRuntimeEx
+        (do evalTactic (← `(tactic| rcf (method := .nra))); pure "proved")
+      fun e => do
+        unless e.isMaxHeartbeat do throw e
+        (← addMessageContext e.toMessageData).toString
+    let used := (← IO.getNumHeartbeats) - ctx.initHeartbeats
+    unless used < ctx.maxHeartbeats &&
+        msg.startsWith "(deterministic) timeout at `" &&
+        (msg.splitOn "`, maximum number of heartbeats (4000) has been reached").length == 2 do
+      throwError "pinned nra under maxHeartbeats 4000: used {used}: {msg}"
+    main.assign (mkConst ``True.intro)
+    setGoals []
+
 /-! ## A fixed limit -/
 
 /--

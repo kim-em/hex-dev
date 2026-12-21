@@ -333,7 +333,9 @@ call's maxHeartbeats was spent before it`, and a rerun that does not run
 leaves the first run's error. When a shape scan or the split runs out, no
 method was tried, and the error is the one line `rcf: no method proved the
 goal; <stage> ran out of heartbeats at maxHeartbeats N, before any method
-was tried.` The report names the call's limit. The reserve is a margin,
+was tried.` The report names the call's limit. A pinned method runs as one
+such stage, keeping the reserve, and its heartbeat exhaustion is Lean's
+timeout message naming the call's limit. The reserve is a margin,
 not a guarantee: Lean stops a stage only when it checks its heartbeats, so
 one long call between checks (see § No size budgets) can still take the
 declaration past its limit, and pretty-printing an error message runs on a
