@@ -321,15 +321,11 @@ noncomputable def cast {other : Context registry} (h : source = other) :
   exact model
 
 omit [DecidableEq K] in
-private theorem cast_target_proof {other : Context registry} (h : source = other) :
+/-- Changing source ownership leaves the actual target interpretation intact. -/
+theorem cast_target {other : Context registry} (h : source = other) :
     HEq (model.cast h).target model.target := by
   cases h
   rfl
-
-omit [DecidableEq K] in
-/-- Changing source ownership leaves the actual target interpretation intact. -/
-theorem cast_target {other : Context registry} (h : source = other) :
-    HEq (model.cast h).target model.target := model.cast_target_proof h
 
 omit [DecidableEq K] in
 private theorem target_cast_original {context : Context registry}

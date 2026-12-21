@@ -168,7 +168,9 @@ noncomputable def PackedContext.Realization.restrict?
       reconstruct_prefix model source keys ▸ model.staged source.signature.infinitesimals
   else none
 
-private theorem PackedContext.Realization.restrict?_isSome_proof
+/-- Deriving the source realization succeeds at exactly the native checked
+base-inclusion boundary, including compatible non-prefix real paths. -/
+theorem PackedContext.Realization.restrict?_isSome
     {target : PackedContext registry} (following : target.Realization)
     (source : PackedContext registry) :
     (following.restrict? source).isSome = true ↔
@@ -184,16 +186,6 @@ private theorem PackedContext.Realization.restrict?_isSome_proof
   rw [packaged]
   by_cases depth : source.signature.infinitesimals ≤ target.signature.infinitesimals <;>
     simp [depth, RealPrefix.Model.submodel?_isSome, PackedContext.prefix_keys, following.provider_keys]
-
-/-- Deriving the source realization succeeds at exactly the native checked
-base-inclusion boundary, including compatible non-prefix real paths. -/
-theorem PackedContext.Realization.restrict?_isSome
-    {target : PackedContext registry} (following : target.Realization)
-    (source : PackedContext registry) :
-    (following.restrict? source).isSome = true ↔
-      List.Sublist source.signature.constants target.signature.constants ∧
-        source.signature.infinitesimals ≤ target.signature.infinitesimals :=
-  following.restrict?_isSome_proof source
 
 end Hex.RealClosure.BaseContext
 

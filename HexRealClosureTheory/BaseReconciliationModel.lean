@@ -109,6 +109,8 @@ noncomputable def Model.ofMap
   exact (targetModel.baseHom_value target (inclusion.value a)).symm.trans
     (Tower.Model.base_value source f correct a).symm
 
+-- A public theorem whose body is literally `rfl` is checked as `@[defeq]` in the exported
+-- context, where non-exposed definitions do not unfold; such proofs stay in private wrappers.
 private theorem Model.ofMap_target_proof
     {K S : Type} [Lean.Grind.Field K] [DecidableEq K]
     [Lean.Grind.Field S] [DecidableEq S] {sign : K → Int} {sourceSign : S → Int}
@@ -196,7 +198,8 @@ noncomputable def Model.derive
         exact preserved.symm.trans (targetModel.baseHom_sign target (inclusion.coefficients.value a))
       exact Model.ofMap source target inclusion targetModel correct
 
-private theorem Model.derive_target_proof
+/-- Deriving original-owner coefficients retains the supplied target model. -/
+theorem Model.derive_target
     (source target : BaseContext.PackedContext registry)
     (original : source.Realization) (following : target.Realization)
     (inclusion : BaseReconciliation source target)
@@ -206,15 +209,6 @@ private theorem Model.derive_target_proof
   cases target
   simp only [Model.derive]
   exact Model.ofMap_target _ _ _ _ _
-
-/-- Deriving original-owner coefficients retains the supplied target model. -/
-theorem Model.derive_target
-    (source target : BaseContext.PackedContext registry)
-    (original : source.Realization) (following : target.Realization)
-    (inclusion : BaseReconciliation source target)
-    (targetModel : Tower.Model (Context.ofBase target) R) :
-    (Model.derive source target original following inclusion targetModel).target = targetModel :=
-  Model.derive_target_proof source target original following inclusion targetModel
 
 /-- The derived common-field interpretations certify the actual native base
 conversion, including its retained target and cached value map. -/
