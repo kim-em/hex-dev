@@ -29,11 +29,11 @@ each one's cross-repo pins, is
 
 ## Lean toolchain
 
-hex-dev moves to every Lean release, release candidates included (currently `v4.37.0`), one
+hex-dev moves to every Lean release, release candidates included (currently `v4.38.0-rc2`), one
 `chore: bump toolchain to vX` PR per release. Tau Ceti is pinned at its toolchain tag for that
 release, Mathlib at the revision Tau Ceti pins, and verso and Cli at the matching tags. The bump
 PRs are opened by an AI agent ([kim-em/toolchain-bumps](https://github.com/kim-em/toolchain-bumps))
-and reviewed and merged by this repository's own session.
+and merged by that agent once CI is green.
 
 ## Orientation
 

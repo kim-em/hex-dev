@@ -57,9 +57,9 @@ Computational libraries may not import it.
 The query-complexity framework landed in cslib as PR
 [#401](https://github.com/leanprover/cslib/pull/401), merge commit
 `1ade21e1bd8d03a4ca9f6f632a15c032926054f7`. The dependency is pinned to the
-cslib tag `v4.37.0`, commit `563b555c8d96cd552e9943adf7bf560801c12603`. That
-tag builds with `leanprover/lean4:v4.37.0`, and its `lake-manifest.json` locks
-Mathlib at `b19a33db3379b26e9dd8e640ee93c4f0548fca0a` together with the same
+cslib tag `v4.38.0-rc2`, commit `347b3f4889e0aa5c21dd66865c61232ef60396d8`. That
+tag builds with `leanprover/lean4:v4.38.0-rc2`, and its `lake-manifest.json` locks
+Mathlib at `3b556f815b813d7d43e156c4ffc2c07abb413ce0` together with the same
 batteries, aesop, Qq, plausible, ProofWidgets, importGraph, LeanSearchClient,
 and Cli revisions as this monorepo. Adding it therefore moves no existing
 lock. Each later toolchain bump moves cslib to its matching tag in the same
