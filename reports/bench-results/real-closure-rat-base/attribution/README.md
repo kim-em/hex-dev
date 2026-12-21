@@ -1,0 +1,43 @@
+# Stage `r₂` in the `RationalFn Rat` arm: sampled attribution
+
+One run of the frozen After `hexrealclosure_tower functional clean 5` was
+sampled with `eu-stack` every 2 s and killed at 300 s, using
+[sample-process.sh](sample-process.sh). The run was separate from the
+capture, pinned to a CPU drawn with `shuf -i 96-191` (101), and run under
+`systemd-run --user --scope -p MemoryMax=32G -p MemorySwapMax=0`.
+[stacks-after-clean.meta](stacks-after-clean.meta) records the CPU, load,
+command and exit status 137. The run logged `STAGE` markers for `r₀` and
+`r₁` ([stacks-after-clean.stderr](stacks-after-clean.stderr)), so after
+about 0.25 s every sample is in `r₂`. Of the 135 samples, 129 have Hex frames.
+
+[aggregate-after-clean.txt](aggregate-after-clean.txt) is the output of
+`../../real-closure-metitarski-dispatch/attribution/aggregate.py` on the
+decompressed stacks. Each line counts the samples whose stack contains the
+frame:
+
+| Inclusive frame | Samples of 129 |
+| --- | --- |
+| `Yun.decomposeRaw` → `Scaled.monicGcd` → `Scaled.modInv` (Yun's gcd over the `r₁` field, for the `r₂` head) | 129 |
+| `Algebraic.Element.ofPoly` → `Algebraic.Context.signPoly` | 128 |
+| `Algebraic.Context.signQuery` (BKR sign determination) | 124 |
+| `SignDet.buildTree` | 69 |
+| `ZPoly.ratGcd` (the modular `ℤ[x]` gcd of `RationalFn Rat`) | 64 |
+| `Sturm.certifyPrepared` | 62 |
+| `SignedRemainderChain.build` | 61 |
+| `SignDet.Replay.check` | 55 |
+
+[levels-after-clean.txt](levels-after-clean.txt), from
+[levels.py](levels.py), counts the nested `signPoly` frames in each sampled
+stack and how many of them lie above the `signQuery` frame:
+- 85 samples have two nested `signPoly` frames with the query under both,
+  so the query is the inner one's;
+- 39 samples have one `signPoly` frame with the query under it;
+- 5 samples have no `signQuery` frame.
+
+The two-frame stacks are arithmetic in the `r₁` field whose `ofPoly` zero
+test needs the sign of an `r₀`-field coefficient. That inner `r₀` query
+takes the BKR fallback.
+
+The `ℚ(ε)` normalizations inside these queries run the modular gcd
+(`ZPoly.ratGcd` in 64 samples), so the fast path is engaged. The remaining
+`r₂` cost is the number and size of the BKR sign queries, not the base gcd.

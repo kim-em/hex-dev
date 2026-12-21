@@ -297,8 +297,11 @@ normalization gcd from 167 s to 2 ms (see also
 [#11634](https://github.com/kim-em/hex-dev/issues/11634#issuecomment-7789367877))
 and stage r1 to 0.56 s; stage r2 then still does not finish, inside
 `inversePolynomial`, the gcd/xgcd over the algebraic tower field (#11687).
-No fast-path run was made here, so the `ℚ(ε)` gcd shares below describe the
-generic base only.
+The tables and profiles in this section are from those generic-base runs, so
+their `ℚ(ε)` gcd shares describe the generic base only. The [paired base comparison](bench-results/real-closure-rat-base/README.md)
+reruns the five-stage tower and five T1/T2 points with the base built by
+`Context.infinitesimalRat` (`HexRealClosure/RatBase.lean`), which uses the
+`RationalFn Rat` operations, against the generic base on main.
 
 Z3 builds all five `tower8` stages in about 7 ms but produces no
 certificates. A Hex sign query that falls through the constant, endpoint and
@@ -414,7 +417,10 @@ clean arm's inverse grows much faster than its main workload. At
 stored length of 12 against 2 and 30,829 against 3,514 encoded bytes. This
 is unreduced-representative growth: clean inversion runs its gcd on
 products whose stored degree follows the operation history, not the field
-degree 2.
+degree 2. On main `15b9e6f76e`, the generic-base arm of the [paired base comparison](bench-results/real-closure-rat-base/README.md)
+takes 2312 ms clean against 633 ms eager at this point (medians of two runs,
+a factor of 3.65), with matching normal-form hashes and signs. The
+1,715,578/7048 ms pair above is retained from the source it was measured on.
 
 Unpaired eager runs (`nocert`) at some skipped points are observations
 only, with no ratio. Inversion took 28.9 s at `d = 4, m = 4` and 5.9 s at
@@ -543,9 +549,18 @@ have the same shape as the baseline:
   normal-form hashes and signs. Eager is about 60× faster at `d = 5, m = 16`
   (82.8 s against 1.39 s); the gap widens with `m` at every depth and
   generally with depth.
-- **T1 clean inversion.** At `d = 2, m = 16` it takes 1,715,578 ms
-  against 84 ms for the clean main workload at the same point, and against
-  eager inversion's 7048 ms.
+- **T1 clean inversion.** At `d = 2, m = 16` it took 1,715,578 ms in the
+  table above, against 84 ms for the clean main workload at the same point,
+  and against eager inversion's 7048 ms. On main `15b9e6f76e` it takes
+  2312 ms against eager's 633 ms (3.65×) over the generic base, and 104 ms
+  against 17 ms over the `RationalFn Rat` base ([paired base comparison](bench-results/real-closure-rat-base/README.md)).
+- **`RationalFn Rat` base.** Every paired point is faster with the
+  `RationalFn Rat` base, with identical results. Paired After/Before ratios
+  are 0.51–0.53 for the five-stage prefix through `r₀` and 0.28 through `r₁`, 0.0026–0.35 at the T1
+  and T2 inversion points, 0.11–0.15 for the T2 main workload at
+  `d = 4, m = 16`, and 0.72–0.78 for the T1 main workload at `d = 5, m = 16`.
+  Stage `r₂` is censored at 900 s with either base
+  ([known limits](#known-limits)).
 - **Five-stage tower.** Stage r0 takes 0.05 s and r1 about 1 s in both
   arms. Stage r2 does not finish within 1800 s in either arm, nor with the
   normalized first quadratic. Every attributable r2 sample lies in Yun's
@@ -1513,27 +1528,67 @@ In a measurement tree whose tower base is declared as `RationalFn Rat`, with
 a 900 s cap, `r₁` takes 0.56 s, down from 3.37–3.94 s, and the `r₂` product
 stall is gone ([#11687](https://github.com/kim-em/hex-dev/pull/11687)); #11687
 does not name the arm, and the baseline is consistent with the clean arm of
-the separated-`r₀` diagnostic above. Two gaps remain open:
+the separated-`r₀` diagnostic above.
 
-- In that measurement tree `r₂` still does not finish within the cap; the
-  open computation is inside `inversePolynomial`. Separately, a probe of the
-  driver over the generic `ℚ(ε)` base found that neither a heartbeat limit
-  nor cancellation stops it
-  ([#12057](https://github.com/kim-em/hex-dev/issues/12057)).
-- The tower driver starts from `BaseContext.rational` and calls
-  `Context.infinitesimal`, which builds the base through `Chain.infinitesimal`
-  with the generic `RationalFn` field instance. Its field operations therefore
-  do not use the `RationalFn Rat` operations that #11687 routes through the
-  `ℤ[x]` gcd.
+In that measurement tree `r₂` still does not finish within the cap; the
+open computation is inside `inversePolynomial`. Separately, a probe of the
+driver over the generic `ℚ(ε)` base found that neither a heartbeat limit
+nor cancellation stops it
+([#12057](https://github.com/kim-em/hex-dev/issues/12057)).
 
-Diagnosing the first needs a profile of `inversePolynomial` at `r₂`; making
-the computation interruptible needs polling along the arithmetic call chain
-identified in #12057. Enabling the modular gcd needs the tower base
-operations to use the `RationalFn Rat` instance, for example through a
-specialized constructor, and rerunning both the diagnostic and the Phase-4
-tower would measure its effect. For the Phase-4 tower's shared descriptor
-interval, adjoining by `X² − 2` would enable the count-one path; its
-performance effect is unmeasured.
+The tower and nested drivers build the `ℚ(ε)` base with
+`Context.infinitesimalRat` (`HexRealClosure/RatBase.lean`). That is
+`Context.infinitesimal` typed with `RationalFn.instFieldRat`, so its field
+operations use the `RationalFn Rat` operations that #11687 routes through
+the `ℤ[x]` gcd. The [paired base comparison](bench-results/real-closure-rat-base/README.md) measures the change against the generic base
+on main.
+
+Making the computation interruptible needs polling along the arithmetic call
+chain identified in #12057. The separated-`r₀` diagnostic has not been rerun
+with the `RationalFn Rat` base.
+
+### Known limits
+
+**Stage `r₂` of the five-stage tower.** It is censored at 900 s with either
+base and either storage arm. All four runs of the [paired base comparison](bench-results/real-closure-rat-base/README.md) logged `r₀` and
+`r₁` and were killed in `r₂`. With the `RationalFn Rat` base, `r₁` isolation
+takes 0.21–0.23 s, against 1.16–1.30 s with the generic base.
+
+The BKR fallback at `r₀` cannot be avoided with the current defining
+polynomial:
+- `r₀`'s defining polynomial factors over `ℚ(ε)` as
+  `(X² − 2)((X − ε)² − 2)`. Its roots are `±√2` and `ε ± √2`, so the
+  selected least root `−√2` and the root `ε − √2` differ by `ε`.
+- No element of `ℚ(ε)` lies strictly between them: such an element would be
+  finite with a rational standard part, and its standard part would have to
+  be `−√2` ([above](#infinitesimally-close-roots)).
+- Every descriptor interval with `ℚ(ε)` endpoints that contains the selected
+  root therefore contains `ε − √2`, however far it is bisected.
+  `Frontier.refine?` (`HexRealClosure/BisectionFrontier.lean:559`) bounds
+  bisection at `2·(deg + 1)` nodes, and no budget would separate the two.
+- The cached `rootCount = Sturm.countPrepared` of the prepared interval
+  (`HexRealClosure/Algebraic.lean:56`) is therefore 2.
+  `Context.intervalSign?` (`Algebraic.lean:324`) needs count one for
+  opposite endpoint signs, and `Context.singleSign?` (`Algebraic.lean:344`)
+  needs `rootCount = some 1`. So `Context.signPoly` (`Algebraic.lean:357`)
+  sends every nonlinear, nonconstant `r₀` query to `Context.signQuery`, the
+  BKR sign determination.
+
+The [sampled attribution](bench-results/real-closure-rat-base/attribution/README.md) of a 300 s run of the `RationalFn Rat` clean arm puts every
+sample with Hex frames in Yun's gcd over the `r₁` field for the `r₂` head,
+and 124 of 129 in a BKR `signQuery`. In 85 of them that query belongs to the
+inner of two nested `signPoly` frames, an `r₀` query issued by `r₁`
+arithmetic. `ZPoly.ratGcd` appears in 64 samples, so the base gcd already
+uses the modular path; the remaining cost is the number and size of the BKR
+queries.
+
+Yun's square-free decomposition keeps the reducible square-free head whole.
+The selected root's minimal polynomial over `ℚ(ε)` is the factor `X² − 2`,
+which has one root near `−√2`; defining `r₀` by it would give a count-one
+interval and the prepared Sturm path. Splitting such a head over the
+coefficient field is a possible library improvement of unknown cost,
+recorded in [#12248](https://github.com/kim-em/hex-dev/issues/12248). The
+Phase-4 tower keeps the archived defining polynomial.
 
 ## Measurement coverage and remaining work
 

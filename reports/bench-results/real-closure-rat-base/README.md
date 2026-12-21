@@ -1,0 +1,109 @@
+# `ℚ(ε)` base: generic `RationalFn` field against the `RationalFn Rat` operations
+
+**Claim.** Building the `ℚ(ε)` base of the five-stage tower and the T1/T2
+nested-radical towers with `Context.infinitesimalRat` makes their field
+operations use the `RationalFn Rat` instance, whose gcd is the modular
+`ℤ[x]` gcd (#11687). Every completed run returns the same result in both
+arms. The prefix and every nested point are faster in the `RationalFn Rat`
+arm, and stage `r₂` of the five-stage tower is still censored at 900 s in
+both arms.
+
+**Arms.**
+- *Before* is main at `15b9e6f76e`. Its base is `Context.infinitesimal`
+  over `BaseContext.rational`, which fixes the generic `RationalFn` field
+  instance in the context's type.
+- *After* is `a94f6c16a9`. It adds `HexRealClosure/RatBase.lean`, where
+  `Context.infinitesimalRat` is the same context typed with
+  `RationalFn.instFieldRat` and `Element.infinitesimalRat` is its generator
+  `ε`. `bench/HexRealClosure/TowerMeasurements.lean` and
+  `bench/HexRealClosure/NestedNormalization.lean` use them.
+- `RationalFn.instFieldRat_eq` states that the two instances are equal, so
+  the arms compute the same values. They differ only in which compiled
+  operations run.
+
+Frozen executables `hexrealclosure_tower` and
+`hexrealclosure_nested_normalization` were copied out of each build. Their
+SHA-256 digests are in [capture/manifest.json](capture/manifest.json).
+
+**Protocol.** `scripts/bench/real_closure_rat_base.py` (its docstring fixes
+the schedule) ran from 00:24 to 01:54 UTC on 2026-12-21. It used one
+automatically leased CPU (63) under
+`systemd-run --user --scope -p MemoryMax=32G -p MemorySwapMax=0`:
+
+```sh
+python3 scripts/bench/real_closure_rat_base.py --before <Before dir> --after <After dir> \
+  --before-commit 15b9e6f76e0962de09cd51722d76219ee1224a90 \
+  --after-commit a94f6c16a92219677456e5188d59f453f36e6eea --cap 900 --output capture
+```
+
+1. *Prefix.* Six trial-major trials over the fixed registrations `clean1`,
+   `eager1`, `clean2` and `eager2` (tower stages through `r₀` or `r₁`).
+   Each registration ran Before and After adjacently, AB in even trials and
+   BA in odd ones, each as one lean-bench fixed child with a 0.5 s floor.
+2. *Nested points.* Each point ran per storage arm as an AB pair, then a BA
+   pair, each run a fresh `tower <family> <d> <m> <workload> <arm> plain
+   nocert` process with a 900 s cap. The timer is the executable's `run_ns`:
+   the workload plus encoding and hashing its raw result.
+3. *Full tower.* `functional <arm> 5` once per base and storage arm, with a
+   900 s cap. The order was Before, After for clean, and After, Before for
+   eager.
+
+The manifest records each command's exit status, wall time and load average.
+All 48 prefix runs and all 40 nested runs completed; none was censored and
+none was rerun. Each lean-bench export's `git_commit` and `git_dirty`
+describe the runner's working tree, which held the uncommitted runner; the
+manifest names the commit and digest of each executable.
+
+The manifest's `peak_rss_kib` is `ru_maxrss` from `wait4`. It is 158,372 KiB
+for every run. On Linux that figure includes the resident size inherited
+from the runner at `fork`, so it is only an upper bound on each run's peak
+and does not separate runs. No memory comparison is made.
+
+**Five-stage prefix**, per-call milliseconds, medians of six:
+
+| Registration | Before | After | After/Before, median (range) of six pairs |
+| --- | --- | --- | --- |
+| `clean1` | 331.6 | 170.0 | 0.513 (0.493–0.529) |
+| `eager1` | 310.6 | 167.5 | 0.535 (0.486–0.593) |
+| `clean2` | 1373.0 | 385.5 | 0.282 (0.265–0.288) |
+| `eager2` | 1377.2 | 390.6 | 0.281 (0.276–0.298) |
+
+Every run's `expected_hash_check` is `match`, with the same pinned hash in
+both arms.
+
+**Nested points**, `run_ns` in milliseconds, medians of the two runs per
+arm, and the two paired After/Before ratios. Both arms printed the same
+normal-form hash and sign at every point:
+
+| Point | Storage | Before | After | Paired ratios |
+| --- | --- | --- | --- | --- |
+| T1 inversion, `d = 2, m = 16` | clean | 2312.4 | 103.7 | 0.044, 0.046 |
+| | eager | 633.5 | 16.9 | 0.026, 0.027 |
+| T1 inversion, `d = 3, m = 4` | clean | 9094.9 | 351.3 | 0.039, 0.038 |
+| | eager | 110.8 | 37.5 | 0.329, 0.349 |
+| T1 main, `d = 5, m = 16` | clean | 92,897.1 | 69,676.7 | 0.721, 0.781 |
+| | eager | 1082.6 | 817.0 | 0.772, 0.738 |
+| T2 main, `d = 4, m = 16` | clean | 239,042.1 | 26,630.1 | 0.109, 0.113 |
+| | eager | 3791.4 | 544.2 | 0.147, 0.140 |
+| T2 inversion, `d = 2, m = 16` | clean | 58,662.0 | 164.3 | 0.0028, 0.0029 |
+| | eager | 14,008.1 | 37.6 | 0.0027, 0.0026 |
+
+The `summary` field of the manifest holds these figures.
+
+**Full tower.** All four runs were killed at the 900 s cap. Each logged
+`STAGE` markers for `r₀` and `r₁` and none for `r₂`:
+
+| Arm | `r₀` isolation | `r₁` isolation |
+| --- | --- | --- |
+| Before, clean | 32.3 ms | 1161.7 ms |
+| Before, eager | 36.1 ms | 1299.4 ms |
+| After, clean | 22.0 ms | 233.0 ms |
+| After, eager | 21.7 ms | 214.3 ms |
+
+The `r₂` disposition is in the
+[Phase 4 report](../../real-closure-phase4.md#known-limits).
+
+**Scope.** This capture times the base change; it records no operation
+counters and does not attribute the nested ratios to particular operations.
+Stage `r₂` was sampled in the After clean arm in a separate run
+([attribution](attribution/README.md)).

@@ -1,0 +1,4243 @@
+{
+  "status": "completed",
+  "commits": {
+    "Before": "15b9e6f76e0962de09cd51722d76219ee1224a90",
+    "After": "a94f6c16a92219677456e5188d59f453f36e6eea"
+  },
+  "executables": {
+    "Before": {
+      "hexrealclosure_tower": {
+        "sha256": "87c4e65a2c99a049f31342c0560c23170a3572c744c05144350135bd3fc1a108"
+      },
+      "hexrealclosure_nested_normalization": {
+        "sha256": "103282890d9f3743580ef765f37070c8aee97f2bbe0a41207f94647de87d363b"
+      }
+    },
+    "After": {
+      "hexrealclosure_tower": {
+        "sha256": "c598b5b94fe1360511b61ef3084f0fcad7c53f35e69638b16c138501574d4763"
+      },
+      "hexrealclosure_nested_normalization": {
+        "sha256": "c612abe2e532b399857781764dc023bce66e4bffd892865087935325a28e87fc"
+      }
+    }
+  },
+  "cap_seconds": 900,
+  "cpu": 63,
+  "host": "dev-desktop",
+  "start": "2026-12-21T00:24:29.179302+00:00",
+  "prefix": [
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.clean1",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-clean1-0-Before.json"
+      ],
+      "stdout": "prefix-clean1-0-Before.stdout",
+      "stderr": "prefix-clean1-0-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.077622604992939,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        121.94,
+        79.3,
+        75.47
+      ],
+      "target": "clean1",
+      "trial": 0,
+      "arm": "Before",
+      "export": "prefix-clean1-0-Before.json",
+      "per_call_ms": 310.37695
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.clean1",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-clean1-0-After.json"
+      ],
+      "stdout": "prefix-clean1-0-After.stdout",
+      "stderr": "prefix-clean1-0-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.176184682000894,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        125.63,
+        80.78,
+        75.97
+      ],
+      "target": "clean1",
+      "trial": 0,
+      "arm": "After",
+      "export": "prefix-clean1-0-After.json",
+      "per_call_ms": 161.722734
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.eager1",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-eager1-0-Before.json"
+      ],
+      "stdout": "prefix-eager1-0-Before.stdout",
+      "stderr": "prefix-eager1-0-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 4.190154233991052,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        138.15,
+        84.12,
+        77.07
+      ],
+      "target": "eager1",
+      "trial": 0,
+      "arm": "Before",
+      "export": "prefix-eager1-0-Before.json",
+      "per_call_ms": 322.2375615
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.eager1",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-eager1-0-After.json"
+      ],
+      "stdout": "prefix-eager1-0-After.stdout",
+      "stderr": "prefix-eager1-0-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.2475112910033204,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        138.15,
+        84.12,
+        77.07
+      ],
+      "target": "eager1",
+      "trial": 0,
+      "arm": "After",
+      "export": "prefix-eager1-0-After.json",
+      "per_call_ms": 166.63180425
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.clean2",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-clean2-0-Before.json"
+      ],
+      "stdout": "prefix-clean2-0-Before.stdout",
+      "stderr": "prefix-clean2-0-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 6.331449550008983,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        138.86,
+        85.16,
+        77.45
+      ],
+      "target": "clean2",
+      "trial": 0,
+      "arm": "Before",
+      "export": "prefix-clean2-0-Before.json",
+      "per_call_ms": 1401.797042
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.clean2",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-clean2-0-After.json"
+      ],
+      "stdout": "prefix-clean2-0-After.stdout",
+      "stderr": "prefix-clean2-0-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.7180534430081025,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        146.64,
+        87.67,
+        78.3
+      ],
+      "target": "clean2",
+      "trial": 0,
+      "arm": "After",
+      "export": "prefix-clean2-0-After.json",
+      "per_call_ms": 399.227796
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.eager2",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-eager2-0-Before.json"
+      ],
+      "stdout": "prefix-eager2-0-Before.stdout",
+      "stderr": "prefix-eager2-0-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 6.004383981999126,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        143.79,
+        88.05,
+        78.48
+      ],
+      "target": "eager2",
+      "trial": 0,
+      "arm": "Before",
+      "export": "prefix-eager2-0-Before.json",
+      "per_call_ms": 1340.692194
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.eager2",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-eager2-0-After.json"
+      ],
+      "stdout": "prefix-eager2-0-After.stdout",
+      "stderr": "prefix-eager2-0-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.6108613289979985,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        139.88,
+        88.17,
+        78.56
+      ],
+      "target": "eager2",
+      "trial": 0,
+      "arm": "After",
+      "export": "prefix-eager2-0-After.json",
+      "per_call_ms": 377.663629
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.clean1",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-clean1-1-After.json"
+      ],
+      "stdout": "prefix-clean1-1-After.stdout",
+      "stderr": "prefix-clean1-1-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.2166856990079395,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        134.12,
+        87.83,
+        78.51
+      ],
+      "target": "clean1",
+      "trial": 1,
+      "arm": "After",
+      "export": "prefix-clean1-1-After.json",
+      "per_call_ms": 161.7117135
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.clean1",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-clean1-1-Before.json"
+      ],
+      "stdout": "prefix-clean1-1-Before.stdout",
+      "stderr": "prefix-clean1-1-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.1774595259921625,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        130.19,
+        87.79,
+        78.54
+      ],
+      "target": "clean1",
+      "trial": 1,
+      "arm": "Before",
+      "export": "prefix-clean1-1-Before.json",
+      "per_call_ms": 320.3224755
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.eager1",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-eager1-1-After.json"
+      ],
+      "stdout": "prefix-eager1-1-After.stdout",
+      "stderr": "prefix-eager1-1-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.2992250610113842,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        130.19,
+        87.79,
+        78.54
+      ],
+      "target": "eager1",
+      "trial": 1,
+      "arm": "After",
+      "export": "prefix-eager1-1-After.json",
+      "per_call_ms": 163.5675475
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.eager1",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-eager1-1-Before.json"
+      ],
+      "stdout": "prefix-eager1-1-Before.stdout",
+      "stderr": "prefix-eager1-1-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.09177943400573,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        127.85,
+        88.01,
+        78.66
+      ],
+      "target": "eager1",
+      "trial": 1,
+      "arm": "Before",
+      "export": "prefix-eager1-1-Before.json",
+      "per_call_ms": 310.6826495
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.clean2",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-clean2-1-After.json"
+      ],
+      "stdout": "prefix-clean2-1-After.stdout",
+      "stderr": "prefix-clean2-1-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.73710020899307,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        126.26,
+        88.34,
+        78.82
+      ],
+      "target": "clean2",
+      "trial": 1,
+      "arm": "After",
+      "export": "prefix-clean2-1-After.json",
+      "per_call_ms": 378.7958515
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.clean2",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-clean2-1-Before.json"
+      ],
+      "stdout": "prefix-clean2-1-Before.stdout",
+      "stderr": "prefix-clean2-1-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 6.185001707999618,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        126.26,
+        88.34,
+        78.82
+      ],
+      "target": "clean2",
+      "trial": 1,
+      "arm": "Before",
+      "export": "prefix-clean2-1-Before.json",
+      "per_call_ms": 1430.063471
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.eager2",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-eager2-1-After.json"
+      ],
+      "stdout": "prefix-eager2-1-After.stdout",
+      "stderr": "prefix-eager2-1-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.7738800549996085,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        134.51,
+        91.27,
+        79.87
+      ],
+      "target": "eager2",
+      "trial": 1,
+      "arm": "After",
+      "export": "prefix-eager2-1-After.json",
+      "per_call_ms": 405.2801145
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.eager2",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-eager2-1-Before.json"
+      ],
+      "stdout": "prefix-eager2-1-Before.stdout",
+      "stderr": "prefix-eager2-1-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 6.1009243800072,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        134.51,
+        91.27,
+        79.87
+      ],
+      "target": "eager2",
+      "trial": 1,
+      "arm": "Before",
+      "export": "prefix-eager2-1-Before.json",
+      "per_call_ms": 1358.309204
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.clean1",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-clean1-2-Before.json"
+      ],
+      "stdout": "prefix-clean1-2-Before.stdout",
+      "stderr": "prefix-clean1-2-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.158326502001728,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        154.88,
+        97.08,
+        81.89
+      ],
+      "target": "clean1",
+      "trial": 2,
+      "arm": "Before",
+      "export": "prefix-clean1-2-Before.json",
+      "per_call_ms": 332.143334
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.clean1",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-clean1-2-After.json"
+      ],
+      "stdout": "prefix-clean1-2-After.stdout",
+      "stderr": "prefix-clean1-2-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.4604833319899626,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        154.88,
+        97.08,
+        81.89
+      ],
+      "target": "clean1",
+      "trial": 2,
+      "arm": "After",
+      "export": "prefix-clean1-2-After.json",
+      "per_call_ms": 174.22729825
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.eager1",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-eager1-2-Before.json"
+      ],
+      "stdout": "prefix-eager1-2-Before.stdout",
+      "stderr": "prefix-eager1-2-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.329776058992138,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        164.34,
+        100.0,
+        82.91
+      ],
+      "target": "eager1",
+      "trial": 2,
+      "arm": "Before",
+      "export": "prefix-eager1-2-Before.json",
+      "per_call_ms": 346.196433
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.eager1",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-eager1-2-After.json"
+      ],
+      "stdout": "prefix-eager1-2-After.stdout",
+      "stderr": "prefix-eager1-2-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.380671170001733,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        163.19,
+        100.83,
+        83.27
+      ],
+      "target": "eager1",
+      "trial": 2,
+      "arm": "After",
+      "export": "prefix-eager1-2-After.json",
+      "per_call_ms": 168.2023125
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.clean2",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-clean2-2-Before.json"
+      ],
+      "stdout": "prefix-clean2-2-Before.stdout",
+      "stderr": "prefix-clean2-2-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 6.1962365210056305,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        163.19,
+        100.83,
+        83.27
+      ],
+      "target": "clean2",
+      "trial": 2,
+      "arm": "Before",
+      "export": "prefix-clean2-2-Before.json",
+      "per_call_ms": 1373.159236
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.clean2",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-clean2-2-After.json"
+      ],
+      "stdout": "prefix-clean2-2-After.stdout",
+      "stderr": "prefix-clean2-2-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.6875287459988613,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        157.89,
+        100.77,
+        83.35
+      ],
+      "target": "clean2",
+      "trial": 2,
+      "arm": "After",
+      "export": "prefix-clean2-2-After.json",
+      "per_call_ms": 383.0870375
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.eager2",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-eager2-2-Before.json"
+      ],
+      "stdout": "prefix-eager2-2-Before.stdout",
+      "stderr": "prefix-eager2-2-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 5.986996915002237,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        154.54,
+        101.02,
+        83.52
+      ],
+      "target": "eager2",
+      "trial": 2,
+      "arm": "Before",
+      "export": "prefix-eager2-2-Before.json",
+      "per_call_ms": 1396.10122
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.eager2",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-eager2-2-After.json"
+      ],
+      "stdout": "prefix-eager2-2-After.stdout",
+      "stderr": "prefix-eager2-2-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.696885134995682,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        160.26,
+        103.09,
+        84.29
+      ],
+      "target": "eager2",
+      "trial": 2,
+      "arm": "After",
+      "export": "prefix-eager2-2-After.json",
+      "per_call_ms": 391.673438
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.clean1",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-clean1-3-After.json"
+      ],
+      "stdout": "prefix-clean1-3-After.stdout",
+      "stderr": "prefix-clean1-3-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.363413649989525,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        155.92,
+        103.14,
+        84.41
+      ],
+      "target": "clean1",
+      "trial": 3,
+      "arm": "After",
+      "export": "prefix-clean1-3-After.json",
+      "per_call_ms": 180.14764175
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.clean1",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-clean1-3-Before.json"
+      ],
+      "stdout": "prefix-clean1-3-Before.stdout",
+      "stderr": "prefix-clean1-3-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.2264603770017857,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        152.96,
+        103.41,
+        84.59
+      ],
+      "target": "clean1",
+      "trial": 3,
+      "arm": "Before",
+      "export": "prefix-clean1-3-Before.json",
+      "per_call_ms": 340.39279
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.eager1",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-eager1-3-After.json"
+      ],
+      "stdout": "prefix-eager1-3-After.stdout",
+      "stderr": "prefix-eager1-3-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.351139617996523,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        152.96,
+        103.41,
+        84.59
+      ],
+      "target": "eager1",
+      "trial": 3,
+      "arm": "After",
+      "export": "prefix-eager1-3-After.json",
+      "per_call_ms": 169.0568805
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.eager1",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-eager1-3-Before.json"
+      ],
+      "stdout": "prefix-eager1-3-Before.stdout",
+      "stderr": "prefix-eager1-3-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.0322239640081534,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        152.16,
+        104.06,
+        84.91
+      ],
+      "target": "eager1",
+      "trial": 3,
+      "arm": "Before",
+      "export": "prefix-eager1-3-Before.json",
+      "per_call_ms": 307.49224
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.clean2",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-clean2-3-After.json"
+      ],
+      "stdout": "prefix-clean2-3-After.stdout",
+      "stderr": "prefix-clean2-3-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.723174218990607,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        146.86,
+        103.76,
+        84.91
+      ],
+      "target": "clean2",
+      "trial": 3,
+      "arm": "After",
+      "export": "prefix-clean2-3-After.json",
+      "per_call_ms": 387.9818705
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.clean2",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-clean2-3-Before.json"
+      ],
+      "stdout": "prefix-clean2-3-Before.stdout",
+      "stderr": "prefix-clean2-3-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 6.029130665992852,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        146.86,
+        103.76,
+        84.91
+      ],
+      "target": "clean2",
+      "trial": 3,
+      "arm": "Before",
+      "export": "prefix-clean2-3-Before.json",
+      "per_call_ms": 1347.997562
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.eager2",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-eager2-3-After.json"
+      ],
+      "stdout": "prefix-eager2-3-After.stdout",
+      "stderr": "prefix-eager2-3-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.5292027779942146,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        138.85,
+        103.49,
+        85.02
+      ],
+      "target": "eager2",
+      "trial": 3,
+      "arm": "After",
+      "export": "prefix-eager2-3-After.json",
+      "per_call_ms": 372.954776
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.eager2",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-eager2-3-Before.json"
+      ],
+      "stdout": "prefix-eager2-3-Before.stdout",
+      "stderr": "prefix-eager2-3-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 5.974911416997202,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        138.85,
+        103.49,
+        85.02
+      ],
+      "target": "eager2",
+      "trial": 3,
+      "arm": "Before",
+      "export": "prefix-eager2-3-Before.json",
+      "per_call_ms": 1351.433416
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.clean1",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-clean1-4-Before.json"
+      ],
+      "stdout": "prefix-clean1-4-Before.stdout",
+      "stderr": "prefix-clean1-4-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.335248347997549,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        131.87,
+        103.14,
+        85.11
+      ],
+      "target": "clean1",
+      "trial": 4,
+      "arm": "Before",
+      "export": "prefix-clean1-4-Before.json",
+      "per_call_ms": 331.124849
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.clean1",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-clean1-4-After.json"
+      ],
+      "stdout": "prefix-clean1-4-After.stdout",
+      "stderr": "prefix-clean1-4-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.3980413819954265,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        131.87,
+        103.14,
+        85.11
+      ],
+      "target": "clean1",
+      "trial": 4,
+      "arm": "After",
+      "export": "prefix-clean1-4-After.json",
+      "per_call_ms": 165.84529025
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.eager1",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-eager1-4-Before.json"
+      ],
+      "stdout": "prefix-eager1-4-Before.stdout",
+      "stderr": "prefix-eager1-4-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.1337027559929993,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        131.08,
+        103.46,
+        85.31
+      ],
+      "target": "eager1",
+      "trial": 4,
+      "arm": "Before",
+      "export": "prefix-eager1-4-Before.json",
+      "per_call_ms": 307.3633735
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.eager1",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-eager1-4-After.json"
+      ],
+      "stdout": "prefix-eager1-4-After.stdout",
+      "stderr": "prefix-eager1-4-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.2659644149971427,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        128.43,
+        103.37,
+        85.38
+      ],
+      "target": "eager1",
+      "trial": 4,
+      "arm": "After",
+      "export": "prefix-eager1-4-After.json",
+      "per_call_ms": 166.82994625
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.clean2",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-clean2-4-Before.json"
+      ],
+      "stdout": "prefix-clean2-4-Before.stdout",
+      "stderr": "prefix-clean2-4-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 6.02884543100663,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        128.43,
+        103.37,
+        85.38
+      ],
+      "target": "clean2",
+      "trial": 4,
+      "arm": "Before",
+      "export": "prefix-clean2-4-Before.json",
+      "per_call_ms": 1364.558912
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.clean2",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-clean2-4-After.json"
+      ],
+      "stdout": "prefix-clean2-4-After.stdout",
+      "stderr": "prefix-clean2-4-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.691935167007614,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        124.39,
+        102.95,
+        85.34
+      ],
+      "target": "clean2",
+      "trial": 4,
+      "arm": "After",
+      "export": "prefix-clean2-4-After.json",
+      "per_call_ms": 382.9566475
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.eager2",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-eager2-4-Before.json"
+      ],
+      "stdout": "prefix-eager2-4-Before.stdout",
+      "stderr": "prefix-eager2-4-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 6.022270315006608,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        122.44,
+        102.9,
+        85.42
+      ],
+      "target": "eager2",
+      "trial": 4,
+      "arm": "Before",
+      "export": "prefix-eager2-4-Before.json",
+      "per_call_ms": 1420.905272
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.eager2",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-eager2-4-After.json"
+      ],
+      "stdout": "prefix-eager2-4-After.stdout",
+      "stderr": "prefix-eager2-4-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.9339736889960477,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        119.76,
+        102.67,
+        85.43
+      ],
+      "target": "eager2",
+      "trial": 4,
+      "arm": "After",
+      "export": "prefix-eager2-4-After.json",
+      "per_call_ms": 415.386348
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.clean1",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-clean1-5-After.json"
+      ],
+      "stdout": "prefix-clean1-5-After.stdout",
+      "stderr": "prefix-clean1-5-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.564961563999532,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        119.86,
+        102.97,
+        85.63
+      ],
+      "target": "clean1",
+      "trial": 5,
+      "arm": "After",
+      "export": "prefix-clean1-5-After.json",
+      "per_call_ms": 176.83212725
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.clean1",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-clean1-5-Before.json"
+      ],
+      "stdout": "prefix-clean1-5-Before.stdout",
+      "stderr": "prefix-clean1-5-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.426290831004735,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        123.23,
+        103.95,
+        86.04
+      ],
+      "target": "clean1",
+      "trial": 5,
+      "arm": "Before",
+      "export": "prefix-clean1-5-Before.json",
+      "per_call_ms": 358.4722955
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.eager1",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-eager1-5-After.json"
+      ],
+      "stdout": "prefix-eager1-5-After.stdout",
+      "stderr": "prefix-eager1-5-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.4187420300004305,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        123.23,
+        103.95,
+        86.04
+      ],
+      "target": "eager1",
+      "trial": 5,
+      "arm": "After",
+      "export": "prefix-eager1-5-After.json",
+      "per_call_ms": 184.319664
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.eager1",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-eager1-5-Before.json"
+      ],
+      "stdout": "prefix-eager1-5-Before.stdout",
+      "stderr": "prefix-eager1-5-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.219699319000938,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        123.78,
+        104.38,
+        86.27
+      ],
+      "target": "eager1",
+      "trial": 5,
+      "arm": "Before",
+      "export": "prefix-eager1-5-Before.json",
+      "per_call_ms": 310.565969
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.clean2",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-clean2-5-After.json"
+      ],
+      "stdout": "prefix-clean2-5-After.stdout",
+      "stderr": "prefix-clean2-5-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.7715834400005406,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        122.35,
+        104.41,
+        86.38
+      ],
+      "target": "clean2",
+      "trial": 5,
+      "arm": "After",
+      "export": "prefix-clean2-5-After.json",
+      "per_call_ms": 388.195959
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.clean2",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-clean2-5-Before.json"
+      ],
+      "stdout": "prefix-clean2-5-Before.stdout",
+      "stderr": "prefix-clean2-5-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 6.141586231999099,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        120.16,
+        104.25,
+        86.43
+      ],
+      "target": "clean2",
+      "trial": 5,
+      "arm": "Before",
+      "export": "prefix-clean2-5-Before.json",
+      "per_call_ms": 1372.861433
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.eager2",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-eager2-5-After.json"
+      ],
+      "stdout": "prefix-eager2-5-After.stdout",
+      "stderr": "prefix-eager2-5-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.6661262339912355,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        117.51,
+        103.97,
+        86.43
+      ],
+      "target": "eager2",
+      "trial": 5,
+      "arm": "After",
+      "export": "prefix-eager2-5-After.json",
+      "per_call_ms": 389.468711
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "run",
+        "Hex.RealClosure.TowerMeasurements.eager2",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.5",
+        "--export-file",
+        "prefix-eager2-5-Before.json"
+      ],
+      "stdout": "prefix-eager2-5-Before.stdout",
+      "stderr": "prefix-eager2-5-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 6.102305590000469,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        116.02,
+        103.88,
+        86.5
+      ],
+      "target": "eager2",
+      "trial": 5,
+      "arm": "Before",
+      "export": "prefix-eager2-5-Before.json",
+      "per_call_ms": 1406.557249
+    }
+  ],
+  "nested": [
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t1",
+        "2",
+        "16",
+        "inv",
+        "clean",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t1-inv-d2-m16-clean-0-Before.stdout",
+      "stderr": "t1-inv-d2-m16-clean-0-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 2.824491050996585,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        116.5,
+        104.19,
+        86.69
+      ],
+      "point": [
+        "t1",
+        "inv",
+        2,
+        16
+      ],
+      "storage": "clean",
+      "pair": 0,
+      "arm": "Before",
+      "record": {
+        "certified": false,
+        "certify_ns": 8260,
+        "depth": 2,
+        "eager": false,
+        "family": "t1",
+        "normal_bytes": 3514,
+        "normal_hash": 15574575918618627128,
+        "normal_sign_ns": 382830925,
+        "prepare_ns": 874874,
+        "profile": [
+          2,
+          10,
+          816
+        ],
+        "raw_bytes": 15239,
+        "raw_hash": 8057513388661932269,
+        "reductions": [
+          false,
+          false
+        ],
+        "run_ns": 2369403536,
+        "sign": 1,
+        "steps": 16,
+        "workload": "inv"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t1",
+        "2",
+        "16",
+        "inv",
+        "clean",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t1-inv-d2-m16-clean-0-After.stdout",
+      "stderr": "t1-inv-d2-m16-clean-0-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 0.1542815239954507,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        116.5,
+        104.19,
+        86.69
+      ],
+      "point": [
+        "t1",
+        "inv",
+        2,
+        16
+      ],
+      "storage": "clean",
+      "pair": 0,
+      "arm": "After",
+      "record": {
+        "certified": false,
+        "certify_ns": 2670,
+        "depth": 2,
+        "eager": false,
+        "family": "t1",
+        "normal_bytes": 3514,
+        "normal_hash": 15574575918618627128,
+        "normal_sign_ns": 6614415,
+        "prepare_ns": 946924,
+        "profile": [
+          2,
+          10,
+          816
+        ],
+        "raw_bytes": 15239,
+        "raw_hash": 8057513388661932269,
+        "reductions": [
+          false,
+          false
+        ],
+        "run_ns": 103877437,
+        "sign": 1,
+        "steps": 16,
+        "workload": "inv"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t1",
+        "2",
+        "16",
+        "inv",
+        "clean",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t1-inv-d2-m16-clean-1-After.stdout",
+      "stderr": "t1-inv-d2-m16-clean-1-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 0.15454656501242425,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        116.5,
+        104.19,
+        86.69
+      ],
+      "point": [
+        "t1",
+        "inv",
+        2,
+        16
+      ],
+      "storage": "clean",
+      "pair": 1,
+      "arm": "After",
+      "record": {
+        "certified": false,
+        "certify_ns": 3140,
+        "depth": 2,
+        "eager": false,
+        "family": "t1",
+        "normal_bytes": 3514,
+        "normal_hash": 15574575918618627128,
+        "normal_sign_ns": 6541745,
+        "prepare_ns": 913393,
+        "profile": [
+          2,
+          10,
+          816
+        ],
+        "raw_bytes": 15239,
+        "raw_hash": 8057513388661932269,
+        "reductions": [
+          false,
+          false
+        ],
+        "run_ns": 103513395,
+        "sign": 1,
+        "steps": 16,
+        "workload": "inv"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t1",
+        "2",
+        "16",
+        "inv",
+        "clean",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t1-inv-d2-m16-clean-1-Before.stdout",
+      "stderr": "t1-inv-d2-m16-clean-1-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 2.675162008992629,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        116.5,
+        104.19,
+        86.69
+      ],
+      "point": [
+        "t1",
+        "inv",
+        2,
+        16
+      ],
+      "storage": "clean",
+      "pair": 1,
+      "arm": "Before",
+      "record": {
+        "certified": false,
+        "certify_ns": 7810,
+        "depth": 2,
+        "eager": false,
+        "family": "t1",
+        "normal_bytes": 3514,
+        "normal_hash": 15574575918618627128,
+        "normal_sign_ns": 370603442,
+        "prepare_ns": 847733,
+        "profile": [
+          2,
+          10,
+          816
+        ],
+        "raw_bytes": 15239,
+        "raw_hash": 8057513388661932269,
+        "reductions": [
+          false,
+          false
+        ],
+        "run_ns": 2255309425,
+        "sign": 1,
+        "steps": 16,
+        "workload": "inv"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t1",
+        "2",
+        "16",
+        "inv",
+        "eager",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t1-inv-d2-m16-eager-0-Before.stdout",
+      "stderr": "t1-inv-d2-m16-eager-0-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 0.706224478999502,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        116.06,
+        104.3,
+        86.82
+      ],
+      "point": [
+        "t1",
+        "inv",
+        2,
+        16
+      ],
+      "storage": "eager",
+      "pair": 0,
+      "arm": "Before",
+      "record": {
+        "certified": false,
+        "certify_ns": 3080,
+        "depth": 2,
+        "eager": true,
+        "family": "t1",
+        "normal_bytes": 3514,
+        "normal_hash": 15574575918618627128,
+        "normal_sign_ns": 16940,
+        "prepare_ns": 1785796,
+        "profile": [
+          2,
+          2,
+          893
+        ],
+        "raw_bytes": 3514,
+        "raw_hash": 15574575918618627128,
+        "reductions": [
+          true,
+          true
+        ],
+        "run_ns": 634371173,
+        "sign": 1,
+        "steps": 16,
+        "workload": "inv"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t1",
+        "2",
+        "16",
+        "inv",
+        "eager",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t1-inv-d2-m16-eager-0-After.stdout",
+      "stderr": "t1-inv-d2-m16-eager-0-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 0.10306422799476422,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        116.06,
+        104.3,
+        86.82
+      ],
+      "point": [
+        "t1",
+        "inv",
+        2,
+        16
+      ],
+      "storage": "eager",
+      "pair": 0,
+      "arm": "After",
+      "record": {
+        "certified": false,
+        "certify_ns": 2250,
+        "depth": 2,
+        "eager": true,
+        "family": "t1",
+        "normal_bytes": 3514,
+        "normal_hash": 15574575918618627128,
+        "normal_sign_ns": 12360,
+        "prepare_ns": 906953,
+        "profile": [
+          2,
+          2,
+          893
+        ],
+        "raw_bytes": 3514,
+        "raw_hash": 15574575918618627128,
+        "reductions": [
+          true,
+          true
+        ],
+        "run_ns": 16748718,
+        "sign": 1,
+        "steps": 16,
+        "workload": "inv"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t1",
+        "2",
+        "16",
+        "inv",
+        "eager",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t1-inv-d2-m16-eager-1-After.stdout",
+      "stderr": "t1-inv-d2-m16-eager-1-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 0.10198951400525402,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        116.06,
+        104.3,
+        86.82
+      ],
+      "point": [
+        "t1",
+        "inv",
+        2,
+        16
+      ],
+      "storage": "eager",
+      "pair": 1,
+      "arm": "After",
+      "record": {
+        "certified": false,
+        "certify_ns": 2010,
+        "depth": 2,
+        "eager": true,
+        "family": "t1",
+        "normal_bytes": 3514,
+        "normal_hash": 15574575918618627128,
+        "normal_sign_ns": 13230,
+        "prepare_ns": 898663,
+        "profile": [
+          2,
+          2,
+          893
+        ],
+        "raw_bytes": 3514,
+        "raw_hash": 15574575918618627128,
+        "reductions": [
+          true,
+          true
+        ],
+        "run_ns": 17007771,
+        "sign": 1,
+        "steps": 16,
+        "workload": "inv"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t1",
+        "2",
+        "16",
+        "inv",
+        "eager",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t1-inv-d2-m16-eager-1-Before.stdout",
+      "stderr": "t1-inv-d2-m16-eager-1-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 0.705183156998828,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        116.06,
+        104.3,
+        86.82
+      ],
+      "point": [
+        "t1",
+        "inv",
+        2,
+        16
+      ],
+      "storage": "eager",
+      "pair": 1,
+      "arm": "Before",
+      "record": {
+        "certified": false,
+        "certify_ns": 2690,
+        "depth": 2,
+        "eager": true,
+        "family": "t1",
+        "normal_bytes": 3514,
+        "normal_hash": 15574575918618627128,
+        "normal_sign_ns": 16420,
+        "prepare_ns": 912763,
+        "profile": [
+          2,
+          2,
+          893
+        ],
+        "raw_bytes": 3514,
+        "raw_hash": 15574575918618627128,
+        "reductions": [
+          true,
+          true
+        ],
+        "run_ns": 632623016,
+        "sign": 1,
+        "steps": 16,
+        "workload": "inv"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t1",
+        "3",
+        "4",
+        "inv",
+        "clean",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t1-inv-d3-m4-clean-0-Before.stdout",
+      "stderr": "t1-inv-d3-m4-clean-0-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 8.779787404011586,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        116.06,
+        104.3,
+        86.82
+      ],
+      "point": [
+        "t1",
+        "inv",
+        3,
+        4
+      ],
+      "storage": "clean",
+      "pair": 0,
+      "arm": "Before",
+      "record": {
+        "certified": false,
+        "certify_ns": 4511,
+        "depth": 3,
+        "eager": false,
+        "family": "t1",
+        "normal_bytes": 1972,
+        "normal_hash": 14248609657715797840,
+        "normal_sign_ns": 19187428,
+        "prepare_ns": 1328145,
+        "profile": [
+          2,
+          4,
+          4,
+          227
+        ],
+        "raw_bytes": 5676,
+        "raw_hash": 13740432923568632249,
+        "reductions": [
+          false,
+          false,
+          false
+        ],
+        "run_ns": 8719923231,
+        "sign": 1,
+        "steps": 4,
+        "workload": "inv"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t1",
+        "3",
+        "4",
+        "inv",
+        "clean",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t1-inv-d3-m4-clean-0-After.stdout",
+      "stderr": "t1-inv-d3-m4-clean-0-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 0.40267040600883774,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        110.69,
+        103.52,
+        86.75
+      ],
+      "point": [
+        "t1",
+        "inv",
+        3,
+        4
+      ],
+      "storage": "clean",
+      "pair": 0,
+      "arm": "After",
+      "record": {
+        "certified": false,
+        "certify_ns": 3360,
+        "depth": 3,
+        "eager": false,
+        "family": "t1",
+        "normal_bytes": 1972,
+        "normal_hash": 14248609657715797840,
+        "normal_sign_ns": 6972785,
+        "prepare_ns": 1568825,
+        "profile": [
+          2,
+          4,
+          4,
+          227
+        ],
+        "raw_bytes": 5676,
+        "raw_hash": 13740432923568632249,
+        "reductions": [
+          false,
+          false,
+          false
+        ],
+        "run_ns": 342655393,
+        "sign": 1,
+        "steps": 4,
+        "workload": "inv"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t1",
+        "3",
+        "4",
+        "inv",
+        "clean",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t1-inv-d3-m4-clean-1-After.stdout",
+      "stderr": "t1-inv-d3-m4-clean-1-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 0.45541927400336135,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        110.69,
+        103.52,
+        86.75
+      ],
+      "point": [
+        "t1",
+        "inv",
+        3,
+        4
+      ],
+      "storage": "clean",
+      "pair": 1,
+      "arm": "After",
+      "record": {
+        "certified": false,
+        "certify_ns": 4380,
+        "depth": 3,
+        "eager": false,
+        "family": "t1",
+        "normal_bytes": 1972,
+        "normal_hash": 14248609657715797840,
+        "normal_sign_ns": 7520086,
+        "prepare_ns": 1446685,
+        "profile": [
+          2,
+          4,
+          4,
+          227
+        ],
+        "raw_bytes": 5676,
+        "raw_hash": 13740432923568632249,
+        "reductions": [
+          false,
+          false,
+          false
+        ],
+        "run_ns": 359852104,
+        "sign": 1,
+        "steps": 4,
+        "workload": "inv"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t1",
+        "3",
+        "4",
+        "inv",
+        "clean",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t1-inv-d3-m4-clean-1-Before.stdout",
+      "stderr": "t1-inv-d3-m4-clean-1-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 9.539915536995977,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        110.69,
+        103.52,
+        86.75
+      ],
+      "point": [
+        "t1",
+        "inv",
+        3,
+        4
+      ],
+      "storage": "clean",
+      "pair": 1,
+      "arm": "Before",
+      "record": {
+        "certified": false,
+        "certify_ns": 5750,
+        "depth": 3,
+        "eager": false,
+        "family": "t1",
+        "normal_bytes": 1972,
+        "normal_hash": 14248609657715797840,
+        "normal_sign_ns": 21030915,
+        "prepare_ns": 1510655,
+        "profile": [
+          2,
+          4,
+          4,
+          227
+        ],
+        "raw_bytes": 5676,
+        "raw_hash": 13740432923568632249,
+        "reductions": [
+          false,
+          false,
+          false
+        ],
+        "run_ns": 9469950706,
+        "sign": 1,
+        "steps": 4,
+        "workload": "inv"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t1",
+        "3",
+        "4",
+        "inv",
+        "eager",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t1-inv-d3-m4-eager-0-Before.stdout",
+      "stderr": "t1-inv-d3-m4-eager-0-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 0.20435654900211375,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        115.41,
+        104.74,
+        87.33
+      ],
+      "point": [
+        "t1",
+        "inv",
+        3,
+        4
+      ],
+      "storage": "eager",
+      "pair": 0,
+      "arm": "Before",
+      "record": {
+        "certified": false,
+        "certify_ns": 2820,
+        "depth": 3,
+        "eager": true,
+        "family": "t1",
+        "normal_bytes": 1972,
+        "normal_hash": 14248609657715797840,
+        "normal_sign_ns": 16431,
+        "prepare_ns": 1820426,
+        "profile": [
+          2,
+          2,
+          2,
+          252
+        ],
+        "raw_bytes": 1972,
+        "raw_hash": 14248609657715797840,
+        "reductions": [
+          true,
+          true,
+          true
+        ],
+        "run_ns": 111602582,
+        "sign": 1,
+        "steps": 4,
+        "workload": "inv"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t1",
+        "3",
+        "4",
+        "inv",
+        "eager",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t1-inv-d3-m4-eager-0-After.stdout",
+      "stderr": "t1-inv-d3-m4-eager-0-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 0.10279345099115744,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        115.41,
+        104.74,
+        87.33
+      ],
+      "point": [
+        "t1",
+        "inv",
+        3,
+        4
+      ],
+      "storage": "eager",
+      "pair": 0,
+      "arm": "After",
+      "record": {
+        "certified": false,
+        "certify_ns": 2150,
+        "depth": 3,
+        "eager": true,
+        "family": "t1",
+        "normal_bytes": 1972,
+        "normal_hash": 14248609657715797840,
+        "normal_sign_ns": 14940,
+        "prepare_ns": 1740296,
+        "profile": [
+          2,
+          2,
+          2,
+          252
+        ],
+        "raw_bytes": 1972,
+        "raw_hash": 14248609657715797840,
+        "reductions": [
+          true,
+          true,
+          true
+        ],
+        "run_ns": 36684573,
+        "sign": 1,
+        "steps": 4,
+        "workload": "inv"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t1",
+        "3",
+        "4",
+        "inv",
+        "eager",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t1-inv-d3-m4-eager-1-After.stdout",
+      "stderr": "t1-inv-d3-m4-eager-1-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 0.10168692799925338,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        115.41,
+        104.74,
+        87.33
+      ],
+      "point": [
+        "t1",
+        "inv",
+        3,
+        4
+      ],
+      "storage": "eager",
+      "pair": 1,
+      "arm": "After",
+      "record": {
+        "certified": false,
+        "certify_ns": 2650,
+        "depth": 3,
+        "eager": true,
+        "family": "t1",
+        "normal_bytes": 1972,
+        "normal_hash": 14248609657715797840,
+        "normal_sign_ns": 16110,
+        "prepare_ns": 1818227,
+        "profile": [
+          2,
+          2,
+          2,
+          252
+        ],
+        "raw_bytes": 1972,
+        "raw_hash": 14248609657715797840,
+        "reductions": [
+          true,
+          true,
+          true
+        ],
+        "run_ns": 38390908,
+        "sign": 1,
+        "steps": 4,
+        "workload": "inv"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t1",
+        "3",
+        "4",
+        "inv",
+        "eager",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t1-inv-d3-m4-eager-1-Before.stdout",
+      "stderr": "t1-inv-d3-m4-eager-1-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 0.2037087659991812,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        115.41,
+        104.74,
+        87.33
+      ],
+      "point": [
+        "t1",
+        "inv",
+        3,
+        4
+      ],
+      "storage": "eager",
+      "pair": 1,
+      "arm": "Before",
+      "record": {
+        "certified": false,
+        "certify_ns": 2830,
+        "depth": 3,
+        "eager": true,
+        "family": "t1",
+        "normal_bytes": 1972,
+        "normal_hash": 14248609657715797840,
+        "normal_sign_ns": 15650,
+        "prepare_ns": 2216168,
+        "profile": [
+          2,
+          2,
+          2,
+          252
+        ],
+        "raw_bytes": 1972,
+        "raw_hash": 14248609657715797840,
+        "reductions": [
+          true,
+          true,
+          true
+        ],
+        "run_ns": 109908308,
+        "sign": 1,
+        "steps": 4,
+        "workload": "inv"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t1",
+        "5",
+        "16",
+        "run",
+        "clean",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t1-run-d5-m16-clean-0-Before.stdout",
+      "stderr": "t1-run-d5-m16-clean-0-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 152.83265464501164,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        115.41,
+        104.74,
+        87.33
+      ],
+      "point": [
+        "t1",
+        "run",
+        5,
+        16
+      ],
+      "storage": "clean",
+      "pair": 0,
+      "arm": "Before",
+      "record": {
+        "certified": false,
+        "certify_ns": 15620,
+        "depth": 5,
+        "eager": false,
+        "family": "t1",
+        "normal_bytes": 3441,
+        "normal_hash": 13720442844586790224,
+        "normal_sign_ns": 57558083543,
+        "prepare_ns": 3417552,
+        "profile": [
+          18,
+          2,
+          2,
+          2,
+          2,
+          93
+        ],
+        "raw_bytes": 26128,
+        "raw_hash": 17006174007837110167,
+        "reductions": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "run_ns": 95221434910,
+        "sign": -1,
+        "steps": 16,
+        "workload": "run"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t1",
+        "5",
+        "16",
+        "run",
+        "clean",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t1-run-d5-m16-clean-0-After.stdout",
+      "stderr": "t1-run-d5-m16-clean-0-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 110.42857497600198,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        209.95,
+        147.61,
+        106.01
+      ],
+      "point": [
+        "t1",
+        "run",
+        5,
+        16
+      ],
+      "storage": "clean",
+      "pair": 0,
+      "arm": "After",
+      "record": {
+        "certified": false,
+        "certify_ns": 19740,
+        "depth": 5,
+        "eager": false,
+        "family": "t1",
+        "normal_bytes": 3441,
+        "normal_hash": 13720442844586790224,
+        "normal_sign_ns": 41692057481,
+        "prepare_ns": 3494243,
+        "profile": [
+          18,
+          2,
+          2,
+          2,
+          2,
+          93
+        ],
+        "raw_bytes": 26128,
+        "raw_hash": 17006174007837110167,
+        "reductions": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "run_ns": 68643728698,
+        "sign": -1,
+        "steps": 16,
+        "workload": "run"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t1",
+        "5",
+        "16",
+        "run",
+        "clean",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t1-run-d5-m16-clean-1-After.stdout",
+      "stderr": "t1-run-d5-m16-clean-1-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 112.14612031599972,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        229.43,
+        172.8,
+        119.71
+      ],
+      "point": [
+        "t1",
+        "run",
+        5,
+        16
+      ],
+      "storage": "clean",
+      "pair": 1,
+      "arm": "After",
+      "record": {
+        "certified": false,
+        "certify_ns": 18990,
+        "depth": 5,
+        "eager": false,
+        "family": "t1",
+        "normal_bytes": 3441,
+        "normal_hash": 13720442844586790224,
+        "normal_sign_ns": 41346150787,
+        "prepare_ns": 3811534,
+        "profile": [
+          18,
+          2,
+          2,
+          2,
+          2,
+          93
+        ],
+        "raw_bytes": 26128,
+        "raw_hash": 17006174007837110167,
+        "reductions": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "run_ns": 70709576148,
+        "sign": -1,
+        "steps": 16,
+        "workload": "run"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t1",
+        "5",
+        "16",
+        "run",
+        "clean",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t1-run-d5-m16-clean-1-Before.stdout",
+      "stderr": "t1-run-d5-m16-clean-1-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 141.98513334500603,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        196.62,
+        181.39,
+        128.99
+      ],
+      "point": [
+        "t1",
+        "run",
+        5,
+        16
+      ],
+      "storage": "clean",
+      "pair": 1,
+      "arm": "Before",
+      "record": {
+        "certified": false,
+        "certify_ns": 15290,
+        "depth": 5,
+        "eager": false,
+        "family": "t1",
+        "normal_bytes": 3441,
+        "normal_hash": 13720442844586790224,
+        "normal_sign_ns": 51333567728,
+        "prepare_ns": 3895774,
+        "profile": [
+          18,
+          2,
+          2,
+          2,
+          2,
+          93
+        ],
+        "raw_bytes": 26128,
+        "raw_hash": 17006174007837110167,
+        "reductions": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "run_ns": 90572724691,
+        "sign": -1,
+        "steps": 16,
+        "workload": "run"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t1",
+        "5",
+        "16",
+        "run",
+        "eager",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t1-run-d5-m16-eager-0-Before.stdout",
+      "stderr": "t1-run-d5-m16-eager-0-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 1.1050043449940858,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        144.75,
+        167.13,
+        131.14
+      ],
+      "point": [
+        "t1",
+        "run",
+        5,
+        16
+      ],
+      "storage": "eager",
+      "pair": 0,
+      "arm": "Before",
+      "record": {
+        "certified": false,
+        "certify_ns": 5790,
+        "depth": 5,
+        "eager": true,
+        "family": "t1",
+        "normal_bytes": 3441,
+        "normal_hash": 13720442844586790224,
+        "normal_sign_ns": 40720,
+        "prepare_ns": 4387136,
+        "profile": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          121
+        ],
+        "raw_bytes": 3441,
+        "raw_hash": 13720442844586790224,
+        "reductions": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "run_ns": 1059453533,
+        "sign": -1,
+        "steps": 16,
+        "workload": "run"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t1",
+        "5",
+        "16",
+        "run",
+        "eager",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t1-run-d5-m16-eager-0-After.stdout",
+      "stderr": "t1-run-d5-m16-eager-0-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 0.9038365339947632,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        142.53,
+        166.3,
+        131.07
+      ],
+      "point": [
+        "t1",
+        "run",
+        5,
+        16
+      ],
+      "storage": "eager",
+      "pair": 0,
+      "arm": "After",
+      "record": {
+        "certified": false,
+        "certify_ns": 5220,
+        "depth": 5,
+        "eager": true,
+        "family": "t1",
+        "normal_bytes": 3441,
+        "normal_hash": 13720442844586790224,
+        "normal_sign_ns": 39691,
+        "prepare_ns": 4249046,
+        "profile": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          121
+        ],
+        "raw_bytes": 3441,
+        "raw_hash": 13720442844586790224,
+        "reductions": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "run_ns": 817962377,
+        "sign": -1,
+        "steps": 16,
+        "workload": "run"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t1",
+        "5",
+        "16",
+        "run",
+        "eager",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t1-run-d5-m16-eager-1-After.stdout",
+      "stderr": "t1-run-d5-m16-eager-1-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 0.8609670500009088,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        142.53,
+        166.3,
+        131.07
+      ],
+      "point": [
+        "t1",
+        "run",
+        5,
+        16
+      ],
+      "storage": "eager",
+      "pair": 1,
+      "arm": "After",
+      "record": {
+        "certified": false,
+        "certify_ns": 4010,
+        "depth": 5,
+        "eager": true,
+        "family": "t1",
+        "normal_bytes": 3441,
+        "normal_hash": 13720442844586790224,
+        "normal_sign_ns": 43290,
+        "prepare_ns": 4703547,
+        "profile": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          121
+        ],
+        "raw_bytes": 3441,
+        "raw_hash": 13720442844586790224,
+        "reductions": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "run_ns": 815967530,
+        "sign": -1,
+        "steps": 16,
+        "workload": "run"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t1",
+        "5",
+        "16",
+        "run",
+        "eager",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t1-run-d5-m16-eager-1-Before.stdout",
+      "stderr": "t1-run-d5-m16-eager-1-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 1.1537317799957236,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        142.53,
+        166.3,
+        131.07
+      ],
+      "point": [
+        "t1",
+        "run",
+        5,
+        16
+      ],
+      "storage": "eager",
+      "pair": 1,
+      "arm": "Before",
+      "record": {
+        "certified": false,
+        "certify_ns": 5510,
+        "depth": 5,
+        "eager": true,
+        "family": "t1",
+        "normal_bytes": 3441,
+        "normal_hash": 13720442844586790224,
+        "normal_sign_ns": 42220,
+        "prepare_ns": 4469597,
+        "profile": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          121
+        ],
+        "raw_bytes": 3441,
+        "raw_hash": 13720442844586790224,
+        "reductions": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "run_ns": 1105768908,
+        "sign": -1,
+        "steps": 16,
+        "workload": "run"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t2",
+        "4",
+        "16",
+        "run",
+        "clean",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t2-run-d4-m16-clean-0-Before.stdout",
+      "stderr": "t2-run-d4-m16-clean-0-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 375.5307931419957,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        142.53,
+        166.3,
+        131.07
+      ],
+      "point": [
+        "t2",
+        "run",
+        4,
+        16
+      ],
+      "storage": "clean",
+      "pair": 0,
+      "arm": "Before",
+      "record": {
+        "certified": false,
+        "certify_ns": 11050,
+        "depth": 4,
+        "eager": false,
+        "family": "t2",
+        "normal_bytes": 8112,
+        "normal_hash": 15578454660262722336,
+        "normal_sign_ns": 138827399928,
+        "prepare_ns": 2209708,
+        "profile": [
+          18,
+          2,
+          2,
+          2,
+          398
+        ],
+        "raw_bytes": 43917,
+        "raw_hash": 5351166823470720990,
+        "reductions": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "run_ns": 236633669825,
+        "sign": -1,
+        "steps": 16,
+        "workload": "run"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t2",
+        "4",
+        "16",
+        "run",
+        "clean",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t2-run-d4-m16-clean-0-After.stdout",
+      "stderr": "t2-run-d4-m16-clean-0-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 40.47616889300116,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        92.67,
+        113.48,
+        118.77
+      ],
+      "point": [
+        "t2",
+        "run",
+        4,
+        16
+      ],
+      "storage": "clean",
+      "pair": 0,
+      "arm": "After",
+      "record": {
+        "certified": false,
+        "certify_ns": 9240,
+        "depth": 4,
+        "eager": false,
+        "family": "t2",
+        "normal_bytes": 8112,
+        "normal_hash": 15578454660262722336,
+        "normal_sign_ns": 14549089233,
+        "prepare_ns": 2111848,
+        "profile": [
+          18,
+          2,
+          2,
+          2,
+          398
+        ],
+        "raw_bytes": 43917,
+        "raw_hash": 5351166823470720990,
+        "reductions": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "run_ns": 25881383157,
+        "sign": -1,
+        "steps": 16,
+        "workload": "run"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t2",
+        "4",
+        "16",
+        "run",
+        "clean",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t2-run-d4-m16-clean-1-After.stdout",
+      "stderr": "t2-run-d4-m16-clean-1-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 44.06665632099612,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        82.87,
+        108.59,
+        116.92
+      ],
+      "point": [
+        "t2",
+        "run",
+        4,
+        16
+      ],
+      "storage": "clean",
+      "pair": 1,
+      "arm": "After",
+      "record": {
+        "certified": false,
+        "certify_ns": 9590,
+        "depth": 4,
+        "eager": false,
+        "family": "t2",
+        "normal_bytes": 8112,
+        "normal_hash": 15578454660262722336,
+        "normal_sign_ns": 16584936173,
+        "prepare_ns": 2107008,
+        "profile": [
+          18,
+          2,
+          2,
+          2,
+          398
+        ],
+        "raw_bytes": 43917,
+        "raw_hash": 5351166823470720990,
+        "reductions": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "run_ns": 27378764590,
+        "sign": -1,
+        "steps": 16,
+        "workload": "run"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t2",
+        "4",
+        "16",
+        "run",
+        "clean",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t2-run-d4-m16-clean-1-Before.stdout",
+      "stderr": "t2-run-d4-m16-clean-1-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 384.1558133949875,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        121.64,
+        114.54,
+        118.5
+      ],
+      "point": [
+        "t2",
+        "run",
+        4,
+        16
+      ],
+      "storage": "clean",
+      "pair": 1,
+      "arm": "Before",
+      "record": {
+        "certified": false,
+        "certify_ns": 11650,
+        "depth": 4,
+        "eager": false,
+        "family": "t2",
+        "normal_bytes": 8112,
+        "normal_hash": 15578454660262722336,
+        "normal_sign_ns": 142509062255,
+        "prepare_ns": 108558490,
+        "profile": [
+          18,
+          2,
+          2,
+          2,
+          398
+        ],
+        "raw_bytes": 43917,
+        "raw_hash": 5351166823470720990,
+        "reductions": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "run_ns": 241450435117,
+        "sign": -1,
+        "steps": 16,
+        "workload": "run"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t2",
+        "4",
+        "16",
+        "run",
+        "eager",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t2-run-d4-m16-eager-0-Before.stdout",
+      "stderr": "t2-run-d4-m16-eager-0-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.764927374009858,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        210.97,
+        196.71,
+        154.42
+      ],
+      "point": [
+        "t2",
+        "run",
+        4,
+        16
+      ],
+      "storage": "eager",
+      "pair": 0,
+      "arm": "Before",
+      "record": {
+        "certified": false,
+        "certify_ns": 4661,
+        "depth": 4,
+        "eager": true,
+        "family": "t2",
+        "normal_bytes": 8112,
+        "normal_hash": 15578454660262722336,
+        "normal_sign_ns": 57760,
+        "prepare_ns": 2654050,
+        "profile": [
+          2,
+          2,
+          2,
+          2,
+          600
+        ],
+        "raw_bytes": 8112,
+        "raw_hash": 15578454660262722336,
+        "reductions": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "run_ns": 3693903142,
+        "sign": -1,
+        "steps": 16,
+        "workload": "run"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t2",
+        "4",
+        "16",
+        "run",
+        "eager",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t2-run-d4-m16-eager-0-After.stdout",
+      "stderr": "t2-run-d4-m16-eager-0-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 0.6068681009928696,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        202.01,
+        195.09,
+        154.12
+      ],
+      "point": [
+        "t2",
+        "run",
+        4,
+        16
+      ],
+      "storage": "eager",
+      "pair": 0,
+      "arm": "After",
+      "record": {
+        "certified": false,
+        "certify_ns": 3600,
+        "depth": 4,
+        "eager": true,
+        "family": "t2",
+        "normal_bytes": 8112,
+        "normal_hash": 15578454660262722336,
+        "normal_sign_ns": 45630,
+        "prepare_ns": 3354162,
+        "profile": [
+          2,
+          2,
+          2,
+          2,
+          600
+        ],
+        "raw_bytes": 8112,
+        "raw_hash": 15578454660262722336,
+        "reductions": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "run_ns": 544503449,
+        "sign": -1,
+        "steps": 16,
+        "workload": "run"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t2",
+        "4",
+        "16",
+        "run",
+        "eager",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t2-run-d4-m16-eager-1-After.stdout",
+      "stderr": "t2-run-d4-m16-eager-1-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 0.6097602710069623,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        202.01,
+        195.09,
+        154.12
+      ],
+      "point": [
+        "t2",
+        "run",
+        4,
+        16
+      ],
+      "storage": "eager",
+      "pair": 1,
+      "arm": "After",
+      "record": {
+        "certified": false,
+        "certify_ns": 4130,
+        "depth": 4,
+        "eager": true,
+        "family": "t2",
+        "normal_bytes": 8112,
+        "normal_hash": 15578454660262722336,
+        "normal_sign_ns": 48740,
+        "prepare_ns": 2965321,
+        "profile": [
+          2,
+          2,
+          2,
+          2,
+          600
+        ],
+        "raw_bytes": 8112,
+        "raw_hash": 15578454660262722336,
+        "reductions": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "run_ns": 543948776,
+        "sign": -1,
+        "steps": 16,
+        "workload": "run"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t2",
+        "4",
+        "16",
+        "run",
+        "eager",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t2-run-d4-m16-eager-1-Before.stdout",
+      "stderr": "t2-run-d4-m16-eager-1-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 3.9747165750013664,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        202.01,
+        195.09,
+        154.12
+      ],
+      "point": [
+        "t2",
+        "run",
+        4,
+        16
+      ],
+      "storage": "eager",
+      "pair": 1,
+      "arm": "Before",
+      "record": {
+        "certified": false,
+        "certify_ns": 4820,
+        "depth": 4,
+        "eager": true,
+        "family": "t2",
+        "normal_bytes": 8112,
+        "normal_hash": 15578454660262722336,
+        "normal_sign_ns": 60501,
+        "prepare_ns": 2905671,
+        "profile": [
+          2,
+          2,
+          2,
+          2,
+          600
+        ],
+        "raw_bytes": 8112,
+        "raw_hash": 15578454660262722336,
+        "reductions": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "run_ns": 3888925558,
+        "sign": -1,
+        "steps": 16,
+        "workload": "run"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t2",
+        "2",
+        "16",
+        "inv",
+        "clean",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t2-inv-d2-m16-clean-0-Before.stdout",
+      "stderr": "t2-inv-d2-m16-clean-0-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 68.61832496500574,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        203.13,
+        195.43,
+        154.45
+      ],
+      "point": [
+        "t2",
+        "inv",
+        2,
+        16
+      ],
+      "storage": "clean",
+      "pair": 0,
+      "arm": "Before",
+      "record": {
+        "certified": false,
+        "certify_ns": 7310,
+        "depth": 2,
+        "eager": false,
+        "family": "t2",
+        "normal_bytes": 6495,
+        "normal_hash": 16479549116177278262,
+        "normal_sign_ns": 9165631910,
+        "prepare_ns": 908913,
+        "profile": [
+          2,
+          10,
+          1700
+        ],
+        "raw_bytes": 29755,
+        "raw_hash": 15610467951081482801,
+        "reductions": [
+          false,
+          false
+        ],
+        "run_ns": 59380150028,
+        "sign": 1,
+        "steps": 16,
+        "workload": "inv"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t2",
+        "2",
+        "16",
+        "inv",
+        "clean",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t2-inv-d2-m16-clean-0-After.stdout",
+      "stderr": "t2-inv-d2-m16-clean-0-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 0.25292776800051797,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        149.94,
+        183.13,
+        153.09
+      ],
+      "point": [
+        "t2",
+        "inv",
+        2,
+        16
+      ],
+      "storage": "clean",
+      "pair": 0,
+      "arm": "After",
+      "record": {
+        "certified": false,
+        "certify_ns": 2980,
+        "depth": 2,
+        "eager": false,
+        "family": "t2",
+        "normal_bytes": 6495,
+        "normal_hash": 16479549116177278262,
+        "normal_sign_ns": 11262552,
+        "prepare_ns": 852143,
+        "profile": [
+          2,
+          10,
+          1700
+        ],
+        "raw_bytes": 29755,
+        "raw_hash": 15610467951081482801,
+        "reductions": [
+          false,
+          false
+        ],
+        "run_ns": 163389956,
+        "sign": 1,
+        "steps": 16,
+        "workload": "inv"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t2",
+        "2",
+        "16",
+        "inv",
+        "clean",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t2-inv-d2-m16-clean-1-After.stdout",
+      "stderr": "t2-inv-d2-m16-clean-1-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 0.2559426009975141,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        149.94,
+        183.13,
+        153.09
+      ],
+      "point": [
+        "t2",
+        "inv",
+        2,
+        16
+      ],
+      "storage": "clean",
+      "pair": 1,
+      "arm": "After",
+      "record": {
+        "certified": false,
+        "certify_ns": 3500,
+        "depth": 2,
+        "eager": false,
+        "family": "t2",
+        "normal_bytes": 6495,
+        "normal_hash": 16479549116177278262,
+        "normal_sign_ns": 11461812,
+        "prepare_ns": 835933,
+        "profile": [
+          2,
+          10,
+          1700
+        ],
+        "raw_bytes": 29755,
+        "raw_hash": 15610467951081482801,
+        "reductions": [
+          false,
+          false
+        ],
+        "run_ns": 165156714,
+        "sign": 1,
+        "steps": 16,
+        "workload": "inv"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t2",
+        "2",
+        "16",
+        "inv",
+        "clean",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t2-inv-d2-m16-clean-1-Before.stdout",
+      "stderr": "t2-inv-d2-m16-clean-1-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 67.42314726499899,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        149.94,
+        183.13,
+        153.09
+      ],
+      "point": [
+        "t2",
+        "inv",
+        2,
+        16
+      ],
+      "storage": "clean",
+      "pair": 1,
+      "arm": "Before",
+      "record": {
+        "certified": false,
+        "certify_ns": 8790,
+        "depth": 2,
+        "eager": false,
+        "family": "t2",
+        "normal_bytes": 6495,
+        "normal_hash": 16479549116177278262,
+        "normal_sign_ns": 9388388162,
+        "prepare_ns": 876533,
+        "profile": [
+          2,
+          10,
+          1700
+        ],
+        "raw_bytes": 29755,
+        "raw_hash": 15610467951081482801,
+        "reductions": [
+          false,
+          false
+        ],
+        "run_ns": 57943864869,
+        "sign": 1,
+        "steps": 16,
+        "workload": "inv"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t2",
+        "2",
+        "16",
+        "inv",
+        "eager",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t2-inv-d2-m16-eager-0-Before.stdout",
+      "stderr": "t2-inv-d2-m16-eager-0-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 13.909557681006845,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        115.12,
+        164.93,
+        148.89
+      ],
+      "point": [
+        "t2",
+        "inv",
+        2,
+        16
+      ],
+      "storage": "eager",
+      "pair": 0,
+      "arm": "Before",
+      "record": {
+        "certified": false,
+        "certify_ns": 4690,
+        "depth": 2,
+        "eager": true,
+        "family": "t2",
+        "normal_bytes": 6495,
+        "normal_hash": 16479549116177278262,
+        "normal_sign_ns": 37130,
+        "prepare_ns": 942994,
+        "profile": [
+          2,
+          2,
+          1636
+        ],
+        "raw_bytes": 6495,
+        "raw_hash": 16479549116177278262,
+        "reductions": [
+          true,
+          true
+        ],
+        "run_ns": 13845246158,
+        "sign": 1,
+        "steps": 16,
+        "workload": "inv"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t2",
+        "2",
+        "16",
+        "inv",
+        "eager",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t2-inv-d2-m16-eager-0-After.stdout",
+      "stderr": "t2-inv-d2-m16-eager-0-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 0.10204906099534128,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        134.82,
+        166.6,
+        149.69
+      ],
+      "point": [
+        "t2",
+        "inv",
+        2,
+        16
+      ],
+      "storage": "eager",
+      "pair": 0,
+      "arm": "After",
+      "record": {
+        "certified": false,
+        "certify_ns": 2810,
+        "depth": 2,
+        "eager": true,
+        "family": "t2",
+        "normal_bytes": 6495,
+        "normal_hash": 16479549116177278262,
+        "normal_sign_ns": 24950,
+        "prepare_ns": 2487080,
+        "profile": [
+          2,
+          2,
+          1636
+        ],
+        "raw_bytes": 6495,
+        "raw_hash": 16479549116177278262,
+        "reductions": [
+          true,
+          true
+        ],
+        "run_ns": 37919351,
+        "sign": 1,
+        "steps": 16,
+        "workload": "inv"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t2",
+        "2",
+        "16",
+        "inv",
+        "eager",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t2-inv-d2-m16-eager-1-After.stdout",
+      "stderr": "t2-inv-d2-m16-eager-1-After.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 0.10264571200241335,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        134.82,
+        166.6,
+        149.69
+      ],
+      "point": [
+        "t2",
+        "inv",
+        2,
+        16
+      ],
+      "storage": "eager",
+      "pair": 1,
+      "arm": "After",
+      "record": {
+        "certified": false,
+        "certify_ns": 2790,
+        "depth": 2,
+        "eager": true,
+        "family": "t2",
+        "normal_bytes": 6495,
+        "normal_hash": 16479549116177278262,
+        "normal_sign_ns": 25990,
+        "prepare_ns": 964744,
+        "profile": [
+          2,
+          2,
+          1636
+        ],
+        "raw_bytes": 6495,
+        "raw_hash": 16479549116177278262,
+        "reductions": [
+          true,
+          true
+        ],
+        "run_ns": 37305880,
+        "sign": 1,
+        "steps": 16,
+        "workload": "inv"
+      }
+    },
+    {
+      "argv": [
+        "hexrealclosure_nested_normalization",
+        "tower",
+        "t2",
+        "2",
+        "16",
+        "inv",
+        "eager",
+        "plain",
+        "nocert"
+      ],
+      "stdout": "t2-inv-d2-m16-eager-1-Before.stdout",
+      "stderr": "t2-inv-d2-m16-eager-1-Before.stderr",
+      "exit_code": 0,
+      "censored": false,
+      "elapsed_seconds": 14.22360911501164,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        134.82,
+        166.6,
+        149.69
+      ],
+      "point": [
+        "t2",
+        "inv",
+        2,
+        16
+      ],
+      "storage": "eager",
+      "pair": 1,
+      "arm": "Before",
+      "record": {
+        "certified": false,
+        "certify_ns": 3530,
+        "depth": 2,
+        "eager": true,
+        "family": "t2",
+        "normal_bytes": 6495,
+        "normal_hash": 16479549116177278262,
+        "normal_sign_ns": 36740,
+        "prepare_ns": 2740630,
+        "profile": [
+          2,
+          2,
+          1636
+        ],
+        "raw_bytes": 6495,
+        "raw_hash": 16479549116177278262,
+        "reductions": [
+          true,
+          true
+        ],
+        "run_ns": 14171021390,
+        "sign": 1,
+        "steps": 16,
+        "workload": "inv"
+      }
+    }
+  ],
+  "tower": [
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "functional",
+        "clean",
+        "5"
+      ],
+      "stdout": "tower-clean-Before.stdout",
+      "stderr": "tower-clean-Before.stderr",
+      "exit_code": -9,
+      "censored": true,
+      "elapsed_seconds": 900.0281078170083,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        163.82,
+        171.51,
+        151.57
+      ],
+      "storage": "clean",
+      "arm": "Before",
+      "completed_stages": [
+        "r0",
+        "r1"
+      ]
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "functional",
+        "clean",
+        "5"
+      ],
+      "stdout": "tower-clean-After.stdout",
+      "stderr": "tower-clean-After.stderr",
+      "exit_code": -9,
+      "censored": true,
+      "elapsed_seconds": 900.0677359129913,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        128.05,
+        143.91,
+        148.82
+      ],
+      "storage": "clean",
+      "arm": "After",
+      "completed_stages": [
+        "r0",
+        "r1"
+      ]
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "functional",
+        "eager",
+        "5"
+      ],
+      "stdout": "tower-eager-After.stdout",
+      "stderr": "tower-eager-After.stderr",
+      "exit_code": -9,
+      "censored": true,
+      "elapsed_seconds": 900.0147250150039,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        128.17,
+        115.42,
+        130.35
+      ],
+      "storage": "eager",
+      "arm": "After",
+      "completed_stages": [
+        "r0",
+        "r1"
+      ]
+    },
+    {
+      "argv": [
+        "hexrealclosure_tower",
+        "functional",
+        "eager",
+        "5"
+      ],
+      "stdout": "tower-eager-Before.stdout",
+      "stderr": "tower-eager-Before.stderr",
+      "exit_code": -9,
+      "censored": true,
+      "elapsed_seconds": 900.0140309199924,
+      "peak_rss_kib": 158372,
+      "load_before": [
+        234.89,
+        180.62,
+        145.41
+      ],
+      "storage": "eager",
+      "arm": "Before",
+      "completed_stages": [
+        "r0",
+        "r1"
+      ]
+    }
+  ],
+  "summary": {
+    "prefix": {
+      "clean1": {
+        "pairs": 6,
+        "before_median_ms": 331.63409149999995,
+        "after_median_ms": 170.03629425,
+        "paired_ratio_median": 0.512946507201937,
+        "paired_ratio_min": 0.4932937062914532,
+        "paired_ratio_max": 0.5292345990935942
+      },
+      "eager1": {
+        "pairs": 6,
+        "before_median_ms": 310.62430925,
+        "after_median_ms": 167.516129375,
+        "paired_ratio_median": 0.534627734860367,
+        "paired_ratio_min": 0.4858580172026209,
+        "paired_ratio_max": 0.5934960117925863
+      },
+      "clean2": {
+        "pairs": 6,
+        "before_median_ms": 1373.0103345,
+        "after_median_ms": 385.534454,
+        "paired_ratio_median": 0.2817045657283309,
+        "paired_ratio_min": 0.2648804470441578,
+        "paired_ratio_max": 0.28782089926361454
+      },
+      "eager2": {
+        "pairs": 6,
+        "before_median_ms": 1377.2052119999998,
+        "after_median_ms": 390.5710745,
+        "paired_ratio_median": 0.28112052029548695,
+        "paired_ratio_min": 0.2759697751916473,
+        "paired_ratio_max": 0.2983710287072457
+      }
+    },
+    "nested": [
+      {
+        "point": [
+          "t1",
+          "inv",
+          2,
+          16
+        ],
+        "storage": "clean",
+        "runs": 4,
+        "censored": {
+          "Before": 0,
+          "After": 0
+        },
+        "before_median_ms": 2312.3564804999996,
+        "after_median_ms": 103.695416,
+        "paired_ratios": [
+          0.04384117581565051,
+          0.04589764661671646
+        ],
+        "results_agree": true,
+        "peak_rss_kib": 158372
+      },
+      {
+        "point": [
+          "t1",
+          "inv",
+          2,
+          16
+        ],
+        "storage": "eager",
+        "runs": 4,
+        "censored": {
+          "Before": 0,
+          "After": 0
+        },
+        "before_median_ms": 633.4970945,
+        "after_median_ms": 16.8782445,
+        "paired_ratios": [
+          0.026402079276070762,
+          0.02688452770425286
+        ],
+        "results_agree": true,
+        "peak_rss_kib": 158372
+      },
+      {
+        "point": [
+          "t1",
+          "inv",
+          3,
+          4
+        ],
+        "storage": "clean",
+        "runs": 4,
+        "censored": {
+          "Before": 0,
+          "After": 0
+        },
+        "before_median_ms": 9094.9369685,
+        "after_median_ms": 351.25374850000003,
+        "paired_ratios": [
+          0.03929568918472053,
+          0.037999364006404364
+        ],
+        "results_agree": true,
+        "peak_rss_kib": 158372
+      },
+      {
+        "point": [
+          "t1",
+          "inv",
+          3,
+          4
+        ],
+        "storage": "eager",
+        "runs": 4,
+        "censored": {
+          "Before": 0,
+          "After": 0
+        },
+        "before_median_ms": 110.75544500000001,
+        "after_median_ms": 37.5377405,
+        "paired_ratios": [
+          0.32870720679204357,
+          0.3492994178383676
+        ],
+        "results_agree": true,
+        "peak_rss_kib": 158372
+      },
+      {
+        "point": [
+          "t1",
+          "run",
+          5,
+          16
+        ],
+        "storage": "clean",
+        "runs": 4,
+        "censored": {
+          "Before": 0,
+          "After": 0
+        },
+        "before_median_ms": 92897.0798005,
+        "after_median_ms": 69676.65242299999,
+        "paired_ratios": [
+          0.720885258270679,
+          0.780693927330048
+        ],
+        "results_agree": true,
+        "peak_rss_kib": 158372
+      },
+      {
+        "point": [
+          "t1",
+          "run",
+          5,
+          16
+        ],
+        "storage": "eager",
+        "runs": 4,
+        "censored": {
+          "Before": 0,
+          "After": 0
+        },
+        "before_median_ms": 1082.6112205,
+        "after_median_ms": 816.9649535,
+        "paired_ratios": [
+          0.772060644022601,
+          0.7379186773082971
+        ],
+        "results_agree": true,
+        "peak_rss_kib": 158372
+      },
+      {
+        "point": [
+          "t2",
+          "run",
+          4,
+          16
+        ],
+        "storage": "clean",
+        "runs": 4,
+        "censored": {
+          "Before": 0,
+          "After": 0
+        },
+        "before_median_ms": 239042.052471,
+        "after_median_ms": 26630.073873499998,
+        "paired_ratios": [
+          0.10937320617197169,
+          0.11339289811895775
+        ],
+        "results_agree": true,
+        "peak_rss_kib": 158372
+      },
+      {
+        "point": [
+          "t2",
+          "run",
+          4,
+          16
+        ],
+        "storage": "eager",
+        "runs": 4,
+        "censored": {
+          "Before": 0,
+          "After": 0
+        },
+        "before_median_ms": 3791.41435,
+        "after_median_ms": 544.2261125,
+        "paired_ratios": [
+          0.14740598983469502,
+          0.13987122352625914
+        ],
+        "results_agree": true,
+        "peak_rss_kib": 158372
+      },
+      {
+        "point": [
+          "t2",
+          "inv",
+          2,
+          16
+        ],
+        "storage": "clean",
+        "runs": 4,
+        "censored": {
+          "Before": 0,
+          "After": 0
+        },
+        "before_median_ms": 58662.00744849999,
+        "after_median_ms": 164.273335,
+        "paired_ratios": [
+          0.0027515921721813674,
+          0.0028502881948483717
+        ],
+        "results_agree": true,
+        "peak_rss_kib": 158372
+      },
+      {
+        "point": [
+          "t2",
+          "inv",
+          2,
+          16
+        ],
+        "storage": "eager",
+        "runs": 4,
+        "censored": {
+          "Before": 0,
+          "After": 0
+        },
+        "before_median_ms": 14008.133774,
+        "after_median_ms": 37.612615500000004,
+        "paired_ratios": [
+          0.0027387993371349056,
+          0.002632547010783956
+        ],
+        "results_agree": true,
+        "peak_rss_kib": 158372
+      }
+    ]
+  },
+  "end": "2026-12-21T01:53:53.638860+00:00",
+  "executables_unchanged": true
+}
