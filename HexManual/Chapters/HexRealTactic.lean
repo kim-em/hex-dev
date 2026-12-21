@@ -693,7 +693,7 @@ SPECs of the individual libraries list the remaining internal limits.
   * `dense residual coefficients`: a residual handed to the univariate method
   * `maxHeartbeats × 1000`, or 200000000 under `maxHeartbeats 0`
 * * `nra`, `cad`
-  * `exportDegree`: the product of a sample's coordinate degrees
+  * `exportDegree`: the degree of the number field a sample is exported in
   * 64
 * * `nra`, `cad`
   * `exportFuel`: refinements of a sample's isolating interval

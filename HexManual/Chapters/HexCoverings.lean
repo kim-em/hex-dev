@@ -147,9 +147,10 @@ cancellation as they go. Two guards bound the export of samples, which
 runs compiled steps that cannot be interrupted. An export stopped by one
 leaves the goal undecided and names it:
 
-* `exportDegree` (default 64) bounds, for a sample with an irrational
-  coordinate, the product of the degrees of its coordinates, an upper bound
-  on the degree of the number field they generate;
+* `exportDegree` (default 64) bounds the degree of the number field a sample
+  with an irrational coordinate is exported in: the largest degree of its coordinates and, unless the field
+  of that coordinate is found to contain the others, the product of their
+  degrees, an upper bound on the degree of the number field they generate;
 * `exportFuel` (default 12) bounds the number of refinements of a sample's
   isolating interval, each doubling its precision, starting from 8 bits.
 
@@ -181,7 +182,8 @@ info: "model export failed: isolation precision
 ```
 
 The model of `x * x = 2 ∧ y * y = 3` has coordinates `±√2` and `±√3`, which
-generate a field of degree 4, so `exportDegree := 3` declines it:
+generate a field of degree 4. Neither coordinate's field contains the other, so
+`exportDegree := 3` declines it:
 
 ```lean
 open Hex Hex.RealFormula Hex.Coverings in
@@ -193,7 +195,8 @@ def twoThree : QF 2 :=
 /--
 info: "model export failed: sample field degree
   (uninterruptible-evaluation guard) exportDegree = 3
-  exceeded: a sample's coordinate degrees have product 4"
+  exceeded: no sample coordinate's field contains the others,
+  and their degrees have product 4"
 -/
 #guard_msgs (whitespace := lax) in
 #eval

@@ -197,9 +197,13 @@ decomposition runs until it finishes or reaches `maxHeartbeats` (see
 {ref "hex-real-tactic-hard-goals"}[hard goals]). Two guards on certificate
 export remain, each bounding one compiled step that cannot be interrupted:
 
-* `exportDegree` (default 64) bounds the product of the degrees of a
-  sample's coordinates. This product bounds the degree of a number field
-  containing them, and can be much larger than the degree actually needed;
+* `exportDegree` (default 64) bounds the degree of the number field a
+  sample with an irrational coordinate is exported in. It bounds the
+  largest degree of a sample's coordinates and, unless the others are found
+  in the field of that coordinate, the product of their degrees, which
+  bounds the degree of a field containing them all. When the product exceeds
+  the guard, export looks for them there only when that coordinate has
+  degree at most 16 (`towerDegree`);
 * `exportFuel` (default 12) bounds the number of refinements of a sample's
   isolating interval, each doubling its precision.
 
@@ -210,12 +214,13 @@ requested, the operator the run fell back to:
 /--
 error: cad: certificate export failed: sample field
   degree (uninterruptible-evaluation guard)
-  exportDegree = 64 exceeded: a sample's coordinate
-  degrees have product 75 (under Collins' operator,
-  the fallback from Lazard's)
+  exportDegree = 64 exceeded: no sample coordinate's
+  field contains the others, and their degrees have
+  product 72 (under Collins' operator, the fallback
+  from Lazard's)
 -/
 #guard_msgs (whitespace := lax) in
-example : ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0 := by
+example : ∃ x y : ℝ, x ^ 9 = 2 ∧ y ^ 8 = 3 := by
   cad
 ```
 

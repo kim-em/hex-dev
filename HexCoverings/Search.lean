@@ -110,8 +110,11 @@ inductive Characterization where
 /-- The export guards and search options. A guard's decline in export returns `unknown`,
 never `unsat`. -/
 structure Budget where
-  /-- The *uninterruptible-evaluation guard* on the product of an exported sample's coordinate
-  degrees, an upper bound on the degree of the field they generate. See `exportDegreeName`. -/
+  /-- The *uninterruptible-evaluation guard* on the degree of the field an exported sample with
+  an irrational coordinate is evaluated in: the largest degree of its coordinates and, unless
+  the others are read off or recovered in that coordinate's field, the product of their
+  degrees. When the product exceeds the guard, the recovery is tried only up to `towerDegree`
+  (`presentationWithin`). See `exportDegreeName`. -/
   exportDegree : Nat := 64
   /-- The *uninterruptible-evaluation guard* on the precision of an exported isolating
   interval: at most this many doublings from 8 bits. See `exportFuelName`. -/
@@ -134,18 +137,21 @@ structure Budget where
 
 /-- The name reported when `Budget.exportDegree` declines. For a sample with an irrational
 coordinate, the guard bounds the degree of the number field export works in. Export finds one
-number field for a sample's coordinates (`presentation`). When every coordinate is the first
-coordinate of largest degree (`largest`) itself or rational, it reads the coordinates off in the
-field of that coordinate (`trivialEntries?`) and searches no field. Otherwise it recovers the
-coordinates in that field (`QAdjoin.ofAlgebraics?`) and, when they are not all there, searches
-for a primitive element (`QAdjoin.common`). On the tactic path (`exportSampleM`, through
-`presentationM`) these run as `QAdjoin.ofAlgebraicsM` and `QAdjoin.commonM`, which tick between
-their steps, but the work between two ticks runs without checking heartbeats or cancellation.
-Its largest parts are compiled calls such as an eliminant, root isolation with factorization, a
-conversion of a field element to an algebraic number, a trace-pairing solve, and one
-composition, Euclidean division or embedding over the field. The pure `exportSample` does not
-tick at all. The longest gap between ticks grows steeply with the field degree. Observed on one
-CPU of a shared host, for the presentation of the real roots of `x ^ a - 2` and `x ^ b - 3`
+number field for a sample's coordinates (`presentationWithin`). When every coordinate is the
+first coordinate of largest degree (`largest`) itself or rational, it reads the coordinates off in
+the field of that coordinate (`trivialEntries?`) and searches no field. Otherwise, when every
+coordinate's degree divides that coordinate's (`degreesDivide`) and, if the product of the
+degrees exceeds the guard, that degree is at most `towerDegree`, it tries to recover the coordinates
+in that field (`QAdjoin.ofAlgebraics?`); when they are not all there, and the product is within the
+guard, it searches for a primitive element (`QAdjoin.common`). On the tactic path
+(`exportSampleM`, through `presentationWithinM`) these run as `QAdjoin.ofAlgebraicsM` and
+`QAdjoin.commonM`, which tick between their steps, but the work between two ticks runs without
+checking heartbeats or cancellation. Its largest parts are compiled calls such as an
+eliminant, root isolation with factorization, a conversion of a field element to an algebraic
+number, a trace-pairing solve, and one composition, Euclidean division or embedding over the
+field. The pure `exportSample` does not tick at all. The longest gap between ticks grows
+steeply with the field degree. Observed on one CPU of a shared host, for the presentation of
+the real roots of `x ^ a - 2` and `x ^ b - 3`
 (field degree `a * b`), the longest gap between ticks of `presentationM` was 32 ms at degree 16
 (`a = b = 4`), 2.2 s at 36 (`a = b = 6`), 68 s at 64 (`a = b = 8`) and 204 s at 75 (`a = 15`,
 `b = 5`), of totals of 46 ms, 2.3 s, 68 s and 206 s; the pure `presentation` took 46 ms, 2.3 s,
