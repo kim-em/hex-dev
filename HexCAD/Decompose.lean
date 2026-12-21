@@ -361,9 +361,6 @@ def Problem.fixed? (P : Problem N) (rows : Array (Array Int)) (t : Array RAN) : 
 /-- The lifting monad over `m`: errors and counters. -/
 abbrev LiftT (m : Type → Type) := ExceptT String (StateT Stats m)
 
-abbrev LiftM := LiftT Id
-
-
 def countCell {m : Type → Type} [Monad m] (k : Nat) : LiftT m Unit := do
   let st ← get
   let cells := if st.cells.size ≤ k then st.cells ++ Array.replicate (k + 1 - st.cells.size) 0
