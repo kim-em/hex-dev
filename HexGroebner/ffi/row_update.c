@@ -374,6 +374,91 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_search_monomial(uint8_t width,
 #include "pair_install.h"
 #include "signature.h"
 
+/* Support marking, shared by the symbolic closure (`close_attempt.c`) and
+   `Native.Support.queuePortable`. `support_scan` returns a position p in
+   [i,n] such that every identifier of ids[i..p) is below `limit` and already
+   marked in `bits`, and p is at most the first identifier that is not (n if
+   none). A caller that handles ids[p] as its scalar loop would and resumes
+   after it therefore visits every identifier in order exactly as that loop
+   does. Every identifier below `limit` has its bit within `bits`. With
+   AVX-512F, sixteen identifiers are tested per step by gathering their
+   aligned bitmap words; `words` is the number of whole 32-bit words readable
+   at `bits` (from the buffer's capacity, which may exceed its logical size),
+   and the scan stops at an identifier whose word lies beyond it rather than
+   read it. The scalar scan returns exactly the first identifier that is not
+   in range and marked. */
+static size_t support_scan_scalar(const uint8_t *bits,const uint8_t *ids,size_t i,size_t n,
+        uint64_t limit) {
+    for(;i<n;++i) {
+        uint64_t id=read_le(ids+i*4,4);
+        if(id>=limit || !(bits[id/8]&(1u<<(id%8)))) return i;
+    }
+    return n;
+}
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__)) && !defined(HEX_GROEBNER_NO_AVX512) && \
+    defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+#include <immintrin.h>
+__attribute__((target("avx512f"),noinline,aligned(64)))
+static size_t support_scan_avx512(const uint8_t *bits,size_t words,const uint8_t *ids,size_t i,
+        size_t n,uint64_t limit) {
+    uint64_t gathered=limit;
+    if(gathered>32*(uint64_t)words) gathered=32*(uint64_t)words;
+    if(gathered>UINT32_MAX) gathered=UINT32_MAX;
+    const __m512i bound=_mm512_set1_epi32((int)(uint32_t)gathered);
+    const __m512i low=_mm512_set1_epi32(31),one=_mm512_set1_epi32(1),zero=_mm512_setzero_si512();
+    for(;i+16<=n;i+=16) {
+        __m512i v=_mm512_loadu_si512((const void *)(ids+i*4));
+        __mmask16 inside=_mm512_cmplt_epu32_mask(v,bound);
+        __m512i w=_mm512_mask_i32gather_epi32(zero,inside,_mm512_srli_epi32(v,5),(const void *)bits,4);
+        __mmask16 set=_mm512_mask_test_epi32_mask(inside,_mm512_srlv_epi32(w,_mm512_and_si512(v,low)),one);
+        if(set!=0xffff) return i+(size_t)__builtin_ctz(~(unsigned)set&0xffffu);
+    }
+    return support_scan_scalar(bits,ids,i,n,limit);
+}
+static int support_scan_vector(void) {
+    static int known=0;
+    if(!known) known=__builtin_cpu_supports("avx512f")?2:1;
+    return known==2;
+}
+#else
+static size_t support_scan_avx512(const uint8_t *bits,size_t words,const uint8_t *ids,size_t i,
+        size_t n,uint64_t limit) {
+    (void)words;return support_scan_scalar(bits,ids,i,n,limit);
+}
+static int support_scan_vector(void) {return 0;}
+#endif
+static inline size_t support_scan(const uint8_t *bits,size_t words,const uint8_t *ids,size_t i,
+        size_t n,uint64_t limit) {
+    return support_scan_vector()?support_scan_avx512(bits,words,ids,i,n,limit):
+        support_scan_scalar(bits,ids,i,n,limit);
+}
+
+/* Whether each of the n u32 identifiers at ids is below `limit`. */
+static int support_below_scalar(const uint8_t *ids,size_t n,uint64_t limit) {
+    for(size_t i=0;i<n;++i) if(read_le(ids+i*4,4)>=limit) return 0;
+    return 1;
+}
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__)) && !defined(HEX_GROEBNER_NO_AVX512) && \
+    defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+__attribute__((target("avx512f"),noinline,aligned(64)))
+static int support_below_avx512(const uint8_t *ids,size_t n,uint64_t limit) {
+    if(!n || limit>UINT32_MAX) return 1;
+    __m512i high=_mm512_setzero_si512();
+    size_t i=0;
+    for(;i+16<=n;i+=16) high=_mm512_max_epu32(high,_mm512_loadu_si512((const void *)(ids+i*4)));
+    if(i<n) high=_mm512_max_epu32(high,
+        _mm512_maskz_loadu_epi32((__mmask16)((1u<<(n-i))-1),(const void *)(ids+i*4)));
+    return _mm512_reduce_max_epu32(high)<limit;
+}
+#else
+static int support_below_avx512(const uint8_t *ids,size_t n,uint64_t limit) {
+    return support_below_scalar(ids,n,limit);
+}
+#endif
+static inline int support_below(const uint8_t *ids,size_t n,uint64_t limit) {
+    return support_scan_vector()?support_below_avx512(ids,n,limit):support_below_scalar(ids,n,limit);
+}
+
 #ifndef HEX_GROEBNER_NO_LEAN
 /* Reserve once, preserving marked-linear ownership on exclusive growth or an
    explicitly supported borrowed/output alias. Other sharing uses ordinary COW. */
@@ -776,33 +861,41 @@ static inline int queue_core(uint64_t count,b_lean_obj_arg ids,b_lean_obj_arg st
        !lean_is_scalar(start_arg) || !lean_is_scalar(terms_arg)) goto invalid_support;
     start=lean_unbox(start_arg);terms=lean_unbox(terms_arg);
     if(terms>4096 || start>bytes/4 || terms>bytes/4-start) goto invalid_support;
-    for(size_t i=0;i<terms;++i)
-        if(read_le(source+(start+i)*4,4)>=count) goto invalid_support;
+    if(!support_below(source+start*4,terms,count)) goto invalid_support;
     if(terms) {
         if(bits==ids) {alias=bits;lean_inc(alias);}
         bits=support_own(bits,alias!=NULL);
         uint8_t *target=lean_sarray_cptr(bits);
+        size_t words=lean_sarray_capacity(bits)/4;
+        const uint8_t *slice=source+start*4;
+        /* Identifiers before the one `support_scan` returns are in range and
+           marked; at most one vector step per sixteen identifiers, however
+           many are new. */
         if(lean_is_exclusive(pending)) {
             /* Room for every term once, then unchecked appends of boxed u32 IDs. */
             size_t size=lean_array_size(pending);
             while(lean_array_capacity(pending)-size<terms) pending=lean_copy_expand_array(pending,1);
             lean_object **out=lean_array_cptr(pending);
-            for(size_t i=0;i<terms;++i) {
-                uint64_t id=read_le(source+(start+i)*4,4);
-                uint8_t mask=(uint8_t)(1u<<(id%8));
-                if(!(target[id/8]&mask)) {
-                    target[id/8]|=mask;
-                    out[size++]=lean_unsigned_to_nat((unsigned)id);
+            for(size_t i=0;(i=support_scan(target,words,slice,i,terms,count))<terms;) {
+                for(size_t end=terms-i<16?terms:i+16;i<end;++i) {
+                    uint64_t id=read_le(slice+i*4,4);
+                    uint8_t mask=(uint8_t)(1u<<(id%8));
+                    if(!(target[id/8]&mask)) {
+                        target[id/8]|=mask;
+                        out[size++]=lean_unsigned_to_nat((unsigned)id);
+                    }
                 }
             }
             lean_to_array(pending)->m_size=size;
         } else {
-            for(size_t i=0;i<terms;++i) {
-                uint64_t id=read_le(source+(start+i)*4,4);
-                uint8_t mask=(uint8_t)(1u<<(id%8));
-                if(!(target[id/8]&mask)) {
-                    target[id/8]|=mask;
-                    pending=lean_array_push(pending,lean_unsigned_to_nat((unsigned)id));
+            for(size_t i=0;(i=support_scan(target,words,slice,i,terms,count))<terms;) {
+                for(size_t end=terms-i<16?terms:i+16;i<end;++i) {
+                    uint64_t id=read_le(slice+i*4,4);
+                    uint8_t mask=(uint8_t)(1u<<(id%8));
+                    if(!(target[id/8]&mask)) {
+                        target[id/8]|=mask;
+                        pending=lean_array_push(pending,lean_unsigned_to_nat((unsigned)id));
+                    }
                 }
             }
         }
