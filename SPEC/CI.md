@@ -131,7 +131,8 @@ Races, all benign:
 ## Job-count budget
 
 **Each workflow runs in exactly one ubuntu job, and the project uses
-exactly one workflow (`ci.yml`).** Parallelism *within* that job is
+exactly one workflow (`ci.yml`).** The exceptions are documented with them
+(§ Release consumer check, § Nightly-testing lane). Parallelism *within* that job is
 allowed only through GitHub Actions' in-job parallel steps (`background:`
 plus `wait-all:`): they run on the same runner, so they never raise the
 number of runners a PR holds — which is the quantity the shared
@@ -312,6 +313,41 @@ Release phases and source advancement are specified in
 
 This runs only on dispatch, a few times per release, so it does not contend
 with pull-request runners for the concurrency cap.
+
+### Nightly-testing lane
+
+`nightly-testing.yml` builds the algorithmic release tier (PLAN/Releases.md
+§"Release tiers") against the newest Lean nightly, the way Batteries and
+Mathlib keep a `nightly-testing` branch, so that the tier's toolchain bump is
+close to a no-op by the time the release candidate is tagged. It is a separate
+workflow because it builds a different branch on a different toolchain; it is
+one ubuntu job a day and saves no caches.
+
+- **The branch.** `nightly-testing` is `main` plus a `lean-toolchain` naming a
+  `leanprover/lean4:nightly-*` toolchain, plus whatever fixes that toolchain
+  needs. The daily scheduled run (or a manual dispatch) merges `main` into it,
+  moves `lean-toolchain` to the newest lean4 nightly, pushes, and builds. A
+  merge conflict outside `lean-toolchain` fails the run for a person to
+  resolve on the branch.
+- **Fixes.** A fix that also works on the current toolchain lands on `main`
+  through a normal pull request. A fix that needs the nightly is pushed to
+  `nightly-testing` (directly or through a pull request against it), and each
+  such push is built. `nightly-testing` is never merged into `main`; at the
+  release candidate its fixes move to the toolchain bump branch.
+- **What it builds.** `scripts/ci/tier_targets.py` writes `lakefile.lean`
+  without its `require`s to `.lake/tier-algorithmic.lean`, and lists the
+  `lean_lib`s, and the modules of mixed test libraries, whose imports stay in
+  Lean core and the algorithmic tier. The lane builds them with
+  `lake -f .lake/tier-algorithmic.lean build`, so Mathlib, TauCeti, Verso and
+  the test-only packages are never resolved and no Mathlib cache is fetched
+  (the § Mathlib cache is mandatory rule is for `ci.yml`). Building runs the
+  tier's `#guard` tests. Executables, the oracle tail and bench verify, which
+  need FLINT, PARI or `lean-bench`, stay in `ci.yml`. `tier_targets.py
+  --check` fails if an algorithmic library itself stops qualifying.
+- **Triggers.** `schedule:` and `workflow_dispatch:` advance the branch;
+  `push:` to `nightly-testing` builds a fix; `pull_request:` limited to the
+  lane's own files builds a change to the lane on the pull request's
+  toolchain, without advancing anything.
 
 ### Docs-only fast path
 
