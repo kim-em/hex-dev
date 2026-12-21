@@ -25,6 +25,7 @@ extern lean_object *lean_hex_groebner_cache_missing(lean_obj_arg unit);
 extern lean_object *lean_hex_groebner_cache_young(lean_obj_arg cache,uint64_t key,lean_obj_arg missing);
 extern lean_object *lean_hex_groebner_cache_old(lean_obj_arg cache,uint64_t key,lean_obj_arg missing);
 extern lean_object *lean_hex_groebner_cache_bind(lean_obj_arg cache,lean_obj_arg context);
+extern lean_object *lean_hex_groebner_cache_hit(lean_obj_arg cache,lean_obj_arg bytes);
 extern lean_object *lean_hex_groebner_cache_keep(lean_obj_arg cache,uint64_t key,lean_obj_arg base,lean_obj_arg product);
 extern lean_object *lean_hex_groebner_combine_reference(lean_obj_arg table,lean_obj_arg a,
     lean_obj_arg b,lean_obj_arg mc,lean_obj_arg mb,lean_obj_arg mw);
@@ -53,12 +54,19 @@ static int cl_bytes(b_lean_obj_arg o) {
     return !lean_is_scalar(o) && lean_is_sarray(o) && lean_sarray_elem_size(o)==1;
 }
 static int cl_array(b_lean_obj_arg o) {return !lean_is_scalar(o) && lean_is_array(o);}
-/* `ReducerCache` objects: context, rows, old, bytes, budget, leads. Keep
+/* `ReducerCache` objects: context, rows, old, bytes, budget, hits, leads. Keep
    synchronized with the structure. */
-#define CL_LEADS 5
+#define CL_LEADS 6
 /* A `ReducerCache`, its leads bytes last. */
 static int cl_cache(b_lean_obj_arg c) {
     return cl_ctor(c,CL_LEADS+1,0) && cl_bytes(lean_ctor_get(c,CL_LEADS));
+}
+/* Add the pending hit bytes to the cache (`ReducerCache.hit`). */
+static lean_object *cl_hits(lean_obj_arg cache,uint64_t *hits) {
+    if(!*hits) return cache;
+    cache=lean_hex_groebner_cache_hit(cache,lean_uint64_to_nat(*hits));*hits=0;
+    if(!cl_cache(cache)) cl_fail("counted cache");
+    return cache;
 }
 /* A `Polynomial`: support and coefficient bytes. */
 static int cl_poly(b_lean_obj_arg p) {
@@ -245,6 +253,10 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_close_attempt(b_lean_obj_arg context,
     int no_choices=lean_hex_groebner_choices_empty(choices);
     size_t nbasis=lean_array_size(basis);
     int bound=0;
+    /* Base payload bytes of cache hits not yet counted in the cache
+       (`ReducerCache.hit`). The count only matters when an insertion ages the
+       young generation, so it is added before each insertion and at the end. */
+    uint64_t hits=0;
     lean_object *missing=NULL;
     table=cl_exclusive(table);
     while(steps<fuel && cursor<lean_array_size(queue)) {
@@ -379,6 +391,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_close_attempt(b_lean_obj_arg context,
                     w+=gbytes+lean_sarray_size(gc);
                     if(cl_same_bytes(lean_ctor_get(eb,0),gs) && cl_same_bytes(lean_ctor_get(eb,1),gc)) {
                         product=ep;lean_inc(ep);
+                        hits+=gbytes+lean_sarray_size(gc);
                     }
                     lean_dec(y);
                 } else {
@@ -391,7 +404,9 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_close_attempt(b_lean_obj_arg context,
                         w+=gbytes+lean_sarray_size(gc);
                         if(cl_same_bytes(lean_ctor_get(eb,0),gs) && cl_same_bytes(lean_ctor_get(eb,1),gc)) {
                             product=ep;lean_inc(ep);
+                            hits+=gbytes+lean_sarray_size(gc);
                             if(allocated+cl_table_bytes(table)+8<=packed) {
+                                cache=cl_hits(cache,&hits);
                                 allocated+=8;lean_inc(eb);lean_inc(ep);
                                 cache=lean_hex_groebner_cache_keep(cache,key,eb,ep);
                                 if(!cl_cache(cache)) cl_fail("kept cache");
@@ -405,6 +420,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_close_attempt(b_lean_obj_arg context,
             if(!product) {
                 product=cl_multiply(&table,g,q,&w,&allocated,packed,max_count,max_work);
                 if(store && allocated+cl_table_bytes(table)+8<=packed) {
+                    cache=cl_hits(cache,&hits);
                     allocated+=8;lean_inc(g);lean_inc(product);
                     cache=lean_hex_groebner_cache_keep(cache,key,g,product);
                     if(!cl_cache(cache)) cl_fail("kept cache");
@@ -447,6 +463,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_close_attempt(b_lean_obj_arg context,
         if(w>max_work || allocated>packed) cl_fail("allowance");
         work=w;++cursor;++steps;
     }
+    cache=cl_hits(cache,&hits);
     if(missing) lean_dec(missing);
     if(steps) {
         statistics=cl_exclusive(statistics);

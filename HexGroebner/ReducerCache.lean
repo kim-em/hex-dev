@@ -24,7 +24,9 @@ New products enter the young generation; when its product payload would pass
 the budget (512 MiB in `empty`), it becomes the old generation and the previous
 old one is dropped, so each generation holds at most the budget in product
 payload or a single larger product. A hit in the old generation moves the entry back into
-the young one. The context binds field and order, and complete base payloads identify each
+the young one. When the hits served while the young generation filled returned
+less than a sixteenth of its product payload, the cache is rarely reused: aging
+then drops both generations and halves a budget above 32 MiB, never below it. The context binds field and order, and complete base payloads identify each
 basis polynomial. Product identifiers are not re-checked on a hit: a nonempty
 cache is trusted to come from the workspace it is used with, exactly like the
 polynomials and initial reducers passed alongside it. Every cache built by the
@@ -40,6 +42,9 @@ structure ReducerCache where
   private bytes : Nat
   /-- Product payload bytes of one generation before it ages. -/
   private budget : Nat
+  /-- Payload bytes of the polynomials whose products were found by hits since the
+  young generation started (equal to the products' payload). -/
+  private hits : Nat := 0
   /-- For each monomial identifier, a little-endian `u32` word: the basis
   identifier plus one of the reducer last chosen for it, or zero when none is
   remembered. Only a lookup hint (`ReducerIndex.seed`, `ReducerIndex.find`):
@@ -51,7 +56,7 @@ namespace ReducerCache
 
 /-- An empty cache whose generations age after `budget` bytes of product
 payload. It can be associated with any monomial arena. -/
-def ofBudget (budget : Nat) : ReducerCache := ⟨none, {}, {}, 0, budget, {}⟩
+def ofBudget (budget : Nat) : ReducerCache := ⟨none, {}, {}, 0, budget, 0, {}⟩
 
 /-- The empty cache used by the drivers, with 512 MiB generations. -/
 def empty : ReducerCache := ofBudget 536870912
@@ -82,17 +87,29 @@ def remember (cache : ReducerCache) (monomial value : Nat) : ReducerCache :=
 
 private def bind (cache : ReducerCache) (context : Context) : ReducerCache :=
   match cache.context with
-  | some previous => if decide (previous = context) then cache else ⟨some context, {}, {}, 0, cache.budget, cache.leads⟩
-  | none => ⟨some context, {}, {}, 0, cache.budget, cache.leads⟩
+  | some previous => if decide (previous = context) then cache else ⟨some context, {}, {}, 0, cache.budget, 0, cache.leads⟩
+  | none => ⟨some context, {}, {}, 0, cache.budget, 0, cache.leads⟩
 
-/-- Enter `entry` under `key` in the young generation, which first ages into the
-old one when its product payload would pass the budget. -/
+/-- Enter `entry` under `key` in the young generation, which first ages when its
+product payload would pass the budget: into the old one, or, when its hits
+returned less than a sixteenth of its payload, out of the cache together with
+the old one, halving a budget above 32 MiB (never below it). -/
 private def keep (cache : ReducerCache) (key : UInt64) (entry : ReducerProduct) : ReducerCache :=
   let size := entry.product.support.size + entry.product.coefficients.size
   if cache.bytes + size > cache.budget && !cache.rows.isEmpty then
-    ⟨cache.context, ({} : Std.HashMap UInt64 ReducerProduct).insert key entry, cache.rows, size, cache.budget,
+    if 16 * cache.hits < cache.bytes then
+      ⟨cache.context, ({} : Std.HashMap UInt64 ReducerProduct).insert key entry, {}, size,
+        max (cache.budget / 2) (min cache.budget 33554432), 0, cache.leads⟩
+    else
+      ⟨cache.context, ({} : Std.HashMap UInt64 ReducerProduct).insert key entry, cache.rows, size,
+        cache.budget, 0, cache.leads⟩
+  else
+    ⟨cache.context, cache.rows.insert key entry, cache.old, cache.bytes + size, cache.budget, cache.hits,
       cache.leads⟩
-  else ⟨cache.context, cache.rows.insert key entry, cache.old, cache.bytes + size, cache.budget, cache.leads⟩
+
+/-- Count `bytes` of product payload returned by hits. -/
+private def hit (cache : ReducerCache) (bytes : Nat) : ReducerCache :=
+  { cache with hits := cache.hits + bytes }
 
 /-- Keep `entry` under `key` when its eight-byte key charge fits the packed
 allowance; otherwise leave the cache unchanged. -/
@@ -139,10 +156,11 @@ capacity follow the same exclusion as the other computation metadata. -/
   if let some entry := cache.rows[key]? then
     spend limits (base.support.size + base.coefficients.size)
     if sameBytes entry.base.support base.support && sameBytes entry.base.coefficients base.coefficients then
-      return (entry.product, cache)
+      return (entry.product, cache.hit (base.support.size + base.coefficients.size))
   else if let some entry := cache.old[key]? then
     spend limits (base.support.size + base.coefficients.size)
     if sameBytes entry.base.support base.support && sameBytes entry.base.coefficients base.coefficients then
+      let cache := cache.hit (base.support.size + base.coefficients.size)
       return (entry.product, ← cache.store limits key entry)
   let product ← base.multiply context limits multiplier
   return (product, ← cache.store limits key ⟨base, product⟩)
@@ -191,6 +209,9 @@ private def oldFind (cache : ReducerCache) (key : UInt64) (missing : ReducerProd
 
 @[export lean_hex_groebner_cache_bind]
 def bindExport (cache : ReducerCache) (context : Context) : ReducerCache := cache.bind context
+
+@[export lean_hex_groebner_cache_hit]
+def hitExport (cache : ReducerCache) (bytes : Nat) : ReducerCache := cache.hit bytes
 
 @[export lean_hex_groebner_cache_keep]
 def keepExport (cache : ReducerCache) (key : UInt64) (base product : Polynomial) : ReducerCache :=

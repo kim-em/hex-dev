@@ -143,7 +143,10 @@ round are found again in later ones. The cache has two generations bounded by
 product payload: new products enter the young generation, which becomes the old
 generation once it would pass 512 MiB, dropping the previous old one; a hit in
 the old generation moves the entry back to the young one. Each generation holds
-at most 512 MiB of product payload or a single larger product. The cache
+at most 512 MiB of product payload or a single larger product. When the hits
+served while the young generation filled returned less than a sixteenth of its
+product payload, aging instead drops both generations and halves a budget
+above 32 MiB, never below it, so a cache that is rarely reused stops holding memory. The cache
 charges eight logical key bytes per insertion
 and all comparison work to the parent allowance, and shares already charged
 polynomial buffers.
