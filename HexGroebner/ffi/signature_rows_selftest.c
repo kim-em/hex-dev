@@ -4,7 +4,8 @@
 /* Row copies of the signature step (`sig_take`, `sig_view`, `sig_keep`,
    `sig_drop`), carved from the frame's chunks by `sig_words`. Over value
    widths 1, 2 and 4 and rows that are empty, short, fill chunks or need an
-   allocation of their own, every kept pivot is compared with its source row
+   allocation of their own, dropped rows must return their copies to the
+   frame, every kept pivot is compared with its source row
    after all rows of the frame have been copied, so overlapping or reused
    copies are detected, and `sig_release` must leave no allocation of the
    frame alive. Linked to the Lean runtime for the packed rows. */
@@ -73,10 +74,28 @@ static void frame_case(uint64_t p,unsigned w) {
             require(sig_view(&f,rows,values,r,&vc[views],&vv[views],&vn[views]),"view");
             vr[views++]=r;continue;
         }
+        if(kind==1) {
+            /* A band of up to three rows, dropped in reverse: the frame takes
+               back their copies, keeping at most the chunks they opened, with
+               the current one empty. */
+            uint8_t *at=f.at;size_t owned=f.nowned;
+            struct sig_row band[3];size_t nb=0;
+            for(size_t t=1+below(3);t>0 && r<ROWS;--t,++r) {
+                require(sig_take(&f,rows,values,r,&band[nb]),"take");
+                require(band[nb].n==lean_sarray_size(lean_array_get_core(rows,r))/4,"length");
+                ++nb;
+            }
+            --r;
+            size_t opened=f.nowned-owned;
+            while(nb>0) sig_drop(&f,&band[--nb]);
+            require(f.at==at || (f.nowned>owned && f.at==(uint8_t *)f.owned[f.nowned-1]),
+                    "dropped copies return");
+            require(f.nowned-owned<=opened && f.nowned-owned<=2,"dropped allocations return");
+            continue;
+        }
         struct sig_row x;
         require(sig_take(&f,rows,values,r,&x),"take");
         require(x.n==lean_sarray_size(lean_array_get_core(rows,r))/4,"length");
-        if(kind==1) {sig_drop(&x);continue;}
         uint64_t s=kind==2?1:1+below(p-1);
         require(sig_keep(&f,&x,s),"keep");
         require(!x.oc && !x.ov,"kept copies move to the frame");

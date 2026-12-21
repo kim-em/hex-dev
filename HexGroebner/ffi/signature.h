@@ -1454,6 +1454,28 @@ static uint32_t *sig_words(struct sig_frame *f,size_t words) {
     uint32_t *p=(uint32_t *)(void *)f->at;f->at+=bytes;
     return p;
 }
+/* Returns p, a recent `sig_words(f,words)`, to the frame: the current chunk's
+   free part takes it back when p ends it, and an allocation of its own among
+   the frame's last few is freed. An emptied chunk stays current, so a row
+   copied and returned at a chunk boundary does not allocate again. Anything
+   else is left to the frame's release. */
+static void sig_unwords(struct sig_frame *f,uint32_t *p,size_t words) {
+    if(!p) return;
+    if(!words) words=1;
+    size_t bytes=(words*4+15)&~(size_t)15;
+    if(bytes>SIG_CHUNK/4) {
+        for(size_t k=f->nowned,lo=k>8?k-8:0;k>lo;--k)
+            if(f->owned[k-1]==(void *)p) {
+                free(p);
+                memmove(f->owned+k-1,f->owned+k,(f->nowned-k)*sizeof(void *));
+                --f->nowned;
+                return;
+            }
+        return;
+    }
+    if((uint8_t *)p+bytes==f->at) f->at=(uint8_t *)p;
+}
+#if !(defined(__BYTE_ORDER__) && __BYTE_ORDER__==__ORDER_LITTLE_ENDIAN__)
 /* Copies row r to u32 words from the frame's chunks (`sig_words`). */
 static int sig_load(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg values,uint64_t r,
         uint32_t **col,uint32_t **val,size_t *n) {
@@ -1463,9 +1485,31 @@ static int sig_load(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg value
     return sig_canonical(f,lean_sarray_cptr(cs),lean_sarray_size(cs),
            lean_sarray_cptr(vs),lean_sarray_size(vs),*col,*val);
 }
+#endif
 
-/* A validated view of a borrowed pivot. Little-endian u32 buffers are read in
-   place; other widths and byte orders are copied to owned u32 words. */
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__==__ORDER_LITTLE_ENDIAN__
+/* A validated row of narrower values: its little-endian u32 columns read in
+   place and its values widened to u32 words from the frame's chunks in `val`.
+   In-place reads are sound for as long as the frame lives: rows and values
+   are borrowed arguments of lean_hex_groebner_signature_step, which releases
+   its frame before it returns and returns only fresh packed copies
+   (sig_pack), and nothing writes to them. Copying the columns as well kept
+   every pivot's columns twice until the frame ended. */
+static int sig_narrow(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg values,uint64_t r,
+        const sig_u32 **col,uint32_t **val,size_t *n) {
+    lean_object *cs=lean_array_get_core(rows,r),*vs=lean_array_get_core(values,r);
+    size_t m=lean_sarray_size(cs)/4;
+    uint32_t *v=sig_words(f,m);
+    if(!sig_canonical(f,lean_sarray_cptr(cs),lean_sarray_size(cs),
+           lean_sarray_cptr(vs),lean_sarray_size(vs),NULL,v)) {sig_unwords(f,v,m);return 0;}
+    *n=m;*col=(const sig_u32 *)(const void *)lean_sarray_cptr(cs);*val=v;
+    return 1;
+}
+#endif
+
+/* A validated view of a borrowed pivot. On little-endian hosts its columns are
+   read in place, and its values too when they are u32 (sig_narrow); other
+   byte orders are copied to owned u32 words. */
 static int sig_view(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg values,uint64_t r,
         const sig_u32 **col,const sig_u32 **val,size_t *n) {
 #if defined(__BYTE_ORDER__) && __BYTE_ORDER__==__ORDER_LITTLE_ENDIAN__
@@ -1478,18 +1522,23 @@ static int sig_view(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg value
         *val=(const sig_u32 *)(const void *)lean_sarray_cptr(vs);
         return 1;
     }
-#endif
+    uint32_t *v;
+    if(!sig_narrow(f,rows,values,r,col,&v,n)) return 0;
+    *val=v;
+    return 1;
+#else
     uint32_t *c,*v;
     if(!sig_load(f,rows,values,r,&c,&v,n)) return 0;
     *col=c;*val=v;
     return 1;
+#endif
 }
 
 /* The first value of a packed row of width w. */
 static uint64_t sig_first(b_lean_obj_arg vs,unsigned w) {
     return sig_read(lean_sarray_cptr(vs),w);
 }
-/* A validated row of the step: read in place when sig_view would alias it,
+/* A validated row of the step: read in place where sig_view reads it in place,
    otherwise a copy in `oc`/`ov` from the frame's chunks. */
 struct sig_row {const sig_u32 *col,*val;size_t n;uint32_t *oc,*ov;};
 static int sig_take(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg values,uint64_t r,
@@ -1505,13 +1554,21 @@ static int sig_take(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg value
         x->val=(const sig_u32 *)(const void *)lean_sarray_cptr(vs);
         return 1;
     }
-#endif
+    if(!sig_narrow(f,rows,values,r,&x->col,&x->ov,&x->n)) return 0;
+    x->val=x->ov;
+    return 1;
+#else
     if(!sig_load(f,rows,values,r,&x->oc,&x->ov,&x->n)) return 0;
     x->col=x->oc;x->val=x->ov;
     return 1;
+#endif
 }
-/* A dropped copy stays in its chunk until the frame is released. */
-static void sig_drop(struct sig_row *x) {x->oc=x->ov=NULL;}
+/* A dropped copy goes back to the frame (`sig_unwords`): rows are dropped in
+   the reverse of the order they were taken, so a dropped band leaves at most
+   the unused tail of the chunk it filled. */
+static void sig_drop(struct sig_frame *f,struct sig_row *x) {
+    sig_unwords(f,x->ov,x->n);sig_unwords(f,x->oc,x->n);x->oc=x->ov=NULL;
+}
 /* Keeps a row as a pivot scaled by `inv`: values are scaled in the copy, or in
    the frame's chunks when the row is read in place; aliased columns stay
    borrowed. */
@@ -1599,16 +1656,16 @@ static uint64_t sig_group(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg
         if(nb==lanes) {end=at_full;break;}
         struct sig_row y;
         if(md[l]>2 || !sig_take(f,rows,values,l,&y)) {end=at_bad;break;}
-        if(!y.n) {sig_drop(&y);end=at_empty;break;}
+        if(!y.n) {sig_drop(f,&y);end=at_empty;break;}
         uint8_t m2=md[l];
         if(m2!=1 && !f->slot[y.col[0]]) bk[nb]=m2==2?2:1;
-        else if(m2==2) {gl[l-start]=SIG_NARROW+(uint32_t)y.n;sig_drop(&y);++l;continue;}
+        else if(m2==2) {gl[l-start]=SIG_NARROW+(uint32_t)y.n;sig_drop(f,&y);++l;continue;}
         else {bk[nb]=0;lastreal=nb;}
         gl[l-start]=nb;gr[nb]=l;gx[nb++]=y;++l;
     }
     if(lastreal+1<nb) {
         l=gr[lastreal+1];end=at_cand;endlead=gx[lastreal+1].col[0];
-        while(nb>lastreal+1) sig_drop(&gx[--nb]);
+        while(nb>lastreal+1) sig_drop(f,&gx[--nb]);
     }
     for(unsigned b=0;b<nb;++b) {bc[b]=gx[b].col;bv[b]=gx[b].val;bn[b]=(uint32_t)gx[b].n;}
     struct sig_lane ln[SIG_NARROW];struct sig_pivot ip[SIG_NARROW];
@@ -1697,7 +1754,7 @@ static uint64_t sig_group(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg
         /* past the multiply-add bound: msolve stops before the next row */
         if(A->subs>cap) {A->stop=gr[t]+1;A->next=j;break;}
     }
-    for(unsigned b=0;b<nb;++b) {sig_drop(&gx[b]);free((void *)ip[b].col);free((void *)ip[b].val);}
+    for(unsigned b=nb;b-->0;) {sig_drop(f,&gx[b]);free((void *)ip[b].col);free((void *)ip[b].val);}
     return i;
 }
 
@@ -1765,17 +1822,17 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
         struct sig_row x;
         if(md[r]>2 || !sig_take(&f,rows,values,r,&x)) {rejected=1;break;}
         uint8_t mode=md[r];size_t n=x.n;
-        if(!n) {sig_drop(&x);work+=1;kinds[r-start]=0;++r;continue;}
+        if(!n) {sig_drop(&f,&x);work+=1;kinds[r-start]=0;++r;continue;}
         uint32_t head=x.col[0];
         if(mode!=1 && !f.slot[head]) {
             work+=n+1;
             uint64_t inv=sig_inverse(p,x.val[0]);
-            if(x.val[0]*inv%p!=1) {sig_drop(&x);rejected=1;break;}
+            if(x.val[0]*inv%p!=1) {sig_drop(&f,&x);rejected=1;break;}
             if(!sig_keep(&f,&x,inv)) lean_internal_panic_out_of_memory();
             f.slot[head]=(uint32_t)f.npiv;
             made[nmade++]=r;kinds[r-start]=1;++r;continue;
         }
-        if(mode==2) {sig_drop(&x);work+=n+1;kinds[r-start]=3;++r;continue;}
+        if(mode==2) {sig_drop(&f,&x);work+=n+1;kinds[r-start]=3;++r;continue;}
         /* Group kernels: 0 UInt16 lanes over an odd p < 2^16, 1 u32 lanes
            otherwise. */
         int kind=-1;unsigned lanes=0,min=0;void *gbd=NULL;
@@ -1811,11 +1868,11 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
             struct sig_row y;
             if(md[l]>2 || !sig_take(&f,rows,values,l,&y)) {rejected=1;break;}
             uint8_t m2=md[l];
-            if(!y.n || (m2!=1 && !f.slot[y.col[0]])) {sig_drop(&y);break;}
-            if(m2==2) {sig_drop(&y);work+=y.n+1;kinds[l-start]=3;++l;continue;}
+            if(!y.n || (m2!=1 && !f.slot[y.col[0]])) {sig_drop(&f,&y);break;}
+            if(m2==2) {sig_drop(&f,&y);work+=y.n+1;kinds[l-start]=3;++l;continue;}
             bx[nb]=y;br[nb]=l;work+=y.n+1;++nb;++l;
         }
-        if(rejected) {for(unsigned b=0;b<nb;++b) sig_drop(&bx[b]); break;}
+        if(rejected) {for(unsigned b=nb;b-->0;) sig_drop(&f,&bx[b]); break;}
         for(unsigned b=0;b<nb;++b) {bc[b]=bx[b].col;bv[b]=bx[b].val;bn[b]=(uint32_t)bx[b].n;}
         /* Bands of at most SIG_BAND rows use the u64 lanes for every p. */
         int wide=nb<=SIG_BAND;
@@ -1833,7 +1890,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
         } else if(!wide && narrow) sig_band16(&f,bd16,bc,bv,bn,nb,oc,ov,on,&work,&reductions,&subs,simd,pi,r2);
         else if(!wide) sig_band32(&f,bd32,bc,bv,bn,nb,oc,ov,on,&work,&reductions,&subs,simd,pinv);
         else sig_band(&f,bd,bc,bv,bn,nb,oc,ov,on,&work,&reductions,&subs,avx);
-        for(unsigned b=0;b<nb;++b) sig_drop(&bx[b]);
+        for(unsigned b=nb;b-->0;) sig_drop(&f,&bx[b]);
         for(unsigned b=0;b<nb;++b) {
             if(!on[b]) {kinds[br[b]-start]=0;continue;}
             uint64_t inv=sig_inverse(p,ov[b][0]);
