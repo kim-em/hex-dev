@@ -301,6 +301,19 @@ structure SupportWorkspace where
 /-- Empty scratch can be supplied to any fresh or reset workspace. -/
 def SupportWorkspace.empty : SupportWorkspace := ⟨{},#[]⟩
 
+/-- `Native.Support.queuePortable` from the start of `ids`, on the scratch. -/
+def SupportWorkspace.enqueuePortable (count : UInt64) (ids : @& ByteArray) (terms : Nat)
+    (scratch : SupportWorkspace) : Option SupportWorkspace :=
+  (Native.Support.queuePortable count ids 0 terms scratch.bits scratch.queue).map
+    fun (bits, queue) => ⟨bits, queue⟩
+
+/-- Bounded native support queue on owned scratch, updated in place: the scratch
+is returned rather than a new pair of its buffers. -/
+@[extern "lean_hex_groebner_queue_owned"]
+def SupportWorkspace.enqueue (count : UInt64) (ids : @& ByteArray) (terms : @& Nat)
+    (scratch : SupportWorkspace) : Option SupportWorkspace :=
+  scratch.enqueuePortable count ids terms
+
 /-- Mutable logical workspace, separate from the immutable computation identity. -/
 structure Workspace where
   table : MonomialTable
@@ -504,11 +517,11 @@ buffers are moved through the native queue. -/
 @[noinline] def queueSlice (native : Bool) (count : Nat) (support : @& ByteArray) (terms : Nat)
     (s : Workspace) : Except ComputeError Unit × Workspace :=
   match s with
-  | ⟨table, statistics, ⟨bits, queue⟩⟩ =>
-    let result := if native then Native.Support.queue count.toUInt64 support 0 terms bits queue
-      else Native.Support.queuePortable count.toUInt64 support 0 terms bits queue
+  | ⟨table, statistics, scratch⟩ =>
+    let result := if native then scratch.enqueue count.toUInt64 support terms
+      else scratch.enqueuePortable count.toUInt64 support terms
     match result with
-    | some (bits, queue) => (.ok (), ⟨table, statistics, ⟨bits, queue⟩⟩)
+    | some scratch => (.ok (), ⟨table, statistics, scratch⟩)
     | none => (.error (.representation .index), ⟨table, statistics, .empty⟩)
 
 /-- Compiled `queueSupport` (`queueSupport_eq_queueSupportFast`): a nonempty
@@ -549,8 +562,10 @@ private theorem run_mk' {α : Type} (f : Workspace → Except ComputeError α ×
     have hmin : min 4096 (support.size / 4) = support.size / 4 := by omega
     unfold queueSupport
     simp [run_bind', run_get', run_mk', h4, hne, hn1, hmin, Nat.not_le.mpr hus,
-      Nat.not_lt.mpr hbits, supportStep, queueSlice]
-    rfl
+      Nat.not_lt.mpr hbits, supportStep, queueSlice, SupportWorkspace.enqueue,
+      SupportWorkspace.enqueuePortable, Native.Support.queue]
+    rcases Native.Support.queuePortable (UInt64.ofNat table.count) support 0 (support.size / 4)
+      bits queue with _ | ⟨_, _⟩ <;> rfl
   · rfl
 
 @[inline] private def tableError : MonomialError → ComputeError

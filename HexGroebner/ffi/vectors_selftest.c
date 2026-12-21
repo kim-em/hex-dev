@@ -284,6 +284,16 @@ int main(void) {
             sig[j][1]=next_random()%t.count;
         }
         for(unsigned order=0;order<3;++order) {check_sort(&t,table,order,sig,n); ++checks;}
+        /* Ascending, descending and sawtooth inputs: one run, n runs, and runs
+           of unequal lengths for the natural merge. */
+        uint64_t fixed=next_random()%t.count;
+        for(unsigned shape=0;shape<3;++shape) {
+            for(size_t j=0;j<n;++j) {
+                sig[j][0]=shape==0?j:shape==1?n-j:j%(1+n/3);
+                sig[j][1]=next_random()%2?fixed:sig[j][1];
+            }
+            for(unsigned order=0;order<3;++order) {check_sort(&t,table,order,sig,n); ++checks;}
+        }
         lean_dec(table);
     }
     /* Inputs outside the fast range reach the portable definitions. */

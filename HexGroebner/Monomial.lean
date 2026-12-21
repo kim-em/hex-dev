@@ -621,6 +621,70 @@ theorem combineOwned_spec (table : MonomialTable) (operation : Operation) (a b :
 #guard_msgs in
 #print axioms combineOwned_spec
 
+/-- A native attempt as one flat object: the returned table and, when
+`accepted`, the identifier of the exact result. -/
+structure Hit where
+  table : MonomialTable
+  id : Nat
+  accepted : Bool
+
+/-- Portable model of `hit`: an accepted successful attempt, or the unchanged
+table. -/
+@[expose] def hitPortable (table : MonomialTable) (operation : Operation) (a b : Nat)
+    (maxCount maxBytes maxWork : Nat) (native : Bool) : Hit :=
+  match attemptPortable table operation a b maxCount maxBytes maxWork native with
+  | .accepted ⟨.ok id, returned⟩ => ⟨returned, id, true⟩
+  | _ => ⟨table, 0, false⟩
+
+/-- `attempt` without its nested result objects. -/
+@[extern "lean_hex_groebner_combine_hit"]
+def hit (table : MonomialTable) (operation : Operation) (a b : Nat)
+    (maxCount maxBytes maxWork : Nat) (native : Bool) : Hit :=
+  hitPortable table operation a b maxCount maxBytes maxWork native
+
+/-- Compiled `combineOwned` (`combineOwned_eq_combineFlat`), through `hit`. -/
+@[inline] def combineFlat (table : MonomialTable) (operation : Operation) (a b : Nat)
+    (maxCount maxBytes : Nat) (maxWork : Nat := 100000000) (native := true) : InternResult :=
+  if !native then table.combineReference operation a b maxCount maxBytes maxWork false else
+  let h := hit table operation a b maxCount maxBytes maxWork true
+  if h.accepted then ⟨.ok h.id, h.table⟩
+  else h.table.combineReference operation a b maxCount maxBytes maxWork true
+
+/-- An accepted `hitPortable` is the reference result; a refused one returns
+the unchanged table. -/
+theorem hitPortable_spec (table : MonomialTable) (operation : Operation) (a b : Nat)
+    (maxCount maxBytes maxWork : Nat) :
+    ∀ h, hitPortable table operation a b maxCount maxBytes maxWork true = h →
+    (h.accepted = true →
+      (⟨.ok h.id, h.table⟩ : InternResult) =
+        table.combineReference operation a b maxCount maxBytes maxWork true) ∧
+    (h.accepted = false → h.table = table) := by
+  intro h e
+  subst e
+  have contract := attemptPortable_spec table operation a b maxCount maxBytes maxWork true
+  unfold hitPortable
+  revert contract
+  cases table.attemptPortable operation a b maxCount maxBytes maxWork true with
+  | deferred returned => intro _; exact ⟨fun h => (nomatch h), fun _ => rfl⟩
+  | accepted result =>
+    obtain ⟨r, returned⟩ := result
+    cases r with
+    | error e => intro _; exact ⟨fun h => (nomatch h), fun _ => rfl⟩
+    | ok id => intro contract; exact ⟨fun _ => contract, fun h => (nomatch h)⟩
+
+@[csimp] theorem combineOwned_eq_combineFlat : @combineOwned = @combineFlat := by
+  funext table operation a b maxCount maxBytes maxWork native
+  rw [combineOwned_spec]
+  cases native with
+  | false => rfl
+  | true =>
+    obtain ⟨hy, hn⟩ := hitPortable_spec table operation a b maxCount maxBytes maxWork
+      (hit table operation a b maxCount maxBytes maxWork true) rfl
+    simp only [combineFlat, Bool.not_true, Bool.false_eq_true, ite_false]
+    split
+    · rename_i hacc; exact (hy (by simpa using hacc)).symm
+    · rename_i hacc; rw [hn (by simpa using hacc)]
+
 /-- Reference multiplication of a bounded support slice by one interned monomial.
 Input identifiers use little-endian UInt32 storage. A failure retains exactly the
 same charged table prefix as the corresponding scalar operations. -/

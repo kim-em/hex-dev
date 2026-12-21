@@ -129,12 +129,12 @@ def rewriter (context : Context) (limits : Limits) (state : State) (s : Sig) : C
 product exceeds the arena's representation; callers then compare its exponent
 values, so a reducer row dropped by its signature never needs a representable
 signature. -/
-private def product? (limits : Limits) (q sc : Nat) : Computation (Option Nat) :=
+@[inline] private def product? (limits : Limits) (q sc : Nat) : Computation (Option Nat) :=
   tryCatch (some <$> combine limits .product q sc) fun
     | .representation .exponent | .representation .degree => pure none
     | e => throw e
 
-private def multiple (context : Context) (limits : Limits) (state : State) (cache : ReducerCache)
+@[inline] private def multiple (context : Context) (limits : Limits) (state : State) (cache : ReducerCache)
     (source multiplier : Nat) : Computation (Polynomial × ReducerCache) :=
   cache.multiply context limits state.basis[source]!.polynomial multiplier
 

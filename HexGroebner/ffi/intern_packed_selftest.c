@@ -267,6 +267,26 @@ static void check_operations(void) {
             lean_dec(table);
         }
         lean_dec(result);
+        /* The flat `lean_hex_groebner_combine_hit` result of the same operation:
+           Hit (table, id, accepted). */
+        table=build(&t);
+        shared=next_random()%4==0;
+        if(shared) lean_inc(table);
+        result=lean_hex_groebner_combine_hit(table,1,lean_box(a),lean_box(b),
+            lean_box(100),lean_box(1000000),lean_box(1000000),1);
+        assert(lean_obj_tag(result)==0 && lean_ctor_num_objs(result)==2);
+        if(outcome==2) {
+            assert(lean_ctor_get(result,0)==table && lean_ctor_get(result,1)==lean_box(0) &&
+                   lean_ctor_get_uint8(result,2*sizeof(void*))==0);
+        } else {
+            assert(lean_ctor_get(result,1)==lean_box(id) &&
+                   lean_ctor_get_uint8(result,2*sizeof(void*))==1);
+            model_table m=t;
+            if(outcome==1) {memcpy(m.exponent[m.count],v,sizeof v);++m.count;}
+            check_table_with(lean_ctor_get(result,0),&m,m.count,work+t.arity,t.arity*4+28);
+        }
+        if(shared) {check_table(table,&t,t.count,t.work);lean_dec(table);}
+        lean_dec(result);
         /* A batch: products of support identifiers with `right`, repeated so
            that later terms meet earlier planned insertions. */
         random_table(&t);

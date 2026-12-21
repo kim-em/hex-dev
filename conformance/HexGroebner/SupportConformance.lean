@@ -35,6 +35,13 @@ def queueChecks (seed : Nat) : Bool := Id.run do
         if actual != expected then return false
         if bits != initialBits ((count+7)/8) seed then return false
         if pendingStart != #[seed,2^100] || ids != packed values then return false
+  -- An exclusive pending array of any spare capacity is appended in place.
+  for k in [0,1,3,4,5,100] do
+    for extra in [0,1,7] do
+      let ids := packed ((Array.range (k+extra)).map fun i => (i*5+seed)%65)
+      let fresh := fun (_ : Unit) => (Array.range k).map (· + seed)
+      let expected := Native.Support.queuePortable 65 ids 0 (k+extra) (zeroes 9) (fresh ())
+      if Native.Support.queue 65 ids 0 (k+extra) (zeroes 9) (fresh ()) != expected then return false
   -- Explicit expectation independently checks deduplication and preserved order.
   let ids := packed #[8,0,8,7,9,7,1]
   let some (bits,queued) := Native.Support.queue 10 ids 0 7 (zeroes 2) #[999] | return false
