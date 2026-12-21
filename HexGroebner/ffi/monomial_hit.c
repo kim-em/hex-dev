@@ -309,18 +309,17 @@ __attribute__((noinline)) HEX_GROEBNER_HIT_EXPORT lean_obj_res lean_hex_groebner
     return accepted;
 }
 
-/* `MonomialTable.hit`: Hit (table, id, accepted), where a deferred attempt
-   returns the unchanged table with id 0. Hit has two object fields and one
-   Bool byte. */
+/* `MonomialTable.hit`: Hit (table, code), where code is the identifier plus
+   one, and a deferred attempt returns the unchanged table with code 0. Hit has
+   two object fields and no scalars. */
 __attribute__((noinline)) HEX_GROEBNER_HIT_EXPORT lean_obj_res lean_hex_groebner_combine_hit(lean_obj_arg table,uint8_t operation,
         lean_obj_arg a,lean_obj_arg b,lean_obj_arg max_count,lean_obj_arg max_bytes,
         lean_obj_arg max_work,uint8_t native) {
     uint64_t found;
     lean_object *t=hit_combine(table,operation,a,b,max_count,max_bytes,max_work,native,&found);
-    lean_object *result=lean_alloc_ctor(0,2,1);
+    lean_object *result=lean_alloc_ctor(0,2,0);
     lean_ctor_set(result,0,t);
-    lean_ctor_set(result,1,found==UINT64_MAX?lean_box(0):lean_uint64_to_nat(found));
-    lean_ctor_set_uint8(result,2*sizeof(void*),found!=UINT64_MAX);
+    lean_ctor_set(result,1,found==UINT64_MAX?lean_box(0):lean_uint64_to_nat(found+1));
     return result;
 }
 

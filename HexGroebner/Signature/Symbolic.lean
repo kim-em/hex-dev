@@ -8,7 +8,6 @@ module
 
 public import HexGroebner.Signature.Pairs
 public import HexGroebner.NativeRewrite
-import all HexGroebner.Runtime
 
 public section
 
@@ -135,31 +134,43 @@ signature. -/
     | .representation .exponent | .representation .degree => pure none
     | e => throw e
 
-/-- `combine limits .quotient monomial lead`, then `product? limits q schreyer`, in
-one pass over the workspace, so neither step boxes its result. -/
+/-- `product?` after a refused native attempt, from the table it returned. -/
+private def productRefused (limits : Limits) (q sc : Nat) (table : MonomialTable) :
+    Computation (Option Nat) :=
+  tryCatch (some <$> combineRefused limits .product q sc table) fun
+    | .representation .exponent | .representation .degree => pure none
+    | e => throw e
+
+/-- `combine limits .quotient monomial lead`, then `product? limits q schreyer`.
+When both native attempts are accepted, the workspace is updated once and
+neither result is boxed (`candidate_eq`). -/
 @[inline] private def candidate (limits : Limits) (monomial lead schreyer : Nat) :
     Computation (Nat × Option Nat) :=
+  if !limits.nativeMonomials then do
+    let q ← combine limits .quotient monomial lead
+    return (q, ← product? limits q schreyer)
+  else
   ExceptT.mk fun state =>
     let statistics := state.statistics
     let bytes := limits.packedBytes - statistics.allocatedBytes
-    let first := ({ state.table with work := statistics.work } : MonomialTable).combineOwned .quotient
-      monomial lead limits.monomials bytes limits.work limits.nativeMonomials
-    match first.result with
-    | .error failure =>
-      (.error (tableError failure.error),
-        { state with table := first.table, statistics := { statistics with work := failure.work } })
-    | .ok q =>
-      let second := first.table.combineOwned .product q schreyer limits.monomials bytes limits.work
-        limits.nativeMonomials
-      match second.result with
-      | .ok sc =>
-        (.ok (q, some sc),
-          { state with table := second.table, statistics := { statistics with work := second.table.work } })
-      | .error failure =>
-        let next := { state with table := second.table, statistics := { statistics with work := failure.work } }
-        match tableError failure.error with
-        | .representation .exponent | .representation .degree => (.ok (q, none), next)
-        | e => (.error e, next)
+    match MonomialTable.hit { state.table with work := statistics.work } .quotient monomial lead
+        limits.monomials bytes limits.work true with
+    | ⟨first, code⟩ =>
+      if code == 0 then
+        (do
+          let q ← combineRefused limits .quotient monomial lead first
+          return (q, ← product? limits q schreyer)).run.run
+          { state with table := first, statistics := { statistics with work := first.work } }
+      else
+        match MonomialTable.hit first .product (code - 1) schreyer limits.monomials bytes limits.work
+            true with
+        | ⟨second, found⟩ =>
+          if found == 0 then
+            ((code - 1, ·) <$> productRefused limits (code - 1) schreyer second).run.run
+              { state with table := second, statistics := { statistics with work := second.work } }
+          else
+            (.ok (code - 1, some (found - 1)),
+              { state with table := second, statistics := { statistics with work := second.work } })
 
 @[inline] private def multiple (context : Context) (limits : Limits) (state : State) (cache : ReducerCache)
     (source multiplier : Nat) : Computation (Polynomial × ReducerCache) :=

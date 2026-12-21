@@ -621,20 +621,20 @@ theorem combineOwned_spec (table : MonomialTable) (operation : Operation) (a b :
 #guard_msgs in
 #print axioms combineOwned_spec
 
-/-- A native attempt as one flat object: the returned table and, when
-`accepted`, the identifier of the exact result. -/
+/-- A native attempt as one flat object of two fields: the returned table and
+`code`, which is zero for a refused attempt and otherwise one more than the
+identifier of the exact result. -/
 structure Hit where
   table : MonomialTable
-  id : Nat
-  accepted : Bool
+  code : Nat
 
 /-- Portable model of `hit`: an accepted successful attempt, or the unchanged
 table. -/
 @[expose] def hitPortable (table : MonomialTable) (operation : Operation) (a b : Nat)
     (maxCount maxBytes maxWork : Nat) (native : Bool) : Hit :=
   match attemptPortable table operation a b maxCount maxBytes maxWork native with
-  | .accepted ⟨.ok id, returned⟩ => ⟨returned, id, true⟩
-  | _ => ⟨table, 0, false⟩
+  | .accepted ⟨.ok id, returned⟩ => ⟨returned, id+1⟩
+  | _ => ⟨table, 0⟩
 
 /-- `attempt` without its nested result objects. -/
 @[extern "lean_hex_groebner_combine_hit"]
@@ -643,11 +643,11 @@ def hit (table : MonomialTable) (operation : Operation) (a b : Nat)
   hitPortable table operation a b maxCount maxBytes maxWork native
 
 /-- Compiled `combineOwned` (`combineOwned_eq_combineFlat`), through `hit`. -/
-@[inline] def combineFlat (table : MonomialTable) (operation : Operation) (a b : Nat)
+@[expose, inline] def combineFlat (table : MonomialTable) (operation : Operation) (a b : Nat)
     (maxCount maxBytes : Nat) (maxWork : Nat := 100000000) (native := true) : InternResult :=
   if !native then table.combineReference operation a b maxCount maxBytes maxWork false else
   let h := hit table operation a b maxCount maxBytes maxWork true
-  if h.accepted then ⟨.ok h.id, h.table⟩
+  if h.code != 0 then ⟨.ok (h.code-1), h.table⟩
   else h.table.combineReference operation a b maxCount maxBytes maxWork true
 
 /-- An accepted `hitPortable` is the reference result; a refused one returns
@@ -655,10 +655,10 @@ the unchanged table. -/
 theorem hitPortable_spec (table : MonomialTable) (operation : Operation) (a b : Nat)
     (maxCount maxBytes maxWork : Nat) :
     ∀ h, hitPortable table operation a b maxCount maxBytes maxWork true = h →
-    (h.accepted = true →
-      (⟨.ok h.id, h.table⟩ : InternResult) =
+    (h.code ≠ 0 →
+      (⟨.ok (h.code-1), h.table⟩ : InternResult) =
         table.combineReference operation a b maxCount maxBytes maxWork true) ∧
-    (h.accepted = false → h.table = table) := by
+    (h.code = 0 → h.table = table) := by
   intro h e
   subst e
   have contract := attemptPortable_spec table operation a b maxCount maxBytes maxWork true

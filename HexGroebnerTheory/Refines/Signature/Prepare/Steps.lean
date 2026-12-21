@@ -89,39 +89,75 @@ theorem product?_spec {limits : Limits} {q sc n : ℕ} {w w' : Workspace} {o : O
     obtain ⟨-, -, h8, h9, -⟩ := h5 id rfl
     exact ⟨h1, h2, h3, fun id' hid => by cases hid; exact ⟨h8, h9⟩⟩
 
+private theorem run_mk_apply {α : Type} (f : Workspace → Except ComputeError α × Workspace)
+    (w : Workspace) : (ExceptT.mk f : Computation α).run.run w = f w := rfl
+
+/-- A native `combine` through `MonomialTable.hit` (`combine_eq_combineHit`). -/
+private theorem combine_run_hit {limits : Limits} (hn : limits.nativeMonomials = true)
+    (op : MonomialTable.Operation) (a b : ℕ) (w : Workspace) :
+    (Computation.combine limits op a b).run.run w =
+      match MonomialTable.hit { w.table with work := w.statistics.work } op a b limits.monomials
+          (limits.packedBytes - w.statistics.allocatedBytes) limits.work true with
+      | ⟨returned, code⟩ =>
+        if code != 0 then
+          (.ok (code - 1),
+            { w with table := returned, statistics := { w.statistics with work := returned.work } })
+        else (Computation.combineRefused limits op a b returned).run.run
+          { w with table := returned, statistics := { w.statistics with work := returned.work } } := by
+  rw [Computation.combine_eq_combineHit]
+  unfold Computation.combineHit
+  simp only [hn, Bool.not_true, Bool.false_eq_true, ite_false]
+  rfl
+
+/-- `candidate` runs as `combine .quotient` followed by `product?`. -/
+theorem candidate_eq (limits : Limits) (m l sc : ℕ) (w : Workspace) :
+    (candidate limits m l sc).run.run w =
+      (do let q ← Computation.combine limits .quotient m l
+          return (q, ← product? limits q sc)).run.run w := by
+  cases hn : limits.nativeMonomials with
+  | false => unfold candidate; simp only [hn, Bool.not_false, ite_true]
+  | true =>
+    rw [run_bind, combine_run_hit hn]
+    unfold candidate
+    simp only [hn, Bool.not_true, Bool.false_eq_true, ite_false]
+    rw [run_mk_apply]
+    generalize MonomialTable.hit _ .quotient m l _ _ _ true = H
+    obtain ⟨first, code⟩ := H
+    by_cases hc : code = 0
+    · subst hc
+      simp only [beq_self_eq_true, ite_true, bne_self_eq_false, Bool.false_eq_true, ite_false]
+      rw [run_bind]
+    · have hc' : (code != 0) = true := by simpa using hc
+      simp only [hc, beq_iff_eq, ite_false, hc', ite_true]
+      conv_rhs => rw [run_bind]; unfold product?; rw [run_tryCatch, run_map, combine_run_hit hn]
+      generalize MonomialTable.hit _ .product (code - 1) sc _ _ _ true = H
+      obtain ⟨second, found⟩ := H
+      by_cases hf : found = 0
+      · subst hf
+        simp only [ite_true, bne_self_eq_false, Bool.false_eq_true, ite_false]
+        unfold productRefused
+        rw [run_map, run_tryCatch, run_map]
+        generalize (Computation.combineRefused limits .product (code - 1) sc second).run.run _ = R
+        rcases R with ⟨_ | _, _⟩
+        · dsimp only
+          split
+          · rename_i h; rw [h]; rfl
+          · rename_i h; rw [h]
+        · rfl
+      · have hf' : (found != 0) = true := by simpa using hf
+        simp only [hf, ite_false, hf', ite_true]
+        rfl
+
 /-- `candidate` is `combine .quotient` followed by `product?`. -/
 theorem candidate_run {limits : Limits} {m l sc q : ℕ} {o : Option ℕ} {w w' : Workspace}
     (h : (candidate limits m l sc).run.run w = (.ok (q, o), w')) :
     ∃ w1, (Computation.combine limits .quotient m l).run.run w = (.ok q, w1) ∧
       (product? limits q sc).run.run w1 = (.ok o, w') := by
-  unfold product?
-  simp only [run_tryCatch, run_map]
-  unfold candidate at h
-  simp only [Computation.combine, Computation.tableResult, ExceptT.run, ExceptT.mk, StateT.run] at h ⊢
-  split at h
-  · cases h
-  rename_i q1 hq1
-  split at h
-  · rename_i sc1 hsc1
-    cases h
-    simp only [hq1]
-    refine ⟨_, rfl, ?_⟩
-    simp only [hsc1]
-  · rename_i failure hf
-    split at h
-    · rename_i he
-      cases h
-      simp only [hq1]
-      refine ⟨_, rfl, ?_⟩
-      simp only [hf, he]
-      rfl
-    · rename_i he
-      cases h
-      simp only [hq1]
-      refine ⟨_, rfl, ?_⟩
-      simp only [hf, he]
-      rfl
-    · cases h
+  rw [candidate_eq] at h
+  simp only [bind_ok, pure_ok] at h
+  obtain ⟨q', w1, hq, o', w2, hp, he, rfl⟩ := h
+  cases he
+  exact ⟨w1, hq, hp⟩
 
 /-- A row multiple `multiplier·basis[source]` through the reducer cache: a valid
 extension of the arena and the cache, and a canonical product of the same size
