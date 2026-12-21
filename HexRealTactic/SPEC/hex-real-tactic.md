@@ -1183,8 +1183,9 @@ and the issue that records the measurements.
   stack samples taken during it are inside GMP (#12177).
 
 Some realistic goals are beyond the covering search of `nra`; on these
-`nra` stops cleanly at its heartbeat limit. No issue records these two, so
-each entry gives its measurements in full.
+`nra` stops cleanly at its heartbeat limit. Each entry gives its
+measurements in full, and cites the issue that records the work, where there
+is one.
 
 - **`imo2000_q2`.** The goal
   `(A - 1 + 1 / B) * (B - 1 + 1 / C) * (C - 1 + 1 / A) ≤ 1`, with `A`, `B`
@@ -1212,6 +1213,16 @@ each entry gives its measurements in full.
   wall-clock cap stops it, both on the purified goal and on the goal with
   denominators cleared by hand, a polynomial of total degree 15
   in 3 variables.
+- **Two conjugate octic roots.** The goal
+  `x ^ 8 - 3 * x + 1 = 0 ∧ 0 < x ∧ y ^ 8 - 3 * y + 1 = 0 ∧ 0 < y ∧ x < y`
+  is satisfiable: the octic has two positive real roots. Because `x` and `y`
+  are roots of the same irreducible polynomial, the export of the sample
+  point does not take its fast path for a pair of roots. It computes the
+  coordinates over a primitive element of `ℚ(x, y)`, with one canonical
+  product per power of the generator, through eliminants of degree up to
+  about 512. In one observation at main `24eb775931`, `nra` exhausts its
+  allowance of 200000 heartbeats after 403 s, and the longest gap between
+  ticks is 109 ms (#12176).
 
 ## Kernel replay and `maxHeartbeats`
 
