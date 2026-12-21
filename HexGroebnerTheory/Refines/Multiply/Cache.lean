@@ -153,7 +153,7 @@ theorem Valid.extend {T T' : MonomialTable} {n : Nat} {cache : ReducerCache} (hT
 
 /-- Remembering a reducer for a monomial keeps the invariant. -/
 theorem Valid.remember {T : MonomialTable} {n : Nat} {cache : ReducerCache} (h : Valid T n cache)
-    (m v t : Nat) : Valid T n (cache.remember m v t) := by
+    (m v : Nat) : Valid T n (cache.remember m v) := by
   intro key entry he
   apply h key entry
   unfold ReducerCache.remember at he

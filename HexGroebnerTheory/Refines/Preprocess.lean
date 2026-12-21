@@ -124,9 +124,9 @@ variable {context : Context} {T : MonomialTable} {basis targets : Array BasisEle
   {reducers : Array SymbolicReducer}
 
 /-- Remembering a reducer in the cache keeps the invariant. -/
-theorem remember (h : Closing context T basis targets initial w cache cursor reducers) (m v t : Nat) :
-    Closing context T basis targets initial w (cache.remember m v t) cursor reducers :=
-  { h with cached := h.cached.remember m v t }
+theorem remember (h : Closing context T basis targets initial w cache cursor reducers) (m v : Nat) :
+    Closing context T basis targets initial w (cache.remember m v) cursor reducers :=
+  { h with cached := h.cached.remember m v }
 
 /-- The invariant reads only the arena and the support scratch. -/
 theorem congr (h : Closing context T basis targets initial w cache cursor reducers)
@@ -383,7 +383,7 @@ theorem prepareWith_spec {context : Context} {limits : Limits} {index : ReducerI
       have hA : w.table.arity = context.variables := hI.table.arity
       rw [holds_bind]
       rcases hf : (ReducerIndex.choose context limits index basis choices w.support.queue[cur]!
-          (cache.hint w.support.queue[cur]!) (cache.stamp w.support.queue[cur]!)).run w with
+          (cache.hint w.support.queue[cur]!)).run w with
         ⟨_ | o, w1⟩
       · trivial
       rw [holds_ok]
@@ -394,7 +394,7 @@ theorem prepareWith_spec {context : Context} {limits : Limits} {index : ReducerI
       | none =>
         dsimp only
         rw [holds_pure]
-        exact (hI.skip hcur hch.table hch.support fun b hb hd => absurd hd (hans b hb)).remember _ _ _
+        exact (hI.skip hcur hch.table hch.support fun b hb hd => absurd hd (hans b hb)).remember _ _
       | some b =>
         dsimp only
         obtain ⟨hb, hdiv⟩ := hans
@@ -413,12 +413,12 @@ theorem prepareWith_spec {context : Context} {limits : Limits} {index : ReducerI
         have hx02 : Extends T₀ w2.table := (hx₀.trans hI.extend).trans (hch.table ▸ hx2)
         have hg2 := hBs hx02 _ hgm
         rcases hmu : (ReducerCache.multiply context limits
-            (cache.remember w.support.queue[cur]! (b + 1) index.newest) basis[b]!.polynomial u).run w2 with
+            (cache.remember w.support.queue[cur]! (b + 1)) basis[b]!.polynomial u).run w2 with
           ⟨_ | ⟨p, cache'⟩, w3⟩
         · trivial
         rw [holds_ok, holds_get_bind]
         obtain ⟨hv3, hx3, hs3, hc3, hmul⟩ := Cache.multiply_ok hv2
-          ((hI.cached.extend hA (hch.table ▸ hx2)).remember _ _ _) hg2.support hg2.ids hu2 hmu
+          ((hI.cached.extend hA (hch.table ▸ hx2)).remember _ _) hg2.support hg2.ids hu2 hmu
         refine holds_spend_bind _ _ _ _ (fun w4 h4 => ?_) (fun _ _ => trivial)
         rw [holds_bind]
         rcases hq : (Computation.queueSupport limits p.support).run w4 with ⟨_ | _, w5⟩

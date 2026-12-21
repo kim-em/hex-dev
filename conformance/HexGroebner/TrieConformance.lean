@@ -307,10 +307,11 @@ def collectChecks (seed : Nat) : Bool := Id.run do
       | _ => return false
   return true
 
-/-- Seeded lookups: every hint (each basis identifier, zero and out-of-range
-values) chooses the reducer of the unseeded lookup, and native seeded walks
-agree with the portable model on every seed and allowance, including seeds
-that are not dividing leaves. -/
+/-- Seeded lookups: a hint (each basis identifier, zero and out-of-range
+values) that `seed` accepts is returned as the reducer, a nonzero basis
+divisor, and every other hint chooses the reducer of the unseeded lookup; the
+native seeded walks agree with the portable model on every seed, stamp and
+allowance, including seeds that are not dividing leaves. -/
 def seedChecks (seed : Nat) : Bool := Id.run do
   let mut seeded := 0
   for n in [1,3,7,65] do
@@ -334,26 +335,22 @@ def seedChecks (seed : Nat) : Bool := Id.run do
           let (plain, _) := (index.find context limits basis monomial).run state
           let hints := #[0, basis.size+1, 2^33] ++ (Array.range basis.size).map (·+1)
           for hint in hints do
-            let (key, priority, _) := index.seed context t monomial hint
+            let (key, _) := index.seed context t monomial hint
             if key != 0 then seeded := seeded+1
+            let expected : Except ComputeError (Option Nat) := if key != 0 then .ok (some (key.toNat-1)) else plain
+            if key != 0 then
+              let r := key.toNat-1
+              if !(r < basis.size && basis[r]!.polynomial.size != 0 &&
+                  t.divides (basis[r]!.polynomial.monomial 0) monomial) then return none
             let (hinted, _) := (index.find context limits basis monomial hint).run state
-            if !equal plain hinted then return none
-            -- With a stamp, a seeded walk may keep the seed over a newer
-            -- leaf, but any answer is still a nonzero basis divisor.
-            for since in [1, index.newest, 2^32-1, 2^32] do
-              match (index.find context limits basis monomial hint since).run state with
-              | (.ok (some r), _) =>
-                if !(r < basis.size && basis[r]!.polynomial.size != 0 &&
-                    t.divides (basis[r]!.polynomial.monomial 0) monomial) then return none
-              | (.ok none, _) => if !equal plain (.ok none) then return none
-              | _ => return none
+            if !equal expected hinted then return none
             for allowance in [0,1,2,5,17,1000,32768,2^40] do
               let budget := { limits with work := state.statistics.work+allowance }
               let (a, s) := (index.find context budget basis monomial hint).run state
               if s.statistics.work > budget.work || s.table.count != t.count then return none
-              if let .ok _ := a then if !equal a plain then return none
-              for (k', p') in #[(key, priority), (1, 1), (key, 0), (2^32, 1), (5, 2^32)] do
-                for since in [0, 1, index.newest.toUInt64, 2^32-1, 2^32] do
+              if let .ok _ := a then if !equal a expected then return none
+              for (k', p') in (#[(key, 1), (1, 1), (key, 0), (4294967296, 1), (5, 4294967296)] : Array (UInt64 × UInt64)) do
+                for since in ([0, 1, 3, 4294967295, 4294967296] : List UInt64) do
                   let a := Native.Trie.lookupFrom view t.width.bytes.toUInt8 t.count.toUInt64
                     monomial.toUInt64 t.exponents t.metadata (min allowance 32768).toUInt64 k' p' since
                   let b := Native.Trie.lookupFromPortable view t.width.bytes.toUInt8 t.count.toUInt64

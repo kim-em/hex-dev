@@ -87,8 +87,8 @@ theorem findPortable_clean (context : Context) (index : ReducerIndex) (basis : A
   all_goals simp_all
 
 theorem find_clean (context : Context) (limits : Limits) (index : ReducerIndex)
-    (basis : Array BasisElement) (monomial hint since : Nat) :
-    NoMatrix (ReducerIndex.find context limits index basis monomial hint since) := by
+    (basis : Array BasisElement) (monomial hint : Nat) :
+    NoMatrix (ReducerIndex.find context limits index basis monomial hint) := by
   intro s
   have hP : ∀ w e, (ReducerIndex.findPortable context index basis s.table monomial
       w limits.work true).1 = .error e → ∀ m, e ≠ .matrix m := by
@@ -120,26 +120,26 @@ theorem combine_clean (limits : Limits) (operation : MonomialTable.Operation) (a
     Triple (Computation.supportStep operation) (Pre (Computation.supportStep operation) Q) Q :=
   spec_of (supportStep_clean operation) Q
 
-@[spec] theorem find_spec (context : Context) (limits : Limits) (index : ReducerIndex) (basis : Array BasisElement) (monomial hint since : Nat)
+@[spec] theorem find_spec (context : Context) (limits : Limits) (index : ReducerIndex) (basis : Array BasisElement) (monomial hint : Nat)
     (Q : PostCond (Option Nat) (.except ComputeError (.arg Workspace .pure))) :
-    Triple (ReducerIndex.find context limits index basis monomial hint since)
-      (Pre (ReducerIndex.find context limits index basis monomial hint since) Q) Q :=
-  spec_of (find_clean context limits index basis monomial hint since) Q
+    Triple (ReducerIndex.find context limits index basis monomial hint)
+      (Pre (ReducerIndex.find context limits index basis monomial hint) Q) Q :=
+  spec_of (find_clean context limits index basis monomial hint) Q
 
 set_option linter.deprecated.syntax false in
 theorem choose_clean (context : Context) (limits : Limits) (index : ReducerIndex)
-    (basis : Array BasisElement) (choices : Std.HashMap Nat Nat) (monomial hint since : Nat) :
-    NoMatrix (ReducerIndex.choose context limits index basis choices monomial hint since) := by
+    (basis : Array BasisElement) (choices : Std.HashMap Nat Nat) (monomial hint : Nat) :
+    NoMatrix (ReducerIndex.choose context limits index basis choices monomial hint) := by
   apply of_triple
   unfold ReducerIndex.choose Computation.spend
   clean_tac
 
 @[spec] theorem choose_spec (context : Context) (limits : Limits) (index : ReducerIndex)
-    (basis : Array BasisElement) (choices : Std.HashMap Nat Nat) (monomial hint since : Nat)
+    (basis : Array BasisElement) (choices : Std.HashMap Nat Nat) (monomial hint : Nat)
     (Q : PostCond (Option Nat) (.except ComputeError (.arg Workspace .pure))) :
-    Triple (ReducerIndex.choose context limits index basis choices monomial hint since)
-      (Pre (ReducerIndex.choose context limits index basis choices monomial hint since) Q) Q :=
-  spec_of (choose_clean context limits index basis choices monomial hint since) Q
+    Triple (ReducerIndex.choose context limits index basis choices monomial hint)
+      (Pre (ReducerIndex.choose context limits index basis choices monomial hint) Q) Q :=
+  spec_of (choose_clean context limits index basis choices monomial hint) Q
 
 set_option linter.deprecated.syntax false in
 set_option maxRecDepth 20000 in
