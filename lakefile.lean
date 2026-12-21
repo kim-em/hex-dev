@@ -2087,7 +2087,12 @@ lean_lib HexConformance where
       `HexRealClosureTheory.SignCodecConformance,
       `HexRealClosureTheory.SignFactsConformance,
       `HexRealClosureTheory.SignRequestsConformance,
-      `HexRealClosureTheory.SignEvidenceConformance].map Glob.one
+      `HexRealClosureTheory.SignEvidenceConformance,
+      `HexRealClosureTheory.KernelYunConformance,
+      `HexRealClosureTheory.KernelTowerConformance,
+      `HexRealClosureTheory.KernelInfinitesimalConformance,
+      `HexRealClosureTheory.KernelCheckerConformance,
+      `HexRealClosureTheory.KernelIsolationConformance].map Glob.one
 
     ++ #[`HexSturm.Fixtures, `HexSturm.Conformance].map Glob.one
     ++ #[`HexCoverings.Corpus, `HexCoverings.Literal, `HexCoverings.Conformance, `HexCoverings.CoveringConformance, `HexCoverings.RootCountConformance, `HexCoverings.KernelModels,

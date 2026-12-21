@@ -2127,6 +2127,74 @@ instances and negative checker regressions for:
 - Trivial backend agreement, Repr round trips, forged/nonconvergent enclosures,
   optional inconclusive sign attempts, invalid stages and cyclic DAGs.
 
+The kernel-checked instances are the `HexRealClosureTheory.Kernel*Conformance` modules
+(`KernelYun`, `KernelTower`, `KernelInfinitesimal`, `KernelChecker`, `KernelIsolation`),
+each proved with `decide +kernel` or a term from companion theorems at the default heartbeat
+limit, with rejections for bullets 1–5 and 7. Where an instance needs a non-exposed
+executable body, the test module alone uses `import all`, as the other companion
+conformance modules do. The root text round trips are `Root.repr_roundtrip`,
+`RootSet.repr_roundtrip` and the packed forms in `HexRealClosure/TowerRepr.lean`; the
+companion composes `Root.repr_roundtrip` with interpretation in `KernelIsolation`.
+
+The following items have no kernel-checked instance, or only a partial one. Each entry names
+its native check, or why no runtime check exists.
+
+- Example 3 root count: there is no kernel instance for the three roots of the degree-5
+  product `(εX²-1)(εX³-1)`. The product's third derivative, and the root of the cubic
+  factor `εX³-1` above `1`, are kernel-checked; the full count, order and multiplicities are
+  `#eval run` in `conformance/HexRealClosure/ExplorationTests.lean:104` and the Z3 fixture in
+  `scripts/oracle/real_closure_basic.py`.
+- `(X-ε)(X-2ε)`: the kernel instance checks two simple ordered roots through their signs
+  against `X-ε`. The native fixture `close roots` in
+  `conformance-fixtures/HexRealClosure/bounds.jsonl` checks its finite bound `2`, and the
+  isolation fixture `inseparable by rational bisection`
+  (`conformance-fixtures/HexRealClosure/isolation.jsonl`, checked by
+  `scripts/oracle/real_closure_isolation.py`) checks that capped bisection leaves both roots in
+  one cell and that BKR completion recovers both in order.
+- Preserved live downstream roots after the reducible splits (the `(X-1)(X+1)` suffix and the
+  `(X²-2)(X²-3)` frame), and stale context evidence: validating a descriptor over an adjoined
+  level decides equality of context signatures, which encodes the root frame through
+  `Dag.encode` (`HexSignDet/DagEncode.lean:72`, called from `HexRealClosure/TowerContext.lean:195`).
+  Its encoder's `Std.HashMap` (`HexSignDet/DagEncode.lean:44`) indexes buckets by `USize`,
+  which depends on the opaque `System.Platform.getNumBits`, so the kernel does not reduce it.
+  The kernel instance for the `(X²-2)(X²-3)` split checks the re-encoding's Thom indices and
+  signs only. The `#guard` `splitSample` (`conformance/HexRealClosure/TowerRefinementTests.lean:294`)
+  checks that split's target head, inverse law, downstream frame and the rejection of a
+  descriptor carrying the previous context's signature; there is no native check of the
+  `(X-1)(X+1)` suffix. `tenth_stale` in `KernelChecker` rejects a stale sign within one context.
+- Local versus persistent split agreement: `splitSample` above checks that inverses agree
+  across the persistent split (`map operand⁻¹ = (map operand)⁻¹`). No test compares the local
+  cofactor or its replay records directly with the persistent split; the local cofactor's
+  constant Bézout gcd is `splitBezout` (`conformance/HexRealClosure/Tests.lean:236`, `#eval`),
+  on a different fixture: operand `X-3` over the head `(X²-2)(X-3)`.
+- False Bézout identities: the kernel instance `falseInverse_rejected` in `KernelChecker`
+  rejects a false inverse equation at the selected root through its joint signs; no instance
+  supplies a false Bézout cofactor pair or polynomial identity.
+- A policy omitting bisection with complete fallback: the policy loop
+  (`conformance/HexRealClosure/RootPolicyTests.lean:89`, `#eval run`) runs the `.bounded` and
+  `.whole` policies against `.standard`.
+- Enlargement after an algebraic level: `#eval run` in
+  `conformance/HexRealClosure/ExplorationTests.lean:104` adjoins a second infinitesimal after
+  `sqrt(ε)` and checks the retained root.
+- The bounded sector between two roots: `cell_kinds` in `KernelIsolation` kernel-checks the
+  cell kinds of a section, both rays and the whole line. The bounded sector is proved generically in
+  `HexRealClosureTheory/LocalSampleTests.lean:93` and run natively in
+  `conformance/HexRealClosure/LocalSampleTests.lean:125` (`#eval run`).
+- Joint nested realization: there is no kernel instance of `Nested.export?`. The concrete run is `#eval run` in
+  `adapters/HexRealClosureTheory/SampleExportTests.lean:199`; `export_holds` proves the
+  general statement.
+- Trivial backend agreement: proved for every suffix by the examples in
+  `HexRealClosureTheory/TrivialTowerTests.lean:40`; the compiled runner
+  `conformance/HexRealClosure/TrivialTowerTests.lean` compares native and real-algebraic results
+  on concrete fixtures.
+- Missing denominator, boundary or consumer constraints, and a symbolic infinitesimal offered
+  as a real witness: no checker exists to reject them. They rest on the deferred
+  `Realization.check` (`reports/deferrals/HexRealClosure.md`) and the deferred symbolic clause
+  of `Sample.realize` (`reports/deferrals/HexRealClosureTheory.md`).
+- Forged or nonconvergent enclosures: there is no runtime rejection, since
+  `RealContext.constant` takes its search-progress proofs as arguments and no reader accepts
+  serialized progress evidence (`conformance/HexRealClosure/Conformance.lean:154`).
+
 Phase 4 separates computational production from proof evidence under
 [the repository policy](../../PLAN/Phase4.md#evidence-tracks). The Mathlib-free
 owner measures `tower8`, clean-versus-eager normalization, coefficient growth,
