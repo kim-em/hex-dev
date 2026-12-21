@@ -76,9 +76,12 @@ Not covered: the skipping of auxiliary declarations by `contextHyps` and `dropAl
 runtime infrastructure `tickEIO`, `denseLimit` and `heartbeatsLeft`; the checkpoint at
 which the heartbeat error is raised, since the heartbeat checks inside `whnf` and `isDefEq`
 during collection raise the same error and the error does not name its checkpoint; reuse of a cached valuation proof, which is not
-distinguished from recomputation; the proofs of `x ^ 5000 + 1 > 0`, of
+distinguished from recomputation; the proofs of
 `(x ^ 2 + 1) ^ 1000 > 0` and of the native-power guard cases reported with
-`kernel := false`, which are too large to check here.
+`kernel := false`. Kernel-checking the proof of `(x ^ 2 + 1) ^ n > 0` grows quickly
+with `n`: at `n = 100` it takes about 9 seconds and 0.5 GB beyond the imports, and at
+`n = 200` about 38 seconds and 1.7 GB; `n = 100` is the largest checked case. The proof
+of `x ^ n + 1 > 0` checks cheaply at `n = 5000`.
 -/
 
 open Lean Meta Qq Hex.RealFormula
@@ -285,9 +288,21 @@ run_meta do
     -- A power of a variable normalizes to one monomial at any exponent, and a
     -- power of a sum is bounded by heartbeats, not by a guard: normalization
     -- polls `maxHeartbeats` at every term of every product.
-    -- Their proofs are too large to check here; see "Not covered".
-    let .ok _ ← Reify.reify q($x ^ 5000 + 1 > 0) #[x] #[]
+    -- The kernel checks the proof for the power of a variable, and for a power of a
+    -- sum up to exponent 100; the exponent-1000 proof is too large to check here (see
+    -- "Not covered").
+    let .ok r ← Reify.reify q($x ^ 5000 + 1 > 0) #[x] #[]
       | throwError "a power of a variable was declined"
+    checkWithKernel r.proof
+    checkWithKernel r.localProof
+    if let some p := r.qfProof? then checkWithKernel p
+    if let some p := r.localQfProof? then checkWithKernel p
+    let .ok r ← Reify.reify q(($x ^ 2 + 1) ^ 100 > 0) #[x] #[]
+      | throwError "a power of a sum was declined"
+    checkWithKernel r.proof
+    checkWithKernel r.localProof
+    if let some p := r.qfProof? then checkWithKernel p
+    if let some p := r.localQfProof? then checkWithKernel p
     let .ok _ ← Reify.reify q(($x ^ 2 + 1) ^ 1000 > 0) #[x] #[]
       | throwError "a power of a sum was declined"
     unless ← stopsAtHeartbeats (discard <| Reify.reify q(($x ^ 2 + 1) ^ 6000 > 0) #[x] #[]) do
