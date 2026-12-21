@@ -168,6 +168,8 @@ static int is_cache(b_lean_obj_arg cache) {
 }
 static lean_object *cache_young_hit,*cache_old_hit;
 static unsigned keeps,binds,references;
+/* Hit bytes counted through `lean_hex_groebner_cache_hit`. */
+static uint64_t hit_bytes;
 
 uint8_t lean_hex_groebner_closed_contains(lean_obj_arg closed,lean_obj_arg m) {
     lean_dec(closed);
@@ -200,6 +202,10 @@ lean_object *lean_hex_groebner_cache_old(lean_obj_arg cache,uint64_t key,lean_ob
 }
 lean_object *lean_hex_groebner_cache_bind(lean_obj_arg cache,lean_obj_arg context) {
     assert(is_cache(cache));lean_dec(context);++binds;return cache;
+}
+lean_object *lean_hex_groebner_cache_hit(lean_obj_arg cache,lean_obj_arg bytes) {
+    assert(is_cache(cache) && lean_is_scalar(bytes) && lean_unbox(bytes)>0);
+    hit_bytes+=lean_unbox(bytes);return cache;
 }
 lean_object *lean_hex_groebner_cache_keep(lean_obj_arg cache,uint64_t key,lean_obj_arg base,lean_obj_arg product) {
     (void)key;assert(is_cache(cache));lean_dec(base);lean_dec(product);++keeps;return cache;
@@ -439,6 +445,7 @@ static void run(model_state *s,model_limits *l,uint64_t fuel,int cache_mode) {
     uint64_t initial_count=t->count;
     static model_table before;before=*t;
     unsigned keeps0=keeps;
+    hit_bytes=0;
 
     lean_object *out=lean_hex_groebner_close_attempt(context,limits,index,basis,lean_box(0),
         (uint8_t)l->seeded,lean_box(0),fuel_o,st,ws);
@@ -503,6 +510,16 @@ static void run(model_state *s,model_limits *l,uint64_t fuel,int cache_mode) {
     lean_object *c_cache=lean_ctor_get(c_out,0);
     assert(is_cache(c_cache));
     for(unsigned i=1;i<CL_LEADS;++i) assert(lean_ctor_get(c_cache,i)==lean_box(0));
+    /* Every cached row is one hit, counted with its base's payload. */
+    {
+        uint64_t expected=0;
+        for(uint64_t k=0;k<nrows;++k) if(rows[k].cached) {
+            lean_object *b=polys[rows[k].basis];
+            expected+=lean_sarray_size(lean_ctor_get(b,0))+lean_sarray_size(lean_ctor_get(b,1));
+        }
+        if(!cut) assert(hit_bytes==expected);
+        else assert(hit_bytes>=expected);
+    }
     if(!cut) assert(same_bytes(lean_ctor_get(c_cache,CL_LEADS),leads,leads_size));
     if(leads_shared) {assert(same_bytes(leads_o,leads_in,leads_in_size));lean_dec(leads_o);}
     for(uint64_t k=0;k<nrows;++k) {

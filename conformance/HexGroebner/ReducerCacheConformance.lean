@@ -179,7 +179,8 @@ private def driverChecks (seed : Nat) : Bool := Id.run do
 #guard driverChecks 0
 
 /-- With a budget of two products per generation, a third product ages the
-young generation into the old one. A young hit is free; an old hit returns the
+young generation into the old one when its hits returned at least a sixteenth
+of its payload, and otherwise drops both generations. A young hit is free; an old hit returns the
 stored product and also enters it in the young generation for its eight key
 bytes, or leaves the cache unchanged when those do not fit. A product dropped
 with the previous old generation is recomputed and recorded again. Every product
@@ -206,6 +207,11 @@ private def generationChecks (seed : Nat) : Bool := Id.run do
     let (a, cache) ← check {} cache m1 (· > 8)
     let (b, cache) ← check {} cache m2 (· > 8)
     let two := cache.size == 2 && cache.young == 2
+    let (unused, idle) ← check {} cache m3 (· > 8)
+    let cleared := idle.size == 1 && idle.young == 1
+    let (again, idle) ← check {} idle m1 (· > 8)
+    let recomputed := idle.size == 2 && idle.young == 2
+    let (b', cache) ← check {} cache m1 (· == 0)
     let (c, cache) ← check {} cache m3 (· > 8)
     let aged := cache.size == 3 && cache.young == 1
     let (d, cache) ← check {} cache m1 (· == 8)
@@ -219,7 +225,7 @@ private def generationChecks (seed : Nat) : Bool := Id.run do
     let dropped := cache.size == 3 && cache.young == 1
     let (h, cache) ← check {} cache m2 (· > 8)
     let (k, _) ← check {} cache m4 (· == 0)
-    return a && b && two && c && aged && d && moved && e && f && unchanged && g && dropped && h && k
+    return a && b && two && unused && cleared && again && recomputed && b' && c && aged && d && moved && e && f && unchanged && g && dropped && h && k
   match action.run { table := { arity := 1 } } with
   | (.ok value, _) => return value
   | _ => return false

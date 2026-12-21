@@ -173,16 +173,27 @@ private theorem Valid.keep {T : MonomialTable} {n : Nat} {cache : ReducerCache} 
   unfold ReducerCache.keep
   dsimp only
   split
-  · rintro k e (hk | hk)
-    · rw [Std.HashMap.getElem?_insert, Std.HashMap.getElem?_empty] at hk
-      split at hk
-      · rename_i hkk
-        simp only [beq_iff_eq] at hkk
-        subst hkk
-        cases hk
-        exact he
-      · cases hk
-    · exact h k e (.inl hk)
+  · split
+    · rintro k e (hk | hk)
+      · rw [Std.HashMap.getElem?_insert, Std.HashMap.getElem?_empty] at hk
+        split at hk
+        · rename_i hkk
+          simp only [beq_iff_eq] at hkk
+          subst hkk
+          cases hk
+          exact he
+        · cases hk
+      · simp at hk
+    · rintro k e (hk | hk)
+      · rw [Std.HashMap.getElem?_insert, Std.HashMap.getElem?_empty] at hk
+        split at hk
+        · rename_i hkk
+          simp only [beq_iff_eq] at hkk
+          subst hkk
+          cases hk
+          exact he
+        · cases hk
+      · exact h k e (.inl hk)
   · rintro k e (hk | hk)
     · rw [Std.HashMap.getElem?_insert] at hk
       split at hk
@@ -193,6 +204,10 @@ private theorem Valid.keep {T : MonomialTable} {n : Nat} {cache : ReducerCache} 
         exact he
       · exact h k e (.inl hk)
     · exact h k e (.inr hk)
+
+/-- Counting hit bytes keeps the invariant: both generations are unchanged. -/
+private theorem Valid.hit {T : MonomialTable} {n : Nat} {cache : ReducerCache} (h : Valid T n cache)
+    (bytes : Nat) : Valid T n (cache.hit bytes) := h
 
 private theorem Valid.bind {T : MonomialTable} {n : Nat} {cache : ReducerCache} (context : Context)
     (h : Valid T n cache) : Valid T n (cache.bind context) := by
@@ -370,7 +385,7 @@ theorem multiply_ok {context : Context} {limits : Limits} {cache cache' : Reduce
       have hprod := hb key entry (.inl he)
       rw [base entry hsame, hkey] at hprod
       rw [ht₂, hs₂]
-      exact ⟨h, Extends.refl _, rfl, hb, hprod⟩
+      exact ⟨h, Extends.refl _, rfl, hb.hit _, hprod⟩
     · exact miss s₂ ht₂ hs₂ hrun
   split at hrun
   · rename_i entry he
@@ -388,9 +403,11 @@ theorem multiply_ok {context : Context} {limits : Limits} {cache cache' : Reduce
       rw [base entry hsame, hkey] at hprod
       rw [run_bind] at hrun
       revert hrun
-      rcases hst : (cb.store limits key entry).run.run s₂ with ⟨_ | c, s₃⟩
+      rcases hst : ((cb.hit (p.support.size + p.coefficients.size)).store
+          limits key entry).run.run s₂ with ⟨_ | c, s₃⟩
       · intro hrun; cases hrun
-      obtain ⟨ht₃, hs₃, hc₃⟩ := store_ok (ht₂ ▸ hb) (ht₂ ▸ by rw [base entry hsame, hkey]; exact hprod) hst
+      obtain ⟨ht₃, hs₃, hc₃⟩ := store_ok (ht₂ ▸ hb.hit _)
+        (ht₂ ▸ by rw [base entry hsame, hkey]; exact hprod) hst
       intro hrun
       dsimp only at hrun
       rw [run_pure] at hrun
