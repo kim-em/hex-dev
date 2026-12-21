@@ -949,6 +949,27 @@ def purified (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
   if result.isSome then saved.restore (restoreInfo := true)
   return result
 
+/-- Run the pinned method `m` with what is left of the call's budget after `reserve`
+(`capped`), as dispatch runs each of its attempts, so that the heartbeats kept back for the
+elaborator's steps after the call are not spent by the method. Under `maxHeartbeats 0` the
+method runs without a limit. The elaborator's heartbeat exhaustion names the caller's limit
+rather than the lower one `capped` set; the kernel's, which reads the kept `maxHeartbeats`
+option, and a typeclass-synthesis timeout, which has its own option, propagate unchanged. -/
+def pinned (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
+    TacticM Unit := do
+  let limit := (← readThe Core.Context).maxHeartbeats
+  tryCatchRuntimeEx (capped (run m cfg stx hints)) fun e => do
+    if limit == 0 || !e.isMaxHeartbeat then throw e
+    -- Lean's timeout message ends the error; a split goal's branch header can precede it.
+    let text ← (← addMessageContext e.toMessageData).toString
+    let pre := "maximum number of heartbeats ("
+    let parts := text.splitOn pre
+    let some last := parts.getLast? | throw e
+    if parts.length < 2 || (last.splitOn "synthInstance.maxHeartbeats").length > 1 then throw e
+    let _ :: tail := last.splitOn ")" | throw e
+    throw <| .error e.getRef <| .tagged `runtime.maxHeartbeats
+      m!"{pre.intercalate parts.dropLast}{pre}{limit / 1000}){")".intercalate tail}"
+
 /-- The front-end: run the pinned method, or try the applicable allowed methods in order.
 
 A method's false verdict decides the goal under the hypotheses that method used, and the methods
@@ -958,7 +979,7 @@ every method decides the same sentence. -/
 def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : TacticM Unit := do
   if cfg.method != .auto then
     trace[rcf.dispatch] "{cfg.method.name}: pinned"
-    return ← run cfg.method cfg stx hints
+    return ← pinned cfg.method cfg stx hints
   -- The shape scan precedes every attempt. Under `maxHeartbeats 0` it runs without a limit, as
   -- a bound here could end dispatch before the final attempt. A fixed limit reached by unfolding
   -- here is reported as `rcf`'s own.
