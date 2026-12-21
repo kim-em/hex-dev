@@ -89,7 +89,8 @@ theorem BaseReconciliation.eq_ofOrdered {source target : BaseContext.PackedConte
     (Context.ofBase target).Value :=
   Context.baseValue target (inclusion.coefficients.value (Context.baseStored source a))
 
-private theorem BaseReconciliation.make?_ordered_proof
+/-- The actual factory retains an available ordered inclusion's coefficient map. -/
+theorem BaseReconciliation.make?_ordered
     {source target : BaseContext.PackedContext registry} (inclusion : BaseInclusion source target) :
     BaseReconciliation.make? source target = some (BaseReconciliation.ofOrdered inclusion) := by
   have produced := ordered_map source target inclusion.coefficients inclusion.produced
@@ -100,12 +101,6 @@ private theorem BaseReconciliation.make?_ordered_proof
   · have coefficients := Option.some.inj (found.symm.trans produced)
     cases coefficients
     rfl
-
-/-- The actual factory retains an available ordered inclusion's coefficient map. -/
-theorem BaseReconciliation.make?_ordered
-    {source target : BaseContext.PackedContext registry} (inclusion : BaseInclusion source target) :
-    BaseReconciliation.make? source target = some (BaseReconciliation.ofOrdered inclusion) :=
-  BaseReconciliation.make?_ordered_proof inclusion
 
 /-- Every accepted reconciliation agrees with an available original ordered
 inclusion, including wrappers returned by the actual native factory. -/
@@ -118,6 +113,8 @@ theorem BaseReconciliation.value_eq_ordered
     Option.some.inj (reconciled.produced.symm.trans accepted)
   simp only [BaseReconciliation.value, BaseInclusion.value, coefficients]
 
+-- A public theorem whose body is literally `rfl` is checked as `@[defeq]` in the exported
+-- context, where non-exposed definitions do not unfold; such proofs stay in private wrappers.
 private theorem BaseReconciliation.ordered_value_proof {source target : BaseContext.PackedContext registry}
     (inclusion : BaseInclusion source target) (a : (Context.ofBase source).Value) :
     (BaseReconciliation.ofOrdered inclusion).value a = inclusion.value a := rfl

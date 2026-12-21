@@ -142,20 +142,13 @@ def Conversion.includeRoot (parent : Context registry)
     Conversion parent :=
   ⟨extension.context, extension.embed, .inclusion parent descriptor extension built⟩
 
-private theorem Conversion.includeRoot_spec_proof (parent : Context registry)
-    (descriptor : SignDet.Descriptor parent.Value Signature parent.sign parent.signature)
-    (extension : Extension parent descriptor) (built : extension = parent.adjoin descriptor) :
-    (Conversion.includeRoot parent descriptor extension built).context = extension.context ∧
-      HEq (Conversion.includeRoot parent descriptor extension built).value extension.embed :=
-  ⟨rfl, HEq.rfl⟩
-
 /-- Root inclusion retains the cached child and its actual embedding closure. -/
 theorem Conversion.includeRoot_spec (parent : Context registry)
     (descriptor : SignDet.Descriptor parent.Value Signature parent.sign parent.signature)
     (extension : Extension parent descriptor) (built : extension = parent.adjoin descriptor) :
     (Conversion.includeRoot parent descriptor extension built).context = extension.context ∧
       HEq (Conversion.includeRoot parent descriptor extension built).value extension.embed :=
-  Conversion.includeRoot_spec_proof parent descriptor extension built
+  ⟨rfl, HEq.rfl⟩
 
 /-- Enlarge a completed base by one positive infinitesimal. Existing base
 values enter through the native constant-rational-function embedding. -/
@@ -175,6 +168,8 @@ theorem Conversion.infinitesimal_spec {K : Type} [Lean.Grind.Field K] [Decidable
           (Context.base context.infinitesimal).Value) :=
   ⟨rfl, HEq.rfl⟩
 
+-- A public theorem whose body is literally `rfl` is checked as `@[defeq]` in the exported
+-- context, where non-exposed definitions do not unfold; such proofs stay in private wrappers.
 private theorem Conversion.infinitesimal_value_proof
     {K : Type} [Lean.Grind.Field K] [DecidableEq K]
     {sign : K → Int} (context : BaseContext.Context registry K sign)
@@ -210,26 +205,16 @@ theorem Conversion.cast_spec {source other : Context registry}
   cases h
   exact ⟨rfl, HEq.rfl⟩
 
-private theorem Conversion.identity_spec_proof (source : Context registry) :
-    (Conversion.identity source).context = source ∧ HEq (Conversion.identity source).value (id : source.Value → source.Value) :=
-  ⟨rfl, HEq.rfl⟩
-
 /-- Identity retains the original context and its values. -/
 theorem Conversion.identity_spec (source : Context registry) :
     (Conversion.identity source).context = source ∧ HEq (Conversion.identity source).value (id : source.Value → source.Value) :=
-  Conversion.identity_spec_proof source
-
-private theorem Conversion.comp_spec_proof {source : Context registry} (first : Conversion source)
-    (next : Conversion first.context) :
-    (first.comp next).context = next.context ∧
-      HEq (first.comp next).value (fun x => next.value (first.value x)) := ⟨rfl, HEq.rfl⟩
+  ⟨rfl, HEq.rfl⟩
 
 /-- Composition uses exactly the two returned native value conversions. -/
 theorem Conversion.comp_spec {source : Context registry} (first : Conversion source)
     (next : Conversion first.context) :
     (first.comp next).context = next.context ∧
-      HEq (first.comp next).value (fun x => next.value (first.value x)) :=
-  Conversion.comp_spec_proof first next
+      HEq (first.comp next).value (fun x => next.value (first.value x)) := ⟨rfl, HEq.rfl⟩
 
 /-- Start conversion at a checked persistent root refinement. -/
 def Conversion.refine (parent : Context registry)
@@ -258,7 +243,8 @@ def Conversion.adjoinCached {source : Context registry} (conversion : Conversion
     exact .adjoin conversion.checked descriptor converted
       (SignDet.Descriptor.build_raw (SignDet.Descriptor.validate_eq_some.mp h))⟩
 
-private theorem Conversion.adjoinCached_spec_proof {source : Context registry}
+/-- Cached transport retains the actual child and its native packing closure. -/
+theorem Conversion.adjoinCached_spec {source : Context registry}
     (conversion : Conversion source)
     (descriptor : SignDet.Descriptor source.Value Signature source.sign source.signature)
     (converted : SignDet.Descriptor conversion.context.Value Signature
@@ -273,22 +259,6 @@ private theorem Conversion.adjoinCached_spec_proof {source : Context registry}
           (DensePoly.ofCoeffs ((source.polynomial descriptor x).toArray.map conversion.value))) := by
   cases built
   exact ⟨rfl, HEq.rfl⟩
-
-/-- Cached transport retains the actual child and its native packing closure. -/
-theorem Conversion.adjoinCached_spec {source : Context registry}
-    (conversion : Conversion source)
-    (descriptor : SignDet.Descriptor source.Value Signature source.sign source.signature)
-    (converted : SignDet.Descriptor conversion.context.Value Signature
-      conversion.context.sign conversion.context.signature)
-    (h : SignDet.Descriptor.validate conversion.context.sign conversion.context.signature
-      (source.mapDescriptor conversion.context conversion.value descriptor) = some converted)
-    (extension : Extension conversion.context converted)
-    (built : extension = conversion.context.adjoin converted) :
-    (conversion.adjoinCached descriptor converted h extension built).context = extension.context ∧
-      HEq (conversion.adjoinCached descriptor converted h extension built).value
-        (fun x => conversion.context.ofPoly converted
-          (DensePoly.ofCoeffs ((source.polynomial descriptor x).toArray.map conversion.value))) :=
-  conversion.adjoinCached_spec_proof descriptor converted h extension built
 
 /-- One native conversion step after descriptor validation. Both suffix
 traversals use this exact converted descriptor and packing closure. -/
@@ -323,18 +293,6 @@ theorem Conversion.adjoinChecked_context {source : Context registry}
       (conversion.context.adjoin converted).context :=
   conversion.adjoinChecked_context_proof descriptor converted h
 
-private theorem Conversion.adjoinChecked_value_proof {source : Context registry}
-    (conversion : Conversion source)
-    (descriptor : SignDet.Descriptor source.Value Signature source.sign source.signature)
-    (converted : SignDet.Descriptor conversion.context.Value Signature
-      conversion.context.sign conversion.context.signature)
-    (h : SignDet.Descriptor.validate conversion.context.sign conversion.context.signature
-      (source.mapDescriptor conversion.context conversion.value descriptor) = some converted) :
-    HEq (conversion.adjoinChecked descriptor converted h).value
-      (fun x => conversion.context.ofPoly converted
-        (DensePoly.ofCoeffs ((source.polynomial descriptor x).toArray.map conversion.value))) :=
-  HEq.rfl
-
 /-- The validated step repacks the actual converted polynomial. -/
 theorem Conversion.adjoinChecked_value {source : Context registry}
     (conversion : Conversion source)
@@ -346,7 +304,7 @@ theorem Conversion.adjoinChecked_value {source : Context registry}
     HEq (conversion.adjoinChecked descriptor converted h).value
       (fun x => conversion.context.ofPoly converted
         (DensePoly.ofCoeffs ((source.polynomial descriptor x).toArray.map conversion.value))) :=
-  conversion.adjoinChecked_value_proof descriptor converted h
+  HEq.rfl
 
 /-- Rebuild one more later root and convert all values at that level. Repeating
 this operation rebuilds any finite list of later levels without changing old contexts. -/
@@ -358,14 +316,6 @@ def Conversion.adjoin? {source : Context registry} (conversion : Conversion sour
   | none => none
   | some converted => some (conversion.adjoinChecked descriptor converted h)
 
-private theorem Conversion.refine_spec_proof (parent : Context registry)
-    {source : SignDet.Descriptor parent.Value Signature parent.sign parent.signature}
-    {head : DensePoly parent.Value} {lower upper : Endpoint parent.Value}
-    (encoding : SignDet.Reencoding source head lower upper) :
-    (Conversion.refine parent encoding).context = (parent.refine encoding).extension.context ∧
-      HEq (Conversion.refine parent encoding).value (parent.refine encoding).transport :=
-  ⟨rfl, HEq.rfl⟩
-
 /-- The conversion starts with exactly the checked native refinement. -/
 theorem Conversion.refine_spec (parent : Context registry)
     {source : SignDet.Descriptor parent.Value Signature parent.sign parent.signature}
@@ -373,9 +323,11 @@ theorem Conversion.refine_spec (parent : Context registry)
     (encoding : SignDet.Reencoding source head lower upper) :
     (Conversion.refine parent encoding).context = (parent.refine encoding).extension.context ∧
       HEq (Conversion.refine parent encoding).value (parent.refine encoding).transport :=
-  Conversion.refine_spec_proof parent encoding
+  ⟨rfl, HEq.rfl⟩
 
-private theorem Conversion.adjoin_spec_proof {source : Context registry}
+/-- A successful later extension binds the actual converted operands and
+captures the native packing operation used for every value. -/
+theorem Conversion.adjoin_spec {source : Context registry}
     (conversion : Conversion source)
     (descriptor : SignDet.Descriptor source.Value Signature source.sign source.signature)
     (result : Conversion (source.adjoin descriptor).context)
@@ -394,22 +346,8 @@ private theorem Conversion.adjoin_spec_proof {source : Context registry}
     exact ⟨converted, SignDet.Descriptor.build_raw (SignDet.Descriptor.validate_eq_some.mp hc),
       rfl, HEq.rfl⟩
 
-/-- A successful later extension binds the actual converted operands and
-captures the native packing operation used for every value. -/
-theorem Conversion.adjoin_spec {source : Context registry}
-    (conversion : Conversion source)
-    (descriptor : SignDet.Descriptor source.Value Signature source.sign source.signature)
-    (result : Conversion (source.adjoin descriptor).context)
-    (h : conversion.adjoin? descriptor = some result) :
-    ∃ converted : SignDet.Descriptor conversion.context.Value Signature
-        conversion.context.sign conversion.context.signature,
-      converted.raw = source.mapDescriptor conversion.context conversion.value descriptor ∧
-      result.context = (conversion.context.adjoin converted).context ∧
-      HEq result.value (fun x => conversion.context.ofPoly converted
-        (DensePoly.ofCoeffs ((source.polynomial descriptor x).toArray.map conversion.value))) :=
-  Conversion.adjoin_spec_proof conversion descriptor result h
-
-private theorem Conversion.adjoin_exists_proof {source : Context registry}
+/-- Successful descriptor revalidation produces a checked native conversion. -/
+theorem Conversion.adjoin_exists {source : Context registry}
     (conversion : Conversion source)
     (descriptor : SignDet.Descriptor source.Value Signature source.sign source.signature)
     (h : ∃ converted, SignDet.Descriptor.validate conversion.context.sign conversion.context.signature
@@ -421,15 +359,6 @@ private theorem Conversion.adjoin_exists_proof {source : Context registry}
   · rename_i hn
     cases hn.symm.trans h
   · exact ⟨_, rfl⟩
-
-/-- Successful descriptor revalidation produces a checked native conversion. -/
-theorem Conversion.adjoin_exists {source : Context registry}
-    (conversion : Conversion source)
-    (descriptor : SignDet.Descriptor source.Value Signature source.sign source.signature)
-    (h : ∃ converted, SignDet.Descriptor.validate conversion.context.sign conversion.context.signature
-      (source.mapDescriptor conversion.context conversion.value descriptor) = some converted) :
-    ∃ result, conversion.adjoin? descriptor = some result :=
-  Conversion.adjoin_exists_proof conversion descriptor h
 
 /-- A finite suffix of validated root extensions over an immutable predecessor. -/
 inductive Suffix : Context registry → Type 1 where

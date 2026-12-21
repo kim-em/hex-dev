@@ -242,6 +242,8 @@ theorem Shared.registerOrigin?_spec {base : BaseContext.PackedContext registry}
   simp only [Shared.registerOrigin?, Origin.base, baseProduced, bind, Option.bind]
   exact checked
 
+-- A public theorem whose body is literally `rfl` is checked as `@[defeq]` in the exported
+-- context, where non-exposed definitions do not unfold; such proofs stay in private wrappers.
 private theorem Shared.empty_input_proof (base : BaseContext.PackedContext registry) :
     (Shared.empty base).input = Conversion.identity (Context.ofBase base) := rfl
 
@@ -264,17 +266,14 @@ private theorem Shared.empty_candidates_proof (base : BaseContext.PackedContext 
 theorem Shared.empty_candidates (base : BaseContext.PackedContext registry) :
     (Shared.empty base).cache.candidates = [] := Shared.empty_candidates_proof base
 
-private theorem Shared.empty_maps_proof (base : BaseContext.PackedContext registry) :
-    HEq (Shared.empty base).maps
-      (Inclusions.nil (target := (Shared.empty base).input.context)) := HEq.rfl
-
 /-- The initial collection has no original owner maps. -/
 theorem Shared.empty_maps (base : BaseContext.PackedContext registry) :
     HEq (Shared.empty base).maps
-      (Inclusions.nil (target := (Shared.empty base).input.context)) :=
-  Shared.empty_maps_proof base
+      (Inclusions.nil (target := (Shared.empty base).input.context)) := HEq.rfl
 
-private theorem Shared.addOrigin?_spec_proof {base : BaseContext.PackedContext registry}
+/-- Actual registration combines the returned predecessor inclusion with
+all retained owners and the exact returned cache. -/
+theorem Shared.addOrigin?_spec {base : BaseContext.PackedContext registry}
     {owners : List (Context registry)} (shared : Shared base owners)
     {B : Type} [Lean.Grind.Field B] [DecidableEq B] {sign : B → Int}
     (original : BaseContext.Context registry B sign)
@@ -295,25 +294,6 @@ private theorem Shared.addOrigin?_spec_proof {base : BaseContext.PackedContext r
     rebuilt.base_eq.trans shared.base_eq, rebuilt.cache⟩, ?_, rfl, HEq.rfl, HEq.rfl⟩
   simp only [Shared.addOrigin?, baseProduced, bind, Option.bind, pure]
   rw (config := { transparency := .all }) [produced]
-
-/-- Actual registration combines the returned predecessor inclusion with
-all retained owners and the exact returned cache. -/
-theorem Shared.addOrigin?_spec {base : BaseContext.PackedContext registry}
-    {owners : List (Context registry)} (shared : Shared base owners)
-    {B : Type} [Lean.Grind.Field B] [DecidableEq B] {sign : B → Int}
-    (original : BaseContext.Context registry B sign)
-    (suffix : Suffix (Context.base original)) {source : Context registry}
-    (same : suffix.context = source)
-    (previous : Inclusion (Context.base original) (Context.ofBase base))
-    (baseProduced : Inclusion.base? (.pack original) base = some previous)
-    (rebuilt : CacheResult shared.input.context suffix.context)
-    (produced : shared.cache.rebuild?
-      (previous.comp (Inclusion.mk shared.input rfl)) suffix = some rebuilt) :
-    ∃ result, shared.addOrigin? (.pack original suffix same) = some result ∧
-      result.input = ((Inclusion.mk shared.input rfl).comp rebuilt.inclusion).native ∧
-      HEq result.maps ((shared.maps.extend rebuilt.inclusion).snoc (_root_.cast (congrArg (fun context => Inclusion context rebuilt.target) same) rebuilt.original)) ∧
-      HEq result.cache rebuilt.cache :=
-  shared.addOrigin?_spec_proof original suffix same previous baseProduced rebuilt produced
 
 /-- Register a validated context using its actual stored base and complete
 root suffix, without caller-supplied coefficient or semantic agreement. -/
