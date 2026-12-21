@@ -13,9 +13,10 @@ open Lean Hex.Groebner
 the timed region. `fresh`/`apply` time unchecked candidate production by
 deterministic F4 or by applying the trace; `checked`/`reuse` time
 `Checked.basisWith` and the checked `Trace.basisWith`. Learning time is
-reported separately. -/
+reported separately. An optional route (`f4`, the default, `signature` or
+`auto`) selects the route traces are learned on and `fresh` computes on. -/
 
-private def usage := "hexgroebner_reuse fresh|apply|checked|reuse learn.json input.json"
+private def usage := "hexgroebner_reuse fresh|apply|checked|reuse learn.json input.json [f4|signature|auto]"
 
 private def canonical (p : Nat) (raw : RawPolynomial) : Certificate.Polynomial :=
   raw.foldl (fun f term => if term.coefficient == 0 then f else
@@ -27,11 +28,15 @@ private def read (file : String) : IO (Context × Array RawPolynomial) := do
   | .error e => throw (IO.userError e)
 
 def main (args : List String) : IO UInt32 := do
-  let [arm,learnFile,file] := args | IO.println usage; return 2
+  let (arm,learnFile,file,route) ← match args with
+    | [arm,learnFile,file] => pure (arm,learnFile,file,Route.f4)
+    | [arm,learnFile,file,"f4"] => pure (arm,learnFile,file,Route.f4)
+    | [arm,learnFile,file,"signature"] => pure (arm,learnFile,file,Route.signature)
+    | [arm,learnFile,file,"auto"] => pure (arm,learnFile,file,Route.auto)
+    | _ => IO.println usage; return 2
   let (learnContext,learnRaw) ← read learnFile
   let (context,raw) ← read file
-  -- Plain F4 (`.f4`), the route traces are learned and applied on.
-  let limits : Limits := { work := 2^62, packedBytes := 2^40, matrixEntries := 2^40, route := .f4 }
+  let limits : Limits := { work := 2^62, packedBytes := 2^40, matrixEntries := 2^40, route }
   let limits := { limits with matrixRows := 2^40, monomials := 2^30, pairs := 2^40 }
   let certificate : Certificate.Budget := { work := 2^62, allocatedBytes := 2^40, allocatedTerms := 2^40 }
   let certificate := { certificate with steps := 2^40, nodes := 2^40, pairs := 2^40 }
@@ -65,5 +70,7 @@ def main (args : List String) : IO UInt32 := do
     ("basis",toJson size),("work",toJson work),("route",toJson route),
     ("learnNanos",toJson (learnStop-learnStart)),("learnWork",toJson learnStatistics.work),
     ("rounds",toJson rounds),("rows",toJson rows),("zeroRows",toJson zeros),
+    ("labelled",toJson trace.signature),("traceBytes",toJson trace.bytes),
+    ("arenaBytes",toJson trace.table.bytes),
     ("p",toJson context.field.modulus.toNat)]).compress
   return if kind == "failure" then 1 else 0

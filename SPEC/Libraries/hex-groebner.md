@@ -458,7 +458,13 @@ run may also supply plain F4 with pair hints that record their originating
 pairs. Hints change only plain F4 scheduling, never its fair pair coverage,
 and a plain trace is learned from the pivots of the actual plain run.
 Equality of final bases on the learning input does not validate the
-intermediate pivots of a replay.
+intermediate pivots of a replay. Replay follows the recorded schedule,
+including the handover decision: a handover test that reads coefficient-dependent
+measurements, such as multiply-add counts, is not retested, so a fresh run over
+the replay coefficients may hand over at another round. A trace whose run
+handed over may record only the plain run from the indexed generators and
+replay as a plain trace. Certification decides the replayed candidate in every
+case.
 
 Budgets and resumption follow the plain route. Each round is an atomic
 checkpoint holding the indexed generators, labelled basis, syzygy and pending

@@ -432,8 +432,11 @@ a rank miss is usually rejected before any traced F4 run. A rejection reports th
 F4 counters of any traced run it made, which the Las Vegas route charges against
 later attempts.
 
-`Trace.learnWith` runs deterministic F4 and also records a reusable trace:
-the supports of the normalized generators and of the autoreduced input basis,
+`Trace.learnWith` runs the deterministic route that `Limits.route` selects, as
+`computeCore` does, and also records a reusable trace. Since the default route
+is `.auto`, by default it learns a signature run on supported contexts (grevlex
+over a prime above 2); `route := .f4` learns a plain F4 trace. A plain trace
+records the supports of the normalized generators and of the autoreduced input basis,
 and for every pair batch its column map, the multiplied reducer and target rows
 and the supports and sugars of the new basis elements, together with the monomial arena,
 the pair scheduling and the final leading monomials. `Trace.applyWith` rebuilds
@@ -457,6 +460,29 @@ remaining allowance. A sealed `Trace.State` resumes every stage, keeps every
 F4 counter of an exhausted application charged and keeps the original
 scheduling. `HexGroebnerTheory.Trace.basisWith_sound` follows from the receipt
 alone.
+
+A signature run that completes its labelled phase records the supports and
+order of the reduced row echelon input generators, which fix the indexed
+generators, and for every labelled round that built a matrix its columns, its
+rows in signature order (packed source element, multiplier and mode), the
+selected signatures, the pivot rows and which of them became new elements, and
+the supports and sugars of the new elements. Applying it recomputes the reduced
+row echelon generators, checks their supports and sugars, rebuilds every
+recorded row within its columns, reduces the rows in the recorded order by the
+signature elimination and requires the recorded pivot pattern and new
+elements; a changed pivot is `Trace.Mismatch.pivots`. A validated labelled
+application builds the same rows as a fresh `.signature` run. Under `.auto` the
+handover tests also read multiply-add counts, which depend on the coefficients,
+so application follows the recorded schedule rather than retesting the policy:
+a run that handed over records only the plain F4 run from the autoreduced input
+basis, which is the input plain F4 restarts from, and applies as a plain trace
+whatever round a fresh run would hand over at. Certification decides in every
+case. Pair hints from signature runs to plain F4 are not recorded. Replay cost
+tracks the learned route: a labelled replay costs about what its learning run
+did, as a plain replay does, so it is faster than plain replay where the
+signature route pays off (noon, eco) and as slow as the signature route where it
+does not. `.auto` hands over on such inputs (cyclic) and learns a plain trace;
+forcing `.signature` there makes replay slow too.
 The [sampling measurements](../reports/bench-results/hexgroebner-sampling.md)
 retain the negative and inconclusive development campaigns. Sampling remains
 slower overall than deterministic F4 on that suite and is explicitly opt-in.
@@ -1263,7 +1289,7 @@ candidate or a hard representation cap. Complete basis, division and both
 membership checkers and soundness proofs are available; standalone pure
 predicates have no operational allowance. These remain open: an adapter for
 `GF2nPoly` (packed fields above 63 bits), prime fields beyond
-`ZMod64.Bounds` (`p ≥ 2^31`), traces learned from signature runs, settling
+`ZMod64.Bounds` (`p ≥ 2^31`), settling
 (part 2 of `computeWith_refines`) on the `.signature` and `.auto` routes, and
 family-balanced comparisons of the current implementation against every fully
 open-source comparator, not only default msolve.
