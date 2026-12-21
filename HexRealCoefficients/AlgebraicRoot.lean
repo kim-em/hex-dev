@@ -309,8 +309,9 @@ meta def identifyCoordinates (source base : Expr) (degree : Nat)
   throwThe Hex.RealFormula.Reify.Error
     (.providerFailure (.internal "proposed root has no literal selected-root witness") #[])
 
-/-- Preserve the legacy callback interface and validate its additional global
-certificate before using the shared finite source authenticator. -/
+/-- `identifyCoordinates` for a `prepareBase` callback that returns an
+`Environment`. Each `Environment` the callback returns is authenticated, which
+validates its global field certificate, before its coordinates are passed on. -/
 meta def identify (source base : Expr) (degree : Nat)
     (prepareBase : Expr → MetaM (Except Hex.RealFormula.Reify.Error Coefficients.Environment))
     (degreeLimit : Nat) (cache : Option (IO.Ref (ExprMap Identity)) := none) :

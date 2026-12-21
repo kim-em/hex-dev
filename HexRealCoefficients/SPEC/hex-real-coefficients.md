@@ -3,9 +3,12 @@
 Closed real coefficients for the real-arithmetic tactics. `HexRealCoefficients`
 extends the univariate `rcf` of [hex-rcf](../../HexRCF/SPEC/hex-rcf.md) to
 goals whose coefficients are real algebraic numbers (such as `Real.sqrt 2`) or
-registered closed constants (such as `Real.pi`). The library depends on `HexRCF`
-and on the Mathlib-free arithmetic of HexRealAlgebraic, HexSturm,
-HexNumberField, HexOrderedFn and HexRealClosure with their theory companions.
+registered closed constants (such as `Real.pi`). The library depends on `HexRCF`,
+on the Mathlib-free arithmetic of HexRealAlgebraic, HexSturm, HexNumberField,
+HexOrderedFn and HexRealClosure with their theory companions, and on
+HexBerlekampZassenhausTheory, which supplies the irreducibility proofs for the
+defining polynomials of the coefficient fields; the full list is declared in
+`libraries.yml`.
 
 Imports:
 
@@ -842,7 +845,8 @@ none of which depends on `HexRealCoefficients`. Isolation of the carrier roots
 over the fixed field from Sturm–Tarski query results (`FieldIsolate.fromQuery?`)
 and the assembly of the atom sign rows at those roots
 (`FieldRootSigns.Table.buildFrom`)
-belong to `HexRealCoefficients`. `fromQuery?` brackets the roots by `±2 ^ e`
+belong to `HexRealCoefficients`. A move of these two to a Mathlib-free library
+is planned (#11909). `fromQuery?` brackets the roots by `±2 ^ e`
 for `e < 32`, and otherwise by the Fujiwara bound `±2 ^ (e + 1)`, where
 `|aᵢ| < 2 ^ (e (n - i)) |aₙ|` for every lower coefficient as decided by the
 supplied sign (`e` is least when that sign is exact), shrunk by bisection on the

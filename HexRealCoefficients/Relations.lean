@@ -11,6 +11,15 @@ public meta import Lean.Meta.Sym.ExprPtr
 public import HexRealCoefficients.Registration
 public import Mathlib.Algebra.Order.Group.Defs
 
+/-! Exact coefficients of comparisons over the algebraic field `K` of the
+source. Each comparison `a ⋈ b` is collected as the polynomial `a - b` in the
+quantified variable and the registered (or other non-algebraic) atoms, whose
+coefficients are closed algebraic expressions. A coefficient whose exact value
+is rational is replaced by that value, with the equality proved by the exact
+algebraic frontend, so relations in `K` such as `√2 · √2 = 2` or
+`√2 · √3 = √6` are used even when they only appear after polynomial
+arithmetic. -/
+
 public section
 
 namespace Hex.RCF.RealCoefficients.Relations
@@ -26,15 +35,6 @@ theorem ne_eq (a b : ℝ) : (a ≠ b) = (a - b ≠ 0) := propext sub_ne_zero.sym
 end Hex.RCF.RealCoefficients.Relations
 
 public meta section
-
-/-! Exact coefficients of comparisons over the algebraic field `K` of the
-source. Each comparison `a ⋈ b` is collected as the polynomial `a - b` in the
-quantified variable and the registered (or other non-algebraic) atoms, whose
-coefficients are closed algebraic expressions. A coefficient whose exact value
-is rational is replaced by that value, with the equality proved by the exact
-algebraic frontend, so relations in `K` such as `√2 · √2 = 2` or
-`√2 · √3 = √6` are used even when they only appear after polynomial
-arithmetic. -/
 
 namespace Hex.RCF.RealCoefficients.Relations
 

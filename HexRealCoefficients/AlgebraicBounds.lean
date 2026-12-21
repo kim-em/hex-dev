@@ -8,6 +8,10 @@ module
 public meta import HexRealCoefficients.CommonTactic
 public import HexRealCoefficients.Registration
 
+/-! Finite algebraic enclosures for composition with supplied constant bounds.
+Approximation proposes endpoints; fixed-field literal replay proves containment.
+The resulting proof contains no approximation or root-production call. -/
+
 public section
 
 namespace Hex.RCF.RealCoefficients.AlgebraicBounds
@@ -24,10 +28,6 @@ theorem contains_mkRat (ln un : Int) (ld ud : Nat)
 end Hex.RCF.RealCoefficients.AlgebraicBounds
 
 public meta section
-
-/-! Finite algebraic enclosures for composition with supplied constant bounds.
-Approximation proposes endpoints; fixed-field literal replay proves containment.
-The resulting proof contains no approximation or root-production call. -/
 
 namespace Hex.RCF.RealCoefficients.AlgebraicBounds
 
