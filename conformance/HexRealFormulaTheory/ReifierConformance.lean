@@ -22,6 +22,8 @@ Covered operations:
   and `Config` budgets;
 - `Reify.valuation`, `Reify.valuationEq`, `Reify.scopeProjection` and `Reify.substitute`;
 - `Reify.instantiateBeta` and `Reify.abstractIds`;
+- the unfold node budget: `Reify.UnfoldM.tick` through `instantiateBeta` and `elimLets`,
+  declining by `unfoldNodesName`;
 - `Reify.contextHyps`, `Reify.dropAll` and `Reify.undecided?`;
 - `Reify.statedAs?`, `Reify.unfoldLets` and `Reify.elimLets`.
 
@@ -50,6 +52,8 @@ Covered properties:
 - `scopeProjection` maps each atom to its first scope position or to `none`, read by
   evaluating the projection, and substitutes zero for exactly the atoms outside the scope;
   the zero substitution of a scope agrees with `replaceFVars`;
+- the unfold budget charges exactly the nodes with a bound variable to replace, declines by
+  `unfoldNodesName` when the allowance runs out, and stops a doubling chain of definitions;
 - `instantiateBeta` instantiates in reverse, lowers the remaining loose variables and
   beta-reduces; `abstractIds` abstracts by id, shifted under binders, keeping other locals;
 - `contextHyps` splits the propositional hypotheses, in context order, into those that
@@ -524,7 +528,13 @@ run_meta do
 
 /-! `instantiateBeta values e` replaces the loose bound variables `0, …, n - 1` of `e` by
 `values` in reverse, as `instantiateRev` does, lowers the others by `n`, and beta-reduces an
-application whose function becomes a `fun`. -/
+application whose function becomes a `fun`. It runs in `UnfoldM` with a node allowance;
+these cases run it with the full `unfoldNodes`. -/
+
+/-- `instantiateBeta values e` with the full `unfoldNodes` allowance. -/
+private meta def beta (values : Array Expr) (e : Expr) : MetaM Expr :=
+  (Reify.instantiateBeta values e).run' Reify.unfoldNodes
+
 run_meta do
   let real := mkConst ``Real
   withLocalDeclD `a real fun a => withLocalDeclD `b real fun b => do
@@ -533,19 +543,65 @@ run_meta do
     let add := sum.appFn!.appFn!
     -- No values: unchanged, loose variables included.
     let open₀ := mkApp2 add (.bvar 1) (.bvar 0)
-    unless Reify.instantiateBeta #[] open₀ == open₀ do throwError "instantiateBeta: no values"
+    unless (← beta #[] open₀) == open₀ do throwError "instantiateBeta: no values"
     -- `#1 + #0` at `#[a, b]`: `#0` is the last value `b`, `#1` is `a`.
-    unless Reify.instantiateBeta #[a, b] open₀ == sum do throwError "instantiateBeta: reverse order"
+    unless (← beta #[a, b] open₀) == sum do throwError "instantiateBeta: reverse order"
     -- `#0 a` at `#[fun t => t + 1]` beta-reduces to `a + 1`.
     let succ ← withLocalDeclD `t real fun t => do mkLambdaFVars #[t] (← mkAdd t one)
-    unless Reify.instantiateBeta #[succ] (mkApp (.bvar 0) a) == (← mkAdd a one) do
+    unless (← beta #[succ] (mkApp (.bvar 0) a)) == (← mkAdd a one) do
       throwError "instantiateBeta: beta"
     -- Under a binder `#0` is the binder and `#1` the first value; `#2`, beyond the one
     -- value, is lowered to `#1`: `fun t => #1 + #2` at `#[a]` is `fun t => a + #1`.
     let under := Expr.lam `t real (mkApp2 add (.bvar 1) (.bvar 2)) .default
-    unless Reify.instantiateBeta #[a] under ==
+    unless (← beta #[a] under) ==
         .lam `t real (mkApp2 add a (.bvar 1)) .default do
       throwError "instantiateBeta: offset under a binder"
+
+/-! The unfold node budget. `UnfoldM.tick` charges one node, declining with
+`{unfoldNodesName} exceeded: limit {unfoldNodes}` when the allowance is spent, and
+`instantiateBeta` charges each node it visits that has a bound variable to replace. -/
+
+/-- The text of the error that `x` raises, or `none` if it succeeds. -/
+private meta def failure? (x : MetaM Unit) : MetaM (Option String) := do
+  try
+    x
+    pure none
+  catch ex => pure (some (← ex.toMessageData.toString))
+
+run_meta do
+  let real := mkConst ``Real
+  let declined := s!"{Reify.unfoldNodesName} exceeded: limit {Reify.unfoldNodes}"
+  withLocalDeclD `a real fun a => withLocalDeclD `b real fun b => do
+    let sum ← mkAdd a b
+    let open₀ := mkApp2 sum.appFn!.appFn! (.bvar 1) (.bvar 0)
+    -- `#1 + #0` at `#[a, b]` visits four nodes with a bound variable: the application, its
+    -- function `HAdd.hAdd … #1`, `#1` and `#0`; the head `HAdd.hAdd ℝ ℝ ℝ inst` has none. An
+    -- allowance of 4 suffices and is spent.
+    let (r, left) ← (Reify.instantiateBeta #[a, b] open₀).run 4
+    unless r == sum && left == 0 do throwError "four nodes were not charged as four"
+    -- An allowance of 3 runs out at the fourth node.
+    unless (← failure? (discard <| (Reify.instantiateBeta #[a, b] open₀).run 3)) ==
+        some declined do
+      throwError "an allowance one short did not decline"
+    -- With no values nothing is visited, so even an allowance of 0 suffices.
+    let (r, left) ← (Reify.instantiateBeta #[] open₀).run 0
+    unless r == open₀ && left == 0 do throwError "no values was charged"
+  -- `let f₀ := fun p => p ∧ True; let fᵢ₊₁ := fun p => fᵢ (fᵢ p); fₖ True` unfolds to `2ᵏ`
+  -- nested conjunctions. For `k = 1` that is `(True ∧ True) ∧ True`. For `k = 18`, building
+  -- `f₁₈`'s body instantiates the `2¹⁷` conjunctions of `f₁₇`'s body twice, each a node with
+  -- the bound `p`, more than `unfoldNodes = 2¹⁸` nodes in all, so `elimLets` declines.
+  let prop := mkSort .zero
+  let chain (k : Nat) : Expr := Id.run do
+    let ty := Expr.forallE `p prop prop .default
+    let mut e := mkApp (.bvar 0) (mkConst ``True)
+    for _ in [0:k] do
+      e := .letE `f ty (.lam `p prop (mkApp (.bvar 1) (mkApp (.bvar 1) (.bvar 0))) .default) e false
+    return .letE `f ty (.lam `p prop (mkAnd (.bvar 0) (mkConst ``True)) .default) e false
+  let tt := mkConst ``True
+  unless (← Reify.elimLets (chain 1)) == mkAnd (mkAnd tt tt) tt do
+    throwError "the doubling chain of depth one misread"
+  unless (← failure? (discard <| Reify.elimLets (chain 18))) == some declined do
+    throwError "the doubling chain of depth 18 did not decline by the unfold budget"
 
 /-! `abstractIds ids n e` replaces each local definition `xs[i]` with `ids[xs[i]] = i` by the
 loose bound variable `n - 1 - i`, as `e.abstract xs` does, shifted under binders; other local
@@ -913,8 +969,7 @@ run_meta do
   unless (← Reify.statedAs? proof (mkConst ``False)).isNone do throwError "False accepted"
 
 /-! `elimLets` and `unfoldLets`: each `let` is replaced by its value and an unfolded `fun`
-is beta-reduced at its applications. `elimLets` is pure and reads only the term's own
-`let`s; `unfoldLets` also unfolds the local definitions of the context, each value read over
+is beta-reduced at its applications. `elimLets` reads only the term's own `let`s; `unfoldLets` also unfolds the local definitions of the context, each value read over
 the definitions before it. -/
 
 run_meta do
@@ -927,36 +982,36 @@ run_meta do
     let succ ← withLocalDeclD `t real fun t => do mkLambdaFVars #[t] (← mkAdd t one)
     -- `let y := x + 1; y * y` becomes `(x + 1) * (x + 1)`.
     let own ← withLetDecl `y real x1 fun y => do mkLetFVars #[y] (← mkMul y y)
-    unless Reify.elimLets own == (← mkMul x1 x1) do throwError "elimLets: own let"
+    unless (← Reify.elimLets own) == (← mkMul x1 x1) do throwError "elimLets: own let"
     -- `x < 2` has no `let` and is unchanged.
     let plain ← mkLT x two
-    unless Reify.elimLets plain == plain do throwError "elimLets: no let"
+    unless (← Reify.elimLets plain) == plain do throwError "elimLets: no let"
     -- `let a := 1; let a := a + 1; a * a`: the inner `a` is `1 + 1`, so `(1 + 1) * (1 + 1)`.
     let shadow ← withLetDecl `a real one fun a => do
       mkLetFVars #[a] (← withLetDecl `a real (← mkAdd a one) fun a' => do
         mkLetFVars #[a'] (← mkMul a' a'))
     let oneOne ← mkAdd one one
-    unless Reify.elimLets shadow == (← mkMul oneOne oneOne) do throwError "elimLets: shadowed"
+    unless (← Reify.elimLets shadow) == (← mkMul oneOne oneOne) do throwError "elimLets: shadowed"
     -- `let a := (let b := 2; b + b); a * a` becomes `(2 + 2) * (2 + 2)`.
     let inner ← withLetDecl `b real two fun b => do mkLetFVars #[b] (← mkAdd b b)
     let outer ← withLetDecl `a real inner fun a => do mkLetFVars #[a] (← mkMul a a)
     let twoTwo ← mkAdd two two
-    unless Reify.elimLets outer == (← mkMul twoTwo twoTwo) do throwError "elimLets: nested value"
+    unless (← Reify.elimLets outer) == (← mkMul twoTwo twoTwo) do throwError "elimLets: nested value"
     -- `let f := fun t => t + 1; f x` beta-reduces to `x + 1`.
     let applied ← withLetDecl `f (← mkArrow real real) succ fun f => do mkLetFVars #[f] (mkApp f x)
-    unless Reify.elimLets applied == x1 do throwError "elimLets: let-bound function"
+    unless (← Reify.elimLets applied) == x1 do throwError "elimLets: let-bound function"
     -- `∀ t, let u := t + 1; 0 < u` becomes `∀ t, 0 < t + 1`, the value read under the binder.
     let under ← withLocalDeclD `t real fun t => do
       mkForallFVars #[t] (← withLetDecl `u real (← mkAdd t one) fun u => do
         mkLetFVars #[u] (← mkLT zero u))
     let expected ← withLocalDeclD `t real fun t => do mkForallFVars #[t] (← mkLT zero (← mkAdd t one))
-    unless Reify.elimLets under == expected do throwError "elimLets: let under a binder"
+    unless (← Reify.elimLets under) == expected do throwError "elimLets: let under a binder"
     withLetDecl `y real x1 fun y => do
     withLetDecl `z real (← mkMul y y) fun z => do
       -- Local definitions `y := x + 1` and `z := y * y`: `elimLets` leaves `z < 2`, while
       -- `unfoldLets` reads `z` over `y` and gives `(x + 1) * (x + 1) < 2`.
       let e ← mkLT z two
-      unless Reify.elimLets e == e do throwError "elimLets read the local context"
+      unless (← Reify.elimLets e) == e do throwError "elimLets read the local context"
       unless (← Reify.unfoldLets e) == (← mkLT (← mkMul x1 x1) two) do
         throwError "unfoldLets: chained local definitions"
       unless (← Reify.unfoldLets plain) == plain do throwError "unfoldLets: no let"
