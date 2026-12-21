@@ -154,6 +154,10 @@ used without the whole monorepo. `hex-dev` is the single source of
 truth: all development happens here, and a workflow regenerates each
 published repo from this tree. A published repo is a mirror — never
 hand-edit one; change it here and let the sync publish.
+[MonorepoPackages.md](MonorepoPackages.md) proposes making each published
+library a Lake package inside this repository, so that a downstream package
+that requires a published library (TauCeti, for one) resolves it to the copy
+here.
 
 ### The published set
 
