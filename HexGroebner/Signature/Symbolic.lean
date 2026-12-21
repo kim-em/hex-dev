@@ -8,6 +8,7 @@ module
 
 public import HexGroebner.Signature.Pairs
 public import HexGroebner.NativeRewrite
+import all HexGroebner.Runtime
 
 public section
 
@@ -134,6 +135,32 @@ signature. -/
     | .representation .exponent | .representation .degree => pure none
     | e => throw e
 
+/-- `combine limits .quotient monomial lead`, then `product? limits q schreyer`, in
+one pass over the workspace, so neither step boxes its result. -/
+@[inline] private def candidate (limits : Limits) (monomial lead schreyer : Nat) :
+    Computation (Nat × Option Nat) :=
+  ExceptT.mk fun state =>
+    let statistics := state.statistics
+    let bytes := limits.packedBytes - statistics.allocatedBytes
+    let first := ({ state.table with work := statistics.work } : MonomialTable).combineOwned .quotient
+      monomial lead limits.monomials bytes limits.work limits.nativeMonomials
+    match first.result with
+    | .error failure =>
+      (.error (tableError failure.error),
+        { state with table := first.table, statistics := { statistics with work := failure.work } })
+    | .ok q =>
+      let second := first.table.combineOwned .product q schreyer limits.monomials bytes limits.work
+        limits.nativeMonomials
+      match second.result with
+      | .ok sc =>
+        (.ok (q, some sc),
+          { state with table := second.table, statistics := { statistics with work := second.table.work } })
+      | .error failure =>
+        let next := { state with table := second.table, statistics := { statistics with work := failure.work } }
+        match tableError failure.error with
+        | .representation .exponent | .representation .degree => (.ok (q, none), next)
+        | e => (.error e, next)
+
 @[inline] private def multiple (context : Context) (limits : Limits) (state : State) (cache : ReducerCache)
     (source multiplier : Nat) : Computation (Polynomial × ReducerCache) :=
   cache.multiply context limits state.basis[source]!.polynomial multiplier
@@ -210,8 +237,7 @@ def prepare (context : Context) (limits : Limits) (state : State) (cache : Reduc
       let some d := reducers.entry found j | continue
       let lead := state.leadingAt d
       -- The reducer's signature `monomial / lead · sig(d)`, interned natively.
-      let q ← combine limits .quotient monomial lead
-      let sc? ← product? limits q (state.labels.schreyerAt d)
+      let (q, sc?) ← candidate limits monomial lead (state.labels.schreyerAt d)
       spend limits (2 * (context.variables + 1))
       let table := (← get).table
       let order := match sc? with

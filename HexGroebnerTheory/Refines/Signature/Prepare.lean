@@ -584,7 +584,8 @@ theorem prepare_spec {r : ℕ} {f : Fin r → Poly context} {lab : ℕ → Label
       rw [hfd] at hdl
       obtain ⟨hd, -, -⟩ := hdl
       simp only [bind_ok, get_ok] at hbody
-      obtain ⟨q, w1, hq, sc?, w2, hprod, _, w3, hsp, _, _, ⟨rfl, rfl⟩, hbody⟩ := hbody
+      obtain ⟨⟨q, sc?⟩, w2, hcand, _, w3, hsp, _, _, ⟨rfl, rfl⟩, hbody⟩ := hbody
+      obtain ⟨w1, hq, hprod⟩ := candidate_run hcand
       obtain ⟨hv1, hx1, hs1, -, -, hq1, -, -⟩ := combine_ok hI.table hq
       obtain ⟨hv2, hx2, hs2, hsc2⟩ := product?_spec hv1 hprod
       have hw3 := (Queue.spend_workOnly hsp).1

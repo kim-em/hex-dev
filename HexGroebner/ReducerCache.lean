@@ -114,6 +114,7 @@ private def store (cache : ReducerCache) (limits : Limits) (key : UInt64) (entry
 
 private def sameBytes (left right : @& ByteArray) : Bool := Id.run do
   if left.size != right.size then return false
+  if left.size ≤ 4096 then return Native.Bytes.equal left right 0 left.size
   let mut start := 0
   for _ in [:(left.size+4095)/4096] do
     let count := min 4096 (left.size-start)
@@ -133,7 +134,7 @@ charged immutable buffers. Lookup and comparison work consumes the parent
 allowance. When key storage would not
 fit, the computed product is returned without caching. Object headers and map
 capacity follow the same exclusion as the other computation metadata. -/
-def multiply (context : Context) (limits : Limits) (cache : ReducerCache)
+@[inline] def multiply (context : Context) (limits : Limits) (cache : ReducerCache)
     (base : Polynomial) (multiplier : Nat) : Computation (Polynomial × ReducerCache) := do
   let cache := cache.bind context
   if (← get).table.degree multiplier == 0 then return (base, cache)
