@@ -108,8 +108,9 @@ oracle. Every `main` push, skipped or not, checks out the Redlog setup script an
 restores its cache. On a miss it runs the setup and saves the install. Merges
 usually arrive as skipped pushes, so a save gated on the guard would never run.
 The cache key is the hash of the setup script, which holds every pin, plus
-the runner environment. After a pin change, runs build cold until a `main`
-push saves the new key, and every later run hits the cache.
+the runner OS, architecture and environment (hosted or burst). After a pin
+change, runs in a runner environment build cold until a `main` push there saves
+the new key. Every later run in that environment then hits the cache.
 
 Races, all benign:
 

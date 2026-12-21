@@ -449,7 +449,7 @@ subsection. Default oracle assignments:
   `HEX_REQUIRE_ORACLES=1`. Redlog in CSL REDUCE, mode `required`: CI builds it
   from pinned, checksummed sources with
   `scripts/oracle/setup_virtual_subst_redlog.sh` and caches the install (about
-  90 MB) under the script's hash. It checks the `ci` fixture and the `local`
+  90 MB) under the script's hash, the runner OS, architecture and environment. It checks the `ci` fixture and the `local`
   fixture of the eliminations pinned Z3 does not decide, in about a minute. The
   AFP `Virtual_Substitution` export to SML, mode `if_available` in `ci` and
   `required` under `--profile local`. It skips in CI even under
