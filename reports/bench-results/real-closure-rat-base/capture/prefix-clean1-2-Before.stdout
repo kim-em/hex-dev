@@ -1,0 +1,9 @@
+Hex.RealClosure.TowerMeasurements.clean1    [fixed] repeats=1
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=a94f6c1-dirty, 2026-12-21T00:25:35Z, host=dev-desktop
+  repeat 0  332.143 ms  (×2^1, total 664.287 ms)
+  median: 332.143 ms    min: 332.143 ms    max: 332.143 ms
+  hash: all repeats agree
+  observed hash: 0x512172fdf52148c0
+  expected hash: matches
+  peak RSS: 75_528 kB (across 1 ok repeat(s))
+exported to /var/tmp/w22i-rat/capture/prefix-clean1-2-Before.json

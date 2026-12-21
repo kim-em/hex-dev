@@ -6,6 +6,7 @@ Authors: Kim Morrison
 
 import HexRealClosure.Algebraic
 import HexRealClosure.BaseJson
+import HexRealClosure.RatBase
 import HexSignDet.Codec
 import HexOrderedFn.Infinitesimal
 import Lean.Data.Json
@@ -301,14 +302,14 @@ over the irreducible quadratic heads of T1 and T2 the inversion is direct. -/
 
 private def baseRegistry : BaseContext.Registry := fun _ => none
 private abbrev baseQ := BaseContext.rational baseRegistry
-private abbrev baseEps := baseQ.infinitesimal
+private abbrev baseEps := baseQ.infinitesimalRat
 private abbrev EpsCarrier := BaseContext.Element baseEps
 
 /-- `ℚ(ε)` with one positive infinitesimal, canonical stored rational functions.
 Its generator `alpha` is `ε` itself. -/
 def infinitesimal (trace : Bool) : Level :=
   let codec₀ := BaseContext.Element.codec baseEps
-  let e : EpsCarrier := BaseContext.Element.infinitesimal baseQ
+  let e : EpsCarrier := BaseContext.Element.infinitesimalRat baseQ
   { Carrier := EpsCarrier
     zero := inferInstance
     equality := inferInstance

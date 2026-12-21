@@ -8,6 +8,7 @@ import HexRealClosure.AlgebraicCodec
 import HexRealClosure.AlgebraicContext
 import HexRealClosure.CompleteRoots
 import HexRealClosure.BaseJson
+import HexRealClosure.RatBase
 import LeanBench
 import Lean.Data.Json
 
@@ -48,7 +49,7 @@ open SignDet
 
 private def registry : BaseContext.Registry := fun _ => none
 private abbrev q := BaseContext.rational registry
-private abbrev base := q.infinitesimal
+private abbrev base := q.infinitesimalRat
 private abbrev E₀ := BaseContext.Element base
 
 private def text (j : Codec.Json) : String :=
@@ -118,7 +119,7 @@ structure Observation where
   definitionReduces : Bool
   deriving Lean.ToJson
 
-private def eps : E₀ := BaseContext.Element.infinitesimal q
+private def eps : E₀ := BaseContext.Element.infinitesimalRat q
 
 private def poly {E : Type} [Zero E] [DecidableEq E] (cs : Array E) : DensePoly E :=
   DensePoly.ofCoeffs cs

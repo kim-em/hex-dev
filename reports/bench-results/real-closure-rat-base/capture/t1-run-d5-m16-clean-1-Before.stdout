@@ -1,0 +1,1 @@
+{"certified":false,"certify_ns":15290,"depth":5,"eager":false,"family":"t1","normal_bytes":3441,"normal_hash":13720442844586790224,"normal_sign_ns":51333567728,"prepare_ns":3895774,"profile":[18,2,2,2,2,93],"raw_bytes":26128,"raw_hash":17006174007837110167,"reductions":[false,false,false,false,false],"run_ns":90572724691,"sign":-1,"steps":16,"workload":"run"}

@@ -577,7 +577,7 @@ There is no global fuel search, `partial` or classical runtime choice.
 
 | Operation | Result |
 | --- | --- |
-| `RealContext.constant`, `Context.infinitesimal` | Staged extension, with predecessor embedding: `RealContext.constant` adds the caller's registered real constant (an existing registry entry) over a predecessor that carries coefficient approximations, taking the search-progress proofs as typed premises; the companion `RealContext.register` derives those proofs from `Real.Valid`. `Context.infinitesimal` adds an infinitesimal. |
+| `RealContext.constant`, `Context.infinitesimal` | Staged extension, with predecessor embedding: `RealContext.constant` adds the caller's registered real constant (an existing registry entry) over a predecessor that carries coefficient approximations, taking the search-progress proofs as typed premises; the companion `RealContext.register` derives those proofs from `Real.Valid`. `Context.infinitesimal` adds an infinitesimal; over `ℚ`, `Context.infinitesimalRat` returns the same context at the `RationalFn.instFieldRat` instance, whose compiled field operations use the modular `ℤ[x]` gcd. |
 | `Context.adjoin ctx d` | Algebraic context and generator from finite selected-root descriptor data; semantic validity preservation is a companion theorem. |
 | `Element ctx` | Executable representatives with canonical zero, structural equality, ordinary total operations and semantic sign/equality tests. The companion constructs the semantic quotient `Value ctx`. |
 | `Element.add`, `neg`, `mul`, `inv`, `sign`, `compare`, `equal` | Ordinary total operations in the fixed context; `inv 0=0`. |

@@ -1,0 +1,9 @@
+Hex.RealClosure.TowerMeasurements.eager1    [fixed] repeats=1
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=a94f6c1-dirty, 2026-12-21T00:26:15Z, host=dev-desktop
+  repeat 0  169.057 ms  (×2^2, total 676.228 ms)
+  median: 169.057 ms    min: 169.057 ms    max: 169.057 ms
+  hash: all repeats agree
+  observed hash: 0x512172fdf52148c0
+  expected hash: matches
+  peak RSS: 75_480 kB (across 1 ok repeat(s))
+exported to /var/tmp/w22i-rat/capture/prefix-eager1-3-After.json

@@ -1,0 +1,6 @@
+signPoly frames, signPoly frames above the signQuery (None: no signQuery), samples
+0 None 1
+1 1 39
+1 None 1
+2 2 85
+2 None 3
