@@ -80,8 +80,10 @@ inductive Binders where
   | imp (p q : Binders)
   /-- A biconditional above a binder, whose operands occur under both polarities. -/
   | iff (p q : Binders)
-  /-- A conjunction or disjunction above a binder, whose operands keep the polarity. -/
-  | both (p q : Binders)
+  /-- A conjunction above a binder, whose operands keep the polarity. -/
+  | and (p q : Binders)
+  /-- A disjunction above a binder, whose operands keep the polarity. -/
+  | or (p q : Binders)
 
 /-- The binder skeleton, in one walk of the tree. -/
 def Tree.binders : Tree → Binders
@@ -94,7 +96,8 @@ def Tree.binders : Tree → Binders
     | .none, .none, _ => .none
     | a, b, .imp => .imp a b
     | a, b, .iff => .iff a b
-    | a, b, _ => .both a b
+    | a, b, .and => .and a b
+    | a, b, .or => .or a b
 
 /-- Source binder identifiers in normalized prefix order; repetitions are
 distinct output binders created by biconditional expansion. A biconditional
@@ -111,7 +114,7 @@ where
   | .quant q id p, acc => go neg p (acc.push (id, if neg then q.dual else q))
   | .imp p q, acc => go neg q (go (!neg) p acc)
   | .iff p q, acc => go neg p (go (!neg) q (go neg q (go (!neg) p acc)))
-  | .both p q, acc => go neg q (go neg p acc)
+  | .and p q, acc | .or p q, acc => go neg q (go neg p acc)
 
 /-- Run `k` on fresh real local constants named `names`. A decline whose source mentions one
 of them names it by its name instead, since it is reported outside the binders. -/
