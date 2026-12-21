@@ -21,8 +21,9 @@ instances for downstream gcd operations, injectivity for extension fields
 and polynomial domains,
 and preservation of executable ring operations.
 **Covered edge cases:** composite and oversized characteristic, missing domain
-and characteristic evidence, incompatible ring operations, characteristic
-zero, and unknown characteristic.
+and characteristic evidence, domain evidence that a local instance supplies
+after a decline in the same session, incompatible ring operations,
+characteristic zero, and unknown characteristic.
 -/
 
 namespace Hex.ReflectResidueConformance
@@ -106,6 +107,20 @@ run_meta do
     checkAux entry.conversion.provider.coeffType entry.conversion.provider.auxInstances.toList
     kernelCheck #[x] entry.result.proof
     logInfo "ZMod 5: auxiliary instances supply lawful gcd and Mathlib ring"
+
+/-- info: a local instance that is not a free variable is part of the selection key -/
+#guard_msgs in
+run_meta do
+  let ty := mkApp (mkConst ``ZMod) (mkNatLit 5)
+  withLocalDeclD `x ty fun x => do
+    -- `LocalInstance.fvar` may hold any expression, not only a free variable.
+    let entry : LocalInstance := { className := ``Inhabited, fvar := mkConst ``instInhabitedNat }
+    let outcome ← withTheReader Meta.Context
+      (fun ctx => { ctx with localInstances := ctx.localInstances.push entry }) (reflectRing x)
+    match outcome with
+    | .success _ _ => pure ()
+    | o => throwError "no selection: {o.toMessageData (fun _ => "entry")}"
+  logInfo "a local instance that is not a free variable is part of the selection key"
 
 private def declineProbe (p : Nat) (reason : String) : MetaM Unit := do
   let ty := mkApp (mkConst ``ZMod) (mkNatLit p)
@@ -378,5 +393,31 @@ run_meta do
     withLocalDecl `char .instImplicit charTy fun _ => do
       probe r
   logInfo "prime-characteristic rings without domain evidence decline with a reason"
+
+/-- info: a cached domain decline does not outlive a local domain instance -/
+#guard_msgs in
+run_meta do
+  withLocalDeclD `R (mkSort (.succ .zero)) fun r => do
+  withLocalDecl `ring .instImplicit (mkApp (mkConst ``CommRing [.zero]) r) fun _ => do
+    let charTy ← mkAppOptM ``CharP #[r, none, mkNatLit 3]
+    withLocalDecl `char .instImplicit charTy fun _ => do
+    withLocalDeclD `x r fun x => do
+      let domainTy ← mkAppOptM ``IsDomain #[r, none]
+      -- One session: the decline is cached before the domain instance is in scope.
+      let (before, after) ← Hex.Reflect.run do
+        let before ← ringBatch #[x]
+        let after ← withLocalDecl `domain .instImplicit domainTy fun _ => do
+          match ← ringBatch #[x] with
+          | .success b _ => return b.entries.map (·.conversion.provider.id)
+          | o => throwError "no selection with the domain instance: {o.toMessageData (fun _ => "batch")}"
+        return (before, after)
+      let .declined (.providerCondition id message) _ := before
+        | throwError "expected missing domain evidence first"
+      unless id == HexReflectTheory.residueCoefficientsId &&
+          message == "residue coefficients require Mathlib IsDomain evidence" do
+        throwError "wrong decline: {message}"
+      unless after == #[HexReflectTheory.residueCoefficientsId] do
+        throwError "wrong provider after the domain instance"
+  logInfo "a cached domain decline does not outlive a local domain instance"
 
 end Hex.ReflectResidueDeclineConformance

@@ -542,14 +542,16 @@ registration's evidence is validated; a malformed registration is a failure
 reported immediately, one valid success wins, and two valid successes are an
 ambiguity decline. A level with no success but a decline stops with that
 decline; a level with only `notApplicable` outcomes falls through to the
-next. Exhausting every registration is a missing-capability decline. -/
+next. Exhausting every registration is a missing-capability decline. A cached
+outcome is reused only under the same local instances. -/
 def selectProvider (cap : Capability) (ring : Arith.CommRing) :
     m (ProviderOutcome Evidence) := do
   let key : ProviderKey := {
     capability := cap
     carrier := ring.type
     structureId := ring.id
-    instances := #[ring.commRingInst] }
+    instances := #[ring.commRingInst]
+    localInstances := (← (getLocalInstances : MetaM _)).map fun i => (i.className, i.fvar) }
   if let some (_, o) := (← getThe State).providers.find? (·.1.agrees key) then
     -- A cache hit runs no recognizer, so it reports no usage.
     return match o with

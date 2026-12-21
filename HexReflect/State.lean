@@ -287,11 +287,16 @@ structure ProviderKey where
   structureId : Nat
   /-- The exact structure instances of the classification. -/
   instances : Array Expr
+  /-- The local instances in scope at selection, in order, as class name and
+  instance expression: a recognizer may synthesize evidence, such as a Mathlib
+  `IsDomain` instance, that one of them supplies. -/
+  localInstances : Array (Name × Expr) := #[]
 
 /-- Semantic fields are compared first, then canonical expression identity. -/
 def ProviderKey.agrees (a b : ProviderKey) : Bool :=
   a.capability == b.capability && a.structureId == b.structureId &&
-    a.instances.size == b.instances.size && isSameExpr a.carrier b.carrier &&
+    a.instances.size == b.instances.size && a.localInstances == b.localInstances &&
+    isSameExpr a.carrier b.carrier &&
     (a.instances.zip b.instances).all fun (x, y) => isSameExpr x y
 
 /-- Positions of cache entries, bucketed by canonical source identity, so a
