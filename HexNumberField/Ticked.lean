@@ -69,16 +69,17 @@ squarefree reduction and before each root's conversion, and each root's exactifi
         if hpos : 0 < q.leadingCoeff then
           if hdeg : 0 < q.natDegree then do
             tick
-            if hsimple : HasOnlySimpleRoots q then do
-              let r ← algebraicRootsCoreM? tick q hprim hpos hdeg hsimple
-              pure ⟨r.1, by
-                rw [algebraicRoots?, ite_eq_right h0]
-                subst hq
-                simp only [hprim, hpos, hdeg, hsimple, dite_true]
-                exact r.2⟩
-            else pure ⟨none, by
-              rw [algebraicRoots?, ite_eq_right h0]; subst hq
-              simp only [hprim, hpos, hdeg, hsimple, dite_true, dite_false]⟩
+            -- The square-free core is square-free (`squareFreeRat_squareFreeCore`), so the
+            -- rational gcd behind `HasOnlySimpleRoots q` is not recomputed.
+            have hsimple : HasOnlySimpleRoots q := by
+              subst hq
+              exact ZPoly.squareFreeRat_squareFreeCore p fun hp => h0 (by subst hp; rfl)
+            let r ← algebraicRootsCoreM? tick q hprim hpos hdeg hsimple
+            pure ⟨r.1, by
+              rw [algebraicRoots?, ite_eq_right h0]
+              subst hq
+              simp only [hprim, hpos, hdeg, hsimple, dite_true]
+              exact r.2⟩
           else pure ⟨none, by
             rw [algebraicRoots?, ite_eq_right h0]; subst hq
             simp only [hprim, hpos, hdeg, dite_true, dite_false]⟩
