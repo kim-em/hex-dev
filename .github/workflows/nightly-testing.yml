@@ -1,0 +1,103 @@
+name: Nightly testing
+
+# The nightly-testing lane (SPEC/CI.md § Nightly-testing lane): build and test
+# the algorithmic release tier against the latest Lean nightly, weeks before
+# the release candidate, so that by rc day the tier's toolchain bump is close
+# to a no-op. It builds only Mathlib-free code with `lake -f` and a Lake
+# configuration without requirements, so it never resolves Mathlib, TauCeti,
+# Verso or the test dependencies and needs no Mathlib cache.
+#
+# A separate workflow (SPEC/CI.md § Job-count budget) because it builds a
+# different branch on a different toolchain from ci.yml: one ubuntu job, once a
+# day, saving no caches.
+on:
+  # Daily: merge main into `nightly-testing`, move its lean-toolchain to the
+  # newest lean4 nightly, push, then build.
+  schedule:
+    - cron: "17 11 * * *"
+  workflow_dispatch:
+  # A fix pushed to `nightly-testing` is built on that branch as is. Pushes the
+  # scheduled run makes with GITHUB_TOKEN start no run of their own.
+  push:
+    branches: [nightly-testing]
+  # A change to the lane itself is built on the pull request's own toolchain,
+  # without advancing the branch.
+  pull_request:
+    paths:
+      - .github/workflows/nightly-testing.yml
+      - scripts/ci/tier_targets.py
+
+# Write access only advances the unprotected `nightly-testing` branch.
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  nightly-testing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    defaults:
+      run:
+        shell: bash
+    env:
+      ADVANCE: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Advance nightly-testing to main and the newest Lean nightly
+        if: env.ADVANCE == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          nightly=$(git ls-remote --tags --refs https://github.com/leanprover/lean4-nightly.git 'nightly-*' \
+            | sed 's|.*refs/tags/||' | sort -V | tail -n 1)
+          test -n "$nightly"
+          git fetch origin main
+          if git fetch origin nightly-testing; then
+            git checkout -B nightly-testing origin/nightly-testing
+            if ! git merge --no-edit --no-ff origin/main; then
+              # Both sides move lean-toolchain; any other conflict needs a person.
+              conflicts=$(git diff --name-only --diff-filter=U)
+              if [ "$conflicts" != "lean-toolchain" ]; then
+                echo "::error::merging main into nightly-testing conflicts in: $conflicts"
+                exit 1
+              fi
+              git checkout --theirs lean-toolchain
+              git add lean-toolchain
+              git commit --no-edit
+            fi
+          else
+            git checkout -B nightly-testing origin/main
+          fi
+          echo "leanprover/lean4:$nightly" > lean-toolchain
+          git add lean-toolchain
+          git diff --cached --quiet || git commit -m "chore: bump nightly-testing to $nightly"
+          git push origin nightly-testing
+          echo "### nightly-testing at $(git rev-parse --short HEAD), $nightly" >> "$GITHUB_STEP_SUMMARY"
+      - name: Install Lean
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Configure Lean
+        run: |
+          lean --version
+          lean_prefix="$(lean --print-prefix)"
+          echo "LD_LIBRARY_PATH=$lean_prefix/lib/lean:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+      - name: Select the algorithmic tier
+        run: |
+          python3 -m unittest scripts/ci/test_tier_targets.py
+          python3 scripts/ci/tier_targets.py --check
+          python3 scripts/ci/tier_targets.py --config .lake/tier-algorithmic.lean
+          python3 scripts/ci/tier_targets.py > "$RUNNER_TEMP/targets"
+          echo "$(wc -w < "$RUNNER_TEMP/targets") targets" >> "$GITHUB_STEP_SUMMARY"
+      - name: Build and test the algorithmic tier
+        # Hex's tests are elaboration-time `#guard`s and examples, so building
+        # the tier's libraries and test modules runs them.
+        run: |
+          read -ra targets < "$RUNNER_TEMP/targets"
+          lake -f .lake/tier-algorithmic.lean build "${targets[@]}"
