@@ -133,6 +133,25 @@ theorem represents_inj (hT : Coherent T context.variables) {a b : Sig}
   cases a; cases b
   simp_all
 
+/-- Interned signatures are equal exactly when the module terms they
+represent are, so comparing identifiers decides equality of terms. -/
+theorem test_eq (hT : Coherent T context.variables) {a b : Sig}
+    {A B : Term (order context) f} (ha : a.schreyer < T.count) (hb : b.schreyer < T.count)
+    (hA : Represents T a A) (hB : Represents T b B) :
+    (a.index == b.index && a.schreyer == b.schreyer) = (compare A B == .eq) := by
+  apply Bool.eq_iff_iff.2
+  simp only [Bool.and_eq_true, beq_iff_eq, compare_eq_iff_eq]
+  constructor
+  · rintro ⟨hi, hs⟩
+    obtain ⟨ai, as⟩ := a
+    obtain ⟨bi, bs⟩ := b
+    dsimp only at hi hs
+    subst hi hs
+    exact represents_unique hA hB
+  · rintro rfl
+    obtain rfl := represents_inj hT ha hb hA hB
+    exact ⟨rfl, rfl⟩
+
 end Lemmas
 
 /-- The rewrite clause of `Prepared` for the selected signature `a` and the
@@ -663,8 +682,14 @@ theorem prepare_spec {r : ℕ} {f : Fin r → Poly context} {lab : ℕ → Label
     by_contra hge
     rw [hQ.extra i (by omega) hi] at hs
     exact absurd hs (by simp)
+  have htest : ∀ i < rows2.size, ∀ j < rows2.size,
+      (rows2[i]!.sig.index == rows2[j]!.sig.index && rows2[i]!.sig.schreyer == rows2[j]!.sig.schreyer) =
+        (compareSig s7.table context.order rows2[i]!.sig rows2[j]!.sig == .eq) := fun i hi j hj => by
+    rw [hcmp i hi j hj]
+    exact test_eq hTv.coherent (hkey i hi).schreyer (hkey j hj).schreyer (hkey i hi).sig (hkey j hj).sig
   obtain ⟨ht8, hs8, hsz8, σ, hσ, hsurj, hle, hlt, hseld⟩ :=
-    Mark.sorted_spec key (cmp := compareSig s7.table context.order) hcmp
+    Mark.sorted_spec key (cmp := compareSig s7.table context.order)
+      (test := fun a b => a.index == b.index && a.schreyer == b.schreyer) hcmp htest
       (fun i hi => (hQ.spec rows2[i]! (by rw [getElem!_pos rows2 i hi]; exact Array.getElem_mem hi)).1)
       hsel2 hdist (by intro w; exact ⟨rfl, rfl⟩) hmark
   have ht8' : s8.table = s5.table := ht8.trans ht7

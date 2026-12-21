@@ -123,6 +123,7 @@ theorem candidate_eq (limits : Limits) (m l sc : ℕ) (w : Workspace) :
     rw [run_mk_apply]
     generalize MonomialTable.hit _ .quotient m l _ _ _ true = H
     obtain ⟨first, code⟩ := H
+    dsimp only [MonomialTable.Hit.next]
     by_cases hc : code = 0
     · subst hc
       simp only [beq_self_eq_true, ite_true, bne_self_eq_false, Bool.false_eq_true, ite_false]

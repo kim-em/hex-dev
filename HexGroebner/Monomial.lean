@@ -642,6 +642,13 @@ def hit (table : MonomialTable) (operation : Operation) (a b : Nat)
     (maxCount maxBytes maxWork : Nat) (native : Bool) : Hit :=
   hitPortable table operation a b maxCount maxBytes maxWork native
 
+/-- `hit` on the returned table of `h` with first operand `h.code - 1`; the
+native implementation reuses the cell of `h` for the result. -/
+@[expose, extern "lean_hex_groebner_combine_next"]
+def Hit.next (h : Hit) (operation : Operation) (b : Nat) (maxCount maxBytes maxWork : Nat)
+    (native : Bool) : Hit :=
+  hit h.table operation (h.code - 1) b maxCount maxBytes maxWork native
+
 /-- Compiled `combineOwned` (`combineOwned_eq_combineFlat`), through `hit`. -/
 @[expose, inline] def combineFlat (table : MonomialTable) (operation : Operation) (a b : Nat)
     (maxCount maxBytes : Nat) (maxWork : Nat := 100000000) (native := true) : InternResult :=

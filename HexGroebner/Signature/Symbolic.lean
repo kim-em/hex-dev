@@ -153,24 +153,23 @@ neither result is boxed (`candidate_eq`). -/
   ExceptT.mk fun state =>
     let statistics := state.statistics
     let bytes := limits.packedBytes - statistics.allocatedBytes
-    match MonomialTable.hit { state.table with work := statistics.work } .quotient monomial lead
-        limits.monomials bytes limits.work true with
-    | ⟨first, code⟩ =>
-      if code == 0 then
-        (do
-          let q ← combineRefused limits .quotient monomial lead first
-          return (q, ← product? limits q schreyer)).run.run
-          { state with table := first, statistics := { statistics with work := first.work } }
-      else
-        match MonomialTable.hit first .product (code - 1) schreyer limits.monomials bytes limits.work
-            true with
-        | ⟨second, found⟩ =>
-          if found == 0 then
-            ((code - 1, ·) <$> productRefused limits (code - 1) schreyer second).run.run
-              { state with table := second, statistics := { statistics with work := second.work } }
-          else
-            (.ok (code - 1, some (found - 1)),
-              { state with table := second, statistics := { statistics with work := second.work } })
+    let first := MonomialTable.hit { state.table with work := statistics.work } .quotient monomial lead
+        limits.monomials bytes limits.work true
+    if first.code == 0 then
+      (do
+        let q ← combineRefused limits .quotient monomial lead first.table
+        return (q, ← product? limits q schreyer)).run.run
+        { state with table := first.table, statistics := { statistics with work := first.table.work } }
+    else
+      let q := first.code - 1
+      match first.next .product schreyer limits.monomials bytes limits.work true with
+      | ⟨second, found⟩ =>
+        if found == 0 then
+          ((q, ·) <$> productRefused limits q schreyer second).run.run
+            { state with table := second, statistics := { statistics with work := second.work } }
+        else
+          (.ok (q, some (found - 1)),
+            { state with table := second, statistics := { statistics with work := second.work } })
 
 @[inline] private def multiple (context : Context) (limits : Limits) (state : State) (cache : ReducerCache)
     (source multiplier : Nat) : Computation (Polynomial × ReducerCache) :=
@@ -277,7 +276,9 @@ def prepare (context : Context) (limits : Limits) (state : State) (cache : Reduc
   for i in order do
     let r := rows[i]!
     if let some prev := sorted.back? then
-      if compareSig table context.order prev.sig r.sig == .eq then
+      -- The arena interns each monomial once, so equal signatures are equal
+      -- identifiers and need no exponent comparison.
+      if prev.sig.index == r.sig.index && prev.sig.schreyer == r.sig.schreyer then
         modify fun s => { s with statistics.signature.duplicates :=
           s.statistics.signature.duplicates + 1 }
         sorted := sorted.push { r with duplicate := true }

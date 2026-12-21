@@ -346,6 +346,26 @@ __attribute__((noinline)) HEX_GROEBNER_HIT_EXPORT lean_obj_res lean_hex_groebner
     return result;
 }
 
+/* `MonomialTable.Hit.next`: `hit` on the table of an earlier result with first
+   operand its code minus one, written into that result's cell when it is
+   exclusive. */
+__attribute__((noinline)) HEX_GROEBNER_HIT_EXPORT lean_obj_res lean_hex_groebner_combine_next(lean_obj_arg h,uint8_t operation,
+        lean_obj_arg b,lean_obj_arg max_count,lean_obj_arg max_bytes,lean_obj_arg max_work,uint8_t native) {
+    lean_object *table=lean_ctor_get(h,0),*code=lean_ctor_get(h,1);
+    lean_object *a=lean_nat_sub(code,lean_box(1));
+    if(lean_is_exclusive(h)) {
+        lean_dec(code);
+    } else {
+        lean_inc(table);lean_dec_ref(h);
+        h=lean_alloc_ctor(0,2,0);
+    }
+    uint64_t found;
+    lean_object *t=hit_combine(table,operation,a,b,max_count,max_bytes,max_work,native,&found);
+    lean_ctor_set(h,0,t);
+    lean_ctor_set(h,1,found==UINT64_MAX?lean_box(0):lean_uint64_to_nat(found+1));
+    return h;
+}
+
 /* Bounded multi-product lookup/insertion with the exact scalar result. Input
    ids refer to the initial table. At most PRODUCT_TERMS results and
    PRODUCT_QUANTUM charged coordinate, probe and insertion units are admitted,

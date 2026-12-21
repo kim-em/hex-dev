@@ -505,6 +505,7 @@ static uint64_t fused_success=0,fused_insert=0,fused_unique=0,fused_deferred=0,u
 #define lean_hex_monomial_products_hit hex_test_products_hit
 #define lean_hex_groebner_combine_owned hex_test_combine_owned
 #define lean_hex_groebner_combine_hit hex_test_combine_hit
+#define lean_hex_groebner_combine_next hex_test_combine_next
 #define lean_hex_groebner_sort_ids hex_test_unused_sort_ids
 #define lean_hex_groebner_intern_packed hex_test_unused_intern_packed
 #define lean_hex_groebner_zero_bytes hex_test_unused_zero_bytes
@@ -513,6 +514,7 @@ static uint64_t fused_success=0,fused_insert=0,fused_unique=0,fused_deferred=0,u
 #undef lean_hex_groebner_intern_packed
 #undef lean_hex_groebner_sort_ids
 #undef lean_hex_groebner_combine_owned
+#undef lean_hex_groebner_combine_next
 #undef lean_hex_groebner_combine_hit
 #undef lean_hex_monomial_products_attempt
 #undef lean_hex_monomial_products_hit
@@ -1203,6 +1205,11 @@ LEAN_EXPORT lean_obj_res __wrap_lean_hex_groebner_combine_hit(lean_obj_arg table
  lean_obj_arg max_work,uint8_t native) {
  return hex_test_combine_hit(table,operation,a,b,max_count,max_bytes,max_work,native);
 }
+__typeof__(hex_test_combine_next) __wrap_lean_hex_groebner_combine_next;
+LEAN_EXPORT lean_obj_res __wrap_lean_hex_groebner_combine_next(lean_obj_arg h,uint8_t operation,
+ lean_obj_arg b,lean_obj_arg max_count,lean_obj_arg max_bytes,lean_obj_arg max_work,uint8_t native) {
+ return hex_test_combine_next(h,operation,b,max_count,max_bytes,max_work,native);
+}
 LEAN_EXPORT lean_obj_res hex_test_deferred_count(lean_obj_arg world) {
  (void)world;return lean_io_result_mk_ok(lean_box_uint64(fused_deferred));
 }
@@ -1482,6 +1489,7 @@ def probeO (pkg : Package) (name : String) (flags : Array String) : FetchM (Job 
                      "-Wl,--wrap=lean_hex_groebner_eliminate_matrix",
                      "-Wl,--wrap=lean_hex_groebner_combine_owned",
                      "-Wl,--wrap=lean_hex_groebner_combine_hit",
+                     "-Wl,--wrap=lean_hex_groebner_combine_next",
                      "-Wl,--wrap=lean_hex_groebner_search_monomial",
                      "-Wl,--wrap=lean_hex_groebner_compare_monomials", "-Wl,--wrap=lean_hex_groebner_lookup_trie", "-Wl,--wrap=lean_hex_groebner_lookup_trie_from", "-Wl,--wrap=lean_hex_groebner_validate_trie",
                      "-Wl,--wrap=lean_hex_groebner_install_scan", "-Wl,--wrap=lean_hex_groebner_redundant",
