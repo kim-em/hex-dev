@@ -48,15 +48,15 @@ private def operator : Operator → String
 
 private def emitCase (op : Operator) (case : Corpus.Case) : IO Unit := do
   let v := case.formula.toView
-  let (status, answer, cells, used) := match qe case.formula { operator := op } with
-    | .ok r => ("ok", body r.formula.kernelBody, r.stats.total, operator r.operator)
-    | .error e => (e, Json.null, 0, "")
+  let (status, answer, used) := match qe case.formula { operator := op } with
+    | .ok r => ("ok", body r.formula.kernelBody, operator r.operator)
+    | .error e => (e, Json.null, "")
   IO.println (obj [("schema", toJson "hex-cad"), ("version", toJson (1 : Nat)),
     ("library", toJson "HexCAD"), ("profile", toJson "ci"), ("case", toJson case.name),
     ("kind", toJson "qe"), ("requested", toJson (operator op)), ("operator", toJson used),
     ("free", toJson case.free), ("prefix", toJson (v.prefix.map quant)),
     ("matrix", body v.matrix.kernelBody), ("status", toJson status),
-    ("answer", answer), ("cells", toJson cells)]).compress
+    ("answer", answer)]).compress
 
 def run : IO Unit := do
   Corpus.all.forM (emitCase .collins)

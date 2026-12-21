@@ -15,24 +15,42 @@ answer in quantifier-free real arithmetic.
 Mode: always (core); `if_available` (CI), required under `HEX_REQUIRE_ORACLES=1`.
 Covered operations:
 - Projection: `Projection.build`, plain and augmented, Collins, McCallum and
-  Lazard; `lazardEval`.
-- Lifting and folds: `rootsOver` over irrational prefixes, `stackRoots`, `cellSample`, `decompose`, `Decomposition.samples`.
+  Lazard; the raw operators `mcCallumRaw` and `lazardRaw`; `lazardEval`.
+- Lifting and folds: `rootsOver` over irrational prefixes, `stackRoots`, `cellSample`,
+  `stackOf`, `decompose`, `Decomposition.samples` and the per-level counts `Decomposition.stats`.
 - Solution formulas: `solution`, `Term.admits`.
-- Entry points: `qe`, `truthValue`, in partial and full mode.
+- Entry points: `qe`, `truthValue`, `qeRun`, `qeCore`, in partial and full mode, with the
+  run's projection guard `Options.projectionSize`.
 - Certificates: `Cert.certify`, `Cert.checkQE`, the native pre-check `Cert.checkQEM`,
   `Cert.proveM`, and Lazard certificates through
-  `Cert.exportCert`; `Cert.lzProjection`.
+  `Cert.exportCert`; `Cert.lzProjection`, `Cert.mcProjection`, `Cert.resCerts`,
+  `Cert.split`, `Cert.bucket`, `Cert.splitIn`, `Cert.deriv`, `Cert.members`;
+  `Cert.Cover.canonical`; the Laplace-work estimate `Cert.LaplaceWork.qe`; the export
+  refinement budget `exportFuel`.
 Covered properties:
 - A recomputed projection member past the export budget's `projectionSize` fails
   `Cert.exportCertM` with the projection-coefficients decline, and one at the limit
   exports, under Collins', McCallum's and Lazard's operators.
-- Cell counts of the full decompositions of the circle, a line and `x y`,
-  derived by hand from their stacks.
+- Cell counts, total and per level, of the full decompositions of the circle, a line,
+  `x z - y` and the empty family, derived by hand from their stacks.
+- Roots of a stack are sorted and distinct, including roots closer than `1/1000`; Lazard
+  evaluation divides out the vanishing power of a coordinate.
+- Brown's construction on hand-traced rows with a redundant factor, a covered conjunction
+  and signatures absent from the rows.
 - Stack boundaries over irrational prefixes agree with root isolation over
   the specialized algebraic coefficients.
 - Sector samples lie strictly between consecutive roots.
 - Each committed elimination agrees with its hand-derived answer at rational
   points on both sides of and at every boundary.
+- On every one-variable elimination and sentence, the answer of `¬φ` is the negation of
+  the answer of `φ`.
+- The run's projection guard declines a raw projection member past
+  `Options.projectionSize` and admits one at the limit.
+- Export attaches resultant witnesses at `Kron.pointFor`'s points (`Cover.canonical`);
+  `Kron.check` also accepts wider points.
+- The Laplace-work estimate counts a recurring projection once and expands a McCallum
+  resultant only without an accepted chain certificate.
+- Export with `exportFuel = 0` declines certificates whose samples need refinement.
 - Partial and full mode return equivalent answers, and so do Collins' and
   McCallum's operators, with fallback to Collins on a nullified factor, and
   Lazard's, which lifts over nullified factors by Lazard evaluation.
@@ -46,7 +64,11 @@ Covered properties:
 Covered edge cases:
 - An empty family, a nullified polynomial (`x z - y` over `x = y = 0`), sentences
   with no free coordinate, `ℝ⁰`, a quantifier-free input, constant matrices,
-  a quantifier prefix of the wrong length and the augmented projection.
+  a quantifier prefix of the wrong length, the augmented projection and the augmented
+  retry of a Lazard run that is not projection-definable.
+Degrees stay at five or below: a cylindrical decomposition is doubly exponential in the
+number of variables, and the bench caps in `reports/hexcad-performance.md` mark where a
+run leaves the conformance time budget.
 -/
 
 open Hex Hex.RealFormula Hex.CAD Hex.CAD.Corpus
@@ -119,6 +141,33 @@ private def agrees1 (c : Case) (h : c.free = 1) (ref : Rat → Bool) (pts : List
 #guard let es := stackRoots #[] ([X 0 * X 0 - K 2, X 0] : List (RealFormula.Poly 1))
   es.size == 3 && (List.range 3).all fun i => decide (cellSample es (2 * i) < es[i]!) &&
     (i == 0 || decide (es[i - 1]! < cellSample es (2 * i)))
+-- An empty family and a nonzero constant cut no root; `x` and `2 x` share their root `0`.
+#guard (stackRoots #[] ([] : List (RealFormula.Poly 1))).isEmpty
+#guard (stackRoots #[] ([K 3] : List (RealFormula.Poly 1))).isEmpty
+#guard stackRoots #[] ([X 0, K 2 * X 0] : List (RealFormula.Poly 1)) == #[0]
+
+/-- Every sector sample of the stack cut at the sorted roots `es` is rational and lies strictly
+between its neighbouring roots, and every section sample is its root. -/
+private def samplesBetween (es : Array Coverings.RAN) : Bool :=
+  ((List.range (es.size + 1)).all fun i =>
+    let s := cellSample es (2 * i)
+    s.toRat?.isSome && (i == 0 || decide (es[i - 1]! < s)) &&
+      (i == es.size || decide (s < es[i]!))) &&
+  (List.range es.size).all fun i => cellSample es (2 * i + 1) == es[i]!
+
+-- Sectors are sampled at the simplest rational in their gap: `0` for the single cell of the
+-- empty stack, and `-1`, `0`, `1` for the three cells of the stack of `x`.
+#guard cellSample #[] 0 == 0
+#guard let es := stackRoots #[] ([X 0] : List (RealFormula.Poly 1))
+  samplesBetween es && cellSample es 0 == -1 && cellSample es 1 == 0 && cellSample es 2 == 1
+-- Close irrational and rational roots: `-√2`, `√2` and the convergent `99/70` of `√2`, with
+-- `99/70 - √2 = 1 / (70 (99 + 70 √2)) < 1/1000`; the lower end `99/70 - 1/1000` is below `√2`, as
+-- `(99/70 - 1/1000)² = (98930/70000)² < 2`, i.e. `98930² = 9787144900 < 9800000000`. The sector
+-- between `√2` and `99/70` still gets a rational sample.
+#guard let es := stackRoots #[] ([X 0 * X 0 - K 2, K 70 * X 0 - K 99] : List (RealFormula.Poly 1))
+  es.size == 3 && es[0]! == -es[1]! && es[1]! * es[1]! == 2 && decide (0 < es[1]!) &&
+    decide (RealAlgebraicNumber.ofRat (99 / 70 - 1 / 1000) < es[1]!) &&
+    es[2]! == RealAlgebraicNumber.ofRat (99 / 70) && samplesBetween es
 
 /-! # Lifting over irrational prefixes
 
@@ -166,6 +215,19 @@ private def liftAgrees {N : Nat} (s : Array Coverings.RAN) (p : RealFormula.Poly
 #guard let p : RealFormula.Poly 3 := (X 1 * X 1 - K 2) * (X 2 + X 0)
   let st := stackOf #[1, sqrt2] #[p] .lazard
   st.roots == #[-1] && st.zeros.all (·.isNone) && (stackOf #[1, sqrt2] #[p]).roots.isEmpty
+-- A factor that is not nullified is its own Lazard evaluation: `y - x` over `x = 1`.
+#guard (lazardEval #[1] (X 1 - X 0 : RealFormula.Poly 2)).termsList ==
+  (X 1 - X 0 : RealFormula.Poly 2).termsList
+-- `x² y - x²` vanishes to order two in `x` at `x = 0`: both coefficients in `y`, `x²` and `-x²`,
+-- and their first divided derivatives `2 x`, `-2 x` vanish there, so the evaluation is the
+-- second divided derivative in `x`, `y - 1`. Its Lazard stack over `x = 0` is cut at `y = 1` and
+-- records the factor as zero throughout; Collins' stack, of the zero specialization, has no root.
+#guard (lazardEval #[0] (X 0 * X 0 * X 1 - X 0 * X 0 : RealFormula.Poly 2)).termsList ==
+  (X 1 - K 1 : RealFormula.Poly 2).termsList
+#guard let p : RealFormula.Poly 2 := X 0 * X 0 * X 1 - X 0 * X 0
+  let st := stackOf #[0] #[p] .lazard
+  st.roots == #[1] && st.zeros.size == 1 && st.zeros.all (·.isNone) &&
+    (stackOf #[0] #[p]).roots.isEmpty
 
 private def cells {N : Nat} (ps : List (RealFormula.Poly N)) : Option Nat :=
   match decompose ps with | .ok D => some D.samples.size | .error _ => none
@@ -181,6 +243,18 @@ private def cells {N : Nat} (ps : List (RealFormula.Poly N)) : Option Nat :=
 #guard cells ([X 0 * X 2 - X 1] : List (RealFormula.Poly 3)) == some 21
 #guard cells ([] : List (RealFormula.Poly 2)) == some 1
 
+/-- The cells constructed at each level of the full decomposition of `ps`. -/
+private def cellCounts {N : Nat} (ps : List (RealFormula.Poly N)) : Option (Array Nat) :=
+  match decompose ps with | .ok D => some D.stats.cells | .error _ => none
+
+-- The same stacks, level by level: the circle's `5` cells of `x` and `1 + 3 + 5 + 3 + 1`; the
+-- line's `3` and `3 · 3`; for `x z - y`, `3` cells of `x`, `3 · 3` of `y` and
+-- `6 · 3 + 3 · 1` of `z`; one cell per level for the empty family.
+#guard cellCounts ([X 0 * X 0 + X 1 * X 1 - K 1] : List (RealFormula.Poly 2)) == some #[5, 13]
+#guard cellCounts ([X 1 - X 0] : List (RealFormula.Poly 2)) == some #[3, 9]
+#guard cellCounts ([X 0 * X 2 - X 1] : List (RealFormula.Poly 3)) == some #[3, 9, 21]
+#guard cellCounts ([] : List (RealFormula.Poly 2)) == some #[1, 1]
+
 /-! # Solution formulas -/
 
 -- One factor, signs `-, 0, +`; truth only at the zero.
@@ -190,6 +264,32 @@ private def cells {N : Nat} (ps : List (RealFormula.Poly N)) : Option Nat :=
 #guard (solution (#[X 0] : Array (RealFormula.Poly 1)) #[(#[1], true), (#[1], false)]).isNone
 #guard solution (#[X 0] : Array (RealFormula.Poly 1)) #[(#[-1], false), (#[1], false)] == some .ff
 #guard Term.admits #[3, 7] #[-1, 1] && !Term.admits #[3, 7] #[1, 1]
+-- The all-`7` term, and the empty term over no factor, admit every signature.
+#guard Term.admits #[7, 7] #[-1, 0] && Term.admits #[] #[]
+-- Brown's construction end to end, on hand-traced rows. On rows this small selection, widening,
+-- pruning and the complementary formula overlap, so the first two guards fix the answer, not
+-- which step produced it; the don't-care pair separates widening over absent signatures. Factor selection: true on `x ≥ 0` over the five cells of `x` and `x - 1`. Dropping `x - 1`
+-- leaves the true signatures `0`, `+` and the false `-` of `x` distinct; dropping `x` too would
+-- not. Each true signature then widens to `x ≥ 0` (mask `6`).
+#guard solution (#[X 0, X 0 - K 1] : Array (RealFormula.Poly 1))
+    #[(#[-1, -1], false), (#[0, -1], true), (#[1, -1], true), (#[1, 0], true), (#[1, 1], true)]
+  == some (.atom ⟨X 0, .ge⟩)
+-- Pruning: true on `[0, 1]`. No factor can be dropped. The cells `x = 0` and `0 < x < 1` widen
+-- to `x ≥ 0 ∧ x - 1 ≤ 0`, the cell `x = 1` to `x - 1 = 0`, which the first term covers, so it
+-- is removed. The complementary formula `¬(x < 0 ∨ x - 1 > 0)` is no smaller than the pruned
+-- one, so the positive formula is kept; its negation normal form is the same conjunction.
+#guard solution (#[X 0, X 0 - K 1] : Array (RealFormula.Poly 1))
+    #[(#[-1, -1], false), (#[0, -1], true), (#[1, -1], true), (#[1, 0], true), (#[1, 1], false)]
+  == some (.and (.atom ⟨X 0, .ge⟩) (.atom ⟨X 0 - K 1, .le⟩))
+-- Don't-cares: with only the rows `x < 0` (true) and `x > 1` (false) given, `x - 1` is dropped
+-- and the true signature `-` of `x` widens to `x ≤ 0`, admitting the signature `0` that is absent
+-- from the rows. Given the row `x = 0` as false, the widening stops at `x < 0`.
+#guard solution (#[X 0, X 0 - K 1] : Array (RealFormula.Poly 1))
+    #[(#[-1, -1], true), (#[1, 1], false)]
+  == some (.atom ⟨X 0, .le⟩)
+#guard solution (#[X 0, X 0 - K 1] : Array (RealFormula.Poly 1))
+    #[(#[-1, -1], true), (#[0, -1], false), (#[1, 1], false)]
+  == some (.atom ⟨X 0, .lt⟩)
 
 /-! # Sentences -/
 
@@ -226,6 +326,28 @@ private def cells {N : Nat} (ps : List (RealFormula.Poly N)) : Option Nat :=
   { operator := .lazard }
 #guard agrees1 productValue rfl (fun a => a == 0) [-1, 0, 2] { operator := .lazard }
 #guard agrees1 discriminantWitness rfl (fun a => a ≥ 0) [-1, 0, 1/2] { operator := .lazard }
+-- The augmented retry. Lazard's operator keeps discriminants, resultants and leading and
+-- trailing coefficients but not the middle coefficient `x` of `f = y² + x y + 2`: with `y`
+-- its projection is `disc f = x² - 8`, `Res(f, y) = f(0) = 2` and constants. The roots of `f`
+-- have product `2` and sum `-x`, so for `x² ≥ 8` both are positive when `x < 0` and both
+-- negative when `x > 0`, and for `x² < 8` there are none: `∃ y. f = 0 ∧ y > 0` holds exactly
+-- for `x ≤ -2√2`. Its two outer sectors both have `x² - 8 > 0`, one true and one false, so the
+-- plain projection is not projection-definable; the augmented one adds the derivative `2 x`,
+-- whose sign separates them. Without augmentation the run falls back to Collins', whose
+-- coefficients include `x`. The points `-17/6` and `-14/5` straddle `-2√2`:
+-- `(17/6)² = 289/36 > 8 = 288/36` and `(14/5)² = 196/25 < 8`.
+private def positiveRoot : Prenex 1 :=
+  pre 1 [E] (.and (at' (X 1 * X 1 + X 0 * X 1 + K 2) .eq) (at' (X 1) .gt))
+#guard match qe positiveRoot { operator := .lazard } with
+  | .ok r => r.augmented && r.operator == .lazard &&
+      [-3, -17/6, -14/5, -2, 0, 3].all fun q =>
+        r.formula.evalRat (fun _ => q) == decide (q * q ≥ 8 && q < 0)
+  | .error _ => false
+#guard match qe positiveRoot { operator := .lazard, augment := false } with
+  | .ok r => !r.augmented && r.operator == .collins &&
+      [-3, -17/6, -14/5, -2, 0, 3].all fun q =>
+        r.formula.evalRat (fun _ => q) == decide (q * q ≥ 8 && q < 0)
+  | .error _ => false
 -- `x⁴ + x² - 1` has no rational root: the answer is false at every rational.
 #guard agrees1 circleParabola rfl (fun _ => false) [-1, 0, 1/2, 1, 2]
 -- `∃ x. a x² + b x + c = 0` at integer points of a small box.
@@ -242,6 +364,66 @@ private def cells {N : Nat} (ps : List (RealFormula.Poly N)) : Option Nat :=
   | some ψ => ψ == .tt | none => false
 -- Full mode returns the same answer as partial mode on a two-level example.
 #guard ok (qe disc.formula { mode := .full }) == ok (qe disc.formula)
+
+/-- `¬φ` in prenex form: each quantifier swapped and the matrix negated. -/
+private def negate {n : Nat} : Prenex n → Prenex n
+  | .matrix p => .matrix (.not p)
+  | .quant q p =>
+    .quant (match q with | .existsReal => .forallReal | .forallReal => .existsReal) (negate p)
+
+/-- Whether the answer of the one-variable case `c`, or of its negation when `neg`, agrees at the
+points `pts` with the reference predicate `ref`, or with its negation when `neg`. -/
+private def agreesAt (c : Case) (ref : Rat → Bool) (pts : List Rat) (opts : Options := {})
+    (neg : Bool := false) : Bool :=
+  if h : c.free = 1 then
+    match qe (if neg then negate c.formula else c.formula) opts with
+    | .ok r => pts.all fun q => (h ▸ r.formula : QF 1).evalRat (fun _ => q) == (ref q != neg)
+    | .error _ => false
+  else false
+
+/-- The one-variable eliminations with the answers stated in `HexCAD.Corpus` and the test points
+of the guards above. -/
+private def oneVar : List (Case × (Rat → Bool) × List Rat) :=
+  [(disc, fun x => -1 < x && x < 1, [-2, -1, -1/2, 0, 1/3, 1, 5/4]),
+   (quadraticNonneg, fun b => b * b ≤ 4, [-3, -2, -1, 0, 2, 9/4]),
+   (invertible, fun x => x != 0, [-1, 0, 1/2]),
+   (negativeRoot, fun x => x > 0, [-1, 0, 1/9, 4]),
+   (kahanCentre, fun c => -3/4 ≤ c && c ≤ 3/4, [-1, -3/4, -1/2, 0, 3/4, 4/5]),
+   (productValue, fun a => a == 0, [-1, 0, 2]),
+   (discriminantWitness, fun a => a ≥ 0, [-1, 0, 1/2]),
+   (davenportHeintz, fun d => d == 1 || d == -1, [-2, -1, 0, 1/2, 1, 3]),
+   (rootSign, fun x => x ≥ 0, [-1, 0, 1/4, 2]),
+   (circleParabola, fun _ => false, [-1, 0, 1/2, 1, 2])]
+
+/-- The truth value of the sentence `c`, or of its negation when `neg`. -/
+private def sentenceTruth (c : Case) (opts : Options := {}) (neg : Bool := false) : Option Bool :=
+  if h : c.free = 0 then
+    truth (truthValue (cast (congrArg Prenex h) (if neg then negate c.formula else c.formula)) opts)
+  else none
+
+/-- The sentences with the truth values stated in `HexCAD.Corpus`. -/
+private def sentenceTruths : List (Case × Bool) :=
+  [(circleParabolaSentence, true), (sqrtExists, true), (inverseExists, false),
+   (lowerBound, true), (boundedAbove, false), (signRule, true)]
+
+-- Full mode agrees with the reference on every one-variable elimination and every sentence.
+#guard oneVar.all fun (c, ref, pts) => agreesAt c ref pts { mode := .full }
+#guard sentenceTruths.all fun (c, t) => sentenceTruth c { mode := .full } == some t
+-- Duality: the answer of `¬φ` is the negation of the answer of `φ`, for `∃` and `∀` alike.
+#guard oneVar.all fun (c, ref, pts) => agreesAt c ref pts (neg := true)
+#guard sentenceTruths.all fun (c, t) => sentenceTruth c (neg := true) == some !t
+
+-- The run's projection guard, on the raw projection before it is factored. The circle
+-- `f = y² + (x² - 1)` has the reducta `f` and `x² - 1` in `y`. Collins' raw projection holds the
+-- principal subresultant coefficients of `f` with `f' = 2 y`, `2` and `Res(f, 2 y) = 4 (x² - 1)`,
+-- and of the pair `f`, `x² - 1`: a resultant with a constant in `y` is that constant to the
+-- power `deg_y f`, `(x² - 1)²`. Its exponent `4` in `x` measures `5`, the largest: a limit
+-- of `4` declines the run, and `5` lets it through.
+#guard match qe disc.formula { projectionSize := 4 } with
+  | .error e => e == "projection coefficients (uninterruptible-evaluation guard) exceeded: \
+      limit 4, requested 5; a larger `Options.projectionSize` raises it"
+  | .ok _ => false
+#guard (qe disc.formula { projectionSize := 5 }).toOption.isSome
 
 /-! # Zero dimensions and malformed prefixes -/
 
@@ -586,6 +768,81 @@ private def quintic : RealFormula.Poly 2 := X 1 * X 1 * X 1 * X 1 * X 1 + X 0 * 
   | .error e => e == "certificate export failed: sample field degree \
       (uninterruptible-evaluation guard) exportDegree = 1 exceeded: \
       a sample coordinate has degree 5"
+
+/-- Widen the point of every resultant witness of `rc`, arguments and primitivity pairs, by
+one bit. -/
+private def widenPoints (rc : Cert.ResCerts) : Cert.ResCerts :=
+  let widen : Option Coverings.Chain.Witness → Option Coverings.Chain.Witness :=
+    (·.map fun w => { w with point := w.point.map fun pt => { pt with W := pt.W + 1 } })
+  { args := rc.args.map widen, prim := rc.prim.map (·.map (·.map widen)) }
+
+/-- Whether some resultant witness of `c` has a point, and every witness with a point passes
+`Kron.check` at it, read in the variables `ResCerts.canonical` reads it in. -/
+private def pointsCheck (c : Cert.Cover) : Bool :=
+  let runs (j : Nat) : Option Coverings.Chain.Witness → Bool
+    | none => true
+    | some w => w.point.isNone ||
+      let (a, b) := if w.g.length ≤ w.f.length then (w.f, w.g) else (w.g, w.f)
+      (w.run j a b).isSome
+  let rcs := Cert.LaplaceWork.covers 0 c
+  rcs.any (fun (_, _, rc) => rc.args.any (·.any (·.point.isSome))) &&
+    rcs.all fun (k, _, rc) => rc.args.all (runs k) && rc.prim.all (·.all (·.all (runs (k - 1))))
+
+-- Export attaches each resultant witness at `Kron.pointFor`'s point, which `Cover.canonical`
+-- checks; `certify` declines a certificate that fails it (`nonCanonical`) before checking it.
+-- Kahan's centre case under McCallum's operator carries chain certificates with points (above).
+-- `Kron.check` reads a witness at any point whose width bounds its integers, so with every
+-- point one bit wider each witness still checks and the checker accepts the certificate, but it
+-- is no longer canonical. Its members have constant leading coefficients in their main variables,
+-- so it has no primitivity witnesses and only the resultant arguments are widened.
+#guard match Cert.certify kahanCentre.formula { operator := .mcCallum } with
+  | .ok (_, S, c) => c.canonical 0 && pointsCheck c && !(mapChains widenPoints c).canonical 0 &&
+      pointsCheck (mapChains widenPoints c) && Cert.checkQE S (mapChains widenPoints c)
+  | .error _ => false
+
+/-! # Laplace work of kernel replay -/
+
+-- A sentence over `ℝ⁰` has no projection to replay.
+#guard match Cert.certify (.matrix .tt : Prenex 0) with
+  | .ok (_, S, c) => (Cert.LaplaceWork.qe S c).nodes == 0 && (Cert.LaplaceWork.qe S c).cost == 0
+  | .error _ => false
+-- A recurring projection is counted once. The free coordinate `x` of `disc` is lifted
+-- completely, so its five cells each carry a cover of the circle, while the root cover's Collins
+-- check at level `0` does no work: summed over every cover, the work is five times the estimate.
+#guard match Cert.certify disc.formula with
+  | .ok (_, S, c) =>
+    let each := Coverings.LaplaceWork.sum (Cert.LaplaceWork.covers 0 c) fun (k, fam, rc) =>
+      Cert.LaplaceWork.projOK S.operator k fam rc
+    0 < (Cert.LaplaceWork.qe S c).nodes && each.nodes == 5 * (Cert.LaplaceWork.qe S c).nodes
+  | .error _ => false
+-- A McCallum resultant with an accepted chain certificate is not expanded: dropping the
+-- resultant certificates of Kahan's centre case, keeping its primitivity certificates, adds
+-- Laplace work.
+#guard match Cert.certify kahanCentre.formula { operator := .mcCallum } with
+  | .ok (_, S, c) =>
+    (Cert.LaplaceWork.qe S c).nodes <
+      (Cert.LaplaceWork.qe S (mapChains (fun rc => { rc with args := [] }) c)).nodes
+  | .error _ => false
+
+/-! # The refinement guard in export -/
+
+-- Export refines sample coordinates by `bracket` (a dyadic interval around a coordinate that
+-- excludes the other roots there) and the primitive element of an irrational sample by
+-- `isolate`, each one attempt per unit of `exportFuel`; both are `none` at fuel `0`. Every sample
+-- of `sqrtExists` (`∀ x ∃ y. y² = x ∨ x < 0`) and `boundedAbove` (`∀ x ∃ y. y > x ∧ y² < 2`) has a
+-- coordinate to bracket, so with `exportFuel = 0` both are declined by the refinement guard.
+-- The samples of `sqrtExists` are rational and the first refinement is a bracket. The run of
+-- `boundedAbove` stops at its first false cell of `x`, the section `x = √2`, whose primitive
+-- element is isolated first.
+private def fuelDecline (c : Case) : String :=
+  match Cert.certify c.formula (budget := { exportFuel := 0 }) with
+  | .ok _ => ""
+  | .error e => e
+#guard fuelDecline sqrtExists == "certificate export failed: isolation precision \
+  (uninterruptible-evaluation guard) exportFuel = 0 exhausted: bracketing a sample coordinate"
+#guard fuelDecline boundedAbove == "certificate export failed: isolation precision \
+  (uninterruptible-evaluation guard) exportFuel = 0 exhausted: isolating a sample's primitive \
+  element"
 
 /-! # The projection-coefficients guard in export -/
 
