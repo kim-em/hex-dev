@@ -40,11 +40,11 @@ structure ReducerCache where
   private bytes : Nat
   /-- Product payload bytes of one generation before it ages. -/
   private budget : Nat
-  /-- For each monomial identifier, two little-endian `u32` words: the basis
-  identifier plus one of the reducer last chosen for it (zero when none is
-  remembered), and the `ReducerIndex.newest` stamp of the index it was chosen
-  with. Only a lookup hint (`ReducerIndex.seed`, `ReducerIndex.find`): every use
-  is checked against the current index and table, so any content is sound. -/
+  /-- For each monomial identifier, a little-endian `u32` word: the basis
+  identifier plus one of the reducer last chosen for it, or zero when none is
+  remembered. Only a lookup hint (`ReducerIndex.seed`, `ReducerIndex.find`):
+  every use is checked against the current index and table, so any content is
+  sound. -/
   leads : ByteArray := {}
 
 namespace ReducerCache
@@ -60,33 +60,25 @@ instance : Inhabited ReducerCache := ⟨empty⟩
 
 /-- The remembered reducer plus one for `monomial`, or zero. -/
 def hint (cache : ReducerCache) (monomial : Nat) : Nat :=
-  if 8*monomial+8 ≤ cache.leads.size then (Packed.read .u32 cache.leads (2*monomial)).toNat else 0
-
-/-- The index stamp remembered with the hint for `monomial`, or zero. -/
-def stamp (cache : ReducerCache) (monomial : Nat) : Nat :=
-  if 8*monomial+8 ≤ cache.leads.size then (Packed.read .u32 cache.leads (2*monomial+1)).toNat else 0
+  if 4*monomial+4 ≤ cache.leads.size then (Packed.read .u32 cache.leads monomial).toNat else 0
 
 /-- `bytes` followed by `count` zero bytes. -/
 private def zeros (bytes : ByteArray) : Nat → ByteArray
   | 0 => bytes
   | count+1 => zeros (bytes.push 0) count
 
-/-- Store `value` and `stamp` in the two words of `monomial`. -/
-private def setLead (leads : ByteArray) (monomial value stamp : Nat) : ByteArray :=
-  Packed.set .u32 (Packed.set .u32 leads (2*monomial) value.toUInt64) (2*monomial+1) stamp.toUInt64
-
-/-- Remember `value` (a reducer plus one, or zero) with the index stamp `stamp`
-for `monomial`. Words beyond the buffer are zero, so storing a zero value there
-changes nothing; a nonzero value first extends the buffer to at least twice its
-size. Values or stamps that do not fit a word are not stored. -/
-def remember (cache : ReducerCache) (monomial value stamp : Nat) : ReducerCache :=
-  if value > 4294967295 || stamp > 4294967295 then cache
-  else if 8*monomial+8 ≤ cache.leads.size then
-    { cache with leads := setLead cache.leads monomial value stamp }
+/-- Remember `value` (a reducer plus one, or zero) for `monomial`. Words beyond
+the buffer are zero, so storing a zero value there changes nothing; a nonzero
+value first extends the buffer to at least twice its size. Values that do not
+fit a word are not stored. -/
+def remember (cache : ReducerCache) (monomial value : Nat) : ReducerCache :=
+  if value > 4294967295 then cache
+  else if 4*monomial+4 ≤ cache.leads.size then
+    { cache with leads := Packed.set .u32 cache.leads monomial value.toUInt64 }
   else if value == 0 then cache
   else
-    let size := max (8*monomial+8) (2*cache.leads.size)
-    { cache with leads := setLead (zeros cache.leads (size-cache.leads.size)) monomial value stamp }
+    let size := max (4*monomial+4) (2*cache.leads.size)
+    { cache with leads := Packed.set .u32 (zeros cache.leads (size-cache.leads.size)) monomial value.toUInt64 }
 
 private def bind (cache : ReducerCache) (context : Context) : ReducerCache :=
   match cache.context with

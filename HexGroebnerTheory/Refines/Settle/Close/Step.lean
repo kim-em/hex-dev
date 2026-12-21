@@ -129,7 +129,7 @@ private theorem core {v₀ : Values} {closed : Std.HashSet Nat} (i : Nat) (st : 
   refine Stable.ite (fun _ => Stable.pure _ fun _ _ => trivial) fun hcur => ?_
   refine Stable.get_bind (fun L s s' _ _ _ hv => by simp only [support_eq hv]) fun d' _ => ?_
   refine Stable.ite (fun _ => Stable.pure _ fun _ _ => trivial) fun _ => ?_
-  refine Stable.bind (choose_stable context index basis choices _ _ _) fun o => ?_
+  refine Stable.bind (choose_stable context index basis choices _ _) fun o => ?_
   rcases o with _ | b
   · exact Stable.pure _ fun _ _ => trivial
   dsimp only
@@ -172,9 +172,9 @@ private theorem core {v₀ : Values} {closed : Std.HashSet Nat} (i : Nat) (st : 
     have hg : basis[b]! ∈ basis := by rw [getElem!_pos basis b hb]; exact Array.getElem_mem _
     exact ⟨hp.valid, hC.extend hA hx₂, (hB _ hg).extend hT₀.arity (hx.trans hx₂), hp.lt⟩
   refine Stable.bind (of_witness fun s₂ _ =>
-    (Stable.cachedMultiply f context (st.1.remember d'.support.queue[st.2.1]! (b + 1) index.newest)
+    (Stable.cachedMultiply f context (st.1.remember d'.support.queue[st.2.1]! (b + 1))
       basis[b]!.polynomial u (values s₂)).weaken
-      (fun s ⟨h, hv⟩ => ⟨hv, h.1, h.2.1.remember _ _ _, h.2.2.1, h.2.2.2⟩) fun _ _ _ => trivial) fun r => ?_
+      (fun s ⟨h, hv⟩ => ⟨hv, h.1, h.2.1.remember _ _, h.2.2.1, h.2.2.2⟩) fun _ _ _ => trivial) fun r => ?_
   obtain ⟨p, c'⟩ := r
   dsimp only
   refine Stable.get_bind (fun L s s' _ _ _ hv => ?_) fun _ _ => ?_

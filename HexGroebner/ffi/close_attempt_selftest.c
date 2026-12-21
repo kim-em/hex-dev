@@ -458,14 +458,13 @@ static void run(model_state *s,model_limits *l,uint64_t fuel,int cache_mode) {
         for(uint64_t i=0;i<t->arity;++i) v[i]=t->e[m][i]-t->e[lead][i];
         uint64_t q=intern(t,v);
         assert(nrows<64);
-        /* `remember m (r+1) 0` (no packed view, so no newest key): in place, or
-           grown to max(8m+8, 2 size) with zeros. */
-        if(8*m+8>leads_size) {
-            size_t grown=2*leads_size;if(grown<8*m+8) grown=8*m+8;
+        /* `remember m (r+1)`: in place, or grown to max(4m+4, 2 size) with zeros. */
+        if(4*m+4>leads_size) {
+            size_t grown=2*leads_size;if(grown<4*m+4) grown=4*m+4;
             assert(grown<=sizeof leads);
             memset(leads+leads_size,0,grown-leads_size);leads_size=grown;
         }
-        hit_write32(leads+8*m,(uint32_t)(r+1));hit_write32(leads+8*m+4,0);
+        hit_write32(leads+4*m,(uint32_t)(r+1));
         model_row *row=&rows[nrows++];
         row->basis=r;row->multiplier=q;row->sugar=s->g[r].sugar+degree_of(t,q);row->cached=0;
         if(degree_of(t,q)==0) {
