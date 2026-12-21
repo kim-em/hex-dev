@@ -1,0 +1,6 @@
+{
+  "path": "HexBasic.lean",
+  "baseline_blob": "72e7cda38d4854f0b7f9c7a137db9ba1014b34c6",
+  "current_blob": "8200751ede4fc8435aacd8b2bae5b30f972450d9",
+  "reason": "Adds one line, `public import HexBasic.Float`, to the HexBasic umbrella. HexBasic.Float defines only `Float.ofLargeNat` and `Float.ofLargeInt`; nothing that the umbrella already exported changes, so no measured code path differs."
+}

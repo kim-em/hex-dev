@@ -6,6 +6,7 @@ Authors: Kim Morrison
 
 module
 
+public import HexBasic.Float
 public import HexRoots.Bisection
 public import HexRoots.Cauchy
 public import HexRoots.TickedBase
@@ -292,7 +293,7 @@ def approxM {m : Type → Type} [Monad m] (tick : m Unit) (p : ZPoly) :
 /-- A dyadic as a binary64 value. -/
 private def toFloat : Dyadic → Float
   | .zero => 0
-  | .ofOdd n k _ => Float.scaleB (Float.ofInt n) (-k)
+  | .ofOdd n k _ => Float.scaleB (Float.ofLargeInt n) (-k)
 
 /-- The estimate `a` lies within the disc about the centre of `s` of radius
 `1.5` times its half-width (just over the circumscribed radius), enlarged by

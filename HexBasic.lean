@@ -10,6 +10,7 @@ public import HexBasic.ArrayDecEq
 public import HexBasic.ExactDiv
 public import HexBasic.ExtTreeMap
 public import HexBasic.Kernel
+public import HexBasic.Float
 public import HexBasic.Fold
 public import HexBasic.List
 public import HexBasic.OfFn
