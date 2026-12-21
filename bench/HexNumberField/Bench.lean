@@ -2166,7 +2166,8 @@ private instance : Inhabited CoordinatesInput :=
 private def coordinatesInput? : Option CoordinatesInput := do
   let (gamma, _) ← canonicalPair?
   let powers ← AlgebraicPoly.Common.powers? gamma 2
-  some ⟨gamma, gamma, powers⟩
+  let a ← AlgebraicPoly.Common.add? gamma (← AlgebraicPoly.Common.rational? 1)
+  some ⟨gamma, a, powers⟩
 
 initialize coordinatesInputRef : IO.Ref (Option CoordinatesInput) ←
   IO.mkRef none
@@ -2187,11 +2188,12 @@ def runCommonCoordinates : Unit → IO UInt64 := fun _ => do
     | none => 0
 
 /- At fixed quadratic ambient degree, `coordinates?` builds and solves the
-2-by-2 trace-pairing system, reconstructs one coordinate polynomial, and
+2-by-2 trace-pairing system for `gamma + 1` (the generator itself would skip
+it), reconstructs one coordinate polynomial, and
 validates it through `toAlgebraicNumber?`. Powers are precomputed so this
 registration isolates the advertised coordinate-recovery route. -/
 setup_fixed_benchmark runCommonCoordinates where {
-  apiFixedConfig with expectedHash := some 0xb278d8da3cd861d6
+  apiFixedConfig with expectedHash := some 0x0ce84bd88d7c22e2
 }
 
 /-- The integer-polynomial parameters that determine an isolation call. The
