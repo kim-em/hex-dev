@@ -59,6 +59,7 @@ public import HexGraphIso
 public import HexGraphIsoTheory
 public import HexResultant
 public import HexResultantTheory
+public import HexPolyZGcd
 public import HexNumberField
 public import HexNumberFieldTheory
 public import HexNumberFieldTower
