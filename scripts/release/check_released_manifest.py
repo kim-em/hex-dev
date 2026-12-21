@@ -24,6 +24,7 @@ from release.sync_released import (  # noqa: E402
     keep_paths,
     lake_declaration,
     managed_paths,
+    release_tiers,
     released_ci_workflows,
     source_build_settings,
     external_pins,
@@ -800,6 +801,12 @@ def main() -> int:
     # been published, normal done_through rollback no longer removes it from
     # the source-of-truth publication graph.
     check_phase_admission(entries, libraries, published_repositories())
+    # A repository never pins one from a later release tier, so `--tier`
+    # publishes each tier against tags that already exist.
+    try:
+        release_tiers(entries)
+    except ValueError as exc:
+        fail(str(exc))
     closure = reachable_dependencies(libraries)
     repo_by_library = {
         entry["lib"]: entry["repo"].split("/", 1)[1]

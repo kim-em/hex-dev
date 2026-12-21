@@ -26,6 +26,11 @@ on:
         type: string
         required: false
         default: ""
+      tier:
+        description: "Optional release tier, published after the earlier tiers (instead of only)"
+        type: choice
+        options: ["", algorithmic, mathlib, tauceti]
+        default: ""
       advance_source:
         description: "Resume a pending release at a new commit; verify published exports are unchanged"
         type: boolean
@@ -48,6 +53,7 @@ permissions:
 env:
   BASELINE_BRANCH: release-sync-baseline
   RELEASE_REPOS: ${{ inputs.only }}
+  RELEASE_TIER: ${{ inputs.tier }}
   RELEASE_ADVANCE_SOURCE: ${{ inputs.advance_source }}
 
 jobs:
@@ -84,7 +90,8 @@ jobs:
           import os
           import sys
           import yaml
-          from scripts.release.sync_released import MANIFEST, env_tokens, route_tokens, release_selection
+          from scripts.release.sync_released import (MANIFEST, env_tokens, route_tokens,
+                                                     release_selection, tier_selection)
           tokens = env_tokens()
           if not tokens:
               raise SystemExit("No publishing tokens configured")
@@ -93,6 +100,10 @@ jobs:
           baseline = json.load(open("/tmp/baseline.json"))
           completed = set(baseline.get("_pending_release", {}).get("repos", []))
           only = os.environ.get("RELEASE_REPOS", "").strip()
+          tier = os.environ.get("RELEASE_TIER", "").strip()
+          if tier:
+              version = baseline.get("_pending_release", {}).get("version", "the pending version")
+              only = " ".join(tier_selection(entries, tier, completed, version))
           _, targets = release_selection(entries, completed, [only] if only else [])
           routed, blocked = route_tokens(targets, tokens)
           for repo, token in routed.items():
@@ -108,6 +119,7 @@ jobs:
           args=()
           [ "${{ inputs.force }}" = "true" ] && args+=(--force)
           [ -z "$RELEASE_REPOS" ] || args+=(--only "$RELEASE_REPOS")
+          [ -z "$RELEASE_TIER" ] || args+=(--tier "$RELEASE_TIER")
           [ "$RELEASE_ADVANCE_SOURCE" != "true" ] || args+=(--advance-source)
           python3 scripts/release/sync_released.py --dry-run \
             --baseline /tmp/baseline.json --stage "$RUNNER_TEMP/stage" "${args[@]}"
@@ -198,6 +210,7 @@ jobs:
           args=()
           [ "${{ inputs.dry_run }}" = "false" ] || args+=(--dry-run)
           [ -z "$RELEASE_REPOS" ] || args+=(--only "$RELEASE_REPOS")
+          [ -z "$RELEASE_TIER" ] || args+=(--tier "$RELEASE_TIER")
           [ "$RELEASE_ADVANCE_SOURCE" != "true" ] || args+=(--advance-source)
           [ "${{ inputs.force }}" = "true" ] && args+=(--force)
           python3 scripts/release/sync_released.py \
