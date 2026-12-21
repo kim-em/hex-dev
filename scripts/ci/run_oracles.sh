@@ -87,13 +87,15 @@ ORACLES=(
   "HexCoverings|hexcoverings_emit_fixtures|scripts/oracle/coverings_flint.py|conformance-fixtures/HexCoverings/search.jsonl"
   "HexCoverings|hexcoverings_emit_fixtures|scripts/oracle/coverings_refutation_flint.py|conformance-fixtures/HexCoverings/refutations.jsonl"
   "HexVirtualSubst|hexvirtualsubst_emit_fixtures|scripts/oracle/virtual_subst_z3.py|conformance-fixtures/HexVirtualSubst/elim.jsonl"
-  # Redlog and the AFP Virtual_Substitution export: `if_available` here (a
-  # missing install is a SKIP); `--profile local` makes them required.
+  # Pinned Redlog (REDUCE CSL snapshot), installed by
+  # scripts/oracle/setup_virtual_subst_redlog.sh: required under
+  # HEX_REQUIRE_ORACLES=1. It is the only checker of the `local` fixture of the
+  # seeded eliminations pinned Z3 does not decide (#12201), every record of
+  # which it must decide.
   "HexVirtualSubst|hexvirtualsubst_emit_fixtures|scripts/oracle/virtual_subst_redlog.py|conformance-fixtures/HexVirtualSubst/elim.jsonl"
+  "HexVirtualSubst|hexvirtualsubst_emit_fixtures|scripts/oracle/virtual_subst_redlog.py|conformance-fixtures/HexVirtualSubst/local.jsonl"
+  # The AFP Virtual_Substitution export: `if_available` (a missing install is a SKIP).
   "HexVirtualSubst|hexvirtualsubst_emit_fixtures|scripts/oracle/virtual_subst_isabelle.py|conformance-fixtures/HexVirtualSubst/elim.jsonl"
-  # The `local` fixture of the seeded eliminations pinned Z3 does not decide
-  # (#12201): freshness only (`-`); Redlog checks it under `--profile local`.
-  "HexVirtualSubst|hexvirtualsubst_emit_fixtures|-|conformance-fixtures/HexVirtualSubst/local.jsonl"
   "HexCAD|hexcad_emit_fixtures|scripts/oracle/cad_z3.py|conformance-fixtures/HexCAD/qe.jsonl"
   "HexOrderedFn|hexorderedfn_emit_real_fixtures|scripts/oracle/ordered_fn_real.py|conformance-fixtures/HexOrderedFn/real.jsonl"
   # SymPy backed
@@ -617,7 +619,7 @@ run_tuple() {
 
   local oracle_args=()
   case "$oracle" in
-    *primality_pari.py)
+    *primality_pari.py|*virtual_subst_redlog.py)
       if [ "${HEX_REQUIRE_ORACLES:-0}" = "1" ]; then
         oracle_args=(--require-oracles)
       fi
@@ -635,6 +637,13 @@ run_tuple() {
 
   if [ "$fixture" = "conformance-fixtures/HexRealClosure/trivial-distinct.jsonl" ]; then
     oracle_args+=(--suite distinct)
+  fi
+  # Every record of the `local` fixture must be decided (#12201). The records
+  # carry `"profile": "local"`, which the oracle enforces under either profile;
+  # release CI also names the profile. Locally, a missing Redlog still SKIPs.
+  if [ "$fixture" = "conformance-fixtures/HexVirtualSubst/local.jsonl" ] &&
+      [ "${HEX_REQUIRE_ORACLES:-0}" = "1" ]; then
+    oracle_args+=(--profile local)
   fi
   local oracle_out="$work_dir/${lib}-${index}-oracle.out"
   if ! python3 "$oracle" "${oracle_args[@]}" <"$fresh" | tee "$oracle_out"; then

@@ -103,6 +103,14 @@ read. Other events build `github.sha` as before.
 Because a run skips only when the tip it would build is already covered, the
 newest commit on `main` is always built by some run.
 
+One exception runs after a skip: the Redlog install for the HexVirtualSubst
+oracle. Every `main` push, skipped or not, checks out the Redlog setup script and
+restores its cache. On a miss it runs the setup and saves the install. Merges
+usually arrive as skipped pushes, so a save gated on the guard would never run.
+The cache key is the hash of the setup script, which holds every pin, plus
+the runner environment. After a pin change, runs build cold until a `main`
+push saves the new key, and every later run hits the cache.
+
 Races, all benign:
 
 - Two `main` runs starting together can both build, since the in-progress

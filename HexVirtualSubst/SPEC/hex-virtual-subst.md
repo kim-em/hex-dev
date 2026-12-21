@@ -924,13 +924,12 @@ and finite sampling is not an equivalence proof. The Isabelle export is an
 independent conformance oracle, not a Lean trust dependency.
 
 Neither REDUCE nor the Isabelle export is available as a pinned apt or pip
-package for the CI image, so the `ci` oracle that always runs is pinned Z3
-(`scripts/oracle/virtual_subst_z3.py`). Redlog
-(`scripts/oracle/virtual_subst_redlog.py`) and the Isabelle export
-(`scripts/oracle/virtual_subst_isabelle.py`) are built from pinned sources by
-`scripts/oracle/setup_virtual_subst_redlog.sh` and
-`scripts/oracle/setup_virtual_subst_isabelle.sh`; both run in the same oracle
-tail and skip when not installed. For an exact `∃` fixture it checks
+package for the CI image. Pinned Z3 (`scripts/oracle/virtual_subst_z3.py`) and
+Redlog (`scripts/oracle/virtual_subst_redlog.py`) run in CI. Redlog
+and the Isabelle export (`scripts/oracle/virtual_subst_isabelle.py`) are built
+from pinned sources by `scripts/oracle/setup_virtual_subst_redlog.sh` and
+`scripts/oracle/setup_virtual_subst_isabelle.sh`. All three run in the same
+oracle tail. For an exact `∃` fixture Z3 checks
 `φ ∧ ¬ψ` unsatisfiable (quantifier-free) and `ψ ∧ ∀x ¬φ` unsatisfiable
 (quantified), dually for `∀`, and it decides closed sentences or their
 negations. Each query runs under a deterministic resource limit, and a Z3
@@ -938,15 +937,18 @@ negations. Each query runs under a deterministic resource limit, and a Z3
 limit but Redlog does are emitted to a separate `local` fixture
 (`conformance-fixtures/HexVirtualSubst/local.jsonl`, `hexvirtualsubst_emit_fixtures
 local`), whose every record Redlog must decide; seeds no pinned oracle decides are
-emitted in no fixture (#12201). Redlog and the Isabelle export remain the `local`
-comparators.
+emitted in no fixture (#12201).
 
-Under [testing](../../SPEC/testing.md), Redlog and the Isabelle export are
-`if_available` in `ci`, so they SKIP in CI even under `HEX_REQUIRE_ORACLES=1`,
-and `required` for the pinned `local` acceptance campaign
-(`--profile local`). Installing them in the CI job would cost about 3.2 GB of
-disk, a REDUCE source build of about thirteen minutes and the Isabelle session build,
-and Redlog takes about five minutes per run; their evidence is the recorded campaign in
+Under [testing](../../SPEC/testing.md), Redlog is `required` in `ci` and for
+the pinned `local` acceptance campaign (`--profile local`). CI builds it once with
+the setup script, from the REDUCE snapshot and the GNU autotools releases it pins
+by SHA-256. CI caches the install of about 90 MB under the script's hash, which
+covers every pin. A cold build takes about seven minutes on four cores; a cached
+run reuses the install and does not rebuild it. Redlog checks the `ci` fixture and the `local`
+fixture in about a minute. The Isabelle export stays `if_available` in `ci`, so
+it skips there even under `HEX_REQUIRE_ORACLES=1`, and is `required` under
+`--profile local`. Its release ships no generated code, and extracting it needs
+the Isabelle session build. Its evidence is the recorded campaign in
 [reports/hex-virtual-subst-oracles.md](../../reports/hex-virtual-subst-oracles.md).
 Pinned Z3 stays `if_available` and is installed in the CI image, so it runs
 there. `core` uses committed expected outcomes and kernel proofs. Skips are

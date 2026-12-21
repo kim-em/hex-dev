@@ -294,6 +294,16 @@ jobs:
           python3 scripts/ci/classify_changed_libraries.py \
             --event "$EVENT_NAME" --base "$base" --github-output "$GITHUB_OUTPUT"
           manual_only="$(sed -n 's/^manual_only=//p' "$GITHUB_OUTPUT")"
+          # Whether the conformance tail runs the HexVirtualSubst oracles, which
+          # need the Redlog install: the selection of `run_oracles.sh` under
+          # `HEX_LIBRARY_FILTER=$oracle_filter`, where empty means every library.
+          oracle_filter="$(sed -n 's/^oracle_filter=//p' "$GITHUB_OUTPUT")"
+          vs_oracle=false
+          if [ "$docs_only" != true ] && [ "$manual_only" != true ] && [ "$conformance" = true ] &&
+              { [ -z "$oracle_filter" ] || [[ " $oracle_filter " == *" HexVirtualSubst "* ]]; }; then
+            vs_oracle=true
+          fi
+          echo "vs_oracle=$vs_oracle" >> "$GITHUB_OUTPUT"
           if [ "$docs_only" = true ]; then
             path="Docs-only fast path"
             detail="dependency installation, the Lean build and the verification tails are skipped."
@@ -493,6 +503,47 @@ jobs:
           python3 -m unittest scripts/oracle/test_real_closure_root_format.py
 
           python3 -m unittest scripts/oracle/test_real_closure_repr.py
+      # Redlog, the HexVirtualSubst oracle that run_oracles.sh requires, has no
+      # apt or pip package: setup_virtual_subst_redlog.sh builds it from the
+      # pinned REDUCE snapshot and pinned GNU autotools, each checked by
+      # SHA-256. The install depends only on that script, which records every
+      # pin, so it is cached under the script's hash; the setup exits at once
+      # when the restored install is present. Only main pushes save, as for the
+      # other caches, and every main push restores, sets up and saves even when
+      # the main-push guard skips the rest of the run: merges usually land as
+      # guard-skipped pushes, so a save gated on the guard would never happen.
+      # A cold build therefore runs on each pin change until a main push saves
+      # the key. Any other run sets up only when its conformance tail checks
+      # HexVirtualSubst (`vs_oracle`). actions/cache stores a path outside the
+      # workspace relative to it, and burst hosts nest their workspace deeper
+      # than hosted runners, so the key separates the runner environments.
+      - name: Check out the Redlog setup script (guard-skipped main push)
+        if: ${{ steps.guard.outputs.skip == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.guard.outputs.ref }}
+          sparse-checkout: scripts/oracle/setup_virtual_subst_redlog.sh
+          sparse-checkout-cone-mode: false
+      - name: Restore the Redlog install
+        if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || (steps.guard.outputs.skip != 'true' && steps.classify.outputs.vs_oracle == 'true') }}
+        id: redlog-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/hex-tools/opt/reduce-2026-03-08
+          key: redlog-2026-03-08-${{ runner.os }}-${{ runner.arch }}-${{ runner.environment }}-${{ hashFiles('scripts/oracle/setup_virtual_subst_redlog.sh') }}
+      - name: Install Redlog (pinned REDUCE snapshot)
+        if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || (steps.guard.outputs.skip != 'true' && steps.classify.outputs.vs_oracle == 'true') }}
+        id: redlog-setup
+        run: |
+          start=$SECONDS
+          bash scripts/oracle/setup_virtual_subst_redlog.sh
+          echo "Redlog setup: $((SECONDS - start)) s (cache hit: ${{ steps.redlog-cache.outputs.cache-hit == 'true' }})"
+      - name: Save the Redlog install (main pushes)
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.redlog-setup.outcome == 'success' && steps.redlog-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ~/hex-tools/opt/reduce-2026-03-08
+          key: redlog-2026-03-08-${{ runner.os }}-${{ runner.arch }}-${{ runner.environment }}-${{ hashFiles('scripts/oracle/setup_virtual_subst_redlog.sh') }}
       - name: Verify performance measurements and figures are current
         if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true') }}
         run: |

@@ -19,8 +19,9 @@ decline by a reason it derives from the input. Of the seeded `elim` records Z3 d
 those Redlog decides are in the `local` fixture, which Redlog must decide, and the rest are
 emitted in no fixture (#12201).
 
-**Mode:** `core` is `always`. The three oracles are `if_available` in `ci`; the Redlog and
-Isabelle legs are `required` under `--profile local`.
+**Mode:** `core` is `always`. Z3 is `if_available` in `ci` and installed there; Redlog is
+`required` in `ci`, where the setup script installs it; the Isabelle leg is `if_available` in `ci`.
+The Redlog and Isabelle legs are `required` under `--profile local`.
 
 **Covered operations:**
 
