@@ -559,7 +559,8 @@ have the same shape as the baseline:
   pairs 0.486–0.593) and 0.28 through `r₁` (single pairs 0.265–0.298).
   Paired ratios are 0.0026–0.35 at the T1 and T2 inversion points, 0.11–0.15 for the T2 main workload at
   `d = 4, m = 16`, and 0.72–0.78 for the T1 main workload at `d = 5, m = 16`.
-  Stage `r₂` is censored at 900 s with either base
+  The full five-stage tower is still killed at 900 s with either base, after
+  `r₁` isolation
   ([known limits](#known-limits)).
 - **Five-stage tower.** Stage r0 takes 0.05 s and r1 about 1 s in both
   arms. Stage r2 does not finish within 1800 s in either arm, nor with the
@@ -1549,8 +1550,8 @@ with the `RationalFn Rat` base.
 
 ### Known limits
 
-**Stage `r₂` of the five-stage tower.** It is censored at 900 s with either
-base and either storage arm. All four runs of the [paired base comparison](bench-results/real-closure-rat-base/README.md) logged the `r₀` and
+**Stage `r₂` of the five-stage tower.** The full tower does not finish within
+900 s with either base and either storage arm. All four runs of the [paired base comparison](bench-results/real-closure-rat-base/README.md) logged the `r₀` and
 `r₁` isolation markers, none logged `r₂`, and all were killed at the cap. The
 marker for `r₁` precedes that stage's equation check, so the logs alone place
 each kill after `r₁` isolation; the sampled run below is in `r₂`. With the `RationalFn Rat` base, `r₁` isolation
@@ -1570,8 +1571,8 @@ polynomial:
   `Frontier.refine?` (`HexRealClosure/BisectionFrontier.lean:559`) bounds
   bisection at `2·(deg + 1)` nodes, and no budget would separate the two.
 - The recorded interval `(−91/64, −45/32)` contains exactly these two roots,
-  so the cached `rootCount = Sturm.countPrepared` of the prepared interval
-  (`HexRealClosure/Algebraic.lean:56`) is `some 2`.
+  so the cached `rootCount`, which maps `Sturm.countPrepared` over the
+  prepared handle (`HexRealClosure/Algebraic.lean:56`), is `some 2`.
   `Context.intervalSign?` (`Algebraic.lean:324`) needs count one for
   opposite endpoint signs, and `Context.singleSign?` (`Algebraic.lean:344`)
   needs `rootCount = some 1`. So `Context.signPoly` (`Algebraic.lean:357`)
@@ -1581,9 +1582,9 @@ polynomial:
 
 The [sampled attribution](bench-results/real-closure-rat-base/attribution/README.md) of a 300 s run of the `RationalFn Rat` clean arm puts every
 sample with Hex frames in Yun's gcd over the `r₁` field for the `r₂` head,
-and 124 of 129 in a BKR `signQuery`. In 85 of them that query belongs to the
-inner of two nested `signPoly` frames, an `r₀` query issued by `r₁`
-arithmetic. `ZPoly.ratGcd` appears in 64 samples, 61 of them inside a
+and 124 of 129 in a BKR `signQuery`. In 85 of those 124 the stack has two
+nested `signPoly` frames and the query belongs to the inner one: an `r₀`
+query issued by `r₁` arithmetic. `ZPoly.ratGcd` appears in 64 samples, 61 of them inside a
 `signQuery`, so the base gcd uses the modular path. Inclusive samples do not
 separate gcd time from the rest of the BKR work, and no query counts or sizes
 were recorded, so the samples do not apportion the `r₂` cost further.

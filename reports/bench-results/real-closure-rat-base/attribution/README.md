@@ -1,8 +1,10 @@
 # Stage `r₂` in the `RationalFn Rat` arm: sampled attribution
 
 One run of the frozen After `hexrealclosure_tower functional clean 5` was
-sampled with `eu-stack` every 2 s and killed at 300 s, using
-[sample-process.sh](sample-process.sh). The run was separate from the
+sampled with `eu-stack` and killed at 300 s, using
+[sample-process.sh](sample-process.sh), which sleeps 2 s between sampling
+attempts; the retained timestamps show 106 two-second and 28 three-second
+gaps. The run was separate from the
 capture, pinned to a CPU drawn with `shuf -i 96-191` (101), and run under
 `systemd-run --user --scope -p MemoryMax=32G -p MemorySwapMax=0`.
 [stacks-after-clean.meta](stacks-after-clean.meta) records the CPU, load,
@@ -29,12 +31,13 @@ frame:
 [levels-after-clean.txt](levels-after-clean.txt), from
 [levels.py](levels.py), counts the nested `signPoly` frames in each sampled
 stack and how many of them lie above the `signQuery` frame:
-- 85 samples have two nested `signPoly` frames with the query under both,
+- 85 samples have two nested `signPoly` frames and a `signQuery` under both,
   so the query is the inner one's;
 - 39 samples have one `signPoly` frame with the query under it;
-- 5 samples have no `signQuery` frame.
+- 5 samples have no `signQuery` frame: 3 with two `signPoly` frames, 1 with
+  one and 1 with none.
 
-The two-frame stacks are arithmetic in the `r₁` field whose `ofPoly` zero
+Those 85 stacks are arithmetic in the `r₁` field whose `ofPoly` zero
 test needs the sign of an `r₀`-field coefficient. That inner `r₀` query
 takes the BKR fallback.
 

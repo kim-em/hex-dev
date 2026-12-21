@@ -5,8 +5,8 @@ nested-radical towers with `Context.infinitesimalRat` makes their field
 operations use the `RationalFn Rat` instance, whose gcd is the modular
 `ℤ[x]` gcd (#11687). Every completed run returns the same result in both
 arms. The prefix and every nested point are faster in the `RationalFn Rat`
-arm, and stage `r₂` of the five-stage tower is still censored at 900 s in
-both arms.
+arm. The full five-stage tower is still killed at 900 s in both arms, after
+`r₁` isolation and before any `r₂` marker.
 
 **Arms.**
 - *Before* is main at `15b9e6f76e`. Its base is `Context.infinitesimal`
@@ -39,7 +39,9 @@ python3 scripts/bench/real_closure_rat_base.py --before <Before dir> --after <Af
 1. *Prefix.* Six trial-major trials over the fixed registrations `clean1`,
    `eager1`, `clean2` and `eager2` (tower stages through `r₀` or `r₁`).
    Each registration ran Before and After adjacently, AB in even trials and
-   BA in odd ones, each as one lean-bench fixed child with a 0.5 s floor.
+   BA in odd ones, each as one lean-bench `run --repeats 1` invocation with a
+   0.5 s floor, which runs a warmup child and then one measured child; the
+   export holds the measured child.
 2. *Nested points.* Each point ran per storage arm as an AB pair, then a BA
    pair, each run a fresh `tower <family> <d> <m> <workload> <arm> plain
    nocert` process with a 900 s cap. The timer is the executable's `run_ns`:
@@ -59,11 +61,17 @@ The manifest's `peak_rss_kib` is `ru_maxrss` from `wait4`, and it is
 value comes from, so it supports no memory comparison. The prefix runs'
 lean-bench exports separately report fixed-child peaks of 75,180–76,364 KiB.
 
-The runner checks the cap every 50 ms after polling `wait4`, so a process
-that exits within one poll interval after the cap is recorded as completed.
-No completed run in this capture took longer than 385 s. Its `results_agree` counts
-distinct results among the completed runs; every summarized point here has
-two completed runs per arm.
+Three properties of the runner bound what the manifest shows; none affects
+this capture:
+- It polls `wait4`, then checks the cap, then sleeps 50 ms. A process whose
+  exit `wait4` observes before the cap check is recorded as completed, even
+  if it exited after the cap. No completed run here took longer than 385 s.
+- It appends a command's manifest entry after parsing its export or
+  standard output, so an exit-zero command whose output failed to parse
+  would have no entry. All 92 commands here have entries.
+- `results_agree` is true when the completed runs of a point show at most
+  one distinct result, including when only one arm or no arm completed.
+  Every summarized point here has two completed runs in each arm.
 
 **Five-stage prefix**, per-call milliseconds, medians of six:
 
