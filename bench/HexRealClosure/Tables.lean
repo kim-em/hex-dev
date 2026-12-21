@@ -8,6 +8,7 @@ import HexRealClosure.TowerRoots
 import HexRealClosure.Trivial
 import HexRealClosure.RootPolicy
 import HexRealClosure.TowerRootPolicy
+import HexRealClosure.RootFrame
 import HexRealAlgebraic.Roots
 import HexSignDet.Codec.Coefficients
 import LeanBench
@@ -27,7 +28,8 @@ rather than by subtracting inclusive timings. `emit` prints the functional and
 size record of every case. `counts CASE` brackets one complete native root
 computation with the markers read by the counting observer
 (`scripts/bench/real_closure_tables.py`), then prints the case record and a
-fingerprint of that computation's result.
+fingerprint of that computation's result; `exercise NAME` brackets one
+computation that enters a counted path no case reaches.
 -/
 
 namespace Hex.RealClosure.Tables
@@ -370,11 +372,32 @@ private def stages (input : Input) (retained : Retained input.level.context) :
     let r ← ref.get
     let signs := r.poly.toArray.foldl (fun acc v => acc + (c.sign v).natAbs) 0
     expect "coefficient signs" (signs > 0)
+  -- Depth cases also time the whole tower: building it from the rational base
+  -- (producer), reconstructing its context from the signature through every
+  -- level's frame (replay), and reading the top frame over its parent alone.
+  let depthOps : List (String × Op) ← if input.family != "depth" then pure [] else do
+    let parent := tower (input.depth - 1)
+    let some frame := c.signature.roots.getLast? | throw (IO.userError "tables: no top frame")
+    let towerRef ← IO.mkRef input.depth
+    let signatureRef ← IO.mkRef c.signature
+    let frameRef ← IO.mkRef frame
+    let build : Op := fun _ => do
+      expect "tower" (match tower (← towerRef.get) with | .ok _ => true | .error _ => false)
+    let reconstruct : Op := fun _ => do
+      expect "reconstruct" (match (Catalog.empty registry).reconstruct (← signatureRef.get) with
+        | .ok _ => true | .error _ => false)
+    let readTop : Op := fun _ => do
+      let frame ← frameRef.get
+      expect "frame" (match parent with
+        | .ok parent => match parent.context.readFrame frame with | .ok _ => true | .error _ => false
+        | .error _ => false)
+    pure [("tower", build), ("reconstruct", reconstruct), ("frame", readTop)]
   let common := [("complete", complete), ("whole", whole), ("canonical", canonicalOp), ("yun", yun),
     ("isolate", isolate), ("prepare", prepare), ("queries", queries), ("bkr", bkr),
     ("replay", replay), ("dagreplay", dagReplay), ("dagforward", mutated false),
     ("dagcycle", mutated true), ("serialize", serialize),
     ("child", child), ("coeffsigns", coefficientSigns)]
+  let common := common ++ depthOps
   return if input.rational.isSome then common ++ [("trivial", trivial)] else common
 
 /-! ## Functional and size records -/
@@ -509,6 +532,57 @@ private def counted (name : String) (whole := false) : IO Unit := do
       IO.println (fingerprint entries).compress
     | _ => throw (IO.userError s!"tables: {name}: counted computation failed")
 
+/-- The roots of `(X² - 2)(X² - 3)²` over `ℚ`: two squarefree factors whose
+roots are ordered against each other. -/
+private def mixedPoly : DensePoly base.Value :=
+  let q (a : Nat) : DensePoly base.Value := x * x - DensePoly.C (natValue base a)
+  q 2 * q 3 * q 3
+
+/-- `√2` as a root of the squarefree, reducible head `(X² - 2)(X² - 3)`. -/
+private def reducibleLevel : Except String Level := do
+  let q (a : Nat) : DensePoly base.Value := x * x - DensePoly.C (natValue base a)
+  match base.roots? (q 2 * q 3) with
+  | .ok (.finite [_, _, root, _]) => return ⟨root.root.context, root.root.value⟩
+  | .ok _ => throw "reducible level: expected four roots"
+  | .error _ => throw "reducible level: producer failed"
+
+/-- Counter exercises: computations outside the measured families that enter
+paths those families do not, so that a counter which stops counting fails the
+counts capture instead of reading zero. `comparison` orders the roots of two
+squarefree factors of `mixedPoly`; `split` inverts `α² - 3` at `α = √2` over
+the head `(X² - 2)(X² - 3)`, whose gcd with the head is `X² - 3`. -/
+private def exercise (name : String) : IO Unit := do
+  let error ← IO.getStderr
+  match name with
+  | "comparison" =>
+    let poly ← IO.mkRef mixedPoly
+    let q ← poly.get
+    error.putStr "METI BEGIN\n"
+    error.flush
+    match base.roots? q with
+    | .ok (.finite entries) =>
+      error.putStr "METI END\n"
+      error.flush
+      IO.println (Lean.Json.mkObj [("exercise", name)]).compress
+      IO.println (fingerprint entries).compress
+    | _ => throw (IO.userError "tables: comparison exercise failed")
+  | "split" =>
+    match reducibleLevel with
+    | .error message => throw (IO.userError message)
+    | .ok level =>
+    let c := level.context
+    let operand ← IO.mkRef (level.value * level.value - natValue c 3)
+    let a ← operand.get
+    error.putStr "METI BEGIN\n"
+    error.flush
+    let inverse := a⁻¹
+    let bytes := (c.codec.encode inverse).writeBytes
+    error.putStr "METI END\n"
+    error.flush
+    IO.println (Lean.Json.mkObj [("exercise", name)]).compress
+    IO.println (Lean.toJson [bytes.size, (hash bytes).toNat]).compress
+  | _ => throw (IO.userError s!"tables: unknown exercise {name}")
+
 /-- Each root in output order under one isolation policy: a point's encoded
 value, or a descriptor's endpoints and Thom sign word. -/
 private def rootList (policy : Isolation.Policy) (input : Input) : Lean.Json :=
@@ -568,6 +642,7 @@ def main (args : List String) : IO UInt32 := do
     return 0
   | ["counts", name] => counted name; return 0
   | ["counts", name, "whole"] => counted name (whole := true); return 0
+  | ["exercise", name] => exercise name; return 0
   | ["intervals", name] => intervals name; return 0
   | _ =>
     -- Prepare only the cases a command names; `list` prepares all of them.

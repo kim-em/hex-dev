@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.depth1.child    [fixed] repeats=1
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=ffd0cd6, 2026-12-21T05:10:34Z, host=dev-desktop
+  repeat 0  170.184 µs  (×2^11, total 348.537 ms)
+  median: 170.184 µs    min: 170.184 µs    max: 170.184 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 76_564 kB (across 1 ok repeat(s))
+exported to $DEST/stages-depth/02-depth1-child.json

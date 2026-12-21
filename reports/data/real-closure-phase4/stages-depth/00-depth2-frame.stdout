@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.depth2.frame    [fixed] repeats=1
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=ffd0cd6, 2026-12-21T05:09:41Z, host=dev-desktop
+  repeat 0  254.217 µs  (×2^10, total 260.319 ms)
+  median: 254.217 µs    min: 254.217 µs    max: 254.217 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 78_368 kB (across 1 ok repeat(s))
+exported to $DEST/stages-depth/00-depth2-frame.json

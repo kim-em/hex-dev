@@ -1257,7 +1257,11 @@ lower-level coefficient dependencies. Shared checking charges each distinct
 node plus every edge, binding exact contexts and literals; unshared checking
 charges every occurrence. Tower producers must obey the same recurrences: a
 level-`ℓ` producer charges the work of each of its `bℓ` child certificates.
-This producer accounting is an open obligation tracked in
+With `bℓ = 1` the producer and replay-time recurrences are measured at
+finite depths 1–3 only, in the
+[Phase-4 report](../../reports/real-closure-phase4.md#certificate-sizes-and-sharing).
+Levels with `bℓ > 1` are not exercised there, and their producer accounting
+is an open obligation tracked in
 [#10378](https://github.com/kim-em/hex-dev/issues/10378). The available per-kind checkers check supplied evidence natively, without
 fresh root isolation or BKR production for that evidence; coefficient signs
 inside it use the context's native sign (`Context.signPoly` at a predecessor

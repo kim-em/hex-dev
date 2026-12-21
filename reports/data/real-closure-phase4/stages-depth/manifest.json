@@ -1,0 +1,2817 @@
+{
+  "schema": 1,
+  "kind": "timings",
+  "plan": "stages",
+  "rounds": 6,
+  "cases": [
+    "depth1",
+    "depth2",
+    "depth3"
+  ],
+  "arms": "tower,reconstruct,frame,complete,child",
+  "cpu": 88,
+  "min_total_seconds": "0.2",
+  "schedule": "trial-major; arm order reversed on odd rounds",
+  "source": "ffd0cd688879776907766591f8b81a03b9fcc253",
+  "dirty": false,
+  "platform": "Linux-6.12.120-145.220.amzn2023.x86_64-x86_64-with-glibc2.34",
+  "python": "3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]",
+  "lean_toolchain": "leanprover/lean4:v4.37.0",
+  "started_utc": "2026-12-21T05:09:26.865972+00:00",
+  "binary_sha256": "28b052aebe7f0603ea3766cb90c466a09adf0da0be3b00fa2729cae840eb7a0d",
+  "commands": [
+    {
+      "name": "00-depth1-tower",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.tower",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/00-depth1-tower.json"
+      ],
+      "started_utc": "2026-12-21T05:09:27.067519+00:00",
+      "load_before": [
+        85.18,
+        95.85,
+        108.88
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:09:29.004391+00:00",
+      "load_after": [
+        85.18,
+        95.85,
+        108.88
+      ],
+      "trial": 0,
+      "case": "depth1",
+      "arm": "tower",
+      "position": 0
+    },
+    {
+      "name": "00-depth1-reconstruct",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.reconstruct",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/00-depth1-reconstruct.json"
+      ],
+      "started_utc": "2026-12-21T05:09:29.005113+00:00",
+      "load_before": [
+        85.18,
+        95.85,
+        108.88
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:09:31.277881+00:00",
+      "load_after": [
+        96.14,
+        97.94,
+        109.49
+      ],
+      "trial": 0,
+      "case": "depth1",
+      "arm": "reconstruct",
+      "position": 1
+    },
+    {
+      "name": "00-depth1-frame",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.frame",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/00-depth1-frame.json"
+      ],
+      "started_utc": "2026-12-21T05:09:31.278621+00:00",
+      "load_before": [
+        96.14,
+        97.94,
+        109.49
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:09:33.579629+00:00",
+      "load_after": [
+        96.14,
+        97.94,
+        109.49
+      ],
+      "trial": 0,
+      "case": "depth1",
+      "arm": "frame",
+      "position": 2
+    },
+    {
+      "name": "00-depth1-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/00-depth1-complete.json"
+      ],
+      "started_utc": "2026-12-21T05:09:33.580540+00:00",
+      "load_before": [
+        96.14,
+        97.94,
+        109.49
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:09:35.261758+00:00",
+      "load_after": [
+        105.1,
+        99.77,
+        110.02
+      ],
+      "trial": 0,
+      "case": "depth1",
+      "arm": "complete",
+      "position": 3
+    },
+    {
+      "name": "00-depth1-child",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/00-depth1-child.json"
+      ],
+      "started_utc": "2026-12-21T05:09:35.262694+00:00",
+      "load_before": [
+        105.1,
+        99.77,
+        110.02
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:09:37.461356+00:00",
+      "load_after": [
+        105.1,
+        99.77,
+        110.02
+      ],
+      "trial": 0,
+      "case": "depth1",
+      "arm": "child",
+      "position": 4
+    },
+    {
+      "name": "00-depth2-tower",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.tower",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/00-depth2-tower.json"
+      ],
+      "started_utc": "2026-12-21T05:09:37.462424+00:00",
+      "load_before": [
+        105.1,
+        99.77,
+        110.02
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:09:39.304717+00:00",
+      "load_after": [
+        107.73,
+        100.4,
+        110.17
+      ],
+      "trial": 0,
+      "case": "depth2",
+      "arm": "tower",
+      "position": 0
+    },
+    {
+      "name": "00-depth2-reconstruct",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.reconstruct",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/00-depth2-reconstruct.json"
+      ],
+      "started_utc": "2026-12-21T05:09:39.305659+00:00",
+      "load_before": [
+        107.73,
+        100.4,
+        110.17
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:09:41.383427+00:00",
+      "load_after": [
+        107.73,
+        100.4,
+        110.17
+      ],
+      "trial": 0,
+      "case": "depth2",
+      "arm": "reconstruct",
+      "position": 1
+    },
+    {
+      "name": "00-depth2-frame",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.frame",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/00-depth2-frame.json"
+      ],
+      "started_utc": "2026-12-21T05:09:41.384570+00:00",
+      "load_before": [
+        107.73,
+        100.4,
+        110.17
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:09:43.115863+00:00",
+      "load_after": [
+        107.73,
+        100.4,
+        110.17
+      ],
+      "trial": 0,
+      "case": "depth2",
+      "arm": "frame",
+      "position": 2
+    },
+    {
+      "name": "00-depth2-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/00-depth2-complete.json"
+      ],
+      "started_utc": "2026-12-21T05:09:43.116872+00:00",
+      "load_before": [
+        107.73,
+        100.4,
+        110.17
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:09:44.756671+00:00",
+      "load_after": [
+        112.16,
+        101.44,
+        110.46
+      ],
+      "trial": 0,
+      "case": "depth2",
+      "arm": "complete",
+      "position": 3
+    },
+    {
+      "name": "00-depth2-child",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/00-depth2-child.json"
+      ],
+      "started_utc": "2026-12-21T05:09:44.757705+00:00",
+      "load_before": [
+        112.16,
+        101.44,
+        110.46
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:09:46.946095+00:00",
+      "load_after": [
+        112.16,
+        101.44,
+        110.46
+      ],
+      "trial": 0,
+      "case": "depth2",
+      "arm": "child",
+      "position": 4
+    },
+    {
+      "name": "00-depth3-tower",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.tower",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/00-depth3-tower.json"
+      ],
+      "started_utc": "2026-12-21T05:09:46.947059+00:00",
+      "load_before": [
+        112.16,
+        101.44,
+        110.46
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:09:49.206688+00:00",
+      "load_after": [
+        116.39,
+        102.5,
+        110.75
+      ],
+      "trial": 0,
+      "case": "depth3",
+      "arm": "tower",
+      "position": 0
+    },
+    {
+      "name": "00-depth3-reconstruct",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.reconstruct",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/00-depth3-reconstruct.json"
+      ],
+      "started_utc": "2026-12-21T05:09:49.207740+00:00",
+      "load_before": [
+        116.39,
+        102.5,
+        110.75
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:09:51.089947+00:00",
+      "load_after": [
+        116.39,
+        102.5,
+        110.75
+      ],
+      "trial": 0,
+      "case": "depth3",
+      "arm": "reconstruct",
+      "position": 1
+    },
+    {
+      "name": "00-depth3-frame",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.frame",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/00-depth3-frame.json"
+      ],
+      "started_utc": "2026-12-21T05:09:51.091080+00:00",
+      "load_before": [
+        116.39,
+        102.5,
+        110.75
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:09:52.801701+00:00",
+      "load_after": [
+        116.39,
+        102.5,
+        110.75
+      ],
+      "trial": 0,
+      "case": "depth3",
+      "arm": "frame",
+      "position": 2
+    },
+    {
+      "name": "00-depth3-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/00-depth3-complete.json"
+      ],
+      "started_utc": "2026-12-21T05:09:52.802808+00:00",
+      "load_before": [
+        116.39,
+        102.5,
+        110.75
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:09:54.296225+00:00",
+      "load_after": [
+        117.64,
+        102.99,
+        110.86
+      ],
+      "trial": 0,
+      "case": "depth3",
+      "arm": "complete",
+      "position": 3
+    },
+    {
+      "name": "00-depth3-child",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/00-depth3-child.json"
+      ],
+      "started_utc": "2026-12-21T05:09:54.297407+00:00",
+      "load_before": [
+        117.64,
+        102.99,
+        110.86
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:09:56.149719+00:00",
+      "load_after": [
+        117.64,
+        102.99,
+        110.86
+      ],
+      "trial": 0,
+      "case": "depth3",
+      "arm": "child",
+      "position": 4
+    },
+    {
+      "name": "01-depth1-child",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/01-depth1-child.json"
+      ],
+      "started_utc": "2026-12-21T05:09:56.150892+00:00",
+      "load_before": [
+        117.64,
+        102.99,
+        110.86
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:09:58.127098+00:00",
+      "load_after": [
+        117.64,
+        102.99,
+        110.86
+      ],
+      "trial": 1,
+      "case": "depth1",
+      "arm": "child",
+      "position": 0
+    },
+    {
+      "name": "01-depth1-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/01-depth1-complete.json"
+      ],
+      "started_utc": "2026-12-21T05:09:58.128346+00:00",
+      "load_before": [
+        117.64,
+        102.99,
+        110.86
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:09:59.624917+00:00",
+      "load_after": [
+        116.39,
+        102.97,
+        110.82
+      ],
+      "trial": 1,
+      "case": "depth1",
+      "arm": "complete",
+      "position": 1
+    },
+    {
+      "name": "01-depth1-frame",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.frame",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/01-depth1-frame.json"
+      ],
+      "started_utc": "2026-12-21T05:09:59.626246+00:00",
+      "load_before": [
+        116.39,
+        102.97,
+        110.82
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:01.737725+00:00",
+      "load_after": [
+        116.39,
+        102.97,
+        110.82
+      ],
+      "trial": 1,
+      "case": "depth1",
+      "arm": "frame",
+      "position": 2
+    },
+    {
+      "name": "01-depth1-reconstruct",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.reconstruct",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/01-depth1-reconstruct.json"
+      ],
+      "started_utc": "2026-12-21T05:10:01.739053+00:00",
+      "load_before": [
+        116.39,
+        102.97,
+        110.82
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:03.805934+00:00",
+      "load_after": [
+        116.39,
+        102.97,
+        110.82
+      ],
+      "trial": 1,
+      "case": "depth1",
+      "arm": "reconstruct",
+      "position": 3
+    },
+    {
+      "name": "01-depth1-tower",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.tower",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/01-depth1-tower.json"
+      ],
+      "started_utc": "2026-12-21T05:10:03.807194+00:00",
+      "load_before": [
+        116.39,
+        102.97,
+        110.82
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:07.206368+00:00",
+      "load_after": [
+        113.15,
+        102.52,
+        110.63
+      ],
+      "trial": 1,
+      "case": "depth1",
+      "arm": "tower",
+      "position": 4
+    },
+    {
+      "name": "01-depth2-child",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/01-depth2-child.json"
+      ],
+      "started_utc": "2026-12-21T05:10:07.207992+00:00",
+      "load_before": [
+        113.15,
+        102.52,
+        110.63
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:09.409329+00:00",
+      "load_after": [
+        116.82,
+        103.46,
+        110.89
+      ],
+      "trial": 1,
+      "case": "depth2",
+      "arm": "child",
+      "position": 0
+    },
+    {
+      "name": "01-depth2-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/01-depth2-complete.json"
+      ],
+      "started_utc": "2026-12-21T05:10:09.410693+00:00",
+      "load_before": [
+        116.82,
+        103.46,
+        110.89
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:11.066702+00:00",
+      "load_after": [
+        116.82,
+        103.46,
+        110.89
+      ],
+      "trial": 1,
+      "case": "depth2",
+      "arm": "complete",
+      "position": 1
+    },
+    {
+      "name": "01-depth2-frame",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.frame",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/01-depth2-frame.json"
+      ],
+      "started_utc": "2026-12-21T05:10:11.068114+00:00",
+      "load_before": [
+        116.82,
+        103.46,
+        110.89
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:12.791776+00:00",
+      "load_after": [
+        116.82,
+        103.46,
+        110.89
+      ],
+      "trial": 1,
+      "case": "depth2",
+      "arm": "frame",
+      "position": 2
+    },
+    {
+      "name": "01-depth2-reconstruct",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.reconstruct",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/01-depth2-reconstruct.json"
+      ],
+      "started_utc": "2026-12-21T05:10:12.793180+00:00",
+      "load_before": [
+        116.82,
+        103.46,
+        110.89
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:14.776130+00:00",
+      "load_after": [
+        114.2,
+        103.14,
+        110.74
+      ],
+      "trial": 1,
+      "case": "depth2",
+      "arm": "reconstruct",
+      "position": 3
+    },
+    {
+      "name": "01-depth2-tower",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.tower",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/01-depth2-tower.json"
+      ],
+      "started_utc": "2026-12-21T05:10:14.777524+00:00",
+      "load_before": [
+        114.2,
+        103.14,
+        110.74
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:16.603912+00:00",
+      "load_after": [
+        114.2,
+        103.14,
+        110.74
+      ],
+      "trial": 1,
+      "case": "depth2",
+      "arm": "tower",
+      "position": 4
+    },
+    {
+      "name": "01-depth3-child",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/01-depth3-child.json"
+      ],
+      "started_utc": "2026-12-21T05:10:16.605332+00:00",
+      "load_before": [
+        114.2,
+        103.14,
+        110.74
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:18.547178+00:00",
+      "load_after": [
+        114.2,
+        103.14,
+        110.74
+      ],
+      "trial": 1,
+      "case": "depth3",
+      "arm": "child",
+      "position": 0
+    },
+    {
+      "name": "01-depth3-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/01-depth3-complete.json"
+      ],
+      "started_utc": "2026-12-21T05:10:18.548596+00:00",
+      "load_before": [
+        114.2,
+        103.14,
+        110.74
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:20.146372+00:00",
+      "load_after": [
+        115.54,
+        103.6,
+        110.85
+      ],
+      "trial": 1,
+      "case": "depth3",
+      "arm": "complete",
+      "position": 1
+    },
+    {
+      "name": "01-depth3-frame",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.frame",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/01-depth3-frame.json"
+      ],
+      "started_utc": "2026-12-21T05:10:20.147995+00:00",
+      "load_before": [
+        115.54,
+        103.6,
+        110.85
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:21.716971+00:00",
+      "load_after": [
+        115.54,
+        103.6,
+        110.85
+      ],
+      "trial": 1,
+      "case": "depth3",
+      "arm": "frame",
+      "position": 2
+    },
+    {
+      "name": "01-depth3-reconstruct",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.reconstruct",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/01-depth3-reconstruct.json"
+      ],
+      "started_utc": "2026-12-21T05:10:21.718647+00:00",
+      "load_before": [
+        115.54,
+        103.6,
+        110.85
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:23.817608+00:00",
+      "load_after": [
+        115.54,
+        103.6,
+        110.85
+      ],
+      "trial": 1,
+      "case": "depth3",
+      "arm": "reconstruct",
+      "position": 3
+    },
+    {
+      "name": "01-depth3-tower",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.tower",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/01-depth3-tower.json"
+      ],
+      "started_utc": "2026-12-21T05:10:23.819113+00:00",
+      "load_before": [
+        115.54,
+        103.6,
+        110.85
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:25.943033+00:00",
+      "load_after": [
+        115.9,
+        103.87,
+        110.9
+      ],
+      "trial": 1,
+      "case": "depth3",
+      "arm": "tower",
+      "position": 4
+    },
+    {
+      "name": "02-depth1-tower",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.tower",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/02-depth1-tower.json"
+      ],
+      "started_utc": "2026-12-21T05:10:25.944789+00:00",
+      "load_before": [
+        115.9,
+        103.87,
+        110.9
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:27.786023+00:00",
+      "load_after": [
+        115.9,
+        103.87,
+        110.9
+      ],
+      "trial": 2,
+      "case": "depth1",
+      "arm": "tower",
+      "position": 0
+    },
+    {
+      "name": "02-depth1-reconstruct",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.reconstruct",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/02-depth1-reconstruct.json"
+      ],
+      "started_utc": "2026-12-21T05:10:27.787538+00:00",
+      "load_before": [
+        115.9,
+        103.87,
+        110.9
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:29.972631+00:00",
+      "load_after": [
+        114.95,
+        103.87,
+        110.87
+      ],
+      "trial": 2,
+      "case": "depth1",
+      "arm": "reconstruct",
+      "position": 1
+    },
+    {
+      "name": "02-depth1-frame",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.frame",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/02-depth1-frame.json"
+      ],
+      "started_utc": "2026-12-21T05:10:29.974359+00:00",
+      "load_before": [
+        114.95,
+        103.87,
+        110.87
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:32.114414+00:00",
+      "load_after": [
+        114.95,
+        103.87,
+        110.87
+      ],
+      "trial": 2,
+      "case": "depth1",
+      "arm": "frame",
+      "position": 2
+    },
+    {
+      "name": "02-depth1-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/02-depth1-complete.json"
+      ],
+      "started_utc": "2026-12-21T05:10:32.116118+00:00",
+      "load_before": [
+        114.95,
+        103.87,
+        110.87
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:33.690388+00:00",
+      "load_after": [
+        114.95,
+        103.87,
+        110.87
+      ],
+      "trial": 2,
+      "case": "depth1",
+      "arm": "complete",
+      "position": 3
+    },
+    {
+      "name": "02-depth1-child",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/02-depth1-child.json"
+      ],
+      "started_utc": "2026-12-21T05:10:33.692152+00:00",
+      "load_before": [
+        114.95,
+        103.87,
+        110.87
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:35.728425+00:00",
+      "load_after": [
+        114.63,
+        103.99,
+        110.87
+      ],
+      "trial": 2,
+      "case": "depth1",
+      "arm": "child",
+      "position": 4
+    },
+    {
+      "name": "02-depth2-tower",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.tower",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/02-depth2-tower.json"
+      ],
+      "started_utc": "2026-12-21T05:10:35.730290+00:00",
+      "load_before": [
+        114.63,
+        103.99,
+        110.87
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:37.642373+00:00",
+      "load_after": [
+        114.63,
+        103.99,
+        110.87
+      ],
+      "trial": 2,
+      "case": "depth2",
+      "arm": "tower",
+      "position": 0
+    },
+    {
+      "name": "02-depth2-reconstruct",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.reconstruct",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/02-depth2-reconstruct.json"
+      ],
+      "started_utc": "2026-12-21T05:10:37.644325+00:00",
+      "load_before": [
+        114.63,
+        103.99,
+        110.87
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:39.642022+00:00",
+      "load_after": [
+        113.3,
+        103.89,
+        110.8
+      ],
+      "trial": 2,
+      "case": "depth2",
+      "arm": "reconstruct",
+      "position": 1
+    },
+    {
+      "name": "02-depth2-frame",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.frame",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/02-depth2-frame.json"
+      ],
+      "started_utc": "2026-12-21T05:10:39.643805+00:00",
+      "load_before": [
+        113.3,
+        103.89,
+        110.8
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:41.393545+00:00",
+      "load_after": [
+        113.3,
+        103.89,
+        110.8
+      ],
+      "trial": 2,
+      "case": "depth2",
+      "arm": "frame",
+      "position": 2
+    },
+    {
+      "name": "02-depth2-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/02-depth2-complete.json"
+      ],
+      "started_utc": "2026-12-21T05:10:41.395487+00:00",
+      "load_before": [
+        113.3,
+        103.89,
+        110.8
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:43.109389+00:00",
+      "load_after": [
+        113.3,
+        103.89,
+        110.8
+      ],
+      "trial": 2,
+      "case": "depth2",
+      "arm": "complete",
+      "position": 3
+    },
+    {
+      "name": "02-depth2-child",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/02-depth2-child.json"
+      ],
+      "started_utc": "2026-12-21T05:10:43.111387+00:00",
+      "load_before": [
+        113.3,
+        103.89,
+        110.8
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:45.268967+00:00",
+      "load_after": [
+        113.99,
+        104.19,
+        110.86
+      ],
+      "trial": 2,
+      "case": "depth2",
+      "arm": "child",
+      "position": 4
+    },
+    {
+      "name": "02-depth3-tower",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.tower",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/02-depth3-tower.json"
+      ],
+      "started_utc": "2026-12-21T05:10:45.271005+00:00",
+      "load_before": [
+        113.99,
+        104.19,
+        110.86
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:47.463996+00:00",
+      "load_after": [
+        113.99,
+        104.19,
+        110.86
+      ],
+      "trial": 2,
+      "case": "depth3",
+      "arm": "tower",
+      "position": 0
+    },
+    {
+      "name": "02-depth3-reconstruct",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.reconstruct",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/02-depth3-reconstruct.json"
+      ],
+      "started_utc": "2026-12-21T05:10:47.465878+00:00",
+      "load_before": [
+        113.99,
+        104.19,
+        110.86
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:49.502592+00:00",
+      "load_after": [
+        110.87,
+        103.71,
+        110.66
+      ],
+      "trial": 2,
+      "case": "depth3",
+      "arm": "reconstruct",
+      "position": 1
+    },
+    {
+      "name": "02-depth3-frame",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.frame",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/02-depth3-frame.json"
+      ],
+      "started_utc": "2026-12-21T05:10:49.504516+00:00",
+      "load_before": [
+        110.87,
+        103.71,
+        110.66
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:51.054847+00:00",
+      "load_after": [
+        110.87,
+        103.71,
+        110.66
+      ],
+      "trial": 2,
+      "case": "depth3",
+      "arm": "frame",
+      "position": 2
+    },
+    {
+      "name": "02-depth3-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/02-depth3-complete.json"
+      ],
+      "started_utc": "2026-12-21T05:10:51.056767+00:00",
+      "load_before": [
+        110.87,
+        103.71,
+        110.66
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:52.597779+00:00",
+      "load_after": [
+        110.87,
+        103.71,
+        110.66
+      ],
+      "trial": 2,
+      "case": "depth3",
+      "arm": "complete",
+      "position": 3
+    },
+    {
+      "name": "02-depth3-child",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/02-depth3-child.json"
+      ],
+      "started_utc": "2026-12-21T05:10:52.599815+00:00",
+      "load_before": [
+        110.87,
+        103.71,
+        110.66
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:54.561097+00:00",
+      "load_after": [
+        108.72,
+        103.38,
+        110.52
+      ],
+      "trial": 2,
+      "case": "depth3",
+      "arm": "child",
+      "position": 4
+    },
+    {
+      "name": "03-depth1-child",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/03-depth1-child.json"
+      ],
+      "started_utc": "2026-12-21T05:10:54.562984+00:00",
+      "load_before": [
+        108.72,
+        103.38,
+        110.52
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:56.487153+00:00",
+      "load_after": [
+        108.72,
+        103.38,
+        110.52
+      ],
+      "trial": 3,
+      "case": "depth1",
+      "arm": "child",
+      "position": 0
+    },
+    {
+      "name": "03-depth1-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/03-depth1-complete.json"
+      ],
+      "started_utc": "2026-12-21T05:10:56.488984+00:00",
+      "load_before": [
+        108.72,
+        103.38,
+        110.52
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:57.954507+00:00",
+      "load_after": [
+        108.72,
+        103.38,
+        110.52
+      ],
+      "trial": 3,
+      "case": "depth1",
+      "arm": "complete",
+      "position": 1
+    },
+    {
+      "name": "03-depth1-frame",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.frame",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/03-depth1-frame.json"
+      ],
+      "started_utc": "2026-12-21T05:10:57.956498+00:00",
+      "load_before": [
+        108.72,
+        103.38,
+        110.52
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:10:59.992400+00:00",
+      "load_after": [
+        106.02,
+        102.91,
+        110.33
+      ],
+      "trial": 3,
+      "case": "depth1",
+      "arm": "frame",
+      "position": 2
+    },
+    {
+      "name": "03-depth1-reconstruct",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.reconstruct",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/03-depth1-reconstruct.json"
+      ],
+      "started_utc": "2026-12-21T05:10:59.994436+00:00",
+      "load_before": [
+        106.02,
+        102.91,
+        110.33
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:01.972630+00:00",
+      "load_after": [
+        106.02,
+        102.91,
+        110.33
+      ],
+      "trial": 3,
+      "case": "depth1",
+      "arm": "reconstruct",
+      "position": 3
+    },
+    {
+      "name": "03-depth1-tower",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.tower",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/03-depth1-tower.json"
+      ],
+      "started_utc": "2026-12-21T05:11:01.974670+00:00",
+      "load_before": [
+        106.02,
+        102.91,
+        110.33
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:03.660846+00:00",
+      "load_after": [
+        106.02,
+        102.91,
+        110.33
+      ],
+      "trial": 3,
+      "case": "depth1",
+      "arm": "tower",
+      "position": 4
+    },
+    {
+      "name": "03-depth2-child",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/03-depth2-child.json"
+      ],
+      "started_utc": "2026-12-21T05:11:03.662971+00:00",
+      "load_before": [
+        106.02,
+        102.91,
+        110.33
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:05.653339+00:00",
+      "load_after": [
+        104.02,
+        102.55,
+        110.17
+      ],
+      "trial": 3,
+      "case": "depth2",
+      "arm": "child",
+      "position": 0
+    },
+    {
+      "name": "03-depth2-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/03-depth2-complete.json"
+      ],
+      "started_utc": "2026-12-21T05:11:05.655609+00:00",
+      "load_before": [
+        104.02,
+        102.55,
+        110.17
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:07.126328+00:00",
+      "load_after": [
+        104.02,
+        102.55,
+        110.17
+      ],
+      "trial": 3,
+      "case": "depth2",
+      "arm": "complete",
+      "position": 1
+    },
+    {
+      "name": "03-depth2-frame",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.frame",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/03-depth2-frame.json"
+      ],
+      "started_utc": "2026-12-21T05:11:07.128344+00:00",
+      "load_before": [
+        104.02,
+        102.55,
+        110.17
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:08.701164+00:00",
+      "load_after": [
+        104.02,
+        102.55,
+        110.17
+      ],
+      "trial": 3,
+      "case": "depth2",
+      "arm": "frame",
+      "position": 2
+    },
+    {
+      "name": "03-depth2-reconstruct",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.reconstruct",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/03-depth2-reconstruct.json"
+      ],
+      "started_utc": "2026-12-21T05:11:08.703391+00:00",
+      "load_before": [
+        104.02,
+        102.55,
+        110.17
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:10.580105+00:00",
+      "load_after": [
+        101.05,
+        101.96,
+        109.94
+      ],
+      "trial": 3,
+      "case": "depth2",
+      "arm": "reconstruct",
+      "position": 3
+    },
+    {
+      "name": "03-depth2-tower",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.tower",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/03-depth2-tower.json"
+      ],
+      "started_utc": "2026-12-21T05:11:10.582162+00:00",
+      "load_before": [
+        101.05,
+        101.96,
+        109.94
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:12.248645+00:00",
+      "load_after": [
+        101.05,
+        101.96,
+        109.94
+      ],
+      "trial": 3,
+      "case": "depth2",
+      "arm": "tower",
+      "position": 4
+    },
+    {
+      "name": "03-depth3-child",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/03-depth3-child.json"
+      ],
+      "started_utc": "2026-12-21T05:11:12.250648+00:00",
+      "load_before": [
+        101.05,
+        101.96,
+        109.94
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:14.025009+00:00",
+      "load_after": [
+        101.05,
+        101.96,
+        109.94
+      ],
+      "trial": 3,
+      "case": "depth3",
+      "arm": "child",
+      "position": 0
+    },
+    {
+      "name": "03-depth3-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/03-depth3-complete.json"
+      ],
+      "started_utc": "2026-12-21T05:11:14.027314+00:00",
+      "load_before": [
+        101.05,
+        101.96,
+        109.94
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:15.462531+00:00",
+      "load_after": [
+        99.12,
+        101.54,
+        109.76
+      ],
+      "trial": 3,
+      "case": "depth3",
+      "arm": "complete",
+      "position": 1
+    },
+    {
+      "name": "03-depth3-frame",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.frame",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/03-depth3-frame.json"
+      ],
+      "started_utc": "2026-12-21T05:11:15.464738+00:00",
+      "load_before": [
+        99.12,
+        101.54,
+        109.76
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:16.954054+00:00",
+      "load_after": [
+        99.12,
+        101.54,
+        109.76
+      ],
+      "trial": 3,
+      "case": "depth3",
+      "arm": "frame",
+      "position": 2
+    },
+    {
+      "name": "03-depth3-reconstruct",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.reconstruct",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/03-depth3-reconstruct.json"
+      ],
+      "started_utc": "2026-12-21T05:11:16.956493+00:00",
+      "load_before": [
+        99.12,
+        101.54,
+        109.76
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:18.905564+00:00",
+      "load_after": [
+        99.12,
+        101.54,
+        109.76
+      ],
+      "trial": 3,
+      "case": "depth3",
+      "arm": "reconstruct",
+      "position": 3
+    },
+    {
+      "name": "03-depth3-tower",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.tower",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/03-depth3-tower.json"
+      ],
+      "started_utc": "2026-12-21T05:11:18.907913+00:00",
+      "load_before": [
+        99.12,
+        101.54,
+        109.76
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:20.923131+00:00",
+      "load_after": [
+        99.11,
+        101.5,
+        109.7
+      ],
+      "trial": 3,
+      "case": "depth3",
+      "arm": "tower",
+      "position": 4
+    },
+    {
+      "name": "04-depth1-tower",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.tower",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/04-depth1-tower.json"
+      ],
+      "started_utc": "2026-12-21T05:11:20.925348+00:00",
+      "load_before": [
+        99.11,
+        101.5,
+        109.7
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:22.604058+00:00",
+      "load_after": [
+        99.11,
+        101.5,
+        109.7
+      ],
+      "trial": 4,
+      "case": "depth1",
+      "arm": "tower",
+      "position": 0
+    },
+    {
+      "name": "04-depth1-reconstruct",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.reconstruct",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/04-depth1-reconstruct.json"
+      ],
+      "started_utc": "2026-12-21T05:11:22.606377+00:00",
+      "load_before": [
+        99.11,
+        101.5,
+        109.7
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:24.597903+00:00",
+      "load_after": [
+        96.22,
+        100.86,
+        109.45
+      ],
+      "trial": 4,
+      "case": "depth1",
+      "arm": "reconstruct",
+      "position": 1
+    },
+    {
+      "name": "04-depth1-frame",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.frame",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/04-depth1-frame.json"
+      ],
+      "started_utc": "2026-12-21T05:11:24.600731+00:00",
+      "load_before": [
+        96.22,
+        100.86,
+        109.45
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:26.621924+00:00",
+      "load_after": [
+        96.22,
+        100.86,
+        109.45
+      ],
+      "trial": 4,
+      "case": "depth1",
+      "arm": "frame",
+      "position": 2
+    },
+    {
+      "name": "04-depth1-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/04-depth1-complete.json"
+      ],
+      "started_utc": "2026-12-21T05:11:26.624168+00:00",
+      "load_before": [
+        96.22,
+        100.86,
+        109.45
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:28.472218+00:00",
+      "load_after": [
+        96.22,
+        100.86,
+        109.45
+      ],
+      "trial": 4,
+      "case": "depth1",
+      "arm": "complete",
+      "position": 3
+    },
+    {
+      "name": "04-depth1-child",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/04-depth1-child.json"
+      ],
+      "started_utc": "2026-12-21T05:11:28.474711+00:00",
+      "load_before": [
+        96.22,
+        100.86,
+        109.45
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:30.373545+00:00",
+      "load_after": [
+        93.56,
+        100.23,
+        109.2
+      ],
+      "trial": 4,
+      "case": "depth1",
+      "arm": "child",
+      "position": 4
+    },
+    {
+      "name": "04-depth2-tower",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.tower",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/04-depth2-tower.json"
+      ],
+      "started_utc": "2026-12-21T05:11:30.375944+00:00",
+      "load_before": [
+        93.56,
+        100.23,
+        109.2
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:32.096839+00:00",
+      "load_after": [
+        93.56,
+        100.23,
+        109.2
+      ],
+      "trial": 4,
+      "case": "depth2",
+      "arm": "tower",
+      "position": 0
+    },
+    {
+      "name": "04-depth2-reconstruct",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.reconstruct",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/04-depth2-reconstruct.json"
+      ],
+      "started_utc": "2026-12-21T05:11:32.099353+00:00",
+      "load_before": [
+        93.56,
+        100.23,
+        109.2
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:33.927818+00:00",
+      "load_after": [
+        93.56,
+        100.23,
+        109.2
+      ],
+      "trial": 4,
+      "case": "depth2",
+      "arm": "reconstruct",
+      "position": 1
+    },
+    {
+      "name": "04-depth2-frame",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.frame",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/04-depth2-frame.json"
+      ],
+      "started_utc": "2026-12-21T05:11:33.931118+00:00",
+      "load_before": [
+        93.56,
+        100.23,
+        109.2
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:35.509099+00:00",
+      "load_after": [
+        93.28,
+        100.06,
+        109.1
+      ],
+      "trial": 4,
+      "case": "depth2",
+      "arm": "frame",
+      "position": 2
+    },
+    {
+      "name": "04-depth2-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/04-depth2-complete.json"
+      ],
+      "started_utc": "2026-12-21T05:11:35.511598+00:00",
+      "load_before": [
+        93.28,
+        100.06,
+        109.1
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:36.946649+00:00",
+      "load_after": [
+        93.28,
+        100.06,
+        109.1
+      ],
+      "trial": 4,
+      "case": "depth2",
+      "arm": "complete",
+      "position": 3
+    },
+    {
+      "name": "04-depth2-child",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/04-depth2-child.json"
+      ],
+      "started_utc": "2026-12-21T05:11:36.949293+00:00",
+      "load_before": [
+        93.28,
+        100.06,
+        109.1
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:38.984685+00:00",
+      "load_after": [
+        93.28,
+        100.06,
+        109.1
+      ],
+      "trial": 4,
+      "case": "depth2",
+      "arm": "child",
+      "position": 4
+    },
+    {
+      "name": "04-depth3-tower",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.tower",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/04-depth3-tower.json"
+      ],
+      "started_utc": "2026-12-21T05:11:38.987171+00:00",
+      "load_before": [
+        93.28,
+        100.06,
+        109.1
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:40.967348+00:00",
+      "load_after": [
+        92.61,
+        99.81,
+        108.97
+      ],
+      "trial": 4,
+      "case": "depth3",
+      "arm": "tower",
+      "position": 0
+    },
+    {
+      "name": "04-depth3-reconstruct",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.reconstruct",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/04-depth3-reconstruct.json"
+      ],
+      "started_utc": "2026-12-21T05:11:40.969772+00:00",
+      "load_before": [
+        92.61,
+        99.81,
+        108.97
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:42.902189+00:00",
+      "load_after": [
+        92.61,
+        99.81,
+        108.97
+      ],
+      "trial": 4,
+      "case": "depth3",
+      "arm": "reconstruct",
+      "position": 1
+    },
+    {
+      "name": "04-depth3-frame",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.frame",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/04-depth3-frame.json"
+      ],
+      "started_utc": "2026-12-21T05:11:42.904836+00:00",
+      "load_before": [
+        92.61,
+        99.81,
+        108.97
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:44.391835+00:00",
+      "load_after": [
+        90.16,
+        99.18,
+        108.72
+      ],
+      "trial": 4,
+      "case": "depth3",
+      "arm": "frame",
+      "position": 2
+    },
+    {
+      "name": "04-depth3-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/04-depth3-complete.json"
+      ],
+      "started_utc": "2026-12-21T05:11:44.394456+00:00",
+      "load_before": [
+        90.16,
+        99.18,
+        108.72
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:45.830808+00:00",
+      "load_after": [
+        90.16,
+        99.18,
+        108.72
+      ],
+      "trial": 4,
+      "case": "depth3",
+      "arm": "complete",
+      "position": 3
+    },
+    {
+      "name": "04-depth3-child",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/04-depth3-child.json"
+      ],
+      "started_utc": "2026-12-21T05:11:45.833660+00:00",
+      "load_before": [
+        90.16,
+        99.18,
+        108.72
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:47.616703+00:00",
+      "load_after": [
+        90.16,
+        99.18,
+        108.72
+      ],
+      "trial": 4,
+      "case": "depth3",
+      "arm": "child",
+      "position": 4
+    },
+    {
+      "name": "05-depth1-child",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/05-depth1-child.json"
+      ],
+      "started_utc": "2026-12-21T05:11:47.619674+00:00",
+      "load_before": [
+        90.16,
+        99.18,
+        108.72
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:49.541680+00:00",
+      "load_after": [
+        87.99,
+        98.58,
+        108.47
+      ],
+      "trial": 5,
+      "case": "depth1",
+      "arm": "child",
+      "position": 0
+    },
+    {
+      "name": "05-depth1-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/05-depth1-complete.json"
+      ],
+      "started_utc": "2026-12-21T05:11:49.545227+00:00",
+      "load_before": [
+        87.99,
+        98.58,
+        108.47
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:50.956493+00:00",
+      "load_after": [
+        87.99,
+        98.58,
+        108.47
+      ],
+      "trial": 5,
+      "case": "depth1",
+      "arm": "complete",
+      "position": 1
+    },
+    {
+      "name": "05-depth1-frame",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.frame",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/05-depth1-frame.json"
+      ],
+      "started_utc": "2026-12-21T05:11:50.959473+00:00",
+      "load_before": [
+        87.99,
+        98.58,
+        108.47
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:52.978077+00:00",
+      "load_after": [
+        87.99,
+        98.58,
+        108.47
+      ],
+      "trial": 5,
+      "case": "depth1",
+      "arm": "frame",
+      "position": 2
+    },
+    {
+      "name": "05-depth1-reconstruct",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.reconstruct",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/05-depth1-reconstruct.json"
+      ],
+      "started_utc": "2026-12-21T05:11:52.981316+00:00",
+      "load_before": [
+        87.99,
+        98.58,
+        108.47
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:54.957789+00:00",
+      "load_after": [
+        86.14,
+        98.02,
+        108.24
+      ],
+      "trial": 5,
+      "case": "depth1",
+      "arm": "reconstruct",
+      "position": 3
+    },
+    {
+      "name": "05-depth1-tower",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth1.tower",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/05-depth1-tower.json"
+      ],
+      "started_utc": "2026-12-21T05:11:54.961264+00:00",
+      "load_before": [
+        86.14,
+        98.02,
+        108.24
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:56.681843+00:00",
+      "load_after": [
+        86.14,
+        98.02,
+        108.24
+      ],
+      "trial": 5,
+      "case": "depth1",
+      "arm": "tower",
+      "position": 4
+    },
+    {
+      "name": "05-depth2-child",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/05-depth2-child.json"
+      ],
+      "started_utc": "2026-12-21T05:11:56.695122+00:00",
+      "load_before": [
+        86.14,
+        98.02,
+        108.24
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:11:58.667359+00:00",
+      "load_after": [
+        86.14,
+        98.02,
+        108.24
+      ],
+      "trial": 5,
+      "case": "depth2",
+      "arm": "child",
+      "position": 0
+    },
+    {
+      "name": "05-depth2-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/05-depth2-complete.json"
+      ],
+      "started_utc": "2026-12-21T05:11:58.670475+00:00",
+      "load_before": [
+        86.14,
+        98.02,
+        108.24
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:12:00.136304+00:00",
+      "load_after": [
+        84.05,
+        97.39,
+        107.98
+      ],
+      "trial": 5,
+      "case": "depth2",
+      "arm": "complete",
+      "position": 1
+    },
+    {
+      "name": "05-depth2-frame",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.frame",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/05-depth2-frame.json"
+      ],
+      "started_utc": "2026-12-21T05:12:00.139003+00:00",
+      "load_before": [
+        84.05,
+        97.39,
+        107.98
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:12:01.711530+00:00",
+      "load_after": [
+        84.05,
+        97.39,
+        107.98
+      ],
+      "trial": 5,
+      "case": "depth2",
+      "arm": "frame",
+      "position": 2
+    },
+    {
+      "name": "05-depth2-reconstruct",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.reconstruct",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/05-depth2-reconstruct.json"
+      ],
+      "started_utc": "2026-12-21T05:12:01.714738+00:00",
+      "load_before": [
+        84.05,
+        97.39,
+        107.98
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:12:03.564721+00:00",
+      "load_after": [
+        84.05,
+        97.39,
+        107.98
+      ],
+      "trial": 5,
+      "case": "depth2",
+      "arm": "reconstruct",
+      "position": 3
+    },
+    {
+      "name": "05-depth2-tower",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth2.tower",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/05-depth2-tower.json"
+      ],
+      "started_utc": "2026-12-21T05:12:03.568239+00:00",
+      "load_before": [
+        84.05,
+        97.39,
+        107.98
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:12:05.297470+00:00",
+      "load_after": [
+        83.81,
+        97.12,
+        107.83
+      ],
+      "trial": 5,
+      "case": "depth2",
+      "arm": "tower",
+      "position": 4
+    },
+    {
+      "name": "05-depth3-child",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.child",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/05-depth3-child.json"
+      ],
+      "started_utc": "2026-12-21T05:12:05.300789+00:00",
+      "load_before": [
+        83.81,
+        97.12,
+        107.83
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:12:07.081351+00:00",
+      "load_after": [
+        83.81,
+        97.12,
+        107.83
+      ],
+      "trial": 5,
+      "case": "depth3",
+      "arm": "child",
+      "position": 0
+    },
+    {
+      "name": "05-depth3-complete",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.complete",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/05-depth3-complete.json"
+      ],
+      "started_utc": "2026-12-21T05:12:07.084395+00:00",
+      "load_before": [
+        83.81,
+        97.12,
+        107.83
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:12:08.592892+00:00",
+      "load_after": [
+        83.81,
+        97.12,
+        107.83
+      ],
+      "trial": 5,
+      "case": "depth3",
+      "arm": "complete",
+      "position": 1
+    },
+    {
+      "name": "05-depth3-frame",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.frame",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/05-depth3-frame.json"
+      ],
+      "started_utc": "2026-12-21T05:12:08.600175+00:00",
+      "load_before": [
+        83.81,
+        97.12,
+        107.83
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:12:10.287598+00:00",
+      "load_after": [
+        84.62,
+        97.07,
+        107.76
+      ],
+      "trial": 5,
+      "case": "depth3",
+      "arm": "frame",
+      "position": 2
+    },
+    {
+      "name": "05-depth3-reconstruct",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.reconstruct",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/05-depth3-reconstruct.json"
+      ],
+      "started_utc": "2026-12-21T05:12:10.290559+00:00",
+      "load_before": [
+        84.62,
+        97.07,
+        107.76
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:12:12.267116+00:00",
+      "load_after": [
+        84.62,
+        97.07,
+        107.76
+      ],
+      "trial": 5,
+      "case": "depth3",
+      "arm": "reconstruct",
+      "position": 3
+    },
+    {
+      "name": "05-depth3-tower",
+      "argv": [
+        "$ROOT/.lake/build/bin/hexrealclosure_tables",
+        "run",
+        "Hex.RealClosure.Tables.depth3.tower",
+        "--repeats",
+        "1",
+        "--min-total-seconds",
+        "0.2",
+        "--export-file",
+        "$DEST/stages-depth/05-depth3-tower.json"
+      ],
+      "started_utc": "2026-12-21T05:12:12.272520+00:00",
+      "load_before": [
+        84.62,
+        97.07,
+        107.76
+      ],
+      "exit_code": 0,
+      "ended_utc": "2026-12-21T05:12:14.281337+00:00",
+      "load_after": [
+        84.62,
+        97.07,
+        107.76
+      ],
+      "trial": 5,
+      "case": "depth3",
+      "arm": "tower",
+      "position": 4
+    }
+  ],
+  "status": "completed",
+  "failed": [],
+  "ended_utc": "2026-12-21T05:12:14.288762+00:00"
+}

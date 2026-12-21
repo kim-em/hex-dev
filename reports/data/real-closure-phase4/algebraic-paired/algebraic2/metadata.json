@@ -1,0 +1,612 @@
+{
+  "status": "completed",
+  "commits": {
+    "Before": "a78a83588d91595e5a786ebe3009f39e3a2718a3",
+    "After": "597939e900dad512e923187526e6b9e8c9f293d0"
+  },
+  "executables": {
+    "Before": {
+      "name": "before",
+      "sha256": "8753ce4929715dde2cf3c0fc78970917457df367545fd7f642a6f256b0705024"
+    },
+    "After": {
+      "name": "after",
+      "sha256": "46f1604da1a8f705c10e19d6c05037484d1256ed8462717af6cd3c55779b1fdb"
+    }
+  },
+  "targets": [
+    "Hex.RealClosure.Tables.algebraic2.child",
+    "Hex.RealClosure.Tables.algebraic2.complete"
+  ],
+  "trials": 6,
+  "floor_seconds": 0.2,
+  "cpu": 126,
+  "host": "dev-desktop",
+  "load_start": [
+    78.17,
+    84.53,
+    91.43
+  ],
+  "start": "2026-12-21T07:30:12.656365+00:00",
+  "schedule": "6 trial-major blocks, adjacent Before/After arms, alternating AB/BA",
+  "arms": [
+    {
+      "target": "Hex.RealClosure.Tables.algebraic2.child",
+      "trial": 0,
+      "arm": "Before",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        78.17,
+        84.53,
+        91.43
+      ],
+      "load_after": [
+        78.17,
+        84.53,
+        91.43
+      ],
+      "elapsed_seconds": 1.6799581590021262,
+      "output": "child-0-Before.json",
+      "per_call_ms": 6.7839066875
+    },
+    {
+      "target": "Hex.RealClosure.Tables.algebraic2.child",
+      "trial": 0,
+      "arm": "After",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        78.17,
+        84.53,
+        91.43
+      ],
+      "load_after": [
+        78.0,
+        84.39,
+        91.35
+      ],
+      "elapsed_seconds": 1.7182996290066512,
+      "output": "child-0-After.json",
+      "per_call_ms": 2.0162218203125
+    },
+    {
+      "target": "Hex.RealClosure.Tables.algebraic2.complete",
+      "trial": 0,
+      "arm": "Before",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        78.0,
+        84.39,
+        91.35
+      ],
+      "load_after": [
+        78.0,
+        84.39,
+        91.35
+      ],
+      "elapsed_seconds": 1.9715228229906643,
+      "output": "complete-0-Before.json",
+      "per_call_ms": 37.469275125
+    },
+    {
+      "target": "Hex.RealClosure.Tables.algebraic2.complete",
+      "trial": 0,
+      "arm": "After",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        78.0,
+        84.39,
+        91.35
+      ],
+      "load_after": [
+        78.0,
+        84.39,
+        91.35
+      ],
+      "elapsed_seconds": 1.5797549090057146,
+      "output": "complete-0-After.json",
+      "per_call_ms": 14.4706129375
+    },
+    {
+      "target": "Hex.RealClosure.Tables.algebraic2.child",
+      "trial": 1,
+      "arm": "After",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        78.0,
+        84.39,
+        91.35
+      ],
+      "load_after": [
+        76.07,
+        83.89,
+        91.15
+      ],
+      "elapsed_seconds": 1.716053443000419,
+      "output": "child-1-After.json",
+      "per_call_ms": 2.0455798984375
+    },
+    {
+      "target": "Hex.RealClosure.Tables.algebraic2.child",
+      "trial": 1,
+      "arm": "Before",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        76.07,
+        83.89,
+        91.15
+      ],
+      "load_after": [
+        76.07,
+        83.89,
+        91.15
+      ],
+      "elapsed_seconds": 1.7381548109988216,
+      "output": "child-1-Before.json",
+      "per_call_ms": 7.51981559375
+    },
+    {
+      "target": "Hex.RealClosure.Tables.algebraic2.complete",
+      "trial": 1,
+      "arm": "After",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        76.07,
+        83.89,
+        91.15
+      ],
+      "load_after": [
+        76.07,
+        83.89,
+        91.15
+      ],
+      "elapsed_seconds": 1.5936613579979166,
+      "output": "complete-1-After.json",
+      "per_call_ms": 14.4682373125
+    },
+    {
+      "target": "Hex.RealClosure.Tables.algebraic2.complete",
+      "trial": 1,
+      "arm": "Before",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        76.07,
+        83.89,
+        91.15
+      ],
+      "load_after": [
+        74.87,
+        83.51,
+        90.98
+      ],
+      "elapsed_seconds": 1.9910779259953415,
+      "output": "complete-1-Before.json",
+      "per_call_ms": 37.677089875
+    },
+    {
+      "target": "Hex.RealClosure.Tables.algebraic2.child",
+      "trial": 2,
+      "arm": "Before",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        74.87,
+        83.51,
+        90.98
+      ],
+      "load_after": [
+        74.87,
+        83.51,
+        90.98
+      ],
+      "elapsed_seconds": 1.689382944998215,
+      "output": "child-2-Before.json",
+      "per_call_ms": 6.848264125
+    },
+    {
+      "target": "Hex.RealClosure.Tables.algebraic2.child",
+      "trial": 2,
+      "arm": "After",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        74.87,
+        83.51,
+        90.98
+      ],
+      "load_after": [
+        74.87,
+        83.51,
+        90.98
+      ],
+      "elapsed_seconds": 1.7491703309933655,
+      "output": "child-2-After.json",
+      "per_call_ms": 2.2102402578125
+    },
+    {
+      "target": "Hex.RealClosure.Tables.algebraic2.complete",
+      "trial": 2,
+      "arm": "Before",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        74.87,
+        83.51,
+        90.98
+      ],
+      "load_after": [
+        73.92,
+        83.17,
+        90.83
+      ],
+      "elapsed_seconds": 1.9922088689927477,
+      "output": "complete-2-Before.json",
+      "per_call_ms": 36.482029625
+    },
+    {
+      "target": "Hex.RealClosure.Tables.algebraic2.complete",
+      "trial": 2,
+      "arm": "After",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        73.92,
+        83.17,
+        90.83
+      ],
+      "load_after": [
+        73.92,
+        83.17,
+        90.83
+      ],
+      "elapsed_seconds": 1.5797385640034918,
+      "output": "complete-2-After.json",
+      "per_call_ms": 14.2479159375
+    },
+    {
+      "target": "Hex.RealClosure.Tables.algebraic2.child",
+      "trial": 3,
+      "arm": "After",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        73.92,
+        83.17,
+        90.83
+      ],
+      "load_after": [
+        73.92,
+        83.17,
+        90.83
+      ],
+      "elapsed_seconds": 1.7458087030099705,
+      "output": "child-3-After.json",
+      "per_call_ms": 1.988527671875
+    },
+    {
+      "target": "Hex.RealClosure.Tables.algebraic2.child",
+      "trial": 3,
+      "arm": "Before",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        73.92,
+        83.17,
+        90.83
+      ],
+      "load_after": [
+        73.28,
+        82.88,
+        90.7
+      ],
+      "elapsed_seconds": 1.7384152970043942,
+      "output": "child-3-Before.json",
+      "per_call_ms": 7.39628275
+    },
+    {
+      "target": "Hex.RealClosure.Tables.algebraic2.complete",
+      "trial": 3,
+      "arm": "After",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        73.28,
+        82.88,
+        90.7
+      ],
+      "load_after": [
+        73.28,
+        82.88,
+        90.7
+      ],
+      "elapsed_seconds": 1.5762020090041915,
+      "output": "complete-3-After.json",
+      "per_call_ms": 14.24931225
+    },
+    {
+      "target": "Hex.RealClosure.Tables.algebraic2.complete",
+      "trial": 3,
+      "arm": "Before",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        73.28,
+        82.88,
+        90.7
+      ],
+      "load_after": [
+        73.28,
+        82.88,
+        90.7
+      ],
+      "elapsed_seconds": 2.023616470003617,
+      "output": "complete-3-Before.json",
+      "per_call_ms": 37.28591625
+    },
+    {
+      "target": "Hex.RealClosure.Tables.algebraic2.child",
+      "trial": 4,
+      "arm": "Before",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        73.28,
+        82.88,
+        90.7
+      ],
+      "load_after": [
+        72.54,
+        82.57,
+        90.56
+      ],
+      "elapsed_seconds": 1.6904920050001238,
+      "output": "child-4-Before.json",
+      "per_call_ms": 6.78927553125
+    },
+    {
+      "target": "Hex.RealClosure.Tables.algebraic2.child",
+      "trial": 4,
+      "arm": "After",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        72.54,
+        82.57,
+        90.56
+      ],
+      "load_after": [
+        72.54,
+        82.57,
+        90.56
+      ],
+      "elapsed_seconds": 1.6747654569917358,
+      "output": "child-4-After.json",
+      "per_call_ms": 1.99064128125
+    },
+    {
+      "target": "Hex.RealClosure.Tables.algebraic2.complete",
+      "trial": 4,
+      "arm": "Before",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        72.54,
+        82.57,
+        90.56
+      ],
+      "load_after": [
+        72.09,
+        82.31,
+        90.43
+      ],
+      "elapsed_seconds": 1.9700853149988689,
+      "output": "complete-4-Before.json",
+      "per_call_ms": 36.679054125
+    },
+    {
+      "target": "Hex.RealClosure.Tables.algebraic2.complete",
+      "trial": 4,
+      "arm": "After",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        72.09,
+        82.31,
+        90.43
+      ],
+      "load_after": [
+        72.09,
+        82.31,
+        90.43
+      ],
+      "elapsed_seconds": 1.5784823879948817,
+      "output": "complete-4-After.json",
+      "per_call_ms": 14.1598238125
+    },
+    {
+      "target": "Hex.RealClosure.Tables.algebraic2.child",
+      "trial": 5,
+      "arm": "After",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        72.09,
+        82.31,
+        90.43
+      ],
+      "load_after": [
+        72.09,
+        82.31,
+        90.43
+      ],
+      "elapsed_seconds": 1.6837555700039957,
+      "output": "child-5-After.json",
+      "per_call_ms": 1.993515203125
+    },
+    {
+      "target": "Hex.RealClosure.Tables.algebraic2.child",
+      "trial": 5,
+      "arm": "Before",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        72.09,
+        82.31,
+        90.43
+      ],
+      "load_after": [
+        72.65,
+        82.25,
+        90.37
+      ],
+      "elapsed_seconds": 1.6699116990057519,
+      "output": "child-5-Before.json",
+      "per_call_ms": 6.71725340625
+    },
+    {
+      "target": "Hex.RealClosure.Tables.algebraic2.complete",
+      "trial": 5,
+      "arm": "After",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        72.65,
+        82.25,
+        90.37
+      ],
+      "load_after": [
+        72.65,
+        82.25,
+        90.37
+      ],
+      "elapsed_seconds": 1.5833876649994636,
+      "output": "complete-5-After.json",
+      "per_call_ms": 14.3605259375
+    },
+    {
+      "target": "Hex.RealClosure.Tables.algebraic2.complete",
+      "trial": 5,
+      "arm": "Before",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        72.65,
+        82.25,
+        90.37
+      ],
+      "load_after": [
+        72.65,
+        82.25,
+        90.37
+      ],
+      "elapsed_seconds": 1.9988684309937526,
+      "output": "complete-5-Before.json",
+      "per_call_ms": 38.30124125
+    }
+  ],
+  "summary": {
+    "Hex.RealClosure.Tables.algebraic2.child": {
+      "pairs": 6,
+      "before_median_ms": 6.818769828125,
+      "after_median_ms": 2.00486851171875,
+      "paired_ratio_median": 0.29498956530761955,
+      "paired_ratio_min": 0.26885500988655414,
+      "paired_ratio_max": 0.32274459884569656,
+      "after_slower_pairs": 0
+    },
+    "Hex.RealClosure.Tables.algebraic2.complete": {
+      "pairs": 6,
+      "before_median_ms": 37.377595687500005,
+      "after_median_ms": 14.30491909375,
+      "paired_ratio_median": 0.38502641154631956,
+      "paired_ratio_min": 0.37493630673131256,
+      "paired_ratio_max": 0.39054614241463,
+      "after_slower_pairs": 0
+    }
+  },
+  "load_end": [
+    72.65,
+    82.25,
+    90.37
+  ],
+  "executables_unchanged": true
+}
