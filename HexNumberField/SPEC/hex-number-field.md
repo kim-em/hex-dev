@@ -1259,7 +1259,8 @@ array.
 `1, gamma, ..., gamma^last`. `trace? ambient a` is the field trace of `a`
 from a known ambient degree: with `m = degree a` it requires `m ∣ ambient`
 and returns `(ambient / m)` times the conjugate sum
-`-coeff (m-1) / leadingCoeff`. `coordinates? gamma a powers` recovers the
+`-coeff (m-1) / leadingCoeff`. `coordinates? gamma a powers` returns `0` for
+zero and the coordinate `x` when `a == gamma`; otherwise it recovers the
 power-basis coordinate of `a` through the nondegenerate trace pairing (Gram
 matrix of power traces against the traces of `a * gamma^k`), then validates
 the recovered coordinate by canonical algebraic equality before returning it.

@@ -270,6 +270,8 @@ def coordinatesFrom? (gamma a : AlgebraicNumber) (powerTraces : Array Rat)
 theorem coordinates?_eq (gamma a : AlgebraicNumber) (powers : Array AlgebraicNumber) :
     coordinates? gamma a powers =
       if a.isZero then (some 0 : Option (PolyQuot gamma.p gamma.x))
+      else if a == gamma then
+        some (PolyQuot.reduce gamma.p gamma.x (DensePoly.ofList ([0, 1] : List Rat)))
       else (do
         let powerTraces ← powers.mapM (trace? (degree gamma))
         let products ← (⟨(List.range (degree gamma)).toArray, by simp⟩ :
@@ -321,13 +323,16 @@ def coordinatesTicked (tick : m Unit) (gamma a : AlgebraicNumber)
     m {r // r = coordinates? gamma a powers} :=
   if ha : a.isZero then
     pure ⟨some 0, by rw [coordinates?_eq, ite_eq_left ha]⟩
+  else if hg : (a == gamma) = true then
+    pure ⟨some (PolyQuot.reduce gamma.p gamma.x (DensePoly.ofList ([0, 1] : List Rat))), by
+      rw [coordinates?_eq, ite_eq_right ha, ite_eq_left hg]⟩
   else do
     let r ← bindTicked (pure ⟨powers.mapM (trace? (degree gamma)), rfl⟩) fun powerTraces =>
       bindTicked
         (vectorMapTicked tick (fun k => mul? a powers[k]!) (fun k => mulTicked tick a powers[k]!)
           ⟨(List.range (degree gamma)).toArray, by simp⟩)
         fun products => coordinatesFromTicked tick gamma a powerTraces products
-    pure ⟨r.1, by rw [r.2, coordinates?_eq, ite_eq_right ha]⟩
+    pure ⟨r.1, by rw [r.2, coordinates?_eq, ite_eq_right ha, ite_eq_right hg]⟩
 
 /-- `scale? c a`, ticking through the product. -/
 @[expose]
