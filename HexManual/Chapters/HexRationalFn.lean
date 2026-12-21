@@ -35,8 +35,9 @@ Mathlib-free. Its companion identifies the representation with Mathlib's
 
 {docstring Hex.RationalFn.ofFraction?}
 
-Multiplication and division cancel the common factors of each numerator and
-the other denominator before multiplying. Polynomial products use the default
+Multiplication cancels the common factors of each numerator and the other
+denominator before multiplying; division inverts the divisor and then
+multiplies the same way. Polynomial products use the default
 multiplication plan, the Karatsuba plan of {ref "hex-poly-fast"}[HexPolyFast].
 When compiled code selects the `RationalFn Rat` instances of `+`, `-`, `*` and
 `/`, their gcds go through the integer polynomial gcd of
@@ -215,11 +216,15 @@ evaluation theorem keeps the nonvanishing of the canonical denominator:
 
 Mapping the stored pair through a coefficient-field embedding keeps it
 canonical, so coefficient transport does not recompute a gcd. The executable
-map and its bundled form:
+map takes the coefficient laws as hypotheses; the companion's wrapper takes a
+bundled field embedding instead:
 
 {docstring Hex.RationalFn.mapCoeffs}
 
 {docstring HexRationalFnTheory.coeffMap}
+
+{name}`HexRationalFnTheory.mapHom` packages the same function as a ring
+homomorphism between the rational-function fields.
 
 Both denote Mathlib's coefficient map:
 
