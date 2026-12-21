@@ -564,16 +564,9 @@ def generatorOf (s : Array RAN) : Option AlgebraicNumber :=
   | none => some (presentation (s.map RealAlgebraicNumber.toAlgebraic)).generator
 
 open Hex.Coverings in
-/-- A link from the exported sample `P` of `s` to the exported sample `C` of `t`, which
-extends `s`. -/
-def linkOf (s t : Array RAN) (P C : LiteralSample) : Option Link := do
-  let (r, e) ← match generatorOf s, generatorOf t with
-    | none, _ => pure ((0 : ZPoly), (1 : Int))
-    | some γp, some γc => do
-      let q ← QAdjoin.ofAlgebraic? γc γp
-      let (r, d) := clearRat (show PolyQuot γc.p γc.x from q).coeffs
-      pure (r, (d : Int))
-    | some _, none => none
+/-- The witnesses of a link from the exported sample `P` to the exported sample `C`, given
+the coordinates `r / e` of `P`'s generator in `C`'s field (`linkOf`). -/
+def linkWith (P C : LiteralSample) (r : ZPoly) (e : Int) : Option Link := do
   let w0 (F : ZPoly) : Option SignWitness := do
     let w ← valueWitness C F
     if w.sign == 0 then some w else none
@@ -590,6 +583,67 @@ def linkOf (s t : Array RAN) (P C : LiteralSample) : Option Link := do
     w0 (LiteralSample.constZ ((dp : Int) * e ^ (ap.size - 1)) * ac -
       LiteralSample.constZ dc * homEval ap r e)
   return { r, e, root, loSide, hiSide, coords }
+
+open Hex.Coverings in
+/-- The coordinates `r / e` of a field element `q` of `γc`'s field, with integer polynomial `r`. -/
+def coordsOf (γc : AlgebraicNumber) (q : QAdjoin γc) : ZPoly × Int :=
+  let (r, d) := clearRat (show PolyQuot γc.p γc.x from q).coeffs
+  (r, (d : Int))
+
+open Hex.Coverings in
+/-- A link from the exported sample `P` of `s` to the exported sample `C` of `t`, which
+extends `s`. -/
+def linkOf (s t : Array RAN) (P C : LiteralSample) : Option Link := do
+  let (r, e) ← match generatorOf s, generatorOf t with
+    | none, _ => pure ((0 : ZPoly), (1 : Int))
+    | some γp, some γc => (QAdjoin.ofAlgebraic? γc γp).map (coordsOf γc)
+    | some _, none => none
+  linkWith P C r e
+
+
+open Hex.Coverings in
+/-- `generatorOf` in a monad, running `tick` through the primitive-element search
+(`presentationM`). -/
+def generatorOfM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN) :
+    m (Option AlgebraicNumber) :=
+  match s.mapM RealAlgebraicNumber.toRat? with
+  | some _ => pure none
+  | none => do
+    let pres ← presentationM tick (s.map RealAlgebraicNumber.toAlgebraic)
+    pure (some pres.generator)
+
+open Hex.Coverings in
+theorem generatorOfM_id (s : Array RAN) :
+    Id.run (generatorOfM (pure ()) s) = generatorOf s := by
+  unfold generatorOfM generatorOf
+  split <;> simp [Hex.Coverings.presentationM_id]
+
+open Hex.Coverings in
+/-- `linkOf` in a monad, running `tick` through the primitive-element searches
+(`generatorOfM`) and the coordinates of the parent's generator in the child's field
+(`QAdjoin.ofAlgebraicM`). The child's generator is computed only below a nonrational
+parent. -/
+def linkOfM {m : Type → Type} [Monad m] (tick : m Unit) (s t : Array RAN)
+    (P C : LiteralSample) : m (Option Link) := do
+  let re : Option (ZPoly × Int) ← match ← generatorOfM tick s with
+    | none => pure (some ((0 : ZPoly), (1 : Int)))
+    | some γp => do
+      match ← generatorOfM tick t with
+      | none => pure none
+      | some γc => pure ((← QAdjoin.ofAlgebraicM tick γc γp).map (coordsOf γc))
+  tick
+  return re.bind fun (r, e) => linkWith P C r e
+
+open Hex.Coverings in
+theorem linkOfM_id (s t : Array RAN) (P C : LiteralSample) :
+    Id.run (linkOfM (pure ()) s t P C) = linkOf s t P C := by
+  have hg (u : Array RAN) : generatorOfM (m := Id) (pure ()) u = pure (generatorOf u) :=
+    generatorOfM_id u
+  have ho (a b : AlgebraicNumber) :
+      QAdjoin.ofAlgebraicM (m := Id) (pure ()) a b = pure (QAdjoin.ofAlgebraic? a b) :=
+    QAdjoin.ofAlgebraicM_id a b
+  simp only [linkOfM, linkOf, hg, ho, pure_bind]
+  cases generatorOf s <;> cases generatorOf t <;> rfl
 
 open Hex.Coverings in
 /-- The fibre evidence of the kernel list `f` over the parent sample `P`: a nonzero
@@ -667,16 +721,17 @@ def exportCoverM {m : Type → Type} [Monad m] [MonadCharge m] [Coverings.Factor
     -- Points below the root are linked to the parent's, so only this level needs facts.
     let reqs : List (Coverings.Cert.Request N) := (famL.zip roots).map fun ((p, f), rs) =>
       { level := k + 1, poly := p, key := f, roots := rs }
-    let link (t : Array RAN) (C : LiteralSample) : Option (List Link) :=
+    let link (t : Array RAN) (C : LiteralSample) : m (Option (List Link)) :=
       match parent with
-      | none => some []
-      | some Ps => (linkOf s t Ps C).map ([·])
+      | none => pure (some [])
+      | some Ps => return (← linkOfM tick s t Ps C).map ([·])
     let chainPts ← used.mapM fun i => do
       tick
       let b := es[i]!
       let point ← Coverings.Cert.pointOfM tick (s.push b) reqs budget
       return ({ aliases := aliasesAt b, point : Boundary },
-        ← Cert.need (link (s.push b) point.sample) "internal error: no link to the parent sample")
+        ← Cert.need (← ExceptT.lift (link (s.push b) point.sample))
+          "internal error: no link to the parent sample")
     let chain := chainPts.map (·.1)
     let chainLinks := chainPts.flatMap (·.2)
     let rc ← if op == .collins then pure {} else (resCertsM tick k famK : m _)
@@ -707,7 +762,8 @@ def exportCoverM {m : Type → Type} [Monad m] [MonadCharge m] [Coverings.Factor
         "internal error: a cell endpoint outside the chain"
       let t' := s.push t.sample
       let point ← Coverings.Cert.pointOfM tick t' reqs budget
-      let l ← Cert.need (link t' point.sample) "internal error: no link to the parent sample"
+      let l ← Cert.need (← ExceptT.lift (link t' point.sample))
+        "internal error: no link to the parent sample"
       let path' := path ++ [{ cell, family := fam, members, roots := roots.toArray : LevelInfo N }]
       let known (l : Nat) (v : Nat) (a : KPoly) : OptionT m (Option Known) :=
         if levelLE l a then do
