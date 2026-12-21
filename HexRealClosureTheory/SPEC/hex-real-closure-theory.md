@@ -2042,7 +2042,9 @@ samples has no separate deferral; it closes with the uniform result
 certificate. Tower value and polynomial readers
 (`Tower.Context.readBytes`, `Context.readText`, `Context.readPolyBytes`,
 `Context.readPolyText`) restore data and reject stale bindings
-(`Context.readBytes_stale`). At an algebraic level the stored-value codec
+(`Context.readBytes_reject`, `readText_reject`, `readPolyBytes_reject` and
+`readPolyText_reject` for every input that parses to a packet with a different
+binding; `Context.readBytes_stale` for printed bytes). At an algebraic level the stored-value codec
 (`Algebraic.Element.codec`) recomputes each stored coefficient's cached sign
 natively and rejects a mismatch; these readers certify no arithmetic result.
 
