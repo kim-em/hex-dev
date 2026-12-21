@@ -624,6 +624,46 @@ theorem internPacked_eq (limits : Limits) (exps : ByteArray) (arity k : Nat) :
 def combine (limits : Limits) (operation : MonomialTable.Operation) (a b : Nat) : Computation Nat :=
   tableResult limits fun table count bytes work => table.combineOwned operation a b count bytes work limits.nativeMonomials
 
+/-- `combine` after a refused native attempt, from the table it returned. The
+workspace's own table is not read. -/
+def combineRefused (limits : Limits) (operation : MonomialTable.Operation) (a b : Nat)
+    (table : MonomialTable) : Computation Nat :=
+  tableResult limits fun _ count bytes work =>
+    table.combineReference operation a b count bytes work true
+
+/-- Compiled `combine` (`combine_eq_combineHit`). An accepted native attempt
+updates the workspace directly, so the result pair can take the attempt's
+cell. -/
+def combineHit (limits : Limits) (operation : MonomialTable.Operation) (a b : Nat) :
+    Computation Nat :=
+  if !limits.nativeMonomials then combine limits operation a b else
+  ExceptT.mk fun state =>
+    let statistics := state.statistics
+    let table := { state.table with work := statistics.work }
+    match MonomialTable.hit table operation a b limits.monomials
+        (limits.packedBytes - statistics.allocatedBytes) limits.work true with
+    | ⟨returned, code⟩ =>
+      if code != 0 then
+        (.ok (code-1), { state with table := returned, statistics := { statistics with work := returned.work } })
+      else combineRefused limits operation a b returned
+        { state with table := returned, statistics := { statistics with work := returned.work } }
+
+@[csimp] theorem combine_eq_combineHit : @combine = @combineHit := by
+  funext limits operation a b
+  unfold combineHit
+  cases hn : limits.nativeMonomials with
+  | false => rfl
+  | true =>
+    simp only [Bool.not_true, Bool.false_eq_true, ite_false]
+    unfold combine combineRefused tableResult
+    congr 1
+    funext state
+    rw [MonomialTable.combineOwned_eq_combineFlat]
+    simp only [MonomialTable.combineFlat, hn, Bool.not_true, Bool.false_eq_true, ite_false]
+    generalize MonomialTable.hit _ operation a b _ _ _ true = h
+    obtain ⟨returned, code⟩ := h
+    by_cases hc : code = 0 <;> simp [hc, ExceptT.mk]
+
 /-- Exact multiplicative inverse, with all products charged to the parent. -/
 def inverse (field : PrimeField) (limits : Limits) (a : UInt64) : Computation UInt64 := do
   if a == 1 then return 1
