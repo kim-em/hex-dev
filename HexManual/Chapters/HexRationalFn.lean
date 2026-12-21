@@ -19,14 +19,34 @@ tag := "hex-rational-fn"
 
 # Canonical fractions
 
-A rational function stores coprime dense numerator and denominator polynomials,
-with a monic denominator. Equality compares these canonical arrays; it does not
-sample values. The computational library is Mathlib-free. Its companion identifies
-the representation with Mathlib's `RatFunc`.
+A rational function stores coprime dense numerator and denominator polynomials
+over the coefficient field, with a monic denominator. The polynomials are the
+dense polynomials of {ref "hex-poly"}[HexPoly]. Equality compares these
+canonical arrays; it does not sample values. The computational library is
+Mathlib-free. Its companion identifies the representation with Mathlib's
+`RatFunc` (see the Mathlib correspondence below).
+
+{docstring Hex.RationalFn}
+
+{docstring Hex.RationalFn.normalize}
 
 `normalize` requires a nonzero denominator; `ofFraction?` checks that condition.
-Arithmetic cancels common factors before multiplying. Total field division sends
-division by zero to zero; `div?` and `inv?` instead reject it.
+
+{docstring Hex.RationalFn.ofFraction?}
+
+Arithmetic cancels common factors before multiplying. Products use the
+Karatsuba multiplication plan of {ref "hex-poly-fast"}[HexPolyFast]. Over the
+rationals, compiled arithmetic computes its gcds through the integer
+polynomial gcd of {ref "hex-poly-z-gcd"}[HexPolyZGcd], which avoids the
+coefficient growth of the field Euclidean algorithm; the kernel definitions
+are unchanged.
+
+Total field division sends division by zero to zero; `div?` and `inv?` instead
+reject it.
+
+{docstring Hex.RationalFn.div?}
+
+{docstring Hex.RationalFn.inv?}
 
 # A two-stage recurrence
 
@@ -87,6 +107,8 @@ def q : DensePoly Rat := #p[-1, 1]
 end RationalFnDomain
 ```
 
+{docstring Hex.RationalFn.eval?}
+
 `eval?` returns `none` at a canonical pole. In contrast, Mathlib's total
 `RatFunc.eval` returns zero there. The companion's `eval?_eq_some` theorem
 therefore includes nonvanishing of the canonical denominator.
@@ -111,14 +133,69 @@ def x : RationalFn (ZMod64 2) := RationalFn.X
 end RationalFnFinite
 ```
 
-# Certificates and the Mathlib boundary
+The derivative is the formal one, computed on the canonical pair by the
+quotient rule; it needs no topology on the coefficient field.
 
-`certifyWith` produces a canonical pair and Bézout witnesses.
-`check` checks input validity, monicity, fraction equality and the Bézout identity.
-Kernel replay uses `check_sound`; it does not rerun gcd search.
+{docstring Hex.RationalFn.derivative}
 
-The companion exports `equiv` and `algEquiv`. Its `normalize_spec` identifies
-both the fraction and its canonical numerator and denominator. Use the
-lightweight field instance induced by the same Mathlib coefficient field;
-a local priority for `Field.toGrindField` makes this choice explicit in
-concrete-field proofs.
+# Certificates and kernel replay
+
+`certifyWith` produces a canonical pair and Bézout witnesses, and `check`
+validates them without a gcd search.
+
+{docstring Hex.RationalFn.certifyWith}
+
+{docstring Hex.RationalFn.check}
+
+Kernel replay uses `check_sound`, so a proof checks the certificate and does
+not rerun the gcd search.
+
+{docstring Hex.RationalFn.check_sound}
+
+# The Mathlib correspondence
+
+The companion `HexRationalFnTheory` interprets a canonical pair as a Mathlib
+`RatFunc` and proves that the executable operations correspond to the
+abstract ones. The executable library proves nothing about Mathlib; every
+statement in this section lives in the companion.
+
+{docstring HexRationalFnTheory.toRatFunc}
+
+{docstring HexRationalFnTheory.equiv}
+
+{docstring HexRationalFnTheory.algEquiv}
+
+The headline theorem identifies both the fraction and its canonical numerator
+and denominator:
+
+{docstring HexRationalFnTheory.normalize_spec}
+
+Mathlib's `RatFunc.eval` is total and returns zero at a pole, so the
+evaluation theorem keeps the nonvanishing of the canonical denominator:
+
+{docstring HexRationalFnTheory.eval?_eq_some}
+
+Coefficient maps transport without recomputing a gcd:
+
+{docstring HexRationalFnTheory.toRatFunc_coeffMap}
+
+The statement below is about Mathlib's `RatFunc`; the executable `eval?`
+appears only inside its proof, which the kernel checks by evaluation:
+
+```lean
+open Hex HexRationalFnTheory
+namespace RationalFnMathlib
+attribute [local instance 2000] Field.toGrindField
+example : RatFunc.eval (RingHom.id ℚ) 0
+    (RatFunc.X⁻¹ : RatFunc ℚ) = 0 := by
+  have h : RationalFn.eval?
+      (RationalFn.X : RationalFn ℚ)⁻¹ 0 = none := by
+    decide +kernel
+  rw [← toRatFunc_X, ← toRatFunc_inv]
+  exact eval_eq_zero_of_none _ _ h
+end RationalFnMathlib
+```
+
+Use the lightweight field instance induced by the same Mathlib coefficient
+field; the local priority for `Field.toGrindField` above makes this choice
+explicit in concrete-field proofs.
