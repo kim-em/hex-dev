@@ -95,11 +95,11 @@ bound), stopping at the first level with more than `maxPairs` pairs of
 factors or where Lazard's projection is refused. -/
 def kissingLevels (D K maxPairs : Nat) : IO Unit := do
   let N := D * K
-  let mut levels := Hex.CAD.Projection.file (Array.replicate N []) (factorSet (kissing D K))
+  let mut levels := (Hex.CAD.Projection.Filed.empty (N := N)).file (factorSet (kissing D K))
   for i in [0:N] do
     let k := N - 1 - i
     if k = 0 then break
-    let fam := levels.getD k []
+    let fam := levels.level k
     if fam.isEmpty then continue
     let famK := fam.map (Hex.Coverings.Cert.toK (k + 1))
     let pairs := fam.length * (fam.length - 1) / 2
@@ -117,7 +117,7 @@ def kissingLevels (D K maxPairs : Nat) : IO Unit := do
     (← IO.getStdout).flush
     if pairs > maxPairs then break
     let some raw := Hex.CAD.Projection.lazardRaw k fam | break
-    levels := Hex.CAD.Projection.file levels (factorSet raw)
+    levels := levels.file (factorSet raw)
 
 /-- Theorems of `env` not in `base`. -/
 def added (base env : Environment) : List TheoremVal :=
