@@ -144,8 +144,8 @@ def coordinate (rhs lhs : Expr) : ReifyM Expr := do
     (← `(tactic| (unfold Poly.eval; congr 1 <;> (first | (funext i; fin_cases i <;> simp only [Nat.cast_zero] <;> rfl) | rfl))))
 
 /-- A subtree assembled in its binder scope: its `Scoped` syntax, a proof of
-`lhs ↔ rhs`, where `lhs` is definitionally `Scoped.toProp expr` at the scope's
-valuation and `rhs` is the source proposition, and its quantifier-free form when it
+`lhs ↔ rhs`, where `lhs` is definitionally `Scoped.toProp expr ρ` at the scope's
+valuation `ρ` and `rhs` is the source proposition, and its quantifier-free form when it
 has no binder. -/
 structure ScopedResult where
   /-- The `Scoped` syntax of the subtree. -/
@@ -160,7 +160,12 @@ structure ScopedResult where
   alongside `expr` from the same atom conversions and connectives. -/
   value : (k : Nat) × Scoped k
   /-- The left side of `proof`'s equivalence, built alongside it, so that no proof's type is
-  inferred to read it. -/
+  inferred to read it. It is definitionally `Scoped.toProp expr ρ` at the scope's valuation
+  `ρ` in every case, and syntactically that term for a comparison atom, an implication and a
+  biconditional. Otherwise it is that term unfolded one level: `True` or `False` for a truth
+  value, `¬l` for a negation, `l ∧ l'` or `l ∨ l'` for a conjunction or disjunction, and
+  `∃ x, …` or `∀ x, …` for a run of quantifiers, with the operands' sides `l`, `l'` and, below
+  the innermost binder, the valuation of the run's scope bound by a `let`. -/
   lhs : Expr
   /-- The right side of `proof`'s equivalence. -/
   rhs : Expr
