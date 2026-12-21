@@ -218,6 +218,14 @@ private def keep (cache : ReducerCache) (native : Bool) (key : UInt64) (entry : 
     ⟨cache.context, cache.rows.insert native { entry with key }, cache.old, cache.bytes + size,
       cache.budget, cache.hits, cache.leads⟩
 
+/-- The cache with its generations dropped when the hits served since the young
+generation started returned less than a sixteenth of its product payload, the
+test `keep` applies when the young generation ages. -/
+def trim (cache : ReducerCache) : ReducerCache :=
+  if 16 * cache.hits < cache.bytes then
+    ⟨cache.context, {}, {}, 0, cache.budget, 0, cache.leads⟩
+  else cache
+
 /-- Count `bytes` of product payload returned by hits. -/
 private def hit (cache : ReducerCache) (bytes : Nat) : ReducerCache :=
   { cache with hits := cache.hits + bytes }
