@@ -32,8 +32,9 @@ Covered properties:
   equivalences: `proof` is `∀ ρ, Prenex.toProp formula ρ ↔ source ρ` with `source` at the
   parameter valuation the source with its selected assumptions as antecedents, `localProof`
   is `Prenex.toProp formula valuation ↔` that proposition, and `qfProof?` and
-  `localQfProof?`, when present, are the same over `QF.toProp qf`; each is type-checked,
-  except where "Not covered" says otherwise and where only `proof` is kernel-checked;
+  `localQfProof?`, when present, are the same over `QF.toProp qf`; `proof` is type-checked
+  on every accepted fixture, and the other fields on most, the coefficient fixtures and
+  the quantifier-free proofs of the selected-assumption fixture excepted;
 - the proof is closed over the free valuation, and the binder map agrees with the prefix
   of the returned executable formula, which is the value of the term;
 - a quantifier-free input reports quantifier-free proofs, a quantified one does not;
@@ -621,8 +622,9 @@ run_meta do
 `{unfoldNodesName} exceeded: limit {unfoldNodes}` when the allowance is spent. One allowance
 is shared by everything a single unfolding does. `instantiateBeta` charges each node it
 visits, not already visited at that binder depth, that has a loose bound variable. That
-includes nodes whose loose variables are only lowered, not replaced, and every node of a
-body it instantiates for a beta-reduction. `elimLetsM` also charges each `let` node of a run
+includes nodes whose loose variables are only lowered, not replaced, and every node with a
+loose bound variable of a body it instantiates for a beta-reduction; closed subterms such
+as `True` are not charged. `elimLetsM` also charges each `let` node of a run
 it removes, and the dependency scans (`looseBVars`) of the run's body and kept values.
 `unfoldLets` charges each local definition of the context it reads for reachability. -/
 
