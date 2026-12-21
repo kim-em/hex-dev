@@ -300,6 +300,36 @@ static void sig_band(struct sig_frame *f,uint64_t *bd,const sig_u32 *const *bc,
 }
 
 
+/* The first column from k to last whose 64-byte cell of the band bd is
+   nonzero, or last+1; vector when vec (AVX-512F). */
+static inline uint64_t sig_next_scalar(const uint8_t *bd,uint64_t k,uint64_t last) {
+    for(;k<=last;++k) {
+        uint64_t w8[8];memcpy(w8,bd+64*k,64);
+        if(w8[0]|w8[1]|w8[2]|w8[3]|w8[4]|w8[5]|w8[6]|w8[7]) break;
+    }
+    return k;
+}
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+__attribute__((target("avx512f")))
+static uint64_t sig_next_avx512(const uint8_t *bd,uint64_t k,uint64_t last) {
+    for(;k+1<=last;k+=2) {
+        __m512i x=_mm512_load_si512((const void *)(bd+64*k)),y=_mm512_load_si512((const void *)(bd+64*k+64));
+        if(_mm512_test_epi64_mask(x,x)) return k;
+        if(_mm512_test_epi64_mask(y,y)) return k+1;
+    }
+    if(k<=last) {
+        __m512i x=_mm512_load_si512((const void *)(bd+64*k));
+        if(!_mm512_test_epi64_mask(x,x)) ++k;
+    }
+    return k;
+}
+#else
+#define sig_next_avx512 sig_next_scalar
+#endif
+static inline uint64_t sig_next(const void *bd,uint64_t k,uint64_t last,int vec) {
+    return vec?sig_next_avx512((const uint8_t *)bd,k,last):sig_next_scalar((const uint8_t *)bd,k,last);
+}
+
 /* Bands over odd p < 2^16 (Native.Signature.bandRows p = 32): up to SIG_NARROW
    rows in UInt16 lanes of canonical residues, a 64-byte column per cache line,
    so one 512-bit operation updates every band row at a pivot entry. A pivot
@@ -460,6 +490,16 @@ static uint32_t sig_head16(uint16_t *cell,uint32_t p,uint32_t lp,int lazy,uint64
     }
     return (uint32_t)nz;
 }
+/* The residues of a free column's cells (lazy ones reduced by min(x,x-lp))
+   into a, the cell cleared; returns the mask of nonzero lanes. */
+__attribute__((target("avx512f,avx512bw")))
+static uint32_t sig_cell16(uint16_t *cell,uint32_t p,uint32_t lp,uint16_t *a) {
+    __m512i x=_mm512_load_si512((const void *)cell);
+    if(lp) x=_mm512_min_epu16(x,_mm512_sub_epi16(x,_mm512_set1_epi16((short)p)));
+    _mm512_store_si512((void *)cell,_mm512_setzero_si512());
+    _mm512_store_si512((void *)a,x);
+    return (uint32_t)_mm512_test_epi16_mask(x,x);
+}
 __attribute__((target("avx2")))
 /* The first 16*halves lanes; the others must have m[b] = 0. */
 static void sig_sub16_avx2(uint16_t *restrict bd,const struct sig_pivot *pv,
@@ -525,6 +565,7 @@ static int sig_narrow_simd(void) {return 0;}
 #define sig_sub16_avx2(bd,pv,m,p,pi,halves) sig_sub16_scalar(bd,pv,m,p,pi)
 #define sig_sub16_lazy(bd,pv,a,m,p) ((void)(a),(void)(m))
 #define sig_head16(cell,p,lp,lazy,s,r2,pi,a,m) 0u
+#define sig_cell16(cell,p,lp,a) 0u
 #endif
 
 /* sig_band on UInt16 lanes for odd p < 2^16 and nb <= SIG_NARROW: the same
@@ -549,7 +590,7 @@ static void sig_band16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *bc
        lazy kernel; rows nb.. stay zero. */
     uint16_t m[SIG_NARROW] __attribute__((aligned(64)));
     uint16_t a[SIG_NARROW] __attribute__((aligned(64)));
-    uint32_t rm[SIG_NARROW];
+    uint32_t rm[SIG_NARROW],rany=0;
     memset(rel,0,sizeof rel);memset(m,0,sizeof m);memset(a,0,sizeof a);memset(rm,0,sizeof rm);
     for(unsigned b=0;b<nb;++b) {
         for(uint32_t i=0;i<bn[b];++i) bd[(size_t)bc[b][i]*SIG_NARROW+b]=(uint16_t)bv[b][i];
@@ -558,9 +599,9 @@ static void sig_band16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *bc
         on[b]=0;lead[b]=UINT64_MAX;e[b]=0;
     }
     for(uint64_t k=from;k<=last;++k) {
+        k=sig_next(bd,k,last,simd==2);
+        if(k>last) break;
         uint16_t *x=bd+(size_t)k*SIG_NARROW;
-        uint64_t w8[8];memcpy(w8,x,64);
-        if(!(w8[0]|w8[1]|w8[2]|w8[3]|w8[4]|w8[5]|w8[6]|w8[7])) continue;
         uint32_t s=f->slot[k];
         if(s) {
             unsigned nz=0,one=0;
@@ -608,10 +649,17 @@ static void sig_band16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *bc
            with e[a] != 0 at this column, each one unit of work. Residues
            are below 2^16, so a product fits 32 bits. */
         unsigned owner=SIG_NARROW;
-        uint32_t em=0;
-        for(unsigned b=0;b<nb;++b) {
-            uint32_t acc=x[b],y=acc-lp,q=rm[b]&em;
-            acc=y<acc?y:acc;x[b]=0;
+        uint32_t em=0,live=0;
+        /* Only rows with a nonzero cell or a nonzero rel take part. */
+        if(simd==2) live=sig_cell16(x,p,lp,a);
+        else for(unsigned b=0;b<nb;++b) {
+            uint32_t v=x[b],y=v-lp;x[b]=0;
+            v=y<v?y:v;a[b]=(uint16_t)v;
+            if(v) live|=UINT32_C(1)<<b;
+        }
+        for(uint32_t lv=live|rany;lv;lv&=lv-1) {
+            unsigned b=(unsigned)__builtin_ctz(lv);
+            uint32_t acc=a[b],q=rm[b]&em;
             if(!acc && !q) continue;
             for(;q;q&=q-1) {
                 unsigned a=(unsigned)__builtin_ctz(q);
@@ -622,7 +670,7 @@ static void sig_band16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *bc
             if(v && owner<b) {
                 /* Zero only for a composite p, where the inverse is no inverse. */
                 rel[b][owner]=v*inv[owner]%p;v=0;++*reductions;
-                if(rel[b][owner]) rm[b]|=UINT32_C(1)<<owner;
+                if(rel[b][owner]) {rm[b]|=UINT32_C(1)<<owner;rany|=UINT32_C(1)<<b;}
             }
             else if(v && lead[b]==UINT64_MAX) {lead[b]=k;owner=b;inv[b]=(uint32_t)sig_inverse(p,v);}
             e[b]=v;
@@ -760,6 +808,16 @@ static void sig_sub32_avx2(uint32_t *restrict bd,const struct sig_pivot *pv,
         }
     }
 }
+/* The residues of a free column's lazy cells in [0,2p) into a, the cell
+   cleared; returns the mask of nonzero lanes. */
+__attribute__((target("avx512f")))
+static uint32_t sig_cell32(uint32_t *cell,uint32_t p,uint32_t *a) {
+    __m512i x=_mm512_load_si512((const void *)cell);
+    x=_mm512_min_epu32(x,_mm512_sub_epi32(x,_mm512_set1_epi32((int)p)));
+    _mm512_store_si512((void *)cell,_mm512_setzero_si512());
+    _mm512_store_si512((void *)a,x);
+    return (uint32_t)_mm512_test_epi32_mask(x,x);
+}
 /* The wide kernel: 2 with AVX-512F, 1 with AVX2, 0 for the scalar one,
    restricted by HEX_GROEBNER_NO_AVX512 and HEX_GROEBNER_NO_AVX2. */
 static int sig_wide_simd(void) {
@@ -776,6 +834,7 @@ static int sig_wide_simd(void) {
 static int sig_wide_simd(void) {return 0;}
 #define sig_sub32_avx512 sig_sub32_scalar
 #define sig_sub32_avx2(bd,pv,a,m,p,halves) sig_sub32_scalar(bd,pv,a,m,p)
+#define sig_cell32(cell,p,a) 0u
 #endif
 
 /* sig_band on u32 lanes for p < 2^31 and nb <= SIG_WIDE: the same
@@ -794,6 +853,8 @@ static void sig_band32(struct sig_frame *f,uint32_t *bd,const sig_u32 *const *bc
        stay zero. */
     uint32_t a[SIG_WIDE] __attribute__((aligned(64)));
     uint32_t m[SIG_WIDE] __attribute__((aligned(64)));
+    uint32_t xr[SIG_WIDE] __attribute__((aligned(64)));
+    uint32_t rany=0;
     memset(rel,0,sizeof rel);memset(a,0,sizeof a);memset(m,0,sizeof m);memset(rm,0,sizeof rm);
     for(unsigned b=0;b<nb;++b) {
         for(uint32_t i=0;i<bn[b];++i) bd[(size_t)bc[b][i]*SIG_WIDE+b]=bv[b][i];
@@ -802,9 +863,9 @@ static void sig_band32(struct sig_frame *f,uint32_t *bd,const sig_u32 *const *bc
         on[b]=0;lead[b]=UINT64_MAX;e[b]=0;
     }
     for(uint64_t k=from;k<=last;++k) {
+        k=sig_next(bd,k,last,simd==2);
+        if(k>last) break;
         uint32_t *x=bd+(size_t)k*SIG_WIDE;
-        uint64_t w8[8];memcpy(w8,x,64);
-        if(!(w8[0]|w8[1]|w8[2]|w8[3]|w8[4]|w8[5]|w8[6]|w8[7])) continue;
         uint32_t s=f->slot[k];
         if(s) {
             unsigned nz=0,one=0;
@@ -841,11 +902,18 @@ static void sig_band32(struct sig_frame *f,uint32_t *bd,const sig_u32 *const *bc
            mask rm[b] of rows with rel[b][a] != 0 and em of the rows a < b
            with e[a] != 0 at this column, each one unit of work. */
         unsigned owner=SIG_WIDE;
-        uint32_t em=0;
-        for(unsigned b=0;b<nb;++b) {
-            uint32_t acc=x[b],q=rm[b]&em;
-            x[b]=0;
-            if(acc>=p) acc-=p;
+        uint32_t em=0,live=0;
+        /* Only rows with a nonzero cell or a nonzero rel take part. */
+        if(simd==2) live=sig_cell32(x,p,xr);
+        else for(unsigned b=0;b<nb;++b) {
+            uint32_t v=x[b];x[b]=0;
+            if(v>=p) v-=p;
+            xr[b]=v;
+            if(v) live|=UINT32_C(1)<<b;
+        }
+        for(uint32_t lv=live|rany;lv;lv&=lv-1) {
+            unsigned b=(unsigned)__builtin_ctz(lv);
+            uint32_t acc=xr[b],q=rm[b]&em;
             if(!acc && !q) continue;
             for(;q;q&=q-1) {
                 unsigned r=(unsigned)__builtin_ctz(q);
@@ -856,7 +924,7 @@ static void sig_band32(struct sig_frame *f,uint32_t *bd,const sig_u32 *const *bc
             if(v && owner<b) {
                 /* Zero only for a composite p, where the inverse is no inverse. */
                 rel[b][owner]=(uint32_t)((uint64_t)v*inv[owner]%p);v=0;++*reductions;
-                if(rel[b][owner]) rm[b]|=UINT32_C(1)<<owner;
+                if(rel[b][owner]) {rm[b]|=UINT32_C(1)<<owner;rany|=UINT32_C(1)<<b;}
             }
             else if(v && lead[b]==UINT64_MAX) {lead[b]=k;owner=b;inv[b]=(uint32_t)sig_inverse(p,v);}
             e[b]=v;
@@ -901,7 +969,8 @@ static void sig_group16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *b
     const uint64_t shoup=(UINT64_C(1)<<48)/p+1;
     uint16_t m[SIG_NARROW] __attribute__((aligned(64)));
     uint16_t a[SIG_NARROW] __attribute__((aligned(64)));
-    uint32_t rm[SIG_NARROW];
+    uint16_t xr[SIG_NARROW] __attribute__((aligned(64)));
+    uint32_t rm[SIG_NARROW],rany=0;
     memset(rel,0,sizeof rel);memset(m,0,sizeof m);memset(a,0,sizeof a);memset(rm,0,sizeof rm);
     /* Candidates still ahead of their leading column, the least of which is nextc. */
     uint32_t pend=0;uint64_t nextc=UINT64_MAX;
@@ -914,10 +983,14 @@ static void sig_group16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *b
         on[b]=0;lead[b]=UINT64_MAX;e[b]=0;
     }
     for(uint64_t k=from;k<=last;++k) {
+        /* The next nonzero column, or a candidate's leading column. */
+        {
+            const uint64_t lim=nextc<last?nextc:last,t=sig_next(bd,k,lim,simd==2);
+            k=t<=lim?t:nextc<=last?nextc:last+1;
+        }
+        if(k>last) break;
         uint16_t *x=bd+(size_t)k*SIG_NARROW;
         const int cc=k==nextc;
-        uint64_t w8[8];memcpy(w8,x,64);
-        if(!cc && !(w8[0]|w8[1]|w8[2]|w8[3]|w8[4]|w8[5]|w8[6]|w8[7])) continue;
         uint32_t s=f->slot[k];
         if(s) {
             uint32_t mask=0;
@@ -964,8 +1037,17 @@ static void sig_group16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *b
            apply it as a pivot, by their entry corrected for the earlier
            rows, which do not apply it. */
         unsigned owner=SIG_NARROW;
-        uint32_t em=0,apply=0;int il=-1;
-        for(unsigned b=0;b<nb;++b) {
+        uint32_t em=0,apply=0,live=0;int il=-1;
+        /* Only rows with a nonzero cell or a nonzero rel take part, and the
+           candidates, which are not scattered before their leading column. */
+        if(simd==2) live=sig_cell16(x,p,lp,xr);
+        else for(unsigned b=0;b<nb;++b) {
+            uint32_t v=x[b],y=v-lp;x[b]=0;
+            v=y<v?y:v;xr[b]=(uint16_t)v;
+            if(v) live|=UINT32_C(1)<<b;
+        }
+        for(uint32_t lv=live|rany|(cc?pend:0);lv;lv&=lv-1) {
+            unsigned b=(unsigned)__builtin_ctz(lv);
             if(cc && (pend>>b&1) && bc[b][0]==k) {
                 pend&=~(UINT32_C(1)<<b);
                 if(owner<b || il>=0) {
@@ -973,6 +1055,8 @@ static void sig_group16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *b
                     if(cand[b]==2) {ln[b].fate=2;continue;}
                     ln[b].fate=3;
                     for(uint32_t i=0;i<bn[b];++i) bd[(size_t)bc[b][i]*SIG_NARROW+b]=(uint16_t)bv[b][i];
+                    /* Its entry here, scattered after the column was read. */
+                    xr[b]=x[b];x[b]=0;
                 } else {
                     ln[b].fate=1;il=(int)b;
                     uint32_t *pc=malloc(4*bn[b]),*pw=malloc(4*bn[b]);
@@ -985,8 +1069,7 @@ static void sig_group16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *b
                     continue;
                 }
             }
-            uint32_t acc=x[b],y=acc-lp,q=rm[b]&em;
-            acc=y<acc?y:acc;x[b]=0;
+            uint32_t acc=xr[b],q=rm[b]&em;
             if(!acc && !q) continue;
             for(;q;q&=q-1) {
                 unsigned c=(unsigned)__builtin_ctz(q);
@@ -999,7 +1082,7 @@ static void sig_group16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *b
                 /* Zero only for a composite p, where the inverse is no inverse. */
                 rel[b][owner]=v*inv[owner]%p;v=0;
                 ln[b].redm|=UINT32_C(1)<<owner;
-                if(rel[b][owner]) {rm[b]|=UINT32_C(1)<<owner;ln[b].relm|=UINT32_C(1)<<owner;}
+                if(rel[b][owner]) {rm[b]|=UINT32_C(1)<<owner;rany|=UINT32_C(1)<<b;ln[b].relm|=UINT32_C(1)<<owner;}
             }
             else if(v && lead[b]==UINT64_MAX) {lead[b]=k;owner=b;inv[b]=(uint32_t)sig_inverse(p,v);}
             e[b]=v;
@@ -1045,6 +1128,8 @@ static void sig_group32(struct sig_frame *f,uint32_t *bd,const sig_u32 *const *b
     uint64_t lead[SIG_WIDE];
     uint32_t a[SIG_WIDE] __attribute__((aligned(64)));
     uint32_t m[SIG_WIDE] __attribute__((aligned(64)));
+    uint32_t xr[SIG_WIDE] __attribute__((aligned(64)));
+    uint32_t rany=0;
     memset(rel,0,sizeof rel);memset(a,0,sizeof a);memset(m,0,sizeof m);memset(rm,0,sizeof rm);
     uint32_t pend=0;uint64_t nextc=UINT64_MAX;
     for(unsigned b=0;b<nb;++b) {
@@ -1056,10 +1141,14 @@ static void sig_group32(struct sig_frame *f,uint32_t *bd,const sig_u32 *const *b
         on[b]=0;lead[b]=UINT64_MAX;e[b]=0;
     }
     for(uint64_t k=from;k<=last;++k) {
+        /* The next nonzero column, or a candidate's leading column. */
+        {
+            const uint64_t lim=nextc<last?nextc:last,t=sig_next(bd,k,lim,simd==2);
+            k=t<=lim?t:nextc<=last?nextc:last+1;
+        }
+        if(k>last) break;
         uint32_t *x=bd+(size_t)k*SIG_WIDE;
         const int cc=k==nextc;
-        uint64_t w8[8];memcpy(w8,x,64);
-        if(!cc && !(w8[0]|w8[1]|w8[2]|w8[3]|w8[4]|w8[5]|w8[6]|w8[7])) continue;
         uint32_t s=f->slot[k];
         if(s) {
             uint32_t mask=0;
@@ -1098,8 +1187,18 @@ static void sig_group32(struct sig_frame *f,uint32_t *bd,const sig_u32 *const *b
         }
         /* A free column, as in sig_group16. */
         unsigned owner=SIG_WIDE;
-        uint32_t em=0,apply=0;int il=-1;
-        for(unsigned b=0;b<nb;++b) {
+        uint32_t em=0,apply=0,live=0;int il=-1;
+        /* Only rows with a nonzero cell or a nonzero rel take part, and the
+           candidates, which are not scattered before their leading column. */
+        if(simd==2) live=sig_cell32(x,p,xr);
+        else for(unsigned b=0;b<nb;++b) {
+            uint32_t v=x[b];x[b]=0;
+            if(v>=p) v-=p;
+            xr[b]=v;
+            if(v) live|=UINT32_C(1)<<b;
+        }
+        for(uint32_t lv=live|rany|(cc?pend:0);lv;lv&=lv-1) {
+            unsigned b=(unsigned)__builtin_ctz(lv);
             if(cc && (pend>>b&1) && bc[b][0]==k) {
                 pend&=~(UINT32_C(1)<<b);
                 if(owner<b || il>=0) {
@@ -1107,6 +1206,8 @@ static void sig_group32(struct sig_frame *f,uint32_t *bd,const sig_u32 *const *b
                     if(cand[b]==2) {ln[b].fate=2;continue;}
                     ln[b].fate=3;
                     for(uint32_t i=0;i<bn[b];++i) bd[(size_t)bc[b][i]*SIG_WIDE+b]=bv[b][i];
+                    /* Its entry here, scattered after the column was read. */
+                    xr[b]=x[b];x[b]=0;
                 } else {
                     ln[b].fate=1;il=(int)b;
                     uint32_t *pc=malloc(4*bn[b]),*pw=malloc(4*bn[b]);
@@ -1119,9 +1220,7 @@ static void sig_group32(struct sig_frame *f,uint32_t *bd,const sig_u32 *const *b
                     continue;
                 }
             }
-            uint32_t acc=x[b],q=rm[b]&em;
-            x[b]=0;
-            if(acc>=p) acc-=p;
+            uint32_t acc=xr[b],q=rm[b]&em;
             if(!acc && !q) continue;
             for(;q;q&=q-1) {
                 unsigned c=(unsigned)__builtin_ctz(q);
@@ -1134,7 +1233,7 @@ static void sig_group32(struct sig_frame *f,uint32_t *bd,const sig_u32 *const *b
                 /* Zero only for a composite p, where the inverse is no inverse. */
                 rel[b][owner]=(uint32_t)((uint64_t)v*inv[owner]%p);v=0;
                 ln[b].redm|=UINT32_C(1)<<owner;
-                if(rel[b][owner]) {rm[b]|=UINT32_C(1)<<owner;ln[b].relm|=UINT32_C(1)<<owner;}
+                if(rel[b][owner]) {rm[b]|=UINT32_C(1)<<owner;rany|=UINT32_C(1)<<b;ln[b].relm|=UINT32_C(1)<<owner;}
             }
             else if(v && lead[b]==UINT64_MAX) {lead[b]=k;owner=b;inv[b]=(uint32_t)sig_inverse(p,v);}
             e[b]=v;
