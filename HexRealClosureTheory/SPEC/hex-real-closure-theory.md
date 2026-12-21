@@ -788,8 +788,9 @@ rule for finite families of real polynomials. `right q r` is the sign of the
 lowest nonzero Taylor coefficient of `q` at `r`. `left`, `atTop` and `atBot`
 give the `r-ε` and `±1/ε` signs with their parity factors. The theorems
 `exists_right`, `exists_left`, `exists_atTop` and `exists_atBot` realize a
-whole family's signs at one real point of the cell, and the `_nhds` forms give
-one common real neighbourhood. On a root-free cell the `*_of_rootFree`
+whole family's signs at one real point of the cell, and the `_nhds` forms
+(`exists_right_nhds`, `exists_left_nhds`, `exists_atTop_nhds`, `exists_atBot_nhds`)
+give one common real neighbourhood or ray. On a root-free cell the `*_of_rootFree`
 theorems give the same signs at every real point. `right_eq_of_derivative`
 and `left_eq_of_derivative` compute these signs from the vanishing pattern and
 first nonzero sign of the iterated derivatives at `r`. These are ordinary
