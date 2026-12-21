@@ -526,7 +526,7 @@ LEAN_EXPORT lean_obj_res hex_test_product_aliases(lean_obj_arg world) {
  for(unsigned spare=0;spare<2;++spare) for(unsigned observe=0;observe<3;++observe) {
   /* Multiple owning fields deliberately share arenas only when unmarked. */
   if(linear && (mode>=5 || observe==2)) continue;
-  unsigned count=mode==5?8:3,capacity=mode==5?64:16;
+  unsigned count=mode==5?8:3,capacity=mode==5?128:32;
   size_t sizes[4]={count*4,count*24,32,capacity*8};lean_object *arenas[4];
   for(unsigned i=0;i<4;++i) {
    arenas[i]=lean_alloc_sarray(1,sizes[i],sizes[i]+(spare?128:0));
@@ -554,7 +554,7 @@ LEAN_EXPORT lean_obj_res hex_test_product_aliases(lean_obj_arg world) {
    support=arenas[support_arena];
    start=support_arena==0?1:support_arena==1?6:0;
   }
-  uint8_t snapshots[4][512],support_copy[512];
+  uint8_t snapshots[4][1024],support_copy[1024];
   for(unsigned i=0;i<4;++i) memcpy(snapshots[i],lean_sarray_cptr(arenas[i]),sizes[i]);
   size_t support_size=lean_sarray_size(support);memcpy(support_copy,lean_sarray_cptr(support),support_size);
   if(linear) for(unsigned i=0;i<4;++i) lean_sarray_mark_linear_core(arenas[i]);
@@ -583,7 +583,7 @@ LEAN_EXPORT lean_obj_res hex_test_product_aliases(lean_obj_arg world) {
   lean_object *out[4]={lean_ctor_get(updated,1),lean_ctor_get(updated,2),lean_ctor_get(updated,4),
     lean_ctor_get(updated,5)};
   /* The new identifier takes the first empty slot of the cluster, with tag zero. */
-  uint8_t expected_exponents[40],expected_metadata[240],expected_slots[512];
+  uint8_t expected_exponents[40],expected_metadata[240],expected_slots[1024];
   memcpy(expected_exponents,snapshots[0],count*4);write_le(expected_exponents+count*4,4,count);
   memcpy(expected_metadata,snapshots[1],count*24);memcpy(expected_metadata+count*24,prepared+4,16);
   hit_write64(expected_metadata+count*24+16,0);
@@ -612,16 +612,16 @@ LEAN_EXPORT lean_obj_res hex_test_product_aliases(lean_obj_arg world) {
 }
 static lean_object *test_product_table(void) {
  lean_object *es=lean_alloc_sarray(1,32,32),*meta=lean_alloc_sarray(1,192,192);
- lean_object *workspace=lean_alloc_sarray(1,32,32),*index=lean_alloc_sarray(1,512,512);
- memset(lean_sarray_cptr(index),0,512);memset(lean_sarray_cptr(workspace),0,32);
+ lean_object *workspace=lean_alloc_sarray(1,32,32),*index=lean_alloc_sarray(1,1024,1024);
+ memset(lean_sarray_cptr(index),0,1024);memset(lean_sarray_cptr(workspace),0,32);
  for(unsigned i=0;i<8;++i) write_le(lean_sarray_cptr(es)+4*i,4,i);
  /* Each identifier in the first empty slot from its home, with its tag. */
  for(unsigned i=0;i<8;++i) {
   uint8_t prepared[32];assert(prepare_monomial(0,4,1,8,i,i,lean_sarray_cptr(es),32,prepared,32));
   memcpy(lean_sarray_cptr(meta)+24*i,prepared+4,24);
   uint64_t hash=read_le(prepared+20,4)|(read_le(prepared+24,4)<<32);
-  size_t slot=(size_t)(hit_mix(hash)&63);
-  while(read_le(lean_sarray_cptr(index)+slot*8,4)) slot=(slot+1)&63;
+  size_t slot=(size_t)(hit_mix(hash)&127);
+  while(read_le(lean_sarray_cptr(index)+slot*8,4)) slot=(slot+1)&127;
   write_le(lean_sarray_cptr(index)+slot*8,4,i+1);write_le(lean_sarray_cptr(index)+slot*8+4,4,hit_mix(hash)>>32);
  }
  lean_object *table=lean_alloc_ctor(0,8,1);
@@ -666,7 +666,7 @@ LEAN_EXPORT lean_obj_res hex_test_product_exclusive(lean_obj_arg world) {
   if(insert) {
    lean_object *index=lean_ctor_get(actual,5);
    unsigned changed=0;
-   for(unsigned slot=0;slot<64;++slot) if(read_le(lean_sarray_cptr(index)+8*slot,4)>8)++changed;
+   for(unsigned slot=0;slot<128;++slot) if(read_le(lean_sarray_cptr(index)+8*slot,4)>8)++changed;
    ok=ok && changed==2;
   }
   lean_dec(result);lean_dec(expected);lean_dec(support);

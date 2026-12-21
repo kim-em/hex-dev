@@ -203,7 +203,7 @@ static lean_obj_res hit_compute(lean_obj_arg table,uint8_t operation,
     int append=found==UINT64_MAX;
     if(append) {
         if(link || visits>count || count>=UINT32_MAX || !lean_is_scalar(max_count) || !lean_is_scalar(max_bytes) ||
-           count>=lean_unbox(max_count) || (count+1)*4>capacity) goto fallback;
+           count>=lean_unbox(max_count) || (count+1)*8>capacity) goto fallback;
         uint64_t largest=read_le(prepared+arity*4+24,4);
         if((width==1 && largest>255) || (width==2 && largest>65535)) goto fallback;
         uint64_t needed=(count+1)*(arity*width+24)+size+slot_bytes;
@@ -710,7 +710,7 @@ static inline uint64_t products_term(const products_walk *w,product_scratch *res
     *work+=visited+matched*arity;
     if(found!=UINT64_MAX) return found;
     if(link || visited>current || current>=UINT32_MAX || current>=w->max_count ||
-       (current+1)*4>w->capacity) return UINT64_MAX;
+       (current+1)*8>w->capacity) return UINT64_MAX;
     uint8_t *prepared=s->prepared;
     products_expand_narrow(w->width,arity,row,s->degree[term],s->mask[term],s->hash[term],prepared);
     uint64_t largest=hit_read32(prepared+arity*4+24);
@@ -955,7 +955,7 @@ static inline lean_object *products_hits_with(lean_obj_arg table,b_lean_obj_arg 
             }
             if(found==UINT64_MAX) {
                 if(link || visited>current || current>=UINT32_MAX || !lean_is_scalar(max_count) ||
-                   current>=lean_unbox(max_count) || (current+1)*4>capacity) PRODUCTS_REFUSE();
+                   current>=lean_unbox(max_count) || (current+1)*8>capacity) PRODUCTS_REFUSE();
                 uint64_t largest=hit_read32(prepared+arity*4+24);
                 if((width==1 && largest>255) || (width==2 && largest>65535)) PRODUCTS_REFUSE();
                 uint64_t needed=(current+1)*(arity*width+24)+size+slot_bytes;
@@ -1323,7 +1323,7 @@ HEX_GROEBNER_HIT_EXPORT lean_obj_res lean_hex_groebner_intern_packed(lean_obj_ar
     }
     int append=found==UINT64_MAX;
     if(append) {
-        if(link || count>=lean_unbox(max_count) || (count+1)*4>capacity) goto portable;
+        if(link || count>=lean_unbox(max_count) || (count+1)*8>capacity) goto portable;
         if((width==1 && largest>255) || (width==2 && largest>65535)) goto portable;
         uint64_t size=(count+1)*(arity*width+24);
         uint64_t peak=size+reserved+slot_bytes;

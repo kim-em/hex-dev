@@ -16,7 +16,8 @@ namespace Hex.Groebner
 eight-byte slots. A slot's low little-endian `u32` word is a stable identifier
 plus one, zero for an empty slot; its high word is the tag of the identifier's
 hash, the upper half of the mixed hash. Tags and hashes are filters, never an
-equality witness. At most a quarter of the slots are occupied. -/
+equality witness. At most a quarter of the slots are occupied (`shape`), and an
+insertion doubles the array before more than an eighth would be. -/
 structure MonomialIndex where
   slots : ByteArray := {}
 
@@ -86,7 +87,7 @@ def zeroBytes (count : @& Nat) : ByteArray := zeros (ByteArray.emptyWithCapacity
 
 /-- Capacity required after one insertion. -/
 def grownCapacity (index : @& MonomialIndex) (count : Nat) : Nat :=
-  if (count + 1) * 4 > index.capacity then max 16 (index.capacity * 2) else index.capacity
+  if (count + 1) * 8 > index.capacity then max 16 (index.capacity * 2) else index.capacity
 
 /-- Peak index payload, including the old index while rebuilding. -/
 def peak (index : @& MonomialIndex) (count : Nat) : Nat :=

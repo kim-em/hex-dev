@@ -117,7 +117,7 @@ structure IndexValid (index : MonomialIndex) (count : Nat) (hash : Nat → UInt6
     extends Probing index count hash where
   empty : count = 0 → index.capacity = 0
   capacity : 0 < count → 4 * count ≤ index.capacity ∧ index.capacity.isPowerOfTwo
-  bounded : index.capacity ≤ 8 * count + 16
+  bounded : index.capacity ≤ 16 * count + 16
 
 theorem Probing.congr {index : MonomialIndex} {count : Nat} {hash hash' : Nat → UInt64}
     (h : Probing index count hash) (e : ∀ j < count, hash j = hash' j) : Probing index count hash' where
@@ -444,7 +444,7 @@ private theorem refill_spec (hashAt : Nat → UInt64) (capacity : Nat) :
 private theorem grownCapacity_spec {index : MonomialIndex} {count : Nat} {hash : Nat → UInt64}
     (h : IndexValid index count hash) :
     0 < index.grownCapacity count ∧ 4 * (count + 1) ≤ index.grownCapacity count ∧
-      (index.grownCapacity count).isPowerOfTwo ∧ index.grownCapacity count ≤ 8 * (count + 1) + 16 := by
+      (index.grownCapacity count).isPowerOfTwo ∧ index.grownCapacity count ≤ 16 * (count + 1) + 16 := by
   unfold MonomialIndex.grownCapacity
   have hb := h.bounded
   by_cases c : count = 0

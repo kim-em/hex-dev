@@ -148,7 +148,7 @@ static uint64_t intern(model_table *t,const uint64_t *v) {
         if(!memcmp(t->e[id],v,t->arity*sizeof(uint64_t))) return id;
     assert(t->count<MAXC);
     memcpy(t->e[t->count],v,t->arity*sizeof(uint64_t));
-    if(4*(t->count+1)>t->capacity) t->capacity=t->capacity*2<16?16:t->capacity*2;
+    if(8*(t->count+1)>t->capacity) t->capacity=t->capacity*2<16?16:t->capacity*2;
     return t->count++;
 }
 
