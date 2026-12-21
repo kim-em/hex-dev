@@ -1224,6 +1224,42 @@ is one.
   allowance of 200000 heartbeats after 403 s, and the longest gap between
   ticks is 109 ms (#12176).
 
+On the goal below, `nra` finds and exports the refutation quickly, but the
+kernel check of the certificate takes longer than the 60 s timeout of the
+usefulness corpus. It is a known limit with no realistic fix in view, so
+the corpus keeps it as a timeout. Measuring the kernel time spent on the
+root-count facts is
+[#12322](https://github.com/kim-em/hex-dev/issues/12322).
+
+- **`algebra_amgm_sqrtxymulxmyeqxpy_xpygeq4`.** The goal `x + y ≥ 4`,
+  with `x` and `y` positive, `y ≤ x` and
+  `Real.sqrt (x * y) * (x - y) = x + y`, is true. Before purification
+  `psatz`, `virtual_subst`, `nra` and `cad` all fail on `Real.sqrt`.
+  Purification adds `ρ₁ = Real.sqrt (x * y)` with `0 ≤ ρ₁` and
+  `ρ₁ ^ 2 = x * y`, giving 3 variables. `virtual_subst` then declines
+  (degree 3), and `nra` proves the goal at the default `maxHeartbeats`,
+  in 89 s on one pinned CPU of the shared host. The stages of the attempt,
+  measured in a separate run, are:
+  - reification, 0.08 s;
+  - `solveEIO` (the covering search and certificate export, McCallum's
+    projection), 5.0 s;
+  - quoting the certificate, 3.1 s, giving a 33.9M-node term, counted
+    without sharing;
+  - the Laplace work estimate, 0;
+  - the kernel check of `Covering.checkRefutationWith`, 80 to 87 s, about
+    90 % of the attempt.
+
+  The certificate has 51 coverings, with 161 cells and 99 chain points:
+  260 sample points, 34, 141 and 85 at the three levels. Of these, 126 have
+  a rational sample. The generators of the rest have degree 2 (60 points),
+  3 (13), 4 (55), 6 (1), 8 (4) and 9 (1). No coordinate coefficient
+  exceeds 31 bits. The sample literals are 0.43M of the 33.8M nodes of the
+  quoted covering. Each point's root-count facts account for almost all
+  the rest. Each of the 217 distinct samples, checked alone in the kernel
+  (`LiteralSample.check`), takes at most 196 ms, the degree-9 sample, and
+  6.5 s in all. No single sample dominates. How the rest of the kernel time
+  divides is not measured.
+
 ## Kernel replay and `maxHeartbeats`
 
 `cad` and `nra` close a goal by asking the kernel to check `check = true`,
