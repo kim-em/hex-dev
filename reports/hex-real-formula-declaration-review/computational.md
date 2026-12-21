@@ -28,7 +28,7 @@ Two patterns recur and are assessed once here rather than in every row.
 | `IndexMap.push`, `IndexMap.get_push` | `get_push`, the lookup law of `push`, was the sole user of `push`, and nothing used `get_push`, anywhere in the compiled import set or in source. | Deleted. |
 | `QF.termCount`, `QF.renameFast` (`renameWith`), `renameWith_eq`, `Poly.mono_rename_id`, `QF.rename_id`, `QF.moveLastFast`, `shift`, `shift_zero`, `shift_succ`, `Prenex.renameFast` (`go`), `go_correct` | Compiled renaming and its correctness lemmas; `rename_id` is the identity law behind `moveLast_eq_fast`. | Retain. |
 
-## Kernel (79)
+## Kernel (69)
 
 | Declaration | Assessment | Decision |
 | --- | --- | --- |
@@ -39,7 +39,7 @@ Two patterns recur and are assessed once here rather than in every row.
 | `Node`, `Dag` (`version`, `arity`, `nodes`, `root`), `Dag.decode` | The SPEC's DAG certificate, decoded with every reference and input identifier checked. | Retain. |
 | `QF.kernelBody`, `Poly.kernelTerms`, `kernelTerms_eq`, `QF.kernelBodyFast`, `QF.toKernel`, `QF.ofKernel?`, `kernelBody_valid`, `decode_kernelBody`, `ofKernel_toKernel` | Encoding and decoding with the round-trip theorem the SPEC asks for. | Retain. |
 
-## Prenex (34)
+## Prenex (32)
 
 | Declaration | Assessment | Decision |
 | --- | --- | --- |

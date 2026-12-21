@@ -1,9 +1,9 @@
 {
- "source_parent": "e1a46027589b62df73a83e1717c1e5e10fcb1cdc",
+ "source_parent": "b939c8c82c0f4f2d3b67a26eb48e370ee556c4cc",
  "modules": {
   "HexRealFormula.lean": "11cae1e36e3c7297e57e8710e1aee6a78b230d30b427821e767b5adbbe98f0ad",
-  "HexRealFormula/Kernel.lean": "19b653fb67c90674783dfff70f44161ad8b778d43b31cb71fc976df77d2a7083",
-  "HexRealFormula/Prenex.lean": "c6dd8af839c88b1407d345a40ced92e3af4c2d80358c7637ace3c838073deb4c",
+  "HexRealFormula/Kernel.lean": "c0433a38ff82698a60668c3b079b5a5259e54a4563a8b31955389250a8d065e9",
+  "HexRealFormula/Prenex.lean": "9ce8ed502ceaabd66e334fef16b64cc56cbceda7d16b06333f070a118d73bdb8",
   "HexRealFormula/Syntax.lean": "2acb4e3bb7436366d88499e1a4f1a5ea38917c7aaf225aaff3e1ad0046c175e0"
  }
 }
