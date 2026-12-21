@@ -15,7 +15,7 @@ closed field. It depends on
 [`hex-poly-theory`](https://github.com/leanprover/hex-poly-theory),
 [`hex-matrix-theory`](https://github.com/leanprover/hex-matrix-theory),
 [`hex-rank-theory`](https://github.com/leanprover/hex-rank-theory), Mathlib
-and Tau Ceti. The [implementation overview](https://github.com/kim-em/hex-dev/blob/main/HexSignDetTheory/OVERVIEW.md) describes the
+and Tau Ceti. The [implementation overview](HexSignDetTheory/OVERVIEW.md) describes the
 proof structure in detail.
 
 # Quickstart

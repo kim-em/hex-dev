@@ -23,7 +23,7 @@ and [`hex-number-field`](https://github.com/leanprover/hex-number-field).
 The soundness proofs of the checkers and the `nra` tactic are in
 [`hex-coverings-theory`](https://github.com/leanprover/hex-coverings-theory).
 A technical overview of the search and the certificate formats is in
-[OVERVIEW.md](https://github.com/kim-em/hex-dev/blob/main/HexCoverings/OVERVIEW.md).
+[OVERVIEW.md](HexCoverings/OVERVIEW.md).
 
 # Quickstart
 

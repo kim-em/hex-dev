@@ -16,7 +16,7 @@ reifier. It depends on
 [`hex-real-formula`](https://github.com/leanprover/hex-real-formula),
 [`hex-mv-poly-theory`](https://github.com/leanprover/hex-mv-poly-theory),
 [`hex-reflect-theory`](https://github.com/leanprover/hex-reflect-theory) and
-Mathlib. [OVERVIEW.md](https://github.com/kim-em/hex-dev/blob/main/HexRealFormulaTheory/OVERVIEW.md) works through reifying and eliminating a
+Mathlib. [OVERVIEW.md](HexRealFormulaTheory/OVERVIEW.md) works through reifying and eliminating a
 parameterized inequality.
 
 # Quickstart

@@ -14,7 +14,7 @@ points. It depends on
 semantics, normalization proofs and the reifier that turns Lean propositions
 into this language are in
 [`hex-real-formula-theory`](https://github.com/leanprover/hex-real-formula-theory),
-whose [overview](https://github.com/kim-em/hex-dev/blob/main/HexRealFormulaTheory/OVERVIEW.md)
+whose [overview](https://github.com/leanprover/hex-real-formula-theory/blob/main/HexRealFormulaTheory/OVERVIEW.md)
 walks through a worked example.
 
 # Quickstart

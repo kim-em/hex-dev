@@ -24,7 +24,7 @@ between towers. It is built on
 does not import Mathlib. The correspondence with ordered real closed fields
 is proved in
 [`hex-real-closure-theory`](https://github.com/leanprover/hex-real-closure-theory).
-The [implementation overview](https://github.com/kim-em/hex-dev/blob/main/HexRealClosure/OVERVIEW.md) describes every interface in
+The [implementation overview](HexRealClosure/OVERVIEW.md) describes every interface in
 detail, and the
 [manual](https://kim-em.github.io/hex-dev/find/?domain=Verso.Genre.Manual.section&name=hex-real-closure)
 explains the API with checked examples.

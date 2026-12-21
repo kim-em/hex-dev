@@ -18,7 +18,7 @@ and solves the integer moment systems with
 [`hex-poly`](https://github.com/leanprover/hex-poly). It does not import
 Mathlib. The correspondence with real roots is proved in
 [`hex-sign-det-theory`](https://github.com/leanprover/hex-sign-det-theory).
-The [implementation overview](https://github.com/kim-em/hex-dev/blob/main/HexSignDet/OVERVIEW.md) describes the replay, graph and
+The [implementation overview](HexSignDet/OVERVIEW.md) describes the replay, graph and
 codec interfaces in detail, and the
 [manual](https://kim-em.github.io/hex-dev/find/?domain=Verso.Genre.Manual.section&name=hex-sign-det)
 explains the API with checked examples.

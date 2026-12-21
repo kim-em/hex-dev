@@ -14,7 +14,7 @@ not import Mathlib. See
 [`hex-real-algebraic-theory`](https://github.com/leanprover/hex-real-algebraic-theory)
 for the proofs that these values form a real closed ordered field. A longer
 description of the implementation and its conformance checks is in
-[OVERVIEW.md](https://github.com/kim-em/hex-dev/blob/main/HexRealAlgebraic/OVERVIEW.md).
+[OVERVIEW.md](HexRealAlgebraic/OVERVIEW.md).
 
 # Quickstart
 

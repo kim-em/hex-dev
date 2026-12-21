@@ -105,12 +105,12 @@ Positive rational square and higher-root aliases are authenticated against
 checked selected roots of `denominator * X^n - numerator`. Closed division by
 these aliases preserves original base/exponent/divisor guards and becomes
 multiplication by a closed inverse before shared-schema abstraction. The
-[rational-root regressions](../conformance/HexRCF/RationalRoots.lean) exercise
+[rational-root regressions](https://github.com/kim-em/hex-dev/blob/main/conformance/HexRCF/RationalRoots.lean) exercise
 actual tactic and prepared replay proofs, a further root over the coefficient
 field, half-open domains, terminal false verdicts and zero-divisor failures.
 Root bases or exponents with an evaluated zero divisor are refused during
 recognition rather than reaching common-field replay. The
-[algebraic-base regressions](../conformance/HexRCF/AlgebraicRoots.lean) also
+[algebraic-base regressions](https://github.com/kim-em/hex-dev/blob/main/conformance/HexRCF/AlgebraicRoots.lean) also
 authenticate nested roots, shifted bases and guarded quotients. Frozen power,
 polynomial and sign evidence checks the base's selected embedding and the
 nonnegative root branch. Degree one accepts negative algebraic bases as the
@@ -151,17 +151,17 @@ Inverse notation is supported in rational bases and reciprocal exponents,
 including `Real.sqrt (2⁻¹)`. Visible rational constructors are lowered in both.
 Registered bounds compose with unregistered selected algebraic values and
 checked root aliases through separately proved algebraic enclosures. The
-[mixed-coefficient regressions](../conformance/HexRCF/MixedConstants.lean)
+[mixed-coefficient regressions](https://github.com/kim-em/hex-dev/blob/main/conformance/HexRCF/MixedConstants.lean)
 cover π/e with square/cubic roots, both divisor signs and cancelled divisions;
 their ordinary proofs contain literal replay, with no approximation or root
 production call.
 Recognized rational radicals retain exact singleton bounds. A preparation-local
 cache reuses checked enclosures for exact source expressions, including a
 divisor reused by an inverse coefficient; it does not merge distinct aliases.
-The [named-constant regressions](../conformance/HexRCF/NamedConstants.lean)
+The [named-constant regressions](https://github.com/kim-em/hex-dev/blob/main/conformance/HexRCF/NamedConstants.lean)
 and manual supply fixed bounds from existing Mathlib π/e theorems, then prove
 the required inequalities, existential witness and guarded inverse. Separate
-[coarse-bound tests](../conformance/HexRCF/CoarseConstants.lean) retain refusal
+[coarse-bound tests](https://github.com/kim-em/hex-dev/blob/main/conformance/HexRCF/CoarseConstants.lean) retain refusal
 when the supplied evidence leaves a divisor sign unresolved.
 
 `Hex.RCF.RealCoefficients.Reify.prepare` produces the shared source schema,
@@ -181,7 +181,7 @@ order, retaining a closed reciprocal or quotient as a whole witness, or zero
 when there is none. Universal goals do not prepare witness evidence.
 This support lives in the `HexRealCoefficients` library, which is not yet
 published to a split repository. See the
-[SPEC](https://github.com/kim-em/hex-dev/blob/main/HexRealCoefficients/SPEC/hex-real-coefficients.md).
+[SPEC](https://github.com/leanprover/hex-real-coefficients/blob/main/SPEC/hex-real-coefficients.md).
 
 The explicit fixed-field API also separates preparation and finite replay.
 `Coefficients.prepare` authenticates the supported exact algebraic sources,
@@ -203,8 +203,8 @@ this result independently of direct proposal depth. `Environment.proveTotalRepla
 quotes the resulting evidence without embedding the search. The tactic keeps
 its bounded default. This exact-field result does not make general source
 recognition or irreducibility quotation complete. The fresh
-[prepared API regressions](../conformance/HexRCF/PreparedCoefficients.lean) and
-[finite replay regressions](../conformance/HexRCF/FiniteReplay.lean) test proof
+[prepared API regressions](https://github.com/kim-em/hex-dev/blob/main/conformance/HexRCF/PreparedCoefficients.lean) and
+[finite replay regressions](https://github.com/kim-em/hex-dev/blob/main/conformance/HexRCF/FiniteReplay.lean) test proof
 transport, state restoration, exact bindings, discarded guards and strict
 verdicts. This API covers the documented fixed-field fragment; registrations
 use the separate finite-bound interface, and general towers remain incomplete.
@@ -220,8 +220,8 @@ checks a frozen multiplication identity without repeating inverse search.
 Sources in one selected field retain its generator and power basis. Quotation
 reuses an authenticated source irreducibility proof by kernel-checked transport from its original polynomial to the literal
 computed presentation. The
-[quartic constructor](../conformance/HexRCF/CertificationInputs.lean) and
-[fresh-module proofs](../conformance/HexRCF/CertificationProofs.lean) exercise
+[quartic constructor](https://github.com/kim-em/hex-dev/blob/main/conformance/HexRCF/CertificationInputs.lean) and
+[fresh-module proofs](https://github.com/kim-em/hex-dev/blob/main/conformance/HexRCF/CertificationProofs.lean) exercise
 a supplied multi-prime certificate beyond the frontend witness languages.
 The certificate construction and fresh goal proofs use ordinary public imports.
 For a new common defining polynomial, quotation also tries the owner's public
@@ -259,10 +259,10 @@ registered-constant search or an unlimited proof elaboration budget.
 `rcf.algebraic.signRefinements`. Its original selected root remains bound by
 containment and checked root counts; frozen replay performs no refinement.
 The option defaults to zero because the
-[retained comparison](../reports/hexrcf-window-proofs.md) found no useful
+[retained comparison](https://github.com/kim-em/hex-dev/blob/main/reports/hexrcf-window-proofs.md) found no useful
 whole-module speedup. Inconclusive Horner signs retain exact query evidence.
 
-The [initial-generator precision comparison](../reports/hexrcf-precision-proofs.md)
+The [initial-generator precision comparison](https://github.com/kim-em/hex-dev/blob/main/reports/hexrcf-precision-proofs.md)
 retains checked proofs of the same selected-root sentence at eight and sixty-four
 bits. It removes full sign queries in that fixture without establishing a
 general speedup or changing default precision.
@@ -270,4 +270,4 @@ general speedup or changing default precision.
 The tower-sample development (native samples and cells over real-closure towers,
 their packet replays and quotations, and `Realization`) is the unreleased
 `HexRealCoefficientsSamples` library, which no `rcf` handler reaches; see the
-[SPEC](https://github.com/kim-em/hex-dev/blob/main/HexRealCoefficients/SPEC/hex-real-coefficients.md#tower-samples).
+[SPEC](https://github.com/leanprover/hex-real-coefficients/blob/main/SPEC/hex-real-coefficients.md#tower-samples).
