@@ -236,19 +236,51 @@ static void random_table(model_table *t) {
    accept exactly the hits and the appends that neither widen nor grow; every
    accepted result must equal the model. */
 static unsigned op_hits,op_appends,op_deferred,batch_accepted,batch_planned,batch_deferred;
+/* The prepared workspace of an accepted operation with result `v`: its
+   coordinates, then degree, support mask, full additive hash and largest
+   coordinate (`prepare_monomial`). */
+static void check_prepared(lean_object *table,const uint64_t *v,uint64_t arity) {
+    lean_object *w=lean_ctor_get(table,4);
+    assert(lean_sarray_size(w)==arity*4+28);
+    const uint8_t *p=lean_sarray_cptr(w);
+    uint64_t degree=0,mask=0,hash=0,largest=0;
+    for(uint64_t i=0;i<arity;++i) {
+        assert(read_le(p+4*i,4)==v[i]);
+        degree+=v[i];if(v[i]) mask|=UINT64_C(1)<<(i%64);
+        hash+=v[i]*monomial_weight(i);if(v[i]>largest) largest=v[i];
+    }
+    assert(hit_read64(p+arity*4)==degree && hit_read64(p+arity*4+8)==mask &&
+           hit_read64(p+arity*4+16)==hash && read_le(p+arity*4+24,4)==largest);
+}
 static void check_operations(void) {
     model_table t;
     for(unsigned round=0;round<60000;++round) {
         random_table(&t);
         if(next_random()%2) t.empty_tag=(uint32_t)next_random();
         uint64_t a=next_random()%t.count,b=next_random()%t.count,v[MAX_ARITY]={0},id=0,work=0;
+        /* Operation 0 is the lcm, 1 the product and 2 the quotient; half of
+           the quotients take a divisor of `a`, so that most are defined. */
+        unsigned operation=next_random()%3;
+        if(operation==2 && next_random()%2) {
+            uint64_t divisors[MAX_COUNT],n=0;
+            for(uint64_t j=0;j<t.count;++j) {
+                int divides=1;
+                for(uint64_t i=0;i<t.arity;++i) divides&=t.exponent[j][i]<=t.exponent[a][i];
+                if(divides) divisors[n++]=j;
+            }
+            b=divisors[next_random()%n];
+        }
         int wide=0;
-        for(uint64_t i=0;i<t.arity;++i) {v[i]=t.exponent[a][i]+t.exponent[b][i];wide|=v[i]>0xffffffffULL;}
+        for(uint64_t i=0;i<t.arity;++i) {
+            uint64_t x=t.exponent[a][i],y=t.exponent[b][i];
+            v[i]=operation==0?(x>y?x:y):operation==1?x+y:x-y;
+            wide|=operation==1?v[i]>0xffffffffULL:operation==2?y>x:0;
+        }
         unsigned outcome=wide?2:model_intern(&t,v,100,1000000,1000000,&id,&work);
         lean_object *table=build(&t);
         int shared=next_random()%4==0;
         if(shared) lean_inc(table);
-        lean_object *result=lean_hex_groebner_combine_owned(table,1,lean_box(a),lean_box(b),
+        lean_object *result=lean_hex_groebner_combine_owned(table,operation,lean_box(a),lean_box(b),
             lean_box(100),lean_box(1000000),lean_box(1000000),1);
         if(outcome==2) {
             assert(lean_obj_tag(result)==1 && lean_ctor_get(result,0)==table);
@@ -260,6 +292,7 @@ static void check_operations(void) {
             model_table m=t;
             if(outcome==1) {memcpy(m.exponent[m.count],v,sizeof v);++m.count;++op_appends;} else ++op_hits;
             check_table_with(out,&m,m.count,work+t.arity,t.arity*4+28);
+            check_prepared(out,v,t.arity);
         }
         /* A completed operation releases its reference to a shared table. */
         if(shared) {
@@ -273,7 +306,7 @@ static void check_operations(void) {
         table=build(&t);
         shared=next_random()%4==0;
         if(shared) lean_inc(table);
-        result=lean_hex_groebner_combine_hit(table,1,lean_box(a),lean_box(b),
+        result=lean_hex_groebner_combine_hit(table,operation,lean_box(a),lean_box(b),
             lean_box(100),lean_box(1000000),lean_box(1000000),1);
         assert(lean_obj_tag(result)==0 && lean_ctor_num_objs(result)==2 &&
                lean_object_byte_size(result)==sizeof(lean_ctor_object)+2*sizeof(void*));
@@ -284,6 +317,7 @@ static void check_operations(void) {
             model_table m=t;
             if(outcome==1) {memcpy(m.exponent[m.count],v,sizeof v);++m.count;}
             check_table_with(lean_ctor_get(result,0),&m,m.count,work+t.arity,t.arity*4+28);
+            check_prepared(lean_ctor_get(result,0),v,t.arity);
         }
         if(shared) {check_table(table,&t,t.count,t.work);lean_dec(table);}
         lean_dec(result);
