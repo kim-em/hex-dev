@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.depth2.reconstruct    [fixed] repeats=1
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=ffd0cd6, 2026-12-21T05:12:02Z, host=dev-desktop
+  repeat 0  299.626 µs  (×2^10, total 306.817 ms)
+  median: 299.626 µs    min: 299.626 µs    max: 299.626 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 78_636 kB (across 1 ok repeat(s))
+exported to $DEST/stages-depth/05-depth2-reconstruct.json

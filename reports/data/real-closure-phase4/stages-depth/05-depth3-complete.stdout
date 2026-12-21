@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.depth3.complete    [fixed] repeats=1
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=ffd0cd6, 2026-12-21T05:12:07Z, host=dev-desktop
+  repeat 0  3.175 ms  (×2^6, total 203.212 ms)
+  median: 3.175 ms    min: 3.175 ms    max: 3.175 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 78_608 kB (across 1 ok repeat(s))
+exported to $DEST/stages-depth/05-depth3-complete.json

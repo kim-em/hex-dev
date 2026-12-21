@@ -8,10 +8,17 @@ Subcommands, each writing a new directory outside the checkout:
   CPU, trial-major. `compare` runs each case's backend arms adjacently and
   reverses their order on odd rounds (AB/BA, or ABC/CBA). `stages` runs every
   separated stage of each case, reversing the stage order on odd rounds.
-* `counts DEST`: builds a counts-only executable from the same generated C,
-  then runs one ordinary and one instrumented process per case. Both must print
-  the same functional record; the counters bracket one complete native root
-  computation.
+* `counts DEST`: builds a counts-only executable from the same generated C
+  and the response file that reproduces the ordinary executable, then runs
+  one ordinary and one instrumented process per case, on the whole-line
+  route of `distinct10` and for each exercise. Both must print the same
+  functional record; the counters bracket one complete native root
+  computation, or the exercised operation. Under the standard policy every
+  kind must count in each run `EXERCISED` names for it that the capture
+  includes, and every operand family in `OPERANDS_EXERCISED` likewise.
+  Lake writes the response file only when it links the executable; one
+  restored from the shared artifact cache has none, so a capture needs a
+  fresh link or the response file kept from the gate's link.
 * `kernel DEST`: fresh `lake env lean` processes elaborating `rational_root%`
   modules, with profiler totals for elaboration and kernel type checking.
 * `signatures DEST`: the depth-1..3 context-signature literals and how each
@@ -62,21 +69,48 @@ STAGES = ['complete', 'yun', 'isolate', 'prepare', 'queries', 'bkr', 'replay', '
 # Declarations counted at entry (or, for loops, at each tail iteration).
 # Categories nest and overlap: never add them. Rational coefficient signs
 # (`Sturm.orderSign`) are inlined at every use and have no entry to count;
-# reencoding has no compiled entry in this executable; root sorting compares
-# Thom words directly rather than through `Descriptor.compare`.
-WORKERS = dict(meti_counts.WORKERS)
+# root sorting compares Thom words directly rather than through
+# `Descriptor.compare`. Root comparisons that fall through to the
+# common-product comparison enter `Descriptor.buildComparison`, which
+# re-encodes both roots on the common product through
+# `Descriptor.buildReencoding`. The MetiTarski kinds of the generic, Euclidean
+# and `RationalFn` gcds (`xgcd`, `pseudoGcd` and the `With` variants) are
+# entered by no tower-table run and are not counted here.
+UNUSED = {'Hex_DensePoly_xgcd', 'Hex_DensePoly_pseudoGcd', 'Hex_DensePoly_gcdWithImpl',
+          'Hex_DensePoly_xgcdWithImpl', 'Hex_DensePoly_xgcdLeftWithImpl'}
+WORKERS = {name: kind for name, kind in meti_counts.WORKERS.items() if name not in UNUSED}
 WORKERS.update({
+    # Yun's monic gcd and element inversion run the `Scaled` gcds, which
+    # reuse the reciprocal from the last division. A tail call of the
+    # extended-gcd loop re-enters at its loop label, so its entry count is
+    # the number of extended-gcd runs.
+    'Hex_RealClosure_Scaled_gcd': ('poly_gcd', False),
+    'Hex_RealClosure_Scaled_gcdInv': ('poly_gcd', False),
+    'Hex_RealClosure_Scaled_gcdAux': ('gcd_loop_tests', True),
+    'Hex_RealClosure_Scaled_gcdAuxInv': ('gcd_loop_tests', True),
+    'Hex_RealClosure_Scaled_xgcdLeftAux': ('poly_xgcd_left', False),
+    'Hex_RealClosure_Scaled_xgcdLeftAuxInv': ('poly_xgcd_left', False),
     # `find?` tests its dyadic candidates inline; `candidate?`/`check` only
     # state the accepted condition, so a search is the observable unit.
     'Hex_RealClosure_Bounds_find_x3f': ('bound_searches', False),
-    'Hex_RealClosure_Bisection_Cell_bisect_x3f': ('cell_bisections', False),
+    # `Frontier.advance?` splits each selected cell once through `split?`.
+    'Hex_RealClosure_Bisection_Frontier_split_x3f': ('cell_bisections', False),
     'Hex_RealClosure_Isolation_Whole_prepare_x3f': ('whole_line_preparations', False),
-    'Hex_RealClosure_Isolation_completeCell': ('completed_cells', False),
+    # Compiled completion (`Route.completeImpl`) completes every cell through
+    # `completeCellWith`, which shares one moment cache across the cells of a
+    # head and enumerates unresolved cells through `buildRootsWith`.
+    'Hex_RealClosure_Isolation_completeCellWith': ('completed_cells', False),
     'Hex_SignDet_Descriptor_buildRoots': ('bkr_enumerations', False),
+    'Hex_SignDet_Descriptor_buildRootsWith': ('bkr_enumerations', False),
     'Hex_Sturm_prepare': ('sturm_prepares', False),
-    'Hex_Sturm_certifyPrepared': ('tarski_queries', False),
+    # A Tarski certificate built without the moment cache.
+    'Hex_Sturm_certifyPrepared': ('tarski_certificates', False),
+    # A row's reduction and chain computed for the moment cache; rows found in
+    # the cache are not counted.
+    'Hex_SignDet_MomentCache_Entry_make': ('moment_cache_misses', False),
     'Hex_Sturm_certifyCountPrepared': ('count_queries', False),
     'Hex_SignDet_buildNode': ('bkr_nodes', False),
+    'Hex_SignDet_buildNodeWith': ('bkr_nodes', False),
     'Hex_SignDet_solveScaled': ('bkr_scaled_solves', False),
     'Hex_Matrix_inverse_x3f': ('matrix_inverses', False),
     'Hex_RealClosure_Algebraic_Element_equal': ('algebraic_zero_tests', False),
@@ -87,8 +121,75 @@ WORKERS.update({
     'Hex_SignDet_Thom_compareSigns': ('thom_comparisons', False),
     'Hex_SignDet_RawDescriptor_check': ('descriptor_replays', False),
     'Hex_SignDet_Descriptor_buildSignsFrom': ('selected_sign_builds', False),
+    'Hex_SignDet_Descriptor_buildComparison': ('common_product_comparisons', False),
+    'Hex_SignDet_Descriptor_buildReencoding': ('reencodings', False),
 })
 KINDS = tuple(dict.fromkeys(kind for kind, _ in WORKERS.values()))
+
+# Counter runs beyond the cases: the whole-line route, and two exercises of
+# paths no case reaches (`Tables.lean`, `exercise`).
+EXTRA_RUNS = {
+    'distinct10-whole': ['counts', 'distinct10', 'whole'],
+    'exercise-comparison': ['exercise', 'comparison'],
+    'exercise-split': ['exercise', 'split'],
+}
+# Runs known to exercise each kind's counted path. A capture fails when a kind
+# reads zero in one of them, so a refactor or an inlining that stops a counter
+# from counting fails the capture instead of shrinking the table.
+EXERCISED = {
+    'poly_gcd': ['realcount8', 'exercise-comparison'],
+    'poly_xgcd_left': ['algebraic2'],
+    'gcd_loop_tests': ['realcount8', 'exercise-comparison'],
+    'yun_loop_tests': ['realcount8'],
+    'chain_loop_tests': ['realcount8'],
+    'signed_chains': ['realcount8'],
+    'bisection_nodes': ['realcount8'],
+    'bkr_solves': ['realcount8'],
+    'algebraic_sign_reads': ['algebraic2'],
+    'algebraic_sign_poly': ['realcount8', 'algebraic2'],
+    'bound_searches': ['realcount8'],
+    'cell_bisections': ['realcount8'],
+    'whole_line_preparations': ['distinct10-whole'],
+    'completed_cells': ['realcount8'],
+    'bkr_enumerations': ['distinct10', 'distinct10-whole'],
+    'sturm_prepares': ['realcount8'],
+    'tarski_certificates': ['realcount8', 'distinct10-whole'],
+    'moment_cache_misses': ['nondyadic8', 'distinct10'],
+    'count_queries': ['realcount8'],
+    'bkr_nodes': ['realcount8', 'distinct10'],
+    'bkr_scaled_solves': ['distinct10'],
+    'matrix_inverses': ['realcount8'],
+    'algebraic_zero_tests': ['algebraic2'],
+    'algebraic_inversions': ['algebraic2'],
+    'inverse_gcd_splits': ['exercise-split'],
+    'child_adjoins': ['realcount8'],
+    'thom_comparisons': ['distinct10'],
+    'descriptor_replays': ['realcount8'],
+    'selected_sign_builds': ['distinct10-whole'],
+    'common_product_comparisons': ['exercise-comparison'],
+    'reencodings': ['exercise-comparison'],
+}
+
+
+
+# GMP operation families and the runs in which each must record operands.
+# No tower-table run calls the three wrapped bitwise functions (`mpz_and`,
+# `mpz_ior`, `mpz_xor`), so no run is required to record that family.
+OPERANDS_EXERCISED = {family: ['distinct10'] for family in
+                      ['add', 'mul', 'div', 'shift', 'gcd', 'pow', 'cmp']}
+
+
+def unexercised(rows, runs=None):
+    """Each `(kind, run)` of `EXERCISED`, and each `(family, run)` of
+    `OPERANDS_EXERCISED`, whose counter is absent or zero, restricted to the
+    named runs when `runs` is given."""
+    counters = {row['case']: row.get('counters', {}) for row in rows}
+    selected = (lambda run: True) if runs is None else (lambda run: run in runs)
+    missing = [(kind, run) for kind, runs_ in EXERCISED.items() for run in runs_
+               if selected(run) and not counters.get(run, {}).get('counts', {}).get(kind)]
+    return missing + [(family, run) for family, runs_ in OPERANDS_EXERCISED.items()
+                      for run in runs_ if selected(run) and
+                      not counters.get(run, {}).get('operands', {}).get(family, {}).get('calls')]
 
 
 def instrument(source: str):
@@ -266,48 +367,132 @@ def paired(args):
         lease.close()
 
 
-def build_counts(destination: Path, log: Log):
-    """Recompile Lake's generated C with entry counters and relink."""
+def module_sources():
+    """Generated C artifact of every module, by mangled module name.
+
+    With Lake's artifact cache the link inputs are cache artifacts, and the
+    `ir/` traces in the build tree can describe an earlier build, so the
+    current generated C is read from each module's own trace."""
+    lib = ROOT / '.lake/build/lib/lean'
+    sources = {}
+    for trace in lib.rglob('*.trace'):
+        outputs = json.loads(trace.read_text()).get('outputs')
+        if not isinstance(outputs, dict) or 'c' not in outputs:
+            continue
+        parts = trace.relative_to(lib).with_suffix('').parts
+        sources['_'.join(part.replace('_', '__') for part in parts)] = (
+            '/'.join(parts), outputs['c'])
+    return sources
+
+
+def generated_c(argument: Path, sources):
+    """The module and generated C of one Hex link object, or None for other
+    objects. The module comes from the object's `initialize_Hex_<module>`
+    symbol."""
+    symbols = subprocess.run(['nm', '--defined-only', str(argument)], check=True,
+                             capture_output=True, text=True).stdout
+    names = set(re.findall(r'\binitialize_Hex_(\w+)$', symbols, re.M))
+    if not names:
+        return None
+    if len(names) != 1 or next(iter(names)) not in sources:
+        raise RuntimeError(f'cannot identify the module of {argument}')
+    module, artifact = sources[next(iter(names))]
+    # A cached object sits beside its C artifact; a locally built one has
+    # the C under `ir/`. The recompilation below checks either choice.
+    source = (argument.parent / artifact if argument.parent.name == 'artifacts'
+              else ROOT / '.lake/build/ir' / f'{module}.c')
+    if not source.is_file():
+        raise RuntimeError(f'missing generated C for {module}: {source}')
+    return module, source
+
+
+def source_name(argument: Path) -> str:
+    """The C source file name recorded in an object's symbol table."""
+    table = subprocess.run(['readelf', '-sW', str(argument)], check=True,
+                           capture_output=True, text=True).stdout
+    names = re.findall(r'\sFILE\s+LOCAL\s+DEFAULT\s+ABS\s+(\S+\.c)$', table, re.M)
+    if len(names) != 1:
+        raise RuntimeError(f'expected one source file symbol in {argument}')
+    return names[0]
+
+
+def build_counts(destination: Path, log: Log, ordinary: Path):
+    """Recompile Lake's generated C with entry counters and relink. Relinking
+    the unmodified response file must reproduce `ordinary` byte for byte, so
+    the response file describes the executable whose objects are replaced."""
     executable = BINARY
     rsp = executable.with_suffix('.rsp')
     arguments = shlex.split(rsp.read_text())
+    linker = recipe(executable.with_suffix('.trace'))[0]
+    # The resolved targets of the regular-file object and archive arguments
+    # are hashed before the control link, and the same targets are hashed
+    # again after the instrumented one; a capture fails if any digest
+    # changed. This does not detect a change reverted between the two checks
+    # or an argument symlink retargeted after the first.
     inputs = {str(Path(a).resolve()): digest(Path(a)) for a in arguments
               if Path(a).is_file() and a.endswith(('.o.export', '.o', '.a'))}
+    relinked = destination / 'relinked'
+    subprocess.run([linker, '-o', relinked] + arguments, check=True)
+    if digest(relinked) != digest(ordinary):
+        raise RuntimeError(f'{rsp} does not reproduce the ordinary executable')
+    relinked.unlink()
+    template = recipe(ROOT / '.lake/build/ir/HexRealClosure/Tables.c.o.export.trace')
+    sources_in = [i for i, a in enumerate(template) if a.endswith('.c')]
+    if len(sources_in) != 1:
+        raise RuntimeError('expected one generated C source in compiler recipe')
+
+    def compile_c(source: Path, target: Path):
+        command = list(template)
+        command[command.index('-o') + 1] = str(target)
+        command[sources_in[0]] = str(source)
+        subprocess.run(command, check=True)
+
+    sources = module_sources()
     objects = []
     for index, argument in enumerate(arguments):
-        if not argument.endswith('.c.o.export') or not Path(argument).is_file():
+        path = Path(argument)
+        if not argument.endswith(('.o', '.o.export')) or not path.is_file():
             continue
-        original = Path(argument.removesuffix('.o.export'))
+        resolved = generated_c(path, sources)
+        if resolved is None:
+            continue
+        module, original = resolved
         changed, functions = instrument(original.read_text())
         if not functions:
             continue
-        copied, target = destination / f'{index}.c', destination / f'{index}.o'
-        copied.write_text(changed)
-        command = recipe(Path(argument + '.trace'))
-        command[command.index('-o') + 1] = str(target)
-        sources = [i for i, a in enumerate(command) if a.endswith('.c')]
-        if len(sources) != 1:
-            raise RuntimeError('expected one generated C source in compiler recipe')
-        command[sources[0]] = str(copied)
-        subprocess.run(command, check=True)
+        # Both compilations use the source file name recorded in the linked
+        # object. The unmodified C must reproduce that object byte for byte,
+        # so the instrumented object differs only by the inserted calls.
+        scratch = destination / str(index)
+        scratch.mkdir()
+        unmodified, copied = scratch / 'unmodified', scratch / 'instrumented'
+        unmodified.mkdir()
+        copied.mkdir()
+        name = source_name(path)
+        shutil.copyfile(original, unmodified / name)
+        check, target = unmodified / 'object.o', destination / f'{index}.o'
+        compile_c(unmodified / name, check)
+        if digest(check) != inputs[str(path.resolve())]:
+            raise RuntimeError(f'generated C of {module} does not reproduce {argument}')
+        (copied / name).write_text(changed)
+        compile_c(copied / name, target)
         arguments[index] = str(target)
-        objects.append(dict(input=str(original), input_sha256=digest(original),
-                            functions=functions))
+        objects.append(dict(module=module, input_sha256=digest(original),
+                            object_sha256=inputs[str(path.resolve())], functions=functions))
     found = {f['kind'] for o in objects for f in o['functions']}
     labels = destination / 'labels.h'
     labels.write_text('#define HEX_METI_KINDS ' + ','.join(map(json.dumps, KINDS)) + '\n')
-    observer = ROOT / 'scripts/bench/ffi/meti_counts.c'
+    observer = ROOT / 'scripts/bench/ffi/tables_counts.c'
     observer_object = destination / 'observer.o'
     example = recipe(ROOT / '.lake/build/ir/HexRealClosure/Tables.c.o.export.trace')
     include = example[example.index('-I') + 1]
     subprocess.run([shutil.which('cc'), '-c', '-o', observer_object, observer, '-include', labels,
                     '-I', include, '-fPIC', '-O3', '-std=c11'], check=True)
     arguments.append(str(observer_object))
-    for symbol in ['lean_nat_gcd', '__gmpz_gcd', '__gmpz_gcdext', 'lean_io_prim_handle_put_str']:
+    for symbol in ['lean_nat_gcd', 'lean_io_prim_handle_put_str'] + GMP_WRAPPED:
         arguments.append('-Wl,--wrap=' + symbol)
     binary = destination / 'tables-counts'
-    compiler = recipe(executable.with_suffix('.trace'))[0]
-    subprocess.run([compiler, '-o', binary] + arguments, check=True)
+    subprocess.run([linker, '-o', binary] + arguments, check=True)
     for path, checksum in inputs.items():
         if digest(Path(path)) != checksum:
             raise RuntimeError(f'link input changed: {path}')
@@ -318,13 +503,32 @@ def build_counts(destination: Path, log: Log):
     return binary
 
 
+# GMP arithmetic and comparison entry points of the Lean runtime whose integer
+# operand sizes `tables_counts.c` records. The runtime calls them for natural
+# numbers of 2^63 and above, integers outside -2^31 .. 2^31 - 1, and some
+# smaller operands (its `Nat` gcd always does).
+GMP_WRAPPED = ['__gmpz_' + name for name in [
+    'add', 'sub', 'add_ui', 'sub_ui', 'mul', 'mul_si', 'mul_ui', 'divexact', 'tdiv_q',
+    'tdiv_r', 'tdiv_qr', 'tdiv_q_ui', 'mul_2exp', 'tdiv_q_2exp', 'fdiv_q_2exp',
+    'fdiv_r_2exp', 'pow_ui', 'powm', 'and', 'ior', 'xor', 'gcd', 'gcdext', 'cmp', 'cmp_si',
+    'cmp_ui']]
+OPERAND_FAMILIES = ['add', 'mul', 'div', 'shift', 'gcd', 'pow', 'bitwise', 'cmp']
+
+
 def parse_counts(stderr: str):
+    """The entry counters and the operand-size record of one counted run."""
     events = [line for line in stderr.splitlines() if line.startswith('METI ')]
-    if len(events) != 3 or events[:2] != ['METI BEGIN', 'METI END']:
+    if (len(events) != 4 or events[:2] != ['METI BEGIN', 'METI END'] or
+            not events[2].startswith('METI COUNTERS ') or
+            not events[3].startswith('METI OPERANDS ')):
         raise RuntimeError('incomplete counter region')
     record = json.loads(events[2].removeprefix('METI COUNTERS '))
     if record['valid'] is not True or set(record['counts']) != set(KINDS):
         raise RuntimeError('invalid counter record')
+    sizes = json.loads(events[3].removeprefix('METI OPERANDS '))
+    if sizes['valid'] is not True or list(sizes['families']) != OPERAND_FAMILIES:
+        raise RuntimeError('invalid operand record')
+    record['operands'] = sizes['families']
     return record
 
 
@@ -336,12 +540,17 @@ def counts(args):
                                 **provenance(args.dirty_ok)))
     ordinary = destination / 'ordinary'
     shutil.copy2(BINARY, ordinary)
-    diagnostic = build_counts(destination, log)
+    if digest(ordinary) != log.record['binary_sha256']:
+        raise SystemExit('the executable changed after provenance was recorded')
+    diagnostic = build_counts(destination, log, ordinary)
     cases = args.cases.split(',') if args.cases else CASES
+    runs = {case: ['counts', case, *policy] for case in cases}
+    if not args.cases and not args.whole:
+        runs.update(EXTRA_RUNS)
     log.record['rows'] = []
-    for case in cases:
-        control = log.run([ordinary, 'counts', case, *policy], f'ordinary-{case}')
-        observed = log.run([diagnostic, 'counts', case, *policy], f'counted-{case}')
+    for case, command in runs.items():
+        control = log.run([ordinary, *command], f'ordinary-{case}')
+        observed = log.run([diagnostic, *command], f'counted-{case}')
         row = dict(case=case, ordinary_exit=control['exit_code'], counted_exit=observed['exit_code'])
         if control['exit_code'] == 0 and observed['exit_code'] == 0:
             same = ((destination / f'ordinary-{case}.stdout').read_text() ==
@@ -350,12 +559,17 @@ def counts(args):
                        counters=parse_counts((destination / f'counted-{case}.stderr').read_text()))
         log.record['rows'].append(row)
         log.save()
-    valid = (not log.record['missing_kinds'] and
+    # `EXERCISED` describes the standard policy; any requested subset of its
+    # runs must still exercise its paths.
+    missing = [] if args.whole else unexercised(log.record['rows'], set(runs))
+    log.record['unexercised'] = [list(pair) for pair in missing]
+    valid = (not log.record['missing_kinds'] and not missing and
              all(row.get('record_identical') for row in log.record['rows']))
     log.record.update(status='completed' if valid else 'failed', ended_utc=now())
     log.save()
     if not valid:
-        raise SystemExit('counts: a process failed, a record differed or a kind is missing')
+        raise SystemExit('counts: a process failed, a record differed, a kind is missing '
+                         'or a kind was not exercised')
 
 
 KERNEL_DEGREES = [2, 4, 8, 16]

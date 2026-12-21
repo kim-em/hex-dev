@@ -1,0 +1,9 @@
+Hex.RealClosure.Tables.depth1.tower    [fixed] repeats=1
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=ffd0cd6, 2026-12-21T05:11:55Z, host=dev-desktop
+  repeat 0  272.264 µs  (×2^10, total 278.799 ms)
+  median: 272.264 µs    min: 272.264 µs    max: 272.264 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 76_520 kB (across 1 ok repeat(s))
+exported to $DEST/stages-depth/05-depth1-tower.json

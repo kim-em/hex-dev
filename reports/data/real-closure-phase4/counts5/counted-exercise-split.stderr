@@ -1,0 +1,3 @@
+METI BEGIN
+METI END
+METI COUNTERS {"schema":1,"valid":true,"counts":{"poly_gcd":1,"poly_xgcd_left":2,"gcd_loop_tests":2,"yun_loop_tests":0,"chain_loop_tests":0,"signed_chains":0,"bisection_nodes":0,"bkr_solves":0,"algebraic_sign_reads":0,"algebraic_sign_poly":1,"bound_searches":0,"cell_bisections":0,"whole_line_preparations":0,"completed_cells":0,"bkr_enumerations":0,"sturm_prepares":0,"tarski_queries":0,"count_queries":0,"bkr_nodes":0,"bkr_scaled_solves":0,"matrix_inverses":0,"algebraic_zero_tests":0,"algebraic_inversions":1,"inverse_gcd_splits":1,"child_adjoins":0,"thom_comparisons":0,"descriptor_replays":0,"selected_sign_builds":0,"common_product_comparisons":0,"reencodings":0},"lean_nat_gcd":121,"gmp_gcd":121,"gmp_gcdext":0}

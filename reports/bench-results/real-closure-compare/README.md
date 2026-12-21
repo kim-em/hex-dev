@@ -44,8 +44,12 @@ timing claims remain with the measurements linked from the
 [Phase 4 report](../../real-closure-phase4.md).
 
 **Source.** Commit `76a75038c6`, a clean working tree (`git_dirty: false` in
-every record). The current drivers differ from that source only in one
-docstring of `bench/HexRealClosure/SampleMeasurements.lean`.
+every record). The current drivers differ from that source in one docstring
+of `bench/HexRealClosure/SampleMeasurements.lean` and in the `ℚ(ε)` level of
+`bench/HexRealClosure/NestedNormalization.lean`, which now uses the
+`RationalFn Rat` base ([#12280](https://github.com/kim-em/hex-dev/pull/12280)).
+The fixed comparisons build their towers over the rational level (`prepare`),
+not over `ℚ(ε)`.
 
 **Commands.** From the repository root, after
 `lake build hexrealclosure_nested_normalization hexrealclosure_samples_bench hexrealclosure_trivial_bench`,
