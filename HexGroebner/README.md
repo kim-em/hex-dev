@@ -290,13 +290,13 @@ by lookups in copies of the tables, returns `none` when one is not a code or an
 exponent leaves its range, and then the portable check runs; `containment_eq`, `combination_eq` and `pairs_eq` state that the
 dispatch is the specification.
 `Adapter.computeWith` returns an unchecked candidate only and records no
-derivation; every success of `basisWith`, `certifyWith`, `divideWith` and
-`memberWith` carries an accepted certificate, a `certifyWith` success is
+derivation; every success of `basisWith`, `certifyWith`, `divideWith`,
+`normalFormWith` and `memberWith` carries an accepted certificate, a `certifyWith` success is
 exactly the supplied candidate, and the work allowance covers the independent
 replay, which is charged from the recorded node sizes before it runs.
 `HexGroebnerTheory.Presentation.gfq` and `Presentation.gf2n` present the Mathlib
-fields, and `HexGroebnerTheory.Adapter.basisWith_sound`, `divideWith_sound` and
-`memberWith_sound` give the reduced basis, normal form and membership answers
+fields, and `HexGroebnerTheory.Adapter.basisWith_sound`, `divideWith_sound`,
+`normalFormWith_sound` and `memberWith_sound` give the reduced basis, normal form and membership answers
 for any presentation of the adapter's codes. `HexGroebnerTheory.ExtensionExample`
 replays a literal `𝔽₄` certificate by `decide +kernel`.
 
@@ -1256,11 +1256,17 @@ certified membership claim. Portable accessors retain checked byte operations an
 inside an active interval are still scanned. No performance leadership is
 claimed from these kernel or candidate measurements.
 
-Deterministic producer correctness/termination, finite-extension adapters,
-elimination block orders, the full pair-coverage proof, resumable trace learning and application, delayed reduction, additional SIMD and parallel kernels
-and balanced multi-comparator acceptance comparisons remain outstanding.
-Complete basis, division and both membership checkers and soundness proofs are
-available; standalone pure predicates have no operational allowance.
+`HexGroebnerTheory.Refines.computeWith_refines` proves that every candidate of
+`computeWith`, on every route, denotes the reference F4 output of `f4_spec`, and
+that on the plain route (`route := .f4`) large enough allowances end in a
+candidate or a hard representation cap. Complete basis, division and both
+membership checkers and soundness proofs are available; standalone pure
+predicates have no operational allowance. These remain open: an adapter for
+`GF2nPoly` (packed fields above 63 bits), prime fields beyond
+`ZMod64.Bounds` (`p ≥ 2^31`), traces learned from signature runs, settling
+(part 2 of `computeWith_refines`) on the `.signature` and `.auto` routes, and
+family-balanced comparisons of the current implementation against every fully
+open-source comparator, not only default msolve.
 [#10987](https://github.com/kim-em/hex-dev/issues/10987) tracks the continuing
 correctness, finite-field scope and fastest-open-source requirements. No
 library phase or performance milestone is claimed.
@@ -1273,16 +1279,16 @@ retain all successful and unsuccessful variants and their complete samples.
 chain pruning by default. When a newer leading monomial divides an older one,
 the older index retires from future pair generation after installation of their
 connecting pair obligation. Its polynomial remains available as a reducer and
-all existing queued pairs remain. Equal-LCM retirement chains require a
-retirement-depth component in the outstanding pair-coverage proof.
+all existing queued pairs remain. Equal-LCM retirement chains are covered
+through the installation-level component of the pair-coverage measure
+(`HexGroebnerTheory.Refines.Coverage`).
 Set the option to false at the start for the product/resolved-chain reference.
 A mid-run change preserves the existing queue and retirements; it does not
 reconstruct a fresh reference run. Omitted obligations remain distinct from
 completed pairs, and the basis is not deleted or renumbered.
 The `pairs` statistic and allowance count considered pairs: retired indices
 produce no future pair attempts under GM. [Matched pair-management measurements](../reports/bench-results/hexgroebner-gm.md)
-include the small-system regression and full raw samples. Full F4 invariant
-and termination proofs remain required.
+include the small-system regression and full raw samples.
 [Retirement measurements](../reports/bench-results/hexgroebner-retirement.md)
 retain both tested data structures, per-family regressions and the matched
 remaining gap to msolve.

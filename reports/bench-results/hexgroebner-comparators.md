@@ -5,9 +5,15 @@ measurement host and wired into the existing comparator harness. It also
 records a smoke sweep that checks the wiring, and the first single-thread
 sweep of the fixed 90-system primary suite against every comparator.
 
-Hex does not meet the fastest-open-source milestone. Against msolve it is
-slower on every family and solves fewer systems: 77 against 82.
-[Issue #10987](https://github.com/kim-em/hex-dev/issues/10987) remains open.
+The primary sweep measures one fixed Hex build, source fingerprint
+`cc563fc58405`; its ratios describe that build, not the current
+implementation. Current Hex/msolve ratios, per family and family-balanced,
+are in each frame of the [cactus report](hexgroebner-cactus.md), which reuses
+this record's Groebner.jl and Singular runs and a later Giac run as static
+comparator curves. Default msolve is the fastest comparator on every
+family in this record. No fastest-open-source claim is made until the current
+implementation is measured against every comparator;
+[issue #10987](https://github.com/kim-em/hex-dev/issues/10987) remains open.
 
 ## Host
 
@@ -230,9 +236,9 @@ Hex, 4.5 GB for msolve, 1.9 GB for Groebner.jl, 1.7 GB for Giac and
 
 ### Reading
 
-Against msolve, Hex loses coverage (77 against 82 solved). It is also
-slower on every family: 2.9× family-balanced, 14× on eco and 7.6× on
-cyclic. The fastest-open-source milestone is not met.
+Against msolve, this Hex build loses coverage (77 against 82 solved). It is
+also slower on every family: 2.9× family-balanced, 14× on eco and 7.6× on
+cyclic.
 
 msolve is the fastest comparator on every family in whole-process time.
 In this record, no other installed comparator beats msolve on any family.

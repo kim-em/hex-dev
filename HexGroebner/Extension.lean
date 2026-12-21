@@ -542,6 +542,13 @@ def divideWith {generators : Array Certificate.Polynomial} (basis : Basis A n or
       .ok ⟨value, h⟩
     else .error .internal
 
+/-- The unique normal form of `target` against a certified basis: the accepted
+remainder of `divideWith`, sharing its allowance and checks. -/
+def normalFormWith {generators : Array Certificate.Polynomial} (basis : Basis A n order generators)
+    (target : Certificate.Polynomial) :
+    Except Extension.Error (Division A n order basis.polynomials target) :=
+  divideWith A n order limits basis target
+
 /-- A checked membership classification against a certified basis. -/
 inductive Membership (A : Adapter) (n : Nat) (order : TermOrder)
     (generators : Array Certificate.Polynomial) (target : Certificate.Polynomial) where
