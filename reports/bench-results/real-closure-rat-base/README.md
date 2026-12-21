@@ -92,9 +92,9 @@ this capture:
 The runner's docstring overstates two of these: it says a censored run's
 `STAGE` markers list each stage whose isolation finished, and that every
 completed or censored command is retained, although a parse error drops the
-command's manifest entry. The runner is kept byte-identical to the one that
-produced this capture; its docstring will be corrected the next time the
-runner changes for a new capture.
+command's manifest entry. The capture does not record the runner's digest.
+The committed runner (blob 6ad0e5e4) matches the capture working tree's file,
+which was last modified before the capture started.
 
 **Five-stage prefix**, per-call milliseconds, medians of six:
 
