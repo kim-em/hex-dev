@@ -510,13 +510,19 @@ def checkCoefficient (e : Except String Exported) : Bool := runCheck e
 
 -- Coefficient-size ladder (search), parameter `b` = bits of `B`. Representative
 -- observation: no model is derived, and the formula is descriptive. The search path:
--- `prepare` factors the two linear atoms; `atomConflicts` isolates each atom's root
--- separately (`liftCoefficient` below); `uncovered` and `pruneCoverM` sort the cells'
--- endpoints, which compares the two distinct roots `(B + 1)/B` and `(B + 2)/(B + 1)`.
--- `realCompare` refines both isolations on a geometric schedule up to the separation
--- precision of the product of their minimal polynomials, about `2b` bits. Each refinement
--- round tries the Newton path first and falls back to the full subdivision driver, so the
--- number of rounds, and the operand sizes in each, are not bounded here in terms of `b`.
+-- `prepare` factors the two linear atoms; `atomConflicts` lifts them (`liftCoefficient`
+-- below); `uncovered` and `pruneCoverM` sort the cells' endpoints, which compares the two
+-- distinct roots `(B + 1)/B` and `(B + 2)/(B + 1)`, about `2^{-2b}` apart. `realCompare`
+-- (`HexNumberField/Nearest.lean:57`) first compares the stored isolations and otherwise
+-- refines both on a geometric schedule (`Interval.searchTo`,
+-- `HexNumberField/Interval.lean:71`) up to the separation precision of the product of their
+-- minimal polynomials plus one, `O(b)` bits, so `O(log b)` rounds. Each round's
+-- `refineTo?` (`HexRoots/Refine.lean:460`) tries the Newton pass first and falls back to
+-- the full driver, whose subdivision descends at most the `O(b)` levels to the target, each
+-- level a bounded number of operations on linear polynomials and dyadics of `O(b)` bits.
+-- Source operation bound, besides the lifting: `O(b log b)` such operations, `O(b³ log b)`
+-- bit operations with schoolbook products; the Newton pass, when it succeeds, does far
+-- fewer. This bounds the operations, not the measured time, and no model is declared.
 setup_benchmark searchCoefficient b => b * b with prep := coefficient
   where {
     paramSchedule := .custom #[256, 1024, 4096, 16384, 65536]
@@ -551,19 +557,18 @@ def checkInterleavedAlgebraic (e : Except String Exported) : Bool := runCheck e
 -- an operation count with a descriptive verdict and no timing-scaling claim. `prepare`
 -- factors two degree-`d` products whose coefficients have `Θ(d log d)` bits
 -- (`HexBerlekampZassenhaus`, `d` linear factors each); its cost is not bounded here.
--- `atomConflicts` over `ℝ⁰` isolates the `2d` linear factors' roots (bounded integers),
--- sorts each atom's `d` roots (`Θ(d log d)` comparisons, decided by the stored isolations),
--- picks a rational in each of the `2(d + 1)` sectors (`ratBetween`, rational endpoints) and
--- signs the atom there with `Sample.sign`. At a rational sample that is `evalRat` (each of
--- the `d + 1` terms computes its own power `xᵉ`, `Rat.pow`, a GMP power, and a product with
--- its `Θ(d log d)`-bit coefficient), followed by `RealAlgebraicNumber.ofRat` of the value,
--- a canonical algebraic number whose sign is then read. The values have `Θ(d log d)` bits
--- (at `x = -1` the product `∏ (2i + 1)` of the even-root atom), and the cost of `ofRat` in
--- the bit length is not bounded here (finding (c) of the report). Sections are not
--- conflicts (the equalities hold there), and the two atoms' sectors already cover the line,
--- so `uncovered` takes no sample; `pruneCoverM` is `Θ(d²)` on the `Θ(d)` cells. Partial
--- source operation count: `Θ(d²)` operations on `O(d log d)`-bit integers, plus the two
--- factorizations and `Θ(d)` `ofRat` constructions, which are not counted.
+-- `atomConflicts` over `ℝ⁰` isolates the `2d` linear factors' roots on the rational path
+-- (`rootsOverM`, `Lifting.lean:612`, bounded integers, no canonical number built for the
+-- coefficients), sorts each atom's `d` roots (`Θ(d log d)` comparisons, decided by the
+-- stored isolations), picks a rational in each of the `2(d + 1)` sectors (`ratBetween`,
+-- rational endpoints, one small `ofRat`) and signs the atom there with `Sample.signM`
+-- (`Lifting.lean:150`). At a rational sample that is the sign of `evalRat` (each of the
+-- `d + 1` terms computes its own power `xᵉ`, `Rat.pow`, and a product with its
+-- `Θ(d log d)`-bit coefficient); no canonical number is built for the value. Sections are
+-- not conflicts (the equalities hold there), and the two atoms' sectors already cover the
+-- line, so `uncovered` takes no sample; the endpoint sorts are `Θ(d log d)`. Partial source
+-- operation count: `Θ(d²)` operations on `O(d log d)`-bit integers, plus the two
+-- factorizations, which are not counted and dominate at the top rungs (`splitSearch`).
 setup_benchmark searchInterleaved d => d * d with prep := interleaved
   where {
     paramSchedule := .custom #[4, 8, 16, 32]
@@ -578,8 +583,9 @@ setup_benchmark searchInterleaved d => d * d with prep := interleaved
 -- one fact per member of the `2d`-member family of linear factors, `Θ(d²)` facts of bounded
 -- degree at rational samples. Conflicts: the `Θ(d)` sector nodes, all at rational samples,
 -- each sign their own degree-`d` atom (one `Known` per node) by a cleared substitution
--- (`LiteralSample.termValue`: per term the linear powers `powZ a e · powZ den (d - e)`,
--- `Θ(d)` products per term, `Θ(d²)` per atom) and check its product of `d` linear factors
+-- (`LiteralSample.clearedSubst`, `Sample.lean:187`: one table of `d + 1` cleared powers,
+-- then per term one product and a read of the table by `List.getD`, `O(e)` list steps for
+-- exponent `e`, so `Θ(d)` products and `Θ(d²)` list steps per atom) and check its product of `d` linear factors
 -- (`Prod.check`: `Kernel.mul` by one factor at a time, each a balanced merge of `Θ(i)` rows,
 -- `Θ(d² log d)` term operations). Source operation bound: `Θ(d³ log d)` operations on
 -- `O(d log d)`-bit integers, from the conflicts.
@@ -598,9 +604,9 @@ setup_benchmark checkInterleaved d => d * d * d with prep := exportedInterleaved
 -- rational: the conflict sectors' points come from `ratBetween` (dyadic bounds of the
 -- quadratic endpoints, doubling the precision until the gap separates them, `O(log d)` bits
 -- here), and no section is sampled because the two atoms' sectors cover the line. So the
--- search does no arithmetic in `ℚ(γ)`; each of the `Θ(d)` sector signs is `evalRat` of a
--- degree-`2d` atom with `d + 1` terms and individual powers, then `ofRat` of the value, as
--- in `searchInterleaved`. Partial source operation count as for `searchInterleaved`, plus `Θ(d)` quadratic isolations and `Θ(d log d)` comparisons of
+-- search does no arithmetic in `ℚ(γ)`; each of the `Θ(d)` sector signs is the sign of
+-- `evalRat` of a degree-`2d` atom with `d + 1` terms and individual powers, as in
+-- `searchInterleaved`. Partial source operation count as for `searchInterleaved`, plus `Θ(d)` quadratic isolations and `Θ(d log d)` comparisons of
 -- quadratic irrationals decided by their stored isolations.
 setup_benchmark searchInterleavedAlgebraic d => d * d with prep := interleavedAlgebraic
   where {
@@ -639,7 +645,10 @@ def evalAt (p : BPoly) : UInt64 := runEvalAt p
 -- bounded constant, so the intended evaluation (Horner, or one running power) does `Θ(d)`
 -- bounded products. `F` is a constant, so the product identity with `m` and the sign of
 -- the constant remainder are `O(1)`; the sample's own Tarski check is for `m = t`.
--- Declared: `Θ(d)`.
+-- Declared: `Θ(d)`. The executable `clearedSubst` (`Sample.lean:187`) shares one power table
+-- but reads it per term with `List.getD` in `termValue` (`Sample.lean:181`), `O(e)` list
+-- steps for exponent `e`: `Θ(d²)` list steps in all, which the declared model does not
+-- count.
 setup_benchmark checkRationalModel d => d with prep := rationalModel
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024]
@@ -821,14 +830,22 @@ setup_benchmark liftAtomsAlgebraic k => k with prep := liftAlgebraic
 -- Lifting of the coefficient family over `ℝ⁰`, the first stage of `searchCoefficient`.
 -- Representative observation, recorded to split `searchCoefficient`'s cost: no model is
 -- derived and the formula is descriptive. Two atoms, each one linear factor
--- `B x - (B + 1)` or `(B + 1) x - (B + 2)` with `b`-bit coefficients, isolated separately:
--- `realRootsZ` factors it (degree 1) and isolates its complex root to `separationDepth`,
--- which for degree 1 is the constant 12, from Aberth seeds (`Seed.approx`) whose iteration
--- count and working precision for `b`-bit coefficients are not bounded here; exactification
--- certifies the rational root. The two sectors per atom take `ratBetween` against one
--- rational end (the continued fraction stops at its first step) and
--- `RealAlgebraicNumber.ofRat` of the chosen rational, and the sign is `evalRat` of a linear
--- atom. The two roots are never compared here.
+-- `B x - (B + 1)` or `(B + 1) x - (B + 2)` with `b`-bit coefficients, isolated separately
+-- on the rational path (`rootsOverM`, `Lifting.lean:612`: `evalRat` of the two
+-- coefficients, no canonical number built for them). `realRootsZM` (`Lifting.lean:244`)
+-- factors the degree-1 polynomial (its content, one gcd of `b`-bit integers), counts its
+-- real roots and isolates the root from its exact rational value (`Seed.linear?`,
+-- `HexRoots/IsolateAll.lean`: one rounding and one atom certification, a Taylor shift of a
+-- linear polynomial, at `separationDepth`, the constant 12 for degree 1), then builds the
+-- canonical number of the root. The two sectors per atom take `ratBetween`
+-- (`Lifting.lean:321`) against one rational end (the continued fraction stops at its first
+-- step) and `RealAlgebraicNumber.ofRat` of the chosen small rational, and the sign is the
+-- sign of `evalRat` of a linear atom. The two roots are never compared here. Source
+-- operation bound: a bounded number of gcds, products, roundings and Taylor shifts of
+-- `O(b)`-bit operands, `O(b²)` bit operations with schoolbook arithmetic and Euclid's gcd
+-- (Knuth, TAOCP vol. 2, §4.3.1, §4.5.2), except the canonical-number constructions of the
+-- root (`AlgebraicRoot.exact?` after `rational?`, `HexNumberField/Roots.lean:336`), whose
+-- internal operation counts are not bounded here.
 setup_benchmark liftCoefficient b => b * b with prep := liftCoefficientOf
   where {
     paramSchedule := .custom #[256, 1024, 4096, 16384, 65536]

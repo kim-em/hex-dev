@@ -1,0 +1,34 @@
+Hex.Coverings.Bench.searchChain    expected complexity: n * n * n    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=e0da2a4-dirty, 2026-12-21T07:11:54Z, host=dev-desktop
+  param  per-call   repeats  C
+      4   1.906 ms  ×2^5     C=29478.290 [trial 1/4] †
+      8   4.646 ms  ×2^4     C= 9070.685 [trial 1/4]
+     16  10.197 ms  ×2^3     C= 2518.246 [trial 1/4]
+     32  23.881 ms  ×2^2     C=  713.475 [trial 1/4]
+     64  63.559 ms  ×2^0     C=  226.605 [trial 1/4]
+      4   1.893 ms  ×2^5     C=29478.290 [trial 2/4] †
+      8   4.642 ms  ×2^4     C= 9070.685 [trial 2/4]
+     16  10.365 ms  ×2^3     C= 2518.246 [trial 2/4]
+     32  23.200 ms  ×2^2     C=  713.475 [trial 2/4]
+     64  58.470 ms  ×2^0     C=  226.605 [trial 2/4]
+      4   1.870 ms  ×2^5     C=29478.290 [trial 3/4] †
+      8   4.545 ms  ×2^4     C= 9070.685 [trial 3/4]
+     16  10.574 ms  ×2^3     C= 2518.246 [trial 3/4]
+     32  23.535 ms  ×2^2     C=  713.475 [trial 3/4]
+     64  60.220 ms  ×2^0     C=  226.605 [trial 3/4]
+      4   1.881 ms  ×2^5     C=29478.290 [trial 4/4] †
+      8   4.797 ms  ×2^4     C= 9070.685 [trial 4/4]
+     16  10.264 ms  ×2^3     C= 2518.246 [trial 4/4]
+     32  23.223 ms  ×2^2     C=  713.475 [trial 4/4]
+     64  58.587 ms  ×2^0     C=  226.605 [trial 4/4]
+  verdict: inconclusive (cMin=226.605, cMax=9070.685, β=-1.779, looks faster than declared by ~n^1.779)
+  per-spawn floor (harness self-measurement): 46.215 ms
+  peak RSS: 77_536 kB..78_720 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median     min        max        spread
+        4  4/4      1.887 ms   1.870 ms   1.906 ms  1.891%
+        8  4/4      4.644 ms   4.545 ms   4.797 ms  5.428%
+       16  4/4     10.315 ms  10.197 ms  10.574 ms  3.652%
+       32  4/4     23.379 ms  23.200 ms  23.881 ms  2.916%
+       64  4/4     59.403 ms  58.470 ms  63.559 ms  8.567%
+exported to reports/data/hexcoverings-bench/run6-searchChain.jsonl

@@ -1,0 +1,10 @@
+d=4 n=0 335770138,,instructions:u,42035206,100.00,,
+d=4 n=0 42.04,msec,task-clock:u,42035206,100.00,0.928,CPUs utilized
+d=4 n=8000 10917113603,,instructions:u,779631320,100.00,,
+d=4 n=8000 779.63,msec,task-clock:u,779631320,100.00,1.002,CPUs utilized
+d=8 n=400 13487949816,,instructions:u,988809080,100.00,,
+d=8 n=400 988.81,msec,task-clock:u,988809080,100.00,0.994,CPUs utilized
+d=16 n=25 14929043807,,instructions:u,1075111115,100.00,,
+d=16 n=25 1075.11,msec,task-clock:u,1075111115,100.00,0.989,CPUs utilized
+d=32 n=2 20191759659,,instructions:u,1403889849,100.00,,
+d=32 n=2 1403.89,msec,task-clock:u,1403889849,100.00,0.999,CPUs utilized

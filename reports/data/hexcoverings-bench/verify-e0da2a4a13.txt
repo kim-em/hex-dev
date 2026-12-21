@@ -1,0 +1,67 @@
+Bench verify library filter: all libraries (no filter)
+::group::hexcoverings_bench
+registered benchmarks:
+  Hex.Coverings.Bench.searchChain    expected complexity: n * n * n
+  Hex.Coverings.Bench.checkAlgebraicModel    expected complexity: d * d
+  Hex.Coverings.Bench.liftAtomsAlgebraic    expected complexity: k
+  Hex.Coverings.Bench.searchRepeatedRoots    expected complexity: k * Nat.log2 k
+  Hex.Coverings.Bench.checkRepeatedRoots    expected complexity: k * k
+  Hex.Coverings.Bench.checkInterleavedAlgebraic    expected complexity: d * d * d
+  Hex.Coverings.Bench.exportChain    expected complexity: n * n * n
+  Hex.Coverings.Bench.produceWitness    expected complexity: d * d * d * d
+  Hex.Coverings.Bench.exportDegreeDrop    expected complexity: k * k
+  Hex.Coverings.Bench.liftCoefficient    expected complexity: b * b
+  Hex.Coverings.Bench.searchInterleavedAlgebraic    expected complexity: d * d
+  Hex.Coverings.Bench.checkDegreeDrop    expected complexity: k * k
+  Hex.Coverings.Bench.evalAt    expected complexity: d
+  Hex.Coverings.Bench.searchDegreeDrop    expected complexity: k * k
+  Hex.Coverings.Bench.exportAtoms    expected complexity: k * k
+  Hex.Coverings.Bench.checkInterleaved    expected complexity: d * d * d
+  Hex.Coverings.Bench.liftAtomsRational    expected complexity: k
+  Hex.Coverings.Bench.searchChainReversed    expected complexity: n * n * n
+  Hex.Coverings.Bench.searchInterleaved    expected complexity: d * d
+  Hex.Coverings.Bench.searchAtoms    expected complexity: k * Nat.log2 k
+  Hex.Coverings.Bench.searchCoefficient    expected complexity: b * b
+  Hex.Coverings.Bench.checkChain    expected complexity: n * n * n
+  Hex.Coverings.Bench.checkRationalModel    expected complexity: d
+  Hex.Coverings.Bench.checkCoefficient    expected complexity: b * b
+  Hex.Coverings.Bench.projectDense    expected complexity: d * d * d * d * d * d
+  Hex.Coverings.Bench.checkAtoms    expected complexity: k * k
+  Hex.Coverings.Bench.projectRepeated    expected complexity: k * k
+verifying 27 benchmark(s)...
+  [ok ] Hex.Coverings.Bench.searchChain
+  [ok ] Hex.Coverings.Bench.checkAlgebraicModel
+  [ok ] Hex.Coverings.Bench.liftAtomsAlgebraic
+  [ok ] Hex.Coverings.Bench.searchRepeatedRoots
+  [ok ] Hex.Coverings.Bench.checkRepeatedRoots
+  [ok ] Hex.Coverings.Bench.checkInterleavedAlgebraic
+  [ok ] Hex.Coverings.Bench.exportChain
+  [ok ] Hex.Coverings.Bench.produceWitness
+  [ok ] Hex.Coverings.Bench.exportDegreeDrop
+  [ok ] Hex.Coverings.Bench.liftCoefficient
+  [ok ] Hex.Coverings.Bench.searchInterleavedAlgebraic
+  [ok ] Hex.Coverings.Bench.checkDegreeDrop
+  [ok ] Hex.Coverings.Bench.evalAt
+  [ok ] Hex.Coverings.Bench.searchDegreeDrop
+  [ok ] Hex.Coverings.Bench.exportAtoms
+  [ok ] Hex.Coverings.Bench.checkInterleaved
+  [ok ] Hex.Coverings.Bench.liftAtomsRational
+  [ok ] Hex.Coverings.Bench.searchChainReversed
+  [ok ] Hex.Coverings.Bench.searchInterleaved
+  [ok ] Hex.Coverings.Bench.searchAtoms
+  [ok ] Hex.Coverings.Bench.searchCoefficient
+  [ok ] Hex.Coverings.Bench.checkChain
+  [ok ] Hex.Coverings.Bench.checkRationalModel
+  [ok ] Hex.Coverings.Bench.checkCoefficient
+  [ok ] Hex.Coverings.Bench.projectDense
+  [ok ] Hex.Coverings.Bench.checkAtoms
+  [ok ] Hex.Coverings.Bench.projectRepeated
+all 27 benchmark(s) passed
+::endgroup::
+
+=== Bench verify wallclock breakdown ===
+     18s  hexcoverings_bench
+  -----
+     18s  TOTAL
+
+check_bench_verify_budget: OK (18s total, hard cap 600s, warn-only=0).
