@@ -248,10 +248,10 @@ representatives. A negative scalar requires explicit sign correction.
 For the computational descriptor check `valid d`, quantify every scalar
 correspondence theorem over `valid d = true` and the interpreted predecessor
 context. Prove check soundness and existence/uniqueness of the selected root;
-do not infer these from the raw data type. The rational finite-interval slice
-uses `HexRealRootsTheory.sturmCount_eq_card_roots`, with positive degree and
-rational squarefreeness. Supply primitive-part root preservation and
-squarefreeness of gcd divisors before using it for zero testing. Interval
+do not infer these from the raw data type. Over the rational base, zero
+testing evaluates the polynomial at the selected canonical real algebraic root:
+`isZero_iff` states that `isZero d p = true` exactly when that evaluation is
+zero, so it needs no Sturm count, primitive part or gcd divisor. Interval
 refinement gives general rational-algebraic sign here; generic infinitesimal
 semantics requires the abstract-field sign-determination development.
 
@@ -293,8 +293,9 @@ inversion algorithm. For selected
 needs no persistent change. Accepted `A*q+B*h=1` yields inverse `A(α)`.
 For a pseudo-Bézout identity with right side `c≠0`, the inverse is `A(α)/c`,
 with checked scalar inversion. A linear remainder `r` with nonzero constant
-pseudo-remainder `c` of `bⁿ·p = Q·r + c` gives `(−Q)·q ≡ c (mod p)` and inverse
-`−Q(α)/c`. The returned value times the original is one.
+pseudo-remainder `c` of `bⁿ·p = Q·r + c` gives inverse `−Q(α)/c`; the
+congruence `(−Q)·q ≡ c (mod p)` is a proof step, and `candidate_spec` exports
+the evaluated inverse. The returned value times the original is one.
 
 The persisted split is `Tower.Split.build?` (not the one-root
 `Expression.split?` of the rational `Expression` API). It re-encodes `α` with
@@ -649,11 +650,12 @@ multiplicities, use the proved guarded root comparator, and prove no omitted
 roots or duplicates. Query/BKR correctness is consumed through the
 preceding companions, not reproved as a new analytic foundation here.
 
-Every executable definition is total in Lean: by structural recursion, by an
-explicit fuel bound, or, for the sign and approximation search of a registered
-constant, by recursion on caller-supplied accessibility proofs. A fuel bound
-may be spent without error: capped bisection that exhausts its node budget
-(`traverse?_stopped`) hands the remaining frontier to complete isolation. The
+Every executable definition is total in Lean: by structural recursion, by
+well-founded recursion on list length (`Merge.merge` and `Merge.mergeRuns`
+in the root merge sort), by an explicit fuel bound, or, for the sign and
+approximation search of a registered constant, by recursion on caller-supplied
+accessibility proofs. A fuel bound may be spent without error: capped bisection
+that exhausts its node budget (`traverse?_stopped`) hands the remaining frontier to complete isolation. The
 `_success` theorems state termination as a successful return, each under the
 premises it states (packing, for example, needs a retained scalar fact): `Context.roots?_success`, `Yun.decompose_sound`,
 `Algebraic.Packing.build?_success`, `Algebraic.Packing.Inverse.build?_success`,
