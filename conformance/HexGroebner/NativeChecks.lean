@@ -138,6 +138,8 @@ def run : IO Unit := do
     throw (IO.userError "compiled monomial-product batch mismatch")
   if !CloseConformance.runtimeChecks seed then
     throw (IO.userError "native symbolic closure attempt mismatch")
+  if !CloseConformance.indexChecks seed then
+    throw (IO.userError "native reducer-cache index mismatch")
   if !ProductConformance.runtimeChecks seed then
     throw (IO.userError "compiled current-arena product conformance mismatch")
   if !CombinationConformance.runtimeChecks seed then

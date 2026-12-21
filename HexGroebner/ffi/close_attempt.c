@@ -21,9 +21,6 @@
 extern uint8_t lean_hex_groebner_closed_contains(lean_obj_arg closed,lean_obj_arg m);
 extern uint8_t lean_hex_groebner_choices_empty(lean_obj_arg choices);
 extern lean_object *lean_hex_groebner_choice_find(lean_obj_arg choices,lean_obj_arg m);
-extern lean_object *lean_hex_groebner_cache_missing(lean_obj_arg unit);
-extern lean_object *lean_hex_groebner_cache_young(lean_obj_arg cache,uint64_t key,lean_obj_arg missing);
-extern lean_object *lean_hex_groebner_cache_old(lean_obj_arg cache,uint64_t key,lean_obj_arg missing);
 extern lean_object *lean_hex_groebner_cache_bind(lean_obj_arg cache,lean_obj_arg context);
 extern lean_object *lean_hex_groebner_cache_hit(lean_obj_arg cache,lean_obj_arg bytes);
 extern lean_object *lean_hex_groebner_cache_keep(lean_obj_arg cache,uint64_t key,lean_obj_arg base,lean_obj_arg product);
@@ -57,9 +54,14 @@ static int cl_array(b_lean_obj_arg o) {return !lean_is_scalar(o) && lean_is_arra
 /* `ReducerCache` objects: context, rows, old, bytes, budget, hits, leads. Keep
    synchronized with the structure. */
 #define CL_LEADS 6
-/* A `ReducerCache`, its leads bytes last. */
+/* A cache `Generation`: its entry array and its slot bytes. */
+static int cl_generation(b_lean_obj_arg g) {
+    return cl_ctor(g,2,0) && cl_array(lean_ctor_get(g,0)) && cl_bytes(lean_ctor_get(g,1));
+}
+/* A `ReducerCache`, its generations second and third and its leads bytes last. */
 static int cl_cache(b_lean_obj_arg c) {
-    return cl_ctor(c,CL_LEADS+1,0) && cl_bytes(lean_ctor_get(c,CL_LEADS));
+    return cl_ctor(c,CL_LEADS+1,0) && cl_generation(lean_ctor_get(c,1)) &&
+        cl_generation(lean_ctor_get(c,2)) && cl_bytes(lean_ctor_get(c,CL_LEADS));
 }
 /* Add the pending hit bytes to the cache (`ReducerCache.hit`). */
 static lean_object *cl_hits(lean_obj_arg cache,uint64_t *hits) {
@@ -74,10 +76,57 @@ static int cl_poly(b_lean_obj_arg p) {
 }
 /* A `BasisElement`: its polynomial, then its sugar. */
 static int cl_element(b_lean_obj_arg e) {return cl_ctor(e,2,0) && cl_poly(lean_ctor_get(e,0));}
-/* A `ReducerProduct`: base and product polynomials. */
+/* A `ReducerProduct`: base and product polynomials, then its key. */
 static int cl_entry(b_lean_obj_arg e) {
-    return cl_ctor(e,2,0) && cl_poly(lean_ctor_get(e,0)) && cl_poly(lean_ctor_get(e,1));
+    return cl_ctor(e,2,8) && cl_poly(lean_ctor_get(e,0)) && cl_poly(lean_ctor_get(e,1));
 }
+/* `ReducerCache.cacheProbePortable`: 8-byte slots of a key fingerprint and an
+   entry position plus one. */
+static uint64_t cl_probe(b_lean_obj_arg slots,uint64_t key) {
+    size_t count=lean_sarray_size(slots)/8;
+    if(!count) return 0;
+    uint64_t mask=(uint64_t)count-1,h=key*11400714819323198485ull,i=(h^(h>>32))&mask,tag=h>>32;
+    const uint8_t *s=lean_sarray_cptr(slots);
+    for(size_t n=0;n<count;++n) {
+        uint64_t v=hit_read32(s+8*i+4);
+        if(!v) return 0;
+        if(hit_read32(s+8*i)==tag) return v;
+        i=(i+1)&mask;
+    }
+    return 0;
+}
+uint64_t lean_hex_groebner_cache_probe(b_lean_obj_arg slots,uint64_t key) {return cl_probe(slots,key);}
+/* `ReducerCache.cachePlacePortable`. */
+lean_obj_res lean_hex_groebner_cache_place(lean_obj_arg slots,uint64_t key,uint64_t value) {
+    size_t count=lean_sarray_size(slots)/8;
+    if(!count) return slots;
+    uint64_t mask=(uint64_t)count-1,h=key*11400714819323198485ull,i=(h^(h>>32))&mask;
+    for(size_t n=0;n<count;++n) {
+        const uint8_t *at=lean_sarray_cptr(slots)+8*i;
+        if(!hit_read32(at+4) || hit_read32(at)==h>>32) {
+            slots=lean_sarray_ensure_exclusive(slots);
+            uint8_t *slot=lean_sarray_cptr(slots)+8*i;
+            hit_write32(slot,h>>32);hit_write32(slot+4,value&0xffffffffu);
+            return slots;
+        }
+        i=(i+1)&mask;
+    }
+    return slots;
+}
+/* `Generation.find?` over a checked generation: the borrowed entry stored under
+   `key`, or NULL. */
+static lean_object *cl_find(b_lean_obj_arg g,uint64_t key) {
+    lean_object *entries=lean_ctor_get(g,0);
+    uint64_t v=cl_probe(lean_ctor_get(g,1),key);
+    if(!v || v-1>=lean_array_size(entries)) return NULL;
+    lean_object *e=lean_array_get_core(entries,(size_t)(v-1));
+    if(!cl_entry(e)) cl_fail("cache entry");
+    return lean_ctor_get_uint64(e,2*sizeof(void*))==key?e:NULL;
+}
+/* The generation lookup of the attempt; the selftest substitutes a model. */
+#ifndef CL_FIND
+#define CL_FIND cl_find
+#endif
 
 /* Owned field `i` of `o`, consuming `o`. */
 static lean_object *cl_field(lean_object *o,unsigned i) {
@@ -257,7 +306,6 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_close_attempt(b_lean_obj_arg context,
        (`ReducerCache.hit`). The count only matters when an insertion ages the
        young generation, so it is added before each insertion and at the end. */
     uint64_t hits=0;
-    lean_object *missing=NULL;
     table=cl_exclusive(table);
     while(steps<fuel && cursor<lean_array_size(queue)) {
         lean_object *mo=lean_array_get_core(queue,cursor);
@@ -373,7 +421,6 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_close_attempt(b_lean_obj_arg context,
         if(!bound) {
             lean_inc(context);cache=lean_hex_groebner_cache_bind(cache,context);bound=1;
             if(!cl_cache(cache)) cl_fail("bound cache");
-            missing=lean_hex_groebner_cache_missing(lean_box(0));
         }
         uint64_t qdeg=hit_read64(lean_sarray_cptr(lean_ctor_get(table,2))+q*24);
         lean_object *product=NULL;
@@ -383,37 +430,32 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_close_attempt(b_lean_obj_arg context,
             int cacheable=q<=UINT32_MAX && lead<=UINT32_MAX,store=0;
             uint64_t key=lead<<32|q;
             if(cacheable) {
-                lean_inc(cache);lean_inc(missing);
-                lean_object *y=lean_hex_groebner_cache_young(cache,key,missing);
-                if(y!=missing) {
-                    if(!cl_entry(y)) cl_fail("cache entry");
+                lean_object *y=CL_FIND(lean_ctor_get(cache,1),key);
+                if(y) {
                     lean_object *eb=lean_ctor_get(y,0),*ep=lean_ctor_get(y,1);
                     w+=gbytes+lean_sarray_size(gc);
                     if(cl_same_bytes(lean_ctor_get(eb,0),gs) && cl_same_bytes(lean_ctor_get(eb,1),gc)) {
                         product=ep;lean_inc(ep);
                         hits+=gbytes+lean_sarray_size(gc);
                     }
-                    lean_dec(y);
                 } else {
-                    lean_dec(y);
-                    lean_inc(cache);lean_inc(missing);
-                    lean_object *o=lean_hex_groebner_cache_old(cache,key,missing);
-                    if(o!=missing) {
-                        if(!cl_entry(o)) cl_fail("cache entry");
+                    lean_object *o=CL_FIND(lean_ctor_get(cache,2),key);
+                    if(o) {
                         lean_object *eb=lean_ctor_get(o,0),*ep=lean_ctor_get(o,1);
                         w+=gbytes+lean_sarray_size(gc);
                         if(cl_same_bytes(lean_ctor_get(eb,0),gs) && cl_same_bytes(lean_ctor_get(eb,1),gc)) {
                             product=ep;lean_inc(ep);
                             hits+=gbytes+lean_sarray_size(gc);
                             if(allocated+cl_table_bytes(table)+8<=packed) {
-                                cache=cl_hits(cache,&hits);
+                                /* `eb` and `ep` are borrowed from the cache: own them
+                                   before the cache is updated. */
                                 allocated+=8;lean_inc(eb);lean_inc(ep);
+                                cache=cl_hits(cache,&hits);
                                 cache=lean_hex_groebner_cache_keep(cache,key,eb,ep);
                                 if(!cl_cache(cache)) cl_fail("kept cache");
                             }
                         }
                     }
-                    lean_dec(o);
                 }
                 store=product==NULL;
             }
@@ -464,7 +506,6 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_close_attempt(b_lean_obj_arg context,
         work=w;++cursor;++steps;
     }
     cache=cl_hits(cache,&hits);
-    if(missing) lean_dec(missing);
     if(steps) {
         statistics=cl_exclusive(statistics);
         cl_set_nat(statistics,0,work);cl_set_nat(statistics,1,allocated);

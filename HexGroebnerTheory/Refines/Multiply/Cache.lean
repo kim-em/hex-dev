@@ -135,27 +135,51 @@ theorem key_low {leading u : Nat} (hl : leading < 2 ^ 32) (hu : u < 2 ^ 32) :
   rw [Bytes.or_eq_add 32 hu hdvd, Nat.add_mod, Nat.mod_eq_zero_of_dvd hdvd, Nat.add_zero,
     Nat.mod_mod, Nat.mod_eq_of_lt hu]
 
-/-- The reducer-cache invariant over a table: every cached entry, in either
-generation, is the monomial multiple, over `T`, of its base by the multiplier in
-the low 32 bits of its key. -/
+/-- The reducer-cache invariant over a table: every entry of either generation
+is the monomial multiple, over `T`, of its base by the multiplier in the low 32
+bits of its key. -/
 def Valid (T : MonomialTable) (n : Nat) (cache : ReducerCache) : Prop :=
-  ∀ (key : UInt64) entry, (cache.rows[key]? = some entry ∨ cache.old[key]? = some entry) →
-    Multiple T n entry.base (key.toNat % 2 ^ 32) entry.product
+  ∀ entry, (entry ∈ cache.rows.entries ∨ entry ∈ cache.old.entries) →
+    Multiple T n entry.base (entry.key.toNat % 2 ^ 32) entry.product
 
 theorem Valid.empty (T : MonomialTable) (n : Nat) : Valid T n .empty := by
-  intro key entry h
+  intro entry h
   simp [ReducerCache.empty, ReducerCache.ofBudget] at h
+
+/-- A found entry is an entry of its generation stored under the key asked for. -/
+private theorem find?_mem {g : Generation} {native : Bool} {key : UInt64} {entry : ReducerProduct}
+    (h : g.find? native key = some entry) : entry ∈ g.entries ∧ entry.key = key := by
+  unfold Generation.find? at h
+  generalize (if native then cacheProbe g.slots key else cacheProbePortable g.slots key).toNat = v at h
+  dsimp only at h
+  split at h
+  · cases h
+  split at h
+  · rename_i hv
+    split at h
+    · rename_i hk
+      cases h
+      exact ⟨Array.getElem_mem hv, by simpa using hk⟩
+    · cases h
+  · cases h
+
+/-- An insertion appends exactly its entry. -/
+private theorem insert_entries (g : Generation) (native : Bool) (entry : ReducerProduct) :
+    (g.insert native entry).entries = g.entries.push entry := by
+  unfold Generation.insert
+  dsimp only
+  split <;> rfl
 
 /-- The invariant survives every extension of the table. -/
 theorem Valid.extend {T T' : MonomialTable} {n : Nat} {cache : ReducerCache} (hT : T.arity = n)
     (hx : Extends T T') (h : Valid T n cache) : Valid T' n cache :=
-  fun key entry he => (h key entry he).extend hT hx
+  fun entry he => (h entry he).extend hT hx
 
 /-- Remembering a reducer for a monomial keeps the invariant. -/
 theorem Valid.remember {T : MonomialTable} {n : Nat} {cache : ReducerCache} (h : Valid T n cache)
     (m v : Nat) : Valid T n (cache.remember m v) := by
-  intro key entry he
-  apply h key entry
+  intro entry he
+  apply h entry
   unfold ReducerCache.remember at he
   split at he
   · exact he
@@ -166,44 +190,36 @@ theorem Valid.remember {T : MonomialTable} {n : Nat} {cache : ReducerCache} (h :
   · exact he
 
 /-- Keeping a valid entry, possibly aging the young generation, keeps the invariant. -/
-private theorem Valid.keep {T : MonomialTable} {n : Nat} {cache : ReducerCache} {key : UInt64}
-    {entry : ReducerProduct} (h : Valid T n cache)
+private theorem Valid.keep {T : MonomialTable} {n : Nat} {cache : ReducerCache} {native : Bool}
+    {key : UInt64} {entry : ReducerProduct} (h : Valid T n cache)
     (he : Multiple T n entry.base (key.toNat % 2 ^ 32) entry.product) :
-    Valid T n (cache.keep key entry) := by
+    Valid T n (cache.keep native key entry) := by
+  have new : ∀ g : Generation, ∀ e ∈ (g.insert native { entry with key }).entries,
+      e ∈ g.entries ∨ Multiple T n e.base (e.key.toNat % 2 ^ 32) e.product := by
+    intro g e hm
+    rw [insert_entries, Array.mem_push] at hm
+    rcases hm with hm | rfl
+    · exact .inl hm
+    · exact .inr he
   unfold ReducerCache.keep
   dsimp only
   split
   · split
-    · rintro k e (hk | hk)
-      · rw [Std.HashMap.getElem?_insert, Std.HashMap.getElem?_empty] at hk
-        split at hk
-        · rename_i hkk
-          simp only [beq_iff_eq] at hkk
-          subst hkk
-          cases hk
-          exact he
-        · cases hk
-      · simp at hk
-    · rintro k e (hk | hk)
-      · rw [Std.HashMap.getElem?_insert, Std.HashMap.getElem?_empty] at hk
-        split at hk
-        · rename_i hkk
-          simp only [beq_iff_eq] at hkk
-          subst hkk
-          cases hk
-          exact he
-        · cases hk
-      · exact h k e (.inl hk)
-  · rintro k e (hk | hk)
-    · rw [Std.HashMap.getElem?_insert] at hk
-      split at hk
-      · rename_i hkk
-        simp only [beq_iff_eq] at hkk
-        subst hkk
-        cases hk
-        exact he
-      · exact h k e (.inl hk)
-    · exact h k e (.inr hk)
+    · rintro e (hm | hm)
+      · rcases new _ e hm with hm | hm
+        · simp [Generation.withSlots] at hm
+        · exact hm
+      · simp at hm
+    · rintro e (hm | hm)
+      · rcases new _ e hm with hm | hm
+        · simp [Generation.withSlots] at hm
+        · exact hm
+      · exact h e (.inl hm)
+  · rintro e (hm | hm)
+    · rcases new _ e hm with hm | hm
+      · exact h e (.inl hm)
+      · exact hm
+    · exact h e (.inr hm)
 
 /-- Counting hit bytes keeps the invariant: both generations are unchanged. -/
 private theorem Valid.hit {T : MonomialTable} {n : Nat} {cache : ReducerCache} (h : Valid T n cache)
@@ -267,7 +283,7 @@ private theorem miss_ok {context : Context} {limits : Limits} {cache cache' : Re
     (hkey : key.toNat % 2 ^ 32 = u)
     (hrun : (do
       let product ← Polynomial.multiply context limits p u
-      let c ← cache.store limits key ⟨p, product⟩
+      let c ← cache.store limits key ⟨p, product, key⟩
       pure (product, c) : Computation _).run.run s = (.ok (r, cache'), s')) :
     TableValid s'.table n ∧ Extends s.table s'.table ∧ s'.support = s.support ∧
       Valid s'.table n cache' ∧ Multiple s'.table n p u r := by
@@ -280,7 +296,7 @@ private theorem miss_ok {context : Context} {limits : Limits} {cache cache' : Re
   dsimp only at hrun
   rw [run_bind] at hrun
   revert hrun
-  rcases hst : (cache.store limits key ⟨p, product⟩).run.run s₁ with ⟨_ | c, s₂⟩
+  rcases hst : (cache.store limits key ⟨p, product, key⟩).run.run s₁ with ⟨_ | c, s₂⟩
   · intro hrun; cases hrun
   obtain ⟨ht₂, hs₂, hc₂⟩ := store_ok (hc.extend h.arity hx) (by rw [hkey]; exact hprod) hst
   intro hrun
@@ -349,7 +365,7 @@ theorem multiply_ok {context : Context} {limits : Limits} {cache cache' : Reduce
   generalize (p.monomial 0).toUInt64 <<< 32 ||| u.toUInt64 = key at hrun hkey
   have miss : ∀ t, t.table = s₁.table → t.support = s₁.support → (do
       let product ← Polynomial.multiply context limits p u
-      let c ← cb.store limits key ⟨p, product⟩
+      let c ← cb.store limits key ⟨p, product, key⟩
       pure (product, c) : Computation _).run.run t = (.ok (r, cache'), s') →
       TableValid s'.table n ∧ Extends s₁.table s'.table ∧ s'.support = s₁.support ∧
         Valid s'.table n cache' ∧ Multiple s'.table n p u r := by
@@ -382,8 +398,9 @@ theorem multiply_ok {context : Context} {limits : Limits} {cache cache' : Reduce
       injection h1 with h1
       injection h1 with h1 h3
       subst h1 h2 h3
-      have hprod := hb key entry (.inl he)
-      rw [base entry hsame, hkey] at hprod
+      obtain ⟨hm, hk⟩ := find?_mem he
+      have hprod := hb entry (.inl hm)
+      rw [base entry hsame, hk, hkey] at hprod
       rw [ht₂, hs₂]
       exact ⟨h, Extends.refl _, rfl, hb.hit _, hprod⟩
     · exact miss s₂ ht₂ hs₂ hrun
@@ -399,8 +416,9 @@ theorem multiply_ok {context : Context} {limits : Limits} {cache cache' : Reduce
     dsimp only at hrun
     split at hrun
     · rename_i hsame
-      have hprod := hb key entry (.inr he)
-      rw [base entry hsame, hkey] at hprod
+      obtain ⟨hm, hk⟩ := find?_mem he
+      have hprod := hb entry (.inr hm)
+      rw [base entry hsame, hk, hkey] at hprod
       rw [run_bind] at hrun
       revert hrun
       rcases hst : ((cb.hit (p.support.size + p.coefficients.size)).store

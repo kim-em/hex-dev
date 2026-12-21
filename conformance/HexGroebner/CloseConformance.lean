@@ -118,4 +118,41 @@ def runtimeChecks (seed : Nat) : Bool := Id.run do
               | some p => pruned := pruned || p
   return pruned
 
+/-- The native reducer-cache index equals its portable definitions: probes of
+random, zeroed, partly filled and full slot buffers of every slot count, with
+trailing bytes or none, and placements into shared buffers. Keys share
+a leading half or a multiplier often enough to collide. -/
+def indexChecks (seed : Nat) : Bool := Id.run do
+  let mut state := seed.toUInt64 * 6364136223846793005 + 1442695040888963407
+  let next := fun (x : UInt64) => x * 6364136223846793005 + 1442695040888963407
+  for round in [:400] do
+    state := next state
+    let count := if round % 16 == 0 then 0 else 2 ^ (round % 7) + (if round % 5 == 0 then 3 else 0)
+    let extra := (state >>> 40).toNat % (if round % 3 == 0 then 16 else 1)
+    let mut slots := ByteArray.mk (Array.replicate (16*count+extra) 0)
+    let mut keys : Array UInt64 := #[]
+    let filled := if round % 4 == 0 then count + 1 else (state >>> 20).toNat % (count/2 + 1)
+    for i in [:filled] do
+      state := next state
+      let key := if state % 3 == 0 then state else ((state >>> 33) % 4) <<< 32 ||| (state >>> 50) % 8
+      keys := keys.push key
+      let value := if round % 6 == 0 then state >>> 7 else (i+1).toUInt64
+      -- `slots` stays referenced, so the native placement copies a shared buffer.
+      let native := cachePlace slots key value
+      if native != cachePlacePortable slots key value then return false
+      slots := native
+    if round % 10 == 0 then
+      -- Random words, including nonzero unused words and slots past the mask.
+      let mut junk := slots
+      for i in [:junk.size] do
+        state := next state
+        if state % 4 == 0 then junk := junk.set! i (state >>> 56).toUInt8
+      slots := junk
+    for key in keys do
+      if cacheProbe slots key != cacheProbePortable slots key then return false
+    for _ in [:8] do
+      state := next state
+      if cacheProbe slots state != cacheProbePortable slots state then return false
+  return true
+
 end Hex.Groebner.CloseConformance
