@@ -95,6 +95,8 @@ completed or censored command is retained, although a parse error drops the
 command's manifest entry. The capture does not record the runner's digest.
 The committed runner (blob 6ad0e5e4) matches the capture working tree's file,
 which was last modified before the capture started.
+The docstring will be corrected the next time the runner changes for a new
+capture.
 
 **Five-stage prefix**, per-call milliseconds, medians of six:
 
