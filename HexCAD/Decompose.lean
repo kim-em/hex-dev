@@ -238,10 +238,6 @@ def AtomInfo.ofAtomM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tic
   if c = 0 then failure
   return ⟨a.cmp, if c < 0 then -1 else 1, fs, level⟩
 
-/-- `AtomInfo.ofAtomM` without a tick. -/
-def AtomInfo.ofAtom? (P : Projection N) (a : Atom N) : Option AtomInfo :=
-  Id.run (AtomInfo.ofAtomM (pure ()) P a).run
-
 /-- Read every atom through the factor table, or fail, running `tick` through the
 atom factorizations. -/
 def Matrix.ofQFM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit) (P : Projection N) :
@@ -252,10 +248,6 @@ def Matrix.ofQFM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : 
   | .and p q => return .and (← ofQFM tick P p) (← ofQFM tick P q)
   | .or p q => return .or (← ofQFM tick P p) (← ofQFM tick P q)
   | .iff p q => return .iff (← ofQFM tick P p) (← ofQFM tick P q)
-
-/-- `Matrix.ofQFM` without a tick. -/
-def Matrix.ofQF? (P : Projection N) (φ : QF N) : Option Matrix :=
-  Id.run (Matrix.ofQFM (pure ()) P φ).run
 
 /-- Sign of an atom from the factor signs of the levels below `rows.size`,
 or `none` if it depends on a later coordinate. -/
