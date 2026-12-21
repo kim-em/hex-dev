@@ -1,10 +1,6 @@
 #include <lean/lean.h>
 #include <stdint.h>
 
-LEAN_EXPORT uint64_t lean_hex_uint64_mul_hi(uint64_t a, uint64_t b) {
-    return (uint64_t)(((__uint128_t)a * (__uint128_t)b) >> 64);
-}
-
 LEAN_EXPORT lean_obj_res lean_hex_uint64_mul_full(uint64_t a, uint64_t b) {
     __uint128_t p = (__uint128_t)a * (__uint128_t)b;
     lean_object* pair = lean_alloc_ctor(0, 2, 0);

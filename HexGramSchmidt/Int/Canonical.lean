@@ -51,7 +51,7 @@ def bareissGramRowInvariant_initial (b : Matrix Int n m) :
           b.row i :=
       Matrix.IsRowReduced.vecMul_single (M := b) i
     rw [hsingle]
-    simp only [Matrix.noPivotInitialState]
+    dsimp only [Matrix.noPivotInitialState]
     rw [Matrix.getElem_gramMatrix]
 
 /-- `foldl_sum_bareiss_row_update` pulls a Bareiss left row-update through a folded sum for later dot-product identities. -/

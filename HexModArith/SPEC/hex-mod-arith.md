@@ -133,12 +133,13 @@ contract): exponentiation by squaring over `ZMod64.mul`, reading the
 natural exponent from low bits to high bits.
 
 The runtime implementation is supplied by `lean_hex_zmod64_pow` in
-`HexModArith/ffi/zmod64_mul.c`. It exports large Lean `Nat` exponents
-to 64-bit limbs once, then scans those limbs from high bits to low
-bits while performing the same square-and-multiply recurrence on
-`UInt64` residues. This keeps exponent-bit traversal linear in the
-bit length instead of repeatedly dividing a shrinking arbitrary-
-precision `Nat` by two. The runtime result must agree with the
+`HexModArith/ffi/zmod64_mul.c`. A scalar exponent runs the same
+square-and-multiply recurrence on `UInt64` residues. A larger Lean `Nat`
+exponent goes to the runtime's `Nat.powMod` (`lean_nat_powmod`), which
+scans the exponent's limbs once, so exponent-bit traversal stays linear
+in the bit length instead of repeatedly dividing a shrinking arbitrary-
+precision `Nat` by two. (Lean's runtime has no GMP since `v4.38.0`, so
+the limbs cannot be exported directly.) The runtime result must agree with the
 logical body for every bounded modulus, including the degenerate
 modulus `1`.
 

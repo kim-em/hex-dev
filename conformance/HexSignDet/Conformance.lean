@@ -1316,7 +1316,7 @@ theorem empty_rejected : (Replay.leaf emptyNode).check Sturm.orderSign 7
 /-- info: 'Hex.SignDet.Descriptor.rootsFrom_sorted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Descriptor.rootsFrom_sorted
-/-- info: 'Hex.SignedRemainderChain.check_sign_congr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Hex.SignedRemainderChain.check_sign_congr' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in
 #print axioms SignedRemainderChain.check_sign_congr
 /-- info: 'Hex.TarskiCertificate.check_sign_congr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -1523,7 +1523,7 @@ example : 0 < ((Replay.leaf literalNode).table literal_accepts).count [] := by
 #guard_msgs in
 #print axioms Hex.SignDet.RawDescriptor.check_iff
 
-/-- info: 'Hex.SignDet.RawDescriptor.completes_iff' depends on axioms: [propext, Classical.choice] -/
+/-- info: 'Hex.SignDet.RawDescriptor.completes_iff' depends on axioms: [propext] -/
 #guard_msgs in
 #print axioms Hex.SignDet.RawDescriptor.completes_iff
 /-- info: 'Hex.SignDet.Descriptor.fullOrder_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -1536,7 +1536,7 @@ example : 0 < ((Replay.leaf literalNode).table literal_accepts).count [] := by
 #guard_msgs in
 #print axioms Hex.SignDet.Completion.bindings
 
-/-- info: 'Hex.SignDet.CommonProduct.check_iff' depends on axioms: [propext, Classical.choice] -/
+/-- info: 'Hex.SignDet.CommonProduct.check_iff' depends on axioms: [propext] -/
 #guard_msgs in
 #print axioms Hex.SignDet.CommonProduct.check_iff
 /-- info: 'Hex.SignDet.Descriptor.checkReencoding_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/

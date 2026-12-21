@@ -1,21 +1,7 @@
 #include <lean/lean.h>
 #include <stdbool.h>
 #include <stddef.h>
-#include <stdlib.h>
 #include <stdint.h>
-
-typedef unsigned long mp_limb_t;
-typedef struct {
-    int _mp_alloc;
-    int _mp_size;
-    mp_limb_t* _mp_d;
-} __mpz_struct;
-typedef __mpz_struct mpz_t[1];
-
-extern void __gmpz_init(mpz_t);
-extern void __gmpz_clear(mpz_t);
-extern void* __gmpz_export(void*, size_t*, int, size_t, int, size_t, const mpz_t);
-extern void lean_extract_mpz_value(lean_object*, mpz_t);
 
 /* `ZMod64.Bounds p` guarantees `0 < p < 2^31` (`Bounds.pLtR`), so the modulus
    fits in a `uint64_t` and reading it needs no width check. Because both inputs
@@ -90,47 +76,16 @@ static uint64_t lean_hex_pow_mod_u64(uint64_t base, uint64_t exponent, uint64_t 
     return acc;
 }
 
-static size_t lean_hex_bit_length_u64(uint64_t word) {
-    size_t bits = 0;
-    while (word != 0) {
-        ++bits;
-        word >>= 1;
-    }
-    return bits;
-}
-
-static uint64_t* lean_hex_nat_to_u64_limbs(b_lean_obj_arg exponent, size_t* limb_count) {
-    mpz_t exponent_z;
-    __gmpz_init(exponent_z);
-    lean_extract_mpz_value(exponent, exponent_z);
-
-    uint64_t* limbs =
-        (uint64_t*)__gmpz_export(NULL, limb_count, -1, sizeof(uint64_t), 0, 0, exponent_z);
-    __gmpz_clear(exponent_z);
-    return limbs;
-}
-
+/* An exponent beyond a scalar `Nat` uses the runtime's `Nat.powMod`
+   (`lean_nat_powmod`, `b ^ e % m`). The base and modulus are both below 2^31, so
+   the boxed result fits in a `uint64_t`. */
 static uint64_t lean_hex_pow_mod_big_nat(uint64_t base, b_lean_obj_arg exponent,
         uint64_t modulus) {
-    size_t limb_count = 0;
-    uint64_t* limbs = lean_hex_nat_to_u64_limbs(exponent, &limb_count);
-    uint64_t acc = 1 % modulus;
-
-    if (limb_count != 0) {
-        size_t top_bits = lean_hex_bit_length_u64(limbs[limb_count - 1]);
-        for (size_t limb_index = limb_count; limb_index > 0; --limb_index) {
-            uint64_t limb = limbs[limb_index - 1];
-            size_t bit_limit = (limb_index == limb_count) ? top_bits : 64;
-            for (size_t bit = bit_limit; bit > 0; --bit) {
-                acc = lean_hex_mul_mod_word(acc, acc, modulus);
-                if (((limb >> (bit - 1)) & 1) != 0) {
-                    acc = lean_hex_mul_mod_word(acc, base, modulus);
-                }
-            }
-        }
-    }
-
-    free(limbs);
+    lean_object* base_nat = lean_box(base);
+    lean_object* modulus_nat = lean_box(modulus);
+    lean_object* result = lean_nat_powmod(base_nat, exponent, modulus_nat);
+    uint64_t acc = lean_uint64_of_nat(result);
+    lean_dec(result);
     return acc;
 }
 

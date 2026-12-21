@@ -187,8 +187,9 @@ theorem MontCtx.mulMont_eq (ctx : MontCtx p) (a b : UInt64)
 layers that separate pure math from machine-word encoding. Lean 4 core
 provides `UInt64.toNat_add`, `toNat_mul`, `toNat_div`, `toNat_mod`,
 `toNat_sub` (all `simp`-tagged), which suffice for overflow reasoning
-via `Nat.add_mod`, `Nat.mul_mod`, `Nat.div_add_mod`. There is no
-`mulHi`, add-with-carry, or `UInt128` in core — we build those.
+via `Nat.add_mod`, `Nat.mul_mod`, `Nat.div_add_mod`. Core also provides
+`UInt64.mulHi`; there is no fused product, add-with-carry, or `UInt128` in
+core — we build those.
 
 *Layer 1 — `HexArith/UInt64/Wide.lean` + `HexArith/ffi/wide_arith.c`
 (shared with Barrett).* 128-bit arithmetic helpers on `UInt64`. Each
@@ -199,11 +200,11 @@ least an order of magnitude slower than the native instruction. Both
 must land together — adding the Lean definition without the extern
 is a regression, not a scaffold.
 
-```lean
-@[extern "lean_hex_uint64_mul_hi"]
-def UInt64.mulHi (a b : UInt64) : UInt64 :=
-  .ofNat (a.toNat * b.toNat / 2^64)
+The high word `UInt64.mulHi` (`@[extern "lean_uint64_mul_hi"]`) and its
+`UInt64.toNat_mulHi` come from Lean core (`Init.Data.UInt.Wide`, since
+`v4.38.0`); this library supplies the rest.
 
+```lean
 @[extern "lean_hex_uint64_mul_full"]
 def UInt64.mulFull (a b : UInt64) : UInt64 × UInt64 :=
   let p := a.toNat * b.toNat
@@ -215,8 +216,6 @@ def UInt64.addCarry (a b : UInt64) (cin : Bool) : UInt64 × Bool
 @[extern "lean_hex_uint64_sub_borrow"]
 def UInt64.subBorrow (a b : UInt64) (bin : Bool) : UInt64 × Bool
 
-theorem UInt64.toNat_mulHi (a b : UInt64) :
-    (mulHi a b).toNat = a.toNat * b.toNat / 2^64
 theorem UInt64.mulHi_mulLo (a b : UInt64) :
     (mulHi a b).toNat * 2^64 + (a * b).toNat = a.toNat * b.toNat
 theorem UInt64.toNat_mulFull (a b : UInt64) :
@@ -236,9 +235,6 @@ extern hops and the underlying 128-bit multiply.
 
 The C extern bodies live in `HexArith/ffi/wide_arith.c`:
 
-- `lean_hex_uint64_mul_hi(uint64_t a, uint64_t b)` returns
-  `(uint64_t)((__uint128_t)a * b >> 64)`. `__uint128_t` is available
-  on every Lean target (GCC/Clang on x86_64, AArch64, RISC-V).
 - `lean_hex_uint64_mul_full(uint64_t a, uint64_t b)` returns the pair
   `(hi, lo)` from a single `(__uint128_t)a * b` computation, where
   `hi = (uint64_t)(p >> 64)` and `lo = (uint64_t)p`. One C call yields

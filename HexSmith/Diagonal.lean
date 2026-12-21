@@ -894,7 +894,7 @@ theorem passArrayFuel_size (fuel index : Nat) (values : Array Int)
   induction fuel generalizing index values with
   | zero => exact hsize
   | succ fuel ih =>
-      rw [passArrayFuel]
+      rw [passArrayFuel]; dsimp -zeta only
       split
       · exact ih _ _ (pairArray_size values hsize _ _)
       · exact hsize
@@ -1024,7 +1024,7 @@ private theorem passArrayFuel_eq (fuel index : Nat) (values : Array Int)
   induction fuel generalizing index values with
   | zero => rfl
   | succ fuel ih =>
-      rw [passArrayFuel, passValuesFuel]
+      rw [passArrayFuel]; dsimp -zeta only; rw [passValuesFuel]
       split
       · let next := pairArray values hsize
           ⟨index, by omega⟩ ⟨index + 1, by assumption⟩

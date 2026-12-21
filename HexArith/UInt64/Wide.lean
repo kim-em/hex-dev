@@ -37,11 +37,6 @@ theorem toNat_ofNat_mod_word (n : Nat) :
     (UInt64.ofNat n).toNat = n % word := by
   simp [word]
 
-/-- The high 64 bits of the product `a * b`, viewed in radix `2^64`. -/
-@[expose, extern "lean_hex_uint64_mul_hi"]
-def mulHi (a b : UInt64) : UInt64 :=
-  .ofNat (a.toNat * b.toNat / word)
-
 /-- The full `UInt64 × UInt64` product, split into high and low radix-`2^64` words. -/
 @[expose, extern "lean_hex_uint64_mul_full"]
 def mulFull (a b : UInt64) : UInt64 × UInt64 :=
@@ -229,11 +224,9 @@ private theorem toNat_ofNat_quot_mul_lt_word (a b : UInt64) :
   have hquot : a.toNat * b.toNat / word < word := Nat.div_lt_of_lt_mul hprod
   simpa [UInt64.toNat_ofNat, word] using Nat.mod_eq_of_lt hquot
 
-/-- `mulHi` agrees with Nat-level division by `2^64`. -/
-@[grind =]
-theorem toNat_mulHi (a b : UInt64) :
-    (mulHi a b).toNat = a.toNat * b.toNat / word := by
-  simpa [mulHi] using toNat_ofNat_quot_mul_lt_word a b
+-- The high word `UInt64.mulHi` and its `toNat_mulHi` are Lean core's
+-- (`Init.Data.UInt.Wide`), with the native `lean_uint64_mul_hi`.
+attribute [grind =] UInt64.toNat_mulHi
 
 /-- `mulFull` agrees with Nat-level division and remainder by `2^64`. -/
 theorem toNat_mulFull (a b : UInt64) :
@@ -279,7 +272,7 @@ theorem mulFull_snd_eq_mul (a b : UInt64) :
 @[simp, grind =]
 theorem toNat_mulFull_fst (a b : UInt64) :
     (mulFull a b).1.toNat = a.toNat * b.toNat / word := by
-  rw [mulFull_fst_eq_mulHi, toNat_mulHi]
+  rw [mulFull_fst_eq_mulHi, toNat_mulHi, word]
 
 /-- Nat-level view of the low component returned by `mulFull`. -/
 @[simp, grind =]

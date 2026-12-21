@@ -101,7 +101,7 @@ theorem toNat_barrettReduce (ctx : BarrettCtx p) (T : UInt64)
   let q := UInt64.mulHi T ctx.pinv
   have hpinv : ctx.pinv.toNat = barrettRadix / p.toNat := ctx.toNat_pinv
   have hq_eq : q.toNat = T.toNat * ctx.pinv.toNat / barrettRadix := by
-    simpa [q, barrettRadix] using UInt64.toNat_mulHi T ctx.pinv
+    simp [q, barrettRadix, UInt64.word]
   have hq_le_div : q.toNat ≤ T.toNat / p.toNat := by
     rw [hq_eq]
     exact barrettQuotient_le_div
