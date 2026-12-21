@@ -161,11 +161,14 @@ already supplied by hex-reflect:
   tree size; a shared scalar with exponentially many tree nodes stops at
   `maxHeartbeats`.
   H0 currently treats division as opaque, so this view cannot be assumed.
-- Thread the term and coefficient-bit budgets through the consumer, and
+- Pass hex-reflect's `coefficientBits` guard, its budget's only dimension
+  (decision 21(d)), to the ring batch, and apply the same per-operation limit
+  to every rational the reifier evaluates, before the bignum operation runs;
   guard the formula's size with each biconditional that has a quantified operand
   counted as its expansion (`formulaNodes`, below); preserve provider conditions and decline reasons. No undisclosed
   assumption or native evaluation result is a proof. Proof construction has
-  no budget: the reifier's loops call `Core.checkSystem` once per step, and
+  no budget: the collection walk polls `Core.checkSystem` at every node, the
+  arithmetic walk at every cache miss, and assembly at every work-stack step;
   kernel checking is bounded by `maxHeartbeats` and cancellation (see
   [hex-reflect](../../HexReflect/SPEC/hex-reflect.md#budgets-and-declines)). An
   atom's proof is composed with its semantics through a stated lemma, not by
@@ -193,9 +196,14 @@ The collection walk calls `Core.checkSystem` at every node it visits, so
 `maxHeartbeats` bounds the tree, including copies made by instantiating a
 local definition. A biconditional is one node of the tree and of the
 evaluated `QF`, but `Tree.prefix` and `Scoped.toPrenex` expand one with a
-quantified operand, so that work can be linear in `Tree.nodeCount`, which
+quantified operand. `Tree.prefix` is then linear in `Tree.nodeCount`, which
 counts such a biconditional as its expansion and so doubles with each nested
-one while the walk grows by a constant. Those passes neither poll nor can be
+one while the walk grows by a constant. `Scoped.toPrenex` renames each matrix
+leaf once, into the final arity. Compiled, its work is the emitted exponent
+vectors plus, per leaf, one lookup for each local coordinate in the list of
+binder runs above the leaf; that list is longer than one only when quantified
+siblings interleave with those binders. Kernel replay of the same definitions
+costs more, as the docstring of `Scoped.prenexWith` states. Those passes neither poll nor can be
 cancelled. A biconditional of quantifier-free operands stays one node through
 prenex conversion, and counts as one: no compiled consumer copies a chain of
 them, since virtual substitution's simplifier expands a biconditional only when
