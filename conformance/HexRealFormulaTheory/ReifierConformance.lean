@@ -74,7 +74,8 @@ scope and a repeated scope element, disagreeing valuations, shadowed and nested 
 
 Not covered: the skipping of auxiliary declarations by `contextHyps` and `dropAll`; the
 runtime infrastructure `tickEIO`, `denseLimit` and `heartbeatsLeft`; the checkpoint at
-which the heartbeat error is raised; reuse of a cached valuation proof, which is not
+which the heartbeat error is raised, since the heartbeat checks inside `whnf` and `isDefEq`
+during collection raise the same error and the error does not name its checkpoint; reuse of a cached valuation proof, which is not
 distinguished from recomputation; the proofs of `x ^ 5000 + 1 > 0`, of
 `(x ^ 2 + 1) ^ 1000 > 0` and of the native-power guard cases reported with
 `kernel := false`, which are too large to check here.
