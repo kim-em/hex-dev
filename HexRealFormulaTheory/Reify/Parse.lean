@@ -36,7 +36,7 @@ inductive Tree where
   scope `scope` (the parameters, then the enclosing binders, outermost first): its
   comparison `cmp`, the denominator-cleared `view` of `a - b`, and the index `id` of
   the view's numerator among the ring batch inputs. -/
-  | atom (source : Expr) (scope : Array Expr) (cmp : Cmp) (view : Arithmetic) (id : Nat)
+  | atom (source : Expr) (scope : Array Expr) (cmp : Cmp) (view : Cleared) (id : Nat)
   /-- `True` or `False` in the binder scope `scope`. -/
   | truth (value : Bool) (scope : Array Expr)
   /-- Negation. -/
@@ -290,7 +290,7 @@ partial def collect (source : Expr) (scope : Array Expr) (k : Tree → ReifyM α
     visitNodes 1
     unless ← isDefEq ty (mkConst ``Real) do
       abort (.unsupported source "comparisons must have real operands")
-    let view ← arithmeticIn scope (realSub a b)
+    let view ← clearedCached scope (realSub a b)
     checkpoint "real formula atoms"
     let id ← match (← get).inputIds[view.numerator]? with
       | some id => pure id

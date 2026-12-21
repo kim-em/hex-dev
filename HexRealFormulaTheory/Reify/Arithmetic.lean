@@ -70,7 +70,7 @@ inductive Error where
 
 /-- A denominator-cleared view of a real source expression: an integer-coefficient numerator,
 a positive natural denominator, and a proof of `source * denominator = numerator`. -/
-structure Arithmetic where
+structure Cleared where
   /-- The cleared real expression: a polynomial in the scope's coordinates with integer
   literal coefficients, which the ring batch reifies. -/
   numerator : Expr
@@ -107,7 +107,7 @@ structure State where
   `c` exactly when `c[i]` is `x`. -/
   positions : Std.HashMap FVarId Nat := {}
   /-- The number of leading scope coordinates the current polynomial view uses,
-  maintained by `arithmeticIn`. -/
+  maintained by `clearedCached`. -/
   need : Nat := 0
   /-- The number of formula nodes the collection walk has visited (`visitNodes`). -/
   visited : Nat := 0
@@ -126,7 +126,7 @@ structure State where
   view stays valid in every scope with that coordinate at that position, so a shared source subterm is viewed once across scopes, the walk
   follows the size of the source as a DAG, and equal subterms get the same
   numerator and proof, keeping the output shared too. -/
-  arithmeticCache : Std.HashMap Sym.ExprPtr (Nat × Option Expr × Arithmetic) := {}
+  clearedCache : Std.HashMap Sym.ExprPtr (Nat × Option Expr × Cleared) := {}
 
 /-- The reifier's monad: `MetaM` with a structured decline (`Error`) and the `State`. -/
 abbrev ReifyM := StateRefT State (ExceptT Error MetaM)
@@ -202,7 +202,7 @@ def checkpoint (loop : String) : ReifyM Unit :=
   Core.checkSystem loop
 
 /-- The position of the coordinate `x` in `scope`, if `x` belongs to it: one
-lookup, since every coordinate of `scope` is placed (see `arithmeticIn`). -/
+lookup, since every coordinate of `scope` is placed (see `clearedCached`). -/
 def position? (scope : Array Expr) (x : Expr) : ReifyM (Option Nat) := do
   let some i := (← get).positions[x.fvarId!]? | return none
   return if scope[i]? == some x then some i else none
@@ -294,7 +294,7 @@ private partial def scalarSize (source : Expr) : ReifyM (Nat × Nat) := do
 `scalarSize`, this walks the scalar as a tree, so its cost is the scalar's tree
 size, not its DAG size; a scalar with exponentially many tree nodes stops at
 `maxHeartbeats` with a heartbeat error rather than being declined. -/
-private def scalar (e : Expr) : ReifyM (Rat × Arithmetic) := do
+private def scalar (e : Expr) : ReifyM (Rat × Cleared) := do
   let _ ← scalarSize e
   let eQ : Q(ℝ) := e
   let result : Option (Rat × Expr) ← liftM <| observing? do
@@ -370,7 +370,7 @@ private def positive (n : Nat) : MetaM Expr := do
 
 mutual
 
-/-- The cached arithmetic view of `source` under the scope `coords`, for
+/-- The cached denominator-cleared view of `source` under the scope `coords`, for
 `reify` and the recursion. Results are cached by source pointer, so a
 DAG-shaped source is walked once per distinct subterm. Precondition: every
 coordinate of `coords` is placed, and within one state every scope extends the
@@ -378,24 +378,24 @@ others' common prefix by pushing fresh binders, as `reify`'s scopes do. A cached
 view is then reused wherever its last coordinate is at the same position, at
 the cost of one lookup. The `coefficientBits` charges skipped on a cache hit are
 maxima that the first visit already recorded. -/
-partial def arithmeticIn (coords : Array Expr) (source : Expr) : ReifyM Arithmetic := do
+partial def clearedCached (coords : Array Expr) (source : Expr) : ReifyM Cleared := do
   let key : Sym.ExprPtr := { expr := source }
   let outer := (← get).need
-  if let some (k, last, r) := (← get).arithmeticCache[key]? then
+  if let some (k, last, r) := (← get).clearedCache[key]? then
     if k == 0 || coords[k - 1]? == last then
       modify fun s => { s with need := max outer k }
       return r
   modify fun s => { s with need := 0 }
-  let r ← arithmeticStep coords source
+  let r ← clearedStep coords source
   let k := (← get).need
   modify fun s => { s with
     need := max outer k
-    arithmeticCache := s.arithmeticCache.insert key (k, if k == 0 then none else coords[k - 1]?, r) }
+    clearedCache := s.clearedCache.insert key (k, if k == 0 then none else coords[k - 1]?, r) }
   return r
 
-/-- One step of `arithmeticIn`, recursing through the cache. It polls at every node, so a long
+/-- One step of `clearedCached`, recursing through the cache. It polls at every node, so a long
 product or sum stops at `maxHeartbeats`. -/
-partial def arithmeticStep (coords : Array Expr) (source : Expr) : ReifyM Arithmetic := do
+partial def clearedStep (coords : Array Expr) (source : Expr) : ReifyM Cleared := do
   checkpoint "real formula arithmetic"
   let e := source.consumeMData
   if e.isFVar then
@@ -406,8 +406,8 @@ partial def arithmeticStep (coords : Array Expr) (source : Expr) : ReifyM Arithm
   let op := e.getAppFn.constName?
   if op == some ``HAdd.hAdd || op == some ``HSub.hSub || op == some ``HMul.hMul then
     unless args.size == 6 do abort (.unsupported source "malformed arithmetic application")
-    let a ← arithmeticIn coords args[4]!
-    let b ← arithmeticIn coords args[5]!
+    let a ← clearedCached coords args[4]!
+    let b ← clearedCached coords args[5]!
     let bound := a.denominator.log2 + b.denominator.log2 + 2
     if op == some ``HMul.hMul then
       chargeNumeral bound "denominator product"
@@ -428,7 +428,7 @@ partial def arithmeticStep (coords : Array Expr) (source : Expr) : ReifyM Arithm
     return ⟨num, l, ← lcmProof rule a.proof b.proof u v l⟩
   if op == some ``Neg.neg then
     unless args.size == 3 do abort (.unsupported source "malformed negation")
-    let a ← arithmeticIn coords args[2]!
+    let a ← clearedCached coords args[2]!
     return ⟨realNeg a.numerator, a.denominator, ← mkAppM ``Denominator.neg #[a.proof]⟩
   if op == some ``HPow.hPow then
     unless args.size == 6 do abort (.unsupported source "malformed power")
@@ -437,7 +437,7 @@ partial def arithmeticStep (coords : Array Expr) (source : Expr) : ReifyM Arithm
         "power exponent must have type Nat: a power with a real exponent is unsupported")
     let some k ← getNatValue? args[5]!
       | abort (.unsupported source "power exponent must be a literal natural number")
-    let a ← arithmeticIn coords args[4]!
+    let a ← clearedCached coords args[4]!
     let step := s!"denominator power with a {a.denominator.log2 + 1}-bit base and exponent {k}"
     chargeNumeral (if a.denominator ≤ 1 then 1 else (a.denominator.log2 + 1) * k) step
     guardKernelPow a.denominator k step
@@ -447,7 +447,7 @@ partial def arithmeticStep (coords : Array Expr) (source : Expr) : ReifyM Arithm
     return ⟨q($num ^ $kQ), d, ← powProof a.proof kQ a.denominator d⟩
   if op == some ``HDiv.hDiv then
     unless args.size == 6 do abort (.unsupported source "malformed division")
-    let a ← arithmeticIn coords args[4]!
+    let a ← clearedCached coords args[4]!
     if ← mentionsCoordinate coords args[5]! then
       abort (.unsupported source "division by a non-constant expression is unsupported")
     -- Validate the divisor's syntax too: a closed non-polynomial expression
@@ -455,7 +455,7 @@ partial def arithmeticStep (coords : Array Expr) (source : Expr) : ReifyM Arithm
     -- also declines an inner real division by zero at its first node, which
     -- `norm_num` would evaluate to zero. It is cached by source pointer, so a
     -- divisor shared across divisions is walked once.
-    let _ ← arithmeticIn #[] args[5]!
+    let _ ← clearedCached #[] args[5]!
     let (value, b) ← scalar args[5]!
     if value == 0 then abort (.unsupported source "division by zero is unsupported")
     let k := value.num.natAbs
@@ -485,19 +485,19 @@ partial def arithmeticStep (coords : Array Expr) (source : Expr) : ReifyM Arithm
 
 end
 
-/-- Recognize only polynomial operations and literal scalar casts, under an
-arbitrary scope `coords`. Unknown functions are rejected before ring reflection
-can hide them as opaque atoms. A nonempty `coords` resets the coordinate
-positions to exactly `coords` and clears the arithmetic cache, so each such call
+/-- The denominator-cleared view of `source` under an arbitrary scope `coords`,
+recognizing only polynomial operations and literal scalar casts. Unknown
+functions are rejected before ring reflection can hide them as opaque atoms. A nonempty `coords` resets the coordinate
+positions to exactly `coords` and empties `State.clearedCache`, so each such call
 costs Θ(`coords.size`) before the walk and shares no views with earlier calls;
-`reify` uses `arithmeticIn` instead. The empty scope accepts no variable and
+`reify` uses `clearedCached` instead. The empty scope accepts no variable and
 reuses only closed views, so it keeps the state and its cache. -/
-def arithmetic (coords : Array Expr) (source : Expr) : ReifyM Arithmetic := do
+def cleared (coords : Array Expr) (source : Expr) : ReifyM Cleared := do
   unless coords.isEmpty do
     let mut positions : Std.HashMap FVarId Nat := {}
     for h : i in [:coords.size] do
       positions := positions.insert coords[i].fvarId! i
-    modify fun s => { s with positions, arithmeticCache := {} }
-  arithmeticIn coords source
+    modify fun s => { s with positions, clearedCache := {} }
+  clearedCached coords source
 
 end Hex.RealFormula.Reify

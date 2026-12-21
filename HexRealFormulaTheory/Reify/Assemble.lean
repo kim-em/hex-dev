@@ -220,7 +220,7 @@ equivalence with the source chains `Poly.project_correct`, the valuation equalit
 the ring certificate, `Cmp.clear_correct` on the view's denominator, the
 comparison's `relLemma`, and `instanceBridge` when needed. -/
 private def atom (batch : Reflect.RingBatch) (source : Expr) (scope : Array Expr)
-    (cmp : Cmp) (view : Arithmetic) (id : Nat) : ReifyM ScopedResult := do
+    (cmp : Cmp) (view : Cleared) (id : Nat) : ReifyM ScopedResult := do
   let some entry := batch.entries[id]?
     | abort (.internal "ring batch entry identifier out of range")
   let poly := entry.result.value
