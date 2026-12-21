@@ -232,7 +232,16 @@ cache optimization.
 The reifier accepts an operation only when its instance argument is the cached
 canonical operation instance for the classified domain. A different addition,
 multiplication, cast, or power instance on the same carrier is not silently
-accepted. Provider lookup uses the same exact instance expressions.
+accepted. Provider lookup uses the same exact instance expressions, and a
+session reuses a cached selection only under the same ordered local-instance
+entries (class name and instance expression), so
+evidence that a local instance added later supplies, such as Mathlib
+`IsDomain` for the residue provider, is seen. Other context a recognizer may
+read, such as options or hypotheses that are not local instances, is not part
+of the key: a caller that changes it starts a new session. The classification
+of a carrier is reused while its `Lean.Grind.CommRing` instance is unchanged,
+so characteristic evidence added later in a session is not seen: the residue
+provider stays unselected and integer coefficients are used (#12293).
 
 ### Casts and coefficients
 
