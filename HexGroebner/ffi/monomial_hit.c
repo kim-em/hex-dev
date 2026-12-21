@@ -144,7 +144,24 @@ static lean_obj_res hit_compute(lean_obj_arg table,uint8_t operation,
         goto fallback;
     size=(size_t)arity*4+28;
     uint8_t prepared[2047*4+28];
-    if(!prepare_monomial(operation,width,arity,count,left,right,
+    if(width==1 && operation!=0 && arity<=64 &&
+       monomial_shape(operation,width,arity,count,left,right,lean_sarray_size(exponents),size)) {
+        /* `prepare_monomial` for byte coordinates of a product or quotient,
+           with the operation and width fixed. */
+        const uint8_t *x=lean_sarray_cptr(exponents)+(size_t)left*arity,
+            *y=lean_sarray_cptr(exponents)+(size_t)right*arity;
+        uint64_t degree=0,mask=0,sum=0,largest=0;
+        for(size_t i=0;i<(size_t)arity;++i) {
+            uint64_t a=x[i],b=y[i];
+            if(operation==2 && b>a) goto fallback;
+            uint64_t z=operation==1?a+b:a-b;
+            hit_write32(prepared+4*i,z);
+            degree+=z;mask|=(uint64_t)(z!=0)<<i;sum+=z*monomial_weight(i);
+            if(z>largest) largest=z;
+        }
+        hit_write64(prepared+arity*4,degree);hit_write64(prepared+arity*4+8,mask);
+        hit_write64(prepared+arity*4+16,sum);hit_write32(prepared+arity*4+24,largest);
+    } else if(!prepare_monomial(operation,width,arity,count,left,right,
         lean_sarray_cptr(exponents),lean_sarray_size(exponents),prepared,size)) goto fallback;
     if(operation==1) {
         const uint8_t *meta=lean_sarray_cptr(metadata),*ma=meta+left*24,*mb=meta+right*24;
@@ -174,7 +191,13 @@ static lean_obj_res hit_compute(lean_obj_arg table,uint8_t operation,
         if(stored!=key) continue;
         if(coordinates+arity>4096 || arity>allowance-work) goto fallback;
         coordinates+=arity;work+=arity;
-        if(equal_monomial(width,arity,id,lean_sarray_cptr(exponents),
+        if(width==1 && arity<=64) {
+            /* `equal_monomial` on byte coordinates. */
+            const uint8_t *row=lean_sarray_cptr(exponents)+(size_t)id*arity;
+            uint32_t differ=0;
+            for(size_t i=0;i<(size_t)arity;++i) differ|=row[i]^(uint32_t)hit_read32(prepared+4*i);
+            if(!differ) {found=id;break;}
+        } else if(equal_monomial(width,arity,id,lean_sarray_cptr(exponents),
             lean_sarray_size(exponents),prepared,size)) {found=id;break;}
     }
     int append=found==UINT64_MAX;
