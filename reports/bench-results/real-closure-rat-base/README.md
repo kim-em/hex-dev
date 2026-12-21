@@ -41,7 +41,8 @@ python3 scripts/bench/real_closure_rat_base.py --before <Before dir> --after <Af
    Each registration ran Before and After adjacently, AB in even trials and
    BA in odd ones, each as one lean-bench `run --repeats 1` invocation with a
    0.5 s floor, which runs a warmup child and then one measured child; the
-   export holds the measured child.
+   export holds the measured child. (The runner's docstring mentions only
+   the measured child.)
 2. *Nested points.* Each point ran per storage arm as an AB pair, then a BA
    pair, each run a fresh `tower <family> <d> <m> <workload> <arm> plain
    nocert` process with a 900 s cap. The timer is the executable's `run_ns`:

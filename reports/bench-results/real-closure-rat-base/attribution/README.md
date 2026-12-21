@@ -23,7 +23,7 @@ frame:
 | `Algebraic.Element.ofPoly` → `Algebraic.Context.signPoly` | 128 |
 | `Algebraic.Context.signQuery` (BKR sign determination) | 124 |
 | `SignDet.buildTree` | 69 |
-| `ZPoly.ratGcd` (the modular `ℤ[x]` gcd of `RationalFn Rat`) | 64 |
+| `ZPoly.ratGcd` (the rational-polynomial gcd entry used by `RationalFn Rat`) | 64 |
 | `Sturm.certifyPrepared` | 62 |
 | `SignedRemainderChain.build` | 61 |
 | `SignDet.Replay.check` | 55 |
@@ -41,10 +41,10 @@ Those 85 stacks are arithmetic in the `r₁` field whose `ofPoly` zero
 test needs the sign of an `r₀`-field coefficient. That inner `r₀` query
 takes the BKR fallback.
 
-`ZPoly.ratGcd`, the `RationalFn Rat` gcd entry, appears in 64 samples, 61
-of them inside a `signQuery`, and Brown's modular loop (`ZPoly.brownLoop`)
-in 56, 54 of them inside a `signQuery`, so the `ℚ(ε)` normalizations take
-the fast path. Inclusive
+`ZPoly.ratGcd`, the rational-polynomial gcd entry used by `RationalFn Rat`,
+appears in 64 samples, 61 of them inside a `signQuery`. Its integer
+dispatcher has several routes; Brown's modular loop (`ZPoly.brownLoop`) is
+active in 56 samples, 54 of them inside a `signQuery`. Inclusive
 samples do not separate gcd time from the rest of the BKR work, and the run
 recorded no query counts or sizes, so the samples do not apportion the `r₂`
 cost further.
