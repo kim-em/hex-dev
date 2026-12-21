@@ -102,6 +102,48 @@ theorem ofAlgebraic?_isSome_iff (a b : AlgebraicNumber) :
     (ofAlgebraics? a bs)[i]'(by simpa using hi) = ofAlgebraic? a bs[i] := by
   simp [ofAlgebraics?, ofAlgebraic?]
 
+/-- A coordinate in `ℚ(a)` has degree dividing that of `a`, so conversion into `ℚ(a)` fails when
+it does not. -/
+theorem ofAlgebraic?_eq_none (a b : AlgebraicNumber) (h : a.p.natDegree % b.p.natDegree ≠ 0) :
+    ofAlgebraic? a b = none := by
+  rw [Option.eq_none_iff_forall_not_mem]
+  intro c hc
+  have hmem := (ofAlgebraic?_isSome_iff a b).mp (by rw [hc]; rfl)
+  have hle : Rat⟮b.toComplex⟯ ≤ Rat⟮a.toComplex⟯ := adjoin_simple_le_iff.mpr hmem
+  have hd := finrank_dvd_of_le_right hle
+  rw [adjoin.finrank (isIntegral_toComplex b), adjoin.finrank (isIntegral_toComplex a),
+    ← degree_eq_minpoly, ← degree_eq_minpoly] at hd
+  exact h (Nat.mod_eq_zero_of_dvd hd)
+
+private theorem mapM_id_eq_none {α : Type} {l : List (Option α)} (h : none ∈ l) :
+    l.mapM id = none := by
+  induction l with
+  | nil => simp at h
+  | cons x l ih =>
+    cases x with
+    | none => simp [List.mapM_cons]
+    | some x =>
+      simp only [List.mem_cons, reduceCtorEq, false_or] at h
+      simp [List.mapM_cons, ih h]
+
+/-- The batch conversion into `ℚ(a)` fails as a whole when some coordinate's degree does not
+divide that of `a`. The hypothesis is the negation of the test
+`bs.all fun b => a.p.natDegree % b.p.natDegree == 0`, element by element, which is how
+HexCoverings decides whether to skip this conversion (`degreesDivide`); a skipped conversion
+would have returned `none`, so the pure presentation that skips it computes the same value. -/
+theorem ofAlgebraics?_mapM_eq_none (a : AlgebraicNumber) (bs : Array AlgebraicNumber)
+    (h : ∃ b ∈ bs, a.p.natDegree % b.p.natDegree ≠ 0) :
+    (ofAlgebraics? a bs).mapM id = none := by
+  obtain ⟨b, hb, hnd⟩ := h
+  obtain ⟨i, hi, rfl⟩ := Array.getElem_of_mem hb
+  have hsize : i < (ofAlgebraics? a bs).size := by simpa using hi
+  have hnone : none ∈ (ofAlgebraics? a bs).toList := by
+    rw [Array.mem_toList_iff]
+    refine Array.mem_of_getElem (i := i) (h := hsize) ?_
+    rw [ofAlgebraics?_get a bs i hi, ofAlgebraic?_eq_none a bs[i] hnd]
+  rw [Array.mapM_eq_mapM_toList, mapM_id_eq_none hnone]
+  rfl
+
 private theorem checkPair?_sound (theta alpha gamma : AlgebraicNumber)
     (coordinates out : QAdjoin gamma × QAdjoin gamma)
     (h : checkPair? theta alpha gamma coordinates = some out) :
