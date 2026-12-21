@@ -1585,7 +1585,8 @@ sample with Hex frames in Yun's gcd over the `r₁` field for the `r₂` head,
 and 124 of 129 in a BKR `signQuery`. In 85 of those 124 the stack has two
 nested `signPoly` frames and the query belongs to the inner one: an `r₀`
 query issued by `r₁` arithmetic. `ZPoly.ratGcd` appears in 64 samples, 61 of them inside a
-`signQuery`, so the base gcd uses the modular path. Inclusive samples do not
+`signQuery`, and Brown's modular loop in 56, 54 of them inside a
+`signQuery`, so the base gcd takes the modular path. Inclusive samples do not
 separate gcd time from the rest of the BKR work, and no query counts or sizes
 were recorded, so the samples do not apportion the `r₂` cost further.
 

@@ -65,7 +65,10 @@ Three properties of the runner bound what the manifest shows; none affects
 this capture:
 - It polls `wait4`, then checks the cap, then sleeps 50 ms. A process whose
   exit `wait4` observes before the cap check is recorded as completed, even
-  if it exited after the cap. No completed run here took longer than 385 s.
+  if it exited after the cap. Conversely, a process that exits between the
+  `wait4` poll and the kill is recorded as censored with its own exit status.
+  No completed run here took longer than 385 s, and every censored run has
+  exit status −9.
 - It appends a command's manifest entry after parsing its export or
   standard output, so an exit-zero command whose output failed to parse
   would have no entry. All 92 commands here have entries.

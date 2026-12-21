@@ -41,8 +41,10 @@ Those 85 stacks are arithmetic in the `r₁` field whose `ofPoly` zero
 test needs the sign of an `r₀`-field coefficient. That inner `r₀` query
 takes the BKR fallback.
 
-`ZPoly.ratGcd`, the modular gcd, appears in 64 samples, 61 of them inside a
-`signQuery`, so the `ℚ(ε)` normalizations use the fast path. Inclusive
+`ZPoly.ratGcd`, the `RationalFn Rat` gcd entry, appears in 64 samples, 61
+of them inside a `signQuery`, and Brown's modular loop (`ZPoly.brownLoop`)
+in 56, 54 of them inside a `signQuery`, so the `ℚ(ε)` normalizations take
+the fast path. Inclusive
 samples do not separate gcd time from the rest of the BKR work, and the run
 recorded no query counts or sizes, so the samples do not apportion the `r₂`
 cost further.
