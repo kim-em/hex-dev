@@ -94,6 +94,13 @@ private theorem sameBytes_sound {l r : ByteArray} (h : ReducerCache.sameBytes l 
   · cases h
   rename_i hs
   simp only [bne_iff_ne, ne_eq, Decidable.not_not] at hs
+  split at h
+  · have e := equal_sound (l := l) (r := r) (start := 0) (count := l.size) h
+    apply ByteArray.ext
+    apply Array.ext hs
+    intro i hi hi'
+    have := e i hi
+    rwa [Nat.zero_add, getElem!_pos l i hi, getElem!_pos r i hi'] at this
   have := chunks_sound (l := l) (r := r) _ (fun x st => rfl) (List.range' 0 ((l.size + 4095) / 4096)) 0
     (Nat.zero_le _) (fun i hi => absurd hi (Nat.not_lt_zero _))
   simp only [Id.run] at this

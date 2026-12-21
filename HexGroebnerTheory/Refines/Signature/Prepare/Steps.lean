@@ -12,6 +12,7 @@ public import HexGroebnerTheory.Refines.Multiply.Multiple
 public import HexGroebnerTheory.Refines.Multiply.Cache
 public import HexGroebner.Signature.Symbolic
 import all HexGroebner.Signature.Symbolic
+import all HexGroebner.Runtime
 
 @[expose] public section
 
@@ -87,6 +88,40 @@ theorem product?_spec {limits : Limits} {q sc n : ℕ} {w w' : Workspace} {o : O
   · cases h
     obtain ⟨-, -, h8, h9, -⟩ := h5 id rfl
     exact ⟨h1, h2, h3, fun id' hid => by cases hid; exact ⟨h8, h9⟩⟩
+
+/-- `candidate` is `combine .quotient` followed by `product?`. -/
+theorem candidate_run {limits : Limits} {m l sc q : ℕ} {o : Option ℕ} {w w' : Workspace}
+    (h : (candidate limits m l sc).run.run w = (.ok (q, o), w')) :
+    ∃ w1, (Computation.combine limits .quotient m l).run.run w = (.ok q, w1) ∧
+      (product? limits q sc).run.run w1 = (.ok o, w') := by
+  unfold product?
+  simp only [run_tryCatch, run_map]
+  unfold candidate at h
+  simp only [Computation.combine, Computation.tableResult, ExceptT.run, ExceptT.mk, StateT.run] at h ⊢
+  split at h
+  · cases h
+  rename_i q1 hq1
+  split at h
+  · rename_i sc1 hsc1
+    cases h
+    simp only [hq1]
+    refine ⟨_, rfl, ?_⟩
+    simp only [hsc1]
+  · rename_i failure hf
+    split at h
+    · rename_i he
+      cases h
+      simp only [hq1]
+      refine ⟨_, rfl, ?_⟩
+      simp only [hf, he]
+      rfl
+    · rename_i he
+      cases h
+      simp only [hq1]
+      refine ⟨_, rfl, ?_⟩
+      simp only [hf, he]
+      rfl
+    · cases h
 
 /-- A row multiple `multiplier·basis[source]` through the reducer cache: a valid
 extension of the arena and the cache, and a canonical product of the same size
