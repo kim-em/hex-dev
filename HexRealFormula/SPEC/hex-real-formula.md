@@ -5,6 +5,8 @@ cylindrical algebraic decomposition, and cylindrical coverings consume the
 same syntax, variable conventions, and interpretation. This is a separate
 library, with namespace `Hex.RealFormula`, rather than an algorithm's private
 AST. Its theory companion is specified here too.
+Its main correspondence and correctness theorems are listed in
+[hex-real-formula-theory](../../HexRealFormulaTheory/SPEC/hex-real-formula-theory.md).
 
 ## Scope and dependencies
 
