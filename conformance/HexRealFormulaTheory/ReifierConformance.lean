@@ -207,9 +207,15 @@ run_meta do
       | throwError "a power of a sum was declined"
     unless ← stopsAtHeartbeats (discard <| Reify.reify q(($x ^ 2 + 1) ^ 6000 > 0) #[x] #[]) do
       throwError "normalizing a large power of a sum did not stop at maxHeartbeats"
-  let .error ⟨_, .exceeded _ 1 0 7⟩ ←
-      Reify.reify q(let p : Prop := True ∧ True; p ∧ p) #[] #[] { formulaNodes := 1 }
+  -- A local definition counts as its expansion: `p ∧ p` has 3 nodes and its expansion 7, so
+  -- the guard declines at a limit of 6. The reported count is the number of nodes visited when
+  -- the guard declines, so a limit of 1 reports 2.
+  let .error ⟨_, .exceeded _ 6 0 7⟩ ←
+      Reify.reify q(let p : Prop := True ∧ True; p ∧ p) #[] #[] { formulaNodes := 6 }
     | throwError "the formula-node guard did not count the expanded local definition"
+  let .error ⟨_, .exceeded _ 1 0 2⟩ ←
+      Reify.reify q(let p : Prop := True ∧ True; p ∧ p) #[] #[] { formulaNodes := 1 }
+    | throwError "the formula-node guard did not decline at the first node past its limit"
   let .error ⟨_, .exceeded _ 2 0 3⟩ ← Reify.reify q(True ∧ False) #[] #[] { formulaNodes := 2 }
     | throwError "the formula-node guard was ignored"
   let .error ⟨_, .exceeded _ 4 0 5⟩ ←

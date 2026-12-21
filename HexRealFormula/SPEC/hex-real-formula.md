@@ -214,7 +214,9 @@ counts the nodes it visits and declines by the same name as soon as that count
 passes the limit, before it visits more of the formula. Every node of the tree
 counts at least once in its expanded size, so this never declines a formula
 the check after the walk accepts; it bounds the walk while it runs, whose
-continuations nest once per node visited.
+continuations nest once per node visited. The `requested` count of the decline is the number
+of nodes counted when the guard fires: the expanded size when the check after the walk declines,
+and the nodes visited so far, more than the limit, when the walk declines.
 
 ## Relation to hex-rcf
 
