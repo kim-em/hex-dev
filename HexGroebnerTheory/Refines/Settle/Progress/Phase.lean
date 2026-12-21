@@ -70,9 +70,9 @@ private theorem commit_phase {limits : Limits} {cp : F4.Checkpoint} {Q : PairQue
     simp only []
     exact Refines.Round.holds_bind_ok fun _ _ _ => Refines.Round.holds_bind_ok fun _ _ _ => .inl rfl
 
-private theorem round_phase {limits : Limits} {cp : F4.Checkpoint} {s : Workspace}
-    (hphase : cp.phase = .pairs) :
-    Holds ((F4.round context limits cp).run s)
+private theorem round_phase {limits : Limits} {raw : Array RawPolynomial} {cp : F4.Checkpoint}
+    {s : Workspace} (hphase : cp.phase = .pairs) :
+    Holds ((F4.round context limits raw cp).run s)
       (fun cp _ => cp.phase = .pairs ∨ cp.phase = .interreduce ∨ cp.phase = .complete) (fun _ _ => True) := by
   unfold F4.round F4.select
   rw [holds_bind, Solve.holds_ite]
@@ -98,10 +98,19 @@ private theorem round_phase {limits : Limits} {cp : F4.Checkpoint} {s : Workspac
   refine Refines.Round.holds_bind_ok fun _ _ _ => ?_
   rw [holds_pure]
   simp only []
-  refine Refines.Round.holds_bind_ok fun _ _ _ => holds_mono commit_phase (fun _ _ h => ?_) (fun _ _ _ => trivial)
-  rcases h with h | h
-  · exact .inl h
-  · exact .inr (.inr h)
+  have hcommit : ∀ {Q pairs cache choices N} {s : Workspace},
+      Holds ((F4.commit context limits { cp with cache := .empty } Q pairs cache choices N).run s)
+        (fun cp _ => cp.phase = .pairs ∨ cp.phase = .interreduce ∨ cp.phase = .complete)
+        (fun _ _ => True) := fun {_ _ _ _ _ _} =>
+    holds_mono commit_phase (fun _ _ h => h.elim .inl (.inr ∘ .inr)) (fun _ _ _ => trivial)
+  refine Refines.Round.holds_bind_ok fun _ _ _ => ?_
+  rw [Solve.holds_ite]
+  split
+  · refine Refines.Round.holds_bind_ok fun b _ _ => ?_
+    cases b with
+    | true => exact .inr (.inl rfl)
+    | false => exact hcommit
+  · exact hcommit
 
 private theorem pairs_phase {limits : Limits} {raw : Array RawPolynomial} {cp : F4.Checkpoint}
     {s : Workspace} (hphase : cp.phase = .pairs) :

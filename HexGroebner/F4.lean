@@ -149,8 +149,20 @@ private def commit (context : Context) (limits : Limits) (checkpoint : Checkpoin
   return { checkpoint with basis, queue, phase := .pairs, cache, choices,
                            priority := pairs[0]!.priority }
 
-private def round (context : Context) (limits : Limits) (checkpoint : Checkpoint) :
-    Computation Checkpoint := do
+/-- The pair considerations of an installation (new elements times eligible and
+new ones) from which a round attempts the certified exit before installing. Such
+a round follows a whole class of pairs over a small basis, as on `triangular`
+over GF(2), whose new elements often complete the basis; installing them first
+would consider every pair of a basis many times the input's size. -/
+def exitPairs : Nat := 1 <<< 24
+
+/-- One round: select and eliminate a batch, then commit it. A round whose
+installation would consider at least `exitPairs` pairs first attempts the
+certified exit (`Exit.attempt`) on the enlarged basis, counting those pairs as
+pending; a successful attempt goes straight to interreduction, and a failed one
+leaves the attempt after installation to `pairs`. -/
+private def round (context : Context) (limits : Limits) (raw : Array RawPolynomial)
+    (checkpoint : Checkpoint) : Computation Checkpoint := do
   -- `commit` replaces the cache, so the round keeps none while `select` uses it.
   let rest := { checkpoint with cache := .empty }
   match ← select context limits checkpoint with
@@ -160,7 +172,12 @@ private def round (context : Context) (limits : Limits) (checkpoint : Checkpoint
     let cache := batch.matrix.cache
     let choices := batch.matrix.choices
     let new ← batch.matrix.eliminate context limits
-    commit context limits rest batch.queue batch.pairs cache choices new
+    let considered := new.size * (batch.queue.active.size + new.size)
+    if limits.certifiedExit && considered ≥ exitPairs then
+      if ← Exit.attempt context limits raw (rest.basis ++ new) cache (batch.queue.heap.size + considered) then
+        return { rest with basis := rest.basis ++ new, cache, choices := {}, phase := .interreduce }
+      else commit context limits rest batch.queue batch.pairs cache choices new
+    else commit context limits rest batch.queue batch.pairs cache choices new
 
 /-- One `.pairs` step: the certified exit (`Exit.attempt`), when the flag is
 set, pairs remain and the basis has grown since the last attempt, then a
@@ -172,8 +189,8 @@ def pairs (context : Context) (limits : Limits) (raw : Array RawPolynomial)
       checkpoint.exit != checkpoint.basis.size then
     if ← Exit.attempt context limits raw checkpoint.basis checkpoint.cache checkpoint.queue.heap.size then
       return { checkpoint with phase := .interreduce, choices := {} }
-    round context limits { checkpoint with exit := checkpoint.basis.size }
-  else round context limits checkpoint
+    round context limits raw { checkpoint with exit := checkpoint.basis.size }
+  else round context limits raw checkpoint
 
 private def interreduce (context : Context) (limits : Limits) (basis : Array BasisElement) (cache : ReducerCache) :
     Computation (Array BasisElement) := do

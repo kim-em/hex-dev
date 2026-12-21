@@ -84,9 +84,10 @@ theorem leads_extend {T T' : MonomialTable} {B : Array BasisElement} (hB : Refin
   exact Normalize.mono_extend context hA hx ((hB.canonical g hg).ids 0 (hB.nonzero g hg))
 
 /-- The round measure after a successful `F4.round` that stays in `.pairs`. -/
-private theorem round_next {limits : Limits} {s s' : Workspace} {cp cp' : F4.Checkpoint}
+private theorem round_next {limits : Limits} {raw : Array RawPolynomial} {s s' : Workspace}
+    {cp cp' : F4.Checkpoint}
     (h : Refines.Round.Inv context F s cp)
-    (hrun : (F4.round context limits cp).run s = (.ok cp', s')) (hphase : cp'.phase = .pairs) :
+    (hrun : (F4.round context limits raw cp).run s = (.ok cp', s')) (hphase : cp'.phase = .pairs) :
     Round.Next (state context (s', cp')) (state context (s, cp)) := by
   refine Holds.ok (E := fun _ _ => True) (Q := fun cp' s' => cp'.phase = .pairs →
     Round.Next (state context (s', cp')) (state context (s, cp))) ?_ hrun hphase
@@ -149,16 +150,31 @@ private theorem round_next {limits : Limits} {s s' : Workspace} {cp cp' : F4.Che
   simp only []
   refine Refines.Round.holds_bind_ok fun N s₈ hel => ?_
   obtain ⟨hf₈, hE⟩ := eliminate_spec hM.valid hel
+  -- The exit attempt before a large installation leaves `.pairs` or frames the commit.
+  suffices key : ∀ s₈', Frame s₈ s₈' → Holds ((F4.commit context limits { cp with cache := .empty }
+      { Q' with density := some M.density } pairs M.cache M.choices N).run s₈')
+      (fun cp' s' => cp'.phase = .pairs → Round.Next (state context (s', cp')) (state context (s, cp)))
+      (fun _ _ => True) by
+    rw [Solve.holds_ite]
+    split
+    · rw [holds_bind]
+      refine holds_mono Refines.Exit.attempt_spec (fun b s₉ hb => ?_) (fun _ _ _ => trivial)
+      cases b with
+      | true => intro hp; cases hp
+      | false => exact key s₉ hb.1
+    · exact key s₈ (Frame.refl _)
+  intro s₈' hf'
+  replace hf₈ := And.intro (hf'.1.trans hf₈.1) (hf'.2.trans hf₈.2)
   rw [Refines.Round.commit_cache]
   generalize hc : (F4.commit context limits cp { Q' with density := some M.density } pairs M.cache M.choices
-    N).run s₈ = r
+    N).run s₈' = r
   rcases r with ⟨_ | cp'', s₉⟩
   · trivial
   have hx7 : Extends s.table s₇.table := hx₅.trans (hf₆.1 ▸ hM.extend)
   have hA7 := hM.table.arity
   have hB7 := hB.extend hA hx7
   have hBN7 := hB7.append (hE.basis hA7) (Refines.Round.fresh hM hE hB7)
-  have hBatch : Refines.Round.Batch context F s₈ cp { Q' with density := some M.density } pairs M.cache N := by
+  have hBatch : Refines.Round.Batch context F s₈' cp { Q' with density := some M.density } pairs M.cache N := by
     refine Refines.Round.Batch.frame ?_ hf₈.1 hf₈.2
     refine ⟨hM.table, hM.support, hM.cache, hBN7, ?_, fun g hg => ?_,
       fun k hk => ?_, fun p hp => ?_, fun Q'' hh ha hf hr => ?_,

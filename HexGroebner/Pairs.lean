@@ -625,11 +625,14 @@ def chain (context : Context) (limits : Limits) (queue : PairQueue)
 takes the whole class. Each selected pair can add a basis element, and every
 new element is installed against the basis and the other new ones, so a class
 of `c` pairs over a basis of `b` elements can cost `c * (b + c / 2)` pair
-considerations at once; splitting it lets the first batch's elements retire
-others and keep the basis small. Classes of every corpus input stay below
-eight pairs per element except those formed by all pairs of the input at once,
-as on `triangular`, where they reach half the basis size. -/
-def classFactor : Nat := 16
+considerations at once. Classes of every corpus input stay below eight pairs
+per element except those formed by all pairs of the input at once, as on
+`triangular`, where they reach half the basis size. Splitting such a class
+does not keep the basis small there: each later class of lower degree adds one
+step of a chain, a round per step. The whole class completes the basis instead,
+and the certified exit attempted before installing it (`F4.exitPairs`) skips
+the installation. -/
+def classFactor : Nat := 128
 
 /-- Select one fair priority batch of at most `batchSize` pairs. When `previous`
 is the batch's priority and `limits.batchProbe` is nonzero, the batch goes on
