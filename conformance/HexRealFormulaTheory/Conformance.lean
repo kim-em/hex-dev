@@ -17,7 +17,10 @@ Mode: always (`core` profile).
 Covered operations:
 - `Scoped.toPrenex` on conjunction, negation, implication, biconditional and
   quantifiers, including binders under a free parameter;
-- `Prenex.toProp` and `QF.toProp` at concrete valuations.
+- `Prenex.toProp` and `QF.toProp` at concrete valuations;
+- the companion theorems `QF.evalRat_correct`, `QF.evalRat_closed`, `QF.nnf_correct`,
+  `QF.rename_correct`, `Prenex.rename_correct`, `QF.lift_correct`, `QF.drop_correct`,
+  `QF.kernel_correct` and `Prenex.swap_correct`, each at a concrete formula.
 
 Covered properties:
 - negated quantifiers dualize (`¬∃` becomes `∀¬`), and double negation is the identity;
@@ -27,12 +30,19 @@ Covered properties:
   negation complementing only the right operand;
 - `Scoped.toPrenex_correct` holds at an arbitrary free valuation;
 - a quantifier prefix over one matrix unfolds by `whnf` with its matrix unchanged;
-- binder order is semantic: `∀x ∃y, x = y` holds and `∃x ∀y, x = y` does not.
+- binder order is semantic: `∀x ∃y, x = y` holds and `∃x ∀y, x = y` does not;
+- rational evaluation transfers to the real semantics, in both truth values, also at
+  arity zero;
+- renaming reads the target coordinate, lifting ignores the appended one, and dropping an
+  absent coordinate keeps the meaning;
+- the list form and the `nnf` form mean the same as the formula;
+- adjacent same-kind binders exchange, and an alternation is refused.
 
 Covered edge cases: a free parameter lifted past an appended binder, a negated
 quantifier, implication with a quantified consequent, a negated biconditional of
 oppositely quantified operands, left and right chains of quantified conjuncts, and a
-nested binder after a quantified conjunct.
+nested binder after a quantified conjunct, a zero-arity formula, a rational point on
+each side of `x² = 2`, and a valuation with its coordinates exchanged.
 -/
 
 namespace Hex.RealFormula.MathlibConformance
@@ -141,5 +151,73 @@ run_elab do
     unless ← withReducible (isDefEq (← inferType φ) (mkApp (mkConst ``QF) m.getAppArgs[0]!)) do
       throwError "matrix type is not reducibly at its arity: {← inferType φ}"
     if unchanged && !φ.isAppOf ``QF.nnfWith then throwError "matrix not unchanged: {φ}"
+
+
+/-! Companion theorems at rational points. Each truth value is computed by hand, and the
+kernel confirms the rational evaluation that `evalRat_correct` transfers to `ℝ`. -/
+
+/-- `x₀² - 2 < 0`. -/
+private def sq : QF 1 := .atom ⟨MvPoly.X 0 * MvPoly.X 0 - MvPoly.C 2, .lt⟩
+
+-- `evalRat_correct`: `(7/5)² = 49/25 < 2` and `0² < 2` hold; `(3/2)² = 9/4 > 2` does not.
+example : sq.toProp (fun _ => ((7 / 5 : ℚ) : ℝ)) :=
+  (QF.evalRat_correct sq fun _ => 7 / 5).mp (by decide +kernel)
+example : sq.toProp (fun _ => ((0 : ℚ) : ℝ)) :=
+  (QF.evalRat_correct sq fun _ => 0).mp (by decide +kernel)
+example : ¬sq.toProp (fun _ => ((3 / 2 : ℚ) : ℝ)) := fun h =>
+  absurd ((QF.evalRat_correct sq fun _ => 3 / 2).mpr h) (by decide +kernel)
+
+-- `evalRat_closed`: at arity zero, `True ↔ 1 > 0` holds and `True ↔ False` does not.
+example (ρ : Fin 0 → ℝ) : (QF.iff .tt (.atom ⟨MvPoly.C 1, .gt⟩) : QF 0).toProp ρ :=
+  (QF.evalRat_closed _ ρ).mp (by decide +kernel)
+example (ρ : Fin 0 → ℝ) : ¬(QF.iff .tt .ff : QF 0).toProp ρ := fun h =>
+  absurd ((QF.evalRat_closed _ ρ).mpr h) (by decide +kernel)
+
+-- `nnf_correct`: `nnf` complements the negated `lt` atom to `ge`, and `x₀² - 2 ≥ 0`
+-- holds at `3/2`.
+example : (QF.not sq).nnf = .atom ⟨MvPoly.X 0 * MvPoly.X 0 - MvPoly.C 2, .ge⟩ := by
+  decide +kernel
+example : (QF.not sq).nnf.toProp (fun _ => ((3 / 2 : ℚ) : ℝ)) :=
+  (QF.nnf_correct _ _).mpr ((QF.evalRat_correct _ fun _ => 3 / 2).mp (by decide +kernel))
+
+-- `rename_correct`: after `x₀ ↦ x₁`, the atom reads coordinate 1 of the target valuation:
+-- true at `(3, 7/5)`, false at `(7/5, 3)`.
+example : (sq.rename fun _ => (1 : Fin 2)).toProp (fun i => ((![3, 7 / 5] i : ℚ) : ℝ)) :=
+  (QF.rename_correct _ sq _).mpr ((QF.evalRat_correct sq fun _ => 7 / 5).mp (by decide +kernel))
+example : ¬(sq.rename fun _ => (1 : Fin 2)).toProp (fun i => ((![7 / 5, 3] i : ℚ) : ℝ)) :=
+  fun h => absurd ((QF.evalRat_correct sq fun _ => 3).mpr ((QF.rename_correct _ sq _).mp h))
+    (by decide +kernel)
+
+-- `Prenex.rename_correct`: `∃ y, x₀ = y` renamed to read `x₁` holds at every valuation,
+-- witnessed by that coordinate.
+example (ρ : Fin 2 → ℝ) :
+    ((Prenex.quant .existsReal (.matrix equal) : Prenex 1).rename fun _ => 1).toProp ρ :=
+  (Prenex.rename_correct _ _ ρ).mpr ⟨ρ 1, (equal_correct _).mpr rfl⟩
+
+-- `lift_correct`: the appended coordinate is ignored, whatever its value.
+example (x : ℝ) : sq.lift.toProp (append (fun _ => ((7 / 5 : ℚ) : ℝ)) x) :=
+  (QF.lift_correct sq _ x).mpr ((QF.evalRat_correct sq fun _ => 7 / 5).mp (by decide +kernel))
+
+-- `drop_correct`: `x₁² - 2 < 0` has degree zero in `x₀`; dropping `x₀` gives `sq`.
+private def sq1 : QF 2 := .atom ⟨MvPoly.X 1 * MvPoly.X 1 - MvPoly.C 2, .lt⟩
+private theorem sq1_degree : sq1.degree 0 = 0 := by decide +kernel
+example : sq1.drop 0 sq1_degree = sq := by decide +kernel
+example : sq1.toProp (fun i => ((![3, 7 / 5] i : ℚ) : ℝ)) :=
+  (QF.drop_correct 0 sq1 sq1_degree _).mp
+    ((QF.evalRat_correct (sq1.drop 0 sq1_degree) fun _ => 7 / 5).mp (by decide +kernel))
+
+-- `kernel_correct`: the list form of `sq` holds where `sq` does.
+example : sq.toKernel.toProp (fun _ => ((7 / 5 : ℚ) : ℝ)) :=
+  (QF.kernel_correct sq _).mpr ((QF.evalRat_correct sq fun _ => 7 / 5).mp (by decide +kernel))
+
+-- `swap_correct`: adjacent universal binders exchange; the alternation `∀ ∃` is refused.
+example : ((Prenex.quant .forallReal (.quant .existsReal (.matrix equal)) : Prenex 0).swap?
+    0).isNone := by decide +kernel
+example (ρ : Fin 0 → ℝ) :
+    ∃ q, (Prenex.quant .forallReal (.quant .forallReal (.matrix equal)) : Prenex 0).swap? 0 =
+      some q ∧ (q.toProp ρ ↔ (Prenex.quant .forallReal (.quant .forallReal (.matrix equal))).toProp ρ) := by
+  obtain ⟨q, hq⟩ : ∃ q, (Prenex.quant .forallReal (.quant .forallReal (.matrix equal)) :
+      Prenex 0).swap? 0 = some q := Option.isSome_iff_exists.mp (by decide +kernel)
+  exact ⟨q, hq, Prenex.swap_correct 0 _ q ρ hq⟩
 
 end Hex.RealFormula.MathlibConformance

@@ -6,9 +6,30 @@ Authors: Kim Morrison
 
 import HexRealFormulaTheory.Reify
 
-/-! Propositions whose terms share subterms. As trees, the inputs below have
-more than `2^40` nodes. The ring reifier and the proposition walk both walk them
-as trees, polling `Core.checkSystem`, so each must stop at `maxHeartbeats`. -/
+/-!
+Reifier walks over propositions whose terms share subterms. As trees, the inputs below
+have more than `2^40` nodes.
+
+Oracle: none. The expected outcome of each case follows from the cost model in the
+reification contract of `HexRealFormula/SPEC/hex-real-formula.md`: the ring reifier, the
+proposition walk and the closed-scalar walk visit trees and poll `Core.checkSystem`, while
+the polynomial view is cached by source pointer.
+Mode: always (`core` profile).
+
+Covered operations: `Reify.reify` and `Reify.arithmetic` on shared terms.
+
+Covered properties:
+- a shared product, a `let`-shared conjunction and a shared closed-scalar divisor stop at
+  `maxHeartbeats`, not with a result or a structured decline;
+- the cached polynomial view of a shared sum visits each distinct subterm once, and its
+  denominator is the least common multiple `2`, not a power of `2`;
+- the coordinate check of a shared divisor visits each distinct subterm once, and declines
+  its undeclared parameter by name.
+
+Covered edge cases: depth-50 squaring, a depth-40 `let` chain of conjunctions, a depth-40
+doubling of `x / 2`, a depth-60 tower of zeroth powers, and a depth-60 product of an
+undeclared parameter.
+-/
 
 open Lean Meta Hex.RealFormula
 

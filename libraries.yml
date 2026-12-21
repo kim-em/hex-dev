@@ -105,7 +105,7 @@ libraries:
     deps: [HexRealFormula, HexMvPolyTheory, HexReflectTheory]
     mathlib: true
     proof_probes: [bench/HexRealFormulaTheory/ProofProbe]
-    done_through: 2
+    done_through: 3
     status: active
   HexVirtualSubst:
     deps: [HexRealFormula, HexMvPoly]
