@@ -104,6 +104,11 @@ jobs:
           if tier:
               version = baseline.get("_pending_release", {}).get("version", "the pending version")
               only = " ".join(tier_selection(entries, tier, completed, version))
+              if not only:
+                  # The tier is already fully published: route no tokens at all,
+                  # rather than letting an empty selection fall back to every repo.
+                  print(f"Tier {tier} has nothing left to publish; no tokens routed.")
+                  sys.exit(0)
           _, targets = release_selection(entries, completed, [only] if only else [])
           routed, blocked = route_tokens(targets, tokens)
           for repo, token in routed.items():

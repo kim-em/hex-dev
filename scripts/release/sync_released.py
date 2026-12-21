@@ -231,7 +231,7 @@ def release_tiers(entries: list[dict]) -> dict[str, str]:
 
 def tier_selection(entries: list[dict], tier: str, completed: set[str],
                    version: str) -> list[str]:
-    """Repositories `--tier` publishes, after checking the earlier tiers are out.
+    """Unpublished repositories `--tier` publishes, after checking the earlier tiers are out.
 
     Tiers of one release are published in order, each at the same version, so a
     mathlib-tier repository is never published at a version whose algorithmic
@@ -247,7 +247,7 @@ def tier_selection(entries: list[dict], tier: str, completed: set[str],
         raise ValueError(
             f"--tier {tier} needs the {' and '.join(earlier)} tier published at "
             f"{version} first; unpublished: {', '.join(missing)}")
-    return [name for name, value in tiers.items() if value == tier]
+    return [name for name, value in tiers.items() if value == tier and name not in completed]
 
 
 def publication_fingerprint(entry: dict, entries: list[dict], version: str,
@@ -2049,8 +2049,11 @@ def main() -> int:
     synced: dict[str, str] = dict(baseline)
     try:
         if args.tier:
-            args.only = [" ".join(tier_selection(manifest["repos"], args.tier,
-                                                 completed, version))]
+            tier_repos = tier_selection(manifest["repos"], args.tier, completed, version)
+            if not tier_repos:
+                print(f"release {version}: {args.tier} tier is already fully published")
+                return 0
+            args.only = [" ".join(tier_repos)]
             print(f"release {version}: {args.tier} tier")
         selected, targets = release_selection(manifest["repos"], completed, args.only)
         mathlib_packages = []

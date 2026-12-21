@@ -13,7 +13,7 @@ import re
 import shutil
 import tomllib
 from pathlib import Path
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from unittest.mock import patch
 
 import yaml
@@ -1844,6 +1844,22 @@ class StagedReleaseTests(unittest.TestCase):
                          ("v0.2.0", first))
         self.assertEqual(self.git("--git-dir", str(self.remotes["leanprover/hex-second"]),
                                   "tag", "--list"), "")
+
+    def test_fully_published_tier_selects_nothing(self) -> None:
+        self.tiered()
+        remote = str(self.remotes["leanprover/hex-first"])
+        self.git("--git-dir", remote, "tag", "v0.2.0",
+                 self.git("--git-dir", remote, "rev-parse", "main"))
+        state = json.loads(self.baseline.read_text())
+        state["_pending_release"] = {"version": "v0.2.0", "source": self.sha,
+                                     "repos": ["hex-first"]}
+        self.baseline.write_text(json.dumps(state))
+        old = self.baseline.read_bytes()
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(self.publish("--dry-run", "--tier", "algorithmic"), 0)
+        self.assertIn("algorithmic tier is already fully published", out.getvalue())
+        self.assertEqual(self.baseline.read_bytes(), old)
 
     def test_multi_selection_and_default_release_still_work(self) -> None:
         self.assertEqual(self.publish("--only", "hex-first,hex-second"), 0)
