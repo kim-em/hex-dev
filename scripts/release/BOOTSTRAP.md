@@ -168,7 +168,9 @@ For a release that needs a Mathlib update between phases:
    that can already build. Use spaces or commas, and include each selected
    library's unpublished dependencies. Run with `dry_run=true`, then
    `dry_run=false` after checking the preview and consumers. This leaves the
-   shared version pending.
+   shared version pending. Alternatively set `tier` to `algorithmic`, and
+   later to `mathlib` and `tauceti`, to publish whole release tiers in order
+   (PLAN/Releases.md §"Release tiers").
 2. Get Mathlib's Hex pins updated, then update the Mathlib requirement and
    compatibility proofs in hex-dev. Keep already-published sources, toolchains
    and build settings unchanged; use a release branch if necessary.

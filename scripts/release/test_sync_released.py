@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import io
 import os
 import json
 import subprocess
@@ -12,6 +13,7 @@ import re
 import shutil
 import tomllib
 from pathlib import Path
+from contextlib import redirect_stderr
 from unittest.mock import patch
 
 import yaml
@@ -1764,6 +1766,84 @@ class StagedReleaseTests(unittest.TestCase):
         aggregate = {"repo": "leanprover/hex", "pins_only": True}
         with self.assertRaisesRegex(ValueError, "earlier publication"):
             sync_released.release_selection(self.entries + [aggregate], set(), ["hex"])
+
+    def tiered(self) -> None:
+        self.enterContext(patch.object(sync_released, "_library_tiers", return_value={
+            "HexFirst": "algorithmic", "HexSecond": "mathlib"}))
+
+    def test_tiers_follow_libraries_pins_and_the_aggregate(self) -> None:
+        self.tiered()
+        kit = {"repo": "leanprover/hex-kit", "lib": "Hex", "pins": ["hex-second"]}
+        aggregate = {"repo": "leanprover/hex", "pins_only": True}
+        entries = self.entries + [kit, aggregate]
+        self.assertEqual(sync_released.release_tiers(entries), {
+            "hex-first": "algorithmic", "hex-second": "mathlib",
+            "hex-kit": "mathlib", "hex": "tauceti"})
+        self.assertEqual(sync_released.tier_selection(entries, "algorithmic", set(), "v0.2.0"),
+                         ["hex-first"])
+        with self.assertRaisesRegex(ValueError, "--tier mathlib needs the algorithmic tier "
+                                                "published at v0.2.0 first; unpublished: hex-first"):
+            sync_released.tier_selection(entries, "mathlib", set(), "v0.2.0")
+        self.assertEqual(
+            sync_released.tier_selection(entries, "mathlib", {"hex-first"}, "v0.2.0"),
+            ["hex-second", "hex-kit"])
+        with self.assertRaisesRegex(ValueError, "algorithmic and mathlib tier published at "
+                                                "v0.2.0 first; unpublished: hex-kit, hex-second"):
+            sync_released.tier_selection(entries, "tauceti", {"hex-first"}, "v0.2.0")
+        self.assertEqual(sync_released.tier_selection(
+            entries, "tauceti", {"hex-first", "hex-second", "hex-kit"}, "v0.2.0"), ["hex"])
+        with patch.object(sync_released, "_library_tiers", return_value={
+                "HexFirst": "mathlib", "HexSecond": "algorithmic"}):
+            with self.assertRaisesRegex(ValueError, "algorithmic-tier hex-second pins "
+                                                    "later-tier hex-first"):
+                sync_released.release_tiers(self.entries)
+
+    def test_tier_refuses_a_version_without_its_earlier_tiers(self) -> None:
+        self.tiered()
+        old = self.baseline.read_bytes()
+        errors = io.StringIO()
+        with redirect_stderr(errors):
+            self.assertEqual(self.publish("--dry-run", "--tier", "mathlib"), 1)
+        self.assertIn("--tier mathlib needs the algorithmic tier published at v0.2.0 first",
+                      errors.getvalue())
+        self.assertEqual(self.baseline.read_bytes(), old)
+
+    def test_tier_and_only_are_exclusive(self) -> None:
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            self.publish("--dry-run", "--tier", "algorithmic", "--only", "hex-first")
+
+    def test_algorithmic_tier_stages_only_its_repositories(self) -> None:
+        self.tiered()
+        stage = self.root / "stage"
+        self.assertEqual(self.publish("--dry-run", "--tier", "algorithmic",
+                                      "--stage", str(stage)), 0)
+        plan = json.loads((stage / "release-stage.json").read_text())
+        self.assertEqual(plan["selected"], ["hex-first"])
+        self.assertEqual(plan["version"], "v0.2.0")
+        self.assertFalse((stage / "hex-second").exists())
+
+    def test_mathlib_tier_pins_the_algorithmic_tier_at_the_same_version(self) -> None:
+        self.tiered()
+        remote = str(self.remotes["leanprover/hex-first"])
+        first = self.git("--git-dir", remote, "rev-parse", "main")
+        self.git("--git-dir", remote, "tag", "v0.2.0", first)
+        state = json.loads(self.baseline.read_text())
+        state["_pending_release"] = {"version": "v0.2.0", "source": self.sha,
+                                     "repos": ["hex-first"]}
+        self.baseline.write_text(json.dumps(state))
+        stage = self.root / "stage"
+        self.assertEqual(self.publish("--dry-run", "--tier", "mathlib",
+                                      "--stage", str(stage)), 0)
+        plan = json.loads((stage / "release-stage.json").read_text())
+        self.assertEqual(plan["selected"], ["hex-second"])
+        self.assertEqual(set(plan["fingerprints"]), {"hex-second"})
+        lakefile = (stage / "hex-second/lakefile.toml").read_text()
+        self.assertIn('rev = "v0.2.0"', lakefile)
+        lock = json.loads((stage / "hex-second/lake-manifest.json").read_text())
+        self.assertEqual((lock["packages"][0]["inputRev"], lock["packages"][0]["rev"]),
+                         ("v0.2.0", first))
+        self.assertEqual(self.git("--git-dir", str(self.remotes["leanprover/hex-second"]),
+                                  "tag", "--list"), "")
 
     def test_multi_selection_and_default_release_still_work(self) -> None:
         self.assertEqual(self.publish("--only", "hex-first,hex-second"), 0)

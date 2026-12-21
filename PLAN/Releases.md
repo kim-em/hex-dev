@@ -291,6 +291,15 @@ at the pending version. Each deliberate partial run succeeds and retains that
 pending version. An empty selection publishes all remaining repositories;
 the shared minor version advances only when the release is complete.
 
+`--tier algorithmic|mathlib|tauceti` (the workflow's `tier` input) selects one
+release tier (§"Release tiers") instead of naming repositories. A repository
+that ships no `libraries.yml` library takes the highest tier among its pins, and
+the aggregate belongs to the last tier. The tiers of one version are published in
+order: the driver refuses `--tier mathlib` until every algorithmic repository is
+published at the pending version, and `--tier tauceti` until every mathlib one
+is too, so a later-tier repository at `vX.Y.Z` always pins the earlier tiers'
+`vX.Y.Z` tags. `check_released_manifest.py` rejects a pin on a later tier.
+
 After a Mathlib pin update, resume with `advance_source=true` (`--advance-source`
 on the CLI). Before any new push, the driver checks source fingerprints for
 every completed repository and verifies its recorded `main` and release tag.

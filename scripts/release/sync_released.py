@@ -65,7 +65,7 @@ import aggregate_readme  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from check_trust_surface import code_without_comments_and_strings  # noqa: E402
-from libgraph import PROOF_IMPORT_ROOTS  # noqa: E402
+from libgraph import PROOF_IMPORT_ROOTS, TIERS, TIER_ALGORITHMIC  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = REPO_ROOT / "scripts" / "release" / "released.yml"
@@ -196,6 +196,58 @@ def release_selection(entries: list[dict], completed: set[str],
         earlier.add(name)
     return selected, [e for e in entries
                       if e["repo"].split("/")[-1] in selected - completed]
+
+
+def _library_tiers() -> dict[str, str]:
+    from libgraph import library_tiers, load_libraries
+    return library_tiers(load_libraries())
+
+
+def release_tiers(entries: list[dict]) -> dict[str, str]:
+    """Release tier of every repository (PLAN/Releases.md §"Release tiers").
+
+    A library repository takes its library's tier. A repository that ships no
+    `libraries.yml` library (`hex-test-kit`) takes the highest tier among its
+    pins, and the `pins_only` aggregate, which requires everything, the last.
+    """
+    tiers = _library_tiers()
+    result: dict[str, str] = {}
+    for entry in entries:
+        name = entry["repo"].split("/")[-1]
+        pins = [pin for pin in entry.get("pins") or [] if pin in result]
+        if entry.get("pins_only"):
+            tier = TIERS[-1]
+        elif entry.get("lib") in tiers:
+            tier = tiers[entry["lib"]]
+        else:
+            tier = max((result[pin] for pin in pins), key=TIERS.index,
+                       default=TIER_ALGORITHMIC)
+        later = [pin for pin in pins if TIERS.index(result[pin]) > TIERS.index(tier)]
+        if later:
+            raise ValueError(f"{tier}-tier {name} pins later-tier {', '.join(later)}")
+        result[name] = tier
+    return result
+
+
+def tier_selection(entries: list[dict], tier: str, completed: set[str],
+                   version: str) -> list[str]:
+    """Repositories `--tier` publishes, after checking the earlier tiers are out.
+
+    Tiers of one release are published in order, each at the same version, so a
+    mathlib-tier repository is never published at a version whose algorithmic
+    repositories are missing, nor a tauceti-tier one before the mathlib tier.
+    """
+    if tier not in TIERS:
+        raise ValueError(f"unknown tier {tier!r}; expected one of {', '.join(TIERS)}")
+    tiers = release_tiers(entries)
+    earlier = TIERS[:TIERS.index(tier)]
+    missing = sorted(name for name, value in tiers.items()
+                     if value in earlier and name not in completed)
+    if missing:
+        raise ValueError(
+            f"--tier {tier} needs the {' and '.join(earlier)} tier published at "
+            f"{version} first; unpublished: {', '.join(missing)}")
+    return [name for name, value in tiers.items() if value == tier]
 
 
 def publication_fingerprint(entry: dict, entries: list[dict], version: str,
@@ -1928,8 +1980,13 @@ def main() -> int:
                          "on (a subset of) the released repos; repeatable, "
                          "tried in order per repo. "
                          "Defaults to $RELEASED_SYNC_PAT, $RELEASED_SYNC_PAT_2, ...")
-    ap.add_argument("--only", action="append", default=[],
-                    help="publish these repository short names; repeatable, comma/space separated")
+    selection = ap.add_mutually_exclusive_group()
+    selection.add_argument("--only", action="append", default=[],
+                           help="publish these repository short names; repeatable, "
+                                "comma/space separated")
+    selection.add_argument("--tier", choices=TIERS,
+                           help="publish this release tier's repositories, once the "
+                                "earlier tiers are published at the pending version")
     ap.add_argument("--advance-source", action="store_true",
                     help="resume at a new source commit after checking already-published exports")
     ap.add_argument("--plan", type=Path,
@@ -1991,6 +2048,10 @@ def main() -> int:
         return 1
     synced: dict[str, str] = dict(baseline)
     try:
+        if args.tier:
+            args.only = [" ".join(tier_selection(manifest["repos"], args.tier,
+                                                 completed, version))]
+            print(f"release {version}: {args.tier} tier")
         selected, targets = release_selection(manifest["repos"], completed, args.only)
         mathlib_packages = []
         if any("mathlib" in closure_external_packages(entry, manifest["repos"])
