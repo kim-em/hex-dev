@@ -22,7 +22,18 @@ abbrev Poly (n : Nat) := MvPoly n Int Mono.lex
 
 /-- Comparison with zero. -/
 inductive Cmp where
-  | eq | ne | lt | le | gt | ge
+  /-- `p = 0`. -/
+  | eq
+  /-- `p ≠ 0`. -/
+  | ne
+  /-- `p < 0`. -/
+  | lt
+  /-- `p ≤ 0`. -/
+  | le
+  /-- `p > 0`. -/
+  | gt
+  /-- `p ≥ 0`. -/
+  | ge
   deriving DecidableEq, BEq, ReflBEq, LawfulBEq, Repr
 
 /-- Logical complement, including the boundary point. -/
@@ -46,11 +57,19 @@ structure Atom (n : Nat) where
 
 /-- Quantifier-free Boolean syntax. Negation is permitted at every node. -/
 inductive QF (n : Nat) where
+  /-- A comparison atom. -/
   | atom (a : Atom n)
-  | tt | ff
+  /-- Truth. -/
+  | tt
+  /-- Falsity. -/
+  | ff
+  /-- Negation. -/
   | not (p : QF n)
+  /-- Conjunction. -/
   | and (p q : QF n)
+  /-- Disjunction. -/
   | or (p q : QF n)
+  /-- Biconditional. -/
   | iff (p q : QF n)
   deriving DecidableEq, BEq
 
@@ -103,6 +122,10 @@ theorem polys_go_append (p : QF n) (tail : List (Poly n)) :
 
 /-- An atom contributes its one polynomial. -/
 @[simp] theorem polys_atom (a : Atom n) : (QF.atom a).polys = [a.p] := rfl
+/-- Truth has no polynomials. -/
+@[simp] theorem polys_tt : (QF.tt : QF n).polys = [] := rfl
+/-- Falsity has no polynomials. -/
+@[simp] theorem polys_ff : (QF.ff : QF n).polys = [] := rfl
 /-- Negation leaves the polynomials unchanged. -/
 @[simp] theorem polys_not (p : QF n) : p.not.polys = p.polys := rfl
 /-- A conjunction lists the left operand's polynomials, then the right's. -/
@@ -396,7 +419,8 @@ lexicographic order the first exponent never decreases along the terms. -/
 def degreeAt (i : Fin n) (p : Poly n) : Nat :=
   if i.1 = 0 then (p.maxTerm?.map fun t => t.1[i]).getD 0 else p.degreeOf i
 
-/-- Reading the greatest term gives the same degree as `degreeOf`. -/
+/-- `degreeAt` equals `degreeOf`: at coordinate `0` it reads the greatest term, and
+elsewhere it is `degreeOf` itself. -/
 theorem degreeAt_eq (i : Fin n) (p : Poly n) : p.degreeAt i = p.degreeOf i := by
   unfold degreeAt
   split
@@ -546,6 +570,104 @@ theorem absent_iff (i : Fin n) (p : QF n) : p.absent i = true ↔ p.degree i = 0
   | and p q ihp ihq | or p q ihp ihq | iff p q ihp ihq =>
     simp only [absent, degree, Bool.and_eq_true, ihp, ihq, Nat.max_eq_zero_iff]
 
+/-- Marking one monomial over `coords` keeps the mask size and sets exactly the
+listed coordinates at which the monomial is nonzero. -/
+private theorem mark_spec (m : Mono n) :
+    ∀ (coords : List (Fin n)) (mask : Array Bool), mask.size = n →
+      (coords.foldl (fun mask (i : Fin n) =>
+          if m[i] != 0 then mask.set! i.val true else mask) mask).size = n ∧
+      ∀ j : Fin n, (coords.foldl (fun mask (i : Fin n) =>
+          if m[i] != 0 then mask.set! i.val true else mask) mask)[j.val]? =
+        mask[j.val]?.map (· || decide (j ∈ coords ∧ m[j] ≠ 0))
+  | [], mask, hs => by simp [hs]
+  | i :: is, mask, hs => by
+    have hs' : (if m[i] != 0 then mask.set! i.val true else mask).size = n := by
+      split <;> simp [hs]
+    obtain ⟨h1, h2⟩ := mark_spec m is _ hs'
+    refine ⟨by simpa only [List.foldl_cons] using h1, fun j => ?_⟩
+    rw [List.foldl_cons, h2 j]
+    have hj : j.val < mask.size := hs ▸ j.isLt
+    have hstep : (if m[i] != 0 then mask.set! i.val true else mask)[j.val]? =
+        mask[j.val]?.map (· || decide (j = i ∧ m[i] ≠ 0)) := by
+      by_cases hm : m[i.val] = 0
+      · simp [hm]
+      · by_cases hji : j = i
+        · subst hji
+          simp [hm, Array.set!, hj]
+        · have hv : i.val ≠ j.val := fun h => hji (Fin.ext h).symm
+          simp [hm, Array.set!, Array.getElem?_setIfInBounds_ne hv, hji]
+    rw [hstep, Option.map_map]
+    congr 1
+    funext b
+    by_cases hji : j = i
+    · subst hji; cases b <;> simp
+    · cases b <;> simp [hji]
+
+/-- Marking every term of a term list: the mask size is kept, and a coordinate is
+set exactly when it was set or some term is nonzero there. -/
+private theorem markTerms_spec (coords : List (Fin n)) (hc : ∀ j, j ∈ coords) :
+    ∀ (ts : List (Mono n × Int)) (mask : Array Bool), mask.size = n →
+      (ts.foldl (fun mask t => coords.foldl (fun mask (i : Fin n) =>
+          if t.1[i] != 0 then mask.set! i.val true else mask) mask) mask).size = n ∧
+      ∀ j : Fin n, (ts.foldl (fun mask t => coords.foldl (fun mask (i : Fin n) =>
+          if t.1[i] != 0 then mask.set! i.val true else mask) mask) mask)[j.val]? =
+        mask[j.val]?.map (· || decide (∃ t ∈ ts, t.1[j] ≠ 0))
+  | [], mask, hs => by simp [hs]
+  | t :: ts, mask, hs => by
+    obtain ⟨h1, h2⟩ := mark_spec t.1 coords mask hs
+    obtain ⟨h3, h4⟩ := markTerms_spec coords hc ts _ h1
+    refine ⟨by simpa only [List.foldl_cons] using h3, fun j => ?_⟩
+    rw [List.foldl_cons, h4 j, h2 j, Option.map_map]
+    congr 1
+    funext b
+    have := hc j
+    by_cases ht : t.1[j.val] = 0 <;> cases b <;> simp [ht, this]
+
+/-- A coordinate is in the support exactly when its degree is nonzero. -/
+theorem mem_support (i : Fin n) (p : QF n) : i ∈ p.support ↔ p.degree i ≠ 0 := by
+  have hc : ∀ j, j ∈ List.finRange n := List.mem_finRange
+  have hpolys : ∀ (l : List (Poly n)) (mask : Array Bool), mask.size = n →
+      (l.foldl (fun mask a => a.foldTerms (fun mask m _ =>
+          (List.finRange n).foldl (fun mask (i : Fin n) =>
+            if m[i] != 0 then mask.set! i.val true else mask) mask) mask) mask).size = n ∧
+      ∀ j : Fin n, (l.foldl (fun mask a => a.foldTerms (fun mask m _ =>
+          (List.finRange n).foldl (fun mask (i : Fin n) =>
+            if m[i] != 0 then mask.set! i.val true else mask) mask) mask) mask)[j.val]? =
+        mask[j.val]?.map (· || decide (∃ a ∈ l, ∃ t ∈ a.termsList, t.1[j] ≠ 0)) := by
+    intro l
+    induction l with
+    | nil => intro mask hs; simp [hs]
+    | cons a l ih =>
+      intro mask hs
+      simp only [List.foldl_cons, MvPoly.foldTerms_eq_foldl_termsList] at ih ⊢
+      obtain ⟨h1, h2⟩ := markTerms_spec (List.finRange n) hc a.termsList mask hs
+      obtain ⟨h3, h4⟩ := ih _ h1
+      refine ⟨h3, fun j => ?_⟩
+      rw [h4 j, h2 j, Option.map_map]
+      congr 1
+      funext b
+      cases b <;> simp [List.mem_cons, or_and_right, exists_or, ← Bool.decide_or]
+  have hdeg : ∀ q : QF n, q.degree i = 0 ↔ ∀ a ∈ q.polys, ∀ t ∈ a.termsList, t.1[i] = 0 := by
+    intro q
+    induction q with
+    | atom a =>
+      simp only [degree, polys_atom, List.mem_singleton, forall_eq,
+        MvPoly.degreeOf, MvPoly.foldTerms_eq_foldl_termsList, Mono.degreeOf]
+      rw [foldl_max_eq_zero (fun t : Mono n × Int => t.1[i])]
+      simp
+    | tt | ff => simp [degree]
+    | not q ih => simpa [degree] using ih
+    | and p q ihp ihq | or p q ihp ihq | iff p q ihp ihq =>
+      simp only [degree, Nat.max_eq_zero_iff, ihp, ihq, polys_and, polys_or, polys_iff,
+        List.mem_append]
+      exact ⟨fun ⟨h1, h2⟩ a ha => ha.elim (h1 a) (h2 a),
+        fun h => ⟨fun a ha => h a (.inl ha), fun a ha => h a (.inr ha)⟩⟩
+  obtain ⟨-, hmask⟩ := hpolys p.polys (Array.replicate n false) (by simp)
+  have hm := hmask i
+  simp only [support, List.mem_filter, hc i, true_and, getElem!_def, hm,
+    Array.getElem?_replicate, i.isLt, ite_true, Option.map_some]
+  simp [hdeg p]
+
 /-- Compiled `drop?`: rejection stops at the first occurrence of the coordinate,
 and acceptance rebuilds each atom once. -/
 def dropCheckedFast (i : Fin (n + 1)) (p : QF (n + 1)) : Option (QF n) :=
@@ -629,12 +751,18 @@ end QF
 
 /-- Real quantifier kinds. -/
 inductive Quantifier where
-  | existsReal | forallReal
+  /-- `∃ x : ℝ`. -/
+  | existsReal
+  /-- `∀ x : ℝ`. -/
+  | forallReal
   deriving DecidableEq, BEq, ReflBEq, LawfulBEq, Repr
 
 /-- A prefix extends the free valuation one last coordinate at a time. -/
 inductive Prenex : Nat → Type where
+  /-- The quantifier-free matrix over the current coordinates. -/
   | matrix (p : QF n) : Prenex n
+  /-- Quantify coordinate `n` of the body, the first coordinate after the free ones;
+  binders further in are appended after it. -/
   | quant (q : Quantifier) (p : Prenex (n + 1)) : Prenex n
   deriving DecidableEq, BEq
 
@@ -668,30 +796,6 @@ structure IndexMap (n m : Nat) where
 def IndexMap.get (σ : IndexMap n m) (i : Fin n) : Fin m :=
   ⟨σ.indices[i.val]'(by rw [σ.size]; exact i.isLt),
     σ.bounds i.val (by rw [σ.size]; exact i.isLt)⟩
-
-/-- Extend the map by sending the new last source coordinate to the new last target. -/
-def IndexMap.push (σ : IndexMap n m) : IndexMap (n + 1) (m + 1) :=
-  { indices := σ.indices.push m
-    size := by simp [σ.size]
-    bounds := by
-      intro i hi
-      by_cases h : i < σ.indices.size
-      · simpa [Array.getElem_push_lt h] using Nat.lt_succ_of_lt (σ.bounds i h)
-      · have he : i = σ.indices.size := by simp only [Array.size_push] at hi; omega
-        subst i
-        simp }
-
-/-- Lookup in `push` is `extend` of lookup. -/
-theorem IndexMap.get_push (σ : IndexMap n m) : σ.push.get = extend σ.get := by
-  funext i
-  have hs := σ.size
-  apply Fin.ext
-  simp only [IndexMap.get, IndexMap.push, extend]
-  split
-  next h => simp [Array.getElem_push_lt (show i.val < σ.indices.size by omega)]
-  next h =>
-    have hi : i.val = σ.indices.size := by omega
-    simp [hi]
 
 /-- Tabulate a coordinate map. -/
 def IndexMap.ofFn (σ : Fin n → Fin m) : IndexMap n m :=

@@ -31,7 +31,6 @@ structure Prenex.View (n : Nat) where
   «prefix» : List Quantifier
   /-- The quantifier-free matrix over the free and bound coordinates. -/
   matrix : QF (n + prefix.length)
-  deriving DecidableEq, BEq
 
 /-- Prepend one quantifier, confining arity transport to the list view. -/
 def Prenex.View.cons (q : Quantifier) (v : Prenex.View (n + 1)) : Prenex.View n :=
@@ -87,7 +86,8 @@ structure Kernel.Prenex where
   freeArity : Nat
   /-- The quantifiers, outermost first. -/
   «prefix» : List Quantifier
-  /-- The matrix, whose arity counts the free and bound coordinates. -/
+  /-- The matrix; `Prenex.ofKernel?` accepts it only at arity `freeArity` plus the
+  prefix length. -/
   matrix : Kernel.QF
   deriving DecidableEq, BEq, Repr
 

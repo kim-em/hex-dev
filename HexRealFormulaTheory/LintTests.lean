@@ -22,14 +22,19 @@ docstring coverage build-enforced too.
 
 open Batteries Batteries.Linter in
 /-- `docBlameThm`, excluding compiler-generated enum constructor-index
-theorems and instances, which `docBlame` also skips: the `ReflBEq` and
-`LawfulBEq` instances derived for `Cmp`, `Quantifier` and `Kernel.Body` are
-theorems with no source position for a docstring. -/
+theorems and the `ReflBEq` and `LawfulBEq` instances derived for `Cmp`,
+`Quantifier` and `Kernel.Body`: these are theorems that `deriving` generates,
+with no source position for a docstring. Every other theorem is checked,
+including any handwritten theorem marked as an instance. -/
 @[env_linter disabled] def realFormulaDocBlameThm : Linter :=
   { docBlameThm with
     test := fun declName => do
       if declName.components.getLast? == some `ofNat_ctorIdx then return none
-      if ← Lean.Meta.isInstance declName then return none
+      if [``Hex.RealFormula.instReflBEqCmp, ``Hex.RealFormula.instLawfulBEqCmp,
+          ``Hex.RealFormula.instReflBEqQuantifier, ``Hex.RealFormula.instLawfulBEqQuantifier,
+          ``Hex.RealFormula.Kernel.instReflBEqBody,
+          ``Hex.RealFormula.Kernel.instLawfulBEqBody].contains declName then
+        return none
       docBlameThm.test declName }
 
 #lint- realFormulaDocBlameThm in HexRealFormula

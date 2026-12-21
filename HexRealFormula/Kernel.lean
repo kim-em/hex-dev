@@ -19,11 +19,19 @@ namespace Kernel
 
 /-- Serialized syntax; the enclosing record declares its coordinate arity. -/
 inductive Body where
+  /-- A comparison atom over an unchecked term list. -/
   | atom (p : MvPoly.Kernel.PolyList Int) (cmp : Cmp)
-  | tt | ff
+  /-- Truth. -/
+  | tt
+  /-- Falsity. -/
+  | ff
+  /-- Negation. -/
   | not (p : Body)
+  /-- Conjunction. -/
   | and (p q : Body)
+  /-- Disjunction. -/
   | or (p q : Body)
+  /-- Biconditional. -/
   | iff (p q : Body)
   deriving DecidableEq, BEq, ReflBEq, LawfulBEq, Repr
 
@@ -34,6 +42,7 @@ def Body.Valid (n : Nat) : Body → Prop
   | .not p => p.Valid n
   | .and p q | .or p q | .iff p q => p.Valid n ∧ q.Valid n
 
+/-- Validity is decidable, by structural recursion; compiled code uses `decideValidFast`. -/
 instance instDecidableValid (n : Nat) (p : Body) : Decidable (p.Valid n) :=
   match p with
   | .atom ts _ => inferInstanceAs (Decidable (∀ t ∈ ts, t.1.length = n))
@@ -50,7 +59,7 @@ def hasLength : List α → Nat → Bool
   | _ :: _, 0 => false
   | _ :: l, n + 1 => hasLength l n
 
-/-- `hasLength` decides list length. -/
+/-- `hasLength l n` decides whether `l` has length exactly `n`. -/
 theorem hasLength_iff : ∀ (l : List α) (n : Nat), hasLength l n = true ↔ l.length = n
   | [], n => by cases n <;> simp [hasLength]
   | _ :: _, 0 => by simp [hasLength]
@@ -110,8 +119,8 @@ def monoPush (n : Nat) : List Nat → Array Nat → Option (Array Nat)
   | [], a => some a
   | x :: xs, a => if a.size < n then monoPush n xs (a.push x) else none
 
-/-- `monoPush` succeeds exactly when the exponents fit in the remaining arity, and then
-appends them. -/
+/-- Starting from an array of at most `n` entries, `monoPush` succeeds exactly when the
+exponents fit in the remaining `n - a.size` slots, and then appends them. -/
 theorem monoPush_eq (n : Nat) (e : List Nat) (a : Array Nat) (h : a.size ≤ n) :
     monoPush n e a = if e.length ≤ n - a.size then some (a ++ e.toArray) else none := by
   induction e generalizing a with
@@ -283,12 +292,21 @@ def Validated.evalRatFast (p : Validated n) (ρ : Fin n → Rat) : Bool :=
 
 /-- References address earlier nodes or explicit supplied input formulas. -/
 inductive Node where
+  /-- A comparison atom over an unchecked term list. -/
   | atom (p : MvPoly.Kernel.PolyList Int) (cmp : Cmp)
+  /-- The supplied input formula with identifier `id`. -/
   | input (id : Nat)
-  | tt | ff
+  /-- Truth. -/
+  | tt
+  /-- Falsity. -/
+  | ff
+  /-- Negation of the node at index `p`. -/
   | not (p : Nat)
+  /-- Conjunction of the nodes at indices `p` and `q`. -/
   | and (p q : Nat)
+  /-- Disjunction of the nodes at indices `p` and `q`. -/
   | or (p q : Nat)
+  /-- Biconditional of the nodes at indices `p` and `q`. -/
   | iff (p q : Nat)
   deriving DecidableEq, BEq, Repr
 
@@ -298,9 +316,10 @@ structure Dag where
   version : Nat := 1
   /-- The number of coordinates. -/
   arity : Nat
-  /-- The nodes, each referring only to earlier ones. -/
+  /-- The nodes; `Dag.decode` accepts only references to earlier nodes and to
+  supplied inputs. -/
   nodes : Array Node
-  /-- The index of the node the certificate denotes. -/
+  /-- The index of the node the certificate denotes, checked by `Dag.decode`. -/
   root : Nat
   deriving DecidableEq, BEq, Repr
 
