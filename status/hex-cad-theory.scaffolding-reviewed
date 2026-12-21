@@ -1,0 +1,26 @@
+HexCADTheory Phase 2 scaffolding reviewed.
+
+Independent review against HexCADTheory/SPEC/hex-cad-theory.md and the
+PLAN/Phase2.md questions, at source 558cad772, by a reviewer agent (Claude; not
+the scaffolding author), with Sol (second read). A fresh non-author reviewer
+re-checked every finding at cb134d2476 (status/reviews/hex-cad-phase2-recheck.md),
+with Sol on the delta and on the PLAN/Phase2.md exit criteria; HexCAD and
+HexCADTheory are unchanged from there to the attested main. The findings are in
+status/reviews/hex-cad-theory-phase2.md, status/reviews/hex-cad-phase2.md
+(design-review findings CADT-1 and CADT-2) and
+status/reviews/hex-cad-phase2-sol.md. This token attests main at
+9b23c54f98a6884778108423c41705876b5e5e53.
+
+The headline theorem `checkQE_formula` and its cores `checkQE_sound` and
+`checkQE_sound_prenex` state the SPEC's content for every operator that `checkQE`
+accepts. Checker acceptance is their only hypothesis, and their axioms are guarded
+(`#print axioms` in Formula.lean and Lazard.lean). T1-T6, T8 and T9 exist. The
+library has no data-level placeholder, `sorry`, `axiom` or `native_decide`. The
+SPEC drift and review findings were fixed in #11533, #11555, #11582, #12008,
+#12019, #12059 and #12238.
+
+Open follow-ups (none is a proof gap):
+- https://github.com/kim-em/hex-dev/issues/12221 (the corpus replay times a second
+  Collins check)
+
+Carried deferrals: reports/deferrals/HexCADTheory.md.
