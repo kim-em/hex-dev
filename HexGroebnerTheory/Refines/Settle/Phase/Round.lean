@@ -242,21 +242,6 @@ private theorem commit_stable (cp : F4.Checkpoint) (Q : PairQueue) (pairs : Arra
           cp.basis.size).weaken (fun _ h => ⟨trivial, h⟩) fun _ _ _ => trivial)
         fun _ => Stable.pure _ fun _ _ => trivial
 
-/-- **The round is stable** from the round invariant. -/
-private theorem round_body_stable (F : List (Solve.Poly context)) (cp : F4.Checkpoint) :
-    Stable f (fun s => Round.Inv context F s cp) (fun L => F4.round context L cp)
-      (fun _ _ => True) := by
-  unfold F4.round
-  refine Stable.bind (selection_stable F cp) fun r => ?_
-  cases r with
-  | inl cp' => exact Stable.pure _ fun _ _ => trivial
-  | inr b =>
-    dsimp only
-    refine Stable.bind (Q := fun _ s => TableValid s.table context.variables)
-      ((eliminate_stable context f b.matrix (P := fun s => TableValid s.table context.variables)
-        fun s s' ht _ h => ht ▸ h).weaken (fun _ h => h) fun _ _ h => h.1) fun new => ?_
-    exact commit_stable cp b.queue b.pairs b.matrix.cache b.matrix.choices new
-
 /-- The allowances of the exit search depend only on the flags. -/
 theorem searchLimits_flags {L L' : Limits} (h : flags L = flags L') :
     Exit.searchLimits L = Exit.searchLimits L' := by
@@ -290,6 +275,30 @@ theorem attempt_stable {P : Workspace → Prop}
     exact Stable.bind (Stable.spend (Q := fun _ s => P s) _ fun s h => hP s _ h.1)
       fun _ => Stable.pure _ fun _ h => h
 
+/-- **The round is stable** from the round invariant: selection, elimination,
+the certified exit attempt before a large installation, and the commit. -/
+private theorem round_body_stable (F : List (Solve.Poly context)) (raw : Array RawPolynomial)
+    (cp : F4.Checkpoint) :
+    Stable f (fun s => Round.Inv context F s cp) (fun L => F4.round context L raw cp)
+      (fun _ _ => True) := by
+  unfold F4.round
+  refine Stable.bind (selection_stable F cp) fun r => ?_
+  cases r with
+  | inl cp' => exact Stable.pure _ fun _ _ => trivial
+  | inr b =>
+    dsimp only
+    refine Stable.bind (Q := fun _ s => TableValid s.table context.variables)
+      ((eliminate_stable context f b.matrix (P := fun s => TableValid s.table context.variables)
+        fun s s' ht _ h => ht ▸ h).weaken (fun _ h => h) fun _ _ h => h.1) fun new => ?_
+    refine Stable.ite_flags (f.certifiedExit &&
+        decide (new.size * (b.queue.active.size + new.size) ≥ F4.exitPairs))
+      (fun L hL => by rw [← hL]; rfl) (fun _ => ?_)
+      fun _ => commit_stable _ b.queue b.pairs b.matrix.cache b.matrix.choices new
+    refine Stable.bind (attempt_stable (fun _ _ h => h) _ _ _ _) fun ok => ?_
+    cases ok with
+    | true => exact Stable.pure _ fun _ _ => trivial
+    | false => exact commit_stable _ b.queue b.pairs b.matrix.cache b.matrix.choices new
+
 /-- **The `.pairs` body is stable** from the round invariant: the certified
 exit attempt, then a round. -/
 private theorem pairs_stable (F : List (Solve.Poly context)) (raw : Array RawPolynomial)
@@ -298,12 +307,12 @@ private theorem pairs_stable (F : List (Solve.Poly context)) (raw : Array RawPol
       (fun _ _ => True) := by
   unfold F4.pairs
   refine Stable.ite_flags (f.certifiedExit && !cp.queue.heap.isEmpty && cp.exit != cp.basis.size)
-    (fun L hL => by rw [← hL]; rfl) (fun _ => ?_) fun _ => round_body_stable F cp
+    (fun L hL => by rw [← hL]; rfl) (fun _ => ?_) fun _ => round_body_stable F raw cp
   refine Stable.bind (attempt_stable (fun s _ h => h.frame rfl rfl) _ _ _ _) fun b => ?_
   cases b with
   | true => exact Stable.pure _ fun _ _ => trivial
   | false =>
-    exact (round_body_stable F { cp with exit := cp.basis.size }).weaken (fun _ h => { h with })
+    exact (round_body_stable F raw { cp with exit := cp.basis.size }).weaken (fun _ h => { h with })
       fun _ _ h => h
 
 /-- **One F4 round is stable** (the `round` field of `StepStable`). From a

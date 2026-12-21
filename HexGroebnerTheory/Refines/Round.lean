@@ -103,15 +103,41 @@ private theorem commit_cache (limits : Limits) (cp : F4.Checkpoint) (c : Reducer
       F4.commit context limits cp Q pairs cache choices new := by
   unfold F4.commit; rfl
 
-private theorem round_spec {limits : Limits} {s s' : Workspace} {cp cp' : F4.Checkpoint}
-    (hphase : cp.phase = .pairs) (h : Inv context F s cp)
-    (hrun : (F4.round context limits cp).run s = (.ok cp', s')) :
+/-- **The early exit.** An accepted exit witness for `B ++ N` after a round that
+established `Batch` gives the hypotheses of final interreduction. -/
+private theorem Batch.certify {raw : Array RawPolynomial} {s : Workspace} {cp : F4.Checkpoint}
+    {Q : PairQueue} {pairs : Array CriticalPair} {cache : ReducerCache} {N : Array BasisElement}
+    (h : Batch context (raw.toList.map (denoteRaw context)) s cp Q pairs cache N) {w : Exit.Witness}
+    (hw : Exit.check context s.table ((cp.basis ++ N).map (·.polynomial.monomial 0)) raw w = true) :
+    Ready context (raw.toList.map (denoteRaw context)) s (cp.basis ++ N) cache where
+  table := h.table
+  support := h.support
+  cache := h.cache
+  elements g hg := ⟨h.basis.canonical g hg, h.basis.nonzero g hg⟩
+  groebner := by
+    refine Exit.groebner_of_check h.table.arity h.basis (fun x hx => ?_) hw
+    rw [← h.ideal]
+    rw [Set.mem_setOf_eq, denotes_append, List.mem_append] at hx
+    rcases hx with hx | hx
+    · exact Ideal.subset_span hx
+    · obtain ⟨g, hg, rfl⟩ := List.mem_map.mp hx
+      exact h.mem g (Array.mem_toList_iff.mp hg)
+
+/-- **A round.** A successful `F4.round` from the driver invariant preserves
+it, or reaches `.interreduce` with the hypotheses of final interreduction when
+`F` denotes the generators `raw` (the certified exit before a large
+installation needs them), or exits with a unit. -/
+private theorem round_spec {limits : Limits} {raw : Array RawPolynomial} {s s' : Workspace}
+    {cp cp' : F4.Checkpoint} (hphase : cp.phase = .pairs) (h : Inv context F s cp)
+    (hrun : (F4.round context limits raw cp).run s = (.ok cp', s')) :
     (cp'.phase = .pairs ∧ Inv context F s' cp') ∨
-      (cp'.phase = .interreduce ∧ Ready context F s' cp'.basis cp'.cache) ∨
+      (cp'.phase = .interreduce ∧
+        (F = raw.toList.map (denoteRaw context) → Ready context F s' cp'.basis cp'.cache)) ∨
       (cp'.phase = .complete ∧ Unit context F s' cp'.basis) := by
   refine Holds.ok (E := fun _ _ => True) (Q := fun cp' s' =>
     (cp'.phase = .pairs ∧ Inv context F s' cp') ∨
-      (cp'.phase = .interreduce ∧ Ready context F s' cp'.basis cp'.cache) ∨
+      (cp'.phase = .interreduce ∧
+        (F = raw.toList.map (denoteRaw context) → Ready context F s' cp'.basis cp'.cache)) ∨
       (cp'.phase = .complete ∧ Unit context F s' cp'.basis)) ?_ hrun
   have hA := h.table.arity
   have hB := h.basis
@@ -120,7 +146,7 @@ private theorem round_spec {limits : Limits} {s s' : Workspace} {cp cp' : F4.Che
   split
   · rename_i hempty
     right; left
-    exact ⟨rfl, h.ready ((HexGroebnerTheory.Refines.PairHeap.isEmpty_iff _).1 hempty)⟩
+    exact ⟨rfl, fun _ => h.ready ((HexGroebnerTheory.Refines.PairHeap.isEmpty_iff _).1 hempty)⟩
   rw [Solve.holds_get_bind]
   simp only []
   rw [Solve.holds_ite]
@@ -178,11 +204,6 @@ private theorem round_spec {limits : Limits} {s s' : Workspace} {cp cp' : F4.Che
   simp only []
   refine holds_bind_ok fun N s₈ hel => ?_
   obtain ⟨hf₈, hE⟩ := eliminate_spec hM.valid hel
-  rw [commit_cache]
-  generalize hc : (F4.commit context limits cp { Q' with density := some M.density } pairs M.cache M.choices
-    N).run s₈ = r
-  rcases r with ⟨_ | cp'', s₉⟩
-  · trivial
   have hx7 : Extends s.table s₇.table := hx₅.trans (hf₆.1 ▸ hM.extend)
   have hA7 := hM.table.arity
   have hB7 := hB.extend hA hx7
@@ -226,9 +247,34 @@ private theorem round_spec {limits : Limits} {s s' : Workspace} {cp cp' : F4.Che
       exact hrep
     · obtain ⟨lev, hq⟩ := hcov Q'' hh ha hf hr
       exact ⟨lev, hq.congr fun i hi => by rw [lm_append hi, lm_extend hB hA hx7 hi]⟩
-  rcases commit_spec hBatch hc with hc' | hc'
-  · exact .inl hc'
-  · exact .inr (.inr hc')
+  have hcommit : ∀ s₉, Frame s₈ s₉ → Holds ((F4.commit context limits { cp with cache := .empty }
+      { Q' with density := some M.density } pairs M.cache M.choices N).run s₉) (fun cp' s' =>
+      (cp'.phase = .pairs ∧ Inv context F s' cp') ∨
+        (cp'.phase = .interreduce ∧
+          (F = raw.toList.map (denoteRaw context) → Ready context F s' cp'.basis cp'.cache)) ∨
+        (cp'.phase = .complete ∧ Unit context F s' cp'.basis)) (fun _ _ => True) := by
+    intro s₉ hf₉
+    rw [commit_cache]
+    generalize hc : (F4.commit context limits cp { Q' with density := some M.density } pairs M.cache M.choices
+      N).run s₉ = r
+    rcases r with ⟨_ | cp'', s₁₀⟩
+    · trivial
+    rcases commit_spec (hBatch.frame hf₉.1 hf₉.2) hc with hc' | hc'
+    · exact .inl hc'
+    · exact .inr (.inr hc')
+  rw [Solve.holds_ite]
+  split
+  · rw [holds_bind]
+    refine holds_mono Exit.attempt_spec (fun b s₉ hb => ?_) (fun _ _ _ => trivial)
+    obtain ⟨hf₉, hb⟩ := hb
+    cases b with
+    | true =>
+      obtain ⟨w, hw⟩ := hb rfl
+      refine .inr (.inl ⟨rfl, fun hF => ?_⟩)
+      subst hF
+      exact (hBatch.frame hf₉.1 hf₉.2).certify (hf₉.1 ▸ hw)
+    | false => exact hcommit s₉ hf₉
+  · exact hcommit s₈ (Frame.refl _)
 
 /-- The driver invariant reads only the arena and the support scratch. -/
 theorem Inv.frame {s s' : Workspace} {cp : F4.Checkpoint} (h : Inv context F s cp)
@@ -312,8 +358,10 @@ theorem pairs_spec {limits : Limits} {raw : Array RawPolynomial} {cp cp' : F4.Ch
       exact .inr (.inl ⟨rfl, (hinv.frame hf.1 hf.2).certify (hf.1 ▸ hw)⟩)
     | false =>
       exact Final.holds_of_ok fun cp' s' hrun =>
-        round_spec (cp := { cp with exit := cp.basis.size }) hphase { hinv.frame hf.1 hf.2 with } hrun
-  · exact Final.holds_of_ok fun cp' s' hrun => round_spec hphase hinv hrun
+        (round_spec (cp := { cp with exit := cp.basis.size }) hphase { hinv.frame hf.1 hf.2 with }
+          hrun).imp_right (Or.imp_left fun h => ⟨h.1, h.2 rfl⟩)
+  · exact Final.holds_of_ok fun cp' s' hrun =>
+      (round_spec hphase hinv hrun).imp_right (Or.imp_left fun h => ⟨h.1, h.2 rfl⟩)
 
 /-- A run of `F4.pairs` that stays in `.pairs` is a round of the checkpoint,
 up to its last-attempt marker, from a workspace with the same arena and
@@ -321,9 +369,9 @@ support scratch. -/
 private theorem pairs_round {limits : Limits} {raw : Array RawPolynomial} {cp cp' : F4.Checkpoint}
     {s s' : Workspace} (h : (F4.pairs context limits raw cp).run s = (.ok cp', s'))
     (hp : cp'.phase = .pairs) :
-    ∃ s₁ e, Frame s s₁ ∧ (F4.round context limits { cp with exit := e }).run s₁ = (.ok cp', s') := by
+    ∃ s₁ e, Frame s s₁ ∧ (F4.round context limits raw { cp with exit := e }).run s₁ = (.ok cp', s') := by
   refine Holds.ok (E := fun _ _ => True) (Q := fun cp' s' => cp'.phase = .pairs →
-    ∃ s₁ e, Frame s s₁ ∧ (F4.round context limits { cp with exit := e }).run s₁ = (.ok cp', s'))
+    ∃ s₁ e, Frame s s₁ ∧ (F4.round context limits raw { cp with exit := e }).run s₁ = (.ok cp', s'))
     ?_ h hp
   unfold F4.pairs
   rw [Solve.holds_ite]
