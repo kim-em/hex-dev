@@ -12,9 +12,9 @@ reference answer in `reference` below, derived by hand or taken from the
 literature for that case, never from Lean's output. The contract, uniform
 over all records:
 
-1. Lean returned an answer (a failure status is a failure), from Collins'
-   operator or the requested one; each required case appears under every
-   request.
+1. Lean returned an answer (a failure status is a failure), from the
+   requested operator or, where `FALLBACK` records a hand-derived fallback,
+   from Collins'; every committed case appears under every request.
 2. Z3 proves `psi` equivalent to the reference answer: `psi xor ref` is
    unsatisfiable in quantifier-free nonlinear real arithmetic (nlsat).
 3. Z3 is also asked whether `exists free. phi xor psi` is satisfiable, with
@@ -44,9 +44,24 @@ VERSION = "z3-solver 4.15.4.0"
 DEFAULT = ROOT / "conformance-fixtures/HexCAD/qe.jsonl"
 OPERATORS = ("collins", "mccallum", "lazard")
 REQUIRED = {
-    "circle-parabola", "circle-parabola-sentence", "kahan-centre",
-    "davenport-heintz", "quadratic-root", "sqrt-exists", "inverse-exists",
-    "iff-sign-rule", "iff-root-sign",
+    "circle-parabola-sentence", "sqrt-exists", "inverse-exists", "lower-bound",
+    "bounded-above", "disc", "circle-parabola", "quadratic-nonneg", "invertible",
+    "negative-root", "kahan-centre", "product-value", "discriminant-witness",
+    "quadratic-root", "davenport-heintz", "iff-sign-rule", "iff-root-sign",
+}
+# The operator expected to produce each answer when it differs from the requested one.
+# McCallum's operator needs every projection factor to be nullified over no cell
+# (well-orientedness); otherwise `qe` falls back to Collins'. In product-value,
+# `x y - a` vanishes identically over `a = x = 0`. In quadratic-root, the projection
+# factor `b^2 - 4 a c`, read as a polynomial in `c`, vanishes identically over
+# `a = b = 0`, below the quadratic `a x^2 + b x + c` itself, which vanishes over
+# `a = b = c = 0`. Lazard's operator lifts over nullified factors by Lazard
+# evaluation, and Collins' needs no condition. A refused projection basis or an
+# answer that is not projection-definable would also fall back; any fallback not
+# recorded here fails the check below.
+FALLBACK = {
+    ("product-value", "mccallum"): "collins",
+    ("quadratic-root", "mccallum"): "collins",
 }
 
 
@@ -181,9 +196,10 @@ def main():
             key = (case, record.get("requested", "collins"))
             try:
                 require(isinstance(case, str) and key not in seen, "duplicate or missing case")
-                require(key[1] in OPERATORS and
-                        record.get("operator") in ("collins", key[1]),
-                        "malformed operator")
+                require(key[1] in OPERATORS, "malformed operator")
+                expected = FALLBACK.get(key, key[1])
+                require(record.get("operator") == expected,
+                        f"operator {record.get('operator')} under {key[1]}, expected {expected}")
                 seen.add(key)
                 result = check_record(z3, record)
                 counts[result] = counts.get(result, 0) + 1
