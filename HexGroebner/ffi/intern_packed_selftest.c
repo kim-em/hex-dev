@@ -12,7 +12,8 @@
    must reach the portable definition (stubbed here) with all of its
    arguments; a shared table must be left unchanged. The same model checks the
    owned product (`hit_compute`) and product batches with planned insertions
-   (`products_hits`), including their exact work, and the radix sort of
+   (`products_hits`), including their exact work and the work allowance at
+   that total, and the radix sort of
    `lean_hex_groebner_sort_ids` against its merge sort. */
 #include <assert.h>
 #include <stdio.h>
@@ -331,6 +332,19 @@ static void check_operations(void) {
             if(shared) {check_table(table,&t,t.count,t.work);assert(lean_is_exclusive(table));lean_dec(table);}
             lean_dec(result);
             ++batch_accepted;batch_planned+=planned>1;
+            /* The work allowance is exact: the batch's total charge is admitted
+               and one unit less defers the whole batch. */
+            for(uint64_t edge=0;edge<2;++edge) {
+                lean_object *again=build(&t);
+                uint64_t seen=0;
+                lean_object *bounded=products_hits(again,support,lean_box(right),lean_box(0),lean_box(terms),
+                    lean_box(100),lean_box(1000000),lean_box(total-edge),1,&seen);
+                if(edge) {assert(!bounded);check_table(again,&t,t.count,t.work);lean_dec(again);continue;}
+                assert(bounded && seen==total-t.work);
+                lean_object *ids_again=lean_ctor_get(lean_ctor_get(bounded,0),0);
+                for(uint64_t k=0;k<terms;++k) assert(hit_read32(lean_sarray_cptr(ids_again)+4*k)==ids[k]);
+                lean_dec(bounded);
+            }
         }
         lean_dec(support);
     }

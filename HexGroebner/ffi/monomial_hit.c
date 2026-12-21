@@ -369,14 +369,18 @@ typedef struct {
     uint8_t *output,*metadata,*exponents,*rows,*prepared;
 } product_scratch;
 
+/* Batches whose scratch fits in this many bytes use the caller's stack buffer
+   instead of an allocation. */
+#define PRODUCT_LOCAL 16384
 __attribute__((noinline))
-static int product_scratch_open(product_scratch *s,size_t terms,size_t stride,size_t size,int narrow) {
+static int product_scratch_open(product_scratch *s,size_t terms,size_t stride,size_t size,int narrow,
+        uint8_t *local) {
     size_t overlay=1;
     while(overlay<2*terms) overlay*=2;
     size_t words=5*terms*sizeof(uint64_t)+terms*sizeof(size_t);
     size_t halves=overlay*sizeof(uint32_t);
     size_t bytes=terms*4+terms*24+terms*stride+(narrow?terms*stride+size:terms*size);
-    uint8_t *base=malloc(words+halves+bytes);
+    uint8_t *base=words+halves+bytes<=PRODUCT_LOCAL?local:malloc(words+halves+bytes);
     if(!base) return 0;
     s->base=base;
     s->mixed=(uint64_t *)base;s->degree=s->mixed+terms;s->mask=s->degree+terms;s->hash=s->mask+terms;
@@ -492,7 +496,7 @@ __attribute__((always_inline))
 static inline int products_prepare_narrow(unsigned width,uint64_t arity,uint64_t count,uint64_t right,
         const uint8_t *source,const uint8_t *metadata,const uint8_t *support,size_t start,
         size_t terms,uint8_t *restrict rows,uint64_t *restrict degree,uint64_t *restrict mask,
-        uint64_t *restrict hash,int simd) {
+        uint64_t *restrict hash,const int simd) {
     size_t stride=(size_t)arity*width;
     const uint8_t *mb=metadata+(size_t)right*24,*r=source+(size_t)right*stride;
     uint64_t db=hit_read64(mb),kb=hit_read64(mb+8),hb=hit_read64(mb+16);
@@ -534,6 +538,50 @@ static inline int products_prepare_narrow(unsigned width,uint64_t arity,uint64_t
     return over>>(8*width)?2:1;
 }
 
+#define PRODUCTS_PREPARE_PARAMS unsigned width,uint64_t arity,uint64_t count,uint64_t right, \
+        const uint8_t *source,const uint8_t *metadata,const uint8_t *support,size_t start, \
+        size_t terms,uint8_t *restrict rows,uint64_t *restrict degree,uint64_t *restrict mask, \
+        uint64_t *restrict hash
+#define PRODUCTS_PREPARE_ARGS width,arity,count,right,source,metadata,support,start,terms,rows, \
+        degree,mask,hash
+/* Out-of-line copies, as for the walk below. */
+__attribute__((noinline))
+static int products_prepare_base(PRODUCTS_PREPARE_PARAMS) {
+    return products_prepare_narrow(PRODUCTS_PREPARE_ARGS,0);
+}
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__)) && !defined(HEX_GROEBNER_NO_AVX512)
+/* `products_prepare_narrow` for rows of at most sixteen one-byte
+   coordinates, alone in its loop. */
+__attribute__((target("avx512f,avx512bw,avx512vl"),noinline))
+static int products_prepare16(PRODUCTS_PREPARE_PARAMS) {
+    (void)width;
+    const uint8_t *mb=metadata+(size_t)right*24,*ids=support+start*4;
+    uint64_t db=hit_read64(mb),kb=hit_read64(mb+8),hb=hit_read64(mb+16);
+    __mmask16 k=(__mmask16)((1u<<arity)-1);
+    __m128i r=_mm_maskz_loadu_epi8(k,source+(size_t)right*arity);
+    __mmask16 over=0;
+    for(size_t t=0;t<terms;++t) {
+        uint64_t id=hit_read32(ids+t*4);
+        if(id>=count) return 0;
+        const uint8_t *ma=metadata+(size_t)id*24;
+        degree[t]=hit_read64(ma)+db;mask[t]=hit_read64(ma+8)|kb;hash[t]=hit_read64(ma+16)+hb;
+        __m128i x=_mm_maskz_loadu_epi8(k,source+(size_t)id*arity),z=_mm_add_epi8(x,r);
+        _mm_mask_storeu_epi8(rows+t*arity,k,z);
+        over|=_mm_mask_cmplt_epu8_mask(k,z,x);
+    }
+    return over?2:1;
+}
+__attribute__((target("avx512f,avx512bw,avx512vl"),noinline))
+static int products_prepare_avx512(PRODUCTS_PREPARE_PARAMS) {
+    if(width==1 && arity<=16) return products_prepare16(PRODUCTS_PREPARE_ARGS);
+    return products_prepare_narrow(PRODUCTS_PREPARE_ARGS,1);
+}
+#else
+#define products_prepare_avx512 products_prepare_base
+#endif
+#undef PRODUCTS_PREPARE_PARAMS
+#undef PRODUCTS_PREPARE_ARGS
+
 /* Exact comparison of two packed exponent rows, as `memcmp(left,right,n)==0`.
    Rows are a few words long, so an inline word loop avoids a library call. */
 __attribute__((always_inline))
@@ -565,6 +613,155 @@ static void products_expand_narrow(unsigned width,uint64_t arity,const uint8_t *
     hit_write64(meta,degree);hit_write64(meta+8,mask);
     hit_write64(meta+16,hash);hit_write32(meta+24,largest);
 }
+
+/* The lookup walk of a narrow batch: `products_hits_with`'s walk with the
+   arena row compared in packed width. Charges only grow, so the walk can
+   sum the charges of every term and refuse once, when the total passes
+   `limit`: a refusal at an earlier charge reaches the same deferral, and an
+   accepted batch charges the same total. */
+typedef struct {
+    const uint8_t *arena,*slot_data;
+    size_t capacity,stride,size,slot_bytes;
+    uint64_t count,arity,limit,max_count,max_bytes;
+    unsigned width;
+} products_walk;
+
+/* The complete walk of one term, from its home slot: the identifier, or
+   UINT64_MAX to refuse. Adds the term's probe, comparison and insertion
+   charges to `*work`. */
+__attribute__((always_inline))
+static inline uint64_t products_term(const products_walk *w,product_scratch *restrict s,size_t term,
+        uint64_t *work,size_t *inserted_io,const int simd) {
+    const uint8_t *arena=w->arena,*slot_data=w->slot_data;
+    const size_t cmask=w->capacity-1,stride=w->stride,omask=s->overlay_mask;
+    const uint64_t count=w->count,arity=w->arity;
+    size_t inserted=*inserted_io,probe=0;
+    const uint8_t *row=s->rows+term*stride;
+    uint64_t mixed=s->mixed[term],key=mixed>>32;
+    size_t pos=(size_t)(mixed&cmask);
+    uint64_t link,visited=0,matched=0,found=UINT64_MAX,current=count+inserted;
+    for(;;) {
+        uint64_t word=hit_read64(slot_data+pos*8);
+        link=(uint32_t)word;
+        if(!link && inserted) {
+            /* An empty slot may hold a planned insertion. */
+            probe=pos&omask;
+            while(s->overlay[probe] && s->slots[s->overlay[probe]-1]!=pos) probe=(probe+1)&omask;
+            if(s->overlay[probe]) {
+                uint64_t planned=s->overlay[probe]-1;
+                link=count+planned+1;word=(s->keys[planned]<<32)|link;
+            }
+        }
+        /* As `combinePacked`, at most current+1 slot reads: a hit may be
+           the last of them, but a miss must reach an empty slot within them. */
+        if(!link || visited>current) break;
+        ++visited;
+        uint64_t id=link-1;
+        if(id>=current) return UINT64_MAX;
+        pos=(pos+1)&cmask;
+        if((word>>32)==key) {
+            ++matched;
+            if(products_rows_equal(id<count?arena+(size_t)id*stride:
+                    s->exponents+(size_t)(id-count)*stride,row,stride,simd)) {found=id;break;}
+        }
+    }
+    *work+=visited+matched*arity;
+    if(found!=UINT64_MAX) return found;
+    if(link || visited>current || current>=UINT32_MAX || current>=w->max_count ||
+       (current+1)*4>w->capacity) return UINT64_MAX;
+    uint8_t *prepared=s->prepared;
+    products_expand_narrow(w->width,arity,row,s->degree[term],s->mask[term],s->hash[term],prepared);
+    uint64_t largest=hit_read32(prepared+arity*4+24);
+    if((w->width==1 && largest>255) || (w->width==2 && largest>65535)) return UINT64_MAX;
+    uint64_t needed=(current+1)*(arity*w->width+24)+w->size+w->slot_bytes;
+    if(needed>w->max_bytes || needed>=SIZE_MAX) return UINT64_MAX;
+    *work+=arity+2;
+    memcpy(s->exponents+inserted*stride,row,stride);
+    uint8_t *m=s->metadata+inserted*24;
+    memcpy(m,prepared+arity*4,16);hit_write64(m+16,s->hash[term]);
+    /* The probe stopped at `pos`, empty in the index and in the plan. */
+    if(!inserted) probe=pos&omask;
+    while(s->overlay[probe]) probe=(probe+1)&omask;
+    s->slots[inserted]=pos;s->keys[inserted]=key;
+    s->overlay[probe]=(uint32_t)(inserted+1);
+    *inserted_io=inserted+1;
+    return current;
+}
+
+/* The complete walk stays out of line, keeping the first-slot loop's
+   registers free. */
+__attribute__((noinline))
+static uint64_t products_term_base(const products_walk *w,product_scratch *restrict s,size_t term,
+        uint64_t *work,size_t *inserted_io) {
+    return products_term(w,s,term,work,inserted_io,0);
+}
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__)) && !defined(HEX_GROEBNER_NO_AVX512)
+__attribute__((target("avx512f,avx512bw,avx512vl"),noinline))
+static uint64_t products_term_avx512(const products_walk *w,product_scratch *restrict s,size_t term,
+        uint64_t *work,size_t *inserted_io) {
+    return products_term(w,s,term,work,inserted_io,1);
+}
+#else
+#define products_term_avx512 products_term_base
+#endif
+
+/* Most terms are already interned at their home slot, so the walk first
+   checks that slot alone: an arena row with the term's key and equal
+   coordinates is the walk's result after one probe and one comparison.
+   Every other term takes the complete walk. Returns 0 to refuse; `*work_io`
+   and `*inserted_io` then hold the charges and insertions so far. */
+__attribute__((always_inline))
+static inline int products_walk_narrow(const products_walk *w,product_scratch *restrict s,size_t terms,
+        uint64_t *work_io,size_t *inserted_io,const int simd) {
+    const uint8_t *arena=w->arena,*slot_data=w->slot_data,*rows=s->rows;
+    const uint64_t *mixed=s->mixed;
+    uint8_t *output=s->output;
+    const size_t cmask=w->capacity-1,stride=w->stride;
+    const uint64_t count=w->count;
+    uint64_t work=*work_io,direct=0;
+    size_t inserted=0;
+    enum {slot_distance=16,entry_distance=6};
+    for(size_t term=0;term<terms && term<slot_distance;++term)
+        HIT_PREFETCH(slot_data+(size_t)(mixed[term]&cmask)*8);
+    for(size_t term=0;term<terms && term<entry_distance;++term) {
+        uint64_t link=hit_read32(slot_data+(size_t)(mixed[term]&cmask)*8);
+        if(link && link<=count) HIT_PREFETCH(arena+(size_t)(link-1)*stride);
+    }
+    for(size_t term=0;term<terms;++term) {
+        if(term+slot_distance<terms) HIT_PREFETCH(slot_data+(size_t)(mixed[term+slot_distance]&cmask)*8);
+        if(term+entry_distance<terms) {
+            uint64_t ahead=hit_read32(slot_data+(size_t)(mixed[term+entry_distance]&cmask)*8);
+            if(ahead && ahead<=count) HIT_PREFETCH(arena+(size_t)(ahead-1)*stride);
+        }
+        uint64_t x=mixed[term],word=hit_read64(slot_data+(size_t)(x&cmask)*8),id=(uint32_t)word-1;
+        if(id<count && (word>>32)==(x>>32) &&
+           products_rows_equal(arena+(size_t)id*stride,rows+term*stride,stride,simd)) {
+            ++direct;hit_write32(output+term*4,id);continue;
+        }
+        id=simd?products_term_avx512(w,s,term,&work,&inserted):products_term_base(w,s,term,&work,&inserted);
+        if(id==UINT64_MAX) {*work_io=work+direct*(1+w->arity);*inserted_io=inserted;return 0;}
+        hit_write32(output+term*4,id);
+    }
+    work+=direct*(1+w->arity);
+    *work_io=work;*inserted_io=inserted;
+    return work<=w->limit;
+}
+
+/* Separate copies keep the walk's registers apart from the frame around it. */
+__attribute__((noinline))
+static int products_walk_base(const products_walk *w,product_scratch *restrict s,size_t terms,
+        uint64_t *work_io,size_t *inserted_io) {
+    return products_walk_narrow(w,s,terms,work_io,inserted_io,0);
+}
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__)) && !defined(HEX_GROEBNER_NO_AVX512)
+__attribute__((target("avx512f,avx512bw,avx512vl"),noinline))
+static int products_walk_avx512(const products_walk *w,product_scratch *restrict s,size_t terms,
+        uint64_t *work_io,size_t *inserted_io) {
+    return products_walk_narrow(w,s,terms,work_io,inserted_io,1);
+}
+#else
+#define products_walk_avx512 products_walk_base
+#endif
 
 /* Consumes table on success only; NULL leaves its ownership with the caller.
    `vector` selects the masked AVX-512 rows; it is a constant in each of the
@@ -620,22 +817,25 @@ static inline lean_object *products_hits_with(lean_obj_arg table,b_lean_obj_arg 
     int narrow=width<=2 && bits==64;
     int simd=narrow && vector;
     product_scratch s;
-    if(!product_scratch_open(&s,terms,stride,size,narrow)) {*visited_work=work-initial;return NULL;}
-#define PRODUCTS_REFUSE() do {*visited_work=work-initial;free(s.base);return NULL;} while(0)
+    _Alignas(64) uint8_t local[PRODUCT_LOCAL];
+    if(!product_scratch_open(&s,terms,stride,size,narrow,local)) {*visited_work=work-initial;return NULL;}
+#define PRODUCT_SCRATCH_CLOSE() do {if(s.base!=local) free(s.base);} while(0)
+#define PRODUCTS_REFUSE() do {*visited_work=work-initial;PRODUCT_SCRATCH_CLOSE();return NULL;} while(0)
     {
         /* Each term's metadata and exponent row. Identifiers are validated by
-           the preparation below; an out-of-range hint is never dereferenced. */
+           the preparation below; an out-of-range hint is never dereferenced.
+           The AVX-512 preparation's independent loads overlap without hints. */
         const uint8_t *meta=lean_sarray_cptr(metadata),*source=lean_sarray_cptr(exponents);
         const uint8_t *ids=lean_sarray_cptr(support)+start*4;
-        for(size_t t=0;t<terms;++t) {
+        for(size_t t=0;!simd && t<terms;++t) {
             uint64_t id=hit_read32(ids+t*4);
             if(id<count) {HIT_PREFETCH(meta+(size_t)id*24);HIT_PREFETCH(source+(size_t)id*stride);}
         }
     }
     if(narrow) {
-        if(products_prepare_narrow(width,arity,count,right,lean_sarray_cptr(exponents),
-            lean_sarray_cptr(metadata),lean_sarray_cptr(support),start,terms,s.rows,
-            s.degree,s.mask,s.hash,simd)!=1) PRODUCTS_REFUSE();
+        if((simd?products_prepare_avx512:products_prepare_base)(width,arity,count,right,
+            lean_sarray_cptr(exponents),lean_sarray_cptr(metadata),lean_sarray_cptr(support),start,
+            terms,s.rows,s.degree,s.mask,s.hash)!=1) PRODUCTS_REFUSE();
     } else {
         for(size_t block=0;block<terms;block+=PRODUCT_BLOCK) {
             size_t n=terms-block<PRODUCT_BLOCK?terms-block:PRODUCT_BLOCK;
@@ -657,83 +857,83 @@ static inline lean_object *products_hits_with(lean_obj_arg table,b_lean_obj_arg 
         if(bits<64) hash&=(UINT64_C(1)<<bits)-1;
         s.mixed[term]=hit_mix(hash);
     }
-    enum {slot_distance=16,entry_distance=6};
-    for(size_t term=0;term<terms && term<slot_distance;++term)
-        HIT_PREFETCH(slot_data+(size_t)(s.mixed[term]&(capacity-1))*8);
-    for(size_t term=0;term<terms && term<entry_distance;++term) {
-        uint64_t link=hit_read32(slot_data+(size_t)(s.mixed[term]&(capacity-1))*8);
-        if(link && link<=count) HIT_PREFETCH(arena+(size_t)(link-1)*stride);
-    }
     size_t inserted=0;
-    for(size_t term=0;term<terms;++term) {
-        if(term+slot_distance<terms) HIT_PREFETCH(slot_data+(size_t)(s.mixed[term+slot_distance]&(capacity-1))*8);
-        if(term+entry_distance<terms) {
-            uint64_t ahead=hit_read32(slot_data+(size_t)(s.mixed[term+entry_distance]&(capacity-1))*8);
-            if(ahead && ahead<=count) HIT_PREFETCH(arena+(size_t)(ahead-1)*stride);
+    if(narrow) {
+        products_walk walk={arena,slot_data,capacity,stride,size,slot_bytes,count,arity,limit,
+            lean_is_scalar(max_count)?lean_unbox(max_count):0,lean_unbox(max_bytes),width};
+        if(!(simd?products_walk_avx512(&walk,&s,terms,&work,&inserted):
+             products_walk_base(&walk,&s,terms,&work,&inserted))) PRODUCTS_REFUSE();
+    } else {
+        enum {slot_distance=16,entry_distance=6};
+        for(size_t term=0;term<terms && term<slot_distance;++term)
+            HIT_PREFETCH(slot_data+(size_t)(s.mixed[term]&(capacity-1))*8);
+        for(size_t term=0;term<terms && term<entry_distance;++term) {
+            uint64_t link=hit_read32(slot_data+(size_t)(s.mixed[term]&(capacity-1))*8);
+            if(link && link<=count) HIT_PREFETCH(arena+(size_t)(link-1)*stride);
         }
-        uint8_t *prepared=narrow?s.prepared:s.prepared+term*size;
-        const uint8_t *row=narrow?s.rows+term*stride:NULL;
-        uint64_t mixed=s.mixed[term],key=mixed>>32;
-        size_t pos=(size_t)(mixed&(capacity-1)),probe=0;
-        uint64_t link,visited=0,found=UINT64_MAX,current=count+inserted;
-        for(;;) {
-            uint64_t word=hit_read64(slot_data+pos*8);
-            link=(uint32_t)word;
-            if(!link && inserted) {
-                /* An empty slot may hold a planned insertion. */
-                probe=pos&s.overlay_mask;
-                while(s.overlay[probe] && s.slots[s.overlay[probe]-1]!=pos) probe=(probe+1)&s.overlay_mask;
-                if(s.overlay[probe]) {
-                    uint64_t planned=s.overlay[probe]-1;
-                    link=count+planned+1;word=(s.keys[planned]<<32)|link;
+        for(size_t term=0;term<terms;++term) {
+            if(term+slot_distance<terms) HIT_PREFETCH(slot_data+(size_t)(s.mixed[term+slot_distance]&(capacity-1))*8);
+            if(term+entry_distance<terms) {
+                uint64_t ahead=hit_read32(slot_data+(size_t)(s.mixed[term+entry_distance]&(capacity-1))*8);
+                if(ahead && ahead<=count) HIT_PREFETCH(arena+(size_t)(ahead-1)*stride);
+            }
+            uint8_t *prepared=s.prepared+term*size;
+            uint64_t mixed=s.mixed[term],key=mixed>>32;
+            size_t pos=(size_t)(mixed&(capacity-1)),probe=0;
+            uint64_t link,visited=0,found=UINT64_MAX,current=count+inserted;
+            for(;;) {
+                uint64_t word=hit_read64(slot_data+pos*8);
+                link=(uint32_t)word;
+                if(!link && inserted) {
+                    /* An empty slot may hold a planned insertion. */
+                    probe=pos&s.overlay_mask;
+                    while(s.overlay[probe] && s.slots[s.overlay[probe]-1]!=pos) probe=(probe+1)&s.overlay_mask;
+                    if(s.overlay[probe]) {
+                        uint64_t planned=s.overlay[probe]-1;
+                        link=count+planned+1;word=(s.keys[planned]<<32)|link;
+                    }
+                }
+                /* As `combinePacked`, at most current+1 slot reads: a hit may be
+                   the last of them, but a miss must reach an empty slot within them. */
+                if(!link || visited>current) break;
+                if(work==limit) PRODUCTS_REFUSE();
+                ++work;++visited;
+                uint64_t id=link-1;
+                if(id>=current) PRODUCTS_REFUSE();
+                pos=(pos+1)&(capacity-1);
+                if((word>>32)==key) {
+                    if(arity>limit-work) PRODUCTS_REFUSE();
+                    work+=arity;
+                    int equal=id<count?equal_monomial(width,arity,id,arena,
+                            lean_sarray_size(exponents),prepared,size):
+                        equal_monomial(width,arity,id-count,s.exponents,
+                            inserted*stride,prepared,size);
+                    if(equal) {found=id;break;}
                 }
             }
-            /* As `combinePacked`, at most current+1 slot reads: a hit may be
-               the last of them, but a miss must reach an empty slot within them. */
-            if(!link || visited>current) break;
-            if(work==limit) PRODUCTS_REFUSE();
-            ++work;++visited;
-            uint64_t id=link-1;
-            if(id>=current) PRODUCTS_REFUSE();
-            pos=(pos+1)&(capacity-1);
-            if((word>>32)==key) {
-                if(arity>limit-work) PRODUCTS_REFUSE();
-                work+=arity;
-                int equal=narrow?products_rows_equal(id<count?arena+(size_t)id*stride:
-                        s.exponents+(size_t)(id-count)*stride,row,stride,simd):
-                    id<count?equal_monomial(width,arity,id,arena,
-                        lean_sarray_size(exponents),prepared,size):
-                    equal_monomial(width,arity,id-count,s.exponents,
-                        inserted*stride,prepared,size);
-                if(equal) {found=id;break;}
+            if(found==UINT64_MAX) {
+                if(link || visited>current || current>=UINT32_MAX || !lean_is_scalar(max_count) ||
+                   current>=lean_unbox(max_count) || (current+1)*4>capacity) PRODUCTS_REFUSE();
+                uint64_t largest=hit_read32(prepared+arity*4+24);
+                if((width==1 && largest>255) || (width==2 && largest>65535)) PRODUCTS_REFUSE();
+                uint64_t needed=(current+1)*(arity*width+24)+size+slot_bytes;
+                if(needed>lean_unbox(max_bytes) || needed>=SIZE_MAX || arity+2>limit-work) PRODUCTS_REFUSE();
+                work+=arity+2;
+                uint8_t *e=s.exponents+inserted*stride;
+                for(size_t i=0;i<arity;++i) write_le(e+i*width,width,hit_read32(prepared+i*4));
+                uint8_t *m=s.metadata+inserted*24;
+                uint64_t hash=hit_read32(prepared+arity*4+16)|(hit_read32(prepared+arity*4+20)<<32);
+                if(bits<64) hash&=(UINT64_C(1)<<bits)-1;
+                memcpy(m,prepared+arity*4,16);hit_write64(m+16,hash);
+                /* The probe stopped at `pos`, empty in the index and in the plan. */
+                if(!inserted) probe=pos&s.overlay_mask;
+                while(s.overlay[probe]) probe=(probe+1)&s.overlay_mask;
+                s.slots[inserted]=pos;s.keys[inserted]=key;
+                s.overlay[probe]=(uint32_t)(inserted+1);
+                found=current;++inserted;
             }
+            hit_write32(s.output+term*4,found);
         }
-        if(found==UINT64_MAX) {
-            if(link || visited>current || current>=UINT32_MAX || !lean_is_scalar(max_count) ||
-               current>=lean_unbox(max_count) || (current+1)*4>capacity) PRODUCTS_REFUSE();
-            if(narrow) products_expand_narrow(width,arity,row,s.degree[term],
-                s.mask[term],s.hash[term],prepared);
-            uint64_t largest=hit_read32(prepared+arity*4+24);
-            if((width==1 && largest>255) || (width==2 && largest>65535)) PRODUCTS_REFUSE();
-            uint64_t needed=(current+1)*(arity*width+24)+size+slot_bytes;
-            if(needed>lean_unbox(max_bytes) || needed>=SIZE_MAX || arity+2>limit-work) PRODUCTS_REFUSE();
-            work+=arity+2;
-            uint8_t *e=s.exponents+inserted*stride;
-            if(narrow) memcpy(e,row,stride);
-            else for(size_t i=0;i<arity;++i) write_le(e+i*width,width,hit_read32(prepared+i*4));
-            uint8_t *m=s.metadata+inserted*24;
-            uint64_t hash=narrow?s.hash[term]:hit_read32(prepared+arity*4+16) |
-                (hit_read32(prepared+arity*4+20)<<32);
-            if(bits<64) hash&=(UINT64_C(1)<<bits)-1;
-            memcpy(m,prepared+arity*4,16);hit_write64(m+16,hash);
-            /* The probe stopped at `pos`, empty in the index and in the plan. */
-            if(!inserted) probe=pos&s.overlay_mask;
-            while(s.overlay[probe]) probe=(probe+1)&s.overlay_mask;
-            s.slots[inserted]=pos;s.keys[inserted]=key;
-            s.overlay[probe]=(uint32_t)(inserted+1);
-            found=current;++inserted;
-        }
-        hit_write32(s.output+term*4,found);
     }
     /* The published workspace is the final term's coordinate-array layout. */
     uint8_t *last=narrow?s.prepared:s.prepared+(terms-1)*size;
@@ -777,13 +977,14 @@ static inline lean_object *products_hits_with(lean_obj_arg table,b_lean_obj_arg 
     if(alias) lean_dec(alias);
     if(direct) {
         memcpy(direct,s.output,terms*4);
-        free(s.base);
+        PRODUCT_SCRATCH_CLOSE();
         HEX_GROEBNER_PRODUCTS_INSERTED(inserted);
         HEX_GROEBNER_PRODUCTS_FOUND(terms);
         return updated;
     }
     lean_object *ids=lean_alloc_sarray(1,terms*4,terms*4);memcpy(lean_sarray_cptr(ids),s.output,terms*4);
-    free(s.base);
+    PRODUCT_SCRATCH_CLOSE();
+#undef PRODUCT_SCRATCH_CLOSE
     lean_object *ok=lean_alloc_ctor(1,1,0);lean_ctor_set(ok,0,ids);
     lean_object *result=lean_alloc_ctor(0,2,0);lean_ctor_set(result,0,ok);lean_ctor_set(result,1,updated);
     HEX_GROEBNER_PRODUCTS_INSERTED(inserted);
