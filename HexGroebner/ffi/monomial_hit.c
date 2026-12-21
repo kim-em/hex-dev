@@ -102,6 +102,19 @@ HEX_GROEBNER_HIT_EXPORT lean_obj_res lean_hex_groebner_zero_bytes(b_lean_obj_arg
     return bytes;
 }
 
+/* The table with its fields owned: the table itself when exclusive, otherwise
+   a fresh constructor holding references to the shared table's fields. Fields
+   are then replaced in place, so a lookup moves no field it leaves unchanged. */
+static lean_object *hit_own(lean_obj_arg table) {
+    if(lean_is_exclusive(table)) return table;
+    lean_object *updated=lean_alloc_ctor(0,8,1);
+    for(unsigned i=0;i<8;++i) {
+        lean_object *field=lean_ctor_get(table,i);lean_inc(field);lean_ctor_set(updated,i,field);
+    }
+    lean_ctor_set_uint8(updated,8*sizeof(void*),lean_ctor_get_uint8(table,8*sizeof(void*)));
+    lean_dec(table);
+    return updated;
+}
 /* Only a complete, bounded lookup or same-width, same-capacity insertion is handled here. All unsupported
    inputs and every error or growth boundary return deferred input unchanged.
    The stack workspace plus candidate comparisons visit at most 4096 coordinates;
@@ -180,40 +193,36 @@ static lean_obj_res hit_compute(lean_obj_arg table,uint8_t operation,
     HEX_GROEBNER_HIT_FOUND();
     /* Consume the table before mutating the moved workspace. Shared tables and
        caller aliases retain their own references and force a copy. */
-    lean_object *fields[8],*updated;
     int exclusive=lean_is_exclusive(table);
     if(exclusive && append && lean_sarray_size(workspace)==size) {
         unsigned aliases=(workspace==exponents?1:0)|(workspace==metadata?2:0)|
             (workspace==slots?4:0);
         if(aliases) HEX_GROEBNER_UNIQUE_ALIAS(aliases);
     }
-    for(unsigned i=0;i<8;++i) {
-        fields[i]=lean_ctor_get(table,i);
-        if(!exclusive) lean_inc(fields[i]);
-    }
-    if(exclusive) {HEX_GROEBNER_TABLE_UNIQUE();updated=table;}
-    else {lean_dec(table);updated=lean_alloc_ctor(0,8,1);}
-
-    if(lean_sarray_size(workspace)!=size) {
-        lean_dec(fields[4]);fields[4]=lean_alloc_sarray(1,size,size);
-    } else fields[4]=lean_sarray_ensure_exclusive(fields[4]);
-    memcpy(lean_sarray_cptr(fields[4]),prepared,size);
+    if(exclusive) HEX_GROEBNER_TABLE_UNIQUE();
+    lean_object *updated=hit_own(table);
+    lean_object *w=lean_ctor_get(updated,4);
+    if(lean_sarray_size(w)!=size) {lean_dec(w);w=lean_alloc_sarray(1,size,size);}
+    else w=lean_sarray_ensure_exclusive(w);
+    lean_ctor_set(updated,4,w);
+    memcpy(lean_sarray_cptr(w),prepared,size);
     if(append) {
         size_t exponent_bytes=(size_t)count*(size_t)arity*width;
-        fields[1]=hit_extend(fields[1],exponent_bytes+(size_t)arity*width);
+        lean_object *e=hit_extend(lean_ctor_get(updated,1),exponent_bytes+(size_t)arity*width);
+        lean_ctor_set(updated,1,e);
         for(size_t i=0;i<(size_t)arity;++i)
-            write_le(lean_sarray_cptr(fields[1])+exponent_bytes+i*width,width,read_le(prepared+i*4,4));
-        fields[2]=hit_extend(fields[2],(size_t)(count+1)*24);
-        uint8_t *m=lean_sarray_cptr(fields[2])+(size_t)count*24;
+            write_le(lean_sarray_cptr(e)+exponent_bytes+i*width,width,read_le(prepared+i*4,4));
+        lean_object *md=hit_extend(lean_ctor_get(updated,2),(size_t)(count+1)*24);
+        lean_ctor_set(updated,2,md);
+        uint8_t *m=lean_sarray_cptr(md)+(size_t)count*24;
         memcpy(m,prepared+(size_t)arity*4,16);hit_write64(m+16,hash);
-        fields[5]=lean_sarray_ensure_exclusive(fields[5]);
-        hit_write32(lean_sarray_cptr(fields[5])+pos*8,count+1);
-        hit_write32(lean_sarray_cptr(fields[5])+pos*8+4,key);
-        lean_dec(fields[3]);fields[3]=lean_uint64_to_nat(count+1);
+        lean_object *sl=lean_sarray_ensure_exclusive(lean_ctor_get(updated,5));
+        lean_ctor_set(updated,5,sl);
+        hit_write32(lean_sarray_cptr(sl)+pos*8,count+1);
+        hit_write32(lean_sarray_cptr(sl)+pos*8+4,key);
+        lean_dec(lean_ctor_get(updated,3));lean_ctor_set(updated,3,lean_uint64_to_nat(count+1));
     }
-    lean_dec(fields[7]);fields[7]=lean_uint64_to_nat(work);
-    for(unsigned i=0;i<8;++i) lean_ctor_set(updated,i,fields[i]);
-    lean_ctor_set_uint8(updated,8*sizeof(void*),tag);
+    lean_dec(lean_ctor_get(updated,7));lean_ctor_set(updated,7,lean_uint64_to_nat(work));
     lean_dec(a);lean_dec(b);lean_dec(max_count);lean_dec(max_bytes);lean_dec(max_work);lean_dec(initial_work);
     *id=found;return updated;
 fallback:
@@ -724,32 +733,31 @@ static inline lean_object *products_hits_with(lean_obj_arg table,b_lean_obj_arg 
     if(support==exponents || support==metadata || support==workspace || support==slots) {
         alias=(lean_object *)support;lean_inc(alias);
     }
-    lean_object *fields[8],*updated;int exclusive=lean_is_exclusive(table);
-    for(unsigned i=0;i<8;++i) {
-        fields[i]=lean_ctor_get(table,i);if(!exclusive) lean_inc(fields[i]);
-    }
-    if(exclusive) updated=table;
-    else {lean_dec(table);updated=lean_alloc_ctor(0,8,1);}
-    if(lean_sarray_size(fields[4])!=size) {
-        lean_dec(fields[4]);fields[4]=lean_alloc_sarray(1,size,size);
-    } else fields[4]=hit_exclusive_alias(fields[4],support==workspace);
-    memcpy(lean_sarray_cptr(fields[4]),last,size);
+    lean_object *updated=hit_own(table);
+    lean_object *w=lean_ctor_get(updated,4);
+    if(lean_sarray_size(w)!=size) {lean_dec(w);w=lean_alloc_sarray(1,size,size);}
+    else w=hit_exclusive_alias(w,support==workspace);
+    lean_ctor_set(updated,4,w);
+    memcpy(lean_sarray_cptr(w),last,size);
     if(inserted) {
         size_t old_bytes=(size_t)count*stride;
-        fields[1]=hit_extend_alias(fields[1],(size_t)(count+inserted)*stride,support==exponents);
-        memcpy(lean_sarray_cptr(fields[1])+old_bytes,s.exponents,inserted*stride);
-        fields[2]=hit_extend_alias(fields[2],(size_t)(count+inserted)*24,support==metadata);
-        memcpy(lean_sarray_cptr(fields[2])+(size_t)count*24,s.metadata,inserted*24);
-        fields[5]=hit_exclusive_alias(fields[5],support==slots);
-        uint8_t *published=lean_sarray_cptr(fields[5]);
+        lean_object *e=hit_extend_alias(lean_ctor_get(updated,1),(size_t)(count+inserted)*stride,
+            support==exponents);
+        lean_ctor_set(updated,1,e);
+        memcpy(lean_sarray_cptr(e)+old_bytes,s.exponents,inserted*stride);
+        lean_object *md=hit_extend_alias(lean_ctor_get(updated,2),(size_t)(count+inserted)*24,
+            support==metadata);
+        lean_ctor_set(updated,2,md);
+        memcpy(lean_sarray_cptr(md)+(size_t)count*24,s.metadata,inserted*24);
+        lean_object *sl=hit_exclusive_alias(lean_ctor_get(updated,5),support==slots);
+        lean_ctor_set(updated,5,sl);
+        uint8_t *published=lean_sarray_cptr(sl);
         for(size_t i=0;i<inserted;++i) {
             hit_write32(published+s.slots[i]*8,count+i+1);hit_write32(published+s.slots[i]*8+4,s.keys[i]);
         }
-        lean_dec(fields[3]);fields[3]=lean_uint64_to_nat(count+inserted);
+        lean_dec(lean_ctor_get(updated,3));lean_ctor_set(updated,3,lean_uint64_to_nat(count+inserted));
     }
-    lean_dec(fields[7]);fields[7]=lean_uint64_to_nat(work);
-    for(unsigned i=0;i<8;++i) lean_ctor_set(updated,i,fields[i]);
-    lean_ctor_set_uint8(updated,8*sizeof(void*),tag);
+    lean_dec(lean_ctor_get(updated,7));lean_ctor_set(updated,7,lean_uint64_to_nat(work));
     HEX_GROEBNER_PRODUCTS_BORROWED(support);
     if(alias) lean_dec(alias);
     if(direct) {
@@ -849,6 +857,30 @@ static sort_key *sort_keys(sort_key *a,sort_key *t,size_t n) {
     return a;
 }
 
+/* Stable least-significant-digit radix sort of ascending keys, one byte per
+   pass, skipping bytes every key shares; returns the buffer holding the result.
+   As a stable sort by the whole key it agrees with `sort_keys`. */
+static sort_key *sort_radix(sort_key *a,sort_key *t,size_t n) {
+    uint32_t count[16][256];
+    memset(count,0,sizeof count);
+    for(size_t i=0;i<n;++i) {
+        uint64_t lo=a[i].lo,hi=a[i].hi;
+        for(unsigned b=0;b<8;++b) {++count[b][(uint8_t)(lo>>(8*b))];++count[8+b][(uint8_t)(hi>>(8*b))];}
+    }
+    for(unsigned b=0;b<16;++b) {
+        uint32_t *c=count[b];
+        size_t first=b<8?(uint8_t)(a[0].lo>>(8*b)):(uint8_t)(a[0].hi>>(8*(b-8)));
+        if(c[first]==n) continue;
+        uint32_t sum=0;
+        for(unsigned v=0;v<256;++v) {uint32_t k=c[v];c[v]=sum;sum+=k;}
+        unsigned shift=8*(b&7);
+        if(b<8) for(size_t i=0;i<n;++i) t[c[(uint8_t)(a[i].lo>>shift)]++]=a[i];
+        else for(size_t i=0;i<n;++i) t[c[(uint8_t)(a[i].hi>>shift)]++]=a[i];
+        sort_key *s=a;a=t;t=s;
+    }
+    return a;
+}
+
 /* `MonomialTable.compare order a b != .lt` for admitted identifiers. */
 static inline int sort_keep_left(unsigned tag,unsigned width,uint64_t arity,uint32_t a,uint32_t b,
         const uint8_t *arena,size_t arena_bytes,const uint8_t *metadata) {
@@ -908,7 +940,7 @@ HEX_GROEBNER_HIT_EXPORT lean_obj_res lean_hex_groebner_sort_ids(b_lean_obj_arg t
             for(unsigned b=0;b<8;++b) {hi=hi<<8|bytes[b];lo=lo<<8|bytes[8+b];}
             keys[i]=(sort_key){hi,lo,id};
         }
-        sort_key *sorted=sort_keys(keys,keys+n,n);
+        sort_key *sorted=n>=256?sort_radix(keys,keys+n,n):sort_keys(keys,keys+n,n);
         for(size_t i=0;i<n;++i) target[i]=lean_box(sorted[i].id);
         free(keys);
     } else {
@@ -1019,30 +1051,24 @@ HEX_GROEBNER_HIT_EXPORT lean_obj_res lean_hex_groebner_intern_packed(lean_obj_ar
         work+=arity+2;
         found=count;
     }
-    lean_object *fields[8],*updated;
-    int exclusive=lean_is_exclusive(table);
-    for(unsigned i=0;i<8;++i) {
-        fields[i]=lean_ctor_get(table,i);
-        if(!exclusive) lean_inc(fields[i]);
-    }
-    if(exclusive) updated=table;
-    else {lean_dec(table);updated=lean_alloc_ctor(0,8,1);}
+    lean_object *updated=hit_own(table);
     if(append) {
         size_t exponent_bytes=(size_t)count*arity*width;
-        fields[1]=hit_extend(fields[1],exponent_bytes+(size_t)arity*width);
+        lean_object *e=hit_extend(lean_ctor_get(updated,1),exponent_bytes+(size_t)arity*width);
+        lean_ctor_set(updated,1,e);
         for(size_t i=0;i<arity;++i)
-            write_le(lean_sarray_cptr(fields[1])+exponent_bytes+i*width,width,read_le(row+4*i,4));
-        fields[2]=hit_extend(fields[2],(size_t)(count+1)*24);
-        uint8_t *m=lean_sarray_cptr(fields[2])+(size_t)count*24;
+            write_le(lean_sarray_cptr(e)+exponent_bytes+i*width,width,read_le(row+4*i,4));
+        lean_object *md=hit_extend(lean_ctor_get(updated,2),(size_t)(count+1)*24);
+        lean_ctor_set(updated,2,md);
+        uint8_t *m=lean_sarray_cptr(md)+(size_t)count*24;
         hit_write64(m,degree);hit_write64(m+8,mask);hit_write64(m+16,hash);
-        fields[5]=lean_sarray_ensure_exclusive(fields[5]);
-        hit_write32(lean_sarray_cptr(fields[5])+pos*8,count+1);
-        hit_write32(lean_sarray_cptr(fields[5])+pos*8+4,key);
-        lean_dec(fields[3]);fields[3]=lean_uint64_to_nat(count+1);
+        lean_object *sl=lean_sarray_ensure_exclusive(lean_ctor_get(updated,5));
+        lean_ctor_set(updated,5,sl);
+        hit_write32(lean_sarray_cptr(sl)+pos*8,count+1);
+        hit_write32(lean_sarray_cptr(sl)+pos*8+4,key);
+        lean_dec(lean_ctor_get(updated,3));lean_ctor_set(updated,3,lean_uint64_to_nat(count+1));
     }
-    lean_dec(fields[7]);fields[7]=lean_uint64_to_nat(work);
-    for(unsigned i=0;i<8;++i) lean_ctor_set(updated,i,fields[i]);
-    lean_ctor_set_uint8(updated,8*sizeof(void*),tag);
+    lean_dec(lean_ctor_get(updated,7));lean_ctor_set(updated,7,lean_uint64_to_nat(work));
     lean_object *ok=lean_alloc_ctor(1,1,0);lean_ctor_set(ok,0,lean_uint64_to_nat(found));
     lean_object *result=lean_alloc_ctor(0,2,0);
     lean_ctor_set(result,0,ok);lean_ctor_set(result,1,updated);
