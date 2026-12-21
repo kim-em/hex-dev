@@ -470,13 +470,16 @@ def trace? (ambient : Nat) (a : AlgebraicNumber) : Option Rat :=
 
 /-- Recover one coefficient in the power basis of `gamma` through the
 nondegenerate trace pairing, then validate the recovered coordinate by
-canonical algebraic equality. -/
+canonical algebraic equality. Zero and `gamma` itself have the coordinates `0`
+and `x` without that computation. -/
 @[expose]
 def coordinates? (gamma a : AlgebraicNumber)
     (powers : Array AlgebraicNumber) :
     Option (PolyQuot gamma.p gamma.x) :=
   if a.isZero then
     some 0
+  else if a == gamma then
+    some (PolyQuot.reduce gamma.p gamma.x (DensePoly.ofList ([0, 1] : List Rat)))
   else do
     let d := degree gamma
     let powerTraces ← powers.mapM (trace? d)

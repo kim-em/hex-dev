@@ -695,6 +695,14 @@ private def rtCoeffs : List (DensePoly Rat) :=
     let a := PolyQuot.ofSquare sqrtTwoPoly sqrtTwoSquare c
     (PolyQuot.ofSquare sqrtTwoPoly sqrtTwoSquare a.coeffs).coeffs = a.coeffs
 
+-- The generator's own coordinate is `x`, found without the power table that
+-- the trace pairing needs.
+#guard
+  let s2 := (ZPoly.algebraicRoots #p[-2, 0, 1])[1]!
+  match AlgebraicPoly.Common.coordinates? s2 s2 #[] with
+  | some c => c.coeffs = (PolyQuot.reduce s2.p s2.x (DensePoly.ofList [0, 1])).coeffs
+  | none => false
+
 end Hex.NumberFieldConformance
 
 namespace Hex.QAdjoin.SignConformance

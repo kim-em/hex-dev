@@ -517,6 +517,25 @@ private theorem coordinateOfSpan_sound (gamma a : AlgebraicNumber)
     (fun z : Rat⟮gamma.toComplex⟯ => (z : ℂ)) hreconstruct
   simpa [map_sum, Algebra.smul_def] using hcomplex
 
+/-- The coordinate `x` of the generator evaluates to the generator. -/
+theorem generator_toComplex (gamma : AlgebraicNumber) :
+    PolyQuot.toComplex
+        (PolyQuot.reduce gamma.p gamma.x (DensePoly.ofList ([0, 1] : List Rat)))
+        gamma.rep gamma.rep_mk = gamma.toComplex := by
+  unfold PolyQuot.toComplex
+  show Polynomial.eval₂ (algebraMap ℚ ℂ) gamma.rep.root
+    (HexPolyTheory.toPolynomial (PolyQuot.reduceCoeffs gamma.p (DensePoly.ofList [0, 1]))) =
+      gamma.toComplex
+  rw [PolyQuot.eval_reduceCoeffs]
+  have hX : HexPolyTheory.toPolynomial (DensePoly.ofList ([0, 1] : List Rat)) =
+      Polynomial.X := by
+    ext n
+    rw [HexPolyTheory.coeff_toPolynomial, Polynomial.coeff_X]
+    simp only [DensePoly.coeff_ofList]
+    rcases n with _ | _ | n <;> simp [List.getD]; rfl
+  rw [hX, Polynomial.eval₂_X]
+  rfl
+
 /-- Coordinate recovery succeeds for an element of the primitive field when
 the supplied table contains the required consecutive powers. -/
 theorem coordinates?_isSome (gamma a : AlgebraicNumber)
@@ -528,6 +547,8 @@ theorem coordinates?_isSome (gamma a : AlgebraicNumber)
     (coordinates? gamma a powers).isSome := by
   let K : IntermediateField Rat ℂ := Rat⟮gamma.toComplex⟯
   unfold coordinates?
+  split
+  · simp
   split
   · simp
   · simp only
@@ -628,6 +649,12 @@ theorem coordinates?_sound (gamma a : AlgebraicNumber)
       Option.some.inj h
     rw [← hcoordinate, PolyQuot.map_zero]
     exact ((AlgebraicNumber.isZero_iff a).mp hzero).symm
+  split at h
+  next hgamma =>
+    have hcoordinate := Option.some.inj h
+    subst coordinate
+    rw [(AlgebraicNumber.beq_iff a gamma).mp hgamma]
+    exact generator_toComplex gamma
   next _ =>
     obtain ⟨powerTraces, _, h⟩ := Option.bind_eq_some_iff.mp h
     obtain ⟨products, _, h⟩ := Option.bind_eq_some_iff.mp h
