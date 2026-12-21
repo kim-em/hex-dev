@@ -28,10 +28,14 @@ Covered operations:
 - `Reify.statedAs?`, `Reify.unfoldLets` and `Reify.elimLets`.
 
 Covered properties:
-- every returned equivalence type-checks (`proof`, `localProof`, and `qfProof?` and
-  `localQfProof?` when present), the proof is closed over the free valuation, and the
-  binder map agrees with the prefix of the returned executable formula, which is the value
-  of the term;
+- on every accepted fixture the returned equivalences state their documented
+  equivalences: `proof` is `∀ ρ, Prenex.toProp formula ρ ↔ source ρ` with `source` at the
+  parameter valuation the source with its selected assumptions as antecedents, `localProof`
+  is `Prenex.toProp formula valuation ↔` that proposition, and `qfProof?` and
+  `localQfProof?`, when present, are the same over `QF.toProp qf`; each is type-checked,
+  except where "Not covered" says otherwise and where only `proof` is kernel-checked;
+- the proof is closed over the free valuation, and the binder map agrees with the prefix
+  of the returned executable formula, which is the value of the term;
 - a quantifier-free input reports quantifier-free proofs, a quantified one does not;
 - shadowed binders keep distinct identities, binder order is kept, and biconditional
   expansion copies each binder with its identity;
@@ -52,8 +56,9 @@ Covered properties:
 - `scopeProjection` maps each atom to its first scope position or to `none`, read by
   evaluating the projection, and substitutes zero for exactly the atoms outside the scope;
   the zero substitution of a scope agrees with `replaceFVars`;
-- the unfold budget charges exactly the nodes with a bound variable to replace, declines by
-  `unfoldNodesName` when the allowance runs out, and stops a doubling chain of definitions;
+- the unfold budget charges `instantiateBeta` one node per uncached node it visits with a
+  loose bound variable, whether replaced or only lowered, declines by `unfoldNodesName` when
+  the allowance runs out, and stops a doubling chain of definitions;
 - `instantiateBeta` instantiates in reverse, lowers the remaining loose variables and
   beta-reduces; `abstractIds` abstracts by id, shifted under binders, keeping other locals;
 - `contextHyps` splits the propositional hypotheses, in context order, into those that
@@ -90,10 +95,41 @@ of `x ^ n + 1 > 0` checks cheaply at `n = 5000`.
 
 open Lean Meta Qq Hex.RealFormula
 
+/-- Assert the documented statements of a result's equivalences, for `P` the source with its
+selected assumptions as antecedents: `proof` states `∀ ρ, Prenex.toProp formula ρ ↔ source ρ`,
+with `source` at `valuation` definitionally `P`; `localProof` states
+`Prenex.toProp formula valuation ↔ P`, with `P` as given; and when `qf?` is present,
+`qfProof?` and `localQfProof?` state the same over `QF.toProp qf`. -/
+private meta def expectStatements (r : Reify.Result) (P : Expr) : MetaM Unit := do
+  let n := mkNatLit r.parameters.size
+  let ty ← mkArrow (mkApp (mkConst ``Fin) n) (mkConst ``Real)
+  let prenexAt (ρ : Expr) := mkApp3 (mkConst ``Hex.RealFormula.Prenex.toProp) n r.formula ρ
+  let universal (lhs : Expr → Expr) : MetaM Expr := withLocalDeclD `ρ ty fun ρ => do
+    mkForallFVars #[ρ] (mkApp2 (mkConst ``Iff) (lhs ρ) (mkApp r.source ρ))
+  let localIs (h : Expr) (lhs : Expr) : MetaM Bool := do
+    let t ← inferType h
+    return t.isAppOfArity ``Iff 2 && t.appArg! == P && (← isDefEq t.appFn!.appArg! lhs)
+  unless ← isDefEq (← inferType r.proof) (← universal prenexAt) do
+    throwError "proof does not state ∀ ρ, Prenex.toProp formula ρ ↔ source ρ"
+  unless ← isDefEq (mkApp r.source r.valuation) P do
+    throwError "source at the parameter valuation is not the stated proposition"
+  unless ← localIs r.localProof (prenexAt r.valuation) do
+    throwError "localProof does not state Prenex.toProp formula valuation ↔ P"
+  match r.qf?, r.qfProof?, r.localQfProof? with
+  | some qf, some h, some l =>
+    let qfAt (ρ : Expr) := mkApp3 (mkConst ``Hex.RealFormula.QF.toProp) n qf ρ
+    unless ← isDefEq (← inferType h) (← universal qfAt) do
+      throwError "qfProof? does not state ∀ ρ, QF.toProp qf ρ ↔ source ρ"
+    unless ← localIs l (qfAt r.valuation) do
+      throwError "localQfProof? does not state QF.toProp qf valuation ↔ P"
+  | none, none, none => pure ()
+  | _, _, _ => throwError "the quantifier-free fields disagree"
+
 private meta unsafe def checkClosed (source : Expr) (binders : Nat) : MetaM Unit := do
   let r ← Reify.reify! source
   check r.proof
   check r.localProof
+  expectStatements r source
   if let some p := r.qfProof? then check p
   if let some p := r.localQfProof? then check p
   unless r.binders.size == binders do throwError "incorrect binder map"
@@ -143,8 +179,10 @@ run_meta do
 run_meta do
   withLocalDeclD `a q(ℝ) fun a => do
     let a : Q(ℝ) := a
-    let tutorial ← Reify.reify! q(∃ x : ℝ, x ^ 2 / 2 + $a * x ≤ 3 / 2) #[a]
+    let source := q(∃ x : ℝ, x ^ 2 / 2 + $a * x ≤ 3 / 2)
+    let tutorial ← Reify.reify! source #[a]
     checkWithKernel tutorial.proof
+    expectStatements tutorial source
     check tutorial.localProof
     if let some p := tutorial.qfProof? then check p
     if let some p := tutorial.localQfProof? then check p
@@ -159,6 +197,7 @@ run_meta do
     let r ← Reify.reify! source #[a]
     check r.proof
     check r.localProof
+    expectStatements r source
     if r.proof.hasFVar || r.source.hasFVar then
       throwError "proof was not generalized over the free valuation"
     unless r.parameters == #[a] do throwError "parameter order changed"
@@ -167,17 +206,22 @@ run_meta do
       let r ← Reify.reify! q($a ≥ 0) #[a] #[h]
       check r.proof
       check r.localProof
+      expectStatements r (← mkArrow q($a > 0) q($a ≥ 0))
       if r.proof.hasFVar then throwError "selected assumption became a hidden hypothesis"
       pure ()
 
 run_meta do
-  let r ← Reify.reify! q(∀ x : ℝ, x > 0 → ∃ x : ℝ, x < 0)
+  let source := q(∀ x : ℝ, x > 0 → ∃ x : ℝ, x < 0)
+  let r ← Reify.reify! source
   check r.proof
+  expectStatements r source
   unless r.sealedMap == #[0, 1] do throwError "shadowed binders were identified"
   unless r.prefixMap == #[(0, .forallReal), (1, .existsReal)] do
     throwError "binder order was changed"
-  let r ← Reify.reify! q((∃ x : ℝ, x = 0) ↔ (∀ y : ℝ, y ≤ 1))
+  let source := q((∃ x : ℝ, x = 0) ↔ (∀ y : ℝ, y ≤ 1))
+  let r ← Reify.reify! source
   check r.proof
+  expectStatements r source
   unless r.prefixMap == #[(0, .forallReal), (1, .forallReal),
       (1, .existsReal), (0, .existsReal)] do
     throwError "biconditional binder copies lost their identities"
@@ -265,7 +309,9 @@ run_meta do
       throwError "the let-chain DAG did not stop at maxHeartbeats"
 
 run_meta do
-  check (← Reify.reify! q(True) #[] #[]).proof
+  let r ← Reify.reify! q(True) #[] #[]
+  check r.proof
+  expectStatements r q(True)
   expectBudget q((12345 : ℝ) < 0) #[] { ring := { budget := Hex.Reflect.Budget.default.set .coefficientBits 4 } } .coefficientBits
   withLocalDeclD `x q(ℝ) fun x => do
     let x : Q(ℝ) := x
@@ -278,6 +324,7 @@ run_meta do
           { ring := { budget := Hex.Reflect.Budget.default.set .coefficientBits 4 } }
         | throwError "a product of coefficients was declined"
       check r.proof
+      expectStatements r e
     -- A power of a literal is one native call, so it is guarded: over `ℝ`,
     -- normalized by `toPoly`, `3 ^ 12` exceeds 4 bits.
     expectBudget q($x * 3 ^ 12 = 0) #[x]
@@ -297,12 +344,14 @@ run_meta do
     -- "Not covered").
     let .ok r ← Reify.reify q($x ^ 5000 + 1 > 0) #[x] #[]
       | throwError "a power of a variable was declined"
+    expectStatements r q($x ^ 5000 + 1 > 0)
     checkWithKernel r.proof
     checkWithKernel r.localProof
     if let some p := r.qfProof? then checkWithKernel p
     if let some p := r.localQfProof? then checkWithKernel p
     let .ok r ← Reify.reify q(($x ^ 2 + 1) ^ 100 > 0) #[x] #[]
       | throwError "a power of a sum was declined"
+    expectStatements r q(($x ^ 2 + 1) ^ 100 > 0)
     checkWithKernel r.proof
     checkWithKernel r.localProof
     if let some p := r.qfProof? then checkWithKernel p
@@ -323,7 +372,12 @@ run_meta do
     | .error ⟨_, .exceeded name l c r⟩, some n =>
       unless name == Reify.formulaNodesName && l == limit && c == 0 && r == n do
         throwError "{what}: {name} {l} {c} {r}"
-    | .ok r, none => check r.proof
+    | .ok r, none =>
+      check r.proof
+      check r.localProof
+      if let some p := r.qfProof? then check p
+      if let some p := r.localQfProof? then check p
+      expectStatements r source
     | _, _ => throwError what
   -- `let p := True ∧ True; p ∧ p` is walked instantiated: `∧`, then `p` as `∧`, `True`,
   -- `True`, twice, seven nodes. At limit 6 the seventh visit passes it, so 7; at limit 1 the
@@ -364,7 +418,9 @@ rather than a result or a structured decline. Which checkpoint raised it is not
 identified. -/
 run_meta do
   let source := q(∀ x y : ℝ, (x + y) ^ 2 = x ^ 2 + 2 * x * y + y ^ 2 ∧ x * y ≤ x * y)
-  check (← Reify.reify! source #[] #[]).proof
+  let r ← Reify.reify! source #[] #[]
+  check r.proof
+  expectStatements r source
   let state : Reify.State := { config := {}, budget := .ofBudget Hex.Reflect.Budget.default }
   let collectOnly : MetaM Unit := do
     let .ok _ ← ((Reify.collect source #[] fun t => pure t.nodeCount).run state).run
@@ -446,14 +502,18 @@ its atom semantics by a stated lemma; a definitional-equality search here unfold
 the polynomial and exceeds the default heartbeats. Atoms of one scope share one
 proved valuation equality. -/
 run_meta do
-  let r ← Reify.reify! q(∀ x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13 x14 x15 x16 : ℝ,
+  let source := q(∀ x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13 x14 x15 x16 : ℝ,
     x9 ≥ 0 → x14 ≥ x9 * x10 →
     (x4 + ((x2 * ((x12 + ((x5 * x8) + (x10 * x13))) + ((x1 * x8) + (x6 * x13)))) +
       (x7 * ((x0 + ((x15 * x8) + (x3 * x13))) + ((x11 * x8) + (x16 * x13)))))) >
       (x4 + ((x2 * x8) + (x7 * x13))))
+  let r ← Reify.reify! source
   checkWithKernel r.proof
-  let r ← Reify.reify! q(∀ x y : ℝ, x * y > 1 → ∃ z : ℝ, z * x = y ∧ z + x * y ≤ 2 ∧ y > 0)
+  expectStatements r source
+  let source := q(∀ x y : ℝ, x * y > 1 → ∃ z : ℝ, z * x = y ∧ z + x * y ≤ 2 ∧ y > 0)
+  let r ← Reify.reify! source
   checkWithKernel r.proof
+  expectStatements r source
 
 /-! The zero substitution of a scope is structurally the per-atom `replaceFVars`
 of the sealed atoms, with each atom outside the scope replaced by zero, on the
@@ -558,8 +618,13 @@ run_meta do
       throwError "instantiateBeta: offset under a binder"
 
 /-! The unfold node budget. `UnfoldM.tick` charges one node, declining with
-`{unfoldNodesName} exceeded: limit {unfoldNodes}` when the allowance is spent, and
-`instantiateBeta` charges each node it visits that has a bound variable to replace. -/
+`{unfoldNodesName} exceeded: limit {unfoldNodes}` when the allowance is spent. One allowance
+is shared by everything a single unfolding does. `instantiateBeta` charges each node it
+visits, not already visited at that binder depth, that has a loose bound variable. That
+includes nodes whose loose variables are only lowered, not replaced, and every node of a
+body it instantiates for a beta-reduction. `elimLetsM` also charges each `let` node of a run
+it removes, and the dependency scans (`looseBVars`) of the run's body and kept values.
+`unfoldLets` charges each local definition of the context it reads for reachability. -/
 
 /-- The text of the error that `x` raises, or `none` if it succeeds. -/
 private meta def failure? (x : MetaM Unit) : MetaM (Option String) := do
@@ -574,9 +639,10 @@ run_meta do
   withLocalDeclD `a real fun a => withLocalDeclD `b real fun b => do
     let sum ← mkAdd a b
     let open₀ := mkApp2 sum.appFn!.appFn! (.bvar 1) (.bvar 0)
-    -- `#1 + #0` at `#[a, b]` visits four nodes with a bound variable: the application, its
-    -- function `HAdd.hAdd … #1`, `#1` and `#0`; the head `HAdd.hAdd ℝ ℝ ℝ inst` has none. An
-    -- allowance of 4 suffices and is spent.
+    -- `#1 + #0` at `#[a, b]` charges two application nodes, the whole term and its function
+    -- `HAdd.hAdd … #1`, and the two variable nodes `#1` and `#0`. The head
+    -- `HAdd.hAdd ℝ ℝ ℝ inst` has no loose variable and is not charged, and there is no beta.
+    -- An allowance of 4 suffices and is spent.
     let (r, left) ← (Reify.instantiateBeta #[a, b] open₀).run 4
     unless r == sum && left == 0 do throwError "four nodes were not charged as four"
     -- An allowance of 3 runs out at the fourth node.
@@ -587,9 +653,12 @@ run_meta do
     let (r, left) ← (Reify.instantiateBeta #[] open₀).run 0
     unless r == open₀ && left == 0 do throwError "no values was charged"
   -- `let f₀ := fun p => p ∧ True; let fᵢ₊₁ := fun p => fᵢ (fᵢ p); fₖ True` unfolds to `2ᵏ`
-  -- nested conjunctions. For `k = 1` that is `(True ∧ True) ∧ True`. For `k = 18`, building
-  -- `f₁₈`'s body instantiates the `2¹⁷` conjunctions of `f₁₇`'s body twice, each a node with
-  -- the bound `p`, more than `unfoldNodes = 2¹⁸` nodes in all, so `elimLets` declines.
+  -- nested conjunctions. For `k = 1` that is `(True ∧ True) ∧ True`. Building the value of
+  -- `fⱼ` beta-reduces `fⱼ₋₁` twice, each traversing its body of `2ʲ⁻¹` conjunctions: two
+  -- application nodes per conjunction and the variable `p`, so `2 * (2ʲ + 1)` nodes at level
+  -- `j`. Through `f_J` these alone charge `2 ^ (J + 2) - 4 + 2 * J`, which first exceeds
+  -- `unfoldNodes = 2¹⁸ = 262144` at `J = 16` (`262172`); the `let` nodes and dependency scans
+  -- only add to it. The test input is `k = 18`, past that point, and `elimLets` declines.
   let prop := mkSort .zero
   let chain (k : Nat) : Expr := Id.run do
     let ty := Expr.forallE `p prop prop .default
@@ -654,7 +723,9 @@ run_meta do
   | some (.internal _ _) => throwError "reify! raised an internal exception"
   | none => throwError "reify! accepted a natural-number comparison"
   -- An accepted source returns its result.
-  check (← Reify.reify! q((1 : ℝ) < 2) #[] #[] { reference := ref }).proof
+  let r ← Reify.reify! q((1 : ℝ) < 2) #[] #[] { reference := ref }
+  check r.proof
+  expectStatements r q((1 : ℝ) < 2)
 
 /-! Native-power guards. Under a raised `coefficientBits` budget, a denominator
 power or a closed scalar whose size bound exceeds `Hex.Reflect.kernelNumeralBits`
@@ -672,6 +743,7 @@ private meta def report (source : Expr) (cfg : Reify.Config := {}) (kernel := tr
   match ← Reify.reify source #[] #[] cfg with
   | .ok r =>
     if kernel then
+      expectStatements r source
       checkWithKernel r.proof
       checkWithKernel r.localProof
       if let some p := r.qfProof? then checkWithKernel p
@@ -794,9 +866,11 @@ run_meta do
       let src : Q(Prop) := q($a > 5)
       -- No assumptions: the stated proposition is the source itself, `a > 5`, false at
       -- `a = 1` and true at `a = 6`.
-      -- Each result's equivalences type-check, and its local statement mentions no
-      -- hypothesis that was not selected.
-      let checked (r : Reify.Result) (unselected : List Expr) : MetaM Unit := do
+      -- Each result's equivalences type-check and state the source with the selected
+      -- assumptions as antecedents, first outermost, and none mentions an unselected
+      -- hypothesis.
+      let checked (r : Reify.Result) (P : Expr) (unselected : List Expr) : MetaM Unit := do
+        expectStatements r P
         check r.proof
         check r.localProof
         if let some p := r.qfProof? then check p
@@ -806,13 +880,13 @@ run_meta do
           if proofs.any (·.containsFVar u.fvarId!) then
             throwError "the unselected {u} is referenced"
       let bare ← Reify.reify! src #[a]
-      checked bare [h, k, hq]
+      checked bare src [h, k, hq]
       unless (← stated bare) == src do throwError "the source gained an antecedent"
       unless !(← evalAt bare 1) && (← evalAt bare 6) do throwError "`a > 5` misread"
       -- One assumption: `a > 0 → a > 5`, true at `a = -1` (false antecedent), false at
       -- `a = 1`, true at `a = 6`.
       let one ← Reify.reify! src #[a] #[h]
-      checked one [k, hq]
+      checked one (← mkArrow q($a > 0) src) [k, hq]
       unless (← stated one) == (← mkArrow q($a > 0) src) do
         throwError "the assumption is not the antecedent"
       unless (← evalAt one (-1)) && !(← evalAt one 1) && (← evalAt one 6) do
@@ -820,14 +894,14 @@ run_meta do
       -- Two assumptions, first outermost: `a > 0 → a < 3 → a > 5`, true at `a = 4`
       -- (`a < 3` fails) and false at `a = 1`.
       let two ← Reify.reify! src #[a] #[h, k]
-      checked two [hq]
+      checked two (← mkArrow q($a > 0) (← mkArrow q($a < 3) src)) [hq]
       unless (← stated two) == (← mkArrow q($a > 0) (← mkArrow q($a < 3) src)) do
         throwError "assumption order changed"
       unless (← evalAt two 4) && !(← evalAt two 1) do throwError "two antecedents misread"
       -- A quantified antecedent: `(∀ y, y * y ≥ a) → a ≤ 0` is `(∃ y, ¬ y * y ≥ a) ∨ a ≤ 0`,
       -- one existential binder, the first opened (identity 0), and no QF result.
       let quantified ← Reify.reify! q($a ≤ 0) #[a] #[hq]
-      checked quantified [h, k]
+      checked quantified (← mkArrow q(∀ y : ℝ, y * y ≥ $a) q($a ≤ 0)) [h, k]
       unless quantified.prefixMap == #[(0, .existsReal)] && quantified.qf?.isNone do
         throwError "a quantified antecedent was not dualized"
       -- A real number is not a proof: `reify` declines it by that reason.

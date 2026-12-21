@@ -37,8 +37,10 @@ Covered properties:
   negation complementing only the right operand;
 - the prenex matrix of a quantified conjunct and of a negated biconditional of quantified
   operands reads each binder at its own coordinate, checked by evaluation;
-- a quantifier prefix over one matrix unfolds by `whnf` to its quantifier and the expected
-  matrix, the matrix unchanged when there is no connective to normalize;
+- a quantifier prefix over one matrix unfolds by `whnf` to `.quant .existsReal
+  (.matrix φ)`, with `φ` reducibly a `QF` at the matrix's arity and evaluating to the
+  hand-derived matrix, for a plain atom, a negated atom and a conjunction; for the negated
+  atom `φ` is a `QF.nnfWith` application, not a rebuilt term;
 - binder order is semantic: `∀x ∃y, x = y` holds and `∃x ∀y, x = y` does not;
 - rational evaluation transfers to the real semantics, in both truth values, also at
   arity zero;
@@ -178,6 +180,8 @@ open Lean Meta Elab Term in
 run_elab do
   let negBound : QF 2 := .atom ⟨MvPoly.X 1, .lt⟩
   for (source, unchanged, expected) in [
+      -- A plain atom: no negation to push and no coordinate to move, so `bound` itself.
+      (← `(Scoped.toPrenex (n := 1) (.quant .existsReal (.matrix bound))), false, bound),
       (← `(Scoped.toPrenex (n := 1) (.quant .existsReal (.not (.matrix bound)))), true, negBound),
       (← `(Scoped.toPrenex (n := 1)
         (.quant .existsReal (.and (.matrix bound) (.not (.matrix bound))))), false,
