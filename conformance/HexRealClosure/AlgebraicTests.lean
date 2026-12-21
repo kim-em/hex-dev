@@ -82,7 +82,10 @@ private def rationalSample (scale : Rat) : Option (Array Int) := do
     if a.compare two == .lt then 1 else 0,
     (context.reduce (DensePoly.natPow x 4)).natDegree]
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval rationalSample 1
 #guard rationalSample 1 == some #[1, -1, 0, -1, 0, 0, 1, 0, 1, 1, 2]
+#eval rationalSample 2
 #guard rationalSample 2 == some #[1, -1, 0, -1, 0, 0, 1, 0, 1, 1, 4]
 
 /-- A fractional coefficient prevents retained reduction, even when the
@@ -127,6 +130,8 @@ private def infinitesimalSample : Option (Array Int) := do
     (a * a⁻¹ - 1).sign, (a⁻¹).sign, if a.isClean then 1 else 0,
     (context.reduce (DensePoly.ofCoeffs #[0, 0, 0, 1])).natDegree]
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval infinitesimalSample
 #guard infinitesimalSample == some #[1, 1, 0, 0, 1, 1, 1]
 
 /-- The second descriptor computes over noncanonical selected-root values,
@@ -169,8 +174,12 @@ private def nestedSample (scale : Nat) : Option (Array Int) := do
     (second.reduce (DensePoly.natPow y 4)).natDegree,
     if semanticOne.equal 1 then 1 else 0, if semanticOne == 1 then 1 else 0]
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval nestedSample 1
 #guard nestedSample 1 == some #[1, -1, 0, 0, 1, -1, 0, 2, 1, 0]
+#eval nestedSample 2
 #guard nestedSample 2 == some #[1, -1, 0, 0, 1, -1, 0, 4, 1, 0]
+#eval nestedSample 0
 #guard nestedSample 0 == some #[1, -1, 0, 0, 1, -1, 0, 4, 1, 0]
 
 -- Ownership includes the whole context, not only the descriptor's parent tag.

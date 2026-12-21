@@ -123,8 +123,12 @@ private def sample : Option (Int × Int × Int × Int × Int × Int) := do
   let same ← (Expression.sub inv expectedInverse).sign?.toOption
   return (sa, sb, se, si, sz, same)
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval sample
 #guard sample == some (1, -1, 0, -1, 0, 0)
 private def stale : Bool := (Root.validate 8 raw).isNone
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval stale
 #guard stale
 example : Root.validate 8 raw = none :=
   Root.validate_context raw (by decide)
@@ -141,6 +145,8 @@ private def nonmonic : Option (Int × Int × Int × Int) := do
   let si ← inv.sign?.toOption
   return (sa, sz, scalar, si)
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval nonmonic
 #guard nonmonic == some (1, 0, 1, -1)
 
 private def zeroInverse : Option (Bool × Bool) := do
@@ -149,11 +155,15 @@ private def zeroInverse : Option (Bool × Bool) := do
   let selected ← (Expression.ofPoly (d := d) (x * x - DensePoly.C 2)).inverse?.toOption
   return (literal.isNone, selected.isNone)
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval zeroInverse
 #guard zeroInverse == some (true, true)
 
 private def splitDegree : Nat :=
   (DensePoly.gcd head (x - DensePoly.C 3)).natDegree
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval splitDegree
 #guard splitDegree == 1
 
 private def constantGcd : Option (Nat × Int × Int) := do
@@ -166,6 +176,8 @@ private def constantGcd : Option (Nat × Int × Int) := do
   let diff ← (Expression.sub inv expected).sign?.toOption
   return (a.inverseFactor.1.natDegree, si, diff)
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval constantGcd
 #guard constantGcd == some (0, 1, 0)
 
 private def splitTransport : Option (Int × Int × Int × Int × Nat × Nat) := do
@@ -184,6 +196,8 @@ private def splitTransport : Option (Int × Int × Int × Int × Nat × Nat) := 
   return (oldSign, newSign, reboundSign, inverseSign,
     r.binding.target.raw.head.natDegree, r.binding.target.raw.context)
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval splitTransport
 #guard splitTransport == some (1, 1, 1, -1, 2, 8)
 
 /-- A cofactor with no selected root cannot produce a refinement. -/
@@ -193,6 +207,8 @@ private def rejectedSplit : Option Bool := do
   let result ← (selectedZero.split? 8 (.finite 1) (.finite 2)).toOption
   return result.isNone
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval rejectedSplit
 #guard rejectedSplit == some true
 
 /-- Splitting a non-monic definition retains its leading scalar. -/
@@ -205,6 +221,8 @@ private def nonmonicSplit : Option (Rat × Nat × Int) := do
   return (r.binding.target.raw.head.leadingCoeff,
     r.binding.target.raw.head.natDegree, sa)
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval nonmonicSplit
 #guard nonmonicSplit == some (2, 2, 1)
 
 /-- The selected-root cofactor yields a nonzero constant Bézout result. -/
@@ -214,6 +232,8 @@ private def splitBezout : Option (Nat × Rat) := do
   let eg := DensePoly.xgcdLeft below.polynomial below.inverseFactor.2
   return (eg.gcd.natDegree, eg.gcd.leadingCoeff)
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval splitBezout
 #guard splitBezout == some (0, 7)
 
 /-- Inverting a representative above the defining degree exercises the first
@@ -228,6 +248,8 @@ private def highDegreeInverse : Option (Nat × Int × Int) := do
   let diff ← (Expression.sub inv expected).sign?.toOption
   return (a.polynomial.natDegree, si, diff)
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval highDegreeInverse
 #guard highDegreeInverse == some (3, 1, 0)
 
 /-- The independent canonical root list selects the same root and agrees
@@ -243,6 +265,8 @@ private def canonicalSelection : Option (Int × Bool × Bool) := do
     alpha * alpha == Hex.RealAlgebraicNumber.ofRat 2,
     below.toCanonical * inv.toCanonical == Hex.RealAlgebraicNumber.ofRat 1)
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval canonicalSelection
 #guard canonicalSelection == some (1, true, true)
 
 /-- A wide interval contains both √2 and 3; the first derivative sign
@@ -259,6 +283,8 @@ private def canonicalThom : Option (Bool × Int × Bool × Int) := do
     selected * selected == Hex.RealAlgebraicNumber.ofRat 2,
     (selected - Hex.RealAlgebraicNumber.ofRat 3).sign)
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval canonicalThom
 #guard canonicalThom == some (true, 1, true, -1)
 
 /-- Scaling the reducible defining polynomial does not change the selected
@@ -270,6 +296,8 @@ private def canonicalNonmonic : Option (Bool × Int × Bool) := do
   return (selected == monic.toCanonical, selected.sign,
     selected * selected == Hex.RealAlgebraicNumber.ofRat 2)
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval canonicalNonmonic
 #guard canonicalNonmonic == some (true, 1, true)
 
 /-- The unbounded lower endpoint selects the negative root. -/
@@ -284,6 +312,8 @@ private def canonicalNegative : Option (Int × Bool × Int) := do
     selected * selected == Hex.RealAlgebraicNumber.ofRat 2,
     (selected + Hex.RealAlgebraicNumber.ofRat 1).sign)
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval canonicalNegative
 #guard canonicalNegative == some (-1, true, -1)
 
 /-- Canonical-zero packing detects a nonliteral zero, cancellation, and the
@@ -300,6 +330,8 @@ private def packedArithmetic :
     alpha.sign, below.sign, Element.equal alpha higher, alpha == higher,
     selectedZero⁻¹ == 0, selectedZero.inverse?.isNone)
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval packedArithmetic
 #guard packedArithmetic == some (true, true, true, 1, -1, true, false, true, true)
 
 /-- Repacking after a checked split preserves a nonzero value and the unique
@@ -315,6 +347,8 @@ private def packedRefinement : Option (Bool × Bool × Int) := do
   let newZero := Element.refine r selectedZero
   return (newAlpha.value == alpha.value, newZero == 0, newAlpha.sign)
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval packedRefinement
 #guard packedRefinement == some (true, true, 1)
 
 /-- Numeric literals, division, and both outcomes of semantic comparison. -/
@@ -327,6 +361,8 @@ private def packedInterfaces : Option (Bool × Bool × Int × Bool) := do
     (3 : Element d).sign,
     Element.equal (below * below⁻¹) (1 : Element d))
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval packedInterfaces
 #guard packedInterfaces == some (false, true, 1, true)
 
 /-- A scaled nonmonic head has the same packed selected-root arithmetic. -/
@@ -338,6 +374,8 @@ private def packedNonmonic : Option (Bool × Bool × Int) := do
     (alpha * alpha).value == Hex.RealAlgebraicNumber.ofRat 2,
     alpha.sign)
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval packedNonmonic
 #guard packedNonmonic == some (true, true, 1)
 
 /-- The shared polynomial division kernel works with packed selected-root
@@ -352,6 +390,8 @@ private def packedPolynomial : Option (Nat × Nat × Bool × Bool) := do
   return (dividend.natDegree, quotient.natDegree, remainder.isZero,
     Element.equal (quotient.eval (0 : Element d)) alpha)
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval packedPolynomial
 #guard packedPolynomial == some (2, 1, true, true)
 
 /-- Extended gcd and differentiation over packed coefficients use selected-root
@@ -367,6 +407,8 @@ private def packedEuclid : Option (Nat × Bool × Bool) := do
     (eg.left * p + eg.right * q - eg.gcd).isZero,
     Element.equal (p.derivative.eval alpha) (2 * alpha))
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval packedEuclid
 #guard packedEuclid == some (1, true, true)
 
 /-- Monic integral definitions retain the division remainder for integral and
@@ -390,6 +432,8 @@ private def packedStorage : Option
     (Element.ofPoly head : Element d) == 0,
     packed.value == evalCanonical high d.toCanonical)
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval packedStorage
 #guard packedStorage == some (2, true, 3, 2, 3, true, true, true)
 
 /-- A polynomial of packed coefficients survives re-encoding, rebinding and
@@ -415,6 +459,8 @@ private def packedPolyTransport : Option
       (refined.coeff 2).polynomial.natDegree == 0,
     (refined.coeff 3).sign == 1)
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval packedPolyTransport
 #guard packedPolyTransport == some (3, 3, 3, true, true, true, true, true)
 
 /-- One selected-root search serves repeated packing, arithmetic, and all
@@ -452,6 +498,8 @@ private def cachedHandle : Option
     stored (h.mul alpha below), stored inverse,
     encodedCoeffs, reboundCoeffs, refinedCoeffs)
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval cachedHandle
 #guard cachedHandle == some (-1, true, true, true, [0, -3, 1],
   [-3 / 7, -1 / 7], [[0, 1], [], [2], [0, 1]],
   [[0, 1], [], [2], [0, 1]], [[0, 1], [], [2], [0, 1]])
@@ -476,6 +524,8 @@ private def cachedNonmonic : Option (Nat × Bool × Int) := do
   let below := h.pack (x - DensePoly.C 3)
   return (high.polynomial.natDegree, zero == 0, h.sign below)
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval cachedNonmonic
 #guard cachedNonmonic == some (3, true, -1)
 
 /-- Ordinary polynomial division uses the same handle for every coefficient
@@ -491,6 +541,8 @@ private def cachedPolynomial : Option (Bool × Nat × Bool) := do
   return (remainder.isZero, quotient.natDegree,
     (quotient.eval (0 : Root.Handle.Value h)).value == alpha.value)
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval cachedPolynomial
 #guard cachedPolynomial == some (true, 1, true)
 
 /-- Yun's recurrence skips the first multiplicity when every root is repeated. -/
@@ -503,6 +555,8 @@ private def yunRat : Option (Rat × Array (Array Rat × Nat)) :=
   | .factors u entries =>
       some (u, entries.map fun entry => (entry.1.toArray, entry.2))
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval yunRat
 #guard yunRat == some (2, #[(#[-1, 1], 2), (#[-2, 1], 3)])
 
 private def yunRatReconstruct : Bool :=
@@ -602,6 +656,8 @@ private def yunGap : Option (Nat × Array Rat) :=
         entries[0]?.map fun entry => (entry.2, entry.1.toArray)
       else none
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval yunGap
 #guard yunGap == some (5, #[-1, 1])
 
 /-- A repeated irreducible quadratic does not need rational linear roots. -/
@@ -648,6 +704,8 @@ private def yunNested : Option (Nat × Nat × Bool) := do
               (DensePoly.C u * (p * p)).toArray.map (fun c => c.value) ==
                 f.toArray.map (fun c => c.value)).getD false)
 
+-- verify.py / verify_algebraic.py read these #eval outputs; keep them next to the #guard.
+#eval yunNested
 #guard yunNested == some (1, 2, true)
 
 -- Equality at the strict coefficient threshold must be rejected.
