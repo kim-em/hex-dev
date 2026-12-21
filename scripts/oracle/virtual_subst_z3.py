@@ -10,12 +10,13 @@ the oracle checks `psi <-> exists x, phi` as two unsatisfiable queries:
 (quantified: Z3's default solver, then `nlqsat`); dually for `forall`. Each
 solver runs under a deterministic resource limit (`RLIMIT`), with a wall-clock
 guard (`WALL_MS`) against a stalled search. A record whose outcome Z3 leaves
-unsettled fails the run unless it is in `UNDECIDED`, the `elim` records Z3 does
-not decide within the limit (#12201); those are not solved unless `--undecided`
-is given, which fails if any of them now decides. A certificate shown
-inequivalent by one query is settled whatever the other query returns. A declined
-record must name the expected reason; only `cubic-declined` is expected to
-decline.
+unsettled fails the run. The `ci` fixture holds only records Z3 settles: of the
+seeded eliminations Z3 does not decide, those Redlog decides are in the `local`
+fixture, which Redlog checks, and the rest are emitted in no fixture (#12201). A certificate shown
+inequivalent by one query is settled whatever the other query returns. Only
+`cubic-declined` is expected to decline, and the oracle derives its reason from
+the input (`decline_reason`): `degreeExceeded` at the degree in the eliminated
+coordinate of the first atom above degree two, with no Gauss pivot tried.
 
 A `decide` record holds a closed prefix and matrix with Lean's verdict
 (`true` or `false`; every decision fixture is expected to decide). Z3 decides the sentence, or
@@ -66,18 +67,12 @@ REQUIRED = {
     "cert-reversed-inequality", "cert-strengthened-disjunct", "cert-stale-input",
     "cert-guarded-forged", "refute-am-gm", "refute-elim-produced", "refute-branch-unfinished",
 }
-DECLINED = {"cubic-declined": "Hex.VirtualSubst.Reason.degreeExceeded 1 3 2"}
+DECLINED = {"cubic-declined"}
 # Z3 resource units per solver call, each in a fresh context. The largest query
 # a decided record needs takes 9.0M (random-4, 2.8 s); the wall-clock guard only
 # stops a search that the resource count does not bound.
 RLIMIT = 50_000_000
 WALL_MS = 60_000
-# Records whose equivalence Z3 does not decide within RLIMIT (#12201).
-UNDECIDED = {
-    "random-6", "random-7", "random-10", "random-11", "random-12", "random-14",
-    "random-23", "random-25", "random-26", "random-28", "random-29", "random-31",
-    "random-32",
-}
 
 
 def require(condition, message):
@@ -137,11 +132,76 @@ def solve(z3, constraint, quantified):
     return "unknown"
 
 
+def atoms(body):
+    """The atoms of a formula body, left to right."""
+    op = body["op"]
+    if op == "atom":
+        return [body]
+    if op in ("true", "false"):
+        return []
+    if op == "not":
+        return atoms(body["arg"])
+    return atoms(body["left"]) + atoms(body["right"])
+
+
+def normalized(terms):
+    """The terms with like monomials summed and zero coefficients dropped."""
+    out = {}
+    for mono, coeff in terms:
+        out[tuple(mono)] = out.get(tuple(mono), 0) + coeff
+    return {m: c for m, c in out.items() if c != 0}
+
+
+def equations(body, negated=False):
+    """The polynomials `p` with `p = 0` a top-level conjunct of the body, or of its
+    negation when `negated`: the equations a Gauss pivot may use."""
+    op = body["op"]
+    if op == "atom":
+        return [body["terms"]] if body["cmp"] == ("ne" if negated else "eq") else []
+    if op == "not":
+        return equations(body["arg"], not negated)
+    if op == ("or" if negated else "and"):
+        return equations(body["left"], negated) + equations(body["right"], negated)
+    return []
+
+
+def decline_reason(z3, record):
+    """The decline the input calls for, derived from the input alone. Lean
+    eliminates `exists x` from the input and `forall x` as `not exists x, not
+    input`; it declines at the first atom, left to right, whose normalized
+    polynomial has degree above two in `x`, the last coordinate, with reason
+    `degreeExceeded` when it tried no Gauss pivot. With a positive step budget and
+    a top-level equation linear in `x` whose `x` coefficient is a nonzero constant
+    it tries that pivot first, and whether the pivot then fits the budgets is not
+    derived here, so such a decline is a failure."""
+    n1 = record["arity"]
+    require(type(n1) is int and n1 >= 1, "malformed arity")
+    formula(z3, record["input"], [z3.Real(f"x{i}") for i in range(n1)])
+    require(record["quantifier"] in ("exists", "forall"), "malformed quantifier")
+    degree = lambda terms: max((m[-1] for m in normalized(terms)), default=0)
+    offending = [degree(a["terms"]) for a in atoms(record["input"]) if degree(a["terms"]) > 2]
+    require(offending, "declined with every atom of degree at most two")
+    d = offending[0]
+
+    def pivot(terms):
+        poly = normalized(terms)
+        lead = {m: c for m, c in poly.items() if m[-1] == 1}
+        return degree(terms) == 1 and list(lead) == [(0,) * (n1 - 1) + (1,)]
+
+    steps = record["budget"]["maxSteps"]
+    require(type(steps) is int and steps >= 0, "malformed budget")
+    require(steps == 0 or
+            not any(pivot(p) for p in equations(record["input"], record["quantifier"] == "forall")),
+            "declined although a Gauss pivot applies")
+    return f"Hex.VirtualSubst.Reason.degreeExceeded {n1 - 1} {d} 2"
+
+
 def check_elim(z3, record):
     case = record["case"]
     if record["output"] is None:
-        require(case in DECLINED and DECLINED[case] == record["reason"],
-                f"unexpected decline {record['reason']}")
+        require(case in DECLINED, f"unexpected decline {record['reason']}")
+        expected = decline_reason(z3, record)
+        require(record["reason"] == expected, f"decline {record['reason']}, expected {expected}")
         return "declined"
     require(case not in DECLINED, "expected a decline")
     sound, complete = elim_queries(z3, record, record["output"])
@@ -260,8 +320,6 @@ def main():
     parser.add_argument("--profile", default="ci")
     parser.add_argument("--seed", type=int, default=20261211)
     parser.add_argument("--failure-dir", type=Path, default=ROOT / "conformance-failures")
-    parser.add_argument("--undecided", action="store_true",
-                        help="also solve the UNDECIDED records, failing if one decides")
     args = parser.parse_args()
     try:
         import z3
@@ -276,7 +334,7 @@ def main():
         return 1
     source = args.source or (DEFAULT if args.check else None)
     stream = Path(source).open() if source else sys.stdin
-    seen, failures, counts, undecided, skipped = set(), 0, {}, [], []
+    seen, failures, counts, undecided = set(), 0, {}, []
     try:
         for line in stream:
             record = json.loads(line)
@@ -286,15 +344,6 @@ def main():
                         record.get("version") == 1, "foreign schema")
                 require(isinstance(case, str) and case not in seen, "duplicate or missing case")
                 seen.add(case)
-                if case in UNDECIDED:
-                    require(record.get("kind") == "elim" and record.get("output") is not None,
-                            "an UNDECIDED case must be an elim record with an output")
-                    if not args.undecided:
-                        # Validate the record and build its queries; only solving is skipped.
-                        require(case not in DECLINED, "expected a decline")
-                        elim_queries(z3, record, record["output"])
-                        skipped.append(case)
-                        continue
                 kind = record["kind"]
                 if kind == "elim":
                     result = check_elim(z3, record)
@@ -308,9 +357,7 @@ def main():
                 counts[result] = counts.get(result, 0) + 1
                 if "unknown" in result:
                     undecided.append(case)
-                    require(case in UNDECIDED, f"Z3 did not decide ({result})")
-                else:
-                    require(case not in UNDECIDED, "listed as undecided, but Z3 decides it")
+                    require(False, f"Z3 did not decide ({result})")
             except (OracleMismatch, KeyError, TypeError, ValueError, ArithmeticError) as exc:
                 failures += 1
                 write_failure(args.failure_dir, library=LIBRARY, profile=args.profile,
@@ -319,10 +366,6 @@ def main():
                               oracle_output=None, oracle_name="Z3",
                               oracle_version=VERSION, diff=str(exc))
                 print(f"FAIL {case}: {exc}", file=sys.stderr)
-        stale = UNDECIDED - seen
-        if stale:
-            failures += 1
-            print(f"FAIL listed undecided cases not emitted: {sorted(stale)}", file=sys.stderr)
         missing = REQUIRED - seen
         if missing:
             failures += 1
@@ -334,8 +377,6 @@ def main():
     print(f"{LIBRARY}: {len(seen)} cases, {failures} failures ({VERSION}; {summary})")
     if undecided:
         print(f"{LIBRARY}: not decided by Z3: {', '.join(undecided)}")
-    if skipped:
-        print(f"{LIBRARY}: not checked (UNDECIDED, #12201): {', '.join(skipped)}")
     return int(failures != 0)
 
 

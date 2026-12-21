@@ -38,7 +38,8 @@ fi
 work_dir="$(mktemp -d "${TMPDIR:-/tmp}/hex-oracles.XXXXXX")"
 trap 'rm -rf -- "$work_dir"' EXIT
 
-# Tuples are encoded as `lib|emit_exe|oracle_script|fixture_path`.
+# Tuples are encoded as `lib|emit_exe|oracle_script|fixture_path`; an
+# `oracle_script` of `-` checks only that the emitter reproduces the fixture.
 ORACLES=(
   "HexGroebner|hexgroebner_emit_fixtures|scripts/oracle/groebner_matrix.py|conformance-fixtures/HexGroebner/matrix.jsonl"
   "HexGroebner|hexgroebner_emit_division|scripts/oracle/groebner_division.py|conformance-fixtures/HexGroebner/division.jsonl"
@@ -90,6 +91,9 @@ ORACLES=(
   # missing install is a SKIP); `--profile local` makes them required.
   "HexVirtualSubst|hexvirtualsubst_emit_fixtures|scripts/oracle/virtual_subst_redlog.py|conformance-fixtures/HexVirtualSubst/elim.jsonl"
   "HexVirtualSubst|hexvirtualsubst_emit_fixtures|scripts/oracle/virtual_subst_isabelle.py|conformance-fixtures/HexVirtualSubst/elim.jsonl"
+  # The `local` fixture of the seeded eliminations pinned Z3 does not decide
+  # (#12201): freshness only (`-`); Redlog checks it under `--profile local`.
+  "HexVirtualSubst|hexvirtualsubst_emit_fixtures|-|conformance-fixtures/HexVirtualSubst/local.jsonl"
   "HexCAD|hexcad_emit_fixtures|scripts/oracle/cad_z3.py|conformance-fixtures/HexCAD/qe.jsonl"
   "HexOrderedFn|hexorderedfn_emit_real_fixtures|scripts/oracle/ordered_fn_real.py|conformance-fixtures/HexOrderedFn/real.jsonl"
   # SymPy backed
@@ -291,6 +295,9 @@ run_tuple() {
   if [ "$fixture" = "conformance-fixtures/HexCoverings/refutations.jsonl" ]; then
     emit_command+=(refutations)
   fi
+  if [ "$fixture" = "conformance-fixtures/HexVirtualSubst/local.jsonl" ]; then
+    emit_command+=(local)
+  fi
   if [ "$oracle" = "scripts/oracle/real_closure_trivial.py" ]; then
     # Operational CI bound; manual validation retains the complete driver
     # without a limit. This does not set a scientific performance budget.
@@ -322,6 +329,13 @@ run_tuple() {
   if ! diff -u "$fixture" "$fresh"; then
     echo "FAIL: $lib :: fresh emission diverges from committed fixture"
     return 1
+  fi
+  # A `-` oracle marks a `local`-profile fixture: CI checks only its freshness,
+  # under its own tag and summary line, never as an oracle check.
+  if [ "$oracle" = "-" ]; then
+    echo "FRESH-ONLY: $lib :: $fixture is fresh (local-profile oracle not run; see #12201)"
+    echo "$lib :: $fixture" >"$work_dir/fresh-${index}"
+    return 0
   fi
 
   # The kernel replay modules embed exported certificates; regenerate them from
@@ -751,6 +765,16 @@ if [ -n "$skipped" ]; then
   echo "$skipped" | sed 's/^/  /'
   if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
     { echo "Oracles skipped as not installed:"; echo "$skipped" | sed 's/^/- /'; } >>"$GITHUB_STEP_SUMMARY"
+  fi
+fi
+fresh_only=$(cat "$work_dir"/fresh-* 2>/dev/null || true)
+if [ -n "$fresh_only" ]; then
+  echo
+  echo "Conformance: local-profile fixtures checked for freshness only (no oracle run):"
+  echo "$fresh_only" | sed 's/^/  /'
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    { echo "Local-profile fixtures checked for freshness only (no oracle run):"
+      echo "$fresh_only" | sed 's/^/- /'; } >>"$GITHUB_STEP_SUMMARY"
   fi
 fi
 echo
