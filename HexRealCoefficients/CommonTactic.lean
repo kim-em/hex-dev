@@ -1031,8 +1031,9 @@ end Hex.RCF.RealCoefficients.CommonTactic
 namespace Hex.RCF.RealCoefficients.Coefficients
 open Lean Meta
 
-/-- Explicit legacy preparation with a quoted common-field irreducibility
-certificate. Its editable Environment retains independent validation. -/
+/-- Prepare `target` as an `Environment`: the authenticated source together with
+a quoted common-field irreducibility certificate, which the `Environment`
+methods validate independently of the finite source evidence. -/
 meta def prepareField (target : Expr) :
     MetaM (Except Hex.RealFormula.Reify.Error Environment) :=
   CommonTactic.prepare target

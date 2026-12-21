@@ -1269,7 +1269,7 @@ private def hasDivisor (e : Expr) : MetaM Bool := do
   found.get
 
 /-- Select closed algebraic subterms without registered subjects whose minimal
-polynomial is linear, replacing each selected occurrence by a fresh placeholder
+polynomial is linear, replacing each selected occurrence by a metadata marker
 recorded with its rational literal and a proof of equality. Only the outermost
 such subterm is taken. The search stops at whole registered subjects, descends
 through ring operations, through subterms containing registered subjects and

@@ -7,6 +7,15 @@ module
 
 public import HexRealCoefficients.LinearAtoms
 public import HexRealCoefficients.PolynomialSoundness
+
+/-! Soundness of the linear-atom certificate of `LinearAtoms`. When the bounds
+contain the valuation, the merge walk of a checked certificate emits only pairs
+of intersecting cells from the decompositions of the line cut out by the
+isolated roots and by the rational points, these pairs cover the real line, and
+every polynomial of the formula has its exact sign on each pair. A true verdict of the quantifier fold therefore proves the quantified
+source formula (`check_sound`), and a false verdict refutes it
+(`check_refutes`). -/
+
 public section
 
 namespace Hex.RCF.RealCoefficients.LinearAtoms
