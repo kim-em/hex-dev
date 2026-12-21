@@ -27,6 +27,13 @@ for name in sorted(runs):
     for blk, arms in sorted(runs[name].items()):
         if 'A' not in arms or 'B' not in arms:
             continue
+        hs = {arm: {(pt['param'], pt['result_hash']) for pt in arms[arm]['points']
+                    if pt['status'] == 'ok' and pt['result_hash'] is not None} for arm in 'AB'}
+        ha = {prm: h for prm, h in hs['A']}
+        if any(prm in ha and ha[prm] != h for prm, h in hs['B']) or \
+                len({prm for prm, _ in hs['A']}) != len(hs['A']) or \
+                len({prm for prm, _ in hs['B']}) != len(hs['B']):
+            hashes = False
         a, b = meds(arms['A']), meds(arms['B'])
         common = sorted(set(a) & set(b))
         if not common:
@@ -36,13 +43,6 @@ for name in sorted(runs):
         allr += [b[p] / a[p] for p in common]
         for arm in 'AB':
             spreads += [t['relative_spread'] for t in arms[arm]['trial_summaries'] if t['ok_count']]
-        hs = {arm: {(pt['param'], pt['result_hash']) for pt in arms[arm]['points']
-                    if pt['status'] == 'ok' and pt['result_hash'] is not None} for arm in 'AB'}
-        ha = {prm: h for prm, h in hs['A']}
-        if any(prm in ha and ha[prm] != h for prm, h in hs['B']) or \
-                len({prm for prm, _ in hs['A']}) != len(hs['A']) or \
-                len({prm for prm, _ in hs['B']}) != len(hs['B']):
-            hashes = False
         bl.append(b[common[-1]])
     if not allr:
         print(f"| `{name.split('.')[-1]}` | — | {' '.join('—' for _ in per_blk)} | — | — | — | — |")
