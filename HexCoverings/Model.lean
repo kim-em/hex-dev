@@ -165,7 +165,8 @@ def trivialEntries? (g : AlgebraicNumber) (bs : Array AlgebraicNumber) :
 
 /-- Whether the degree of every coordinate divides that of `g`. It does when every coordinate
 lies in `ℚ(g)`, since `ℚ(b) ⊆ ℚ(g)` makes `deg b` divide `deg g`; otherwise the recovery in
-`ℚ(g)` cannot succeed and is not tried. -/
+`ℚ(g)` cannot succeed and is not tried (`Hex.QAdjoin.ofAlgebraics?_mapM_eq_none` in
+HexNumberFieldTheory proves that it would return `none`). -/
 def degreesDivide (g : AlgebraicNumber) (bs : Array AlgebraicNumber) : Bool :=
   bs.all fun b => g.p.natDegree % b.p.natDegree == 0
 
