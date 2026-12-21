@@ -1359,10 +1359,21 @@ static int sig_set_find_w(const struct sig_set *s,uint64_t arity,const uint8_t *
 static int sig_set_find(const struct sig_set *s,uint64_t arity,const uint8_t *q,uint64_t *work) {
     return sig_set_find_w(s,arity,q,8,work);
 }
-/* sig_set_find with the query's divisor mask qm already computed. */
-static int sig_set_find_m(const struct sig_set *s,uint64_t arity,const uint8_t *q,uint64_t qm,
-        uint64_t *work) {
-    return sig_scan(s->m,s->e,0,s->n,arity,q,8,qm,work,sig_has_avx512())!=0;
+/* Syzygies.findHint for the u64 query q of divisor mask qm: member *hint is
+   tried first, then the scan; *hint becomes the member the scan found. */
+static int sig_set_find_hint(const struct sig_set *s,uint64_t arity,const uint8_t *q,uint64_t qm,
+        size_t *hint,uint64_t *work,int avx) {
+    size_t h=*hint;
+    if(h<s->n) {
+        ++*work;
+        if(!(sig_ld64(s->m+8*h)&~qm)) {
+            *work+=arity;
+            if(sig_divides(arity,s->e+4*arity*h,q,8)) return 1;
+        }
+    }
+    size_t f=sig_scan(s->m,s->e,0,s->n,arity,q,8,qm,work,avx);
+    if(f) *hint=f-1;
+    return f!=0;
 }
 /* Returns 1 if inserted, 0 if a member divides q, -1 if q is to be inserted
    but has an exponent above 2^32-1. */
@@ -2280,6 +2291,8 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_install(b_lean_obj_arg arit
     size_t np=0,cap=0;
     if(!ss || !q) lean_internal_panic_out_of_memory();
     for(size_t k=0;k<ns;++k) ss[k]=sig_set_view(lean_array_get_core(sets,k));
+    size_t *hint=calloc(ns?ns:1,sizeof *hint);
+    if(!hint) lean_internal_panic_out_of_memory();
     uint64_t singular=0,coprime=0,syzygy=0,inserted=0,work=0;
     uint64_t rn=rk[n],width=64/arity;
     int bad=0,avx=sig_has_avx512();
@@ -2297,7 +2310,8 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_install(b_lean_obj_arg arit
             if(added<0) {bad=1;break;}
             ++coprime;inserted+=(uint64_t)added;continue;
         }
-        if(sig_set_find_m(&ss[id],arity,q,qm,&work)) {++syzygy;continue;}
+        /* Each set tries the member that divided last first. */
+        if(sig_set_find_hint(&ss[id],arity,q,qm,&hint[id],&work,avx)) {++syzygy;continue;}
         if(wide) {bad=1;break;}
         if(np==cap) {
             cap=cap?2*cap:64;
@@ -2322,7 +2336,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_install(b_lean_obj_arg arit
             singular,coprime,syzygy,inserted,work,1);
     }
     for(size_t k=0;k<ns;++k) {free(ss[k].oe);free(ss[k].om);}
-    free(ss);free(q);free(pe);free(pi);free(rk);
+    free(ss);free(q);free(pe);free(pi);free(rk);free(hint);
     return out;
 }
 
