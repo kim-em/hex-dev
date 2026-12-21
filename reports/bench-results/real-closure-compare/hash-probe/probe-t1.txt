@@ -1,0 +1,30 @@
+compare: 2 fixed benchmark(s) failed expectedHash check: Hex.RealClosure.TrivialMeasurements.Compare.Multiplicity4.generic, Hex.RealClosure.TrivialMeasurements.Compare.Multiplicity4.canonical
+env: lean=4.37.0, os=linux, arch=x86_64, commit=b408efa-dirty, 2026-12-20T20:38:38Z, host=dev-desktop
+Hex.RealClosure.TrivialMeasurements.Compare.Multiplicity4.generic    [fixed] repeats=5
+  repeat 0  1.103 ms
+  repeat 1  1.086 ms
+  repeat 2  1.177 ms
+  repeat 3  1.149 ms
+  repeat 4  1.117 ms
+  median: 1.117 ms    min: 1.086 ms    max: 1.177 ms
+  hash: all repeats agree
+  observed hash: 0x753ac11d0b422fca
+  expected hash: FAIL — expected 0x1, got 0x753ac11d0b422fca
+  peak RSS: 74_448 kB..75_252 kB (across 5 ok repeat(s))
+
+Hex.RealClosure.TrivialMeasurements.Compare.Multiplicity4.canonical    [fixed] repeats=5
+  repeat 0  1.200 ms
+  repeat 1  1.267 ms
+  repeat 2  1.220 ms
+  repeat 3  1.266 ms
+  repeat 4  1.213 ms
+  median: 1.220 ms    min: 1.200 ms    max: 1.267 ms
+  hash: all repeats agree
+  observed hash: 0x753ac11d0b422fca
+  expected hash: FAIL — expected 0x1, got 0x753ac11d0b422fca
+  peak RSS: 74_772 kB..75_128 kB (across 5 ok repeat(s))
+
+relative median (baseline = Hex.RealClosure.TrivialMeasurements.Compare.Multiplicity4.generic, the first CLI argument):
+  Hex.RealClosure.TrivialMeasurements.Compare.Multiplicity4.generic: 1.000× (1.117 ms)
+  Hex.RealClosure.TrivialMeasurements.Compare.Multiplicity4.canonical: 1.092× (1.220 ms)
+agreement: all functions agree on output

@@ -1,0 +1,56 @@
+compare: 4 fixed benchmark(s) failed expectedHash check: Hex.RealClosure.SampleMeasurements.Compare.Gap4.midpoint, Hex.RealClosure.SampleMeasurements.Compare.Gap4.dyadic, Hex.RealClosure.SampleMeasurements.Compare.Gap4.infinitesimal, Hex.RealClosure.SampleMeasurements.Compare.Gap4.localSigns
+env: lean=4.37.0, os=linux, arch=x86_64, commit=b408efa-dirty, 2026-12-20T20:38:36Z, host=dev-desktop
+Hex.RealClosure.SampleMeasurements.Compare.Gap4.midpoint    [fixed] repeats=5
+  repeat 0  726.842 µs  (×2^1, total 1.454 ms)
+  repeat 1  747.067 µs  (×2^1, total 1.494 ms)
+  repeat 2  729.562 µs  (×2^1, total 1.459 ms)
+  repeat 3  703.292 µs  (×2^1, total 1.407 ms)
+  repeat 4  710.222 µs  (×2^1, total 1.420 ms)
+  median: 726.842 µs    min: 703.292 µs    max: 747.067 µs
+  hash: all repeats agree
+  observed hash: 0xc3fa72a04dfa2aa0
+  expected hash: FAIL — expected 0x1, got 0xc3fa72a04dfa2aa0
+  peak RSS: 75_256 kB..76_180 kB (across 5 ok repeat(s))
+
+Hex.RealClosure.SampleMeasurements.Compare.Gap4.dyadic    [fixed] repeats=5
+  repeat 0  1.984 ms
+  repeat 1  1.967 ms
+  repeat 2  1.936 ms
+  repeat 3  1.894 ms
+  repeat 4  1.905 ms
+  median: 1.936 ms    min: 1.894 ms    max: 1.984 ms
+  hash: all repeats agree
+  observed hash: 0xc3fa72a04dfa2aa0
+  expected hash: FAIL — expected 0x1, got 0xc3fa72a04dfa2aa0
+  peak RSS: 75_448 kB..76_400 kB (across 5 ok repeat(s))
+
+Hex.RealClosure.SampleMeasurements.Compare.Gap4.infinitesimal    [fixed] repeats=5
+  repeat 0  424.009 µs  (×2^2, total 1.696 ms)
+  repeat 1  407.849 µs  (×2^2, total 1.631 ms)
+  repeat 2  412.929 µs  (×2^2, total 1.652 ms)
+  repeat 3  402.741 µs  (×2^2, total 1.611 ms)
+  repeat 4  419.539 µs  (×2^2, total 1.678 ms)
+  median: 412.929 µs    min: 402.741 µs    max: 424.009 µs
+  hash: all repeats agree
+  observed hash: 0xc3fa72a04dfa2aa0
+  expected hash: FAIL — expected 0x1, got 0xc3fa72a04dfa2aa0
+  peak RSS: 75_492 kB..76_332 kB (across 5 ok repeat(s))
+
+Hex.RealClosure.SampleMeasurements.Compare.Gap4.localSigns    [fixed] repeats=5
+  repeat 0  34.663 µs  (×2^5, total 1.109 ms)
+  repeat 1  32.412 µs  (×2^5, total 1.037 ms)
+  repeat 2  32.191 µs  (×2^5, total 1.030 ms)
+  repeat 3  32.171 µs  (×2^5, total 1.029 ms)
+  repeat 4  33.148 µs  (×2^5, total 1.061 ms)
+  median: 32.412 µs    min: 32.171 µs    max: 34.663 µs
+  hash: all repeats agree
+  observed hash: 0xc3fa72a04dfa2aa0
+  expected hash: FAIL — expected 0x1, got 0xc3fa72a04dfa2aa0
+  peak RSS: 75_264 kB..75_940 kB (across 5 ok repeat(s))
+
+relative median (baseline = Hex.RealClosure.SampleMeasurements.Compare.Gap4.midpoint, the first CLI argument):
+  Hex.RealClosure.SampleMeasurements.Compare.Gap4.midpoint: 1.000× (726.842 µs)
+  Hex.RealClosure.SampleMeasurements.Compare.Gap4.dyadic: 2.663× (1.936 ms)
+  Hex.RealClosure.SampleMeasurements.Compare.Gap4.infinitesimal: 0.568× (412.929 µs)
+  Hex.RealClosure.SampleMeasurements.Compare.Gap4.localSigns: 0.045× (32.412 µs)
+agreement: all functions agree on output

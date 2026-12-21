@@ -513,16 +513,44 @@ private def action (level : Level) (steps : Nat) : IO (IO UInt64) := do
 initialize actions : IO.Ref (List ((Nat × Nat × Bool) × IO UInt64)) ← IO.mkRef []
 initialize monicActions : IO.Ref (List ((Nat × Nat) × IO UInt64)) ← IO.mkRef []
 
+/-- The semantic result shared by both storage arms: the representation-independent
+`normal` encoding of the computed value and its sign. Equal encodings denote equal
+values, so the clean and eager arms compute the same element exactly when their
+results are equal. -/
+def result (level : Level) (value : level.Carrier) : Codec.Json × Int :=
+  (level.normal value, level.sign value)
+
+/-- The hash returned by the `compare` arms. -/
+def key (level : Level) (value : level.Carrier) : UInt64 := hash (result level value)
+
+-- The clean and eager arms compute equal normal forms and signs at depth 1 with
+-- two multiplication steps.
+#guard match prepare 1 false false, prepare 1 true false with
+  | some clean, some eager =>
+    result clean (run clean 2 clean.alpha) == result eager (run eager 2 eager.alpha)
+  | _, _ => false
+
+private def keyAction (level : Level) (steps : Nat) : IO (IO UInt64) := do
+  let input ← IO.mkRef level.alpha
+  return do
+    let alpha ← input.get
+    return key level (run level steps alpha)
+
+initialize keyActions : IO.Ref (List ((Nat × Bool) × IO UInt64)) ← IO.mkRef []
+
 /-- All context/descriptor construction is completed before harness timing. -/
 def install : IO Unit := do
   let mut inputs := []
+  let mut keyed := []
   for depth in [1, 2] do
     for eager in [false, true] do
       let some level := prepare depth eager false | throw (IO.userError "measurement context rejected")
       for steps in [2, 4, 8, 16] do
         let compute ← action level steps
         inputs := inputs ++ [((depth, steps, eager), compute)]
+      keyed := keyed ++ [((depth, eager), ← keyAction level 4)]
   actions.set inputs
+  keyActions.set keyed
   let mut monicInputs := []
   for depth in [1, 2] do
     let some level := prepare depth false false true
@@ -769,6 +797,39 @@ setup_fixed_benchmark monic16 where {
 }
 
 end Depth2
+
+private def semantic (depth : Nat) (eager : Bool) : IO UInt64 := do
+  let some (_, compute) := (← keyActions.get).find? (fun input => input.1 == (depth, eager)) |
+    throw (IO.userError "measurement input missing")
+  compute
+
+/-! Fixed `compare` pairs with four multiplication steps at depths 1 and 2. The
+existing registrations above hash each arm's stored representation; these
+return `key`, so agreement of the two arms' hashes is the semantic check. They
+are fixed functional registrations without a scaling model; the per-call cap is
+an operational safeguard. -/
+
+namespace Compare.Depth1
+
+def clean4 (_ : Unit) : IO UInt64 := semantic 1 false
+def eager4 (_ : Unit) : IO UInt64 := semantic 1 true
+
+setup_fixed_benchmark clean4 where {
+  expectedHash := some 0x752e9953970142a2, warmupFirstIter := true, minTotalSeconds := 0.5, maxSecondsPerCall := 120.0 }
+setup_fixed_benchmark eager4 where {
+  expectedHash := some 0x752e9953970142a2, warmupFirstIter := true, minTotalSeconds := 0.5, maxSecondsPerCall := 120.0 }
+end Compare.Depth1
+
+namespace Compare.Depth2
+
+def clean4 (_ : Unit) : IO UInt64 := semantic 2 false
+def eager4 (_ : Unit) : IO UInt64 := semantic 2 true
+
+setup_fixed_benchmark clean4 where {
+  expectedHash := some 0xf59a97ffc9d1c3b6, warmupFirstIter := true, minTotalSeconds := 0.5, maxSecondsPerCall := 120.0 }
+setup_fixed_benchmark eager4 where {
+  expectedHash := some 0xf59a97ffc9d1c3b6, warmupFirstIter := true, minTotalSeconds := 0.5, maxSecondsPerCall := 120.0 }
+end Compare.Depth2
 
 end Measure
 

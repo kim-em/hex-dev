@@ -1,0 +1,30 @@
+env: lean=4.37.0, os=linux, arch=x86_64, commit=76a7503, 2026-12-20T20:50:04Z, host=dev-desktop
+Hex.RealClosure.TrivialMeasurements.Compare.Multiplicity4.generic    [fixed] repeats=5
+  repeat 0  1.062 ms
+  repeat 1  1.011 ms
+  repeat 2  1.032 ms
+  repeat 3  1.009 ms
+  repeat 4  1.019 ms
+  median: 1.019 ms    min: 1.009 ms    max: 1.062 ms
+  hash: all repeats agree
+  observed hash: 0xe4ff9009b8300243
+  expected hash: matches
+  peak RSS: 74_268 kB..75_292 kB (across 5 ok repeat(s))
+
+Hex.RealClosure.TrivialMeasurements.Compare.Multiplicity4.canonical    [fixed] repeats=5
+  repeat 0  1.130 ms
+  repeat 1  1.132 ms
+  repeat 2  1.184 ms
+  repeat 3  1.126 ms
+  repeat 4  1.146 ms
+  median: 1.132 ms    min: 1.126 ms    max: 1.184 ms
+  hash: all repeats agree
+  observed hash: 0xe4ff9009b8300243
+  expected hash: matches
+  peak RSS: 74_376 kB..75_160 kB (across 5 ok repeat(s))
+
+relative median (baseline = Hex.RealClosure.TrivialMeasurements.Compare.Multiplicity4.generic, the first CLI argument):
+  Hex.RealClosure.TrivialMeasurements.Compare.Multiplicity4.generic: 1.000× (1.019 ms)
+  Hex.RealClosure.TrivialMeasurements.Compare.Multiplicity4.canonical: 1.110× (1.132 ms)
+agreement: all functions agree on output
+exported to /var/tmp/w22i-cmp/final/trivial-multiplicity4.json
