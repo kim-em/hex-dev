@@ -63,9 +63,9 @@ private def signsAt (q : RealFormula.Poly 3) (sign : Int) (ticks : Nat) : Bool :
 -- each with a tick. Over the two irrational coordinates the exact evaluation ticks before each
 -- canonical power, product, scaling and sum of its three terms (`x0²`, `x1²` and a constant,
 -- the coefficient being a multiple of `x0² + x1² - 5`) and once for the sign, and each of these
--- operations ticks inside through `RealAlgebraicNumber.natPowM`, `mulM` and `addM`: `1318` ticks
+-- operations ticks inside through `RealAlgebraicNumber.natPowM`, `mulM` and `addM`: `592` ticks
 -- in all. The zero polynomial has no terms: one tick, `11` in all.
-#guard signsAt (Poly.pscAt (Poly.toDense 2 cubic) (Poly.toDense 2 (Poly.derivIn 2 cubic)) 1) 0 1318
+#guard signsAt (Poly.pscAt (Poly.toDense 2 cubic) (Poly.toDense 2 (Poly.derivIn 2 cubic)) 1) 0 592
 #guard signsAt 0 0 11
 
 -- Signs decided by interval evaluation in the first round, at 32 bits, where each coordinate's
