@@ -728,9 +728,10 @@ theorem Scoped.prenexWith_isQF {p : Scoped n} (h : p.isQF) (neg : Bool) :
   rw [prefixWith_isQF h]
   rfl
 
-/-- The non-structural case of `toPrenexWith` is correct whichever way its `isQF` test
-goes: the result is equivalent to `p`, or to `¬p` when `neg`. -/
-theorem Scoped.matrixOr_correct (neg : Bool) (p : Scoped n) (ρ : Fin n → ℝ) :
+/-- The fallback case of `toPrenexWith`, for a node that is not a matrix, a negation
+or a quantifier, is correct whichever way its `isQF` test goes: the result is
+equivalent to `p`, or to `¬p` when `neg`. -/
+private theorem Scoped.fallback_correct (neg : Bool) (p : Scoped n) (ρ : Fin n → ℝ) :
     (if p.isQF then Prenex.matrix (p.matrixWith n neg p.shape [] n).2 else p.prenexWith neg).toProp ρ
       ↔ if neg then ¬p.toProp ρ else p.toProp ρ := by
   split
@@ -752,9 +753,9 @@ theorem Scoped.toPrenexWith_correct (neg : Bool) (p : Scoped n) (ρ : Fin n → 
     rw [toPrenexWith, Prenex.quant_correct]
     rw [Quantifier.congr _ fun x => ih neg (append ρ x)]
     cases neg <;> cases q <;> simp [Scoped.toProp, Quantifier.toProp, Quantifier.dual]
-  | and p q => exact matrixOr_correct neg _ ρ
-  | or p q => exact matrixOr_correct neg _ ρ
-  | iff p q => exact matrixOr_correct neg _ ρ
+  | and p q => exact fallback_correct neg _ ρ
+  | or p q => exact fallback_correct neg _ ρ
+  | iff p q => exact fallback_correct neg _ ρ
 
 /-- Prenex normalization preserves interpretation for every free valuation. -/
 theorem Scoped.toPrenex_correct (p : Scoped n) (ρ : Fin n → ℝ) :
