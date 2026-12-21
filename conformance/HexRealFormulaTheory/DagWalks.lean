@@ -13,7 +13,9 @@ have more than `2^40` nodes.
 Oracle: none. The expected outcome of each case follows from the cost model in the
 reification contract of `HexRealFormula/SPEC/hex-real-formula.md`: the ring reifier, the
 proposition walk and the closed-scalar walk visit trees and poll `Core.checkSystem`, while
-the polynomial view is cached by source pointer.
+the polynomial view is cached by source pointer. The denominator of a sum follows the
+least-common-multiple rule that `Reify.arithmeticStep` applies to sums and differences,
+which is stronger than the SPEC's positive common denominator.
 Mode: always (`core` profile).
 
 Covered operations: `Reify.reify` and `Reify.arithmetic` on shared terms.
@@ -21,14 +23,20 @@ Covered operations: `Reify.reify` and `Reify.arithmetic` on shared terms.
 Covered properties:
 - a shared product, a `let`-shared conjunction and a shared closed-scalar divisor stop at
   `maxHeartbeats`, not with a result or a structured decline;
-- the cached polynomial view of a shared sum visits each distinct subterm once, and its
-  denominator is the least common multiple `2`, not a power of `2`;
-- the coordinate check of a shared divisor visits each distinct subterm once, and declines
+- the cached polynomial view of a shared sum completes within a heartbeat limit far below
+  its tree size, and its denominator is the least common multiple `2` of its summands'
+  denominators, not their product;
+- the coordinate check of a shared divisor completes within the same limit, and declines
   its undeclared parameter by name.
+
+These checks bound the work only by the heartbeat limit; they do not count visits or
+cache reuse.
 
 Covered edge cases: depth-50 squaring, a depth-40 `let` chain of conjunctions, a depth-40
 doubling of `x / 2`, a depth-60 tower of zeroth powers, and a depth-60 product of an
 undeclared parameter.
+
+Not covered: the exact number of visits per distinct subterm.
 -/
 
 open Lean Meta Hex.RealFormula
@@ -88,8 +96,8 @@ private meta def denominator (coords : Array Expr) (e : Expr) : MetaM Nat := do
 
 -- `t + t` iterated 40 times from `x / 2`, sharing each step's operands. A sum is
 -- cleared by the least common multiple of its denominators, so the view keeps
--- the denominator `2` rather than squaring it at each step, and the cached walk
--- visits each distinct subterm once.
+-- the denominator `2` rather than multiplying the summands' denominators at each step,
+-- and the cached walk completes within a heartbeat limit far below the tree size.
 run_meta do
   withLocalDeclD `x (mkConst ``Real) fun x => do
     let two ← mkAppOptM ``OfNat.ofNat #[mkConst ``Real, mkRawNatLit 2, none]
@@ -122,8 +130,8 @@ run_meta do
   logInfo "stopped at maxHeartbeats"
 
 -- A divisor built from a parameter `z` that is not a coordinate, `z * z`
--- iterated 60 times with shared operands: the coordinate check visits each
--- distinct subterm once, and the divisor walk then declines `z` as an
+-- iterated 60 times with shared operands: the coordinate check completes within a
+-- heartbeat limit far below the tree size, and the divisor walk then declines `z` as an
 -- undeclared parameter, rather than the divisor being walked as a tree before
 -- any heartbeat check.
 /-- info: declined -/

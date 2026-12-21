@@ -11,8 +11,15 @@ Scoped-normalization regressions and proved real-binder examples for
 `HexRealFormulaTheory`.
 
 Oracle: none. Quantified equivalence cannot be certified by sampling, so binder
-semantics are checked by proved examples and by the normalization theorem.
+semantics are checked by proved examples, and prenex matrices by exact rational
+evaluation at hand-chosen points.
 Mode: always (`core` profile).
+
+The library's runtime is the shared reifier `Hex.RealFormula.Reify` and its local-context
+helpers. Their conformance is in `ReifierConformance.lean` (reification, budgets,
+diagnostics, coordinate maps and the `let` walkers), `Arithmetic.lean` (the rational
+arithmetic views) and `DagWalks.lean` (walks over shared terms), all built with this
+module.
 
 Covered operations:
 - `Scoped.toPrenex` on conjunction, negation, implication, biconditional and
@@ -28,21 +35,26 @@ Covered properties:
   expansion, in both polarities, and its prefix duplicates each operand's binders;
 - a `Scoped.iff` of quantifier-free operands stays one `QF.iff` matrix node, its
   negation complementing only the right operand;
-- `Scoped.toPrenex_correct` holds at an arbitrary free valuation;
-- a quantifier prefix over one matrix unfolds by `whnf` with its matrix unchanged;
+- the prenex matrix of a quantified conjunct and of a negated biconditional of quantified
+  operands reads each binder at its own coordinate, checked by evaluation;
+- a quantifier prefix over one matrix unfolds by `whnf` to its quantifier and the expected
+  matrix, the matrix unchanged when there is no connective to normalize;
 - binder order is semantic: `∀x ∃y, x = y` holds and `∃x ∀y, x = y` does not;
 - rational evaluation transfers to the real semantics, in both truth values, also at
   arity zero;
 - renaming reads the target coordinate, lifting ignores the appended one, and dropping an
   absent coordinate keeps the meaning;
 - the list form and the `nnf` form mean the same as the formula;
-- adjacent same-kind binders exchange, and an alternation is refused.
+- adjacent same-kind binders exchange, renaming the matrix by the exchange, and an
+  alternation is refused.
 
 Covered edge cases: a free parameter lifted past an appended binder, a negated
 quantifier, implication with a quantified consequent, a negated biconditional of
 oppositely quantified operands, left and right chains of quantified conjuncts, and a
 nested binder after a quantified conjunct, a zero-arity formula, a rational point on
 each side of `x² = 2`, and a valuation with its coordinates exchanged.
+
+Not covered: `QF.moveLast_correct` and `Poly.reorder_correct` have no concrete instance.
 -/
 
 namespace Hex.RealFormula.MathlibConformance
@@ -122,27 +134,54 @@ example : ¬(Prenex.quant .existsReal (.quant .forallReal (.matrix equal))).toPr
   have hzero : (0 : ℝ) = 1 := add_left_cancel (show x + 0 = x + 1 by simpa using h)
   exact zero_ne_one hzero
 
--- The free coordinate remains arbitrary in the normalization theorem.
-example (ρ : Fin 1 → ℝ) : nested.toPrenex.toProp ρ ↔ nested.toProp ρ :=
-  nested.toPrenex_correct ρ
+-- `nested` is `x₀ < 0 ∧ ∃ y, y ≥ 0`; its prenex matrix is `x₀ < 0 ∧ x₁ ≥ 0`, with the
+-- binder at coordinate 1: true at `(-1, 0)`, false at `(1, 0)` and at `(-1, -1)`.
+#guard nested.toPrenex.toView.matrix.evalRat fun i => [-1, 0].getD i.val 0
+#guard !nested.toPrenex.toView.matrix.evalRat fun i => [1, 0].getD i.val 0
+#guard !nested.toPrenex.toView.matrix.evalRat fun i => [-1, -1].getD i.val 0
 
 private def biconditional : Scoped 1 := .not (.iff
   (.quant .existsReal (.matrix (.atom ⟨MvPoly.X 0 * MvPoly.X 1, .lt⟩)))
   (.quant .forallReal (.matrix (.atom ⟨MvPoly.X 1 ^ 2 - MvPoly.X 0, .ge⟩))))
 
-example (ρ : Fin 1 → ℝ) :
-    biconditional.toPrenex.toProp ρ ↔ biconditional.toProp ρ :=
-  biconditional.toPrenex_correct ρ
+-- `¬(P ↔ Q)` with `P = ∃ y, x₀ y < 0` and `Q = ∀ y, y² - x₀ ≥ 0` expands to
+-- `¬((¬P ∨ Q) ∧ (¬Q ∨ P))`, that is `(P ∧ ¬Q) ∨ (Q ∧ ¬P)`. Its binders, in order of
+-- occurrence, are `P`'s `∃`, the dual `∃` of `¬Q`, `Q`'s `∀` and the dual `∀` of `¬P`, at
+-- coordinates 1 to 4, so the matrix is
+-- `(x₀ x₁ < 0 ∧ x₂² - x₀ < 0) ∨ (x₃² - x₀ ≥ 0 ∧ x₀ x₄ ≥ 0)`.
+#guard biconditional.toPrenex.toView.prefix ==
+  [.existsReal, .existsReal, .forallReal, .forallReal]
+-- At `(1, -1, 0, 0, -1)` the left disjunct holds: `-1 < 0` and `-1 < 0`.
+#guard biconditional.toPrenex.toView.matrix.evalRat fun i => [1, -1, 0, 0, -1].getD i.val 0
+-- At `(1, 1, 0, 2, 1)` the right disjunct holds: `3 ≥ 0` and `1 ≥ 0`.
+#guard biconditional.toPrenex.toView.matrix.evalRat fun i => [1, 1, 0, 2, 1].getD i.val 0
+-- At `(1, 1, 0, 0, 1)` neither does: `1 < 0` fails, and so does `-1 ≥ 0`.
+#guard !biconditional.toPrenex.toView.matrix.evalRat fun i => [1, 1, 0, 0, 1].getD i.val 0
+-- At `(1, -1, 2, 0, -1)` the left disjunct fails on `x₂² - x₀ = 3`, not `< 0`, and the
+-- right on `x₃² - x₀ = -1`, not `≥ 0`.
+#guard !biconditional.toPrenex.toView.matrix.evalRat fun i => [1, -1, 2, 0, -1].getD i.val 0
+-- At `(1, 1, 0, 2, -1)` the left disjunct fails on `x₀ x₁ = 1`, not `< 0`, and the right,
+-- where `x₃² - x₀ = 3 ≥ 0`, on `x₀ x₄ = -1`, not `≥ 0`.
+#guard !biconditional.toPrenex.toView.matrix.evalRat fun i => [1, 1, 0, 2, -1].getD i.val 0
 
 -- A prefix over a quantifier-free body unfolds by `whnf` to `.quant q (.matrix φ)`, with
 -- `φ` reducibly of type `QF` at the matrix's arity: the real-coefficient frontends read
 -- that matrix argument syntactically and rewrite the verdict about it with `simp`.
+-- The matrix of `∃ y, ¬(y ≥ 0)` is the complemented `x₁ < 0`, and that of
+-- `∃ y, y ≥ 0 ∧ ¬(y ≥ 0)` is `x₁ ≥ 0 ∧ x₁ < 0`, both under `∃`.
+
+/-- The value of a matrix term of arity two. -/
+private meta unsafe def matrixValue (φ : Lean.Expr) : Lean.MetaM (QF 2) :=
+  Lean.Meta.evalExpr (QF 2) (Lean.mkApp (Lean.mkConst ``QF) (Lean.mkNatLit 2)) φ
+
 open Lean Meta Elab Term in
 run_elab do
-  for (source, unchanged) in [
-      (← `(Scoped.toPrenex (n := 1) (.quant .existsReal (.not (.matrix bound)))), true),
+  let negBound : QF 2 := .atom ⟨MvPoly.X 1, .lt⟩
+  for (source, unchanged, expected) in [
+      (← `(Scoped.toPrenex (n := 1) (.quant .existsReal (.not (.matrix bound)))), true, negBound),
       (← `(Scoped.toPrenex (n := 1)
-        (.quant .existsReal (.and (.matrix bound) (.not (.matrix bound))))), false)] do
+        (.quant .existsReal (.and (.matrix bound) (.not (.matrix bound))))), false,
+        QF.and bound negBound)] do
     let w ← whnf (← instantiateMVars (← elabTerm source none))
     unless w.isAppOfArity ``Prenex.quant 3 do throwError "prefix not exposed: {w}"
     let m ← whnf w.appArg!
@@ -151,6 +190,9 @@ run_elab do
     unless ← withReducible (isDefEq (← inferType φ) (mkApp (mkConst ``QF) m.getAppArgs[0]!)) do
       throwError "matrix type is not reducibly at its arity: {← inferType φ}"
     if unchanged && !φ.isAppOf ``QF.nnfWith then throwError "matrix not unchanged: {φ}"
+    unless (← whnf w.getAppArgs[1]!).isConstOf ``Quantifier.existsReal do
+      throwError "the quantifier is not `∃`: {w.getAppArgs[1]!}"
+    unless (← matrixValue φ) == expected do throwError "unexpected matrix {φ}"
 
 
 /-! Companion theorems at rational points. Each truth value is computed by hand, and the
@@ -188,11 +230,15 @@ example : ¬(sq.rename fun _ => (1 : Fin 2)).toProp (fun i => ((![7 / 5, 3] i : 
   fun h => absurd ((QF.evalRat_correct sq fun _ => 3).mpr ((QF.rename_correct _ sq _).mp h))
     (by decide +kernel)
 
--- `Prenex.rename_correct`: `∃ y, x₀ = y` renamed to read `x₁` holds at every valuation,
--- witnessed by that coordinate.
-example (ρ : Fin 2 → ℝ) :
-    ((Prenex.quant .existsReal (.matrix equal) : Prenex 1).rename fun _ => 1).toProp ρ :=
-  (Prenex.rename_correct _ _ ρ).mpr ⟨ρ 1, (equal_correct _).mpr rfl⟩
+-- `Prenex.rename_correct`: `∀ y, x₀² - 2 < 0` renamed to read `x₁` past its binder holds
+-- at `(3, 7/5)`, where `x₁² = 49/25 < 2`, and fails at `(7/5, 3)`, where `x₁² = 9 > 2`.
+private def allSq : Prenex 1 := .quant .forallReal (.matrix sq.lift)
+example : (allSq.rename fun _ => (1 : Fin 2)).toProp (fun i => ((![3, 7 / 5] i : ℚ) : ℝ)) :=
+  (Prenex.rename_correct _ _ _).mpr fun y => (QF.lift_correct sq _ y).mpr
+    ((QF.evalRat_correct sq fun _ => 7 / 5).mp (by decide +kernel))
+example : ¬(allSq.rename fun _ => (1 : Fin 2)).toProp (fun i => ((![7 / 5, 3] i : ℚ) : ℝ)) :=
+  fun h => absurd ((QF.evalRat_correct sq fun _ => 3).mpr
+    ((QF.lift_correct sq _ 0).mp (((Prenex.rename_correct _ _ _).mp h) 0))) (by decide +kernel)
 
 -- `lift_correct`: the appended coordinate is ignored, whatever its value.
 example (x : ℝ) : sq.lift.toProp (append (fun _ => ((7 / 5 : ℚ) : ℝ)) x) :=
@@ -211,6 +257,12 @@ example : sq.toKernel.toProp (fun _ => ((7 / 5 : ℚ) : ℝ)) :=
   (QF.kernel_correct sq _).mpr ((QF.evalRat_correct sq fun _ => 7 / 5).mp (by decide +kernel))
 
 -- `swap_correct`: adjacent universal binders exchange; the alternation `∀ ∃` is refused.
+-- The exchange renames the matrix by `x₀ ↔ x₁`, so `x₀ - x₁ = 0` becomes `x₁ - x₀ = 0`,
+-- which differs from the input.
+#guard (Prenex.quant .forallReal (.quant .forallReal (.matrix equal)) : Prenex 0).swap? 0 ==
+  some (.quant .forallReal (.quant .forallReal (.matrix (.atom ⟨MvPoly.X 1 - MvPoly.X 0, .eq⟩))))
+#guard (Prenex.quant .forallReal (.quant .forallReal (.matrix equal)) : Prenex 0).swap? 0 !=
+  some (.quant .forallReal (.quant .forallReal (.matrix equal)))
 example : ((Prenex.quant .forallReal (.quant .existsReal (.matrix equal)) : Prenex 0).swap?
     0).isNone := by decide +kernel
 example (ρ : Fin 0 → ℝ) :

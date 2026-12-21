@@ -21,28 +21,42 @@ Covered operations:
 - `Reify.reify` and `Reify.reify!`, with explicit `parameters`, selected `assumptions`
   and `Config` budgets;
 - `Reify.valuation`, `Reify.valuationEq`, `Reify.scopeProjection` and `Reify.substitute`;
+- `Reify.instantiateBeta` and `Reify.abstractIds`;
 - `Reify.contextHyps`, `Reify.dropAll` and `Reify.undecided?`;
 - `Reify.statedAs?`, `Reify.unfoldLets` and `Reify.elimLets`.
 
 Covered properties:
-- the proof type-checks, is closed over the free valuation, and the binder map agrees
-  with the prefix of the returned executable formula, which is the value of the term;
-- a quantifier-free input reports a quantifier-free proof, a quantified one does not;
+- every returned equivalence type-checks (`proof`, `localProof`, and `qfProof?` and
+  `localQfProof?` when present), the proof is closed over the free valuation, and the
+  binder map agrees with the prefix of the returned executable formula, which is the value
+  of the term;
+- a quantifier-free input reports quantifier-free proofs, a quantified one does not;
 - shadowed binders keep distinct identities, binder order is kept, and biconditional
   expansion copies each binder with its identity;
-- selected assumptions become antecedents in the given order, and unselected
-  hypotheses are never used;
+- selected assumptions become antecedents in the given order, and no proof or local
+  statement references an unselected hypothesis;
 - unsupported carriers, binders, opaque atoms and divisors decline as `unsupported`;
-- `coefficientBits` and `formulaNodes` decline by name, the formula-node count expands
-  a biconditional only when an operand is quantified, and proof construction stops at
-  `maxHeartbeats` rather than declining;
-- a valuation equality is proved once and reused, and the zero substitution of a scope
-  agrees with `replaceFVars`;
+- `coefficientBits` declines by dimension and `formulaNodes` by `formulaNodesName`, with
+  the limit and the requested count; the formula-node count expands a biconditional only
+  when an operand is quantified;
+- under a heartbeat limit within which the collection walk of the same input completes,
+  the full reifier fails with the heartbeat error rather than returning or declining;
+- `reify!` raises a decline at the full span of `Config.reference` with the
+  `real-formula: ` prefix, and `reify` keeps that reference in its diagnostic;
+- `valuation` reads coordinate `i` as the `i`-th scope element;
+- `valuationEq` returns an equal proof for a repeated pair and keeps one cache entry per
+  pair, its proof checks in the kernel, and the kernel rejects it for disagreeing
+  valuations;
+- `scopeProjection` maps each atom to its first scope position or to `none`, read by
+  evaluating the projection, and substitutes zero for exactly the atoms outside the scope;
+  the zero substitution of a scope agrees with `replaceFVars`;
+- `instantiateBeta` instantiates in reverse, lowers the remaining loose variables and
+  beta-reduces; `abstractIds` abstracts by id, shifted under binders, keeping other locals;
 - `contextHyps` splits the propositional hypotheses, in context order, into those that
   reify quantifier-free over the parameters and the dropped rest, each with its reason;
 - `dropAll` drops every propositional hypothesis but the skipped ones;
 - `undecided?` is `none` exactly when nothing was dropped, and otherwise names each
-  dropped hypothesis, in order, with its reason;
+  dropped hypothesis, in the order given, with its reason;
 - `statedAs?` returns the proof unchanged for a syntactic or definitional match, under a
   type hint for a match up to `unfoldLets`, and `none` otherwise;
 - `unfoldLets` and `elimLets` substitute each `let` value and beta-reduce an unfolded
@@ -52,9 +66,18 @@ Covered edge cases: a closed `True`, a negative divisor, interval membership of 
 bound kind, a shadowed `x`, `sin x`, a symbolic exponent, an undeclared parameter, a
 let-bound parameter, a higher-order predicate, a DAG-shared term with `2 ^ 61` tree
 nodes, coefficient sizes at and past the default budget and the kernel's numeral limits,
-an empty local context, a skipped hypothesis, a local definition and an implementation
-detail among the hypotheses, a non-proof passed as an assumption, a quantified
-assumption, shadowed and nested `let`s, a `let` under a binder, and a `let`-bound function.
+an empty local context and one with no propositional hypotheses, a skipped hypothesis,
+a local definition and an implementation detail among the hypotheses, drops given out of
+context order, a non-proof passed as an assumption, a quantified assumption, the empty
+scope and a repeated scope element, disagreeing valuations, shadowed and nested `let`s, a
+`let` under a binder, and a `let`-bound function.
+
+Not covered: the skipping of auxiliary declarations by `contextHyps` and `dropAll`; the
+runtime infrastructure `tickEIO`, `denseLimit` and `heartbeatsLeft`; the checkpoint at
+which the heartbeat error is raised; reuse of a cached valuation proof, which is not
+distinguished from recomputation; the proofs of `x ^ 5000 + 1 > 0`, of
+`(x ^ 2 + 1) ^ 1000 > 0` and of the native-power guard cases reported with
+`kernel := false`, which are too large to check here.
 -/
 
 open Lean Meta Qq Hex.RealFormula
@@ -62,6 +85,9 @@ open Lean Meta Qq Hex.RealFormula
 private meta unsafe def checkClosed (source : Expr) (binders : Nat) : MetaM Unit := do
   let r ← Reify.reify! source
   check r.proof
+  check r.localProof
+  if let some p := r.qfProof? then check p
+  if let some p := r.localQfProof? then check p
   unless r.binders.size == binders do throwError "incorrect binder map"
   if r.proof.hasFVar || r.source.hasFVar || r.formula.hasFVar then
     throwError "a closed result contains an escaped local constant"
@@ -75,9 +101,11 @@ private meta unsafe def checkClosed (source : Expr) (binders : Nat) : MetaM Unit
       throwError "the returned executable formula differs from the reified term's value"
   else throwError "a closed result has parameters"
   if binders == 0 then
-    unless r.qfProof?.isSome do throwError "quantifier-free result missing"
+    unless r.qfProof?.isSome && r.localQfProof?.isSome do
+      throwError "quantifier-free result missing"
   else
-    unless r.qfProof?.isNone do throwError "quantified input reported quantifier-free"
+    unless r.qfProof?.isNone && r.localQfProof?.isNone do
+      throwError "quantified input reported quantifier-free"
 
 run_meta do
   checkClosed q(True) 0
@@ -109,6 +137,9 @@ run_meta do
     let a : Q(ℝ) := a
     let tutorial ← Reify.reify! q(∃ x : ℝ, x ^ 2 / 2 + $a * x ≤ 3 / 2) #[a]
     checkWithKernel tutorial.proof
+    check tutorial.localProof
+    if let some p := tutorial.qfProof? then check p
+    if let some p := tutorial.localQfProof? then check p
     unless tutorial.sealedMap == #[1, 0] || tutorial.sealedMap == #[0, 1] do
       throwError "tutorial coordinate map contains an unexpected atom"
     pure ()
@@ -119,6 +150,7 @@ run_meta do
     let source := q(∀ x : ℝ, x > $a → x / 2 ≥ $a / 3)
     let r ← Reify.reify! source #[a]
     check r.proof
+    check r.localProof
     if r.proof.hasFVar || r.source.hasFVar then
       throwError "proof was not generalized over the free valuation"
     unless r.parameters == #[a] do throwError "parameter order changed"
@@ -126,15 +158,18 @@ run_meta do
     withLocalDeclD `h q($a > 0) fun h => do
       let r ← Reify.reify! q($a ≥ 0) #[a] #[h]
       check r.proof
+      check r.localProof
       if r.proof.hasFVar then throwError "selected assumption became a hidden hypothesis"
       pure ()
 
 run_meta do
   let r ← Reify.reify! q(∀ x : ℝ, x > 0 → ∃ x : ℝ, x < 0)
+  check r.proof
   unless r.sealedMap == #[0, 1] do throwError "shadowed binders were identified"
   unless r.prefixMap == #[(0, .forallReal), (1, .existsReal)] do
     throwError "binder order was changed"
   let r ← Reify.reify! q((∃ x : ℝ, x = 0) ↔ (∀ y : ℝ, y ≤ 1))
+  check r.proof
   unless r.prefixMap == #[(0, .forallReal), (1, .forallReal),
       (1, .existsReal), (0, .existsReal)] do
     throwError "biconditional binder copies lost their identities"
@@ -222,7 +257,7 @@ run_meta do
       throwError "the let-chain DAG did not stop at maxHeartbeats"
 
 run_meta do
-  let _ ← Reify.reify! q(True) #[] #[]
+  check (← Reify.reify! q(True) #[] #[]).proof
   expectBudget q((12345 : ℝ) < 0) #[] { ring := { budget := Hex.Reflect.Budget.default.set .coefficientBits 4 } } .coefficientBits
   withLocalDeclD `x q(ℝ) fun x => do
     let x : Q(ℝ) := x
@@ -231,9 +266,10 @@ run_meta do
     -- charged: the coefficients of `(x + 3) ^ 4`, `x * (3 * 3 * 3 * 3)` and
     -- `x * (3 * 1) ^ 12` pass 4 bits.
     for e in [q(($x + 3) ^ 4 = 0), q($x * (3 * 3 * 3 * 3) = 0), q($x * (3 * 1) ^ 12 = 0)] do
-      let .ok _ ← Reify.reify e #[x] #[]
+      let .ok r ← Reify.reify e #[x] #[]
           { ring := { budget := Hex.Reflect.Budget.default.set .coefficientBits 4 } }
         | throwError "a product of coefficients was declined"
+      check r.proof
     -- A power of a literal is one native call, so it is guarded: over `ℝ`,
     -- normalized by `toPoly`, `3 ^ 12` exceeds 4 bits.
     expectBudget q($x * 3 ^ 12 = 0) #[x]
@@ -248,75 +284,142 @@ run_meta do
     -- A power of a variable normalizes to one monomial at any exponent, and a
     -- power of a sum is bounded by heartbeats, not by a guard: normalization
     -- polls `maxHeartbeats` at every term of every product.
+    -- Their proofs are too large to check here; see "Not covered".
     let .ok _ ← Reify.reify q($x ^ 5000 + 1 > 0) #[x] #[]
       | throwError "a power of a variable was declined"
     let .ok _ ← Reify.reify q(($x ^ 2 + 1) ^ 1000 > 0) #[x] #[]
       | throwError "a power of a sum was declined"
     unless ← stopsAtHeartbeats (discard <| Reify.reify q(($x ^ 2 + 1) ^ 6000 > 0) #[x] #[]) do
       throwError "normalizing a large power of a sum did not stop at maxHeartbeats"
-  -- A local definition counts as its expansion: `p ∧ p` has 3 nodes and its expansion 7, so
-  -- the guard declines at a limit of 6. The reported count is the number of nodes visited when
-  -- the guard declines, so a limit of 1 reports 2.
-  let .error ⟨_, .exceeded _ 6 0 7⟩ ←
-      Reify.reify q(let p : Prop := True ∧ True; p ∧ p) #[] #[] { formulaNodes := 6 }
-    | throwError "the formula-node guard did not count the expanded local definition"
-  let .error ⟨_, .exceeded _ 1 0 2⟩ ←
-      Reify.reify q(let p : Prop := True ∧ True; p ∧ p) #[] #[] { formulaNodes := 1 }
-    | throwError "the formula-node guard did not decline at the first node past its limit"
-  let .error ⟨_, .exceeded _ 2 0 3⟩ ← Reify.reify q(True ∧ False) #[] #[] { formulaNodes := 2 }
-    | throwError "the formula-node guard was ignored"
-  let .error ⟨_, .exceeded _ 4 0 5⟩ ←
-      Reify.reify q((True ↔ False) ↔ True) #[] #[] { formulaNodes := 4 }
-    | throwError "the formula-node guard did not count a quantifier-free biconditional as one node"
-  let .ok _ ← Reify.reify q((True ↔ False) ↔ True) #[] #[] { formulaNodes := 5 }
-    | throwError "the formula-node guard counted a quantifier-free biconditional as its expansion"
-  let .error ⟨_, .exceeded _ 10 0 11⟩ ←
-      Reify.reify q((∀ y : ℝ, y > 0) ↔ True) #[] #[] { formulaNodes := 10 }
-    | throwError "the formula-node guard did not count a quantified biconditional's expansion"
-  let .error ⟨_, .exceeded _ 12 0 13⟩ ←
-      Reify.reify q((¬ ∀ y : ℝ, y > 0) ↔ True) #[] #[] { formulaNodes := 12 }
-    | throwError "the formula-node guard lost a binder under a negation"
-  let .error ⟨_, .exceeded _ 16 0 17⟩ ←
-      Reify.reify q(((∀ y : ℝ, y > 0) → True) ↔ True) #[] #[] { formulaNodes := 16 }
-    | throwError "the formula-node guard lost a binder under an implication"
-  pure ()
+  -- `formulaNodes` declines as `exceeded formulaNodesName limit 0 requested`. The walk
+  -- counts each node as it visits it, before its operands: a connective, comparison or
+  -- constant is one node, and so is each binder. It declines as soon as that count passes
+  -- the limit, with `requested` the nodes visited so far. Otherwise the check after the walk
+  -- declines with `requested` the expanded size `nodeCount`, which counts a biconditional with
+  -- a quantified operand as its expansion `(¬p ∨ q) ∧ (¬q ∨ p)`.
+  let nodes (source : Expr) (limit : Nat) (requested : Option Nat) (what : String) :
+      MetaM Unit := do
+    match ← Reify.reify source #[] #[] { formulaNodes := limit }, requested with
+    | .error ⟨_, .exceeded name l c r⟩, some n =>
+      unless name == Reify.formulaNodesName && l == limit && c == 0 && r == n do
+        throwError "{what}: {name} {l} {c} {r}"
+    | .ok r, none => check r.proof
+    | _, _ => throwError what
+  -- `let p := True ∧ True; p ∧ p` is walked instantiated: `∧`, then `p` as `∧`, `True`,
+  -- `True`, twice, seven nodes. At limit 6 the seventh visit passes it, so 7; at limit 1 the
+  -- second visit does, so 2.
+  nodes q(let p : Prop := True ∧ True; p ∧ p) 6 (some 7)
+    "the formula-node guard did not count the expanded local definition"
+  nodes q(let p : Prop := True ∧ True; p ∧ p) 1 (some 2)
+    "the formula-node guard did not decline at the first node past its limit"
+  -- `True ∧ False` is three nodes; the third visit passes 2.
+  nodes q(True ∧ False) 2 (some 3) "the formula-node guard was ignored"
+  -- `(True ↔ False) ↔ True` has quantifier-free operands: five nodes walked and five
+  -- expanded. The fifth visit passes 4; at 5 neither check declines.
+  nodes q((True ↔ False) ↔ True) 4 (some 5)
+    "the formula-node guard did not count a quantifier-free biconditional as one node"
+  nodes q((True ↔ False) ↔ True) 5 none
+    "the formula-node guard counted a quantifier-free biconditional as its expansion"
+  -- `P ↔ True` with `P` quantified expands to `(¬P ∨ True) ∧ (¬True ∨ P)`: three
+  -- connectives, two negations, two `True`s and two copies of `P`, so `7 + 2 * |P|` nodes.
+  -- `∀ y, y > 0` is two nodes (binder and comparison), giving 11; `¬ ∀ y, y > 0` is three,
+  -- giving 13; `(∀ y, y > 0) → True`, read as `¬(∀ y, y > 0) ∨ True`, is five, giving 17.
+  -- The walks visit only 4, 5 and 6 nodes (`↔`, `P` once, `True`), within each limit, so the
+  -- check after the walk declines with the expanded size.
+  nodes q((∀ y : ℝ, y > 0) ↔ True) 10 (some 11)
+    "the formula-node guard did not count a quantified biconditional's expansion"
+  nodes q((¬ ∀ y : ℝ, y > 0) ↔ True) 12 (some 13)
+    "the formula-node guard lost a binder under a negation"
+  nodes q(((∀ y : ℝ, y > 0) → True) ↔ True) 16 (some 17)
+    "the formula-node guard lost a binder under an implication"
+  -- The walk of the same `(∀ y, y > 0) ↔ True` passes a limit of 3 at its fourth visit,
+  -- `True`, before the expansion is counted: 4.
+  nodes q((∀ y : ℝ, y > 0) ↔ True) 3 (some 4)
+    "the walk did not decline a quantified biconditional as it visited it"
 
-/-! Proof construction has no budget dimension: it is bounded by heartbeats. Under
-a tiny `maxHeartbeats` the reifier stops with the heartbeat error, rather than
-returning a result or a structured decline. -/
+/-! Proof construction has no budget dimension: it is bounded by heartbeats. The limit is
+set to three times what the collection walk alone uses on the same input. The walk
+completes within that limit, and the full reifier then fails with the heartbeat error
+rather than a result or a structured decline. Which checkpoint raised it is not
+identified. -/
 run_meta do
   let source := q(∀ x y : ℝ, (x + y) ^ 2 = x ^ 2 + 2 * x * y + y ^ 2 ∧ x * y ≤ x * y)
-  let _ ← Reify.reify! source #[] #[]
-  let tiny : MetaM Unit :=
-    withTheReader Core.Context (fun ctx => { ctx with maxHeartbeats := 1000 }) <|
-      withCurrHeartbeats do
-        match ← Reify.reify source #[] #[] with
-        | .ok _ => throwError "the reifier finished within one heartbeat unit"
-        | .error _ => throwError "the reifier reported a structured error, not a heartbeat timeout"
-  let stopped ← tryCatchRuntimeEx (do tiny; pure false) fun ex =>
+  check (← Reify.reify! source #[] #[]).proof
+  let state : Reify.State := { config := {}, budget := .ofBudget Hex.Reflect.Budget.default }
+  let collectOnly : MetaM Unit := do
+    let .ok _ ← ((Reify.collect source #[] fun t => pure t.nodeCount).run state).run
+      | throwError "the collection walk declined"
+  let start ← IO.getNumHeartbeats
+  collectOnly
+  let limit := 3 * ((← IO.getNumHeartbeats) - start)
+  let under (x : MetaM Unit) : MetaM Unit :=
+    withTheReader Core.Context (fun ctx => { ctx with maxHeartbeats := limit }) <|
+      withCurrHeartbeats x
+  -- A heartbeat error here escapes and fails the check: collection fits the limit.
+  under collectOnly
+  let full : MetaM Unit := under do
+    match ← Reify.reify source #[] #[] with
+    | .ok _ => throwError "the reifier finished within three collection walks"
+    | .error _ => throwError "the reifier reported a structured error, not a heartbeat timeout"
+  let stopped ← tryCatchRuntimeEx (do full; pure false) fun ex =>
     if ex.isMaxHeartbeat then pure true else throw ex
   unless stopped do throwError "the reifier ignored maxHeartbeats"
 
-/-! A valuation equality is proved once per pair of valuations and reused, and
-it checks in the kernel for atoms in and out of the scope. -/
+/-! `valuation scope` follows the append convention, so its coordinate `i` is `scope[i]`,
+at width `scope.size`. -/
+run_meta do
+  withLocalDeclD `x q(ℝ) fun x => withLocalDeclD `y q(ℝ) fun y =>
+  withLocalDeclD `z q(ℝ) fun z => do
+    for scope in [#[], #[x], #[z, x, y]] do
+      let ρ ← Reify.valuation scope
+      unless ← isDefEq (← inferType ρ) (← mkArrow (mkApp (mkConst ``Fin) (mkNatLit scope.size))
+          (mkConst ``Real)) do
+        throwError "valuation of {scope} has the wrong width"
+      for i in [:scope.size] do
+        let coordinate := mkApp ρ (← Reify.quoteFin scope.size i)
+        for h : j in [:scope.size] do
+          -- Distinct local constants are never definitionally equal.
+          unless (← isDefEq coordinate scope[j]) == (i == j) do
+            throwError "coordinate {i} of the valuation of {scope} misread"
+
+/-! `valuationEq F V` proves `F = V` for valuations that agree coordinatewise by unfolding,
+once per pair: a repeated pair returns an equal proof and keeps one cache entry, and a
+distinct pair adds its own. A pair that does not agree yields a term the kernel rejects. -/
 run_meta do
   withLocalDeclD `x q(ℝ) fun x => withLocalDeclD `y q(ℝ) fun y => do
   let x : Q(ℝ) := x; let y : Q(ℝ) := y
   let ρ : Q(Fin 2 → ℝ) ← Reify.valuation #[x, y]
   let σ : Q(Fin 3 → Option (Fin 2)) := q(![some 1, none, some 0])
+  -- Coordinates `σ i` of `ρ`, zero where `σ i` is `none`: `(y, 0, x)`.
   let F := q(fun i : Fin 3 => (($σ i).elim 0 $ρ : ℝ))
   let V := q(fun i : Fin 3 => (![$y, 0, $x] i : ℝ))
+  -- `ρ` itself and `(x, y)`.
+  let F₂ := q(fun i : Fin 2 => $ρ i)
+  let V₂ := q(fun i : Fin 2 => (![$x, $y] i : ℝ))
   let state : Reify.State := { config := {}, budget := .ofBudget Hex.Reflect.Budget.default }
-  let twice : Reify.ReifyM (Expr × Expr) := do
-    pure (← Reify.valuationEq F V, ← Reify.valuationEq F V)
-  match ← (twice.run state).run with
-  | .ok ((h₁, h₂), s) =>
-    unless h₁ == h₂ && s.coordinates.size == 1 do
-      throwError "a valuation equality was proved again"
+  let calls : Reify.ReifyM (Expr × Expr × Expr) := do
+    pure (← Reify.valuationEq F V, ← Reify.valuationEq F₂ V₂, ← Reify.valuationEq F V)
+  match ← (calls.run state).run with
+  | .ok ((h₁, h₂, h₃), s) =>
+    unless h₁ == h₃ && h₁ != h₂ && s.coordinates.size == 2 do
+      throwError "valuation equalities were not one per pair"
     unless ← isDefEq (← inferType h₁) (← mkEq F V) do
       throwError "the valuation equality has the wrong statement"
+    unless ← isDefEq (← inferType h₂) (← mkEq F₂ V₂) do
+      throwError "the second valuation equality has the wrong statement"
     checkWithKernel (← mkLambdaFVars #[x, y] h₁)
+    checkWithKernel (← mkLambdaFVars #[x, y] h₂)
   | .error _ => throwError "the valuation equality was not proved"
+  -- `ρ` is `(x, y)`, not `(y, x)`.
+  let bad := q(fun i : Fin 2 => (![$y, $x] i : ℝ))
+  match ← ((Reify.valuationEq F₂ bad).run state).run with
+  | .ok (h, _) =>
+    let rejected ← try
+        checkWithKernel (← mkLambdaFVars #[x, y] h)
+        pure false
+      catch _ => pure true
+    unless rejected do throwError "the kernel accepted an equality of disagreeing valuations"
+  | .error _ => throwError "valuationEq checked its pair itself"
 
 /-! A comparison of a nonlinear polynomial over many coordinates is composed with
 its atom semantics by a stated lemma; a definitional-equality search here unfolds
@@ -353,13 +456,133 @@ run_meta do
       return batch.entries.map fun e => Reify.substitute zeros e.result.proof
     let .ok (results, _) ← (substituted.run state).run | throwError "scope projection failed"
     for scope in scopes, ps in results do
-      let index := Reify.indexMap scope
-      let values := atoms.map fun a => if index.contains a then a else Reify.realZero
+      -- `Reify.realZero` is the documented `(0 : ℝ)` of the substitution.
+      let values := atoms.map fun a => if scope.contains a then a else Reify.realZero
       for e in batch.entries, p' in ps do
         unless p' == e.result.proof.replaceFVars atoms values do
           throwError "zero substitution differs from replaceFVars under {scope}"
       unless scope.size == atoms.size || (batch.entries.zip ps).any fun (e, p') => p' != e.result.proof do
         throwError "no ring proof mentions an atom outside {scope}"
+
+/-! `scopeProjection atoms scope` maps atom `i` to `some j` for the first `j` with
+`scope[j] = atoms[i]`, and to `none` when the atom is not in `scope`; each atom outside
+`scope` is substituted by `(0 : ℝ)`. The coordinates are read by evaluating the projection
+at each atom. -/
+
+/-- The projected coordinate of each atom, as `Option Nat`. -/
+private meta unsafe def projected (atoms scope : Array Expr) :
+    MetaM (List (Option Nat) × Std.HashMap FVarId Expr) := do
+  let state : Reify.State := { config := {}, budget := .ofBudget Hex.Reflect.Budget.default }
+  let .ok ((σ, zeros), _) ← ((Reify.scopeProjection atoms scope).run state).run
+    | throwError "scope projection failed"
+  let fin := mkApp (mkConst ``Fin) (mkNatLit scope.size)
+  let coords ← (List.range atoms.size).mapM fun i => do
+    let value := mkApp4 (mkConst ``Option.map [0, 0]) fin (mkConst ``Nat)
+      (mkApp (mkConst ``Fin.val) (mkNatLit scope.size)) (mkApp σ (← Reify.quoteFin atoms.size i))
+    evalExpr (Option Nat) q(Option Nat) value
+  return (coords, zeros)
+
+run_meta do
+  withLocalDeclD `x q(ℝ) fun x => withLocalDeclD `y q(ℝ) fun y =>
+  withLocalDeclD `z q(ℝ) fun z => do
+    let atoms := #[x, y, z]
+    -- `(scope, coordinates of x, y, z, atoms substituted by zero)`.
+    let cases : List (Array Expr × List (Option Nat) × Array Expr) := [
+      -- `x` at 1, `y` absent, `z` at 0.
+      (#[z, x], [some 1, none, some 0], #[y]),
+      -- Only `y`, at 0.
+      (#[y], [none, some 0, none], #[x, z]),
+      -- Every atom, in order.
+      (#[x, y, z], [some 0, some 1, some 2], #[]),
+      -- The empty scope projects every atom to `none`.
+      (#[], [none, none, none], #[x, y, z]),
+      -- A repeated `x` is read at its first position.
+      (#[x, y, x], [some 0, some 1, none], #[z])]
+    for (scope, expected, outside) in cases do
+      let (coords, zeros) ← projected atoms scope
+      unless coords == expected do throwError "projection into {scope}: {repr coords}"
+      unless zeros.size == outside.size do throwError "zero substitution into {scope}"
+      for a in outside do
+        let some v := zeros[a.fvarId!]? | throwError "{a} outside {scope} is not substituted"
+        unless ← isDefEq v q((0 : ℝ)) do throwError "{a} is substituted by {v}, not zero"
+
+/-! `instantiateBeta values e` replaces the loose bound variables `0, …, n - 1` of `e` by
+`values` in reverse, as `instantiateRev` does, lowers the others by `n`, and beta-reduces an
+application whose function becomes a `fun`. -/
+run_meta do
+  let real := mkConst ``Real
+  withLocalDeclD `a real fun a => withLocalDeclD `b real fun b => do
+    let one ← mkNumeral real 1
+    let sum ← mkAdd a b
+    let add := sum.appFn!.appFn!
+    -- No values: unchanged, loose variables included.
+    let open₀ := mkApp2 add (.bvar 1) (.bvar 0)
+    unless Reify.instantiateBeta #[] open₀ == open₀ do throwError "instantiateBeta: no values"
+    -- `#1 + #0` at `#[a, b]`: `#0` is the last value `b`, `#1` is `a`.
+    unless Reify.instantiateBeta #[a, b] open₀ == sum do throwError "instantiateBeta: reverse order"
+    -- `#0 a` at `#[fun t => t + 1]` beta-reduces to `a + 1`.
+    let succ ← withLocalDeclD `t real fun t => do mkLambdaFVars #[t] (← mkAdd t one)
+    unless Reify.instantiateBeta #[succ] (mkApp (.bvar 0) a) == (← mkAdd a one) do
+      throwError "instantiateBeta: beta"
+    -- Under a binder `#0` is the binder and `#1` the first value; `#2`, beyond the one
+    -- value, is lowered to `#1`: `fun t => #1 + #2` at `#[a]` is `fun t => a + #1`.
+    let under := Expr.lam `t real (mkApp2 add (.bvar 1) (.bvar 2)) .default
+    unless Reify.instantiateBeta #[a] under ==
+        .lam `t real (mkApp2 add a (.bvar 1)) .default do
+      throwError "instantiateBeta: offset under a binder"
+
+/-! `abstractIds ids n e` replaces each local definition `xs[i]` with `ids[xs[i]] = i` by the
+loose bound variable `n - 1 - i`, as `e.abstract xs` does, shifted under binders; other local
+constants are kept. -/
+run_meta do
+  let real := mkConst ``Real
+  withLocalDeclD `a real fun a => withLocalDeclD `b real fun b =>
+  withLocalDeclD `c real fun c => do
+    let sum ← mkAdd a b
+    let add := sum.appFn!.appFn!
+    -- No ids: unchanged.
+    unless Reify.abstractIds {} 0 sum == sum do throwError "abstractIds: no ids"
+    -- `a ↦ 0`, `b ↦ 1` of two: `a + b` is `#1 + #0`.
+    let ids : Std.HashMap FVarId Nat :=
+      (({} : Std.HashMap FVarId Nat).insert a.fvarId! 0).insert b.fvarId! 1
+    unless Reify.abstractIds ids 2 sum == mkApp2 add (.bvar 1) (.bvar 0) do
+      throwError "abstractIds: two definitions"
+    -- `c` is not in `ids` and stays: `c + a` with `a ↦ 0` of one is `c + #0`.
+    let one : Std.HashMap FVarId Nat := ({} : Std.HashMap FVarId Nat).insert a.fvarId! 0
+    unless Reify.abstractIds one 1 (← mkAdd c a) == mkApp2 add c (.bvar 0) do
+      throwError "abstractIds: other local constant"
+    -- Under a binder, `a ↦ 0` of one is `#1`: `fun t => a + t` is `fun t => #1 + #0`.
+    let under ← withLocalDeclD `t real fun t => do mkLambdaFVars #[t] (← mkAdd a t)
+    unless Reify.abstractIds one 1 under == .lam `t real (mkApp2 add (.bvar 1) (.bvar 0)) .default do
+      throwError "abstractIds: offset under a binder"
+
+/-! `reify!` reports a decline at `Config.reference`, as `real-formula: ` followed by the
+decline's text, and `reify` returns that reference in its diagnostic. A comparison of
+natural numbers declines with "comparisons must have real operands" and its source. -/
+run_meta do
+  let ref := Syntax.atom (SourceInfo.synthetic ⟨5⟩ ⟨9⟩) "source"
+  let source := q((1 : ℕ) < 2)
+  match ← Reify.reify source #[] #[] { reference := ref } with
+  | .error d =>
+    unless d.reference == ref && d.reference.getPos? == some ⟨5⟩ &&
+        d.reference.getTailPos? == some ⟨9⟩ do
+      throwError "the diagnostic lost its reference"
+  | .ok _ => throwError "a natural-number comparison was accepted"
+  let thrown ← try
+      discard <| Reify.reify! source #[] #[] { reference := ref }
+      pure none
+    catch ex => pure (some ex)
+  match thrown with
+  | some (.error at_ msg) =>
+    -- The reference spans positions 5 to 9.
+    unless at_.getPos? == some ⟨5⟩ && at_.getTailPos? == some ⟨9⟩ do
+      throwError "the decline is not at the reference's span"
+    unless (← msg.toString) == "real-formula: comparisons must have real operands\n  1 < 2" do
+      throwError "unexpected decline text {msg}"
+  | some (.internal _ _) => throwError "reify! raised an internal exception"
+  | none => throwError "reify! accepted a natural-number comparison"
+  -- An accepted source returns its result.
+  check (← Reify.reify! q((1 : ℝ) < 2) #[] #[] { reference := ref }).proof
 
 /-! Native-power guards. Under a raised `coefficientBits` budget, a denominator
 power or a closed scalar whose size bound exceeds `Hex.Reflect.kernelNumeralBits`
@@ -375,8 +598,13 @@ private meta def raised : Reify.Config :=
 private meta def report (source : Expr) (cfg : Reify.Config := {}) (kernel := true) :
     MetaM Unit := do
   match ← Reify.reify source #[] #[] cfg with
-  | .ok r => if kernel then checkWithKernel r.proof
-             logInfo "reified"
+  | .ok r =>
+    if kernel then
+      checkWithKernel r.proof
+      checkWithKernel r.localProof
+      if let some p := r.qfProof? then checkWithKernel p
+      if let some p := r.localQfProof? then checkWithKernel p
+    logInfo "reified"
   | .error d => logInfo m!"{d.reason.toMessageData}"
 
 /-- info: reified -/
@@ -494,14 +722,25 @@ run_meta do
       let src : Q(Prop) := q($a > 5)
       -- No assumptions: the stated proposition is the source itself, `a > 5`, false at
       -- `a = 1` and true at `a = 6`.
+      -- Each result's equivalences type-check, and its local statement mentions no
+      -- hypothesis that was not selected.
+      let checked (r : Reify.Result) (unselected : List Expr) : MetaM Unit := do
+        check r.proof
+        check r.localProof
+        if let some p := r.qfProof? then check p
+        if let some p := r.localQfProof? then check p
+        let proofs := [r.proof, r.localProof] ++ r.qfProof?.toList ++ r.localQfProof?.toList
+        for u in unselected do
+          if proofs.any (·.containsFVar u.fvarId!) then
+            throwError "the unselected {u} is referenced"
       let bare ← Reify.reify! src #[a]
+      checked bare [h, k, hq]
       unless (← stated bare) == src do throwError "the source gained an antecedent"
       unless !(← evalAt bare 1) && (← evalAt bare 6) do throwError "`a > 5` misread"
       -- One assumption: `a > 0 → a > 5`, true at `a = -1` (false antecedent), false at
       -- `a = 1`, true at `a = 6`.
       let one ← Reify.reify! src #[a] #[h]
-      check one.proof
-      check one.localProof
+      checked one [k, hq]
       unless (← stated one) == (← mkArrow q($a > 0) src) do
         throwError "the assumption is not the antecedent"
       unless (← evalAt one (-1)) && !(← evalAt one 1) && (← evalAt one 6) do
@@ -509,13 +748,14 @@ run_meta do
       -- Two assumptions, first outermost: `a > 0 → a < 3 → a > 5`, true at `a = 4`
       -- (`a < 3` fails) and false at `a = 1`.
       let two ← Reify.reify! src #[a] #[h, k]
+      checked two [hq]
       unless (← stated two) == (← mkArrow q($a > 0) (← mkArrow q($a < 3) src)) do
         throwError "assumption order changed"
       unless (← evalAt two 4) && !(← evalAt two 1) do throwError "two antecedents misread"
       -- A quantified antecedent: `(∀ y, y * y ≥ a) → a ≤ 0` is `(∃ y, ¬ y * y ≥ a) ∨ a ≤ 0`,
       -- one existential binder, the first opened (identity 0), and no QF result.
       let quantified ← Reify.reify! q($a ≤ 0) #[a] #[hq]
-      check quantified.proof
+      checked quantified [h, k]
       unless quantified.prefixMap == #[(0, .existsReal)] && quantified.qf?.isNone do
         throwError "a quantified antecedent was not dualized"
       -- A real number is not a proof: `reify` declines it by that reason.
@@ -538,11 +778,15 @@ private meta def reasons (dropped : Array Reify.Dropped) : MetaM (Array (Expr ×
   dropped.mapM fun d => return (d.hyp, ← d.reason.toString)
 
 run_meta do
+  -- The empty local context has no hypothesis at all.
+  let (used, dropped) ← Reify.contextHyps #[]
+  unless used.isEmpty && dropped.isEmpty do throwError "the empty context has hypotheses"
+  unless (← Reify.dropAll m!"unused").isEmpty do throwError "the empty context dropped one"
   withLocalDeclD `x q(ℝ) fun x => withLocalDeclD `y q(ℝ) fun y =>
   withLocalDeclD `n q(ℕ) fun _ => withLocalDeclD `p q(Prop) fun p => do
     let x : Q(ℝ) := x; let y : Q(ℝ) := y; let p : Q(Prop) := p
-    -- `n : ℕ` and `p : Prop` are not propositional hypotheses (their types are not
-    -- propositions), so both helpers return nothing.
+    -- A context with no propositional hypotheses: `n : ℕ` and `p : Prop` are not proofs
+    -- (their types are not propositions), so both helpers return nothing.
     let (used, dropped) ← Reify.contextHyps #[x]
     unless used.isEmpty && dropped.isEmpty do throwError "a non-hypothesis was collected"
     unless (← Reify.dropAll m!"unused").isEmpty do throwError "a non-hypothesis was dropped"
@@ -555,37 +799,53 @@ run_meta do
       -- Over `#[x]`, `h1` and `h2` reify quantifier-free; the rest are dropped in context
       -- order: `hq` is quantified, `hs` has an opaque atom, `hy` mentions the undeclared
       -- `y`, `hp` is an opaque proposition, `hl` is a local definition, `hi` an
-      -- implementation detail. A reify decline's reason ends with its indented source.
+      -- implementation detail. A reify decline's reason is `Error.toMessageData`, the
+      -- decline's reason followed by its source indented by two: `Real.sin` is "not a
+      -- polynomial operation", `y` an "undeclared real parameter", and `p` an
+      -- "unsupported real proposition".
       let (used, dropped) ← Reify.contextHyps #[x]
       unless used == #[h1, h2] do throwError "used {used}"
       let dropped ← reasons dropped
       unless dropped.map (·.1) == #[hq, hs, hy, hp, hl, hi] do
         throwError "dropped {dropped.map (·.1)}"
-      unless dropped[0]!.2 == "it is not quantifier-free" &&
-          dropped[1]!.2.endsWith "\n  Real.sin x" && dropped[2]!.2.endsWith "\n  y" &&
-          dropped[3]!.2.endsWith "\n  p" && dropped[4]!.2 == "local definitions are not used" &&
-          dropped[5]!.2 == "implementation details are not used" do
+      unless dropped.map (·.2) == #["it is not quantifier-free",
+          "unsupported polynomial expression: `Real.sin` is not a polynomial operation\n  \
+            Real.sin x",
+          "undeclared real parameter\n  y", "unsupported real proposition\n  p",
+          "local definitions are not used", "implementation details are not used"] do
         throwError "dropped reasons {dropped.map (·.2)}"
       -- A skipped hypothesis is neither used nor dropped.
       let (used, dropped) ← Reify.contextHyps #[x] (skip := #[h1.fvarId!])
-      unless used == #[h2] && dropped.size == 6 do throwError "skip ignored"
+      unless used == #[h2] && dropped.map (·.hyp) == #[hq, hs, hy, hp, hl, hi] do
+        throwError "skip ignored"
       -- Declaring `y` makes `hy` usable; declaring nothing makes `h1` and `h2` mention
       -- undeclared parameters, so nothing is used.
       let (used, _) ← Reify.contextHyps #[x, y]
       unless used == #[h1, h2, hy] do throwError "with y: {used}"
       let (used, dropped) ← Reify.contextHyps #[]
-      unless used.isEmpty && dropped.size == 8 do throwError "without parameters: {used}"
+      unless used.isEmpty && dropped.map (·.hyp) == #[h1, h2, hq, hs, hy, hp, hl, hi] do
+        throwError "without parameters: {used}"
       -- `dropAll` drops every propositional hypothesis but the skipped `h2`, local
       -- definitions and implementation details included, all for the given reason.
       let all ← reasons (← Reify.dropAll m!"unused" (skip := #[h2.fvarId!]))
       unless all.map (·.1) == #[h1, hq, hs, hy, hp, hl, hi] && all.all (·.2 == "unused") do
         throwError "dropAll {all.map (·.1)}"
+      -- Without a skip, all eight propositional hypotheses, in context order.
+      let all ← reasons (← Reify.dropAll m!"no method")
+      unless all.map (·.1) == #[h1, h2, hq, hs, hy, hp, hl, hi] &&
+          all.all (·.2 == "no method") do
+        throwError "dropAll without skip {all.map (·.1)}"
+      -- Skipping all but the local definition and the implementation detail leaves those.
+      let all ← reasons (← Reify.dropAll m!"unused"
+        (skip := #[h1, h2, hq, hs, hy, hp].map (·.fvarId!)))
+      unless all.map (·.1) == #[hl, hi] do throwError "dropAll skipping six {all.map (·.1)}"
       -- `undecided?` with nothing dropped is `none`: the verdict is final.
       unless (← Reify.undecided? "t" m!"v" #[]).isNone do throwError "an empty drop undecided"
       -- With drops, the message is `{tactic}: could not decide the goal: without the
       -- hypotheses it did not use, {verdict}. The goal may hold under them. Not used:`
       -- followed, per hypothesis in order, by a line `{hyp} : {type}` and its reason
-      -- indented by two.
+      -- indented by two. The exact text pins the current format, beyond the content the
+      -- docstring promises; a deliberate wording change updates these strings.
       let some m ← Reify.undecided? "t" m!"v" #[⟨h1, m!"why"⟩] | throwError "one drop decided"
       unless (← m.toString) == "t: could not decide the goal: without the hypotheses it did \
           not use, v. The goal may hold under them. Not used:\nh1 : x > 0\n  why" do
@@ -596,6 +856,13 @@ run_meta do
           did not use, no solution. The goal may hold under them. Not used:\nhl : x > 0\n  a\
           \nhi : x ≥ 0\n  b" do
         throwError "two drops: {m}"
+      -- The lines follow the order of `dropped`, not the context: `hi` before `h1`.
+      let some m ← Reify.undecided? "nra" m!"no solution" #[⟨hi, m!"b"⟩, ⟨h1, m!"a"⟩]
+        | throwError "reversed drops decided"
+      unless (← m.toString) == "nra: could not decide the goal: without the hypotheses it \
+          did not use, no solution. The goal may hold under them. Not used:\nhi : x ≥ 0\n  b\
+          \nh1 : x > 0\n  a" do
+        throwError "reversed drops: {m}"
 
 /-! `statedAs?`: the proof unchanged when its type is the target, under a type hint when its
 type is the target after `unfoldLets`, unchanged again when the types are only
