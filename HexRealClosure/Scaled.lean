@@ -360,7 +360,7 @@ private theorem mulInv_hom :
 include hs hm hi in
 /-- `Scaled.divMod` commutes with a zero-reflecting coefficient interpretation
 preserving subtraction, multiplication and inversion. -/
-theorem divMod_map (p q : DensePoly E) :
+theorem divMod_transport (p q : DensePoly E) :
     divMod (DensePoly.Interpret.map φ hz p) (DensePoly.Interpret.map φ hz q) =
       (DensePoly.Interpret.map φ hz (divMod p q).1,
         DensePoly.Interpret.map φ hz (divMod p q).2) := by
@@ -372,7 +372,7 @@ theorem divMod_map (p q : DensePoly E) :
 include hs hm hi in
 /-- `Scaled.gcd` commutes with a zero-reflecting coefficient interpretation
 preserving subtraction, multiplication and inversion. -/
-theorem gcd_map (p q : DensePoly E) :
+theorem gcd_transport (p q : DensePoly E) :
     gcd (DensePoly.Interpret.map φ hz p) (DensePoly.Interpret.map φ hz q) =
       DensePoly.Interpret.map φ hz (gcd p q) := by
   rw [gcd_eq, gcd_eq]
