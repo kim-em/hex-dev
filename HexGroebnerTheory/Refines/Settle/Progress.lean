@@ -260,11 +260,11 @@ theorem step_next {limits : Limits} {raw : Array RawPolynomial} {a b : Workspace
   refine holds_spend_bind _ _ _ _ (fun s₁ h₁ => ?_) (fun _ _ => trivial)
   rw [hpa]
   refine Final.holds_of_ok fun cp' s' hrun hp => ?_
-  obtain ⟨s₂, e, hf, hrun⟩ := Refines.Round.pairs_round hrun hp
-  have ha' : Refines.Round.Inv context F s₂ { cp with exit := e } :=
+  obtain ⟨s₂, e, p, n, hf, hrun⟩ := Refines.Round.pairs_round hrun hp
+  have ha' : Refines.Round.Inv context F s₂ { cp with exit := e, pure := p, scanned := n } :=
     { ha.frame (hf.1.trans h₁.1) (hf.2.trans h₁.2) with }
   refine ⟨?_, ?_⟩
-  · rcases Refines.Round.round_spec (cp := { cp with exit := e }) hpa ha' hrun with
+  · rcases Refines.Round.round_spec (cp := { cp with exit := e, pure := p, scanned := n }) hpa ha' hrun with
       ⟨-, hI⟩ | ⟨hp', -⟩ | ⟨hp', -⟩
     · exact hI
     · rw [hp] at hp'; cases hp'

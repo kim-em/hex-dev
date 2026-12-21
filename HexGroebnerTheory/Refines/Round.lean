@@ -349,17 +349,30 @@ theorem pairs_spec {limits : Limits} {raw : Array RawPolynomial} {cp cp' : F4.Ch
   unfold F4.pairs
   rw [Solve.holds_ite]
   split
-  · rw [holds_bind]
-    refine holds_mono Exit.attempt_spec (fun b s₁ hb => ?_) (fun _ _ _ => trivial)
-    obtain ⟨hf, hb⟩ := hb
-    cases b with
-    | true =>
-      obtain ⟨w, hw⟩ := hb rfl
-      exact .inr (.inl ⟨rfl, (hinv.frame hf.1 hf.2).certify (hf.1 ▸ hw)⟩)
-    | false =>
+  · rw [Solve.holds_get_bind]
+    simp only []
+    have skip : ∀ {p : Array Bool} {s₁ : Workspace}, Frame s s₁ → Holds ((F4.round context limits raw
+        { cp with exit := cp.basis.size, pure := p, scanned := cp.basis.size }).run s₁) (fun cp' s' =>
+        (cp'.phase = .pairs ∧ Inv context F s' cp') ∨
+          (cp'.phase = .interreduce ∧ Ready context F s' cp'.basis cp'.cache) ∨
+          (cp'.phase = .complete ∧ Unit context F s' cp'.basis)) (fun _ _ => True) := by
+      intro p s₁ hf
+      have hI : Inv context F s₁ { cp with exit := cp.basis.size, pure := p, scanned := cp.basis.size } :=
+        { hinv.frame hf.1 hf.2 with }
       exact Final.holds_of_ok fun cp' s' hrun =>
-        (round_spec (cp := { cp with exit := cp.basis.size }) hphase { hinv.frame hf.1 hf.2 with }
-          hrun).imp_right (Or.imp_left fun h => ⟨h.1, h.2 rfl⟩)
+        (round_spec (cp := { cp with exit := cp.basis.size, pure := p, scanned := cp.basis.size })
+          hphase hI hrun).imp_right (Or.imp_left fun h => ⟨h.1, h.2 rfl⟩)
+    rw [Solve.holds_ite]
+    split
+    · rw [holds_bind]
+      refine holds_mono Exit.attempt_spec (fun b s₁ hb => ?_) (fun _ _ _ => trivial)
+      obtain ⟨hf, hb⟩ := hb
+      cases b with
+      | true =>
+        obtain ⟨w, hw⟩ := hb rfl
+        exact .inr (.inl ⟨rfl, (hinv.frame hf.1 hf.2).certify (hf.1 ▸ hw)⟩)
+      | false => exact skip hf
+    · exact skip (Frame.refl s)
   · exact Final.holds_of_ok fun cp' s' hrun =>
       (round_spec hphase hinv hrun).imp_right (Or.imp_left fun h => ⟨h.1, h.2 rfl⟩)
 
@@ -369,19 +382,26 @@ support scratch. -/
 private theorem pairs_round {limits : Limits} {raw : Array RawPolynomial} {cp cp' : F4.Checkpoint}
     {s s' : Workspace} (h : (F4.pairs context limits raw cp).run s = (.ok cp', s'))
     (hp : cp'.phase = .pairs) :
-    ∃ s₁ e, Frame s s₁ ∧ (F4.round context limits raw { cp with exit := e }).run s₁ = (.ok cp', s') := by
+    ∃ s₁ e p n, Frame s s₁ ∧
+      (F4.round context limits raw { cp with exit := e, pure := p, scanned := n }).run s₁ = (.ok cp', s') := by
   refine Holds.ok (E := fun _ _ => True) (Q := fun cp' s' => cp'.phase = .pairs →
-    ∃ s₁ e, Frame s s₁ ∧ (F4.round context limits raw { cp with exit := e }).run s₁ = (.ok cp', s'))
+    ∃ s₁ e p n, Frame s s₁ ∧
+      (F4.round context limits raw { cp with exit := e, pure := p, scanned := n }).run s₁ = (.ok cp', s'))
     ?_ h hp
   unfold F4.pairs
   rw [Solve.holds_ite]
   split
-  · rw [holds_bind]
-    refine holds_mono Exit.attempt_spec (fun b s₁ hb => ?_) (fun _ _ _ => trivial)
-    cases b with
-    | true => intro h; cases h
-    | false => exact Final.holds_of_ok fun cp' s' hrun _ => ⟨s₁, _, hb.1, hrun⟩
-  · exact Final.holds_of_ok fun cp' s' hrun _ => ⟨s, cp.exit, Frame.refl s, hrun⟩
+  · rw [Solve.holds_get_bind]
+    simp only []
+    rw [Solve.holds_ite]
+    split
+    · rw [holds_bind]
+      refine holds_mono Exit.attempt_spec (fun b s₁ hb => ?_) (fun _ _ _ => trivial)
+      cases b with
+      | true => intro h; cases h
+      | false => exact Final.holds_of_ok fun cp' s' hrun _ => ⟨s₁, _, _, _, hb.1, hrun⟩
+    · exact Final.holds_of_ok fun cp' s' hrun _ => ⟨s, _, _, _, Frame.refl s, hrun⟩
+  · exact Final.holds_of_ok fun cp' s' hrun _ => ⟨s, cp.exit, cp.pure, cp.scanned, Frame.refl s, hrun⟩
 
 /-- **`F4.step` at a `.pairs` checkpoint.** A successful step from the driver
 invariant preserves it, or reaches `.interreduce` with the hypotheses of final

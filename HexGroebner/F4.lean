@@ -43,7 +43,9 @@ owns the cache instead of copying it.
 map has at most one entry per interned monomial, so the monomial limit bounds
 it, and it is cleared when the pair phase ends. `exit` is the basis size at the last
 certified exit attempt (`Exit.attempt`); an attempt is retried only after the
-basis has grown. -/
+basis has grown. `pure` marks the variables with a pure-power leading monomial
+among the first `scanned` basis elements (`Exit.mark`), so that an attempt
+whose staircase is not finite is skipped without rescanning the basis. -/
 structure Checkpoint where
   basis : Array BasisElement := #[]
   queue : PairQueue := {}
@@ -52,6 +54,8 @@ structure Checkpoint where
   choices : Std.HashMap Nat Nat := {}
   priority : Nat := 0
   exit : Nat := 0
+  pure : Array Bool := #[]
+  scanned : Nat := 0
 
 private def degree (limits : Limits) (p : Polynomial) : Computation Nat := do
   spend limits p.size
@@ -181,15 +185,21 @@ private def round (context : Context) (limits : Limits) (raw : Array RawPolynomi
 
 /-- One `.pairs` step: the certified exit (`Exit.attempt`), when the flag is
 set, pairs remain and the basis has grown since the last attempt, then a
-round. A certified basis goes straight to interreduction and its remaining
-pairs are discarded. -/
+round. The attempt is skipped while some variable has no pure power among
+the leading monomials (`Exit.mark` over the elements added since the last
+check), where its search would not run. A certified basis goes straight to
+interreduction and its remaining pairs are discarded. -/
 def pairs (context : Context) (limits : Limits) (raw : Array RawPolynomial)
     (checkpoint : Checkpoint) : Computation Checkpoint := do
   if limits.certifiedExit && !checkpoint.queue.heap.isEmpty &&
       checkpoint.exit != checkpoint.basis.size then
-    if ← Exit.attempt context limits raw checkpoint.basis checkpoint.cache checkpoint.queue.heap.size then
-      return { checkpoint with phase := .interreduce, choices := {} }
-    round context limits raw { checkpoint with exit := checkpoint.basis.size }
+    let pure := Exit.mark context.variables (← get).table checkpoint.basis checkpoint.scanned checkpoint.pure
+    let next := { checkpoint with exit := checkpoint.basis.size, pure, scanned := checkpoint.basis.size }
+    if pure.all id then
+      if ← Exit.attempt context limits raw checkpoint.basis checkpoint.cache checkpoint.queue.heap.size then
+        return { next with phase := .interreduce, choices := {} }
+      else round context limits raw next
+    else round context limits raw next
   else round context limits raw checkpoint
 
 private def interreduce (context : Context) (limits : Limits) (basis : Array BasisElement) (cache : ReducerCache) :

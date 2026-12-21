@@ -119,10 +119,15 @@ private theorem pairs_phase {limits : Limits} {raw : Array RawPolynomial} {cp : 
   unfold F4.pairs
   rw [Solve.holds_ite]
   split
-  · refine Refines.Round.holds_bind_ok fun b _ _ => ?_
-    cases b with
-    | true => exact .inr (.inl rfl)
-    | false => exact round_phase (cp := { cp with exit := cp.basis.size }) hphase
+  · rw [Solve.holds_get_bind]
+    simp only []
+    rw [Solve.holds_ite]
+    split
+    · refine Refines.Round.holds_bind_ok fun b _ _ => ?_
+      cases b with
+      | true => exact .inr (.inl rfl)
+      | false => exact round_phase hphase
+    · exact round_phase hphase
   · exact round_phase hphase
 
 /-- **Phase transitions.** A successful `F4.step` stays in `.pairs`, or is the

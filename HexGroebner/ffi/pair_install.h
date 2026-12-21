@@ -61,11 +61,16 @@ static void install_release(struct install_plan *p) {
 }
 
 /* The support mask of identifier `id`: the second little-endian u64 word of
-   its 24-byte metadata record, read bytewise, independent of host byte order. */
+   its 24-byte metadata record, one load on little-endian hosts and bytewise
+   elsewhere, so it is independent of host byte order. */
 static inline uint64_t install_mask(const uint8_t *meta,uint64_t id) {
     const uint8_t *m=meta+(size_t)id*24+8;
     uint64_t x=0;
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__==__ORDER_LITTLE_ENDIAN__
+    memcpy(&x,m,8);
+#else
     for(unsigned i=0;i<8;++i) x|=(uint64_t)m[i]<<(8*i);
+#endif
     return x;
 }
 
