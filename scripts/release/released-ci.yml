@@ -2761,6 +2761,1355 @@ workflows:
                 .lake/packages/Hex*/.lake/build
               key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
 
+  hex-mv-gcd: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Build library and release regressions
+            run: lake build HexMvGcd HexMvGcdTests
+          - name: Assert Mathlib-free
+            run: |
+              if find .lake -type d -iname mathlib 2>/dev/null | grep -q .; then
+                echo "ERROR: a Lake build pulled in Mathlib"; exit 1; fi
+              if grep -rqE '^[[:space:]]*((public|private|meta)[[:space:]]+)*import[[:space:]]+Mathlib' HexMvGcd 2>/dev/null; then
+                echo "ERROR: a source file imports Mathlib"; exit 1; fi
+              echo "Mathlib-free OK"
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  hex-rank: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Build library and release regressions
+            run: lake build HexRank
+          - name: Assert Mathlib-free
+            run: |
+              if find .lake -type d -iname mathlib 2>/dev/null | grep -q .; then
+                echo "ERROR: a Lake build pulled in Mathlib"; exit 1; fi
+              if grep -rqE '^[[:space:]]*((public|private|meta)[[:space:]]+)*import[[:space:]]+Mathlib' HexRank 2>/dev/null; then
+                echo "ERROR: a source file imports Mathlib"; exit 1; fi
+              echo "Mathlib-free OK"
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  hex-rational-fn: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Build library and release regressions
+            run: lake build HexRationalFn
+          - name: Assert Mathlib-free
+            run: |
+              if find .lake -type d -iname mathlib 2>/dev/null | grep -q .; then
+                echo "ERROR: a Lake build pulled in Mathlib"; exit 1; fi
+              if grep -rqE '^[[:space:]]*((public|private|meta)[[:space:]]+)*import[[:space:]]+Mathlib' HexRationalFn 2>/dev/null; then
+                echo "ERROR: a source file imports Mathlib"; exit 1; fi
+              echo "Mathlib-free OK"
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  hex-real-algebraic: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Build library and release regressions
+            run: lake build HexRealAlgebraic
+          - name: Assert Mathlib-free
+            run: |
+              if find .lake -type d -iname mathlib 2>/dev/null | grep -q .; then
+                echo "ERROR: a Lake build pulled in Mathlib"; exit 1; fi
+              if grep -rqE '^[[:space:]]*((public|private|meta)[[:space:]]+)*import[[:space:]]+Mathlib' HexRealAlgebraic 2>/dev/null; then
+                echo "ERROR: a source file imports Mathlib"; exit 1; fi
+              echo "Mathlib-free OK"
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  hex-real-formula: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Build library and release regressions
+            run: lake build HexRealFormula
+          - name: Assert Mathlib-free
+            run: |
+              if find .lake -type d -iname mathlib 2>/dev/null | grep -q .; then
+                echo "ERROR: a Lake build pulled in Mathlib"; exit 1; fi
+              if grep -rqE '^[[:space:]]*((public|private|meta)[[:space:]]+)*import[[:space:]]+Mathlib' HexRealFormula 2>/dev/null; then
+                echo "ERROR: a source file imports Mathlib"; exit 1; fi
+              echo "Mathlib-free OK"
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  hex-reflect: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Build library and release regressions
+            run: lake build HexReflect
+          - name: Assert Mathlib-free
+            run: |
+              if find .lake -type d -iname mathlib 2>/dev/null | grep -q .; then
+                echo "ERROR: a Lake build pulled in Mathlib"; exit 1; fi
+              if grep -rqE '^[[:space:]]*((public|private|meta)[[:space:]]+)*import[[:space:]]+Mathlib' HexReflect 2>/dev/null; then
+                echo "ERROR: a source file imports Mathlib"; exit 1; fi
+              echo "Mathlib-free OK"
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  hex-sturm: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Build library and release regressions
+            run: lake build HexSturm
+          - name: Assert Mathlib-free
+            run: |
+              if find .lake -type d -iname mathlib 2>/dev/null | grep -q .; then
+                echo "ERROR: a Lake build pulled in Mathlib"; exit 1; fi
+              if grep -rqE '^[[:space:]]*((public|private|meta)[[:space:]]+)*import[[:space:]]+Mathlib' HexSturm 2>/dev/null; then
+                echo "ERROR: a source file imports Mathlib"; exit 1; fi
+              echo "Mathlib-free OK"
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  hex-mv-hensel: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Build library and release regressions
+            run: lake build HexMvHensel HexMvHenselTests
+          - name: Assert Mathlib-free
+            run: |
+              if find .lake -type d -iname mathlib 2>/dev/null | grep -q .; then
+                echo "ERROR: a Lake build pulled in Mathlib"; exit 1; fi
+              if grep -rqE '^[[:space:]]*((public|private|meta)[[:space:]]+)*import[[:space:]]+Mathlib' HexMvHensel 2>/dev/null; then
+                echo "ERROR: a source file imports Mathlib"; exit 1; fi
+              echo "Mathlib-free OK"
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  hex-ordered-fn: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Build library and release regressions
+            run: lake build HexOrderedFn HexOrderedFnTests
+          - name: Assert Mathlib-free
+            run: |
+              if find .lake -type d -iname mathlib 2>/dev/null | grep -q .; then
+                echo "ERROR: a Lake build pulled in Mathlib"; exit 1; fi
+              if grep -rqE '^[[:space:]]*((public|private|meta)[[:space:]]+)*import[[:space:]]+Mathlib' HexOrderedFn 2>/dev/null; then
+                echo "ERROR: a source file imports Mathlib"; exit 1; fi
+              echo "Mathlib-free OK"
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  hex-rank-theory: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Fetch Mathlib cache
+            run: lake exe cache get
+          - name: Build bridge and release regressions (Mathlib must come from cache, never rebuild)
+            run: |
+              set -o pipefail
+              lake build HexRankTheory HexRankTheoryTests 2>&1 | tee build.log
+              if grep -qE 'Building Mathlib\b' build.log; then
+                echo "ERROR: Mathlib rebuilt from source (cache miss)"; exit 1; fi
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  hex-rational-fn-theory: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Fetch Mathlib cache
+            run: lake exe cache get
+          - name: Build bridge and release regressions (Mathlib must come from cache, never rebuild)
+            run: |
+              set -o pipefail
+              lake build HexRationalFnTheory HexRationalFnTheoryTests 2>&1 | tee build.log
+              if grep -qE 'Building Mathlib\b' build.log; then
+                echo "ERROR: Mathlib rebuilt from source (cache miss)"; exit 1; fi
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  hex-real-algebraic-theory: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Fetch Mathlib cache
+            run: lake exe cache get
+          - name: Build bridge and release regressions (Mathlib must come from cache, never rebuild)
+            run: |
+              set -o pipefail
+              lake build HexRealAlgebraicTheory HexRealAlgebraicTheoryTests 2>&1 | tee build.log
+              if grep -qE 'Building Mathlib\b' build.log; then
+                echo "ERROR: Mathlib rebuilt from source (cache miss)"; exit 1; fi
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  hex-reflect-theory: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Fetch Mathlib cache
+            run: lake exe cache get
+          - name: Build bridge and release regressions (Mathlib must come from cache, never rebuild)
+            run: |
+              set -o pipefail
+              lake build HexReflectTheory 2>&1 | tee build.log
+              if grep -qE 'Building Mathlib\b' build.log; then
+                echo "ERROR: Mathlib rebuilt from source (cache miss)"; exit 1; fi
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  hex-sign-det: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Build library and release regressions
+            run: lake build HexSignDet
+          - name: Assert Mathlib-free
+            run: |
+              if find .lake -type d -iname mathlib 2>/dev/null | grep -q .; then
+                echo "ERROR: a Lake build pulled in Mathlib"; exit 1; fi
+              if grep -rqE '^[[:space:]]*((public|private|meta)[[:space:]]+)*import[[:space:]]+Mathlib' HexSignDet 2>/dev/null; then
+                echo "ERROR: a source file imports Mathlib"; exit 1; fi
+              echo "Mathlib-free OK"
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  hex-sturm-theory: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Fetch Mathlib cache
+            run: lake exe cache get
+          - name: Build bridge and release regressions (Mathlib must come from cache, never rebuild)
+            run: |
+              set -o pipefail
+              lake build HexSturmTheory HexSturmTheoryTests 2>&1 | tee build.log
+              if grep -qE 'Building Mathlib\b' build.log; then
+                echo "ERROR: Mathlib rebuilt from source (cache miss)"; exit 1; fi
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  hex-virtual-subst: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Build library and release regressions
+            run: lake build HexVirtualSubst
+          - name: Assert Mathlib-free
+            run: |
+              if find .lake -type d -iname mathlib 2>/dev/null | grep -q .; then
+                echo "ERROR: a Lake build pulled in Mathlib"; exit 1; fi
+              if grep -rqE '^[[:space:]]*((public|private|meta)[[:space:]]+)*import[[:space:]]+Mathlib' HexVirtualSubst 2>/dev/null; then
+                echo "ERROR: a source file imports Mathlib"; exit 1; fi
+              echo "Mathlib-free OK"
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  hex-mv-factor: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Build library and release regressions
+            run: lake build HexMvFactor HexMvFactorTests
+          - name: Assert Mathlib-free
+            run: |
+              if find .lake -type d -iname mathlib 2>/dev/null | grep -q .; then
+                echo "ERROR: a Lake build pulled in Mathlib"; exit 1; fi
+              if grep -rqE '^[[:space:]]*((public|private|meta)[[:space:]]+)*import[[:space:]]+Mathlib' HexMvFactor 2>/dev/null; then
+                echo "ERROR: a source file imports Mathlib"; exit 1; fi
+              echo "Mathlib-free OK"
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  hex-ordered-fn-theory: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Fetch Mathlib cache
+            run: lake exe cache get
+          - name: Build bridge and release regressions (Mathlib must come from cache, never rebuild)
+            run: |
+              set -o pipefail
+              lake build HexOrderedFnTheory HexOrderedFnTheoryTests 2>&1 | tee build.log
+              if grep -qE 'Building Mathlib\b' build.log; then
+                echo "ERROR: Mathlib rebuilt from source (cache miss)"; exit 1; fi
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  hex-real-closure: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Build library and release regressions
+            run: lake build HexRealClosure
+          - name: Assert Mathlib-free
+            run: |
+              if find .lake -type d -iname mathlib 2>/dev/null | grep -q .; then
+                echo "ERROR: a Lake build pulled in Mathlib"; exit 1; fi
+              if grep -rqE '^[[:space:]]*((public|private|meta)[[:space:]]+)*import[[:space:]]+Mathlib' HexRealClosure 2>/dev/null; then
+                echo "ERROR: a source file imports Mathlib"; exit 1; fi
+              echo "Mathlib-free OK"
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  hex-real-formula-theory: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Fetch Mathlib cache
+            run: lake exe cache get
+          - name: Build bridge and release regressions (Mathlib must come from cache, never rebuild)
+            run: |
+              set -o pipefail
+              lake build HexRealFormulaTheory 2>&1 | tee build.log
+              if grep -qE 'Building Mathlib\b' build.log; then
+                echo "ERROR: Mathlib rebuilt from source (cache miss)"; exit 1; fi
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  hex-sign-det-theory: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Fetch Mathlib cache
+            run: lake exe cache get
+          - name: Build bridge and release regressions (Mathlib must come from cache, never rebuild)
+            run: |
+              set -o pipefail
+              lake build HexSignDetTheory 2>&1 | tee build.log
+              if grep -qE 'Building Mathlib\b' build.log; then
+                echo "ERROR: Mathlib rebuilt from source (cache miss)"; exit 1; fi
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  hex-coverings: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Build library and release regressions
+            run: lake build HexCoverings
+          - name: Assert Mathlib-free
+            run: |
+              if find .lake -type d -iname mathlib 2>/dev/null | grep -q .; then
+                echo "ERROR: a Lake build pulled in Mathlib"; exit 1; fi
+              if grep -rqE '^[[:space:]]*((public|private|meta)[[:space:]]+)*import[[:space:]]+Mathlib' HexCoverings 2>/dev/null; then
+                echo "ERROR: a source file imports Mathlib"; exit 1; fi
+              echo "Mathlib-free OK"
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  hex-real-closure-theory: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Fetch Mathlib cache
+            run: lake exe cache get
+          - name: Build bridge and release regressions (Mathlib must come from cache, never rebuild)
+            run: |
+              set -o pipefail
+              lake build HexRealClosureTheory HexRealClosureTheoryTests 2>&1 | tee build.log
+              if grep -qE 'Building Mathlib\b' build.log; then
+                echo "ERROR: Mathlib rebuilt from source (cache miss)"; exit 1; fi
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  hex-virtual-subst-theory: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Fetch Mathlib cache
+            run: lake exe cache get
+          - name: Build bridge and release regressions (Mathlib must come from cache, never rebuild)
+            run: |
+              set -o pipefail
+              lake build HexVirtualSubstTheory HexVirtualSubstTheoryTests 2>&1 | tee build.log
+              if grep -qE 'Building Mathlib\b' build.log; then
+                echo "ERROR: Mathlib rebuilt from source (cache miss)"; exit 1; fi
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  hex-cad: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Build library and release regressions
+            run: lake build HexCAD
+          - name: Assert Mathlib-free
+            run: |
+              if find .lake -type d -iname mathlib 2>/dev/null | grep -q .; then
+                echo "ERROR: a Lake build pulled in Mathlib"; exit 1; fi
+              if grep -rqE '^[[:space:]]*((public|private|meta)[[:space:]]+)*import[[:space:]]+Mathlib' HexCAD 2>/dev/null; then
+                echo "ERROR: a source file imports Mathlib"; exit 1; fi
+              echo "Mathlib-free OK"
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  hex-coverings-theory: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Fetch Mathlib cache
+            run: lake exe cache get
+          - name: Build bridge and release regressions (Mathlib must come from cache, never rebuild)
+            run: |
+              set -o pipefail
+              lake build HexCoveringsTheory 2>&1 | tee build.log
+              if grep -qE 'Building Mathlib\b' build.log; then
+                echo "ERROR: Mathlib rebuilt from source (cache miss)"; exit 1; fi
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  hex-cad-theory: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Fetch Mathlib cache
+            run: lake exe cache get
+          - name: Build bridge and release regressions (Mathlib must come from cache, never rebuild)
+            run: |
+              set -o pipefail
+              lake build HexCADTheory 2>&1 | tee build.log
+              if grep -qE 'Building Mathlib\b' build.log; then
+                echo "ERROR: Mathlib rebuilt from source (cache miss)"; exit 1; fi
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  hex-real-tactic: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Fetch Mathlib cache
+            run: lake exe cache get
+          - name: Build bridge and release regressions (Mathlib must come from cache, never rebuild)
+            run: |
+              set -o pipefail
+              lake build HexRealTactic HexRealTacticTests 2>&1 | tee build.log
+              if grep -qE 'Building Mathlib\b' build.log; then
+                echo "ERROR: Mathlib rebuilt from source (cache miss)"; exit 1; fi
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  hex-real-coefficients: |
+    name: CI
+    on:
+      push:
+        branches: [main]
+      pull_request:
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+          - uses: leanprover/lean-action@v1
+            with:
+              auto-config: false
+              build: false
+              use-github-cache: false
+              use-mathlib-cache: false
+          - name: Restore Lake build outputs
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+              restore-keys: |
+                lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          - name: Fetch Mathlib cache
+            run: lake exe cache get
+          - name: Build bridge and release regressions (Mathlib must come from cache, never rebuild)
+            run: |
+              set -o pipefail
+              lake build HexRealCoefficients 2>&1 | tee build.log
+              if grep -qE 'Building Mathlib\b' build.log; then
+                echo "ERROR: Mathlib rebuilt from source (cache miss)"; exit 1; fi
+          - name: Save Lake build outputs
+            if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+            uses: actions/cache/save@v4
+            with:
+              path: |
+                .lake/build
+                .lake/packages/Hex*/.lake/build
+              key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
   hex: |
     name: CI
     on:
