@@ -565,7 +565,7 @@ the latter.
 ### Where state lives
 
 `libraries.yml` holds the mutable per-library phase counter plus
-structural DAG data (`deps`, `mathlib`). Other state mechanisms:
+structural DAG data (`deps`, `mathlib`, `tauceti`). Other state mechanisms:
 
 - **GitHub issues** — the canonical work-item tracker; what is
   *being worked on right now*.

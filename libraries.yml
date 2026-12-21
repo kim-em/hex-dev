@@ -1,6 +1,6 @@
 # libraries.yml — per-library structure + state.
 #
-# Structural fields (deps, mathlib) change rarely, only when the library
+# Structural fields (deps, mathlib, tauceti) change rarely, only when the library
 # graph changes. State fields (done_through, status) change as libraries
 # advance through phases or are activated/deactivated.
 #
@@ -25,6 +25,13 @@
 # - Phase 0 (monorepo bootstrap) is global; its completion is observable
 #   by the existence of lakefile.lean, scripts/check_dag.py, etc., not
 #   by any field in this file.
+# - tauceti (optional, default false): L is in the tauceti release tier,
+#   because its sources import TauCeti or it depends on a library that
+#   does. Requires mathlib: true. The release tier is algorithmic for
+#   mathlib: false, tauceti for tauceti: true, and mathlib otherwise;
+#   scripts/check_dag.py derives the tier from the imports and the deps
+#   and rejects a declaration that disagrees (PLAN/Releases.md
+#   §"Release tiers").
 # - proof_probes (optional): explicit repository-relative paths below
 #   bench/<Library>/ containing CI-built proof examples. A larger paired fresh-module suite
 #   is justified only by a named SPEC decision that its measurements can affect. Mathlib-free libraries may declare probes, but only mathlib: true
@@ -108,12 +115,14 @@ libraries:
   HexVirtualSubstTheory:
     deps: [HexVirtualSubst, HexRealFormulaTheory, HexMvPolyTheory, HexRCF]
     mathlib: true
+    tauceti: true
     done_through: 2
     status: active
     proof_probes: [bench/HexVirtualSubstTheory/ProofProbe]
   HexCoveringsTheory:
     deps: [HexCoverings, HexRealFormulaTheory, HexMvPolyTheory, HexRealRootsTheory, HexResultantTheory]
     mathlib: true
+    tauceti: true
     done_through: 2
     status: active
     proof_probes: [bench/HexCoveringsTheory/ProofProbe]
@@ -227,6 +236,7 @@ libraries:
   HexModularMatrixTheory:
     deps: [HexModularMatrix, HexMatrixTheory, HexDeterminantTheory, HexBareissTheory, HexRankTheory]
     mathlib: true
+    tauceti: true
     done_through: 1
     status: active
   HexGramSchmidt:
@@ -469,12 +479,14 @@ libraries:
   HexDeterminantalIdealTheory:
     deps: [HexDeterminantalIdeal, HexDeterminantTheory, HexRowReduceTheory, HexMvPolyTheory, HexRankTheory, HexReflect, HexReflectTheory, HexMatrixTheory]
     mathlib: true
+    tauceti: true
     proof_probes: [bench/HexDeterminantalIdealTheory/ProofProbe]
     done_through: 3
     status: active
   HexRankTheory:
     deps: [HexRank, HexBareissTheory, HexDeterminantTheory, HexMatrixTheory, HexNumberFieldTheory]
     mathlib: true
+    tauceti: true
     proof_probes: [bench/HexRankTheory/ProofProbe]
     done_through: 7
     status: active
@@ -486,6 +498,7 @@ libraries:
   HexGenericRankTheory:
     deps: [HexGenericRank, HexRankTheory, HexReflect, HexReflectTheory, HexMvPolyTheory, HexDeterminantalIdealTheory, HexMatrixTheory]
     mathlib: true
+    tauceti: true
     proof_probes: [bench/HexGenericRankTheory/ProofProbe]
     done_through: 4
     status: active
@@ -579,6 +592,7 @@ libraries:
   HexECPPTheory:
     deps: [HexECPP, HexPrimalityTheory]
     mathlib: true
+    tauceti: true
     done_through: 7
     status: active
     proof_probes: [bench/HexECPPTheory/ProofProbe]
@@ -586,6 +600,7 @@ libraries:
     proof_probes: [bench/HexIntFactorTheory/ProofProbe]
     deps: [HexIntFactor, HexPrimalityTheory, HexECPPTheory]
     mathlib: true
+    tauceti: true
     done_through: 7
     status: active
   HexBerlekampZassenhausTheory:
@@ -644,6 +659,7 @@ libraries:
   HexResultantTheory:
     deps: [HexResultant, HexPolyTheory, HexMvPolyTheory]
     mathlib: true
+    tauceti: true
     done_through: 7
     status: active
   HexNumberField:
@@ -654,6 +670,7 @@ libraries:
   HexNumberFieldTheory:
     deps: [HexNumberField, HexResultantTheory, HexBerlekampZassenhausTheory, HexRootsTheory, HexPolyZTheory]
     mathlib: true
+    tauceti: true
     done_through: 7
     status: active
   HexRealAlgebraic:
@@ -664,6 +681,7 @@ libraries:
   HexRealAlgebraicTheory:
     deps: [HexRealAlgebraic, HexNumberFieldTheory, HexRealRootsTheory]
     mathlib: true
+    tauceti: true
     done_through: 7
     status: active
   HexNumberFieldTower:
@@ -674,6 +692,7 @@ libraries:
   HexNumberFieldTowerTheory:
     deps: [HexNumberFieldTower, HexNumberFieldTheory, HexResultantTheory, HexBerlekampZassenhausTheory, HexRowReduceTheory]
     mathlib: true
+    tauceti: true
     done_through: 7
     status: active
   HexRealRoots:
@@ -684,6 +703,7 @@ libraries:
   HexRealRootsTheory:
     deps: [HexRealRoots, HexPolyZTheory]
     mathlib: true
+    tauceti: true
     done_through: 7
     status: active
     proof_probes: [bench/HexRealRootsTheory/ProofProbe]
@@ -705,17 +725,20 @@ libraries:
   HexCADTheory:
     deps: [HexCAD, HexCoveringsTheory, HexRealFormulaTheory]
     mathlib: true
+    tauceti: true
     proof_probes: [bench/HexCADTheory/ProofProbe]
     done_through: 1
     status: active
   HexRealTactic:
     deps: [HexRCF, HexVirtualSubstTheory, HexCoveringsTheory, HexCADTheory]
     mathlib: true
+    tauceti: true
     done_through: 2
     status: active
   HexRealCoefficients:
     deps: [HexRealTactic, HexRCF, HexRealClosureTheory, HexNumberFieldTheory, HexRealAlgebraicTheory, HexRealFormulaTheory, HexBerlekampZassenhausTheory, HexPolyTheory, HexPolyZTheory, HexMvPolyTheory, HexMvGcd, HexOrderedFnTheory, HexSignDetTheory, HexSturmTheory, HexRealRootsTheory, HexRootsTheory, HexVirtualSubstTheory, HexReflect]
     mathlib: true
+    tauceti: true
     done_through: 0
     status: active
   HexSignDet:
@@ -726,6 +749,7 @@ libraries:
   HexSignDetTheory:
     deps: [HexSignDet, HexSturmTheory, HexPolyTheory, HexMatrixTheory, HexRankTheory]
     mathlib: true
+    tauceti: true
     proof_probes: [bench/HexSignDetTheory/ProofProbe]
     done_through: 7
     status: active
@@ -737,16 +761,19 @@ libraries:
   HexRealClosureTheory:
     deps: [HexRealClosure, HexSignDetTheory, HexSturmTheory, HexRealRootsTheory, HexPolyTheory, HexRealAlgebraicTheory, HexOrderedFnTheory, HexNumberFieldTheory]
     mathlib: true
+    tauceti: true
     done_through: 2
     status: active
   HexSturmTheory:
     deps: [HexSturm, HexPolyTheory, HexRealRootsTheory]
     mathlib: true
+    tauceti: true
     done_through: 7
     status: active
   HexRCF:
     deps: [HexRealRoots, HexRealRootsTheory, HexPolyZ, HexPolyZTheory]
     mathlib: true
+    tauceti: true
     done_through: 7
     status: active
     proof_probes: [bench/HexRCF/ProofProbe]

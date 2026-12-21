@@ -10,6 +10,10 @@ from libgraph import (
     PROOF_IMPORT_ROOTS,
     KNOWN_EXCEPTIONS,
     NATIVE_CARRIER_LIBS,
+    TIER_ALGORITHMIC,
+    TIER_TAUCETI,
+    derive_tiers,
+    library_tiers,
     check_lakefile_alignment,
     library_owner_for_path,
     load_lakefile_libs,
@@ -557,6 +561,77 @@ def import_roots(line: str) -> list[str]:
     return roots
 
 
+def tauceti_importers(
+    root: Path, files: list[Path], libraries
+) -> dict[str, list[tuple[Path, int]]]:
+    """Libraries whose own sources (adapters included) import TauCeti."""
+    found: dict[str, list[tuple[Path, int]]] = {}
+    for rel_path in files:
+        owner = library_owner_for_path(rel_path, libraries)
+        if owner is None or owner not in libraries:
+            continue
+        lines = (root / rel_path).read_text(encoding="utf-8").splitlines()
+        for line_no, line in enumerate(lines, start=1):
+            if "TauCeti" in import_roots(line):
+                found.setdefault(owner, []).append((rel_path, line_no))
+    return found
+
+
+def check_tiers(root: Path, files: list[Path], libraries, closure) -> list[str]:
+    """Keep the release tiers of PLAN/Releases.md § "Release tiers" closed.
+
+    An algorithmic (`mathlib: false`) library depends only on algorithmic
+    libraries, so the algorithmic tier can be built and released against Lean
+    core alone. A library that imports TauCeti, or depends on one that does,
+    is in the tauceti tier and must say so with `tauceti: true`; every other
+    `mathlib: true` library is in the mathlib tier and never imports TauCeti.
+    The tier is derived from the imports and checked against the declaration,
+    so a new TauCeti import cannot silently delay a library's release.
+    """
+    declared = library_tiers(libraries)
+    importers = tauceti_importers(root, files, libraries)
+    derived = derive_tiers(libraries, set(importers), closure)
+    errors: list[str] = []
+    for name, tier in declared.items():
+        if tier != TIER_ALGORITHMIC:
+            continue
+        info = libraries[name]
+        for dep in (*info.deps, *info.adapter_deps):
+            if declared.get(dep, TIER_ALGORITHMIC) != TIER_ALGORITHMIC:
+                errors.append(
+                    f"algorithmic {name} depends on {dep} ({declared[dep]} tier); "
+                    "algorithmic libraries depend only on algorithmic libraries"
+                )
+    for name, sites in sorted(importers.items()):
+        if declared.get(name) == TIER_TAUCETI:
+            continue
+        rel_path, line_no = sites[0]
+        more = f" and {len(sites) - 1} more" if len(sites) > 1 else ""
+        errors.append(
+            f"{rel_path}:{line_no}{more} imports TauCeti but {name} is in the "
+            f"{declared.get(name, TIER_ALGORITHMIC)} tier; only tauceti: true "
+            "libraries may import TauCeti"
+        )
+    for name, tier in derived.items():
+        if declared[name] == tier or name in importers:
+            continue
+        if tier == TIER_TAUCETI:
+            via = sorted(
+                dep for dep in closure[name]
+                if dep in importers or declared.get(dep) == TIER_TAUCETI
+            )
+            errors.append(
+                f"{name} depends on tauceti-tier {', '.join(via)} but is in the "
+                f"{declared[name]} tier; declare tauceti: true"
+            )
+        elif declared[name] == TIER_TAUCETI:
+            errors.append(
+                f"{name} has tauceti: true but neither it nor any dependency "
+                "imports TauCeti; drop the flag to move it to the mathlib tier"
+            )
+    return errors
+
+
 def main() -> int:
     root = Path(__file__).resolve().parent.parent
     errors: list[str] = []
@@ -607,6 +682,7 @@ def main() -> int:
     errors.extend(check_groebner_imports(root))
     errors.extend(check_adapter_imports(root, lean_files, libraries))
     errors.extend(check_mathlib_free_closure(root, libraries))
+    errors.extend(check_tiers(root, lean_files, libraries, reachable))
 
     for rel_path in lean_files:
         owner = library_owner_for_path(rel_path, libraries)
