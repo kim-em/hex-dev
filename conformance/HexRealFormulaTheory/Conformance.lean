@@ -46,7 +46,10 @@ Covered properties:
   arity zero;
 - renaming reads the target coordinate, lifting ignores the appended one, and dropping an
   absent coordinate keeps the meaning;
-- the list form and the `nnf` form mean the same as the formula;
+- the list form and the `nnf` form mean the same as the formula, and the list form's
+  exact rational evaluation agrees with `QF.evalRat` at each sampled point;
+- dropping a coordinate is accepted exactly where the formula has degree zero in it, and
+  the result reads the remaining coordinates in order;
 - adjacent same-kind binders exchange, renaming the matrix by the exchange, and an
   alternation is refused.
 
@@ -54,7 +57,8 @@ Covered edge cases: a free parameter lifted past an appended binder, a negated
 quantifier, implication with a quantified consequent, a negated biconditional of
 oppositely quantified operands, left and right chains of quantified conjuncts, and a
 nested binder after a quantified conjunct, a zero-arity formula, a rational point on
-each side of `x² = 2`, and a valuation with its coordinates exchanged.
+each side of `x² = 2`, a valuation with its coordinates exchanged, dropping the last
+coordinate and a middle one, and a constant list form at arity zero.
 
 Not covered: `QF.moveLast_correct` and `Poly.reorder_correct` have no concrete instance.
 -/
@@ -256,9 +260,75 @@ example : sq1.toProp (fun i => ((![3, 7 / 5] i : ℚ) : ℝ)) :=
   (QF.drop_correct 0 sq1 sq1_degree _).mp
     ((QF.evalRat_correct (sq1.drop 0 sq1_degree) fun _ => 7 / 5).mp (by decide +kernel))
 
+-- Dropping the last coordinate: `sq.lift` is `x₀² - 2 < 0` at arity two, of degree zero in
+-- `x₁`, so dropping `x₁` gives back `sq`, and `(7/5, 3)` reads `x₀ = 7/5`, where
+-- `49/25 < 2`.
+private theorem liftSq_degree : sq.lift.degree 1 = 0 := by decide +kernel
+example : sq.lift.drop 1 liftSq_degree = sq := by decide +kernel
+example : sq.lift.toProp (fun i => ((![7 / 5, 3] i : ℚ) : ℝ)) := by
+  refine (QF.drop_correct 1 sq.lift liftSq_degree _).mp ?_
+  have h : ((fun i => ((![7 / 5, 3] i : ℚ) : ℝ)) ∘ Fin.succAbove 1) =
+      fun i => ((![7 / 5] i : ℚ) : ℝ) := by
+    funext j; fin_cases j; rfl
+  rw [h]
+  exact (QF.evalRat_correct _ ![7 / 5]).mp (by decide +kernel)
+
+-- Dropping a middle coordinate the formula does not read: `x₀ - x₂ < 0` has degree 1 in
+-- `x₀` and in `x₂` and degree 0 in `x₁`, so the checked `drop?` accepts only `x₁`, and the
+-- result reads the old `x₂` as `x₁`. At `(1, 100, 2)` it holds since `1 < 2`; at
+-- `(3, -100, 2)` it fails since `3 > 2`, though the dropped value `-100` is below both.
+private def lt02 : QF 3 := .atom ⟨MvPoly.X 0 - MvPoly.X 2, .lt⟩
+private theorem lt02_degree : lt02.degree 1 = 0 := by decide +kernel
+example : lt02.degree 0 = 1 ∧ lt02.degree 2 = 1 := by decide +kernel
+#guard (lt02.drop? 0).isNone && (lt02.drop? 2).isNone
+#guard lt02.drop? 1 == some (.atom ⟨MvPoly.X 0 - MvPoly.X 1, .lt⟩)
+example : lt02.toProp (fun i => ((![1, 100, 2] i : ℚ) : ℝ)) := by
+  refine (QF.drop_correct 1 lt02 lt02_degree _).mp ?_
+  have h : ((fun i => ((![1, 100, 2] i : ℚ) : ℝ)) ∘ Fin.succAbove 1) =
+      fun i => ((![1, 2] i : ℚ) : ℝ) := by
+    funext j; fin_cases j <;> rfl
+  rw [h]
+  exact (QF.evalRat_correct _ ![1, 2]).mp (by decide +kernel)
+example : ¬lt02.toProp (fun i => ((![3, -100, 2] i : ℚ) : ℝ)) := by
+  intro hp
+  have h : ((fun i => ((![3, -100, 2] i : ℚ) : ℝ)) ∘ Fin.succAbove 1) =
+      fun i => ((![3, 2] i : ℚ) : ℝ) := by
+    funext j; fin_cases j <;> rfl
+  have hd := (QF.drop_correct 1 lt02 lt02_degree _).mpr hp
+  rw [h] at hd
+  exact absurd ((QF.evalRat_correct _ ![3, 2]).mpr hd) (by decide +kernel)
+
 -- `kernel_correct`: the list form of `sq` holds where `sq` does.
 example : sq.toKernel.toProp (fun _ => ((7 / 5 : ℚ) : ℝ)) :=
   (QF.kernel_correct sq _).mpr ((QF.evalRat_correct sq fun _ => 7 / 5).mp (by decide +kernel))
+
+-- At arity zero the list form of the constant `True ↔ False` fails, as the formula does.
+example (ρ : Fin 0 → ℝ) : ¬(QF.iff .tt .ff : QF 0).toKernel.toProp ρ := fun h =>
+  absurd ((QF.evalRat_closed _ ρ).mpr ((QF.kernel_correct _ ρ).mp h)) (by decide +kernel)
+
+-- `mixed` is `(x₀ < x₁) ↔ ¬(x₁² - 2 ≥ 0)`, that is `(x₀ < x₁) ↔ (x₁² < 2)`, with a
+-- negation, a biconditional and two coordinates in the list form. At `(0, 1)` both sides
+-- hold; at `(1, 0)` only the right one (`0 < 2`); at `(0, 2)` only the left (`4 > 2`); at
+-- `(3, 2)` neither.
+private def mixed : QF 2 :=
+  .iff (.atom ⟨MvPoly.X 0 - MvPoly.X 1, .lt⟩)
+    (.not (.atom ⟨MvPoly.X 1 * MvPoly.X 1 - MvPoly.C 2, .ge⟩))
+example : mixed.toKernel.toProp (fun i => ((![0, 1] i : ℚ) : ℝ)) :=
+  (QF.kernel_correct mixed _).mpr ((QF.evalRat_correct mixed ![0, 1]).mp (by decide +kernel))
+example : ¬mixed.toKernel.toProp (fun i => ((![1, 0] i : ℚ) : ℝ)) := fun h =>
+  absurd ((QF.evalRat_correct mixed ![1, 0]).mpr ((QF.kernel_correct mixed _).mp h))
+    (by decide +kernel)
+
+-- Executable agreement: the list form passes validation at its arity, and its exact
+-- rational evaluation on the point as a list matches `QF.evalRat` and the hand-derived
+-- truth value at each point above, and for `sq` on each side of `x² = 2`.
+#guard mixed.toKernel.validate.isSome && sq.toKernel.validate.isSome
+#guard mixed.toKernel.body.evalRat [0, 1] && mixed.evalRat ![0, 1]
+#guard !mixed.toKernel.body.evalRat [1, 0] && !mixed.evalRat ![1, 0]
+#guard !mixed.toKernel.body.evalRat [0, 2] && !mixed.evalRat ![0, 2]
+#guard mixed.toKernel.body.evalRat [3, 2] && mixed.evalRat ![3, 2]
+#guard sq.toKernel.body.evalRat [7 / 5] && sq.evalRat ![7 / 5]
+#guard !sq.toKernel.body.evalRat [3 / 2] && !sq.evalRat ![3 / 2]
 
 -- `swap_correct`: adjacent universal binders exchange; the alternation `∀ ∃` is refused.
 -- The exchange renames the matrix by `x₀ ↔ x₁`, so `x₀ - x₁ = 0` becomes `x₁ - x₀ = 0`,

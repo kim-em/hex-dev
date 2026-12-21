@@ -13,8 +13,9 @@ Runtime conformance of the shared reifier `Hex.RealFormula.Reify` and the local-
 helpers its consuming tactics share.
 
 Oracle: none. Each expected value is derived by hand from the docstring of the operation
-or from the reification contract in `HexRealFormula/SPEC/hex-real-formula.md`; every
-returned equivalence is type-checked.
+or from the reification contract in `HexRealFormula/SPEC/hex-real-formula.md`. Which
+returned equivalences are asserted and type-checked on which fixtures is listed under
+the first covered property.
 Mode: always (`core` profile).
 
 Covered operations:
@@ -28,13 +29,21 @@ Covered operations:
 - `Reify.statedAs?`, `Reify.unfoldLets` and `Reify.elimLets`.
 
 Covered properties:
-- on every accepted fixture the returned equivalences state their documented
-  equivalences: `proof` is `∀ ρ, Prenex.toProp formula ρ ↔ source ρ` with `source` at the
-  parameter valuation the source with its selected assumptions as antecedents, `localProof`
-  is `Prenex.toProp formula valuation ↔` that proposition, and `qfProof?` and
-  `localQfProof?`, when present, are the same over `QF.toProp qf`; `proof` is type-checked
-  on every accepted fixture, and the other fields on most, the coefficient fixtures and
-  the quantifier-free proofs of the selected-assumption fixture excepted;
+- the statements of the returned equivalences are asserted: `proof` is
+  `∀ ρ, Prenex.toProp formula ρ ↔ source ρ`, with `source` at the parameter valuation the
+  source with its selected assumptions as antecedents, `localProof` is
+  `Prenex.toProp formula valuation ↔` that proposition, and `qfProof?` and
+  `localQfProof?`, when present, are the same over `QF.toProp qf`. This holds on every
+  accepted fixture except two: the `(x ^ 2 + 1) ^ 1000` case, whose result is discarded,
+  and the native-guard case `e + e ≥ 0` reported with `kernel := false`, which checks
+  neither statements nor proofs. All four fields are type-checked on `x ^ 5000 + 1 > 0`,
+  `(x ^ 2 + 1) ^ 100 > 0`, the accepted `formulaNodes` cases, the native-guard cases
+  reported with the kernel, and the selected-assumption fixture over `a > 5`. Only
+  `proof` is type-checked on the closed fixtures of `checkClosed`, the tutorial, the
+  parameter and single-hypothesis fixtures, the shadowing fixture
+  `∀ x, x > 0 → ∃ x, x < 0`, the quantified biconditional `(∃ x, x = 0) ↔ (∀ y, y ≤ 1)`,
+  `True`, the coefficient-product cases, the warm reification of the heartbeat fixture,
+  the 17-variable and nonlinear fixtures, and the `Config.reference` fixture;
 - the proof is closed over the free valuation, and the binder map agrees with the prefix
   of the returned executable formula, which is the value of the term;
 - a quantifier-free input reports quantifier-free proofs, a quantified one does not;
