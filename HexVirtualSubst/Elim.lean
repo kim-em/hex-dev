@@ -1012,6 +1012,79 @@ theorem plannedAt_eq (q : Quantifier) (n b : Nat) (slots : Array Nat) (φ : Form
     plannedAt q n b slots φ budget order = planned q n b slots.toList φ budget order := by
   cases order <;> simp only [plannedAt, planned, candidatesAt_eq]
 
+/-- The ranked coordinates of `candidates` before its `feasible` filter, and that filter. -/
+def ranking (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula) (budget : Budget) :
+    List Nat × (Nat → Bool) :=
+  if budget.reorder then
+    let ψ := Formula.normalizeAtoms φ
+    let ps := ListPoly.distinct (Formula.polys ψ)
+    let ds := (degrees ps).toArray
+    let size := (Formula.nodeCount ψ, Formula.termCount ψ)
+    let eqs := Gauss.equations (q == .forallReal) ψ
+    (Order.orderBy n b slots eqs (ds.getD · 0), feasible (n + b) eqs ps ds size budget)
+  else ([n + b], fun _ => true)
+
+theorem candidates_eq_ranking (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula)
+    (budget : Budget) :
+    candidates q n b slots φ budget =
+      (ranking q n b slots φ budget).1.filter (ranking q n b slots φ budget).2 := by
+  unfold candidates ranking
+  split <;> simp
+
+/-- `elimFirstFrom` over the candidates of `js` that satisfy `p`, testing each only when the
+loop reaches it (`elimFirstWhere_eq`). -/
+def elimFirstWhere (q : Quantifier) (m : Nat) (φ : Formula) (budget : Budget)
+    (name : Nat → Nat) (p : Nat → Bool) : Option (Nat × Reason) → List Nat →
+    ElimResult (Nat × Formula)
+  | first, [] => elimFirstFrom q m φ budget name first []
+  | first, j :: js =>
+    if p j then
+      match elimQuant q m (Formula.swapTo j m φ) budget with
+      | .success ψ => .success (j, ψ)
+      | .declined r => elimFirstWhere q m φ budget name p (first.or (some (j, r))) js
+    else elimFirstWhere q m φ budget name p first js
+
+theorem elimFirstWhere_eq (q : Quantifier) (m : Nat) (φ : Formula) (budget : Budget)
+    (name : Nat → Nat) (p : Nat → Bool) : ∀ (js : List Nat) (first : Option (Nat × Reason)),
+    elimFirstWhere q m φ budget name p first js = elimFirstFrom q m φ budget name first (js.filter p)
+  | [], _ => rfl
+  | j :: js, first => by
+    unfold elimFirstWhere
+    by_cases h : p j
+    · simp only [h, ite_true, List.filter_cons_of_pos h, elimFirstFrom]
+      split <;> simp_all [elimFirstWhere_eq q m φ budget name p js]
+    · simp only [h, Bool.false_eq_true, ite_false, List.filter_cons_of_neg h]
+      exact elimFirstWhere_eq q m φ budget name p js first
+
+/-- `elimFirst` on `plannedAt`, which tests a ranked candidate's feasibility only when the
+loop reaches it, so a step whose first candidate succeeds pays for one `feasible` test
+rather than one per coordinate of the block (`elimPlanned_eq`). -/
+def elimPlanned (q : Quantifier) (n b : Nat) (slots : Array Nat) (φ : Formula)
+    (budget : Budget) (name : Nat → Nat) (order : List Nat) : ElimResult (Nat × Formula) :=
+  let ranked := fun _ : Unit =>
+    let (js, p) := ranking q n b slots.toList φ budget
+    elimFirstWhere q (n + b) φ budget name p none js
+  match order with
+  | j :: _ => if n ≤ j && j ≤ n + b then elimFirstFrom q (n + b) φ budget name none [j] else ranked ()
+  | [] => ranked ()
+
+theorem elimPlanned_eq (q : Quantifier) (n b : Nat) (slots : Array Nat) (φ : Formula)
+    (budget : Budget) (name : Nat → Nat) (order : List Nat) :
+    elimPlanned q n b slots φ budget name order =
+      elimFirst q (n + b) φ budget name (plannedAt q n b slots φ budget order) := by
+  have hc : elimFirstWhere q (n + b) φ budget name (ranking q n b slots.toList φ budget).2 none
+      (ranking q n b slots.toList φ budget).1 =
+      elimFirst q (n + b) φ budget name (candidatesAt q n b slots φ budget) := by
+    rw [elimFirstWhere_eq, candidatesAt_eq, candidates_eq_ranking, elimFirst_eq_elimFirstImpl]
+    rfl
+  cases order with
+  | nil => simpa [elimPlanned, plannedAt] using hc
+  | cons j js =>
+    simp only [elimPlanned, plannedAt]
+    split
+    · rw [elimFirst_eq_elimFirstImpl]; rfl
+    · simpa using hc
+
 theorem getD_toList (a : Array Nat) (i d : Nat) : a.getD i d = a.toList.getD i d := by
   simp [List.getD_eq_getElem?_getD]
 
@@ -1022,8 +1095,7 @@ def elimBlockAt (q : Quantifier) (n : Nat) (budget : Budget) :
   | 0, _, _, φ => .success φ
   | b + 1, slots, order, φ =>
     if ¬ φ.Valid (n + b + 1) then .residual (List.replicate (b + 1) q) φ .malformed else
-    match elimFirst q (n + b) φ budget (fun j => slots.getD (j - n) j)
-        (plannedAt q n b slots φ budget order) with
+    match elimPlanned q n b slots φ budget (fun j => slots.getD (j - n) j) order with
     | .success (j, ψ) =>
       elimBlockAt q n budget b ((slots.setIfInBounds (j - n) (slots.getD b (n + b))).shrink b)
         order.tail ψ
@@ -1036,7 +1108,7 @@ theorem elimBlockAt_eq (q : Quantifier) (n : Nat) (budget : Budget) (b : Nat) :
   | zero => intro _ _ _; rfl
   | succ b ih =>
     intro slots order φ
-    simp only [elimBlockAt, elimBlock, plannedAt_eq, getD_toList]
+    simp only [elimBlockAt, elimBlock, elimPlanned_eq, plannedAt_eq, getD_toList]
     split
     · rfl
     · cases elimFirst q (n + b) φ budget (fun j => slots.toList.getD (j - n) j)
@@ -1525,6 +1597,63 @@ theorem elimFirstM_id (q : Quantifier) (k : Nat) (φ : Formula) (budget : Budget
     · rfl
     · exact ih _
 
+/-- `elimFirstM` over the candidates of `js` that satisfy `p`, testing each only when the
+loop reaches it (`elimFirstWhereM_eq`). -/
+def elimFirstWhereM {m : Type → Type} [Monad m] (tick : m Unit) (q : Quantifier) (k : Nat)
+    (φ : Formula) (budget : Budget) (name : Nat → Nat) (p : Nat → Bool) :
+    Option (Nat × Reason) → List Nat → m (ElimResult (Nat × Formula))
+  | first, [] => elimFirstM tick q k φ budget name first []
+  | first, j :: js =>
+    if p j then do
+      tick
+      match ← elimQuantM tick q k (Formula.swapTo j k φ) budget with
+      | .success ψ => pure (.success (j, ψ))
+      | .declined r => elimFirstWhereM tick q k φ budget name p (first.or (some (j, r))) js
+    else elimFirstWhereM tick q k φ budget name p first js
+
+theorem elimFirstWhereM_eq {m : Type → Type} [Monad m] (tick : m Unit) (q : Quantifier)
+    (k : Nat) (φ : Formula) (budget : Budget) (name : Nat → Nat) (p : Nat → Bool) :
+    ∀ (js : List Nat) (first : Option (Nat × Reason)),
+      elimFirstWhereM tick q k φ budget name p first js =
+        elimFirstM tick q k φ budget name first (js.filter p)
+  | [], _ => rfl
+  | j :: js, first => by
+    unfold elimFirstWhereM
+    by_cases h : p j
+    · simp only [h, ite_true, List.filter_cons_of_pos h, elimFirstM, elimFirstWhereM_eq tick q k φ budget name p js]
+    · simp only [h, Bool.false_eq_true, ite_false, List.filter_cons_of_neg h]
+      exact elimFirstWhereM_eq tick q k φ budget name p js first
+
+/-- `elimFirstM` on `Kernel.plannedAt`, testing a ranked candidate's feasibility only when
+the loop reaches it, as `Kernel.elimPlanned` (`elimPlannedM_eq`). -/
+def elimPlannedM {m : Type → Type} [Monad m] (tick : m Unit) (q : Quantifier) (n b : Nat)
+    (slots : Array Nat) (φ : Formula) (budget : Budget) (name : Nat → Nat) (order : List Nat) :
+    m (ElimResult (Nat × Formula)) :=
+  let ranked := fun _ : Unit =>
+    let (js, p) := Kernel.ranking q n b slots.toList φ budget
+    elimFirstWhereM tick q (n + b) φ budget name p none js
+  match order with
+  | j :: _ =>
+    if n ≤ j && j ≤ n + b then elimFirstM tick q (n + b) φ budget name none [j] else ranked ()
+  | [] => ranked ()
+
+theorem elimPlannedM_eq {m : Type → Type} [Monad m] (tick : m Unit) (q : Quantifier)
+    (n b : Nat) (slots : Array Nat) (φ : Formula) (budget : Budget) (name : Nat → Nat)
+    (order : List Nat) :
+    elimPlannedM tick q n b slots φ budget name order =
+      elimFirstM tick q (n + b) φ budget name none (Kernel.plannedAt q n b slots φ budget order) := by
+  have hc : elimFirstWhereM tick q (n + b) φ budget name
+      (Kernel.ranking q n b slots.toList φ budget).2 none (Kernel.ranking q n b slots.toList φ budget).1 =
+      elimFirstM tick q (n + b) φ budget name none (Kernel.candidatesAt q n b slots φ budget) := by
+    rw [elimFirstWhereM_eq, Kernel.candidatesAt_eq, Kernel.candidates_eq_ranking]
+  cases order with
+  | nil => simpa [elimPlannedM, Kernel.plannedAt] using hc
+  | cons j js =>
+    simp only [elimPlannedM, Kernel.plannedAt]
+    split
+    · rfl
+    · simpa using hc
+
 /-- `Kernel.elimBlock`, running `tick` before each step's candidate ranking, each
 candidate and each test point, and `note j ψ` after each step that eliminates
 coordinate `j`, leaving `ψ`. -/
@@ -1536,8 +1665,7 @@ def elimBlockM {m : Type → Type} [Monad m] (tick : m Unit) (note : Nat → For
     if ¬ φ.Valid (n + b + 1) then pure (.residual (List.replicate (b + 1) q) φ .malformed)
     else do
       tick
-      match ← elimFirstM tick q (n + b) φ budget (fun j => slots.getD (j - n) j) none
-          (Kernel.plannedAt q n b slots φ budget order) with
+      match ← elimPlannedM tick q n b slots φ budget (fun j => slots.getD (j - n) j) order with
       | .success (j, ψ) =>
         note j ψ
         elimBlockM tick note q n budget b
@@ -1554,7 +1682,8 @@ theorem elimBlockM_id (q : Quantifier) (n : Nat) (budget : Budget) (b : Nat)
     unfold elimBlockM Kernel.elimBlockAt
     split
     · rfl
-    · simp only [Id.run_bind, pure_bind, elimFirstM_id, Kernel.elimFirstFrom_eq]
+    · simp only [Id.run_bind, pure_bind, elimPlannedM_eq, Kernel.elimPlanned_eq, elimFirstM_id,
+        Kernel.elimFirstFrom_eq]
       split
       · exact ih _ _ _
       · rfl
