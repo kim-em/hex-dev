@@ -201,6 +201,7 @@ LIBRARY_FIELDS = {
     "status",
     "proof_probes",
     "external",
+    "tauceti",
 }
 # Fields that existed in earlier schemas. A stale snippet that still carries
 # one fails loudly with the reason instead of an opaque parse error.
@@ -222,6 +223,7 @@ class LibraryInfo:
     proof_probes: tuple[str, ...] = ()
     external: str | None = None
     adapter_deps: tuple[str, ...] = ()
+    tauceti: bool = False
 
     @property
     def is_active(self) -> bool:
@@ -308,6 +310,14 @@ def load_libraries(path: Path | None = None) -> "OrderedDict[str, LibraryInfo]":
                     f"{current_name} has invalid proof probe path {probe!r}; "
                     f"expected bench/{current_name} or a subtree below it"
                 )
+        tauceti = current_fields.get("tauceti", False)
+        if not isinstance(tauceti, bool):
+            raise ValueError(f"{current_name} has malformed tauceti flag")
+        if tauceti and not mathlib:
+            raise ValueError(
+                f"{current_name} has tauceti: true but mathlib: false; "
+                f"TauCeti depends on Mathlib"
+            )
         external = current_fields.get("external")
         if external is not None and not isinstance(external, str):
             raise ValueError(f"{current_name} has malformed external field")
@@ -320,6 +330,7 @@ def load_libraries(path: Path | None = None) -> "OrderedDict[str, LibraryInfo]":
             status=status,
             proof_probes=tuple(proof_probes),
             external=external,
+            tauceti=tauceti,
         )
         current_name = None
         current_fields = {}
@@ -608,6 +619,61 @@ def may_import(
         l_b == dep or l_b in closure[dep]
         for dep in libraries[l_a].adapter_deps
     )
+
+
+# Release tiers (PLAN/Releases.md § "Release tiers"). A tier is published at
+# its own upstream's tag: algorithmic libraries at the Lean release, mathlib
+# libraries at Mathlib's tag, tauceti libraries at TauCeti's tag.
+TIER_ALGORITHMIC = "algorithmic"
+TIER_MATHLIB = "mathlib"
+TIER_TAUCETI = "tauceti"
+TIERS = (TIER_ALGORITHMIC, TIER_MATHLIB, TIER_TAUCETI)
+
+
+def library_tier(info: LibraryInfo) -> str:
+    """The release tier a library declares through its `mathlib`/`tauceti` flags.
+
+    `scripts/check_dag.py` checks the declaration against the imports and the
+    dependency graph (`derive_tiers`), so consumers may rely on it.
+    """
+    if not info.mathlib:
+        return TIER_ALGORITHMIC
+    return TIER_TAUCETI if info.tauceti else TIER_MATHLIB
+
+
+def library_tiers(libraries: OrderedDict[str, LibraryInfo]) -> dict[str, str]:
+    """Declared tier of every active library."""
+    return {
+        name: library_tier(info)
+        for name, info in libraries.items()
+        if info.is_active
+    }
+
+
+def derive_tiers(
+    libraries: OrderedDict[str, LibraryInfo],
+    tauceti_importers: set[str],
+    closure: dict[str, set[str]] | None = None,
+) -> dict[str, str]:
+    """Tier of every active library, computed rather than declared.
+
+    The tauceti tier is every library whose own sources import TauCeti, plus
+    every library that depends, transitively, on one of those. Of the rest,
+    `mathlib: false` libraries are algorithmic and the others are mathlib.
+    """
+    if closure is None:
+        closure = reachable_dependencies(libraries)
+    tiers: dict[str, str] = {}
+    for name, info in libraries.items():
+        if not info.is_active:
+            continue
+        if name in tauceti_importers or closure[name] & tauceti_importers:
+            tiers[name] = TIER_TAUCETI
+        elif info.mathlib:
+            tiers[name] = TIER_MATHLIB
+        else:
+            tiers[name] = TIER_ALGORITHMIC
+    return tiers
 
 
 def pascal_to_spec_path(name: str) -> str:

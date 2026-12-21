@@ -175,6 +175,33 @@ This is the current set, not a permanent one; more sublibraries may be
 published later. The computational repos are Mathlib-free; the
 `*-theory` repos are the bridge layers.
 
+### Release tiers
+
+Every active library is in exactly one release tier, named after the newest
+upstream its published repository needs:
+
+- **algorithmic**: `mathlib: false`. Depends on Lean core only, and only on
+  other algorithmic libraries.
+- **mathlib**: `mathlib: true` and not `tauceti: true`. Needs Mathlib but
+  never TauCeti.
+- **tauceti**: `tauceti: true`. The library's sources import TauCeti, or it
+  depends, transitively, on a library whose sources do.
+
+A tier can therefore be built and released as soon as its upstream has a tag
+on the new Lean toolchain: algorithmic libraries at the Lean release itself,
+mathlib libraries at Mathlib's tag, tauceti libraries at TauCeti's. All three
+share one release version.
+
+`scripts/check_dag.py` keeps the tiers closed. It derives each library's tier
+from its imports and its `libraries.yml` dependencies, and fails when an
+algorithmic library depends on a Mathlib library, when a library outside the
+tauceti tier imports TauCeti or depends on a tauceti library, or when a
+`tauceti: true` flag no longer has a TauCeti import behind it. Adding a TauCeti
+import to a mathlib-tier library is therefore a visible `libraries.yml`
+change: it moves that library, and every library depending on it, to the
+release that waits for TauCeti. `library_tiers` in `scripts/libgraph.py`
+returns the declared tiers for other tools.
+
 ### Uniform per-library layout
 
 Every library uses the same layout, so publishing is a near-mechanical

@@ -16,6 +16,7 @@ from check_dag import (
     check_adapter_imports,
     check_groebner_imports,
     check_mathlib_free_closure,
+    check_tiers,
     header_imports,
     check_sealed_import_all,
     import_roots,
@@ -24,7 +25,9 @@ from check_dag import (
     main,
     lean_build_roots,
 )
-from libgraph import (load_libraries, library_owner_for_path, may_import,
+from libgraph import (TIER_ALGORITHMIC, TIER_MATHLIB, TIER_TAUCETI,
+                      derive_tiers, library_tiers, load_libraries,
+                      library_owner_for_path, may_import,
                       reachable_dependencies)
 
 
@@ -127,7 +130,7 @@ class ExternalProofDependencyTest(unittest.TestCase):
                 "  HexCore:\n    deps: []\n    mathlib: false\n"
                 "    done_through: 0\n    status: active\n"
                 "  HexCoreTheory:\n    deps: [HexCore]\n    mathlib: true\n"
-                "    done_through: 0\n    status: active\n")
+                "    tauceti: true\n    done_through: 0\n    status: active\n")
             names = {"HexCore", "HexCoreTheory"} | KNOWN_EXCEPTIONS
             for name in names:
                 (root / f"{name}.lean").write_text("")
@@ -469,6 +472,108 @@ class RemovedLibraryFieldTest(unittest.TestCase):
             )
             with self.assertRaisesRegex(ValueError, "HexFoo has removed field 'phase4'"):
                 load_libraries(path)
+
+
+class ReleaseTierTest(unittest.TestCase):
+    LIBRARIES = {
+        "HexBase": ("[]", "false", None),
+        "HexAlgo": ("[HexBase]", "false", None),
+        "HexBaseTheory": ("[HexBase]", "true", None),
+        "HexGeom": ("[HexBaseTheory]", "true", "true"),
+        "HexGeomUser": ("[HexGeom]", "true", "true"),
+    }
+
+    def write(self, root: Path, overrides: dict[str, tuple] | None = None) -> None:
+        entries = dict(self.LIBRARIES, **(overrides or {}))
+        text = "libraries:\n"
+        for name, (deps, mathlib, tauceti) in entries.items():
+            text += f"  {name}:\n    deps: {deps}\n    mathlib: {mathlib}\n"
+            if tauceti is not None:
+                text += f"    tauceti: {tauceti}\n"
+            text += "    done_through: 0\n    status: active\n"
+        (root / "libraries.yml").write_text(text)
+        for name in entries:
+            (root / f"{name}.lean").write_text("")
+        (root / "HexGeom").mkdir(exist_ok=True)
+        (root / "HexGeom/Lazard.lean").write_text(
+            "module\n\npublic import TauCeti.Geometry.RealAlgebraic\n")
+
+    def errors(self, root: Path) -> list[str]:
+        libraries = load_libraries(root / "libraries.yml")
+        files = sorted(path.relative_to(root) for path in root.rglob("*.lean"))
+        return check_tiers(root, files, libraries, reachable_dependencies(libraries))
+
+    def test_declared_tiers_match_the_derivation(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write(root)
+            self.assertEqual(self.errors(root), [])
+            libraries = load_libraries(root / "libraries.yml")
+            self.assertEqual(library_tiers(libraries), {
+                "HexBase": TIER_ALGORITHMIC,
+                "HexAlgo": TIER_ALGORITHMIC,
+                "HexBaseTheory": TIER_MATHLIB,
+                "HexGeom": TIER_TAUCETI,
+                "HexGeomUser": TIER_TAUCETI,
+            })
+            self.assertEqual(
+                derive_tiers(libraries, {"HexGeom"}), library_tiers(libraries))
+
+    def test_algorithmic_library_depends_only_on_algorithmic_libraries(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write(root, {"HexAlgo": ("[HexBase, HexBaseTheory]", "false", None)})
+            self.assertEqual(self.errors(root), [
+                "algorithmic HexAlgo depends on HexBaseTheory (mathlib tier); "
+                "algorithmic libraries depend only on algorithmic libraries",
+            ])
+
+    def test_mathlib_tier_library_never_imports_tau_ceti(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write(root)
+            (root / "HexBaseTheory.lean").write_text(
+                "import Mathlib.Order.Basic\n"
+                "public import TauCeti.ModelTheory.Order -- reason\n"
+                "public import TauCeti.ModelTheory.Algebra\n")
+            self.assertEqual(self.errors(root), [
+                "HexBaseTheory.lean:2 and 1 more imports TauCeti but HexBaseTheory "
+                "is in the mathlib tier; only tauceti: true libraries may import TauCeti",
+            ])
+
+    def test_dependents_of_a_tau_ceti_library_join_its_tier(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write(root, {"HexGeomUser": ("[HexGeom]", "true", None)})
+            self.assertEqual(self.errors(root), [
+                "HexGeomUser depends on tauceti-tier HexGeom but is in the "
+                "mathlib tier; declare tauceti: true",
+            ])
+
+    def test_stale_tau_ceti_flag_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write(root, {"HexBaseTheory": ("[HexBase]", "true", "true")})
+            self.assertEqual(self.errors(root), [
+                "HexBaseTheory has tauceti: true but neither it nor any dependency "
+                "imports TauCeti; drop the flag to move it to the mathlib tier",
+            ])
+
+    def test_tau_ceti_flag_requires_mathlib(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write(root, {"HexAlgo": ("[HexBase]", "false", "true")})
+            with self.assertRaisesRegex(ValueError, "HexAlgo has tauceti: true but mathlib: false"):
+                load_libraries(root / "libraries.yml")
+
+    def test_repository_tiers(self) -> None:
+        libraries = load_libraries()
+        tiers = library_tiers(libraries)
+        self.assertEqual(set(tiers.values()),
+                         {TIER_ALGORITHMIC, TIER_MATHLIB, TIER_TAUCETI})
+        self.assertEqual(tiers["HexPermGroup"], TIER_ALGORITHMIC)
+        self.assertEqual(tiers["HexPermGroupTheory"], TIER_MATHLIB)
+        self.assertEqual(tiers["HexRCF"], TIER_TAUCETI)
 
 
 if __name__ == "__main__":
