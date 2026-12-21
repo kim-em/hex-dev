@@ -181,7 +181,7 @@ No registration fails in both runs. Both runs are retained, and no samples were 
 
 ## Phase 6 regression check
 
-The [paired AB/BA run](bench-results/hex-real-formula-phase6-comparison/README.md) compares `b882deea08`, whose compiled code is the `dfcb4880a0` baseline's, with the Phase 6 code at `907610dbf9`, over all 34 registrations in four blocks on one CPU. Every result hash agrees, and every median ratio is at most 1.004 except `evalArity`. Its block ratios at 2048 are 1.608, 0.999, 1.378 and 0.440 (median over all parameters 1.141, spread 1.74). It is inconclusive within its spread, for the reason given for `evalTerms` under Concerns, and was not rerun.
+The [paired AB/BA run](bench-results/hex-real-formula-phase6-comparison/README.md) compares `b882deea08`, whose compiled code is the `dfcb4880a0` baseline's, with the Phase 6 code at `907610dbf9`, over all 34 registrations in four blocks on one CPU. Every result hash agrees, and every median ratio is at most 1.004 except `evalArity`. Its block ratios at 2048 are 1.608, 0.999, 1.378 and 0.440 (median over all parameters 1.141, spread 1.74). It is inconclusive within its spread and was not rerun; the swing is consistent with the layout-sensitive variation recorded for `evalTerms` under Concerns, though the records do not establish a shared cause.
 
 ## Comparator ratios
 

@@ -2,7 +2,8 @@
 
 Usage: summary.py RUNS_DIR BASELINE_JSONL. For each registration: B/A at the
 largest common parameter in each block, the median B/A over every parameter and
-block, the largest relative spread of either arm, result-hash agreement, and
+block, the largest relative spread of either arm, agreement of the recorded result hashes
+(each parameter has one hash, the same in both arms), and
 B's median over A's at the largest parameter against the committed baseline
 (median of B's four blocks over the baseline's median; unpaired).
 """
@@ -35,7 +36,12 @@ for name in sorted(runs):
         allr += [b[p] / a[p] for p in common]
         for arm in 'AB':
             spreads += [t['relative_spread'] for t in arms[arm]['trial_summaries'] if t['ok_count']]
-        if arms['A'].get('hashable') != arms['B'].get('hashable'):
+        hs = {arm: {(pt['param'], pt['result_hash']) for pt in arms[arm]['points']
+                    if pt['status'] == 'ok' and pt['result_hash'] is not None} for arm in 'AB'}
+        ha = {prm: h for prm, h in hs['A']}
+        if any(prm in ha and ha[prm] != h for prm, h in hs['B']) or \
+                len({prm for prm, _ in hs['A']}) != len(hs['A']) or \
+                len({prm for prm, _ in hs['B']}) != len(hs['B']):
             hashes = False
         bl.append(b[common[-1]])
     if not allr:

@@ -89,7 +89,7 @@ structure Kernel.Prenex where
   /-- The matrix; `Prenex.ofKernel?` accepts it only at arity `freeArity` plus the
   prefix length. -/
   matrix : Kernel.QF
-  deriving DecidableEq, BEq, Repr
+  deriving DecidableEq, BEq
 
 /-- Encode the matrix and its total arity with the ordered prefix. -/
 def Prenex.toKernel (p : Prenex n) : Kernel.Prenex :=

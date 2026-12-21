@@ -232,7 +232,7 @@ structure QF where
   arity : Nat
   /-- The serialized formula. -/
   body : Body
-  deriving DecidableEq, BEq, Repr
+  deriving DecidableEq, BEq
 
 /-- A validated list tree, evaluated by list arithmetic without `MvPoly` values. -/
 structure Validated (n : Nat) where
@@ -308,9 +308,11 @@ inductive Node where
   | or (p q : Nat)
   /-- Biconditional of the nodes at indices `p` and `q`. -/
   | iff (p q : Nat)
-  deriving DecidableEq, BEq, Repr
+  deriving Repr
 
-/-- An acyclic, topologically ordered formula certificate. -/
+/-- A formula certificate: an array of nodes and a root index. `Dag.decode` accepts it
+only when every reference points to an earlier node or a supplied input and the root
+is in range, so an accepted certificate is acyclic and topologically ordered. -/
 structure Dag where
   /-- The schema version; only `1` is accepted. -/
   version : Nat := 1
@@ -321,7 +323,7 @@ structure Dag where
   nodes : Array Node
   /-- The index of the node the certificate denotes, checked by `Dag.decode`. -/
   root : Nat
-  deriving DecidableEq, BEq, Repr
+  deriving Repr
 
 /-- All nodes and input identifiers are checked, including unreachable nodes.
 Only references to the already decoded prefix are accepted. -/

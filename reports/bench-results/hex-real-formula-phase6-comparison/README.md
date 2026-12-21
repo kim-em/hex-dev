@@ -47,6 +47,6 @@ The ratio is B's median per-call time over A's. "Largest spread" is the largest 
 
 - Every result hash agrees between the arms.
 - Every registration's median B/A over all parameters and blocks is at most 1.004, except `evalArity`.
-- `evalArity` has median 1.141, with per-block ratios 1.608, 0.999, 1.378 and 0.440 at 2048, and spread 1.74. It is inconclusive and was not rerun: the ratio swings in both directions by less than its own spread, and the arms run identical evaluation code. This is the layout-dependent two-mode behaviour of allocator-heavy core `Rat` evaluation recorded for `evalTerms` ([performance report, Concerns](../../hex-real-formula-performance.md#L266)).
+- `evalArity` has median 1.141, with per-block ratios 1.608, 0.999, 1.378 and 0.440 at 2048, and spread 1.74. It is inconclusive and was not rerun: the ratio swings in both directions by less than its own spread, and the arms run identical evaluation code. This is consistent with the layout-sensitive variation recorded for `evalTerms` ([performance report, Concerns](../../hex-real-formula-performance.md#L266)); the records do not establish a shared cause.
 - `supportArity` has no block-1 pairing: in arm 1A its spawn floor was 609.9 ms, against 30–114 ms elsewhere, so all its rows fell below the 10× filter and it has no trial summaries. It pairs in blocks 2–4 (median 0.989), so it was not rerun.
 - Block 4 ran B first; its ratios fall below 1 on most registrations (0.81–1.02). The load at the start of the final arm was the highest of the campaign apart from arm 1A.
