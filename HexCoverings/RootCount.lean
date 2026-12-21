@@ -258,6 +258,17 @@ def specialize (coords : List (ZPoly × Nat)) (j : Nat) (f : KPoly) : BPoly :=
   DensePoly.ofCoeffs (collect (DegreeSort.sort (f.map fun t =>
     (t.1.getD (j - 1) 0, constZ t.2 * termValue tables (t.1.take (j - 1)))))).toArray
 
+/-- `specialize` for compiled code, reading array tables by `termValueArr`
+(`specialize_eq_impl`). -/
+def specializeImpl (coords : List (ZPoly × Nat)) (j : Nat) (f : KPoly) : BPoly :=
+  let tables := (powerTables (coords.take (j - 1)) ((degrees f).take (j - 1))).map List.toArray
+  DensePoly.ofCoeffs (collect (DegreeSort.sort (f.map fun t =>
+    (t.1.getD (j - 1) 0, constZ t.2 * termValueArr tables (t.1.take (j - 1)))))).toArray
+
+@[csimp]
+theorem specialize_eq_impl : @LiteralSample.specialize = @specializeImpl := by
+  funext coords j f; simp only [LiteralSample.specialize, specializeImpl, termValueArr_eq]
+
 end LiteralSample
 
 /-- One remainder step `scale · prev = quotient · cur - nextScale · next + m · carry`. -/
