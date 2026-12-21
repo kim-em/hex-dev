@@ -136,6 +136,8 @@ standard foundational axioms. No native success bit is a proof assumption. -/
 #guard_msgs in #print axioms HexGroebnerTheory.Presentation.gfq
 /-- info: 'HexGroebnerTheory.Presentation.gf2n' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms HexGroebnerTheory.Presentation.gf2n
+/-- info: 'HexGroebnerTheory.Presentation.gf2nPoly' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.Presentation.gf2nPoly
 /-- info: 'HexGroebnerTheory.Adapter.basisWith_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms HexGroebnerTheory.Adapter.basisWith_sound
 /-- info: 'HexGroebnerTheory.Adapter.divideWith_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/

@@ -224,8 +224,19 @@ packed single-word field `HexGF2.GF2n` by its bit pattern, with carry-less
 multiplication; `Adapter.binary?` admits raw words only for `0 < n < 64`, a
 word `irr < 2^n` holding the coefficients below `x^n`, and a modulus
 `x^n + irr` passing the checked Rabin test, rejecting constant, oversized and
-reducible moduli. Equal cardinalities do not make presentations
-interchangeable: the defining polynomial is part of the adapter identity.
+reducible moduli. `Adapter.gf2nPoly` presents the arbitrary-degree packed
+field `HexGF2.GF2nPoly f` by the bit pattern of its reduced representative,
+installing `GF2nPoly.fieldOfDegreePos` from the positive-degree proof;
+`Adapter.gf2nPoly?` admits a raw `GF2Poly` modulus only with positive degree
+and a passing Rabin test, rejecting `0`, `1` and reducible moduli. Its
+arithmetic is reported as `.polynomial`: the code operations are `GF2nPoly`'s
+own, with no native fast range, and its only native elimination is the table
+kernel of fields of at most `Coefficients.Table.limit` elements, so larger
+fields (`GF(2^64)`, the `GF(2^128)` of GHASH) run the portable elimination of
+the generic route. Equal cardinalities do not make presentations
+interchangeable: the defining polynomial is part of the adapter identity, and
+so is the arithmetic, so `gf2nPoly` and `gf2n` of the same modulus are
+different adapters although their codes coincide.
 
 These fields use the generic route (`Arithmetic.extension` or `Arithmetic.binary`)
 over packed monomials, one natural number per term. Its producer is F4
@@ -294,8 +305,9 @@ derivation; every success of `basisWith`, `certifyWith`, `divideWith`,
 `normalFormWith` and `memberWith` carries an accepted certificate, a `certifyWith` success is
 exactly the supplied candidate, and the work allowance covers the independent
 replay, which is charged from the recorded node sizes before it runs.
-`HexGroebnerTheory.Presentation.gfq` and `Presentation.gf2n` present the Mathlib
-fields, and `HexGroebnerTheory.Adapter.basisWith_sound`, `divideWith_sound`,
+`HexGroebnerTheory.Presentation.gfq`, `Presentation.gf2n` and
+`Presentation.gf2nPoly` present the Mathlib fields, and
+`HexGroebnerTheory.Adapter.basisWith_sound`, `divideWith_sound`,
 `normalFormWith_sound` and `memberWith_sound` give the reduced basis, normal form and membership answers
 for any presentation of the adapter's codes. `HexGroebnerTheory.ExtensionExample`
 replays a literal `𝔽₄` certificate by `decide +kernel`.
@@ -304,8 +316,8 @@ Coverage is partial. The prime-field F4 machinery (pair queue, monomial
 table, packed coefficient widths, signature route and sampling) is
 prime-field only; the extension-field F4 shares its algorithm, not its code,
 and has no native elimination for `GF(p^k)` above `Coefficients.Table.limit`
-elements or `GF(2^n)` with `n > 32`.
-`GF2nPoly` (packed fields above 63 bits) has no adapter yet. Singular compares
+elements, `GF(2^n)` with `n > 32`, or `Adapter.gf2nPoly` fields above
+`Coefficients.Table.limit` elements. Singular compares
 in every presented field (`(p,a)` with Hex's `minpoly`, and its Zech tables for
 `q < 2^16` through an explicit isomorphism); msolve 0.11 computes reduced
 bases over exactly two extension fields, GF(16) = `F_2[t]/(t^4+t+1)` and
@@ -1287,8 +1299,7 @@ claimed from these kernel or candidate measurements.
 that on the plain route (`route := .f4`) large enough allowances end in a
 candidate or a hard representation cap. Complete basis, division and both
 membership checkers and soundness proofs are available; standalone pure
-predicates have no operational allowance. These remain open: an adapter for
-`GF2nPoly` (packed fields above 63 bits), prime fields beyond
+predicates have no operational allowance. These remain open: prime fields beyond
 `ZMod64.Bounds` (`p ≥ 2^31`), settling
 (part 2 of `computeWith_refines`) on the `.signature` and `.auto` routes, and
 family-balanced comparisons of the current implementation against every fully

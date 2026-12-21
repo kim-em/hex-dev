@@ -34,6 +34,7 @@ private def arithmeticName : Arithmetic → String
   | .prime => "prime"
   | .extension => "extension"
   | .binary => "binary"
+  | .polynomial => "polynomial"
 
 private def field (name : String) (A : Adapter) : String :=
   "{" ++ s!"\"name\":\"{name}\",\"p\":{A.characteristic},\"degree\":{A.degree}," ++

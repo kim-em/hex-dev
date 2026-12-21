@@ -21,8 +21,10 @@ public section
 Each adapter's codes present a Mathlib field: `Adapter.primeOf` (and so
 `Adapter.prime`) presents `ZMod p` for every prime `p`, without a word bound,
 `Adapter.gfq` the `HexGFqField` quotient field through its base-`p` digit
-encoding, and `Adapter.gf2n` the packed field `HexGF2.GF2n` through its
-bit pattern. With a presentation, every successful generic-route result is
+encoding, `Adapter.gf2n` the packed field `HexGF2.GF2n` through its
+bit pattern, and `Adapter.gf2nPoly` the arbitrary-degree packed field
+`HexGF2.GF2nPoly` through the bit pattern of its reduced representative. With
+a presentation, every successful generic-route result is
 sound: certified bases are reduced Gröbner bases of the original ideal,
 accepted divisions are standard representations, remainders are normal forms
 and membership classifications are correct. These theorems use only the
@@ -295,6 +297,92 @@ private theorem add_val (x y : GF2n n irr hn hn64 hirr) : (x + y).val = x.val ^^
 
 end GF2n
 
+section GF2nPoly
+
+private theorem testBit_foldr (ws : List UInt64) (i : Nat) :
+    (ws.foldr (fun (w : UInt64) (acc : Nat) => 2 ^ 64 * acc + w.toNat) 0).testBit i =
+      (ws[i / 64]?.getD 0).toNat.testBit (i % 64) := by
+  induction ws generalizing i with
+  | nil => simp
+  | cons w ws ih =>
+    rw [List.foldr_cons, Nat.testBit_two_pow_mul_add _ (UInt64.toNat_lt_size w)]
+    by_cases hi : i < 64
+    · simp only [hi, ↓reduceIte]
+      rw [Nat.div_eq_of_lt hi, Nat.mod_eq_of_lt hi]
+      rfl
+    · simp only [hi, ↓reduceIte]
+      rw [ih]
+      have hdiv : i / 64 = (i - 64) / 64 + 1 := by omega
+      have hmod : i % 64 = (i - 64) % 64 := by omega
+      rw [hdiv, hmod, List.getElem?_cons_succ]
+
+/-- Bit `i` of a polynomial's code is its coefficient of `x^i`. -/
+theorem testBit_polyCode (g : GF2Poly) (i : Nat) :
+    (Adapter.polyCode g).testBit i = g.coeff i := by
+  rw [Adapter.polyCode, ← Array.foldr_toList, testBit_foldr, GF2Poly.coeff,
+    Adapter.coeffWords_eq_testBit, Array.getElem?_toList]
+
+variable {f : GF2Poly} {hirr : GF2Poly.Irreducible f}
+
+/-- The code of a reduced representative is below `2^(natDegree f)`. -/
+theorem polyCode_lt (x : GF2nPoly f hirr) : Adapter.polyCode x.val < 2 ^ f.natDegree :=
+  Nat.lt_pow_two_of_testBit _ fun i hi => by
+    rw [testBit_polyCode]
+    exact GF2Poly.coeff_eq_false_of_reduced_bound_le x.val_reduced hi
+
+/-- The sum of reduced representatives is already reduced. -/
+theorem val_add (x y : GF2nPoly f hirr) : (x + y).val = x.val + y.val := by
+  rw [GF2nPoly.add_val]
+  apply GF2Poly.mod_eq_self_of_reduced
+  apply Adapter.reduced_of_coeff
+  intro i hi
+  rw [GF2Poly.coeff_add_eq_bne, GF2Poly.coeff_eq_false_of_reduced_bound_le x.val_reduced hi,
+    GF2Poly.coeff_eq_false_of_reduced_bound_le y.val_reduced hi]
+  rfl
+
+/-- Bit patterns of reduced representatives present the arbitrary-degree packed
+field `GF2nPoly`, with the field structure of the positive-degree proof. -/
+@[expose] noncomputable def gf2nPoly (f : GF2Poly) (hirr : GF2Poly.Irreducible f)
+    (hdeg : 0 < f.natDegree) :
+    letI : Fact (0 < f.natDegree) := ⟨hdeg⟩
+    Presentation (Adapter.gf2nPoly f hirr hdeg).coefficients (GF2nPoly f hirr) :=
+  letI : Fact (0 < f.natDegree) := ⟨hdeg⟩
+  digitCodes (p := 2) (k := f.natDegree) (hsize := rfl) (hadd := fun x y => by
+      show Adapter.polyCode (x + y).val =
+        digitAddPortable 2 _ (Adapter.polyCode x.val) (Adapter.polyCode y.val)
+      rw [digitAddPortable_two (polyCode_lt x) (polyCode_lt y)]
+      apply Nat.eq_of_testBit_eq
+      intro i
+      rw [testBit_polyCode, val_add, GF2Poly.coeff_add_eq_bne, Nat.testBit_xor,
+        testBit_polyCode, testBit_polyCode]) <|
+  codec (K := GF2nPoly f hirr) (2 ^ f.natDegree) (Adapter.gf2nPolyEncode f hirr)
+    (Adapter.gf2nPolyDecode f hirr)
+    polyCode_lt
+    (fun x => by
+      apply GF2nPoly.eq_of_val_eq
+      apply GF2Poly.ext_coeff
+      intro i
+      show (Adapter.polyOfCode _ (Adapter.polyCode x.val % 2 ^ f.natDegree)).coeff i = _
+      rw [Adapter.coeff_polyOfCode (Adapter.lt_polyWords f _), Nat.mod_eq_of_lt (polyCode_lt x),
+        testBit_polyCode])
+    (fun a ha => by
+      apply Nat.eq_of_testBit_eq
+      intro i
+      show (Adapter.polyCode (Adapter.polyOfCode _ _)).testBit i = _
+      rw [testBit_polyCode, Adapter.coeff_polyOfCode (Adapter.lt_polyWords f _),
+        Nat.mod_eq_of_lt ha])
+    (by
+      show Adapter.polyCode (0 : GF2nPoly f hirr).val = 0
+      rw [GF2nPoly.zero_val]
+      rfl)
+    (by
+      show Adapter.polyCode (1 : GF2nPoly f hirr).val = 1
+      rw [GF2nPoly.one_val, GF2Poly.mod_eq_self_of_reduced _ _
+        (Or.inr (by rw [GF2Poly.natDegree_one]; exact hdeg))]
+      rfl)
+
+end GF2nPoly
+
 end Presentation
 
 namespace Adapter
@@ -390,6 +478,19 @@ theorem memberWith_sound (limits : Extension.Limits) {generators : Array Certifi
     exact Setting.checkMember_sound (A.setting n order) L generators target witness accepted
   | nonmember witness accepted =>
     exact Setting.checkNonmember_sound (A.setting n order) L generators target witness accepted
+
+/-- The generic soundness theorems apply to the arbitrary-degree packed field
+through `Presentation.gf2nPoly`. -/
+example (f : GF2Poly) (hirr : GF2Poly.Irreducible f) (hdeg : 0 < f.natDegree)
+    (limits : Extension.Limits) {generators : Array Certificate.Polynomial}
+    {basis : (Hex.Groebner.Adapter.gf2nPoly f hirr hdeg).Basis n order generators} {work : Nat}
+    (h : (Hex.Groebner.Adapter.gf2nPoly f hirr hdeg).basisWith n order limits generators =
+      .success basis work) :
+    letI : Fact (0 < f.natDegree) := ⟨hdeg⟩
+    Setting.IsReducedBasis ((Hex.Groebner.Adapter.gf2nPoly f hirr hdeg).setting n order)
+      (Presentation.gf2nPoly f hirr hdeg) generators basis.polynomials :=
+  letI : Fact (0 < f.natDegree) := ⟨hdeg⟩
+  basisWith_sound limits h _
 
 end Adapter
 

@@ -11,10 +11,12 @@ Oracle: none (core); `EmitExtension` supplies the Singular profile.
 Mode: always.
 Covered operations: finite-field adapters, generic reduced bases, candidate
 certification, division, membership and complete certificate replay over
-`HexGFqField` quotient fields and packed `HexGF2` fields.
+`HexGFqField` quotient fields, packed `HexGF2` fields and arbitrary-degree
+packed `GF2nPoly` fields.
 Covered properties: presentation identity, field arithmetic through codes,
 independent certificate acceptance, normal forms and membership answers.
-Covered edge cases: constant, oversized and reducible packed moduli, codes
+Covered edge cases: constant, oversized and reducible packed moduli, zero,
+constant and reducible `GF2nPoly` moduli, moduli at the 64-bit word boundary, codes
 outside the field, wrong candidates, corrupted forward and backward
 derivations, missing, zeroed, self-citing and out-of-range sparse S-pair
 witnesses, the unbounded representation of the missing-S-pair example,
@@ -70,6 +72,57 @@ def B := binary 8 0x1B
 -- otherwise truncate to the AES modulus `0x1B`.
 #guard (Adapter.binary? 8 0x21B).isNone
 #guard fields.all fun (_, F) => F.arithmetic != .prime && F.size == F.characteristic ^ F.degree
+
+-- Arbitrary-degree packed fields (`GF2nPoly`): positive degree and checked
+-- irreducibility. The defining polynomial and the arithmetic are part of the
+-- identity, so the packed single-word presentation of the same modulus is a
+-- different adapter although its codes coincide.
+#guard (packed [4, 1, 0]).identity = (2, 4, [1, 1, 0, 0, 1], .polynomial)
+#guard (packed [4, 1, 0]).size = (binary 4 0b0011).size
+#guard (packed [4, 1, 0]).identity != (binary 4 0b0011).identity
+#guard (packed [4, 1, 0]).identity != (packed [4, 3, 0]).identity
+#guard (packed [128, 7, 2, 1, 0]).identity.2.1 = 128
+#guard (packed [128, 7, 2, 1, 0]).size = 2 ^ 128
+#guard (Adapter.gf2nPoly? (modulus [8, 4, 3, 1, 0])).isSome
+#guard (Adapter.gf2nPoly? (modulus [1])).isSome
+#guard (Adapter.gf2nPoly? (modulus [1, 0])).isSome
+#guard (Adapter.gf2nPoly? (modulus [64, 4, 3, 1, 0])).isSome
+#guard (Adapter.gf2nPoly? (modulus [127, 1, 0])).isSome
+#guard (Adapter.gf2nPoly? (modulus [128, 7, 2, 1, 0])).isSome
+#guard (Adapter.gf2nPoly? 0).isNone
+#guard (Adapter.gf2nPoly? 1).isNone
+#guard (Adapter.gf2nPoly? (modulus [0])).isNone
+#guard (Adapter.gf2nPoly? (modulus [2, 0])).isNone
+#guard (Adapter.gf2nPoly? (modulus [4, 2, 0])).isNone
+#guard (Adapter.gf2nPoly? (modulus [8, 4, 3, 1])).isNone
+#guard (Adapter.gf2nPoly? (modulus [64, 0])).isNone
+#guard (Adapter.gf2nPoly? (modulus [128, 0])).isNone
+
+-- `GF2nPoly` codes are the bit patterns of the single-word presentation of the
+-- same modulus: every code pair of `GF(2^8)`, sampled codes of `GF(2^16)` and
+-- `GF(2^63)`.
+def packedAgree (P F : Adapter) (cs : List Nat) : Bool :=
+  cs.all fun a => P.coefficients.neg a == F.coefficients.neg a &&
+    (a == 0 || P.inv a == F.inv a) &&
+    cs.all fun b => P.coefficients.add a b == F.coefficients.add a b &&
+      P.coefficients.mul a b == F.coefficients.mul a b
+#guard packedAgree (packed [8, 4, 3, 1, 0]) B (List.range 256)
+#guard packedAgree (packed [16, 5, 3, 2, 0]) (binary 16 0x2D)
+  ((List.range 40).map fun i => (i * 0x9E37 + 7) % 2 ^ 16)
+#guard packedAgree (packed [63, 1, 0]) (binary 63 0b11)
+  ((List.range 24).map (fun i => (i * 0x9E3779B97F4A7C15 + 3) % 2 ^ 63) ++ [2 ^ 63 - 1])
+-- `a · a^63 = a^4 + a^3 + a + 1` in `F_2[a]/(a^64 + a^4 + a^3 + a + 1)` and
+-- `a · a^127 = a^7 + a^2 + a + 1` in the GHASH field.
+#guard (packed [64, 4, 3, 1, 0]).coefficients.mul 2 (2 ^ 63) = 0x1B
+#guard (packed [128, 7, 2, 1, 0]).coefficients.mul 2 (2 ^ 127) = 0x87
+#guard (packed [128, 7, 2, 1, 0]).coefficients.add (2 ^ 127 + 5) 3 = 2 ^ 127 + 6
+#guard (packed [128, 7, 2, 1, 0]).coefficients.neg (2 ^ 127 + 5) = 2 ^ 127 + 5
+#guard [packed [64, 4, 3, 1, 0], packed [128, 7, 2, 1, 0]].all fun F =>
+  ([1, 2, 3, 0x87, 2 ^ 63, 2 ^ 64 - 1, 0x0123456789ABCDEF].filter (· < F.size)).all fun c =>
+    F.coefficients.mul c (F.inv c) == 1
+-- No native kernel beyond the validated tables of small fields.
+#guard (packed [4, 1, 0]).kernel.isSome && (packed [64, 4, 3, 1, 0]).kernel.isNone
+#guard !CodeF4.admits (packed [4, 1, 0])
 
 -- Native code arithmetic agrees with the portable definitions: every code pair
 -- of small fields, sampled and boundary codes of larger ones, codes outside
