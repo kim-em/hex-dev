@@ -1,0 +1,47 @@
+Phase-2 scaffolding attestation for HexRealClosureTheory.
+
+Independent reviewer: a Claude sub-agent that did not write the code, source
+basis 24eb7759310bdbce7dd1a941d8120a1f73613cc1, against
+HexRealClosureTheory/SPEC/hex-real-closure-theory.md and PLAN/Phase2.md. The
+review covered the companion's modules and the unreleased sample and replay
+modules in adapters/HexRealClosureTheory/, with particular attention to the
+files changed by #12098. It found no unsound statement.
+
+The mechanical Phase-2 checks are clean: no `sorry`, `axiom` or
+`native_decide` in code; no data-level placeholder bodies among the
+definitions, structures and instances; no `@[extern]`; no scaffold wording;
+every declaration the SPEC names resolves, apart from the pinned experiment
+fixtures and the names of other libraries; only the `*Tests` modules and
+`ReprProviderData` are outside the umbrella's import closure, as the SPEC
+states; and no computational library imports the companion. The headline
+theorem `Tower.Context.roots_correct` states the SPEC's headline clauses.
+
+Findings, each filed as an issue:
+
+1. `Claim.Holds .selected` does not require `DescriptorRealized`, as
+   `.packing` does: #12301.
+2. Graph decoding of a serialized frame can reach the BKR sign producer, so
+   the SPEC's serialized-frame row overclaims: #12302.
+3. `TarskiCertificate.specialize_near` does not also return denominator
+   survival on the same neighbourhood: #12303.
+4. `readBytes_stale` does not state rejection for every successfully parsed
+   stale input: #12304.
+5. The SPEC's scope for `Collection.roots_twice` exceeds the theorem, which
+   covers the two leading root requests: #12305.
+6. Corrected Example 3 has no kernel-checked conformance instance, and SPEC
+   2097–2105 needs an audit: #12307.
+7. No statement of the `d − 1` persistent-split bound per level and its tower
+   sum: #12308.
+8. No `RealAlgebraicNumber` → tower → `RealAlgebraicNumber` round-trip
+   theorem for trivial towers: #12309.
+9. No public family-wide `atTop`/`atBot` neighbourhood forms in
+   `LocalSigns`: #12310.
+10. Stale SPEC descriptions of the rational zero test, the termination
+    mechanisms and the pseudo-division congruence: #12311.
+11. Redundant private `…_proof` wrappers of public theorems: #12312.
+
+Findings 1 and 2 are fixed by their own PRs before Phase 3. The others are
+follow-ups. None is a Phase-2 blocker. The deferred contracts are listed in
+reports/deferrals/HexRealClosureTheory.md. This token attests scaffolding
+only; it does not attest conformance, benchmark budgets, later phases or
+publication readiness.
