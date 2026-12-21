@@ -71,13 +71,13 @@ libraries:
   HexRationalFn:
     deps: [HexPoly, HexPolyFast, HexPolyZGcd]
     mathlib: false
-    done_through: 6
+    done_through: 7
     status: active
     proof_probes: [bench/HexRationalFn/ProofProbe]
   HexRationalFnTheory:
     deps: [HexRationalFn, HexPolyTheory]
     mathlib: true
-    done_through: 6
+    done_through: 7
     status: active
   HexOrderedFn:
     deps: [HexRationalFn, HexPoly, HexPolyFast]

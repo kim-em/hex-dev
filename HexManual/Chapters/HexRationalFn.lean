@@ -19,14 +19,40 @@ tag := "hex-rational-fn"
 
 # Canonical fractions
 
-A rational function stores coprime dense numerator and denominator polynomials,
-with a monic denominator. Equality compares these canonical arrays; it does not
-sample values. The computational library is Mathlib-free. Its companion identifies
-the representation with Mathlib's `RatFunc`.
+A rational function stores coprime dense numerator and denominator polynomials
+over the coefficient field, with a monic denominator. The polynomials are the
+dense polynomials of {ref "hex-poly"}[HexPoly]. Equality compares these
+canonical arrays; it does not sample values. The computational library is
+Mathlib-free. Its companion identifies the representation with Mathlib's
+{name}`RatFunc` ({ref "hex-rational-fn-theory"}[the Mathlib correspondence]).
 
-`normalize` requires a nonzero denominator; `ofFraction?` checks that condition.
-Arithmetic cancels common factors before multiplying. Total field division sends
-division by zero to zero; `div?` and `inv?` instead reject it.
+{docstring Hex.RationalFn}
+
+{docstring Hex.RationalFn.normalize}
+
+{name}`Hex.RationalFn.normalize` requires a nonzero denominator;
+{name}`Hex.RationalFn.ofFraction?` checks that condition.
+
+{docstring Hex.RationalFn.ofFraction?}
+
+Multiplication cancels the common factors of each numerator and the other
+denominator before multiplying; division inverts the divisor and then
+multiplies the same way. Polynomial products use the default
+multiplication plan, the Karatsuba plan of {ref "hex-poly-fast"}[HexPolyFast].
+When compiled code selects the `RationalFn Rat` instances of `+`, `-`, `*` and
+`/`, their gcds go through the integer polynomial gcd of
+{ref "hex-poly-z-gcd"}[HexPolyZGcd], which avoids the coefficient growth of the
+field Euclidean algorithm. Direct calls to the generic operations, such as
+{name}`Hex.RationalFn.normalize` or {name}`Hex.RationalFn.div?`, keep the
+generic gcd, and the kernel definitions are unchanged.
+
+Total field division sends division by zero to zero;
+{name}`Hex.RationalFn.div?` and {name}`Hex.RationalFn.inv?` instead
+reject it.
+
+{docstring Hex.RationalFn.div?}
+
+{docstring Hex.RationalFn.inv?}
 
 # A two-stage recurrence
 
@@ -87,8 +113,11 @@ def q : DensePoly Rat := #p[-1, 1]
 end RationalFnDomain
 ```
 
-`eval?` returns `none` at a canonical pole. In contrast, Mathlib's total
-`RatFunc.eval` returns zero there. The companion's `eval?_eq_some` theorem
+{docstring Hex.RationalFn.eval?}
+
+{name}`Hex.RationalFn.eval?` returns `none` at a canonical pole. In contrast,
+Mathlib's total {name}`RatFunc.eval` returns zero there. The companion's
+{name}`HexRationalFnTheory.eval?_eq_some` theorem
 therefore includes nonvanishing of the canonical denominator.
 
 # Finite fields are not sample-based equality
@@ -111,14 +140,114 @@ def x : RationalFn (ZMod64 2) := RationalFn.X
 end RationalFnFinite
 ```
 
-# Certificates and the Mathlib boundary
+The derivative is the formal one, computed on the canonical pair by the
+quotient rule; it needs no topology on the coefficient field.
 
-`certifyWith` produces a canonical pair and Bézout witnesses.
-`check` checks input validity, monicity, fraction equality and the Bézout identity.
-Kernel replay uses `check_sound`; it does not rerun gcd search.
+{docstring Hex.RationalFn.derivative}
 
-The companion exports `equiv` and `algEquiv`. Its `normalize_spec` identifies
-both the fraction and its canonical numerator and denominator. Use the
-lightweight field instance induced by the same Mathlib coefficient field;
-a local priority for `Field.toGrindField` makes this choice explicit in
-concrete-field proofs.
+# Polynomial part
+
+Every rational function is a polynomial plus a proper fraction, one whose
+numerator has smaller degree than its denominator. The decomposition is unique.
+
+{docstring Hex.RationalFn.split}
+
+{docstring Hex.RationalFn.split_spec}
+
+For `(X²+X+1)/X` the polynomial part is `X+1` and the proper remainder is
+`1/X`; a value is a polynomial exactly when its canonical denominator is one:
+
+```lean
+open Hex
+namespace RationalFnSplit
+def x : RationalFn Rat := RationalFn.X
+def f : RationalFn Rat := (x * x + x + 1) / x
+#guard (RationalFn.split f).1 = #p[1, 1]
+#guard (RationalFn.split f).2 = 1 / x
+#guard RationalFn.toPoly? f = none
+#guard RationalFn.toPoly? (x * x + 1) =
+  some #p[1, 0, 1]
+end RationalFnSplit
+```
+
+{docstring Hex.RationalFn.toPoly?}
+
+# Certificates and kernel replay
+
+{name}`Hex.RationalFn.certifyWith` produces a canonical pair and Bézout
+witnesses, and {name}`Hex.RationalFn.check`
+validates them without a gcd search.
+
+{docstring Hex.RationalFn.certifyWith}
+
+{docstring Hex.RationalFn.check}
+
+Kernel replay uses {name}`Hex.RationalFn.check_sound`, so a proof checks the certificate and does
+not rerun the gcd search.
+
+{docstring Hex.RationalFn.check_sound}
+
+# The Mathlib correspondence
+%%%
+tag := "hex-rational-fn-theory"
+%%%
+
+The companion `HexRationalFnTheory` interprets a canonical pair as a Mathlib
+{name}`RatFunc`, converting the numerator and denominator through the
+polynomial correspondence of {ref "hex-poly-theory"}[HexPolyTheory], and proves that the executable operations correspond to the
+abstract ones. The executable library proves nothing about Mathlib; every
+statement in this section lives in the companion.
+
+{docstring HexRationalFnTheory.toRatFunc}
+
+{docstring HexRationalFnTheory.equiv}
+
+{docstring HexRationalFnTheory.algEquiv}
+
+The headline theorem identifies both the fraction and its canonical numerator
+and denominator:
+
+{docstring HexRationalFnTheory.normalize_spec}
+
+Mathlib's {name}`RatFunc.eval` is total and returns zero at a pole, so the
+evaluation theorem keeps the nonvanishing of the canonical denominator:
+
+{docstring HexRationalFnTheory.eval?_eq_some}
+
+Mapping the stored pair through a coefficient-field embedding keeps it
+canonical, so coefficient transport does not recompute a gcd. The executable
+map takes the coefficient laws as hypotheses; the companion's wrapper takes a
+bundled field embedding instead:
+
+{docstring Hex.RationalFn.mapCoeffs}
+
+{docstring HexRationalFnTheory.coeffMap}
+
+{name}`HexRationalFnTheory.mapHom` packages the same function as a ring
+homomorphism between the rational-function fields.
+
+Both denote Mathlib's coefficient map:
+
+{docstring HexRationalFnTheory.toRatFunc_coeffMap}
+
+The statement below is about Mathlib's {name}`RatFunc`; the executable
+{name}`Hex.RationalFn.eval?`
+appears only inside its proof, which the kernel checks by evaluation:
+
+```lean
+open Hex HexRationalFnTheory
+namespace RationalFnMathlib
+attribute [local instance 2000] Field.toGrindField
+example : RatFunc.eval (RingHom.id ℚ) 0
+    (RatFunc.X⁻¹ : RatFunc ℚ) = 0 := by
+  have h : RationalFn.eval?
+      (RationalFn.X : RationalFn ℚ)⁻¹ 0 = none := by
+    decide +kernel
+  rw [← toRatFunc_X, ← toRatFunc_inv]
+  exact eval_eq_zero_of_none _ _ h
+end RationalFnMathlib
+```
+
+Use the lightweight field instance induced by the same Mathlib coefficient
+field; the local priority for {name}`Field.toGrindField` above makes this choice
+explicit in concrete-field proofs.
