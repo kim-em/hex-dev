@@ -111,14 +111,15 @@ open Classical in
 /-- The duplicate-marking loop of `prepare` over the row order `L`: it keeps
 the table and support scratch, and its `p`th row is the `L[p]`th row, marked
 `duplicate` when it repeats the signature of the row before it. -/
-theorem mark_spec {cmp : Sig → Sig → Ordering} {g : Workspace → Workspace}
+theorem mark_spec {cmp : Sig → Sig → Ordering} {test : Sig → Sig → Bool} {g : Workspace → Workspace}
     (hg : ∀ w, (g w).table = w.table ∧ (g w).support = w.support)
     {rows : Array Row} {L : List ℕ} (hd : ∀ i ∈ L, rows[i]!.duplicate = false)
+    (htest : ∀ i ∈ L, ∀ j ∈ L, test rows[i]!.sig rows[j]!.sig = (cmp rows[i]!.sig rows[j]!.sig == .eq))
     {w w' : Workspace} {out : Array Row}
     (h : (forIn (m := Computation) L (#[] : Array Row) fun (i : ℕ) (acc : Array Row) =>
       match acc.back? with
       | some prev =>
-        if (cmp prev.sig rows[i]!.sig == .eq) = true then do
+        if test prev.sig rows[i]!.sig = true then do
           modify g
           pure (ForInStep.yield (acc.push
             { sig := rows[i]!.sig, polynomial := rows[i]!.polynomial,
@@ -175,19 +176,21 @@ theorem mark_spec {cmp : Sig → Sig → Ordering} {g : Workspace → Workspace}
     rw [hn] at hbody
     have hprev : acc[acc.size - 1]!.sig = rows[(pref ++ [x])[pref.length - 1]!]!.sig := by
       rw [hacc _ (by omega), hget _ (by omega), hsz]
+    have hy : (pref ++ [x])[pref.length - 1]! ∈ L := by
+      rw [hget _ (by omega), getElem!_pos pref _ (by omega), hxs]
+      exact List.mem_append_left _ (List.getElem_mem _)
     have hrx : Repeats cmp rows (pref ++ [x]) pref.length ↔
-        cmp acc[acc.size - 1]!.sig rows[x]!.sig = .eq := by
-      unfold Repeats; rw [hlast, hprev]; simp only [← hsz, h0, true_and]
+        test acc[acc.size - 1]!.sig rows[x]!.sig = true := by
+      unfold Repeats; rw [hlast, hprev, htest _ hy _ (by rw [hxs]; simp)]
+      simp only [← hsz, h0, true_and, beq_iff_eq]
     dsimp only at hbody
     split at hbody
     · rename_i heq
-      simp only [beq_iff_eq] at heq
       simp only [bind_ok, modify_ok, pure_ok] at hbody
       obtain ⟨_, _, rfl, rfl, rfl⟩ := hbody
       refine ⟨(hg t).1.trans ht, (hg t).2.trans hs, by simp [hsz], hpush _ true rfl ?_⟩
       simp [hrx.2 heq]
     · rename_i heq
-      simp only [beq_iff_eq] at heq
       simp only [pure_ok] at hbody
       obtain ⟨rfl, rfl⟩ := hbody
       refine ⟨ht, hs, by simp [hsz], hpush _ false (flag_self hx) ?_⟩
@@ -215,9 +218,11 @@ and no row is yet a duplicate, the sorted rows `out` are a permutation `σ` of
 the rows by increasing key; a row not marked `duplicate` has strictly larger
 key than every earlier row, and no selected row is marked `duplicate`. -/
 theorem sorted_spec {β : Type*} [LinearOrder β] (key : ℕ → β) {cmp : Sig → Sig → Ordering}
-    {rows : Array Row} {nsel : ℕ}
+    {test : Sig → Sig → Bool} {rows : Array Row} {nsel : ℕ}
     (hcmp : ∀ i < rows.size, ∀ j < rows.size,
       cmp rows[i]!.sig rows[j]!.sig = compare (key i) (key j))
+    (htest : ∀ i < rows.size, ∀ j < rows.size,
+      test rows[i]!.sig rows[j]!.sig = (cmp rows[i]!.sig rows[j]!.sig == .eq))
     (hdup : ∀ i < rows.size, rows[i]!.duplicate = false)
     (hsel : ∀ i < rows.size, rows[i]!.selected = true → i < nsel)
     (hdist : ∀ i < nsel, ∀ j < nsel, key i = key j → i = j)
@@ -227,7 +232,7 @@ theorem sorted_spec {β : Type*} [LinearOrder β] (key : ℕ → β) {cmp : Sig 
       fun (i : ℕ) (acc : Array Row) =>
       match acc.back? with
       | some prev =>
-        if (cmp prev.sig rows[i]!.sig == .eq) = true then do
+        if test prev.sig rows[i]!.sig = true then do
           modify g
           pure (ForInStep.yield (acc.push
             { sig := rows[i]!.sig, polynomial := rows[i]!.polynomial,
@@ -245,7 +250,8 @@ theorem sorted_spec {β : Type*} [LinearOrder β] (key : ℕ → β) {cmp : Sig 
   have hmem : ∀ i, i ∈ L ↔ i < rows.size := fun i => by
     rw [hL, order, List.mem_mergeSort]; simp
   have hdL : ∀ i ∈ L, rows[i]!.duplicate = false := fun i hi => hdup i ((hmem i).1 hi)
-  obtain ⟨ht, hs, hsz, hout⟩ := mark_spec hg hdL h
+  obtain ⟨ht, hs, hsz, hout⟩ :=
+    mark_spec hg hdL (fun i hi j hj => htest i ((hmem i).1 hi) j ((hmem j).1 hj)) h
   have hLeq : L = (List.range rows.size).mergeSort fun a b => decide (key a ≤ key b) := by
     rw [hL, order, Array.toList_range]
     have := List.map_mergeSort (f := id) (l := List.range rows.size)

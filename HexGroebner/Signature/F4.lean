@@ -429,6 +429,83 @@ private def divisible (context : Context) (limits : Limits) (state : State) (old
     else divisibleLoop context limits state old fresh
   | none => divisibleLoop context limits state old fresh
 
+/-- The rows of a round with their polynomials cleared, which is all
+`classify` reads, and the matrix reducer of each row. -/
+def split (rows : Array Row) : Array Row × Array SymbolicReducer :=
+  (rows.map fun r => { r with polynomial := {} },
+    rows.mapIdx fun i r => SymbolicReducer.mk r.source r.multiplier r.polynomial i)
+
+/-- `split` of the `n` rows from position `i`: each row is taken out of the
+array while its polynomial moves into its reducer, so the row is updated in
+place. -/
+def splitFrom : Nat → Nat → Array Row → Array SymbolicReducer → Array Row × Array SymbolicReducer
+  | 0, _, rows, out => (rows, out)
+  | n + 1, i, rows, out =>
+    let (r, rest) := rows.swapAt! i default
+    splitFrom n (i + 1) (rest.set! i { r with polynomial := {} })
+      (out.push (SymbolicReducer.mk r.source r.multiplier r.polynomial i))
+
+/-- `splitFrom` clears the rows from `i` on and appends their reducers. -/
+theorem splitFrom_eq (n i : Nat) (rows : Array Row) (out : Array SymbolicReducer)
+    (hsz : out.size = i) (hn : i + n = rows.size) :
+    splitFrom n i rows out =
+      (rows.mapIdx fun j r => if i ≤ j then { r with polynomial := {} } else r,
+        out ++ (rows.mapIdx fun j r => SymbolicReducer.mk r.source r.multiplier r.polynomial j).extract
+          i rows.size) := by
+  induction n generalizing i rows out with
+  | zero =>
+    refine Prod.ext ?_ ?_
+    · dsimp only [splitFrom]
+      apply Array.ext (by simp)
+      intro j h1 h2
+      simp [show ¬ i ≤ j by omega]
+    · dsimp only [splitFrom]
+      rw [Array.extract_eq_empty_of_le (by simp; omega), Array.append_empty]
+  | succ n ih =>
+    have h : i < rows.size := by omega
+    simp only [splitFrom, Array.swapAt!_def h]
+    rw [Array.set!_eq_setIfInBounds, Array.setIfInBounds_def, dite_eq_left_of_eq_true (by simp; omega),
+      ih _ _ _ (by simp [hsz]) (by simp; omega)]
+    rw [Array.set_set]
+    refine Prod.ext ?_ ?_
+    · dsimp only
+      apply Array.ext (by simp)
+      intro j h1 h2
+      simp only [Array.getElem_mapIdx, Array.getElem_set]
+      by_cases hij : i = j
+      · subst hij; simp
+      · by_cases hle : i ≤ j
+        · have : i + 1 ≤ j := by omega
+          simp [hij, hle, this]
+        · have : ¬ i + 1 ≤ j := by omega
+          simp [hij, hle, this]
+    · dsimp only
+      apply Array.ext (by simp; omega)
+      intro j h1 h2
+      simp only [Array.size_append, Array.size_push, Array.size_extract, Array.size_mapIdx,
+        Array.size_set, hsz] at h1 h2
+      simp only [Array.getElem_append, Array.getElem_push, Array.getElem_extract,
+        Array.getElem_mapIdx, Array.getElem_set, Array.size_push, hsz]
+      by_cases hj : j < i
+      · simp [hj, show j < i + 1 by omega]
+      · by_cases hj' : j = i
+        · subst hj'; simp
+        · have h3 : ¬ j < i + 1 := by omega
+          have h4 : ¬ i = i + 1 + (j - (i + 1)) := by omega
+          simp only [hj, h3, h4, dite_false, ite_false]
+          have e1 : i + 1 + (j - (i + 1)) = j := by omega
+          have e2 : i + (j - i) = j := by omega
+          simp only [e1, e2]
+
+/-- Compiled `split` (`split_eq_splitImpl`). -/
+def splitImpl (rows : Array Row) : Array Row × Array SymbolicReducer :=
+  splitFrom rows.size 0 rows (Array.emptyWithCapacity rows.size)
+
+@[csimp] theorem split_eq_splitImpl : @split = @splitImpl := by
+  funext rows
+  rw [splitImpl, splitFrom_eq _ 0 rows _ (by simp) (by simp), Array.emptyWithCapacity_eq, Array.empty_append]
+  refine Prod.ext ?_ ?_ <;> dsimp only [split] <;> apply Array.ext (by simp) <;> intro j h1 h2 <;> simp
+
 /-- One atomic round: select, rewrite, preprocess, reduce in signature order,
 then install the syzygy signatures and pairs of the new elements before testing
 for completion. Under the handover policy a dense matrix hands over before
@@ -477,10 +554,10 @@ def round (context : Context) (limits : Limits) (checkpoint : Checkpoint) :
     else if r.duplicate then Native.Signature.duplicateMode else Native.Signature.reducerMode)
   -- `classify` reads only signatures and flags, so the matrix holds the only
   -- reference to each row polynomial and translation can release it.
-  let labels := round.rows.map fun r => { r with polynomial := {} }
   let cache := round.cache
-  let rows := round.rows.mapIdx fun i r => SymbolicReducer.mk r.source r.multiplier r.polynomial i
-  let matrix : SymbolicMatrix := { columns := round.columns, reducers := rows, targets := #[], cache }
+  let columns := round.columns
+  let (labels, rows) := split round.rows
+  let matrix : SymbolicMatrix := { columns, reducers := rows, targets := #[], cache }
   let cap := bound.map (· - gate.subs)
   let (some pivots, subs) ← matrix.ordered context limits modes (kept modes) cap |
     return ← handOver checkpoint .work
