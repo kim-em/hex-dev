@@ -36,11 +36,13 @@ Covered properties:
   `localQfProof?`, when present, are the same over `QF.toProp qf`. This holds on every
   accepted fixture except two: the `(x ^ 2 + 1) ^ 1000` case, whose result is discarded,
   and the native-guard case `e + e ≥ 0` reported with `kernel := false`, which checks
-  neither statements nor proofs. All four fields are type-checked on `x ^ 5000 + 1 > 0`,
-  `(x ^ 2 + 1) ^ 100 > 0`, the accepted `formulaNodes` cases, the native-guard cases
-  reported with the kernel, and the selected-assumption fixture over `a > 5`. Only
-  `proof` is type-checked on the closed fixtures of `checkClosed`, the tutorial, the
-  parameter and single-hypothesis fixtures, the shadowing fixture
+  neither statements nor proofs. All four fields, the quantifier-free ones when present,
+  are type-checked on `x ^ 5000 + 1 > 0`, `(x ^ 2 + 1) ^ 100 > 0`, the accepted
+  `formulaNodes` cases, the native-guard cases reported with the kernel, the
+  selected-assumption fixture over `a > 5`, the closed fixtures of `checkClosed` and the
+  tutorial. `proof` and `localProof` are type-checked on the parameter fixture, whose
+  quantifier-free fields are absent, and on the single-hypothesis fixture. Only `proof`
+  is type-checked on the shadowing fixture
   `∀ x, x > 0 → ∃ x, x < 0`, the quantified biconditional `(∃ x, x = 0) ↔ (∀ y, y ≤ 1)`,
   `True`, the coefficient-product cases, the warm reification of the heartbeat fixture,
   the 17-variable and nonlinear fixtures, and the `Config.reference` fixture;
