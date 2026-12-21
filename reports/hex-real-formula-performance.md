@@ -179,6 +179,10 @@ Two runs at `2657d7e604a0cec6018eded04e8b9750bb2baf9d` cover it; their checkout 
 
 No registration fails in both runs. Both runs are retained, and no samples were removed. Commands, CPU, load and source SHA-256s are in the [first context](data/hex-real-formula/compiled-p4.context.json) and the [rerun context](data/hex-real-formula/compiled-p4-rerun.context.json). These are complexity-evidence runs, not paired AB/BA comparisons, so no before/after speedup is inferred.
 
+## Phase 6 regression check
+
+The [paired AB/BA run](bench-results/hex-real-formula-phase6-comparison/README.md) compares `b882deea08`, whose compiled code is the `dfcb4880a0` baseline's, with the Phase 6 code at `907610dbf9`, over all 34 registrations in four blocks on one CPU. Every result hash agrees, and every median ratio is at most 1.004 except `evalArity`. Its block ratios at 2048 are 1.608, 0.999, 1.378 and 0.440 (median over all parameters 1.141, spread 1.74). It is inconclusive within its spread and was not rerun; the swing is consistent with the layout-sensitive variation recorded for `evalTerms` under Concerns, though the records do not establish a shared cause.
+
 ## Comparator ratios
 
 The formula SPEC names no external performance comparator. There are no

@@ -1,0 +1,97 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+import HexRealFormula
+import HexRealFormula.Conformance
+import HexRealFormulaTheory
+import HexRealFormulaTheory.Conformance
+import HexRealFormulaTheory.Arithmetic
+import HexRealFormulaTheory.DagWalks
+import HexRealFormulaTheory.ReifierConformance
+import HexRealFormulaTheory.ProofProbe.Support
+import HexRealFormulaTheory.ProofProbe.Parameterized
+import HexRealFormulaTheory.ProofProbe.Alternation
+import HexVirtualSubst
+import HexVirtualSubstTheory
+import HexCoverings
+import HexCoveringsTheory
+import HexCAD
+import HexCADTheory
+import HexRealCoefficients
+import HexRealTactic
+import HexRCF
+import HexRCF.RealFormulaConformance
+import Lean.Util.FoldConsts
+import Lean.Util.CollectAxioms
+
+open Lean Elab Command Meta
+
+set_option maxHeartbeats 0
+set_option maxRecDepth 4096
+
+-- Reference and axiom inventory of HexRealFormula. A constant's own internal
+-- auxiliaries (`_sunfold`, `_unsafe_rec`, `match_1`, `eq_1`, auxiliary
+-- recursors, ...) do not count as its users; handwritten declarations in its
+-- namespace do.
+run_cmd do
+  let env ← getEnv
+  let roots := [`HexRealFormula]
+  let testModules := [`HexRealFormula.Conformance]
+  let owned (m : Name) : Bool :=
+    !(testModules.contains m) && roots.any fun r => r == m || r.isPrefixOf m
+  let constants := env.constants.toList
+  let moduleOf (n : Name) : Option Name :=
+    (env.getModuleIdxFor? n).map fun idx => env.allImportedModuleNames[idx.toNat]!
+  let selected := constants.filter fun (name, _) =>
+    match moduleOf name with
+    | some m => owned m
+    | none => false
+  let wanted : NameSet := .ofList (selected.map Prod.fst)
+  -- Lean-generated companions, judged on the name without its `_private` prefix.
+  let companion (n : Name) : Bool :=
+    let u := privateToUserName n
+    u.isInternalDetail || isAuxRecursor env n || isNoConfusion env n ||
+      match u with
+      | .str _ s => ["eq_def", "eq_unfold", "induct", "induct_unfolding", "mutual_induct",
+          "fun_cases", "injEq", "inj", "sizeOf_spec", "ctorIdx"].contains s ||
+          s.startsWith "congr_eq"
+      | _ => false
+  let mut uses : Std.HashMap Name (Array Name) := {}
+  -- A user extending the target's name is its own companion when it is generated, a
+  -- constructor, recursor or field projection of the target, or has no source range of its
+  -- own (matcher splitters, equation lemmas, ...).
+  for (name, info) in constants do
+    for target in info.getUsedConstantsAsSet do
+      if wanted.contains target && target != name then
+        let own := (privateToUserName target).isPrefixOf (privateToUserName name) &&
+          (companion name || info matches .ctorInfo _ || info matches .recInfo _ ||
+            env.isProjectionFn name || (← liftCoreM <| findDeclarationRanges? name).isNone)
+        if !own then
+          uses := uses.insert target ((uses.getD target #[]).push name)
+  let mut rows : Array Json := #[]
+  for (name, info) in selected do
+    let axioms ← liftCoreM <| collectAxioms name
+    let kind := match info with
+      | .thmInfo _ => "theorem"
+      | .defnInfo _ => "definition"
+      | .opaqueInfo _ => "opaque"
+      | .axiomInfo _ => "axiom"
+      | .inductInfo _ => "inductive"
+      | .ctorInfo _ => "constructor"
+      | .recInfo _ => "recursor"
+      | .quotInfo _ => "quotient"
+    let generated := companion name || (← liftCoreM <| Meta.isMatcher name) ||
+      info matches .recInfo _ || info matches .ctorInfo _
+    let ranges ← liftCoreM <| findDeclarationRanges? name
+    let line := (ranges.map (·.range.pos.line)).getD 0
+    let users := uses.getD name #[]
+    rows := rows.push <| Json.mkObj [
+      ("name", toJson name.toString), ("module", toJson (moduleOf name).get!.toString),
+      ("kind", toJson kind), ("line", toJson line),
+      ("generated", toJson (generated || ranges.isNone)),
+      ("users", toJson (users.map Name.toString)),
+      ("axioms", toJson (axioms.map Name.toString))]
+  IO.FS.writeFile "declaration-use.json" (Json.pretty (toJson rows) ++ "\n")
+  logInfo m!"Recorded {rows.size} constants of HexRealFormula."

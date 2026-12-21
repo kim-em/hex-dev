@@ -19,11 +19,19 @@ namespace Kernel
 
 /-- Serialized syntax; the enclosing record declares its coordinate arity. -/
 inductive Body where
+  /-- A comparison atom over an unchecked term list. -/
   | atom (p : MvPoly.Kernel.PolyList Int) (cmp : Cmp)
-  | tt | ff
+  /-- Truth. -/
+  | tt
+  /-- Falsity. -/
+  | ff
+  /-- Negation. -/
   | not (p : Body)
+  /-- Conjunction. -/
   | and (p q : Body)
+  /-- Disjunction. -/
   | or (p q : Body)
+  /-- Biconditional. -/
   | iff (p q : Body)
   deriving DecidableEq, BEq, ReflBEq, LawfulBEq, Repr
 
@@ -34,6 +42,7 @@ def Body.Valid (n : Nat) : Body → Prop
   | .not p => p.Valid n
   | .and p q | .or p q | .iff p q => p.Valid n ∧ q.Valid n
 
+/-- Validity is decidable, by structural recursion; compiled code uses `decideValidFast`. -/
 instance instDecidableValid (n : Nat) (p : Body) : Decidable (p.Valid n) :=
   match p with
   | .atom ts _ => inferInstanceAs (Decidable (∀ t ∈ ts, t.1.length = n))
@@ -50,6 +59,7 @@ def hasLength : List α → Nat → Bool
   | _ :: _, 0 => false
   | _ :: l, n + 1 => hasLength l n
 
+/-- `hasLength l n` decides whether `l` has length exactly `n`. -/
 theorem hasLength_iff : ∀ (l : List α) (n : Nat), hasLength l n = true ↔ l.length = n
   | [], n => by cases n <;> simp [hasLength]
   | _ :: _, 0 => by simp [hasLength]
@@ -85,6 +95,7 @@ def decideValidFast (n : Nat) : (p : Body) → Decidable (p.Valid n)
       | isFalse h => isFalse fun hv => h hv.2
       | isTrue hq => isTrue ⟨hp, hq⟩
 
+/-- Validity is decided by `decideValidFast` in compiled code. -/
 @[csimp] theorem instDecidableValid_eq_fast : @instDecidableValid = @decideValidFast := by
   funext n p
   exact Subsingleton.elim _ _
@@ -108,6 +119,8 @@ def monoPush (n : Nat) : List Nat → Array Nat → Option (Array Nat)
   | [], a => some a
   | x :: xs, a => if a.size < n then monoPush n xs (a.push x) else none
 
+/-- Starting from an array of at most `n` entries, `monoPush` succeeds exactly when the
+exponents fit in the remaining `n - a.size` slots, and then appends them. -/
 theorem monoPush_eq (n : Nat) (e : List Nat) (a : Array Nat) (h : a.size ≤ n) :
     monoPush n e a = if e.length ≤ n - a.size then some (a ++ e.toArray) else none := by
   induction e generalizing a with
@@ -140,6 +153,7 @@ def monoTerms? (n : Nat) : MvPoly.Kernel.PolyList Int → Option (List (Mono n �
     let rest ← monoTerms? n ts
     return (m, c) :: rest
 
+/-- `monoOfList?` accepts exactly the exponent lists of the declared length. -/
 theorem monoOfList?_eq (n : Nat) (e : List Nat) :
     monoOfList? n e = if e.length = n then some (MvPoly.Kernel.mono n e) else none := by
   by_cases h : e.length = n
@@ -156,6 +170,8 @@ theorem monoOfList?_eq (n : Nat) (e : List Nat) :
     · rw [ite_eq_left hl]; simp [h]
     · rw [ite_eq_right hl]
 
+/-- `monoTerms?` accepts exactly the term lists whose exponent lists all have the
+declared length. -/
 theorem monoTerms?_eq (n : Nat) (p : MvPoly.Kernel.PolyList Int) :
     monoTerms? n p = if p.all (fun t => t.1.length == n) then
       some (p.map fun t => (MvPoly.Kernel.mono n t.1, t.2)) else none := by
@@ -176,6 +192,7 @@ def Body.decodeFast (n : Nat) : Body → Option (RealFormula.QF n)
   | .or p q => return .or (← p.decodeFast n) (← q.decodeFast n)
   | .iff p q => return .iff (← p.decodeFast n) (← q.decodeFast n)
 
+/-- `Body.decode` compiles to `Body.decodeFast`. -/
 @[csimp] theorem Body.decode_eq_fast : @Body.decode = @Body.decodeFast := by
   funext n p
   induction p with
@@ -209,14 +226,19 @@ def Body.evalRat (ρ : List Rat) : Body → Bool
 
 /-- Kernel data has an explicit arity and schema version. -/
 structure QF where
+  /-- The schema version; only `1` is accepted. -/
   version : Nat := 1
+  /-- The number of coordinates. -/
   arity : Nat
+  /-- The serialized formula. -/
   body : Body
-  deriving DecidableEq, BEq, Repr
+  deriving DecidableEq, BEq
 
 /-- A validated list tree, evaluated by list arithmetic without `MvPoly` values. -/
 structure Validated (n : Nat) where
+  /-- The serialized formula. -/
   body : Body
+  /-- Every exponent list has length `n`. -/
   valid : body.Valid n
   deriving DecidableEq
 
@@ -235,6 +257,7 @@ def evalTermsOn (ρ : Thunk (List Rat)) : MvPoly.Kernel.PolyList Int → Rat
   | [] => 0
   | (m, c) :: ts => (c : Rat) * evalMonoRat ρ.get m + evalTermsOn ρ ts
 
+/-- Forcing the point on demand does not change the value. -/
 theorem evalTermsOn_eq (ρ : Thunk (List Rat)) (p : MvPoly.Kernel.PolyList Int) :
     evalTermsOn ρ p = evalTermsRat ρ.get p := by
   induction p with
@@ -251,6 +274,7 @@ def Body.evalRatOn (ρ : Thunk (List Rat)) : Body → Bool
   | .or p q => p.evalRatOn ρ || q.evalRatOn ρ
   | .iff p q => p.evalRatOn ρ == q.evalRatOn ρ
 
+/-- Forcing the point on demand does not change the truth value. -/
 theorem Body.evalRatOn_eq (ρ : Thunk (List Rat)) (p : Body) :
     p.evalRatOn ρ = p.evalRat ρ.get := by
   induction p <;> simp [evalRatOn, evalRat, evalTermsOn_eq, *]
@@ -260,6 +284,7 @@ is reached, and then once. -/
 def Validated.evalRatFast (p : Validated n) (ρ : Fin n → Rat) : Bool :=
   p.body.evalRatOn (Thunk.mk fun _ => List.ofFn ρ)
 
+/-- `Validated.evalRat` compiles to `Validated.evalRatFast`. -/
 @[csimp] theorem Validated.evalRat_eq_fast : @Validated.evalRat = @Validated.evalRatFast := by
   funext n p ρ
   rw [Validated.evalRatFast, Body.evalRatOn_eq]
@@ -267,22 +292,38 @@ def Validated.evalRatFast (p : Validated n) (ρ : Fin n → Rat) : Bool :=
 
 /-- References address earlier nodes or explicit supplied input formulas. -/
 inductive Node where
+  /-- A comparison atom over an unchecked term list. -/
   | atom (p : MvPoly.Kernel.PolyList Int) (cmp : Cmp)
+  /-- The supplied input formula with identifier `id`. -/
   | input (id : Nat)
-  | tt | ff
+  /-- Truth. -/
+  | tt
+  /-- Falsity. -/
+  | ff
+  /-- Negation of the node at index `p`. -/
   | not (p : Nat)
+  /-- Conjunction of the nodes at indices `p` and `q`. -/
   | and (p q : Nat)
+  /-- Disjunction of the nodes at indices `p` and `q`. -/
   | or (p q : Nat)
+  /-- Biconditional of the nodes at indices `p` and `q`. -/
   | iff (p q : Nat)
-  deriving DecidableEq, BEq, Repr
+  deriving Repr
 
-/-- An acyclic, topologically ordered formula certificate. -/
+/-- A formula certificate: an array of nodes and a root index. `Dag.decode` accepts it
+only when every reference points to an earlier node or a supplied input and the root
+is in range, so an accepted certificate is acyclic and topologically ordered. -/
 structure Dag where
+  /-- The schema version; only `1` is accepted. -/
   version : Nat := 1
+  /-- The number of coordinates. -/
   arity : Nat
+  /-- The nodes; `Dag.decode` accepts only references to earlier nodes and to
+  supplied inputs. -/
   nodes : Array Node
+  /-- The index of the node the certificate denotes, checked by `Dag.decode`. -/
   root : Nat
-  deriving DecidableEq, BEq, Repr
+  deriving Repr
 
 /-- All nodes and input identifiers are checked, including unreachable nodes.
 Only references to the already decoded prefix are accepted. -/
@@ -351,6 +392,7 @@ def QF.kernelBodyFast : QF n → Kernel.Body
   | .or p q => .or p.kernelBodyFast q.kernelBodyFast
   | .iff p q => .iff p.kernelBodyFast q.kernelBodyFast
 
+/-- `QF.kernelBody` compiles to `QF.kernelBodyFast`. -/
 @[csimp] theorem QF.kernelBody_eq_fast : @QF.kernelBody = @QF.kernelBodyFast := by
   funext n p
   induction p with

@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""Paired AB/BA run of every HexRealFormula registration on one leased CPU.
+
+Usage: abba.py A_TREE B_TREE OUTDIR. Runs `hexrealformula_bench run` over all
+registrations in each arm, in the order AB, BA, AB, BA, keeping every export.
+"""
+import json, os, subprocess, sys, time
+from pathlib import Path
+a, b, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+sys.path.insert(0, str(b))
+from scripts.bench.cpu_lease import cpu_lease
+from scripts.bench import neutral
+out.mkdir(parents=True, exist_ok=True)
+cpu, lease = cpu_lease()
+try:
+    os.sched_setaffinity(0, {cpu})
+    log = {"cpu": cpu, "host": neutral.host(), "arms": []}
+    k = 0
+    for order in ["AB", "BA", "AB", "BA"]:
+        k += 1
+        for arm in order:
+            tree = a if arm == "A" else b
+            name = f"block{k}-{arm}"
+            commit = subprocess.check_output(["git", "-C", str(tree), "rev-parse", "HEAD"], text=True).strip()
+            entry = {"block": k, "arm": arm, "commit": commit, "start": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "load": os.getloadavg()}
+            cmd = [".lake/build/bin/hexrealformula_bench", "run", "--filter", "Hex.RealFormula.Bench", "--export-file", str(out / f"{name}.jsonl")]
+            with open(out / f"{name}.txt", "w") as f:
+                entry["rc"] = subprocess.run(cmd, cwd=tree, stdout=f, stderr=subprocess.STDOUT).returncode
+            entry["end"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            log["arms"].append(entry)
+            (out / "abba.context.json").write_text(json.dumps(log, indent=2) + "\n")
+finally:
+    lease.close()
+print("ABBA-DONE")

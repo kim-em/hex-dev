@@ -1,0 +1,1326 @@
+Hex.RealFormula.Bench.move    expected complexity: conjuncts    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:07:41Z, host=dev-desktop
+  param  per-call    repeats  C
+     64   33.376 µs  ×2^16    C=492.554 [trial 1/4] †
+    128   61.978 µs  ×2^15    C=484.689 [trial 1/4]
+    256  123.766 µs  ×2^14    C=487.127 [trial 1/4]
+    512  250.399 µs  ×2^13    C=489.100 [trial 1/4]
+  1_024  506.427 µs  ×2^12    C=493.311 [trial 1/4]
+  2_048    1.033 ms  ×2^11    C=503.042 [trial 1/4]
+     64   31.488 µs  ×2^16    C=492.554 [trial 2/4] †
+    128   61.994 µs  ×2^15    C=484.689 [trial 2/4]
+    256  125.338 µs  ×2^14    C=487.127 [trial 2/4]
+    512  250.681 µs  ×2^13    C=489.100 [trial 2/4]
+  1_024  506.533 µs  ×2^12    C=493.311 [trial 2/4]
+  2_048    1.041 ms  ×2^11    C=503.042 [trial 2/4]
+     64   31.504 µs  ×2^16    C=492.554 [trial 3/4] †
+    128   62.085 µs  ×2^15    C=484.689 [trial 3/4]
+    256  124.070 µs  ×2^14    C=487.127 [trial 3/4]
+    512  250.438 µs  ×2^13    C=489.100 [trial 3/4]
+  1_024  503.048 µs  ×2^12    C=493.311 [trial 3/4]
+  2_048    1.024 ms  ×2^11    C=503.042 [trial 3/4]
+     64   31.542 µs  ×2^16    C=492.554 [trial 4/4] †
+    128   62.949 µs  ×2^15    C=484.689 [trial 4/4]
+    256  125.713 µs  ×2^14    C=487.127 [trial 4/4]
+    512  250.361 µs  ×2^13    C=489.100 [trial 4/4]
+  1_024  503.874 µs  ×2^12    C=493.311 [trial 4/4]
+  2_048    1.028 ms  ×2^11    C=503.042 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=484.689, cMax=503.042, β=+0.013)
+  per-spawn floor (harness self-measurement): 30.340 ms
+  peak RSS: 71_936 kB..73_212 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       64  4/4      31.523 µs   31.488 µs   33.376 µs  5.989%
+      128  4/4      62.040 µs   61.978 µs   62.949 µs  1.566%
+      256  4/4     124.704 µs  123.766 µs  125.713 µs  1.562%
+      512  4/4     250.419 µs  250.361 µs  250.681 µs  0.128%
+    1_024  4/4     505.150 µs  503.048 µs  506.533 µs  0.690%
+    2_048  4/4       1.030 ms    1.024 ms    1.041 ms  1.611%
+
+Hex.RealFormula.Bench.swap    expected complexity: binders    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:08:32Z, host=dev-desktop
+  param  per-call   repeats  C
+     64   2.915 µs  ×2^19    C=44.984 [trial 1/4] †
+    128   5.594 µs  ×2^18    C=42.451 [trial 1/4]
+    256  10.904 µs  ×2^17    C=42.418 [trial 1/4]
+    512  21.213 µs  ×2^16    C=41.225 [trial 1/4]
+  1_024  42.238 µs  ×2^15    C=41.670 [trial 1/4]
+  2_048  84.121 µs  ×2^14    C=40.875 [trial 1/4]
+     64   2.866 µs  ×2^19    C=44.984 [trial 2/4] †
+    128   5.428 µs  ×2^18    C=42.451 [trial 2/4]
+    256  11.061 µs  ×2^17    C=42.418 [trial 2/4]
+    512  21.073 µs  ×2^16    C=41.225 [trial 2/4]
+  1_024  42.439 µs  ×2^15    C=41.670 [trial 2/4]
+  2_048  83.767 µs  ×2^14    C=40.875 [trial 2/4]
+     64   2.891 µs  ×2^19    C=44.984 [trial 3/4] †
+    128   5.389 µs  ×2^18    C=42.451 [trial 3/4]
+    256  10.812 µs  ×2^17    C=42.418 [trial 3/4]
+    512  20.915 µs  ×2^16    C=41.225 [trial 3/4]
+  1_024  42.986 µs  ×2^15    C=41.670 [trial 3/4]
+  2_048  82.326 µs  ×2^14    C=40.875 [trial 3/4]
+     64   2.832 µs  ×2^19    C=44.984 [trial 4/4] †
+    128   5.438 µs  ×2^18    C=42.451 [trial 4/4]
+    256  10.784 µs  ×2^17    C=42.418 [trial 4/4]
+    512  21.141 µs  ×2^16    C=41.225 [trial 4/4]
+  1_024  42.900 µs  ×2^15    C=41.670 [trial 4/4]
+  2_048  83.656 µs  ×2^14    C=40.875 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=40.875, cMax=42.451, β=-0.013)
+  per-spawn floor (harness self-measurement): 30.789 ms
+  peak RSS: 72_028 kB..73_100 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median     min        max        spread
+       64  4/4      2.878 µs   2.832 µs   2.915 µs  2.884%
+      128  4/4      5.433 µs   5.389 µs   5.594 µs  3.772%
+      256  4/4     10.858 µs  10.784 µs  11.061 µs  2.554%
+      512  4/4     21.107 µs  20.915 µs  21.213 µs  1.412%
+    1_024  4/4     42.670 µs  42.238 µs  42.986 µs  1.754%
+    2_048  4/4     83.711 µs  82.326 µs  84.121 µs  2.144%
+
+Hex.RealFormula.Bench.nnf    expected complexity: conjuncts    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:09:07Z, host=dev-desktop
+  param  per-call    repeats  C
+     64   15.892 µs  ×2^17    C=249.482 [trial 1/4] †
+    128   32.305 µs  ×2^16    C=253.915 [trial 1/4]
+    256   64.676 µs  ×2^15    C=253.928 [trial 1/4]
+    512  130.761 µs  ×2^14    C=256.623 [trial 1/4]
+  1_024  264.816 µs  ×2^13    C=257.441 [trial 1/4]
+  2_048  534.339 µs  ×2^12    C=260.912 [trial 1/4]
+     64   15.846 µs  ×2^17    C=249.482 [trial 2/4] †
+    128   32.508 µs  ×2^16    C=253.915 [trial 2/4]
+    256   64.981 µs  ×2^15    C=253.928 [trial 2/4]
+    512  131.403 µs  ×2^14    C=256.623 [trial 2/4]
+  1_024  265.645 µs  ×2^13    C=257.441 [trial 2/4]
+  2_048  534.393 µs  ×2^12    C=260.912 [trial 2/4]
+     64   16.041 µs  ×2^17    C=249.482 [trial 3/4] †
+    128   32.533 µs  ×2^16    C=253.915 [trial 3/4]
+    256   65.163 µs  ×2^15    C=253.928 [trial 3/4]
+    512  131.812 µs  ×2^14    C=256.623 [trial 3/4]
+  1_024  262.422 µs  ×2^13    C=257.441 [trial 3/4]
+  2_048  534.354 µs  ×2^12    C=260.912 [trial 3/4]
+     64   16.515 µs  ×2^17    C=249.482 [trial 4/4] †
+    128   32.493 µs  ×2^16    C=253.915 [trial 4/4]
+    256   65.030 µs  ×2^15    C=253.928 [trial 4/4]
+    512  131.378 µs  ×2^14    C=256.623 [trial 4/4]
+  1_024  261.717 µs  ×2^13    C=257.441 [trial 4/4]
+  2_048  532.865 µs  ×2^12    C=260.912 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=253.915, cMax=260.912, β=+0.010)
+  per-spawn floor (harness self-measurement): 31.185 ms
+  peak RSS: 71_912 kB..73_260 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       64  4/4      15.966 µs   15.846 µs   16.515 µs  4.190%
+      128  4/4      32.501 µs   32.305 µs   32.533 µs  0.703%
+      256  4/4      65.005 µs   64.676 µs   65.163 µs  0.748%
+      512  4/4     131.390 µs  130.761 µs  131.812 µs  0.800%
+    1_024  4/4     263.619 µs  261.717 µs  265.645 µs  1.490%
+    2_048  4/4     534.346 µs  532.865 µs  534.393 µs  0.286%
+
+Hex.RealFormula.Bench.evaluateKernel    expected complexity: conjuncts    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:10:01Z, host=dev-desktop
+  param  per-call    repeats  C
+     64  235.332 µs  ×2^13    C=3656.028 [trial 1/4] †
+    128  457.017 µs  ×2^12    C=3611.715 [trial 1/4]
+    256  942.267 µs  ×2^11    C=3589.500 [trial 1/4]
+    512    1.784 ms  ×2^10    C=3497.691 [trial 1/4]
+  1_024    3.541 ms  ×2^9     C=3454.155 [trial 1/4]
+  2_048    7.065 ms  ×2^8     C=3519.823 [trial 1/4]
+     64  232.638 µs  ×2^13    C=3656.028 [trial 2/4] †
+    128  474.696 µs  ×2^12    C=3611.715 [trial 2/4]
+    256  925.610 µs  ×2^11    C=3589.500 [trial 2/4]
+    512    1.779 ms  ×2^10    C=3497.691 [trial 2/4]
+  1_024    3.532 ms  ×2^9     C=3454.155 [trial 2/4]
+  2_048    7.162 ms  ×2^8     C=3519.823 [trial 2/4]
+     64  232.197 µs  ×2^13    C=3656.028 [trial 3/4] †
+    128  467.581 µs  ×2^12    C=3611.715 [trial 3/4]
+    256  912.213 µs  ×2^11    C=3589.500 [trial 3/4]
+    512    1.847 ms  ×2^10    C=3497.691 [trial 3/4]
+  1_024    3.533 ms  ×2^9     C=3454.155 [trial 3/4]
+  2_048    7.255 ms  ×2^8     C=3519.823 [trial 3/4]
+     64  254.000 µs  ×2^13    C=3656.028 [trial 4/4] †
+    128  451.244 µs  ×2^12    C=3611.715 [trial 4/4]
+    256  903.396 µs  ×2^11    C=3589.500 [trial 4/4]
+    512    1.798 ms  ×2^10    C=3497.691 [trial 4/4]
+  1_024    3.582 ms  ×2^9     C=3454.155 [trial 4/4]
+  2_048    7.368 ms  ×2^8     C=3519.823 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=3454.155, cMax=3611.715, β=-0.013)
+  per-spawn floor (harness self-measurement): 30.738 ms
+  peak RSS: 72_004 kB..73_256 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       64  4/4     233.985 µs  232.197 µs  254.000 µs  9.318%
+      128  4/4     462.299 µs  451.244 µs  474.696 µs  5.073%
+      256  4/4     918.911 µs  903.396 µs  942.267 µs  4.230%
+      512  4/4       1.791 ms    1.779 ms    1.847 ms  3.763%
+    1_024  4/4       3.537 ms    3.532 ms    3.582 ms  1.406%
+    2_048  4/4       7.209 ms    7.065 ms    7.368 ms  4.203%
+
+Hex.RealFormula.Bench.view    expected complexity: binders    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:10:47Z, host=dev-desktop
+  param  per-call   repeats  C
+     64   1.909 µs  ×2^20    C=29.691 [trial 1/4] †
+    128   3.796 µs  ×2^19    C=29.806 [trial 1/4]
+    256   7.867 µs  ×2^18    C=30.625 [trial 1/4]
+    512  15.121 µs  ×2^17    C=29.798 [trial 1/4]
+  1_024  30.484 µs  ×2^16    C=29.637 [trial 1/4]
+  2_048  60.275 µs  ×2^15    C=29.466 [trial 1/4]
+     64   1.871 µs  ×2^20    C=29.691 [trial 2/4] †
+    128   3.819 µs  ×2^19    C=29.806 [trial 2/4]
+    256   7.882 µs  ×2^18    C=30.625 [trial 2/4]
+    512  15.432 µs  ×2^17    C=29.798 [trial 2/4]
+  1_024  30.489 µs  ×2^16    C=29.637 [trial 2/4]
+  2_048  60.901 µs  ×2^15    C=29.466 [trial 2/4]
+     64   1.891 µs  ×2^20    C=29.691 [trial 3/4] †
+    128   3.810 µs  ×2^19    C=29.806 [trial 3/4]
+    256   7.778 µs  ×2^18    C=30.625 [trial 3/4]
+    512  14.877 µs  ×2^17    C=29.798 [trial 3/4]
+  1_024  30.212 µs  ×2^16    C=29.637 [trial 3/4]
+  2_048  60.372 µs  ×2^15    C=29.466 [trial 3/4]
+     64   1.911 µs  ×2^20    C=29.691 [trial 4/4] †
+    128   3.819 µs  ×2^19    C=29.806 [trial 4/4]
+    256   7.813 µs  ×2^18    C=30.625 [trial 4/4]
+    512  15.391 µs  ×2^17    C=29.798 [trial 4/4]
+  1_024  29.987 µs  ×2^16    C=29.637 [trial 4/4]
+  2_048  60.321 µs  ×2^15    C=29.466 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=29.466, cMax=30.625, β=-0.008)
+  per-spawn floor (harness self-measurement): 48.393 ms
+  peak RSS: 71_148 kB..73_168 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median     min        max        spread
+       64  4/4      1.900 µs   1.871 µs   1.911 µs  2.122%
+      128  4/4      3.815 µs   3.796 µs   3.819 µs  0.608%
+      256  4/4      7.840 µs   7.778 µs   7.882 µs  1.329%
+      512  4/4     15.256 µs  14.877 µs  15.432 µs  3.641%
+    1_024  4/4     30.348 µs  29.987 µs  30.489 µs  1.654%
+    2_048  4/4     60.346 µs  60.275 µs  60.901 µs  1.037%
+
+Hex.RealFormula.Bench.evalBits    expected complexity: bits    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:11:37Z, host=dev-desktop
+      param  per-call    repeats  C
+     65_536   11.088 µs  ×2^17    C=0.177 [trial 1/4] †
+    131_072   21.103 µs  ×2^16    C=0.164 [trial 1/4]
+    262_144   39.981 µs  ×2^16    C=0.154 [trial 1/4]
+    524_288   78.544 µs  ×2^15    C=0.150 [trial 1/4]
+  1_048_576  155.779 µs  ×2^14    C=0.148 [trial 1/4]
+  2_097_152  316.102 µs  ×2^13    C=0.151 [trial 1/4]
+     65_536   12.118 µs  ×2^17    C=0.177 [trial 2/4] †
+    131_072   21.312 µs  ×2^17    C=0.164 [trial 2/4]
+    262_144   40.944 µs  ×2^16    C=0.154 [trial 2/4]
+    524_288   81.043 µs  ×2^14    C=0.150 [trial 2/4]
+  1_048_576  164.014 µs  ×2^14    C=0.148 [trial 2/4]
+  2_097_152  322.958 µs  ×2^13    C=0.151 [trial 2/4]
+     65_536   11.131 µs  ×2^17    C=0.177 [trial 3/4] †
+    131_072   21.845 µs  ×2^16    C=0.164 [trial 3/4]
+    262_144   40.605 µs  ×2^16    C=0.154 [trial 3/4]
+    524_288   78.578 µs  ×2^15    C=0.150 [trial 3/4]
+  1_048_576  154.633 µs  ×2^14    C=0.148 [trial 3/4]
+  2_097_152  317.956 µs  ×2^13    C=0.151 [trial 3/4]
+     65_536   12.116 µs  ×2^17    C=0.177 [trial 4/4] †
+    131_072   21.674 µs  ×2^16    C=0.164 [trial 4/4]
+    262_144   39.976 µs  ×2^16    C=0.154 [trial 4/4]
+    524_288   79.071 µs  ×2^15    C=0.150 [trial 4/4]
+  1_048_576  155.290 µs  ×2^14    C=0.148 [trial 4/4]
+  2_097_152  315.882 µs  ×2^13    C=0.151 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=0.148, cMax=0.164, β=-0.029)
+  per-spawn floor (harness self-measurement): 41.850 ms
+  peak RSS: 72_128 kB..73_364 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+        param  trials  median      min         max         spread
+       65_536  4/4      11.624 µs   11.088 µs   12.118 µs  8.856%
+      131_072  4/4      21.493 µs   21.103 µs   21.845 µs  3.450%
+      262_144  4/4      40.293 µs   39.976 µs   40.944 µs  2.402%
+      524_288  4/4      78.824 µs   78.544 µs   81.043 µs  3.170%
+    1_048_576  4/4     155.534 µs  154.633 µs  164.014 µs  6.031%
+    2_097_152  4/4     317.029 µs  315.882 µs  322.958 µs  2.232%
+
+Hex.RealFormula.Bench.ofView    expected complexity: binders    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:12:32Z, host=dev-desktop
+  param  per-call   repeats  C
+     64   1.305 µs  ×2^20    C=20.213 [trial 1/4] †
+    128   2.601 µs  ×2^19    C=20.281 [trial 1/4]
+    256   5.289 µs  ×2^18    C=20.616 [trial 1/4]
+    512  12.342 µs  ×2^17    C=23.789 [trial 1/4]
+  1_024  24.797 µs  ×2^16    C=24.021 [trial 1/4]
+  2_048  49.904 µs  ×2^15    C=24.449 [trial 1/4]
+     64   1.278 µs  ×2^21    C=20.213 [trial 2/4] †
+    128   2.513 µs  ×2^20    C=20.281 [trial 2/4]
+    256   5.530 µs  ×2^18    C=20.616 [trial 2/4]
+    512  12.017 µs  ×2^17    C=23.789 [trial 2/4]
+  1_024  24.397 µs  ×2^16    C=24.021 [trial 2/4]
+  2_048  50.320 µs  ×2^15    C=24.449 [trial 2/4]
+     64   1.281 µs  ×2^21    C=20.213 [trial 3/4] †
+    128   2.635 µs  ×2^19    C=20.281 [trial 3/4]
+    256   5.250 µs  ×2^18    C=20.616 [trial 3/4]
+    512  11.991 µs  ×2^17    C=23.789 [trial 3/4]
+  1_024  24.251 µs  ×2^16    C=24.021 [trial 3/4]
+  2_048  49.950 µs  ×2^15    C=24.449 [trial 3/4]
+     64   1.322 µs  ×2^20    C=20.213 [trial 4/4] †
+    128   2.590 µs  ×2^20    C=20.281 [trial 4/4]
+    256   5.265 µs  ×2^18    C=20.616 [trial 4/4]
+    512  12.395 µs  ×2^17    C=23.789 [trial 4/4]
+  1_024  24.924 µs  ×2^16    C=24.021 [trial 4/4]
+  2_048  50.190 µs  ×2^15    C=24.449 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=20.281, cMax=24.449, β=+0.076)
+  per-spawn floor (harness self-measurement): 31.645 ms
+  peak RSS: 71_956 kB..73_136 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median     min        max        spread
+       64  4/4      1.293 µs   1.278 µs   1.322 µs  3.388%
+      128  4/4      2.595 µs   2.513 µs   2.635 µs  4.714%
+      256  4/4      5.277 µs   5.250 µs   5.530 µs  5.296%
+      512  4/4     12.180 µs  11.991 µs  12.395 µs  3.318%
+    1_024  4/4     24.597 µs  24.251 µs  24.924 µs  2.736%
+    2_048  4/4     50.070 µs  49.904 µs  50.320 µs  0.830%
+
+Hex.RealFormula.Bench.lift    expected complexity: conjuncts    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:13:15Z, host=dev-desktop
+  param  per-call    repeats  C
+     64   20.630 µs  ×2^17    C=321.930 [trial 1/4] †
+    128   40.655 µs  ×2^16    C=316.555 [trial 1/4]
+    256   82.080 µs  ×2^14    C=318.319 [trial 1/4]
+    512  166.104 µs  ×2^13    C=324.097 [trial 1/4]
+  1_024  329.032 µs  ×2^12    C=321.142 [trial 1/4]
+  2_048  678.511 µs  ×2^11    C=332.406 [trial 1/4]
+     64   20.972 µs  ×2^16    C=321.930 [trial 2/4] †
+    128   42.367 µs  ×2^15    C=316.555 [trial 2/4]
+    256   82.258 µs  ×2^15    C=318.319 [trial 2/4]
+    512  167.773 µs  ×2^13    C=324.097 [trial 2/4]
+  1_024  339.720 µs  ×2^12    C=321.142 [trial 2/4]
+  2_048  683.965 µs  ×2^11    C=332.406 [trial 2/4]
+     64   20.428 µs  ×2^17    C=321.930 [trial 3/4] †
+    128   40.288 µs  ×2^16    C=316.555 [trial 3/4]
+    256   80.875 µs  ×2^15    C=318.319 [trial 3/4]
+    512  165.337 µs  ×2^13    C=324.097 [trial 3/4]
+  1_024  327.972 µs  ×2^13    C=321.142 [trial 3/4]
+  2_048  681.778 µs  ×2^11    C=332.406 [trial 3/4]
+     64   20.576 µs  ×2^17    C=321.930 [trial 4/4] †
+    128   40.382 µs  ×2^16    C=316.555 [trial 4/4]
+    256   80.898 µs  ×2^15    C=318.319 [trial 4/4]
+    512  165.770 µs  ×2^13    C=324.097 [trial 4/4]
+  1_024  328.666 µs  ×2^13    C=321.142 [trial 4/4]
+  2_048  679.755 µs  ×2^11    C=332.406 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=316.555, cMax=332.406, β=+0.015)
+  per-spawn floor (harness self-measurement): 31.862 ms
+  peak RSS: 71_944 kB..73_216 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       64  4/4      20.603 µs   20.428 µs   20.972 µs  2.638%
+      128  4/4      40.519 µs   40.288 µs   42.367 µs  5.131%
+      256  4/4      81.489 µs   80.875 µs   82.258 µs  1.697%
+      512  4/4     165.937 µs  165.337 µs  167.773 µs  1.468%
+    1_024  4/4     328.849 µs  327.972 µs  339.720 µs  3.572%
+    2_048  4/4     680.766 µs  678.511 µs  683.965 µs  0.801%
+
+Hex.RealFormula.Bench.renameTerms    expected complexity: terms * Nat.log2 (terms + 1)    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:14:04Z, host=dev-desktop
+  param  per-call    repeats  C
+     32    2.967 µs  ×2^19    C=18.445 [trial 1/4] †
+     64    9.995 µs  ×2^18    C=26.111 [trial 1/4]
+    128   21.509 µs  ×2^16    C=24.173 [trial 1/4]
+    256   48.283 µs  ×2^15    C=23.405 [trial 1/4]
+    512  108.629 µs  ×2^14    C=23.525 [trial 1/4]
+  1_024  235.775 µs  ×2^13    C=22.850 [trial 1/4]
+     32    2.935 µs  ×2^19    C=18.445 [trial 2/4] †
+     64    9.999 µs  ×2^18    C=26.111 [trial 2/4]
+    128   21.806 µs  ×2^16    C=24.173 [trial 2/4]
+    256   47.678 µs  ×2^15    C=23.405 [trial 2/4]
+    512  107.955 µs  ×2^14    C=23.525 [trial 2/4]
+  1_024  233.583 µs  ×2^13    C=22.850 [trial 2/4]
+     32    2.919 µs  ×2^19    C=18.445 [trial 3/4] †
+     64   10.053 µs  ×2^18    C=26.111 [trial 3/4]
+    128   21.688 µs  ×2^16    C=24.173 [trial 3/4]
+    256   48.069 µs  ×2^15    C=23.405 [trial 3/4]
+    512  109.843 µs  ×2^14    C=23.525 [trial 3/4]
+  1_024  233.655 µs  ×2^13    C=22.850 [trial 3/4]
+     32    3.025 µs  ×2^19    C=18.445 [trial 4/4] †
+     64   10.134 µs  ×2^18    C=26.111 [trial 4/4]
+    128   21.630 µs  ×2^16    C=24.173 [trial 4/4]
+    256   47.796 µs  ×2^15    C=23.405 [trial 4/4]
+    512  108.175 µs  ×2^14    C=23.525 [trial 4/4]
+  1_024  234.310 µs  ×2^13    C=22.850 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=22.850, cMax=26.111, β=-0.042)
+  per-spawn floor (harness self-measurement): 30.402 ms
+  peak RSS: 71_924 kB..72_960 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       32  4/4       2.951 µs    2.919 µs    3.025 µs  3.575%
+       64  4/4      10.026 µs    9.995 µs   10.134 µs  1.383%
+      128  4/4      21.659 µs   21.509 µs   21.806 µs  1.369%
+      256  4/4      47.932 µs   47.678 µs   48.283 µs  1.263%
+      512  4/4     108.402 µs  107.955 µs  109.843 µs  1.742%
+    1_024  4/4     233.983 µs  233.583 µs  235.775 µs  0.937%
+
+Hex.RealFormula.Bench.validate    expected complexity: conjuncts    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:14:49Z, host=dev-desktop
+  param  per-call   repeats  C
+     64   1.053 µs  ×2^21    C=16.559 [trial 1/4] †
+    128   2.117 µs  ×2^20    C=16.290 [trial 1/4]
+    256   4.202 µs  ×2^19    C=16.007 [trial 1/4]
+    512   8.168 µs  ×2^18    C=15.881 [trial 1/4]
+  1_024  16.685 µs  ×2^17    C=15.923 [trial 1/4]
+  2_048  32.505 µs  ×2^16    C=15.948 [trial 1/4]
+     64   1.063 µs  ×2^21    C=16.559 [trial 2/4] †
+    128   2.028 µs  ×2^20    C=16.290 [trial 2/4]
+    256   4.068 µs  ×2^19    C=16.007 [trial 2/4]
+    512   8.129 µs  ×2^18    C=15.881 [trial 2/4]
+  1_024  16.351 µs  ×2^17    C=15.923 [trial 2/4]
+  2_048  32.681 µs  ×2^16    C=15.948 [trial 2/4]
+     64   1.105 µs  ×2^21    C=16.559 [trial 3/4] †
+    128   2.145 µs  ×2^20    C=16.290 [trial 3/4]
+    256   4.101 µs  ×2^19    C=16.007 [trial 3/4]
+    512   8.132 µs  ×2^18    C=15.881 [trial 3/4]
+  1_024  16.165 µs  ×2^17    C=15.923 [trial 3/4]
+  2_048  32.643 µs  ×2^16    C=15.948 [trial 3/4]
+     64   1.056 µs  ×2^21    C=16.559 [trial 4/4] †
+    128   2.052 µs  ×2^20    C=16.290 [trial 4/4]
+    256   4.094 µs  ×2^19    C=16.007 [trial 4/4]
+    512   8.044 µs  ×2^18    C=15.881 [trial 4/4]
+  1_024  16.258 µs  ×2^17    C=15.923 [trial 4/4]
+  2_048  33.000 µs  ×2^16    C=15.948 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=15.881, cMax=16.290, β=-0.007)
+  per-spawn floor (harness self-measurement): 30.956 ms
+  peak RSS: 72_008 kB..73_344 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median     min        max        spread
+       64  4/4      1.059 µs   1.053 µs   1.105 µs  4.942%
+      128  4/4      2.085 µs   2.028 µs   2.145 µs  5.622%
+      256  4/4      4.097 µs   4.068 µs   4.202 µs  3.253%
+      512  4/4      8.131 µs   8.044 µs   8.168 µs  1.520%
+    1_024  4/4     16.305 µs  16.165 µs  16.685 µs  3.189%
+    2_048  4/4     32.662 µs  32.505 µs  33.000 µs  1.515%
+
+Hex.RealFormula.Bench.drop    expected complexity: conjuncts    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:15:42Z, host=dev-desktop
+  param  per-call    repeats  C
+     64   22.467 µs  ×2^16    C=348.645 [trial 1/4] †
+    128   44.218 µs  ×2^15    C=340.820 [trial 1/4]
+    256   86.353 µs  ×2^14    C=336.629 [trial 1/4]
+    512  172.232 µs  ×2^13    C=334.892 [trial 1/4]
+  1_024  358.641 µs  ×2^12    C=346.579 [trial 1/4]
+  2_048  737.838 µs  ×2^11    C=361.574 [trial 1/4]
+     64   22.463 µs  ×2^16    C=348.645 [trial 2/4] †
+    128   43.549 µs  ×2^15    C=340.820 [trial 2/4]
+    256   86.576 µs  ×2^14    C=336.629 [trial 2/4]
+    512  171.020 µs  ×2^13    C=334.892 [trial 2/4]
+  1_024  358.099 µs  ×2^12    C=346.579 [trial 2/4]
+  2_048  743.169 µs  ×2^11    C=361.574 [trial 2/4]
+     64   22.162 µs  ×2^16    C=348.645 [trial 3/4] †
+    128   43.700 µs  ×2^15    C=340.820 [trial 3/4]
+    256   85.996 µs  ×2^14    C=336.629 [trial 3/4]
+    512  171.900 µs  ×2^13    C=334.892 [trial 3/4]
+  1_024  351.694 µs  ×2^12    C=346.579 [trial 3/4]
+  2_048  735.044 µs  ×2^11    C=361.574 [trial 3/4]
+     64   21.822 µs  ×2^16    C=348.645 [trial 4/4] †
+    128   43.412 µs  ×2^15    C=340.820 [trial 4/4]
+    256   86.001 µs  ×2^14    C=336.629 [trial 4/4]
+    512  171.029 µs  ×2^13    C=334.892 [trial 4/4]
+  1_024  351.084 µs  ×2^12    C=346.579 [trial 4/4]
+  2_048  747.039 µs  ×2^11    C=361.574 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=334.892, cMax=361.574, β=+0.021)
+  per-spawn floor (harness self-measurement): 30.481 ms
+  peak RSS: 72_020 kB..73_496 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       64  4/4      22.313 µs   21.822 µs   22.467 µs  2.889%
+      128  4/4      43.625 µs   43.412 µs   44.218 µs  1.848%
+      256  4/4      86.177 µs   85.996 µs   86.576 µs  0.673%
+      512  4/4     171.464 µs  171.020 µs  172.232 µs  0.707%
+    1_024  4/4     354.897 µs  351.084 µs  358.641 µs  2.130%
+    2_048  4/4     740.504 µs  735.044 µs  747.039 µs  1.620%
+
+Hex.RealFormula.Bench.rename    expected complexity: conjuncts    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:16:18Z, host=dev-desktop
+  param  per-call    repeats  C
+     64   31.072 µs  ×2^16    C=487.510 [trial 1/4] †
+    128   61.826 µs  ×2^15    C=487.424 [trial 1/4]
+    256  124.310 µs  ×2^14    C=485.946 [trial 1/4]
+    512  250.197 µs  ×2^13    C=489.785 [trial 1/4]
+  1_024  506.912 µs  ×2^12    C=497.240 [trial 1/4]
+  2_048    1.027 ms  ×2^11    C=500.654 [trial 1/4]
+     64   31.328 µs  ×2^16    C=487.510 [trial 2/4] †
+    128   62.030 µs  ×2^15    C=487.424 [trial 2/4]
+    256  123.759 µs  ×2^14    C=485.946 [trial 2/4]
+    512  251.124 µs  ×2^13    C=489.785 [trial 2/4]
+  1_024  506.481 µs  ×2^12    C=497.240 [trial 2/4]
+  2_048    1.024 ms  ×2^11    C=500.654 [trial 2/4]
+     64   31.630 µs  ×2^16    C=487.510 [trial 3/4] †
+    128   63.024 µs  ×2^15    C=487.424 [trial 3/4]
+    256  125.447 µs  ×2^14    C=485.946 [trial 3/4]
+    512  250.799 µs  ×2^13    C=489.785 [trial 3/4]
+  1_024  555.689 µs  ×2^12    C=497.240 [trial 3/4]
+  2_048    1.021 ms  ×2^11    C=500.654 [trial 3/4]
+     64   31.005 µs  ×2^16    C=487.510 [trial 4/4] †
+    128   62.750 µs  ×2^15    C=487.424 [trial 4/4]
+    256  124.493 µs  ×2^14    C=485.946 [trial 4/4]
+    512  250.740 µs  ×2^13    C=489.785 [trial 4/4]
+  1_024  511.434 µs  ×2^12    C=497.240 [trial 4/4]
+  2_048    1.028 ms  ×2^11    C=500.654 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=485.946, cMax=500.654, β=+0.011)
+  per-spawn floor (harness self-measurement): 30.305 ms
+  peak RSS: 71_932 kB..73_148 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       64  4/4      31.200 µs   31.005 µs   31.630 µs  2.003%
+      128  4/4      62.390 µs   61.826 µs   63.024 µs  1.921%
+      256  4/4     124.402 µs  123.759 µs  125.447 µs  1.357%
+      512  4/4     250.770 µs  250.197 µs  251.124 µs  0.370%
+    1_024  4/4     509.173 µs  506.481 µs  555.689 µs  9.664%
+    2_048  4/4       1.025 ms    1.021 ms    1.028 ms  0.646%
+
+Hex.RealFormula.Bench.renameArity    expected complexity: arity    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:17:10Z, host=dev-desktop
+  param  per-call   repeats  C
+     64   1.146 µs  ×2^21    C=17.815 [trial 1/4] †
+    128   2.218 µs  ×2^20    C=17.027 [trial 1/4]
+    256   4.208 µs  ×2^19    C=16.096 [trial 1/4]
+    512   7.994 µs  ×2^18    C=15.724 [trial 1/4]
+  1_024  16.302 µs  ×2^17    C=15.398 [trial 1/4]
+  2_048  31.415 µs  ×2^16    C=15.398 [trial 1/4]
+     64   1.121 µs  ×2^21    C=17.815 [trial 2/4] †
+    128   2.169 µs  ×2^20    C=17.027 [trial 2/4]
+    256   4.097 µs  ×2^19    C=16.096 [trial 2/4]
+    512   8.120 µs  ×2^18    C=15.724 [trial 2/4]
+  1_024  16.040 µs  ×2^17    C=15.398 [trial 2/4]
+  2_048  32.752 µs  ×2^16    C=15.398 [trial 2/4]
+     64   1.148 µs  ×2^21    C=17.815 [trial 3/4] †
+    128   2.090 µs  ×2^20    C=17.027 [trial 3/4]
+    256   4.143 µs  ×2^19    C=16.096 [trial 3/4]
+    512   8.106 µs  ×2^18    C=15.724 [trial 3/4]
+  1_024  15.453 µs  ×2^17    C=15.398 [trial 3/4]
+  2_048  31.644 µs  ×2^16    C=15.398 [trial 3/4]
+     64   1.134 µs  ×2^21    C=17.815 [trial 4/4] †
+    128   2.189 µs  ×2^20    C=17.027 [trial 4/4]
+    256   4.052 µs  ×2^19    C=16.096 [trial 4/4]
+    512   7.936 µs  ×2^18    C=15.724 [trial 4/4]
+  1_024  15.495 µs  ×2^17    C=15.398 [trial 4/4]
+  2_048  31.423 µs  ×2^16    C=15.398 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=15.398, cMax=17.027, β=-0.035)
+  per-spawn floor (harness self-measurement): 30.450 ms
+  peak RSS: 71_992 kB..73_192 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median     min        max        spread
+       64  4/4      1.140 µs   1.121 µs   1.148 µs  2.364%
+      128  4/4      2.179 µs   2.090 µs   2.218 µs  5.862%
+      256  4/4      4.120 µs   4.052 µs   4.208 µs  3.796%
+      512  4/4      8.050 µs   7.936 µs   8.120 µs  2.286%
+    1_024  4/4     15.768 µs  15.453 µs  16.302 µs  5.386%
+    2_048  4/4     31.534 µs  31.415 µs  32.752 µs  4.240%
+
+Hex.RealFormula.Bench.evaluate    expected complexity: conjuncts    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:18:04Z, host=dev-desktop
+  param  per-call    repeats  C
+     64  236.889 µs  ×2^13    C=3688.815 [trial 1/4] †
+    128  479.152 µs  ×2^12    C=3731.657 [trial 1/4]
+    256  943.926 µs  ×2^11    C=3605.034 [trial 1/4]
+    512    1.838 ms  ×2^10    C=3564.419 [trial 1/4]
+  1_024    3.688 ms  ×2^9     C=3588.359 [trial 1/4]
+  2_048    7.531 ms  ×2^8     C=3631.102 [trial 1/4]
+     64  234.332 µs  ×2^13    C=3688.815 [trial 2/4] †
+    128  480.312 µs  ×2^12    C=3731.657 [trial 2/4]
+    256  921.176 µs  ×2^11    C=3605.034 [trial 2/4]
+    512    1.824 ms  ×2^10    C=3564.419 [trial 2/4]
+  1_024    3.706 ms  ×2^9     C=3588.359 [trial 2/4]
+  2_048    7.465 ms  ×2^8     C=3631.102 [trial 2/4]
+     64  238.954 µs  ×2^13    C=3688.815 [trial 3/4] †
+    128  469.712 µs  ×2^12    C=3731.657 [trial 3/4]
+    256  924.600 µs  ×2^11    C=3605.034 [trial 3/4]
+    512    1.826 ms  ×2^10    C=3564.419 [trial 3/4]
+  1_024    3.635 ms  ×2^9     C=3588.359 [trial 3/4]
+  2_048    7.335 ms  ×2^8     C=3631.102 [trial 3/4]
+     64  235.279 µs  ×2^13    C=3688.815 [trial 4/4] †
+    128  476.151 µs  ×2^12    C=3731.657 [trial 4/4]
+    256  917.723 µs  ×2^11    C=3605.034 [trial 4/4]
+    512    1.816 ms  ×2^10    C=3564.419 [trial 4/4]
+  1_024    3.661 ms  ×2^9     C=3588.359 [trial 4/4]
+  2_048    7.408 ms  ×2^8     C=3631.102 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=3564.419, cMax=3731.657, β=-0.009)
+  per-spawn floor (harness self-measurement): 30.590 ms
+  peak RSS: 71_960 kB..73_412 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       64  4/4     236.084 µs  234.332 µs  238.954 µs  1.958%
+      128  4/4     477.652 µs  469.712 µs  480.312 µs  2.219%
+      256  4/4     922.888 µs  917.723 µs  943.926 µs  2.839%
+      512  4/4       1.825 ms    1.816 ms    1.838 ms  1.242%
+    1_024  4/4       3.674 ms    3.635 ms    3.706 ms  1.921%
+    2_048  4/4       7.436 ms    7.335 ms    7.531 ms  2.637%
+
+Hex.RealFormula.Bench.decodeTerms    expected complexity: terms * Nat.log2 (terms + 1)    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:18:51Z, host=dev-desktop
+  param  per-call    repeats  C
+    256   23.189 µs  ×2^16    C=11.234 [trial 1/4] †
+    512   47.008 µs  ×2^15    C=10.202 [trial 1/4]
+  1_024   93.564 µs  ×2^14    C= 9.162 [trial 1/4]
+  2_048  188.648 µs  ×2^13    C= 8.351 [trial 1/4]
+  4_096  388.706 µs  ×2^12    C= 7.946 [trial 1/4]
+  8_192  796.631 µs  ×2^11    C= 7.499 [trial 1/4]
+    256   22.760 µs  ×2^16    C=11.234 [trial 2/4] †
+    512   47.017 µs  ×2^15    C=10.202 [trial 2/4]
+  1_024   93.717 µs  ×2^14    C= 9.162 [trial 2/4]
+  2_048  187.100 µs  ×2^13    C= 8.351 [trial 2/4]
+  4_096  393.017 µs  ×2^12    C= 7.946 [trial 2/4]
+  8_192  799.728 µs  ×2^11    C= 7.499 [trial 2/4]
+    256   23.843 µs  ×2^16    C=11.234 [trial 3/4] †
+    512   47.470 µs  ×2^15    C=10.202 [trial 3/4]
+  1_024   93.911 µs  ×2^14    C= 9.162 [trial 3/4]
+  2_048  187.621 µs  ×2^13    C= 8.351 [trial 3/4]
+  4_096  389.623 µs  ×2^12    C= 7.946 [trial 3/4]
+  8_192  799.114 µs  ×2^11    C= 7.499 [trial 3/4]
+    256   22.825 µs  ×2^16    C=11.234 [trial 4/4] †
+    512   46.808 µs  ×2^15    C=10.202 [trial 4/4]
+  1_024   94.052 µs  ×2^14    C= 9.162 [trial 4/4]
+  2_048  188.836 µs  ×2^13    C= 8.351 [trial 4/4]
+  4_096  391.480 µs  ×2^12    C= 7.946 [trial 4/4]
+  8_192  798.198 µs  ×2^11    C= 7.499 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=7.499, cMax=10.202, β=-0.109)
+  per-spawn floor (harness self-measurement): 31.854 ms
+  peak RSS: 72_160 kB..75_236 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+      256  4/4      23.007 µs   22.760 µs   23.843 µs  4.708%
+      512  4/4      47.012 µs   46.808 µs   47.470 µs  1.407%
+    1_024  4/4      93.814 µs   93.564 µs   94.052 µs  0.520%
+    2_048  4/4     188.134 µs  187.100 µs  188.836 µs  0.923%
+    4_096  4/4     390.551 µs  388.706 µs  393.017 µs  1.104%
+    8_192  4/4     798.656 µs  796.631 µs  799.728 µs  0.388%
+
+Hex.RealFormula.Bench.decode    expected complexity: conjuncts    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:19:30Z, host=dev-desktop
+  param  per-call    repeats  C
+     64   30.451 µs  ×2^16    C=475.418 [trial 1/4] †
+    128   62.468 µs  ×2^15    C=476.275 [trial 1/4]
+    256  123.902 µs  ×2^14    C=484.349 [trial 1/4]
+    512  242.986 µs  ×2^13    C=474.871 [trial 1/4]
+  1_024  502.976 µs  ×2^12    C=491.692 [trial 1/4]
+  2_048    1.014 ms  ×2^11    C=494.565 [trial 1/4]
+     64   30.402 µs  ×2^16    C=475.418 [trial 2/4] †
+    128   60.807 µs  ×2^15    C=476.275 [trial 2/4]
+    256  124.084 µs  ×2^14    C=484.349 [trial 2/4]
+    512  243.282 µs  ×2^13    C=474.871 [trial 2/4]
+  1_024  498.372 µs  ×2^12    C=491.692 [trial 2/4]
+  2_048    1.012 ms  ×2^11    C=494.565 [trial 2/4]
+     64   30.585 µs  ×2^16    C=475.418 [trial 3/4] †
+    128   60.841 µs  ×2^15    C=476.275 [trial 3/4]
+    256  124.838 µs  ×2^14    C=484.349 [trial 3/4]
+    512  244.373 µs  ×2^13    C=474.871 [trial 3/4]
+  1_024  507.887 µs  ×2^12    C=491.692 [trial 3/4]
+  2_048    1.011 ms  ×2^11    C=494.565 [trial 3/4]
+     64   30.276 µs  ×2^16    C=475.418 [trial 4/4] †
+    128   61.084 µs  ×2^15    C=476.275 [trial 4/4]
+    256  123.548 µs  ×2^14    C=484.349 [trial 4/4]
+    512  242.419 µs  ×2^13    C=474.871 [trial 4/4]
+  1_024  504.008 µs  ×2^12    C=491.692 [trial 4/4]
+  2_048    1.022 ms  ×2^11    C=494.565 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=474.871, cMax=494.565, β=+0.013)
+  per-spawn floor (harness self-measurement): 31.236 ms
+  peak RSS: 71_936 kB..73_360 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       64  4/4      30.426 µs   30.276 µs   30.585 µs  1.015%
+      128  4/4      60.963 µs   60.807 µs   62.468 µs  2.723%
+      256  4/4     123.993 µs  123.548 µs  124.838 µs  1.041%
+      512  4/4     243.134 µs  242.419 µs  244.373 µs  0.804%
+    1_024  4/4     503.492 µs  498.372 µs  507.887 µs  1.890%
+    2_048  4/4       1.013 ms    1.011 ms    1.022 ms  1.064%
+
+Hex.RealFormula.Bench.evalExponent    expected complexity: Nat.log2 (exponent + 1)    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:20:20Z, host=dev-desktop
+                param  per-call   repeats  C
+                  256   2.791 µs  ×2^19    C=449.989 [trial 1/4] †
+               65_536   4.602 µs  ×2^19    C=344.790 [trial 1/4]
+           16_777_216   6.672 µs  ×2^18    C=267.648 [trial 1/4]
+        4_294_967_296   9.960 µs  ×2^18    C=284.964 [trial 1/4]
+    1_099_511_627_776  10.142 µs  ×2^18    C=274.969 [trial 1/4]
+  281_474_976_710_656  11.813 µs  ×2^17    C=288.327 [trial 1/4]
+                  256   2.795 µs  ×2^19    C=449.989 [trial 2/4] †
+               65_536   6.139 µs  ×2^18    C=344.790 [trial 2/4]
+           16_777_216   6.424 µs  ×2^18    C=267.648 [trial 2/4]
+        4_294_967_296   9.918 µs  ×2^18    C=284.964 [trial 2/4]
+    1_099_511_627_776  11.854 µs  ×2^17    C=274.969 [trial 2/4]
+  281_474_976_710_656  13.871 µs  ×2^17    C=288.327 [trial 2/4]
+                  256   4.404 µs  ×2^19    C=449.989 [trial 3/4] †
+               65_536   4.893 µs  ×2^19    C=344.790 [trial 3/4]
+           16_777_216   6.411 µs  ×2^18    C=267.648 [trial 3/4]
+        4_294_967_296   8.298 µs  ×2^18    C=284.964 [trial 3/4]
+    1_099_511_627_776  10.018 µs  ×2^18    C=274.969 [trial 3/4]
+  281_474_976_710_656  13.904 µs  ×2^17    C=288.327 [trial 3/4]
+                  256   5.191 µs  ×2^19    C=449.989 [trial 4/4] †
+               65_536   6.388 µs  ×2^18    C=344.790 [trial 4/4]
+           16_777_216   6.423 µs  ×2^18    C=267.648 [trial 4/4]
+        4_294_967_296   8.318 µs  ×2^18    C=284.964 [trial 4/4]
+    1_099_511_627_776  11.975 µs  ×2^17    C=274.969 [trial 4/4]
+  281_474_976_710_656  13.807 µs  ×2^17    C=288.327 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=267.648, cMax=344.790, β=-0.006)
+  per-spawn floor (harness self-measurement): 33.829 ms
+  peak RSS: 71_916 kB..72_952 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+                  param  trials  median     min        max        spread 
+                    256  4/4      3.599 µs   2.791 µs   5.191 µs  66.678%
+                 65_536  4/4      5.516 µs   4.602 µs   6.388 µs  32.363%
+             16_777_216  4/4      6.423 µs   6.411 µs   6.672 µs  4.062% 
+          4_294_967_296  4/4      9.118 µs   8.298 µs   9.960 µs  18.220%
+      1_099_511_627_776  4/4     10.998 µs  10.018 µs  11.975 µs  17.790%
+    281_474_976_710_656  4/4     13.839 µs  11.813 µs  13.904 µs  15.109%
+
+Hex.RealFormula.Bench.implication    expected complexity: conjuncts    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:21:10Z, host=dev-desktop
+  param  per-call    repeats  C
+     64   13.974 µs  ×2^17    C=220.257 [trial 1/4] †
+    128   28.414 µs  ×2^16    C=221.675 [trial 1/4]
+    256   57.329 µs  ×2^15    C=223.445 [trial 1/4]
+    512  115.066 µs  ×2^14    C=224.369 [trial 1/4]
+  1_024  229.189 µs  ×2^13    C=222.387 [trial 1/4]
+  2_048  462.165 µs  ×2^12    C=224.404 [trial 1/4]
+     64   14.175 µs  ×2^17    C=220.257 [trial 2/4] †
+    128   28.334 µs  ×2^16    C=221.675 [trial 2/4]
+    256   57.074 µs  ×2^15    C=223.445 [trial 2/4]
+    512  114.687 µs  ×2^14    C=224.369 [trial 2/4]
+  1_024  227.863 µs  ×2^13    C=222.387 [trial 2/4]
+  2_048  462.138 µs  ×2^12    C=224.404 [trial 2/4]
+     64   14.066 µs  ×2^17    C=220.257 [trial 3/4] †
+    128   28.964 µs  ×2^16    C=221.675 [trial 3/4]
+    256   56.459 µs  ×2^15    C=223.445 [trial 3/4]
+    512  113.515 µs  ×2^14    C=224.369 [trial 3/4]
+  1_024  226.074 µs  ×2^13    C=222.387 [trial 3/4]
+  2_048  457.017 µs  ×2^12    C=224.404 [trial 3/4]
+     64   14.126 µs  ×2^17    C=220.257 [trial 4/4] †
+    128   28.207 µs  ×2^16    C=221.675 [trial 4/4]
+    256   57.409 µs  ×2^15    C=223.445 [trial 4/4]
+    512  115.463 µs  ×2^14    C=224.369 [trial 4/4]
+  1_024  227.585 µs  ×2^13    C=222.387 [trial 4/4]
+  2_048  454.879 µs  ×2^12    C=224.404 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=221.675, cMax=224.404, β=+0.003)
+  per-spawn floor (harness self-measurement): 30.674 ms
+  peak RSS: 71_892 kB..73_272 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       64  4/4      14.096 µs   13.974 µs   14.175 µs  1.419%
+      128  4/4      28.374 µs   28.207 µs   28.964 µs  2.668%
+      256  4/4      57.202 µs   56.459 µs   57.409 µs  1.661%
+      512  4/4     114.877 µs  113.515 µs  115.463 µs  1.696%
+    1_024  4/4     227.724 µs  226.074 µs  229.189 µs  1.368%
+    2_048  4/4     459.578 µs  454.879 µs  462.165 µs  1.585%
+
+Hex.RealFormula.Bench.encode    expected complexity: conjuncts    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:21:56Z, host=dev-desktop
+  param  per-call    repeats  C
+     64   10.263 µs  ×2^17    C=160.288 [trial 1/4] †
+    128   20.440 µs  ×2^16    C=160.337 [trial 1/4]
+    256   40.694 µs  ×2^15    C=162.225 [trial 1/4]
+    512   83.695 µs  ×2^14    C=164.803 [trial 1/4]
+  1_024  173.754 µs  ×2^13    C=169.427 [trial 1/4]
+  2_048  350.496 µs  ×2^12    C=171.309 [trial 1/4]
+     64   10.252 µs  ×2^17    C=160.288 [trial 2/4] †
+    128   20.605 µs  ×2^16    C=160.337 [trial 2/4]
+    256   41.995 µs  ×2^15    C=162.225 [trial 2/4]
+    512   85.062 µs  ×2^14    C=164.803 [trial 2/4]
+  1_024  177.887 µs  ×2^13    C=169.427 [trial 2/4]
+  2_048  360.065 µs  ×2^12    C=171.309 [trial 2/4]
+     64   10.270 µs  ×2^17    C=160.288 [trial 3/4] †
+    128   20.931 µs  ×2^16    C=160.337 [trial 3/4]
+    256   43.155 µs  ×2^15    C=162.225 [trial 3/4]
+    512   87.892 µs  ×2^14    C=164.803 [trial 3/4]
+  1_024  173.231 µs  ×2^13    C=169.427 [trial 3/4]
+  2_048  351.184 µs  ×2^12    C=171.309 [trial 3/4]
+     64    9.964 µs  ×2^18    C=160.288 [trial 4/4] †
+    128   20.289 µs  ×2^16    C=160.337 [trial 4/4]
+    256   41.064 µs  ×2^15    C=162.225 [trial 4/4]
+    512   83.199 µs  ×2^14    C=164.803 [trial 4/4]
+  1_024  172.944 µs  ×2^13    C=169.427 [trial 4/4]
+  2_048  349.652 µs  ×2^12    C=171.309 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=160.337, cMax=171.309, β=+0.025)
+  per-spawn floor (harness self-measurement): 31.188 ms
+  peak RSS: 71_996 kB..73_308 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       64  4/4      10.258 µs    9.964 µs   10.270 µs  2.983%
+      128  4/4      20.523 µs   20.289 µs   20.931 µs  3.129%
+      256  4/4      41.529 µs   40.694 µs   43.155 µs  5.925%
+      512  4/4      84.378 µs   83.199 µs   87.892 µs  5.562%
+    1_024  4/4     173.493 µs  172.944 µs  177.887 µs  2.849%
+    2_048  4/4     350.840 µs  349.652 µs  360.065 µs  2.968%
+
+Hex.RealFormula.Bench.equality    expected complexity: nodes    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:22:32Z, host=dev-desktop
+  param  per-call    repeats  C
+     64  159.000 ns  ×2^24    C=2.495 [trial 1/4] †
+    128  308.000 ns  ×2^23    C=2.406 [trial 1/4]
+    256  585.000 ns  ×2^22    C=2.288 [trial 1/4]
+    512    1.142 µs  ×2^21    C=2.233 [trial 1/4]
+  1_024    2.312 µs  ×2^20    C=2.258 [trial 1/4]
+  2_048    4.720 µs  ×2^19    C=2.284 [trial 1/4]
+     64  160.000 ns  ×2^24    C=2.495 [trial 2/4] †
+    128  307.000 ns  ×2^23    C=2.406 [trial 2/4]
+    256  585.000 ns  ×2^22    C=2.288 [trial 2/4]
+    512    1.142 µs  ×2^21    C=2.233 [trial 2/4]
+  1_024    2.307 µs  ×2^20    C=2.258 [trial 2/4]
+  2_048    4.704 µs  ×2^19    C=2.284 [trial 2/4]
+     64  160.000 ns  ×2^24    C=2.495 [trial 3/4] †
+    128  308.000 ns  ×2^23    C=2.406 [trial 3/4]
+    256  586.000 ns  ×2^22    C=2.288 [trial 3/4]
+    512    1.144 µs  ×2^21    C=2.233 [trial 3/4]
+  1_024    2.312 µs  ×2^20    C=2.258 [trial 3/4]
+  2_048    4.649 µs  ×2^19    C=2.284 [trial 3/4]
+     64  159.000 ns  ×2^24    C=2.495 [trial 4/4] †
+    128  307.000 ns  ×2^23    C=2.406 [trial 4/4]
+    256  584.000 ns  ×2^22    C=2.288 [trial 4/4]
+    512    1.143 µs  ×2^21    C=2.233 [trial 4/4]
+  1_024    2.312 µs  ×2^20    C=2.258 [trial 4/4]
+  2_048    4.642 µs  ×2^19    C=2.284 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=2.233, cMax=2.406, β=-0.017)
+  per-spawn floor (harness self-measurement): 30.675 ms
+  peak RSS: 71_984 kB..73_184 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       64  4/4     159.000 ns  159.000 ns  160.000 ns  1.208%
+      128  4/4     308.000 ns  307.000 ns  308.000 ns  0.318%
+      256  4/4     585.000 ns  584.000 ns  586.000 ns  0.317%
+      512  4/4       1.143 µs    1.142 µs    1.144 µs  0.190%
+    1_024  4/4       2.312 µs    2.307 µs    2.312 µs  0.254%
+    2_048  4/4       4.677 µs    4.642 µs    4.720 µs  1.672%
+
+Hex.RealFormula.Bench.prefixDecode    expected complexity: binders    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:23:34Z, host=dev-desktop
+  param  per-call   repeats  C
+     64   1.774 µs  ×2^20    C=27.528 [trial 1/4] †
+    128   3.400 µs  ×2^19    C=26.743 [trial 1/4]
+    256   6.819 µs  ×2^18    C=26.507 [trial 1/4]
+    512  13.229 µs  ×2^17    C=25.971 [trial 1/4]
+  1_024  26.613 µs  ×2^16    C=26.002 [trial 1/4]
+  2_048  53.005 µs  ×2^15    C=26.242 [trial 1/4]
+     64   1.726 µs  ×2^20    C=27.528 [trial 2/4] †
+    128   3.401 µs  ×2^19    C=26.743 [trial 2/4]
+    256   6.645 µs  ×2^18    C=26.507 [trial 2/4]
+    512  13.307 µs  ×2^17    C=25.971 [trial 2/4]
+  1_024  26.735 µs  ×2^16    C=26.002 [trial 2/4]
+  2_048  53.498 µs  ×2^15    C=26.242 [trial 2/4]
+     64   1.749 µs  ×2^20    C=27.528 [trial 3/4] †
+    128   3.444 µs  ×2^19    C=26.743 [trial 3/4]
+    256   6.752 µs  ×2^18    C=26.507 [trial 3/4]
+    512  13.299 µs  ×2^17    C=25.971 [trial 3/4]
+  1_024  26.618 µs  ×2^16    C=26.002 [trial 3/4]
+  2_048  54.049 µs  ×2^15    C=26.242 [trial 3/4]
+     64   1.816 µs  ×2^20    C=27.528 [trial 4/4] †
+    128   3.474 µs  ×2^19    C=26.743 [trial 4/4]
+    256   6.823 µs  ×2^18    C=26.507 [trial 4/4]
+    512  13.295 µs  ×2^17    C=25.971 [trial 4/4]
+  1_024  26.634 µs  ×2^16    C=26.002 [trial 4/4]
+  2_048  53.990 µs  ×2^15    C=26.242 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=25.971, cMax=26.743, β=-0.008)
+  per-spawn floor (harness self-measurement): 36.887 ms
+  peak RSS: 71_944 kB..73_132 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median     min        max        spread
+       64  4/4      1.761 µs   1.726 µs   1.816 µs  5.138%
+      128  4/4      3.423 µs   3.400 µs   3.474 µs  2.153%
+      256  4/4      6.785 µs   6.645 µs   6.823 µs  2.628%
+      512  4/4     13.297 µs  13.229 µs  13.307 µs  0.583%
+    1_024  4/4     26.626 µs  26.613 µs  26.735 µs  0.456%
+    2_048  4/4     53.744 µs  53.005 µs  54.049 µs  1.942%
+
+Hex.RealFormula.Bench.evalArity    expected complexity: arity    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:24:18Z, host=dev-desktop
+  param  per-call    repeats  C
+     64   86.168 µs  ×2^14    C=1362.224 [trial 1/4] †
+    128   85.401 µs  ×2^14    C=1373.478 [trial 1/4]
+    256  169.979 µs  ×2^13    C= 663.846 [trial 1/4]
+    512  989.341 µs  ×2^11    C=1010.438 [trial 1/4]
+  1_024  673.994 µs  ×2^11    C= 661.996 [trial 1/4]
+  2_048    1.350 ms  ×2^10    C= 659.341 [trial 1/4]
+     64   88.494 µs  ×2^14    C=1362.224 [trial 2/4] †
+    128  183.819 µs  ×2^13    C=1373.478 [trial 2/4]
+    256  170.078 µs  ×2^13    C= 663.846 [trial 2/4]
+    512  696.226 µs  ×2^11    C=1010.438 [trial 2/4]
+  1_024  680.015 µs  ×2^11    C= 661.996 [trial 2/4]
+  2_048    1.351 ms  ×2^10    C= 659.341 [trial 2/4]
+     64   42.838 µs  ×2^15    C=1362.224 [trial 3/4] †
+    128  232.410 µs  ×2^13    C=1373.478 [trial 3/4]
+    256  168.761 µs  ×2^13    C= 663.846 [trial 3/4]
+    512  338.000 µs  ×2^12    C=1010.438 [trial 3/4]
+  1_024    1.537 ms  ×2^10    C= 661.996 [trial 3/4]
+  2_048    1.357 ms  ×2^10    C= 659.341 [trial 3/4]
+     64   88.195 µs  ×2^14    C=1362.224 [trial 4/4] †
+    128  167.790 µs  ×2^13    C=1373.478 [trial 4/4]
+    256  169.909 µs  ×2^13    C= 663.846 [trial 4/4]
+    512  338.461 µs  ×2^12    C=1010.438 [trial 4/4]
+  1_024  675.752 µs  ×2^11    C= 661.996 [trial 4/4]
+  2_048    1.349 ms  ×2^10    C= 659.341 [trial 4/4]
+  verdict: inconclusive (cMin=659.341, cMax=1373.478, β=-0.212, looks faster than declared by ~n^0.212)
+  per-spawn floor (harness self-measurement): 32.960 ms
+  peak RSS: 71_924 kB..73_124 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread  
+       64  4/4      87.182 µs   42.838 µs   88.494 µs  52.368% 
+      128  4/4     175.805 µs   85.401 µs  232.410 µs  83.620% 
+      256  4/4     169.944 µs  168.761 µs  170.078 µs  0.775%  
+      512  4/4     517.344 µs  338.000 µs  989.341 µs  125.901%
+    1_024  4/4     677.884 µs  673.994 µs    1.537 ms  127.362%
+    2_048  4/4       1.350 ms    1.349 ms    1.357 ms  0.592%  
+
+Hex.RealFormula.Bench.nodes    expected complexity: conjuncts    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:24:55Z, host=dev-desktop
+  param  per-call    repeats  C
+     64  783.000 ns  ×2^21    C=11.543 [trial 1/4] †
+    128    1.629 µs  ×2^20    C=12.367 [trial 1/4]
+    256    2.665 µs  ×2^20    C= 9.922 [trial 1/4]
+    512    5.860 µs  ×2^18    C=10.763 [trial 1/4]
+  1_024   11.366 µs  ×2^17    C=10.858 [trial 1/4]
+  2_048   22.306 µs  ×2^16    C=10.776 [trial 1/4]
+     64  722.000 ns  ×2^21    C=11.543 [trial 2/4] †
+    128    1.578 µs  ×2^20    C=12.367 [trial 2/4]
+    256    2.534 µs  ×2^20    C= 9.922 [trial 2/4]
+    512    5.491 µs  ×2^19    C=10.763 [trial 2/4]
+  1_024   10.825 µs  ×2^17    C=10.858 [trial 2/4]
+  2_048   21.779 µs  ×2^16    C=10.776 [trial 2/4]
+     64  730.000 ns  ×2^21    C=11.543 [trial 3/4] †
+    128    1.582 µs  ×2^20    C=12.367 [trial 3/4]
+    256    2.510 µs  ×2^20    C= 9.922 [trial 3/4]
+    512    5.524 µs  ×2^19    C=10.763 [trial 3/4]
+  1_024   13.461 µs  ×2^17    C=10.858 [trial 3/4]
+  2_048   21.832 µs  ×2^16    C=10.776 [trial 3/4]
+     64  747.000 ns  ×2^21    C=11.543 [trial 4/4] †
+    128    1.583 µs  ×2^20    C=12.367 [trial 4/4]
+    256    2.545 µs  ×2^20    C= 9.922 [trial 4/4]
+    512    5.496 µs  ×2^19    C=10.763 [trial 4/4]
+  1_024   10.869 µs  ×2^17    C=10.858 [trial 4/4]
+  2_048   22.821 µs  ×2^16    C=10.776 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=9.922, cMax=12.367, β=-0.027)
+  per-spawn floor (harness self-measurement): 32.243 ms
+  peak RSS: 72_000 kB..73_532 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread 
+       64  4/4     738.000 ns  722.000 ns  783.000 ns  8.175% 
+      128  4/4       1.582 µs    1.578 µs    1.629 µs  3.205% 
+      256  4/4       2.540 µs    2.510 µs    2.665 µs  6.076% 
+      512  4/4       5.510 µs    5.491 µs    5.860 µs  6.698% 
+    1_024  4/4      11.118 µs   10.825 µs   13.461 µs  23.707%
+    2_048  4/4      22.069 µs   21.779 µs   22.821 µs  4.721% 
+
+Hex.RealFormula.Bench.polys    expected complexity: conjuncts    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:25:42Z, host=dev-desktop
+  param  per-call    repeats  C
+     64    5.904 µs  ×2^18    C=91.891 [trial 1/4] †
+    128   11.633 µs  ×2^17    C=90.848 [trial 1/4]
+    256   23.750 µs  ×2^16    C=92.068 [trial 1/4]
+    512   47.243 µs  ×2^15    C=93.140 [trial 1/4]
+  1_024   94.488 µs  ×2^14    C=92.010 [trial 1/4]
+  2_048  202.782 µs  ×2^13    C=98.671 [trial 1/4]
+     64    6.108 µs  ×2^18    C=91.891 [trial 2/4] †
+    128   11.942 µs  ×2^17    C=90.848 [trial 2/4]
+    256   23.714 µs  ×2^16    C=92.068 [trial 2/4]
+    512   47.871 µs  ×2^15    C=93.140 [trial 2/4]
+  1_024   93.948 µs  ×2^14    C=92.010 [trial 2/4]
+  2_048  201.374 µs  ×2^13    C=98.671 [trial 2/4]
+     64    5.857 µs  ×2^18    C=91.891 [trial 3/4] †
+    128   11.623 µs  ×2^17    C=90.848 [trial 3/4]
+    256   23.424 µs  ×2^16    C=92.068 [trial 3/4]
+    512   47.819 µs  ×2^15    C=93.140 [trial 3/4]
+  1_024   93.041 µs  ×2^14    C=92.010 [trial 3/4]
+  2_048  201.373 µs  ×2^13    C=98.671 [trial 3/4]
+     64    5.839 µs  ×2^18    C=91.891 [trial 4/4] †
+    128   11.529 µs  ×2^17    C=90.848 [trial 4/4]
+    256   23.103 µs  ×2^16    C=92.068 [trial 4/4]
+    512   47.555 µs  ×2^15    C=93.140 [trial 4/4]
+  1_024   96.127 µs  ×2^14    C=92.010 [trial 4/4]
+  2_048  203.481 µs  ×2^13    C=98.671 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=90.848, cMax=98.671, β=+0.024)
+  per-spawn floor (harness self-measurement): 30.339 ms
+  peak RSS: 72_012 kB..73_412 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       64  4/4       5.881 µs    5.839 µs    6.108 µs  4.563%
+      128  4/4      11.628 µs   11.529 µs   11.942 µs  3.546%
+      256  4/4      23.569 µs   23.103 µs   23.750 µs  2.745%
+      512  4/4      47.687 µs   47.243 µs   47.871 µs  1.316%
+    1_024  4/4      94.218 µs   93.041 µs   96.127 µs  3.276%
+    2_048  4/4     202.078 µs  201.373 µs  203.481 µs  1.043%
+
+Hex.RealFormula.Bench.evalTerms    expected complexity: terms    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:26:21Z, host=dev-desktop
+  param  per-call    repeats  C
+     32  116.826 µs  ×2^14    C=5124.895 [trial 1/4] †
+     64  232.159 µs  ×2^13    C=5211.884 [trial 1/4]
+    128  465.005 µs  ×2^12    C=6611.179 [trial 1/4]
+    256  926.526 µs  ×2^11    C=5102.602 [trial 1/4]
+    512    3.552 ms  ×2^9     C=6829.516 [trial 1/4]
+  1_024    6.934 ms  ×2^8     C=5183.369 [trial 1/4]
+     32  211.140 µs  ×2^13    C=5124.895 [trial 2/4] †
+     64  441.393 µs  ×2^12    C=5211.884 [trial 2/4]
+    128  845.557 µs  ×2^11    C=6611.179 [trial 2/4]
+    256  929.165 µs  ×2^11    C=5102.602 [trial 2/4]
+    512    3.459 ms  ×2^9     C=6829.516 [trial 2/4]
+  1_024    3.714 ms  ×2^9     C=5183.369 [trial 2/4]
+     32  218.147 µs  ×2^13    C=5124.895 [trial 3/4] †
+     64  430.414 µs  ×2^12    C=5211.884 [trial 3/4]
+    128  846.904 µs  ×2^11    C=6611.179 [trial 3/4]
+    256    1.703 ms  ×2^10    C=5102.602 [trial 3/4]
+    512    3.534 ms  ×2^9     C=6829.516 [trial 3/4]
+  1_024    6.902 ms  ×2^8     C=5183.369 [trial 3/4]
+     32  116.852 µs  ×2^14    C=5124.895 [trial 4/4] †
+     64  236.706 µs  ×2^13    C=5211.884 [trial 4/4]
+    128  872.096 µs  ×2^11    C=6611.179 [trial 4/4]
+    256    1.683 ms  ×2^10    C=5102.602 [trial 4/4]
+    512    1.858 ms  ×2^10    C=6829.516 [trial 4/4]
+  1_024    3.705 ms  ×2^9     C=5183.369 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=5102.602, cMax=6829.516, β=+0.003)
+  per-spawn floor (harness self-measurement): 31.120 ms
+  peak RSS: 71_748 kB..73_180 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread 
+       32  4/4     163.996 µs  116.826 µs  218.147 µs  61.783%
+       64  4/4     333.560 µs  232.159 µs  441.393 µs  62.727%
+      128  4/4     846.230 µs  465.005 µs  872.096 µs  48.106%
+      256  4/4       1.306 ms  926.526 µs    1.703 ms  59.424%
+      512  4/4       3.497 ms    1.858 ms    3.552 ms  48.443%
+    1_024  4/4       5.308 ms    3.705 ms    6.934 ms  60.841%
+
+Hex.RealFormula.Bench.prefixEquality    expected complexity: binders    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:27:06Z, host=dev-desktop
+  param  per-call    repeats  C
+     64  153.000 ns  ×2^24    C=2.404 [trial 1/4] †
+    128  298.000 ns  ×2^23    C=2.339 [trial 1/4]
+    256  578.000 ns  ×2^22    C=2.261 [trial 1/4]
+    512    1.183 µs  ×2^21    C=2.316 [trial 1/4]
+  1_024    2.332 µs  ×2^20    C=2.277 [trial 1/4]
+  2_048    5.438 µs  ×2^18    C=2.655 [trial 1/4]
+     64  154.000 ns  ×2^24    C=2.404 [trial 2/4] †
+    128  299.000 ns  ×2^23    C=2.339 [trial 2/4]
+    256  578.000 ns  ×2^22    C=2.261 [trial 2/4]
+    512    1.191 µs  ×2^21    C=2.316 [trial 2/4]
+  1_024    2.331 µs  ×2^20    C=2.277 [trial 2/4]
+  2_048    5.437 µs  ×2^18    C=2.655 [trial 2/4]
+     64  153.000 ns  ×2^24    C=2.404 [trial 3/4] †
+    128  300.000 ns  ×2^23    C=2.339 [trial 3/4]
+    256  578.000 ns  ×2^22    C=2.261 [trial 3/4]
+    512    1.186 µs  ×2^21    C=2.316 [trial 3/4]
+  1_024    2.339 µs  ×2^20    C=2.277 [trial 3/4]
+  2_048    5.442 µs  ×2^18    C=2.655 [trial 3/4]
+     64  153.000 ns  ×2^24    C=2.404 [trial 4/4] †
+    128  299.000 ns  ×2^23    C=2.339 [trial 4/4]
+    256  579.000 ns  ×2^22    C=2.261 [trial 4/4]
+    512    1.184 µs  ×2^21    C=2.316 [trial 4/4]
+  1_024    2.331 µs  ×2^20    C=2.277 [trial 4/4]
+  2_048    5.437 µs  ×2^18    C=2.655 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=2.261, cMax=2.655, β=+0.038)
+  per-spawn floor (harness self-measurement): 30.946 ms
+  peak RSS: 71_924 kB..73_280 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       64  4/4     153.000 ns  153.000 ns  154.000 ns  0.289%
+      128  4/4     299.000 ns  298.000 ns  300.000 ns  0.917%
+      256  4/4     578.000 ns  578.000 ns  579.000 ns  0.115%
+      512  4/4       1.185 µs    1.183 µs    1.191 µs  0.617%
+    1_024  4/4       2.331 µs    2.331 µs    2.339 µs  0.344%
+    2_048  4/4       5.438 µs    5.437 µs    5.442 µs  0.081%
+
+Hex.RealFormula.Bench.biconditional    expected complexity: conjuncts    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:28:03Z, host=dev-desktop
+  param  per-call    repeats  C
+     64   15.614 µs  ×2^17    C=246.707 [trial 1/4] †
+    128   30.669 µs  ×2^16    C=242.153 [trial 1/4]
+    256   63.477 µs  ×2^15    C=247.858 [trial 1/4]
+    512  126.625 µs  ×2^14    C=249.487 [trial 1/4]
+  1_024  247.656 µs  ×2^13    C=243.576 [trial 1/4]
+  2_048  503.954 µs  ×2^12    C=246.815 [trial 1/4]
+     64   15.771 µs  ×2^17    C=246.707 [trial 2/4] †
+    128   32.001 µs  ×2^16    C=242.153 [trial 2/4]
+    256   63.425 µs  ×2^15    C=247.858 [trial 2/4]
+    512  128.147 µs  ×2^14    C=249.487 [trial 2/4]
+  1_024  252.091 µs  ×2^13    C=243.576 [trial 2/4]
+  2_048  503.041 µs  ×2^12    C=246.815 [trial 2/4]
+     64   15.807 µs  ×2^17    C=246.707 [trial 3/4] †
+    128   30.765 µs  ×2^16    C=242.153 [trial 3/4]
+    256   63.681 µs  ×2^15    C=247.858 [trial 3/4]
+    512  127.326 µs  ×2^14    C=249.487 [trial 3/4]
+  1_024  248.366 µs  ×2^13    C=243.576 [trial 3/4]
+  2_048  510.988 µs  ×2^12    C=246.815 [trial 3/4]
+     64   15.899 µs  ×2^17    C=246.707 [trial 4/4] †
+    128   31.225 µs  ×2^16    C=242.153 [trial 4/4]
+    256   62.287 µs  ×2^15    C=247.858 [trial 4/4]
+    512  129.478 µs  ×2^14    C=249.487 [trial 4/4]
+  1_024  250.476 µs  ×2^13    C=243.576 [trial 4/4]
+  2_048  506.998 µs  ×2^12    C=246.815 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=242.153, cMax=249.487, β=+0.003)
+  per-spawn floor (harness self-measurement): 31.206 ms
+  peak RSS: 71_984 kB..73_220 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       64  4/4      15.789 µs   15.614 µs   15.899 µs  1.807%
+      128  4/4      30.995 µs   30.669 µs   32.001 µs  4.298%
+      256  4/4      63.451 µs   62.287 µs   63.681 µs  2.197%
+      512  4/4     127.737 µs  126.625 µs  129.478 µs  2.234%
+    1_024  4/4     249.421 µs  247.656 µs  252.091 µs  1.778%
+    2_048  4/4     505.476 µs  503.041 µs  510.988 µs  1.572%
+
+Hex.RealFormula.Bench.prefixNodes    expected complexity: binders    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:28:55Z, host=dev-desktop
+  param  per-call    repeats  C
+     64  171.000 ns  ×2^24    C=2.405 [trial 1/4] †
+    128  295.000 ns  ×2^23    C=2.374 [trial 1/4]
+    256  746.000 ns  ×2^21    C=2.907 [trial 1/4]
+    512    1.659 µs  ×2^20    C=3.358 [trial 1/4]
+  1_024    3.768 µs  ×2^19    C=3.078 [trial 1/4]
+  2_048    8.202 µs  ×2^18    C=3.462 [trial 1/4]
+     64  156.000 ns  ×2^23    C=2.405 [trial 2/4] †
+    128  376.000 ns  ×2^22    C=2.374 [trial 2/4]
+    256  742.000 ns  ×2^21    C=2.907 [trial 2/4]
+    512    2.021 µs  ×2^20    C=3.358 [trial 2/4]
+  1_024    2.974 µs  ×2^20    C=3.078 [trial 2/4]
+  2_048    6.237 µs  ×2^18    C=3.462 [trial 2/4]
+     64  150.000 ns  ×2^24    C=2.405 [trial 3/4] †
+    128  295.000 ns  ×2^23    C=2.374 [trial 3/4]
+    256  748.000 ns  ×2^21    C=2.907 [trial 3/4]
+    512    1.722 µs  ×2^21    C=3.358 [trial 3/4]
+  1_024    2.968 µs  ×2^19    C=3.078 [trial 3/4]
+  2_048    7.293 µs  ×2^18    C=3.462 [trial 3/4]
+     64  150.000 ns  ×2^23    C=2.405 [trial 4/4] †
+    128  312.000 ns  ×2^23    C=2.374 [trial 4/4]
+    256  738.000 ns  ×2^21    C=2.907 [trial 4/4]
+    512    1.716 µs  ×2^20    C=3.358 [trial 4/4]
+  1_024    3.327 µs  ×2^20    C=3.078 [trial 4/4]
+  2_048    6.888 µs  ×2^18    C=3.462 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=2.374, cMax=3.462, β=+0.117)
+  per-spawn floor (harness self-measurement): 31.139 ms
+  peak RSS: 71_960 kB..73_196 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread 
+       64  4/4     153.000 ns  150.000 ns  171.000 ns  13.966%
+      128  4/4     303.000 ns  295.000 ns  376.000 ns  26.860%
+      256  4/4     744.000 ns  738.000 ns  748.000 ns  1.289% 
+      512  4/4       1.719 µs    1.659 µs    2.021 µs  21.038%
+    1_024  4/4       3.151 µs    2.968 µs    3.768 µs  25.374%
+    2_048  4/4       7.090 µs    6.237 µs    8.202 µs  27.717%
+
+Hex.RealFormula.Bench.prefixRename    expected complexity: binders    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:29:47Z, host=dev-desktop
+  param  per-call   repeats  C
+     64   2.814 µs  ×2^19    C=43.909 [trial 1/4] †
+    128   5.492 µs  ×2^18    C=43.297 [trial 1/4]
+    256  10.975 µs  ×2^17    C=43.442 [trial 1/4]
+    512  21.675 µs  ×2^16    C=42.350 [trial 1/4]
+  1_024  43.006 µs  ×2^15    C=42.229 [trial 1/4]
+  2_048  84.748 µs  ×2^14    C=41.206 [trial 1/4]
+     64   2.789 µs  ×2^19    C=43.909 [trial 2/4] †
+    128   5.511 µs  ×2^18    C=43.297 [trial 2/4]
+    256  11.266 µs  ×2^17    C=43.442 [trial 2/4]
+    512  21.690 µs  ×2^16    C=42.350 [trial 2/4]
+  1_024  42.467 µs  ×2^15    C=42.229 [trial 2/4]
+  2_048  84.455 µs  ×2^14    C=41.206 [trial 2/4]
+     64   2.805 µs  ×2^19    C=43.909 [trial 3/4] †
+    128   5.572 µs  ×2^18    C=43.297 [trial 3/4]
+    256  10.949 µs  ×2^17    C=43.442 [trial 3/4]
+    512  21.520 µs  ×2^16    C=42.350 [trial 3/4]
+  1_024  43.728 µs  ×2^15    C=42.229 [trial 3/4]
+  2_048  84.324 µs  ×2^14    C=41.206 [trial 3/4]
+     64   2.853 µs  ×2^19    C=43.909 [trial 4/4] †
+    128   5.594 µs  ×2^18    C=43.297 [trial 4/4]
+    256  11.621 µs  ×2^17    C=43.442 [trial 4/4]
+    512  22.120 µs  ×2^16    C=42.350 [trial 4/4]
+  1_024  43.478 µs  ×2^15    C=42.229 [trial 4/4]
+  2_048  84.316 µs  ×2^14    C=41.206 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=41.206, cMax=43.442, β=-0.018)
+  per-spawn floor (harness self-measurement): 30.537 ms
+  peak RSS: 72_072 kB..73_332 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median     min        max        spread
+       64  4/4      2.810 µs   2.789 µs   2.853 µs  2.276%
+      128  4/4      5.542 µs   5.492 µs   5.594 µs  1.848%
+      256  4/4     11.121 µs  10.949 µs  11.621 µs  6.043%
+      512  4/4     21.683 µs  21.520 µs  22.120 µs  2.765%
+    1_024  4/4     43.242 µs  42.467 µs  43.728 µs  2.915%
+    2_048  4/4     84.390 µs  84.316 µs  84.748 µs  0.512%
+
+Hex.RealFormula.Bench.prefixEncode    expected complexity: binders    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:30:23Z, host=dev-desktop
+  param  per-call   repeats  C
+     64   1.497 µs  ×2^20    C=23.190 [trial 1/4] †
+    128   3.047 µs  ×2^19    C=23.715 [trial 1/4]
+    256   6.548 µs  ×2^18    C=25.524 [trial 1/4]
+    512  11.856 µs  ×2^17    C=23.144 [trial 1/4]
+  1_024  27.065 µs  ×2^16    C=25.793 [trial 1/4]
+  2_048  55.168 µs  ×2^15    C=26.692 [trial 1/4]
+     64   1.511 µs  ×2^20    C=23.190 [trial 2/4] †
+    128   3.023 µs  ×2^19    C=23.715 [trial 2/4]
+    256   6.520 µs  ×2^18    C=25.524 [trial 2/4]
+    512  11.842 µs  ×2^17    C=23.144 [trial 2/4]
+  1_024  26.218 µs  ×2^16    C=25.793 [trial 2/4]
+  2_048  54.292 µs  ×2^15    C=26.692 [trial 2/4]
+     64   1.454 µs  ×2^20    C=23.190 [trial 3/4] †
+    128   2.998 µs  ×2^19    C=23.715 [trial 3/4]
+    256   6.111 µs  ×2^18    C=25.524 [trial 3/4]
+    512  11.994 µs  ×2^17    C=23.144 [trial 3/4]
+  1_024  26.430 µs  ×2^16    C=25.793 [trial 3/4]
+  2_048  54.079 µs  ×2^15    C=26.692 [trial 3/4]
+     64   1.470 µs  ×2^20    C=23.190 [trial 4/4] †
+    128   3.058 µs  ×2^19    C=23.715 [trial 4/4]
+    256   6.573 µs  ×2^18    C=25.524 [trial 4/4]
+    512  11.799 µs  ×2^17    C=23.144 [trial 4/4]
+  1_024  26.393 µs  ×2^16    C=25.793 [trial 4/4]
+  2_048  55.039 µs  ×2^15    C=26.692 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=23.144, cMax=26.692, β=+0.036)
+  per-spawn floor (harness self-measurement): 31.607 ms
+  peak RSS: 72_060 kB..73_068 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median     min        max        spread
+       64  4/4      1.484 µs   1.454 µs   1.511 µs  3.864%
+      128  4/4      3.035 µs   2.998 µs   3.058 µs  1.962%
+      256  4/4      6.534 µs   6.111 µs   6.573 µs  7.077%
+      512  4/4     11.849 µs  11.799 µs  11.994 µs  1.644%
+    1_024  4/4     26.412 µs  26.218 µs  27.065 µs  3.205%
+    2_048  4/4     54.665 µs  54.079 µs  55.168 µs  1.994%
+
+Hex.RealFormula.Bench.support    expected complexity: conjuncts    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:31:04Z, host=dev-desktop
+  param  per-call   repeats  C
+     64   1.457 µs  ×2^20    C=22.575 [trial 1/4] †
+    128   2.849 µs  ×2^19    C=22.273 [trial 1/4]
+    256   5.792 µs  ×2^18    C=22.457 [trial 1/4]
+    512  11.983 µs  ×2^17    C=22.644 [trial 1/4]
+  1_024  23.336 µs  ×2^16    C=22.539 [trial 1/4]
+  2_048  53.553 µs  ×2^15    C=25.976 [trial 1/4]
+     64   1.442 µs  ×2^20    C=22.575 [trial 2/4] †
+    128   2.893 µs  ×2^19    C=22.273 [trial 2/4]
+    256   5.861 µs  ×2^18    C=22.457 [trial 2/4]
+    512  11.648 µs  ×2^17    C=22.644 [trial 2/4]
+  1_024  22.879 µs  ×2^16    C=22.539 [trial 2/4]
+  2_048  52.842 µs  ×2^15    C=25.976 [trial 2/4]
+     64   1.446 µs  ×2^20    C=22.575 [trial 3/4] †
+    128   2.852 µs  ×2^19    C=22.273 [trial 3/4]
+    256   5.676 µs  ×2^18    C=22.457 [trial 3/4]
+    512  11.538 µs  ×2^17    C=22.644 [trial 3/4]
+  1_024  23.280 µs  ×2^16    C=22.539 [trial 3/4]
+  2_048  54.724 µs  ×2^15    C=25.976 [trial 3/4]
+     64   1.427 µs  ×2^20    C=22.575 [trial 4/4] †
+    128   2.803 µs  ×2^19    C=22.273 [trial 4/4]
+    256   5.706 µs  ×2^18    C=22.457 [trial 4/4]
+    512  11.435 µs  ×2^17    C=22.644 [trial 4/4]
+  1_024  22.707 µs  ×2^16    C=22.539 [trial 4/4]
+  2_048  52.792 µs  ×2^15    C=25.976 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=22.273, cMax=25.976, β=+0.045)
+  per-spawn floor (harness self-measurement): 32.380 ms
+  peak RSS: 71_936 kB..73_188 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median     min        max        spread
+       64  4/4      1.444 µs   1.427 µs   1.457 µs  2.093%
+      128  4/4      2.850 µs   2.803 µs   2.893 µs  3.167%
+      256  4/4      5.749 µs   5.676 µs   5.861 µs  3.216%
+      512  4/4     11.593 µs  11.435 µs  11.983 µs  4.731%
+    1_024  4/4     23.079 µs  22.707 µs  23.336 µs  2.728%
+    2_048  4/4     53.198 µs  52.792 µs  54.724 µs  3.632%
+
+Hex.RealFormula.Bench.degree    expected complexity: conjuncts    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:31:42Z, host=dev-desktop
+  param  per-call    repeats  C
+     64  425.000 ns  ×2^22    C=6.655 [trial 1/4] †
+    128  809.000 ns  ×2^21    C=6.366 [trial 1/4]
+    256    1.592 µs  ×2^20    C=6.226 [trial 1/4]
+    512    3.406 µs  ×2^19    C=6.632 [trial 1/4]
+  1_024    6.876 µs  ×2^18    C=6.731 [trial 1/4]
+  2_048   13.896 µs  ×2^17    C=6.800 [trial 1/4]
+     64  424.000 ns  ×2^22    C=6.655 [trial 2/4] †
+    128  819.000 ns  ×2^21    C=6.366 [trial 2/4]
+    256    1.595 µs  ×2^20    C=6.226 [trial 2/4]
+    512    3.404 µs  ×2^19    C=6.632 [trial 2/4]
+  1_024    7.008 µs  ×2^18    C=6.731 [trial 2/4]
+  2_048   13.931 µs  ×2^17    C=6.800 [trial 2/4]
+     64  426.000 ns  ×2^22    C=6.655 [trial 3/4] †
+    128  809.000 ns  ×2^21    C=6.366 [trial 3/4]
+    256    1.601 µs  ×2^20    C=6.226 [trial 3/4]
+    512    3.368 µs  ×2^19    C=6.632 [trial 3/4]
+  1_024    6.888 µs  ×2^18    C=6.731 [trial 3/4]
+  2_048   13.922 µs  ×2^17    C=6.800 [trial 3/4]
+     64  442.000 ns  ×2^22    C=6.655 [trial 4/4] †
+    128  820.000 ns  ×2^21    C=6.366 [trial 4/4]
+    256    1.586 µs  ×2^20    C=6.226 [trial 4/4]
+    512    3.386 µs  ×2^19    C=6.632 [trial 4/4]
+  1_024    6.896 µs  ×2^18    C=6.731 [trial 4/4]
+  2_048   14.648 µs  ×2^17    C=6.800 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=6.226, cMax=6.800, β=+0.030)
+  per-spawn floor (harness self-measurement): 30.824 ms
+  peak RSS: 71_920 kB..73_568 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       64  4/4     425.000 ns  424.000 ns  442.000 ns  4.039%
+      128  4/4     814.000 ns  809.000 ns  820.000 ns  1.268%
+      256  4/4       1.593 µs    1.586 µs    1.601 µs  0.900%
+      512  4/4       3.395 µs    3.368 µs    3.406 µs  1.101%
+    1_024  4/4       6.892 µs    6.876 µs    7.008 µs  1.909%
+    2_048  4/4      13.927 µs   13.896 µs   14.648 µs  5.404%
+
+Hex.RealFormula.Bench.dag    expected complexity: nodes    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:32:27Z, host=dev-desktop
+  param  per-call   repeats  C
+     64   1.572 µs  ×2^20    C=24.227 [trial 1/4] †
+    128   2.961 µs  ×2^19    C=23.614 [trial 1/4]
+    256   6.042 µs  ×2^18    C=23.664 [trial 1/4]
+    512  11.900 µs  ×2^17    C=23.312 [trial 1/4]
+  1_024  24.128 µs  ×2^16    C=23.262 [trial 1/4]
+  2_048  46.169 µs  ×2^15    C=22.506 [trial 1/4]
+     64   1.550 µs  ×2^20    C=24.227 [trial 2/4] †
+    128   3.031 µs  ×2^19    C=23.614 [trial 2/4]
+    256   6.074 µs  ×2^18    C=23.664 [trial 2/4]
+    512  11.923 µs  ×2^17    C=23.312 [trial 2/4]
+  1_024  23.831 µs  ×2^16    C=23.262 [trial 2/4]
+  2_048  46.816 µs  ×2^15    C=22.506 [trial 2/4]
+     64   1.551 µs  ×2^20    C=24.227 [trial 3/4] †
+    128   3.046 µs  ×2^19    C=23.614 [trial 3/4]
+    256   6.020 µs  ×2^18    C=23.664 [trial 3/4]
+    512  11.947 µs  ×2^17    C=23.312 [trial 3/4]
+  1_024  23.633 µs  ×2^16    C=23.262 [trial 3/4]
+  2_048  45.896 µs  ×2^15    C=22.506 [trial 3/4]
+     64   1.539 µs  ×2^20    C=24.227 [trial 4/4] †
+    128   3.013 µs  ×2^19    C=23.614 [trial 4/4]
+    256   6.247 µs  ×2^18    C=23.664 [trial 4/4]
+    512  11.973 µs  ×2^17    C=23.312 [trial 4/4]
+  1_024  23.809 µs  ×2^16    C=23.262 [trial 4/4]
+  2_048  46.013 µs  ×2^15    C=22.506 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=22.506, cMax=23.664, β=-0.016)
+  per-spawn floor (harness self-measurement): 30.963 ms
+  peak RSS: 71_144 kB..74_912 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median     min        max        spread
+       64  4/4      1.550 µs   1.539 µs   1.572 µs  2.131%
+      128  4/4      3.022 µs   2.961 µs   3.046 µs  2.839%
+      256  4/4      6.058 µs   6.020 µs   6.247 µs  3.742%
+      512  4/4     11.935 µs  11.900 µs  11.973 µs  0.611%
+    1_024  4/4     23.820 µs  23.633 µs  24.128 µs  2.080%
+    2_048  4/4     46.091 µs  45.896 µs  46.816 µs  1.995%
+
+Hex.RealFormula.Bench.supportArity    expected complexity: arity    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=907610d-dirty, 2026-12-21T08:33:06Z, host=dev-desktop
+  param  per-call   repeats  C
+     64   1.171 µs  ×2^21    C=18.697 [trial 1/4] †
+    128   2.290 µs  ×2^20    C=18.130 [trial 1/4]
+    256   4.501 µs  ×2^19    C=18.199 [trial 1/4]
+    512   8.973 µs  ×2^18    C=17.848 [trial 1/4]
+  1_024  18.286 µs  ×2^17    C=18.142 [trial 1/4]
+  2_048  35.758 µs  ×2^16    C=17.503 [trial 1/4]
+     64   1.255 µs  ×2^21    C=18.697 [trial 2/4] †
+    128   2.324 µs  ×2^20    C=18.130 [trial 2/4]
+    256   4.787 µs  ×2^19    C=18.199 [trial 2/4]
+    512   9.186 µs  ×2^18    C=17.848 [trial 2/4]
+  1_024  18.702 µs  ×2^17    C=18.142 [trial 2/4]
+  2_048  35.935 µs  ×2^16    C=17.503 [trial 2/4]
+     64   1.216 µs  ×2^21    C=18.697 [trial 3/4] †
+    128   2.316 µs  ×2^20    C=18.130 [trial 3/4]
+    256   4.693 µs  ×2^19    C=18.199 [trial 3/4]
+    512   9.136 µs  ×2^18    C=17.848 [trial 3/4]
+  1_024  18.451 µs  ×2^17    C=18.142 [trial 3/4]
+  2_048  35.723 µs  ×2^16    C=17.503 [trial 3/4]
+     64   1.177 µs  ×2^21    C=18.697 [trial 4/4] †
+    128   2.461 µs  ×2^20    C=18.130 [trial 4/4]
+    256   4.623 µs  ×2^19    C=18.199 [trial 4/4]
+    512   9.139 µs  ×2^18    C=17.848 [trial 4/4]
+  1_024  18.723 µs  ×2^17    C=18.142 [trial 4/4]
+  2_048  36.105 µs  ×2^16    C=17.503 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=17.503, cMax=18.199, β=-0.011)
+  per-spawn floor (harness self-measurement): 31.145 ms
+  peak RSS: 71_916 kB..73_132 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median     min        max        spread
+       64  4/4      1.196 µs   1.171 µs   1.255 µs  7.027%
+      128  4/4      2.320 µs   2.290 µs   2.461 µs  7.386%
+      256  4/4      4.658 µs   4.501 µs   4.787 µs  6.125%
+      512  4/4      9.137 µs   8.973 µs   9.186 µs  2.336%
+    1_024  4/4     18.577 µs  18.286 µs  18.723 µs  2.352%
+    2_048  4/4     35.847 µs  35.723 µs  36.105 µs  1.065%
+exported to reports/bench-results/hex-real-formula-phase6-comparison/block2-B.jsonl

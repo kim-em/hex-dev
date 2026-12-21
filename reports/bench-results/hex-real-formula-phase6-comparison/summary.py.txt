@@ -1,0 +1,58 @@
+"""Summarize the Phase 6 AB/BA campaign and the unpaired check against the baseline.
+
+Usage: summary.py RUNS_DIR BASELINE_JSONL. For each registration: B/A at the
+largest common parameter in each block, the median B/A over every parameter and
+block, the largest relative spread of either arm, agreement of the recorded result hashes
+(each parameter has one hash, the same in both arms), and
+B's median over A's at the largest parameter against the committed baseline
+(median of B's four blocks over the baseline's median; unpaired).
+"""
+import json, sys, statistics, glob, os
+d, base = sys.argv[1], sys.argv[2]
+def load(f):
+    return {r['function']: r for r in json.load(open(f))['results']}
+def meds(r):
+    return {t['param']: t['median_per_call_nanos'] for t in r['trial_summaries'] if t['ok_count']}
+runs = {}
+for f in sorted(glob.glob(os.path.join(d, 'block*-*.jsonl'))):
+    blk, arm = os.path.basename(f)[:-6].split('-')
+    for name, r in load(f).items():
+        runs.setdefault(name, {}).setdefault(blk, {})[arm] = r
+baseline = load(base)
+print('| Registration | Params | B/A at largest param, per block | Median B/A, all params and blocks | Largest spread | Hashes agree | B / baseline at largest param (unpaired) |')
+print('|---|---|---|---|---:|---|---:|')
+worst = []
+for name in sorted(runs):
+    per_blk, allr, spreads, hashes, bl = [], [], [], True, []
+    for blk, arms in sorted(runs[name].items()):
+        if 'A' not in arms or 'B' not in arms:
+            continue
+        hs = {arm: {(pt['param'], pt['result_hash']) for pt in arms[arm]['points']
+                    if pt['status'] == 'ok' and pt['result_hash'] is not None} for arm in 'AB'}
+        ha = {prm: h for prm, h in hs['A']}
+        if any(prm in ha and ha[prm] != h for prm, h in hs['B']) or \
+                len({prm for prm, _ in hs['A']}) != len(hs['A']) or \
+                len({prm for prm, _ in hs['B']}) != len(hs['B']):
+            hashes = False
+        a, b = meds(arms['A']), meds(arms['B'])
+        common = sorted(set(a) & set(b))
+        if not common:
+            per_blk.append(float('nan'))
+            continue
+        per_blk.append(b[common[-1]] / a[common[-1]])
+        allr += [b[p] / a[p] for p in common]
+        for arm in 'AB':
+            spreads += [t['relative_spread'] for t in arms[arm]['trial_summaries'] if t['ok_count']]
+        bl.append(b[common[-1]])
+    if not allr:
+        print(f"| `{name.split('.')[-1]}` | — | {' '.join('—' for _ in per_blk)} | — | — | — | — |")
+        continue
+    bm = meds(baseline[name])
+    top = max(set(bm) & set(common))
+    cross = statistics.median(bl) / bm[top] if top == common[-1] else float('nan')
+    med = statistics.median(allr)
+    worst.append((med, name))
+    short = name.split('.')[-1]
+    print(f"| `{short}` | {common[0]}–{common[-1]} | {' '.join(f'{x:.3f}' for x in per_blk)} | {med:.3f} | {max(spreads):.2f} | {'yes' if hashes else 'NO'} | {cross:.3f} |")
+print()
+print('largest median B/A:', ' '.join(f'{n.split(".")[-1]}={m:.3f}' for m, n in sorted(worst)[-5:]))
