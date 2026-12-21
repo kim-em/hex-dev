@@ -799,6 +799,48 @@ theorem productsWith_spec (table : MonomialTable) (support : ByteArray)
       have eq : returned = table := by simpa only [h] using contract
       simp only [eq]
 
+/-- A native product batch as one flat object: the returned table and the
+product identifiers, empty for a deferred batch. -/
+structure ProductHit where
+  table : MonomialTable
+  output : ByteArray
+
+/-- Portable model of `productsHit`: an accepted nonempty batch, or the
+unchanged table with no identifiers. -/
+@[expose] def productsHitPortable (table : MonomialTable) (support : ByteArray)
+    (monomial start count maxCount maxBytes maxWork : Nat) : ProductHit :=
+  match productsAttemptPortable table support monomial start count maxCount maxBytes maxWork true with
+  | .accepted ⟨.ok output, returned⟩ => if output.size = 0 then ⟨table, .empty⟩ else ⟨returned, output⟩
+  | _ => ⟨table, .empty⟩
+
+/-- `productsAttempt` without its nested result objects. -/
+@[extern "lean_hex_monomial_products_hit"]
+def productsHit (table : MonomialTable) (support : @& ByteArray)
+    (monomial start count maxCount maxBytes maxWork : Nat) : ProductHit :=
+  productsHitPortable table support monomial start count maxCount maxBytes maxWork
+
+/-- A nonempty `productsHit` batch is the reference result; an empty one
+returns the unchanged table. -/
+theorem productsHit_spec (table : MonomialTable) (support : ByteArray)
+    (monomial start count maxCount maxBytes maxWork : Nat) :
+    ∀ h, productsHit table support monomial start count maxCount maxBytes maxWork = h →
+    (h.output.size ≠ 0 →
+      (⟨.ok h.output, h.table⟩ : ProductResult) =
+        table.productsReference support monomial start count maxCount maxBytes maxWork true) ∧
+    (h.output.size = 0 → h.table = table) := by
+  intro h e
+  subst e
+  have contract := productsAttemptPortable_spec table support monomial start count maxCount maxBytes
+    maxWork true
+  unfold productsHit productsHitPortable
+  split
+  · rename_i output returned heq
+    rw [heq] at contract
+    split
+    · exact ⟨fun h => absurd ByteArray.size_empty h, fun _ => rfl⟩
+    · exact ⟨fun _ => contract, fun h => absurd h ‹_›⟩
+  · exact ⟨fun h => absurd ByteArray.size_empty h, fun _ => rfl⟩
+
 /-- Merge the decreasing runs `source[left:middle]` and `source[right:stop]` into
 `destination[out:stop]`, preferring the left run on ties. Explicit arguments
 replace the `for` loop's tuple of mutable state. -/

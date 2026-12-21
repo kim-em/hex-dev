@@ -605,6 +605,62 @@ def products (limits : Limits) (support : ByteArray) (monomial start count : Nat
       let error := tableError failure.error
       (.error error, { state with table := outcome.table, statistics := { statistics with work := failure.work } })
 
+/-- `products` after a deferred native batch, from the table it returned. The
+workspace's own table is not read. -/
+def productsRefused (limits : Limits) (support : ByteArray) (monomial start count : Nat)
+    (table : MonomialTable) : Computation ByteArray :=
+  ExceptT.mk fun state =>
+    let statistics := state.statistics
+    let outcome := table.productsReference support monomial start count limits.monomials
+      (limits.packedBytes-statistics.allocatedBytes) limits.work true
+    match outcome.result with
+    | .ok support =>
+      (.ok support, { state with table := outcome.table, statistics := { statistics with work := outcome.table.work } })
+    | .error failure =>
+      let error := tableError failure.error
+      (.error error, { state with table := outcome.table, statistics := { statistics with work := failure.work } })
+
+/-- Compiled `products` (`products_eq_productsHit`). An accepted native batch
+updates the workspace directly, so the result pair can take the batch's cell. -/
+def productsHit (limits : Limits) (support : ByteArray) (monomial start count : Nat) :
+    Computation ByteArray :=
+  if !limits.nativeMonomials then products limits support monomial start count else
+  ExceptT.mk fun state =>
+    let statistics := state.statistics
+    let table := { state.table with work := statistics.work }
+    match MonomialTable.productsHit table support monomial start count limits.monomials
+        (limits.packedBytes-statistics.allocatedBytes) limits.work with
+    | ⟨returned, output⟩ =>
+      if output.size != 0 then
+        (.ok output, { state with table := returned, statistics := { statistics with work := returned.work } })
+      else productsRefused limits support monomial start count returned
+        { state with table := returned, statistics := { statistics with work := returned.work } }
+
+@[csimp] theorem products_eq_productsHit : @products = @productsHit := by
+  funext limits support monomial start count
+  unfold productsHit
+  cases hn : limits.nativeMonomials with
+  | false => rfl
+  | true =>
+    simp only [Bool.not_true, Bool.false_eq_true, ite_false]
+    unfold products productsRefused
+    congr 1
+    funext state
+    simp only [MonomialTable.productsWith_spec, hn]
+    have spec := MonomialTable.productsHit_spec { state.table with work := state.statistics.work }
+      support monomial start count limits.monomials
+      (limits.packedBytes-state.statistics.allocatedBytes) limits.work
+    generalize MonomialTable.productsHit _ support monomial start count _ _ _ = h at spec ⊢
+    obtain ⟨returned, output⟩ := h
+    have spec := spec _ rfl
+    by_cases hc : output.size = 0
+    · have e := spec.2 hc
+      simp only at e
+      subst e
+      simp [hc, ExceptT.mk]
+    · rw [← spec.1 hc]
+      simp [hc, ExceptT.mk]
+
 /-- Intern a raw monomial using the remaining shared allowance. -/
 def intern (limits : Limits) (values : Array UInt64) : Computation Nat :=
   tableResult limits fun table count bytes work => table.internOwned values count bytes work

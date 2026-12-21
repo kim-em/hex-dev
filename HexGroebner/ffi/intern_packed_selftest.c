@@ -316,18 +316,43 @@ static void check_operations(void) {
         uint64_t visited=0;
         result=products_hits(table,support,lean_box(right),lean_box(0),lean_box(terms),
             lean_box(100),lean_box(1000000),lean_box(1000000),1,&visited);
+        /* The flat `lean_hex_monomial_products_hit` result of the same batch:
+           ProductHit (table, output), with an empty output when deferred. */
+        lean_object *flat_table=build(&t);
+        lean_object *flat=lean_hex_monomial_products_hit(flat_table,support,lean_box(right),lean_box(0),
+            lean_box(terms),lean_box(100),lean_box(1000000),lean_box(1000000));
+        assert(lean_obj_tag(flat)==0 && lean_ctor_num_objs(flat)==2 &&
+               lean_object_byte_size(flat)==sizeof(lean_ctor_object)+2*sizeof(void*));
+        /* The nested `lean_hex_monomial_products_attempt` result. */
+        lean_object *nested=lean_hex_monomial_products_attempt(build(&t),support,lean_box(right),
+            lean_box(0),lean_box(terms),lean_box(100),lean_box(1000000),lean_box(1000000),1);
         if(defer) {
             assert(!result);
             if(shared) lean_dec(table);
             check_table(table,&t,t.count,t.work);lean_dec(table);
+            assert(lean_ctor_get(flat,0)==flat_table && lean_sarray_size(lean_ctor_get(flat,1))==0);
+            assert(lean_obj_tag(nested)==1);check_table(lean_ctor_get(nested,0),&t,t.count,t.work);
+            lean_dec(flat);lean_dec(nested);
             ++batch_deferred;
         } else {
-            assert(result && lean_obj_tag(lean_ctor_get(result,0))==1);
-            lean_object *got=lean_ctor_get(lean_ctor_get(result,0),0);
+            assert(result && lean_ctor_num_objs(result)==2);
+            lean_object *got=lean_ctor_get(result,1);
             assert(lean_sarray_size(got)==4*terms);
             for(uint64_t k=0;k<terms;++k) assert(hit_read32(lean_sarray_cptr(got)+4*k)==ids[k]);
             assert(visited==total-t.work);
-            check_table_with(lean_ctor_get(result,1),&m,m.count,total,t.arity*4+28);
+            check_table_with(lean_ctor_get(result,0),&m,m.count,total,t.arity*4+28);
+            lean_object *flat_got=lean_ctor_get(flat,1);
+            assert(lean_sarray_size(flat_got)==4*terms);
+            for(uint64_t k=0;k<terms;++k) assert(hit_read32(lean_sarray_cptr(flat_got)+4*k)==ids[k]);
+            check_table_with(lean_ctor_get(flat,0),&m,m.count,total,t.arity*4+28);
+            assert(lean_obj_tag(nested)==0);
+            lean_object *pr=lean_ctor_get(nested,0);
+            assert(lean_obj_tag(lean_ctor_get(pr,0))==1);
+            lean_object *nested_got=lean_ctor_get(lean_ctor_get(pr,0),0);
+            assert(lean_sarray_size(nested_got)==4*terms);
+            for(uint64_t k=0;k<terms;++k) assert(hit_read32(lean_sarray_cptr(nested_got)+4*k)==ids[k]);
+            check_table_with(lean_ctor_get(pr,1),&m,m.count,total,t.arity*4+28);
+            lean_dec(flat);lean_dec(nested);
             if(shared) {check_table(table,&t,t.count,t.work);assert(lean_is_exclusive(table));lean_dec(table);}
             lean_dec(result);
             ++batch_accepted;batch_planned+=planned>1;
@@ -340,7 +365,7 @@ static void check_operations(void) {
                     lean_box(100),lean_box(1000000),lean_box(total-edge),1,&seen);
                 if(edge) {assert(!bounded);check_table(again,&t,t.count,t.work);lean_dec(again);continue;}
                 assert(bounded && seen==total-t.work);
-                lean_object *ids_again=lean_ctor_get(lean_ctor_get(bounded,0),0);
+                lean_object *ids_again=lean_ctor_get(bounded,1);
                 for(uint64_t k=0;k<terms;++k) assert(hit_read32(lean_sarray_cptr(ids_again)+4*k)==ids[k]);
                 lean_dec(bounded);
             }

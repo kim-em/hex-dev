@@ -80,6 +80,10 @@ def multiply (_context : Context) (limits : Limits) (p : Polynomial) (monomial :
   -- Leave room for additional collision-chain headers beyond the first hit.
   let batchSize := max 1 (min MonomialTable.productTerms (MonomialTable.productQuantum/(3*arity+4)))
   allocate limits p.support.size
+  if limits.nativeMonomials && batchSize != 1 && 0 < p.size && p.size ≤ batchSize then
+    -- One batch: its slice is the whole support, so nothing is copied.
+    let support ← products limits p.support monomial 0 batchSize
+    return { p with support }
   let mut support := ByteArray.emptyWithCapacity p.support.size
   if !limits.nativeMonomials || batchSize == 1 then
     for i in [:p.size] do

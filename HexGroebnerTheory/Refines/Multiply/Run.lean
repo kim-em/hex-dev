@@ -214,6 +214,23 @@ theorem multiply_ok {context : Context} {limits : Limits} {p : Hex.Groebner.Poly
       rintro out s₁ hI rfl rfl
       exact ⟨hI.1, hI.2.1, hI.2.2.1, hI.product hids hu⟩
     split at hrun
+    · rename_i hc
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
+      obtain ⟨-, hle⟩ := hc
+      revert hrun
+      rcases hp : (Computation.products limits p.support u 0 bs).run.run s₀ with ⟨_ | slice, s₁⟩
+      · intro hf; cases hf
+      intro hf
+      dsimp only at hf
+      rw [run_pure] at hf
+      injection hf with h1 h2
+      injection h1 with h1
+      refine fin slice s₁ ?_ h1.symm h2.symm
+      have := products_step hids hu (Nat.zero_le _) hstart hp
+      rwa [Nat.zero_add, Nat.min_eq_left hle,
+        show ByteArray.emptyWithCapacity p.support.size = ByteArray.empty from rfl,
+        ByteArray.empty_append] at this
+    split at hrun
     · split at hrun
       rotate_left
       · cases hrun
