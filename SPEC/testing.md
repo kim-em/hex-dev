@@ -446,13 +446,16 @@ subsection. Default oracle assignments:
   cells, isolations, or signs.
 - `hex-virtual-subst` — pinned Z3 (`z3-solver` 4.15.4.0), mode
   `if_available`, installed in the CI image and so required there under
-  `HEX_REQUIRE_ORACLES=1`. Redlog in CSL REDUCE and the AFP
-  `Virtual_Substitution` export to SML, mode `if_available` in `ci` and
-  `required` under `--profile local`: they SKIP in CI even under
-  `HEX_REQUIRE_ORACLES=1` because installing them would cost the job about
-  3.2 GB (Isabelle 2.3 GB, AFP 0.4 GB, session heaps 0.4 GB, REDUCE 0.1 GB)
-  plus a REDUCE source build of about thirteen minutes and the Isabelle session
-  build, and Redlog needs about five minutes per run. Their evidence is the recorded local campaign
+  `HEX_REQUIRE_ORACLES=1`. Redlog in CSL REDUCE, mode `required`: CI builds it
+  from pinned, checksummed sources with
+  `scripts/oracle/setup_virtual_subst_redlog.sh` and caches the install (about
+  90 MB) under the script's hash, the runner OS, architecture and environment. It checks the `ci` fixture and the `local`
+  fixture of the eliminations pinned Z3 does not decide, in about a minute. The
+  AFP `Virtual_Substitution` export to SML, mode `if_available` in `ci` and
+  `required` under `--profile local`. It skips in CI even under
+  `HEX_REQUIRE_ORACLES=1`, because its release ships no generated code and
+  installing it would cost the job about 3.2 GB and the Isabelle session build.
+  Its evidence is the recorded local campaign
   ([reports/hex-virtual-subst-oracles.md](../reports/hex-virtual-subst-oracles.md)).
 - `hex-hensel` — `cypari2` (PARI `factorpadic`) primary for the
   mod-`p^k` lift surface; `python-flint` does not expose mod-`p^k`
@@ -530,7 +533,10 @@ The conformance portion of the single `build` job in
   part of the ordinary merge gate. A committed `local`-profile fixture may still
   have its freshness checked in CI: a `scripts/ci/run_oracles.sh` tuple whose
   oracle is `-` regenerates the fixture and compares it byte for byte with the
-  committed file, without running the local oracle.
+  committed file, without running the local oracle. When CI installs a
+  fixture's oracle anyway, its tuple may run that oracle on the `local` fixture
+  with `--profile local`. The fixture stays bounded, as the HexVirtualSubst Redlog
+  check is.
 
 Separately, the CI build's `lake build HexConformance` step MUST
 elaborate every `conformance/HexFoo/Conformance.lean` (and any

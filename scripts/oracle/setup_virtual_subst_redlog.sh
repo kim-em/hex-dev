@@ -2,9 +2,9 @@
 set -euo pipefail
 
 # Build a text-only CSL REDUCE (with Redlog) from the pinned reduce-algebra
-# source snapshot, in user space, for the `local` HexVirtualSubst oracle
-# `scripts/oracle/virtual_subst_redlog.py`. CI does not run this script; the
-# CI oracle is pinned Z3 and the Redlog oracle is `if_available` there.
+# source snapshot, in user space, for the HexVirtualSubst oracle
+# `scripts/oracle/virtual_subst_redlog.py`. CI runs this script and caches the
+# install under the script's hash, which covers every pin and checksum below.
 #
 # Install prefix: ${HEX_TOOLS_OPT:-$HOME/hex-tools/opt}/reduce-<snapshot>.
 # Scratch: ${HEX_ORACLE_SCRATCH:-/var/tmp}, removed on exit unless
@@ -59,13 +59,18 @@ if [[ "${actual}" != "${sha256}" ]]; then
 fi
 
 # The REDUCE build regenerates its autotools files, so it needs GNU m4,
-# Autoconf, Automake and Libtool; build pinned releases into the scratch tree
-# when the host lacks them.
+# Autoconf, Automake and Libtool at the pinned releases: older host versions
+# regenerate files the bundled libffi and crlibm builds cannot use (#12205).
+# Build each pinned release into the scratch tree unless the host's binary
+# reports exactly that version.
 tools="${scratch}/tools"
 export PATH="${tools}/bin:${PATH}"
 gnu_tool() {
   local name="$1" version="$2" sha="$3" binary="$4"
-  if command -v "${binary}" >/dev/null 2>&1; then return 0; fi
+  if command -v "${binary}" >/dev/null 2>&1 &&
+    "${binary}" --version 2>/dev/null | head -n 1 | grep -qE "[[:space:]]${version//./\\.}\$"; then
+    return 0
+  fi
   local tarball="${scratch}/${name}-${version}.tar.gz"
   curl -sS -L --fail --retry 5 --retry-delay 10 --retry-all-errors -o "${tarball}" "https://ftp.gnu.org/gnu/${name}/${name}-${version}.tar.gz"
   [[ "$(sha256sum "${tarball}" | awk '{print $1}')" == "${sha}" ]] || {

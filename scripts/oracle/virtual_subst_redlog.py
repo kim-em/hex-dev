@@ -29,9 +29,10 @@ profile `local`), which holds the seeded eliminations pinned Z3 does not decide
 but Redlog did in the recorded campaign (#12201), must be decided: Redlog is its only checker, so there an `unsupported`
 or `exhausted` outcome is a failure too.
 
-Mode: `if_available` in CI and `required` for the local campaign. A missing
-`redcsl` is a SKIP under `--profile ci`, which `scripts/ci/run_oracles.sh` uses
-even with `HEX_REQUIRE_ORACLES=1`, and a failure under `--profile local`. The
+Mode: `required` in CI and for the local campaign. A missing `redcsl` is a
+failure under `--profile local` or with `--require-oracles`, which
+`scripts/ci/run_oracles.sh` passes under `HEX_REQUIRE_ORACLES=1`, and otherwise
+a SKIP. CI installs it with `scripts/oracle/setup_virtual_subst_redlog.sh`. The
 launcher is `HEX_REDCSL`, reported as unpinned, or else the setup script's
 install, whose `VERSION` stamp must name the pinned snapshot.
 """
@@ -381,6 +382,8 @@ def main():
     parser.add_argument("source", nargs="?")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--profile", choices=("ci", "local"), default="ci")
+    parser.add_argument("--require-oracles", action="store_true",
+                        help="fail, rather than skip, when redcsl is unavailable")
     parser.add_argument("--seed", type=int, default=20261211)
     parser.add_argument("--failure-dir", type=Path, default=ROOT / "conformance-failures")
     args = parser.parse_args()
@@ -390,7 +393,7 @@ def main():
         print(f"FAIL {LIBRARY}: {exc}", file=sys.stderr)
         return 1
     if redcsl is None:
-        if args.profile == "local":
+        if args.profile == "local" or args.require_oracles:
             print(f"FAIL {LIBRARY}: Redlog (redcsl) is required", file=sys.stderr)
             return 1
         print(f"SKIP {LIBRARY}: Redlog (redcsl) unavailable")
