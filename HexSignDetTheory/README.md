@@ -5,16 +5,16 @@ library for Lean 4. The aim is fast executable code, fully verified, built
 with spec-driven development.
 
 `hex-sign-det-theory` is the theory companion of
-[`hex-sign-det`](https://github.com/kim-em/hex-dev/tree/main/HexSignDet). It proves
+[`hex-sign-det`](https://github.com/leanprover/hex-sign-det). It proves
 that the Ben-Or–Kozen–Reif sign tables have the exact root count for every
 sign condition, that accepted replay certificates are sound, and that Thom
 encodings identify, enumerate and order the roots, over any ordered real
 closed field. It depends on
-[`hex-sign-det`](https://github.com/kim-em/hex-dev/tree/main/HexSignDet),
-[`hex-sturm-theory`](https://github.com/kim-em/hex-dev/tree/main/HexSturmTheory),
+[`hex-sign-det`](https://github.com/leanprover/hex-sign-det),
+[`hex-sturm-theory`](https://github.com/leanprover/hex-sturm-theory),
 [`hex-poly-theory`](https://github.com/leanprover/hex-poly-theory),
 [`hex-matrix-theory`](https://github.com/leanprover/hex-matrix-theory),
-[`hex-rank-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRankTheory), Mathlib
+[`hex-rank-theory`](https://github.com/leanprover/hex-rank-theory), Mathlib
 and Tau Ceti. The [implementation overview](https://github.com/kim-em/hex-dev/blob/main/HexSignDetTheory/OVERVIEW.md) describes the
 proof structure in detail.
 
@@ -107,7 +107,7 @@ The moment identity, support reduction and Thom injectivity rest on Tau
 Ceti's real-algebra foundations. These theorems relate the supplied
 coefficient operations to one model; they do not construct an embedding
 of an arbitrary nested tower into the ordinary reals, which is the concern
-of [`hex-real-closure-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRealClosureTheory).
+of [`hex-real-closure-theory`](https://github.com/leanprover/hex-real-closure-theory).
 
 # Contributing
 

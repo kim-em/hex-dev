@@ -11,11 +11,11 @@ a prenex formula, returning an equivalent quantifier-free formula in the
 free variables, builds full sign-invariant decompositions for exploring
 semialgebraic sets, and exports quantifier-elimination certificates with a
 Boolean checker. It depends on
-[`hex-coverings`](https://github.com/kim-em/hex-dev/tree/main/HexCoverings), whose
+[`hex-coverings`](https://github.com/leanprover/hex-coverings), whose
 Collins projection, lifting and exact sample evaluation it reuses, and on
-[`hex-real-formula`](https://github.com/kim-em/hex-dev/tree/main/HexRealFormula). The
+[`hex-real-formula`](https://github.com/leanprover/hex-real-formula). The
 soundness proof of the checker and the `cad` tactic are in
-[`hex-cad-theory`](https://github.com/kim-em/hex-dev/tree/main/HexCADTheory).
+[`hex-cad-theory`](https://github.com/leanprover/hex-cad-theory).
 
 # Quickstart
 
@@ -88,7 +88,7 @@ def sqrt : Prenex 0 := .quant .forallReal (.quant .existsReal
 `qe`, `truthValue`, `decompose` and `Cert.certify` are untrusted producer
 code with no correctness theorem of their own; an answer is trusted only
 when `Cert.checkQE` accepts its certificate.
-[`hex-cad-theory`](https://github.com/kim-em/hex-dev/tree/main/HexCADTheory) proves the
+[`hex-cad-theory`](https://github.com/leanprover/hex-cad-theory) proves the
 checker sound for certificates under Collins', McCallum's and Lazard's
 operators. A McCallum or Lazard run of `Cert.certify` that fails, or whose
 certificate does not export or check, is rerun with Collins' operator. Full

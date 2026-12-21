@@ -12,14 +12,14 @@ goal, reports it false, or explains why it could not decide it. It reads the
 shape of the goal and tries five methods in turn: the univariate method of
 [`hex-rcf`](https://github.com/leanprover/hex-rcf), `psatz` and
 `virtual_subst` from
-[`hex-virtual-subst-theory`](https://github.com/kim-em/hex-dev/tree/main/HexVirtualSubstTheory),
+[`hex-virtual-subst-theory`](https://github.com/leanprover/hex-virtual-subst-theory),
 `nra` from
-[`hex-coverings-theory`](https://github.com/kim-em/hex-dev/tree/main/HexCoveringsTheory)
+[`hex-coverings-theory`](https://github.com/leanprover/hex-coverings-theory)
 and `cad` from
-[`hex-cad-theory`](https://github.com/kim-em/hex-dev/tree/main/HexCADTheory). It depends
+[`hex-cad-theory`](https://github.com/leanprover/hex-cad-theory). It depends
 on those four libraries and Mathlib. With `import HexRealTactic`,
 coefficients are rational; the separate library
-[`hex-real-coefficients`](https://github.com/kim-em/hex-dev/tree/main/HexRealCoefficients)
+[`hex-real-coefficients`](https://github.com/leanprover/hex-real-coefficients)
 adds closed real coefficients such as `√2` and `π`, and
 `import HexRealCoefficients` imports this library as well.
 
@@ -105,9 +105,9 @@ The front-end adds no trusted step. Each method closes a goal only through
 its own certificate, which the kernel checks, and its own soundness theorem;
 the theorems are in the method libraries
 ([`hex-rcf`](https://github.com/leanprover/hex-rcf),
-[`hex-virtual-subst-theory`](https://github.com/kim-em/hex-dev/tree/main/HexVirtualSubstTheory),
-[`hex-coverings-theory`](https://github.com/kim-em/hex-dev/tree/main/HexCoveringsTheory),
-[`hex-cad-theory`](https://github.com/kim-em/hex-dev/tree/main/HexCADTheory)). Every
+[`hex-virtual-subst-theory`](https://github.com/leanprover/hex-virtual-subst-theory),
+[`hex-coverings-theory`](https://github.com/leanprover/hex-coverings-theory),
+[`hex-cad-theory`](https://github.com/leanprover/hex-cad-theory)). Every
 theorem `rcf` proves depends only on `propext`, `Classical.choice` and
 `Quot.sound`; the tests check this with `#print axioms`.
 

@@ -8,7 +8,7 @@ with spec-driven development.
 integers. It translates an evaluation point to the origin, solves the
 univariate partial-fraction equation, introduces the remaining variables one
 at a time, and independently checks the reconstructed factor tuple. It
-builds on [`hex-mv-gcd`](https://github.com/kim-em/hex-dev/tree/main/HexMvGcd) and
+builds on [`hex-mv-gcd`](https://github.com/leanprover/hex-mv-gcd) and
 [`hex-poly-z`](https://github.com/leanprover/hex-poly-z). See
 [`hex-mv-hensel-theory`](https://github.com/kim-em/hex-dev/tree/main/HexMvHenselTheory)
 for the correspondence with Mathlib.

@@ -13,17 +13,17 @@ library provides exact arithmetic, signs and comparison in every level, all
 real roots of a polynomial with their multiplicities, sample points for the
 sections and sectors of a list of polynomials, and transport of values
 between towers. It is built on
-[`hex-sign-det`](https://github.com/kim-em/hex-dev/tree/main/HexSignDet),
-[`hex-sturm`](https://github.com/kim-em/hex-dev/tree/main/HexSturm),
+[`hex-sign-det`](https://github.com/leanprover/hex-sign-det),
+[`hex-sturm`](https://github.com/leanprover/hex-sturm),
 [`hex-real-roots`](https://github.com/leanprover/hex-real-roots),
 [`hex-poly`](https://github.com/leanprover/hex-poly),
-[`hex-ordered-fn`](https://github.com/kim-em/hex-dev/tree/main/HexOrderedFn),
-[`hex-rational-fn`](https://github.com/kim-em/hex-dev/tree/main/HexRationalFn),
-[`hex-real-algebraic`](https://github.com/kim-em/hex-dev/tree/main/HexRealAlgebraic) and
+[`hex-ordered-fn`](https://github.com/leanprover/hex-ordered-fn),
+[`hex-rational-fn`](https://github.com/leanprover/hex-rational-fn),
+[`hex-real-algebraic`](https://github.com/leanprover/hex-real-algebraic) and
 [`hex-number-field`](https://github.com/leanprover/hex-number-field), and
 does not import Mathlib. The correspondence with ordered real closed fields
 is proved in
-[`hex-real-closure-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRealClosureTheory).
+[`hex-real-closure-theory`](https://github.com/leanprover/hex-real-closure-theory).
 The [implementation overview](https://github.com/kim-em/hex-dev/blob/main/HexRealClosure/OVERVIEW.md) describes every interface in
 detail, and the
 [manual](https://kim-em.github.io/hex-dev/find/?domain=Verso.Genre.Manual.section&name=hex-real-closure)
@@ -95,7 +95,7 @@ their own approximation procedures.
 
 The library itself proves its base-context and catalog codec roundtrips
 and finite control-flow facts. The correspondence is proved in
-[`hex-real-closure-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRealClosureTheory),
+[`hex-real-closure-theory`](https://github.com/leanprover/hex-real-closure-theory),
 with no `sorry`, for any interpretation `Model parent K` of a tower context
 into an ordered real closed field `K` that reflects zero and preserves the
 arithmetic and the sign; `K` may be non-Archimedean. The root theorems state

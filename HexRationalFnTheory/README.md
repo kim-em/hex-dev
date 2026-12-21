@@ -5,13 +5,13 @@ library for Lean 4. The aim is fast executable code, fully verified, built
 with spec-driven development.
 
 `hex-rational-fn-theory` is the theory companion of
-[`hex-rational-fn`](https://github.com/kim-em/hex-dev/tree/main/HexRationalFn). It
+[`hex-rational-fn`](https://github.com/leanprover/hex-rational-fn). It
 proves that `Hex.RationalFn K` is isomorphic to Mathlib's `RatFunc K`, that
 the stored numerator and denominator are Mathlib's `RatFunc.num` and
 `RatFunc.denom`, and that every executable operation agrees with its Mathlib
 counterpart. It gives `RationalFn K` Mathlib `Field` and `Algebra K`
 instances built from the executable operations. It depends on
-[`hex-rational-fn`](https://github.com/kim-em/hex-dev/tree/main/HexRationalFn),
+[`hex-rational-fn`](https://github.com/leanprover/hex-rational-fn),
 [`hex-poly-theory`](https://github.com/leanprover/hex-poly-theory) and
 Mathlib.
 

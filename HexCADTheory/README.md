@@ -5,16 +5,16 @@ library for Lean 4. The aim is fast executable code, fully verified, built
 with spec-driven development.
 
 `hex-cad-theory` is the theory companion of
-[`hex-cad`](https://github.com/kim-em/hex-dev/tree/main/HexCAD). It proves that an
+[`hex-cad`](https://github.com/leanprover/hex-cad). It proves that an
 accepted quantifier-elimination certificate of `hex-cad` gives an
 equivalence over `ℝ`, states that result as a quantifier-free formula of
 ordered rings in Mathlib's model theory, and provides the `cad` tactic. `cad`
 decides first-order formulas over `ℝ` built from polynomial equations and
 inequalities, with any alternation of quantifiers, and checks
 quantifier-elimination statements `P ↔ R`. It
-depends on [`hex-cad`](https://github.com/kim-em/hex-dev/tree/main/HexCAD),
-[`hex-coverings-theory`](https://github.com/kim-em/hex-dev/tree/main/HexCoveringsTheory),
-[`hex-real-formula-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRealFormulaTheory),
+depends on [`hex-cad`](https://github.com/leanprover/hex-cad),
+[`hex-coverings-theory`](https://github.com/leanprover/hex-coverings-theory),
+[`hex-real-formula-theory`](https://github.com/leanprover/hex-real-formula-theory),
 Mathlib and [Tau Ceti](https://github.com/TauCetiProject/TauCeti), whose
 Collins, McCallum and Lazard lifting theorems the proofs use.
 

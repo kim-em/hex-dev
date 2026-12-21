@@ -5,7 +5,7 @@ library for Lean 4. The aim is fast executable code, fully verified, built
 with spec-driven development.
 
 `hex-reflect-theory` is the theory companion to
-[`hex-reflect`](https://github.com/kim-em/hex-dev/tree/main/HexReflect). It records the
+[`hex-reflect`](https://github.com/leanprover/hex-reflect). It records the
 coefficient interpretation of a reflected batch as a Mathlib ring
 homomorphism, translates Mathlib characteristic evidence into the Grind form
 used by characteristic-aware normalization, and states the `MvPolynomial`

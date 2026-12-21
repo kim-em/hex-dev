@@ -13,11 +13,11 @@ radicals, divisions, infinitesimals or infinities, so it decides real
 formulas of low degree in their quantified variables, with any quantifier
 structure. The library also checks certificates for simplified outputs and
 refutations. It depends on
-[`hex-real-formula`](https://github.com/kim-em/hex-dev/tree/main/HexRealFormula),
+[`hex-real-formula`](https://github.com/leanprover/hex-real-formula),
 whose list form it runs on, so the same definitions are evaluated by compiled
 code and by kernel reduction. The correctness proofs and the
 `virtual_subst` tactic are in
-[`hex-virtual-subst-theory`](https://github.com/kim-em/hex-dev/tree/main/HexVirtualSubstTheory).
+[`hex-virtual-subst-theory`](https://github.com/leanprover/hex-virtual-subst-theory).
 
 # Quickstart
 
@@ -109,7 +109,7 @@ quantifiers outermost first, after the free parameters.
 # Verification
 
 This library is executable code only; every correctness theorem is in
-[`hex-virtual-subst-theory`](https://github.com/kim-em/hex-dev/tree/main/HexVirtualSubstTheory).
+[`hex-virtual-subst-theory`](https://github.com/leanprover/hex-virtual-subst-theory).
 There every elimination step, including a residual, is proved to be an
 equivalence over `ℝ` at every valuation of the free parameters, and the
 closed decisions, the certificate checker, the refutation checker and the

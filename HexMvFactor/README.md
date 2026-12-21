@@ -9,7 +9,7 @@ multivariate integer polynomials. It combines structural decomposition,
 square-free splitting, Kronecker substitution, evaluation-point search, and
 extended EEZ lifting. Complete answers additionally carry an independently
 replayed irreducibility certificate for every factor. It builds on
-[`hex-mv-hensel`](https://github.com/kim-em/hex-dev/tree/main/HexMvHensel) and
+[`hex-mv-hensel`](https://github.com/leanprover/hex-mv-hensel) and
 [`hex-berlekamp-zassenhaus`](https://github.com/leanprover/hex-berlekamp-zassenhaus).
 See [`hex-mv-factor-theory`](https://github.com/kim-em/hex-dev/tree/main/HexMvFactorTheory)
 for the correspondence with Mathlib's `MvPolynomial`.

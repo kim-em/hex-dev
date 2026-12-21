@@ -11,17 +11,17 @@ formula gets an exact algebraic model; an unsatisfiable one gets a covering
 of `ℝⁿ` by cells on each of which the formula is false. Both come with
 certificates and Boolean checkers that run as compiled code and by kernel
 reduction. It depends on
-[`hex-real-formula`](https://github.com/kim-em/hex-dev/tree/main/HexRealFormula),
+[`hex-real-formula`](https://github.com/leanprover/hex-real-formula),
 [`hex-mv-poly`](https://github.com/leanprover/hex-mv-poly),
-[`hex-mv-gcd`](https://github.com/kim-em/hex-dev/tree/main/HexMvGcd),
-[`hex-mv-factor`](https://github.com/kim-em/hex-dev/tree/main/HexMvFactor),
+[`hex-mv-gcd`](https://github.com/leanprover/hex-mv-gcd),
+[`hex-mv-factor`](https://github.com/leanprover/hex-mv-factor),
 [`hex-poly`](https://github.com/leanprover/hex-poly),
 [`hex-resultant`](https://github.com/leanprover/hex-resultant),
 [`hex-real-roots`](https://github.com/leanprover/hex-real-roots),
-[`hex-real-algebraic`](https://github.com/kim-em/hex-dev/tree/main/HexRealAlgebraic)
+[`hex-real-algebraic`](https://github.com/leanprover/hex-real-algebraic)
 and [`hex-number-field`](https://github.com/leanprover/hex-number-field).
 The soundness proofs of the checkers and the `nra` tactic are in
-[`hex-coverings-theory`](https://github.com/kim-em/hex-dev/tree/main/HexCoveringsTheory).
+[`hex-coverings-theory`](https://github.com/leanprover/hex-coverings-theory).
 A technical overview of the search and the certificate formats is in
 [OVERVIEW.md](https://github.com/kim-em/hex-dev/blob/main/HexCoverings/OVERVIEW.md).
 
@@ -96,7 +96,7 @@ def ψ : QF 2 := .atom ⟨(x - y) * (x - y), .lt⟩
 `search` and `solve` are untrusted producer code, with no correctness or
 completeness theorem: their answers are trusted only through the checkers.
 Both checkers are proved sound in
-[`hex-coverings-theory`](https://github.com/kim-em/hex-dev/tree/main/HexCoveringsTheory)
+[`hex-coverings-theory`](https://github.com/leanprover/hex-coverings-theory)
 from the Collins and McCallum delineability theorems proved in
 [Tau Ceti](https://github.com/TauCetiProject/TauCeti):
 

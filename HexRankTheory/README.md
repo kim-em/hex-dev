@@ -5,12 +5,12 @@ library for Lean 4. The aim is fast executable code, fully verified, built
 with spec-driven development.
 
 `hex-rank-theory` is the theory companion of
-[`hex-rank`](https://github.com/kim-em/hex-dev/tree/main/HexRank). It proves that a
+[`hex-rank`](https://github.com/leanprover/hex-rank). It proves that a
 checked rank certificate determines Mathlib's `Matrix.rank` over the domain
 and after any injective ring homomorphism into a domain, that the rank is
 unchanged by extension of scalars to a fraction field, and that the producer
 `rankCertWith` emits a certificate that checks. It depends on
-[`hex-rank`](https://github.com/kim-em/hex-dev/tree/main/HexRank),
+[`hex-rank`](https://github.com/leanprover/hex-rank),
 [`hex-bareiss-theory`](https://github.com/leanprover/hex-bareiss-theory),
 [`hex-determinant-theory`](https://github.com/leanprover/hex-determinant-theory),
 [`hex-matrix-theory`](https://github.com/leanprover/hex-matrix-theory) and

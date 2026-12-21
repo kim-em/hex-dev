@@ -8,7 +8,7 @@ with spec-driven development.
 divisors, and square-free decomposition for sparse multivariate polynomials
 over the integers, the rationals, and word-sized prime fields. It builds on
 [`hex-mv-poly`](https://github.com/leanprover/hex-mv-poly) and
-[`hex-poly-z-gcd`](https://github.com/kim-em/hex-dev/tree/main/HexPolyZGcd). See
+[`hex-poly-z-gcd`](https://github.com/leanprover/hex-poly-z-gcd). See
 [`hex-mv-gcd-theory`](https://github.com/kim-em/hex-dev/tree/main/HexMvGcdTheory) for
 the correspondence with Mathlib's `MvPolynomial`.
 

@@ -5,7 +5,7 @@ library for Lean 4. The aim is fast executable code, fully verified, built
 with spec-driven development.
 
 `hex-real-formula-theory` is the theory companion of
-[`hex-real-formula`](https://github.com/kim-em/hex-dev/tree/main/HexRealFormula). It
+[`hex-real-formula`](https://github.com/leanprover/hex-real-formula). It
 gives the formula language its meaning over `ℝ`, proves that the executable
 operations (negation normal form, renaming, dropping and moving coordinates,
 prenex conversion, kernel decoding, rational evaluation) preserve that
@@ -13,9 +13,9 @@ meaning, and provides the reifier that turns a Lean proposition about real
 numbers into a formula together with a proof that the two agree. The
 decision procedures for real arithmetic all read their goals through this
 reifier. It depends on
-[`hex-real-formula`](https://github.com/kim-em/hex-dev/tree/main/HexRealFormula),
+[`hex-real-formula`](https://github.com/leanprover/hex-real-formula),
 [`hex-mv-poly-theory`](https://github.com/leanprover/hex-mv-poly-theory),
-[`hex-reflect-theory`](https://github.com/kim-em/hex-dev/tree/main/HexReflectTheory) and
+[`hex-reflect-theory`](https://github.com/leanprover/hex-reflect-theory) and
 Mathlib. [OVERVIEW.md](https://github.com/kim-em/hex-dev/blob/main/HexRealFormulaTheory/OVERVIEW.md) works through reifying and eliminating a
 parameterized inequality.
 
@@ -78,7 +78,7 @@ run_elab withLocalDeclD `a (mkConst ``Real) fun a => do
   by nonzero rational constants, the six comparisons, `True`, `False`, `¬`,
   `∧`, `∨`, `→`, `↔` and real `∀`/`∃`. It opens binders as distinct local
   constants, sends every atom to one
-  [`hex-reflect`](https://github.com/kim-em/hex-dev/tree/main/HexReflect) ring batch, and
+  [`hex-reflect`](https://github.com/leanprover/hex-reflect) ring batch, and
   clears denominators by a positive common denominator. The `Result` holds
   the prenex `formula`, the `scopedFormula`, the parameter and binder maps,
   and `proof : ∀ ρ, formula.toProp ρ ↔ source ρ`. Selected hypotheses become
@@ -92,7 +92,7 @@ run_elab withLocalDeclD `a (mkConst ``Real) fun a => do
 # Verification
 
 The semantic theorems for every executable operation of
-[`hex-real-formula`](https://github.com/kim-em/hex-dev/tree/main/HexRealFormula) are
+[`hex-real-formula`](https://github.com/leanprover/hex-real-formula) are
 proved, except the DAG encoding, which is checked at decode time only. The
 headline results:
 
