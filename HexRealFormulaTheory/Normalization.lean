@@ -290,50 +290,50 @@ a predicate over final valuations depends only on the coordinates its `Frame`
 names. -/
 
 /-- A final valuation read at a natural coordinate, `0` past the final arity. -/
-def Scoped.valAt (v : Fin N → ℝ) (k : Nat) : ℝ := if h : k < N then v ⟨k, h⟩ else 0
+private def Scoped.valAt (v : Fin N → ℝ) (k : Nat) : ℝ := if h : k < N then v ⟨k, h⟩ else 0
 
 /-- A final valuation with coordinate `c` set to `x`. -/
-def Scoped.setAt (v : Fin N → ℝ) (c : Nat) (x : ℝ) : Fin N → ℝ :=
+private def Scoped.setAt (v : Fin N → ℝ) (c : Nat) (x : ℝ) : Fin N → ℝ :=
   fun j => if j.val = c then x else v j
 
 /-- Setting coordinate `c` does not change the value read at any other coordinate `k`. -/
-theorem Scoped.valAt_setAt_ne {v : Fin N → ℝ} {c k : Nat} (h : k ≠ c) (x : ℝ) :
+private theorem Scoped.valAt_setAt_ne {v : Fin N → ℝ} {c k : Nat} (h : k ≠ c) (x : ℝ) :
     valAt (setAt v c x) k = valAt v k := by
   simp [valAt, setAt, h]
 
 /-- Setting an in-range coordinate `c` to `x` and reading it back gives `x`. -/
-theorem Scoped.valAt_setAt_self {v : Fin N → ℝ} {c : Nat} (h : c < N) (x : ℝ) :
+private theorem Scoped.valAt_setAt_self {v : Fin N → ℝ} {c : Nat} (h : c < N) (x : ℝ) :
     valAt (setAt v c x) c = x := by
   simp [valAt, setAt, h]
 
 /-- The prefix `qs` over final coordinates `c, c + 1, …`, outermost first. -/
-def Scoped.holds : List Quantifier → Nat → ((Fin N → ℝ) → Prop) → (Fin N → ℝ) → Prop
+private def Scoped.holds : List Quantifier → Nat → ((Fin N → ℝ) → Prop) → (Fin N → ℝ) → Prop
   | [], _, φ, v => φ v
   | q :: qs, c, φ, v => q.toProp fun x => holds qs (c + 1) φ (setAt v c x)
 
 /-- `φ` depends only on the coordinates satisfying `S`. -/
-def Scoped.Frame (φ : (Fin N → ℝ) → Prop) (S : Nat → Prop) : Prop :=
+private def Scoped.Frame (φ : (Fin N → ℝ) → Prop) (S : Nat → Prop) : Prop :=
   ∀ v w, (∀ j : Fin N, S j.val → v j = w j) → (φ v ↔ φ w)
 
 /-- A frame can be enlarged: if `φ` depends only on `S`, it depends only on any `T ⊇ S`. -/
-theorem Scoped.Frame.mono {φ : (Fin N → ℝ) → Prop} {S T : Nat → Prop} (h : Frame φ S)
+private theorem Scoped.Frame.mono {φ : (Fin N → ℝ) → Prop} {S T : Nat → Prop} (h : Frame φ S)
     (hST : ∀ j, S j → T j) : Frame φ T :=
   fun v w hvw => h v w fun j hj => hvw j (hST _ hj)
 
 /-- Setting a coordinate outside the frame of `φ` does not change `φ`. -/
-theorem Scoped.Frame.setAt {φ : (Fin N → ℝ) → Prop} {S : Nat → Prop} (h : Frame φ S)
+private theorem Scoped.Frame.setAt {φ : (Fin N → ℝ) → Prop} {S : Nat → Prop} (h : Frame φ S)
     {j : Nat} (hj : ¬S j) (v : Fin N → ℝ) (x : ℝ) : φ (setAt v j x) ↔ φ v :=
   h _ _ fun k hk => by
     have : k.val ≠ j := fun e => hj (e ▸ hk)
     simp [Scoped.setAt, this]
 
 /-- `Scoped.holds qs c` respects pointwise equivalence of the matrix predicate. -/
-theorem Scoped.holds_congr (qs : List Quantifier) (c : Nat) {φ ψ : (Fin N → ℝ) → Prop}
+private theorem Scoped.holds_congr (qs : List Quantifier) (c : Nat) {φ ψ : (Fin N → ℝ) → Prop}
     (h : ∀ v, φ v ↔ ψ v) (v : Fin N → ℝ) : holds qs c φ v ↔ holds qs c ψ v := by
   rw [show φ = ψ from funext fun v => propext (h v)]
 
 /-- A prefix `l ++ r` from coordinate `c` is `l` from `c` over `r` from `c + l.length`. -/
-theorem Scoped.holds_append (l r : List Quantifier) (c : Nat) (φ : (Fin N → ℝ) → Prop)
+private theorem Scoped.holds_append (l r : List Quantifier) (c : Nat) (φ : (Fin N → ℝ) → Prop)
     (v : Fin N → ℝ) : holds (l ++ r) c φ v ↔ holds l c (holds r (c + l.length) φ) v := by
   induction l generalizing c v with
   | nil => rfl
@@ -344,7 +344,7 @@ theorem Scoped.holds_append (l r : List Quantifier) (c : Nat) (φ : (Fin N → �
 
 /-- Quantifying coordinates `c, …, c + qs.length - 1` removes them from the frame: the
 prefix over `φ` depends only on the coordinates of the frame of `φ` outside that range. -/
-theorem Scoped.holds_frame (qs : List Quantifier) (c : Nat) {φ : (Fin N → ℝ) → Prop}
+private theorem Scoped.holds_frame (qs : List Quantifier) (c : Nat) {φ : (Fin N → ℝ) → Prop}
     {S : Nat → Prop} (h : Frame φ S) :
     Frame (holds qs c φ) fun j => S j ∧ ¬(c ≤ j ∧ j < c + qs.length) := by
   induction qs generalizing c with
@@ -358,7 +358,7 @@ theorem Scoped.holds_frame (qs : List Quantifier) (c : Nat) {φ : (Fin N → ℝ
     · exact hvw j ⟨hj.1, by simp only [List.length_cons] at hj ⊢; omega⟩
 
 /-- A factor independent of the prefix coordinates moves out on the left. -/
-theorem Scoped.holds_left (k : Connective) (qs : List Quantifier) (c : Nat)
+private theorem Scoped.holds_left (k : Connective) (qs : List Quantifier) (c : Nat)
     {X : (Fin N → ℝ) → Prop} (Y : (Fin N → ℝ) → Prop)
     (hX : ∀ v j x, c ≤ j → j < c + qs.length → (X (setAt v j x) ↔ X v)) (v : Fin N → ℝ) :
     holds qs c (fun v => k.toProp (X v) (Y v)) v ↔ k.toProp (X v) (holds qs c Y v) := by
@@ -372,7 +372,7 @@ theorem Scoped.holds_left (k : Connective) (qs : List Quantifier) (c : Nat)
     exact q.move_right k _ _
 
 /-- A factor independent of the prefix coordinates moves out on the right. -/
-theorem Scoped.holds_right (k : Connective) (qs : List Quantifier) (c : Nat)
+private theorem Scoped.holds_right (k : Connective) (qs : List Quantifier) (c : Nat)
     (X : (Fin N → ℝ) → Prop) {Y : (Fin N → ℝ) → Prop}
     (hY : ∀ v j x, c ≤ j → j < c + qs.length → (Y (setAt v j x) ↔ Y v)) (v : Fin N → ℝ) :
     holds qs c (fun v => k.toProp (X v) (Y v)) v ↔ k.toProp (holds qs c X v) (Y v) := by
@@ -386,22 +386,22 @@ theorem Scoped.holds_right (k : Connective) (qs : List Quantifier) (c : Nat)
     exact q.move_left k _ _
 
 /-- The final coordinate of local coordinate `i`. -/
-def Scoped.pos (rs : List (Nat × Nat)) (i : Nat) : Nat := i + offset rs i
+private def Scoped.pos (rs : List (Nat × Nat)) (i : Nat) : Nat := i + offset rs i
 
 /-- The local valuation that reads final coordinates through `rs`. -/
-def Scoped.pull (rs : List (Nat × Nat)) (v : Fin N → ℝ) (i : Fin a) : ℝ := valAt v (pos rs i)
+private def Scoped.pull (rs : List (Nat × Nat)) (v : Fin N → ℝ) (i : Fin a) : ℝ := valAt v (pos rs i)
 
 /-- `φ` places the scoped meaning `P` with prefix `qs` at final coordinates from
 `c`: it reads only the local coordinates and its binders, and the prefix over it
 means `P` of the local valuation. -/
-def Scoped.Placed (rs : List (Nat × Nat)) (c : Nat) (qs : List Quantifier) (φ : (Fin N → ℝ) → Prop)
+private def Scoped.Placed (rs : List (Nat × Nat)) (c : Nat) (qs : List Quantifier) (φ : (Fin N → ℝ) → Prop)
     (P : (Fin a → ℝ) → Prop) : Prop :=
   Frame φ (fun j => (∃ i : Fin a, pos rs i = j) ∨ (c ≤ j ∧ j < c + qs.length)) ∧
     ∀ v, holds qs c φ v ↔ P (pull rs v)
 
 /-- `Placed` respects pointwise equivalence of the final predicate and of the scoped
 meaning. -/
-theorem Scoped.Placed.congr {rs : List (Nat × Nat)} {c : Nat} {qs : List Quantifier}
+private theorem Scoped.Placed.congr {rs : List (Nat × Nat)} {c : Nat} {qs : List Quantifier}
     {φ ψ : (Fin N → ℝ) → Prop} {P Q : (Fin a → ℝ) → Prop} (h : Placed rs c qs φ P)
     (hφ : ∀ v, ψ v ↔ φ v) (hP : ∀ ρ, P ρ ↔ Q ρ) : Placed rs c qs ψ Q := by
   obtain rfl : ψ = φ := funext fun v => propext (hφ v)
@@ -411,7 +411,7 @@ theorem Scoped.Placed.congr {rs : List (Nat × Nat)} {c : Nat} {qs : List Quanti
 /-- Moving the binders of both operands across a connective: if every local coordinate is
 below `c`, `φ` places `P` with prefix `l` from `c`, and `ψ` places `Q` with prefix `r` from
 `c + l.length`, then `k φ ψ` places `k P Q` with prefix `l ++ r`. -/
-theorem Scoped.Placed.join (k : Connective) {rs : List (Nat × Nat)} {c c' : Nat}
+private theorem Scoped.Placed.join (k : Connective) {rs : List (Nat × Nat)} {c c' : Nat}
     {l r : List Quantifier} {φ ψ : (Fin N → ℝ) → Prop} {P Q : (Fin a → ℝ) → Prop}
     (hrs : ∀ i : Fin a, pos rs i < c) (hc : c' = c + l.length) (hl : Placed rs c l φ P)
     (hr : Placed rs c' r ψ Q) :
@@ -449,7 +449,7 @@ theorem Prenex.arity_eq (n : Nat) (qs : List Quantifier) : arity n qs = n + qs.l
 
 /-- `quantify qs p` at `ρ` is the prefix `qs`, binding final coordinates from `n`, over the
 matrix `p`, read at any final valuation `v` that agrees with `ρ` on the free coordinates. -/
-theorem Prenex.quantify_correct (qs : List Quantifier) (p : QF (arity n qs)) (ρ : Fin n → ℝ)
+private theorem Prenex.quantify_correct (qs : List Quantifier) (p : QF (arity n qs)) (ρ : Fin n → ℝ)
     (v : Fin (arity n qs) → ℝ) (hv : ∀ i : Fin n, Scoped.valAt v i = ρ i) :
     (quantify qs p).toProp ρ ↔ Scoped.holds qs n p.toProp v := by
   induction qs generalizing n with
@@ -545,7 +545,7 @@ theorem Scoped.matrixWith_fst (p : Scoped n) (N : Nat) (neg : Bool) (rs : List (
   | quant q p ih => simp only [matrixWith, shape, Shape.left, prefixWith]; rw [ih]; simp; omega
 
 /-- `place rs a c` does not change the offset of any local coordinate below `a`. -/
-theorem Scoped.offset_place {rs : List (Nat × Nat)} {a c i : Nat} (h : i < a) :
+private theorem Scoped.offset_place {rs : List (Nat × Nat)} {a c i : Nat} (h : i < a) :
     offset (place rs a c) i = offset rs i := by
   unfold place
   split
@@ -553,7 +553,7 @@ theorem Scoped.offset_place {rs : List (Nat × Nat)} {a c i : Nat} (h : i < a) :
   · simp [offset, Nat.not_le.mpr h]
 
 /-- After `place rs a c` with `a ≤ c`, local coordinate `a` has final coordinate `c`. -/
-theorem Scoped.pos_place (rs : List (Nat × Nat)) {a c : Nat} (h : a ≤ c) : pos (place rs a c) a = c := by
+private theorem Scoped.pos_place (rs : List (Nat × Nat)) {a c : Nat} (h : a ≤ c) : pos (place rs a c) a = c := by
   unfold pos place
   split
   · omega
@@ -562,7 +562,7 @@ theorem Scoped.pos_place (rs : List (Nat × Nat)) {a c : Nat} (h : a ≤ c) : po
 /-- If every local coordinate of `p` has final coordinate below `c ≤ N`, the leaf in arity
 `N` holds at the final valuation `v` exactly when `p` holds at the local valuation
 `pull rs v`. -/
-theorem Scoped.leaf_correct (N : Nat) (rs : List (Nat × Nat)) (p : QF a) {c : Nat}
+private theorem Scoped.leaf_correct (N : Nat) (rs : List (Nat × Nat)) (p : QF a) {c : Nat}
     (hrs : ∀ i : Fin a, pos rs i < c) (hc : c ≤ N) (v : Fin N → ℝ) :
     (leaf N rs p).toProp v ↔ p.toProp (pull rs v) := by
   have ha : a ≤ N := by
@@ -588,7 +588,7 @@ theorem Scoped.leaf_correct (N : Nat) (rs : List (Nat × Nat)) (p : QF a) {c : N
 coordinate below `c`, and its binders fit below `N`, then the matrix computed by
 `matrixWith` places the meaning of `p`, negated when `neg`, with prefix
 `p.prefixWith neg p.shape []` from final coordinate `c`. -/
-theorem Scoped.matrixWith_correct (p : Scoped a) (N : Nat) (neg : Bool)
+private theorem Scoped.matrixWith_correct (p : Scoped a) (N : Nat) (neg : Bool)
     (rs : List (Nat × Nat)) (c : Nat) (hrs : ∀ i : Fin a, pos rs i < c)
     (hN : c + (p.prefixWith neg p.shape []).length ≤ N) :
     Placed rs c (p.prefixWith neg p.shape []) (p.matrixWith N neg p.shape rs c).2.toProp

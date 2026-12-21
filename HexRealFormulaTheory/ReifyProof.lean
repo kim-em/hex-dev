@@ -140,7 +140,7 @@ variable {cmp} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
 omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
 /-- `merge` is `Terms.merge` with coefficient addition, so the structural recursion
 inherits the sortedness and coefficient lemmas of `Terms.merge`. -/
-theorem merge_eq (xs ys : List (Mono n × Int)) :
+private theorem merge_eq (xs ys : List (Mono n × Int)) :
     merge cmp xs ys = MvPoly.Terms.merge cmp (· + ·) xs ys := by
   induction xs generalizing ys with
   | nil => simp only [merge, MvPoly.Terms.merge]
@@ -153,17 +153,17 @@ theorem merge_eq (xs ys : List (Mono n × Int)) :
       split <;> rename_i h <;> simp only [h, ihy]
 
 /-- Sorted with nonzero coefficients: a term list in normal form. -/
-def Good (l : List (Mono n × Int)) : Prop :=
+private def Good (l : List (Mono n × Int)) : Prop :=
   Sorted cmp l ∧ ∀ t ∈ l, t.2 ≠ 0
 
 /-- The coefficient a term list stores at `k`. -/
-def coef (k : Mono n) (l : List (Mono n × Int)) : Int :=
+private def coef (k : Mono n) (l : List (Mono n × Int)) : Int :=
   (get? cmp k l).getD 0
 
 omit [Std.TransCmp cmp] in
 /-- On a term list in normal form the stored coefficient at `k` is `opt (coef k l)`:
 a monomial is absent exactly when its coefficient is zero. -/
-theorem get?_eq_opt {l : List (Mono n × Int)} (h : Good (cmp := cmp) l) (k : Mono n) :
+private theorem get?_eq_opt {l : List (Mono n × Int)} (h : Good (cmp := cmp) l) (k : Mono n) :
     get? cmp k l = opt (coef (cmp := cmp) k l) := by
   unfold coef opt
   cases hk : get? cmp k l with
@@ -174,17 +174,17 @@ theorem get?_eq_opt {l : List (Mono n × Int)} (h : Good (cmp := cmp) l) (k : Mo
 
 omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
 /-- The empty term list is in normal form. -/
-theorem good_nil : Good (cmp := cmp) [] := ⟨List.Pairwise.nil, by simp⟩
+private theorem good_nil : Good (cmp := cmp) [] := ⟨List.Pairwise.nil, by simp⟩
 
 omit [Std.LawfulEqCmp cmp] in
 /-- Merging two term lists in normal form gives a term list in normal form. -/
-theorem good_merge {a b : List (Mono n × Int)} (ha : Good (cmp := cmp) a)
+private theorem good_merge {a b : List (Mono n × Int)} (ha : Good (cmp := cmp) a)
     (hb : Good (cmp := cmp) b) : Good (cmp := cmp) (merge cmp a b) := by
   rw [merge_eq]
   exact ⟨MvPoly.Terms.sorted_merge ha.1 hb.1, MvPoly.Terms.nonzero_merge ha.2 hb.2⟩
 
 /-- On term lists in normal form, merging adds the coefficients at every monomial. -/
-theorem coef_merge {a b : List (Mono n × Int)} (ha : Good (cmp := cmp) a)
+private theorem coef_merge {a b : List (Mono n × Int)} (ha : Good (cmp := cmp) a)
     (hb : Good (cmp := cmp) b) (k : Mono n) :
     coef (cmp := cmp) k (merge cmp a b) = coef (cmp := cmp) k a + coef (cmp := cmp) k b := by
   unfold coef
@@ -194,12 +194,12 @@ theorem coef_merge {a b : List (Mono n × Int)} (ha : Good (cmp := cmp) a)
   all_goals simp_all
 
 /-- The total coefficient at `k` of a list of term lists. -/
-def total (k : Mono n) (L : List (List (Mono n × Int))) : Int :=
+private def total (k : Mono n) (L : List (List (Mono n × Int))) : Int :=
   (L.map (coef (cmp := cmp) k)).sum
 
 /-- Merging adjacent pairs keeps every term list in normal form and preserves the
 total coefficient at every monomial. -/
-theorem pairs_spec : ∀ (L : List (List (Mono n × Int))), (∀ l ∈ L, Good (cmp := cmp) l) →
+private theorem pairs_spec : ∀ (L : List (List (Mono n × Int))), (∀ l ∈ L, Good (cmp := cmp) l) →
     (∀ l ∈ pairs cmp L, Good (cmp := cmp) l) ∧
       ∀ k, total (cmp := cmp) k (pairs cmp L) = total (cmp := cmp) k L
   | [], _ => ⟨by simp [pairs], fun _ => rfl⟩
@@ -221,7 +221,7 @@ theorem pairs_spec : ∀ (L : List (List (Mono n × Int))), (∀ l ∈ L, Good (
 
 /-- Merging normal-form term lists from the right gives a term list in normal form
 whose coefficient at every monomial is their total. -/
-theorem mergeList_spec : ∀ (L : List (List (Mono n × Int))), (∀ l ∈ L, Good (cmp := cmp) l) →
+private theorem mergeList_spec : ∀ (L : List (List (Mono n × Int))), (∀ l ∈ L, Good (cmp := cmp) l) →
     Good (cmp := cmp) (mergeList cmp L) ∧
       ∀ k, coef (cmp := cmp) k (mergeList cmp L) = total (cmp := cmp) k L
   | [], _ => ⟨good_nil, fun _ => by simp [mergeList, coef, total, get?]⟩
@@ -235,7 +235,7 @@ theorem mergeList_spec : ∀ (L : List (List (Mono n × Int))), (∀ l ∈ L, Go
 
 /-- Merging normal-form term lists by `mergeAll`, with any number of pairwise rounds,
 gives a term list in normal form whose coefficient at every monomial is their total. -/
-theorem mergeAll_spec : ∀ (fuel : Nat) (L : List (List (Mono n × Int))),
+private theorem mergeAll_spec : ∀ (fuel : Nat) (L : List (List (Mono n × Int))),
     (∀ l ∈ L, Good (cmp := cmp) l) →
     Good (cmp := cmp) (mergeAll cmp fuel L) ∧
       ∀ k, coef (cmp := cmp) k (mergeAll cmp fuel L) = total (cmp := cmp) k L
@@ -252,10 +252,10 @@ theorem mergeAll_spec : ∀ (fuel : Nat) (L : List (List (Mono n × Int))),
 
 omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
 /-- The empty term list sums to zero at every monomial. -/
-theorem sumAt_nil (k : Mono n) : sumAt k ([] : List (Mono n × Int)) = 0 := rfl
+private theorem sumAt_nil (k : Mono n) : sumAt k ([] : List (Mono n × Int)) = 0 := rfl
 
 /-- A left fold adding the coefficients is its start value plus their sum. -/
-theorem foldl_add (a : Int) (l : List (Mono n × Int)) :
+private theorem foldl_add (a : Int) (l : List (Mono n × Int)) :
     l.foldl (fun a t => a + t.2) a = a + (l.map Prod.snd).sum := by
   induction l generalizing a with
   | nil => simp
@@ -263,19 +263,19 @@ theorem foldl_add (a : Int) (l : List (Mono n × Int)) :
 
 /-- The sum at `k` of a cons: the head's coefficient if its monomial is `k`, plus the
 sum at `k` of the tail. -/
-theorem sumAt_cons (k : Mono n) (t : Mono n × Int) (l : List (Mono n × Int)) :
+private theorem sumAt_cons (k : Mono n) (t : Mono n × Int) (l : List (Mono n × Int)) :
     sumAt k (t :: l) = (if t.1 = k then t.2 else 0) + sumAt k l := by
   simp only [sumAt, List.filter_cons, foldl_add]
   split <;> simp_all [List.map_cons, List.sum_cons]
 
 /-- The sum of the coefficients at a monomial does not depend on the order of the terms. -/
-theorem sumAt_perm (k : Mono n) {l₁ l₂ : List (Mono n × Int)} (h : l₁.Perm l₂) :
+private theorem sumAt_perm (k : Mono n) {l₁ l₂ : List (Mono n × Int)} (h : l₁.Perm l₂) :
     sumAt k l₁ = sumAt k l₂ := by
   simp only [sumAt, foldl_add]
   rw [((h.filter _).map _).sum_eq]
 
 /-- Dropping zero coefficients does not change the sum at any monomial. -/
-theorem sumAt_filter (k : Mono n) (l : List (Mono n × Int)) :
+private theorem sumAt_filter (k : Mono n) (l : List (Mono n × Int)) :
     sumAt k (l.filter (·.2 != 0)) = sumAt k l := by
   induction l with
   | nil => rfl
@@ -288,7 +288,7 @@ theorem sumAt_filter (k : Mono n) (l : List (Mono n × Int)) :
 
 /-- `revNonzero l acc` is the terms of `l` with a nonzero coefficient, reversed,
 followed by `acc`. -/
-theorem revNonzero_eq (l acc : List (Mono n × Int)) :
+private theorem revNonzero_eq (l acc : List (Mono n × Int)) :
     revNonzero l acc = (l.filter (·.2 != 0)).reverse ++ acc := by
   induction l generalizing acc with
   | nil => rfl
@@ -297,7 +297,7 @@ theorem revNonzero_eq (l acc : List (Mono n × Int)) :
     by_cases h : t.2 = 0 <;> simp [h]
 
 /-- The sum at `k` is zero when no term has the monomial `k`. -/
-theorem sumAt_eq_zero {k : Mono n} {l : List (Mono n × Int)} (h : ∀ u ∈ l, u.1 ≠ k) :
+private theorem sumAt_eq_zero {k : Mono n} {l : List (Mono n × Int)} (h : ∀ u ∈ l, u.1 ≠ k) :
     sumAt k l = 0 := by
   induction l with
   | nil => rfl
@@ -308,7 +308,7 @@ theorem sumAt_eq_zero {k : Mono n} {l : List (Mono n × Int)} (h : ∀ u ∈ l, 
 omit [Std.TransCmp cmp] in
 /-- On a sorted term list, the stored coefficient at `k` is the sum of the
 coefficients at `k`. -/
-theorem coef_eq_sumAt {l : List (Mono n × Int)} (h : Sorted cmp l) (k : Mono n) :
+private theorem coef_eq_sumAt {l : List (Mono n × Int)} (h : Sorted cmp l) (k : Mono n) :
     coef (cmp := cmp) k l = sumAt k l := by
   induction l with
   | nil => rfl
@@ -327,13 +327,13 @@ theorem coef_eq_sumAt {l : List (Mono n × Int)} (h : Sorted cmp l) (k : Mono n)
     · rw [ite_eq_right hk, ite_eq_right (fun h => hk h.symm), ih h.2, Int.zero_add]
 
 /-- `nonzero` is the filter of the terms with a nonzero coefficient. -/
-theorem nonzero_eq (l : List (Mono n × Int)) : nonzero l = l.filter (·.2 != 0) := by
+private theorem nonzero_eq (l : List (Mono n × Int)) : nonzero l = l.filter (·.2 != 0) := by
   induction l with
   | nil => rfl
   | cons t l ih => by_cases h : t.2 = 0 <;> simp [nonzero, h, ih]
 
 /-- A run stored latest first, each step comparing as `dir`. -/
-def Strict (dir : Ordering) (l : List (Mono n × Int)) : Prop :=
+private def Strict (dir : Ordering) (l : List (Mono n × Int)) : Prop :=
   match dir with
   | .lt => l.Pairwise fun a b => cmp b.1 a.1 = .lt
   | .gt => Sorted cmp l
@@ -341,7 +341,7 @@ def Strict (dir : Ordering) (l : List (Mono n × Int)) : Prop :=
 
 omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
 /-- A list of at most one element is pairwise related by any relation. -/
-theorem pairwise_of_length {R : Mono n × Int → Mono n × Int → Prop} {l : List (Mono n × Int)}
+private theorem pairwise_of_length {R : Mono n × Int → Mono n × Int → Prop} {l : List (Mono n × Int)}
     (h : l.length ≤ 1) : l.Pairwise R := by
   match l, h with
   | [], _ => exact List.Pairwise.nil
@@ -351,7 +351,7 @@ theorem pairwise_of_length {R : Mono n × Int → Mono n × Int → Prop} {l : L
 omit [Std.LawfulEqCmp cmp] in
 /-- A term above the latest term of a run that is not decreasing extends it to an
 increasing run. -/
-theorem strict_inc {dir : Ordering} {last t : Mono n × Int} {rest : List (Mono n × Int)}
+private theorem strict_inc {dir : Ordering} {last t : Mono n × Int} {rest : List (Mono n × Int)}
     (h : Strict (cmp := cmp) dir (last :: rest)) (hlt : cmp last.1 t.1 = .lt)
     (hd : dir ≠ .gt) : Strict (cmp := cmp) .lt (t :: last :: rest) := by
   have hr : (last :: rest).Pairwise fun a b => cmp b.1 a.1 = .lt := by
@@ -368,7 +368,7 @@ theorem strict_inc {dir : Ordering} {last t : Mono n × Int} {rest : List (Mono 
 omit [Std.LawfulEqCmp cmp] in
 /-- A term below the latest term of a run that is not increasing extends it to a
 decreasing run. -/
-theorem strict_dec {dir : Ordering} {last t : Mono n × Int} {rest : List (Mono n × Int)}
+private theorem strict_dec {dir : Ordering} {last t : Mono n × Int} {rest : List (Mono n × Int)}
     (h : Strict (cmp := cmp) dir (last :: rest)) (hgt : cmp last.1 t.1 = .gt)
     (hd : dir ≠ .lt) : Strict (cmp := cmp) .gt (t :: last :: rest) := by
   have hr : Sorted cmp (last :: rest) := by
@@ -385,7 +385,7 @@ theorem strict_dec {dir : Ordering} {last t : Mono n × Int} {rest : List (Mono 
 
 omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
 /-- A run stays strict when its latest term is replaced by a term with the same monomial. -/
-theorem strict_head {dir : Ordering} {a a' : Mono n × Int} {rest : List (Mono n × Int)}
+private theorem strict_head {dir : Ordering} {a a' : Mono n × Int} {rest : List (Mono n × Int)}
     (h : Strict (cmp := cmp) dir (a :: rest)) (he : a'.1 = a.1) :
     Strict (cmp := cmp) dir (a' :: rest) := by
   cases dir <;> simp only [Strict, List.pairwise_cons, List.length_cons, he] at h ⊢ <;> exact h
@@ -393,7 +393,7 @@ theorem strict_head {dir : Ordering} {a a' : Mono n × Int} {rest : List (Mono n
 omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
 /-- A strict run is emitted as a term list in normal form with the same sum at every
 monomial. -/
-theorem emit_spec {dir : Ordering} {l : List (Mono n × Int)} (h : Strict (cmp := cmp) dir l) :
+private theorem emit_spec {dir : Ordering} {l : List (Mono n × Int)} (h : Strict (cmp := cmp) dir l) :
     Good (cmp := cmp) (emit dir l) ∧ ∀ k, sumAt k (emit dir l) = sumAt k l := by
   have hrev : (l.Pairwise fun a b => cmp b.1 a.1 = .lt) →
       Good (cmp := cmp) (revNonzero l []) ∧ ∀ k, sumAt k (revNonzero l []) = sumAt k l := by
@@ -412,7 +412,7 @@ theorem emit_spec {dir : Ordering} {l : List (Mono n × Int)} (h : Strict (cmp :
 
 /-- Splitting into runs gives term lists in normal form whose sums at every monomial
 add up to the sum of the current run and of the terms still to read. -/
-theorem runs_spec : ∀ (dir : Ordering) (last : Mono n × Int) (rest ts : List (Mono n × Int)),
+private theorem runs_spec : ∀ (dir : Ordering) (last : Mono n × Int) (rest ts : List (Mono n × Int)),
     Strict (cmp := cmp) dir (last :: rest) →
     (∀ r ∈ runs cmp dir last rest ts, Good (cmp := cmp) r) ∧
       ∀ k, ((runs cmp dir last rest ts).map (sumAt k)).sum =
