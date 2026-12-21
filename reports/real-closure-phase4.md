@@ -419,8 +419,7 @@ is unreduced-representative growth: clean inversion runs its gcd on
 products whose stored degree follows the operation history, not the field
 degree 2. On main `15b9e6f76e`, the generic-base arm of the [paired base comparison](bench-results/real-closure-rat-base/README.md)
 takes 2312 ms clean against 633 ms eager at this point (medians of two runs,
-a factor of 3.65), with matching normal-form hashes and signs. The
-1,715,578/7048 ms pair above is retained from the source it was measured on.
+a factor of 3.65), with matching normal-form hashes and signs.
 
 Unpaired eager runs (`nocert`) at some skipped points are observations
 only, with no ratio. Inversion took 28.9 s at `d = 4, m = 4` and 5.9 s at
@@ -555,9 +554,10 @@ have the same shape as the baseline:
   2312 ms against eager's 633 ms (3.65×) over the generic base, and 104 ms
   against 17 ms over the `RationalFn Rat` base ([paired base comparison](bench-results/real-closure-rat-base/README.md)).
 - **`RationalFn Rat` base.** Every paired point is faster with the
-  `RationalFn Rat` base, with identical results. Paired After/Before ratios
-  are 0.51–0.53 for the five-stage prefix through `r₀` and 0.28 through `r₁`, 0.0026–0.35 at the T1
-  and T2 inversion points, 0.11–0.15 for the T2 main workload at
+  `RationalFn Rat` base, with identical results. For the five-stage prefix
+  the median paired After/Before ratios are 0.51–0.53 through `r₀` (single
+  pairs 0.486–0.593) and 0.28 through `r₁` (single pairs 0.265–0.298).
+  Paired ratios are 0.0026–0.35 at the T1 and T2 inversion points, 0.11–0.15 for the T2 main workload at
   `d = 4, m = 16`, and 0.72–0.78 for the T1 main workload at `d = 5, m = 16`.
   Stage `r₂` is censored at 900 s with either base
   ([known limits](#known-limits)).
@@ -1550,8 +1550,10 @@ with the `RationalFn Rat` base.
 ### Known limits
 
 **Stage `r₂` of the five-stage tower.** It is censored at 900 s with either
-base and either storage arm. All four runs of the [paired base comparison](bench-results/real-closure-rat-base/README.md) logged `r₀` and
-`r₁` and were killed in `r₂`. With the `RationalFn Rat` base, `r₁` isolation
+base and either storage arm. All four runs of the [paired base comparison](bench-results/real-closure-rat-base/README.md) logged the `r₀` and
+`r₁` isolation markers, none logged `r₂`, and all were killed at the cap. The
+marker for `r₁` precedes that stage's equation check, so the logs alone place
+each kill after `r₁` isolation; the sampled run below is in `r₂`. With the `RationalFn Rat` base, `r₁` isolation
 takes 0.21–0.23 s, against 1.16–1.30 s with the generic base.
 
 The BKR fallback at `r₀` cannot be avoided with the current defining
@@ -1563,24 +1565,28 @@ polynomial:
   finite with a rational standard part, and its standard part would have to
   be `−√2` ([above](#infinitesimally-close-roots)).
 - Every descriptor interval with `ℚ(ε)` endpoints that contains the selected
-  root therefore contains `ε − √2`, however far it is bisected.
+  root therefore also contains `ε − √2`, however far it is bisected, so it
+  holds at least two roots.
   `Frontier.refine?` (`HexRealClosure/BisectionFrontier.lean:559`) bounds
   bisection at `2·(deg + 1)` nodes, and no budget would separate the two.
-- The cached `rootCount = Sturm.countPrepared` of the prepared interval
-  (`HexRealClosure/Algebraic.lean:56`) is therefore 2.
+- The recorded interval `(−91/64, −45/32)` contains exactly these two roots,
+  so the cached `rootCount = Sturm.countPrepared` of the prepared interval
+  (`HexRealClosure/Algebraic.lean:56`) is `some 2`.
   `Context.intervalSign?` (`Algebraic.lean:324`) needs count one for
   opposite endpoint signs, and `Context.singleSign?` (`Algebraic.lean:344`)
   needs `rootCount = some 1`. So `Context.signPoly` (`Algebraic.lean:357`)
-  sends every nonlinear, nonconstant `r₀` query to `Context.signQuery`, the
-  BKR sign determination.
+  sends every `r₀` query that is still nonconstant after `Context.queryPoly`,
+  and is not decided by a linear query's endpoint signs, to
+  `Context.signQuery`, the BKR sign determination.
 
 The [sampled attribution](bench-results/real-closure-rat-base/attribution/README.md) of a 300 s run of the `RationalFn Rat` clean arm puts every
 sample with Hex frames in Yun's gcd over the `r₁` field for the `r₂` head,
 and 124 of 129 in a BKR `signQuery`. In 85 of them that query belongs to the
 inner of two nested `signPoly` frames, an `r₀` query issued by `r₁`
-arithmetic. `ZPoly.ratGcd` appears in 64 samples, so the base gcd already
-uses the modular path; the remaining cost is the number and size of the BKR
-queries.
+arithmetic. `ZPoly.ratGcd` appears in 64 samples, 61 of them inside a
+`signQuery`, so the base gcd uses the modular path. Inclusive samples do not
+separate gcd time from the rest of the BKR work, and no query counts or sizes
+were recorded, so the samples do not apportion the `r₂` cost further.
 
 Yun's square-free decomposition keeps the reducible square-free head whole.
 The selected root's minimal polynomial over `ℚ(ε)` is the factor `X² − 2`,

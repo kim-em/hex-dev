@@ -54,10 +54,16 @@ none was rerun. Each lean-bench export's `git_commit` and `git_dirty`
 describe the runner's working tree, which held the uncommitted runner; the
 manifest names the commit and digest of each executable.
 
-The manifest's `peak_rss_kib` is `ru_maxrss` from `wait4`. It is 158,372 KiB
-for every run. On Linux that figure includes the resident size inherited
-from the runner at `fork`, so it is only an upper bound on each run's peak
-and does not separate runs. No memory comparison is made.
+The manifest's `peak_rss_kib` is `ru_maxrss` from `wait4`, and it is
+158,372 KiB for every run. The capture does not establish where that common
+value comes from, so it supports no memory comparison. The prefix runs'
+lean-bench exports separately report fixed-child peaks of 75,180–76,364 KiB.
+
+The runner checks the cap every 50 ms after polling `wait4`, so a process
+that exits within one poll interval after the cap is recorded as completed.
+No completed run in this capture took longer than 385 s. Its `results_agree` counts
+distinct results among the completed runs; every summarized point here has
+two completed runs per arm.
 
 **Five-stage prefix**, per-call milliseconds, medians of six:
 
@@ -91,7 +97,8 @@ normal-form hash and sign at every point:
 The `summary` field of the manifest holds these figures.
 
 **Full tower.** All four runs were killed at the 900 s cap. Each logged
-`STAGE` markers for `r₀` and `r₁` and none for `r₂`:
+`STAGE` markers for `r₀` and `r₁` and none for `r₂`; the `r₁` marker
+precedes that stage's equation check:
 
 | Arm | `r₀` isolation | `r₁` isolation |
 | --- | --- | --- |

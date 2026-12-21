@@ -7,8 +7,8 @@ capture, pinned to a CPU drawn with `shuf -i 96-191` (101), and run under
 `systemd-run --user --scope -p MemoryMax=32G -p MemorySwapMax=0`.
 [stacks-after-clean.meta](stacks-after-clean.meta) records the CPU, load,
 command and exit status 137. The run logged `STAGE` markers for `r₀` and
-`r₁` ([stacks-after-clean.stderr](stacks-after-clean.stderr)), so after
-about 0.25 s every sample is in `r₂`. Of the 135 samples, 129 have Hex frames.
+`r₁` ([stacks-after-clean.stderr](stacks-after-clean.stderr)). Every sample
+with Hex frames is inside Yun's decomposition of the `r₂` head, below. Of the 135 samples, 129 have Hex frames.
 
 [aggregate-after-clean.txt](aggregate-after-clean.txt) is the output of
 `../../real-closure-metitarski-dispatch/attribution/aggregate.py` on the
@@ -38,6 +38,8 @@ The two-frame stacks are arithmetic in the `r₁` field whose `ofPoly` zero
 test needs the sign of an `r₀`-field coefficient. That inner `r₀` query
 takes the BKR fallback.
 
-The `ℚ(ε)` normalizations inside these queries run the modular gcd
-(`ZPoly.ratGcd` in 64 samples), so the fast path is engaged. The remaining
-`r₂` cost is the number and size of the BKR sign queries, not the base gcd.
+`ZPoly.ratGcd`, the modular gcd, appears in 64 samples, 61 of them inside a
+`signQuery`, so the `ℚ(ε)` normalizations use the fast path. Inclusive
+samples do not separate gcd time from the rest of the BKR work, and the run
+recorded no query counts or sizes, so the samples do not apportion the `r₂`
+cost further.
