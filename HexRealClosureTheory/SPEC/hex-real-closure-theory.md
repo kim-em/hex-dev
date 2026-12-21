@@ -543,9 +543,12 @@ arbitrary interleaved stages is not supplied by these ambient `Model.next`
 interpretations. Root agreement also retains the parent model at the current
 reference from
 its canonical factory and equality with the original descriptor root.
-`Tower.Live.Collection.roots_twice` connects the final roots of a gathered composite
-request after two enlargements to their original interpretations through the
-two coefficient embeddings, retaining the starting canonical factory equations.
+`Tower.Live.Collection.roots_twice` covers a gathered composite request that
+begins with two selected-root requests, followed by arbitrary operands: after
+two enlargements it connects the two leading roots (frames 0–3) to their
+original interpretations through the two coefficient embeddings, retaining the
+starting canonical factory equations. It says nothing about roots requested
+later in the operands.
 `Collection.preserve_twice` supplies the corresponding composed inclusion for
 every frame, including all requested values and polynomial coefficients.
 
