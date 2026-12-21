@@ -219,7 +219,7 @@ unsafe def reprChecks : IO Unit := do
       Display.certificate a.rep.1.witness ++ "⟩, by decide⟩"
     IO.println ("#guard (if h : ZPoly.isIrreducible (" ++ reprStr a.p ++
       ") = true then letI : ZPoly.CheckedIrreducible (" ++ reprStr a.p ++
-      ") := ⟨h, by decide⟩; (" ++ reprStr raw ++
+      ") := .ofIsIrreducible h (by decide); (" ++ reprStr raw ++
       ").toAlgebraicNumber (" ++ repText ++ ") rfl == (" ++ expr ++ ") else false)")
 
 

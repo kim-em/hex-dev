@@ -26,15 +26,39 @@ the algebraic laws and completeness results over this semantic boundary.
 
 namespace Hex
 
+/-- Checked irreducibility evidence implies irreducibility of the integer polynomial. -/
+theorem ZPoly.IrreducibleEvidence.irreducible {p : ZPoly} (h : ZPoly.IrreducibleEvidence p) :
+    ZPoly.Irreducible p := by
+  cases h with
+  | isIrreducible h _ => exact (ZPoly.isIrreducible_iff p).mp h
+  | factor work multiplicity hmem _ =>
+    rw [work.result_eq] at hmem
+    exact HexBerlekampZassenhausTheory.factorize_irreducible_of_nonUnit _ _ hmem
+
+/-- A checked irreducible polynomial is irreducible. -/
+theorem ZPoly.CheckedIrreducible.irreducible (p : ZPoly) [h : ZPoly.CheckedIrreducible p] :
+    ZPoly.Irreducible p :=
+  h.evidence.irreducible
+
+/-- The factorization-backed Boolean checker accepts every checked irreducible polynomial. -/
+theorem ZPoly.CheckedIrreducible.isIrreducible_eq_true (p : ZPoly)
+    [ZPoly.CheckedIrreducible p] : ZPoly.isIrreducible p = true :=
+  (ZPoly.isIrreducible_iff p).mpr (ZPoly.CheckedIrreducible.irreducible p)
+
+/-- The former Boolean field of `ZPoly.CheckedIrreducible`, now a companion consequence. -/
+@[deprecated ZPoly.CheckedIrreducible.isIrreducible_eq_true (since := "2026-12-19")]
+theorem ZPoly.CheckedIrreducible.is_true {p : ZPoly} [ZPoly.CheckedIrreducible p] :
+    ZPoly.isIrreducible p = true :=
+  ZPoly.CheckedIrreducible.isIrreducible_eq_true p
+
 /-- A computationally checked irreducible integer polynomial remains
 irreducible after extension of coefficients to the rationals. -/
 theorem ZPoly.CheckedIrreducible.irreducibleRat (p : ZPoly)
     [ZPoly.CheckedIrreducible p] :
     _root_.Irreducible (HexPolyZTheory.toPolyℚ p) := by
   have hirrZ : _root_.Irreducible (HexPolyZTheory.toPolynomial p) :=
-    (Hex.ZPoly.Irreducible_iff_polynomialIrreducible p).mp <|
-      (Hex.ZPoly.isIrreducible_iff p).mp
-        (ZPoly.CheckedIrreducible.is_true (p := p))
+    (Hex.ZPoly.Irreducible_iff_polynomialIrreducible p).mp
+      (ZPoly.CheckedIrreducible.irreducible p)
   have hdegree : (HexPolyZTheory.toPolynomial p).natDegree ≠ 0 := by
     rw [HexPolyTheory.natDegree_toPolynomial]
     exact Nat.ne_of_gt (ZPoly.CheckedIrreducible.pos_degree (p := p))

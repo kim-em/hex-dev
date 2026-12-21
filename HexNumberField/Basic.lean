@@ -25,14 +25,79 @@ the fixed root isolator and select its canonical disc.
 -/
 namespace Hex
 
-/-- Runtime evidence that the factorization-backed irreducibility checker
-accepted an integer polynomial. -/
+/-- A retained run of the integer factorizer on `P`: the factorization it returned, bound once so
+that its entries can serve as irreducibility evidence without factoring them again. -/
+structure ZPoly.FactorWork (P : ZPoly) where
+  /-- The factorization returned for `P`. -/
+  result : Factorization
+  /-- The retained factorization is the factorizer's result on `P`. -/
+  result_eq : result = ZPoly.factorize P
+
+/-- Run the integer factorizer on `P` once and retain its result. -/
+@[expose]
+def ZPoly.factorWork (P : ZPoly) : ZPoly.FactorWork P := ⟨ZPoly.factorize P, rfl⟩
+
+/-- Checked evidence that an integer polynomial of positive degree is irreducible: either the
+factorization-backed Boolean checker accepted it, or it is an entry of a retained run of the
+integer factorizer. Build checked irreducibility through the constructors or the adapter
+`ZPoly.CheckedIrreducible.ofIsIrreducible`; more constructors may be added (equality with a
+cyclotomic polynomial of checked index is not provided yet). -/
+inductive ZPoly.IrreducibleEvidence (p : ZPoly) : Prop where
+  /-- The factorization-backed Boolean checker accepted `p`. -/
+  | isIrreducible (h : ZPoly.isIrreducible p = true) (hdegree : 0 < p.natDegree)
+  /-- `p` is an entry of the retained factorization of some `P`. -/
+  | factor {P : ZPoly} (work : ZPoly.FactorWork P) (multiplicity : Nat)
+      (hmem : (p, multiplicity) ∈ work.result.factors) (hdegree : 0 < p.natDegree)
+
+/-- Runtime evidence that an integer polynomial is irreducible, with positive degree and
+primitive content. -/
 class ZPoly.CheckedIrreducible (p : ZPoly) : Prop where
-  /-- The factorization-backed Boolean irreducibility checker accepted `p`. -/
-  is_true : ZPoly.isIrreducible p = true
+  /-- Checked irreducibility evidence for `p`. -/
+  evidence : ZPoly.IrreducibleEvidence p
   /-- `p` has positive degree, excluding the prime constants the integer
   checker also accepts. -/
   pos_degree : 0 < p.natDegree
+  /-- `p` has content `1`. -/
+  primitive : ZPoly.Primitive p
+
+/-- A positive-degree polynomial accepted by the factorization-backed Boolean irreducibility
+checker is primitive: the checker requires the factorization's scalar, the signed content, to be
+a unit. -/
+theorem ZPoly.primitive_of_isIrreducible {p : ZPoly} (h : ZPoly.isIrreducible p = true)
+    (hdegree : 0 < p.natDegree) : ZPoly.Primitive p := by
+  have hpne : p ≠ 0 := by
+    intro hp
+    subst p
+    simp at hdegree
+  have hdeg : p.natDegree ≠ 0 := Nat.ne_of_gt hdegree
+  have hirred := h
+  rw [ZPoly.isIrreducible, ite_eq_right hpne, ite_eq_right hdeg] at hirred
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hirred
+  have hscalar : (ZPoly.factorize p).scalar.natAbs = 1 := hirred.1.1
+  rw [factorize_scalar, ite_eq_right hpne] at hscalar
+  have hcontentAbs : (ZPoly.content p).natAbs = 1 := by
+    by_cases hlead : p.leadingCoeff < 0
+    · simpa [hlead] using hscalar
+    · simpa [hlead] using hscalar
+  have hcontent : 0 ≤ ZPoly.content p := by
+    show 0 ≤ DensePoly.content p
+    rw [DensePoly.content]
+    exact Int.natCast_nonneg _
+  have hcast := congrArg Int.ofNat hcontentAbs
+  simpa [ZPoly.Primitive, Int.natAbs_of_nonneg hcontent] using hcast
+
+/-- The adapter for Boolean callers: acceptance by the factorization-backed checker, with
+positive degree, is checked irreducibility. Primitivity follows from the checker's unit scalar. -/
+theorem ZPoly.CheckedIrreducible.ofIsIrreducible {p : ZPoly} (h : ZPoly.isIrreducible p = true)
+    (hdegree : 0 < p.natDegree) : ZPoly.CheckedIrreducible p :=
+  ⟨.isIrreducible h hdegree, hdegree, ZPoly.primitive_of_isIrreducible h hdegree⟩
+
+/-- An entry of a retained factorization, of positive degree and primitive content, is checked
+irreducible without factoring it again. -/
+theorem ZPoly.CheckedIrreducible.ofFactor {p P : ZPoly} (work : ZPoly.FactorWork P)
+    {multiplicity : Nat} (hmem : (p, multiplicity) ∈ work.result.factors)
+    (hdegree : 0 < p.natDegree) (hprim : ZPoly.Primitive p) : ZPoly.CheckedIrreducible p :=
+  ⟨.factor work multiplicity hmem hdegree, hdegree, hprim⟩
 
 /-- Canonical reduced rational coordinates in the fixed field `ℚ(x)`. -/
 structure PolyQuot (p : ZPoly) (x : SimpleRoot p) where
@@ -364,7 +429,7 @@ private theorem zero_squarefree : HasOnlySimpleRoots ZPoly.X := by
 
 private def zeroRaw : AlgebraicNumber :=
   .mk ZPoly.X (by rfl) (by decide) (by decide)
-    ⟨zero_isIrreducible, by decide⟩ zero_squarefree ⟨zeroRep, .real, by decide⟩
+    (.ofIsIrreducible zero_isIrreducible (by decide)) zero_squarefree ⟨zeroRep, .real, by decide⟩
     (Or.inl ⟨rfl, HEq.rfl⟩)
 
 -- Keep executable evidence that the ordinary isolator also meets its stated

@@ -117,7 +117,7 @@ private def sqrtTwo? : Option AlgebraicNumber :=
   if hirred : ZPoly.isIrreducible sqrtTwoPoly = true then
     if hsimple : HasOnlySimpleRoots sqrtTwoPoly then
       AlgebraicNumber.ofNormalized? sqrtTwoPoly (by rfl) (by decide)
-        (by decide) ⟨hirred, by decide⟩ hsimple sqrtTwoRep
+        (by decide) (.ofIsIrreducible hirred (by decide)) hsimple sqrtTwoRep
     else
       none
   else

@@ -13,16 +13,18 @@ public import HexPolyZGcd.SquareFree
 public section
 
 /-!
-Ticked twins of `AlgebraicRoot.exactFactor?` and `AlgebraicRoot.exact?`. The root-free
+Ticked twins of `AlgebraicRoot.exactFactorWith?` (with `exactFactor?` and `exactEntry?`) and
+`AlgebraicRoot.exact?`. The root-free
 rejection runs through `rootFreeM`, the isolation through `ZPoly.isolateComplexRootsM?`, and
 each candidate's refinement to the enclosing polynomial's Mahler precision through
 `RefinedIsolation.refineToM?`. The normalization
-and irreducibility checks (the latter factors `q`), the simple-roots check, each candidate's
+and irreducibility checks (the Boolean checker factors `q`; an entry of the retained
+factorization is not factored again), the simple-roots check, each candidate's
 conversion to a refined isolation, and the disc comparison with the final packaging each run
 whole after a tick. `exactM?` runs the factorization of the enclosing polynomial whole after
-a tick and then tries each factor through `exactFactorM?`; `exactInM?` does the same, but
-handles the enclosing polynomial itself through `exactParentM?`, which reuses its producer's
-isolation. Each twin returns the value of its pure function together with the equation
+a tick, once, and then tries each retained factor through `exactEntryM?`; `exactInM?` does the
+same, but handles the enclosing polynomial itself through `exactParentEntryM?`, which reuses its
+producer's isolation. Each twin returns the value of its pure function together with the equation
 identifying them.
 -/
 
@@ -40,9 +42,13 @@ rational gcd. -/
     isTrue (by have := ZPoly.squareFreeRat_squareFreeCore q hq; rw [h] at this; exact this)
   else inferInstance
 
-/-- `exactFactor?` through the ticked root-free test, isolation and refinement. -/
-@[expose] def exactFactorM? (tick : m Unit) (a : AlgebraicRoot) (q : ZPoly) :
-    m {r : Option AlgebraicNumber // r = a.exactFactor? q} := do
+/-- `exactFactorWith?` through the ticked root-free test, isolation and refinement. The check
+`check ()` runs whole after a tick. -/
+@[expose] def exactFactorWithM? (tick : m Unit) (a : AlgebraicRoot) (q : ZPoly)
+    (check : Unit → Bool)
+    (cert : check () = true → 0 < q.natDegree → ZPoly.Primitive q →
+      ZPoly.CheckedIrreducible q) :
+    m {r : Option AlgebraicNumber // r = a.exactFactorWith? q check cert} := do
   let free : {b : Bool // b = (q != a.p && rootFree q a.rep.1.square)} ←
     if hq : (q != a.p) = true then do
       tick
@@ -50,13 +56,13 @@ rational gcd. -/
       pure ⟨r.1, by rw [hq, r.2, Bool.true_and]⟩
     else pure ⟨false, by simp only [Bool.not_eq_true] at hq; rw [hq, Bool.false_and]⟩
   if hfree : free.1 = true then
-    pure ⟨none, by unfold exactFactor?; rw [ite_eq_left (free.2 ▸ hfree)]⟩
+    pure ⟨none, by unfold exactFactorWith?; rw [ite_eq_left (free.2 ▸ hfree)]⟩
   else
   tick
   if hprim : ZPoly.content q = 1 then
     if hpos : 0 < q.leadingCoeff then
       if hdegree : 0 < q.natDegree then
-        if hirred : ZPoly.isIrreducible q = true then do
+        if hirred : check () = true then do
           tick
           -- The default instance decides this by a rational gcd; `simpleRootsDec` first tries
           -- the square-free core.
@@ -69,7 +75,7 @@ rational gcd. -/
               have h0 : ZPoly.isolateComplexRoots? q hsquarefree (separationDepth q : Int) = none :=
                 iso.2 ▸ hi
               pure ⟨none, by
-                rw [exactFactor?_eq, ite_eq_right (free.2 ▸ hfree)]
+                rw [exactFactorWith?_eq, ite_eq_right (free.2 ▸ hfree)]
                 simp only [hprim, hpos, hdegree, hirred, hsquarefree, h0, dite_true,
                   Option.bind_eq_bind, Option.bind_none]⟩
             | some isolations =>
@@ -81,7 +87,7 @@ rational gcd. -/
               | none =>
                 have h1 : isolations.mapM DyadicRootIsolation.toRefined? = none := refined.2 ▸ hr
                 pure ⟨none, by
-                  rw [exactFactor?_eq, ite_eq_right (free.2 ▸ hfree)]
+                  rw [exactFactorWith?_eq, ite_eq_right (free.2 ▸ hfree)]
                   simp only [hprim, hpos, hdegree, hirred, hsquarefree, hisolate, h1, dite_true,
                     Option.bind_eq_bind, Option.bind_some, Option.bind_none]⟩
               | some reps =>
@@ -99,28 +105,43 @@ rational gcd. -/
                     decide ((mahlerPrec a.p : Int) ≤ r.1.square.prec) &&
                       r.1.square.discsMeet a.rep.1.square
                   AlgebraicNumber.ofNormalizedIn? q hprim hpos hdegree
-                    ⟨hirred, hdegree⟩ hsquarefree matching isolations reps hisolate hrefine,
+                    (cert hirred hdegree hprim) hsquarefree matching isolations reps hisolate hrefine,
                   by
-                    rw [exactFactor?_eq, ite_eq_right (free.2 ▸ hfree)]
+                    rw [exactFactorWith?_eq, ite_eq_right (free.2 ▸ hfree)]
                     simp only [hprim, hpos, hdegree, hirred, hsquarefree, hisolate, hrefine,
                       ← comparable.2, dite_true, Option.bind_eq_bind, Option.bind_some]
                     congr 1; funext c; congr 1; funext r
                     exact AlgebraicNumber.ofNormalizedIn?_eq _ _ _ _ _ _ _ _ _ _ _⟩
           else pure ⟨none, by
-              rw [exactFactor?_eq, ite_eq_right (free.2 ▸ hfree)]
+              rw [exactFactorWith?_eq, ite_eq_right (free.2 ▸ hfree)]
               simp only [hprim, hpos, hdegree, hirred, hsquarefree, dite_true, dite_false]⟩
         else pure ⟨none, by
-            rw [exactFactor?_eq, ite_eq_right (free.2 ▸ hfree)]
+            rw [exactFactorWith?_eq, ite_eq_right (free.2 ▸ hfree)]
             simp only [hprim, hpos, hdegree, hirred, Bool.false_eq_true, dite_true, dite_false]⟩
       else pure ⟨none, by
-          rw [exactFactor?_eq, ite_eq_right (free.2 ▸ hfree)]
+          rw [exactFactorWith?_eq, ite_eq_right (free.2 ▸ hfree)]
           simp only [hprim, hpos, hdegree, dite_true, dite_false]⟩
     else pure ⟨none, by
-        rw [exactFactor?_eq, ite_eq_right (free.2 ▸ hfree)]
+        rw [exactFactorWith?_eq, ite_eq_right (free.2 ▸ hfree)]
         simp only [hprim, hpos, dite_true, dite_false]⟩
   else pure ⟨none, by
-      rw [exactFactor?_eq, ite_eq_right (free.2 ▸ hfree)]
+      rw [exactFactorWith?_eq, ite_eq_right (free.2 ▸ hfree)]
       simp only [hprim, dite_false]⟩
+
+/-- `exactFactor?` through `exactFactorWithM?`; the Boolean irreducibility checker, which
+factors `q`, runs whole after a tick. -/
+@[expose] def exactFactorM? (tick : m Unit) (a : AlgebraicRoot) (q : ZPoly) :
+    m {r : Option AlgebraicNumber // r = a.exactFactor? q} :=
+  a.exactFactorWithM? tick q (fun _ => ZPoly.isIrreducible q)
+    (fun h hdegree _ => .ofIsIrreducible h hdegree)
+
+/-- `exactEntry?` through `exactFactorWithM?`; the entry's membership in the retained
+factorization certifies its irreducibility, so it is not factored again. -/
+@[expose] def exactEntryM? (tick : m Unit) (a : AlgebraicRoot) (work : ZPoly.FactorWork a.p)
+    (entry : ZPoly × Nat) (hmem : entry ∈ work.result.factors) :
+    m {r : Option AlgebraicNumber // r = a.exactEntry? work entry hmem} :=
+  a.exactFactorWithM? tick entry.1 (fun _ => true)
+    (fun _ hdegree hprim => .ofFactor work hmem hdegree hprim)
 
 /-- The selection step of `exact?` and `exactIn?`: keep the first success, otherwise try `f`. -/
 @[expose] def firstSome {β : Type} (f : β → Option AlgebraicNumber)
@@ -148,26 +169,31 @@ theorem foldl_firstSome_some {β : Type} (f : β → Option AlgebraicNumber) (b 
       let rest ← firstSomeM g l
       pure ⟨rest.1, by simp only [List.foldl_cons, firstSome, ← r.2, h, rest.2]⟩
 
-/-- `exact?` through `exactFactorM?` per factor. The factorization of the enclosing polynomial
-runs whole after a tick. -/
+/-- `exact?` through `exactEntryM?` per factor. The factorization of the enclosing polynomial
+runs whole after a tick, and only once. -/
 @[expose] def exactM? (tick : m Unit) (a : AlgebraicRoot) :
     m {r : Option AlgebraicNumber // r = a.exact?} := do
   tick
-  let r ← firstSomeM (fun e : ZPoly × Nat => a.exactFactorM? tick e.1)
-    (ZPoly.factorize a.p).factors.toList
+  let work := ZPoly.factorWork a.p
+  let r ← firstSomeM (fun e => a.exactEntryM? tick work e.1 e.2)
+    work.result.factors.attach.toList
   pure ⟨r.1, by rw [r.2, exact?, ← Array.foldl_toList]; rfl⟩
 
-/-- `exactParent?` through `RefinedIsolation.refineToM?` per candidate. The irreducibility
-check, and the disc comparison with the final packaging, each run whole after a tick. -/
-@[expose] def exactParentM? (tick : m Unit) (a : AlgebraicRoot)
+/-- `exactParentWith?` through `RefinedIsolation.refineToM?` per candidate. The check
+`check ()`, and the disc comparison with the final packaging, each run whole after a tick. -/
+@[expose] def exactParentWithM? (tick : m Unit) (a : AlgebraicRoot)
     (isolations : Array (DyadicRootIsolation a.p))
     (refined : Array (RefinedIsolation a.p))
     (hisolate : ZPoly.isolateComplexRoots? a.p a.squarefree
       (separationDepth a.p : Int) = some isolations)
-    (hrefine : isolations.mapM DyadicRootIsolation.toRefined? = some refined) :
-    m {r : Option AlgebraicNumber // r = a.exactParent? isolations refined hisolate hrefine} := do
+    (hrefine : isolations.mapM DyadicRootIsolation.toRefined? = some refined)
+    (check : Unit → Bool)
+    (cert : check () = true → 0 < a.p.natDegree → ZPoly.Primitive a.p →
+      ZPoly.CheckedIrreducible a.p) :
+    m {r : Option AlgebraicNumber //
+      r = a.exactParentWith? isolations refined hisolate hrefine check cert} := do
   tick
-  if hirred : ZPoly.isIrreducible a.p = true then do
+  if hirred : check () = true then do
     let comparable ← Ticked.arrayMapOpt
       (f := fun r => (r.refineTo? (mahlerPrec a.p : Int)).unattach)
       (fun r => do
@@ -180,12 +206,38 @@ check, and the disc comparison with the final packaging, each run whole after a 
         decide ((mahlerPrec a.p : Int) ≤ r.1.square.prec) &&
           r.1.square.discsMeet a.rep.1.square
       AlgebraicNumber.ofNormalizedIn? a.p a.prim a.pos_lc a.pos_degree
-        ⟨hirred, a.pos_degree⟩ a.squarefree matching isolations refined hisolate hrefine,
-      by rw [exactParent?, dite_eq_left hirred, comparable.2]⟩
-  else pure ⟨none, by rw [exactParent?, dite_eq_right hirred]⟩
+        (cert hirred a.pos_degree a.prim) a.squarefree matching isolations refined hisolate
+        hrefine,
+      by rw [exactParentWith?, dite_eq_left hirred, comparable.2]⟩
+  else pure ⟨none, by rw [exactParentWith?, dite_eq_right hirred]⟩
 
-/-- `exactIn?` through `exactParentM?` and `exactFactorM?` per factor. The factorization of
-the enclosing polynomial runs whole after a tick. -/
+/-- `exactParent?` through `exactParentWithM?`; the Boolean irreducibility checker runs whole
+after a tick. -/
+@[expose] def exactParentM? (tick : m Unit) (a : AlgebraicRoot)
+    (isolations : Array (DyadicRootIsolation a.p))
+    (refined : Array (RefinedIsolation a.p))
+    (hisolate : ZPoly.isolateComplexRoots? a.p a.squarefree
+      (separationDepth a.p : Int) = some isolations)
+    (hrefine : isolations.mapM DyadicRootIsolation.toRefined? = some refined) :
+    m {r : Option AlgebraicNumber // r = a.exactParent? isolations refined hisolate hrefine} :=
+  a.exactParentWithM? tick isolations refined hisolate hrefine (fun _ => ZPoly.isIrreducible a.p)
+    (fun h hdegree _ => .ofIsIrreducible h hdegree)
+
+/-- `exactParentEntry?` through `exactParentWithM?`. -/
+@[expose] def exactParentEntryM? (tick : m Unit) (a : AlgebraicRoot) (work : ZPoly.FactorWork a.p)
+    (multiplicity : Nat) (hmem : (a.p, multiplicity) ∈ work.result.factors)
+    (isolations : Array (DyadicRootIsolation a.p))
+    (refined : Array (RefinedIsolation a.p))
+    (hisolate : ZPoly.isolateComplexRoots? a.p a.squarefree
+      (separationDepth a.p : Int) = some isolations)
+    (hrefine : isolations.mapM DyadicRootIsolation.toRefined? = some refined) :
+    m {r : Option AlgebraicNumber //
+      r = a.exactParentEntry? work multiplicity hmem isolations refined hisolate hrefine} :=
+  a.exactParentWithM? tick isolations refined hisolate hrefine (fun _ => true)
+    (fun _ hdegree hprim => .ofFactor work hmem hdegree hprim)
+
+/-- `exactIn?` through `exactParentEntryM?` and `exactEntryM?` per factor. The factorization of
+the enclosing polynomial runs whole after a tick, and only once. -/
 @[expose] def exactInM? (tick : m Unit) (a : AlgebraicRoot)
     (isolations : Array (DyadicRootIsolation a.p))
     (refined : Array (RefinedIsolation a.p))
@@ -194,18 +246,21 @@ the enclosing polynomial runs whole after a tick. -/
     (hrefine : isolations.mapM DyadicRootIsolation.toRefined? = some refined) :
     m {r : Option AlgebraicNumber // r = a.exactIn? isolations refined hisolate hrefine} := do
   tick
+  let work := ZPoly.factorWork a.p
   let r ← firstSomeM
-    (f := fun e : ZPoly × Nat =>
-      if e.1 = a.p then exactParent? a isolations refined hisolate hrefine
-      else exactFactor? a e.1)
+    (f := fun e : {x // x ∈ work.result.factors} =>
+      if h : e.1.1 = a.p then
+        exactParentEntry? a work e.1.2 (work.mem_of_fst_eq e.2 h) isolations refined hisolate hrefine
+      else exactEntry? a work e.1 e.2)
     (fun e =>
-      if h : e.1 = a.p then do
-        let x ← a.exactParentM? tick isolations refined hisolate hrefine
-        pure ⟨x.1, by rw [ite_eq_left h, x.2]⟩
+      if h : e.1.1 = a.p then do
+        let x ← a.exactParentEntryM? tick work e.1.2 (work.mem_of_fst_eq e.2 h) isolations refined
+          hisolate hrefine
+        pure ⟨x.1, by rw [dif_pos h, x.2]⟩
       else do
-        let x ← a.exactFactorM? tick e.1
-        pure ⟨x.1, by rw [ite_eq_right h, x.2]⟩)
-    (ZPoly.factorize a.p).factors.toList
+        let x ← a.exactEntryM? tick work e.1 e.2
+        pure ⟨x.1, by rw [dif_neg h, x.2]⟩)
+    work.result.factors.attach.toList
   pure ⟨r.1, by rw [r.2, exactIn?, ← Array.foldl_toList]; rfl⟩
 
 /-- `exact` through `exactM?`. -/

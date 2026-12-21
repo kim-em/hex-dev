@@ -191,7 +191,7 @@ private def sqrtThreeExact? : Option AlgebraicNumber :=
 #guard
   if hirred : ZPoly.isIrreducible sqrtTwoPoly = true then
     letI : ZPoly.CheckedIrreducible sqrtTwoPoly :=
-      ⟨hirred, by decide⟩
+      (.ofIsIrreducible hirred (by decide))
     let xPoly := DensePoly.ofList ([0, 1] : List Rat)
     let x : PolyQuot sqrtTwoPoly sqrtTwoRoot :=
       PolyQuot.reduce sqrtTwoPoly sqrtTwoRoot xPoly
@@ -456,7 +456,7 @@ private def fixedLinear : DensePoly (PolyQuot sqrtTwoPoly sqrtTwoRoot) :=
 #guard
   if hirred : ZPoly.isIrreducible sqrtTwoPoly = true then
     letI : ZPoly.CheckedIrreducible sqrtTwoPoly :=
-      ⟨hirred, by decide⟩
+      (.ofIsIrreducible hirred (by decide))
     let total := fixedSqrtTwo.toAlgebraicNumber sqrtTwoRep rfl
     match fixedSqrtTwo.toAlgebraicNumber? sqrtTwoRep rfl with
     | some checked =>
@@ -470,7 +470,7 @@ private def fixedLinear : DensePoly (PolyQuot sqrtTwoPoly sqrtTwoRoot) :=
 #guard
   if hirred : ZPoly.isIrreducible sqrtTwoPoly = true then
     letI : ZPoly.CheckedIrreducible sqrtTwoPoly :=
-      ⟨hirred, by decide⟩
+      (.ofIsIrreducible hirred (by decide))
     match PolyQuot.roots? (fixedLinear * fixedLinear) sqrtTwoRep rfl with
     | some (.finite roots) =>
         roots.size = 1 &&
@@ -485,7 +485,7 @@ private def fixedLinear : DensePoly (PolyQuot sqrtTwoPoly sqrtTwoRoot) :=
 #guard
   if hirred : ZPoly.isIrreducible sqrtTwoPoly = true then
     letI : ZPoly.CheckedIrreducible sqrtTwoPoly :=
-      ⟨hirred, by decide⟩
+      (.ofIsIrreducible hirred (by decide))
     match PolyQuot.roots (fixedLinear * fixedLinear) sqrtTwoRep rfl with
     | .finite roots =>
         roots.size = 1 &&
@@ -497,7 +497,7 @@ private def fixedLinear : DensePoly (PolyQuot sqrtTwoPoly sqrtTwoRoot) :=
 #guard
   if hirred : ZPoly.isIrreducible sqrtTwoPoly = true then
     letI : ZPoly.CheckedIrreducible sqrtTwoPoly :=
-      ⟨hirred, by decide⟩
+      (.ofIsIrreducible hirred (by decide))
     match
         PolyQuot.roots?
           (0 : DensePoly (PolyQuot sqrtTwoPoly sqrtTwoRoot))

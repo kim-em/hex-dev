@@ -20,7 +20,7 @@ private def p : ZPoly := DensePoly.ofList [-2, 0, 1]
 private def square : DyadicSquare := ⟨Dyadic.ofIntWithPrec 181 7, 0, 8⟩
 private def root : SimpleRoot p := SimpleRoot.ofSquare p square
 private instance : ZPoly.CheckedIrreducible p :=
-  ⟨(ZPoly.isIrreducible_iff p).mpr (by irreducibility), by decide⟩
+  .ofIsIrreducible ((ZPoly.isIrreducible_iff p).mpr (by irreducibility)) (by decide)
 private abbrev K := PolyQuot p root
 private def α : K := PolyQuot.Rank.generator p root
 
@@ -73,7 +73,7 @@ private def nonmonic : ZPoly := DensePoly.ofList [-1, 0, 2]
 private def nonmonicRoot : SimpleRoot nonmonic :=
   SimpleRoot.ofSquare nonmonic ⟨Dyadic.ofIntWithPrec 46341 16, 0, 16⟩
 private instance : ZPoly.CheckedIrreducible nonmonic :=
-  ⟨(ZPoly.isIrreducible_iff nonmonic).mpr (by irreducibility), by decide⟩
+  .ofIsIrreducible ((ZPoly.isIrreducible_iff nonmonic).mpr (by irreducibility)) (by decide)
 private abbrev K₂ := PolyQuot nonmonic nonmonicRoot
 private def γ : K₂ := PolyQuot.Rank.generator nonmonic nonmonicRoot
 
@@ -84,7 +84,7 @@ private def cubic : ZPoly := DensePoly.ofList [-2, 0, 0, 1]
 private def cubicRoot : SimpleRoot cubic :=
   SimpleRoot.ofSquare cubic ⟨Dyadic.ofIntWithPrec 82570 16, 0, 16⟩
 private instance : ZPoly.CheckedIrreducible cubic :=
-  ⟨(ZPoly.isIrreducible_iff cubic).mpr (by irreducibility), by decide⟩
+  .ofIsIrreducible ((ZPoly.isIrreducible_iff cubic).mpr (by irreducibility)) (by decide)
 private abbrev K₃ := PolyQuot cubic cubicRoot
 private def δ : K₃ := PolyQuot.Rank.generator cubic cubicRoot
 

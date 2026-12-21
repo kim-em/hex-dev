@@ -25,16 +25,22 @@ The shipped Mathlib-free API separates the semantic class
 
 ```lean
 class ZPoly.CheckedIrreducible (p : ZPoly) : Prop where
-  is_true : ZPoly.isIrreducible p = true
+  evidence : ZPoly.IrreducibleEvidence p
   pos_degree : 0 < p.natDegree
+  primitive : ZPoly.Primitive p
 ```
 
-Checked constructors branch on the Boolean and can therefore return this
-evidence without importing factorization correctness. The positive-degree
+Its evidence is either acceptance by the Boolean or membership in a retained
+factorization (see [Reusing irreducibility evidence](#reusing-irreducibility-evidence)).
+Checked constructors branch on the Boolean, or select an entry of a retained
+factorization, and can therefore return this evidence without importing
+factorization correctness. The positive-degree
 field is essential because the integer irreducibility checker also accepts
 prime constants, whose rational quotients are not number fields. The Mathlib
-companion uses `ZPoly.isIrreducible_iff` to turn `CheckedIrreducible` into the
-shipped semantic `ZPoly.Irreducible` class and then into irreducibility over `ℚ`.
+companion turns `CheckedIrreducible` into the shipped semantic
+`ZPoly.Irreducible` class (through `ZPoly.isIrreducible_iff` for the Boolean
+evidence and factorization soundness for a retained entry) and then into
+irreducibility over `ℚ`.
 The computational library exposes the operations needed by its algorithms; it
 does not claim a law-bearing field instance from the Boolean alone.
 
@@ -451,9 +457,11 @@ linear factor listed after a large irreducible one no longer pays for that
 factor's isolation. An inconclusive test falls through to complete isolation.
 The selected root lies in that disc, so the test never rejects the matching
 factor (`exactFactor?_isSome`).
-It reruns `ZPoly.isIrreducible` and the decidable `HasOnlySimpleRoots` check on
-the normalized factor; successful branches carry the resulting equality and
-squarefreeness proofs into the private `AlgebraicNumber` constructor.
+Each factor is tried through `exactEntry?`, whose membership in the retained
+factorization is its irreducibility evidence, so the factor is not factored
+again. It reruns the decidable `HasOnlySimpleRoots` check on the normalized
+factor; successful branches carry the membership evidence and the
+squarefreeness proof into the private `AlgebraicNumber` constructor.
 `exact` is the primary interface. It uses `panicWith` only on the checked
 implementation's `none` branch; `exact?_isSome` proves that branch unreachable.
 
@@ -675,19 +683,22 @@ irreducibility checks (the latter factors `q`), the simple-roots check, each
 candidate's conversion to a refined isolation, and the disc comparison with
 the final packaging. The simple-roots check (`AlgebraicRoot.simpleRootsDec`)
 first compares `q` with its squarefree core, and calls the default decision
-(a rational gcd with the derivative) only when they differ.
+(a rational gcd with the derivative) only when they differ. `exactEntryM?` twins
+`exactEntry?` the same way; its irreducibility check is the retained membership
+and does no work.
 
 `AlgebraicRoot.exactM? tick a` (`HexNumberField/TickedExact.lean`) returns
 `a.exact?` together with the equation that identifies the two. The
 factorization of the enclosing polynomial runs whole after a tick. Each factor
-is then tried through `exactFactorM?` until one succeeds.
+is then tried through `exactEntryM?` until one succeeds.
 
 `AlgebraicRoot.exactParentM?` twins `exactParent?`. Its irreducibility check of
-the enclosing polynomial runs whole after a tick. Each candidate of the
+the enclosing polynomial runs whole after a tick; `exactParentEntryM?` replaces
+that check by membership in the retained factorization. Each candidate of the
 producer's isolation is then refined through `RefinedIsolation.refineToM?`, and
 the searches for the matching candidate and its canonical representative run
 whole after a final tick. `exactInM?` twins `exactIn?` like `exactM?`, except
-that it tries the enclosing polynomial itself through `exactParentM?`.
+that it tries the enclosing polynomial itself through `exactParentEntryM?`.
 `exactM` twins `exact` through `exactM?`.
 
 `HexNumberField/TickedLazy.lean` twins the eliminant pipeline:
@@ -1914,25 +1925,25 @@ Repr output with its committed file; regeneration is part of migration.
 
 #### Reusing irreducibility evidence
 
-`ZPoly.CheckedIrreducible` currently stores `isIrreducible p = true`, whose
-runtime producer factorizes `p`. Introduce a Mathlib-free evidence predicate in `Prop` with
-three checked constructors: the existing Boolean check; membership in a
-retained certified factorization output (membership in the actual
-`factorize` result, not merely a list with the correct product); and equality
-with `cyclotomic F`
-for positive checked index `F`. Each requires positive polynomial degree.
-Replace the class's Boolean field with this evidence, retaining the class name
-and an adapter for old Boolean callers. The Boolean equality becomes a
-companion consequence, not a field all executable producers must compute.
-Audit every projection and constructor use across the library graph.
-Retain positive degree and add a Mathlib-free `primitive : ZPoly.Primitive p`
-field, proved or checked from the retained polynomial without factoring it.
-The old Boolean adapter derives this property by the current content proof.
-In particular, migrate `HexNumberFieldTower/Basic.lean`'s
-`positiveAssociate_primitive`, which projects `checked.is_true`, to the new
-primitive field. Other computational consumers must use evidence or explicit
-algebraic properties; no companion-only Boolean consequence may be imported
-to repair them.
+`ZPoly.CheckedIrreducible p` stores Mathlib-free evidence
+`ZPoly.IrreducibleEvidence p : Prop` together with `0 < p.natDegree` and
+`primitive : ZPoly.Primitive p`. The evidence has two constructors, each
+requiring positive degree: the Boolean check `isIrreducible p = true`, and
+membership in a retained certified factorization output (membership in the
+actual `factorize` result, not merely a list with the correct product). A
+cyclotomic constructor (equality with `cyclotomic F` for positive checked
+index `F`) is not provided; hex-cyclotomic's SPEC owns it. Callers build the
+class through `CheckedIrreducible.ofIsIrreducible` (the adapter for Boolean
+callers, which derives primitivity by the content proof) or
+`CheckedIrreducible.ofFactor`; further constructors may be added, so callers
+do not match on the evidence. The Boolean equality is a companion consequence
+(`CheckedIrreducible.isIrreducible_eq_true`), not a field all executable
+producers must compute; the old `is_true` projection survives only as a
+deprecated companion alias. Every projection and constructor use across the
+library graph goes through this API. `HexNumberFieldTower/Basic.lean`'s
+`positiveAssociate_primitive` uses the `primitive` field. Other computational
+consumers use evidence or explicit algebraic properties; no companion-only
+Boolean consequence is imported to repair them.
 
 The retained-factor producer has the following schematic shape:
 
@@ -1952,13 +1963,17 @@ array index (or a dependent membership check). `result_eq` transports the
 proof to the actual factorizer result; it is erased and is never tested by
 re-running `factorize`. A supplied work record must carry this equality, not
 merely pass a product check.
-Runtime work records hold the polynomial and factor data; the class stores
-only proof evidence, which is never eliminated into executable data.
+Runtime work records hold the factorization (the polynomial is a type index);
+the class stores only proof evidence, which is never eliminated into executable
+data.
 The companion proves each evidence constructor implies rational
 irreducibility; computational code does not import that companion.
 Do not simply assert that a modular irreducibility test will succeed on every
 irreducible polynomial. The selected factor and cyclotomic routes must not
 re-factorize to manufacture an obsolete evidence field.
+
+The cyclotomic evidence constructor and its companion irreducibility proof
+belong to hex-cyclotomic's SPEC.
 
 ### Specialized inputs and dispatch
 
@@ -2270,10 +2285,10 @@ factor construction, canonicalization, and unity witnesses; cyclotomic code
 knows nothing about algebraic numbers. Companions add the parallel
 `HexCyclotomicTheory → HexNumberFieldTheory` edge, with
 `HexRootsTheory` and `HexBerlekampZassenhausTheory` supplying transport proofs.
-The closed cyclotomic evidence constructor intentionally lives in the core
-`CheckedIrreducible` design: `HexNumberField.Basic` will import the cyclotomic
-API and all downstream libraries inherit its `HexIntFactor` dependency, even
-without unity calls. This is an explicit package/import-closure cost to check
+The closed cyclotomic evidence constructor, which hex-cyclotomic's SPEC owns,
+belongs to the core `CheckedIrreducible` design: adding it makes
+`HexNumberField.Basic` import the cyclotomic API, and all downstream libraries
+inherit its `HexIntFactor` dependency, even without unity calls. This is an explicit package/import-closure cost to check
 in build and release validation. An open constructor accepting an arbitrary
 provider's assertion is not a substitute for checked irreducibility evidence.
 There is no edge back from computational libraries to companions or from
@@ -2281,13 +2296,13 @@ number fields to the real algebraic subtype. Real square-root wrappers reuse
 the complex implementation and keep their nonnegative real contracts.
 
 Implement in this order: shared substitution and generic near-root
-certificates; the cyclotomic library and companion; closed irreducibility
-evidence and local canonicalization with all migration proofs; direct factor
+certificates; the cyclotomic library and companion; the cyclotomic evidence
+constructor and local canonicalization with all migration proofs; direct factor
 selection and end-to-end radicals; unity reuse/recognition; optional plans
 after comparative measurements. Quantitative principal enclosures can proceed
 independently after the generic certificate interfaces. The cyclotomic library
-must precede the core class migration because its constructor appears in the
-closed evidence type. Update `libraries.yml`, Lake requirements, and the authoritative
+must precede the cyclotomic evidence constructor, which extends the closed
+evidence type. Update `libraries.yml`, Lake requirements, and the authoritative
 [release manifest](../../scripts/release/released.yml) only when these libraries
 and edges actually exist. Existing release pins are not changed by a design.
 Manual acceptance requirements live in

@@ -97,8 +97,8 @@ private abbrev plasticPolynomial : ZPoly := DensePoly.ofList [-1, -1, 0, 1]
 private abbrev plasticSquare : DyadicSquare :=
   ⟨Dyadic.ofInt 5426 >>> (12 : Int), 0, 12⟩
 private theorem plasticChecked : plasticPolynomial.CheckedIrreducible :=
-  ⟨(ZPoly.isIrreducible_iff plasticPolynomial).mpr (irreducibility plasticPolynomial),
-    by decide⟩
+  .ofIsIrreducible ((ZPoly.isIrreducible_iff plasticPolynomial).mpr
+    (irreducibility plasticPolynomial)) (by decide)
 private theorem plasticSquarefree : HasOnlySimpleRoots plasticPolynomial := by
   have hne : plasticPolynomial ≠ 0 := by decide
   let : plasticPolynomial.CheckedIrreducible := plasticChecked

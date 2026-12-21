@@ -174,7 +174,7 @@ theorem exactFactor?_sound (a : AlgebraicRoot) (q : ZPoly)
                 (HexRootsTheory.RefinedIsolation.root_mem_closedDisc a.rep)
                 hmatch.2
             have hout := AlgebraicNumber.ofNormalized?_toComplex
-              q hprim hpos hdegree ⟨hirred, hdegree⟩ hsimple matching
+              q hprim hpos hdegree (.ofIsIrreducible hirred (hdegree)) hsimple matching
               hnormalized
             change b.toComplex = a.rep.root
             exact hout.trans hroot
@@ -312,7 +312,7 @@ theorem exactFactor?_isSome (a : AlgebraicRoot) (q : ZPoly)
                   | none => simp [hfind] at hmatching
                   | some matching =>
                       have hnormalized := AlgebraicNumber.ofNormalized?_isSome
-                        q hprim hpos hdegree ⟨hirred, hdegree⟩ hsimple matching
+                        q hprim hpos hdegree (.ofIsIrreducible hirred (hdegree)) hsimple matching
                       simpa [hmap, hrefine, hfind] using hnormalized
 
 private theorem exactFold_some (a : AlgebraicRoot)
@@ -386,11 +386,52 @@ private theorem exactFold_isSome_of_mem (a : AlgebraicRoot)
                 rw [exactFold_some]
                 simp
 
+/-- `exact?` selects through the retained factorization exactly as through `exactFactor?` on
+each factor: every entry of the factorizer's result is accepted by the Boolean checker. -/
+theorem exact?_eq_fold (a : AlgebraicRoot) :
+    a.exact? = (ZPoly.factorize a.p).factors.foldl
+      (fun found entry =>
+        match found with
+        | some b => some b
+        | none => a.exactFactor? entry.1)
+      none := by
+  have hentry : ∀ e : {x // x ∈ (ZPoly.factorWork a.p).result.factors},
+      a.exactEntry? (ZPoly.factorWork a.p) e.1 e.2 = a.exactFactor? e.1.1 := fun e =>
+    AlgebraicRoot.exactEntry?_eq_exactFactor? _ _ _ _
+      ((Hex.ZPoly.isIrreducible_iff _).mpr
+        (HexBerlekampZassenhausTheory.factorize_irreducible_of_nonUnit a.p e.1 e.2))
+  have hfun : (fun (found : Option AlgebraicNumber)
+      (e : {x // x ∈ (ZPoly.factorWork a.p).result.factors}) =>
+        match found with
+        | some b => some b
+        | none => a.exactEntry? (ZPoly.factorWork a.p) e.1 e.2) =
+      (fun found e =>
+        (fun (found : Option AlgebraicNumber) (entry : ZPoly × Nat) =>
+          match found with
+          | some b => some b
+          | none => a.exactFactor? entry.1) found e.1) := by
+    funext found e
+    cases found with
+    | some b => rfl
+    | none => exact hentry e
+  show (ZPoly.factorWork a.p).result.factors.attach.foldl
+      (fun found e =>
+        match found with
+        | some b => some b
+        | none => a.exactEntry? (ZPoly.factorWork a.p) e.1 e.2) none = _
+  rw [hfun, Array.foldl_attach (xs := (ZPoly.factorWork a.p).result.factors)
+    (f := fun (found : Option AlgebraicNumber) (entry : ZPoly × Nat) =>
+      match found with
+      | some b => some b
+      | none => a.exactFactor? entry.1),
+    (ZPoly.factorWork a.p).result_eq]
+  rfl
+
 /-- Every successful exactification denotes the original selected root. -/
 theorem exact?_sound (a : AlgebraicRoot) {b : AlgebraicNumber}
     (h : a.exact? = some b) :
     b.toComplex = a.toComplex := by
-  rw [AlgebraicRoot.exact?] at h
+  rw [exact?_eq_fold] at h
   rw [← Array.foldl_toList] at h
   obtain ⟨entry, hentry, hfactor⟩ := exactFold_witness a _ h
   have hdvdℤ := HexBerlekampZassenhausTheory.factorize_entry_dvd a.p
@@ -431,7 +472,7 @@ theorem exact?_isSome (a : AlgebraicRoot) :
   have hirred : ZPoly.isIrreducible entry.1 = true :=
     (Hex.ZPoly.isIrreducible_iff
       entry.1).mpr hirredProp
-  let checked : ZPoly.CheckedIrreducible entry.1 := ⟨hirred, hdegree⟩
+  let checked : ZPoly.CheckedIrreducible entry.1 := (.ofIsIrreducible hirred (hdegree))
   let : ZPoly.CheckedIrreducible entry.1 := checked
   have hentryNe : entry.1 ≠ 0 := by
     intro hq
@@ -443,7 +484,7 @@ theorem exact?_isSome (a : AlgebraicRoot) :
   have hfactor := exactFactor?_isSome a entry.1 hprim hpos hdegree
     hirred hsimple (by
       simpa [HexRootsTheory.toPolyℂ] using hentryRoot)
-  rw [AlgebraicRoot.exact?, ← Array.foldl_toList]
+  rw [exact?_eq_fold, ← Array.foldl_toList]
   exact exactFold_isSome_of_mem a _
     (Array.mem_toList_iff.mpr hentry) hfactor
 
@@ -1006,8 +1047,8 @@ private theorem minpoly?_certificates [ZPoly.CheckedIrreducible p]
   have hirred : ZPoly.isIrreducible q = true :=
     (Hex.ZPoly.isIrreducible_iff q).mpr
       hirredProp
-  let checked : ZPoly.CheckedIrreducible q := ⟨hirred, by
-    simpa [q] using hdegree⟩
+  let checked : ZPoly.CheckedIrreducible q := .ofIsIrreducible hirred (by
+    simpa [q] using hdegree)
   let : ZPoly.CheckedIrreducible q := checked
   have hsimple : HasOnlySimpleRoots q :=
     (HexRootsTheory.hasOnlySimpleRoots_iff_separable q (by simpa [q] using hqne)).mpr
@@ -1232,7 +1273,7 @@ theorem toAlgebraicNumber?_sound [ZPoly.CheckedIrreducible p]
               root_eq_of_meetsBall hqne matching hroot hvalueMem
                 hvalueRadius hmeet
             have hout := AlgebraicNumber.ofNormalized?_toComplex
-              q hprim hpos hdegree ⟨hirred, hdegree⟩ hsimple matching
+              q hprim hpos hdegree (.ofIsIrreducible hirred (hdegree)) hsimple matching
               hnormalized
             exact hout.trans hrootEq
           · simp at hb
@@ -1355,7 +1396,7 @@ theorem toAlgebraicNumber?_isSome [ZPoly.CheckedIrreducible p]
                   | some matching =>
                       have hnormalized :=
                         AlgebraicNumber.ofNormalized?_isSome q hprim hpos
-                          hdegree ⟨hirred, hdegree⟩ hsimple matching
+                          hdegree (.ofIsIrreducible hirred (hdegree)) hsimple matching
                       simpa [hmap, hthreaded, hfind, valueBall, target,
                         requested] using hnormalized
 

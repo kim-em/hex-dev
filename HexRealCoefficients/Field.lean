@@ -32,17 +32,17 @@ used by the soundness theorem, not replayed on this witness. -/
 theorem checkedIrreducible (p : ZPoly) (w : ZPoly.IrredWitness)
     (h : ZPoly.checkIrredWitness p w = true) (hd : 0 < p.natDegree) :
     ZPoly.CheckedIrreducible p :=
-  ⟨(ZPoly.isIrreducible_iff p).mpr
-    (ZPoly.irreducible_of_checkIrredWitness p w h), hd⟩
+  .ofIsIrreducible ((ZPoly.isIrreducible_iff p).mpr
+    (ZPoly.irreducible_of_checkIrredWitness p w h)) hd
 
 /-- A checked iterated quadratic norm certifies the irreducibility of
 multiquadratic common-field polynomials such as the one for `√3 + √2`. -/
 theorem checkedIrreducibleQuadraticNorm (p : ZPoly)
     (cert : QuadraticNormCertificate) (h : cert.check p = true)
     (hd : 0 < p.natDegree) : ZPoly.CheckedIrreducible p :=
-  ⟨(ZPoly.isIrreducible_iff p).mpr
+  .ofIsIrreducible ((ZPoly.isIrreducible_iff p).mpr
     ((ZPoly.Irreducible_iff_polynomialIrreducible p).mpr
-      (HexBerlekampZassenhausTheory.irreducible_of_check h)), hd⟩
+      (HexBerlekampZassenhausTheory.irreducible_of_check h))) hd
 
 /-- Rebuild a selected root directly from printable square data. -/
 @[expose] def literalRep (p : ZPoly) (s : DyadicSquare)

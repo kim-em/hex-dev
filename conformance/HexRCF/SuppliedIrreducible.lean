@@ -149,7 +149,7 @@ set_option maxHeartbeats 8000000
 abbrev polynomial : ZPoly := DensePoly.ofCoeffs #[-2,-24,169,70,-127,-70,6,8,1]
 theorem irreducible : polynomial.Irreducible := irreducibility! polynomial
 theorem checked : polynomial.CheckedIrreducible :=
-  ⟨(ZPoly.isIrreducible_iff polynomial).mpr irreducible, by decide +kernel⟩
+  .ofIsIrreducible ((ZPoly.isIrreducible_iff polynomial).mpr irreducible) (by decide +kernel)
 /-- Supply the existing checked class for the frontend's quoted literal.
 Kernel irreducibility checking reuses this theorem without factorizer reduction. -/
 scoped instance supplied : polynomial.CheckedIrreducible := checked
