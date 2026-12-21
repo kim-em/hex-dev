@@ -583,9 +583,14 @@ an actual Liouville history and fix its coefficients after both calls. The
 reversed two-provider regression remains conditional on an actual validated
 target history; it assumes no source realization or cache agreement.
 
-At a fixed level of initial degree `d`, there are at most `d-1` nontrivial
-persistent splits. Sum those bounds over a fixed tower; this is not a bound
-on future adjunctions or the cost of repeatedly recomputing a local split.
+`Split.build?_spec` proves that each successful persistent split replaces
+the level's defining polynomial by a cofactor of positive degree strictly below
+the previous one. Consequently, along successive splits of one level of initial
+degree `d` there are at most `d-1` nontrivial splits, and summing these bounds
+over a fixed tower bounds its splits. These counts are complexity remarks
+derived from the one-step decrease; no separate theorem states them, and they
+do not bound future adjunctions or the cost of repeatedly recomputing a local
+split.
 
 For base enlargement, let `R/B` be the supplied ordered algebraic real
 closure. If the initial ambient field was merely real closed (for example
