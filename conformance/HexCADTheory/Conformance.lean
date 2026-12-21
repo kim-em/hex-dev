@@ -73,7 +73,9 @@ Covered properties (each an elaboration outcome, so each is checked by a kernel-
 - with `maxHeartbeats` 0 (no heartbeat limit), `cad` still decides a goal (the `by cad` proof of
   `x ^ 2 + y ^ 2 ≥ 2 * x * y` under `set_option maxHeartbeats 0`)
 - `checkQE_formula` applied to the checked certificate of an elimination type-checks as a
-  first-order equivalence of `Prenex.formula` and `QF.formula` (the `by cad_formula` proofs)
+  first-order equivalence of `Prenex.formula` and `QF.formula` (the `by cad_formula` proofs,
+  with one and two parameters and for a sentence), and a wrong answer gets no certificate
+  (`#guard_msgs` on `cad_formula: no certificate`)
 
 Covered edge cases:
 - sentences (no parameters), true and false, and a sentence eliminated to a quantifier-free
@@ -356,6 +358,15 @@ elab "cad_formula" : tactic => do
 example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a ≥ 0 := by cad_formula
 
 example (a b : ℝ) : (∃ x : ℝ, x ^ 2 + a * x + b = 0) ↔ a ^ 2 - 4 * b ≥ 0 := by cad_formula
+
+-- A sentence, over no free variable: `x = √2` is a root of `x² - 2`, so the left side is true.
+example : (∃ x : ℝ, x * x = 2) ↔ (0 : ℝ) ≤ 0 := by cad_formula
+
+-- A wrong answer has no certificate: at `a = 0` the left side holds with `y = 0` and `a > 0`
+-- fails, so the elimination's outcome is not `certified`.
+/-- error: cad_formula: no certificate -/
+#guard_msgs in
+example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a > 0 := by cad_formula
 
 end FirstOrder
 
