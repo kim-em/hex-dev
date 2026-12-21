@@ -143,7 +143,7 @@ uses the identity reader on ℝ, derives both closed-data forms, and applies the
 finite conversions. Do not duplicate these delivered transport constructions.
 
 `Sample.realizeReplay` in
-[ReplayRealization](../HexRealClosureTheory/ReplayRealization.lean)
+[ReplayRealization](../adapters/HexRealClosureTheory/ReplayRealization.lean)
 supplies the direct theorem over an actual native context. Its inputs are
 provider history, finitely many checked descriptors and selected-sign replays,
 and packing records at every selected level of the stored suffix, with no
@@ -153,11 +153,11 @@ and their zero reflection and returns one ordinary reader with these properties:
 - it realizes every submitted root condition and recorded sign;
 - it reads every stored parameter as positive;
 - it binds each selected level's generator to a root of that level's
-  descriptor with its Thom signs ([LevelRealization](../HexRealClosureTheory/LevelRealization.lean));
+  descriptor with its Thom signs ([LevelRealization](../adapters/HexRealClosureTheory/LevelRealization.lean));
 - at that generator, each packing record's original polynomial equals its
   representative with the recorded sign.
 `Sample.realizeTower` and `Sample.realizeFrozen` are its projections.
-[`Live.Collection.realizeReplay`](../HexRealClosureTheory/LiveReplay.lean)
+[`Live.Collection.realizeReplay`](../adapters/HexRealClosureTheory/LiveReplay.lean)
 is the interleaved exporter for an actual gathered collection, and
 `Live.Enlargement.realizeReplay`/`realizeReplay_model` after any number of
 enlargements. Each follows every owner's retained inclusion into the shared
@@ -169,7 +169,7 @@ selected root's carried generator as a root of its refreshed descriptor. It
 also realizes each owner's selected-sign replays through that owner's
 inclusion, and the target's own replays and packing records. The nested
 exporter/checker in
-[SampleExport](../HexRealClosureTheory/SampleExport.lean) supplies the
+[SampleExport](../adapters/HexRealClosureTheory/SampleExport.lean) supplies the
 record of reached obligations. `Sample.check?` checks sign and selected-sign
 claims natively and returns the guards and replays it reached.
 `Live.Collection.realizeClaimsWith` submits exactly those obligations, so every
@@ -185,7 +185,7 @@ representative proved to be the native reduction (`Native.reduced`). The
 levels of each owner's own stored suffix and their packing records are bound
 through its inclusion (`Origin.Bound`, `Origin.Packed`), with each level's
 generator read as its root
-([OwnerLevels](../HexRealClosureTheory/OwnerLevels.lean)).
+([OwnerLevels](../adapters/HexRealClosureTheory/OwnerLevels.lean)).
 Reached packing records are exported as `Sample.Claim.packing` claims, in the
 final context or at an owner's descriptor through its inclusion, and
 `Live.Collection.packed` reads a final-context record at a selected root's
@@ -216,7 +216,7 @@ relative readers without discharging the complete exporter contract.
 | Real-algebraic/Sturm prerequisites | Existing `compare_eq`, real root completeness/multiplicity/order, query/root-count semantics | [#10860](https://github.com/kim-em/hex-dev/pull/10860) completes owner Phase-4 readiness for all four inputs. The query/root-count and real-algebraic root completeness/multiplicity/order APIs are proved. [Sturm proof acceptance](sturm-proof-acceptance.md) records Phase 7 for both Sturm libraries; real-algebraic Phases 5–7 remain separate distribution work |
 
 Merged [#10777](https://github.com/kim-em/hex-dev/pull/10777) adds
-[`NumberField.runWith`, `runWith_spec`, `run`, `run_spec`, `run_total` and `run_true`](../adapters/HexRCF/RealCoefficients/NumberField.lean).
+[`NumberField.runWith`, `runWith_spec`, `run`, `run_spec`, `run_total` and `run_true`](../adapters/HexRealCoefficients/NumberField.lean).
 Native diagnostic production retains the original selected real embedding and
 `QAdjoin` coordinates, with frontend coefficient agreement from
 `value_eq_ofField` and `run_coefficients`. The owner's
@@ -330,11 +330,11 @@ documentation requirement; this audit does not replace the owning contract.
 ## Complete packets and selected-field production
 
 Merged [#10932](https://github.com/kim-em/hex-dev/pull/10932) introduced
-[`NumberField.cells`, `cellsWith`, `cells_success` and `cells_zero`](../adapters/HexRCF/RealCoefficients/NumberFieldCells.lean)
-through the development `import HexRCF.RealCoefficients` umbrella.
+[`NumberField.cells`, `cellsWith`, `cells_success` and `cells_zero`](../adapters/HexRealCoefficients/NumberFieldCells.lean)
+in the development umbrella; they now build with `import HexRealCoefficientsSamples`.
 Merged [#10942](https://github.com/kim-em/hex-dev/pull/10942) adds
 `cellsWith_complete`/`cells_complete`, the packet's serialized root graph, and
-public imports of [`CompleteReplay`](../adapters/HexRCF/RealCoefficients/CompleteReplay.lean),
+public imports of [`CompleteReplay`](../adapters/HexRealCoefficients/CompleteReplay.lean),
 `RootTableCodec`, `RootCodec` and `CellFootprint`. These are available merged
 APIs; distribution still uses the package boundary and prerequisites in the
 [publication plan](real-closure-publication.md).

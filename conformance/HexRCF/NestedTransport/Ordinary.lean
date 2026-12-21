@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 import HexRCF.NestedTransport.Source
 import HexRCF.NestedTransport.Controls
-import HexRealCoefficients.Basic
+import HexRealCoefficientsSamples
 import HexRCF.ProofEvidence
 -- These imports let forbidden proof names resolve and fail on renames.
 import HexRCF.SelectedRoot.Proofs

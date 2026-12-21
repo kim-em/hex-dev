@@ -5,14 +5,14 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexRealCoefficients.Basic
+public import HexRealCoefficientsSamples
 
 public section
 open Hex Hex.SignDet
 
 namespace Hex.RCF.PublicGraphCodec
 
-/-- The optional umbrella exposes the graph reader for kernel reduction. -/
+/-- The tower-sample library exposes the graph reader for kernel reduction. -/
 theorem graph_empty : (Codec.readGraph ValueCodec.rat ValueCodec.nat (0 : Nat)
     (DensePoly.ofList ([1] : List Rat)) .negInf .posInf (.arr #[])).toOption.isNone = true := by
   decide +kernel

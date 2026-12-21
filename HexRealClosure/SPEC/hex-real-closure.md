@@ -961,7 +961,7 @@ below are its supporting clauses.
 | `_success` theorems (see the companion's "Complete roots and termination") | Under the premises each theorem states, the producer returns successfully on lawful fields; a spent bisection budget hands over to complete isolation. No finite-bound or rational-separation hypothesis is needed. |
 | `Replay.check_sound`, `checks` (remaining; no declaration has these names; see the companion's [checking and proof-generation contracts](../../HexRealClosureTheory/SPEC/hex-real-closure-theory.md#checking-and-proof-generation-contracts)) | Required with `certify` and `Replay.check`: accepted result literals imply their claims; certificates produced for valid results pass the checker under the corresponding coefficient-fact proofs. |
 | `SignedRemainderChain.specialize_near`, `SignDet.Replay.specialize_near`, `SignDet.Replay.table_near`, `Specialize.exists_near`, `Specialize.realizeReplay` | Given an ordered embedding of the coefficient field into ℝ, accepted replay and its guards are preserved at small positive real parameters, and joint sign rows of positive count are realized at one such parameter; for count one, at each sufficiently small positive parameter exactly one root of the specialized polynomial in the specialized interval has that sign row; the root may vary with the parameter (`Specialize.realizeReplay`). |
-| `Tower.Sample.Family.cell_signs`, `LocalSign.exists_right`, `exists_left`, `Tower.Sample.realizeReplay`, `Tower.Live.Collection.realizeClaims`, `Tower.Live.Nested.export?_isSome` | Each cell sample computes the family's signs at every original-model point of its cell; the `r±ε` signs of a finite family are realized jointly by one point of the adjacent cell; claims accepted by the nested checker over an actual gather hold at one ordinary reader, with optional extra packing records; over a compatible realized target base, the nested exporter succeeds exactly when every owner's claims hold. |
+| `Tower.Sample.Family.cell_signs`, `LocalSign.exists_right`, `exists_left`, `Tower.Sample.realizeReplay`, `Tower.Live.Collection.realizeClaims`, `Tower.Live.Nested.export?_isSome` | Each cell sample computes the family's signs at every original-model point of its cell; the `r±ε` signs of a finite family are realized jointly by one point of the adjacent cell; claims accepted by the nested checker over an actual gather hold at one ordinary reader, with optional extra packing records; over a compatible realized target base, the nested exporter succeeds exactly when every owner's claims hold. The last three theorems build with the unreleased `HexRealCoefficientsSamples` (source in `adapters/HexRealClosureTheory/`), not with the companion. |
 | `Algebraic.Context.quotientField`, `quotientOrder`, `quotientOrdered`, `quotient_add`, `quotient_mul`, `quotient_inv`, `quotient_compare`; `Union.realClosed`, `Tower.Model.roots_iff_union` | Companion interpretation and zero reflection prove operation descent and field/order laws for the semantic quotient, then real-closedness of the compatible algebraic union. These are not executable-constructor premises. |
 | `Trivial.compare_eq`, `Trivial.roots_eq`, the `Trivial.Map.Model.value_*` laws | Rational-base comparison, arithmetic, `all`, sorted roots and multiplicities agree with the independent real-algebraic path. |
 
@@ -1081,17 +1081,19 @@ Preserve `RealRootSet.all`; the existing `ZPoly.realAlgebraicRoots` convenience
 array has an empty-array convention for zero and is not the complete API to
 copy. Do not impose generic tower overhead or new imports on that library.
 
-Downstream `rcf` integration (`HexRealCoefficients`) uses the native checkers
-and the companion's finite real readers (`NativeRealization`, `FinitePoint`);
-it imports none of the companion's kernel-assembly modules. Nested
-coefficient-sign replay in the kernel, kernel quotation and the general
-finite-sign realization exporter belong to the companion's experimental,
-deferred
+The `rcf` coefficient handlers (`HexRealCoefficients`) build no towers. They
+use the companion's transport and Yun results and its decidable equality on
+`Except`, and nothing else of this family. Exact algebraic coefficients such
+as `√2` are decided over a number field; `π`, and algebraic coefficients
+beside it, through `HexRealCoefficients`' own `rcf_constant` registration and
+certified rational enclosures. The tower consumers, which use the native
+checkers and the companion's finite real readers (`NativeRealization`,
+`FinitePoint`), and the nested sample exporter are in the unreleased
+[`HexRealCoefficientsSamples`](../../HexRealCoefficients/SPEC/hex-real-coefficients.md#tower-samples),
+which no handler reaches. Nested coefficient-sign replay in the kernel and
+kernel quotation belong to the companion's experimental, deferred
 [automatic kernel-proof generation](../../HexRealClosureTheory/SPEC/hex-real-closure-theory.md#automatic-kernel-proof-generation-experimental-deferred)
-contract and are not prerequisites of that integration. It may certify
-statements such as `∀ x : ℝ, x² > π-4` when the caller supplies a certified `π<4`
-source through its constant registration; no completeness covers unresolved
-constant relations. Emit only evidence required by the final real statement.
+contract. Emit only evidence required by the final real statement.
 Tower arithmetic over a generic `ℚ(ε)` base polls neither heartbeats nor
 cancellation, so a computation started from elaboration cannot be interrupted
 ([#12057](https://github.com/kim-em/hex-dev/issues/12057)); no `rcf` handler

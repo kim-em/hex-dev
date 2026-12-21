@@ -13,6 +13,36 @@ a Mathlib one fails here. -/
 
 namespace Hex.RealTactic.MathlibImport
 
+-- The umbrella registers the handlers and constants of `HexRealCoefficients.Basic` with
+-- `HexRealCoefficients.Pi`; `conformance/HexRealTactic/Pi.lean` makes the same checks there.
+run_meta do
+  let handlers ← Hex.RCF.handlerNames
+  unless handlers == #[``Hex.RCF.RealCoefficients.CommonTactic.dispatch,
+      ``Hex.RCF.RealCoefficients.Tactic.single, ``Hex.RCF.RealCoefficients.Tactic.supplied] do
+    throwError "unexpected rcf handlers under HexRealCoefficients: {handlers}"
+  let constants ← Hex.RCF.RealCoefficients.Registration.names
+  unless constants == #[``Hex.RCF.RealCoefficients.pi] do
+    throwError "unexpected rcf constants under HexRealCoefficients: {constants}"
+
+def expBounds (_ : Rat) : Hex.OrderedFn.Oracle.Bounds :=
+  ⟨mkRat 5 2, mkRat 11 4, by norm_num⟩
+
+@[rcf_constant] def expRegistration : Hex.RCF.RealCoefficients.Registration (Real.exp 1) where
+  version := 1
+  approximation := expBounds
+  containment δ _ := by
+    norm_num [Hex.OrderedFn.Oracle.Contains, expBounds]
+    constructor
+    · linarith [Real.exp_one_gt_d9]
+    · linarith [Real.exp_one_lt_d9]
+
+run_meta do
+  let constants ← Hex.RCF.RealCoefficients.Registration.names
+  unless constants == #[``Hex.RCF.RealCoefficients.pi, ``expRegistration] do
+    throwError "unexpected rcf constants after registering `Real.exp 1`: {constants}"
+
+example : ∀ x : ℝ, x ^ 2 + Real.exp 1 > 2 := by rcf
+
 example : ∀ x : ℝ, x ^ 2 + 1 > 0 := by rcf
 example : √2 < (1.4143 : ℝ) := by rcf
 example : (3.14 : ℝ) < Real.pi := by rcf

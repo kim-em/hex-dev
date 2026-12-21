@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexRealCoefficients.Basic
+public import HexRealCoefficientsSamples
 public import HexRealClosureTheory.LocalSample
 public meta import HexRealClosure.TowerContext
 public meta import HexRealCoefficients.Samples
