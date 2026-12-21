@@ -193,6 +193,47 @@ theorem Syzygies.find_sound {arity : Nat} {set : Syzygies} {q : ByteArray} {qo :
       · simp
       · exact fun hb => hb r rfl
 
+theorem Syzygies.findFrom_sound {arity : Nat} {set : Syzygies} {mask : UInt64} {q : ByteArray}
+    {qo work hint : Nat} (h : (set.findFrom arity mask q qo work hint).1 = true) :
+    set.Covers arity (queryVec q qo) := by
+  revert h
+  unfold Syzygies.findFrom
+  simp only [Id.run, Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, Nat.sub_zero,
+    Nat.add_sub_cancel, Nat.div_one]
+  refine forIn_bind (fun r : Bool × Nat × Nat => r.1 = true → set.Covers arity (queryVec q qo))
+    (fun _ (b : Option (Bool × Nat × Nat) × Nat) => b.1 = none)
+    (fun b => ∀ r, b.1 = some r → r.1 = true → set.Covers arity (queryVec q qo)) ?_ rfl ?_
+  · intro pref i suff hxs b _ r hr
+    obtain ⟨rfl, hlt⟩ := range_split hxs
+    subst hr
+    split_ifs with hm hd
+    · intro r _ _
+      exact ⟨pref.length, hlt, fun v hv => (dividesAt_iff _ _ _ _ _ _ _).mp hd v hv⟩
+    · rfl
+    · rfl
+  · intro b hb
+    rcases hb with hb | hb
+    · simp [hb]
+    · revert hb
+      rcases b with ⟨_ | r, w⟩
+      · simp
+      · exact fun hb => hb r rfl
+
+/-- `findHint` soundness: a positive answer names a member dividing the query. -/
+theorem Syzygies.findHint_sound {arity : Nat} {set : Syzygies} {hint : Nat} {q : ByteArray}
+    {qo : Nat} (h : (set.findHint arity hint q qo).1 = true) : set.Covers arity (queryVec q qo) := by
+  unfold Syzygies.findHint at h
+  dsimp only at h
+  split at h
+  · rename_i hh
+    split at h
+    · split at h
+      · rename_i hd
+        exact ⟨hint, hh, fun v hv => (dividesAt_iff _ _ _ _ _ _ _).mp hd v hv⟩
+      · exact Syzygies.findFrom_sound h
+    · exact Syzygies.findFrom_sound h
+  · exact Syzygies.findFrom_sound h
+
 /-! # Bytes -/
 
 namespace Buffer

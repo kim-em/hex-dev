@@ -392,6 +392,34 @@ def find (arity : Nat) (set : Syzygies) (q : @& ByteArray) (qo : Nat) : Bool × 
       if dividesAt arity set.exps 4 (4*arity*i) q 8 qo then return (true, work)
   return (false, work)
 
+/-- `find`'s scan for a query of divisor mask `mask`, from work `work`: the
+answer, the work and the member that divided, `hint` when none did. -/
+def findFrom (arity : Nat) (set : Syzygies) (mask : UInt64) (q : @& ByteArray) (qo work hint : Nat) :
+    Bool × Nat × Nat := Id.run do
+  let mut work := work
+  for i in [:set.size] do
+    work := work + 1
+    let m := (read set.masks 8 (8*i)).toUInt64
+    if m &&& mask == m then
+      work := work + arity
+      if dividesAt arity set.exps 4 (4*arity*i) q 8 qo then return (true, work, i)
+  return (false, work, hint)
+
+/-- `find`, first trying member `hint` (in an installation, the member of this
+set that divided last), at the cost of one member of the scan. Returns the
+answer, the work and the next hint: the member that divided, `hint` when the
+trial did or none did. -/
+def findHint (arity : Nat) (set : Syzygies) (hint : Nat) (q : @& ByteArray) (qo : Nat) :
+    Bool × Nat × Nat :=
+  let mask := divmask arity 8 q qo
+  if hint < set.size then
+    let m := (read set.masks 8 (8*hint)).toUInt64
+    if m &&& mask == m then
+      if dividesAt arity set.exps 4 (4*arity*hint) q 8 qo then (true, 1 + arity, hint)
+      else set.findFrom arity mask q qo (1 + arity) hint
+    else set.findFrom arity mask q qo 1 hint
+  else set.findFrom arity mask q qo 0 hint
+
 /-- Insert the u64 query unless a member divides it, removing the members it
 divides; members keep their order and the query is appended. Returns whether
 it was inserted and the work, `find`'s plus `size * (arity + 1)` on insertion;
@@ -562,7 +590,8 @@ packed Schreyer exponent vectors `sigs`, u32 indices `index` and ratio ranks
 `rank`. Equal ranks are a singular pair, not formed. Otherwise the pair
 signature is `lcm(lx, ly)/lx · sig(x)` for the element `x` of larger rank: a
 coprime pair inserts it into the syzygy set of its index, a signature that set
-divides is discarded, and any other becomes pending. Work is `arity + 1` per
+divides is discarded (`Syzygies.findHint`, each set trying the member that
+divided last first), and any other becomes pending. Work is `arity + 1` per
 pair plus the syzygy tests and insertions. Status 0 rejects invalid geometry,
 a rank that is not below `2^63`, a work bound `installBound` of `2^62` or more,
 or a signature exponent above `2^32 - 1` that is inserted or becomes pending. -/
@@ -578,6 +607,7 @@ def installCore (arity n : Nat) (leads sigs index : ByteArray) (rank : Array Nat
   let mut sets := sets
   let mut out : Install := { status := 1 }
   let mut q : ByteArray := ByteArray.mk (Array.replicate (8*arity) 0)
+  let mut hints : Array Nat := Array.replicate sets.size 0
   for i in [:n] do
     out := { out with work := out.work + arity + 1 }
     if rank[i]! == rank[n]! then
@@ -600,7 +630,8 @@ def installCore (arity n : Nat) (leads sigs index : ByteArray) (rank : Array Nat
       let added := if inserted then 1 else 0
       out := { out with coprime := out.coprime + 1, work := out.work + work, inserted := out.inserted + added }
     else
-      let (found, work) := sets[ix]!.find arity q 0
+      let (found, work, hint) := sets[ix]!.findHint arity hints[ix]! q 0
+      hints := hints.set! ix hint
       out := { out with work := out.work + work }
       if found then
         out := { out with syzygy := out.syzygy + 1 }

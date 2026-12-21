@@ -340,9 +340,22 @@ static void set_case(uint64_t arity,unsigned count,unsigned bound) {
         require(sig_set_find(&s,arity,q,&w)==found,"find differs from model");
         require(w==model_work(&s,arity,q,8),"find work differs from model");
         {
-            uint64_t wm=0;
-            require(sig_set_find_m(&s,arity,q,sig_divmask(arity,q,8),&wm)==found && wm==w,
-                    "find with a given mask differs");
+            /* Syzygies.findHint: a trial of member h (one unit, arity more on
+               a mask hit), then the scan, which moves the hint. */
+            uint64_t mq=sig_divmask(arity,q,8);
+            for(size_t h=0;h<=s.n+1;h+=(s.n>8?s.n/4:1)) {
+                size_t hint=h;
+                uint64_t wh=0,we=0;
+                int fh=sig_set_find_hint(&s,arity,q,mq,&hint,&wh,sig_has_avx512());
+                int tried=0;
+                if(h<s.n) {
+                    ++we;
+                    if(!(sig_ld64(s.m+8*h)&~mq)) {we+=arity;tried=sig_divides(arity,s.e+4*arity*h,q,8);}
+                }
+                size_t at=tried?0:sig_scan(s.m,s.e,0,s.n,arity,q,8,mq,&we,0);
+                require(fh==found && wh==we,"find with a hint differs");
+                require(hint==(at?at-1:h),"hint after find differs");
+            }
         }
         {
             /* The scalar and vector scans agree with the model, work included. */

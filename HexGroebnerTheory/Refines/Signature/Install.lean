@@ -433,7 +433,7 @@ theorem installCore_spec {arity n : Nat} {leads sigs index : ByteArray} {rank : 
     unfold orientPair; split <;> dsimp only <;> omega
   refine forIn_bind (P := fun r : Install => r.status = 1 →
       Installed arity n leads sigs index rank sets n r.sets r.pendingIndex r.pendingExps)
-    (I := fun pref b => b.1 = none ∧ b.2.2.1.status = 1 ∧ b.2.2.2.size = 8 * arity ∧
+    (I := fun pref b => b.1 = none ∧ b.2.2.1.status = 1 ∧ b.2.2.2.1.size = 8 * arity ∧
       Installed arity n leads sigs index rank sets pref.length b.2.1 b.2.2.1.pendingIndex
         b.2.2.1.pendingExps)
     (J := fun b => b.1 = some {}) ?_
@@ -468,12 +468,13 @@ theorem installCore_spec {arity n : Nat} {leads sigs index : ByteArray} {rank : 
       · subst hr
         rfl
     simp only [hcop, Bool.false_eq_true, ↓reduceIte] at hr
-    by_cases hf : (b.2.1[read index 4 (4 * (orientPair rank pref.length n).1)]!.find arity c.1 0).1 = true
+    by_cases hf : (b.2.1[read index 4 (4 * (orientPair rank pref.length n).1)]!.findHint arity
+        b.2.2.2.2[read index 4 (4 * (orientPair rank pref.length n).1)]! c.1 0).1 = true
     · simp only [hf, ↓reduceIte] at hr
       subst hr
       refine ⟨rfl, hst, hcs, ?_⟩
       rw [hlen]
-      exact hI.next fun _ => (Syzygies.find_sound hf).congr fun v hv => (hcq v hv).symm
+      exact hI.next fun _ => (Syzygies.findHint_sound hf).congr fun v hv => (hcq v hv).symm
     simp only [hf, Bool.false_eq_true, ↓reduceIte] at hr
     by_cases hw : c.2.2 = true
     · simp only [hw, ↓reduceIte] at hr
