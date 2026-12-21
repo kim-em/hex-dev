@@ -151,9 +151,9 @@ def Scoped.place (rs : List (Nat × Nat)) (a c : Nat) : List (Nat × Nat) :=
 def Scoped.coord (rs : List (Nat × Nat)) (h : a ≤ N) (i : Fin a) : Fin N :=
   ⟨(i.val + offset rs i.val) % N, Nat.mod_lt _ (Nat.zero_lt_of_lt (Nat.lt_of_lt_of_le i.isLt h))⟩
 
-/-- A matrix leaf in the final arity. A leaf already at the final arity with no
-moved coordinate is returned without renaming. -/
-def Scoped.leaf (N : Nat) (rs : List (Nat × Nat)) (p : QF a) : QF N :=
+/-- A matrix leaf renamed into the final arity `N` along `coord rs`. A leaf already
+at the final arity with no moved coordinate is returned without renaming. -/
+def Scoped.renameLeaf (N : Nat) (rs : List (Nat × Nat)) (p : QF a) : QF N :=
   if h : a = N ∧ rs = [] then h.1 ▸ p
   else if h : a ≤ N then p.rename (coord rs h) else .ff
 
@@ -170,7 +170,7 @@ A biconditional of two quantifier-free operands stays one matrix node, with
 def Scoped.matrixWith (N : Nat) (neg : Bool) (p : Scoped n) (t : Shape)
     (rs : List (Nat × Nat)) (c : Nat) : Nat × QF N :=
   match p with
-  | .matrix p => (c, leaf N rs (p.nnfWith neg))
+  | .matrix p => (c, renameLeaf N rs (p.nnfWith neg))
   | .not p => p.matrixWith N (!neg) t.left rs c
   | .and p q =>
     let l := p.matrixWith N neg t.left rs c
@@ -562,14 +562,14 @@ private theorem Scoped.pos_place (rs : List (Nat × Nat)) {a c : Nat} (h : a ≤
 /-- If every local coordinate of `p` has final coordinate below `c ≤ N`, the leaf in arity
 `N` holds at the final valuation `v` exactly when `p` holds at the local valuation
 `pull rs v`. -/
-private theorem Scoped.leaf_correct (N : Nat) (rs : List (Nat × Nat)) (p : QF a) {c : Nat}
+private theorem Scoped.renameLeaf_correct (N : Nat) (rs : List (Nat × Nat)) (p : QF a) {c : Nat}
     (hrs : ∀ i : Fin a, pos rs i < c) (hc : c ≤ N) (v : Fin N → ℝ) :
-    (leaf N rs p).toProp v ↔ p.toProp (pull rs v) := by
+    (renameLeaf N rs p).toProp v ↔ p.toProp (pull rs v) := by
   have ha : a ≤ N := by
     rcases Nat.eq_zero_or_pos a with h | h
     · omega
     · have := hrs ⟨a - 1, by omega⟩; simp only [pos] at this; omega
-  unfold leaf
+  unfold renameLeaf
   by_cases h : a = N ∧ rs = []
   · rw [dite_eq_left h]
     obtain ⟨rfl, rfl⟩ := h
@@ -595,9 +595,9 @@ private theorem Scoped.matrixWith_correct (p : Scoped a) (N : Nat) (neg : Bool)
       fun ρ => if neg then ¬p.toProp ρ else p.toProp ρ := by
   induction p generalizing neg rs c with
   | matrix p =>
-    have h := fun v => leaf_correct N rs (p.nnfWith neg) hrs (by simpa [prefixWith] using hN) v
+    have h := fun v => renameLeaf_correct N rs (p.nnfWith neg) hrs (by simpa [prefixWith] using hN) v
     refine ⟨fun v w hvw => ?_, fun v => (h v).trans (p.nnfWith_correct neg _)⟩
-    change (leaf N rs (p.nnfWith neg)).toProp v ↔ (leaf N rs (p.nnfWith neg)).toProp w
+    change (renameLeaf N rs (p.nnfWith neg)).toProp v ↔ (renameLeaf N rs (p.nnfWith neg)).toProp w
     rw [h, h]
     have e : pull rs v = (pull rs w : Fin _ → ℝ) := funext fun i => by
       simp only [pull, valAt]
