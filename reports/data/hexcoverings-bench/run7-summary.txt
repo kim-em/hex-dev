@@ -1,0 +1,31 @@
+checkAlgebraicModel | consistent_with_declared_complexity | beta -0.120 | median ms 32:0.08841 64:0.2565 128:0.9237 256:3.378 512:12.8 | local 1.54 1.85 1.87 1.92
+checkAtoms | consistent_with_declared_complexity | beta -0.016 | median ms 16:5.314 32:19.53 64:77.66 128:305.9 256:1211 | local 1.88 1.99 1.98 1.99
+checkChain | inconclusive | beta -0.784 | median ms 4:0.5019 8:1.654 16:6.735 32:31.12 64:166.2 | local 1.72 2.03 2.21 2.42
+checkCoefficient | inconclusive | beta -1.573 | median ms 128:0.1497 256:0.1616 512:0.1638 1024:0.2074 2048:0.2955 4096:0.528 | local 0.11 0.02 0.34 0.51 0.84
+checkDegreeDrop | inconclusive | beta -0.487 | median ms 4:2.094 8:5.255 16:14.85 32:48.8 | local 1.33 1.50 1.72
+checkInterleaved | inconclusive | beta -1.341 | median ms 4:0.8378 8:3.279 16:13.99 32:65.72 | local 1.97 2.09 2.23
+checkInterleavedAlgebraic | inconclusive | beta -1.374 | median ms 4:5.448 8:22.08 16:94.25 32:395.5 | local 2.02 2.09 2.07
+checkRationalModel | consistent_with_declared_complexity | beta -0.021 | median ms 64:0.03412 128:0.06412 256:0.1247 512:0.2438 1024:0.4922 | local 0.91 0.96 0.97 1.01
+checkRepeatedRoots | consistent_with_declared_complexity | beta -0.069 | median ms 16:5.472 32:19.68 64:75.81 128:302.5 | local 1.85 1.95 2.00
+evalAt | consistent_with_declared_complexity | beta -0.006 | median ms 64:0.01533 128:0.0309 256:0.06035 512:0.1205 1024:0.2439 | local 1.01 0.97 1.00 1.02
+exportAtoms | consistent_with_declared_complexity | beta +0.030 | median ms 16:93.05 32:358.9 64:1442 128:5904 256:2.442e+04 | local 1.95 2.01 2.03 2.05
+exportChain | inconclusive | beta -1.025 | median ms 4:3.227 8:9.737 16:33.37 32:128.4 64:595.3 | local 1.59 1.78 1.94 2.21
+exportDegreeDrop | inconclusive | beta -0.528 | median ms 4:15.82 8:38.7 16:107.8 32:337.2 | local 1.29 1.48 1.65
+liftAtomsAlgebraic | consistent_with_declared_complexity | beta +0.013 | median ms 64:84.25 128:168.7 256:339.2 512:676.7 1024:1390 | local 1.00 1.01 1.00 1.04
+liftAtomsRational | consistent_with_declared_complexity | beta +0.031 | median ms 64:4.838 128:9.833 256:20.84 512:39.2 1024:86.21 | local 1.02 1.08 0.91 1.14
+liftCoefficient | inconclusive | beta -0.588 | median ms 256:0.357 1024:0.4228 4096:1.105 16384:13.48 65536:125.3 | local 0.12 0.69 1.80 1.61
+produceWitness | inconclusive | beta -0.163 | median ms 4:0.08835 8:2.358 16:40.66 32:666.9 | local 4.74 4.11 4.04
+projectDense | inconclusive | beta -0.626 | median ms 4:0.3074 6:2.601 8:11.06 12:100.3 16:469.6 24:4395 | local 5.27 5.03 5.44 5.36 5.52
+projectRepeated | consistent_with_declared_complexity | beta +0.027 | median ms 16:0.5507 32:2.13 64:8.491 128:34.21 256:144.9 | local 1.95 1.99 2.01 2.08
+searchAtoms | inconclusive | beta -0.194 | median ms 16:4.683 32:9.464 64:19.07 128:38.81 256:80.94 | local 1.02 1.01 1.03 1.06
+searchChain | inconclusive | beta -1.754 | median ms 4:1.528 8:3.741 16:8.614 32:19.81 64:50.47 | local 1.29 1.20 1.20 1.35
+searchChainReversed | inconclusive | beta -1.466 | median ms 4:1.581 8:3.841 16:8.804 32:22.65 64:97.01 | local 1.28 1.20 1.36 2.10
+searchCoefficient | inconclusive | beta -0.820 | median ms 256:1.188 1024:1.686 4096:3.802 16384:26.46 65536:206.1 | local 0.25 0.59 1.40 1.48
+searchDegreeDrop | inconclusive | beta -1.068 | median ms 4:3.323 8:6.127 16:11.69 32:23.1 | local 0.88 0.93 0.98
+searchInterleaved | inconclusive | beta +0.236 | median ms 4:1.293 8:3.383 16:18.07 32:129.7 | local 1.39 2.42 2.84
+searchInterleavedAlgebraic | consistent_with_declared_complexity | beta -0.031 | median ms 4:5.024 8:13.83 16:52.93 32:303.4 | local 1.46 1.94 2.52
+searchRepeatedRoots | inconclusive | beta -0.214 | median ms 16:4.348 32:8.531 64:16.96 128:34.07 256:69.94 | local 0.97 0.99 1.01 1.04
+rerun-produceWitness | inconclusive | beta -0.156 | median ms 4:0.08613 8:2.333 16:39.58 32:664.5 | local 4.76 4.08 4.07
+rerun-searchAtoms | inconclusive | beta -0.188 | median ms 16:4.679 32:9.403 64:18.97 128:39.18 256:81.1 | local 1.01 1.01 1.05 1.05
+rerun-searchInterleaved | inconclusive | beta +0.241 | median ms 4:1.289 8:3.37 16:18.23 32:130.1 | local 1.39 2.44 2.83
+rerun-searchRepeatedRoots | inconclusive | beta -0.210 | median ms 16:4.358 32:8.516 64:16.88 128:33.99 256:70.42 | local 0.97 0.99 1.01 1.05

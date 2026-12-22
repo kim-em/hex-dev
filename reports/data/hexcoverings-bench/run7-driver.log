@@ -1,0 +1,29 @@
+uptime-before:  07:52:52 up 2 days,  4:19, 30 users,  load average: 58.38, 59.51, 66.50
+searchAtoms cpu 8 rc 0 2026-12-22T07:52:52Z 2026-12-22T07:52:55Z
+searchChain cpu 1 rc 0 2026-12-22T07:53:01Z 2026-12-22T07:53:04Z
+searchChainReversed cpu 7 rc 0 2026-12-22T07:53:10Z 2026-12-22T07:53:13Z
+exportChain cpu 5 rc 0 2026-12-22T07:53:04Z 2026-12-22T07:53:14Z
+checkChain cpu 6 rc 0 2026-12-22T07:53:07Z 2026-12-22T07:53:15Z
+searchCoefficient cpu 1 rc 0 2026-12-22T07:53:13Z 2026-12-22T07:53:17Z
+checkCoefficient cpu 4 rc 0 2026-12-22T07:53:16Z 2026-12-22T07:53:20Z
+searchInterleaved cpu 5 rc 0 2026-12-22T07:53:19Z 2026-12-22T07:53:22Z
+searchInterleavedAlgebraic cpu 4 rc 0 2026-12-22T07:53:25Z 2026-12-22T07:53:28Z
+checkRationalModel cpu 4 rc 0 2026-12-22T07:53:31Z 2026-12-22T07:53:34Z
+checkAlgebraicModel cpu 6 rc 0 2026-12-22T07:53:34Z 2026-12-22T07:53:37Z
+evalAt cpu 4 rc 0 2026-12-22T07:53:37Z 2026-12-22T07:53:40Z
+projectRepeated cpu 4 rc 0 2026-12-22T07:53:43Z 2026-12-22T07:53:46Z
+produceWitness cpu 7 rc 0 2026-12-22T07:53:46Z 2026-12-22T07:53:51Z
+liftAtomsRational cpu 4 rc 0 2026-12-22T07:53:49Z 2026-12-22T07:53:52Z
+liftCoefficient cpu 4 rc 0 2026-12-22T07:53:55Z 2026-12-22T07:53:58Z
+searchRepeatedRoots cpu 9 rc 0 2026-12-22T07:53:58Z 2026-12-22T07:54:01Z
+projectDense cpu 6 rc 0 2026-12-22T07:53:40Z 2026-12-22T07:54:03Z
+liftAtomsAlgebraic cpu 7 rc 0 2026-12-22T07:53:52Z 2026-12-22T07:54:04Z
+searchDegreeDrop cpu 6 rc 0 2026-12-22T07:54:04Z 2026-12-22T07:54:07Z
+exportDegreeDrop cpu 7 rc 0 2026-12-22T07:54:07Z 2026-12-22T07:54:13Z
+checkDegreeDrop cpu 6 rc 0 2026-12-22T07:54:10Z 2026-12-22T07:54:15Z
+checkInterleaved cpu 1 rc 0 2026-12-22T07:53:22Z 2026-12-22T07:54:16Z
+checkRepeatedRoots cpu 4 rc 0 2026-12-22T07:54:01Z 2026-12-22T07:54:31Z
+checkAtoms cpu 3 rc 0 2026-12-22T07:52:58Z 2026-12-22T07:55:23Z
+checkInterleavedAlgebraic cpu 5 rc 0 2026-12-22T07:53:28Z 2026-12-22T07:57:12Z
+exportAtoms cpu 2 rc 0 2026-12-22T07:52:55Z 2026-12-22T07:57:21Z
+uptime-after:  07:57:22 up 2 days,  4:24, 29 users,  load average: 58.84, 58.85, 64.57

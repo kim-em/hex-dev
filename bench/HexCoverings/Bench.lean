@@ -60,6 +60,14 @@ Families:
   atoms `y - x - i > 0`, `i < k`, of level 2, and the coefficient family's two atoms over
   `ℝ⁰` (`liftCoefficient`).
 
+Compare groups:
+
+* `compare refuteCollins refuteMcCallum` exports one search covering of `degreeDrop k`
+  with Collins' and with McCallum's operator (`Covering.refutation`, the operator given
+  directly) and replays each certificate with `Covering.checkRefutationWith` of the same
+  operator, agreeing on the verdict and the refuted formula over a domain on which every input
+  is well-oriented (stated at the registration).
+
 `lake exe hexcoverings_bench sizes` prints, for every family rung of the scientific
 schedules, the outcome, cell count, export operator, chain points, root-count facts and
 literal certificate bytes (`Literal.Covering.cover`, the text the kernel replay
@@ -380,13 +388,22 @@ def searchAtoms (f : Formula) : UInt64 := runSearch f
 def exportAtoms (r : Except String Refuted) : UInt64 := runExport r
 def checkAtoms (e : Except String Exported) : Bool := runCheck e
 
--- Atom-count ladder (search). `prepare` factors each of the `k + 2` atoms once (bounded
--- degree and coefficients). `atomConflicts` isolates the two roots of every factor and
--- signs three sectors per atom, giving `3k + O(1)` conflict cells; the level is then
--- covered and `pruneCoverM` tries removing each cell, each trial a `freeSlot` pass over all
--- `Θ(k)` slot ranges, and `cellSlots` locates each endpoint by a linear `findIdx?` over the
--- `Θ(k)` sorted endpoints. Both are `Θ(k²)` and dominate; sorting is `Θ(k log k)`.
-setup_benchmark searchAtoms k => k * k with prep := atoms
+-- Atom-count ladder (search). `prepare` factors each of the `k + 2` atoms once (bounded degree
+-- and coefficients, `Search.lean:218`). `atomConflictsM` (`Search.lean:589`) isolates the
+-- roots of each atom's factors, signs its sectors at rational samples and lists its sections:
+-- `3k + O(1)` conflict cells from `Θ(k)` bounded isolations and signs. These cells already
+-- cover the line, so the sample loop of `cover` (`Search.lean:652`) calls `uncovered` once and
+-- takes no sample. `uncovered` and `pruneCoverM` (`Search.lean:470`, `:480`) each build
+-- `coverSlots`: `sortedEndpoints` merge-sorts the `Θ(k)` endpoints (`Search.lean:346`,
+-- `Θ(k log k)` comparisons of bounded rationals) and `cellSlots` places each cell by the
+-- binary search `endpointRank` (`Search.lean:353`, `O(log k)` comparisons per endpoint).
+-- `slotCounts` and `freeSlot` are `O(k)`; every cell spans one slot, so each of
+-- `pruneCoverM`'s `Θ(k)` trials reads `O(1)` counts, after an `O(k log k)` sort of the cells
+-- by cost whose comparator recomputes both cells' boundary and lower list lengths
+-- (`Search.lean:487`), `O(1)` for these cells. Declared: `Θ(k log k)` comparisons from the
+-- sorts and binary searches, over `Θ(k)` bounded per-atom work (isolations, signs,
+-- factorizations).
+setup_benchmark searchAtoms k => k * Nat.log2 k with prep := atoms
   where {
     paramSchedule := .custom #[16, 32, 64, 128, 256]
     targetInnerNanos := 100000000
@@ -395,17 +412,21 @@ setup_benchmark searchAtoms k => k * k with prep := atoms
     maxSecondsPerCall := 10.0
   }
 
--- Atom-count ladder (export, McCallum's operator, which `refutationAuto` chooses). Over
--- `ℝ⁰` no products are stored, but McCallum's projection must still accept every required
--- family: `required` lists the `Θ(k)` singletons and the `Θ(k)` pairs of chain-defining and
--- bounding members (deduplicated by `eraseDups` on lists, `Θ(k²)`), and
--- `requiredMcProjectionM` projects each, a bounded resultant of linear members: `Θ(k)`.
--- The family is the union of the `Θ(k)` children's boundary factors and every point
--- (the `Θ(k)` chain points and children) carries one root-count fact per family member:
--- `Θ(k²)` facts, each for a linear member at a rational sample, of bounded size. Each
--- conflict node also signs its atoms (bounded degree), and finds every member by a linear
--- `findIdx?` (`Θ(k)` per node). The fact count dominates: `Θ(k²)`. The result hash walks
--- the certificate, which has `Θ(k²)` facts.
+-- Atom-count ladder (export, McCallum's operator, which `refutationAuto` chooses;
+-- `exportCoverM`, `CoveringExport.lean:354`). Over `ℝ⁰` no products are stored, but
+-- McCallum's projection must still accept every required family: `required` (compiled as
+-- `requiredImpl`, hashed, `Covering.lean:260`) lists the `Θ(k)` singletons and pairs of
+-- chain-defining and bounding members, and `requiredMcProjectionM` projects each, a bounded
+-- resultant of linear members, deduplicating by a hash set: `Θ(k)`. The family is the union
+-- of the `Θ(k)` children's boundary factors (hashed `unionAll`, `Basic.lean:317`) and every
+-- point (the `Θ(k)` chain points and children) carries one root-count fact per family
+-- member: `Θ(k²)` facts, each for a linear member at a rational sample, of bounded size.
+-- Each node finds its members by the hash map `indexOf` (`CoveringExport.lean:384`). Each
+-- conflict node also runs over all `k + 2` atoms and factors every atom of its level to test
+-- whether its factors lie in the node's boundary (`CoveringExport.lean:396`): `Θ(k)`
+-- bounded factorizations per node, `Θ(k²)` in all; its own atom is signed and written as a
+-- product (bounded). The facts and these factorizations are both `Θ(k²)`. The result hash
+-- walks the certificate, which has `Θ(k²)` facts. Declared: `Θ(k²)`.
 setup_benchmark exportAtoms k => k * k with prep := refutedAtoms
   where {
     paramSchedule := .custom #[16, 32, 64, 128, 256]
@@ -415,10 +436,13 @@ setup_benchmark exportAtoms k => k * k with prep := refutedAtoms
     maxSecondsPerCall := 900.0
   }
 
--- Atom-count ladder (compiled replay). `Point.counts` checks each point's `Θ(k)` facts
--- (bounded size), so the `Θ(k)` points cost `Θ(k²)`; each node reads its members' counts
--- by `lookup`, a linear search of its point's `Θ(k)` counts, `O(1)` members per node, so
--- `Θ(k²)` again. The quadratic fact checking dominates.
+-- Atom-count ladder (compiled replay). `Point.counts` (`Refute.lean:101`) checks each
+-- point's `Θ(k)` facts (bounded size), so the `Θ(k)` points cost `Θ(k²)`. Each node
+-- (`checkNode`, `Covering.lean:519`) reads its `O(1)` members' and its cell bounds' counts
+-- through `countOf` (`Refute.lean:152`: list indexing into the `Θ(k)`-member family, then
+-- `lookup`, a linear search of its point's `Θ(k)` counts) and walks the family once in
+-- `checkSectorWalk`: `Θ(k)` per node, `Θ(k²)` again. The quadratic fact checking dominates.
+-- Declared: `Θ(k²)`.
 setup_benchmark checkAtoms k => k * k with prep := exportedAtoms
   where {
     paramSchedule := .custom #[16, 32, 64, 128, 256]
@@ -494,15 +518,24 @@ setup_benchmark searchChainReversed n => n * n * n with prep := chainReversed
 def searchCoefficient (f : Formula) : UInt64 := runSearch f
 def checkCoefficient (e : Except String Exported) : Bool := runCheck e
 
--- Coefficient-size ladder (search), parameter `b` = bits of `B`. Representative
--- observation: no model is derived, and the formula is descriptive. The search path:
--- `prepare` factors the two linear atoms; `atomConflicts` isolates each atom's root
--- separately (`liftCoefficient` below); `uncovered` and `pruneCoverM` sort the cells'
--- endpoints, which compares the two distinct roots `(B + 1)/B` and `(B + 2)/(B + 1)`.
--- `realCompare` refines both isolations on a geometric schedule up to the separation
--- precision of the product of their minimal polynomials, about `2b` bits. Each refinement
--- round tries the Newton path first and falls back to the full subdivision driver, so the
--- number of rounds, and the operand sizes in each, are not bounded here in terms of `b`.
+-- Coefficient-size ladder (search), parameter `b` = bits of `B`. Representative observation:
+-- no model is derived, and the formula is descriptive. The search path: `prepare` factors the
+-- two linear atoms; `atomConflicts` lifts them (`liftCoefficient` below); `uncovered` and
+-- `pruneCoverM` sort the cells' endpoints, which compares the two distinct roots `(B + 1)/B`
+-- and `(B + 2)/(B + 1)`, about `2^{-2b}` apart. `realCompare`
+-- (`HexNumberField/Nearest.lean:57`) first compares the stored isolations and otherwise
+-- refines both on a geometric schedule (`Interval.searchTo`,
+-- `HexNumberField/Interval.lean:71`) up to the separation precision of the product of their
+-- minimal polynomials plus one, `O(b)` bits, so `O(log b)` rounds. Each round's `refineTo?`
+-- (`HexRoots/Refine.lean:460`) tries the Newton pass first and falls back to the full driver,
+-- whose subdivision descends at most the `O(b)` levels to the target, each level a bounded
+-- number of operations on linear polynomials and dyadics of `O(b)` bits. If the schedule
+-- reaches the cap without separating them, `realCompareExact`
+-- (`HexNumberField/Nearest.lean:49`) compares approximations at the separation precision of
+-- the product, `O(b)` bits; the cost of those approximations is not bounded here. Source
+-- operation bound, besides the lifting and that fallback: `O(b log b)` such operations,
+-- `O(b³ log b)` bit operations with schoolbook products; the Newton pass, when it succeeds,
+-- does far fewer. This bounds the operations, not the measured time, and no model is declared.
 setup_benchmark searchCoefficient b => b * b with prep := coefficient
   where {
     paramSchedule := .custom #[256, 1024, 4096, 16384, 65536]
@@ -537,19 +570,21 @@ def checkInterleavedAlgebraic (e : Except String Exported) : Bool := runCheck e
 -- an operation count with a descriptive verdict and no timing-scaling claim. `prepare`
 -- factors two degree-`d` products whose coefficients have `Θ(d log d)` bits
 -- (`HexBerlekampZassenhaus`, `d` linear factors each); its cost is not bounded here.
--- `atomConflicts` over `ℝ⁰` isolates the `2d` linear factors' roots (bounded integers),
--- sorts each atom's `d` roots (`Θ(d log d)` comparisons, decided by the stored isolations),
--- picks a rational in each of the `2(d + 1)` sectors (`ratBetween`, rational endpoints) and
--- signs the atom there with `Sample.sign`. At a rational sample that is `evalRat` (each of
--- the `d + 1` terms computes its own power `xᵉ`, `Rat.pow`, a GMP power, and a product with
--- its `Θ(d log d)`-bit coefficient), followed by `RealAlgebraicNumber.ofRat` of the value,
--- a canonical algebraic number whose sign is then read. The values have `Θ(d log d)` bits
--- (at `x = -1` the product `∏ (2i + 1)` of the even-root atom), and the cost of `ofRat` in
--- the bit length is not bounded here (finding (c) of the report). Sections are not
--- conflicts (the equalities hold there), and the two atoms' sectors already cover the line,
--- so `uncovered` takes no sample; `pruneCoverM` is `Θ(d²)` on the `Θ(d)` cells. Partial
--- source operation count: `Θ(d²)` operations on `O(d log d)`-bit integers, plus the two
--- factorizations and `Θ(d)` `ofRat` constructions, which are not counted.
+-- `atomConflicts` over `ℝ⁰` isolates the `2d` linear factors' roots on the rational path
+-- (`rootsOverM`, `Lifting.lean:630`, bounded integers, no canonical number built for the
+-- coefficients), sorts each atom's `d` roots (`Θ(d log d)` comparisons, decided by the
+-- stored isolations), picks a rational in each of the `2(d + 1)` sectors (`ratBetween`,
+-- rational endpoints, one small `ofRat`) and signs the atom there with `Sample.signM`
+-- (`Lifting.lean:196`). At a rational sample that is the sign of `evalRat` (each of the
+-- `d + 1` terms computes its own power `xᵉ`, `Rat.pow`, and a product with its
+-- `Θ(d log d)`-bit coefficient); no canonical number is built for the value. Sections are
+-- not conflicts (the equalities hold there), and the two atoms' sectors already cover the
+-- line, so `uncovered` takes no sample; the endpoint sorts are `Θ(d log d)`. `pruneCoverM`
+-- sorts the `Θ(d)` cells by cost, and its comparator rereads their `Θ(d)`-element boundary
+-- lists (`Search.lean:487`): `O(d² log d)` list work. Partial source count: `Θ(d²)` term
+-- visits and power calls, each a `Rat.pow` or a product on `O(d log d)`-bit integers, plus
+-- that `O(d² log d)` list work, plus the two factorizations, which are not counted and
+-- dominate at the top rungs (`splitSearch`).
 setup_benchmark searchInterleaved d => d * d with prep := interleaved
   where {
     paramSchedule := .custom #[4, 8, 16, 32]
@@ -564,12 +599,14 @@ setup_benchmark searchInterleaved d => d * d with prep := interleaved
 -- one fact per member of the `2d`-member family of linear factors, `Θ(d²)` facts of bounded
 -- degree at rational samples. Conflicts: the `Θ(d)` sector nodes, all at rational samples,
 -- each sign their own degree-`d` atom (one `Known` per node) by a cleared substitution
--- (`LiteralSample.termValue`: per term the linear powers `powZ a e · powZ den (d - e)`,
--- `Θ(d)` products per term, `Θ(d²)` per atom) and check its product of `d` linear factors
--- (`Prod.check`: `Kernel.mul` by one factor at a time, each a balanced merge of `Θ(i)` rows,
--- `Θ(d² log d)` term operations). Source operation bound: `Θ(d³ log d)` operations on
--- `O(d log d)`-bit integers, from the conflicts.
-setup_benchmark checkInterleaved d => d * d * d with prep := exportedInterleaved
+-- (`LiteralSample.clearedSubst`, compiled as `clearedSubstImpl`, `Sample.lean:200`: one
+-- table of `d + 1` cleared powers, converted to an array once, then per term one product and
+-- one constant-time read, `termValueArr`, so `Θ(d)` products per atom) and check its product
+-- of `d` linear factors (`Prod.check`: `Kernel.mul` by one factor at a time, each a balanced
+-- merge of `Θ(i)` rows, `Θ(d² log d)` term operations). Source operation bound:
+-- `Θ(d³ log d)` operations on `O(d log d)`-bit integers, from the conflicts. Declared:
+-- `Θ(d³ log d)`.
+setup_benchmark checkInterleaved d => d * d * d * Nat.log2 d with prep := exportedInterleaved
   where {
     paramSchedule := .custom #[4, 8, 16, 32]
     targetInnerNanos := 100000000
@@ -578,16 +615,17 @@ setup_benchmark checkInterleaved d => d * d * d with prep := exportedInterleaved
     maxSecondsPerCall := 900.0
   }
 
--- Degree ladder, quadratic irrational sections (search). Representative observation, as
--- for `searchInterleaved`, with atoms of degree `2d` and `d` irreducible quadratic factors
--- each, whose `4d` roots are quadratic irrationals. Every sample the search signs is still
--- rational: the conflict sectors' points come from `ratBetween` (dyadic bounds of the
--- quadratic endpoints, doubling the precision until the gap separates them, `O(log d)` bits
--- here), and no section is sampled because the two atoms' sectors cover the line. So the
--- search does no arithmetic in `ℚ(γ)`; each of the `Θ(d)` sector signs is `evalRat` of a
--- degree-`2d` atom with `d + 1` terms and individual powers, then `ofRat` of the value, as
--- in `searchInterleaved`. Partial source operation count as for `searchInterleaved`, plus `Θ(d)` quadratic isolations and `Θ(d log d)` comparisons of
--- quadratic irrationals decided by their stored isolations.
+-- Degree ladder, quadratic irrational sections (search). Representative observation, as for
+-- `searchInterleaved`, with atoms of degree `2d` and `d` irreducible quadratic factors each,
+-- whose `4d` roots are quadratic irrationals. Every sample the search signs is still rational:
+-- the conflict sectors' points come from `ratBetween` (dyadic bounds of the quadratic
+-- endpoints, doubling the precision until the gap separates them, `O(log d)` bits here), and
+-- no section is sampled because the two atoms' sectors cover the line. So the search does no
+-- arithmetic in `ℚ(γ)`; each of the `Θ(d)` sector signs is the sign of `evalRat` of a
+-- degree-`2d` atom with `d + 1` terms and individual powers, as in `searchInterleaved`.
+-- Partial source count as for `searchInterleaved` (term visits and power calls, and the
+-- pruning sort's `O(d² log d)` list work), plus `Θ(d)` quadratic isolations and `Θ(d log d)`
+-- comparisons of quadratic irrationals decided by their stored isolations.
 setup_benchmark searchInterleavedAlgebraic d => d * d with prep := interleavedAlgebraic
   where {
     paramSchedule := .custom #[4, 8, 16, 32]
@@ -606,8 +644,9 @@ setup_benchmark searchInterleavedAlgebraic d => d * d with prep := interleavedAl
 -- degree-`2d` atom with `d + 1` terms (`Θ(d²)` products by the linear powers) and the
 -- product check of its `d` quadratic factors (`Θ(d² log d)` term operations). Source
 -- operation bound: `Θ(d³ log d)` operations on `O(d log d)`-bit integers from the
--- conflicts, plus `Θ(d²)` bounded fact checks.
-setup_benchmark checkInterleavedAlgebraic d => d * d * d with prep := exportedInterleavedAlgebraic
+-- conflicts, plus `Θ(d²)` bounded fact checks. Declared: `Θ(d³ log d)`.
+setup_benchmark checkInterleavedAlgebraic d => d * d * d * Nat.log2 d
+  with prep := exportedInterleavedAlgebraic
   where {
     paramSchedule := .custom #[4, 8, 16, 32]
     targetInnerNanos := 100000000
@@ -620,12 +659,20 @@ def checkRationalModel (m : Except String Model) : Bool := runModel m
 def checkAlgebraicModel (m : Except String Model) : Bool := runModel m
 def evalAt (p : BPoly) : UInt64 := runEvalAt p
 
--- Model replay, rational sample `x = -1/1` (`m = t`), atom degree `d`. `checkSign` forms
--- the cleared substitution `F = Σ_e c_e · a^e · 1^{d-e}` with `a = -1`: every operand is a
--- bounded constant, so the intended evaluation (Horner, or one running power) does `Θ(d)`
--- bounded products. `F` is a constant, so the product identity with `m` and the sign of
--- the constant remainder are `O(1)`; the sample's own Tarski check is for `m = t`.
--- Declared: `Θ(d)`.
+-- Model replay, rational sample `x = -1/1` (`m = t`), atom degree `d`. `checkSign` forms the
+-- cleared substitution `F = Σ_e c_e · a^e · 1^{d-e}` with `a = -1` and coefficients
+-- `c_e = e + 1` (`rationalModel`). The coefficients grow with `d` but are at most
+-- `d + 1 ≤ 1025` on this schedule, and the partial sums of `F` at most
+-- `(d + 1)(d + 2)/2 < 2^31` in magnitude, so every operand is a scalar `Int`, and the intended
+-- evaluation (Horner, or one running power) does `Θ(d)` products of scalars. `F` is a
+-- constant, so the product identity with `m` and the sign of the constant remainder are
+-- `O(1)`; the sample's own Tarski check is for `m = t`. The compiled `clearedSubst` is
+-- `clearedSubstImpl` (`Sample.lean:200`, `@[csimp]`): it builds the one power table
+-- (`clearedPowers.go`, `d` products by the constant `a`, each entry also scaled by the `Nat`
+-- power `1^{d-e}` of the denominator, one runtime `lean_nat_pow` call, `lean.h:1879`, whose
+-- internal cost is not bounded here), converts it to an array once, and reads it per term in
+-- constant time (`termValueArr`, `Sample.lean:187`), so the `d + 1` terms cost `Θ(d)` bounded
+-- products and reads. Declared: `Θ(d)`.
 setup_benchmark checkRationalModel d => d with prep := rationalModel
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024]
@@ -675,56 +722,63 @@ def produceWitness (fg : DensePoly (RealFormula.Poly 1) × DensePoly (RealFormul
 -- subresultant coefficients, together with the `Θ(d²)` coefficients. Model, with the SPEC's
 -- subresultant algorithm: for reducta of degrees `i > j` the chain starts with one
 -- pseudo-division of degree gap `i - j` (`pseudoDivMod`, `i - j + 1` elimination rounds of
--- `O(j)` products, `HexPoly/PseudoDiv.lean`) and continues with at most `j` steps of
--- `O(j)` products, so `O((i - j + 1) j + j²) = O(i j)` coefficient products. Every
--- intermediate coefficient in `x` (subresultant coefficients, minors of order at most
--- `i + j` whose entries have `x`-degree at most 1, and the products `lc^(i - j + 1) · f` inside
--- the first pseudo-division) has `x`-degree `O(i + j)`, so a dense product is
--- `O((i + j)²)` integer products, and the pair costs `O(i j (i + j)²)`. A discriminant
--- pairs a reductum of degree `i` with its derivative (gap 1): `O(i⁴)`. Summed,
--- `Σ_{i > j} i j (i + j)² = O(d⁶)` dominates the `O(d⁵)` of the discriminants. This is
--- an upper-bound sketch for normal chains at unit cost; it does not cover every
--- intermediate of a chain with gaps larger than one (the powers of leading coefficients
--- and the scaled remainders), and no matching lower bound is claimed: this fixture's chains
--- are not all normal (the degree-9 and degree-8 reducta skip degree 4), and `mulFast`'s cost
--- depends on term counts, which the degree alone does not fix. No independently derived
--- timing model or cited timing bound for this family is available, so `d⁶` is labelled an
--- operation count of the intended chain (the coefficient products sketched above), retained
--- for paired sampling with a descriptive fitted verdict; it makes no timing-scaling claim.
--- The registered timings (local exponents 6.19, 11.94, 18.46) do not fit the declared `d⁶`
--- curve on these rungs; they were measured when every psc was a Laplace expansion. Operand
--- widths: the reductum coefficients have magnitude at most `d + 2` (sum of the absolute
--- values of the two terms) and the derivative's coefficients `b ((b + 1) + |(b mod 3) - 1|)`
--- at most `d (d + 2)`, so the entries have `O(log d)` bits, not a bounded number. By the
--- row-norm bound, a minor of order `m` has coefficients below the product of its rows'
--- absolute coefficient sums: at `d = 6` the largest, the discriminant minor of order 11,
--- is below `33⁵ · 128⁶ < 2^68`. That bounds the subresultant coefficients themselves;
--- the chain's intermediates (leading coefficients raised to the degree gap, and the
--- scaled remainder before each exact division) are not bounded here. The model therefore
--- counts coefficient products at unit cost and makes no claim about operand width beyond
--- the minors; the representation changes between Lean's unboxed scalar `Int` and GMP
--- inside the range. `normSetM` normalizes each of the `Θ(d³)` members (content and sign, `O(d)`
--- each) and deduplicates them by a hash set of their term lists, `O(d)` each: `Θ(d⁴)`.
--- Declared: `d⁶`, an operation count of the subresultant-chain work sketched above. The
--- executable (`collinsRawM`) reads every psc of a pair off one Brown run (`pscsM`).
+-- `O(j)` products, `HexPoly/PseudoDiv.lean`) and continues with at most `j` steps of `O(j)`
+-- products, so `O((i - j + 1) j + j²) = O(i j)` coefficient products. Every intermediate
+-- coefficient in `x` (subresultant coefficients, minors of order at most `i + j` whose entries
+-- have `x`-degree at most 1, and the products `lc^(i - j + 1) · f` inside the first
+-- pseudo-division) has `x`-degree `O(i + j)`, so a dense product is `O((i + j)²)` integer
+-- products, and the pair costs `O(i j (i + j)²)`. A discriminant pairs a reductum of degree
+-- `i` with its derivative (gap 1): `O(i⁴)`. Summed, `Σ_{i > j} i j (i + j)² = O(d⁶)` dominates
+-- the `O(d⁵)` of the discriminants. That is the count for normal chains at unit cost. This
+-- fixture's chains are not all normal (the degree-9 and degree-8 reducta skip degree 4). A
+-- Brown step of degree gap `δ` (`pscsAuxM`, `HexResultant/Pscs.lean:40`) multiplies larger
+-- intermediates: `pseudoDivMod` (`HexPoly/PseudoDiv.lean:80`) forms the powers `lc^k`,
+-- `k ≤ δ + 1`, and `O((δ + 1) m)` coefficient products against a divisor of degree `m`, and
+-- the scale `divExp` and the divisor `± lc(prev) · h^δ` are powers of degree `δ`; every
+-- intermediate has `x`-degree at most `(δ + 2)(i + j)`, so a coefficient product is
+-- `O(((δ + 2)(i + j))²)` integer products. Along a chain `Σ (δ + 1) ≤ 2i`, so a pair costs
+-- `O(i⁴ (i + j)²)` integer products and all pairs `O(d⁸)`. Which steps of this fixture's
+-- chains have gaps, and of what size, is not inventoried, so the work between the normal-chain
+-- count `d⁶` and the general bound `d⁸` is not bounded more tightly here; nor does a degree
+-- bound fix `mulFast`'s cost, which depends on term counts. No independently derived timing
+-- model or cited timing bound for this family is available, so `d⁶` is labelled an operation
+-- count of the normal chain, retained for paired sampling with a descriptive fitted verdict;
+-- it makes no timing-scaling claim. Operand widths: the reductum coefficients have magnitude
+-- at most `d + 2` (sum of the absolute values of the two terms) and the derivative's
+-- coefficients `b ((b + 1) + |(b mod 3) - 1|)` at most `d (d + 2)`, so the entries have
+-- `O(log d)` bits, not a bounded number. By the row-norm bound, a minor of order `m` has
+-- coefficients below the product of its rows' absolute coefficient sums: at `d = 6` the
+-- largest, the discriminant minor of order 11, is below `33⁵ · 128⁶ < 2^68`, and at `d = 24`
+-- (order 47) below `342²³ · 5408²⁴ < 2^492`, so the operands grow with `d`. That bounds the
+-- subresultant coefficients themselves; an intermediate of a gap-`δ` step is a sum of at most
+-- `((δ + 2)(i + j) + 1)^{δ + 2}` products of at most `δ + 2` such coefficients, so it has
+-- `O((δ + 2)(i + j) log d)` bits, `O(d² log d)` in the worst case. The model counts
+-- coefficient products at unit cost; the representation changes between Lean's scalar `Int`
+-- (signed 32-bit on 64-bit platforms, `LEAN_MAX_SMALL_INT`, `lean.h:1923`) and GMP inside the
+-- range. `normSetM` normalizes each of the `Θ(d³)` members (content and sign, `O(d)` each) and
+-- deduplicates them by a hash set of their term lists, `O(d)` each: `Θ(d⁴)`. Declared: `d⁶`,
+-- the operation count of the normal chain sketched above. The executable (`collinsRawM`) reads
+-- every psc of a pair off one Brown run (`pscsM`).
 setup_benchmark projectDense d => d * d * d * d * d * d with prep := denseFamily
   where {
-    paramSchedule := .custom #[2, 3, 4, 5, 6]
+    paramSchedule := .custom #[4, 6, 8, 12, 16, 24]
     targetInnerNanos := 100000000
     signalFloorMultiplier := 1.0
     outerTrials := 4
-    maxSecondsPerCall := 10.0
+    maxSecondsPerCall := 120.0
   }
 
 -- Raw Collins projection of `repeated k = {x y - (i + 1) : i < k}` in `y`, through
 -- `collinsRawM`: repeated projection support. The `k` normalized members are deduplicated
 -- (hash set, `O(1)` terms each); their `2k` reducta are `x y - (i + 1)` and the constants
--- `-(i + 1)`. A linear reductum's psc with its derivative `x` is `x`, and each of the
--- `Θ(k²)` pairs of reducta has at most one psc, a minor of order at most 2, so the raw
--- output has `Θ(k²)` members of bounded size with `O(log k)`-bit coefficients: the
--- resultants `x (j - i)` of the linear pairs, all normalizing to `x`, and constants, which
--- are dropped. `normSetM` normalizes each in `O(1)` and deduplicates by hash: the
--- `Θ(k²)` members leave one. Declared: `Θ(k²)`.
+-- `-(i + 1)`. A linear reductum's psc with its derivative `x` is `x`. Of the `Θ(k²)` pairs of
+-- reducta, a pair of linear reducta has two pscs (`pscsOrderedM`, `HexResultant/Pscs.lean:74`,
+-- which lists indices `0, …, deg g` at `:92`): at index 0 the resultant `± x (j - i)`, a minor
+-- of order 2, and at index 1 `lc^0 = 1`; a pair with a constant reductum has one, a power of
+-- the constant. So the raw output has `Θ(k²)` members of bounded size with `O(log k)`-bit
+-- coefficients: the resultants, all normalizing to `x`, and constants, which are dropped.
+-- `normSetM` normalizes each in `O(1)` and deduplicates by hash: the `Θ(k²)` members leave
+-- one. Declared: `Θ(k²)`.
 setup_benchmark projectRepeated k => k * k with prep := repeated
   where {
     paramSchedule := .custom #[16, 32, 64, 128, 256]
@@ -737,24 +791,32 @@ setup_benchmark projectRepeated k => k * k with prep := repeated
 -- Subresultant-chain witness (`Chain.produce`) for `Res(f, g)` with `deg f = d`,
 -- `deg g = d - 1` and coefficients linear in `x` (`densePair`). The chain is normal (`d - 1`
 -- steps, recorded by `sizes produce`), and the degree-`j` subresultant has coefficients of
--- `x`-degree at most `2(d - j) + 1`. A step from degree `j + 1` to `j` is
--- `pseudoDivMod` with `δ = 1`: two elimination rounds, `O(j)` products of coefficients of
--- `x`-degree `D = O(d - j)`. `RealFormula.Poly` multiplication of two such dense
--- polynomials in `x` accumulates into a dense coefficient array over the exponent box
+-- `x`-degree at most `2(d - j) + 1`. A step from degree `j + 1` to `j` is `pseudoDivMod` with
+-- `δ = 1`: two elimination rounds, `O(j)` products of coefficients of `x`-degree
+-- `D = O(d - j)`. `RealFormula.Poly` multiplication of two such dense polynomials in `x`
+-- accumulates into a dense coefficient array over the exponent box
 -- (`mulBox`/`DenseMul.mulDense`, `Θ(D²)` integer products, no sorting). The scalar division
--- `divScalarImpl` divides each of the `O(j)` coefficients exactly (`divExact?`: one
--- leading-term cancellation per quotient term, a monomial-times-polynomial row whose
--- order is preserved, so no sort, and a linear merge): `Θ(D²)` each. So a step is
--- `Θ(j (d - j)²)` integer operations and `Σ_j j (d - j)² = Θ(d⁴)`. The integers are minors
--- of order `O(d - j)` with entries of at most 4 bits, `O((d - j) log d)` bits; the model
--- counts them at unit cost (asymptotically it gains a factor `M(d log d)`). Two effects
--- below that count change the per-product constant across the schedule and are not
--- quantified here: the integers cross from Lean's unboxed scalar `Int` (below `2^63`) to
--- GMP objects, and `mulFast` (`HexMvPoly/Operations.lean`) combines products with fewer
--- than 32 term products, or a single-term factor, through `ofTerms` (sorting) rather than
--- the dense box, a test the small coefficients of the early steps and small `d` pass. The
--- hash walks the `Θ(d³)` terms of the chain. Declared: `Θ(d⁴)`.
-setup_benchmark produceWitness d => d * d * d * d with prep := densePair
+-- `divScalarImpl` divides each of the `O(j)` coefficients exactly by the divisor
+-- `± lc(prev) · h` of `x`-degree `O(d - j)`. Division on `RealFormula.Poly` is `divExact?`
+-- (`HexMvGcd/Divide.lean:1459`), compiled as heap division (`HexMvGcd/Divide.lean:992`;
+-- Monagan and Pearce, `HexMvPoly/HeapDiv.lean`): each product of a quotient term and a
+-- non-leading divisor term is formed once, `|q| (|g| - 1) = Θ(D²)` integer products for the
+-- dense quotient and divisor, and passes through a heap of at most `|g| - 1` entries,
+-- `O(log D)` comparisons of one-exponent monomials each. So a step is `Θ(j (d - j)²)` integer
+-- products and `O(j (d - j)² log d)` monomial comparisons, and the chain
+-- `Σ_j j (d - j)² = Θ(d⁴)` products and at most `O(d⁴ log d)` comparisons, an upper bound (the
+-- heap need not be full). Counted at unit cost, the work is at least `Θ(d⁴)` and at most
+-- `O(d⁴ log d)`; the declared `d⁴ log d` is that upper bound. The integers are minors of order
+-- `O(d - j)` with entries of at most 4 bits, `O((d - j) log d)` bits; the count takes them at
+-- unit cost (asymptotically each product gains a factor `M(d log d)`). Two effects below that
+-- count change the per-product constant across the schedule and are not quantified here: the
+-- integers cross from Lean's scalar `Int` (signed 32-bit on 64-bit platforms,
+-- `LEAN_MAX_SMALL_INT`, `lean.h:1923`) to GMP objects, and `mulFast`
+-- (`HexMvPoly/Operations.lean:143`) combines products with fewer than 32 term products, or a
+-- single-term factor, through `ofTerms` (sorting) rather than the dense box, a test the small
+-- coefficients of the early steps and small `d` pass. The hash walks the `Θ(d³)` terms of the
+-- chain. Declared: `d⁴ log d`, an upper bound.
+setup_benchmark produceWitness d => d * d * d * d * Nat.log2 d with prep := densePair
   where {
     paramSchedule := .custom #[4, 8, 16, 32]
     targetInnerNanos := 100000000
@@ -768,9 +830,10 @@ def liftAtomsAlgebraic (l : Lift) : UInt64 := runLift l
 def liftCoefficient (l : Lift) : UInt64 := runLift l
 
 -- Lifting over the rational prefix `x = 1/3`: `atomConflicts` for the `k` level-2 atoms
--- `y - x - i > 0`, outside the search. Per atom: `specialize` evaluates its two
--- coefficients in `y` at the rational prefix (`evalRat`, bounded); `rootsOver` takes the
--- rational path, `realRootsZ` of `3y - (3i + 1)` (factorization and isolation of a linear
+-- `y - x - i > 0`, outside the search. Per atom: `rootsOverM` takes the rational path
+-- (`Lifting.lean:630`), which bypasses `specialize`: `Sample.toRats?` reads the prefix as
+-- `1/3`, `evalRat` evaluates the two coefficients in `y` (bounded), and `realRootsZM`
+-- isolates the root of `3y - (3i + 1)` (factorization and isolation of a linear
 -- polynomial with `O(log k)`-bit coefficients, bounded); one root, so the sort is trivial;
 -- two sectors, each a `ratBetween` against one rational end (bounded continued fraction)
 -- and a `Sample.sign` of the 3-term atom at a rational sample; the section is a conflict
@@ -785,16 +848,19 @@ setup_benchmark liftAtomsRational k => k with prep := liftRational
     maxSecondsPerCall := 10.0
   }
 
--- Lifting over the algebraic prefix `x = √2`, the same atoms. Per atom: `specialize`
--- evaluates the coefficient `-x - i` in `ℚ(√2)` (`Sample.fieldValue`, then `ofField`, which
--- builds the canonical number `-√2 - i`); the specialization is not rational, so
--- `rootsOver` takes the eliminant path: the resultant with `x² - 2` is
--- `(y - i)² - 2`, whose two real roots are isolated and filtered by interval evaluation
--- (`excludesZero` at 64 and 512 bits) and the zero test in `ℚ(√2)` (`fieldRoot?`), leaving
--- `√2 + i`; two sectors, each a `ratBetween` against one algebraic end and a `Sample.sign`
--- in `ℚ(√2)` (`fieldValue`, powers of the generator by repeated squaring, exponent at most
--- 1 here). All of bounded degree and `O(log k)`-bit coefficients: `Θ(k)` bounded
--- operations. Declared: `Θ(k)`.
+-- Lifting over the algebraic prefix `x = √2`, the same atoms. Per atom: the prefix is not
+-- rational, so `rootsOverM` (`Lifting.lean:630`) runs `specializeM`, which evaluates the
+-- coefficient `-x - i` in `ℚ(√2)` (`Sample.fieldValue`, then `ofField`, which builds the
+-- canonical number `-√2 - i`); the specialization is not rational, so `rootsWithM` takes the
+-- eliminant path (`eliminantRootsM`): the eliminant is `(y - i)² - 2`, the resultant in `x` of
+-- `y - x - i` and `x² - 2`, of degree 2 with `O(log k)`-bit coefficients. Its two real roots
+-- `i ± √2` are isolated; interval evaluation of the specialization (`excludesZero`, at 64 and
+-- then 512 bits) excludes `i - √2` at 64 bits, and the zero test in `ℚ(√2)` (`fieldRoot?`: a
+-- gcd with the quadratic minimal polynomial of `i + √2`, then interval evaluation of the
+-- proper factor and its cofactor) keeps `√2 + i`; two sectors, each a `ratBetween` against one
+-- algebraic end and a `Sample.sign` in `ℚ(√2)` (`fieldValue`, powers of the generator by
+-- repeated squaring, exponent at most 1 here). All of bounded degree and `O(log k)`-bit
+-- coefficients: `Θ(k)` bounded operations. Declared: `Θ(k)`.
 setup_benchmark liftAtomsAlgebraic k => k with prep := liftAlgebraic
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024]
@@ -807,14 +873,23 @@ setup_benchmark liftAtomsAlgebraic k => k with prep := liftAlgebraic
 -- Lifting of the coefficient family over `ℝ⁰`, the first stage of `searchCoefficient`.
 -- Representative observation, recorded to split `searchCoefficient`'s cost: no model is
 -- derived and the formula is descriptive. Two atoms, each one linear factor
--- `B x - (B + 1)` or `(B + 1) x - (B + 2)` with `b`-bit coefficients, isolated separately:
--- `realRootsZ` factors it (degree 1) and isolates its complex root to `separationDepth`,
--- which for degree 1 is the constant 12, from Aberth seeds (`Seed.approx`) whose iteration
--- count and working precision for `b`-bit coefficients are not bounded here; exactification
--- certifies the rational root. The two sectors per atom take `ratBetween` against one
--- rational end (the continued fraction stops at its first step) and
--- `RealAlgebraicNumber.ofRat` of the chosen rational, and the sign is `evalRat` of a linear
--- atom. The two roots are never compared here.
+-- `B x - (B + 1)` or `(B + 1) x - (B + 2)` with `b`-bit coefficients, isolated separately
+-- on the rational path (`rootsOverM`, `Lifting.lean:630`: `evalRat` of the two
+-- coefficients, no canonical number built for them). `realRootsZM` (`Lifting.lean:262`)
+-- factors the degree-1 polynomial (its content, one gcd of `b`-bit integers), counts its
+-- real roots and isolates the root from its exact rational value (`Seed.linear?`,
+-- `HexRoots/IsolateAll.lean`: one rounding and one atom certification, a Taylor shift of a
+-- linear polynomial, at `separationDepth`, the constant 12 for degree 1), then builds the
+-- canonical number of the root. The two sectors per atom take `ratBetween`
+-- (`Lifting.lean:339`) against one rational end (the continued fraction stops at its first
+-- step) and `RealAlgebraicNumber.ofRat` of the chosen small rational, and the sign is the
+-- sign of `evalRat` of a linear atom. The two roots are never compared here. Source
+-- operation bound: a bounded number of gcds, products, roundings and Taylor shifts of
+-- `O(b)`-bit operands, `O(b²)` bit operations with schoolbook arithmetic and Euclid's gcd
+-- (Knuth, TAOCP vol. 2, §4.3.1, §4.5.2), except the canonical-number constructions of the
+-- root (`AlgebraicRoot.exactM?` on the measured ticked path, from
+-- `algebraicRootsCoreM?`, `HexNumberField/Ticked.lean:49`), whose internal operation counts
+-- are not bounded here.
 setup_benchmark liftCoefficient b => b * b with prep := liftCoefficientOf
   where {
     paramSchedule := .custom #[256, 1024, 4096, 16384, 65536]
@@ -830,9 +905,11 @@ def checkRepeatedRoots (e : Except String Exported) : Bool := runCheck e
 -- Repeated roots (search): `atoms k` with each atom `(x - i)³ (x - i - 1) > 0`. `prepare`
 -- factors each degree-4 atom (bounded) into `x - i` with multiplicity 3 and `x - i - 1`;
 -- the factors, roots, sectors, sections and cells are those of `searchAtoms`, and each
--- sector sign evaluates a 5-term atom (bounded). Same derivation as `searchAtoms`:
--- `pruneCoverM` and `cellSlots` are `Θ(k²)`. Declared: `Θ(k²)`.
-setup_benchmark searchRepeatedRoots k => k * k with prep := repeatedRoots
+-- sector sign evaluates a 5-term atom (bounded). Same derivation as `searchAtoms`: the
+-- cells cover the line without a sample, and the merge sorts of `sortedEndpoints` and the
+-- binary searches of `endpointRank` give `Θ(k log k)` comparisons over `Θ(k)` bounded
+-- per-atom work. Declared: `Θ(k log k)`.
+setup_benchmark searchRepeatedRoots k => k * Nat.log2 k with prep := repeatedRoots
   where {
     paramSchedule := .custom #[16, 32, 64, 128, 256]
     targetInnerNanos := 100000000
@@ -862,18 +939,26 @@ def checkDegreeDrop (e : Except String Exported) : Bool := runCheck e
 -- Degree drops (search): `degreeDrop k`. Level 1 has the atom `x = 0`, whose sectors are
 -- conflicts; the section `x = 0` is the only sample. Over it every `x y³ + g_i(y)`
 -- specializes to the quadratic `g_i` (degree 3 drops to 2), so level 2 is the `atoms`
--- stack of `k` quadratic atoms and two bounds: `Θ(k)` bounded isolations and signs, and a
--- `pruneCoverM` whose cells each span one endpoint slot (`Θ(k)` slot updates after an
--- `O(k log k)` sort). The default characterization, `.covering`, projects each of the
--- `Θ(k)` boundary members alone and the `Θ(k)` pairs of `coveringPairs` (`k + 2` of them
--- for `k` from 4 to 32; `.full` would take all `Θ(k²)` unordered pairs): the `k` cubics in
--- `y` and two linear bounds, with coefficients in `x` of bounded size and `O(log k)`-bit
--- integers, each a bounded number of pscs of order at most 6 (bounded, though large, under
--- Laplace expansion), and `factorSetCachedM` factors the `Θ(k)` raw members of bounded
--- degree. Explaining the section stops at the first member with a root at `x = 0`, the
--- leading coefficient `x`, after one isolation. `definingPolys` scans the `Θ(k)`
--- boundary members at each of the `Θ(k)` chain points, `Θ(k²)` bounded comparisons.
--- Declared: `Θ(k²)`.
+-- stack of `k` quadratic atoms and two bounds: `Θ(k)` bounded isolations and signs, and,
+-- as in `searchAtoms`, `Θ(k log k)` comparisons in the merge sorts of `sortedEndpoints` and
+-- the binary searches of `endpointRank` (`Search.lean:346`, `:353`), with a `pruneCoverM`
+-- whose cells each span one endpoint slot. The default characterization, `.covering`
+-- (`Search.lean:686`), isolates the `Θ(k)` boundary members' roots over `x = 0` again,
+-- projects each member alone (`collinsRawM`) and the pairs of `coveringPairs`
+-- (`Search.lean:549`, `k + 2` of them for `k` from 4 to 32; `.full` would take all `Θ(k²)`
+-- unordered pairs): the `k` cubics in `y` and two linear bounds, with coefficients in `x`
+-- of bounded size and `O(log k)`-bit integers, each a bounded number of pscs of order at
+-- most 6 read off Brown runs (`pscsM`). `coveringPairs` sorts the chain again, builds the
+-- hashed `endpointTable` and finds each member's roots on the chain by `endpointIndex`
+-- (`definingPolys`, `Search.lean:508`: `Θ(k)` expected hash operations), and places each
+-- cell endpoint by `endpointRank`. The pair reads `bnd[ij.1]!` and `bnd[ij.2]!`
+-- (`Search.lean:693`) index the `Θ(k)`-member boundary list: `Θ(k²)` list steps over the
+-- `Θ(k)` pairs, the only quadratic term. The raw members are deduplicated by a hash set and
+-- `factorSetCachedM` factors the `Θ(k)` of bounded degree. Explaining the section
+-- (`cellAroundM`, `Search.lean:332`) isolates the level-1 members in order until one has
+-- a root at `x = 0`: at most `Θ(k)` bounded isolations. Declared: `Θ(k²)`, the list steps;
+-- over these rungs the `Θ(k)` bounded projections, factorizations and isolations dominate,
+-- so the predicted local exponents are near 1, below the declared 2.
 setup_benchmark searchDegreeDrop k => k * k with prep := degreeDrop
   where {
     paramSchedule := .custom #[4, 8, 16, 32]
@@ -883,18 +968,26 @@ setup_benchmark searchDegreeDrop k => k * k with prep := degreeDrop
     maxSecondsPerCall := 60.0
   }
 
--- Degree drops (export). Level 2: the `Θ(k)` chain points and children over `x = 0` carry
--- one fact per member of the `Θ(k)`-member family, `Θ(k²)` facts, each for a cubic member
--- whose specialization has dropped to degree 2 (bounded size). Level 1: one chain point
--- (`x = 0`) with one fact per member of the level-1 family, the `O(k²)` factors of the
--- projection; McCallum's projection checks the `Θ(k)` required level-2 families (singletons
--- and pairs, bounded), each with a chain certificate (`famCertsM`), and every required
--- member is written as a product of path factors (`prodOfM`, bounded each). Declared:
--- `Θ(k²)`, the intended work. The export path does more: each node maps its boundary
--- members to family indices with `fam.findIdx?` (`CoveringExport.lean`), a linear scan,
--- and the level-1 section child's boundary is the `Θ(k²)`-member family itself, so that
--- node makes `Θ(k⁴)` polynomial comparisons (each usually decided at the first term). The
--- model does not count them; the report discloses them under finding (d).
+-- Degree drops (export, `exportCoverM`, `CoveringExport.lean:354`). Level 1: the family is
+-- `x` and the `Θ(k)` level-1 factors of the search's `.covering` projection, whose roots
+-- are isolated once (bounded degree, `O(log k)`-bit coefficients); one chain point
+-- (`x = 0`) and three children, each with one fact per family member: `Θ(k)` facts.
+-- Level 2: the `Θ(k)`-member family (the `k` cubics and two bounds) has its roots over
+-- `x = 0` isolated once; the `Θ(k)` chain points and children each carry one fact per
+-- member, `Θ(k²)` facts, each for a cubic member whose specialization has dropped to
+-- degree 2 (bounded size). Nodes find their members by the hash map `indexOf`
+-- (`CoveringExport.lean:384`) and their cell endpoints by `endpointIndex`, and the chain is
+-- merge-sorted (`Θ(k log k)`). Each of the `Θ(k)` level-2 conflict nodes runs over all
+-- `k + 3` atoms, factoring each (bounded bivariate polynomials) to test whether its factors
+-- lie in the node's boundary (`CoveringExport.lean:396`): `Θ(k²)` bounded factorizations.
+-- McCallum's projection checks the `Θ(k)` required level-2 families (`requiredImpl`,
+-- hashed; singletons and pairs, bounded), each with a chain certificate (`famCertsM`), and
+-- writes every one of the `Θ(k)` projection members, and each conflict node's own atom, as
+-- a product of path factors with `prodOfM` (`RefuteExport.lean:291`), which finds each
+-- factor's index by `findIdx?` over its level's family (`RefuteExport.lean:299`): a linear
+-- scan of the `Θ(k)`-member family per factor, `Θ(k²)` polynomial comparisons in all, each
+-- stopping at the first differing term. Declared: `Θ(k²)`: the facts, the conflict
+-- factorizations and the `prodOfM` scans are all quadratic.
 setup_benchmark exportDegreeDrop k => k * k with prep := refutedDegreeDrop
   where {
     paramSchedule := .custom #[4, 8, 16, 32]
@@ -909,6 +1002,117 @@ setup_benchmark exportDegreeDrop k => k * k with prep := refutedDegreeDrop
 -- certificates at level 1, and the `Θ(k)` conflict signs at level 2, each bounded. The
 -- fact count dominates. Declared: `Θ(k²)`.
 setup_benchmark checkDegreeDrop k => k * k with prep := exportedDegreeDrop
+  where {
+    paramSchedule := .custom #[4, 8, 16, 32]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 4
+    maxSecondsPerCall := 900.0
+  }
+
+/-! # Operator comparison -/
+
+/-- A covering from the search with the formula's kernel body, before any export. -/
+structure Covered where
+  n : Nat
+  φ : QF n
+  body : Kernel.Body
+  cover : List (Tree n)
+
+def covered (f : Formula) : Except String Covered :=
+  match f with
+  | ⟨n, φ⟩ =>
+    match search φ with
+    | .unsat c => return ⟨n, φ, φ.kernelBody, c⟩
+    | _ => throw "the search did not refute the formula"
+
+def coveredDegreeDrop (k : Nat) := covered (degreeDrop k)
+
+instance : Hashable Covered where hash c := mixHash (hash c.n) (hash (Tree.size c.cover))
+
+def hashCmp : Cmp → UInt64
+  | .eq => 0 | .ne => 1 | .lt => 2 | .le => 3 | .gt => 4 | .ge => 5
+
+/-- Structural hash of a kernel formula. -/
+def hashBody : Kernel.Body → UInt64
+  | .atom p c => mixHash 11 (mixHash (hash p) (hashCmp c))
+  | .tt => 12
+  | .ff => 13
+  | .not p => mixHash 14 (hashBody p)
+  | .and p q => mixHash 15 (mixHash (hashBody p) (hashBody q))
+  | .or p q => mixHash 16 (mixHash (hashBody p) (hashBody q))
+  | .iff p q => mixHash 17 (mixHash (hashBody p) (hashBody q))
+
+/-- The outcome of exporting with `op` (`Covering.refutation`, never `refutationAuto`) and
+replaying the certificate with `Covering.checkRefutationWith op`: `some true` when the replay
+accepts, `some false` when it rejects, and `none` when the export declines, so a rejection and a
+decline stay distinct. -/
+def outcomeWith (op : Covering.Operator) (c : Covered) : Option Bool :=
+  match Covering.refutation c.φ c.cover {} op with
+  | .ok cert => some (Covering.checkRefutationWith op c.n c.body cert)
+  | .error _ => none
+
+/-- The hash of the outcome and the refuted formula, never of the certificate, so a decline or a
+rejection under one operator differs from an accepted refutation under the other. A formula the
+search does not refute hashes to a value that differs between the operators. -/
+def refuteWith (op : Covering.Operator) : Except String Covered → UInt64
+  | .ok c => mixHash (hash (outcomeWith op c)) (hashBody c.body)
+  | .error _ => mixHash 99 (if op == .collins then 0 else 1)
+
+def refuteCollins (c : Except String Covered) : UInt64 := refuteWith .collins c
+def refuteMcCallum (c : Except String Covered) : UInt64 := refuteWith .mcCallum c
+
+-- Compare group `compare refuteCollins refuteMcCallum`: export plus compiled replay of one
+-- search covering of `degreeDrop k` under each operator, with the same schedule, so the
+-- common parameters are the whole schedule. The certificates differ: Collins' covering
+-- carries no chain certificates and its products are those of Collins' projection
+-- (`requiredProjectionM`, `CoveringExport.lean:421`), while McCallum's carries a
+-- subresultant-chain certificate per required family (`famCertsM`, `Covering.lean:459`) and
+-- products of McCallum's projection (`CoveringExport.lean:422`). The result hash is
+-- therefore the verdict and the refuted formula only.
+--
+-- Common domain (choice (i), well-oriented inputs). McCallum's projection is complete only on
+-- well-oriented inputs; the code's criterion is `childOK` (`Covering.lean:488`), checked for
+-- every child by `checkRefutationWith .mcCallum` (`checkNode`, `Covering.lean:532`): every
+-- member of a child's family has a nonzero specialization over the child's base point. On
+-- `degreeDrop k` it holds at every rung: each level-2 atom `x y³ + (y - i - 1)(y - i - 2)` is
+-- primitive and linear in `x` with coprime coefficients `y³` and `(y - i - 1)(y - i - 2)`, so
+-- it is irreducible and is its own boundary factor, with a nonzero constant `y²`-coefficient;
+-- the bounds `y - 1` and `y - k - 1` have a nonzero constant `y`-coefficient. A level-2 member
+-- therefore never vanishes identically over any `x`, in particular over the degree-dropping
+-- sample `x = 0`, and a level-1 member is a nonzero polynomial in `x` whose specialization
+-- over `ℝ⁰` is itself. Both registrations call the operator directly, so a McCallum decline is
+-- never hidden by a fallback: its outcome is `none` (`outcomeWith`), and its hash then differs
+-- from Collins'.
+--
+-- Sizes. Collins' projection of a required family is bounded by the main-variable degrees
+-- (`crossImpl`, `Covering.lean:298`: principal subresultant coefficients of pairs of
+-- reducta), at most 3 here, so Collins needs no smaller cap than the existing `degreeDrop`
+-- schedule, whose top rung keeps both exports far below the projection guard
+-- (`projectionLimit`, `Basic.lean:190`).
+--
+-- Model, both operators (as `exportDegreeDrop` and `checkDegreeDrop`): the export's `Θ(k²)`
+-- facts (`exportCoverM`, `CoveringExport.lean:354`), the `Θ(k²)` conflict factorizations
+-- (`CoveringExport.lean:396`) and the `prodOfM` scans of the `Θ(k)`-member family
+-- (`RefuteExport.lean:291`) for the `Θ(k)` projection members and conflict atoms, then the
+-- replay of the `Θ(k²)` facts (`checkCover`, `Covering.lean:540`). The operators differ only in
+-- the `Θ(k)` required families (`required`, `Covering.lean:207`), each a bounded projection
+-- (Collins: `projOK`, `Covering.lean:474`; McCallum: a bounded chain certificate and
+-- `requiredMcProjection`, `Covering.lean:361`), and in McCallum's `childOK`, `O(k)` per child
+-- over `Θ(k)` children. Declared: `Θ(k²)` for both.
+setup_benchmark refuteCollins k => k * k with prep := coveredDegreeDrop
+  where {
+    paramSchedule := .custom #[4, 8, 16, 32]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 4
+    maxSecondsPerCall := 900.0
+  }
+
+-- McCallum's operator for the compare group `compare refuteCollins refuteMcCallum`; domain,
+-- sizes and model as for `refuteCollins`: the facts dominate, quadratic in `k`. Declared:
+-- `Θ(k²)`.
+setup_benchmark refuteMcCallum k => k * k with prep := coveredDegreeDrop
   where {
     paramSchedule := .custom #[4, 8, 16, 32]
     targetInnerNanos := 100000000
@@ -1001,16 +1205,15 @@ def sizes (only : List String) : IO Unit := do
   if want "algebraicModel" then
     for d in [32, 64, 128, 256, 512] do modelLine "algebraicModel" d (algebraicModel d); out.flush
 
-/-- Manual diagnostic, not a timing: one untimed evaluation of a registration's operation
-at a parameter, for profiling. The preparation (the registration's `prep`) runs first, inside
-the call, and so appears in a profile. `checkDegreeDrop` exports once and then runs the check
-40 times, so that the check dominates. The scientific timings come only through lean-bench
-(`run`). -/
-def once (name : String) (param : Nat) : IO UInt32 := do
-  let h : UInt64 ← match name with
+/-- One untimed evaluation of a registration's operation at a parameter, its preparation
+included. -/
+def onceOp (name : String) (param : Nat) : IO UInt64 :=
+  match name with
     | "searchCoefficient" => pure (runSearch (coefficient param))
     | "searchAtoms" => pure (runSearch (atoms param))
     | "searchChain" => pure (runSearch (chain param))
+    | "searchInterleaved" => pure (runSearch (interleaved param))
+    | "searchInterleavedAlgebraic" => pure (runSearch (interleavedAlgebraic param))
     | "exportChain" => pure (runExport (refuted (chain param)))
     | "projectDense" => pure (runProjection (denseFamily param))
     | "liftCoefficient" => pure (runLift (liftCoefficientOf param))
@@ -1022,7 +1225,17 @@ def once (name : String) (param : Nat) : IO UInt32 := do
       for _ in [0:40] do ok := ok && runCheck e
       pure (hash ok)
     | _ => throw <| IO.userError s!"unknown operation {name}"
-  IO.println s!"{name} {param} {h}"
+
+/-- Manual diagnostic, not a timing: `count` untimed evaluations (default one) of a
+registration's operation at a parameter, for profiling and instruction counts. The
+preparation (the registration's `prep`) runs inside every evaluation, and so appears in a
+profile. `checkDegreeDrop` exports once and then runs the check 40 times, so that the check
+dominates. The scientific timings come only through lean-bench (`run`). -/
+def once (name : String) (param : Nat) (count : Nat := 1) : IO UInt32 := do
+  let mut h : UInt64 := 0
+  for _ in [0:count] do
+    h := mixHash h (← onceOp name param)
+  IO.println s!"{name} {param} {count} {h}"
   return 0
 
 /-- Manual diagnostic, not a timing: the literal certificate text of one family rung. -/
@@ -1064,12 +1277,37 @@ def splitCoefficient (b : Nat) : IO UInt32 := do
   time "atomConflicts" fun _ => runLift (liftCoefficientOf b)
   return 0
 
+/-- Manual diagnostic: wall-clock milliseconds of the phases of one search of a univariate
+family rung, one call each, for attribution: `prepare` (the atoms' factorizations), the
+lifting of the atoms over `ℝ⁰` (`atomConflicts`) and the whole search. Not a lean-bench
+measurement; the scientific timings come only through lean-bench (`run`). -/
+def splitSearch (family : String) (d : Nat) : IO UInt32 := do
+  let f ← match family with
+    | "interleaved" => pure (interleaved d)
+    | "interleavedAlgebraic" => pure (interleavedAlgebraic d)
+    | "coefficient" => pure (coefficient d)
+    | _ => throw <| IO.userError s!"unknown family {family}"
+  let time (label : String) (g : Unit → UInt64) : IO Unit := do
+    let t0 ← IO.monoNanosNow
+    let h := g ()
+    let t1 ← IO.monoNanosNow
+    IO.println s!"{label} {family} {d} {(t1 - t0).toFloat / 1e6} ms {h}"
+  match f with
+  | ⟨_, φ⟩ =>
+    time "prepare" fun _ => hash (prepare φ.nnf).conjuncts.length
+    let atoms := (prepare φ.nnf).conjuncts
+    time "atomConflicts" fun _ => hash (Tree.size (atomConflicts #[] atoms))
+    time "search" fun _ => runSearch f
+  return 0
+
 end Hex.Coverings.Bench
 
 def main (args : List String) : IO UInt32 :=
   match args with
   | "sizes" :: only => do Hex.Coverings.Bench.sizes only; return 0
   | ["once", name, param] => Hex.Coverings.Bench.once name param.toNat!
+  | ["once", name, param, count] => Hex.Coverings.Bench.once name param.toNat! count.toNat!
+  | ["splitSearch", family, param] => Hex.Coverings.Bench.splitSearch family param.toNat!
   | ["literal", family, param] => Hex.Coverings.Bench.literal family param.toNat!
   | ["split", param] => Hex.Coverings.Bench.splitCoefficient param.toNat!
   | _ => LeanBench.Cli.dispatch args

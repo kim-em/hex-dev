@@ -1,0 +1,49 @@
+453a454,501
+> structure Covered where
+>   n : Nat
+>   φ : QF n
+>   body : Kernel.Body
+>   cover : List (Tree n)
+> def covered (f : Formula) : Except String Covered :=
+>   match f with
+>   | ⟨n, φ⟩ =>
+>     match search φ with
+>     | .unsat c => return ⟨n, φ, φ.kernelBody, c⟩
+>     | _ => throw "the search did not refute the formula"
+> def coveredDegreeDrop (k : Nat) := covered (degreeDrop k)
+> instance : Hashable Covered where hash c := mixHash (hash c.n) (hash (Tree.size c.cover))
+> def hashCmp : Cmp → UInt64
+>   | .eq => 0 | .ne => 1 | .lt => 2 | .le => 3 | .gt => 4 | .ge => 5
+> def hashBody : Kernel.Body → UInt64
+>   | .atom p c => mixHash 11 (mixHash (hash p) (hashCmp c))
+>   | .tt => 12
+>   | .ff => 13
+>   | .not p => mixHash 14 (hashBody p)
+>   | .and p q => mixHash 15 (mixHash (hashBody p) (hashBody q))
+>   | .or p q => mixHash 16 (mixHash (hashBody p) (hashBody q))
+>   | .iff p q => mixHash 17 (mixHash (hashBody p) (hashBody q))
+> def outcomeWith (op : Covering.Operator) (c : Covered) : Option Bool :=
+>   match Covering.refutation c.φ c.cover {} op with
+>   | .ok cert => some (Covering.checkRefutationWith op c.n c.body cert)
+>   | .error _ => none
+> def refuteWith (op : Covering.Operator) : Except String Covered → UInt64
+>   | .ok c => mixHash (hash (outcomeWith op c)) (hashBody c.body)
+>   | .error _ => mixHash 99 (if op == .collins then 0 else 1)
+> def refuteCollins (c : Except String Covered) : UInt64 := refuteWith .collins c
+> def refuteMcCallum (c : Except String Covered) : UInt64 := refuteWith .mcCallum c
+> setup_benchmark refuteCollins k => k * k with prep := coveredDegreeDrop
+>   where {
+>     paramSchedule := .custom #[4, 8, 16, 32]
+>     targetInnerNanos := 100000000
+>     signalFloorMultiplier := 1.0
+>     outerTrials := 4
+>     maxSecondsPerCall := 900.0
+>   }
+> setup_benchmark refuteMcCallum k => k * k with prep := coveredDegreeDrop
+>   where {
+>     paramSchedule := .custom #[4, 8, 16, 32]
+>     targetInnerNanos := 100000000
+>     signalFloorMultiplier := 1.0
+>     outerTrials := 4
+>     maxSecondsPerCall := 900.0
+>   }

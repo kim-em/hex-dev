@@ -182,11 +182,35 @@ def termValue : List (List ZPoly) → List Nat → ZPoly
   | t :: ts, e => t.getD (e.headD 0) 0 * termValue ts e.tail
   | [], e => if e.all (· == 0) then constZ 1 else 0
 
+/-- `termValue` over array tables, for compiled code: each table read takes constant time,
+where `List.getD` walks `eᵢ` cells (`termValueArr_eq`). -/
+def termValueArr : List (Array ZPoly) → List Nat → ZPoly
+  | t :: ts, e => t[e.headD 0]?.getD 0 * termValueArr ts e.tail
+  | [], e => if e.all (· == 0) then constZ 1 else 0
+
+theorem termValueArr_eq : ∀ (tables : List (List ZPoly)) (e : List Nat),
+    termValueArr (tables.map List.toArray) e = termValue tables e
+  | t :: ts, e => by
+    simp only [List.map_cons, termValueArr, termValue, termValueArr_eq ts e.tail,
+      List.getElem?_toArray, List.getD_eq_getElem?_getD]
+  | [], e => by simp only [List.map_nil, termValueArr, termValue]
+
+/-- `clearedSubst` for compiled code: the tables are converted to arrays once and every term
+reads them by `termValueArr` (`clearedSubst_eq_impl`). -/
+def clearedSubstImpl (coords : List (ZPoly × Nat)) (f : KPoly) : ZPoly :=
+  let tables := (powerTables coords (degrees f)).map List.toArray
+  f.foldl (fun acc t => acc + constZ t.2 * termValueArr tables t.1) 0
+
 /-- The cleared substitution `F` of `f` at the coordinates. The powers of each coordinate are
-computed once, in `powerTables`, and shared by the terms. -/
+computed once, in `powerTables`, and shared by the terms. Compiled code runs
+`clearedSubstImpl` (`clearedSubst_eq_impl`). -/
 def clearedSubst (coords : List (ZPoly × Nat)) (f : KPoly) : ZPoly :=
   let tables := powerTables coords (degrees f)
   f.foldl (fun acc t => acc + constZ t.2 * termValue tables t.1) 0
+
+@[csimp]
+theorem clearedSubst_eq_impl : @clearedSubst = @clearedSubstImpl := by
+  funext coords f; simp only [clearedSubst, clearedSubstImpl, termValueArr_eq]
 
 /-- The sample is well formed and `θ` is the only root of `m` in the
 interval. -/

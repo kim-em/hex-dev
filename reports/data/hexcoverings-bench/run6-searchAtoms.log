@@ -1,0 +1,34 @@
+Hex.Coverings.Bench.searchAtoms    expected complexity: k * Nat.log2 k    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=e0da2a4-dirty, 2026-12-21T07:11:45Z, host=dev-desktop
+  param  per-call   repeats  C
+     16   5.668 ms  ×2^4     C=89132.913 [trial 1/4] †
+     32  11.385 ms  ×2^3     C=71246.845 [trial 1/4]
+     64  22.959 ms  ×2^2     C=59908.134 [trial 1/4]
+    128  46.450 ms  ×2^1     C=52081.760 [trial 1/4]
+    256  96.146 ms  ×2^0     C=47540.782 [trial 1/4]
+     16   5.701 ms  ×2^4     C=89132.913 [trial 2/4] †
+     32  11.397 ms  ×2^3     C=71246.845 [trial 2/4]
+     64  23.161 ms  ×2^2     C=59908.134 [trial 2/4]
+    128  47.877 ms  ×2^1     C=52081.760 [trial 2/4]
+    256  98.062 ms  ×2^0     C=47540.782 [trial 2/4]
+     16   5.708 ms  ×2^4     C=89132.913 [trial 3/4] †
+     32  11.402 ms  ×2^3     C=71246.845 [trial 3/4]
+     64  23.050 ms  ×2^2     C=59908.134 [trial 3/4]
+    128  46.033 ms  ×2^1     C=52081.760 [trial 3/4]
+    256  96.665 ms  ×2^0     C=47540.782 [trial 3/4]
+     16   5.738 ms  ×2^4     C=89132.913 [trial 4/4] †
+     32  11.447 ms  ×2^3     C=71246.845 [trial 4/4]
+     64  22.650 ms  ×2^2     C=59908.134 [trial 4/4]
+    128  46.881 ms  ×2^1     C=52081.760 [trial 4/4]
+    256  98.416 ms  ×2^0     C=47540.782 [trial 4/4]
+  verdict: inconclusive (cMin=47540.782, cMax=71246.845, β=-0.195, looks faster than declared by ~n^0.195)
+  per-spawn floor (harness self-measurement): 45.041 ms
+  peak RSS: 77_584 kB..78_780 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median     min        max        spread
+       16  4/4      5.705 ms   5.668 ms   5.738 ms  1.220%
+       32  4/4     11.399 ms  11.385 ms  11.447 ms  0.541%
+       64  4/4     23.005 ms  22.650 ms  23.161 ms  2.223%
+      128  4/4     46.665 ms  46.033 ms  47.877 ms  3.951%
+      256  4/4     97.364 ms  96.146 ms  98.416 ms  2.331%
+exported to reports/data/hexcoverings-bench/run6-searchAtoms.jsonl

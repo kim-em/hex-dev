@@ -1,0 +1,34 @@
+Hex.Coverings.Bench.checkRationalModel    expected complexity: d    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=e0da2a4-dirty, 2026-12-21T07:12:24Z, host=dev-desktop
+  param  per-call    repeats  C
+     64   41.235 µs  ×2^11    C= 590.225 [trial 1/4] †
+    128   75.667 µs  ×2^10    C= 589.719 [trial 1/4]
+    256  170.976 µs  ×2^9     C= 650.153 [trial 1/4]
+    512  417.142 µs  ×2^8     C= 784.281 [trial 1/4]
+  1_024    1.153 ms  ×2^6     C=1113.013 [trial 1/4]
+     64   37.680 µs  ×2^11    C= 590.225 [trial 2/4] †
+    128   77.290 µs  ×2^10    C= 589.719 [trial 2/4]
+    256  167.420 µs  ×2^9     C= 650.153 [trial 2/4]
+    512  402.287 µs  ×2^8     C= 784.281 [trial 2/4]
+  1_024    1.127 ms  ×2^6     C=1113.013 [trial 2/4]
+     64   37.868 µs  ×2^11    C= 590.225 [trial 3/4] †
+    128   75.300 µs  ×2^10    C= 589.719 [trial 3/4]
+    256  165.458 µs  ×2^9     C= 650.153 [trial 3/4]
+    512  400.816 µs  ×2^8     C= 784.281 [trial 3/4]
+  1_024    1.125 ms  ×2^6     C=1113.013 [trial 3/4]
+     64   37.066 µs  ×2^11    C= 590.225 [trial 4/4] †
+    128   74.652 µs  ×2^10    C= 589.719 [trial 4/4]
+    256  164.264 µs  ×2^9     C= 650.153 [trial 4/4]
+    512  397.466 µs  ×2^8     C= 784.281 [trial 4/4]
+  1_024    1.176 ms  ×2^6     C=1113.013 [trial 4/4]
+  verdict: inconclusive (cMin=589.719, cMax=1113.013, β=+0.302, looks slower than declared by ~n^0.302)
+  per-spawn floor (harness self-measurement): 43.839 ms
+  peak RSS: 75_900 kB..77_392 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread 
+       64  4/4      37.774 µs   37.066 µs   41.235 µs  11.037%
+      128  4/4      75.484 µs   74.652 µs   77.290 µs  3.494% 
+      256  4/4     166.439 µs  164.264 µs  170.976 µs  4.033% 
+      512  4/4     401.552 µs  397.466 µs  417.142 µs  4.900% 
+    1_024  4/4       1.140 ms    1.125 ms    1.176 ms  4.484% 
+exported to reports/data/hexcoverings-bench/run6-checkRationalModel.jsonl

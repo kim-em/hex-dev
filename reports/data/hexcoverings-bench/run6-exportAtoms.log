@@ -1,0 +1,34 @@
+Hex.Coverings.Bench.exportAtoms    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=e0da2a4-dirty, 2026-12-21T07:11:48Z, host=dev-desktop
+  param  per-call    repeats  C
+     16   94.333 ms  ×2^0     C=397116.135 [trial 1/4] †
+     32  363.619 ms  ×2^0     C=372178.651 [trial 1/4]
+     64    1.471 s   ×2^0     C=370611.278 [trial 1/4]
+    128    6.037 s   ×2^0     C=366637.193 [trial 1/4]
+    256   25.319 s   ×2^0     C=385488.020 [trial 1/4]
+     16  103.016 ms  ×2^0     C=397116.135 [trial 2/4] †
+     32  398.603 ms  ×2^0     C=372178.651 [trial 2/4]
+     64    1.565 s   ×2^0     C=370611.278 [trial 2/4]
+    128    6.367 s   ×2^0     C=366637.193 [trial 2/4]
+    256   26.291 s   ×2^0     C=385488.020 [trial 2/4]
+     16  107.022 ms  ×2^0     C=397116.135 [trial 3/4] †
+     32  412.619 ms  ×2^0     C=372178.651 [trial 3/4]
+     64    1.590 s   ×2^0     C=370611.278 [trial 3/4]
+    128    5.977 s   ×2^0     C=366637.193 [trial 3/4]
+    256   25.208 s   ×2^0     C=385488.020 [trial 3/4]
+     16  100.308 ms  ×2^0     C=397116.135 [trial 4/4] †
+     32  361.130 ms  ×2^0     C=372178.651 [trial 4/4]
+     64    1.461 s   ×2^0     C=370611.278 [trial 4/4]
+    128    5.945 s   ×2^0     C=366637.193 [trial 4/4]
+    256   24.522 s   ×2^0     C=385488.020 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=366637.193, cMax=385488.020, β=+0.014)
+  per-spawn floor (harness self-measurement): 44.490 ms
+  peak RSS: 78_828 kB..355_908 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread 
+       16  4/4     101.662 ms   94.333 ms  107.022 ms  12.481%
+       32  4/4     381.111 ms  361.130 ms  412.619 ms  13.510%
+       64  4/4       1.518 s     1.461 s     1.590 s   8.491% 
+      128  4/4       6.007 s     5.945 s     6.367 s   7.023% 
+      256  4/4      25.263 s    24.522 s    26.291 s   7.002% 
+exported to reports/data/hexcoverings-bench/run6-exportAtoms.jsonl

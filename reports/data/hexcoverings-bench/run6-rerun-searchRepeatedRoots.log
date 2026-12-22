@@ -1,0 +1,34 @@
+Hex.Coverings.Bench.searchRepeatedRoots    expected complexity: k * Nat.log2 k    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=e0da2a4-dirty, 2026-12-21T07:16:23Z, host=dev-desktop
+  param  per-call   repeats  C
+     16   5.321 ms  ×2^4     C=83911.880 [trial 1/4] †
+     32  10.353 ms  ×2^3     C=64738.543 [trial 1/4]
+     64  20.275 ms  ×2^2     C=52871.005 [trial 1/4]
+    128  41.237 ms  ×2^1     C=46058.032 [trial 1/4]
+    256  85.705 ms  ×2^0     C=41686.537 [trial 1/4]
+     16   5.298 ms  ×2^4     C=83911.880 [trial 2/4] †
+     32  10.286 ms  ×2^3     C=64738.543 [trial 2/4]
+     64  20.296 ms  ×2^2     C=52871.005 [trial 2/4]
+    128  41.299 ms  ×2^1     C=46058.032 [trial 2/4]
+    256  85.043 ms  ×2^0     C=41686.537 [trial 2/4]
+     16   5.462 ms  ×2^4     C=83911.880 [trial 3/4] †
+     32  10.389 ms  ×2^3     C=64738.543 [trial 3/4]
+     64  20.742 ms  ×2^2     C=52871.005 [trial 3/4]
+    128  41.840 ms  ×2^1     C=46058.032 [trial 3/4]
+    256  85.924 ms  ×2^0     C=41686.537 [trial 3/4]
+     16   5.419 ms  ×2^4     C=83911.880 [trial 4/4] †
+     32  10.363 ms  ×2^3     C=64738.543 [trial 4/4]
+     64  20.309 ms  ×2^2     C=52871.005 [trial 4/4]
+    128  40.984 ms  ×2^1     C=46058.032 [trial 4/4]
+    256  84.589 ms  ×2^0     C=41686.537 [trial 4/4]
+  verdict: inconclusive (cMin=41686.537, cMax=64738.543, β=-0.210, looks faster than declared by ~n^0.210)
+  per-spawn floor (harness self-measurement): 44.022 ms
+  peak RSS: 77_220 kB..78_740 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median     min        max        spread
+       16  4/4      5.370 ms   5.298 ms   5.462 ms  3.063%
+       32  4/4     10.358 ms  10.286 ms  10.389 ms  0.998%
+       64  4/4     20.302 ms  20.275 ms  20.742 ms  2.301%
+      128  4/4     41.268 ms  40.984 ms  41.840 ms  2.073%
+      256  4/4     85.374 ms  84.589 ms  85.924 ms  1.564%
+exported to reports/data/hexcoverings-bench/run6-rerun-searchRepeatedRoots.jsonl

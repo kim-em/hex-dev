@@ -1,0 +1,112 @@
+cpu 104 load 101.51 102.80 99.82
+prepare interleaved 4 0.981364 ms 2
+atomConflicts interleaved 4 1.058554 ms 10
+search interleaved 4 1.714966 ms 8751602670936341529
+load-after 103.15 103.12 99.94
+cpu 157 load 103.15 103.12 99.94
+prepare interleaved 8 2.251488 ms 2
+atomConflicts interleaved 8 2.093657 ms 18
+search interleaved 8 4.091415 ms 11427108688237506383
+load-after 103.15 103.12 99.94
+cpu 147 load 103.15 103.12 99.94
+prepare interleaved 16 15.765367 ms 2
+atomConflicts interleaved 16 5.269299 ms 34
+search interleaved 16 20.044870 ms 12107386577002346870
+load-after 103.15 103.12 99.94
+cpu 104 load 103.15 103.12 99.94
+prepare interleaved 32 128.276433 ms 2
+atomConflicts interleaved 32 13.164716 ms 66
+search interleaved 32 139.039791 ms 3143123133888571092
+load-after 103.15 103.12 99.94
+cpu 115 load 103.15 103.12 99.94
+prepare interleavedAlgebraic 4 1.440685 ms 2
+atomConflicts interleavedAlgebraic 4 4.369836 ms 18
+search interleavedAlgebraic 4 6.008972 ms 1796344717758861299
+load-after 103.15 103.12 99.94
+cpu 158 load 103.15 103.12 99.94
+prepare interleavedAlgebraic 8 5.592051 ms 2
+atomConflicts interleavedAlgebraic 8 8.965893 ms 34
+search interleavedAlgebraic 8 16.822792 ms 18346672652901350188
+load-after 103.15 103.12 99.94
+cpu 160 load 103.15 103.12 99.94
+prepare interleavedAlgebraic 16 34.028915 ms 2
+atomConflicts interleavedAlgebraic 16 19.126590 ms 66
+search interleavedAlgebraic 16 55.625363 ms 11022779628220639342
+load-after 103.15 103.12 99.94
+cpu 160 load 103.15 103.12 99.94
+prepare interleavedAlgebraic 32 287.824071 ms 2
+atomConflicts interleavedAlgebraic 32 55.187542 ms 130
+search interleavedAlgebraic 32 331.607854 ms 5883730550490561482
+load-after 103.15 103.12 99.94
+cpu 178 load 103.15 103.12 99.94
+prepare coefficient 256 0.287921 ms 2
+atomConflicts coefficient 256 1.545726 ms 2
+search coefficient 256 2.166858 ms 4183598323223724635
+load-after 103.15 103.12 99.94
+cpu 142 load 103.15 103.12 99.94
+factorize 256 0.407162 ms 1
+rootCount 256 0.003860 ms 1
+realAlgebraicRoots 256 0.592242 ms 1
+realRootsZ 256 0.672732 ms 1
+ofRat 256 0.616843 ms 11
+specialize 256 1.055883 ms 2
+rootsOver 256 0.702083 ms 1
+ratBetweenBelow 256 0.009680 ms 11
+ratBetweenAbove 256 0.058290 ms 11
+sign 256 0.053980 ms 2
+atomConflicts 256 1.692356 ms 2
+load-after 103.15 103.12 99.94
+cpu 105 load 103.15 103.12 99.94
+prepare coefficient 1024 0.299451 ms 2
+atomConflicts coefficient 1024 3.735863 ms 2
+search coefficient 1024 4.998999 ms 4183598323223724635
+load-after 103.15 103.12 99.94
+cpu 137 load 103.15 103.12 99.94
+factorize 1024 0.862114 ms 1
+rootCount 1024 0.003990 ms 1
+realAlgebraicRoots 1024 1.366575 ms 1
+realRootsZ 1024 1.922397 ms 1
+ofRat 1024 1.269954 ms 11
+specialize 1024 2.489349 ms 2
+rootsOver 1024 1.983888 ms 1
+ratBetweenBelow 1024 0.004020 ms 11
+ratBetweenAbove 1024 0.056050 ms 11
+sign 1024 0.047990 ms 2
+atomConflicts 1024 3.962935 ms 2
+load-after 103.15 103.12 99.94
+cpu 120 load 103.15 103.12 99.94
+prepare coefficient 4096 0.285871 ms 2
+atomConflicts coefficient 4096 17.857466 ms 2
+search coefficient 4096 17.678484 ms 4183598323223724635
+load-after 103.15 103.12 99.94
+cpu 127 load 103.15 103.12 99.94
+factorize 4096 4.299945 ms 1
+rootCount 4096 0.004180 ms 1
+realAlgebraicRoots 4096 8.201260 ms 1
+realRootsZ 4096 10.155177 ms 1
+ofRat 4096 8.282430 ms 11
+specialize 4096 15.041195 ms 2
+rootsOver 4096 9.995127 ms 1
+ratBetweenBelow 4096 0.004740 ms 11
+ratBetweenAbove 4096 0.065101 ms 11
+sign 4096 0.055080 ms 2
+atomConflicts 4096 17.040212 ms 2
+load-after 103.15 103.12 99.94
+cpu 135 load 103.15 103.12 99.94
+prepare coefficient 16384 0.425371 ms 2
+atomConflicts coefficient 16384 161.429511 ms 2
+search coefficient 16384 172.669062 ms 4183598323223724635
+load-after 103.15 103.12 99.94
+cpu 174 load 103.15 103.12 99.94
+factorize 16384 30.306311 ms 1
+rootCount 16384 0.011180 ms 1
+realAlgebraicRoots 16384 60.601252 ms 1
+realRootsZ 16384 93.807433 ms 1
+ofRat 16384 63.080608 ms 11
+specialize 16384 119.561298 ms 2
+rootsOver 16384 88.715414 ms 1
+ratBetweenBelow 16384 0.006190 ms 11
+ratBetweenAbove 16384 0.074220 ms 11
+sign 16384 0.056630 ms 2
+atomConflicts 16384 166.789387 ms 2
+load-after 103.15 103.12 99.94

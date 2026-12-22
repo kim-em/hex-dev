@@ -1,0 +1,39 @@
+Hex.Coverings.Bench.checkCoefficient    expected complexity: b * b    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=4581aaa-dirty, 2026-12-22T07:53:17Z, host=shared-host
+  param  per-call    repeats  C
+    128  149.360 µs  ×2^9     C=9.139 [trial 1/4] †
+    256  162.160 µs  ×2^9     C=2.466 [trial 1/4]
+    512  163.964 µs  ×2^9     C=0.625 [trial 1/4]
+  1_024  203.612 µs  ×2^8     C=0.198 [trial 1/4]
+  2_048  293.474 µs  ×2^8     C=0.070 [trial 1/4]
+  4_096  526.216 µs  ×2^7     C=0.031 [trial 1/4]
+    128  149.528 µs  ×2^9     C=9.139 [trial 2/4] †
+    256  162.506 µs  ×2^9     C=2.466 [trial 2/4]
+    512  162.283 µs  ×2^9     C=0.625 [trial 2/4]
+  1_024  210.892 µs  ×2^8     C=0.198 [trial 2/4]
+  2_048  297.535 µs  ×2^8     C=0.070 [trial 2/4]
+  4_096  529.345 µs  ×2^7     C=0.031 [trial 2/4]
+    128  154.138 µs  ×2^9     C=9.139 [trial 3/4] †
+    256  152.598 µs  ×2^9     C=2.466 [trial 3/4]
+    512  170.216 µs  ×2^9     C=0.625 [trial 3/4]
+  1_024  211.417 µs  ×2^8     C=0.198 [trial 3/4]
+  2_048  287.942 µs  ×2^8     C=0.070 [trial 3/4]
+  4_096  526.561 µs  ×2^7     C=0.031 [trial 3/4]
+    128  149.933 µs  ×2^9     C=9.139 [trial 4/4] †
+    256  161.123 µs  ×2^9     C=2.466 [trial 4/4]
+    512  163.689 µs  ×2^9     C=0.625 [trial 4/4]
+  1_024  203.856 µs  ×2^8     C=0.198 [trial 4/4]
+  2_048  299.207 µs  ×2^8     C=0.070 [trial 4/4]
+  4_096  534.698 µs  ×2^7     C=0.031 [trial 4/4]
+  verdict: inconclusive (cMin=0.031, cMax=2.466, β=-1.573, looks faster than declared by ~n^1.573)
+  per-spawn floor (harness self-measurement): 41.314 ms
+  peak RSS: 78_660 kB..80_220 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+      128  4/4     149.731 µs  149.360 µs  154.138 µs  3.191%
+      256  4/4     161.642 µs  152.598 µs  162.506 µs  6.130%
+      512  4/4     163.826 µs  162.283 µs  170.216 µs  4.842%
+    1_024  4/4     207.374 µs  203.612 µs  211.417 µs  3.764%
+    2_048  4/4     295.505 µs  287.942 µs  299.207 µs  3.812%
+    4_096  4/4     527.953 µs  526.216 µs  534.698 µs  1.606%
+exported to reports/data/hexcoverings-bench/run7-checkCoefficient.jsonl

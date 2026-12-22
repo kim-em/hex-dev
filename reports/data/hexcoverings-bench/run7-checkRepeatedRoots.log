@@ -1,0 +1,29 @@
+Hex.Coverings.Bench.checkRepeatedRoots    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=4581aaa-dirty, 2026-12-22T07:54:02Z, host=shared-host
+  param  per-call    repeats  C
+     16    6.000 ms  ×2^4     C=21373.497 [trial 1/4]
+     32   19.642 ms  ×2^2     C=19223.322 [trial 1/4]
+     64   75.730 ms  ×2^0     C=18507.105 [trial 1/4]
+    128  310.486 ms  ×2^0     C=18460.438 [trial 1/4]
+     16    5.324 ms  ×2^4     C=21373.497 [trial 2/4]
+     32   20.800 ms  ×2^2     C=19223.322 [trial 2/4]
+     64   78.197 ms  ×2^0     C=18507.105 [trial 2/4]
+    128  302.546 ms  ×2^0     C=18460.438 [trial 2/4]
+     16    5.548 ms  ×2^4     C=21373.497 [trial 3/4]
+     32   19.449 ms  ×2^2     C=19223.322 [trial 3/4]
+     64   75.205 ms  ×2^0     C=18507.105 [trial 3/4]
+    128  302.366 ms  ×2^0     C=18460.438 [trial 3/4]
+     16    5.395 ms  ×2^4     C=21373.497 [trial 4/4]
+     32   19.727 ms  ×2^2     C=19223.322 [trial 4/4]
+     64   75.880 ms  ×2^0     C=18507.105 [trial 4/4]
+    128  301.003 ms  ×2^0     C=18460.438 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=18460.438, cMax=21373.497, β=-0.069)
+  per-spawn floor (harness self-measurement): 40.167 ms
+  peak RSS: 78_836 kB..148_972 kB (across 16 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread 
+       16  4/4       5.472 ms    5.324 ms    6.000 ms  12.355%
+       32  4/4      19.685 ms   19.449 ms   20.800 ms  6.862% 
+       64  4/4      75.805 ms   75.205 ms   78.197 ms  3.948% 
+      128  4/4     302.456 ms  301.003 ms  310.486 ms  3.135% 
+exported to reports/data/hexcoverings-bench/run7-checkRepeatedRoots.jsonl

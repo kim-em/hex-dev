@@ -1,0 +1,34 @@
+Hex.Coverings.Bench.exportChain    expected complexity: n * n * n    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=e0da2a4-dirty, 2026-12-21T07:11:57Z, host=dev-desktop
+  param  per-call    repeats  C
+      4    3.415 ms  ×2^5     C=53175.590 [trial 1/4] †
+      8   10.215 ms  ×2^3     C=20321.904 [trial 1/4]
+     16   34.640 ms  ×2^1     C= 8399.486 [trial 1/4]
+     32  130.072 ms  ×2^0     C= 4024.704 [trial 1/4]
+     64  604.328 ms  ×2^0     C= 2307.158 [trial 1/4]
+      4    3.369 ms  ×2^5     C=53175.590 [trial 2/4] †
+      8   10.338 ms  ×2^3     C=20321.904 [trial 2/4]
+     16   34.563 ms  ×2^1     C= 8399.486 [trial 2/4]
+     32  131.819 ms  ×2^0     C= 4024.704 [trial 2/4]
+     64  605.287 ms  ×2^0     C= 2307.158 [trial 2/4]
+      4    3.438 ms  ×2^4     C=53175.590 [trial 3/4] †
+      8   10.473 ms  ×2^3     C=20321.904 [trial 3/4]
+     16   34.110 ms  ×2^1     C= 8399.486 [trial 3/4]
+     32  131.944 ms  ×2^0     C= 4024.704 [trial 3/4]
+     64  619.443 ms  ×2^0     C= 2307.158 [trial 3/4]
+      4    3.392 ms  ×2^4     C=53175.590 [trial 4/4] †
+      8   10.472 ms  ×2^3     C=20321.904 [trial 4/4]
+     16   34.246 ms  ×2^1     C= 8399.486 [trial 4/4]
+     32  132.906 ms  ×2^0     C= 4024.704 [trial 4/4]
+     64  603.415 ms  ×2^0     C= 2307.158 [trial 4/4]
+  verdict: inconclusive (cMin=2307.158, cMax=20321.904, β=-1.048, looks faster than declared by ~n^1.048)
+  per-spawn floor (harness self-measurement): 45.481 ms
+  peak RSS: 78_268 kB..95_404 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        4  4/4       3.403 ms    3.369 ms    3.438 ms  2.034%
+        8  4/4      10.405 ms   10.215 ms   10.473 ms  2.487%
+       16  4/4      34.404 ms   34.110 ms   34.640 ms  1.541%
+       32  4/4     131.882 ms  130.072 ms  132.906 ms  2.149%
+       64  4/4     604.808 ms  603.415 ms  619.443 ms  2.650%
+exported to reports/data/hexcoverings-bench/run6-exportChain.jsonl

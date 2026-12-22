@@ -1,0 +1,39 @@
+Hex.Coverings.Bench.projectDense    expected complexity: d * d * d * d * d * d    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=e0da2a4-dirty, 2026-12-21T07:12:33Z, host=dev-desktop
+  param  per-call    repeats  C
+      4  346.368 µs  ×2^7     C=82.526 [trial 1/4] †
+      6    2.671 ms  ×2^5     C=57.721 [trial 1/4]
+      8   11.318 ms  ×2^3     C=43.056 [trial 1/4]
+     12  100.273 ms  ×2^0     C=33.764 [trial 1/4]
+     16  473.266 ms  ×2^0     C=28.099 [trial 1/4]
+     24    4.477 s   ×2^0     C=24.102 [trial 1/4]
+      4  329.386 µs  ×2^7     C=82.526 [trial 2/4] †
+      6    2.675 ms  ×2^5     C=57.721 [trial 2/4]
+      8   11.256 ms  ×2^3     C=43.056 [trial 2/4]
+     12  100.046 ms  ×2^0     C=33.764 [trial 2/4]
+     16  469.579 ms  ×2^0     C=28.099 [trial 2/4]
+     24    4.570 s   ×2^0     C=24.102 [trial 2/4]
+      4  336.533 µs  ×2^8     C=82.526 [trial 3/4] †
+      6    2.711 ms  ×2^5     C=57.721 [trial 3/4]
+      8   11.241 ms  ×2^3     C=43.056 [trial 3/4]
+     12  101.367 ms  ×2^0     C=33.764 [trial 3/4]
+     16  466.710 ms  ×2^0     C=28.099 [trial 3/4]
+     24    4.673 s   ×2^0     C=24.102 [trial 3/4]
+      4  339.522 µs  ×2^7     C=82.526 [trial 4/4] †
+      6    2.772 ms  ×2^5     C=57.721 [trial 4/4]
+      8   11.457 ms  ×2^3     C=43.056 [trial 4/4]
+     12  105.885 ms  ×2^0     C=33.764 [trial 4/4]
+     16  489.816 ms  ×2^0     C=28.099 [trial 4/4]
+     24    4.641 s   ×2^0     C=24.102 [trial 4/4]
+  verdict: inconclusive (cMin=24.102, cMax=57.721, β=-0.623, looks faster than declared by ~n^0.623)
+  per-spawn floor (harness self-measurement): 45.844 ms
+  peak RSS: 75_936 kB..84_348 kB (across 24 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        4  4/4     338.027 µs  329.386 µs  346.368 µs  5.024%
+        6  4/4       2.693 ms    2.671 ms    2.772 ms  3.720%
+        8  4/4      11.287 ms   11.241 ms   11.457 ms  1.916%
+       12  4/4     100.820 ms  100.046 ms  105.885 ms  5.792%
+       16  4/4     471.422 ms  466.710 ms  489.816 ms  4.901%
+       24  4/4       4.606 s     4.477 s     4.673 s   4.257%
+exported to reports/data/hexcoverings-bench/run6-projectDense.jsonl

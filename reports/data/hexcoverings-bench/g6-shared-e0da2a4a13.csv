@@ -1,0 +1,25 @@
+trial,order,arm,case,ns,result
+0,A,A,search-shared-3,1986468,unsat
+0,A,A,certify-shared-3,2907231,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+0,A,A,search-shared-4,7504579,unsat
+0,A,A,certify-shared-4,8675463,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+0,A,A,search-shared-5,13367491,unsat
+0,A,A,certify-shared-5,14967997,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+1,A,A,search-shared-3,2161128,unsat
+1,A,A,certify-shared-3,3056731,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+1,A,A,search-shared-4,8855764,unsat
+1,A,A,certify-shared-4,9053815,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+1,A,A,search-shared-5,13984153,unsat
+1,A,A,certify-shared-5,15531518,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+2,A,A,search-shared-3,1981367,unsat
+2,A,A,certify-shared-3,2943880,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+2,A,A,search-shared-4,7535989,unsat
+2,A,A,certify-shared-4,8651673,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+2,A,A,search-shared-5,13479221,unsat
+2,A,A,certify-shared-5,15643860,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+3,A,A,search-shared-3,2011218,unsat
+3,A,A,certify-shared-3,2965731,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+3,A,A,search-shared-4,7679900,unsat
+3,A,A,certify-shared-4,8682303,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+3,A,A,search-shared-5,13392371,unsat
+3,A,A,certify-shared-5,15445868,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2

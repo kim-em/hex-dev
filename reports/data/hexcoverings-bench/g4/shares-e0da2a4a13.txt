@@ -1,0 +1,4 @@
+d=4 GMP+glibc-malloc 4.2%
+d=8 GMP+glibc-malloc 49.7%
+d=16 GMP+glibc-malloc 57.8%
+d=32 GMP+glibc-malloc 59.6%
