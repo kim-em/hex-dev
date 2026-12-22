@@ -65,7 +65,7 @@ static void frame_case(uint64_t p,unsigned w) {
     }
     long before=live;
     struct sig_frame f;memset(&f,0,sizeof f);
-    f.p=p;f.big=(UINT64_C(1)<<63)/p*p;f.columns=COLUMNS;f.w=w;
+    f.p=p;f.big=(UINT64_C(1)<<63)/p*p;f.columns=COLUMNS;f.w=w;f.prime=sig_prime(p);
     uint64_t inv[ROWS],source[ROWS];size_t kept=0;
     const sig_u32 *vc[ROWS],*vv[ROWS];size_t vn[ROWS],views=0;uint64_t vr[ROWS];
     for(size_t r=0;r<ROWS;++r) {
