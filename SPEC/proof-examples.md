@@ -11,6 +11,7 @@ Ordinary correctness tests remain in library and conformance targets.
 | --- | --- | ---: | --- |
 | `bench/HexRationalFn/ProofProbe` | CI examples | 3 | accepted literal Bezout replay and a corrupted identity. No paired measurement selects an algorithm, representation or policy. |
 | `bench/HexRealFormulaTheory/ProofProbe` | CI examples | 3 | parameterized reification and quantifier alternation. No paired measurement selects an algorithm, representation or policy. |
+| `bench/HexCoveringsTheory/ProofProbe` | CI examples | 1 | `nra` on universal goals, local hypotheses, a polynomial nullified over a cell, and existential goals with irrational models. No paired measurement selects an algorithm, representation or policy. |
 | `bench/HexPermGroupTheory/ProofProbe` | CI examples | 1 | One kernel replay/tactic example; no timing harness. |
 | `bench/HexGraphIso/ProofProbe` | CI examples | 5 | positive/negative dense and ordered-colour replay. No paired measurement selects an algorithm, representation or policy. |
 | `bench/HexGraphIso/SparseProofProbe` | CI examples | 5 | positive/negative sparse and ordered-colour replay. No paired measurement selects an algorithm, representation or policy. |
