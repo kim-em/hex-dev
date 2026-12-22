@@ -35,9 +35,8 @@ require mathlib from git
 private def clmulOTarget (pkg : Package) : FetchM (Job FilePath) := do
   let oFile := pkg.dir / defaultBuildDir / "HexGF2" / "ffi" / "clmul.o"
   let srcTarget ← inputTextFile <| pkg.dir / "HexGF2" / "ffi" / "clmul.c"
-  buildFileAfterDep oFile srcTarget fun srcFile => do
-    let flags := #["-I", (← getLeanIncludeDir).toString, "-fPIC", "-O3"]
-    compileO oFile srcFile flags
+  buildO oFile srcTarget #["-I", (← getLeanIncludeDir).toString] #["-fPIC", "-O3"]
+    (extraDepTrace := do addLeanTrace; addPureTrace "cc" "compiler"; pure BuildTrace.nil)
 
 private def zmod64MulOTarget (pkg : Package) : FetchM (Job FilePath) := do
   let oFile := pkg.dir / defaultBuildDir / "HexModArith" / "ffi" / "zmod64_mul.o"
@@ -65,17 +64,22 @@ private def hexArithOTarget (pkg : Package) (src : String) : FetchM (Job FilePat
   let stem := (src.dropEnd 2).toString
   let oFile := pkg.dir / defaultBuildDir / "HexArith" / "ffi" / s!"{stem}.o"
   let srcTarget ← inputTextFile <| pkg.dir / "HexArith" / "ffi" / src
-  buildFileAfterDep oFile srcTarget fun srcFile => do
-    -- `LEAN_EXPORTING` makes `LEAN_EXPORT` a dllexport on Windows, as Lake
-    -- does for Lean's own C; a carrier DLL otherwise hides these symbols.
-    let flags := #["-I", (← getLeanIncludeDir).toString, "-fPIC", "-O3",
-      "-DLEAN_EXPORTING"]
+  -- `LEAN_EXPORTING` makes `LEAN_EXPORT` a dllexport on Windows, as Lake
+  -- does for Lean's own C; a carrier DLL otherwise hides these symbols.
+  let flags := #["-fPIC", "-O3", "-DLEAN_EXPORTING"]
+  -- `buildO` cannot set the compiler's environment, so this mixes in the
+  -- trace `buildO` would: platform, flags, Lean toolchain (`lean.h`), compiler.
+  let extraDepTrace : JobM BuildTrace := do
+    addPlatformTrace; addPureTrace flags "traceArgs"
+    addLeanTrace; addPureTrace "cc" "compiler"; pure BuildTrace.nil
+  buildFileAfterDep oFile srcTarget (extraDepTrace := extraDepTrace) fun srcFile => do
     -- Mathlib's sandbox permits writes in the build directory, but not /tmp.
     -- Set TMPDIR for this compiler process only, including compiler wrappers.
     createParentDirs oFile
     proc {
       cmd := "cc"
-      args := #["-c", "-o", oFile.toString, srcFile.toString] ++ flags
+      args := #["-c", "-o", oFile.toString, srcFile.toString,
+        "-I", (← getLeanIncludeDir).toString] ++ flags
       env := #[("TMPDIR", some (← IO.FS.realPath (oFile.parent.getD ".")).toString)]
     }
 
@@ -399,9 +403,8 @@ target hexintfactorpariio pkg : FilePath := do
 private def hexlllProviderOTarget (pkg : Package) : FetchM (Job FilePath) := do
   let oFile := pkg.dir / defaultBuildDir / "HexLLL" / "ffi" / "lean_hexlll_provider.o"
   let srcTarget ← inputTextFile <| pkg.dir / "HexLLL" / "ffi" / "lean_hexlll_provider.c"
-  buildFileAfterDep oFile srcTarget fun srcFile => do
-    let flags := #["-I", (← getLeanIncludeDir).toString, "-fPIC", "-O3"]
-    compileO oFile srcFile flags
+  buildO oFile srcTarget #["-I", (← getLeanIncludeDir).toString] #["-fPIC", "-O3"]
+    (extraDepTrace := do addLeanTrace; addPureTrace "cc" "compiler"; pure BuildTrace.nil)
 
 extern_lib hexlllffi (pkg) := do
   let name := nameToStaticLib "hexlllffi"
@@ -420,13 +423,15 @@ private def nautyVendorOTarget (pkg : Package) (src : String) : FetchM (Job File
 private def nautyCanonOTarget (pkg : Package) : FetchM (Job FilePath) := do
   let oFile := pkg.dir / defaultBuildDir / "Hex" / "BenchOracle" / "ffi" /
     "nauty_canon.o"
-  let srcTarget ← inputTextFile <| pkg.dir / "Hex" / "BenchOracle" / "ffi" /
+  let vendor := pkg.dir / "vendor" / "nauty-2.9.3"
+  let source ← inputTextFile <| pkg.dir / "Hex" / "BenchOracle" / "ffi" /
     "nauty_canon.c"
-  buildFileAfterDep oFile srcTarget fun srcFile => do
-    let flags := #["-I", (← getLeanIncludeDir).toString,
-      "-I", (pkg.dir / "vendor" / "nauty-2.9.3").toString,
-      "-fPIC", "-O2", "-std=c11", "-DUSE_TLS"]
-    compileO oFile srcFile flags
+  -- The shim's only non-system header outside `lean.h`.
+  let header ← inputTextFile (vendor / "nauty.h")
+  let inputs := source.zipWith (fun source _ => source) header
+  buildO oFile inputs #["-I", (← getLeanIncludeDir).toString, "-I", vendor.toString]
+    #["-fPIC", "-O2", "-std=c11", "-DUSE_TLS"]
+    (extraDepTrace := do addLeanTrace; addPureTrace "cc" "compiler"; pure BuildTrace.nil)
 
 extern_lib hexnautyffi (pkg) := do
   let name := nameToStaticLib "hexnautyffi"
