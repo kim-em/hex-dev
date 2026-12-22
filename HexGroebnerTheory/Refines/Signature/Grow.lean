@@ -190,8 +190,6 @@ private theorem install_support {n : Nat}
   obtain ⟨_, s₅, hb, h⟩ := bind_ok.1 h
   simp only [State.bump, modify_ok] at hb
   obtain ⟨_, s₆, hsp', h⟩ := bind_ok.1 h
-  simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, Nat.sub_zero,
-    Nat.add_sub_cancel, Nat.div_one, List.forIn_pure_yield_eq_foldl, pure_bind] at h
   rw [pure_ok] at h
   obtain ⟨rfl, rfl⟩ := h
   obtain ⟨-, rfl⟩ := spend_ok.1 hsp

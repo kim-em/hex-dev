@@ -110,6 +110,27 @@ def push (context : Context) (limits : Limits) (state : State) (g : BasisElement
   bump fun s => { s with elements := s.elements + 1 }
   state.rankNewest context limits
 
+/-- Sum of the coordinates `base + v`, `v < count`, of the packed u32 `exps`,
+added to `acc`. -/
+def degreeFrom (exps : @& ByteArray) (base : Nat) : Nat → Nat → Nat
+  | 0, acc => acc
+  | count + 1, acc => degreeFrom exps base count (acc + (Packed.read .u32 exps (base + count)).toNat)
+
+/-- Pending entries `k, …, k + count - 1` of an installation plan (u32 indices
+`index`, u32 exponent vectors `exps` of `arity` words), each appended to the
+class of its total degree. `modify` hands the class to the appends unshared,
+so they grow its buffers in place. -/
+def enqueueFrom (arity : Nat) (index exps : @& ByteArray) (k : Nat) :
+    Nat → Std.TreeMap Nat Pending → Std.TreeMap Nat Pending
+  | 0, queue => queue
+  | count + 1, queue =>
+    let degree := degreeFrom exps (k * arity) arity 0
+    let add (entry : Pending) : Pending :=
+      { entry with index := index.copySlice (4 * k) entry.index entry.index.size 4 false
+                   exps := exps.copySlice (4 * arity * k) entry.exps entry.exps.size (4 * arity) false }
+    enqueueFrom arity index exps (k + 1) count
+      (if degree ∈ queue then queue.modify degree add else queue.insert degree (add {}))
+
 /-- Pairs of the new element `n` with every earlier element. A pair of equal
 ratios is singular and is not formed. Otherwise its signature is the larger of
 the two multiplied signatures, `(L/lm(x))·sig(x)` for the element `x` of larger
@@ -137,18 +158,8 @@ def install (context : Context) (limits : Limits) (state : State) (n : Nat) : Co
                          signatures := s.signatures + pending }
   -- Each pending signature joins its degree class packed; it is interned only
   -- when selected (`Pending`).
-  let mut queue := state.pending
   spend limits (pending * (arity + 2))
-  for k in [:pending] do
-    let mut degree := 0
-    for v in [:arity] do degree := degree + (Packed.read .u32 plan.pendingExps (k * arity + v)).toNat
-    -- `modify` hands the class to the appends unshared, so they grow its
-    -- buffers in place.
-    let add (entry : Pending) : Pending :=
-      { entry with index := plan.pendingIndex.copySlice (4 * k) entry.index entry.index.size 4 false
-                   exps := plan.pendingExps.copySlice (4 * arity * k) entry.exps entry.exps.size
-                     (4 * arity) false }
-    queue := if degree ∈ queue then queue.modify degree add else queue.insert degree (add {})
+  let queue := enqueueFrom arity plan.pendingIndex plan.pendingExps 0 pending state.pending
   return { state with syzygies := plan.sets, pending := queue }
 
 end State

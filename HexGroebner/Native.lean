@@ -463,7 +463,9 @@ none. Existing bitmap bits and pending entries are retained. -/
 
 /-- Bounded native support queue. The ID slice is borrowed; bitmap and pending
 are consumed, with copy-on-write for shared storage and borrowed aliases.
-Validation precedes mutation. No pointer is retained and byte order is explicit. -/
+An identifier out of range fails where the portable loop meets it; the
+buffers are consumed, so a partial update is not observable. No pointer is
+retained and byte order is explicit. -/
 @[expose, extern "lean_hex_groebner_queue_support"]
 def queue (count : UInt64) (ids : @& ByteArray) (start terms : @& Nat)
     (bits : ByteArray) (pending : Array Nat) : Option (ByteArray × Array Nat) :=

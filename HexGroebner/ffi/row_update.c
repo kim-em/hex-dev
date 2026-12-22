@@ -433,32 +433,6 @@ static inline size_t support_scan(const uint8_t *bits,size_t words,const uint8_t
         support_scan_scalar(bits,ids,i,n,limit);
 }
 
-/* Whether each of the n u32 identifiers at ids is below `limit`. */
-static int support_below_scalar(const uint8_t *ids,size_t n,uint64_t limit) {
-    for(size_t i=0;i<n;++i) if(read_le(ids+i*4,4)>=limit) return 0;
-    return 1;
-}
-#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__)) && !defined(HEX_GROEBNER_NO_AVX512) && \
-    defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-__attribute__((target("avx512f"),noinline,aligned(64)))
-static int support_below_avx512(const uint8_t *ids,size_t n,uint64_t limit) {
-    if(!n || limit>UINT32_MAX) return 1;
-    __m512i high=_mm512_setzero_si512();
-    size_t i=0;
-    for(;i+16<=n;i+=16) high=_mm512_max_epu32(high,_mm512_loadu_si512((const void *)(ids+i*4)));
-    if(i<n) high=_mm512_max_epu32(high,
-        _mm512_maskz_loadu_epi32((__mmask16)((1u<<(n-i))-1),(const void *)(ids+i*4)));
-    return _mm512_reduce_max_epu32(high)<limit;
-}
-#else
-static int support_below_avx512(const uint8_t *ids,size_t n,uint64_t limit) {
-    return support_below_scalar(ids,n,limit);
-}
-#endif
-static inline int support_below(const uint8_t *ids,size_t n,uint64_t limit) {
-    return support_scan_vector()?support_below_avx512(ids,n,limit):support_below_scalar(ids,n,limit);
-}
-
 #ifndef HEX_GROEBNER_NO_LEAN
 /* Reserve once, preserving marked-linear ownership on exclusive growth or an
    explicitly supported borrowed/output alias. Other sharing uses ordinary COW. */
@@ -850,8 +824,10 @@ static lean_object *support_own(lean_obj_arg bits,int alias) {
 }
 
 /* Native.Support.queuePortable on owned buffers: 1 with *bits and *pending
-   updated, or 0 with both consumed. Validate the entire bounded slice before
-   any writes; retain a borrowed alias while copy-on-write replaces the bitmap. */
+   updated, or 0 with both consumed. An identifier at or above `count` fails
+   where the portable loop meets it; the buffers written until then are
+   consumed, so no partial update is observable. Retain a borrowed alias while
+   copy-on-write replaces the bitmap. */
 static inline int queue_core(uint64_t count,b_lean_obj_arg ids,b_lean_obj_arg start_arg,
         b_lean_obj_arg terms_arg,lean_object **bits_io,lean_object **pending_io) {
     lean_object *bits=*bits_io,*pending=*pending_io,*alias=NULL;
@@ -861,7 +837,6 @@ static inline int queue_core(uint64_t count,b_lean_obj_arg ids,b_lean_obj_arg st
        !lean_is_scalar(start_arg) || !lean_is_scalar(terms_arg)) goto invalid_support;
     start=lean_unbox(start_arg);terms=lean_unbox(terms_arg);
     if(terms>4096 || start>bytes/4 || terms>bytes/4-start) goto invalid_support;
-    if(!support_below(source+start*4,terms,count)) goto invalid_support;
     if(terms) {
         if(bits==ids) {alias=bits;lean_inc(alias);}
         bits=support_own(bits,alias!=NULL);
@@ -879,6 +854,7 @@ static inline int queue_core(uint64_t count,b_lean_obj_arg ids,b_lean_obj_arg st
             for(size_t i=0;(i=support_scan(target,words,slice,i,terms,count))<terms;) {
                 for(size_t end=terms-i<16?terms:i+16;i<end;++i) {
                     uint64_t id=read_le(slice+i*4,4);
+                    if(id>=count) {lean_to_array(pending)->m_size=size;goto invalid_marked;}
                     uint8_t mask=(uint8_t)(1u<<(id%8));
                     if(!(target[id/8]&mask)) {
                         target[id/8]|=mask;
@@ -891,6 +867,7 @@ static inline int queue_core(uint64_t count,b_lean_obj_arg ids,b_lean_obj_arg st
             for(size_t i=0;(i=support_scan(target,words,slice,i,terms,count))<terms;) {
                 for(size_t end=terms-i<16?terms:i+16;i<end;++i) {
                     uint64_t id=read_le(slice+i*4,4);
+                    if(id>=count) goto invalid_marked;
                     uint8_t mask=(uint8_t)(1u<<(id%8));
                     if(!(target[id/8]&mask)) {
                         target[id/8]|=mask;
@@ -902,6 +879,8 @@ static inline int queue_core(uint64_t count,b_lean_obj_arg ids,b_lean_obj_arg st
     }
     if(alias) lean_dec(alias);
     *bits_io=bits;*pending_io=pending;return 1;
+invalid_marked:
+    if(alias) lean_dec(alias);
 invalid_support:
     lean_dec(bits);lean_dec(pending);return 0;
 }
