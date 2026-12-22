@@ -32,8 +32,10 @@ run.
 The compare group `compare answersCollins answersMcCallum answersLazard` runs `qe` on every
 committed corpus case under each of the SPEC's three projection operators and hashes the truth
 values of the answers at fixed rational points; its common domain is stated at `compareRef`.
-The certificate registrations `certifyKahanCentre`, `certifyKahanAxis` and `certifyPhi2` time
-`Cert.certify`, the `cad` tactic's compiled path, under Lazard's operator.
+The certificate registrations `certifyKahanCentre` and `certifyPhi2` time `Cert.certify`, the
+`cad` tactic's compiled path, under Lazard's operator; `hexcad_bench certify <case>` times it on
+any case, `kahan-axis` among them. `hexcad_bench levels <case> <operator>` prints the projection
+level by level as it is built, so that a run stopped at a cap shows how far it got.
 -/
 
 namespace Hex.CAD.Bench
@@ -286,8 +288,6 @@ private def certifyCase (name : String) : IO UInt64 := do
 
 /-- `Cert.certify` on Kahan's ellipse with free centre under Lazard's operator. -/
 def certifyKahanCentre : Unit → IO UInt64 := fun () => certifyCase "kahan-centre"
-/-- `Cert.certify` on Kahan's ellipse with free centre and free axis under Lazard's operator. -/
-def certifyKahanAxis : Unit → IO UInt64 := fun () => certifyCase "kahan-axis"
 /-- `Cert.certify` on `Φ_2(x, 1)` under Lazard's operator. -/
 def certifyPhi2 : Unit → IO UInt64 := fun () => certifyCase "phi-2"
 
@@ -306,10 +306,10 @@ def certifyPhi2 : Unit → IO UInt64 := fun () => certifyCase "phi-2"
 -- matrix or answer atom. The check (`checkCoverM`, `HexCAD/Cert.lean:416`) replays the same
 -- covers, projections and resultants. The cost of each of these operations grows with the
 -- degrees and coefficient sizes of the members and of the sample points, which no count fixes,
--- so the registrations record time and memory at three sizes of the intended use (three, four
--- and seven coordinates) without a model.
+-- so the registrations record time and memory at two sizes of the intended use (three and seven
+-- coordinates) without a model. The four-coordinate `kahan-axis` takes about 14 s, too long for
+-- every `verify`, so `hexcad_bench certify kahan-axis` times it instead.
 setup_fixed_benchmark certifyKahanCentre where { expectedHash := some 0xc9a0f6a5aa7510a8 }
-setup_fixed_benchmark certifyKahanAxis where { expectedHash := some 0xa69dadacc68dd0ff }
 setup_fixed_benchmark certifyPhi2 where { expectedHash := some 0x2992a20517645cd6 }
 
 private def atomCount {n : Nat} : QF n → Nat
@@ -458,6 +458,78 @@ def stacks (name : String) (opName : String) : IO UInt32 := do
     roots_ns={tRoots} slow_stacks={slow} slow_spec_ns={slowSpec} slow_roots_ns={slowRoots}"
   return 0
 
+/-- `certify <case>`: time `Cert.certify` on a case of the corpus or a stress case under Lazard's
+operator, as `certifyKahanCentre` does, and print the run's operator, the compiled checker's
+verdict and the answer's atom count. -/
+def certify (name : String) : IO UInt32 := do
+  let some c := ((← caseRef.get) ++ (← stressRef.get)).find? (·.name == name)
+    | IO.println s!"unknown case {name}"; return 1
+  let (r, t) ← timed (fun _ => Cert.certify c.formula { operator := .lazard }) fun r =>
+    match r with | .ok _ => 1 | .error _ => 0
+  match r with
+  | .ok (r, S, cert) =>
+    IO.println s!"certify {name} used={repr r.operator} check={Cert.checkQE S cert} \
+      atoms={atomCount r.formula} ms={t / 1000000}"
+    return 0
+  | .error e => IO.println s!"certify {name} error={e} ms={t / 1000000}"; return 1
+
+/-- Print `s` and flush, so that a run stopped at a cap keeps every line before the stop. -/
+private def say (s : String) : IO Unit := do
+  let o ← IO.getStdout; o.putStrLn s; o.flush
+
+/-- Count, largest degree in `x_k`, largest total degree, largest term count and largest
+coefficient bit length of a list of polynomials. -/
+private def levelStats {N : Nat} (k : Nat) (ps : List (Poly N)) : String :=
+  let bits (c : Int) : Nat := if c == 0 then 0 else c.natAbs.log2 + 1
+  let dk := ps.foldl (fun d p => max d (Coverings.Poly.degIn k p)) 0
+  let (td, b, t) := ps.foldl (fun (td, b, t) p =>
+    let (td', b') := p.termsList.foldl (fun (d, b) (m, c) =>
+      (max d m.toList.sum, max b (bits c))) (td, b)
+    (td', b', max t p.termsList.length)) (0, 0, 0)
+  s!"count={ps.length} max_deg_x{k}={dk} max_total_deg={td} max_terms={t} max_bits={b}"
+
+/-- `levels <case> <operator>`: the projection of the case's matrix level by level, as
+`Projection.buildFromM` builds it without augmentation: the input factor set, then for each level
+from the top its family, its raw projection and the factor set of that, each printed with its
+sizes (`levelStats`) and milliseconds as soon as it is known. -/
+def levels (name : String) (opName : String) : IO UInt32 := do
+  let some c := ((← caseRef.get) ++ (← stressRef.get)).find? (·.name == name)
+    | IO.println s!"unknown case {name}"; return 1
+  let op : Operator ← match opName with
+    | "lazard" => pure .lazard | "mcCallum" => pure .mcCallum | "collins" => pure .collins
+    | _ => IO.println s!"unknown operator {opName}"; return 1
+  let ps := c.formula.toView.matrix.polys
+  go name opName ps op
+  return 0
+where
+  ms (t0 : Nat) : IO Nat := return ((← IO.monoNanosNow) - t0) / 1000000
+  go {N : Nat} (name opName : String) (ps : List (Poly N)) (op : Operator) : IO Unit := do
+    say s!"{name} op={opName}"
+    let t0 ← IO.monoNanosNow
+    let fs ← IO.lazyPure fun _ => Id.run (Coverings.factorSetM (pure ()) ps)
+    say s!"input factor set: {← ms t0}ms"
+    let mut filed : Projection.Filed N := Projection.Filed.empty.file fs
+    for i in [0:N] do
+      let k := N - 1 - i
+      let fam := filed.level k
+      say s!"level {k}: {levelStats k fam} (elapsed {← ms t0}ms)"
+      if k = 0 then break
+      if fam.isEmpty then continue
+      let t1 ← IO.monoNanosNow
+      let raw? ← IO.lazyPure fun _ => match op with
+        | .collins => some (Id.run (Coverings.collinsRawM (pure ()) k fam))
+        | .mcCallum => Projection.mcCallumRaw k fam
+        | .lazard => Projection.lazardRaw k fam
+      let some raw := raw? | say s!"  level {k}: refused"; return
+      say s!"  raw projection to level {k - 1}: {levelStats (k - 1) raw}, {← ms t1}ms"
+      let t2 ← IO.monoNanosNow
+      let proj ← IO.lazyPure fun _ => match op with
+        | .collins => Id.run (Coverings.factorSetM (pure ()) raw)
+        | _ => Id.run (Projection.factorSetDivM (pure ()) raw)
+      say s!"  factor set: {levelStats (k - 1) proj}, {← ms t2}ms"
+      filed := filed.file proj
+    say s!"projection done {← ms t0}ms"
+
 end Hex.CAD.Bench
 
 def main (args : List String) : IO UInt32 :=
@@ -466,4 +538,6 @@ def main (args : List String) : IO UInt32 :=
   | ["sizes", name, op, "proj"] => Hex.CAD.Bench.sizes name op true
   | ["phases", n] => Hex.CAD.Bench.phases n.toNat!
   | ["stacks", name, op] => Hex.CAD.Bench.stacks name op
+  | ["certify", name] => Hex.CAD.Bench.certify name
+  | ["levels", name, op] => Hex.CAD.Bench.levels name op
   | _ => LeanBench.Cli.dispatch args
