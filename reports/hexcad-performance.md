@@ -6,7 +6,7 @@ among them a compare group of the three projection operators and two registratio
 tactic's certificate path. The proof track (`cad` on representative goals) is HexCADTheory's
 proof-probe root `bench/HexCADTheory/ProofProbe`, which carries no timing obligation.
 
-The current evidence is run4 and run5 (§Runs), at the current library sources. One parametric
+The current evidence is run4, run5 and run6 (§Runs), at the current library sources. One parametric
 verdict is inconclusive and has a finite-range explanation with measured phase costs
 (§`liftLines`). The compare group agrees on its common domain (§Operator comparison). One case is
 a known limit: Collins' operator on Kahan's ellipse with free centre and free axis takes 1486 s,
@@ -42,9 +42,9 @@ projection and cell inventory of one run.
 
 ## Runs
 
-### run4 and run5 (current)
+### run4, run5 and run6 (current)
 
-Both ran on the shared development desktop (`dev-desktop`, AMD EPYC 9R14) with Lean 4.37.0. Every
+All three ran on the shared development desktop (`dev-desktop`, AMD EPYC 9R14) with Lean 4.37.0. Every
 measured process was pinned to its own CPU chosen by `scripts/bench/idle_core.py`, in its own 32G
 memory scope without swap, with the CPU and load average logged before and after it; host load
 was recorded and never used to reject a sample. Every completed run is retained, including the
@@ -97,9 +97,9 @@ from (`git diff --stat 6d93c3dfac 877a6df04b`):
 ```
 
 After `877a6df04b`, `bench/HexCAD/Bench.lean` changes only in comments and docstrings, at
-`0b3fcc64e3` (`git diff 877a6df04b 0b3fcc64e3 -- bench/HexCAD/Bench.lean`: 40 insertions and 30
-deletions, all inside comments); no executable code changed, so run5 measured the final
-executable code. The other commits after it change only `reports/`, `HexCAD/SPEC/hex-cad.md` and
+`0b3fcc64e3`, `f8ec613202` and `cac654e1d6` (`git diff 877a6df04b cac654e1d6 --
+bench/HexCAD/Bench.lean`: 48 insertions and 33 deletions, all inside comments); no executable code
+changed, so run5 and run6 (at `f8ec613202`) measured the final executable code. The other commits after it change only `reports/`, `HexCAD/SPEC/hex-cad.md` and
 `libraries.yml`.
 
 The bench change after run4 moves `certifyKahanAxis` out of the fixed registrations into the
