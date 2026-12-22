@@ -96,13 +96,82 @@ def request (application : Expr) : MetaM Request := do
 private initialize auditedConstants : EnvExtension (PHashMap Name (Array Name)) ←
   registerEnvExtension (pure {}) (asyncMode := .local)
 
+/-- Loaded-closure axioms of imported constants. Imported declarations are immutable, so
+an entry stays valid in every descendant environment. -/
+private initialize importedAxiomsExt : EnvExtension (NameMap (Array Name)) ←
+  registerEnvExtension (pure {}) (asyncMode := .local)
+
+/-- State of one walk over imported declarations, following `Lean.CollectAxioms.collect`
+(Tarjan's strongly connected components for dependency cycles). -/
+private structure ImportedWalk where
+  seen : NameMap (Array Name)
+  axioms : NameSet := {}
+  index : NameMap Nat := {}
+  stack : Array Name := #[]
+  lowlink : Nat := 0
+
+/-- Collect the axioms in the loaded part of an imported constant's closure, as
+`Lean.collectAxiomsCore` does, but sharing one cache across calls. An imported axiom whose
+original kind is not `axiom` is a declaration whose body is not loaded; it is skipped. -/
+private partial def walkImported (environment : Environment) (c : Name) :
+    StateM ImportedWalk Unit := do
+  let s ← get
+  if let some r := s.seen.find? c then
+    modify fun s => { s with axioms := r.foldl (·.insert ·) s.axioms }
+    return
+  if let some i := s.index.find? c then
+    modify fun s => { s with lowlink := min s.lowlink i }
+    return
+  let savedAxioms := s.axioms
+  let savedLowlink := s.lowlink
+  let idx := s.stack.size
+  modify fun s => { s with
+    axioms := {}, lowlink := idx, index := s.index.insert c idx, stack := s.stack.push c }
+  let visit (e : Expr) : StateM ImportedWalk Unit :=
+    e.getUsedConstants.forM (walkImported environment)
+  match environment.checked.get.find? c with
+  | some (.axiomInfo v) =>
+      if getOriginalConstKind? environment c matches some .axiom then
+        modify fun s => { s with axioms := s.axioms.insert c }
+      visit v.type
+  | some (.defnInfo v) => visit v.type *> visit v.value
+  | some (.thmInfo v) => visit v.type *> visit v.value
+  | some (.opaqueInfo v) => visit v.type *> visit v.value
+  | some (.quotInfo _) => pure ()
+  | some (.ctorInfo v) => visit v.type
+  | some (.recInfo v) => visit v.type
+  | some (.inductInfo v) => visit v.type *> v.ctors.forM (walkImported environment)
+  | none => pure ()
+  let s ← get
+  let result := s.axioms.toArray.qsort Name.lt
+  if s.lowlink == idx then
+    let members := s.stack.extract idx
+    modify fun s => { s with
+      seen := members.foldl (init := s.seen) (·.insert · result)
+      index := members.foldl (init := s.index) (·.erase ·)
+      stack := s.stack.shrink idx }
+  modify fun s => { s with
+    axioms := result.foldl (·.insert ·) savedAxioms
+    lowlink := min savedLowlink s.lowlink }
+
+/-- The loaded-closure axioms of an imported constant (see `walkImported`). -/
+private def importedAxioms (name : Name) : MetaM (Array Name) := do
+  let environment ← getEnv
+  let cache := importedAxiomsExt.getState environment
+  if let some axioms := cache.find? name then return axioms
+  let ((), walk) := (walkImported environment name).run { seen := cache }
+  modifyEnv (importedAxiomsExt.setState · walk.seen)
+  return walk.seen.find? name |>.getD #[]
+
 -- Environment scoping is essential: a declaration and all its dependencies
 -- are immutable in descendants of the environment that checked them. Rollback
 -- discards entries even when an unchanged declaration later refers to a reused
 -- dependency name.
 --
--- Imported declarations go through `collectAxiomsCore`, which reports the axioms
--- of the loaded part of their closure; every such axiom must be ordinary. Under
+-- Imported declarations go through `importedAxioms`, which reports the axioms of
+-- the loaded part of their closure as `collectAxiomsCore` does (with one cache
+-- shared across calls; per-call `collectAxiomsCore` re-walks the shared imported
+-- closure each time); every such axiom must be ordinary. Under
 -- the module system imported theorem bodies and non-exposed definitions are not
 -- loaded, and those `unresolved` names are accepted without rejection: each
 -- hidden body is the responsibility of the upstream module that checked it, and
@@ -111,10 +180,11 @@ private initialize auditedConstants : EnvExtension (PHashMap Name (Array Name)) 
 private partial def auditedAxioms (name : Name) (active : NameSet := {}) : MetaM (Array Name) := do
   let environment ← getEnv
   if let some axioms := auditedConstants.getState environment |>.find? name then return axioms
-  -- Imported declarations use `collectAxiomsCore` (see above). A recursive
-  -- local dependency also uses it, never a provisional empty cache entry: every
-  -- retained entry must contain its whole loaded axiom closure.
-  let axioms ← if environment.isImportedConst name || active.contains name then
+  -- Imported declarations use `importedAxioms` (see above). A recursive local
+  -- dependency uses `collectAxiomsCore`, never a provisional empty cache entry:
+  -- every retained entry must contain its whole loaded axiom closure.
+  let axioms ← if environment.isImportedConst name then importedAxioms name
+    else if active.contains name then
       (·.axioms) <$> collectAxiomsCore name
     else do
       let dependencies ← match environment.checked.get.find? name with

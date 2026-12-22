@@ -90,38 +90,41 @@ meta def invariant : Exception → Bool
 private meta def ordinaryAxiom (name : Name) : Bool :=
   [``propext, ``Classical.choice, ``Quot.sound].contains name
 
-/-- Local declarations whose whole loaded dependency closure passed `checkAxioms`.
+/-- Declarations whose whole loaded dependency closure passed `checkAxioms`.
 The state lives in the environment, so a rolled-back declaration takes its
 entry with it and a name added again later is checked again. -/
 private meta initialize admittedExt : EnvExtension NameSet ←
   registerEnvExtension (pure {}) (asyncMode := .local)
 
-/-- Visit each local dependency once within one admission check. Imported
-closures use `collectAxiomsCore`, which sees the loaded part of each imported
-closure: any axiom reached there must be ordinary. Under the module system the
-proof bodies of imported theorems (and non-exposed definitions) are not loaded;
-those `unresolved` names are accepted without rejection. Each hidden body is the
-responsibility of the upstream module that checked it, and `#print axioms`, the
-kernel check and `lake check` still cover the final theorem transitively.
-Local declarations admitted by an earlier check in this environment are not
-visited again. -/
+/-- Visit each dependency once within one admission check, walking the loaded
+part of the closure as `Lean.collectAxiomsCore` does: any axiom reached there
+must be ordinary. Under the module system the proof bodies of imported theorems
+(and non-exposed definitions) are not loaded and appear as axioms whose original
+kind is not `axiom`; those hidden bodies (`collectAxiomsCore`'s `unresolved`) are
+accepted without rejection. Each hidden body is the responsibility of the
+upstream module that checked it, and `#print axioms`, the kernel check and
+`lake check` still cover the final theorem transitively.
+
+The walk shares one `seen` set across the whole check instead of calling
+`collectAxiomsCore` per imported dependency: separate calls re-walk the shared
+imported closure each time, which made the check quadratic (784 s of the 812 s
+`HexRCF.RootQuoteCases` build on Lean v4.38.0-rc2, against 36 s on v4.37.0).
+Declarations admitted by an earlier check in this environment are not visited
+again. -/
 private meta partial def checkConstant (handler : Name) (environment : Environment)
     (root current : Name) : StateRefT NameSet MetaM Unit := do
   let seen : NameSet ← get
   if seen.contains current || (admittedExt.getState environment).contains current then return
   modify fun (seen : NameSet) => seen.insert current
-  if (environment.getModuleIdxFor? current).isSome then
-    -- Hidden imported bodies (`unresolved`) are deliberately accepted; see above.
-    for dependency in (← collectAxiomsCore current).axioms do
-      unless ordinaryAxiom dependency do
-        throwInvariant <| m!"rcf: handler {handler} proposed a proof using forbidden " ++
-          "axiom " ++ m!"{dependency} (through {root})"
-    return
   let visit (expression : Expr) := expression.getUsedConstants.forM fun dependency =>
     checkConstant handler environment root dependency
   match environment.checked.get.find? current with
   | some (.axiomInfo info) =>
-      unless ordinaryAxiom current do
+      -- An imported axiom of another original kind is a declaration whose body
+      -- is not loaded: accepted, see above.
+      let hidden := (environment.getModuleIdxFor? current).isSome &&
+        !(getOriginalConstKind? environment current matches some .axiom)
+      unless hidden || ordinaryAxiom current do
         throwInvariant <| m!"rcf: handler {handler} proposed a proof using forbidden " ++
           "axiom " ++ m!"{current} (through {root})"
       visit info.type
@@ -156,8 +159,9 @@ meta def checkAxioms (name : Name) (proof : Expr) : MetaM Unit := do
     let isLocal (constant : Name) := (environment.getModuleIdxFor? constant).isNone
     let admitted := admittedExt.getState environment
     unless seen.any fun constant => isLocal constant && (environment.checked.get.find? constant).isNone do
+      -- Imported declarations are immutable, so their clean closures are admitted too.
       let fresh := seen.foldl (init := #[]) fun fresh constant =>
-        if isLocal constant && !admitted.contains constant then fresh.push constant else fresh
+        if !admitted.contains constant then fresh.push constant else fresh
       -- Changing the environment resets Lean's caches; do it only to add entries.
       unless fresh.isEmpty do
         modifyEnv (admittedExt.setState · (fresh.foldl NameSet.insert admitted))

@@ -275,8 +275,8 @@ theorem checkDisc_sound {p : ZPoly} {s : DyadicSquare}
     cases h : SignType.sign
       (Field.value (Field.literalRep p s hw hp) (discSlack sourceSquare v)) with
     | zero => simp [h] at hs
-    | neg => simp [h] at hs
-    | pos => rfl
+    | neg_one => simp [h] at hs
+    | one => rfl
   have hpos := sign_eq_one_iff.mp hsign
   have hreal : s.meetsRealAxis = true := by
     have h := hparts.1
@@ -572,8 +572,8 @@ theorem checkRoot_sound {p : ZPoly} {s : DyadicSquare}
         have sign := Field.checkSignTable_lookup p s hw hp table checked v observed hit
         cases h : SignType.sign (Field.value (Field.literalRep p s hw hp) v) with
         | zero => exact le_of_eq (sign_eq_zero_iff.mp h).symm
-        | neg => simp [h] at sign; omega
-        | pos => exact le_of_lt (sign_eq_one_iff.mp h)
+        | neg_one => simp [h] at sign; omega
+        | one => exact le_of_lt (sign_eq_one_iff.mp h)
   rw [← power, one_div, Real.pow_rpow_inv_natCast nonnegative parts.1.1]
 
 /-- A recorded nonpositive sign of a field element. -/
@@ -600,7 +600,7 @@ theorem sqrt_eq_zero_of_checkNonpos {p : ZPoly} {s : DyadicSquare}
       have sign := Field.checkSignTable_lookup p s hw hp table checked v observed hit
       cases h : SignType.sign (Field.value (Field.literalRep p s hw hp) v) with
       | zero => exact le_of_eq (sign_eq_zero_iff.mp h)
-      | neg => exact le_of_lt (sign_eq_neg_one_iff.mp h)
-      | pos => simp [h] at sign; omega
+      | neg_one => exact le_of_lt (sign_eq_neg_one_iff.mp h)
+      | one => simp [h] at sign; omega
 
 end Hex.RCF.RealCoefficients.CommonPresentation
