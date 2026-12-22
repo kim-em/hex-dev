@@ -444,11 +444,14 @@ private def agreesAt (c : Case) (ref : Rat → Bool) (pts : List Rat) (opts : Op
     | .error _ => false
   else false
 
+/-- The test points of `disc`, whose answer is `-1 < x < 1`: both sides of and at each boundary. -/
+private def discPoints : List Rat := [-2, -1, -1/2, 0, 1/3, 1, 5/4]
+
 /-- The one-variable eliminations with the answers stated in `HexCAD.Corpus` and their test
 points: rational points on both sides of every boundary and at every rational boundary. This
 list is the single source of these references. -/
 private def oneVar : List (Case × (Rat → Bool) × List Rat) :=
-  [(disc, fun x => -1 < x && x < 1, [-2, -1, -1/2, 0, 1/3, 1, 5/4]),
+  [(disc, fun x => -1 < x && x < 1, discPoints),
    (quadraticNonneg, fun b => b * b ≤ 4, [-3, -2, -1, 0, 2, 9/4]),
    (invertible, fun x => x != 0, [-1, 0, 1/2]),
    (negativeRoot, fun x => x > 0, [-1, 0, 1/9, 4]),
@@ -645,7 +648,10 @@ private def aboveTwo : Prenex 0 := pre 0 [A] (at' (X 0 * X 0 - K 2) .gt)
 -- chain point `-√2`, which no export of degree zero accepts, so the outcome is that export
 -- failure, not a false verdict. `inverseExists` is false too; `sqrtExists` is true and certifies.
 #guard proveOutcome aboveTwo .tt matches some .wrong
-#guard proveOutcome aboveTwo .tt { exportDegree := 0 } matches some (.unexported _)
+#guard match proveOutcome aboveTwo .tt { exportDegree := 0 } with
+  | some (.unexported e) => e == "sample field degree (uninterruptible-evaluation guard) \
+    exportDegree = 0 exceeded: a sample coordinate has degree 2"
+  | _ => false
 #guard proveOutcome inverseExists.formula .tt matches some .wrong
 
 /-- Whether `Cert.proveM` certifies the stated answer `ψ` of `φ`: its statement is `φ`'s prefix
@@ -666,7 +672,7 @@ private def proveCertifies {n : Nat} (φ : Prenex n) (ψ : QF n) (pts : List Rat
 #guard proveCertifies aboveTwo .ff [0]
 #guard proveCertifies sqrtExists.formula .tt [0]
 #guard proveCertifies disc.formula (.and (at' (X 0 + K 1) .gt) (at' (X 0 - K 1) .lt))
-  [-2, -1, -1/2, 0, 1/3, 1, 5/4]
+  discPoints
 
 #guard certChecks disc.formula
 #guard certChecks sqrtExists.formula
@@ -735,31 +741,38 @@ private def coprimeCoeffs : Coverings.KPoly :=
 #guard (Cert.lzProjection 2 [[([1, 0, 1], 1), ([1, 0, 0], 1)]]).isNone
 -- `primIn` reads chain certificates: export gives none for the linear coefficient pair of
 -- `coprimeCoeffs`, and one for the quadratic pair of `squareCoeffs`,
--- `(x₀² + x₁²) x₂ + x₀² x₁² + 1`, in each base variable. Both projections accept with them,
+-- `(x₀² + 2 x₁²) x₂ + x₀² x₁² + 1`, in each base variable. Both projections accept with them,
 -- without them, and with each variable's certificate supplied for the other's pair, which `check`
 -- rejects.
 #guard match (Cert.resCerts 2 [coprimeCoeffs]).prim with
   | [[[none], [none]]] => true
   | _ => false
 private def squareCoeffs : Coverings.KPoly :=
-  [([2, 2, 0], 1), ([2, 0, 1], 1), ([0, 2, 1], 1), ([0, 0, 0], 1)]
+  [([2, 2, 0], 1), ([2, 0, 1], 1), ([0, 2, 1], 2), ([0, 0, 0], 1)]
 private def squareCerts : Cert.ResCerts := Cert.resCerts 2 [squareCoeffs]
 #guard match squareCerts.prim with
   | [[[some _], [some _]]] => true
   | _ => false
 #guard (Cert.mcProjection 2 [squareCoeffs]).isSome
 -- Each primitivity witness is the certificate of its intended pair: the two coefficients
--- `x₀² x₁² + 1` and `x₀² + x₁²` of `squareCoeffs` read in `x_j`, whose resultant it checks and
--- finds nonzero.
-#guard match squareCerts.prim, Cert.members 2 [squareCoeffs] with
-  | [[[some w₀], [some w₁]]], [c] =>
-    let cs := c.filter (!·.isEmpty)
-    cs.length == 2 && ([(0, w₀), (1, w₁)] : List (Nat × Coverings.Chain.Witness)).all fun (j, w) =>
-      let vs := cs.map (Cert.splitIn 2 j)
-      match Coverings.Chain.checkFor 1 w vs[0]! vs[1]! with
-      | some r => !r.isEmpty
-      | none => false
-  | _, _ => false
+-- `x₀² x₁² + 1` and `x₀² + 2 x₁²` of `squareCoeffs` read in `x_j`. Writing `t` for the other
+-- base variable, the pair is `t² x₀² + 1, x₀² + 2 t²` in `x₀`, with resultant `(1 - 2 t⁴)²`, and
+-- `t² x₁² + 1, 2 x₁² + t²` in `x₁`, with resultant `(2 - t⁴)²`. Each witness replays to its
+-- pair's resultant, and neither replays for the other variable's pair.
+private def primReplay (j : Nat) (w : Coverings.Chain.Witness) : Option Coverings.KPoly :=
+  match Cert.members 2 [squareCoeffs] with
+  | [c] =>
+    let vs := (c.filter (!·.isEmpty)).map (Cert.splitIn 2 j)
+    if vs.length == 2 then Coverings.Chain.checkFor 1 w vs[0]! vs[1]! else none
+  | _ => none
+#guard match squareCerts.prim with
+  | [[[some w₀], [some w₁]]] =>
+    (primReplay 0 w₀).map MvPoly.Kernel.normalize ==
+        some (MvPoly.Kernel.normalize [([8], 4), ([4], -4), ([0], 1)]) &&
+      (primReplay 1 w₁).map MvPoly.Kernel.normalize ==
+        some (MvPoly.Kernel.normalize [([8], 1), ([4], -4), ([0], 4)]) &&
+      (primReplay 0 w₁).isNone && (primReplay 1 w₀).isNone
+  | _ => false
 #guard Cert.mcProjection 2 [squareCoeffs] squareCerts == Cert.mcProjection 2 [squareCoeffs]
 #guard Cert.lzProjection 2 [squareCoeffs] squareCerts == Cert.lzProjection 2 [squareCoeffs]
 #guard Cert.mcProjection 2 [squareCoeffs] { squareCerts with prim := [[[none], [none]]] } ==
@@ -767,6 +780,22 @@ private def squareCerts : Cert.ResCerts := Cert.resCerts 2 [squareCoeffs]
 #guard Cert.mcProjection 2 [squareCoeffs]
     { squareCerts with prim := squareCerts.prim.map (·.reverse) } ==
   Cert.mcProjection 2 [squareCoeffs]
+
+-- The resultant-argument certificates of `Cert.resCerts`. The empty family has none. For the
+-- family `x₁² - x₀`, `x₁² + x₀ - 1` the arguments (`mcArgs`) are each member with its derivative
+-- in `x₁`, which is linear and needs no certificate, and then the pair of members, whose
+-- certificate replays against the members' coefficient lists `[-x₀, 0, 1]` and `[x₀ - 1, 0, 1]`
+-- stated here to `Res(y² - x₀, y² + x₀ - 1) = (2 x₀ - 1)²`.
+#guard let rc := Cert.resCerts 1 []; rc.args.isEmpty && rc.prim.isEmpty
+private def pairFamily : List Coverings.KPoly :=
+  [[([0, 2], 1), ([1, 0], -1)], [([0, 2], 1), ([1, 0], 1), ([0, 0], -1)]]
+#guard match (Cert.resCerts 1 pairFamily).args with
+  | [none, none, some w] =>
+    (Coverings.Chain.checkFor 1 w [[([1], -1)], [], [([0], 1)]]
+        [[([1], 1), ([0], -1)], [], [([0], 1)]]).map MvPoly.Kernel.normalize ==
+      some (MvPoly.Kernel.normalize [([2], 4), ([1], -4), ([0], 1)])
+  | _ => false
+#guard (Cert.resCerts 1 pairFamily).prim.map (·.length) == [1, 1]
 
 -- The checker reads coefficient lists off kernel lists, not dense views: `split`, `bucket`,
 -- `splitIn` (read in `x_j`) and `deriv` agree with the dense views' coefficients, including the
@@ -1061,9 +1090,12 @@ private def fuelDecline (c : Case) : String :=
   match Cert.certify c.formula (budget := { exportFuel := 1 }) with
   | .ok (r, S, cert) => statementOf c.formula r S && Cert.checkQE S cert
   | .error _ => false
+-- Its certificate is the fixed empty cover of `Cert.exportCertM`, which `checkQE` ignores.
 #guard match Cert.certify (.matrix .tt : Prenex 0) (budget := { exportFuel := 0 }) with
-  | .ok (r, S, c) => statementOf (.matrix .tt : Prenex 0) r S && Cert.checkQE S c
-  | .error _ => false
+  | .ok (r, S, c@(.mk [] [] [] [] [] [] [0] [] rc)) =>
+    rc.args.isEmpty && rc.prim.isEmpty && statementOf (.matrix .tt : Prenex 0) r S &&
+      Cert.checkQE S c
+  | _ => false
 
 /-! # The projection-coefficients guard in export -/
 
