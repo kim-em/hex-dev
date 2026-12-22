@@ -23,6 +23,8 @@ theorem QF.moveLast_correct (i : Fin (n + 1)) (p : QF (n + 1)) (ρ : Fin (n + 1)
     (p.moveLast i).toProp ρ ↔ p.toProp (ρ ∘ exchange i ⟨n, Nat.lt_succ_self n⟩) :=
   p.rename_correct _ ρ
 
+/-- Removing coordinate `i` from a monomial with exponent `0` at `i` leaves its value
+unchanged, at the valuation read through `i.succAbove`. -/
 private theorem prod_remove (i : Fin (n + 1)) (m : Mono (n + 1))
     (ρ : Fin (n + 1) → ℝ) (h : m[i] = 0) :
     Mono.prod (ρ ∘ i.succAbove) (MvPoly.removeVar i m) = Mono.prod ρ m := by

@@ -236,6 +236,8 @@ def realNeg (a : Expr) : Expr :=
   let a : Q(ℝ) := a
   q(-$a)
 
+/-- A closed scalar's numerator and denominator, after charging the larger of the two
+against the coefficient-size budget, so that the kernel can check the numeral. -/
 private def bounded (numerator denominator : Nat) : ReifyM (Nat × Nat) := do
   chargeNumeral (max numerator denominator) "closed scalar"
   return (numerator, denominator)
@@ -364,6 +366,7 @@ private def mentionsCoordinate (coords : Array Expr) (e : Expr) : ReifyM Bool :=
     else if s.isFVar && inScope s then .found
     else .visit).isSome
 
+/-- A proof of `0 < n` for a literal `n`, by `decide`. -/
 private def positive (n : Nat) : MetaM Expr := do
   let n : Q(ℕ) := toExpr n
   mkDecideProof q(0 < $n)

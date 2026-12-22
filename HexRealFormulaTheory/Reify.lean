@@ -152,6 +152,8 @@ private def universalAt (params : Array Expr) (source : Expr) (r : ScopedResult)
     mkLambdaFVars #[ρ] (← mkAppM ``Iff.trans #[hq, h])
   return ⟨← mkLambdaFVars #[ρ] sourceAt, proof, qfProof?⟩
 
+/-- The equivalences of `universalAt`, abstracted over a fresh valuation `ρ`, with the
+reifier state threaded through. -/
 private def universal (params : Array Expr) (source : Expr) (r : ScopedResult) : ReifyM Universal := do
   let state ← get
   let n : Q(ℕ) := toExpr params.size

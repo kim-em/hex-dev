@@ -524,6 +524,7 @@ it lets compiled code collect terms with one sort, while the kernel reduces
   unfold Poly.project MvPoly.termsList
   rw [List.toList_toArray, Collect.normalize_eq_ofList]
 
+/-- Once `projectStep` has rejected a monomial it stays rejected. -/
 private theorem foldl_projectStep_none (σ : Fin m → Option (Fin n)) :
     ∀ L : List (Fin m × Nat), L.foldl (projectStep σ) none = none
   | [] => rfl
@@ -532,6 +533,7 @@ private theorem foldl_projectStep_none (σ : Fin m → Option (Fin n)) :
     have : projectStep σ none t = none := by unfold projectStep; split <;> rfl
     rw [this, foldl_projectStep_none σ L]
 
+/-- The loop `projectMono.go` is the fold of `projectStep` from `some v`. -/
 private theorem projectMono.go_eq (σ : Fin m → Option (Fin n)) :
     ∀ (v : Mono n) (L : List (Fin m × Nat)),
       projectMono.go σ v L = L.foldl (projectStep σ) (some v)
@@ -599,6 +601,8 @@ private theorem foldl_projectStep [CommSemiring S] (σ : Fin m → Option (Fin n
           simp only
           rw [ih, mul_zero]
 
+/-- Zipping the coordinates with a monomial's exponents pairs each coordinate with its
+exponent. -/
 private theorem zip_finRange (e : Mono m) :
     (List.finRange m).zip e.toList = (List.finRange m).map fun i => (i, e[i]) := by
   apply List.ext_getElem
@@ -802,8 +806,8 @@ theorem div_pos {a b p : ℝ} {d e k : Nat} (ha : a * d = p)
        _ = (a * d) * e := by rw [div_mul_cancel₀ _ hb0]; ring
 
 /-- A quotient by a scalar `b` that clears to the negative integer `-k` over `e` is
-cleared over the positive `d * k`, with numerator `-p * e`: the sign of the
-divisor moves into the numerator. -/
+cleared over `d * k`, with numerator `-p * e`: the sign of the divisor moves into
+the numerator. -/
 theorem div_neg {a b p : ℝ} {d e k : Nat} (ha : a * d = p)
     (hb : b * e = -(k : ℝ)) (hk : 0 < k) :
     (a / b) * (d * k : Nat) = (-p) * e := by

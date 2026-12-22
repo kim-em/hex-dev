@@ -20,7 +20,6 @@ inductive Connective where
   | and
   /-- Disjunction. -/
   | or
-  deriving DecidableEq, BEq, Repr
 
 /-- The quantifier-free formula joining `p` and `q` by the connective `c`. -/
 def Connective.apply (c : Connective) (p q : QF n) : QF n :=
@@ -151,8 +150,8 @@ def Scoped.place (rs : List (Nat × Nat)) (a c : Nat) : List (Nat × Nat) :=
 def Scoped.coord (rs : List (Nat × Nat)) (h : a ≤ N) (i : Fin a) : Fin N :=
   ⟨(i.val + offset rs i.val) % N, Nat.mod_lt _ (Nat.zero_lt_of_lt (Nat.lt_of_lt_of_le i.isLt h))⟩
 
-/-- A matrix leaf renamed into the final arity `N` along `coord rs`. A leaf already
-at the final arity with no moved coordinate is returned without renaming. -/
+/-- A matrix leaf renamed into the final arity `N` along `coord rs`. When `a = N` and
+`rs = []` the leaf is returned without renaming, and when `a > N` the result is `.ff`. -/
 def Scoped.renameLeaf (N : Nat) (rs : List (Nat × Nat)) (p : QF a) : QF N :=
   if h : a = N ∧ rs = [] then h.1 ▸ p
   else if h : a ≤ N then p.rename (coord rs h) else .ff
@@ -266,7 +265,7 @@ theorem Quantifier.congr (q : Quantifier) {p r : ℝ → Prop}
 
 /-- Prenex rule for a left operand: when `r` does not depend on the bound variable,
 `Q x, (p x ∘ r) ↔ (Q x, p x) ∘ r` for either quantifier `Q` and connective `∘`.
-The `∀`/`∧` case uses that `ℝ` is nonempty. -/
+The `∀`/`∧` and `∃`/`∨` cases use that `ℝ` is nonempty. -/
 theorem Quantifier.move_left (q : Quantifier) (c : Connective) (p : ℝ → Prop) (r : Prop) :
     q.toProp (fun x => c.toProp (p x) r) ↔ c.toProp (q.toProp p) r := by
   by_cases hr : r <;> cases q <;> cases c <;>
@@ -274,7 +273,7 @@ theorem Quantifier.move_left (q : Quantifier) (c : Connective) (p : ℝ → Prop
 
 /-- Prenex rule for a right operand: when `p` does not depend on the bound variable,
 `Q x, (p ∘ r x) ↔ p ∘ (Q x, r x)` for either quantifier `Q` and connective `∘`.
-The `∀`/`∧` case uses that `ℝ` is nonempty. -/
+The `∀`/`∧` and `∃`/`∨` cases use that `ℝ` is nonempty. -/
 theorem Quantifier.move_right (q : Quantifier) (c : Connective) (p : Prop) (r : ℝ → Prop) :
     q.toProp (fun x => c.toProp p (r x)) ↔ c.toProp p (q.toProp r) := by
   by_cases hp : p <;> cases q <;> cases c <;>
@@ -513,8 +512,8 @@ theorem Scoped.prefixWith_isQF {p : Scoped n} (h : p.isQF) (neg : Bool) (acc : L
   | quant q p ih => simp [isQF] at h
 
 /-- The prefix of a biconditional with a quantified operand is the concatenation of the
-prefixes of its four expanded operands, `p` and `q` under opposite polarity to `neg`, then `q`
-and `p` under `neg`, in the order of `(¬p ∨ q) ∧ (¬q ∨ p)`. -/
+prefixes of its four expanded operands, in the order of `(¬p ∨ q) ∧ (¬q ∨ p)`: `p` under
+`!neg`, `q` under `neg`, `q` under `!neg`, then `p` under `neg`. -/
 theorem Scoped.prefixWith_iff (p q : Scoped n) (neg : Bool) (h : (p.isQF && q.isQF) = false) :
     (p.iff q).prefixWith neg (p.iff q).shape [] = p.prefixWith (!neg) p.shape [] ++
       (q.prefixWith neg q.shape [] ++ (q.prefixWith (!neg) q.shape [] ++ p.prefixWith neg p.shape [])) := by

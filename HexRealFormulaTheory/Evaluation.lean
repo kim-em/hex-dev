@@ -99,11 +99,14 @@ theorem evalPoly_denote (p : MvPoly.Kernel.PolyList Int) (ρ : List ℝ)
   | .or p q => p.toProp ρ ∨ q.toProp ρ
   | .iff p q => (p.toProp ρ ↔ q.toProp ρ)
 
+/-- The kernel's recursive power `MvPoly.Kernel.pow` is the ordinary real power. -/
 private theorem pow_real (x : ℝ) (e : Nat) : MvPoly.Kernel.pow x e = x ^ e := by
   induction e with
   | zero => simp [MvPoly.Kernel.pow]
   | succ e ih => simp [MvPoly.Kernel.pow, ih, pow_succ]
 
+/-- Exact rational evaluation of a monomial, cast to `ℝ`, is the kernel's real monomial
+evaluation at the cast values. -/
 private theorem evalMono_ratCast (q : List ℚ) (m : List Nat) :
     ((evalMonoRat q m : ℚ) : ℝ) =
       MvPoly.Kernel.evalMono (q.map fun x : ℚ => (x : ℝ)) m := by
