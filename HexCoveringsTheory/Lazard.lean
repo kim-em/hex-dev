@@ -94,21 +94,28 @@ def ValConst (S : Set (Fin k → ℝ)) (p : MvPolynomial (Fin k) ℝ) : Prop :=
 
 variable {S : Set (Fin k → ℝ)} {p q : MvPolynomial (Fin k) ℝ}
 
+/-- The Lazard valuation is additive under multiplication, so a product of polynomials of constant
+Lazard valuation on `S` has constant Lazard valuation on `S`. -/
 theorem ValConst.mul (hp : ValConst S p) (hq : ValConst S q) : ValConst S (p * q) :=
   fun x hx y hy ↦ by
     rw [MvPolynomial.lazardValuation_mul, MvPolynomial.lazardValuation_mul, hp x hx y hy,
       hq x hx y hy]
 
+/-- The Lazard valuation of `p ^ n` at each point is `n` times that of `p`, so it is constant on `S`
+whenever the Lazard valuation of `p` is. -/
 theorem ValConst.pow (hp : ValConst S p) (n : ℕ) : ValConst S (p ^ n) :=
   fun x hx y hy ↦ by
     rw [MvPolynomial.lazardValuation_pow, MvPolynomial.lazardValuation_pow, hp x hx y hy]
 
+/-- A constant polynomial has constant Lazard valuation on every set: `0` everywhere if it is
+nonzero, `⊤` everywhere if it is zero. -/
 theorem valConst_C (c : ℝ) : ValConst S (MvPolynomial.C c) := by
   intro x _ y _
   by_cases hc : c = 0
   · simp [hc, MvPolynomial.lazardValuation_zero]
   · rw [MvPolynomial.lazardValuation_C_of_ne_zero hc, MvPolynomial.lazardValuation_C_of_ne_zero hc]
 
+/-- The polynomial `1` has Lazard valuation `0` at every point, so its valuation is constant. -/
 theorem valConst_one : ValConst S 1 := by
   simpa using valConst_C (S := S) 1
 
@@ -122,10 +129,12 @@ theorem ValConst.of_mul_left (hq0 : q ≠ 0) (hq : ValConst S q) (h : ValConst S
     hq0 (MvPolynomial.lazardValuation_eq_top_iff.1 h)
   exact WithTop.add_left_cancel htop e
 
-theorem ValConst.of_C_mul {c : ℝ} (hc : c ≠ 0) (h : ValConst S (MvPolynomial.C c * p)) :
+private theorem ValConst.of_C_mul {c : ℝ} (hc : c ≠ 0) (h : ValConst S (MvPolynomial.C c * p)) :
     ValConst S p :=
   ValConst.of_mul_left (MvPolynomial.C_ne_zero.2 hc) (valConst_C c) h
 
+/-- Associated polynomials differ by a nonzero constant factor, so constant Lazard valuation passes
+from `q` to `p`. -/
 theorem ValConst.of_associated (h : Associated p q) (hq : ValConst S q) : ValConst S p := by
   obtain ⟨u, rfl⟩ := h.symm
   obtain ⟨c, hc, hu⟩ : ∃ c : ℝ, c ≠ 0 ∧ (u : MvPolynomial (Fin k) ℝ) = MvPolynomial.C c := by
@@ -134,7 +143,7 @@ theorem ValConst.of_associated (h : Associated p q) (hq : ValConst S q) : ValCon
   rw [hu]
   exact hq.mul (valConst_C c)
 
-theorem valConst_prod {fs : List (KPoly × ℕ)} (h : ∀ x ∈ fs, ValConst S (kpoly k x.1)) :
+private theorem valConst_prod {fs : List (KPoly × ℕ)} (h : ∀ x ∈ fs, ValConst S (kpoly k x.1)) :
     ValConst S (fs.map fun x ↦ kpoly k x.1 ^ x.2).prod := by
   induction fs with
   | nil => simpa using valConst_one
@@ -186,10 +195,14 @@ theorem lazardValuation_rename_castSucc (p : MvPolynomial (Fin k) ℝ) (ρ : Fin
 /-- What the checked Lazard projection `qs` of a level family `fam` provides: besides the basis
 checks, the leading and trailing coefficients of every member are projection members. -/
 structure LzSpec (k : ℕ) (fam qs : List KPoly) : Prop extends BasisSpec k fam qs where
+  /-- The leading coefficient in the main variable of every member is the real polynomial of a
+  projection member. -/
   lead : ∀ f ∈ fam, ∃ q ∈ qs, kpoly k q = (rmember k f).leadingCoeff
+  /-- The trailing coefficient in the main variable (its lowest nonzero coefficient) of every member
+  is the real polynomial of a projection member. -/
   trail : ∀ f ∈ fam, ∃ q ∈ qs, kpoly k q = (rmember k f).trailingCoeff
 
-theorem kpoly_getElem_coeffLists {f : KPoly} {i : ℕ}
+private theorem kpoly_getElem_coeffLists {f : KPoly} {i : ℕ}
     (hi : i < (Chain.coeffLists (view k f)).length) :
     kpoly k (Chain.coeffLists (view k f))[i] = (rmember k f).coeff i := by
   have hi' : i < (view k f).coeffs.size := by simpa [Chain.coeffLists] using hi
@@ -197,7 +210,9 @@ theorem kpoly_getElem_coeffLists {f : KPoly} {i : ℕ}
     simp [Chain.coeffLists, DensePoly.coeff, Array.getD, hi']
   rw [e, kpoly_toList, coeff_rmember]
 
-theorem isEmpty_getElem_coeffLists {f : KPoly} {i : ℕ}
+/-- At each index of the full coefficient list `Chain.coeffLists (view k f)`, the term list is empty
+exactly when the corresponding coefficient of the real member is zero. -/
+private theorem isEmpty_getElem_coeffLists {f : KPoly} {i : ℕ}
     (hi : i < (Chain.coeffLists (view k f)).length) :
     (Chain.coeffLists (view k f))[i].isEmpty = true ↔ (rmember k f).coeff i = 0 := by
   rw [← kpoly_getElem_coeffLists hi, List.isEmpty_iff]
@@ -208,27 +223,27 @@ theorem isEmpty_getElem_coeffLists {f : KPoly} {i : ℕ}
   exact (mem_coeffLists (f := f) (q := (Chain.coeffLists (view k f))[i])
     (List.mem_filter.2 ⟨List.getElem_mem hi, by simpa using hne⟩)).2.1 h
 
-theorem not_isEmpty_getElem_coeffLists {f : KPoly} {i : ℕ}
+private theorem not_isEmpty_getElem_coeffLists {f : KPoly} {i : ℕ}
     (hi : i < (Chain.coeffLists (view k f)).length) (h : (rmember k f).coeff i ≠ 0) :
     (!(Chain.coeffLists (view k f))[i].isEmpty) = true := by
   cases he : (Chain.coeffLists (view k f))[i].isEmpty
   · rfl
   · exact absurd ((isEmpty_getElem_coeffLists hi).1 he) h
 
-theorem length_coeffLists_rmember {f : KPoly} (hpos : 0 < (view k f).natDegree) :
+private theorem length_coeffLists_rmember {f : KPoly} (hpos : 0 < (view k f).natDegree) :
     (Chain.coeffLists (view k f)).length = (rmember k f).natDegree + 1 := by
   rw [Chain.length_coeffLists, natDegree_rmember]
   rw [DensePoly.natDegree_eq_size_sub_one] at *
   omega
 
-theorem rmember_ne_zero {f : KPoly} (hpos : 0 < (view k f).natDegree) : rmember k f ≠ 0 :=
+private theorem rmember_ne_zero {f : KPoly} (hpos : 0 < (view k f).natDegree) : rmember k f ≠ 0 :=
   fun h ↦ by
     have : (rmember k f).natDegree = 0 := by simp [h]
     rw [natDegree_rmember] at this
     omega
 
 /-- The first entry of the nonzero coefficient lists is the trailing coefficient. -/
-theorem trailingCoeff_mem_coeffLists {f : KPoly} (hpos : 0 < (view k f).natDegree) :
+private theorem trailingCoeff_mem_coeffLists {f : KPoly} (hpos : 0 < (view k f).natDegree) :
     ∃ q ∈ (coeffLists k f).head?.toList, kpoly k q = (rmember k f).trailingCoeff := by
   have hlen := length_coeffLists_rmember (k := k) hpos
   have hi : (rmember k f).natTrailingDegree < (Chain.coeffLists (view k f)).length := by
@@ -243,7 +258,7 @@ theorem trailingCoeff_mem_coeffLists {f : KPoly} (hpos : 0 < (view k f).natDegre
   simpa using (isEmpty_getElem_coeffLists (k := k) (by omega)).2 hj0
 
 /-- The last entry of the nonzero coefficient lists is the leading coefficient. -/
-theorem leadingCoeff_mem_coeffLists {f : KPoly} (hpos : 0 < (view k f).natDegree) :
+private theorem leadingCoeff_mem_coeffLists {f : KPoly} (hpos : 0 < (view k f).natDegree) :
     ∃ q ∈ (coeffLists k f).getLast?.toList, kpoly k q = (rmember k f).leadingCoeff := by
   have hlen := length_coeffLists_rmember (k := k) hpos
   have hm : (rmember k f).natDegree < (Chain.coeffLists (view k f)).length := by omega
@@ -263,6 +278,9 @@ theorem leadingCoeff_mem_coeffLists {f : KPoly} (hpos : 0 < (view k f).natDegree
   rw [List.filter_append, List.filter_singleton]
   simp [hx]
 
+/-- **Soundness of `lzProjection`.** If `Hex.CAD.Cert.lzProjection k fam` returns `qs`, then `qs`
+passes the basis checks (`BasisSpec`) and contains term lists for the leading and trailing
+coefficients, in the main variable, of every member of `fam`. -/
 theorem lzSpec_of {fam qs : List KPoly} (h : Hex.CAD.Cert.lzProjection k fam = some qs) :
     LzSpec k fam qs := by
   unfold Hex.CAD.Cert.lzProjection at h
@@ -299,8 +317,13 @@ theorem lzSpec_of {fam qs : List KPoly} (h : Hex.CAD.Cert.lzProjection k fam = s
 
 variable {fam qs : List KPoly}
 
-theorem LzSpec.valConst_discr (hs : LzSpec k fam qs) (hval : ∀ q ∈ qs, ValConst S (kpoly k q))
-    {f : KPoly} (hf : f ∈ fam) : ValConst S (rmember k f).discr := by
+/-- If every checked projection member has constant Lazard valuation on `S`, then so does the
+discriminant of every member. A linear member has discriminant `1`; in degree at least two,
+`Res(f, f′) = ±lc(f) · disc(f)`, and the nonzero leading coefficient `lc(f)` has constant Lazard
+valuation, so it cancels. -/
+private theorem LzSpec.valConst_discr (hs : LzSpec k fam qs)
+    (hval : ∀ q ∈ qs, ValConst S (kpoly k q)) {f : KPoly} (hf : f ∈ fam) :
+    ValConst S (rmember k f).discr := by
   set b := rmember k f
   have hd : 0 < b.natDegree := hs.natDegree_pos hf
   rcases Nat.lt_or_ge b.natDegree 2 with h1 | h2
@@ -317,7 +340,10 @@ theorem LzSpec.valConst_discr (hs : LzSpec k fam qs) (hval : ∀ q ∈ qs, ValCo
     refine ValConst.of_mul_left hlc0 (hql ▸ hval q hq) (ValConst.of_associated ?_ hR)
     exact (associated_unit_mul_left _ _ (isUnit_neg_one.pow _)).symm
 
-theorem LzSpec.valConst_resultant (hs : LzSpec k fam qs)
+/-- If every checked projection member has constant Lazard valuation on `S`, then so does the
+resultant of the members at any two distinct list indices: for `i < j` it is represented by a
+projection member, and reversing the arguments multiplies it by a sign. -/
+private theorem LzSpec.valConst_resultant (hs : LzSpec k fam qs)
     (hval : ∀ q ∈ qs, ValConst S (kpoly k q)) {i j : ℕ} (hi : i < fam.length)
     (hj : j < fam.length) (hij : i ≠ j) :
     ValConst S (resultant (rmember k fam[i]) (rmember k fam[j])) := by
@@ -329,6 +355,9 @@ theorem LzSpec.valConst_resultant (hs : LzSpec k fam qs)
     rw [resultant_rmember]
     exact hval _ (hs.pair j i h hi).2
 
+/-- Every element of Tau Ceti's Lazard projection of `mcBasis k fam` has constant Lazard valuation
+on `S` when every checked projection member does: contents are `1`, and leading and trailing
+coefficients, discriminants and pairwise resultants are covered by the checks. -/
 theorem LzSpec.valConst_lazardProjection [NormalizedGCDMonoid (MvPolynomial (Fin k) ℝ)]
     (hs : LzSpec k fam qs) (hval : ∀ q ∈ qs, ValConst S (kpoly k q)) :
     ∀ q ∈ (mcBasis k fam).lazardProjection (mcBasis k fam), ValConst S q := by
@@ -354,7 +383,7 @@ theorem LzSpec.valConst_lazardProjection [NormalizedGCDMonoid (MvPolynomial (Fin
 
 /-- A level member in Tau Ceti's Lazard form, its main variable last, is the term list read in
 `k + 1` variables. -/
-theorem rename_optionEquivLeft_rmember {f : KPoly} (hf : ∀ u ∈ f, u.1.length = k + 1) :
+private theorem rename_optionEquivLeft_rmember {f : KPoly} (hf : ∀ u ∈ f, u.1.length = k + 1) :
     MvPolynomial.rename finSuccEquivLast.symm
         ((MvPolynomial.optionEquivLeft ℝ (Fin k)).symm (rmember k f)) = kpoly (k + 1) f := by
   have e : (MvPolynomial.optionEquivLeft ℝ (Fin k)).symm (rmember k f) =

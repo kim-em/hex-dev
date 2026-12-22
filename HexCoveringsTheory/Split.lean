@@ -55,6 +55,9 @@ theorem instNatCast_eq :
 abbrev derivK (v : DensePoly (RealFormula.Poly k)) : DensePoly (RealFormula.Poly k) :=
   @DensePoly.derivative _ _ _ MvPoly.instNatCast _ v
 
+/-- The checker's derivative is `DensePoly.derivative`: the checker's natural-number cast into Hex
+polynomials is the theory's (`instNatCast_eq`), so both multiply coefficient `i + 1` by the same
+constant `i + 1`. -/
 theorem derivK_eq (v : DensePoly (RealFormula.Poly k)) : derivK v = v.derivative := by
   unfold derivK
   rw [instNatCast_eq]
@@ -65,7 +68,9 @@ theorem derivK_eq (v : DensePoly (RealFormula.Poly k)) : derivK v = v.derivative
 def Normal (k : ℕ) (L : List KPoly) : Prop :=
   (∀ x ∈ L, MvPoly.Kernel.Canonical k x) ∧ (L = [] ∨ (L.getLastD []).isEmpty = false)
 
-theorem size_Fp' {L : List KPoly} (hL : Normal k L) :
+/-- A normal list denotes a dense polynomial with exactly as many coefficients as the list has
+entries: the nonempty last entry prevents trailing zeros from being trimmed. -/
+private theorem size_Fp' {L : List KPoly} (hL : Normal k L) :
     (Chain.Fp L : DensePoly (RealFormula.Poly k)).size = L.length := by
   rcases hL.2 with rfl | htop
   · have := DensePoly.size_ofList_le (Chain.dl [] : List (RealFormula.Poly k))
@@ -73,12 +78,13 @@ theorem size_Fp' {L : List KPoly} (hL : Normal k L) :
     exact this
   · exact Chain.size_Fp hL.1 htop
 
-theorem coeff_Fp (L : List KPoly) (j : ℕ) :
+private theorem coeff_Fp (L : List KPoly) (j : ℕ) :
     (Chain.Fp L : DensePoly (RealFormula.Poly k)).coeff j = MvPoly.Kernel.denote (L.getD j []) := by
   rw [Chain.Fp, DensePoly.coeff_ofList, Chain.dl]
   exact Chain.getD_map' _ L j []
 
-theorem normal_coeffLists (v : DensePoly (RealFormula.Poly k)) : Normal k (Chain.coeffLists v) := by
+private theorem normal_coeffLists (v : DensePoly (RealFormula.Poly k)) :
+    Normal k (Chain.coeffLists v) := by
   refine ⟨fun _ => Chain.canonical_coeffLists, ?_⟩
   by_cases hv : 0 < v.size
   · exact Or.inr (Chain.top_coeffLists hv)
@@ -108,23 +114,24 @@ theorem eq_coeffLists {L : List KPoly} {v : DensePoly (RealFormula.Poly k)} (hL 
 
 /-! ## Buckets -/
 
-theorem bucket_cons (d : ℕ) (t : List ℕ × ℤ) (f : KPoly) :
+private theorem bucket_cons (d : ℕ) (t : List ℕ × ℤ) (f : KPoly) :
     Hex.CAD.Cert.bucket k d (t :: f) =
       if t.1.getD k 0 = d then (t.1.take k, t.2) :: Hex.CAD.Cert.bucket k d f
       else Hex.CAD.Cert.bucket k d f := by
   simp only [Hex.CAD.Cert.bucket, List.filterMap_cons]
   split <;> simp_all
 
-theorem getD_buckets (f : KPoly) (d : ℕ) :
+private theorem getD_buckets (f : KPoly) (d : ℕ) :
     (Hex.CAD.Cert.buckets k f).getD d [] = Hex.CAD.Cert.bucket k d f :=
   Hex.CAD.Cert.getD_buckets k f d
 
-theorem mem_buckets {f : KPoly} {x : KPoly} (hx : x ∈ Hex.CAD.Cert.buckets k f) :
+private theorem mem_buckets {f : KPoly} {x : KPoly} (hx : x ∈ Hex.CAD.Cert.buckets k f) :
     ∃ d, x = Hex.CAD.Cert.bucket k d f := by
   obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hx
   exact ⟨i, by rw [← getD_buckets, List.getD_eq_getElem _ _ hi]⟩
 
-theorem mem_bucket {f : KPoly} {d : ℕ} {t : List ℕ × ℤ} (ht : t ∈ Hex.CAD.Cert.bucket k d f) :
+private theorem mem_bucket {f : KPoly} {d : ℕ} {t : List ℕ × ℤ}
+    (ht : t ∈ Hex.CAD.Cert.bucket k d f) :
     ∃ u ∈ f, u.1.getD k 0 = d ∧ t = (u.1.take k, u.2) := by
   simp only [Hex.CAD.Cert.bucket, List.mem_filterMap] at ht
   obtain ⟨u, hu, h⟩ := ht
@@ -133,6 +140,9 @@ theorem mem_bucket {f : KPoly} {d : ℕ} {t : List ℕ × ℤ} (ht : t ∈ Hex.C
     exact ⟨u, hu, by simpa using he, (Option.some.inj h).symm⟩
   · contradiction
 
+/-- When every exponent list of `f` has length at least `k`, every term of the bucket of
+`x_k`-degree `d` has an exponent list of length exactly `k`, so the bucket is a term list in the
+base variables. -/
 theorem length_bucket {f : KPoly} (hf : ∀ u ∈ f, k ≤ u.1.length) {d : ℕ} :
     ∀ t ∈ Hex.CAD.Cert.bucket k d f, t.1.length = k := by
   intro t ht
@@ -141,12 +151,12 @@ theorem length_bucket {f : KPoly} (hf : ∀ u ∈ f, k ≤ u.1.length) {d : ℕ}
 
 /-! ### Drop trailing empty lists -/
 
-theorem trim_cons (x : KPoly) (xs : List KPoly) :
+private theorem trim_cons (x : KPoly) (xs : List KPoly) :
     Hex.CAD.Cert.trim (x :: xs) = match Hex.CAD.Cert.trim xs with
       | [] => if x.isEmpty then [] else [x]
       | ys => x :: ys := Hex.CAD.Cert.trim_cons x xs
 
-theorem getD_trim (L : List KPoly) (d : ℕ) :
+private theorem getD_trim (L : List KPoly) (d : ℕ) :
     (Hex.CAD.Cert.trim L).getD d [] = L.getD d [] := by
   induction L generalizing d with
   | nil => rfl
@@ -162,7 +172,7 @@ theorem getD_trim (L : List KPoly) (d : ℕ) :
       · cases d <;> simp only [List.getD_cons_zero, List.getD_cons_succ, List.getD_nil, hxs]
     · cases d <;> simp only [List.getD_cons_zero, List.getD_cons_succ, ih]
 
-theorem mem_trim {L : List KPoly} {x : KPoly} (hx : x ∈ Hex.CAD.Cert.trim L) : x ∈ L := by
+private theorem mem_trim {L : List KPoly} {x : KPoly} (hx : x ∈ Hex.CAD.Cert.trim L) : x ∈ L := by
   induction L with
   | nil => simp [Hex.CAD.Cert.trim] at hx
   | cons y ys ih =>
@@ -176,7 +186,9 @@ theorem mem_trim {L : List KPoly} {x : KPoly} (hx : x ∈ Hex.CAD.Cert.trim L) :
       · exact List.mem_cons_self ..
       · exact List.mem_cons_of_mem _ (ih hx)
 
-theorem top_trim (L : List KPoly) :
+/-- Dropping trailing empty lists leaves either the empty list or a list whose last entry is
+nonempty. -/
+private theorem top_trim (L : List KPoly) :
     Hex.CAD.Cert.trim L = [] ∨ ((Hex.CAD.Cert.trim L).getLastD []).isEmpty = false := by
   induction L with
   | nil => exact Or.inl rfl
@@ -197,13 +209,13 @@ theorem top_trim (L : List KPoly) :
           simp only [List.getLastD_cons] at h' ⊢
           exact h'
 
-theorem normal_trim {L : List KPoly} (hL : ∀ x ∈ L, MvPoly.Kernel.Canonical k x) :
+private theorem normal_trim {L : List KPoly} (hL : ∀ x ∈ L, MvPoly.Kernel.Canonical k x) :
     Normal k (Hex.CAD.Cert.trim L) :=
   ⟨fun _ hx => hL _ (mem_trim hx), top_trim L⟩
 
 /-! ### Reading a member -/
 
-theorem evalMono_truncate (y : List ℝ) :
+private theorem evalMono_truncate (y : List ℝ) :
     ∀ e : List ℕ, MvPoly.Kernel.evalMono y (e.take y.length) = MvPoly.Kernel.evalMono y e := by
   induction y with
   | nil => intro e; cases e <;> rfl
@@ -215,7 +227,10 @@ theorem evalMono_truncate (y : List ℝ) :
       simp only [List.length_cons, List.take_succ_cons, MvPoly.Kernel.evalMono]
       rw [ih e]
 
-theorem coeff_fibre (f : KPoly) (y : List ℝ) (d : ℕ) :
+/-- The coefficient of `t ^ d` in the fibre of `f` over `y` is obtained by selecting the terms whose
+exponent at index `y.length` is `d` (a missing exponent counting as `0`), dropping the exponents
+from that index on, and evaluating at `y`. -/
+private theorem coeff_fibre (f : KPoly) (y : List ℝ) (d : ℕ) :
     (fibre f y).coeff d = Kernel.evalPoly y (Hex.CAD.Cert.bucket y.length d f) := by
   induction f with
   | nil => simp [Hex.CAD.Cert.bucket, Kernel.evalPoly]
@@ -237,18 +252,24 @@ theorem kpoly_bucket {f : KPoly} (hf : ∀ u ∈ f, u.1.length = k + 1) (d : ℕ
   rw [eval_kpoly (fun t ht => (length_bucket (fun u hu => by simp [hf u hu]) t ht).le), ← e,
     ← fibre_rmember hf, Polynomial.coeff_map, coeff_rmember]
 
+/-- Normalising a term list of arity `k` (sorting its monomials and merging equal ones) does not
+change the real polynomial it denotes. -/
 theorem kpoly_normalize {q : KPoly} (hq : ∀ t ∈ q, t.1.length = k) :
     kpoly k (MvPoly.Kernel.normalize q) = kpoly k q := by
   rw [kpoly, kpoly, pad_of_arity (MvPoly.Kernel.normalize_canonical hq).1, pad_of_arity hq,
     MvPoly.Kernel.denote_normalize]
 
+/-- For a term list `f` of arity `k + 1`, the terms with exponent `d` in `x_k`, that exponent
+dropped, denote coefficient `d` of the dense view of `f`, whatever the order of the terms of `f`. -/
 theorem denote_bucket {f : KPoly} (hf : ∀ u ∈ f, u.1.length = k + 1) (d : ℕ) :
     (MvPoly.Kernel.denote (Hex.CAD.Cert.bucket k d f) : RealFormula.Poly k) =
       (view k f).coeff d := by
   apply toReal_injective
   rw [← kpoly_bucket hf, kpoly, pad_of_arity (length_bucket fun u hu => by simp [hf u hu])]
 
-theorem lt_of_append_lt {a b : List ℕ} {x : ℕ} (h : a.length = b.length)
+/-- Lexicographic order on exponent lists of equal length is decided before a common last exponent:
+`a ++ [x] < b ++ [x]` implies `a < b`. -/
+private theorem lt_of_append_lt {a b : List ℕ} {x : ℕ} (h : a.length = b.length)
     (hlt : a ++ [x] < b ++ [x]) :
     a < b := by
   induction a generalizing b with
@@ -314,7 +335,7 @@ theorem members_eq (fam : List KPoly) :
 
 /-! ### Reading a coefficient in another variable -/
 
-theorem length_swapK {n : ℕ} {q : KPoly} (hq : ∀ u ∈ q, u.1.length = n) (i j : ℕ) :
+private theorem length_swapK {n : ℕ} {q : KPoly} (hq : ∀ u ∈ q, u.1.length = n) (i j : ℕ) :
     ∀ u ∈ Hex.CAD.Cert.swapK i j q, u.1.length = n := by
   intro u hu
   simp only [Hex.CAD.Cert.swapK, List.mem_map] at hu
@@ -340,7 +361,7 @@ theorem splitIn_eq {k' : ℕ} {q : KPoly} (hq : ∀ u ∈ q, u.1.length = k' + 1
 
 /-! ### The derivative's coefficient lists -/
 
-theorem smul_ne_nil {a : ℤ} (ha : a ≠ 0) {x : KPoly} (hx : MvPoly.Kernel.Canonical k x)
+private theorem smul_ne_nil {a : ℤ} (ha : a ≠ 0) {x : KPoly} (hx : MvPoly.Kernel.Canonical k x)
     (hne : x.isEmpty = false) : (MvPoly.Kernel.smul a x).isEmpty = false := by
   cases x with
   | nil => simp at hne
@@ -350,17 +371,17 @@ theorem smul_ne_nil {a : ℤ} (ha : a ≠ 0) {x : KPoly} (hx : MvPoly.Kernel.Can
     rw [ite_eq_right (mul_ne_zero ha ht)]
     rfl
 
-theorem natCast_eq_C (n : ℕ) :
+private theorem natCast_eq_C (n : ℕ) :
     (@Nat.cast (RealFormula.Poly k) MvPoly.instNatCast n) = MvPoly.C (n : ℤ) := by
   rcases n with _ | _ | n
   · exact MvPoly.C_zero.symm
   · rfl
   · rfl
 
-theorem length_deriv (c : List KPoly) : (Hex.CAD.Cert.deriv c).length = c.length - 1 := by
+private theorem length_deriv (c : List KPoly) : (Hex.CAD.Cert.deriv c).length = c.length - 1 := by
   simp [Hex.CAD.Cert.deriv]
 
-theorem getD_deriv (l : List KPoly) (i : ℕ) :
+private theorem getD_deriv (l : List KPoly) (i : ℕ) :
     (Hex.CAD.Cert.deriv l).getD i [] =
       MvPoly.Kernel.smul ((i + 1 : ℕ) : ℤ) (l.getD (i + 1) []) := by
   rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD]
@@ -411,6 +432,8 @@ def denseArgs (vs : List (DensePoly (RealFormula.Poly k))) :
   vs.filterMap (fun v => if 2 ≤ v.natDegree then some (v, derivK v) else none) ++
     Hex.CAD.Cert.pairs vs
 
+/-- Forming the pairs `(vᵢ, vⱼ)` with `i < j` of a list commutes with mapping a function over the
+list. -/
 theorem pairs_map {α β : Type} (g : α → β) (vs : List α) :
     Hex.CAD.Cert.pairs (vs.map g) = (Hex.CAD.Cert.pairs vs).map fun p => (g p.1, g p.2) := by
   simp only [Hex.CAD.Cert.pairs, List.zipIdx_map, List.flatMap_map, List.map_flatMap,
