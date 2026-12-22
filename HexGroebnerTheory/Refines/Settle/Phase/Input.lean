@@ -41,7 +41,8 @@ The driver invariant of each successful run is `Driver.step_inv`.
 `restart_stable`: `F4.restart`, which starts plain F4 from the echelon form a
 labelled run hands over, is `F4.start` on that basis, so it is stable from the
 handover (`Driver.Handover`); every successful run ends at `.pairs` with the
-round invariant or at the unit exit (`Round.restart_spec`). -/
+round invariant or at the unit exit (`Round.restart_spec`). This is the
+`restart` field of `StepStable`. -/
 
 noncomputable section
 
