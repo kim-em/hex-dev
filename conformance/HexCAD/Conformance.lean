@@ -67,7 +67,9 @@ Covered properties:
   signature, and otherwise holds exactly at the true cells.
 - The native pre-check agrees with `checkQE` on accepted and refused certificates.
 - `proveM` reports a wrong answer only once a certificate of the run's own answer checks;
-  when that certificate fails to export, the export failure is the outcome.
+  when that certificate fails to export, the export failure is the outcome. A certified
+  outcome's statement is the input with the stated answer, and its certificate checks; so is
+  every certificate `certify` returns, with the run's answer.
 - Lazard certificates check (`checkQE`) with their nullification evidence,
   which is needed and checked, and `certify` keeps Lazard's operator.
 Covered edge cases:
@@ -115,8 +117,8 @@ private def ok {n : Nat} (r : Except String (Result n)) : Option (QF n) :=
   List (RealFormula.Poly 2))).isNone
 #guard (Projection.mcCallumRaw 1 ([(X 1 - X 0) * (X 1 - X 0)] : List (RealFormula.Poly 2))).isNone
 #guard (Projection.mcCallumRaw 1 ([X 1 - X 0, X 1 + X 0] : List (RealFormula.Poly 2))).isSome
--- McCallum's raw projection of `y² - x`, before factoring: the discriminant `-4 x` and every
--- coefficient in `y`, whose nonzero ones are `1` and `-x`; the empty family has none.
+-- McCallum's raw projection of `y² - x`, before factoring: the derivative resultant `-4 x` and
+-- every coefficient in `y`, whose nonzero ones are `1` and `-x`; the empty family has none.
 #guard match Projection.mcCallumRaw 1 ([X 1 * X 1 - X 0] : List (RealFormula.Poly 2)) with
   | some qs => (qs.filter (· != 0)).length == 3 && qs.contains (-(K 4 * X 0)) &&
       qs.contains (K 1) && qs.contains (-(X 0))
@@ -127,8 +129,9 @@ private def ok {n : Nat} (r : Except String (Result n)) : Option (QF n) :=
   List (RealFormula.Poly 2)) (op := .lazard)).toOption.map (·.sizes) == some [1, 1]
 #guard (Projection.build ([(X 0 * X 0 - K 1) * X 1 * X 1 + X 0 * X 1 + (X 0 - K 2)] :
   List (RealFormula.Poly 2)) (op := .lazard)).toOption.map (·.sizes) == some [4, 1]
--- Lazard's raw projection of `y² - x`, before factoring: the discriminant `Res(y² - x, 2 y)`,
--- `-4 x`, and the leading and trailing coefficients `1` and `-x` (the middle coefficient is zero).
+-- Lazard's raw projection of `y² - x`, before factoring: the derivative resultant
+-- `Res(y² - x, 2 y)`, `-4 x`, and the leading and trailing coefficients `1` and `-x` (the middle
+-- coefficient is zero).
 -- The empty family has none.
 #guard match Projection.lazardRaw 1 ([X 1 * X 1 - X 0] : List (RealFormula.Poly 2)) with
   | some qs => qs.length == 3 && qs.contains (-(K 4 * X 0)) && qs.contains (K 1) &&
@@ -181,7 +184,8 @@ private def primCert {N : Nat} (k : Nat) (f : RealFormula.Poly N) (bound : Nat) 
 #guard discRes 1 ([(X 1 - K 1) * (X 1 - X 0), (X 1 - K 1) * (X 1 + X 0)] :
   List (RealFormula.Poly 2)) == none
 #guard resultants 1 ([(X 1 - X 0) * (X 1 - X 0)] : List (RealFormula.Poly 2)) == none
-#guard discRes 1 ([(X 0 + K 1) * X 1, (X 0 + K 1) * (X 1 + K 1)] : List (RealFormula.Poly 2)) == none
+#guard discRes 1 ([(X 0 + K 1) * X 1, (X 0 + K 1) * (X 1 + K 1)] :
+  List (RealFormula.Poly 2)) == none
 #guard resultants 1 ([(X 0 + K 1) * X 1, (X 0 + K 1) * (X 1 + K 1)] : List (RealFormula.Poly 2)) ==
   some [(X 0 + K 1) * (X 0 + K 1)]
 -- Primitivity in the main variable, one base variable at a time. `x y + 1` has the coefficient
@@ -560,7 +564,7 @@ private def circleParabolaAt (opts : Options := {}) (neg : Bool := false) : Bool
   | .error e => e == "projection coefficients (uninterruptible-evaluation guard) exceeded: \
       limit 4, requested 5; a larger `Options.projectionSize` raises it"
   | .ok _ => false
-#guard (qe disc.formula { projectionSize := 5 }).toOption.isSome
+#guard agreesWith disc { projectionSize := 5 }
 
 /-! # Zero dimensions and malformed prefixes -/
 
@@ -598,11 +602,19 @@ private def verdict (S : Cert.Statement) (c : Cert.QECert) : Option Bool :=
   let v := Cert.checkQE S c
   if v == Id.run (Cert.checkQEM (pure ()) S c) then some v else none
 
-/-- A certificate exists, checks, and is refused for the negated answer and
+/-- Whether the statement `S` of a certificate is the prefix and matrix of `φ` with the run's
+answer and operator `r`. -/
+private def statementOf {n : Nat} (φ : Prenex n) (r : Result n) (S : Cert.Statement) : Bool :=
+  let v := φ.toView
+  S.n == n && S.qs == v.prefix && S.φ == v.matrix.kernelBody && S.ψ == r.formula.kernelBody &&
+    S.operator == r.operator
+
+/-- A certificate exists, its statement is `φ` with the run's answer, it checks, and it is
+refused for the negated answer and
 after flipping a leaf, by the checker and the native pre-check alike. -/
 private def certChecks {n : Nat} (φ : Prenex n) : Bool :=
   match Cert.certify φ with
-  | .ok (r, S, c) => verdict S c == some true &&
+  | .ok (r, S, c) => statementOf φ r S && verdict S c == some true &&
       verdict { S with ψ := (QF.not r.formula).kernelBody } c == some false &&
       verdict S (flipCover c) == some false
   | .error _ => false
@@ -612,7 +624,7 @@ under Collins' operator, for the negated answer and after flipping a leaf, by th
 the native pre-check alike. -/
 private def mcChecks {n : Nat} (φ : Prenex n) : Bool :=
   match Cert.certify φ { operator := .mcCallum } with
-  | .ok (r, S, c) => r.operator == .mcCallum && verdict S c == some true &&
+  | .ok (r, S, c) => r.operator == .mcCallum && statementOf φ r S && verdict S c == some true &&
       verdict { S with operator := .collins } c == some false &&
       verdict { S with ψ := (QF.not r.formula).kernelBody } c == some false &&
       verdict S (flipCover c) == some false
@@ -634,9 +646,27 @@ private def aboveTwo : Prenex 0 := pre 0 [A] (at' (X 0 * X 0 - K 2) .gt)
 -- failure, not a false verdict. `inverseExists` is false too; `sqrtExists` is true and certifies.
 #guard proveOutcome aboveTwo .tt matches some .wrong
 #guard proveOutcome aboveTwo .tt { exportDegree := 0 } matches some (.unexported _)
-#guard proveOutcome aboveTwo .ff matches some (.certified ..)
 #guard proveOutcome inverseExists.formula .tt matches some .wrong
-#guard proveOutcome sqrtExists.formula .tt matches some (.certified ..)
+
+/-- Whether `Cert.proveM` certifies the stated answer `ψ` of `φ`: its statement is `φ`'s prefix
+and matrix with the answer `ψ` and the run's operator, the checker accepts the returned
+certificate, and the run's own answer agrees with `ψ` at the points `pts`. -/
+private def proveCertifies {n : Nat} (φ : Prenex n) (ψ : QF n) (pts : List Rat) : Bool :=
+  let v := φ.toView
+  match Id.run (Cert.proveM (pure ()) φ ψ).run with
+  | .ok (run, .certified S c) =>
+    S.n == n && S.qs == v.prefix && S.φ == v.matrix.kernelBody && S.ψ == ψ.kernelBody &&
+      S.operator == run.result.operator && Cert.checkQE S c &&
+      pts.all fun q => run.result.formula.evalRat (fun _ => q) == ψ.evalRat (fun _ => q)
+  | _ => false
+
+-- The certified outcomes carry checked certificates of the stated answers: `False` for
+-- `aboveTwo`, `True` for `sqrtExists`, and, with a free coordinate, `-1 < x < 1` for the circle's
+-- shadow `disc`, at points on both sides of and at its boundaries.
+#guard proveCertifies aboveTwo .ff [0]
+#guard proveCertifies sqrtExists.formula .tt [0]
+#guard proveCertifies disc.formula (.and (at' (X 0 + K 1) .gt) (at' (X 0 - K 1) .lt))
+  [-2, -1, -1/2, 0, 1/3, 1, 5/4]
 
 #guard certChecks disc.formula
 #guard certChecks sqrtExists.formula
@@ -718,6 +748,18 @@ private def squareCerts : Cert.ResCerts := Cert.resCerts 2 [squareCoeffs]
   | [[[some _], [some _]]] => true
   | _ => false
 #guard (Cert.mcProjection 2 [squareCoeffs]).isSome
+-- Each primitivity witness is the certificate of its intended pair: the two coefficients
+-- `x₀² x₁² + 1` and `x₀² + x₁²` of `squareCoeffs` read in `x_j`, whose resultant it checks and
+-- finds nonzero.
+#guard match squareCerts.prim, Cert.members 2 [squareCoeffs] with
+  | [[[some w₀], [some w₁]]], [c] =>
+    let cs := c.filter (!·.isEmpty)
+    cs.length == 2 && ([(0, w₀), (1, w₁)] : List (Nat × Coverings.Chain.Witness)).all fun (j, w) =>
+      let vs := cs.map (Cert.splitIn 2 j)
+      match Coverings.Chain.checkFor 1 w vs[0]! vs[1]! with
+      | some r => !r.isEmpty
+      | none => false
+  | _, _ => false
 #guard Cert.mcProjection 2 [squareCoeffs] squareCerts == Cert.mcProjection 2 [squareCoeffs]
 #guard Cert.lzProjection 2 [squareCoeffs] squareCerts == Cert.lzProjection 2 [squareCoeffs]
 #guard Cert.mcProjection 2 [squareCoeffs] { squareCerts with prim := [[[none], [none]]] } ==
@@ -838,10 +880,12 @@ private def lzChecks {n : Nat} (φ : Prenex n) (nulls : Nat) : Bool :=
 #guard lzChecks kahanCentre.formula 0
 -- `certify` keeps Lazard's operator when its certificate checks.
 #guard match Cert.certify productValue.formula { operator := .lazard } with
-  | .ok (_, S, c) => S.operator == .lazard && Cert.checkQE S c
+  | .ok (r, S, c) =>
+    S.operator == .lazard && statementOf productValue.formula r S && Cert.checkQE S c
   | .error _ => false
 #guard match Cert.certify quadraticRoot.formula { operator := .lazard } with
-  | .ok (_, S, c) => S.operator == .lazard && Cert.checkQE S c
+  | .ok (r, S, c) =>
+    S.operator == .lazard && statementOf quadraticRoot.formula r S && Cert.checkQE S c
   | .error _ => false
 -- Every member below the root needs fibre evidence: the evidence of a nullified member cannot
 -- be dropped or claimed as that of a member that is not nullified.
@@ -918,8 +962,9 @@ private def quintic : RealFormula.Poly 2 := X 1 * X 1 * X 1 * X 1 * X 1 + X 0 * 
 #guard match qeRun 1 #[E] (at' quintic .eq) Cert.certOptions with
   | .ok run => ([-2, -1, 0, 1/2, 3] : List Rat).all fun q => run.result.formula.evalRat (fun _ => q)
   | .error _ => false
-#guard match Cert.certify (pre 0 [E] (at' (X 0 * X 0 * X 0 * X 0 * X 0 - K 2) .eq)) with
-  | .ok (_, S, c) => Cert.checkQE S c
+#guard let φ := pre 0 [E] (at' (X 0 * X 0 * X 0 * X 0 * X 0 - K 2) .eq)
+  match Cert.certify φ with
+  | .ok (r, S, c) => r.formula == .tt && statementOf φ r S && Cert.checkQE S c
   | .error _ => false
 #guard match Cert.certify (pre 0 [E] (at' (X 0 * X 0 * X 0 * X 0 * X 0 - K 2) .eq))
     (budget := { exportDegree := 1 }) with
@@ -1014,10 +1059,10 @@ private def fuelDecline (c : Case) : String :=
 -- over `ℝ⁰` has no sample to refine and exports at `exportFuel = 0`.
 #guard [sqrtExists, boundedAbove].all fun c =>
   match Cert.certify c.formula (budget := { exportFuel := 1 }) with
-  | .ok (_, S, cert) => Cert.checkQE S cert
+  | .ok (r, S, cert) => statementOf c.formula r S && Cert.checkQE S cert
   | .error _ => false
 #guard match Cert.certify (.matrix .tt : Prenex 0) (budget := { exportFuel := 0 }) with
-  | .ok (_, S, c) => Cert.checkQE S c
+  | .ok (r, S, c) => statementOf (.matrix .tt : Prenex 0) r S && Cert.checkQE S c
   | .error _ => false
 
 /-! # The projection-coefficients guard in export -/
@@ -1042,7 +1087,8 @@ private def quad3 : QF 2 :=
   .atom ⟨termsPoly [([0, 2], 1), ([3, 1], 1), ([0, 1], 1), ([3, 0], 2), ([0, 0], 1)], .lt⟩
 
 /-- The export of the run of the sentence `qs. φ` under `op` with the projection limit `limit`
-in the export budget: the operator of the exported certificate, or the export's error. -/
+in the export budget: the operator of the exported certificate when it checks, or the export's
+error. -/
 private def exportAt {N : Nat} (qs : Array Quantifier) (φ : QF N) (op : Operator) (limit : Nat) :
     String :=
   match qeRun 0 qs φ (Cert.certOptions { operator := op }) with
@@ -1050,7 +1096,12 @@ private def exportAt {N : Nat} (qs : Array Quantifier) (φ : QF N) (op : Operato
   | .ok run =>
     match Id.run (Cert.exportCertM (pure ()) run.problem run.result.formula run.tree
         { projectionSize := limit }).run with
-    | .ok _ => s!"exported under {repr run.result.operator}"
+    | .ok c =>
+      let S : Cert.Statement :=
+        { n := 0, qs := qs.toList, φ := φ.kernelBody, ψ := run.result.formula.kernelBody
+          operator := run.result.operator }
+      if Cert.checkQE S c then s!"exported under {repr run.result.operator}"
+      else "exported, but the certificate does not check"
     | .error e => e
 
 /-- The export runs, each with the largest export member's size `M`: the sentence
