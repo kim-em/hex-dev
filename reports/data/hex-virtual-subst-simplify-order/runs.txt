@@ -1,0 +1,65 @@
+cpu=7 start=2026-12-22T23:53:02Z
+round 1 arm A decideCert k=8 start 2026-12-22T23:53:02Z load 75.35 81.36 82.33
+round 1 arm A decideCert k=8 rc=0 end 2026-12-22T23:53:04Z
+round 1 arm B decideCert k=8 start 2026-12-22T23:53:04Z load 75.35 81.36 82.33
+round 1 arm B decideCert k=8 rc=0 end 2026-12-22T23:53:05Z
+round 1 arm A decideCert k=10 start 2026-12-22T23:53:05Z load 75.35 81.36 82.33
+round 1 arm A decideCert k=10 rc=0 end 2026-12-22T23:53:06Z
+round 1 arm B decideCert k=10 start 2026-12-22T23:53:06Z load 80.12 82.25 82.61
+round 1 arm B decideCert k=10 rc=0 end 2026-12-22T23:53:07Z
+round 1 arm A decideCert k=12 start 2026-12-22T23:53:07Z load 80.12 82.25 82.61
+round 1 arm A decideCert k=12 rc=0 end 2026-12-22T23:53:08Z
+round 1 arm B decideCert k=12 start 2026-12-22T23:53:08Z load 80.12 82.25 82.61
+round 1 arm B decideCert k=12 rc=0 end 2026-12-22T23:53:09Z
+round 1 arm A decideCert k=16 start 2026-12-22T23:53:09Z load 80.12 82.25 82.61
+round 1 arm A decideCert k=16 rc=0 end 2026-12-22T23:53:09Z
+round 1 arm B decideCert k=16 start 2026-12-22T23:53:09Z load 80.12 82.25 82.61
+round 1 arm B decideCert k=16 rc=0 end 2026-12-22T23:53:10Z
+round 1 arm A decideCertified k=8 start 2026-12-22T23:53:10Z load 80.12 82.25 82.61
+round 1 arm A decideCertified k=8 rc=0 end 2026-12-22T23:53:11Z
+round 1 arm B decideCertified k=8 start 2026-12-22T23:53:11Z load 78.19 81.81 82.47
+round 1 arm B decideCertified k=8 rc=0 end 2026-12-22T23:53:12Z
+round 1 arm A decideCertified k=10 start 2026-12-22T23:53:12Z load 78.19 81.81 82.47
+round 1 arm A decideCertified k=10 rc=0 end 2026-12-22T23:53:12Z
+round 1 arm B decideCertified k=10 start 2026-12-22T23:53:12Z load 78.19 81.81 82.47
+round 1 arm B decideCertified k=10 rc=0 end 2026-12-22T23:53:13Z
+round 1 arm A decideCertified k=12 start 2026-12-22T23:53:13Z load 78.19 81.81 82.47
+round 1 arm A decideCertified k=12 rc=0 end 2026-12-22T23:53:14Z
+round 1 arm B decideCertified k=12 start 2026-12-22T23:53:14Z load 78.19 81.81 82.47
+round 1 arm B decideCertified k=12 rc=0 end 2026-12-22T23:53:15Z
+round 1 arm A decideCertified k=16 start 2026-12-22T23:53:15Z load 78.19 81.81 82.47
+round 1 arm A decideCertified k=16 rc=0 end 2026-12-22T23:53:15Z
+round 1 arm B decideCertified k=16 start 2026-12-22T23:53:15Z load 78.19 81.81 82.47
+round 1 arm B decideCertified k=16 rc=0 end 2026-12-22T23:53:16Z
+round 2 arm B decideCert k=8 start 2026-12-22T23:53:16Z load 77.22 81.55 82.38
+round 2 arm B decideCert k=8 rc=0 end 2026-12-22T23:53:17Z
+round 2 arm A decideCert k=8 start 2026-12-22T23:53:17Z load 77.22 81.55 82.38
+round 2 arm A decideCert k=8 rc=0 end 2026-12-22T23:53:18Z
+round 2 arm B decideCert k=10 start 2026-12-22T23:53:18Z load 77.22 81.55 82.38
+round 2 arm B decideCert k=10 rc=0 end 2026-12-22T23:53:19Z
+round 2 arm A decideCert k=10 start 2026-12-22T23:53:19Z load 77.22 81.55 82.38
+round 2 arm A decideCert k=10 rc=0 end 2026-12-22T23:53:19Z
+round 2 arm B decideCert k=12 start 2026-12-22T23:53:19Z load 77.22 81.55 82.38
+round 2 arm B decideCert k=12 rc=0 end 2026-12-22T23:53:20Z
+round 2 arm A decideCert k=12 start 2026-12-22T23:53:20Z load 77.22 81.55 82.38
+round 2 arm A decideCert k=12 rc=0 end 2026-12-22T23:53:21Z
+round 2 arm B decideCert k=16 start 2026-12-22T23:53:21Z load 80.56 82.17 82.58
+round 2 arm B decideCert k=16 rc=0 end 2026-12-22T23:53:22Z
+round 2 arm A decideCert k=16 start 2026-12-22T23:53:22Z load 80.56 82.17 82.58
+round 2 arm A decideCert k=16 rc=0 end 2026-12-22T23:53:22Z
+round 2 arm B decideCertified k=8 start 2026-12-22T23:53:22Z load 80.56 82.17 82.58
+round 2 arm B decideCertified k=8 rc=0 end 2026-12-22T23:53:23Z
+round 2 arm A decideCertified k=8 start 2026-12-22T23:53:23Z load 80.56 82.17 82.58
+round 2 arm A decideCertified k=8 rc=0 end 2026-12-22T23:53:24Z
+round 2 arm B decideCertified k=10 start 2026-12-22T23:53:24Z load 80.56 82.17 82.58
+round 2 arm B decideCertified k=10 rc=0 end 2026-12-22T23:53:24Z
+round 2 arm A decideCertified k=10 start 2026-12-22T23:53:24Z load 80.56 82.17 82.58
+round 2 arm A decideCertified k=10 rc=0 end 2026-12-22T23:53:25Z
+round 2 arm B decideCertified k=12 start 2026-12-22T23:53:25Z load 80.56 82.17 82.58
+round 2 arm B decideCertified k=12 rc=0 end 2026-12-22T23:53:26Z
+round 2 arm A decideCertified k=12 start 2026-12-22T23:53:26Z load 82.68 82.58 82.71
+round 2 arm A decideCertified k=12 rc=0 end 2026-12-22T23:53:26Z
+round 2 arm B decideCertified k=16 start 2026-12-22T23:53:26Z load 82.68 82.58 82.71
+round 2 arm B decideCertified k=16 rc=0 end 2026-12-22T23:53:27Z
+round 2 arm A decideCertified k=16 start 2026-12-22T23:53:27Z load 82.68 82.58 82.71
+round 2 arm A decideCertified k=16 rc=0 end 2026-12-22T23:53:28Z
