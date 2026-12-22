@@ -115,11 +115,26 @@ private def ok {n : Nat} (r : Except String (Result n)) : Option (QF n) :=
   List (RealFormula.Poly 2))).isNone
 #guard (Projection.mcCallumRaw 1 ([(X 1 - X 0) * (X 1 - X 0)] : List (RealFormula.Poly 2))).isNone
 #guard (Projection.mcCallumRaw 1 ([X 1 - X 0, X 1 + X 0] : List (RealFormula.Poly 2))).isSome
+-- McCallum's raw projection of `y² - x`, before factoring: the discriminant `-4 x` and every
+-- coefficient in `y`, whose nonzero ones are `1` and `-x`; the empty family has none.
+#guard match Projection.mcCallumRaw 1 ([X 1 * X 1 - X 0] : List (RealFormula.Poly 2)) with
+  | some qs => (qs.filter (· != 0)).length == 3 && qs.contains (-(K 4 * X 0)) &&
+      qs.contains (K 1) && qs.contains (-(X 0))
+  | none => false
+#guard Projection.mcCallumRaw 1 ([] : List (RealFormula.Poly 2)) == some []
 -- Lazard's operator keeps only leading and trailing coefficients.
 #guard (Projection.build ([X 1 * X 1 * X 1 + X 0 * X 1 * X 1 + X 1 + K 1] :
   List (RealFormula.Poly 2)) (op := .lazard)).toOption.map (·.sizes) == some [1, 1]
 #guard (Projection.build ([(X 0 * X 0 - K 1) * X 1 * X 1 + X 0 * X 1 + (X 0 - K 2)] :
   List (RealFormula.Poly 2)) (op := .lazard)).toOption.map (·.sizes) == some [4, 1]
+-- Lazard's raw projection of `y² - x`, before factoring: the discriminant `Res(y² - x, 2 y)`,
+-- `-4 x`, and the leading and trailing coefficients `1` and `-x` (the middle coefficient is zero).
+-- The empty family has none.
+#guard match Projection.lazardRaw 1 ([X 1 * X 1 - X 0] : List (RealFormula.Poly 2)) with
+  | some qs => qs.length == 3 && qs.contains (-(K 4 * X 0)) && qs.contains (K 1) &&
+      qs.contains (-(X 0))
+  | none => false
+#guard Projection.lazardRaw 1 ([] : List (RealFormula.Poly 2)) == some []
 #guard (Projection.lazardRaw 1 ([(X 1 - X 0) * (X 1 - X 0)] : List (RealFormula.Poly 2))).isNone
 -- A coarse factor with content `x + 1` in the main variable is refused too.
 #guard (Projection.lazardRaw 1 ([(X 0 + K 1) * X 1, (X 0 + K 1) * (X 1 + K 1)] :
@@ -135,7 +150,7 @@ private def ok {n : Nat} (r : Except String (Result n)) : Option (QF n) :=
 -- The circle's discriminant `-4 (x² - 1)` contributes its factors `x + 1` and `x - 1` as the
 -- level-1 factors, and the level-2 factor is the circle itself.
 #guard match Projection.build ([X 0 * X 0 + X 1 * X 1 - K 1] : List (RealFormula.Poly 2)) with
-  | .ok P => (P.level 0).length == 2 && (P.level 0).contains (X 0 + K 1) &&
+  | .ok P => P.sizes == [2, 1] && (P.level 0).contains (X 0 + K 1) &&
       (P.level 0).contains (X 0 - K 1) && P.level 1 == [X 0 * X 0 + X 1 * X 1 - K 1]
   | .error _ => false
 
