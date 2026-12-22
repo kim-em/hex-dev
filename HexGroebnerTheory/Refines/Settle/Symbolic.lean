@@ -867,11 +867,16 @@ theorem prepare_stable (state : Signature.State) (cache : ReducerCache)
       refine Stable.bind (Q := fun (acc : ReducerCache × Array Signature.Row) w =>
           Frame context v.table s₂.table H s₃.support.queue.size w ∧ Extends s₃.table w.table ∧
           Cache.Valid w.table context.variables acc.1)
-        ?loop fun acc => Stable.pure _ fun w h =>
+        ?loop fun ⟨c', r'⟩ => Stable.pure _ fun w h =>
           ⟨⟨h.1.1, h.1.2.1, h.1.2.2.1, h.1.2.2.2.1, h.1.2.2.2.2.1, Nat.zero_le _⟩, h.2.2,
             by dsimp only; omega, by dsimp only; omega,
             le_trans (by dsimp only; omega) h.1.2.2.2.2.2⟩
       case loop =>
+      unfold Signature.addReducers
+      refine Stable.bind (Q := fun (acc : ReducerCache × Array Signature.Row) w =>
+          Frame context v.table s₂.table H s₃.support.queue.size w ∧ Extends s₃.table w.table ∧
+          Cache.Valid w.table context.variables acc.1) ?inner fun ⟨c', r'⟩ => Stable.pure _ fun _ h => h
+      case inner =>
       refine Stable.forIn_range (init := (cache, rows)) (Nat.zero_le _)
         (fun _ (acc : ReducerCache × Array Signature.Row) w =>
           Frame context v.table s₂.table H s₃.support.queue.size w ∧ Extends s₃.table w.table ∧

@@ -194,6 +194,16 @@ for variant in native portable; do
     -L"$lean_prefix/lib/lean" -lleanshared -Wl,-rpath,"$lean_prefix/lib/lean"
   ASAN_OPTIONS=detect_leaks=0 "$row_probe_dir/close-$variant"
 done
+# Native reducer-row attempt against an independent model of
+# `Signature.reducerStep`, in native and bytewise byte order, linked to the Lean
+# runtime. `scripts/bench/groebner_close_mutants.py` records the mutants it kills.
+for variant in native portable; do
+  rows_flags=("${certificate_flags[@]}")
+  if [ "$variant" = portable ]; then rows_flags+=(-U__BYTE_ORDER__); fi
+  "$row_probe_cc" "${rows_flags[@]}" HexGroebner/ffi/reducer_rows_selftest.c -o "$row_probe_dir/reducer-rows-$variant" \
+    -L"$lean_prefix/lib/lean" -lleanshared -Wl,-rpath,"$lean_prefix/lib/lean"
+  ASAN_OPTIONS=detect_leaks=0 "$row_probe_dir/reducer-rows-$variant"
+done
 # Signature rewriter scan against an independent model, in native and
 # bytewise byte order, linked to the Lean runtime.
 for variant in native portable; do
