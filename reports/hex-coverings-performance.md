@@ -7,13 +7,14 @@ compiled replay checkers (`Covering.checkRefutationWith`, `checkModel`), plus
 deterministic certificate sizes. Kernel replay is the theory library's proof track and is
 not measured here.
 
-Run 6 is one complete run of all 27 registrations at the code head `e0da2a4a13`, plus single
-unchanged reruns of five of them. Every timing finding of run 6 has a disposition below. Of
-the findings (a)–(e) of runs 1–5:
+The current evidence is run 7: one complete run of all 27 registrations at the code head
+`3e333ec052`, plus single unchanged reruns of four of them. Every timing finding of run 7 has a
+disposition below. Run 6, one complete run at `f5ff71ed52` with five reruns, was measured on a
+different base (§Run 6) and is kept as context. Of the findings (a)–(e) of runs 1–5:
 
 - (a) was partly fixed by #11551 (homogenized Horner evaluation and shared powers). Its
-  remaining term, the list reads of `checkRationalModel`, is fixed at `1c97fcff81`, with evidence
-  from run 7.
+  remaining term, the list reads of `checkRationalModel`, is removed at `3e333ec052`; run 7
+  agrees with `Θ(d)` there.
 - (b) was fixed by #11604 (all principal subresultant coefficients of a pair from one Brown
   run).
 - (c) was fixed by #11590 and #12105 (rational lifting paths and exact seeding of linear
@@ -24,12 +25,12 @@ the findings (a)–(e) of runs 1–5:
 
 Runs 1–5 and their verdicts are kept under §Historical runs.
 
-Run 7 is one complete run at `1c97fcff81`, the code head that gives the cleared
-substitution compiled array reads and rederives three declared formulas (`produceWitness`,
-`checkInterleaved`, `checkInterleavedAlgebraic`) from the source. TODO(run 7): results
-(§Run 7).
+The code head `3e333ec052` gives the cleared substitution compiled array reads and rederives
+three declared formulas (`produceWitness`, `checkInterleaved`, `checkInterleavedAlgebraic`)
+from the source.
 
-Links to run-6 data are pinned to commit `322ac852c2`, which adds the data.
+Links to run-7 data are pinned to commit `6673a30862`, which adds the data, and links to run-6
+data to `1d69e6f63b`.
 
 ## Families
 
@@ -61,10 +62,29 @@ and `degreeDrop` atoms are sparse, while `dense`, `densePair` and the model atom
 
 ## Run 6
 
-The binary was built once from the code head `e0da2a4a13`, with a clean tree. The commits
-after it and before `1c97fcff81` change only bench comments, data and this report. Every
-registration ran in its own process, at the same time as the others, under
-[run6.sh](https://github.com/kim-em/hex-dev/blob/322ac852c2/reports/data/hexcoverings-bench/run6.sh). Each run took the least busy free CPU among CPUs 96–191, held its
+Run 6 was measured on a different base. It ran a binary built from `e0da2a4a13`, the commit
+that rebasing onto `main` turned into `f5ff71ed52`. The bench module is identical between
+the two (`git diff e0da2a4a13 f5ff71ed52 -- bench/HexCoverings` is empty), but `HexCoverings`
+and its dependencies moved with `main`:
+
+- `HexCoverings/Lifting.lean`: ticked sample evaluation through the canonical operations'
+  ticked twins (#12179) and natural powers in number fields (#12191);
+- `HexCoverings/Model.lean` and `HexCoverings/Search.lean`: the bound on the field export
+  evaluates in (#12272), and in `Model.lean` the deletion of unused declarations (#12367);
+- `HexCoverings/LaplaceWork.lean`: #12377 (#11959);
+- `HexCoverings/SPEC/hex-coverings.md`;
+- dependencies across the tree, among them `HexNumberField` (`Convert`, `TickedExact`,
+  `TickedField`, `Roots`, `Ticked`, `Basic`), `HexRealAlgebraic` (`Roots`, `Ticked`) and
+  `HexRealFormula` (`Kernel`, `Prenex`).
+
+So differences between run 6 and run 7 are not attributed to this change except where the
+source says so, and no run-6 to run-7 ratio is given as its effect. `e0da2a4a13` is not
+published, so this report names run 6's commit by its rebased form `f5ff71ed52` and its data
+by `1d69e6f63b`; their bench is what run 6 measured, their library is not.
+
+The binary was built once, with a clean tree. Every registration ran in its
+own process, at the same time as the others, under
+[run6.sh](https://github.com/kim-em/hex-dev/blob/1d69e6f63b/reports/data/hexcoverings-bench/run6.sh). Each run took the least busy free CPU among CPUs 96–191, held its
 lock (`/var/tmp/hex-cpu-locks`) and pinned the bench process to it with `taskset`, inside a
 32G memory scope. lean-bench used its fixed trial-major schedule (4 outer trials per rung)
 with 100 ms warm child-side batches and `signalFloorMultiplier := 1.0` (the bench
@@ -79,8 +99,8 @@ files in the tree. The first runs' contexts record no tracked change
 (`dirty_tracked: false`), except those of `exportAtoms` and `checkInterleavedAlgebraic`,
 which record the later bench hash (`dirty_tracked: true`). The five reruns ran after the
 bench comments were edited in the working tree, and their contexts record that change too.
-The two bench hashes are those of `e0da2a4a13` and `322ac852c2`, the diff between them is
-comment-only, and every run used the same binary.
+The two bench hashes are those of run 6's commit and of its data commit (`f5ff71ed52` and
+`1d69e6f63b` after the rebase); the diff between them is comment-only, and every run used the same binary.
 
 Every completed sample is retained. All rows have status `ok`, with no cap kills. The
 first run is `run6-<name>.{jsonl,log,context.json}` for all 27 registrations. The single
@@ -89,10 +109,10 @@ was within about 0.3 of zero: `searchAtoms`, `searchRepeatedRoots`, `searchInter
 `checkRationalModel` and `produceWitness`. Each rerun reproduced the first run's verdict and
 its β to within 0.015. The other inconclusive registrations are far from the threshold, and
 SPEC/benchmarking.md does not ask for a rerun only to cross it.
-[run6-summary.txt](https://github.com/kim-em/hex-dev/blob/322ac852c2/reports/data/hexcoverings-bench/run6-summary.txt) (from [summ6.py](https://github.com/kim-em/hex-dev/blob/322ac852c2/reports/data/hexcoverings-bench/summ6.py)) lists every
+[run6-summary.txt](https://github.com/kim-em/hex-dev/blob/1d69e6f63b/reports/data/hexcoverings-bench/run6-summary.txt) (from [summ6.py](https://github.com/kim-em/hex-dev/blob/1d69e6f63b/reports/data/hexcoverings-bench/summ6.py)) lists every
 median and local exponent.
 
-## Verdicts (run 6)
+### Verdicts (run 6, different base)
 
 β is lean-bench's residual log-log slope against the declared formula. "Local" lists the
 exponents between adjacent rungs' medians, and "largest" is the median at the largest rung.
@@ -103,7 +123,7 @@ and `inconclusive` for all others. The disposition column refers to §Dispositio
 | --- | --- | --- | --- | --- | --- | --- |
 | `evalAt` | model `d` | 64–1024 | 0.243 ms | −0.01 | 1.01 1.00 0.97 1.02 | consistent; (a) fixed |
 | `checkAlgebraicModel` | model `d²` | 32–512 | 13.7 ms | −0.11 | 1.53 1.79 1.93 1.95 | consistent; (a) fixed |
-| `checkRationalModel` | model `d` | 64–1024 | 1.14 ms | +0.30 / +0.31 | 1.00 1.14 1.27 1.51 | pre-fix `Θ(d²)` list reads; fixed at `1c97fcff81`, evidence run 7 |
+| `checkRationalModel` | model `d` | 64–1024 | 1.14 ms | +0.30 / +0.31 | 1.00 1.14 1.27 1.51 | `Θ(d²)` list reads, removed at `3e333ec052` (§Dispositions) |
 | `projectDense` | operation count `d⁶` | 4–24 | 4.61 s | −0.62 | 5.12 4.98 5.40 5.36 5.62 | descriptive; (b) closed |
 | `searchCoefficient` | representative | 256–65536 | 1.62 s | −0.56 | 0.62 0.92 1.68 1.64 | (c) closed; within source bound |
 | `liftCoefficient` | representative | 256–65536 | 1.64 s | −0.49 | 0.88 1.01 1.76 1.67 | (c) closed; within source bound |
@@ -135,43 +155,102 @@ between runs to within 0.04, and the second set is shown only for `produceWitnes
 exponents are computed from the JSONL medians.
 
 The run-6 verdicts of `produceWitness`, `checkInterleaved` and `checkInterleavedAlgebraic`
-are against the formulas of `e0da2a4a13` (`d⁴`, `d³`, `d³`). At `1c97fcff81` they declare
+are against the formulas of `f5ff71ed52` (`d⁴`, `d³`, `d³`). At `3e333ec052` they declare
 `d⁴ log d`, `d³ log d` and `d³ log d`, derived in the bench comments (§Dispositions).
 
 ## Run 7
 
-TODO(run 7): one complete run of all 27 registrations at `1c97fcff81`, with the harness,
-schedules and settings of run 6; the verdict table; any single unchanged reruns; data links
-pinned to the commit that adds the data.
+The binary was built from `4581aaaf12`, whose code equals the code head `3e333ec052`
+(`git diff --quiet 3e333ec052 4581aaaf12 -- . ':!reports'`); the commits after the code
+head change only this report and its data. Every registration ran in its own process under
+[run7.sh](https://github.com/kim-em/hex-dev/blob/6673a30862/reports/data/hexcoverings-bench/run7.sh). Each run was pinned with `taskset` to the CPU that
+`scripts/bench/idle_core.py` chose, holding a lock on it (`/var/tmp/hex-cpu-locks`) so that
+two runs never shared a CPU, inside a 32G memory scope. lean-bench's settings were those of
+run 6: its fixed trial-major schedule, 4 outer trials per rung, 100 ms warm child-side
+batches and `signalFloorMultiplier := 1.0`; the measured spawn floors were 40.2–46.2 ms. Each
+`run7-<name>.context.json` records the CPU, the load average and uptime before and after, the
+commit and the SHA-256 of every `HexCoverings` source, the bench module, `lean-toolchain`,
+`lake-manifest.json` and the script. No context records a tracked change. lean-bench marks
+every row `4581aaa-dirty`, because the run's own outputs were untracked files in the tree.
+The 1-minute load average was 58–65 during the first runs and 76–83 during the reruns
+([run7-driver.log](https://github.com/kim-em/hex-dev/blob/6673a30862/reports/data/hexcoverings-bench/run7-driver.log), [run7-rerun-driver.log](https://github.com/kim-em/hex-dev/blob/6673a30862/reports/data/hexcoverings-bench/run7-rerun-driver.log)).
+
+Every completed sample is retained, and all rows have status `ok`, with no cap kills. The
+single unchanged reruns are `run7-rerun-<name>.*` for the inconclusive registrations whose β
+was within about 0.3 of zero: `searchAtoms`, `searchRepeatedRoots`, `searchInterleaved` and
+`produceWitness`. Each reproduced the first run's verdict and its β to within 0.01.
+[run7-summary.txt](https://github.com/kim-em/hex-dev/blob/6673a30862/reports/data/hexcoverings-bench/run7-summary.txt) (from [summ7.py](https://github.com/kim-em/hex-dev/blob/6673a30862/reports/data/hexcoverings-bench/summ7.py), which reads the JSONL)
+lists every median and local exponent.
+
+| Registration | Claim | Rungs | Largest | β | Local exponents | Disposition |
+| --- | --- | --- | --- | --- | --- | --- |
+| `evalAt` | model `d` | 64–1024 | 0.244 ms | −0.01 | 1.01 0.97 1.00 1.02 | consistent; (a) fixed |
+| `checkAlgebraicModel` | model `d²` | 32–512 | 12.8 ms | −0.12 | 1.54 1.85 1.87 1.92 | consistent; (a) fixed |
+| `checkRationalModel` | model `d` | 64–1024 | 0.492 ms | −0.02 | 0.91 0.96 0.97 1.01 | consistent; list reads removed |
+| `projectDense` | operation count `d⁶` | 4–24 | 4.40 s | −0.63 | 5.27 5.03 5.44 5.36 5.52 | descriptive; (b) closed |
+| `searchCoefficient` | representative | 256–65536 | 206 ms | −0.82 | 0.25 0.59 1.40 1.48 | (c) closed; within source bound |
+| `liftCoefficient` | representative | 256–65536 | 125 ms | −0.59 | 0.12 0.69 1.80 1.61 | (c) closed; within source bound |
+| `checkDegreeDrop` | model `k²` | 4–32 | 48.8 ms | −0.49 | 1.33 1.50 1.72 | (d) closed; finite range |
+| `produceWitness` | model `d⁴ log d` | 4–32 | 667 / 665 ms | −0.16 / −0.16 | 4.74 4.11 4.04 / 4.76 4.08 4.07 | (e) in part scalar to GMP |
+| `exportAtoms` | model `k²` | 16–256 | 24.4 s | +0.03 | 1.95 2.01 2.03 2.05 | consistent |
+| `checkAtoms` | model `k²` | 16–256 | 1.21 s | −0.02 | 1.88 1.99 1.98 1.99 | consistent |
+| `checkRepeatedRoots` | model `k²` | 16–128 | 303 ms | −0.07 | 1.85 1.95 2.00 | consistent |
+| `projectRepeated` | model `k²` | 16–256 | 145 ms | +0.03 | 1.95 1.99 2.01 2.08 | consistent |
+| `liftAtomsRational` | model `k` | 64–1024 | 86.2 ms | +0.03 | 1.02 1.08 0.91 1.14 | consistent |
+| `liftAtomsAlgebraic` | model `k` | 64–1024 | 1.39 s | +0.01 | 1.00 1.01 1.00 1.04 | consistent |
+| `searchInterleavedAlgebraic` | representative | 4–32 | 303 ms | −0.03 | 1.46 1.94 2.52 | consistent; descriptive |
+| `searchAtoms` | model `k log k` | 16–256 | 80.9 / 81.1 ms | −0.19 / −0.19 | 1.02 1.01 1.03 1.06 | finite range |
+| `searchRepeatedRoots` | model `k log k` | 16–256 | 69.9 / 70.4 ms | −0.21 / −0.21 | 0.97 0.99 1.01 1.04 | finite range |
+| `searchDegreeDrop` | model `k²` | 4–32 | 23.1 ms | −1.07 | 0.88 0.93 0.98 | finite range, as predicted |
+| `exportDegreeDrop` | model `k²` | 4–32 | 337 ms | −0.53 | 1.29 1.48 1.65 | finite range |
+| `searchChain` | model `n³` | 4–64 | 50.5 ms | −1.75 | 1.29 1.20 1.20 1.35 | finite range |
+| `searchChainReversed` | model `n³` | 4–64 | 97.0 ms | −1.47 | 1.28 1.20 1.36 2.10 | finite range |
+| `exportChain` | model `n³` | 4–64 | 595 ms | −1.03 | 1.59 1.78 1.94 2.21 | finite range |
+| `checkChain` | model `n³` | 4–64 | 166 ms | −0.78 | 1.72 2.03 2.21 2.42 | finite range |
+| `checkCoefficient` | cited bound `b²` | 128–4096 | 0.528 ms | −1.57 | 0.11 0.02 0.34 0.51 0.84 | bound satisfied |
+| `searchInterleaved` | representative | 4–32 | 130 / 130 ms | +0.24 / +0.24 | 1.39 2.42 2.84 | descriptive; factorization |
+| `checkInterleaved` | representative; count `d³ log d` | 4–32 | 65.7 ms | −1.34 | 1.97 2.09 2.23 | within source bound |
+| `checkInterleavedAlgebraic` | representative; count `d³ log d` | 4–32 | 396 ms | −1.37 | 2.02 2.09 2.07 | within source bound |
+
+β is lean-bench's residual log-log slope against the declared formula, "local" lists the
+exponents between adjacent rungs' medians, and "largest" is the median at the largest rung.
+The harness verdict is `consistent_with_declared_complexity` for the rows marked consistent
+and `inconclusive` for all others. Where two values are given, the second is the rerun's; the
+local exponents of `searchAtoms`, `searchRepeatedRoots` and `searchInterleaved` agree between
+runs to within 0.03, and the second set is shown only for `produceWitness`.
 
 ## Dispositions
 
+The figures below are run 7's unless marked as run 6, which was measured on a different base
+(§Run 6).
+
 **(a) Endpoint and model evaluation, partly fixed.** Since #11551, `BPoly.evalAt` is
 homogenized Horner and the cleared substitution shares one power table per coordinate.
-`evalAt` agrees with `Θ(d)`: 0.243 ms at degree 1024, against 72.3 ms in run 1.
-`checkAlgebraicModel` agrees with `Θ(d²)`: 13.7 ms at degree 512, against 735 ms. The
+`evalAt` agrees with `Θ(d)`: 0.244 ms at degree 1024, against 72.3 ms in run 1.
+`checkAlgebraicModel` agrees with `Θ(d²)`: 12.8 ms at degree 512, against 735 ms. The
 remaining term is `checkRationalModel`'s, below.
 
-**`checkRationalModel`: list reads, fixed at `1c97fcff81`, evidence run 7.** Run 6 measured the
-code before the fix. Its verdict is inconclusive in both runs (β +0.30, +0.31). The local
-exponents rise from 1.0 to 1.5, and 1.14 ms at `d = 1024` is 0.54 ms above the linear
-extrapolation from `d = 64`. The cause is in the source of `e0da2a4a13`. `clearedSubst`
-built the power table once, but `termValue` read each term's power with `List.getD`, which
-takes `O(e)` list steps for exponent `e`. The `d + 1` terms therefore took
-`d²/2 ≈ 5.2 · 10⁵` steps at `d = 1024`. At about one nanosecond per pointer step, that
-predicts the observed excess in direction and in rough size. A flat profile of the child at
-`d = 1024` puts 21% of samples in `List.get?Internal`; the profile also covers the child's
-preparation.
+**`checkRationalModel`: source defect removed at `3e333ec052`; run 7 agrees with `Θ(d)`.**
 
-At `1c97fcff81`, compiled code runs `clearedSubstImpl` for `clearedSubst` and
-`specializeImpl` for `LiteralSample.specialize` (`@[csimp]`). Both convert the tables to arrays once and read
-them in constant time (`termValueArr`, equal to `termValue` by `termValueArr_eq`). The kernel
-definitions and the theory are unchanged. The declared `Θ(d)` stays. TODO(run 7):
-`checkRationalModel`'s verdict, β, local exponents and time at `d = 1024`.
+1. The source defect. Before `3e333ec052`, `clearedSubst` built the power table once, but
+   `termValue` (`HexCoverings/Sample.lean:181`) read each term's power with `List.getD`, which
+   takes `O(e)` list steps for exponent `e`, so the `d + 1` terms took `d²/2` list steps. At
+   `3e333ec052` compiled code runs `clearedSubstImpl` (`Sample.lean:200`) for `clearedSubst`
+   and `specializeImpl` (`HexCoverings/RootCount.lean`) for `LiteralSample.specialize`, through
+   `@[csimp]` (`clearedSubst_eq_impl`, `specialize_eq_impl`). Both convert the tables to arrays
+   once and read them in constant time (`termValueArr`, `Sample.lean:187`, equal to `termValue`
+   by `termValueArr_eq`). The kernel definitions and the theory are unchanged.
+2. Run 7 at the code head agrees with the declared `Θ(d)`: β −0.02, local exponents 0.91,
+   0.96, 0.97 and 1.01, and 0.492 ms at `d = 1024`.
+3. There is no isolated before/after measurement. Run 6, on a different base, was
+   inconclusive (β +0.30 and +0.31, local exponents rising to 1.51), and a flat profile of its
+   child at `d = 1024` put 21% of samples in `List.get?Internal`. Main's changes to
+   `Model.lean` and the sample evaluation (§Run 6) lie between the two runs, so their
+   difference is not presented as the effect of the fix.
 
 **(b) Projection, closed.** Since #11604, `collinsRawM` reads every principal subresultant
 coefficient of a pair off one Brown run (`pscsM`). `projectDense` is polynomial on the
-extended schedule 4–24: local exponents 5.0–5.6, and 4.61 s at `d = 24`, where `d = 6` took
+extended schedule 4–24: local exponents 5.0–5.5, and 4.40 s at `d = 24`, where `d = 6` took
 over 10 s under Laplace expansion. The formula `d⁶` stays the operation count of normal
 subresultant chains at unit cost, with a descriptive verdict and no timing claim. The bench
 comment bounds chains with degree gaps by `O(d⁸)` integer products. Which steps of this
@@ -181,18 +260,23 @@ the row-norm bound, the discriminant minor's coefficients at `d = 24` are below 
 
 **(c) Coefficient ladder, closed.** Since #11590 and #12105, the rational path builds no
 canonical number for a
-specialization's coefficients (`rootsOverM`, `Lifting.lean:612`) or for a sign at a rational
-sample (`Sample.signM`, `Lifting.lean:150`). The root of a linear factor is seeded from its
+specialization's coefficients (`rootsOverM`, `Lifting.lean:630`) or for a sign at a rational
+sample (`Sample.signM`, `Lifting.lean:196`). The root of a linear factor is seeded from its
 exact rational value (`Seed.linear?`, `HexRoots/IsolateAll.lean`).
 
 | `b` | 256 | 1024 | 4096 | 16384 | 65536 |
 | --- | --- | --- | --- | --- | --- |
-| `liftCoefficient` | 1.03 ms | 3.47 ms | 14.1 ms | 163 ms | 1.64 s |
-| `searchCoefficient` | 1.90 ms | 4.52 ms | 16.3 ms | 166 ms | 1.62 s |
+| `liftCoefficient` | 0.357 ms | 0.423 ms | 1.11 ms | 13.5 ms | 125 ms |
+| `searchCoefficient` | 1.19 ms | 1.69 ms | 3.80 ms | 26.5 ms | 206 ms |
+| `liftCoefficient`, run 6 (different base) | 1.03 ms | 3.47 ms | 14.1 ms | 163 ms | 1.64 s |
+| `searchCoefficient`, run 6 (different base) | 1.90 ms | 4.52 ms | 16.3 ms | 166 ms | 1.62 s |
 
 - At 16384 bits the times were 16.7 and 17.6 s in run 4. Run 4's 65536-bit rung exceeded the
   120 s cap, and it now completes.
-- The local exponents are at most 1.76.
+- Run 7 is faster than run 6 at every rung. The bench is the
+  same and this change does not touch the path; the difference lies between the two bases
+  (§Run 6) and is not attributed here.
+- The local exponents are at most 1.80.
 - The bench comments state the source operation bounds. Lifting performs a bounded number of
   gcds, products, roundings and linear Taylor shifts on `O(b)`-bit operands, which is
   `O(b²)` bit operations with schoolbook arithmetic. The canonical-number construction of
@@ -208,27 +292,30 @@ exact rational value (`Seed.linear?`, `HexRoots/IsolateAll.lean`).
   them, and no model is declared.
 
 A wall-clock phase split (`hexcoverings_bench splitSearch coefficient b` and `split b`, one
-call each; [g5/split-e0da2a4a13.txt](https://github.com/kim-em/hex-dev/blob/322ac852c2/reports/data/hexcoverings-bench/g5/split-e0da2a4a13.txt)) supports lifting as
+call each, on run 6's base, a different one; [g5/split-e0da2a4a13.txt](https://github.com/kim-em/hex-dev/blob/1d69e6f63b/reports/data/hexcoverings-bench/g5/split-e0da2a4a13.txt)) supports lifting as
 the main cost. At `b = 16384`, `atomConflicts` takes 161 ms and a whole search 173 ms, and
 the factorization takes 0.4 ms. Within one atom's lifting, `realRootsZ` takes 94 ms, of
 which 30 ms is the factorization and 61 ms the isolation and exactification. Each phase is
 timed in its own call, so the split gives no precise residual for the comparison of the two
 roots, about `2^{-2b}` apart; the 12 ms difference between the two calls includes it.
 
-**(d) Replay-checker lookups, closed.** `checkDegreeDrop` takes 54.0 ms at `k = 32`, against
+**(d) Replay-checker lookups, closed.** `checkDegreeDrop` takes 48.8 ms at `k = 32`, against
 554 ms in run 4 and 172 ms after the lookup replacement (§Historical runs). Its local
-exponents 1.31, 1.53 and 1.69 lie below the declared `Θ(k²)`. That is nonnegative
+exponents 1.33, 1.50 and 1.72 lie below the declared `Θ(k²)`. That is nonnegative
 lower-order work over a small range: the per-point sample checks and the `Θ(k)` conflict
 signs. The export side is below the model too: `exportDegreeDrop` has local exponents up to
-1.64. Its remaining quadratic terms are the `Θ(k²)` facts, the conflict nodes'
+1.65. Its remaining quadratic terms are the `Θ(k²)` facts, the conflict nodes'
 factorizations and `prodOfM`'s `findIdx?` scans (`RefuteExport.lean:299`); see the bench
-comment. `searchDegreeDrop` has local exponents 0.84–0.99, as its derivation predicted. Over
+comment. `searchDegreeDrop` has local exponents 0.88–0.98, as its derivation predicted. Over
 these rungs the `Θ(k)` bounded projections and isolations dominate the `Θ(k²)` list steps of
-the pair reads (`Search.lean:687`).
+the pair reads (`Search.lean:693`).
 
-**(e) `produceWitness`, attributed in part to operand representation.** The local exponents
-are 4.74, 4.14 and 4.04 in run 6 and 4.76, 4.12 and 4.05 in the rerun, against the
-declared `Θ(d⁴)` of `e0da2a4a13`. `d²(d² − 1)/12`, the exact sum of the model weights
+**(e) `produceWitness`, attributed in part to operand representation.** At `3e333ec052` the
+declared formula is `d⁴ log d`: exact division is heap division (`HexMvGcd/Divide.lean:992`),
+and the count includes its monomial comparisons (bench comment). Run 7's local exponents are
+4.74, 4.11 and 4.04, and 4.76, 4.08 and 4.07 in the rerun (β −0.16 in both), where `d⁴ log d`
+predicts 4.58, 4.42 and 4.32. Run 6, on a different base, gave 4.74, 4.14 and 4.04 against
+the then declared `d⁴`. `d²(d² − 1)/12`, the exact sum of the model weights
 `Σ_j j (d − j)²`, has local exponents 4.07, 4.02 and 4.00. The count takes integer
 operations at unit cost, and the integers grow: the largest coefficient of the recorded
 chain has 18, 40, 91 and 209 bits at `d = 4, 8, 16, 32`. The intermediates (the products
@@ -239,7 +326,7 @@ of the recorded coefficients can leave that range already at `d = 4`, so how muc
 each rung does is not known from the inventory.
 
 Instruction counts and flat profiles of `once produceWitness d count` on leased CPUs
-([g4/](https://github.com/kim-em/hex-dev/blob/322ac852c2/reports/data/hexcoverings-bench/g4/README.txt)) confirm the prediction.
+([g4/](https://github.com/kim-em/hex-dev/blob/1d69e6f63b/reports/data/hexcoverings-bench/g4/README.txt)) confirm the prediction.
 
 | `d` | 4 | 8 | 16 | 32 |
 | --- | --- | --- | --- | --- |
@@ -247,7 +334,8 @@ Instruction counts and flat profiles of `once produceWitness d count` on leased 
 | per unit of `d²(d² − 1)/12` | 66 k | 98 k | 107 k | 114 k |
 | GMP and glibc malloc/free share of samples | 4.2% | 49.7% | 57.8% | 59.6% |
 
-What the counts and profiles attribute:
+What the counts and profiles attribute (measured on run 6's base, a different one,
+[g4/](https://github.com/kim-em/hex-dev/blob/1d69e6f63b/reports/data/hexcoverings-bench/g4/README.txt)):
 
 - The instructions per unit of the model weights rise by a factor of 1.48 from `d = 4` to
   `d = 8`, which adds 0.57 to the first local exponent of the instruction counts (4.64,
@@ -255,45 +343,48 @@ What the counts and profiles attribute:
 - On the same segment, the share of samples in GMP, together with the glibc
   `malloc`/`free` calls that appear alongside it, jumps from 4.2% to 49.7%. Lean's own
   objects use mimalloc.
-- So GMP arithmetic is a major contributor to the excess in the first segment.
+- Against `d⁴ log d`, run 7's first segment exceeds the count by 4.74 − 4.58 = 0.16 (0.18 in
+  the rerun). The jump in instructions per unit predicts an excess of up to 0.57 there, so
+  the direction matches and the size is within that bound. GMP arithmetic is a major
+  contributor to the first-segment excess.
+- The second and third segments fall below the count (4.11 and 4.04 against 4.42 and 4.32),
+  so the comparisons' `log d` factor is not visible on this range.
 
 What they do not attribute:
 
 - which operations cross into GMP;
 - the effect of `mulFast`'s change of path with term count (products with fewer than 32
   term products go through `ofTerms`), which also varies across these rungs;
-- the gap between the timing exponent 4.74 and the instruction exponent 4.64. Flat
+- the rest of the first-segment excess beyond what the instruction counts explain. Flat
   profiles cannot assign it to allocator traffic or to any other cause.
-
-At `1c97fcff81` the declared formula is `d⁴ log d`. Exact division is heap division
-(`HexMvGcd/Divide.lean:992`), and the count now includes its monomial comparisons (bench
-comment). TODO(run 7): verdict against `d⁴ log d`.
 
 **Finite-range dispositions.** In each of these rows the observed growth is below the
 declared leading term, which nonnegative lower-order work explains:
 
 - `searchAtoms`, `searchRepeatedRoots`: declared `Θ(k log k)` from the merge sorts and the
   binary search `endpointRank`. The comparator of the pruning sort recomputes two list
-  lengths per comparison (`Search.lean:481`), which are bounded for these cells. They are
-  linear on this range, at about 0.37 ms per atom of bounded lifting work.
+  lengths per comparison (`Search.lean:487`), which are bounded for these cells. They are
+  linear on this range, at about 0.32 ms per atom of bounded lifting work.
 - `searchChain`, `searchChainReversed`: their local exponents rise towards the cubic term.
-  The reversed order costs 1.75 times as much at `n = 64` (104 against 59.4 ms), with local
-  exponent 1.99 against 1.35 on the top segment. Both stay below `n³`, and the difference
+  The reversed order costs 1.92 times as much at `n = 64` (97.0 against 50.5 ms), with local
+  exponent 2.10 against 1.35 on the top segment. Both stay below `n³`, and the difference
   between orders is not attributed here.
-- `exportChain`, `checkChain`: local exponents rise to 2.20 and 2.40, below `n³`. Export
-  costs about 0.037 ms per fact at `n = 64` (16,388 facts).
-- `checkCoefficient`: the cited bound `O(b²)` is satisfied. The check takes 0.56 ms at 4096
-  bits with local exponents up to 0.91.
+- `exportChain`, `checkChain`: local exponents rise to 2.21 and 2.42, below `n³`. Export
+  costs about 0.036 ms per fact at `n = 64` (16,388 facts).
+- `checkCoefficient`: the cited bound `O(b²)` is satisfied. The check takes 0.53 ms at 4096
+  bits with local exponents up to 0.84.
 
 **Representative interleaved families.** These formulas are operation counts with
 descriptive verdicts.
 
-- Replay: `checkInterleaved` and `checkInterleavedAlgebraic` have local exponents
-  1.96–2.30, within their `Θ(d³ log d)` source operation bounds. At `1c97fcff81` those bounds are
-  the declared formulas, and the cleared substitution reads arrays. TODO(run 7): verdicts.
-- Search: `searchInterleaved` rises to a local exponent of 2.79 in both runs, against a
+- Replay: at `3e333ec052` the `Θ(d³ log d)` source operation bounds of `checkInterleaved`
+  and `checkInterleavedAlgebraic` are their declared formulas, and the cleared substitution
+  reads arrays. Their local exponents are 1.97–2.23 (β −1.34 and −1.37), below those
+  bounds, which are not tight on this range.
+- Search: `searchInterleaved` rises to a local exponent of 2.84 in both runs, against a
   partial count of `Θ(d²)` that leaves out the two factorizations. The phase split
-  ([g5/split-e0da2a4a13.txt](https://github.com/kim-em/hex-dev/blob/322ac852c2/reports/data/hexcoverings-bench/g5/split-e0da2a4a13.txt)) supports `prepare` as the
+  on run 6's base, a different one
+  ([g5/split-e0da2a4a13.txt](https://github.com/kim-em/hex-dev/blob/1d69e6f63b/reports/data/hexcoverings-bench/g5/split-e0da2a4a13.txt)) supports `prepare` as the
   main cost at `d = 32`. There `prepare` (factorization of two degree-32 products with
   `Θ(d log d)`-bit coefficients by `HexBerlekampZassenhaus`) takes 128 ms and a whole
   search 139 ms, and lifting takes 13 ms. For `interleavedAlgebraic` the figures are 288,
@@ -304,7 +395,7 @@ descriptive verdicts.
 **Known limits.** The compiled code is sound on every input and its main loops tick; these
 sizes are far outside realistic goals.
 
-- Export costs 0.127 ms per fact for `exportAtoms` at `k = 256`: 25.3 s for 198,404 facts,
+- Export costs 0.123 ms per fact for `exportAtoms` at `k = 256`: 24.4 s for 198,404 facts,
   against 0.50 ms per fact in run 2. The cost is per-fact bracketing and is linear in the
   facts.
 - `checkCoefficient`'s ladder ends at 4096 bits. Export's `bracket` starts at 8 bits and
@@ -316,11 +407,11 @@ sizes are far outside realistic goals.
 The fixture is `∏_{i=1}^{D} (x − 2i) − 1 = 0 ∧ x > 2D + 2` in one variable. The polynomial is
 irreducible, so its `D` real roots share one minimal polynomial, and the exporter looks each
 of them up in the chain's endpoint table. `certify`, which exports and checks the search
-outcome and is timed after the search, was measured again at `e0da2a4a13`. The harness was
-`PrdTime.lean` of `reports/data/hexcoverings-pr-d`, applied as [g6-prdtime.patch](https://github.com/kim-em/hex-dev/blob/322ac852c2/reports/data/hexcoverings-bench/g6-prdtime.patch)
+outcome and is timed after the search, was measured on run 6's base (§Run 6). The harness was
+`PrdTime.lean` of `reports/data/hexcoverings-pr-d`, applied as [g6-prdtime.patch](https://github.com/kim-em/hex-dev/blob/1d69e6f63b/reports/data/hexcoverings-bench/g6-prdtime.patch)
 and built without committing it. It calls `certify` with the default options, whose tick is
 trivial. The ladder was `D = 3..5`, with 4 trials, each process on a leased CPU
-([g6-shared-e0da2a4a13.csv](https://github.com/kim-em/hex-dev/blob/322ac852c2/reports/data/hexcoverings-bench/g6-shared-e0da2a4a13.csv), `.meta`).
+([g6-shared-e0da2a4a13.csv](https://github.com/kim-em/hex-dev/blob/1d69e6f63b/reports/data/hexcoverings-bench/g6-shared-e0da2a4a13.csv), `.meta`).
 
 | `D` | 3 | 4 | 5 |
 | --- | --- | --- | --- |
@@ -340,10 +431,12 @@ past `D = 5`. For other inputs the evidence is the soundness theorem
 ## Verify budget
 
 `scripts/ci/check_bench_verify_budget.sh HexCoverings=hexcoverings_bench` passes at
-`e0da2a4a13` in 18 s, including `lake exe` startup, against the 600 s hard cap
-([verify-e0da2a4a13.txt](https://github.com/kim-em/hex-dev/blob/322ac852c2/reports/data/hexcoverings-bench/verify-e0da2a4a13.txt)). The in-process `verify` alone takes
+run 6's commit (§Run 6) in 18 s, including `lake exe` startup, against the 600 s hard cap
+([verify-e0da2a4a13.txt](https://github.com/kim-em/hex-dev/blob/1d69e6f63b/reports/data/hexcoverings-bench/verify-e0da2a4a13.txt)). The in-process `verify` alone takes
 0.15 s with `LEAN_ABORT_ON_PANIC=1`. `verify` runs parameters 0 and 1 only, so the longer
-`projectDense` schedule does not change it. TODO(run 7): the same check at `1c97fcff81`.
+`projectDense` schedule does not change it. At `4581aaaf12`, whose code is the code head's,
+`verify` passes all 27 registrations; the budget script was not rerun there, and CI's
+`Bench verify` is checked at merge.
 
 ## Historical runs
 
@@ -400,12 +493,12 @@ Runs 4–5 were measured on the base `5b4e41d98`, which changes compiled
 
 Declared models changed on retained data. `produceWitness` was declared `Θ(d⁴ log d)`
 in runs 1 and 3, from tree-map insertion, which the compiled multiplication does not do. It
-was `Θ(d⁴)` in runs 4–6, and at `1c97fcff81` it is `Θ(d⁴ log d)` again, from the heap
+was `Θ(d⁴)` in runs 4–6, and at `3e333ec052` it is `Θ(d⁴ log d)` again, from the heap
 division's comparisons. `searchCoefficient` was declared with
 the cited bound `O(b²)` in runs 1, 2 and 4 and is now a representative observation (no
 derived model). Their retained JSONL carries the verdicts computed against the formulas
 in force at the time. The derivations for `projectDense` and the interleaved families were
-rewritten without changing their formulas until `1c97fcff81`, which declares `d³ log d` for the
+rewritten without changing their formulas until `3e333ec052`, which declares `d³ log d` for the
 two interleaved replay registrations; `projectDense`'s `d⁶` is now labelled an
 operation count with no timing claim (finding (b)).
 
@@ -684,5 +777,4 @@ The models count arithmetic operations at the operand sizes stated in each adjac
 comment. Integer growth is outside unit-cost counts, as `produceWitness` shows. The
 coefficient ladder and the interleaved families are representative observations with
 source operation bounds and no scaling claim. Timings describe one leased CPU of a shared
-host whose 1-minute load average was 78–112 during run 6 (TODO(run 7): its load). Kernel
-replay time is the proof track and is not measured here.
+host whose 1-minute load average was 58–83 during run 7. Kernel replay time is the proof track and is not measured here.
