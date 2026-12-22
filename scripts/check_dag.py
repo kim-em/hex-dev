@@ -84,7 +84,11 @@ SEALED_IMPORT_ALL_ALLOWLIST: dict[str, frozenset[Path]] = {
         Path("HexGroebnerTheory/Refines/Driver/Route.lean")}),
     "HexIntFactor.EcmStage2": frozenset({
         Path("bench/HexPrimality/EcmDiagnostics/EcmPreparation.lean")}),
-    "HexSturm.Basic": frozenset(),
+    # The companion's kernel-checked conformance instances reduce `prepare`'s body;
+    # they construct no `PreparedDomain` values directly.
+    "HexSturm.Basic": frozenset({
+        Path("conformance/HexRealClosureTheory/KernelTowerConformance.lean"),
+        Path("conformance/HexRealClosureTheory/KernelInfinitesimalConformance.lean")}),
     # The model equation supports consumers without exposing the implementation.
     "HexRealClosureTheory.NumberFieldTower": frozenset(),
     "HexInterval.Executable": frozenset(),
