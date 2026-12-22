@@ -111,21 +111,24 @@ products and negations. -/
 
 /-- `digitCodes` on the validated tables of `C` has the size, sums, products and
 negations of digit codes with `C`'s tabulated products and negations. -/
-theorem digitCodes_ops (p k : Nat) (C : Coefficients) :
-    let D := Coefficients.digitCodes p k C ((Coefficients.Table.of? C).map (·.1))
-    let E := Coefficients.digits p k (Coefficients.tabulate C).mul (Coefficients.tabulate C).neg
+theorem digitCodes_ops (p k : Nat) (C : Coefficients) (bound : Nat := Coefficients.Table.limit) :
+    let D := Coefficients.digitCodes p k C ((Coefficients.Table.of? C bound).map (·.1))
+    let E := Coefficients.digits p k (Coefficients.tabulate C bound).mul
+      (Coefficients.tabulate C bound).neg
     D.size = E.size ∧ (∀ a b, D.add a b = E.add a b) ∧ (∀ a b, D.mul a b = E.mul a b) ∧
       ∀ a, D.neg a = E.neg a := by
   unfold Coefficients.tabulate
-  cases Coefficients.Table.of? C <;> exact ⟨rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ => rfl⟩
+  cases Coefficients.Table.of? C bound <;> exact ⟨rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ => rfl⟩
 
 /-- A presentation whose encoding carries addition to the digitwise sum presents
 the field through `Coefficients.digitCodes` on its own validated tables. -/
 @[expose] noncomputable def digitCodes (L : Presentation C K) (p k : Nat) (hsize : C.size = p ^ k)
-    (hadd : ∀ x y, L.encode (x + y) = digitAddPortable p k (L.encode x) (L.encode y)) :
-    Presentation (Coefficients.digitCodes p k C ((Coefficients.Table.of? C).map (·.1))) K :=
-  let h := digitCodes_ops p k C
-  (L.tabulate.digits p k (by rw [size_tabulate]; exact hsize) hadd).congr h.1 h.2.1 h.2.2.1 h.2.2.2
+    (hadd : ∀ x y, L.encode (x + y) = digitAddPortable p k (L.encode x) (L.encode y))
+    (bound : Nat := Coefficients.Table.limit) :
+    Presentation (Coefficients.digitCodes p k C ((Coefficients.Table.of? C bound).map (·.1))) K :=
+  let h := digitCodes_ops p k C bound
+  ((L.tabulate bound).digits p k (by rw [size_tabulate C bound]; exact hsize) hadd).congr
+    h.1 h.2.1 h.2.2.1 h.2.2.2
 
 end Presentation
 

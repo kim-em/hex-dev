@@ -49,6 +49,8 @@ from scripts.oracle.groebner_extension import Field, canonical
 FIELDS = {
     "gfq5^4": {"p": 5, "degree": 4, "modulus": [2, 0, 0, 0, 1]},
     "gfq7^3": {"p": 7, "degree": 3, "modulus": [4, 0, 6, 1]},
+    "gfq7^5": {"p": 7, "degree": 5, "modulus": [4, 1, 0, 0, 0, 1]},
+    "gfq251^2": {"p": 251, "degree": 2, "modulus": [1, 0, 1]},
     "gf2^4": {"p": 2, "degree": 4, "modulus": [1, 1, 0, 0, 1]},
     "gf2^8": {"p": 2, "degree": 8, "modulus": [1, 1, 0, 1, 1, 0, 0, 0, 1]},
     "gf2^16": {"p": 2, "degree": 16, "modulus": [1, 0, 1, 1, 0, 1] + [0] * 10 + [1]},

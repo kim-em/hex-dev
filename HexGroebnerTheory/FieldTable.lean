@@ -200,7 +200,8 @@ encoding. -/
 end Table
 
 /-- Tabulating keeps the number of codes. -/
-theorem size_tabulate (C : Coefficients) : (Coefficients.tabulate C).size = C.size := by
+theorem size_tabulate (C : Coefficients) (bound : Nat := Coefficients.Table.limit) :
+    (Coefficients.tabulate C bound).size = C.size := by
   unfold Coefficients.tabulate
   split
   · rename_i T _
@@ -209,10 +210,10 @@ theorem size_tabulate (C : Coefficients) : (Coefficients.tabulate C).size = C.si
   · rfl
 
 /-- Tabulated sums, products and negations are the field operations. -/
-theorem tabulate_laws :
-    (∀ x y, L.encode (x + y) = (Coefficients.tabulate C).add (L.encode x) (L.encode y)) ∧
-    (∀ x y, L.encode (x * y) = (Coefficients.tabulate C).mul (L.encode x) (L.encode y)) ∧
-    (∀ x, L.encode (-x) = (Coefficients.tabulate C).neg (L.encode x)) := by
+theorem tabulate_laws (bound : Nat := Coefficients.Table.limit) :
+    (∀ x y, L.encode (x + y) = (Coefficients.tabulate C bound).add (L.encode x) (L.encode y)) ∧
+    (∀ x y, L.encode (x * y) = (Coefficients.tabulate C bound).mul (L.encode x) (L.encode y)) ∧
+    (∀ x, L.encode (-x) = (Coefficients.tabulate C bound).neg (L.encode x)) := by
   unfold Coefficients.tabulate
   split
   · rename_i T _
@@ -222,19 +223,20 @@ theorem tabulate_laws :
 
 /-- `Coefficients.tabulate C` presents every field that `C` presents, with the
 same encoding. -/
-@[expose] noncomputable def tabulate : Presentation (Coefficients.tabulate C) K where
+@[expose] noncomputable def tabulate (bound : Nat := Coefficients.Table.limit) :
+    Presentation (Coefficients.tabulate C bound) K where
   encode := L.encode
   decode := L.decode
   encode_lt x := by
-    rw [size_tabulate]
+    rw [size_tabulate C bound]
     exact L.encode_lt x
   decode_encode := L.decode_encode
-  encode_decode a ha := L.encode_decode a (by rwa [size_tabulate] at ha)
+  encode_decode a ha := L.encode_decode a (by rwa [size_tabulate C bound] at ha)
   encode_zero := L.encode_zero
   encode_one := L.encode_one
-  encode_add := (tabulate_laws L).1
-  encode_mul := (tabulate_laws L).2.1
-  encode_neg := (tabulate_laws L).2.2
+  encode_add := (tabulate_laws L bound).1
+  encode_mul := (tabulate_laws L bound).2.1
+  encode_neg := (tabulate_laws L bound).2.2
 
 end Presentation
 end HexGroebnerTheory

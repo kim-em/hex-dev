@@ -271,7 +271,7 @@ private theorem add_val (x y : GF2n n irr hn hn64 hirr) : (x + y).val = x.val ^^
 @[expose] noncomputable def gf2n (n : Nat) (irr : UInt64) (hn : 0 < n) (hn64 : n < 64)
     (hirr : GF2Poly.Irreducible (GF2Poly.ofUInt64Monic irr n)) :
     Presentation (Adapter.gf2n n irr hn hn64 hirr).coefficients (GF2n n irr hn hn64 hirr) :=
-  digitCodes (p := 2) (k := n) (hsize := rfl) (hadd := fun x y => by
+  digitCodes (p := 2) (k := n) (hsize := rfl) (bound := Coefficients.Table.binaryLimit) (hadd := fun x y => by
       show (x + y).val.toNat = digitAddPortable 2 n x.val.toNat y.val.toNat
       rw [digitAddPortable_two x.val_lt y.val_lt, add_val, UInt64.toNat_xor]) <|
   codec (K := GF2n n irr hn hn64 hirr) (2 ^ n) (fun x => x.val.toNat) (fun c => ⟨Adapter.word n hn64 c, Adapter.word_lt n hn64 c⟩)

@@ -245,12 +245,21 @@ def gf625Base : Coefficients :=
 #guard tableAgree (base 8 0x1B) 0
 #guard tableAgree (base 12 0b1001) 0
 #guard (Adapter.binary? 12 0b1001).isSome && (Adapter.binary? 13 0b11011).isSome
-#guard (Coefficients.Table.of? (base 13 0b11011)).isNone
-#guard (Coefficients.Table.of? (base 16 0x2D)).isNone
+#guard (Coefficients.Table.of? (base 13 0b11011) Coefficients.Table.binaryLimit).isNone
+#guard (Coefficients.Table.of? (base 16 0x2D) Coefficients.Table.binaryLimit).isNone
+#guard (Coefficients.Table.of? (base 17 0b1001)).isNone
+-- Quotient fields are tabulated up to `Table.limit`; packed binary fields
+-- above `Table.binaryLimit` keep the carry-less kernel.
+#guard match (conway 3 8).kernel with
+  | some (.table T false) => T.size == 6561
+  | _ => false
+#guard match (binary 13 0b11011).kernel with
+  | some (.binary 13 _) => true
+  | _ => false
 -- A table is only trusted after validation: a non-generator fails it.
 #guard !Coefficients.Table.valid (base 8 0x1B) 1 (Coefficients.Table.build (base 8 0x1B) 1)
 #guard !Coefficients.Table.valid gf625Base 625 (Coefficients.Table.build gf625Base 625)
-#guard fields.all fun (_, F) => F.size > Coefficients.Table.limit ||
+#guard fields.all fun (_, F) => F.size > Coefficients.Table.binaryLimit ||
   (List.range F.size).all fun c => c == 0 || F.coefficients.mul c (F.inv c) == 1
 
 def pair : Array Certificate.Polynomial := #[
@@ -972,11 +981,13 @@ def eliminationCase (F : Extension.Field) (s : Nat) : Option Extension.Echelon Ã
    Extension.Elimination.attemptPortable F columns reducers targets provenance budget independent,
    next s)
 
-/-- Native kernels under test: tables in odd and even characteristic,
+/-- Native kernels under test: tables in odd and even characteristic, one of a
+quotient field above `Table.binaryLimit` elements,
 binary tables and carry-less `GF(2^n)` at both ends of its range. -/
 def kernelFields : List Extension.Field :=
-  [gf625.kernel, (conway 7 3).kernel, (conway 2 4).kernel, (binary 3 0b011).kernel,
-    (binary 8 0x1B).kernel, (binary 16 0x2D).kernel, wide.kernel].filterMap id ++
+  [gf625.kernel, (conway 7 3).kernel, (conway 2 4).kernel, (conway 3 8).kernel,
+    (binary 3 0b011).kernel, (binary 8 0x1B).kernel, (binary 16 0x2D).kernel,
+    wide.kernel].filterMap id ++
   [Extension.Field.binary 1 1, Extension.Field.binary 3 0b011]
 
 /-- Residue kernels: the least primes above `2^31` and `2^32`, the Mersenne
