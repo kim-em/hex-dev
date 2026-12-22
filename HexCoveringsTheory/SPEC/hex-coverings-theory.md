@@ -109,7 +109,8 @@ that the compiled checker has accepted and closes the goal by kernel
 evaluation of the checker composed with the theorems above and the reifier's
 equivalence. Options and the entry point `Hex.Coverings.Tactic.nra goal
 budget` are specified in hex-coverings § Formula language and tactic
-routing. `TacticTests.lean` holds its examples.
+routing. Its examples are in the conformance module
+`conformance/HexCoveringsTheory/Conformance.lean`.
 
 ## Deferred
 

@@ -267,7 +267,7 @@ example : ∃ x y : ℝ, x ^ 3 + y < 0 := by rcf (methods := [.nra, .cad])
 it is factored, by the name `projection coefficients`. A goal that reaches a projection needs a
 `maxHeartbeats` at which the limit is at least `3 · 10^6`, and every projection output of that
 size comes from an input or factor whose factorization takes minutes, so the decline is tested
-on the compiled searches (`HexCoveringsTheory/TacticTests.lean`,
+on the compiled searches (`conformance/HexCoveringsTheory/Conformance.lean`,
 `conformance/HexCADTheory/Conformance.lean`); here the report's handling of it. Like the input
 guard's, the reason ends with `Hex.Reflect.denseRemedy`, so the report keeps it and does not
 call it a fixed limit. -/
