@@ -137,7 +137,7 @@ example : ¬(Prenex.quant .existsReal (.quant .forallReal (.matrix equal))).toPr
   rintro ⟨x, hx⟩
   have h := (equal_correct _).mp (hx (x + 1))
   change x = x + 1 at h
-  have hzero : (0 : ℝ) = 1 := add_left_cancel (show x + 0 = x + 1 by simpa using h)
+  have hzero : (0 : ℝ) = 1 := add_left_cancel (show x + 0 = x + 1 by rw [add_zero]; exact h)
   exact zero_ne_one hzero
 
 -- `nested` is `x₀ < 0 ∧ ∃ y, y ≥ 0`; its prenex matrix is `x₀ < 0 ∧ x₁ ≥ 0`, with the
