@@ -199,6 +199,8 @@ public import HexGroebnerTheory.Refines.Settle.Solve.Kernel
 public import HexGroebnerTheory.Refines.Settle.Solve
 public import HexGroebnerTheory.Refines.Settle.Close
 public import HexGroebnerTheory.Refines.Settle.Queue
+public import HexGroebnerTheory.Refines.Settle.Grow
+public import HexGroebnerTheory.Refines.Settle.Symbolic
 public import HexGroebnerTheory.Refines.Settle.Phase.Label
 public import HexGroebnerTheory.Refines.Settle.Phase.Input
 public import HexGroebnerTheory.Refines.Settle.Phase.Round
