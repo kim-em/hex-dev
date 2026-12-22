@@ -107,7 +107,7 @@ upstream module that checked it, and `#print axioms`, the kernel check and
 
 The walk shares one `seen` set across the whole check instead of calling
 `collectAxiomsCore` per imported dependency: separate calls re-walk the shared
-imported closure each time, which made the check quadratic (784 s of the 812 s
+imported closure each time (lean4#17198), which made the check quadratic (784 s of the 812 s
 `HexRCF.RootQuoteCases` build on Lean v4.38.0-rc2, against 36 s on v4.37.0).
 Declarations admitted by an earlier check in this environment are not visited
 again. -/

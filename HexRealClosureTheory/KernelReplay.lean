@@ -96,8 +96,10 @@ def request (application : Expr) : MetaM Request := do
 private initialize auditedConstants : EnvExtension (PHashMap Name (Array Name)) ←
   registerEnvExtension (pure {}) (asyncMode := .local)
 
-/-- Loaded-closure axioms of imported constants. Imported declarations are immutable, so
-an entry stays valid in every descendant environment. -/
+/-- Loaded-closure axioms of imported constants, keyed by the imported constant's name
+only. Imported declarations are immutable, so an entry stays valid in every descendant
+environment. No constant of the current file is ever entered, so axioms local to the file
+are always re-checked by `auditedAxioms`. -/
 private initialize importedAxiomsExt : EnvExtension (NameMap (Array Name)) ←
   registerEnvExtension (pure {}) (asyncMode := .local)
 
@@ -111,8 +113,10 @@ private structure ImportedWalk where
   lowlink : Nat := 0
 
 /-- Collect the axioms in the loaded part of an imported constant's closure, as
-`Lean.collectAxiomsCore` does, but sharing one cache across calls. An imported axiom whose
-original kind is not `axiom` is a declaration whose body is not loaded; it is skipped. -/
+`Lean.collectAxiomsCore` does, but sharing one cache across calls: separate
+`collectAxiomsCore` calls re-walk the shared imported closure each time (lean4#17198). An
+imported axiom whose original kind is not `axiom` is a declaration whose body is not loaded;
+it is skipped. Only imported constants are recorded in the cache. -/
 private partial def walkImported (environment : Environment) (c : Name) :
     StateM ImportedWalk Unit := do
   let s ← get
@@ -148,7 +152,8 @@ private partial def walkImported (environment : Environment) (c : Name) :
   if s.lowlink == idx then
     let members := s.stack.extract idx
     modify fun s => { s with
-      seen := members.foldl (init := s.seen) (·.insert · result)
+      seen := members.foldl (init := s.seen) fun seen member =>
+        if environment.isImportedConst member then seen.insert member result else seen
       index := members.foldl (init := s.index) (·.erase ·)
       stack := s.stack.shrink idx }
   modify fun s => { s with
@@ -158,11 +163,13 @@ private partial def walkImported (environment : Environment) (c : Name) :
 /-- The loaded-closure axioms of an imported constant (see `walkImported`). -/
 private def importedAxioms (name : Name) : MetaM (Array Name) := do
   let environment ← getEnv
+  unless environment.isImportedConst name do
+    return (← collectAxiomsCore name).axioms
   let cache := importedAxiomsExt.getState environment
   if let some axioms := cache.find? name then return axioms
   let ((), walk) := (walkImported environment name).run { seen := cache }
   modifyEnv (importedAxiomsExt.setState · walk.seen)
-  return walk.seen.find? name |>.getD #[]
+  return walk.seen.find? name |>.getD (walk.axioms.toArray.qsort Name.lt)
 
 -- Environment scoping is essential: a declaration and all its dependencies
 -- are immutable in descendants of the environment that checked them. Rollback
@@ -172,7 +179,7 @@ private def importedAxioms (name : Name) : MetaM (Array Name) := do
 -- Imported declarations go through `importedAxioms`, which reports the axioms of
 -- the loaded part of their closure as `collectAxiomsCore` does (with one cache
 -- shared across calls; per-call `collectAxiomsCore` re-walks the shared imported
--- closure each time); every such axiom must be ordinary. Under
+-- closure each time, lean4#17198); every such axiom must be ordinary. Under
 -- the module system imported theorem bodies and non-exposed definitions are not
 -- loaded, and those `unresolved` names are accepted without rejection: each
 -- hidden body is the responsibility of the upstream module that checked it, and
