@@ -205,7 +205,7 @@ implication. The pass reads:
   with a real exponent.
 
 The pass visits each subterm once, identifying subterms by pointer, so a
-subterm shared in memory counts once; it reads a head through at most six
+subterm shared in memory is visited once; it reads a head through at most six
 arguments and infers no type. It checks each distinct quantifier, local and
 comparison type against `ℝ` by definitional unfolding, a Lean operation that
 may walk the type's application arguments, so types sharing a long
