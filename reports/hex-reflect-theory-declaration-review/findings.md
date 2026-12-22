@@ -12,7 +12,7 @@
 
 ## 3. Unreferenced declarations
 
-**Resolved.** The compiled inventory has 53 handwritten declarations, 11 with zero named users, each retained with a recorded reason in [zero-references.md](zero-references.md): eight SPEC theorems (`eval₂_equiv_classified`, `eval₂_equiv_classifiedC`, `eval₂_equiv_ofIntTerms`, `eval₂_equiv_ofIntTermsC`, `aeval_algEquiv_ofIntTerms`, `Kernel.eval_checked`, `Kernel.eval_checkedMod` and `residueHom_apply`), the proof term `residuePrime` and the registered provider `residueCoefficients`, both reached by name quotation or registration, and the characterising lemma `Kernel.eval_smul`. Nothing is deleted.
+**Resolved.** The compiled inventory has 55 handwritten declarations, 11 with zero named users, each retained with a recorded reason in [zero-references.md](zero-references.md): eight SPEC theorems (`eval₂_equiv_classified`, `eval₂_equiv_classifiedC`, `eval₂_equiv_ofIntTerms`, `eval₂_equiv_ofIntTermsC`, `aeval_algEquiv_ofIntTerms`, `Kernel.eval_checked`, `Kernel.eval_checkedMod` and `residueHom_apply`), the proof term `residuePrime` and the registered provider `residueCoefficients`, both reached by name quotation or registration, and the characterising lemma `Kernel.eval_smul`. Nothing is deleted.
 
 ## 4. API notes
 

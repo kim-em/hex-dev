@@ -22,7 +22,7 @@ source names.
 
 | Library | Constants | Handwritten | Handwritten with zero named users |
 | --- | ---: | ---: | ---: |
-| `HexReflectTheory` | 191 | 53 | 11 |
+| `HexReflectTheory` | 193 | 55 | 11 |
 
 A theorem applied by name quotation in metaprogram code (`mkAppM ``foo`),
 a provider found through its registration attribute, and the manual leave no

@@ -30,7 +30,7 @@ HexReflectTheory has no standalone symbolic algorithm. Its definitions are evalu
 | `signedResidue`, `residue_signed` | The signed representative of a residue coefficient and the theorem that displaying it preserves the interpretation in characteristic `p`. | Retain. |
 | `displayPolynomial`, `closedNormNum` | The shared side-condition display and closed-numeral normalizer of the rank and determinantal-ideal frontends, both of which call them. | Retain. |
 
-## Kernel (15)
+## Kernel (16)
 
 | Declaration | Assessment | Decision |
 | --- | --- | --- |
@@ -39,7 +39,7 @@ HexReflectTheory has no standalone symbolic algorithm. Its definitions are evalu
 | `hom`, `eval_C`, `eval_X`, `eval_smul` | The sealed environment's evaluation homomorphism and its laws on constants, variables (`@[simp]`, new in Phase 6) and scaling. `eval_ringList` uses `eval_C` and `eval_X` instead of unfolding `hom`; `eval_smul` has no current caller. | Retain; see the dispositions. |
 | `eval_ringList`, `eval_checked` | Interpretation of the integer replay, and its transfer to any list that passes structural equality (SPEC). | Retain. |
 
-## KernelResidue (7)
+## KernelResidue (8)
 
 | Declaration | Assessment | Decision |
 | --- | --- | --- |
