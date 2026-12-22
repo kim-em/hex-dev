@@ -22,23 +22,50 @@ expected answers and verdicts here are hand-derived. Kernel replay of exported c
 under each operator independently of the tactic is `HexCADTheory.Replay` (`HexCADTheoryReplay`).
 Mode: `always`.
 
-Covered operations:
-- `cad` on a goal `P ↔ R` with `R` quantifier-free: quantifier elimination of `P` with the
-  stated answer `R`, with and without free parameters, and, when an atom of `R` is not a
-  product of projection factors of `P`, a proof of the whole equivalence as true
-- `cad` on any other goal: proved true at every value of the parameters
-- hypotheses of the local context that reify quantifier-free, used as antecedents in both
-  modes; hypotheses that do not reify, dropped, and named when the verdict without them is
-  false
-- `cad (operator := op)` for `op` in Collins', McCallum's and Lazard's operators, with the
-  fallback to Collins'
-- `HexCADTheory.checkQE_formula`, the first-order form of quantifier elimination, applied to
-  `cad`'s kernel-checked certificate (`cad_formula`)
+Covered operations, each with its typical, edge and adversarial cases:
+- `cad` on a goal `P ↔ R` with `R` quantifier-free (`HexCADTheory.checkQE_sound_prenex`, which
+  every `by cad` proof ends in): typical `(∃ x, ∀ y, y² - x y + a ≥ 0) ↔ a ≥ 0`, edge the
+  sentence `(∃ x, x x = 0) ↔ 0 ≤ 0`, adversarial an answer whose atoms are not products of
+  projection factors (`(∃ y, y y = a) ↔ a (a² + 1) ≥ 0`, proved true) and the wrong answers
+  `a > 0` and `a (a² + 1) (a - 3) ≤ 0`, reported.
+- `cad` on any other goal: typical `sqrt_exists`, edge `∃ y, y = x` over a parameter and the
+  equivalence with a quantified right-hand side, adversarial the false `∀ x, x x > 2`, whose
+  decomposition has the irrational sections `x = ±√2`, and the tower sample of
+  `∃ x y, y⁹ = 2 ∧ x = y²`.
+- Hypotheses of the local context: typical `h : 0 < x`, edge `h : a ≥ 0`, under which the answer
+  is `True`, adversarial the unreifiable `h : |x| < 1` and `h : |x| > 0`, dropped, alone and
+  next to a used one, with the goal proved without them or reported undecided.
+- `cad (operator := .collins)`: typical the `√` elimination, edge the factor `x z + y` nullified
+  at `x = y = 0`, which Collins' operator projects, adversarial the export limit `exportDegree`.
+- `cad (operator := .mcCallum)`: typical `sqrt_mcCallum`, edge the leading coefficient `a` of
+  `a z² + z + 1`, which vanishes at `a = 0`, adversarial the nullified `x z + y`, where McCallum's
+  lifting refuses and the run falls back to Collins'; also the false `∀ x, ∃ y, y y = x`.
+- `cad` under Lazard's operator, the default, and `cad (operator := .lazard)`: typical
+  `sqrt_lazard`, edge the nullified `x z + y` and `x z² + y`, certified with Lazard evaluations,
+  adversarial the answer `a² (4 - a²) ≥ 0`, outside Lazard's projection factors, where the run
+  falls back to Collins'; also the export limit after that fallback.
+- `HexCADTheory.checkQE_formula`, with `Prenex.formula`, `QF.formula` and their
+  `realize_formula` (`cad_formula`): typical one parameter, edge a sentence, adversarial two
+  parameters and a wrong answer, which gets no certificate.
+- `HexCADTheory.checkQE_sound`, with `toProp_iff_holds` and `QF.kernel_correct` (`cad_sound`):
+  typical one parameter, edge a sentence (`S.n = 0`), adversarial the nullified `x z + y` over two
+  parameters, a certificate under the fallback operator, and a wrong answer.
+- `HexCADTheory.exists_isQF_realize_iff_of_checkQE` (`cad_qf`): typical one parameter, edge a
+  sentence (valuations over `Fin 0`), adversarial the nullified `x z + y` over two parameters and
+  a wrong answer.
+- The projection-coefficients decline (`Options.projectionSize`): typical the discriminant of
+  `quad 3`, edge `eis 3`, adversarial the chains `chain 4 5` and `chain3 2 3 3`, each at limits
+  `M - 1` and `M`, under Collins' operator, and `quad 3` under McCallum's and Lazard's; and the
+  tactic's own limit, far above the chain's.
+- The dense-coefficients decline and the heartbeat limit: typical a degree `10¹⁰` input at the
+  default limit, edge the same under `maxHeartbeats 0`, and a goal decided under
+  `maxHeartbeats 0`; adversarial a search stopped at `maxHeartbeats 2000`.
 
 Covered properties (each an elaboration outcome, so each is checked by a kernel-checked
 `by cad` proof or a `#guard_msgs` block, named in parentheses; none is a Bool value for `#guard`):
 - every named emitted proof depends on exactly `[propext, Classical.choice, Quot.sound]`
-  (`#guard_msgs` on `#print axioms` of `sqrt_exists`, `sqrt_lazard`, `sqrt_mcCallum`)
+  (`#guard_msgs` on `#print axioms` of `sqrt_exists`, `sqrt_lazard`, `sqrt_mcCallum`), and so
+  does every theorem of the SPEC's surface (the `#print axioms` guards at the end)
 - a false goal, a goal false for some value of the parameters, and a wrong stated answer are
   reported by name, never proved (`#guard_msgs` on the errors `the goal is false`, `the goal
   is false for some value of the parameters`, `the stated answer disagrees with the
@@ -76,6 +103,12 @@ Covered properties (each an elaboration outcome, so each is checked by a kernel-
   first-order equivalence of `Prenex.formula` and `QF.formula` (the `by cad_formula` proofs,
   with one and two parameters and for a sentence), and a wrong answer gets no certificate
   (`#guard_msgs` on `cad_formula: no certificate`)
+- `checkQE_sound` applied to the checked certificate, composed with `toProp_iff_holds` and
+  `QF.kernel_correct`, proves the goal `P ↔ R` (the `by cad_sound` proofs), and a wrong answer
+  gets no certificate (`#guard_msgs` on `cad_sound: no certificate`)
+- `exists_isQF_realize_iff_of_checkQE` applied to the checked certificate gives a
+  quantifier-free formula of `ℒ` equivalent to the source at every valuation (the `by cad_qf`
+  proofs), and a wrong answer gets no certificate (`#guard_msgs` on `cad_qf: no certificate`)
 
 Covered edge cases:
 - sentences (no parameters), true and false, and a sentence eliminated to a quantifier-free
@@ -84,6 +117,20 @@ Covered edge cases:
 - an equivalence whose right-hand side is quantified, proved true rather than eliminated
 - a hypothesis under which the answer is `True`
 - a false goal whose decomposition has the irrational sections `x = ±√2`
+
+Not covered by a concrete test:
+- `checkQE_sound_of`, `levelSound_collins`, `levelSound_mcCallum`, `levelSound_lazard`,
+  `sampleIn_of_linked`, `lazardOf_sound`, `lazardFibre_eq` and
+  `LazardDelineation.isStackCell` are the steps of `checkQE_sound`'s proof, exercised only
+  through it and audited by their `#print axioms` guards at the end of this module.
+- The deferred T7, the soundness of a decomposition certificate (#11096), has no declaration.
+
+Sizes: every accepted goal is replayed by the kernel, whose cost grows with the projected degrees,
+so the cases stay at one to three parameters, at most three bound variables and sample fields of
+degree at most nine. The guard cases reach an input of degree `10¹⁰` and the search's heartbeat
+limit. Kernel replay of corpus certificates under each operator is `HexCADTheoryReplay`, and
+Kahan's ellipse problem, which takes the kernel several minutes, is the manual target
+`HexCADTheoryKahan`.
 -/
 
 /-- An alternating sentence, out of reach of `nra`: every nonnegative real has a square root. -/
@@ -320,6 +367,33 @@ private meta unsafe def evalQFUnsafe (n : Nat) (e : Expr) : MetaM (QF n) :=
 @[implemented_by evalQFUnsafe]
 private meta opaque evalQF (n : Nat) (e : Expr) : MetaM (QF n)
 
+/-- `cad`'s elimination of the goal `P ↔ R` over the real variables of the context, run by the
+tactic `name`: the reifications of `P` and `R`, the quantifier-free reification of `R`, the
+valuation of the variables, and the kernel-checked `checkQE … cert = true`. -/
+private meta def certified (name : String) (p r : Expr) :
+    TacticM (Reify.Result × Reify.Result × Expr × Expr × Expr) := do
+  let params ← Hex.Coverings.Tactic.localReals
+  let n := params.size
+  let rp ← Reify.reify! p params #[]
+  let rr ← Reify.reify! r params #[]
+  let some ψE := rr.qf? | throwError "{name}: the right-hand side is not quantifier-free"
+  let tick ← Reify.tickEIO "cad"
+  let (_, outcome) ← match ← (Hex.CAD.Cert.proveEIO tick (← evalPrenex n rp.formula)
+      (← evalQF n ψE) : EIO Exception _) with
+    | .ok x => pure x
+    | .error e => throwError "{name}: {e}"
+  let .certified S cert := outcome | throwError "{name}: no certificate"
+  let sound ← Hex.CAD.Tactic.soundness n rp.formula ψE S.operator cert
+  -- `soundness` ends in `checkQE_sound_prenex … checked`; reuse the kernel-checked `checked`.
+  return (rp, rr, ψE, ← Reify.valuation params, sound.appArg!)
+
+/-- Close `goal` with `proof` after checking that it proves the goal. -/
+private meta def close (name : String) (goal : MVarId) (proof : Expr) : TacticM Unit := do
+  unless ← isDefEq (← inferType proof) (← goal.getType) do
+    throwError "{name}: the proof does not match the goal"
+  goal.assign proof
+  replaceMainGoal []
+
 /-- Prove the goal `P ↔ R` over the real variables of the context from `checkQE_formula` applied
 to `cad`'s certificate. -/
 elab "cad_formula" : tactic => do
@@ -327,33 +401,32 @@ elab "cad_formula" : tactic => do
   goal.withContext do
     let some (p, r) := (← instantiateMVars (← goal.getType)).iff?
       | throwError "cad_formula: the goal is not an equivalence"
-    let params ← Hex.Coverings.Tactic.localReals
-    let n := params.size
-    let rp ← Reify.reify! p params #[]
-    let rr ← Reify.reify! r params #[]
-    let some ψE := rr.qf? | throwError "cad_formula: the right-hand side is not quantifier-free"
-    let tick ← Reify.tickEIO "cad"
-    let (_, outcome) ← match ← (Hex.CAD.Cert.proveEIO tick (← evalPrenex n rp.formula)
-        (← evalQF n ψE) : EIO Exception _) with
-      | .ok x => pure x
-      | .error e => throwError "cad_formula: {e}"
-    let .certified S cert := outcome | throwError "cad_formula: no certificate"
-    let sound ← Hex.CAD.Tactic.soundness n rp.formula ψE S.operator cert
-    -- `soundness` ends in `checkQE_sound_prenex … checked`; reuse the kernel-checked `checked`.
-    let fo ← mkAppM ``HexCADTheory.checkQE_formula #[sound.appArg!]
+    let (rp, rr, ψE, ρ, checked) ← certified "cad_formula" p r
+    let fo ← mkAppM ``HexCADTheory.checkQE_formula #[checked]
     let some hψ := rr.qfProof? | throwError "cad_formula: no quantifier-free proof"
-    let ρ ← Reify.valuation params
     -- `P ↔ φ ↔ φ.formula ↔ ψ.formula ↔ ψ ↔ R` at the valuation of the variables
     let first ← mkAppM ``Iff.trans #[
       ← mkAppM ``Iff.symm #[← mkAppM ``Hex.RealFormula.Prenex.realize_formula #[rp.formula, ρ]],
       ← mkAppM ``Iff.trans #[mkApp (← mkAppM ``And.right #[fo]) ρ,
         ← mkAppM ``Hex.RealFormula.QF.realize_formula #[ψE, ρ]]]
-    let proof ← mkAppM ``Iff.trans #[← mkAppM ``Iff.symm #[mkApp rp.proof ρ],
-      ← mkAppM ``Iff.trans #[first, mkApp hψ ρ]]
-    unless ← isDefEq (← inferType proof) (← goal.getType) do
-      throwError "cad_formula: the proof does not match the goal"
-    goal.assign proof
-  replaceMainGoal []
+    close "cad_formula" goal (← mkAppM ``Iff.trans #[← mkAppM ``Iff.symm #[mkApp rp.proof ρ],
+      ← mkAppM ``Iff.trans #[first, mkApp hψ ρ]])
+
+/-- Prove the goal `P ↔ R` over the real variables of the context from `checkQE_sound`, the
+soundness of the checker for a `Statement`, applied to `cad`'s certificate: `P ↔ φ ↔ Holds … ↔
+ψ.toKernel ↔ ψ ↔ R` through `toProp_iff_holds`, `checkQE_sound` and `QF.kernel_correct`. -/
+elab "cad_sound" : tactic => do
+  let goal ← getMainGoal
+  goal.withContext do
+    let some (p, r) := (← instantiateMVars (← goal.getType)).iff?
+      | throwError "cad_sound: the goal is not an equivalence"
+    let (rp, rr, ψE, ρ, checked) ← certified "cad_sound" p r
+    let some hψ := rr.qfProof? | throwError "cad_sound: no quantifier-free proof"
+    let mid ← mkAppM ``Iff.trans #[← mkAppM ``HexCADTheory.toProp_iff_holds #[rp.formula, ρ],
+      ← mkAppM ``Iff.trans #[← mkAppM ``HexCADTheory.checkQE_sound #[checked, ρ],
+        ← mkAppM ``Hex.RealFormula.QF.kernel_correct #[ψE, ρ]]]
+    close "cad_sound" goal (← mkAppM ``Iff.trans #[← mkAppM ``Iff.symm #[mkApp rp.proof ρ],
+      ← mkAppM ``Iff.trans #[mid, mkApp hψ ρ]])
 
 example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a ≥ 0 := by cad_formula
 
@@ -368,7 +441,108 @@ example : (∃ x : ℝ, x * x = 2) ↔ (0 : ℝ) ≤ 0 := by cad_formula
 #guard_msgs in
 example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a > 0 := by cad_formula
 
+-- `checkQE_sound`: a typical elimination with one parameter, under Lazard's operator.
+example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a ≥ 0 := by cad_sound
+
+-- A sentence, `S.n = 0`, so the theorem is applied at the empty valuation.
+example : (∃ x : ℝ, x * x = 2) ↔ (0 : ℝ) ≤ 0 := by cad_sound
+
+-- Two parameters, over a factor `x * z + y` nullified at `x = y = 0`: the `trace.cad` case of this
+-- goal above certifies it under Lazard's operator, with a Lazard evaluation in its fibre evidence.
+example (x y : ℝ) : (∃ z : ℝ, x * z + y = 0) ↔ (x ≠ 0 ∨ y = 0) := by cad_sound
+
+-- An answer outside Lazard's projection factors (`a` does not divide the discriminant `a ^ 2 - 4`):
+-- the `trace.cad` case of this goal above falls back to Collins', so this is `checkQE_sound`
+-- under the fallback operator. `z ^ 2 + a z + 1`
+-- is nonnegative for every `z` exactly when its discriminant `a ^ 2 - 4` is at most `0`, that is
+-- when `a ^ 2 (4 - a ^ 2) ≥ 0`.
+example (a : ℝ) : (∀ z : ℝ, z ^ 2 + a * z + 1 ≥ 0) ↔ a ^ 2 * (4 - a ^ 2) ≥ 0 := by cad_sound
+
+/-- error: cad_sound: no certificate -/
+#guard_msgs in
+example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a > 0 := by cad_sound
+
 end FirstOrder
+
+/-! `HexCADTheory.exists_isQF_realize_iff_of_checkQE`, the shape of Tau Ceti's
+`exists_isQF_realize_iff`: a checked certificate for `φ` gives a quantifier-free formula of `ℒ`,
+with no parameters from `ℝ`, equivalent to `φ` at every valuation. `cad_qf R` proves a goal
+`∃ χ, χ.IsQF ∧ ∀ v, P v ↔ χ.Realize (Sum.elim id v)` from that theorem, applied to the certificate
+of the elimination of `P` with the answer `R`, a function of the same valuation. -/
+
+section ExistsQF
+
+open Lean Meta Elab Tactic Hex Hex.RealFormula FirstOrder FirstOrder.Language
+open scoped HexCADTheory
+
+/-- The first-order language of ordered rings. -/
+local notation "ℒ" => Language.ring.sum Language.order
+
+/-- The witness of `exists_isQF_realize_iff_of_checkQE` for `φ`, read at a source `P` that `φ`
+denotes at every valuation. -/
+private theorem exists_qf_of {n : ℕ} {φ : Prenex n} {P : (Fin n → ℝ) → Prop}
+    (hP : ∀ ρ, φ.toProp ρ ↔ P ρ)
+    (h : ∃ χ : Formula ℒ (ℝ ⊕ Fin n), χ.IsQF ∧ ∀ v : Fin n → ℝ,
+      (φ.formula.relabel Sum.inr).Realize (Sum.elim id v) ↔ χ.Realize (Sum.elim id v)) :
+    ∃ χ : Formula ℒ (ℝ ⊕ Fin n), χ.IsQF ∧ ∀ v : Fin n → ℝ, P v ↔ χ.Realize (Sum.elim id v) := by
+  obtain ⟨χ, hq, hχ⟩ := h
+  refine ⟨χ, hq, fun v ↦ ?_⟩
+  rw [← hP v, ← Prenex.realize_formula, ← hχ v, Formula.realize_relabel, Sum.elim_comp_inr]
+
+/-- `e` with each application `v i` of the valuation `v` to a literal `i` replaced by `xs[i]`. -/
+private meta def localize (v : Expr) (xs : Array Expr) (e : Expr) : MetaM Expr :=
+  Meta.transform e (pre := fun t => do
+    if t.isApp && t.appFn! == v then
+      if let some ⟨_, i⟩ ← getFinValue? t.appArg! then
+        if h : i.val < xs.size then return .done xs[i.val]
+    return .continue)
+
+elab "cad_qf " r:term : tactic => do
+  let goal ← getMainGoal
+  goal.withContext do
+    let some (_, body) := (← instantiateMVars (← goal.getType)).app2? ``Exists
+      | throwError "cad_qf: the goal is not an existential"
+    lambdaTelescope body fun _ conj => do
+    let some (_, all) := conj.and? | throwError "cad_qf: the goal is not `χ.IsQF ∧ ∀ v, …`"
+    forallTelescope all fun vs iff => do
+    let #[v] := vs | throwError "cad_qf: expected one valuation"
+    let some (pv, _) := iff.iff? | throwError "cad_qf: expected `P v ↔ χ.Realize …`"
+    let vT ← inferType v
+    let some n ← evalNat vT.bindingDomain!.appArg! |>.run
+      | throwError "cad_qf: the valuation's arity is not a literal"
+    let rv ← Term.elabTerm r (some (← mkArrow vT (mkSort 0)))
+    let rv := (← instantiateMVars rv).beta #[v]
+    let decls := (List.range n).toArray.map fun i =>
+      ((`x).appendIndexAfter i, fun _ => pure (mkConst ``Real))
+    withLocalDeclsD decls fun xs => do
+      let p ← localize v xs pv
+      let r ← localize v xs rv
+      let (rp, _, _, _, checked) ← certified "cad_qf" p r
+      let w ← mkAppM ``HexCADTheory.exists_isQF_realize_iff_of_checkQE #[checked]
+      close "cad_qf" goal (← mkAppM ``exists_qf_of #[rp.proof, w])
+
+-- A typical elimination with one parameter.
+example : ∃ χ : Formula ℒ (ℝ ⊕ Fin 1), χ.IsQF ∧
+    ∀ v : Fin 1 → ℝ, (∃ y : ℝ, y * y = v 0) ↔ χ.Realize (Sum.elim id v) := by
+  cad_qf fun v ↦ v 0 ≥ 0
+
+-- A sentence: the valuation is over `Fin 0`.
+example : ∃ χ : Formula ℒ (ℝ ⊕ Fin 0), χ.IsQF ∧
+    ∀ v : Fin 0 → ℝ, (∃ x : ℝ, x * x = 2) ↔ χ.Realize (Sum.elim id v) := by
+  cad_qf fun _ ↦ (0 : ℝ) ≤ 0
+
+-- Two parameters, over the nullified factor `x * z + y`.
+example : ∃ χ : Formula ℒ (ℝ ⊕ Fin 2), χ.IsQF ∧
+    ∀ v : Fin 2 → ℝ, (∃ z : ℝ, v 0 * z + v 1 = 0) ↔ χ.Realize (Sum.elim id v) := by
+  cad_qf fun v ↦ v 0 ≠ 0 ∨ v 1 = 0
+
+/-- error: cad_qf: no certificate -/
+#guard_msgs in
+example : ∃ χ : Formula ℒ (ℝ ⊕ Fin 1), χ.IsQF ∧
+    ∀ v : Fin 1 → ℝ, (∃ y : ℝ, y * y = v 0) ↔ χ.Realize (Sum.elim id v) := by
+  cad_qf fun v ↦ v 0 > 0
+
+end ExistsQF
 
 /-! `cad` also compares every raw projection with `Hex.Reflect.denseLimit` before it is factored
 (`Options.projectionSize`, `Projection.buildFromM`), since a projection can raise degrees far
@@ -520,3 +694,66 @@ set_option maxHeartbeats 0 in
 example : ∃ x y : ℝ, x ^ 10000000000 + y < 0 := by cad
 
 example : ∃ x y : ℝ, x ^ 3 + y < 0 := by cad
+
+/-! The theorem surface of `HexCADTheory/SPEC/hex-cad-theory.md`: the checker soundness theorems,
+the first-order forms, and the per-operator level soundness and lemmas they are proved from. -/
+
+/-- info: 'HexCADTheory.checkQE_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms HexCADTheory.checkQE_sound
+
+/-- info: 'HexCADTheory.checkQE_sound_prenex' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms HexCADTheory.checkQE_sound_prenex
+
+/-- info: 'HexCADTheory.checkQE_formula' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms HexCADTheory.checkQE_formula
+
+/-- info: 'HexCADTheory.exists_isQF_realize_iff_of_checkQE' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms HexCADTheory.exists_isQF_realize_iff_of_checkQE
+
+/-- info: 'HexCADTheory.checkQE_sound_of' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms HexCADTheory.checkQE_sound_of
+
+/-- info: 'HexCADTheory.levelSound_collins' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms HexCADTheory.levelSound_collins
+
+/-- info: 'HexCADTheory.levelSound_mcCallum' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms HexCADTheory.levelSound_mcCallum
+
+/-- info: 'HexCADTheory.levelSound_lazard' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms HexCADTheory.levelSound_lazard
+
+/-- info: 'HexCADTheory.toProp_iff_holds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms HexCADTheory.toProp_iff_holds
+
+/-- info: 'HexCADTheory.sampleIn_of_linked' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms HexCADTheory.sampleIn_of_linked
+
+/-- info: 'HexCADTheory.lazardOf_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms HexCADTheory.lazardOf_sound
+
+/-- info: 'HexCADTheory.lazardFibre_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms HexCADTheory.lazardFibre_eq
+
+/-- info: 'HexCADTheory.LazardDelineation.isStackCell' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms HexCADTheory.LazardDelineation.isStackCell
+
+/-- info: 'Hex.RealFormula.Prenex.realize_formula' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Hex.RealFormula.Prenex.realize_formula
+
+/-- info: 'Hex.RealFormula.QF.realize_formula' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Hex.RealFormula.QF.realize_formula

@@ -795,7 +795,12 @@ private def pairFamily : List Coverings.KPoly :=
         [[([1], 1), ([0], -1)], [], [([0], 1)]]).map MvPoly.Kernel.normalize ==
       some (MvPoly.Kernel.normalize [([2], 4), ([1], -4), ([0], 1)])
   | _ => false
-#guard (Cert.resCerts 1 pairFamily).prim.map (·.length) == [1, 1]
+-- The primitivity certificates: one list per member, one entry per base coordinate `x₀`, and
+-- that entry empty, since each member's nonzero coefficients in `x₁`, `-x₀` and `1` or `x₀ - 1`
+-- and `1`, include the constant `1`, of degree zero in `x₀` (`primCertsM`).
+#guard match (Cert.resCerts 1 pairFamily).prim with
+  | [[[]], [[]]] => true
+  | _ => false
 
 -- The checker reads coefficient lists off kernel lists, not dense views: `split`, `bucket`,
 -- `splitIn` (read in `x_j`) and `deriv` agree with the dense views' coefficients, including the
