@@ -152,8 +152,8 @@ private def universalAt (params : Array Expr) (source : Expr) (r : ScopedResult)
     mkLambdaFVars #[ρ] (← mkAppM ``Iff.trans #[hq, h])
   return ⟨← mkLambdaFVars #[ρ] sourceAt, proof, qfProof?⟩
 
-/-- The equivalences of `universalAt`, abstracted over a fresh valuation `ρ`, with the
-reifier state threaded through. -/
+/-- `universalAt` at a fresh valuation `ρ : Fin n → ℝ`, with the reifier state threaded
+through it; `universalAt` abstracts its equivalences over `ρ`. -/
 private def universal (params : Array Expr) (source : Expr) (r : ScopedResult) : ReifyM Universal := do
   let state ← get
   let n : Q(ℕ) := toExpr params.size
@@ -260,6 +260,9 @@ visited with a bound variable to replace is charged (`UnfoldM.tick`). -/
 partial def instantiateBeta (values : Array Expr) (e : Expr) : UnfoldM Expr :=
   if values.isEmpty then pure e else (go e 0).run' {}
 where
+  /-- `e`, under `offset` binders of the input, with its loose bound variables
+  `offset, …, offset + n - 1` replaced by `values` lifted over those binders and the higher
+  ones lowered by `n`. Results are cached by subterm pointer and `offset`. -/
   go (e : Expr) (offset : Nat) : StateT (Std.HashMap (Sym.ExprPtr × Nat) Expr) UnfoldM Expr := do
     if offset ≥ e.looseBVarRange then return e
     if let some r := (← get)[((⟨e⟩ : Sym.ExprPtr), offset)]? then return r
@@ -288,6 +291,9 @@ charged (`UnfoldM.tick`). -/
 partial def looseBVars (e : Expr) : UnfoldM (Std.HashSet Nat) :=
   return (← (go e 0).run ({}, {})).2.2
 where
+  /-- Adds to the second set each loose bound variable of `e`, under `offset` binders of the
+  input, lowered by `offset`. The first set holds the pairs of subterm pointer and `offset`
+  already visited. -/
   go (e : Expr) (offset : Nat) :
       StateT (Std.HashSet (Sym.ExprPtr × Nat) × Std.HashSet Nat) UnfoldM Unit := do
     if offset ≥ e.looseBVarRange then return
@@ -311,6 +317,9 @@ values, each over the ones before it, visiting each of its distinct subterms onc
 depth. An unused value is never instantiated. -/
 partial def elimLetsM (e : Expr) : UnfoldM Expr := (go e).run' {}
 where
+  /-- `e` with its `let`s removed. Results are cached by subterm pointer alone, since the
+  unfolding of a subterm does not depend on its binder depth, and a run of nested `let`s is
+  read only up to a body already in the cache, so a shared `let` suffix is unfolded once. -/
   go (e : Expr) : StateT (Std.HashMap Sym.ExprPtr Expr) UnfoldM Expr := do
     if let some r := (← get)[(⟨e⟩ : Sym.ExprPtr)]? then return r
     let r ← match e with
@@ -357,6 +366,9 @@ scan of `xs`. Each distinct subterm is visited once per binder depth. -/
 partial def abstractIds (ids : Std.HashMap FVarId Nat) (n : Nat) (e : Expr) : Expr :=
   if ids.isEmpty then e else (go e 0).run' {}
 where
+  /-- `e`, under `offset` binders of the input, with the local definition of index `i` replaced
+  by the loose bound variable `offset + n - i - 1`. A subterm without free variables is
+  returned unchanged, and results are cached by subterm pointer and `offset`. -/
   go (e : Expr) (offset : Nat) : StateM (Std.HashMap (Sym.ExprPtr × Nat) Expr) Expr := do
     unless e.hasFVar do return e
     if let some r := (← get)[((⟨e⟩ : Sym.ExprPtr), offset)]? then return r

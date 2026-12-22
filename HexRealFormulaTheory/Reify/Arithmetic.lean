@@ -236,8 +236,9 @@ def realNeg (a : Expr) : Expr :=
   let a : Q(ℝ) := a
   q(-$a)
 
-/-- A closed scalar's numerator and denominator, after charging the larger of the two
-against the coefficient-size budget, so that the kernel can check the numeral. -/
+/-- The bit-size bounds `numerator` and `denominator` of a closed scalar, returned unchanged
+after the larger is charged against the coefficient-size budget and the kernel numeral-size
+guard is applied to it. -/
 private def bounded (numerator denominator : Nat) : ReifyM (Nat × Nat) := do
   chargeNumeral (max numerator denominator) "closed scalar"
   return (numerator, denominator)
