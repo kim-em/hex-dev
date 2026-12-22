@@ -213,12 +213,14 @@ The algebraic handler (`CommonTactic.lean`) proceeds as follows.
    are tried at precisions of 1, 2, 4, … bits, `rcf.algebraic.maxDoublings`
    attempts at first and twice as many after each exhausted attempt.
    `rcf.algebraic.directDepth` (default 256) bounds the bisection depth of
-   each isolation attempt, on the fixed-field path and in polynomial cell
-   construction over registered-constant bounds. An exhausted prepared finite
-   search names it together with `maxDoublings`; the tactic's fixed-field
-   search instead doubles its attempt budget until heartbeats run out, and
-   polynomial cell construction reports unresolved root isolation without
-   naming it. No
+   the direct isolation proposal (`FieldIsolate.propose?`) on the fixed-field
+   path, and of root isolation in polynomial cell construction over
+   registered-constant bounds; the carrier-root enclosure fallback does not
+   use it. An exhausted search of `Environment.proveReplay` or
+   `proveTotalReplay` names it together with `maxDoublings`; the tactic's
+   fixed-field search instead doubles its attempt budget until heartbeats run
+   out, and polynomial cell construction reports unresolved root isolation
+   without naming it. No
    known input reaches the rejected-proposal fallback; it remains because
    replay's acceptance of the intervals `FieldIsolate.propose?` emits is
    unproved.
