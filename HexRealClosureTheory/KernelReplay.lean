@@ -131,7 +131,8 @@ private partial def walkImported (environment : Environment) (c : Name) :
     e.getUsedConstants.forM (walkImported environment)
   match environment.checked.get.find? c with
   | some (.axiomInfo v) =>
-      if getOriginalConstKind? environment c matches some .axiom then
+      -- A theorem, definition or opaque declaration whose body is not loaded is hidden.
+      unless (getOriginalConstKind? environment c).any (· matches .thm | .defn | .opaque) do
         modify fun s => { s with axioms := s.axioms.insert c }
       visit v.type
   | some (.defnInfo v) => visit v.type *> visit v.value

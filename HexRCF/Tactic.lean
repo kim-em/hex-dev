@@ -123,7 +123,8 @@ private meta partial def checkConstant (handler : Name) (environment : Environme
       -- An imported axiom of another original kind is a declaration whose body
       -- is not loaded: accepted, see above.
       let hidden := (environment.getModuleIdxFor? current).isSome &&
-        !(getOriginalConstKind? environment current matches some .axiom)
+        (getOriginalConstKind? environment current).any
+          (· matches .thm | .defn | .opaque)
       unless hidden || ordinaryAxiom current do
         throwInvariant <| m!"rcf: handler {handler} proposed a proof using forbidden " ++
           "axiom " ++ m!"{current} (through {root})"
