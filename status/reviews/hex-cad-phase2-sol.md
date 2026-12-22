@@ -13,9 +13,9 @@
   in #12272: the bounded ticked twin is named `presentationWithinM`, and `presentation`,
   `presentationM` and `presentationM_id` are kept byte-identical to main.
 - **The #11959 carry was not a constant factor.** `selectFactorsM` and `widenM` cost grows with
-  the number of factors (`HexCAD/Solution.lean:66-92`). Resolved as a documented limit: the
-  Part 3 row gives the w² terms, measured exponents, the realistic sizes, the ticks and the
-  remedies.
+  the number of factors (`HexCAD/Solution.lean:66-92`). First resolved as a documented limit;
+  a later exit-criteria read found that the `cad` tactic reaches both loops through free
+  parameters, and the HexCAD token PR makes them incremental (the Part 3 row).
 
 ## Corrections to the dispositions
 
@@ -47,6 +47,6 @@
 
 - The remaining Part 3 rows are supported by the cited evidence.
 - #12225 and #12261 introduce no placeholder, wrong-shape body or unproved twin.
-- T7 is the only SPEC deliverable without a declaration. `reports/deferrals/HexCADTheory.md` carries it, and the HexCAD token PR adds `reports/deferrals/HexCAD.md`.
+- T7 is the only SPEC deliverable without a declaration. `reports/deferrals/HexCADTheory.md` and `reports/deferrals/HexCAD.md` carry it.
 - There is no `sorry`, `axiom`, `native_decide` or grep-word hit.
 - The imports agree with `libraries.yml`.

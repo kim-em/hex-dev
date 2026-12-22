@@ -735,6 +735,13 @@ over the four runs is 1.76. No rerun was needed.
 | c4 | `∀ x : ℝ, ∃ y : ℝ, y ^ 3 + x * y + 1 = 0` | skipped | failed 126 ms | skipped | proved 6.3 s |
 | c5 | `∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0` | skipped | failed 125 ms | skipped | failed 111 ms |
 
+The `cad` cell of `c5` predates #12272. The decline it records came from
+the export guard, which then bounded the product of a sample's coordinate
+degrees. Since #12272 the guard bounds the field export evaluates in, and
+`cad` proves `c5` in about 112 s of tactic time (one unpinned run). That run
+is not part of the four-run table above, and the table has not been
+re-measured.
+
 How the measurements set the order:
 
 - **Univariate first.** On one-variable goals it takes 4 to 6 ms, more than
@@ -1166,6 +1173,11 @@ and the issue that records the measurements.
   freeing it runs with no tick: 972 ms at `N 64`, the 64-member
   nullified-fibre goal of #12132, against 4 ms on the `cad` corpus (#12132,
   comment 7864320421).
+- **The pure link span in `cad` export.** `Cert.linkWith`, the Horner
+  evaluation, sign witnesses and walk over the parent sample's coordinates
+  that `linkOfM` runs for each link of the export, has no tick. On S4 the
+  longest gap between ticks after #12225, which includes this span, is
+  75 ms; its growth on larger inputs is unmeasured (#12332).
 - **SignDet benchmark at parameter 128.** On the benchmark input `input s`
   (head `x ^ 2 − 1` and `s` copies of the query `x`),
   `Hex.SignDetBench.runMatrices` at parameter 128 takes about 1.10 ms or
