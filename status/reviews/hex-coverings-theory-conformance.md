@@ -13,7 +13,7 @@ HexRealRootsTheory 7, HexResultantTheory 7.
 
 | Criterion | Evidence |
 | --- | --- |
-| 1. `conformance/HexCoveringsTheory/Conformance.lean` meets the module contract | The docstring (`conformance/HexCoveringsTheory/Conformance.lean:12-134`) declares the oracle (none), the mode (always), each covered operation with its typical, edge and adversarial cases, the covered properties and edge cases, what has no concrete test, and the sizes. Every listed property and edge case has a check, and the module contains none of the banned anti-patterns. |
+| 1. `conformance/HexCoveringsTheory/Conformance.lean` meets the module contract | The docstring (`conformance/HexCoveringsTheory/Conformance.lean:12-138`) declares the oracle (none), the mode (always), each covered operation with its typical, edge and adversarial cases, the covered properties and edge cases, what has no concrete test, and the sizes. Every listed property and edge case has a check, and the module contains none of the banned anti-patterns. |
 | 2. Listed in the `HexConformance` globs | `lakefile.lean:2097`: `HexCoveringsTheory.Conformance` is a `HexConformance` glob, and `HexConformance` is a `-- ci: conformance` target built in CI through `HEX_CONFORMANCE_TARGETS` (`.github/workflows/ci.yml:821`). The library's tactic examples, formerly `HexCoveringsTheory/TacticTests.lean` in the library source and its umbrella, are now in this module. |
 | 3. Conformance/oracle tail green | The module is `core` only and wires no oracle: each soundness case is a certificate the kernel accepts, and each tactic case is a proof the kernel accepts or a message the SPEC prescribes. The compiled search and export that produce the certificates are cross-checked against Z3, cvc5 and python-flint by the HexCoverings tuples of `scripts/ci/run_oracles.sh:85-88`. The merge evidence is the merge queue's `ci_local.sh` run on the rebased merge cut; the first CI run on `main` after the merge is the check on `main`, and the bump is reverted if it fails. |
 | 4. `done_through` bumped in the same PR | This PR raises `libraries.yml` `HexCoveringsTheory.done_through` from 2 to 3. |
@@ -29,10 +29,13 @@ HexRealRootsTheory 7, HexResultantTheory 7.
   input and projection guards.
 - **Typical, edge and adversarial cases:** named per operation in the docstring.
   Degenerate inputs are labelled edge: double roots (`x² < 0`, `x² ≥ 0`), constant
-  formulas (`0 = 0`, `constant-false`) and `random3-7`, which its constant conjunct
-  `-1 = 0` refutes.
+  formulas (`0 = 0`, `constant-false`), `random3-7`, which its constant conjunct
+  `-1 = 0` refutes, `random2-0`, refuted at the double root of `2 y²`, and the circle
+  `x² + y² ≠ 1 ∨ x < 2`, whose fibres over `x = ±1` have a double root. The typical
+  McCallum case is `parabola` (`y > x² ∧ y < x ∧ x > 2`), a well-oriented input with
+  simple roots in its projection and fibres.
 - **The adversarial block `close`** (`x² = 2 ∧ x > 0 ∧ 5x < 7`,
-  `conformance/HexCoveringsTheory/Conformance.lean:330-353`) costs 5 `run_cmd`s, about
+  `conformance/HexCoveringsTheory/Conformance.lean:352-375`) costs 5 `run_cmd`s, about
   32 s of the module's 190 s: interpretation of 5.0, 5.7, 5.9, 5.5 and 5.0 s, and
   about 0.9 s of type checking each, measured with the profiler on a scratch copy.
   It stays because it is the only case where a rational bound sits next to an
@@ -56,10 +59,10 @@ HexRealRootsTheory 7, HexResultantTheory 7.
   `Tactic.rational`) use `#guard`.
 - **No dead expected fields, literal copies or `f(x) = literal` from running `f`.**
   Soundness cases have no expected value beyond the theorem statement. The two
-  chain resultants are derived by hand (`conformance/HexCoveringsTheory/Conformance.lean:444-448`). Tactic
+  chain resultants are derived by hand (`conformance/HexCoveringsTheory/Conformance.lean:466-470`). Tactic
   messages are the verdicts and guard reports the SPEC prescribes for each goal.
   The counterexample `x = -1, y = -2` is checked to falsify its goal, `x = 2` is
-  the only point satisfying its hypotheses, and `1.259921` is `2^{1/3}` to six
+  the only counterexample under both hypotheses (dropping either leaves others), and `1.259921` is `2^{1/3}` to six
   places. Dense-coefficient counts follow from the exponents.
 - **One source per input.** Goals that several cases share (`amGmGoal`,
   `circleBoundGoal`, `sqrtTwoGoal`, `hugeGoal`), the chain pairs, the atoms of the

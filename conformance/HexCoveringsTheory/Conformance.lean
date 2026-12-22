@@ -38,16 +38,19 @@ Covered operations, each with its typical, edge and adversarial cases:
   `nullified` (Collins' fallback) and `close`; also `x² + y² < 0`.
 - `Covering.checkRefutationWith_sound` with `lifting_collins`: typical `annulus`,
   edge `x² < 0`, adversarial `close` and `nullified-plane`; also `x² + y² < 0`. With
-  `lifting_mcCallum`: typical `random2-0`, edge `constant-false` and `random3-7`
-  (closed by its constant conjunct `-1 = 0`), adversarial `quartic`.
-- `Covering.checkRefutationMc_sound` (`HexCoverings.KernelRefutations`): typical
-  `random2-0`, edge `constant-false` and `random3-7`, adversarial `quartic` (an
-  algebraic chain point, `t⁴ - 2`); also `x² + y² < 0` as `refutationAuto` exports
-  it.
+  `lifting_mcCallum`: typical `parabola` (`y > x² ∧ y < x ∧ x > 2`, projection
+  factors `x`, `x - 1` and `x - 2`, and simple roots in each fibre), edge
+  `constant-false`, `random3-7` (closed by its constant conjunct `-1 = 0`) and
+  `random2-0` (refuted at the double root of `2 y²`), adversarial `quartic`.
+- `Covering.checkRefutationMc_sound`: typical `parabola`, edge `constant-false`,
+  `random3-7` and `random2-0`, adversarial `quartic` (an algebraic chain point,
+  `t⁴ - 2`), from `HexCoverings.KernelRefutations`; also `x² + y² < 0` as
+  `refutationAuto` exports it.
 - `Covering.checkRefutation_sound_not`: typical `x² + 1 > 0`, edge `x² ≥ 0`,
   adversarial `¬close`; also `x² + y² ≥ 0`.
 - `Covering.checkRefutationWith_sound_not` under the operator `refutationAuto`
-  chooses: typical `x² + y² ≠ 1 ∨ x < 2`, edge `x² ≥ 0`, adversarial `¬close`; also
+  chooses: typical `¬parabola`, edge `x² ≥ 0`, adversarial `¬close`; also
+  `x² + y² ≠ 1 ∨ x < 2` (its fibres over `x = ±1` have a double root) and
   `x² + y² ≥ 0`.
 - `Hex.Coverings.Chain.check_sound`: typical `x² + b` against `x² + b x - 1`, edge
   `x² + b` against the linear `x - b`, adversarial two cubic-quadratic pairs, one
@@ -112,8 +115,9 @@ Covered edge cases:
   goal; a literal exponent of 2025; an input of degree `10^10`; a reified term with
   `2^60` monomials; and the heartbeat limit.
 Not covered by a concrete test:
-- `McSpec`, `McGood` and `PathGood` are the invariants of the lifting instances; they
-  are used only inside the proofs of `lifting_mcCallum` and `lifting_collins`.
+- `McSpec`, `McGood` and `PathGood` are the invariants of the lifting instances,
+  exercised only indirectly, through the proofs of `lifting_mcCallum` and
+  `lifting_collins`; `McSpec` also appears in the statements of public lemmas.
 - The per-level results that the CAD proof reuses, `mcProjection_certs`, and the facts
   `chain_bound`, `bound_eq`, `bound_eq_root` and `chainBound_eq` are audited only by
   their `#print axioms` guards. Those facts concern valid root and chain indices; the
@@ -327,6 +331,24 @@ theorem square_none''' : ¬ ∃ ρ : Fin 1 → ℝ, square.kernelBody.toProp ρ 
 theorem sumSquares_none''' : ¬ ∃ ρ : Fin 2 → ℝ, sumSquares.kernelBody.toProp ρ :=
   Covering.checkRefutationWith_sound Covering.lifting_collins sumSquares_collins
 
+-- Typical for McCallum's operator: `y > x² ∧ y < x ∧ x > 2` has no point, since `x² < x`
+-- forces `0 < x < 1`. The resultant `x (x - 1)` and `x - 2` have simple roots, each fibre has
+-- the simple roots `y = x²` and `y = x`, and the leading coefficients in `y` are `1`, so the
+-- input is well oriented.
+private def parabola : QF 2 := .and (.atom ⟨y2 - x2 * x2, .gt⟩)
+  (.and (.atom ⟨y2 - x2, .lt⟩) (.atom ⟨x2 - MvPoly.C 2, .gt⟩))
+private def notNotParabola : QF 2 := QF.not (QF.not parabola)
+
+run_cmd elabSource (coverText "parabola_auto" "parabola" parabola false)
+run_cmd elabSource (coverText "notNotParabola_auto" "notNotParabola" notNotParabola false)
+
+theorem parabola_none : ¬ ∃ ρ : Fin 2 → ℝ, parabola.kernelBody.toProp ρ :=
+  Covering.checkRefutationMc_sound parabola_auto
+theorem parabola_none' : ¬ ∃ ρ : Fin 2 → ℝ, parabola.kernelBody.toProp ρ :=
+  Covering.checkRefutationWith_sound Covering.lifting_mcCallum parabola_auto
+theorem parabola_never (ρ : Fin 2 → ℝ) : (QF.not parabola).toProp ρ :=
+  Covering.checkRefutationWith_sound_not notNotParabola_auto ρ
+
 -- Adversarial: `x² = 2 ∧ x > 0 ∧ 5 x < 7` is unsatisfiable only because `√2 > 7/5`, so each
 -- certificate separates an irrational root from a nearby rational one.
 private def close : QF 1 := .and (.atom ⟨x * x - c 2, .eq⟩)
@@ -474,9 +496,7 @@ theorem circle_bound : circleBoundGoal := by unfold circleBoundGoal; nra
 theorem two_circles : ∃ x y : ℝ, x * x + y * y = 1 ∧ (x - 1) * (x - 1) + y * y = 1 := by nra
 
 -- The theorems mean what they say.
-example : (3 : ℝ) * 4 ≤ (3 * 3 + 4 * 4) / 2 := by
-  have := amGm 3 4
-  linarith
+example (a b : ℝ) : 2 * a * b ≤ a * a + b * b := amGm a b
 example : (2 : ℝ) * 2 * 2 < 3 * 3 * 3 := cubeOrder 2 3 (by norm_num)
 example : ∃ x : ℝ, x * x = x + 1 := goldenRatio.imp fun _ h => h.1
 
@@ -533,10 +553,11 @@ example : ∀ x y : ℝ, x * y ≤ x * x := by nra
 -- The reported counterexample falsifies the goal.
 example : ¬ ((-1 : ℝ) * -2 ≤ -1 * -1) := by norm_num
 
--- Every hypothesis is supported and used; `x = 2` is the only point satisfying them.
+-- Both hypotheses are supported and reify. With the negated goal they leave only `x = 2`;
+-- without `hp` the counterexample `x = -2` also remains, and without `hx` every `x ≥ 2`.
 /-- error: nra: the goal is false; the search found a counterexample: x = 2 -/
 #guard_msgs in
-example (x : ℝ) (hx : x * x = 4) (hp : x > 0) : x < 2 := by nra
+example (x : ℝ) (hx : x * x = 4) (hp : x > 0) : x * x < 4 := by nra
 
 /-- error: nra: the goal is false; the search found a counterexample: x = 0 -/
 #guard_msgs in
@@ -955,9 +976,9 @@ set_option maxHeartbeats 0 in
 example : hugeGoal := by unfold hugeGoal; nra
 
 -- The limit follows `maxHeartbeats`: at 2000 (2·10⁶ in Core's units) a degree of 2·10⁶
--- declines, and one degree less is not declined: it stops at the heartbeat limit instead.
--- The second guard accepts any timeout, so on its own it does not show where the run stopped;
--- that the input passes the size check is shown by `denseDecline?` on `nearLimit` above.
+-- declines. One degree less ends in a deterministic timeout instead of the decline message;
+-- the guard matches any timeout and does not show which stage the run reached.
+-- `denseDecline?` on `nearLimit` above shows that this input is within the size limit.
 /--
 error: nra: dense coefficients (uninterruptible-evaluation guard) exceeded: limit 2000000, requested 2000001; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
 -/
