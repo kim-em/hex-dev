@@ -813,6 +813,18 @@ class CactusTests(unittest.TestCase):
             self.assertIn("build-box-7", found)
             self.assertIn(str(Path.home()), found)
 
+    def test_identifying_strings(self):
+        node = mock.Mock(nodename="build-box-7")
+        note = "the largest measurement runner, on build-box-7"
+        with mock.patch.object(cactus.getpass, "getuser", return_value="runner"), \
+                mock.patch.object(cactus.os, "uname", return_value=node), \
+                mock.patch.object(cactus.Path, "home", return_value=Path("/home/runner")):
+            with mock.patch.dict(cactus.os.environ, {"GITHUB_ACTIONS": "true"}):
+                self.assertEqual(cactus.leaks(note), [])
+                self.assertEqual(cactus.leaks("built in /home/runner/work"), ["/home/runner"])
+            with mock.patch.dict(cactus.os.environ, {"GITHUB_ACTIONS": ""}):
+                self.assertEqual(cactus.leaks(note), ["build-box-7", "runner"])
+
     def test_pr_number(self):
         self.assertEqual(cactus.pr_number("perf(groebner): x (#11045)"), 11045)
         self.assertEqual(cactus.pr_number("Merge pull request #11062 from kim-em/x"), 11062)
