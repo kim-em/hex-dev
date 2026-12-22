@@ -22,9 +22,9 @@ proofs replay is cross-checked against Z3 on the fixtures emitted by
 
 **Covered operations:**
 
-* `virtual_subst` on the routes `reflect (nested)`, `reflect (prenex)` with
-  `virtual_subst.trace` true and false, `reflect (prenex) + rcf`,
-  `(mode := .certificate)` and `(mode := .refute)`;
+* `virtual_subst` with default and explicit reflection on the routes
+  `reflect (nested)`, `reflect (prenex)` with `virtual_subst.trace` true and false,
+  `reflect (prenex) + rcf`, `(mode := .certificate)` and `(mode := .refute)`;
 * `virtual_subst?` route and size reports for each route;
 * `Hex.VirtualSubst.Meta.eliminate` with `trace := true` and `trace := false`;
 * `RCF.toCmp`, `RCF.residue?` and `RCF.check`.
@@ -50,17 +50,17 @@ proofs replay is cross-checked against Z3 on the fixtures emitted by
 * `Meta.eliminate` returns the same formula, prefix and reason under both
   `trace` settings, and its proof has the documented equivalence type for the
   returned prefix and formula against the input and is accepted by the kernel;
-  two equations linear in both binders eliminate completely under both settings;
+  two systems with linear pivots and a higher-degree innermost binder
+  eliminate completely under both settings. The traced proofs use a Gauss batch;
 * the `rcf` residue translation keeps the final coordinate and refuses a
   residual that still mentions a parameter.
 
-**Covered edge cases:** closed and parameterized goals, a goal with no binders, a
-goal with four binders and one with four universal binders outside an existential, a zero step budget
-(which disables Gauss pivots but admits an empty elimination set, on the
-nested route rather than through `rcf`), a zero
-replay budget, Gauss pivots of degree three, non-universal goals for the
-refutation route, true goals the refutation search cannot reach, constant
-residues.
+**Covered edge cases:** closed and parameterized goals, a goal with no binders, a goal
+with four binders and one with four universal binders outside an existential, a zero
+step budget (which disables Gauss pivots but admits an empty elimination set, on the
+nested route rather than through `rcf`), a zero replay budget, Gauss pivots of degree
+three, non-universal goals for the refutation route, true goals the refutation search
+cannot reach, constant residues.
 
 `replayBudget` and `certificateRejected` are not reachable from the tactic: above
 `maxReplay` (even `0`) the producer proposes the exact output, which needs no sign
@@ -157,13 +157,15 @@ example : ∀ y : ℝ, ∃ x : ℝ, x ^ 3 = y := by virtual_subst (mode := .cert
 
 /-! # Specializations of example 2
 
-Each closed instance of `∃ x, a*x² + b*x + c = 0` below has a truth value read off
-`D = b² - 4ac` and the sign of `a`, so each goal is stated in its true form. The
-executable eliminator's outputs on these classes are pinned in
-`HexVirtualSubst.Conformance`; here the tactic proves each one. -/
+For `a ≠ 0`, the existence of a real root is determined by the sign of
+`D = b² - 4ac`. For `a = 0`, it is determined by `b ≠ 0 ∨ c = 0`.
+`HexVirtualSubst.Conformance` checks the generic eliminator's output at
+samples from these coefficient classes. Here the tactic proves the
+corresponding concrete and symbolic propositions. -/
 
 -- `a = 2 > 0`, `D = 9 - 8 = 1 > 0`: two roots, `x = -1` and `x = -1/2`.
-example : ∃ x : ℝ, 2 * x ^ 2 + 3 * x + 1 = 0 := by virtual_subst
+example : ∃ x : ℝ, 2 * x ^ 2 + 3 * x + 1 = 0 := by
+  virtual_subst (mode := .reflect)
 -- `a = -1 < 0`, `D = 4 - 4 = 0`: the polynomial is `-(x - 1)²`, with the repeated root `1`.
 example : ∃ x : ℝ, -x ^ 2 + 2 * x - 1 = 0 := by virtual_subst
 -- `a = 1`, `D = 1 - 4 = -3 < 0`: no real root.
@@ -171,7 +173,8 @@ example : ¬∃ x : ℝ, x ^ 2 + x + 1 = 0 := by virtual_subst
 -- `a = 0`, `b = 3 ≠ 0`: the linear root `x = -2/3`.
 example : ∃ x : ℝ, 0 * x ^ 2 + 3 * x + 2 = 0 := by virtual_subst
 -- `a = b = c = 0`: every `x` is a root.
-example : ∃ x : ℝ, 0 * x ^ 2 + 0 * x + 0 = 0 := by virtual_subst
+example : ∃ x : ℝ, 0 * x ^ 2 + 0 * x + 0 = 0 := by
+  virtual_subst (mode := .reflect)
 -- `a = b = 0`, `c = 1`: the constant `1` has no root.
 example : ¬∃ x : ℝ, 0 * x ^ 2 + 0 * x + 1 = 0 := by virtual_subst
 -- A symbolic leading coefficient of either sign: for `a > 0`, `x = 1/√a` is a root of
@@ -237,10 +240,15 @@ example : ∀ x y : ℝ, y = 2 * x + 1 → y ^ 3 = (2 * x + 1) ^ 3 := by
   virtual_subst (maxSteps := 0)
 -- A pivot is attempted whatever the size estimate, and its output fits.
 example : ∃ x y : ℝ, x = 1 ∧ x * y ^ 2 + y + x = 1 := by virtual_subst (maxNodes := 2)
+-- The nested route declines on `z`. Prenex reflection pivots on `y` and `x`.
+set_option virtual_subst.trace true in
+example : ∀ a : ℝ, ∃ x y z : ℝ, x = a + z ^ 12 ∧ y = x + 1 := by
+  virtual_subst (mode := .reflect)
 
 /-! # Larger and degenerate goals -/
 
--- A closed goal with no binders: one atom, nothing to eliminate.
+-- A closed goal with no binders: default reflection decides this closed atom on the
+-- nested route.
 /--
 info: Try this:
   [apply] virtual_subst
@@ -250,8 +258,7 @@ info: route: reflect (nested); 0 parameter(s) closed, 0 binder(s), 1 node(s)
 #guard_msgs in
 example : (2 : ℝ) > 1 := by virtual_subst?
 -- Four binders: `x² + y² + z² + w² - xy - yz - zw - wx` is half the sum of the squares
--- of `x - y`, `y - z`, `z - w` and `w - x`, so it is nonnegative. Elaborating this
--- example took about 0.2 s, almost all of it kernel type checking, on the shared host.
+-- of `x - y`, `y - z`, `z - w` and `w - x`, so it is nonnegative.
 example : ∀ x y z w : ℝ,
     x ^ 2 + y ^ 2 + z ^ 2 + w ^ 2 ≥ x * y + y * z + z * w + w * x := by virtual_subst
 -- Four universal binders outside one existential: `x² + a*x + b` is unbounded above
@@ -373,7 +380,9 @@ that the proof has the documented type
 `∀ ρ, Kernel.prenexToProp 1 quantifiers formula ρ ↔ body (ρ 0)` for the returned
 prefix and formula, check the proof in the kernel, and print the route, prefix,
 reason and formula. -/
-def eliminateAt (stx : Term) (trace : Bool) : TermElabM MessageData := do
+def eliminateAt (stx : Term) (trace : Bool)
+    (check : Meta.Elimination → TermElabM Unit := fun _ => pure ()) :
+    TermElabM MessageData := do
   let f ← elabTerm stx none
   synthesizeSyntheticMVarsNoPostponing
   let f ← instantiateMVars f
@@ -390,6 +399,7 @@ def eliminateAt (stx : Term) (trace : Bool) : TermElabM MessageData := do
     unless ← isDefEq (← inferType r.proof) expected do
       throwError "the equivalence proof does not have the documented type {expected}"
     discard <| mkAuxLemma [] expected r.proof (cache := false)
+    check r
     return m!"{r.route} {repr r.quantifiers} {repr r.reason}: {repr r.formula}"
 
 -- Both `trace` settings give the same result; it is printed once.
@@ -416,20 +426,21 @@ open Lean Elab Term in
       throwError "trace settings disagree: {traced} vs {replayed}"
     logInfo traced
 
--- Two equations linear in `x` and `y` eliminate both binders by Gauss pivots, so the
--- traced run checks them as one batch. Both settings agree, and nothing remains: the
--- prefix is empty and there is no reason.
+-- The innermost `z` exceeds the quadratic bound and has no pivot.
+-- Ranked elimination pivots on `y` and `x`, leaving `z` vacuous.
+-- For each `a`, take `z = 0` and solve the two linear equations.
 #guard_msgs in
 open Lean Elab Term in
 #eval show TermElabM Unit from do
-  for stx in [← `(fun a : ℝ => ∃ x y : ℝ, x = a ∧ y = x + 1 ∧ y ^ 2 = x ^ 2 + 2 * a + 1),
-      ← `(fun a : ℝ => ∃ x y : ℝ, 2 * x = a ∧ 3 * y = x ∧ y ^ 2 ≥ 0)] do
-    let traced ← (← eliminateAt stx true).toString
-    let replayed ← (← eliminateAt stx false).toString
-    unless traced == replayed do
-      throwError "trace settings disagree: {traced} vs {replayed}"
-    unless (traced.splitOn " [] none: ").length == 2 do
-      throwError "expected a complete elimination, got {traced}"
+  for stx in [← `(fun a : ℝ => ∃ x y z : ℝ, x = a + z ^ 12 ∧ y = x + 1),
+      ← `(fun a : ℝ => ∃ x y z : ℝ, 2 * x = a + z ^ 8 ∧ 3 * y = x)] do
+    for trace in [true, false] do
+      discard <| eliminateAt stx trace fun r => do
+        unless r.route == "prenex" && r.quantifiers.isEmpty &&
+            r.reason.isNone && r.formula == .tt do
+          throwError "expected complete prenex elimination to true"
+        unless (r.proof.find? (·.isConstOf ``Kernel.traceBatch)).isSome == trace do
+          throwError "unexpected Gauss batch replay with trace := {trace}"
 
 /-! # The `rcf` residue -/
 
