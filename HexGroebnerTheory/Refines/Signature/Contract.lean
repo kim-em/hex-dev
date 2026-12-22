@@ -33,7 +33,7 @@ theorem Inv.frame {F : List (Poly context)} {s s' : Workspace} {cp : Signature.C
   exact ⟨ht ▸ h₁, hs ▸ h₂, ht ▸ h₃, ⟨ht ▸ a, hs ▸ b, ht ▸ c, ht ▸ d⟩, ht ▸ h₅⟩
 
 /-- An exit does not read the batch size. -/
-private theorem exit_batch {F : List (Poly context)} {s : Workspace} {cp : Signature.Checkpoint} {b : Nat}
+theorem exit_batch {F : List (Poly context)} {s : Workspace} {cp : Signature.Checkpoint} {b : Nat}
     (h : Driver.Exit context F (Inv context F) s cp) :
     Driver.Exit context F (Inv context F) s { cp with batchSize := b } := by
   unfold Driver.Exit at h ⊢
