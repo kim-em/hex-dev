@@ -11,20 +11,20 @@ public import HexGroebner.PairRows
 
 public section
 
-/-! F4 over the codes of a characteristic-two adapter on the prime route's
-symbolic machinery.
+/-! F4 over the codes of a finite-field adapter on the prime route's symbolic
+machinery.
 
-The unchecked candidate of `Adapter.computeWith` over a packed `GF(2^n)` with a
-native elimination kernel comes from here. Monomials are interned in the
-shared `MonomialTable`; polynomials are the packed `Polynomial`s of the prime
-route, whose coefficient bytes hold field codes at the width of the field
-size. Critical pairs live in the shared `PairQueue` with the Gebauer–Möller
-criteria, pair rows come from `PairRows.prepare`, and symbolic preprocessing is
-`SymbolicMatrix.prepareWith` with its divisibility trie, reducer choices and
-the `ReducerCache` kept across rounds. None of these reads a coefficient: they
-see the `Context` only for the variable count, the order and the
-characteristic, so the computation runs in the context of the prime subfield
-`GF(2)` (`context`).
+The unchecked candidate of `Adapter.computeWith` over a packed `GF(2^n)` or a
+tabulated quotient field `GF(p^k)` with a native elimination kernel comes from
+here. Monomials are interned in the shared `MonomialTable`; polynomials are the
+packed `Polynomial`s of the prime route, whose coefficient bytes hold field
+codes at the width of the field size. Critical pairs live in the shared
+`PairQueue` with the Gebauer–Möller criteria, pair rows come from
+`PairRows.prepare`, and symbolic preprocessing is `SymbolicMatrix.prepareWith`
+with its divisibility trie, reducer choices and the `ReducerCache` kept across
+rounds. None of these reads a coefficient: they see the `Context` only for the
+variable count, the order and the characteristic, so the computation runs in
+the context of the prime subfield `GF(p)` (`context`).
 
 The field-specific parts are here: input packing, the elimination of each
 Macaulay matrix by the extension kernel (`Extension.eliminate`, with the codes
@@ -39,18 +39,31 @@ open Computation
 
 private instance : ZMod64.PrimeModulus 2 := ⟨Hex.Nat.isPrimeTrial_isPrime (by decide)⟩
 
-/-- Adapters this producer serves: packed characteristic-two fields with a
-native elimination kernel, whose codes fit 32 bits. -/
+/-- Adapters this producer serves: the packed fields of `Adapter.gf2n` and the
+tabulated quotient fields of `Adapter.gfq` with a native elimination kernel,
+whose codes fit 32 bits and whose characteristic is below `2^31`. -/
 def admits (A : Adapter) : Bool :=
-  A.arithmetic == .binary && A.characteristic == 2 && A.size ≤ 2 ^ 32 && A.kernel.isSome
+  (A.arithmetic == .binary || A.arithmetic == .extension) && A.characteristic < 2 ^ 31 &&
+    A.size ≤ 2 ^ 32 && A.kernel.isSome
 
 /-- Packed width of the codes of `A`. -/
 def width (A : Adapter) : Width :=
   if A.size ≤ 256 then .u8 else if A.size ≤ 65536 then .u16 else .u32
 
-/-- The shared machinery's context: the prime subfield `GF(2)`, the variables
-and the order. -/
-def context (n : Nat) (order : TermOrder) : Context := ⟨PrimeField.ofZMod64 2, n, order⟩
+/-- The prime subfield `GF(p)` of characteristic `p`, or `GF(2)` when `p` fails
+the primality test or the bound `p < 2^31`. -/
+def subfield (p : Nat) : PrimeField :=
+  if h : p < 2 ^ 31 ∧ Hex.Nat.isPrimeTrial p = true then
+    have hp : (UInt64.ofNat p).toNat = p :=
+      UInt64.toNat_ofNat_of_lt' (Nat.lt_trans h.1 (by decide))
+    { modulus := UInt64.ofNat p
+      prime := by rw [hp]; exact Hex.Nat.isPrimeTrial_isPrime h.2
+      bound := by rw [hp]; exact h.1 }
+  else PrimeField.ofZMod64 2
+
+/-- The shared machinery's context: the prime subfield of characteristic `p`,
+the variables and the order. -/
+def context (p n : Nat) (order : TermOrder) : Context := ⟨subfield p, n, order⟩
 
 variable (A : Adapter) (context : Context) (limits : Limits)
 
@@ -260,6 +273,7 @@ def basis (generators : Array Polynomial) : Computation (Array BasisElement) := 
       rows.cache rows.reducers (if same then choices else {}) more
     let new ← eliminate A limits matrix
     if let some g ← unit limits new then return #[g]
+    queue := { queue with density := some matrix.density }
     let start := basis.size
     basis := basis ++ new
     for pair in pairs do queue ← queue.resolve limits pair.left pair.right
@@ -281,7 +295,7 @@ the work it consumed. -/
 def candidate (n : Nat) (order : TermOrder) (work : Nat)
     (generators : Array Certificate.Polynomial) :
     Except ComputeError (Array Certificate.Polynomial) × Nat :=
-  let context := CodeF4.context n order
+  let context := CodeF4.context A.characteristic n order
   let limits := limitsOf work
   let action : Computation (Array Certificate.Polynomial) := do
     let packed ← generators.mapM (ofCertificate A context limits)

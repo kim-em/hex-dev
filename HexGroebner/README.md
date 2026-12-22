@@ -264,11 +264,12 @@ generator terms over a table field take the merge-based Buchberger producer
 instead, which is faster there; `Extension.route` makes the choice,
 `Limits.route` fixes it, and `Adapter.Basis.route` reports it. The unchecked
 F4 candidate of `Adapter.computeWith` over a packed `GF(2^n)` with a native
-kernel and `n ≤ 32` (`CodeF4.admits`) runs instead on the prime route's
-symbolic machinery (`HexGroebner.CodeF4`): the shared `MonomialTable`,
-`PairQueue`, `PairRows`, `SymbolicMatrix.prepareWith` with its divisibility
-trie and reducer choices, and the `ReducerCache`, in the context of the prime
-subfield `GF(2)`, since none of them reads a coefficient. Packed rows carry the
+kernel and `n ≤ 32`, or over a tabulated quotient field `GF(p^k)`
+(`CodeF4.admits`), runs instead on the prime route's symbolic machinery
+(`HexGroebner.CodeF4`): the shared `MonomialTable`, `PairQueue`, `PairRows`,
+`SymbolicMatrix.prepareWith` with its divisibility trie and reducer choices,
+and the `ReducerCache`, in the context of the prime subfield `GF(p)`, since
+none of them reads a coefficient. Packed rows carry the
 field codes at the width of the field size and go to the same kernel through
 `Elimination.attemptPacked`; an independent-reduction mode of that kernel
 reduces the final tails. An exponent beyond 32 bits falls back to the packed
@@ -1310,8 +1311,9 @@ claimed from these kernel or candidate measurements.
 that on the plain route (`route := .f4`) large enough allowances end in a
 candidate or a hard representation cap. Complete basis, division and both
 membership checkers and soundness proofs are available; standalone pure
-predicates have no operational allowance. These remain open: prime fields beyond
-`ZMod64.Bounds` (`p ≥ 2^31`), settling
+predicates have no operational allowance. Primes beyond `ZMod64.Bounds`
+(`p ≥ 2^31`) run on the extension route, with a native kernel below `2^62` and
+the portable route from `2^62` up. These remain open: settling
 (part 2 of `computeWith_refines`) on the `.signature` and `.auto` routes, and
 family-balanced comparisons of the current implementation against every fully
 open-source comparator, not only default msolve.
