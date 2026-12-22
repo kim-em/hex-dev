@@ -22,8 +22,8 @@ lookups. The tables are trusted only after `Table.valid` has checked, with
 logarithm table inverts the exponential table on every nonzero code; then the
 table arithmetic presents every field that `C` presents (see
 `HexGroebnerTheory.Presentation.tabulate`). The generator search is untrusted.
-`Table.of?` declines fields above `Table.limit` elements, where building the
-tables costs more than it saves. Every definition here is structurally
+`Table.of?` declines fields above `Table.limit` elements, or above a smaller
+supplied bound, where building the tables costs more than it saves. Every definition here is structurally
 recursive, so kernel replay of a certificate evaluates the tables too. -/
 
 namespace Hex.Groebner
@@ -100,11 +100,16 @@ def generator? (C : Coefficients) : Option Nat :=
   (List.range' 1 m).find? fun g => primes.all fun r => power C g (m / r) != 1
 
 /-- The largest field tabulated. -/
-def limit : Nat := 4096
+def limit : Nat := 65536
 
-/-- Validated tables of `C`, for fields of at most `limit` elements. -/
-def of? (C : Coefficients) : Option { T : Table // ∃ g, T = build C g ∧ valid C g T = true } :=
-  if C.size ≤ limit then
+/-- The largest packed characteristic-two field tabulated: above it, carry-less
+products eliminate faster than table lookups. -/
+def binaryLimit : Nat := 4096
+
+/-- Validated tables of `C`, for fields of at most `bound` elements. -/
+def of? (C : Coefficients) (bound : Nat := limit) :
+    Option { T : Table // ∃ g, T = build C g ∧ valid C g T = true } :=
+  if C.size ≤ bound ∧ C.size ≤ limit then
     match generator? C with
     | none => none
     | some g =>
@@ -114,10 +119,10 @@ def of? (C : Coefficients) : Option { T : Table // ∃ g, T = build C g ∧ vali
 
 end Table
 
-/-- Table arithmetic for small fields when the tables validate, `C` itself
-otherwise. -/
-def tabulate (C : Coefficients) : Coefficients :=
-  match Table.of? C with
+/-- Table arithmetic for fields of at most `bound` elements when the tables
+validate, `C` itself otherwise. -/
+def tabulate (C : Coefficients) (bound : Nat := Table.limit) : Coefficients :=
+  match Table.of? C bound with
   | some T => T.1.coefficients
   | none => C
 

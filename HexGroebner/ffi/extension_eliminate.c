@@ -138,7 +138,7 @@ static int field_read(b_lean_obj_arg F, field_t *f) {
         b_lean_obj_arg T = lean_ctor_get(F, 0);
         int binary = lean_ctor_get_uint8(F, sizeof(void *));
         uint64_t q;
-        if (!read_nat(lean_ctor_get(T, 0), 4097, &q) || q < 2) return 0;
+        if (!read_nat(lean_ctor_get(T, 0), 65537, &q) || q < 2) return 0;
         uint64_t m = q - 1, neg_one;
         f->kind = binary ? BINARY_TABLE : TABLE;
         f->q = q; f->m = m;
