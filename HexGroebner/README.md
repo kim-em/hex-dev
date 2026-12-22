@@ -243,8 +243,8 @@ own, with no native fast range. Its native elimination is the table kernel of
 fields of at most `Coefficients.Table.binaryLimit` elements and, up to degree
 63, the carry-less kernel of `Adapter.gf2n` for the same modulus, whose codes
 are the same bit patterns; larger fields (`GF(2^64)`, the `GF(2^128)` of
-GHASH) run the portable elimination of the generic route. Equal cardinalities do not make presentations
-interchangeable: the defining polynomial is part of the adapter identity, and
+GHASH) run the portable elimination of the generic route. Equal cardinalities
+do not make presentations interchangeable: the defining polynomial is part of the adapter identity, and
 so is the arithmetic, so `gf2nPoly` and `gf2n` of the same modulus are
 different adapters although their codes coincide.
 
@@ -271,9 +271,9 @@ later absorb both. Inputs with at most four variables and fewer than 40
 generator terms over a table field take the merge-based Buchberger producer
 instead, which is faster there; `Extension.route` makes the choice,
 `Limits.route` fixes it, and `Adapter.Basis.route` reports it. The unchecked
-F4 candidate of `Adapter.computeWith` over a packed `GF(2^n)` with a native
-kernel and `n ≤ 32`, or over a tabulated quotient field `GF(p^k)`
-(`CodeF4.admits`), runs instead on the prime route's symbolic machinery
+F4 candidate of `Adapter.computeWith` over a packed `GF(2^n)` of `Adapter.gf2n`
+or `Adapter.gf2nPoly` with a native kernel and `n ≤ 32`, or over a tabulated
+quotient field `GF(p^k)` (`CodeF4.admits`), runs instead on the prime route's symbolic machinery
 (`HexGroebner.CodeF4`): the shared `MonomialTable`, `PairQueue`, `PairRows`,
 `SymbolicMatrix.prepareWith` with its divisibility trie and reducer choices,
 and the `ReducerCache`, in the context of the prime subfield `GF(p)`, since

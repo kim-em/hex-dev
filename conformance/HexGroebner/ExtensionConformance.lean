@@ -148,7 +148,13 @@ def samples (n : Nat) : List Nat :=
 #guard packedKernel (packed [63, 1, 0]) (binary 63 0b11) (samples 63)
 #guard (match (packed [16, 5, 3, 2, 0]).kernel with | some (.binary 16 0x2D) => true | _ => false)
 #guard (match (packed [63, 1, 0]).kernel with | some (.binary 63 3) => true | _ => false)
-#guard !CodeF4.admits (packed [4, 1, 0])
+-- With a native kernel and codes of at most 32 bits, the arbitrary-degree
+-- packed fields take the packed path of `CodeF4`, as the single-word fields do;
+-- above 32 bits or without a kernel they stay on the generic route.
+#guard [packed [4, 1, 0], packed [8, 4, 3, 1, 0], packed [12, 3, 0], packed [16, 5, 3, 2, 0]].all
+  CodeF4.admits
+#guard ![packed [40, 5, 4, 3, 0], packed [63, 1, 0], packed [64, 4, 3, 1, 0],
+  packed [128, 7, 2, 1, 0]].any CodeF4.admits
 
 -- Native code arithmetic agrees with the portable definitions: every code pair
 -- of small fields, sampled and boundary codes of larger ones, codes outside
@@ -1268,10 +1274,11 @@ def candidates : Bool :=
 
 /-- Over the same modulus, the arbitrary-degree packed field and the
 single-word field compute the same candidate, which is the certified basis, on
-every fixture case and order: their codes coincide, and above the tables both
-eliminate with the carry-less kernel. -/
+every fixture case and order: their codes coincide, both use the same kernel,
+tables or carry-less, and both take `CodeF4`'s packed path up to 32 bits. -/
 def packedBases : Bool :=
-  [([16, 5, 3, 2, 0], binary 16 0x2D), ([40, 5, 4, 3, 0], binary 40 0x39),
+  [([8, 4, 3, 1, 0], binary 8 0x1B), ([12, 3, 0], binary 12 0b1001),
+    ([16, 5, 3, 2, 0], binary 16 0x2D), ([40, 5, 4, 3, 0], binary 40 0x39),
     ([63, 1, 0], binary 63 0b11)].all fun (e, F) =>
     let P := packed e
     orders.all fun (_, order) => systems.all fun s =>

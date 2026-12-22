@@ -14,9 +14,9 @@ public section
 /-! F4 over the codes of a finite-field adapter on the prime route's symbolic
 machinery.
 
-The unchecked candidate of `Adapter.computeWith` over a packed `GF(2^n)` or a
-tabulated quotient field `GF(p^k)` with a native elimination kernel comes from
-here. Monomials are interned in the shared `MonomialTable`; polynomials are the
+The unchecked candidate of `Adapter.computeWith` over a packed `GF(2^n)`
+(`Adapter.gf2n` or `Adapter.gf2nPoly`) or a tabulated quotient field `GF(p^k)`
+with a native elimination kernel comes from here. Monomials are interned in the shared `MonomialTable`; polynomials are the
 packed `Polynomial`s of the prime route, whose coefficient bytes hold field
 codes at the width of the field size. Critical pairs live in the shared
 `PairQueue` with the Gebauer–Möller criteria, pair rows come from
@@ -39,11 +39,13 @@ open Computation
 
 private instance : ZMod64.PrimeModulus 2 := ⟨Hex.Nat.isPrimeTrial_isPrime (by decide)⟩
 
-/-- Adapters this producer serves: the packed fields of `Adapter.gf2n` and the
-tabulated quotient fields of `Adapter.gfq` with a native elimination kernel,
-whose codes fit 32 bits and whose characteristic is below `2^31`. -/
+/-- Adapters this producer serves: the packed fields of `Adapter.gf2n` and
+`Adapter.gf2nPoly` and the tabulated quotient fields of `Adapter.gfq` with a
+native elimination kernel, whose codes fit 32 bits and whose characteristic is
+below `2^31`. -/
 def admits (A : Adapter) : Bool :=
-  (A.arithmetic == .binary || A.arithmetic == .extension) && A.characteristic < 2 ^ 31 &&
+  (A.arithmetic == .binary || A.arithmetic == .extension || A.arithmetic == .polynomial) &&
+    A.characteristic < 2 ^ 31 &&
     A.size ≤ 2 ^ 32 && A.kernel.isSome
 
 /-- Packed width of the codes of `A`. -/
