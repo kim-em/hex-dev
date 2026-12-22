@@ -48,7 +48,8 @@ tag := "hex-real-formula-types"
 A quantifier-free formula over `n` coordinates has type `QF n`.
 Its coordinate indices belong to `Fin n`. Adding or removing a
 coordinate changes the arity in the result type. A numeral used as
-a `Fin n` index is reduced modulo `n`.
+a `Fin n` index is reduced modulo `n` when `n > 0`; `Fin 0` has no
+indices.
 
 {docstring Hex.RealFormula.Quantifier}
 
@@ -189,8 +190,7 @@ the free arity plus the prefix length.
 {docstring Hex.RealFormula.Kernel.Dag}
 
 DAG decode checks all references and input identifiers, including unreachable
-nodes. Validated list formulas evaluate by exact list arithmetic. A DAG can
-reference a subformula from more than one parent.
+nodes. A DAG can reference a subformula from more than one parent.
 
 # Reification and its proof contract
 %%%
@@ -203,11 +203,12 @@ The reifier accepts declared real parameters, rational literals,
 division by supported nonzero rational constants, literal natural
 powers, the six real comparisons, Boolean connectives, implication,
 and real quantifiers. It rewrites supported interval membership into
-comparisons. It opens each binder as a distinct local constant, even
-when names coincide, then submits the distinct denominator-cleared
-numerators of the atom differences to one {ref "hex-reflect"}[HexReflect]
-ring batch. The batch seals its atom order once, and the proof relates
-that order to the coordinates in each atom's scope.
+comparisons. It opens each real quantifier with a fresh local constant,
+even when binder names coincide. It clears denominators in each atom
+difference, deduplicates the resulting numerator expressions, and sends
+them to one {ref "hex-reflect"}[HexReflect] ring batch. The batch fixes
+a single order for its ring atoms. The proof relates that order to the
+coordinates in each comparison's scope.
 
 For the example, `result.proof` has the type
 `∀ ρ : Fin 1 → ℝ, formula.toProp ρ ↔ ∃ x : ℝ, x²/2 + ρ 0*x ≤ 3/2`.
@@ -296,10 +297,11 @@ cutoff. RCF can then attempt to construct a certificate for the
 resulting sentence.
 
 For a closed shared sentence with one real quantifier,
-{name}`Hex.RCF.RealFormula.decide?` converts it and attempts an RCF
-decision. {name}`Hex.RCF.RealFormula.check_sound` proves the shared
-sentence when the translation succeeds and the RCF checker accepts
-its certificate.
+{name}`Hex.RCF.RealFormula.decide?` converts it and runs RCF certificate
+construction and replay. It returns `some true` only when the RCF
+checker accepts the certificate. A `some false` result is diagnostic
+only. {name}`Hex.RCF.RealFormula.check_sound` proves the shared
+sentence from a successful translation and an accepted certificate.
 
 The forward adapter {name}`Hex.RCF.RealFormula.ofSentence` preserves RCF's
 half-open bounds `(a,b]` by strict lower and non-strict upper guards, clearing
