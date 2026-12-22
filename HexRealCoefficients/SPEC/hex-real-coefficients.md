@@ -216,11 +216,11 @@ The algebraic handler (`CommonTactic.lean`) proceeds as follows.
    the direct isolation proposal (`FieldIsolate.propose?`) on the fixed-field
    path, and of root isolation in polynomial cell construction over
    registered-constant bounds; the carrier-root enclosure fallback does not
-   use it. An exhausted search of `Environment.proveReplay` or
-   `proveTotalReplay` names it together with `maxDoublings`; the tactic's
-   fixed-field search instead doubles its attempt budget until heartbeats run
-   out, and polynomial cell construction reports unresolved root isolation
-   without naming it. No
+   use it. An exhausted search of `Environment.proveReplay` names it together
+   with `maxDoublings`; on an exhausted attempt the tactic's fixed-field
+   search instead retries with twice the budget (one when the budget is zero),
+   and polynomial cell construction reports unresolved root isolation without
+   naming it. No
    known input reaches the rejected-proposal fallback; it remains because
    replay's acceptance of the intervals `FieldIsolate.propose?` emits is
    unproved.
