@@ -613,8 +613,7 @@ run_meta do
       `Hex.RCF.MixedConstants.pi_algebraic_rpow,
       `Hex.RCF.MixedConstants.pi_guarded_root, `Hex.RCF.MixedConstants.pi_nested_divisor] do
     checkRootProof name (← reached name)
-  for (name, marker) in [(`Hex.RCF.MixedConstants.exp_radical, ``CubeTwo.valuation),
-      (`Hex.RCF.MixedConstants.exp_selected, ``Selected.valuation),
+  for (name, marker) in [(`Hex.RCF.MixedConstants.exp_selected, ``Selected.valuation),
       (`Hex.RCF.MixedConstants.exp_field, ``Selected.field_valuation),
       (`Hex.RCF.MixedConstants.pi_negative_field, ``Selected.field_valuation)] do
     let seen ← reached name

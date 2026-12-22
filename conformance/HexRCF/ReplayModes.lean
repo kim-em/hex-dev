@@ -34,6 +34,20 @@ set_option rcf.algebraic.singleReplay false in
 theorem linear_split : ∃ x : ℝ,
     x ^ 2 = Real.sqrt 2 ∧ 1 < x ∧ x < 2 := by rcf
 
+-- A bare selected-root coefficient reaches the fixed-field replay.
+abbrev selected : RealAlgebraicNumber :=
+  RealCoefficients.Selected.real RealCoefficients.SquareTwo.polynomial
+    RealCoefficients.SquareTwo.square
+    (by decide) (by decide) (by rfl) (by decide) (by decide)
+    RealCoefficients.SquareTwo.checked RealCoefficients.SquareTwo.squarefree (by decide)
+
+theorem selected_existential : ∃ x : ℝ,
+    x ^ 2 = selected.toReal ∧ 1 < x ∧ x < 2 := by rcf
+
+set_option rcf.algebraic.singleReplay false in
+theorem selected_linear_split : ∃ x : ℝ,
+    x ^ 2 = selected.toReal ∧ 1 < x ∧ x < 2 := by rcf
+
 set_option rcf.algebraic.indexSigns true in
 theorem finite_combined : ∀ x : ℝ, x^2 + 1 / Real.sqrt 2 > 0 := by rcf
 
@@ -47,9 +61,9 @@ run_meta do
 run_meta do
   for (name, route) in [(`Hex.RCF.ReplayModes.universal,
       ``Hex.RCF.RealCoefficients.FieldCells.forall_formula),
-      (`Hex.RCF.ReplayModes.existential,
+      (`Hex.RCF.ReplayModes.selected_existential,
         ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkExists_sound),
-      (`Hex.RCF.ReplayModes.linear_split,
+      (`Hex.RCF.ReplayModes.selected_linear_split,
         ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkExists_sound)] do
     unless ← Hex.RCF.ProofEvidence.contains name (fun e => e.isConstOf route) do
       throwError "linear replay fixture {name} did not use its expected soundness theorem"

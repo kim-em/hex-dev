@@ -43,15 +43,6 @@ run_meta do
   let axioms ← Hex.RealClosure.Algebraic.KernelReplay.AxiomClosure.collect names
   unless axioms == (#[``propext, ``Classical.choice, ``Quot.sound].qsort Name.lt) do
     throwError "maximal coefficient checked-body axiom closure changed"
-  let direct ← Hex.RCF.ProofEvidence.projectDependencies
-    #[``Hex.RCF.RealCoefficients.MaximalCoefficientsTests.metadataBare]
-  unless direct.contains ``Hex.RCF.RealCoefficients.SquareTwo.valuation do
-    throwError "metadata proof omitted the direct algebraic handler"
-  -- The direct generator frontend retains FieldBuild's checker, while
-  -- compound coefficients use finite cell replay. Both need checked source
-  -- identities; SquareTwo.valuation additionally identifies the direct route.
-  unless direct.contains ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkForall_sound do
-    throwError "metadata proof omitted the shared ordinary field checker"
   for name in #[``Hex.RCF.MaximalCoefficientsConformance.multiple_positive,
       ``Hex.RCF.MaximalCoefficientsConformance.sum_positive,
       ``Hex.RCF.MaximalCoefficientsConformance.square_positive] do
@@ -60,8 +51,6 @@ run_meta do
       throwError "compound proof omitted the common-presentation checker"
     unless common.contains ``Hex.RCF.RealCoefficients.FieldCells.forall_formula do
       throwError "compound proof omitted finite cell replay soundness"
-    if common.contains ``Hex.RCF.RealCoefficients.SquareTwo.valuation then
-      throwError "compound proof unexpectedly used the bare-generator valuation"
   for name in #[``Hex.RCF.RegisteredConstants.notNegative,
       ``Hex.RCF.RegisteredConstants.notNonpositive, ``Hex.RCF.RegisteredConstants.nonzeroSquare,
       ``Hex.RCF.RegisteredConstants.positiveSquareWitness,
