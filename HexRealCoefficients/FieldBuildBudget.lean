@@ -64,8 +64,7 @@ def isolateWithin {Ctx : Type u} [DecidableEq Ctx]
 /-- Frontend production with explicit finite search resources. The complete
 `produce` API remains separate; the tactic uses this bounded path and retries
 an exhausted attempt with twice the budget, without dispatching another handler. The raw default preserves the
-existing direct-call normalization; the tactic explicitly passes its `monicCore`
-option, whose default is true. Bounded and complete cell production use the same
+existing direct-call normalization; the tactic passes `monicCore := true`. Bounded and complete cell production use the same
 grouped source polynomials and complete replay operand inventory. Neither path
 enters quotation. -/
 def produceWithin (p : ZPoly) (s : DyadicSquare)

@@ -701,25 +701,22 @@ margins 4.513, 4.752 and 13.553 seconds. The reference reconstructs full queries
 after interval production, so this measures quotation-mode selection, not a
 speedup against older code or isolated kernel time. Shared-host variation and
 all completed samples are retained in `reports/hexrcf-interval-proofs.md`.
-Those probes now pin raw carriers explicitly; the pin was added after the
-measurement. The default is `rcf.algebraic.intervalSigns=true`; the false arm remains a
-comparison control. Direct coordinate quotation remains off by default: its
-two separate comparisons did not establish a gain.
-The comparison control changes evidence from the tactic producers. Quotation and replay
-of a supplied frozen table, including the explicit prepared replay API, preserve its
-entries regardless of this option.
+The tactic producers always record interval evidence where it resolves a sign.
+Coordinates are quoted through `PolyQuot.reduce`; direct coordinate quotation
+was compared twice and did not establish a gain.
+Quotation and replay of a supplied frozen table, including the explicit
+prepared replay API, preserve its entries.
 
-`rcf.algebraic.singleReplay` is also false by default. It compares one Boolean
-certificate replay goal with separately checked conjuncts; source authentication
-and the final proof check remain separate. A four-round comparison of the same
-three examples used raw carriers and did not establish a speedup. The probes
-now explicitly pin that mode; the pin was added after the retained measurement.
+Certificate replay checks the Boolean verdict as separately split conjuncts;
+source authentication and the final proof check remain separate. A four-round
+comparison against one combined Boolean replay goal on the same three examples
+used raw carriers and did not establish a speedup.
 Combined replay produced smaller private proof files but used more peak memory. The
 [report and retained samples](https://github.com/kim-em/hex-dev/blob/main/reports/hexrcf-replay-proofs.md)
 record every completed arm and the exact source and import identities.
 
-`rcf.algebraic.monicCore` is true by default. It normalizes the
-proposed carrier core while retaining the original polynomial product and
+The tactic normalizes the
+proposed carrier core to a monic one while retaining the original polynomial product and
 checking both radical identities. Signed Sturm chains keep their existing
 positive scaling. All twelve pairs in a four-round comparison favored this
 mode on the same three examples, with lower peak memory. The
@@ -731,11 +728,11 @@ zero-reflecting coefficient semantics that preserve arithmetic and inversion.
 These are radical laws; bounded isolation can still exhaust.
 `RadicalCert.build` retains raw cores and its existing progress laws;
 the complete grouped `FieldCells.produce` uses checked monic cores. Direct
-`produceWithin` calls also retain their raw default; the tactic passes its
-monic option explicitly. The false mode retains raw cores as a comparison control. This
+`produceWithin` calls also retain their raw default; the tactic passes
+`monicCore := true` explicitly. This
 normalization does not remove the common-field authentication limitation.
 
-`rcf.algebraic.indexSigns` is true by default. It retrieves field signs
+The tactic retrieves field signs
 through a frozen tree of positions in the original checked evidence table.
 Every hit checks its array bounds and exact key. A missing route uses the
 original table lookup, so malformed routing cannot lose a recorded sign;
@@ -748,8 +745,7 @@ median paired reductions were 3.774, 3.493 and 3.527 seconds, with lower peak
 memory and larger private proof files. These are full fresh-module costs,
 not isolated lookup timing or an asymptotic claim. The
 [report and retained samples](https://github.com/kim-em/hex-dev/blob/main/reports/hexrcf-index-proofs.md)
-include every completed arm and their source identities. The false mode keeps
-linear retrieval; older comparison probes explicitly pin that mode.
+include every completed arm and their source identities.
 
 `rcf.algebraic.signRefinements` is zero by default. Setting it to a positive
 natural number bounds producer attempts to tighten the generator interval when

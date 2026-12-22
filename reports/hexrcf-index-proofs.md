@@ -4,6 +4,8 @@
 > `bench/HexRCF/ProofProbe/` that this report cites, other than `Examples` and
 > `Registered/`, were removed from `main` after commit `45a4e4e9a4`. Check out
 > that commit to rerun them.
+> The `rcf.algebraic.indexSigns` control option was retired from `main` after this
+> measurement; both arms remain available at that commit.
 
 This experiment answers #10633's finite-sign lookup question. Both arms use
 matched imports and goals, monic carriers, `PolyQuot.reduce` quotation, interval

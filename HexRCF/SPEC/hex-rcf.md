@@ -415,7 +415,7 @@ through `HexRCFProofProbe` as correctness checks, with no timing contract.
 How replay evidence is encoded (indexed or linear sign lookup, generator
 window refinement, initial precision, reuse of supplied irreducibility proofs)
 is decided by paired measurements on fixed inputs, not by cost predictions,
-and option defaults follow them. The comparisons are in
+and encodings follow them. The comparisons are in
 `reports/hexrcf-finite-default.md`, `reports/hexrcf-window-proofs.md`,
 `reports/hexrcf-precision-proofs.md` and `reports/hexrcf-irreducibility-cost.md`.
 

@@ -37,11 +37,8 @@ expressions, checking source, valuation and original-divisor proofs at their
 required types. Edited records fail input validation before a false verdict.
 Validation-only checks leave no unused theorem declarations.
 The tactic assembles its freshly constructed data through a private path;
-the dispatcher checks its complete original-goal proof. The comparison option
-`rcf.algebraic.validateFresh` repeats public validation for fresh tactic data
-and defaults to false. Public preparation and replay always validate editable
-inputs independently of this comparison control.
-The existing `rcf` tactic retains its documented quotation options.
+the dispatcher checks its complete original-goal proof. Public preparation
+and replay always validate editable inputs.
 
 This direct frontend example separates preparation, production and replay:
 
@@ -189,7 +186,7 @@ kernel checking retain Lean’s ordinary resource limits.
 
 The legacy `Environment` replay API uses linear recorded-sign lookup and one
 kernel decision. The coordinate API shares the tactic's finite quotation,
-including its indexed lookup and split/combined replay options. Both paths use
+including its indexed lookup and split replay. Both paths use
 the same literal evidence reduction lemmas. Original guard coordinates remain
 in the public certificate even after
 cancellation; exact nonvanishing and their source identities are checked
