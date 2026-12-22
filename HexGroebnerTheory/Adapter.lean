@@ -361,6 +361,18 @@ theorem divideWith_sound (limits : Extension.Limits) {generators : Array Certifi
   Setting.normalForm_spec (A.setting n order) L generators basis.polynomials basis.certificate
     dividend division.value basis.accepted division.accepted
 
+/-- The adapter normal form is the unique normal form modulo the original ideal. -/
+theorem normalFormWith_sound (limits : Extension.Limits) {generators : Array Certificate.Polynomial}
+    (basis : A.Basis n order generators) {target : Certificate.Polynomial}
+    {division : A.Division n order basis.polynomials target}
+    (h : A.normalFormWith n order limits basis target = .ok division)
+    (L : Presentation A.coefficients K) :
+    Setting.IsNormalForm (A.setting n order) L generators basis.polynomials target
+        (Setting.denote (A.setting n order) L division.value.remainder) ∧
+      ∀ r, Setting.IsNormalForm (A.setting n order) L generators basis.polynomials target r →
+        r = Setting.denote (A.setting n order) L division.value.remainder :=
+  divideWith_sound limits basis h L
+
 /-- Both membership classifications are correct for the original ideal. -/
 theorem memberWith_sound (limits : Extension.Limits) {generators : Array Certificate.Polynomial}
     (basis : A.Basis n order generators) {target : Certificate.Polynomial}

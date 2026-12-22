@@ -340,6 +340,10 @@ def withBasis (f : A.Basis 2 .grevlex pair → Bool) : Bool :=
   | .ok d => d.value.remainder == [([1, 0], 1)] | .error _ => false
 #guard withBasis fun b => match A.divideWith 2 .grevlex {} b [([1, 0], 1), ([0, 2], 4)] with
   | .ok d => d.value.remainder.isEmpty | .error _ => false
+#guard withBasis fun b => match A.normalFormWith 2 .grevlex {} b [([1, 0], 4), ([0, 2], 1)] with
+  | .ok d => d.value.remainder.isEmpty | .error _ => false
+#guard withBasis fun b => match A.normalFormWith 2 .grevlex {} b [([1, 0], 1)] with
+  | .ok d => d.value.remainder == [([1, 0], 1)] | .error _ => false
 #guard withBasis fun b => match A.memberWith 2 .grevlex {} b [([1, 0], 4), ([0, 2], 1)] with
   | .ok (.member ..) => true | _ => false
 #guard withBasis fun b => match A.memberWith 2 .grevlex {} b [([1, 0], 5)] with

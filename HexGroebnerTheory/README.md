@@ -150,8 +150,9 @@ lexicographic measure (LCM, maximum basis index, installation level), where the
 level is zero for an equal-LCM group's representative, one for another member
 of its group, and two plus the retirement rank for a retirement omission; see the `Coverage` module docstring. `spoly_chain` is the monic
 specialization of `spoly_chain'`, and `lcm_lt` is the strict proper-divisor
-comparison. The executable producer invariant that discharges the coverage
-hypothesis for `PairQueue` remains outstanding.
+comparison. `Refines/Coverage` discharges the coverage hypothesis for the
+executable `PairQueue`: its queue invariant `Inv` is preserved by pair
+installation (`install_inv`) and selection (`select_inv`).
 
 `Echelon`, `Preprocess`, `Interreduce` and `Reference` give the reference F4
 over `MvPolynomial σ K`, for a field `K` and a Mathlib `MonomialOrder σ`, with
