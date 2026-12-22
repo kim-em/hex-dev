@@ -64,6 +64,8 @@ theorem nonempty_delineation_of [Nonempty S] (hS : IsPreconnected S)
     obtain ⟨i, ⟨hi, hMi⟩, rfl⟩ := hp
     exact ⟨i, funext fun x ↦ by simp only [hMi, ite_true]; exact (hfib hi x).symm⟩
 
+/-- The subfamily at the indices `q` and `d` is the set of the level members of `fam[q]` and
+`fam[d]`, a singleton when `q = d`. -/
 theorem subMembers_pair {q d : ℕ} {f g : KPoly} (hf : fam[q]? = some f) (hg : fam[d]? = some g) :
     subMembers k fam (fun i ↦ i = q ∨ i = d) = ([f, g].map (member k)).toFinset := by
   classical

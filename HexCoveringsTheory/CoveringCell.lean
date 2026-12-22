@@ -30,6 +30,7 @@ variable {k : ℕ} {fam : List KPoly} {S : Set (Fin k → ℝ)}
 def PairOK (k : ℕ) (fam : List KPoly) (S : Set (Fin k → ℝ)) (q d : ℕ) : Prop :=
   Nonempty (Delineation fun i (x : S) ↦ if i = q ∨ i = d then onBase fam S i x else 0)
 
+/-- Delineation of the pair `{q, d}` does not depend on the order of `q` and `d`. -/
 theorem PairOK.symm {q d : ℕ} (h : PairOK k fam S q d) : PairOK k fam S d q := by
   have e : (fun i (x : S) ↦ if i = d ∨ i = q then onBase fam S i x else 0) =
       fun i (x : S) ↦ if i = q ∨ i = d then onBase fam S i x else 0 := by
@@ -55,6 +56,8 @@ noncomputable def bound (fam : List KPoly) (S : Set (Fin k → ℝ)) (d a : ℕ)
   open Classical in
   if h : ∃ t, IsIndexedRoot (onBase fam S d x) a t then h.choose else 0
 
+/-- Wherever member `d` has a root `t` of index `a` over `x`, the bound function takes the value `t`
+at `x`. -/
 theorem bound_eq {d a : ℕ} {x : S} {t : ℝ} (h : IsIndexedRoot (onBase fam S d x) a t) :
     bound fam S d a x = t := by
   have he : ∃ t, IsIndexedRoot (onBase fam S d x) a t := ⟨t, h⟩
@@ -152,12 +155,18 @@ noncomputable def cardHi (hi : Option (X → ℝ)) (Q : X → ℝ[X]) (x : X) : 
   | none => (Q x).roots.toFinset.card
   | some r => ((Q x).roots.toFinset.filter (· < r x)).card
 
+/-- `cardHi` is at most the size of `(Q x).roots.toFinset`: with a finite upper end it counts the
+elements of that set strictly below it, and with no upper end it is the size of the set. -/
 theorem cardHi_le (hi : Option (X → ℝ)) (Q : X → ℝ[X]) (x : X) :
     cardHi hi Q x ≤ (Q x).roots.toFinset.card := by
   rcases hi with _ | r
   · exact le_rfl
   · exact Finset.card_filter_le _ _
 
+/-- If the lower end of a sector lies strictly below its upper end wherever both are finite, then
+`cardLo ≤ cardHi`: every element of `(Q x).roots.toFinset` at or below the lower end lies strictly
+below the upper end. With no lower end `cardLo` is `0`, and with no upper end `cardHi` is the size
+of that set. -/
 theorem cardLo_le_cardHi {lo hi : Option (X → ℝ)} (hlt : ∀ r ∈ lo, ∀ r' ∈ hi, ∀ x, r x < r' x)
     (Q : X → ℝ[X]) (x : X) : cardLo lo Q x ≤ cardHi hi Q x := by
   rcases lo with _ | r

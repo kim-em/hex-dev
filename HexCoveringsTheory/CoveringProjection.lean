@@ -32,7 +32,8 @@ variable {R : Type*} [CommRing R] [DecidableEq R]
 
 /-- A member of the principal subresultant coefficients of two members of a family's reducta is,
 up to sign, a member of the family's Collins projection. -/
-theorem exists_mem_collinsProjectionWith_of_pscs (hdet : DensePoly.Subresultant.LawfulDet det)
+theorem exists_mem_collinsProjectionWith_of_pscs
+    (hdet : DensePoly.Subresultant.LawfulDet det)
     {F : List (DensePoly R)} {r s : DensePoly R} (hr : r ∈ F.flatMap DensePoly.reducta)
     (hs : s ∈ F.flatMap DensePoly.reducta) {a : R}
     (ha : a ∈ DensePoly.Subresultant.pscsWith det r s) :
@@ -95,14 +96,14 @@ section Required
 
 variable {path : Cert.Path} {k : ℕ} {fam : List KPoly} {fams : List (List ℕ)}
 
-theorem mem_requiredProjection_single {q : ℕ} {f : KPoly} (hF : [q] ∈ fams)
+private theorem mem_requiredProjection_single {q : ℕ} {f : KPoly} (hF : [q] ∈ fams)
     (hf : fam[q]? = some f) {p : KPoly} (hp : p ∈ Cert.projection k [f]) :
     p ∈ Covering.requiredProjection k fam fams := by
   unfold Covering.requiredProjection
   rw [List.mem_eraseDups, List.mem_flatMap]
   exact ⟨[q], hF, by simpa [hf] using hp⟩
 
-theorem mem_requiredProjection_pair {q d : ℕ} {f g : KPoly} (hF : [q, d] ∈ fams)
+private theorem mem_requiredProjection_pair {q d : ℕ} {f g : KPoly} (hF : [q, d] ∈ fams)
     (hf : fam[q]? = some f) (hg : fam[d]? = some g) {p : KPoly} (hp : p ∈ Covering.cross k f g) :
     p ∈ Covering.requiredProjection k fam fams := by
   unfold Covering.requiredProjection
@@ -111,7 +112,7 @@ theorem mem_requiredProjection_pair {q d : ℕ} {f g : KPoly} (hF : [q, d] ∈ f
 
 /-- Every member of a cross term list is a nonempty kernel list of a principal subresultant
 coefficient. -/
-theorem mem_cross {f g : KPoly} {r s : DensePoly (RealFormula.Poly k)}
+private theorem mem_cross {f g : KPoly} {r s : DensePoly (RealFormula.Poly k)}
     (hr : r ∈ (DensePoly.reducta (Covering.view k f)).eraseDups)
     (hs : s ∈ (DensePoly.reducta (Covering.view k g)).eraseDups) {b : RealFormula.Poly k}
     (hb : b ∈ DensePoly.Subresultant.pscsWith Poly.detSquare r s) :
@@ -126,14 +127,14 @@ theorem mem_cross {f g : KPoly} {r s : DensePoly (RealFormula.Poly k)}
     simp only [List.mem_eraseDups, List.mem_filter, List.mem_map, List.mem_flatMap]
     exact ⟨⟨b, ⟨r, List.mem_eraseDups.1 hr, s, List.mem_eraseDups.1 hs, hb⟩, rfl⟩, by simpa using h⟩
 
-theorem arity_of_mem_cross {f g : KPoly} {p : KPoly} (hp : p ∈ Covering.cross k f g) :
+private theorem arity_of_mem_cross {f g : KPoly} {p : KPoly} (hp : p ∈ Covering.cross k f g) :
     Arity k p := by
   unfold Covering.cross at hp
   simp only [List.mem_eraseDups, List.mem_filter, List.mem_map] at hp
   obtain ⟨⟨b, -, rfl⟩, -⟩ := hp
   exact (MvPoly.Kernel.toList_canonical (cmp := Mono.lex) b).1
 
-theorem arity_of_mem_requiredProjection {p : KPoly}
+private theorem arity_of_mem_requiredProjection {p : KPoly}
     (hp : p ∈ Covering.requiredProjection k fam fams) : Arity k p := by
   unfold Covering.requiredProjection at hp
   rw [List.mem_eraseDups, List.mem_flatMap] at hp
@@ -147,7 +148,8 @@ theorem arity_of_mem_requiredProjection {p : KPoly}
   · simp at hp
 
 /-- A stored kernel list together with a scaling relation is a stored representative. -/
-theorem stored_of_toList {stored : List KPoly} {a b : RealFormula.Poly k} (hab : a = b ∨ a = -b)
+private theorem stored_of_toList {stored : List KPoly} {a b : RealFormula.Poly k}
+    (hab : a = b ∨ a = -b)
     (hb : b = 0 ∨ MvPoly.Kernel.toList b ∈ stored) :
     a = 0 ∨ ∃ c : Int, c ≠ 0 ∧
       MvPoly.C c * a ∈ stored.map fun l ↦ (MvPoly.Kernel.denote l : RealFormula.Poly k) := by
@@ -168,7 +170,7 @@ theorem stored_of_toList {stored : List KPoly} {a b : RealFormula.Poly k} (hab :
       simp
 
 /-- The checked identities make every stored member sign-invariant on the base. -/
-theorem requiredProjection_stored (hgood : PathGood path k) {req : List Cert.Prod}
+private theorem requiredProjection_stored (hgood : PathGood path k) {req : List Cert.Prod}
     (h : ((Covering.requiredProjection k fam fams).length == req.length &&
       ((Covering.requiredProjection k fam fams).zip req).all fun ((q, pr) : KPoly × Cert.Prod) ↦
         pr.check path k q) = true) :

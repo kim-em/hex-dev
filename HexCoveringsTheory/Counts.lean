@@ -42,7 +42,9 @@ section Finset
 
 variable {R : Finset ℝ}
 
-theorem card_filter_lt_orderEmbOfFin {k : ℕ} (h : R.card = k) (a : Fin k) :
+/-- The `a`-th smallest element of a finite set `R` of reals, counting from `0`, has exactly `a`
+elements of `R` below it. -/
+private theorem card_filter_lt_orderEmbOfFin {k : ℕ} (h : R.card = k) (a : Fin k) :
     (R.filter (· < R.orderEmbOfFin h a)).card = a := by
   have e : R.filter (· < R.orderEmbOfFin h a) =
       (Finset.univ.filter (· < a)).map (R.orderEmbOfFin h).toEmbedding := by
@@ -58,11 +60,13 @@ theorem card_filter_lt_orderEmbOfFin {k : ℕ} (h : R.card = k) (a : Fin k) :
       exact ⟨Finset.orderEmbOfFin_mem _ _ _, (R.orderEmbOfFin h).lt_iff_lt.2 hc⟩
   rw [e, Finset.card_map, Finset.filter_gt_eq_Iio, Fin.card_Iio]
 
-theorem exists_mem_card_filter_lt {a : ℕ} (ha : a < R.card) :
+private theorem exists_mem_card_filter_lt {a : ℕ} (ha : a < R.card) :
     ∃ s ∈ R, (R.filter (· < s)).card = a :=
   ⟨_, Finset.orderEmbOfFin_mem R rfl ⟨a, ha⟩, card_filter_lt_orderEmbOfFin rfl ⟨a, ha⟩⟩
 
-theorem lt_iff_lt_card_filter_lt {s b : ℝ} {a : ℕ} (hs : s ∈ R)
+/-- If `s ∈ R` has `a` elements of `R` below it, then `s < b` exactly when more than `a` elements of
+`R` lie below `b`. -/
+private theorem lt_iff_lt_card_filter_lt {s b : ℝ} {a : ℕ} (hs : s ∈ R)
     (hcard : (R.filter (· < s)).card = a) : s < b ↔ a < (R.filter (· < b)).card := by
   constructor
   · intro hsb
@@ -79,6 +83,8 @@ theorem lt_iff_lt_card_filter_lt {s b : ℝ} {a : ℕ} (hs : s ∈ R)
     obtain ⟨hu, hub⟩ := Finset.mem_filter.1 hu
     exact Finset.mem_filter.2 ⟨hu, hub.trans_le (not_lt.1 hbs)⟩
 
+/-- The elements of `R` at or below `b` are those strictly below `b`, together with `b` itself when
+`b ∈ R`. -/
 theorem card_filter_le (b : ℝ) :
     (R.filter (· ≤ b)).card = (R.filter (· < b)).card + if b ∈ R then 1 else 0 := by
   split
@@ -102,7 +108,9 @@ theorem card_filter_le (b : ℝ) :
     simp only [Finset.mem_filter]
     exact ⟨fun ⟨hu, hle⟩ ↦ ⟨hu, hle.lt_of_ne fun h ↦ hb (h ▸ hu)⟩, fun ⟨hu, h⟩ ↦ ⟨hu, h.le⟩⟩
 
-theorem le_iff_lt_card_filter_le {s b : ℝ} {a : ℕ} (hs : s ∈ R)
+/-- If `s ∈ R` has `a` elements of `R` below it, then `s ≤ b` exactly when more than `a` elements of
+`R` lie at or below `b`. -/
+private theorem le_iff_lt_card_filter_le {s b : ℝ} {a : ℕ} (hs : s ∈ R)
     (hcard : (R.filter (· < s)).card = a) : s ≤ b ↔ a < (R.filter (· ≤ b)).card := by
   constructor
   · intro hsb
@@ -125,9 +133,12 @@ section Count
 
 variable {c : Count} {q : ℝ[X]} {b : ℝ}
 
+/-- A correct count that does not report `q` as zero certifies `q ≠ 0`. -/
 theorem CountOK.ne_zero (hc : CountOK c q b) (h : c.zero = false) : q ≠ 0 := fun hq ↦ by
   simp [hc.1.2 hq] at h
 
+/-- For a correct count of a nonzero `q`, the number of distinct roots of `q` at or below `b` is the
+reported number below `b`, plus one when `b` is reported as a root. -/
 theorem CountOK.card_le (hc : CountOK c q b) (h : c.zero = false) :
     (q.roots.toFinset.filter (· ≤ b)).card = c.below + if c.isRoot then 1 else 0 := by
   obtain ⟨-, hbelow, hroot⟩ := hc.2 (hc.ne_zero h)
@@ -137,6 +148,9 @@ theorem CountOK.card_le (hc : CountOK c q b) (h : c.zero = false) :
     rw [hroot, Multiset.mem_toFinset, mem_roots (hc.ne_zero h)]
   by_cases hb : c.isRoot = true <;> simp_all
 
+/-- The `isRootOf` check: if a correct count reports `q` nonzero, `b` a root, and exactly `a`
+distinct real roots of `q` below `b`, then `b` is the root of `q` of zero-based index `a` among its
+distinct real roots. -/
 theorem isIndexedRoot_of_count {a : ℕ} (hc : CountOK c q b)
     (h : (!c.zero && c.isRoot && c.below == a) = true) : IsIndexedRoot q a b := by
   simp only [Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq] at h
@@ -144,11 +158,16 @@ theorem isIndexedRoot_of_count {a : ℕ} (hc : CountOK c q b)
   obtain ⟨-, hbelow, hroot⟩ := hc.2 (hc.ne_zero hz)
   exact ⟨hc.ne_zero hz, hroot.1 hr, hbelow.symm⟩
 
+/-- A nonzero real polynomial with more than `a` distinct real roots has a root of index `a`, its
+`a`-th smallest distinct root counting from `0`. -/
 theorem exists_isIndexedRoot {a : ℕ} (hq : q ≠ 0) (ha : a < q.roots.toFinset.card) :
     ∃ s ∈ q.roots.toFinset, IsIndexedRoot q a s := by
   obtain ⟨s, hs, hcard⟩ := exists_mem_card_filter_lt ha
   exact ⟨s, hs, hq, (mem_roots hq).1 (Multiset.mem_toFinset.1 hs), hcard⟩
 
+/-- The `aboveLo` check: if a correct count reports `q` nonzero with more than `a` distinct real
+roots strictly below `b`, the root of `q` of zero-based index `a` exists and lies strictly below
+`b`. -/
 theorem aboveLo_count {a : ℕ} (hc : CountOK c q b) (h : (!c.zero && decide (a < c.below)) = true) :
     ∃ s, IsIndexedRoot q a s ∧ s < b := by
   simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq] at h
@@ -158,6 +177,8 @@ theorem aboveLo_count {a : ℕ} (hc : CountOK c q b) (h : (!c.zero && decide (a 
     ((hbelow ▸ h.2).trans_le (Finset.card_le_card (Finset.filter_subset _ _)))
   exact ⟨s, hidx, (lt_iff_lt_card_filter_lt hs hidx.2.2).2 (hbelow ▸ h.2)⟩
 
+/-- The `atLeastLo` check: if a correct count reports `q` nonzero with more than `a` distinct real
+roots at or below `b`, the root of `q` of zero-based index `a` exists and lies at or below `b`. -/
 theorem atLeastLo_count {a : ℕ} (hc : CountOK c q b)
     (h : (!c.zero && decide (a < c.below + if c.isRoot then 1 else 0)) = true) :
     ∃ s, IsIndexedRoot q a s ∧ s ≤ b := by
@@ -168,6 +189,9 @@ theorem atLeastLo_count {a : ℕ} (hc : CountOK c q b)
     (h.2.trans_le (Finset.card_le_card (Finset.filter_subset _ _)))
   exact ⟨s, hidx, (le_iff_lt_card_filter_le hs hidx.2.2).2 h.2⟩
 
+/-- The `belowHi` check: if a correct count reports `q` nonzero with more than `a` distinct real
+roots in total but at most `a` at or below `b`, the root of `q` of zero-based index `a` exists and
+lies strictly above `b`. -/
 theorem belowHi_count {a : ℕ} (hc : CountOK c q b)
     (h : (!c.zero && decide (a < c.total) &&
       decide (c.below + (if c.isRoot then 1 else 0) ≤ a)) = true) :
@@ -182,6 +206,9 @@ theorem belowHi_count {a : ℕ} (hc : CountOK c q b)
   rw [hc.card_le hz] at this
   omega
 
+/-- The `atMostHi` check: if a correct count reports `q` nonzero with more than `a` distinct real
+roots in total but at most `a` strictly below `b`, the root of `q` of zero-based index `a` exists
+and lies at or above `b`. -/
 theorem atMostHi_count {a : ℕ} (hc : CountOK c q b)
     (h : (!c.zero && decide (a < c.total) && decide (c.below ≤ a)) = true) :
     ∃ s, IsIndexedRoot q a s ∧ b ≤ s := by
