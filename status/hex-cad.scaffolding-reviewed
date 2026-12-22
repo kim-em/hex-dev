@@ -25,7 +25,9 @@ of free-level factors, and the `cad` tactic reaches them through free parameters
 makes both incremental, with output identical to the previous bodies: an additive
 per-position signature hash in `selectFactorsM` and per-signature counts of
 rejecting positions in `widenM`; the selection bound is expected under rare 64-bit
-hash collisions. TIMING
+hash collisions. On the rcf usefulness corpus, 577 calls (up to 27 factors) give
+formulas equal to the previous bodies'; at 128 factors a paired run takes 5.3 ms
+against 30-32 ms before.
 
 Open follow-ups:
 - https://github.com/kim-em/hex-dev/issues/12221 (the Laplace-work estimate
