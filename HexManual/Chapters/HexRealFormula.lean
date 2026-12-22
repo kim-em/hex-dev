@@ -128,7 +128,8 @@ def atOne : QF 2 :=
     MvPoly.X 0 - MvPoly.C 3, .le⟩)
 ```
 
-A prefix can be reordered only where the reordering preserves meaning:
+`Prenex.swap?` exchanges two adjacent quantifiers of the same kind and
+renames their coordinates in the remaining formula:
 
 {docstring Hex.RealFormula.Prenex.swap?}
 
@@ -251,9 +252,10 @@ reason, including any pending ring-provider conditions when applicable.
 The reifier declines unsupported expressions such as `sin x`, division
 by zero or by a variable expression, and powers with symbolic
 exponents. A caller can abstract an opaque real expression into a
-declared real local constant before reification. Non-real or dependent
-quantifiers, higher-order predicates, and undeclared parameters also
-cause a decline.
+declared real local constant before reification. Quantifier domains
+must be definitionally equal to `ℝ`. The reifier also declines
+implications whose conclusions depend on the antecedent proof,
+higher-order predicates, and undeclared real parameters.
 
 # Using the matrix with elimination algorithms
 %%%
@@ -395,9 +397,12 @@ when decoding succeeds.
 
 {docstring Hex.RealFormula.Kernel.Body.decode_correct}
 
-The reifier's equivalence is assembled from the ring normalization proofs of
-{ref "hex-reflect-theory"}[HexReflect's Mathlib correspondence] and the
-lemmas above.
+The reifier uses the ring normalization proofs from
+{ref "hex-reflect-theory"}[HexReflect's Mathlib correspondence]
+to prove each atom equivalent to its source comparison. It assembles
+these equivalences through the connectives and quantifiers, then uses
+{name}`Hex.RealFormula.Scoped.toPrenex_correct` to obtain the prenex
+equivalence.
 
 # Cross-references
 %%%
