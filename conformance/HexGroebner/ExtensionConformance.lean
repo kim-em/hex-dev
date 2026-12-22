@@ -980,10 +980,10 @@ def kernelFields : List Extension.Field :=
   [Extension.Field.binary 1 1, Extension.Field.binary 3 0b011]
 
 /-- Residue kernels: the least primes above `2^31` and `2^32`, the Mersenne
-prime `2^61 - 1` and the largest prime below `2^62`, and the small primes `3`
-and `65537`. -/
+prime `2^61 - 1` and the largest prime below `2^62`, and the small primes `2`,
+`3` and `65537`. -/
 def primeFields : List Extension.Field :=
-  [3, 65537, 2147483659, 4294967311, 2305843009213693951, 4611686018427387847].map
+  [2, 3, 65537, 2147483659, 4294967311, 2305843009213693951, 4611686018427387847].map
     Extension.Field.prime
 
 /-- Agreement over `cases` cases per field: the counts of complete and
@@ -1174,7 +1174,7 @@ def primeEdges : Bool :=
   primeFields.all fun F => [(60, 1), (25, 2)].all fun (count, seed) =>
     let p := F.size
     let code (c : Nat) := match c % 4 with
-      | 0 => 1 | 1 => p - 1 | 2 => p - 2 | _ => (c * 6364136223846793005 + c) % (p - 1) + 1
+      | 0 => 1 | 1 => p - 1 | 2 => if p > 2 then p - 2 else 1 | _ => (c * 6364136223846793005 + c) % (p - 1) + 1
     let spread (r : Extension.Row) (monic : Bool) : Extension.Row :=
       ⟨r.columns, r.coefficients.mapIdx fun i c => if monic && i == 0 then 1 else code c⟩
     let (reducers, targets) := wideMatrix (min p 1000) 30 count (p % 9973 * 31 + seed)

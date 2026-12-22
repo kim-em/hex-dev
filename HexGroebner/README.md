@@ -355,11 +355,12 @@ the extension-field F4 producer runs, `Adapter.Basis.route` reports it, and its
 results are accepted only through the same independent checker;
 `HexGroebnerTheory.Presentation.primeOf` presents `ZMod p`, so the generic
 soundness theorems apply. `Adapter.prime` is `primeOf` at the field's modulus,
-so the generic route of the optimized range uses the same kernel. The kernel
-makes these primes practical: cyclic-7 at `2^61 - 1` takes 0.5 s instead of
-20 s on the portable route. It is not competitive with the optimized route
-below `2^31`, which has the shared F4 machinery and grouped vector kernels
-(cyclic-7 at `2^31 - 1` takes 0.05 s there). The library takes supplied
+so the generic route of the optimized range uses the same kernel. On the shared
+development host, cyclic-7 at `2^61 - 1` took 0.5 s with the kernel against
+20 s on the portable route, and 0.05 s at `2^31 - 1` on the optimized route;
+these are host-specific observations. The kernel is not competitive with the
+optimized route below `2^31`, which has the shared F4 machinery and grouped
+vector kernels. The library takes supplied
 primality evidence only; trial division (`isPrimeTrial`) does not scale to
 these primes, so the `hexgroebner_extension` driver admits a raw `prime:<p>`
 field through HexPrimality's checked `Hex.Nat.isPrime?` decision and refuses

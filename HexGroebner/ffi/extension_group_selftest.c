@@ -183,7 +183,7 @@ static uint64_t edge(uint64_t p, uint64_t top) {
     }
 }
 static void check_prime_update(void) {
-    static const uint64_t primes[] = {3, 65537, UINT64_C(2147483659), UINT64_C(4294967311),
+    static const uint64_t primes[] = {2, 3, 65537, UINT64_C(2147483659), UINT64_C(4294967311),
         UINT64_C(2305843009213693951), UINT64_C(4611686018427387847)};
     enum { COLS = 48 };
     uint64_t acc[COLS], base[COLS], vals[COLS];
