@@ -107,7 +107,8 @@ certificates checked by `decide +kernel`.
 ## Not covered by a concrete test
 
 - `McSpec`, `McGood` and `PathGood` are the invariants of the lifting instances,
-  used only inside the proofs of `lifting_mcCallum` and `lifting_collins`.
+  exercised only indirectly, through the proofs of `lifting_mcCallum` and
+  `lifting_collins`; `McSpec` also appears in the statements of public lemmas.
 - The per-level results that the CAD proof reuses (`projection_signInvariant`,
   `PathGood.snoc`, `child_valid`, `child_good`, `child_nonempty`,
   `exists_assigned`), `mcProjection_certs`, and the facts `chain_bound`,
