@@ -554,10 +554,15 @@ example : ∀ x y : ℝ, x * y ≤ x * x := by nra
 example : ¬ ((-1 : ℝ) * -2 ≤ -1 * -1) := by norm_num
 
 -- Both hypotheses are supported and reify. With the negated goal they leave only `x = 2`;
--- without `hp` the counterexample `x = -2` also remains, and without `hx` every `x ≥ 2`.
+-- without `hp` the counterexample `x = -2` also remains, and without `hx` every `x ≥ 2`. A
+-- false verdict cannot show that a hypothesis was used, since dropping one only adds
+-- counterexamples; the goals proved above that need their hypotheses are that check.
 /-- error: nra: the goal is false; the search found a counterexample: x = 2 -/
 #guard_msgs in
 example (x : ℝ) (hx : x * x = 4) (hp : x > 0) : x * x < 4 := by nra
+
+-- The printed point satisfies both hypotheses and falsifies the goal.
+example : (2 : ℝ) * 2 = 4 ∧ (2 : ℝ) > 0 ∧ ¬ ((2 : ℝ) * 2 < 4) := by norm_num
 
 /-- error: nra: the goal is false; the search found a counterexample: x = 0 -/
 #guard_msgs in
@@ -967,7 +972,9 @@ error: nra: dense coefficients (uninterruptible-evaluation guard) exceeded: limi
 #guard_msgs in
 example : hugeGoal := by unfold hugeGoal; nra
 
--- Under an unlimited `maxHeartbeats` the limit is the default's, so the guard still declines.
+-- Under `maxHeartbeats 0` the guard still declines at the default limit. On its own this
+-- would also pass if the option were not read; the `maxHeartbeats 2000` case below shows that
+-- it is.
 /--
 error: nra: dense coefficients (uninterruptible-evaluation guard) exceeded: limit 200000000, requested 10000000001; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
 -/

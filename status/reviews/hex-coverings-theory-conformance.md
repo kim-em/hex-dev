@@ -34,6 +34,22 @@ HexRealRootsTheory 7, HexResultantTheory 7.
   `x² + y² ≠ 1 ∨ x < 2`, whose fibres over `x = ±1` have a double root. The typical
   McCallum case is `parabola` (`y > x² ∧ y < x ∧ x > 2`), a well-oriented input with
   simple roots in its projection and fibres.
+- **The typical McCallum case `parabola` is well oriented.** The input is
+  `y > x² ∧ y < x ∧ x > 2` over `(x, y)`, with `y` lifted. It has no point: `x² < y < x`
+  forces `0 < x < 1`.
+  - `childOK` (`HexCoverings/Covering.lean:488`) requires, under McCallum's operator, that
+    every member of a child's family have a nonzero specialization at the child's point.
+    At the `y` level the family is `y - x²` and `y - x`, both monic in `y`, so neither
+    specializes to `0` at any `x`. At the `x` level the family is the base factor `x - 2`
+    and the projection factors `x` and `x - 1` of `Res_y(y - x², y - x) = x² - x`, with
+    leading coefficients `1`; each is a nonzero polynomial over the point of `ℝ⁰`.
+  - The roots are simple: `0`, `1` and `2` are roots of distinct linear factors, and each
+    fibre polynomial is linear in `y`. Over `x = 0` and `x = 1` the two fibre roots
+    coincide; that is a common root of two polynomials, delineated by the resultant
+    factors `x` and `x - 1`, not a multiple root.
+  - `parabola_none` applies `Covering.checkRefutationMc_sound`, so it typechecks only if
+    `refutationAuto` exported a McCallum certificate and the McCallum checker, with
+    `requiredMcProjection` and `childOK`, accepted it.
 - **The adversarial block `close`** (`x² = 2 ∧ x > 0 ∧ 5x < 7`,
   `conformance/HexCoveringsTheory/Conformance.lean:352-375`) costs 5 `run_cmd`s, about
   32 s of the module's 190 s: interpretation of 5.0, 5.7, 5.9, 5.5 and 5.0 s, and
