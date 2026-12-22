@@ -18,7 +18,7 @@ was discarded and nothing was rerun to obtain a cleaner reading.
 | run | commit | registrations | 1-min load | files |
 |---|---|---|---|---|
 | 1 | `39b8206b72` | all 53 | 65.7–82.5 | `reports/data/hex-virtual-subst-bench/run1-*` |
-| 2 | `1fc052c9dd` | `qeChain`, `qeBlocks`, `decideReflect` after their model correction | 77.7–87.1 | `run2-*` |
+| 2 | `1fc052c9dd` | `qeChain`, `qeBlocks`, `decideReflect` after their model correction | 77.7–90.9 | `run2-*` |
 | 2 | `1fc052c9dd` | `compare` groups `decide` and `refute` | 98.7–100.2 | `run2-compare-*`, `run2-compare.txt` |
 | A/B | arms below | `qeChain`, `qeInner`, `qeBlocks`, `decideReflect`, `decideCertified`, `produceRefuteChain` | 72–80 | `abba/` |
 
@@ -50,14 +50,14 @@ model's own local exponent.
 | `alternating` | `k` | 256–4096 | consistent | -0.001 | Consistent. |
 | `arity` | `k` | 16–4096 | consistent | -0.035 | Consistent. |
 | `batch` | `k * k` | 32–512 | consistent | +0.096 | Consistent. |
-| `bits` | `k * k` | 1024–65536 | inconclusive | -0.812 | Cited upper bound (schoolbook `Θ(k²)` bit operations); faster satisfies it. Local exponents rise from 0.82 to 1.44, below 2, as GMP's subquadratic multiplication predicts. |
-| `candidates` | `k * Nat.log2 (k + 1)` | 256–4096 | inconclusive | -0.159 | Finite range: the `Θ(k)` reading of the equations dominates the `Θ(k log k)` sort; local exponents 0.92 to 1.12 against the model's 1.13 to 1.17. |
-| `checkRefuteChain` | `k * Nat.log2 (k + 1)` | 4–2048 | inconclusive | -0.319 | Finite range: below 32 refutation nodes (`k < 16`) the sequence is unbalanced, and constant work per node dominates the first interval (4→64 at 0.85); from 64 on, local exponents 1.01 to 1.05 against 1.14 to 1.19, the `Θ(k)` validity, `nnf` and `expand` passes dominating the `log k` factor. |
+| `bits` | `k * k` | 1024–65536 | inconclusive | -0.812 | Upper bound from the source: a bounded number of products `t.2 * u.2` (`HexMvPoly/Kernel.lean:202`, `mulTermImpl`) and comparisons of `O(k)`-bit integers, each at most schoolbook `O(k²)` bit operations; faster satisfies it. Local exponents 0.82 to 1.44. |
+| `candidates` | `k * Nat.log2 (k + 1)` | 256–4096 | inconclusive | -0.159 | Direction only: finite range: the `Θ(k)` reading of the equations dominates the `Θ(k log k)` sort; local exponents 0.92 to 1.12 against the model's 1.13 to 1.17. No work counts were taken. |
+| `checkRefuteChain` | `k * Nat.log2 (k + 1)` | 4–2048 | inconclusive | -0.319 | Direction only: finite range: below 32 refutation nodes (`k < 16`) the sequence is unbalanced, and constant work per node dominates the first interval (4→64 at 0.85); from 64 on, local exponents 1.01 to 1.05 against 1.14 to 1.19, the `Θ(k)` validity, `nnf` and `expand` passes dominating the `log k` factor. No work counts were taken. |
 | `coefficients` | `k` | 256–4096 | consistent | +0.000 | Consistent. |
-| `decideCert` | `k ^ 3` | 4–64 | inconclusive | -1.159 | **Open.** A jump between `k = 8` and `k = 10` (0.54 ms to 3.50 ms) is followed by a near plateau to `k = 16` (3.83 ms) and growth near `k²` beyond (32→64 at 2.01). Probes at every `k` from 6 to 34 locate the jump; all results agree. Its source is not identified. |
-| `decideCertified` | `k ^ 3` | 4–64 | inconclusive | -1.112 | **Open.** The same shape as `decideCert`, whose checker it contains (16→32 at 1.08, 32→64 at 2.07). |
+| `decideCert` | `k ^ 3` | 4–64 | inconclusive | -1.159 | Model error, diagnosed below: the producer's `simplify` reverses each chain, so every replay check above one polynomial runs a sign table of `3^d` rows, capped at `3^10`. Faster than the model beyond `k = 10` because that cost then stops growing. |
+| `decideCertified` | `k ^ 3` | 4–64 | inconclusive | -1.112 | As `decideCert`, whose checker it contains, and the producer runs the same sign tables when it checks its own simplified outputs. |
 | `decideReflect` | `k ^ 4` | 4–64 | inconclusive | -1.594 | As `qeChain`; corrected, see run 2. |
-| `dense` | `k * k` | 4–256 | consistent | +0.130 | Consistent. |
+| `dense` | `k * k` | 4–256 | consistent | +0.130 | Consistent over `k = 4…256`; the `k = 1024` rung hit the 4 s cap in all three trials. Operand growth, see below: the excess at 64→256 (local exponent 2.71) and the cap. |
 | `distinct` | `k * Nat.log2 (k + 1)` | 256–4096 | consistent | +0.013 | Consistent. |
 | `doubleRoots` | `k * k` | 16–256 | consistent | -0.047 | Consistent. |
 | `elim` | `k * k` | 8–128 | consistent | +0.017 | Consistent. |
@@ -73,26 +73,26 @@ model's own local exponent.
 | `paramDegree` | `1` | 1–65536 | consistent | -0.005 | Consistent. |
 | `pivots` | `k` | 256–4096 | consistent | -0.003 | Consistent. |
 | `points` | `k` | 16–256 | consistent | +0.014 | Consistent. |
-| `powers` | `k * k` | 1024–16384 | inconclusive | -0.747 | Cited upper bound (`Θ(k²)` word operations); faster satisfies it. Local exponents 0.34 to 1.46. |
+| `powers` | `k * k` | 1024–16384 | inconclusive | -0.747 | Upper bound from the source: `Gauss.capPowSq` (`HexVirtualSubst/Gauss.lean:858`) makes `O(log k)` steps of one division and at most two multiplications on `Nat`s of at most `k + 1` bits, each at most schoolbook `O(k²)`; faster satisfies it. Local exponents 0.34 to 1.46. |
 | `prodZero` | `1` | 1–16384 | consistent | +0.005 | Consistent. |
-| `produceChain` | `k * Nat.log2 (k + 1)` | 1–2048 | inconclusive | -0.173 | Finite range: local exponents 1.09 to 1.32 against 1.14 to 1.50; the last interval (1.13 against 1.14) meets the model, the smaller rungs carry constant per-node work. |
-| `produceRefuteChain` | `k ^ 4` | 4–64 | inconclusive | -0.600 | Finite range: local exponents rise 2.42, 2.93, 3.47, 3.77 toward the model's 4, the `Θ(k³)` work of the elimination and constant closing work dominating at small `k`. The `Θ(k⁴)` cost is the eager `feasible` filter that #12321 removed from `Kernel.qe`; #12295 tracks the same change here (A/B below). |
-| `proveForallChain` | `k * Nat.log2 (k + 1)` | 4–2048 | inconclusive | -0.321 | As `checkRefuteChain` (same refutation, same passes): 0.85, then 1.01 to 1.04. |
-| `psatzChain` | `k * Nat.log2 (k + 1)` | 1–2048 | inconclusive | -0.174 | As `produceChain`: 1.10 to 1.30 against 1.14 to 1.50. |
+| `produceChain` | `k * Nat.log2 (k + 1)` | 1–2048 | inconclusive | -0.173 | Direction only: finite range: local exponents 1.09 to 1.32 against 1.14 to 1.50; the last interval (1.13 against 1.14) meets the model, the smaller rungs carry constant per-node work. No work counts were taken. |
+| `produceRefuteChain` | `k ^ 4` | 4–64 | inconclusive | -0.600 | Inconclusive against `k⁴`, explained: local exponents rise 2.42, 2.93, 3.47, 3.77 toward 4, the `Θ(k³)` work of the elimination and constant closing work dominating at small `k`. The `Θ(k⁴)` cost is the eager `feasible` filter that #12321 removed from `Kernel.qe`; #12295 tracks the same change here (A/B below). |
+| `proveForallChain` | `k * Nat.log2 (k + 1)` | 4–2048 | inconclusive | -0.321 | Direction only: as `checkRefuteChain` (same refutation, same passes): 0.85, then 1.01 to 1.04. No work counts were taken. |
+| `psatzChain` | `k * Nat.log2 (k + 1)` | 1–2048 | inconclusive | -0.174 | Direction only: as `produceChain`: 1.10 to 1.30 against 1.14 to 1.50. No work counts were taken. |
 | `psatzCount` | `1` | 1–65536 | consistent | -0.001 | Consistent. |
 | `psatzMonomials` | `k * k` | 1–1024 | consistent | -0.061 | Consistent. |
 | `psatzProducts` | `k * Nat.log2 (k + 1)` | 4–1024 | consistent | -0.145 | Consistent. |
-| `psatzSolve` | `k * k` | 2–256 | inconclusive | -0.213 | **Open.** 2 to 128 follow the model (2.13, 1.91, 1.98); 128→256 grows at 0.88. Not explained. |
+| `psatzSolve` | `k * k` | 2–256 | inconclusive | -0.213 | Consistent with `k²` once like trials are compared: the trials are bimodal by about 2× from `k = 8` on (spreads 53% to 118%), and 128→256 grows 4.02× from the lowest trial to the lowest and 3.96× from the highest to the highest. The median ratio, 1.84×, pairs a high trial at 128 with a low one at 256. The bimodality itself is not explained. |
 | `psatzSplit` | `1` | 1–4096 | consistent | -0.002 | Consistent. |
-| `psatzSupport` | `k * k` | 4–256 | inconclusive | -0.249 | Finite range: local exponents rise 1.25, 1.62, 1.88, 1.92 toward 2; a per-term constant dominates at small `k`. |
+| `psatzSupport` | `k * k` | 4–256 | inconclusive | -0.249 | Direction only: finite range: local exponents rise 1.25, 1.62, 1.88, 1.92 toward 2; a per-term constant dominates at small `k`. No work counts were taken. |
 | `publicElim` | `k * k` | 1–128 | inconclusive | +0.168 | As `roots`, on the same input. |
 | `qeBlocks` | `k ^ 4` | 4–64 | inconclusive | -1.564 | As `qeChain`; corrected, see run 2. |
 | `qeChain` | `k ^ 4` | 4–64 | inconclusive | -1.580 | Run 1 against the stale `k⁴` model, which modelled the eager filter removed by #12321. The model is corrected from the source (adjacent comment); see run 2. |
 | `qeInner` | `k ^ 3` | 4–64 | inconclusive | -0.629 | Finite range: local exponents rise 1.75, 2.06, 2.34, 2.72 toward 3; per-step `Θ(b)` and constant work dominates at small `b`. |
 | `refusal` | `1` | 1–65536 | consistent | -0.002 | Consistent. |
 | `refuteChain` | `k * Nat.log2 (k + 1)` | 4–16384 | consistent | -0.044 | Consistent. |
-| `refuteProduced` | `k * Nat.log2 (k + 1)` | 4–2048 | inconclusive | -0.312 | As `checkRefuteChain`, with the producer's `Θ(k)` tag reading: 0.87, then 0.99 to 1.05. |
-| `refutePsatz` | `k * Nat.log2 (k + 1)` | 4–2048 | inconclusive | -0.210 | As `refuteProduced`: 1.00, then 1.10 to 1.12 against 1.14 to 1.19. |
+| `refuteProduced` | `k * Nat.log2 (k + 1)` | 4–2048 | inconclusive | -0.312 | Direction only: as `checkRefuteChain`, with the producer's `Θ(k)` tag reading: 0.87, then 0.99 to 1.05. No work counts were taken. |
+| `refutePsatz` | `k * Nat.log2 (k + 1)` | 4–2048 | inconclusive | -0.210 | Direction only: as `refuteProduced`: 1.00, then 1.10 to 1.12 against 1.14 to 1.19. No work counts were taken. |
 | `repeated` | `k` | 64–1024 | consistent | -0.079 | Consistent. |
 | `replay` | `k` | 256–4096 | consistent | -0.002 | Consistent. |
 | `roots` | `k * k` | 1–128 | inconclusive | +0.168 | Operation count verified; timing excess attributed to the output's working set (section below). |
@@ -154,7 +154,7 @@ the `k = 128` rungs arm A did not reach.
 ## `roots` and `publicElim`: operation count and working set
 
 Both grew faster than their `k²` models in run 1: local exponents 2.47 and 2.21 (`roots`) and
-2.46 and 2.18 (`publicElim`) over 32→64→128, after 2.0 to 2.1 up to `k = 32`. Additional
+2.46 and 2.18 (`publicElim`) over 32→64→128, after 1.58 at 1→2 and 2.0 to 2.1 from 2 to 32. Additional
 lower-order work cannot raise an exponent, so the model was checked against counted work.
 
 Counting the output of `Kernel.disjuncts` on `prepRoots k` (a scratch program against the run's
@@ -182,7 +182,7 @@ fitting in the caches; no phase does more work than the count.
 Disposition: the `k²` claim is an operation count, confirmed by the counts. The timing excess
 is per-node memory cost on outputs of 30 MB and more, which the count does not price; it is
 stated beside both registrations and here. `publicElim` runs the public `eliminate` on the same
-input and folds the same disjunction, with the same counts and RSS (217 MB peak at 128).
+input and folds the same disjunction, with the same counts and RSS (peak 222,972 KiB for `roots` and 223,220 KiB for `publicElim` at 128).
 
 ## Compare groups
 
@@ -208,8 +208,9 @@ supported inputs, with pinned versions, outputs and unsupported outcomes retaine
 `reports/hex-virtual-subst-oracles.md`; that report also records their wall time over the
 fixtures. The SPEC sets no performance target against either. A timed Phase 4 comparison against the
 Isabelle AFP export was considered and not adopted: when it was assessed, extracting the
-executable code required a full Isabelle, HOL-Analysis and Polynomials session build of hours
-per refresh. Redlog, an independent virtual-substitution implementation, is the external
+executable code required a full Isabelle, HOL-Analysis and Polynomials session build (the
+session's ROOT timeout alone is 1800 s); with the heaps cached, the retained setup rerun took
+106 s (`reports/bench-results/hex-virtual-subst-oracles/setup-isabelle.time`). Redlog, an independent virtual-substitution implementation, is the external
 elimination oracle and Z3 covers satisfiability; the Isabelle export runs as an additional
 oracle where it is installed. The SPEC text is unchanged.
 
@@ -219,16 +220,62 @@ HexVirtualSubst declares no proof probes. Reification, proof emission, `decide +
 RCF composition and the tactics belong to HexVirtualSubstTheory, whose probes live under its
 `proof_probes` root.
 
+## `dense`: coefficient growth and the cap
+
+`dense` follows its `k²` term-product model to `k = 64` (local exponents 1.66 and 2.04), grows
+at 2.71 from 64 to 256, and all three trials at `k = 1024` hit the 4 s cap. One probe of
+`Kernel.elim 1 (prepDense k)` (a scratch program against the run's modules) counts the output:
+
+| k | test points | atoms | terms | largest atom (terms) | largest coefficient (bits) |
+|---|---|---|---|---|---|
+| 16 | 9 | 35 | 1 400 | 91 | 22 |
+| 64 | 9 | 35 | 5 768 | 379 | 32 |
+| 256 | 9 | 35 | 23 240 | 1 531 | 42 |
+
+The point and atom counts are fixed and the terms grow as `Θ(k)`, as the model's operand sizes
+require. The coefficients do not have unit cost: the largest passes 31 bits between `k = 64` and
+`k = 256`, and Lean's small `Int` ends at `INT_MAX` on 64-bit (`LEAN_MAX_SMALL_INT`,
+`include/lean/lean.h:1923` in the pinned v4.37.0 toolchain), beyond which each product and sum
+is a GMP operation on a heap object. That operand growth, which the term count does not price,
+accounts for the excess at 64→256. At `k = 1024` the term count alone predicts about
+`1.04 s × 16 ≈ 17 s` a call, beyond `maxSecondsPerCall`, so the cap is expected under the model;
+the rung records it. Disposition: model error by unpriced operand growth, stated beside the
+registration; no larger collection was made.
+
+## `decideCert` and `decideCertified`: sign tables after a reversed simplification
+
+Single-rung probes of `decideCert` (milliseconds) locate a jump and a plateau: 6: 0.147,
+8: 0.537, 9: 1.39, 10: 3.50, 11: 3.54, 12: 3.57, 13: 3.72, 14: 3.69, 16: 3.83, 20: 4.23,
+24: 5.00, 28: 5.81, 32: 6.81, 34: 7.68. The result is the same at every `k`.
+
+The reference producer simplifies each elimination output with `simplify`
+(`HexVirtualSubst/Certificate.lean`, `simplifyGo`), which rebuilds each chain from
+`(Formula.dedup (rs.take n).reverse).reverse`: the children in reverse order. The checker
+(`Kernel.checkElim`) accepts a proposal that equals the replayed output (`Formula.eqv`), or
+otherwise one that `signEquiv` accepts by enumerating `3^d` sign rows over the `d` distinct
+polynomials, when `3^d ≤ maxRows = 100000`. A probe replaying the producer's steps on
+`prepChainVars k` for `k = 8, …, 12` shows, at every step with `d ≥ 2`: `eqv` false, the same
+simplification with the children kept in order `eqv` true, and acceptance exactly when
+`d ≤ 10` (`3^10 = 59049`, `3^11 = 177147`). Steps with `d ≥ 11` are rejected, so the producer
+keeps the exact output there and the checker's `eqv` succeeds.
+
+So each certificate check on these chains runs sign tables of `Σ 3^d` rows for the steps with
+`2 ≤ d ≤ min(k, 10)`: growing about threefold per added coordinate up to `k = 10`, and a fixed
+`3² + … + 3^10 = 88569` rows from then on. That predicts the jump between 8 and 10 and the
+plateau, after which the `k³` elimination work resumes. The registrations' models omit this
+cost. The reversal makes the producer's output unequal to its input even when nothing is
+removed; an order-keeping `simplify` would make these checks equality tests. Disposition:
+diagnosed model error with a candidate implementation change, recorded here; the change is
+not part of this branch.
+
 ## Open findings
 
-- `decideCert` and `decideCertified`: the jump between `k = 8` and `k = 10` and the plateau to
-  `k = 16`. Single-rung probes of `decideCert` (milliseconds): 6: 0.147, 8: 0.537, 9: 1.39,
-  10: 3.50, 11: 3.54, 12: 3.57, 13: 3.72, 14: 3.69, 16: 3.83, 20: 4.23, 24: 5.00, 28: 5.81,
-  32: 6.81, 34: 7.68. The result is the same at every `k`. The source of the jump is not
-  identified; it is faster than the model beyond `k = 10`.
-- `psatzSolve`: 128→256 at local exponent 0.88 after three intervals near 2. Not explained.
-- `produceRefuteChain` meets its `k⁴` model, which is the eager `feasible` filter; #12295 tracks
-  making it lazy as #12321 did for `Kernel.qe`.
+- `psatzSolve`: its trials are bimodal by about 2× from `k = 8` on. Like trials grow as `k²`;
+  the bimodality is not explained.
+- The `decideCert` and `decideCertified` models omit the sign-table cost diagnosed above, which
+  remains until the producer keeps the children's order.
+- `produceRefuteChain` is inconclusive against its `k⁴` model, explained above as the eager
+  `feasible` filter; #12295 tracks making it lazy as #12321 did for `Kernel.qe`.
 
 ## Limitations
 

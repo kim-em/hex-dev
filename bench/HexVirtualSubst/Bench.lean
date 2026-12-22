@@ -380,10 +380,12 @@ setup_benchmark words _k => 1 with prep := prepWords
 /- Cost model: `O(log k)` squaring steps (`capPowSq`), each a division of the
 `k + 1`-bit cap by the partial power and, below the cap, a multiplication, on
 operands whose sizes double up to `k + 1` bits (at most 257 words here). The
-steps are dominated by the last ones, bounded by schoolbook `Θ(k²)` word
-operations; GMP's subquadratic algorithms do better. The sequential loop it
-replaces made `k` such steps. A cited upper bound, not a fit: a faster reading
-satisfies it. -/
+steps are dominated by the last ones. An upper bound from the source, not a fit:
+`Gauss.capPowSq` (`HexVirtualSubst/Gauss.lean`) makes `O(log k)` steps, each one division
+`cap / s` and at most two multiplications of `Nat`s of at most `k + 1` bits, and each such GMP
+operation costs at most schoolbook `O(k²)` bit operations, so the last steps bound the sum by
+`O(k²)`; GMP's subquadratic algorithms do better, and a faster reading satisfies the bound.
+The sequential loop it replaces made `k` such steps. -/
 setup_benchmark powers k => k * k with prep := prepPowers
   where {
     paramSchedule := .custom #[1024, 2048, 4096, 8192, 16384]
@@ -1023,9 +1025,11 @@ setup_benchmark refusal _k => 1 with prep := prepRefusal
   }
 
 /- Cost model: a bounded number of test points and signs over constant coefficients of `k`
-bits, each a bounded number of integer products and comparisons: schoolbook `Θ(k²)` bit
-operations, a cited upper bound. GMP's subquadratic multiplication does better; a faster
-reading satisfies the bound and is not a misfit. -/
+bits, each a bounded number of integer products (`t.2 * u.2` in `MvPoly.Kernel.mulTermImpl`,
+`HexMvPoly/Kernel.lean`) and comparisons of `O(k)`-bit integers. An upper bound from the
+source, not a fit: each such GMP operation costs at most schoolbook `O(k²)` bit operations.
+GMP's subquadratic multiplication does better; a faster reading satisfies the bound and is not
+a misfit. -/
 setup_benchmark bits k => k * k with prep := prepBits
   where {
     paramSchedule := .custom #[1024, 4096, 16384, 65536]
@@ -1051,7 +1055,11 @@ setup_benchmark arity k => k with prep := prepArity
 discriminant `1 + 4p²` and substitutions form a bounded number of products of polynomials with
 `O(k)` terms in `y`. Each product forms `Θ(k²)` term products, and the balanced merge of its rows
 (`MvPoly.Kernel.mul`) collapses equal exponents to `O(k)` terms per row, so its rounds cost
-`Θ(k²)` in all: `Θ(k²)`. -/
+`Θ(k²)` in all: `Θ(k²)` term products. The coefficients grow: their largest has 22, 32 and 42
+bits at `k = 16, 64, 256`, so past `k = 64` many products leave Lean's small `Int` range
+(`LEAN_MAX_SMALL_INT`, `INT_MAX` on 64-bit, in the toolchain's `lean.h`) and become GMP
+operations, which the term count prices at unit cost. At `k = 1024` the term count predicts
+about 17 s a call, past `maxSecondsPerCall`, so that rung records the cap. -/
 setup_benchmark dense k => k * k with prep := prepDense
   where {
     paramSchedule := .custom #[4, 16, 64, 256, 1024]
