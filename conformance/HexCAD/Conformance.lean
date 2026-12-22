@@ -39,7 +39,7 @@ Covered properties:
   `x z - y` and the empty family, derived by hand from their stacks.
 - Roots of a stack are sorted and distinct, including roots closer than `1/1000`, and each
   factor's root indices name its roots; Lazard evaluation divides out the vanishing power of
-  each coordinate, and `lazardExps` reports those powers.
+  each coordinate.
 - Brown's construction on hand-traced rows with a redundant factor, a covered conjunction
   and signatures absent from the rows.
 - Stack boundaries over irrational prefixes agree with root isolation over
@@ -48,7 +48,7 @@ Covered properties:
 - Each committed one-variable elimination agrees with its hand-derived answer at rational
   points on both sides of every boundary and at every rational boundary; the irrational
   boundaries of circle–parabola, where its answer holds, are checked at their exact
-  algebraic points.
+  algebraic points, in partial and full mode and, negated, for the negation.
 - On every one-variable elimination and sentence, the answer of `¬φ` is the negation of
   the answer of `φ`.
 - The run's projection guard declines a raw projection member past
@@ -57,8 +57,9 @@ Covered properties:
   `Kron.check` also accepts wider points.
 - The Laplace-work estimate counts a recurring projection once and expands a McCallum
   resultant only without an accepted chain certificate.
-- Export with `exportFuel = 0` declines certificates whose samples need refinement, and with
-  `exportFuel = 1` exports them; a sentence with no sample to refine exports at `0`.
+- Export with `exportFuel = 0` declines certificates whose samples need refinement
+  (`sqrtExists`, `boundedAbove`); these two export with `exportFuel = 1`, and a sentence with
+  no sample to refine exports at `0`.
 - Partial and full mode return equivalent answers, and so do Collins' and
   McCallum's operators, with fallback to Collins on a nullified factor, and
   Lazard's, which lifts over nullified factors by Lazard evaluation.
@@ -89,9 +90,6 @@ private def ok {n : Nat} (r : Except String (Result n)) : Option (QF n) :=
 
 /-! # Projection -/
 
--- The circle's discriminant `-4 (x² - 1)` contributes `x - 1` and `x + 1`.
-#guard (Projection.build ([X 0 * X 0 + X 1 * X 1 - K 1] : List (RealFormula.Poly 2))).toOption.map (·.sizes)
-  == some [2, 1]
 -- `x³ - 2 x = x (x² - 2)` has two factors.
 #guard (Projection.build ([X 0 * X 0 * X 0 - K 2 * X 0] : List (RealFormula.Poly 1))).toOption.map (·.sizes)
   == some [2]
@@ -134,8 +132,8 @@ private def ok {n : Nat} (r : Except String (Result n)) : Option (QF n) :=
   (certified := true)).isNone
 #guard (Projection.mcCallumRaw 1 ([(X 1 - K 1) * (X 1 - X 0), (X 1 - K 1) * (X 1 + X 0)] :
   List (RealFormula.Poly 2)) (certified := true)).isNone
--- The factor levels themselves: the circle's level-1 factors are `x + 1` and `x - 1`, the factors
--- of its discriminant, and its level-2 factor is the circle.
+-- The circle's discriminant `-4 (x² - 1)` contributes its factors `x + 1` and `x - 1` as the
+-- level-1 factors, and the level-2 factor is the circle itself.
 #guard match Projection.build ([X 0 * X 0 + X 1 * X 1 - K 1] : List (RealFormula.Poly 2)) with
   | .ok P => (P.level 0).length == 2 && (P.level 0).contains (X 0 + K 1) &&
       (P.level 0).contains (X 0 - K 1) && P.level 1 == [X 0 * X 0 + X 1 * X 1 - K 1]
@@ -157,7 +155,8 @@ private def primCert {N : Nat} (k : Nat) (f : RealFormula.Poly N) (bound : Nat) 
 
 -- The squarefree-basis resultants in `y`. `Res(y² - x, 2 y)` is the Sylvester determinant of
 -- `[1, 0, -x]` and `[2, 0]`, `4 · (-x)`; `Res(y - x, y + x) = det [[1, -x], [1, x]] = 2 x`, and
--- linear factors have no discriminant; the empty family has no resultant.
+-- the routine computes no derivative resultant for a linear factor; the empty family has no
+-- resultant.
 #guard discRes 1 ([X 1 * X 1 - X 0] : List (RealFormula.Poly 2)) == some [-(K 4 * X 0)]
 #guard discRes 1 ([X 1 - X 0, X 1 + X 0] : List (RealFormula.Poly 2)) == some [K 2 * X 0]
 #guard discRes 1 ([] : List (RealFormula.Poly 2)) == some []
@@ -300,17 +299,15 @@ private def cells {N : Nat} (ps : List (RealFormula.Poly N)) : Option Nat :=
 
 -- Circle: `x` has five cells; one, three, five, three and one cells above them.
 #guard cells ([X 0 * X 0 + X 1 * X 1 - K 1] : List (RealFormula.Poly 2)) == some 13
--- The line `y = x` projects to its coefficient `x`: three cells of `x`, each
--- carrying the three cells below, on and above the line.
-#guard cells ([X 1 - X 0] : List (RealFormula.Poly 2)) == some 9
 -- `x z - y` projects to `y`, then `x`. Over `x ≠ 0` each of the three `y`
 -- cells carries three cells; over `x = 0` the polynomial is the nonzero
 -- constant `-y` or, at `y = 0`, nullified, so each `y` cell carries one.
 #guard cells ([X 0 * X 2 - X 1] : List (RealFormula.Poly 3)) == some 21
 #guard cells ([] : List (RealFormula.Poly 2)) == some 1
--- The lifted samples of the line `y = x`: the sector and section samples `-2, -1, 0` over
--- `x = -1`, `-1, 0, 1` over `x = 0` and `0, 1, 2` over `x = 1`, each sector at the simplest
--- rational in its gap.
+-- The line `y = x` projects to its coefficient `x`: three cells of `x`, each carrying the three
+-- cells below, on and above the line. The nine lifted samples are the sector and section
+-- samples `-2, -1, 0` over `x = -1`, `-1, 0, 1` over `x = 0` and `0, 1, 2` over `x = 1`, each
+-- sector at the simplest rational in its gap.
 #guard match decompose ([X 1 - X 0] : List (RealFormula.Poly 2)) with
   | .ok D => D.samples.size == 9 &&
       ([(-1, [-2, -1, 0]), (0, [-1, 0, 1]), (1, [0, 1, 2])] : List (Int × List Int)).all
@@ -494,14 +491,26 @@ private def positiveRootAgrees (ψ : QF 1) : Bool :=
 #guard match qe positiveRoot { operator := .lazard, augment := false } with
   | .ok r => !r.augmented && r.operator == .collins && positiveRootAgrees r.formula
   | .error _ => false
--- `x⁴ + x² - 1` has no rational root, so circle–parabola's answer is false at every rational
--- point of `oneVar`; it holds exactly at the two real roots `±√((√5 - 1) / 2)`, checked here at
--- those algebraic points, so a constant-false answer fails.
-#guard match qe circleParabola.formula with
-  | .ok r =>
-    let es := stackRoots #[] ([X 0 * X 0 * X 0 * X 0 + X 0 * X 0 - K 1] : List (RealFormula.Poly 1))
-    es.size == 2 && es.all fun e => Coverings.holdsAt #[e] r.formula
+-- `x⁴ + x² - 1` has no rational root (the candidates `±1` give `1`), so circle–parabola's answer
+-- is false at every rational point of `oneVar`. It holds exactly at the two real roots
+-- `±√((√5 - 1) / 2)`: with `u = x²`, `u² + u - 1 = 0` has the one nonnegative root
+-- `(√5 - 1) / 2`. These points are checked independently of their isolation: each is a root of
+-- the quartic, they are opposite, and the second is positive.
+private def circleParabolaRoots : Array Coverings.RAN :=
+  stackRoots #[] ([X 0 * X 0 * X 0 * X 0 + X 0 * X 0 - K 1] : List (RealFormula.Poly 1))
+#guard let es := circleParabolaRoots
+  es.size == 2 && es[0]! == -es[1]! && decide (0 < es[1]!) &&
+    es.all fun e => e * e * e * e + e * e - 1 == 0
+
+/-- Whether the answer of circle–parabola, or of its negation when `neg`, holds at its two
+algebraic points (fails there when `neg`), so that neither a constant-false answer nor, for the
+negation, a constant-true one passes. -/
+private def circleParabolaAt (opts : Options := {}) (neg : Bool := false) : Bool :=
+  match qe (if neg then negate circleParabola.formula else circleParabola.formula) opts with
+  | .ok r => circleParabolaRoots.all fun e => Coverings.holdsAt #[e] r.formula != neg
   | .error _ => false
+
+#guard circleParabolaAt
 -- `∃ x. a x² + b x + c = 0` at integer points of a small box.
 #guard match qe quadraticRoot.formula with
   | .ok r => (List.range 27).all fun i =>
@@ -519,9 +528,11 @@ private def positiveRootAgrees (ψ : QF 1) : Bool :=
 
 -- Full mode agrees with the reference on every one-variable elimination and every sentence.
 #guard oneVar.all fun (c, ref, pts) => agreesAt c ref pts { mode := .full }
+#guard circleParabolaAt { mode := .full }
 #guard sentenceTruths.all fun (c, t) => sentenceTruth c { mode := .full } == some t
 -- Duality: the answer of `¬φ` is the negation of the answer of `φ`, for `∃` and `∀` alike.
 #guard oneVar.all fun (c, ref, pts) => agreesAt c ref pts (neg := true)
+#guard circleParabolaAt (neg := true)
 #guard sentenceTruths.all fun (c, t) => sentenceTruth c (neg := true) == some !t
 
 -- The run's projection guard, on the raw projection before it is factored. The circle
