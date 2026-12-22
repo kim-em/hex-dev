@@ -694,6 +694,13 @@ private def coprimeCoeffs : Coverings.KPoly :=
   [([1, 0, 1], 1), ([0, 1, 1], 1), ([1, 0, 0], 1), ([0, 1, 0], -1)]
 #guard (Cert.lzProjection 2 [coprimeCoeffs]).isSome
 #guard (Cert.mcProjection 2 [coprimeCoeffs]).isSome
+-- Its McCallum projection: `coprimeCoeffs` is linear in `x₂`, so there is no resultant, and the
+-- members are its coefficients `x₀ - x₁` and `x₀ + x₁`.
+#guard match Cert.mcProjection 2 [coprimeCoeffs] with
+  | some qs => qs.length == 2 &&
+      [[([1, 0], 1), ([0, 1], -1)], [([1, 0], 1), ([0, 1], 1)]].all fun (q : Coverings.KPoly) =>
+        qs.any fun r => MvPoly.Kernel.normalize r == MvPoly.Kernel.normalize q
+  | none => false
 #guard (Cert.mcProjection 2 [[([1, 0, 1], 1), ([1, 0, 0], 1)]]).isNone
 #guard (Cert.lzProjection 2 [[([1, 0, 1], 1), ([1, 0, 0], 1)]]).isNone
 -- `primIn` reads chain certificates: export gives none for the linear coefficient pair of
@@ -750,6 +757,10 @@ private def swapCoeff : Coverings.KPoly := [([1, 1, 0], 1), ([1, 0, 1], 1)]
     (Coverings.Chain.coeffLists (Cert.viewK 2 f).derivative)
 -- A noncanonical member is read through its dense view.
 #guard Cert.mcProjection 2 [coprimeCoeffs.reverse] == Cert.mcProjection 2 [coprimeCoeffs]
+-- The coefficient lists of `gapCoeffs` in `x₂`, as for `split` above.
+/-- info: [[[], [([0, 1], 1)], [], [([1, 0], 1)]]] -/
+#guard_msgs in
+#eval Cert.members 2 [gapCoeffs]
 #guard Cert.members 2 [coprimeCoeffs.reverse] == Cert.members 2 [coprimeCoeffs]
 #guard Cert.members 2 [coprimeCoeffs.reverse, squareCoeffs] ==
   Cert.members 2 [coprimeCoeffs, squareCoeffs]
@@ -903,8 +914,9 @@ private def checksBelowRoot {n : Nat} (f : Cert.Cover → Cert.Cover) (φ : Pren
 -- and its certificate exports and checks.
 private def quintic : RealFormula.Poly 2 := X 1 * X 1 * X 1 * X 1 * X 1 + X 0 * X 1 + K 1
 
+-- A polynomial of odd degree in `y` has a real root, so `∃ y. quintic = 0` holds at every `x`.
 #guard match qeRun 1 #[E] (at' quintic .eq) Cert.certOptions with
-  | .ok _ => true
+  | .ok run => ([-2, -1, 0, 1/2, 3] : List Rat).all fun q => run.result.formula.evalRat (fun _ => q)
   | .error _ => false
 #guard match Cert.certify (pre 0 [E] (at' (X 0 * X 0 * X 0 * X 0 * X 0 - K 2) .eq)) with
   | .ok (_, S, c) => Cert.checkQE S c
