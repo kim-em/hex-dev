@@ -1,16 +1,18 @@
 # Coverings performance
 
-Compiled-track evidence for `HexCoverings`: 27 parametric registrations in
+Compiled-track evidence for `HexCoverings`: 29 parametric registrations in
 `Hex.Coverings.Bench` (`bench/HexCoverings/Bench.lean`, `lake exe hexcoverings_bench`),
 covering search, lifting, export, projection, projection-witness production and the
 compiled replay checkers (`Covering.checkRefutationWith`, `checkModel`), plus
-deterministic certificate sizes. Kernel replay is the theory library's proof track and is
-not measured here.
+deterministic certificate sizes. Two of the registrations form a `compare` group of
+Collins' and McCallum's operators (§Run 8). Kernel replay is the theory library's proof track
+and is not measured here.
 
-The current evidence is run 7: one complete run of all 27 registrations at the code head
-`3e333ec052`, plus single unchanged reruns of four of them. Every timing finding of run 7 has a
-disposition below. Run 6, one complete run at `f5ff71ed52` with five reruns, was measured on a
-different base (§Run 6) and is kept as context. Of the findings (a)–(e) of runs 1–5:
+The current evidence is run 7: one complete run of the 27 registrations other than the
+`compare` group, measured at `3e333ec052`, plus single unchanged reruns of four of them; and
+run 8, one `compare` of that group at the code head `8a8a9b6249`. Every timing finding of
+runs 7 and 8 has a disposition below. Run 6, one complete run at `f5ff71ed52` with five
+reruns, was measured on a different base (§Run 6) and is kept as context. Of the findings (a)–(e) of runs 1–5:
 
 - (a) was partly fixed by #11551 (homogenized Horner evaluation and shared powers). Its
   remaining term, the list reads of `checkRationalModel`, is removed at `3e333ec052`; run 7
@@ -25,12 +27,19 @@ different base (§Run 6) and is kept as context. Of the findings (a)–(e) of ru
 
 Runs 1–5 and their verdicts are kept under §Historical runs.
 
-The code head `3e333ec052` gives the cleared substitution compiled array reads and rederives
-three declared formulas (`produceWitness`, `checkInterleaved`, `checkInterleavedAlgebraic`)
-from the source.
+`3e333ec052` gives the cleared substitution compiled array reads and rederives three
+declared formulas (`produceWitness`, `checkInterleaved`, `checkInterleavedAlgebraic`) from the
+source. The code head `8a8a9b6249` only adds the `compare` group to it: no library source,
+lakefile, manifest or toolchain changes between the two, and the bench module with its comments
+removed differs by one pure addition, the group's definitions and two registrations
+([run8-strip-3e333ec052-8a8a9b6249.diff](https://github.com/kim-em/hex-dev/blob/044bfe7879/reports/data/hexcoverings-bench/run8-strip-3e333ec052-8a8a9b6249.diff),
+from [strip_comments.py](https://github.com/kim-em/hex-dev/blob/044bfe7879/reports/data/hexcoverings-bench/strip_comments.py)). Run 7's 27 registrations and
+everything they use are therefore the code run 7 measured; the bench module's comments also
+changed (source citations and the corrections to the counts of `searchInterleaved`,
+`searchInterleavedAlgebraic`, `checkRationalModel` and `produceWitness`).
 
-Links to run-7 data are pinned to commit `6673a30862`, which adds the data, and links to run-6
-data to `1d69e6f63b`.
+Links to run-8 data are pinned to commit `044bfe7879`, links to run-7 data to `6673a30862`,
+each the commit that adds the data, and links to run-6 data to `1d69e6f63b`.
 
 ## Families
 
@@ -160,9 +169,9 @@ are against the formulas of `f5ff71ed52` (`d⁴`, `d³`, `d³`). At `3e333ec052`
 
 ## Run 7
 
-The binary was built from `4581aaaf12`, whose code equals the code head `3e333ec052`
-(`git diff --quiet 3e333ec052 4581aaaf12 -- . ':!reports'`); the commits after the code
-head change only this report and its data. Every registration ran in its own process under
+The binary was built from `4581aaaf12`, whose code equals `3e333ec052`
+(`git diff --quiet 3e333ec052 4581aaaf12 -- . ':!reports'`); the commits between them change
+only this report and its data. Every registration ran in its own process under
 [run7.sh](https://github.com/kim-em/hex-dev/blob/6673a30862/reports/data/hexcoverings-bench/run7.sh). Each run was pinned with `taskset` to the CPU that
 `scripts/bench/idle_core.py` chose, holding a lock on it (`/var/tmp/hex-cpu-locks`) so that
 two runs never shared a CPU, inside a 32G memory scope. lean-bench's settings were those of
@@ -221,6 +230,57 @@ and `inconclusive` for all others. Where two values are given, the second is the
 local exponents of `searchAtoms`, `searchRepeatedRoots` and `searchInterleaved` agree between
 runs to within 0.03, and the second set is shown only for `produceWitness`.
 
+## Run 8
+
+One lean-bench `compare` of `refuteCollins` and `refuteMcCallum`
+([run8.sh](https://github.com/kim-em/hex-dev/blob/044bfe7879/reports/data/hexcoverings-bench/run8.sh)), built and run at `717ea0593d`, whose code is the
+code head `8a8a9b6249`'s (the commit between them changes only this report), pinned to the CPU `scripts/bench/idle_core.py` chose under the
+same lock and 32G scope as run 7, with run 7's lean-bench settings; the 1-minute load average
+was 115.8 before and 111.6 after
+([run8-compare.log](https://github.com/kim-em/hex-dev/blob/044bfe7879/reports/data/hexcoverings-bench/run8-compare.log),
+[run8-compare.jsonl](https://github.com/kim-em/hex-dev/blob/044bfe7879/reports/data/hexcoverings-bench/run8-compare.jsonl),
+[run8-compare.context.json](https://github.com/kim-em/hex-dev/blob/044bfe7879/reports/data/hexcoverings-bench/run8-compare.context.json)). All 32 rows have
+status `ok`, the spawn floors were 44.4 and 44.7 ms, and lean-bench reports that all functions
+agree on the common parameters 4, 8, 16 and 32: `allAgreed`.
+
+The group's common domain is `degreeDrop k` on the `degreeDrop` schedule. Each registration
+exports one search covering with its operator given directly to `Covering.refutation` (never
+`refutationAuto`, so no fallback hides a McCallum decline) and replays it with
+`Covering.checkRefutationWith` of the same operator. The result is `some` of the replay's
+verdict, or `none` when the export declines, hashed with the refuted formula; the certificates
+are not hashed, because they differ: Collins' carries no chain certificates and its products
+are those of Collins' projection, McCallum's carries a subresultant-chain certificate for each
+required family. The domain is well-oriented (choice (i)): McCallum's projection is complete
+only there, and the code's criterion, `childOK` (`Covering.lean:488`), which
+`checkRefutationWith .mcCallum` checks for every child, holds at every rung, because every
+level-2 member has a nonzero constant coefficient (the argument is at the registration). The
+schedule needs no cap for Collins: its projection of a required family is bounded by the
+main-variable degrees, at most 3 here. At this head, McCallum's export of every rung is
+accepted (`checked`, [run8-sizes-degreeDrop.jsonl](https://github.com/kim-em/hex-dev/blob/044bfe7879/reports/data/hexcoverings-bench/run8-sizes-degreeDrop.jsonl)),
+so agreement means, up to a 64-bit hash collision, that Collins' replay accepts as well.
+
+| Registration | Claim | Rungs | Largest | β | Local exponents | Disposition |
+| --- | --- | --- | --- | --- | --- | --- |
+| `refuteCollins` | model `k²` | 4–32 | 422 ms | −0.54 | 1.29 1.47 1.64 | finite range |
+| `refuteMcCallum` | model `k²` | 4–32 | 413 ms | −0.52 | 1.28 1.51 1.65 | finite range |
+
+Both verdicts are `inconclusive`, below the declared `Θ(k²)`, as for `exportDegreeDrop`. The
+root-count facts, the model's dominant term, are below their quadratic leading term on this
+range too: McCallum's certificate has 232, 556, 1492 and 4516 facts at this head (local
+exponents 1.26 1.42 1.60), and its export and replay take 82–92 µs per fact. The two operators' medians
+are within 6% of each other at every rung; this is one run of each in sequence, not a paired
+AB/BA comparison, so no difference between them is claimed.
+
+**Phase 4 deliverable 4.** The SPEC names one implemented alternative in the compiled
+track, the projection operator of a covering certificate: Collins' or McCallum's, fixed per
+certificate by `Covering.checkRefutationWith op` (hex-coverings § Covering characterization).
+The `compare` group above registers both on an intentional common domain, stated in the bench
+module docstring and at the registration, and reports `allAgreed` there. The SPEC's other
+alternative, an LRAT propositional part in place of the covering tree, is deferred (#11383) and
+has no compiled code to compare. The SPEC sets no performance target against an external
+comparator: Z3 and cvc5 timings are orientation for a different, uncertified obligation
+(hex-coverings § Performance evidence), and those tools are used as conformance oracles.
+
 ## Dispositions
 
 The figures below are run 7's unless marked as run 6, which was measured on a different base
@@ -242,7 +302,7 @@ remaining term is `checkRationalModel`'s, below.
    `@[csimp]` (`clearedSubst_eq_impl`, `specialize_eq_impl`). Both convert the tables to arrays
    once and read them in constant time (`termValueArr`, `Sample.lean:187`, equal to `termValue`
    by `termValueArr_eq`). The kernel definitions and the theory are unchanged.
-2. Run 7 at the code head agrees with the declared `Θ(d)`: β −0.02, local exponents 0.91,
+2. Run 7 at `3e333ec052` agrees with the declared `Θ(d)`: β −0.02, local exponents 0.91,
    0.96, 0.97 and 1.01, and 0.492 ms at `d = 1024`.
 3. There is no isolated before/after measurement. Run 6, on a different base, was
    inconclusive (β +0.30 and +0.31, local exponents rising to 1.51). Main's changes to
@@ -438,9 +498,10 @@ past `D = 5`. For other inputs the evidence is the soundness theorem
 run 6's commit (§Run 6) in 18 s, including `lake exe` startup, against the 600 s hard cap
 ([verify-e0da2a4a13.txt](https://github.com/kim-em/hex-dev/blob/1d69e6f63b/reports/data/hexcoverings-bench/verify-e0da2a4a13.txt)). The in-process `verify` alone takes
 0.15 s with `LEAN_ABORT_ON_PANIC=1`. `verify` runs parameters 0 and 1 only, so the longer
-`projectDense` schedule does not change it. At `4581aaaf12`, whose code is the code head's,
-`verify` passes all 27 registrations; the budget script was not rerun there, and CI's
-`Bench verify` is checked at merge.
+`projectDense` schedule does not change it. At `4581aaaf12`, whose code is `3e333ec052`'s,
+`verify` passes all 27 registrations, and at `717ea0593d`, whose code is the code head
+`8a8a9b6249`'s, all 29, with `LEAN_ABORT_ON_PANIC=1`; the budget script was not rerun there,
+and CI's `Bench verify` is checked at merge.
 
 ## Historical runs
 
