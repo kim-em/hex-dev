@@ -6,11 +6,12 @@ Authors: Kim Morrison
 module
 
 public import HexRealCoefficients.Basic
+public import HexRealCoefficients.Fixtures
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public meta import Lean.Elab.Command
 public meta import HexRCF.ProofEvidence
-meta import HexRealCoefficients.CubeTwo
+meta import HexRealCoefficients.Fixtures
 
 public section
 

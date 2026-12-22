@@ -1148,8 +1148,8 @@ and the issue that records the measurements.
   non-literal exponent, a `QAdjoin.ofCoeffs` coordinate list) is evaluated
   natively, and its coordinate bits are checked only afterwards, so neither
   heartbeats nor cancellation stop the evaluation. With `g` the real cube
-  root of 2 as an algebraic number (`CubeTwo.realAlgebraic.toAlgebraic`)
-  and the leaf `QAdjoin.ofCoeffs g c`,
+  root of 2 as an algebraic number (`CubeTwo.realAlgebraic.toAlgebraic`, a
+  conformance fixture in `HexRealCoefficients.Fixtures`) and the leaf `QAdjoin.ofCoeffs g c`,
   `c := ((1 + g.toQAdjoin) ^ N).coeffs`, the evaluation takes 0.39 s at
   `N = 10⁷`, 7.2 s at `10⁸` and 121 s at `10⁹` before the coefficient-bits
   decline, at `maxHeartbeats 20000`. At the default `maxHeartbeats`, the leaf

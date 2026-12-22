@@ -945,6 +945,10 @@ source square:
 open Hex Hex.RealClosure
 open Hex.RCF.RealCoefficients
 
+/-- An isolating square for the positive root of X²−2. -/
+private abbrev sqrtTwoSquare : Hex.DyadicSquare :=
+  ⟨Dyadic.ofInt 181 >>> (7 : Int), 0, 8⟩
+
 def proposeSquareRoot
     (registry :
       BaseContext.Registry) :=
@@ -957,7 +961,7 @@ def proposeSquareRoot
         #[⟨-2⟩, ⟨0⟩, ⟨1⟩]
     let margin :=
       SourceIdentity.margin
-        SquareTwo.square
+        sqrtTwoSquare
     let window : parent.Poly :=
       DensePoly.ofCoeffs
         (margin.coeffs.map
@@ -1015,7 +1019,7 @@ def proposeBoundedRoot
     let parent :=
       RealClosure.NumberField.base
         registry
-    let square := SquareTwo.square
+    let square := sqrtTwoSquare
     let embed (x : Rat) :
         parent.Value := ⟨x⟩
     let polynomial :=

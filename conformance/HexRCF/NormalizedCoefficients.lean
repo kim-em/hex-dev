@@ -6,9 +6,11 @@ Authors: Kim Morrison
 module
 
 public import HexRealCoefficients.Basic
+public import HexRealCoefficients.Fixtures
 public import HexRCF.NormalizedInputs
 public import HexReflect.Session
 public meta import HexRealCoefficients.Basic
+public meta import HexRealCoefficients.Fixtures
 public meta import HexRCF.NormalizedInputs
 public meta import Qq
 public meta import Lean.Elab.Term.TermElabM

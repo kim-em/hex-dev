@@ -9,6 +9,8 @@ public meta import HexRCF.GeneratorWindowInputs
 public meta import HexRealCoefficients.FieldCompile
 public meta import HexRealCoefficients.FieldTransport
 public meta import Lean.Elab.Command
+public import HexRealCoefficients.Fixtures
+public meta import HexRealCoefficients.Fixtures
 public section
 open Hex Hex.RCF Hex.RCF.RealCoefficients Lean Meta Qq
 open Hex.RCF.GeneratorWindowTests

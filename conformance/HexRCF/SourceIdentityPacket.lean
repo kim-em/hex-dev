@@ -9,6 +9,7 @@ import HexRealCoefficients.SourceIdentityQuote
 import HexRealCoefficients.RootHeader
 import HexRealCoefficients.RootPrepare
 import HexRealCoefficients.RationalQuote
+import HexRealCoefficients.Fixtures
 open Lean Meta Qq Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
 open Hex.RCF.SelectedRootTests Hex.RCF.SourceIdentityCases
 namespace Hex.RCF.SourceIdentityPacket
