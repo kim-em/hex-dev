@@ -38,6 +38,9 @@ noncomputable def member (k : ℕ) (f : KPoly) : (MvPolynomial (Fin k) ℤ)[X] :
 noncomputable abbrev onBase {k : ℕ} (fam : List KPoly) (S : Set (Fin k → ℝ)) : ℕ → S → ℝ[X] :=
   fun i x ↦ famFibre fam i (List.ofFn x.1)
 
+/-- For `x ∈ S`, `(x, t)` lies in a cell over the level family on `S` exactly when
+`(List.ofFn x, t)` lies in the same cell over the family `famFibre fam` of fibres over coordinate
+lists. -/
 theorem mem_set_onBase {k : ℕ} {fam : List KPoly} {S : Set (Fin k → ℝ)} {c : Cell ℕ} {x : S}
     {t : ℝ} : (x, t) ∈ c.set (onBase fam S) ↔ (List.ofFn x.1, t) ∈ c.set (famFibre fam) := by
   rcases c with _ | ⟨_ | _, _ | _⟩ <;> rfl
@@ -102,6 +105,9 @@ theorem CountOK.stack {g : ℕ} {i : Fin D.count} {x : X} {c : Count}
     hbelow.trans (Delineation.card_filter_lt_root D g i x), ?_⟩
   rw [← hc.card_le hz, Delineation.card_filter_le_root D]
 
+/-- If member `g` occupies at most as many stack positions strictly below `j` as at or below `i`,
+then over any base point `x` at which `g` is not the zero polynomial, `g` has no real root `t`
+with `D.root i x < t < D.root j x`. -/
 theorem not_root_between {g : ℕ} {i j : Fin D.count}
     (hcard : ((Delineation.rootIndices D g).filter (· < j)).card ≤
       ((Delineation.rootIndices D g).filter (· ≤ i)).card)
@@ -121,6 +127,8 @@ theorem not_root_between {g : ℕ} {i j : Fin D.count}
   rw [Finset.card_insert_of_notMem (by simp [not_le.2 hlo])] at this
   omega
 
+/-- If member `g` occupies no stack position strictly below `j`, then over any base point at
+which `g` is not the zero polynomial, `g` has no real root below the `j`-th root function. -/
 theorem not_root_below {g : ℕ} {j : Fin D.count}
     (hcard : ((Delineation.rootIndices D g).filter (· < j)).card = 0) {x : X} {t : ℝ}
     (hg : P g x ≠ 0)
@@ -132,6 +140,8 @@ theorem not_root_below {g : ℕ} {j : Fin D.count}
     Finset.mem_filter.2 ⟨(Delineation.mem_rootIndices D).2 hi', hhi⟩
   simp [hcard] at this
 
+/-- If every stack position occupied by member `g` is at or below `i`, then over any base point
+at which `g` is not the zero polynomial, `g` has no real root above the `i`-th root function. -/
 theorem not_root_above {g : ℕ} {i : Fin D.count}
     (hcard : (Delineation.rootIndices D g).card ≤
       ((Delineation.rootIndices D g).filter (· ≤ i)).card)
@@ -191,10 +201,14 @@ namespace SameRoots
 
 variable {p q : ℝ[X]}
 
+/-- Every polynomial satisfies `SameRoots` with itself. -/
 theorem refl (p : ℝ[X]) : SameRoots p p := ⟨Iff.rfl, fun _ ↦ Iff.rfl⟩
 
+/-- Under `SameRoots p q`, `p` is nonzero exactly when `q` is. -/
 theorem ne_zero (h : SameRoots p q) : p ≠ 0 ↔ q ≠ 0 := h.1.not
 
+/-- Under `SameRoots p q`, the finite sets of distinct real roots of `p` and `q` coincide; when
+the polynomials are zero both are empty, since `Polynomial.roots 0 = 0`. -/
 theorem roots_toFinset (h : SameRoots p q) : p.roots.toFinset = q.roots.toFinset := by
   by_cases hp : p = 0
   · rw [hp, h.1.1 hp]
@@ -202,11 +216,16 @@ theorem roots_toFinset (h : SameRoots p q) : p.roots.toFinset = q.roots.toFinset
     ext t
     simp only [Multiset.mem_toFinset, mem_roots hp, mem_roots hq, h.2 t]
 
+/-- Under `SameRoots p q`, `t` is the real root of index `a` of `p` exactly when it is that of
+`q`, where the index counts the distinct real roots strictly below `t`, from `0`. -/
 theorem isIndexedRoot (h : SameRoots p q) {a : ℕ} {t : ℝ} :
     IsIndexedRoot p a t ↔ IsIndexedRoot q a t := by
   unfold IsIndexedRoot
   rw [h.roots_toFinset, h.2 t, h.ne_zero]
 
+/-- Under `SameRoots p q`, root counts at `b` are correct for `p` exactly when they are correct
+for `q`: correctness depends only on whether the polynomial is zero and on its distinct real
+roots. -/
 theorem countOK (h : SameRoots p q) {c : Count} {b : ℝ} : CountOK c p b ↔ CountOK c q b := by
   unfold CountOK
   rw [h.roots_toFinset, h.2 b, h.1, h.ne_zero]
@@ -218,18 +237,24 @@ section SameRoots
 variable {X ι : Type*} {P T : ι → X → ℝ[X]} (h : ∀ k x, SameRoots (P k x) (T k x))
 include h
 
+/-- If at every base point corresponding members of `P` and `T` satisfy `SameRoots`, then `t`
+lies strictly above a lower bound over `x` for `P` exactly when it does for `T`. -/
 theorem below_iff_of_sameRoots {lo : Option (ι × ℕ)} {x : X} {t : ℝ} :
     Below P lo x t ↔ Below T lo x t := by
   match lo with
   | none => exact Iff.rfl
   | some (k, a) => simp only [Below, (h k x).isIndexedRoot]
 
+/-- If at every base point corresponding members of `P` and `T` satisfy `SameRoots`, then `t`
+lies strictly below an upper bound over `x` for `P` exactly when it does for `T`. -/
 theorem above_iff_of_sameRoots {hi : Option (ι × ℕ)} {x : X} {t : ℝ} :
     Above P hi x t ↔ Above T hi x t := by
   match hi with
   | none => exact Iff.rfl
   | some (k, a) => simp only [Above, (h k x).isIndexedRoot]
 
+/-- If at every base point corresponding members of `P` and `T` satisfy `SameRoots`, each
+root-index cell defines the same subset of `X × ℝ` for both families. -/
 theorem Cell.set_eq_of_sameRoots (c : Cell ι) : c.set P = c.set T := by
   ext z
   cases c with
@@ -237,6 +262,8 @@ theorem Cell.set_eq_of_sameRoots (c : Cell ι) : c.set P = c.set T := by
   | sector lo hi =>
     simp only [Cell.mem_set_sector, below_iff_of_sameRoots h, above_iff_of_sameRoots h]
 
+/-- If at every base point corresponding members of `P` and `T` satisfy `SameRoots`, a root-index
+cell is valid at `x₀` for `P` exactly when it is valid at `x₀` for `T`. -/
 theorem Cell.valid_iff_of_sameRoots {c : Cell ι} {x₀ : X} : c.Valid P x₀ ↔ c.Valid T x₀ := by
   cases c with
   | root k a => simp only [Cell.Valid, (h k x₀).isIndexedRoot]
@@ -274,15 +301,22 @@ abbrev root : Fin R.count → X → ℝ := R.D.root
 /-- The stack positions of the roots of member `k`. -/
 abbrev rootIndices (k : ℕ) : Finset (Fin R.count) := Delineation.rootIndices R.D k
 
+/-- At each base point the root functions of a stack are strictly increasing in their index. -/
 theorem strictMono_root (x : X) : StrictMono fun i ↦ R.root i x := R.D.strictMono_root x
 
+/-- At each base point, the `i`-th root function of a stack is strictly less than the `j`-th
+exactly when `i < j`. -/
 theorem root_lt_root_iff {i j : Fin R.count} (x : X) : R.root i x < R.root j x ↔ i < j :=
   Delineation.root_lt_root_iff R.D x
 
+/-- At each base point, the `i`-th root function of a stack is at most the `j`-th exactly when
+`i ≤ j`. -/
 theorem root_le_root_iff {i j : Fin R.count} (x : X) : R.root i x ≤ R.root j x ↔ i ≤ j :=
   Delineation.root_le_root_iff R.D x
 
 include R in
+/-- A member of `T` that is a nonzero polynomial over one base point is nonzero over every base
+point of the stack. -/
 theorem ne_zero_of_ne_zero {k : ℕ} {x₀ : X} (h : T k x₀ ≠ 0) (x : X) : T k x ≠ 0 :=
   (R.same k x).ne_zero.1 (Delineation.ne_zero_of_ne_zero R.D ((R.same k x₀).ne_zero.2 h) x)
 
@@ -299,11 +333,15 @@ theorem exists_index {β : ℕ × ℕ} {x₀ : X} {s : ℝ} (hs : IsIndexedRoot 
   · rw [← above_iff_of_sameRoots R.same]
     exact ha x t
 
+/-- If the `i`-th stack root lies strictly above the lower bound `lo` of `T` over one base point,
+it does so over every base point; an absent bound holds trivially. -/
 theorem below_root {lo : Option (ℕ × ℕ)} {i : Fin R.count} {x₀ : X}
     (h : Below T lo x₀ (R.root i x₀)) (x : X) : Below T lo x (R.root i x) :=
   (below_iff_of_sameRoots R.same).1
     (HexCoveringsTheory.below_root R.D ((below_iff_of_sameRoots R.same).2 h) x)
 
+/-- If the `i`-th stack root lies strictly below the upper bound `hi` of `T` over one base point,
+it does so over every base point; an absent bound holds trivially. -/
 theorem above_root {hi : Option (ℕ × ℕ)} {i : Fin R.count} {x₀ : X}
     (h : Above T hi x₀ (R.root i x₀)) (x : X) : Above T hi x (R.root i x) :=
   (above_iff_of_sameRoots R.same).1
@@ -316,6 +354,9 @@ theorem countOK_stack {g : ℕ} {i : Fin R.count} {x : X} {c : Count}
       c.below + (if c.isRoot then 1 else 0) = ((R.rootIndices g).filter (· ≤ i)).card :=
   CountOK.stack R.D ((R.same g x).countOK.2 hc) hz
 
+/-- For a stack of `T`: if member `g` occupies at most as many stack positions strictly below `j`
+as at or below `i`, then over any base point `x` at which `T g` is not the zero polynomial, it has
+no real root `t` with `R.root i x < t < R.root j x`. -/
 theorem not_root_between {g : ℕ} {i j : Fin R.count}
     (hcard : ((R.rootIndices g).filter (· < j)).card ≤ ((R.rootIndices g).filter (· ≤ i)).card)
     {x : X} {t : ℝ} (hg : T g x ≠ 0) (ht : (T g x).IsRoot t) (hlo : R.root i x < t)
@@ -323,12 +364,18 @@ theorem not_root_between {g : ℕ} {i j : Fin R.count}
   HexCoveringsTheory.not_root_between R.D hcard ((R.same g x).ne_zero.2 hg)
     (((R.same g x).2 t).2 ht) hlo hhi
 
+/-- For a stack of `T`: if member `g` occupies no stack position strictly below `j`, then over
+any base point at which `T g` is not the zero polynomial, it has no real root below the `j`-th
+root function. -/
 theorem not_root_below {g : ℕ} {j : Fin R.count}
     (hcard : ((R.rootIndices g).filter (· < j)).card = 0) {x : X} {t : ℝ} (hg : T g x ≠ 0)
     (ht : (T g x).IsRoot t) (hhi : t < R.root j x) : False :=
   HexCoveringsTheory.not_root_below R.D hcard ((R.same g x).ne_zero.2 hg)
     (((R.same g x).2 t).2 ht) hhi
 
+/-- For a stack of `T`: if every stack position occupied by member `g` is at or below `i`, then
+over any base point at which `T g` is not the zero polynomial, it has no real root above the
+`i`-th root function. -/
 theorem not_root_above {g : ℕ} {i : Fin R.count}
     (hcard : (R.rootIndices g).card ≤ ((R.rootIndices g).filter (· ≤ i)).card) {x : X} {t : ℝ}
     (hg : T g x ≠ 0) (ht : (T g x).IsRoot t) (hlo : R.root i x < t) : False :=

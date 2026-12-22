@@ -91,17 +91,25 @@ noncomputable def ofMembers [Nonempty X] (D : Delineation P) (Q : ι' → X → 
 
 variable (D : Delineation P)
 
+/-- At each point, the `i`-th root function of a delineation is strictly less than the `j`-th
+exactly when `i < j`. -/
 theorem root_lt_root_iff {i j : Fin D.count} (x : X) : D.root i x < D.root j x ↔ i < j :=
   (D.strictMono_root x).lt_iff_lt
 
+/-- At each point, the `i`-th root function of a delineation is at most the `j`-th exactly when
+`i ≤ j`. -/
 theorem root_le_root_iff {i j : Fin D.count} (x : X) : D.root i x ≤ D.root j x ↔ i ≤ j :=
   (D.strictMono_root x).le_iff_le
 
+/-- A member that is the zero polynomial at one point occupies no stack position. -/
 theorem rootIndices_eq_empty {k : ι} {x : X} (hk : P k x = 0) : rootIndices D k = ∅ := by
   ext i
   simp only [mem_rootIndices, ← D.rootMultiplicity_root k i x, hk, rootMultiplicity_zero,
     lt_irrefl, Finset.notMem_empty]
 
+/-- At every point, the number of distinct real roots of a member is the number of stack
+positions it occupies. A member that is the zero polynomial there has no roots in
+`Polynomial.roots` and occupies none. -/
 theorem card_roots_toFinset_eq (k : ι) (x : X) :
     (P k x).roots.toFinset.card = (rootIndices D k).card := by
   by_cases hk : P k x = 0
