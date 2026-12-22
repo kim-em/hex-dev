@@ -346,14 +346,20 @@ The optimized prime route (`PrimeField`, `ZMod64.Bounds`, the native matrix
 kernels and packed widths) covers only `2 ≤ p < 2^31`. Larger primes use the
 generic adapter `Adapter.primeOf p hp`: residues as natural codes below `p`
 with ordinary residue arithmetic (`Coefficients.prime p`), for any prime `p`
-with supplied `Hex.Nat.Prime p` evidence and no bound on `p`. It installs no
-native kernel (`Adapter.kernel = none`), so every computation takes the
-portable generic route, and `Adapter.Basis.route` reports the producer.
-Results are certified by the same independent checker, and
+with supplied `Hex.Nat.Prime p` evidence and no bound on `p`. Below `2^62`
+it installs a native elimination kernel (`Extension.Field.prime`): 64-bit
+residues, accumulator cells kept lazily in `[0, 2p)` and products by Shoup's
+method with 128-bit arithmetic, one target at a time. From `2^62` on there is
+no kernel and elimination takes the portable route, for any prime. Either way
+the extension-field F4 producer runs, `Adapter.Basis.route` reports it, and its
+results are accepted only through the same independent checker;
 `HexGroebnerTheory.Presentation.primeOf` presents `ZMod p`, so the generic
-soundness theorems apply. `Adapter.prime` is `primeOf` at the field's modulus.
-No performance is claimed for primes at or above `2^31`: there is no native
-kernel and no specialized 63-bit arithmetic yet. The library takes supplied
+soundness theorems apply. `Adapter.prime` is `primeOf` at the field's modulus,
+so the generic route of the optimized range uses the same kernel. The kernel
+makes these primes practical: cyclic-7 at `2^61 - 1` takes 0.5 s instead of
+20 s on the portable route. It is not competitive with the optimized route
+below `2^31`, which has the shared F4 machinery and grouped vector kernels
+(cyclic-7 at `2^31 - 1` takes 0.05 s there). The library takes supplied
 primality evidence only; trial division (`isPrimeTrial`) does not scale to
 these primes, so the `hexgroebner_extension` driver admits a raw `prime:<p>`
 field through HexPrimality's checked `Hex.Nat.isPrime?` decision and refuses
