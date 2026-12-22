@@ -59,7 +59,8 @@ run_cmd do
       | .ctorInfo _ => "constructor"
       | .recInfo _ => "recursor"
       | .quotInfo _ => "quotient"
-    let generated := name.isInternalDetail || isAuxRecursor env name ||
+    let base := (privateToUserName? name).getD name
+    let generated := base.isInternalDetail || isAuxRecursor env name ||
       isNoConfusion env name || (← liftCoreM <| Meta.isMatcher name) ||
       info matches .recInfo _ || info matches .ctorInfo _
     let ranges ← liftCoreM <| findDeclarationRanges? name
@@ -69,6 +70,7 @@ run_cmd do
       ("name", toJson name.toString), ("module", toJson (moduleOf name).get!.toString),
       ("kind", toJson kind), ("line", toJson line),
       ("generated", toJson (generated || ranges.isNone)),
+      ("private", toJson (isPrivateName name)),
       ("users", toJson (users.map Name.toString)),
       ("axioms", toJson (axioms.map Name.toString))]
   IO.FS.writeFile "declaration-use.json" (Json.pretty (toJson rows) ++ "\n")
