@@ -720,7 +720,7 @@ libraries:
   HexCAD:
     deps: [HexCoverings, HexRealFormula]
     mathlib: false
-    done_through: 3
+    done_through: 4
     status: active
   HexCADTheory:
     deps: [HexCAD, HexCoveringsTheory, HexRealFormulaTheory]

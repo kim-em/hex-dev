@@ -1,0 +1,52 @@
+# cpu=120 load=88.83 88.99 107.46 start=2026-12-22T11:13:53Z :: timeout 1800 .lake/build/bin/hexcad_bench sizes kahan-centre collins
+kahan-centre op=collins used=Hex.CAD.Operator.collins ms=295 projection=[15, 5, 2] cells=[23, 189, 543] total=755 free=23 augmented=false atoms=2
+# rss=78932kB wall=0.65s
+# rc=0 load=88.83 88.99 107.46 end=2026-12-22T11:13:53Z
+# cpu=41 load=88.83 88.99 107.46 start=2026-12-22T11:13:54Z :: timeout 1800 .lake/build/bin/hexcad_bench sizes kahan-centre mcCallum
+kahan-centre op=mcCallum used=Hex.CAD.Operator.mcCallum ms=107 projection=[9, 5, 2] cells=[15, 141, 455] total=611 free=15 augmented=false atoms=2
+# rss=78980kB wall=0.32s
+# rc=0 load=88.83 88.99 107.46 end=2026-12-22T11:13:54Z
+# cpu=59 load=88.83 88.99 107.46 start=2026-12-22T11:13:55Z :: timeout 1800 .lake/build/bin/hexcad_bench sizes kahan-centre lazard
+kahan-centre op=lazard used=Hex.CAD.Operator.lazard ms=91 projection=[8, 5, 2] cells=[13, 115, 365] total=493 free=13 augmented=false atoms=2
+# rss=78984kB wall=0.34s
+# rc=0 load=86.60 88.53 107.21 end=2026-12-22T11:13:55Z
+# cpu=122 load=86.60 88.53 107.21 start=2026-12-22T11:13:55Z :: timeout 1800 .lake/build/bin/hexcad_bench sizes kahan-axis mcCallum
+kahan-axis op=mcCallum used=Hex.CAD.Operator.mcCallum ms=1551 projection=[8, 7, 5, 2] cells=[15, 189, 1253, 4458] total=5915 free=189 augmented=false atoms=5
+# rss=81140kB wall=1.83s
+# rc=0 load=86.60 88.53 107.21 end=2026-12-22T11:13:57Z
+# cpu=9 load=86.60 88.53 107.21 start=2026-12-22T11:13:57Z :: timeout 1800 .lake/build/bin/hexcad_bench sizes kahan-axis lazard
+kahan-axis op=lazard used=Hex.CAD.Operator.lazard ms=1281 projection=[8, 6, 5, 2] cells=[15, 167, 1063, 3654] total=4899 free=167 augmented=false atoms=5
+# rss=81136kB wall=1.52s
+# rc=0 load=86.60 88.53 107.21 end=2026-12-22T11:13:59Z
+# cpu=10 load=86.60 88.53 107.21 start=2026-12-22T11:13:59Z :: timeout 1800 .lake/build/bin/hexcad_bench sizes kahan-axis collins proj
+kahan-axis op=collins proj-ms=17 projection=[26, 13, 5, 2] roots-degree-bits=[(47, (4, 9)), (17, (4, 7)), (6, (4, 5)), (4, (4, 5))]
+# rss=77440kB wall=0.27s
+# rc=0 load=86.60 88.53 107.21 end=2026-12-22T11:14:00Z
+# cpu=10 load=86.63 88.50 107.10 start=2026-12-22T11:14:00Z :: timeout 1800 .lake/build/bin/hexcad_bench sizes kahan-axis collins
+kahan-axis op=collins used=Hex.CAD.Operator.collins ms=1486485 projection=[26, 13, 5, 2] cells=[47, 1101, 8177, 26550] total=35875 free=1101 augmented=false atoms=5
+# rss=568244kB wall=1486.75s
+# rc=0 load=201.87 194.77 150.96 end=2026-12-22T11:38:47Z
+# cpu=157 load=201.87 194.77 150.96 start=2026-12-22T11:38:47Z :: timeout 1800 .lake/build/bin/hexcad_bench sizes phi-2 collins
+phi-2 op=collins used=Hex.CAD.Operator.collins ms=1845 projection=[9, 8, 9, 6, 6, 5, 3] cells=[7, 71, 440, 548, 855, 4041, 3630] total=9592 free=7 augmented=false atoms=2
+# rss=79504kB wall=2.13s
+# rc=0 load=195.47 193.56 150.81 end=2026-12-22T11:38:49Z
+# cpu=13 load=195.47 193.56 150.81 start=2026-12-22T11:38:50Z :: timeout 1800 .lake/build/bin/hexcad_bench sizes phi-2 mcCallum
+phi-2 op=mcCallum used=Hex.CAD.Operator.mcCallum ms=1800 projection=[9, 8, 9, 6, 6, 5, 3] cells=[7, 71, 440, 548, 855, 4041, 3630] total=9592 free=7 augmented=false atoms=2
+# rss=81060kB wall=2.09s
+# rc=0 load=195.47 193.56 150.81 end=2026-12-22T11:38:52Z
+# cpu=157 load=195.47 193.56 150.81 start=2026-12-22T11:38:52Z :: timeout 1800 .lake/build/bin/hexcad_bench sizes phi-2 lazard
+phi-2 op=lazard used=Hex.CAD.Operator.lazard ms=1926 projection=[9, 8, 9, 6, 6, 5, 3] cells=[7, 71, 440, 548, 855, 4041, 3630] total=9592 free=7 augmented=false atoms=2
+# rss=81052kB wall=2.17s
+# rc=0 load=189.51 192.36 150.65 end=2026-12-22T11:38:54Z
+# cpu=91 load=189.51 192.36 150.65 start=2026-12-22T11:38:55Z :: timeout 1800 .lake/build/bin/hexcad_bench sizes phi-3 lazard proj
+Command terminated by signal 9
+# rss=33549472kB wall=854.53s
+# rc=137 load=87.51 102.36 124.58 end=2026-12-22T11:53:09Z
+# cpu=2 load=83.79 101.34 124.13 start=2026-12-22T11:53:10Z :: timeout 1800 .lake/build/bin/hexcad_bench sizes phi-3 collins proj
+Command terminated by signal 9
+# rss=33549676kB wall=1037.23s
+# rc=137 load=84.50 73.10 93.09 end=2026-12-22T12:10:27Z
+# cpu=4 load=84.50 73.10 93.09 start=2026-12-22T12:10:27Z :: timeout 1800 .lake/build/bin/hexcad_bench sizes phi-3 lazard
+Command terminated by signal 9
+# rss=33552004kB wall=819.18s
+# rc=137 load=82.49 67.28 78.78 end=2026-12-22T12:24:06Z

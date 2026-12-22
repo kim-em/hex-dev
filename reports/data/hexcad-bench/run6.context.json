@@ -1,0 +1,9 @@
+{
+  "commit": "f8ec613202a3fe4f57a83e9d7a49e1cf1192ad6d",
+  "lean": "leanprover/lean4:v4.37.0",
+  "cpu": "AMD EPYC 9R14",
+  "host": "dev-desktop",
+  "placement": "one CPU per process from scripts/bench/idle_core.py, 32G scope, no swap",
+  "start": "2026-12-22T13:05:52Z",
+  "end": "2026-12-22T13:05:53Z", "loadavg_end": "35.01 42.65 50.92", "loadavg_start": "35.01 42.65 50.92"
+}

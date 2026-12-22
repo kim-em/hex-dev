@@ -1,0 +1,54 @@
+import HexCAD
+import HexCAD.Corpus
+import LeanBench
+import Std.Data.HashSet
+import HexCAD.Cert
+
+namespace Hex.CAD.Bench
+open Hex Hex.RealFormula Hex.CAD Hex.CAD.Corpus
+/-- Coordinate `i` of `ℝᴺ`, `0` when `i ≥ N`; the families below index within range. -/
+private def coord {N : Nat} (i : Nat) : RealFormula.Poly N :=
+  if h : i < N then MvPoly.X ⟨i, h⟩ else 0
+
+/-- The matrix of the Davenport–Heintz formula from level `j` on, with `r` levels left, over the
+pair `(u, v)`: `¬ ((a = u ∧ b = z) ∨ (a = z ∧ b = v)) ∨ Φ(a, b)` with `z, a, b` the coordinates
+`3 j + 1, 3 j + 2, 3 j + 3`, and `v = u²` when no level is left. -/
+private def phiMatrix {N : Nat} : Nat → Nat → RealFormula.Poly N → RealFormula.Poly N → QF N
+  | 0, _, u, v => at' (u * u - v) .eq
+  | r + 1, j, u, v =>
+    let z := coord (3 * j + 1)
+    let a := coord (3 * j + 2)
+    let b := coord (3 * j + 3)
+    let guard := QF.or (conj [at' (a - u) .eq, at' (b - z) .eq])
+      (conj [at' (a - z) .eq, at' (b - v) .eq])
+    .or (.not guard) (phiMatrix r (j + 1) a b)
+
+/-- The Davenport–Heintz formula `Φ_k(x, 1)`, with `Φ_0(x, y) := y = x²` and
+`Φ_{k+1}(x, y) := ∃ z ∀ a ∀ b. (a = x ∧ b = z) ∨ (a = z ∧ b = y) → Φ_k(a, b)`, which says
+`y = x^(2^(2^k))`; so `Φ_k(x, 1)` is equivalent over `ℝ` to `x² = 1`. Coordinates: `x`, then
+`z, a, b` per level, so `3 k + 1` in all; `Φ_1` is the corpus case `davenport-heintz` up to the
+order of `a` and `b`. -/
+def phi (k : Nat) : Case :=
+  ⟨s!"phi-{k}", 1, pre 1 (List.replicate k [E, A, A]).flatten (phiMatrix k 0 (coord 0) (K 1))⟩
+
+private def comparePoints : List Rat :=
+  [-3, -2, -3/2, -1, -3/4, -1/2, -1/4, 0, 1/4, 1/2, 3/4, 1, 3/2, 2, 3]
+private def compareCoords : List Rat := [-1, 0, 1/2, 1, 2]
+private def pointsFor : Nat → List (List Rat)
+  | 0 => [[]]
+  | 1 => comparePoints.map ([·])
+  | k + 1 => (pointsFor k).flatMap fun pt => compareCoords.map (pt ++ [·])
+
+def row (c : Case) (op : Operator) : String :=
+  match qe c.formula { operator := op } with
+  | .ok r => s!"{reprStr r.operator} " ++ String.mk ((pointsFor c.free).map fun pt => if r.formula.evalRat (fun i => pt.getD i.val 0) then '1' else '0')
+  | .error e => s!"error {e}"
+
+def main2 : IO Unit := do
+  for c in (Corpus.all ++ Corpus.biconditionals) do
+    let a := row c Operator.collins
+    let b := row c Operator.mcCallum
+    let d := row c Operator.lazard
+    IO.println s!"{c.name}\n  C {a}\n  M {b}\n  L {d}"
+
+#eval main2

@@ -5,6 +5,7 @@ Authors: Kim Morrison
 -/
 
 import HexCAD
+import HexCAD.Cert
 import HexCAD.Corpus
 import LeanBench
 import Std.Data.HashSet
@@ -27,6 +28,15 @@ free centre and free axis (`kahan-axis` of the corpus, outside its conformance l
 McCallum's and Lazard's operators, and the Davenport–Heintz formula `Φ_2(x, 1)` under Lazard's.
 `hexcad_bench sizes <case> <operator> [proj]` prints the projection and cell inventory of one
 run.
+
+The compare group `compare answersCollins answersMcCallum answersLazard` runs `qe` under each of
+the SPEC's three projection operators on the committed corpus cases where none of them falls
+back (all but two, stated at `compareRef`), and hashes the truth values of the answers at fixed
+rational points.
+The certificate registrations `certifyKahanCentre` and `certifyPhi2` time `Cert.certify`, the
+`cad` tactic's compiled path, under Lazard's operator; `hexcad_bench certify <case>` times it on
+any case, `kahan-axis` among them. `hexcad_bench levels <case> <operator>` prints the projection
+level by level as it is built, so that a run stopped at a cap shows how far it got.
 -/
 
 namespace Hex.CAD.Bench
@@ -127,13 +137,27 @@ def liftLines (P : Projection 2) : UInt64 :=
   | .ok D => hash D.stats.cells.toList
   | .error e => panic! s!"decomposition failed: {e}"
 
--- `n` lines in general position meet in `n (n - 1) / 2` points, so the
--- prepared projection has `Θ(n²)` linear factors and the base phase `Θ(n²)`
--- cells. Each cell records one sign per factor of its level: `Θ(n²)` base
--- cells times `Θ(n²)` base factors, and `Θ(n³)` cells of the stacks times
--- `n` lines. Isolating and sorting the roots of a stack costs `O(n log n)`,
--- below that. Counting rational operations as unit cost (the coefficients have
--- `O(log n)` bits), lifting does `Θ(n⁴)` work. The hash reads the per-level cell counts only.
+-- Model, from the source. `decomposeWith` (`HexCAD/QE.lean:216`) lifts in full mode through
+-- `runLift` (`HexCAD/QE.lean:99`) and `liftStack` (`HexCAD/Decompose.lean:373`). Over each
+-- prefix `liftStack` builds one stack (`stackOfM`, `HexCAD/Decompose.lean:140`): per factor of
+-- the level, one specialization (`specializeM`, `HexCoverings/Lifting.lean:231`) and one root
+-- isolation (`rootsWithM`, `HexCoverings/Lifting.lean:612`), then a merge sort and a binary
+-- search per root. Each of the stack's `2 r + 1` cells then takes one sample (`cellSample`,
+-- `HexCAD/Decompose.lean:191`) and one sign per factor of the level (`Stack.signsM`,
+-- `HexCAD/Decompose.lean:175`), each an interval evaluation at doubling precision with an exact
+-- fallback (`nonzeroSignM`, `HexCAD/Decompose.lean:65`), except a section's own factors, whose
+-- sign is `0` without evaluation.
+-- For `n` lines in general position the level-0 factors are the `n (n - 1) / 2` crossing
+-- abscissae and the `n` roots of the coefficients free of `y` (`prepLines`), all linear and
+-- distinct, so the base stack has `Θ(n²)` roots and `Θ(n²)` cells, each recording `Θ(n²)` signs.
+-- Over each base cell the `n` lines give a stack with one root isolation per line, `n` in all,
+-- and `n` distinct roots (`n - 1` over a crossing section, where two lines share a root), so
+-- `2 n + 1` (or `2 n - 1`) cells of `n` signs each. Counting rational operations as unit cost
+-- (the coefficients have `O(log n)` bits): the signs are `Θ(n²) · Θ(n²) + Θ(n²) · Θ(n) · n =
+-- Θ(n⁴)`, the root-isolation calls `Θ(n²) · n = Θ(n³)` and the sorts and binary searches
+-- `Θ(n³ log n)`, so lifting does `Θ(n⁴)` work. The hash reads the per-level cell counts
+-- only. The two terms have very different constants (a root isolation over an algebraic sample
+-- against an interval evaluation of a linear form), which the report measures by phase.
 -- One lift takes about 0.35 s at `n = 8` (run1 of the performance report), so the doubling
 -- ladder under the default 1 s cap stops at `n = 16`; the rungs are pinned instead, with a cap
 -- that admits `n = 32` (about `0.35 s · 4⁴` predicted).
@@ -191,6 +215,117 @@ def phi2LazardQE : Unit → IO UInt64 := fun () => runStress "phi-2" .lazard
 setup_fixed_benchmark kahanAxisMcCallumQE where { expectedHash := some 0x1bd41b2a7cdc20b5 }
 setup_fixed_benchmark kahanAxisLazardQE where { expectedHash := some 0x49d4e4ae54a2e755 }
 setup_fixed_benchmark phi2LazardQE where { expectedHash := some 0x91b0cf6683dee310 }
+
+/-! # Projection operators compared -/
+
+/-- The cases of the operator comparison, its common domain: the committed sentences,
+eliminations and biconditionals of the corpus on which Collins', McCallum's and Lazard's
+operators all run as requested. A fallback to Collins' operator fails the comparison (below).
+Two eliminations are outside the domain because McCallum's operator falls back on them, refusing
+a factor nullified over a sample: `product-value` (`x₁ x₂ - x₀` vanishes identically over
+`x₀ = x₁ = 0`) and `quadratic-root` (`x₀ x₃² + x₁ x₃ + x₂` vanishes identically over
+`x₀ = x₁ = x₂ = 0`); `hexcad_bench sizes <case> mcCallum` reports `used=Hex.CAD.Operator.collins`
+on both, in run6:
+https://github.com/kim-em/hex-dev/blob/41db2040c0/reports/data/hexcad-bench/run6-fallback.txt
+`kahan-axis` is outside the domain because Collins' operator on it exceeds the measurement caps
+(reports/hexcad-performance.md), and `Φ_2` because under the three operators its projections
+have the same sizes, root bounds, degrees and bit lengths at every level and its runs the same
+cell counts (the report's inventory); those matching summaries are the reason it is left out.
+Every case in the domain has at most one free coordinate. -/
+initialize compareRef : IO.Ref (List Case) ←
+  IO.mkRef ((Corpus.all ++ Corpus.biconditionals).filter fun c =>
+    c.name != "product-value" && c.name != "quadratic-root")
+
+/-- The points at which an answer with one free coordinate is read: rationals on both sides of
+and at every rational boundary of the one-variable answers of the domain. -/
+private def comparePoints : List Rat :=
+  [-3, -2, -3/2, -1, -3/4, -1/2, -1/4, 0, 1/4, 1/2, 3/4, 1, 3/2, 2, 3]
+
+/-- The points at which an answer over `k ≤ 1` free coordinates is read. -/
+private def pointsFor : Nat → List (List Rat)
+  | 0 => [[]]
+  | _ => comparePoints.map ([·])
+
+/-- The truth values of the answer of `qe` under `op` on every comparison case: for a case
+with a free coordinate, the truth of the sentence `φ(a)` at each point `a` of `pointsFor`. The
+hash covers only these truth values, which the three operators share although their cells and
+answer formulas differ; a run that falls back to another operator hashes its operator, so that
+the comparison diverges, and an error panics. -/
+private def answersUnder (op : Operator) : IO UInt64 := do
+  let mut h : UInt64 := 0
+  for c in ← compareRef.get do
+    match qe c.formula { operator := op } with
+    | .ok r =>
+      if r.operator ≠ op then return mixHash 0xfa11bac4 (hash (reprStr r.operator))
+      for pt in pointsFor c.free do
+        h := mixHash h (hash (r.formula.evalRat fun i => pt.getD i.val 0))
+    | .error e => panic! s!"{c.name}: {e}"
+  return h
+
+/-- `qe` on the comparison cases under Collins' operator. -/
+def answersCollins : Unit → IO UInt64 := fun () => answersUnder .collins
+/-- `qe` on the comparison cases under McCallum's operator. -/
+def answersMcCallum : Unit → IO UInt64 := fun () => answersUnder .mcCallum
+/-- `qe` on the comparison cases under Lazard's operator. -/
+def answersLazard : Unit → IO UInt64 := fun () => answersUnder .lazard
+
+-- The compare group `compare answersCollins answersMcCallum answersLazard`: the same semantic
+-- task, the answers' truth values on the cases and points above, under the SPEC's three
+-- projection operators. The per-operator timings on the larger stress inputs are the fixed
+-- registrations `kahanCentre*QE` and `kahanAxis*QE`; these make no performance claim.
+setup_fixed_benchmark answersCollins where { expectedHash := some 0x1147914aa0a709f1 }
+setup_fixed_benchmark answersMcCallum where { expectedHash := some 0x1147914aa0a709f1 }
+setup_fixed_benchmark answersLazard where { expectedHash := some 0x1147914aa0a709f1 }
+
+/-! # Certificates for the `cad` tactic -/
+
+/-- The hash of `Cert.certify` on `c` under Lazard's operator, the `cad` tactic's default
+(`HexCADTheory/Tactic.lean`): the answer and the verdict of the compiled checker `Cert.checkQE` on
+the exported certificate; the operator is not hashed, since a run that falls back to another one
+panics. `certify` (`HexCAD/Cert.lean:849`) runs the elimination under `certOptions`, exports the
+certificate (`exportCertM`, `HexCAD/Cert.lean:801`) and checks it natively (`checkQEM`,
+`HexCAD/Cert.lean:456`) before returning it, which is the work `Cert.proveEIO` does for the tactic;
+`checkQE` replays that check once more here. A fallback to Collins' operator or a failed export
+panics. -/
+private def certifyCase (name : String) : IO UInt64 := do
+  let some c := ((← caseRef.get) ++ (← stressRef.get)).find? (·.name == name) | return 0
+  match Cert.certify c.formula { operator := .lazard } with
+  | .ok (r, S, cert) =>
+    if r.operator ≠ .lazard then panic! s!"{name}: fell back to {reprStr r.operator}"
+    return mixHash (hashQF r.formula) (hash (Cert.checkQE S cert))
+  | .error e => panic! s!"{name}: {e}"
+
+/-- `Cert.certify` on Kahan's ellipse with free centre under Lazard's operator. -/
+def certifyKahanCentre : Unit → IO UInt64 := fun () => certifyCase "kahan-centre"
+/-- `Cert.certify` on `Φ_2(x, 1)` under Lazard's operator. -/
+def certifyPhi2 : Unit → IO UInt64 := fun () => certifyCase "phi-2"
+
+-- Representative observations of the certificate path of the `cad` tactic, with no scaling claim.
+-- Source operation bound: the run is the elimination of the `qe` registrations, whose cells over
+-- one projection are at most `∏_{j ≤ k} (2 R_j + 1)` at level `k` (reports/hexcad-performance.md
+-- §Stress cases). Export (`exportCoverM`, `HexCAD/Cert.lean:676`) visits each exported stack of the
+-- run once, so at most one cover per cell. A cover over a family of `m` members, below the root,
+-- specializes each member once to test whether it is nullified and forms its fibre evidence, with a
+-- Lazard evaluation for a nullified one (`HexCAD/Cert.lean:694`); it then isolates each member's
+-- (or evaluation's) roots once, `rootsOverM` specializing again (`HexCAD/Cert.lean:709`); it forms
+-- one point per used chain root and one per exported cell (`pointOfM`,
+-- `HexCoverings/RefuteExport.lean:220`), each with a link to the parent sample below the root
+-- (`linkOfM`, `HexCAD/Cert.lean:726`); it certifies at most `m` derivative and `m (m - 1) / 2` pair
+-- resultants plus the primitivity pairs of each member (`resCertsM`,
+-- `HexCoverings/McCallum.lean:541`), recomputes the projection (`lzProjectionM`,
+-- `HexCoverings/McCallum.lean:458`) and factors each recomputed projection polynomial over the path
+-- (`prodOfM`, `HexCoverings/RefuteExport.lean:291`, `HexCAD/Cert.lean:750`); and it gives each
+-- exported cell at the free level (`k + 1 = n`) one sign witness per answer atom, and each leaf
+-- cell one per matrix atom, for the atoms whose level is at most the cell's, each nonempty one
+-- factored over the path (`known`, `HexCAD/Cert.lean:770`). The check (`checkCoverM`,
+-- `HexCAD/Cert.lean:416`) replays the same covers, projections and resultants. The cost of each of
+-- these operations grows with the degrees and coefficient sizes of the members and of the sample
+-- points, which no count fixes, so the registrations record time and memory at two sizes of the
+-- intended use (three and seven coordinates) without a model. The four-coordinate `kahan-axis`
+-- takes about 14 s, too long for every `verify`, so `hexcad_bench certify kahan-axis` times it
+-- instead.
+setup_fixed_benchmark certifyKahanCentre where { expectedHash := some 0xc9a0f6a5aa7510a8 }
+setup_fixed_benchmark certifyPhi2 where { expectedHash := some 0x2992a20517645cd6 }
 
 private def atomCount {n : Nat} : QF n → Nat
   | .atom _ => 1
@@ -286,6 +421,130 @@ def phases (n : Nat) : IO UInt32 := do
     cells={cells} signs={signs} hash={full}"
   return 0
 
+/-- `stacks <case> <operator>`: run `qe` on the case (`qeRun`, partial mode), then rebuild each
+stack the run lifted, over its prefix, with two phases timed separately: the specialization of
+every factor of the level at the prefix (`specialize`) and the stack boundaries of the
+specializations (`rootsOver.rootsWith`: a rational root isolation, or the eliminant and the
+isolation of its factors over an irrational prefix). Prints one line per stack whose two phases
+take at least 10 ms together, with its level, the degrees of the prefix coordinates and the
+nanoseconds of each phase, then the run's time, the number of stacks and the totals of each
+phase, over all stacks and over the stacks above 1 s. -/
+def stacks (name : String) (opName : String) : IO UInt32 := do
+  let some c := ((← caseRef.get) ++ (← stressRef.get)).find? (·.name == name)
+    | IO.println s!"unknown case {name}"; return 1
+  let op : Operator ← match opName with
+    | "lazard" => pure .lazard | "mcCallum" => pure .mcCallum | "collins" => pure .collins
+    | _ => IO.println s!"unknown operator {opName}"; return 1
+  let v := c.formula.toView
+  let (run?, tRun) ← timed (fun _ => qeRun c.free v.prefix.toArray v.matrix { operator := op })
+    fun r => match r with | .ok r => r.tree.size | .error _ => 0
+  let .ok run := run? | IO.println s!"{name} op={opName} error"; return 1
+  IO.println s!"{name} op={opName} used={repr run.result.operator} run_ns={tRun}"
+  let proj := run.problem.projection
+  let mut stackCount := 0
+  let mut tSpec := 0
+  let mut tRoots := 0
+  let mut slowSpec := 0
+  let mut slowRoots := 0
+  let mut slow := 0
+  -- The prefixes of the lifted stacks: the root's, then each node with children.
+  let mut todo : List (Array Coverings.RAN × Array Tree) := [(#[], run.tree)]
+  while !todo.isEmpty do
+    let (s, ts) := todo.head!
+    todo := todo.tail!
+    let ps := (proj.level s.size).toArray
+    let (css, t1) ← timed (fun _ => ps.map (Coverings.specialize s ·)) (·.size)
+    let (rss, t2) ← timed (fun _ => (ps.zip css).map fun (p, cs) => Coverings.rootsOver.rootsWith s p cs)
+      (·.size)
+    stackCount := stackCount + 1
+    tSpec := tSpec + t1
+    tRoots := tRoots + t2
+    if t1 + t2 ≥ 1000000000 then
+      slow := slow + 1
+      slowSpec := slowSpec + t1
+      slowRoots := slowRoots + t2
+    if t1 + t2 ≥ 10000000 then
+      IO.println s!"stack level={s.size} degrees={s.toList.map (·.val.p.natDegree)} \
+        spec_ns={t1} roots_ns={t2} roots={rss.foldl (· + ·.size) 0}"
+    for t in ts do
+      match t with
+      | .node _ x _ _ cs => if !cs.isEmpty then todo := (s.push x, cs) :: todo
+  IO.println s!"summary {name} op={opName} run_ns={tRun} stacks={stackCount} spec_ns={tSpec} \
+    roots_ns={tRoots} slow_stacks={slow} slow_spec_ns={slowSpec} slow_roots_ns={slowRoots}"
+  return 0
+
+/-- `certify <case>`: time `Cert.certify` on a case of the corpus or a stress case under Lazard's
+operator, as `certifyKahanCentre` does, and print the run's operator, the compiled checker's
+verdict and the answer's atom count. -/
+def certify (name : String) : IO UInt32 := do
+  let some c := ((← caseRef.get) ++ (← stressRef.get)).find? (·.name == name)
+    | IO.println s!"unknown case {name}"; return 1
+  let (r, t) ← timed (fun _ => Cert.certify c.formula { operator := .lazard }) fun r =>
+    match r with | .ok _ => 1 | .error _ => 0
+  match r with
+  | .ok (r, S, cert) =>
+    IO.println s!"certify {name} used={repr r.operator} check={Cert.checkQE S cert} \
+      atoms={atomCount r.formula} ms={t / 1000000}"
+    return 0
+  | .error e => IO.println s!"certify {name} error={e} ms={t / 1000000}"; return 1
+
+/-- Print `s` and flush, so that a run stopped at a cap keeps every line before the stop. -/
+private def say (s : String) : IO Unit := do
+  let o ← IO.getStdout; o.putStrLn s; o.flush
+
+/-- Count, largest degree in `x_k`, largest total degree, largest term count and largest
+coefficient bit length of a list of polynomials. -/
+private def levelStats {N : Nat} (k : Nat) (ps : List (Poly N)) : String :=
+  let bits (c : Int) : Nat := if c == 0 then 0 else c.natAbs.log2 + 1
+  let dk := ps.foldl (fun d p => max d (Coverings.Poly.degIn k p)) 0
+  let (td, b, t) := ps.foldl (fun (td, b, t) p =>
+    let (td', b') := p.termsList.foldl (fun (d, b) (m, c) =>
+      (max d m.toList.sum, max b (bits c))) (td, b)
+    (td', b', max t p.termsList.length)) (0, 0, 0)
+  s!"count={ps.length} max_deg_x{k}={dk} max_total_deg={td} max_terms={t} max_bits={b}"
+
+/-- `levels <case> <operator>`: the projection of the case's matrix level by level, as
+`Projection.buildFromM` builds it without augmentation: the input factor set, then for each level
+from the top its family, its raw projection and the factor set of that, each printed with its
+sizes (`levelStats`) and milliseconds as soon as it is known. -/
+def levels (name : String) (opName : String) : IO UInt32 := do
+  let some c := ((← caseRef.get) ++ (← stressRef.get)).find? (·.name == name)
+    | IO.println s!"unknown case {name}"; return 1
+  let op : Operator ← match opName with
+    | "lazard" => pure .lazard | "mcCallum" => pure .mcCallum | "collins" => pure .collins
+    | _ => IO.println s!"unknown operator {opName}"; return 1
+  let ps := c.formula.toView.matrix.polys
+  go name opName ps op
+  return 0
+where
+  ms (t0 : Nat) : IO Nat := return ((← IO.monoNanosNow) - t0) / 1000000
+  go {N : Nat} (name opName : String) (ps : List (Poly N)) (op : Operator) : IO Unit := do
+    say s!"{name} op={opName}"
+    let t0 ← IO.monoNanosNow
+    let fs ← IO.lazyPure fun _ => Id.run (Coverings.factorSetM (pure ()) ps)
+    say s!"input factor set: {← ms t0}ms"
+    let mut filed : Projection.Filed N := Projection.Filed.empty.file fs
+    for i in [0:N] do
+      let k := N - 1 - i
+      let fam := filed.level k
+      say s!"level {k}: {levelStats k fam} (elapsed {← ms t0}ms)"
+      if k = 0 then break
+      if fam.isEmpty then continue
+      let t1 ← IO.monoNanosNow
+      let raw? ← IO.lazyPure fun _ => match op with
+        | .collins => some (Id.run (Coverings.collinsRawM (pure ()) k fam))
+        | .mcCallum => Projection.mcCallumRaw k fam
+        | .lazard => Projection.lazardRaw k fam
+      let some raw := raw? | say s!"  level {k}: refused"; return
+      say s!"  raw projection to level {k - 1}: {levelStats (k - 1) raw}, {← ms t1}ms"
+      let t2 ← IO.monoNanosNow
+      let proj ← IO.lazyPure fun _ => match op with
+        | .collins => Id.run (Coverings.factorSetM (pure ()) raw)
+        | _ => Id.run (Projection.factorSetDivM (pure ()) raw)
+      say s!"  factor set: {levelStats (k - 1) proj}, {← ms t2}ms"
+      filed := filed.file proj
+    say s!"projection done {← ms t0}ms"
+
 end Hex.CAD.Bench
 
 def main (args : List String) : IO UInt32 :=
@@ -293,4 +552,7 @@ def main (args : List String) : IO UInt32 :=
   | ["sizes", name, op] => Hex.CAD.Bench.sizes name op false
   | ["sizes", name, op, "proj"] => Hex.CAD.Bench.sizes name op true
   | ["phases", n] => Hex.CAD.Bench.phases n.toNat!
+  | ["stacks", name, op] => Hex.CAD.Bench.stacks name op
+  | ["certify", name] => Hex.CAD.Bench.certify name
+  | ["levels", name, op] => Hex.CAD.Bench.levels name op
   | _ => LeanBench.Cli.dispatch args

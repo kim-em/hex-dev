@@ -1,0 +1,12 @@
+# cpu=21 load=65.98 65.90 77.04 start=2026-12-22T12:25:52Z :: timeout 600 .lake/build/bin/hexcad_bench certify kahan-axis
+certify kahan-axis used=Hex.CAD.Operator.lazard check=true atoms=5 ms=13496
+# rss=112972kB wall=14.11s
+# rc=0 load=69.58 66.74 77.14 end=2026-12-22T12:26:06Z
+# cpu=9 load=69.58 66.74 77.14 start=2026-12-22T12:26:06Z :: timeout 600 .lake/build/bin/hexcad_bench certify kahan-axis
+certify kahan-axis used=Hex.CAD.Operator.lazard check=true atoms=5 ms=13153
+# rss=114384kB wall=13.80s
+# rc=0 load=69.32 66.81 76.99 end=2026-12-22T12:26:20Z
+# cpu=37 load=69.32 66.81 76.99 start=2026-12-22T12:26:21Z :: timeout 600 .lake/build/bin/hexcad_bench certify kahan-axis
+certify kahan-axis used=Hex.CAD.Operator.lazard check=true atoms=5 ms=13617
+# rss=114476kB wall=14.31s
+# rc=0 load=74.36 68.04 77.23 end=2026-12-22T12:26:35Z

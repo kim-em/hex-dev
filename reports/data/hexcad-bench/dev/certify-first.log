@@ -1,0 +1,24 @@
+Hex.CAD.Bench.certifyKahanCentre    [fixed] repeats=1
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=f1a719b-dirty, 2026-12-22T11:09:54Z, host=dev-desktop
+  repeat 0  636.129 ms
+  median: 636.129 ms    min: 636.129 ms    max: 636.129 ms
+  hash: all repeats agree
+  observed hash: 0xc9a0f6a5aa7510a8
+  peak RSS: 84_620 kB (across 1 ok repeat(s))
+
+Hex.CAD.Bench.certifyKahanAxis    [fixed] repeats=1
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=f1a719b-dirty, 2026-12-22T11:09:56Z, host=dev-desktop
+  repeat 0  13.815 s
+  median: 13.815 s    min: 13.815 s    max: 13.815 s
+  hash: all repeats agree
+  observed hash: 0xa69dadacc68dd0ff
+  peak RSS: 113_836 kB (across 1 ok repeat(s))
+
+Hex.CAD.Bench.certifyPhi2    [fixed] repeats=1
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=f1a719b-dirty, 2026-12-22T11:10:24Z, host=dev-desktop
+  repeat 0  5.037 s
+  median: 5.037 s    min: 5.037 s    max: 5.037 s
+  hash: all repeats agree
+  observed hash: 0x2992a20517645cd6
+  peak RSS: 126_356 kB (across 1 ok repeat(s))
+
