@@ -6,8 +6,9 @@
    checked against in conformance: the same option, rows, targets, work and
    completeness, at every row update level this machine has, in both modes,
    over binary tables and carry-less fields of several degrees, codes of every
-   width, and budgets on either side of the work. Link against the Lean
-   runtime. */
+   width, and budgets on either side of the work. GF(2^n) with 32 < n <= 63
+   on Lean rows equals a reference elimination with every product reduced
+   bit by bit, at every row update level. Link against the Lean runtime. */
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
@@ -217,6 +218,256 @@ static void check_prime_update(void) {
     }
 }
 
+/* Wide fields, 32 < n <= 63: Lean rows. */
+
+/* Product in F_2[x]/(x^n + irr), one bit at a time: the reference. */
+static uint64_t ref_mul(unsigned n, uint64_t irr, uint64_t a, uint64_t b) {
+    uint64_t r = 0;
+    for (int i = (int)n - 1; i >= 0; i--) {
+        int top = (int)((r >> (n - 1)) & 1);
+        r = (r << 1) & ((UINT64_C(1) << n) - 1);
+        if (top) r ^= irr;
+        if ((b >> i) & 1) r ^= a;
+    }
+    return r;
+}
+
+static uint64_t ref_inv(unsigned n, uint64_t irr, uint64_t a) {
+    uint64_t acc = 1, e = (UINT64_C(1) << n) - 2;
+    for (unsigned i = 0; i < n; i++) {
+        if (e & 1) acc = ref_mul(n, irr, acc, a);
+        a = ref_mul(n, irr, a, a);
+        e >>= 1;
+    }
+    return acc;
+}
+
+static lean_object *lean_nat_row(const uint32_t *cols, const uint64_t *vals, size_t len) {
+    lean_object *r = lean_alloc_ctor(0, 2, 0);
+    lean_ctor_set(r, 0, nat_array(cols, len));
+    lean_ctor_set(r, 1, nat_array_of(vals, len));
+    return r;
+}
+
+static lean_object *random_nat_row(uint64_t from, uint64_t columns, uint64_t lead, uint64_t q,
+                                   unsigned density) {
+    uint32_t cols[512];
+    uint64_t vals[512];
+    size_t len = 0;
+    if (lead < columns) { cols[len] = (uint32_t)lead; vals[len] = 1; len++; }
+    for (uint64_t c = from; c < columns && len < 512; c++)
+        if (below(100) < density) { cols[len] = (uint32_t)c; vals[len] = 1 + below(q - 1); len++; }
+    return lean_nat_row(cols, vals, len);
+}
+
+static uint64_t nat_at(b_lean_obj_arg a, size_t k) { return lean_uint64_of_nat(lean_array_get_core(a, k)); }
+
+/* `eliminateWith` over GF(2^n) with reduced arithmetic after every product,
+   on the same Lean rows: the model the native result must equal. */
+typedef struct { uint64_t node, pivot, c; int scale; } ref_op;
+
+static int ref_check(unsigned n, uint64_t irr, uint64_t columns, b_lean_obj_arg rs, b_lean_obj_arg ts,
+                     int provenance, uint64_t budget, int independent, b_lean_obj_arg got) {
+    size_t nr = lean_array_size(rs), nt = lean_array_size(ts);
+    uint64_t *acc = calloc(columns, sizeof(uint64_t));
+    uint32_t *pivot_of = calloc(columns, sizeof(uint32_t));
+    size_t cap = nr + nt;
+    uint32_t **pc = calloc(cap, sizeof(uint32_t *));
+    uint64_t **pv = calloc(cap, sizeof(uint64_t *));
+    size_t *pl = calloc(cap, sizeof(size_t));
+    uint64_t *nodes = calloc(cap, sizeof(uint64_t));
+    for (size_t i = 0; i < nr; i++) {
+        b_lean_obj_arg r = lean_array_get_core(rs, i);
+        size_t len = lean_array_size(lean_ctor_get(r, 0));
+        pc[i] = malloc(len * sizeof(uint32_t) + 4); pv[i] = malloc(len * sizeof(uint64_t) + 8); pl[i] = len;
+        for (size_t k = 0; k < len; k++) {
+            pc[i][k] = (uint32_t)nat_at(lean_ctor_get(r, 0), k);
+            pv[i][k] = nat_at(lean_ctor_get(r, 1), k);
+        }
+        pivot_of[pc[i][0]] = (uint32_t)(i + 1);
+        nodes[i] = i;
+    }
+    size_t np = nr, ntrace = 0, nrows = 0;
+    uint64_t base = nr + nt, work = 0;
+    int complete = 1, ok = 1;
+    b_lean_obj_arg e = lean_ctor_get(got, 0);
+    b_lean_obj_arg grows = lean_ctor_get(e, 0), gtrace = lean_ctor_get(e, 1);
+    /* An incomplete result has no rows or trace to compare along the way. */
+    int compare = lean_ctor_get_uint8(e, 3 * sizeof(void *));
+    uint32_t *keys = malloc(columns * sizeof(uint32_t) + 4);
+    uint64_t *values = malloc(columns * sizeof(uint64_t) + 8);
+    for (size_t ti = 0; ti < nt && complete; ti++) {
+        b_lean_obj_arg t = lean_array_get_core(ts, ti);
+        size_t tl = lean_array_size(lean_ctor_get(t, 0));
+        if (tl == 0) continue;
+        for (size_t k = 0; k < tl; k++) acc[nat_at(lean_ctor_get(t, 0), k)] = nat_at(lean_ctor_get(t, 1), k);
+        uint64_t node = nr + ti, last = nat_at(lean_ctor_get(t, 0), tl - 1);
+        size_t len = 0;
+        for (uint64_t col = nat_at(lean_ctor_get(t, 0), 0); col <= last; col++) {
+            work++;
+            uint64_t a = acc[col];
+            if (a == 0) continue;
+            acc[col] = 0;
+            uint32_t p = pivot_of[col];
+            if (p == 0) { keys[len] = (uint32_t)col; values[len] = a; len++; continue; }
+            for (size_t k = 1; k < pl[p - 1]; k++) acc[pc[p - 1][k]] ^= ref_mul(n, irr, a, pv[p - 1][k]);
+            work += pl[p - 1];
+            if (pc[p - 1][pl[p - 1] - 1] > last) last = pc[p - 1][pl[p - 1] - 1];
+            if (provenance && !compare) node = base + ntrace++;
+            else if (provenance) {
+                if (ntrace >= lean_array_size(gtrace)) { ok = 0; goto done; }
+                b_lean_obj_arg op = lean_array_get_core(gtrace, ntrace);
+                if (lean_obj_tag(op) != 0 || lean_uint64_of_nat(lean_ctor_get(op, 0)) != node ||
+                    lean_uint64_of_nat(lean_ctor_get(op, 1)) != nodes[p - 1] ||
+                    lean_uint64_of_nat(lean_ctor_get(op, 2)) != a) { ok = 0; goto done; }
+                node = base + ntrace++;
+            }
+            if (work > budget) { complete = 0; break; }
+        }
+        if (!complete) break;
+        uint64_t m = 1;
+        if (len && !independent) {
+            m = values[0] == 1 ? 1 : ref_inv(n, irr, values[0]);
+            if (m != 1) {
+                for (size_t k = 0; k < len; k++) values[k] = ref_mul(n, irr, m, values[k]);
+                work += len;
+                if (provenance && !compare) node = base + ntrace++;
+                else if (provenance) {
+                    if (ntrace >= lean_array_size(gtrace)) { ok = 0; goto done; }
+                    b_lean_obj_arg op = lean_array_get_core(gtrace, ntrace);
+                    if (lean_obj_tag(op) != 1 || lean_uint64_of_nat(lean_ctor_get(op, 0)) != node ||
+                        lean_uint64_of_nat(lean_ctor_get(op, 1)) != m) { ok = 0; goto done; }
+                    node = base + ntrace++;
+                }
+            }
+            pc[np] = malloc(len * sizeof(uint32_t)); pv[np] = malloc(len * sizeof(uint64_t)); pl[np] = len;
+            memcpy(pc[np], keys, len * sizeof(uint32_t)); memcpy(pv[np], values, len * sizeof(uint64_t));
+            pivot_of[keys[0]] = (uint32_t)(np + 1);
+            nodes[np] = node;
+            np++;
+        }
+        if (len && compare) {
+            if (nrows >= lean_array_size(grows)) { ok = 0; goto done; }
+            b_lean_obj_arg pivot = lean_array_get_core(grows, nrows++);
+            b_lean_obj_arg row = lean_ctor_get(pivot, 0);
+            if (lean_array_size(lean_ctor_get(row, 0)) != len ||
+                lean_uint64_of_nat(lean_ctor_get(pivot, 1)) != ti ||
+                lean_uint64_of_nat(lean_ctor_get(pivot, 3)) != m) { ok = 0; goto done; }
+            b_lean_obj_arg d = lean_ctor_get(pivot, 2);
+            if (provenance ? (lean_is_scalar(d) || lean_uint64_of_nat(lean_ctor_get(d, 0)) != node)
+                           : !lean_is_scalar(d)) { ok = 0; goto done; }
+            for (size_t k = 0; k < len; k++)
+                if (nat_at(lean_ctor_get(row, 0), k) != keys[k] || nat_at(lean_ctor_get(row, 1), k) != values[k])
+                    { ok = 0; goto done; }
+        }
+        if (work > budget) complete = 0;
+    }
+    if (lean_uint64_of_nat(lean_ctor_get(e, 2)) != work) ok = 0;
+    if (lean_ctor_get_uint8(e, 3 * sizeof(void *)) != complete) ok = 0;
+    if (complete ? (nrows != lean_array_size(grows) || ntrace != lean_array_size(gtrace))
+                 : (lean_array_size(grows) != 0 || lean_array_size(gtrace) != 0)) ok = 0;
+done:
+    for (size_t i = 0; i < np; i++) { free(pc[i]); free(pv[i]); }
+    free(pc); free(pv); free(pl); free(nodes); free(acc); free(pivot_of); free(keys); free(values);
+    return ok;
+}
+
+static unsigned wide_checked = 0;
+
+/* Carry-less products of whole 64-bit words, one bit pair at a time. */
+static void check_clmul128(void) {
+    for (unsigned i = 0; i < 4000; i++) {
+        uint64_t a = i < 2 ? UINT64_MAX - i : random64(), b = i < 4 ? UINT64_MAX << i : random64();
+        uint64_t lo = 0, hi = 0, l, h;
+        for (unsigned x = 0; x < 64; x++)
+            for (unsigned y = 0; y < 64; y++)
+                if (((a >> x) & 1) && ((b >> y) & 1)) {
+                    if (x + y < 64) lo ^= UINT64_C(1) << (x + y); else hi ^= UINT64_C(1) << (x + y - 64);
+                }
+        xg_clmul128(a, b, &l, &h);
+        assert(l == lo && h == hi);
+        for (int level = 0; level <= xg_word_level(); level++) {
+            xg_mul128(level, a, b, &l, &h);
+            assert(l == lo && h == hi);
+        }
+    }
+}
+
+static void check_wide(unsigned n, uint64_t irr) {
+    uint64_t q = UINT64_C(1) << n;
+    lean_object *F = binary_field(n, irr);
+    /* Arithmetic: the delayed reduction of either product is the reference. */
+    field_t f;
+    assert(field_read(F, &f) && f.kind == CLMUL_WIDE);
+    for (unsigned i = 0; i < 2000; i++) {
+        uint64_t a = below(q), b = i < 4 ? q - 1 - i : below(q), lo, hi, lo2, hi2;
+        xg_clmul128(a, b, &lo, &hi);
+        assert(wide_reduce(&f, lo, hi) == ref_mul(n, irr, a, b));
+        assert(slow_reduce128(n, irr, lo, hi) == ref_mul(n, irr, a, b));
+        xg_mul128(xg_word_level(), a, b, &lo2, &hi2);
+        assert(lo == lo2 && hi == hi2);
+        assert(field_mul(&f, a, b) == ref_mul(n, irr, a, b));
+    }
+    for (unsigned trial = 0; trial < 60; trial++) {
+        uint64_t columns = 4 + below(200);
+        unsigned density = 2 + (unsigned)below(25);
+        lean_object *rs = lean_mk_empty_array(), *ts = lean_mk_empty_array();
+        for (uint64_t c = 0; c < columns; c++)
+            if (below(100) < 40) rs = lean_array_push(rs, random_nat_row(c + 1, columns, c, q, density));
+        size_t nt = 1 + below(trial % 4 == 0 ? 80 : 25);
+        for (size_t i = 0; i < nt; i++)
+            ts = lean_array_push(ts, below(10) == 0 ? lean_nat_row(NULL, NULL, 0)
+                : random_nat_row(below(columns), columns, columns, q, density + 10));
+        int provenance = (int)below(2), independent = (int)below(3) == 0;
+        lean_object *c = lean_uint64_to_nat(columns), *big = lean_uint64_to_nat(UINT64_MAX);
+        lean_object *full = lean_hex_groebner_extension_eliminate(F, c, rs, ts, (uint8_t)provenance, big,
+                                                                (uint8_t)independent);
+        assert(!lean_is_scalar(full));
+        uint64_t work = lean_uint64_of_nat(lean_ctor_get(lean_ctor_get(full, 0), 2));
+        uint64_t budgets[] = {UINT64_MAX, work, work ? work - 1 : 0, work / 2};
+        for (unsigned bi = 0; bi < 4; bi++) {
+            lean_object *b = lean_uint64_to_nat(budgets[bi]);
+            for (int level = 0; level <= xg_word_level(); level++) {
+                xg_forced = level;
+                lean_object *got = lean_hex_groebner_extension_eliminate(F, c, rs, ts, (uint8_t)provenance,
+                                                                       b, (uint8_t)independent);
+                xg_forced = -1;
+                if (lean_is_scalar(got) ||
+                    !ref_check(n, irr, columns, rs, ts, provenance, budgets[bi], independent, got)) {
+                    fprintf(stderr, "wide mismatch: n=%u trial=%u budget=%u level=%d\n", n, trial, bi, level);
+                    exit(1);
+                }
+                lean_dec(got);
+                wide_checked++;
+            }
+            lean_dec(b);
+        }
+        lean_dec(full); lean_dec(c); lean_dec(big); lean_dec(rs); lean_dec(ts);
+    }
+    /* Outside the range: n = 64, irr >= 2^n, a code >= 2^n, packed rows. */
+    lean_object *F64 = binary_field(64, 1);
+    field_t g;
+    assert(!field_read(F64, &g));
+    lean_dec(F64);
+    F64 = binary_field(64, 0);
+    assert(!field_read(F64, &g));
+    lean_dec(F64);
+    lean_object *Fbad = binary_field(n, q);
+    assert(!field_read(Fbad, &g));
+    lean_dec(Fbad);
+    uint32_t col0 = 0;
+    uint64_t val = q;
+    lean_object *rs = lean_mk_empty_array(), *ts = lean_mk_empty_array();
+    ts = lean_array_push(ts, lean_nat_row(&col0, &val, 1));
+    lean_object *one = lean_uint64_to_nat(1), *b = lean_uint64_to_nat(100);
+    lean_object *r = lean_hex_groebner_extension_eliminate(F, one, rs, ts, 0, b, 0);
+    assert(lean_is_scalar(r));
+    r = lean_hex_groebner_extension_eliminate_packed(F, 2, one, rs, rs, b, 0);
+    assert(lean_is_scalar(r));
+    lean_dec(one); lean_dec(b); lean_dec(rs); lean_dec(ts);
+    lean_dec(F);
+}
+
 int main(void) {
     lean_initialize_runtime_module();
     check_prime_update();
@@ -239,8 +490,15 @@ int main(void) {
         check(F, UINT64_C(1) << words[i].n, words[i].tag, 0);
         lean_dec(F);
     }
+    static const struct { unsigned n; uint64_t irr; } wides[] = {
+        {33, 0x53}, {40, 0x39}, {48, 0x2d}, {57, 0x95}, {63, 0x3},
+        /* Dense moduli: reductions carry into the high word. */
+        {36, UINT64_C(0xadfe01893)}, {59, UINT64_C(0x75a65924a23d597)},
+        {63, UINT64_C(0x5e82b0f3211c70cf)}};
+    check_clmul128();
+    for (unsigned i = 0; i < sizeof(wides) / sizeof(wides[0]); i++) check_wide(wides[i].n, wides[i].irr);
     printf("residue updates: %u checks\n", prime_checks);
-    printf("extension group: %u comparisons over %u rows, byte level %d, word level %d\n",
-           checked, grouped_rows, xg_byte_level(), xg_word_level());
+    printf("extension group: %u comparisons over %u rows, %u wide comparisons, byte level %d, "
+           "word level %d\n", checked, grouped_rows, wide_checked, xg_byte_level(), xg_word_level());
     return 0;
 }

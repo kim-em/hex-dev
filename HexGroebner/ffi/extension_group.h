@@ -20,6 +20,8 @@
    - Word lanes (16 per group) hold unreduced carry-less sums for GF(2^n),
      n <= 32. Multipliers and row codes are below 2^n, so every product and sum
      stays below 2^(2n-1) <= 2^63, and reduction is left to the reader.
+   - The wide update (one lane, sequential elimination only) holds unreduced
+     128-bit carry-less sums for GF(2^n), 32 < n <= 63, as `lo, hi` word pairs.
 
    Each update has a portable version, the reference the self-test compares
    the vector versions against. The vector versions are compiled with target
@@ -110,6 +112,28 @@ static void xg_word_portable(uint64_t *restrict acc, const uint32_t *cols, const
         uint64_t b = vals[k], prod = 0;
         for (unsigned s = 0; b; s += 4, b >>= 4) prod ^= mult[b & 15] << s;
         acc[cols[k]] ^= prod;
+    }
+}
+
+/* Unreduced carry-less product of two 64-bit words: `lo` and `hi` halves. */
+static inline void xg_clmul128(uint64_t a, uint64_t b, uint64_t *lo, uint64_t *hi) {
+    uint64_t l = 0, h = 0;
+    for (unsigned i = 0; i < 64; i++)
+        if ((b >> i) & 1) { l ^= a << i; h ^= i ? a >> (64 - i) : 0; }
+    *lo = l; *hi = h;
+}
+
+/* acc[2 cols[k]], acc[2 cols[k] + 1] ^= c * vals[k] for 1 <= k < len: one lane
+   of unreduced 128-bit carry-less sums, for GF(2^n) with 32 < n <= 63. Every
+   product and sum stays below 2^(2n-1) <= 2^125. */
+__attribute__((noinline, aligned(64)))
+static void xg_wide_portable(uint64_t *restrict acc, const uint32_t *cols, const uint64_t *vals,
+                             size_t len, uint64_t c) {
+    for (size_t k = 1; k < len; k++) {
+        uint64_t lo, hi;
+        xg_clmul128(c, vals[k], &lo, &hi);
+        acc[2 * (size_t)cols[k]] ^= lo;
+        acc[2 * (size_t)cols[k] + 1] ^= hi;
     }
 }
 
@@ -207,6 +231,28 @@ static void xg_words_vpclmul(uint64_t *restrict acc, const uint32_t *cols, const
     }
 }
 
+/* One PCLMULQDQ per entry gives the whole 128-bit product. */
+__attribute__((target("pclmul,sse2"), noinline))
+__attribute__((aligned(64)))
+static void xg_wide_pclmul(uint64_t *restrict acc, const uint32_t *cols, const uint64_t *vals,
+                           size_t len, uint64_t c) {
+    __m128i a = _mm_cvtsi64_si128((long long)c);
+    for (size_t k = 1; k < len; k++) {
+        __m128i p = _mm_clmulepi64_si128(a, _mm_cvtsi64_si128((long long)vals[k]), 0x00);
+        __m128i *q = (__m128i *)(acc + 2 * (size_t)cols[k]);
+        _mm_storeu_si128(q, _mm_xor_si128(_mm_loadu_si128(q), p));
+    }
+}
+
+/* The 128-bit product of `a` and `b` by PCLMULQDQ. */
+__attribute__((target("pclmul,sse2")))
+static void xg_clmul128_pclmul(uint64_t a, uint64_t b, uint64_t *lo, uint64_t *hi) {
+    __m128i p = _mm_clmulepi64_si128(_mm_cvtsi64_si128((long long)a),
+                                     _mm_cvtsi64_si128((long long)b), 0x00);
+    *lo = (uint64_t)_mm_cvtsi128_si64(p);
+    *hi = (uint64_t)_mm_cvtsi128_si64(_mm_unpackhi_epi64(p, p));
+}
+
 /* CPUID leaf 1 ECX: PCLMULQDQ 1, OSXSAVE 27, AVX 28. Leaf 7 EBX: AVX2 5,
    AVX512F 16, AVX512BW 30; ECX: GFNI 8, VPCLMULQDQ 10. XCR0 bits 1-2 are the
    SSE and AVX state, 5-7 the AVX-512 state. XGETBV runs only once OSXSAVE is
@@ -280,6 +326,24 @@ static inline void xg_word(int level, uint64_t *restrict acc, const uint32_t *co
 #endif
     (void)level;
     xg_word_portable(acc, cols, vals, len, c);
+}
+
+
+static inline void xg_wide(int level, uint64_t *restrict acc, const uint32_t *cols,
+                           const uint64_t *vals, size_t len, uint64_t c) {
+#if XG_X86
+    if (level >= XG_PCLMUL) { xg_wide_pclmul(acc, cols, vals, len, c); return; }
+#endif
+    (void)level;
+    xg_wide_portable(acc, cols, vals, len, c);
+}
+
+static inline void xg_mul128(int level, uint64_t a, uint64_t b, uint64_t *lo, uint64_t *hi) {
+#if XG_X86
+    if (level >= XG_PCLMUL) { xg_clmul128_pclmul(a, b, lo, hi); return; }
+#endif
+    (void)level;
+    xg_clmul128(a, b, lo, hi);
 }
 
 #endif

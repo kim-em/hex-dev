@@ -39,8 +39,9 @@
      binary tables have power-of-two size, so exclusive or stays a code.
      Pivot rows keep the logarithms of their codes.
    - GF(2^n), n <= 32: the accumulator holds unreduced carry-less sums, below
-     2^(2n-1) <= 2^63. A column is reduced once, when it is read; reduction is
-     linear, so this is the model's reduced sum. Products use PCLMULQDQ when
+     2^(2n-1) <= 2^63. For 32 < n <= 63, `run_wide` keeps 64-bit codes and
+     128-bit unreduced sums, on Lean rows only. A column is reduced once, when
+     it is read; reduction is linear, so this is the model's reduced sum. Products use PCLMULQDQ when
      the machine has it, or a 16-entry multiple table of the row multiplier
      (`extension_group.h`); reduction folds the bits above n by
      4-bit tables of `v * x^(n + 4i) mod (x^n + irr)`.
@@ -81,7 +82,7 @@ static int read_nat(b_lean_obj_arg o, uint64_t bound, uint64_t *out) {
 
 static inline lean_object *box_u64(uint64_t v) { return lean_uint64_to_nat(v); }
 
-enum { TABLE, BINARY_TABLE, CLMUL, PRIME };
+enum { TABLE, BINARY_TABLE, CLMUL, PRIME, CLMUL_WIDE };
 
 typedef struct {
     int kind;
@@ -91,6 +92,7 @@ typedef struct {
     unsigned n;               /* CLMUL degree */
     uint64_t irr;
     uint64_t fold[8][16];     /* CLMUL: v * x^(n + 4i) mod f */
+    uint64_t wfold[16][16];   /* CLMUL_WIDE: v * x^(n + 4i) mod f */
 } field_t;
 
 static void field_free(field_t *f) {
@@ -136,6 +138,29 @@ static uint64_t slow_reduce(unsigned n, uint64_t irr, uint64_t x) {
     return x;
 }
 
+/* `x = lo + 2^64 hi` reduced by `x^n = irr`, from the top bit, for 32 < n <= 63. */
+static uint64_t slow_reduce128(unsigned n, uint64_t irr, uint64_t lo, uint64_t hi) {
+    for (int j = 127; j >= (int)n; j--) {
+        int set = j >= 64 ? (int)((hi >> (j - 64)) & 1) : (int)((lo >> j) & 1);
+        if (!set) continue;
+        /* Clear bit j and add irr * x^(j - n). */
+        if (j >= 64) hi ^= UINT64_C(1) << (j - 64); else lo ^= UINT64_C(1) << j;
+        unsigned s = (unsigned)j - n;
+        lo ^= s < 64 ? irr << s : 0;
+        hi ^= s == 0 ? 0 : s < 64 ? irr >> (64 - s) : irr << (s - 64);
+    }
+    return lo;
+}
+
+/* An unreduced carry-less sum below 2^(2n-1) reduced by folding the bits above
+   `n` four at a time. */
+static inline uint64_t wide_reduce(const field_t *f, uint64_t lo, uint64_t hi) {
+    uint64_t high = (lo >> f->n) | (hi << (64 - f->n));
+    uint64_t x = lo & ((UINT64_C(1) << f->n) - 1);
+    for (unsigned i = 0; high; i++, high >>= 4) x ^= f->wfold[i][high & 15];
+    return x;
+}
+
 /* `Field.valid` and the arithmetic tables. */
 static int field_read(b_lean_obj_arg F, field_t *f) {
     memset(f, 0, sizeof(*f));
@@ -162,9 +187,21 @@ static int field_read(b_lean_obj_arg F, field_t *f) {
         return 1;
     }
     uint64_t n, irr;
-    if (!read_nat(lean_ctor_get(F, 0), 33, &n) || n < 1) return 0;
+    if (!read_nat(lean_ctor_get(F, 0), 64, &n) || n < 1) return 0;
     if (!read_nat(lean_ctor_get(F, 1), UINT64_C(1) << n, &irr)) return 0;
-    f->kind = CLMUL; f->n = (unsigned)n; f->irr = irr; f->q = UINT64_C(1) << n;
+    f->n = (unsigned)n; f->irr = irr; f->q = UINT64_C(1) << n;
+    if (n > 32) {
+        f->kind = CLMUL_WIDE;
+        for (unsigned i = 0; i < 16; i++)
+            for (uint64_t v = 0; v < 16; v++) {
+                unsigned shift = f->n + 4 * i;
+                uint64_t lo = shift < 64 ? v << shift : 0;
+                uint64_t hi = shift < 64 ? (shift ? v >> (64 - shift) : 0) : v << (shift - 64);
+                f->wfold[i][v] = shift + 4 <= 128 ? slow_reduce128(f->n, irr, lo, hi) : 0;
+            }
+        return 1;
+    }
+    f->kind = CLMUL;
     for (unsigned i = 0; i < 8; i++)
         for (uint64_t v = 0; v < 16; v++) {
             unsigned shift = f->n + 4 * i;
@@ -175,6 +212,11 @@ static int field_read(b_lean_obj_arg F, field_t *f) {
 
 static inline uint64_t field_mul(const field_t *f, uint64_t a, uint64_t b) {
     if (f->kind == CLMUL) return clmul_reduce(f, clmul_slow(a, b));
+    if (f->kind == CLMUL_WIDE) {
+        uint64_t lo, hi;
+        xg_clmul128(a, b, &lo, &hi);
+        return wide_reduce(f, lo, hi);
+    }
     if (a == 0 || b == 0) return 0;
     return f->exp[f->log[a] + f->log[b]];
 }
@@ -194,7 +236,7 @@ static inline uint64_t field_neg(const field_t *f, uint64_t a) {
 }
 
 static uint64_t field_inv(const field_t *f, uint64_t a) {
-    if (f->kind != CLMUL) return f->exp[(f->m - f->log[a]) % f->m];
+    if (f->kind != CLMUL && f->kind != CLMUL_WIDE) return f->exp[(f->m - f->log[a]) % f->m];
     /* binaryPower n irr n 1 a (2^n - 2) */
     uint64_t acc = 1, e = f->q - 2;
     for (unsigned i = 0; i < f->n; i++) {
@@ -943,6 +985,141 @@ static lean_object *run_prime(uint64_t p, b_lean_obj_arg columns_arg, b_lean_obj
     return result;
 }
 
+/* `run` on Lean rows over GF(2^n), 32 < n <= 63, with the rows of
+   `run_prime`. The accumulator holds unreduced 128-bit carry-less sums, below
+   2^(2n-1) <= 2^125, as `lo, hi` word pairs; a column is reduced once, when it
+   is read. The work units, allowance checks, trace and results are those of
+   `run`. Packed rows never reach it: their codes have at most 32 bits. */
+__attribute__((noinline))
+static lean_object *run_wide(const field_t *fp, b_lean_obj_arg columns_arg, b_lean_obj_arg reducers,
+                             b_lean_obj_arg targets, int provenance, b_lean_obj_arg budget_arg,
+                             int independent) {
+    field_t f = *fp;
+    uint64_t columns, budget;
+    size_t nr = lean_array_size(reducers), nt = lean_array_size(targets);
+    if (!read_nat(columns_arg, UINT64_C(2147483648), &columns) ||
+        (uint64_t)nr + nt >= UINT64_C(2147483648))
+        return lean_box(0);
+    uint64_t per = columns * columns + 2 * columns + 1;
+    if ((uint64_t)nt > ((UINT64_C(1) << 63) - 1) / per) return lean_box(0);
+    if (!read_nat(budget_arg, UINT64_C(1) << 63, &budget)) budget = UINT64_MAX;
+    prow_t *pivots = xmalloc(checked_mul(nr + nt, sizeof(prow_t)));
+    size_t np = 0;
+    uint32_t *pivot_of = xcalloc((size_t)columns, sizeof(uint32_t));
+    uint64_t *nodes = xmalloc(checked_mul(nr + nt, sizeof(uint64_t)));
+    prow_t *rows_t = xmalloc(checked_mul(nt, sizeof(prow_t)));
+    size_t nread = 0;
+    int ok = 1;
+    for (size_t i = 0; i < nr && ok; i++) {
+        if (!prow_read(lean_array_get_core(reducers, i), f.q, columns, 0, &pivots[np])) {
+            ok = 0;
+            break;
+        }
+        np++;
+        if (pivots[i].len == 0 || pivots[i].vals[0] != 1 || pivot_of[pivots[i].cols[0]] != 0) ok = 0;
+        else pivot_of[pivots[i].cols[0]] = (uint32_t)(i + 1);
+    }
+    for (size_t i = 0; i < nt && ok; i++) {
+        if (!prow_read(lean_array_get_core(targets, i), f.q, columns, 0, &rows_t[i])) ok = 0;
+        else nread++;
+    }
+    lean_object *result = lean_box(0);
+    if (ok) {
+        for (size_t i = 0; i < nr; i++) nodes[i] = i;
+        uint64_t base = nr + nt;
+        uint64_t *acc = xcalloc(checked_mul((size_t)columns, 2), sizeof(uint64_t));
+        uint32_t *keys = xmalloc(checked_mul((size_t)columns, sizeof(uint32_t)));
+        uint64_t *values = xmalloc(checked_mul((size_t)columns, sizeof(uint64_t)));
+        lean_object *rows = lean_mk_empty_array();
+        lean_object *trace = lean_mk_empty_array();
+        uint64_t work = 0;
+        size_t ntrace = 0;
+        int complete = 1;
+        int level = xg_word_level();
+#ifdef HEX_GROEBNER_EXTENSION_SELFTEST
+        if (xg_forced >= 0 && level > 0) level = xg_forced;
+#endif
+        for (size_t ti = 0; ti < nt && complete; ti++) {
+            prow_t *t = &rows_t[ti];
+            if (t->len == 0) continue;
+            for (size_t k = 0; k < t->len; k++) acc[2 * (size_t)t->cols[k]] = t->vals[k];
+            uint64_t node = nr + ti;
+            uint64_t last = t->cols[t->len - 1];
+            size_t len = 0;
+            for (uint64_t col = t->cols[0]; col <= last; col++) {
+                work++;
+                uint64_t a = wide_reduce(&f, acc[2 * col], acc[2 * col + 1]);
+                acc[2 * col] = 0; acc[2 * col + 1] = 0;
+                if (a == 0) continue;
+                uint32_t pv = pivot_of[col];
+                if (pv == 0) {
+                    keys[len] = (uint32_t)col;
+                    values[len] = a;
+                    len++;
+                    continue;
+                }
+                const prow_t *r = &pivots[pv - 1];
+                /* Negation is the identity in characteristic two. */
+                uint64_t c = a;
+                xg_wide(level, acc, r->cols, r->vals, r->len, c);
+                work += r->len;
+                if (r->cols[r->len - 1] > last) last = r->cols[r->len - 1];
+                if (provenance) {
+                    lean_object *op = lean_alloc_ctor(0, 3, 0);
+                    lean_ctor_set(op, 0, box_u64(node));
+                    lean_ctor_set(op, 1, box_u64(nodes[pv - 1]));
+                    lean_ctor_set(op, 2, box_u64(c));
+                    trace = lean_array_push(trace, op);
+                    node = base + ntrace++;
+                }
+                if (work > budget) { complete = 0; break; }
+            }
+            if (!complete) break;
+            if (len != 0 && independent) {
+                rows = lean_array_push(rows,
+                    prime_pivot(keys, values, len, ti, provenance, node, 1, 0));
+            } else if (len != 0) {
+                uint64_t lead = values[0];
+                uint64_t m = lead == 1 ? 1 : field_inv(&f, lead);
+                if (m != 1) {
+                    for (size_t k = 0; k < len; k++) values[k] = field_mul(&f, m, values[k]);
+                    work += len;
+                    if (provenance) {
+                        lean_object *op = lean_alloc_ctor(1, 2, 0);
+                        lean_ctor_set(op, 0, box_u64(node));
+                        lean_ctor_set(op, 1, box_u64(m));
+                        trace = lean_array_push(trace, op);
+                        node = base + ntrace++;
+                    }
+                }
+                prow_t *r = &pivots[np];
+                r->len = len;
+                r->cols = xmalloc(len * sizeof(uint32_t));
+                r->vals = xmalloc(len * sizeof(uint64_t));
+                memcpy(r->cols, keys, len * sizeof(uint32_t));
+                memcpy(r->vals, values, len * sizeof(uint64_t));
+                pivot_of[keys[0]] = (uint32_t)(np + 1);
+                nodes[np] = node;
+                rows = lean_array_push(rows,
+                    prime_pivot(keys, values, len, ti, provenance, node, m, 0));
+                np++;
+            }
+            if (work > budget) complete = 0;
+        }
+        if (!complete) {
+            lean_dec(rows); lean_dec(trace);
+            rows = lean_mk_empty_array();
+            trace = lean_mk_empty_array();
+        }
+        result = some(echelon(rows, trace, work, complete));
+        free(acc); free(keys); free(values);
+    }
+    for (size_t i = 0; i < np; i++) { free(pivots[i].cols); free(pivots[i].vals); }
+    for (size_t i = 0; i < nread; i++) { free(rows_t[i].cols); free(rows_t[i].vals); }
+    free(pivots); free(pivot_of); free(nodes); free(rows_t);
+    return result;
+}
+
 LEAN_EXPORT lean_object *lean_hex_groebner_extension_eliminate(
         b_lean_obj_arg F, b_lean_obj_arg columns, b_lean_obj_arg reducers,
         b_lean_obj_arg targets, uint8_t provenance, b_lean_obj_arg budget,
@@ -951,6 +1128,8 @@ LEAN_EXPORT lean_object *lean_hex_groebner_extension_eliminate(
     if (!field_read(F, &f)) return lean_box(0);
     if (f.kind == PRIME) return run_prime(f.q, columns, reducers, targets, provenance, budget,
                                           independent, 0);
+    if (f.kind == CLMUL_WIDE)
+        return run_wide(&f, columns, reducers, targets, provenance, budget, independent);
     return run(&f, columns, reducers, targets, provenance, budget, independent, 0);
 }
 

@@ -173,7 +173,7 @@ def gf2n (n : Nat) (irr : UInt64) (hn : 0 < n) (hn64 : n < 64)
       | none => fun a => (gf2nDecode n irr hn hn64 hirr a)⁻¹.val.toNat
     kernel := match table with
       | some T => some (.table T.1 true)
-      | none => if n ≤ 32 then some (.binary n irr.toNat) else none }
+      | none => some (.binary n irr.toNat) }
 
 /-- Build a packed characteristic-two adapter from raw words. The degree must
 be positive and below 64, `irr` must hold only the coefficients below `x^n`, and

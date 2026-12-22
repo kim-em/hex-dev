@@ -252,8 +252,8 @@ with a dense accumulator, natively when the adapter supplies a kernel
 `Coefficients.Table.limit` (`2^16`) elements and for the packed fields of
 `Adapter.gf2n` of at most `Coefficients.Table.binaryLimit` (`2^12`), with
 exclusive-or sums for the latter, and carry-less products with one delayed
-reduction per column for `GF(2^n)`, `n ≤ 32`, above that size. Its Lean body is the portable
-elimination on the admitted range; other fields run that elimination in the
+reduction per column for `GF(2^n)`, `n ≤ 63`, above that size (128-bit sums
+above `n = 32`). Its Lean body is the portable elimination on the admitted range; other fields run that elimination in the
 adapter's arithmetic. The elimination interface mirrors the prime-field
 `eliminateWith` (`Echelon`, `Pivot`, `RowOp`, a work allowance and an
 optional trace), so that a shared elimination over a field interface can
@@ -319,7 +319,7 @@ Coverage is partial. The prime-field F4 machinery (pair queue, monomial
 table, packed coefficient widths, signature route and sampling) is
 prime-field only; the extension-field F4 shares its algorithm, not its code,
 and has no native elimination for `GF(p^k)` above `Coefficients.Table.limit`
-elements, `GF(2^n)` with `n > 32`, or `Adapter.gf2nPoly` fields above
+elements, `GF(2^n)` with `n > 63`, or `Adapter.gf2nPoly` fields above
 `Coefficients.Table.limit` elements. Singular compares
 in every presented field (`(p,a)` with Hex's `minpoly`, and its Zech tables for
 `q < 2^16` through an explicit isomorphism); msolve 0.11 computes reduced

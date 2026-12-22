@@ -31,9 +31,10 @@ that a later shared elimination over a field interface can absorb both.
 `eliminateWith` is the portable elimination over any code arithmetic.
 `Elimination.attempt` is a bounded native provider (`ffi/extension_eliminate.c`)
 for three kinds of `Field`: logarithm tables, with exclusive-or addition in
-characteristic two, `GF(2^n)` for `n ≤ 32` by carry-less products whose
-reduction is delayed until a column is read, once per column, and residues
-modulo a prime `p < 2^62` on 64-bit words. Its Lean body,
+characteristic two, `GF(2^n)` for `n ≤ 63` by carry-less products whose
+reduction is delayed until a column is read, once per column (above `n = 32`
+the delayed sums take 128 bits), and residues modulo a prime `p < 2^62` on
+64-bit words. Its Lean body,
 `Elimination.attemptPortable`, is `eliminateWith` on the admitted range
 (`Elimination.fits`) and `none` outside it. The F4 producer is unchecked: its
 results are accepted only through the independent certificate check. -/
@@ -114,7 +115,7 @@ def inv : Field → Nat → Nat
 
 /-- The native range: tables of at most `Coefficients.Table.limit` codes whose
 entries index within the tables and whose exponentials are nonzero codes, of a
-power-of-two size when sums are exclusive or, `GF(2^n)` with `1 ≤ n ≤ 32`
+power-of-two size when sums are exclusive or, `GF(2^n)` with `1 ≤ n ≤ 63`
 and `irr < 2^n`, or residues modulo `2 ≤ p < 2^62`. Every sum, product and
 negation of codes is then a code; for tables, products and negations of
 nonzero codes are nonzero. The residue arithmetic needs no primality: `inv x`
@@ -128,7 +129,7 @@ def valid : Field → Bool
       T.log.size == T.size && T.zech.size == m && T.negOne < m &&
       T.exp.toList.all (fun x => 0 < x && x < T.size) && T.log.toList.all (· < m) &&
       T.zech.toList.all (· ≤ m)
-  | binary n irr => 1 ≤ n && n ≤ 32 && irr < 2 ^ n
+  | binary n irr => 1 ≤ n && n ≤ 63 && irr < 2 ^ n
   | prime p => 2 ≤ p && p < 2 ^ 62
 
 end Field

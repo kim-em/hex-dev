@@ -76,6 +76,8 @@ private def field? : String → Option Adapter
   | "gf2^4" => Adapter.binary? 4 0b0011
   | "gf2^8" => Adapter.binary? 8 0x1B
   | "gf2^16" => Adapter.binary? 16 0x2D
+  | "gf2^40" => Adapter.binary? 40 0x39
+  | "gf2^63" => Adapter.binary? 63 0b11
   | name =>
     if name.startsWith "prime:" then (name.drop 6).toNat?.bind primeOf? else none
 
