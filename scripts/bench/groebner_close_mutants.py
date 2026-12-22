@@ -87,7 +87,7 @@ INDEX_MUTATIONS = [
     ('hit-tag', """        if(stored!=key) continue;
         if(coordinates""", """        if(coordinates"""),
     ('hit-empty', 'while(link && visits<=count && visits<4096) {', 'while(visits<=count && visits<4096) {'),
-    ('hit-capacity', 'count>=lean_unbox(max_count) || (count+1)*4>capacity) goto fallback;',
+    ('hit-capacity', 'count>=lean_unbox(max_count) || (count+1)*8>capacity) goto fallback;',
      'count>=lean_unbox(max_count)) goto fallback;'),
     ('intern-step', """        pos=(pos+1)&(capacity-1);
         link=hit_read32(slot_data+pos*8);
@@ -108,22 +108,30 @@ INDEX_MUTATIONS = [
     ('intern-home', """    size_t pos=(size_t)(mixed&(capacity-1));
     const uint8_t *arena=lean_sarray_cptr(exponents),*slot_data""", """    size_t pos=(size_t)((mixed>>32)&(capacity-1));
     const uint8_t *arena=lean_sarray_cptr(exponents),*slot_data"""),
-    ('intern-capacity', 'if(link || count>=lean_unbox(max_count) || (count+1)*4>capacity) goto portable;',
+    ('intern-capacity', 'if(link || count>=lean_unbox(max_count) || (count+1)*8>capacity) goto portable;',
      'if(link || count>=lean_unbox(max_count)) goto portable;'),
-    ('intern-stored-tag', """hit_write64(m+8,mask);hit_write64(m+16,hash);
-        fields[5]=lean_sarray_ensure_exclusive(fields[5]);
-        hit_write32(lean_sarray_cptr(fields[5])+pos*8,count+1);
-        hit_write32(lean_sarray_cptr(fields[5])+pos*8+4,key);""", """hit_write64(m+8,mask);hit_write64(m+16,hash);
-        fields[5]=lean_sarray_ensure_exclusive(fields[5]);
-        hit_write32(lean_sarray_cptr(fields[5])+pos*8,count+1);
-        hit_write32(lean_sarray_cptr(fields[5])+pos*8+4,key^1);"""),
-    ('batch-overlay', 'if(!link && inserted) {', 'if(!link && !inserted) {'),
+    ('intern-stored-tag', """hit_write64(m,degree);hit_write64(m+8,mask);hit_write64(m+16,hash);
+        lean_object *sl=lean_sarray_ensure_exclusive(lean_ctor_get(updated,5));
+        lean_ctor_set(updated,5,sl);
+        hit_write32(lean_sarray_cptr(sl)+pos*8,count+1);
+        hit_write32(lean_sarray_cptr(sl)+pos*8+4,key);""", """hit_write64(m,degree);hit_write64(m+8,mask);hit_write64(m+16,hash);
+        lean_object *sl=lean_sarray_ensure_exclusive(lean_ctor_get(updated,5));
+        lean_ctor_set(updated,5,sl);
+        hit_write32(lean_sarray_cptr(sl)+pos*8,count+1);
+        hit_write32(lean_sarray_cptr(sl)+pos*8+4,key^1);"""),
+    ('batch-overlay', '''if(!link && inserted) {
+                    /* An empty slot may hold a planned insertion. */
+                    probe=pos&s.overlay_mask;''', '''if(!link && !inserted) {
+                    /* An empty slot may hold a planned insertion. */
+                    probe=pos&s.overlay_mask;'''),
     ('batch-overlay-slot', 's.slots[s.overlay[probe]-1]!=pos', 's.slots[s.overlay[probe]-1]==pos'),
-    ('batch-step', """            pos=(pos+1)&(capacity-1);
-            if((word>>32)==key) {""", """            pos=(pos+2)&(capacity-1);
-            if((word>>32)==key) {"""),
-    ('batch-tag', 'if((word>>32)==key) {', 'if(1) {'),
-    ('batch-capacity', 'current>=lean_unbox(max_count) || (current+1)*4>capacity) PRODUCTS_REFUSE();',
+    ('batch-step', """                pos=(pos+1)&(capacity-1);
+                if((word>>32)==key) {""", """                pos=(pos+2)&(capacity-1);
+                if((word>>32)==key) {"""),
+    ('batch-tag', """if((word>>32)==key) {
+                    if(arity>limit-work) PRODUCTS_REFUSE();""", """if(1) {
+                    if(arity>limit-work) PRODUCTS_REFUSE();"""),
+    ('batch-capacity', 'current>=lean_unbox(max_count) || (current+1)*8>capacity) PRODUCTS_REFUSE();',
      'current>=lean_unbox(max_count)) PRODUCTS_REFUSE();'),
     ('batch-published-tag', 'hit_write32(published+s.slots[i]*8+4,s.keys[i]);',
      'hit_write32(published+s.slots[i]*8+4,0);'),
