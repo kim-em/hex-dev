@@ -52,9 +52,10 @@ runs stopped by the memory cap.
 
 `idle_core.py` chooses an idle CPU without reserving it, so two processes launched in the same
 second can choose the same one. That happened once: run4's `liftLines` run and the first stress
-inventory run (`sizes kahan-centre collins`, 0.65 s) both started on CPU 120 at 11:13:53Z, so the
-start of `liftLines`' first outer trial shared its CPU with that run for under a second. Both
-samples are kept as recorded; no other two runs overlapped on one CPU.
+inventory run (`sizes kahan-centre collins`, 0.65 s) both launched on CPU 120 within the same
+second, 11:13:53Z. The logs' one-second timestamps do not resolve whether that run overlapped
+`liftLines`' first timed trial. Both samples are kept as recorded; the other CPUs that appear twice
+belong to runs that one stream ran one after the other.
 
 - **run4** measured commit `6d93c3dfac`, which is `main` at `f1a719b1a0` plus the bench changes
   ([source](data/hexcad-bench/run4.source.patch), [script](data/hexcad-bench/run4.sh),
@@ -358,7 +359,8 @@ factor nullified over a sample (`x₁ x₂ - x₀` over `x₀ = x₁ = 0`, `x₀
 `x₀ = x₁ = x₂ = 0`), and its answers there are Collins'. Both are left out of the domain, with the reason stated in the bench. `kahan-axis` is outside it because Collins'
 operator exceeds the measurement caps there, and `Φ_2` because under the three operators its
 projections have the same sizes, root bounds, degrees and bit lengths at every level and its runs
-the same cell counts (the stress inventory), so it would add no distinct comparison.
+the same cell counts (the stress inventory); those matching summaries are the reason it is left
+out.
 
 **Development runs.** The diverged comparison ran on an uncommitted bench version, which differed
 only in having no domain filter on the compare group; the run is the motivation for the filter, not
@@ -391,13 +393,14 @@ the native check (`checkQEM`). `Cert.certify` does that work, and `certifyKahanC
 `certifyPhi2` time it, hashing the answer and the verdict of the compiled checker `checkQE`, which
 replays the check once more; the operator is not hashed, since a run that falls back from Lazard's
 operator panics. The bench comment gives the source operation bound (one cover per exported stack;
-per cover over `m` members below the root, one specialization per member to test nullification
-and form its fibre evidence, then one root isolation per member, which specializes again; one
-point per used chain root and exported cell, each linked to the parent sample; at most `m`
+per cover over `m` members below the root, one specialization per member to test nullification and
+form its fibre evidence, then one root isolation per member, which specializes again; one point per
+used chain root and exported cell, each linked to the parent sample below the root; at most `m`
 derivative and `m (m - 1) / 2` pair resultant certificates; the recomputed projection and a
-factorization of each of its polynomials over the path; and per exported cell a sign witness per
-atom, with each atom factored over the path; the check replays the same). The cost of each of these
-grows with the degrees and coefficient sizes, which no count fixes, so the registrations are
+factorization of each of its polynomials over the path; a sign witness per answer atom at each cell
+of the free level and per matrix atom at each leaf, for atoms of at most the cell's level, with each
+nonempty one factored over the path; the check replays the same). The cost of each of these grows
+with the degrees and coefficient sizes, which no count fixes, so the registrations are
 representative observations without a model.
 
 | Case | Coordinates | `certify` (median, run4) | Peak RSS | `qe` under Lazard (run4) | ratio |

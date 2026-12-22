@@ -227,8 +227,8 @@ a factor nullified over a sample: `product-value` (`x₁ x₂ - x₀` vanishes i
 `x₀ = x₁ = x₂ = 0`). `kahan-axis` is outside it because Collins' operator on it
 exceeds the measurement caps (reports/hexcad-performance.md), and `Φ_2` because under the three
 operators its projections have the same sizes, root bounds, degrees and bit lengths at every
-level and its runs the same cell counts (the report's inventory), so it would add no distinct
-comparison. Every case in the domain has at most one free coordinate. -/
+level and its runs the same cell counts (the report's inventory); those matching summaries are
+the reason it is left out. Every case in the domain has at most one free coordinate. -/
 initialize compareRef : IO.Ref (List Case) ←
   IO.mkRef ((Corpus.all ++ Corpus.biconditionals).filter fun c =>
     c.name != "product-value" && c.name != "quadratic-root")
@@ -312,13 +312,15 @@ def certifyPhi2 : Unit → IO UInt64 := fun () => certifyCase "phi-2"
 -- `HexCoverings/McCallum.lean:541`), recomputes the projection (`lzProjectionM`,
 -- `HexCoverings/McCallum.lean:458`) and factors each recomputed projection polynomial over the path
 -- (`prodOfM`, `HexCoverings/RefuteExport.lean:291`, `HexCAD/Cert.lean:750`); and it gives each
--- exported cell one sign witness per matrix or answer atom, each atom factored over the path
--- (`HexCAD/Cert.lean:774`). The check (`checkCoverM`, `HexCAD/Cert.lean:416`) replays the same
--- covers, projections and resultants. The cost of each of these operations grows with the degrees
--- and coefficient sizes of the members and of the sample points, which no count fixes, so the
--- registrations record time and memory at two sizes of the intended use (three and seven
--- coordinates) without a model. The four-coordinate `kahan-axis` takes about 14 s, too long for
--- every `verify`, so `hexcad_bench certify kahan-axis` times it instead.
+-- exported cell at the free level (`k + 1 = n`) one sign witness per answer atom, and each leaf
+-- cell one per matrix atom, for the atoms whose level is at most the cell's, each nonempty one
+-- factored over the path (`known`, `HexCAD/Cert.lean:770`). The check (`checkCoverM`,
+-- `HexCAD/Cert.lean:416`) replays the same covers, projections and resultants. The cost of each of
+-- these operations grows with the degrees and coefficient sizes of the members and of the sample
+-- points, which no count fixes, so the registrations record time and memory at two sizes of the
+-- intended use (three and seven coordinates) without a model. The four-coordinate `kahan-axis`
+-- takes about 14 s, too long for every `verify`, so `hexcad_bench certify kahan-axis` times it
+-- instead.
 setup_fixed_benchmark certifyKahanCentre where { expectedHash := some 0xc9a0f6a5aa7510a8 }
 setup_fixed_benchmark certifyPhi2 where { expectedHash := some 0x2992a20517645cd6 }
 
