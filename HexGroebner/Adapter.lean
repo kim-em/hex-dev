@@ -19,7 +19,9 @@ public import HexGF2.RabinSoundness
 An adapter fixes an exact field presentation: characteristic, extension
 degree, defining polynomial and the canonical natural code of every element.
 Certificates store these codes, and their arithmetic is the field arithmetic
-read through the encoding. Prime fields use residues. `gfq` presents the
+read through the encoding. Prime fields use residues: `primeOf` admits every
+prime with supplied evidence, including primes at and above `2^31`, through the
+portable route with no native kernel. `gfq` presents the
 quotient fields of `HexGFqField` by the base-`p` digits of the reduced
 representative. `gf2n` presents the packed single-word fields of `HexGF2` by
 the representative's bit pattern, with carry-less multiplication; `binary?`
@@ -81,15 +83,19 @@ def codec {K : Type} [Add K] [Mul K] [Neg K] (size : Nat) (encode : K → Nat)
   .ops size (fun a b => encode (decode a + decode b)) (fun a b => encode (decode a * decode b))
     (fun a => encode (-decode a))
 
-/-- Residues modulo a prime with primality evidence. -/
-def prime (field : PrimeField) : Adapter where
-  characteristic := field.modulus.toNat
+/-- Residues modulo any prime `p`, given primality evidence, as natural codes
+below `p` with ordinary residue arithmetic. No bound on `p` is required: the
+codes are naturals, so this adapter is lawful for primes at and above `2^31`,
+where `ZMod64.Bounds` and the native prime-field kernels do not apply. It
+installs no native elimination kernel (`kernel = none`), so its computations
+use the portable generic route. -/
+def primeOf (p : Nat) (_hp : Hex.Nat.Prime p) : Adapter where
+  characteristic := p
   degree := 1
   modulus := [0, 1]
   arithmetic := .prime
-  coefficients := .prime field.modulus.toNat
+  coefficients := .prime p
   inv a :=
-    let p := field.modulus.toNat
     -- Fermat inversion with ordinary residues.
     (List.range (p - 2).log2.succ).foldl
       (fun (acc : Nat × Nat) i =>
@@ -97,6 +103,10 @@ def prime (field : PrimeField) : Adapter where
         let value := if (p - 2).testBit i then value * power % p else value
         (value, power * power % p))
       (1, a % p) |>.1
+
+/-- Residues modulo a prime of the optimized range `2 ≤ p < 2^31`. This is
+`primeOf` for the field's modulus, so both adapters present the same codes. -/
+def prime (field : PrimeField) : Adapter := primeOf field.modulus.toNat field.prime
 
 section GFq
 

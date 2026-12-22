@@ -45,8 +45,9 @@ def fields : List (String × Adapter) := [
   ("gf2^16", binary 16 0x2D),
   ("gf2^63", binary 63 0b11)]
 
-/-- Code of the presentation generator `a`. -/
-def gen (A : Adapter) : Nat := A.characteristic
+/-- Code of the presentation generator `a`: the residue of `x` for an
+extension, and `-2` for a prime field, where `x` would be the code `p ≡ 0`. -/
+def gen (A : Adapter) : Nat := if A.degree == 1 then A.characteristic - 2 else A.characteristic
 
 /-- Code of `a ^ k`. -/
 def pow (A : Adapter) : Nat → Nat

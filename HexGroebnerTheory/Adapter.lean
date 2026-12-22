@@ -18,9 +18,10 @@ public section
 
 /-! Presentations of the finite-field adapters.
 
-Each adapter's codes present a Mathlib field: `Adapter.prime` presents
-`ZMod p`, `Adapter.gfq` the `HexGFqField` quotient field through its base-`p`
-digit encoding, and `Adapter.gf2n` the packed field `HexGF2.GF2n` through its
+Each adapter's codes present a Mathlib field: `Adapter.primeOf` (and so
+`Adapter.prime`) presents `ZMod p` for every prime `p`, without a word bound,
+`Adapter.gfq` the `HexGFqField` quotient field through its base-`p` digit
+encoding, and `Adapter.gf2n` the packed field `HexGF2.GF2n` through its
 bit pattern. With a presentation, every successful generic-route result is
 sound: certified bases are reduced Gröbner bases of the original ideal,
 accepted divisions are standard representations, remainders are normal forms
@@ -56,6 +57,14 @@ operations become the code operations of `Adapter.codec` by construction. -/
   encode_neg x := by
     show encode (-x) = encode (-decode (encode x))
     rw [decode_encode]
+
+/-- `Adapter.primeOf p hp` presents `ZMod p` for every prime `p`, with no bound
+on `p`: its codes are the least natural representatives (`Presentation.prime`). -/
+@[expose] def primeOf (p : Nat) (hp : Hex.Nat.Prime p) :
+    letI : Fact p.Prime := ⟨Nat.prime_def.mpr hp⟩
+    Presentation (Adapter.primeOf p hp).coefficients (ZMod p) :=
+  letI : Fact p.Prime := ⟨Nat.prime_def.mpr hp⟩
+  Presentation.prime p
 
 section GFq
 

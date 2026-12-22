@@ -103,6 +103,11 @@ extension-field arithmetic. Add a lawful carrier or widen the existing
 carrier with proofs before advertising larger modulus support. Do not
 silently bypass `ZMod64.Bounds`. A generic lawful finite-field adapter remains
 usable when no specialized kernel applies, with the selected route reported.
+Primes `p ≥ 2^31` are supported only through the generic prime adapter
+`Adapter.primeOf`, whose natural residue codes present `ZMod p` for every
+prime with supplied evidence. It has no native kernel, takes the portable
+route and carries no performance claim; a specialized wide-prime kernel is
+later work.
 No unimplemented shared finite-field interface is a prerequisite for the
 prime-field F4 implementation.
 
