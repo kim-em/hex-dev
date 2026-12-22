@@ -86,9 +86,9 @@ theorem FieldTransport.leading_complete (table : LiteralSign.Table E)
       apply nonzero
       cases sign : SignType.sign
           (Field.value (Field.literalRep p s hw hp) (q.coeff (q.size - 1))) with
-      | neg => simp [sign] at zero
+      | neg_one => simp [sign] at zero
       | zero => exact sign_eq_zero_iff.mp sign
-      | pos => simp [sign] at zero
+      | one => simp [sign] at zero
 
 /-- Native exact-field query acceptance supplies every finite replay gate
 once its actual operand inventory is recorded in an authenticated table. -/
@@ -476,9 +476,9 @@ theorem FieldTransport.lookup_complete (table : LiteralSign.Table E)
     intro zero
     apply interpreted
     cases sign : SignType.sign (Field.value (Field.literalRep p s hw hp) a) with
-    | neg => simp [sign] at zero
+    | neg_one => simp [sign] at zero
     | zero => exact sign_eq_zero_iff.mp sign
-    | pos => simp [sign] at zero
+    | one => simp [sign] at zero
 
 namespace Replay
 

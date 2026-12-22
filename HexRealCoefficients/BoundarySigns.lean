@@ -40,9 +40,9 @@ theorem below (signs : SelectedSigns root [Isolation.pointQuery point]) (observe
     generalize h : SignType.sign (root.root model.value model.zero_iff model.one model.add
       model.sub model.mul model.nat model.sign - model.value point) = s at code ⊢
     cases s with
-    | neg => rfl
+    | neg_one => rfl
     | zero => norm_num at code
-    | pos => norm_num at code
+    | one => norm_num at code
   exact sub_neg.mp (sign_eq_neg_one_iff.mp negative)
 
 theorem above (signs : SelectedSigns root [Isolation.pointQuery point]) (observed : signs.value = 1) :
@@ -56,9 +56,9 @@ theorem above (signs : SelectedSigns root [Isolation.pointQuery point]) (observe
     generalize h : SignType.sign (root.root model.value model.zero_iff model.one model.add
       model.sub model.mul model.nat model.sign - model.value point) = s at code ⊢
     cases s with
-    | neg => norm_num at code
+    | neg_one => norm_num at code
     | zero => norm_num at code
-    | pos => rfl
+    | one => rfl
   exact sub_pos.mp (sign_eq_one_iff.mp positive)
 /-- A root below the point produces the checked negative boundary sign. -/
 theorem left_sign (model : Model parent ℝ)

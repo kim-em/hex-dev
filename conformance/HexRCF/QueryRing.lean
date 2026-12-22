@@ -81,9 +81,9 @@ theorem killed : read (parameter - 2) = 0 := by
   have observed := lookup_spec (parameter - 2) 0 (by decide +kernel)
   have zero : SignType.sign (read (parameter - 2)) = 0 := by
     cases found : SignType.sign (read (parameter - 2)) with
-    | neg => simp [found] at observed
+    | neg_one => simp [found] at observed
     | zero => rfl
-    | pos => simp [found] at observed
+    | one => simp [found] at observed
   exact sign_eq_zero_iff.mp zero
 
 run_meta Lean.withoutExporting do

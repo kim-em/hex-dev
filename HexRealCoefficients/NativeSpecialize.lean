@@ -260,12 +260,12 @@ private theorem origin_row (origin : Origin context) (following : origin.base.Re
       have valueZero : model.value p.leadingCoeff = 0 := by
         apply sign_eq_zero_iff.mp
         cases h : SignType.sign (model.value p.leadingCoeff) with
-        | neg =>
+        | neg_one =>
           have bad : (-1 : Int) = 0 := by
             simpa only [h, SignType.neg_eq_neg_one, SignType.coe_neg_one] using signZero
           contradiction
         | zero => rfl
-        | pos =>
+        | one =>
           have bad : (1 : Int) = 0 := by
             simpa only [h, SignType.pos_eq_one, SignType.coe_one] using signZero
           contradiction
