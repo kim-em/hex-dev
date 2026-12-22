@@ -196,7 +196,7 @@ lists every median and local exponent.
 | `produceWitness` | model `d⁴ log d` | 4–32 | 667 / 665 ms | −0.16 / −0.16 | 4.74 4.11 4.04 / 4.76 4.08 4.07 | (e) in part scalar to GMP |
 | `exportAtoms` | model `k²` | 16–256 | 24.4 s | +0.03 | 1.95 2.01 2.03 2.05 | consistent |
 | `checkAtoms` | model `k²` | 16–256 | 1.21 s | −0.02 | 1.88 1.99 1.98 1.99 | consistent |
-| `checkRepeatedRoots` | model `k²` | 16–128 | 303 ms | −0.07 | 1.85 1.95 2.00 | consistent |
+| `checkRepeatedRoots` | model `k²` | 16–128 | 302 ms | −0.07 | 1.85 1.95 2.00 | consistent |
 | `projectRepeated` | model `k²` | 16–256 | 145 ms | +0.03 | 1.95 1.99 2.01 2.08 | consistent |
 | `liftAtomsRational` | model `k` | 64–1024 | 86.2 ms | +0.03 | 1.02 1.08 0.91 1.14 | consistent |
 | `liftAtomsAlgebraic` | model `k` | 64–1024 | 1.39 s | +0.01 | 1.00 1.01 1.00 1.04 | consistent |
@@ -212,7 +212,7 @@ lists every median and local exponent.
 | `checkCoefficient` | cited bound `b²` | 128–4096 | 0.528 ms | −1.57 | 0.11 0.02 0.34 0.51 0.84 | bound satisfied |
 | `searchInterleaved` | representative | 4–32 | 130 / 130 ms | +0.24 / +0.24 | 1.39 2.42 2.84 | descriptive; factorization |
 | `checkInterleaved` | representative; count `d³ log d` | 4–32 | 65.7 ms | −1.34 | 1.97 2.09 2.23 | within source bound |
-| `checkInterleavedAlgebraic` | representative; count `d³ log d` | 4–32 | 396 ms | −1.37 | 2.02 2.09 2.07 | within source bound |
+| `checkInterleavedAlgebraic` | representative; count `d³ log d` | 4–32 | 395 ms | −1.37 | 2.02 2.09 2.07 | within source bound |
 
 β is lean-bench's residual log-log slope against the declared formula, "local" lists the
 exponents between adjacent rungs' medians, and "largest" is the median at the largest rung.
@@ -245,8 +245,7 @@ remaining term is `checkRationalModel`'s, below.
 2. Run 7 at the code head agrees with the declared `Θ(d)`: β −0.02, local exponents 0.91,
    0.96, 0.97 and 1.01, and 0.492 ms at `d = 1024`.
 3. There is no isolated before/after measurement. Run 6, on a different base, was
-   inconclusive (β +0.30 and +0.31, local exponents rising to 1.51), and a flat profile of its
-   child at `d = 1024` put 21% of samples in `List.get?Internal`. Main's changes to
+   inconclusive (β +0.30 and +0.31, local exponents rising to 1.51). Main's changes to
    `Model.lean` and the sample evaluation (§Run 6) lie between the two runs, so their
    difference is not presented as the effect of the fix.
 
@@ -339,16 +338,19 @@ Instruction counts and flat profiles of `once produceWitness d count` on leased 
 What the counts and profiles attribute (measured on run 6's base, a different one,
 [g4/](https://github.com/kim-em/hex-dev/blob/1d69e6f63b/reports/data/hexcoverings-bench/g4/README.txt)):
 
-- The instructions per unit of the model weights rise by a factor of 1.48 from `d = 4` to
-  `d = 8`, which adds 0.57 to the first local exponent of the instruction counts (4.64,
-  then 4.15 and 4.09). They then rise only by 1.09 and 1.06.
+- The instructions per unit of the model weights `d²(d² − 1)/12` rise by a factor of 1.48
+  from `d = 4` to `d = 8`, which puts the first local exponent of the instruction counts
+  0.57 above that reference (4.64, then 4.15 and 4.09). They then rise only by 1.09 and
+  1.06.
 - On the same segment, the share of samples in GMP, together with the glibc
   `malloc`/`free` calls that appear alongside it, jumps from 4.2% to 49.7%. Lean's own
   objects use mimalloc.
-- Against `d⁴ log d`, run 7's first segment exceeds the count by 4.74 − 4.58 = 0.16 (0.18 in
-  the rerun). The jump in instructions per unit predicts an excess of up to 0.57 there, so
-  the direction matches and the size is within that bound. GMP arithmetic is a major
-  contributor to the first-segment excess.
+- Against `d⁴ log d`, run 7's first timing segment exceeds the prediction by
+  4.74 − 4.58 = 0.16 (0.18 in the rerun). The instruction-count exponent exceeds the same
+  prediction by only 4.64 − 4.58 = 0.06. More instructions per counted operation, in which
+  GMP's share rises sharply, account for about 0.06 of the timing excess, in the same
+  direction. The other 0.10 (0.12) is time per instruction, and the instruction counts and
+  flat profiles, measured on run 6's base, do not explain it.
 - The second and third segments fall below the count (4.11 and 4.04 against 4.42 and 4.32),
   so the comparisons' `log d` factor is not visible on this range.
 
@@ -357,8 +359,8 @@ What they do not attribute:
 - which operations cross into GMP;
 - the effect of `mulFast`'s change of path with term count (products with fewer than 32
   term products go through `ofTerms`), which also varies across these rungs;
-- the rest of the first-segment excess beyond what the instruction counts explain. Flat
-  profiles cannot assign it to allocator traffic or to any other cause.
+- the 0.10 of the first-segment timing excess beyond the instruction counts. Flat profiles
+  cannot assign it to allocator traffic or to any other cause.
 
 **Finite-range dispositions.** In each of these rows the observed growth is below the
 declared leading term, which nonnegative lower-order work explains:
