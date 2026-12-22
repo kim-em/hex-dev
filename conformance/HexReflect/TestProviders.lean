@@ -15,6 +15,8 @@ coefficient provider:
 * `Fin 13`: two providers of equal priority, an ambiguity;
 * `Fin 19`: evidence whose `LawfulBEq` field is not an instance;
 * `Fin 23`: a recognized request the provider declines;
+* `Fin 29`: integer coefficients whose laws proof mentions a local
+  `ScopeMarker` instance when one is in scope;
 * `Rat`: rational coefficients interpreted by the identity, the only
   non-integer coefficient representation exercised by the tests.
 -/
@@ -81,6 +83,27 @@ def decliningCoefficients : Registration where
   recognize ring := onCarrier ring (finExpr 23) do
     return .declined (.unsupportedSourceType ring.type) Budget.zero
 
+/-- A marker class with no global instance. A local instance of it changes the
+laws proof of `scopedLawsCoefficients`, not its keyed fields. -/
+class ScopeMarker : Prop
+
+/-- Integer coefficients for `Fin 29`. When a local `ScopeMarker` instance is in
+scope, the laws proof mentions it, as `(fun _ => laws) m`. -/
+def scopedLawsCoefficients : Registration where
+  id := { name := `Hex.ReflectConformance.scopedLawsCoefficients }
+  capability := .commRingNormalize
+  priority := 10
+  recognize ring := onCarrier ring (finExpr 29) do
+    let p ← intCoeffProvider ring
+    let marker := mkConst ``ScopeMarker
+    let local? := (← getLocalInstances).find? (·.className == ``ScopeMarker)
+    let laws := match local? with
+      | some m => mkApp (.lam `m marker p.laws .default) m.fvar
+      | none => p.laws
+    return .success (.coefficients { p with
+      id := { name := `Hex.ReflectConformance.scopedLawsCoefficients }
+      laws }) Budget.zero
+
 /-- Rational coefficients, mapped from the reflected integers by the cast and
 interpreted in `Rat` by the identity. -/
 theorem ratCoeffLaws : CoeffLaws (C := Rat) (α := Rat) Int.cast id where
@@ -110,6 +133,6 @@ def ratCoefficients : Registration where
       laws := mkConst ``ratCoeffLaws }) Budget.zero
 
 attribute [hex_reflect_provider] bogusCoefficients rivalCoefficients otherCoefficients
-  malformedInstanceCoefficients decliningCoefficients ratCoefficients
+  malformedInstanceCoefficients decliningCoefficients scopedLawsCoefficients ratCoefficients
 
 end Hex.ReflectConformance

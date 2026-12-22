@@ -238,10 +238,13 @@ entries (class name and instance expression), so
 evidence that a local instance added later supplies, such as Mathlib
 `IsDomain` for the residue provider, is seen. Other context a recognizer may
 read, such as options or hypotheses that are not local instances, is not part
-of the key: a caller that changes it starts a new session. The classification
-of a carrier is reused while its `Lean.Grind.CommRing` instance is unchanged,
-so characteristic evidence added later in a session is not seen: the residue
-provider stays unselected and integer coefficients are used (#12293).
+of the key: a caller that changes it starts a new session. The local-instance
+entries are compared exactly, binder annotations included. The classification
+of a carrier is reused while the re-synthesized `Lean.Grind.CommRing` instance
+is definitionally equal to the recorded one, so a cached classification with
+no positive Grind characteristic evidence misses characteristic evidence added
+later in the session: the residue provider stays unselected, and integer
+coefficients remain the default fallback (#12293).
 
 ### Casts and coefficients
 
@@ -534,6 +537,10 @@ meaning:
   modulo it, and neither in characteristic `0`;
 - sealed environment identity, which is unique across sessions, and size;
 - target monomial comparator and relevant normalization options.
+
+A conversion cache hit reuses the normalization and returns it with the
+provider evidence of the current selection: the evidence's laws proof is not
+part of the key, and the cached one may mention a local that has left scope.
 
 The sealed size is required even when two environments currently share an
 atom prefix, because their variable types are `Fin n`. A type name alone is

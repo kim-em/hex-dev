@@ -683,8 +683,11 @@ def convert (r : ReifiedRing) (s : Sealed) (order : MonoOrder)
     auxInstances := provider.auxInstances
     cmp := order.quoteCmp s.n }
   let cache := (← getThe State).converted
+  -- A hit reuses the normalization, not the evidence it was first built with: the
+  -- provider's laws are not in the key, and the cached ones may mention a local
+  -- that has since left scope.
   if let some c := cache.index.find? cache.entries r.key.source (·.key.agrees key) then
-    return c
+    return { c with provider := provider }
   if RingExpr.varBound r.expr > s.n then
     failWith (.variableOutOfRange (RingExpr.varBound r.expr - 1) s.n)
   -- Normalization polls `Core.checkSystem` at every term of the first factor of
