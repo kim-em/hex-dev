@@ -37,11 +37,11 @@ namespace HexCADTheory
 /-- The first-order language of ordered rings. -/
 local notation "ℒ" => Language.ring.sum Language.order
 
-/-- `ℝ` as a structure of the language of ordered rings. -/
-scoped instance : Ring.CompatibleRing ℝ := Ring.compatibleRingOfRing ℝ
+/-- `ℝ` as a structure of the language of rings. -/
+scoped instance realCompatibleRing : Ring.CompatibleRing ℝ := Ring.compatibleRingOfRing ℝ
 
 /-- `ℝ` as a structure of the language of orders. -/
-scoped instance : Language.order.Structure ℝ := orderStructure ℝ
+scoped instance realOrderStructure : Language.order.Structure ℝ := orderStructure ℝ
 
 variable {n k : ℕ}
 
@@ -50,11 +50,13 @@ noncomputable def term (p : Poly (n + k)) : Term ℒ (Fin n ⊕ Fin k) :=
   (Term.toMvPolynomial_surjective (L := Language.order)
     ((HexMvPolyTheory.toMvPolynomial p).rename finSumFinEquiv.symm)).choose
 
-theorem sumElim_comp_symm (v : Fin n → ℝ) (xs : Fin k → ℝ) :
+/-- `Sum.elim v xs`, read through `finSumFinEquiv`, is the appended assignment `Fin.append v xs`. -/
+private theorem sumElim_comp_symm (v : Fin n → ℝ) (xs : Fin k → ℝ) :
     Sum.elim v xs ∘ finSumFinEquiv.symm = Fin.append v xs := by
   funext i
   refine Fin.addCases (fun j ↦ ?_) (fun j ↦ ?_) i <;> simp
 
+/-- The term of a polynomial realizes to the polynomial's value at the appended assignment. -/
 theorem realize_term (p : Poly (n + k)) (v : Fin n → ℝ) (xs : Fin k → ℝ) :
     (term p).realize (Sum.elim v xs) = p.eval (Fin.append v xs) := by
   rw [Term.realize_eq_aeval_toMvPolynomial, term,
@@ -96,12 +98,14 @@ noncomputable def _root_.Hex.RealFormula.Prenex.formula (p : Prenex n) : Formula
 /-- The quantifier-free formula of `ℒ` with free variables `Fin n` denoted by a `QF n`. -/
 noncomputable def _root_.Hex.RealFormula.QF.formula (p : QF n) : Formula ℒ (Fin n) := qf (k := 0) p
 
+/-- The formula of an atom is quantifier-free. -/
 theorem isQF_atom (a : Atom (n + k)) : (atom a).IsQF := by
   unfold atom
   split <;> first
     | exact Term.isQF_signFormula _ _
     | exact (Term.isQF_signFormula _ _).not
 
+/-- The formula of a Boolean combination of atoms is quantifier-free. -/
 theorem isQF_qf : ∀ p : QF (n + k), (qf p).IsQF
   | .atom a => isQF_atom a
   | .tt => BoundedFormula.IsQF.top
@@ -111,8 +115,10 @@ theorem isQF_qf : ∀ p : QF (n + k), (qf p).IsQF
   | .or p q => (isQF_qf p).sup (isQF_qf q)
   | .iff p q => ((isQF_qf p).imp (isQF_qf q)).inf ((isQF_qf q).imp (isQF_qf p))
 
+/-- The formula of a `QF n` is quantifier-free. -/
 theorem _root_.Hex.RealFormula.QF.isQF_formula (p : QF n) : p.formula.IsQF := isQF_qf (k := 0) p
 
+/-- The formula of an atom holds exactly when the atom does, at the appended assignment. -/
 theorem realize_atom (a : Atom (n + k)) (v : Fin n → ℝ) (xs : Fin k → ℝ) :
     (atom a).Realize v xs ↔ a.toProp (Fin.append v xs) := by
   obtain ⟨p, c⟩ := a
@@ -121,6 +127,8 @@ theorem realize_atom (a : Atom (n + k)) (v : Fin n → ℝ) (xs : Fin k → ℝ)
     simp [atom, Atom.toProp, Cmp.toProp, h, SignType.zero_eq_zero, SignType.neg_eq_neg_one,
       SignType.pos_eq_one, sign_eq_zero_iff, sign_eq_neg_one_iff, sign_eq_one_iff, not_lt]
 
+/-- The formula of a Boolean combination of atoms holds exactly when the combination does, at the
+appended assignment. -/
 theorem realize_qf : ∀ (p : QF (n + k)) (v : Fin n → ℝ) (xs : Fin k → ℝ),
     (qf p).Realize v xs ↔ p.toProp (Fin.append v xs)
   | .atom a, v, xs => realize_atom a v xs
@@ -148,6 +156,8 @@ theorem append_snoc (v : Fin n → ℝ) (xs : Fin k → ℝ) (x : ℝ) :
         show (⟨(Fin.natAdd n (Fin.castSucc j)).val, h⟩ : Fin (n + k)) = Fin.natAdd n j from rfl,
         Fin.append_right]
 
+/-- The formula of a prenex formula below `k` binders holds exactly when the prenex formula does, at
+the appended assignment. -/
 theorem realize_prenex : ∀ (k : ℕ) (p : Prenex (n + k)) (v : Fin n → ℝ) (xs : Fin k → ℝ),
     (prenex k p).Realize v xs ↔ p.toProp (Fin.append v xs)
   | _, .matrix p, v, xs => by rw [prenex]; exact realize_qf p v xs
@@ -158,7 +168,8 @@ theorem realize_prenex : ∀ (k : ℕ) (p : Prenex (n + k)) (v : Fin n → ℝ) 
     simp only [prenex, BoundedFormula.realize_all, Prenex.toProp, realize_prenex (k + 1) p,
       append_snoc]
 
-theorem append_elim0 (v : Fin n → ℝ) (xs : Fin 0 → ℝ) : Fin.append v xs = v := by
+/-- Appending no bound values leaves the assignment unchanged. -/
+private theorem append_elim0 (v : Fin n → ℝ) (xs : Fin 0 → ℝ) : Fin.append v xs = v := by
   funext i
   exact Fin.append_left v xs i
 
@@ -168,6 +179,7 @@ theorem _root_.Hex.RealFormula.Prenex.realize_formula (p : Prenex n) (v : Fin n 
   rw [Prenex.formula, Formula.Realize]
   exact (realize_prenex 0 p v _).trans (by rw [append_elim0])
 
+/-- The formula of a `QF n` holds exactly when the `QF n` does. -/
 theorem _root_.Hex.RealFormula.QF.realize_formula (p : QF n) (v : Fin n → ℝ) :
     p.formula.Realize v ↔ p.toProp v := by
   rw [QF.formula, Formula.Realize]

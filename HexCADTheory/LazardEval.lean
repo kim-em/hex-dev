@@ -46,6 +46,7 @@ variable {k : ℕ}
 
 /-! ## Signs of polynomials in fewer variables -/
 
+/-- For at most `n` degree entries, `powerTables` reads only the first `n` sample coordinates. -/
 theorem powerTables_take {n : ℕ} :
     ∀ (cs : List (ZPoly × Nat)) (Es : List Nat), Es.length ≤ n →
       LiteralSample.powerTables cs Es = LiteralSample.powerTables (cs.take n) Es
@@ -56,6 +57,7 @@ theorem powerTables_take {n : ℕ} :
     simp only [List.take_succ_cons, LiteralSample.powerTables]
     rw [powerTables_take cs Es (by simp at h; omega)]
 
+/-- A term list in `n` variables has at most `n` degree entries. -/
 theorem length_degrees_le {n : ℕ} {f : KPoly} (hf : ∀ t ∈ f, t.1.length = n) :
     (LiteralSample.degrees f).length ≤ n := by
   match f, hf with
@@ -91,6 +93,8 @@ theorem LiteralSample.checkSign_sound_le {s : LiteralSample} {I : DyadicInterval
   simp only [s', samplePoint, List.map_take]
   rw [evalPoly_take _ fun t ht ↦ (hf t ht).le]
 
+/-- A checked sign witness of sign zero for a polynomial in the first `n` coordinates of the
+sample shows that it vanishes at the sample point. -/
 theorem evalPoly_eq_zero_of_check {s : LiteralSample} {I : DyadicInterval}
     (hI : s.interval? = some I) {θ : ℝ} (hθ : rootsOf s I = {θ}) (hcs : ∀ c ∈ s.coords, 0 < c.2)
     {n : ℕ} (hn : n ≤ s.coords.length) {f : KPoly} (hf : ∀ t ∈ f, t.1.length = n)
@@ -105,6 +109,7 @@ theorem evalPoly_eq_zero_of_check {s : LiteralSample} {I : DyadicInterval}
 
 /-! ## Coefficients in the later coordinates -/
 
+/-- A monomial value splits into its values on the first `m` coordinates and on the rest. -/
 theorem evalMono_take_drop (m : ℕ) :
     ∀ (ρ : List ℝ) (e : List ℕ), MvPoly.Kernel.evalMono ρ e =
       MvPoly.Kernel.evalMono (ρ.take m) (e.take m) * MvPoly.Kernel.evalMono (ρ.drop m) (e.drop m) := by
@@ -125,6 +130,8 @@ theorem evalMono_take_drop (m : ℕ) :
 abbrev coeffAt (m : ℕ) (τ : List ℕ) (h : KPoly) : KPoly :=
   h.filterMap fun (e, c) => if e.drop m == τ then some (e.take m, c) else none
 
+/-- A term list's value splits into the part of exponent `τ` in the coordinates after the first
+`m`, as its coefficient `coeffAt m τ h` times `x^τ`, and the remaining terms. -/
 theorem evalPoly_split (m : ℕ) (ρ : List ℝ) (τ : List ℕ) :
     ∀ h : KPoly, Kernel.evalPoly ρ h =
       Kernel.evalPoly (ρ.take m) (coeffAt m τ h) * MvPoly.Kernel.evalMono (ρ.drop m) τ +
@@ -143,6 +150,8 @@ theorem evalPoly_split (m : ℕ) (ρ : List ℝ) (τ : List ℕ) :
       rw [ih]
       ring
 
+/-- Removing the terms of another exponent `τ₀` after the first `m` coordinates does not change the
+coefficient of `x^τ`. -/
 theorem coeffAt_filter (m : ℕ) {τ τ₀ : List ℕ} (hne : τ ≠ τ₀) :
     ∀ h : KPoly, coeffAt m τ (h.filter fun t ↦ !(t.1.drop m == τ₀)) = coeffAt m τ h
   | [] => rfl
@@ -187,6 +196,7 @@ theorem evalPoly_eq_zero_of_coeffAt (m : ℕ) (ρ : List ℝ) :
 noncomputable def expOf (n : ℕ) (e : List ℕ) : Fin n →₀ ℕ :=
   Finsupp.equivFunOnFinite.symm fun i ↦ e.getD i 0
 
+/-- The multi-index of an exponent list reads its entries, with `0` past its end. -/
 @[simp] theorem expOf_apply (n : ℕ) (e : List ℕ) (i : Fin n) : expOf n e i = e.getD i 0 := rfl
 
 /-- A term list is the sum of its monomials. -/
@@ -205,6 +215,7 @@ theorem kpoly_eq_sum {n : ℕ} {f : KPoly} (hf : ∀ t ∈ f, t.1.length = n) :
       Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _)]
     simp
 
+/-- `divDerivK` keeps every term in `n` variables. -/
 theorem length_divDerivK {n : ℕ} {g : KPoly} (hg : ∀ t ∈ g, t.1.length = n) (j u : ℕ) :
     ∀ t ∈ Hex.CAD.Cert.divDerivK j u g, t.1.length = n := by
   intro t ht
@@ -215,6 +226,7 @@ theorem length_divDerivK {n : ℕ} {g : KPoly} (hg : ∀ t ∈ g, t.1.length = n
   · obtain rfl := Option.some.inj ht
     simpa using hg _ he
 
+/-- The executable binomial coefficient `Hex.Nat.choose` is `Nat.choose`. -/
 private theorem choose_eq : ∀ n k : ℕ, Hex.Nat.choose n k = Nat.choose n k
   | n, 0 => by rw [Hex.Nat.choose_zero_right, Nat.choose_zero_right]
   | 0, k + 1 => rfl
@@ -277,6 +289,7 @@ theorem hasseDeriv_hasseDeriv {σ : Type*} {a b : σ →₀ ℕ} (h : ∀ i, a i
     rw [h i (Finsupp.mem_support_iff.1 hi), add_zero, Nat.choose_self]
   rw [h1, one_smul]
 
+/-- Appending an exponent `v` adds the single multi-index `v` at the coordinate `L.length`. -/
 theorem expOf_append {n : ℕ} (L : List ℕ) (v : ℕ) (hL : L.length < n) :
     expOf n (L ++ [v]) = Finsupp.single ⟨L.length, hL⟩ v + expOf n L := by
   ext i
@@ -291,6 +304,9 @@ theorem expOf_append {n : ℕ} (L : List ℕ) (v : ℕ) (hL : L.length < n) :
     simp [List.getD_eq_getElem?_getD, hne.symm, List.getElem?_eq_none (show (L ++ [v]).length ≤ i by
       simp; omega), List.getElem?_eq_none h.le]
 
+/-- One more exponent `v` in `lazardSteps`: the derivative becomes `divDerivK L.length v` of the
+previous one, and the obligations gain the coefficients after coordinate `L.length` of
+`divDerivK L.length u` of the previous derivative, for each `u < v`. -/
 theorem lazardSteps_append (f : KPoly) (L : List ℕ) (v : ℕ) :
     Hex.CAD.Cert.lazardSteps f (L ++ [v]) =
       (Hex.CAD.Cert.divDerivK L.length v (Hex.CAD.Cert.lazardSteps f L).1,
@@ -430,6 +446,7 @@ theorem eval_coeff_taylor_lazardPoly (f : KPoly) (x : Fin k → ℝ) (w : Fin k 
 
 /-! ## Soundness of replayed Lazard evaluations -/
 
+/-- The coefficients in the coordinates after the first `m` are polynomials in `m` variables. -/
 theorem length_of_mem_coeffAt {m : ℕ} {τ : List ℕ} {r : KPoly} {n : ℕ} (hm : m ≤ n)
     (hr : ∀ t ∈ r, t.1.length = n) : ∀ t ∈ coeffAt m τ r, t.1.length = m := by
   intro t ht
@@ -440,6 +457,8 @@ theorem length_of_mem_coeffAt {m : ℕ} {τ : List ℕ} {r : KPoly} {n : ℕ} (h
     simp [hr _ he, hm]
   · contradiction
 
+/-- The coefficient of an exponent that occurs in `r` after coordinate `j` is one of
+`coeffsAfter j r`. -/
 theorem coeffAt_mem_coeffsAfter {j : ℕ} {r : KPoly} {τ : List ℕ}
     (hτ : τ ∈ r.map (·.1.drop (j + 1))) : coeffAt (j + 1) τ r ∈ Hex.CAD.Cert.coeffsAfter j r :=
   List.mem_map.2 ⟨τ, List.mem_eraseDups.2 hτ, rfl⟩

@@ -43,7 +43,9 @@ variable {k : ℕ} {path σ : Cert.Path} {fam famL : List KPoly}
 /-- **The Lazard path invariant.** Besides `SemGood`, the semantic path's set is an analytic
 submanifold and every path factor has constant Lazard valuation on it. -/
 structure LzGood (path σ : Cert.Path) (k : ℕ) : Prop extends SemGood path σ k where
+/-- The base is an analytic submanifold. -/
   analytic : ∃ d, IsAnalyticSubmanifold d (pathSet σ k)
+/-- Every path factor has constant Lazard valuation on the base. -/
   val : ∀ x, IsFactor path x → ValConst (pathSet σ k) (kpoly k x.1)
 
 /-- Constant valuations of the path factors give their signs. -/
@@ -63,7 +65,8 @@ theorem LzGood.mk' (hlen : path.length = k) (hσ : σ.length = k)
   analytic := han
   val := hval
 
-theorem getElem_of_mapM {α β : Type*} {g : α → Option β} :
+/-- A successful `mapM` relates the entries of its input and output at every index. -/
+private theorem getElem_of_mapM {α β : Type*} {g : α → Option β} :
     ∀ {l : List α} {l' : List β}, l.mapM g = some l' →
       ∀ i (hi : i < l.length) (hi' : i < l'.length), g l[i] = some l'[i]
   | [], _, _, i, hi, _ => absurd hi (by simp)
@@ -81,6 +84,7 @@ theorem getElem_of_mapM {α β : Type*} {g : α → Option β} :
     | zero => exact hb₀
     | succ i => exact getElem_of_mapM hl₀ i (by simpa using hi) (by simpa using hi')
 
+/-- The empty term list in Lazard form is zero. -/
 theorem lazardPoly_nil : lazardPoly k [] = 0 := by
   rw [lazardPoly, show ([] : KPoly) = MvPoly.Kernel.toList (0 : RealFormula.Poly (k + 1)) from rfl,
     kpoly_toList, map_zero, map_zero, map_zero]

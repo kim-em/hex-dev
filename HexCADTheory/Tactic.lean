@@ -135,6 +135,7 @@ structure Config where
   /-- The projection operator tried first; Collins' operator is the fallback. -/
   operator : Hex.CAD.Operator := .lazard
 
+/-- The elaborator of `cad`'s options. -/
 declare_config_elab elabConfig Config
 
 /-- The name of `op` in messages. -/
@@ -305,6 +306,7 @@ def run (cfg : Config := {}) : TacticM Unit := do
     | none => proveTrue cfg goal params hyps dropped target
   replaceMainGoal []
 
+/-- The elaborator of the `cad` tactic: `run` with the elaborated options. -/
 @[tactic cadTac] def evalCad : Tactic := fun stx ↦ do
   run (← elabConfig stx[1])
 

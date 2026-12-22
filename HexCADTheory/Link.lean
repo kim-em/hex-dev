@@ -25,14 +25,9 @@ namespace HexCADTheory
 
 open HexCoveringsTheory
 
-theorem eval_foldl_add {α : Type} (l : List α) (g : α → ZPoly) (acc : ZPoly) (t : ℝ) :
-    (toPolyℝ (l.foldl (fun a j => a + g j) acc)).eval t =
-      (toPolyℝ acc).eval t + (l.map fun j => (toPolyℝ (g j)).eval t).sum := by
-  induction l generalizing acc with
-  | nil => simp
-  | cons j l ih => rw [List.foldl_cons, ih, toPolyℝ_add, eval_add, List.map_cons,
-      List.sum_cons]; ring
-
+/-- The value at `t` of `homEval.go p r e j acc E`, the result of `j` more Horner steps from the
+accumulator `acc` and scale `E`, which take the coefficients `p_{j-1}, …, p_0`:
+`acc · r^j + ∑ i < j, pᵢ · E · e^(j - 1 - i) · r^i`, with `r` read at `t`. -/
 theorem eval_homEval_go (p r : ZPoly) (e : Int) (t : ℝ) :
     ∀ (j : ℕ) (acc : ZPoly) (E : Int),
       (toPolyℝ (Hex.CAD.Cert.homEval.go p r e j acc E)).eval t =
@@ -74,13 +69,15 @@ theorem eval_homEval (p r : ZPoly) {e : Int} (he : e ≠ 0) (t : ℝ) :
   rw [show p.size - 1 - j + j - j = p.size - 1 - j by omega]
   ring
 
-theorem pos_of_sgn {x : ℝ} (h : (1 : Int) = sgn x) : 0 < x := by
+/-- A real number of sign `1` is positive. -/
+private theorem pos_of_sgn {x : ℝ} (h : (1 : Int) = sgn x) : 0 < x := by
   rcases lt_trichotomy x 0 with hn | hn | hn
   · simp [sgn, sign_neg hn] at h
   · simp [sgn, hn] at h
   · exact hn
 
-theorem zero_of_sgn {x : ℝ} (h : (0 : Int) = sgn x) : x = 0 := by
+/-- A real number of sign `0` is zero. -/
+private theorem zero_of_sgn {x : ℝ} (h : (0 : Int) = sgn x) : x = 0 := by
   rcases lt_trichotomy x 0 with hn | hn | hn
   · simp [sgn, sign_neg hn] at h
   · exact hn

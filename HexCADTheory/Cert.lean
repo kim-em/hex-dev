@@ -142,17 +142,25 @@ members are the path factors; the semantic path `σ` has the same cells, read fo
 cover's points count roots of (`fibreFamily`), with Lazard evaluations in place of nullified
 members. Its set is the base; the path factors have their arity and keep their signs on it. -/
 structure SemGood (path σ : Cert.Path) (k : ℕ) : Prop where
+/-- The checker path has `k` levels. -/
   length : path.length = k
+/-- The semantic path has `k` levels. -/
   semLength : σ.length = k
+/-- Every path factor is a polynomial in at most `k` coordinates. -/
   arity : ∀ l ∈ path, ∀ f ∈ l.family, ∀ u ∈ f, u.1.length ≤ k
+/-- The base is preconnected. -/
   conn : IsPreconnected (pathSet σ k)
+/-- Every path factor is sign-invariant on the base. -/
   sign : ∀ x, IsFactor path x →
     SignInvariant (fun z : Fin k → ℝ ↦ Kernel.evalPoly (List.ofFn z) x.1) (pathSet σ k)
 
+/-- A good path of refutation soundness is a good checker path that is its own semantic path. -/
 theorem _root_.HexCoveringsTheory.PathGood.semGood {path : Cert.Path} {k : ℕ} (h : PathGood path k) :
     SemGood path path k :=
   ⟨h.length, h.length, h.arity, h.conn, h.sign⟩
 
+/-- The path factors have the same sign at any two points whose first `k` coordinates lie in the
+base. -/
 theorem SemGood.sgn_eq {path σ : Cert.Path} {k : ℕ} (hgood : SemGood path σ k) {n : ℕ}
     (hkn : k ≤ n) {x : KPoly × ℕ} (hx : IsFactor path x) {ρ ρ' : Fin n → ℝ}
     (hρ : InPath σ (List.ofFn ρ)) (hρ' : InPath σ (List.ofFn ρ')) :
@@ -176,8 +184,12 @@ over a nonempty base the roots of every subfamily the operator admits as a child
 (`RootStack`), and every valid cell of such a subfamily keeps the extended paths good. -/
 structure LevelSound (op : Hex.CAD.Operator) (Good : Cert.Path → Cert.Path → ℕ → Prop) :
     Prop where
+/-- The invariant implies `SemGood`. -/
   semGood {path σ : Cert.Path} {k : ℕ} : Good path σ k → SemGood path σ k
+/-- The invariant holds on the empty paths. -/
   nil : Good [] [] 0
+/-- A checked projection and fibre family carry the invariant to the children: over a nonempty
+base every admitted subfamily has a stack, and each valid cell of it extends the paths. -/
   step {path σ : Cert.Path} {k : ℕ} {fam famL : List KPoly} {proj : List Cert.Prod}
     {parent : Option LiteralSample} {fs : List Hex.CAD.Cert.Fibre} : Good path σ k →
     (∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) →
@@ -198,7 +210,8 @@ theorem subBase_range {k : ℕ} (fam : List KPoly) (T : Set (Fin k → ℝ)) :
   · simp [subBase, hg]
   · simp [subBase, hg, onBase, famFibre, List.getD_eq_getElem?_getD, fibre]
 
-theorem length_of_mapM {α β : Type*} {g : α → Option β} :
+/-- A successful `mapM` preserves length. -/
+private theorem length_of_mapM {α β : Type*} {g : α → Option β} :
     ∀ {l : List α} {l' : List β}, l.mapM g = some l' → l'.length = l.length
   | [], _, h => by simp at h; subst h; rfl
   | a :: l, l', h => by
@@ -343,6 +356,8 @@ theorem childCore_of_guard {k : ℕ} {fam famL : List KPoly}
   simp only [ChildCore, Bool.and_eq_true] at h ⊢
   exact ⟨by tauto, by tauto, by tauto⟩
 
+/-- **One child.** Sound coverings at fuel `fuel` make the children checked at fuel `fuel + 1`
+sound. -/
 theorem node_sound (L : LevelSound S.operator Good) (hφ : S.φ.Valid S.arity)
     (hψ : S.ψ.Valid S.n) {fuel : ℕ} (ih : CoverOK S Good fuel) : NodeOK S Good (fuel + 1) := by
   intro path σ k fam famL proj pts parent fs link node v hG hkn hP hfam hproj hfib D hpts h
@@ -411,12 +426,15 @@ theorem node_sound (L : LevelSound S.operator Good) (hφ : S.φ.Valid S.arity)
     · have hkn' : k + 1 = S.n := by omega
       exact agrees_of_answer hψ hgood' hkn' hI hθ hcs hlen hy (hans hkn') (ih'.1 hge)
 
+/-- Every member of a list has a partner in its zip with a list of the same length. -/
 theorem exists_mem_zip {α β : Type*} {l : List α} {l' : List β} (h : l'.length = l.length)
     {a : α} (ha : a ∈ l) : ∃ b, (a, b) ∈ l.zip l' := by
   obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem ha
   exact ⟨l'[i], List.mem_iff_getElem.2 ⟨i, by simp; omega, by simp⟩⟩
 
-theorem linksFor_length {parent : Option LiteralSample} {n : ℕ} {ls : List Hex.CAD.Cert.Link}
+/-- `linksFor parent n` returns one link per child. -/
+private theorem linksFor_length {parent : Option LiteralSample} {n : ℕ}
+    {ls : List Hex.CAD.Cert.Link}
     {r : List (Option Hex.CAD.Cert.Link)} (h : Hex.CAD.Cert.linksFor parent n ls = some r) :
     r.length = n := by
   unfold Hex.CAD.Cert.linksFor at h
@@ -459,6 +477,8 @@ theorem fibreFamily_eq {op : Hex.CAD.Operator} (hop : op ≠ .lazard)
     · exact (Option.some.inj h).symm
     · contradiction
 
+/-- **One covering.** Sound children at fuel `fuel` make the coverings checked at fuel `fuel + 1`
+sound. -/
 theorem cover_sound (L : LevelSound S.operator Good) {fuel : ℕ}
     (ih : NodeOK S Good fuel) : CoverOK S Good (fuel + 1) := by
   intro path σ k parent cover v hG hkn hP h
@@ -601,6 +621,8 @@ theorem cover_sound (L : LevelSound S.operator Good) {fuel : ℕ}
         exact ⟨t, fun h ↦ by simpa using ht.1 h⟩
     · contradiction
 
+/-- **Covering soundness.** Under a sound operator, the children and the coverings checked at every
+fuel are sound. -/
 theorem checkCover_sound (L : LevelSound S.operator Good)
     (hφ : S.φ.Valid S.arity) (hψ : S.ψ.Valid S.n) : ∀ fuel, NodeOK S Good fuel ∧ CoverOK S Good fuel
   | 0 => ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h ↦ by simp [Hex.CAD.Cert.checkNode] at h,
@@ -687,18 +709,22 @@ theorem checkQE_sound_of {S : Statement} {Good : Cert.Path → Cert.Path → ℕ
 
 /-! ## Prenex formulas -/
 
-theorem kernelBody_heq {a b : ℕ} (h : a = b) {p : QF a} {q : QF b} (hpq : HEq p q) :
+/-- `QF.kernelBody` is invariant under a cast of the arity. -/
+private theorem kernelBody_heq {a b : ℕ} (h : a = b) {p : QF a} {q : QF b} (hpq : HEq p q) :
     p.kernelBody = q.kernelBody := by
   subst h
   cases hpq
   rfl
 
-theorem matrix_cons_heq {n : ℕ} (q : Quantifier) (v : Prenex.View (n + 1)) :
+/-- Prepending a quantifier to a prefix view leaves its matrix unchanged up to the cast of its
+arity. -/
+private theorem matrix_cons_heq {n : ℕ} (q : Quantifier) (v : Prenex.View (n + 1)) :
     HEq (v.cons q).matrix v.matrix := by
   unfold Prenex.View.cons
   exact cast_heq _ _
 
-theorem ofFn_append {n : ℕ} (ρ : Fin n → ℝ) (t : ℝ) :
+/-- `List.ofFn` of an assignment extended by one value appends that value. -/
+private theorem ofFn_append {n : ℕ} (ρ : Fin n → ℝ) (t : ℝ) :
     List.ofFn (append ρ t) = List.ofFn ρ ++ [t] := by
   apply List.ext_getElem (by simp)
   intro i h₁ h₂
