@@ -120,8 +120,34 @@ def packedAgree (P F : Adapter) (cs : List Nat) : Bool :=
 #guard [packed [64, 4, 3, 1, 0], packed [128, 7, 2, 1, 0]].all fun F =>
   ([1, 2, 3, 0x87, 2 ^ 63, 2 ^ 64 - 1, 0x0123456789ABCDEF].filter (· < F.size)).all fun c =>
     F.coefficients.mul c (F.inv c) == 1
--- No native kernel beyond the validated tables of small fields.
+-- Native kernels: the validated tables up to `Coefficients.Table.binaryLimit`
+-- elements, the carry-less elimination of the single-word presentation of the
+-- same modulus up to `n = 63`, and none beyond.
 #guard (packed [4, 1, 0]).kernel.isSome && (packed [64, 4, 3, 1, 0]).kernel.isNone
+#guard (packed [128, 7, 2, 1, 0]).kernel.isNone
+#guard (match (packed [12, 3, 0]).kernel with | some (.table T true) => T.size == 4096 | _ => false)
+
+/-- `P` and the single-word field `F` carry the same native kernel, whose
+arithmetic is `P`'s on the sampled codes. -/
+def packedKernel (P F : Adapter) (cs : List Nat) : Bool :=
+  (match P.kernel, F.kernel with
+    | some (.binary n irr), some (.binary m irr') => n == m && irr == irr'
+    | some (.table T true), some (.table T' true) => T.size == T'.size
+    | _, _ => false) &&
+  match P.kernel with
+  | some K => cs.all fun a => cs.all fun b => K.mul a b == P.coefficients.mul a b
+  | none => false
+
+def samples (n : Nat) : List Nat :=
+  ((List.range 16).map fun i => (i * 0x9E3779B97F4A7C15 + 3) % 2 ^ n) ++ [1, 2 ^ (n - 1), 2 ^ n - 1]
+
+#guard packedKernel (packed [8, 4, 3, 1, 0]) B (samples 8)
+#guard packedKernel (packed [13, 4, 3, 1, 0]) (binary 13 0b11011) (samples 13)
+#guard packedKernel (packed [16, 5, 3, 2, 0]) (binary 16 0x2D) (samples 16)
+#guard packedKernel (packed [40, 5, 4, 3, 0]) (binary 40 0x39) (samples 40)
+#guard packedKernel (packed [63, 1, 0]) (binary 63 0b11) (samples 63)
+#guard (match (packed [16, 5, 3, 2, 0]).kernel with | some (.binary 16 0x2D) => true | _ => false)
+#guard (match (packed [63, 1, 0]).kernel with | some (.binary 63 3) => true | _ => false)
 #guard !CodeF4.admits (packed [4, 1, 0])
 
 -- Native code arithmetic agrees with the portable definitions: every code pair
@@ -1238,6 +1264,24 @@ def candidates : Bool :=
     | _, _ => false
 
 #guard candidates
+
+/-- Over the same modulus, the arbitrary-degree packed field and the
+single-word field compute the same candidate, which is the certified basis, on
+every fixture case and order: their codes coincide, and above the tables both
+eliminate with the carry-less kernel. -/
+def packedBases : Bool :=
+  [([16, 5, 3, 2, 0], binary 16 0x2D), ([40, 5, 4, 3, 0], binary 40 0x39),
+    ([63, 1, 0], binary 63 0b11)].all fun (e, F) =>
+    let P := packed e
+    orders.all fun (_, order) => systems.all fun s =>
+      let g := (s.generators.map (realize F)).toArray
+      match P.computeWith s.variables order { route := some .f4 } g,
+          F.computeWith s.variables order { route := some .f4 } g,
+          P.basisWith s.variables order {} g with
+      | .ok c, .ok d, .success b _ => c == d && c == b.polynomials
+      | _, _, _ => false
+
+#guard packedBases
 
 #guard [binary 3 0b011, binary 8 0x1B, binary 16 0x2D, wide].all CodeF4.admits
 #guard ![binary 63 0b11, gf625, conway 2 4].any CodeF4.admits
