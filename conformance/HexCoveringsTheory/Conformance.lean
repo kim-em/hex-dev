@@ -649,11 +649,11 @@ example : sqrtTwoGoal := by
   unfold sqrtTwoGoal
   run_tac do
     let goal ← Lean.Elab.Tactic.getMainGoal
-    let failed ← Lean.Elab.Tactic.liftMetaM do
+    let failed ← (do
       try
         Hex.Coverings.Tactic.nra goal { exportFuel := 0 }
         pure false
-      catch _ => pure true
+      catch _ => pure true : Lean.Meta.MetaM Bool)
     unless failed do throwError "the call with exportFuel 0 did not fail"
     if ← goal.isAssigned then throwError "the failed call assigned the goal"
     Hex.Coverings.Tactic.nra goal
