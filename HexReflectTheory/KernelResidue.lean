@@ -108,6 +108,12 @@ theorem denote_powerMod (k : Nat) (a : PolyList Nat) (n : Nat) (ha : CanonicalMo
 
 variable {F : Type u} [CommRing F] [CharP F p]
 
+/-- The residue evaluation homomorphism sends the variable `X i` to the atom at `i`. -/
+@[simp] theorem eval_XMod (k : Nat) (ctx : Lean.RArray F) (i : Fin k) :
+    homMod p k ctx (MvPoly.X i) = ctxValuation ctx k i := by
+  simp [homMod, HexMvPolyTheory.eval₂MathlibHom, HexMvPolyTheory.equiv_apply,
+    HexMvPolyTheory.toMvPolynomial_X]
+
 /-- Natural-residue replay agrees with the original ring expression. -/
 theorem eval_ringListMod (hp : 1 < p) (k : Nat) (ctx : Lean.RArray F) (e : RingExpr)
     (h : RingExpr.varBound e ≤ k) :
@@ -124,10 +130,9 @@ theorem eval_ringListMod (hp : 1 < p) (k : Nat) (ctx : Lean.RArray F) (e : RingE
     rw [map_intCast]
     simp [Lean.Grind.CommRing.Expr.denote]
   | var i =>
-    rw [ringListMod, denote_atomMod p hp k i (by simp only [RingExpr.varBound] at h; omega)]
-    simp [homMod, HexMvPolyTheory.eval₂MathlibHom, HexMvPolyTheory.equiv_apply,
-      HexMvPolyTheory.toMvPolynomial_X, Lean.Grind.CommRing.Expr.denote,
-      Lean.Grind.CommRing.Var.denote, ctxValuation]
+    rw [ringListMod, denote_atomMod p hp k i (by simp only [RingExpr.varBound] at h; omega),
+      eval_XMod]
+    simp [Lean.Grind.CommRing.Expr.denote, Lean.Grind.CommRing.Var.denote, ctxValuation]
   | add a b ha hb =>
     rw [ringListMod, denoteMod_addMod p (canonical_ringListMod p k a) (canonical_ringListMod p k b),
       map_add, ha (by simp [RingExpr.varBound] at h; omega), hb (by simp [RingExpr.varBound] at h; omega)]

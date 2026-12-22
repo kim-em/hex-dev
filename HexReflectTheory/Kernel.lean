@@ -35,7 +35,8 @@ private theorem zeroExp_getD (k j : Nat) : (zeroExp k).getD j 0 = 0 := by
     | zero => rfl
     | succ j => exact ih j
 
-/-- Entry `j` of the unit exponent list `unitExp k i` is `1` at `i` and `0` elsewhere. -/
+/-- For `j < k`, entry `j` of the unit exponent list `unitExp k i` is `1` at `i` and `0`
+elsewhere. -/
 theorem unitExp_getD (k i j : Nat) (hj : j < k) :
     (unitExp k i).getD j 0 = if j = i then 1 else 0 := by
   induction k generalizing i j with
@@ -170,6 +171,12 @@ theorem eval_C (k : Nat) (ctx : Lean.RArray F) (z : Int) :
   change hom k ctx (z : MvPoly k Int Mono.grevlex) = (z : F)
   exact map_intCast (hom k ctx) z
 
+/-- The evaluation homomorphism sends the variable `X i` to the atom at `i`. -/
+@[simp] theorem eval_X (k : Nat) (ctx : Lean.RArray F) (i : Fin k) :
+    hom k ctx (MvPoly.X i) = ctxValuation ctx k i := by
+  simp [hom, HexMvPolyTheory.eval₂MathlibHom, HexMvPolyTheory.equiv_apply,
+    HexMvPolyTheory.toMvPolynomial_X]
+
 /-- Evaluation of a scaled list is the cast scalar times the evaluation of the list. -/
 theorem eval_smul (k : Nat) (ctx : Lean.RArray F) (z : Int) (p : PolyList Int) :
     hom k ctx (denote (cmp := Mono.grevlex) (smul z p)) =
@@ -182,19 +189,14 @@ theorem eval_ringList (k : Nat) (ctx : Lean.RArray F) (e : RingExpr)
     hom k ctx (denote (cmp := Mono.grevlex) (ringList k e)) = e.denote ctx := by
   induction e with
   | num z | intCast z =>
-    rw [ringList, denote_constant]
-    simp [hom, HexMvPolyTheory.eval₂MathlibHom, HexMvPolyTheory.equiv_apply,
-      HexMvPolyTheory.toMvPolynomial_C, Lean.Grind.CommRing.Expr.denote,
-      Lean.Grind.CommRing.denoteInt_eq]
-    exact map_intCast (MvPolynomial.eval₂Hom (Int.castRingHom F) (ctxValuation ctx k)) z
+    rw [ringList, denote_constant, eval_C]
+    simp [Lean.Grind.CommRing.Expr.denote, Lean.Grind.CommRing.denoteInt_eq]
   | natCast z =>
-    rw [ringList, denote_constant]
-    simp [hom, HexMvPolyTheory.eval₂MathlibHom, HexMvPolyTheory.equiv_apply,
-      HexMvPolyTheory.toMvPolynomial_C, Lean.Grind.CommRing.Expr.denote]
+    rw [ringList, denote_constant, eval_C]
+    simp [Lean.Grind.CommRing.Expr.denote]
   | var i =>
-    rw [ringList, denote_atom k i (by simp only [RingExpr.varBound] at h; omega)]
-    simp [hom, HexMvPolyTheory.eval₂MathlibHom, HexMvPolyTheory.equiv_apply,
-      HexMvPolyTheory.toMvPolynomial_X, Lean.Grind.CommRing.Expr.denote, Lean.Grind.CommRing.Var.denote, ctxValuation]
+    rw [ringList, denote_atom k i (by simp only [RingExpr.varBound] at h; omega), eval_X]
+    simp [Lean.Grind.CommRing.Expr.denote, Lean.Grind.CommRing.Var.denote, ctxValuation]
   | add a b ha hb =>
     rw [ringList, denote_add, map_add, ha (by simp [RingExpr.varBound] at h; omega),
       hb (by simp [RingExpr.varBound] at h; omega)]

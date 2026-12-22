@@ -2,7 +2,7 @@
 
 This review covers the six modules of `HexReflectTheory`, private helpers included. Each heading counts the module's handwritten inventory entries (`generated: false` in the [inventory](declaration-use.json)). The [zero-reference dispositions](zero-references.md) give the evidence for the eleven entries with no named user.
 
-HexReflectTheory has no computational path. Its definitions are evaluation homomorphisms, the residue provider and two display metaprograms; everything else is a theorem.
+HexReflectTheory has no standalone symbolic algorithm. Its definitions are evaluation homomorphisms, the residue provider and two display metaprograms, which run in Lean at elaboration time; everything else is a theorem.
 
 ## Carrier (2)
 
@@ -36,14 +36,14 @@ HexReflectTheory has no computational path. Its definitions are evaluation homom
 | --- | --- | --- |
 | private `zeroExp_getD`, `unitExp_getD`, `mono_unitExp`, `mono_scaleExp` | Exponent-list facts about the replay's unit and scaled monomials. | Retain. |
 | `denote_atom`, `denote_constant`, `pow_halves`, `denote_powBySq`, `denote_scaleExp`, `denote_power` | What each replay primitive denotes; `pow_halves` is the exponent split of repeated squaring, shared with the residue replay. | Retain. |
-| `hom`, `eval_C`, `eval_smul` | The sealed environment's evaluation homomorphism and its laws on constants and scaling. `eval_smul` has no current caller. | Retain; see the dispositions. |
+| `hom`, `eval_C`, `eval_X`, `eval_smul` | The sealed environment's evaluation homomorphism and its laws on constants, variables (`@[simp]`, new in Phase 6) and scaling. `eval_ringList` uses `eval_C` and `eval_X` instead of unfolding `hom`; `eval_smul` has no current caller. | Retain; see the dispositions. |
 | `eval_ringList`, `eval_checked` | Interpretation of the integer replay, and its transfer to any list that passes structural equality (SPEC). | Retain. |
 
 ## KernelResidue (7)
 
 | Declaration | Assessment | Decision |
 | --- | --- | --- |
-| `homMod` | The evaluation homomorphism in characteristic `p`. | Retain. |
+| `homMod`, `eval_XMod` | The evaluation homomorphism in characteristic `p` and its `@[simp]` law on variables, new in Phase 6, which `eval_ringListMod` uses instead of unfolding `homMod`. | Retain. |
 | `denote_constantMod`, `denote_atomMod`, `denote_powBySqMod`, `denote_powerMod` | What each residue replay primitive denotes. | Retain. |
 | `eval_ringListMod`, `eval_checkedMod` | Interpretation of the residue replay, and its transfer to any list that passes structural equality (SPEC); HexGenericRankTheory applies `eval_checkedMod` in its certificates. | Retain. |
 

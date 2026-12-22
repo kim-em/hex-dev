@@ -22,8 +22,8 @@ every default linter, with two changes: theorem docstrings are checked too, and
 `unusedArguments` skips `Hex.Reflect.Budget.set`, whose one-field body does not
 read the budget it updates.
 
-A second run covers the theory companion `HexReflectTheory` with every default
-linter and theorem docstrings.
+A second run covers the theory companion `HexReflectTheory` with every enabled
+environment linter, Batteries' and Mathlib's, and theorem docstrings.
 -/
 
 namespace Hex.Reflect.Lint
