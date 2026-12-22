@@ -381,18 +381,18 @@ def exportAtoms (r : Except String Refuted) : UInt64 := runExport r
 def checkAtoms (e : Except String Exported) : Bool := runCheck e
 
 -- Atom-count ladder (search). `prepare` factors each of the `k + 2` atoms once (bounded degree
--- and coefficients, `Search.lean:212`). `atomConflictsM` (`Search.lean:583`) isolates the
+-- and coefficients, `Search.lean:218`). `atomConflictsM` (`Search.lean:589`) isolates the
 -- roots of each atom's factors, signs its sectors at rational samples and lists its sections:
 -- `3k + O(1)` conflict cells from `Θ(k)` bounded isolations and signs. These cells already
--- cover the line, so the sample loop of `cover` (`Search.lean:646`) calls `uncovered` once and
--- takes no sample. `uncovered` and `pruneCoverM` (`Search.lean:464`, `:474`) each build
--- `coverSlots`: `sortedEndpoints` merge-sorts the `Θ(k)` endpoints (`Search.lean:340`,
+-- cover the line, so the sample loop of `cover` (`Search.lean:652`) calls `uncovered` once and
+-- takes no sample. `uncovered` and `pruneCoverM` (`Search.lean:470`, `:480`) each build
+-- `coverSlots`: `sortedEndpoints` merge-sorts the `Θ(k)` endpoints (`Search.lean:346`,
 -- `Θ(k log k)` comparisons of bounded rationals) and `cellSlots` places each cell by the
--- binary search `endpointRank` (`Search.lean:347`, `O(log k)` comparisons per endpoint).
+-- binary search `endpointRank` (`Search.lean:353`, `O(log k)` comparisons per endpoint).
 -- `slotCounts` and `freeSlot` are `O(k)`; every cell spans one slot, so each of
 -- `pruneCoverM`'s `Θ(k)` trials reads `O(1)` counts, after an `O(k log k)` sort of the cells
 -- by cost whose comparator recomputes both cells' boundary and lower list lengths
--- (`Search.lean:481`), `O(1)` for these cells. Declared: `Θ(k log k)` comparisons from the
+-- (`Search.lean:487`), `O(1)` for these cells. Declared: `Θ(k log k)` comparisons from the
 -- sorts and binary searches, over `Θ(k)` bounded per-atom work (isolations, signs,
 -- factorizations).
 setup_benchmark searchAtoms k => k * Nat.log2 k with prep := atoms
@@ -563,11 +563,11 @@ def checkInterleavedAlgebraic (e : Except String Exported) : Bool := runCheck e
 -- factors two degree-`d` products whose coefficients have `Θ(d log d)` bits
 -- (`HexBerlekampZassenhaus`, `d` linear factors each); its cost is not bounded here.
 -- `atomConflicts` over `ℝ⁰` isolates the `2d` linear factors' roots on the rational path
--- (`rootsOverM`, `Lifting.lean:612`, bounded integers, no canonical number built for the
+-- (`rootsOverM`, `Lifting.lean:630`, bounded integers, no canonical number built for the
 -- coefficients), sorts each atom's `d` roots (`Θ(d log d)` comparisons, decided by the
 -- stored isolations), picks a rational in each of the `2(d + 1)` sectors (`ratBetween`,
 -- rational endpoints, one small `ofRat`) and signs the atom there with `Sample.signM`
--- (`Lifting.lean:150`). At a rational sample that is the sign of `evalRat` (each of the
+-- (`Lifting.lean:196`). At a rational sample that is the sign of `evalRat` (each of the
 -- `d + 1` terms computes its own power `xᵉ`, `Rat.pow`, and a product with its
 -- `Θ(d log d)`-bit coefficient); no canonical number is built for the value. Sections are
 -- not conflicts (the equalities hold there), and the two atoms' sectors already cover the
@@ -756,14 +756,14 @@ setup_benchmark projectDense d => d * d * d * d * d * d with prep := denseFamily
 -- Raw Collins projection of `repeated k = {x y - (i + 1) : i < k}` in `y`, through
 -- `collinsRawM`: repeated projection support. The `k` normalized members are deduplicated
 -- (hash set, `O(1)` terms each); their `2k` reducta are `x y - (i + 1)` and the constants
--- `-(i + 1)`. A linear reductum's psc with its derivative `x` is `x`. Of the `Θ(k²)` pairs
--- of reducta, a pair of linear reducta has two pscs (`pscsOrderedM`,
--- `HexResultant/Pscs.lean:94`): at index 0 the resultant `± x (j - i)`, a minor of order 2,
--- and at index 1 `lc^0 = 1`; a pair with a constant reductum has one, a power of the
--- constant. So the raw output has `Θ(k²)` members of bounded size with `O(log k)`-bit
--- coefficients: the resultants, all normalizing to `x`, and constants, which are
--- dropped. `normSetM` normalizes each in `O(1)` and deduplicates by hash: the
--- `Θ(k²)` members leave one. Declared: `Θ(k²)`.
+-- `-(i + 1)`. A linear reductum's psc with its derivative `x` is `x`. Of the `Θ(k²)` pairs of
+-- reducta, a pair of linear reducta has two pscs (`pscsOrderedM`, `HexResultant/Pscs.lean:74`,
+-- which lists indices `0, …, deg g` at `:92`): at index 0 the resultant `± x (j - i)`, a minor
+-- of order 2, and at index 1 `lc^0 = 1`; a pair with a constant reductum has one, a power of
+-- the constant. So the raw output has `Θ(k²)` members of bounded size with `O(log k)`-bit
+-- coefficients: the resultants, all normalizing to `x`, and constants, which are dropped.
+-- `normSetM` normalizes each in `O(1)` and deduplicates by hash: the `Θ(k²)` members leave
+-- one. Declared: `Θ(k²)`.
 setup_benchmark projectRepeated k => k * k with prep := repeated
   where {
     paramSchedule := .custom #[16, 32, 64, 128, 256]
@@ -815,7 +815,7 @@ def liftCoefficient (l : Lift) : UInt64 := runLift l
 
 -- Lifting over the rational prefix `x = 1/3`: `atomConflicts` for the `k` level-2 atoms
 -- `y - x - i > 0`, outside the search. Per atom: `rootsOverM` takes the rational path
--- (`Lifting.lean:612`), which bypasses `specialize`: `Sample.toRats?` reads the prefix as
+-- (`Lifting.lean:630`), which bypasses `specialize`: `Sample.toRats?` reads the prefix as
 -- `1/3`, `evalRat` evaluates the two coefficients in `y` (bounded), and `realRootsZM`
 -- isolates the root of `3y - (3i + 1)` (factorization and isolation of a linear
 -- polynomial with `O(log k)`-bit coefficients, bounded); one root, so the sort is trivial;
@@ -833,7 +833,7 @@ setup_benchmark liftAtomsRational k => k with prep := liftRational
   }
 
 -- Lifting over the algebraic prefix `x = √2`, the same atoms. Per atom: the prefix is not
--- rational, so `rootsOverM` (`Lifting.lean:612`) runs `specializeM`, which evaluates the
+-- rational, so `rootsOverM` (`Lifting.lean:630`) runs `specializeM`, which evaluates the
 -- coefficient `-x - i` in `ℚ(√2)` (`Sample.fieldValue`, then `ofField`, which builds the
 -- canonical number `-√2 - i`); the specialization is not rational, so `rootsWithM` takes the
 -- eliminant path (`eliminantRootsM`): the eliminant is `(y - i)² - 2`, the resultant in `x` of
@@ -858,14 +858,14 @@ setup_benchmark liftAtomsAlgebraic k => k with prep := liftAlgebraic
 -- Representative observation, recorded to split `searchCoefficient`'s cost: no model is
 -- derived and the formula is descriptive. Two atoms, each one linear factor
 -- `B x - (B + 1)` or `(B + 1) x - (B + 2)` with `b`-bit coefficients, isolated separately
--- on the rational path (`rootsOverM`, `Lifting.lean:612`: `evalRat` of the two
--- coefficients, no canonical number built for them). `realRootsZM` (`Lifting.lean:244`)
+-- on the rational path (`rootsOverM`, `Lifting.lean:630`: `evalRat` of the two
+-- coefficients, no canonical number built for them). `realRootsZM` (`Lifting.lean:262`)
 -- factors the degree-1 polynomial (its content, one gcd of `b`-bit integers), counts its
 -- real roots and isolates the root from its exact rational value (`Seed.linear?`,
 -- `HexRoots/IsolateAll.lean`: one rounding and one atom certification, a Taylor shift of a
 -- linear polynomial, at `separationDepth`, the constant 12 for degree 1), then builds the
 -- canonical number of the root. The two sectors per atom take `ratBetween`
--- (`Lifting.lean:321`) against one rational end (the continued fraction stops at its first
+-- (`Lifting.lean:339`) against one rational end (the continued fraction stops at its first
 -- step) and `RealAlgebraicNumber.ofRat` of the chosen small rational, and the sign is the
 -- sign of `evalRat` of a linear atom. The two roots are never compared here. Source
 -- operation bound: a bounded number of gcds, products, roundings and Taylor shifts of
@@ -925,21 +925,21 @@ def checkDegreeDrop (e : Except String Exported) : Bool := runCheck e
 -- specializes to the quadratic `g_i` (degree 3 drops to 2), so level 2 is the `atoms`
 -- stack of `k` quadratic atoms and two bounds: `Θ(k)` bounded isolations and signs, and,
 -- as in `searchAtoms`, `Θ(k log k)` comparisons in the merge sorts of `sortedEndpoints` and
--- the binary searches of `endpointRank` (`Search.lean:340`, `:347`), with a `pruneCoverM`
+-- the binary searches of `endpointRank` (`Search.lean:346`, `:353`), with a `pruneCoverM`
 -- whose cells each span one endpoint slot. The default characterization, `.covering`
--- (`Search.lean:680`), isolates the `Θ(k)` boundary members' roots over `x = 0` again,
+-- (`Search.lean:686`), isolates the `Θ(k)` boundary members' roots over `x = 0` again,
 -- projects each member alone (`collinsRawM`) and the pairs of `coveringPairs`
--- (`Search.lean:543`, `k + 2` of them for `k` from 4 to 32; `.full` would take all `Θ(k²)`
+-- (`Search.lean:549`, `k + 2` of them for `k` from 4 to 32; `.full` would take all `Θ(k²)`
 -- unordered pairs): the `k` cubics in `y` and two linear bounds, with coefficients in `x`
 -- of bounded size and `O(log k)`-bit integers, each a bounded number of pscs of order at
 -- most 6 read off Brown runs (`pscsM`). `coveringPairs` sorts the chain again, builds the
 -- hashed `endpointTable` and finds each member's roots on the chain by `endpointIndex`
--- (`definingPolys`, `Search.lean:502`: `Θ(k)` expected hash operations), and places each
+-- (`definingPolys`, `Search.lean:508`: `Θ(k)` expected hash operations), and places each
 -- cell endpoint by `endpointRank`. The pair reads `bnd[ij.1]!` and `bnd[ij.2]!`
--- (`Search.lean:687`) index the `Θ(k)`-member boundary list: `Θ(k²)` list steps over the
+-- (`Search.lean:693`) index the `Θ(k)`-member boundary list: `Θ(k²)` list steps over the
 -- `Θ(k)` pairs, the only quadratic term. The raw members are deduplicated by a hash set and
 -- `factorSetCachedM` factors the `Θ(k)` of bounded degree. Explaining the section
--- (`cellAroundM`, `Search.lean:326`) isolates the level-1 members in order until one has
+-- (`cellAroundM`, `Search.lean:332`) isolates the level-1 members in order until one has
 -- a root at `x = 0`: at most `Θ(k)` bounded isolations. Declared: `Θ(k²)`, the list steps;
 -- over these rungs the `Θ(k)` bounded projections, factorizations and isolations dominate,
 -- so the predicted local exponents are near 1, below the declared 2.
