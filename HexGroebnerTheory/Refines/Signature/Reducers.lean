@@ -694,7 +694,12 @@ theorem build_spec {context : Context} {limits : Limits} {state : Hex.Groebner.S
       some R.table := by
   unfold Hex.Groebner.Signature.Reducers.build at h
   simp only [bind_ok] at h
-  obtain ⟨_, s1, hsp, best, s2, hloop, _, s3, halloc, ws, s4, hget, hfin⟩ := h
+  obtain ⟨_, s1, hsp, best, s2, hloop, h⟩ := h
+  split at h
+  · obtain ⟨_, _, h, _⟩ := bind_ok.1 h
+    exact (throw_ok.1 h).elim
+  simp only [bind_ok] at h
+  obtain ⟨_, s3, halloc, ws, s4, hget, hfin⟩ := h
   obtain ⟨rfl, rfl⟩ := get_ok.1 hget
   split at hfin
   rotate_left

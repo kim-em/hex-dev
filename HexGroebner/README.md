@@ -1651,7 +1651,11 @@ query, such as a selected signature's 1-singular test, does not convert the
 leads after the divisor it finds. Contexts beyond the native
 bounds (more than 4096 variables, more than `2^20` columns) run the portable
 cores. Syzygy queries are `u64` vectors, so a signature with an exponent above
-`2^32 - 1` is tested before it would need to be represented. A reducer row whose leading column was free gives no
+`2^32 - 1` is tested before it would need to be represented. Reducer lookup
+has two representation limits, which no allowance raises: a lead table holds at
+most `2^24` distinct leading monomials, and a labelled basis with more returns
+`.representation .index`; and preprocessing queries the table in waves of at most
+`2^24` monomials, which does not change the reducer of any monomial. A reducer row whose leading column was free gives no
 new element; every other row that does not reduce to zero does. The labelled
 basis then goes through plain F4's final minimisation and interreduction.
 
