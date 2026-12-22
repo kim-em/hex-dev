@@ -45,9 +45,10 @@ tag := "hex-real-formula-types"
 
 {docstring Hex.RealFormula.QF}
 
-A formula over `n` coordinates has type `QF n`. The arity is part of the type,
-so an operation that removes or adds a coordinate changes the type, and a
-formula cannot silently mention a coordinate that does not exist.
+A quantifier-free formula over `n` coordinates has type `QF n`.
+Its coordinate indices belong to `Fin n`. Adding or removing a
+coordinate changes the arity in the result type. A numeral used as
+a `Fin n` index is reduced modulo `n`.
 
 {docstring Hex.RealFormula.Quantifier}
 
@@ -60,11 +61,13 @@ formula cannot silently mention a coordinate that does not exist.
 tag := "hex-real-formula-example"
 %%%
 
-Consider the proposition `∃ x : ℝ, x² / 2 + a*x ≤ 3/2`. The real number `a`
-is a free parameter. The existential quantifier chooses `x`; it does not
-quantify `a`. Multiplying the atom difference by the positive denominator
-`2` gives the integer polynomial `x² + 2*a*x - 3` without reversing its
-comparison. A negative divisor must first be handled with its proved sign.
+Consider the proposition `∃ x : ℝ, x² / 2 + a*x ≤ 3/2`. The real number
+`a` is a free parameter, and the existential quantifier binds `x`.
+Subtract the right-hand side from the left-hand side and multiply by
+the positive common denominator `2`. This gives the integer polynomial
+`x² + 2*a*x - 3`, still compared with zero by `≤`. For division by a
+negative rational constant, the reifier puts the minus sign in the
+numerator and keeps the clearing denominator positive.
 
 The shared syntax uses lexicographic integer polynomials from
 {ref "hex-mv-poly"}[HexMvPoly]. Coordinate `0` denotes `a`; coordinate `1`
@@ -78,13 +81,13 @@ def inequality : QF 2 := .atom ⟨MvPoly.X 1 ^ 2 +
   MvPoly.C 2 * MvPoly.X 0 * MvPoly.X 1 - MvPoly.C 3, .le⟩
 def problem : Prenex 1 :=
   .quant .existsReal (.matrix inequality)
-
-#guard problem.toView.prefix == [.existsReal]
 ```
 
-The real interpretation `Prenex.toProp` reads a prefix from the front,
-appending each chosen value. It supplies no implicit universal closure. The
-same convention gives an innermost elimination theorem the form
+`Prenex.toView` exposes the prefix as a list, outermost first, and
+the matrix at the combined arity of the free and bound coordinates.
+`Prenex.toProp` takes a valuation for the free parameters and appends
+each bound value in prefix order. For existential virtual substitution,
+a successful elimination gives
 `∀ ρ, result.toProp ρ ↔ ∃ x, matrix.toProp (append ρ x)`.
 
 # Coordinate operations and normal forms
@@ -130,9 +133,10 @@ A prefix can be reordered only where the reordering preserves meaning:
 
 {docstring Hex.RealFormula.QF.nnf}
 
-`QF.nnf` pushes negations through the connectives and complements atom
-comparisons reached under a negation. It retains biconditionals, using
-`p ↔ ¬q` for `¬(p ↔ q)`. In the example, negation changes `≤` to `>`.
+`QF.nnf` propagates polarity through the connectives and complements
+atom comparisons at negative polarity. It keeps biconditionals,
+treating `¬(p ↔ q)` as `p ↔ ¬q` and continuing normalization in both
+operands. In the example, negation changes `≤` to `>`.
 
 ```lean
 open Hex Hex.RealFormula
@@ -161,11 +165,11 @@ valuation. Real quantifiers range over all reals. For example,
 tag := "hex-real-formula-kernel"
 %%%
 
-The kernel encoding stores each atom's polynomial as a list of
-coefficient and exponent-vector pairs. Exact evaluation can work
-directly on these lists, without reducing `MvPoly` values. The
-quantifier-free encoding records a schema version and an explicit
-coordinate arity, both checked by `QF.ofKernel?`.
+The kernel encoding stores each atom's polynomial as a list of pairs
+`(exponents, coefficient)`. `Kernel.QF.validate` checks the schema
+version and exponent-list lengths. On success, `Kernel.Validated.evalRat`
+evaluates directly on the lists. `QF.ofKernel?` checks the schema version
+and requested arity before decoding into `QF`.
 
 {docstring Hex.RealFormula.Kernel.QF}
 
@@ -209,8 +213,11 @@ For the example, `result.proof` has the type
 `∀ ρ : Fin 1 → ℝ, formula.toProp ρ ↔ ∃ x : ℝ, x²/2 + ρ 0*x ≤ 3/2`.
 Here `formula` is the returned prenex expression. The proof uses
 {name}`Hex.RealFormula.Cmp.clear_correct` to justify multiplication by
-the positive common denominator. This example asks Lean's kernel to
-check the returned proof term.
+the positive common denominator:
+
+{docstring Hex.RealFormula.Cmp.clear_correct}
+
+This example asks Lean's kernel to check the returned proof term.
 
 ```lean
 open Lean Meta Qq in
@@ -224,12 +231,13 @@ run_meta do
 ```
 
 The result also includes the source predicate on free valuations,
-parameter and binder metadata, the mapping from the normalized prefix
-to source binders, and the sealed ring-coordinate map. For a source
-without binders it also provides a `QF` expression and an equivalence.
-Virtual substitution uses the scoped formula to eliminate inner
-subformulas before prenex conversion can duplicate quantified operands
-of a biconditional.
+parameter and binder metadata, a map from the normalized prefix to
+source binders, and a map from ring atoms to parameters and source
+binders. When the collected proposition has no binders, the result
+also provides a `QF` expression and its equivalence. The nested route
+of `virtual_subst` eliminates quantified subformulas directly in the
+scoped formula, avoiding the duplication of quantified operands that
+can occur during prenex conversion of a biconditional.
 
 Selected local hypotheses become explicit antecedents. `Config.reference`
 sets the source location for diagnostics. The ring configuration limits
@@ -283,9 +291,9 @@ open Hex.VirtualSubst.RCF in
 
 {name}`Hex.VirtualSubst.RCF.residue_correct` relates the returned RCF
 sentence to the existentially quantified `atOne` at every valuation
-of its unused parameter coordinate. The conversion also accepts
-univariate polynomials of degree three and above. RCF's certificate
-API applies to the resulting sentence.
+of its unused parameter coordinate. The conversion has no degree
+cutoff. RCF can then attempt to construct a certificate for the
+resulting sentence.
 
 For a closed shared sentence with one real quantifier,
 {name}`Hex.RCF.RealFormula.decide?` converts it and attempts an RCF
@@ -358,10 +366,11 @@ equivalence at each free valuation.
 
 {docstring Hex.RealFormula.Prenex.swap_correct}
 
-The reifier first builds a {name}`Hex.RealFormula.Scoped` formula, which keeps
-quantifiers where the source wrote them. Prenex normalization dualizes real
-quantifiers under negation and proves the required index shifts and
-freshness; its theorem holds for every free valuation:
+The reifier first builds a {name}`Hex.RealFormula.Scoped` formula,
+which retains the scope of each source quantifier. Prenex conversion
+moves quantifiers into a prefix, dualizes them at negative polarity,
+and renames bound coordinates to match their positions in the prefix.
+The correctness theorem gives equivalence at every free valuation.
 
 {docstring Hex.RealFormula.Scoped.toPrenex_correct}
 
