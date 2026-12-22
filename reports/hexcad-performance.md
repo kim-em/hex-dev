@@ -50,6 +50,12 @@ memory scope without swap, with the CPU and load average logged before and after
 was recorded and never used to reject a sample. Every completed run is retained, including the
 runs stopped by the memory cap.
 
+`idle_core.py` chooses an idle CPU without reserving it, so two processes launched in the same
+second can choose the same one. That happened once: run4's `liftLines` run and the first stress
+inventory run (`sizes kahan-centre collins`, 0.65 s) both started on CPU 120 at 11:13:53Z, so the
+start of `liftLines`' first outer trial shared its CPU with that run for under a second. Both
+samples are kept as recorded; no other two runs overlapped on one CPU.
+
 - **run4** measured commit `6d93c3dfac`, which is `main` at `f1a719b1a0` plus the bench changes
   ([source](data/hexcad-bench/run4.source.patch), [script](data/hexcad-bench/run4.sh),
   [context](data/hexcad-bench/run4.context.json)). lean-bench records it as `6d93c3d-dirty`:
@@ -66,17 +72,16 @@ runs stopped by the memory cap.
   - the `liftLines` phase split at `n = 12, 16, 24, 32` ([phases](data/hexcad-bench/run4-phases.txt));
   - the per-stack phase split of `kahan-axis` under Collins' and Lazard's operators
     (`hexcad_bench stacks`, [stacks](data/hexcad-bench/run4-stacks.txt)).
-- **run5** measured the final bench head `877a6df04b` ([script](data/hexcad-bench/run5.sh),
+- **run5** measured the bench head `877a6df04b` ([script](data/hexcad-bench/run5.sh),
   [context](data/hexcad-bench/run5.context.json)): the level-by-level projection of `Φ_3(x, 1)`
   under Lazard's and Collins' operators (`hexcad_bench levels`,
   [Lazard](data/hexcad-bench/run5-levels-phi3-lazard.txt),
   [Collins](data/hexcad-bench/run5-levels-phi3-collins.txt)), and three runs of
   `hexcad_bench certify kahan-axis` ([certify](data/hexcad-bench/run5-certify-kahan-axis.txt)).
 
-The final bench head `877a6df04b` differs from run4's commit only in `bench/HexCAD/Bench.lean`
-and in the files of #12396, which the measured executable does not build from (`git diff --stat
-6d93c3dfac 877a6df04b`); the commits after it change only `reports/`, `HexCAD/SPEC/hex-cad.md`
-and `libraries.yml`:
+The bench head `877a6df04b` that run5 measured differs from run4's commit only in
+`bench/HexCAD/Bench.lean` and in the files of #12396, which the measured executable does not build
+from (`git diff --stat 6d93c3dfac 877a6df04b`):
 
 ```
  bench/HexCAD/Bench.lean                   |  88 +++++-
@@ -85,6 +90,12 @@ and `libraries.yml`:
  libraries.yml                             |   2 +-
  4 files changed, 444 insertions(+), 157 deletions(-)
 ```
+
+After `877a6df04b`, `bench/HexCAD/Bench.lean` changes only in comments and docstrings, at
+`0b3fcc64e3` (`git diff 877a6df04b 0b3fcc64e3 -- bench/HexCAD/Bench.lean`: 40 insertions and 30
+deletions, all inside comments); no executable code changed, so run5 measured the final
+executable code. The other commits after it change only `reports/`, `HexCAD/SPEC/hex-cad.md` and
+`libraries.yml`.
 
 The bench change after run4 moves `certifyKahanAxis` out of the fixed registrations into the
 `certify` subcommand, because its 14 s per call alone would put `verify` over the per-library
@@ -136,8 +147,9 @@ symbol`.
 The model is `Θ(n⁴)`: the prepared projection of `n` lines in general position has `Θ(n²)`
 linear factors and `Θ(n²)` base cells. Every cell records one sign per factor of its level.
 That gives `Θ(n²) · Θ(n²)` at the base and `Θ(n³)` stack cells times `n` lines above it.
-Isolating and sorting a stack's roots costs `O(n log n)`, counting rational operations as unit
-cost. The bench comment derives it from the source, with the functions each term comes from.
+Each stack makes one root-isolation call per line, `n` in all, and has `n` distinct roots, or
+`n - 1` over a crossing section, where two lines share a root; isolating and sorting them costs
+`O(n log n)`, counting rational operations as unit cost. The bench comment derives it from the source, with the functions each term comes from.
 
 ### run4 (current)
 
@@ -344,7 +356,28 @@ ran, so that it fails the comparison. Over the whole corpus the first comparison
 reason alone: McCallum's operator falls back on `product-value` and `quadratic-root`, which have a
 factor nullified over a sample (`x₁ x₂ - x₀` over `x₀ = x₁ = 0`, `x₀ x₃² + x₁ x₃ + x₂` over
 `x₀ = x₁ = x₂ = 0`), and its answers there are Collins'. Both are left out of the domain, with the reason stated in the bench. `kahan-axis` is outside it because Collins'
-operator exceeds the measurement caps there, and `Φ_2` because its three projections coincide.
+operator exceeds the measurement caps there, and `Φ_2` because under the three operators its
+projections have the same sizes, root bounds, degrees and bit lengths at every level and its runs
+the same cell counts (the stress inventory), so it would add no distinct comparison.
+
+**Development runs.** The diverged comparison ran on an uncommitted bench version, which differed
+only in having no domain filter on the compare group; the run is the motivation for the filter, not
+evidence for any claim. Its log ([unfiltered compare](data/hexcad-bench/dev/compare-unfiltered.log))
+is retained, with the first filtered comparison ([filtered
+compare](data/hexcad-bench/dev/compare-filtered.log)), the first `verify`
+([verify](data/hexcad-bench/dev/verify-first.log)) and the first certificate timings
+([certify](data/hexcad-bench/dev/certify-first.log)) of those working versions, recorded by
+lean-bench as `f1a719b-dirty`. The source of the unfiltered version was not kept; its executable
+survives in the local Lake artifact cache (SHA-256
+`4d156aa618b923c03d28b1b74d7391c05a426125dab86127eea59dcbe1c8e6ea`, not committed). Three probes,
+run with `lake lean`, are retained with their output: Q1 runs `qe` on each corpus case under each
+operator and prints the operator that ran ([source](data/hexcad-bench/dev/probe-Q1.lean.txt),
+[output](data/hexcad-bench/dev/probe-Q1.out)); Q2 runs `Cert.certify` on the certificate cases
+([source](data/hexcad-bench/dev/probe-Q2.lean.txt), [output](data/hexcad-bench/dev/probe-Q2.out));
+Q3, which located the divergence, prints for each compare case and operator the operator that ran
+and the truth values at the fifteen points ([source](data/hexcad-bench/dev/probe-Q3.lean.txt),
+[output](data/hexcad-bench/dev/probe-Q3.out)). Host names and local paths in these records are
+replaced by `dev-desktop` and relative paths.
 
 **run4** ([log](data/hexcad-bench/run4-compare.log)): `all functions agree on output`, with the
 expected hash `0x1147914aa0a709f1` for all three. The medians of five repeats are 262 ms (Collins),
@@ -355,12 +388,15 @@ timings on larger inputs are the `kahanCentre*QE` and `kahanAxis*QE` registratio
 
 The `cad` tactic runs `Cert.proveEIO` under Lazard's operator: elimination, certificate export and
 the native check (`checkQEM`). `Cert.certify` does that work, and `certifyKahanCentre` and
-`certifyPhi2` time it, hashing the answer, the operator and the verdict of the compiled checker
-`checkQE`, which replays the check once more. The bench comment gives the source operation bound
-(one cover per exported stack; per cover, one root isolation and specialization per member, one
-point per used chain root and exported cell, at most `m` derivative and `m (m - 1) / 2` pair
-resultant certificates for `m` members, the recomputed projection, a factorization of each member
-over the path and a sign witness per atom; the check replays the same). The cost of each of these
+`certifyPhi2` time it, hashing the answer and the verdict of the compiled checker `checkQE`, which
+replays the check once more; the operator is not hashed, since a run that falls back from Lazard's
+operator panics. The bench comment gives the source operation bound (one cover per exported stack;
+per cover over `m` members below the root, one specialization per member to test nullification
+and form its fibre evidence, then one root isolation per member, which specializes again; one
+point per used chain root and exported cell, each linked to the parent sample; at most `m`
+derivative and `m (m - 1) / 2` pair resultant certificates; the recomputed projection and a
+factorization of each of its polynomials over the path; and per exported cell a sign witness per
+atom, with each atom factored over the path; the check replays the same). The cost of each of these
 grows with the degrees and coefficient sizes, which no count fixes, so the registrations are
 representative observations without a model.
 

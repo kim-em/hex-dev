@@ -1,0 +1,31 @@
+env: lean=4.37.0, os=linux, arch=x86_64, commit=f1a719b-dirty, 2026-12-22T11:08:50Z, host=dev-desktop
+Hex.CAD.Bench.answersCollins    [fixed] repeats=1
+  repeat 0  267.797 ms
+  median: 267.797 ms    min: 267.797 ms    max: 267.797 ms
+  hash: all repeats agree
+  observed hash: 0x50ee73c00c05747d
+  peak RSS: 78_880 kB (across 1 ok repeat(s))
+
+Hex.CAD.Bench.answersMcCallum    [fixed] repeats=1
+  repeat 0  145.862 ms
+  median: 145.862 ms    min: 145.862 ms    max: 145.862 ms
+  hash: all repeats agree
+  observed hash: 0x2a79203224c7699
+  peak RSS: 79_800 kB (across 1 ok repeat(s))
+
+Hex.CAD.Bench.answersLazard    [fixed] repeats=1
+  repeat 0  216.309 ms
+  median: 216.309 ms    min: 216.309 ms    max: 216.309 ms
+  hash: all repeats agree
+  observed hash: 0x50ee73c00c05747d
+  peak RSS: 79_672 kB (across 1 ok repeat(s))
+
+relative median (baseline = Hex.CAD.Bench.answersCollins, the first CLI argument):
+  Hex.CAD.Bench.answersCollins: 1.000× (267.797 ms)
+  Hex.CAD.Bench.answersMcCallum: 0.545× (145.862 ms)
+  Hex.CAD.Bench.answersLazard: 0.808× (216.309 ms)
+agreement: DIVERGED — implementations disagree on output:
+    Hex.CAD.Bench.answersCollins   hash=0x50ee73c00c05747d    (baseline)
+    Hex.CAD.Bench.answersMcCallum  hash=0x2a79203224c7699    differs from Hex.CAD.Bench.answersCollins
+    Hex.CAD.Bench.answersLazard    hash=0x50ee73c00c05747d
+  (only result hashes are available; see https://kim-em.github.io/lean-bench/Quickstart/ for what to expect)

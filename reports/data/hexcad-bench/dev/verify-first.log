@@ -1,0 +1,42 @@
+verifying 17 benchmark(s)...
+  [ok ] Hex.CAD.Bench.liftLines
+  [ok ] Hex.CAD.Bench.certifyKahanAxis  [fixed]
+  [ok ] Hex.CAD.Bench.kahanCentreMcCallumQE  [fixed]
+  [ok ] Hex.CAD.Bench.kahanCentreLazardQE  [fixed]
+  [ok ] Hex.CAD.Bench.answersLazard  [fixed]
+  [ok ] Hex.CAD.Bench.answersMcCallum  [fixed]
+  [ok ] Hex.CAD.Bench.davenportHeintzQE  [fixed]
+  [ok ] Hex.CAD.Bench.kahanAxisMcCallumQE  [fixed]
+  [ok ] Hex.CAD.Bench.phi2LazardQE  [fixed]
+  [ok ] Hex.CAD.Bench.kahanAxisLazardQE  [fixed]
+  [ok ] Hex.CAD.Bench.certifyKahanCentre  [fixed]
+  [ok ] Hex.CAD.Bench.kahanCentreQE  [fixed]
+  [ok ] Hex.CAD.Bench.circleParabolaQE  [fixed]
+  [ok ] Hex.CAD.Bench.answersCollins  [fixed]
+  [ok ] Hex.CAD.Bench.quadraticRootQE  [fixed]
+  [ok ] Hex.CAD.Bench.boundedAboveQE  [fixed]
+  [ok ] Hex.CAD.Bench.certifyPhi2  [fixed]
+all 17 benchmark(s) passed
+	Command being timed: "taskset -c 31 timeout 1800 systemd-run --user --scope -q -p MemoryMax=32G -p MemorySwapMax=0 ./.lake/build/bin/hexcad_bench verify"
+	User time (seconds): 24.64
+	System time (seconds): 0.03
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:24.80
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 128864
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 10159
+	Voluntary context switches: 14
+	Involuntary context switches: 56
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 8
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

@@ -1,0 +1,56 @@
+import HexCAD
+import HexCAD.Corpus
+import LeanBench
+import Std.Data.HashSet
+import HexCAD.Cert
+
+namespace Hex.CAD.Bench
+open Hex Hex.RealFormula Hex.CAD Hex.CAD.Corpus
+/-- Coordinate `i` of `ℝᴺ`, `0` when `i ≥ N`; the families below index within range. -/
+private def coord {N : Nat} (i : Nat) : RealFormula.Poly N :=
+  if h : i < N then MvPoly.X ⟨i, h⟩ else 0
+
+/-- The matrix of the Davenport–Heintz formula from level `j` on, with `r` levels left, over the
+pair `(u, v)`: `¬ ((a = u ∧ b = z) ∨ (a = z ∧ b = v)) ∨ Φ(a, b)` with `z, a, b` the coordinates
+`3 j + 1, 3 j + 2, 3 j + 3`, and `v = u²` when no level is left. -/
+private def phiMatrix {N : Nat} : Nat → Nat → RealFormula.Poly N → RealFormula.Poly N → QF N
+  | 0, _, u, v => at' (u * u - v) .eq
+  | r + 1, j, u, v =>
+    let z := coord (3 * j + 1)
+    let a := coord (3 * j + 2)
+    let b := coord (3 * j + 3)
+    let guard := QF.or (conj [at' (a - u) .eq, at' (b - z) .eq])
+      (conj [at' (a - z) .eq, at' (b - v) .eq])
+    .or (.not guard) (phiMatrix r (j + 1) a b)
+
+/-- The Davenport–Heintz formula `Φ_k(x, 1)`, with `Φ_0(x, y) := y = x²` and
+`Φ_{k+1}(x, y) := ∃ z ∀ a ∀ b. (a = x ∧ b = z) ∨ (a = z ∧ b = y) → Φ_k(a, b)`, which says
+`y = x^(2^(2^k))`; so `Φ_k(x, 1)` is equivalent over `ℝ` to `x² = 1`. Coordinates: `x`, then
+`z, a, b` per level, so `3 k + 1` in all; `Φ_1` is the corpus case `davenport-heintz` up to the
+order of `a` and `b`. -/
+def phi (k : Nat) : Case :=
+  ⟨s!"phi-{k}", 1, pre 1 (List.replicate k [E, A, A]).flatten (phiMatrix k 0 (coord 0) (K 1))⟩
+
+def closeAll (c : Case) : Except String (Result 0 × Nat) := Id.run do
+  let v := c.formula.toView
+  return (qeCore 0 ((List.replicate c.free A).toArray ++ v.prefix.toArray) v.matrix {}).map (·, 0)
+
+def runClosed (c : Case) (op : Operator) : IO Unit := do
+  let v := c.formula.toView
+  let t0 ← IO.monoNanosNow
+  let r := qeCore 0 ((List.replicate c.free A).toArray ++ v.prefix.toArray) v.matrix { operator := op }
+  let s := match r with
+    | .ok r => s!"used={repr r.operator} truth={match r.formula with | .tt => "T" | .ff => "F" | _ => "?"} cells={r.stats.total}"
+    | .error e => s!"error {e}"
+  let t1 ← IO.monoNanosNow
+  IO.println s!"{c.name} {repr op} {s} ms={(t1 - t0) / 1000000}"
+
+def cands : List Case := Corpus.all ++ Corpus.biconditionals ++ [kahanAxis, phi 2]
+
+def main0 : IO Unit := do
+  for c in cands do
+    for op in [Operator.collins, Operator.mcCallum, Operator.lazard] do
+      if c.name == "kahan-axis" && op == Operator.collins then continue
+      runClosed c op
+
+#eval main0
