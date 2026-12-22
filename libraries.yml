@@ -99,13 +99,13 @@ libraries:
   HexRealFormula:
     deps: [HexMvPoly]
     mathlib: false
-    done_through: 6
+    done_through: 7
     status: active
   HexRealFormulaTheory:
     deps: [HexRealFormula, HexMvPolyTheory, HexReflectTheory]
     mathlib: true
     proof_probes: [bench/HexRealFormulaTheory/ProofProbe]
-    done_through: 6
+    done_through: 7
     status: active
   HexVirtualSubst:
     deps: [HexRealFormula, HexMvPoly]
