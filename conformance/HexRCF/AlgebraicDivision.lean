@@ -196,11 +196,14 @@ open Lean Meta Qq in
 run_elab do
   let saved ← saveState
   try
-    for target in #[q(∃ x : ℝ, Real.sqrt 2 < x ∧ x < (3 : ℝ) / 2),
+    for target in #[q(∃ x : ℝ, selectedAlpha.toReal < x ∧ x < (3 : ℝ) / 2),
         q(∃ x : ℝ, negativeRoot.toReal < x ∧ x < (3 : ℝ) / 2)] do
       match ← CommonTactic.handle target with
       | .declined => pure ()
       | _ => throwError "rational guard changed single-coefficient handler priority"
+      match ← Hex.RCF.RealCoefficients.Tactic.handle target with
+      | .proved _ => pure ()
+      | _ => throwError "single-coefficient handler did not prove its priority target"
   finally saved.restore
 
 end Hex.RCF.AlgebraicDivision

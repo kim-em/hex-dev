@@ -230,12 +230,28 @@ theorem further : ∃ x : ℝ, x ^ 2 = Real.sqrt 2 ∧ 1 < x ∧ x < 2 := by rcf
 theorem guarded : ∀ x : ℝ, x ^ 2 + 1 / Real.sqrt 2 > 0 := by rcf
 theorem domain : ∃ x ∈ Set.Ioc (1 : ℝ) 2, x ^ 2 = Real.sqrt 2 := by rcf
 
+-- A bare selected-root coefficient reaches the fixed-field replay.
+abbrev selected : RealAlgebraicNumber :=
+  Selected.real SquareTwo.polynomial SquareTwo.square
+    (by decide) (by decide) (by rfl) (by decide) (by decide)
+    SquareTwo.checked SquareTwo.squarefree (by decide)
+
+theorem selectedFurther : ∃ x : ℝ, x ^ 2 = selected.toReal ∧ 1 < x ∧ x < 2 := by rcf
+theorem selectedDomain : ∃ x ∈ Set.Ioc (1 : ℝ) 2, x ^ 2 = selected.toReal := by rcf
+
+run_meta do
+  for name in [`Hex.RCF.GeneratorWindowTests.further, `Hex.RCF.GeneratorWindowTests.domain] do
+    for producer in [``FieldBuild.refineSigns, ``RefinedIsolation.refineTo?,
+        ``Table.refine, ``FieldBuild.produceWithin] do
+      if ← Hex.RCF.ProofEvidence.contains name (fun e => e.isConstOf producer) then
+        throwError "window quotation embedded a native producer"
+
 run_meta do
   for (name, finite) in [(`Hex.RCF.GeneratorWindowTests.fixed, false),
       (`Hex.RCF.GeneratorWindowTests.source_window, true),
-      (`Hex.RCF.GeneratorWindowTests.further, false),
+      (`Hex.RCF.GeneratorWindowTests.selectedFurther, false),
       (`Hex.RCF.GeneratorWindowTests.guarded, true),
-      (`Hex.RCF.GeneratorWindowTests.domain, false)] do
+      (`Hex.RCF.GeneratorWindowTests.selectedDomain, false)] do
     unless ← Hex.RCF.ProofEvidence.contains name
         (fun e => if finite then e.isConstOf ``FieldCells.checkIndex_eq else
           e.isConstOf ``FieldBuild.Result.checkExistsIndex_eq ||

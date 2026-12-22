@@ -171,9 +171,10 @@ coefficient coordinate: `Real.sqrt 2 + Real.sqrt 3`, its negation
 or a natural power stays whole. Purely rational arithmetic remains in the shared
 polynomial syntax. All original divisor obligations are collected before this
 abstraction, including inside zero products and quotients.
-Bare named generators retain their single-coordinate handler. Closed arithmetic
-such as `2 * Real.sqrt 2` uses the common-field handler, which reuses a single
-selected field when there is only one generator. Its checked coefficient
+A bare selected-root coordinate retains its single-coordinate handler. Every
+other closed coefficient, such as `Real.sqrt 2` or `2 * Real.sqrt 2`, uses the
+common-field handler, which reuses a single selected field when there is only
+one generator. Its checked coefficient
 valuation still contains the entire expression. In the supplied-bound path,
 an equality conjunct `x = c` or `c = x` selects `c`. Otherwise the single
 witness attempt uses the first named or registered subject in coefficient

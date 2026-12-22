@@ -6,6 +6,8 @@ Authors: Kim Morrison
 module
 
 import HexRealCoefficients.Basic
+meta import HexRealCoefficients.SquareTwo
+meta import HexRealCoefficients.CubeTwo
 
 private abbrev cubicGenerator : Hex.AlgebraicNumber :=
   Hex.RCF.RealCoefficients.CubeTwo.realAlgebraic.toAlgebraic

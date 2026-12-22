@@ -8,6 +8,7 @@ module
 public import HexRealCoefficients.Basic
 public meta import HexRealCoefficients.Replay
 public meta import HexRealCoefficients.FieldLiteral
+public meta import HexRealCoefficients.SquareTwo
 public section
 
 namespace Hex.RCF.FiniteReplayTests

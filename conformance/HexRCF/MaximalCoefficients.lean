@@ -3,7 +3,7 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-import HexRealCoefficients.Tactic
+import HexRealCoefficients.CommonTactic
 open Hex Lean Meta Elab Command Term Qq
 
 set_option maxRecDepth 32768
@@ -52,8 +52,6 @@ elab "#maximal_coefficient_sources" : command => liftTermElabM do
     let .ok source ← Reify.prepare target | throwError "metadata source rejected"
     unless source.coefficients == #[q(Real.sqrt 2)] do
       throwError "metadata did not canonicalize and deduplicate the bare coordinate"
-    unless ← Tactic.handlesCoefficient source.coefficients[0]! do
-      throwError "metadata changed the direct algebraic handler"
     let proof ← Hex.RCF.proveGoal target
     let checked ← Hex.RCF.checkProof name target proof
     addDecl (.thmDecl {

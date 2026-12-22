@@ -179,13 +179,27 @@ theorem domain : ∃ x ∈ Set.Ioc (1 : ℝ) 2, x ^ 2 = Real.sqrt 2 := by rcf
 set_option rcf.algebraic.singleReplay true in
 theorem combined : ∃ x : ℝ, x ^ 2 = Real.sqrt 2 ∧ 1 < x ∧ x < 2 := by rcf
 
+-- A bare selected-root coefficient reaches the fixed-field replay, whose
+-- indexed checker equivalences these goals audit.
+abbrev selected : RealAlgebraicNumber :=
+  Selected.real SquareTwo.polynomial SquareTwo.square
+    (by decide) (by decide) (by rfl) (by decide) (by decide)
+    SquareTwo.checked SquareTwo.squarefree (by decide)
+
+theorem selectedUniversal : ∀ x : ℝ, (x - selected.toReal) ^ 2 ≥ 0 := by rcf
+theorem selectedFurther : ∃ x : ℝ, x ^ 2 = selected.toReal ∧ 1 < x ∧ x < 2 := by rcf
+theorem selectedDomain : ∃ x ∈ Set.Ioc (1 : ℝ) 2, x ^ 2 = selected.toReal := by rcf
+
+set_option rcf.algebraic.singleReplay true in
+theorem selectedCombined : ∃ x : ℝ, x ^ 2 = selected.toReal ∧ 1 < x ∧ x < 2 := by rcf
+
 run_meta do
-  for (name, route) in [(`Hex.RCF.SignIndexTests.universal,
+  for (name, route) in [(`Hex.RCF.SignIndexTests.selectedUniversal,
       ``FieldBuild.Result.checkForallIndex_eq),
-      (`Hex.RCF.SignIndexTests.further, ``FieldBuild.Result.checkExistsIndex_eq),
-      (`Hex.RCF.SignIndexTests.combined, ``FieldBuild.Result.checkExistsIndex_eq),
+      (`Hex.RCF.SignIndexTests.selectedFurther, ``FieldBuild.Result.checkExistsIndex_eq),
+      (`Hex.RCF.SignIndexTests.selectedCombined, ``FieldBuild.Result.checkExistsIndex_eq),
       (`Hex.RCF.SignIndexTests.reciprocal, ``FieldCells.checkIndex_eq),
-      (`Hex.RCF.SignIndexTests.domain, ``FieldBuild.Result.checkExistsIndex_eq)] do
+      (`Hex.RCF.SignIndexTests.selectedDomain, ``FieldBuild.Result.checkExistsIndex_eq)] do
     unless ← Hex.RCF.ProofEvidence.contains name (fun e => e.isConstOf route) do
       throwError "indexed proof regression did not use indexed replay"
 

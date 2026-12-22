@@ -528,8 +528,9 @@ rational constants are supported. Closed division is also supported for the
 selected and reconstructed Hex inputs and these checked positive-root aliases.
 `HexRealCoefficients` checks every original divisor before solving the target,
 including divisors erased by cancellation, zero multiplication or an empty
-domain. Named square/cube aliases keep their existing direct path when all
-original divisors are rational; algebraic division uses the common field.
+domain. A bare selected-root coordinate keeps its single-coefficient path
+when all original divisors are rational; named radicals and algebraic
+division use the common field.
 
 Visible `RealAlgebraicNumber.ofRat` constructors also retain their proved
 rational value. They use the rational decision path after checked source
@@ -840,10 +841,9 @@ wrapper. Both forms preserve the selected embedding.
 The two-square-root examples below combine `Real.sqrt 2` and `Real.sqrt 3`
 in one common field and check that each field coordinate names the intended
 positive root. This path accepts positive rational radicands as well as
-natural literals, and also accepts the positive rational-root aliases above. A lone `Real.sqrt 2` whose original
-divisors are all rational uses the earlier single-coefficient path; other
-positive natural square roots use the common-field frontend, including
-perfect-square radicands. Algebraic divisors contribute generators even when
+natural literals, and also accepts the positive rational-root aliases above.
+Positive natural square roots, including `Real.sqrt 2` and perfect-square
+radicands, use the common-field frontend. Algebraic divisors contribute generators even when
 their quotients cancel, so they can increase the common-field degree. The
 two-root examples use a larger heartbeat limit for the quartic common field.
 The retained measurements below do not measure that degree increase.
