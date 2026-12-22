@@ -15,7 +15,7 @@ has `done_through ≥ 3`: HexCAD 3, HexCoveringsTheory 3 and HexRealFormulaTheor
 
 | Criterion | Evidence |
 | --- | --- |
-| 1. `conformance/HexCADTheory/Conformance.lean` meets the module contract | The docstring (`conformance/HexCADTheory/Conformance.lean:11-134`) declares the oracle (none) and the mode (always). It lists each covered operation with its typical, edge and adversarial cases, the covered properties and edge cases, what has no concrete test, and the sizes. Every listed property and edge case has a check, and the module contains none of the banned anti-patterns. |
+| 1. `conformance/HexCADTheory/Conformance.lean` meets the module contract | The docstring (`conformance/HexCADTheory/Conformance.lean:11-145`) declares the oracle (none) and the mode (always). It lists each covered operation with its typical, edge and adversarial cases, the covered properties and edge cases, what has no concrete test, and the sizes. Every listed property and edge case has a check, and the module contains none of the banned anti-patterns. |
 | 2. Listed in the `HexConformance` globs | `lakefile.lean:2122` lists `HexCADTheory.Conformance` as a `HexConformance` glob. `HexConformance` is a `-- ci: conformance` target, built in CI through `HEX_CONFORMANCE_TARGETS` (`.github/workflows/ci.yml:821`). The library source holds no test code: its only checks are the trust-surface `#print axioms` guards of `Formula.lean` and `Lazard.lean`. |
 | 3. Conformance/oracle tail green | The module is `core` only and wires no oracle. Each case is a proof the kernel accepts or a message the SPEC prescribes. The compiled elimination that produces the certificates is cross-checked against Z3 by the HexCAD tuple of `scripts/ci/run_oracles.sh` (`scripts/oracle/cad_z3.py`). The merge evidence is the merge queue's `ci_local.sh` run on the rebased merge cut. The first CI run on `main` after the merge is the check on `main`, and the bump is reverted if it fails. |
 | 4. `done_through` bumped in the same PR | This PR raises `libraries.yml` `HexCADTheory.done_through` from 2 to 3. |
@@ -36,15 +36,18 @@ has `done_through ≥ 3`: HexCAD 3, HexCoveringsTheory 3 and HexRealFormulaTheor
 
   The remaining SPEC theorems are listed under §Not covered by a concrete test.
 - **`cad_sound` and `cad_qf` apply the theorems themselves.** Both share `certified`
-  (`Conformance.lean:373`) with `cad_formula`. That helper runs `Cert.proveEIO` on the goal
-  and quotes the certificate. It has the kernel evaluate `checkQE` (`Tactic.soundness`)
-  and returns the kernel-checked `checkQE … = true`.
-  - `cad_sound` (`Conformance.lean:418`) applies `checkQE_sound` to it. It closes `P ↔ R`
+  (`Conformance.lean:417`) with `cad_formula`. That helper runs `Cert.proveEIO` on the goal
+  under Lazard's operator first, as `cad` does, with its fallback to Collins'. It quotes the
+  certificate, has the kernel evaluate `checkQE` (`Tactic.soundness`) and returns the
+  kernel-checked `checkQE … = true`. It reports the certificate's operator as information,
+  and every case asserts it (`#guard_msgs`): Lazard's for the square roots, the sentence and
+  the nullified `x z + y`, and Collins' for the answer outside Lazard's projection factors.
+  - `cad_sound` (`Conformance.lean:463`) applies `checkQE_sound` to it. It closes `P ↔ R`
     through `toProp_iff_holds` and `QF.kernel_correct`, the steps that
     `checkQE_sound_prenex` composes, without calling `checkQE_sound_prenex`.
-  - `cad_qf` (`Conformance.lean:500`) applies `exists_isQF_realize_iff_of_checkQE` to it.
+  - `cad_qf` (`Conformance.lean:558`) applies `exists_isQF_realize_iff_of_checkQE` to it.
     It then reads the witness at the goal's source through `exists_qf_of`
-    (`Conformance.lean:483`), so the statement it proves is
+    (`Conformance.lean:541`), so the statement it proves is
     `∃ χ, χ.IsQF ∧ ∀ v, P v ↔ χ.Realize (Sum.elim id v)`.
   - A wrong answer gets no certificate under each of the two tactics.
 - **Typical, edge and adversarial cases:** named per operation in the docstring.
@@ -63,7 +66,9 @@ has `done_through ≥ 3`: HexCAD 3, HexCoveringsTheory 3 and HexRealFormulaTheor
     fields of degree at most nine.
   - The guard cases reach an input of degree `10¹⁰` and the search's heartbeat limit.
   - Kahan's ellipse problem is the manual target `HexCADTheoryKahan`.
-  - A cache-on build of the module on the shared development desktop took 55 s.
+  - The compiled projection cases reach four bound variables; they run `qeRunEIO` directly,
+    since a tactic run reaches a projection only at limits of `10⁷` and more.
+  - A cache-on build of the module on the shared development desktop took 67 s.
 - **Form of the property checks.** The checklist asks for a `#guard` per property. The
   properties here are elaboration outcomes, so they are checked in other forms on purpose:
   - Each soundness theorem is applied to a certificate that the kernel accepted, and the
@@ -78,6 +83,15 @@ has `done_through ≥ 3`: HexCAD 3, HexCoveringsTheory 3 and HexRealFormulaTheor
   stated answer is derived by hand from its goal (for example `∀ z, z² + a z + 1 ≥ 0`
   exactly when the discriminant `a² - 4` is at most `0`, that is `a² (4 - a²) ≥ 0`). Each
   message is a verdict, trace or guard report that a SPEC line prescribes; see §Messages.
+- **One source per input.** Goals that several cases share (`elimGoal`, `invGoal`,
+  `unfactoredGoal`, `linearGoal`, `outsideGoal`, `rootGoal`, `rootWrongGoal`, `sqrtTwoGoal`,
+  `fieldsGoal`, `hugeGoal`) are each defined once (`Conformance.lean:147`). Repeated uses
+  differ in operator, entry point or hypotheses. The untraced copy of the unfactored-answer
+  case is removed, since its traced case already checks the proof.
+- **Budget checks.** The dense-coefficients limit is checked at the default, under
+  `maxHeartbeats 0` (which counts as the default) and at `maxHeartbeats 2000`, where degree
+  `2·10⁶` declines with limit `2·10⁶` and one degree less ends at the heartbeat limit. The
+  timeout checks observe the timeout at `cad`, not the stage the run reached.
 - **No CI matrix:** the module is one glob of the existing `HexConformance` target.
 
 ## Messages and the SPEC lines that prescribe them
@@ -88,12 +102,14 @@ has `done_through ≥ 3`: HexCAD 3, HexCoveringsTheory 3 and HexRealFormulaTheor
 | `cad: could not decide the goal: …`, naming each dropped hypothesis and the reifier's reason | `HexCAD/SPEC/hex-cad.md:320-322` |
 | `[cad] the answer's atoms are not products of projection factors; proving the equivalence true` | `HexCAD/SPEC/hex-cad.md:340-344` (`answerUnfactored`) |
 | `[cad] fell back from … to …`, with the causes | `HexCAD/SPEC/hex-cad.md:146-149` (`Cert.fallbackCauses`) |
-| `[cad] certified under …` | `HexCAD/SPEC/hex-cad.md:449-450`, added in this PR |
+| `[cad] certified under …` | `HexCAD/SPEC/hex-cad.md:449-451`, added in this PR: traced once the compiled checker accepts the certificate, before the kernel replays it |
 | `cad: certificate export failed: sample field degree … exportDegree = 64 exceeded: …`, with the fallback operator | `HexCAD/SPEC/hex-cad.md:123-135` and `146-149` |
 | `declined: projection coefficients (uninterruptible-evaluation guard) exceeded: …` | `HexCAD/SPEC/hex-cad.md:92-100`; `HexCoverings/SPEC/hex-coverings.md:650-653` |
 | `cad: dense coefficients (uninterruptible-evaluation guard) exceeded: …` | `HexCoverings/SPEC/hex-coverings.md:600-610` |
 | `(deterministic) timeout at cad, …` | `HexCAD/SPEC/hex-cad.md:101` (the tactic's tick is `Core.checkSystem`; the message is Lean's) |
-| `cad_formula`/`cad_sound`/`cad_qf: no certificate` | the test elaborators of this module |
+| `eliminated: … under …` and `declined: …` of `eliminateAt` | the run's answer and operator (`HexCAD/SPEC/hex-cad.md:448-453`, `Statement.operator`) and the projection guard above; the wording is the test helper's |
+| `'…' depends on axioms: [propext, Classical.choice, Quot.sound]` | `HexCADTheory/SPEC/hex-cad-theory.md:16-17` (emitted theorems depend only on these); the wording is Lean's `#print axioms` |
+| `cad_formula`/`cad_sound`/`cad_qf: certified under …` and `…: no certificate` | the test elaborators of this module |
 
 ## The primitivity certificates of `pairFamily`
 
@@ -118,11 +134,11 @@ compared only the lengths, `[1, 1]`.
 
 ## Not covered by a concrete test
 
-- `checkQE_sound_of`, `levelSound_collins`, `levelSound_mcCallum`, `levelSound_lazard`,
+- `checkQE_sound_of`, `checkCover_sound`, `levelSound_collins`, `levelSound_mcCallum`, `levelSound_lazard`,
   `sampleIn_of_linked`, `lazardOf_sound`, `lazardFibre_eq` and
   `LazardDelineation.isStackCell` are the steps of `checkQE_sound`'s proof. They are
   exercised only through it, and audited by their `#print axioms` guards
-  (`Conformance.lean:698-`). The same block guards the theorems that the module
+  (`Conformance.lean:778-`). The same block guards the theorems that the module
   applies concretely.
 - T7, the soundness of a decomposition certificate, is deferred in the SPEC (#11096) and
   has no declaration.

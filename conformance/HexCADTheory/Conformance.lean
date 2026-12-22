@@ -45,21 +45,27 @@ Covered operations, each with its typical, edge and adversarial cases:
   adversarial the answer `a² (4 - a²) ≥ 0`, outside Lazard's projection factors, where the run
   falls back to Collins'; also the export limit after that fallback.
 - `HexCADTheory.checkQE_formula`, with `Prenex.formula`, `QF.formula` and their
-  `realize_formula` (`cad_formula`): typical one parameter, edge a sentence, adversarial two
-  parameters and a wrong answer, which gets no certificate.
+  `realize_formula` (`cad_formula`, which uses its equivalence; the `IsQF` conjunct is used
+  through `exists_isQF_realize_iff_of_checkQE` below): typical one parameter, edge a sentence,
+  adversarial two parameters and a wrong answer, which gets no certificate.
 - `HexCADTheory.checkQE_sound`, with `toProp_iff_holds` and `QF.kernel_correct` (`cad_sound`):
   typical one parameter, edge a sentence (`S.n = 0`), adversarial the nullified `x z + y` over two
   parameters, a certificate under the fallback operator, and a wrong answer.
 - `HexCADTheory.exists_isQF_realize_iff_of_checkQE` (`cad_qf`): typical one parameter, edge a
   sentence (valuations over `Fin 0`), adversarial the nullified `x z + y` over two parameters and
   a wrong answer.
-- The projection-coefficients decline (`Options.projectionSize`): typical the discriminant of
+- The projection-coefficients decline (`Options.projectionSize`), run through the compiled
+  elimination `qeRunEIO` directly, since a tactic run reaches a projection only at limits of
+  `10⁷` and more: typical the discriminant of
   `quad 3`, edge `eis 3`, adversarial the chains `chain 4 5` and `chain3 2 3 3`, each at limits
   `M - 1` and `M`, under Collins' operator, and `quad 3` under McCallum's and Lazard's; and the
   tactic's own limit, far above the chain's.
-- The dense-coefficients decline and the heartbeat limit: typical a degree `10¹⁰` input at the
-  default limit, edge the same under `maxHeartbeats 0`, and a goal decided under
-  `maxHeartbeats 0`; adversarial a search stopped at `maxHeartbeats 2000`.
+- The dense-coefficients decline: typical a degree `10¹⁰` input at the default limit, edge the
+  same under `maxHeartbeats 0`, adversarial degree `2·10⁶` at `maxHeartbeats 2000`, which
+  declines, against one degree less, which ends at the heartbeat limit.
+- The heartbeat limit: typical a goal that `cad` decides within the default, edge a goal decided
+  under `maxHeartbeats 0`, adversarial a goal that reaches `maxHeartbeats 2000`, reported as a
+  timeout at `cad`.
 
 Covered properties (each an elaboration outcome, so each is checked by a kernel-checked
 `by cad` proof or a `#guard_msgs` block, named in parentheses; none is a Bool value for `#guard`):
@@ -92,7 +98,12 @@ Covered properties (each an elaboration outcome, so each is checked by a kernel-
   after a fallback names the operator it fell back to (`#guard_msgs` on `exportDegree` under
   the default operator)
 - with a small `maxHeartbeats`, `cad` reports the timeout at `cad` (`#guard_msgs` on the
-  deterministic-timeout error)
+  deterministic-timeout error); the check observes the timeout, not the stage the run reached
+- the dense-coefficients limit follows `maxHeartbeats` (`#guard_msgs` on the decline at
+  `maxHeartbeats 2000`, limit `2·10⁶`)
+- the theorem cases are certified under the operator they claim: Lazard's, or Collins' after the
+  fallback (`#guard_msgs` on the `certified under …` information of each `cad_formula`,
+  `cad_sound` and `cad_qf` case)
 - a projection polynomial past the projection-coefficients limit declines the elimination with
   the guard's name, the limit, the requested size and the remedy, and one at the limit is
   eliminated, under Collins' operator for four families and under McCallum's and Lazard's
@@ -119,19 +130,52 @@ Covered edge cases:
 - a false goal whose decomposition has the irrational sections `x = ±√2`
 
 Not covered by a concrete test:
-- `checkQE_sound_of`, `levelSound_collins`, `levelSound_mcCallum`, `levelSound_lazard`,
-  `sampleIn_of_linked`, `lazardOf_sound`, `lazardFibre_eq` and
-  `LazardDelineation.isStackCell` are the steps of `checkQE_sound`'s proof, exercised only
-  through it and audited by their `#print axioms` guards at the end of this module.
+- `checkQE_sound_of`, `checkCover_sound`, `levelSound_collins`, `levelSound_mcCallum`,
+  `levelSound_lazard`, `sampleIn_of_linked`, `lazardOf_sound`, `lazardFibre_eq` and
+  `LazardDelineation.isStackCell` are the steps of `checkQE_sound`'s proof, exercised only through
+  it and audited by their `#print axioms` guards at the end of this module.
 - The deferred T7, the soundness of a decomposition certificate (#11096), has no declaration.
 
 Sizes: every accepted goal is replayed by the kernel, whose cost grows with the projected degrees,
-so the cases stay at one to three parameters, at most three bound variables and sample fields of
-degree at most nine. The guard cases reach an input of degree `10¹⁰` and the search's heartbeat
+so the tactic cases stay at zero to three parameters, at most three bound variables and sample
+fields of degree at most nine; the compiled projection cases reach four bound variables. The guard cases reach an input of degree `10¹⁰` and the search's heartbeat
 limit. Kernel replay of corpus certificates under each operator is `HexCADTheoryReplay`, and
 Kahan's ellipse problem, which takes the kernel several minutes, is the manual target
 `HexCADTheoryKahan`.
 -/
+
+/-! Goals that several cases share, each stated once. -/
+
+/-- An elimination with a free parameter. -/
+public abbrev elimGoal (a : ℝ) : Prop := (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a ≥ 0
+
+/-- An inverse, which exists exactly when `x ≠ 0`. -/
+public abbrev invGoal (x : ℝ) : Prop := ∃ y : ℝ, x * y = 1
+
+/-- An answer with the atom `a (a² + 1)`, not a product of projection factors. -/
+public abbrev unfactoredGoal (a : ℝ) : Prop := (∃ y : ℝ, y * y = a) ↔ a * (a ^ 2 + 1) ≥ 0
+
+/-- The factor `x z + y`, nullified at `x = y = 0`. -/
+public abbrev linearGoal (x y : ℝ) : Prop := (∃ z : ℝ, x * z + y = 0) ↔ (x ≠ 0 ∨ y = 0)
+
+/-- An answer outside Lazard's projection factors. -/
+public abbrev outsideGoal (a : ℝ) : Prop :=
+  (∀ z : ℝ, z ^ 2 + a * z + 1 ≥ 0) ↔ a ^ 2 * (4 - a ^ 2) ≥ 0
+
+/-- The square roots. -/
+public abbrev rootGoal (a : ℝ) : Prop := (∃ y : ℝ, y * y = a) ↔ a ≥ 0
+
+/-- A wrong answer for the square roots, false at `a = 0`. -/
+public abbrev rootWrongGoal (a : ℝ) : Prop := (∃ y : ℝ, y * y = a) ↔ a > 0
+
+/-- A sentence with an irrational witness. -/
+public abbrev sqrtTwoGoal : Prop := (∃ x : ℝ, x * x = 2) ↔ (0 : ℝ) ≤ 0
+
+/-- A sample whose coordinate fields do not contain each other. -/
+public abbrev fieldsGoal : Prop := ∃ x y : ℝ, x ^ 9 = 2 ∧ y ^ 8 = 3
+
+/-- An input of degree `10¹⁰`. -/
+public abbrev hugeGoal : Prop := ∃ x y : ℝ, x ^ 10000000000 + y < 0
 
 /-- An alternating sentence, out of reach of `nra`: every nonnegative real has a square root. -/
 public theorem sqrt_exists : ∀ x : ℝ, ∃ y : ℝ, y * y = x ∨ x < 0 := by cad
@@ -140,7 +184,7 @@ public theorem sqrt_exists : ∀ x : ℝ, ∃ y : ℝ, y * y = x ∨ x < 0 := by
 example : ∃ x : ℝ, ∀ y : ℝ, x ≤ y ^ 2 := by cad
 
 /-- A quantifier elimination with a free parameter. -/
-example (a : ℝ) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a ≥ 0 := by cad
+example (a : ℝ) : elimGoal a := by unfold elimGoal; cad
 
 /-- A goal over a free parameter, with no hypothesis. -/
 example (x : ℝ) : ∃ y : ℝ, y = x := by cad
@@ -149,13 +193,13 @@ example (x : ℝ) : ∃ y : ℝ, y = x := by cad
 example : (∃ x : ℝ, x * x = 0) ↔ (0 : ℝ) ≤ 0 := by cad
 
 /-- A hypothesis over the parameters is an antecedent. -/
-example (x : ℝ) (h : 0 < x) : ∃ y : ℝ, x * y = 1 := by cad
+example (x : ℝ) (h : 0 < x) : invGoal x := by unfold invGoal; cad
 
 /-- A hypothesis that does not reify is dropped; the goal holds without it. -/
 example (x : ℝ) (_h : |x| < 1) : ∃ y : ℝ, y * y = x * x := by cad
 
 /-- The antecedent that reifies is used and the one that does not is dropped. -/
-example (x : ℝ) (h : 0 < x) (_h' : |x| < 1) : ∃ y : ℝ, x * y = 1 := by cad
+example (x : ℝ) (h : 0 < x) (_h' : |x| < 1) : invGoal x := by unfold invGoal; cad
 
 /-- Hypotheses are used in an elimination too: under `a ≥ 0` the answer is `True`. -/
 example (a : ℝ) (h : a ≥ 0) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ (0 : ℝ) ≤ 0 := by cad
@@ -163,10 +207,8 @@ example (a : ℝ) (h : a ≥ 0) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a �
 /-- An equivalence with a quantified right-hand side is proved true, not eliminated. -/
 example : (∃ x : ℝ, x * x = 2) ↔ ∃ y : ℝ, y > 0 := by cad
 
-/-- An answer whose atoms are not products of the projection factors of the left side cannot be
-stated by an elimination certificate, so the equivalence is proved true instead. -/
-example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a * (a ^ 2 + 1) ≥ 0 := by cad
-
+-- An answer whose atoms are not products of the projection factors of the left side cannot be
+-- stated by an elimination certificate, so the equivalence is proved true instead.
 /--
 trace: [cad] fell back from Lazard's operator to Collins': a projection level is not a certified squarefree basis (or a coefficient's degree in a base variable exceeds replayDetSize / 2 = 4), McCallum's lifting refuses a nullified factor, the answer is not definable by the projection factors, or the certificate fails to export or check
 [cad] the answer's atoms are not products of projection factors; proving the equivalence true
@@ -174,7 +216,7 @@ trace: [cad] fell back from Lazard's operator to Collins': a projection level is
 -/
 #guard_msgs in
 set_option trace.cad true in
-example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a * (a ^ 2 + 1) ≥ 0 := by cad
+example (a : ℝ) : unfactoredGoal a := by unfold unfactoredGoal; cad
 
 /-- The fallback keeps the hypotheses: this answer is right only under `h`. -/
 example (a : ℝ) (h : a ≤ 3) : (∃ y : ℝ, y * y = a) ↔ a * (a ^ 2 + 1) * (a - 3) ≤ 0 := by cad
@@ -191,13 +233,13 @@ example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a * (a ^ 2 + 1) * (a - 3) ≤ 0
 error: cad: certificate export failed: sample field degree (uninterruptible-evaluation guard) exportDegree = 64 exceeded: no sample coordinate's field contains the others, and their degrees have product 72 (under Collins' operator, the fallback from Lazard's)
 -/
 #guard_msgs in
-example : ∃ x y : ℝ, x ^ 9 = 2 ∧ y ^ 8 = 3 := by cad
+example : fieldsGoal := by unfold fieldsGoal; cad
 
 /--
 error: cad: certificate export failed: sample field degree (uninterruptible-evaluation guard) exportDegree = 64 exceeded: no sample coordinate's field contains the others, and their degrees have product 72
 -/
 #guard_msgs in
-example : ∃ x y : ℝ, x ^ 9 = 2 ∧ y ^ 8 = 3 := by cad (operator := .collins)
+example : fieldsGoal := by unfold fieldsGoal; cad (operator := .collins)
 
 -- A tower sample is bounded by the degree of the field it lies in, not by the product of its
 -- coordinate degrees: `x = 2^(2/9)` lies in `ℚ(2^(1/9))`, so the field has degree 9 although
@@ -221,7 +263,7 @@ example : ∀ x : ℝ, ∃ y : ℝ, y * y = x := by cad (operator := .mcCallum)
 
 /-- error: cad: the goal is false for some value of the parameters -/
 #guard_msgs in
-example (x : ℝ) : ∃ y : ℝ, x * y = 1 := by cad
+example (x : ℝ) : invGoal x := by unfold invGoal; cad
 
 -- A false verdict reached without a dropped hypothesis leaves the goal undecided.
 /--
@@ -231,7 +273,7 @@ h : |x| < 1
     |x|
 -/
 #guard_msgs in
-example (x : ℝ) (h : |x| < 1) : ∃ y : ℝ, x * y = 1 := by cad
+example (x : ℝ) (h : |x| < 1) : invGoal x := by unfold invGoal; cad
 
 -- Also when the dropped hypothesis would suffice.
 /--
@@ -241,7 +283,7 @@ h : |x| > 0
     |x|
 -/
 #guard_msgs in
-example (x : ℝ) (h : |x| > 0) : ∃ y : ℝ, x * y = 1 := by cad
+example (x : ℝ) (h : |x| > 0) : invGoal x := by unfold invGoal; cad
 
 /-- error: cad: the stated answer disagrees with the elimination -/
 #guard_msgs in
@@ -259,26 +301,26 @@ to Collins', while Lazard's evaluates it there. -/
 /-- trace: [cad] certified under Hex.CAD.Operator.lazard -/
 #guard_msgs in
 set_option trace.cad true in
-public theorem sqrt_lazard (a : ℝ) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a ≥ 0 := by
-  cad
+public theorem sqrt_lazard (a : ℝ) : elimGoal a := by
+  unfold elimGoal; cad
 
 /-- trace: [cad] certified under Hex.CAD.Operator.mcCallum -/
 #guard_msgs in
 set_option trace.cad true in
-public theorem sqrt_mcCallum (a : ℝ) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a ≥ 0 := by
-  cad (operator := .mcCallum)
+public theorem sqrt_mcCallum (a : ℝ) : elimGoal a := by
+  unfold elimGoal; cad (operator := .mcCallum)
 
 /-- trace: [cad] certified under Hex.CAD.Operator.collins -/
 #guard_msgs in
 set_option trace.cad true in
-example (a : ℝ) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a ≥ 0 := by
-  cad (operator := .collins)
+example (a : ℝ) : elimGoal a := by
+  unfold elimGoal; cad (operator := .collins)
 
 /-- trace: [cad] certified under Hex.CAD.Operator.lazard -/
 #guard_msgs in
 set_option trace.cad true in
-example (a : ℝ) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a ≥ 0 := by
-  cad (operator := .lazard)
+example (a : ℝ) : elimGoal a := by
+  unfold elimGoal; cad (operator := .lazard)
 
 /--
 trace: [cad] fell back from McCallum's operator to Collins': a projection level is not a certified squarefree basis (or a coefficient's degree in a base variable exceeds replayDetSize / 2 = 4), McCallum's lifting refuses a nullified factor, the answer is not definable by the projection factors, or the certificate fails to export or check
@@ -286,20 +328,20 @@ trace: [cad] fell back from McCallum's operator to Collins': a projection level 
 -/
 #guard_msgs in
 set_option trace.cad true in
-example (x y : ℝ) : (∃ z : ℝ, x * z + y = 0) ↔ (x ≠ 0 ∨ y = 0) := by
-  cad (operator := .mcCallum)
+example (x y : ℝ) : linearGoal x y := by
+  unfold linearGoal; cad (operator := .mcCallum)
 
 /-- trace: [cad] certified under Hex.CAD.Operator.lazard -/
 #guard_msgs in
 set_option trace.cad true in
-example (x y : ℝ) : (∃ z : ℝ, x * z + y = 0) ↔ (x ≠ 0 ∨ y = 0) := by
-  cad (operator := .lazard)
+example (x y : ℝ) : linearGoal x y := by
+  unfold linearGoal; cad (operator := .lazard)
 
 /-- trace: [cad] certified under Hex.CAD.Operator.collins -/
 #guard_msgs in
 set_option trace.cad true in
-example (x y : ℝ) : (∃ z : ℝ, x * z + y = 0) ↔ (x ≠ 0 ∨ y = 0) := by
-  cad (operator := .collins)
+example (x y : ℝ) : linearGoal x y := by
+  unfold linearGoal; cad (operator := .collins)
 
 -- The leading coefficient `a` of `a * z ^ 2 + z + 1` vanishes at `a = 0`, where the degree drops;
 -- the polynomial, `z + 1` there, does not vanish identically, so McCallum's operator applies.
@@ -325,7 +367,7 @@ trace: [cad] fell back from Lazard's operator to Collins': a projection level is
 -/
 #guard_msgs in
 set_option trace.cad true in
-example (a : ℝ) : (∀ z : ℝ, z ^ 2 + a * z + 1 ≥ 0) ↔ a ^ 2 * (4 - a ^ 2) ≥ 0 := by cad
+example (a : ℝ) : outsideGoal a := by unfold outsideGoal; cad
 
 -- Also when Lazard's operator is requested explicitly.
 /--
@@ -334,8 +376,8 @@ trace: [cad] fell back from Lazard's operator to Collins': a projection level is
 -/
 #guard_msgs in
 set_option trace.cad true in
-example (a : ℝ) : (∀ z : ℝ, z ^ 2 + a * z + 1 ≥ 0) ↔ a ^ 2 * (4 - a ^ 2) ≥ 0 := by
-  cad (operator := .lazard)
+example (a : ℝ) : outsideGoal a := by
+  unfold outsideGoal; cad (operator := .lazard)
 
 /-- info: 'sqrt_lazard' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
@@ -368,8 +410,10 @@ private meta unsafe def evalQFUnsafe (n : Nat) (e : Expr) : MetaM (QF n) :=
 private meta opaque evalQF (n : Nat) (e : Expr) : MetaM (QF n)
 
 /-- `cad`'s elimination of the goal `P ↔ R` over the real variables of the context, run by the
-tactic `name`: the reifications of `P` and `R`, the quantifier-free reification of `R`, the
-valuation of the variables, and the kernel-checked `checkQE … cert = true`. -/
+tactic `name` under Lazard's operator first, as `cad` runs it, with the fallback to Collins': the
+reifications of `P` and `R`, the quantifier-free reification of `R`, the valuation of the
+variables, and the kernel-checked `checkQE … cert = true`. It reports the operator of the
+certificate as information, which each case asserts. -/
 private meta def certified (name : String) (p r : Expr) :
     TacticM (Reify.Result × Reify.Result × Expr × Expr × Expr) := do
   let params ← Hex.Coverings.Tactic.localReals
@@ -379,11 +423,12 @@ private meta def certified (name : String) (p r : Expr) :
   let some ψE := rr.qf? | throwError "{name}: the right-hand side is not quantifier-free"
   let tick ← Reify.tickEIO "cad"
   let (_, outcome) ← match ← (Hex.CAD.Cert.proveEIO tick (← evalPrenex n rp.formula)
-      (← evalQF n ψE) : EIO Exception _) with
+      (← evalQF n ψE) { operator := .lazard } : EIO Exception _) with
     | .ok x => pure x
     | .error e => throwError "{name}: {e}"
   let .certified S cert := outcome | throwError "{name}: no certificate"
   let sound ← Hex.CAD.Tactic.soundness n rp.formula ψE S.operator cert
+  logInfo m!"{name}: certified under {repr S.operator}"
   -- `soundness` ends in `checkQE_sound_prenex … checked`; reuse the kernel-checked `checked`.
   return (rp, rr, ψE, ← Reify.valuation params, sound.appArg!)
 
@@ -428,39 +473,52 @@ elab "cad_sound" : tactic => do
     close "cad_sound" goal (← mkAppM ``Iff.trans #[← mkAppM ``Iff.symm #[mkApp rp.proof ρ],
       ← mkAppM ``Iff.trans #[mid, mkApp hψ ρ]])
 
-example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a ≥ 0 := by cad_formula
+/-- info: cad_formula: certified under Hex.CAD.Operator.lazard -/
+#guard_msgs in
+example (a : ℝ) : rootGoal a := by unfold rootGoal; cad_formula
 
+/-- info: cad_formula: certified under Hex.CAD.Operator.lazard -/
+#guard_msgs in
 example (a b : ℝ) : (∃ x : ℝ, x ^ 2 + a * x + b = 0) ↔ a ^ 2 - 4 * b ≥ 0 := by cad_formula
 
 -- A sentence, over no free variable: `x = √2` is a root of `x² - 2`, so the left side is true.
-example : (∃ x : ℝ, x * x = 2) ↔ (0 : ℝ) ≤ 0 := by cad_formula
+/-- info: cad_formula: certified under Hex.CAD.Operator.lazard -/
+#guard_msgs in
+example : sqrtTwoGoal := by unfold sqrtTwoGoal; cad_formula
 
 -- A wrong answer has no certificate: at `a = 0` the left side holds with `y = 0` and `a > 0`
 -- fails, so the elimination's outcome is not `certified`.
 /-- error: cad_formula: no certificate -/
 #guard_msgs in
-example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a > 0 := by cad_formula
+example (a : ℝ) : rootWrongGoal a := by unfold rootWrongGoal; cad_formula
 
 -- `checkQE_sound`: a typical elimination with one parameter, under Lazard's operator.
-example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a ≥ 0 := by cad_sound
+/-- info: cad_sound: certified under Hex.CAD.Operator.lazard -/
+#guard_msgs in
+example (a : ℝ) : rootGoal a := by unfold rootGoal; cad_sound
 
 -- A sentence, `S.n = 0`, so the theorem is applied at the empty valuation.
-example : (∃ x : ℝ, x * x = 2) ↔ (0 : ℝ) ≤ 0 := by cad_sound
+/-- info: cad_sound: certified under Hex.CAD.Operator.lazard -/
+#guard_msgs in
+example : sqrtTwoGoal := by unfold sqrtTwoGoal; cad_sound
 
--- Two parameters, over a factor `x * z + y` nullified at `x = y = 0`: the `trace.cad` case of this
--- goal above certifies it under Lazard's operator, with a Lazard evaluation in its fibre evidence.
-example (x y : ℝ) : (∃ z : ℝ, x * z + y = 0) ↔ (x ≠ 0 ∨ y = 0) := by cad_sound
+-- Two parameters, over a factor `x * z + y` nullified at `x = y = 0`: a certificate under Lazard's
+-- operator, with a Lazard evaluation in its fibre evidence.
+/-- info: cad_sound: certified under Hex.CAD.Operator.lazard -/
+#guard_msgs in
+example (x y : ℝ) : linearGoal x y := by unfold linearGoal; cad_sound
 
 -- An answer outside Lazard's projection factors (`a` does not divide the discriminant `a ^ 2 - 4`):
--- the `trace.cad` case of this goal above falls back to Collins', so this is `checkQE_sound`
--- under the fallback operator. `z ^ 2 + a z + 1`
+-- the run falls back to Collins', so this is `checkQE_sound` under the fallback operator. `z ^ 2 + a z + 1`
 -- is nonnegative for every `z` exactly when its discriminant `a ^ 2 - 4` is at most `0`, that is
 -- when `a ^ 2 (4 - a ^ 2) ≥ 0`.
-example (a : ℝ) : (∀ z : ℝ, z ^ 2 + a * z + 1 ≥ 0) ↔ a ^ 2 * (4 - a ^ 2) ≥ 0 := by cad_sound
+/-- info: cad_sound: certified under Hex.CAD.Operator.collins -/
+#guard_msgs in
+example (a : ℝ) : outsideGoal a := by unfold outsideGoal; cad_sound
 
 /-- error: cad_sound: no certificate -/
 #guard_msgs in
-example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a > 0 := by cad_sound
+example (a : ℝ) : rootWrongGoal a := by unfold rootWrongGoal; cad_sound
 
 end FirstOrder
 
@@ -522,16 +580,22 @@ elab "cad_qf " r:term : tactic => do
       close "cad_qf" goal (← mkAppM ``exists_qf_of #[rp.proof, w])
 
 -- A typical elimination with one parameter.
+/-- info: cad_qf: certified under Hex.CAD.Operator.lazard -/
+#guard_msgs in
 example : ∃ χ : Formula ℒ (ℝ ⊕ Fin 1), χ.IsQF ∧
     ∀ v : Fin 1 → ℝ, (∃ y : ℝ, y * y = v 0) ↔ χ.Realize (Sum.elim id v) := by
   cad_qf fun v ↦ v 0 ≥ 0
 
 -- A sentence: the valuation is over `Fin 0`.
+/-- info: cad_qf: certified under Hex.CAD.Operator.lazard -/
+#guard_msgs in
 example : ∃ χ : Formula ℒ (ℝ ⊕ Fin 0), χ.IsQF ∧
     ∀ v : Fin 0 → ℝ, (∃ x : ℝ, x * x = 2) ↔ χ.Realize (Sum.elim id v) := by
   cad_qf fun _ ↦ (0 : ℝ) ≤ 0
 
 -- Two parameters, over the nullified factor `x * z + y`.
+/-- info: cad_qf: certified under Hex.CAD.Operator.lazard -/
+#guard_msgs in
 example : ∃ χ : Formula ℒ (ℝ ⊕ Fin 2), χ.IsQF ∧
     ∀ v : Fin 2 → ℝ, (∃ z : ℝ, v 0 * z + v 1 = 0) ↔ χ.Realize (Sum.elim id v) := by
   cad_qf fun v ↦ v 0 ≠ 0 ∨ v 1 = 0
@@ -684,14 +748,30 @@ projects; under an unlimited `maxHeartbeats` the limit is the default's. -/
 error: cad: dense coefficients (uninterruptible-evaluation guard) exceeded: limit 200000000, requested 10000000001; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
 -/
 #guard_msgs in
-example : ∃ x y : ℝ, x ^ 10000000000 + y < 0 := by cad
+example : hugeGoal := by unfold hugeGoal; cad
 
 /--
 error: cad: dense coefficients (uninterruptible-evaluation guard) exceeded: limit 200000000, requested 10000000001; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
 -/
 #guard_msgs in
 set_option maxHeartbeats 0 in
-example : ∃ x y : ℝ, x ^ 10000000000 + y < 0 := by cad
+example : hugeGoal := by unfold hugeGoal; cad
+
+-- The limit follows `maxHeartbeats`: at 2000 (2·10⁶ in Core's units) the input `x ^ 2000000 + y`,
+-- with `2·10⁶ + 1` dense coefficients in `x`, declines. One degree less is within the limit and
+-- stops at the heartbeat limit instead; the check matches any timeout and does not show which
+-- stage the run reached.
+/--
+error: cad: dense coefficients (uninterruptible-evaluation guard) exceeded: limit 2000000, requested 2000001; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+-/
+#guard_msgs in
+set_option maxHeartbeats 2000 in
+example : ∃ x y : ℝ, x ^ 2000000 + y < 0 := by cad
+
+/-- error: (deterministic) timeout -/
+#guard_msgs (substring := true) in
+set_option maxHeartbeats 2000 in
+example : ∃ x y : ℝ, x ^ 1999999 + y < 0 := by cad
 
 example : ∃ x y : ℝ, x ^ 3 + y < 0 := by cad
 
@@ -717,6 +797,10 @@ the first-order forms, and the per-operator level soundness and lemmas they are 
 /-- info: 'HexCADTheory.checkQE_sound_of' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms HexCADTheory.checkQE_sound_of
+
+/-- info: 'HexCADTheory.checkCover_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms HexCADTheory.checkCover_sound
 
 /-- info: 'HexCADTheory.levelSound_collins' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in

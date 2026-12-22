@@ -446,8 +446,9 @@ also rerun with Collins': factors nullified over a free cell can leave cells
 with equal signatures that Collins' projection separates.
 
 Collins remains the default of `Options`; the `cad` tactic tries Lazard's
-first (`Cert.proveM`) and falls back to Collins'. Under `trace.cad` it traces the operator of the
-certificate the kernel checks (`certified under …`). A certificate records its operator
+first (`Cert.proveM`) and falls back to Collins'. Under `trace.cad` it traces the operator of a
+certificate once the compiled checker accepts it, before the kernel replays it
+(`certified under …`). A certificate records its operator
 (`Statement.operator`): `checkQE` accepts Collins', McCallum's
 (`mcProjection`) and Lazard's (`lzProjection`).
 
