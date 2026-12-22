@@ -26,8 +26,10 @@ quotient fields of `HexGFqField` by the base-`p` digits of the reduced
 representative. `gf2n` presents the packed single-word fields of `HexGF2` by
 the representative's bit pattern, with carry-less multiplication; `binary?`
 builds that adapter from raw words after the checked Rabin irreducibility
-test. Equal cardinalities do not make encodings interchangeable: the adapter
-identity includes the defining polynomial. -/
+test. `gf2nPoly` presents the arbitrary-degree packed fields `GF2nPoly` by the
+bit pattern of the reduced representative, and `gf2nPoly?` builds it from a
+raw modulus after the same test. Equal cardinalities do not make encodings
+interchangeable: the adapter identity includes the defining polynomial. -/
 
 namespace Hex.Groebner
 
@@ -39,6 +41,8 @@ inductive Arithmetic where
   | extension
   /-- Packed carry-less characteristic-two arithmetic of `HexGF2`. -/
   | binary
+  /-- Arbitrary-degree packed characteristic-two arithmetic of `HexGF2.GF2nPoly`. -/
+  | polynomial
   deriving DecidableEq, Repr, Inhabited
 
 /-- A finite field presented by natural codes. -/
@@ -199,6 +203,59 @@ theorem binary?_eq_some {n : Nat} {irr : UInt64} {A : Adapter} (h : binary? n ir
   · cases h
 
 end GF2n
+
+section GF2nPoly
+
+/-- The arbitrary-degree packed field `GF(2^n) = F_2[x]/(f)`, `n = natDegree f`,
+of `HexGF2.GF2nPoly`, with `GF2nPoly.fieldOfDegreePos` installed from the
+positive-degree proof. Codes are bit patterns of reduced representatives.
+Arithmetic is the field arithmetic of `GF2nPoly` read through the codes,
+through validated tables for fields of at most `Coefficients.Table.limit`
+elements; certificates add codes as exclusive or and carry those tables
+(`Coefficients.digitCodes 2 n`). No native kernel applies beyond the tables:
+other fields take the portable elimination of the generic route. -/
+def gf2nPoly (f : GF2Poly) (hirr : GF2Poly.Irreducible f) (hdeg : 0 < f.natDegree) : Adapter :=
+  letI : Lean.Grind.Field (GF2nPoly f hirr) := GF2nPoly.fieldOfDegreePos hdeg
+  let n := f.natDegree
+  let base : Coefficients :=
+    .ops (2 ^ n) (gf2nPolyAdd f hirr) (gf2nPolyMul f hirr) (gf2nPolyNeg f hirr)
+  let table := Coefficients.Table.of? base
+  { characteristic := 2
+    degree := n
+    modulus := (List.range (n + 1)).map fun i => if f.coeff i then 1 else 0
+    arithmetic := .polynomial
+    coefficients := Coefficients.digitCodes 2 n base (table.map (·.1))
+    fast := match table with
+      | some T => T.1.coefficients
+      | none => base
+    inv := match table with
+      | some T => T.1.inv
+      | none => fun a => gf2nPolyEncode f hirr (gf2nPolyDecode f hirr a)⁻¹
+    kernel := table.map fun T => .table T.1 true }
+
+/-- Build an arbitrary-degree packed adapter from a raw modulus. The modulus
+must have positive degree and pass the checked Rabin test; constant moduli,
+including `0` and `1`, and reducible moduli are rejected. -/
+def gf2nPoly? (f : GF2Poly) : Option Adapter :=
+  if hdeg : 0 < f.natDegree then
+    if hr : GF2Poly.rabinTest f = true then
+      some (gf2nPoly f (GF2Poly.rabinTest_imp_irreducible f hr) hdeg)
+    else none
+  else none
+
+/-- An admitted raw modulus is the arbitrary-degree packed adapter for exactly
+that polynomial, so `HexGroebnerTheory.Presentation.gf2nPoly` presents it. -/
+theorem gf2nPoly?_eq_some {f : GF2Poly} {A : Adapter} (h : gf2nPoly? f = some A) :
+    ∃ hirr hdeg, A = gf2nPoly f hirr hdeg := by
+  unfold gf2nPoly? at h
+  split at h
+  · split at h
+    · cases h
+      exact ⟨_, _, rfl⟩
+    · cases h
+  · cases h
+
+end GF2nPoly
 
 end Adapter
 end Hex.Groebner

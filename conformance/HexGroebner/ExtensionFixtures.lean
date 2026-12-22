@@ -12,7 +12,8 @@ import HexGFq
 
 Fields cover odd and even characteristic through `HexGFqField` quotient fields
 (the committed `GF(5^4)` example and Conway moduli) and packed
-characteristic-two fields through `HexGF2.GF2n`. Coefficients of the systems
+characteristic-two fields through `HexGF2.GF2n` and, at arbitrary degree,
+`HexGF2.GF2nPoly`. Coefficients of the systems
 are written in terms of the generator `a` of each presentation, so every case
 exercises genuine extension arithmetic. -/
 
@@ -34,6 +35,15 @@ def gf625 : Adapter :=
 def binary (n : Nat) (irr : UInt64) : Adapter :=
   (Adapter.binary? n irr).getD gf625
 
+/-- The packed polynomial `Σ x^e` over the given exponents. -/
+def modulus (exponents : List Nat) : GF2Poly :=
+  exponents.foldl (fun g e => g + GF2Poly.monomial e) 0
+
+/-- An arbitrary-degree packed field from a modulus that passes the checked
+Rabin test. -/
+def packed (exponents : List Nat) : Adapter :=
+  (Adapter.gf2nPoly? (modulus exponents)).getD gf625
+
 /-- Named test fields. -/
 def fields : List (String × Adapter) := [
   ("gfq5^4", gf625),
@@ -43,7 +53,10 @@ def fields : List (String × Adapter) := [
   ("gf2^3", binary 3 0b011),
   ("gf2^8", binary 8 0x1B),
   ("gf2^16", binary 16 0x2D),
-  ("gf2^63", binary 63 0b11)]
+  ("gf2^63", binary 63 0b11),
+  ("gf2poly^4", packed [4, 1, 0]),
+  ("gf2poly^64", packed [64, 4, 3, 1, 0]),
+  ("gf2poly^128", packed [128, 7, 2, 1, 0])]
 
 /-- Code of the presentation generator `a`: the residue of `x` for an
 extension, and `-2` for a prime field, where `x` would be the code `p ≡ 0`. -/

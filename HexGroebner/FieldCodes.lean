@@ -15,8 +15,9 @@ public import HexGF2.Field
 
 The adapters present a field by natural codes: `HexGFqField` quotient fields by
 the base-`p` digits of the reduced representative, packed `HexGF2` fields by the
-bit pattern of the word. The code operations below are those field operations
-read through the encoding. Each portable definition is the reference; the
+bit pattern of the word, and arbitrary-degree `GF2nPoly` fields by the bit
+pattern of the reduced representative. The code operations below are those
+field operations read through the encoding. Each portable definition is the reference; the
 `@[extern]` operations compute the same function natively on a bounded fast
 range and call the exported portable definition everywhere else, so their Lean
 bodies are the portable ones and every theorem about them is a theorem about
@@ -34,6 +35,9 @@ Native fast range (`HexGroebner/ffi/field_codes.c`):
   reduced by `x^n + (irr mod 2^n)`: for `n ≤ 32` and `irr mod 2^n` of degree
   below `n / 2` by replacing the part `h x^n` above degree `n - 1` with
   `h (irr mod 2^n)` at most twice, otherwise one bit at a time.
+
+`GF2nPoly` fields have no native fast range: their code operations are the
+field operations themselves.
 
 The native code reads the defining polynomial's coefficient array and retains
 no pointer; on the fast range it allocates only for a result beyond the
@@ -148,5 +152,93 @@ range, `gf2nNegPortable` elsewhere. -/
 def gf2nNeg (a : Nat) : Nat := gf2nNegPortable n irr hn hn64 hirr a
 
 end GF2n
+
+section GF2nPoly
+
+/-- Bit-pattern code of a packed polynomial: bit `i` of the code is the
+coefficient of `x^i`, read one 64-bit word at a time. -/
+def polyCode (g : GF2Poly) : Nat :=
+  g.words.foldr (fun w acc => 2 ^ 64 * acc + w.toNat) 0
+
+/-- Packed polynomial whose first `64 * words` coefficients are the bits of
+`c`. -/
+def polyOfCode (words c : Nat) : GF2Poly :=
+  GF2Poly.ofWords (Array.ofFn (n := words) fun i => (c >>> (64 * i.val)).toUInt64)
+
+/-- A packed coefficient is the corresponding bit of its machine word. -/
+theorem coeffWords_eq_testBit (ws : Array UInt64) (i : Nat) :
+    GF2Poly.coeffWords ws i = (ws[i / 64]?.getD 0).toNat.testBit (i % 64) := by
+  have h := GF2Poly.coeff_ofUInt64_eq_testBit (ws[i / 64]?.getD 0) (Nat.mod_lt i (by decide))
+  rw [GF2Poly.ofUInt64, GF2Poly.coeff_ofWords] at h
+  rw [← h]
+  simp [GF2Poly.coeffWords, Nat.div_eq_of_lt (Nat.mod_lt i (by decide : 64 > 0))]
+
+/-- Below `2^(64 * words)`, the coefficients of `polyOfCode words c` are the
+bits of `c`. -/
+theorem coeff_polyOfCode {words c : Nat} (hc : c < 2 ^ (64 * words)) (i : Nat) :
+    (polyOfCode words c).coeff i = c.testBit i := by
+  rw [polyOfCode, GF2Poly.coeff_ofWords, coeffWords_eq_testBit]
+  by_cases hi : i / 64 < words
+  · simp only [Array.getElem?_ofFn, hi, ↓reduceDIte, Option.getD_some, Nat.toUInt64_eq, UInt64.toNat_ofNat', Nat.testBit_mod_two_pow,
+      Nat.testBit_shiftRight]
+    rw [decide_eq_true (Nat.mod_lt i (by decide)), Bool.true_and, Nat.div_add_mod]
+  · simp only [Array.getElem?_ofFn, hi, ↓reduceDIte, Option.getD_none, UInt64.toNat_zero, Nat.zero_testBit]
+    exact (Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hc
+      (Nat.pow_le_pow_right (by decide) (by omega)))).symm
+
+variable (f : GF2Poly) (hirr : GF2Poly.Irreducible f)
+
+/-- Number of words holding a code below `2^(natDegree f)`. -/
+def polyWords : Nat := (f.natDegree + 63) / 64
+
+theorem lt_polyWords (c : Nat) : c % 2 ^ f.natDegree < 2 ^ (64 * polyWords f) :=
+  Nat.lt_of_lt_of_le (Nat.mod_lt _ (Nat.two_pow_pos _))
+    (Nat.pow_le_pow_right (by decide) (by unfold polyWords; omega))
+
+/-- A packed polynomial with no coefficient at or above `x^n` is zero or of
+degree below `n`. -/
+theorem reduced_of_coeff {g : GF2Poly} {n : Nat} (h : ∀ i, n ≤ i → g.coeff i = false) :
+    g.IsZero ∨ g.natDegree < n := by
+  cases hz : g.isZero
+  · right
+    obtain ⟨d, hd⟩ := GF2Poly.degree?_isSome_of_isZero_false hz
+    rw [GF2Poly.natDegree_eq_of_degree?_eq_some hd]
+    have htrue := GF2Poly.coeff_eq_true_of_degree?_eq_some hd
+    refine Nat.lt_of_not_le fun hle => ?_
+    rw [h d hle] at htrue
+    exact Bool.noConfusion htrue
+  · exact Or.inl hz
+
+/-- The polynomial read from a code below `2^(natDegree f)` is reduced modulo
+`f`. -/
+theorem polyOfCode_reduced (c : Nat) :
+    (polyOfCode (polyWords f) (c % 2 ^ f.natDegree)).IsZero ∨
+      (polyOfCode (polyWords f) (c % 2 ^ f.natDegree)).natDegree < f.natDegree :=
+  reduced_of_coeff fun i hi => by
+    rw [coeff_polyOfCode (lt_polyWords f c), Nat.testBit_mod_two_pow,
+      decide_eq_false (Nat.not_lt.mpr hi), Bool.false_and]
+
+/-- Packed field element of a code: the polynomial of its low `natDegree f`
+bits. -/
+def gf2nPolyDecode (c : Nat) : GF2nPoly f hirr :=
+  ⟨polyOfCode (polyWords f) (c % 2 ^ f.natDegree), polyOfCode_reduced f c⟩
+
+/-- Code of a packed field element: the bit pattern of its reduced
+representative. -/
+def gf2nPolyEncode (x : GF2nPoly f hirr) : Nat := polyCode x.val
+
+/-- Code sum of the arbitrary-degree packed field. -/
+def gf2nPolyAdd (a b : Nat) : Nat :=
+  gf2nPolyEncode f hirr (gf2nPolyDecode f hirr a + gf2nPolyDecode f hirr b)
+
+/-- Code product of the arbitrary-degree packed field. -/
+def gf2nPolyMul (a b : Nat) : Nat :=
+  gf2nPolyEncode f hirr (gf2nPolyDecode f hirr a * gf2nPolyDecode f hirr b)
+
+/-- Code negation of the arbitrary-degree packed field. -/
+def gf2nPolyNeg (a : Nat) : Nat :=
+  gf2nPolyEncode f hirr (-gf2nPolyDecode f hirr a)
+
+end GF2nPoly
 
 end Hex.Groebner.Adapter

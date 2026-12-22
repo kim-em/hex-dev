@@ -30,9 +30,10 @@ from scripts.oracle.common import write_failure
 ORDERS = {"lex": "lp", "grlex": "Dp", "grevlex": "dp"}
 # The committed inventory (`ExtensionFixtures.fields`, `.systems`): a corpus that
 # silently loses a field, a system or a table is incomplete.
-FIELDS = {"gfq5^4", "gfq3^2", "gfq7^3", "gfq2^4", "gf2^3", "gf2^8", "gf2^16", "gf2^63"}
+FIELDS = {"gfq5^4", "gfq3^2", "gfq7^3", "gfq2^4", "gf2^3", "gf2^8", "gf2^16", "gf2^63",
+          "gf2poly^4", "gf2poly^64", "gf2poly^128"}
 SYSTEMS = {"pair", "twisted", "cyclic3", "line", "positive", "unit", "empty", "duplicates"}
-TABLES = 3
+TABLES = 4
 
 
 class Field:
@@ -218,8 +219,8 @@ def validate(records):
     fields = {r["value"]["field"]["name"] for r in cases}
     arithmetics = {r["value"]["field"]["arithmetic"] for r in cases}
     characteristics = {r["value"]["field"]["p"] % 2 for r in cases}
-    if arithmetics != {"extension", "binary"} or characteristics != {0, 1}:
-        raise ValueError("corpus must cover odd and even characteristic and both arithmetics")
+    if arithmetics != {"extension", "binary", "polynomial"} or characteristics != {0, 1}:
+        raise ValueError("corpus must cover odd and even characteristic and every arithmetic")
     systems = {r["case"].rsplit("/", 1)[1] for r in cases}
     combinations = {(r["value"]["field"]["name"], r["value"]["order"], r["case"].rsplit("/", 1)[1])
                     for r in cases}
