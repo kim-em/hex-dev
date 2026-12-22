@@ -537,7 +537,9 @@ def roots (φ : Formula) : List Formula :=
 radical, one linear) and the three intervals right of them, so
 `Θ(k)` points carry `k` distinct signs each: `Θ(k²)` sign computations over
 polynomials of bounded size, and `Θ(k)` disjuncts of size `Θ(k)` for the
-result hash to walk. -/
+result hash to walk. The model counts operations: the output holds between `151k²` and `166k²`
+nodes for `k = 8, …, 128`, while the time per node grows with the output's working set, which
+the count does not price; see the performance report. -/
 setup_benchmark roots k => k * k with prep := prepRoots
   where {
     paramSchedule := .custom #[1, 2, 4, 8, 16, 32, 64, 128]
@@ -551,7 +553,7 @@ def publicElim (φ : Formula) := eliminate 1 φ
 
 /- Cost model: the public `eliminate` on the `roots` input, which substitutes
 every test point without budgets and folds the disjunction: `Θ(k²)` signs and
-an output of size `Θ(k²)`. -/
+an output of size `Θ(k²)`, an operation count as for `roots`. -/
 setup_benchmark publicElim k => k * k with prep := prepRoots
   where {
     paramSchedule := .custom #[1, 2, 4, 8, 16, 32, 64, 128]
@@ -857,7 +859,8 @@ def doubleRoots (φ : Formula) := Kernel.elim 0 φ
 /- Cost model: `produceRefute` on `prepUnsatChain k` eliminates one coordinate per step as
 `qeChain` does, ranking the candidates through `Kernel.candidates`, whose `feasible` filter over
 the `b + 1` coordinates and `Θ(b)` polynomials of arity `b` costs `Θ(b³)` per step, then closes
-the constant conjuncts: `Θ(k⁴)`. -/
+the constant conjuncts: `Θ(k⁴)`. `produceRefute` still filters every candidate, unlike
+`Kernel.qe` since #12321; #12295 tracks the lazy test there. -/
 setup_benchmark produceRefuteChain k => k ^ 4 with prep := prepUnsatChain
   where {
     paramSchedule := .custom #[4, 8, 16, 32, 64]
@@ -869,13 +872,18 @@ setup_benchmark produceRefuteChain k => k ^ 4 with prep := prepUnsatChain
 
 /- Cost model: `Kernel.qe` over the `k` quantifiers of `prepChainVars k`, ranking each
 step's coordinates (`Budget.reorder`). A step with `b` coordinates left validates and
-normalizes the `Θ(b)` atoms over exponent vectors of length `b`, `Θ(b²)`; ranks the `b + 1`
-candidates (`candidates`), and `feasible` filters every one of them, each exchanging the
-coordinate into every one of the `Θ(b)` distinct polynomials (`ListPoly.swap`, `Θ(b)` each)
-for `pointBoundOf`: `Θ(b³)` per step; then eliminates one coordinate, at most two atoms of
-which hold it, into `O(1)` test points over the `Θ(b)` atoms: `Θ(b²)`. The output after each
-step is again a chain, two nodes shorter. Summed over `b ≤ k`: `Θ(k⁴)`, from the filter. -/
-setup_benchmark qeChain k => k ^ 4 with prep := prepChainVars
+normalizes the `Θ(b)` atoms over exponent vectors of length `b`, `Θ(b²)`; collects their
+distinct polynomials (`ListPoly.distinct`, `O(b log b)` calls of `ListPoly.cmp`, each reading
+at most the `b` entries of an exponent vector: `O(b² log b)`) and their degrees, `Θ(b²)`; ranks
+the `b + 1` candidates (`Order.orderBy`) and tests their feasibility only as the loop reaches
+them (`elimPlanned`). The first ranked candidate succeeds here, so one `feasible` test
+exchanges the coordinate into each of the `Θ(b)` distinct polynomials (`ListPoly.swap`,
+`Θ(b)` each) for `pointBoundOf`: `Θ(b²)`; then one coordinate, at most two atoms of which hold
+it, is eliminated into `O(1)` test points over the `Θ(b)` atoms: `Θ(b²)`. The output after
+each step is again a chain, two nodes shorter. Summed over `b ≤ k`: `O(k³ log k)`, from
+`ListPoly.distinct`, over a `Θ(k³)` remainder. Before #12321 `feasible` filtered every
+candidate, `Θ(b³)` per step and `Θ(k⁴)` in all; see the performance report. -/
+setup_benchmark qeChain k => k ^ 3 * Nat.log2 (k + 1) with prep := prepChainVars
   where {
     paramSchedule := .custom #[4, 8, 16, 32, 64]
     targetInnerNanos := 100000000
@@ -896,10 +904,10 @@ setup_benchmark qeInner k => k ^ 3 with prep := prepChainVars
   }
 
 /- Cost model: as `qeChain`, on `k` independent quadratic atoms `xⱼ² < j + 1`, one per
-coordinate: each step's `feasible` filter over `b + 1` candidates and `Θ(b)` polynomials of
-arity `b` is `Θ(b³)`, and the elimination of one atom into `O(1)` points over the other
-`Θ(b)` atoms `Θ(b²)`: `Θ(k⁴)`. -/
-setup_benchmark qeBlocks k => k ^ 4 with prep := prepBlocks
+coordinate: each step's distinct polynomials `O(b² log b)`, one `feasible` test for the first
+ranked candidate over `Θ(b)` polynomials of arity `b`, `Θ(b²)`, and the elimination of one atom
+into `O(1)` points over the other `Θ(b)` atoms, `Θ(b²)`: `O(k³ log k)`. -/
+setup_benchmark qeBlocks k => k ^ 3 * Nat.log2 (k + 1) with prep := prepBlocks
   where {
     paramSchedule := .custom #[4, 8, 16, 32, 64]
     targetInnerNanos := 100000000
@@ -909,8 +917,8 @@ setup_benchmark qeBlocks k => k ^ 4 with prep := prepBlocks
   }
 
 /- Cost model: `Kernel.decide?` runs `qeChain`'s ranked elimination and evaluates the closed
-result: `Θ(k⁴)`. Compared with `decideCertified` on the same inputs (both `Option Bool`). -/
-setup_benchmark decideReflect k => k ^ 4 with prep := prepChainVars
+result: `O(k³ log k)`. Compared with `decideCertified` on the same inputs (both `Option Bool`). -/
+setup_benchmark decideReflect k => k ^ 3 * Nat.log2 (k + 1) with prep := prepChainVars
   where {
     paramSchedule := .custom #[4, 8, 16, 32, 64]
     targetInnerNanos := 100000000

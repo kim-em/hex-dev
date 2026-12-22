@@ -2,12 +2,13 @@
 # One lean-bench run of each named HexVirtualSubst registration with its declared schedule.
 # Four workers run concurrently; each takes one CPU chosen by scripts/bench/idle_core.py at
 # start (avoiding the CPUs already taken by the other workers) and pins only the measured
-# process to it, under a 32G memory scope. Writes run1<tag>-<name>.jsonl, .log and
+# process to it, under a 32G memory scope. Writes <run>-<name>.jsonl, .log and
 # .context.json next to this script. Usage, from the repository root of a built tree:
-#   reports/data/hex-virtual-subst-bench/run.sh <tag> <name>...
-# with <tag> empty ("") for the first run and "-rerun" for the single unchanged rerun.
+#   reports/data/hex-virtual-subst-bench/run.sh <run> <name>...
+# with <run> "run1" for the first run, "run1-rerun" for its single unchanged rerun and "run2" for
+# the run after a model correction.
 set -u
-tag=$1; shift
+run=$1; shift
 dir=reports/data/hex-virtual-subst-bench
 exe=.lake/build/bin/hexvirtualsubst_bench
 workers=4
@@ -23,7 +24,7 @@ PYEOF
 }
 one() {
   local name=$1 cpu=$2
-  local base=$dir/run1$tag-$name
+  local base=$dir/$run-$name
   local before after start end rc
   before=$(cut -d' ' -f1-3 /proc/loadavg); start=$(date -u +%FT%TZ)
   LEAN_BENCH_HOST=dev-desktop systemd-run --user --scope --quiet -p MemoryMax=32G -p MemorySwapMax=0 \
