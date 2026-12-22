@@ -715,7 +715,7 @@ libraries:
   HexCoverings:
     deps: [HexRealFormula, HexMvPoly, HexMvGcd, HexMvFactor, HexResultant, HexRealRoots, HexRealAlgebraic, HexNumberField]
     mathlib: false
-    done_through: 4
+    done_through: 5
     status: active
   HexCAD:
     deps: [HexCoverings, HexRealFormula]
