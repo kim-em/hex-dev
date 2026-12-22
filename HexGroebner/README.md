@@ -1321,13 +1321,53 @@ candidate or a hard representation cap. Complete basis, division and both
 membership checkers and soundness proofs are available; standalone pure
 predicates have no operational allowance. Primes beyond `ZMod64.Bounds`
 (`p ≥ 2^31`) run on the extension route, with a native kernel below `2^62` and
-the portable route from `2^62` up. These remain open: settling
-(part 2 of `computeWith_refines`) on the `.signature` and `.auto` routes, and
-family-balanced comparisons of the current implementation against every fully
-open-source comparator, not only default msolve.
+the portable route from `2^62` up. Settling (part 2 of
+`computeWith_refines`) on the `.signature` and `.auto` routes remains open.
 [#10987](https://github.com/kim-em/hex-dev/issues/10987) tracks the continuing
-correctness, finite-field scope and fastest-open-source requirements. No
-library phase or performance milestone is claimed.
+correctness and finite-field scope requirements. No library phase is claimed.
+
+### Performance on corpus v3
+
+On the 120-input primary split of `f4-fixed-corpus-v3`, single-threaded on
+the shared development desktop (AMD EPYC 9R14, Zen 4), Hex meets the
+fastest-open-source criterion of
+[the contract](../SPEC/Libraries/hex-groebner.md). That criterion is no loss
+of solved-instance coverage under matched resource limits, and a
+family-balanced geometric mean of Hex/comparator ratios strictly below one
+against each fully open-source comparator. Every process ran with 300 s of
+CPU, an 8 GiB address space and a 2 GiB cap per output file. Ratios are
+Hex/comparator process CPU time on jointly solved inputs.
+
+- Default msolve (signature-based F4), from cactus frame 98 at `main`
+  `95e505042` ([per-family table](../reports/bench-results/hexgroebner-cactus.md)):
+  - Hex solves 118 inputs, including every input msolve solves; msolve
+    solves 114.
+  - Family-balanced Hex/msolve is 0.658, and Hex is faster than msolve in
+    every family; the closest is noon, at 0.960.
+  - On the 42 inputs where msolve takes at least 1 s the ratio is 0.446,
+    and Hex is faster than msolve on every one of them.
+- Giac 2.1.0, Singular 4.4.1 and Groebner.jl 0.10.12, measured against
+  frame 94's Hex at `8ad7fbcca`
+  ([report](../reports/bench-results/hexgroebner-comparators-v3.md)):
+  - Family-balanced Hex/comparator is 0.143 for Giac, 0.183 for Singular
+    and 0.019 for Groebner.jl's whole process (0.162 against its warm
+    in-process call).
+  - Each of them solves a strict subset of Hex's 118 inputs: Giac 101,
+    Singular 80, Groebner.jl 101.
+
+Hex uses more memory than msolve. Its peak resident set exceeds msolve's
+on most jointly solved inputs. On the largest ones it is about 2–2.5×
+msolve's in the noon, dense-quadratic and kat families: noon10 1.2 GiB
+against 0.5 GiB, dense-quadratic13 0.7 GiB against 0.3 GiB, kat14 1.2 GiB
+against 0.6 GiB. It is below msolve's on cyclic10 over F₂, triangular150
+over F₃₂₀₀₃ and F₂₁₄₇₄₈₃₆₄₇, triangular200 over all three fields, and the
+MQ n13/m11 system over F₂.
+
+These results hold only for this corpus, this host and one thread. Both
+Hex and msolve fail to solve cyclic10 over F₃₂₀₀₃ and F₂₁₄₇₄₈₃₆₄₇. Plain-F4
+msolve and mathicgb were not remeasured on corpus v3. Parallel leadership
+and the overall-fastest goal (GamBa, Magma, FGb) are separate claims, and
+neither is made here.
 
 Reducer-trie traversal caches node depths and keeps node IDs alone on its stacks.
 [Matched allocation measurements](../reports/bench-results/hexgroebner-allocation.md)
