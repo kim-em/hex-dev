@@ -34,10 +34,10 @@ proofs replay is cross-checked against Z3 on the fixtures emitted by
 * SPEC acceptance examples 1–3 close on every applicable route, a quartic residual
   closes through `rcf`, and example 4
   goes to `rcf` without a parameter and is refused with `degreeExceeded` with one;
-* the closed specializations of example 2 that design sanity check 2 lists (both
-  signs of `a`, all three signs of the discriminant, a linear equation,
-  `a = b = c = 0` and `a = b = 0 ≠ c`) and a symbolic leading coefficient of
-  either sign are proved by the tactic;
+* the tactic proves the closed specializations of example 2 for both signs of
+  `a`, all three signs of the discriminant, a linear equation, `a = b = c = 0`
+  and `a = b = 0 ≠ c`, as well as the two goals with a symbolic leading
+  coefficient constrained by `a > 0` or `a < 0`;
 * a closed computation of `false` is reported as an error, not a proof, on the
   nested, fully eliminated prenex, prenex + `rcf` and certificate routes; with
   unselected hypotheses present the goal is reported undecided, naming them, and
@@ -58,9 +58,9 @@ proofs replay is cross-checked against Z3 on the fixtures emitted by
 **Covered edge cases:** closed and parameterized goals, a goal with no binders, a goal
 with four binders and one with four universal binders outside an existential, a zero
 step budget (which disables Gauss pivots but admits an empty elimination set, on the
-nested route rather than through `rcf`), a zero replay budget, Gauss pivots of degree
-three, non-universal goals for the refutation route, true goals the refutation search
-cannot reach, constant residues.
+nested route rather than through `rcf`), a zero replay budget, a linear Gauss pivot in a
+matrix of degree three in the pivot coordinate, non-universal goals for the refutation
+route, true goals the refutation search cannot reach, constant residues.
 
 `replayBudget` and `certificateRejected` are not reachable from the tactic: above
 `maxReplay` (even `0`) the producer proposes the exact output, which needs no sign
