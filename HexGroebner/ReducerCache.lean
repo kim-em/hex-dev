@@ -260,10 +260,12 @@ A hit in the old generation moves the entry to the young one. Each insertion
 (`store`) charges eight logical key bytes; base/product payloads share already
 charged immutable buffers. Lookup and comparison work consumes the parent
 allowance. When key storage would not
-fit, the computed product is returned without caching. Object headers and map
-capacity follow the same exclusion as the other computation metadata. -/
+fit, or when `store` is false, the computed product is returned without caching.
+Object headers and map capacity follow the same exclusion as the other
+computation metadata. -/
 @[inline] def multiply (context : Context) (limits : Limits) (cache : ReducerCache)
-    (base : Polynomial) (multiplier : Nat) : Computation (Polynomial × ReducerCache) := do
+    (base : Polynomial) (multiplier : Nat) (store : Bool := true) :
+    Computation (Polynomial × ReducerCache) := do
   let cache := cache.bind context
   if (← get).table.degree multiplier == 0 then return (base, cache)
   spend limits 1
@@ -282,6 +284,7 @@ capacity follow the same exclusion as the other computation metadata. -/
       let cache := cache.hit (base.support.size + base.coefficients.size)
       return (entry.product, ← cache.store limits key entry)
   let product ← base.multiply context limits multiplier
+  if !store then return (product, cache)
   return (product, ← cache.store limits key ⟨base, product, key⟩)
 
 private def sameProducts (table : MonomialTable) (native : Bool)

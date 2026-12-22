@@ -5,11 +5,19 @@
 
    The Lean runtime's allocator (mimalloc) reserves its arena with
    MADV_HUGEPAGE, so under the `transparent_hugepage/enabled=madvise` kernel
-   setting the arena is huge-page eligible. On the measurement host
-   (`defrag=defer`) a huge-page fault never compacts synchronously, and huge
-   pages save 4 KiB faults and TLB misses for runs of every length, so the
-   drivers keep the inherited policy. `HEX_GROEBNER_THP=0` disables huge
-   pages for the whole process, for comparisons.
+   setting the arena is huge-page eligible. What a huge-page fault costs
+   depends on `transparent_hugepage/defrag`. Under `defer` it never compacts
+   synchronously: it takes a huge page if one is free and otherwise falls back
+   to 4 KiB pages, leaving compaction to kcompactd. Under `madvise` (the
+   kernel default) a fault in an MADV_HUGEPAGE region compacts memory
+   synchronously when no huge page is free, so on a busy host with fragmented
+   memory it is charged as system time to the faulting thread; noon9 under
+   24 concurrent jobs spent 0.3-0.7 s of system time per run this way, against
+   about 0.1 s alone. Huge pages save 4 KiB faults and TLB misses, about a
+   sixth of noon9's user time alone; under load that compaction can outweigh
+   the saving. The drivers keep the inherited policy under either setting.
+   `HEX_GROEBNER_THP=0` disables huge pages for the whole process, for
+   comparisons.
 
    mimalloc also purges (decommits) free arena pages one second after they
    become free. F4 frees and reallocates its matrices, rows and caches every

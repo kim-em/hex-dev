@@ -33,17 +33,19 @@ private def prefer (basis : Array BasisElement) (a b : Nat) : Bool :=
   x < y || (x == y && a < b)
 
 private def multiply (context : Context) (limits : Limits) (basis : Array BasisElement)
-    (cache : ReducerCache) (source lcm sugar : Nat) :
+    (cache : ReducerCache) (source lcm sugar : Nat) (store : Bool) :
     Computation (SymbolicReducer × ReducerCache) := do
   let f := basis[source]!.polynomial
   let multiplier ← combine limits .quotient lcm (f.monomial 0)
-  let (polynomial, cache) ← cache.multiply context limits f multiplier
+  let (polynomial, cache) ← cache.multiply context limits f multiplier store
   return (⟨source, multiplier, polynomial, sugar⟩, cache)
 
 /-- Form the usual F4 multiplied rows without expanding S-polynomial differences.
 For each LCM choose its sparsest source as a known reducer and retain every other
 source once. Their differences span all selected S-polynomials modulo these
 reducers; disconnected same-LCM components may supply additional valid rows.
+The known reducers enter the reducer cache; the other sources' rows only look
+it up, since they are rarely requested again.
 Requires a canonical nonzero monic basis and its actual critical-pair LCMs
 from the associated arena, and a `cache` from the same workspace
 (`ReducerCache`). Selection is deterministic, and every product belongs
@@ -69,7 +71,7 @@ def prepare (context : Context) (limits : Limits) (basis : Array BasisElement)
   for lcm in order do
     spend limits 1
     let some group := groups[lcm]? | throw (.representation .index)
-    let (row, nextCache) ← multiply context limits basis cache group.basis lcm group.sugar
+    let (row, nextCache) ← multiply context limits basis cache group.basis lcm group.sugar true
     cache := nextCache
     reducers := reducers.push row
   let mut targets := #[]
@@ -80,7 +82,7 @@ def prepare (context : Context) (limits : Limits) (basis : Array BasisElement)
       let some group := groups[pair.lcm]? | throw (.representation .index)
       if source == group.basis || emitted.contains (pair.lcm, source) then continue
       emitted := emitted.insert (pair.lcm, source)
-      let (row, nextCache) ← multiply context limits basis cache source pair.lcm group.sugar
+      let (row, nextCache) ← multiply context limits basis cache source pair.lcm group.sugar false
       cache := nextCache
       targets := targets.push row
   return ⟨reducers, targets, cache⟩

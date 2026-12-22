@@ -66,17 +66,19 @@ private theorem store {P : Workspace → Prop} (f : Flags) (cache : ReducerCache
     simp only [hd, ↓reduceIte]
 
 private theorem miss (f : Flags) (context : Context) (cache : ReducerCache)
-    (base : Hex.Groebner.Polynomial) (u : Nat) (key : UInt64) :
+    (base : Hex.Groebner.Polynomial) (u : Nat) (key : UInt64) (keep : Bool) :
     Stable f (Pre context base u)
       (fun L => Hex.Groebner.Polynomial.multiply context L base u >>= fun product =>
+        if !keep then pure (product, cache) else
         cache.store L key ⟨base, product, key⟩ >>= fun c => pure (product, c))
       (fun _ _ => True) :=
   Stable.bind (Q := fun _ _ => True) (product f context base u) fun product =>
-    Stable.bind (Q := fun _ _ => True) (store f cache key _) fun _ => Stable.pure _ fun _ _ => trivial
+    Stable.ite (fun _ => Stable.pure _ fun _ _ => trivial) fun _ =>
+      Stable.bind (Q := fun _ _ => True) (store f cache key _) fun _ => Stable.pure _ fun _ _ => trivial
 
 private theorem cached (f : Flags) (context : Context) (cache : ReducerCache)
-    (base : Hex.Groebner.Polynomial) (u : Nat) :
-    Stable f (Pre context base u) (fun L => ReducerCache.multiply context L cache base u)
+    (base : Hex.Groebner.Polynomial) (u : Nat) (keep : Bool) :
+    Stable f (Pre context base u) (fun L => ReducerCache.multiply context L cache base u keep)
       (fun _ _ => True) := by
   unfold ReducerCache.multiply
   simp only [find?_native]
@@ -92,29 +94,29 @@ private theorem cached (f : Flags) (context : Context) (cache : ReducerCache)
   cases o with
   | some entry =>
     refine Stable.bind (Q := fun _ s => Pre context base u s) (Stable.spend _ fun _ h => h) fun _ => ?_
-    exact Stable.ite (fun _ => Stable.pure _ fun _ _ => trivial) fun _ => miss f context _ base u _
+    exact Stable.ite (fun _ => Stable.pure _ fun _ _ => trivial) fun _ => miss f context _ base u _ keep
   | none =>
   generalize (cache.bind context).old.find? false ((base.monomial 0).toUInt64 <<< 32 ||| u.toUInt64) = o
   cases o with
-  | none => exact miss f context _ base u _
+  | none => exact miss f context _ base u _ keep
   | some entry =>
     refine Stable.bind (Q := fun _ s => Pre context base u s) (Stable.spend _ fun _ h => h) fun _ => ?_
     exact Stable.ite (fun _ => Stable.bind (Q := fun _ _ => True) (store f _ _ entry)
-      fun _ => Stable.pure _ fun _ _ => trivial) fun _ => miss f context _ base u _
+      fun _ => Stable.pure _ fun _ _ => trivial) fun _ => miss f context _ base u _ keep
 
 /-- **The reducer cache is stable**, with the product contract of
 `Cache.multiply_spec` stated in the final arena. -/
 theorem Stable.cachedMultiply (f : Flags) (context : Context) (cache : ReducerCache)
-    (base : Hex.Groebner.Polynomial) (u : Nat) (v₀ : Values) :
+    (base : Hex.Groebner.Polynomial) (u : Nat) (v₀ : Values) {keep : Bool} :
     Stable f (fun s => values s = v₀ ∧ TableValid s.table context.variables ∧
         Cache.Valid s.table context.variables cache ∧ Canonical context s.table base ∧ u < s.table.count)
-      (fun L => ReducerCache.multiply context L cache base u)
+      (fun L => ReducerCache.multiply context L cache base u keep)
       (fun r s => TableValid s.table context.variables ∧ Extends v₀.table s.table ∧
         s.support = v₀.support ∧ Cache.Valid s.table context.variables r.2 ∧
         Canonical context s.table r.1 ∧
         denotePoly context s.table r.1 =
           MvPolynomial.monomial (mono s.table context.variables u) 1 * denotePoly context s.table base) := by
-  refine (Stable.and_post ((cached f context cache base u).weaken
+  refine (Stable.and_post ((cached f context cache base u keep).weaken
       (fun _ h => ⟨h.2.1, h.2.2.2.1, h.2.2.2.2⟩) fun _ _ h => h)
     fun s L r s' ⟨hv, hT, hc, hp, hu⟩ _ hrun => ?_).weaken (fun _ h => h) fun _ _ h => h.2
   obtain ⟨h1, h2, h3, h4, h5, h6⟩ := Cache.multiply_spec hT hc hp hu hrun

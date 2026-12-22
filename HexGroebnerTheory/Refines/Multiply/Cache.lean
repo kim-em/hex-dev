@@ -323,10 +323,11 @@ table and the support scratch and a valid cache, and returns the monomial
 multiple of `p` by `u`, on a hit or a miss. With `Multiple.eq_of_extends` this
 is the exact packed product. -/
 theorem multiply_ok {context : Context} {limits : Limits} {cache cache' : ReducerCache}
-    {p r : Hex.Groebner.Polynomial} {u : Nat} {s s' : Workspace} {n : Nat}
+    {p r : Hex.Groebner.Polynomial} {u : Nat} {s s' : Workspace} {n : Nat} {store : Bool}
     (h : TableValid s.table n) (hc : Valid s.table n cache) (hs : p.support.size = 4 * p.size)
     (hids : ∀ i < p.size, p.monomial i < s.table.count) (hu : u < s.table.count)
-    (hrun : (ReducerCache.multiply context limits cache p u).run.run s = (.ok (r, cache'), s')) :
+    (hrun : (ReducerCache.multiply context limits cache p u store).run.run s =
+      (.ok (r, cache'), s')) :
     TableValid s'.table n ∧ Extends s.table s'.table ∧ s'.support = s.support ∧
       Valid s'.table n cache' ∧ Multiple s'.table n p u r := by
   have hb := hc.bind context
@@ -373,6 +374,7 @@ theorem multiply_ok {context : Context} {limits : Limits} {cache cache' : Reduce
   generalize (p.monomial 0).toUInt64 <<< 32 ||| u.toUInt64 = key at hrun hkey
   have miss : ∀ t, t.table = s₁.table → t.support = s₁.support → (do
       let product ← Polynomial.multiply context limits p u
+      if !store then return (product, cb)
       let c ← cb.store limits key ⟨p, product, key⟩
       pure (product, c) : Computation _).run.run t = (.ok (r, cache'), s') →
       TableValid s'.table n ∧ Extends s₁.table s'.table ∧ s'.support = s₁.support ∧
@@ -380,7 +382,22 @@ theorem multiply_ok {context : Context} {limits : Limits} {cache cache' : Reduce
     intro t ht hts hm
     rw [← ht] at h hb hids hu ⊢
     rw [← hts]
-    exact miss_ok h hb hs hids hu hkey hm
+    cases store
+    · rw [run_bind] at hm
+      revert hm
+      rcases hp : (Polynomial.multiply context limits p u).run.run t with ⟨_ | product, t₂⟩
+      · intro hm; cases hm
+      obtain ⟨hv, hx, hsup, hprod⟩ := Multiply.multiply_ok h hs hids hu hp
+      intro hm
+      dsimp only at hm
+      simp only [Bool.not_false, ↓reduceIte] at hm
+      rw [run_pure] at hm
+      injection hm with h1 h2
+      injection h1 with h1
+      injection h1 with h1 h3
+      subst h1 h2 h3
+      exact ⟨hv, hx, hsup, hb.extend h.arity hx, hprod⟩
+    · exact miss_ok h hb hs hids hu hkey hm
   have base : ∀ entry : ReducerProduct, (ReducerCache.sameBytes entry.base.support p.support &&
       ReducerCache.sameBytes entry.base.coefficients p.coefficients) = true → entry.base = p := by
     intro entry hsame
@@ -452,8 +469,9 @@ result is canonical in the extended table and denotes
 theorem multiply_spec {context : Context} {limits : Limits} {cache cache' : ReducerCache}
     {p r : Hex.Groebner.Polynomial} {u : Nat} {s s' : Workspace}
     (h : TableValid s.table context.variables) (hc : Valid s.table context.variables cache)
-    (hp : Canonical context s.table p) (hu : u < s.table.count)
-    (hrun : (ReducerCache.multiply context limits cache p u).run.run s = (.ok (r, cache'), s')) :
+    (hp : Canonical context s.table p) (hu : u < s.table.count) {store : Bool}
+    (hrun : (ReducerCache.multiply context limits cache p u store).run.run s =
+      (.ok (r, cache'), s')) :
     TableValid s'.table context.variables ∧ Extends s.table s'.table ∧ s'.support = s.support ∧
       Valid s'.table context.variables cache' ∧ Canonical context s'.table r ∧
       denotePoly context s'.table r =
