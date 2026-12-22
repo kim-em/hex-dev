@@ -256,6 +256,10 @@ def gf625Base : Coefficients :=
 #guard match (binary 13 0b11011).kernel with
   | some (.binary 13 _) => true
   | _ => false
+#guard [(33, 0x2001), (40, 0x39), (63, 0b11)].all fun (n, irr) =>
+  match (Adapter.binary? n irr).bind (·.kernel) with
+  | some (.binary m _) => m == n
+  | _ => false
 -- A table is only trusted after validation: a non-generator fails it.
 #guard !Coefficients.Table.valid (base 8 0x1B) 1 (Coefficients.Table.build (base 8 0x1B) 1)
 #guard !Coefficients.Table.valid gf625Base 625 (Coefficients.Table.build gf625Base 625)
@@ -915,7 +919,7 @@ def kernels : Bool :=
   (match wide.kernel with | some (Extension.Field.binary 32 0x8D) => true | _ => false) &&
   (match (binary 8 0x1B).kernel with | some (.table _ true) => true | _ => false) &&
   (match gf625.kernel with | some (.table _ false) => true | _ => false) &&
-  (binary 63 0b11).kernel.isNone
+  (match (binary 63 0b11).kernel with | some (.binary 63 3) => true | _ => false)
 
 #guard kernels
 
@@ -983,11 +987,13 @@ def eliminationCase (F : Extension.Field) (s : Nat) : Option Extension.Echelon �
 
 /-- Native kernels under test: tables in odd and even characteristic, one of a
 quotient field above `Table.binaryLimit` elements,
-binary tables and carry-less `GF(2^n)` at both ends of its range. -/
+binary tables and carry-less `GF(2^n)` at both ends of its 64-bit and 128-bit
+ranges. -/
 def kernelFields : List Extension.Field :=
   [gf625.kernel, (conway 7 3).kernel, (conway 2 4).kernel, (conway 3 8).kernel,
     (binary 3 0b011).kernel, (binary 8 0x1B).kernel, (binary 16 0x2D).kernel,
-    wide.kernel].filterMap id ++
+    wide.kernel, (binary 33 0x2001).kernel, (binary 40 0x39).kernel,
+    (binary 63 0b11).kernel].filterMap id ++
   [Extension.Field.binary 1 1, Extension.Field.binary 3 0b011]
 
 /-- Residue kernels: the least primes above `2^31` and `2^32`, the Mersenne
@@ -1016,7 +1022,7 @@ def corpus (cases : Nat) : Option (Nat × Nat × Nat × Nat) :=
         | none => (some (c, x, k, d + 1), s)) (some counts, F.size * 7919 + 1)).1)
     (some (0, 0, 0, 0))
 
-/-- Fields outside the native range are declined: degrees outside `[1, 32]`,
+/-- Fields outside the native range are declined: degrees outside `[1, 63]`,
 `irr ≥ 2^n`, tables with out-of-range or zero entries, and exclusive-or tables
 whose size is not a power of two. So are `2^31` columns, and targets whose
 work bound reaches `2^63`; `2^31 - 1` columns are in range.
@@ -1030,7 +1036,10 @@ def range : Bool :=
   let agree (F : Extension.Field) (columns : Nat) (targets : Array Extension.Row) (budget : Nat) :=
     let e := Extension.Elimination.attempt F columns #[] targets true budget
     e.isSome && e == Extension.Elimination.attemptPortable F columns #[] targets true budget
-  none? (Extension.Field.binary 33 1) && none? (Extension.Field.binary 4 16) &&
+  none? (Extension.Field.binary 64 1) && none? (Extension.Field.binary 4 16) &&
+  none? (Extension.Field.binary 40 (2 ^ 40)) &&
+  agree (Extension.Field.binary 63 3) 2 #[⟨#[0, 1], #[2 ^ 62, 2 ^ 63 - 1]⟩] (2 ^ 70) &&
+  agree (Extension.Field.binary 33 0x2001) 2 #[⟨#[0, 1], #[2 ^ 32, 2 ^ 33 - 1]⟩] (2 ^ 70) &&
   none? (Extension.Field.binary 0 0) &&
   none? (Extension.Field.table { T with negOne := 624 } false) &&
   none? (Extension.Field.table { T with zech := T.zech.set! 0 625 } false) &&
@@ -1110,7 +1119,8 @@ def packedCorpus (cases : Nat) : Option (Nat × Nat) :=
                 x.row.coefficients.data == y.row.coefficients.data
           | none, none => true
           | _, _ => false
-        let expected := bad == 0 && !(narrow && F.size > 256)
+        -- Codes above 32 bits have no packed width.
+        let expected := bad == 0 && !(narrow && F.size > 256) && F.size ≤ 2 ^ 32
         let consistent := !expected || match native, rows with
           | some a, some b => a.complete == b.complete &&
               (!a.complete || a.work == b.work && a.rows.size == b.rows.size)
