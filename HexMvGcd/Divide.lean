@@ -65,9 +65,8 @@ theorem leadRel_wf :
   exact Option.wellFounded_lt IsMonomialOrder.wf
 
 /-- Well-founded recursion on polynomials by leading monomial, used to define the division loops. -/
-local instance instDivideWf : WellFoundedRelation (MvPoly n R cmp) where
-  rel := leadRel
-  wf := leadRel_wf
+local instance instDivideWf : WellFoundedRelation (MvPoly n R cmp) :=
+  ⟨leadRel, leadRel_wf⟩
 
 /-- Monomial multiplication is left-cancellative. -/
 private theorem mul_left_cancel {a b c : Mono n}
