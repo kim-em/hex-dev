@@ -29,9 +29,10 @@ McCallum's and Lazard's operators, and the Davenport–Heintz formula `Φ_2(x, 1
 `hexcad_bench sizes <case> <operator> [proj]` prints the projection and cell inventory of one
 run.
 
-The compare group `compare answersCollins answersMcCallum answersLazard` runs `qe` on every
-committed corpus case under each of the SPEC's three projection operators and hashes the truth
-values of the answers at fixed rational points; its common domain is stated at `compareRef`.
+The compare group `compare answersCollins answersMcCallum answersLazard` runs `qe` under each of
+the SPEC's three projection operators on the committed corpus cases where none of them falls
+back (all but two, stated at `compareRef`), and hashes the truth values of the answers at fixed
+rational points.
 The certificate registrations `certifyKahanCentre` and `certifyPhi2` time `Cert.certify`, the
 `cad` tactic's compiled path, under Lazard's operator; `hexcad_bench certify <case>` times it on
 any case, `kahan-axis` among them. `hexcad_bench levels <case> <operator>` prints the projection
@@ -149,10 +150,12 @@ def liftLines (P : Projection 2) : UInt64 :=
 -- For `n` lines in general position the level-0 factors are the `n (n - 1) / 2` crossing
 -- abscissae and the `n` roots of the coefficients free of `y` (`prepLines`), all linear and
 -- distinct, so the base stack has `Θ(n²)` roots and `Θ(n²)` cells, each recording `Θ(n²)` signs.
--- Over each base cell the `n` lines give a stack of `n` roots and `2 n + 1` cells of `n` signs.
--- Counting rational operations as unit cost (the coefficients have `O(log n)` bits): the signs
--- are `Θ(n²) · Θ(n²) + Θ(n²) · Θ(n) · n = Θ(n⁴)`, the root isolations `Θ(n²) · n = Θ(n³)` and the
--- sorts `Θ(n³ log n)`, so lifting does `Θ(n⁴)` work. The hash reads the per-level cell counts
+-- Over each base cell the `n` lines give a stack with one root isolation per line, `n` in all,
+-- and `n` distinct roots (`n - 1` over a crossing section, where two lines share a root), so
+-- `2 n + 1` (or `2 n - 1`) cells of `n` signs each. Counting rational operations as unit cost
+-- (the coefficients have `O(log n)` bits): the signs are `Θ(n²) · Θ(n²) + Θ(n²) · Θ(n) · n =
+-- Θ(n⁴)`, the root-isolation calls `Θ(n²) · n = Θ(n³)` and the sorts and binary searches
+-- `Θ(n³ log n)`, so lifting does `Θ(n⁴)` work. The hash reads the per-level cell counts
 -- only. The two terms have very different constants (a root isolation over an algebraic sample
 -- against an interval evaluation of a linear form), which the report measures by phase.
 -- One lift takes about 0.35 s at `n = 8` (run1 of the performance report), so the doubling
@@ -222,8 +225,10 @@ Two eliminations are outside the domain because McCallum's operator falls back o
 a factor nullified over a sample: `product-value` (`x₁ x₂ - x₀` vanishes identically over
 `x₀ = x₁ = 0`) and `quadratic-root` (`x₀ x₃² + x₁ x₃ + x₂` vanishes identically over
 `x₀ = x₁ = x₂ = 0`). `kahan-axis` is outside it because Collins' operator on it
-exceeds the measurement caps (reports/hexcad-performance.md), and `Φ_2` because its three
-projections coincide. Every case in the domain has at most one free coordinate. -/
+exceeds the measurement caps (reports/hexcad-performance.md), and `Φ_2` because under the three
+operators its projections have the same sizes, root bounds, degrees and bit lengths at every
+level and its runs the same cell counts (the report's inventory), so it would add no distinct
+comparison. Every case in the domain has at most one free coordinate. -/
 initialize compareRef : IO.Ref (List Case) ←
   IO.mkRef ((Corpus.all ++ Corpus.biconditionals).filter fun c =>
     c.name != "product-value" && c.name != "quadratic-root")
@@ -272,12 +277,13 @@ setup_fixed_benchmark answersLazard where { expectedHash := some 0x1147914aa0a70
 /-! # Certificates for the `cad` tactic -/
 
 /-- The hash of `Cert.certify` on `c` under Lazard's operator, the `cad` tactic's default
-(`HexCADTheory/Tactic.lean`): the answer, the run's operator and the verdict of the compiled
-checker `Cert.checkQE` on the exported certificate. `certify` (`HexCAD/Cert.lean:849`) runs
-the elimination under `certOptions`, exports the certificate (`exportCertM`,
-`HexCAD/Cert.lean:801`) and checks it natively (`checkQEM`, `HexCAD/Cert.lean:456`) before
-returning it, which is the work `Cert.proveEIO` does for the tactic; `checkQE` replays that
-check once more here. A fallback to Collins' operator or a failed export panics. -/
+(`HexCADTheory/Tactic.lean`): the answer and the verdict of the compiled checker `Cert.checkQE` on
+the exported certificate; the operator is not hashed, since a run that falls back to another one
+panics. `certify` (`HexCAD/Cert.lean:849`) runs the elimination under `certOptions`, exports the
+certificate (`exportCertM`, `HexCAD/Cert.lean:801`) and checks it natively (`checkQEM`,
+`HexCAD/Cert.lean:456`) before returning it, which is the work `Cert.proveEIO` does for the tactic;
+`checkQE` replays that check once more here. A fallback to Collins' operator or a failed export
+panics. -/
 private def certifyCase (name : String) : IO UInt64 := do
   let some c := ((← caseRef.get) ++ (← stressRef.get)).find? (·.name == name) | return 0
   match Cert.certify c.formula { operator := .lazard } with
@@ -291,22 +297,26 @@ def certifyKahanCentre : Unit → IO UInt64 := fun () => certifyCase "kahan-cent
 /-- `Cert.certify` on `Φ_2(x, 1)` under Lazard's operator. -/
 def certifyPhi2 : Unit → IO UInt64 := fun () => certifyCase "phi-2"
 
--- Representative observations of the certificate path of the `cad` tactic, with no scaling
--- claim. Source operation bound: the run is the elimination of the `qe` registrations, whose
--- cells over one projection are at most `∏_{j ≤ k} (2 R_j + 1)` at level `k`
--- (reports/hexcad-performance.md §Stress cases). Export (`exportCoverM`,
--- `HexCAD/Cert.lean:676`) visits each exported stack of the run once, so at most one cover per
--- cell. A cover over a family of `m` members specializes each member and isolates its roots
--- once (`rootsOverM`), forms one point per used chain root and one per exported cell
--- (`pointOfM`, `HexCoverings/RefuteExport.lean:220`), certifies at most `m` derivative and
--- `m (m - 1) / 2` pair resultants plus the primitivity pairs of each member (`resCertsM`,
+-- Representative observations of the certificate path of the `cad` tactic, with no scaling claim.
+-- Source operation bound: the run is the elimination of the `qe` registrations, whose cells over
+-- one projection are at most `∏_{j ≤ k} (2 R_j + 1)` at level `k` (reports/hexcad-performance.md
+-- §Stress cases). Export (`exportCoverM`, `HexCAD/Cert.lean:676`) visits each exported stack of the
+-- run once, so at most one cover per cell. A cover over a family of `m` members, below the root,
+-- specializes each member once to test whether it is nullified and forms its fibre evidence, with a
+-- Lazard evaluation for a nullified one (`HexCAD/Cert.lean:694`); it then isolates each member's
+-- (or evaluation's) roots once, `rootsOverM` specializing again (`HexCAD/Cert.lean:709`); it forms
+-- one point per used chain root and one per exported cell (`pointOfM`,
+-- `HexCoverings/RefuteExport.lean:220`), each with a link to the parent sample below the root
+-- (`linkOfM`, `HexCAD/Cert.lean:726`); it certifies at most `m` derivative and `m (m - 1) / 2` pair
+-- resultants plus the primitivity pairs of each member (`resCertsM`,
 -- `HexCoverings/McCallum.lean:541`), recomputes the projection (`lzProjectionM`,
--- `HexCoverings/McCallum.lean:458`) and factors each member over the path (`prodOfM`,
--- `HexCoverings/RefuteExport.lean:291`), and gives each exported cell one sign witness per
--- matrix or answer atom. The check (`checkCoverM`, `HexCAD/Cert.lean:416`) replays the same
--- covers, projections and resultants. The cost of each of these operations grows with the
--- degrees and coefficient sizes of the members and of the sample points, which no count fixes,
--- so the registrations record time and memory at two sizes of the intended use (three and seven
+-- `HexCoverings/McCallum.lean:458`) and factors each recomputed projection polynomial over the path
+-- (`prodOfM`, `HexCoverings/RefuteExport.lean:291`, `HexCAD/Cert.lean:750`); and it gives each
+-- exported cell one sign witness per matrix or answer atom, each atom factored over the path
+-- (`HexCAD/Cert.lean:774`). The check (`checkCoverM`, `HexCAD/Cert.lean:416`) replays the same
+-- covers, projections and resultants. The cost of each of these operations grows with the degrees
+-- and coefficient sizes of the members and of the sample points, which no count fixes, so the
+-- registrations record time and memory at two sizes of the intended use (three and seven
 -- coordinates) without a model. The four-coordinate `kahan-axis` takes about 14 s, too long for
 -- every `verify`, so `hexcad_bench certify kahan-axis` times it instead.
 setup_fixed_benchmark certifyKahanCentre where { expectedHash := some 0xc9a0f6a5aa7510a8 }
