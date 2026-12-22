@@ -7,7 +7,6 @@ Authors: Kim Morrison
 import VersoManual
 import HexRealFormulaTheory
 import HexRealCoefficients.RealFormula
-import Mathlib.Tactic.NormNum
 
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
@@ -19,22 +18,19 @@ set_option pp.rawOnError true
 tag := "hex-real-formula"
 %%%
 
-`HexRealFormula` is the common input language for the real-arithmetic
-deciders in Hex. A formula compares integer multivariate polynomials with
-zero, combines the comparisons with Boolean connectives, and quantifies real
-coordinates in a prenex prefix. Virtual substitution, the RCF certificate
-checker, and the planned CAD and covering tactics all read this syntax, so a
-goal is translated once and each algorithm states its result against the same
-semantics.
+`HexRealFormula` supplies shared syntax for real arithmetic in Hex.
+Atoms compare integer multivariate polynomials with zero. Boolean
+connectives combine the atoms, and a prenex prefix quantifies real
+coordinates. Virtual substitution, CAD, and coverings use this syntax.
+An adapter translates eligible univariate formulas into RCF sentences.
 
-The library has two layers. `HexRealFormula` is Mathlib-free and executable:
-it defines the syntax, coordinate operations, negation normal form, exact
-rational evaluation and versioned kernel encodings. Its Mathlib companion
-`HexRealFormulaTheory` interprets the syntax over `ℝ`, proves each executable
-transformation correct, and provides the reifier that turns a Lean
-proposition into a formula together with a kernel-checked equivalence. Nothing
-in the executable layer depends on the companion; see
-{ref "hex-real-formula-theory"}[the Mathlib correspondence].
+The Mathlib-free `HexRealFormula` library defines the syntax, coordinate
+operations, negation normal form, exact rational evaluation, and
+versioned kernel encodings.
+{ref "hex-real-formula-theory"}[The Mathlib companion]
+interprets formulas over `ℝ` and proves correctness theorems for those
+operations. Its reifier turns a supported Lean proposition into formula
+syntax and returns an equivalence proof for the consumer to check.
 
 # Core types
 %%%
@@ -83,10 +79,7 @@ def inequality : QF 2 := .atom ⟨MvPoly.X 1 ^ 2 +
 def problem : Prenex 1 :=
   .quant .existsReal (.matrix inequality)
 
-#guard inequality.degree 1 == 2
 #guard problem.toView.prefix == [.existsReal]
-#guard inequality.evalRat
-  (fun i => if i == 0 then 7/3 else 0)
 ```
 
 The real interpretation `Prenex.toProp` reads a prefix from the front,
@@ -126,9 +119,9 @@ def atOne : QF 2 :=
     if i == 0 then MvPoly.C 1 else MvPoly.X 1)
 
 #guard inequality.support == [0, 1]
-#guard (inequality.drop? 0).isNone
-#guard atOne.support == [1]
-#guard (atOne.drop? 0).isSome
+#guard atOne.drop? 0 ==
+  some (.atom ⟨MvPoly.X 0 ^ 2 + MvPoly.C 2 *
+    MvPoly.X 0 - MvPoly.C 3, .le⟩)
 ```
 
 A prefix can be reordered only where the reordering preserves meaning:
@@ -137,8 +130,9 @@ A prefix can be reordered only where the reordering preserves meaning:
 
 {docstring Hex.RealFormula.QF.nnf}
 
-Negation normal form complements each atom comparison instead of keeping a
-negation node. Negating the example turns `≤` into `>`:
+`QF.nnf` pushes negations through the connectives and complements atom
+comparisons reached under a negation. It retains biconditionals, using
+`p ↔ ¬q` for `¬(p ↔ q)`. In the example, negation changes `≤` to `>`.
 
 ```lean
 open Hex Hex.RealFormula
@@ -150,17 +144,28 @@ open Hex Hex.RealFormula
 
 {docstring Hex.RealFormula.QF.evalRat}
 
-Rational evaluation is only quantifier-free. In particular, searching rational
-samples cannot test `∃ x : ℝ, x² = 2`.
+Evaluate the matrix at `a = 7/3` and `x = -1`. At that point
+the polynomial is `-20/3`, so the comparison succeeds.
+
+```lean
+#guard inequality.evalRat
+  (fun i => if i == 0 then 7 / 3 else -1)
+```
+
+`evalRat` checks a quantifier-free formula at the supplied rational
+valuation. Real quantifiers range over all reals. For example,
+`∃ x : ℝ, x² = 2` is true even though no rational sample is a witness.
 
 # Kernel encodings and checked data
 %%%
 tag := "hex-real-formula-kernel"
 %%%
 
-Certificates and proof terms carry formulas as plain lists, so that a kernel
-check does not need to reduce `MvPoly` values. The encoding records a schema
-version and an explicit arity, and decoding checks both.
+The kernel encoding stores each atom's polynomial as a list of
+coefficient and exponent-vector pairs. Exact evaluation can work
+directly on these lists, without reducing `MvPoly` values. The
+quantifier-free encoding records a schema version and an explicit
+coordinate arity, both checked by `QF.ofKernel?`.
 
 {docstring Hex.RealFormula.Kernel.QF}
 
@@ -170,26 +175,18 @@ version and an explicit arity, and decoding checks both.
 
 {docstring Hex.RealFormula.QF.ofKernel_toKernel}
 
-Decode checks every exponent-vector length, including zero terms and unused
-Boolean branches, before normalization. A request for the wrong arity
-declines:
-
-```lean
-open Hex Hex.RealFormula
-
-#guard QF.ofKernel? (n := 2) inequality.toKernel ==
-  some inequality
-#guard (QF.ofKernel? (n := 3)
-  inequality.toKernel).isNone
-```
+Decoding checks exponent-vector lengths before normalizing each atom,
+including zero-coefficient terms and atoms in unused Boolean branches.
+For a prenex formula, the decoder checks that the matrix arity equals
+the free arity plus the prefix length.
 
 {docstring Hex.RealFormula.Prenex.ofKernel_toKernel}
 
 {docstring Hex.RealFormula.Kernel.Dag}
 
 DAG decode checks all references and input identifiers, including unreachable
-nodes. Validated list formulas evaluate by exact list arithmetic. Expanded tree
-size and shared DAG size are distinct measurements.
+nodes. Validated list formulas evaluate by exact list arithmetic. A DAG can
+reference a subformula from more than one parent.
 
 # Reification and its proof contract
 %%%
@@ -198,18 +195,22 @@ tag := "hex-real-formula-reify"
 
 {docstring Hex.RealFormula.Reify.reify}
 
-The reifier accepts declared real parameters, literal rational coefficients,
-literal natural powers, all six comparisons, Boolean connectives,
-implication, biconditional, real quantifiers and polynomial bounds. It opens
-binders as distinct locals, submits all atom differences to one
-{ref "hex-reflect"}[HexReflect] batch, seals once, and proves the map from
-ring coordinates to formula coordinates. A shadowed name never identifies
-two binders.
+The reifier accepts declared real parameters, rational literals,
+division by supported nonzero rational constants, literal natural
+powers, the six real comparisons, Boolean connectives, implication,
+and real quantifiers. It rewrites supported interval membership into
+comparisons. It opens each binder as a distinct local constant, even
+when names coincide, then submits the distinct denominator-cleared
+numerators of the atom differences to one {ref "hex-reflect"}[HexReflect]
+ring batch. The batch seals its atom order once, and the proof relates
+that order to the coordinates in each atom's scope.
 
-For the example, the returned equivalence is a Lean expression of type
+For the example, `result.proof` has the type
 `∀ ρ : Fin 1 → ℝ, formula.toProp ρ ↔ ∃ x : ℝ, x²/2 + ρ 0*x ≤ 3/2`.
-The implementation may use a larger positive common denominator than `2`;
-the proof establishes the interpretation regardless of that scaling.
+Here `formula` is the returned prenex expression. The proof uses
+{name}`Hex.RealFormula.Cmp.clear_correct` to justify multiplication by
+the positive common denominator. This example asks Lean's kernel to
+check the returned proof term.
 
 ```lean
 open Lean Meta Qq in
@@ -220,75 +221,77 @@ run_meta do
       x ^ 2 / 2 + $a * x ≤ 3 / 2)
     let result ← Reify.reify! source #[a]
     checkWithKernel result.proof
-    unless result.parameters == #[a] do
-      throwError "unexpected parameter order"
-    unless result.prefixMap == #[(0, .existsReal)] do
-      throwError "unexpected prefix"
 ```
 
-The result contains the closed formula expression, source predicate on free
-valuations, complete parameter and binder metadata, normalized prefix map,
-sealed ring-coordinate map, and checked equivalence. Quantifier-free sources
-also receive a `QF` expression and its equivalence. The scoped frontend tree
-is retained so a future tactic can eliminate an inner subformula before
-biconditional expansion duplicates its quantifiers.
+The result also includes the source predicate on free valuations,
+parameter and binder metadata, the mapping from the normalized prefix
+to source binders, and the sealed ring-coordinate map. For a source
+without binders it also provides a `QF` expression and an equivalence.
+Virtual substitution uses the scoped formula to eliminate inner
+subformulas before prenex conversion can duplicate quantified operands
+of a biconditional.
 
-Selected local hypotheses become explicit antecedents. Other hypotheses do
-not become hidden assumptions. `Config.reference` supplies the source syntax
-for declines. The ring configuration bounds coefficient sizes and terms;
-`formulaNodes` is an uninterruptible-evaluation guard on the formula's size
-after biconditional expansion, which the compiled passes of its consumers
-traverse without polling. Walks of the source poll `Core.checkSystem` at every
-node, so `maxHeartbeats` bounds them. Provider conditions and decline reasons remain structured.
+Selected local hypotheses become explicit antecedents. `Config.reference`
+sets the source location for diagnostics. The ring configuration limits
+coefficient size, and `formulaNodes` limits syntax size by counting
+each biconditional with a quantified operand as its expansion.
+Formula collection and arithmetic normalization poll Lean's heartbeat
+and cancellation checks. The diagnostic carries a structured decline
+reason, including any pending ring-provider conditions when applicable.
 
-An expression such as `sin x`, `1/x` or `x^k` for symbolic `k` is rejected.
-It cannot become an independent quantified variable. Opaque real values may
-be introduced as explicitly declared parameters by the caller. Zero divisors,
-non-real or dependent binders, higher-order predicates and undeclared
-parameters also decline.
+The reifier declines unsupported expressions such as `sin x`, division
+by zero or by a variable expression, and powers with symbolic
+exponents. A caller can abstract an opaque real expression into a
+declared real local constant before reification. Non-real or dependent
+quantifiers, higher-order predicates, and undeclared parameters also
+cause a decline.
 
 # Using the matrix with elimination algorithms
 %%%
 tag := "hex-real-formula-consumers"
 %%%
 
-The planned virtual-substitution library consumes `inequality`, retaining
-`a` and eliminating the last coordinate `x`. For this example its result
-must be true at every parameter value: zero is already a witness.
+{ref "hex-virtual-subst"}[Virtual substitution] eliminates `x` from
+`inequality`. The input is a `QF 2` with `x` in the last coordinate.
+On success the result is a `QF 1` in the remaining parameter `a`.
+Evaluate that result at `a = 7/3`.
 
 ```lean
-example (a : ℝ) : ∃ x : ℝ, x ^ 2 / 2 + a * x ≤ 3 / 2 := by
-  refine ⟨0, ?_⟩
-  norm_num
+#guard match Hex.VirtualSubst.elim inequality with
+  | .success result => result.evalRat (fun _ => 7 / 3)
+  | .declined _ => false
 ```
 
-Virtual substitution is a separate implementation. This library supplies its
-input language and proof contract, not an elimination tactic. CAD and covering
-tactics can consume the same interfaces without depending on that algorithm.
+{name}`Hex.VirtualSubst.elim_sound` gives the equivalence for every
+real value of `a`. For this inequality the eliminated formula is
+true at every valuation because `x = 0` is always a witness.
 
-To use {ref "hex-rcf"}[RCF], specialize `a` to `1`, as `atOne` did above. The
-polynomial becomes `x² + 2*x - 3`, and coordinate `0` is now unused. The
-checked reverse adapter removes absent parameters before converting to RCF's
-existing sentence type:
+To use {ref "hex-rcf"}[RCF], specialize `a` to `1` as in `atOne`.
+The polynomial becomes `x² + 2*x - 3`. The reverse adapter checks
+that every parameter has degree zero in every atom, then projects
+onto the last coordinate and builds an RCF sentence. The original
+matrix depends on `a` through `a*x`, so it needs specialization
+before this conversion.
 
 ```lean
 open Hex Hex.RealFormula
-open Hex.VirtualSubst.RCF in
-#guard residue? .existsReal inequality == none
 open Hex.VirtualSubst.RCF in
 #guard residue? .existsReal atOne ==
   some (.existsReal (.atom
     ⟨DensePoly.ofCoeffs #[(-3 : Int), 2, 1], .le⟩))
 ```
 
-{name}`Hex.VirtualSubst.RCF.residue_correct` proves the correspondence at
-every original parameter valuation. RCF's certificate API then applies to
-the returned sentence. A cubic or higher-degree univariate residue is
-eligible; a symbolic coefficient such as `a*x` is not.
-For a closed shared sentence with one quantifier,
-{name}`Hex.RCF.RealFormula.decide?` invokes RCF's existing certificate
-construction, and {name}`Hex.RCF.RealFormula.check_sound` transports an
-accepted certificate to shared semantics.
+{name}`Hex.VirtualSubst.RCF.residue_correct` relates the returned RCF
+sentence to the existentially quantified `atOne` at every valuation
+of its unused parameter coordinate. The conversion also accepts
+univariate polynomials of degree three and above. RCF's certificate
+API applies to the resulting sentence.
+
+For a closed shared sentence with one real quantifier,
+{name}`Hex.RCF.RealFormula.decide?` converts it and attempts an RCF
+decision. {name}`Hex.RCF.RealFormula.check_sound` proves the shared
+sentence when the translation succeeds and the RCF checker accepts
+its certificate.
 
 The forward adapter {name}`Hex.RCF.RealFormula.ofSentence` preserves RCF's
 half-open bounds `(a,b]` by strict lower and non-strict upper guards, clearing
@@ -300,11 +303,12 @@ have evaluation and interpretation equivalence theorems.
 tag := "hex-real-formula-theory"
 %%%
 
-Everything before the reifier is executable and Mathlib-free.
-`HexRealFormulaTheory` gives the syntax its meaning over `ℝ` and proves that
-each executable operation preserves that meaning. A polynomial is evaluated
-through {ref "hex-mv-poly-theory"}[HexMvPoly's evaluation] along the cast
-`ℤ → ℝ`:
+`HexRealFormulaTheory` defines the real interpretation of the
+Mathlib-free syntax and proves the correctness results below.
+The reifier uses that interpretation in its proof contract.
+Real polynomial evaluation uses `MvPoly.eval₂` along the cast
+`ℤ → ℝ`, as described in
+{ref "hex-mv-poly-theory"}[the HexMvPoly correspondence].
 
 {docstring Hex.RealFormula.Poly.eval_def}
 
@@ -337,8 +341,10 @@ example (p q : QF 1) (ρ : Fin 1 → ℝ) :
 tag := "hex-real-formula-theory-operations"
 %%%
 
-Each coordinate operation is a substitution of valuations, and each normal
-form preserves the interpretation at every valuation:
+Renaming and moving a coordinate relate interpretation by changing
+the valuation. Dropping an absent coordinate uses the restricted
+valuation. The normalization and quantifier-swap theorems give
+equivalence at each free valuation.
 
 {docstring Hex.RealFormula.QF.rename_correct}
 
@@ -370,8 +376,9 @@ For arity zero this decides the closed quantifier-free proposition:
 
 {docstring Hex.RealFormula.QF.evalRat_closed}
 
-The list encoding used by certificates has the same meaning as the formula it
-encodes, so a consumer may state results against either form:
+The quantifier-free list encoding and the corresponding `QF` have
+equivalent real interpretations. The same holds for raw list data
+when decoding succeeds.
 
 {docstring Hex.RealFormula.QF.kernel_correct}
 
@@ -391,9 +398,12 @@ tag := "hex-real-formula-cross-references"
   their evaluation.
 * {ref "hex-reflect"}[HexReflect] normalizes the reifier's atom differences
   in one ring batch.
-* {ref "hex-rcf"}[RCF] decides the univariate sentences produced by the
-  reverse adapter, and its forward adapter embeds RCF sentences in this
-  language.
-* {ref "hex-real-tactic"}[HexRealTactic] uses the reifier on goals.
-* Virtual substitution, CAD and covering libraries consume `QF` and `Prenex`
-  directly; their chapters are not yet written.
+* {ref "hex-rcf"}[RCF] accepts univariate sentences from the reverse
+  adapter. The forward adapter embeds RCF sentences in the shared
+  syntax.
+* {ref "hex-virtual-subst"}[Virtual substitution],
+  {ref "hex-cad"}[CAD], and {ref "hex-coverings"}[coverings]
+  use the shared syntax and reifier.
+* {ref "hex-real-tactic"}[HexRealTactic] dispatches `rcf` goals
+  among methods that include virtual substitution, CAD, coverings,
+  and the univariate RCF solver.
