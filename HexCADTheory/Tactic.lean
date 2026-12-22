@@ -42,8 +42,9 @@ bounds the input and every projection polynomial of the run and of its export
 (`Hex.Coverings.denseName`, `Hex.Coverings.projectionName`); export also has its own guards on
 sample degrees and refinement (`Hex.Coverings.Budget.exportDegree`, `exportFuel`). The
 projection operator is Lazard's by default (`cad (operator := .mcCallum)` or `.collins` chooses
-another); a level that is not a certified squarefree basis, or a certificate that fails to
-export or check, falls back to Collins'. A free cell at whose sample the stated answer differs
+another); a level that is not a certified squarefree basis, a nullified member that McCallum's
+lifting refuses, or a certificate that fails to export or check falls back to Collins'. A free
+cell at whose sample the stated answer differs
 from the run's is a compiled diagnosis that the goal is false somewhere, which is reported,
 never proved; the report waits until the compiled checker accepts a certificate of the run's
 own answer. A stated answer that agrees with the run's at every free sample can still differ
@@ -117,13 +118,14 @@ end Quote
 
 /-! ## Running the procedure -/
 
-/-- The executable prenex formula of a reification over `n` parameters. -/
+/-- The executable prenex formula of a reification over `n` parameters; an internal error if the
+reification has a different number of parameters. -/
 private def formulaAt (n : Nat) (r : Reify.Result) : MetaM (Prenex n) :=
   if h : r.parameters.size = n then pure (h ▸ r.formulaValue)
   else throwError "cad: internal error: the reification has {r.parameters.size} parameters, not {n}"
 
-/-- The executable quantifier-free formula of a reification over `n` parameters, if
-it is quantifier-free. -/
+/-- The executable quantifier-free formula of a reification over `n` parameters, if it has `n`
+parameters and is quantifier-free; `none` otherwise. -/
 private def qfAt? (n : Nat) (r : Reify.Result) : Option (QF n) :=
   if h : r.parameters.size = n then (h ▸ r.scopedValue).toQF? else none
 
@@ -139,7 +141,7 @@ structure Config where
 declare_config_elab elabConfig Config
 
 /-- The name of `op` in messages. -/
-def operatorName : Hex.CAD.Operator → String
+private def operatorName : Hex.CAD.Operator → String
   | .collins => "Collins'"
   | .mcCallum => "McCallum's"
   | .lazard => "Lazard's"
@@ -152,7 +154,7 @@ to export or check, the tactic fails as for any other failure. A false verdict i
 when no hypothesis was dropped (`dropped`). Without `truth`, an answer whose atoms are not
 products of projection factors (`Hex.CAD.Cert.answerUnfactored`) gives `none`, so that the
 caller proves the equivalence true instead. -/
-def certificate {n : Nat} (cfg : Config) (φ : Prenex n) (ψ : QF n) (truth : Bool)
+private def certificate {n : Nat} (cfg : Config) (φ : Prenex n) (ψ : QF n) (truth : Bool)
     (dropped : Array Reify.Dropped) :
     MetaM (Option (Hex.CAD.Cert.Statement × Hex.CAD.Cert.QECert)) := do
   let refute (verdict : String) :
@@ -244,7 +246,8 @@ with value `ψ` and equivalence `hψ` with `hyps → R` at the valuation of the 
 hypotheses `dropped` are unused. When the atoms of `R` are not products of the projection
 factors of `P`, the certificate cannot state `R`, and `whole` runs instead: it proves the
 equivalence true, projecting both sides. -/
-def proveIff (cfg : Config) (goal : MVarId) (params hyps : Array Expr) (dropped : Array Reify.Dropped)
+private def proveIff (cfg : Config) (goal : MVarId) (params hyps : Array Expr)
+    (dropped : Array Reify.Dropped)
     (p : Expr) (ψE : Expr) (ψ : QF params.size) (hψ : Expr) (whole : MetaM Unit) : MetaM Unit := do
   let n := params.size
   let rp ← Reify.reify! p params hyps
@@ -261,9 +264,11 @@ def proveIff (cfg : Config) (goal : MVarId) (params hyps : Array Expr) (dropped 
     throwError "cad: internal error: the proof does not match the goal"
   goal.assign proof
 
-/-- Prove `target` at every value of the real parameters `params`, under the antecedents
-`hyps`, with the hypotheses `dropped` unused. -/
-def proveTrue (cfg : Config) (goal : MVarId) (params hyps : Array Expr) (dropped : Array Reify.Dropped)
+/-- Prove `target` at every value of the real parameters `params`, under the antecedents `hyps`,
+with the answer `True`; the hypotheses `dropped` are unused, and make a false verdict
+undecided. -/
+private def proveTrue (cfg : Config) (goal : MVarId) (params hyps : Array Expr)
+    (dropped : Array Reify.Dropped)
     (target : Expr) : MetaM Unit := do
   let n := params.size
   let r ← Reify.reify! target params hyps

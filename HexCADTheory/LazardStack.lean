@@ -16,12 +16,13 @@ evaluations of a family, not of its ordinary fibres. Its members may be nullifie
 of their Lazard evaluations may change along the base, so it is not a `TauCeti.Delineation` of
 the Lazard evaluations. Certificate cells read only real roots and their indices
 (`IsIndexedRoot`), which a Lazard delineation does fix. Each Lazard evaluation is replaced by its
-*real-root part* `∏ᵢ (X - θᵢ)^{mᵢ}` (`LazardDelineation.realPart`), which has the same real roots
-and a constant degree, and so an ordinary delineation with the same root functions
-(`HexCADTheory.LazardDelineation.toDelineation`).
+*real-root part* `∏ᵢ (X - θᵢ)^{mᵢ}`, or `0` for the zero member (`LazardDelineation.realPart`),
+which has the same real roots and a constant degree, and so, over a preconnected base, an
+ordinary delineation with the same root functions (`HexCADTheory.LazardDelineation.toDelineation`).
 
-* `LazardDelineation.isStackCell`: a certificate cell valid for the Lazard evaluations at one
-  base point is a section or a sector of the Lazard stack over the whole base.
+* `LazardDelineation.isStackCell`: over a preconnected base, a certificate cell valid for the
+  Lazard evaluations at one base point is a section or a sector of the Lazard stack over the
+  whole base.
 -/
 
 @[expose] public section
@@ -98,8 +99,8 @@ open HexCADTheory
 variable {n : ℕ} {ι : Type*} {F : ι → MvPolynomial (Fin (n + 1)) ℝ} {S : Set (Fin n → ℝ)}
   (D : LazardDelineation F S)
 
-/-- The real-root part of the Lazard evaluation of member `k` over `x`: the product of
-`X - θᵢ(x)` to the multiplicities of the stack. -/
+/-- The real-root part of the Lazard evaluation of member `k` over `x`: `0` when `F k = 0`, and
+otherwise the product of `X - θᵢ(x)` over the stack's roots, to the stack's multiplicities. -/
 noncomputable def realPart (k : ι) (x : S) : ℝ[X] :=
   open Classical in
   if F k = 0 then 0
@@ -148,8 +149,8 @@ theorem isRoot_realPart {k : ι} (hk : F k ≠ 0) (x : S) (t : ℝ) :
     sub_eq_zero, Nat.pos_iff_ne_zero]
   exact ⟨fun ⟨i, h, hm⟩ ↦ ⟨i, h.symm, hm⟩, fun ⟨i, h, hm⟩ ↦ ⟨i, h.symm, hm⟩⟩
 
-/-- The degree of the real-root part is the sum of the stack's multiplicities, or `0` for the zero
-member; it does not depend on the base point. -/
+/-- The natural degree of the real-root part is `0` for the zero member and otherwise the sum of the
+stack's multiplicities, so it does not depend on the base point. -/
 theorem natDegree_realPart (k : ι) (x : S) :
     (realPart D k x).natDegree = open Classical in
       if F k = 0 then 0 else ∑ i : Fin D.count, D.multiplicity k i := by
@@ -160,9 +161,9 @@ theorem natDegree_realPart (k : ι) (x : S) :
   rw [realPart_of_ne_zero D hk, natDegree_prod _ _ (fun j _ ↦ pow_ne_zero _ (X_sub_C_ne_zero _))]
   simp [natDegree_pow]
 
-/-- The real-root parts of the Lazard evaluations are delineated by the root functions of the
-Lazard stack. This delineates `realPart D`, not the ordinary fibres, so members may be nullified
-and their fibre degrees may change along the base. Tau Ceti's
+/-- Over a preconnected base, the real-root parts of the Lazard evaluations are delineated by the
+root functions of the Lazard stack. This delineates `realPart D`, not the ordinary fibres, so
+members may be nullified and their fibre degrees may change along the base. Tau Ceti's
 `TauCeti.LazardDelineation.toDelineation` instead delineates the ordinary fibres, assuming that
 no nonzero member is nullified and that each fibre degree is constant. -/
 noncomputable def toDelineation [PreconnectedSpace S] : Delineation (realPart D) :=
@@ -214,16 +215,16 @@ theorem isIndexedRoot_realPart (k : ι) (x : S) (a : ℕ) (t : ℝ) :
     rw [roots_toFinset_realPart D hk, isRoot_realPart D hk, ← D.isRoot_iff hk]
     exact and_congr_left' (by rw [realPart_ne_zero_iff D, lazardFibre_ne_zero_iff])
 
-/-- A point is below a bound of the real-root parts exactly when it is below the same bound of the
-Lazard evaluations. -/
+/-- A point lies strictly above a lower bound of the real-root parts exactly when it lies strictly
+above the same bound of the Lazard evaluations; a missing bound imposes nothing. -/
 theorem below_realPart (lo : Option (ι × ℕ)) (x : S) (t : ℝ) :
     Below (realPart D) lo x t ↔ Below (lazardFibre F S) lo x t := by
   match lo with
   | none => exact Iff.rfl
   | some (k, a) => simp only [Below, isIndexedRoot_realPart D]
 
-/-- A point is above a bound of the real-root parts exactly when it is above the same bound of the
-Lazard evaluations. -/
+/-- A point lies strictly below an upper bound of the real-root parts exactly when it lies strictly
+below the same bound of the Lazard evaluations; a missing bound imposes nothing. -/
 theorem above_realPart (hi : Option (ι × ℕ)) (x : S) (t : ℝ) :
     Above (realPart D) hi x t ↔ Above (lazardFibre F S) hi x t := by
   match hi with
@@ -253,9 +254,9 @@ theorem valid_realPart {c : Cell ι} {x₀ : S} :
         not_false_eq_true, forall_true_left]
       rfl
 
-/-- **Cell identification for Lazard stacks.** A certificate cell valid for the Lazard
-evaluations at one base point is a section or a sector of the Lazard stack over the whole
-base. -/
+/-- **Cell identification for Lazard stacks.** Over a preconnected base, a certificate cell valid
+for the Lazard evaluations at one base point is a section or a sector of the Lazard stack over
+the whole base. -/
 theorem isStackCell [PreconnectedSpace S] {c : Cell ι} {x₀ : S}
     (hc : c.Valid (lazardFibre F S) x₀) :
     (∃ i, c.set (lazardFibre F S) = sectionSet D.root i) ∨

@@ -16,7 +16,8 @@ McCallum's operator is sound (`levelSound_mcCallum`). McCallum's lifting itself 
 
 * `McSpec.exists_fibre_ne_zero`: below the root, the cover's fibre witnesses give every member a
   coefficient nonzero at the parent sample; over `ℝ⁰` a member of positive degree is its own
-  nonzero fibre. With `McSpec.map_eval_ne_zero`, no member is nullified on the base.
+  nonzero fibre. With `McSpec.map_eval_ne_zero`, by which the coefficients have constant order
+  on the base, no member is nullified on the base.
 * `levelSound_mcCallum`: each child is the rotation of a stack cell of `McGood.exists_delineation`
   (`exists_stackCell_pathSet_append`), which re-establishes `McGood`: new members through
   `orderAt_symm_rmember`, lower ones through `kpoly_succ`.

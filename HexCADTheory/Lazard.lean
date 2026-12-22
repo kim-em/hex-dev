@@ -23,7 +23,7 @@ members. The invariant `LzGood` of a checker path and its semantic path, whose l
 `famL`, asks that the semantic path's set be a preconnected analytic submanifold on which every
 path factor has constant Lazard valuation.
 
-* `fibre_eq_lazardFibre`: over the base, the ordinary fibres of `famL` are the Lazard evaluations
+* `lazardFibre_eq`: over the base, the ordinary fibres of `famL` are the Lazard evaluations
   of the family. The evaluation replayed at the parent sample (`lazardOf_sound`) has the removed
   exponents there, and the exponents are the same over the whole base (`LazardDelineation`).
 * `levelSound_lazard`: the real-root parts of the Lazard evaluations are a stack of `famL`
@@ -48,7 +48,8 @@ structure LzGood (path σ : Cert.Path) (k : ℕ) : Prop extends SemGood path σ 
 /-- Every path factor has constant Lazard valuation on the base. -/
   val : ∀ x, IsFactor path x → ValConst (pathSet σ k) (kpoly k x.1)
 
-/-- Constant valuations of the path factors give their signs. -/
+/-- `LzGood` from the path lengths, the factor arities, preconnectedness, analyticity and constant
+Lazard valuations; sign invariance follows from the valuations. -/
 theorem LzGood.mk' (hlen : path.length = k) (hσ : σ.length = k)
     (harity : ∀ l ∈ path, ∀ f ∈ l.family, ∀ u ∈ f, u.1.length ≤ k)
     (hconn : IsPreconnected (pathSet σ k)) (han : ∃ d, IsAnalyticSubmanifold d (pathSet σ k))
@@ -65,7 +66,7 @@ theorem LzGood.mk' (hlen : path.length = k) (hσ : σ.length = k)
   analytic := han
   val := hval
 
-/-- A successful `mapM` relates the entries of its input and output at every index. -/
+/-- If `l.mapM g = some l'`, then `g l[i] = some l'[i]` at every index valid in both lists. -/
 private theorem getElem_of_mapM {α β : Type*} {g : α → Option β} :
     ∀ {l : List α} {l' : List β}, l.mapM g = some l' →
       ∀ i (hi : i < l.length) (hi' : i < l'.length), g l[i] = some l'[i]
@@ -89,7 +90,8 @@ theorem lazardPoly_nil : lazardPoly k [] = 0 := by
   rw [lazardPoly, show ([] : KPoly) = MvPoly.Kernel.toList (0 : RealFormula.Poly (k + 1)) from rfl,
     kpoly_toList, map_zero, map_zero, map_zero]
 
-/-- The level family indexed by list position, read in `k + 1` variables. -/
+/-- The level family indexed by list position, read in `k + 1` variables, with the zero polynomial
+at indices past its end. -/
 noncomputable abbrev lzFamily (k : ℕ) (fam : List KPoly) : ℕ → MvPolynomial (Fin (k + 1)) ℝ :=
   fun i ↦ kpoly (k + 1) (fam.getD i [])
 
@@ -145,8 +147,8 @@ theorem lazardFibre_eq {S : Set (Fin k → ℝ)} (D : LazardDelineation (lzFamil
     rw [hget i hi] at hexp ⊢
     rw [famFibre, hgetL i (by omega), hE _ (hexp.trans hE₀)]
 
-/-- The real-root parts of the Lazard evaluations have the vanishing and the real roots of the
-Lazard evaluations. -/
+/-- At each base point, the real-root part of a member is zero exactly when its Lazard evaluation
+is, and the two have the same real roots. -/
 theorem LazardDelineation.sameRoots_realPart {n : ℕ} {ι : Type*}
     {F : ι → MvPolynomial (Fin (n + 1)) ℝ} {S : Set (Fin n → ℝ)} (D : LazardDelineation F S)
     (i : ι) (x : S) : SameRoots (LazardDelineation.realPart D i x) (lazardFibre F S i x) := by
