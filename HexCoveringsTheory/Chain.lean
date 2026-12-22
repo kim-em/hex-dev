@@ -36,9 +36,12 @@ resultant, `Poly.psc v w v.natDegree w.natDegree 0`.
   instance satisfies the pseudo-division identity `lc(b)^r · a = Q · b + premWith b r a`;
   `bound_premWith` bounds the degrees it reaches.
 * `stepOK_sound`: an accepted step is Brown's pseudo-remainder equal to `D · next` in
-  `ℤ[x₀, …, x_{k-1}]`, by `pseudoDivMod_unique`. `walk_sound` and `check_coeffMinor` follow
-  Brown's run (`subresultantAux`) step by step, using exact division to identify each listed
-  scale and polynomial, and conclude with `resultantOrdered_eq_coeffMinor`.
+  `ℤ[x₀, …, x_{k-1}]`, by `pseudoDivMod_unique`.
+* `walk_run`: an accepted packed `walk` establishes the `Run` it lists, for valid inputs with
+  nonempty last entries and `Lc` shorter than `Lp`. `run_sound`: the value a `Run` returns is
+  the one Brown's run `subresultantAux` reads off, using exact division to identify each listed
+  scale and polynomial. `start_sound`: the initial step, concluding with
+  `resultantOrdered_eq_coeffMinor`.
 -/
 
 namespace Hex.Coverings.Chain
@@ -52,20 +55,33 @@ noncomputable def den : Packed → ℤ[X]
   | [] => 0
   | t :: ts => C t.2 * X ^ t.1 + den ts
 
+/-- The empty packed list denotes the zero polynomial. -/
 @[simp] theorem den_nil : den [] = 0 := rfl
+/-- A packed term `(e, c)` in front of `ts` contributes the monomial `c · X^e` to the
+denotation. -/
 @[simp] theorem den_cons (t : Nat × Int) (ts : Packed) :
     den (t :: ts) = C t.2 * X ^ t.1 + den ts := rfl
 
+/-- Concatenating packed lists adds their denotations. -/
 theorem den_append (p q : Packed) : den (p ++ q) = den p + den q := by
   induction p with
   | nil => simp
   | cons t ts ih => simp [ih, add_assoc]
 
+/-- `Int.add a b` is `a + b`. The executable writes integer addition as `Int.add`; this rewrite
+turns it back into ring notation in proofs. -/
 theorem iadd (a b : Int) : Int.add a b = a + b := rfl
+/-- `Int.mul a b` is `a * b`, for rewriting the coefficient products of the executable. -/
 theorem imul (a b : Int) : Int.mul a b = a * b := rfl
+/-- `Int.neg a` is `-a`, for rewriting the negated coefficients `neg` produces. -/
 theorem ineg (a : Int) : Int.neg a = -a := rfl
+/-- `Nat.add a b` is `a + b`, for rewriting the exponent sums of packed products and of
+`packExp`. -/
 theorem nadd (a b : Nat) : Nat.add a b = a + b := rfl
 
+/-- For every fuel value, `mergeImpl` denotes the sum of its two inputs. While fuel remains it
+combines terms of equal exponent at the heads of the lists and drops zero sums; at zero fuel it
+appends the remaining terms. -/
 theorem den_mergeImpl : ∀ (fuel : Nat) (p q : Packed),
     den (mergeImpl fuel p q) = den p + den q
   | _, [], q => by simp [mergeImpl]
@@ -93,17 +109,22 @@ theorem den_mergeImpl : ∀ (fuel : Nat) (p q : Packed),
           rw [den_cons, den_mergeImpl n ts us, den_cons, den_cons, ht, C_add]
           ring
 
+/-- Merging two packed lists denotes the sum of their denotations. -/
 theorem den_merge (fuel : Nat) (p q : Packed) : den (merge fuel p q) = den p + den q := by
   rw [merge_eq_impl, den_mergeImpl]
 
+/-- Packed addition denotes polynomial addition in the Kronecker variable. -/
 theorem den_add (p q : Packed) : den (add p q) = den p + den q := den_merge _ _ _
 
+/-- Packed negation denotes polynomial negation. -/
 theorem den_neg (p : Packed) : den (neg p) = -den p := by
   rw [neg_eq_impl]
   induction p with
   | nil => simp [negImpl]
   | cons t ts ih => simp only [negImpl, den_cons, ih, ineg, C_neg]; ring
 
+/-- Multiplying a packed list by the term `(e, c)` denotes multiplication by the monomial
+`c · X^e`; the products of coefficients that vanish are dropped, which does not change the value. -/
 theorem den_mulTerm (t : Nat × Int) (p : Packed) :
     den (mulTerm t p) = C t.2 * X ^ t.1 * den p := by
   rw [mulTerm_eq_impl]
@@ -123,9 +144,9 @@ theorem den_mulTerm (t : Nat × Int) (p : Packed) :
       ring
 
 /-- The sum of a list of packed polynomials. -/
-noncomputable def sumDen (ps : List Packed) : ℤ[X] := (ps.map den).sum
+private noncomputable def sumDen (ps : List Packed) : ℤ[X] := (ps.map den).sum
 
-theorem sumDen_mergeRoundImpl (ps : List Packed) :
+private theorem sumDen_mergeRoundImpl (ps : List Packed) :
     sumDen (mergeRoundImpl ps) = sumDen ps := by
   induction ps using mergeRoundImpl.induct with
   | case1 => rfl
@@ -134,13 +155,13 @@ theorem sumDen_mergeRoundImpl (ps : List Packed) :
     simp only [mergeRoundImpl, sumDen, List.map_cons, List.sum_cons] at ih ⊢
     rw [den_add, ih]; ring
 
-theorem den_foldr_add (ps : List Packed) : den (ps.foldr add []) = sumDen ps := by
+private theorem den_foldr_add (ps : List Packed) : den (ps.foldr add []) = sumDen ps := by
   induction ps with
   | nil => rfl
   | cons p ps ih =>
     simp only [List.foldr_cons, den_add, ih, sumDen, List.map_cons, List.sum_cons]
 
-theorem den_mergeRowsImpl (fuel : Nat) (ps : List Packed) :
+private theorem den_mergeRowsImpl (fuel : Nat) (ps : List Packed) :
     den (mergeRowsImpl fuel ps) = sumDen ps := by
   induction fuel generalizing ps with
   | zero =>
@@ -155,6 +176,8 @@ theorem den_mergeRowsImpl (fuel : Nat) (ps : List Packed) :
     · show den (mergeRowsImpl n (mergeRoundImpl (p :: q :: ps))) = _
       rw [ih, sumDen_mergeRoundImpl]
 
+/-- Packed multiplication denotes polynomial multiplication: the rows `t · q`, one for each term
+`t` of `p`, sum to `p · q`. -/
 theorem den_mul (p q : Packed) : den (mul p q) = den p * den q := by
   unfold mul
   rw [mergeRows_eq_impl, den_mergeRowsImpl, rows_eq_impl]
@@ -164,8 +187,10 @@ theorem den_mul (p q : Packed) : den (mul p q) = den p * den q := by
     simp only [rowsImpl, sumDen, List.map_cons, List.sum_cons] at ih ⊢
     rw [ih, den_mulTerm, den_cons]; ring
 
+/-- The packed constant `one` denotes `1`. -/
 theorem den_one : den one = 1 := by simp [one]
 
+/-- Packed powering denotes the polynomial power. -/
 theorem den_pow (p : Packed) : ∀ n, den (pow p n) = den p ^ n
   | 0 => by simp [pow, den_one]
   | 1 => by simp [pow]
@@ -173,6 +198,7 @@ theorem den_pow (p : Packed) : ∀ n, den (pow p n) = den p ^ n
     show den (mul p (pow p (n + 1))) = _
     rw [den_mul, den_pow p (n + 1), pow_succ _ (n + 1), mul_comm]
 
+/-- The packed equality test is sound: `beq p q = true` only when `p` and `q` are the same list. -/
 theorem eq_of_beq {p q : Packed} (h : beq p q = true) : p = q := by
   rw [beq_eq_impl] at h
   induction p generalizing q with
@@ -185,6 +211,7 @@ theorem eq_of_beq {p q : Packed} (h : beq p q = true) : p = q := by
       obtain ⟨⟨h1, h2⟩, h3⟩ := h
       rw [ih h3, Prod.ext h1 h2]
 
+/-- The packed sign `sign n` denotes `(-1)^n`. -/
 theorem den_sign (n : Nat) : den (sign n) = (-1) ^ n := by
   unfold sign
   split
@@ -203,6 +230,7 @@ section Generic
 
 variable {α β : Type}
 
+/-- Taking the last entry, with a default, commutes with `map` when the default is mapped too. -/
 theorem getLastD_map (f : α → β) (l : List α) (d : α) :
     (l.map f).getLastD (f d) = f (l.getLastD d) := by
   induction l with
@@ -212,20 +240,20 @@ theorem getLastD_map (f : α → β) (l : List α) (d : α) :
     | nil => rfl
     | cons y ys => simpa [List.getLastD_cons] using ih
 
-theorem map_addWith (f : α → β) {add : α → α → α} {add' : β → β → β}
+private theorem map_addWith (f : α → β) {add : α → α → α} {add' : β → β → β}
     (h : ∀ x y, f (add x y) = add' (f x) (f y)) :
     ∀ a b : List α, (addWith add a b).map f = addWith add' (a.map f) (b.map f)
   | [], _ => rfl
   | _ :: _, [] => rfl
   | x :: xs, y :: ys => by simp [addWith, h, map_addWith f h xs ys]
 
-theorem length_addWith (add : α → α → α) :
+private theorem length_addWith (add : α → α → α) :
     ∀ a b : List α, (addWith add a b).length = max a.length b.length
   | [], b => by simp [addWith]
   | _ :: _, [] => by simp [addWith]
   | x :: xs, y :: ys => by simp [addWith, length_addWith add xs ys, Nat.succ_max_succ]
 
-theorem mem_addWith {add : α → α → α} (Q : α → Prop) (h : ∀ x y, Q x → Q y → Q (add x y)) :
+private theorem mem_addWith {add : α → α → α} (Q : α → Prop) (h : ∀ x y, Q x → Q y → Q (add x y)) :
     ∀ a b : List α, (∀ x ∈ a, Q x) → (∀ y ∈ b, Q y) → ∀ z ∈ addWith add a b, Q z
   | [], _, _, hb => hb
   | _ :: _, [], ha, _ => ha
@@ -302,9 +330,13 @@ noncomputable def P : List A → A[X]
   | [] => 0
   | x :: xs => C x + X * P xs
 
+/-- The empty coefficient list is the zero polynomial. -/
 @[simp] theorem P_nil : P ([] : List A) = 0 := rfl
+/-- Prepending `x` gives the constant term `C x` and shifts every coefficient of `P xs` up one
+degree. -/
 @[simp] theorem P_cons (x : A) (xs : List A) : P (x :: xs) = C x + X * P xs := rfl
 
+/-- The `n`-th coefficient of `P l` is the `n`-th entry of `l`, and `0` past its end. -/
 theorem coeff_P (l : List A) (n : Nat) : (P l).coeff n = l.getD n 0 := by
   induction l generalizing n with
   | nil => simp
@@ -313,23 +345,25 @@ theorem coeff_P (l : List A) (n : Nat) : (P l).coeff n = l.getD n 0 := by
     | zero => simp
     | succ n => simp [ih]
 
-theorem P_addWith : ∀ a b : List A, P (addWith (· + ·) a b) = P a + P b
+private theorem P_addWith : ∀ a b : List A, P (addWith (· + ·) a b) = P a + P b
   | [], b => by simp [addWith]
   | _ :: _, [] => by simp [addWith]
   | x :: xs, y :: ys => by simp [addWith, P_addWith xs ys]; ring
 
-theorem P_map_mul (c : A) (a : List A) : P (a.map (c * ·)) = C c * P a := by
+private theorem P_map_mul (c : A) (a : List A) : P (a.map (c * ·)) = C c * P a := by
   induction a with
   | nil => simp
   | cons x xs ih => simp [ih]; ring
 
-theorem P_replicate_append (m : Nat) (b : List A) :
+private theorem P_replicate_append (m : Nat) (b : List A) :
     P (List.replicate m 0 ++ b) = X ^ m * P b := by
   induction m with
   | zero => simp
   | succ m ih => simp [List.replicate_succ, ih]; ring
 
-theorem P_dropLast (l : List A) :
+/-- `P l` and `P l.dropLast` differ by the monomial of degree `l.length - 1` with coefficient
+`l.getLastD 0`, which may be zero; for the empty list both sides are `0`. -/
+private theorem P_dropLast (l : List A) :
     P l = P l.dropLast + C (l.getLastD 0) * X ^ (l.length - 1) := by
   induction l with
   | nil => simp
@@ -341,7 +375,7 @@ theorem P_dropLast (l : List A) :
       simp only [List.getLastD_cons, List.length_cons, Nat.add_sub_cancel]
       rw [pow_succ]; ring
 
-theorem getD_addWith : ∀ (a b : List A) (n : Nat),
+private theorem getD_addWith : ∀ (a b : List A) (n : Nat),
     (addWith (· + ·) a b).getD n 0 = a.getD n 0 + b.getD n 0
   | [], b, n => by simp [addWith]
   | _ :: _, [], n => by simp [addWith]
@@ -349,7 +383,7 @@ theorem getD_addWith : ∀ (a b : List A) (n : Nat),
   | x :: xs, y :: ys, n + 1 => by
     simp only [addWith, List.getD_cons_succ]; exact getD_addWith xs ys n
 
-theorem getLastD_eq_getD (l : List A) : l.getLastD 0 = l.getD (l.length - 1) 0 := by
+private theorem getLastD_eq_getD (l : List A) : l.getLastD 0 = l.getD (l.length - 1) 0 := by
   rcases List.eq_nil_or_concat l with rfl | ⟨L, x, rfl⟩
   · rfl
   · simp [List.getD_eq_getElem?_getD]
@@ -413,8 +447,10 @@ open Polynomial
 /-- The digit base `2^width` of packed exponents. -/
 abbrev base : Nat := 2 ^ width
 
-theorem one_lt_base : 1 < base := Nat.one_lt_two_pow (by simp [width, digitBits])
+private theorem one_lt_base : 1 < base := Nat.one_lt_two_pow (by simp [width, digitBits])
 
+/-- For `l = [e₀, …, e_{m-1}]`, `packExp acc l = acc · base^m + ∑ᵢ eᵢ · base^(m-1-i)`. No entry
+needs to be below `base`; when all are, they are the `m` lowest base-`base` digits of the result. -/
 theorem packExp_eq (acc : Nat) (l : List Nat) :
     packExp acc l = acc * base ^ l.length + Nat.ofDigits base l.reverse := by
   induction l generalizing acc with
@@ -425,7 +461,7 @@ theorem packExp_eq (acc : Nat) (l : List Nat) :
     rw [show Nat.shiftLeft acc width = acc * 2 ^ width from Nat.shiftLeft_eq acc width]
     ring
 
-theorem ofDigits_reverse (l : List Nat) :
+private theorem ofDigits_reverse (l : List Nat) :
     Nat.ofDigits base l.reverse =
       ∑ i ∈ Finset.range l.length, base ^ (l.length - 1 - i) * l.getD i 0 := by
   induction l with
@@ -439,16 +475,21 @@ theorem ofDigits_reverse (l : List Nat) :
     rw [show es.length - 1 - i = es.length - (i + 1) by omega]
 
 /-- The packed exponent of a monomial in `k` variables. -/
-noncomputable def expo {k : Nat} (d : Fin k →₀ ℕ) : Nat := packExp 0 (List.ofFn fun i => d i)
+private noncomputable def expo {k : Nat} (d : Fin k →₀ ℕ) : Nat :=
+  packExp 0 (List.ofFn fun i => d i)
 
-theorem expo_eq {k : Nat} (d : Fin k →₀ ℕ) :
+/-- The packed exponent of `d` is the weighted sum `∑ᵢ dᵢ · base^(k-1-i)`, the largest weight going
+to the exponent of `x₀`. -/
+private theorem expo_eq {k : Nat} (d : Fin k →₀ ℕ) :
     expo d = ∑ i : Fin k, base ^ (k - 1 - i) * d i := by
   rw [expo, packExp_eq, zero_mul, zero_add, ofDigits_reverse, List.length_ofFn,
     ← Fin.sum_univ_eq_sum_range (fun (i : Nat) => base ^ (k - 1 - i) * (List.ofFn fun i => d i).getD i 0)]
   refine Finset.sum_congr rfl fun i _ => ?_
   simp [List.getD_eq_getElem?_getD]
 
-theorem expo_inj {k : Nat} {d e : Fin k →₀ ℕ} (hd : ∀ i, d i < base) (he : ∀ i, e i < base)
+/-- Exponent vectors with every entry below `base` are determined by their packed exponents, by
+uniqueness of base-`base` digits. -/
+private theorem expo_inj {k : Nat} {d e : Fin k →₀ ℕ} (hd : ∀ i, d i < base) (he : ∀ i, e i < base)
     (h : expo d = expo e) : d = e := by
   simp only [expo, packExp_eq, zero_mul, zero_add] at h
   have h1 := Nat.ofDigits_inj_of_len_eq one_lt_base (by simp)
@@ -462,7 +503,8 @@ theorem expo_inj {k : Nat} {d e : Fin k →₀ ℕ} (hd : ∀ i, d i < base) (he
 noncomputable def kron (k : Nat) : MvPolynomial (Fin k) ℤ →+* ℤ[X] :=
   MvPolynomial.eval₂Hom C fun i : Fin k => X ^ (base ^ (k - 1 - i))
 
-theorem kron_monomial {k : Nat} (d : Fin k →₀ ℕ) (a : ℤ) :
+/-- `kron` sends the monomial `a · x^d` to `a · X^(expo d)`. -/
+private theorem kron_monomial {k : Nat} (d : Fin k →₀ ℕ) (a : ℤ) :
     kron k (MvPolynomial.monomial d a) = C a * X ^ expo d := by
   rw [kron, MvPolynomial.coe_eval₂Hom, MvPolynomial.eval₂_monomial,
     Finsupp.prod_fintype _ _ (by simp)]
@@ -470,6 +512,8 @@ theorem kron_monomial {k : Nat} (d : Fin k →₀ ℕ) (a : ℤ) :
   rw [Finset.prod_pow_eq_pow_sum, expo_eq]
   simp only [base, ← pow_mul]
 
+/-- A polynomial of degree below `base` in every variable whose Kronecker substitution vanishes is
+zero: its monomials go to distinct powers of `X`, so no two of them cancel. -/
 theorem kron_eq_zero {k : Nat} {p : MvPolynomial (Fin k) ℤ} (hp : ∀ i, p.degreeOf i < base)
     (h : kron k p = 0) : p = 0 := by
   by_contra hne
@@ -506,30 +550,32 @@ noncomputable def kronP (k : Nat) : RealFormula.Poly k →+* ℤ[X] :=
 def Bd (n : Nat) (x : RealFormula.Poly k) : Prop :=
   ∀ i, (HexMvPolyTheory.equiv (n := k) (R := ℤ) (cmp := Mono.lex) x).degreeOf i ≤ n
 
-theorem bd_zero (n : Nat) : Bd n (0 : RealFormula.Poly k) := by
+private theorem bd_zero (n : Nat) : Bd n (0 : RealFormula.Poly k) := by
   intro i; rw [map_zero, MvPolynomial.degreeOf_zero]; exact Nat.zero_le _
 
-theorem bd_add {n : Nat} {x y : RealFormula.Poly k} (hx : Bd n x) (hy : Bd n y) :
+private theorem bd_add {n : Nat} {x y : RealFormula.Poly k} (hx : Bd n x) (hy : Bd n y) :
     Bd n (x + y) := by
   intro i; rw [map_add]
   exact (MvPolynomial.degreeOf_add_le i _ _).trans (max_le (hx i) (hy i))
 
-theorem bd_mul {m n : Nat} {x y : RealFormula.Poly k} (hx : Bd m x) (hy : Bd n y) :
+private theorem bd_mul {m n : Nat} {x y : RealFormula.Poly k} (hx : Bd m x) (hy : Bd n y) :
     Bd (m + n) (x * y) := by
   intro i; rw [map_mul]
   exact (MvPolynomial.degreeOf_mul_le i _ _).trans (Nat.add_le_add (hx i) (hy i))
 
-theorem bd_neg {n : Nat} {x : RealFormula.Poly k} (hx : Bd n x) : Bd n (-x) := by
+private theorem bd_neg {n : Nat} {x : RealFormula.Poly k} (hx : Bd n x) : Bd n (-x) := by
   intro i; rw [map_neg, MvPolynomial.degreeOf_neg]; exact hx i
 
-theorem bd_mono {m n : Nat} {x : RealFormula.Poly k} (h : m ≤ n) (hx : Bd m x) : Bd n x :=
+private theorem bd_mono {m n : Nat} {x : RealFormula.Poly k} (h : m ≤ n) (hx : Bd m x) : Bd n x :=
   fun i => (hx i).trans h
 
-theorem bd_pow {n : Nat} {x : RealFormula.Poly k} (hx : Bd n x) (m : Nat) :
+private theorem bd_pow {n : Nat} {x : RealFormula.Poly k} (hx : Bd n x) (m : Nat) :
     Bd (m * n) (x ^ m) := by
   intro i; rw [map_pow]
   exact (MvPolynomial.degreeOf_pow_le i _ m).trans (Nat.mul_le_mul_left m (hx i))
 
+/-- **Injectivity of the Kronecker substitution.** Two polynomials of degree at most `M < base` in
+every variable with the same image under `kronP` are equal. -/
 theorem kronP_inj {M : Nat} {x y : RealFormula.Poly k} (hx : Bd M x) (hy : Bd M y)
     (hM : M < base) (h : kronP k x = kronP k y) : x = y := by
   apply (HexMvPolyTheory.equiv (n := k) (R := ℤ) (cmp := Mono.lex)).injective
@@ -547,11 +593,16 @@ theorem digitsOK_iff (c : KPoly) :
     simp only [digitsOK, Bool.and_eq_true, List.all_eq_true, Nat.blt_eq, ih, List.mem_cons,
       forall_eq_or_imp, Nat.pow_eq]
 
+/-- The kernel list `t :: ts` denotes the monomial with coefficient `t.2` and exponent vector
+`MvPoly.Kernel.mono k t.1`, the first `k` entries of `t.1` with missing entries read as zero,
+plus the polynomial `ts` denotes. -/
 theorem denote_cons (t : List Nat × Int) (ts : KPoly) :
     (MvPoly.Kernel.denote (t :: ts) : RealFormula.Poly k) =
       MvPoly.monomial (MvPoly.Kernel.mono k t.1) t.2 + MvPoly.Kernel.denote ts := rfl
 
-theorem bd_denote {c : KPoly} (hc : ∀ t ∈ c, ∀ e ∈ t.1, e < 2 ^ digitBits) :
+/-- A kernel list whose exponent entries are all below `2^digitBits` denotes a polynomial of degree
+at most `2^digitBits - 1` in every variable. -/
+private theorem bd_denote {c : KPoly} (hc : ∀ t ∈ c, ∀ e ∈ t.1, e < 2 ^ digitBits) :
     Bd (2 ^ digitBits - 1) (MvPoly.Kernel.denote c : RealFormula.Poly k) := by
   induction c with
   | nil => exact bd_zero _
@@ -571,6 +622,8 @@ theorem bd_denote {c : KPoly} (hc : ∀ t ∈ c, ∀ e ∈ t.1, e < 2 ^ digitBit
       | some e => exact hc t (by simp) e (List.mem_of_getElem? h)
     omega
 
+/-- **Packing is Kronecker substitution.** For a kernel list whose exponent vectors all have length
+`k`, the packed list denotes `kronP k` of the polynomial the kernel list denotes. -/
 theorem den_pack {c : KPoly} (hc : ∀ t ∈ c, t.1.length = k) :
     den (pack c) = kronP k (MvPoly.Kernel.denote c) := by
   induction c with
@@ -605,40 +658,50 @@ variable {k : Nat}
 /-- The bound `2^digitBits - 1` on every exponent entry of a valid kernel list. -/
 abbrev B0 : Nat := 2 ^ digitBits - 1
 
+/-- An accepted `valid k c` means `c` is a canonical kernel list in `k` variables whose exponent
+entries are all below `2^digitBits`, so each fits one digit of a packed exponent. -/
 theorem valid_spec {c : KPoly} (h : valid k c = true) :
     MvPoly.Kernel.Canonical k c ∧ ∀ t ∈ c, ∀ e ∈ t.1, e < 2 ^ digitBits := by
   simp only [valid, Bool.and_eq_true] at h
   exact ⟨MvPoly.Kernel.isCanonical_iff.mp h.1, (digitsOK_iff c).mp h.2⟩
 
-theorem den_pack_of_valid {c : KPoly} (h : valid k c = true) :
+private theorem den_pack_of_valid {c : KPoly} (h : valid k c = true) :
     den (pack c) = kronP k (MvPoly.Kernel.denote c) :=
   den_pack (valid_spec h).1.1
 
-theorem bd_of_valid {c : KPoly} (h : valid k c = true) :
+private theorem bd_of_valid {c : KPoly} (h : valid k c = true) :
     Bd B0 (MvPoly.Kernel.denote c : RealFormula.Poly k) :=
   bd_denote (valid_spec h).2
 
-theorem denote_ne_zero {c : KPoly} (hc : MvPoly.Kernel.Canonical k c) (h : c.isEmpty = false) :
+/-- A nonempty canonical kernel list denotes a nonzero polynomial. -/
+private theorem denote_ne_zero {c : KPoly} (hc : MvPoly.Kernel.Canonical k c)
+    (h : c.isEmpty = false) :
     (MvPoly.Kernel.denote c : RealFormula.Poly k) ≠ 0 := by
   intro h0
   have := (MvPoly.Kernel.isZero_iff (cmp := Mono.lex) hc).mpr h0
   cases c <;> simp_all [MvPoly.Kernel.isZero]
 
-theorem map_pack_den {L : List KPoly} (hL : ∀ x ∈ L, valid k x = true) :
+private theorem map_pack_den {L : List KPoly} (hL : ∀ x ∈ L, valid k x = true) :
     (L.map pack).map den = (dl L : List (RealFormula.Poly k)).map (kronP k) := by
   simp only [dl, List.map_map]
   exact List.map_congr_left fun x hx => den_pack_of_valid (hL x hx)
 
+/-- The last entry of the denoted coefficient list `dl L` is the polynomial `L.getLastD []`
+denotes, which is `0` when `L` is empty. -/
 theorem getLastD_dl (L : List KPoly) :
     (dl L : List (RealFormula.Poly k)).getLastD 0 = MvPoly.Kernel.denote (L.getLastD []) :=
   getLastD_map _ L []
 
+/-- Under `toPolynomial`, `DensePoly.ofList l` is `P l = ∑ᵢ C lᵢ · X^i`, indices from `0`; trailing
+zero entries of `l` make no difference. -/
 theorem toPolynomial_ofList (l : List (RealFormula.Poly k)) :
     HexPolyTheory.toPolynomial (DensePoly.ofList l) = P l := by
   ext n
   rw [HexPolyTheory.coeff_toPolynomial, DensePoly.coeff_ofList, coeff_P]
   rfl
 
+/-- If every entry of `L` is canonical and the last one is nonempty, `Fp L` has exactly
+`L.length` coefficients, so its degree is `L.length - 1`. -/
 theorem size_Fp {L : List KPoly} (hL : ∀ x ∈ L, MvPoly.Kernel.Canonical k x)
     (htop : (L.getLastD []).isEmpty = false) :
     (Fp L : DensePoly (RealFormula.Poly k)).size = L.length := by
@@ -658,6 +721,8 @@ theorem size_Fp {L : List KPoly} (hL : ∀ x ∈ L, MvPoly.Kernel.Canonical k x)
     rw [hlast] at h0'
     exact denote_ne_zero (hL _ hmem) htop h0'
 
+/-- If every entry of `L` is canonical and the last one is nonempty, the leading coefficient of
+`Fp L` is the polynomial the last kernel list denotes. -/
 theorem leadingCoeff_Fp {L : List KPoly} (hL : ∀ x ∈ L, MvPoly.Kernel.Canonical k x)
     (htop : (L.getLastD []).isEmpty = false) :
     (Fp L : DensePoly (RealFormula.Poly k)).leadingCoeff = MvPoly.Kernel.denote (L.getLastD []) := by
@@ -668,12 +733,13 @@ theorem leadingCoeff_Fp {L : List KPoly} (hL : ∀ x ∈ L, MvPoly.Kernel.Canoni
   simp [dl]
   rfl
 
+/-- `getD` commutes with `map` when the default is mapped too. -/
 theorem getD_map' {α β : Type} (f : α → β) (l : List α) (n : Nat) (d : α) :
     (l.map f).getD n (f d) = f (l.getD n d) := by
   simp only [List.getD_eq_getElem?_getD, List.getElem?_map]
   cases l[n]? <;> rfl
 
-theorem getD_of_all_isEmpty {l : List Packed} (h : l.all List.isEmpty = true) (n : Nat) :
+private theorem getD_of_all_isEmpty {l : List Packed} (h : l.all List.isEmpty = true) (n : Nat) :
     l.getD n [] = [] := by
   induction l generalizing n with
   | nil => rfl
@@ -683,6 +749,8 @@ theorem getD_of_all_isEmpty {l : List Packed} (h : l.all List.isEmpty = true) (n
     | zero => simp [h.1]
     | succ n => simpa using ih h.2 n
 
+/-- If `eqL a b` accepts, `a` and `b` have equal packed lists at every index, a missing entry read
+as `[]`. -/
 theorem getD_of_eqL : ∀ {a b : List Packed}, eqL a b = true → ∀ n, a.getD n [] = b.getD n []
   | [], b, h, n => by
     simp only [eqL] at h; rw [getD_of_all_isEmpty h]; simp
@@ -695,28 +763,34 @@ theorem getD_of_eqL : ∀ {a b : List Packed}, eqL a b = true → ∀ n, a.getD 
     | zero => simpa using eq_of_beq h.1
     | succ n => simpa using getD_of_eqL h.2 n
 
+/-- Scaling every packed polynomial of a list by `c` multiplies each denotation by that of `c`. -/
 theorem map_den_scaleL (c : Packed) (a : List Packed) :
     (scaleL c a).map den = a.map fun x => den c * den x := by
   induction a with
   | nil => rfl
   | cons x xs ih => simp [scaleL, ih, den_mul]
 
-theorem bd_getD {M : Nat} {l : List (RealFormula.Poly k)} (h : ∀ x ∈ l, Bd M x) (n : Nat) :
+private theorem bd_getD {M : Nat} {l : List (RealFormula.Poly k)} (h : ∀ x ∈ l, Bd M x) (n : Nat) :
     Bd M (l.getD n 0) := by
   rw [List.getD_eq_getElem?_getD]
   cases hn : l[n]? with
   | none => exact bd_zero M
   | some x => exact h x (List.mem_of_getElem? hn)
 
+/-- If the last kernel list of `L` is nonempty, `L` is nonempty, so `L.getLastD []` is a member of
+`L` rather than the default. -/
 theorem mem_getLastD {L : List KPoly} (htop : (L.getLastD []).isEmpty = false) :
     L.getLastD [] ∈ L := by
   have hne : L ≠ [] := by rintro rfl; simp at htop
   rw [List.getLastD_eq_getLast?, List.getLast?_eq_some_getLast hne]; exact List.getLast_mem hne
 
+/-- `toPolynomial` is injective on dense polynomials over `RealFormula.Poly k`, since
+`ofPolynomial` is a left inverse. -/
 theorem toPolynomial_injective :
     Function.Injective (HexPolyTheory.toPolynomial (R := RealFormula.Poly k)) := fun a b h => by
   rw [← HexPolyTheory.ofPolynomial_toPolynomial a, h, HexPolyTheory.ofPolynomial_toPolynomial]
 
+/-- A list of canonical kernel lists with nonempty last entry denotes a nonzero dense polynomial. -/
 theorem Fp_ne_zero {L : List KPoly} (hL : ∀ x ∈ L, MvPoly.Kernel.Canonical k x)
     (htop : (L.getLastD []).isEmpty = false) : (Fp L : DensePoly (RealFormula.Poly k)) ≠ 0 := by
   intro h0
@@ -825,13 +899,13 @@ theorem stepOK_sound {Lp Lc next : List KPoly} {divisor : Packed} {D : RealFormu
 def resOf (run : PRSResult (RealFormula.Poly k)) : RealFormula.Poly k :=
   if (run.chain.getD (run.chain.size - 1) 0).size = 1 then run.scale else 0
 
-theorem one_ne_zero' : (1 : RealFormula.Poly k) ≠ 0 := by
+private theorem one_ne_zero' : (1 : RealFormula.Poly k) ≠ 0 := by
   intro h
   have := congrArg (HexMvPolyTheory.equiv (n := k) (R := ℤ) (cmp := Mono.lex)) h
   rw [map_one, map_zero] at this
   exact one_ne_zero this
 
-theorem kronP_negOnePow (n : Nat) :
+private theorem kronP_negOnePow (n : Nat) :
     kronP k (DensePoly.negOnePow (R := RealFormula.Poly k) n) = (-1) ^ n := by
   rw [DensePoly.negOnePow_eq_sign]
   unfold SubresultantMinor.sign
@@ -842,7 +916,8 @@ theorem kronP_negOnePow (n : Nat) :
     change kronP k (0 - 1) = -1
     rw [map_sub, map_zero, map_one, zero_sub]
 
-theorem bd_negOnePow (n : Nat) : Bd 0 (DensePoly.negOnePow (R := RealFormula.Poly k) n) := by
+private theorem bd_negOnePow (n : Nat) :
+    Bd 0 (DensePoly.negOnePow (R := RealFormula.Poly k) n) := by
   rw [DensePoly.negOnePow_eq_sign]
   unfold SubresultantMinor.sign
   have h1 : Bd 0 (1 : RealFormula.Poly k) := by
@@ -854,7 +929,7 @@ theorem bd_negOnePow (n : Nat) : Bd 0 (DensePoly.negOnePow (R := RealFormula.Pol
     rw [map_sub, map_zero, zero_sub, MvPolynomial.degreeOf_neg]
     exact h1 i
 
-theorem getD_push_last (chain : Array (DensePoly (RealFormula.Poly k))) (x : DensePoly _) :
+private theorem getD_push_last (chain : Array (DensePoly (RealFormula.Poly k))) (x : DensePoly _) :
     (chain.push x).getD ((chain.push x).size - 1) 0 = x := by
   simp [Array.getD_eq_getD_getElem?]
 
@@ -879,7 +954,9 @@ def Run : List KPoly → List KPoly → KPoly → List Step → KPoly → Prop
       if s.next = [] then r = [] else
         (s.next.getLastD []).isEmpty = false ∧ Run Lc s.next s.h rest r
 
-theorem run_canonical : ∀ {steps : List Step} {Lp Lc : List KPoly} {hv r : KPoly},
+/-- If the steps satisfy the chain identities of `Run` with result `r`, then `r` is a canonical
+kernel list. -/
+private theorem run_canonical : ∀ {steps : List Step} {Lp Lc : List KPoly} {hv r : KPoly},
     Run (k := k) Lp Lc hv steps r → MvPoly.Kernel.Canonical k r
   | [], _, _, _, _, h => by simp [Run] at h
   | s :: rest, Lp, Lc, hv, r, h => by
@@ -1070,7 +1147,7 @@ theorem walk_run : ∀ (steps : List Step) (Lp Lc : List KPoly) (hv r : KPoly),
     exact ⟨hntop', walk_run rest Lc s.next s.h r hc hnv hctop hntop' (by simpa using hnlen)
       hsv h⟩
 
-theorem negOnePow_mul_self (n : Nat) :
+private theorem negOnePow_mul_self (n : Nat) :
     DensePoly.negOnePow (R := RealFormula.Poly k) n * DensePoly.negOnePow n = 1 := by
   rw [DensePoly.negOnePow_eq_sign]
   unfold SubresultantMinor.sign
@@ -1079,7 +1156,7 @@ theorem negOnePow_mul_self (n : Nat) :
   · change ((0 : RealFormula.Poly k) - 1) * (0 - 1) = 1
     ring
 
-theorem scale_one' (p : DensePoly (RealFormula.Poly k)) : DensePoly.scale 1 p = p :=
+private theorem scale_one' (p : DensePoly (RealFormula.Poly k)) : DensePoly.scale 1 p = p :=
   DensePoly.ext_coeff fun n => by rw [DensePoly.coeff_scale_semiring]; exact one_mul _
 
 /-- A certificate for `Res(f, g)` as identities in `ℤ[x₀, …, x_{k-1}]`: the inputs are canonical
@@ -1097,6 +1174,8 @@ def Start (f g : List KPoly) (c : Cert) (r : KPoly) : Prop :=
   if c.g₃ = [] then r = [] else
     (c.g₃.getLastD []).isEmpty = false ∧ Run (k := k) g c.g₃ c.h₂ c.steps r
 
+/-- If a certificate satisfies the initial and later chain identities of `Start` with result `r`,
+then `r` is a canonical kernel list. -/
 theorem start_canonical {f g : List KPoly} {c : Cert} {r : KPoly} (h : Start (k := k) f g c r) :
     MvPoly.Kernel.Canonical k r := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, h⟩ := h
@@ -1220,12 +1299,7 @@ theorem check_start {f g : List KPoly} {c : Cert} {r : KPoly}
   exact ⟨hntop', walk_run c.steps g c.g₃ c.h₂ r hgv' hgc hgtop' hntop' (by simpa using hnlen)
     hh₂v h⟩
 
-theorem check_coeffMinor {f g : List KPoly} {c : Cert} {r : KPoly}
-    (h : check k f g c = some r) :
-    DensePoly.Subresultant.coeffMinor 0 0 (Fp (k := k) f) (Fp g) =
-      (MvPoly.Kernel.denote r : RealFormula.Poly k) :=
-  start_sound (check_start h)
-
+/-- Denoting the coefficient lists of `v` recovers `v`. -/
 theorem Fp_coeffLists (v : DensePoly (RealFormula.Poly k)) : Fp (coeffLists v) = v := by
   have : dl (coeffLists v) = v.toList := by
     simp only [dl, coeffLists, List.map_map]

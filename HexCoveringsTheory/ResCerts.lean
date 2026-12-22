@@ -23,6 +23,8 @@ open Polynomial Hex Hex.Coverings Hex.RealFormula
 
 namespace HexCoveringsTheory
 
+/-- If `mapM g` succeeds on `l` with result `l'`, every `a ∈ l` has `g a = some b` for some
+`b ∈ l'`. -/
 theorem exists_of_mapM {α β : Type*} {g : α → Option β} :
     ∀ {l : List α} {l' : List β}, l.mapM g = some l' → ∀ a ∈ l, ∃ b ∈ l', g a = some b
   | [], _, _ => by simp
