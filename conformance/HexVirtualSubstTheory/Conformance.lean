@@ -452,6 +452,12 @@ open Lean Elab Term in
 
 open Hex.RealFormula
 
+-- `toCmp` keeps the relation of `p ⋈ 0`: a strict order (typical), equality (edge),
+-- and the non-strict orders, which a translation moving `p` to the right side would
+-- exchange (adversarial). The last check covers every relation.
+#guard RCF.toCmp .lt == .lt
+#guard RCF.toCmp .eq == .eq
+#guard RCF.toCmp .ge == .ge && RCF.toCmp .le == .le
 #guard [Cmp.eq, .ne, .lt, .le, .gt, .ge].map RCF.toCmp == [.eq, .ne, .lt, .le, .gt, .ge]
 -- The absent parameter is dropped; a present one is refused.
 #guard (Kernel.Body.decode 2 (.atom [([0, 3], 1), ([0, 0], -2)] .eq)).bind
