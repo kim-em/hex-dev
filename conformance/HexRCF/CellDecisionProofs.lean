@@ -9,6 +9,9 @@ import HexRCF.ProofEvidence
 import HexRCF.Tactic
 namespace Hex.RCF.RealCoefficients.CellDecisionProofs
 open Lean Meta
+-- On Lean v4.38, `collectAxioms` walks every loaded body on each call (lean4#17198),
+-- so rechecking these fully loaded proof bodies needs more than the default budget.
+set_option maxHeartbeats 1000000 in
 run_meta do
   let names := #[``SectorRequest.value_eq, ``SectorRequest.point_inside,
     ``SectorRequest.point_exists, ``SectorRequest.point_witness,

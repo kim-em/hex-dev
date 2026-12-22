@@ -75,6 +75,9 @@ private abbrev parent := Context.base (BaseContext.rational registry)
       | _ => throw (IO.userError "late original zero guard was lost with an empty coefficient tuple")
       IO.println "independent owners, repeated coordinates, leading cancellation, guard-only constants and source-order refusal pass")
 
+-- On Lean v4.38, `collectAxioms` walks every loaded body on each call (lean4#17198),
+-- so rechecking these fully loaded proof bodies needs more than the default budget.
+set_option maxHeartbeats 1000000 in
 run_meta do
   for name in #[``GatherCells.values_real,``GatherCells.guards_nonzero,
       ``GatherCells.buildWith_complete,``GatherCells.build_complete,

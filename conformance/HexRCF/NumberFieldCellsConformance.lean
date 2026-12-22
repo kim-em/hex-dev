@@ -49,6 +49,9 @@ private def trial (coefficients : List Int) (lower upper : Rat)
 #eval trial [-2,0,1] 1 2 false true
 #eval trial [-2,0,1] (-2) (-1) false false
 #eval trial [-2,0,0,1] 1 2 true true
+-- On Lean v4.38, `collectAxioms` walks every loaded body on each call (lean4#17198),
+-- so rechecking these fully loaded proof bodies needs more than the default budget.
+set_option maxHeartbeats 1000000 in
 run_meta do
   for name in #[``NumberField.cellsWith_spec, ``NumberField.cells_success, ``NumberField.cells_zero,
       ``NumberField.cellsWith_complete, ``NumberField.cells_complete] do

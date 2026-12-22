@@ -144,6 +144,9 @@ private def linearTrial (negative : Bool) : IO Unit := do
           throw (IO.userError "empty automatic presentation changed a constant verdict")
   IO.println "empty automatic presentation preserves both strict constant verdicts")
 
+-- On Lean v4.38, `collectAxioms` walks every loaded body on each call (lean4#17198),
+-- so rechecking these fully loaded proof bodies needs more than the default budget.
+set_option maxHeartbeats 1000000 in
 run_meta do
   for name in #[``AlgebraicCells.presentation_success,``AlgebraicCells.presentations_success,``AlgebraicCells.original_base,
       ``AlgebraicCells.owner_eq,``AlgebraicCells.stored_heq,``AlgebraicCells.build_domains,``AlgebraicCells.build_sound,
