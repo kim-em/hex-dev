@@ -1121,8 +1121,9 @@ def routes : Bool :=
 #guard routes
 
 /-- The unchecked F4 candidate is the certified basis on every fixture case,
-over every field and order; packed characteristic-two fields with a native
-kernel compute it on the prime route's machinery (`CodeF4`). -/
+over every field and order; packed characteristic-two fields and tabulated
+quotient fields with a native kernel compute it on the prime route's machinery
+(`CodeF4`). -/
 def candidates : Bool :=
   fields.all fun (_, F) => orders.all fun (_, order) => systems.all fun s =>
     let g := (s.generators.map (realize F)).toArray
@@ -1133,8 +1134,12 @@ def candidates : Bool :=
 
 #guard candidates
 
-#guard [binary 3 0b011, binary 8 0x1B, binary 16 0x2D, wide].all CodeF4.admits
-#guard ![binary 63 0b11, gf625, conway 2 4].any CodeF4.admits
+#guard [binary 3 0b011, binary 8 0x1B, binary 16 0x2D, wide, gf625, conway 2 4, conway 3 2,
+  conway 7 3].all CodeF4.admits
+#guard ![binary 63 0b11, Adapter.prime ⟨7, Hex.Nat.isPrimeTrial_isPrime (by decide), by decide⟩].any
+  CodeF4.admits
+#guard [2, 3, 7, 65521, 2 ^ 31 - 1].all fun p => (CodeF4.subfield p).modulus.toNat == p
+#guard [0, 1, 4, 65535, 2 ^ 31, 2147483659, 2 ^ 61 - 1].all fun p => (CodeF4.subfield p).modulus == 2
 
 /-- An exponent beyond the shared monomial table's 32 bits falls back to the
 packed layouts with the same basis, as does a unit, and the zero ideal is
