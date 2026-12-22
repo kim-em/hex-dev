@@ -36,15 +36,20 @@ theorem complete_checked : complete.val.checkEvidence values close () = true :=
   complete.property.1
 #guard Field.checkSignTable SquareTwo.polynomial SquareTwo.square hw hp complete.val.signs
 #guard complete.val.radical.check () (FieldCarrier.product values close)
-#guard complete.val.isolation.check complete.val.finiteSign FieldDecision.point ()
-  complete.val.radical.core
-#guard complete.val.rootSigns.check complete.val.finiteSign FieldDecision.point ()
-  complete.val.radical.core (FieldReplay.intervals complete.val.isolation)
-  (FieldSpecialize.literalPolynomial values) close
-#guard complete.val.anyValue values close == some true
-#guard complete.val.allValue values close == some false
+-- `finiteSign` reads a missing key as `0`, so each use is gated on `recorded`,
+-- which requires every key replay reads to have an entry.
+#guard complete.val.recorded values close &&
+  complete.val.isolation.check complete.val.finiteSign FieldDecision.point ()
+    complete.val.radical.core
+#guard complete.val.recorded values close &&
+  complete.val.rootSigns.check complete.val.finiteSign FieldDecision.point ()
+    complete.val.radical.core (FieldReplay.intervals complete.val.isolation)
+    (FieldSpecialize.literalPolynomial values) close
+#guard complete.val.recorded values close && complete.val.anyValue values close == some true
+#guard complete.val.recorded values close && complete.val.allValue values close == some false
 #guard match FieldBuild.build SquareTwo.polynomial SquareTwo.square hw hp values close () 256 with
-  | some data => data.anyValue values close == some true && data.allValue values close == some false
+  | some data => data.recorded values close && data.anyValue values close == some true &&
+      data.allValue values close == some false
   | none => false
 
 -- Finite extraction distinguishes universal zero roots from empty constant roots.

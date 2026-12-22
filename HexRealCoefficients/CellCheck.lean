@@ -31,9 +31,15 @@ variable {E : Type u}
 @[expose] def covered (lookup : E → Option Int) (keys : List E) : Bool :=
   keys.all fun x => (lookup x).isSome
 
-/-- Executable retrieval after coverage preflight. The missing-entry branch
-cannot contribute to an accepted query. -/
-@[expose] def cached (lookup : E → Option Int) (x : E) : Int := (lookup x).getD 0
+/-- Executable retrieval after coverage preflight. `Sturm.check` reads signs
+through a total function, so a missing entry needs a value; callers run
+`covered` on every key first (`check` below), and `cached_eq` shows `cached`
+agrees with the recorded sign on every covered key, so the `none` branch cannot
+contribute to an accepted query. -/
+@[expose] def cached (lookup : E → Option Int) (x : E) : Int :=
+  match lookup x with
+  | some value => value
+  | none => 0
 
 variable [Zero E] [DecidableEq E]
 

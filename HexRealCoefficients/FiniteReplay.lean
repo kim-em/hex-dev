@@ -122,7 +122,7 @@ private theorem finiteSign_eq (data : Result p s hw hp Ctx (n + 1))
     data.finiteSign key = data.sign key := by
   cases found : data.signs.lookup? key with
   | none => simp only [found, Option.isSome_none, Bool.false_eq_true] at hit
-  | some value => simp only [finiteSign, sign, LiteralSign.Table.sign, found, Option.getD_some]
+  | some value => simp only [finiteSign, sign, LiteralSign.Table.sign, found]
 
 /-- Complete recorded operands make executable finite replay identical to the
 original evidence checker, without assuming any oracle's signs. -/

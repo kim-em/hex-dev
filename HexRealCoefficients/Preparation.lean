@@ -53,8 +53,9 @@ structure Coordinates where
   /-- Coordinate interpretation equals the corresponding original divisor. -/
   divisorIdentities : Array Expr
 
-/-- Legacy prepared input additionally retains a quoted global field proof.
-Its public methods validate that proof independently of finite source evidence. -/
+/-- Prepared input for the fixed-field API (`prepareField`): the coordinates
+with a quoted irreducibility proof of the common defining polynomial. Its public
+methods validate that proof independently of finite source evidence. -/
 structure Environment extends Coordinates where
   irreducibleExpr : Expr
 
@@ -328,7 +329,7 @@ private meta def closed := Coordinates.closed
 private meta def restoreOnFailure (action : MetaM α) : MetaM α :=
   Coordinates.restoreOnFailure action
 
-/-- Instantiate inherited source data and the additional legacy proof. -/
+/-- Instantiate the coordinates' source data and the irreducibility proof. -/
 meta def instantiate (prepared : Environment) : MetaM Environment := do
   let coordinates ← prepared.toCoordinates.instantiate
   return {
@@ -336,7 +337,7 @@ meta def instantiate (prepared : Environment) : MetaM Environment := do
     irreducibleExpr := ← closed prepared.irreducibleExpr
   }
 
-/-- Preserve the legacy global certificate check alongside all source guards.
+/-- Check the irreducibility proof alongside all source guards.
 As for `Coordinates.authenticate`, each proof is checked once as a retained
 auxiliary theorem, which the result refers to. -/
 meta def authenticate (prepared : Environment) : MetaM Environment := restoreOnFailure do
@@ -355,7 +356,7 @@ meta def checkDomains (prepared : Environment) : MetaM Unit :=
 private meta def compose (prepared : Environment) (fixed : Expr) : MetaM Expr :=
   prepared.toCoordinates.compose fixed
 
-/-- Transport after validating the additional legacy proof and all guards. -/
+/-- Transport after validating the irreducibility proof and all guards. -/
 meta def transport (prepared : Environment) (fixed : Expr) : MetaM Expr := restoreOnFailure do
   (← prepared.authenticate).compose fixed
 

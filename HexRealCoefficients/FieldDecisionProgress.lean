@@ -20,11 +20,23 @@ variable {p : ZPoly} {s : DyadicSquare}
 variable {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}
 variable [ZPoly.CheckedIrreducible p] {Ctx : Type u} [DecidableEq Ctx]
 
-/-- Executable finite lookup. Decision laws below require all sample keys to
-be recorded, so the missing-key default cannot determine a verdict. -/
+/-- Executable finite lookup. Replay reads signs through a total function, so a
+missing key needs a value. `recorded` rejects an envelope with a missing sample
+key before `checkFinite` replays it, and the decision laws below, `finiteSign_eq`
+and `checkFinite_eq` require every key to be recorded, so the `none` branch
+cannot determine a verdict. -/
 @[expose] def finiteSign (data : Result p s hw hp Ctx n)
     (a : PolyQuot p (SimpleRoot.ofSquare p s hw hp)) : Int :=
-  (data.signs.lookup? a).getD 0
+  match data.signs.lookup? a with
+  | some value => value
+  | none => 0
+
+omit [ZPoly.CheckedIrreducible p] [DecidableEq Ctx] in
+/-- A recorded entry is what `finiteSign` returns. -/
+theorem finiteSign_of_some {data : Result p s hw hp Ctx n}
+    {a : PolyQuot p (SimpleRoot.ofSquare p s hw hp)} {v : Int}
+    (h : data.signs.lookup? a = some v) : data.finiteSign a = v := by
+  simp only [finiteSign, h]
 
 /-- The strict universal fold used by compiled presentation preview. -/
 @[expose] def allValue (data : Result p s hw hp Ctx (n + 1))
@@ -75,7 +87,7 @@ private theorem formula_agree (data : Result p s hw hp Ctx (n + 1))
     have same : data.finiteSign key = data.sign key := by
       cases found : data.signs.lookup? key with
       | none => simp only [found, Option.isSome_none, Bool.false_eq_true] at hit
-      | some value => simp only [finiteSign, sign, LiteralSign.Table.sign, found, Option.getD_some]
+      | some value => simp only [finiteSign, sign, LiteralSign.Table.sign, found]
     exact congrArg (fun value => some (Sign.ofInt value)) same
 
 private theorem cells (data : Result p s hw hp Ctx (n + 1))

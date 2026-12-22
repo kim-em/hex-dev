@@ -609,6 +609,31 @@ sum, whose enclosure encloses `√π` recursively. As for exact-handler deferral
 decides, so a registered algebraic alias under a root keeps the exact algebraic
 route.
 
+Some producers read an undecided sign as `0`. `PolynomialBuild.buildResult`
+and `buildResultM` build the radical's chains, isolation and atom rows this
+way; `PolynomialSigns.build?` then re-derives every sign the certificate reads
+with `PolynomialBounds.sign?` and fails on an undecided one, and
+`PolynomialBuild.check`, which the kernel replays and
+`PolynomialBuild.check_sound` proves sound, re-checks the result.
+`Finite.repeatedRoot` also reads an undecided sign as `0`; its result only
+decides whether the pass retries. In the fixed field, `FieldBuild.proposalSign`
+falls back to `0` only when the real embedding fails to convert; on a checked
+embedding `FieldBuild.canonical_isSome` excludes the fallback and
+`FieldBuild.proposalSign_spec` gives the exact sign. `FieldProgram.get` and
+`getReal` read an out-of-range operand index as `0` in both the executable and
+the real semantics, so operand indices are not validated:
+`FieldProgram.value_plain` proves that the unguarded evaluation agrees with the
+real one at a real embedding of the root when the leaf values agree, and
+`FieldProgram.run_eq` relates the guarded `run` to it when its limits suffice
+and no divisor is zero. The emitted theorem rests instead on the preparation's
+`valuationProof`, built by `CommonTactic.coordinates`: for each
+coordinate `i` it proves `Field.value rep (values i) = source.valuation i`. The
+tactic replays the formula at the quoted coordinates, transports the verdict
+along that equality to the source valuation, and the `rcf` dispatcher checks
+the assembled proof against the original goal in the kernel.
+`Coefficients.Coordinates.authenticate` checks the same equality for inputs
+supplied through the public preparation API.
+
 ```lean
 example : ∀ x : ℝ, x ^ 2 > Real.pi - 4 := by rcf
 example : ∀ x : ℝ, x ^ 2 + 1 / (4 - Real.pi) > 0 := by rcf   -- proves 4 - π ≠ 0
