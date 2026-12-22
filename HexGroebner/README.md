@@ -56,6 +56,14 @@ with `SymbolicMatrix.attemptPortable`; the selftest `ffi/close_attempt_selftest.
 (run by `check_groebner_rows.sh`) compares it with an independent C model of
 `step` on reducer choices, with the exported Lean definitions stubbed, and the
 mutants of `scripts/bench/groebner_close_mutants.py` must each fail it.
+Signature symbolic preprocessing's reducer loop (`Signature.addReducers`) runs
+natively in the same way (`ffi/reducer_rows.c`, carried by
+`HexGroebnerCloseNative`): each iteration of `Signature.reducerStep` that
+`Signature.admits` accepts is performed in C, and every other one runs in Lean
+(`addReducers_eq_addReducersFast`). `conformance/HexGroebner/ReducerRowsConformance.lean`
+compares the native attempt with `Signature.attemptPortable` on labelled states of
+the F4 fixtures, and `ffi/reducer_rows_selftest.c` with an independent C model;
+its mutants are recorded in the same script.
 The [support-queue measurements](../reports/bench-results/hexgroebner-support.md)
 separate primitive timings, complete F4 candidate timings and independent checks.
 The [known-pivot projection measurements](../reports/bench-results/hexgroebner-tables.md)

@@ -29,6 +29,7 @@ import HexGroebner.ProductBatchConformance
 import HexGroebner.ProductConformance
 import HexGroebner.ReducerCacheConformance
 import HexGroebner.CloseConformance
+import HexGroebner.ReducerRowsConformance
 import HexGroebner.F4Conformance
 import HexGroebner.CombinationConformance
 import HexGroebner.ReplayNativeConformance
@@ -140,6 +141,8 @@ def run : IO Unit := do
     throw (IO.userError "native symbolic closure attempt mismatch")
   if !CloseConformance.indexChecks seed then
     throw (IO.userError "native reducer-cache index mismatch")
+  if !ReducerRowsConformance.runtimeChecks then
+    throw (IO.userError "native reducer-row attempt mismatch")
   if !ProductConformance.runtimeChecks seed then
     throw (IO.userError "compiled current-arena product conformance mismatch")
   if !CombinationConformance.runtimeChecks seed then

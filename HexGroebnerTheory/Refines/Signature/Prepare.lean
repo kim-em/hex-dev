@@ -588,9 +588,14 @@ theorem prepare_spec {r : ℕ} {f : Fin r → Poly context} {lab : ℕ → Label
       have := hI.table.count
       omega) hfind
     obtain ⟨hw1, hleast⟩ := hwave
+    unfold addReducers at hinner
+    simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, Nat.sub_zero,
+      Nat.add_sub_cancel, Nat.div_one, bind_ok, pure_ok] at hinner
+    obtain ⟨⟨c'', rs''⟩, t2', hinner, he⟩ := hinner
     have hIn := forIn_inv (fun _ (st : ReducerCache × Array Row) t =>
         Queued s f lab state rows1 st.1 st.2 t) ?_ (hI.frame hw1.table hw1.support) hinner
-    · exact hIn
+    · obtain ⟨⟨rfl, rfl⟩, rfl⟩ := he
+      exact hIn
     intro pref j suff hjs ⟨c, rs⟩ t r t' hI hbody
     dsimp only at hI
     have hj : j < (t1.support.queue.extract cur
