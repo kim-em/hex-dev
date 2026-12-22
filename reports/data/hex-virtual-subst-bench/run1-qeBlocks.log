@@ -1,0 +1,29 @@
+Hex.VirtualSubst.Bench.qeBlocks    expected complexity: k ^ 4    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=39b8206-dirty, 2026-12-22T23:23:12Z, host=dev-desktop
+  param  per-call    repeats  C
+      4   57.319 µs  ×2^10    C=223.904 [trial 1/3] †
+      8  189.633 µs  ×2^8     C= 45.993 [trial 1/3]
+     16  837.437 µs  ×2^6     C= 12.628 [trial 1/3]
+     32    4.577 ms  ×2^4     C=  4.190 [trial 1/3]
+     64   29.964 ms  ×2^1     C=  1.790 [trial 1/3]
+      4   56.740 µs  ×2^10    C=223.904 [trial 2/3] †
+      8  185.567 µs  ×2^8     C= 45.993 [trial 2/3]
+     16  827.573 µs  ×2^6     C= 12.628 [trial 2/3]
+     32    4.394 ms  ×2^4     C=  4.190 [trial 2/3]
+     64   30.881 ms  ×2^1     C=  1.790 [trial 2/3]
+      4   60.987 µs  ×2^10    C=223.904 [trial 3/3] †
+      8  188.388 µs  ×2^8     C= 45.993 [trial 3/3]
+     16  820.324 µs  ×2^6     C= 12.628 [trial 3/3]
+     32    4.382 ms  ×2^4     C=  4.190 [trial 3/3]
+     64   30.031 ms  ×2^1     C=  1.790 [trial 3/3]
+  verdict: inconclusive (cMin=1.790, cMax=45.993, β=-1.564, looks faster than declared by ~n^1.564)
+  per-spawn floor (harness self-measurement): 34.751 ms
+  peak RSS: 71_392 kB..73_604 kB (across 15 ok row(s))
+  trial summaries (3 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        4  3/3      57.319 µs   56.740 µs   60.987 µs  7.410%
+        8  3/3     188.388 µs  185.567 µs  189.633 µs  2.158%
+       16  3/3     827.573 µs  820.324 µs  837.437 µs  2.068%
+       32  3/3       4.394 ms    4.382 ms    4.577 ms  4.433%
+       64  3/3      30.031 ms   29.964 ms   30.881 ms  3.053%
+exported to reports/data/hex-virtual-subst-bench/run1-qeBlocks.jsonl

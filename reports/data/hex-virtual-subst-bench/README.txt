@@ -1,0 +1,13 @@
+HexVirtualSubst Phase 4 measurements; see reports/hex-virtual-subst-performance.md.
+
+run.sh                      driver of runs 1 and 2 (one CPU per measured process, from
+                            scripts/bench/idle_core.py; at most four at once; 32G scope)
+run1-<name>.{jsonl,log,context.json}   run 1, all 53 registrations, commit 39b8206b72
+run2-<name>.{jsonl,log,context.json}   run 2 after the model correction, commit 1fc052c9dd
+run2-compare-{decide,refute}.{jsonl,log}, run2-compare.txt   compare groups, commit 1fc052c9dd
+abba/                       paired AB/BA measurement of #12321: run_ab.sh, runs.txt and the
+                            eight exports r<round>-<arm>-<group>.json
+
+The host is recorded as dev-desktop. In abba/ the exports' host field was replaced by that
+placeholder after the run; the console copies of that measurement were not kept because they
+name the host.

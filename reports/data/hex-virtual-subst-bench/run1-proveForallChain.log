@@ -1,0 +1,25 @@
+Hex.VirtualSubst.Bench.proveForallChain    expected complexity: k * Nat.log2 (k + 1)    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=39b8206-dirty, 2026-12-22T23:22:59Z, host=dev-desktop
+  param  per-call    repeats  C
+      4    3.644 µs  ×2^14    C=450.781 [trial 1/3]
+     64   37.436 µs  ×2^11    C= 98.279 [trial 1/3]
+    512  330.392 µs  ×2^8     C= 71.700 [trial 1/3]
+  2_048    1.346 ms  ×2^6     C= 59.613 [trial 1/3]
+      4    3.590 µs  ×2^14    C=450.781 [trial 2/3]
+     64   38.290 µs  ×2^11    C= 98.279 [trial 2/3]
+    512  328.975 µs  ×2^8     C= 71.700 [trial 2/3]
+  2_048    1.343 ms  ×2^6     C= 59.613 [trial 2/3]
+      4    3.606 µs  ×2^14    C=450.781 [trial 3/3]
+     64   37.739 µs  ×2^11    C= 98.279 [trial 3/3]
+    512  331.768 µs  ×2^8     C= 71.700 [trial 3/3]
+  2_048    1.339 ms  ×2^6     C= 59.613 [trial 3/3]
+  verdict: inconclusive (cMin=59.613, cMax=450.781, β=-0.321, looks faster than declared by ~n^0.321)
+  per-spawn floor (harness self-measurement): 33.455 ms
+  peak RSS: 73_420 kB..75_952 kB (across 12 ok row(s))
+  trial summaries (3 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        4  3/3       3.606 µs    3.590 µs    3.644 µs  1.515%
+       64  3/3      37.739 µs   37.436 µs   38.290 µs  2.262%
+      512  3/3     330.392 µs  328.975 µs  331.768 µs  0.846%
+    2_048  3/3       1.343 ms    1.339 ms    1.346 ms  0.458%
+exported to reports/data/hex-virtual-subst-bench/run1-proveForallChain.jsonl

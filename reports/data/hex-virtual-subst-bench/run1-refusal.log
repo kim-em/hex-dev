@@ -1,0 +1,29 @@
+Hex.VirtualSubst.Bench.refusal    expected complexity: 1    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=39b8206-dirty, 2026-12-22T23:23:02Z, host=dev-desktop
+   param  per-call    repeats  C
+       1  206.000 ns  ×2^19    C=  —     [trial 1/3]
+      16  203.000 ns  ×2^19    C=208.786 [trial 1/3]
+     256  206.000 ns  ×2^19    C=212.976 [trial 1/3]
+   4_096  206.000 ns  ×2^19    C=206.112 [trial 1/3]
+  65_536  211.000 ns  ×2^18    C=208.139 [trial 1/3]
+       1  204.000 ns  ×2^19    C=  —     [trial 2/3]
+      16  208.000 ns  ×2^18    C=208.786 [trial 2/3]
+     256  212.000 ns  ×2^18    C=212.976 [trial 2/3]
+   4_096  212.000 ns  ×2^17    C=206.112 [trial 2/3]
+  65_536  208.000 ns  ×2^18    C=208.139 [trial 2/3]
+       1  203.000 ns  ×2^19    C=  —     [trial 3/3]
+      16  209.000 ns  ×2^19    C=208.786 [trial 3/3]
+     256  219.000 ns  ×2^18    C=212.976 [trial 3/3]
+   4_096  202.000 ns  ×2^19    C=206.112 [trial 3/3]
+  65_536  203.000 ns  ×2^19    C=208.139 [trial 3/3]
+  verdict: consistent with declared complexity (cMin=206.112, cMax=212.976, β=-0.002)
+  per-spawn floor (harness self-measurement): 29.799 ms
+  peak RSS: 71_052 kB..74_372 kB (across 15 ok row(s))
+  trial summaries (3 trials per param; spread = (max-min)/median):
+     param  trials  median      min         max         spread
+         1  3/3     204.000 ns  203.000 ns  206.000 ns  1.357%
+        16  3/3     208.000 ns  203.000 ns  209.000 ns  3.075%
+       256  3/3     212.000 ns  206.000 ns  219.000 ns  5.819%
+     4_096  3/3     206.000 ns  202.000 ns  212.000 ns  4.745%
+    65_536  3/3     208.000 ns  203.000 ns  211.000 ns  3.960%
+exported to reports/data/hex-virtual-subst-bench/run1-refusal.jsonl

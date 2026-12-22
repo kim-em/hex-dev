@@ -1,0 +1,2 @@
+decide rc=0 cpu=49 load_before=98.66 85.75 78.69 load_after=100.21 86.29 78.90 2026-12-22T23:34:22Z
+refute rc=0 cpu=49 load_before=100.21 86.29 78.90 load_after=99.47 86.37 78.97 2026-12-22T23:34:26Z
