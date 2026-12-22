@@ -1,0 +1,6 @@
+{
+  "declaration": "def nautyVendorOTarget",
+  "before_sha256": "4089bb2ee866fa91f28d15983e156c1cace86cce36effcfcda5a17d7d7c5800b",
+  "after_sha256": "2161be4bb4426bf11316b6ca1b16adc2fb29086c42587fc083e3f1571fed20c3",
+  "reason": "Builds the five vendored nauty objects with `buildO` instead of `buildFileAfterDep` + `compileO`. The trace gains the platform, the flags `-fPIC -O2 -std=c11 -DUSE_TLS` as traceArgs, and the compiler. The `-I` path becomes a weakArg. Only the Lake trace changes. The compiler command line is unchanged, argument for argument, and on v4.37.0 the object is byte-identical before and after, so libhexnautyffi and the cactus executable link the same bytes."
+}

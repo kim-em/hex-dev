@@ -18,9 +18,10 @@ build configuration and Lean toolchain. Vendor prose is excluded; C
 sources and headers are tracked. The set and the shared mechanism are
 declared in ``scripts/bench/sweep_freshness.py``.
 
-The family declares no exemption channel, so any difference has to be
+The family has no blob-transition exemption channel, so any difference has to be
 re-measured, with checked exceptions: a ``.lean`` path whose two blobs are equal once
-comments are removed, and additions of plain literal Lake targets in existing
+comments are removed, reviewed exact transitions of the native-object build
+declarations (see ``BUILD_EXEMPTIONS``), and additions of plain literal Lake targets in existing
 Hex library namespaces outside the measured import closure. Target additions
 cannot change existing declarations, build options, defaults, or module
 ownership within that closure. The check also compares the Lake declarations
@@ -39,6 +40,7 @@ being written or make regeneration routine enough to stop meaning anything.
 from __future__ import annotations
 
 import difflib
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -58,6 +60,20 @@ GRAPHISO_LIBRARIES = {"Hex", "HexBasic", "HexGraph", "HexGraphIso"}
 GRAPHISO_EXECUTABLE = "hexgraphiso_cactus"
 GRAPHISO_EXTERN_LIBRARY = "hexnautyffi"
 GRAPHISO_BUILD_DEFS = {"nautyVendorOTarget", "nautyCanonOTarget"}
+
+# Reviewed exact transitions of the nauty native-object declarations, one JSON
+# file each: the declaration, the SHA-256 of its normalised block (as
+# `graphiso_blocks` returns it) before and after, and the reason it cannot change
+# the measured executable. They exist for trace-only edits, which add inputs to a
+# Lake trace but leave every compiler command line, and so every object, unchanged.
+# A key covers only those exact two texts, so any further edit to the declaration,
+# such as a flag change, is stale again. This is not a workaround for the Lake
+# artifact-cache issues leanprover/lean4#17410 and #17411: fixing those removes no
+# entry. An entry can be deleted once a re-measured cactus sweep records the
+# declaration's current text.
+BUILD_EXEMPTIONS = freshness.ROOT / "scripts" / "bench" / "graphiso_build_exemptions"
+EXEMPTIBLE_DECLARATIONS = {
+    "def nautyCanonOTarget", "def nautyVendorOTarget", "extern_lib hexnautyffi"}
 TOOLCHAIN_NAMESPACES = {"Init", "Lean", "Std", "Lake"}
 
 # Reviewed exact pin advances of packages outside the measured build. The
@@ -123,10 +139,47 @@ def graphiso_blocks(text: str) -> dict[str, str]:
     return {name: freshness.normalise_block(name, body) for name, body in relevant.items()}
 
 
-def lakefile_texts_differ(before: str, after: str) -> bool:
+def block_digest(body: str) -> str:
+    """The key a build exemption records for one normalised declaration block."""
+    return hashlib.sha256(body.encode()).hexdigest()
+
+
+def load_build_exemptions(directory: Path = BUILD_EXEMPTIONS) -> set[tuple[str, str, str]]:
+    """Exact (declaration, before, after) transitions, failing closed on a bad entry."""
+    exemptions: set[tuple[str, str, str]] = set()
+    if not directory.is_dir():
+        return exemptions
+    for path in sorted(directory.glob("*.json")):
+        entry = json.loads(path.read_text())
+        if not isinstance(entry, dict) or set(entry) != {
+                "declaration", "before_sha256", "after_sha256", "reason"}:
+            raise SystemExit(f"{path}: needs exactly declaration, before_sha256, "
+                             "after_sha256 and reason")
+        declaration = entry["declaration"]
+        if declaration not in EXEMPTIBLE_DECLARATIONS:
+            raise SystemExit(f"{path}: {declaration!r} is not an exemptible "
+                             "native-object declaration")
+        digests = (entry["before_sha256"], entry["after_sha256"])
+        if not all(isinstance(d, str) and re.fullmatch(r"[0-9a-f]{64}", d) for d in digests):
+            raise SystemExit(f"{path}: digests must be 64 lowercase hex digits")
+        if digests[0] == digests[1] or not str(entry["reason"]).strip():
+            raise SystemExit(f"{path}: needs a real transition and a reason")
+        exemptions.add((declaration, *digests))
+    return exemptions
+
+
+def lakefile_texts_differ(before: str, after: str,
+                          exemptions: set[tuple[str, str, str]] | None = None) -> bool:
     """Whether a lakefile edit changes the cactus executable's build."""
     old_blocks = graphiso_blocks(before)
     new_blocks = graphiso_blocks(after)
+    if exemptions is None:
+        exemptions = load_build_exemptions()
+    for name, body in old_blocks.items():
+        new_body = new_blocks.get(name)
+        if (new_body is not None and new_body != body and
+                (name, block_digest(body), block_digest(new_body)) in exemptions):
+            new_blocks[name] = body
     # Each reviewed pin transition is permitted only when the measured import
     # closure does not reach the package; unknown revisions or requirement
     # changes remain stale.

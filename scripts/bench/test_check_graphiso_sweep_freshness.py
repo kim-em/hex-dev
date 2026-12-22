@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Fail-closed checks for independent Lake target additions."""
 
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -107,6 +108,123 @@ class NativeDependencyTests(unittest.TestCase):
         for prefixes in (None, {"HexGraphIso", "NautyFFI"}):
             with patch.object(check, "graph_import_prefixes", return_value=prefixes):
                 self.assertTrue(check.lakefile_texts_differ(before, after))
+
+
+# The two nauty object declarations before and after the reviewed trace-only
+# change (leanprover/lean4#17410 and #17411 are the related Lake cache issues;
+# see BUILD_EXEMPTIONS for why fixing them removes no exemption).
+OLD_NAUTY = """private def nautyVendorOTarget (pkg : Package) (src : String) : FetchM (Job FilePath) := do
+  let stem := (src.dropEnd 2).toString
+  let oFile := pkg.dir / defaultBuildDir / "vendor" / "nauty-2.9.3" / s!"{stem}.o"
+  let srcTarget ← inputTextFile <| pkg.dir / "vendor" / "nauty-2.9.3" / src
+  buildFileAfterDep oFile srcTarget fun srcFile => do
+    let flags := #["-I", (pkg.dir / "vendor" / "nauty-2.9.3").toString,
+      "-fPIC", "-O2", "-std=c11", "-DUSE_TLS"]
+    compileO oFile srcFile flags
+
+private def nautyCanonOTarget (pkg : Package) : FetchM (Job FilePath) := do
+  let oFile := pkg.dir / defaultBuildDir / "Hex" / "BenchOracle" / "ffi" /
+    "nauty_canon.o"
+  let srcTarget ← inputTextFile <| pkg.dir / "Hex" / "BenchOracle" / "ffi" /
+    "nauty_canon.c"
+  buildFileAfterDep oFile srcTarget fun srcFile => do
+    let flags := #["-I", (← getLeanIncludeDir).toString,
+      "-I", (pkg.dir / "vendor" / "nauty-2.9.3").toString,
+      "-fPIC", "-O2", "-std=c11", "-DUSE_TLS"]
+    compileO oFile srcFile flags
+"""
+NEW_NAUTY = """private def nautyVendorOTarget (pkg : Package) (src : String) : FetchM (Job FilePath) := do
+  let stem := (src.dropEnd 2).toString
+  let oFile := pkg.dir / defaultBuildDir / "vendor" / "nauty-2.9.3" / s!"{stem}.o"
+  let srcTarget ← inputTextFile <| pkg.dir / "vendor" / "nauty-2.9.3" / src
+  -- nauty's own sources do not include `lean.h`, so no Lean trace.
+  buildO oFile srcTarget #["-I", (pkg.dir / "vendor" / "nauty-2.9.3").toString]
+    #["-fPIC", "-O2", "-std=c11", "-DUSE_TLS"]
+    (extraDepTrace := do addPureTrace "cc" "compiler"; pure BuildTrace.nil)
+
+private def nautyCanonOTarget (pkg : Package) : FetchM (Job FilePath) := do
+  let oFile := pkg.dir / defaultBuildDir / "Hex" / "BenchOracle" / "ffi" /
+    "nauty_canon.o"
+  let vendor := pkg.dir / "vendor" / "nauty-2.9.3"
+  let source ← inputTextFile <| pkg.dir / "Hex" / "BenchOracle" / "ffi" /
+    "nauty_canon.c"
+  -- The shim's only non-system header outside `lean.h`.
+  let header ← inputTextFile (vendor / "nauty.h")
+  let inputs := source.zipWith (fun source _ => source) header
+  buildO oFile inputs #["-I", (← getLeanIncludeDir).toString, "-I", vendor.toString]
+    #["-fPIC", "-O2", "-std=c11", "-DUSE_TLS"]
+    (extraDepTrace := do addLeanTrace; addPureTrace "cc" "compiler"; pure BuildTrace.nil)
+"""
+
+
+def _flag_change(text: str, declaration: str) -> str:
+    start = text.index(f"private def {declaration} ")
+    end = text.find("\n\n", start)
+    end = len(text) if end < 0 else end
+    block = text[start:end]
+    assert '"-O2"' in block
+    return text[:start] + block.replace('"-O2"', '"-O1"', 1) + text[end:]
+
+
+class TraceExemptionTests(unittest.TestCase):
+    """Reviewed exact transitions of the nauty native-object declarations."""
+
+    def test_committed_exemptions_key_this_change(self):
+        old, new = check.graphiso_blocks(OLD_NAUTY), check.graphiso_blocks(NEW_NAUTY)
+        exemptions = check.load_build_exemptions()
+        for name in ("def nautyVendorOTarget", "def nautyCanonOTarget"):
+            with self.subTest(declaration=name):
+                self.assertIn((name, check.block_digest(old[name]),
+                               check.block_digest(new[name])), exemptions)
+
+    def test_reviewed_trace_change_is_accepted(self):
+        self.assertFalse(check.lakefile_texts_differ(OLD_NAUTY, NEW_NAUTY))
+
+    def test_change_without_exemption_is_stale(self):
+        self.assertTrue(check.lakefile_texts_differ(OLD_NAUTY, NEW_NAUTY, exemptions=set()))
+
+    def test_reverse_transition_is_stale(self):
+        self.assertTrue(check.lakefile_texts_differ(NEW_NAUTY, OLD_NAUTY))
+
+    def test_flag_change_is_stale(self):
+        for declaration in ("nautyVendorOTarget", "nautyCanonOTarget"):
+            with self.subTest(declaration=declaration):
+                self.assertTrue(check.lakefile_texts_differ(
+                    OLD_NAUTY, _flag_change(NEW_NAUTY, declaration)))
+                self.assertTrue(check.lakefile_texts_differ(
+                    NEW_NAUTY, _flag_change(NEW_NAUTY, declaration)))
+                self.assertTrue(check.lakefile_texts_differ(
+                    OLD_NAUTY, _flag_change(OLD_NAUTY, declaration)))
+
+    def test_flag_change_without_fresh_results_is_not_runtime_neutral(self):
+        blobs = {"old": OLD_NAUTY, "new": NEW_NAUTY,
+                 "flags": _flag_change(NEW_NAUTY, "nautyVendorOTarget")}
+        with patch.object(check.freshness, "blob_text", side_effect=blobs.__getitem__):
+            self.assertTrue(check.build_only_lakefile_edit(
+                check.freshness.Difference("lakefile.lean", "old", "new")))
+            self.assertFalse(check.build_only_lakefile_edit(
+                check.freshness.Difference("lakefile.lean", "old", "flags")))
+
+    def test_loader_fails_closed(self):
+        good = {"declaration": "def nautyCanonOTarget", "before_sha256": "a" * 64,
+                "after_sha256": "b" * 64, "reason": "trace only"}
+        bad = [dict(good, declaration="def hexArithOTarget"),
+               dict(good, declaration="lean_exe hexgraphiso_cactus"),
+               dict(good, after_sha256="a" * 64),
+               dict(good, before_sha256="xyz"),
+               dict(good, reason=" "),
+               {k: v for k, v in good.items() if k != "reason"},
+               dict(good, extra=1)]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "entry.json"
+            path.write_text(json.dumps(good))
+            self.assertEqual(check.load_build_exemptions(Path(directory)),
+                             {("def nautyCanonOTarget", "a" * 64, "b" * 64)})
+            for entry in bad:
+                with self.subTest(entry=entry):
+                    path.write_text(json.dumps(entry))
+                    with self.assertRaises(SystemExit):
+                        check.load_build_exemptions(Path(directory))
 
 
 class IndependentTargetTests(unittest.TestCase):

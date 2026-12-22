@@ -32,6 +32,16 @@ require mathlib from git
   "https://github.com/leanprover-community/mathlib4.git" @
     "b19a33db3379b26e9dd8e640ee93c4f0548fca0a"
 
+-- Hand-built native objects (`clmulOTarget`, `buildSandboxedO` and its callers,
+-- `hexlllProviderOTarget`, the nauty objects) trace what `buildO` does (the platform
+-- and `traceArgs`), plus the Lean toolchain (`lean.h`) for objects that include it,
+-- and the compiler. Without these, an artifact cache can serve an object built for
+-- another toolchain or with other flags. The Lake artifact-cache issues
+-- leanprover/lean4#17410 (`.o`/`.a` bytes depend on whether the cache is on) and
+-- leanprover/lean4#17411 (restore keeps an existing local file but uses the cache's
+-- hash) are separate bugs. Fixing them makes none of these traces removable. The one
+-- simplification available is replacing `buildSandboxedO` with `buildO` if Lake's
+-- `buildO` gains a way to set the compiler's environment.
 private def clmulOTarget (pkg : Package) : FetchM (Job FilePath) := do
   let oFile := pkg.dir / defaultBuildDir / "HexGF2" / "ffi" / "clmul.o"
   let srcTarget ← inputTextFile <| pkg.dir / "HexGF2" / "ffi" / "clmul.c"
@@ -43,7 +53,7 @@ with the trace `buildO` gives it plus the Lean toolchain and the compiler: only
 `traceArgs` enter the hash, so machine-specific `-I` paths belong in `weakArgs`.
 Unlike `buildO`, it sets `TMPDIR` for the compiler: Mathlib's sandbox permits
 writes in the build directory, but not /tmp, and this keeps compiler wrappers'
-scratch files there too. -/
+scratch files there too. See the note above `clmulOTarget`. -/
 private def buildSandboxedO (oFile : FilePath) (srcJob : Job FilePath)
     (weakArgs traceArgs : Array String) : SpawnM (Job FilePath) :=
   buildFileAfterDep oFile srcJob (extraDepTrace := do

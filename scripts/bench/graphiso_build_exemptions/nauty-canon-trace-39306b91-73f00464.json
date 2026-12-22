@@ -1,0 +1,6 @@
+{
+  "declaration": "def nautyCanonOTarget",
+  "before_sha256": "39306b91c97544853604cf9d34ae1e8502ae20e5a9ee47bad6ba3ba05ea6c3b1",
+  "after_sha256": "73f00464a412986b9702adc97d20da9fe1cd193efe5c2afa289fe637eb13ffca",
+  "reason": "Builds nauty_canon.o with `buildO` instead of `buildFileAfterDep` + `compileO`. The trace gains the platform, the flags `-fPIC -O2 -std=c11 -DUSE_TLS` as traceArgs, the Lean toolchain, the compiler, and the vendored nauty.h as an extra input. The two `-I` paths become weakArgs. Only the Lake trace changes. The compiler command line is unchanged, argument for argument, and on v4.37.0 the object is byte-identical before and after, so libhexnautyffi and the cactus executable link the same bytes."
+}
