@@ -545,6 +545,61 @@ static void check_update32(void) {
     }
 }
 
+/* The lazy 16-bit pivot updates on cells in [0,2p): after subtracting
+   a[r]*pivot every cell is again in [0,2p) and congruent to the exact
+   difference, and the lanes with a[r] = 0 are unchanged. Primes on both
+   sides of 2^14, where a wrapped difference and an unwrapped one first
+   share values, and just below 2^15, where 2p comes closest to 2^16. */
+static unsigned update16_checks=0;
+static void check_update16(void) {
+#if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
+    if(!group_avx512bw_available()) return;
+    uint32_t primes[]={3,251,16381,16411,32003,32749};
+    enum {COLS=40};
+    uint16_t base[COLS*32] __attribute__((aligned(64))),out[COLS*32] __attribute__((aligned(64)));
+    uint8_t touched[COLS],ids[4*COLS],cfs[4*COLS];
+    uint16_t a[32] __attribute__((aligned(64))),m[32] __attribute__((aligned(64)));
+    for(unsigned i=0;i<sizeof(primes)/sizeof(primes[0]);++i) {
+        uint32_t p=primes[i];
+        for(unsigned round=0;round<3000;++round) {
+            unsigned width=round&1?2:1;
+            if(width==1 && p>255) width=2;
+            uint64_t size=1;
+            for(uint32_t col=(uint32_t)(next()%3);col<COLS && size<COLS;col+=1+(uint32_t)(next()%3)) {
+                uint32_t c=(uint32_t)(next()%4==0?(next()&1?p-1:1):next()%p);
+                for(unsigned b=0;b<4;++b) ids[4*size+b]=(uint8_t)(col>>(8*b));
+                for(unsigned b=0;b<width;++b) cfs[width*size+b]=(uint8_t)(c>>(8*b));
+                ++size;
+            }
+            for(unsigned b=0;b<4;++b) {ids[b]=0;cfs[b]=0;}
+            group_pivot pv={ids,cfs,size};
+            for(unsigned r=0;r<32;++r) {
+                uint64_t x=next();
+                a[r]=(uint16_t)(x%5==0?0:x%5==1?p-1:(x>>8)%p);
+                m[r]=(uint16_t)(((uint32_t)a[r]<<16)/p);
+            }
+            for(unsigned k=0;k<COLS*32;++k) {
+                uint64_t x=next();
+                base[k]=(uint16_t)(x%4==0?0:x%4==1?2*p-1-(x>>8)%2:(x>>8)%(2*p));
+            }
+            memcpy(out,base,sizeof(base));memset(touched,0,COLS);
+            group_update16_lazy(out,touched,pv,a,m,p,width);
+            for(uint32_t col=0;col<COLS;++col) {
+                uint32_t c=0;int hit=0;
+                for(uint64_t j=1;j<size;++j) if(group_column(ids,j)==col) {c=group_cf(cfs,j,width);hit=1;}
+                assert(touched[col]==hit);
+                for(unsigned r=0;r<32;++r) {
+                    uint32_t t=base[col*32+r],y=out[col*32+r];
+                    if(!a[r] || !hit) {assert(y==t);continue;}
+                    assert(y<2*p && y%p==(t%p+p-a[r]*c%p)%p);
+                }
+            }
+            ++update16_checks;
+        }
+    }
+#endif
+}
+
 /* Wide head multipliers against the scalar Shoup multipliers, at the
    residues nearest 0, p/2 and p and at random ones, for small and large p,
    and on cells that are other representatives of those residues. */
@@ -644,6 +699,8 @@ int main(void) {
     assert(bare_frames>=5);
     assert(started && restarts && atomic_load(&group_updates) && atomic_load(&head_searches) && atomic_load(&f2_widths)==15 &&
         atomic_load(&packed_widths)==15 && packed_restarts && atomic_load(&settled_inside));
+    check_update16();
+    printf("lazy 16-bit updates: %u checks\n",update16_checks);
     printf("wide updates: %u checks, %llu wide job cells starting at a nonzero multiple of p\n",update32_checks,
         (unsigned long long)atomic_load(&stale_cells));
     printf("parallel matrix frames: %u comparisons, %u parallel starts, %u sequential restarts (%u packed), %llu grouped lane updates, %llu F2 jobs (%llu packed), %llu dense F2 targets, %llu settled F2 restarts\n",
