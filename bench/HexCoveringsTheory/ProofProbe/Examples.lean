@@ -8,9 +8,9 @@ module
 
 public import HexCoveringsTheory.Tactic
 
-/-! `nra` on representative goals: a universal goal refuted with McCallum's
-projection, one with local hypotheses, one whose refutation falls back to
-Collins' projection, and existential goals with irrational algebraic models. -/
+/-! `nra` on representative goals: universal goals, one with local hypotheses,
+one with a polynomial that vanishes identically over a cell, and existential
+goals with irrational algebraic models. -/
 
 public section
 namespace Hex.Coverings.ProofProbe
@@ -24,8 +24,7 @@ theorem circleProduct : ∀ x y : ℝ, x * x + y * y = 1 → x * y ≤ 1 := by n
 /-- Hypotheses from the local context. -/
 theorem squares (x y : ℝ) (hx : 1 < x) (hy : x < y) : x * x < y * y := by nra
 
-/-- `x z + y` vanishes identically over `x = y = 0`, so the refutation uses Collins'
-projection. -/
+/-- `x z + y` vanishes identically over `x = y = 0`. -/
 theorem nullified : ∀ x y z : ℝ, x = 0 → y = 0 → z < 1 → x * z + y ≤ 0 := by nra
 
 /-- A degree-twelve projection factor without real roots. -/
