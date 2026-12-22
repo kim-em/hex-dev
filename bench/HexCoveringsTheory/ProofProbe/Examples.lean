@@ -9,9 +9,8 @@ module
 public import HexCoveringsTheory.Tactic
 
 /-! `nra` on representative goals: universal goals, one with local hypotheses,
-one with a polynomial that vanishes identically over a cell (where McCallum's
-projection is not complete), and existential goals with irrational algebraic
-models. -/
+one with a polynomial that vanishes identically over a cell, and existential
+goals with irrational algebraic models. -/
 
 public section
 namespace Hex.Coverings.ProofProbe
