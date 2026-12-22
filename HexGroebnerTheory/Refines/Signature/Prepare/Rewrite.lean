@@ -117,6 +117,21 @@ theorem scan_spec {members : Array ℕ} {k : ℕ}
   obtain ⟨h1, h2, h3⟩ := hsome k (by simpa using h)
   exact ⟨by simpa using h1, h2, fun x hx => h3 x (by simpa using hx)⟩
 
+/-- The scan returns a member when some member's Schreyer monomial divides the
+target. -/
+theorem scan_some {members : Array ℕ}
+    (h : ∃ x ∈ members, table.divides (Packed.read .u32 schreyer x).toNat target = true) :
+    ∃ k, scan table order members schreyer rank target = some k := by
+  unfold scan scanPortable
+  rw [← Array.foldl_toList]
+  obtain ⟨-, hnone⟩ := foldl_inv (order := order) (schreyer := schreyer) (rank := rank)
+    (target := target) (table := table) members.toList [] none ⟨by simp, by simp⟩
+  cases hr : List.foldl (step table order schreyer rank target) none members.toList with
+  | none =>
+    obtain ⟨x, hx, hd⟩ := h
+    exact absurd hd (hnone hr x (by simpa using hx))
+  | some k => exact ⟨k, rfl⟩
+
 end Scan
 
 theorem rewriter_spec {context : Context} {limits : Limits} {state : State} {a : Sig}

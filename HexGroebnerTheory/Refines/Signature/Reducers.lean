@@ -551,6 +551,88 @@ theorem reducersOnCore_spec {width : UInt8} {arity : Nat} {arena : ByteArray} {t
   · rw [hr2n] at h
     simp at h
 
+/-- `leadTableCore` accepts valid geometry, at most `2^24` aligned leads and
+leads inside the arena. -/
+theorem leadTableCore_some {width : UInt8} {arity : Nat} {arena leads : ByteArray}
+    (hw : width.toNat = 1 ∨ width.toNat = 2 ∨ width.toNat = 4)
+    (ha : arena.size % (arity * width.toNat) = 0) (hl : leads.size % 4 = 0)
+    (hs : leads.size ≤ 4 * 16777216)
+    (hid : 0 < arity → ∀ k < leads.size / 4,
+      Native.read leads 4 (4 * k) < arena.size / (arity * width.toNat)) :
+    ∃ t, leadTableCore width arity arena leads = some t := by
+  unfold leadTableCore
+  simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, Nat.sub_zero,
+    Nat.add_sub_cancel, Nat.div_one]
+  split
+  · rename_i hg
+    simp only [Bool.or_eq_true, Bool.and_eq_true, bne_iff_ne, ne_eq, decide_eq_true_eq] at hg
+    omega
+  rw [Id.run_bind]
+  generalize hr1 : Id.run (forIn (m := Id) (List.range' 0 (leads.size / 4))
+    ((none : Option (Option LeadTable)), (∅ : ByteArray), (∅ : ByteArray)) _) = r1
+  have inv1 : r1.1 = none := by
+    rw [← hr1]
+    refine forIn_id (fun _ (b : Option (Option LeadTable) × ByteArray × ByteArray) => b.1 = none)
+      ?_ rfl
+    intro pref x suff hxs b _
+    obtain ⟨rfl, hlt⟩ := range_split hxs
+    have hc : (decide (arity > 0) &&
+        decide (Native.read leads 4 (4 * pref.length) ≥ arena.size / (arity * width.toNat))) =
+        false := by
+      by_cases h0 : 0 < arity
+      · have := hid h0 _ hlt
+        simp only [Bool.and_eq_false_iff, decide_eq_false_iff_not]
+        omega
+      · simp [h0]
+    simp only [hc, Bool.false_eq_true, ite_false, Id.run_pure]
+  simp only [inv1, Id.run_pure]
+  exact ⟨_, rfl⟩
+
+/-- `reducersOnCore` accepts valid geometry, at most `2^24` aligned leads and
+queries, a table of the leads and queries inside the arena. -/
+theorem reducersOnCore_some {width : UInt8} {arity : Nat} {arena : ByteArray} {t : LeadTable}
+    {leads queries : ByteArray}
+    (hw : width.toNat = 1 ∨ width.toNat = 2 ∨ width.toNat = 4)
+    (ha : arena.size % (arity * width.toNat) = 0) (hl : leads.size % 4 = 0)
+    (hq : queries.size % 4 = 0) (hls : leads.size ≤ 4 * 16777216)
+    (hqs : queries.size ≤ 4 * 16777216) (hids : t.ids = leads)
+    (hv : t.vectors.size = 4 * arity * (leads.size / 4)) (hm : t.masks.size = 8 * (leads.size / 4))
+    (hid : 0 < arity → ∀ j < queries.size / 4,
+      Native.read queries 4 (4 * j) < arena.size / (arity * width.toNat)) :
+    ∃ r, reducersOnCore width arity arena t leads queries = some r := by
+  unfold reducersOnCore
+  simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, Nat.sub_zero,
+    Nat.add_sub_cancel, Nat.div_one]
+  split
+  · rename_i hg
+    subst hids
+    simp only [Bool.or_eq_true, Bool.and_eq_true, bne_iff_ne, ne_eq, decide_eq_true_eq,
+      not_true_eq_false] at hg
+    simp only [hv, hm, not_true_eq_false, or_false] at hg
+    omega
+  rw [Id.run_bind]
+  generalize hr2 : Id.run (forIn (m := Id) (List.range' 0 (queries.size / 4))
+    ((none : Option (Option (ByteArray × Nat))), (∅ : ByteArray), (0 : Nat)) _) = r2
+  have inv2 : r2.1 = none := by
+    rw [← hr2]
+    refine forIn_id (fun _ (b : Option (Option (ByteArray × Nat)) × ByteArray × Nat) =>
+      b.1 = none) ?_ rfl
+    intro pref x suff hxs b _
+    obtain ⟨rfl, hlt⟩ := range_split hxs
+    have hc : (decide (arity > 0) &&
+        decide (Native.read queries 4 (4 * pref.length) ≥ arena.size / (arity * width.toNat))) =
+        false := by
+      by_cases h0 : 0 < arity
+      · have := hid h0 _ hlt
+        simp only [Bool.and_eq_false_iff, decide_eq_false_iff_not]
+        omega
+      · simp [h0]
+    simp only [hc, Bool.false_eq_true, ite_false]
+    rw [Id.run_bind]
+    simp only [Id.run_pure]
+  simp only [inv2, Id.run_pure]
+  exact ⟨_, rfl⟩
+
 /-- The order in which `Reducers.build` prefers elements: lexicographic in rank,
 number of terms, and index. -/
 def key (state : Hex.Groebner.Signature.State) (k : Nat) : Nat ×ₗ Nat ×ₗ Nat :=
@@ -955,10 +1037,11 @@ theorem least_of_first {state : Hex.Groebner.Signature.State} {T : MonomialTable
 /-- The lookup of `prepare`'s 1-singular test and of symbolic preprocessing:
 for reducers built from `state` and every query monomial, `findAll` returns an
 element of least rank among those whose leading monomial divides it. -/
-theorem findAll_least {context : Context} {limits : Limits} {state : Hex.Groebner.Signature.State}
+theorem findAll_least {context : Context} {limits limits₀ : Limits}
+    {state : Hex.Groebner.Signature.State}
     {R : Hex.Groebner.Signature.Reducers} {queries : ByteArray} {s₀ s₁ s s' : Workspace}
     {r : Array (Option Nat)}
-    (hb : (Hex.Groebner.Signature.Reducers.build context limits state).run.run s₀ = (.ok R, s₁))
+    (hb : (Hex.Groebner.Signature.Reducers.build context limits₀ state).run.run s₀ = (.ok R, s₁))
     (hT : s.table.arity = context.variables)
     (hT0 : s₀.table.exponents.size = s₀.table.count * context.variables * s₀.table.width.bytes)
     (hx : Extends s₀.table s.table)
@@ -976,10 +1059,11 @@ theorem findAll_least {context : Context} {limits : Limits} {state : Hex.Groebne
 /-- `prepare`'s batch lookup of a wave of support monomials: `findAll` on the
 packed wave returns, for each monomial, an element of least rank among those
 whose leading monomial divides it. -/
-theorem findAll_wave {context : Context} {limits : Limits} {state : Hex.Groebner.Signature.State}
+theorem findAll_wave {context : Context} {limits limits₀ : Limits}
+    {state : Hex.Groebner.Signature.State}
     {R : Hex.Groebner.Signature.Reducers} {wave : Array Nat} {s₀ s₁ s s' : Workspace}
     {r : Array (Option Nat)}
-    (hb : (Hex.Groebner.Signature.Reducers.build context limits state).run.run s₀ = (.ok R, s₁))
+    (hb : (Hex.Groebner.Signature.Reducers.build context limits₀ state).run.run s₀ = (.ok R, s₁))
     (hT : s.table.arity = context.variables)
     (hT0 : s₀.table.exponents.size = s₀.table.count * context.variables * s₀.table.width.bytes)
     (hx : Extends s₀.table s.table) (hw : ∀ j < wave.size, wave[j]! < 2 ^ 32)
@@ -1008,10 +1092,11 @@ theorem findAll_wave {context : Context} {limits : Limits} {state : Hex.Groebner
 /-- `prepare`'s batch lookup through the packed result: `findPacked` on the
 packed wave names, for each monomial, an element of least rank among those whose
 leading monomial divides it (`Reducers.entry`). -/
-theorem findPacked_wave {context : Context} {limits : Limits} {state : Hex.Groebner.Signature.State}
+theorem findPacked_wave {context : Context} {limits limits₀ : Limits}
+    {state : Hex.Groebner.Signature.State}
     {R : Hex.Groebner.Signature.Reducers} {wave : Array Nat} {s₀ s₁ s s' : Workspace}
     {found : ByteArray}
-    (hb : (Hex.Groebner.Signature.Reducers.build context limits state).run.run s₀ = (.ok R, s₁))
+    (hb : (Hex.Groebner.Signature.Reducers.build context limits₀ state).run.run s₀ = (.ok R, s₁))
     (hT : s.table.arity = context.variables)
     (hT0 : s₀.table.exponents.size = s₀.table.count * context.variables * s₀.table.width.bytes)
     (hx : Extends s₀.table s.table) (hw : ∀ j < wave.size, wave[j]! < 2 ^ 32)
@@ -1034,10 +1119,11 @@ theorem findPacked_wave {context : Context} {limits : Limits} {state : Hex.Groeb
 
 /-- `Reducers.find` returns an element of least rank among those whose leading
 monomial divides `monomial`, or `none` when no element's does. -/
-theorem find_least {context : Context} {limits : Limits} {state : Hex.Groebner.Signature.State}
+theorem find_least {context : Context} {limits limits₀ : Limits}
+    {state : Hex.Groebner.Signature.State}
     {R : Hex.Groebner.Signature.Reducers} {monomial : Nat} {s₀ s₁ s s' : Workspace}
     {r : Option Nat}
-    (hb : (Hex.Groebner.Signature.Reducers.build context limits state).run.run s₀ = (.ok R, s₁))
+    (hb : (Hex.Groebner.Signature.Reducers.build context limits₀ state).run.run s₀ = (.ok R, s₁))
     (hT : s.table.arity = context.variables)
     (hT0 : s₀.table.exponents.size = s₀.table.count * context.variables * s₀.table.width.bytes)
     (hx : Extends s₀.table s.table) (hm : monomial < 2 ^ 32)
