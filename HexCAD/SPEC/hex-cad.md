@@ -633,9 +633,14 @@ Kahan's ellipse with free centre and free axis (four coordinates, two
 bound) and the Davenport–Heintz family `Φ_k` beyond `k = 1` are the
 doubly exponential stress cases. They are fixed registrations, with no
 scaling claim: Kahan's ellipse under McCallum's and Lazard's operators and
-`Φ_2(x, 1)` under Lazard's. Collins' operator on Kahan's ellipse and
-`Φ_3(x, 1)` exceed the measurement caps
+`Φ_2(x, 1)` under Lazard's. Collins' operator on Kahan's ellipse takes about 25 minutes, and
+the projection of `Φ_3(x, 1)` exceeds the 32G memory cap under Collins' and Lazard's operators
 ([hexcad-performance](../../reports/hexcad-performance.md)).
+A `compare` group runs `qe` under Collins', McCallum's and Lazard's operators on the corpus cases
+where none falls back and checks that the answers agree at fixed rational points. The certificate
+path of the `cad` tactic (`Cert.certify` under Lazard's operator) has fixed registrations on
+Kahan's ellipse with free centre and on `Φ_2(x, 1)`, representative observations with no scaling
+claim.
 On Kahan's ellipse the cost is in the lifting shared by all operators, not in Collins'
 projection (19 ms). A stack over a prefix with several irrational coordinates is specialized by
 canonical arithmetic and gets an eliminant of the product of the coordinate degrees, so a few

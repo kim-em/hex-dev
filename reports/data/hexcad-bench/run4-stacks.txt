@@ -1,0 +1,785 @@
+# cpu=81 load=90.28 87.42 100.79 start=2026-12-22T11:19:25Z :: timeout 3600 .lake/build/bin/hexcad_bench stacks kahan-axis collins
+kahan-axis op=collins used=Hex.CAD.Operator.collins run_ns=1515193222363
+stack level=0 degrees=[] spec_ns=1396415 roots_ns=8823774 roots=23
+stack level=3 degrees=[1, 2, 4] spec_ns=21995255 roots_ns=53988463 roots=0
+stack level=3 degrees=[1, 1, 2] spec_ns=726993 roots_ns=10372601 roots=4
+stack level=3 degrees=[1, 2, 4] spec_ns=21882247 roots_ns=56477981 roots=4
+stack level=3 degrees=[1, 1, 2] spec_ns=737313 roots_ns=9852089 roots=4
+stack level=3 degrees=[1, 1, 2] spec_ns=756383 roots_ns=9925099 roots=4
+stack level=3 degrees=[1, 2, 4] spec_ns=22893749 roots_ns=57865107 roots=4
+stack level=3 degrees=[1, 1, 2] spec_ns=745313 roots_ns=10894453 roots=4
+stack level=3 degrees=[1, 2, 4] spec_ns=23295960 roots_ns=55881500 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=26036512 roots_ns=1845477 roots=0
+stack level=3 degrees=[1, 1, 2] spec_ns=817343 roots_ns=10781012 roots=4
+stack level=3 degrees=[1, 1, 2] spec_ns=810413 roots_ns=10420051 roots=4
+stack level=3 degrees=[1, 2, 4] spec_ns=26017792 roots_ns=1850797 roots=0
+stack level=3 degrees=[2, 2, 4] spec_ns=20773582 roots_ns=3003232 roots=0
+stack level=3 degrees=[2, 1, 2] spec_ns=4032256 roots_ns=7120567 roots=4
+stack level=3 degrees=[2, 2, 4] spec_ns=19853337 roots_ns=62344306 roots=4
+stack level=3 degrees=[2, 1, 2] spec_ns=3704864 roots_ns=6320785 roots=4
+stack level=3 degrees=[2, 2, 4] spec_ns=19202785 roots_ns=57398935 roots=0
+stack level=3 degrees=[2, 2, 4] spec_ns=20501679 roots_ns=2937272 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=26910504 roots_ns=1892887 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=26894014 roots_ns=2067338 roots=0
+stack level=1 degrees=[3] spec_ns=8915776 roots_ns=47313206 roots=15
+stack level=2 degrees=[3, 1] spec_ns=2001588 roots_ns=29712456 roots=6
+stack level=3 degrees=[3, 1, 6] spec_ns=326752103 roots_ns=7331209 roots=0
+stack level=2 degrees=[3, 6] spec_ns=64324972 roots_ns=328240799 roots=6
+stack level=3 degrees=[3, 6, 6] spec_ns=261973567 roots_ns=162356218 roots=1
+stack level=3 degrees=[3, 6, 1] spec_ns=261946967 roots_ns=11422806 roots=0
+stack level=3 degrees=[3, 6, 12] spec_ns=184133453530 roots_ns=3299376980 roots=0
+stack level=3 degrees=[3, 6, 1] spec_ns=305589244 roots_ns=11430013 roots=0
+stack level=3 degrees=[3, 6, 1] spec_ns=107188211 roots_ns=2744361 roots=1
+stack level=3 degrees=[3, 6, 1] spec_ns=39509758 roots_ns=139028481 roots=2
+stack level=3 degrees=[3, 6, 1] spec_ns=132629006 roots_ns=5804952 roots=1
+stack level=3 degrees=[3, 6, 1] spec_ns=223779907 roots_ns=6037142 roots=0
+stack level=2 degrees=[3, 1] spec_ns=1917997 roots_ns=28207434 roots=6
+stack level=3 degrees=[3, 1, 6] spec_ns=393282268 roots_ns=9885597 roots=0
+stack level=2 degrees=[3, 1] spec_ns=1958927 roots_ns=29785531 roots=6
+stack level=3 degrees=[3, 1, 1] spec_ns=924833 roots_ns=21749180 roots=4
+stack level=3 degrees=[3, 1, 6] spec_ns=482957709 roots_ns=714415364 roots=4
+stack level=3 degrees=[3, 1, 1] spec_ns=934313 roots_ns=22311922 roots=4
+stack level=2 degrees=[3, 3] spec_ns=14190012 roots_ns=18506659 roots=6
+stack level=3 degrees=[3, 3, 1] spec_ns=18985330 roots_ns=15316366 roots=4
+stack level=3 degrees=[3, 3, 6] spec_ns=205703667 roots_ns=404924763 roots=4
+stack level=3 degrees=[3, 3, 1] spec_ns=16305710 roots_ns=18951191 roots=4
+stack level=3 degrees=[3, 3, 3] spec_ns=13297288 roots_ns=11944314 roots=3
+stack level=3 degrees=[3, 3, 1] spec_ns=9604405 roots_ns=883223 roots=2
+stack level=3 degrees=[3, 3, 1] spec_ns=14401822 roots_ns=961574 roots=1
+stack level=3 degrees=[3, 3, 1] spec_ns=15299977 roots_ns=947124 roots=0
+stack level=2 degrees=[3, 1] spec_ns=1836497 roots_ns=15757667 roots=6
+stack level=3 degrees=[3, 1, 1] spec_ns=711063 roots_ns=17474174 roots=4
+stack level=3 degrees=[3, 1, 6] spec_ns=230209698 roots_ns=385605141 roots=4
+stack level=3 degrees=[3, 1, 1] spec_ns=796253 roots_ns=14680224 roots=4
+stack level=3 degrees=[3, 1, 3] spec_ns=16795622 roots_ns=1218014 roots=0
+stack level=2 degrees=[3, 1] spec_ns=1893497 roots_ns=28871507 roots=6
+stack level=3 degrees=[3, 1, 6] spec_ns=330049046 roots_ns=4979328 roots=0
+stack level=3 degrees=[3, 1, 6] spec_ns=324554986 roots_ns=4981248 roots=0
+stack level=2 degrees=[3, 3] spec_ns=13766220 roots_ns=97419618 roots=5
+stack level=3 degrees=[3, 3, 1] spec_ns=15513139 roots_ns=971403 roots=0
+stack level=3 degrees=[3, 3, 3] spec_ns=15595467 roots_ns=8882133 roots=0
+stack level=3 degrees=[3, 3, 1] spec_ns=15284056 roots_ns=990633 roots=0
+stack level=3 degrees=[3, 3, 1] spec_ns=14722216 roots_ns=1266715 roots=1
+stack level=3 degrees=[3, 3, 1] spec_ns=16660141 roots_ns=1590685 roots=2
+stack level=3 degrees=[3, 3, 3] spec_ns=14145072 roots_ns=12025024 roots=3
+stack level=3 degrees=[3, 3, 1] spec_ns=9975877 roots_ns=3579503 roots=4
+stack level=3 degrees=[3, 3, 3] spec_ns=16703033 roots_ns=9599265 roots=3
+stack level=3 degrees=[3, 3, 1] spec_ns=11652312 roots_ns=1101324 roots=2
+stack level=3 degrees=[3, 3, 1] spec_ns=14666764 roots_ns=860393 roots=1
+stack level=3 degrees=[3, 3, 1] spec_ns=15246128 roots_ns=949403 roots=0
+stack level=3 degrees=[3, 1, 1] spec_ns=602912 roots_ns=13625220 roots=4
+stack level=2 degrees=[3, 6] spec_ns=59829271 roots_ns=307474773 roots=4
+stack level=3 degrees=[3, 6, 1] spec_ns=194928418 roots_ns=139265182 roots=0
+stack level=3 degrees=[3, 6, 1] spec_ns=106490232 roots_ns=2686940 roots=1
+stack level=3 degrees=[3, 6, 1] spec_ns=250594874 roots_ns=10577278 roots=2
+stack level=3 degrees=[3, 6, 6] spec_ns=275916568 roots_ns=197755348 roots=3
+stack level=3 degrees=[3, 6, 1] spec_ns=40539890 roots_ns=142566235 roots=4
+stack level=3 degrees=[3, 6, 6] spec_ns=250132052 roots_ns=154487760 roots=3
+stack level=3 degrees=[3, 6, 1] spec_ns=149155289 roots_ns=6508723 roots=2
+stack level=3 degrees=[3, 6, 1] spec_ns=133317901 roots_ns=5979583 roots=1
+stack level=3 degrees=[3, 6, 1] spec_ns=224029275 roots_ns=5961312 roots=0
+stack level=3 degrees=[3, 1, 1] spec_ns=509762 roots_ns=10060697 roots=4
+stack level=3 degrees=[3, 1, 1] spec_ns=501232 roots_ns=9802286 roots=4
+stack level=2 degrees=[3, 6] spec_ns=59526810 roots_ns=304362921 roots=4
+stack level=3 degrees=[3, 6, 1] spec_ns=224359026 roots_ns=6022053 roots=0
+stack level=3 degrees=[3, 6, 1] spec_ns=133078701 roots_ns=5846031 roots=1
+stack level=3 degrees=[3, 6, 1] spec_ns=148666937 roots_ns=6258573 roots=2
+stack level=3 degrees=[3, 6, 6] spec_ns=245392065 roots_ns=151743700 roots=3
+stack level=3 degrees=[3, 6, 1] spec_ns=39766105 roots_ns=140688120 roots=4
+stack level=3 degrees=[3, 6, 6] spec_ns=275268793 roots_ns=190967054 roots=3
+stack level=3 degrees=[3, 6, 1] spec_ns=249042287 roots_ns=10707350 roots=2
+stack level=3 degrees=[3, 6, 1] spec_ns=106223302 roots_ns=2708509 roots=1
+stack level=3 degrees=[3, 6, 1] spec_ns=193028512 roots_ns=139872266 roots=0
+stack level=3 degrees=[3, 1, 1] spec_ns=601372 roots_ns=13364809 roots=4
+stack level=2 degrees=[3, 3] spec_ns=13694570 roots_ns=97312840 roots=5
+stack level=3 degrees=[3, 3, 1] spec_ns=15477206 roots_ns=977514 roots=0
+stack level=3 degrees=[3, 3, 1] spec_ns=14634773 roots_ns=831613 roots=1
+stack level=3 degrees=[3, 3, 1] spec_ns=11706604 roots_ns=1086634 roots=2
+stack level=3 degrees=[3, 3, 3] spec_ns=16657792 roots_ns=9555445 roots=3
+stack level=3 degrees=[3, 3, 1] spec_ns=9919436 roots_ns=3553953 roots=4
+stack level=3 degrees=[3, 3, 3] spec_ns=13953891 roots_ns=11866995 roots=3
+stack level=3 degrees=[3, 3, 1] spec_ns=16613951 roots_ns=1512586 roots=2
+stack level=3 degrees=[3, 3, 1] spec_ns=14632973 roots_ns=1239785 roots=1
+stack level=3 degrees=[3, 3, 1] spec_ns=15241255 roots_ns=991344 roots=0
+stack level=3 degrees=[3, 3, 3] spec_ns=15587589 roots_ns=9096243 roots=0
+stack level=3 degrees=[3, 3, 1] spec_ns=15528287 roots_ns=965933 roots=0
+stack level=2 degrees=[3, 1] spec_ns=1901637 roots_ns=28570006 roots=6
+stack level=3 degrees=[3, 1, 6] spec_ns=322380217 roots_ns=4989429 roots=0
+stack level=3 degrees=[3, 1, 6] spec_ns=324428935 roots_ns=5012179 roots=0
+stack level=3 degrees=[3, 1, 3] spec_ns=16338110 roots_ns=1135494 roots=0
+stack level=2 degrees=[3, 1] spec_ns=1785937 roots_ns=25580013 roots=6
+stack level=3 degrees=[3, 1, 6] spec_ns=230044098 roots_ns=372728413 roots=0
+stack level=2 degrees=[3, 3] spec_ns=13183308 roots_ns=17514936 roots=6
+stack level=3 degrees=[3, 3, 3] spec_ns=16274409 roots_ns=308262 roots=1
+stack level=3 degrees=[3, 3, 1] spec_ns=15105415 roots_ns=1266775 roots=0
+stack level=3 degrees=[3, 3, 6] spec_ns=205676588 roots_ns=398965140 roots=0
+stack level=3 degrees=[3, 3, 1] spec_ns=17938056 roots_ns=2017198 roots=0
+stack level=2 degrees=[3, 1] spec_ns=1981697 roots_ns=30059651 roots=6
+stack level=3 degrees=[3, 1, 6] spec_ns=475660233 roots_ns=716934341 roots=0
+stack level=3 degrees=[3, 1, 3] spec_ns=18811271 roots_ns=1683326 roots=0
+stack level=2 degrees=[3, 1] spec_ns=1945587 roots_ns=28541214 roots=6
+stack level=3 degrees=[3, 1, 6] spec_ns=389577606 roots_ns=10032867 roots=0
+stack level=2 degrees=[3, 6] spec_ns=59562880 roots_ns=305929767 roots=6
+stack level=3 degrees=[3, 6, 6] spec_ns=275613725 roots_ns=192736160 roots=1
+stack level=3 degrees=[3, 6, 1] spec_ns=204268034 roots_ns=5878211 roots=0
+stack level=3 degrees=[3, 6, 12] spec_ns=182890765025 roots_ns=3399886723 roots=0
+stack level=3 degrees=[3, 6, 1] spec_ns=374469928 roots_ns=11198921 roots=0
+stack level=2 degrees=[3, 1] spec_ns=1859916 roots_ns=17933676 roots=6
+stack level=3 degrees=[3, 1, 6] spec_ns=312984365 roots_ns=7336367 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=34100053 roots_ns=1847757 roots=0
+stack level=3 degrees=[1, 1, 2] spec_ns=824463 roots_ns=9358744 roots=4
+stack level=3 degrees=[1, 2, 4] spec_ns=32225117 roots_ns=1781477 roots=0
+stack level=1 degrees=[4] spec_ns=8785302 roots_ns=28648944 roots=15
+stack level=3 degrees=[4, 1, 4] spec_ns=25181711 roots_ns=30883922 roots=0
+stack level=2 degrees=[4, 2] spec_ns=5726450 roots_ns=8969093 roots=6
+stack level=3 degrees=[4, 2, 1] spec_ns=5745680 roots_ns=6956875 roots=0
+stack level=3 degrees=[4, 2, 4] spec_ns=23622706 roots_ns=143456610 roots=0
+stack level=3 degrees=[4, 2, 1] spec_ns=5803582 roots_ns=6853304 roots=0
+stack level=3 degrees=[4, 2, 1] spec_ns=4948088 roots_ns=5717351 roots=1
+stack level=3 degrees=[4, 2, 1] spec_ns=5384749 roots_ns=6627965 roots=0
+stack level=2 degrees=[4, 1] spec_ns=1141024 roots_ns=10342218 roots=6
+stack level=3 degrees=[4, 1, 4] spec_ns=31678935 roots_ns=38577009 roots=0
+stack level=2 degrees=[4, 1] spec_ns=1084134 roots_ns=10480198 roots=6
+stack level=3 degrees=[4, 1, 4] spec_ns=32899889 roots_ns=97809985 roots=4
+stack level=2 degrees=[4, 4] spec_ns=15119175 roots_ns=90224757 roots=6
+stack level=3 degrees=[4, 4, 1] spec_ns=26051304 roots_ns=104551510 roots=4
+stack level=3 degrees=[4, 4, 8] spec_ns=3085233072 roots_ns=8447156394 roots=4
+stack level=3 degrees=[4, 4, 1] spec_ns=22840114 roots_ns=89661068 roots=4
+stack level=3 degrees=[4, 4, 4] spec_ns=15270006 roots_ns=3250852 roots=3
+stack level=3 degrees=[4, 4, 1] spec_ns=9120283 roots_ns=43642230 roots=2
+stack level=3 degrees=[4, 4, 1] spec_ns=18489228 roots_ns=34266345 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=18531168 roots_ns=31518325 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=22756194 roots_ns=74040451 roots=4
+stack level=3 degrees=[4, 1, 2] spec_ns=6479143 roots_ns=8073180 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=26186575 roots_ns=93157811 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=26881018 roots_ns=89986059 roots=0
+stack level=2 degrees=[4, 4] spec_ns=15773408 roots_ns=91988367 roots=6
+stack level=3 degrees=[4, 4, 1] spec_ns=22050221 roots_ns=39220203 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=3023842377 roots_ns=8280538445 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=19472131 roots_ns=32805330 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=2986330432 roots_ns=8456032359 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=24322049 roots_ns=42535156 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=19609262 roots_ns=36868955 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=24934581 roots_ns=57156819 roots=2
+stack level=3 degrees=[4, 4, 4] spec_ns=15904418 roots_ns=3430983 roots=3
+stack level=3 degrees=[4, 4, 1] spec_ns=9496155 roots_ns=46211109 roots=4
+stack level=3 degrees=[4, 4, 4] spec_ns=29794699 roots_ns=38396770 roots=3
+stack level=3 degrees=[4, 4, 1] spec_ns=13918491 roots_ns=4237676 roots=2
+stack level=3 degrees=[4, 4, 1] spec_ns=18590198 roots_ns=46867402 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=20016983 roots_ns=35620040 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=27351601 roots_ns=96310773 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=27944412 roots_ns=94759547 roots=0
+stack level=2 degrees=[4, 2] spec_ns=6611064 roots_ns=87771971 roots=5
+stack level=3 degrees=[4, 2, 1] spec_ns=6359783 roots_ns=5750741 roots=0
+stack level=3 degrees=[4, 2, 1] spec_ns=6090632 roots_ns=4640787 roots=0
+stack level=3 degrees=[4, 2, 1] spec_ns=5992172 roots_ns=4502716 roots=1
+stack level=3 degrees=[4, 2, 1] spec_ns=6524484 roots_ns=7154056 roots=2
+stack level=3 degrees=[4, 2, 1] spec_ns=5383469 roots_ns=5781472 roots=2
+stack level=3 degrees=[4, 2, 1] spec_ns=5970831 roots_ns=5070029 roots=1
+stack level=3 degrees=[4, 2, 1] spec_ns=6345203 roots_ns=7397847 roots=0
+stack level=2 degrees=[4, 2] spec_ns=6904675 roots_ns=93861893 roots=5
+stack level=3 degrees=[4, 2, 1] spec_ns=6799615 roots_ns=7831729 roots=0
+stack level=3 degrees=[4, 2, 1] spec_ns=6516884 roots_ns=5536270 roots=1
+stack level=3 degrees=[4, 2, 1] spec_ns=5831811 roots_ns=6203303 roots=2
+stack level=3 degrees=[4, 2, 2] spec_ns=7191036 roots_ns=2991481 roots=3
+stack level=3 degrees=[4, 2, 2] spec_ns=7287627 roots_ns=3067421 roots=3
+stack level=3 degrees=[4, 2, 1] spec_ns=6805835 roots_ns=7482087 roots=2
+stack level=3 degrees=[4, 2, 1] spec_ns=6092793 roots_ns=4697697 roots=1
+stack level=3 degrees=[4, 2, 1] spec_ns=6148572 roots_ns=4702128 roots=0
+stack level=3 degrees=[4, 2, 1] spec_ns=6204183 roots_ns=5692611 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=27782351 roots_ns=95671640 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=27182110 roots_ns=92215177 roots=0
+stack level=2 degrees=[4, 4] spec_ns=15119175 roots_ns=89336269 roots=6
+stack level=3 degrees=[4, 4, 1] spec_ns=20336984 roots_ns=37539668 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=18590758 roots_ns=46948242 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=13681120 roots_ns=4029084 roots=2
+stack level=3 degrees=[4, 4, 4] spec_ns=30081641 roots_ns=37776598 roots=3
+stack level=3 degrees=[4, 4, 1] spec_ns=9975186 roots_ns=47149583 roots=4
+stack level=3 degrees=[4, 4, 4] spec_ns=16504280 roots_ns=3555753 roots=3
+stack level=3 degrees=[4, 4, 1] spec_ns=26378377 roots_ns=61640946 roots=2
+stack level=3 degrees=[4, 4, 1] spec_ns=20575445 roots_ns=38030669 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=23951618 roots_ns=42518385 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=3218943508 roots_ns=8595652947 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=19064017 roots_ns=32760607 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=3318485130 roots_ns=9452280398 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=23802305 roots_ns=41459799 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=28545053 roots_ns=95126951 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=27314498 roots_ns=97140679 roots=0
+stack level=3 degrees=[4, 1, 2] spec_ns=7204256 roots_ns=9369292 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=24976240 roots_ns=77114198 roots=0
+stack level=2 degrees=[4, 4] spec_ns=16777180 roots_ns=98606435 roots=6
+stack level=3 degrees=[4, 4, 4] spec_ns=31880155 roots_ns=38012986 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=21172746 roots_ns=37418064 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=3266172305 roots_ns=8972921974 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=32639019 roots_ns=47353873 roots=0
+stack level=2 degrees=[4, 1] spec_ns=1216044 roots_ns=11269372 roots=6
+stack level=3 degrees=[4, 1, 4] spec_ns=34838876 roots_ns=102279533 roots=0
+stack level=3 degrees=[4, 1, 2] spec_ns=7173287 roots_ns=4029084 roots=0
+stack level=2 degrees=[4, 1] spec_ns=1113974 roots_ns=10014506 roots=6
+stack level=3 degrees=[4, 1, 4] spec_ns=31955226 roots_ns=37944868 roots=0
+stack level=2 degrees=[4, 2] spec_ns=5619301 roots_ns=8969513 roots=6
+stack level=3 degrees=[4, 2, 1] spec_ns=5206309 roots_ns=5404179 roots=0
+stack level=3 degrees=[4, 2, 4] spec_ns=22599233 roots_ns=138982597 roots=0
+stack level=3 degrees=[4, 2, 1] spec_ns=6301933 roots_ns=7624158 roots=0
+stack level=2 degrees=[4, 1] spec_ns=1070474 roots_ns=9704414 roots=6
+stack level=3 degrees=[4, 1, 4] spec_ns=25744234 roots_ns=31147354 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=33434471 roots_ns=39515095 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=35446869 roots_ns=41039989 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=34791467 roots_ns=40067705 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=35537008 roots_ns=39869456 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=33347201 roots_ns=38603811 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=33497582 roots_ns=39570884 roots=0
+stack level=1 degrees=[4] spec_ns=11271901 roots_ns=31142924 roots=15
+stack level=3 degrees=[4, 1, 4] spec_ns=31663166 roots_ns=81000715 roots=0
+stack level=2 degrees=[4, 4] spec_ns=14616573 roots_ns=119363736 roots=6
+stack level=3 degrees=[4, 4, 4] spec_ns=25065121 roots_ns=19681382 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=19280969 roots_ns=74061701 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=2950243228 roots_ns=15288768971 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=21172377 roots_ns=81484075 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=13243259 roots_ns=6400213 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=8298901 roots_ns=50983745 roots=2
+stack level=3 degrees=[4, 4, 1] spec_ns=15122903 roots_ns=51130036 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=17494874 roots_ns=50616324 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=28529782 roots_ns=112212858 roots=0
+stack level=2 degrees=[4, 1] spec_ns=1038364 roots_ns=10400888 roots=6
+stack level=3 degrees=[4, 1, 4] spec_ns=28738033 roots_ns=117210026 roots=4
+stack level=2 degrees=[4, 4] spec_ns=16684079 roots_ns=112120108 roots=6
+stack level=3 degrees=[4, 4, 1] spec_ns=26532627 roots_ns=133185063 roots=4
+stack level=3 degrees=[4, 4, 8] spec_ns=3031432142 roots_ns=12077583866 roots=4
+stack level=3 degrees=[4, 4, 1] spec_ns=22606241 roots_ns=113536392 roots=4
+stack level=3 degrees=[4, 4, 4] spec_ns=17326553 roots_ns=3193581 roots=3
+stack level=3 degrees=[4, 4, 1] spec_ns=8835632 roots_ns=64645885 roots=2
+stack level=3 degrees=[4, 4, 1] spec_ns=16202298 roots_ns=33078169 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=18305567 roots_ns=31251893 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=20238173 roots_ns=77459992 roots=4
+stack level=3 degrees=[4, 1, 2] spec_ns=6370624 roots_ns=8184640 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=29192865 roots_ns=107804792 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=29084265 roots_ns=107902251 roots=0
+stack level=2 degrees=[4, 4] spec_ns=15217974 roots_ns=101183558 roots=6
+stack level=3 degrees=[4, 4, 1] spec_ns=19651740 roots_ns=39097841 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=3041001007 roots_ns=12139318560 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=18344616 roots_ns=31128151 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=3032731805 roots_ns=12027063207 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=19255290 roots_ns=48849164 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=16242889 roots_ns=33374169 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=22408629 roots_ns=50147390 roots=2
+stack level=3 degrees=[4, 4, 4] spec_ns=18066385 roots_ns=3226901 roots=3
+stack level=3 degrees=[4, 4, 1] spec_ns=8803732 roots_ns=68747706 roots=4
+stack level=3 degrees=[4, 4, 4] spec_ns=27365707 roots_ns=29104955 roots=3
+stack level=3 degrees=[4, 4, 1] spec_ns=13443478 roots_ns=4711607 roots=2
+stack level=3 degrees=[4, 4, 1] spec_ns=17019670 roots_ns=68704447 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=18717126 roots_ns=36571821 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=24655398 roots_ns=103266560 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=25873472 roots_ns=101690124 roots=0
+stack level=2 degrees=[4, 4] spec_ns=13400798 roots_ns=113349466 roots=6
+stack level=3 degrees=[4, 4, 1] spec_ns=17809183 roots_ns=51918747 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=2974893521 roots_ns=16409102953 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=16533309 roots_ns=52329570 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=3131504985 roots_ns=15981553171 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=19021788 roots_ns=58721980 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=13676060 roots_ns=6530693 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=20150712 roots_ns=76001422 roots=2
+stack level=3 degrees=[4, 4, 4] spec_ns=27636310 roots_ns=23818415 roots=3
+stack level=3 degrees=[4, 4, 1] spec_ns=8512041 roots_ns=52413529 roots=4
+stack level=3 degrees=[4, 4, 4] spec_ns=25965812 roots_ns=21718918 roots=3
+stack level=3 degrees=[4, 4, 1] spec_ns=14854624 roots_ns=51776466 roots=2
+stack level=3 degrees=[4, 4, 1] spec_ns=15495434 roots_ns=54723967 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=18455716 roots_ns=52559189 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=24913350 roots_ns=102904328 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=26078824 roots_ns=107311795 roots=0
+stack level=2 degrees=[4, 2] spec_ns=6792524 roots_ns=108275798 roots=5
+stack level=3 degrees=[4, 2, 1] spec_ns=6198703 roots_ns=7624148 roots=0
+stack level=3 degrees=[4, 2, 2] spec_ns=7574556 roots_ns=14460001 roots=0
+stack level=3 degrees=[4, 2, 1] spec_ns=6053263 roots_ns=6715454 roots=0
+stack level=3 degrees=[4, 2, 1] spec_ns=5863831 roots_ns=6938845 roots=1
+stack level=3 degrees=[4, 2, 1] spec_ns=6313103 roots_ns=7697177 roots=2
+stack level=3 degrees=[4, 2, 2] spec_ns=7324996 roots_ns=3958194 roots=3
+stack level=3 degrees=[4, 2, 2] spec_ns=7412897 roots_ns=4165955 roots=3
+stack level=3 degrees=[4, 2, 1] spec_ns=5452149 roots_ns=7018645 roots=2
+stack level=3 degrees=[4, 2, 1] spec_ns=6206571 roots_ns=7104656 roots=1
+stack level=3 degrees=[4, 2, 1] spec_ns=6485694 roots_ns=4517217 roots=0
+stack level=2 degrees=[4, 2] spec_ns=7198376 roots_ns=114031219 roots=5
+stack level=3 degrees=[4, 2, 1] spec_ns=6118933 roots_ns=4410126 roots=0
+stack level=3 degrees=[4, 2, 1] spec_ns=6071022 roots_ns=6972884 roots=1
+stack level=3 degrees=[4, 2, 1] spec_ns=5508850 roots_ns=6823694 roots=2
+stack level=3 degrees=[4, 2, 2] spec_ns=7499797 roots_ns=4194056 roots=3
+stack level=3 degrees=[4, 2, 2] spec_ns=7444646 roots_ns=3901554 roots=3
+stack level=3 degrees=[4, 2, 1] spec_ns=6281982 roots_ns=7796438 roots=2
+stack level=3 degrees=[4, 2, 1] spec_ns=5837211 roots_ns=6925626 roots=1
+stack level=3 degrees=[4, 2, 1] spec_ns=6099701 roots_ns=6728614 roots=0
+stack level=3 degrees=[4, 2, 2] spec_ns=7546208 roots_ns=14507231 roots=0
+stack level=3 degrees=[4, 2, 1] spec_ns=6201913 roots_ns=7514477 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=25162809 roots_ns=101188524 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=23931414 roots_ns=98295304 roots=0
+stack level=2 degrees=[4, 4] spec_ns=14522472 roots_ns=97425240 roots=6
+stack level=3 degrees=[4, 4, 1] spec_ns=18031225 roots_ns=51360053 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=14812844 roots_ns=53158062 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=14288890 roots_ns=49222696 roots=2
+stack level=3 degrees=[4, 4, 4] spec_ns=25636253 roots_ns=21580917 roots=3
+stack level=3 degrees=[4, 4, 1] spec_ns=8328060 roots_ns=51642056 roots=4
+stack level=3 degrees=[4, 4, 4] spec_ns=28416221 roots_ns=23603705 roots=3
+stack level=3 degrees=[4, 4, 1] spec_ns=19681010 roots_ns=75405402 roots=2
+stack level=3 degrees=[4, 4, 1] spec_ns=13675748 roots_ns=6463673 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=18402237 roots_ns=60864788 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=3178095971 roots_ns=16580178146 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=17735080 roots_ns=54648517 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=3169219410 roots_ns=16641719004 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=19780472 roots_ns=57381757 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=26362445 roots_ns=109892607 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=26482985 roots_ns=110837181 roots=0
+stack level=2 degrees=[4, 4] spec_ns=17618704 roots_ns=115277106 roots=6
+stack level=3 degrees=[4, 4, 1] spec_ns=19122330 roots_ns=37197534 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=17547223 roots_ns=73440776 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=14280992 roots_ns=4828817 roots=2
+stack level=3 degrees=[4, 4, 4] spec_ns=30138739 roots_ns=30505611 roots=3
+stack level=3 degrees=[4, 4, 1] spec_ns=9383724 roots_ns=70944236 roots=4
+stack level=3 degrees=[4, 4, 4] spec_ns=19505471 roots_ns=3659863 roots=3
+stack level=3 degrees=[4, 4, 1] spec_ns=25304001 roots_ns=56184003 roots=2
+stack level=3 degrees=[4, 4, 1] spec_ns=18276437 roots_ns=37286435 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=21725408 roots_ns=53924215 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=3358577562 roots_ns=13507406362 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=21228706 roots_ns=36583512 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=3418032117 roots_ns=14953928497 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=24631160 roots_ns=49255701 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=37805080 roots_ns=137803784 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=37026366 roots_ns=136257990 roots=0
+stack level=3 degrees=[4, 1, 2] spec_ns=7838429 roots_ns=10189557 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=25192793 roots_ns=95660061 roots=0
+stack level=2 degrees=[4, 4] spec_ns=19736973 roots_ns=130476097 roots=6
+stack level=3 degrees=[4, 4, 4] spec_ns=34892918 roots_ns=35352391 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=22167231 roots_ns=43249478 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=3869939158 roots_ns=14822476924 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=29172007 roots_ns=54822829 roots=0
+stack level=2 degrees=[4, 1] spec_ns=1324315 roots_ns=13021778 roots=6
+stack level=3 degrees=[4, 1, 4] spec_ns=35907310 roots_ns=141267374 roots=0
+stack level=3 degrees=[4, 1, 2] spec_ns=8415141 roots_ns=11178531 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=33422922 roots_ns=130151244 roots=0
+stack level=2 degrees=[4, 4] spec_ns=16024379 roots_ns=111062343 roots=6
+stack level=3 degrees=[4, 4, 4] spec_ns=31828865 roots_ns=26493067 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=20212344 roots_ns=59829187 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=3381386662 roots_ns=16796821658 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=22883383 roots_ns=67431346 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=34516085 roots_ns=83266623 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=30794343 roots_ns=39366613 roots=0
+stack level=3 degrees=[1, 1, 2] spec_ns=737433 roots_ns=9543054 roots=4
+stack level=3 degrees=[1, 2, 4] spec_ns=32329177 roots_ns=41106760 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=28972385 roots_ns=40932859 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=29930430 roots_ns=40284276 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=29009345 roots_ns=39129903 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=30280029 roots_ns=39216983 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=28544005 roots_ns=97524204 roots=4
+stack level=3 degrees=[1, 2, 4] spec_ns=26758498 roots_ns=93263058 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=27384879 roots_ns=92407407 roots=4
+stack level=3 degrees=[1, 2, 4] spec_ns=26626447 roots_ns=91176342 roots=0
+stack level=3 degrees=[2, 2, 4] spec_ns=18104636 roots_ns=44449591 roots=0
+stack level=3 degrees=[2, 2, 4] spec_ns=18227446 roots_ns=45275505 roots=0
+stack level=3 degrees=[2, 1, 2] spec_ns=4126445 roots_ns=6836475 roots=4
+stack level=3 degrees=[2, 1, 2] spec_ns=4068325 roots_ns=6547063 roots=4
+stack level=3 degrees=[2, 2, 4] spec_ns=18151957 roots_ns=47190041 roots=4
+stack level=3 degrees=[2, 2, 4] spec_ns=18068844 roots_ns=46185478 roots=0
+stack level=3 degrees=[2, 1, 2] spec_ns=4488627 roots_ns=7632688 roots=4
+stack level=3 degrees=[2, 1, 2] spec_ns=4512537 roots_ns=6199832 roots=0
+stack level=2 degrees=[2, 2] spec_ns=4247436 roots_ns=5913261 roots=6
+stack level=3 degrees=[2, 2, 4] spec_ns=19574231 roots_ns=75699905 roots=0
+stack level=3 degrees=[2, 2, 4] spec_ns=19114080 roots_ns=73540476 roots=0
+stack level=3 degrees=[2, 1, 2] spec_ns=4118325 roots_ns=6693515 roots=4
+stack level=3 degrees=[2, 2, 4] spec_ns=19779792 roots_ns=76067927 roots=4
+stack level=3 degrees=[2, 2, 4] spec_ns=20484755 roots_ns=75276074 roots=0
+stack level=2 degrees=[2, 2] spec_ns=4237885 roots_ns=5954762 roots=6
+stack level=3 degrees=[2, 2, 4] spec_ns=21603829 roots_ns=74252839 roots=0
+stack level=3 degrees=[2, 2, 4] spec_ns=20557905 roots_ns=73700418 roots=0
+stack level=3 degrees=[2, 1, 2] spec_ns=4315915 roots_ns=6947166 roots=4
+stack level=3 degrees=[2, 1, 2] spec_ns=4331636 roots_ns=5725621 roots=0
+stack level=3 degrees=[2, 2, 4] spec_ns=19178909 roots_ns=79589980 roots=4
+stack level=3 degrees=[2, 2, 4] spec_ns=21109507 roots_ns=76322018 roots=0
+stack level=3 degrees=[2, 1, 2] spec_ns=3879394 roots_ns=6555904 roots=4
+stack level=3 degrees=[2, 2, 4] spec_ns=19289381 roots_ns=46169757 roots=0
+stack level=3 degrees=[2, 2, 4] spec_ns=18685928 roots_ns=46473468 roots=0
+stack level=3 degrees=[2, 1, 2] spec_ns=4112244 roots_ns=6754145 roots=4
+stack level=3 degrees=[2, 1, 2] spec_ns=4262486 roots_ns=6008732 roots=0
+stack level=3 degrees=[2, 1, 2] spec_ns=3976865 roots_ns=6606984 roots=4
+stack level=3 degrees=[2, 1, 2] spec_ns=4567707 roots_ns=7238965 roots=4
+stack level=3 degrees=[2, 1, 2] spec_ns=4646747 roots_ns=6092562 roots=0
+stack level=3 degrees=[2, 2, 4] spec_ns=18101706 roots_ns=52504600 roots=4
+stack level=3 degrees=[2, 2, 4] spec_ns=18215686 roots_ns=49281639 roots=0
+stack level=3 degrees=[2, 1, 2] spec_ns=4872718 roots_ns=8131790 roots=4
+stack level=3 degrees=[2, 1, 2] spec_ns=4745578 roots_ns=6286263 roots=0
+stack level=2 degrees=[2, 2] spec_ns=4071015 roots_ns=5962032 roots=6
+stack level=3 degrees=[1, 2, 4] spec_ns=29577457 roots_ns=97522335 roots=4
+stack level=3 degrees=[1, 2, 4] spec_ns=28049043 roots_ns=94296802 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=28285762 roots_ns=97295224 roots=4
+stack level=3 degrees=[1, 2, 4] spec_ns=26922247 roots_ns=94003663 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=30959651 roots_ns=38848492 roots=0
+stack level=3 degrees=[1, 1, 2] spec_ns=701843 roots_ns=9358754 roots=4
+stack level=3 degrees=[1, 2, 4] spec_ns=29789468 roots_ns=42034482 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=28897386 roots_ns=40929478 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=29252906 roots_ns=41552721 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=28931335 roots_ns=40813648 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=31079444 roots_ns=41087509 roots=0
+stack level=1 degrees=[4] spec_ns=10955580 roots_ns=30910362 roots=15
+stack level=3 degrees=[4, 1, 4] spec_ns=33777893 roots_ns=82876911 roots=0
+stack level=2 degrees=[4, 4] spec_ns=13998471 roots_ns=119259024 roots=6
+stack level=3 degrees=[4, 4, 4] spec_ns=25176280 roots_ns=20568646 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=20223674 roots_ns=76023126 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=3044673496 roots_ns=16294851777 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=22981493 roots_ns=87915699 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=13755190 roots_ns=6884665 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=8916433 roots_ns=52598101 roots=2
+stack level=3 degrees=[4, 4, 1] spec_ns=15426055 roots_ns=54389307 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=18359237 roots_ns=53876316 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=31913066 roots_ns=122293803 roots=0
+stack level=2 degrees=[4, 1] spec_ns=1112104 roots_ns=11144129 roots=6
+stack level=3 degrees=[4, 1, 4] spec_ns=31068014 roots_ns=125629175 roots=4
+stack level=2 degrees=[4, 4] spec_ns=16508299 roots_ns=106889928 roots=6
+stack level=3 degrees=[4, 4, 1] spec_ns=28147362 roots_ns=141967396 roots=4
+stack level=3 degrees=[4, 4, 8] spec_ns=3282175353 roots_ns=13283118195 roots=4
+stack level=3 degrees=[4, 4, 1] spec_ns=23389237 roots_ns=123991170 roots=4
+stack level=3 degrees=[4, 4, 4] spec_ns=19449232 roots_ns=3680664 roots=3
+stack level=3 degrees=[4, 4, 1] spec_ns=9959167 roots_ns=70514351 roots=2
+stack level=3 degrees=[4, 4, 1] spec_ns=18183958 roots_ns=37054927 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=19549972 roots_ns=34101567 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=22157283 roots_ns=84805333 roots=4
+stack level=3 degrees=[4, 1, 2] spec_ns=7045436 roots_ns=8524892 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=32524941 roots_ns=115993659 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=29611410 roots_ns=115612449 roots=0
+stack level=2 degrees=[4, 4] spec_ns=16965563 roots_ns=110038778 roots=6
+stack level=3 degrees=[4, 4, 1] spec_ns=19924535 roots_ns=41554953 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=3287316683 roots_ns=12753545969 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=19027209 roots_ns=32075558 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=3171537019 roots_ns=12509319670 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=21132886 roots_ns=52725313 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=16473490 roots_ns=36169302 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=24033067 roots_ns=50929136 roots=2
+stack level=3 degrees=[4, 4, 4] spec_ns=18459298 roots_ns=3539503 roots=3
+stack level=3 degrees=[4, 4, 1] spec_ns=9523745 roots_ns=71336289 roots=4
+stack level=3 degrees=[4, 4, 4] spec_ns=30596432 roots_ns=31206894 roots=3
+stack level=3 degrees=[4, 4, 1] spec_ns=12795327 roots_ns=4265316 roots=2
+stack level=3 degrees=[4, 4, 1] spec_ns=16083097 roots_ns=69339164 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=16957952 roots_ns=35434720 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=25121172 roots_ns=103439217 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=24141728 roots_ns=104551311 roots=0
+stack level=2 degrees=[4, 4] spec_ns=14060112 roots_ns=116654285 roots=6
+stack level=3 degrees=[4, 4, 1] spec_ns=18981460 roots_ns=54262958 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=2962395687 roots_ns=16271589135 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=17508993 roots_ns=52065470 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=3006701813 roots_ns=16025188220 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=21339628 roots_ns=67092666 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=15587027 roots_ns=7598368 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=22715384 roots_ns=86597047 roots=2
+stack level=3 degrees=[4, 4, 4] spec_ns=32360399 roots_ns=27299670 roots=3
+stack level=3 degrees=[4, 4, 1] spec_ns=9785936 roots_ns=58409564 roots=4
+stack level=3 degrees=[4, 4, 4] spec_ns=28924627 roots_ns=23423405 roots=3
+stack level=3 degrees=[4, 4, 1] spec_ns=15983698 roots_ns=55691604 roots=2
+stack level=3 degrees=[4, 4, 1] spec_ns=16758651 roots_ns=59822509 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=20050584 roots_ns=57519412 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=27615361 roots_ns=111053626 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=27698341 roots_ns=111294999 roots=0
+stack level=2 degrees=[4, 2] spec_ns=7208887 roots_ns=118756546 roots=5
+stack level=3 degrees=[4, 2, 1] spec_ns=6600514 roots_ns=8011759 roots=0
+stack level=3 degrees=[4, 2, 2] spec_ns=7937299 roots_ns=15014165 roots=0
+stack level=3 degrees=[4, 2, 1] spec_ns=6399704 roots_ns=7074806 roots=0
+stack level=3 degrees=[4, 2, 1] spec_ns=6033932 roots_ns=7187946 roots=1
+stack level=3 degrees=[4, 2, 1] spec_ns=6435784 roots_ns=7986239 roots=2
+stack level=3 degrees=[4, 2, 2] spec_ns=7506507 roots_ns=3942945 roots=3
+stack level=3 degrees=[4, 2, 2] spec_ns=7427647 roots_ns=4159405 roots=3
+stack level=3 degrees=[4, 2, 1] spec_ns=5376720 roots_ns=6960356 roots=2
+stack level=3 degrees=[4, 2, 1] spec_ns=6075602 roots_ns=6903735 roots=1
+stack level=3 degrees=[4, 2, 1] spec_ns=6266893 roots_ns=4351676 roots=0
+stack level=2 degrees=[4, 2] spec_ns=6962615 roots_ns=112692913 roots=5
+stack level=3 degrees=[4, 2, 1] spec_ns=6074282 roots_ns=4328006 roots=0
+stack level=3 degrees=[4, 2, 1] spec_ns=5929441 roots_ns=6743745 roots=1
+stack level=3 degrees=[4, 2, 1] spec_ns=5295819 roots_ns=6789915 roots=2
+stack level=3 degrees=[4, 2, 2] spec_ns=7392877 roots_ns=4118585 roots=3
+stack level=3 degrees=[4, 2, 2] spec_ns=7417107 roots_ns=3962344 roots=3
+stack level=3 degrees=[4, 2, 1] spec_ns=6377294 roots_ns=7817918 roots=2
+stack level=3 degrees=[4, 2, 1] spec_ns=5872462 roots_ns=7045836 roots=1
+stack level=3 degrees=[4, 2, 1] spec_ns=6235744 roots_ns=6989886 roots=0
+stack level=3 degrees=[4, 2, 2] spec_ns=7771658 roots_ns=14773454 roots=0
+stack level=3 degrees=[4, 2, 1] spec_ns=6580954 roots_ns=7802809 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=25122762 roots_ns=102227344 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=25298513 roots_ns=102224265 roots=0
+stack level=2 degrees=[4, 4] spec_ns=14711884 roots_ns=102565705 roots=6
+stack level=3 degrees=[4, 4, 1] spec_ns=18595220 roots_ns=54423899 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=16195799 roots_ns=58761505 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=16004168 roots_ns=54943351 roots=2
+stack level=3 degrees=[4, 4, 4] spec_ns=28176884 roots_ns=23441517 roots=3
+stack level=3 degrees=[4, 4, 1] spec_ns=9385844 roots_ns=57516571 roots=4
+stack level=3 degrees=[4, 4, 4] spec_ns=32081327 roots_ns=27140659 roots=3
+stack level=3 degrees=[4, 4, 1] spec_ns=22975764 roots_ns=87367282 roots=2
+stack level=3 degrees=[4, 4, 1] spec_ns=15931518 roots_ns=7740588 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=21684620 roots_ns=68112299 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=3289606581 roots_ns=15842817502 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=15831669 roots_ns=49223880 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=3009417617 roots_ns=15358494067 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=17912748 roots_ns=51790091 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=23710079 roots_ns=98878867 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=23732268 roots_ns=99244839 roots=0
+stack level=2 degrees=[4, 4] spec_ns=15465538 roots_ns=101371436 roots=6
+stack level=3 degrees=[4, 4, 1] spec_ns=17036364 roots_ns=33173293 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=15589017 roots_ns=64684851 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=12615187 roots_ns=4288426 roots=2
+stack level=3 degrees=[4, 4, 4] spec_ns=29328319 roots_ns=28361445 roots=3
+stack level=3 degrees=[4, 4, 1] spec_ns=8887173 roots_ns=66008815 roots=4
+stack level=3 degrees=[4, 4, 4] spec_ns=17360725 roots_ns=3205042 roots=3
+stack level=3 degrees=[4, 4, 1] spec_ns=22297323 roots_ns=49246613 roots=2
+stack level=3 degrees=[4, 4, 1] spec_ns=16192460 roots_ns=33011272 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=19007651 roots_ns=48179089 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=3028547474 roots_ns=12018852508 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=18448677 roots_ns=31119494 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=3051172249 roots_ns=12982364589 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=23325615 roots_ns=43778060 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=34222645 roots_ns=123088242 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=32554829 roots_ns=115592205 roots=0
+stack level=3 degrees=[4, 1, 2] spec_ns=6837125 roots_ns=8654682 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=21271808 roots_ns=80451936 roots=0
+stack level=2 degrees=[4, 4] spec_ns=16554740 roots_ns=110236015 roots=6
+stack level=3 degrees=[4, 4, 4] spec_ns=29851819 roots_ns=29589968 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=18447049 roots_ns=36392023 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=3387676707 roots_ns=12624367991 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=22993424 roots_ns=44418273 roots=0
+stack level=2 degrees=[4, 1] spec_ns=1087064 roots_ns=10356458 roots=6
+stack level=3 degrees=[4, 1, 4] spec_ns=29622038 roots_ns=117595291 roots=0
+stack level=3 degrees=[4, 1, 2] spec_ns=6899406 roots_ns=9142883 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=29144046 roots_ns=110454806 roots=0
+stack level=2 degrees=[4, 4] spec_ns=13287449 roots_ns=91706406 roots=6
+stack level=3 degrees=[4, 4, 4] spec_ns=27279379 roots_ns=22332452 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=17555194 roots_ns=53186305 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=2882045593 roots_ns=15096304148 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=21012349 roots_ns=62333925 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=31183778 roots_ns=79025098 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=32641173 roots_ns=38077633 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=32756995 roots_ns=38043307 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=32684107 roots_ns=38147427 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=32606906 roots_ns=37894127 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=32592144 roots_ns=37914988 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=32442005 roots_ns=37888937 roots=0
+stack level=1 degrees=[4] spec_ns=8202844 roots_ns=27517993 roots=15
+stack level=3 degrees=[4, 1, 4] spec_ns=23949550 roots_ns=29556312 roots=0
+stack level=2 degrees=[4, 2] spec_ns=5370712 roots_ns=8472875 roots=6
+stack level=3 degrees=[4, 2, 1] spec_ns=5321212 roots_ns=6472637 roots=0
+stack level=3 degrees=[4, 2, 4] spec_ns=22011431 roots_ns=136019114 roots=0
+stack level=3 degrees=[4, 2, 1] spec_ns=5586103 roots_ns=6741098 roots=0
+stack level=3 degrees=[4, 2, 1] spec_ns=4728589 roots_ns=5441273 roots=1
+stack level=3 degrees=[4, 2, 1] spec_ns=5103211 roots_ns=6303876 roots=0
+stack level=2 degrees=[4, 1] spec_ns=1085124 roots_ns=9884951 roots=6
+stack level=3 degrees=[4, 1, 4] spec_ns=30669016 roots_ns=35946340 roots=0
+stack level=2 degrees=[4, 1] spec_ns=1036134 roots_ns=10168822 roots=6
+stack level=3 degrees=[4, 1, 4] spec_ns=31360249 roots_ns=96784481 roots=4
+stack level=2 degrees=[4, 4] spec_ns=14915523 roots_ns=86639068 roots=6
+stack level=3 degrees=[4, 4, 1] spec_ns=25113364 roots_ns=100888107 roots=4
+stack level=3 degrees=[4, 4, 8] spec_ns=2972869094 roots_ns=8248189971 roots=4
+stack level=3 degrees=[4, 4, 1] spec_ns=22705193 roots_ns=90018281 roots=4
+stack level=3 degrees=[4, 4, 4] spec_ns=15137075 roots_ns=3312742 roots=3
+stack level=3 degrees=[4, 4, 1] spec_ns=9054833 roots_ns=43141328 roots=2
+stack level=3 degrees=[4, 4, 1] spec_ns=18284427 roots_ns=33965076 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=18482658 roots_ns=31487525 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=22556013 roots_ns=72753618 roots=4
+stack level=3 degrees=[4, 1, 2] spec_ns=6412284 roots_ns=8153160 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=25545474 roots_ns=88683626 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=25630144 roots_ns=88659406 roots=0
+stack level=2 degrees=[4, 4] spec_ns=14936535 roots_ns=85836345 roots=6
+stack level=3 degrees=[4, 4, 1] spec_ns=21103507 roots_ns=37703078 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=2973421614 roots_ns=8342925738 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=18802019 roots_ns=31722336 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=2974818690 roots_ns=8708241548 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=26289788 roots_ns=46540492 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=21527249 roots_ns=40146548 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=27098130 roots_ns=60117052 roots=2
+stack level=3 degrees=[4, 4, 4] spec_ns=16513251 roots_ns=3665033 roots=3
+stack level=3 degrees=[4, 4, 1] spec_ns=10130858 roots_ns=49255391 roots=4
+stack level=3 degrees=[4, 4, 4] spec_ns=31193616 roots_ns=39342025 roots=3
+stack level=3 degrees=[4, 4, 1] spec_ns=13927761 roots_ns=4160826 roots=2
+stack level=3 degrees=[4, 4, 1] spec_ns=18345708 roots_ns=48181188 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=20684186 roots_ns=36979257 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=28768627 roots_ns=97824101 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=27590321 roots_ns=96436176 roots=0
+stack level=2 degrees=[4, 2] spec_ns=6916556 roots_ns=90419324 roots=5
+stack level=3 degrees=[4, 2, 1] spec_ns=6324803 roots_ns=5700741 roots=0
+stack level=3 degrees=[4, 2, 1] spec_ns=5947772 roots_ns=4601247 roots=0
+stack level=3 degrees=[4, 2, 1] spec_ns=6033393 roots_ns=4527556 roots=1
+stack level=3 degrees=[4, 2, 1] spec_ns=6415994 roots_ns=6952865 roots=2
+stack level=3 degrees=[4, 2, 1] spec_ns=5449180 roots_ns=5942771 roots=2
+stack level=3 degrees=[4, 2, 1] spec_ns=6286803 roots_ns=5375080 roots=1
+stack level=3 degrees=[4, 2, 1] spec_ns=6537334 roots_ns=7626278 roots=0
+stack level=2 degrees=[4, 2] spec_ns=6701014 roots_ns=91626569 roots=5
+stack level=3 degrees=[4, 2, 1] spec_ns=6718426 roots_ns=7890109 roots=0
+stack level=3 degrees=[4, 2, 1] spec_ns=6576004 roots_ns=5686971 roots=1
+stack level=3 degrees=[4, 2, 1] spec_ns=5869021 roots_ns=6268723 roots=2
+stack level=3 degrees=[4, 2, 2] spec_ns=7052625 roots_ns=3135322 roots=3
+stack level=3 degrees=[4, 2, 2] spec_ns=7408538 roots_ns=3012971 roots=3
+stack level=3 degrees=[4, 2, 1] spec_ns=6783334 roots_ns=7409958 roots=2
+stack level=3 degrees=[4, 2, 1] spec_ns=6086732 roots_ns=4846788 roots=1
+stack level=3 degrees=[4, 2, 1] spec_ns=6304473 roots_ns=4943759 roots=0
+stack level=3 degrees=[4, 2, 1] spec_ns=6375944 roots_ns=5957671 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=28164094 roots_ns=95836304 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=28081715 roots_ns=100072329 roots=0
+stack level=2 degrees=[4, 4] spec_ns=16136409 roots_ns=93339975 roots=6
+stack level=3 degrees=[4, 4, 1] spec_ns=19762334 roots_ns=35670661 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=17426105 roots_ns=45583228 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=13831791 roots_ns=4081975 roots=2
+stack level=3 degrees=[4, 4, 4] spec_ns=29303019 roots_ns=37169547 roots=3
+stack level=3 degrees=[4, 4, 1] spec_ns=9842036 roots_ns=48313269 roots=4
+stack level=3 degrees=[4, 4, 4] spec_ns=17745095 roots_ns=3762873 roots=3
+stack level=3 degrees=[4, 4, 1] spec_ns=25956687 roots_ns=60203202 roots=2
+stack level=3 degrees=[4, 4, 1] spec_ns=20495175 roots_ns=37655119 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=24139040 roots_ns=42945479 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=3307421609 roots_ns=8722117387 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=18671179 roots_ns=31778884 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=3089341187 roots_ns=8793266769 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=22232822 roots_ns=40462176 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=27758171 roots_ns=96017729 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=27818261 roots_ns=95782228 roots=0
+stack level=3 degrees=[4, 1, 2] spec_ns=6958125 roots_ns=8933503 roots=0
+stack level=3 degrees=[4, 1, 4] spec_ns=25979006 roots_ns=82897691 roots=0
+stack level=2 degrees=[4, 4] spec_ns=17141583 roots_ns=102228381 roots=6
+stack level=3 degrees=[4, 4, 4] spec_ns=31559105 roots_ns=36949904 roots=1
+stack level=3 degrees=[4, 4, 1] spec_ns=20797246 roots_ns=38015988 roots=0
+stack level=3 degrees=[4, 4, 8] spec_ns=3192706975 roots_ns=8479207328 roots=0
+stack level=3 degrees=[4, 4, 1] spec_ns=31168185 roots_ns=42325675 roots=0
+stack level=2 degrees=[4, 1] spec_ns=1095484 roots_ns=10015146 roots=6
+stack level=3 degrees=[4, 1, 4] spec_ns=31455586 roots_ns=100521600 roots=0
+stack level=3 degrees=[4, 1, 2] spec_ns=7360127 roots_ns=4004995 roots=0
+stack level=2 degrees=[4, 1] spec_ns=1124374 roots_ns=9903566 roots=6
+stack level=3 degrees=[4, 1, 4] spec_ns=30937743 roots_ns=36464605 roots=0
+stack level=2 degrees=[4, 2] spec_ns=5477120 roots_ns=8651682 roots=6
+stack level=3 degrees=[4, 2, 1] spec_ns=5105009 roots_ns=5195959 roots=0
+stack level=3 degrees=[4, 2, 4] spec_ns=22583583 roots_ns=138262707 roots=0
+stack level=3 degrees=[4, 2, 1] spec_ns=6206834 roots_ns=7599598 roots=0
+stack level=2 degrees=[4, 1] spec_ns=1022714 roots_ns=9199084 roots=6
+stack level=3 degrees=[4, 1, 4] spec_ns=24207199 roots_ns=29909710 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=30442681 roots_ns=1683247 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=30770955 roots_ns=1734786 roots=0
+stack level=1 degrees=[3] spec_ns=8651912 roots_ns=46501130 roots=15
+stack level=2 degrees=[3, 1] spec_ns=1970347 roots_ns=28796177 roots=6
+stack level=3 degrees=[3, 1, 6] spec_ns=308144812 roots_ns=6964976 roots=0
+stack level=2 degrees=[3, 6] spec_ns=59765248 roots_ns=306661697 roots=6
+stack level=3 degrees=[3, 6, 6] spec_ns=246788937 roots_ns=151788068 roots=1
+stack level=3 degrees=[3, 6, 1] spec_ns=242649141 roots_ns=10337428 roots=0
+stack level=3 degrees=[3, 6, 12] spec_ns=179537255926 roots_ns=3342882442 roots=0
+stack level=3 degrees=[3, 6, 1] spec_ns=308393638 roots_ns=11124656 roots=0
+stack level=3 degrees=[3, 6, 1] spec_ns=106423940 roots_ns=2716498 roots=1
+stack level=3 degrees=[3, 6, 1] spec_ns=39694504 roots_ns=140168365 roots=2
+stack level=3 degrees=[3, 6, 1] spec_ns=133049834 roots_ns=5849278 roots=1
+stack level=3 degrees=[3, 6, 1] spec_ns=225696372 roots_ns=5959658 roots=0
+stack level=2 degrees=[3, 1] spec_ns=1998816 roots_ns=28411229 roots=6
+stack level=3 degrees=[3, 1, 6] spec_ns=392406129 roots_ns=9993981 roots=0
+stack level=2 degrees=[3, 1] spec_ns=2014717 roots_ns=29974694 roots=6
+stack level=3 degrees=[3, 1, 1] spec_ns=884072 roots_ns=21854707 roots=4
+stack level=3 degrees=[3, 1, 6] spec_ns=481045345 roots_ns=718897725 roots=4
+stack level=3 degrees=[3, 1, 1] spec_ns=919873 roots_ns=22174199 roots=4
+stack level=2 degrees=[3, 3] spec_ns=13313491 roots_ns=17720125 roots=6
+stack level=3 degrees=[3, 3, 1] spec_ns=18317317 roots_ns=15137347 roots=4
+stack level=3 degrees=[3, 3, 6] spec_ns=205751610 roots_ns=402114189 roots=4
+stack level=3 degrees=[3, 3, 1] spec_ns=16294411 roots_ns=18915629 roots=4
+stack level=3 degrees=[3, 3, 3] spec_ns=13277241 roots_ns=11986547 roots=3
+stack level=3 degrees=[3, 3, 1] spec_ns=9654770 roots_ns=890623 roots=2
+stack level=3 degrees=[3, 3, 1] spec_ns=14447075 roots_ns=970823 roots=1
+stack level=3 degrees=[3, 3, 1] spec_ns=15231088 roots_ns=956363 roots=0
+stack level=2 degrees=[3, 1] spec_ns=1824875 roots_ns=16008710 roots=6
+stack level=3 degrees=[3, 1, 1] spec_ns=765253 roots_ns=17553384 roots=4
+stack level=3 degrees=[3, 1, 6] spec_ns=229923585 roots_ns=376904121 roots=4
+stack level=3 degrees=[3, 1, 1] spec_ns=708262 roots_ns=13718893 roots=4
+stack level=3 degrees=[3, 1, 3] spec_ns=16381691 roots_ns=1127334 roots=0
+stack level=2 degrees=[3, 1] spec_ns=1820636 roots_ns=28664120 roots=6
+stack level=3 degrees=[3, 1, 6] spec_ns=321564850 roots_ns=5011496 roots=0
+stack level=3 degrees=[3, 1, 6] spec_ns=320984437 roots_ns=5017385 roots=0
+stack level=2 degrees=[3, 3] spec_ns=13589882 roots_ns=97204672 roots=5
+stack level=3 degrees=[3, 3, 1] spec_ns=15352188 roots_ns=964993 roots=0
+stack level=3 degrees=[3, 3, 3] spec_ns=15525688 roots_ns=8661897 roots=0
+stack level=3 degrees=[3, 3, 1] spec_ns=15039318 roots_ns=953653 roots=0
+stack level=3 degrees=[3, 3, 1] spec_ns=14498824 roots_ns=1218363 roots=1
+stack level=3 degrees=[3, 3, 1] spec_ns=16569362 roots_ns=1493325 roots=2
+stack level=3 degrees=[3, 3, 3] spec_ns=13912164 roots_ns=11916056 roots=3
+stack level=3 degrees=[3, 3, 1] spec_ns=10004941 roots_ns=3528841 roots=4
+stack level=3 degrees=[3, 3, 3] spec_ns=16695693 roots_ns=9451949 roots=3
+stack level=3 degrees=[3, 3, 1] spec_ns=11661616 roots_ns=1074253 roots=2
+stack level=3 degrees=[3, 3, 1] spec_ns=14500175 roots_ns=822853 roots=1
+stack level=3 degrees=[3, 3, 1] spec_ns=15192307 roots_ns=936323 roots=0
+stack level=3 degrees=[3, 1, 1] spec_ns=607132 roots_ns=13394262 roots=4
+stack level=2 degrees=[3, 6] spec_ns=59667836 roots_ns=305510579 roots=4
+stack level=3 degrees=[3, 6, 1] spec_ns=192857849 roots_ns=140387646 roots=0
+stack level=3 degrees=[3, 6, 1] spec_ns=106894933 roots_ns=2698588 roots=1
+stack level=3 degrees=[3, 6, 1] spec_ns=249034004 roots_ns=10576103 roots=2
+stack level=3 degrees=[3, 6, 6] spec_ns=274840884 roots_ns=193346231 roots=3
+stack level=3 degrees=[3, 6, 1] spec_ns=39786764 roots_ns=141617780 roots=4
+stack level=3 degrees=[3, 6, 6] spec_ns=245661883 roots_ns=152827585 roots=3
+stack level=3 degrees=[3, 6, 1] spec_ns=148619612 roots_ns=6328280 roots=2
+stack level=3 degrees=[3, 6, 1] spec_ns=133374445 roots_ns=5876078 roots=1
+stack level=3 degrees=[3, 6, 1] spec_ns=224033036 roots_ns=5940168 roots=0
+stack level=3 degrees=[3, 1, 1] spec_ns=498471 roots_ns=9973721 roots=4
+stack level=3 degrees=[3, 1, 1] spec_ns=505091 roots_ns=9961581 roots=4
+stack level=2 degrees=[3, 6] spec_ns=59879377 roots_ns=305366388 roots=4
+stack level=3 degrees=[3, 6, 1] spec_ns=223971875 roots_ns=6007779 roots=0
+stack level=3 degrees=[3, 6, 1] spec_ns=133322575 roots_ns=5917109 roots=1
+stack level=3 degrees=[3, 6, 1] spec_ns=148222800 roots_ns=6397760 roots=2
+stack level=3 degrees=[3, 6, 6] spec_ns=245859664 roots_ns=152203453 roots=3
+stack level=3 degrees=[3, 6, 1] spec_ns=39787924 roots_ns=141430609 roots=4
+stack level=3 degrees=[3, 6, 6] spec_ns=275255056 roots_ns=193237550 roots=3
+stack level=3 degrees=[3, 6, 1] spec_ns=249398537 roots_ns=10714022 roots=2
+stack level=3 degrees=[3, 6, 1] spec_ns=106623612 roots_ns=2691428 roots=1
+stack level=3 degrees=[3, 6, 1] spec_ns=192816140 roots_ns=140672597 roots=0
+stack level=3 degrees=[3, 1, 1] spec_ns=603781 roots_ns=13416742 roots=4
+stack level=2 degrees=[3, 3] spec_ns=13727482 roots_ns=97420784 roots=5
+stack level=3 degrees=[3, 3, 1] spec_ns=15286686 roots_ns=963983 roots=0
+stack level=3 degrees=[3, 3, 1] spec_ns=14677076 roots_ns=829393 roots=1
+stack level=3 degrees=[3, 3, 1] spec_ns=11705116 roots_ns=1100184 roots=2
+stack level=3 degrees=[3, 3, 3] spec_ns=16811752 roots_ns=9561910 roots=3
+stack level=3 degrees=[3, 3, 1] spec_ns=10015700 roots_ns=3552381 roots=4
+stack level=3 degrees=[3, 3, 3] spec_ns=14053615 roots_ns=11973357 roots=3
+stack level=3 degrees=[3, 3, 1] spec_ns=16668011 roots_ns=1575015 roots=2
+stack level=3 degrees=[3, 3, 1] spec_ns=14625916 roots_ns=1244274 roots=1
+stack level=3 degrees=[3, 3, 1] spec_ns=15152477 roots_ns=973813 roots=0
+stack level=3 degrees=[3, 3, 3] spec_ns=15553368 roots_ns=9049568 roots=0
+stack level=3 degrees=[3, 3, 1] spec_ns=15455158 roots_ns=946723 roots=0
+stack level=2 degrees=[3, 1] spec_ns=1862306 roots_ns=28442009 roots=6
+stack level=3 degrees=[3, 1, 6] spec_ns=321481079 roots_ns=5007185 roots=0
+stack level=3 degrees=[3, 1, 6] spec_ns=321197130 roots_ns=4967307 roots=0
+stack level=3 degrees=[3, 1, 3] spec_ns=16356579 roots_ns=1178884 roots=0
+stack level=2 degrees=[3, 1] spec_ns=1786156 roots_ns=25468570 roots=6
+stack level=3 degrees=[3, 1, 6] spec_ns=228712123 roots_ns=371178266 roots=0
+stack level=2 degrees=[3, 3] spec_ns=13219797 roots_ns=17363781 roots=6
+stack level=3 degrees=[3, 3, 3] spec_ns=16208888 roots_ns=300081 roots=1
+stack level=3 degrees=[3, 3, 1] spec_ns=15113804 roots_ns=1244494 roots=0
+stack level=3 degrees=[3, 3, 6] spec_ns=203630453 roots_ns=399151616 roots=0
+stack level=3 degrees=[3, 3, 1] spec_ns=17886353 roots_ns=2003648 roots=0
+stack level=2 degrees=[3, 1] spec_ns=1995307 roots_ns=29945256 roots=6
+stack level=3 degrees=[3, 1, 6] spec_ns=473074778 roots_ns=711187713 roots=0
+stack level=3 degrees=[3, 1, 3] spec_ns=18753097 roots_ns=1690216 roots=0
+stack level=2 degrees=[3, 1] spec_ns=1885567 roots_ns=28505901 roots=6
+stack level=3 degrees=[3, 1, 6] spec_ns=388323880 roots_ns=10116830 roots=0
+stack level=2 degrees=[3, 6] spec_ns=59768297 roots_ns=306813099 roots=6
+stack level=3 degrees=[3, 6, 6] spec_ns=274469753 roots_ns=190022754 roots=1
+stack level=3 degrees=[3, 6, 1] spec_ns=203670224 roots_ns=5926277 roots=0
+stack level=3 degrees=[3, 6, 12] spec_ns=180285136925 roots_ns=3331390537 roots=0
+stack level=3 degrees=[3, 6, 1] spec_ns=363771861 roots_ns=11125867 roots=0
+stack level=2 degrees=[3, 1] spec_ns=1863466 roots_ns=17847449 roots=6
+stack level=3 degrees=[3, 1, 6] spec_ns=305411457 roots_ns=6957443 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=25332673 roots_ns=1791396 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=25412545 roots_ns=1867626 roots=0
+stack level=3 degrees=[2, 2, 4] spec_ns=19099604 roots_ns=2772119 roots=0
+stack level=3 degrees=[2, 1, 2] spec_ns=3801382 roots_ns=6535021 roots=4
+stack level=3 degrees=[2, 2, 4] spec_ns=17243027 roots_ns=54250789 roots=4
+stack level=3 degrees=[2, 2, 4] spec_ns=17298626 roots_ns=52624434 roots=0
+stack level=3 degrees=[2, 2, 4] spec_ns=19112654 roots_ns=2732378 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=23529058 roots_ns=1716195 roots=0
+stack level=3 degrees=[1, 1, 2] spec_ns=729363 roots_ns=9553382 roots=4
+stack level=3 degrees=[1, 1, 2] spec_ns=733433 roots_ns=9543361 roots=4
+stack level=3 degrees=[1, 2, 4] spec_ns=23641988 roots_ns=1677576 roots=0
+stack level=3 degrees=[1, 2, 4] spec_ns=20858859 roots_ns=50324046 roots=0
+stack level=3 degrees=[1, 1, 2] spec_ns=670232 roots_ns=9631032 roots=4
+stack level=3 degrees=[1, 2, 4] spec_ns=20441928 roots_ns=52074832 roots=4
+stack level=3 degrees=[1, 2, 4] spec_ns=20615018 roots_ns=51832651 roots=4
+stack level=3 degrees=[1, 1, 2] spec_ns=661303 roots_ns=9635422 roots=4
+stack level=3 degrees=[1, 2, 4] spec_ns=20507668 roots_ns=49999735 roots=0
+summary kahan-axis op=collins run_ns=1515193222363 stacks=9326 spec_ns=874105289860 roots_ns=508886508060 slow_stacks=44 slow_spec_ns=842109259304 slow_roots_ns=468020238173
+# rss=639316kB wall=2898.46s
+# rc=0 load=71.50 71.25 96.80 end=2026-12-22T12:07:44Z
+# cpu=129 load=71.50 71.25 96.80 start=2026-12-22T12:07:44Z :: timeout 600 .lake/build/bin/hexcad_bench stacks kahan-axis lazard
+kahan-axis op=lazard used=Hex.CAD.Operator.lazard run_ns=1300454160
+stack level=3 degrees=[1, 1, 2] spec_ns=759433 roots_ns=9871702 roots=4
+stack level=3 degrees=[1, 1, 2] spec_ns=767862 roots_ns=9865182 roots=4
+stack level=3 degrees=[1, 1, 2] spec_ns=764492 roots_ns=9911422 roots=4
+stack level=3 degrees=[1, 1, 2] spec_ns=762712 roots_ns=9851812 roots=4
+summary kahan-axis op=lazard run_ns=1300454160 stacks=1246 spec_ns=324458595 roots_ns=567855676 slow_stacks=0 slow_spec_ns=0 slow_roots_ns=0
+# rss=81088kB wall=2.26s
+# rc=0 load=73.70 71.71 96.81 end=2026-12-22T12:07:46Z

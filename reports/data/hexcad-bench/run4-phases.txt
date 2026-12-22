@@ -1,0 +1,16 @@
+# cpu=5 load=95.53 87.56 101.65 start=2026-12-22T11:18:30Z :: .lake/build/bin/hexcad_bench phases 12
+phases n=12 stack_ns=231070514 sample_ns=54637205 signs_ns=228476538 sum_ns=514184257 full_ns=537677293 stacks=158 roots=1896 cells=3950 signs=57762 hash=5698413648513097631
+# rss=77416kB wall=1.28s
+# rc=0 load=95.33 87.65 101.60 end=2026-12-22T11:18:31Z
+# cpu=13 load=95.33 87.65 101.60 start=2026-12-22T11:18:31Z :: .lake/build/bin/hexcad_bench phases 16
+phases n=16 stack_ns=545987023 sample_ns=128984192 signs_ns=739620131 sum_ns=1414591346 full_ns=1465021038 stacks=274 roots=4384 cells=9042 signs=177432 hash=15229960866982679850
+# rss=83216kB wall=3.20s
+# rc=0 load=95.33 87.65 101.60 end=2026-12-22T11:18:34Z
+# cpu=7 load=95.33 87.65 101.60 start=2026-12-22T11:18:35Z :: .lake/build/bin/hexcad_bench phases 24
+phases n=24 stack_ns=2095763102 sample_ns=485041737 signs_ns=3850607306 sum_ns=6431412145 full_ns=6261672930 stacks=602 roots=14448 cells=29498 signs=873828 hash=12631392587029844926
+# rss=93764kB wall=12.92s
+# rc=0 load=95.13 87.98 101.48 end=2026-12-22T11:18:48Z
+# cpu=12 load=95.13 87.98 101.48 start=2026-12-22T11:18:48Z :: .lake/build/bin/hexcad_bench phases 32
+phases n=32 stack_ns=5022743522 sample_ns=1177567987 signs_ns=12576967566 sum_ns=18777279075 full_ns=17799956338 stacks=1058 roots=33856 cells=68770 signs=2724912 hash=12020397873220274968
+# rss=125172kB wall=36.80s
+# rc=0 load=90.28 87.42 100.79 end=2026-12-22T11:19:25Z
