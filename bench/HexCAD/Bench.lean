@@ -224,11 +224,14 @@ operators all run as requested. A fallback to Collins' operator fails the compar
 Two eliminations are outside the domain because McCallum's operator falls back on them, refusing
 a factor nullified over a sample: `product-value` (`x₁ x₂ - x₀` vanishes identically over
 `x₀ = x₁ = 0`) and `quadratic-root` (`x₀ x₃² + x₁ x₃ + x₂` vanishes identically over
-`x₀ = x₁ = x₂ = 0`). `kahan-axis` is outside it because Collins' operator on it
-exceeds the measurement caps (reports/hexcad-performance.md), and `Φ_2` because under the three
-operators its projections have the same sizes, root bounds, degrees and bit lengths at every
-level and its runs the same cell counts (the report's inventory); those matching summaries are
-the reason it is left out. Every case in the domain has at most one free coordinate. -/
+`x₀ = x₁ = x₂ = 0`); `hexcad_bench sizes <case> mcCallum` reports `used=Hex.CAD.Operator.collins`
+on both, in run6:
+https://github.com/kim-em/hex-dev/blob/41db2040c0/reports/data/hexcad-bench/run6-fallback.txt
+`kahan-axis` is outside the domain because Collins' operator on it exceeds the measurement caps
+(reports/hexcad-performance.md), and `Φ_2` because under the three operators its projections
+have the same sizes, root bounds, degrees and bit lengths at every level and its runs the same
+cell counts (the report's inventory); those matching summaries are the reason it is left out.
+Every case in the domain has at most one free coordinate. -/
 initialize compareRef : IO.Ref (List Case) ←
   IO.mkRef ((Corpus.all ++ Corpus.biconditionals).filter fun c =>
     c.name != "product-value" && c.name != "quadratic-root")

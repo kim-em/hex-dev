@@ -79,6 +79,10 @@ belong to runs that one stream ran one after the other.
   [Lazard](data/hexcad-bench/run5-levels-phi3-lazard.txt),
   [Collins](data/hexcad-bench/run5-levels-phi3-collins.txt)), and three runs of
   `hexcad_bench certify kahan-axis` ([certify](data/hexcad-bench/run5-certify-kahan-axis.txt)).
+- **run6** ran at `f8ec613202` ([script](https://github.com/kim-em/hex-dev/blob/41db2040c0/reports/data/hexcad-bench/run6.sh), [context](https://github.com/kim-em/hex-dev/blob/41db2040c0/reports/data/hexcad-bench/run6.context.json)):
+  `hexcad_bench sizes` on `product-value` and `quadratic-root` under McCallum's operator
+  ([output](https://github.com/kim-em/hex-dev/blob/41db2040c0/reports/data/hexcad-bench/run6-fallback.txt)), the evidence for the compare group's domain. It is diagnostic
+  text output, following the stress-inventory precedent, not a lean-bench run.
 
 The bench head `877a6df04b` that run5 measured differs from run4's commit only in
 `bench/HexCAD/Bench.lean` and in the files of #12396, which the measured executable does not build
@@ -352,21 +356,26 @@ of the answers: the truth of each sentence, and for each elimination the truth o
 answers. The answer formulas and cells differ between operators; their truth values must not.
 
 **Common domain.** The committed sentences, eliminations and biconditionals of the corpus on which
-all three operators run as requested. A fallback to Collins' operator hashes the operator that
-ran, so that it fails the comparison. Over the whole corpus the first comparison diverged for that
-reason alone: McCallum's operator falls back on `product-value` and `quadratic-root`, which have a
-factor nullified over a sample (`x₁ x₂ - x₀` over `x₀ = x₁ = 0`, `x₀ x₃² + x₁ x₃ + x₂` over
-`x₀ = x₁ = x₂ = 0`), and its answers there are Collins'. Both are left out of the domain, with the reason stated in the bench. `kahan-axis` is outside it because Collins'
+all three operators run as requested. A fallback to Collins' operator hashes the operator that ran,
+so that it fails the comparison. McCallum's operator falls back to Collins' on `product-value` and
+`quadratic-root`, which have a factor nullified over a sample (`x₁ x₂ - x₀` over `x₀ = x₁ = 0`, `x₀
+x₃² + x₁ x₃ + x₂` over `x₀ = x₁ = x₂ = 0`): run6's `sizes <case> mcCallum` reports
+`used=Hex.CAD.Operator.collins` for both
+([output](https://github.com/kim-em/hex-dev/blob/41db2040c0/reports/data/hexcad-bench/run6-fallback.txt),
+[script](https://github.com/kim-em/hex-dev/blob/41db2040c0/reports/data/hexcad-bench/run6.sh)),
+diagnostic text output following the stress-inventory precedent, not a lean-bench run. Both are left
+out of the domain, with the reason stated in the bench. `kahan-axis` is outside it because Collins'
 operator exceeds the measurement caps there, and `Φ_2` because under the three operators its
 projections have the same sizes, root bounds, degrees and bit lengths at every level and its runs
-the same cell counts (the stress inventory); those matching summaries are the reason it is left
-out.
+the same cell counts (the stress inventory); those matching summaries are the reason it is left out.
 
-**Development runs.** The diverged comparison ran on an uncommitted bench version, which differed
-only in having no domain filter on the compare group; the run is the motivation for the filter, not
-evidence for any claim. Its log ([unfiltered compare](data/hexcad-bench/dev/compare-unfiltered.log))
-is retained, with the first filtered comparison ([filtered
-compare](data/hexcad-bench/dev/compare-filtered.log)), the first `verify`
+**Development runs.** early dev runs without --export-file; retained as history only, not evidence;
+exception granted by the RCF coordinator, 2026-12-22. The first comparison, over the whole corpus,
+diverged; it ran on an uncommitted bench version, which differed only in having no domain filter on
+the compare group; the run is the motivation for the filter, not evidence for any claim; the
+filter's evidence is run6. Its log ([unfiltered
+compare](data/hexcad-bench/dev/compare-unfiltered.log)) is retained, with the first filtered
+comparison ([filtered compare](data/hexcad-bench/dev/compare-filtered.log)), the first `verify`
 ([verify](data/hexcad-bench/dev/verify-first.log)) and the first certificate timings
 ([certify](data/hexcad-bench/dev/certify-first.log)) of those working versions, recorded by
 lean-bench as `f1a719b-dirty`. The source of the unfiltered version was not kept; its executable
