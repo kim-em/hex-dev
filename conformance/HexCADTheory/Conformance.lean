@@ -81,9 +81,10 @@ Covered properties (each an elaboration outcome, so each is checked by a kernel-
   `h : |x| < 1` and `h : |x| > 0`); a goal that holds without the dropped hypothesis is proved
   (the `by cad` proofs with `_h : |x| < 1` and with `h : 0 < x`, `_h' : |x| < 1`)
 - an equivalence whose answer has atoms that are not products of projection factors is proved
-  true instead (the `by cad` proofs of `(∃ y, y * y = a) ↔ a * (a ^ 2 + 1) ≥ 0`, with and
-  without a hypothesis, and the `trace.cad` line naming the fallback), and a wrong such answer
-  is reported (`#guard_msgs` on the answer `a * (a ^ 2 + 1) * (a - 3) ≤ 0`)
+  true instead (the traced `by cad` proof of `(∃ y, y * y = a) ↔ a * (a ^ 2 + 1) ≥ 0`, whose
+  `trace.cad` lines name the fallback, and the `by cad` proof of the answer
+  `a * (a ^ 2 + 1) * (a - 3) ≤ 0` under `h : a ≤ 3`), and that answer without `h` is reported
+  false (`#guard_msgs` on `the goal is false`)
 - an export limit that is hit is named (`#guard_msgs` on `certificate export failed`, for
   `exportDegree` under the default and Collins' operator), and a tower sample whose coordinate
   degrees have a product above `exportDegree` but whose field degree is below it exports (the
@@ -138,7 +139,7 @@ Not covered by a concrete test:
 
 Sizes: every accepted goal is replayed by the kernel, whose cost grows with the projected degrees,
 so the tactic cases stay at zero to three parameters, at most three bound variables and sample
-fields of degree at most nine; the compiled projection cases reach four bound variables. The guard cases reach an input of degree `10¹⁰` and the search's heartbeat
+fields of degree at most nine; the compiled projection cases reach four bound variables. The guard cases reach an input of degree `10¹⁰` and the heartbeat
 limit. Kernel replay of corpus certificates under each operator is `HexCADTheoryReplay`, and
 Kahan's ellipse problem, which takes the kernel several minutes, is the manual target
 `HexCADTheoryKahan`.
@@ -209,9 +210,6 @@ public theorem sqrt_exists : ∀ x : ℝ, ∃ y : ℝ, y * y = x ∨ x < 0 := by
 
 /-- `∃ ∀`: the squares are bounded below. -/
 example : ∃ x : ℝ, ∀ y : ℝ, x ≤ y ^ 2 := by cad
-
-/-- A quantifier elimination with a free parameter. -/
-example (a : ℝ) : elimGoal a := by unfold elimGoal elimSource rootAnswer; cad
 
 /-- A goal over a free parameter, with no hypothesis. -/
 example (x : ℝ) : ∃ y : ℝ, y = x := by cad

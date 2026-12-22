@@ -93,8 +93,9 @@ has `done_through ≥ 3`: HexCAD 3, HexCoveringsTheory 3 and HexRealFormulaTheor
   `cad` cases unfold them before the tactic runs. `cad_formula`, `cad_sound` and `cad_qf`
   unfold this module's definitions themselves (`expandLocal`), so a `cad_qf` case states its
   source and answer through the same definitions, at the valuation's coordinates. Repeated
-  uses differ in operator, entry point or hypotheses. The untraced copy of the unfactored-answer
-  case is removed, since its traced case already checks the proof.
+  uses differ in operator, entry point or hypotheses. The untraced copies of the unfactored-answer
+  case and of the default-operator `elimGoal` case are removed, since their traced cases
+  (the fallback trace and `sqrt_lazard`) already check the proofs.
 - **Budget checks.** The dense-coefficients limit is checked at the default, under
   `maxHeartbeats 0` (which counts as the default) and at `maxHeartbeats 2000`, where degree
   `2·10⁶` declines with limit `2·10⁶` and requested `2·10⁶ + 1`; one degree less is within
