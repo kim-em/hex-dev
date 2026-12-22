@@ -405,12 +405,13 @@ What the counts and profiles attribute (measured on run 6's base, a different on
 - On the same segment, the share of samples in GMP, together with the glibc
   `malloc`/`free` calls that appear alongside it, jumps from 4.2% to 49.7%. Lean's own
   objects use mimalloc.
-- Against `d⁴ log d`, run 7's first timing segment exceeds the prediction by
-  4.74 − 4.58 = 0.16 (0.18 in the rerun). The instruction-count exponent exceeds the same
-  prediction by only 4.64 − 4.58 = 0.06. More instructions per counted operation, in which
-  GMP's share rises sharply, account for about 0.06 of the timing excess, in the same
-  direction. The other 0.10 (0.12) is time per instruction, and the instruction counts and
-  flat profiles, measured on run 6's base, do not explain it.
+- Against `d⁴ log d`, the first local exponent of run 7's timings exceeds the prediction
+  by 4.74 − 4.58 = 0.16 (0.18 in the rerun). The first local exponent of the instruction
+  counts, measured on run 6's base, exceeds the same prediction by 4.64 − 4.58 = 0.06.
+  Both excesses point the same way, toward more work per counted operation on the segment
+  where GMP's share rises. The two figures come from different runs on different bases,
+  so their difference does not measure a time-per-instruction contribution, and the
+  timing excess is not attributed further.
 - The second and third segments fall below the count (4.11 and 4.04 against 4.42 and 4.32),
   so the comparisons' `log d` factor is not visible on this range.
 
@@ -419,8 +420,9 @@ What they do not attribute:
 - which operations cross into GMP;
 - the effect of `mulFast`'s change of path with term count (products with fewer than 32
   term products go through `ofTerms`), which also varies across these rungs;
-- the 0.10 of the first-segment timing excess beyond the instruction counts. Flat profiles
-  cannot assign it to allocator traffic or to any other cause.
+- how much of run 7's first-segment timing excess (0.16) comes from more instructions and
+  how much from time per instruction. Flat profiles cannot assign it to allocator traffic
+  or to any other cause.
 
 **Finite-range dispositions.** In each of these rows the observed growth is below the
 declared leading term, which nonnegative lower-order work explains:
