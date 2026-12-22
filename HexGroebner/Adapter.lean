@@ -214,16 +214,18 @@ section GF2nPoly
 of `HexGF2.GF2nPoly`, with `GF2nPoly.fieldOfDegreePos` installed from the
 positive-degree proof. Codes are bit patterns of reduced representatives.
 Arithmetic is the field arithmetic of `GF2nPoly` read through the codes,
-through validated tables for fields of at most `Coefficients.Table.limit`
+through validated tables for fields of at most `Coefficients.Table.binaryLimit`
 elements; certificates add codes as exclusive or and carry those tables
-(`Coefficients.digitCodes 2 n`). No native kernel applies beyond the tables:
-other fields take the portable elimination of the generic route. -/
+(`Coefficients.digitCodes 2 n`). Above the tables, for `n ≤ 63`, the native
+kernel is the carry-less elimination of `F_2[x]/(x^n + irr)` with `irr` the
+code of `f` below `x^n`, whose codes are these bit patterns; larger fields take
+the portable elimination of the generic route. -/
 def gf2nPoly (f : GF2Poly) (hirr : GF2Poly.Irreducible f) (hdeg : 0 < f.natDegree) : Adapter :=
   letI : Lean.Grind.Field (GF2nPoly f hirr) := GF2nPoly.fieldOfDegreePos hdeg
   let n := f.natDegree
   let base : Coefficients :=
     .ops (2 ^ n) (gf2nPolyAdd f hirr) (gf2nPolyMul f hirr) (gf2nPolyNeg f hirr)
-  let table := Coefficients.Table.of? base
+  let table := Coefficients.Table.of? base Coefficients.Table.binaryLimit
   { characteristic := 2
     degree := n
     modulus := (List.range (n + 1)).map fun i => if f.coeff i then 1 else 0
@@ -235,7 +237,9 @@ def gf2nPoly (f : GF2Poly) (hirr : GF2Poly.Irreducible f) (hdeg : 0 < f.natDegre
     inv := match table with
       | some T => T.1.inv
       | none => fun a => gf2nPolyEncode f hirr (gf2nPolyDecode f hirr a)⁻¹
-    kernel := table.map fun T => .table T.1 true }
+    kernel := match table with
+      | some T => some (.table T.1 true)
+      | none => if n ≤ 63 then some (.binary n (polyCode f % 2 ^ n)) else none }
 
 /-- Build an arbitrary-degree packed adapter from a raw modulus. The modulus
 must have positive degree and pass the checked Rabin test; constant moduli,

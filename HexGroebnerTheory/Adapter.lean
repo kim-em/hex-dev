@@ -347,7 +347,8 @@ field `GF2nPoly`, with the field structure of the positive-degree proof. -/
     letI : Fact (0 < f.natDegree) := ⟨hdeg⟩
     Presentation (Adapter.gf2nPoly f hirr hdeg).coefficients (GF2nPoly f hirr) :=
   letI : Fact (0 < f.natDegree) := ⟨hdeg⟩
-  digitCodes (p := 2) (k := f.natDegree) (hsize := rfl) (hadd := fun x y => by
+  digitCodes (p := 2) (k := f.natDegree) (hsize := rfl) (bound := Coefficients.Table.binaryLimit)
+    (hadd := fun x y => by
       show Adapter.polyCode (x + y).val =
         digitAddPortable 2 _ (Adapter.polyCode x.val) (Adapter.polyCode y.val)
       rw [digitAddPortable_two (polyCode_lt x) (polyCode_lt y)]

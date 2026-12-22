@@ -59,11 +59,16 @@ private def primeOf? (p : Nat) : Option Adapter :=
   | .ok (true, _) => some (Adapter.primeOf p ((Hex.Nat.isPrime?_spec h).mp rfl))
   | _ => none
 
+/-- The packed polynomial `Σ x^e` over the given exponents. -/
+private def gf2poly (exponents : List Nat) : GF2Poly :=
+  exponents.foldl (fun g e => g + GF2Poly.monomial e) 0
+
 set_option compiler.extract_closed false in
 /-- Named fields: `gfq5^4` is `F_5[a]/(a^4 + 2)`, `gfq3^2` and `gfq7^3` use
 the Conway moduli `a^2 + 2a + 2` and `a^3 + 6a^2 + 4`, `gfq7^5` and
 `gfq251^2`, of 16807 and 63001 elements, use `a^5 + a + 4` and `a^2 + 1`,
-`gf2^n` are packed fields `F_2[a]/(a^n + irr)`, and `prime:<p>` is the prime
+`gf2^n` are packed fields `F_2[a]/(a^n + irr)`, `gf2poly^n` are the
+arbitrary-degree packed fields of the same moduli for `n = 16, 40`, and `prime:<p>` is the prime
 field of any prime `p`, including `p ≥ 2^31`, on the portable route. Only the
 requested field is built: closed-term extraction is off so that the others are
 not constructed, with their tables, at startup. -/
@@ -78,6 +83,8 @@ private def field? : String → Option Adapter
   | "gf2^16" => Adapter.binary? 16 0x2D
   | "gf2^40" => Adapter.binary? 40 0x39
   | "gf2^63" => Adapter.binary? 63 0b11
+  | "gf2poly^16" => Adapter.gf2nPoly? (gf2poly [16, 5, 3, 2, 0])
+  | "gf2poly^40" => Adapter.gf2nPoly? (gf2poly [40, 5, 4, 3, 0])
   | name =>
     if name.startsWith "prime:" then (name.drop 6).toNat?.bind primeOf? else none
 
