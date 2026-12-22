@@ -186,7 +186,7 @@ theorem eval_ringList (k : Nat) (ctx : Lean.RArray F) (e : RingExpr)
     simp [hom, HexMvPolyTheory.eval₂MathlibHom, HexMvPolyTheory.equiv_apply,
       HexMvPolyTheory.toMvPolynomial_C, Lean.Grind.CommRing.Expr.denote,
       Lean.Grind.CommRing.denoteInt_eq]
-    all_goals exact map_intCast (MvPolynomial.eval₂Hom (Int.castRingHom F) (ctxValuation ctx k)) z
+    exact map_intCast (MvPolynomial.eval₂Hom (Int.castRingHom F) (ctxValuation ctx k)) z
   | natCast z =>
     rw [ringList, denote_constant]
     simp [hom, HexMvPolyTheory.eval₂MathlibHom, HexMvPolyTheory.equiv_apply,

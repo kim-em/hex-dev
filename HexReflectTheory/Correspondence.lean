@@ -39,6 +39,7 @@ section General
 variable {C : Type} [CommRing C] [DecidableEq C] [BEq C] [LawfulBEq C]
   (f : C →+* R) (ofInt : Int → C)
 
+omit [DecidableEq C] in
 /-- Any coefficient ring homomorphism that agrees with the integer cast on
 the reflected coefficients evaluates a converted term list to the Grind
 denotation. -/
@@ -47,6 +48,7 @@ theorem eval₂_ringHom_ofIntTerms (hf : ∀ k : Int, f (ofInt k) = (k : R)) (ct
     MvPoly.eval₂ f (ctxValuation ctx n) (ofIntTerms (cmp := cmp) ofInt ts) = e.denote ctx :=
   eval₂_convertTerms_ctx (coeffLaws_ofRingHom f ofInt hf) ctx h
 
+omit [DecidableEq C] in
 /-- The characteristic-aware form of `eval₂_ringHom_ofIntTerms`. -/
 theorem eval₂_ringHom_ofIntTermsC {c : Nat} [Lean.Grind.IsCharP R c] (hf : ∀ k : Int, f (ofInt k) = (k : R)) (ctx : Lean.RArray R)
     {e : RingExpr} {ts : List (Mono n × Int)} (h : convertTerms? n (some c) e = some ts) :
