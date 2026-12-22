@@ -582,7 +582,7 @@ theorem prepare_spec {r : ℕ} {f : Fin r → Poly context} {lab : ℕ → Label
     obtain ⟨found, t1, hfind, ⟨c', rs'⟩, t2, hinner, rfl, rfl⟩ := hbody
     have hwave := Lookup.findPacked_wave hb hI.table.arity hT.exponents hI.extend (fun j hj => by
       have hm : (t.support.queue.extract cur
-          (min t.support.queue.size (cur + (limits.monomials - vis))))[j]! ∈ t.support.queue := by
+          (min t.support.queue.size (cur + min 16777216 (limits.monomials - vis))))[j]! ∈ t.support.queue := by
         rw [getElem!_pos _ j hj, Array.getElem_extract]; exact Array.getElem_mem _
       have := hI.lt _ hm
       have := hI.table.count
@@ -594,7 +594,7 @@ theorem prepare_spec {r : ℕ} {f : Fin r → Poly context} {lab : ℕ → Label
     intro pref j suff hjs ⟨c, rs⟩ t r t' hI hbody
     dsimp only at hI
     have hj : j < (t1.support.queue.extract cur
-        (min t1.support.queue.size (cur + (limits.monomials - vis)))).size := by
+        (min t1.support.queue.size (cur + min 16777216 (limits.monomials - vis)))).size := by
       have := (List.mem_range'_1.1 (by rw [hjs]; simp : j ∈ List.range' 0 _)).2
       rw [hw1.support]; omega
     split at hbody

@@ -69,6 +69,9 @@ def build (context : Context) (limits : Limits) (state : State) : Computation Re
     | none => best := best.insert lead k
     | some old => if before state k old then best := best.insert lead k
   let elements := (best.toArray.map (·.2)).qsort (before state)
+  -- The lead table holds at most `2^24` leads (`leadTableCore`): a
+  -- representation limit of the labelled phase, as for arena identifiers.
+  if elements.size > 16777216 then throw (.representation .index)
   allocate limits (4 * elements.size)
   let leads := elements.foldl (fun b k => Native.Signature.push32 b (state.leadingAt k)) {}
   let monomials := (← get).table
@@ -237,7 +240,9 @@ def prepare (context : Context) (limits : Limits) (state : State) (cache : Reduc
   for _ in [:limits.monomials + 1] do
     let queue := (← get).support.queue
     if cursor ≥ queue.size || visited ≥ limits.monomials then break
-    let stop := min queue.size (cursor + (limits.monomials - visited))
+    -- A wave holds at most `2^24` queries, the lookup's frame bound
+    -- (`reducersOnCore`).
+    let stop := min queue.size (cursor + min 16777216 (limits.monomials - visited))
     let wave := queue.extract cursor stop
     visited := visited + wave.size
     cursor := stop
