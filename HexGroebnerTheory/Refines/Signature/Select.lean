@@ -214,7 +214,14 @@ private theorem select_spec {limits : Limits} {state state' : State} {selected :
         (state'.pending.getD d {}).exps.size =
           4 * context.variables * (state'.pending.getD d {}).packed) ∧
       (∀ d, ∀ a ∈ (state'.pending.getD d {}).sigs, a.schreyer < s'.table.count) ∧
+      (∀ d, (∀ k < (state'.pending.getD d {}).packed, ∃ t : Term (order context) f,
+          Native.read (state'.pending.getD d {}).index 4 (4 * k) = t.index.val ∧
+          ∀ v : Fin context.variables,
+            vecAt context.variables (state'.pending.getD d {}).exps k v = t.schreyer v) ∧
+        ∀ a ∈ (state'.pending.getD d {}).sigs, ∃ t : Term (order context) f,
+          Represents s'.table a t) ∧
       (∀ a ∈ selected, a.schreyer < s'.table.count) ∧
+      (∀ a ∈ selected, ∃ t : Term (order context) f, Represents s'.table a t) ∧
       selected.toList.Nodup ∧
       ∀ t : Term (order context) f, InPending context s.table f state.pending t →
         InPending context s'.table f state'.pending t ∨
@@ -225,7 +232,8 @@ private theorem select_spec {limits : Limits} {state state' : State} {selected :
   · rw [hmin] at h
     simp only [pure_ok, Prod.mk.injEq] at h
     obtain ⟨⟨rfl, rfl, rfl⟩, rfl⟩ := h
-    exact ⟨hT, Extends.refl _, rfl, rfl, hv.pending, hp, by simp, by simp, fun t ht => .inl ht⟩
+    exact ⟨hT, Extends.refl _, rfl, rfl, hv.pending, hp, hv.terms, by simp, by simp, by simp,
+      fun t ht => .inl ht⟩
   rw [hmin] at h
   dsimp (config := { zeta := false }) only at h
   extract_lets arity copies cap screened wh sigs0 z0 prev0 syz0 sel0 jpCount jpFound jpTop
@@ -277,19 +285,20 @@ private theorem select_spec {limits : Limits} {state state' : State} {selected :
   have I1 := forIn_inv (fun pref (b : Array Sig × ℕ × ℕ) t =>
       TableValid t.table context.variables ∧ Extends s.table t.table ∧ t.support = s.support ∧
       (∀ a ∈ b.1, a.schreyer < t.table.count) ∧
-      ∀ k < pref.length, ∀ u : Term (order context) f,
+      (∀ k < pref.length, ∀ u : Term (order context) f,
         Native.read batch.index 4 (4 * k) = u.index.val →
         (∀ v : Fin context.variables, vecAt context.variables batch.exps k v = u.schreyer v) →
-        Syzygy (order context) f u ∨ ∃ a ∈ b.1, Represents t.table a u) ?_ ?_ hloop1
+        Syzygy (order context) f u ∨ ∃ a ∈ b.1, Represents t.table a u) ∧
+      ∀ a ∈ b.1, ∃ u : Term (order context) f, Represents t.table a u) ?_ ?_ hloop1
   rotate_left
-  · rintro pref x suff hxs ⟨sg, d, rp⟩ t r t' ⟨hTt, hxt, hst, hval, hcov⟩ hbody
+  · rintro pref x suff hxs ⟨sg, d, rp⟩ t r' t' ⟨hTt, hxt, hst, hval, hcov, hidx⟩ hbody
     obtain ⟨rfl, hx⟩ := range_split hxs
     dsimp only at hbody
     split at hbody
     · rename_i h1
       simp only [pure_ok] at hbody
       obtain ⟨rfl, rfl⟩ := hbody
-      refine ⟨hTt, hxt, hst, hval, fun k hk u hu1 hu2 => ?_⟩
+      refine ⟨hTt, hxt, hst, hval, fun k hk u hu1 hu2 => ?_, hidx⟩
       simp only [List.length_append, List.length_singleton] at hk
       rcases Nat.lt_succ_iff_lt_or_eq.mp hk with hk | rfl
       · exact hcov k hk u hu1 hu2
@@ -307,7 +316,7 @@ private theorem select_spec {limits : Limits} {state state' : State} {selected :
       · rename_i h2
         simp only [pure_ok] at hbody
         obtain ⟨rfl, rfl⟩ := hbody
-        refine ⟨hTt, hxt, hst, hval, fun k hk u hu1 hu2 => ?_⟩
+        refine ⟨hTt, hxt, hst, hval, fun k hk u hu1 hu2 => ?_, hidx⟩
         simp only [List.length_append, List.length_singleton] at hk
         rcases Nat.lt_succ_iff_lt_or_eq.mp hk with hk | rfl
         · exact hcov k hk u hu1 hu2
@@ -320,7 +329,23 @@ private theorem select_spec {limits : Limits} {state state' : State} {selected :
         simp only [pure_ok] at hbody
         obtain ⟨rfl, rfl⟩ := hbody
         obtain ⟨hT', hx', hs', hid, hm⟩ := internAt_spec (n := context.variables) hTt hint
-        refine ⟨hT', hxt.trans hx', hs'.trans hst, fun a ha => ?_, fun k hk u hu1 hu2 => ?_⟩
+        have hbd : ∃ u : Term (order context) f, Native.read batch.index 4 (4 * pref.length) =
+            u.index.val ∧ ∀ v : Fin context.variables,
+              vecAt context.variables batch.exps pref.length v = u.schreyer v := by
+          have := (hv.terms degree).1 pref.length (by rw [hbatch]; exact hx)
+          rw [hbatch] at this
+          exact this
+        refine ⟨hT', hxt.trans hx', hs'.trans hst, fun a ha => ?_, fun k hk u hu1 hu2 => ?_,
+          fun a ha => ?_⟩
+        rotate_right
+        · rcases Array.mem_push.1 ha with ha | rfl
+          · obtain ⟨u, hu⟩ := hidx a ha
+            exact ⟨u, represents_extend hTt.arity hx' (hval a ha) hu⟩
+          · obtain ⟨u, hu1, hu2⟩ := hbd
+            refine ⟨u, ?_, ?_⟩
+            · rw [MatrixBytes.packed_read, ← hu1]
+              simp only [Width.bytes, Nat.mul_comm]
+            · exact Finsupp.ext fun v => by rw [hm v, hu2 v]
         · rcases Array.mem_push.1 ha with ha | rfl
           · exact Nat.lt_of_lt_of_le (hval a ha) hx'.count
           · exact hid
@@ -333,32 +358,43 @@ private theorem select_spec {limits : Limits} {state state' : State} {selected :
           · rw [MatrixBytes.packed_read, ← hu1]
             simp only [Width.bytes, Nat.mul_comm]
           · exact Finsupp.ext fun v => by rw [hm v, hu2 v]
-  · exact ⟨ht₀ ▸ hT, ht₀ ▸ Extends.refl _, hts₀, by simp [sigs0], by simp⟩
+  · exact ⟨ht₀ ▸ hT, ht₀ ▸ Extends.refl _, hts₀, by simp [sigs0], by simp, by simp [sigs0]⟩
   simp only [List.length_range'] at I1
-  obtain ⟨hT₁, hx₁, hs₁, hval₁, hcov₁⟩ := I1
+  obtain ⟨hT₁, hx₁, hs₁, hval₁, hcov₁, hidx₁⟩ := I1
   -- Interned copies.
   rw [bind_ok] at h
   obtain ⟨⟨sigs2, disc2, prev2⟩, t₂, hloop2, h⟩ := h
   rw [← Array.forIn_toList] at hloop2
   let I2 : List Sig → Array Sig × ℕ × Option (Sig × Bool) → Workspace → Prop := fun pref b t =>
     TableValid t.table context.variables ∧ Extends t₁.table t.table ∧ t.support = s.support ∧
-      (∀ a ∈ b.1, a.schreyer < t.table.count) ∧ (∀ a ∈ sigs1, a ∈ b.1) ∧
+      (∀ a ∈ b.1, a.schreyer < t.table.count) ∧
+      (∀ a ∈ b.1, ∃ u : Term (order context) f, Represents t.table a u) ∧
+      (∀ a ∈ sigs1, a ∈ b.1) ∧
       (∀ a ∈ pref, a ∈ b.1 ∨ ∀ u : Term (order context) f, Represents s.table a u →
         Syzygy (order context) f u) ∧
       ∀ p, b.2.2 = some (p, true) → ∀ u : Term (order context) f, Represents s.table p u →
         Syzygy (order context) f u
   have I2r := forIn_inv I2 ?_ ?_ hloop2
   rotate_left
-  · rintro pref x suff hxs ⟨sg, d, pv⟩ t r t' ⟨hTt, hxt, hst, hval, hsub, hdone, hprev⟩ hbody
+  · rintro pref x suff hxs ⟨sg, d, pv⟩ t r' t' ⟨hTt, hxt, hst, hval, hidx, hsub, hdone, hprev⟩
+      hbody
     have hxmem : x ∈ batch.sigs := by rw [← Array.mem_toList_iff, hxs]; simp
     have hxv : x.schreyer < s.table.count := hp degree x (hbatch ▸ hxmem)
     have hxs' : Extends s.table t.table := hx₁.trans hxt
+    have hxi : ∃ u : Term (order context) f, Represents t.table x u := by
+      obtain ⟨u, hu⟩ := (hv.terms degree).2 x (hbatch ▸ hxmem)
+      exact ⟨u, represents_extend hT.arity hxs' hxv hu⟩
     have push : ∀ (t' : Workspace) (pv' : Option (Sig × Bool)) (d' : ℕ), t'.table = t.table →
         t'.support = t.support → (∀ p, pv' = some (p, true) → ∀ u : Term (order context) f,
           Represents s.table p u → Syzygy (order context) f u) →
         I2 (pref ++ [x]) (sg.push x, d', pv') t' := by
       intro t' pv' d' htab hsup hpv
       refine ⟨htab ▸ hTt, htab ▸ hxt, hsup.trans hst, fun a ha => ?_,
+        fun a ha => by
+          rw [htab]
+          rcases Array.mem_push.1 ha with ha | rfl
+          · exact hidx a ha
+          · exact hxi,
         fun a ha => Array.mem_push.2 (.inl (hsub a ha)), fun a ha => ?_, hpv⟩
       · rw [htab]
         rcases Array.mem_push.1 ha with ha | rfl
@@ -377,7 +413,8 @@ private theorem select_spec {limits : Limits} {state state' : State} {selected :
         (∀ u : Term (order context) f, Represents s.table x u → Syzygy (order context) f u) →
         I2 (pref ++ [x]) (sg, d', pv') t' := by
       intro t' pv' d' htab hsup hpv hx
-      refine ⟨htab ▸ hTt, htab ▸ hxt, hsup.trans hst, htab ▸ hval, hsub, fun a ha => ?_, hpv⟩
+      refine ⟨htab ▸ hTt, htab ▸ hxt, hsup.trans hst, htab ▸ hval, htab ▸ hidx, hsub,
+        fun a ha => ?_, hpv⟩
       rcases List.mem_append.1 ha with ha | ha
       · exact hdone a ha
       · simp only [List.mem_singleton] at ha
@@ -439,8 +476,8 @@ private theorem select_spec {limits : Limits} {state state' : State} {selected :
     · simp only [pure_ok] at hbody
       obtain ⟨rfl, rfl⟩ := hbody
       exact push t pv d rfl rfl hprev
-  · exact ⟨hT₁, Extends.refl _, hs₁, hval₁, fun a ha => ha, by simp, by simp [prev0]⟩
-  obtain ⟨hT₂, hx₂, hs₂, hval₂, hsub₂, hdone₂, -⟩ := I2r
+  · exact ⟨hT₁, Extends.refl _, hs₁, hval₁, hidx₁, fun a ha => ha, by simp, by simp [prev0]⟩
+  obtain ⟨hT₂, hx₂, hs₂, hval₂, hidx₂, hsub₂, hdone₂, -⟩ := I2r
   extract_lets at h
   rw [bind_ok] at h
   obtain ⟨w, t₃, hget, h⟩ := h
@@ -658,6 +695,14 @@ private theorem select_spec {limits : Limits} {state state' : State} {selected :
   have hrestv : ∀ a ∈ rest, a.schreyer < table.count := fun a ha => by
     obtain ⟨k, hk, rfl⟩ := Array.mem_extract_iff_getElem.1 ha
     exact hsortval _ (Array.getElem_mem _)
+  have hsortidx : ∀ a ∈ sorted, ∃ u : Term (order context) f, Represents table a u := by
+    intro a ha
+    simp only [sorted, Native.Vectors.sortSigs, Native.Vectors.sortSigsPortable, List.mem_toArray,
+      List.mem_mergeSort, Array.mem_toList_iff] at ha
+    exact hidx₂ a ha
+  have hresti : ∀ a ∈ rest, ∃ u : Term (order context) f, Represents table a u := fun a ha => by
+    obtain ⟨k, hk, rfl⟩ := Array.mem_extract_iff_getElem.1 ha
+    exact hsortidx _ (Array.getElem_mem _)
   have hcase : ∀ d, pending.getD d {} = state.pending.getD d {} ∨ pending.getD d {} = {} ∨
       pending.getD d {} = { sigs := rest } := by
     intro d
@@ -685,7 +730,8 @@ private theorem select_spec {limits : Limits} {state state' : State} {selected :
     simp only [pending, he, Bool.false_eq_true, ite_false]
     exact Std.TreeMap.getD_insert_self
   rw [htab6, hsup6]
-  refine ⟨hT₂, hx₀, rfl, rfl, fun d => ?_, fun d a ha => ?_, fun a ha => ?_, hnd6, fun u hu => ?_⟩
+  refine ⟨hT₂, hx₀, rfl, rfl, fun d => ?_, fun d a ha => ?_, fun d => ?_, fun a ha => ?_,
+    fun a ha => ?_, hnd6, fun u hu => ?_⟩
   · show (pending.getD d {}).index.size % 4 = 0 ∧
       (pending.getD d {}).exps.size = 4 * context.variables * (pending.getD d {}).packed
     rcases hcase d with h' | h' | h' <;> rw [h']
@@ -697,8 +743,23 @@ private theorem select_spec {limits : Limits} {state state' : State} {selected :
     · exact Nat.lt_of_lt_of_le (hp d a ha) hx₀.count
     · simp at ha
     · exact hrestv a ha
+  · show (∀ k < (pending.getD d {}).packed, ∃ t : Term (order context) f,
+        Native.read (pending.getD d {}).index 4 (4 * k) = t.index.val ∧
+        ∀ v : Fin context.variables,
+          vecAt context.variables (pending.getD d {}).exps k v = t.schreyer v) ∧
+      ∀ a ∈ (pending.getD d {}).sigs, ∃ t : Term (order context) f, Represents table a t
+    rcases hcase d with h' | h' | h' <;> rw [h']
+    · refine ⟨(hv.terms d).1, fun a ha => ?_⟩
+      obtain ⟨u, hu⟩ := (hv.terms d).2 a ha
+      exact ⟨u, represents_extend hT.arity hx₀ (hp d a ha) hu⟩
+    · exact ⟨fun k hk => absurd hk (by simp [Pending.packed]), fun a ha => absurd ha (by simp)⟩
+    · exact ⟨fun k hk => absurd hk (by simp [Pending.packed]), hresti⟩
   · obtain ⟨j, hj, rfl⟩ := hmemb6 a ha
     exact htv j hj
+  · obtain ⟨j, hj, rfl⟩ := hmemb6 a ha
+    obtain ⟨h1, h2⟩ := htk j hj
+    rw [h1, getElem!_pos _ j h2]
+    exact hsortidx _ (Array.getElem_mem h2)
   obtain ⟨d, hc⟩ := hu
   by_cases hd : d = degree
   · subst hd

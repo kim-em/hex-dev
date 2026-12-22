@@ -84,13 +84,19 @@ theorem Valid.withSyzygies (hv : Valid context T f lab state) {sets : Array Syzy
   syzygy := hsets
   pending := hv.pending
   interned := hv.interned
+  terms := hv.terms
 
 /-- `Valid` with the pending signatures replaced by aligned ones. -/
 theorem Valid.withPending (hv : Valid context T f lab state)
     {pending : Std.TreeMap Nat Hex.Groebner.Signature.Pending}
     (hp : ∀ d, (pending.getD d {}).index.size % 4 = 0 ∧
       (pending.getD d {}).exps.size = 4 * context.variables * (pending.getD d {}).packed)
-    (hi : ∀ d, ∀ a ∈ (pending.getD d {}).sigs, a.schreyer < T.count) :
+    (hi : ∀ d, ∀ a ∈ (pending.getD d {}).sigs, a.schreyer < T.count)
+    (hb : ∀ d, (∀ k < (pending.getD d {}).packed, ∃ t : Term (order context) f,
+        Native.read (pending.getD d {}).index 4 (4 * k) = t.index.val ∧
+        ∀ v : Fin context.variables, vecAt context.variables (pending.getD d {}).exps k v =
+          t.schreyer v) ∧
+      ∀ a ∈ (pending.getD d {}).sigs, ∃ t : Term (order context) f, Represents T a t) :
     Valid context T f lab { state with pending } where
   aligned := ⟨hv.aligned.1, hv.aligned.2, hv.aligned.3, hv.aligned.4, hv.aligned.5,
     hv.aligned.6, hv.aligned.7⟩
@@ -108,6 +114,7 @@ theorem Valid.withPending (hv : Valid context T f lab state)
   syzygy := hv.syzygy
   pending := hp
   interned := hi
+  terms := hb
 
 /-- **Inserting a syzygy signature.** Inserting the query of the Schreyer
 monomial of a syzygy signature `t` into the set of its index keeps `Valid`. -/
