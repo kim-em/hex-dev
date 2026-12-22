@@ -6,9 +6,10 @@ track (`cad` on representative goals) is HexCADTheory's proof-probe root
 `bench/HexCADTheory/ProofProbe`, which carries no timing obligation.
 
 One parametric verdict is inconclusive and has a finite-range explanation with measured phase
-costs (§`liftLines`). One finding is open and blocks Phase 4: Collins' operator on Kahan's
-ellipse with free centre and free axis does not finish within 1800 s, against 1.8 s under
-Lazard's operator (§Open findings).
+costs (§`liftLines`). One case is a known limit: Collins' operator on Kahan's ellipse with free
+centre and free axis takes 1362 s or more, against 1.8 s under Lazard's operator. The time is in
+the lifting shared by all operators, over prefixes with several irrational coordinates
+(§Known limits).
 
 ## Registrations
 
@@ -189,22 +190,44 @@ measured projection: preparation, lifting, and the construction and validation o
   `davenportHeintzQE`) and `Φ_2` on seven, with time and memory at each, and `Φ_3` marks the first
   size beyond the caps.
 
-## Open findings
+## Known limits
 
-- **Collins' operator on `kahan-axis`.** `qe` does not finish within 1800 s, and this finding
-  blocks Phase 4 completion.
+- **Collins' operator on `kahan-axis`.** The cost is in the lifting, not in the projection or the
+  cell count.
   - The projection takes 19 ms, with sizes 26, 13, 5, 2 against 8, 6, 5, 2 under Lazard's
     operator, base roots bounded by 47 instead of 11, and a cell bound 8.5 times Lazard's.
-  - The projection-only run does not time the rest of `qe`: the matrix preparation, lifting,
-    solution construction, and any retry. The flat profile of its first 180 s
+  - In the inventory, `qe` did not finish within 1800 s. A later run on one CPU at load1 45–60
+    finished in 1362 s, with 47, 1101, 8177 and 26 550 cells per level.
+  - A per-stack profile of the full lifting (every cell, no pruning) is partial: it was cut at
+    1800 s after more than 10 000 of the 12 929 level-3 stacks, at load1 96–106. In it, 57 stacks
+    took over 1 s, 1656 s in total, and the rest took milliseconds. Of the first 10 000 stacks,
+    7609 took under 1 ms, 1689 under 10 ms, 489 under 100 ms, 165 under 1 s, 4 under 10 s, 40
+    between 10 and 100 s, and 4 over 100 s.
+  - The 57 stacks lie over prefixes with two or three irrational coordinates, of degrees up to
+    3, 6 and 12. Their time splits as `specialize` 1056 s, factoring the eliminant 386 s and
+    isolating its factors 212 s.
+    - Over two or more irrational coordinates `Sample.eval` evaluates each coefficient by
+      canonical arithmetic. One factor over the degree-3, 6, 12 prefix takes 181 s.
+    - The eliminant has the product of the coordinate degrees (432 there, 256 over a degree-4,
+      4, 8 prefix) even when the field of the prefix is nested (of degree 12 and 8).
+  - The same stack replayed through Lazard's lifting takes the same 185 s. The cost therefore
+    belongs to the shared lifting code, not to the operator: Lazard's projection keeps this
+    case's samples at a degree product of at most 4, and its full lifting takes 1.45 s.
+    Evaluating in the number field of the prefix is #11849.
+  - The flat profile of the first 180 s of the inventory run
     ([profile](data/hexcad-bench/run2-kahan-axis-collins-profile.txt)) has 92.6% of all samples
-    in GMP's `mpn` routines (the symbols containing `mpn`: `mul_basecase`, `mul_1`, `submul_1`,
-    `sub_n`, `add_n`, `hgcd2`, FFT multiplication and others), and 95.4% in the 30 symbols
-    listed. So the run computes with very large integers.
-  - Hypothesis, not established: coefficient growth in the arithmetic over the sample points
-    of Collins' larger base set. It is not reduced to a phase or a source-level count.
-  - McCallum's and Lazard's operators decide the same input in 2.2 s and 1.8 s. The `cad`
-    tactic's default operator is Lazard's, and `qe`'s default is Collins'.
+    in GMP's `mpn` routines, consistent with this canonical arithmetic on large eliminants.
+  - Frequency, counting stacks over prefixes with two or more irrational coordinates in a full
+    lifting:
+    - No case in the `all` corpus or in the biconditionals has one under any operator.
+    - `kahan-axis` under Lazard's operator has 40, with a degree product of at most 4 (85 ms of
+      1451 ms), and none over 1 s.
+    - In the rcf usefulness corpus only 54 of the 505 goals have been run under `cad`. The one
+      `cad` timeout among them, `Mathlib/Analysis/Complex/BorelCaratheodory.lean:100:6#2`, has
+      no such stack: its time is in the kernel check of the certificate (#12350).
+  - The default path's fallbacks to Collins' operator do not occur on the corpus. Under
+    `certOptions { operator := .lazard }` the counts for a refused level, an answer that is not
+    definable and a failed export or check are 0, 0 and 0 over the 17 cases.
 
 ## Projection factoring
 

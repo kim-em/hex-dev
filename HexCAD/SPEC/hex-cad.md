@@ -636,6 +636,12 @@ scaling claim: Kahan's ellipse under McCallum's and Lazard's operators and
 `Φ_2(x, 1)` under Lazard's. Collins' operator on Kahan's ellipse and
 `Φ_3(x, 1)` exceed the measurement caps
 ([hexcad-performance](../../reports/hexcad-performance.md)).
+On Kahan's ellipse the cost is in the lifting shared by all operators, not in Collins'
+projection (19 ms). A stack over a prefix with several irrational coordinates is specialized by
+canonical arithmetic and gets an eliminant of the product of the coordinate degrees, so a few
+such stacks dominate. Lazard's projection keeps this case at a degree product of at most 4, and
+evaluation in the number field of the prefix is #11849
+([hexcad-performance §Known limits](../../reports/hexcad-performance.md#known-limits)).
 
 ## References
 
