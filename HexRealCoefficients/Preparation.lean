@@ -190,7 +190,8 @@ meta def checkDomains (prepared : Coordinates)
 
 /-- Compose a checked fixed-field sentence proof with authenticated source
 coefficients and the original-goal equivalence. Check the complete proof and
-its original target, including every transitive axiom dependency. -/
+its original target, including every axiom dependency the loaded environment
+shows (hidden imported bodies are checked upstream; see `Hex.RCF.checkAxioms`). -/
 private meta def compose (prepared : Coordinates) (fixed : Expr) : MetaM Expr := do
   let fixed ← closed fixed
   let prepared ← prepared.instantiate

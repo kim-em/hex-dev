@@ -103,8 +103,8 @@ private def transaction (action : MetaM α) : MetaM α := do
     | none => saved.restore
   return result
 
-/-- Check and close proof auxiliaries while retaining their transitive ordinary
-axiom dependencies. Disable the auxiliary cache: another proof of the same type
+/-- Check and close proof auxiliaries while retaining their ordinary axiom
+dependencies, as far as the loaded environment shows (see `Hex.RCF.checkAxioms`). Disable the auxiliary cache: another proof of the same type
 must not validate this candidate. With `replay`, a failure of the kernel check fails
 only the provider request (`replayed`); a validation failure stands
 (`Hex.RCF.invariantTag`), even inside `retryable`. -/

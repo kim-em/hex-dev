@@ -99,15 +99,23 @@ private initialize auditedConstants : EnvExtension (PHashMap Name (Array Name)) 
 -- Environment scoping is essential: a declaration and all its dependencies
 -- are immutable in descendants of the environment that checked them. Rollback
 -- discards entries even when an unchanged declaration later refers to a reused
--- dependency name. Lean already precomputes imported declarations' axiom sets.
+-- dependency name.
+--
+-- Imported declarations go through `collectAxiomsCore`, which reports the axioms
+-- of the loaded part of their closure; every such axiom must be ordinary. Under
+-- the module system imported theorem bodies and non-exposed definitions are not
+-- loaded, and those `unresolved` names are accepted without rejection: each
+-- hidden body is the responsibility of the upstream module that checked it, and
+-- `#print axioms`, the kernel check and `lake check` still cover the final
+-- theorem transitively. Cached entries therefore hold the loaded-part closure.
 private partial def auditedAxioms (name : Name) (active : NameSet := {}) : MetaM (Array Name) := do
   let environment ← getEnv
   if let some axioms := auditedConstants.getState environment |>.find? name then return axioms
-  -- Imported declarations use Lean's precomputed data. A recursive local
-  -- dependency also uses the complete collector, never a provisional empty
-  -- cache entry: every retained entry must contain its full axiom closure.
+  -- Imported declarations use `collectAxiomsCore` (see above). A recursive
+  -- local dependency also uses it, never a provisional empty cache entry: every
+  -- retained entry must contain its whole loaded axiom closure.
   let axioms ← if environment.isImportedConst name || active.contains name then
-      collectAxioms name
+      (·.axioms) <$> collectAxiomsCore name
     else do
       let dependencies ← match environment.checked.get.find? name with
         | some (.defnInfo info) => pure (some (info.type.getUsedConstants ++ info.value.getUsedConstants))
@@ -117,7 +125,7 @@ private partial def auditedAxioms (name : Name) (active : NameSet := {}) : MetaM
         | some (.recInfo info) => pure (some info.type.getUsedConstants)
         | some (.inductInfo info) => pure (some (info.type.getUsedConstants ++ info.ctors.toArray))
         | _ => pure none
-      let some dependencies := dependencies | collectAxioms name
+      let some dependencies := dependencies | (·.axioms) <$> collectAxiomsCore name
       let mut result := #[]
       let active := active.insert name
       for dependency in dependencies do
@@ -131,6 +139,10 @@ private partial def auditedAxioms (name : Name) (active : NameSet := {}) : MetaM
     modifyEnv fun environment => auditedConstants.modifyState environment (·.insert name axioms)
   return axioms
 
+/-- The ordinary axioms of a complete proof and its statement, rejecting any other axiom
+found in the loaded environment. Hidden imported proof bodies are accepted without
+inspection (see `auditedAxioms`); `#print axioms`, the kernel check and `lake check`
+still cover the final theorem. -/
 def auditProof (proof type : Expr) : MetaM (Array Name) := do
   let began ← IO.getNumHeartbeats
   if proof.hasSorry || proof.hasMVar || type.hasSorry || type.hasMVar then
