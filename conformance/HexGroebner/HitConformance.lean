@@ -139,19 +139,19 @@ def malformedChecks (seed : Nat) : Bool := Id.run do
 #guard runtimeChecks 0
 
 /-- Six non-consecutive one-variable values `s` whose product with `x` has its
-home in the last of 64 slots, so their probes wrap around the end of the slot
+home in the last of 128 slots, so their probes wrap around the end of the slot
 array. -/
 def wrapValues : Array Nat := Id.run do
-  let index : MonomialIndex := ⟨MonomialIndex.zeros {} (8*64)⟩
+  let index : MonomialIndex := ⟨MonomialIndex.zeros {} (8*128)⟩
   let mut found := #[]
   for s in [2:100000] do
     if found.size == 6 then break
-    if !found.contains (s-1) && index.home ((s+1).toUInt64 * Native.Monomial.hashWeight 0) == 63 then
+    if !found.contains (s-1) && index.home ((s+1).toUInt64 * Native.Monomial.hashWeight 0) == 127 then
       found := found.push s
   return found
 
 /-- The table `[x, x^s₁, …, x^s₆, x^(s₁+1), x^(s₂+1), x^(s₃+1)]` of `wrapValues`:
-64 slots, three products present in the wrapping cluster and three missing,
+128 slots, three products present in the wrapping cluster and three missing,
 which fit without growing the index. -/
 def wrapTable : Option MonomialTable := Id.run do
   let values := wrapValues
@@ -161,8 +161,8 @@ def wrapTable : Option MonomialTable := Id.run do
     let next := table.internOwned #[v.toUInt64] 100 1000000
     if !next.result.isOk then return none
     table := next.table
-  if table.index.capacity != 64 ||
-      (List.range 3).any fun i => table.index.home (table.hashAt (7+i)) != 63 then return none
+  if table.index.capacity != 128 ||
+      (List.range 3).any fun i => table.index.home (table.hashAt (7+i)) != 127 then return none
   return some table
 
 /-- Lookups and insertions whose probes wrap from the last slot to the first. -/
@@ -194,13 +194,13 @@ at 16 and at 32 slots. Inputs differing by seven have equal values without
 sharing. -/
 @[noinline] private def ownedTable (seed mode : Nat) : Option MonomialTable := Id.run do
   let arity := if mode == 2 then 5 else if mode == 3 then 25 else if mode == 4 then 57 else 1
-  let count := if mode == 2 || mode == 3 then 2 else if mode == 4 then 7 else 32
+  let count := if mode == 2 then 2 else if mode == 3 then 1 else if mode == 4 then 3 else 32
   let mut table : MonomialTable := { arity, hashBits := 0 }
   for id in [:count] do
     let next := table.internOwned (Array.replicate arity (id+1+seed%7).toUInt64) 100 1000000
     if !next.result.isOk then return none
     table := next.table
-  let capacity := if mode == 3 then 16 else if mode == 4 then 32 else 256
+  let capacity := if mode == 3 then 16 else if mode == 4 then 32 else 512
   let mut index : MonomialIndex := ⟨MonomialIndex.zeros (ByteArray.emptyWithCapacity (8*capacity)) (8*capacity)⟩
   for id in [:count] do index := index.insert id (table.hashAt id) table.hashAt
   if index.capacity != capacity then return none

@@ -163,11 +163,13 @@ private def packed : Bool := Id.run do
     if !same native portable then return false
   let .ok (a, t) := ({ arity := 2 } : MonomialTable).intern #[1, 0] 10 10000 | return false
   let .ok (b, t) := t.intern #[0, 1] 10 10000 | return false
-  let output := t.combineOwned .product a b 10 242
-  if !output.result.isOk || output.table.bytes != 242 then return false
-  if (t.combineOwned .product a b 10 241).result.isOk then return false
-  if (output.table.internOwned #[2, 0] 10 267).result.isOk then return false
-  if !(output.table.internOwned #[2, 0] 10 268).result.isOk then return false
+  -- The third identifier grows the index from 16 to 32 slots: the byte limit
+  -- covers the rebuild's peak, with both slot arrays live, not just the result.
+  let output := t.combineOwned .product a b 10 498
+  if !output.result.isOk || output.table.bytes != 370 then return false
+  if (t.combineOwned .product a b 10 497).result.isOk then return false
+  if (output.table.internOwned #[2, 0] 10 395).result.isOk then return false
+  if !(output.table.internOwned #[2, 0] 10 396).result.isOk then return false
   for work in [:output.table.work] do
     let result := t.combineOwned .product a b 10 10000 work
     if result.result.isOk then return false

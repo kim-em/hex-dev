@@ -88,7 +88,8 @@ monomial. Its read-only scan accumulates work locally and commits the exact
 successful or exhausted prefix once. Traced and untraced drivers share this
 selection without changing carried derivations or monomial/scratch payloads.
 The monomial hash index is an open-addressed array of eight-byte slots with
-linear probing, at most a quarter full: each slot holds an identifier plus one
+linear probing, grown before it is more than an eighth full, so most
+monomials sit in their home slot: each slot holds an identifier plus one
 and the upper half of its mixed hash as a tag. Tags and hashes only filter
 candidates; exact exponent comparison decides equality. Index
 growth, rebuilding work and peak packed payload are charged before allocation.

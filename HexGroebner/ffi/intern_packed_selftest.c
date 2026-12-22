@@ -191,7 +191,7 @@ static unsigned model_intern(const model_table *t,const uint64_t *v,uint64_t max
     }
     if(link || t->count>=max_count) return 2;
     if((t->width==1 && largest>255) || (t->width==2 && largest>65535)) return 2;
-    if(4*(t->count+1)>t->capacity) return 2;
+    if(8*(t->count+1)>t->capacity) return 2;
     uint64_t peak=(t->count+1)*(t->arity*t->width+24)+ws+8*t->capacity;
     if(peak>max_bytes) return 2;
     w+=t->arity+2;
