@@ -105,9 +105,11 @@ silently bypass `ZMod64.Bounds`. A generic lawful finite-field adapter remains
 usable when no specialized kernel applies, with the selected route reported.
 Primes `p ≥ 2^31` are supported only through the generic prime adapter
 `Adapter.primeOf`, whose natural residue codes present `ZMod p` for every
-prime with supplied evidence. It has no native kernel, takes the portable
-route and carries no performance claim; a specialized wide-prime kernel is
-later work.
+prime with supplied evidence. Below `2^62` the adapter installs a native
+residue elimination kernel on 64-bit words (`Extension.Field.prime`); from
+`2^62` on it takes the portable route, for any prime. Both are the unchecked
+extension-field producer with independent certificate checking, and neither
+claims to be competitive with the optimized route below `2^31`.
 No unimplemented shared finite-field interface is a prerequisite for the
 prime-field F4 implementation.
 

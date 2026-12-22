@@ -90,9 +90,11 @@ def codec {K : Type} [Add K] [Mul K] [Neg K] (size : Nat) (encode : K → Nat)
 /-- Residues modulo any prime `p`, given primality evidence, as natural codes
 below `p` with ordinary residue arithmetic. No bound on `p` is required: the
 codes are naturals, so this adapter is lawful for primes at and above `2^31`,
-where `ZMod64.Bounds` and the native prime-field kernels do not apply. It
-installs no native elimination kernel (`kernel = none`), so its computations
-use the portable generic route. -/
+where `ZMod64.Bounds` and the packed prime-field kernels do not apply. Below
+`2^62` it installs the native residue elimination kernel (`Extension.Field.prime`),
+on 64-bit words; from `2^62` on there is no kernel and elimination takes the
+portable generic route. Either way the producer is unchecked and its results
+are accepted only through the independent certificate check. -/
 def primeOf (p : Nat) (_hp : Hex.Nat.Prime p) : Adapter where
   characteristic := p
   degree := 1
@@ -107,6 +109,7 @@ def primeOf (p : Nat) (_hp : Hex.Nat.Prime p) : Adapter where
         let value := if (p - 2).testBit i then value * power % p else value
         (value, power * power % p))
       (1, a % p) |>.1
+  kernel := if p < 2 ^ 62 then some (.prime p) else none
 
 /-- Residues modulo a prime of the optimized range `2 ≤ p < 2^31`. This is
 `primeOf` for the field's modulus, so both adapters present the same codes. -/

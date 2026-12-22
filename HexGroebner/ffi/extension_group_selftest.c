@@ -168,8 +168,58 @@ static void check(lean_object *F, uint64_t q, unsigned tag, int byte_lanes) {
     }
 }
 
+/* The residue row update against 128-bit reference arithmetic: from cells
+   anywhere in [0, 2p), including 0, p - 1, p and 2p - 1, every updated cell is
+   again in [0, 2p) and congruent to the cell plus c * v, at primes from 3 to
+   the largest below 2^62, with multipliers and row codes at the extremes. */
+static unsigned prime_checks = 0;
+static uint64_t edge(uint64_t p, uint64_t top) {
+    switch (below(6)) {
+    case 0: return 1 % top;
+    case 1: return top - 1;
+    case 2: return top > 2 ? top - 2 : 0;
+    case 3: return p < top ? p : 0;
+    default: return below(top);
+    }
+}
+static void check_prime_update(void) {
+    static const uint64_t primes[] = {2, 3, 65537, UINT64_C(2147483659), UINT64_C(4294967311),
+        UINT64_C(2305843009213693951), UINT64_C(4611686018427387847)};
+    enum { COLS = 48 };
+    uint64_t acc[COLS], base[COLS], vals[COLS];
+    uint32_t cols[COLS];
+    for (unsigned i = 0; i < sizeof(primes) / sizeof(primes[0]); i++) {
+        uint64_t p = primes[i];
+        for (unsigned round = 0; round < 20000; round++) {
+            size_t len = 1;
+            for (uint32_t col = (uint32_t)below(3); col < COLS && len < COLS; col += 1 + (uint32_t)below(3)) {
+                cols[len] = col;
+                uint64_t v = edge(p, p);
+                vals[len++] = v ? v : 1;
+            }
+            for (unsigned k = 0; k < COLS; k++) base[k] = acc[k] = edge(p, 2 * p);
+            uint64_t c = edge(p, p);
+            if (!c) c = p - 1;
+            prime_update(acc, cols, vals, len, c, p);
+            for (unsigned k = 0; k < COLS; k++) {
+                uint64_t want = base[k];
+                int hit = 0;
+                for (size_t j = 1; j < len; j++)
+                    if (cols[j] == k) { want = (uint64_t)(((u128)base[k] + (u128)c * vals[j]) % p); hit = 1; }
+                if (!hit) { assert(acc[k] == base[k]); continue; }
+                assert(acc[k] < 2 * p && acc[k] % p == want);
+            }
+            prime_checks++;
+        }
+        /* Inversion is a^(p-2) mod p. */
+        for (uint64_t a = 1; a < 50 && a < p; a++) assert(prime_mul(prime_inv(a, p), a, p) == 1);
+        assert(prime_mul(prime_inv(p - 1, p), p - 1, p) == 1);
+    }
+}
+
 int main(void) {
     lean_initialize_runtime_module();
+    check_prime_update();
     static const unsigned polys[] = {0, 0x3, 0x7, 0xb, 0x13, 0x25, 0x43, 0x83, 0x11d};
     for (unsigned bits = 1; bits <= 8; bits++) {
         lean_object *F = table_field(bits, polys[bits]);
@@ -189,6 +239,7 @@ int main(void) {
         check(F, UINT64_C(1) << words[i].n, words[i].tag, 0);
         lean_dec(F);
     }
+    printf("residue updates: %u checks\n", prime_checks);
     printf("extension group: %u comparisons over %u rows, byte level %d, word level %d\n",
            checked, grouped_rows, xg_byte_level(), xg_word_level());
     return 0;

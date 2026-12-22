@@ -16,7 +16,8 @@ Covered operations: the prime adapter `Adapter.primeOf` for primes at and above
 membership over those primes, and complete certificate replay.
 Covered properties: every fixture system is certified in every order, the
 generic route agrees with the optimized prime route at `2^31 - 1`, codes and
-inverses are residues, and the route is the portable one (no native kernel).
+inverses are residues, and the adapter installs the native residue kernel
+exactly below `2^62`.
 Covered edge cases: primes just above `2^31` and `2^32`, the Mersenne prime
 `2^61 - 1`, the largest prime below `2^62` and the largest below `2^64`; codes
 at the modulus, cross-prime replay and composite candidates rejected by the
@@ -49,9 +50,14 @@ def basis? (F : Adapter) (n : Nat) (order : TermOrder) (g : Array Certificate.Po
   | .success b _ => some b
   | _ => none
 
--- Prime fields of degree one, reported as the portable route: no native kernel.
+-- Prime fields of degree one, with the native residue kernel below `2^62` and
+-- the portable route from `2^62` on.
 #guard fields.all fun F => F.degree == 1 && F.modulus == [0, 1] && F.arithmetic == .prime &&
-  F.kernel.isNone && F.size == F.characteristic
+  F.size == F.characteristic &&
+  (match F.kernel with
+    | some (.prime q) => q == F.characteristic && F.characteristic < 2 ^ 62
+    | none => F.characteristic ≥ 2 ^ 62
+    | _ => false)
 
 -- Inverses are residues: `c * c⁻¹ = 1` for small, middle and top codes.
 #guard fields.all fun F => [1, 2, 3, F.size / 2, F.size - 2, F.size - 1].all fun c =>

@@ -30,9 +30,10 @@ that a later shared elimination over a field interface can absorb both.
 
 `eliminateWith` is the portable elimination over any code arithmetic.
 `Elimination.attempt` is a bounded native provider (`ffi/extension_eliminate.c`)
-for two kinds of `Field`: logarithm tables, with exclusive-or addition in
-characteristic two, and `GF(2^n)` for `n ≤ 32` by carry-less products whose
-reduction is delayed until a column is read, once per column. Its Lean body,
+for three kinds of `Field`: logarithm tables, with exclusive-or addition in
+characteristic two, `GF(2^n)` for `n ≤ 32` by carry-less products whose
+reduction is delayed until a column is read, once per column, and residues
+modulo a prime `p < 2^62` on 64-bit words. Its Lean body,
 `Elimination.attemptPortable`, is `eliminateWith` on the admitted range
 (`Elimination.fits`) and `none` outside it. The F4 producer is unchecked: its
 results are accepted only through the independent certificate check. -/
@@ -46,6 +47,8 @@ inductive Field where
   | table (T : Coefficients.Table) (binary : Bool)
   /-- `GF(2^degree) = F₂[x]/(x^degree + irr)` on bit-pattern codes. -/
   | binary (degree irr : Nat)
+  /-- Residues modulo `p`, for `p < 2^62`, on codes below `p`. -/
+  | prime (p : Nat)
   deriving Inhabited
 
 namespace Field
@@ -72,36 +75,51 @@ def binaryPower (n irr : Nat) : Nat → Nat → Nat → Nat → Nat
     let acc := if e % 2 == 1 then binaryMul n irr acc a else acc
     binaryPower n irr fuel acc (binaryMul n irr a a) (e / 2)
 
+/-- `a^e mod p` by `fuel` square-and-multiply steps from the low bit. -/
+def primePower (p : Nat) : Nat → Nat → Nat → Nat → Nat
+  | 0, acc, _, _ => acc
+  | fuel + 1, acc, a, e =>
+    let acc := if e % 2 == 1 then acc * a % p else acc
+    primePower p fuel acc (a * a % p) (e / 2)
+
 /-- Number of codes. -/
 def size : Field → Nat
   | table T _ => T.size
   | binary n _ => 2 ^ n
+  | prime p => p
 
 /-- Code sum. -/
 def add : Field → Nat → Nat → Nat
   | table T b, x, y => if b then x ^^^ y else T.add x y
   | binary .., x, y => x ^^^ y
+  | prime p, x, y => (x + y) % p
 
 /-- Code product. -/
 def mul : Field → Nat → Nat → Nat
   | table T _, x, y => T.mul x y
   | binary n irr, x, y => binaryMul n irr x y
+  | prime p, x, y => x * y % p
 
 /-- Code negation. -/
 def neg : Field → Nat → Nat
   | table T b, x => if b then x else T.neg x
   | binary .., x => x
+  | prime p, x => (p - x) % p
 
 /-- Code inverse of a nonzero code. -/
 def inv : Field → Nat → Nat
   | table T _, x => T.inv x
   | binary n irr, x => binaryPower n irr n 1 x (2 ^ n - 2)
+  | prime p, x => primePower p 62 1 x (p - 2)
 
 /-- The native range: tables of at most `Coefficients.Table.limit` codes whose
 entries index within the tables and whose exponentials are nonzero codes, of a
-power-of-two size when sums are exclusive or, or `GF(2^n)` with `1 ≤ n ≤ 32`
-and `irr < 2^n`. Every sum, product and negation of codes is then a code; for
-tables, products and negations of nonzero codes are nonzero. -/
+power-of-two size when sums are exclusive or, `GF(2^n)` with `1 ≤ n ≤ 32`
+and `irr < 2^n`, or residues modulo `2 ≤ p < 2^62`. Every sum, product and
+negation of codes is then a code; for tables, products and negations of
+nonzero codes are nonzero. The residue arithmetic needs no primality: `inv x`
+is `x^(p-2) mod p` (62 steps cover every exponent below `2^62`), the inverse
+when `p` is prime. -/
 def valid : Field → Bool
   | table T b =>
     let m := T.size - 1
@@ -111,6 +129,7 @@ def valid : Field → Bool
       T.exp.toList.all (fun x => 0 < x && x < T.size) && T.log.toList.all (· < m) &&
       T.zech.toList.all (· ≤ m)
   | binary n irr => 1 ≤ n && n ≤ 32 && irr < 2 ^ n
+  | prime p => 2 ≤ p && p < 2 ^ 62
 
 end Field
 

@@ -979,11 +979,18 @@ def kernelFields : List Extension.Field :=
     (binary 8 0x1B).kernel, (binary 16 0x2D).kernel, wide.kernel].filterMap id ++
   [Extension.Field.binary 1 1, Extension.Field.binary 3 0b011]
 
+/-- Residue kernels: the least primes above `2^31` and `2^32`, the Mersenne
+prime `2^61 - 1` and the largest prime below `2^62`, and the small primes `2`,
+`3` and `65537`. -/
+def primeFields : List Extension.Field :=
+  [2, 3, 65537, 2147483659, 4294967311, 2305843009213693951, 4611686018427387847].map
+    Extension.Field.prime
+
 /-- Agreement over `cases` cases per field: the counts of complete and
 exhausted eliminations, of eliminations with a scaling and of declined
 inputs, or `none` at the first disagreement. -/
 def corpus (cases : Nat) : Option (Nat × Nat × Nat × Nat) :=
-  kernelFields.foldl (fun acc F => acc.bind fun counts =>
+  (kernelFields ++ primeFields).foldl (fun acc F => acc.bind fun counts =>
     ((List.range cases).foldl (fun (acc : Option (Nat × Nat × Nat × Nat) × Nat) _ =>
       match acc with
       | (none, s) => (none, s)
@@ -1030,7 +1037,15 @@ def range : Bool :=
   !Extension.Elimination.fits (Extension.Field.binary 32 0x8D) (2 ^ 31 - 1) #[]
     (Array.replicate 2 {}) &&
   Extension.Elimination.attempt (Extension.Field.binary 32 0x8D) (2 ^ 31 - 1) #[]
-    (Array.replicate 2 {}) false 100 == none
+    (Array.replicate 2 {}) false 100 == none &&
+  none? (.prime 0) && none? (.prime 1) && none? (.prime (2 ^ 62)) &&
+  Extension.Elimination.fits (.prime (2 ^ 62 - 57)) 1 #[] #[row] &&
+  !Extension.Elimination.fits (.prime (2 ^ 62)) 1 #[] #[row] &&
+  agree (.prime (2 ^ 62 - 57)) 2 #[⟨#[0, 1], #[2 ^ 62 - 58, 2 ^ 62 - 58]⟩] (2 ^ 70) &&
+  -- Packed residue elimination needs every code to fit the width.
+  (Extension.Elimination.attemptPacked (.prime 4294967311) .u32 1 #[] #[] 100 false).isNone &&
+  (Extension.Elimination.attemptPackedPortable (.prime 4294967311) .u32 1 #[] #[] 100 false).isNone &&
+  (Extension.Elimination.attemptPacked (.prime 4294967291) .u32 1 #[] #[] 100 false).isSome
 
 def native : Bool :=
   (match corpus 80 with
@@ -1058,7 +1073,7 @@ def widthOf (F : Extension.Field) : Width :=
 malformed buffers and too narrow widths; returns the counts of complete
 results and of declined inputs. -/
 def packedCorpus (cases : Nat) : Option (Nat × Nat) :=
-  kernelFields.foldl (fun acc F => acc.bind fun counts =>
+  (kernelFields ++ primeFields.filter (·.size ≤ 2 ^ 32)).foldl (fun acc F => acc.bind fun counts =>
     ((List.range cases).foldl (fun (acc : Option (Nat × Nat) × Nat) _ =>
       match acc with
       | (none, s) => (none, s)
@@ -1148,6 +1163,34 @@ def groups : Bool :=
       | none => false
 
 #guard groups
+
+/-- Residue elimination agrees with its model, with and without provenance and
+independent reduction, on matrices of several targets whose codes are mostly
+the extremes `1`, `p - 1` and `p - 2` and otherwise spread over the residues,
+so that the lazy accumulator cells reach the top of `[0, 2p)`; and at each
+prime the native work and rows are those of the model under budgets at, just
+below and far below the work. -/
+def primeEdges : Bool :=
+  primeFields.all fun F => [(60, 1), (25, 2)].all fun (count, seed) =>
+    let p := F.size
+    let code (c : Nat) := match c % 4 with
+      | 0 => 1 | 1 => p - 1 | 2 => if p > 2 then p - 2 else 1 | _ => (c * 6364136223846793005 + c) % (p - 1) + 1
+    let spread (r : Extension.Row) (monic : Bool) : Extension.Row :=
+      ⟨r.columns, r.coefficients.mapIdx fun i c => if monic && i == 0 then 1 else code c⟩
+    let (reducers, targets) := wideMatrix (min p 1000) 30 count (p % 9973 * 31 + seed)
+    let reducers := reducers.map (spread · true)
+    let targets := targets.map (spread · false)
+    [false, true].all fun provenance => [false, true].all fun independent =>
+      let same (budget : Nat) :=
+        Extension.Elimination.attempt F 30 reducers targets provenance budget independent ==
+          Extension.Elimination.attemptPortable F 30 reducers targets provenance budget independent
+      match Extension.Elimination.attemptPortable F 30 reducers targets provenance (10 ^ 9)
+          independent with
+      | some e => e.complete && e.rows.size > 0 && same (10 ^ 9) && same e.work &&
+          same (e.work - 1) && same (e.work / 3)
+      | none => false
+
+#guard primeEdges
 
 /-- Both producers certify every fixture case, over every field and order,
 with the same reduced basis, and report the producer that ran. -/
