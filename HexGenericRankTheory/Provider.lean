@@ -399,7 +399,7 @@ def rank (A : Expr) (cfg : Config := {}) : MetaM (ProviderOutcome Result) := do
       catch ex =>
         if ex.isInterrupt then throw ex
         return .failure (.internal (← ex.toMessageData.toString))
-    let r := Lean.ShareCommon.shareCommon r
+    let r := ShareCommon.shareCommon r
     -- Proof size is measured for the trace only; kernel checking of the result
     -- is bounded by heartbeats, not by a reflection budget.
     let r ← if ← isTracingEnabledFor `Hex.genericRank then

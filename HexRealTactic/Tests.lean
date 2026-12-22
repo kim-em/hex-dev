@@ -46,7 +46,8 @@ example : ∀ x y : ℝ, x ^ 2 + y ^ 2 + (3 : ℝ) ^ (10337 : ℕ) > 0 := by rcf
 example : ∀ x y : ℝ, x ^ 2 + y ^ 2 + (3 : ℝ) ^ (41348 : ℕ) > 0 := by rcf
 set_option maxHeartbeats 3000 in
 example : ∀ x : ℝ, x ^ 2 + (3 : ℝ) ^ (10337 : ℕ) > 0 := by rcf
-set_option maxHeartbeats 3000 in
+-- Lean v4.38 counts big-number allocations as heartbeats: this one measured 4544.
+set_option maxHeartbeats 6000 in
 example : ∀ x : ℝ, x ^ 2 + (3 : ℝ) ^ (41348 : ℕ) > 0 := by rcf
 set_option maxHeartbeats 3000 in
 example : ∀ x : ℝ, x ^ 2 + ((3 : ℝ) ^ (2584 : ℕ)) ^ 4 > 0 := by rcf
@@ -65,7 +66,8 @@ example : ∃ x : ℝ, x ^ 2 + (3 : ℝ) ^ (10337 : ℕ) = (3 : ℝ) ^ (10337 : 
 relates the two instances, not the two comparisons. -/
 @[reducible] def etaLT : LT ℝ := ⟨fun a b => b > a⟩
 
-set_option maxHeartbeats 1000 in
+-- Measured 1184 heartbeats on Lean v4.38 (big-number allocations count).
+set_option maxHeartbeats 2000 in
 example : ∀ x : ℝ, @LT.lt ℝ etaLT 0 (x ^ 2 + (3 : ℝ) ^ (8202 : ℕ)) := by rcf
 
 /-- The real line under another name. -/
@@ -1344,17 +1346,18 @@ run_meta do
   if let some _ ← Separate.below sqrt2 p then throwError "estimated a non-literal power"
 
 -- `(x ^ 2 + 1) ^ 3000` takes over a second to normalize. Normalization polls `maxHeartbeats` at
--- every term of every product, so the first polynomial method stops at the limit, and the later
--- ones are not tried.
+-- every term of every product, so a polynomial method stops at the limit, and the later ones are
+-- not tried. Since Lean v4.38, `psatz` exhausts its ladder within the budget, so
+-- `virtual_subst` is the method that stops.
 /--
 error: rcf: no method proved the goal; 1 attempt ran out of heartbeats.
-  psatz          stopped at maxHeartbeats 20000, in «hex-reflect normalization»
-  virtual_subst  not tried: this call's maxHeartbeats was spent before it
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
+  virtual_subst  stopped at maxHeartbeats 20000, in «hex-reflect normalization»
   nra            not tried: this call's maxHeartbeats was spent before it
   cad            not tried: this call's maxHeartbeats was spent before it
   not allowed by `methods`: univariate
   purification  not tried: this call's maxHeartbeats was spent before it
-Try: the methods share the declaration's maxHeartbeats, the cheaper ones first. To give them more, write `set_option maxHeartbeats 200000 in` before the declaration; `rcf (method := .psatz)` then runs the method that stopped last alone.
+Try: the methods share the declaration's maxHeartbeats, the cheaper ones first. To give them more, write `set_option maxHeartbeats 200000 in` before the declaration; `rcf (method := .virtualSubst)` then runs the method that stopped last alone.
 -/
 #guard_msgs in
 set_option maxHeartbeats 20000 in

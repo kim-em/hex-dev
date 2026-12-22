@@ -117,10 +117,10 @@ theorem PreparationData.of_closed [NatCast E] (read : E → K) (S : E → Prop)
 
 end Hex.RealClosure.Transport
 
-/-- info: 'Hex.RealClosure.Transport.preparation_queries' depends on axioms: [propext, Classical.choice] -/
+/-- info: 'Hex.RealClosure.Transport.preparation_queries' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.preparation_queries
-/-- info: 'Hex.RealClosure.Transport.preparation_operands' depends on axioms: [propext, Classical.choice] -/
+/-- info: 'Hex.RealClosure.Transport.preparation_operands' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.preparation_operands
 /-- info: 'Hex.RealClosure.Transport.preparation_from_check' depends on axioms: [propext, Classical.choice, Quot.sound] -/
