@@ -823,6 +823,54 @@ theorem screenCore_sound {arity : Nat} {sets : Array Syzygies} {index exps out :
         intro h
         cases h
 
+/-- The screen of an aligned batch over well-formed sets, whose every copy has the
+index of a set, answers. -/
+theorem screenCore_some {arity : Nat} {sets : Array Syzygies} {index exps : ByteArray}
+    (hm : index.size % 4 = 0) (he : exps.size = index.size / 4 * 4 * arity)
+    (hv : ∀ j < sets.size, sets[j]!.valid arity = true)
+    (ha : screenAdmits arity sets (index.size / 4) = true)
+    (hix : ∀ k < index.size / 4, read index 4 (4 * k) < sets.size) :
+    ∃ r, screenCore arity sets index exps = some r := by
+  unfold screenCore
+  simp only [Id.run, Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, Nat.sub_zero,
+    Nat.add_sub_cancel, Nat.div_one]
+  split
+  · rename_i hc
+    exfalso
+    have hany : sets.any (fun x => !x.valid arity) = false := by
+      rw [Array.any_eq_false]
+      intro j hj
+      have := hv j hj
+      rw [getElem!_pos sets j hj] at this
+      simp [this]
+    simp [hm, he, hany, ha] at hc
+  · refine forIn_bind (P := fun r => ∃ x, r = some x) (I := fun _ b => b.1 = none)
+      (J := fun _ => False) ?_ rfl ?_
+    · intro pref k suff hxs b hb r hr
+      obtain ⟨rfl, hk⟩ := range_split hxs
+      rcases hs : sets[read index 4 (4 * pref.length)]? with _ | set
+      · exact absurd hs (by rw [Array.getElem?_eq_getElem (hix _ hk)]; simp)
+      rw [hs] at hr
+      obtain ⟨q, -, hr⟩ := run_bind_eq hr
+      by_cases hf : (set.find arity q 0).1 = true
+      · simp only [hf, ↓reduceIte] at hr
+        subst hr
+        rfl
+      · simp only [hf, Bool.false_eq_true, ↓reduceIte] at hr
+        obtain ⟨p, -, hr⟩ := run_bind_eq hr
+        by_cases hp2 : p.2.2 = true
+        · simp only [hp2, ↓reduceIte] at hr
+          subst hr
+          rfl
+        · simp only [hp2, Bool.false_eq_true, ↓reduceIte] at hr
+          subst hr
+          rfl
+    · intro b hb
+      rcases hb with h1 | h1
+      · simp only [h1]
+        exact ⟨_, rfl⟩
+      · exact h1.elim
+
 /-- The Lean body of the extern screen is `screenPortable`. That the C
 implementation agrees with this body is the project's trust assumption. -/
 theorem screen_eq (arity : Nat) (sets : Array Syzygies) (index exps : ByteArray) :

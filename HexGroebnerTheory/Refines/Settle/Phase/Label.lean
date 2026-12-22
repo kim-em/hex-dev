@@ -474,6 +474,236 @@ private theorem grow_stable (st : Signature.State)
   exact Stable.bind (Grow.install (fun T S => TableValid T context.variables ∧
     Support.SupportValid S) acc i) fun _ => Stable.pure _ fun _ h => h
 
+private theorem native_eq {L : Limits} (hL : flags L = f) :
+    Signature.State.native context L =
+      (f.nativeRows && 0 < context.variables &&
+        context.variables ≤ Native.Signature.maxArity) := by
+  rw [← hL]; rfl
+
+private theorem screen_stable (st : Signature.State) (e : Signature.Pending)
+    (hs : Sets context st) (hm : e.index.size % 4 = 0)
+    (he : e.exps.size = e.index.size / 4 * 4 * context.variables)
+    (ha : Native.Signature.screenAdmits context.variables st.syzygies (e.index.size / 4) = true)
+    (hix : ∀ k < e.index.size / 4, Native.read e.index 4 (4 * k) < st.syzygies.size) :
+    Stable f (ArenaValid context) (fun L => st.screen context L e)
+      (fun _ s => ArenaValid context s) := by
+  obtain ⟨r, hr⟩ := Refines.Signature.screenCore_some hm he
+    (fun j hj => hs j hj) ha hix
+  unfold Signature.State.screen
+  refine Stable.congr (y := ?y) ?h fun L hL => ?e
+  case e => simp only [native_eq hL]; exact rfl
+  case h =>
+  have hres : (if (f.nativeRows && 0 < context.variables &&
+      context.variables ≤ Native.Signature.maxArity) = true then
+      Native.Signature.screen context.variables st.syzygies e.index e.exps
+    else Native.Signature.screenCore context.variables st.syzygies e.index e.exps) = some r := by
+    split
+    · rename_i hb
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hb
+      rw [Refines.Signature.screen_eq, Native.Signature.screenPortable]
+      split
+      · rename_i hc; simp at hc; omega
+      · exact hr
+    · exact hr
+  simp only [hres]
+  exact Stable.bind (Q := fun _ s => ArenaValid context s) (Stable.spend _ fun _ h => h)
+    fun _ => Stable.pure _ fun _ h => h
+
+/-- The syzygy criterion over well-formed sets is stable. -/
+private theorem isSyzygy_stable (st : Signature.State) (index : Nat) (q : ByteArray)
+    (hs : Sets context st) (hq : q.size = 8 * context.variables) :
+    Stable f (ArenaValid context) (fun L => st.isSyzygy context L index q)
+      (fun _ s => ArenaValid context s) := by
+  unfold Signature.State.isSyzygy
+  rcases hi : st.syzygies[index]? with _ | set
+  · exact Stable.pure _ fun _ h => h
+  have hlt : index < st.syzygies.size := by
+    by_contra h; rw [Array.getElem?_eq_none (by omega)] at hi; cases hi
+  have hv : set.valid context.variables = true := by
+    have := hs index hlt
+    rw [getElem!_pos st.syzygies index hlt] at this
+    rw [Array.getElem?_eq_getElem hlt, Option.some_inj] at hi
+    rwa [← hi]
+  simp only [hv, hq, Bool.not_true, bne_self_eq_false, Bool.or_self, Bool.false_eq_true,
+    ↓reduceIte]
+  refine Stable.congr (y := ?y) ?h fun L hL => ?e
+  case e => simp only [native_eq hL]; exact rfl
+  case h =>
+  have hres : (if (f.nativeRows && 0 < context.variables &&
+      context.variables ≤ Native.Signature.maxArity) = true then
+      Native.Signature.isSyzygy context.variables set q
+    else some (set.find context.variables q 0)) = some (set.find context.variables q 0) := by
+    split
+    · rename_i hb
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hb
+      unfold Native.Signature.isSyzygy Native.Signature.isSyzygyPortable
+      split
+      · rename_i hc; simp [hv, hq] at hc; omega
+      · rfl
+    · rfl
+  simp only [hres]
+  exact Stable.bind (Q := fun _ s => ArenaValid context s) (Stable.spend _ fun _ h => h)
+    fun _ => Stable.pure _ fun _ h => h
+
+/-- Interning a packed copy is stable. -/
+private theorem internAt_stable (exps : ByteArray) (k : Nat) :
+    Stable f (ArenaValid context) (fun L => Signature.internAt L context.variables exps k)
+      (fun _ s => ArenaValid context s) := by
+  unfold Signature.internAt
+  refine Stable.congr (Stable.of_values fun v =>
+    (Grow.assume (P := fun s => ArenaValid context s ∧ values s = v)
+      (C := Support.SupportValid v.support) fun hS =>
+      (Stable.intern f context.variables _ v).weaken (fun s ⟨h, hv⟩ => ⟨hv, h.1, by simp⟩)
+        fun _ s h => ⟨h.valid, h.support ▸ hS⟩).weaken
+      (fun s ⟨h, hv⟩ => ⟨⟨h, hv⟩, by rw [← hv]; exact h.2⟩) fun _ _ h => h)
+    fun L _ => internPacked_eq L exps context.variables k
+
+private theorem sortSigs_work (T : MonomialTable) (w : Nat) :
+    Native.Vectors.sortSigs { T with work := w } = Native.Vectors.sortSigs T := by
+  funext o sigs
+  unfold Native.Vectors.sortSigs Native.Vectors.sortSigsPortable Signature.compareSig
+  rw [compare_work]
+
+private theorem mem_sortSigs {T : MonomialTable} {o : TermOrder} {sigs : Array Signature.Sig}
+    {x : Signature.Sig} (h : x ∈ Native.Vectors.sortSigs T o sigs) : x ∈ sigs := by
+  unfold Native.Vectors.sortSigs Native.Vectors.sortSigsPortable at h
+  simpa using h
+
+private theorem push_bound {N : Nat} {a : Array Signature.Sig} {y : Signature.Sig}
+    (h : ∀ x ∈ a, x.index < N) (hy : y.index < N) : ∀ x ∈ a.push y, x.index < N := by
+  intro x hx
+  rcases Array.mem_push.mp hx with hx | rfl
+  · exact h x hx
+  · exact hy
+
+private theorem extract_bound {N : Nat} {a : Array Signature.Sig} {i j k : Nat}
+    (h : ∀ x ∈ a, x.index < N) (hk : k < (a.extract i j).size) :
+    (a.extract i j)[k]!.index < N := by
+  rw [getElem!_pos (a.extract i j) k hk]
+  obtain ⟨m, hm, hx⟩ := Array.mem_extract_iff_getElem.mp (Array.getElem_mem hk)
+  rw [← hx]
+  exact h _ (Array.getElem_mem _)
+
+/-- A branch whose taken arm runs `x` first and whose other arm continues with a
+default value: both arms share the continuation `g`. -/
+private theorem share {α β : Type} {P : Workspace → Prop} {Q : α → Workspace → Prop}
+    {c : Prop} [Decidable c] {x : Limits → Hex.Groebner.Computation β}
+    {g : Limits → β → Hex.Groebner.Computation α} {y : Limits → Hex.Groebner.Computation α}
+    (b : β) (hx : c → Stable f P x fun _ => P) (hg : ∀ b, Stable f P (fun L => g L b) Q)
+    (hy : ∀ L, y L = g L b) :
+    Stable f P (fun L => if c then x L >>= g L else y L) Q :=
+  Stable.ite (fun h => Stable.bind (hx h) hg) fun _ =>
+    Stable.congr (hg b) fun L _ => hy L
+
+private theorem cap_stable {α : Type} {P : Workspace → Prop} {Q : α → Workspace → Prop}
+    {c : Limits → Prop} [∀ L, Decidable (c L)] {a b : Limits → Hex.Groebner.Computation α}
+    (q : Need) (h : Stable f P b Q)
+    (hc : ∀ L, flags L = f → q.batchSize ≤ L.batchSize → q.basis ≤ L.basis → ¬ c L) :
+    Stable f P (fun L => if c L then a L else b L) Q :=
+  Stable.structural q h fun L hL h₁ h₂ => by simp only [hc L hL h₁ h₂, ite_false]
+
+/-- A syzygy test of the interned Schreyer monomial `sch`, read from the current
+arena, followed by a stable continuation. -/
+private theorem syzygy_bind {β : Type} {Q : β → Workspace → Prop} (st : Signature.State)
+    (index sch : Nat) (hs : Sets context st)
+    {K : Bool → Limits → Hex.Groebner.Computation β}
+    (hK : ∀ b, Stable f (ArenaValid context) (K b) Q) :
+    Stable f (ArenaValid context) (fun L =>
+      (MonadState.get : Hex.Groebner.Computation Workspace) >>= fun d =>
+        Signature.query d.table #[sch] >>= fun q =>
+          st.isSyzygy context L index q >>= fun b => K b L) Q := by
+  refine Stable.get_bind (fun L s s' _ _ _ hv => ?_) fun s₁ hs₁ => ?_
+  · rw [table_of_values hv]; dsimp only; unfold Signature.query; rw [query_work]
+  refine Stable.bind ((Grow.query (fun T S => TableValid T context.variables ∧
+    Support.SupportValid S) _ _ hs₁.1.arity).weaken (fun _ h => h.1) fun _ _ h => h) fun q => ?_
+  refine Grow.assume fun hq => ?_
+  exact Stable.bind (isSyzygy_stable st index q hs hq) hK
+
+/-- Unfold one stable step of a labelled-round body: a branch, a match, a syzygy
+test, a statistics bump, an interning, or a result. -/
+syntax "stab" : tactic
+macro_rules
+  | `(tactic| stab) => `(tactic| repeat' (first
+      | refine Stable.ite (fun _ => ?_) fun _ => ?_
+      | refine syzygy_bind _ _ _ (by assumption) fun _ => ?_
+      | refine Stable.bind (Q := fun _ s => ArenaValid _ s)
+          (bump_stable (R := fun T S => TableValid T _ ∧ Support.SupportValid S) _) fun _ => ?_
+      | refine Stable.bind (Q := fun _ s => ArenaValid _ s) (internAt_stable _ _) fun _ => ?_
+      | dsimp only
+      | split
+      | refine Stable.pure _ fun _ _ => ?_))
+
+private theorem select_stable (st : Signature.State) (hs : Sets context st)
+    (hpend : ∀ d e, st.pending.minEntry? = some (d, e) →
+      e.index.size % 4 = 0 ∧ e.exps.size = e.index.size / 4 * 4 * context.variables ∧
+      (∀ k < e.index.size / 4, Native.read e.index 4 (4 * k) < st.syzygies.size) ∧
+      ∀ x ∈ e.sigs, x.index < st.syzygies.size) :
+    Stable f (ArenaValid context) (fun L => Signature.F4.select context L st)
+      (fun r s => ArenaValid context s ∧ r.2.1 = { st with pending := r.2.1.pending } ∧
+        ∀ x ∈ r.1, x.index < st.syzygies.size) := by
+  unfold Signature.F4.select
+  rcases hmin : st.pending.minEntry? with _ | ⟨degree, batch⟩
+  · exact Stable.pure _ fun _ h => ⟨h, rfl, by simp⟩
+  obtain ⟨hm, he, hix, hsig⟩ := hpend _ _ hmin
+  dsimp only
+  refine Stable.bind (Q := fun _ s => ArenaValid context s) (Stable.spend _ fun _ h => h)
+    fun _ => ?_
+  refine share () (fun _ => Stable.spend _ fun _ h => h) (fun _ => ?_) fun _ => rfl
+  refine share {} (fun hsc => (screen_stable st batch hs hm he
+    (by simp only [Bool.and_eq_true] at hsc; exact hsc.2) hix)) (fun found => ?_) fun _ => rfl
+  refine Stable.bind (Q := fun (r : Array Signature.Sig × Nat × Nat) s =>
+        ArenaValid context s ∧ ∀ x ∈ r.1, x.index < st.syzygies.size)
+      ((Stable.forIn_range (Nat.zero_le _) (fun _ (acc : Array Signature.Sig × Nat × Nat) s =>
+        ArenaValid context s ∧ ∀ x ∈ acc.1, x.index < st.syzygies.size)
+        (fun (acc : Array Signature.Sig × Nat × Nat) s => ArenaValid context s ∧
+        ∀ x ∈ acc.1, x.index < st.syzygies.size) (fun k _ hk acc => ?_) fun _ _ h => h).weaken
+        (fun _ h => ⟨h, fun x hx => absurd hx (by simp [Array.emptyWithCapacity])⟩)
+        fun _ _ h => h) fun r₁ => ?_
+  · refine Grow.assume fun hacc => ?_
+    stab
+    all_goals first
+      | exact ⟨‹_›, hacc⟩
+      | exact ⟨‹_›, push_bound hacc (by
+          rw [MatrixBytes.packed_read]; simpa [Width.bytes, Nat.mul_comm] using hix _ hk)⟩
+  refine Grow.assume fun hacc => ?_
+  refine Stable.bind (Q := fun (r : Array Signature.Sig × Nat × Option (Signature.Sig × Bool))
+        s => ArenaValid context s ∧ ∀ x ∈ r.1, x.index < st.syzygies.size)
+      ((Stable.forIn_array (fun _ (acc : Array Signature.Sig × Nat × Option (Signature.Sig × Bool))
+        s => ArenaValid context s ∧ ∀ x ∈ acc.1, x.index < st.syzygies.size)
+        (fun (acc : Array Signature.Sig × Nat × Option (Signature.Sig × Bool)) s =>
+          ArenaValid context s ∧ ∀ x ∈ acc.1, x.index < st.syzygies.size)
+        (fun pre a suf hxs acc => ?_) fun _ _ h => h).weaken (fun _ h => ⟨h, hacc⟩)
+        fun _ _ h => h) fun r₂ => ?_
+  · have hsm : a ∈ batch.sigs := by rw [← Array.mem_toList_iff, hxs]; simp
+    refine Grow.assume fun hacc₂ => ?_
+    stab
+    all_goals first
+      | exact ⟨‹_›, hacc₂⟩
+      | exact ⟨‹_›, push_bound hacc₂ (hsig _ hsm)⟩
+  refine Grow.assume fun hr₂ => ?_
+  refine Stable.get_bind (fun L s s' _ _ _ hv => ?_) fun s₀ _ => ?_
+  · rw [table_of_values hv]; simp only [sortSigs_work]
+  refine cap_stable
+    { batchSize := (Native.Vectors.sortSigs s₀.table context.order r₂.1).size }
+    ?_ fun L _ hb _ => by simp only at hb; omega
+  · refine Stable.bind (Q := fun _ s => ArenaValid context s)
+      ((bump_stable (R := fun T S => TableValid T _ ∧ Support.SupportValid S) _).weaken
+        (fun _ h => h.1) fun _ _ h => h) fun _ => ?_
+    refine Stable.bind (Q := fun (r : Array Signature.Sig × Bool) s =>
+        ArenaValid context s ∧ ∀ x ∈ r.1, x.index < st.syzygies.size)
+      ((Stable.forIn_range (Nat.zero_le _) (fun _ (acc : Array Signature.Sig × Bool) s =>
+        ArenaValid context s ∧ ∀ x ∈ acc.1, x.index < st.syzygies.size)
+        (fun (acc : Array Signature.Sig × Bool) s => ArenaValid context s ∧
+        ∀ x ∈ acc.1, x.index < st.syzygies.size) (fun k _ hk acc => ?_) fun _ _ h => h).weaken
+        (fun _ h => ⟨h, fun x hx => absurd hx (by simp)⟩) fun _ _ h => h) fun r₄ => ?_
+    · refine Grow.assume fun hacc₄ => ?_
+      stab
+      all_goals first
+        | exact ⟨‹_›, hacc₄⟩
+        | exact ⟨‹_›, push_bound hacc₄ (extract_bound (fun x hx => hr₂ x (mem_sortSigs hx)) hk)⟩
+    refine Grow.assume fun hr₄ => ?_
+    exact Stable.pure _ fun _ h => ⟨h, rfl, hr₄⟩
+
 private theorem map_run {α β : Type} (g : α → β) (x : Hex.Groebner.Computation α)
     (s : Workspace) :
     (g <$> x).run s = match x.run s with
