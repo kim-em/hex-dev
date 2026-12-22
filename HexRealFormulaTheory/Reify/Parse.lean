@@ -100,10 +100,9 @@ def Tree.binders : Tree → Binders
     | a, b, .or => .or a b
 
 /-- Source binder identifiers in normalized prefix order; repetitions are
-distinct output binders created by biconditional expansion. A biconditional
-visits each operand under both polarities, so the walk runs over the binder
-skeleton, where every visited node other than a `none` leaf lies above an
-emitted binder. -/
+distinct output binders created by biconditional expansion. At a biconditional in the binder
+skeleton, visit both operands under both polarities. A non-`none` skeleton node contains or is a
+binder. -/
 def Tree.prefix (neg : Bool) (t : Tree) : Array (Nat × Quantifier) :=
   go neg t.binders #[]
 where
@@ -145,14 +144,12 @@ def valuation (scope : Array Expr) : MetaM Expr := do
   for h : i in [:scope.size] do ρ := appendAt i ρ scope[i]
   return ρ
 
-/-- The valuation of `scope`, built once per scope by extending the valuation of its longest
-prefix already built, so the valuations of a chain of scopes share their common prefix and each
-scope adds one `append`. A scope opened by `collect` has a local definition for its valuation,
-registered when the scope is opened, and that local is returned. Otherwise the result is
-definitionally `valuation scope`, and syntactically so when no prefix has a local. Like every
-cache keyed by `scopeKey`, this relies on scopes extending by pushing fresh binders, so that a
-prefix's size and last coordinate determine it. The cache is taken out of the state while it is
-extended, so that it is updated in place. -/
+/-- The valuation of `scope`. Return a cached valuation when present. Otherwise extend the
+longest cached prefix, or the empty valuation, caching one `append` per newly visited nonempty
+prefix. An entry installed by `withValuation` supplies its valuation local. Without such a local
+in the chain, the result has the syntax built by `valuation`. Like every cache keyed by
+`ScopeKey`, this relies on scopes extending by pushing fresh binders. Moving the map out of the
+state during insertion allows Lean to update it in place when uniquely owned. -/
 def scopeValuation (scope : Array Expr) : ReifyM Expr := do
   let key (k : Nat) : ScopeKey := (k, if k = 0 then none else scope[k - 1]?.map (·.fvarId!))
   if let some ρ := (← get).valuations[key scope.size]? then return ρ
@@ -193,10 +190,10 @@ def withValuation (width : Nat) (base : Expr) (xs : Array Expr) (k : ReifyM α) 
   | .error e => abort e
   | .ok (a, state) => set state; return a
 
-/-- The real quantifiers directly below the binder of a real quantifier, whose body is `body`:
-the run continues through `∀ x : ℝ` and `∃ x : ℝ` with closed real domains, and ends at the
-first other node. Returns the run's kinds and names, outermost first, and the body below it,
-with one loose bound variable per binder of the whole run. -/
+/-- Read consecutive real quantifiers from `body` while their domains have no loose bound
+variables and are definitionally `Real`, stopping also at an `Exists` whose predicate is not a
+`fun` after stripping metadata. Return their kinds and names, outermost first, and the
+body under those binders and the initial binder. -/
 private def realRun (body : Expr) : MetaM (Array (Quantifier × Name) × Expr) := do
   let mut run := #[]
   let mut b := body
@@ -264,9 +261,10 @@ def intervalBounds? (mem set x : Expr) : MetaM (Option Expr) := do
   unless ← withNewMCtxDepth (isDefEq mem p) do return none
   return some p
 
-/-- Continuation-based collection keeps sibling binders distinct and in scope
-through the single batch call. No local constant is reused across invocations. Each node is
-counted (`visitNodes`) before its operands are read. -/
+/-- Keep the opened real binders in scope through the continuation and the shared ring batch.
+Each opened binder gets a fresh local constant. Charge ordinary formula nodes before processing
+their operands, and charge a quantifier run after scanning it and before opening its binders.
+Interval and let syntax are traversed through their rewritten propositions. -/
 partial def collect (source : Expr) (scope : Array Expr) (k : Tree → ReifyM α) : ReifyM α := do
   checkpoint "real formula nodes"
   let accept (tree : Tree) : ReifyM α := k tree

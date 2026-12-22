@@ -53,8 +53,8 @@ def realZero : Expr := q((0 : ℝ))
 
 /-- The projection of the atoms (free variables) into a scope of `width`
 coordinates indexed by `index`, and the zero substitution of each atom outside
-the scope, from one lookup per atom. The projection reads a balanced `RArray`
-literal, so the kernel reaches each coordinate in logarithmically many steps. -/
+the scope, from one lookup per atom. A lookup at a literal atom index descends the balanced
+`RArray` in logarithmically many tree steps in the number of sealed atoms. -/
 private def projection (atoms : Array Expr) (width : Nat) (index : Std.HashMap Expr Nat) :
     MetaM (Expr × Std.HashMap FVarId Expr) := do
   let ty := mkApp (mkConst ``Fin) (mkNatLit width)
@@ -78,10 +78,10 @@ private def projection (atoms : Array Expr) (width : Nat) (index : Std.HashMap E
   else
     return (mkLambda `i .default domain (mkApp (mkConst ``Option.none [.zero]) ty), zeros)
 
-/-- `e` with each free variable in `zeros` replaced by its value. `Expr.replace`
-visits each shared node once by pointer and skips subterms without free
-variables; each free variable it visits costs one hash-map lookup, so the
-expected cost is linear in the size of `e` as a DAG. -/
+/-- Replace free variables by the closed expressions in `zeros`. `Expr.replace` caches shared
+nodes by pointer, and the callback prunes subtrees without free variables. Each free-variable
+callback does one hash-map lookup, giving expected linear cost in the expression DAG size for
+these substitutions. -/
 def substitute (zeros : Std.HashMap FVarId Expr) (e : Expr) : Expr :=
   if zeros.isEmpty then e else
     e.replace fun s =>
@@ -170,13 +170,10 @@ structure ScopedResult where
   /-- The right side of `proof`'s equivalence. -/
   rhs : Expr
 
-/-- A proof of `stated' ↔ source`, where `stated'` is `stated` over the source's
-carrier, when the two comparisons have the same operands and differ only in
-their carrier or order instance. It is congruence from the equality of the
-instances: the kernel then compares the instances, not the comparisons, which
-could unfold `Real.lt` and then the operands, and `stated'` differs from
-`stated` only in a carrier that the kernel compares as an argument. `none`
-when there is nothing to bridge. -/
+/-- Build an equivalence from the stated comparison over the source carrier to the source
+comparison. The heads and operands must match, and the carriers, instance types and instances must
+be definitionally equal. The proof uses congruence on the instance equality. Return `none` when the
+expressions already agree or a bridge check fails. -/
 private def instanceBridge (stated source : Expr) : ReifyM (Option Expr) := do
   let f := stated.getAppFn
   unless stated != source && f.isConst && source.getAppFn == f &&
@@ -304,9 +301,9 @@ private def negate (p : ScopedResult) : ReifyM ScopedResult := do
   return ⟨← mkAppM ``Scoped.not #[p.expr], mkApp3 (mkConst ``not_congr) l r p.proof, qf?, qfEq?,
     ⟨p.value.1, .not p.value.2⟩, mkNot l, mkNot r⟩
 
-/-- The connective `op` of two results in `scope`, by the matching congruence lemma. An
-implication or biconditional is restated by `Scoped.imp_correct` or
-`Scoped.iff_correct`, since `Scoped.imp` is encoded as `¬p ∨ q`. -/
+/-- The connective `op` of two results in `scope`, by the matching congruence lemma.
+`Scoped.imp_correct` and `Scoped.iff_correct` connect the congruence proof to the stated scoped
+interpretation for implication and biconditional, respectively. -/
 private def combine (scope : Array Expr) (op : BooleanOp) (p q : ScopedResult) :
     ReifyM ScopedResult := do
   let (lp, rp) := (p.lhs, p.rhs)

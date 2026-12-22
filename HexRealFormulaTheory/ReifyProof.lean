@@ -45,10 +45,10 @@ where
 
 /-! # Collecting terms in the kernel
 
-`MvPoly.ofTerms` is the insertion fold, and only its compiled form sorts. A
-kernel reduction of it costs quadratic time in the number of terms, which
-projection meets in its common case, an order-preserving renaming, whose terms
-arrive increasing. `Collect.normalize` builds the same term list by structural
+`MvPoly.ofTerms` is the insertion fold, and only its compiled form sorts. Kernel
+reduction of the insertion fold can take quadratically many term comparisons. Increasing
+distinct terms exhibit this case because each insertion scans the previous terms.
+`Collect.normalize` builds the same term list by structural
 recursion: it splits the terms into maximal strictly monotone runs, summing
 equal neighbours, and merges the runs pairwise for 64 rounds, then folds any
 remaining runs in from the right. For `t` terms in at most `2 ^ 64` runs this
@@ -89,7 +89,8 @@ def mergeList : List (List (Mono n × Int)) → List (Mono n × Int)
   | [] => []
   | a :: l => merge cmp a (mergeList l)
 
-/-- Merge pairwise, `fuel` rounds, then from the right. -/
+/-- Merge adjacent pairs for up to `fuel` rounds, stopping at zero or one list. If fuel runs
+out first, merge the remaining lists from the right. -/
 def mergeAll : Nat → List (List (Mono n × Int)) → List (Mono n × Int)
   | _, [] => []
   | _, [a] => a
@@ -495,11 +496,11 @@ def projectTerms (σ : Fin m → Option (Fin n)) (p : Poly m) : List (Mono n × 
 outside that scope are set to zero, rather than becoming new parameters: a term
 with a positive exponent at one of them is dropped, and every other term is
 renamed by `projectMono`. This is the substitution `x i := (σ i).elim 0 X`,
-computed term by term without polynomial multiplication. The renamed terms are
-collected by `Collect.normalize`, which the kernel reduces with `O(t log t)` term
-comparisons and coefficient additions for `t` terms, and `O(t)` when the
-renaming keeps or reverses their order. Compiled code uses `MvPoly.ofTerms`,
-which sorts at most once (`project_eq_impl`). -/
+computed term by term without polynomial multiplication. The kernel collects the `t`
+projected terms with `Collect.normalize`, using `O(t log t)` term comparisons and coefficient
+additions when splitting produces at most `2 ^ 64` runs, and `O(t)` for monotone input.
+Compiled code uses `MvPoly.ofTerms` (`project_eq_impl`), with a sort only when the projected
+terms are out of order. -/
 def Poly.project (σ : Fin m → Option (Fin n)) (p : Poly m) : Poly n :=
   let ts := projectTerms σ p
   { terms := (Collect.normalize Mono.lex ts).toArray
@@ -510,7 +511,7 @@ def Poly.project (σ : Fin m → Option (Fin n)) (p : Poly m) : Poly n :=
       rw [List.toList_toArray, Collect.normalize_eq_ofList]
       exact MvPoly.Terms.nonzero_ofList ts }
 
-/-- Compiled `Poly.project`: one sort and one combining pass. -/
+/-- Compiled `Poly.project`, with a sort when needed and one combining pass. -/
 def Poly.projectImpl (σ : Fin m → Option (Fin n)) (p : Poly m) : Poly n :=
   MvPoly.ofTerms (projectTerms σ p)
 
@@ -686,9 +687,8 @@ theorem Poly.project_correct (σ : Fin m → Option (Fin n)) (p : Poly m) (ρ : 
   rw [MvPoly.eval₂_zero _ _ (map_zero φ)] at this
   exact this
 
-/-- The semantics of a single scoped atom, by definition. Stating it lets the
-reifier compose proofs without a definitional-equality search, which can
-unfold the atom's polynomial instead of reducing the structure projection. -/
+/-- The semantics of a single scoped atom. The reifier cites this lemma when composing the
+atom equivalence. -/
 theorem Scoped.toProp_atom {n : Nat} (p : Poly n) (c : Cmp) (ρ : Fin n → ℝ) :
     Scoped.toProp (.matrix (.atom ⟨p, c⟩)) ρ ↔ c.toProp (p.eval ρ) := Iff.rfl
 
@@ -698,10 +698,9 @@ def Cmp.rel (c : Cmp) (a b : ℝ) : Prop :=
   | .eq => a = b | .ne => a ≠ b | .lt => a < b
   | .le => a ≤ b | .gt => b < a | .ge => b ≤ a
 
-/-! Each comparison's relation stated in the source's own form. The reifier
-ends every atom with one of these, so the kernel instantiates a lemma instead
-of searching for the definitional equality: on a large term that search can
-unfold `Real.lt` and then the term itself, past the kernel's recursion limit. -/
+/-! Each comparison's relation stated in the source's own form. The reifier uses one of these
+lemmas to express `Cmp.rel` in source comparison notation. It may then bridge the comparison
+instance and check the resulting proposition against the source. -/
 
 /-- `Cmp.eq.rel a b` is `a = b`. -/
 theorem Cmp.rel_eq (a b : ℝ) : Cmp.eq.rel a b ↔ a = b := Iff.rfl
@@ -778,9 +777,8 @@ theorem mul {a b p q : ℝ} {d e : Nat} (ha : a * d = p) (hb : b * e = q) :
 theorem neg {a p : ℝ} {d : Nat} (ha : a * d = p) : (-a) * d = -p := by
   rw [← ha]; ring
 
-/-- The power rule states the new denominator as the literal `n`, so no
-later elaboration step has to evaluate `d ^ k`: Lean's elaborator refuses to
-evaluate a literal power above `exponentiation.threshold`. -/
+/-- The power rule uses the supplied denominator `n`, with a separate premise `d ^ k = n`. The
+reifier supplies `n` as a literal and leaves the power equality to the kernel. -/
 theorem pow {a p : ℝ} {d : Nat} (ha : a * d = p) (k n : Nat) (hn : d ^ k = n) :
     a ^ k * (n : Nat) = p ^ k := by
   rw [← hn, ← ha, Nat.cast_pow, mul_pow]
@@ -817,7 +815,8 @@ theorem div_neg {a b p : ℝ} {d e k : Nat} (ha : a * d = p)
 
 end Denominator
 
-/-- Transport a reified scoped proof to the caller's arbitrary free valuation. -/
+/-- Transport a scoped equivalence from valuation `a` to an equal valuation `b`, with the
+source proposition fixed. -/
 theorem Scoped.transport (p : Scoped n) (a b : Fin n → ℝ) (source : Prop)
     (hab : a = b) (h : p.toProp a ↔ source) : p.toProp b ↔ source := hab ▸ h
 

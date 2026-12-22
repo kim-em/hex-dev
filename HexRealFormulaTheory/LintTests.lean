@@ -26,8 +26,9 @@ open Batteries Batteries.Linter in
 /-- `docBlameThm`, excluding compiler-generated enum constructor-index
 theorems and the `ReflBEq` and `LawfulBEq` instances derived for `Cmp`,
 `Quantifier` and `Kernel.Body`: these are theorems that `deriving` generates,
-with no source position for a docstring. Every other theorem is checked,
-including any handwritten theorem marked as an instance. -/
+with no source position for a docstring. All other declarations are passed to Batteries'
+`docBlameThm`, which checks theorems and Prop-valued projections subject to its private and
+automatic declaration exclusions. An instance implemented as a theorem can be checked. -/
 @[env_linter disabled] def realFormulaDocBlameThm : Linter :=
   { docBlameThm with
     test := fun declName => do

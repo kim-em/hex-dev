@@ -95,7 +95,7 @@ inductive Scoped.Shape where
   /-- An inner node: whether its subtree has no binder, and the shapes of its children. -/
   | node (qf : Bool) (l r : Shape)
 
-/-- `Scoped.isQF` of the subtree, read from its root. -/
+/-- Read the root flag. For `p.shape`, it is `p.isQF`. -/
 def Scoped.Shape.qf : Shape → Bool
   | .leaf => true
   | .node b _ _ => b
@@ -146,7 +146,9 @@ with consecutive final coordinates shares one pair. -/
 def Scoped.place (rs : List (Nat × Nat)) (a c : Nat) : List (Nat × Nat) :=
   if offset rs a = c - a then rs else (a, c - a) :: rs
 
-/-- The final coordinate of a local coordinate. -/
+/-- The final coordinate of a local coordinate: add the recorded offset to the local
+coordinate and take the result modulo `N`. Under the prenex invariant the sum is already below
+`N`. -/
 def Scoped.coord (rs : List (Nat × Nat)) (h : a ≤ N) (i : Fin a) : Fin N :=
   ⟨(i.val + offset rs i.val) % N, Nat.mod_lt _ (Nat.zero_lt_of_lt (Nat.lt_of_lt_of_le i.isLt h))⟩
 
@@ -160,12 +162,12 @@ def Scoped.renameLeaf (N : Nat) (rs : List (Nat × Nat)) (p : QF a) : QF N :=
 the final coordinate of the next binder after it, where `t` is `p.shape`. The
 local coordinates of `p`
 go to final coordinates through `rs`, and its binders take the final
-coordinates `c, c + 1, …` in the order of `Scoped.prefixWith`. Each leaf is
-put in negation normal form and renamed once, directly into arity `N`.
+coordinates `c, c + 1, …` in the order of `Scoped.prefixWith`. Each visited matrix
+leaf is put in negation normal form and passed to `renameLeaf`.
 
-A biconditional of two quantifier-free operands stays one matrix node, with
-`¬(p ↔ q)` normalized to `p ↔ ¬q`; one with a quantified operand expands to
-`(¬p ∨ q) ∧ (¬q ∨ p)`, since no quantifier moves across `↔`. -/
+A binder-free biconditional stays a biconditional, with a negation pushed into its right
+operand. A biconditional with a quantified operand uses `(¬p ∨ q) ∧ (¬q ∨ p)` at positive
+polarity and `(p ∧ ¬q) ∨ (q ∧ ¬p)` at negative polarity. -/
 def Scoped.matrixWith (N : Nat) (neg : Bool) (p : Scoped n) (t : Shape)
     (rs : List (Nat × Nat)) (c : Nat) : Nat × QF N :=
   match p with
@@ -209,19 +211,18 @@ implication is already expanded.
 
 One walk records which subtrees have no binder (`Scoped.shape`), a second computes
 the prefix, hence the final arity `N`, and a third assigns each binder its final
-coordinate and renames each leaf once, by one map into arity `N` that fixes the
-free coordinates; a formula with no binder is not renamed. A biconditional with a
-quantified operand is expanded, visiting each operand twice.
+coordinate. Each visited matrix leaf is mapped directly into the final arity, with the
+unchanged-arity fast path in `renameLeaf`. A biconditional with a quantified operand visits
+each operand twice.
 
-Compiled, renaming a leaf with `T` terms at local arity `a` walks its Boolean
-syntax a constant number of times and costs `O(T·N)` for the renamed exponent
-vectors plus `O(a·(1 + r))` to read its map once per local coordinate (tabulated
-when `T ≥ 2`, read by the single term otherwise), where `r` is the number of runs
-of consecutive final coordinates among the binders above it. The kernel reduces
-the definitions instead: each term costs `a·N` coordinate comparisons, each
-evaluating the map in `O(1 + r)`, and the renamed polynomial is rebuilt by
-inserting its terms one at a time, with `O(T²)` comparisons of monomials of
-length `N`. -/
+For a renamed leaf with `T` terms at local arity `a` and final arity `N`, compiled renaming
+makes a constant number of Boolean walks and does `O(T·(1 + N))` vector work. The coordinate
+map takes `O(a·(1 + r))` work when read, where `r` is the number of consecutive-coordinate runs
+in the enclosing binders. The compiled path tabulates it on demand when `T ≥ 2`, and the
+one-term path reads it during its scatter. Kernel reduction compares each of `a` source
+coordinates against each of `N` targets for each term, evaluating the map at each comparison,
+and rebuilds each polynomial by insertion with up to quadratically many monomial comparisons
+per polynomial. -/
 def Scoped.prenexWith (neg : Bool) (p : Scoped n) : Prenex n :=
   let t := p.shape
   let qs := p.prefixWith neg t []
@@ -229,8 +230,8 @@ def Scoped.prenexWith (neg : Bool) (p : Scoped n) : Prenex n :=
 
 /-- Prenex normal form, under polarity `neg`. Negations and the leading quantifiers
 are taken off structurally, and a subtree with no binder becomes one matrix at its
-own arity, so a prefix over a quantifier-free body unfolds by `whnf` to
-`.quant q₁ (… (.matrix φ))` with `φ : QF (n + k)` for the `k` binders above it.
+own arity. Repeated weak-head reduction exposes the leading quantifiers one at a time, then a
+`.matrix` at arity `n + k` when the body below `k` binders is quantifier-free.
 The real-coefficient frontends read that matrix syntactically. Any other subtree is
 converted by `Scoped.prenexWith`; the result is the same in every case. -/
 def Scoped.toPrenexWith (neg : Bool) : Scoped n → Prenex n

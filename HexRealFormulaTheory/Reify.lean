@@ -23,17 +23,15 @@ reference, as the `MetaM` tick did, without `CoreM.run`'s setup. -/
 def tickEIO (name : String) : CoreM (EIO Exception Unit) :=
   fun ctx s => pure (Core.checkSystem name ctx s)
 
-/-- `Hex.Reflect.denseLimit` of the `maxHeartbeats` option, the limit set for the declaration or
-the tactic. A front end that runs a method on part of its budget lowers the limit in
-`Core.Context` and keeps the option, so the guard and its message state the limit that was set
-(`heartbeatsLeft` covers what is left of it). -/
+/-- The dense coefficient limit derived from the `maxHeartbeats` option, in Core's units. An
+option value of zero uses the finite default in `Hex.Reflect.denseLimit`. A stage can set a
+separate heartbeat limit in `Core.Context`. -/
 def denseLimit : CoreM Nat := do
   return Hex.Reflect.denseLimit (maxHeartbeats.get (← getOptions) * 1000)
 
-/-- What is left of the current heartbeat limit, in Core's units, or `none` when it is
-unlimited. An input within `denseLimit` that needs more dense coefficients than this would take
-the stage past its limit in the one step that allocates them, so a method stops there at the
-heartbeat limit, as a heartbeat check would. -/
+/-- The remaining heartbeat allowance in the current Core context, saturated at zero, or `none`
+for an unlimited context. The `nra` and `cad` frontends use this count as an additional dense
+coefficient limit before starting their solver. -/
 def heartbeatsLeft : CoreM (Option Nat) := do
   let ctx ← read
   if ctx.maxHeartbeats == 0 then return none
@@ -76,19 +74,20 @@ structure Result where
   source : Expr
   /-- `∀ ρ, Prenex.toProp formula ρ ↔ source ρ`. -/
   proof : Expr
-  /-- The closed `QF parameters.size` term, when the source has no quantifier. -/
+  /-- The closed `QF parameters.size` term, available when the collected formula has no
+  binder. -/
   qf? : Option Expr
-  /-- The same contract with QF semantics, available for quantifier-free inputs. -/
+  /-- The universal equivalence with `QF` semantics, available when `qf?` is present. -/
   qfProof? : Option Expr
   /-- The valuation of the parameter locals: `append` over `parameters` in order. -/
   valuation : Expr
   /-- `Prenex.toProp formula valuation ↔ P` over the parameter locals, where `P` is the
-  source with the selected assumptions as antecedents, as given. A consumer that proves `P`
-  itself uses this rather than `proof` at `valuation`, whose right side is the source at the
-  coordinates of `valuation` and matches `P` only after unfolding `append` once per
-  parameter. -/
+  source with the selected assumptions as antecedents. The right side of `proof` applied to
+  `valuation` expresses `P` through valuation lookups, whose reduction can unfold the `append`
+  chain. -/
   localProof : Expr
-  /-- The same over the parameter locals with QF semantics, for quantifier-free inputs. -/
+  /-- The equivalence over the parameter locals with `QF` semantics, available when `qf?` is
+  present. -/
   localQfProof? : Option Expr
   /-- The ring budget consumed by the reification. -/
   usage : Reflect.BudgetUsage
@@ -120,7 +119,8 @@ private structure Universal where
   source : Expr
   /-- `∀ ρ, Prenex.toProp formula ρ ↔ source ρ`. -/
   proof : Expr
-  /-- `∀ ρ, QF.toProp qf ρ ↔ source ρ`, for quantifier-free inputs. -/
+  /-- `∀ ρ, QF.toProp qf ρ ↔ source ρ`, available when the collected formula has no
+  binder. -/
   qfProof? : Option Expr
 
 /-- The equivalences of `Universal` at the valuation local `ρ`, abstracted over `ρ`.
@@ -163,8 +163,8 @@ private def universal (params : Array Expr) (source : Expr) (r : ScopedResult) :
   | .error e => abort e
   | .ok (u, state) => set state; return u
 
-/-- Reflect the collected tree: check the formula-node guard, reify every atom in one ring
-batch, and assemble the formula and its equivalence with the source. -/
+/-- Check the collected tree's formula-node count, reflect its distinct cleared numerators in
+one ring batch, and assemble the formula and its equivalences with the source. -/
 private def finish (params : Array Expr) (source : Expr) (tree : Tree) : ReifyM Result := do
   checkNodes tree.nodeCount
   let state ← get
@@ -198,8 +198,9 @@ private def finish (params : Array Expr) (source : Expr) (tree : Tree) : ReifyM 
   let u ← universal params source r
   let nE := mkNatLit params.size
   let V ← valuation params
-  -- `r.proof` states `r.expr` at the valuation of the parameters, `V` up to syntax, which the
-  -- kernel checks; the stated sides are built here so that no elaborator unification runs.
+  -- Build the stated sides directly so this composition needs no elaborator unification. A
+  -- kernel check of the assembled term checks that `r.proof` has the stated sides up to
+  -- definitional equality.
   let stated := mkApp3 (mkConst ``Scoped.toProp) nE r.expr V
   let prenex := mkApp3 (mkConst ``Prenex.toProp) nE (mkApp2 (mkConst ``Scoped.toPrenex) nE r.expr) V
   let rProof ← instantiateMVars r.proof
@@ -228,41 +229,44 @@ private def finish (params : Array Expr) (source : Expr) (tree : Tree) : ReifyM 
     valuation := V, localProof, localQfProof?
     usage := (← get).budget.consumed }
 
-/-- The limit on the nodes that one unfolding of local definitions visits (`unfoldLets`,
-`elimLets`). -/
+/-- The initial fuel for charged steps in `unfoldLets` and `elimLets`. -/
 def unfoldNodes : Nat := 262144
 
-/-- The name reported when `unfoldNodes` declines. A chain of definitions each applying the
-previous one twice unfolds to a term whose size and depth double with each definition. -/
+/-- The name reported when unfolding fuel is exhausted. Repeated composition, with
+`fᵢ₊₁ x := fᵢ (fᵢ x)`, can make the depth of the unfolded term grow exponentially. -/
 def unfoldNodesName : String := "nodes visited by unfolding local definitions \
   (uninterruptible-evaluation guard)"
 
-/-- The number of nodes visited between two polls for heartbeats and cancellation. -/
+/-- The polling interval, measured in charged unfolding steps. -/
 def unfoldPoll : Nat := 1024
 
-/-- Unfolding, with the number of nodes it may still visit. -/
+/-- An unfolding computation carrying its remaining fuel. -/
 abbrev UnfoldM := StateT Nat CoreM
 
-/-- Charge one node visited by unfolding, declining by `unfoldNodesName` once `unfoldNodes` is
-exhausted, and polling for heartbeats and cancellation every `unfoldPoll` nodes. -/
+/-- Consume one unit of fuel. Throw `unfoldNodesName` at zero, and poll for heartbeats and
+cancellation before consuming a positive multiple of `unfoldPoll`. -/
 def UnfoldM.tick : UnfoldM Unit := do
   let n ← get
   if n == 0 then throwError "{unfoldNodesName} exceeded: limit {unfoldNodes}"
   if n % unfoldPoll == 0 then Core.checkSystem "unfolding local definitions"
   set (n - 1)
 
-/-- `e` with its loose bound variables `0, …, n - 1` replaced by `values` in reverse, as
-`instantiateRev` does, and an application beta-reduced where its function becomes a `fun`. Each
-distinct subterm is visited once per binder depth, and an application is read one argument at a
-time, so a shared application spine is not walked again for each of its applications. A
-beta-reduction instantiates the body of the `fun`, a part of the result, the same way. Each node
-visited with a bound variable to replace is charged (`UnfoldM.tick`). -/
+/-- Substitute `values` in reverse for loose indices `0` through `values.size - 1`, and lower
+higher indices by `values.size`. With an empty substitution, return `e`. Each nonempty invocation
+skips subterms with no loose index at or above the current binder depth and charges each
+remaining pointer-and-depth pair once (`UnfoldM.tick`). Applications in this walk are processed
+one argument at a time, with shared spine nodes reusing the cache at the same depth. An
+application whose processed function is a lambda after stripping metadata starts a fresh
+substitution into the lambda body. -/
 partial def instantiateBeta (values : Array Expr) (e : Expr) : UnfoldM Expr :=
   if values.isEmpty then pure e else (go e 0).run' {}
 where
-  /-- `e`, under `offset` binders of the input, with its loose bound variables
-  `offset, …, offset + n - 1` replaced by `values` lifted over those binders and the higher
-  ones lowered by `n`. Results are cached by subterm pointer and `offset`. -/
+  /-- Under `offset` binders, replace indices `offset` through `offset + values.size - 1` in
+  reverse order, lifting each replacement over those binders, and lower higher indices by
+  `values.size`. Skip a subterm with no loose index at or above `offset`. Cache each processed
+  result by pointer and `offset`. At a processed application whose rewritten function is a
+  lambda after stripping metadata, substitute the rewritten argument into its body with
+  `instantiateBeta`. -/
   go (e : Expr) (offset : Nat) : StateT (Std.HashMap (Sym.ExprPtr × Nat) Expr) UnfoldM Expr := do
     if offset ≥ e.looseBVarRange then return e
     if let some r := (← get)[((⟨e⟩ : Sym.ExprPtr), offset)]? then return r
@@ -286,14 +290,15 @@ where
     modify (·.insert ((⟨e⟩ : Sym.ExprPtr), offset) r)
     return r
 
-/-- The loose bound variables of `e`, each distinct subterm visited once per binder depth and
-charged (`UnfoldM.tick`). -/
+/-- Collect the loose bound-variable indices of `e`. A subterm with a loose index at or above
+the current binder depth is traversed and charged (`UnfoldM.tick`) at most once per pointer and
+depth. -/
 partial def looseBVars (e : Expr) : UnfoldM (Std.HashSet Nat) :=
   return (← (go e 0).run ({}, {})).2.2
 where
   /-- Adds to the second set each loose bound variable of `e`, under `offset` binders of the
-  input, lowered by `offset`. The first set holds the pairs of subterm pointer and `offset`
-  already visited. -/
+  input, lowered by `offset`. The first set records the pointer-and-offset pairs whose
+  traversal has started after the loose-variable-range check. -/
   go (e : Expr) (offset : Nat) :
       StateT (Std.HashSet (Sym.ExprPtr × Nat) × Std.HashSet Nat) UnfoldM Unit := do
     if offset ≥ e.looseBVarRange then return
@@ -308,24 +313,24 @@ where
     | .mdata _ b | .proj _ _ b => go b offset
     | _ => pure ()
 
-/-- `e` with its `let`s unfolded, each bound variable replaced by its value, and an application
-beta-reduced where its function becomes a `fun`. The unfolding of a subterm does not depend on
-where it occurs, so each subterm in memory is unfolded once. A run of nested `let`s, up to a body
-already unfolded, is removed at once: its values and body are unfolded first, a value is kept
-only if the body or a kept later value mentions it, and the body is then instantiated by the kept
-values, each over the ones before it, visiting each of its distinct subterms once per binder
-depth. An unused value is never instantiated. -/
+/-- Unfold expression `let`s in `e`. At a run of nested `let`s, unfold its values and its final
+body, stopping at an already cached body. The run is cached at its entry. Find the values used by
+the body or by another used value, instantiate those values from outermost to innermost, and
+substitute them into the body. Each substitution uses `instantiateBeta` with its own cache.
+Unused values are skipped during instantiation. -/
 partial def elimLetsM (e : Expr) : UnfoldM Expr := (go e).run' {}
 where
   /-- `e` with its `let`s removed. Results are cached by subterm pointer alone, since the
-  unfolding of a subterm does not depend on its binder depth, and a run of nested `let`s is
-  read only up to a body already in the cache, so a shared `let` suffix is unfolded once. -/
+  unfolding of a subterm does not depend on its binder depth. A run of nested `let`s is read
+  up to a body already in the cache, and only the run's entry is cached, so a `let` suffix
+  shared by two runs is read again unless it was itself unfolded first. -/
   go (e : Expr) : StateT (Std.HashMap Sym.ExprPtr Expr) UnfoldM Expr := do
     if let some r := (← get)[(⟨e⟩ : Sym.ExprPtr)]? then return r
     let r ← match e with
       | .letE .. => do
         -- The run of nested `let`s at `e`, each value and the body with their own `let`s removed.
-        -- The run stops at a body already unfolded, so a shared suffix is read once.
+        -- The run stops at a body already unfolded, so a suffix already unfolded is not read
+        -- again.
         let mut vs := #[]
         let mut b := e
         repeat
@@ -360,9 +365,9 @@ where
     modify (·.insert ⟨e⟩ r)
     return r
 
-/-- `e` with each local definition in `ids` replaced by a loose bound variable, as `e.abstract xs`
-does for the `n` definitions `xs` with `ids[xs[i]] = i`. A definition is found by its id, not by a
-scan of `xs`. Each distinct subterm is visited once per binder depth. -/
+/-- Replace the free variables listed in `ids` by loose bound variables, as `e.abstract xs` does
+when `ids[xs[i]] = i` and `n = xs.size`. Free variables are looked up by id. Subterms without
+free variables are skipped, and other results are cached by pointer and binder depth. -/
 partial def abstractIds (ids : Std.HashMap FVarId Nat) (n : Nat) (e : Expr) : Expr :=
   if ids.isEmpty then e else (go e 0).run' {}
 where
@@ -385,28 +390,26 @@ where
     modify (·.insert ((⟨e⟩ : Sym.ExprPtr), offset) r)
     return r
 
-/-- `e` with its local definitions unfolded, those of the local context and its own `let`s, and
-an unfolded function beta-reduced at its applications. Only the local definitions that `e` reaches,
-directly or through the value of another, are unfolded, and each one's value is read the same way,
-separately, over the definitions before it. One call visits at most `unfoldNodes` nodes in all,
-each definition of the context read for reachability counting as one (`UnfoldM.tick`). Each
-distinct subterm of the term being read is visited once per enclosing run of directly nested
-`let`s and binder depth below it, and a beta-reduction instantiates the body
-of the `fun` once per application and binder depth, in each removal of a `let` and again
-when the definitions are replaced; a goal mentioning no local definition and without
-`let`s is returned after one search. Each definition is found by its id, so the number of
-definitions adds no factor per occurrence of a variable. A term shared by several values is read
-once for each (#11769). -/
+/-- Unfold expression `let`s and the local definitions reached by free-variable references in
+`e` or their values. Collect the local definitions and look for a `let` or an occurrence of one
+of their ids in `e`. If the search finds neither, return `e`. Otherwise scan the definitions in
+reverse context order to find dependencies, then unfold the reached values in context order and
+substitute them into `e`. Each value and the final expression use separate abstraction,
+`let`-elimination and substitution walks. The fuel `unfoldNodes` bounds calls to `UnfoldM.tick`,
+including one per definition in the reverse scan. The initial context scan, expression search,
+free-variable collection and `abstractIds` are outside that fuel count. -/
 def unfoldLets (e : Expr) : MetaM Expr := do
   let lets := (← getLCtx).foldl (init := #[]) fun acc d =>
     if d.value?.isSome then acc.push d else acc
   let ids : Std.HashSet FVarId := lets.foldl (·.insert ·.fvarId) {}
   if (e.find? fun t => t.isLet || (t.isFVar && ids.contains t.fvarId!)).isNone then return e
-  -- The definitions that `e` reaches, directly or through the values of others. A value
-  -- mentions only definitions before it, so one pass from the last finds them all.
+  -- Start from the free variables of `e`. A reached definition's instantiated value can refer
+  -- only to earlier definitions, so the reverse scan finds its dependencies before reaching
+  -- them.
   let mut reached : Std.HashSet FVarId := (collectFVars {} e).fvarIds.foldl (·.insert ·) {}
   let mut used := #[]
-  -- Each definition read is charged as a node, so the pass polls as the unfolding does.
+  -- Charge one unit per entry in the reverse scan, using the same polling schedule as the
+  -- unfolding walks.
   let mut fuel := unfoldNodes
   for d in lets.reverse do
     fuel := (← UnfoldM.tick.run fuel).2
@@ -430,11 +433,11 @@ def elimLets (e : Expr) : MetaM Expr := do
   if (e.find? (·.isLet)).isNone then return e
   (elimLetsM e).run' unfoldNodes
 
-/-- The proof `proof` of a proposition stated as the proposition `target`: as is when its type
-is `target`, under a type hint when its type is `target` with its `let`s unfolded by
-`unfoldLets` (both compared syntactically, so no unification walks a long binder prefix to reach
-a `let`), and otherwise as is when its type is definitionally equal to `target`. `none` when none
-of these holds. The kernel checks the returned term. -/
+/-- Return `proof` when its inferred type equals `target` by `Expr` equality. Otherwise unfold
+the target's `let`s and local definitions with `unfoldLets`, using a type hint if the unfolded
+target equals the inferred type. If that comparison fails, try definitional equality with the
+original target and return `none` if it fails. Errors from unfolding propagate. A type hint is
+checked when the returned term is kernel-checked. -/
 def statedAs? (proof target : Expr) : MetaM (Option Expr) := do
   let type ← inferType proof
   if type == target then return some proof
