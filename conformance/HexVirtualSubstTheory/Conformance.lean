@@ -358,6 +358,12 @@ error: virtual_subst: the closed computation is false; the goal is not proved (a
 -/
 #guard_msgs in
 example : ∃ x y : ℝ, x = 0 ∧ x * y ^ 3 + y ^ 2 = -1 := by virtual_subst
+-- The cubic residual reaches `rcf`; a negative `x` has a negative cube.
+/--
+error: virtual_subst: the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
+-/
+#guard_msgs in
+example : ∃ x : ℝ, x ^ 3 = 2 ∧ x < 0 := by virtual_subst
 -- The undecided verdict is an error; after it the target is unchanged.
 example (h : ∀ x y : ℝ, x ^ 2 + y ^ 2 > 2 * x * y) : ∀ x y : ℝ, x ^ 2 + y ^ 2 > 2 * x * y := by
   fail_if_success virtual_subst
