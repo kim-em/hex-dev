@@ -34,6 +34,10 @@ proofs replay is cross-checked against Z3 on the fixtures emitted by
 * SPEC acceptance examples 1–3 close on every applicable route, a quartic residual
   closes through `rcf`, and example 4
   goes to `rcf` without a parameter and is refused with `degreeExceeded` with one;
+* the closed specializations of example 2 that design sanity check 2 lists (both
+  signs of `a`, all three signs of the discriminant, a linear equation,
+  `a = b = c = 0` and `a = b = 0 ≠ c`) and a symbolic leading coefficient of
+  either sign are proved by the tactic;
 * a closed computation of `false` is reported as an error, not a proof, on the
   nested, fully eliminated prenex, prenex + `rcf` and certificate routes; with
   unselected hypotheses present the goal is reported undecided, naming them, and
@@ -46,10 +50,12 @@ proofs replay is cross-checked against Z3 on the fixtures emitted by
 * `Meta.eliminate` returns the same formula, prefix and reason under both
   `trace` settings, and its proof has the documented equivalence type for the
   returned prefix and formula against the input and is accepted by the kernel;
+  two equations linear in both binders eliminate completely under both settings;
 * the `rcf` residue translation keeps the final coordinate and refuses a
   residual that still mentions a parameter.
 
-**Covered edge cases:** closed and parameterized goals, a zero step budget
+**Covered edge cases:** closed and parameterized goals, a goal with no binders, a
+goal with four binders and one with four universal binders outside an existential, a zero step budget
 (which disables Gauss pivots but admits an empty elimination set, on the
 nested route rather than through `rcf`), a zero
 replay budget, Gauss pivots of degree three, non-universal goals for the
@@ -149,6 +155,30 @@ error: virtual_subst: degreeExceeded: `x` has degree 3, above the quadratic boun
 #guard_msgs in
 example : ∀ y : ℝ, ∃ x : ℝ, x ^ 3 = y := by virtual_subst (mode := .certificate)
 
+/-! # Specializations of example 2
+
+Each closed instance of `∃ x, a*x² + b*x + c = 0` below has a truth value read off
+`D = b² - 4ac` and the sign of `a`, so each goal is stated in its true form. The
+executable eliminator's outputs on these classes are pinned in
+`HexVirtualSubst.Conformance`; here the tactic proves each one. -/
+
+-- `a = 2 > 0`, `D = 9 - 8 = 1 > 0`: two roots, `x = -1` and `x = -1/2`.
+example : ∃ x : ℝ, 2 * x ^ 2 + 3 * x + 1 = 0 := by virtual_subst
+-- `a = -1 < 0`, `D = 4 - 4 = 0`: the polynomial is `-(x - 1)²`, with the repeated root `1`.
+example : ∃ x : ℝ, -x ^ 2 + 2 * x - 1 = 0 := by virtual_subst
+-- `a = 1`, `D = 1 - 4 = -3 < 0`: no real root.
+example : ¬∃ x : ℝ, x ^ 2 + x + 1 = 0 := by virtual_subst
+-- `a = 0`, `b = 3 ≠ 0`: the linear root `x = -2/3`.
+example : ∃ x : ℝ, 0 * x ^ 2 + 3 * x + 2 = 0 := by virtual_subst
+-- `a = b = c = 0`: every `x` is a root.
+example : ∃ x : ℝ, 0 * x ^ 2 + 0 * x + 0 = 0 := by virtual_subst
+-- `a = b = 0`, `c = 1`: the constant `1` has no root.
+example : ¬∃ x : ℝ, 0 * x ^ 2 + 0 * x + 1 = 0 := by virtual_subst
+-- A symbolic leading coefficient of either sign: for `a > 0`, `x = 1/√a` is a root of
+-- `a*x² - 1`; for `a < 0`, `a*x² ≤ 0 < 1` at every `x`.
+example : ∀ a : ℝ, a > 0 → ∃ x : ℝ, a * x ^ 2 - 1 = 0 := by virtual_subst
+example : ∀ a : ℝ, a < 0 → ¬∃ x : ℝ, a * x ^ 2 - 1 = 0 := by virtual_subst
+
 /-! # The prenex route without step traces -/
 
 set_option virtual_subst.trace false
@@ -207,6 +237,26 @@ example : ∀ x y : ℝ, y = 2 * x + 1 → y ^ 3 = (2 * x + 1) ^ 3 := by
   virtual_subst (maxSteps := 0)
 -- A pivot is attempted whatever the size estimate, and its output fits.
 example : ∃ x y : ℝ, x = 1 ∧ x * y ^ 2 + y + x = 1 := by virtual_subst (maxNodes := 2)
+
+/-! # Larger and degenerate goals -/
+
+-- A closed goal with no binders: one atom, nothing to eliminate.
+/--
+info: Try this:
+  [apply] virtual_subst
+---
+info: route: reflect (nested); 0 parameter(s) closed, 0 binder(s), 1 node(s)
+-/
+#guard_msgs in
+example : (2 : ℝ) > 1 := by virtual_subst?
+-- Four binders: `x² + y² + z² + w² - xy - yz - zw - wx` is half the sum of the squares
+-- of `x - y`, `y - z`, `z - w` and `w - x`, so it is nonnegative. Elaborating this
+-- example took about 0.2 s, almost all of it kernel type checking, on the shared host.
+example : ∀ x y z w : ℝ,
+    x ^ 2 + y ^ 2 + z ^ 2 + w ^ 2 ≥ x * y + y * z + z * w + w * x := by virtual_subst
+-- Four universal binders outside one existential: `x² + a*x + b` is unbounded above
+-- in `x`.
+example : ∀ a b c d : ℝ, ∃ x : ℝ, x ^ 2 + a * x + b ≥ c * d := by virtual_subst
 
 /-! # Budgets and refusals -/
 
@@ -365,6 +415,21 @@ open Lean Elab Term in
     unless (← traced.toString) == (← replayed.toString) do
       throwError "trace settings disagree: {traced} vs {replayed}"
     logInfo traced
+
+-- Two equations linear in `x` and `y` eliminate both binders by Gauss pivots, so the
+-- traced run checks them as one batch. Both settings agree, and nothing remains: the
+-- prefix is empty and there is no reason.
+#guard_msgs in
+open Lean Elab Term in
+#eval show TermElabM Unit from do
+  for stx in [← `(fun a : ℝ => ∃ x y : ℝ, x = a ∧ y = x + 1 ∧ y ^ 2 = x ^ 2 + 2 * a + 1),
+      ← `(fun a : ℝ => ∃ x y : ℝ, 2 * x = a ∧ 3 * y = x ∧ y ^ 2 ≥ 0)] do
+    let traced ← (← eliminateAt stx true).toString
+    let replayed ← (← eliminateAt stx false).toString
+    unless traced == replayed do
+      throwError "trace settings disagree: {traced} vs {replayed}"
+    unless (traced.splitOn " [] none: ").length == 2 do
+      throwError "expected a complete elimination, got {traced}"
 
 /-! # The `rcf` residue -/
 
