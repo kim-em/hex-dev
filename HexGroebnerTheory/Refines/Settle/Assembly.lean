@@ -209,8 +209,8 @@ and support scratch, and a labelled round is stable from `I`; each reaches a
 labelled exit (`Driver.Exit`), and a round that stays at `.rounds` advances. -/
 structure LabelledStable (context : Context) (generators : Array RawPolynomial)
     (I : Workspace → Signature.Checkpoint → Prop) (f : Flags) : Prop where
-  /-- The labelled input step (`Signature.F4.input`). -/
-  input : ∀ sig : Signature.Checkpoint, sig.phase = .input →
+  /-- The labelled input step (`Signature.F4.input`) under the handover policy. -/
+  input : ∀ sig : Signature.Checkpoint, sig.phase = .input → sig.policy = true →
     Stable f (fun s => TableValid s.table context.variables ∧ Support.SupportValid s.support)
       (label context generators sig)
       (fun sig' s' => Driver.Exit context (generators.toList.map (denoteRaw context)) I s' sig')
@@ -302,10 +302,12 @@ private theorem next_wf (route : Route) : WellFounded (Next context route) :=
 
 variable (context generators I) in
 /-- The invariant of a projected state: the workspace has its values, the loop
-invariant `Driver.Loop` holds, and a labelled step needs a supported context. -/
+invariant `Driver.Loop` holds, and a labelled step needs a supported context
+and, from `.input`, the handover policy. -/
 private def Good (route : Route) (s : Workspace) (x : Point) : Prop :=
   values s = x.1 ∧ Driver.Loop context (generators.toList.map (denoteRaw context)) I s x.2.1 x.2.2 ∧
-    (Driver.Labels route x.2.2 → Signature.supports context = true)
+    (Driver.Labels route x.2.2 → Signature.supports context = true ∧
+      (x.2.2.phase = .input → x.2.2.policy = true))
 
 variable (context generators) in
 /-- A resumable state realizes the projected state `x` from workspace `s`
@@ -548,16 +550,16 @@ private theorem run (hraw : ∀ r ∈ generators, RawValid context r)
   by_cases hl : labels route cp sig = true
   · -- The labelled step.
     obtain ⟨hr, hp, hq⟩ := labels_iff.1 hl
-    have hsup : Signature.supports context = true :=
-      hs₀.2.2 (by
+    have hsup := hs₀.2.2 (by
         unfold Driver.Labels; unfold labels at hl
         simp only [Bool.and_eq_true] at hl ⊢; exact ⟨hl.1.1, hl.2⟩)
+    obtain ⟨hsup, hpol⟩ := hsup
     have hLS := hL hr hsup
     have hlab : Stable f (Good context generators I route · (v, cp, sig)) (label context generators sig)
         (fun a s' => Driver.Exit context (generators.toList.map (denoteRaw context)) I s' a ∧
           (sig.phase = .rounds → Advances sig a)) := by
       rcases hq with hq | hq
-      · refine (hLS.input sig hq).weaken (fun s h => ?_) fun a s' h => ⟨h, fun h' => ?_⟩
+      · refine (hLS.input sig hq (hpol hq)).weaken (fun s h => ?_) fun a s' h => ⟨h, fun h' => ?_⟩
         · have h2 := h.2.1; unfold Driver.Loop at h2; rw [hp] at h2; exact ⟨h2.1, h2.2.1⟩
         · rw [hq] at h'; cases h'
       · refine (hLS.round sig hq).weaken (fun s h => ?_) fun a s' h => ⟨h.1, fun _ => h.2⟩
@@ -612,13 +614,18 @@ private theorem run (hraw : ∀ r ∈ generators, RawValid context r)
       have hrun : (Signature.F4.step st.context { L with batchSize := st.signature.batchSize }
           st.generators st.signature).run st.workspace = (.ok sig₁, w) := by
         rw [hid.context, hid.generators, hlim, hsig, hid.workspace]; exact hsr
-      refine ⟨w, labelled st sig₁ w, h3, ⟨h2, ?_, fun _ => hsup⟩,
+      refine ⟨w, labelled st sig₁ w, h3, ⟨h2, ?_, fun _ => ⟨hsup, fun hph => ?_⟩⟩,
         ⟨hid.context, hid.generators, hid.route, rfl, ?_, ?_, fun hl' => ?_⟩,
         fun body hB i => hB.label i st (hnc hid) (hlb hid) sig₁ w hrun⟩
       · refine Driver.exit_loop _ hp hv (fun hph => ?_) hx
         unfold release
         simp only [cp_beq.2 hph, ↓reduceIte]
         rfl
+      · have e : (forget (release cp (forget sig₁))).phase = sig₁.phase := by
+          unfold release; split <;> rfl
+        unfold Driver.Exit at hx
+        rw [show (forget sig₁).phase = sig₁.phase from rfl, ← e, hph] at hx
+        exact hx.elim
       · show Driver.handoff st.checkpoint sig₁ = Driver.handoff cp (forget sig₁)
         rw [hid.checkpoint, handoff_forget]
       · show forget (release st.checkpoint sig₁) = forget (release cp (forget sig₁))
@@ -819,7 +826,7 @@ private theorem settles_class (hraw : ∀ r ∈ generators, RawValid context r)
   have hgood : Good context generators I f.route w₀ (values (Driver.start context), {},
       initial context f.route) := by
     obtain ⟨hT, hS'⟩ := Refines.Round.initial_valid (context := context) w₀.statistics
-    refine ⟨rfl, ?_, fun hl => ?_⟩
+    refine ⟨rfl, ?_, fun hl => ⟨?_, fun hq => ?_⟩⟩
     · unfold Driver.Loop
       refine ⟨hT, hS', fun hq => ?_, fun _ => ?_⟩
       · revert hq; unfold initial forget; split <;> exact fun h => nomatch h
@@ -836,6 +843,16 @@ private theorem settles_class (hraw : ∀ r ∈ generators, RawValid context r)
         · exact absurd (hr.trans hf) hsig
         · rw [hf] at hl; revert hl; decide
       · rfl
+    · revert hq hl
+      unfold initial forget
+      split
+      · exact fun _ h => nomatch h
+      · intro hl _
+        unfold Driver.Labels at hl
+        cases hf : f.route
+        · rw [hf] at hl; cases hl
+        · exact absurd (hr.trans hf) hsig
+        · rfl
   have hid : Ident context generators f.route L
       ⟨context, generators, w₀, {}, randomState, L.scheduling, L.route, sg⟩ w₀
       (values (Driver.start context), {}, initial context f.route) := by
