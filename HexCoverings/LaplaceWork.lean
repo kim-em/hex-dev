@@ -40,7 +40,12 @@ recorded as `stateCap`, a lower bound on its nodes, with `saturated` set; a sum 
 `budget` units, also with `saturated` set. The estimate computes no resultant. The kernel reduces a
 recurring check once (the projection of a family that every cell of a level shares), so the
 estimate counts each distinct check once, keyed on its level and polynomials; chain
-certificates are taken to be those export attaches, which its checker accepts.
+certificates are taken to be those export attaches, which its checker accepts. On an exported
+certificate the count is the kernel's, up to saturation. On another certificate the checker
+accepts, the estimate can be off in either direction: a supplied witness that fails, or a
+primitivity check that reads past the supplied witnesses, costs Laplace work the estimate does
+not count, and supplied witnesses past the first nonzero primitivity resultant, which the checker
+never reads, are counted (#12221).
 
 `laplaceInfo` is the threshold of `cost` above which `nra` and `cad` report the expected kernel
 work before the kernel check. The estimate never changes what is exported or checked.
@@ -181,9 +186,10 @@ def cross (k : Nat) (f g : KPoly) : Work :=
   let tg := eraseDupsOn viewKey (DensePoly.reducta (Covering.view k g))
   sum tf fun r => sum tg fun s => pscs "Collins cross pair" r s
 
-/-- The work of `Chain.resultant k w f g` at `site`: none for a linear input or an exported
-witness (export keeps only witnesses its checker accepts), and otherwise the Laplace
-determinant of `Chain.laplace`. -/
+/-- The work of `Chain.resultant k w f g` at `site`: none for a linear input or a supplied
+witness, and otherwise the Laplace determinant of `Chain.laplace`. A supplied witness counts as
+none because export keeps only witnesses its checker accepts; a witness that fails would send
+the kernel to `Chain.laplace` instead, which this does not count. -/
 def resultant (site : String) (k : Nat) (w : Option Chain.Witness) (f g : List KPoly) : Work :=
   -- The shapes `Chain.linearRes` accepts, without computing its substitution.
   let linear := match g, f with
@@ -200,8 +206,11 @@ def resultant (site : String) (k : Nat) (w : Option Chain.Witness) (f g : List K
 
 /-- The work of `Hex.CAD.Cert.anyNonzero k ps cs`, which stops at the first nonzero resultant.
 Export certifies the pairs it reads, one witness per pair up to that resultant
-(`Hex.CAD.Cert.primCertsM`), so those are the pairs counted; with no witnesses, the first pair
-only. No resultant is computed. -/
+(`Hex.CAD.Cert.primCertsM`), so the pairs counted are the supplied witnesses' pairs, or with no
+witnesses the first pair only. These are the pairs the kernel reads for an exported
+certificate; for another one it can read further pairs, which this does not count, or stop at a
+nonzero resultant before the last supplied witness, whose later pairs this still counts. No
+resultant is computed. -/
 def anyNonzero (k : Nat) (ps : List (List KPoly × List KPoly))
     (cs : List (Option Chain.Witness)) : Work :=
   let read := if cs.isEmpty then (ps.take 1).map (·, none) else ps.zip cs

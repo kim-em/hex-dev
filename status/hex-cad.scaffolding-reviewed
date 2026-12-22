@@ -1,0 +1,53 @@
+HexCAD Phase 2 scaffolding reviewed.
+
+Independent review against HexCAD/SPEC/hex-cad.md and the PLAN/Phase2.md
+questions, at source 558cad772, by a reviewer agent (Claude; not the scaffolding
+author), with Sol (second read). The design review's HexCAD findings were
+re-checked at 6b56117878. A fresh non-author reviewer re-checked every finding at
+cb134d2476, with Sol on the delta. The findings and their dispositions are in
+status/reviews/hex-cad-phase2.md, status/reviews/hex-cad-phase2-recheck.md and
+status/reviews/hex-cad-phase2-sol.md. Since then HexCAD's code changed only by
+#12367 and this token's PR, and its SPEC by #12352 (a known limit). This token
+attests main at 90366c93da5b75126eebbc0f20e07cbead33f209.
+
+The review covered SPEC-declaration coverage, data-level placeholders, the shape
+and canonical cost of every compiled and kernel-facing body, externs, native-type
+detours, aliases, the grep words and the DAG. It found no data-level placeholder,
+`sorry`, `axiom`, `native_decide`, `@[extern]` or native-type detour, and the grep
+words have no hit. Cost, shape and documentation findings were fixed in #11533,
+#11536, #11542, #11552, #11566, #12008, #12019, #12059, #12061, #12238, #12261,
+#12272, #12292 and #12367, and in this token's PR. Two cost findings were rejected
+(the `polyBox` power table by measurement; `coeffsAfter` and `lazardSteps` with
+kernel timings and a corpus count); the data are in the review. The
+solution-formula loops `selectFactorsM` and `widenM` were quadratic in the number
+of free-level factors, and the `cad` tactic reaches them through free parameters
+(HexCADTheory/Tactic.lean:244-250 to HexCAD/QE.lean:135-140). This token's PR
+makes both incremental, with output identical to the previous bodies: an additive
+per-position signature hash in `selectFactorsM` and per-signature counts of
+rejecting positions in `widenM`; the selection bound is expected under rare 64-bit
+hash collisions. TIMING
+
+Open follow-ups:
+- https://github.com/kim-em/hex-dev/issues/12221 (the Laplace-work estimate
+  deduplicates by level and family, ignoring the resultant certificates; the
+  corpus replay times a second Collins check)
+- https://github.com/kim-em/hex-dev/issues/11953 (triangular or tower samples, so
+  that export need not find one field for a sample)
+- https://github.com/kim-em/hex-dev/issues/11951 (sharing factorizations, roots
+  and presentations between search and export)
+- https://github.com/kim-em/hex-dev/issues/11958 (the answer's polynomials in the
+  free-level projection)
+- https://github.com/kim-em/hex-dev/issues/11959 (reuse of levels after a
+  signature clash)
+- https://github.com/kim-em/hex-dev/issues/12270 (the power table of the tower
+  recovery, 74 s at degree 32)
+- https://github.com/kim-em/hex-dev/issues/11798 (Collins' operator on kahan-axis)
+- https://github.com/kim-em/hex-dev/issues/11954,
+  https://github.com/kim-em/hex-dev/issues/11955 and
+  https://github.com/kim-em/hex-dev/issues/11787 (SPEC measurement text, names,
+  aliases; no cost defect)
+
+The export span still without a tick, the pure `linkWith`, is carried as #12332
+(#12104, which ticked the rest, is closed).
+
+Carried deferrals: reports/deferrals/HexCAD.md.

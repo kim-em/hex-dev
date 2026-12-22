@@ -146,9 +146,10 @@ inductive Node where
       (answer : List Known)
 
 /-- A covering of one coordinate. Below the root, `chainLinks` and
-`childLinks` link the chain's and the children's points to the parent's. Under Lazard's
+`childLinks` link the chain's and the children's points to the parent's. Under
 McCallum's and Lazard's operators, `fibres` holds one entry per member below the root, showing
-that its fibre over the parent sample is not identically zero; it is empty otherwise. -/
+that its fibre over the parent sample (for a member nullified there under Lazard's operator, its
+Lazard evaluation) is not identically zero; it is empty otherwise. -/
 inductive Cover where
   | mk (family : List KPoly) (proj : List Prod) (chain : List Boundary)
       (chainLinks : List Link) (children : List Node) (childLinks : List Link)
@@ -668,8 +669,9 @@ def answerUnfactored : String := "the answer's atoms must be products of project
 open Hex.Coverings in
 /-- Export the covering of the stack over `s`, whose children in the
 decomposition are `ts`, running `tick` before each sample point, projection
-member and cell. A partial-mode stack that stopped at a deciding cell exports
-only that cell, with the chain points that bound it and no assignment. The error says why
+member and cell. A partial-mode stack that stopped at a deciding cell before its
+last cell exports only that cell, with the chain points that bound it and no
+assignment; one that stopped at its last cell is complete and is exported whole. The error says why
 export failed, naming the export limit when one was hit. -/
 def exportCoverM {m : Type → Type} [Monad m] [MonadCharge m] [Coverings.Factorizer m] (tick : m Unit) {N n : Nat} (P : Problem N)
     (ψ : QF n) (budget : Coverings.Budget) :
@@ -793,7 +795,9 @@ def exportCoverM {m : Type → Type} [Monad m] [MonadCharge m] [Coverings.Factor
       rc
 
 /-- Export a certificate for a `qe` problem lifted to `root`, with answer
-`ψ`, running `tick` before each sample point, projection member and cell. -/
+`ψ`, running `tick` before each sample point, projection member and cell. At
+arity zero the certificate carries a fixed empty cover, which `checkQE` ignores:
+it compares the constant formulas. -/
 def exportCertM {m : Type → Type} [Monad m] [MonadCharge m] [Coverings.Factorizer m] (tick : m Unit) {N n : Nat} (P : Problem N)
     (ψ : QF n) (root : Array Tree) (budget : Coverings.Budget := {}) :
     ExceptT String m QECert :=

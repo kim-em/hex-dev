@@ -63,32 +63,67 @@ def disjoint (a b : Array (Array Int)) : Bool :=
   let bs : Std.HashSet (Array Int) := Std.HashSet.ofArray b
   a.all fun x => !bs.contains x
 
+/-- The hash of the sign `v` at position `i`. A restriction hashes to the sum over its kept
+positions (`keptHash`), so dropping a position subtracts one term. -/
+def coordHash (i : Nat) (v : Int) : UInt64 := mixHash (hash i) (hash v)
+
+/-- The sum of `coordHash` over the positions of `sig` that `keep` marks. Equal restrictions
+keep the same positions with the same signs, so they have equal sums. -/
+def keptHash (keep : Array Bool) (sig : Array Int) : UInt64 :=
+  (List.range (min sig.size keep.size)).foldl
+    (fun h i => if keep[i]! then h + coordHash i sig[i]! else h) 0
+
+/-- `disjoint (yes.map (restrict trial)) (no.map (restrict trial))` for `trial := keep.set! i
+false` and `i < keep.size`, given the `keptHash`es `hy` and `hn` under `trial`: only signatures
+with equal hashes have their restrictions compared. -/
+def disjointKept (keep : Array Bool) (i : Nat) (yes no : Array (Array Int))
+    (hy hn : Array UInt64) : Bool :=
+  let kept (sig : Array Int) : Array Int := (List.range (min sig.size keep.size)).foldl
+    (fun acc k => if keep[k]! && k != i then acc.push sig[k]! else acc) #[]
+  let buckets := (List.range yes.size).foldl (fun (b : Std.HashMap UInt64 (List Nat)) j =>
+    b.alter hy[j]! fun js => some (j :: js.getD [])) {}
+  (List.range no.size).all fun j => match buckets.get? hn[j]! with
+    | none => true
+    | some ks => let r := kept no[j]!; ks.all fun k => kept yes[k]! != r
+
 /-- Drop factors, last first, while the restricted signatures stay distinct, running `tick`
-before each trial. -/
+before each trial. Each trial derives every signature's `keptHash` from the last in `O(1)`, so
+it costs `O(|yes| + |no|)` plus a comparison per hash match. -/
 def selectFactorsM {m : Type → Type} [Monad m] (tick : m Unit) (width : Nat)
     (yes no : Array (Array Int)) : m (Array Bool) := do
   let mut keep := Array.replicate width true
+  let mut hy := yes.map (keptHash keep)
+  let mut hn := no.map (keptHash keep)
   for j in [0:width] do
     tick
     let i := width - 1 - j
-    let trial := keep.set! i false
-    if disjoint (yes.map (restrict trial)) (no.map (restrict trial)) then keep := trial
+    let drop (s : Array Int) (h : UInt64) := if i < s.size then h - coordHash i s[i]! else h
+    let ty := yes.mapIdx fun k s => drop s hy[k]!
+    let tn := no.mapIdx fun k s => drop s hn[k]!
+    if disjointKept keep i yes no ty tn then
+      keep := keep.set! i false
+      hy := ty
+      hn := tn
   return keep
 
 /-- Widen each position of a term while it admits no signature of `no`, running `tick` before
-each position. -/
+each position. `cnt[k]` counts the positions of the term that reject `no[k]`, so the term admits
+`no[k]` exactly when `cnt[k] = 0`, and a candidate is checked in `O(|no|)`. -/
 def widenM {m : Type → Type} [Monad m] (tick : m Unit) (no : Array (Array Int)) (t : Term) :
     m Term := do
   let mut t := t
+  let rej (mask : Nat) (v : Int) : Nat := if mask &&& signBit v == 0 then 1 else 0
+  let mut cnt := no.map fun s => (List.range t.size).foldl (fun n k => n + rej t[k]! (s.getD k 0)) 0
   for i in [0:t.size] do
     tick
     let mask := t[i]!
     if mask == 7 then continue
     let candidates := [7] ++ ([1, 2, 4].filter (· &&& mask == 0)).map (· ||| mask)
     for c in candidates do
-      let trial := t.set! i c
-      if no.all fun s => !Term.admits trial s then
-        t := trial
+      let trial := no.mapIdx fun k s => cnt[k]! - rej mask (s.getD i 0) + rej c (s.getD i 0)
+      if trial.all (· != 0) then
+        t := t.set! i c
+        cnt := trial
         break
   return t
 

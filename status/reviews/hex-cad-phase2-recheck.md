@@ -15,7 +15,7 @@ holds, or holds up to a citation or wording fix.
 
 | # | Finding | Disposition |
 |---|---|---|
-| B1 | `AtomInfo.ofAtom?` (`HexCAD/Decompose.lean:242`) and `Matrix.ofQF?` (`:257`) are unreferenced and still on main, yet the M8 row, the hex-cad token and Part 3's preamble say a PR deleted them | to be deleted by the dead-decls PR (pending); the HexCAD token, in the later HexCAD token PR, is to attest a main that includes it. B1 concerns HexCAD only: Phase-2 coupling is local (`PLAN/Phase2.md`), so the HexCADTheory token does not wait for it |
+| B1 | `AtomInfo.ofAtom?` (`HexCAD/Decompose.lean:242`) and `Matrix.ofQF?` (`:257`) are unreferenced and still on main, yet the M8 row, the hex-cad token and Part 3's preamble say a PR deleted them | deleted by #12367; the HexCAD token attests a main that includes it. B1 concerns HexCAD only: Phase-2 coupling is local (`PLAN/Phase2.md`), so the HexCADTheory token does not wait for it |
 | B2 | the reviewer reference of both review files is a placeholder | it now names this file |
 | N1 | `HexCAD/LaplaceWork.lean` `projOK` and `qe` present the estimate as exact on every accepted certificate, against the corrected HexCoverings docstrings | fixed in the HexCAD token PR: both say the estimate is for an exported certificate and can be off in either direction elsewhere |
 | N2 | `covers` says "with their levels", but each tuple carries the base dimension `k` of a covering of level `k + 1` | fixed in the HexCAD token PR |
@@ -27,7 +27,7 @@ holds, or holds up to a citation or wording fix.
 | N4e | `discResM` does not check positive degree (Sol) | right as written, no defect: `Filed.file` files each factor under its main variable, so every member of level `k` has positive degree in `x_k` (`Projection.lean:138-144`) |
 | N5 | the new `buildM` docstring line is 135 columns | fixed in the HexCAD token PR: reflowed |
 | N6 | claim 6 cited a measurement directory outside the repository | fixed in this PR: the row's own numbers are the record, with #11959 (comment 7896248420) |
-| N7 | a later Sol read of the exit criteria found that claim 6's "the `cad` tactic decides sentences and never reaches" `selectFactorsM` and `widenM` is false: the tactic's free parameters reach `solutionM` (`HexCADTheory/Tactic.lean:244-250`, `HexCAD/QE.lean:135-140`, `conformance/HexCADTheory/Conformance.lean:93-94`) | corrected in the #11959 row of `hex-cad-phase2.md`; the incremental remedies are to be implemented before the HexCAD token |
+| N7 | a later Sol read of the exit criteria found that claim 6's "the `cad` tactic decides sentences and never reaches" `selectFactorsM` and `widenM` is false: the tactic's free parameters reach `solutionM` (`HexCADTheory/Tactic.lean:244-250`, `HexCAD/QE.lean:135-140`, `conformance/HexCADTheory/Conformance.lean:93-94`) | corrected in the #11959 row of `hex-cad-phase2.md`; the HexCAD token PR implements the incremental remedies, with output identical to the previous bodies |
 
 ## Claims
 
@@ -38,7 +38,7 @@ holds, or holds up to a citation or wording fix.
 | 3 | `polyBox` power table rejected by measurement (C, M1) | holds | Part 1 gives six AB/BA pairs, 1.009-1.025× slower; `polyBox` unchanged (`Decompose.lean:55-60`) | |
 | 4 | `Projection.file` deduplication fixed by #12261 (C, M3) | holds (code) | `Projection.Filed`, a hash set per level (`Projection.lean:126-148`); timing not re-measured | |
 | 5 | repeated Collins attempts in `qeRunM` fixed by #11542 (C, M4) | holds | `QE.lean:162-172` | |
-| 6 | incremental checks in `widenM`, `selectFactorsM`, `pruneM` a documented limit (#11959) | partly: line numbers off by one or two | `Term.admits` :49-50, `restrict` :53-54, `selectFactorsM` :68-77, `widenM` :80-94, `pruneM` :98-117; the analysis, the ticks (:72, :84) and the other citations hold | citations fixed in this PR |
+| 6 | incremental checks in `widenM`, `selectFactorsM`, `pruneM` a documented limit (#11959) | partly: line numbers off by one or two | `Term.admits` :49-50, `restrict` :53-54, `selectFactorsM` :68-77, `widenM` :80-94, `pruneM` :98-117; the analysis, the ticks (:72, :84) and the other citations hold | citations fixed; the claim that the `cad` tactic never reaches the loops was false (N7), and the HexCAD token PR makes both incremental |
 | 7 | `coeffsAfter`, `lazardSteps` rejected by measurement (D, M5) | partly: wording | Part 1 gives kernel timings and a corpus count, not a paired measurement | row now says "rejected with evidence" |
 | 8 | export re-isolation fixed by #11566 (E, M2) | holds | `Cert.lean:706-708`, `:712-714` | |
 | 9 | the alias `replay` deleted by #11536 (F, M6) | holds | no `def replay`; `checkQE` at `Cert.lean:359` | |
@@ -64,7 +64,7 @@ holds, or holds up to a citation or wording fix.
 | 29 | Fable CAD-15 carried as #11954 | holds | #11954 open | |
 | 30 | Fable CAD-16 carried as #11955 and #11787 | holds | both open | |
 | 31 | Fable CAD-17 fixed by #12019 | holds | as 1 | |
-| 32 | Fable CAD-18, Astra CAD-2 carried as #11959 | holds | #11959 open | |
+| 32 | Fable CAD-18, Astra CAD-2 carried as #11959 | holds | #11959 open | CAD-18 (reusing levels after a signature clash) stays open on #11959; Astra CAD-2's `widenM` checks are made incremental in the HexCAD token PR |
 | 33 | Astra CADT-1 fixed by #12059 | holds | `_id` theorems at `Cert.lean:491`, :522, :534, :550 | |
 | 34 | Astra CADT-2 fixed | holds | `hex-cad.md:334` | |
 | 35 | `LaplaceWork.projOK` at `k = 0` fixed by #12238 | holds | `LaplaceWork.lean:29` | |
@@ -92,5 +92,5 @@ holds, or holds up to a citation or wording fix.
 | 57 | every SPEC-named declaration exists, except T7 | holds | T7 at `hex-cad.md:382-398`, `hex-cad-theory.md:134-137`, carried with #11096 | |
 | 58 | no data-level placeholder in the defs added since `558cad772` | holds | all 62 compute their documented values; docstring notes N1-N4 | |
 | 59 | the code docstrings the HexCAD token PR changes are accurate | partly | `Cover`, `buildM` and the HexCoverings `LaplaceWork` docstrings hold; the HexCAD `LaplaceWork` ones contradicted them | N1 |
-| 60 | the tokens are supported, follow-ups open, `done_through` 2 (both tokens, as drafted together for this re-check) | partly | `libraries.yml:703`, :709 in that draft; every listed follow-up open and matching; the dead-decls PR not yet merged | B1 |
+| 60 | the tokens are supported, follow-ups open, `done_through` 2 (both tokens, as drafted together for this re-check) | partly | `libraries.yml:703`, :709 in that draft; every listed follow-up open and matching; #12367, merged before the HexCAD token | B1 |
 | 61 | the row-c5 note in the tactic SPEC, added by the HexCAD token PR, is accurate | holds | the pre-#12272 product bound (`HexCoverings/Model.lean`); the 112 s figure is one unpinned run, as the note says | |

@@ -291,6 +291,48 @@ private def cellCounts {N : Nat} (ps : List (RealFormula.Poly N)) : Option (Arra
     #[(#[-1, -1], true), (#[0, -1], false), (#[1, 1], false)]
   == some (.atom ⟨X 0, .lt⟩)
 
+/-- `selectFactorsM` restricting and comparing every signature at every trial (#11959). -/
+private def selectFactorsRef (width : Nat) (yes no : Array (Array Int)) : Array Bool := Id.run do
+  let mut keep := Array.replicate width true
+  for j in [0:width] do
+    let i := width - 1 - j
+    let trial := keep.set! i false
+    if disjoint (yes.map (restrict trial)) (no.map (restrict trial)) then keep := trial
+  return keep
+
+/-- `widenM` checking every candidate against every signature with `Term.admits` (#11959). -/
+private def widenRef (no : Array (Array Int)) (t : Term) : Term := Id.run do
+  let mut t := t
+  for i in [0:t.size] do
+    let mask := t[i]!
+    if mask == 7 then continue
+    for c in [7] ++ ([1, 2, 4].filter (· &&& mask == 0)).map (· ||| mask) do
+      if no.all fun s => !Term.admits (t.set! i c) s then
+        t := t.set! i c
+        break
+  return t
+
+/-- `n` pseudorandom signatures with signs in `{-1, 0, 1}`, every seventh one position short. -/
+private def sigs (seed w n : Nat) : Array (Array Int) :=
+  (List.range n).toArray.map fun j =>
+    (List.range (if j % 7 = 3 then w - 1 else w)).toArray.map fun i =>
+      (((((seed * 7919 + j * 104729 + i * 1299709) * 1103515245 + 12345) / 65536) % 3 : Nat)
+        : Int) - 1
+
+-- The incremental selection and widening agree with the direct ones, at widths 1 to 40, on
+-- signature sets that are disjoint (odd seeds) and that share signatures (even seeds). Widening
+-- is compared against full-width false signatures, which `Term.admits` indexes in bounds.
+#guard (List.range 40).all fun w => (List.range 4).all fun seed =>
+  let yes := sigs seed (w + 1) 12
+  let no := (sigs (seed + 11) (w + 1) 12).filter (!yes.contains ·) ++
+    if seed % 2 == 0 then yes.extract 0 2 else #[]
+  let full := no.filter (·.size == w + 1)
+  Id.run (selectFactorsM (pure ()) (w + 1) yes no) == selectFactorsRef (w + 1) yes no &&
+    (yes.map (·.map signBit)).all fun t => Id.run (widenM (pure ()) full t) == widenRef full t
+-- `0` and `2 ^ 63` hash alike, so this pair's hashes match while its restrictions differ.
+#guard Id.run (selectFactorsM (pure ()) 2 #[#[0, 1]] #[#[2 ^ 63, 1]]) ==
+  selectFactorsRef 2 #[#[0, 1]] #[#[2 ^ 63, 1]]
+
 /-! # Sentences -/
 
 #guard truth (truthValue circleParabolaSentence.formula) == some true

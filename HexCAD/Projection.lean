@@ -73,8 +73,9 @@ structure Projection (N : Nat) where
   deriving Inhabited
 
 /-- The error raised when McCallum's or Lazard's operator does not apply: a
-projection level is not a squarefree basis or, under McCallum's, a
-projection factor is nullified. -/
+projection level is not a squarefree basis of primitive polynomials, a member of a
+certified level fails its primitivity certificate (`primCertM`) or, under
+McCallum's, a projection factor is nullified. -/
 def operatorRefused : String :=
   "projection operator does not apply: not a squarefree basis, or a factor is nullified"
 
@@ -174,7 +175,8 @@ def closeDerivM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m
       levels ← fileDerivsM tick k levels f
   return levels
 
-/-- Discriminants and pairwise resultants in `x_k` of the factors `fam`, or
+/-- The resultants `Res(f, f′)` of the factors `f` of degree at least two in `x_k` (each
+`±lc(f)` times the discriminant) and the pairwise resultants in `x_k` of the factors `fam`, or
 `none` if one is zero, running `tick` before each resultant and inside it
 (`Poly.pscM` at the views' degrees, `df` and `dg` by `Poly.natDegree_toDense` and `df - 1`
 for the derivative by `Poly.natDegree_toDense_derivIn`: a Sylvester matrix of at most `2 × 2`
@@ -204,8 +206,8 @@ def resultantsM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k
       out := r :: out
   return out
 
-/-- Discriminants and pairwise resultants in `x_k` of the factors `fam`, or
-`none` if the factors are not a squarefree basis of primitive polynomials,
+/-- The resultants `Res(f, f′)` and pairwise resultants in `x_k` of the factors `fam`
+(`resultantsM`), or `none` if the factors are not a squarefree basis of primitive polynomials,
 running `tick` before each content and through `resultantsM`. The bounded factorizer may
 return coarse factors: one with a repeated or shared factor of positive degree
 in `x_k` has a zero discriminant or resultant, and one with a factor of degree
@@ -217,9 +219,9 @@ def discResM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k : 
     if !Poly.isConst (MvPoly.gcdList (Poly.coeffsIn k f).toList) then failure
   resultantsM tick k fam
 
-/-- The discriminants and pairwise resultants of a McCallum or Lazard level: `discResM`, or
-`resultantsM` when `certified` says that primitivity is already certified (`primCertM`), so
-that the contents are not recomputed. -/
+/-- The resultants `Res(f, f′)` and pairwise resultants of a McCallum or Lazard level:
+`discResM`, or `resultantsM` when `certified` says that primitivity is already certified
+(`primCertM`), so that the contents are not recomputed. -/
 def basisResM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k : Nat) (fam : List (Poly N))
     (certified : Bool) : OptionT m (List (Poly N)) :=
   if certified then resultantsM tick k fam else discResM tick k fam
@@ -316,13 +318,13 @@ def buildFromM {m : Type → Type} [Monad m] [MonadCharge m] [Coverings.Factoriz
 /-- The projection set of `ps` under `op`, running `tick` before each level and factorization,
 before every Brown step of a Collins pair (`pscsM`; self pairs are in closed form and run no
 tick), and before each resultant evaluated through `Poly.pscM`. Under McCallum's or Lazard's
-operator it throws `operatorRefused` when a level is not a squarefree basis; Collins' operator
-refuses no level. With `certified = some d`, a McCallum or Lazard level above the
-first is also refused unless every member satisfies `primCertM` with coefficient
-bound `d`, checked before the level's resultants are computed. Levels below `augment`
-are closed under differentiation before they are projected. Under every operator, a level
-whose raw projection has a member past `limit` dense coefficients throws the
-`projectionName` decline. -/
+operator it throws `operatorRefused` when a level above the first is not a squarefree basis
+(the first level is not projected); Collins' operator refuses no level. With
+`certified = some d`, a McCallum or Lazard level above the first is also refused unless every
+member satisfies `primCertM` with coefficient bound `d`, checked before the level's resultants
+are computed. Levels below `augment` are closed under differentiation before they are projected.
+Under every operator, a level whose raw projection has a member past `limit` dense coefficients
+throws the `projectionName` decline. -/
 def buildM {m : Type → Type} [Monad m] [MonadCharge m] [Coverings.Factorizer m] (tick : m Unit)
     (ps : List (Poly N)) (augment : Nat := 0) (op : Operator := .collins)
     (certified : Option Nat := none) (limit : Nat := projectionLimit)
