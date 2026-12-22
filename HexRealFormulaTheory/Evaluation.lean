@@ -16,8 +16,9 @@ namespace Hex.RealFormula
 
 open scoped HexMvPolyTheory
 
--- Keep list denotation on the computational library's integer instance.
-local instance (priority := 3000) : Lean.Grind.Semiring Int :=
+/-- The computational library's integer semiring, given priority so that list denotation
+uses it rather than Mathlib's. -/
+local instance (priority := 3000) intSemiring : Lean.Grind.Semiring Int :=
   Lean.Grind.instCommRingInt.toCommSemiring.toSemiring
 
 /-- Exact rational evaluation of an integer polynomial, cast to `ℝ`, equals its real
