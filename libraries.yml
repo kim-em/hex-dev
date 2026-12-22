@@ -123,7 +123,7 @@ libraries:
     deps: [HexCoverings, HexRealFormulaTheory, HexMvPolyTheory, HexRealRootsTheory, HexResultantTheory]
     mathlib: true
     tauceti: true
-    done_through: 2
+    done_through: 3
     status: active
     proof_probes: [bench/HexCoveringsTheory/ProofProbe]
   HexMvPoly:
