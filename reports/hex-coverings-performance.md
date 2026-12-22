@@ -170,7 +170,9 @@ run 6: its fixed trial-major schedule, 4 outer trials per rung, 100 ms warm chil
 batches and `signalFloorMultiplier := 1.0`; the measured spawn floors were 40.2–46.2 ms. Each
 `run7-<name>.context.json` records the CPU, the load average and uptime before and after, the
 commit and the SHA-256 of every `HexCoverings` source, the bench module, `lean-toolchain`,
-`lake-manifest.json` and the script. No context records a tracked change. lean-bench marks
+`lake-manifest.json` and the script. No context records a tracked change. The recorded bench
+module hash is that of `3e333ec052`; the later commit `0ec722a605` changes only comments of the bench
+module (its source line citations after the rebase), so the measured code is unchanged. lean-bench marks
 every row `4581aaa-dirty`, because the run's own outputs were untracked files in the tree.
 The 1-minute load average was 58–65 during the first runs and 76–83 during the reruns
 ([run7-driver.log](https://github.com/kim-em/hex-dev/blob/6673a30862/reports/data/hexcoverings-bench/run7-driver.log), [run7-rerun-driver.log](https://github.com/kim-em/hex-dev/blob/6673a30862/reports/data/hexcoverings-bench/run7-rerun-driver.log)).
