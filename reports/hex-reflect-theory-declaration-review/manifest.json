@@ -1,0 +1,12 @@
+{
+ "source_parent": "664eef73412df7a8d297b1c9f91419fd092aaa24",
+ "modules": {
+  "HexReflectTheory.lean": "260cd2b8487b595209dd4ca079becb0e2900aadfdb65ba26e4e0252f502680d5",
+  "HexReflectTheory/Carrier.lean": "88765b1071d64a80527f072c7a43afae81dde73bb8e46ba440ff4daabc55fd74",
+  "HexReflectTheory/Correspondence.lean": "56f795426dd4bbc4edf7715a1e5dc8cfa52a3a94eeddb7ddb60fab54121cf14b",
+  "HexReflectTheory/Display.lean": "bc2786a62199747bea33a88f1b343d1e46f5f04ba6709bf27b93a954714dc2f7",
+  "HexReflectTheory/Kernel.lean": "48486b6b4bf9abf35b2e1efeb5dec45617026f7a6b099457c675bcde6c2145c3",
+  "HexReflectTheory/KernelResidue.lean": "d16ffdad4f2c29513fff28b92dce2e5ad7878a77bd4c20206c01d4e2e2da349d",
+  "HexReflectTheory/Residue.lean": "4782a8c5b3d5dc4185eee10b3ded8ce23f07ab08a5d967de1cfc6ef16384d21c"
+ }
+}
