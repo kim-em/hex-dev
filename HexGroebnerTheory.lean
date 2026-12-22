@@ -132,6 +132,7 @@ public import HexGroebnerTheory.Refines.Ordered.StepInst
 public import HexGroebnerTheory.Refines.Ordered.StepLoop
 public import HexGroebnerTheory.Refines.Ordered.StepSpec
 public import HexGroebnerTheory.Refines.Ordered.Global
+public import HexGroebnerTheory.Refines.Ordered.Total
 public import HexGroebnerTheory.Refines.Ordered.Run
 public import HexGroebnerTheory.Refines.Ordered.Label
 public import HexGroebnerTheory.Refines.Ordered
