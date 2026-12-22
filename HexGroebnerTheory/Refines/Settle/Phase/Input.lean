@@ -11,6 +11,7 @@ public import HexGroebnerTheory.Refines.Settle.Prims
 public import HexGroebnerTheory.Refines.Settle.Close
 public import HexGroebnerTheory.Refines.Settle.Solve
 public import HexGroebnerTheory.Refines.Settle.Queue.F4
+public import HexGroebnerTheory.Refines.Driver.Labelled
 import all HexGroebner.F4
 import all HexGroebnerTheory.Refines.Settle.Queue.F4
 import all HexGroebnerTheory.Refines.Driver
@@ -35,7 +36,12 @@ unit of work and runs `F4.inputBasis`:
   (`F4.install_stable`, requirement `basis ≥` the size of the eliminated
   input basis).
 
-The driver invariant of each successful run is `Driver.step_inv`. -/
+The driver invariant of each successful run is `Driver.step_inv`.
+
+`restart_stable`: `F4.restart`, which starts plain F4 from the echelon form a
+labelled run hands over, is `F4.start` on that basis, so it is stable from the
+handover (`Driver.Handover`); every successful run ends at `.pairs` with the
+round invariant or at the unit exit (`Round.restart_spec`). -/
 
 noncomputable section
 
@@ -131,9 +137,29 @@ theorem input_stable (generators : Array RawPolynomial)
   exact (Stable.and_post h fun s L a s' hs _ hrun =>
     Driver.step_inv (b := (s', a)) hraw hs hrun).weaken (fun _ h => h) fun _ _ h => h.2
 
+/-- **The restart is stable.** From a handover to a nonempty echelon form,
+`F4.restart` (the unit search, then the installation of the pair queue) is
+stable for every flag class, and every successful run has an empty reducer
+cache and ends at `.pairs` with the round invariant or at the unit exit
+(`Round.restart_spec`). Its requirement includes `basis ≥ 1` on the unit exit
+and `basis ≥ |echelon|` otherwise. -/
+theorem restart_stable {F : List (Solve.Poly context)} (echelon : Array BasisElement)
+    (hne : echelon ≠ #[]) :
+    Stable f (Driver.Handover context F · echelon) (fun L => F4.restart context L echelon)
+      (fun cp s' => cp.cache = .empty ∧ ((cp.phase = .pairs ∧ Round.Inv context F s' cp) ∨
+        (cp.phase = .complete ∧ Round.Unit context F s' cp.basis))) := by
+  refine (Stable.and_post ((start_stable (f := f) (context := context) echelon).weaken
+      (fun _ h => ⟨h.table, h.support⟩) fun _ _ h => h) fun _ _ _ _ h _ hrun =>
+    Round.restart_spec h.table h.support h.basis (h.ideal hne) hrun).weaken
+      (fun _ h => h) fun _ _ h => h.2
+
 end HexGroebnerTheory.Refines.Settle.Phase
 
 /--
 info: 'HexGroebnerTheory.Refines.Settle.Phase.input_stable' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in #print axioms HexGroebnerTheory.Refines.Settle.Phase.input_stable
+/--
+info: 'HexGroebnerTheory.Refines.Settle.Phase.restart_stable' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms HexGroebnerTheory.Refines.Settle.Phase.restart_stable
