@@ -276,9 +276,15 @@ def geomean(values):
 
 
 def identifying_strings() -> list[str]:
+    """Strings that identify the machine running this: its home directory, and on the
+    measuring host also its login and node name. On GitHub Actions the login and node
+    name are generic ("runner"), and an ordinary word in a frame note must not match
+    them, so only the home directory is checked there."""
     home = Path.home()
-    return sorted({s for s in [str(home), str(home.resolve()), getpass.getuser(), os.uname().nodename]
-                   if s and len(s) > 2})
+    names = [str(home), str(home.resolve())]
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        names += [getpass.getuser(), os.uname().nodename]
+    return sorted({s for s in names if s and len(s) > 2})
 
 
 def leaks(text: str) -> list[str]:
