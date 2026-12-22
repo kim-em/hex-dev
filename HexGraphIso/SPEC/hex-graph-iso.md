@@ -1122,11 +1122,14 @@ regeneration). `scripts/bench/check_graphiso_sweep_freshness.py` is
 the required check: it fails whenever the implementation, the graph
 substrate, the sweep driver, or the plot script differs from what any
 committed sweep measured. The relevant set is deliberately tight and
-regeneration takes minutes, so this family declares no exemption
-directory at all: re-measuring is the only way past the check, with the
-one exception that the check establishes for itself rather than taking
-on trust, a `.lean` path whose two versions are equal once their
-comments are removed. Editing a docstring under `HexGraphIso/` therefore
+regeneration takes minutes, so this family declares no blob-transition
+exemption directory: re-measuring is the usual way past the check. There
+are two exceptions. The check establishes the first itself rather than
+taking it on trust: a `.lean` path whose two versions are equal once their
+comments are removed. The second is a reviewed trace-only edit to the nauty
+native-object declarations (`nautyCanonOTarget`, `nautyVendorOTarget`,
+`hexnautyffi`), recorded in `scripts/bench/graphiso_build_exemptions/` and
+keyed to the exact before and after text of each declaration. Editing a docstring under `HexGraphIso/` therefore
 costs no sweep, while any change to code or to indentation does. The
 fingerprinting mechanism is shared with the other published figure
 families; see [SPEC/benchmarking.md](../../SPEC/benchmarking.md)

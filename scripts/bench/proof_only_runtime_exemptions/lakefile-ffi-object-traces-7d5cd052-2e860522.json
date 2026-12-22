@@ -1,0 +1,6 @@
+{
+  "path": "lakefile.lean",
+  "baseline_blob": "7d5cd052f349ee04d89b280297eae7f3cfaed11c",
+  "current_blob": "2e860522980163004ac7de8797ddad204d6d22ae",
+  "reason": "Changes only the Lake traces of the hand-built native objects: clmul.o, wide_arith.o (hexArithOTarget), zmod64_mul.o (zmod64MulOTarget), lean_hexlll_provider.o, nauty_canon.o, the vendored nauty objects and the two pari_pipe.o objects. They are now built with buildO, or with the new buildSandboxedO helper where the compiler needs TMPDIR, so their trace adds the platform, the compile flags and the compiler, and the Lean toolchain for objects that include lean.h (and nauty.h for nauty_canon.o). Each compiler command line is unchanged, and on v4.37.0 each object is byte-identical before and after the change, so every archive, shared library and executable linking them, including hexbz_factor_service, is built from the same objects. No other factor-relevant declaration differs from main's."
+}
