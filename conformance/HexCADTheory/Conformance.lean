@@ -146,30 +146,57 @@ Kahan's ellipse problem, which takes the kernel several minutes, is the manual t
 
 /-! Goals that several cases share, each stated once. -/
 
-/-- An elimination with a free parameter. -/
-public abbrev elimGoal (a : ℝ) : Prop := (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a ≥ 0
+/-- An `∃ ∀` formula with a free parameter. -/
+public abbrev elimSource (a : ℝ) : Prop := ∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0
 
 /-- An inverse, which exists exactly when `x ≠ 0`. -/
 public abbrev invGoal (x : ℝ) : Prop := ∃ y : ℝ, x * y = 1
 
-/-- An answer with the atom `a (a² + 1)`, not a product of projection factors. -/
-public abbrev unfactoredGoal (a : ℝ) : Prop := (∃ y : ℝ, y * y = a) ↔ a * (a ^ 2 + 1) ≥ 0
+/-- `a` has a real square root. -/
+public abbrev rootSource (a : ℝ) : Prop := ∃ y : ℝ, y * y = a
 
-/-- The factor `x z + y`, nullified at `x = y = 0`. -/
-public abbrev linearGoal (x y : ℝ) : Prop := (∃ z : ℝ, x * z + y = 0) ↔ (x ≠ 0 ∨ y = 0)
+/-- `a ≥ 0`, the answer of `rootSource` and of `elimSource`. -/
+public abbrev rootAnswer (a : ℝ) : Prop := a ≥ 0
+
+/-- A wrong answer for `rootSource` and `elimSource`, false at `a = 0`. -/
+public abbrev rootWrongAnswer (a : ℝ) : Prop := a > 0
+
+/-- The elimination of `elimSource`. -/
+public abbrev elimGoal (a : ℝ) : Prop := elimSource a ↔ rootAnswer a
+
+/-- The factor `x z + y`, nullified at `x = y = 0`, has a root `z`. -/
+public abbrev linearSource (x y : ℝ) : Prop := ∃ z : ℝ, x * z + y = 0
+
+/-- The answer of `linearSource`. -/
+public abbrev linearAnswer (x y : ℝ) : Prop := x ≠ 0 ∨ y = 0
+
+/-- `2` has a real square root, a sentence with an irrational witness. -/
+public abbrev sqrtTwoSource : Prop := ∃ x : ℝ, x * x = 2
+
+/-- The answer `True` of a true sentence. -/
+public abbrev trueAnswer : Prop := (0 : ℝ) ≤ 0
+
+/-- An answer with the atom `a (a² + 1)`, not a product of projection factors. -/
+public abbrev unfactoredGoal (a : ℝ) : Prop := rootSource a ↔ a * (a ^ 2 + 1) ≥ 0
+
+/-- An answer with an unfactored atom, right only under `a ≤ 3`. -/
+public abbrev cubicGoal (a : ℝ) : Prop := rootSource a ↔ a * (a ^ 2 + 1) * (a - 3) ≤ 0
+
+/-- The nullified factor `x z + y` with its answer. -/
+public abbrev linearGoal (x y : ℝ) : Prop := linearSource x y ↔ linearAnswer x y
 
 /-- An answer outside Lazard's projection factors. -/
 public abbrev outsideGoal (a : ℝ) : Prop :=
   (∀ z : ℝ, z ^ 2 + a * z + 1 ≥ 0) ↔ a ^ 2 * (4 - a ^ 2) ≥ 0
 
-/-- The square roots. -/
-public abbrev rootGoal (a : ℝ) : Prop := (∃ y : ℝ, y * y = a) ↔ a ≥ 0
+/-- The square roots with their answer. -/
+public abbrev rootGoal (a : ℝ) : Prop := rootSource a ↔ rootAnswer a
 
-/-- A wrong answer for the square roots, false at `a = 0`. -/
-public abbrev rootWrongGoal (a : ℝ) : Prop := (∃ y : ℝ, y * y = a) ↔ a > 0
+/-- The square roots with a wrong answer. -/
+public abbrev rootWrongGoal (a : ℝ) : Prop := rootSource a ↔ rootWrongAnswer a
 
-/-- A sentence with an irrational witness. -/
-public abbrev sqrtTwoGoal : Prop := (∃ x : ℝ, x * x = 2) ↔ (0 : ℝ) ≤ 0
+/-- The sentence `sqrtTwoSource` with its answer. -/
+public abbrev sqrtTwoGoal : Prop := sqrtTwoSource ↔ trueAnswer
 
 /-- A sample whose coordinate fields do not contain each other. -/
 public abbrev fieldsGoal : Prop := ∃ x y : ℝ, x ^ 9 = 2 ∧ y ^ 8 = 3
@@ -184,13 +211,13 @@ public theorem sqrt_exists : ∀ x : ℝ, ∃ y : ℝ, y * y = x ∨ x < 0 := by
 example : ∃ x : ℝ, ∀ y : ℝ, x ≤ y ^ 2 := by cad
 
 /-- A quantifier elimination with a free parameter. -/
-example (a : ℝ) : elimGoal a := by unfold elimGoal; cad
+example (a : ℝ) : elimGoal a := by unfold elimGoal elimSource rootAnswer; cad
 
 /-- A goal over a free parameter, with no hypothesis. -/
 example (x : ℝ) : ∃ y : ℝ, y = x := by cad
 
 /-- A sentence eliminated to a quantifier-free answer. -/
-example : (∃ x : ℝ, x * x = 0) ↔ (0 : ℝ) ≤ 0 := by cad
+example : (∃ x : ℝ, x * x = 0) ↔ trueAnswer := by unfold trueAnswer; cad
 
 /-- A hypothesis over the parameters is an antecedent. -/
 example (x : ℝ) (h : 0 < x) : invGoal x := by unfold invGoal; cad
@@ -202,10 +229,11 @@ example (x : ℝ) (_h : |x| < 1) : ∃ y : ℝ, y * y = x * x := by cad
 example (x : ℝ) (h : 0 < x) (_h' : |x| < 1) : invGoal x := by unfold invGoal; cad
 
 /-- Hypotheses are used in an elimination too: under `a ≥ 0` the answer is `True`. -/
-example (a : ℝ) (h : a ≥ 0) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ (0 : ℝ) ≤ 0 := by cad
+example (a : ℝ) (h : a ≥ 0) : elimSource a ↔ trueAnswer := by
+  unfold elimSource trueAnswer; cad
 
 /-- An equivalence with a quantified right-hand side is proved true, not eliminated. -/
-example : (∃ x : ℝ, x * x = 2) ↔ ∃ y : ℝ, y > 0 := by cad
+example : sqrtTwoSource ↔ ∃ y : ℝ, y > 0 := by unfold sqrtTwoSource; cad
 
 -- An answer whose atoms are not products of the projection factors of the left side cannot be
 -- stated by an elimination certificate, so the equivalence is proved true instead.
@@ -216,15 +244,15 @@ trace: [cad] fell back from Lazard's operator to Collins': a projection level is
 -/
 #guard_msgs in
 set_option trace.cad true in
-example (a : ℝ) : unfactoredGoal a := by unfold unfactoredGoal; cad
+example (a : ℝ) : unfactoredGoal a := by unfold unfactoredGoal rootSource; cad
 
 /-- The fallback keeps the hypotheses: this answer is right only under `h`. -/
-example (a : ℝ) (h : a ≤ 3) : (∃ y : ℝ, y * y = a) ↔ a * (a ^ 2 + 1) * (a - 3) ≤ 0 := by cad
+example (a : ℝ) (h : a ≤ 3) : cubicGoal a := by unfold cubicGoal rootSource; cad
 
 -- A wrong answer that the elimination cannot state is reported false by the fallback.
 /-- error: cad: the goal is false for some value of the parameters -/
 #guard_msgs in
-example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a * (a ^ 2 + 1) * (a - 3) ≤ 0 := by cad
+example (a : ℝ) : cubicGoal a := by unfold cubicGoal rootSource; cad
 
 -- Export stops at its sample degree limit, which it names, with the operator it fell back to.
 -- Neither coordinate's field contains the other (the degrees 9 and 8 do not divide), so the
@@ -287,7 +315,8 @@ example (x : ℝ) (h : |x| > 0) : invGoal x := by unfold invGoal; cad
 
 /-- error: cad: the stated answer disagrees with the elimination -/
 #guard_msgs in
-example (a : ℝ) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a > 0 := by cad
+example (a : ℝ) : elimSource a ↔ rootWrongAnswer a := by
+  unfold elimSource rootWrongAnswer; cad
 
 /-- info: 'sqrt_exists' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
@@ -302,25 +331,25 @@ to Collins', while Lazard's evaluates it there. -/
 #guard_msgs in
 set_option trace.cad true in
 public theorem sqrt_lazard (a : ℝ) : elimGoal a := by
-  unfold elimGoal; cad
+  unfold elimGoal elimSource rootAnswer; cad
 
 /-- trace: [cad] certified under Hex.CAD.Operator.mcCallum -/
 #guard_msgs in
 set_option trace.cad true in
 public theorem sqrt_mcCallum (a : ℝ) : elimGoal a := by
-  unfold elimGoal; cad (operator := .mcCallum)
+  unfold elimGoal elimSource rootAnswer; cad (operator := .mcCallum)
 
 /-- trace: [cad] certified under Hex.CAD.Operator.collins -/
 #guard_msgs in
 set_option trace.cad true in
 example (a : ℝ) : elimGoal a := by
-  unfold elimGoal; cad (operator := .collins)
+  unfold elimGoal elimSource rootAnswer; cad (operator := .collins)
 
 /-- trace: [cad] certified under Hex.CAD.Operator.lazard -/
 #guard_msgs in
 set_option trace.cad true in
 example (a : ℝ) : elimGoal a := by
-  unfold elimGoal; cad (operator := .lazard)
+  unfold elimGoal elimSource rootAnswer; cad (operator := .lazard)
 
 /--
 trace: [cad] fell back from McCallum's operator to Collins': a projection level is not a certified squarefree basis (or a coefficient's degree in a base variable exceeds replayDetSize / 2 = 4), McCallum's lifting refuses a nullified factor, the answer is not definable by the projection factors, or the certificate fails to export or check
@@ -329,19 +358,19 @@ trace: [cad] fell back from McCallum's operator to Collins': a projection level 
 #guard_msgs in
 set_option trace.cad true in
 example (x y : ℝ) : linearGoal x y := by
-  unfold linearGoal; cad (operator := .mcCallum)
+  unfold linearGoal linearSource linearAnswer; cad (operator := .mcCallum)
 
 /-- trace: [cad] certified under Hex.CAD.Operator.lazard -/
 #guard_msgs in
 set_option trace.cad true in
 example (x y : ℝ) : linearGoal x y := by
-  unfold linearGoal; cad (operator := .lazard)
+  unfold linearGoal linearSource linearAnswer; cad (operator := .lazard)
 
 /-- trace: [cad] certified under Hex.CAD.Operator.collins -/
 #guard_msgs in
 set_option trace.cad true in
 example (x y : ℝ) : linearGoal x y := by
-  unfold linearGoal; cad (operator := .collins)
+  unfold linearGoal linearSource linearAnswer; cad (operator := .collins)
 
 -- The leading coefficient `a` of `a * z ^ 2 + z + 1` vanishes at `a = 0`, where the degree drops;
 -- the polynomial, `z + 1` there, does not vanish identically, so McCallum's operator applies.
@@ -409,6 +438,11 @@ private meta unsafe def evalQFUnsafe (n : Nat) (e : Expr) : MetaM (QF n) :=
 @[implemented_by evalQFUnsafe]
 private meta opaque evalQF (n : Nat) (e : Expr) : MetaM (QF n)
 
+/-- `e` with the definitions of this module, the shared goals above, unfolded. -/
+private meta def expandLocal (e : Expr) : MetaM Expr := do
+  let env ← getEnv
+  deltaExpand e fun n => (env.getModuleIdxFor? n).isNone
+
 /-- `cad`'s elimination of the goal `P ↔ R` over the real variables of the context, run by the
 tactic `name` under Lazard's operator first, as `cad` runs it, with the fallback to Collins': the
 reifications of `P` and `R`, the quantifier-free reification of `R`, the valuation of the
@@ -444,7 +478,7 @@ to `cad`'s certificate. -/
 elab "cad_formula" : tactic => do
   let goal ← getMainGoal
   goal.withContext do
-    let some (p, r) := (← instantiateMVars (← goal.getType)).iff?
+    let some (p, r) := (← expandLocal (← instantiateMVars (← goal.getType))).iff?
       | throwError "cad_formula: the goal is not an equivalence"
     let (rp, rr, ψE, ρ, checked) ← certified "cad_formula" p r
     let fo ← mkAppM ``HexCADTheory.checkQE_formula #[checked]
@@ -463,7 +497,7 @@ soundness of the checker for a `Statement`, applied to `cad`'s certificate: `P �
 elab "cad_sound" : tactic => do
   let goal ← getMainGoal
   goal.withContext do
-    let some (p, r) := (← instantiateMVars (← goal.getType)).iff?
+    let some (p, r) := (← expandLocal (← instantiateMVars (← goal.getType))).iff?
       | throwError "cad_sound: the goal is not an equivalence"
     let (rp, rr, ψE, ρ, checked) ← certified "cad_sound" p r
     let some hψ := rr.qfProof? | throwError "cad_sound: no quantifier-free proof"
@@ -475,7 +509,7 @@ elab "cad_sound" : tactic => do
 
 /-- info: cad_formula: certified under Hex.CAD.Operator.lazard -/
 #guard_msgs in
-example (a : ℝ) : rootGoal a := by unfold rootGoal; cad_formula
+example (a : ℝ) : rootGoal a := by cad_formula
 
 /-- info: cad_formula: certified under Hex.CAD.Operator.lazard -/
 #guard_msgs in
@@ -484,29 +518,29 @@ example (a b : ℝ) : (∃ x : ℝ, x ^ 2 + a * x + b = 0) ↔ a ^ 2 - 4 * b ≥
 -- A sentence, over no free variable: `x = √2` is a root of `x² - 2`, so the left side is true.
 /-- info: cad_formula: certified under Hex.CAD.Operator.lazard -/
 #guard_msgs in
-example : sqrtTwoGoal := by unfold sqrtTwoGoal; cad_formula
+example : sqrtTwoGoal := by cad_formula
 
 -- A wrong answer has no certificate: at `a = 0` the left side holds with `y = 0` and `a > 0`
 -- fails, so the elimination's outcome is not `certified`.
 /-- error: cad_formula: no certificate -/
 #guard_msgs in
-example (a : ℝ) : rootWrongGoal a := by unfold rootWrongGoal; cad_formula
+example (a : ℝ) : rootWrongGoal a := by cad_formula
 
 -- `checkQE_sound`: a typical elimination with one parameter, under Lazard's operator.
 /-- info: cad_sound: certified under Hex.CAD.Operator.lazard -/
 #guard_msgs in
-example (a : ℝ) : rootGoal a := by unfold rootGoal; cad_sound
+example (a : ℝ) : rootGoal a := by cad_sound
 
 -- A sentence, `S.n = 0`, so the theorem is applied at the empty valuation.
 /-- info: cad_sound: certified under Hex.CAD.Operator.lazard -/
 #guard_msgs in
-example : sqrtTwoGoal := by unfold sqrtTwoGoal; cad_sound
+example : sqrtTwoGoal := by cad_sound
 
 -- Two parameters, over a factor `x * z + y` nullified at `x = y = 0`: a certificate under Lazard's
 -- operator, with a Lazard evaluation in its fibre evidence.
 /-- info: cad_sound: certified under Hex.CAD.Operator.lazard -/
 #guard_msgs in
-example (x y : ℝ) : linearGoal x y := by unfold linearGoal; cad_sound
+example (x y : ℝ) : linearGoal x y := by cad_sound
 
 -- An answer outside Lazard's projection factors (`a` does not divide the discriminant `a ^ 2 - 4`):
 -- the run falls back to Collins', so this is `checkQE_sound` under the fallback operator. `z ^ 2 + a z + 1`
@@ -514,11 +548,11 @@ example (x y : ℝ) : linearGoal x y := by unfold linearGoal; cad_sound
 -- when `a ^ 2 (4 - a ^ 2) ≥ 0`.
 /-- info: cad_sound: certified under Hex.CAD.Operator.collins -/
 #guard_msgs in
-example (a : ℝ) : outsideGoal a := by unfold outsideGoal; cad_sound
+example (a : ℝ) : outsideGoal a := by cad_sound
 
 /-- error: cad_sound: no certificate -/
 #guard_msgs in
-example (a : ℝ) : rootWrongGoal a := by unfold rootWrongGoal; cad_sound
+example (a : ℝ) : rootWrongGoal a := by cad_sound
 
 end FirstOrder
 
@@ -558,7 +592,7 @@ private meta def localize (v : Expr) (xs : Array Expr) (e : Expr) : MetaM Expr :
 elab "cad_qf " r:term : tactic => do
   let goal ← getMainGoal
   goal.withContext do
-    let some (_, body) := (← instantiateMVars (← goal.getType)).app2? ``Exists
+    let some (_, body) := (← expandLocal (← instantiateMVars (← goal.getType))).app2? ``Exists
       | throwError "cad_qf: the goal is not an existential"
     lambdaTelescope body fun _ conj => do
     let some (_, all) := conj.and? | throwError "cad_qf: the goal is not `χ.IsQF ∧ ∀ v, …`"
@@ -569,7 +603,7 @@ elab "cad_qf " r:term : tactic => do
     let some n ← evalNat vT.bindingDomain!.appArg! |>.run
       | throwError "cad_qf: the valuation's arity is not a literal"
     let rv ← Term.elabTerm r (some (← mkArrow vT (mkSort 0)))
-    let rv := (← instantiateMVars rv).beta #[v]
+    let rv ← expandLocal ((← instantiateMVars rv).beta #[v])
     let decls := (List.range n).toArray.map fun i =>
       ((`x).appendIndexAfter i, fun _ => pure (mkConst ``Real))
     withLocalDeclsD decls fun xs => do
@@ -583,28 +617,28 @@ elab "cad_qf " r:term : tactic => do
 /-- info: cad_qf: certified under Hex.CAD.Operator.lazard -/
 #guard_msgs in
 example : ∃ χ : Formula ℒ (ℝ ⊕ Fin 1), χ.IsQF ∧
-    ∀ v : Fin 1 → ℝ, (∃ y : ℝ, y * y = v 0) ↔ χ.Realize (Sum.elim id v) := by
-  cad_qf fun v ↦ v 0 ≥ 0
+    ∀ v : Fin 1 → ℝ, rootSource (v 0) ↔ χ.Realize (Sum.elim id v) := by
+  cad_qf fun v ↦ rootAnswer (v 0)
 
 -- A sentence: the valuation is over `Fin 0`.
 /-- info: cad_qf: certified under Hex.CAD.Operator.lazard -/
 #guard_msgs in
 example : ∃ χ : Formula ℒ (ℝ ⊕ Fin 0), χ.IsQF ∧
-    ∀ v : Fin 0 → ℝ, (∃ x : ℝ, x * x = 2) ↔ χ.Realize (Sum.elim id v) := by
-  cad_qf fun _ ↦ (0 : ℝ) ≤ 0
+    ∀ v : Fin 0 → ℝ, sqrtTwoSource ↔ χ.Realize (Sum.elim id v) := by
+  cad_qf fun _ ↦ trueAnswer
 
 -- Two parameters, over the nullified factor `x * z + y`.
 /-- info: cad_qf: certified under Hex.CAD.Operator.lazard -/
 #guard_msgs in
 example : ∃ χ : Formula ℒ (ℝ ⊕ Fin 2), χ.IsQF ∧
-    ∀ v : Fin 2 → ℝ, (∃ z : ℝ, v 0 * z + v 1 = 0) ↔ χ.Realize (Sum.elim id v) := by
-  cad_qf fun v ↦ v 0 ≠ 0 ∨ v 1 = 0
+    ∀ v : Fin 2 → ℝ, linearSource (v 0) (v 1) ↔ χ.Realize (Sum.elim id v) := by
+  cad_qf fun v ↦ linearAnswer (v 0) (v 1)
 
 /-- error: cad_qf: no certificate -/
 #guard_msgs in
 example : ∃ χ : Formula ℒ (ℝ ⊕ Fin 1), χ.IsQF ∧
-    ∀ v : Fin 1 → ℝ, (∃ y : ℝ, y * y = v 0) ↔ χ.Realize (Sum.elim id v) := by
-  cad_qf fun v ↦ v 0 > 0
+    ∀ v : Fin 1 → ℝ, rootSource (v 0) ↔ χ.Realize (Sum.elim id v) := by
+  cad_qf fun v ↦ rootWrongAnswer (v 0)
 
 end ExistsQF
 
@@ -722,9 +756,10 @@ run_meta eliminateAt #[.existsReal, .existsReal] (quad 3) 7 .lazard
 -- the largest projection of this chain (`M = 7`), and decides it.
 example : ∀ z y x : ℝ, x - z ^ 2 = 0 → y - x ^ 3 = 0 → 0 < y + 1 := by cad
 
-/-! The compiled elimination checks heartbeats and cancellation between projection steps and
-lifted cells. This goal decides in about 1.3 s, and its search alone costs about 9000
-heartbeats, so with a budget of 2000 the search stops and reports the timeout at `cad`. -/
+/-! `cad` runs under the heartbeat limit: the compiled elimination ticks `Core.checkSystem`
+between its steps. This goal decides in about 1.3 s at the default limit; with a budget of 2000
+`cad` stops with the deterministic timeout at `cad`, which is what the check observes, not the
+stage the run reached. -/
 
 /--
 error: (deterministic) timeout at `cad`, maximum number of heartbeats (2000) has been reached

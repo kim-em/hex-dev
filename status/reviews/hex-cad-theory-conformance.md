@@ -36,18 +36,18 @@ has `done_through ≥ 3`: HexCAD 3, HexCoveringsTheory 3 and HexRealFormulaTheor
 
   The remaining SPEC theorems are listed under §Not covered by a concrete test.
 - **`cad_sound` and `cad_qf` apply the theorems themselves.** Both share `certified`
-  (`Conformance.lean:417`) with `cad_formula`. That helper runs `Cert.proveEIO` on the goal
+  (`Conformance.lean:451`) with `cad_formula`. That helper runs `Cert.proveEIO` on the goal
   under Lazard's operator first, as `cad` does, with its fallback to Collins'. It quotes the
   certificate, has the kernel evaluate `checkQE` (`Tactic.soundness`) and returns the
   kernel-checked `checkQE … = true`. It reports the certificate's operator as information,
   and every case asserts it (`#guard_msgs`): Lazard's for the square roots, the sentence and
   the nullified `x z + y`, and Collins' for the answer outside Lazard's projection factors.
-  - `cad_sound` (`Conformance.lean:463`) applies `checkQE_sound` to it. It closes `P ↔ R`
+  - `cad_sound` (`Conformance.lean:497`) applies `checkQE_sound` to it. It closes `P ↔ R`
     through `toProp_iff_holds` and `QF.kernel_correct`, the steps that
     `checkQE_sound_prenex` composes, without calling `checkQE_sound_prenex`.
-  - `cad_qf` (`Conformance.lean:558`) applies `exists_isQF_realize_iff_of_checkQE` to it.
+  - `cad_qf` (`Conformance.lean:592`) applies `exists_isQF_realize_iff_of_checkQE` to it.
     It then reads the witness at the goal's source through `exists_qf_of`
-    (`Conformance.lean:541`), so the statement it proves is
+    (`Conformance.lean:575`), so the statement it proves is
     `∃ χ, χ.IsQF ∧ ∀ v, P v ↔ χ.Realize (Sum.elim id v)`.
   - A wrong answer gets no certificate under each of the two tactics.
 - **Typical, edge and adversarial cases:** named per operation in the docstring.
@@ -62,13 +62,13 @@ has `done_through ≥ 3`: HexCAD 3, HexCoveringsTheory 3 and HexRealFormulaTheor
     - unreifiable hypotheses.
 - **Input sizes:** stated in the docstring. Kernel replay cost grows with the projected
   degrees.
-  - The cases stay at one to three parameters, at most three bound variables and sample
-    fields of degree at most nine.
-  - The guard cases reach an input of degree `10¹⁰` and the search's heartbeat limit.
+  - The tactic cases stay at zero to three parameters, at most three bound variables and
+    sample fields of degree at most nine.
+  - The guard cases reach an input of degree `10¹⁰` and the heartbeat limit.
   - Kahan's ellipse problem is the manual target `HexCADTheoryKahan`.
   - The compiled projection cases reach four bound variables; they run `qeRunEIO` directly,
     since a tactic run reaches a projection only at limits of `10⁷` and more.
-  - A cache-on build of the module on the shared development desktop took 67 s.
+  - A cache-on build of the module on the shared development desktop took 56 s.
 - **Form of the property checks.** The checklist asks for a `#guard` per property. The
   properties here are elaboration outcomes, so they are checked in other forms on purpose:
   - Each soundness theorem is applied to a certificate that the kernel accepted, and the
@@ -83,15 +83,24 @@ has `done_through ≥ 3`: HexCAD 3, HexCoveringsTheory 3 and HexRealFormulaTheor
   stated answer is derived by hand from its goal (for example `∀ z, z² + a z + 1 ≥ 0`
   exactly when the discriminant `a² - 4` is at most `0`, that is `a² (4 - a²) ≥ 0`). Each
   message is a verdict, trace or guard report that a SPEC line prescribes; see §Messages.
-- **One source per input.** Goals that several cases share (`elimGoal`, `invGoal`,
-  `unfactoredGoal`, `linearGoal`, `outsideGoal`, `rootGoal`, `rootWrongGoal`, `sqrtTwoGoal`,
-  `fieldsGoal`, `hugeGoal`) are each defined once (`Conformance.lean:147`). Repeated uses
-  differ in operator, entry point or hypotheses. The untraced copy of the unfactored-answer
+- **One source per input.** Every source, answer and goal that several cases share is
+  defined once (`Conformance.lean:147`):
+  - the sources `elimSource`, `rootSource`, `linearSource` and `sqrtTwoSource`;
+  - the answers `rootAnswer`, `rootWrongAnswer`, `linearAnswer` and `trueAnswer`;
+  - the goals `elimGoal`, `invGoal`, `unfactoredGoal`, `cubicGoal`, `linearGoal`,
+    `outsideGoal`, `rootGoal`, `rootWrongGoal`, `sqrtTwoGoal`, `fieldsGoal` and `hugeGoal`.
+
+  `cad` cases unfold them before the tactic runs. `cad_formula`, `cad_sound` and `cad_qf`
+  unfold this module's definitions themselves (`expandLocal`), so a `cad_qf` case states its
+  source and answer through the same definitions, at the valuation's coordinates. Repeated
+  uses differ in operator, entry point or hypotheses. The untraced copy of the unfactored-answer
   case is removed, since its traced case already checks the proof.
 - **Budget checks.** The dense-coefficients limit is checked at the default, under
   `maxHeartbeats 0` (which counts as the default) and at `maxHeartbeats 2000`, where degree
-  `2·10⁶` declines with limit `2·10⁶` and one degree less ends at the heartbeat limit. The
-  timeout checks observe the timeout at `cad`, not the stage the run reached.
+  `2·10⁶` declines with limit `2·10⁶` and requested `2·10⁶ + 1`; one degree less is within
+  the limit, and its check matches any deterministic timeout. The separate
+  `maxHeartbeats 2000` case checks the exact message `timeout at cad`. Neither check shows
+  which stage of the run reached the limit.
 - **No CI matrix:** the module is one glob of the existing `HexConformance` target.
 
 ## Messages and the SPEC lines that prescribe them
@@ -138,7 +147,7 @@ compared only the lengths, `[1, 1]`.
   `sampleIn_of_linked`, `lazardOf_sound`, `lazardFibre_eq` and
   `LazardDelineation.isStackCell` are the steps of `checkQE_sound`'s proof. They are
   exercised only through it, and audited by their `#print axioms` guards
-  (`Conformance.lean:778-`). The same block guards the theorems that the module
+  (`Conformance.lean:813-`). The same block guards the theorems that the module
   applies concretely.
 - T7, the soundness of a decomposition certificate, is deferred in the SPEC (#11096) and
   has no declaration.
