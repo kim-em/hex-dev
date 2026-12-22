@@ -1,5 +1,8 @@
 # Fresh tactic input validation costs
 
+> The `rcf.algebraic.validateFresh` control option was retired from `main` after
+> this report; both arms remain available at commit `f034e83b1`.
+
 Editable public `Coefficients.Environment` inputs retain full binding and
 required-type checks. The private tactic assembly accepts factory-produced data,
 checks original divisors and submits the complete original-target proof to the
