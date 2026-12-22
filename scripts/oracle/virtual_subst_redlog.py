@@ -20,10 +20,11 @@ Every check is a closed sentence, which `rlqe` must reduce to `true` or `false`:
   for an elimination of `D` to `W`, and `forall vars, D -> W` and
   `forall vars, not W` for a leaf whose rule reads the conjuncts `W` of `D`.
 
-An answer that is not a truth value is `unsupported` and a timeout is
-`exhausted`, never agreement or disagreement; both are listed by case. A
-declined `elim` record, whose input lies outside Lean's supported fragment, is
-`unsupported`. A crash, a nonzero exit or a malformed answer is a failure.
+An answer that is not a truth value is `unsupported` and a timeout (60 s per
+query, 180 s for a `local` record) is `exhausted`, never agreement or
+disagreement; both are listed by case. A declined `elim` record, whose input
+lies outside Lean's supported fragment, is `unsupported`. A crash, a nonzero
+exit or a malformed answer is a failure.
 A record of the `local` fixture (`conformance-fixtures/HexVirtualSubst/local.jsonl`,
 profile `local`), which holds the seeded eliminations pinned Z3 does not decide
 but Redlog did in the recorded campaign (#12201), must be decided: Redlog is its only checker, so there an `unsupported`
@@ -56,6 +57,9 @@ VERSION = f"REDUCE CSL snapshot {SNAPSHOT}, Redlog ofsf"
 LIBRARY = "HexVirtualSubst"
 DEFAULT = ROOT / "conformance-fixtures/HexVirtualSubst/elim.jsonl"
 TIMEOUT_S = 60
+# A `local` record must be decided, and Redlog is its only checker; random-28
+# takes about 50 s on the measurement host, so these queries get more room.
+LOCAL_TIMEOUT_S = 180
 
 
 def require(condition, message):
@@ -157,7 +161,7 @@ class Exhausted(Exception):
     """Redlog ran out of time; an outcome, never a truth value."""
 
 
-def rlqe(redcsl, sentence):
+def rlqe(redcsl, sentence, timeout=TIMEOUT_S):
     """`True` or `False`, or `None` when Redlog returns the sentence still
     quantified. A timeout raises `Exhausted`; a crash, a nonzero exit, a missing
     answer line or any other answer raises `OracleMismatch`."""
@@ -169,9 +173,9 @@ def rlqe(redcsl, sentence):
     )
     try:
         proc = subprocess.run([redcsl, "-w"], input=script, capture_output=True, text=True,
-                              timeout=TIMEOUT_S)
+                              timeout=timeout)
     except subprocess.TimeoutExpired as exc:
-        raise Exhausted(f"no answer within {TIMEOUT_S}s") from exc
+        raise Exhausted(f"no answer within {timeout}s") from exc
     require(proc.returncode == 0, f"redcsl exited {proc.returncode}: {proc.stderr.strip()[-200:]}")
     answers = [line.strip()[2:].strip().rstrip("$").strip()
                for line in proc.stdout.splitlines() if line.strip().startswith("@@")]
@@ -301,7 +305,7 @@ def parse_formula(toks):
     return pos == len(toks)
 
 
-def check_steps(redcsl, record):
+def check_steps(redcsl, record, timeout):
     """The weakening steps of an accepted refutation: each `elim` output follows from
     the quantified conjunction, and each leaf's premises follow from its context and
     are refuted. Returns whether every step was decided."""
@@ -321,7 +325,7 @@ def check_steps(redcsl, record):
             w = formula(step["premises"], xs)
             queries = [close("forall", xs, f"({d} impl {w})"), close("forall", xs, f"(not {w})")]
         for sentence in queries:
-            answer = rlqe(redcsl, sentence)
+            answer = rlqe(redcsl, sentence, timeout)
             if answer is None:
                 decided = False
             else:
@@ -337,24 +341,25 @@ def expect_verdict(record):
 
 
 def check(redcsl, record):
+    timeout = LOCAL_TIMEOUT_S if record.get("profile") == "local" else TIMEOUT_S
     kind = record["kind"]
     if kind == "elim":
         if record["output"] is None:
             return "unsupported"
-        answer = rlqe(redcsl, elim_sentence(record, record["output"]))
+        answer = rlqe(redcsl, elim_sentence(record, record["output"]), timeout)
         if answer is None:
             return "unsupported"
         require(answer, "Redlog: output is not equivalent")
         return "equivalent"
     if kind == "decide":
-        answer = rlqe(redcsl, decide_sentence(record))
+        answer = rlqe(redcsl, decide_sentence(record), timeout)
         if answer is None:
             return "unsupported"
         require(record["verdict"] == answer, f"Lean {record['verdict']}, Redlog {answer}")
         return "agree"
     if kind == "certificate":
         expect_verdict(record)
-        answer = rlqe(redcsl, elim_sentence(record, record["proposal"]["output"]))
+        answer = rlqe(redcsl, elim_sentence(record, record["proposal"]["output"]), timeout)
         if answer is None:
             return "unsupported"
         claim = record["semantics"]
@@ -364,14 +369,14 @@ def check(redcsl, record):
         return claim
     if kind == "refutation":
         expect_verdict(record)
-        answer = rlqe(redcsl, refutation_sentence(record))
+        answer = rlqe(redcsl, refutation_sentence(record), timeout)
         if answer is None:
             return "unsupported"
         claim = record["semantics"]
         require(claim in ("sat", "unsat"), "malformed semantics")
         require(answer == (claim == "unsat"), f"claimed {claim}, Redlog {answer}")
         require(answer or not record["verdict"], "accepted refutation of a false claim")
-        if record["verdict"] and not check_steps(redcsl, record):
+        if record["verdict"] and not check_steps(redcsl, record, timeout):
             return "unsat/steps-undecided"
         return claim
     raise OracleMismatch(f"unknown kind {kind}")
