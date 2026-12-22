@@ -1,0 +1,34 @@
+Hex.Coverings.Bench.liftAtomsRational    expected complexity: k    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=4581aaa-dirty, 2026-12-22T07:53:49Z, host=shared-host
+  param  per-call   repeats  C
+     64   4.796 ms  ×2^4     C=75600.202 [trial 1/4] †
+    128  11.124 ms  ×2^3     C=76818.374 [trial 1/4]
+    256  22.244 ms  ×2^2     C=81421.948 [trial 1/4]
+    512  39.519 ms  ×2^1     C=76564.638 [trial 1/4]
+  1_024  80.075 ms  ×2^0     C=84191.864 [trial 1/4]
+     64   4.991 ms  ×2^4     C=75600.202 [trial 2/4] †
+    128   9.680 ms  ×2^3     C=76818.374 [trial 2/4]
+    256  19.254 ms  ×2^2     C=81421.948 [trial 2/4]
+    512  38.805 ms  ×2^1     C=76564.638 [trial 2/4]
+  1_024  92.350 ms  ×2^0     C=84191.864 [trial 2/4]
+     64   4.837 ms  ×2^4     C=75600.202 [trial 3/4] †
+    128   9.934 ms  ×2^3     C=76818.374 [trial 3/4]
+    256  22.585 ms  ×2^2     C=81421.948 [trial 3/4]
+    512  38.884 ms  ×2^1     C=76564.638 [trial 3/4]
+  1_024  79.705 ms  ×2^0     C=84191.864 [trial 3/4]
+     64   4.840 ms  ×2^4     C=75600.202 [trial 4/4] †
+    128   9.732 ms  ×2^3     C=76818.374 [trial 4/4]
+    256  19.444 ms  ×2^2     C=81421.948 [trial 4/4]
+    512  45.516 ms  ×2^1     C=76564.638 [trial 4/4]
+  1_024  94.359 ms  ×2^0     C=84191.864 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=76564.638, cMax=84191.864, β=+0.031)
+  per-spawn floor (harness self-measurement): 41.043 ms
+  peak RSS: 77_384 kB..80_608 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median     min        max        spread 
+       64  4/4      4.838 ms   4.796 ms   4.991 ms  4.041% 
+      128  4/4      9.833 ms   9.680 ms  11.124 ms  14.680%
+      256  4/4     20.844 ms  19.254 ms  22.585 ms  15.982%
+      512  4/4     39.201 ms  38.805 ms  45.516 ms  17.118%
+    1_024  4/4     86.212 ms  79.705 ms  94.359 ms  16.998%
+exported to reports/data/hexcoverings-bench/run7-liftAtomsRational.jsonl

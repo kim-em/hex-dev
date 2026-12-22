@@ -1,0 +1,34 @@
+Hex.Coverings.Bench.exportAtoms    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=4581aaa-dirty, 2026-12-22T07:52:56Z, host=shared-host
+  param  per-call    repeats  C
+     16   93.283 ms  ×2^0     C=363487.898 [trial 1/4] †
+     32  360.760 ms  ×2^0     C=350487.752 [trial 1/4]
+     64    1.444 s   ×2^0     C=351985.859 [trial 1/4]
+    128    5.928 s   ×2^0     C=360377.508 [trial 1/4]
+    256   24.394 s   ×2^0     C=372556.187 [trial 1/4]
+     16   91.827 ms  ×2^0     C=363487.898 [trial 2/4] †
+     32  357.039 ms  ×2^0     C=350487.752 [trial 2/4]
+     64    1.464 s   ×2^0     C=351985.859 [trial 2/4]
+    128    6.003 s   ×2^0     C=360377.508 [trial 2/4]
+    256   24.107 s   ×2^0     C=372556.187 [trial 2/4]
+     16   92.823 ms  ×2^0     C=363487.898 [trial 3/4] †
+     32  360.765 ms  ×2^0     C=350487.752 [trial 3/4]
+     64    1.438 s   ×2^0     C=351985.859 [trial 3/4]
+    128    5.881 s   ×2^0     C=360377.508 [trial 3/4]
+    256   24.486 s   ×2^0     C=372556.187 [trial 3/4]
+     16   94.351 ms  ×2^0     C=363487.898 [trial 4/4] †
+     32  356.740 ms  ×2^0     C=350487.752 [trial 4/4]
+     64    1.440 s   ×2^0     C=351985.859 [trial 4/4]
+    128    5.873 s   ×2^0     C=360377.508 [trial 4/4]
+    256   24.438 s   ×2^0     C=372556.187 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=350487.752, cMax=372556.187, β=+0.030)
+  per-spawn floor (harness self-measurement): 41.222 ms
+  peak RSS: 78_728 kB..356_252 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       16  4/4      93.053 ms   91.827 ms   94.351 ms  2.712%
+       32  4/4     358.899 ms  356.740 ms  360.765 ms  1.121%
+       64  4/4       1.442 s     1.438 s     1.464 s   1.820%
+      128  4/4       5.904 s     5.873 s     6.003 s   2.207%
+      256  4/4      24.416 s    24.107 s    24.486 s   1.552%
+exported to reports/data/hexcoverings-bench/run7-exportAtoms.jsonl

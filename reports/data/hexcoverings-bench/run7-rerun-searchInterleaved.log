@@ -1,0 +1,29 @@
+Hex.Coverings.Bench.searchInterleaved    expected complexity: d * d    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=4581aaa-dirty, 2026-12-22T08:00:25Z, host=shared-host
+  param  per-call    repeats  C
+      4    1.294 ms  ×2^6     C= 80556.326 [trial 1/4]
+      8    3.340 ms  ×2^4     C= 52660.122 [trial 1/4]
+     16   17.903 ms  ×2^2     C= 71223.404 [trial 1/4]
+     32  130.035 ms  ×2^0     C=127042.551 [trial 1/4]
+      4    1.289 ms  ×2^6     C= 80556.326 [trial 2/4]
+      8    3.375 ms  ×2^4     C= 52660.122 [trial 2/4]
+     16   18.155 ms  ×2^2     C= 71223.404 [trial 2/4]
+     32  130.148 ms  ×2^0     C=127042.551 [trial 2/4]
+      4    1.289 ms  ×2^6     C= 80556.326 [trial 3/4]
+      8    3.365 ms  ×2^4     C= 52660.122 [trial 3/4]
+     16   18.312 ms  ×2^2     C= 71223.404 [trial 3/4]
+     32  128.491 ms  ×2^0     C=127042.551 [trial 3/4]
+      4    1.283 ms  ×2^6     C= 80556.326 [trial 4/4]
+      8    3.377 ms  ×2^4     C= 52660.122 [trial 4/4]
+     16   19.143 ms  ×2^2     C= 71223.404 [trial 4/4]
+     32  130.746 ms  ×2^0     C=127042.551 [trial 4/4]
+  verdict: inconclusive (cMin=52660.122, cMax=127042.551, β=+0.241, looks slower than declared by ~n^0.241)
+  per-spawn floor (harness self-measurement): 41.855 ms
+  peak RSS: 77_980 kB..79_100 kB (across 16 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        4  4/4       1.289 ms    1.283 ms    1.294 ms  0.862%
+        8  4/4       3.370 ms    3.340 ms    3.377 ms  1.104%
+       16  4/4      18.233 ms   17.903 ms   19.143 ms  6.800%
+       32  4/4     130.092 ms  128.491 ms  130.746 ms  1.734%
+exported to reports/data/hexcoverings-bench/run7-rerun-searchInterleaved.jsonl

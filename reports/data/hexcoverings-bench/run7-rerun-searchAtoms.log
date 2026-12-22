@@ -1,0 +1,34 @@
+Hex.Coverings.Bench.searchAtoms    expected complexity: k * Nat.log2 k    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=4581aaa-dirty, 2026-12-22T08:00:19Z, host=shared-host
+  param  per-call   repeats  C
+     16   4.737 ms  ×2^4     C=73103.744 [trial 1/4] †
+     32   9.506 ms  ×2^3     C=58768.905 [trial 1/4]
+     64  19.130 ms  ×2^2     C=49413.462 [trial 1/4]
+    128  38.750 ms  ×2^1     C=43732.606 [trial 1/4]
+    256  80.421 ms  ×2^0     C=39598.991 [trial 1/4]
+     16   4.683 ms  ×2^4     C=73103.744 [trial 2/4] †
+     32   9.350 ms  ×2^3     C=58768.905 [trial 2/4]
+     64  19.030 ms  ×2^2     C=49413.462 [trial 2/4]
+    128  39.356 ms  ×2^1     C=43732.606 [trial 2/4]
+    256  80.553 ms  ×2^0     C=39598.991 [trial 2/4]
+     16   4.665 ms  ×2^4     C=73103.744 [trial 3/4] †
+     32   9.390 ms  ×2^3     C=58768.905 [trial 3/4]
+     64  18.919 ms  ×2^2     C=49413.462 [trial 3/4]
+    128  39.155 ms  ×2^1     C=43732.606 [trial 3/4]
+    256  82.604 ms  ×2^0     C=39598.991 [trial 3/4]
+     16   4.674 ms  ×2^4     C=73103.744 [trial 4/4] †
+     32   9.416 ms  ×2^3     C=58768.905 [trial 4/4]
+     64  18.858 ms  ×2^2     C=49413.462 [trial 4/4]
+    128  39.214 ms  ×2^1     C=43732.606 [trial 4/4]
+    256  81.644 ms  ×2^0     C=39598.991 [trial 4/4]
+  verdict: inconclusive (cMin=39598.991, cMax=58768.905, β=-0.188, looks faster than declared by ~n^0.188)
+  per-spawn floor (harness self-measurement): 40.615 ms
+  peak RSS: 77_972 kB..79_152 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median     min        max        spread
+       16  4/4      4.679 ms   4.665 ms   4.737 ms  1.552%
+       32  4/4      9.403 ms   9.350 ms   9.506 ms  1.663%
+       64  4/4     18.975 ms  18.858 ms  19.130 ms  1.433%
+      128  4/4     39.184 ms  38.750 ms  39.356 ms  1.547%
+      256  4/4     81.099 ms  80.421 ms  82.604 ms  2.692%
+exported to reports/data/hexcoverings-bench/run7-rerun-searchAtoms.jsonl

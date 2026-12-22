@@ -1,0 +1,34 @@
+Hex.Coverings.Bench.searchChainReversed    expected complexity: n * n * n    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=4581aaa-dirty, 2026-12-22T07:53:11Z, host=shared-host
+  param  per-call   repeats  C
+      4   1.605 ms  ×2^5     C=24709.045 [trial 1/4] †
+      8   3.857 ms  ×2^4     C= 7502.843 [trial 1/4]
+     16   8.791 ms  ×2^3     C= 2149.527 [trial 1/4]
+     32  22.403 ms  ×2^2     C=  691.310 [trial 1/4]
+     64  97.216 ms  ×2^0     C=  370.049 [trial 1/4]
+      4   1.583 ms  ×2^5     C=24709.045 [trial 2/4] †
+      8   3.826 ms  ×2^4     C= 7502.843 [trial 2/4]
+     16   8.800 ms  ×2^3     C= 2149.527 [trial 2/4]
+     32  22.639 ms  ×2^2     C=  691.310 [trial 2/4]
+     64  96.796 ms  ×2^0     C=  370.049 [trial 2/4]
+      4   1.580 ms  ×2^5     C=24709.045 [trial 3/4] †
+      8   3.903 ms  ×2^4     C= 7502.843 [trial 3/4]
+     16   9.016 ms  ×2^3     C= 2149.527 [trial 3/4]
+     32  22.667 ms  ×2^2     C=  691.310 [trial 3/4]
+     64  96.449 ms  ×2^0     C=  370.049 [trial 3/4]
+      4   1.577 ms  ×2^5     C=24709.045 [trial 4/4] †
+      8   3.823 ms  ×2^4     C= 7502.843 [trial 4/4]
+     16   8.809 ms  ×2^3     C= 2149.527 [trial 4/4]
+     32  22.712 ms  ×2^2     C=  691.310 [trial 4/4]
+     64  97.595 ms  ×2^0     C=  370.049 [trial 4/4]
+  verdict: inconclusive (cMin=370.049, cMax=7502.843, β=-1.466, looks faster than declared by ~n^1.466)
+  per-spawn floor (harness self-measurement): 41.424 ms
+  peak RSS: 77_792 kB..79_080 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median     min        max        spread
+        4  4/4      1.581 ms   1.577 ms   1.605 ms  1.800%
+        8  4/4      3.841 ms   3.823 ms   3.903 ms  2.084%
+       16  4/4      8.804 ms   8.791 ms   9.016 ms  2.553%
+       32  4/4     22.653 ms  22.403 ms  22.712 ms  1.362%
+       64  4/4     97.006 ms  96.449 ms  97.595 ms  1.182%
+exported to reports/data/hexcoverings-bench/run7-searchChainReversed.jsonl

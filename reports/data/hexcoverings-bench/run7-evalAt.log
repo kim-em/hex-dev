@@ -1,0 +1,34 @@
+Hex.Coverings.Bench.evalAt    expected complexity: d    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=4581aaa-dirty, 2026-12-22T07:53:38Z, host=shared-host
+  param  per-call    repeats  C
+     64   15.149 µs  ×2^12    C=239.494 [trial 1/4] †
+    128   30.357 µs  ×2^11    C=241.383 [trial 1/4]
+    256   60.122 µs  ×2^10    C=235.728 [trial 1/4]
+    512  120.251 µs  ×2^9     C=235.369 [trial 1/4]
+  1_024  249.260 µs  ×2^8     C=238.212 [trial 1/4]
+     64   15.433 µs  ×2^12    C=239.494 [trial 2/4] †
+    128   30.920 µs  ×2^11    C=241.383 [trial 2/4]
+    256   60.494 µs  ×2^10    C=235.728 [trial 2/4]
+    512  121.960 µs  ×2^9     C=235.369 [trial 2/4]
+  1_024  242.363 µs  ×2^8     C=238.212 [trial 2/4]
+     64   15.473 µs  ×2^12    C=239.494 [trial 3/4] †
+    128   31.047 µs  ×2^11    C=241.383 [trial 3/4]
+    256   62.629 µs  ×2^10    C=235.728 [trial 3/4]
+    512  120.766 µs  ×2^9     C=235.369 [trial 3/4]
+  1_024  243.029 µs  ×2^8     C=238.212 [trial 3/4]
+     64   15.222 µs  ×2^12    C=239.494 [trial 4/4] †
+    128   30.873 µs  ×2^11    C=241.383 [trial 4/4]
+    256   60.197 µs  ×2^10    C=235.728 [trial 4/4]
+    512  120.136 µs  ×2^9     C=235.369 [trial 4/4]
+  1_024  244.828 µs  ×2^8     C=238.212 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=235.369, cMax=241.383, β=-0.006)
+  per-spawn floor (harness self-measurement): 41.124 ms
+  peak RSS: 76_720 kB..77_588 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       64  4/4      15.327 µs   15.149 µs   15.473 µs  2.109%
+      128  4/4      30.896 µs   30.357 µs   31.047 µs  2.233%
+      256  4/4      60.346 µs   60.122 µs   62.629 µs  4.155%
+      512  4/4     120.509 µs  120.136 µs  121.960 µs  1.513%
+    1_024  4/4     243.928 µs  242.363 µs  249.260 µs  2.827%
+exported to reports/data/hexcoverings-bench/run7-evalAt.jsonl

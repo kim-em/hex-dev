@@ -1,0 +1,34 @@
+Hex.Coverings.Bench.checkChain    expected complexity: n * n * n    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=4581aaa-dirty, 2026-12-22T07:53:08Z, host=shared-host
+  param  per-call    repeats  C
+      4  497.217 µs  ×2^7     C=7841.692 [trial 1/4] †
+      8    1.648 ms  ×2^6     C=3231.189 [trial 1/4]
+     16    6.724 ms  ×2^4     C=1644.278 [trial 1/4]
+     32   29.763 ms  ×2^1     C= 949.558 [trial 1/4]
+     64  166.248 ms  ×2^0     C= 634.050 [trial 1/4]
+      4  500.670 µs  ×2^7     C=7841.692 [trial 2/4] †
+      8    1.661 ms  ×2^6     C=3231.189 [trial 2/4]
+     16    6.746 ms  ×2^4     C=1644.278 [trial 2/4]
+     32   30.999 ms  ×2^1     C= 949.558 [trial 2/4]
+     64  166.177 ms  ×2^0     C= 634.050 [trial 2/4]
+      4  503.066 µs  ×2^7     C=7841.692 [trial 3/4] †
+      8    1.671 ms  ×2^6     C=3231.189 [trial 3/4]
+     16    6.960 ms  ×2^3     C=1644.278 [trial 3/4]
+     32   31.350 ms  ×2^1     C= 949.558 [trial 3/4]
+     64  172.230 ms  ×2^0     C= 634.050 [trial 3/4]
+      4  509.927 µs  ×2^7     C=7841.692 [trial 4/4] †
+      8    1.648 ms  ×2^6     C=3231.189 [trial 4/4]
+     16    6.697 ms  ×2^4     C=1644.278 [trial 4/4]
+     32   31.231 ms  ×2^1     C= 949.558 [trial 4/4]
+     64  165.631 ms  ×2^0     C= 634.050 [trial 4/4]
+  verdict: inconclusive (cMin=634.050, cMax=3231.189, β=-0.784, looks faster than declared by ~n^0.784)
+  per-spawn floor (harness self-measurement): 40.676 ms
+  peak RSS: 78_876 kB..95_448 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        4  4/4     501.868 µs  497.217 µs  509.927 µs  2.533%
+        8  4/4       1.654 ms    1.648 ms    1.671 ms  1.427%
+       16  4/4       6.735 ms    6.697 ms    6.960 ms  3.906%
+       32  4/4      31.115 ms   29.763 ms   31.350 ms  5.102%
+       64  4/4     166.212 ms  165.631 ms  172.230 ms  3.970%
+exported to reports/data/hexcoverings-bench/run7-checkChain.jsonl

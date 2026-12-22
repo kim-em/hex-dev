@@ -1,0 +1,34 @@
+Hex.Coverings.Bench.checkAlgebraicModel    expected complexity: d * d    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=4581aaa-dirty, 2026-12-22T07:53:34Z, host=shared-host
+  param  per-call    repeats  C
+     32   91.486 µs  ×2^10    C=86.333 [trial 1/4] †
+     64  255.610 µs  ×2^8     C=62.611 [trial 1/4]
+    128  921.723 µs  ×2^6     C=56.376 [trial 1/4]
+    256    3.406 ms  ×2^5     C=51.542 [trial 1/4]
+    512   12.813 ms  ×2^3     C=48.837 [trial 1/4]
+     32   90.339 µs  ×2^10    C=86.333 [trial 2/4] †
+     64  257.687 µs  ×2^8     C=62.611 [trial 2/4]
+    128  905.191 µs  ×2^6     C=56.376 [trial 2/4]
+    256    3.300 ms  ×2^5     C=51.542 [trial 2/4]
+    512   12.788 ms  ×2^3     C=48.837 [trial 2/4]
+     32   86.471 µs  ×2^10    C=86.333 [trial 3/4] †
+     64  257.300 µs  ×2^8     C=62.611 [trial 3/4]
+    128  929.411 µs  ×2^6     C=56.376 [trial 3/4]
+    256    3.389 ms  ×2^5     C=51.542 [trial 3/4]
+    512   12.842 ms  ×2^3     C=48.837 [trial 3/4]
+     32   84.539 µs  ×2^10    C=86.333 [trial 4/4] †
+     64  254.986 µs  ×2^8     C=62.611 [trial 4/4]
+    128  925.607 µs  ×2^6     C=56.376 [trial 4/4]
+    256    3.367 ms  ×2^5     C=51.542 [trial 4/4]
+    512   12.791 ms  ×2^3     C=48.837 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=48.837, cMax=62.611, β=-0.120)
+  per-spawn floor (harness self-measurement): 40.481 ms
+  peak RSS: 76_184 kB..79_468 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       32  4/4      88.405 µs   84.539 µs   91.486 µs  7.859%
+       64  4/4     256.455 µs  254.986 µs  257.687 µs  1.053%
+      128  4/4     923.665 µs  905.191 µs  929.411 µs  2.622%
+      256  4/4       3.378 ms    3.300 ms    3.406 ms  3.143%
+      512  4/4      12.802 ms   12.788 ms   12.842 ms  0.420%
+exported to reports/data/hexcoverings-bench/run7-checkAlgebraicModel.jsonl

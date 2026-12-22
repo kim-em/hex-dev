@@ -1,0 +1,34 @@
+Hex.Coverings.Bench.liftCoefficient    expected complexity: b * b    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=4581aaa-dirty, 2026-12-22T07:53:55Z, host=shared-host
+   param  per-call    repeats  C
+     256  341.588 µs  ×2^7     C=5.447 [trial 1/4] †
+   1_024  453.357 µs  ×2^7     C=0.403 [trial 1/4]
+   4_096    1.100 ms  ×2^6     C=0.066 [trial 1/4]
+  16_384   13.499 ms  ×2^3     C=0.050 [trial 1/4]
+  65_536  125.443 ms  ×2^0     C=0.029 [trial 1/4]
+     256  373.317 µs  ×2^7     C=5.447 [trial 2/4] †
+   1_024  422.842 µs  ×2^7     C=0.403 [trial 2/4]
+   4_096    1.102 ms  ×2^6     C=0.066 [trial 2/4]
+  16_384   13.468 ms  ×2^3     C=0.050 [trial 2/4]
+  65_536  125.218 ms  ×2^0     C=0.029 [trial 2/4]
+     256  372.313 µs  ×2^7     C=5.447 [trial 3/4] †
+   1_024  421.263 µs  ×2^7     C=0.403 [trial 3/4]
+   4_096    1.108 ms  ×2^6     C=0.066 [trial 3/4]
+  16_384   13.436 ms  ×2^3     C=0.050 [trial 3/4]
+  65_536  125.390 ms  ×2^0     C=0.029 [trial 3/4]
+     256  321.310 µs  ×2^8     C=5.447 [trial 4/4] †
+   1_024  422.690 µs  ×2^7     C=0.403 [trial 4/4]
+   4_096    1.131 ms  ×2^6     C=0.066 [trial 4/4]
+  16_384   13.565 ms  ×2^3     C=0.050 [trial 4/4]
+  65_536  125.258 ms  ×2^0     C=0.029 [trial 4/4]
+  verdict: inconclusive (cMin=0.029, cMax=0.403, β=-0.588, looks faster than declared by ~n^0.588)
+  per-spawn floor (harness self-measurement): 40.721 ms
+  peak RSS: 77_540 kB..78_844 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+     param  trials  median      min         max         spread 
+       256  4/4     356.950 µs  321.310 µs  373.317 µs  14.570%
+     1_024  4/4     422.766 µs  421.263 µs  453.357 µs  7.592% 
+     4_096  4/4       1.105 ms    1.100 ms    1.131 ms  2.839% 
+    16_384  4/4      13.483 ms   13.436 ms   13.565 ms  0.954% 
+    65_536  4/4     125.324 ms  125.218 ms  125.443 ms  0.180% 
+exported to reports/data/hexcoverings-bench/run7-liftCoefficient.jsonl

@@ -1,0 +1,34 @@
+Hex.Coverings.Bench.searchRepeatedRoots    expected complexity: k * Nat.log2 k    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=4581aaa-dirty, 2026-12-22T07:53:59Z, host=shared-host
+  param  per-call   repeats  C
+     16   4.366 ms  ×2^4     C=67939.276 [trial 1/4] †
+     32   8.395 ms  ×2^3     C=53316.891 [trial 1/4]
+     64  16.834 ms  ×2^2     C=44179.677 [trial 1/4]
+    128  33.638 ms  ×2^1     C=38029.378 [trial 1/4]
+    256  69.540 ms  ×2^0     C=34150.110 [trial 1/4]
+     16   4.326 ms  ×2^4     C=67939.276 [trial 2/4] †
+     32   8.513 ms  ×2^3     C=53316.891 [trial 2/4]
+     64  17.113 ms  ×2^2     C=44179.677 [trial 2/4]
+    128  34.277 ms  ×2^1     C=38029.378 [trial 2/4]
+    256  69.634 ms  ×2^0     C=34150.110 [trial 2/4]
+     16   4.379 ms  ×2^4     C=67939.276 [trial 3/4] †
+     32   8.602 ms  ×2^3     C=53316.891 [trial 3/4]
+     64  17.096 ms  ×2^2     C=44179.677 [trial 3/4]
+    128  33.871 ms  ×2^1     C=38029.378 [trial 3/4]
+    256  70.245 ms  ×2^0     C=34150.110 [trial 3/4]
+     16   4.331 ms  ×2^4     C=67939.276 [trial 4/4] †
+     32   8.549 ms  ×2^3     C=53316.891 [trial 4/4]
+     64  16.834 ms  ×2^2     C=44179.677 [trial 4/4]
+    128  34.330 ms  ×2^1     C=38029.378 [trial 4/4]
+    256  71.190 ms  ×2^0     C=34150.110 [trial 4/4]
+  verdict: inconclusive (cMin=34150.110, cMax=53316.891, β=-0.214, looks faster than declared by ~n^0.214)
+  per-spawn floor (harness self-measurement): 41.154 ms
+  peak RSS: 77_648 kB..79_084 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median     min        max        spread
+       16  4/4      4.348 ms   4.326 ms   4.379 ms  1.217%
+       32  4/4      8.531 ms   8.395 ms   8.602 ms  2.429%
+       64  4/4     16.965 ms  16.834 ms  17.113 ms  1.642%
+      128  4/4     34.074 ms  33.638 ms  34.330 ms  2.032%
+      256  4/4     69.939 ms  69.540 ms  71.190 ms  2.359%
+exported to reports/data/hexcoverings-bench/run7-searchRepeatedRoots.jsonl

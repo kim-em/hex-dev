@@ -1,0 +1,29 @@
+Hex.Coverings.Bench.exportDegreeDrop    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=4581aaa-dirty, 2026-12-22T07:54:08Z, host=shared-host
+  param  per-call    repeats  C
+      4   16.021 ms  ×2^2     C=988567.977 [trial 1/4]
+      8   39.054 ms  ×2^1     C=604701.316 [trial 1/4]
+     16  107.956 ms  ×2^0     C=420906.752 [trial 1/4]
+     32  336.454 ms  ×2^0     C=329281.431 [trial 1/4]
+      4   15.833 ms  ×2^2     C=988567.977 [trial 2/4]
+      8   38.798 ms  ×2^1     C=604701.316 [trial 2/4]
+     16  105.999 ms  ×2^0     C=420906.752 [trial 2/4]
+     32  338.834 ms  ×2^0     C=329281.431 [trial 2/4]
+      4   15.801 ms  ×2^2     C=988567.977 [trial 3/4]
+      8   38.604 ms  ×2^1     C=604701.316 [trial 3/4]
+     16  109.218 ms  ×2^0     C=420906.752 [trial 3/4]
+     32  337.868 ms  ×2^0     C=329281.431 [trial 3/4]
+      4   15.757 ms  ×2^2     C=988567.977 [trial 4/4]
+      8   38.524 ms  ×2^1     C=604701.316 [trial 4/4]
+     16  107.549 ms  ×2^0     C=420906.752 [trial 4/4]
+     32  336.500 ms  ×2^0     C=329281.431 [trial 4/4]
+  verdict: inconclusive (cMin=329281.431, cMax=988567.977, β=-0.528, looks faster than declared by ~n^0.528)
+  per-spawn floor (harness self-measurement): 41.514 ms
+  peak RSS: 78_972 kB..87_628 kB (across 16 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        4  4/4      15.817 ms   15.757 ms   16.021 ms  1.667%
+        8  4/4      38.701 ms   38.524 ms   39.054 ms  1.369%
+       16  4/4     107.752 ms  105.999 ms  109.218 ms  2.987%
+       32  4/4     337.184 ms  336.454 ms  338.834 ms  0.706%
+exported to reports/data/hexcoverings-bench/run7-exportDegreeDrop.jsonl

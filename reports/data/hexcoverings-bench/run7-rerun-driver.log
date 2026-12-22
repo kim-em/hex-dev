@@ -1,0 +1,6 @@
+uptime-before:  08:00:18 up 2 days,  4:26, 29 users,  load average: 83.18, 71.33, 68.39
+searchAtoms cpu 2 rc 0 2026-12-22T08:00:18Z 2026-12-22T08:00:22Z
+searchRepeatedRoots cpu 3 rc 0 2026-12-22T08:00:21Z 2026-12-22T08:00:25Z
+searchInterleaved cpu 9 rc 0 2026-12-22T08:00:24Z 2026-12-22T08:00:27Z
+produceWitness cpu 3 rc 0 2026-12-22T08:00:27Z 2026-12-22T08:00:32Z
+uptime-after:  08:00:33 up 2 days,  4:27, 29 users,  load average: 76.37, 70.40, 68.13
