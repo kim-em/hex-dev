@@ -1,0 +1,60 @@
+env: lean=4.37.0, os=linux, arch=x86_64, commit=717ea05-dirty, 2026-12-22T08:22:51Z, host=shared-host
+Hex.Coverings.Bench.refuteCollins    expected complexity: k * k    [warm cache]
+  param  per-call    repeats  C
+      4   18.915 ms  ×2^2     C=1256252.492 [trial 1/4]
+      8   46.906 ms  ×2^1     C= 766738.797 [trial 1/4]
+     16  129.930 ms  ×2^0     C= 529216.494 [trial 1/4]
+     32  413.399 ms  ×2^0     C= 411897.743 [trial 1/4]
+      4   19.854 ms  ×2^2     C=1256252.492 [trial 2/4]
+      8   50.010 ms  ×2^0     C= 766738.797 [trial 2/4]
+     16  136.739 ms  ×2^0     C= 529216.494 [trial 2/4]
+     32  440.944 ms  ×2^0     C= 411897.743 [trial 2/4]
+      4   20.346 ms  ×2^2     C=1256252.492 [trial 3/4]
+      8   48.686 ms  ×2^1     C= 766738.797 [trial 3/4]
+     16  136.379 ms  ×2^0     C= 529216.494 [trial 3/4]
+     32  421.686 ms  ×2^0     C= 411897.743 [trial 3/4]
+      4   20.638 ms  ×2^2     C=1256252.492 [trial 4/4]
+      8   49.457 ms  ×2^1     C= 766738.797 [trial 4/4]
+     16  134.580 ms  ×2^0     C= 529216.494 [trial 4/4]
+     32  421.880 ms  ×2^0     C= 411897.743 [trial 4/4]
+  verdict: inconclusive (cMin=411897.743, cMax=1256252.492, β=-0.536, looks faster than declared by ~n^0.536)
+  per-spawn floor (harness self-measurement): 44.389 ms
+  peak RSS: 79_348 kB..88_360 kB (across 16 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        4  4/4      20.100 ms   18.915 ms   20.638 ms  8.573%
+        8  4/4      49.071 ms   46.906 ms   50.010 ms  6.326%
+       16  4/4     135.479 ms  129.930 ms  136.739 ms  5.026%
+       32  4/4     421.783 ms  413.399 ms  440.944 ms  6.530%
+
+Hex.Coverings.Bench.refuteMcCallum    expected complexity: k * k    [warm cache]
+  param  per-call    repeats  C
+      4   18.700 ms  ×2^2     C=1191710.859 [trial 1/4]
+      8   45.763 ms  ×2^1     C= 721327.539 [trial 1/4]
+     16  129.606 ms  ×2^0     C= 514492.438 [trial 1/4]
+     32  418.090 ms  ×2^0     C= 403713.015 [trial 1/4]
+      4   19.435 ms  ×2^2     C=1191710.859 [trial 2/4]
+      8   46.566 ms  ×2^1     C= 721327.539 [trial 2/4]
+     16  133.814 ms  ×2^0     C= 514492.438 [trial 2/4]
+     32  409.269 ms  ×2^0     C= 403713.015 [trial 2/4]
+      4   18.160 ms  ×2^2     C=1191710.859 [trial 3/4]
+      8   45.358 ms  ×2^1     C= 721327.539 [trial 3/4]
+     16  128.620 ms  ×2^0     C= 514492.438 [trial 3/4]
+     32  413.038 ms  ×2^0     C= 403713.015 [trial 3/4]
+      4   19.799 ms  ×2^2     C=1191710.859 [trial 4/4]
+      8   46.647 ms  ×2^1     C= 721327.539 [trial 4/4]
+     16  134.694 ms  ×2^0     C= 514492.438 [trial 4/4]
+     32  413.766 ms  ×2^0     C= 403713.015 [trial 4/4]
+  verdict: inconclusive (cMin=403713.015, cMax=1191710.859, β=-0.517, looks faster than declared by ~n^0.517)
+  per-spawn floor (harness self-measurement): 44.732 ms
+  peak RSS: 79_336 kB..88_056 kB (across 16 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        4  4/4      19.067 ms   18.160 ms   19.799 ms  8.596%
+        8  4/4      46.165 ms   45.358 ms   46.647 ms  2.791%
+       16  4/4     131.710 ms  128.620 ms  134.694 ms  4.611%
+       32  4/4     413.402 ms  409.269 ms  418.090 ms  2.134%
+
+common params (apples-to-apples): 4, 8, 16, 32, 4, 8, 16, 32, 4, 8, 16, 32, 4, 8, 16, 32
+agreement: all functions agree on common params
+exported to reports/data/hexcoverings-bench/run8-compare.jsonl

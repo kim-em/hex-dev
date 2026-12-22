@@ -1,0 +1,4 @@
+{"family":"degreeDrop","param":4,"cells":14,"operator":"mcCallum","chain_points":6,"nodes":14,"facts":232,"certificate_bytes":1908438,"count_certificate_bytes":599,"checked":true}
+{"family":"degreeDrop","param":8,"cells":22,"operator":"mcCallum","chain_points":10,"nodes":22,"facts":556,"certificate_bytes":4714930,"count_certificate_bytes":599,"checked":true}
+{"family":"degreeDrop","param":16,"cells":38,"operator":"mcCallum","chain_points":18,"nodes":38,"facts":1492,"certificate_bytes":13139001,"count_certificate_bytes":599,"checked":true}
+{"family":"degreeDrop","param":32,"cells":70,"operator":"mcCallum","chain_points":34,"nodes":70,"facts":4516,"certificate_bytes":41229100,"count_certificate_bytes":599,"checked":true}
