@@ -11,8 +11,9 @@ comments beside each registration in `bench/HexVirtualSubst/Bench.lean`.
 
 All runs used the shared development host. The host name is recorded as `dev-desktop`
 (`LEAN_BENCH_HOST`), each measured process was pinned to one CPU chosen by
-`scripts/bench/idle_core.py`, at most four registrations ran at once on distinct CPUs, and
-each ran under a 32G memory scope. Host load is context, not a filter: no completed sample
+`scripts/bench/idle_core.py`, and each ran under a 32G memory scope. Runs 1 and 2 (including
+the compare groups) had up to four pinned measurements running at once, on distinct CPUs. The
+#12321 AB/BA pair and every later measurement ran one measured process at a time. Host load is context, not a filter: no completed sample
 was discarded and nothing was rerun to obtain a cleaner reading.
 
 | run | commit | registrations | 1-min load | files |
