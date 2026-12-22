@@ -14,7 +14,7 @@ Kernel-checked rational arithmetic views of the shared reifier.
 Oracle: none; each expected denominator is the product rule's value, derived by hand.
 Mode: always (`core` profile).
 
-Covered operations: `Reify.arithmetic` on literals, sums, differences, products,
+Covered operations: `Reify.cleared` on literals, sums, differences, products,
 literal powers and division by rational constants.
 
 Covered properties: every accepted view has the stated positive denominator `d`, and
@@ -34,7 +34,7 @@ cached view is not reused under a scope that lacks one of its coordinates.
 open Lean Meta Qq Hex.RealFormula Hex.RealFormula.Reify
 
 private meta def checkView (coords : Array Expr) (e : Expr) (den : Nat) : MetaM Unit := do
-  let result ← ((arithmetic coords e).run { config := {}, budget := .ofBudget Hex.Reflect.Budget.default }).run
+  let result ← ((cleared coords e).run { config := {}, budget := .ofBudget Hex.Reflect.Budget.default }).run
   let .ok (a, _) := result | throwError "arithmetic view unexpectedly declined: {e}"
   unless a.denominator == den do
     throwError "denominator {a.denominator}, expected {den}"
@@ -56,20 +56,20 @@ run_meta do
     checkView #[x] q(($x / 2 - 3 / 4) * ($x + 1)) 4
     checkView #[x] q($x / (-2 / 3)) 2
     let .error (.unsupported _ _) ←
-      ((arithmetic #[x] q(1 / $x)).run { config := {}, budget := .ofBudget Hex.Reflect.Budget.default }).run
+      ((cleared #[x] q(1 / $x)).run { config := {}, budget := .ofBudget Hex.Reflect.Budget.default }).run
       | throwError "symbolic divisor was accepted"
     pure ()
 
 run_meta do
   let .error (.unsupported _ _) ←
-    ((arithmetic #[] q((1 : ℝ) / 0)).run { config := {}, budget := .ofBudget Hex.Reflect.Budget.default }).run
+    ((cleared #[] q((1 : ℝ) / 0)).run { config := {}, budget := .ofBudget Hex.Reflect.Budget.default }).run
     | throwError "zero divisor was accepted"
   -- A nonzero divisor that divides by zero inside is declined, although
   -- `norm_num` evaluates `1 / (2 - 2)` to zero and the whole divisor to one.
   withLocalDeclD `x q(ℝ) fun x => do
     let x : Q(ℝ) := x
     let .error (.unsupported _ _) ←
-      ((arithmetic #[x] q($x / (1 + 1 / (2 - 2)))).run
+      ((cleared #[x] q($x / (1 + 1 / (2 - 2)))).run
         { config := {}, budget := .ofBudget Hex.Reflect.Budget.default }).run
       | throwError "a divisor with an inner zero division was accepted"
   pure ()
@@ -78,7 +78,7 @@ run_meta do
 view. -/
 private meta def acceptsInOrder (calls : List (Array Expr × Expr)) : MetaM (List Bool) := do
   let run : ReifyM (List Bool) := calls.mapM fun (coords, e) =>
-    tryCatchThe Error (do discard <| arithmetic coords e; pure true) fun _ => pure false
+    tryCatchThe Error (do discard <| cleared coords e; pure true) fun _ => pure false
   let .ok (r, _) ← (run.run { config := {}, budget := .ofBudget Hex.Reflect.Budget.default }).run
     | throwError "a direct call escaped the decline handler"
   return r

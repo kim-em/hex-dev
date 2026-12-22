@@ -18,6 +18,7 @@ namespace Hex.RealFormula.Reify
 
 open Lean Meta Qq
 
+/-- The constructor of a comparison, as an `Expr`. -/
 def quoteCmp : Cmp → Expr
   | .eq => mkConst ``Cmp.eq | .ne => mkConst ``Cmp.ne
   | .lt => mkConst ``Cmp.lt | .le => mkConst ``Cmp.le
@@ -29,10 +30,12 @@ def relLemma : Cmp → Name
   | .lt => ``Cmp.rel_lt | .le => ``Cmp.rel_le
   | .gt => ``Cmp.rel_gt | .ge => ``Cmp.rel_ge
 
+/-- The constructor of a quantifier, as an `Expr`. -/
 def quoteQuantifier : Quantifier → Expr
   | .existsReal => mkConst ``Quantifier.existsReal
   | .forallReal => mkConst ``Quantifier.forallReal
 
+/-- The element `⟨i, h⟩ : Fin n` as an `Expr`, with `i < n` proved by `decide`. -/
 def quoteFin (n i : Nat) : MetaM Expr := do
   let nQ : Q(ℕ) := toExpr n
   let iQ : Q(ℕ) := toExpr i
@@ -50,8 +53,8 @@ def realZero : Expr := q((0 : ℝ))
 
 /-- The projection of the atoms (free variables) into a scope of `width`
 coordinates indexed by `index`, and the zero substitution of each atom outside
-the scope, from one lookup per atom. The projection reads a balanced `RArray`
-literal, so the kernel reaches each coordinate in logarithmically many steps. -/
+the scope, from one lookup per atom. A lookup at a literal atom index descends the balanced
+`RArray` in logarithmically many tree steps in the number of sealed atoms. -/
 private def projection (atoms : Array Expr) (width : Nat) (index : Std.HashMap Expr Nat) :
     MetaM (Expr × Std.HashMap FVarId Expr) := do
   let ty := mkApp (mkConst ``Fin) (mkNatLit width)
@@ -75,10 +78,10 @@ private def projection (atoms : Array Expr) (width : Nat) (index : Std.HashMap E
   else
     return (mkLambda `i .default domain (mkApp (mkConst ``Option.none [.zero]) ty), zeros)
 
-/-- `e` with each free variable in `zeros` replaced by its value. `Expr.replace`
-visits each shared node once by pointer and skips subterms without free
-variables; each free variable it visits costs one hash-map lookup, so the
-expected cost is linear in the size of `e` as a DAG. -/
+/-- Replace free variables by the closed expressions in `zeros`. `Expr.replace` caches shared
+nodes by pointer, and the callback prunes subtrees without free variables. Each free-variable
+callback does one hash-map lookup, giving expected linear cost in the expression DAG size for
+these substitutions. -/
 def substitute (zeros : Std.HashMap FVarId Expr) (e : Expr) : Expr :=
   if zeros.isEmpty then e else
     e.replace fun s =>
@@ -96,6 +99,8 @@ def scopeProjection (atoms scope : Array Expr) : ReifyM (Expr × Std.HashMap FVa
   modify fun s => { s with projections := s.projections.insert key r }
   return r
 
+/-- A proof of `target` by the tactic `tacticCode`, declined as an internal error when
+the tactic leaves goals open. -/
 def prove (target : Expr) (tacticCode : Syntax) : ReifyM Expr := do
   let goal ← mkFreshExprMVar target
   let goals ← liftM <| Lean.Elab.runTactic' goal.mvarId! tacticCode
@@ -138,9 +143,16 @@ def coordinate (rhs lhs : Expr) : ReifyM Expr := do
   prove (← mkEq rhs lhs)
     (← `(tactic| (unfold Poly.eval; congr 1 <;> (first | (funext i; fin_cases i <;> simp only [Nat.cast_zero] <;> rfl) | rfl))))
 
+/-- A subtree assembled in its binder scope: its `Scoped` syntax, a proof of
+`lhs ↔ rhs`, where `lhs` is definitionally `Scoped.toProp expr ρ` at the scope's
+valuation `ρ` and `rhs` is the source proposition, and its quantifier-free form when it
+has no binder. -/
 structure ScopedResult where
+  /-- The `Scoped` syntax of the subtree. -/
   expr : Expr
+  /-- A proof of `lhs ↔ rhs`. -/
   proof : Expr
+  /-- The `QF` syntax of the subtree, when it has no binder. -/
   qf? : Option Expr
   /-- A proof of `Scoped.toQF? expr = some qf`, built alongside `qf?`. -/
   qfEq? : Option Expr
@@ -148,18 +160,20 @@ structure ScopedResult where
   alongside `expr` from the same atom conversions and connectives. -/
   value : (k : Nat) × Scoped k
   /-- The left side of `proof`'s equivalence, built alongside it, so that no proof's type is
-  inferred to read it. -/
+  inferred to read it. It is definitionally `Scoped.toProp expr ρ` at the scope's valuation
+  `ρ` in every case, and syntactically that term for a comparison atom, an implication and a
+  biconditional. Otherwise it is that term unfolded one level: `True` or `False` for a truth
+  value, `¬l` for a negation, `l ∧ l'` or `l ∨ l'` for a conjunction or disjunction, and
+  `∃ x, …` or `∀ x, …` for a run of quantifiers, with the operands' sides `l`, `l'` and, below
+  the innermost binder, the valuation of the run's scope bound by a `let`. -/
   lhs : Expr
   /-- The right side of `proof`'s equivalence. -/
   rhs : Expr
 
-/-- A proof of `stated' ↔ source`, where `stated'` is `stated` over the source's
-carrier, when the two comparisons have the same operands and differ only in
-their carrier or order instance. It is congruence from the equality of the
-instances: the kernel then compares the instances, not the comparisons, which
-could unfold `Real.lt` and then the operands, and `stated'` differs from
-`stated` only in a carrier that the kernel compares as an argument. `none`
-when there is nothing to bridge. -/
+/-- Build an equivalence from the stated comparison over the source carrier to the source
+comparison. The heads and operands must match, and the carriers, instance types and instances must
+be definitionally equal. The proof uses congruence on the instance equality. Return `none` when the
+expressions already agree or a bridge check fails. -/
 private def instanceBridge (stated source : Expr) : ReifyM (Option Expr) := do
   let f := stated.getAppFn
   unless stated != source && f.isConst && source.getAppFn == f &&
@@ -202,8 +216,13 @@ private def atomPoly (batch : Reflect.RingBatch) (entry : Reflect.RingEntry)
     index[x]?.bind fun i => if hi : i < scope.size then some ⟨i, hi⟩ else none
   return Poly.project (fun i => targets[i.val]?.join) poly
 
+/-- The result for a comparison atom: `matrix (atom ⟨Poly.project σ p, cmp⟩)` for the
+ring batch's polynomial `p` of the view's numerator, projected into `scope`. Its
+equivalence with the source chains `Poly.project_correct`, the valuation equality,
+the ring certificate, `Cmp.clear_correct` on the view's denominator, the
+comparison's `relLemma`, and `instanceBridge` when needed. -/
 private def atom (batch : Reflect.RingBatch) (source : Expr) (scope : Array Expr)
-    (cmp : Cmp) (view : Arithmetic) (id : Nat) : ReifyM ScopedResult := do
+    (cmp : Cmp) (view : Cleared) (id : Nat) : ReifyM ScopedResult := do
   let some entry := batch.entries[id]?
     | abort (.internal "ring batch entry identifier out of range")
   let poly := entry.result.value
@@ -260,6 +279,8 @@ private inductive Step where
   binders, under the run's quantifiers. -/
   | quant (scope : Array Expr) (run : Array (Quantifier × Expr))
 
+/-- The result for a leaf of the tree: an atom by `atom`, and `True` or `False` as
+`QF.tt` or `QF.ff` with `Iff.rfl`. -/
 private def leaf (batch : Reflect.RingBatch) : Tree → ReifyM ScopedResult
   | .atom source scope cmp view id => atom batch source scope cmp view id
   | .truth value scope => do
@@ -271,6 +292,8 @@ private def leaf (batch : Reflect.RingBatch) : Tree → ReifyM ScopedResult
       ⟨scope.size, .matrix (if value then .tt else .ff)⟩, proposition, proposition⟩
   | _ => abort (.internal "a connective reached the leaf assembler")
 
+/-- The negation of a result, by `not_congr`, with `Scoped.toQF?_not` for its
+quantifier-free form. -/
 private def negate (p : ScopedResult) : ReifyM ScopedResult := do
   let (l, r) := (p.lhs, p.rhs)
   let qf? ← p.qf?.mapM fun q => mkAppM ``QF.not #[q]
@@ -278,6 +301,9 @@ private def negate (p : ScopedResult) : ReifyM ScopedResult := do
   return ⟨← mkAppM ``Scoped.not #[p.expr], mkApp3 (mkConst ``not_congr) l r p.proof, qf?, qfEq?,
     ⟨p.value.1, .not p.value.2⟩, mkNot l, mkNot r⟩
 
+/-- The connective `op` of two results in `scope`, by the matching congruence lemma.
+`Scoped.imp_correct` and `Scoped.iff_correct` connect the congruence proof to the stated scoped
+interpretation for implication and biconditional, respectively. -/
 private def combine (scope : Array Expr) (op : BooleanOp) (p q : ScopedResult) :
     ReifyM ScopedResult := do
   let (lp, rp) := (p.lhs, p.rhs)

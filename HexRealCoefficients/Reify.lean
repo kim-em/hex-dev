@@ -93,7 +93,7 @@ In particular zero multiplication does not discard a divisor. -/
 private abbrev ScanM := StateRefT (Array Expr) (StateRefT ScanSeen FrontendM)
 
 /-- Casts do not hide rational division obligations. Non-field division
-inside a cast is outside the coefficient grammar. Shared `arithmetic` validation
+inside a cast is outside the coefficient grammar. Shared `cleared` validation
 subsequently rejects lambdas/lets and other syntax this literal traversal does
 not interpret; both checks are required before a cast can be admitted. -/
 private partial def castGuards (e : Expr) : ScanM Unit := do
@@ -255,7 +255,7 @@ private partial def scalar (registered : Array Expr) (source : Expr) : ScanM Uni
           part.isAppOfArity ``Hex.AlgebraicNumber.ofRat 1 then
         let value : Q(ℚ) := part.appArg!
         castGuards value
-        let _ ← Hex.RealFormula.Reify.arithmetic #[] q(($value : ℝ))
+        let _ ← Hex.RealFormula.Reify.cleared #[] q(($value : ℝ))
         return .done part
       return .continue) (skipInstances := true)
     return ()
@@ -322,7 +322,7 @@ private partial def scalar (registered : Array Expr) (source : Expr) : ScanM Uni
   if [``OfNat.ofNat, ``Nat.cast, ``Int.cast, ``Rat.cast, ``RatCast.ratCast,
       ``OfScientific.ofScientific].any (op == some ·) then
     castGuards e
-    let _ ← Hex.RealFormula.Reify.arithmetic #[] e
+    let _ ← Hex.RealFormula.Reify.cleared #[] e
     return ()
   reject e "unsupported closed coefficient syntax"
 
@@ -333,7 +333,7 @@ private def checkInterval (source : Expr) : FrontendM Unit := do
       reject source "only literal-dyadic Set.Ioc domains are supported"
     for endpoint in #[args[2]!, args[3]!] do
       unless isClosed endpoint do reject endpoint "interval endpoints must be literal dyadic rationals"
-      let view ← Hex.RealFormula.Reify.arithmetic #[] endpoint
+      let view ← Hex.RealFormula.Reify.cleared #[] endpoint
       Coefficients.boundNumerator view.numerator
       let eQ : Q(ℝ) := endpoint
       let ⟨q, _, _, _⟩ ← Mathlib.Meta.NormNum.deriveRat eQ (_inst := q(inferInstance))

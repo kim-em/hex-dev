@@ -45,10 +45,10 @@ where
 
 /-! # Collecting terms in the kernel
 
-`MvPoly.ofTerms` is the insertion fold, and only its compiled form sorts. A
-kernel reduction of it costs quadratic time in the number of terms, which
-projection meets in its common case, an order-preserving renaming, whose terms
-arrive increasing. `Collect.normalize` builds the same term list by structural
+`MvPoly.ofTerms` is the insertion fold, and only its compiled form sorts. Kernel
+reduction of the insertion fold can take quadratically many term comparisons. Increasing
+distinct terms exhibit this case because each insertion scans the previous terms.
+`Collect.normalize` builds the same term list by structural
 recursion: it splits the terms into maximal strictly monotone runs, summing
 equal neighbours, and merges the runs pairwise for 64 rounds, then folds any
 remaining runs in from the right. For `t` terms in at most `2 ^ 64` runs this
@@ -89,7 +89,8 @@ def mergeList : List (List (Mono n × Int)) → List (Mono n × Int)
   | [] => []
   | a :: l => merge cmp a (mergeList l)
 
-/-- Merge pairwise, `fuel` rounds, then from the right. -/
+/-- Merge adjacent pairs for up to `fuel` rounds, stopping at zero or one list. If fuel runs
+out first, merge the remaining lists from the right. -/
 def mergeAll : Nat → List (List (Mono n × Int)) → List (Mono n × Int)
   | _, [] => []
   | _, [a] => a
@@ -138,7 +139,9 @@ def normalize : List (Mono n × Int) → List (Mono n × Int)
 variable {cmp} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
 
 omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
-theorem merge_eq (xs ys : List (Mono n × Int)) :
+/-- `merge` is `Terms.merge` with coefficient addition, so the structural recursion
+inherits the sortedness and coefficient lemmas of `Terms.merge`. -/
+private theorem merge_eq (xs ys : List (Mono n × Int)) :
     merge cmp xs ys = MvPoly.Terms.merge cmp (· + ·) xs ys := by
   induction xs generalizing ys with
   | nil => simp only [merge, MvPoly.Terms.merge]
@@ -150,16 +153,18 @@ theorem merge_eq (xs ys : List (Mono n × Int)) :
       rw [MvPoly.Terms.merge]
       split <;> rename_i h <;> simp only [h, ihy]
 
-/-- Sorted with nonzero coefficients: a term list in normal form. -/
-def Good (l : List (Mono n × Int)) : Prop :=
+/-- A term list in normal form: sorted, with nonzero coefficients. -/
+private def Normal (l : List (Mono n × Int)) : Prop :=
   Sorted cmp l ∧ ∀ t ∈ l, t.2 ≠ 0
 
 /-- The coefficient a term list stores at `k`. -/
-def coef (k : Mono n) (l : List (Mono n × Int)) : Int :=
+private def coef (k : Mono n) (l : List (Mono n × Int)) : Int :=
   (get? cmp k l).getD 0
 
 omit [Std.TransCmp cmp] in
-theorem get?_eq_opt {l : List (Mono n × Int)} (h : Good (cmp := cmp) l) (k : Mono n) :
+/-- On a term list in normal form the stored coefficient at `k` is `opt (coef k l)`:
+a monomial is absent exactly when its coefficient is zero. -/
+private theorem get?_eq_opt {l : List (Mono n × Int)} (h : Normal (cmp := cmp) l) (k : Mono n) :
     get? cmp k l = opt (coef (cmp := cmp) k l) := by
   unfold coef opt
   cases hk : get? cmp k l with
@@ -169,16 +174,19 @@ theorem get?_eq_opt {l : List (Mono n × Int)} (h : Good (cmp := cmp) l) (k : Mo
     simp [this]
 
 omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
-theorem good_nil : Good (cmp := cmp) [] := ⟨List.Pairwise.nil, by simp⟩
+/-- The empty term list is in normal form. -/
+private theorem normal_nil : Normal (cmp := cmp) [] := ⟨List.Pairwise.nil, by simp⟩
 
 omit [Std.LawfulEqCmp cmp] in
-theorem good_merge {a b : List (Mono n × Int)} (ha : Good (cmp := cmp) a)
-    (hb : Good (cmp := cmp) b) : Good (cmp := cmp) (merge cmp a b) := by
+/-- Merging two term lists in normal form gives a term list in normal form. -/
+private theorem normal_merge {a b : List (Mono n × Int)} (ha : Normal (cmp := cmp) a)
+    (hb : Normal (cmp := cmp) b) : Normal (cmp := cmp) (merge cmp a b) := by
   rw [merge_eq]
   exact ⟨MvPoly.Terms.sorted_merge ha.1 hb.1, MvPoly.Terms.nonzero_merge ha.2 hb.2⟩
 
-theorem coef_merge {a b : List (Mono n × Int)} (ha : Good (cmp := cmp) a)
-    (hb : Good (cmp := cmp) b) (k : Mono n) :
+/-- On term lists in normal form, merging adds the coefficients at every monomial. -/
+private theorem coef_merge {a b : List (Mono n × Int)} (ha : Normal (cmp := cmp) a)
+    (hb : Normal (cmp := cmp) b) (k : Mono n) :
     coef (cmp := cmp) k (merge cmp a b) = coef (cmp := cmp) k a + coef (cmp := cmp) k b := by
   unfold coef
   rw [merge_eq, MvPoly.Terms.get?_merge ha.1 hb.1]
@@ -187,11 +195,13 @@ theorem coef_merge {a b : List (Mono n × Int)} (ha : Good (cmp := cmp) a)
   all_goals simp_all
 
 /-- The total coefficient at `k` of a list of term lists. -/
-def total (k : Mono n) (L : List (List (Mono n × Int))) : Int :=
+private def total (k : Mono n) (L : List (List (Mono n × Int))) : Int :=
   (L.map (coef (cmp := cmp) k)).sum
 
-theorem pairs_spec : ∀ (L : List (List (Mono n × Int))), (∀ l ∈ L, Good (cmp := cmp) l) →
-    (∀ l ∈ pairs cmp L, Good (cmp := cmp) l) ∧
+/-- Merging adjacent pairs keeps every term list in normal form and preserves the
+total coefficient at every monomial. -/
+private theorem pairs_spec : ∀ (L : List (List (Mono n × Int))), (∀ l ∈ L, Normal (cmp := cmp) l) →
+    (∀ l ∈ pairs cmp L, Normal (cmp := cmp) l) ∧
       ∀ k, total (cmp := cmp) k (pairs cmp L) = total (cmp := cmp) k L
   | [], _ => ⟨by simp [pairs], fun _ => rfl⟩
   | [a], h => ⟨by simpa [pairs] using h, fun _ => rfl⟩
@@ -203,30 +213,34 @@ theorem pairs_spec : ∀ (L : List (List (Mono n × Int))), (∀ l ∈ L, Good (
     · intro l hl
       simp only [pairs, List.mem_cons] at hl
       rcases hl with rfl | hl
-      · exact good_merge ha hb
+      · exact normal_merge ha hb
       · exact ih₁ l hl
     · have := ih₂ k
       simp only [total, pairs, List.map_cons, List.sum_cons] at this ⊢
       rw [coef_merge ha hb, this]
       omega
 
-theorem mergeList_spec : ∀ (L : List (List (Mono n × Int))), (∀ l ∈ L, Good (cmp := cmp) l) →
-    Good (cmp := cmp) (mergeList cmp L) ∧
+/-- Merging normal-form term lists from the right gives a term list in normal form
+whose coefficient at every monomial is their total. -/
+private theorem mergeList_spec : ∀ (L : List (List (Mono n × Int))), (∀ l ∈ L, Normal (cmp := cmp) l) →
+    Normal (cmp := cmp) (mergeList cmp L) ∧
       ∀ k, coef (cmp := cmp) k (mergeList cmp L) = total (cmp := cmp) k L
-  | [], _ => ⟨good_nil, fun _ => by simp [mergeList, coef, total, get?]⟩
+  | [], _ => ⟨normal_nil, fun _ => by simp [mergeList, coef, total, get?]⟩
   | a :: l, h => by
     have ha := h a (by simp)
     obtain ⟨ih₁, ih₂⟩ := mergeList_spec l (fun l hl => h l (by simp [hl]))
-    refine ⟨good_merge ha ih₁, fun k => ?_⟩
+    refine ⟨normal_merge ha ih₁, fun k => ?_⟩
     simp only [mergeList, total, List.map_cons, List.sum_cons]
     rw [coef_merge ha ih₁, ih₂]
     rfl
 
-theorem mergeAll_spec : ∀ (fuel : Nat) (L : List (List (Mono n × Int))),
-    (∀ l ∈ L, Good (cmp := cmp) l) →
-    Good (cmp := cmp) (mergeAll cmp fuel L) ∧
+/-- Merging normal-form term lists by `mergeAll`, with any number of pairwise rounds,
+gives a term list in normal form whose coefficient at every monomial is their total. -/
+private theorem mergeAll_spec : ∀ (fuel : Nat) (L : List (List (Mono n × Int))),
+    (∀ l ∈ L, Normal (cmp := cmp) l) →
+    Normal (cmp := cmp) (mergeAll cmp fuel L) ∧
       ∀ k, coef (cmp := cmp) k (mergeAll cmp fuel L) = total (cmp := cmp) k L
-  | _, [], _ => ⟨by simpa only [mergeAll] using good_nil, fun _ => by
+  | _, [], _ => ⟨by simpa only [mergeAll] using normal_nil, fun _ => by
       simp [mergeAll, coef, total, get?]⟩
   | _, [a], h => ⟨by simpa [mergeAll] using h, fun _ => by simp [mergeAll, total]⟩
   | 0, a :: b :: l, h => by
@@ -238,25 +252,31 @@ theorem mergeAll_spec : ∀ (fuel : Nat) (L : List (List (Mono n × Int))),
       simp only [mergeAll]; rw [ih₂, hp₂]⟩
 
 omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
-theorem sumAt_nil (k : Mono n) : sumAt k ([] : List (Mono n × Int)) = 0 := rfl
+/-- The empty term list sums to zero at every monomial. -/
+private theorem sumAt_nil (k : Mono n) : sumAt k ([] : List (Mono n × Int)) = 0 := rfl
 
-theorem foldl_add (a : Int) (l : List (Mono n × Int)) :
+/-- A left fold adding the coefficients is its start value plus their sum. -/
+private theorem foldl_add (a : Int) (l : List (Mono n × Int)) :
     l.foldl (fun a t => a + t.2) a = a + (l.map Prod.snd).sum := by
   induction l generalizing a with
   | nil => simp
   | cons t l ih => simp only [List.foldl_cons, ih, List.map_cons, List.sum_cons]; omega
 
-theorem sumAt_cons (k : Mono n) (t : Mono n × Int) (l : List (Mono n × Int)) :
+/-- The sum at `k` of a cons: the head's coefficient if its monomial is `k`, plus the
+sum at `k` of the tail. -/
+private theorem sumAt_cons (k : Mono n) (t : Mono n × Int) (l : List (Mono n × Int)) :
     sumAt k (t :: l) = (if t.1 = k then t.2 else 0) + sumAt k l := by
   simp only [sumAt, List.filter_cons, foldl_add]
   split <;> simp_all [List.map_cons, List.sum_cons]
 
-theorem sumAt_perm (k : Mono n) {l₁ l₂ : List (Mono n × Int)} (h : l₁.Perm l₂) :
+/-- The sum of the coefficients at a monomial does not depend on the order of the terms. -/
+private theorem sumAt_perm (k : Mono n) {l₁ l₂ : List (Mono n × Int)} (h : l₁.Perm l₂) :
     sumAt k l₁ = sumAt k l₂ := by
   simp only [sumAt, foldl_add]
   rw [((h.filter _).map _).sum_eq]
 
-theorem sumAt_filter (k : Mono n) (l : List (Mono n × Int)) :
+/-- Dropping zero coefficients does not change the sum at any monomial. -/
+private theorem sumAt_filter (k : Mono n) (l : List (Mono n × Int)) :
     sumAt k (l.filter (·.2 != 0)) = sumAt k l := by
   induction l with
   | nil => rfl
@@ -267,7 +287,9 @@ theorem sumAt_filter (k : Mono n) (l : List (Mono n × Int)) :
       split <;> omega
     · simp only [bne_iff_ne, ne_eq, h, not_false_eq_true, ite_true, sumAt_cons, ih]
 
-theorem revNonzero_eq (l acc : List (Mono n × Int)) :
+/-- `revNonzero l acc` is the terms of `l` with a nonzero coefficient, reversed,
+followed by `acc`. -/
+private theorem revNonzero_eq (l acc : List (Mono n × Int)) :
     revNonzero l acc = (l.filter (·.2 != 0)).reverse ++ acc := by
   induction l generalizing acc with
   | nil => rfl
@@ -275,7 +297,8 @@ theorem revNonzero_eq (l acc : List (Mono n × Int)) :
     rw [revNonzero, ih, List.filter_cons]
     by_cases h : t.2 = 0 <;> simp [h]
 
-theorem sumAt_eq_zero {k : Mono n} {l : List (Mono n × Int)} (h : ∀ u ∈ l, u.1 ≠ k) :
+/-- The sum at `k` is zero when no term has the monomial `k`. -/
+private theorem sumAt_eq_zero {k : Mono n} {l : List (Mono n × Int)} (h : ∀ u ∈ l, u.1 ≠ k) :
     sumAt k l = 0 := by
   induction l with
   | nil => rfl
@@ -284,7 +307,9 @@ theorem sumAt_eq_zero {k : Mono n} {l : List (Mono n × Int)} (h : ∀ u ∈ l, 
     rfl
 
 omit [Std.TransCmp cmp] in
-theorem coef_eq_sumAt {l : List (Mono n × Int)} (h : Sorted cmp l) (k : Mono n) :
+/-- On a sorted term list, the stored coefficient at `k` is the sum of the
+coefficients at `k`. -/
+private theorem coef_eq_sumAt {l : List (Mono n × Int)} (h : Sorted cmp l) (k : Mono n) :
     coef (cmp := cmp) k l = sumAt k l := by
   induction l with
   | nil => rfl
@@ -302,20 +327,22 @@ theorem coef_eq_sumAt {l : List (Mono n × Int)} (h : Sorted cmp l) (k : Mono n)
         cases this
     · rw [ite_eq_right hk, ite_eq_right (fun h => hk h.symm), ih h.2, Int.zero_add]
 
-theorem nonzero_eq (l : List (Mono n × Int)) : nonzero l = l.filter (·.2 != 0) := by
+/-- `nonzero` is the filter of the terms with a nonzero coefficient. -/
+private theorem nonzero_eq (l : List (Mono n × Int)) : nonzero l = l.filter (·.2 != 0) := by
   induction l with
   | nil => rfl
   | cons t l ih => by_cases h : t.2 = 0 <;> simp [nonzero, h, ih]
 
 /-- A run stored latest first, each step comparing as `dir`. -/
-def Strict (dir : Ordering) (l : List (Mono n × Int)) : Prop :=
+private def Strict (dir : Ordering) (l : List (Mono n × Int)) : Prop :=
   match dir with
   | .lt => l.Pairwise fun a b => cmp b.1 a.1 = .lt
   | .gt => Sorted cmp l
   | .eq => l.length ≤ 1
 
 omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
-theorem pairwise_of_length {R : Mono n × Int → Mono n × Int → Prop} {l : List (Mono n × Int)}
+/-- A list of at most one element is pairwise related by any relation. -/
+private theorem pairwise_of_length {R : Mono n × Int → Mono n × Int → Prop} {l : List (Mono n × Int)}
     (h : l.length ≤ 1) : l.Pairwise R := by
   match l, h with
   | [], _ => exact List.Pairwise.nil
@@ -323,7 +350,9 @@ theorem pairwise_of_length {R : Mono n × Int → Mono n × Int → Prop} {l : L
   | _ :: _ :: _, h => simp at h
 
 omit [Std.LawfulEqCmp cmp] in
-theorem strict_inc {dir : Ordering} {last t : Mono n × Int} {rest : List (Mono n × Int)}
+/-- A term above the latest term of a run that is not decreasing extends it to an
+increasing run. -/
+private theorem strict_inc {dir : Ordering} {last t : Mono n × Int} {rest : List (Mono n × Int)}
     (h : Strict (cmp := cmp) dir (last :: rest)) (hlt : cmp last.1 t.1 = .lt)
     (hd : dir ≠ .gt) : Strict (cmp := cmp) .lt (t :: last :: rest) := by
   have hr : (last :: rest).Pairwise fun a b => cmp b.1 a.1 = .lt := by
@@ -338,7 +367,9 @@ theorem strict_inc {dir : Ordering} {last t : Mono n × Int} {rest : List (Mono 
   · exact Std.TransCmp.lt_trans (List.rel_of_pairwise_cons hr hb) hlt
 
 omit [Std.LawfulEqCmp cmp] in
-theorem strict_dec {dir : Ordering} {last t : Mono n × Int} {rest : List (Mono n × Int)}
+/-- A term below the latest term of a run that is not increasing extends it to a
+decreasing run. -/
+private theorem strict_dec {dir : Ordering} {last t : Mono n × Int} {rest : List (Mono n × Int)}
     (h : Strict (cmp := cmp) dir (last :: rest)) (hgt : cmp last.1 t.1 = .gt)
     (hd : dir ≠ .lt) : Strict (cmp := cmp) .gt (t :: last :: rest) := by
   have hr : Sorted cmp (last :: rest) := by
@@ -354,16 +385,19 @@ theorem strict_dec {dir : Ordering} {last t : Mono n × Int} {rest : List (Mono 
   · exact Std.TransCmp.lt_trans hlt (List.rel_of_pairwise_cons hr hb)
 
 omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
-theorem strict_head {dir : Ordering} {a a' : Mono n × Int} {rest : List (Mono n × Int)}
+/-- A run stays strict when its latest term is replaced by a term with the same monomial. -/
+private theorem strict_head {dir : Ordering} {a a' : Mono n × Int} {rest : List (Mono n × Int)}
     (h : Strict (cmp := cmp) dir (a :: rest)) (he : a'.1 = a.1) :
     Strict (cmp := cmp) dir (a' :: rest) := by
   cases dir <;> simp only [Strict, List.pairwise_cons, List.length_cons, he] at h ⊢ <;> exact h
 
 omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
-theorem emit_spec {dir : Ordering} {l : List (Mono n × Int)} (h : Strict (cmp := cmp) dir l) :
-    Good (cmp := cmp) (emit dir l) ∧ ∀ k, sumAt k (emit dir l) = sumAt k l := by
+/-- A strict run is emitted as a term list in normal form with the same sum at every
+monomial. -/
+private theorem emit_spec {dir : Ordering} {l : List (Mono n × Int)} (h : Strict (cmp := cmp) dir l) :
+    Normal (cmp := cmp) (emit dir l) ∧ ∀ k, sumAt k (emit dir l) = sumAt k l := by
   have hrev : (l.Pairwise fun a b => cmp b.1 a.1 = .lt) →
-      Good (cmp := cmp) (revNonzero l []) ∧ ∀ k, sumAt k (revNonzero l []) = sumAt k l := by
+      Normal (cmp := cmp) (revNonzero l []) ∧ ∀ k, sumAt k (revNonzero l []) = sumAt k l := by
     intro hl
     rw [revNonzero_eq, List.append_nil]
     refine ⟨⟨List.pairwise_reverse.mpr (hl.filter _), fun t ht => ?_⟩, fun k => ?_⟩
@@ -377,9 +411,11 @@ theorem emit_spec {dir : Ordering} {l : List (Mono n × Int)} (h : Strict (cmp :
   | lt => exact hrev h
   | eq => exact hrev (pairwise_of_length h)
 
-theorem runs_spec : ∀ (dir : Ordering) (last : Mono n × Int) (rest ts : List (Mono n × Int)),
+/-- Splitting into runs gives term lists in normal form whose sums at every monomial
+add up to the sum of the current run and of the terms still to read. -/
+private theorem runs_spec : ∀ (dir : Ordering) (last : Mono n × Int) (rest ts : List (Mono n × Int)),
     Strict (cmp := cmp) dir (last :: rest) →
-    (∀ r ∈ runs cmp dir last rest ts, Good (cmp := cmp) r) ∧
+    (∀ r ∈ runs cmp dir last rest ts, Normal (cmp := cmp) r) ∧
       ∀ k, ((runs cmp dir last rest ts).map (sumAt k)).sum =
         sumAt k (last :: rest) + sumAt k ts
   | dir, last, rest, [], h => by
@@ -387,7 +423,7 @@ theorem runs_spec : ∀ (dir : Ordering) (last : Mono n × Int) (rest ts : List 
     refine ⟨by simpa [runs] using h₁, fun k => ?_⟩
     simp [runs, h₂, sumAt_nil]
   | dir, last, rest, t :: ts, h => by
-    have hbreak : (∀ r ∈ emit dir (last :: rest) :: runs cmp .eq t [] ts, Good (cmp := cmp) r) ∧
+    have hbreak : (∀ r ∈ emit dir (last :: rest) :: runs cmp .eq t [] ts, Normal (cmp := cmp) r) ∧
         ∀ k, ((emit dir (last :: rest) :: runs cmp .eq t [] ts).map (sumAt k)).sum =
           sumAt k (last :: rest) + sumAt k (t :: ts) := by
       have hrun := emit_spec h
@@ -400,7 +436,7 @@ theorem runs_spec : ∀ (dir : Ordering) (last : Mono n × Int) (rest ts : List 
           sumAt_nil]
         omega
     have hcont : ∀ o, Strict (cmp := cmp) o (t :: last :: rest) →
-        (∀ r ∈ runs cmp o t (last :: rest) ts, Good (cmp := cmp) r) ∧
+        (∀ r ∈ runs cmp o t (last :: rest) ts, Normal (cmp := cmp) r) ∧
           ∀ k, ((runs cmp o t (last :: rest) ts).map (sumAt k)).sum =
             sumAt k (last :: rest) + sumAt k (t :: ts) := by
       intro o ho
@@ -460,11 +496,11 @@ def projectTerms (σ : Fin m → Option (Fin n)) (p : Poly m) : List (Mono n × 
 outside that scope are set to zero, rather than becoming new parameters: a term
 with a positive exponent at one of them is dropped, and every other term is
 renamed by `projectMono`. This is the substitution `x i := (σ i).elim 0 X`,
-computed term by term without polynomial multiplication. The renamed terms are
-collected by `Collect.normalize`, which the kernel reduces with `O(t log t)` term
-comparisons and coefficient additions for `t` terms, and `O(t)` when the
-renaming keeps or reverses their order. Compiled code uses `MvPoly.ofTerms`,
-which sorts at most once (`project_eq_impl`). -/
+computed term by term without polynomial multiplication. The kernel collects the `t`
+projected terms with `Collect.normalize`, using `O(t log t)` term comparisons and coefficient
+additions when splitting produces at most `2 ^ 64` runs, and `O(t)` for monotone input.
+Compiled code uses `MvPoly.ofTerms` (`project_eq_impl`), with a sort only when the projected
+terms are out of order. -/
 def Poly.project (σ : Fin m → Option (Fin n)) (p : Poly m) : Poly n :=
   let ts := projectTerms σ p
   { terms := (Collect.normalize Mono.lex ts).toArray
@@ -475,10 +511,13 @@ def Poly.project (σ : Fin m → Option (Fin n)) (p : Poly m) : Poly n :=
       rw [List.toList_toArray, Collect.normalize_eq_ofList]
       exact MvPoly.Terms.nonzero_ofList ts }
 
-/-- Compiled `Poly.project`: one sort and one combining pass. -/
+/-- Compiled `Poly.project`, with a sort when needed and one combining pass. -/
 def Poly.projectImpl (σ : Fin m → Option (Fin n)) (p : Poly m) : Poly n :=
   MvPoly.ofTerms (projectTerms σ p)
 
+/-- `Poly.project` equals its compiled form `Poly.projectImpl`. As a `csimp` lemma
+it lets compiled code collect terms with one sort, while the kernel reduces
+`Collect.normalize`. -/
 @[csimp] theorem Poly.project_eq_impl : @Poly.project = @Poly.projectImpl := by
   funext m n σ p
   apply MvPoly.termsList_inj
@@ -486,6 +525,7 @@ def Poly.projectImpl (σ : Fin m → Option (Fin n)) (p : Poly m) : Poly n :=
   unfold Poly.project MvPoly.termsList
   rw [List.toList_toArray, Collect.normalize_eq_ofList]
 
+/-- Once `projectStep` has rejected a monomial it stays rejected. -/
 private theorem foldl_projectStep_none (σ : Fin m → Option (Fin n)) :
     ∀ L : List (Fin m × Nat), L.foldl (projectStep σ) none = none
   | [] => rfl
@@ -494,6 +534,7 @@ private theorem foldl_projectStep_none (σ : Fin m → Option (Fin n)) :
     have : projectStep σ none t = none := by unfold projectStep; split <;> rfl
     rw [this, foldl_projectStep_none σ L]
 
+/-- The loop `projectMono.go` is the fold of `projectStep` from `some v`. -/
 private theorem projectMono.go_eq (σ : Fin m → Option (Fin n)) :
     ∀ (v : Mono n) (L : List (Fin m × Nat)),
       projectMono.go σ v L = L.foldl (projectStep σ) (some v)
@@ -507,6 +548,8 @@ private theorem projectMono.go_eq (σ : Fin m → Option (Fin n)) :
       | some j => exact projectMono.go_eq σ _ L
       | none => exact (foldl_projectStep_none σ L).symm
 
+/-- Raising the exponent of coordinate `j` by `k` multiplies the value of a monomial
+by `x j ^ k`. -/
 private theorem prod_set [CommSemiring S] (x : Fin n → S) (v : Mono n) (j : Fin n) (k : Nat) :
     Mono.prod x (v.set j (v[j] + k)) = Mono.prod x v * x j ^ k := by
   rw [HexMvPolyTheory.monoProd_eq_prod, HexMvPolyTheory.monoProd_eq_prod]
@@ -523,6 +566,9 @@ private theorem prod_set [CommSemiring S] (x : Fin n → S) (v : Mono n) (j : Fi
   congr 1
   simp [pow_ite]
 
+/-- The invariant of the projection fold from `some v`: a result `some e'` has the
+value of `v` times the substituted powers of the coordinates read, and `none`
+means that product is zero, since a positive power of a dropped coordinate is zero. -/
 private theorem foldl_projectStep [CommSemiring S] (σ : Fin m → Option (Fin n)) (x : Fin n → S) :
     ∀ (L : List (Fin m × Nat)) (v : Mono n),
       match L.foldl (projectStep σ) (some v) with
@@ -556,6 +602,8 @@ private theorem foldl_projectStep [CommSemiring S] (σ : Fin m → Option (Fin n
           simp only
           rw [ih, mul_zero]
 
+/-- Zipping the coordinates with a monomial's exponents pairs each coordinate with its
+exponent. -/
 private theorem zip_finRange (e : Mono m) :
     (List.finRange m).zip e.toList = (List.finRange m).map fun i => (i, e[i]) := by
   apply List.ext_getElem
@@ -639,9 +687,8 @@ theorem Poly.project_correct (σ : Fin m → Option (Fin n)) (p : Poly m) (ρ : 
   rw [MvPoly.eval₂_zero _ _ (map_zero φ)] at this
   exact this
 
-/-- The semantics of a single scoped atom, by definition. Stating it lets the
-reifier compose proofs without a definitional-equality search, which can
-unfold the atom's polynomial instead of reducing the structure projection. -/
+/-- The semantics of a single scoped atom. The reifier cites this lemma when composing the
+atom equivalence. -/
 theorem Scoped.toProp_atom {n : Nat} (p : Poly n) (c : Cmp) (ρ : Fin n → ℝ) :
     Scoped.toProp (.matrix (.atom ⟨p, c⟩)) ρ ↔ c.toProp (p.eval ρ) := Iff.rfl
 
@@ -651,18 +698,26 @@ def Cmp.rel (c : Cmp) (a b : ℝ) : Prop :=
   | .eq => a = b | .ne => a ≠ b | .lt => a < b
   | .le => a ≤ b | .gt => b < a | .ge => b ≤ a
 
-/-! Each comparison's relation stated in the source's own form. The reifier
-ends every atom with one of these, so the kernel instantiates a lemma instead
-of searching for the definitional equality: on a large term that search can
-unfold `Real.lt` and then the term itself, past the kernel's recursion limit. -/
+/-! Each comparison's relation stated in the source's own form. The reifier uses one of these
+lemmas to express `Cmp.rel` in source comparison notation. It may then bridge the comparison
+instance and check the resulting proposition against the source. -/
 
+/-- `Cmp.eq.rel a b` is `a = b`. -/
 theorem Cmp.rel_eq (a b : ℝ) : Cmp.eq.rel a b ↔ a = b := Iff.rfl
+/-- `Cmp.ne.rel a b` is `a ≠ b`. -/
 theorem Cmp.rel_ne (a b : ℝ) : Cmp.ne.rel a b ↔ a ≠ b := Iff.rfl
+/-- `Cmp.lt.rel a b` is `a < b`. -/
 theorem Cmp.rel_lt (a b : ℝ) : Cmp.lt.rel a b ↔ a < b := Iff.rfl
+/-- `Cmp.le.rel a b` is `a ≤ b`. -/
 theorem Cmp.rel_le (a b : ℝ) : Cmp.le.rel a b ↔ a ≤ b := Iff.rfl
+/-- `Cmp.gt.rel a b` is `a > b`. -/
 theorem Cmp.rel_gt (a b : ℝ) : Cmp.gt.rel a b ↔ a > b := Iff.rfl
+/-- `Cmp.ge.rel a b` is `a ≥ b`. -/
 theorem Cmp.rel_ge (a b : ℝ) : Cmp.ge.rel a b ↔ a ≥ b := Iff.rfl
 
+/-- Positive denominator clearing preserves a comparison: if `(a - b) * d = p` with
+`0 < d`, then the sign condition `c.toProp p` holds iff `c.rel a b`. This relates
+an atom's cleared integer polynomial to the source comparison `a ⋈ b`. -/
 theorem Cmp.clear_correct (c : Cmp) {a b p : ℝ} {d : Nat}
     (hd : 0 < d) (hp : (a - b) * d = p) : c.toProp p ↔ c.rel a b := by
   have hd' : (0 : ℝ) < d := Nat.cast_pos.mpr hd
@@ -671,18 +726,29 @@ theorem Cmp.clear_correct (c : Cmp) {a b p : ℝ} {d : Nat}
   cases c <;> simp [toProp, rel, mul_neg_iff, mul_nonpos_iff, sub_eq_zero,
     hd', hd0, hd'.le, not_lt_of_ge hd'.le, not_le_of_gt hd']
 
+/-- A comparison of `a - b` with zero is the source comparison `c.rel a b`. -/
+theorem Cmp.toProp_sub (c : Cmp) (a b : ℝ) : c.toProp (a - b) ↔ c.rel a b :=
+  c.clear_correct Nat.one_pos (by simp)
+
 namespace Denominator
 
+/-- A coordinate is cleared to itself over the denominator `1`. -/
 theorem leaf (a : ℝ) : a * (1 : Nat) = a := by simp
 
+/-- A scalar that `norm_num` evaluates to the rational `n / d` is cleared to the
+integer `n` over the denominator `d`. -/
 theorem scalar {a : ℝ} {n : Int} {d : Nat} (h : Mathlib.Meta.NormNum.IsRat a n d) :
     a * d = n := by
   rw [h.to_raw_eq]
   exact div_mul_cancel₀ _ h.den_nz
 
+/-- Restates the cleared integer `Int.negOfNat n` as the real `-n`, the form
+`div_neg` takes for a negative divisor. -/
 theorem negative {a : ℝ} {n d : Nat} (h : a * d = (Int.negOfNat n : ℤ)) :
     a * d = -(n : ℝ) := by simpa using h
 
+/-- Restates the cleared integer `Int.ofNat n` as the real `n`, the form `div_pos`
+takes for a positive divisor. -/
 theorem natural {a : ℝ} {n d : Nat} (h : a * d = (Int.ofNat n : ℤ)) :
     a * d = (n : ℝ) := by simpa using h
 
@@ -694,22 +760,25 @@ theorem add {a b p q : ℝ} {d e l u v : Nat} (ha : a * d = p) (hb : b * e = q)
   nth_rewrite 1 [← hu]
   rw [← hv, Nat.cast_mul, Nat.cast_mul]; ring
 
+/-- A difference cleared by a common multiple `l = d * u = e * v` of the two
+denominators; the reifier uses the least common multiple. -/
 theorem sub {a b p q : ℝ} {d e l u v : Nat} (ha : a * d = p) (hb : b * e = q)
     (hu : d * u = l) (hv : e * v = l) : (a - b) * (l : Nat) = p * u - q * v := by
   rw [← ha, ← hb, sub_mul]
   nth_rewrite 1 [← hu]
   rw [← hv, Nat.cast_mul, Nat.cast_mul]; ring
 
+/-- A product is cleared over the product of the two denominators. -/
 theorem mul {a b p q : ℝ} {d e : Nat} (ha : a * d = p) (hb : b * e = q) :
     (a * b) * (d * e : Nat) = p * q := by
   rw [← ha, ← hb, Nat.cast_mul]; ring
 
+/-- A negation is cleared over the same denominator, with the numerator negated. -/
 theorem neg {a p : ℝ} {d : Nat} (ha : a * d = p) : (-a) * d = -p := by
   rw [← ha]; ring
 
-/-- The power rule states the new denominator as the literal `n`, so no
-later elaboration step has to evaluate `d ^ k`: Lean's elaborator refuses to
-evaluate a literal power above `exponentiation.threshold`. -/
+/-- The power rule uses the supplied denominator `n`, with a separate premise `d ^ k = n`. The
+reifier supplies `n` as a literal and leaves the power equality to the kernel. -/
 theorem pow {a p : ℝ} {d : Nat} (ha : a * d = p) (k n : Nat) (hn : d ^ k = n) :
     a ^ k * (n : Nat) = p ^ k := by
   rw [← hn, ← ha, Nat.cast_pow, mul_pow]
@@ -721,6 +790,8 @@ theorem pow_unit {a p : ℝ} {d : Nat} (ha : a * d = p) (hd : d = 1) (k : Nat) :
     a ^ k * (1 : Nat) = p ^ k := by
   subst hd; rw [← ha]; simp
 
+/-- A quotient by a scalar `b` that clears to the positive integer `k` over `e` is
+cleared over `d * k`, with numerator `p * e`. -/
 theorem div_pos {a b p : ℝ} {d e k : Nat} (ha : a * d = p)
     (hb : b * e = k) (hk : 0 < k) :
     (a / b) * (d * k : Nat) = p * e := by
@@ -732,6 +803,9 @@ theorem div_pos {a b p : ℝ} {d e k : Nat} (ha : a * d = p)
   calc a / b * ((d : ℝ) * (b * e)) = (a / b * b) * (d * e) := by ring
        _ = (a * d) * e := by rw [div_mul_cancel₀ _ hb0]; ring
 
+/-- A quotient by a scalar `b` that clears to the negative integer `-k` over `e` is
+cleared over `d * k`, with numerator `-p * e`: the sign of the divisor moves into
+the numerator. -/
 theorem div_neg {a b p : ℝ} {d e k : Nat} (ha : a * d = p)
     (hb : b * e = -(k : ℝ)) (hk : 0 < k) :
     (a / b) * (d * k : Nat) = (-p) * e := by
@@ -741,14 +815,19 @@ theorem div_neg {a b p : ℝ} {d e k : Nat} (ha : a * d = p)
 
 end Denominator
 
-/-- Transport a reified scoped proof to the caller's arbitrary free valuation. -/
+/-- Transport a scoped equivalence from valuation `a` to an equal valuation `b`, with the
+source proposition fixed. -/
 theorem Scoped.transport (p : Scoped n) (a b : Fin n → ℝ) (source : Prop)
     (hab : a = b) (h : p.toProp a ↔ source) : p.toProp b ↔ source := hab ▸ h
 
+/-- A scoped implication, encoded as `¬p ∨ q`, holds at `ρ` iff `p` implies `q` at `ρ`. -/
 theorem Scoped.imp_correct (p q : Scoped n) (ρ : Fin n → ℝ) :
     (p.imp q).toProp ρ ↔ (p.toProp ρ → q.toProp ρ) := by
   simp [imp, toProp, imp_iff_not_or]
 
+/-- A scoped biconditional holds at `ρ` iff its operands are equivalent at `ρ`. The
+reifier cites it so that the kernel instantiates a lemma rather than unfolding
+`Scoped.toProp`. -/
 theorem Scoped.iff_correct (p q : Scoped n) (ρ : Fin n → ℝ) :
     (p.iff q).toProp ρ ↔ (p.toProp ρ ↔ q.toProp ρ) := Iff.rfl
 
@@ -773,28 +852,37 @@ def Scoped.toQF? : Scoped n → Option (QF n)
     | _, _ => none
   | .quant _ _ => none
 
+/-- A quantifier-free matrix is its own quantifier-free formula. -/
 theorem Scoped.toQF?_matrix (p : QF n) : (Scoped.matrix p).toQF? = some p := rfl
 
+/-- `toQF?` commutes with negation. -/
 theorem Scoped.toQF?_not {p : Scoped n} {a : QF n} (h : p.toQF? = some a) :
     p.not.toQF? = some a.not := by
   simp only [toQF?, h]
 
+/-- `toQF?` commutes with conjunction. -/
 theorem Scoped.toQF?_and {p q : Scoped n} {a b : QF n} (hp : p.toQF? = some a)
     (hq : q.toQF? = some b) : (p.and q).toQF? = some (a.and b) := by
   simp only [toQF?, hp, hq]
 
+/-- `toQF?` commutes with disjunction. -/
 theorem Scoped.toQF?_or {p q : Scoped n} {a b : QF n} (hp : p.toQF? = some a)
     (hq : q.toQF? = some b) : (p.or q).toQF? = some (a.or b) := by
   simp only [toQF?, hp, hq]
 
+/-- `toQF?` takes `Scoped.imp` to `QF.imp`. -/
 theorem Scoped.toQF?_imp {p q : Scoped n} {a b : QF n} (hp : p.toQF? = some a)
     (hq : q.toQF? = some b) : (p.imp q).toQF? = some (a.imp b) := by
   simp only [Scoped.imp, toQF?, hp, hq, QF.imp]
 
+/-- `toQF?` commutes with biconditional. -/
 theorem Scoped.toQF?_iff {p q : Scoped n} {a b : QF n} (hp : p.toQF? = some a)
     (hq : q.toQF? = some b) : (p.iff q).toQF? = some (a.iff b) := by
   simp only [toQF?, hp, hq]
 
+/-- A scoped formula without binders and its quantifier-free form `q`
+(`toQF? p = some q`) have the same truth value at every valuation, so the reifier's
+equivalence for `p` also holds for `q` with `QF` semantics. -/
 theorem Scoped.toQF?_correct {p : Scoped n} {q : QF n} (h : p.toQF? = some q)
     (ρ : Fin n → ℝ) : q.toProp ρ ↔ p.toProp ρ := by
   induction p with

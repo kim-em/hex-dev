@@ -36,7 +36,7 @@ that root.
   computed. Finite enclosures bound every endpoint and the operands of every interval product
   by the larger `maxEndpointBits` (2^24) (`Finite`). Closed rational
   arithmetic is bounded before it is evaluated, by the shared reifier's literal-power guard
-  and coefficient-bit budget (`Hex.RealFormula.Reify.arithmetic`,
+  and coefficient-bit budget (`Hex.RealFormula.Reify.cleared`,
   `Coefficients.boundNumerator`).
 - Field operation bits (`FieldCompile.fieldWorkLimit`, 2^23): a worst-case bound on a single
   fixed-field product or inverse, from its operands and the defining polynomial, checked

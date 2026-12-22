@@ -14,11 +14,11 @@ Oracle: none. The expected outcome of each case follows from the cost model in t
 reification contract of `HexRealFormula/SPEC/hex-real-formula.md`: the ring reifier, the
 proposition walk and the closed-scalar walk visit trees and poll `Core.checkSystem`, while
 the polynomial view is cached by source pointer. The denominator of a sum follows the
-least-common-multiple rule that `Reify.arithmeticStep` applies to sums and differences,
+least-common-multiple rule that `Reify.clearedStep` applies to sums and differences,
 which is stronger than the SPEC's positive common denominator.
 Mode: always (`core` profile).
 
-Covered operations: `Reify.reify` and `Reify.arithmetic` on shared terms.
+Covered operations: `Reify.reify` and `Reify.cleared` on shared terms.
 
 Covered properties:
 - a shared product, a `let`-shared conjunction and a shared closed-scalar divisor stop at
@@ -89,7 +89,7 @@ run_meta do
 /-- The denominator of the polynomial view of `e` over the coordinates `coords`. -/
 private meta def denominator (coords : Array Expr) (e : Expr) : MetaM Nat := do
   let config : Reify.Config := {}
-  match ← ((Reify.arithmetic coords e).run
+  match ← ((Reify.cleared coords e).run
       { config, budget := .ofBudget config.ring.budget }).run with
   | .ok (r, _) => pure r.denominator
   | .error _ => throwError "the polynomial view declined"
@@ -143,7 +143,7 @@ run_meta do
     for _ in [0:60] do t ← mkAppM ``HMul.hMul #[t, t]
     let config : Reify.Config := {}
     let r ← withTheReader Core.Context (fun ctx => { ctx with maxHeartbeats := 1000 * 1000 }) <|
-      withCurrHeartbeats <| ((Reify.arithmetic #[x] (← mkAppM ``HDiv.hDiv #[x, t])).run
+      withCurrHeartbeats <| ((Reify.cleared #[x] (← mkAppM ``HDiv.hDiv #[x, t])).run
         { config, budget := .ofBudget config.ring.budget }).run
     match r with
     | .error (.unsupported s reason) =>
