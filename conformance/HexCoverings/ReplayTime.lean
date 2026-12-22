@@ -9,7 +9,7 @@ import HexCoverings.KernelRefutations
 
 /-!
 End-to-end kernel time of `nra` replay: the `KernelRefutations` theorems and
-the succeeding `nra` goals of `HexCoveringsTheory.Conformance`.
+a fixed subset of 15 succeeding `nra` goals of `HexCoveringsTheory.Conformance`.
 
 The goals are elaborated once (running `nra`), then every theorem each goal
 adds to the environment is type-checked again by the kernel under a fresh
@@ -27,7 +27,7 @@ open Lean Elab
 
 namespace Hex.Coverings.ReplayTime
 
-/-- The `nra` goals of `HexCoveringsTheory.Conformance` that succeed, as theorem commands. -/
+/-- The fixed subset of succeeding `nra` goals, as theorem commands. -/
 def goals : List (String × String) := [
   ("exists-sqrt2", "∃ x : ℝ, x * x = 2"),
   ("sq-plus-one", "∀ x : ℝ, x * x + 1 > 0"),
