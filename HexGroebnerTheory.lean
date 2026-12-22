@@ -204,5 +204,7 @@ public import HexGroebnerTheory.Refines.Settle.Symbolic
 public import HexGroebnerTheory.Refines.Settle.Phase.Label
 public import HexGroebnerTheory.Refines.Settle.Phase.Input
 public import HexGroebnerTheory.Refines.Settle.Phase.Round
+public import HexGroebnerTheory.Refines.Settle.Ordered
+public import HexGroebnerTheory.Refines.Settle.Phase.LabelRound
 public import HexGroebnerTheory.Refines.Settle.Phase.Interreduce
 public import HexGroebnerTheory.Refines.Statement
