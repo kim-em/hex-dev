@@ -208,3 +208,4 @@ public import HexGroebnerTheory.Refines.Settle.Ordered
 public import HexGroebnerTheory.Refines.Settle.Phase.LabelRound
 public import HexGroebnerTheory.Refines.Settle.Phase.Interreduce
 public import HexGroebnerTheory.Refines.Statement
+public import HexGroebnerTheory.Refines.Settles
