@@ -189,7 +189,7 @@ theorem montgomeryReduce_u_spec (ctx : MontCtx p) (Thi Tlo : UInt64) :
       cases hhi_pair : UInt64.addCarry Thi (UInt64.mulHi m p) c1 with
       | mk addHi c2 =>
           have hhi := UInt64.toNat_addCarry Thi (UInt64.mulHi m p) c1
-          simp [hhi_pair] at hhi
+          simp [hhi_pair, -UInt64.toNat_mulHi] at hhi
           have hmul := UInt64.mulHi_mulLo m p
           have hword_pos : 0 < UInt64.word := by
             simp [UInt64.word]

@@ -62,8 +62,8 @@ machine words to {name}`Nat` reasoning.
 {docstring UInt64.toNat_lt_word}
 
 The multiply primitives compute the full two-word product of two
-words: {name}`UInt64.mulHi` is the high half and {name}`UInt64.mulFull`
-returns both halves at once.
+words: {name}`UInt64.mulHi`, from Lean core, is the high half and
+{name}`UInt64.mulFull` returns both halves at once.
 
 {docstring UInt64.mulHi}
 
@@ -266,7 +266,7 @@ namespace HexArithChapter
 #guard barrettReduceNat 97 (barrettRadix / 97) 1000 = 30
 
 -- High word of (2^64 - 1)^2 is 2^64 - 2, from
--- the native `lean_hex_uint64_mul_hi`.
+-- core's native `lean_uint64_mul_hi`.
 #guard UInt64.mulHi (0 - 1) (0 - 1) = 0 - 2
 
 end HexArithChapter

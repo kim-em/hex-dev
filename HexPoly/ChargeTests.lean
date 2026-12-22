@@ -11,10 +11,10 @@ public meta import HexPoly
 /-!
 Heartbeat charges for big-integer work (`MonadCharge`). The rational gcd of a degree-29
 polynomial with integer coefficients of up to 245 bits and its derivative spends about 0.2 s
-in GMP but allocates only about 17 heartbeats' worth of small objects. Through the charged
-`DensePoly.gcdM`, with `Core.checkSystem` as the tick as in the tactics' entry points, its
-limb products cost about 740 heartbeats, so a limit of 200 stops it and one of 2000 does
-not. The coefficients are the leading 30 of a degree-144 eliminant whose gcd runs for
+in big-integer arithmetic. Through the charged `DensePoly.gcdM`, with `Core.checkSystem` as the
+tick as in the tactics' entry points, its limb products cost about 740 heartbeats. Since Lean
+v4.38 the runtime's own big-integer arithmetic allocates Lean objects, so the whole run takes
+about 12700 heartbeats; a limit of 200 stops it and one of 20000 does not. The coefficients are the leading 30 of a degree-144 eliminant whose gcd runs for
 about 80 s and stops at the default limit of 200000.
 -/
 
@@ -77,7 +77,7 @@ run_meta discard gcdDegree
 
 /-- info: degree 0 -/
 #guard_msgs in
-set_option maxHeartbeats 2000 in
+set_option maxHeartbeats 20000 in
 run_meta logInfo m!"degree {← gcdDegree}"
 
 /-! Each elimination step of the rational long division also charges the division of the

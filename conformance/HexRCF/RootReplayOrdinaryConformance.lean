@@ -122,7 +122,7 @@ run_meta do
     for law in #[``RootReplay.Result.root_spec, ``RootReplay.Result.domain] do
       unless ← Hex.RCF.ProofEvidence.contains name (fun e => e.isConstOf law) do
         throwError "fresh root source omitted replay interpretation {law}"
-    for axiomName in (← collectAxioms name) do
+    for axiomName in (← collectAxioms name (onUnresolved := .interactive)) do
       unless #[``propext, ``Classical.choice, ``Quot.sound].contains axiomName do
         throwError "fresh root source has unapproved axiom {axiomName}"
   for law in #[``RootReplay.Result.fields, ``Descriptor.root_derivatives] do
@@ -146,7 +146,7 @@ run_meta do
     let _ ← Hex.RCF.checkProof law wrapper.type body
     unless body.getUsedConstants.contains owner do
       throwError "adapter wrapper omitted actual owner law {owner}"
-    let axioms ← collectAxioms name
+    let axioms ← collectAxioms name (onUnresolved := .interactive)
     unless axioms.size == 3 && axioms.all (fun a => #[``propext, ``Classical.choice, ``Quot.sound].contains a) do
       throwError "unexpected frozen-coverage theorem axioms"
 

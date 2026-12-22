@@ -75,7 +75,7 @@ theorem rank_augmentIdentity [IsDomain R] {r : Nat} (B : Hex.Matrix R r r) :
       ext i c
       rw [Matrix.submatrix_apply, id_eq, matrixEquiv_augmentIdentity_natAdd, Matrix.one_apply]
     calc r = (1 : Matrix (Fin r) (Fin r) R).rank := by rw [rank_one, Fintype.card_fin]
-      _ ≤ _ := by rw [← h1]; exact rank_submatrix_le _ _ _
+      _ ≤ _ := by rw [← h1]; exact rank_submatrix_le_of_finite_width _ _ _
 
 /-- The pivot columns only grow along the pass. -/
 theorem cols_subset_reduceStep {quot : R → R → R} (S : Hex.Matrix.ReducedForm R n m) (j : Fin m) :

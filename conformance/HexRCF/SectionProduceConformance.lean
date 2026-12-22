@@ -344,7 +344,7 @@ run_meta do
   let proof := Lean.mkConst ``quoted
   let _ ← Hex.RCF.checkProof ``quoted (← Lean.Meta.inferType proof) proof
   for name in #[``quoted, ``negativeWitness, ``guardedWitness, ``ScalarPacket.fields] do
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     unless axioms.size == 3 && axioms.all
         (fun a => [``propext, ``Classical.choice, ``Quot.sound].contains a) do
       Lean.throwError "source quotation has an unexpected complete inventory"

@@ -47,7 +47,7 @@ elab "#algebraic_seed_facts" : command => liftTermElabM do
     let proof ← mkDecideProof type
     let name := Name.str `Hex.RCF.RealCoefficients.CellReplayTests.Algebraic.Records s!"accepted{i}"
     KernelCheck.addChecked name type proof #[``ScalarPacket.build, ``ScalarPacket.buildLiteral, ``Descriptor.ofReplay?]
-    let axioms ← collectAxioms name
+    let axioms ← collectAxioms name (onUnresolved := .interactive)
     unless axioms.all (fun a => #[``propext, ``Classical.choice, ``Quot.sound].contains a) do
       throwError "unexpected scalar seed axiom"
     let fact ← mkAppM ``ScalarPacket.restore (args.push (Lean.mkConst name))

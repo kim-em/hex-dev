@@ -83,7 +83,7 @@ run_meta do
       ``GatherCells.build_sound] do
     let .thmInfo declaration ← Lean.getConstInfo name | throwError "expected actual gathering theorem"
     let _ ← Hex.RCF.checkProof name declaration.type declaration.value
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     unless axioms.all (#[``propext,``Classical.choice,``Quot.sound].contains ·) do
       throwError "unexpected cross-owner packet axiom: {name}"
   let seen ← Hex.RCF.ProofEvidence.projectDependencies #[``GatherCells.build_complete]

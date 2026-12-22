@@ -12,7 +12,7 @@ package Hex where
   leanOptions := #[⟨`doc.verso, true⟩, ⟨`doc.verso.suggestions, false⟩]
 
 require verso from git
-  "https://github.com/leanprover/verso.git" @ "v4.37.0"
+  "https://github.com/leanprover/verso.git" @ "v4.38.0-rc2"
 
 -- Test-only native oracle. Released Hex libraries do not depend on it.
 require NautyFFI from git
@@ -26,11 +26,11 @@ require «lean-bench» from git
 -- Hasse's theorem for the ECPP companion.
 require TauCeti from git
   "https://github.com/TauCetiProject/TauCeti.git" @
-    "8da081f38942c3b2b4930ac863f772106d6ef9d8"
+    "234714a1a489a8e5fb9e014c0882eb7973da31ee"
 
 require mathlib from git
   "https://github.com/leanprover-community/mathlib4.git" @
-    "b19a33db3379b26e9dd8e640ee93c4f0548fca0a"
+    "3b556f815b813d7d43e156c4ffc2c07abb413ce0"
 
 private def clmulOTarget (pkg : Package) : FetchM (Job FilePath) := do
   let oFile := pkg.dir / defaultBuildDir / "HexGF2" / "ffi" / "clmul.o"
@@ -2573,10 +2573,10 @@ lean_lib HexGroebnerBenchSupport where
 -- reach only initialized modules. Other compiler revisions use ordinary init
 -- until their internal archive contract has been checked explicitly;
 -- CI's `scripts/ci/check_groebner_initialization.py --require-pinned` fails
--- until this pin (v4.37.0) is reviewed and moved with the toolchain.
+-- until this pin (v4.38.0-rc2) is reviewed and moved with the toolchain.
 target hexgroebnerInitialize pkg : FilePath := do
   let archive := (← getLeanLibDir) / nameToStaticLib "initialize_minimal"
-  if Lean.githash == "8ace68f13a4e75a6379035dc8cb6366221ca8c1d" && (← archive.pathExists) then
+  if Lean.githash == "f0762daa887268d43a6198ba4c4eed7f8e3ad59b" && (← archive.pathExists) then
     inputBinFile archive
   else
     let source ← inputTextFile (pkg.dir / "HexGroebner" / "ffi" / "initialization_fallback.c")

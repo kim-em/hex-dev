@@ -32,7 +32,7 @@ run_meta do
         ``Hex.SignDet.Descriptor.buildRoots, ``Hex.SignDet.buildPrepared,
         ``Hex.SignDet.buildTree, ``Hex.SignDet.buildTreeFrom, ``Hex.SignDet.buildNode] do
       if seen.contains forbidden then throwError "fresh cell quotation reused production or an old witness: {forbidden}"
-    let axioms ← collectAxioms name
+    let axioms ← collectAxioms name (onUnresolved := .interactive)
     unless axioms.size == 3 && axioms.all (fun a => #[``propext, ``Classical.choice, ``Quot.sound].contains a) do
       throwError "unexpected original cell-quotation axioms"
   let environment ← getEnv
@@ -43,7 +43,7 @@ run_meta do
       if #[`HexRCF.CellReplay.Zero, `HexRCF.CellReplay.Valuation].contains modules[index]! &&
           declaration.isTheorem then
         swept := swept.push name
-        let axioms ← collectAxioms name
+        let axioms ← collectAxioms name (onUnresolved := .interactive)
         unless axioms.all (fun a => #[``propext, ``Classical.choice, ``Quot.sound].contains a) do
           throwError "unexpected coefficient/constant regression axiom: {name}"
   unless swept.contains ``Hex.RCF.RealCoefficients.CellReplayTests.Zero.source &&

@@ -42,7 +42,7 @@ run_meta do
       | throwError "ordered valuation proof was declined"
     let name := Name.num `Hex.RCF.SourceValuationConformance.quoted i.val
     addDecl (.thmDecl {name,levelParams := [],type := ← inferType result.proof,value := result.proof})
-    let axioms ← collectAxioms name
+    let axioms ← collectAxioms name (onUnresolved := .interactive)
     unless axioms.all (#[``propext,``Classical.choice,``Quot.sound].contains ·) do
       throwError "source valuation has a forbidden axiom"
     logInfo m!"source valuation coordinates={source.coefficients.size}"

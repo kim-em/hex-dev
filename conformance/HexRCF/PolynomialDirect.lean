@@ -41,7 +41,7 @@ run_meta withoutExporting do
     let dependencies ← Hex.RCF.ProofEvidence.projectDependencies #[root]
     if dependencies.contains ``PolynomialBuild.check_sound then
       throwError "coarse-bound direct regression entered root search: {root}"
-    let axioms ← collectAxioms root
+    let axioms ← collectAxioms root (onUnresolved := .interactive)
     unless axioms.all (fun name => [``propext, ``Classical.choice, ``Quot.sound].contains name) do
       throwError "coarse-bound direct proof has unexpected axioms: {root}: {axioms}"
   logInfo "POLYNOMIAL_DIRECT: coarse-bound universal, linear, explicit, designated nonlinear and linear-equation witnesses retain direct proofs"

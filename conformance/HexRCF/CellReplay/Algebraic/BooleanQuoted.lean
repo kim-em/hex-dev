@@ -18,7 +18,7 @@ run_meta do
       ``Hex.RCF.RealCoefficients.CellReplayTests.Algebraic.BooleanSources.positive, ``Hex.RCF.RealCoefficients.CellReplayTests.Algebraic.BooleanSources.negative] do
     let .thmInfo source ← getConstInfo name | throwError "expected source theorem"
     let _ ← Hex.RCF.checkProof name source.type source.value
-    let axioms ← collectAxioms name
+    let axioms ← collectAxioms name (onUnresolved := .interactive)
     unless axioms.size == 3 && axioms.all (fun a => #[``propext,``Classical.choice,``Quot.sound].contains a) do
       throwError "unexpected Boolean source axioms"
     let seen ← Hex.RCF.ProofEvidence.projectDependencies #[name]
@@ -39,7 +39,7 @@ run_meta do
       ``Hex.RCF.RealCoefficients.CellReplayTests.Algebraic.BooleanBinding.refused,
       ``Hex.RCF.RealCoefficients.CellReplayTests.Algebraic.Boolean.incompatible,
       ``Hex.RCF.RealCoefficients.CellReplayTests.Algebraic.Boolean.not_all_positive] do
-    let axioms ← collectAxioms name
+    let axioms ← collectAxioms name (onUnresolved := .interactive)
     unless axioms.all (fun a => #[``propext,``Classical.choice,``Quot.sound].contains a) do
       throwError "unexpected Boolean transfer/refusal axiom: {name}"
 

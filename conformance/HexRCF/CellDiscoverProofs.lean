@@ -16,7 +16,7 @@ run_meta do
       ``CellAlignment.aligned, ``CellAlignment.dimensions] do
     let .thmInfo declaration ← getConstInfo name | throwError "expected theorem: {name}"
     let _ ← Hex.RCF.checkProof name declaration.type declaration.value
-    let axioms ← collectAxioms name
+    let axioms ← collectAxioms name (onUnresolved := .interactive)
     unless axioms.size == 3 && axioms.all (fun a => #[``propext, ``Classical.choice, ``Quot.sound].contains a) do
       throwError "unexpected discovery theorem axioms: {name}"
   for (name, required) in #[

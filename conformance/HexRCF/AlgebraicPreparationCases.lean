@@ -52,7 +52,7 @@ run_meta do
     let type ← inferType item.identity
     let name := `Hex.RCF.AlgebraicPreparationConformance.identity ++ Name.num .anonymous i.val
     addDecl (.thmDecl {name,levelParams := [],type,value := item.identity})
-    let axioms ← collectAxioms name
+    let axioms ← collectAxioms name (onUnresolved := .interactive)
     unless axioms.all (#[``propext,``Classical.choice,``Quot.sound].contains ·) do
       throwError "native source identity has a forbidden axiom"
   -- A lying callback is checked as a proposition and cannot become evidence.

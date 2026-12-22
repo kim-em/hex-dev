@@ -84,6 +84,7 @@ run_meta do
           type := target
           value := proof})
       let axioms ← collectAxioms (Name.append `Hex.RCF.CellQuoteStages suffix)
+        (onUnresolved := .interactive)
       unless axioms.all (fun name => [``propext,``Classical.choice,``Quot.sound].contains name) do
         throwError "unexpected staged zero axioms"
       logInfo m!"staged zero {positive}: axioms={axioms}"

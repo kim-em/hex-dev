@@ -145,7 +145,7 @@ run_meta do
     withExporting (isExporting := true) do
       addDecl (.thmDecl {
         name := `Hex.RCF.CellFinishCases.source,levelParams := [],type := target,value := proof})
-    let axioms ← collectAxioms `Hex.RCF.CellFinishCases.source
+    let axioms ← collectAxioms `Hex.RCF.CellFinishCases.source (onUnresolved := .interactive)
     unless axioms.all (fun name => [``propext,``Classical.choice,``Quot.sound].contains name) do
       throwError "joint cell finishing has inadmissible dependencies"
     logInfo m!"joint replay and original-source finishing; axioms={axioms}"

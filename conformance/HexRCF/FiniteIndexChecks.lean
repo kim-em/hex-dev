@@ -34,7 +34,7 @@ run_meta do
         {entry with value := entry.value+1}}
       if check 17 corrupt then throwError "corrupted indexed signs accepted"
   for name in #[``Field.lookupIndex_eq, ``FieldQuery.cachedIndex_eq, ``FieldCells.checkIndex_eq] do
-    let axioms ← collectAxioms name
+    let axioms ← collectAxioms name (onUnresolved := .interactive)
     unless axioms.toList.mergeSort Name.quickLt ==
         [``propext, ``Classical.choice, ``Quot.sound].mergeSort Name.quickLt do
       throwError "unexpected index law axioms: {name}: {axioms}"

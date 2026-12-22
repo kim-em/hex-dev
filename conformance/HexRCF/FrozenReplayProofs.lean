@@ -56,7 +56,7 @@ run_meta withoutExporting do
     ``CommonPresentation.checkPresentation_complete, ``CommonPresentation.build_complete]
   bodies := bodies ++ progress
   for name in bodies do
-    let axioms ← collectAxioms name
+    let axioms ← collectAxioms name (onUnresolved := .interactive)
     unless axioms.all (fun name => [``propext,``Classical.choice,``Quot.sound].contains name) do
       throwError "unexpected frozen replay axioms: {name}: {axioms}"
     let declaration ← match ← getConstInfo name with

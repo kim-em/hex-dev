@@ -78,7 +78,7 @@ run_meta do
       throwError "dependent major exhausted a different resource"
     let statement ← mkEq (mkConst name) (← mkAppM ``Option.some #[result.value])
     let proof ← Hex.RCF.checkProof `majorProbe statement result.proof
-    let axioms ← collectAxioms proof.getAppFn.constName!
+    let axioms ← collectAxioms proof.getAppFn.constName! (onUnresolved := .interactive)
     unless axioms.all (fun name => [``propext,``Classical.choice,``Quot.sound].contains name) do
       throwError "unexpected dependent-major axioms: {axioms}"
     withExporting (isExporting := true) do

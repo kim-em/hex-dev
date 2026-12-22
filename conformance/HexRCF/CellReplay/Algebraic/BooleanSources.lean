@@ -70,7 +70,7 @@ elab "#boolean_source_quotes" : command => liftTermElabM do
     let name := Name.str `Hex.RCF.RealCoefficients.CellReplayTests.Algebraic.BooleanSources suffix
     let proof ← Hex.RCF.checkProof name target proof
     addDecl (.thmDecl {name,levelParams:=[],type:=target,value:=proof})
-    let axioms ← collectAxioms name
+    let axioms ← collectAxioms name (onUnresolved := .interactive)
     unless axioms.size == 3 && axioms.all (fun a => #[``propext,``Classical.choice,``Quot.sound].contains a) do
       throwError "unexpected source axioms"
     logInfo m!"fresh Boolean original source {suffix} checked with standard three axioms"

@@ -305,12 +305,12 @@ run_meta do
     ``Gather.runReconciled?_spec, ``Gather.runReconciled?_original, ``Gather.gather_reconciled, ``Gather.gather_history,
     ``unavailable, ``registered, ``reversed, ``stale] do
     let _ ← Lean.getConstInfo name
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     unless axioms == #[`propext, `Classical.choice, `Quot.sound] do
       throwError "unexpected complete axiom inventory in {name}: {axioms}"
     Lean.logInfo m!"catalog gathering axioms {name}: {axioms}"
   for name in #[``namedPresent, ``castSource, ``namedSource, ``namedSign, ``namedApprox] do
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     for axiomName in axioms do
       unless #[`propext, `Classical.choice, `Quot.sound].contains axiomName do
         throwError "unexpected provider-support axiom {axiomName} in {name}"

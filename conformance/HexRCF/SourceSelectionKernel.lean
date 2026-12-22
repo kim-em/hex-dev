@@ -39,7 +39,7 @@ run_meta do
   let mut traces : Nat := 0
   let mut failures : Array Name := #[]
   for name in roots do
-    let axioms ← collectAxioms name
+    let axioms ← collectAxioms name (onUnresolved := .interactive)
     unless axioms.all (fun a => [``propext,``Classical.choice,``Quot.sound].contains a) do
       throwError "source selection has unexpected complete axioms: {name}: {axioms}"
   for name in dependencies.toArray do

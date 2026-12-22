@@ -71,7 +71,7 @@ run_cmd do
           throwError "missing safe recursive definition: {parent}"
         unless safeDefinition definition do
           throwError "unchecked recursive definition: {parent}"
-      for axiomName in ← Lean.collectAxioms name do
+      for axiomName in ← Lean.collectAxioms name (onUnresolved := .interactive) do
         unless [``propext, ``Classical.choice, ``Quot.sound].contains axiomName do
           throwError "unexpected axiom in {name}: {axiomName}"
       count := count + 1

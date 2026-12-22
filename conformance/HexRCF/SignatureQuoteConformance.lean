@@ -44,7 +44,7 @@ run_meta do
           if error.isInterrupt || error.isMaxHeartbeat || error.isMaxRecDepth then throw error
           pure true
       unless refused do throwError "a different encoded signature proved the original signature"
-    let axioms ← collectAxioms proof.getAppFn.constName!
+    let axioms ← collectAxioms proof.getAppFn.constName! (onUnresolved := .interactive)
     unless axioms.all (fun name => [``propext,``Classical.choice,``Quot.sound].contains name) do
       throwError "signature roundtrip axioms changed"
     logInfo m!"default signature exact subject: {readerName}"

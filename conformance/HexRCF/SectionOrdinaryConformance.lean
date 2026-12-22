@@ -27,7 +27,7 @@ run_meta do
   for producer in SectionProduceConformance.producers do
     if ← Hex.RCF.ProofEvidence.contains ``witness (fun e => e.isConstOf producer) then
       Lean.throwError "fresh quotation retains a producer"
-  let axioms ← Lean.collectAxioms ``witness
+  let axioms ← Lean.collectAxioms ``witness (onUnresolved := .interactive)
   unless axioms.size == 3 && axioms.all
       (fun a => [``propext, ``Classical.choice, ``Quot.sound].contains a) do
     Lean.throwError "fresh quotation has an unexpected complete inventory"

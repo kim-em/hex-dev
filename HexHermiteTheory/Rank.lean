@@ -77,7 +77,7 @@ private theorem echelon_rank (A : Hex.Matrix Int n m) :
   have hrankB : B.rank = D.rank := by
     simpa using _root_.Matrix.rank_of_det_ne_zero hdet
   have hlower : D.rank ≤ H.rank := by
-    have hle := _root_.Matrix.rank_submatrix_le H
+    have hle := _root_.Matrix.rank_submatrix_le_of_finite_width H
       hform.toIsEchelonForm.pivotRow D.pivotCols.get
     change B.rank ≤ H.rank at hle
     rwa [hrankB] at hle

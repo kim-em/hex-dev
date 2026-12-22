@@ -19,7 +19,7 @@ run_meta do
       ``CompleteReplay.check_parts, ``CompleteReplay.check_domains, ``CompleteReplay.check_sound] do
     let .thmInfo declaration ← getConstInfo name | throwError "expected theorem: {name}"
     let _ ← Hex.RCF.checkProof name declaration.type declaration.value
-    let axioms ← collectAxioms name
+    let axioms ← collectAxioms name (onUnresolved := .interactive)
     unless axioms.all (#[``propext, ``Classical.choice, ``Quot.sound].contains ·) do
       throwError "unexpected cell serialization axioms: {name}"
   let seen ← Hex.RCF.ProofEvidence.projectDependencies #[``CellCodec.read_of_descriptors]

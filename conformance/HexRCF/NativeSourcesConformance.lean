@@ -287,7 +287,7 @@ run_meta do
     for law in laws do
       unless ← Hex.RCF.ProofEvidence.contains name (fun e => e.isConstOf law) do
         Lean.throwError "source authentication omitted a selection, row or supplied-guard law"
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     unless axioms.size == 3 && axioms.all
         (fun a => [``propext, ``Classical.choice, ``Quot.sound].contains a) do
       Lean.throwError "source authentication has an unexpected complete axiom inventory"
@@ -410,7 +410,7 @@ run_meta do
     for law in laws do
       unless ← Hex.RCF.ProofEvidence.contains name (fun e => e.isConstOf law) do
         Lean.throwError "joint source identity omitted its inherited or selected source proof"
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     unless axioms.size == 3 && axioms.all
         (fun a => [``propext, ``Classical.choice, ``Quot.sound].contains a) do
       Lean.throwError "joint source identity has an unexpected complete axiom inventory"

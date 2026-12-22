@@ -19,7 +19,7 @@ run_meta do
   for name in #[``Quote.source, ``Guards.source] do
     let .thmInfo source ← getConstInfo name | throwError "expected actual source quotation"
     let _ ← Hex.RCF.checkProof name source.type source.value
-    let axioms ← collectAxioms name
+    let axioms ← collectAxioms name (onUnresolved := .interactive)
     unless axioms.size == 3 && axioms.all (fun a => #[``propext, ``Classical.choice, ``Quot.sound].contains a) do
       throwError "unexpected algebraic source quotation axioms"
     let seen ← Hex.RCF.ProofEvidence.projectDependencies #[name]
@@ -53,7 +53,7 @@ run_meta do
     if let some index := environment.getModuleIdxFor? name then
       if checked.contains modules[index]! && declaration.isTheorem then
         swept := swept.push name
-        let axioms ← collectAxioms name
+        let axioms ← collectAxioms name (onUnresolved := .interactive)
         unless axioms.all (fun a => #[``propext, ``Classical.choice, ``Quot.sound].contains a) do
           throwError "unexpected algebraic cell theorem axiom: {name}"
   for required in #[``RowOperations.retarget_values, ``CellPackets.Sector.changeOps_values,

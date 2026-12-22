@@ -20,7 +20,7 @@ run_meta withoutExporting do
     ``Hex.RCF.FiniteFieldGuards.accepted, ``Hex.RCF.FiniteFieldGuards.existsRoot,
     ``Hex.RCF.FiniteFieldGuards.falseUniversal]
   for root in roots do
-    let axioms ← collectAxioms root
+    let axioms ← collectAxioms root (onUnresolved := .interactive)
     unless axioms.toList.mergeSort Name.quickLt ==
         [``propext, ``Classical.choice, ``Quot.sound].mergeSort Name.quickLt do
       throwError "unexpected actual cell axioms: {root}: {axioms}"
@@ -62,7 +62,7 @@ run_meta withoutExporting do
 
 run_meta withoutExporting do
   let root := ``Hex.RCF.FiniteFieldSource.original
-  let axioms ← collectAxioms root
+  let axioms ← collectAxioms root (onUnresolved := .interactive)
   unless axioms.toList.mergeSort Name.quickLt ==
       [``propext, ``Classical.choice, ``Quot.sound].mergeSort Name.quickLt do
     throwError "unexpected original-goal axioms: {axioms}"
@@ -128,7 +128,7 @@ run_meta withoutExporting do
       ``Hex.RCF.RealCoefficients.Field.value_div] do
     if dependencies.contains forbidden then throwError "unexpected generic cell-law dependency: {forbidden}"
   for root in roots do
-    let axioms ← collectAxioms root
+    let axioms ← collectAxioms root (onUnresolved := .interactive)
     unless axioms.toList.mergeSort Name.quickLt ==
         [``propext, ``Classical.choice, ``Quot.sound].mergeSort Name.quickLt do
       throwError "unexpected cell-law axioms: {root}: {axioms}"

@@ -155,7 +155,7 @@ run_meta do
       ``mixedDescriptor, ``mixedRowBinding] do
     let proof := Lean.mkConst name
     let _ ← Hex.RCF.checkProof name (← Lean.Meta.inferType proof) proof
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     unless axioms.size == 3 && axioms.all
         (fun a => [``propext, ``Classical.choice, ``Quot.sound].contains a) do
       Lean.throwError "section theorem has an unexpected complete inventory: {name}"

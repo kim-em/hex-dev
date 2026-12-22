@@ -168,7 +168,7 @@ run_meta do
         let target ← mkEq program accepted
         let checked ← mkAppM ``RootQuote.read_eq #[program,result.value,result.proof]
         let proof ← Hex.RCF.checkProof `freshCompleteLiteral target (mkExpectedPropHint checked target)
-        let axioms ← collectAxioms proof.getAppFn.constName!
+        let axioms ← collectAxioms proof.getAppFn.constName! (onUnresolved := .interactive)
         unless axioms.all (fun name => [``propext,``Classical.choice,``Quot.sound].contains name) do
           throwError "fresh complete literal quote has inadmissible dependencies"
         addDecl (.thmDecl {
@@ -190,6 +190,7 @@ run_meta do
         addDecl (.thmDecl {
           name := `Hex.RCF.CellSourceQuote.source,levelParams := [],type := realTarget,value := sourceProof})
         let sourceAxioms ← collectAxioms `Hex.RCF.CellSourceQuote.source
+          (onUnresolved := .interactive)
         unless sourceAxioms.all (fun name => [``propext,``Classical.choice,``Quot.sound].contains name) do
           throwError "complete original source quotation has inadmissible dependencies"
         logInfo m!"original algebraic source quotation; axioms={axioms}"

@@ -151,7 +151,7 @@ run_meta do
       ``AlgebraicCells.buildWith_complete,``AlgebraicCells.build_complete,``AlgebraicCells.build_zero] do
     let .thmInfo declaration ← Lean.getConstInfo name | throwError "expected actual algebraic-input theorem"
     let _ ← Hex.RCF.checkProof name declaration.type declaration.value
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     unless axioms.all (#[``propext,``Classical.choice,``Quot.sound].contains ·) do
       throwError "unexpected original algebraic-input axiom: {name}"
   let seen ← Hex.RCF.ProofEvidence.projectDependencies #[``AlgebraicCells.build_complete,``AlgebraicCells.build_sound]

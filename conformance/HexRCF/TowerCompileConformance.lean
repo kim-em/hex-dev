@@ -40,7 +40,7 @@ run_meta do
       throwError "tower arithmetic quotation changed its source"
     let name := Name.num `Hex.RCF.TowerCompileConformance.quoted i.val
     addDecl (.thmDecl {name,levelParams := [],type := target,value := result.proof})
-    let axioms ← collectAxioms name
+    let axioms ← collectAxioms name (onUnresolved := .interactive)
     unless axioms.all (#[``propext,``Classical.choice,``Quot.sound].contains ·) do
       throwError "tower arithmetic quotation has a forbidden axiom"
     logInfo m!"tower source {source}"

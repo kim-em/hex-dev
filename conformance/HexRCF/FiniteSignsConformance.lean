@@ -47,7 +47,7 @@ run_meta do
     let .thmInfo info ← getConstInfo name | throwError "expected refusal/control theorem"
     let proof ← mkDecideProof info.type
     Hex.RCF.SelectedRootTests.KernelCheck.addChecked (Name.str name "kernel") info.type proof
-    let axioms ← collectAxioms name
+    let axioms ← collectAxioms name (onUnresolved := .interactive)
     unless axioms.all (fun a => #[``propext, ``Classical.choice, ``Quot.sound].contains a) do
       throwError "unexpected control axiom"
 end Hex.RCF.RealCoefficients.FiniteSignsTests

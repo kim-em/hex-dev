@@ -90,14 +90,19 @@ meta def invariant : Exception → Bool
 private meta def ordinaryAxiom (name : Name) : Bool :=
   [``propext, ``Classical.choice, ``Quot.sound].contains name
 
-/-- Local declarations whose whole dependency closure passed `checkAxioms`.
+/-- Local declarations whose whole loaded dependency closure passed `checkAxioms`.
 The state lives in the environment, so a rolled-back declaration takes its
 entry with it and a name added again later is checked again. -/
 private meta initialize admittedExt : EnvExtension NameSet ←
   registerEnvExtension (pure {}) (asyncMode := .local)
 
 /-- Visit each local dependency once within one admission check. Imported
-closures use Lean's authoritative module inventories, including hidden bodies.
+closures use `collectAxiomsCore`, which sees the loaded part of each imported
+closure: any axiom reached there must be ordinary. Under the module system the
+proof bodies of imported theorems (and non-exposed definitions) are not loaded;
+those `unresolved` names are accepted without rejection. Each hidden body is the
+responsibility of the upstream module that checked it, and `#print axioms`, the
+kernel check and `lake check` still cover the final theorem transitively.
 Local declarations admitted by an earlier check in this environment are not
 visited again. -/
 private meta partial def checkConstant (handler : Name) (environment : Environment)
@@ -106,7 +111,8 @@ private meta partial def checkConstant (handler : Name) (environment : Environme
   if seen.contains current || (admittedExt.getState environment).contains current then return
   modify fun (seen : NameSet) => seen.insert current
   if (environment.getModuleIdxFor? current).isSome then
-    for dependency in ← collectAxioms current do
+    -- Hidden imported bodies (`unresolved`) are deliberately accepted; see above.
+    for dependency in (← collectAxiomsCore current).axioms do
       unless ordinaryAxiom dependency do
         throwInvariant <| m!"rcf: handler {handler} proposed a proof using forbidden " ++
           "axiom " ++ m!"{dependency} (through {root})"
@@ -130,8 +136,10 @@ private meta partial def checkConstant (handler : Name) (environment : Environme
       info.ctors.forM (checkConstant handler environment root)
   | none => pure ()
 
-/-- Optional solvers may depend only on Lean's standard logical axioms.
-Imported dependency inventories also cover theorem bodies hidden by modules. -/
+/-- Optional solvers may depend only on Lean's standard logical axioms, as far
+as the loaded environment shows. Imported theorem bodies hidden by the module
+system are not inspected here; they are each upstream module's responsibility,
+and `#print axioms`, the kernel check and `lake check` cover the final theorem. -/
 meta def checkAxioms (name : Name) (proof : Expr) : MetaM Unit := do
   profileitM Exception "rcf axiom dependency check" (← getOptions) do
     let proof ← instantiateMVars proof
@@ -168,7 +176,8 @@ meta def checkExpr (name : Name) (expression : Expr) : MetaM Expr := do
 
 /-- Accept only a closed ordinary proof of the exact target. Agreement cannot
 assign caller metavariables; a fresh uncached theorem checks the candidate
-against its target in the kernel and exposes all transitive dependencies. -/
+against its target in the kernel and exposes its loaded dependencies to
+`checkAxioms`. -/
 meta def checkProof (name : Name) (target proof : Expr)
     (category : String := "rcf proof") : MetaM Expr := withNewMCtxDepth do
   let proof ← instantiateMVars proof

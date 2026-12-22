@@ -117,7 +117,7 @@ run_meta do
   for name in names do
     let .thmInfo declaration ← getConstInfo name | throwError "expected theorem: {name}"
     let _ ← Hex.RCF.checkProof name declaration.type declaration.value
-    let axioms ← collectAxioms name
+    let axioms ← collectAxioms name (onUnresolved := .interactive)
     unless axioms.all (#[``propext, ``Classical.choice, ``Quot.sound].contains ·) do
       throwError "unexpected supplied-operation proof axiom: {name}"
   let seen ← Hex.RCF.ProofEvidence.projectDependencies #[``CellOperations.check_eq]

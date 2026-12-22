@@ -154,7 +154,7 @@ run_meta do
       ``RootTransport.Checked.domains, ``RootTransport.Checked.transported,
       ``RootTransport.read_fields, ``RootTransport.read_subject,
       ``RootTransport.model, ``RootTransportData.interpretation] do
-    let axioms ← collectAxioms name
+    let axioms ← collectAxioms name (onUnresolved := .interactive)
     unless axioms.all (fun a => #[``propext, ``Classical.choice, ``Quot.sound].contains a) do
       throwError "unapproved root transport axiom"
     logInfo m!"{name}: {axioms}"

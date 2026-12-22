@@ -675,7 +675,7 @@ theorem smaller_cases {P : Formula → Prop} {a b : Formula} (ha : P a) (hb : P 
 
 theorem holds_pick (l : List ℝ) : ∀ φ : Formula, holds l (pick φ) ↔ holds l φ
   | .iff a b => by
-    unfold pick
+    simp only [pick]
     cases expandable (.iff a b)
     · rfl
     · rw [Bool.cond_true]
@@ -686,7 +686,7 @@ theorem holds_pick (l : List ℝ) : ∀ φ : Formula, holds l (pick φ) ↔ hold
 
 theorem valid_pick {n : Nat} : ∀ {φ : Formula}, φ.Valid n → (pick φ).Valid n
   | .iff a b, h => by
-    unfold pick
+    simp only [pick]
     cases expandable (.iff a b)
     · exact h
     · exact smaller_cases (P := fun ψ => ψ.Valid n)

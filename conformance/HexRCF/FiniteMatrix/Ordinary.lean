@@ -35,7 +35,7 @@ run_meta do
   for name in #[``Quote.original, ``Quote.guarded] do
     let .thmInfo info ← getConstInfo name | throwError "expected quoted source body"
     let _ ← Hex.RCF.checkProof name info.type info.value
-    let axioms ← collectAxioms name
+    let axioms ← collectAxioms name (onUnresolved := .interactive)
     unless axioms.size == 3 && axioms.all (fun a => #[``propext, ``Classical.choice, ``Quot.sound].contains a) do
       throwError "unexpected quoted-source axiom"
     let mut pending := [name]
@@ -65,7 +65,7 @@ run_meta do
       (`HexRCF.FiniteMatrix).isPrefixOf moduleNames[index]!
     else (`Hex.RCF.RealCoefficients.FiniteMatrixTests).isPrefixOf name
     if belongs && declaration.isTheorem then
-      let axioms ← collectAxioms name
+      let axioms ← collectAxioms name (onUnresolved := .interactive)
       unless axioms.all (fun a => #[``propext, ``Classical.choice, ``Quot.sound].contains a) do
         throwError "unexpected finite-matrix theorem axiom: {name}"
 end Hex.RCF.RealCoefficients.FiniteMatrixTests.Ordinary

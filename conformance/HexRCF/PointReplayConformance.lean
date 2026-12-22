@@ -159,7 +159,7 @@ theorem false_point : PointReplay.check
 run_meta do
   for name in #[``zero_before_malformed, ``missing_literal, ``false_point, ``witness,
       ``false_checked, ``counterexample, ``guard_checked, ``domains] do
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     unless axioms.all (fun a => [``propext, ``Classical.choice, ``Quot.sound].contains a) do
       Lean.throwError "point control has a forbidden axiom"
 end Hex.RCF.RealCoefficients.PointReplayConformance

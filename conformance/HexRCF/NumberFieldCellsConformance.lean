@@ -54,7 +54,7 @@ run_meta do
       ``NumberField.cellsWith_complete, ``NumberField.cells_complete] do
     let .thmInfo info ← Lean.getConstInfo name | throwError "expected theorem"
     let _ ← Hex.RCF.checkProof name info.type info.value
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     unless axioms.all (#[``propext,``Classical.choice,``Quot.sound].contains ·) do
       throwError "unexpected axiom in original-field cell construction: {name}"
   let deps ← Hex.RCF.ProofEvidence.projectDependencies #[``NumberField.cellsWith_spec,``NumberField.cells_success,

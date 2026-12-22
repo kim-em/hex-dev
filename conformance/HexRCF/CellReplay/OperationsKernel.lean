@@ -74,7 +74,7 @@ elab "#operation_source_quote" : command => liftTermElabM do
 run_meta do
   let .thmInfo declaration ← getConstInfo ``source | throwError "expected actual original-goal proof"
   let _ ← Hex.RCF.checkProof ``source declaration.type declaration.value
-  let axioms ← collectAxioms ``source
+  let axioms ← collectAxioms ``source (onUnresolved := .interactive)
   unless axioms.size == 3 && axioms.all (#[``propext, ``Classical.choice, ``Quot.sound].contains ·) do
     throwError "unexpected original-goal quotation axioms"
   let seen ← Hex.RCF.ProofEvidence.projectDependencies #[``source]

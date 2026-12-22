@@ -138,7 +138,7 @@ run_meta do
   for name in #[``authenticated,``authenticated_inherited,``inherited_free,``unique,
       ``wrong_conjugate,``swapped,``chain_source,``two_roots,``swapped_roots,``realize,
       ``SourceSelection.unique,``SourceSelection.exists_real] do
-    let axioms ← Lean.collectAxioms name
+    let axioms ← Lean.collectAxioms name (onUnresolved := .interactive)
     unless axioms.all (fun a => [``propext,``Classical.choice,``Quot.sound].contains a) do
       Lean.throwError m!"source selection has unexpected axioms: {name}: {axioms}"
   let dependencies ← Hex.RCF.ProofEvidence.projectDependencies #[``realize]

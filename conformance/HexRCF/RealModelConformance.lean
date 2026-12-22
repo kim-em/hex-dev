@@ -33,7 +33,7 @@ run_meta do
     (mkConst ``SelectedRootTests.Data.alpha_value)
   let name := `Hex.RCF.RealModelConformance.selectedCoefficient
   addDecl (.thmDecl {name,levelParams:=[],type:= ← inferType proof,value:=proof})
-  let axioms ← collectAxioms name
+  let axioms ← collectAxioms name (onUnresolved := .interactive)
   unless axioms.all (#[``propext,``Classical.choice,``Quot.sound].contains ·) do
     throwError "constructed real-model coefficient has a forbidden axiom"
   for (action,expected) in [

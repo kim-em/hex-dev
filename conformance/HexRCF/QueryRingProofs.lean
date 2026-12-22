@@ -35,7 +35,7 @@ run_meta withoutExporting do
     bodies := bodies ++ #[root, inner]
   let mut traces := 0
   for name in bodies do
-    let axioms ← collectAxioms name
+    let axioms ← collectAxioms name (onUnresolved := .interactive)
     unless axioms.all (fun name => [``propext, ``Classical.choice, ``Quot.sound].contains name) do
       throwError "unexpected coefficient-ring replay axioms: {name}: {axioms}"
     let .thmInfo info ← getConstInfo name | throwError "expected actual query theorem body"

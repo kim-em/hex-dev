@@ -598,7 +598,7 @@ theorem rank_eq_of_checkList (n m : Nat) (L : List (List Int)) (c : RankWitness)
       rw [← Int.cast_det, h0, Int.cast_zero]
     calc r = Fintype.card (Fin r) := (Fintype.card_fin r).symm
       _ = B.rank := (Matrix.rank_of_det_ne_zero hB).symm
-      _ ≤ A.rank := Matrix.rank_submatrix_le _ _ _
+      _ ≤ A.rank := Matrix.rank_submatrix_le_of_finite_width _ _ _
   -- the upper bound, over `Int`
   have hup : A.rank ≤ r := by
     let P : Matrix (Fin r) (Fin m) ℤ := A.submatrix rowF id

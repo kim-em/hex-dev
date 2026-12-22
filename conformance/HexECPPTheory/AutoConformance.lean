@@ -169,7 +169,7 @@ example : Nat.Prime 17 := by primality? (method := ecpp)
 -- Heartbeat exhaustion is observed at a phase boundary, not reported as search failure.
 set_option maxHeartbeats 1000 in
 /--
-error: (deterministic) timeout at `«ECPP preflight»`, maximum number of heartbeats (1000) has been reached
+error: (deterministic) timeout at `«ECPP conversion»`, maximum number of heartbeats (1000) has been reached
 
 Note: Use `set_option maxHeartbeats <num>` to set the limit.
 

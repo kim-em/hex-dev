@@ -123,8 +123,9 @@ theorem step_spec (p : UInt64) (columns : Nat) (rows values : Array ByteArray)
   case inv5 =>
     expose_names
     exact Invariant.withEarlyReturnNewDo
-      (onContinue := fun cur ⟨ps, pvs, sl, ks⟩ => ⌜C.Inst kinds_1 band l
-        (Signature.bandPortable p_1 columns pivots pivotVs slot w (band.map fun b => (rows[b]!, values[b]!))).1
+      (onContinue := fun cur ⟨ps, pvs, sl, ks⟩ => ⌜C.Inst r_4.2.1 r_4.2.2.2.1 r_4.2.2.2.2
+        (Signature.bandPortable p_1 columns pivots pivotVs slot w
+          (r_4.2.2.2.1.map fun b => (rows[b]!, values[b]!))).1
         pivots pivotVs cur.prefix.length ps pvs sl ks⌝)
       (onReturn := fun ret _ => ⌜ret.status ≠ 1⌝)
   case inv6 =>
@@ -219,10 +220,11 @@ theorem step_spec (p : UInt64) (columns : Nat) (rows values : Array ByteArray)
   case vc25 =>
     expose_names
     have hm : C.Main r_3 pivots pivotVs slot kinds := (early_cont h_16).main
-    have hf : C.Form r_3 kinds kinds_1 band l := early_cont' h_11 h_17
-    have hres := band_spec (C.bandOf pivots pivotVs slot band) (bandOf_pre hf hp hp64 hm.table)
+    have hf : C.Form r_3 kinds r_4.2.1 r_4.2.2.2.1 r_4.2.2.2.2 := early_cont' h_11 h_17
+    have hres := band_spec (C.bandOf pivots pivotVs slot r_4.2.2.2.1)
+      (bandOf_pre hf hp hp64 hm.table)
     obtain ⟨hc, hb⟩ := cursor_eq h_12
-    have := inst_empty hm hf (early_cont h_18) (by omega)
+    have := inst_empty hm hf (early_cont h_18) (by rw [Nat.zero_add] at hb; exact hb)
       (by rw [show pref_1.length = cur_1 by omega]; exact empty h_13)
     rw [List.length_append, List.length_singleton]; exact this
   case vc27 =>
@@ -233,8 +235,9 @@ theorem step_spec (p : UInt64) (columns : Nat) (rows values : Array ByteArray)
   case vc29 =>
     expose_names
     have hm : C.Main r_3 pivots pivotVs slot kinds := (early_cont h_18).main
-    have hf : C.Form r_3 kinds kinds_1 band l := early_cont' h_11 h_19
-    have hres := band_spec (C.bandOf pivots pivotVs slot band) (bandOf_pre hf hp hp64 hm.table)
+    have hf : C.Form r_3 kinds r_4.2.1 r_4.2.2.2.1 r_4.2.2.2.2 := early_cont' h_11 h_19
+    have hres := band_spec (C.bandOf pivots pivotVs slot r_4.2.2.2.1)
+      (bandOf_pre hf hp hp64 hm.table)
     have hp31 : p_1 < 2147483648 := (frame h_1).2.1
     have hp32 : C.p ≤ 2 ^ 32 := Nat.le_of_lt (Nat.lt_trans hp31 (by norm_num))
     obtain ⟨hc, hb⟩ := cursor_eq h_12
@@ -245,23 +248,26 @@ theorem step_spec (p : UInt64) (columns : Nat) (rows values : Array ByteArray)
   case vc30 =>
     expose_names
     have hm : C.Main r_3 pivots pivotVs slot kinds := (early_cont h_14).main
-    have hf : C.Form r_3 kinds kinds_1 band l := early_cont' h_11 h_15
-    have hres := band_spec (C.bandOf pivots pivotVs slot band) (bandOf_pre hf hp hp64 hm.table)
+    have hf : C.Form r_3 kinds r_4.2.1 r_4.2.2.2.1 r_4.2.2.2.2 := early_cont' h_11 h_15
+    have hres := band_spec (C.bandOf pivots pivotVs slot r_4.2.2.2.1)
+      (bandOf_pre hf hp hp64 hm.table)
     exact inst_start hm hf hres
   case vc31 => expose_names; exact early_ret (Q := fun a : Signature.Step => a.status ≠ 1) h_12 h_17
   case vc32 =>
     expose_names
     have hm : C.Main r_3 pivots pivotVs slot kinds := (early_cont h_16).main
-    have hf : C.Form r_3 kinds kinds_1 band l := early_cont' h_11 h_17
-    have hres := band_spec (C.bandOf pivots pivotVs slot band) (bandOf_pre hf hp hp64 hm.table)
+    have hf : C.Form r_3 kinds r_4.2.1 r_4.2.2.2.1 r_4.2.2.2.2 := early_cont' h_11 h_17
+    have hres := band_spec (C.bandOf pivots pivotVs slot r_4.2.2.2.1)
+      (bandOf_pre hf hp hp64 hm.table)
     have hi := early_cont' h_12 h_18
     rw [prefix_length, Nat.sub_zero] at hi
     exact loop_break (band_done hm hf hres hi)
   case vc33 =>
     expose_names
     have hm : C.Main r_3 pivots pivotVs slot kinds := (early_cont h_16).main
-    have hf : C.Form r_3 kinds kinds_1 band l := early_cont' h_11 h_17
-    have hres := band_spec (C.bandOf pivots pivotVs slot band) (bandOf_pre hf hp hp64 hm.table)
+    have hf : C.Form r_3 kinds r_4.2.1 r_4.2.2.2.1 r_4.2.2.2.2 := early_cont' h_11 h_17
+    have hres := band_spec (C.bandOf pivots pivotVs slot r_4.2.2.2.1)
+      (bandOf_pre hf hp hp64 hm.table)
     have hi := early_cont' h_12 h_18
     rw [prefix_length, Nat.sub_zero] at hi
     exact loop_next h_4 rfl (early_cont h_16) hf.lt (band_done hm hf hres hi)
