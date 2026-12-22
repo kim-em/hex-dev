@@ -67,9 +67,9 @@ theorem negative : ∃ x : ℝ, x ^ 2 = 2 ∧ x < 0 := by
   have negative : SignType.sign (2*x) = -1 := by
     generalize h : SignType.sign (2*x) = s at sign ⊢
     cases s with
-    | neg => rfl
+    | neg_one => rfl
     | zero => change (0 : Int) = -1 at sign; norm_num at sign
-    | pos => change (1 : Int) = -1 at sign; norm_num at sign
+    | one => change (1 : Int) = -1 at sign; norm_num at sign
   exact ⟨x, square, by have := sign_eq_neg_one_iff.mp negative; linarith⟩
 
 /-- The accepted whole-line table contains every real root, including roots
