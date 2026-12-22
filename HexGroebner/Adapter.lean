@@ -150,14 +150,15 @@ section GF2n
 
 /-- The packed single-word field `GF(2^n) = F_2[x]/(x^n + irr)` of `HexGF2`.
 Codes are bit patterns; multiplication is carry-less followed by reduction,
-through validated tables for fields of at most `Coefficients.Table.limit`
-elements; certificates add codes as exclusive or and carry those tables
+through validated tables for fields of at most `Coefficients.Table.binaryLimit`
+elements, above which the native kernel's carry-less products are faster;
+certificates add codes as exclusive or and carry those tables
 (`Coefficients.digitCodes 2 n`). -/
 def gf2n (n : Nat) (irr : UInt64) (hn : 0 < n) (hn64 : n < 64)
     (hirr : GF2Poly.Irreducible (GF2Poly.ofUInt64Monic irr n)) : Adapter :=
   let base : Coefficients := .ops (2 ^ n) (gf2nAdd n irr hn hn64 hirr)
     (gf2nMul n irr hn hn64 hirr) (gf2nNeg n irr hn hn64 hirr)
-  let table := Coefficients.Table.of? base
+  let table := Coefficients.Table.of? base Coefficients.Table.binaryLimit
   { characteristic := 2
     degree := n
     modulus := (List.range (n + 1)).map fun i =>

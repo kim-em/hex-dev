@@ -248,10 +248,11 @@ new pivots join the basis through the Gebauer–Möller pair update, and the
 result is interreduced. `HexGroebner.ExtensionMatrix` eliminates each matrix
 with a dense accumulator, natively when the adapter supplies a kernel
 (`Adapter.kernel`, `ffi/extension_eliminate.c`, carrier
-`HexGroebnerExtensionNative`): logarithm tables for fields of at most
-`Coefficients.Table.limit` elements, with exclusive-or sums for the packed
-fields of `Adapter.gf2n`, and carry-less products with one delayed reduction per column for
-`GF(2^n)`, `n ≤ 32`, above that size. Its Lean body is the portable
+`HexGroebnerExtensionNative`): logarithm tables for quotient fields of at most
+`Coefficients.Table.limit` (`2^16`) elements and for the packed fields of
+`Adapter.gf2n` of at most `Coefficients.Table.binaryLimit` (`2^12`), with
+exclusive-or sums for the latter, and carry-less products with one delayed
+reduction per column for `GF(2^n)`, `n ≤ 32`, above that size. Its Lean body is the portable
 elimination on the admitted range; other fields run that elimination in the
 adapter's arithmetic. The elimination interface mirrors the prime-field
 `eliminateWith` (`Echelon`, `Pivot`, `RowOp`, a work allowance and an
@@ -276,7 +277,8 @@ each, with the same quotients as term-by-term division. Code
 arithmetic is native on a bounded range (`HexGroebner.FieldCodes`, carrier
 `HexGroebnerFieldNative`): quotient fields with `p < 2^31` and `p^k < 2^32`,
 packed fields with `n < 64`, each falling back to the exported portable
-definition. Fields of at most `Coefficients.Table.limit` elements use
+definition. Quotient fields of at most `Coefficients.Table.limit` elements,
+and packed fields of at most `Coefficients.Table.binaryLimit`, use
 exponential, logarithm and Zech tables built from that arithmetic and trusted
 only after `Coefficients.Table.valid` checks them;
 `HexGroebnerTheory.Presentation.tabulate` proves the table arithmetic presents

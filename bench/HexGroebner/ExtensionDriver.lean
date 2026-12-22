@@ -49,6 +49,7 @@ private def rabin (p : Nat) [ZMod64.Bounds p] (hp : Hex.Nat.Prime p) (coeffs : A
 
 private instance : ZMod64.Bounds 3 := ⟨by decide, by decide⟩
 private instance : ZMod64.Bounds 7 := ⟨by decide, by decide⟩
+private instance : ZMod64.Bounds 251 := ⟨by decide, by decide⟩
 
 /-- The prime field of a raw modulus, admitted by the checked primality
 decision `Hex.Nat.isPrime?` within its default fuel. A composite modulus and
@@ -60,15 +61,18 @@ private def primeOf? (p : Nat) : Option Adapter :=
 
 set_option compiler.extract_closed false in
 /-- Named fields: `gfq5^4` is `F_5[a]/(a^4 + 2)`, `gfq3^2` and `gfq7^3` use
-the Conway moduli `a^2 + 2a + 2` and `a^3 + 6a^2 + 4`, `gf2^n` are packed
-fields `F_2[a]/(a^n + irr)`, and `prime:<p>` is the prime field of any prime
-`p`, including `p ≥ 2^31`, on the portable route. Only the requested field is
-built: closed-term extraction is off so that the others are not constructed,
-with their tables, at startup. -/
+the Conway moduli `a^2 + 2a + 2` and `a^3 + 6a^2 + 4`, `gfq7^5` and
+`gfq251^2`, of 16807 and 63001 elements, use `a^5 + a + 4` and `a^2 + 1`,
+`gf2^n` are packed fields `F_2[a]/(a^n + irr)`, and `prime:<p>` is the prime
+field of any prime `p`, including `p ≥ 2^31`, on the portable route. Only the
+requested field is built: closed-term extraction is off so that the others are
+not constructed, with their tables, at startup. -/
 private def field? : String → Option Adapter
   | "gfq5^4" => some (gf625 ())
   | "gfq3^2" => rabin 3 (by decide) #[2, 2, 1]
   | "gfq7^3" => rabin 7 (by decide) #[4, 0, 6, 1]
+  | "gfq7^5" => rabin 7 (by decide) #[4, 1, 0, 0, 0, 1]
+  | "gfq251^2" => rabin 251 (by decide) #[1, 0, 1]
   | "gf2^4" => Adapter.binary? 4 0b0011
   | "gf2^8" => Adapter.binary? 8 0x1B
   | "gf2^16" => Adapter.binary? 16 0x2D
