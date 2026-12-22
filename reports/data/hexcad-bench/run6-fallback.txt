@@ -1,0 +1,8 @@
+# cpu=5 load=35.01 42.65 50.92 start=2026-12-22T13:05:52Z :: timeout 600 .lake/build/bin/hexcad_bench sizes product-value mcCallum
+product-value op=mcCallum used=Hex.CAD.Operator.collins ms=1 projection=[1, 1, 1] cells=[3, 7, 11] total=21 free=3 augmented=false atoms=1
+# rss=78944kB wall=0.16s
+# rc=0 load=35.01 42.65 50.92 end=2026-12-22T13:05:52Z
+# cpu=14 load=35.01 42.65 50.92 start=2026-12-22T13:05:53Z :: timeout 600 .lake/build/bin/hexcad_bench sizes quadratic-root mcCallum
+quadratic-root op=mcCallum used=Hex.CAD.Operator.collins ms=15 projection=[1, 1, 2, 1] cells=[3, 9, 35, 61] total=108 free=35 augmented=false atoms=4
+# rss=78868kB wall=0.20s
+# rc=0 load=35.01 42.65 50.92 end=2026-12-22T13:05:53Z
