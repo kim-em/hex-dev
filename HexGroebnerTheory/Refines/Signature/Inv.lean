@@ -94,6 +94,12 @@ structure Valid (lab : ℕ → Label (order context) f) (state : State) : Prop w
     (state.pending.getD d {}).exps.size =
       4 * context.variables * (state.pending.getD d {}).packed
   interned : ∀ d, ∀ a ∈ (state.pending.getD d {}).sigs, a.schreyer < T.count
+  /-- Every pending copy is a copy of a module term. -/
+  terms : ∀ d, (∀ k < (state.pending.getD d {}).packed, ∃ t : Term (order context) f,
+      Native.read (state.pending.getD d {}).index 4 (4 * k) = t.index.val ∧
+      ∀ v : Fin context.variables, vecAt context.variables (state.pending.getD d {}).exps k v =
+        t.schreyer v) ∧
+    ∀ a ∈ (state.pending.getD d {}).sigs, ∃ t : Term (order context) f, Represents T a t
 
 /-- The first `r` of `n` elements are the indexed generators, with signatures `eᵢ`. -/
 def Gens (lab : ℕ → Label (order context) f) (n : ℕ) : Prop :=
@@ -249,6 +255,16 @@ theorem syzygy_of_covers {t : Term (order context) f}
   rw [hus v]
   exact this
 
+/-- Every pending copy has the index of a generator. -/
+theorem bounded (d : ℕ) : (∀ k < (state.pending.getD d {}).packed,
+      Native.read (state.pending.getD d {}).index 4 (4 * k) < r) ∧
+    ∀ a ∈ (state.pending.getD d {}).sigs, a.index < r := by
+  refine ⟨fun k hk => ?_, fun a ha => ?_⟩
+  · obtain ⟨t, ht, -⟩ := (h.terms d).1 k hk
+    rw [ht]; exact t.index.isLt
+  · obtain ⟨t, ht⟩ := (h.terms d).2 a ha
+    rw [← ht.1]; exact t.index.isLt
+
 /-- `Valid` survives an extension of the arena. -/
 theorem extend (hT : TableValid T context.variables) (hT' : TableValid T' context.variables)
     (hx : Extends T T') : Valid context T' f lab state := by
@@ -271,6 +287,9 @@ theorem extend (hT : TableValid T context.variables) (hT' : TableValid T' contex
     fun k hk => by rw [hpoly k hk, (hcan k hk).1.degree hT'.arity (hcan k hk).2]; rfl
   refine { h with canonical := hcan, poly := hpoly, sig := hsig, genLead := hgen
                   interned := fun d a ha => Nat.lt_of_lt_of_le (h.interned d a ha) hx.count
+                  terms := fun d => ⟨(h.terms d).1, fun a ha => by
+                    obtain ⟨t, ht⟩ := (h.terms d).2 a ha
+                    exact ⟨t, represents_extend hT.arity hx (h.interned d a ha) ht⟩⟩
                   rank := rankOk_congr (fun a ha b hb => ?_) h.rank }
   rw [State.ratio_def, State.ratio_def,
     compareRatio_eq hT'.coherent (hsig a ha).2 (hsig b hb).2 (hlead a ha) (hlead b hb),

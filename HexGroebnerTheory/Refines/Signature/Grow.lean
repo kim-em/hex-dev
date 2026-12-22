@@ -231,13 +231,19 @@ private theorem Valid.withSets {T : MonomialTable} (hv : Valid context T f lab s
   syzygy := hsets
   interned := hv.interned
   pending := hv.pending
+  terms := hv.terms
 
 /-- `Valid` with the pending signatures replaced by aligned ones. -/
 private theorem Valid.withPending {T : MonomialTable} (hv : Valid context T f lab state)
     {pending : Std.TreeMap Nat Hex.Groebner.Signature.Pending}
     (hp : ∀ d, (pending.getD d {}).index.size % 4 = 0 ∧
       (pending.getD d {}).exps.size = 4 * context.variables * (pending.getD d {}).packed)
-    (hi : ∀ d, ∀ a ∈ (pending.getD d {}).sigs, a.schreyer < T.count) :
+    (hi : ∀ d, ∀ a ∈ (pending.getD d {}).sigs, a.schreyer < T.count)
+    (hb : ∀ d, (∀ k < (pending.getD d {}).packed, ∃ t : Term (order context) f,
+        Native.read (pending.getD d {}).index 4 (4 * k) = t.index.val ∧
+        ∀ v : Fin context.variables, vecAt context.variables (pending.getD d {}).exps k v =
+          t.schreyer v) ∧
+      ∀ a ∈ (pending.getD d {}).sigs, ∃ t : Term (order context) f, Represents T a t) :
     Valid context T f lab { state with pending } where
   aligned := ⟨hv.aligned.1, hv.aligned.2, hv.aligned.3, hv.aligned.4, hv.aligned.5,
     hv.aligned.6, hv.aligned.7⟩
@@ -255,6 +261,7 @@ private theorem Valid.withPending {T : MonomialTable} (hv : Valid context T f la
   syzygy := hv.syzygy
   pending := hp
   interned := hi
+  terms := hb
 
 /-! # Appending pending entries to a class -/
 
@@ -341,6 +348,36 @@ private theorem fold_spec {arity : Nat} {plan : Install} (hi : plan.pendingIndex
       · exact ⟨e.packed, by omega, by rw [(hold' _ (by omega)).1, hrd],
           fun v hv => by rw [(hold' _ (by omega)).2 v hv, hvn v hv]⟩
       · exact hnew' j hj
+
+/-- Appending entries of a plan whose packed copies satisfy `Q` to a class whose
+packed copies satisfy `Q` keeps them satisfying `Q`; `Q` reads the index and
+the exponents below the arity. -/
+private theorem fold_copies {arity : Nat} {plan : Install} {Q : Nat → (Nat → Nat) → Prop}
+    (hQ : ∀ i u u', (∀ v < arity, u v = u' v) → Q i u → Q i u')
+    (hi : plan.pendingIndex.size % 4 = 0)
+    (hx : plan.pendingExps.size = 4 * arity * (plan.pendingIndex.size / 4)) :
+    ∀ (ks : List Nat), (∀ k ∈ ks, k < plan.pendingIndex.size / 4) →
+      (∀ k ∈ ks, Q (read plan.pendingIndex 4 (4 * k)) (vecAt arity plan.pendingExps k)) →
+      ∀ e : Hex.Groebner.Signature.Pending, AlignedClass arity e →
+      (∀ p < e.packed, Q (read e.index 4 (4 * p)) (vecAt arity e.exps p)) →
+      ∀ p < (ks.foldl (Pending.add arity plan) e).packed,
+        Q (read (ks.foldl (Pending.add arity plan) e).index 4 (4 * p))
+          (vecAt arity (ks.foldl (Pending.add arity plan) e).exps p) := by
+  intro ks
+  induction ks with
+  | nil => intro _ _ e _ he; exact he
+  | cons k ks ih =>
+    intro hks hkr e he hb
+    obtain ⟨ha, hpk, hold, hrd, hexp⟩ := add_spec hi hx (hks k (by simp)) he
+    simp only [List.foldl_cons]
+    refine ih (fun j hj => hks j (by simp [hj])) (fun j hj => hkr j (by simp [hj])) _ ha
+      fun p hp => ?_
+    rw [hpk] at hp
+    rcases Nat.lt_succ_iff_lt_or_eq.mp hp with hp | rfl
+    · rw [(hold p hp).1]
+      exact hQ _ _ _ (fun v hv => ((hold p hp).2 v hv).symm) (hb p hp)
+    · rw [hrd]
+      exact hQ _ _ _ (fun v hv => (hexp v hv).symm) (hkr k (by simp))
 
 /-- Appending packed entries keeps the interned signatures. -/
 private theorem foldl_add_sigs {arity : Nat} {plan : Install} (ks : List Nat)
@@ -430,7 +467,8 @@ theorem Valid.push (hT : TableValid s.table context.variables)
       syzygySize := hsyz ▸ hv.syzygySize
       syzygy := hsyz ▸ hv.syzygy
       pending := hpend ▸ hv.pending
-      interned := hpend ▸ hv.interned }
+      interned := hpend ▸ hv.interned
+      terms := hpend ▸ hv.terms }
   · rw [hsz] at hk
     rw [hbasis, hget k (by omega)]
     split
@@ -555,9 +593,31 @@ theorem Valid.install (hT : TableValid s.table context.variables)
       fun d a ha => by
         rw [(hpend d).1, foldl_add_sigs] at ha
         exact hv.interned d a ha
-    rw [hQ] at hp hi
+    have hplan : ∀ t < plan.pendingIndex.size / 4, ∃ u : Term (order context) f,
+        Native.read plan.pendingIndex 4 (4 * t) = u.index.val ∧
+        ∀ v : Fin context.variables, vecAt context.variables plan.pendingExps t v = u.schreyer v := by
+      intro t ht
+      obtain ⟨i, hi', -, -, hrd, hexp⟩ := hI.pending t ht
+      obtain ⟨hx, hy⟩ := orientPair_le (rank := state.rank) hi'
+      have pe := pairSig_eq hd hx hy
+      exact ⟨_, hrd.trans pe.2, fun v => (hexp v v.isLt).trans (pe.1 v)⟩
+    have hb : ∀ d, (∀ k < (state'.pending.getD d {}).packed, ∃ u : Term (order context) f,
+        Native.read (state'.pending.getD d {}).index 4 (4 * k) = u.index.val ∧
+        ∀ v : Fin context.variables, vecAt context.variables (state'.pending.getD d {}).exps k v =
+          u.schreyer v) ∧
+        ∀ a ∈ (state'.pending.getD d {}).sigs, ∃ u : Term (order context) f,
+          Represents s.table a u := fun d => by
+      rw [(hpend d).1]
+      refine ⟨fold_copies (Q := fun i w => ∃ u : Term (order context) f, i = u.index.val ∧
+          ∀ v : Fin context.variables, w v = u.schreyer v)
+        (fun i w w' hw ⟨u, h1, h2⟩ => ⟨u, h1, fun v => (hw v v.isLt).symm.trans (h2 v)⟩)
+        hI.indexSize hI.expsSize _ (hmem d) (fun k hk => hplan k (hmem d k hk)) _
+        (hv.pending d) (hv.terms d).1, fun a ha => ?_⟩
+      rw [foldl_add_sigs] at ha
+      exact (hv.terms d).2 a ha
+    rw [hQ] at hp hi hb
     rw [heq]
-    exact (hv.withSets hsize hsets).withPending hp hi
+    exact (hv.withSets hsize hsets).withPending hp hi hb
   have hsyz : state'.syzygies = plan.sets := by rw [heq]
   have key : ∀ i < n, state.rank[i]! ≠ state.rank[n]! →
       Syzygy (order context) f (Label.jsig (order context) f (lab (orientPair state.rank i n).1)

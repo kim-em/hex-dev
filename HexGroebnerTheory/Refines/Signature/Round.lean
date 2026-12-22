@@ -358,14 +358,14 @@ theorem round_exit {F : List (Poly context)} {limits : Limits} {cp cp' : Signatu
   clear h₀
   have hT := hI.table
   have hv₀ : Valid context s₀.table f lab cp.state := hf₀.1 ▸ hv
-  obtain ⟨hT₁, hx₁, hS₁, hst₁, hal₁, hin₁, hids, hnd, hpend⟩ :=
+  obtain ⟨hT₁, hx₁, hS₁, hst₁, hal₁, hin₁, hbd₁, hids, -, hnd, hpend⟩ :=
     select_spec (hf₀.1 ▸ hT) hv₀ hsel
   have e₁ : s₁'.table = s₁.table := hf₁.1
   have hT₁' : TableValid s₁'.table context.variables := e₁ ▸ hT₁
   have hS₁' : Support.SupportValid s₁'.support := by rw [hf₁.2, hS₁, hf₀.2]; exact hI.support
   have hX : Extends s.table s₁'.table := by rw [e₁, ← hf₀.1]; exact hx₁
   have hv₁ : Valid context s₁'.table f lab state₁ := by
-    have := (hv₀.extend (hf₀.1 ▸ hT) hT₁ hx₁).withPending hal₁ hin₁
+    have := (hv₀.extend (hf₀.1 ▸ hT) hT₁ hx₁).withPending hal₁ hin₁ hbd₁
     rw [← hst₁] at this
     exact e₁ ▸ this
   have hbasis : state₁.basis = cp.state.basis := by rw [hst₁]

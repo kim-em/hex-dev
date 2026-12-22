@@ -239,7 +239,9 @@ private theorem build_holds {limits : Limits} {F : List (Poly context)} {echelon
         Array.getElem_replicate]
       exact ⟨by simp [Native.Signature.Syzygies.valid, Native.Signature.Syzygies.size], fun e he => by simp [Native.Signature.Syzygies.size] at he⟩
     pending d := by simp [st₀, Hex.Groebner.Signature.Pending.packed]
-    interned d a ha := by simp [st₀] at ha }
+    interned d a ha := by simp [st₀] at ha
+    terms d := ⟨fun k hk => by simp [st₀, Hex.Groebner.Signature.Pending.packed] at hk,
+      fun a ha => by simp [st₀] at ha⟩ }
   -- Push the generators.
   rw [holds_bind]
   refine holds_mono (Q := fun (st : State) w => w.table = T ∧ w.support = s.support ∧
