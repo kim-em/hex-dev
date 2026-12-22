@@ -45,11 +45,13 @@ struct group_frame;
 static void head_rank(const struct group_frame *f,uint64_t col,uint64_t rank);
 #define HEX_GROEBNER_GROUP_HEAD(f,col,rank) head_rank((f),(col),(rank))
 /* Every delayed job finds its slot's touched map cleared by the previous one,
-   and its cells zero, or p when lazy. */
+   and its cells zero, p when lazy, or a multiple of p when wide. */
+static _Atomic uint64_t stale_cells=0;
 #define HEX_GROEBNER_GROUP_ZERO(f,g) \
     for(uint64_t zero_i=0;zero_i<(f)->columns*((f)->narrow?32:16);++zero_i) { \
         uint32_t zero_x=(f)->narrow?((const uint16_t *)(g)->acc)[zero_i]:((const uint32_t *)(g)->acc)[zero_i]; \
-        assert(!zero_x || ((f)->lazy && zero_x==(f)->p)); \
+        assert(!zero_x || ((f)->lazy && zero_x==(f)->p) || (!(f)->narrow && zero_x%(f)->p==0)); \
+        if(zero_x && !(f)->narrow) atomic_fetch_add(&stale_cells,1); \
     }
 #define HEX_GROEBNER_GROUP_CLEAN(map,bytes) \
     for(uint64_t clean_i=0;clean_i<(bytes);++clean_i) assert(!(map)[clean_i])
@@ -458,8 +460,94 @@ static void check_bare(uint64_t columns,uint64_t nt,unsigned density,int echelon
     lean_dec(reference);lean_dec(rs);lean_dec(ts);lean_dec(ss);free(cols);free(vals);
 }
 
+/* A wide cell value of one of several kinds for prime p: zero, small, near
+   2^32, a multiple of p, next to a multiple of p, or random. */
+static uint32_t wide_cell(uint64_t p) {
+    uint64_t x=next(),k=x%64,top=(UINT64_C(1)<<32)/p;
+    switch((unsigned)(x>>8)%7) {
+    case 0: return 0;
+    case 1: return (uint32_t)k;
+    case 2: return (uint32_t)(UINT32_MAX-k);
+    case 3: return (uint32_t)(((x>>16)%(top+1))*p);
+    case 4: {
+        uint64_t v=((x>>16)%top+1)*p;
+        if(k&1) return (uint32_t)(v-1-k%3);
+        return (uint32_t)(v+k%3<(UINT64_C(1)<<32)?v+k%3:v-1);
+    }
+    case 5: return (uint32_t)((x>>16)%p);
+    default: return (uint32_t)(x>>16);
+    }
+}
+
+/* The wide pivot updates on cells that are any representatives: after
+   subtracting a[r]*pivot every cell is congruent to the exact difference, the
+   lanes with a[r] = 0 are unchanged, and the scalar, AVX2 and AVX-512
+   routes store the same cells. Primes just below and above 2^30 and just
+   below 2^31, where the Shoup product reaches 2p and a wrapped difference
+   comes closest to wrap = 2^32 mod p. */
+static unsigned update32_checks=0;
+static void check_update32(void) {
+    uint64_t primes[]={65537,1000003,1073741789,1073741827,2147483587,2147483629,2147483647};
+    enum {COLS=40};
+    uint32_t base[COLS*16] __attribute__((aligned(64))),out[3][COLS*16] __attribute__((aligned(64)));
+    uint8_t touched[3][COLS],ids[4*COLS],cfs[4*COLS];
+    uint32_t a[16] __attribute__((aligned(64))),m[16] __attribute__((aligned(64)));
+    for(unsigned i=0;i<sizeof(primes)/sizeof(primes[0]);++i) {
+        uint64_t p=primes[i],pinv=UINT64_MAX/p;
+        uint32_t wrap=(uint32_t)((UINT64_C(1)<<32)%p);
+        for(unsigned round=0;round<3000;++round) {
+            /* A pivot over distinct increasing columns; entry 0 is its head. */
+            uint64_t size=1;
+            for(uint32_t col=(uint32_t)(next()%3);col<COLS && size<COLS;col+=1+(uint32_t)(next()%3)) {
+                uint32_t c=(uint32_t)(next()%4==0?(next()&1?p-1:1):next()%p);
+                for(unsigned b=0;b<4;++b) {ids[4*size+b]=(uint8_t)(col>>(8*b));cfs[4*size+b]=(uint8_t)(c>>(8*b));}
+                ++size;
+            }
+            for(unsigned b=0;b<4;++b) {ids[b]=0;cfs[b]=0;}
+            group_pivot pv={ids,cfs,size};
+            for(unsigned r=0;r<16;++r) {
+                uint64_t x=next();
+                a[r]=(uint32_t)(x%5==0?0:x%5==1?p-1:(x>>8)%p);
+                m[r]=a[r]?group_shoup(a[r],p,pinv):0;
+            }
+            for(unsigned k=0;k<COLS*16;++k) base[k]=wide_cell(p);
+            unsigned routes=1;
+            for(unsigned v=0;v<3;++v) {memcpy(out[v],base,sizeof(base));memset(touched[v],0,COLS);}
+            group_update_scalar(out[0],touched[0],pv,a,m,(uint32_t)p,wrap,4);
+#if HEX_GROEBNER_AVX2
+            if(hex_avx2_available()) {group_update_avx2(out[1],touched[1],pv,a,m,(uint32_t)p,wrap,4);routes|=2;}
+#endif
+#if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
+            if(delayed_avx512_available()) {group_update_avx512(out[2],touched[2],pv,a,m,(uint32_t)p,wrap,4);routes|=4;}
+#endif
+            for(unsigned v=1;v<3;++v) if(routes>>v&1) {
+                assert(!memcmp(out[v],out[0],sizeof(base)));
+                assert(!memcmp(touched[v],touched[0],COLS));
+            }
+            /* The calling thread reads the updated cells as their residues. */
+            group_frame f;memset(&f,0,sizeof(f));
+            f.p=p;f.pinv=pinv;f.wrap=wrap;
+            group_job g;memset(&g,0,sizeof(g));
+            g.acc=out[0];
+            for(uint32_t col=0;col<COLS;++col) {
+                uint32_t c=0;int hit=0;
+                for(uint64_t j=1;j<size;++j) if(group_column(ids,j)==col) {c=group_cf(cfs,j,4);hit=1;}
+                assert(touched[0][col]==hit);
+                for(unsigned r=0;r<16;++r) {
+                    uint32_t t=base[col*16+r],y=out[0][col*16+r];
+                    if(!a[r] || !hit) {assert(y==t);continue;}
+                    uint64_t want=((uint64_t)t%p+p-(uint64_t)a[r]*c%p)%p;
+                    assert(y%p==want && group_residue(y,p,pinv)==want && group_get(&f,&g,col,r)==want);
+                }
+            }
+            ++update32_checks;
+        }
+    }
+}
+
 /* Wide head multipliers against the scalar Shoup multipliers, at the
-   residues nearest 0, p/2 and p and at random ones, for small and large p. */
+   residues nearest 0, p/2 and p and at random ones, for small and large p,
+   and on cells that are other representatives of those residues. */
 static void check_head32(void) {
 #if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
     if(!delayed_avx512_available()) return;
@@ -481,12 +569,20 @@ static void check_head32(void) {
                 uint64_t near=(k+1)*inverse%f.p;
                 cell[r]=(uint32_t)(kind==0?0:kind==1?k%f.p:kind==2?f.p-1-k%f.p:kind==3?(f.p/2+k)%f.p:
                     kind==4?near:kind==5?f.p-near:(x>>16)%f.p);
+                /* Every other round, another representative below 2^32. */
+                if(round&1) {
+                    uint64_t top=((UINT64_C(1)<<32)-1-cell[r])/f.p;
+                    cell[r]=r==0?(uint32_t)(top*f.p+cell[r]):(uint32_t)(((x>>40)%(top+1))*f.p+cell[r]);
+                }
             }
-            uint32_t want=0;
-            for(unsigned r=0;r<16;++r) want|=(uint32_t)(cell[r]!=0)<<r;
-            uint32_t in[16];memcpy(in,cell,sizeof(in));
+            uint32_t want=0,stored[16];
+            memcpy(stored,cell,sizeof(stored));
+            uint32_t in[16];
+            for(unsigned r=0;r<16;++r) {in[r]=(uint32_t)(stored[r]%f.p);want|=(uint32_t)(in[r]!=0)<<r;}
             uint32_t nz=group_head32(&f,cell,a,m);
             assert(nz==want);
+            /* The cell is cleared even when every residue is zero. */
+            for(unsigned r=0;r<16;++r) assert(cell[r]==0);
             if(!nz) continue;
             for(unsigned r=0;r<16;++r) {
                 /* How often the truncation needed each correction. */
@@ -508,7 +604,8 @@ static void check_head32(void) {
 int main(void) {
     lean_initialize_runtime_module();
     check_head32();
-    uint64_t primes[]={3,251,257,65521,65537,2147483647};
+    check_update32();
+    uint64_t primes[]={3,251,257,65521,65537,1073741789,1073741827,2147483629,2147483647};
     uint64_t shapes[][2]={{1,9},{40,7},{97,9},{150,40},{301,100},{600,300}};
     for(unsigned i=0;i<sizeof(primes)/sizeof(primes[0]);++i)
         for(unsigned j=0;j<sizeof(shapes)/sizeof(shapes[0]);++j)
@@ -547,6 +644,8 @@ int main(void) {
     assert(bare_frames>=5);
     assert(started && restarts && atomic_load(&group_updates) && atomic_load(&head_searches) && atomic_load(&f2_widths)==15 &&
         atomic_load(&packed_widths)==15 && packed_restarts && atomic_load(&settled_inside));
+    printf("wide updates: %u checks, %llu wide job cells starting at a nonzero multiple of p\n",update32_checks,
+        (unsigned long long)atomic_load(&stale_cells));
     printf("parallel matrix frames: %u comparisons, %u parallel starts, %u sequential restarts (%u packed), %llu grouped lane updates, %llu F2 jobs (%llu packed), %llu dense F2 targets, %llu settled F2 restarts\n",
         checked,started,restarts,packed_restarts,(unsigned long long)atomic_load(&group_updates),
         (unsigned long long)atomic_load(&f2_jobs),(unsigned long long)atomic_load(&packed_jobs),
