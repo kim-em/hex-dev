@@ -2,7 +2,7 @@
 """Lake targets that build in the algorithmic release tier alone.
 
 The nightly-testing lane (SPEC/CI.md §"Nightly-testing lane") builds hex
-against a Lean nightly with `lake -f <config>`, where `<config>` is
+against a Lean nightly with `<config>` copied over the runner's `lakefile.lean`, where `<config>` is
 `lakefile.lean` with every top-level `require` removed (`--config`), so
 Mathlib, TauCeti and the development dependencies are never resolved. The
 algorithmic libraries need none of them: their published repositories have no

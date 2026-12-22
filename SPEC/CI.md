@@ -337,8 +337,10 @@ one ubuntu job a day and saves no caches.
 - **What it builds.** `scripts/ci/tier_targets.py` writes `lakefile.lean`
   without its `require`s to `.lake/tier-algorithmic.lean`, and lists the
   `lean_lib`s, and the modules of mixed test libraries, whose imports stay in
-  Lean core and the algorithmic tier. The lane builds them with
-  `lake -f .lake/tier-algorithmic.lean build`, so Mathlib, TauCeti, Verso and
+  Lean core and the algorithmic tier. The lane copies that file over
+  the runner's `lakefile.lean` (after pushing, so it is never committed) and
+  builds them with `lake build`, so that `lake collect-axioms`, which
+  `#print axioms` runs, sees the same configuration. So Mathlib, TauCeti, Verso and
   the test-only packages are never resolved and no Mathlib cache is fetched
   (the § Mathlib cache is mandatory rule is for `ci.yml`). Building runs the
   tier's `#guard` tests. Executables, the oracle tail and bench verify, which

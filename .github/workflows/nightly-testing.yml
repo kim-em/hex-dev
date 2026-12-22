@@ -3,9 +3,10 @@ name: Nightly testing
 # The nightly-testing lane (SPEC/CI.md § Nightly-testing lane): build and test
 # the algorithmic release tier against the latest Lean nightly, weeks before
 # the release candidate, so that by rc day the tier's toolchain bump is close
-# to a no-op. It builds only Mathlib-free code with `lake -f` and a Lake
-# configuration without requirements, so it never resolves Mathlib, TauCeti,
-# Verso or the test dependencies and needs no Mathlib cache.
+# to a no-op. It builds only Mathlib-free code, with the runner's
+# `lakefile.lean` replaced by a Lake configuration without requirements, so it
+# never resolves Mathlib, TauCeti, Verso or the test dependencies and needs no
+# Mathlib cache.
 #
 # A separate workflow (SPEC/CI.md § Job-count budget) because it builds a
 # different branch on a different toolchain from ci.yml: one ubuntu job, once a
@@ -100,4 +101,11 @@ jobs:
         # the tier's libraries and test modules runs them.
         run: |
           read -ra targets < "$RUNNER_TEMP/targets"
-          lake -f .lake/tier-algorithmic.lean build "${targets[@]}"
+          # `#print axioms` and `collectAxioms (onUnresolved := .interactive)`
+          # shell out to `lake collect-axioms`, which reads the default
+          # `lakefile.lean`; with `lake -f` that child resolved the full
+          # requirements and failed (git exit 128). So the runner's checkout uses
+          # the requirement-free configuration in place. The branch was pushed in
+          # the step above, so this edit is never committed.
+          cp .lake/tier-algorithmic.lean lakefile.lean
+          lake build "${targets[@]}"
