@@ -16,17 +16,49 @@ Oracle: none. The certificates generated here are not sent to an oracle. The
 separate HexCoverings fixture corpus (`conformance/HexCoverings/EmitFixtures.lean`)
 cross-checks the compiled search against the pinned oracles that
 `scripts/ci/run_oracles.sh` lists for HexCoverings; this module checks the
-theorem surface and the tactic built on it.
+theorem surface and the tactic built on it. Every expected value is the statement
+of a theorem the kernel accepts, a verdict or message the SPEC prescribes for the
+goal, or a value derived by hand from the goal (a counterexample that falsifies it,
+a decimal of `2^{1/3}`, a dense-coefficient count from an exponent).
 Mode: always (core).
-Covered operations:
+
+Covered operations, each with its typical, edge and adversarial cases:
+- `checkModel_sound`: the kernel models of `HexCoverings.KernelModels`; typical
+  `two-circles-model`, edge `nlsat-example5`, adversarial the degree-4 tower
+  `tower4-model` and the three-variable `sphere-section`.
+- `checkModel_sound_qf`: typical the rational model of `between`, edge the
+  quadratic `√2`, adversarial the cubic `2^{1/3}` under a sign condition.
+- `checkRefutation_sound` (the `Cert` format): typical `x² < 0`, edge
+  `x² + y² < 0`, adversarial `shifted` (a quadratic with no real root) and `close`
+  (`√2` against the rational bound `7/5`).
+- `checkRefutation_sound_not`: typical `x² + 1 > 0`, edge `x² ≥ 0` (a double
+  root at the origin), adversarial `¬close`.
+- `Covering.checkRefutation_sound`: typical `x² < 0`, edge `x² + y² < 0`,
+  adversarial `nullified` (Collins' fallback) and `close`.
+- `Covering.checkRefutationWith_sound` with `lifting_collins`: typical `x² < 0`,
+  edge `x² + y² < 0`, adversarial `nullified-plane` and `close`; with
+  `lifting_mcCallum`: typical `random3-7`, edge `constant-false`, adversarial
+  `quartic`.
+- `Covering.checkRefutationMc_sound`: the McCallum certificates of
+  `HexCoverings.KernelRefutations`, typical `random3-7` and `random2-0`, edge
+  `constant-false`, adversarial `quartic` (an algebraic chain point, `t⁴ - 2`), and
+  `x² + y² < 0` as `refutationAuto` exports it.
+- `Covering.checkRefutation_sound_not`: typical `x² + 1 > 0`, edge `x² ≥ 0`,
+  adversarial `¬close`.
+- `Covering.checkRefutationWith_sound_not` under the operator `refutationAuto`
+  chooses: typical `x² + y² ≠ 1 ∨ x < 2`, edge `x² ≥ 0`, adversarial `¬close`.
+- `Hex.Coverings.Chain.check_sound`: typical a quadratic pair, edge a quadratic
+  against a linear polynomial, adversarial two cubic-quadratic pairs, one whose
+  first pseudo-remainder step leaves a constant.
+- `bx` and `ofFn_bx`: a full prefix, and the fallback `0` past the end.
 - `nra` on universal goals (a refutation of the negation), on existential goals
-  (a model), with hypotheses from the local context, and through the entry point
-  `Hex.Coverings.Tactic.nra goal budget`.
-- `checkModel_sound` and `checkModel_sound_qf`.
-- `checkRefutation_sound` and `checkRefutation_sound_not` (the `Cert` format).
-- `Covering.checkRefutation_sound`, `Covering.checkRefutationMc_sound`,
-  `Covering.checkRefutation_sound_not` and `Covering.checkRefutationWith_sound_not`.
-- `Hex.Coverings.Chain.check_sound`.
+  (a model), on negated existentials, with hypotheses from the local context, and
+  through the entry point `Hex.Coverings.Tactic.nra goal budget` with the export
+  guards `exportDegree` and `exportFuel`.
+- `Hex.Coverings.Tactic.rational` at and beyond `printBits`.
+- The search's guards: `Hex.Coverings.denseSize`, `Hex.Coverings.denseDecline?`,
+  the dense-coefficients decline of `nra` and the projection-coefficients decline
+  of the search (`Budget.projectionSize`), each on both sides of its limit.
 Covered properties:
 - Each soundness theorem, applied to a certificate the kernel accepts, gives the
   real statement: a point satisfying the formula, no point satisfying it, or the
@@ -36,17 +68,37 @@ Covered properties:
 - `nra` reports a counterexample or the absence of a model as a false goal only
   when it used every hypothesis; otherwise it leaves the goal undecided and
   names each hypothesis it did not use, including when the goal is true under
-  them.
-- Every soundness theorem listed above, and the audited theorems below (among
-  them proofs `nra` emitted), depend only on `propext`, `Classical.choice` and
-  `Quot.sound`.
+  them. A reported counterexample falsifies the goal.
+- A counterexample prints a rational coordinate exactly up to `printBits` and as
+  `≈ ±2^e` beyond, and an irrational coordinate to six decimal places, or as
+  `is irrational` when its generator is large.
+- The search, the reifier, the resultant checks and real-root isolation stop at
+  `maxHeartbeats`, and a front end can retry from a saved state.
+- Every soundness theorem listed above, the lifting instances, the per-level
+  results that the CAD soundness proof reuses (`projection_signInvariant`,
+  `PathGood.snoc`, `child_valid`, `child_good`, `child_nonempty`,
+  `exists_assigned`), the fallback facts `chain_bound`, `bound_eq`,
+  `bound_eq_root` and `chainBound_eq`, `mcProjection_certs`, and the audited
+  theorems below (among them proofs `nra` emitted) depend only on `propext`,
+  `Classical.choice` and `Quot.sound`.
 Covered edge cases:
-- Rational models and irrational models of degree two to four; one to three
+- Rational models and irrational models of degree two to five; one to three
   variables; a closed goal; a refutation that falls back to Collins' projection
-  because a member vanishes identically over a cell; chain certificates of a
-  quadratic pair and of two cubic-quadratic pairs; an unsupported hypothesis,
-  alone or with a second, including one under which the goal holds; a
-  hypothesis of another type; and a search limit.
+  because a member vanishes identically over a cell; an irrational root next to a
+  rational bound; an unsupported hypothesis, alone or with a second, including one
+  under which the goal holds; a hypothesis of another type; a real variable of the
+  context in an existential goal; a literal exponent of 2025; an input of degree
+  `10^10`; a reified term with `2^60` monomials; and the heartbeat limit.
+Not covered: `McSpec`, `McGood` and `PathGood` are the predicates of the lifting
+instances and are checked through them; `bound` and `chainBound` are noncomputable
+and are checked through the facts above. The deferred `checkCell_sound` and
+`export_sound` (#11383) have no declaration.
+
+Sizes: certificates are replayed by `decide +kernel`, whose cost grows with the
+projected degrees, so the soundness cases stay at one to three variables and
+degree at most four. The tactic cases reach a model of degree five, a projection
+factor of degree twelve, inputs past the dense-coefficient limit, and the search's
+own heartbeat limit.
 
 Certificates for the soundness theorems are either the pre-generated literals of
 `HexCoverings.KernelModels` and `HexCoverings.KernelRefutations`, or computed at
@@ -132,13 +184,27 @@ theorem cbrtTwo_model : ∃ ρ : Fin 1 → ℝ, cbrtTwo.toProp ρ := checkModel_
 
 /-! # Refutation certificates -/
 
--- `HexCoverings.KernelRefutations`: kernel-checked McCallum covering certificates.
+-- `HexCoverings.KernelRefutations`: kernel-checked covering certificates of `constant-false`,
+-- `random3-7`, `random2-0` and `quartic` (McCallum's operator; the chain point of `quartic`
+-- is algebraic, `t⁴ - 2`) and of `nullified-plane` (Collins' operator).
 theorem refutation0 : ¬ ∃ ρ : Fin 2 → ℝ, rformula0.toProp ρ :=
   Covering.checkRefutationMc_sound refuted0
 theorem refutation1 : ¬ ∃ ρ : Fin 3 → ℝ, rformula1.toProp ρ :=
   Covering.checkRefutationMc_sound refuted1
 theorem refutation4 : ¬ ∃ ρ : Fin 2 → ℝ, rformula4.toProp ρ :=
   Covering.checkRefutationMc_sound refuted4
+theorem refutation6 : ¬ ∃ ρ : Fin 2 → ℝ, rformula6.toProp ρ :=
+  Covering.checkRefutationMc_sound refuted6
+
+-- The operator-generic theorem with each operator's lifting instance.
+theorem refutation0' : ¬ ∃ ρ : Fin 2 → ℝ, rformula0.toProp ρ :=
+  Covering.checkRefutationWith_sound Covering.lifting_mcCallum refuted0
+theorem refutation1' : ¬ ∃ ρ : Fin 3 → ℝ, rformula1.toProp ρ :=
+  Covering.checkRefutationWith_sound Covering.lifting_mcCallum refuted1
+theorem refutation6' : ¬ ∃ ρ : Fin 2 → ℝ, rformula6.toProp ρ :=
+  Covering.checkRefutationWith_sound Covering.lifting_mcCallum refuted6
+theorem refutation5 : ¬ ∃ ρ : Fin 3 → ℝ, rformula5.toProp ρ :=
+  Covering.checkRefutationWith_sound Covering.lifting_collins refuted5
 
 private def square : QF 1 := .atom ⟨x * x, .lt⟩
 private def sumSquares : QF 2 := .atom ⟨x2 * x2 + y2 * y2, .lt⟩
@@ -211,6 +277,37 @@ theorem square_nonneg'' (ρ : Fin 1 → ℝ) : (QF.atom ⟨x * x, .ge⟩).toProp
 theorem sumSquares_nonneg'' (ρ : Fin 2 → ℝ) : (QF.atom ⟨x2 * x2 + y2 * y2, .ge⟩).toProp ρ :=
   Covering.checkRefutationWith_sound_not negSumSquares_auto ρ
 
+-- The operator-generic theorem with Collins' lifting instance.
+theorem square_none''' : ¬ ∃ ρ : Fin 1 → ℝ, square.kernelBody.toProp ρ :=
+  Covering.checkRefutationWith_sound Covering.lifting_collins square_collins
+theorem sumSquares_none''' : ¬ ∃ ρ : Fin 2 → ℝ, sumSquares.kernelBody.toProp ρ :=
+  Covering.checkRefutationWith_sound Covering.lifting_collins sumSquares_collins
+
+-- Adversarial: `x² = 2 ∧ x > 0 ∧ 5 x < 7` is unsatisfiable only because `√2 > 7/5`, so each
+-- certificate separates an irrational root from a nearby rational one.
+private def close : QF 1 := .and (.atom ⟨x * x - c 2, .eq⟩)
+  (.and (.atom ⟨x, .gt⟩) (.atom ⟨c 5 * x - c 7, .lt⟩))
+private def notNotClose : QF 1 := QF.not (QF.not close)
+
+run_cmd elabSource (certText "close_cert" "close" close)
+run_cmd elabSource (certText "notNotClose_cert" "notNotClose" notNotClose)
+run_cmd elabSource (coverText "close_collins" "close" close true)
+run_cmd elabSource (coverText "notNotClose_collins" "notNotClose" notNotClose true)
+run_cmd elabSource (coverText "notNotClose_auto" "notNotClose" notNotClose false)
+
+theorem close_none : ¬ ∃ ρ : Fin 1 → ℝ, close.kernelBody.toProp ρ :=
+  checkRefutation_sound close_cert
+theorem close_never (ρ : Fin 1 → ℝ) : (QF.not close).toProp ρ :=
+  checkRefutation_sound_not notNotClose_cert ρ
+theorem close_none' : ¬ ∃ ρ : Fin 1 → ℝ, close.kernelBody.toProp ρ :=
+  Covering.checkRefutation_sound close_collins
+theorem close_none'' : ¬ ∃ ρ : Fin 1 → ℝ, close.kernelBody.toProp ρ :=
+  Covering.checkRefutationWith_sound Covering.lifting_collins close_collins
+theorem close_never' (ρ : Fin 1 → ℝ) : (QF.not close).toProp ρ :=
+  Covering.checkRefutation_sound_not notNotClose_collins ρ
+theorem close_never'' (ρ : Fin 1 → ℝ) : (QF.not close).toProp ρ :=
+  Covering.checkRefutationWith_sound_not notNotClose_auto ρ
+
 /-! # Chain certificates -/
 
 private def kList (L : List KPoly) : String := "[" ++ ", ".intercalate (L.map Literal.terms) ++ "]"
@@ -280,11 +377,13 @@ private def chainText (name : String) (v w : DensePoly (RealFormula.Poly 1)) :
 private def b : RealFormula.Poly 1 := MvPoly.X 0
 
 -- `x² + b` against `x² + b x - 1`; a cubic against a quadratic; a cubic against
--- a quadratic whose first pseudo-remainder step leaves a constant.
+-- a quadratic whose first pseudo-remainder step leaves a constant; `x² + b` against the
+-- linear `x - b`.
 run_cmd elabSource (chainText "chain0" (DensePoly.ofList [b, 0, 1]) (DensePoly.ofList [-1, b, 1]))
 run_cmd elabSource (chainText "chain1" (DensePoly.ofList [b * b - 1, 0, b, 1])
   (DensePoly.ofList [-1, b, 1]))
 run_cmd elabSource (chainText "chain2" (DensePoly.ofList [b, 1, b, 1]) (DensePoly.ofList [1, b, 1]))
+run_cmd elabSource (chainText "chain3" (DensePoly.ofList [b, 0, 1]) (DensePoly.ofList [-b, 1]))
 
 /-! # The `nra` tactic -/
 
@@ -302,12 +401,57 @@ theorem closed : (2 : ℝ) * 3 > 5 := by nra
 
 theorem context (x : ℝ) (hx : 1 < x) (y : ℝ) (hy : x < y) : x * x < y * y := by nra
 
+theorem circle_bound : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by nra
+
+theorem two_circles : ∃ x y : ℝ, x * x + y * y = 1 ∧ (x - 1) * (x - 1) + y * y = 1 := by nra
+
 -- The theorems mean what they say.
 example : (3 : ℝ) * 4 ≤ (3 * 3 + 4 * 4) / 2 := by
   have := amGm 3 4
   linarith
 example : (2 : ℝ) * 2 * 2 < 3 * 3 * 3 := cubeOrder 2 3 (by norm_num)
 example : ∃ x : ℝ, x * x = x + 1 := goldenRatio.imp fun _ h => h.1
+
+-- The existential predicate need not be a syntactic `fun`.
+example : ∃ x : ℝ, 0 < x := by nra
+example : Exists (LT.lt (0 : ℝ)) := by nra
+example : ∃ x : ℝ, Exists (LT.lt x) := by nra
+
+example : ∀ x : ℝ, x * x + 1 > 0 := by nra
+
+example : ∀ x y : ℝ, x * x + y * y + 1 > 0 := by nra
+
+example : ∃ x y : ℝ, x * x + y * y < 1 ∧ x * y > 0 := by nra
+
+example : ∃ x y : ℝ, x * x + y * y = 1 ∧ (x - 1) * (x - 1) + y * y = 1 ∧ y > 0 := by nra
+
+-- Real variables and hypotheses of the local context.
+example (x : ℝ) : x * x + 1 > 0 := by nra
+
+example (x : ℝ) (hx : x > 0) : x * x * x > 0 := by nra
+
+example : ∀ x : ℝ, x > 1 → x * x > 1 := by
+  intro x hx
+  nra
+
+example (x : ℝ) (hx : x * x = 1) : ∀ y : ℝ, y * y = 1 → x * y ≤ 1 := by nra
+
+example (x : ℝ) : ∃ y : ℝ, y * y = 2 := by nra
+
+example (h : (1 : ℝ) < 0) : (2 : ℝ) < 0 := by nra
+
+-- A hypothesis about another type is ignored, without dropping a real one.
+example (n : Nat) (hn : n = 0) (x : ℝ) (hx : x * x < 0) : x > 5 := by nra
+
+/-- error: nra: an existential goal may not mention real variables of the local context -/
+#guard_msgs in
+example (x : ℝ) : ∃ y : ℝ, y > x := by nra
+
+-- A negated existential is read as the universal of the negated body, also under a
+-- universal block.
+example : ¬ ∃ x : ℝ, x * x < 0 := by nra
+example : ∀ y : ℝ, ¬ ∃ x : ℝ, x * x + y * y < 0 := by nra
+example : ¬ ∃ x y : ℝ, x * x + y * y = 1 ∧ x > 1 := by nra
 
 -- False goals, with every hypothesis used, are reported as false.
 /--
@@ -316,9 +460,32 @@ error: nra: the goal is false; the search found a counterexample: x = -1, y = -2
 #guard_msgs in
 example : ∀ x y : ℝ, x * y ≤ x * x := by nra
 
+-- The reported counterexample falsifies the goal.
+example : ¬ ((-1 : ℝ) * -2 ≤ -1 * -1) := by norm_num
+
+/-- error: nra: the goal is false; the search found a counterexample: x = 0 -/
+#guard_msgs in
+example : ∀ x : ℝ, x * x > 0 := by nra
+
 /-- error: nra: the goal is false; the formula has no real solution -/
 #guard_msgs in
 example : ∃ x y : ℝ, x * x + y * y < 0 ∨ x * x + 1 = 0 := by nra
+
+/-- error: nra: the goal is false; the formula has no real solution -/
+#guard_msgs in
+example : ∃ x : ℝ, x * x < 0 := by nra
+
+-- An irrational coordinate is printed to six decimal places: the only real root of `x³ = 2`
+-- is `2^{1/3} = 1.2599210…`.
+/-- error: nra: the goal is false; the search found a counterexample: x ≈ 1.259921 -/
+#guard_msgs in
+example : ¬ ∃ x : ℝ, x * x * x = 2 := by nra
+
+-- The only real root of `x³ = 2^901` is the irrational `2^{300} · 2^{1/3}`; its generator is
+-- too large to approximate.
+/-- error: nra: the goal is false; the search found a counterexample: x is irrational -/
+#guard_msgs in
+example : ¬ ∃ x : ℝ, x * x * x = 2 ^ 901 := by nra
 
 -- With a hypothesis dropped, the same verdict leaves the goal undecided.
 /--
@@ -352,14 +519,408 @@ h₂ : min x 1 ≤ 1
 #guard_msgs in
 example (x : ℝ) (h₁ : x ≤ max x 0) (h₂ : min x 1 ≤ 1) : ∃ y : ℝ, y * y < -1 := by nra
 
--- A hypothesis about another type is ignored, without dropping a real one.
-example (n : Nat) (_ : n = 3) (x : ℝ) (hx : x * x < 0) : x > 1 := by nra
+-- The covering of `x₀` has no stored projection.
+example : ∀ x : ℝ, x * x * x * x * x * x + 2 > 0 := by nra
+
+-- The model is the irrational root of a quintic; the atom's sign there is computed in the
+-- root's number field.
+set_option maxHeartbeats 10000 in
+example : ∃ x : ℝ, x ^ 5 - x - 1 = 0 := by nra
+
+-- A projection factor of degree 12 has no real roots; its Sturm count skips its complex
+-- root isolation.
+set_option maxHeartbeats 10000 in
+example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by nra
+
+/-! ## The entry point and the export guards -/
 
 -- The entry point closes goals with the default budget.
 example : ∀ x y : ℝ, x * x + y * y ≥ 2 * x * y := by
   run_tac Hex.Coverings.Tactic.nra (← Lean.Elab.Tactic.getMainGoal) {}
 example : ∃ x : ℝ, x * x = 2 := by
   run_tac Hex.Coverings.Tactic.nra (← Lean.Elab.Tactic.getMainGoal) {}
+
+-- An export that stops at one of its uninterruptible-evaluation guards names the guard and its
+-- value. Front ends set the guards through the entry point.
+/--
+error: nra: failed: model export failed: sample field degree (uninterruptible-evaluation guard) exportDegree = 1 exceeded: a sample coordinate has degree 2
+-/
+#guard_msgs in
+example : ∃ x : ℝ, x * x = 2 := by
+  run_tac Hex.Coverings.Tactic.nra (← Lean.Elab.Tactic.getMainGoal) { exportDegree := 1 }
+
+/--
+error: nra: failed: model export failed: isolation precision (uninterruptible-evaluation guard) exportFuel = 0 exhausted: isolating a sample's primitive element
+-/
+#guard_msgs in
+example : ∃ x : ℝ, x * x = 2 := by
+  run_tac Hex.Coverings.Tactic.nra (← Lean.Elab.Tactic.getMainGoal) { exportFuel := 0 }
+
+/--
+error: nra: failed: refutation export failed: isolation precision (uninterruptible-evaluation guard) exportFuel = 0 exhausted: bracketing a sample coordinate
+-/
+#guard_msgs in
+example : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by
+  run_tac Hex.Coverings.Tactic.nra (← Lean.Elab.Tactic.getMainGoal) { exportFuel := 0 }
+
+-- A front end may retry a goal from a saved state after the entry point failed on it: here the
+-- first attempt stops at its first heartbeat check.
+example : ∀ x y : ℝ, x * y = 1 → x * x + y * y ≥ 2 := by
+  run_tac do
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    let saved ← Lean.Elab.Tactic.saveState
+    let stopped ← Lean.tryCatchRuntimeEx
+      (do
+        withTheReader Lean.Core.Context (fun ctx => { ctx with maxHeartbeats := 1 })
+          (Hex.Coverings.Tactic.nra goal)
+        pure false)
+      fun ex => do
+        unless ex.isMaxHeartbeat do throw ex
+        saved.restore
+        pure true
+    unless stopped do throwError "the first attempt did not stop at the heartbeat limit"
+    Hex.Coverings.Tactic.nra goal
+
+/-! ## Search limits -/
+
+-- No budget refuses a literal exponent: the search on `a ^ 2025` runs until
+-- `maxHeartbeats`. The statement itself trips a core linter.
+/--
+error: (deterministic) timeout at `whnf`, maximum number of heartbeats (20000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+-/
+#guard_msgs in
+set_option maxHeartbeats 20000 in
+set_option linter.constructorNameAsVariable false in
+example : ∀ a : ℝ, a ^ 2025 < 1 → a > 2 → a < 0 := by nra
+
+open Lean Meta Elab Term in
+/-- `∀ x : ℝ, 0 < s` where `s` squares `x * x + 1` repeatedly, sharing each
+square: `d` distinct products, an unshared tree of about `2 ^ d` of them. -/
+elab "dag_goal% " d:num : term => do
+  withLocalDeclD `x (mkConst ``Real) fun x => do
+    let one ← mkAppOptM ``OfNat.ofNat #[mkConst ``Real, mkRawNatLit 1, none]
+    let mut s ← mkAppM ``HAdd.hAdd #[← mkAppM ``HMul.hMul #[x, x], one]
+    for _ in [0:d.getNat] do
+      s ← mkAppM ``HMul.hMul #[s, s]
+    let zero ← mkAppOptM ``OfNat.ofNat #[mkConst ``Real, mkRawNatLit 0, none]
+    mkForallFVars #[x] (← mkAppM ``LT.lt #[zero, s])
+
+example : dag_goal% 2 := by nra
+
+-- Sixty nested squarings expand to `2 ^ 60 + 1` monomials, so no method can decide the goal
+-- by expansion. The ring reifier walks the unshared tree, polling `Core.checkSystem`, so the
+-- goal fails at `maxHeartbeats`.
+/--
+error: (deterministic) timeout at `«hex-reflect reifier»`, maximum number of heartbeats (2000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+-/
+#guard_msgs in
+set_option maxHeartbeats 2000 in
+example : dag_goal% 60 := by nra
+
+/-! ## The projection-coefficients guard
+
+A projection can raise degrees far above its input's, `Res_x(x - z^a, y - x^b) = ±(y - z^(ab))`,
+so `nra` also compares every raw projection with `Hex.Reflect.denseLimit` before it is factored
+(`Budget.projectionSize`). These cases run the compiled search with a small limit: a tactic run
+needs `maxHeartbeats` of at least 3000 to reach a projection, which puts the limit at `3 · 10^6`
+or more. Each pair pins both sides of the boundary: the largest raw projection polynomial has
+`M` dense coefficients, so a limit of `M - 1` declines and `M` decides. -/
+
+section ProjectionGuard
+
+private def gpoly {n : Nat} (ts : List (List Nat × Int)) : RealFormula.Poly n :=
+  MvPoly.ofTerms (ts.filterMap fun (e, c) =>
+    if h : e.toArray.size = n then some (⟨e.toArray, h⟩, c) else none)
+
+/-- `x - z^a = 0 ∧ y - x^b = 0 ∧ y + 1 ≤ 0` over `(z, y, x)`, unsat for `a` even and `b` odd. -/
+private def gchain (a b : Nat) : QF 3 :=
+  .and (.atom ⟨gpoly [([0, 0, 1], 1), ([a, 0, 0], -1)], .eq⟩)
+    (.and (.atom ⟨gpoly [([0, 1, 0], 1), ([0, 0, b], -1)], .eq⟩)
+      (.atom ⟨gpoly [([0, 1, 0], 1), ([0, 0, 0], 1)], .le⟩))
+
+/-- `w - z^a = 0 ∧ x - w^b = 0 ∧ y - x^c = 0 ∧ y + 1 ≤ 0` over `(z, y, x, w)`. -/
+private def gchain3 (a b c : Nat) : QF 4 :=
+  .and (.atom ⟨gpoly [([0, 0, 0, 1], 1), ([a, 0, 0, 0], -1)], .eq⟩)
+    (.and (.atom ⟨gpoly [([0, 0, 1, 0], 1), ([0, 0, 0, b], -1)], .eq⟩)
+      (.and (.atom ⟨gpoly [([0, 1, 0, 0], 1), ([0, 0, c, 0], -1)], .eq⟩)
+        (.atom ⟨gpoly [([0, 1, 0, 0], 1), ([0, 0, 0, 0], 1)], .le⟩)))
+
+/-- `y^2 + (x^d + 1) y + (2 x^d + 1) < 0` over `(x, y)`: the input has `d + 1` dense
+coefficients, its discriminant in `y` has `2 d + 1`. -/
+private def gquad (d : Nat) : QF 2 :=
+  .atom ⟨gpoly [([0, 2], 1), ([d, 1], 1), ([0, 1], 1), ([d, 0], 2), ([0, 0], 1)], .lt⟩
+
+/-- `y^d = 2 ∧ y = x^d` over `(x, y)`: the resultant in `y` is `x^(d²) - 2`. -/
+private def geis (d : Nat) : QF 2 :=
+  .and (.atom ⟨gpoly [([0, d], 1), ([0, 0], -2)], .eq⟩) (.atom ⟨gpoly [([0, 1], 1), ([d, 0], -1)], .eq⟩)
+
+/-- The outcome of the compiled search with the projection guard at `limit`. -/
+private def searchAt {n : Nat} (φ : QF n) (limit : Nat) : Lean.Meta.MetaM Unit := do
+  let budget : Coverings.Budget :=
+    { projectionSize := limit, projectionRemedy := Reflect.denseRemedy }
+  match ← (Coverings.solveEIO (← Reify.tickEIO "nra") φ budget : EIO Lean.Exception _) with
+  | .sat _ => Lean.logInfo "sat"
+  | .unsat _ _ => Lean.logInfo "unsat"
+  | .unknown r => Lean.logInfo m!"unknown: {r}"
+
+end ProjectionGuard
+
+/--
+info: unknown: projection coefficients (uninterruptible-evaluation guard) exceeded: limit 20, requested 21; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+-/
+#guard_msgs in
+run_meta searchAt (gchain 4 5) 20
+
+/-- info: unsat -/
+#guard_msgs in
+run_meta searchAt (gchain 4 5) 21
+
+/--
+info: unknown: projection coefficients (uninterruptible-evaluation guard) exceeded: limit 6, requested 7; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+-/
+#guard_msgs in
+run_meta searchAt (gquad 3) 6
+
+/-- info: sat -/
+#guard_msgs in
+run_meta searchAt (gquad 3) 7
+
+/--
+info: unknown: projection coefficients (uninterruptible-evaluation guard) exceeded: limit 9, requested 10; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+-/
+#guard_msgs in
+run_meta searchAt (geis 3) 9
+
+/-- info: sat -/
+#guard_msgs in
+run_meta searchAt (geis 3) 10
+
+/--
+info: unknown: projection coefficients (uninterruptible-evaluation guard) exceeded: limit 6, requested 7; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+-/
+#guard_msgs in
+run_meta searchAt (gchain3 2 3 3) 6
+
+/-- info: unsat -/
+#guard_msgs in
+run_meta searchAt (gchain3 2 3 3) 7
+
+-- The tactic sets the guard to `Hex.Reflect.denseLimit` of the current `maxHeartbeats`, far above
+-- the largest projection of this chain (`M = 7`), and decides it.
+example : ∀ z y x : ℝ, x - z ^ 2 = 0 → y - x ^ 3 = 0 → 0 < y + 1 := by nra
+
+/-! ## Heartbeat checks of the compiled search -/
+
+-- `nra`'s search, through its `EIO` entry point, ticks `Core.checkSystem "nra"` on each level
+-- and sample, so it stops at the heartbeat limit. Spending the budget first makes the test
+-- independent of the search's cost.
+/--
+error: (deterministic) timeout at `nra`, maximum number of heartbeats (100000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+-/
+#guard_msgs in
+set_option maxHeartbeats 100000 in
+run_meta do
+  IO.addHeartbeats 1000000000000
+  let x : Hex.RealFormula.Poly 1 := Hex.MvPoly.X 0
+  let tick ← Hex.RealFormula.Reify.tickEIO "nra"
+  let _ ← (Hex.Coverings.solveEIO tick
+    (.atom ⟨x * x + Hex.MvPoly.C 1, .gt⟩ : Hex.RealFormula.QF 1) : EIO Lean.Exception _)
+
+-- The compiled resultant checks tick `Core.checkSystem` too: at a point of `2^28` bits, where
+-- compiled `Kron.check` of `Res(x¹⁶ + y·x + z, (y + z + 1)·x² + x + 1)` takes about 19 s, the
+-- ticked check stops at the heartbeat limit, as does the packed check.
+/--
+error: (deterministic) timeout at `nra`, maximum number of heartbeats (100000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+-/
+#guard_msgs in
+set_option maxHeartbeats 100000 in
+run_meta do
+  IO.addHeartbeats 1000000000000
+  let y : Hex.RealFormula.Poly 2 := Hex.MvPoly.X 0
+  let z : Hex.RealFormula.Poly 2 := Hex.MvPoly.X 1
+  let f : Hex.DensePoly (Hex.RealFormula.Poly 2) :=
+    Hex.DensePoly.ofList ([z, y] ++ List.replicate 14 0 ++ [1])
+  let g : Hex.DensePoly (Hex.RealFormula.Poly 2) := Hex.DensePoly.ofList [1, 1, y + z + 1]
+  let cf := Hex.Coverings.Chain.coeffLists f
+  let cg := Hex.Coverings.Chain.coeffLists g
+  let c := Hex.Coverings.Chain.produce f g
+  let pt := Hex.Coverings.Chain.Kron.pointFor 2 cf cg c
+  let pt := { pt with W := 2 ^ 28 / (pt.vars.map Prod.snd).foldl (· * ·) 1 }
+  let tick ← Hex.RealFormula.Reify.tickEIO "nra"
+  let _ ← (Hex.Coverings.Chain.Kron.checkM tick 2 pt cf cg c : EIO Lean.Exception _)
+
+/--
+error: (deterministic) timeout at `nra`, maximum number of heartbeats (100000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+-/
+#guard_msgs in
+set_option maxHeartbeats 100000 in
+run_meta do
+  IO.addHeartbeats 1000000000000
+  let y : Hex.RealFormula.Poly 2 := Hex.MvPoly.X 0
+  let z : Hex.RealFormula.Poly 2 := Hex.MvPoly.X 1
+  let f : Hex.DensePoly (Hex.RealFormula.Poly 2) :=
+    Hex.DensePoly.ofList ([z, y] ++ List.replicate 14 0 ++ [1])
+  let g : Hex.DensePoly (Hex.RealFormula.Poly 2) := Hex.DensePoly.ofList [1, 1, y + z + 1]
+  let cf := Hex.Coverings.Chain.coeffLists f
+  let cg := Hex.Coverings.Chain.coeffLists g
+  let c := Hex.Coverings.Chain.produce f g
+  let tick ← Hex.RealFormula.Reify.tickEIO "nra"
+  let _ ← (Hex.Coverings.Chain.checkM tick 2 cf cg c : EIO Lean.Exception _)
+
+/-! A rational coordinate is printed exactly while its numerator and denominator bit lengths sum to
+at most `printBits`, and approximately beyond. -/
+
+#guard (Hex.Coverings.Tactic.rational ((2 : Rat) ^ 32767 - 1)).startsWith "= 7077"
+#guard Hex.Coverings.Tactic.rational ((2 : Rat) ^ 32767) =
+  "≈ 2^32767 (approximately; the exact value is too large to print)"
+#guard Hex.Coverings.Tactic.rational (-(2 : Rat) ^ 32769) =
+  "≈ -2^32769 (approximately; the exact value is too large to print)"
+#guard Hex.Coverings.Tactic.rational ((2 : Rat) ^ 20000 / 3 ^ 9000) =
+  "≈ 2^5736 (approximately; the exact value is too large to print)"
+#guard Hex.Coverings.Tactic.rational (1 / (2 : Rat) ^ 40000) =
+  "≈ 2^-40000 (approximately; the exact value is too large to print)"
+
+-- The real-root isolation of the covering search's lifting (`ZPoly.realAlgebraicRootsM`,
+-- through hex-roots' ticked isolation driver) ticks inside a single polynomial's isolation:
+-- on `x⁹³⁰ + 1`, whose pure isolation runs for minutes, it stops at the heartbeat limit.
+/--
+error: (deterministic) timeout at `nra`, maximum number of heartbeats (100000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+-/
+#guard_msgs in
+set_option maxHeartbeats 100000 in
+run_meta do
+  let p : Hex.ZPoly := Hex.DensePoly.ofCoeffs (#[1] ++ Array.replicate 929 0 ++ #[1])
+  let tick ← Hex.RealFormula.Reify.tickEIO "nra"
+  let _ ← (Hex.ZPoly.realAlgebraicRootsM tick p : EIO Lean.Exception _)
+
+/-! ## The dense-coefficients guard
+
+`Poly.coeffsIn` allocates `degIn k p + 1` dense coefficients in one step, which no heartbeat
+check interrupts, so `nra` declines an input past `Hex.Reflect.denseLimit` before it searches. -/
+
+/-- `x₀ ^ e + x₁ < 0` in two coordinates. -/
+private def sparseAtom (e : Nat) : Hex.RealFormula.QF 2 :=
+  .atom ⟨Hex.MvPoly.ofTerms [(⟨#[e, 0], rfl⟩, 1), (⟨#[0, 1], rfl⟩, 1)], .lt⟩
+
+#guard Hex.Coverings.denseSize (sparseAtom 10000000000) == 10000000001
+#guard Hex.Coverings.denseSize (sparseAtom 3) == 4
+#guard Hex.Coverings.denseSize (.atom ⟨Hex.MvPoly.C 5, .lt⟩ : Hex.RealFormula.QF 2) == 0
+#guard Hex.Coverings.denseDecline? 4 "r" (sparseAtom 3) == none
+#guard Hex.Coverings.denseDecline? 3 "r" (sparseAtom 3) ==
+  some "dense coefficients (uninterruptible-evaluation guard) exceeded: limit 3, requested 4; r"
+
+/--
+error: nra: dense coefficients (uninterruptible-evaluation guard) exceeded: limit 200000000, requested 10000000001; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+-/
+#guard_msgs in
+example : ∃ x y : ℝ, x ^ 10000000000 + y < 0 := by nra
+
+-- Under an unlimited `maxHeartbeats` the limit is the default's, so the guard still declines.
+/--
+error: nra: dense coefficients (uninterruptible-evaluation guard) exceeded: limit 200000000, requested 10000000001; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+-/
+#guard_msgs in
+set_option maxHeartbeats 0 in
+example : ∃ x y : ℝ, x ^ 10000000000 + y < 0 := by nra
+
+-- The limit follows `maxHeartbeats`: at 2000 (2·10⁶ in Core's units) a degree of 2·10⁶
+-- declines, and one degree less is not declined: it stops at the heartbeat limit instead.
+/--
+error: nra: dense coefficients (uninterruptible-evaluation guard) exceeded: limit 2000000, requested 2000001; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+-/
+#guard_msgs in
+set_option maxHeartbeats 2000 in
+example : ∀ x y : ℝ, x ^ 2000000 + y ^ 2 + 1 > 0 := by nra
+
+/-- error: (deterministic) timeout -/
+#guard_msgs (substring := true) in
+set_option maxHeartbeats 2000 in
+example : ∀ x y : ℝ, x ^ 1999999 + y ^ 2 + 1 > 0 := by nra
+
+-- The same shape below the limit runs.
+example : ∃ x y : ℝ, x ^ 3 + y < 0 := by nra
+
+/-! The resultant of the projection charges its big-integer work: with 4000-bit
+coefficients the charged run through the tactics' tick costs about 27000 raw
+heartbeats, the same run with the uncharged fallback instance about 4000. -/
+
+/-- Run `x` with a fresh budget of `n` heartbeats (in thousands), as `maxHeartbeats n` would
+give a tactic. -/
+private def withBudget {α : Type} (n : Nat) (x : Lean.Meta.MetaM α) : Lean.Meta.MetaM α := do
+  let h ← IO.getNumHeartbeats
+  withTheReader Lean.Core.Context
+    (fun c => { c with maxHeartbeats := n * 1000, initHeartbeats := h }) x
+
+/-- The resultant in `x₀` of two bivariate polynomials with 4000-bit coefficients, through
+`Hex.Coverings.Poly.resultantM` with the tactics' tick and a budget of `n` thousand heartbeats;
+with `forced` the uncharged fallback `Hex.instChargeNone` is used instead of the instance the
+tick's monad provides. -/
+private def bigResultant (forced : Bool) (n : Nat) : Lean.Meta.MetaM Nat := do
+  let x : Hex.RealFormula.Poly 2 := Hex.MvPoly.X 0
+  let y : Hex.RealFormula.Poly 2 := Hex.MvPoly.X 1
+  let c : Int → Hex.RealFormula.Poly 2 := Hex.MvPoly.C
+  let b : Int := 2 ^ 4000 + 12345
+  let f := x * x * x * x * x + c b * x * x * y + c (b + 7) * y * y * x + c 3 * y + c (5 * b)
+  let g := x * x * x * x + c (b - 11) * x * y * y + c 2 * x * y + c (b + 1)
+  let f' := Hex.Coverings.Poly.toDense 0 f
+  let g' := Hex.Coverings.Poly.toDense 0 g
+  withBudget n do
+    let tick ← Hex.RealFormula.Reify.tickEIO "nra"
+    let r : Hex.RealFormula.Poly 2 ← if forced then
+        letI : Hex.MonadCharge (EIO Lean.Exception) := Hex.instChargeNone
+        (Hex.Coverings.Poly.resultantM tick f' g' : EIO Lean.Exception _)
+      else (Hex.Coverings.Poly.resultantM tick f' g' : EIO Lean.Exception _)
+    return r.terms.size
+
+/--
+error: (deterministic) timeout at `nra`, maximum number of heartbeats (10) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+-/
+#guard_msgs in
+run_meta discard (bigResultant false 10)
+
+/-- info: 12 -/
+#guard_msgs in
+run_meta Lean.logInfo m!"{← bigResultant true 10}"
+
+/-- info: 12 -/
+#guard_msgs in
+run_meta Lean.logInfo m!"{← bigResultant false 60}"
+
+/-! # Fallback reads of `bx` -/
+
+-- `bx k y` reads the first `k` entries of `y`, and `0` past its end.
+example : List.ofFn (bx 2 [(1 : ℝ), 2, 3]) = [1, 2] := by
+  rw [ofFn_bx (by simp)]
+  simp
+example : bx 2 [(1 : ℝ)] 1 = 0 := by simp [bx]
 
 /-! # Axioms -/
 
@@ -395,5 +956,44 @@ example : ∃ x : ℝ, x * x = 2 := by
 #guard_msgs in #print axioms goldenRatio
 /-- info: 'HexCoveringsTheory.Conformance.context' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms context
+
+/-- info: 'HexCoveringsTheory.Covering.checkRefutationWith_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexCoveringsTheory.Covering.checkRefutationWith_sound
+/-- info: 'HexCoveringsTheory.Covering.lifting_collins' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexCoveringsTheory.Covering.lifting_collins
+/-- info: 'HexCoveringsTheory.Covering.lifting_mcCallum' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexCoveringsTheory.Covering.lifting_mcCallum
+/-- info: 'HexCoveringsTheory.projection_signInvariant' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexCoveringsTheory.projection_signInvariant
+/-- info: 'HexCoveringsTheory.PathGood.snoc' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexCoveringsTheory.PathGood.snoc
+/-- info: 'HexCoveringsTheory.child_valid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexCoveringsTheory.child_valid
+/-- info: 'HexCoveringsTheory.child_good' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexCoveringsTheory.child_good
+/-- info: 'HexCoveringsTheory.child_nonempty' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexCoveringsTheory.child_nonempty
+/-- info: 'HexCoveringsTheory.exists_assigned' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexCoveringsTheory.exists_assigned
+/-- info: 'HexCoveringsTheory.Covering.chain_bound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexCoveringsTheory.Covering.chain_bound
+/-- info: 'HexCoveringsTheory.bound_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexCoveringsTheory.bound_eq
+/-- info: 'HexCoveringsTheory.Covering.bound_eq_root' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexCoveringsTheory.Covering.bound_eq_root
+/-- info: 'HexCoveringsTheory.Covering.chainBound_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexCoveringsTheory.Covering.chainBound_eq
+/-- info: 'HexCoveringsTheory.ofFn_bx' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexCoveringsTheory.ofFn_bx
+/-- info: 'HexCoveringsTheory.mcProjection_certs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexCoveringsTheory.mcProjection_certs
+/-- info: 'HexCoveringsTheory.Conformance.close_never' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms close_never
+/-- info: 'HexCoveringsTheory.Conformance.refutation6' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms refutation6
+/-- info: 'HexCoveringsTheory.Conformance.circle_bound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms circle_bound
+/-- info: 'HexCoveringsTheory.Conformance.two_circles' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms two_circles
 
 end HexCoveringsTheory.Conformance

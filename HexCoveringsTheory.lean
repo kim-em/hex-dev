@@ -23,7 +23,6 @@ public import HexCoveringsTheory.Lazard
 public import HexCoveringsTheory.McCallum
 public import HexCoveringsTheory.CoveringMcCallum
 public import HexCoveringsTheory.Tactic
-public import HexCoveringsTheory.TacticTests
 
 public section
 
