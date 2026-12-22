@@ -136,10 +136,13 @@ theorem eventually_settled (context : Context) (generators : Array RawPolynomial
       limits.route = .f4 → Settled (computeWith context limits generators randomState) := by
   have valid' := UnitSaturation.apply_valid context valid
   obtain ⟨L₀, h⟩ := Settle.eventually_settled_of (context := context)
-    (generators := UnitSaturation.apply context generators)
+    (generators := UnitSaturation.apply context generators) valid' (I := fun _ _ => False)
+    (fun _ _ h => h.elim) (· = .f4) (by decide)
     (fun f _ => ⟨Settle.Phase.input_stable _ valid',
       Settle.Phase.round_stable _ f,
-      Settle.Phase.interreduce_stable _ f⟩) randomState
+      Settle.Phase.interreduce_stable _ f,
+      fun e he => (Settle.Phase.restart_stable e he).weaken (fun _ h => h) fun _ _ _ => trivial⟩)
+    (fun _ hf hne => absurd hf hne) randomState
   refine ⟨L₀, fun limits hd hr => ?_⟩
   have hs := h limits ⟨hd.work, hd.packedBytes, hd.monomials, hd.pairs, hd.rounds,
     hd.matrixEntries, hd.matrixRows, hd.basis, hd.arity, hd.batchSize, hd.threads⟩ hr
