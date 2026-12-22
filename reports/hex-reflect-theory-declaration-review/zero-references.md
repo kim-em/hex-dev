@@ -1,6 +1,6 @@
 # HexReflectTheory zero-reference declaration dispositions
 
-The [compiled inventory](declaration-use.json) records 11 handwritten declarations of HexReflectTheory with zero named users. Each is retained; the evidence column cites the SPEC, the manual, the README, a provider registration, or a use by name quotation in metaprogram code, which leaves no named user.
+The [compiled inventory](declaration-use.json) records 11 handwritten declarations of HexReflectTheory with zero named users. Each is retained; the evidence column cites the SPEC, the manual, the README, a provider registration, a use by name quotation in metaprogram code, which leaves no named user, or the characterising rewrite law the declaration states.
 
 | Declaration | Disposition | Evidence |
 | --- | --- | --- |

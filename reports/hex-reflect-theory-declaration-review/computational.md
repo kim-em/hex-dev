@@ -2,7 +2,7 @@
 
 This review covers the six modules of `HexReflectTheory`, private helpers included. Each heading counts the module's handwritten inventory entries (`generated: false` in the [inventory](declaration-use.json)). The [zero-reference dispositions](zero-references.md) give the evidence for the eleven entries with no named user.
 
-HexReflectTheory has no standalone symbolic algorithm. Its definitions are evaluation homomorphisms, the residue provider and two display metaprograms, which run in Lean at elaboration time; everything else is a theorem.
+HexReflectTheory has no standalone symbolic algorithm. Its definitions are evaluation homomorphisms, the residue provider, the signed residue representative `signedResidue` and two display metaprograms, which run in Lean at elaboration time; everything else is a theorem.
 
 ## Carrier (2)
 
