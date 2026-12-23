@@ -378,7 +378,8 @@ structure Tableau (α : Type) where
 
 variable {α : Type} [Scalar α]
 
-/-- The entry in row `i`, column `j` of the constraint rows. -/
+/-- Read `t.data` at the flattened index `i * t.width + j` using bang indexing. For an in-range
+row and column in a well-formed tableau, this is the entry at row `i`, column `j`. -/
 def Tableau.get (t : Tableau α) (i j : Nat) : α := t.data[i * t.width + j]!
 
 /-- Whether `a` is zero up to the tolerance. -/
