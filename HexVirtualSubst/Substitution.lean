@@ -29,11 +29,18 @@ guard of its test point, `src` does not vanish identically in the eliminated
 variable and `known` evaluates to zero; `known` is the leading coefficient of
 `src` for a linear root, and `[]` for quadratic roots. -/
 structure Root where
+  /-- The rational part `u` of the numerator. -/
   u : ListPoly
+  /-- The coefficient `v` of `√d` in the numerator. -/
   v : ListPoly
+  /-- The denominator `w`. -/
   w : ListPoly
+  /-- The radicand `d`. -/
   d : ListPoly
+  /-- A coefficient of `src` that the guard makes zero: the leading coefficient for a linear
+root, `[]` for a quadratic root. -/
   known : ListPoly := []
+  /-- The atom polynomial of which this is a root. -/
   src : ListPoly := []
   deriving DecidableEq, Repr
 
@@ -47,14 +54,19 @@ inductive Point where
 /-- A test point together with its guard, a formula in the remaining
 coordinates. -/
 structure TestPoint where
+  /-- The guard, a formula in the remaining coordinates under which the point is valid. -/
   guard : Formula
+  /-- The test point itself. -/
   point : Point
   deriving DecidableEq, Repr
 
 /-- Formulas for the value being zero, positive, and negative. -/
 structure Sign where
+  /-- The formula for the value being zero. -/
   zero : Formula
+  /-- The formula for the value being positive. -/
   pos : Formula
+  /-- The formula for the value being negative. -/
   neg : Formula
   deriving DecidableEq, Repr
 
@@ -222,6 +234,7 @@ def slotted : Formula → Std.HashMap ListPoly Nat → Slotted × Std.HashMap Li
   | .or φ ψ, m => let (φ, m) := slotted φ m; let (ψ, m) := slotted ψ m; (.or φ ψ, m)
   | .iff φ ψ, m => let (φ, m) := slotted φ m; let (ψ, m) := slotted ψ m; (.iff φ ψ, m)
 
+/-- Erasing the slots of `slotted φ m` gives back `φ`. -/
 theorem erase_slotted : ∀ (φ : Formula) (m : Std.HashMap ListPoly Nat),
     (slotted φ m).1.erase = φ
   | .atom p c, m => by simp only [slotted]; split <;> rfl
@@ -260,6 +273,8 @@ decreasing_by
   all_goals try simp [Formula.Build.cost]
   all_goals first | omega | exact Formula.sizeOf_pos _
 
+/-- Visiting `φ` first in `slottedGo` is the same as pushing `(slotted φ m).1` onto the results
+and continuing with the slot map `(slotted φ m).2`. -/
 theorem slottedGo_visit : ∀ (φ : Formula) (todo : List Formula.Build) (rs : List Slotted)
     (m : Std.HashMap ListPoly Nat),
     slottedGo (.visit φ :: todo) rs m = slottedGo todo ((slotted φ m).1 :: rs) (slotted φ m).2
@@ -287,6 +302,7 @@ def slottedCut : Nat → @& Formula → Std.HashMap ListPoly Nat → Slotted × 
   | k + 1, .iff φ ψ, m =>
     let (φ, m) := slottedCut k φ m; let (ψ, m) := slottedCut k ψ m; (.iff φ ψ, m)
 
+/-- `slottedCut k` agrees with `slotted` for every depth `k`. -/
 theorem slottedCut_eq : ∀ (k : Nat) (φ : Formula) (m : Std.HashMap ListPoly Nat),
     slottedCut k φ m = slotted φ m
   | 0, φ, m => by rw [slottedCut, slottedGo_visit, slottedGo]
@@ -300,6 +316,7 @@ theorem slottedCut_eq : ∀ (k : Nat) (φ : Formula) (m : Std.HashMap ListPoly N
     Slotted × Std.HashMap ListPoly Nat :=
   slottedCut 64 φ m
 
+/-- `slotted` is computed by `slottedImpl`, at bounded native stack. -/
 @[csimp] theorem slotted_eq_slottedImpl : @slotted = @slottedImpl := by
   funext φ m; exact (slottedCut_eq 64 φ m).symm
 
@@ -326,10 +343,15 @@ noncomputable def Slotted.Task.cost : Slotted.Task → Nat
 /-- The products of a root's coordinates that `Root.value` multiplies by the
 coefficients: `u² + v²·d`, `u·w`, `w²`, `u·v` and `v·w`. -/
 structure _root_.Hex.VirtualSubst.Root.Prods where
+  /-- The product `u² + v²·d`. -/
   sq : ListPoly
+  /-- The product `u·w`. -/
   uw : ListPoly
+  /-- The product `w²`. -/
   ww : ListPoly
+  /-- The product `u·v`. -/
   uv : ListPoly
+  /-- The product `v·w`. -/
   vw : ListPoly
   deriving Inhabited
 
@@ -353,6 +375,7 @@ def _root_.Hex.VirtualSubst.Root.signBy (r : Root) (P : Thunk Root.Prods)
   let (U, V) := Root.valueBy P.get q
   radicalSign U V r.d
 
+/-- `r.signBy P q` is `r.sign q` when `P` evaluates to the products of `r`. -/
 theorem _root_.Hex.VirtualSubst.Root.signBy_eq (r : Root) (P : Thunk Root.Prods)
     (q : ListPoly.Quadratic) (h : P.get = r.prods) : r.signBy P q = r.sign q := by
   unfold Root.signBy; rw [h]; rfl
@@ -367,6 +390,7 @@ def _root_.Hex.VirtualSubst.Root.epsBy (r : Root) (P : Thunk Root.Prods) (s0 : S
     mkOr s0.pos (mkOr (mkAnd s0.zero s1.pos) (mkAnd s0.zero (mkAnd s1.zero s2.pos))),
     mkOr s0.neg (mkOr (mkAnd s0.zero s1.neg) (mkAnd s0.zero (mkAnd s1.zero s2.neg)))⟩
 
+/-- `r.epsBy P (r.sign q) q` is `r.epsSign q` when `P` evaluates to the products of `r`. -/
 theorem _root_.Hex.VirtualSubst.Root.epsBy_eq (r : Root) (P : Thunk Root.Prods)
     (q : ListPoly.Quadratic) (h : P.get = r.prods) : r.epsBy P (r.sign q) q = r.epsSign q := by
   simp only [Root.epsBy, Root.signBy_eq r P _ h]; rfl
@@ -391,6 +415,8 @@ def rootSign (r : Root) (c : Shared) (p : ListPoly) (i : Nat) (q : ListPoly.Quad
   | some (some (p', s)) => if p' == p then s else r.signBy c.1 q
   | _ => r.signBy c.1 q
 
+/-- For shared data right for the interval to the right of `r`, `rootSign` gives the sign at `r`
+of the reduced coefficients of `p`. -/
 theorem rootSign_eq (n : Nat) (r : Root) (c : Shared) (p : ListPoly) (i : Nat)
     (h : SharedGood n (.eps r) c) :
     rootSign r c p i (r.reduce (ListPoly.quadratic n p)) =
@@ -419,6 +445,8 @@ def signWith (t : Point) (c : Shared) (p : ListPoly) (i : Nat) (q : ListPoly.Qua
     let s := r.epsBy c.1 (rootSign r c p i q) q
     if p = r.src then { s with zero := .ff } else s
 
+/-- For shared data right for `t`, `signWith` at the coefficients `ListPoly.quadratic n p` is
+`t.sign n p`. -/
 theorem signWith_eq (n : Nat) (t : Point) (c : Shared) (p : ListPoly) (i : Nat)
     (h : SharedGood n t c) : signWith t c p i (ListPoly.quadratic n p) = t.sign n p := by
   cases t with
@@ -453,6 +481,8 @@ def Shared.next (t : Point) (c : Shared) (ss : Array (Option (ListPoly × Sign))
 def LastGood (n : Nat) (last : Option (Root × Shared)) : Prop :=
   ∀ r c, last = some (r, c) → SharedGood n (.eps r) c
 
+/-- If the data passed on is right for the interval to the right of its root, then
+`Shared.start last t` is right for `t`. -/
 theorem Shared.start_good (n : Nat) (last : Option (Root × Shared)) (t : Point)
     (h : LastGood n last) : SharedGood n t (Shared.start last t) := by
   have hf : ∀ r, (Shared.fresh r).1.get = r.prods := fun _ => rfl
@@ -477,6 +507,8 @@ def CacheGood (n : Nat) (t : Point) (qs : Array (Option (ListPoly × ListPoly.Qu
   (∀ (i : Nat) p q, qs[i]? = some (some (p, q)) → q = ListPoly.quadratic n p) ∧
   ∀ (i : Nat) p s, ss[i]? = some (some (p, s)) → s = t.sign n p
 
+/-- If the shared data and caches are right for `t`, then the data `Shared.next t c ss` passed
+on is right for the interval to the right of its root. -/
 theorem Shared.next_good (n : Nat) (t : Point) (c : Shared) (qs ss) (hc : SharedGood n t c)
     (h : CacheGood n t qs ss) : LastGood n (Shared.next t c ss) := by
   intro r c' he
@@ -522,6 +554,8 @@ private theorem getElem?_setIfInBounds_some {α : Type} {a : Array α} {i j : Na
     · cases h
   · exact .inr h
 
+/-- If every entry of `qs` holds the coefficients of its polynomial, then `coeffsAt` returns the
+coefficients of `p` in coordinate `n` and a cache with the same property. -/
 theorem coeffsAt_spec (n : Nat) (p : ListPoly) (i : Nat)
     (qs : Array (Option (ListPoly × ListPoly.Quadratic)))
     (hq : ∀ (i : Nat) p q, qs[i]? = some (some (p, q)) → q = ListPoly.quadratic n p) :
@@ -544,6 +578,8 @@ theorem coeffsAt_spec (n : Nat) (p : ListPoly) (i : Nat)
     · exact ⟨rfl, hset⟩
   · exact ⟨rfl, hset⟩
 
+/-- If the shared data and caches are right for `t`, then `signAt` returns `t.sign n p` and
+caches that are right for `t`. -/
 theorem signAt_spec (n : Nat) (t : Point) (c : Shared) (p : ListPoly) (i : Nat)
     (qs : Array (Option (ListPoly × ListPoly.Quadratic))) (ss : Array (Option (ListPoly × Sign)))
     (hc : SharedGood n t c) (h : CacheGood n t qs ss) :
@@ -592,6 +628,8 @@ decreasing_by
   all_goals try simp
   all_goals first | omega | exact Formula.sizeOf_pos _
 
+/-- `atomsUpTo2Go` on `φ :: todo` counts the atoms of `φ` by `atomsUpTo2`, stops if the count
+has reached two, and otherwise continues with `todo`. -/
 theorem atomsUpTo2Go_cons : ∀ (φ : Formula) (todo : List Formula) (a : Nat),
     atomsUpTo2Go (φ :: todo) a =
       if 2 ≤ atomsUpTo2 φ a then atomsUpTo2 φ a else atomsUpTo2Go todo (atomsUpTo2 φ a)
@@ -612,6 +650,7 @@ def atomsUpTo2Cut : Nat → @& Formula → Nat → Nat
   | k + 1, .and p q, a | k + 1, .or p q, a | k + 1, .iff p q, a =>
     let a := atomsUpTo2Cut k p a; if 2 ≤ a then a else atomsUpTo2Cut (k + 1) q a
 
+/-- `atomsUpTo2Cut k` agrees with `atomsUpTo2` for every `k`. -/
 theorem atomsUpTo2Cut_eq : ∀ (k : Nat) (φ : Formula) (a : Nat),
     atomsUpTo2Cut k φ a = atomsUpTo2 φ a
   | 0, φ, a => by rw [atomsUpTo2Cut, atomsUpTo2Go_cons, atomsUpTo2Go]; split <;> rfl
@@ -624,6 +663,7 @@ theorem atomsUpTo2Cut_eq : ∀ (k : Nat) (φ : Formula) (a : Nat),
 /-- `atomsUpTo2` at bounded native stack (`atomsUpTo2_eq_atomsUpTo2Impl`). -/
 @[inline] def atomsUpTo2Impl (φ : Formula) (a : Nat) : Nat := atomsUpTo2Cut 64 φ a
 
+/-- `atomsUpTo2` is computed by `atomsUpTo2Impl`, at bounded native stack. -/
 @[csimp] theorem atomsUpTo2_eq_atomsUpTo2Impl : @atomsUpTo2 = @atomsUpTo2Impl := by
   funext φ a; exact (atomsUpTo2Cut_eq 64 φ a).symm
 
@@ -658,6 +698,8 @@ def substituteAll (n : Nat) (t : Point) (sh : Shared) :
     let (g, qs, ss) := substituteAll n t sh ψ qs ss
     (mkIff f g, qs, ss)
 
+/-- If the shared data and caches are right for `t`, then `substituteAll` on a slotted formula
+`φ` returns `substitute n t φ.erase` and caches that are right for `t`. -/
 theorem substituteAll_spec (n : Nat) (t : Point) (sh : Shared) (hc : SharedGood n t sh) :
     ∀ (φ : Slotted) (qs : Array (Option (ListPoly × ListPoly.Quadratic)))
       (ss : Array (Option (ListPoly × Sign))), CacheGood n t qs ss →
@@ -717,6 +759,8 @@ decreasing_by
   all_goals try simp [Slotted.Task.cost]
   all_goals first | omega | exact Formula.sizeOf_pos _
 
+/-- Visiting `φ` first in `substituteAllGo` is the same as pushing the formula `substituteAll`
+returns for `φ` onto the results and continuing with the caches it returns. -/
 theorem substituteAllGo_visit (n : Nat) (t : Point) (sh : Shared) :
     ∀ (φ : Slotted) (todo : List Slotted.Task) (rs : List Formula) (qs : Coeffs) (ss : Signs),
       substituteAllGo n t sh (.visit φ :: todo) rs qs ss =
@@ -752,6 +796,7 @@ def substituteAllCut (n : Nat) (t : Point) (sh : Shared) :
     let (g, qs, ss) := substituteAllCut n t sh k ψ qs ss
     (mkIff f g, qs, ss)
 
+/-- `substituteAllCut` agrees with `substituteAll` for every depth `k`. -/
 theorem substituteAllCut_eq (n : Nat) (t : Point) (sh : Shared) :
     ∀ (k : Nat) (φ : Slotted) (qs : Coeffs) (ss : Signs),
       substituteAllCut n t sh k φ qs ss = substituteAll n t sh φ qs ss
@@ -769,6 +814,7 @@ theorem substituteAllCut_eq (n : Nat) (t : Point) (sh : Shared) :
     (ss : Signs) : Formula × Coeffs × Signs :=
   substituteAllCut n t sh 64 φ qs ss
 
+/-- `substituteAll` is computed by `substituteAllImpl`, at bounded native stack. -/
 @[csimp] theorem substituteAll_eq_substituteAllImpl : @substituteAll = @substituteAllImpl := by
   funext n t sh φ qs ss; exact (substituteAllCut_eq n t sh 64 φ qs ss).symm
 
@@ -782,12 +828,15 @@ def substitutePlain (n : Nat) (t : Point) : Formula → Formula
   | .or p q => mkOr (substitutePlain n t p) (substitutePlain n t q)
   | .iff p q => mkIff (substitutePlain n t p) (substitutePlain n t q)
 
+/-- `substitutePlain n t` and `substitute n t` agree on every formula. -/
 theorem substitutePlain_eq (n : Nat) (t : Point) : ∀ φ, substitutePlain n t φ = substitute n t φ
   | .atom .. | .tt | .ff => rfl
   | .not p => by simp only [substitutePlain, substitute, substitutePlain_eq n t p]
   | .and p q | .or p q | .iff p q => by
     simp only [substitutePlain, substitute, substitutePlain_eq n t p, substitutePlain_eq n t q]
 
+/-- `substitutePlain n t φ` is `Formula.rebuild` of `φ`, with each atom replaced by its sign
+condition at `t` and the connectives by `mkNot`, `mkAnd`, `mkOr` and `mkIff`. -/
 theorem substitutePlain_eq_rebuild (n : Nat) (t : Point) (φ : Formula) :
     substitutePlain n t φ =
       Formula.rebuild (fun p c => (t.sign n p).cmp c) .tt .ff mkNot mkAnd mkOr
@@ -808,6 +857,7 @@ def substitutePlainCut (n : Nat) (t : Point) : Nat → @& Formula → Formula
   | k + 1, .or p q => mkOr (substitutePlainCut n t k p) (substitutePlainCut n t k q)
   | k + 1, .iff p q => mkIff (substitutePlainCut n t k p) (substitutePlainCut n t k q)
 
+/-- `substitutePlainCut n t k` agrees with `substitutePlain n t` for every depth `k`. -/
 theorem substitutePlainCut_eq (n : Nat) (t : Point) : ∀ (k : Nat) (φ : Formula),
     substitutePlainCut n t k φ = substitutePlain n t φ
   | 0, φ => by rw [substitutePlainCut, Formula.rebuildGo_single, substitutePlain_eq_rebuild]
@@ -822,6 +872,7 @@ theorem substitutePlainCut_eq (n : Nat) (t : Point) : ∀ (k : Nat) (φ : Formul
 @[inline] def substitutePlainImpl (n : Nat) (t : Point) (φ : Formula) : Formula :=
   substitutePlainCut n t 64 φ
 
+/-- `substitutePlain` is computed by `substitutePlainImpl`, at bounded native stack. -/
 @[csimp] theorem substitutePlain_eq_substitutePlainImpl :
     @substitutePlain = @substitutePlainImpl := by
   funext n t φ; exact (substitutePlainCut_eq n t 64 φ).symm
@@ -839,6 +890,8 @@ private theorem replicate_good (n : Nat) (t : Point) (u : Nat) :
   ⟨fun _ _ _ h => by simp [Array.getElem?_replicate] at h,
     fun _ _ _ h => by simp [Array.getElem?_replicate] at h⟩
 
+/-- `substitute` is computed by `substituteImpl`, which shares signs between equal atom
+polynomials. -/
 @[csimp] theorem substitute_eq_substituteImpl : @substitute = @substituteImpl := by
   funext n t φ
   unfold substituteImpl
@@ -859,6 +912,9 @@ def elimFrom (n : Nat) (φ : Slotted) (u : Nat) :
     let (f, qs, ss) := substituteAll n t.point sh φ qs (Array.replicate u none)
     mkAnd t.guard f :: elimFrom n φ u qs (Shared.next t.point sh ss) ts
 
+/-- If every entry of `qs` holds the coefficients of its polynomial and `last` is right for the
+interval to the right of its root, then `elimFrom` gives, for each point `t` of `pts`, the
+disjunct `mkAnd t.guard (substitute n t.point φ.erase)`. -/
 theorem elimFrom_eq (n : Nat) (φ : Slotted) (u : Nat) :
     ∀ (pts : List TestPoint) (qs : Array (Option (ListPoly × ListPoly.Quadratic)))
       (last : Option (Root × Shared)),
@@ -886,6 +942,7 @@ def eliminateAtImpl (n : Nat) (pts : List TestPoint) (φ : Formula) : Formula :=
       let r := slotted φ {}
       elimFrom n r.1 r.2.size (Array.replicate r.2.size none) none pts
 
+/-- `eliminateAt` is computed by `eliminateAtImpl`, which shares coefficients and signs. -/
 @[csimp] theorem eliminateAt_eq_eliminateAtImpl : @eliminateAt = @eliminateAtImpl := by
   funext n pts φ
   unfold eliminateAt eliminateAtImpl
@@ -901,6 +958,7 @@ def eliminateAtImpl (n : Nat) (pts : List TestPoint) (φ : Formula) : Formula :=
 /-- `eliminate`, compiled through `eliminateAtImpl` (`eliminate_eq_eliminateImpl`). -/
 def eliminateImpl (n : Nat) (φ : Formula) : Formula := eliminateAtImpl n (testPoints n φ) φ
 
+/-- `eliminate` is computed by `eliminateImpl`. -/
 @[csimp] theorem eliminate_eq_eliminateImpl : @eliminate = @eliminateImpl := by
   funext n φ
   unfold eliminate eliminateImpl
