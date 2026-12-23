@@ -1072,8 +1072,10 @@ setup_benchmark decideReflect k => k ^ 3 * Nat.log2 (k + 1) with prep := prepCha
 /- Cost model: `produce` eliminates innermost first without ranking, simplifies each output and
 replays it once (`checkElim`), and `Kernel.decideCert` replays each of the `k` proposals once
 more: a bounded number of unranked eliminations per step, each `Θ(b²)` as in `qeInner`, and an
-equality test of the `Θ(b)`-node proposal: `Θ(k³)`. -/
-setup_benchmark decideCertified k => k ^ 3 with prep := prepChainVars
+equality test of the `Θ(b)`-node proposal. The simplification deduplicates each node's `O(b)`
+children (`Formula.dedup`) by `O(b log b)` comparisons, each of atoms whose exponent vectors
+have length up to `b`, so `O(b)`: `O(b² log b)` a step. In all `O(k³ log k)`. -/
+setup_benchmark decideCertified k => k ^ 3 * Nat.log2 (k + 1) with prep := prepChainVars
   where {
     paramSchedule := .custom #[4, 8, 16, 32, 64]
     targetInnerNanos := 100000000

@@ -21,6 +21,9 @@ run6-{decideCert,decideCertified}.*, run6-compare-decide.{jsonl,log}, run6-compa
                             run 6, the decide ladders and compare group after #12425's
                             order-keeping simplify, commit 47f821e039 (this branch stacked on
                             #12425's commits over main cfc9c99647)
+run7-decideCertified.*      run 7, decideCertified after its model correction to k³ log k, on
+                            460b2c5ea5 with that correction not yet committed (context
+                            dirty_tracked true; its source SHA-256 match the commit that adds it)
 dense-replay/               the denseReplay attribution at k = 256: run_pair.sh (r*, commit
                             46d42ebae3) and run_arms.sh (c*, with denseAfterElim, commit
                             57a8ea2064), runs.txt and the exports and console logs

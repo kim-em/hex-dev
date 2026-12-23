@@ -4,7 +4,7 @@ Phase 4 evidence for the compiled track of HexVirtualSubst: one scientific run o
 `hexvirtualsubst_bench` registration (run 1), a changed run after correcting three models
 (run 2), the arithmetic-axis ladders and a same-work control of `roots` (run 3), a changed run
 after correcting two more models (run 4) and one more (run 5), a rerun of the `decide` ladders
-and compare group after #12425 (run 6), the two `compare` groups the SPEC names, a paired
+and compare group after #12425 (run 6), `decideCertified` after its model correction (run 7), the two `compare` groups the SPEC names, a paired
 AB/BA measurement of #12321, the SPEC's axis observations, a descriptive Redlog comparison, and
 the attribution of the registrations that grew faster than their models. Observed state
 on a shared host; normative claims stay in `HexVirtualSubst/SPEC/hex-virtual-subst.md` and the
@@ -31,6 +31,7 @@ was discarded and nothing was rerun to obtain a cleaner reading.
 | 4 | `34d766acd8` | `denseAfterElim`, full schedule | 43.1 | `run4-denseAfterElim.*` |
 | 5 | `fbc2ca7d91` | `refuteProduced` after its model correction; `residualRefusal` | 34.8–37.7 | `run5-*` |
 | 6 | `47f821e039` | `decideCert`, `decideCertified` and the `decide` compare group, after #12425 | 28.0–29.9 | `run6-*`, `run6-compare.txt` |
+| 7 | `460b2c5ea5` with the `decideCertified` model correction | `decideCertified` after its model correction | 37.5 | `run7-*` |
 | A/B | arms below | `qeChain`, `qeInner`, `qeBlocks`, `decideReflect`, `decideCertified`, `produceRefuteChain` | 72–80 | `abba/` |
 
 Commands, from the repository root of a built tree:
@@ -41,6 +42,7 @@ lake build hexvirtualsubst_bench
 reports/data/hex-virtual-subst-bench/run.sh run1 <all 53 names>
 reports/data/hex-virtual-subst-bench/run.sh run2 qeChain qeBlocks decideReflect
 reports/data/hex-virtual-subst-bench/run.sh run6 decideCert decideCertified
+reports/data/hex-virtual-subst-bench/run.sh run7 decideCertified
 LEAN_BENCH_HOST=dev-desktop taskset -c <cpu> .lake/build/bin/hexvirtualsubst_bench compare \
   Hex.VirtualSubst.Bench.decideReflect Hex.VirtualSubst.Bench.decideCertified --export-file <base>.jsonl
 LEAN_BENCH_HOST=dev-desktop taskset -c <cpu> .lake/build/bin/hexvirtualsubst_bench compare \
@@ -69,8 +71,8 @@ model's own local exponent.
 | `candidates` | `k * Nat.log2 (k + 1)` | 256–4096 | inconclusive | -0.159 | Faster than the model, which satisfies it as an upper bound. Work counts (probe `probes/disp.out.txt`, modules at `fc9e63503e`): `k + 1` atoms, one restricting equation read once, `k + 1` ranked candidates at every rung, so the `Θ(k)` passes the model counts are as stated; the sort's `k log k` is not separately counted. Local exponents 0.92 to 1.12 against the model's 1.13 to 1.17. |
 | `checkRefuteChain` | `k * Nat.log2 (k + 1)` | 4–2048 | inconclusive | -0.319 | Model error, corrected: the certificate (`prepRefuteCert`) is two nodes at every `k`, an exact `elim` with one test point and one leaf (probe `probes/disp.out.txt` and `probes/pts.out.txt`, modules at `fc9e63503e` and `b7439300d5`), not the chain of splits the run 1 comment derived `k log k` from. The work is the `Θ(k)` validity, `nnf` and `expand` passes and one substitution into the `4k + 3`-node input; the model is now `k` (`b7439300d5`), and run 4 is consistent with it (β −0.044). |
 | `coefficients` | `k` | 256–4096 | consistent | +0.000 | Consistent. |
-| `decideCert` | `k ^ 3` | 4–64 | inconclusive | -1.159 | Model error, diagnosed below: the producer's `simplify` reverses each chain, so every replay check above one polynomial runs a sign table of `3^d` rows, capped at `3^10`. Faster than the model beyond `k = 10` because that cost then stops growing.  Run 6, with #12425's order-keeping `simplify`: inconclusive, β −0.618, medians 52.0 µs to 24.3 ms (24.3 against 29.9 ms at `k = 64`), local exponents 1.73, 2.11, 2.40, 2.63, below the model's 3, which it satisfies as an upper bound. |
-| `decideCertified` | `k ^ 3` | 4–64 | inconclusive | -1.112 | As `decideCert`, whose checker it contains, and the producer runs the same sign tables when it checks its own simplified outputs.  Run 6: inconclusive, β −0.677, medians 157 µs to 68.9 ms (8.36 to 2.35 ms at `k = 16`), local exponents 1.79, 2.11, 2.27, 2.60, below the model's 3. |
+| `decideCert` | `k ^ 3` | 4–64 | inconclusive | -1.159 | Model error, diagnosed below: the producer's `simplify` reverses each chain, so every replay check above one polynomial runs a sign table of `3^d` rows, capped at `3^10`. Faster than the model beyond `k = 10` because that cost then stops growing.  Run 6, with #12425's order-keeping `simplify`: inconclusive, β −0.618, medians 52.0 µs to 24.3 ms (24.3 against 29.9 ms at `k = 64`), local exponents 1.73, 2.11, 2.40, 2.63, rising toward 3. Finite range, as for `qeInner`: the model's per-step terms, a constant, `Θ(b)` and `Θ(b²)` for a step with `b` coordinates, summed over the `k` steps and fitted with nonnegative coefficients on `k = 4, 16, 64`, predict the held-out rungs within 2% (175.8 and 3 915 µs against 172.9 and 3 943 µs at 8 and 32); under that fit the `b²` term is 42% of the time at `k = 16` and 76% at 64. |
+| `decideCertified` | `k ^ 3` | 4–64 | inconclusive | -1.112 | As `decideCert`, whose checker it contains, and the producer runs the same sign tables when it checks its own simplified outputs.  Run 6: inconclusive, β −0.677, medians 157 µs to 68.9 ms (8.36 to 2.35 ms at `k = 16`), local exponents 1.79, 2.11, 2.27, 2.60. Model error, corrected: the producer's simplification deduplicates each node's `O(b)` children with `O(b log b)` comparisons of `O(b)` cost (`Formula.dedup`), which the `k³` derivation omitted; the model is now `k³ log k`, and run 7 measures it: inconclusive, β −0.991, medians 153 µs to 67.3 ms, local exponents 1.76, 2.10, 2.33, 2.60. Finite range: a constant, `Θ(b)` and `Θ(b² log b)` per step, summed and fitted with nonnegative coefficients on `k = 4, 16, 64`, predict the held-out rungs within 4% (537 and 11 011 µs against 515 and 11 114 µs at 8 and 32); the `b² log b` term is 21% of the time at `k = 16` and 62% at 64. |
 | `decideReflect` | `k ^ 4` | 4–64 | inconclusive | -1.594 | As `qeChain`; corrected, see run 2. |
 | `dense` | `k * k` | 4–256 | consistent | +0.130 | Consistent over `k = 4…256`; the `k = 1024` rung hit the 4 s cap in all three trials. Operand growth, see below: the excess at 64→256 (local exponent 2.71) and the cap. |
 | `distinct` | `k * Nat.log2 (k + 1)` | 256–4096 | consistent | +0.013 | Consistent. |
@@ -243,7 +245,7 @@ Both groups the SPEC names report `agreement: all functions agree on common para
 
 Since #12321, reflection is faster than producing and checking a certificate on these chains;
 before it, reflection was the slower route from `k = 32` (A/B table). In run 2 the margin was
-2.4× to 9×, most of it the sign tables diagnosed below. In run 6, after #12425, it is 2.3× to
+2.4× at `k = 64` to 9.0× at 16, the mid-ladder gap being the sign tables diagnosed below. In run 6, after #12425, it is 2.3× to
 2.6×.
 
 ## SPEC axes: points, sizes and traces
@@ -288,7 +290,7 @@ Degree growth. `paramDegree` times the successful elimination whose output is th
 `y²ᵏ + yᵏ = 0`, and `residualRefusal` (run 5, `fbc2ca7d91`) times the later refusal on that
 generated condition: `Kernel.elim 0` declines it with `degreeExceeded` at degree `2k`
 (`probes/resid.out.txt`; at `k = 1` the residual is quadratic and is eliminated, so the ladder
-starts at 2). It is consistent with its `Θ(1)` model (β 0.000, 303 to 311 ns over `k = 2` to
+starts at 2). It is consistent with its `Θ(1)` model (β 0.000, trials 303 to 311 ns, rung medians 307.8 to 310.4 ns, over `k = 2` to
 65 536), as is the synthetic `refusal` on an input atom of degree `k + 3`.
 
 Boolean structure. The Boolean ladders' inputs are trees without repeated subformulas apart
@@ -439,10 +441,12 @@ require. The coefficients do not have unit cost: the largest passes 31 bits betw
 `k = 256`, and Lean's small `Int` ends at `INT_MAX` on 64-bit (`LEAN_MAX_SMALL_INT`,
 `include/lean/lean.h:1923` in the pinned v4.37.0 toolchain), beyond which each product and sum
 is a GMP operation on a heap object. That operand growth, which the term count does not price,
-accounts for the excess at 64→256. At `k = 1024` the term count alone predicts about
+contributes to the excess at 64→256: by the operand shares and profiles in the open findings it
+accounts for about 1.5× of the 2.7× rise in cost per term product, and the rest is open. At `k = 1024` the term count alone predicts about
 `1.04 s × 16 ≈ 17 s` a call, beyond `maxSecondsPerCall`, so the cap is expected under the model;
 the rung records it. Disposition: model error by unpriced operand growth, stated beside the
-registration; no larger collection was made.
+registration, for part of the excess; the remainder is an open observation. No larger collection
+was made.
 
 ## `decideCert` and `decideCertified`: sign tables after a reversed simplification
 
@@ -477,8 +481,10 @@ the local exponents rise towards the model's 3 (table above).
   Four single-trial profiles at `k = 256` (`profiles/psatzSolve-{slow,fast}.txt`; one 26.1 ms,
   three 14.9 to 15.1 ms) put the slow mode's extra time in glibc `realloc` (11.1% of samples
   against 1.6%, with `_int_realloc` at 2.7%) and GMP integer initialisation (`__gmpz_init_set_ui`,
-  4.1%), so the modes differ in how the growing rational coefficients are reallocated. Open
-  observation: what makes a process take one mode or the other is not established.
+  4.1%). The fixture is the identity system with a unit right-hand side, so every pivot divides
+  by one, no other row is updated and no coefficient grows; the profiles locate the slow mode's
+  extra samples but not what causes them. Open observation: what makes a process take one mode
+  or the other, and how much of the 2× those functions explain, is not established.
 - `produceRefuteChain`: tracked implementation defect, #12295 (the eager `feasible` filter in
   `produceRefute`, which #12321 made lazy in `Kernel.qe`); the measured cost is reported as is,
   and the fix is outside Phase 4's scope. It is due before the library's Phase 7.
@@ -488,7 +494,9 @@ the local exponents rise towards the model's 3 (table above).
   puts GMP at 1.1% and 10.0% of the samples and allocation at 22.3% and 37.4%. If the rest of
   the work kept its cost per term product, that growth would account for about 1.5× of the 2.7×
   rise in cost per term product from 64 to 256. Open observation: the remaining factor of
-  about 1.8 is not attributed.
+  about 1.8 is not attributed. `denseReplay` and `denseAfterElim` carry the same excess (about
+  65× and 60× from 64 to 256 against 16× in term products); the control attributes their extra
+  cost over `dense` at 256 to the preparation, not their growth.
 
 ## Limitations
 
