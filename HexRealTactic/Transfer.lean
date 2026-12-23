@@ -45,23 +45,33 @@ def decline (e : Expr) : MetaM α :=
 
 /-- A bound variable, over `ℚ` and over `ℝ`. -/
 structure Var where
+  /-- The variable over `ℚ`. -/
   q : Expr
+  /-- Its counterpart over `ℝ`. -/
   r : Expr
   deriving Inhabited
 
 /-- A linear form read from a term: the coefficient of each variable, by binder level, and the
 constant. -/
 structure Form where
+  /-- The coefficient of each variable, by binder level. -/
   c : Array ℚ
+  /-- The constant. -/
   d : ℚ
 
 namespace Form
 
+/-- The constant form `d` over `n` variables. -/
 def const (n : Nat) (d : ℚ) : Form := ⟨Array.replicate n 0, d⟩
+/-- The `i`th of `n` variables. -/
 def var (n i : Nat) : Form := ⟨(Array.replicate n 0).set! i 1, 0⟩
+/-- Sum of two forms. -/
 def add (f g : Form) : Form := ⟨f.c.zipWith (· + ·) g.c, f.d + g.d⟩
+/-- A rational multiple of a form. -/
 def smul (q : ℚ) (f : Form) : Form := ⟨f.c.map (q * ·), q * f.d⟩
+/-- Difference of two forms. -/
 def sub (f g : Form) : Form := f.add (g.smul (-1))
+/-- Whether every coefficient is zero. -/
 def isConst (f : Form) : Bool := f.c.all (· == 0)
 
 end Form
@@ -196,9 +206,13 @@ def proveForm (ty : Expr) : TacticM Expr := do
 /-- The proposition read over both fields: the formula, the proposition over `ℝ`, and the
 proofs that each proposition is the formula's meaning. -/
 structure Read where
+  /-- The formula. -/
   φ : Expr
+  /-- The proposition over `ℝ`. -/
   real : Expr
+  /-- The proof that the proposition over `ℚ` is the formula's meaning over `ℚ`. -/
   q : Expr
+  /-- The proof that the proposition over `ℝ` is the formula's meaning over `ℝ`. -/
   r : Expr
 
 /-- Prove the comparison `thm` on both sides, `a` and `b` over `ℚ`, `ra` and `rb` over

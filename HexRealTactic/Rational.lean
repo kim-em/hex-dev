@@ -38,7 +38,9 @@ def evalC {K : Type*} [Field K] : List ℚ → List K → K
 
 /-- The linear form `∑ cᵢ xᵢ + d`. -/
 structure Lin where
+  /-- The coefficients `cᵢ`, innermost variable first. -/
   c : List ℚ
+  /-- The constant term `d`. -/
   d : ℚ
 
 /-- Coefficientwise sum. -/
@@ -79,6 +81,7 @@ section CharZero
 
 variable [CharZero K]
 
+/-- `evalC` is additive in the coefficient list. -/
 theorem evalC_add (c e : List ℚ) (ρ : List K) :
     evalC (addC c e) ρ = evalC c ρ + evalC e ρ := by
   induction c generalizing e ρ with
@@ -88,34 +91,41 @@ theorem evalC_add (c e : List ℚ) (ρ : List K) :
     | nil => simp [addC, evalC]
     | cons b e => simp only [addC, evalC, ih]; push_cast; ring
 
+/-- Scaling every coefficient by `q` scales `evalC` by `q`. -/
 theorem evalC_smul (q : ℚ) (c : List ℚ) (ρ : List K) :
     evalC (c.map (q * ·)) ρ = (q : K) * evalC c ρ := by
   induction c generalizing ρ with
   | nil => simp [evalC]
   | cons a c ih => simp only [List.map_cons, evalC, ih]; push_cast; ring
 
+/-- The value of a sum of forms is the sum of their values. -/
 @[simp] theorem eval_add (l m : Lin) (ρ : List K) : (add l m).eval ρ = l.eval ρ + m.eval ρ := by
   simp only [add, eval, evalC_add]; push_cast; ring
 
+/-- The value of `smul q l` is `q` times the value of `l`. -/
 @[simp] theorem eval_smul (q : ℚ) (l : Lin) (ρ : List K) :
     (smul q l).eval ρ = (q : K) * l.eval ρ := by
   simp only [smul, eval, evalC_smul]; push_cast; ring
 
 omit [CharZero K] in
+/-- A form's value splits into its head times the innermost variable plus its tail. -/
 theorem eval_cons (l : Lin) (x : K) (ρ : List K) :
     l.eval (x :: ρ) = (l.head : K) * x + l.tail.eval ρ := by
   rcases l with ⟨_ | ⟨a, c⟩, d⟩
   · simp [eval, evalC, head, tail]
   · simp only [eval, evalC, head, tail, List.headD_cons, List.tail_cons]; ring
 
+/-- The value of the root `-tail / head` of a form. -/
 theorem eval_root (l : Lin) (ρ : List K) :
     l.root.eval ρ = -((l.head : K)⁻¹ * l.tail.eval ρ) := by
   simp [root]
 
+/-- Substituting `t` for the innermost variable evaluates `l` at the value of `t`. -/
 theorem eval_subst (l t : Lin) (ρ : List K) :
     (l.subst t).eval ρ = l.eval (t.eval ρ :: ρ) := by
   simp [subst, eval_cons]
 
+/-- The midpoint of two forms evaluates to the mean of their values. -/
 theorem eval_mid (l m : Lin) (ρ : List K) : (mid l m).eval ρ = (l.eval ρ + m.eval ρ) / 2 := by
   simp only [mid, eval_smul, eval_add]; push_cast; ring
 
@@ -128,6 +138,7 @@ theorem eval_cons_eq (l : Lin) (h : l.head ≠ 0) (x : K) (ρ : List K) :
 
 end CharZero
 
+/-- `evalC` commutes with the cast from `ℚ` to an ordered field. -/
 theorem evalC_cast [LinearOrder K] [IsStrictOrderedRing K] (c : List ℚ) (ρ : List ℚ) :
     evalC c (ρ.map ((↑) : ℚ → K)) = ((evalC c ρ : ℚ) : K) := by
   induction c generalizing ρ with
@@ -140,6 +151,7 @@ theorem evalC_cast [LinearOrder K] [IsStrictOrderedRing K] (c : List ℚ) (ρ : 
       simp [evalC, this]
     | cons x ρ => simp [evalC, ih]
 
+/-- A form's value commutes with the cast from `ℚ` to an ordered field. -/
 theorem eval_cast [LinearOrder K] [IsStrictOrderedRing K] (l : Lin) (ρ : List ℚ) :
     l.eval (ρ.map ((↑) : ℚ → K)) = ((l.eval ρ : ℚ) : K) := by
   simp [eval, evalC_cast]
@@ -150,6 +162,8 @@ end Lin
 inductive Rel where
   | lt | le | eq
   deriving DecidableEq
+
+attribute [nolint docBlameThm] Rel.ofNat_ctorIdx
 
 /-- The comparison `v ⋈ 0`. -/
 def Rel.holds {K : Type*} [Field K] [LinearOrder K] : Rel → K → Prop
@@ -266,6 +280,7 @@ variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
 /-- An atom's meaning. -/
 abbrev holdsAt (a : Rel × Lin) (ρ : List K) : Prop := a.1.holds (a.2.eval ρ)
 
+/-- Replacing atoms by quantifier-free formulas keeps a formula quantifier-free. -/
 theorem map_qf {f : Rel → Lin → Formula} (hf : ∀ r l, (f r l).qf) :
     ∀ {φ : Formula}, φ.qf → (φ.map f).qf
   | atom r l, _ => hf r l
@@ -306,15 +321,18 @@ theorem denote_congr {φ : Formula} (hφ : φ.qf) {σ τ : List K}
     | ex _ _ | all _ _ => exact (hψ : False).elim
   rwa [hid hφ] at this
 
+/-- Substitution for the innermost variable means evaluation at the substituted value. -/
 theorem denote_subst {φ : Formula} (hφ : φ.qf) (t : Lin) (ρ : List K) :
     denote K (φ.subst t) ρ ↔ denote K φ (t.eval ρ :: ρ) :=
   (denote_map hφ fun a _ => by simp [denote, Lin.eval_subst]).symm
 
+/-- An atom of `φ` with a nonzero head contributes its root to `φ.roots`. -/
 theorem mem_roots {φ : Formula} {a : Rel × Lin} (ha : a ∈ φ.atoms) (h : a.2.head ≠ 0) :
     a.2.root ∈ φ.roots := by
   simp only [roots, List.mem_map, List.mem_filter]
   exact ⟨a, ⟨ha, by simpa using h⟩, rfl⟩
 
+/-- An atom `a * u ⋈ 0` with `u < 0` means `negInf` or `posInf`, by the sign of `a`. -/
 theorem atom_neg_inf (r : Rel) {a : ℚ} (ha : a ≠ 0) {u : K} (hu : u < 0) (σ : List K) :
     r.holds ((a : K) * u) ↔ denote K (if 0 < a then negInf r else posInf r) σ := by
   rcases lt_or_gt_of_ne ha with ha | ha
@@ -327,6 +345,7 @@ theorem atom_neg_inf (r : Rel) {a : ℚ} (ha : a ≠ 0) {u : K} (hu : u < 0) (σ
     simp only [ha, ↓reduceIte]
     cases r <;> simp [Rel.holds, negInf, denote, hn, hn.le, hn.ne]
 
+/-- An atom `a * u ⋈ 0` with `0 < u` means `posInf` or `negInf`, by the sign of `a`. -/
 theorem atom_pos_inf (r : Rel) {a : ℚ} (ha : a ≠ 0) {u : K} (hu : 0 < u) (σ : List K) :
     r.holds ((a : K) * u) ↔ denote K (if 0 < a then posInf r else negInf r) σ := by
   rcases lt_or_gt_of_ne ha with ha | ha
@@ -339,6 +358,7 @@ theorem atom_pos_inf (r : Rel) {a : ℚ} (ha : a ≠ 0) {u : K} (hu : 0 < u) (σ
     simp only [ha, ↓reduceIte]
     cases r <;> simp [Rel.holds, posInf, denote, hp.ne', not_lt.mpr hp.le, not_le.mpr hp]
 
+/-- Below every root, `φ` has the meaning of its formula at `-∞`. -/
 theorem denote_minf {φ : Formula} (hφ : φ.qf) {x : K} {ρ : List K}
     (hx : ∀ r ∈ φ.roots, x < r.eval ρ) : denote K φ (x :: ρ) ↔ denote K φ.minf ρ := by
   refine denote_map hφ fun a ha => ?_
@@ -349,6 +369,7 @@ theorem denote_minf {φ : Formula} (hφ : φ.qf) {x : K} {ρ : List K}
     rw [Lin.eval_cons_eq _ h0]
     exact atom_neg_inf _ h0 (sub_neg.mpr (hx _ (mem_roots ha h0))) ρ
 
+/-- Above every root, `φ` has the meaning of its formula at `+∞`. -/
 theorem denote_pinf {φ : Formula} (hφ : φ.qf) {x : K} {ρ : List K}
     (hx : ∀ r ∈ φ.roots, r.eval ρ < x) : denote K φ (x :: ρ) ↔ denote K φ.pinf ρ := by
   refine denote_map hφ fun a ha => ?_
@@ -360,6 +381,7 @@ theorem denote_pinf {φ : Formula} (hφ : φ.qf) {x : K} {ρ : List K}
     exact atom_pos_inf _ h0 (sub_pos.mpr (hx _ (mem_roots ha h0))) ρ
 
 omit [IsStrictOrderedRing K] in
+/-- A comparison with `0` has the same truth at two values of the same strict sign. -/
 theorem holds_iff_of_sign (r : Rel) {u v : K} (h : (u < 0 ∧ v < 0) ∨ (0 < u ∧ 0 < v)) :
     r.holds u ↔ r.holds v := by
   rcases h with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;> cases r <;>
@@ -384,12 +406,14 @@ theorem denote_cell {φ : Formula} (hφ : φ.qf) {x y : K} {ρ : List K}
     · exact .inl ⟨mul_neg_of_pos_of_neg hc (by linarith), mul_neg_of_pos_of_neg hc (by linarith)⟩
 
 omit [IsStrictOrderedRing K] in
+/-- `bigOr ps` holds exactly when some member of `ps` holds. -/
 theorem denote_bigOr (ps : List Formula) (ρ : List K) :
     denote K (bigOr ps) ρ ↔ ∃ p ∈ ps, denote K p ρ := by
   induction ps with
   | nil => simp [bigOr, denote]
   | cons p ps ih => simp [bigOr, denote, ih]
 
+/-- Some value lies below every form of a finite list. -/
 theorem exists_below (L : List Lin) (ρ : List K) : ∃ x : K, ∀ r ∈ L, x < r.eval ρ := by
   induction L with
   | nil => exact ⟨0, by simp⟩
@@ -400,6 +424,7 @@ theorem exists_below (L : List Lin) (ρ : List K) : ∃ x : K, ∀ r ∈ L, x < 
     exact ⟨by linarith [min_le_right x (r.eval ρ)],
       fun s hs => by linarith [min_le_left x (r.eval ρ), hx s hs]⟩
 
+/-- Some value lies above every form of a finite list. -/
 theorem exists_above (L : List Lin) (ρ : List K) : ∃ x : K, ∀ r ∈ L, r.eval ρ < x := by
   induction L with
   | nil => exact ⟨0, by simp⟩
@@ -435,6 +460,7 @@ theorem exists_max {α : Type*} (L : List α) (g : α → K) (P : K → Prop)
       simp only [List.mem_cons, forall_eq_or_imp]
       exact ⟨fun _ => le_rfl, fun s hs hPs => (hL ⟨s, hs, hPs⟩).elim⟩
 
+/-- The substitution of the midpoint of two roots is one of the tests. -/
 theorem mem_tests {φ : Formula} {r s : Lin} (hr : r ∈ φ.roots) (hs : s ∈ φ.roots) :
     φ.subst (r.mid s) ∈ φ.tests := by
   simp only [tests, List.mem_flatMap, List.mem_map]
@@ -481,13 +507,16 @@ theorem fr_correct {φ : Formula} (hφ : φ.qf) (ρ : List K) :
     · have := humin r hr (neg_lt_neg h)
       exact .inr ⟨h, by linarith⟩
 
+/-- Substitution keeps a formula quantifier-free. -/
 theorem subst_qf {φ : Formula} (hφ : φ.qf) (t : Lin) : (φ.subst t).qf :=
   map_qf (f := fun r l => atom r (l.subst t)) (fun _ _ => trivial) hφ
 
+/-- A disjunction of quantifier-free formulas is quantifier-free. -/
 theorem bigOr_qf : ∀ {ps : List Formula}, (∀ p ∈ ps, p.qf) → (bigOr ps).qf
   | [], _ => trivial
   | p :: ps, h => ⟨h p (by simp), bigOr_qf fun q hq => h q (by simp [hq])⟩
 
+/-- Ferrante–Rackoff elimination of a quantifier-free formula is quantifier-free. -/
 theorem fr_qf {φ : Formula} (hφ : φ.qf) : φ.fr.qf := by
   refine ⟨map_qf (fun r l => ?_) hφ, map_qf (fun r l => ?_) hφ, bigOr_qf fun p hp => ?_⟩
   · split_ifs <;> cases r <;> simp [negInf, posInf, qf]
@@ -496,6 +525,7 @@ theorem fr_qf {φ : Formula} (hφ : φ.qf) : φ.fr.qf := by
     obtain ⟨r, -, s, -, rfl⟩ := hp
     exact subst_qf hφ _
 
+/-- Quantifier elimination returns a quantifier-free formula. -/
 theorem qe_qf : ∀ φ : Formula, φ.qe.qf
   | atom .. | tt | ff => trivial
   | not p => qe_qf p
@@ -503,6 +533,7 @@ theorem qe_qf : ∀ φ : Formula, φ.qe.qf
   | ex p => fr_qf (qe_qf p)
   | all p => fr_qf (φ := not (qe p)) (qe_qf p)
 
+/-- Quantifier elimination preserves meaning over every ordered field. -/
 theorem qe_correct (φ : Formula) (ρ : List K) : denote K φ.qe ρ ↔ denote K φ ρ := by
   induction φ generalizing ρ with
   | atom | tt | ff => exact Iff.rfl
@@ -543,60 +574,75 @@ theorem transfer_nil (φ : Formula) : denote ℚ φ [] ↔ denote K φ [] :=
 /-! ## Reading a proposition as a formula -/
 
 omit [IsStrictOrderedRing K] in
+/-- Reification step for `∃`. -/
 theorem ex_iff {P : K → Prop} {p : Formula} {ρ : List K} (h : ∀ x, P x ↔ denote K p (x :: ρ)) :
     (∃ x, P x) ↔ denote K (ex p) ρ := exists_congr h
 
 omit [IsStrictOrderedRing K] in
+/-- Reification step for `∀`. -/
 theorem all_iff {P : K → Prop} {p : Formula} {ρ : List K} (h : ∀ x, P x ↔ denote K p (x :: ρ)) :
     (∀ x, P x) ↔ denote K (all p) ρ := forall_congr' h
 
 omit [IsStrictOrderedRing K] in
+/-- Reification step for `¬`. -/
 theorem not_iff {P : Prop} {p : Formula} {ρ : List K} (h : P ↔ denote K p ρ) :
     ¬P ↔ denote K (not p) ρ := not_congr h
 
 omit [IsStrictOrderedRing K] in
+/-- Reification step for `∧`. -/
 theorem and_iff {P Q : Prop} {p q : Formula} {ρ : List K} (hp : P ↔ denote K p ρ)
     (hq : Q ↔ denote K q ρ) : P ∧ Q ↔ denote K (and p q) ρ := and_congr hp hq
 
 omit [IsStrictOrderedRing K] in
+/-- Reification step for `∨`. -/
 theorem or_iff {P Q : Prop} {p q : Formula} {ρ : List K} (hp : P ↔ denote K p ρ)
     (hq : Q ↔ denote K q ρ) : P ∨ Q ↔ denote K (or p q) ρ := or_congr hp hq
 
 omit [IsStrictOrderedRing K] in
+/-- Reification step for `→`. -/
 theorem imp_iff {P Q : Prop} {p q : Formula} {ρ : List K} (hp : P ↔ denote K p ρ)
     (hq : Q ↔ denote K q ρ) : (P → Q) ↔ denote K (imp p q) ρ := imp_congr hp hq
 
 omit [IsStrictOrderedRing K] in
+/-- Reification step for `↔`. -/
 theorem iff_iff {P Q : Prop} {p q : Formula} {ρ : List K} (hp : P ↔ denote K p ρ)
     (hq : Q ↔ denote K q ρ) : (P ↔ Q) ↔ denote K (iff p q) ρ := iff_congr hp hq
 
 omit [IsStrictOrderedRing K] in
+/-- Reification step for `True`. -/
 theorem true_iff' {ρ : List K} : True ↔ denote K tt ρ := Iff.rfl
 
 omit [IsStrictOrderedRing K] in
+/-- Reification step for `False`. -/
 theorem false_iff' {ρ : List K} : False ↔ denote K ff ρ := Iff.rfl
 
+/-- Reification step for `a < b`, with `a - b` read as the form `l`. -/
 theorem lt_iff {a b : K} {l : Lin} {ρ : List K} (h : a - b = l.eval ρ) :
     a < b ↔ denote K (atom .lt l) ρ := by
   simp [denote, Rel.holds, ← h]
 
+/-- Reification step for `a ≤ b`, with `a - b` read as the form `l`. -/
 theorem le_iff {a b : K} {l : Lin} {ρ : List K} (h : a - b = l.eval ρ) :
     a ≤ b ↔ denote K (atom .le l) ρ := by
   simp [denote, Rel.holds, ← h]
 
 omit [IsStrictOrderedRing K] in
+/-- Reification step for `a = b`, with `a - b` read as the form `l`. -/
 theorem eq_iff {a b : K} {l : Lin} {ρ : List K} (h : a - b = l.eval ρ) :
     a = b ↔ denote K (atom .eq l) ρ := by
   simp [denote, Rel.holds, ← h, sub_eq_zero]
 
 omit [IsStrictOrderedRing K] in
+/-- Reification step for `a ≠ b`, with `a - b` read as the form `l`. -/
 theorem ne_iff {a b : K} {l : Lin} {ρ : List K} (h : a - b = l.eval ρ) :
     a ≠ b ↔ denote K (not (atom .eq l)) ρ := by
   simp [denote, Rel.holds, ← h, sub_eq_zero]
 
+/-- Reification step for `a > b`, with `b - a` read as the form `l`. -/
 theorem gt_iff {a b : K} {l : Lin} {ρ : List K} (h : b - a = l.eval ρ) :
     a > b ↔ denote K (atom .lt l) ρ := lt_iff h
 
+/-- Reification step for `a ≥ b`, with `b - a` read as the form `l`. -/
 theorem ge_iff {a b : K} {l : Lin} {ρ : List K} (h : b - a = l.eval ρ) :
     a ≥ b ↔ denote K (atom .le l) ρ := le_iff h
 

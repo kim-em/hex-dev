@@ -68,6 +68,8 @@ inductive Method where
   | cad
   deriving DecidableEq, Repr, Inhabited
 
+attribute [nolint docBlameThm] Method.ofNat_ctorIdx
+
 /-- The methods in dispatch order. -/
 def order : List Method := [.rcf, .psatz, .virtualSubst, .nra, .cad]
 
@@ -93,6 +95,7 @@ structure Config where
   (`Separate.prove?`). -/
   separate : Bool := true
 
+/-- The elaborator of `rcf`'s options. -/
 declare_config_elab elabConfig Config
 
 /-! ## The shape of a goal -/
@@ -158,8 +161,11 @@ def Scan.add (a b : Scan) : Scan :=
 /-- The scans of the subterms read so far, terms and propositions apart, and the free
 variables met as operands. -/
 structure ScanCache where
+  /-- The first non-polynomial term found in each real term read (`termAtom`). -/
   terms : Std.HashMap Sym.ExprPtr (Option Expr) := {}
+  /-- The scan of each proposition read. -/
   props : Std.HashMap Sym.ExprPtr Scan := {}
+  /-- The free variables met as operands or in a non-polynomial term. -/
   vars : Std.HashSet FVarId := {}
   /-- The subterms of non-polynomial terms whose free variables are recorded. -/
   visited : Std.HashSet Sym.ExprPtr := {}
@@ -474,7 +480,7 @@ def preamble {α : Type} (what : String) (x : TacticM α) : TacticM α := do
 it unchanged. Both the elaborator's limit and the `maxHeartbeats` option, which the kernel
 reads, are set. Under `0` only the last stage runs without a limit, so that no stage keeps a
 later one from running, and the tactic still never gives up for lack of heartbeats. -/
-def bounded {m : Type → Type} {α : Type} [Monad m] [MonadLiftT BaseIO m] [MonadControlT CoreM m]
+def bounded {m : Type → Type} {α : Type} [Monad m] [MonadControlT CoreM m]
     [MonadReaderOf Core.Context m] [MonadWithReaderOf Core.Context m] [MonadWithOptions m]
     (x : m α) : m α := do
   if (← readThe Core.Context).maxHeartbeats != 0 then return ← x
@@ -690,6 +696,7 @@ def refocused : List Method := [.psatz]
 
 /-! ## The report -/
 
+/-- Show the time of each slow attempt in the report of a failed `rcf`. -/
 register_option rcf.times : Bool := {
   defValue := true
   descr := "show the time of each attempt that took a second or more in the report of `rcf` \
@@ -727,9 +734,13 @@ inductive Ending where
 
 /-- One line of the report: a method, what happened, and the time of the attempt. -/
 structure Row where
+  /-- The method's name in the report (`Method.label`). -/
   label : String
+  /-- What happened in the attempt. -/
   text : String
+  /-- How the attempt ended. -/
   ending : Ending := .other
+  /-- The time of the attempt in milliseconds, if measured. -/
   ms : Option Float := none
   /-- The text leaves out detail that the pinned method reports. -/
   shortened : Bool := false
@@ -1103,9 +1114,13 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
 the shape of each subterm, whether each subterm is free of quantifiers, the proof of each
 conjunct at each binder depth, and the conjuncts' goals. -/
 structure SplitCache where
+  /-- Whether each subterm read is a block that `splitShape` splits. -/
   shapes : Std.HashMap Expr Bool := {}
+  /-- Whether each subterm is free of quantifiers. -/
   free : Std.HashMap Expr Bool := {}
+  /-- The proof of each conjunct, at each binder depth. -/
   proofs : Std.HashMap (Expr × Nat) Expr := {}
+  /-- The goals of the conjuncts. -/
   leaves : Array MVarId := #[]
 
 /-- A split's scan and assembly. -/
@@ -1294,6 +1309,10 @@ This syntax has higher priority than the univariate `rcf` of `HexRCF`, so it tak
 does not import it keeps the univariate tactic. -/
 syntax (name := rcf) (priority := high) "rcf" optConfig (" [" term,* "]")? : tactic
 
+-- The high-priority syntax deliberately overrides HexRCF's `rcf`, which cannot refer downstream.
+attribute [nolint tacticAlt] rcf
+
+/-- The elaborator of `rcf`: elaborate the options and hints, then dispatch the main goal. -/
 @[tactic rcf] def evalRcf : Tactic := fun stx => do
   let (cfg, hints) ← withMainContext do
     let cfg ← elabConfig stx[1]
