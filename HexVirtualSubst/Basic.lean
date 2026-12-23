@@ -247,7 +247,8 @@ def nodeCountCut : Nat → @& Formula → Nat
   | k + 1, .not p => 1 + nodeCountCut k p
   | k + 1, .and p q | k + 1, .or p q | k + 1, .iff p q => 1 + nodeCountCut k p + nodeCountCut k q
 
-/-- `nodeCountCut k φ` equals `nodeCount φ` for every cutoff `k`. -/
+/-- For every cutoff `k`, `nodeCountCut k φ` is `nodeCount φ`, the number of syntax nodes of
+`φ`. -/
 theorem nodeCountCut_eq : ∀ (k : Nat) (φ : Formula), nodeCountCut k φ = nodeCount φ
   | 0, φ => by rw [nodeCountCut, walk_single, fold_nodeCount, Nat.zero_add]
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => rfl
@@ -262,7 +263,7 @@ without the depth counter. -/
   | .atom _ _ | .tt | .ff => 1
   | φ => nodeCountCut 64 φ
 
-/-- `nodeCount` agrees with its bounded-stack implementation `nodeCountImpl`. -/
+/-- `nodeCountImpl φ`, like `nodeCount φ`, is the number of syntax nodes of `φ`. -/
 @[csimp] theorem nodeCount_eq_nodeCountImpl : @nodeCount = @nodeCountImpl := by
   funext φ; cases φ <;> first | rfl | exact (nodeCountCut_eq 64 _).symm
 
@@ -291,7 +292,8 @@ def termCountCut : Nat → @& Formula → Nat
   | k + 1, .not p => termCountCut k p
   | k + 1, .and p q | k + 1, .or p q | k + 1, .iff p q => termCountCut k p + termCountCut k q
 
-/-- `termCountCut k φ` equals `termCount φ` for every cutoff `k`. -/
+/-- For every cutoff `k`, `termCountCut k φ` is `termCount φ`, the total number of terms stored in
+the atom polynomials of `φ`. -/
 theorem termCountCut_eq : ∀ (k : Nat) (φ : Formula), termCountCut k φ = termCount φ
   | 0, φ => by rw [termCountCut, walk_single, fold_termCount, Nat.zero_add]
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => rfl
@@ -307,7 +309,8 @@ without the depth counter. -/
   | .tt | .ff => 0
   | φ => termCountCut 64 φ
 
-/-- `termCount` agrees with its bounded-stack implementation `termCountImpl`. -/
+/-- `termCountImpl φ`, like `termCount φ`, is the total number of terms stored in the atom
+polynomials of `φ`. -/
 @[csimp] theorem termCount_eq_termCountImpl : @termCount = @termCountImpl := by
   funext φ; cases φ <;> first | rfl | exact (termCountCut_eq 64 _).symm
 
@@ -337,7 +340,8 @@ def polysCut : Nat → @& Formula → List ListPoly → List ListPoly
   | k + 1, .and p q, acc | k + 1, .or p q, acc | k + 1, .iff p q, acc =>
     polysCut k p (polysCut k q acc)
 
-/-- `polysCut k φ acc` equals `polysOnto φ acc` for every cutoff `k`. -/
+/-- For every cutoff `k`, `polysCut k φ acc` is `polysOnto φ acc`: the atom polynomials of `φ` in
+left-to-right order, followed by `acc`. -/
 theorem polysCut_eq : ∀ (k : Nat) (φ : Formula) (acc : List ListPoly),
     polysCut k φ acc = polysOnto φ acc
   | 0, φ, acc => by rw [polysCut, walk_single, fold_polys]
@@ -349,7 +353,8 @@ theorem polysCut_eq : ∀ (k : Nat) (φ : Formula) (acc : List ListPoly),
 /-- `polysOnto` at bounded native stack (`polysOnto_eq_polysOntoImpl`). -/
 @[inline] def polysOntoImpl (φ : Formula) (acc : List ListPoly) : List ListPoly := polysCut 64 φ acc
 
-/-- `polysOnto` agrees with its bounded-stack implementation `polysOntoImpl`. -/
+/-- `polysOntoImpl φ acc`, like `polysOnto φ acc`, is the list of atom polynomials of `φ` in
+left-to-right order, followed by `acc`. -/
 @[csimp] theorem polysOnto_eq_polysOntoImpl : @polysOnto = @polysOntoImpl := by
   funext φ acc; exact (polysCut_eq 64 φ acc).symm
 
@@ -418,7 +423,8 @@ def lastDegreeCut (n : Nat) : Nat → @& Formula → Nat
   | k + 1, .and p q | k + 1, .or p q | k + 1, .iff p q =>
     max (lastDegreeCut n k p) (lastDegreeCut n k q)
 
-/-- `lastDegreeCut n k φ` equals `lastDegree n φ` for every cutoff `k`. -/
+/-- For every cutoff `k`, `lastDegreeCut n k φ` is `lastDegree n φ`, the maximum exponent of
+coordinate `n` over the atoms of `φ`. -/
 theorem lastDegreeCut_eq (n : Nat) :
     ∀ (k : Nat) (φ : Formula), lastDegreeCut n k φ = lastDegree n φ
   | 0, φ => by rw [lastDegreeCut, walk_single, fold_lastDegree, Nat.zero_max]
@@ -430,7 +436,8 @@ theorem lastDegreeCut_eq (n : Nat) :
 /-- `lastDegree` at bounded native stack (`lastDegree_eq_lastDegreeImpl`). -/
 @[inline] def lastDegreeImpl (n : Nat) (φ : Formula) : Nat := lastDegreeCut n 64 φ
 
-/-- `lastDegree` agrees with its bounded-stack implementation `lastDegreeImpl`. -/
+/-- `lastDegreeImpl n φ`, like `lastDegree n φ`, is the maximum exponent of coordinate `n` over
+the atoms of `φ`. -/
 @[csimp] theorem lastDegree_eq_lastDegreeImpl : @lastDegree = @lastDegreeImpl := by
   funext n φ; exact (lastDegreeCut_eq n 64 φ).symm
 
@@ -557,7 +564,8 @@ def normalizeCut : Nat → @& Formula → Formula
   | k + 1, .or p q => .or (normalizeCut k p) (normalizeCut k q)
   | k + 1, .iff p q => .iff (normalizeCut k p) (normalizeCut k q)
 
-/-- `normalizeCut k φ` equals `normalizeAtoms φ` for every cutoff `k`. -/
+/-- For every cutoff `k`, `normalizeCut k φ` is `normalizeAtoms φ`: `φ` with each atom polynomial
+normalized and its comparisons, constants, and connectives unchanged. -/
 theorem normalizeCut_eq : ∀ (k : Nat) (φ : Formula), normalizeCut k φ = normalizeAtoms φ
   | 0, φ => by rw [normalizeCut, rebuildGo_single, normalizeAtoms_eq_rebuild]
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => rfl
@@ -568,7 +576,8 @@ theorem normalizeCut_eq : ∀ (k : Nat) (φ : Formula), normalizeCut k φ = norm
 /-- `normalizeAtoms` at bounded native stack (`normalizeAtoms_eq_normalizeAtomsImpl`). -/
 @[inline] def normalizeAtomsImpl (φ : Formula) : Formula := normalizeCut 64 φ
 
-/-- `normalizeAtoms` agrees with its bounded-stack implementation `normalizeAtomsImpl`. -/
+/-- `normalizeAtomsImpl φ`, like `normalizeAtoms φ`, normalizes each atom polynomial of `φ` and
+leaves its comparisons, constants, and connectives unchanged. -/
 @[csimp] theorem normalizeAtoms_eq_normalizeAtomsImpl : @normalizeAtoms = @normalizeAtomsImpl := by
   funext φ; exact (normalizeCut_eq 64 φ).symm
 
@@ -668,7 +677,8 @@ def signCut (σ : ListPoly → Int) : Nat → @& Formula → Bool
     let b := signCut σ k q
     (!a || b) && (!b || a)
 
-/-- `signCut σ k φ` equals `signEval σ φ` for every cutoff `k`. -/
+/-- For every cutoff `k`, `signCut σ k φ` is `signEval σ φ`, the Boolean value of `φ` when each
+atom polynomial `p` has the sign `σ p`. -/
 theorem signCut_eq (σ : ListPoly → Int) :
     ∀ (k : Nat) (φ : Formula), signCut σ k φ = signEval σ φ
   | 0, φ => by rw [signCut, signGo_inl, signGo]
@@ -682,7 +692,8 @@ theorem signCut_eq (σ : ListPoly → Int) :
 /-- `signEval` at bounded native stack (`signEval_eq_signEvalImpl`). -/
 @[inline] def signEvalImpl (σ : ListPoly → Int) (φ : Formula) : Bool := signCut σ 64 φ
 
-/-- `signEval` agrees with its bounded-stack implementation `signEvalImpl`. -/
+/-- `signEvalImpl σ φ`, like `signEval σ φ`, is the Boolean value of `φ` when each atom polynomial
+`p` has the sign `σ p`. -/
 @[csimp] theorem signEval_eq_signEvalImpl : @signEval = @signEvalImpl := by
   funext σ φ; exact (signCut_eq σ 64 φ).symm
 
@@ -1472,7 +1483,8 @@ end
 end DedupMerge
 
 open DedupMerge in
-/-- `dedupMerge` computes `dedupScan`. -/
+/-- `dedupMerge l`, like `dedupScan l`, keeps the last occurrence of each polynomial of `l`, in
+their original order. -/
 theorem dedupMerge_eq (l : List ListPoly) : dedupMerge l = dedupScan l := by
   have uniq : ∀ a ∈ l.zipIdx, ∀ b ∈ l.zipIdx, a.2 = b.2 → a = b :=
     fun _ ha _ hb e => eq_of_mem_zipIdx ha hb e
@@ -1527,7 +1539,8 @@ theorem dedupMerge_eq (l : List ListPoly) : dedupMerge l = dedupScan l := by
   intro x
   exact pt.mem_iff.trans (memR x)
 
-/-- `dedup` computes `dedupScan`. -/
+/-- `dedup l`, like `dedupScan l`, keeps the last occurrence of each polynomial of `l`, in their
+original order. -/
 theorem dedup_eq_dedupScan (l : List ListPoly) : dedup l = dedupScan l := by
   unfold dedup
   split
@@ -1538,7 +1551,8 @@ theorem dedup_eq_dedupScan (l : List ListPoly) : dedup l = dedupScan l := by
 theorem mem_dedup {a : ListPoly} {l : List ListPoly} : a ∈ dedup l ↔ a ∈ l := by
   rw [dedup_eq_dedupScan, mem_dedupScan]
 
-/-- `dedup` agrees with its hash-set implementation `dedupImpl`. -/
+/-- `dedupImpl l`, like `dedup l`, keeps the last occurrence of each polynomial of `l`, in their
+original order. -/
 @[csimp] theorem dedup_eq_dedupImpl : @dedup = @dedupImpl := by
   funext l
   rw [dedup_eq_dedupScan]
@@ -1604,7 +1618,8 @@ def cmpCut : Nat → @& Formula → @& Formula → Ordering
   | k + 1, .iff p q, .iff r s => (cmpCut k p r).then (cmpCut k q s)
   | _ + 1, φ, ψ => compare (ctorRank φ) (ctorRank ψ)
 
-/-- `cmpCut k φ ψ` equals `cmp φ ψ` for every cutoff `k`. -/
+/-- For every cutoff `k`, `cmpCut k φ ψ` is `cmp φ ψ`, the structural comparison of `φ` and `ψ`:
+constructors first, then their fields. -/
 theorem cmpCut_eq (k : Nat) : ∀ (φ ψ : Formula), cmpCut k φ ψ = cmp φ ψ := by
   induction k with
   | zero => intro φ ψ; rw [cmpCut, cmpGo_cons, cmpGo]; cases cmp φ ψ <;> rfl
@@ -1613,7 +1628,8 @@ theorem cmpCut_eq (k : Nat) : ∀ (φ ψ : Formula), cmpCut k φ ψ = cmp φ ψ 
 /-- `cmp` at bounded native stack (`cmp_eq_cmpImpl`). -/
 @[inline] def cmpImpl (φ ψ : Formula) : Ordering := cmpCut 64 φ ψ
 
-/-- `cmp` agrees with its bounded-stack implementation `cmpImpl`. -/
+/-- `cmpImpl φ ψ`, like `cmp φ ψ`, is the structural comparison of `φ` and `ψ`: constructors
+first, then their fields. -/
 @[csimp] theorem cmp_eq_cmpImpl : @cmp = @cmpImpl := by
   funext φ ψ; exact (cmpCut_eq 64 φ ψ).symm
 
