@@ -60,6 +60,8 @@ namespace Hex.CAD.Cert
 
 open Hex Hex.RealFormula Hex.Coverings.Cert
 
+/-- A cell of a cover: a root of one member or a sector between two consecutive roots
+(`Hex.Coverings.Cert.Cell`). -/
 abbrev Cell := Hex.Coverings.Cert.Cell
 
 open Hex.Coverings in
@@ -68,12 +70,15 @@ sample `P`: `θ_P = r(θ_C) / e`, because `r(θ_C) / e` is a root of `m_P` in `P
 interval, and each parent coordinate `a(θ_P) / d` equals the child's. Each identity is a sign
 witness at `C`. -/
 structure Link where
+  /-- The numerator polynomial: the parent's generator is `r(θ_C) / e`. -/
   r : ZPoly
+  /-- The denominator of the parent's generator. -/
   e : Int
   /-- `m_P(r / e)`, cleared by `e ^ deg m_P`, vanishes at `θ_C`. -/
   root : SignWitness
   /-- `r(θ_C) / e` is above `P.lo` and below `P.hi`. -/
   loSide : SignWitness
+  /-- `r(θ_C) / e` is below `P.hi`, as `loSide` is above `P.lo`. -/
   hiSide : SignWitness
   /-- One vanishing identity per parent coordinate. -/
   coords : List SignWitness
@@ -134,6 +139,7 @@ structure Fibre where
   /-- The coefficient of `x_k ^ deg` of the fibre's polynomial is nonzero at the parent
   sample. -/
   deg : Nat
+  /-- The witness that the coefficient of `x_k ^ deg` is nonzero at the parent sample. -/
   nonzero : SignWitness
 
 mutual
@@ -185,9 +191,13 @@ def closedValue (φ : Kernel.Body) : Option Bool :=
 /-- The problem a certificate is checked against: `n` free coordinates,
 quantifiers `qs` of the coordinates `n, …`, matrix `φ` and answer `ψ`. -/
 structure Statement where
+  /-- The number of free coordinates. -/
   n : Nat
+  /-- The quantifiers of the coordinates `n, …`, outermost first. -/
   qs : List Quantifier
+  /-- The matrix, over the free and the quantified coordinates. -/
   φ : Kernel.Body
+  /-- The answer, over the free coordinates. -/
   ψ : Kernel.Body
   /-- The projection operator of the certificate's covers. -/
   operator : Operator := .collins
@@ -488,6 +498,7 @@ private theorem optionTId_mapM {α β : Type} (f : α → OptionT Id β) :
   | a :: l => by
     simp only [List.mapM_cons, optionTId_bind, optionTId_pure, optionTId_mapM f l]
 
+/-- With the no-op tick in `Id`, `projOKM` is `projOK`. -/
 theorem projOKM_id (op : Operator) (path : Path) (k : Nat) (fam : List KPoly) (proj : List Prod)
     (rc : ResCerts) :
     Id.run (projOKM (pure ()) op path k fam proj rc) = projOK op path k fam proj rc := by
@@ -519,6 +530,7 @@ theorem projOKM_id (op : Operator) (path : Path) (k : Nat) (fam : List KPoly) (p
     · by_cases hl : qs.length = proj.length <;> simp [hl]
 
 mutual
+/-- With the no-op tick in `Id`, `checkNodeM` is `checkNode`. -/
 theorem checkNodeM_id (S : Statement) :
     ∀ (fuel : Nat) (path : Path) (k : Nat) (fam famL : List KPoly)
       (pts : List (Boundary × Counts)) (parent : Option Hex.Coverings.LiteralSample)
@@ -531,6 +543,7 @@ theorem checkNodeM_id (S : Statement) :
       optionTId_guard, optionTId_pure]
     cases node <;> simp [Option.pure_def, Option.bind_some] <;> rfl
 
+/-- With the no-op tick in `Id`, `checkCoverM` is `checkCover`. -/
 theorem checkCoverM_id (S : Statement) :
     ∀ (fuel : Nat) (path : Path) (k : Nat) (parent : Option Hex.Coverings.LiteralSample)
       (cover : Cover),
@@ -547,6 +560,8 @@ theorem checkCoverM_id (S : Statement) :
       cases projOK S.operator path k fam proj rc <;> simp [Option.pure_def] <;> rfl
 end
 
+/-- With the no-op tick in `Id`, the compiled checker `checkQEM` is the kernel checker
+`checkQE`. -/
 theorem checkQEM_id (S : Statement) (cert : QECert) :
     Id.run (checkQEM (pure ()) S cert) = checkQE S cert := by
   unfold checkQEM checkQE
@@ -614,6 +629,7 @@ def generatorOfM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN) :
     pure (some pres.generator)
 
 open Hex.Coverings in
+/-- With the no-op tick in `Id`, `generatorOfM` is `generatorOf`. -/
 theorem generatorOfM_id (s : Array RAN) :
     Id.run (generatorOfM (pure ()) s) = generatorOf s := by
   unfold generatorOfM generatorOf
@@ -636,6 +652,7 @@ def linkOfM {m : Type → Type} [Monad m] (tick : m Unit) (s t : Array RAN)
   return re.bind fun (r, e) => linkWith P C r e
 
 open Hex.Coverings in
+/-- With the no-op tick in `Id`, `linkOfM` is `linkOf`. -/
 theorem linkOfM_id (s t : Array RAN) (P C : LiteralSample) :
     Id.run (linkOfM (pure ()) s t P C) = linkOf s t P C := by
   have hg (u : Array RAN) : generatorOfM (m := Id) (pure ()) u = pure (generatorOf u) :=

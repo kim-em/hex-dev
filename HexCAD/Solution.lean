@@ -153,9 +153,11 @@ def pruneM {m : Type → Type} [Monad m] (tick : m Unit) (yes : Array (Array Int
 def maskCmp : Nat → Cmp
   | 1 => .lt | 2 => .eq | 4 => .gt | 3 => .le | 6 => .ge | _ => .ne
 
-/-- Left-nested conjunction and disjunction, with units. -/
+/-- Left-nested conjunction, with unit `.tt`. -/
 def conj (ps : List (QF n)) : QF n :=
   match ps with | [] => .tt | p :: ps => ps.foldl .and p
+
+/-- Left-nested disjunction, with unit `.ff`. -/
 def disj (ps : List (QF n)) : QF n :=
   match ps with | [] => .ff | p :: ps => ps.foldl .or p
 

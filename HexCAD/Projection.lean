@@ -68,7 +68,9 @@ inductive Operator where
 /-- Normalized irreducible projection factors, indexed by main variable:
 `levels[k]` holds the factors of level `k + 1`. -/
 structure Projection (N : Nat) where
+  /-- `levels[k]` holds the factors of level `k + 1`. -/
   levels : Array (List (Poly N))
+  /-- The projection operator that produced the factors. -/
   operator : Operator := .collins
   deriving Inhabited
 
@@ -127,7 +129,9 @@ filing one is a hash-set lookup rather than a scan of its level. Membership uses
 `MvPoly`, as a list scan would. `Filed.empty` and `Filed.file` keep the two in step; a value
 built otherwise need not be. -/
 structure Filed (N : Nat) where
+  /-- `levels[k]` lists the factors with main variable `x_k`, in filing order. -/
   levels : Array (Array (Poly N))
+  /-- `seen[k]` holds the factors of `levels[k]`, for membership tests. -/
   seen : Array (Std.HashSet (Poly N))
 
 namespace Filed

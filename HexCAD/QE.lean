@@ -38,6 +38,7 @@ open Hex Hex.RealFormula Hex.Coverings
 
 /-- Options of a run. -/
 structure Options where
+  /-- Whether to lift every cell or only those needed for the truth values. -/
   mode : Mode := .partial
   /-- Retry with the augmented projection when the plain projection is not
   projection-definable. -/
@@ -58,10 +59,13 @@ structure Options where
 
 /-- A quantifier-free equivalent with the data of the run that produced it. -/
 structure Result (n : Nat) where
+  /-- The quantifier-free equivalent, over the free coordinates. -/
   formula : QF n
   /-- Projection factors at each level. -/
   projection : List Nat
+  /-- The decomposition counters of the run. -/
   stats : Stats
+  /-- The number of cells of the last free coordinate. -/
   freeCells : Nat
   /-- Whether the augmented projection was needed. -/
   augmented : Bool
@@ -71,9 +75,11 @@ structure Result (n : Nat) where
 /-- A result with the lifting problem and decomposition that produced it,
 for certificate export. -/
 structure Run (n : Nat) where
+  /-- The answer and data of the run. -/
   result : Result n
   /-- Number of coordinates of the matrix. -/
   arity : Nat
+  /-- The lifting problem the run solved. -/
   problem : Problem arity
   /-- The cells of the decomposition, from the base phase up. -/
   tree : Array Tree
@@ -208,8 +214,11 @@ def truthValue (φ : Sentence) (opts : Options := {}) : Except String Bool := do
 
 /-- A full sign-invariant decomposition of `ℝᴺ` for a family. -/
 structure Decomposition (N : Nat) where
+  /-- The projection factors the decomposition is sign-invariant for. -/
   projection : Projection N
+  /-- The cells of the first coordinate, each with its lifted stack. -/
   cells : Array Tree
+  /-- The decomposition counters. -/
   stats : Stats
 
 /-- Lift the full decomposition of `ℝᴺ` for a projection set. -/

@@ -66,6 +66,8 @@ def nonzeroSignM {m : Type → Type} [Monad m] (tick : m Unit) (t : Array RAN) (
     m Int :=
   go 10 32
 where
+  /-- Interval evaluation at precision `prec`, doubling it at most `fuel` more times before
+  exact evaluation. -/
   go : Nat → Int → m Int
     | 0, _ => Sample.signM tick t p
     | fuel + 1, prec => do
@@ -74,15 +76,14 @@ where
       if decide (0 < lo) then return 1 else if decide (hi < 0) then return -1
       else go fuel (2 * prec)
 
-/-- `nonzeroSignM` without interruption points. -/
-def nonzeroSign (t : Array RAN) (p : Poly N) : Int :=
-  Id.run (nonzeroSignM (pure ()) t p)
-
 /-- The stack of the level-`k` factors over a prefix of length `k`: the
 sorted distinct roots and, for each factor, the indices of its roots, or
 `none` if it is nullified over the prefix. -/
 structure Stack where
+  /-- The sorted distinct real roots of the level's factors over the prefix. -/
   roots : Array RAN
+  /-- For each factor, the indices in `roots` of its roots, or `none` if it is nullified over
+  the prefix. -/
   zeros : Array (Option (Array Nat))
 
 /-- The terms of `p` grouped by their exponents in the coordinates after
@@ -197,6 +198,7 @@ def cellSample (es : Array RAN) (i : Nat) : RAN :=
 /-- An atom whose polynomial is `c · ∏ f^e` over projection factors `f`,
 each given by its level `l` and index `j` there. -/
 structure AtomInfo where
+  /-- The comparison of the atom's polynomial with zero. -/
   cmp : Cmp
   /-- Sign of the constant `c`. -/
   unit : Int
@@ -285,10 +287,15 @@ inductive Tree where
 
 namespace Tree
 
+/-- The cell's index in its stack: even for a sector, odd for a root. -/
 def index : Tree → Nat | .node i _ _ _ _ => i
+/-- The sample of the cell's coordinate. -/
 def sample : Tree → RAN | .node _ s _ _ _ => s
+/-- The signs of the level's projection factors at the sample. -/
 def signs : Tree → Array Int | .node _ _ g _ _ => g
+/-- The truth value recorded for the cell. -/
 def truth : Tree → Bool | .node _ _ _ t _ => t
+/-- The cells of the stack lifted over the cell, empty if it was not lifted. -/
 def children : Tree → Array Tree | .node _ _ _ _ cs => cs
 
 end Tree
@@ -297,8 +304,11 @@ end Tree
 signature (the signs of the projection factors of the free levels, lowest
 level first) and the truth value of the formula on it. -/
 structure FreeCell where
+  /-- The full sample of the free coordinates. -/
   sample : Array RAN
+  /-- The signs of the projection factors of the free levels, lowest level first. -/
   signature : Array Int
+  /-- The truth value of the formula on the cell. -/
   truth : Bool
   deriving Inhabited
 
@@ -324,6 +334,7 @@ structure Problem (N : Nat) where
   free : Nat
   /-- Quantifier of coordinate `free + j`, outermost first. -/
   quantifiers : Array Quantifier
+  /-- The quantifier-free matrix over all `N` coordinates. -/
   matrix : QF N
   /-- The matrix over the factor table; `none` falls back to exact
   evaluation of the atoms at the samples. -/
@@ -331,7 +342,9 @@ structure Problem (N : Nat) where
   /-- Prepared atoms for exact evaluation, built only when `factored` is
   `none`. -/
   prepared : Thunk (Prepared N)
+  /-- The projection factors the cells are sign-invariant for. -/
   projection : Projection N
+  /-- Whether every cell is lifted or only those needed for the truth values. -/
   mode : Mode
 
 /-- Truth value at a full sample, with exact evaluation through `holdsAtM tick`. -/
@@ -340,10 +353,6 @@ def Problem.holdsM {m : Type → Type} [Monad m] (tick : m Unit) (P : Problem N)
   match P.factored.bind (·.eval rows) with
   | some b => pure b
   | none => holdsAtM tick t P.matrix
-
-/-- `Problem.holdsM` without interruption points. -/
-def Problem.holds (P : Problem N) (rows : Array (Array Int)) (t : Array RAN) : Bool :=
-  Id.run (P.holdsM (pure ()) rows t)
 
 /-- Truth value at a partial sample when the atoms of lower level fix it, with exact evaluation
 through `evalKM tick`. -/
@@ -354,13 +363,10 @@ def Problem.fixedM {m : Type → Type} [Monad m] (tick : m Unit) (P : Problem N)
   | none => return match ← evalKM tick t P.prepared.get with
     | .tt _ => some true | .ff _ => some false | .unknown => none
 
-/-- `Problem.fixedM` without interruption points. -/
-def Problem.fixed? (P : Problem N) (rows : Array (Array Int)) (t : Array RAN) : Option Bool :=
-  Id.run (P.fixedM (pure ()) rows t)
-
 /-- The lifting monad over `m`: errors and counters. -/
 abbrev LiftT (m : Type → Type) := ExceptT String (StateT Stats m)
 
+/-- Count one cell constructed at level `k`, extending `Stats.cells` with zeros as needed. -/
 def countCell {m : Type → Type} [Monad m] (k : Nat) : LiftT m Unit := do
   let st ← get
   let cells := if st.cells.size ≤ k then st.cells ++ Array.replicate (k + 1 - st.cells.size) 0
