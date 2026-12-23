@@ -329,8 +329,6 @@ class Scalar (α : Type) extends Add α, Sub α, Mul α, Div α, Neg α, Inhabit
   zero : α
   /-- The scalar `1`. -/
   one : α
-  /-- The scalar of an integer. -/
-  ofInt : Int → α
   /-- The strict order on scalars. -/
   lt : α → α → Bool
   /-- Values within this of zero are treated as zero. -/
@@ -345,7 +343,6 @@ class Scalar (α : Type) extends Add α, Sub α, Mul α, Div α, Neg α, Inhabit
 instance : Scalar Float where
   zero := 0
   one := 1
-  ofInt := Float.ofLargeInt
   lt a b := a < b
   eps := 1e-11
   pivotTol := 1e-9
@@ -355,7 +352,6 @@ instance : Scalar Float where
 instance : Scalar Rat where
   zero := 0
   one := 1
-  ofInt i := i
   lt a b := decide (a < b)
   eps := 0
   pivotTol := 0
