@@ -36,11 +36,12 @@ theorem Hex.RealTactic.Rational.Formula.transfer {K : Type*} [Field K] [LinearOr
 
 (`HexRealTactic/Rational.lean`). A linear formula has the same meaning over
 `ℚ` and over every ordered field, for rational values of its free variables.
-It is the headline for the rational path (§ Rational goals). The proof
-follows the algorithm: `qe_correct` shows that Ferrante–Rackoff elimination
-of the quantifiers preserves meaning over every ordered field, and
-`transfer_qf` that a quantifier-free linear formula means the same over `ℚ`
-and over `K`. The tactic applies it to sentences, as `transfer_nil`.
+It is this library's single headline correctness theorem, and the rational
+path (§ Rational goals) uses it. The proof follows the algorithm:
+`qe_correct` shows that Ferrante–Rackoff elimination of the quantifiers
+preserves meaning over every ordered field, `qe_qf` that its output is
+quantifier-free, and `transfer_qf` that a quantifier-free linear formula
+means the same over `ℚ` and over `K`. The tactic applies it to sentences, as `transfer_nil`.
 
 The other paths rest on the soundness lemmas of the methods `rcf` runs and
 on the bridge theorems of this library that its front end applies; the
@@ -52,9 +53,11 @@ bridges applied after a method has proved its parts (separation on path 14).
 The evidence is the scan in
 `reports/bench-results/hex-real-tactic-headline-scan/`, in three parts:
 
-- `Scan.lean.txt` (output `scan.out`) collects the constants of each sample
-  proof term, following the auxiliary declarations of the scan's own module,
-  and records the `Hex.RealTactic` constants among them (the Bridges column).
+- `Scan.lean.txt` (output `scan.out`) collects the constants of the type and
+  value of each sample proof, following the auxiliary declarations of the
+  scan's own module, and records the `Hex.RealTactic` constants among them;
+  the Bridges column lists the theorems among these, leaving out
+  constructors and definitions.
 - `Scan2.lean.txt` (output `scan2.out`) enumerates, by the same walk, the
   theorems of `Hex.RCF`, `Hex.VirtualSubst`, `Hex.Coverings`,
   `HexCoveringsTheory`, `Hex.CAD` and `HexCADTheory` that each proof term
@@ -103,14 +106,16 @@ goal closes inside `Gauss.substitute`, through `Gauss.ofParts` and
 `Kernel.traceStep`, and `runSubstituted` (`HexRealTactic/Tactic.lean`)
 returns before `nra` runs, although the trace labels the attempt `nra`; the
 proof term contains no `HexCoveringsTheory` theorem. The
-virtual-substitution lemmas `rcf` relies on are the closing lemmas that
-[#12447](https://github.com/kim-em/hex-dev/issues/12447) asks
+virtual-substitution lemmas `rcf` relies on are among the closing lemmas
+that [#12447](https://github.com/kim-em/hex-dev/issues/12447) asks
 `HexVirtualSubstTheory` to name as its family of headline theorems:
 `decideScoped_correct` (paths 3 and 8 here), `decideLit_correct`,
 `traceDecide` (fed by `Kernel.traceStep`, `Kernel.traceSwap` and
-`Kernel.traceBatch`), `RCF.checkLit_sound`, `decideCert_correct` and
-`refuteSentence_correct` (paths 2 and 9 to 11, where the `psatz` leaf check
-is inside `Kernel.refuteSentence`). `Kernel.traceStep` is the only
+`Kernel.traceBatch`), `RCF.checkLit_sound` and `refuteSentence_correct`
+(paths 2 and 9 to 11, the `psatz` route, where the leaf check is inside
+`Kernel.refuteSentence`). The sixth, `decideCert_correct`, closes the
+certificate mode of the standalone `virtual_subst` tactic, which `rcf` does
+not use (`rcf` runs the default configuration). `Kernel.traceStep` is the only
 virtual-substitution theorem the substitution of path 12 uses.
 
 Path 14 depends on the `@[rcf_handler]` extension point of the univariate
