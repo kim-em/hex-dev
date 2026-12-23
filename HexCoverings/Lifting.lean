@@ -238,10 +238,6 @@ theorem specializeM_id (s : Array RAN) (p : Poly n) :
     Id.run (specializeM (pure ()) s p) = specialize s p := by
   simp only [specializeM, specialize, Array.idRun_mapM, Sample.evalM_id]
 
-/-- Whether every specialized coefficient is zero. -/
-def nullified (s : Array RAN) (p : Poly n) : Bool :=
-  (specialize s p).all (· == 0)
-
 /-- Clear denominators of rational coefficients. -/
 def ratToZPoly (cs : Array Rat) : ZPoly :=
   let l := cs.foldl (fun acc q => Nat.lcm acc q.den) 1

@@ -18,7 +18,7 @@ rounds (`mergeAll`). Kernel lists of polynomials are in descending lexicographic
 exponents, so a list of terms read by their last exponent has at most one run per value of the
 earlier exponents, and a univariate member is a single run. For `T` pairs in `R` runs the sort takes
 `O(T (1 + log R))` comparisons. The result is sorted (`sorted_sort`), a permutation of the input
-(`perm_sort`), and keeps the pairs of each degree in the reverse of their input order
+(`sort_spec`), and keeps the pairs of each degree in the reverse of their input order
 (`ofDeg_sort`).
 -/
 
@@ -267,9 +267,6 @@ theorem sort_spec (l : List (Nat × α)) :
 
 /-- `sort l` is sorted by degree. -/
 theorem sorted_sort (l : List (Nat × α)) : Sorted (sort l) := (sort_spec l).1
-
-/-- `sort l` is a permutation of `l`. -/
-theorem perm_sort (l : List (Nat × α)) : (sort l).Perm l := (sort_spec l).2.1
 
 /-- `sort l` lists the pairs of degree `d` in the reverse of their order in `l`. -/
 theorem ofDeg_sort (d : Nat) (l : List (Nat × α)) : ofDeg d (sort l) = (ofDeg d l).reverse :=

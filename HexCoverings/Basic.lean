@@ -305,45 +305,15 @@ def union (xs ys : List (Poly n)) : List (Poly n) :=
   Id.run (eraseDupsOnM.go (pure ()) MvPoly.termsList
     (xs.foldl (fun s p => s.insert p.termsList) ∅) ys xs.reverse)
 
-/-- `union xs ys` appends to `xs` the elements of `ys` not already present, in order, by
-folding `insertNew`. -/
-theorem union_eq (xs ys : List (Poly n)) : union xs ys = ys.foldl insertNew xs := by
-  rw [union, foldl_insertNew_eq, eraseDupsOnM.go_eq _ Poly.beq_termsList]
-  intro a
-  suffices ∀ (s : Std.HashSet (List (Mono n × Int))) (xs : List (Poly n)),
-      (xs.foldl (fun s p => s.insert p.termsList) s).contains a.termsList =
-        (s.contains a.termsList || xs.any (a == ·)) by
-    simp [this, List.any_reverse]
-  intro s xs
-  induction xs generalizing s with
-  | nil => simp
-  | cons b xs ih =>
-    rw [List.foldl_cons, ih, Std.HashSet.contains_insert, List.any_cons, Poly.beq_termsList a b,
-      BEq.comm]
-    cases (a.termsList == b.termsList) <;> simp
-
 /-- Union of the lists of `ls`, preserving the first occurrence order, with one
 hash set of term lists. -/
 def unionAll (ls : List (List (Poly n))) : List (Poly n) :=
   eraseDupsOn MvPoly.termsList ls.flatten
 
-/-- `unionAll ls` is the left fold of `union` over `ls`, starting from `[]`. -/
-theorem unionAll_eq (ls : List (List (Poly n))) : unionAll ls = ls.foldl union [] := by
-  rw [show (union : List (Poly n) → _ → _) = fun xs ys => ys.foldl insertNew xs from
-    funext fun xs => funext (union_eq xs)]
-  simp only [unionAll, eraseDupsOn_eq _ Poly.beq_termsList, ← foldl_insertNew, List.foldl_flatten]
-
 /-- Nonconstant normalized factors of all inputs, without duplicates, in order
 of first occurrence. -/
 def factorSet (ps : List (Poly n)) : List (Poly n) :=
   eraseDupsOn MvPoly.termsList (ps.flatMap Poly.factors)
-
-/-- `factorSet ps` is the left fold over `ps` that takes the `union` of the accumulator with
-`Poly.factors p`. -/
-theorem factorSet_eq (ps : List (Poly n)) :
-    factorSet ps = ps.foldl (fun acc p => union acc (Poly.factors p)) [] := by
-  simp only [factorSet, eraseDupsOn_eq _ Poly.beq_termsList, ← foldl_insertNew, List.foldl_flatMap,
-    union_eq]
 
 /-- `factorSet` in a monad, running `tick` before and inside each factorization. -/
 def factorSetM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (ps : List (Poly n)) :
