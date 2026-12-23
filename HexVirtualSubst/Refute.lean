@@ -141,7 +141,8 @@ def nnfCut : Nat → Bool → @& Formula → Formula
   | k + 1, true, .iff p q => .iff (nnfCut k true p) (nnfCut k true q)
   | k + 1, false, .iff p q => .iff (nnfCut k false p) (nnfCut k true q)
 
-/-- `nnfCut k` is `nnf` for every depth `k`. -/
+/-- For every native recursion depth `k`, `nnfCut k pos φ` is the negation normal form of `φ`
+under polarity `pos`. -/
 theorem nnfCut_eq : ∀ (k : Nat) (pos : Bool) (φ : Formula), nnfCut k pos φ = nnf pos φ
   | 0, pos, φ => by rw [nnfCut, nnfGo_visit, nnfGo]
   | _ + 1, true, .atom _ _ | _ + 1, false, .atom _ _ | _ + 1, true, .tt | _ + 1, false, .tt
@@ -154,7 +155,8 @@ theorem nnfCut_eq : ∀ (k : Nat) (pos : Bool) (φ : Formula), nnfCut k pos φ =
 /-- `nnf` at bounded native stack (`nnf_eq_nnfImpl`). -/
 @[inline] def nnfImpl (pos : Bool) (φ : Formula) : Formula := nnfCut 64 pos φ
 
-/-- `nnf` agrees with its compiled implementation `nnfImpl`. -/
+/-- Under each polarity, `nnfImpl`, recursing natively to depth 64, gives the same negation
+normal form as `nnf`. -/
 @[csimp] theorem nnf_eq_nnfImpl : @nnf = @nnfImpl := by
   funext pos φ; exact (nnfCut_eq 64 pos φ).symm
 
@@ -170,7 +172,7 @@ def conj : List Formula → Formula
 (`conj_eq_conjImpl`). -/
 def conjImpl (cs : List Formula) : Formula := foldrCut .and .tt 64 cs
 
-/-- `conj` agrees with its compiled implementation `conjImpl`. -/
+/-- `conjImpl` gives the same right-associated conjunction as `conj`, ending in `.tt`. -/
 @[csimp] theorem conj_eq_conjImpl : @conj = @conjImpl := by
   funext cs
   induction cs with
@@ -180,11 +182,12 @@ def conjImpl (cs : List Formula) : Formula := foldrCut .and .tt 64 cs
 /-- A product `weight * Πᵢ cs[i] * Πₖ sₖ²` of the Positivstellensatz rule: `factors`
 indexes the conjuncts and `squares` lists the `sₖ`. -/
 structure Product where
-  /-- The indices of the conjuncts multiplied. -/
+  /-- The indices of the conjuncts from which the polynomial factors are obtained. -/
   factors : List Nat
   /-- The polynomials `sₖ` whose squares are multiplied. -/
   squares : List ListPoly
-  /-- The weight of the product. -/
+  /-- The nonnegative integer multiplying the product of the premise factors and squared
+  polynomials. -/
   weight : Nat
   deriving DecidableEq, Repr
 
@@ -279,9 +282,9 @@ every reference is read. -/
       inequalityRowsBy g rest ((k, p) :: acc) (st || (strict && decide (0 < k)))
     | none => none
 
-/-- If `g` reads every referenced premise as `cs` does, then `inequalityRowsBy g refs acc st` is
-`inequalityRows cs refs` with the rows of `acc.reverse` prepended and `st` joined by `||` to the
-strictness. -/
+/-- If `g` agrees with `cs` at the referenced indices, the result preserves failure of
+`inequalityRows cs refs` and otherwise prepends the products of the multiplier–polynomial pairs
+in `acc.reverse` to the rows and ORs `st` with the returned strictness flag. -/
 theorem inequalityRowsBy_eq {g : Nat → Option Formula} {cs : List Formula} :
     ∀ (refs : List (Nat × Nat)) (acc : List (Nat × ListPoly)) (st : Bool),
       (∀ x ∈ refs, g x.1 = cs[x.1]?) →
@@ -309,7 +312,8 @@ def inequalityRowsShort (cs : List Formula) : List (Nat × Nat) → Option (List
       some (ListPoly.smul k p :: rs, st || (strict && decide (0 < k)))
     | _, _ => none
 
-/-- `inequalityRowsShort` is `inequalityRows`. -/
+/-- `inequalityRowsShort` and `inequalityRows` give the same weighted premise rows `kᵢ*pᵢ` and
+strictness flag, or both reject a reference that is missing or not an inequality premise. -/
 theorem inequalityRowsShort_eq (cs : List Formula) :
     ∀ refs, inequalityRowsShort cs refs = inequalityRows cs refs
   | [] => rfl
@@ -325,7 +329,9 @@ def inequalityRowsImpl (cs : List Formula) (refs : List (Nat × Nat)) :
     let a := premises cs (indexBound (refs.map (·.1)))
     inequalityRowsBy (a[·]?) refs [] false
 
-/-- `inequalityRows` agrees with its compiled implementation `inequalityRowsImpl`. -/
+/-- `inequalityRowsImpl`, reading the premises from an array beyond eight references, gives the
+same weighted premise rows and strictness flag as `inequalityRows`, or rejects the same
+reference. -/
 @[csimp] theorem inequalityRows_eq_inequalityRowsImpl :
     @inequalityRows = @inequalityRowsImpl := by
   funext cs refs
@@ -365,8 +371,9 @@ read. -/
     | some e => equalityRowsBy g rest ((μ, e) :: acc)
     | none => none
 
-/-- If `g` reads every referenced premise as `cs` does, then `equalityRowsBy g refs acc` is
-`equalityRows cs refs` with the rows of `acc.reverse` prepended. -/
+/-- If `g` agrees with `cs` at the referenced indices, the result preserves failure of
+`equalityRows cs refs` and otherwise prepends the products of the multiplier–polynomial pairs in
+`acc.reverse` to the rows. -/
 theorem equalityRowsBy_eq {g : Nat → Option Formula} {cs : List Formula} :
     ∀ (refs : List (Nat × ListPoly)) (acc : List (ListPoly × ListPoly)),
       (∀ x ∈ refs, g x.1 = cs[x.1]?) →
@@ -391,7 +398,8 @@ def equalityRowsShort (cs : List Formula) : List (Nat × ListPoly) → Option (L
     | some e, some rs => some (ListPoly.mul μ e :: rs)
     | _, _ => none
 
-/-- `equalityRowsShort` is `equalityRows`. -/
+/-- `equalityRowsShort` and `equalityRows` give the same weighted premise rows `μⱼ*eⱼ`, or both
+reject a reference that is missing or not an equality premise. -/
 theorem equalityRowsShort_eq (cs : List Formula) :
     ∀ refs, equalityRowsShort cs refs = equalityRows cs refs
   | [] => rfl
@@ -407,7 +415,8 @@ def equalityRowsImpl (cs : List Formula) (refs : List (Nat × ListPoly)) :
     let a := premises cs (indexBound (refs.map (·.1)))
     equalityRowsBy (a[·]?) refs []
 
-/-- `equalityRows` agrees with its compiled implementation `equalityRowsImpl`. -/
+/-- `equalityRowsImpl`, reading the premises from an array beyond eight references, gives the
+same weighted premise rows as `equalityRows`, or rejects the same reference. -/
 @[csimp] theorem equalityRows_eq_equalityRowsImpl : @equalityRows = @equalityRowsImpl := by
   funext cs refs
   unfold equalityRowsImpl
@@ -499,7 +508,8 @@ def prodListImpl (ps : List ListPoly) : ListPoly :=
     | [] => [([], 1)]
     | q :: qs => qs.foldl (fun acc p => ListPoly.mul p acc) q
 
-/-- `prodList` agrees with its compiled implementation `prodListImpl`. -/
+/-- `prodListImpl` gives the same polynomial product as `prodList`, with the empty product
+`1`. -/
 @[csimp] theorem prodList_eq_prodListImpl : @prodList = @prodListImpl := by
   funext ps
   unfold prodListImpl
@@ -566,8 +576,8 @@ computing it and adding it to `m`. -/
   | some c => (inequality c, m)
   | none => (none, m)
 
-/-- If `g` reads premise `i` as `cs` does and `m` is good, then `factorBy g m i` gives the factor of
-premise `i` and a good cache. -/
+/-- If `g` agrees with `cs` at `i` and the input cache is good, `factorBy` returns
+`cs[i]?.bind factor` and a good cache. -/
 theorem factorBy_spec {g : Nat → Option Formula} {cs : List Formula} {m : SquareCache} {i : Nat}
     (hg : g i = cs[i]?) (hm : SquareCache.Good cs m) :
     (factorBy g m i).1 = cs[i]?.bind factor ∧ SquareCache.Good cs (factorBy g m i).2 := by
@@ -685,7 +695,9 @@ def productValuesShort (cs : List Formula) : List Product → Option (List (List
     | some v, some vs => some (v :: vs)
     | _, _ => none
 
-/-- `productValuesShort` is `productValues`. -/
+/-- `productValuesShort` and `productValues` give the same product values and strictness flags,
+or both reject a product with a factor reference that is missing or neither an inequality nor a
+`≠` premise. -/
 theorem productValuesShort_eq (cs : List Formula) :
     ∀ ts, productValuesShort cs ts = productValues cs ts
   | [] => rfl
@@ -700,7 +712,9 @@ def productValuesImpl (cs : List Formula) (ts : List Product) :
     let a := premises cs (indexBound (ts.flatMap (·.factors)))
     productValuesBy (a[·]?) {} ts []
 
-/-- `productValues` agrees with its compiled implementation `productValuesImpl`. -/
+/-- `productValuesImpl`, reading the premises from an array beyond four products or eight
+references, gives the same product values and strictness flags as `productValues`, or rejects
+the same products. -/
 @[csimp] theorem productValues_eq_productValuesImpl :
     @productValues = @productValuesImpl := by
   funext cs ts
@@ -953,7 +967,7 @@ the left branch is accepted. -/
 structure Pending where
   /-- The arity. -/
   n : Nat
-  /-- The conjuncts, computed when first needed. -/
+  /-- A thunk holding the conjunct sequence for this pending check. -/
   cs : Thunk Conjuncts
   /-- When `true`, no conjunct is a conjunction. -/
   flat : Bool
@@ -1197,7 +1211,8 @@ def refuteListM {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget) 
       refuteListM tick budget (n + 1) (cs.map (Formula.swapTo j n)) rest
     else pure false
 
-/-- `refuteListM` in `Id` with the trivial `tick` is `Kernel.refute`. -/
+/-- In `Id` with the trivial `tick`, `refuteListM` and `Kernel.refute` make the same acceptance
+decision on the refutation `r` of the conjuncts `cs` at arity `n`. -/
 theorem refuteListM_id (budget : Budget) (n : Nat) (cs : List Formula) (r : Refutation) :
     Id.run (refuteListM (pure ()) budget n cs r) = Kernel.refute budget n cs r := by
   induction r generalizing n cs with
@@ -1266,7 +1281,8 @@ def refuteM {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget) (n :
   if r.within 32 then refuteListM tick budget n cs r
   else refuteLoop tick budget [⟨n, .pure (Seq.ofList cs), !cs.any Formula.isAnd, r⟩]
 
-/-- `refuteM` in `Id` with the trivial `tick` is `Kernel.refute`. -/
+/-- In `Id` with the trivial `tick`, `refuteM` and `Kernel.refute` make the same acceptance
+decision on the refutation `r` of the conjuncts `cs` at arity `n`. -/
 theorem refuteM_id (budget : Budget) (n : Nat) (cs : List Formula) (r : Refutation) :
     Id.run (refuteM (pure ()) budget n cs r) = Kernel.refute budget n cs r := by
   unfold refuteM
@@ -1312,7 +1328,8 @@ def refuteList (budget : Budget) : (n : Nat) → List Formula → Refutation →
     decide (j < n + 1) && cs.all (fun c => decide (c.Valid (n + 1))) &&
       refuteList budget (n + 1) (cs.map (Formula.swapTo j n)) rest
 
-/-- `refuteList` is `refute`. -/
+/-- `refuteList` and `refute` make the same acceptance decision on the refutation `r` of the
+conjuncts `cs` at arity `n`. -/
 theorem refuteList_eq (budget : Budget) (n : Nat) (cs : List Formula) (r : Refutation) :
     refuteList budget n cs r = refute budget n cs r := by
   induction r generalizing n cs with
@@ -1337,7 +1354,8 @@ def refuteImpl (budget : Budget) (n : Nat) (cs : List Formula) (r : Refutation) 
   if r.within 32 then refuteList budget n cs r
   else Id.run (refuteM (pure ()) budget n cs r)
 
-/-- `refute` agrees with its compiled implementation `refuteImpl`. -/
+/-- `refuteImpl`, checking refutations of more than 32 nodes through the sequence loop, makes
+the same acceptance decision as `refute` on every refutation. -/
 @[csimp] theorem refute_eq_refuteImpl : @refute = @refuteImpl := by
   funext budget n cs r
   unfold refuteImpl
@@ -1369,7 +1387,9 @@ def refuteSentenceM {m : Type → Type} [Monad m] (tick : m Unit) (qs : List Qua
     refuteM tick budget qs.length (expand [nnf false φ]) r
   else pure false
 
-/-- `refuteSentenceM` in `Id` with the trivial `tick` is `Kernel.refuteSentence`. -/
+/-- In `Id` with the trivial `tick`, `refuteSentenceM` and `Kernel.refuteSentence` make the same
+decision: both require every quantifier of `qs` to be universal and check `r` as a refutation
+of the negated matrix `φ`. -/
 theorem refuteSentenceM_id (qs : List Quantifier) (φ : Formula) (r : Refutation)
     (budget : Budget) :
     Id.run (refuteSentenceM (pure ()) qs φ r budget) = Kernel.refuteSentence qs φ r budget := by
@@ -1387,8 +1407,9 @@ theorem refuteSentenceM_id (qs : List Quantifier) (φ : Formula) (r : Refutation
 
 /-- The first conjunct that is `false` or a constant comparison that fails. -/
 def closedLeaf (cs : List Formula) : Option Leaf :=
-  let rec /-- The first conjunct of the list, indexed from `i`, that is `false` or a constant
-  comparison that fails. -/ go : Nat → List Formula → Option Leaf
+  let rec /-- Starting at index `i`, return an `.absurd` leaf for the first literal `false` or a
+  `.constant` leaf for the first failed constant comparison, whichever comes first, or `none` if
+  neither occurs. -/ go : Nat → List Formula → Option Leaf
     | _, [] => none
     | i, c :: rest =>
       if c matches .ff then some (.absurd i)
@@ -1440,7 +1461,8 @@ structure Tags where
   flat : Bool
   /-- The index of the first conjunct that closes a branch. -/
   closed : Option Nat
-  /-- The index of the first split conjunct that closes both of its cases at once. -/
+  /-- The first index where the depth-three `closesAt` tests detect a closing conjunct on both
+  sides of a disjunction split or in both cases of a biconditional split. -/
   close : Option Nat
   /-- The index of the first disjunction or biconditional. -/
   split : Option Nat
