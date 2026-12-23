@@ -225,14 +225,6 @@ theorem canon_testPoints {φ : Formula} (hφ : φ.Valid (n + 1)) {t : TestPoint}
   · exact ⟨trivial, trivial⟩
   · exact canon_boundaries (lengths_of_mem_polys hφ hp) ht
 
-theorem valid_eliminate {φ : Formula} (hφ : φ.Valid (n + 1)) :
-    (eliminateAt n (testPoints n φ) φ).Valid n := by
-  apply valid_mkOrList
-  intro f hf
-  obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hf
-  have h := canon_testPoints hφ ht
-  exact valid_mkAnd h.1 (valid_substitute h.2 hφ)
-
 /-! # The eliminator -/
 
 theorem valid_normalizeAtoms {φ : Formula} (hφ : φ.Valid m) :

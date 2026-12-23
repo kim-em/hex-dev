@@ -116,19 +116,6 @@ theorem holds_swap {j k : Nat} {l : List ℝ} (hj : j < l.length) (hk : k < l.le
   | or p q ihp ihq => exact or_congr (ihp hφ.1) (ihq hφ.2)
   | iff p q ihp ihq => exact iff_congr (ihp hφ.1) (ihq hφ.2)
 
-theorem valid_swap {j k n : Nat} {φ : Formula} (hφ : φ.Valid n) : (Formula.swap j k φ).Valid n := by
-  induction φ with
-  | atom p c =>
-    intro t ht
-    simp only [ListPoly.swap, List.mem_map] at ht
-    obtain ⟨u, hu, rfl⟩ := ht
-    simp [length_swapList, hφ u hu]
-  | tt | ff => trivial
-  | not p ih => exact ih hφ
-  | and p q ihp ihq => exact ⟨ihp hφ.1, ihq hφ.2⟩
-  | or p q ihp ihq => exact ⟨ihp hφ.1, ihq hφ.2⟩
-  | iff p q ihp ihq => exact ⟨ihp hφ.1, ihq hφ.2⟩
-
 theorem holds_swapTo {j k : Nat} {l : List ℝ} (hj : j < l.length) (hk : k < l.length)
     {φ : Formula} (hφ : φ.Valid l.length) :
     holds l (Formula.swapTo j k φ) ↔ holds (swapList 0 j k l) φ := by
