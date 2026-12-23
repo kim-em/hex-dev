@@ -502,7 +502,13 @@ a purified goal often needs only a product of two hypotheses, which its low
 rungs find quickly: on `|t1*v1 - t2| * t1 * √5 < 1 → 0 < t1 →
 |t1*v1 - t2| * (√5 * t1^2) < 1 * t1`
 ([#12172](https://github.com/kim-em/hex-dev/issues/12172)), `virtual_subst`
-also proves the purified goal, but its kernel check takes about 20 s. `(purify := false)` turns this off, together with the
+also proves the purified goal. When this order was chosen its kernel check
+took about 20 s (single observation,
+[#12189](https://github.com/kim-em/hex-dev/pull/12189), not retained). At
+the current code it proves the purified goal in 0.52 s, 0.35 s of it in
+type checking, in one pinned run
+(`reports/data/hex-real-tactic-purified-virtual-subst.json`).
+`(purify := false)` turns this off, together with the
 closed-goal rule below. Purification runs with what the attempts before it
 left of the call's budget. If
 it fails, heartbeat exhaustion included, the report of the attempts before
@@ -733,13 +739,17 @@ over the four runs is 1.76. No rerun was needed.
 | c2 | `∃ x : ℝ, ∀ y : ℝ, x ≤ y ^ 2` | skipped | proved 158 ms | skipped | proved 472 ms |
 | c3 | `(a : ℝ) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a ≥ 0` | skipped | proved 412 ms | skipped | proved 3.7 s |
 | c4 | `∀ x : ℝ, ∃ y : ℝ, y ^ 3 + x * y + 1 = 0` | skipped | failed 126 ms | skipped | proved 6.3 s |
-| c5 | `∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0` | skipped | failed 125 ms | skipped | failed 111 ms |
+| c5 | `∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0` | skipped | failed 125 ms | skipped | proved 28.6 s (one run, below) |
 
-The `cad` cell of `c5` predates #12272. The decline it records came from
-the export guard, which then bounded the product of a sample's coordinate
-degrees. Since #12272 the guard bounds the field export evaluates in, and
-`cad` proves `c5` in about 112 s of tactic time (one unpinned run). That run
-is not part of the four-run table above, and the table has not been
+The four runs of the table recorded a `cad` decline of `c5` in 111 ms,
+before #12272. The decline came from the export guard, which then bounded
+the product of a sample's coordinate degrees. Since #12272 the guard bounds
+the field export evaluates in, and `cad` proves `c5`. An unpinned run after
+#12272 took about 112 s of tactic time (single observation, not retained).
+The cell now shows one pinned run at the current code,
+`reports/data/hex-real-tactic-dispatch-c5.json`: `cad` proves `c5` in
+28.6 s, and `virtual_subst` fails in 59 ms. That run is not one of the four
+runs behind the rest of the table, whose other cells have not been
 re-measured.
 
 How the measurements set the order:
@@ -781,11 +791,19 @@ load average 108 to 266. Its median times:
   decline. On the goals only later methods prove, a failed `psatz` adds 100
   to 113 ms (`n2`, `n6`). Its value is the polynomial goals no other method
   proves in reasonable time: of ten goals on which `rcf` timed out at 60 s
-  (competition inequalities and Mathlib `nlinarith` goals), it proves all ten
-  in 0.5 to 3 s, where `virtual_subst` first ran long in kernel replay or
-  failed (single observation,
-  [#11386](https://github.com/kim-em/hex-dev/pull/11386), not retained). One of them, a product bounded on a box, needs the
-  degeneracy case splits of the second search.
+  before `psatz` was added (competition inequalities and Mathlib `nlinarith`
+  goals, [#11386](https://github.com/kim-em/hex-dev/pull/11386)), it proves
+  all ten. In one pinned run at the current code,
+  `reports/data/hex-real-tactic-psatz-ten.jsonl` (the `m:psatz` arm of the
+  usefulness harness on `minif2f:Test/imo_1964_p2`,
+  `minif2f:Valid/imo_1961_p1`, `minif2f:Test/imo_1983_p6`,
+  `compfiles:imo1984_p1`, `minif2f:Test/amc12b_2002_p19`,
+  `minif2f:Valid/aime_1984_p15`, the `VerySmallDoubling.lean` goals at 476:8
+  and 545:2, `Poisson.lean:93:29` and `zulip:z14`), each is proved, with
+  `ms` from 144 to 372. When `psatz` was added, `virtual_subst` first ran
+  long in kernel replay or failed on them (single observation, #11386, not
+  retained). One of them, the product bounded on a box (`zulip:z14`), needs
+  the degeneracy case splits of the second search (#11460).
 - **On the larger benchmarks.** On the 53 instances of
   `reports/data/hex-real-tactic-sweep-instances.txt`
   (`scripts/bench/real_tactic_sweep.py`, its `psatz` arm, and `rcf` without

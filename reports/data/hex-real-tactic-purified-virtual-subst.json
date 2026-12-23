@@ -1,0 +1,16 @@
+{
+ "goal": "#12172 (Mathlib Hurwitz.lean:314:2 without h)",
+ "source": "import HexRealTactic\nset_option trace.rcf.dispatch true\nset_option profiler true\nset_option Elab.async false\nset_option maxHeartbeats 0 in\nexample (v1 t1 t2 : ℝ) (hmul : |t1*v1 - t2| * t1 * Real.sqrt 5 < 1) (hposR : 0 < t1) :\n    |t1*v1 - t2| * (Real.sqrt 5 * t1^2) < 1 * t1 := by\n  rcf (methods := [.virtualSubst])\n",
+ "tree": "8e164d3646 (HexRealTactic Phase 4 branch on 939290e7fc); Lean inputs identical to the commit that adds this file",
+ "note": "one run: `lake lean` on the source above, pinned with taskset to cpu 1 chosen by scripts/bench/idle_core.py, in a 32G memory scope, maxHeartbeats 0; `rcf (methods := [.virtualSubst])` lets only virtual_subst run, so it runs on the purified goal; times are the rcf.dispatch trace and Lean's profiler. Load average 23.49 30.10 34.34 before the run (host context). Wall 14.76 s for the whole process, imports included.",
+ "cpu": 1,
+ "loadavg": [
+  23.49,
+  30.1,
+  34.34
+ ],
+ "virtual_subst_purified_ms": 524.646952,
+ "type_checking_ms": 347,
+ "tactic_execution_ms": 165,
+ "output": "[rcf.dispatch] shape: block [], nested false, negated false, 0 binder(s), 3 parameter(s), non-polynomial term √5\n[rcf.dispatch] rcf: not allowed by `methods`\n[rcf.dispatch] psatz: not allowed by `methods`\n[rcf.dispatch] virtual_subst: not applicable: the goal is not polynomial: it contains √5\n[rcf.dispatch] nra: not allowed by `methods`\n[rcf.dispatch] cad: not allowed by `methods`\n[rcf.dispatch] purified: ρ₁ := |t1 * v1 - t2|, ρ₂ := √5\n[rcf.dispatch] virtual_subst: proved in 524.646952 ms\ntactic execution of Hex.RealTactic.rcf took 155ms\ncumulative profiling times:\n\tattribute application 0.0253ms\n\tdeclTypeLinter 3.58ms\n\telaboration 5.86ms\n\tfix level params 0.191ms\n\tinstantiate metavars 0.314ms\n\tinterpretation 1.64ms\n\tlinting 16.7ms\n\tmodule linting 0.135ms\n\tnorm_num 8.06ms\n\tparsing 1.84ms\n\tprocess pre-definitions 2.54ms\n\tring 7.14ms\n\tshare common exprs 3.2ms\n\tstateful linting 0.0836ms\n\tsym canon 3.06ms\n\tsym typeclass inference 27.7ms\n\ttactic execution 165ms\n\ttacticAnalysis 3.9ms\n\ttype checking 347ms\n\ttypeclass inference 26.6ms\nwall 14.76 s maxrss 5531200 KB\n"
+}
