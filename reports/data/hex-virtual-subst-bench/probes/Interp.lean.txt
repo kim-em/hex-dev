@@ -1,0 +1,27 @@
+import HexVirtualSubst.Bench
+/-! Interpreted execution of two bench registrations' work, for comparison with the compiled
+bench medians. `lake env lean` loads no native code for imported modules, so `#eval` runs them in
+the IR interpreter. Each line is the median of 11 timed calls after one untimed call. -/
+open Hex.RealFormula Hex.VirtualSubst Hex.VirtualSubst.Bench
+def timeIt {α : Type} (label : String) (input : IO α) (f : α → UInt64) : IO Unit := do
+  let x ← input
+  let _ := f x
+  let mut ts : Array Nat := #[]
+  for _ in [0:11] do
+    let x ← input
+    let t0 ← IO.monoNanosNow
+    let h := f x
+    if h == 42 then IO.println "unlikely"
+    let t1 ← IO.monoNanosNow
+    ts := ts.push (t1 - t0)
+  let ss := ts.qsort (· < ·)
+  IO.println s!"{label} interpreted median={ss[5]!} ns min={ss[0]!} ns max={ss[10]!} ns"
+def kRef : IO (IO.Ref Nat) := IO.mkRef 0
+#eval do
+  let r ← kRef
+  r.set 16; let φ16 := prepChainVars (← r.get)
+  r.set 32; let φ32 := prepChainVars (← r.get)
+  r.set 16; let ρ16 := prepRoots (← r.get)
+  timeIt "qeChain k=16" (pure φ16) fun φ => hash (qeChain φ)
+  timeIt "qeChain k=32" (pure φ32) fun φ => hash (qeChain φ)
+  timeIt "roots k=16" (pure ρ16) fun φ => hash (roots φ)

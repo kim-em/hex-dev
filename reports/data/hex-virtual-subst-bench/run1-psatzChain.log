@@ -1,0 +1,29 @@
+Hex.VirtualSubst.Bench.psatzChain    expected complexity: k * Nat.log2 (k + 1)    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=39b8206-dirty, 2026-12-22T23:22:58Z, host=dev-desktop
+  param  per-call    repeats  C
+      1  707.000 ns  ×2^17    C=  —     [trial 1/3]
+      4    4.321 µs  ×2^14    C=540.162 [trial 1/3]
+     64   92.679 µs  ×2^10    C=232.861 [trial 1/3]
+    512  910.961 µs  ×2^6     C=193.724 [trial 1/3]
+  2_048    4.055 ms  ×2^4     C=182.088 [trial 1/3]
+      1  713.000 ns  ×2^17    C=  —     [trial 2/3]
+      4    4.244 µs  ×2^14    C=540.162 [trial 2/3]
+     64   88.750 µs  ×2^10    C=232.861 [trial 2/3]
+    512  892.681 µs  ×2^6     C=193.724 [trial 2/3]
+  2_048    4.102 ms  ×2^4     C=182.088 [trial 2/3]
+      1  708.000 ns  ×2^17    C=  —     [trial 3/3]
+      4    4.322 µs  ×2^14    C=540.162 [trial 3/3]
+     64   89.418 µs  ×2^10    C=232.861 [trial 3/3]
+    512  882.790 µs  ×2^6     C=193.724 [trial 3/3]
+  2_048    4.198 ms  ×2^4     C=182.088 [trial 3/3]
+  verdict: inconclusive (cMin=182.088, cMax=540.162, β=-0.174, looks faster than declared by ~n^0.174)
+  per-spawn floor (harness self-measurement): 33.136 ms
+  peak RSS: 72_844 kB..74_352 kB (across 15 ok row(s))
+  trial summaries (3 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        1  3/3     708.000 ns  707.000 ns  713.000 ns  0.918%
+        4  3/3       4.321 µs    4.244 µs    4.322 µs  1.819%
+       64  3/3      89.418 µs   88.750 µs   92.679 µs  4.394%
+      512  3/3     892.681 µs  882.790 µs  910.961 µs  3.156%
+    2_048  3/3       4.102 ms    4.055 ms    4.198 ms  3.490%
+exported to reports/data/hex-virtual-subst-bench/run1-psatzChain.jsonl

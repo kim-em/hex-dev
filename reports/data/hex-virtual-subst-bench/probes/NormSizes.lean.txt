@@ -1,0 +1,9 @@
+import HexVirtualSubst.Bench
+open Hex.RealFormula Hex.VirtualSubst Hex.VirtualSubst.Bench
+def sz (ps : List ListPoly) : String :=
+  let bits := ps.foldl (fun m p => p.foldl (fun m t => max m t.2.natAbs.log2) m) 0
+  s!"polys={ps.length} terms={(ps.map List.length).sum} maxbits={bits + 1}"
+#eval do
+  for k in [1024, 4096, 16384, 65536] do IO.println s!"bitsNormalize k={k} {sz (prepBitsNormalize k)}"
+  for k in [16, 64, 256, 1024, 4096] do IO.println s!"arityNormalize k={k} {sz (prepArityNormalize k)}"
+  for k in [4, 16, 64, 256] do IO.println s!"denseNormalize k={k} {sz (prepDenseNormalize k)}"

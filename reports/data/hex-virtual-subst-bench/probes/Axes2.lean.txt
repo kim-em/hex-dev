@@ -1,0 +1,41 @@
+import HexVirtualSubst.Bench
+/-! Scratch counts correcting the SPEC axes probe: ranked `Kernel.qe` per-step sizes, the real
+DAG of the `↔`-free expansion of `iffs`, and tree and DAG counts of the joined `roots` output. -/
+open Hex.RealFormula Hex.VirtualSubst Hex.VirtualSubst.Bench
+
+partial def subs (φ : Formula) (acc : Array Formula) : Array Formula :=
+  let acc := acc.push φ
+  match φ with
+  | .not p => subs p acc
+  | .and p q | .or p q | .iff p q => subs q (subs p acc)
+  | _ => acc
+def dagCount (φ : Formula) : Nat := (Formula.dedup (subs φ #[]).toList).length
+
+/-- The `↔`-free expansion `(p ∧ q) ∨ (¬p ∧ ¬q)`, built as a tree. -/
+def expandIff : Kernel.Tree → Formula
+  | .body φ => φ
+  | .not t => .not (expandIff t)
+  | .and s t => .and (expandIff s) (expandIff t)
+  | .or s t => .or (expandIff s) (expandIff t)
+  | .iff s t => let p := expandIff s; let q := expandIff t; .or (.and p q) (.and (.not p) (.not q))
+  | .quant _ t => expandIff t
+
+def ranked (name : String) (prep : Nat → Formula) (ks : List Nat) : IO Unit := do
+  for k in ks do
+    let φ := prep k
+    let steps ← IO.mkRef (#[] : Array String)
+    let _ ← qeAuxM (m := IO) (pure ()) 0 (existsPrefix φ) φ {} []
+      (fun _ j ψ => steps.modify (·.push s!"x{j}:({Formula.nodeCount ψ}, {Formula.termCount ψ})"))
+    IO.println s!"ranked {name} k={k} input=({Formula.nodeCount φ}, {Formula.termCount φ}) steps={(← steps.get).toList}"
+
+#eval ranked "chain" prepChainVars [4, 16]
+#eval ranked "blocks" prepBlocks [4, 16]
+#eval do
+  for k in [4, 8, 12] do
+    let e := expandIff (prepIffs k)
+    IO.println s!"iffs k={k} expanded tree={Formula.nodeCount e} dag={dagCount e}"
+#eval do
+  for k in [4, 16, 32] do
+    let ds := Hex.VirtualSubst.Bench.roots (prepRoots k)
+    let φ := ds.foldr (fun d acc => if acc == Kernel.Body.ff then d else Kernel.Body.or d acc) Kernel.Body.ff
+    IO.println s!"rootsOutput k={k} disjuncts={ds.length} joined tree={Formula.nodeCount φ} dag={dagCount φ}"

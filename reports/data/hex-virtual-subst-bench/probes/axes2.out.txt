@@ -1,0 +1,10 @@
+ranked chain k=4 input=(11, 9) steps=[x3:(7, 7), x2:(5, 5), x1:(3, 3), x0:(1, 0)]
+ranked chain k=16 input=(35, 33) steps=[x15:(31, 31), x14:(29, 29), x13:(27, 27), x12:(25, 25), x11:(23, 23), x10:(21, 21), x9:(19, 19), x8:(17, 17), x7:(15, 15), x6:(13, 13), x5:(11, 11), x4:(9, 9), x3:(7, 7), x2:(5, 5), x1:(3, 3), x0:(1, 0)]
+ranked blocks k=4 input=(9, 8) steps=[x3:(5, 6), x2:(3, 4), x1:(1, 2), x0:(1, 0)]
+ranked blocks k=16 input=(33, 32) steps=[x15:(29, 30), x14:(27, 28), x13:(25, 26), x12:(23, 24), x11:(21, 22), x10:(19, 20), x9:(17, 18), x8:(15, 16), x7:(13, 14), x6:(11, 12), x5:(9, 10), x4:(7, 8), x3:(5, 6), x2:(3, 4), x1:(1, 2), x0:(1, 0)]
+iffs k=4 expanded tree=121 dag=19
+iffs k=8 expanded tree=2041 dag=35
+iffs k=12 expanded tree=32761 dag=51
+rootsOutput k=4 disjuncts=25 joined tree=2203 dag=1155
+rootsOutput k=16 disjuncts=97 joined tree=40783 dag=20373
+rootsOutput k=32 disjuncts=193 joined tree=166815 dag=82733

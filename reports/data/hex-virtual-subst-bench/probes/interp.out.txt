@@ -1,0 +1,3 @@
+qeChain k=16 interpreted median=15673024 ns min=15530373 ns max=22494308 ns
+qeChain k=32 interpreted median=86371953 ns min=85800632 ns max=88971128 ns
+roots k=16 interpreted median=178393718 ns min=170567961 ns max=195261594 ns

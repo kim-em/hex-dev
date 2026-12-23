@@ -110,7 +110,7 @@ libraries:
   HexVirtualSubst:
     deps: [HexRealFormula, HexMvPoly]
     mathlib: false
-    done_through: 3
+    done_through: 4
     status: active
   HexVirtualSubstTheory:
     deps: [HexVirtualSubst, HexRealFormulaTheory, HexMvPolyTheory, HexRCF]

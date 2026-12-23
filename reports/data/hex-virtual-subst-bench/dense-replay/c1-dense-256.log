@@ -1,0 +1,14 @@
+Hex.VirtualSubst.Bench.dense    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=57a8ea2-dirty, 2026-12-23T01:47:28Z, host=dev-desktop
+  param  per-call    repeats  C
+    256    1.218 s   ×2^0     C=18588.701 [trial 1/3]
+    256    1.279 s   ×2^0     C=18588.701 [trial 2/3]
+    256  935.136 ms  ×2^0     C=18588.701 [trial 3/3]
+  verdict: inconclusive (cMin=—, cMax=—, β=—)
+  per-spawn floor (harness self-measurement): 34.116 ms
+  peak RSS: 135_068 kB..135_984 kB (across 3 ok row(s))
+  trial summaries (3 trials per param; spread = (max-min)/median):
+    param  trials  median   min         max      spread 
+      256  3/3     1.218 s  935.136 ms  1.279 s  28.200%
+  ‼ only 1 verdict-eligible row(s) survived warmup-trim + signal-floor filter; the verdict is below resolution. Lower `--warmup-fraction`, raise `--param-ceiling`, or use `where { paramSchedule := .custom #[...] }` to pin a tractable rung set.
+exported to reports/data/hex-virtual-subst-bench/dense-replay/c1-dense-256.jsonl

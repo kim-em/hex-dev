@@ -1,0 +1,25 @@
+Hex.VirtualSubst.Bench.bits    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=39b8206-dirty, 2026-12-22T23:23:00Z, host=dev-desktop
+   param  per-call    repeats  C
+   1_024   51.037 µs  ×2^11    C=0.049 [trial 1/3]
+   4_096  156.819 µs  ×2^8     C=0.010 [trial 1/3]
+  16_384  933.130 µs  ×2^6     C=0.003 [trial 1/3]
+  65_536    6.865 ms  ×2^3     C=0.002 [trial 1/3]
+   1_024   49.503 µs  ×2^11    C=0.049 [trial 2/3]
+   4_096  159.977 µs  ×2^8     C=0.010 [trial 2/3]
+  16_384  927.456 µs  ×2^6     C=0.003 [trial 2/3]
+  65_536    6.871 ms  ×2^3     C=0.002 [trial 2/3]
+   1_024   51.376 µs  ×2^11    C=0.049 [trial 3/3]
+   4_096  159.631 µs  ×2^8     C=0.010 [trial 3/3]
+  16_384  933.961 µs  ×2^6     C=0.003 [trial 3/3]
+  65_536    6.876 ms  ×2^3     C=0.002 [trial 3/3]
+  verdict: inconclusive (cMin=0.002, cMax=0.049, β=-0.812, looks faster than declared by ~n^0.812)
+  per-spawn floor (harness self-measurement): 32.180 ms
+  peak RSS: 73_016 kB..74_552 kB (across 12 ok row(s))
+  trial summaries (3 trials per param; spread = (max-min)/median):
+     param  trials  median      min         max         spread
+     1_024  3/3      51.037 µs   49.503 µs   51.376 µs  3.670%
+     4_096  3/3     159.631 µs  156.819 µs  159.977 µs  1.978%
+    16_384  3/3     933.130 µs  927.456 µs  933.961 µs  0.697%
+    65_536  3/3       6.871 ms    6.865 ms    6.876 ms  0.160%
+exported to reports/data/hex-virtual-subst-bench/run1-bits.jsonl

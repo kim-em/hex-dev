@@ -1,0 +1,22 @@
+cpu=3 commit=46d42ebae3 k=256
+round 1 dense start 2026-12-23T01:44:35Z load 35.04 31.57 35.52
+round 1 dense rc=0 end 2026-12-23T01:44:39Z
+round 1 denseReplay start 2026-12-23T01:44:39Z load 35.04 31.57 35.52
+round 1 denseReplay rc=0 end 2026-12-23T01:44:47Z
+round 2 denseReplay start 2026-12-23T01:44:47Z load 37.33 32.17 35.68
+round 2 denseReplay rc=0 end 2026-12-23T01:44:56Z
+round 2 dense start 2026-12-23T01:44:56Z load 37.33 32.34 35.69
+round 2 dense rc=0 end 2026-12-23T01:44:59Z
+cpu=1 commit=57a8ea2064 k=256
+round 1 dense start 2026-12-23T01:47:27Z load 29.73 32.46 35.35
+round 1 dense rc=0 end 2026-12-23T01:47:32Z
+round 1 denseAfterElim start 2026-12-23T01:47:32Z load 33.43 33.19 35.57
+round 1 denseAfterElim rc=0 end 2026-12-23T01:47:41Z
+round 1 denseReplay start 2026-12-23T01:47:41Z load 38.04 34.20 35.87
+round 1 denseReplay rc=0 end 2026-12-23T01:47:49Z
+round 2 denseReplay start 2026-12-23T01:47:49Z load 37.55 34.16 35.85
+round 2 denseReplay rc=0 end 2026-12-23T01:47:57Z
+round 2 denseAfterElim start 2026-12-23T01:47:57Z load 34.71 33.66 35.67
+round 2 denseAfterElim rc=0 end 2026-12-23T01:48:06Z
+round 2 dense start 2026-12-23T01:48:06Z load 31.91 33.10 35.47
+round 2 dense rc=0 end 2026-12-23T01:48:09Z

@@ -1,0 +1,56 @@
+atoms affine k=1 generated=3 active=1 output=1 nodes, 0 terms
+atoms affine k=4 generated=9 active=4 output=1 nodes, 0 terms
+atoms affine k=16 generated=33 active=16 output=1 nodes, 0 terms
+atoms affine k=64 generated=129 active=64 output=1 nodes, 0 terms
+atoms quadratic k=1 generated=7 active=7 output=29 nodes, 22 terms
+atoms quadratic k=4 generated=25 active=19 output=289 nodes, 197 terms
+atoms quadratic k=16 generated=97 active=67 output=1321 nodes, 893 terms
+atoms quadratic k=64 generated=385 active=259 output=5449 nodes, 3677 terms
+atoms roots k=1 generated=7 active=4 output=39 nodes, 62 terms
+atoms roots k=4 generated=25 active=19 output=2135 nodes, 4622 terms
+atoms roots k=16 generated=97 active=73 output=36399 nodes, 81639 terms
+atoms roots k=64 generated=385 active=289 output=581823 nodes, 1317279 terms
+atoms repeated k=4 generated=9 active=4 output=1 nodes, 0 terms
+atoms repeated k=16 generated=9 active=0 output=1 nodes, 0 terms
+atoms repeated k=64 generated=9 active=0 output=1 nodes, 0 terms
+atoms repeated k=256 generated=9 active=0 output=1 nodes, 0 terms
+atoms doubleRoots k=1 generated=3 active=2 output=1 nodes, 0 terms
+atoms doubleRoots k=4 generated=9 active=5 output=1 nodes, 0 terms
+atoms doubleRoots k=16 generated=33 active=17 output=1 nodes, 0 terms
+atoms doubleRoots k=64 generated=129 active=65 output=1 nodes, 0 terms
+variables chain k=2 input=(7, 5) per-step outputs (nodes, terms), innermost first=[(3, 3), (1, 0)]
+variables chain k=2 qe output=1 nodes
+variables chain k=4 input=(11, 9) per-step outputs (nodes, terms), innermost first=[(7, 7), (5, 5), (3, 3), (1, 0)]
+variables chain k=4 qe output=1 nodes
+variables chain k=8 input=(19, 17) per-step outputs (nodes, terms), innermost first=[(15, 15), (13, 13), (11, 11), (9, 9), (7, 7), (5, 5), (3, 3), (1, 0)]
+variables chain k=8 qe output=1 nodes
+variables chain k=16 input=(35, 33) per-step outputs (nodes, terms), innermost first=[(31, 31), (29, 29), (27, 27), (25, 25), (23, 23), (21, 21), (19, 19), (17, 17), (15, 15), (13, 13), (11, 11), (9, 9), (7, 7), (5, 5), (3, 3), (1, 0)]
+variables chain k=16 qe output=1 nodes
+variables blocks k=2 input=(5, 4) per-step outputs (nodes, terms), innermost first=[(1, 2), (1, 0)]
+variables blocks k=2 qe output=1 nodes
+variables blocks k=4 input=(9, 8) per-step outputs (nodes, terms), innermost first=[(5, 6), (3, 4), (1, 2), (1, 0)]
+variables blocks k=4 qe output=1 nodes
+variables blocks k=8 input=(17, 16) per-step outputs (nodes, terms), innermost first=[(13, 14), (11, 12), (9, 10), (7, 8), (5, 6), (3, 4), (1, 2), (1, 0)]
+variables blocks k=8 qe output=1 nodes
+variables blocks k=16 input=(33, 32) per-step outputs (nodes, terms), innermost first=[(29, 30), (27, 28), (25, 26), (23, 24), (21, 22), (19, 20), (17, 18), (15, 16), (13, 14), (11, 12), (9, 10), (7, 8), (5, 6), (3, 4), (1, 2), (1, 0)]
+variables blocks k=16 qe output=1 nodes
+boolean growing k=4 input tree=17 dag=14 simplified tree=9 dag=9
+boolean growing k=16 input tree=65 dag=50 simplified tree=33 dag=33
+boolean growing k=64 input tree=257 dag=194 simplified tree=129 dag=129
+boolean growingLeft k=4 input tree=17 dag=14 simplified tree=9 dag=9
+boolean growingLeft k=16 input tree=65 dag=50 simplified tree=33 dag=33
+boolean growingLeft k=64 input tree=257 dag=194 simplified tree=129 dag=129
+boolean alternating k=4 input tree=9 dag=9 simplified tree=9 dag=9
+boolean alternating k=16 input tree=33 dag=33 simplified tree=33 dag=33
+boolean alternating k=64 input tree=129 dag=129 simplified tree=129 dag=129
+boolean iffs k=4 tree=9 expanded tree=121 expanded dag=33
+boolean iffs k=8 tree=17 expanded tree=2041 expanded dag=65
+boolean iffs k=16 tree=33 expanded tree=524281 expanded dag=129
+boolean iffs k=32 tree=65 expanded tree=34359738361 expanded dag=257
+boolean rootsOutput k=4 tree=2203 dag=1131
+boolean rootsOutput k=16 tree=40783 dag=20277
+boolean rootsOutput k=32 tree=166815 dag=82541
+refutation claim k=4 conjuncts=6 input nodes=19 elim output nodes=1; reference producer: nodes=2 elim=1 leaves=1 named=1 check=true; Psatz producer: nodes=9 elim=0 leaves=5 named=5 check=true
+refutation claim k=64 conjuncts=66 input nodes=259 elim output nodes=1; reference producer: nodes=2 elim=1 leaves=1 named=1 check=true; Psatz producer: nodes=129 elim=0 leaves=65 named=65 check=true
+refutation claim k=512 conjuncts=514 input nodes=2051 elim output nodes=1; reference producer: nodes=2 elim=1 leaves=1 named=1 check=true; Psatz producer: nodes=1025 elim=0 leaves=513 named=513 check=true
+refutation claim k=2048 conjuncts=2050 input nodes=8195 elim output nodes=1; reference producer: nodes=2 elim=1 leaves=1 named=1 check=true; Psatz producer: nodes=4097 elim=0 leaves=2049 named=2049 check=true
