@@ -743,10 +743,10 @@ composes `qeParts_residual`, `sentence_correct` and `Hex.RCF.check_sound`, so th
 kernel checks the elimination and the certificate in one auxiliary lemma. The
 tactic takes this route when the prenex eliminator leaves such a residual,
 reporting the route `reflect (prenex) + rcf`; any other residual is reported
-with the reason the hand-off declined. Composing proofs this way measured the
-same kernel time as leaving the residual as a goal, unfolding it and running
-`rcf`, and about 0.3–1.4 s less elaboration per goal, without depending on the
-unfolded syntax being accepted by `rcf`.
+with the reason the hand-off declined. Composing proofs this way does not depend
+on `rcf` accepting the unfolded syntax. In a single observation (#11105), not a
+retained benchmark, it took the same kernel time as leaving the residual as a
+goal, unfolding it and running `rcf`, and about 0.3–1.4 s less elaboration per goal.
 Evaluate `QF 0` by exact rational arithmetic in the kernel. A parameterized
 `QF n` is an exact QE output, not a closed decision.
 
@@ -775,8 +775,10 @@ The companion exposes:
   `maxTerms` bound the formula it produces. Default mode is reflection;
   `(mode := certificate)` replays the truth-table checker above on the prenex
   form, with `maxReplay` bounding its rows per quantifier (default `243`, the
-  largest power of three measured to keep every certificate probe's kernel
-  replay under a quarter of a second), and `(mode := refute)` proves a
+  largest power of three that kept every certificate route probe's kernel replay
+  under a quarter of a second in a single observation, not a retained benchmark
+  ([report](../../reports/20261211-virtual-subst-precompile.md))), and
+  `(mode := refute)` proves a
   universal sentence by a produced refutation of its negated matrix, with
   `maxSearch` bounding the producer's nodes. An over-budget certificate
   diagnostic suggests the reflection route.

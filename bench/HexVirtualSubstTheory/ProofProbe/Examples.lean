@@ -8,7 +8,9 @@ module
 
 public import HexVirtualSubstTheory
 
-/-! `virtual_subst` on the SPEC's acceptance examples. -/
+/-! `virtual_subst` on the SPEC's acceptance examples under each mode, and on representative goals
+for the other routes: a closed residual handed to `rcf`, a Gauss pivot below a binder of high
+degree, selected hypotheses and a free parameter. -/
 
 public section
 namespace Hex.VirtualSubst.ProofProbe
@@ -29,6 +31,19 @@ theorem halfBoundCert : ∀ ε : ℝ, ε > 0 → ∃ δ : ℝ, δ > 0 ∧ 2 * δ
 
 /-- SPEC example 1 by the refutation route. -/
 theorem amGmRefute : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by virtual_subst (mode := .refute)
+
+/-- SPEC example 4 without a parameter: the cubic residual is handed to `rcf`. -/
+theorem cubeRoot : ∃ x : ℝ, x ^ 3 = 2 := by virtual_subst
+
+/-- Linear pivots on `y` and `x` leave the binder `z` of degree twelve vacuous. -/
+theorem gaussPivot : ∀ a : ℝ, ∃ x y z : ℝ, x = a + z ^ 12 ∧ y = x + 1 := by
+  virtual_subst
+
+/-- Selected hypotheses become antecedents of the reflected goal. -/
+theorem mulPos (a b : ℝ) (h₁ : a > 0) (h₂ : b > 0) : a * b > 0 := by virtual_subst [h₁, h₂]
+
+/-- A free real local is closed universally; the discriminant `a² + 4` is positive. -/
+theorem monicRoot (a : ℝ) : ∃ x : ℝ, x ^ 2 + a * x - 1 = 0 := by virtual_subst
 
 /--
 info: 'Hex.VirtualSubst.ProofProbe.quadRoot' depends on axioms: [propext, Classical.choice, Quot.sound]
