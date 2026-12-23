@@ -37,8 +37,8 @@ structure Root where
   w : ListPoly
   /-- The radicand `d`. -/
   d : ListPoly
-  /-- A coefficient of `src` that the guard makes zero: the leading coefficient for a linear
-root, `[]` for a quadratic root. -/
+  /-- A polynomial known to vanish under the guard, equal to the leading coefficient of `src`
+for a linear root and to the zero polynomial for a quadratic root. -/
   known : ListPoly := []
   /-- The atom polynomial of which this is a root. -/
   src : ListPoly := []
@@ -303,8 +303,9 @@ def slottedCut : Nat → @& Formula → Std.HashMap ListPoly Nat → Slotted × 
   | k + 1, .iff φ ψ, m =>
     let (φ, m) := slottedCut k φ m; let (ψ, m) := slottedCut k ψ m; (.iff φ ψ, m)
 
-/-- At every cutoff depth `k`, `slottedCut k φ m` and `slotted φ m` return the identical slotted
-formula and slot map. -/
+/-- At every cutoff depth `k`, `slottedCut k φ m` and `slotted φ m` both retain comparisons and
+connectives, reuse the slot found for each atom polynomial in the slot map as it evolves from left
+to right, and assign a missing polynomial the map's current size, inserting it into the map. -/
 theorem slottedCut_eq : ∀ (k : Nat) (φ : Formula) (m : Std.HashMap ListPoly Nat),
     slottedCut k φ m = slotted φ m
   | 0, φ, m => by rw [slottedCut, slottedGo_visit, slottedGo]
@@ -318,7 +319,9 @@ theorem slottedCut_eq : ∀ (k : Nat) (φ : Formula) (m : Std.HashMap ListPoly N
     Slotted × Std.HashMap ListPoly Nat :=
   slottedCut 64 φ m
 
-/-- `slotted` and `slottedImpl` return the identical slotted formula and slot map. -/
+/-- Both retain comparisons and connectives, reuse the slot found for each atom polynomial in the
+slot map as it evolves from left to right, and assign a missing polynomial the map's current size,
+inserting it into the map. -/
 @[csimp] theorem slotted_eq_slottedImpl : @slotted = @slottedImpl := by
   funext φ m; exact (slottedCut_eq 64 φ m).symm
 
@@ -377,7 +380,8 @@ def _root_.Hex.VirtualSubst.Root.signBy (r : Root) (P : Thunk Root.Prods)
   let (U, V) := Root.valueBy P.get q
   radicalSign U V r.d
 
-/-- `r.signBy P q` is `r.sign q` when `P` evaluates to the products of `r`. -/
+/-- When the thunk `P` holds the products of `r`, `r.signBy P q` gives the sign conditions of the
+quadratic `q` at the root `r`, namely `r.sign q`. -/
 theorem _root_.Hex.VirtualSubst.Root.signBy_eq (r : Root) (P : Thunk Root.Prods)
     (q : ListPoly.Quadratic) (h : P.get = r.prods) : r.signBy P q = r.sign q := by
   unfold Root.signBy; rw [h]; rfl
@@ -392,7 +396,8 @@ def _root_.Hex.VirtualSubst.Root.epsBy (r : Root) (P : Thunk Root.Prods) (s0 : S
     mkOr s0.pos (mkOr (mkAnd s0.zero s1.pos) (mkAnd s0.zero (mkAnd s1.zero s2.pos))),
     mkOr s0.neg (mkOr (mkAnd s0.zero s1.neg) (mkAnd s0.zero (mkAnd s1.zero s2.neg)))⟩
 
-/-- `r.epsBy P (r.sign q) q` is `r.epsSign q` when `P` evaluates to the products of `r`. -/
+/-- When the thunk `P` holds the products of `r`, `r.epsBy P (r.sign q) q` gives the sign
+conditions of the quadratic `q` immediately to the right of the root `r`, namely `r.epsSign q`. -/
 theorem _root_.Hex.VirtualSubst.Root.epsBy_eq (r : Root) (P : Thunk Root.Prods)
     (q : ListPoly.Quadratic) (h : P.get = r.prods) : r.epsBy P (r.sign q) q = r.epsSign q := by
   simp only [Root.epsBy, Root.signBy_eq r P _ h]; rfl
@@ -483,8 +488,8 @@ def Shared.next (t : Point) (c : Shared) (ss : Array (Option (ListPoly × Sign))
 def LastGood (n : Nat) (last : Option (Root × Shared)) : Prop :=
   ∀ r c, last = some (r, c) → SharedGood n (.eps r) c
 
-/-- If the data passed on is right for the interval to the right of its root, then
-`Shared.start last t` is right for `t`. -/
+/-- If any saved root data are valid immediately to that root's right, `Shared.start last t`
+produces shared data valid for `t`. -/
 theorem Shared.start_good (n : Nat) (last : Option (Root × Shared)) (t : Point)
     (h : LastGood n last) : SharedGood n t (Shared.start last t) := by
   have hf : ∀ r, (Shared.fresh r).1.get = r.prods := fun _ => rfl
@@ -653,8 +658,9 @@ def atomsUpTo2Cut : Nat → @& Formula → Nat → Nat
   | k + 1, .and p q, a | k + 1, .or p q, a | k + 1, .iff p q, a =>
     let a := atomsUpTo2Cut k p a; if 2 ≤ a then a else atomsUpTo2Cut (k + 1) q a
 
-/-- For every cutoff `k`, `atomsUpTo2Cut k φ a` and `atomsUpTo2 φ a` give the same count: `a`
-plus the number of atoms of `φ`, accumulated until it reaches two. -/
+/-- For every cutoff `k`, `atomsUpTo2Cut k φ a` and `atomsUpTo2 φ a` both add one to `a` for each
+visited atom and stop visiting further branches once the accumulated count is at least two after
+a leaf. -/
 theorem atomsUpTo2Cut_eq : ∀ (k : Nat) (φ : Formula) (a : Nat),
     atomsUpTo2Cut k φ a = atomsUpTo2 φ a
   | 0, φ, a => by rw [atomsUpTo2Cut, atomsUpTo2Go_cons, atomsUpTo2Go]; split <;> rfl
@@ -667,8 +673,8 @@ theorem atomsUpTo2Cut_eq : ∀ (k : Nat) (φ : Formula) (a : Nat),
 /-- `atomsUpTo2` at bounded native stack (`atomsUpTo2_eq_atomsUpTo2Impl`). -/
 @[inline] def atomsUpTo2Impl (φ : Formula) (a : Nat) : Nat := atomsUpTo2Cut 64 φ a
 
-/-- `atomsUpTo2` and `atomsUpTo2Impl` give the same count: the initial value plus the number of
-atoms, accumulated until it reaches two. -/
+/-- Both add one for each visited atom and stop visiting further branches once the accumulated
+count is at least two after a leaf. -/
 @[csimp] theorem atomsUpTo2_eq_atomsUpTo2Impl : @atomsUpTo2 = @atomsUpTo2Impl := by
   funext φ a; exact (atomsUpTo2Cut_eq 64 φ a).symm
 
@@ -801,8 +807,9 @@ def substituteAllCut (n : Nat) (t : Point) (sh : Shared) :
     let (g, qs, ss) := substituteAllCut n t sh k ψ qs ss
     (mkIff f g, qs, ss)
 
-/-- At every cutoff depth `k`, `substituteAllCut` and `substituteAll` return the same formula of
-substituted sign conditions and the same updated coefficient and sign caches. -/
+/-- At every cutoff depth `k`, `substituteAllCut` and `substituteAll` both traverse the slotted
+formula using the same cached or computed sign at each atom and return identical formulas and
+coefficient and sign caches. -/
 theorem substituteAllCut_eq (n : Nat) (t : Point) (sh : Shared) :
     ∀ (k : Nat) (φ : Slotted) (qs : Coeffs) (ss : Signs),
       substituteAllCut n t sh k φ qs ss = substituteAll n t sh φ qs ss
@@ -820,8 +827,8 @@ theorem substituteAllCut_eq (n : Nat) (t : Point) (sh : Shared) :
     (ss : Signs) : Formula × Coeffs × Signs :=
   substituteAllCut n t sh 64 φ qs ss
 
-/-- `substituteAll` and `substituteAllImpl` return the same formula of substituted sign
-conditions and the same updated coefficient and sign caches. -/
+/-- Both traverse the slotted formula using the same cached or computed sign at each atom and
+return identical formulas and coefficient and sign caches. -/
 @[csimp] theorem substituteAll_eq_substituteAllImpl : @substituteAll = @substituteAllImpl := by
   funext n t sh φ qs ss; exact (substituteAllCut_eq n t sh 64 φ qs ss).symm
 
