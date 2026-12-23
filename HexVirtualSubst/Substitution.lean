@@ -26,8 +26,9 @@ open Hex.RealFormula ListPoly
 
 /-- The formal root `(u + v*√d)/w` of the atom polynomial `src`. Under the
 guard of its test point, `src` does not vanish identically in the eliminated
-variable and `known` evaluates to zero; `known` is the leading coefficient of
-`src` for a linear root, and `[]` for quadratic roots. -/
+variable and `known` evaluates to zero. For a root made by the linear branch,
+`known` is the coefficient of the square of the eliminated coordinate in `src`;
+for a root made by the quadratic branch, it is zero. -/
 structure Root where
   /-- The rational part `u` of the numerator. -/
   u : ListPoly
@@ -37,8 +38,9 @@ structure Root where
   w : ListPoly
   /-- The radicand `d`. -/
   d : ListPoly
-  /-- A polynomial known to vanish under the guard, equal to the leading coefficient of `src`
-for a linear root and to the zero polynomial for a quadratic root. -/
+  /-- A polynomial that vanishes under the guard. For a root made by the linear branch, it is the
+coefficient of the square of the eliminated coordinate in `src`. For a root made by the quadratic
+branch, it is zero. -/
   known : ListPoly := []
   /-- The atom polynomial of which this is a root. -/
   src : ListPoly := []
@@ -380,8 +382,8 @@ def _root_.Hex.VirtualSubst.Root.signBy (r : Root) (P : Thunk Root.Prods)
   let (U, V) := Root.valueBy P.get q
   radicalSign U V r.d
 
-/-- When the thunk `P` holds the products of `r`, `r.signBy P q` gives the sign conditions of the
-quadratic `q` at the root `r`, namely `r.sign q`. -/
+/-- When `P` holds the products of `r`, `r.signBy P q` returns the same symbolic sign conditions
+as `r.sign q`. Under the root's guard these describe the sign of `q` at `r`. -/
 theorem _root_.Hex.VirtualSubst.Root.signBy_eq (r : Root) (P : Thunk Root.Prods)
     (q : ListPoly.Quadratic) (h : P.get = r.prods) : r.signBy P q = r.sign q := by
   unfold Root.signBy; rw [h]; rfl
@@ -396,8 +398,9 @@ def _root_.Hex.VirtualSubst.Root.epsBy (r : Root) (P : Thunk Root.Prods) (s0 : S
     mkOr s0.pos (mkOr (mkAnd s0.zero s1.pos) (mkAnd s0.zero (mkAnd s1.zero s2.pos))),
     mkOr s0.neg (mkOr (mkAnd s0.zero s1.neg) (mkAnd s0.zero (mkAnd s1.zero s2.neg)))⟩
 
-/-- When the thunk `P` holds the products of `r`, `r.epsBy P (r.sign q) q` gives the sign
-conditions of the quadratic `q` immediately to the right of the root `r`, namely `r.epsSign q`. -/
+/-- When `P` holds the products of `r`, `r.epsBy P (r.sign q) q` returns the same symbolic sign
+conditions as `r.epsSign q`. Under the root's guard these describe the sign of `q` immediately to
+the right of `r`. -/
 theorem _root_.Hex.VirtualSubst.Root.epsBy_eq (r : Root) (P : Thunk Root.Prods)
     (q : ListPoly.Quadratic) (h : P.get = r.prods) : r.epsBy P (r.sign q) q = r.epsSign q := by
   simp only [Root.epsBy, Root.signBy_eq r P _ h]; rfl
@@ -422,8 +425,8 @@ def rootSign (r : Root) (c : Shared) (p : ListPoly) (i : Nat) (q : ListPoly.Quad
   | some (some (p', s)) => if p' == p then s else r.signBy c.1 q
   | _ => r.signBy c.1 q
 
-/-- For shared data right for the interval to the right of `r`, `rootSign` gives the sign at `r`
-of the reduced coefficients of `p`. -/
+/-- For shared data right for the interval to the right of `r`, `rootSign` returns `r.sign` of the
+reduced coefficient triple `r.reduce (ListPoly.quadratic n p)`. -/
 theorem rootSign_eq (n : Nat) (r : Root) (c : Shared) (p : ListPoly) (i : Nat)
     (h : SharedGood n (.eps r) c) :
     rootSign r c p i (r.reduce (ListPoly.quadratic n p)) =
@@ -842,16 +845,20 @@ def substitutePlain (n : Nat) (t : Point) : Formula → Formula
   | .or p q => mkOr (substitutePlain n t p) (substitutePlain n t q)
   | .iff p q => mkIff (substitutePlain n t p) (substitutePlain n t q)
 
-/-- On every formula, `substitutePlain n t` and `substitute n t` give the same formula: each atom
-replaced by its sign condition at `t`, combined by `mkNot`, `mkAnd`, `mkOr` and `mkIff`. -/
+/-- On every formula, `substitutePlain n t` and `substitute n t` replace an atom `.atom p c` by
+comparison `c` of the symbolic sign computed by `Point.sign n t p`, which uses the quadratic
+coefficient triple, and rebuild the connectives with constant folding by `mkNot`, `mkAnd`, `mkOr`
+and `mkIff`. -/
 theorem substitutePlain_eq (n : Nat) (t : Point) : ∀ φ, substitutePlain n t φ = substitute n t φ
   | .atom .. | .tt | .ff => rfl
   | .not p => by simp only [substitutePlain, substitute, substitutePlain_eq n t p]
   | .and p q | .or p q | .iff p q => by
     simp only [substitutePlain, substitute, substitutePlain_eq n t p, substitutePlain_eq n t q]
 
-/-- `substitutePlain n t φ` is `Formula.rebuild` of `φ`, with each atom replaced by its sign
-condition at `t` and the connectives by `mkNot`, `mkAnd`, `mkOr` and `mkIff`. -/
+/-- `substitutePlain n t φ` is `Formula.rebuild` of `φ` that replaces an atom `.atom p c` by
+comparison `c` of the symbolic sign computed by `Point.sign n t p`, which uses the quadratic
+coefficient triple, and rebuilds the connectives with constant folding by `mkNot`, `mkAnd`, `mkOr`
+and `mkIff`. -/
 theorem substitutePlain_eq_rebuild (n : Nat) (t : Point) (φ : Formula) :
     substitutePlain n t φ =
       Formula.rebuild (fun p c => (t.sign n p).cmp c) .tt .ff mkNot mkAnd mkOr
@@ -872,8 +879,9 @@ def substitutePlainCut (n : Nat) (t : Point) : Nat → @& Formula → Formula
   | k + 1, .or p q => mkOr (substitutePlainCut n t k p) (substitutePlainCut n t k q)
   | k + 1, .iff p q => mkIff (substitutePlainCut n t k p) (substitutePlainCut n t k q)
 
-/-- At every cutoff depth `k`, `substitutePlainCut n t k` and `substitutePlain n t` give the same
-formula of substituted sign conditions at `t`. -/
+/-- At every cutoff depth `k`, `substitutePlainCut n t k` and `substitutePlain n t` both replace an
+atom `.atom p c` by comparison `c` of the symbolic sign computed by `Point.sign n t p`, which uses
+the quadratic coefficient triple, and rebuild the connectives with constant folding. -/
 theorem substitutePlainCut_eq (n : Nat) (t : Point) : ∀ (k : Nat) (φ : Formula),
     substitutePlainCut n t k φ = substitutePlain n t φ
   | 0, φ => by rw [substitutePlainCut, Formula.rebuildGo_single, substitutePlain_eq_rebuild]
@@ -888,8 +896,10 @@ theorem substitutePlainCut_eq (n : Nat) (t : Point) : ∀ (k : Nat) (φ : Formul
 @[inline] def substitutePlainImpl (n : Nat) (t : Point) (φ : Formula) : Formula :=
   substitutePlainCut n t 64 φ
 
-/-- `substitutePlain` and `substitutePlainImpl` give the same formula of substituted sign
-conditions. -/
+/-- `substitutePlain` and `substitutePlainImpl` both replace an atom `.atom p c` by comparison `c`
+of the symbolic sign computed by `Point.sign n t p`, which uses the quadratic coefficient triple,
+and rebuild the connectives with constant folding; `substitutePlainImpl` recurses natively to
+depth 64. -/
 @[csimp] theorem substitutePlain_eq_substitutePlainImpl :
     @substitutePlain = @substitutePlainImpl := by
   funext n t φ; exact (substitutePlainCut_eq n t 64 φ).symm
@@ -907,9 +917,10 @@ private theorem replicate_good (n : Nat) (t : Point) (u : Nat) :
   ⟨fun _ _ _ h => by simp [Array.getElem?_replicate] at h,
     fun _ _ _ h => by simp [Array.getElem?_replicate] at h⟩
 
-/-- `substitute` and `substituteImpl` give the same formula of substituted sign conditions;
-on a formula with at least two atoms, `substituteImpl` computes one sign per distinct atom
-polynomial. -/
+/-- `substitute` and `substituteImpl` both replace an atom `.atom p c` by comparison `c` of the
+symbolic sign computed by `Point.sign n t p`, which uses the quadratic coefficient triple, and
+rebuild the connectives with constant folding. On a formula with at least two atoms,
+`substituteImpl` computes one sign per distinct atom polynomial. -/
 @[csimp] theorem substitute_eq_substituteImpl : @substitute = @substituteImpl := by
   funext n t φ
   unfold substituteImpl
