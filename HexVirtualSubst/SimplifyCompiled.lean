@@ -232,7 +232,7 @@ except `unit conj`, each in order of first occurrence. -/
 structure Col where
   /-- The literal entries: each atom polynomial with the combined condition on it. -/
   lits : List (ListPoly × SignSet)
-  /-- The other children except `unit conj`. -/
+  /-- The list of other children. `Col.step` skips `unit conj` when adding a child. -/
   oth : List (Formula × Unit)
 
 /-- Add a child to a collect state. -/
@@ -722,9 +722,10 @@ children with their hashes, and whether some literal's condition is `zsign conj`
 structure St where
   /-- The literal table: each atom polynomial with the combined condition on it. -/
   lits : KeySeq ListPoly SignSet
-  /-- The other children except `unit conj`, each with its hash. -/
+  /-- The keyed sequence of other children. Under `Inv`, each key carries its formula's hash and
+  node count, and the sequence excludes `unit conj`. -/
   oth : KeySeq Key Unit
-  /-- Whether some literal's condition is `zsign conj`. -/
+  /-- The flag that, under `Inv`, holds exactly when some literal has condition `zsign conj`. -/
   dead : Bool
 
 namespace St
@@ -1154,10 +1155,11 @@ def goImplCut : Nat → Nat → Bool → @& Formula → Res
     chainArm (!pos) (cs.any fun c => isIff c.2) (cs.map fun c => goImplCut k fuel c.1 c.2)
   | k + 1, fuel + 1, pos, .iff p q => joinIffRes (goImplCut k fuel) pos p q
 
-/-- For every depth `k`, fuel and polarity, `goImplCut k`, which recurses natively with at most
-`k` calls pending, and `goImpl` return the same simplification of `φ`, or of its negation for
-`pos = false`: the same `.done` key with its stored hash, formula and node count, or the same
-`.pend` connective and collect state. -/
+/-- `goImplCut k` allows at most `k` pending recursive calls to `goImplCut` and hands a subproblem
+to `goImplGo` when its cutoff reaches zero. For every fuel and polarity, `goImplCut k` and
+`goImpl` return the same simplification of `φ`, or of its negation for `pos = false`: the same
+`.done` key with its stored hash, formula and node count, or the same `.pend` connective and
+collect state. -/
 theorem goImplCut_eq : ∀ (k fuel : Nat) (pos : Bool) (φ : Formula),
     goImplCut k fuel pos φ = goImpl fuel pos φ
   | 0, fuel, pos, φ => by rw [goImplCut, goImplGo_visit, goImplGo]
