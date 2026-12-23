@@ -282,6 +282,83 @@ when that export fails or is not accepted. The
 soundness theorem covers both operators, and rests on Collins' and
 McCallum's delineability theorems from the Tau Ceti library.
 
+# The Mathlib correspondence
+%%%
+tag := "hex-coverings-mathlib"
+%%%
+
+`HexCoveringsTheory` proves the certificate checkers of `HexCoverings` sound
+over `ℝ`. A formula in the kernel encoding is read as a proposition about a
+real point by {name}`Hex.RealFormula.Kernel.Body.toProp`, and a shared
+quantifier-free formula of {ref "hex-real-formula"}[`HexRealFormula`] by its
+`toProp`. The search, the export of certificates and the compiled checks are
+outside the proof: the kernel only evaluates the checkers on literal
+certificates, and the theorems below turn an accepted check into a statement
+about real numbers.
+
+`nra` closes an existential goal with a model and a universal goal with a
+refutation of its negation:
+
+{docstring HexCoveringsTheory.checkModel_sound_qf}
+
+{docstring HexCoveringsTheory.Covering.checkRefutationWith_sound_not}
+
+A refutation is a tree of coverings, checked level by level. The soundness of
+the tree is proved once for both projection operators. It takes a path
+invariant that lifts through the coverings checked with the operator, in the
+sense of {name}`HexCoveringsTheory.Covering.Lifting`. The invariant holds for
+the empty path over `ℝ⁰` and implies {name}`HexCoveringsTheory.PathGood`: at
+base dimension `k`, the path has length `k`, the members of its families have
+arity at most `k`, the base is preconnected and the selected factors are
+sign-invariant on it. Over a nonempty base, a passing projection check makes
+the required families of a new level, whose members have arity `k + 1`,
+delineable. When a covering passes its checks, with an ordered chain of
+verified boundary points and correct sample counts, the invariant extends to
+each of its children: the path with the child's resolved cell and subfamily
+appended.
+
+{docstring HexCoveringsTheory.Covering.checkRefutationWith_sound}
+
+Collins' operator lifts {name}`HexCoveringsTheory.PathGood`
+({name}`HexCoveringsTheory.Covering.lifting_collins`), and McCallum's lifts
+its stronger invariant {name}`HexCoveringsTheory.McGood`
+({name}`HexCoveringsTheory.Covering.lifting_mcCallum`), under which the base
+is also an analytic submanifold on which every factor of the path has
+constant order. The full
+Collins format has its own theorem,
+{name}`HexCoveringsTheory.checkRefutation_sound`.
+
+Each level is a statement about subsets of `ℝ^(n + 1)`. Over a preconnected
+base on which the Collins projection of the level's polynomials is
+sign-invariant, Tau Ceti's delineability theorem provides a stack of sections
+and sectors. A cell that is valid at one sample point of the base is then a
+connected set on which each polynomial of the level has constant sign. If
+every cell of a collection is valid at the same sample and the collection
+covers the line over that sample, it covers the whole cylinder over the base:
+
+{docstring HexCoveringsTheory.Cell.signInvariant_eval}
+
+{docstring HexCoveringsTheory.Cell.isConnected_toSet}
+
+{docstring HexCoveringsTheory.Cell.cover_toSet}
+
+Above the base level, the projection check verifies identities
+`c · q = d · ∏ fᵢ^eᵢ` with nonzero integers `c` and `d`, which write each
+projection polynomial `q` as a product of factors from the selected
+subfamilies of the ancestor cells. The resultants of McCallum's projection, and of Lazard's in
+{ref "hex-cad"}[`cad`], can be supplied as subresultant-chain certificates,
+and an accepted chain denotes the resultant of
+{ref "hex-resultant-correspondence"}[`HexResultant`]:
+
+{docstring Hex.Coverings.Chain.check_sound}
+
+Kernel polynomials are read as `MvPolynomial` through
+{ref "hex-mv-poly-theory"}[`HexMvPolyTheory`], and root counts at sample
+points come from the Sturm–Tarski sign variations of
+{ref "hex-real-roots-theory"}[`HexRealRootsTheory`].
+{ref "hex-cad"}[`cad`] reuses the per-level results, such as
+{name}`HexCoveringsTheory.child_valid`, for the cells of its decompositions.
+
 References: D. Jovanović and L. de Moura, _Solving non-linear arithmetic_,
 IJCAR 2012; E. Ábrahám, J. H. Davenport, M. England and G. Kremer, _Deciding
 the consistency of non-linear real arithmetic constraints with a conflict
