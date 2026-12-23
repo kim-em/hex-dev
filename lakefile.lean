@@ -2874,6 +2874,12 @@ lean_exe hexrealclosure_bounds_conformance where
   srcDir := "conformance"
   root := `HexRealClosure.BoundsConformance
 
+-- `KernelReplay` proof-probe examples (`libraries.yml: proof_probes`).
+-- ci: lib
+lean_lib HexRealClosureTheoryProofProbe where
+  srcDir := "bench"
+  globs := #[`HexRealClosureTheory.ProofProbe.Examples].map Glob.one
+
 -- ci: none
 lean_lib HexRealClosureConformanceSupport where
   srcDir := "conformance"

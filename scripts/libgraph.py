@@ -44,6 +44,7 @@ BUILD_ONLY_LIBS = {
     "HexSignDetBenchSupport",
     "HexSturmBenchSupport",
     "HexSignDetTheoryProofProbe",
+    "HexRealClosureTheoryProofProbe",
     "HexSignDetTheoryDiagnostics",
     "HexSignDetTheoryDepthThree",
     "HexCADTheoryKahan",
