@@ -42,23 +42,31 @@ of the quantifiers preserves meaning over every ordered field, and
 `transfer_qf` that a quantifier-free linear formula means the same over `ℚ`
 and over `K`. The tactic applies it to sentences, as `transfer_nil`.
 
-The other paths rest on the soundness lemma of the method `rcf` dispatches
-to, and on the bridge theorems of this library that the step before the
-method uses; the bridges are not headlines. The table lists, for one sample
-goal of each path, the method `rcf` dispatched to, the `Hex.RealTactic`
-theorems in its proof term and the method-library theorem the proof term
-contains. The evidence is the scan in
-`reports/bench-results/hex-real-tactic-headline-scan/`, in two passes:
+The other paths rest on the soundness lemmas of the methods `rcf` runs and
+on the bridge theorems of this library that its front end applies; the
+bridges are not headlines. The table lists, for one sample goal of each
+path, the method `rcf` dispatched to, the `Hex.RealTactic` bridges in its
+proof term and the method-library theorems the proof term uses, including
+goals that preprocessing closes before any method runs (path 12) and
+bridges applied after a method has proved its parts (separation on path 14).
+The evidence is the scan in
+`reports/bench-results/hex-real-tactic-headline-scan/`, in three parts:
 
 - `Scan.lean.txt` (output `scan.out`) collects the constants of each sample
   proof term, following the auxiliary declarations of the scan's own module,
-  and records the `Hex.RealTactic` constants among them.
-- `Scan2.lean.txt` and `Scan3.lean.txt` (outputs `scan2.out`, `scan3.out`)
-  take each method-library theorem found in a proof term and walk its full
-  imported Hex constant closure, searching it for the named soundness
-  theorems.
+  and records the `Hex.RealTactic` constants among them (the Bridges column).
+- `Scan2.lean.txt` (output `scan2.out`) enumerates, by the same walk, the
+  theorems of `Hex.RCF`, `Hex.VirtualSubst`, `Hex.Coverings`,
+  `HexCoveringsTheory`, `Hex.CAD` and `HexCADTheory` that each proof term
+  uses (the last column). It then walks the full imported Hex constant
+  closure of each of them, searching only for `Hex.RCF.check_sound`,
+  `HexCADTheory.checkQE_formula`, `checkRefutationWith_sound` and the
+  virtual-substitution elimination theorems `qe_correct`,
+  `eliminate_correct` and `qe_residual`.
+- `Scan3.lean.txt` (output `scan3.out`) repeats both walks for path 14 with
+  `import HexRealTactic` alone.
 
-The second pass needs no search for `Hex.RealTactic` constants: `HexRCF`,
+The closure walks need no search for `Hex.RealTactic` constants: `HexRCF`,
 `HexVirtualSubstTheory`, `HexCoveringsTheory` and `HexCADTheory` do not
 depend on `HexRealTactic` (their `deps` in `libraries.yml`), so no theorem
 of theirs can mention one. `HexRealCoefficients` does depend on it, which is
@@ -102,8 +110,8 @@ virtual-substitution lemmas `rcf` relies on are the closing lemmas that
 `traceDecide` (fed by `Kernel.traceStep`, `Kernel.traceSwap` and
 `Kernel.traceBatch`), `RCF.checkLit_sound`, `decideCert_correct` and
 `refuteSentence_correct` (paths 2 and 9 to 11, where the `psatz` leaf check
-is inside `Kernel.refuteSentence`). The substitution of path 12 rests on
-`Kernel.traceStep` alone.
+is inside `Kernel.refuteSentence`). `Kernel.traceStep` is the only
+virtual-substitution theorem the substitution of path 12 uses.
 
 Path 14 depends on the `@[rcf_handler]` extension point of the univariate
 method, which `HexRealCoefficients` registers (§ Placement and naming):
@@ -121,7 +129,7 @@ method, which `HexRealCoefficients` registers (§ Placement and naming):
   `Field.literalRep_mk`, `literalRep_real` and `value_add`,
   `FieldCells.checkIndex_eq`, `forall_formula`, `signs_checked` and
   `specialize`, `FieldQuery.cachedIndex_eq` and `SquareRoot.selected`, all in
-  `Hex.RCF.RealCoefficients`, and three of their auxiliary proofs. The bridge is `Purify.Standard.lt_trans`
+  `Hex.RCF.RealCoefficients`, and three auxiliary proofs in the term. The bridge is `Purify.Standard.lt_trans`
   (`scan.out`, `scan2.out`).
 
 Every other theorem of this library is a step of the proof of `transfer`,
