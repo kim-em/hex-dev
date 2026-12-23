@@ -24,6 +24,8 @@ namespace Hex.VirtualSubst
 
 open Hex.RealFormula ListPoly Filter
 
+/-- If `Kernel.nonvanishing` accepts `p`, then the quadratic in the last variable
+obtained from `p` does not vanish identically at `ρ`: some real `y` makes it nonzero. -/
 theorem not_vanish {ρ : List ℝ} {p : ListPoly} (h : Kernel.nonvanishing ρ.length p = true) :
     ¬ ∀ y, qeval ρ (quadratic ρ.length p) y = 0 := by
   intro hz
@@ -53,6 +55,8 @@ theorem not_vanish {ρ : List ℝ} {p : ListPoly} (h : Kernel.nonvanishing ρ.le
   · exact key _ hb h
   · exact key _ hc h
 
+/-- A test point lies in `Kernel.rootPoints n p` exactly when it is one of the
+`boundaries n p`, is a finite root, and its guard is not the literal `false`. -/
 theorem mem_rootPoints {n : Nat} {p : ListPoly} {t : TestPoint} :
     t ∈ Kernel.rootPoints n p ↔
       t ∈ boundaries n p ∧ (∃ r, t.point = .root r) ∧ t.guard ≠ .ff := by
@@ -80,6 +84,9 @@ theorem elimSet_sub {n : Nat} {φ : Formula} {t : TestPoint} (ht : t ∈ Kernel.
       (.inr ⟨⟨p, Gauss.mem_polys_of_mem_equations false φ hpe, hb⟩, hg⟩)
   · exact ht
 
+/-- Soundness of the restricted elimination set: if the disjunction over
+`Kernel.elimSet` of the guarded substitutions holds at `ρ`, then `φ` has a
+solution in the eliminated variable. -/
 theorem elimSet_sound (ρ : List ℝ) (φ : Formula) (hφ : Bounded ρ.length φ)
     (h : holds ρ (eliminateAt ρ.length (Kernel.elimSet ρ.length φ) φ)) :
     ∃ x, holds (ρ ++ [x]) φ := by
@@ -92,6 +99,9 @@ theorem elimSet_sound (ρ : List ℝ) (φ : Formula) (hφ : Bounded ρ.length φ
     filter_upwards [he] with x hx using hx.mpr h.2
   exact this.exists
 
+/-- Completeness of the restricted elimination set: if `φ` holds at `ρ ++ [x]`
+for some `x`, then the disjunction over `Kernel.elimSet` of the guarded
+substitutions holds at `ρ`. -/
 theorem elimSet_complete (ρ : List ℝ) (φ : Formula) (hφ : Bounded ρ.length φ) {x : ℝ}
     (hx : holds (ρ ++ [x]) φ) : holds ρ (eliminateAt ρ.length (Kernel.elimSet ρ.length φ) φ) := by
   unfold Kernel.elimSet

@@ -24,28 +24,35 @@ open Hex.RealFormula Hex.MvPoly.Kernel
 
 variable {α : Type}
 
+/-- Exchanging two entries preserves the length of a list. -/
 theorem length_swapList (d : α) (j k : Nat) (l : List α) :
     (swapList d j k l).length = l.length := by
   simp [swapList]
 
+/-- Entry `i` of `swapList d j k l` is entry `swapIndex j k i` of `l`, for `i` within the list. -/
 theorem getD_swapList {d : α} {j k i : Nat} {l : List α} (hi : i < l.length) :
     (swapList d j k l).getD i d = l.getD (swapIndex j k i) d := by
   simp only [swapList, swapIndex, List.getD_eq_getElem?_getD, List.getElem?_set, List.length_set]
   by_cases h1 : i = j <;> by_cases h2 : i = k <;> subst_vars <;> simp_all <;> split_ifs <;> simp_all
 
+/-- The exchange of positions `j` and `k` maps `{0, …, n - 1}` into itself when `j, k < n`. -/
 theorem swapIndex_lt {j k i n : Nat} (hj : j < n) (hk : k < n) (hi : i < n) :
     swapIndex j k i < n := by
   unfold swapIndex; split_ifs <;> omega
 
+/-- The exchange of positions `j` and `k` is an involution. -/
 theorem swapIndex_swapIndex (j k i : Nat) : swapIndex j k (swapIndex j k i) = i := by
   unfold swapIndex; split_ifs <;> omega
 
+/-- Two lists of equal length that agree entrywise under `getD` with default `d` are equal. -/
 theorem ext_getD {d : α} {l l' : List α} (h : l.length = l'.length)
     (h' : ∀ i < l.length, l.getD i d = l'.getD i d) : l = l' := by
   apply List.ext_getElem h
   intro i h1 h2
   rw [← List.getD_eq_getElem _ d h1, ← List.getD_eq_getElem _ d h2, h' i h1]
 
+/-- Exchanging entries `j` and `k` twice returns the original list, when both positions are in
+range. -/
 theorem swapList_swapList {d : α} {j k : Nat} {l : List α} (hj : j < l.length)
     (hk : k < l.length) : swapList d j k (swapList d j k l) = l := by
   apply ext_getD (d := d) (by simp [length_swapList])
@@ -54,6 +61,8 @@ theorem swapList_swapList {d : α} {j k : Nat} {l : List α} (hj : j < l.length)
   rw [getD_swapList (by rw [length_swapList]; exact hi),
     getD_swapList (swapIndex_lt hj hk hi), swapIndex_swapIndex]
 
+/-- Exchanging two entries that both lie past a prefix `A` exchanges them in the suffix, at
+positions shifted by `A.length`. -/
 theorem swapList_append {d : α} {j k : Nat} (A w : List α) (hj : A.length ≤ j)
     (hk : A.length ≤ k) :
     swapList d j k (A ++ w) = A ++ swapList d (j - A.length) (k - A.length) w := by
@@ -71,6 +80,8 @@ theorem swapList_append {d : α} {j k : Nat} (A w : List α) (hj : A.length ≤ 
       getD_swapList hiw]
     congr 1; omega
 
+/-- A monomial with exponent list `e` evaluated at `l` is the product `∏ i, l[i] ^ e[i]` over the
+coordinates. -/
 theorem evalMono_eq_prod : ∀ (l : List ℝ) (e : List Nat), e.length = l.length →
     evalMono l e = ∏ i ∈ Finset.range l.length, l.getD i 0 ^ e.getD i 0
   | [], [], _ => by simp [evalMono]
@@ -81,6 +92,8 @@ theorem evalMono_eq_prod : ∀ (l : List ℝ) (e : List Nat), e.length = l.lengt
   | [], _ :: _, h => by simp at h
   | _ :: _, [], h => by simp at h
 
+/-- Exchanging exponents `j` and `k` of a monomial is evaluation at the point with coordinates `j`
+and `k` exchanged. -/
 theorem evalMono_swap {j k : Nat} {l : List ℝ} {e : List Nat} (he : e.length = l.length)
     (hj : j < l.length) (hk : k < l.length) :
     evalMono l (swapList 0 j k e) = evalMono (swapList 0 j k l) e := by
@@ -96,6 +109,8 @@ theorem evalMono_swap {j k : Nat} {l : List ℝ} {e : List Nat} (he : e.length =
     have hs := swapIndex_lt hj hk ha
     rw [getD_swapList (by rw [he]; exact ha), getD_swapList hs, swapIndex_swapIndex]
 
+/-- Exchanging coordinates `j` and `k` of a polynomial whose exponent lists have the length of `l`
+is evaluation at `l` with those coordinates exchanged. -/
 theorem ev_swap {j k : Nat} {l : List ℝ} (hj : j < l.length) (hk : k < l.length) :
     ∀ p : ListPoly, (∀ t ∈ p, t.1.length = l.length) →
       ev l (ListPoly.swap j k p) = ev (swapList 0 j k l) p
@@ -105,6 +120,8 @@ theorem ev_swap {j k : Nat} {l : List ℝ} (hj : j < l.length) (hk : k < l.lengt
     rw [evalMono_swap (h t (List.mem_cons_self ..)) hj hk,
       ← ev_swap hj hk ts fun u hu => h u (List.mem_cons_of_mem _ hu), ListPoly.swap]
 
+/-- Exchanging coordinates `j` and `k` of a formula of arity `l.length` is evaluation at `l` with
+those coordinates exchanged. -/
 theorem holds_swap {j k : Nat} {l : List ℝ} (hj : j < l.length) (hk : k < l.length)
     {φ : Formula} (hφ : φ.Valid l.length) :
     holds l (Formula.swap j k φ) ↔ holds (swapList 0 j k l) φ := by
@@ -116,6 +133,8 @@ theorem holds_swap {j k : Nat} {l : List ℝ} (hj : j < l.length) (hk : k < l.le
   | or p q ihp ihq => exact or_congr (ihp hφ.1) (ihq hφ.2)
   | iff p q ihp ihq => exact iff_congr (ihp hφ.1) (ihq hφ.2)
 
+/-- `Formula.swapTo j k φ` holds at `l` exactly when `φ` holds at `l` with coordinates `j` and `k`
+exchanged. -/
 theorem holds_swapTo {j k : Nat} {l : List ℝ} (hj : j < l.length) (hk : k < l.length)
     {φ : Formula} (hφ : φ.Valid l.length) :
     holds l (Formula.swapTo j k φ) ↔ holds (swapList 0 j k l) φ := by

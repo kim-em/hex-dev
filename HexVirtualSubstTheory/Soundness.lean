@@ -25,6 +25,7 @@ namespace Hex.VirtualSubst
 
 open Hex.RealFormula
 
+/-- The list of values of `append ρ x` is the list of values of `ρ` followed by `x`. -/
 theorem ofFn_append (ρ : Fin n → ℝ) (x : ℝ) :
     List.ofFn (append ρ x) = List.ofFn ρ ++ [x] := by
   rw [List.ofFn_succ_last]
@@ -33,6 +34,8 @@ theorem ofFn_append (ρ : Fin n → ℝ) (x : ℝ) :
     funext i; simp [append]
   · simp [append]
 
+/-- When `Formula.offending? n 2 φ` finds no atom, every atom of `φ` has degree at most two in
+coordinate `n`. -/
 theorem bounded_of_offending {n : Nat} {φ : Formula} (h : Formula.offending? n 2 φ = none) :
     Bounded n φ := by
   intro p hp
@@ -43,6 +46,7 @@ theorem bounded_of_offending {n : Nat} {φ : Formula} (h : Formula.offending? n 
 
 namespace Kernel
 
+/-- Normalizing the atom polynomials preserves truth at every point. -/
 theorem holds_normalizeAtoms (l : List ℝ) (φ : Formula) :
     holds l (Formula.normalizeAtoms φ) ↔ holds l φ := by
   induction φ with
@@ -53,6 +57,7 @@ theorem holds_normalizeAtoms (l : List ℝ) (φ : Formula) :
   | or p q ihp ihq => simp only [Formula.normalizeAtoms, holds, ihp, ihq]
   | iff p q ihp ihq => simp only [Formula.normalizeAtoms, holds, ihp, ihq]
 
+/-- A successful budgeted substitution `substituteWithin` returns `substitute n t φ`. -/
 theorem substituteWithin_eq {n : Nat} {t : Point} {cap : Nat} :
     ∀ {φ : Formula} {terms : Nat} {ψ : Formula} {terms' : Nat},
       Kernel.substituteWithin n t cap φ terms = some (ψ, terms') → ψ = substitute n t φ
@@ -91,6 +96,8 @@ theorem substituteWithin_eq {n : Nat} {t : Point} {cap : Nat} :
       · cases h
     · cases h
 
+/-- A successful `disjuncts` returns the disjuncts `guard ∧ φ[t/x]` for the test points `pts`, in
+order. -/
 theorem disjuncts_eq {n : Nat} {φ : Formula} {budget : Budget} :
     ∀ {pts : List TestPoint} {nodes terms : Nat} {ds : List Formula},
       Kernel.disjuncts n φ budget pts nodes terms = .success ds →
@@ -112,6 +119,9 @@ theorem disjuncts_eq {n : Nat} {φ : Formula} {budget : Budget} :
       rw [disjuncts_eq h', List.map_cons, substituteWithin_eq hs]
     · cases h
 
+/-- A successful `elimCore` had an input of arity `n + 1`, and its output is either a Gauss
+elimination of the normalized input or, when every atom of the normalized input has degree at
+most two in coordinate `n`, the disjunction of its substitutions over `elimSet`. -/
 theorem elimCore_eq {n : Nat} {φ ψ : Formula} {budget : Budget} {neg : Bool}
     (h : Kernel.elimCore n φ budget neg = .success ψ) :
     φ.Valid (n + 1) ∧
@@ -141,12 +151,15 @@ theorem elimCore_eq {n : Nat} {φ ψ : Formula} {budget : Budget} {neg : Bool}
             exact .inr ⟨bounded_of_offending hoff, by rw [disjuncts_eq hds]; rfl⟩
           · cases h
 
+/-- A successful `checkSize` returns its argument unchanged. -/
 theorem checkSize_eq {budget : Budget} {ψ χ : Formula}
     (h : Kernel.checkSize budget ψ = .success χ) : χ = ψ := by
   unfold Kernel.checkSize at h
   split_ifs at h
   cases h; rfl
 
+/-- A successful `elimCore` output holds at `ρ` exactly when the input holds at `ρ` extended by some
+real `x`: it eliminates `∃ x`. -/
 theorem elimCore_sound {n : Nat} {φ ψ : Formula} {budget : Budget} {neg : Bool}
     (h : Kernel.elimCore n φ budget neg = .success ψ) (ρ : Fin n → ℝ) :
     RealFormula.Kernel.Body.toProp ψ ρ ↔ ∃ x, RealFormula.Kernel.Body.toProp φ (append ρ x) := by
@@ -171,6 +184,8 @@ theorem elim_sound {n : Nat} {φ ψ : Formula} {budget : Budget}
     exact elimCore_sound h' ρ
   · cases h
 
+/-- A successful `elimForall` output holds at `ρ` exactly when the input holds at `ρ` extended by
+every real `x`. -/
 theorem elimForall_sound {n : Nat} {φ ψ : Formula} {budget : Budget}
     (h : Kernel.elimForall n φ budget = .success ψ) (ρ : Fin n → ℝ) :
     RealFormula.Kernel.Body.toProp ψ ρ ↔ ∀ x, RealFormula.Kernel.Body.toProp φ (append ρ x) := by
@@ -188,6 +203,8 @@ def prenexToProp : (n : Nat) → List Quantifier → Formula → (Fin n → ℝ)
   | n, .existsReal :: qs, φ, ρ => ∃ x, prenexToProp (n + 1) qs φ (append ρ x)
   | n, .forallReal :: qs, φ, ρ => ∀ x, prenexToProp (n + 1) qs φ (append ρ x)
 
+/-- A successful single-quantifier elimination `Kernel.elimQuant q` is equivalent to the input under
+the prefix `[q]`. -/
 theorem elimQuant_correct {q : Quantifier} {n : Nat} {φ ψ : Formula} {budget : Budget}
     (h : Kernel.elimQuant q n φ budget = .success ψ) (ρ : Fin n → ℝ) :
     RealFormula.Kernel.Body.toProp ψ ρ ↔ prenexToProp n [q] φ ρ := by
@@ -195,6 +212,8 @@ theorem elimQuant_correct {q : Quantifier} {n : Nat} {φ ψ : Formula} {budget :
   · exact elim_sound h ρ
   · exact elimForall_sound h ρ
 
+/-- Formulas equivalent under the prefix `qs` at every extended valuation stay equivalent under
+`q :: qs`. -/
 theorem prenexToProp_cons (q : Quantifier) (n : Nat) (qs : List Quantifier) (φ φ' : Formula)
     (ρ : Fin n → ℝ)
     (h : ∀ ρ' : Fin (n + 1) → ℝ, prenexToProp (n + 1) qs φ ρ' ↔ prenexToProp (n + 1) qs' φ' ρ') :
@@ -203,6 +222,8 @@ theorem prenexToProp_cons (q : Quantifier) (n : Nat) (qs : List Quantifier) (φ 
   · exact exists_congr fun x => h _
   · exact forall_congr' fun x => h _
 
+/-- Formulas equivalent under the prefixes `B` and `B'` at every valuation of arity `n + A.length`
+stay equivalent under `A ++ B` and `A ++ B'`. -/
 theorem prenexToProp_append {B B' : List Quantifier} {φ φ' : Formula} :
     ∀ (A : List Quantifier) (n : Nat) (ρ : Fin n → ℝ),
       (∀ m, m = n + A.length → ∀ ρ' : Fin m → ℝ,
@@ -213,6 +234,8 @@ theorem prenexToProp_append {B B' : List Quantifier} {φ φ' : Formula} :
     prenexToProp_cons q n (A ++ B) φ φ' ρ fun ρ' =>
       prenexToProp_append A (n + 1) ρ' fun m hm => h m (by simp at hm ⊢; omega)
 
+/-- A block of `b` existential quantifiers holds at `ρ` exactly when the matrix holds at `ρ`
+followed by some list of `b` reals. -/
 theorem prenexToProp_replicate_exists : ∀ (b n : Nat) (φ : Formula) (ρ : Fin n → ℝ),
     prenexToProp n (List.replicate b .existsReal) φ ρ ↔
       ∃ w : List ℝ, w.length = b ∧ holds (List.ofFn ρ ++ w) φ
@@ -232,6 +255,8 @@ theorem prenexToProp_replicate_exists : ∀ (b n : Nat) (φ : Formula) (ρ : Fin
       match w, hw with
       | x :: w, hw => exact ⟨x, w, by simpa using hw, by simpa using h⟩
 
+/-- A block of `b` universal quantifiers holds at `ρ` exactly when the matrix holds at `ρ` followed
+by every list of `b` reals. -/
 theorem prenexToProp_replicate_forall : ∀ (b n : Nat) (φ : Formula) (ρ : Fin n → ℝ),
     prenexToProp n (List.replicate b .forallReal) φ ρ ↔
       ∀ w : List ℝ, w.length = b → holds (List.ofFn ρ ++ w) φ
@@ -294,6 +319,8 @@ theorem prenexToProp_swap (q : Quantifier) {n b j : Nat} {φ : Formula}
       prenexToProp n (List.replicate (b + 1) q) φ ρ :=
   prenexToProp_exchange q hφ hj hj' (by omega) le_rfl ρ
 
+/-- A successful `elimFirst` returns a candidate `j` from `cands` and the result of eliminating
+coordinate `m` after moving coordinate `j` to it. -/
 theorem elimFirst_spec {q : Quantifier} {m : Nat} {φ : Formula} {budget : Budget}
     {name : Nat → Nat} : ∀ {cands : List Nat} {j : Nat} {ψ : Formula},
       Kernel.elimFirst q m φ budget name cands = .success (j, ψ) →
@@ -316,6 +343,7 @@ theorem elimFirst_spec {q : Quantifier} {m : Nat} {φ : Formula} {budget : Budge
         exact ⟨List.mem_cons_of_mem _ hi, h3⟩
       | declined r' => simp [h2] at h
 
+/-- A member of `Order.insert x ys` is `x` or a member of `ys`. -/
 theorem mem_insert {x y : (Nat × Nat × Nat) × Nat} :
     ∀ {ys : List ((Nat × Nat × Nat) × Nat)}, y ∈ Order.insert x ys → y = x ∨ y ∈ ys
   | [], h => by simp [Order.insert] at h; exact .inl h
@@ -331,6 +359,7 @@ theorem mem_insert {x y : (Nat × Nat × Nat) × Nat} :
       · exact .inl rfl
       · exact .inr h
 
+/-- Every entry of the ranked insertion of the candidates `cs` has its coordinate in `cs`. -/
 theorem mem_foldr_insert (rank : Nat → Nat × Nat × Nat) :
     ∀ (cs : List Nat) {y : (Nat × Nat × Nat) × Nat},
       y ∈ cs.foldr (fun j acc => Order.insert (rank j, j) acc) [] → y.2 ∈ cs
@@ -341,6 +370,8 @@ theorem mem_foldr_insert (rank : Nat → Nat × Nat × Nat) :
     · exact List.mem_cons_self ..
     · exact List.mem_cons_of_mem _ (mem_foldr_insert rank cs h)
 
+/-- Every candidate for a block starting at `n` with innermost coordinate `n + b` lies in
+`[n, n + b]`. -/
 theorem mem_candidates {q : Quantifier} {n b : Nat} {slots : List Nat} {φ : Formula}
     {budget : Budget} {j : Nat} (h : j ∈ Kernel.candidates q n b slots φ budget) :
     n ≤ j ∧ j ≤ n + b := by
@@ -355,6 +386,8 @@ theorem mem_candidates {q : Quantifier} {n b : Nat} {slots : List Nat} {φ : For
   · simp only [List.mem_singleton] at h
     omega
 
+/-- Every planned candidate for a block starting at `n` with innermost coordinate `n + b` lies in
+`[n, n + b]`. -/
 theorem mem_planned {q : Quantifier} {n b : Nat} {slots : List Nat} {φ : Formula}
     {budget : Budget} {order : List Nat} {j : Nat}
     (h : j ∈ Kernel.planned q n b slots φ budget order) : n ≤ j ∧ j ≤ n + b := by
@@ -385,6 +418,8 @@ theorem elimBlock_step {q : Quantifier} {n b : Nat} {φ χ : Formula} {budget : 
   subst hm
   exact (elimQuant_correct hel ρ').symm
 
+/-- A successful elimination of a block of `b` quantifiers `q` is equivalent to the matrix under
+that block. -/
 theorem elimBlock_correct {q : Quantifier} {n : Nat} {budget : Budget} :
     ∀ (b : Nat) {slots order : List Nat} {φ ψ : Formula},
       Kernel.elimBlock q n budget b slots order φ = .success ψ → ∀ ρ : Fin n → ℝ,
@@ -401,6 +436,8 @@ theorem elimBlock_correct {q : Quantifier} {n : Nat} {budget : Budget} :
         exact (elimBlock_correct b h ρ).trans (elimBlock_step (not_not.mp hv) hχ ρ)
       · cases h
 
+/-- A residual of the elimination of a block of `b` quantifiers `q`, under its remaining prefix, is
+equivalent to the matrix under that block. -/
 theorem elimBlock_residual {q : Quantifier} {n : Nat} {budget : Budget} :
     ∀ (b : Nat) {slots order : List Nat} {φ ψ : Formula} {qs : List Quantifier} {r : Reason},
       Kernel.elimBlock q n budget b slots order φ = .residual qs ψ r → ∀ ρ : Fin n → ℝ,
@@ -424,6 +461,7 @@ theorem elimBlock_residual {q : Quantifier} {n : Nat} {budget : Budget} :
 def flat (bs : List (Quantifier × Nat)) : List Quantifier :=
   bs.flatMap fun x => List.replicate x.2 x.1
 
+/-- Expanding the maximal blocks of a prefix recovers the prefix. -/
 theorem flat_blocks : ∀ qs : List Quantifier, flat (Kernel.blocks qs) = qs
   | [] => rfl
   | q :: qs => by
@@ -442,6 +480,8 @@ theorem flat_blocks : ∀ qs : List Quantifier, flat (Kernel.blocks qs) = qs
       rw [hbs] at ih
       simpa [flat] using ih
 
+/-- A successful elimination of the blocks `bs` is equivalent to the matrix under the
+prefix `flat bs`. -/
 theorem qeBlocks_correct {budget : Budget} :
     ∀ (bs : List (Quantifier × Nat)) {n : Nat} {plan : List (List Nat)} {φ ψ : Formula},
       Kernel.qeBlocks n budget bs plan φ = .success ψ → ∀ ρ : Fin n → ℝ,
@@ -461,6 +501,8 @@ theorem qeBlocks_correct {budget : Budget} :
       exact qeBlocks_correct bs h' ρ'
     | residual qs' ψ' r => simp [h'] at h
 
+/-- A residual of the elimination of the blocks `bs`, under its remaining prefix, is equivalent to
+the matrix under the prefix `flat bs`. -/
 theorem qeBlocks_residual {budget : Budget} :
     ∀ (bs : List (Quantifier × Nat)) {n : Nat} {φ ψ : Formula} {qs : List Quantifier}
       {r : Reason} {plan : List (List Nat)}, Kernel.qeBlocks n budget bs plan φ = .residual qs ψ r →
@@ -486,6 +528,7 @@ theorem qeBlocks_residual {budget : Budget} :
       subst hm
       exact qeBlocks_residual bs h' ρ'
 
+/-- A successful `qeAux` output is equivalent to the matrix under the prefix `qs`. -/
 theorem qeAux_correct {n : Nat} {qs : List Quantifier} {φ ψ : Formula} {budget : Budget}
     {plan : List (List Nat)}
     (h : Kernel.qeAux n qs φ budget plan = .success ψ) (ρ : Fin n → ℝ) :
@@ -493,6 +536,8 @@ theorem qeAux_correct {n : Nat} {qs : List Quantifier} {φ ψ : Formula} {budget
   have := qeBlocks_correct _ h ρ
   rwa [flat_blocks] at this
 
+/-- A residual of `qeAux`, under its remaining prefix `qs'`, is equivalent to the matrix under the
+prefix `qs`. -/
 theorem qeAux_residual {n : Nat} {qs qs' : List Quantifier} {φ ψ : Formula} {budget : Budget}
     {r : Reason} {plan : List (List Nat)} (h : Kernel.qeAux n qs φ budget plan = .residual qs' ψ r) (ρ : Fin n → ℝ) :
     prenexToProp n qs' ψ ρ ↔ prenexToProp n qs φ ρ := by
@@ -519,6 +564,7 @@ theorem qe_residual {n : Nat} {qs qs' : List Quantifier} {φ ψ : Formula} {budg
     obtain ⟨rfl, rfl, rfl⟩ := h
     rfl
 
+/-- Evaluating a polynomial at the empty point gives the sum of its coefficients. -/
 theorem ev_nil_point (p : ListPoly) : ev [] p = (p.foldr (fun t s => t.2 + s) 0 : Int) := by
   induction p with
   | nil => simp
@@ -527,6 +573,7 @@ theorem ev_nil_point (p : ListPoly) : ev [] p = (p.foldr (fun t s => t.2 + s) 0 
     have : MvPoly.Kernel.evalMono ([] : List ℝ) t.1 = 1 := by cases t.1 <;> rfl
     rw [this]; push_cast; ring
 
+/-- `evalClosed φ` is `true` exactly when `φ` holds in arity zero. -/
 theorem evalClosed_correct (φ : Formula) (ρ : Fin 0 → ℝ) :
     evalClosed φ = true ↔ RealFormula.Kernel.Body.toProp φ ρ := by
   rw [toProp_iff_holds, List.ofFn_zero]
@@ -572,6 +619,7 @@ def Tree.toProp : (n : Nat) → Tree → (Fin n → ℝ) → Prop
   | n, .quant .existsReal t, ρ => ∃ x, t.toProp (n + 1) (append ρ x)
   | n, .quant .forallReal t, ρ => ∀ x, t.toProp (n + 1) (append ρ x)
 
+/-- A successful nested elimination of a tree is equivalent to the tree at every valuation. -/
 theorem nested_correct {n : Nat} {t : Tree} {ψ : Formula} {budget : Budget}
     (h : Kernel.nested n t budget = .success ψ) (ρ : Fin n → ℝ) :
     RealFormula.Kernel.Body.toProp ψ ρ ↔ t.toProp n ρ := by
@@ -642,6 +690,7 @@ A trace replays an elimination one step at a time: the matrix `φ` before the
 step, its exchange `σ` and the step's output `χ` are literals, each step closed
 by its own two kernel equations. -/
 
+/-- Exchanging two coordinates preserves arity, in both directions. -/
 theorem valid_swap_iff {j k n : Nat} : ∀ {φ : Formula}, (Formula.swap j k φ).Valid n ↔ φ.Valid n
   | .atom p c => by
     simp only [Formula.swap, RealFormula.Kernel.Body.Valid, ListPoly.swap, List.mem_map]
@@ -656,6 +705,7 @@ theorem valid_swap_iff {j k n : Nat} : ∀ {φ : Formula}, (Formula.swap j k φ)
   | .and p q | .or p q | .iff p q =>
     and_congr (valid_swap_iff (φ := p)) (valid_swap_iff (φ := q))
 
+/-- Moving one coordinate to another by `Formula.swapTo` preserves arity, in both directions. -/
 theorem valid_swapTo_iff {j k n : Nat} {φ : Formula} :
     (Formula.swapTo j k φ).Valid n ↔ φ.Valid n := by
   unfold Formula.swapTo
@@ -769,6 +819,7 @@ def toTree : Scoped n → Kernel.Tree
   | .iff p q => .iff (toTree p) (toTree q)
   | .quant q p => .quant q (toTree p)
 
+/-- The list-form tree of a scoped formula has the same interpretation as the formula. -/
 theorem toTree_correct (p : Scoped n) (ρ : Fin n → ℝ) :
     (toTree p).toProp n ρ ↔ p.toProp ρ := by
   induction p with
@@ -827,6 +878,8 @@ decreasing_by
   all_goals simp [TreeTask.cost]
   all_goals omega
 
+/-- Running `toTreeGo` on a pending `visit p` pushes `toTree p` onto the results and continues with
+the remaining work. -/
 theorem toTreeGo_visit (p : Scoped n) :
     ∀ (todo : List TreeTask) (rs : List Kernel.Tree),
       toTreeGo (.visit n p :: todo) rs = toTreeGo todo (toTree p :: rs) := by
@@ -848,6 +901,7 @@ def toTreeCut : Nat → {n : Nat} → @& Scoped n → Kernel.Tree
   | k + 1, _, .iff p q => .iff (toTreeCut k p) (toTreeCut k q)
   | k + 1, _, .quant q p => .quant q (toTreeCut k p)
 
+/-- `toTreeCut k` computes `toTree` for every depth `k`. -/
 theorem toTreeCut_eq : ∀ (k : Nat) {n : Nat} (p : Scoped n), toTreeCut k p = toTree p
   | 0, _, p => by rw [toTreeCut, toTreeGo_visit, toTreeGo]
   | _ + 1, _, .matrix _ => rfl
@@ -860,6 +914,7 @@ theorem toTreeCut_eq : ∀ (k : Nat) {n : Nat} (p : Scoped n), toTreeCut k p = t
 /-- `toTree` at bounded native stack (`toTree_eq_toTreeImpl`). -/
 @[inline] def toTreeImpl (p : Scoped n) : Kernel.Tree := toTreeCut 64 p
 
+/-- `toTree` is implemented by the bounded-stack `toTreeImpl`. -/
 @[csimp] theorem toTree_eq_toTreeImpl : @toTree = @toTreeImpl := by
   funext n p; exact (toTreeCut_eq 64 p).symm
 
@@ -913,6 +968,8 @@ theorem elim_sound {φ : QF (n + 1)} {ψ : QF n} {budget : Budget}
     · cases h
   · cases h
 
+/-- A successful single-quantifier elimination `elimQuant q φ` is equivalent to the prenex
+formula `Prenex.quant q (.matrix φ)`. -/
 theorem elimQuant_correct {q : Quantifier} {φ : QF (n + 1)} {ψ : QF n} {budget : Budget}
     (h : elimQuant q φ budget = .success ψ) (ρ : Fin n → ℝ) :
     ψ.toProp ρ ↔ (Prenex.quant q (.matrix φ)).toProp ρ := by
@@ -928,6 +985,7 @@ theorem elimQuant_correct {q : Quantifier} {φ : QF (n + 1)} {ψ : QF n} {budget
       · cases h
     · cases h
 
+/-- Prenex formulas equivalent at every valuation stay equivalent under a further quantifier `q`. -/
 theorem quant_congr (q : Quantifier) {p p' : Prenex (n + 1)}
     (h : ∀ ρ, p.toProp ρ ↔ p'.toProp ρ) (ρ : Fin n → ℝ) :
     (Prenex.quant q p).toProp ρ ↔ (Prenex.quant q p').toProp ρ := by

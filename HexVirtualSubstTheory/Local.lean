@@ -33,8 +33,11 @@ noncomputable def qeval (l : List ℝ) (q : Quadratic) (x : ℝ) : ℝ :=
 
 /-- The guard facts a finite root relies on. -/
 structure Root.Valid (l : List ℝ) (r : Root) : Prop where
+  /-- The denominator `w` does not vanish. -/
   w : ev l r.w ≠ 0
+  /-- The radicand `d` is nonnegative, so `√d` is real. -/
   d : 0 ≤ ev l r.d
+  /-- The known-zero coefficient `known` vanishes. -/
   known : ev l r.known = 0
   /-- The root's own polynomial does not vanish identically in the last coordinate. -/
   src : ev l (quadratic l.length r.src).a ≠ 0 ∨ ev l (quadratic l.length r.src).b ≠ 0
@@ -49,6 +52,7 @@ noncomputable def Point.filter (l : List ℝ) : Point → Filter ℝ
   | .root r => pure (r.real l)
   | .eps r => 𝓝[>] (r.real l)
 
+/-- The filter of every test point is nontrivial. -/
 instance Point.filter_neBot (l : List ℝ) (t : Point) : (t.filter l).NeBot := by
   cases t <;> simp only [Point.filter] <;> infer_instance
 
@@ -57,6 +61,8 @@ def Point.Valid (l : List ℝ) : Point → Prop
   | .negInf => True
   | .root r | .eps r => r.Valid l
 
+/-- Under the guard, the numerator `U + V*√d` computed by `r.value q` equals `w² * q(x)`
+at the real value `x` of the root. -/
 theorem Root.value_eq (l : List ℝ) (r : Root) (q : Quadratic) (hv : r.Valid l) :
     ev l (r.value q).1 + ev l (r.value q).2 * √(ev l r.d) =
       ev l r.w ^ 2 * qeval l q (r.real l) := by
@@ -72,6 +78,8 @@ theorem Root.value_eq (l : List ℝ) (r : Root) (q : Quadratic) (hv : r.Valid l)
   push_cast
   linear_combination (-(ev l q.a * ev l r.v ^ 2)) * hs
 
+/-- Under the guard, `r.sign q` describes the sign of `q` at the real value of the finite
+root `r`. -/
 theorem Root.sign_correct (l : List ℝ) (r : Root) (q : Quadratic) (hv : r.Valid l) :
     SignOf l (r.sign q) (qeval l q (r.real l)) := by
   unfold Root.sign
@@ -87,6 +95,8 @@ theorem Root.sign_correct (l : List ℝ) (r : Root) (q : Quadratic) (hv : r.Vali
   have hw : 0 < ev l r.w ^ 2 := by have := hv.w; positivity
   exact h.congr (sameSign_mul_pos hw)
 
+/-- Under the guard, dropping the known-zero leading coefficient (`Root.reduce`) does not
+change the value of `q` at any `x`. -/
 theorem Root.reduce_eval (l : List ℝ) (r : Root) (q : Quadratic) (hv : r.Valid l) (x : ℝ) :
     qeval l (r.reduce q) x = qeval l q x := by
   unfold Root.reduce
@@ -96,6 +106,7 @@ theorem Root.reduce_eval (l : List ℝ) (r : Root) (q : Quadratic) (hv : r.Valid
     rw [h, hv.known]; ring
   · rfl
 
+/-- Under the guard, `Root.reduce` does not change the value of the leading coefficient. -/
 theorem Root.reduce_a (l : List ℝ) (r : Root) (q : Quadratic) (hv : r.Valid l) :
     ev l (r.reduce q).a = ev l q.a := by
   unfold Root.reduce
@@ -103,11 +114,14 @@ theorem Root.reduce_a (l : List ℝ) (r : Root) (q : Quadratic) (hv : r.Valid l)
   · rename_i h; simp only [ev_nil]; rw [h, hv.known]
   · rfl
 
+/-- `Root.reduce` keeps the linear coefficient. -/
 theorem Root.reduce_b (r : Root) (q : Quadratic) : (r.reduce q).b = q.b := by
   unfold Root.reduce; split <;> rfl
 
 /-! # Eventual signs -/
 
+/-- If `g` tends to a nonzero limit `a` along `F`, then eventually along `F` the value
+`g y` has the sign of `a`. -/
 theorem eventually_sameSign {F : Filter ℝ} {g : ℝ → ℝ} {a : ℝ} (h : Tendsto g F (𝓝 a))
     (ha : a ≠ 0) : ∀ᶠ y in F, SameSign (g y) a := by
   rcases lt_or_gt_of_ne ha with ha | ha
@@ -120,6 +134,8 @@ theorem eventually_sameSign {F : Filter ℝ} {g : ℝ → ℝ} {a : ℝ} (h : Te
 /-- The first nonzero value among three. -/
 noncomputable def firstNonzero (a b c : ℝ) : ℝ := if a ≠ 0 then a else if b ≠ 0 then b else c
 
+/-- Immediately to the right of `r`, `a0 + a1*(y - r) + a2*(y - r)²` has the sign of the
+first nonzero coefficient among `a0`, `a1`, `a2`. -/
 theorem eps_sameSign (a0 a1 a2 r : ℝ) :
     ∀ᶠ y in 𝓝[>] r, SameSign (a0 + a1 * (y - r) + a2 * (y - r) ^ 2) (firstNonzero a0 a1 a2) := by
   have hpos : ∀ᶠ y in 𝓝[>] r, 0 < y - r := by
@@ -142,13 +158,15 @@ theorem eps_sameSign (a0 a1 a2 r : ℝ) :
       filter_upwards [eventually_sameSign ht h1, hpos] with y hy hp
       have e : a1 * (y - r) + a2 * (y - r) ^ 2 = (y - r) * (a1 + a2 * (y - r)) := by ring
       rw [e]
-      exact sameSign_mul_pos_iff hp hy
+      exact SameSign.pos_mul hp hy
     · simp only [not_not] at h1
       simp only [h1, not_true_eq_false, ↓reduceIte, zero_mul, zero_add]
       filter_upwards [hpos] with y hp
       rw [mul_comm]
       exact sameSign_mul_pos (by positivity)
 
+/-- As `y → -∞`, `a*y² + b*y + c` has the sign of the first nonzero value among `a`,
+`-b`, `c`. -/
 theorem negInf_sameSign (a b c : ℝ) :
     ∀ᶠ y in atBot, SameSign (a * y ^ 2 + b * y + c) (firstNonzero a (-b) c) := by
   have hneg : ∀ᶠ y : ℝ in atBot, y < 0 := eventually_lt_atBot 0
@@ -165,7 +183,7 @@ theorem negInf_sameSign (a b c : ℝ) :
     have e : a * y ^ 2 + b * y + c = y ^ 2 * (a + b * y⁻¹ + c * y⁻¹ ^ 2) := by
       field_simp
     rw [e]
-    exact sameSign_mul_pos_iff (by nlinarith) hy
+    exact SameSign.pos_mul (by nlinarith) hy
   · simp only [not_not] at ha
     simp only [ha, ne_eq, not_true_eq_false, ↓reduceIte, zero_mul, zero_add, neg_eq_zero]
     by_cases hb : b ≠ 0
@@ -178,7 +196,7 @@ theorem negInf_sameSign (a b c : ℝ) :
       have e : b * y + c = (-y) * (-(b + c * y⁻¹)) := by
         field_simp
       rw [e]
-      exact sameSign_mul_pos_iff (by linarith) hy
+      exact SameSign.pos_mul (by linarith) hy
     · simp only [not_not] at hb
       simp only [hb, not_true_eq_false, ↓reduceIte, zero_mul, zero_add]
       exact Eventually.of_forall fun _ => SameSign.refl c
@@ -189,6 +207,9 @@ theorem negInf_sameSign (a b c : ℝ) :
 def EventualSign (l : List ℝ) (F : Filter ℝ) (s : Sign) (f : ℝ → ℝ) : Prop :=
   ∃ v, SignOf l s v ∧ ∀ᶠ y in F, SameSign (f y) v
 
+/-- From sign descriptions of `a0`, `a1`, `a2`, the lexicographic combination (zero when
+all three are zero, otherwise the sign of the first nonzero one) describes the sign of
+`firstNonzero a0 a1 a2`. -/
 theorem signOf_first (l : List ℝ) (z0 p0 n0 z1 p1 n1 z2 p2 n2 : Formula) (a0 a1 a2 : ℝ)
     (h0 : SignOf l ⟨z0, p0, n0⟩ a0) (h1 : SignOf l ⟨z1, p1, n1⟩ a1)
     (h2 : SignOf l ⟨z2, p2, n2⟩ a2) :
@@ -231,6 +252,7 @@ theorem Root.epsSign_correct (l : List ℝ) (r : Root) (q : Quadratic) (hv : r.V
   push_cast
   ring
 
+/-- `negInfSign q` describes the eventual sign of `q(y)` as `y → -∞`. -/
 theorem negInfSign_correct (l : List ℝ) (q : Quadratic) :
     EventualSign l atBot (negInfSign q) (qeval l q) := by
   refine ⟨firstNonzero (ev l q.a) (-ev l q.b) (ev l q.c), ?_, ?_⟩
@@ -241,6 +263,9 @@ theorem negInfSign_correct (l : List ℝ) (q : Quadratic) :
     simpa [negInfSign, Sign.ofPoly] using h
   · exact negInf_sameSign _ _ _
 
+/-- Under the guard of the test point `t`, `t.sign` describes the eventual sign of the atom
+polynomial `p`, read as a quadratic in the eliminated coordinate, along the filter
+of `t`. -/
 theorem Point.sign_correct (l : List ℝ) (t : Point) (p : ListPoly) (hv : t.Valid l) :
     EventualSign l (t.filter l) (t.sign l.length p) (qeval l (quadratic l.length p)) := by
   cases t with

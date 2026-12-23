@@ -21,6 +21,7 @@ namespace Hex.VirtualSubst
 
 open Hex.RealFormula
 
+/-- `nnf true φ` is equivalent to `φ`, and `nnf false φ` to its negation. -/
 theorem holds_nnf (l : List ℝ) (φ : Formula) (pos : Bool) :
     holds l (nnf pos φ) ↔ if pos then holds l φ else ¬ holds l φ := by
   induction φ generalizing pos with
@@ -35,6 +36,8 @@ theorem holds_nnf (l : List ℝ) (φ : Formula) (pos : Bool) :
     cases pos <;> simp [nnf, holds, ihp, ihq]
     tauto
 
+/-- Flattening conjunctions with `expand` preserves the truth of the conjunct list: every
+member of `expand cs` holds exactly when every member of `cs` holds. -/
 theorem holds_expand (l : List ℝ) (cs : List Formula) :
     (∀ c ∈ expand cs, holds l c) ↔ ∀ c ∈ cs, holds l c := by
   simp only [expand, List.mem_flatMap]
@@ -44,12 +47,14 @@ theorem holds_expand (l : List ℝ) (cs : List Formula) :
   · rintro h d ⟨c, hc, hd⟩
     exact (holds_conjuncts l c).mp (h c hc) d hd
 
+/-- The conjunction `conj cs` holds exactly when every member of `cs` holds. -/
 theorem holds_conj (l : List ℝ) (cs : List Formula) :
     holds l (conj cs) ↔ ∀ c ∈ cs, holds l c := by
   induction cs with
   | nil => simp [conj, holds]
   | cons c cs ih => simp [conj, holds, ih]
 
+/-- A sum of squares `squareSum ss` is nonnegative at every point. -/
 theorem ev_squareSum (l : List ℝ) (ss : List ListPoly) : 0 ≤ ev l (squareSum ss) := by
   rw [squareSum, ev_mergeRows, List.map_map]
   apply List.sum_nonneg
@@ -58,6 +63,9 @@ theorem ev_squareSum (l : List ℝ) (ss : List ListPoly) : 0 ≤ ev l (squareSum
   simp only [Function.comp_apply, ev_mul]
   exact mul_self_nonneg _
 
+/-- If the conjunct `c` reads as the inequality premise `p ≥ 0` or `p > 0`
+(`inequality c = some (p, strict)`) and `c` holds, then `p` is nonnegative, and
+positive when `strict`. -/
 theorem inequality_spec {c : Formula} {p : ListPoly} {strict : Bool}
     (h : inequality c = some (p, strict)) {l : List ℝ} (hc : holds l c) :
     0 ≤ ev l p ∧ (strict = true → 0 < ev l p) := by
@@ -69,6 +77,9 @@ theorem inequality_spec {c : Formula} {p : ListPoly} {strict : Bool}
   · rw [ev_neg]; exact ⟨by linarith, by simp⟩
   · rw [ev_neg]; exact ⟨by linarith, fun _ => by linarith⟩
 
+/-- At a point satisfying every conjunct, the rows `λᵢ*pᵢ` of the inequality part of a
+combination sum to a nonnegative value, which is positive when the returned strictness
+flag is set. -/
 theorem inequalityRows_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ cs, holds l c) :
     ∀ {ineqs : List (Nat × Nat)} {rs : List ListPoly} {st : Bool},
       inequalityRows cs ineqs = some (rs, st) →
@@ -96,6 +107,8 @@ theorem inequalityRows_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ 
         have := h1 hs; nlinarith
     · cases h
 
+/-- At a point satisfying every conjunct, the inequality part `inequalitySum` of a
+combination is nonnegative, and positive when its strictness flag is set. -/
 theorem inequalitySum_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ cs, holds l c) :
     ∀ {ineqs : List (Nat × Nat)} {s : ListPoly} {st : Bool},
       inequalitySum cs ineqs = some (s, st) → 0 ≤ ev l s ∧ (st = true → 0 < ev l s) := by
@@ -106,6 +119,8 @@ theorem inequalitySum_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ c
   rw [ev_mergeRows]
   exact inequalityRows_spec hcs hr
 
+/-- At a point satisfying every conjunct, the rows `μⱼ*eⱼ` of the equality part of a
+combination sum to zero. -/
 theorem equalityRows_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ cs, holds l c) :
     ∀ {eqs : List (Nat × ListPoly)} {rs : List ListPoly},
       equalityRows cs eqs = some rs → (rs.map (ev l)).sum = 0
@@ -128,6 +143,8 @@ theorem equalityRows_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ cs
       rw [List.map_cons, List.sum_cons, ev_mul, he, equalityRows_spec hcs hr]; ring
     · cases h
 
+/-- At a point satisfying every conjunct, the equality part `equalitySum` of a
+combination vanishes. -/
 theorem equalitySum_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ cs, holds l c) :
     ∀ {eqs : List (Nat × ListPoly)} {e : ListPoly}, equalitySum cs eqs = some e → ev l e = 0 := by
   intro eqs e h
@@ -135,6 +152,8 @@ theorem equalitySum_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ cs,
   rw [ev_mergeRows]
   exact equalityRows_spec hcs hr
 
+/-- If the conjunct `c` reads as a product factor `p` (`factor c = some (p, strict)`) and
+`c` holds, then `p` is nonnegative, and positive when `strict`. -/
 theorem factor_spec {c : Formula} {p : ListPoly} {strict : Bool}
     (h : factor c = some (p, strict)) {l : List ℝ} (hc : holds l c) :
     0 ≤ ev l p ∧ (strict = true → 0 < ev l p) := by
@@ -148,6 +167,7 @@ theorem factor_spec {c : Formula} {p : ListPoly} {strict : Bool}
     exact ⟨mul_self_nonneg _, fun _ => mul_self_pos.mpr hc⟩
   · exact inequality_spec h hc
 
+/-- Evaluation of `prodList ps` is the product of the evaluations of `ps`. -/
 theorem ev_prodList (l : List ℝ) : ∀ ps : List ListPoly, ev l (prodList ps) = (ps.map (ev l)).prod
   | [] => by cases l <;> simp [prodList, MvPoly.Kernel.evalMono]
   | [p] => by simp [prodList]
@@ -156,6 +176,8 @@ theorem ev_prodList (l : List ℝ) : ∀ ps : List ListPoly, ev l (prodList ps) 
       ev_prodList l (q :: ps)]
     simp
 
+/-- At a point satisfying every conjunct, the factors returned by `factorList` are
+nonnegative, and all positive when the returned strictness flag is set. -/
 theorem factorList_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ cs, holds l c) :
     ∀ {is : List Nat} {ps : List ListPoly} {st : Bool}, factorList cs is = some (ps, st) →
       (∀ p ∈ ps, 0 ≤ ev l p) ∧ (st = true → ∀ p ∈ ps, 0 < ev l p)
@@ -181,6 +203,8 @@ theorem factorList_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ cs, 
         · exact r1 hst.2 q hq
     · cases h
 
+/-- At a point satisfying every conjunct, the value of a Positivstellensatz product is
+nonnegative, and positive when its strictness flag is set. -/
 theorem Product.value_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ cs, holds l c)
     {t : Product} {p : ListPoly} {st : Bool} (h : t.value cs = some (p, st)) :
     0 ≤ ev l p ∧ (st = true → 0 < ev l p) := by
@@ -210,6 +234,8 @@ theorem Product.value_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ c
     positivity
   · cases h
 
+/-- At a point satisfying every conjunct, each product value returned by `productValues`
+is nonnegative, and positive when its strictness flag is set. -/
 theorem productValues_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ cs, holds l c) :
     ∀ {terms : List Product} {vs : List (ListPoly × Bool)}, productValues cs terms = some vs →
       ∀ v ∈ vs, 0 ≤ ev l v.1 ∧ (v.2 = true → 0 < ev l v.1)
@@ -226,6 +252,8 @@ theorem productValues_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ c
       · exact productValues_spec hcs hr w hw
     · cases h
 
+/-- At a point satisfying every conjunct, the sum `productSum` of the product values is
+nonnegative, and positive when some summand is strict. -/
 theorem productSum_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ cs, holds l c)
     {terms : List Product} {s : ListPoly} {st : Bool} (h : productSum cs terms = some (s, st)) :
     0 ≤ ev l s ∧ (st = true → 0 < ev l s) := by
@@ -244,6 +272,7 @@ theorem productSum_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ cs, 
       (List.single_le_sum h0 _ (List.mem_map.mpr ⟨v, hv', rfl⟩))
   · cases h
 
+/-- An accepted leaf rule leaves no point satisfying every conjunct. -/
 theorem Leaf.check_sound {cs : List Formula} {r : Leaf} (h : r.check cs = true) (l : List ℝ) :
     ¬ ∀ c ∈ cs, holds l c := by
   intro hcs
@@ -326,6 +355,8 @@ theorem Leaf.check_sound {cs : List Formula} {r : Leaf} (h : r.check cs = true) 
       · cases h
     · cases h
 
+/-- Every valuation of `n + 1` variables extends a valuation of the first `n` by a value
+of the last. -/
 theorem exists_append (ρ' : Fin (n + 1) → ℝ) : ∃ ρ x, ρ' = append ρ x := by
   refine ⟨fun i => ρ' i.castSucc, ρ' (Fin.last n), funext fun i => ?_⟩
   unfold append
@@ -458,6 +489,9 @@ theorem proveForall_sound {n : Nat} {φ : Formula} {r : Refutation} {budget : Bu
   rw [holds_nnf]; simp only [Bool.false_eq_true, ↓reduceIte]
   exact fun h => hφ ((toProp_iff_holds φ ρ).mpr h)
 
+/-- If the matrix `φ` holds at every valuation of `N` variables, then its closure under a
+purely universal prefix `qs` holds at every valuation of the remaining
+`n = N - qs.length` free variables. -/
 theorem prenexToProp_forall {N : Nat} {φ : Formula}
     (H : ∀ ρ : Fin N → ℝ, RealFormula.Kernel.Body.toProp φ ρ) :
     ∀ (qs : List Quantifier) (n : Nat), (∀ q ∈ qs, q = .forallReal) → n + qs.length = N →
@@ -468,6 +502,8 @@ theorem prenexToProp_forall {N : Nat} {φ : Formula}
     exact fun x => prenexToProp_forall H qs (n + 1) (fun q hq' => hq q (.tail _ hq'))
       (by simp at hN; omega) _
 
+/-- If `refuteSentence` accepts a refutation of the negated matrix `φ`, then the prenex
+sentence with the universal prefix `qs` and matrix `φ` holds. -/
 theorem refuteSentence_sound {qs : List Quantifier} {φ : Formula} {r : Refutation}
     {budget : Budget} (h : refuteSentence qs φ r budget = true) (ρ : Fin 0 → ℝ) :
     prenexToProp 0 qs φ ρ := by
