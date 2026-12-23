@@ -788,8 +788,9 @@ rule for finite families of real polynomials. `right q r` is the sign of the
 lowest nonzero Taylor coefficient of `q` at `r`. `left`, `atTop` and `atBot`
 give the `r-ε` and `±1/ε` signs with their parity factors. The theorems
 `exists_right`, `exists_left`, `exists_atTop` and `exists_atBot` realize a
-whole family's signs at one real point of the cell, and the `_nhds` forms give
-one common real neighbourhood. On a root-free cell the `*_of_rootFree`
+whole family's signs at one real point of the cell, and the `_nhds` forms
+(`exists_right_nhds`, `exists_left_nhds`, `exists_atTop_nhds`, `exists_atBot_nhds`)
+give one common real neighbourhood or ray. On a root-free cell the `*_of_rootFree`
 theorems give the same signs at every real point. `right_eq_of_derivative`
 and `left_eq_of_derivative` compute these signs from the vanishing pattern and
 first nonzero sign of the iterated derivatives at `r`. These are ordinary
@@ -835,7 +836,8 @@ literal identities over a rational-function field.
 Query specialization, `TarskiCertificate.specialize_near`: for a finite
 accepted Tarski replay `Γ` over `F(ε)`,
 with `F` ordered-embedded in `ℝ` and signs certified by the lowest-coefficient
-rule, there exists `η>0` such that every real `0<t<η` preserves its guards and
+rule, there exists `η>0` such that every real `0<t<η` preserves its guards,
+including survival of every denominator of its rational functions (`Regular`), and
 
 ```text
 TaQ(f_t,p_t;I_t) = Γ.count.
@@ -853,6 +855,9 @@ infinitesimal sign and `EndpointSigns.ofSign`, and concludes acceptance of the
 specialized certificate with the same integer on one positive neighborhood;
 `Specialize.finite_fractions_map` supplies denominator survival for the finite
 inventory, and `Tarski.check_rootSum` over `ℝ` gives the displayed equation.
+`Descriptor.specialize_near` and `SignDet.moment_specialize_near` carry the same
+guarantee: on their neighborhood every denominator in the descriptor's and the
+moment certificate's finite fraction inventory survives (`Regular`).
 `SignDet.Replay.table_near` preserves acceptance and every count lookup of a BKR
 replay, not merely an invertible submatrix.
 

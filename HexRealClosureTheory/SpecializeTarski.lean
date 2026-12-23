@@ -289,7 +289,9 @@ theorem check_specialize [DecidableEq Ctx] (embedding : F →+* ℝ) (t : ℝ)
 variable [LinearOrder F] [IsStrictOrderedRing F]
 
 /-- One positive neighborhood preserves every check and the value of the
-supplied infinitesimal Tarski certificate, using its actual finite data. -/
+supplied infinitesimal Tarski certificate, using its actual finite data. On that
+neighborhood no denominator of the certificate's rational functions vanishes, so the
+specialized data are the evaluations of the originals at `ε = t`. -/
 theorem specialize_near [DecidableEq Ctx] (embedding : F →+* ℝ)
     (ordered : StrictMono embedding) (context : Ctx)
     (p f : DensePoly (RationalFn F)) (a b : Endpoint (RationalFn F)) (value : Int)
@@ -298,6 +300,7 @@ theorem specialize_near [DecidableEq Ctx] (embedding : F →+* ℝ)
       (EndpointSigns.ofSign (Hex.OrderedFn.Infinitesimal.sign Hex.OrderedFn.orderSign))
       context p f a b value cert = true) :
     ∃ η > (0 : ℝ), ∀ t, 0 < t → t < η →
+      (∀ x ∈ cert.fractions p f a b, Regular embedding t x) ∧
       check (fun x : ℝ => (SignType.sign x : Int))
         (EndpointSigns.ofSign (fun x : ℝ => (SignType.sign x : Int))) context
         (polynomial embedding p t) (polynomial embedding f t)
@@ -305,7 +308,7 @@ theorem specialize_near [DecidableEq Ctx] (embedding : F →+* ℝ)
         (cert.specialize embedding t) = true := by
   classical
   obtain ⟨η, positive, signs⟩ := finite_fractions_map embedding ordered (cert.fractions p f a b)
-  refine ⟨η, positive, fun t ht small => ?_⟩
+  refine ⟨η, positive, fun t ht small => ⟨fun x hx => (signs t ht small x hx).1, ?_⟩⟩
   apply check_specialize embedding t _ context p f a b value cert _ accepted
   intro x hx
   have preserved := signs t ht small x hx

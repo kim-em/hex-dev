@@ -107,7 +107,8 @@ noncomputable def Model.derive
         exact preserved.symm.trans (targetModel.baseHom_sign target (inclusion.coefficients.value a))
       exact Model.ofMap source target inclusion targetModel correct
 
-private theorem Model.derive_target_proof
+/-- The source factory retains the supplied target interpretation itself. -/
+theorem Model.derive_target
     {source target : BaseContext.PackedContext registry}
     (following : target.Realization) (inclusion : BaseInclusion source target)
     (targetModel : Tower.Model (Context.ofBase target) R) :
@@ -116,14 +117,6 @@ private theorem Model.derive_target_proof
   cases target
   simp only [Model.derive]
   exact Model.ofMap_target _ _ _ _ _
-
-/-- The source factory retains the supplied target interpretation itself. -/
-theorem Model.derive_target
-    {source target : BaseContext.PackedContext registry}
-    (following : target.Realization) (inclusion : BaseInclusion source target)
-    (targetModel : Tower.Model (Context.ofBase target) R) :
-    (Model.derive following inclusion targetModel).target = targetModel :=
-  Model.derive_target_proof following inclusion targetModel
 
 /-- Deriving a source model commutes with the checked inclusion into the next
 infinitesimal base whenever the actual target models preserve its constants. -/
@@ -199,13 +192,15 @@ private theorem cast_value {source target : Context registry}
   cases same
   rfl
 
-private theorem nextBase_embed_proof {B : Type} [Lean.Grind.Field B] [DecidableEq B]
+/-- Constants preserve the old interpretation in the constructed new base.
+This agreement is a conclusion of the factory, rather than a caller premise. -/
+theorem nextBase_embed {B : Type} [Lean.Grind.Field B] [DecidableEq B]
     {sign : B → Int} (base : BaseContext.Context registry B sign)
     (old : Model (Context.base base) R) (ambient : Ambient (Hex.RationalFn R))
     (a : (Context.base base).Value) :
     (nextBase base old ambient).value (BaseContext.Element.embed a) =
       Ambient.coefficientHom ambient (old.value a) := by
-  letI : Field B := HexPolyTheory.fieldOfGrind
+  let : Field B := HexPolyTheory.fieldOfGrind
   let input := Conversion.Model.infinitesimalMapped base (old.baseHom base)
     (old.baseHom_sign base) ambient
   have aligned := cast_value (Conversion.infinitesimal_spec base).1 input.target
@@ -218,16 +213,9 @@ private theorem nextBase_embed_proof {B : Type} [Lean.Grind.Field B] [DecidableE
   exact included.symm.trans (aligned.trans ((input.value a).trans
     (coefficient.trans (congrArg (Ambient.coefficientHom ambient) (old.baseHom_value base a)))))
 
-/-- Constants preserve the old interpretation in the constructed new base.
-This agreement is a conclusion of the factory, rather than a caller premise. -/
-theorem nextBase_embed {B : Type} [Lean.Grind.Field B] [DecidableEq B]
-    {sign : B → Int} (base : BaseContext.Context registry B sign)
-    (old : Model (Context.base base) R) (ambient : Ambient (Hex.RationalFn R))
-    (a : (Context.base base).Value) :
-    (nextBase base old ambient).value (BaseContext.Element.embed a) =
-      Ambient.coefficientHom ambient (old.value a) := nextBase_embed_proof base old ambient a
-
-private theorem nextBase_target_proof {B : Type} [Lean.Grind.Field B] [DecidableEq B]
+/-- The constructed next base is the actual infinitesimal conversion's target,
+with only its native context ownership aligned. -/
+theorem nextBase_target {B : Type} [Lean.Grind.Field B] [DecidableEq B]
     {sign : B → Int} (base : BaseContext.Context registry B sign)
     (old : Model (Context.base base) R) (ambient : Ambient (Hex.RationalFn R)) :
     HEq (Conversion.Model.infinitesimalMapped base (old.baseHom base)
@@ -235,16 +223,9 @@ private theorem nextBase_target_proof {B : Type} [Lean.Grind.Field B] [Decidable
   exact ((Conversion.Model.infinitesimalMapped base (old.baseHom base)
     (old.baseHom_sign base) ambient).target.cast_heq (Conversion.infinitesimal_spec base).1).symm
 
-/-- The constructed next base is the actual infinitesimal conversion's target,
-with only its native context ownership aligned. -/
-theorem nextBase_target {B : Type} [Lean.Grind.Field B] [DecidableEq B]
-    {sign : B → Int} (base : BaseContext.Context registry B sign)
-    (old : Model (Context.base base) R) (ambient : Ambient (Hex.RationalFn R)) :
-    HEq (Conversion.Model.infinitesimalMapped base (old.baseHom base)
-      (old.baseHom_sign base) ambient).target (nextBase base old ambient) :=
-  nextBase_target_proof base old ambient
-
-private theorem nextBase_parameter_proof {B : Type} [Lean.Grind.Field B] [DecidableEq B]
+/-- The newly constructed base's native parameter denotes the actual
+infinitesimal in the prescribed ambient. -/
+theorem nextBase_parameter {B : Type} [Lean.Grind.Field B] [DecidableEq B]
     {sign : B → Int} (base : BaseContext.Context registry B sign)
     (old : Model (Context.base base) R) (ambient : Ambient (Hex.RationalFn R)) :
     (nextBase base old ambient).value (BaseContext.Element.infinitesimal base) =
@@ -261,15 +242,6 @@ private theorem nextBase_parameter_proof {B : Type} [Lean.Grind.Field B] [Decida
   exact aligned.trans (Conversion.Model.infinitesimalMapped_X base (old.baseHom base)
     (old.baseHom_sign base) ambient)
 
-/-- The newly constructed base's native parameter denotes the actual
-infinitesimal in the prescribed ambient. -/
-theorem nextBase_parameter {B : Type} [Lean.Grind.Field B] [DecidableEq B]
-    {sign : B → Int} (base : BaseContext.Context registry B sign)
-    (old : Model (Context.base base) R) (ambient : Ambient (Hex.RationalFn R)) :
-    (nextBase base old ambient).value (BaseContext.Element.infinitesimal base) =
-      ambient.inclusion (Hex.RationalFn.X : Hex.RationalFn R) :=
-  nextBase_parameter_proof base old ambient
-
 /-- Construct the next interpretation directly from an immutable packed base. -/
 noncomputable def next (base : BaseContext.PackedContext registry)
     (old : Model (Context.ofBase base) R) (ambient : Ambient (Hex.RationalFn R)) :
@@ -277,6 +249,8 @@ noncomputable def next (base : BaseContext.PackedContext registry)
   cases base with
   | pack base => exact nextBase base old ambient
 
+-- A public theorem whose body is literally `rfl` is checked as `@[defeq]` in the exported
+-- context, where non-exposed definitions do not unfold; such proofs stay in private wrappers.
 private theorem next_pack_proof {B : Type} [Lean.Grind.Field B] [DecidableEq B]
     {sign : B → Int} (base : BaseContext.Context registry B sign)
     (old : Model (Context.base base) R) (ambient : Ambient (Hex.RationalFn R)) :
