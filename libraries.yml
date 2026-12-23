@@ -727,7 +727,7 @@ libraries:
     mathlib: true
     tauceti: true
     proof_probes: [bench/HexCADTheory/ProofProbe]
-    done_through: 5
+    done_through: 6
     status: active
   HexRealTactic:
     deps: [HexRCF, HexVirtualSubstTheory, HexCoveringsTheory, HexCADTheory]
