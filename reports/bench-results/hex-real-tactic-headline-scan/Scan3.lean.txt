@@ -1,0 +1,91 @@
+import HexRealTactic
+
+open Lean Elab Command
+
+def methodLib (d : Name) : Bool :=
+  let s := d.toString
+  ["Hex.RCF.", "Hex.VirtualSubst.", "Hex.Coverings.", "HexCoveringsTheory.", "Hex.CAD.",
+   "HexCADTheory."].any (fun (p : String) => s.startsWith p)
+
+def isHeadline (d : Name) : Bool :=
+  let s := d.toString
+  s == "Hex.RCF.check_sound" || s == "HexCADTheory.checkQE_formula" ||
+  (s.startsWith "HexCoveringsTheory." && s.endsWith ".checkRefutationWith_sound") ||
+  (s.startsWith "Hex.VirtualSubst." && (s.endsWith ".qe_correct" || s.endsWith ".eliminate_correct" ||
+    s.endsWith ".qe_residual"))
+
+def consts (env : Environment) (c : Name) : Array Name :=
+  match env.find? c with
+  | some ci => ci.type.getUsedConstants ++ ((ci.value? (allowOpaque := true)).map (·.getUsedConstants)).getD #[]
+  | none => #[]
+
+def isThm (env : Environment) (c : Name) : Bool :=
+  match env.find? c with
+  | some (.thmInfo _) => true
+  | _ => false
+
+/-- Is `d` declared in a Hex module or the current file? Lean and Mathlib constants cannot depend
+on Hex constants, so the closure walk need not descend into them. -/
+def hexOwned (env : Environment) (d : Name) : Bool :=
+  match env.getModuleIdxFor? d with
+  | none => true
+  | some i => (env.header.moduleNames[i.toNat]!).toString.startsWith "Hex"
+
+/-- Headlines in the full transitive constant closure of `t` (pruned to Hex-owned constants). -/
+def headlinesIn (env : Environment) (t : Name) : NameSet × Nat := Id.run do
+  let mut seen : NameSet := ({} : NameSet).insert t
+  let mut todo := #[t]
+  let mut found : NameSet := {}
+  while h : todo.size > 0 do
+    let c := todo.back
+    todo := todo.pop
+    for d in consts env c do
+      if isHeadline d then found := found.insert d
+      if !seen.contains d && hexOwned env d then
+        seen := seen.insert d; todo := todo.push d
+  return (found, seen.size)
+
+def scanM (n : Name) : CommandElabM Unit := do
+  let env ← getEnv
+  let mut seen : NameSet := {}
+  let mut todo := #[n]
+  let mut lib : NameSet := {}
+  while h : todo.size > 0 do
+    let c := todo.back
+    todo := todo.pop
+    if seen.contains c then continue
+    seen := seen.insert c
+    for d in consts env c do
+      if methodLib d && isThm env d then lib := lib.insert d
+      if env.getModuleIdxFor? d |>.isNone then todo := todo.push d
+  let rows := lib.toList.toArray.qsort (fun a b => a.toString < b.toString) |>.map fun t =>
+    let h1 := (consts env t).filter isHeadline
+    let (hs, k) := headlinesIn env t
+    s!"    {t} | is headline: {isHeadline t} | hop 1: {if h1.isEmpty then "no" else toString h1.toList} | closure ({k} Hex constants): {if hs.isEmpty then "NONE" else toString hs.toList}"
+  logInfo m!"PATH {n}: {rows.size} method-library theorems\n{"\n".intercalate rows.toList}"
+
+elab "#scanM " id:ident : command => scanM id.getId
+
+set_option Elab.async false
+set_option trace.rcf.dispatch true
+theorem p_separate : √2 + √3 < √10 := by rcf
+
+/-- RealTactic-owned constants reachable from `n`, following the current module. -/
+def rtIn (n : Name) : CommandElabM Unit := do
+  let env ← getEnv
+  let mut seen : NameSet := {}
+  let mut out : NameSet := {}
+  let mut todo := #[n]
+  while h : todo.size > 0 do
+    let c := todo.back
+    todo := todo.pop
+    if seen.contains c then continue
+    seen := seen.insert c
+    for d in consts env c do
+      if (`Hex.RealTactic).isPrefixOf d then out := out.insert d
+      if env.getModuleIdxFor? d |>.isNone then todo := todo.push d
+  logInfo m!"RT {n}: {out.toList}"
+elab "#rtIn " id:ident : command => rtIn id.getId
+
+#rtIn p_separate
+#scanM p_separate

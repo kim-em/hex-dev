@@ -1,0 +1,72 @@
+import HexRealTactic
+import HexRealCoefficients.Basic
+
+open Lean Elab Command
+
+/-- RealTactic-owned constants reachable from `n`, following constants of the current module. -/
+def scanRT (n : Name) : CommandElabM Unit := do
+  let env ← getEnv
+  let mut seen : NameSet := {}
+  let mut out : NameSet := {}
+  let mut todo := #[n]
+  while h : todo.size > 0 do
+    let c := todo.back
+    todo := todo.pop
+    if seen.contains c then continue
+    seen := seen.insert c
+    let some ci := env.find? c | continue
+    let cs := ci.type.getUsedConstants ++ ((ci.value? (allowOpaque := true)).map (·.getUsedConstants)).getD #[]
+    for d in cs do
+      if (`Hex.RealTactic).isPrefixOf d then out := out.insert d
+      if env.getModuleIdxFor? d |>.isNone then todo := todo.push d
+  let mut libs : NameSet := {}
+  for c in seen.toList do
+    let some ci := env.find? c | continue
+    for d in ci.type.getUsedConstants ++ ((ci.value? (allowOpaque := true)).map (·.getUsedConstants)).getD #[] do
+      let s := d.toString
+      for (k, tag) in [("Hex.RCF.", "Hex.RCF"), ("Hex.VirtualSubst.", "Hex.VirtualSubst"),
+          ("Hex.Coverings.", "Hex.Coverings"), ("HexCoveringsTheory.", "HexCoveringsTheory"),
+          ("Hex.CAD.", "Hex.CAD"), ("HexCADTheory.", "HexCADTheory")] do
+        if s.startsWith k then libs := libs.insert (Name.mkSimple tag)
+      for h in ["check_sound", "checkRefutationWith_sound", "checkQE_formula", "qe_correct",
+          "eliminate_correct", "transfer"] do
+        if d.toString.endsWith ("." ++ h) then libs := libs.insert d
+  logInfo m!"RT {n}: {out.toList.map toString |>.toArray.qsort (· < ·)}"
+  logInfo m!"LIB {n}: {libs.toList.map toString |>.toArray.qsort (· < ·)}"
+
+elab "#scanRT " id:ident : command => scanRT id.getId
+
+set_option trace.rcf.dispatch true
+set_option Elab.async false
+
+theorem p_univariate : ∀ x : ℝ, x ^ 2 + 1 > 0 := by rcf
+theorem p_psatz : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by rcf
+theorem p_vs : ∀ a b : ℝ, a < b → ∃ x : ℝ, a < x ∧ x < b := by rcf
+theorem p_nra : ∀ x y : ℝ, x ^ 3 * y ^ 3 + 1 > 0 ∨ x * y < 0 := by rcf
+theorem p_cad : ∀ x : ℝ, ∃ y : ℝ, y ^ 3 + x * y + 1 = 0 := by rcf
+theorem p_cadQE (a : ℝ) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a ≥ 0 := by rcf (method := .cad)
+theorem p_rational : ∀ x y : ℚ, x < y → ∃ z : ℚ, x < z ∧ z < y := by rcf
+theorem p_hyp (a b : ℝ) (ha : 0 < a) (hab : a < b) : a ^ 2 < b ^ 2 := by rcf
+theorem p_purifyDiv : ∀ x y : ℝ, y ≠ 0 → x / y * y = x := by rcf
+theorem p_purifySqrt : ∀ x : ℝ, Real.sqrt (x ^ 2) = |x| := by rcf
+theorem p_gauss : ∀ x y : ℝ, y = x + 1 → y ^ 2 > x ^ 2 + 2 * x := by rcf (methods := [.nra])
+theorem p_conj : ∀ x : ℝ, x ^ 2 ≥ 0 ∧ x ^ 2 + 1 > 0 ∧ (x - 1) ^ 2 ≥ 0 := by rcf
+theorem p_separate : √2 + √3 < √10 := by rcf
+theorem p_coverings : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by rcf (method := .nra)
+theorem p_closed : (2 : ℝ) * 3 < 7 := by rcf
+
+#scanRT p_univariate
+#scanRT p_psatz
+#scanRT p_vs
+#scanRT p_nra
+#scanRT p_cad
+#scanRT p_cadQE
+#scanRT p_rational
+#scanRT p_hyp
+#scanRT p_purifyDiv
+#scanRT p_purifySqrt
+#scanRT p_gauss
+#scanRT p_conj
+#scanRT p_separate
+#scanRT p_coverings
+#scanRT p_closed
