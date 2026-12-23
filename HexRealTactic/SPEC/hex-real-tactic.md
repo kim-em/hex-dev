@@ -505,9 +505,10 @@ rungs find quickly: on `|t1*v1 - t2| * t1 * √5 < 1 → 0 < t1 →
 also proves the purified goal. When this order was chosen its kernel check
 took about 20 s (single observation,
 [#12189](https://github.com/kim-em/hex-dev/pull/12189), not retained). At
-the current code it proves the purified goal in 0.52 s, 0.35 s of it in
-type checking, in one pinned run
-(`reports/data/hex-real-tactic-purified-virtual-subst.json`).
+the current code it proves the purified goal in 0.52 s by the
+`rcf.dispatch` trace, in one pinned run
+(`reports/data/hex-real-tactic-purified-virtual-subst.json`); Lean's profiler
+reports 0.35 s of type checking for the whole run.
 `(purify := false)` turns this off, together with the
 closed-goal rule below. Purification runs with what the attempts before it
 left of the call's budget. If
@@ -827,7 +828,8 @@ Every method runs on the original goal: a failed attempt restores the saved
 state, so when `virtual_subst` eliminates some quantifiers and then declines,
 the residual formula is not handed to `nra` or `cad`. A hand-off was tried on
 the SMT-LIB instances of the coverings sweep that `virtual_subst` does not
-decide; `nra` and `cad` decided the residual on only one of them.
+decide; `nra` and `cad` decided the residual on only one of them (observed
+once, not retained).
 
 On larger SMT-LIB goals, the time `virtual_subst` takes before `nra` runs
 matters. `reports/data/hex-real-tactic-sweep.json` has the `rcf.dispatch`
@@ -893,7 +895,10 @@ attempt once more work is unlikely to pay, so that the next method runs. They
 are reachable only through `Psatz.Options`, not through tactic syntax. They are
 kept because the corpus shows they pay: without them, a failing `psatz` search
 that does not exhaust its ladder runs to the heartbeat limit, and on the
-measured slow goals that proves nothing more.
+measured slow goals that proves nothing more (single observation: a paired
+AB/BA on the 8 slowest `psatz` goals of the usefulness corpus,
+[#11917](https://github.com/kim-em/hex-dev/pull/11917), not a retained
+benchmark).
 
 On the 53 real-tactic sweep instances at the default `maxHeartbeats`
 (paired AB/BA trials, one pinned CPU each, with a wall-clock cap), removing
@@ -1320,7 +1325,8 @@ differ from the elaborator's in three ways:
   cost about 3.6 allocation heartbeats (sphere-product, `cad`), 5.6 (Kahan,
   `cad`) and 6 (zankl `matrix-1-all-43`, `nra`). At those rates 200M steps is
   720M, 1.12G and 1.2G allocation heartbeats. These replays take about 100M,
-  150M and 30M kernel steps, so the default does not stop them. The kernel
+  150M and 30M kernel steps, so the default does not stop them (single
+  observations, #11435, not a retained benchmark). The kernel
   stops with `(kernel) deterministic timeout` once its count exceeds
   `maxHeartbeats × 1000`; `maxHeartbeats 0` disables the limit.
 - **Scope.** The kernel's counter is per thread, and running a task resets
