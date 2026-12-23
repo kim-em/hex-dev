@@ -171,9 +171,9 @@ def eval (a : Array Int) : Indexed → Bool
   | .or φ ψ => eval a φ || eval a ψ
   | .iff φ ψ => eval a φ == eval a ψ
 
-/-- Evaluating `ofFormula ps φ` on the array of `v` evaluates `φ` with each atom polynomial given
-the sign that pairing `ps` with `v` assigns to its first occurrence in `ps`, and the sign `0` when
-it does not occur in `ps` or `v` has no entry at that position. -/
+/-- Evaluating `ofFormula ps φ` on `v.toArray` evaluates `φ` by comparing the integer at each atom
+polynomial's first position in `ps` against zero. A missing polynomial or entry supplies the
+integer zero. -/
 theorem eval_ofFormula (ps : List ListPoly) (v : List Int) (φ : Formula) :
     (ofFormula ps φ).eval v.toArray = signEval (signOf ps v) φ := by
   induction φ with
