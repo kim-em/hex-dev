@@ -306,10 +306,13 @@ refutation of its negation:
 A refutation is a tree of coverings, checked level by level. The soundness of
 the tree is proved once for both projection operators. It takes a path
 invariant that lifts through the coverings checked with the operator, in the
-sense of {name}`HexCoveringsTheory.Covering.Lifting`: the invariant holds for
-the empty path over `ℝ⁰`, makes the base of a path preconnected with every
-factor sign-invariant on it, makes a passing projection check delineate the
-required families over the base, and extends to every checked child.
+sense of {name}`HexCoveringsTheory.Covering.Lifting`. The invariant holds for
+the empty path over `ℝ⁰`. A path satisfying it has the expected length, factors
+of bounded arity, a preconnected base and every factor sign-invariant on the
+base. Over a nonempty base, a passing projection check then makes the required
+families delineable. Appending a checked child, a resolved cell with its
+subfamily that passes the sector and child checks, gives a path that again
+satisfies the invariant.
 
 {docstring HexCoveringsTheory.Covering.checkRefutationWith_sound}
 
@@ -326,8 +329,9 @@ Each level is a statement about subsets of `ℝ^(n + 1)`. Over a preconnected
 base on which the Collins projection of the level's polynomials is
 sign-invariant, Tau Ceti's delineability theorem provides a stack of sections
 and sectors. A cell that is valid at one sample point of the base is then a
-connected set on which each polynomial of the level has constant sign, and
-cells that cover the line over the sample cover the whole cylinder:
+connected set on which each polynomial of the level has constant sign. If
+every cell of a collection is valid at the same sample and the collection
+covers the line over that sample, it covers the whole cylinder over the base:
 
 {docstring HexCoveringsTheory.Cell.signInvariant_eval}
 
@@ -335,12 +339,19 @@ cells that cover the line over the sample cover the whole cylinder:
 
 {docstring HexCoveringsTheory.Cell.cover_toSet}
 
-The projection identities of a certificate are resultants, checked as
-subresultant chains. An accepted chain denotes the resultant of
+The projection check verifies identities `c · q = d · ∏ fᵢ^eᵢ` that write each
+projection polynomial `q`, up to nonzero integers `c` and `d`, as a product of
+factors from the families of the lower levels. The resultants that McCallum's
+and Lazard's projections use can be supplied as subresultant-chain
+certificates, and an accepted chain denotes the resultant of
 {ref "hex-resultant-correspondence"}[`HexResultant`]:
 
 {docstring Hex.Coverings.Chain.check_sound}
 
+Kernel polynomials are read as `MvPolynomial` through
+{ref "hex-mv-poly-theory"}[`HexMvPolyTheory`], and root counts at sample
+points come from the Sturm–Tarski sign variations of
+{ref "hex-real-roots-theory"}[`HexRealRootsTheory`].
 {ref "hex-cad"}[`cad`] reuses the per-level results, such as
 {name}`HexCoveringsTheory.child_valid`, for the cells of its decompositions.
 
