@@ -264,15 +264,19 @@ tag := "hex-reflect-theory"
 Mathlib characteristic evidence into the Grind form used by
 characteristic-aware normalization. A provider quotes a coefficient type
 `C`, a map `ofInt : ℤ → C`, and an interpretation `C → R` in the source ring
-`R` with its coefficient laws. The Mathlib conversion theorems require `C` to
-be a commutative semiring, and take those laws and a ring homomorphism
-`f : C →+* R` whose underlying function is the interpretation; evaluating the
-converted polynomial with coefficients mapped by `f` and variables by the
-sealed atoms gives the denotation of the reflected expression. Separately, when `C` is a
-ring, {name}`HexReflectTheory.coeffLaws_ofRingHom` supplies the coefficient
-laws for any ring homomorphism `f` with `f (ofInt k) = k` for every integer
-`k`. For the integer provider `C` is `ℤ`, `f` is the integer cast, and its
-conversion theorems below need no laws as hypotheses.
+`R` with its coefficient laws. The general Mathlib conversion theorems take a
+ring homomorphism `f : C →+* R` and conclude that evaluating the converted
+polynomial with coefficients mapped by `f` and variables by the sealed atoms
+gives the denotation of the reflected expression. The ring-homomorphism forms
+require `C` to be a commutative ring and take `f (ofInt k) = k` for every
+integer `k`; when `C` is a ring,
+{name}`HexReflectTheory.coeffLaws_ofRingHom` turns that hypothesis into the
+coefficient laws for `f`. The classified forms require only a commutative
+semiring `C` and take the coefficient laws for `f` directly, stated for the
+classified ring, with the agreements on zero, one, addition and
+multiplication described below. For the integer provider `C` is `ℤ`; the
+integer specializations below fix `f` as the integer cast and need neither
+hypothesis.
 
 {docstring HexReflectTheory.coeffLaws_ofRingHom}
 
