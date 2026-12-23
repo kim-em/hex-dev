@@ -30,50 +30,17 @@ cannot see, or by an exported contract:
 - structure fields read by destructuring;
 - SPEC-named theorems.
 
-The executables `HexCoverings.Characterization`, `HexCoverings.ReplayProfile`,
-`HexCoverings.ReplayTime` and `HexCoverings.Sweep` are outside the producer's
-import closure. Each links an executable, so importing them would rebuild
-their native code. They refer to these `HexCoveringsTheory` declarations by
-name, and every one of them is public:
+The inventory covers the import closure of the main library. It excludes the separate lint
+target `HexCoveringsTheory.LintTests` and the four executables `HexCoverings.Characterization`,
+`HexCoverings.ReplayProfile`, `HexCoverings.ReplayTime` and `HexCoverings.Sweep`. Their direct
+references to `HexCoveringsTheory` were collected separately by elaborating each root module
+with a command that records the constants its own declarations use. All of the referenced
+constants are public.
 
-- `Hex.Coverings.Chain.Kron.value`: `HexCoverings.Characterization`, `HexCoverings.ReplayProfile`
-- `Hex.Coverings.Chain.base`: `HexCoverings.ReplayTime`, `HexCoverings.Sweep`
-- `Hex.Coverings.Tactic.Quote`: `HexCoverings.ReplayProfile`
-- `Hex.Coverings.Tactic.Quote.bound`: `HexCoverings.ReplayProfile`, `HexCoverings.ReplayTime`
-- `Hex.Coverings.Tactic.Quote.boundary`: `HexCoverings.Characterization`
-- `Hex.Coverings.Tactic.Quote.cell`: `HexCoverings.ReplayProfile`
-- `Hex.Coverings.Tactic.Quote.chain`: `HexCoverings.ReplayProfile`
-- `Hex.Coverings.Tactic.Quote.cover`: `HexCoverings.ReplayProfile`, `HexCoverings.Sweep`
-- `Hex.Coverings.Tactic.Quote.fact`: `HexCoverings.ReplayProfile`
-- `Hex.Coverings.Tactic.Quote.known`: `HexCoverings.Sweep`
-- `Hex.Coverings.Tactic.Quote.make`: `HexCoverings.ReplayProfile`
-- `Hex.Coverings.Tactic.Quote.model`: `HexCoverings.Sweep`
-- `Hex.Coverings.Tactic.Quote.node`: `HexCoverings.ReplayProfile`
-- `Hex.Coverings.Tactic.Quote.op`: `HexCoverings.ReplayProfile`
-- `Hex.Coverings.Tactic.Quote.point`: `HexCoverings.ReplayProfile`
-- `Hex.Coverings.Tactic.Quote.resCerts`: `HexCoverings.ReplayProfile`
-- `Hex.Coverings.Tactic.Quote.sample`: `HexCoverings.ReplayProfile`
-- `Hex.Coverings.Tactic.ReifiedQF.value`: `HexCoverings.Characterization`, `HexCoverings.ReplayProfile`
-- `Hex.Coverings.Tactic.counterexample`: `HexCoverings.Sweep`
-- `Hex.Coverings.Tactic.listExpr`: `HexCoverings.ReplayProfile`
-- `Hex.Coverings.Tactic.localReals`: `HexCoverings.Characterization`, `HexCoverings.ReplayProfile`
-- `Hex.Coverings.Tactic.pairExpr`: `HexCoverings.ReplayProfile`
-- `Hex.Coverings.Tactic.reifyQF`: `HexCoverings.Characterization`, `HexCoverings.ReplayProfile`
-- `HexCoveringsTheory.BPoly.spec`: `HexCoverings.ReplayProfile`
-- `HexCoveringsTheory.BasisSpec.pair`: `HexCoverings.ReplayProfile`
-- `HexCoveringsTheory.Cell.cover`: `HexCoverings.ReplayProfile`, `HexCoverings.Sweep`
-- `HexCoveringsTheory.Covering.FamsOK.pair`: `HexCoverings.ReplayProfile`
-- `HexCoveringsTheory.Covering.FamsOK.single`: `HexCoverings.ReplayProfile`
-- `HexCoveringsTheory.Covering.Lifting.child`: `HexCoverings.ReplayProfile`
-- `HexCoveringsTheory.Covering.Lifting.fams`: `HexCoverings.ReplayProfile`
-- `HexCoveringsTheory.Covering.PtOK.count`: `HexCoverings.ReplayProfile`
-- `HexCoveringsTheory.McGood.order`: `HexCoverings.ReplayProfile`, `HexCoverings.ReplayTime`
-- `HexCoveringsTheory.PathGood.sign`: `HexCoverings.ReplayProfile`
-- `HexCoveringsTheory.RootStack.count`: `HexCoverings.ReplayProfile`
-- `HexCoveringsTheory.RootStack.root`: `HexCoverings.ReplayProfile`
-- `HexCoveringsTheory.RootStack.same`: `HexCoverings.ReplayProfile`
-- `HexCoveringsTheory.bound`: `HexCoverings.ReplayProfile`, `HexCoverings.ReplayTime`
-- `HexCoveringsTheory.term`: `HexCoverings.Characterization`, `HexCoverings.ReplayProfile`
+- `HexCoverings.Characterization`: `Hex.Coverings.Tactic.ReifiedQF`, `Hex.Coverings.Tactic.localReals`, `Hex.Coverings.Tactic.reifyQF`.
+- `HexCoverings.ReplayProfile`: `Hex.Coverings.Tactic.Quote`, `Hex.Coverings.Tactic.Quote.bpoly`, `Hex.Coverings.Tactic.Quote.cover`, `Hex.Coverings.Tactic.Quote.fact`, `Hex.Coverings.Tactic.Quote.make`, `Hex.Coverings.Tactic.Quote.op`, `Hex.Coverings.Tactic.Quote.rchain`, `Hex.Coverings.Tactic.Quote.resCerts`, `Hex.Coverings.Tactic.Quote.sample`, `Hex.Coverings.Tactic.Quote.witness`, `Hex.Coverings.Tactic.Quote.zpoly`, `Hex.Coverings.Tactic.ReifiedQF`, `Hex.Coverings.Tactic.listExpr`, `Hex.Coverings.Tactic.localReals`, `Hex.Coverings.Tactic.pairExpr`, `Hex.Coverings.Tactic.reifyQF`.
+- `HexCoverings.ReplayTime` and `HexCoverings.Sweep` make no direct reference. They elaborate
+  goals that run the `nra` tactic, which reaches the library through `evalNra`.
 
 The counts depend on the import closure and on the producer's filter for
 generated declarations. Anonymous examples, elaborator registration,
