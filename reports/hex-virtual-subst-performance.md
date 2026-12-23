@@ -132,6 +132,23 @@ widens slowly, so ranking adds lower-order work here, and per-step `Θ(b)` and c
 dominates at these block sizes.
 No rerun was made.
 
+Attribution of the shortfall (the last attribution round; `probes/`, `profiles/`). `qeChain`
+grows 510× from `k = 4` to 64 against 12 288× for `k³ log k`. The model's own per-step terms, a
+constant, `Θ(b)` and `Θ(b² log b)` for a step with `b` coordinates left, summed over the `k`
+steps and fitted with nonnegative coefficients on `k = 4, 16, 64`, predict the held-out rungs
+within 1% for `qeChain` (224.9 and 5 032 µs against 222.6 and 4 998 µs at 8 and 32) and 5% for
+`qeBlocks` (219.8 and 5 019 µs against 218.9 and 4 771 µs). Under that fit the `b² log b`
+term's share rises from 27% of the time at `k = 16` to 70% at 64, so the asymptotic term is not
+yet dominant over the range. A user-space profile of `qeChain` (`profiles/qeChain-{16,64}.txt`,
+the whole process, child spawns and start-up included) shows the direction but not that size:
+the phases whose work per step grows as `b²` (slot assignment's hash lookups on exponent vectors
+in `Kernel.slotted`, deduplication, list indexing and `ListPoly` comparison) grow from 8.3% to
+23.4% of the samples, start-up is 13.1% and 11.2%, and allocation and reference counting 28.6%
+and 24.6%. The largest quadratic phase at 64 is slot assignment, not the `ListPoly.distinct`
+sort the model names as its leading term (2.4%). Open observation: the per-step terms account
+for the shortfall by the fit, the profile confirms that the higher-order phases are still a
+minority at `k = 64`, and the profile shares do not reproduce the fitted 70%.
+
 ## #12321: lazy feasibility in `Kernel.qe`, paired AB/BA
 
 Arm A is `8594126ce1` with #12321 reverted (`b8072b9157`); arm B is `8594126ce1`, main
@@ -163,7 +180,7 @@ the `k = 128` rungs arm A did not reach.
 ## `roots` and `publicElim`: operation count and working set
 
 Both grew faster than their `k²` models in run 1: local exponents 2.47 and 2.21 (`roots`) and
-2.46 and 2.18 (`publicElim`) over 32→64→128, after 1.58 at 1→2 and 2.0 to 2.1 from 2 to 32. Additional
+2.46 and 2.18 (`publicElim`) over 32→64→128, after 1.58 (`roots`) and 2.17 (`publicElim`) at 1→2 and 2.0 to 2.1 from 2 to 32. Additional
 lower-order work cannot raise an exponent, so the model was checked against counted work.
 
 Counting the output of `Kernel.disjuncts` on `prepRoots k` (a scratch program against the run's
@@ -185,8 +202,8 @@ and 145 MB at 128. A user-space CPU profile (`perf record -e cpu-clock:u`) at `k
 freeing at 33.6% and 42.7%, and the result hash, a single pass over the output, at 9.8% and
 16.4%; the remainder at `k = 32` is mostly process start-up. The ratio of memory management
 to arithmetic is unchanged (1.71, 1.70), and the hash's share grows, while the work of both is
-`Θ(k²)`. The per-unit cost of every phase grows with the working set as the output stops
-fitting in the caches; no phase does more work than the count.
+`Θ(k²)`. The per-unit cost of the phases grows with the output's size; no phase does more work than the
+count. That the growth comes from cache capacity specifically is not shown.
 
 Same-work control (run 3, `rootsHash`, commit `1679b63823`): the timed function is only the
 result hash, over the `roots` output computed once as preparation and kept resident, so every
@@ -251,7 +268,9 @@ and terms, innermost elimination first; each step's input is the previous step's
 | blocks | 4 | (9, 8) | (5, 6), (3, 4), (1, 2), (1, 0) |
 | blocks | 16 | (33, 32) | (29, 30), (27, 28), …, (1, 2), (1, 0): two nodes and two terms fewer per step |
 
-Each elimination of the chain and block ladders shrinks the formula by a constant, so a step
+The ranked `Kernel.qe` runs, observed per step through `qeAuxM`'s `note`
+(`probes/axes2.out.txt`), eliminate `x_{k-1}` first and leave the same sizes at every step as the
+producer's proposals at `k = 4` and 16. Each elimination of the chain and block ladders shrinks the formula by a constant, so a step
 with `b` coordinates left sees `Θ(b)` atoms, as the ranked-elimination models assume; `Kernel.qe`
 returns a one-node output on both.
 
@@ -266,10 +285,11 @@ Boolean structure. The Boolean ladders' inputs are trees without repeated subfor
 from the `⊤` and atom leaves (`growing` and `growingLeft`: 257 tree and 194 DAG nodes at
 `k = 64`; `alternating`: 129 and 129), and their simplified outputs have equal tree and DAG
 counts (129). Sharing matters in two places. The `↔`-free expansion of `iffs` has
-`2^(k+3) − 7` tree nodes (2 041 at `k = 8`, 524 281 at 16) but `8k + 1` DAG nodes (65 and 129),
-which is why `Kernel.decideTree` decides `↔` without expanding it. The `roots` output's DAG
-has about half its tree nodes (20 277 of 40 783 at `k = 16`, 82 541 of 166 815 at 32): each
-atom recurs under several test points. The kernel's `Formula` is a tree, so the work counts
+`2^(k+3) − 7` tree nodes (2 041 at `k = 8`, 524 281 at 16) but `4k + 3` DAG nodes on the built
+expansion (19, 35 and 51 at `k = 4`, 8 and 12; `probes/axes2.out.txt`),
+which is why `Kernel.decideTree` decides `↔` without expanding it. The `roots` output, joined into
+one disjunction, has about half as many DAG nodes as tree nodes (20 373 of 40 783 at `k = 16`,
+82 733 of 166 815 at 32; `probes/axes2.out.txt`): each atom recurs under several test points. The kernel's `Formula` is a tree, so the work counts
 and models above use tree nodes, as the SPEC requires for the expanded bound.
 
 Arithmetic (run 3): normalization and polynomial replay, on the `bits`, `arity` and `dense`
@@ -286,7 +306,7 @@ with and without #12425, which changes only the producer's simplification.
 
 | registration | model | params | verdict | medians | disposition |
 |---|---|---|---|---|---|
-| `bitsNormalize` | `k` | 1024–65536 | inconclusive (β −0.599) | 1.92, 2.23, 4.01, 10.1 µs | A per-call constant dominates the lower rungs: `c₀ + c₁k` through the top two rungs (`c₀` ≈ 1.98 µs, `c₁` ≈ 1.24·10⁻⁴ µs per bit) predicts 2.11 and 2.49 µs at 1024 and 4096, where 1.92 and 2.23 µs were observed. Not claimed consistent. |
+| `bitsNormalize` | `k` | 1024–65536 | inconclusive (β −0.599) | 1.92, 2.23, 4.01, 10.1 µs | A per-call constant dominates the lower rungs: `c₀ + c₁k` through the top two rungs (`c₀` ≈ 1.98 µs, `c₁` ≈ 1.24·10⁻⁴ µs per bit) predicts 2.11 and 2.49 µs at 1024 and 4096, where 1.92 and 2.23 µs were observed (within 12%). A profile at 1024 (`profiles/bitsNormalize-1024.txt`) puts the size-proportional GMP addition and copying at about 3% of the samples and the allocation and freeing of the results' GMP integers and list cells at about 25%, a cost per term independent of `k`. Not claimed consistent. |
 | `arityNormalize` | `k` | 16–4096 | consistent (β −0.022) | 1.08 µs … 188 µs | Consistent. |
 | `denseNormalize` | `k * Nat.log2 (k + 1)` | 4–256 | consistent (β −0.054) | 42.5 µs, 288 µs, 1.65 ms, 8.62 ms | Consistent, with the coefficient growth unpriced as stated. |
 | `bitsReplay` | `k * k` | 1024–65536 | inconclusive (β −0.805) | 49.4 µs, 160 µs, 928 µs, 6.89 ms | Faster than the upper bound, which satisfies it; within 4% of run 1's `bits` at every rung, so the replay costs the elimination. |
@@ -303,8 +323,8 @@ times exactly `dense`'s elimination after that same preparation. In one alternat
 (`dense`, `denseAfterElim`, `denseReplay`, then reversed; CPU 1; `dense-replay/c*`), the medians
 are 1.22 and 1.00 s for `dense`, 1.76 and 1.58 s for `denseAfterElim`, and 1.58 and 1.58 s for
 `denseReplay`; an earlier pair (`dense-replay/r*`, CPU 3) gave 0.96 and 0.92 s against 1.71 and
-1.59 s. The same work costs the same after that preparation whether or not it is a replay, which
-supports the hypothesis that the excess comes from the heap state the preparation leaves
+1.59 s. The same work costs about the same after that preparation whether or not it is a replay
+(within 11% in each round), which supports the hypothesis that the excess comes from the heap state the preparation leaves
 (fragmentation), not from `checkElim`; the replay itself costs the elimination. The first
 `dense` sample has a 28% spread, and no rerun was made.
 
@@ -423,12 +443,25 @@ not part of this branch.
 
 ## Open findings
 
-- `psatzSolve`: its trials are bimodal by about 2× from `k = 8` on. Like trials grow as `k²`;
-  the bimodality is not explained.
+- `psatzSolve`: its trials are bimodal by about 2× from `k = 8` on. Like trials grow as `k²`.
+  Four single-trial profiles at `k = 256` (`profiles/psatzSolve-{slow,fast}.txt`; one 26.1 ms,
+  three 14.9 to 15.1 ms) put the slow mode's extra time in glibc `realloc` (11.1% of samples
+  against 1.6%, with `_int_realloc` at 2.7%) and GMP integer initialisation (`__gmpz_init_set_ui`,
+  4.1%), so the modes differ in how the growing rational coefficients are reallocated. Open
+  observation: what makes a process take one mode or the other is not established.
 - The `decideCert` and `decideCertified` models omit the sign-table cost diagnosed above, which
-  remains until the producer keeps the children's order.
-- `produceRefuteChain` is inconclusive against its `k⁴` model, explained above as the eager
-  `feasible` filter; #12295 tracks making it lazy as #12321 did for `Kernel.qe`.
+  remains until the producer keeps the children's order (the separate fix, after which both
+  ladders and the `decide` compare group are rerun).
+- `produceRefuteChain`: tracked implementation defect, #12295 (the eager `feasible` filter in
+  `produceRefute`, which #12321 made lazy in `Kernel.qe`); the measured cost is reported as is,
+  and the fix is outside Phase 4's scope. It is due before the library's Phase 7.
+- `dense` past `k = 64`: the share of the substituted disjuncts' coefficients outside the small
+  `Int` range is 0 of 2 900 at `k = 16`, 2 140 of 11 924 (18%) at 64 and 15 996 of 48 020 (33%)
+  at 256 (`probes/dense-ints.out.txt`), and a profile of `dense` (`profiles/dense-{64,256}.txt`)
+  puts GMP at 1.1% and 10.0% of the samples and allocation at 22.3% and 37.4%. If the rest of
+  the work kept its cost per term product, that growth would account for about 1.5× of the 2.7×
+  rise in cost per term product from 64 to 256. Open observation: the remaining factor of
+  about 1.8 is not attributed.
 
 ## Limitations
 

@@ -18,12 +18,19 @@ dense-replay/               the denseReplay attribution at k = 256: run_pair.sh 
                             57a8ea2064), runs.txt and the exports and console logs
 redlog/                     descriptive Redlog timings: run_redlog.py, the REDUCE input of each
                             instance (<ladder>-<k>.red), its gzipped console output (.out.gz) and
-                            results.jsonl (CPU time inside REDUCE, wall time, answer atoms, exit);
+                            results.jsonl (CPU time inside REDUCE, wall time, answer atoms, exit; status `quantified`
+                            would mark an answer still carrying a quantifier, added after both
+                            passes, none of whose answers does);
                             run-a/ is the first pass, whose parser missed the timing line, with
                             its rows reparsed from the kept outputs. REDUCE CSL revision 7327
                             (snapshot 2026-03-08, built by scripts/oracle/setup_virtual_subst_redlog.sh),
                             Redlog revision 7176, `rlset ofsf` with default switches; the call is
                             `hexr := rlqe(<sentence>)` between two `lisp time()` reads, timeout 60 s.
+profiles/                   user-space profiles (`perf record -e cpu-clock:u`, `perf report --sort symbol`)
+                            of single-rung invocations, pinned, in a 32G scope: qeChain at 16
+                            and 64, psatzSolve at 256 (one slow and three fast single trials),
+                            dense at 64 and 256, bitsNormalize at 1024; whole process, child
+                            spawns and start-up included
 probes/                     scratch programs of the SPEC axis counts, the replay path and the
                             work counts of six run 1 dispositions (Disp), as
                             .lean.txt (not built), with their outputs; run with `lake env lean`

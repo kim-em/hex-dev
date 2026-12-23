@@ -11,6 +11,7 @@ scripts/bench/idle_core.py, one at a time, with a fixed timeout. Usage, from the
     python3 -I reports/data/hex-virtual-subst-bench/redlog/run_redlog.py <redcsl> <timeout-s>
 """
 import json
+import re
 import subprocess
 import sys
 import time
@@ -114,7 +115,13 @@ def main():
                 n = [l.split("@@N", 1)[1] for l in lines if "@@N" in l]
                 row["reduce_cpu_ms"] = int(t[0].strip().rstrip(")")) if t else None
                 row["atoms"] = int(n[0].strip().rstrip("$")) if n else None
-                row["status"] = "ok" if t and n else "error"
+                answer = proc.stdout.split("@@R", 1)[1] if "@@R" in proc.stdout else ""
+                if not (t and n and answer):
+                    row["status"] = "error"
+                elif re.search(r"\b(ex|all)\s*\(", answer):
+                    row["status"] = "quantified"
+                else:
+                    row["status"] = "ok"
             rows.append(row)
             print(json.dumps(row), flush=True)
     (OUT / "results.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))

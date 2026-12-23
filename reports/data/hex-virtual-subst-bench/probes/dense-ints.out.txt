@@ -1,0 +1,4 @@
+dense k=16 output: coefficients=1400 big=0; disjuncts: coefficients=2900 big=0
+dense k=64 output: coefficients=5768 big=82; disjuncts: coefficients=11924 big=2140
+dense k=128 output: coefficients=11592 big=2486; disjuncts: coefficients=23956 big=6780
+dense k=256 output: coefficients=23240 big=7102; disjuncts: coefficients=48020 big=15996
