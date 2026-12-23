@@ -229,7 +229,8 @@ def orderByImpl (n b : Nat) (slots : List Nat) (eqs : List ListPoly)
     (deg : Nat → Nat) : List Nat :=
   ((ranked (n + b) n eqs deg 0 slots (b + 1)).mergeSort (fun a b => !lt b.1 a.1)).map (·.2)
 
-/-- `orderBy` equals `orderByImpl`, which merge-sorts the ranks computed by `ranked`. -/
+/-- Both return the coordinates `n, …, n + b` in stable order by pivot availability, then degree,
+then source binder, innermost first. -/
 @[csimp] theorem orderBy_eq_orderByImpl : @orderBy = @orderByImpl := by
   funext n b slots eqs deg
   simp only [orderBy, orderByImpl, ranked_eq, List.range_eq_range', Nat.sub_zero]
