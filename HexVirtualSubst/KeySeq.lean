@@ -482,9 +482,9 @@ structure KeyTree (κ β : Type) [BEq κ] [Hashable κ] where
   ord : Std.TreeMap Int (κ × β) compare
   /-- The position of each key. -/
   idx : Std.HashMap κ Int
-  /-- The least position allowed for an entry. -/
+  /-- The inclusive lower bound on entry positions. -/
   lo : Int
-  /-- One more than the greatest position allowed for an entry. -/
+  /-- The exclusive upper bound on entry positions. -/
   hi : Int
 
 namespace KeyTree
