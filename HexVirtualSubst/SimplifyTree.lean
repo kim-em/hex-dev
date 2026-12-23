@@ -704,10 +704,11 @@ theorem mergeVal_some {β : Type} {f : β → β → β} {sa sb : Int → Int}
   | some (i, u), none, h => exact .inr (.inl ⟨i, u, rfl, rfl, (Option.some.inj h).symm⟩)
   | none, some (j, v), h => exact .inr (.inr ⟨j, v, rfl, rfl, (Option.some.inj h).symm⟩)
 
-/-- For two invariant states and `lo ≤ hi`, strictly increasing position maps that put the first
-source interval before the second inside `[lo, hi)` give an invariant merged state when its tables
-follow `mergeVal` and its dead flag records an input dead flag or a shared literal combining to
-`zsign conj`, and its list form merges the corresponding entry lists. -/
+/-- Take two invariant states, `lo ≤ hi`, and position maps `sa` and `sb`. The maps are strictly
+increasing, send the two source intervals into `[lo, hi)`, and satisfy `sa i < sb j` whenever
+`i < a.hi` and `b.lo ≤ j`. Then the merged state is invariant when its tables follow `mergeVal`
+and its dead flag records an input dead flag or a shared literal combining to `zsign conj`, and
+its list form merges the corresponding entry lists. -/
 theorem inv_merge (conj : Bool) {a b : St} (ha : a.Inv conj) (hb : b.Inv conj) {L : LTab}
     {O : OTab} {lo hi : Int} {dead : Bool} (sa sb : Int → Int)
     (hsa : ∀ i j, i < j → sa i < sa j) (hsb : ∀ i j, i < j → sb i < sb j)
@@ -1079,8 +1080,9 @@ theorem fold_items (conj : Bool) {s : St} (hs : s.Good conj) (c : Col) :
   rw [KeySeq.foldl_pushL _ _ s.col.lits hs.1.lits.distinct,
     KeySeq.foldl_pushL _ _ s.col.oth hs.1.oth.distinct]
 
-/-- Starting from a state satisfying `Inv`, adding children that are not nodes of the selected
-connective one at a time preserves `Inv` and agrees with folding `Col.step` over `s.col`. -/
+/-- Starting from a state `s` satisfying `Inv`, adding a list of children whose root constructors
+differ from the selected connective preserves `Inv`. The resulting list state is the left fold of
+`Col.step conj` over those children from `s.col`. -/
 theorem steps_spec (conj : Bool) :
     ∀ (l : List Formula) {s : St}, s.Inv conj → (∀ ψ ∈ l, isNode conj ψ = false) →
       (l.foldl (St.step conj) s).Inv conj ∧
@@ -1810,9 +1812,11 @@ theorem chainArm_spec (conj iff : Bool) (rs : List Res) (h : ∀ r ∈ rs, r.Goo
       rw [h012.2, h01.2, hn, (hx false).2, (hx true).2, expandChain, hb, Bool.cond_true]
 
 /-- If `goImpl fuel` gives a good result with formula `go fuel` for every polarity and formula,
-then applying `chainArm` to the results for the children `cs` gives a good result whose formula is
-`expandChain` of the simplified children when an original child is a biconditional and `combine`
-of their flattened parts otherwise. -/
+then applying `chainArm` to the results for the children `cs` gives a good result. Its formula is
+`expandChain` of the simplified children when an original child is a biconditional, and otherwise
+`combine conj` of the concatenated parts of the simplified children, obtained by flattening their
+outermost occurrences of the connective selected by `conj` from left to right, taking a formula
+with any other root constructor as one part. -/
 theorem chain_arm (conj : Bool) (fuel : Nat) (cs : List (Bool × Formula))
     (ih : ∀ c : Bool × Formula, (goImpl fuel c.1 c.2).Good ∧
       (goImpl fuel c.1 c.2).toF = go fuel c.1 c.2) :
