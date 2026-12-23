@@ -580,8 +580,8 @@ theorem pushL_keep {κ : Type} [BEq κ] {l : List (κ × Unit)} {k : κ}
     unfold KeySeq.bump
     split <;> rfl
 
-/-- Adding a child that is not a node of the connective preserves the invariant and agrees with
-`Col.step` on `s.col`. -/
+/-- Starting from a state satisfying `Inv`, adding a child that is not a node of the selected
+connective preserves `Inv` and agrees with `Col.step` on `s.col`. -/
 theorem step_spec (conj : Bool) {s : St} (hs : s.Inv conj) {ψ : Formula}
     (hn : isNode conj ψ = false) :
     (s.step conj ψ).Inv conj ∧ (s.step conj ψ).col = s.col.step conj ψ := by
@@ -1079,8 +1079,8 @@ theorem fold_items (conj : Bool) {s : St} (hs : s.Good conj) (c : Col) :
   rw [KeySeq.foldl_pushL _ _ s.col.lits hs.1.lits.distinct,
     KeySeq.foldl_pushL _ _ s.col.oth hs.1.oth.distinct]
 
-/-- Adding children that are not nodes of the connective one at a time preserves the invariant and
-agrees with folding `Col.step` over `s.col`. -/
+/-- Starting from a state satisfying `Inv`, adding children that are not nodes of the selected
+connective one at a time preserves `Inv` and agrees with folding `Col.step` over `s.col`. -/
 theorem steps_spec (conj : Bool) :
     ∀ (l : List Formula) {s : St}, s.Inv conj → (∀ ψ ∈ l, isNode conj ψ = false) →
       (l.foldl (St.step conj) s).Inv conj ∧
@@ -1163,8 +1163,9 @@ theorem absorbF_spec (conj : Bool) {s : St} (hs : s.Inv conj) (f : Formula) :
     rw [parts_leaf conj hn]
     exact St.step_spec conj hs hn
 
-/-- Adding a good result preserves the invariant and agrees with adding the children of the top
-chain of its formula by `Col.step`. -/
+/-- Starting from a state satisfying `Inv`, adding a `Good` result preserves `Inv` and agrees
+with adding the flattened parts of the result's formula, the children of its top chain, by
+`Col.step`. -/
 theorem absorb_spec (conj : Bool) {s : St} (hs : s.Inv conj) {r : Res} (hr : r.Good) :
     (absorb conj s r).Inv conj ∧
       (absorb conj s r).col = (parts conj r.toF []).foldl (Col.step conj) s.col := by
@@ -1200,8 +1201,9 @@ theorem foldl_chainParts (conj : Bool) :
     rw [chainParts, List.foldr_cons, parts_acc, List.foldl_append, List.foldl_cons]
     exact foldl_chainParts conj rs _
 
-/-- Adding good results one at a time preserves the invariant and agrees with folding `Col.step`
-over the top chain of each result in turn. -/
+/-- Starting from a state satisfying `Inv`, adding `Good` results one at a time preserves `Inv`
+and agrees with folding `Col.step` over the flattened parts of each result's formula, the children
+of its top chain, in turn. -/
 theorem foldl_absorb (conj : Bool) :
     ∀ (rs : List Res) {s : St}, s.Inv conj → (∀ r ∈ rs, r.Good) →
       (rs.foldl (absorb conj) s).Inv conj ∧ (rs.foldl (absorb conj) s).col =
