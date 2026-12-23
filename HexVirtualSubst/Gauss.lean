@@ -146,8 +146,12 @@ theorem equations_or (φ ψ : Formula) :
     equations true (.or φ ψ) = equations true φ ++ equations true ψ :=
   equationsOnto_eq φ true _
 
+/-- No equation of a conjunction is collected in disjunctive position; `simp` uses it as a
+definitional step, which leaves no constant in the proof term. -/
 theorem equations_and_true (φ ψ : Formula) : equations true (.and φ ψ) = [] := rfl
 
+/-- No equation of a disjunction is collected in conjunctive position; `simp` uses it as a
+definitional step, which leaves no constant in the proof term. -/
 theorem equations_or_false (φ ψ : Formula) : equations false (.or φ ψ) = [] := rfl
 
 theorem equations_tt (b : Bool) : equations b .tt = [] := by cases b <;> rfl
@@ -1708,10 +1712,6 @@ theorem step_eq {n : Nat} {b : Int} {c : ListPoly} {T : PowTrie} {k : Nat} (hk :
 Compiled code runs `mark`, `erase`, `pending`, `eqAt` and `step` with at most a fixed
 number of native frames, through the twins below. -/
 
-theorem sizeOf_pos (φ : Marked) : 0 < sizeOf φ := by
-  cases φ <;> simp only [atom.sizeOf_spec, tt.sizeOf_spec, ff.sizeOf_spec, not.sizeOf_spec,
-    and.sizeOf_spec, or.sizeOf_spec, iff.sizeOf_spec] <;> omega
-
 /-- `φ` folded bottom-up into `β`: atoms by `g`, `true` and `false` by `t` and `f`, and the
 connectives by `onNot`, `onAnd` and `onOr`. -/
 def rebuild {β : Type} (g : ListPoly → Cmp → Option Nat → β) (t f : β) (onNot : β → β)
@@ -1772,7 +1772,7 @@ termination_by todo => (todo.map Build.cost).sum
 decreasing_by
   all_goals simp_wf
   all_goals simp [Build.cost]
-  all_goals first | omega | exact sizeOf_pos _
+  all_goals omega
 
 theorem rebuildGo_visit {β : Type} (g : ListPoly → Cmp → Option Nat → β) (t f : β)
     (onNot : β → β) (onAnd onOr onIff : β → β → β) (d : β) :

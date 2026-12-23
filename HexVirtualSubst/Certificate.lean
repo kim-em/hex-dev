@@ -867,6 +867,8 @@ theorem Edit.wrap_wrap (k k' : Formula → Formula) (e : Edit) :
     (e.wrap k).wrap k' = e.wrap (fun ψ => k' (k ψ)) := by
   cases e <;> rfl
 
+/-- Wrapping a failed edit fails; `simp` uses it as a definitional step, which leaves no constant in
+the proof term. -/
 theorem Edit.wrap_fail (k : Formula → Formula) : Edit.fail.wrap k = .fail := rfl
 
 /-- `modifyC f path φ` inside the holes `hs`, descending by tail calls (`modifyCGo_eq`). -/

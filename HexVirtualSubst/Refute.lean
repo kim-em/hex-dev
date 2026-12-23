@@ -978,8 +978,12 @@ theorem Pending.good_set {cs : Conjuncts} {flat : Bool} (hs : cs.Sized)
   · exact hf h c hc
   · exact ha
 
+/-- Forcing `Thunk.mk f` runs `f`; `simp` uses it as a definitional step, which leaves no constant
+in the proof term. -/
 theorem get_thunk {α : Type} (f : Unit → α) : (Thunk.mk f).get = f () := rfl
 
+/-- Forcing `Thunk.pure a` gives `a`; `simp` uses it as a definitional step, which leaves no
+constant in the proof term. -/
 theorem get_thunk_pure {α : Type} (a : α) : (Thunk.pure a).get = a := rfl
 
 theorem refuteLoop_id (budget : Budget) (ps : List Pending) (hp : ∀ p ∈ ps, p.Good) :

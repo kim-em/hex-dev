@@ -349,8 +349,14 @@ theorem polysOnto_eq (φ : Formula) (acc : List ListPoly) : polysOnto φ acc = p
     simp only [ihp, ihq, List.append_nil, List.append_assoc]
 
 @[simp] theorem polys_atom (p : ListPoly) (c : Cmp) : polys (.atom p c) = [p] := rfl
+/-- `polys` of `true`; `simp` uses it as a definitional step, which leaves no constant in the proof
+term. -/
 @[simp] theorem polys_tt : polys .tt = [] := rfl
+/-- `polys` of `false`; `simp` uses it as a definitional step, which leaves no constant in the proof
+term. -/
 @[simp] theorem polys_ff : polys .ff = [] := rfl
+/-- `polys` of a negation; `simp` uses it as a definitional step, which leaves no constant in the
+proof term. -/
 @[simp] theorem polys_not (p : Formula) : polys (.not p) = polys p := rfl
 @[simp] theorem polys_and (p q : Formula) : polys (.and p q) = polys p ++ polys q := by
   show polysOnto p (polysOnto q []) = _

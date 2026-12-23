@@ -21,8 +21,7 @@ local sign theorems over `ℝ`, connects executable formulas to `toProp`, owns
 the reverse translation of a residual into RCF's sentence language
 (`HexVirtualSubstTheory.Residue`, which
 `HexRealCoefficients.RealFormula` imports), and implements the tactic.
-Generalization to an ordered field with `IsRealClosed` is a later theorem extension; arbitrary ordered
-fields do not suffice for quadratic root existence.
+The theorems are stated over `ℝ`.
 
 `HexVirtualSubst` sets `precompileModules`: the tactic runs the eliminator and
 both producers during elaboration, where interpreted execution is far slower
@@ -75,8 +74,8 @@ The reference generator emits at most `6*m+1` syntactic test points for `m`
 distinct atom polynomials, counting both quadratic and linear guarded
 alternatives. At a fixed valuation at most `4*m+1` are active before
 deduplication. Thus the often-quoted factor `2*m+1` is not a bound for this
-unpruned symbolic list. A later relation-sensitive generator needs its own
-coverage theorem before replacing this generator.
+unpruned symbolic list. Replacing this generator requires a coverage theorem
+for the replacement.
 
 A formula is read over a list of reals, `holds ρ φ`, with the eliminated
 coordinate last. `Bounded n φ` says that every atom polynomial of `φ` has
@@ -337,10 +336,21 @@ given sufficient budget, without claiming a bound independent of output size.
 
 The compiled certificate route separates two types of claims:
 
-| Checker | Headline theorem |
+| Checker | Soundness theorem |
 | --- | --- |
 | `Kernel.checkElim q n φ p` | Acceptance implies `∀ρ, p.output.toProp ρ ↔ ∃x, φ.toProp (append ρ x)` for `q = ∃`, dually for `∀` (`Kernel.checkElim_sound`). |
 | `Kernel.checkRefute n φ r` | Acceptance implies `∀ρ, ¬∃x, φ.toProp (append ρ x)` (`Kernel.checkRefute_sound`). |
+
+The checkers' soundness lemmas are proved in `HexVirtualSubstTheory`, whose
+headline theorems are the six closing lemmas listed in its SPEC, §Headline
+correctness theorems; this library states no headline theorem of its own.
+
+The producers the tactic runs during elaboration are generic in a `tick`
+action, and at `m := Id` they compute the kernel functions the proof
+evaluates: `qeM_id`, `decideCertM_id` and `refuteSentenceM_id`, with the
+step lemmas they rest on. Soundness does not depend on them; they are
+regression guards that the result found during elaboration is the one the
+kernel then checks.
 
 The checker, not the producer, supplies everything coverage depends on: it
 regenerates the complete set of required test points, binds each branch to the
@@ -982,14 +992,16 @@ right-hand interval meaning of ε. Show a degree refusal and its residual
 formula, an RCF fast path, and a deliberately rejected certificate. Separate
 an exact QE result from a refutation-only weakening.
 
-Cubic substitution is a stated extension, following Weispfenning (ISSAC
-1994) and Košta's 2016 thesis, including root descriptions/Thom encodings,
-degenerations, clustering, and a new completeness theorem and rule tables.
-It must revise the degree and complexity contracts and gain independent
-fixtures before the tactic accepts degree three. It is not enabled by
-silently increasing the quadratic degree check. Relation-sensitive test
-points, local guard pruning, and broader real-closed-field semantics are
-separate proved improvements to the reference design, as Gauss pivots are.
+Cubic substitution (Weispfenning, ISSAC 1994; Košta 2016) is outside this
+library. The elimination set covers a coordinate of degree at most two. A
+coordinate of higher degree that no Gauss pivot removes is declined with
+`degreeExceeded`, although the tactic may still close such a goal through its
+`rcf` fallback. Adding cubic substitution requires root descriptions or Thom
+encodings, degeneration and clustering, its own completeness theorem and rule
+tables, revised degree and complexity contracts, and independent fixtures; it
+must not be enabled by raising the quadratic degree bound. Relation-sensitive
+test points, local guard pruning, and fields other than `ℝ` are likewise
+outside the proved scope.
 
 ## References
 
