@@ -79,9 +79,10 @@ def equationsCut : Nat → Bool → @& Formula → List ListPoly → List ListPo
   | k + 1, true, .or p q, acc => equationsCut (k + 1) true p (equationsCut k true q acc)
   | _ + 1, _, _, acc => acc
 
-/-- For every cutoff `k`, `equationsCut k b φ acc` and `equationsOnto b φ acc` both prepend to
-`acc` the polynomials `p`, in left-to-right order, with `p = 0` a top-level conjunct of `φ`, or
-of `¬ φ` when `b` holds. -/
+/-- For every cutoff `k`, both prepend the selected atom polynomials to `acc` in left-to-right
+order. The traversal starts in negative polarity when `b` holds, flips polarity through
+negation, follows conjunctions in positive polarity and disjunctions in negative polarity, and
+selects equations in positive polarity and disequalities in negative polarity. -/
 theorem equationsCut_eq :
     ∀ (k : Nat) (b : Bool) (φ : Formula) (acc : List ListPoly),
       equationsCut k b φ acc = equationsOnto b φ acc
@@ -105,9 +106,10 @@ theorem equationsCut_eq :
     List ListPoly :=
   equationsCut 64 b φ acc
 
-/-- `equationsOnto b φ acc` and `equationsOntoImpl b φ acc` both prepend to `acc` the polynomials
-`p`, in left-to-right order, with `p = 0` a top-level conjunct of `φ`, or of `¬ φ` when `b`
-holds; `equationsOntoImpl` does so at bounded native stack. -/
+/-- Both prepend the selected atom polynomials to `acc` in left-to-right order. The traversal
+starts in negative polarity when `b` holds, flips polarity through negation, follows
+conjunctions in positive polarity and disjunctions in negative polarity, and selects equations
+in positive polarity and disequalities in negative polarity. -/
 @[csimp] theorem equationsOnto_eq_equationsOntoImpl : @equationsOnto = @equationsOntoImpl := by
   funext b φ acc; exact (equationsCut_eq 64 b φ acc).symm
 
@@ -117,7 +119,8 @@ are `equations_atom`, `equations_not`, `equations_and`, `equations_or` and the
 empty cases. -/
 def equations (b : Bool) (φ : Formula) : List ListPoly := equationsOnto b φ []
 
-/-- `equationsOnto b φ acc` is `equations b φ` prepended to `acc`. -/
+/-- `equationsOnto b φ acc` lists the polynomials selected by `equations b φ`, followed by
+`acc`. -/
 theorem equationsOnto_eq (φ : Formula) :
     ∀ (b : Bool) (acc : List ListPoly), equationsOnto b φ acc = equations b φ ++ acc := by
   unfold equations
@@ -395,7 +398,7 @@ def walkVal (n : Nat) (c : ListPoly) (q : Nat) : PowTrie → Nat → ListPoly
     if (q >>> i) % 2 = 1 then walkVal n c q (fill (fun _ => mul ze c) o) i
     else walkVal n c q (fill (fun _ => ze) z) i
 
-/-- `walkVal` computes the power that `walk` returns. -/
+/-- `walkVal` returns the same polynomial component as `walk` for every input table. -/
 theorem walkVal_eq (n : Nat) (c : ListPoly) (q : Nat) :
     ∀ (i : Nat) (T : PowTrie), walkVal n c q T i = (walk n c q T i).1 := by
   intro i
@@ -571,9 +574,9 @@ def xTermsCut (n : Nat) : Nat → @& Formula → Nat → Nat
   | k + 1, .and p q, a | k + 1, .or p q, a | k + 1, .iff p q, a =>
     let a := xTermsCut n k p a; if 2 ≤ a then a else xTermsCut n (k + 1) q a
 
-/-- For every cutoff `k`, `xTermsCut n k φ a` and `xTerms n φ a` both add to `a` the number of
-terms of `φ` with a nonzero exponent in coordinate `n`, stopping the count once it reaches
-two. -/
+/-- For every cutoff `k`, both add to `a` the number of terms with a nonzero exponent in
+coordinate `n` one atom at a time, counting the whole polynomial of each visited atom and
+skipping the remaining formula once the count is at least two. -/
 theorem xTermsCut_eq (n : Nat) : ∀ (k : Nat) (φ : Formula) (a : Nat),
     xTermsCut n k φ a = xTerms n φ a
   | 0, φ, a => by rw [xTermsCut, xTermsGo_cons, xTermsGo]; split <;> rfl
@@ -585,9 +588,9 @@ theorem xTermsCut_eq (n : Nat) : ∀ (k : Nat) (φ : Formula) (a : Nat),
 /-- `xTerms` at bounded native stack (`xTerms_eq_xTermsImpl`). -/
 @[inline] def xTermsImpl (n : Nat) (φ : Formula) (a : Nat) : Nat := xTermsCut n 64 φ a
 
-/-- `xTerms n φ a` and `xTermsImpl n φ a` both add to `a` the number of terms of `φ` with a
-nonzero exponent in coordinate `n`, stopping the count once it reaches two; `xTermsImpl` does so
-at bounded native stack. -/
+/-- Both add to `a` the number of terms with a nonzero exponent in coordinate `n` one atom at a
+time, counting the whole polynomial of each visited atom and skipping the remaining formula once
+the count is at least two. -/
 @[csimp] theorem xTerms_eq_xTermsImpl : @xTerms = @xTermsImpl := by
   funext n φ a; exact (xTermsCut_eq n 64 φ a).symm
 
@@ -649,8 +652,10 @@ def rowWith (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (e : Nat)
      | .nil => npow n nc.get k k
      | T => PowTrie.pow n nc.get T k)
 
-/-- Given a table of powers of `nc.get`, or the empty table, `rowWith` agrees with `row` at
-`nc.get`. -/
+/-- Given a table of powers of `nc.get`, or the empty table, `rowWith n b nc T e t` and
+`row n b nc.get e t` are both the row `a * b^(e-k) * y^f * nc^k` of the term
+`t = a * y^f * x^k`, for `x` the coordinate `n` and `nc` read as `nc.get`. An empty table
+computes the power directly. -/
 theorem rowWith_eq {n : Nat} {b : Int} {nc : Thunk ListPoly} {T : PowTrie}
     (hT : PowTable n nc.get T) (e : Nat) (t : MvPoly.Kernel.Term Int) :
     rowWith n b nc T e t = row n b nc.get e t := by
@@ -734,9 +739,12 @@ def substFormulaCut (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) :
   | k + 1, .iff p q =>
     mkIff (substFormulaCut n b nc T k p) (substFormulaCut n b nc T k q)
 
-/-- For every depth `k`, `substFormulaCut` and `substFormulaWith` give the same substitution of
-`nc / b` for coordinate `n`, scaled by `b ^ scale n p` in each atom `p` containing it and reading
-the powers of `nc` from `T`, with coordinate `n` dropped from the atoms free of it. -/
+/-- For every depth cutoff, both rebuild the formula with constant folding. For an atom polynomial
+`p` involving coordinate `n`, they sum the rows of its terms, each the product of the monomial with
+the term's first `n` exponents and its coefficient times `b ^ (scale n p - k)`, and the polynomial
+returned for exponent `k` by the power lookup, where `k` is the term's exponent in coordinate `n`.
+An empty table computes the powers directly. For an independent atom polynomial, both truncate the
+exponent vectors to their first `n` entries and normalize. -/
 theorem substFormulaCut_eq (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) :
     ∀ (k : Nat) (φ : Formula), substFormulaCut n b nc T k φ = substFormulaWith n b nc T φ
   | 0, φ => by rw [substFormulaCut, Formula.rebuildGo_single, substFormulaWith_eq_rebuild]
@@ -753,10 +761,12 @@ theorem substFormulaCut_eq (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTri
     (φ : Formula) : Formula :=
   substFormulaCut n b nc T 64 φ
 
-/-- `substFormulaWith` and `substFormulaWithImpl` give the same substitution of `nc / b` for
-coordinate `n`, scaled by `b ^ scale n p` in each atom `p` containing it and reading the powers
-of `nc` from `T`, with coordinate `n` dropped from the atoms free of it;
-`substFormulaWithImpl` does so at bounded native stack. -/
+/-- Both rebuild the formula with constant folding. For an atom polynomial `p` involving coordinate
+`n`, they sum the rows of its terms, each the product of the monomial with the term's first `n`
+exponents and its coefficient times `b ^ (scale n p - k)`, and the polynomial returned for exponent
+`k` by the power lookup, where `k` is the term's exponent in coordinate `n`. An empty table computes
+the powers directly. For an independent atom polynomial, both truncate the exponent vectors to their
+first `n` entries and normalize. -/
 @[csimp] theorem substFormulaWith_eq_substFormulaWithImpl :
     @substFormulaWith = @substFormulaWithImpl := by
   funext n b nc T φ; exact (substFormulaCut_eq n b nc T 64 φ).symm
@@ -787,9 +797,12 @@ def substKeepCut (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) :
   | k + 1, .iff p q =>
     mkIff (substKeepCut n b nc T k p) (substKeepCut n b nc T k q)
 
-/-- For every depth `k`, `substKeepCut` and `substKeepWith` give the same substitution of
-`nc / b` for coordinate `n`, scaled by `b ^ scale n p` in each atom `p` containing it and reading
-the powers of `nc` from `T`, with the atoms free of coordinate `n` kept unchanged. -/
+/-- For every depth cutoff, both rebuild the formula with constant folding. For an atom polynomial
+`p` involving coordinate `n`, they sum the rows of its terms, each the product of the monomial with
+the term's first `n` exponents and its coefficient times `b ^ (scale n p - k)`, and the polynomial
+returned for exponent `k` by the power lookup, where `k` is the term's exponent in coordinate `n`.
+An empty table computes the powers directly. For an independent atom polynomial, both pass it
+unchanged to `mkAtom`. -/
 theorem substKeepCut_eq (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) :
     ∀ (k : Nat) (φ : Formula), substKeepCut n b nc T k φ = substKeepWith n b nc T φ
   | 0, φ => by rw [substKeepCut, Formula.rebuildGo_single, substKeepWith_eq_rebuild]
@@ -805,10 +818,11 @@ theorem substKeepCut_eq (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) 
     (φ : Formula) : Formula :=
   substKeepCut n b nc T 64 φ
 
-/-- `substKeepWith` and `substKeepWithImpl` give the same substitution of `nc / b` for
-coordinate `n`, scaled by `b ^ scale n p` in each atom `p` containing it and reading the powers
-of `nc` from `T`, with the atoms free of coordinate `n` kept unchanged; `substKeepWithImpl` does
-so at bounded native stack. -/
+/-- Both rebuild the formula with constant folding. For an atom polynomial `p` involving coordinate
+`n`, they sum the rows of its terms, each the product of the monomial with the term's first `n`
+exponents and its coefficient times `b ^ (scale n p - k)`, and the polynomial returned for exponent
+`k` by the power lookup, where `k` is the term's exponent in coordinate `n`. An empty table computes
+the powers directly. For an independent atom polynomial, both pass it unchanged to `mkAtom`. -/
 @[csimp] theorem substKeepWith_eq_substKeepWithImpl : @substKeepWith = @substKeepWithImpl := by
   funext n b nc T φ; exact (substKeepCut_eq n b nc T 64 φ).symm
 
@@ -860,10 +874,12 @@ def substKeepImpl (n : Nat) (b : Int) (c : ListPoly) (φ : Formula) : Formula :=
     substKeepWith n b nc (powTable n nc φ) φ
   else substKeepWith n b (Thunk.pure (neg c)) .nil φ
 
-/-- `substFormula` and `substFormulaImpl` give the same exact substitution `x := -c/b`, scaled by
-`b ^ scale n p` in each atom `p` containing `x`, with coordinate `n` dropped from the atoms free
-of `x`; `substFormulaImpl` computes `-c` at most once and shares its powers when at least two
-terms contain `x`. -/
+/-- Both form the same scaled polynomial substitution. For each term of an atom polynomial `p`
+involving coordinate `n`, they retain its first `n` exponents and multiply its coefficient by
+`b ^ (scale n p - k)` and its monomial by `(-c) ^ k`, where `k` is its exponent in coordinate
+`n`. For an independent atom polynomial, both truncate the exponent vectors to their first `n`
+entries and normalize. `substFormulaImpl` computes `-c` at most once and shares its powers when
+at least two terms involve coordinate `n`. -/
 @[csimp] theorem substFormula_eq_substFormulaImpl : @substFormula = @substFormulaImpl := by
   funext n b c φ
   unfold substFormulaImpl
@@ -871,10 +887,12 @@ terms contain `x`. -/
   · exact (substFormulaWith_eq (powTable_spec n (negThunk c) φ) φ).symm
   · exact (substFormulaWith_eq (c := c) (Or.inl rfl) φ).symm
 
-/-- `substKeep` and `substKeepImpl` give the same exact substitution `x := -c/b`, scaled by
-`b ^ scale n p` in each atom `p` containing `x`, with the atoms free of `x` kept unchanged;
-`substKeepImpl` computes `-c` at most once and shares its powers when at least two terms
-contain `x`. -/
+/-- Both form the same scaled polynomial substitution. For each term of an atom polynomial `p`
+involving coordinate `n`, they retain its first `n` exponents and multiply its coefficient by
+`b ^ (scale n p - k)` and its monomial by `(-c) ^ k`, where `k` is its exponent in coordinate
+`n`. For an independent atom polynomial, both pass it unchanged to `mkAtom`. `substKeepImpl`
+computes `-c` at most once and shares its powers when at least two terms involve coordinate
+`n`. -/
 @[csimp] theorem substKeep_eq_substKeepImpl : @substKeep = @substKeepImpl := by
   funext n b c φ
   unfold substKeepImpl
@@ -1216,7 +1234,9 @@ def workOf (cap : Nat) (b : Int) (c : ListPoly) (ks : List (Nat × Nat)) : Nat :
   let g := growth (tc * cmax)
   satSum (cap + 1) (fun ek : Nat × Nat => rowCost cap a bw g ek.1 ek.2) 0 ks
 
-/-- `formulaWork n cap b c φ` is `workOf cap b c (rowExps n φ)`. -/
+/-- `formulaWork n cap b c φ` and `workOf cap b c (rowExps n φ)` are both the sum of the row
+costs of substituting the pivot `(b, c)` into every atom occurrence of `φ`, capped at
+`cap + 1`. -/
 theorem formulaWork_eq_workOf (n cap : Nat) (b : Int) (c : ListPoly) (φ : Formula) :
     formulaWork n cap b c φ = workOf cap b c (rowExps n φ) := by
   simp only [formulaWork, workOf, rowExps, work, rowWork, rowCost]
@@ -1360,8 +1380,10 @@ def tryPivotsImpl (n : Nat) (fits : Formula → Bool) (φ : Formula) (cap : Nat)
     (ps : List ListPoly) : Option Formula :=
   tryPivotsWith n fits φ (Thunk.mk fun _ => rowExps n φ) true cap ps
 
-/-- `tryPivots` is computed by `tryPivotsImpl`, which estimates the first linear pivot in one
-fused pass and later ones from the shared `rowExps n φ`. -/
+/-- Both searches return the first linear pivot's substitution that fits the remaining work
+budget and passes `fits`, or `none` if no pivot qualifies. The implementation accumulates the
+first estimate over the collected atom polynomials and reuses the row-exponent list for later
+estimates. -/
 @[csimp] theorem tryPivots_eq_tryPivotsImpl : @tryPivots = @tryPivotsImpl := by
   funext n fits φ cap ps
   exact tryPivots_eq_tryPivotsWith n fits φ true cap ps
@@ -1479,8 +1501,8 @@ def manyX (n : Nat) (ps : List ListPoly) : Bool :=
 def atIndex (L : List ListPoly) (i : Nat) : Nat ⊕ ListPoly :=
   if h : i < L.length then .inr L[i] else .inl (i - L.length)
 
-/-- `atIndex (L ++ L') i` is the entry of `L` when `i` falls in `L`, and otherwise `atIndex` of
-`L'` at the index left over past `L`. -/
+/-- Indexing `L ++ L'` returns the right injection of the entry when `i` falls in `L`, or looks
+up the leftover index `i - L.length` in `L'`. -/
 theorem atIndex_append (L L' : List ListPoly) (i : Nat) :
     atIndex (L ++ L') i = match atIndex L i with
       | .inr p => .inr p
@@ -1517,7 +1539,8 @@ def eqGo : List (Bool × Formula) → Nat → Nat ⊕ ListPoly
 termination_by l => (l.map fun x => sizeOf x.2).sum
 decreasing_by all_goals (simp_wf; (try simp only [List.map_cons, List.sum_cons]); try omega)
 
-/-- `atIndex (p :: L) i` is `p` when `i = 0`, and `atIndex L (i - 1)` otherwise. -/
+/-- Indexing `p :: L` at zero returns `.inr p`, and any positive index `i` delegates to `L` at
+`i - 1`. -/
 theorem atIndex_cons (p : ListPoly) (L : List ListPoly) (i : Nat) :
     atIndex (p :: L) i = if i = 0 then .inr p else atIndex L (i - 1) := by
   unfold atIndex
@@ -1572,7 +1595,8 @@ decreasing_by all_goals (simp_wf; (try simp only [List.map_cons, List.sum_cons])
 equation. -/
 def eqAt (b : Bool) (φ : Formula) (i : Nat) : Nat ⊕ ListPoly := eqGo [(b, φ)] i
 
-/-- `eqAt b φ i` is `atIndex (equations b φ) i`. -/
+/-- `eqAt b φ i` returns the `i`-th polynomial selected by `equations b φ`, or the index left
+over after that equation list, as `atIndex` does. -/
 theorem eqAt_eq (φ : Formula) (b : Bool) (i : Nat) : eqAt b φ i = atIndex (equations b φ) i := by
   simp [eqAt, eqGo_eq]
 
@@ -1768,7 +1792,8 @@ def eqAt : Bool → Marked → Nat → Nat ⊕ ListPoly
     | .inl j => eqAt true ψ j
   | _, _, i => .inl i
 
-/-- `eqAt b φ i` is `atIndex (equations b φ.erase) i`. -/
+/-- `eqAt b φ i` returns the `i`-th polynomial selected by `equations b` from the erasure
+`φ.erase`, or the index left over after that equation list, as `atIndex` does. -/
 theorem eqAt_eq (φ : Marked) :
     ∀ (b : Bool) (i : Nat), eqAt b φ i = atIndex (equations b φ.erase) i := by
   induction φ with
@@ -2210,9 +2235,10 @@ def stepCut (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (k : Nat) :
   | j + 1, .iff φ ψ =>
     bicond (stepCut n b nc T k j φ) (stepCut n b nc T k j ψ)
 
-/-- For every depth `j`, `stepCut n b nc T k j φ` and `step n b nc T k φ` give the same
-Gaussian substitution step for coordinate `n`: atoms bounded by at most `n` are kept, the others
-are substituted through `T`, and each atom built is bounded by `top k p` when `k ≠ 0`. -/
+/-- For every depth `j`, both keep atoms with a stored bound at most `n`; for other atoms they
+preserve a degree-zero polynomial and apply the scaled substitution to a polynomial of positive
+degree in coordinate `n`. They fold constant comparisons and give each newly constructed atom
+the bound `top k p` when `k ≠ 0`. -/
 theorem stepCut_eq (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (k : Nat) :
     ∀ (j : Nat) (φ : Marked), stepCut n b nc T k j φ = step n b nc T k φ
   | 0, φ => by rw [stepCut, rebuildGo_single, step_eq_rebuild]
@@ -2227,9 +2253,10 @@ theorem stepCut_eq (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (k : 
     (φ : Marked) : Marked :=
   stepCut n b nc T k 64 φ
 
-/-- `step` and `stepImpl` give the same Gaussian substitution step for coordinate `n`: atoms
-bounded by at most `n` are kept, the others are substituted through `T`, and each atom built is
-bounded by `top k p` when `k ≠ 0`; `stepImpl` does so at bounded native stack. -/
+/-- Both keep atoms with a stored bound at most `n`; for other atoms they preserve a
+degree-zero polynomial and apply the scaled substitution to a polynomial of positive degree in
+coordinate `n`. They fold constant comparisons and give each newly constructed atom the bound
+`top k p` when `k ≠ 0`. -/
 @[csimp] theorem step_eq_stepImpl : @step = @stepImpl := by
   funext n b nc T k φ; exact (stepCut_eq n b nc T k 64 φ).symm
 
