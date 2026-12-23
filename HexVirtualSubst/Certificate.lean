@@ -1560,15 +1560,16 @@ partial def simplifyGo : List SimplifyFrame → List Formula → Formula
     | .not p => simplifyGo (.visit p :: .not :: todo) rs
     | p => simplifyGo todo (p :: rs)
   | .or n :: todo, rs =>
-    simplifyGo todo (mkOrList (Formula.dedup (rs.take n).reverse).reverse :: rs.drop n)
+    simplifyGo todo (mkOrList (Formula.dedup (rs.take n).reverse) :: rs.drop n)
   | .and n :: todo, rs =>
-    simplifyGo todo ((Formula.dedup (rs.take n).reverse).reverse.foldr mkAnd .tt :: rs.drop n)
+    simplifyGo todo ((Formula.dedup (rs.take n).reverse).foldr mkAnd .tt :: rs.drop n)
   | .not :: todo, [] => simplifyGo todo []
   | .not :: todo, r :: rs => simplifyGo todo (mkNot r :: rs)
 
 end
 
-/-- Remove repeated conjuncts and disjuncts, folding constants. -/
+/-- Remove repeated conjuncts and disjuncts, keeping each one's last occurrence, and fold
+constants. The surviving children keep their order. -/
 def simplify (φ : Formula) : Formula := simplifyGo [.visit φ] []
 
 /-- The steps of `produceM`: the quantifiers `ss` with their free arities, innermost first,
