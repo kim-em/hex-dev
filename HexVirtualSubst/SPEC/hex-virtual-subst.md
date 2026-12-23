@@ -256,9 +256,11 @@ Nε := N₀ ∨ (Z₀ ∧ N₁) ∨ (Z₀ ∧ Z₁ ∧ N₂).
 The six rows of the finite-root table apply with `Zε,Pε,Nε`. In particular,
 equality just to the right of a root requires all derivatives to vanish;
 `q(r)=0` alone is insufficient. For the atom polynomial that generated `r`,
-whose guard excludes the identically zero case, `Zε` is `False`. `eps_sameSign` is proved by the exact Taylor identity
-`q(r+h)=q(r)+q'(r)*h+q''(r)*h²/2` and the sign of the first nonzero
-coefficient for sufficiently small **positive** `h`, including the all-zero
+whose guard excludes the identically zero case, `Zε` is `False`.
+`eps_sameSign` gives the sign of a quadratic in powers of `y - r` from its
+first nonzero coefficient, and `Root.epsSign_correct` applies it through the
+exact Taylor identity `q(r+h)=q(r)+q'(r)*h+q''(r)*h²/2`; the sign holds
+for sufficiently small **positive** `h`, including the all-zero
 case, and a common positive bound holds for a finite formula
 (`substitute_eventually`). `ε` is not a
 user-selectable small rational.
@@ -342,8 +344,8 @@ The compiled certificate route separates two types of claims:
 | `Kernel.checkRefute n φ r` | Acceptance implies `∀ρ, ¬∃x, φ.toProp (append ρ x)` (`Kernel.checkRefute_sound`). |
 
 The checkers' soundness lemmas are proved in `HexVirtualSubstTheory`, whose
-headline theorems are the six closing lemmas listed in its SPEC, §Headline
-correctness theorems; this library states no headline theorem of its own.
+headline theorems are listed in its SPEC, §Headline correctness theorems;
+this library states no headline theorem of its own.
 
 The prenex eliminator `qeM` and the checkers `decideCertM` and
 `refuteSentenceM`, which the tactic runs during elaboration through their
@@ -375,7 +377,7 @@ comparison scaling by a checked nonzero rational (reversing order if negative),
 and guard-local polynomial rewrites `p-q = Σ hᵢ*gᵢ` under explicit equalities
 `gᵢ=0`. The latter are checked polynomial identities, proving equality of
 values and hence equivalence of every comparison under the guard. A guard
-may never be inferred from a sibling disjunct. Prove each rewrite once.
+may never be inferred from a sibling disjunct. Each rewrite is proved once.
 
 After these rewrites, a budgeted kernel truth-table checker may prove
 propositional equivalence: assign each distinct normalized polynomial one
@@ -407,13 +409,16 @@ condition. `Kernel.checkPrefix` takes one proposal per quantifier in prefix
 order and checks innermost first, so each later elimination consumes the
 accepted (smaller) proposal; `decideCert_correct` closes sentences, and
 `Kernel.failure` diagnoses a rejection as `replayBudget`,
-`certificateRejected` or the elimination's own decline at its coordinate. The reference producer removes
+`certificateRejected`, `malformed` or the elimination's own decline at its
+coordinate. The reference producer removes
 repeated conjuncts and disjuncts and folds constants with an empty trace,
 proposing the exact output when the table would exceed the replay budget.
 
 For `checkRefute`, the only semantic simplification extension is a checked
 **weakening** `D → W` of each disjunct; a refutation of `W` then refutes `D`.
-Permitted traces project conjuncts and fold constants. Normalize inequality premises to `pᵢ≥0` or `pᵢ>0`
+There is no separate trace operation: a leaf projects premises by naming the
+conjuncts it uses, and a constant leaf checks a failing constant comparison.
+Normalize inequality premises to `pᵢ≥0` or `pᵢ>0`
 by negating polynomials for the opposite orientation. Check the identity
 `q = Σ λᵢ*pᵢ + Σ μⱼ*eⱼ`, with `eⱼ=0` the equality premises and every
 `λᵢ≥0`. This proves `q≥0`. A strict conclusion additionally requires a
@@ -800,11 +805,13 @@ The companion exposes:
 - A meta-level QE API returning the output and source equivalence, for
   downstream tactics that need formulas rather than goal closure.
 
-Diagnostics name the stage, variable, degree and bound, and remaining
-prefix. Stable reasons include `degreeExceeded`,
+Diagnostics name the stage and the reason's own fields (for
+`degreeExceeded`, the variable, its degree and the bound; for `stepBudget`,
+the configured limit), and the prenex diagnostic the remaining prefix. Stable reasons include `degreeExceeded`,
 `pivotBudget` (Gauss elimination was tried, the coordinate has at least one
 linear pivot, every pivot's estimated work exceeded what remained of
-`maxTerms` (each refused attempt spends its estimate) or its result exceeded
+`maxTerms` (an attempt that runs and whose result does not fit spends its
+estimate; one whose estimate exceeds the remainder spends nothing) or its result exceeded
 `maxNodes` or `maxTerms`, and the coordinate has degree above two),
 `stepBudget`, `nodeBudget`, `termBudget`, `sizeEstimate`, `replayBudget`, and
 `certificateRejected`. As a **tactic surface
@@ -1003,8 +1010,9 @@ coordinate of higher degree that no Gauss pivot removes is declined with
 encodings, degeneration and clustering, its own completeness theorem and rule
 tables, revised degree and complexity contracts, and independent fixtures; it
 must not be enabled by raising the quadratic degree bound. Relation-sensitive
-test points, guard pruning beyond the leading-coefficient reductions above,
-and fields other than `ℝ` are likewise
+test points, guard pruning beyond the implemented rules (dropping a point
+whose guard folds to `false`, and `Root.reduce` dropping a known-zero leading
+coefficient), and fields other than `ℝ` are likewise
 outside the proved scope.
 
 ## References
