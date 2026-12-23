@@ -1113,8 +1113,9 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
 /-! ## Splitting a universal conjunction -/
 
 /-- What a split remembers, keyed by subterm so that a goal built with sharing is read once:
-the shape of each subterm, whether each subterm is free of quantifiers, the proof of each
-conjunct at each binder depth, and the conjuncts' goals. -/
+the shape of each subterm, the result of `splitLeaf`'s syntactic quantifier test on each subterm,
+the proof expression of each subterm at each binder depth, assembled or a conjunct's leaf, and the
+conjuncts' goals. -/
 structure SplitCache where
   /-- Whether each subterm read is a block that `splitShape` splits. -/
   shapes : Std.HashMap Expr Bool := {}

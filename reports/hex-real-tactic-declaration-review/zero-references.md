@@ -1,6 +1,6 @@
 # Zero-reference dispositions
 
-The 81 source-located constants of `HexRealTactic` with no named user in the [inventory](declaration-use.json), grouped by the reason they stay. Each row gives one use or reason; a constant can have further uses. This change removes two further declarations, listed at the end.
+The 81 source-located constants of `HexRealTactic` with no named user in the [inventory](declaration-use.json), grouped by the reason they stay. Each row gives one use or retention reason; a constant can have further uses. This change removes two further declarations, listed at the end.
 
 ## Named by a quoted name in the tactic's meta code (72)
 

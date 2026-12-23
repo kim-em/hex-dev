@@ -1045,18 +1045,19 @@ def termIndex (terms : Array Expr) (aliases : Array (Expr × Expr)) : Std.HashMa
     | none => m) index
 
 /-- Replace every term of `terms`, found in `goal`'s target and hypotheses, by a fresh real
-variable at once: the propositional hypotheses that mention one are reverted, each occurrence of
-a term in the reverted target is replaced by its variable, and the variables and hypotheses are
-introduced again. Each distinct subterm is visited once, so a goal built with sharing is
-generalized with one visit per distinct subterm; looking a subterm up among `terms` compares it
-structurally, which can walk the arguments of separately built copies. Returns the variables, the
-new goal and the map from the reverted hypotheses to their copies, or `none` when the generalized
-goal does not type-check or a term mentions a reverted hypothesis; the hypotheses may already be
-reverted then, so a caller that needs the original state restores it, as `purify` does. Each
-first component of `aliases`, definitionally equal to its second component, a term of `terms`,
-joins the replacement map with that term's variable, unless it mentions a reverted hypothesis;
-the result records, for each alias, whether it joined. An alias inside a replaced term disappears
-with that term. -/
+variable at once: the propositional hypotheses that mention one are reverted, the reverted target
+is traversed and each subterm that is a term of `terms` is replaced by its variable, stopping
+there, so that a term inside a replaced term goes with it, and the variables and hypotheses are
+introduced again. Each traversal caches its result by subterm, so a goal built with sharing is
+read with one visit per distinct subterm in each traversal; looking a subterm up among `terms`
+compares it structurally, which can walk the arguments of separately built copies. Returns the
+variables, the new goal and the map from the reverted hypotheses to their copies, or `none` when
+the generalized goal does not type-check or a term mentions a reverted hypothesis; the hypotheses
+may already be reverted then, so a caller that needs the original state restores it, as `purify`
+does. Each first component of `aliases`, definitionally equal to its second component, a term of
+`terms`, joins the replacement map with that term's variable, unless it mentions a reverted
+hypothesis; the result records, for each alias, whether it joined. An alias inside a replaced term
+disappears with that term. -/
 def generalizeAll (goal : MVarId) (terms : Array Expr) (aliases : Array (Expr × Expr)) :
     MetaM (Option (Array FVarId × MVarId × Std.HashMap FVarId FVarId × Array Bool)) :=
     goal.withContext do
