@@ -172,28 +172,28 @@ private theorem zip_map_self {α : Type u'} {β : Type v'} {γ : Type w'} (l : L
   | nil => rfl
   | cons a l ih => simp only [List.map_cons, List.zip_cons_cons, ih]
 
-/-- The rows of `buildWith`: one per atom occurrence, in order, each from the atom's
-single producer chain. -/
-@[expose] def rowsWith [Neg E] (sign : E → Int) (point : Dyadic → E)
-    (normalize : DensePoly E → E × DensePoly E)
-    (context : Ctx) (head : DensePoly E)
-    (cert : IsolationReplay E Ctx) (query : RealFormula.Poly n → DensePoly E)
-    (formula : QF n) : Table E Ctx n cert.isolations.intervals.size :=
+/-- The rows `buildFrom` assembles from one chain per atom, in formula order with
+duplicates retained. -/
+@[expose] def rowsFrom (sign : E → Int) (point : Dyadic → E) (context : Ctx)
+    (head : DensePoly E) (cert : IsolationReplay E Ctx)
+    (query : RealFormula.Poly n → DensePoly E) (formula : QF n)
+    (chains : RealFormula.Poly n → SignedRemainderChain E) :
+    Table E Ctx n cert.isolations.intervals.size :=
   ⟨formula.polys.map fun atom =>
     ⟨atom, Vector.ofFn fun i =>
       let interval := cert.isolations.intervals[i]
       TarskiCertificate.fromChains sign (EndpointSigns.ofSign sign) context head (query atom)
         (.finite (point interval.lower)) (.finite (point interval.upper))
-        cert.total.squarefree (SignedRemainderChain.build sign normalize head (query atom))⟩⟩
+        cert.total.squarefree (chains atom)⟩⟩
 
-/-- `buildWith` returns `rowsWith` exactly when its rows pass the replay row check. -/
-theorem buildWith_eq [Neg E] (sign : E → Int) (point : Dyadic → E)
-    (normalize : DensePoly E → E × DensePoly E)
-    (context : Ctx) (head : DensePoly E)
-    (cert : IsolationReplay E Ctx) (query : RealFormula.Poly n → DensePoly E)
-    (formula : QF n) :
-    buildWith sign point normalize context head cert query formula =
-      let table := rowsWith sign point normalize context head cert query formula
+/-- On one chain per atom, `buildFrom` returns `rowsFrom` exactly when its rows pass
+the replay row check. -/
+theorem buildFrom_map (sign : E → Int) (point : Dyadic → E) (context : Ctx)
+    (head : DensePoly E) (cert : IsolationReplay E Ctx)
+    (query : RealFormula.Poly n → DensePoly E) (formula : QF n)
+    (chains : RealFormula.Poly n → SignedRemainderChain E) :
+    buildFrom sign point context head cert query formula (formula.polys.map chains) =
+      let table := rowsFrom sign point context head cert query formula chains
       if table.checkRows formula (fun atom i evidence =>
           let interval := cert.isolations.intervals[i]
           Sturm.check sign context head (query atom)
@@ -201,34 +201,94 @@ theorem buildWith_eq [Neg E] (sign : E → Int) (point : Dyadic → E)
             evidence.value evidence) then
         some table
       else none := by
-  simp only [buildWith, buildFrom, rowsWith, zip_map_self]
+  simp only [buildFrom, rowsFrom, zip_map_self]
   rfl
 
-/-- Produce one literal query per formula atom and root cell: `buildWith` with the
-field Sturm normalizer, so each atom's remainder chain is built once and shared
-across its root intervals. Successful construction returns only a table accepted
-by the same checker used in replay. -/
+/-- A chain that is never read: over an isolation with no roots every row's evidence
+vector is empty. -/
+@[expose] def unusedChain : SignedRemainderChain E := ⟨#[], #[], ⟨0, 0, 0⟩, #[], none⟩
+
+omit [One E] [NatCast E] [DecidableEq Ctx] in
+/-- Over an isolation with no roots, rows do not depend on their queries or chains. -/
+theorem rowsFrom_empty (sign : E → Int) (point : Dyadic → E) (context : Ctx)
+    (head : DensePoly E) (cert : IsolationReplay E Ctx) (formula : QF n)
+    (empty : cert.isolations.intervals.size = 0)
+    (query query' : RealFormula.Poly n → DensePoly E)
+    (chains chains' : RealFormula.Poly n → SignedRemainderChain E) :
+    rowsFrom sign point context head cert query formula chains =
+      rowsFrom sign point context head cert query' formula chains' := by
+  simp only [rowsFrom, Table.mk.injEq]
+  apply List.map_congr_left
+  intro atom _
+  simp only [Entry.mk.injEq, true_and]
+  ext i hi
+  exact absurd empty (by omega)
+
+omit [One E] [NatCast E] [DecidableEq Ctx] in
+/-- Over an isolation with no roots, every row check passes vacuously. -/
+theorem checkRows_empty (sign : E → Int) (point : Dyadic → E) (context : Ctx)
+    (head : DensePoly E) (cert : IsolationReplay E Ctx) (formula : QF n)
+    (empty : cert.isolations.intervals.size = 0)
+    (query : RealFormula.Poly n → DensePoly E)
+    (chains : RealFormula.Poly n → SignedRemainderChain E)
+    (accept : RealFormula.Poly n → Fin cert.isolations.intervals.size →
+      TarskiCertificate E E Ctx → Bool) :
+    (rowsFrom sign point context head cert query formula chains).checkRows formula accept =
+      true := by
+  simp only [checkRows, rowsFrom, List.map_map, Function.comp_def, List.map_id', decide_true,
+    Bool.true_and]
+  apply List.all_eq_true.mpr
+  intro row _
+  apply List.all_eq_true.mpr
+  intro i _
+  exact absurd empty (by have := i.isLt; omega)
+
+/-- Produce one literal query per formula atom and root cell with `buildFrom`: each
+atom's query and its remainder chain under the field Sturm normalizer are computed
+once and shared across its root intervals, and not computed at all when there are
+no roots. Successful construction returns only a table accepted by the same checker
+used in replay. -/
 @[expose] def build [Neg E] [Inv E] (sign : E → Int) (point : Dyadic → E)
     (context : Ctx) (head : DensePoly E)
     (cert : IsolationReplay E Ctx) (query : RealFormula.Poly n → DensePoly E)
     (formula : QF n) :
     Option (Table E Ctx n cert.isolations.intervals.size) :=
-  buildWith sign point (Sturm.normalize sign) context head cert query formula
+  buildFrom sign point context head cert
+    (fun atom => if cert.isolations.intervals.size = 0 then 0 else query atom) formula
+    (formula.polys.map fun atom =>
+      if cert.isolations.intervals.size = 0 then unusedChain
+      else SignedRemainderChain.build sign (Sturm.normalize sign) head (query atom))
 
-/-- A successful `build` returns `rowsWith`, whose rows are the per-root queries
-`IsolationReplay.queryAt`. -/
+/-- `build` returns the rows of the producer chains exactly when they pass the replay
+row check; the no-root guards do not change the result. -/
+theorem build_eq [Neg E] [Inv E] (sign : E → Int) (point : Dyadic → E)
+    (context : Ctx) (head : DensePoly E)
+    (cert : IsolationReplay E Ctx) (query : RealFormula.Poly n → DensePoly E)
+    (formula : QF n) :
+    build sign point context head cert query formula =
+      buildFrom sign point context head cert query formula (formula.polys.map fun atom =>
+        SignedRemainderChain.build sign (Sturm.normalize sign) head (query atom)) := by
+  by_cases empty : cert.isolations.intervals.size = 0
+  · rw [build, buildFrom_map, buildFrom_map]
+    simp only [checkRows_empty sign point context head cert formula empty, ↓reduceIte]
+    exact congrArg some (rowsFrom_empty sign point context head cert formula empty _ _ _ _)
+  · simp only [build, empty, ↓reduceIte]
+
+/-- A successful `build` returns the rows of the producer chains, whose entries are
+the per-root queries `IsolationReplay.queryAt`. -/
 theorem build_eq_rows [Neg E] [Inv E] (sign : E → Int) (point : Dyadic → E)
     (context : Ctx) (head : DensePoly E)
     (cert : IsolationReplay E Ctx) (query : RealFormula.Poly n → DensePoly E)
     (formula : QF n) (table : Table E Ctx n cert.isolations.intervals.size)
     (h : build sign point context head cert query formula = some table) :
-    table = rowsWith sign point (Sturm.normalize sign) context head cert query formula ∧
+    table = rowsFrom sign point context head cert query formula
+        (fun atom => SignedRemainderChain.build sign (Sturm.normalize sign) head (query atom)) ∧
       table.checkRows formula (fun atom i evidence =>
         let interval := cert.isolations.intervals[i]
         Sturm.check sign context head (query atom)
           (.finite (point interval.lower)) (.finite (point interval.upper))
           evidence.value evidence) = true := by
-  rw [build, buildWith_eq] at h
+  rw [build_eq, buildFrom_map] at h
   dsimp only at h
   split at h
   · next hc =>

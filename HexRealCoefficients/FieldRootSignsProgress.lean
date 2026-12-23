@@ -35,13 +35,14 @@ theorem build_success {Ctx : Type v} [DecidableEq Ctx]
   classical
   have checked := (IsolationReplay.build_checked sign point context head isolations cert produced).2
   have chain := IsolationReplay.build_squarefree sign point context head isolations cert produced
-  let table := rowsWith sign point (Sturm.normalize sign) context head cert query formula
+  let table := rowsFrom sign point context head cert query formula
+    (fun atom => SignedRemainderChain.build sign (Sturm.normalize sign) head (query atom))
   have accepted : table.checkRows formula (fun atom i evidence =>
       let interval := cert.isolations.intervals[i]
       Sturm.check sign context head (query atom)
         (.finite (point interval.lower)) (.finite (point interval.upper))
         evidence.value evidence) = true := by
-    simp only [checkRows, table, rowsWith, List.map_map, Function.comp_def, List.map_id',
+    simp only [checkRows, table, rowsFrom, List.map_map, Function.comp_def, List.map_id',
       decide_true, Bool.true_and]
     apply List.all_eq_true.mpr
     intro row member
@@ -53,7 +54,7 @@ theorem build_success {Ctx : Type v} [DecidableEq Ctx]
       sign hsign point context head (query atom) cert checked chain i
     simpa only [Vector.getElem_ofFn, Fin.getElem_fin, IsolationReplay.queryAt] using queryChecked
   refine ⟨table, ?_⟩
-  rw [build, buildWith_eq]
+  rw [build_eq, buildFrom_map]
   exact ite_eq_left_of_eq_true _ _ (eq_true accepted)
 
 end Hex.RCF.RealCoefficients.FieldRootSigns.Table
