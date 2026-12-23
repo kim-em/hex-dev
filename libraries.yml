@@ -764,7 +764,7 @@ libraries:
     mathlib: true
     tauceti: true
     proof_probes: [bench/HexRealClosureTheory/ProofProbe]
-    done_through: 4
+    done_through: 5
     status: active
   HexSturmTheory:
     deps: [HexSturm, HexPolyTheory, HexRealRootsTheory]
