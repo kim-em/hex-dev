@@ -70,6 +70,65 @@ public theorem sqrt_sum_lt : √2 + √3 < √10 := by rcf
 example : √10 ≥ √2 + √3 := by rcf
 example : √10 ≠ √2 + √3 := by rcf
 
+-- `(separate := false)` keeps the closed-goal rule and turns separation off (hex-real-tactic
+-- § Options, lines 62–64). The verdict `the closed comparison is false: it proves …` comes only
+-- from separation (§ Purification, lines 669–671). Each goal below is false, since
+-- `(√2 + √3)² = 5 + 2√6 < 10`. By default separation refutes it with that verdict; with separation
+-- off it goes whole to the univariate method, whose false verdict still ends dispatch (§ Dispatch,
+-- line 445), and the separation verdict is absent.
+open Lean Elab Command in
+run_cmd do
+  let messages (cmd : TSyntax `command) : CommandElabM (List String) := do
+    let saved ← get
+    elabCommand cmd
+    let texts ← (← get).messages.toList.mapM fun m => m.toString
+    set saved
+    return texts
+  let header := "rcf: the goal is false, so no further method was tried."
+  let separated := "the closed comparison is false"
+  let cases : List (TSyntax `command × TSyntax `command) := [
+    (← `(command| example : √10 < √2 + √3 := by rcf),
+     ← `(command| example : √10 < √2 + √3 := by rcf (separate := false))),
+    (← `(command| example : √10 ≤ √2 + √3 := by rcf),
+     ← `(command| example : √10 ≤ √2 + √3 := by rcf (separate := false))),
+    (← `(command| example : √2 + √3 > √10 := by rcf),
+     ← `(command| example : √2 + √3 > √10 := by rcf (separate := false)))]
+  for (byDefault, unseparated) in cases do
+    let d ← messages byDefault
+    unless d.any (·.contains separated) do throwError "default did not separate: {d}"
+    let u ← messages unseparated
+    unless u.any (·.contains header) do throwError "no false verdict ending dispatch: {u}"
+    if u.any (·.contains separated) then throwError "separation ran: {u}"
+
+-- On a proved goal the path is visible in the proof: separation closes the comparison from its two
+-- halves with `Purify.Standard.lt_trans` (§ Purification, lines 666–667), which the proof of the
+-- same goal with `(separate := false)` does not use.
+private theorem sqrt_sum_lt_whole : √2 + √3 < √10 := by rcf (separate := false)
+
+/-- Whether the proof of `thm`, or of an auxiliary declaration under its name, uses `c`. -/
+private meta def proofUses (thm c : Lean.Name) : Lean.Meta.MetaM Bool := do
+  let env ← Lean.getEnv
+  let mut todo := [thm]
+  let mut seen : Lean.NameSet := {}
+  while !todo.isEmpty do
+    let n := todo.head!
+    todo := todo.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let some info := env.find? n | continue
+    let some v := info.value? (allowOpaque := true) | continue
+    for d in v.getUsedConstants do
+      if d == c then return true
+      if thm.isPrefixOf d || d.isInternal then todo := d :: todo
+  return false
+
+#guard_msgs in
+run_meta do
+  unless ← proofUses ``sqrt_sum_lt ``Hex.RealTactic.Purify.Standard.lt_trans do
+    throwError "the default proof is not separated"
+  if ← proofUses ``sqrt_sum_lt_whole ``Hex.RealTactic.Purify.Standard.lt_trans then
+    throwError "the proof with separate := false is separated"
+
 /--
 error: rcf: the goal is false, so no further method was tried.
   univariate  the closed comparison is false: it proves √2 + √3 < √10
