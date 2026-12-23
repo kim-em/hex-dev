@@ -174,7 +174,8 @@ def mkOrList : List Formula → Formula
 (`mkOrList_eq_mkOrListImpl`). -/
 def mkOrListImpl (ps : List Formula) : Formula := foldrCut mkOr .ff 64 ps
 
-/-- `mkOrList` agrees with its right-fold implementation `mkOrListImpl`. -/
+/-- Both functions right-fold the constant-folding disjunction `mkOr` over the list, starting
+from `false`. -/
 @[csimp] theorem mkOrList_eq_mkOrListImpl : @mkOrList = @mkOrListImpl := by
   funext ps
   induction ps with
@@ -326,7 +327,8 @@ def consPoly (ps : List ListPoly) : Formula → List ListPoly
   | .atom p _ => p :: ps
   | _ => ps
 
-/-- Folding `consPoly` over `φ` from `acc` gives `polysOnto φ acc`. -/
+/-- Folding `consPoly` over `φ` from `acc` returns the atom polynomials of `φ` in left-to-right
+order, with repetitions, followed by `acc`. -/
 theorem fold_polys (φ : Formula) (acc : List ListPoly) : fold consPoly acc φ = polysOnto φ acc := by
   induction φ generalizing acc <;> simp only [fold, polysOnto, consPoly, *]
 
@@ -1004,7 +1006,8 @@ size. -/
 def distinctImpl (ps : List ListPoly) : List ListPoly :=
   if (ps.drop 48).isEmpty then distinctShort ps else (Std.TreeSet.ofList ps cmp).toList
 
-/-- `distinct` agrees with its balanced-tree implementation `distinctImpl`. -/
+/-- Both functions list each distinct polynomial once in `ListPoly.cmp` order. `distinctImpl`
+uses a balanced search tree for lists longer than 48. -/
 @[csimp] theorem distinct_eq_distinctImpl : @distinct = @distinctImpl := by
   funext ps
   unfold distinctImpl
@@ -1103,7 +1106,8 @@ def scanIdx (k : Nat) : List ListPoly → List (ListPoly × Nat)
   | [] => []
   | a :: as => if a ∈ as then scanIdx (k + 1) as else (a, k) :: scanIdx (k + 1) as
 
-/-- Dropping the positions from `scanIdx k l` gives `dedupScan l`. -/
+/-- Dropping the positions from `scanIdx k l` retains the last occurrence of each polynomial of
+`l`, in original order. -/
 theorem map_scanIdx : ∀ (k : Nat) (l : List ListPoly), (scanIdx k l).map Prod.fst = dedupScan l
   | _, [] => rfl
   | k, a :: as => by
