@@ -976,6 +976,21 @@ setup_benchmark denseReplay k => k * k with prep := prepDenseReplay
     maxSecondsPerCall := 4.0
   }
 
+/-- The `dense` input with its elimination output, computed and kept as `denseReplay`'s
+preparation does. -/
+def prepDenseAfterElim (k : Nat) : Formula × Formula := (prepDense k, elimOutput 1 (prepDense k))
+def denseAfterElim (p : Formula × Formula) := Kernel.elim 1 p.1
+/- Cost model: `dense`'s elimination, `Θ(k²)` term products as for `dense`, after a preparation
+that has already run it once: the same-work control of `denseReplay`. -/
+setup_benchmark denseAfterElim k => k * k with prep := prepDenseAfterElim
+  where {
+    paramSchedule := .custom #[4, 16, 64, 256]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
 /-- `⋀ᵢ (x - (i+1))² > 0` over one coordinate: `k` quadratics, each with a double root. -/
 def prepDoubleRoots (k : Nat) : Formula :=
   conj ((List.range k).map fun i : Nat =>
