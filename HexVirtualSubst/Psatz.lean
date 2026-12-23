@@ -371,7 +371,8 @@ structure Tableau (α : Type) where
   width : Nat
   /-- The entries of the constraint rows, row-major. -/
   data : Array α
-  /-- The reduced-cost row of the phase-one objective. -/
+  /-- The phase-one objective row, with the reduced costs followed by the negated current objective
+  value. -/
   cost : Array α
   /-- The basic column of each row. -/
   basis : Array Nat
