@@ -32,11 +32,13 @@ mutual
       (.cons (.number q.num) (.cons (.number q.den) .nil)))
   | .fraction p q => .array (.cons (.number 1)
       (.cons (.array (Syntax.literalsLoop p [])) (.cons (.array (Syntax.literalsLoop q [])) .nil)))
+/-- Encode the syntax entries in order, preceded by the reversed accumulator. -/
 @[expose] def Syntax.literalsLoop : List Syntax → List Literal → Literals
   | [], acc => Literals.ofList acc.reverse
   | x :: xs, acc => Syntax.literalsLoop xs (x.literal :: acc)
 end
 
+/-- Convert a list of syntax to the corresponding list of literals. -/
 @[expose] def Syntax.literals (xs : List Syntax) : Literals := Syntax.literalsLoop xs []
 
 private theorem Syntax.literalsLoop_eq (xs : List Syntax) (acc : List Literal) :
@@ -61,6 +63,8 @@ base reader checks level shapes and nonzero fraction denominators. -/
   | .array (.cons (.number 1) (.cons (.array p) (.cons (.array q) .nil))) => do
     return .fraction (← Syntax.ofLiteralsLoop p []) (← Syntax.ofLiteralsLoop q [])
   | _ => none
+/-- Decode the literals in order, preceded by the reversed accumulator. Return `none` if any literal
+fails to decode. -/
 @[expose] def Syntax.ofLiteralsLoop : Literals → List Syntax → Option (List Syntax)
   | .nil, acc => some acc.reverse
   | .cons x xs, acc => do
@@ -68,10 +72,12 @@ base reader checks level shapes and nonzero fraction denominators. -/
     Syntax.ofLiteralsLoop xs (value :: acc)
 end
 
+/-- Read a list of literals as a list of syntax, failing if any entry is rejected. -/
 @[expose] def Syntax.ofLiterals (xs : Literals) : Option (List Syntax) :=
   Syntax.ofLiteralsLoop xs []
 
 mutual
+/-- Reading the literal of a syntax value returns that value. -/
 theorem Syntax.ofLiteral_literal (x : Syntax) : Syntax.ofLiteral x.literal = some x := by
   cases x with
   | rational q =>
@@ -83,6 +89,7 @@ theorem Syntax.ofLiteral_literal (x : Syntax) : Syntax.ofLiteral x.literal = som
       pure (Syntax.fraction numerator denominator)) = some (Syntax.fraction p q)
     simp [Syntax.ofLiteralsLoop_literals p [], Syntax.ofLiteralsLoop_literals q []]
 
+/-- Decoding the encoding of `xs` with accumulator `acc` returns `some (acc.reverse ++ xs)`. -/
 theorem Syntax.ofLiteralsLoop_literals (xs : List Syntax) (acc : List Syntax) :
     Syntax.ofLiteralsLoop (Syntax.literals xs) acc = some (acc.reverse ++ xs) := by
   cases xs with
@@ -92,6 +99,7 @@ theorem Syntax.ofLiteralsLoop_literals (xs : List Syntax) (acc : List Syntax) :
       List.reverse_cons, List.append_assoc]
 end
 
+/-- Reading the literals of a list of syntax returns that list. -/
 theorem Syntax.ofLiterals_literals (xs : List Syntax) :
     Syntax.ofLiterals (Syntax.literals xs) = some xs := by
   simpa [Syntax.ofLiterals] using Syntax.ofLiteralsLoop_literals xs []
@@ -112,6 +120,7 @@ def Element.codec {registry : Registry} {K : Type}
     let stored ← require "base coefficient rejected" (context.read raw)
     return ⟨stored⟩
 
+/-- `Element.codec` decodes every encoded element back to that element. -/
 theorem Element.codec_lawful {registry : Registry} {K : Type}
     [Lean.Grind.Field K] [DecidableEq K] {sign : K → Int}
     (context : Context registry K sign) : (Element.codec context).Lawful := by

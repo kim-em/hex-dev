@@ -32,7 +32,9 @@ variable {registry : BaseContext.Registry}
 contexts retain their provider progress proofs and arithmetic dictionaries. -/
 structure BaseReconciliation (source target : BaseContext.PackedContext registry) where
   private mk ::
+  /-- The field embedding of the source carrier into the target carrier. -/
   coefficients : BaseContext.FieldEmbedding source.Carrier target.Carrier
+  /-- `PackedContext.reconcile?` returns `coefficients` for these contexts. -/
   produced : source.reconcile? target = some coefficients
 
 /-- A checked native factory has one retained map for fixed actual contexts. -/

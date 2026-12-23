@@ -36,7 +36,9 @@ open OrderedFn OrderedFn.Oracle
 
 /-- An immutable registry entry identifies one caller-supplied approximation provider. -/
 structure ConstantKey where
+  /-- The provider's name. -/
   name : String
+  /-- The provider's version number. -/
   version : Nat
   deriving DecidableEq, Repr
 
@@ -45,7 +47,9 @@ abbrev Registry := ConstantKey → Option (Rat → Bounds)
 
 /-- Literal identity of a base context within its registry. -/
 structure Signature where
+  /-- The keys of the real constants, in predecessor order. -/
   constants : List ConstantKey
+  /-- The number of infinitesimals adjoined after the real constants. -/
   infinitesimals : Nat
   deriving DecidableEq, Repr
 
@@ -70,6 +74,7 @@ inductive RealChain (registry : Registry) : (K : Type) → [Lean.Grind.Field K] 
 structure RealContext (registry : Registry) (K : Type) [Lean.Grind.Field K] [DecidableEq K]
     (approx : K → Rat → Bounds) (sign : K → Int) where
   private mk ::
+  /-- The underlying real-constant chain. -/
   chain : RealChain registry K approx sign
 
 /-- Pack an actual native real chain without rebuilding its providers or
@@ -85,6 +90,7 @@ private theorem RealContext.ofChain_chain_proof {registry : Registry} {K : Type}
     [Lean.Grind.Field K] [DecidableEq K] {approx : K → Rat → Bounds} {sign : K → Int}
     (chain : RealChain registry K approx sign) : (RealContext.ofChain chain).chain = chain := rfl
 
+/-- The chain of `RealContext.ofChain chain` is `chain`. -/
 theorem RealContext.ofChain_chain {registry : Registry} {K : Type}
     [Lean.Grind.Field K] [DecidableEq K] {approx : K → Rat → Bounds} {sign : K → Int}
     (chain : RealChain registry K approx sign) : (RealContext.ofChain chain).chain = chain :=
@@ -94,6 +100,8 @@ theorem RealContext.ofChain_chain {registry : Registry} {K : Type}
 def RealContext.rational (registry : Registry) :
     RealContext registry Rat (fun a _ => .singleton a) orderSign := ⟨.base⟩
 
+/-- The real context's approximation function, which takes a carrier value and a requested width and
+returns a closed interval with rational endpoints. -/
 @[expose] def RealContext.approx {registry : Registry} {K : Type}
     [Lean.Grind.Field K] [DecidableEq K] {baseApprox : K → Rat → Bounds} {sign : K → Int}
     (_context : RealContext registry K baseApprox sign) : K → Rat → Bounds := baseApprox
@@ -135,6 +143,7 @@ inductive Chain (registry : Registry) : (K : Type) → [Lean.Grind.Field K] → 
 structure Context (registry : Registry) (K : Type) [Lean.Grind.Field K] [DecidableEq K]
     (sign : K → Int) where
   private mk ::
+  /-- The underlying staged chain. -/
   chain : Chain registry K sign
 
 /-- Retain an actual native staged chain with its original field dictionary. -/
@@ -146,6 +155,7 @@ private theorem Context.ofChain_chain_proof {registry : Registry} {K : Type}
     [Lean.Grind.Field K] [DecidableEq K] {sign : K → Int}
     (chain : Chain registry K sign) : (Context.ofChain chain).chain = chain := rfl
 
+/-- The chain of `Context.ofChain chain` is `chain`. -/
 theorem Context.ofChain_chain {registry : Registry} {K : Type}
     [Lean.Grind.Field K] [DecidableEq K] {sign : K → Int}
     (chain : Chain registry K sign) : (Context.ofChain chain).chain = chain :=
@@ -224,6 +234,7 @@ literally. No hash or caller-chosen version number replaces this binding. -/
     let previous := parent.signature
     exact { previous with infinitesimals := previous.infinitesimals + 1 }
 
+/-- Registry keys of the real prefix, in predecessor order. -/
 @[expose] def RealContext.keys {registry : Registry} {K : Type}
     [Lean.Grind.Field K] [DecidableEq K] {approx : K → Rat → Bounds} {sign : K → Int}
     (context : RealContext registry K approx sign) : List ConstantKey := context.chain.keys
@@ -243,6 +254,7 @@ theorem RealChain.registered {registry : Registry} {K : Type}
     · subst key
       exact ⟨bounds, registered⟩
 
+/-- The signature of the context: its constant keys and number of infinitesimals. -/
 @[expose] def Context.signature {registry : Registry} {K : Type}
     [Lean.Grind.Field K] [DecidableEq K] {sign : K → Int}
     (context : Context registry K sign) : Signature := context.chain.signature
@@ -265,9 +277,11 @@ private theorem Context.signature_real_proof {registry : Registry} {K : Type}
     (parent : RealContext registry K approx sign) :
     (Context.real parent).signature = ⟨parent.chain.keys, 0⟩ := rfl
 
+/-- The rational real prefix has no keys. -/
 theorem RealContext.keys_rational (registry : Registry) :
     (RealContext.rational registry).chain.keys = [] := RealContext.keys_rational_proof registry
 
+/-- Adding a constant appends its key to the keys of the predecessor. -/
 theorem RealContext.keys_constant {registry : Registry} {K : Type}
     [Lean.Grind.Field K] [DecidableEq K] {approx : K → Rat → Bounds} {sign : K → Int}
     (parent : RealContext registry K approx sign) (key : ConstantKey)
@@ -278,6 +292,8 @@ theorem RealContext.keys_constant {registry : Registry} {K : Type}
         (OrderedFn.Real.requestWidth δ))) 0) :
     (parent.constant key present sp ap).chain.keys = parent.chain.keys ++ [key] := RealContext.keys_constant_proof parent key present sp ap
 
+/-- The signature of the context formed by `Context.real` consists of the original real context's
+keys and an infinitesimal count of zero. -/
 theorem Context.signature_real {registry : Registry} {K : Type}
     [Lean.Grind.Field K] [DecidableEq K] {approx : K → Rat → Bounds} {sign : K → Int}
     (parent : RealContext registry K approx sign) :
@@ -289,6 +305,8 @@ private theorem Context.signature_infinitesimal_proof {registry : Registry} {K :
     context.infinitesimal.signature =
       { context.signature with infinitesimals := context.signature.infinitesimals + 1 } := rfl
 
+/-- Adjoining one infinitesimal preserves the signature's constant keys and increases its
+infinitesimal count by one. -/
 theorem Context.signature_infinitesimal {registry : Registry} {K : Type}
     [Lean.Grind.Field K] [DecidableEq K] {sign : K → Int}
     (context : Context registry K sign) :
@@ -310,17 +328,21 @@ inductive PackedContext (registry : Registry) : Type 1
 
 namespace RealPrefix
 
+/-- Registry keys of the packed real prefix, in predecessor order. -/
 @[expose] def keys {registry : Registry} (entry : RealPrefix registry) : List ConstantKey := by
   cases entry with
   | pack context => exact context.keys
 
+/-- The packed staged context of the real prefix with no infinitesimals. -/
 @[expose] def finish {registry : Registry} (entry : RealPrefix registry) : PackedContext registry := by
   cases entry with
   | pack context => exact .pack (.real context)
 
+/-- The packed rational prefix has no keys. -/
 theorem keys_rational (registry : Registry) :
     (pack (.rational registry)).keys = [] := RealContext.keys_rational registry
 
+/-- The keys of a packed real prefix are the keys of its context. -/
 theorem keys_pack {registry : Registry} {K : Type}
     [Lean.Grind.Field K] [DecidableEq K] {approx : K → Rat → Bounds} {sign : K → Int}
     (context : RealContext registry K approx sign) : (pack context).keys = context.keys := rfl
@@ -368,10 +390,12 @@ end RealPrefix
 
 namespace PackedContext
 
+/-- The signature of the packed context. -/
 @[expose] def signature {registry : Registry} (entry : PackedContext registry) : Signature := by
   cases entry with
   | pack context => exact context.signature
 
+/-- Adjoin one infinitesimal to a packed context. -/
 @[expose] def infinitesimal {registry : Registry} (entry : PackedContext registry) : PackedContext registry := by
   cases entry with
   | pack context => exact .pack context.infinitesimal
@@ -382,12 +406,16 @@ namespace PackedContext
   | 0 => context
   | n + 1 => (context.extend n).infinitesimal
 
+/-- Adjoining one infinitesimal preserves the signature's constant keys and increases its
+infinitesimal count by one. -/
 theorem infinitesimal_signature {registry : Registry} (context : PackedContext registry) :
     context.infinitesimal.signature =
       { context.signature with infinitesimals := context.signature.infinitesimals + 1 } := by
   cases context with
   | pack context => exact Context.signature_infinitesimal context
 
+/-- Extending by `n` infinitesimals preserves the signature's constant keys and increases its
+infinitesimal count by `n`. -/
 theorem extend_signature {registry : Registry} (context : PackedContext registry) (n : Nat) :
     (context.extend n).signature =
       { context.signature with infinitesimals := context.signature.infinitesimals + n } := by
@@ -417,12 +445,15 @@ private theorem extendImpl_eq {registry : Registry} (context : PackedContext reg
     rw [extendImpl, ih, extend_infinitesimal]
     rfl
 
+/-- `extend` agrees with its tail-recursive implementation `extendImpl`. -/
 @[csimp] theorem extend_eq_impl : @extend = @extendImpl := by
   funext registry context n
   exact (extendImpl_eq context n).symm
 
 end PackedContext
 
+/-- The signature of the context returned by `finish` consists of the prefix's keys and an
+infinitesimal count of zero. -/
 theorem RealPrefix.finish_signature {registry : Registry} (entry : RealPrefix registry) :
     entry.finish.signature = ⟨entry.keys, 0⟩ := by
   cases entry with
@@ -445,6 +476,8 @@ private theorem Context.realPrefix_real_proof {registry : Registry} {K : Type}
     (context : RealContext registry K approx sign) :
     (Context.real context).realPrefix = .pack context := rfl
 
+/-- Extracting the real prefix from `Context.real context` returns the packed original real context.
+-/
 theorem Context.realPrefix_real {registry : Registry} {K : Type}
     [Lean.Grind.Field K] [DecidableEq K] {approx : K → Rat → Bounds} {sign : K → Int}
     (context : RealContext registry K approx sign) :
@@ -455,6 +488,7 @@ private theorem Context.realPrefix_infinitesimal_proof {registry : Registry} {K 
     (context : Context registry K sign) :
     context.infinitesimal.realPrefix = context.realPrefix := rfl
 
+/-- Adjoining an infinitesimal does not change the real prefix. -/
 theorem Context.realPrefix_infinitesimal {registry : Registry} {K : Type}
     [Lean.Grind.Field K] [DecidableEq K] {sign : K → Int}
     (context : Context registry K sign) :
@@ -463,11 +497,13 @@ theorem Context.realPrefix_infinitesimal {registry : Registry} {K : Type}
 
 namespace PackedContext
 
+/-- The real prefix of a packed context. -/
 @[expose] def realPrefix {registry : Registry} (context : PackedContext registry) :
     RealPrefix registry := by
   cases context with
   | pack context => exact context.realPrefix
 
+/-- The number of infinitesimals of a packed context. -/
 @[expose] def depth {registry : Registry} (context : PackedContext registry) : Nat :=
   context.signature.infinitesimals
 
@@ -523,6 +559,8 @@ at real stages. This is a storage predicate, not a test of transcendence. -/
   | infinitesimal parent =>
     exact fun f => (f.den == 1) && f.num.toArray.all parent.isClean
 
+/-- Test whether the stored value is an integer at the rational base, or at an extension has
+denominator one and every numerator coefficient passes the same test in the predecessor field. -/
 @[expose] def Context.isClean {registry : Registry} {K : Type}
     [Lean.Grind.Field K] [DecidableEq K] {sign : K → Int}
     (context : Context registry K sign) : K → Bool := context.chain.isClean
@@ -530,6 +568,7 @@ at real stages. This is a storage predicate, not a test of transcendence. -/
 /-- Values are nominally bound to their entire immutable context, even when
 two contexts have definitionally equal carriers and sign operations. -/
 structure Element {registry : Registry} {K : Type} [Lean.Grind.Field K] [DecidableEq K] {sign : K → Int} (context : Context registry K sign) where
+  /-- The underlying value in the carrier field. -/
   stored : K
 
 namespace Element
@@ -537,6 +576,7 @@ namespace Element
 variable {registry : Registry} {K : Type} [Lean.Grind.Field K] [DecidableEq K] {baseSign : K → Int}
 variable {context : Context registry K baseSign}
 
+/-- Two elements are equal when their stored values are equal. -/
 @[ext] theorem ext {a b : Element context} (h : a.stored = b.stored) : a = b := by
   cases a; cases b; cases h; rfl
 
@@ -574,9 +614,11 @@ instance : Div (Element context) := ⟨fun a b => ⟨a.stored / b.stored⟩⟩
 @[expose] def inv? (a : Element context) : Option (Element context) :=
   if a = 0 then none else some a⁻¹
 
+/-- `inv?` returns `none` exactly at zero. -/
 theorem inv?_isNone (a : Element context) : a.inv?.isNone = true ↔ a = 0 := by
   simp [inv?]
 
+/-- An element's stored value is zero exactly when the element is zero. -/
 theorem stored_eq_zero (a : Element context) : a.stored = 0 ↔ a = 0 :=
   ⟨fun h => ext h, fun h => congrArg stored h⟩
 
@@ -584,25 +626,33 @@ theorem stored_eq_zero (a : Element context) : a.stored = 0 ↔ a = 0 :=
 @[expose] def embed (a : Element context) : Element (.infinitesimal context) :=
   ⟨RationalFn.C a.stored⟩
 
+/-- The stored value of `embed a` is the constant rational function `RationalFn.C a.stored`. -/
 @[simp] theorem stored_embed (a : Element context) :
     a.embed.stored = RationalFn.C a.stored := rfl
 
+/-- Embedding sends `0` to `0`. -/
 theorem embed_zero : (0 : Element context).embed = 0 := ext RationalFn.C_zero
 
+/-- Embedding sends `1` to `1`. -/
 theorem embed_one : (1 : Element context).embed = 1 := ext RationalFn.C_one
 
+/-- Embedding preserves addition. -/
 theorem embed_add (a b : Element context) : (a + b).embed = a.embed + b.embed :=
   ext (RationalFn.C_add a.stored b.stored)
 
+/-- Embedding preserves subtraction. -/
 theorem embed_sub (a b : Element context) : (a - b).embed = a.embed - b.embed :=
   ext (RationalFn.C_sub a.stored b.stored)
 
+/-- Embedding commutes with the `equal` test. -/
 theorem embed_equal (a b : Element context) : a.embed.equal b.embed = a.equal b := by
   simp only [equal, stored_embed, RationalFn.C_injective.eq_iff]
 
+/-- Embedding preserves multiplication. -/
 theorem embed_mul (a b : Element context) : (a * b).embed = a.embed * b.embed :=
   ext (RationalFn.C_mul a.stored b.stored)
 
+/-- Embedding preserves inversion. -/
 theorem embed_inv (a : Element context) : a⁻¹.embed = a.embed⁻¹ :=
   ext (RationalFn.C_inv a.stored)
 
@@ -629,32 +679,39 @@ variable (sp : ∀ f : RationalFn K, Acc (Next (Real.attempt (parent.source key 
 variable (ap : ∀ (f : RationalFn K) (δ : Rat),
   Acc (Next (Real.approxAttempt (parent.source key present) f (Real.requestWidth δ))) 0)
 
+/-- `embedConstant` sends `0` to `0`. -/
 theorem embedConstant_zero :
     embedConstant parent key present sp ap 0 = 0 := ext RationalFn.C_zero
 
+/-- `embedConstant` sends `1` to `1`. -/
 theorem embedConstant_one :
     embedConstant parent key present sp ap 1 = 1 := ext RationalFn.C_one
 
+/-- `embedConstant` preserves addition. -/
 theorem embedConstant_add (a b : Element (.real parent)) :
     embedConstant parent key present sp ap (a + b) =
       embedConstant parent key present sp ap a + embedConstant parent key present sp ap b :=
   ext (RationalFn.C_add a.stored b.stored)
 
+/-- `embedConstant` preserves subtraction. -/
 theorem embedConstant_sub (a b : Element (.real parent)) :
     embedConstant parent key present sp ap (a - b) =
       embedConstant parent key present sp ap a - embedConstant parent key present sp ap b :=
   ext (RationalFn.C_sub a.stored b.stored)
 
+/-- `embedConstant` commutes with the `equal` test. -/
 theorem embedConstant_equal (a b : Element (.real parent)) :
     (embedConstant parent key present sp ap a).equal
       (embedConstant parent key present sp ap b) = a.equal b := by
   simp only [equal, embedConstant, RationalFn.C_injective.eq_iff]
 
+/-- `embedConstant` preserves multiplication. -/
 theorem embedConstant_mul (a b : Element (.real parent)) :
     embedConstant parent key present sp ap (a * b) =
       embedConstant parent key present sp ap a * embedConstant parent key present sp ap b :=
   ext (RationalFn.C_mul a.stored b.stored)
 
+/-- `embedConstant` preserves inversion. -/
 theorem embedConstant_inv (a : Element (.real parent)) :
     embedConstant parent key present sp ap a⁻¹ = (embedConstant parent key present sp ap a)⁻¹ :=
   ext (RationalFn.C_inv a.stored)
@@ -664,6 +721,7 @@ end Constant
 end Element
 variable {registry : Registry}
 
+/-- The carrier field of a packed real prefix. -/
 @[expose, reducible] def RealPrefix.Carrier (entry : RealPrefix registry) : Type := by
   cases entry with
   | @pack K => exact K
@@ -792,6 +850,7 @@ theorem RealPrefix.embedding?_isSome (source target : RealPrefix registry) :
   cases target with
   | pack context => exact context.chain.embedding?_isSome source
 
+/-- The carrier field of a packed staged context. -/
 @[expose, reducible] def PackedContext.Carrier (entry : PackedContext registry) : Type := by
   cases entry with
   | @pack K => exact K
@@ -842,6 +901,8 @@ private theorem Chain.embedding?_real_proof {K S : Type}
     (Chain.real target).embedding? (.pack (Context.ofChain (.real source))) =
       target.embedding? (.pack (RealContext.ofChain source)) := rfl
 
+/-- For source and target chains with no infinitesimals, `Chain.embedding?` returns the result of
+`RealChain.embedding?` on their real prefixes. -/
 theorem Chain.embedding?_real {K S : Type}
     [Lean.Grind.Field K] [DecidableEq K] [Lean.Grind.Field S] [DecidableEq S]
     {approx : K → Rat → Bounds} {sign : K → Int}
@@ -858,6 +919,8 @@ private theorem Chain.embedding?_real_inf_proof {K S : Type}
     (target : RealChain registry K approx sign) (source : Chain registry S sourceSign) :
     (Chain.real target).embedding? (.pack (Context.ofChain (.infinitesimal source))) = none := rfl
 
+/-- `Chain.embedding?` returns `none` when the source has an infinitesimal and the target has none.
+-/
 theorem Chain.embedding?_real_inf {K S : Type}
     [Lean.Grind.Field K] [DecidableEq K] [Lean.Grind.Field S] [DecidableEq S]
     {approx : K → Rat → Bounds} {sign : K → Int} {sourceSign : S → Int}

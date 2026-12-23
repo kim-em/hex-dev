@@ -31,9 +31,15 @@ structure RealContext.Step {registry : Registry} {K : Type}
     [Lean.Grind.Field K] [DecidableEq K]
     {approx : K → Rat → Bounds} {sign : K → Int}
     (parent : RealContext registry K approx sign) (key : ConstantKey) : Type where
+  /-- The registry has a provider for `key`. -/
   present : (registry key).isSome = true
+  /-- The sign search from refinement index zero terminates for every rational function over `K`,
+  using the predecessor's approximation function and the registered provider. -/
   signProgress : ∀ f : RationalFn K,
     Acc (Next (Real.attempt (parent.source key present) f)) 0
+  /-- The approximation search from refinement index zero terminates for every rational function
+  over `K` and every requested width, using the predecessor's approximation function and the
+  registered provider. -/
   approxProgress : ∀ (f : RationalFn K) (δ : Rat),
     Acc (Next (Real.approxAttempt (parent.source key present) f (Real.requestWidth δ))) 0
 

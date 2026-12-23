@@ -31,7 +31,7 @@ abbrev base (registry : BaseContext.Registry) :=
   Tower.Context.base (BaseContext.rational registry)
 
 /-- The rational predecessor encodes its coefficients as canonical JSON arrays. -/
-@[simp] theorem base_encode (registry : BaseContext.Registry) (q : Rat) :
+theorem base_encode (registry : BaseContext.Registry) (q : Rat) :
     (base registry).codec.encode ⟨q⟩ =
       .array (.cons (.number 0) (.cons (.number q.num) (.cons (.number q.den) .nil))) := by
   unfold base
@@ -40,7 +40,7 @@ abbrev base (registry : BaseContext.Registry) :=
     BaseContext.Element.codec_encode_rational registry q
 
 /-- Canonical rational arrays restore their original stored coefficient. -/
-@[simp] theorem base_decode (registry : BaseContext.Registry) (q : Rat) :
+theorem base_decode (registry : BaseContext.Registry) (q : Rat) :
     (base registry).codec.decode
       (.array (.cons (.number 0) (.cons (.number q.num) (.cons (.number q.den) .nil)))) =
       .ok (⟨q⟩ : (base registry).Value) := by
