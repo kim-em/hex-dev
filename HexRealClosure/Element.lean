@@ -38,6 +38,7 @@ namespace Hex.RealClosure
     (h : Root.Handle d) (p : DensePoly Rat) : Bool :=
   evalCanonical p h.canonical == 0
 
+/-- `isZeroWith` agrees with `isZero`. -/
 theorem isZeroWith_eq {context : Nat} {d : Root context}
     (h : Root.Handle d) (p : DensePoly Rat) : isZeroWith h p = isZero d p := by
   simp [isZeroWith, isZero, h.canonical_eq]
@@ -89,6 +90,7 @@ theorem packedPoly_degree {context : Nat} (d : Root context)
     some ⟨stored, by simpa only [isZeroWith_eq] using hz⟩
   else none
 
+/-- `ofPolyWith` agrees with `ofPoly`. -/
 theorem ofPolyWith_eq {context : Nat} {d : Root context}
     (h : Root.Handle d) (p : DensePoly Rat) : ofPolyWith h p = ofPoly p := by
   unfold ofPolyWith ofPoly
@@ -102,27 +104,34 @@ zero representation. -/
   | none => 0
   | some v => v.1
 
+/-- Wrap the stored polynomial as an `Expression`, using the zero polynomial for `none`. -/
 @[expose] def toExpression {context : Nat} {d : Root context} (a : Element d) :
     Expression d := ⟨a.polynomial⟩
 
+/-- Return zero for `none`; otherwise evaluate the stored polynomial at the selected canonical
+root. -/
 @[expose] def value {context : Nat} {d : Root context} (a : Element d) :
     Hex.RealAlgebraicNumber :=
   match a with
   | none => 0
   | some v => evalCanonical v.1 d.toCanonical
 
+/-- The sign of the represented value. -/
 @[expose] def sign {context : Nat} {d : Root context} (a : Element d) : Int :=
   a.value.sign
 
+/-- Addition packs the sum of the stored polynomials with `ofPoly`. -/
 @[expose] def add {context : Nat} {d : Root context} (a b : Element d) :
     Element d := ofPoly (a.polynomial + b.polynomial)
 
+/-- Negation packs the negated stored polynomial with `ofPoly`, and keeps zero. -/
 @[expose] def neg {context : Nat} {d : Root context} (a : Element d) :
     Element d :=
   match a with
   | none => none
   | some v => ofPoly (-v.1)
 
+/-- Subtraction packs the difference of the stored polynomials with `ofPoly`. -/
 @[expose] def sub {context : Nat} {d : Root context} (a b : Element d) :
     Element d := ofPoly (a.polynomial - b.polynomial)
 
@@ -130,6 +139,7 @@ zero representation. -/
 @[expose] def equal {context : Nat} {d : Root context} (a b : Element d) : Bool :=
   (sub a b).isNone
 
+/-- Multiplication packs the product of the stored polynomials with `ofPoly`. -/
 @[expose] def mul {context : Nat} {d : Root context} (a b : Element d) :
     Element d := ofPoly (a.polynomial * b.polynomial)
 
@@ -141,6 +151,7 @@ The companion proves that this candidate is an inverse at the selected root. -/
   | none => none
   | some v => ofPoly (Expression.inverseCandidate (⟨v.1⟩ : Expression d)).polynomial
 
+/-- The inverse of a nonzero value, and `none` for zero. -/
 @[expose] def inverse? {context : Nat} {d : Root context} (a : Element d) :
     Option (Element d) :=
   match a with
@@ -217,6 +228,7 @@ instance (priority := 90) {context : Nat} {d : Root context} (n : Nat) :
   | none => none
   | some v => ofPolyWith h v.1
 
+/-- `transportWith` agrees with `transport`. -/
 theorem transportWith_eq {context : Nat} {d : Root context}
     {head : DensePoly Rat} {lower upper : Endpoint Rat}
     (r : SignDet.Reencoding d head lower upper)
@@ -232,6 +244,7 @@ theorem transportWith_eq {context : Nat} {d : Root context}
   | none => none
   | some v => ofPolyWith h v.1
 
+/-- `rebindWith` agrees with `rebind`. -/
 theorem rebindWith_eq {context version : Nat} {d : Root context}
     (r : Rebinding d version) (h : Root.Handle r.target)
     (a : Element d) : rebindWith r h a = rebind r a := by
@@ -247,6 +260,7 @@ theorem rebindWith_eq {context version : Nat} {d : Root context}
   | none => none
   | some v => ofPolyWith h v.1
 
+/-- `refineWith` agrees with `refine`. -/
 theorem refineWith_eq {context version : Nat} {d : Root context}
     {head : DensePoly Rat} {lower upper : Endpoint Rat}
     (r : Refinement d head lower upper version)
@@ -262,6 +276,7 @@ theorem refineWith_eq {context version : Nat} {d : Root context}
     (p : DensePoly (Element d)) : DensePoly (Element r.target) :=
   DensePoly.ofCoeffs (p.toArray.map (transportWith r h))
 
+/-- `transportPolyWith` agrees with `transportPoly`. -/
 theorem transportPolyWith_eq {context : Nat} {d : Root context}
     {head : DensePoly Rat} {lower upper : Endpoint Rat}
     (r : SignDet.Reencoding d head lower upper)
@@ -278,6 +293,7 @@ theorem transportPolyWith_eq {context : Nat} {d : Root context}
     (p : DensePoly (Element d)) : DensePoly (Element r.target) :=
   DensePoly.ofCoeffs (p.toArray.map (rebindWith r h))
 
+/-- `rebindPolyWith` agrees with `rebindPoly`. -/
 theorem rebindPolyWith_eq {context version : Nat} {d : Root context}
     (r : Rebinding d version) (h : Root.Handle r.target)
     (p : DensePoly (Element d)) :
@@ -295,6 +311,7 @@ theorem rebindPolyWith_eq {context version : Nat} {d : Root context}
     (p : DensePoly (Element d)) : DensePoly (Element r.binding.target) :=
   DensePoly.ofCoeffs (p.toArray.map (refineWith r h))
 
+/-- `refinePolyWith` agrees with `refinePoly`. -/
 theorem refinePolyWith_eq {context version : Nat} {d : Root context}
     {head : DensePoly Rat} {lower upper : Endpoint Rat}
     (r : Refinement d head lower upper version)
@@ -314,6 +331,7 @@ namespace Root.Handle
     (h : Root.Handle d) (p : DensePoly Rat) : Element d :=
   Element.ofPolyWith h p
 
+/-- `pack` agrees with `Element.ofPoly`. -/
 theorem pack_eq {context : Nat} {d : Root context}
     (h : Root.Handle d) (p : DensePoly Rat) :
     h.pack p = Element.ofPoly p := Element.ofPolyWith_eq h p
@@ -325,42 +343,51 @@ theorem pack_eq {context : Nat} {d : Root context}
   | none => 0
   | some v => evalCanonical v.1 h.canonical
 
+/-- `value` agrees with `Element.value`. -/
 theorem value_eq {context : Nat} {d : Root context}
     (h : Root.Handle d) (a : Element d) : h.value a = a.value := by
   cases a <;> simp [value, Element.value, h.canonical_eq]
 
+/-- The sign of a packed value, using the cached root. -/
 @[expose] def sign {context : Nat} {d : Root context}
     (h : Root.Handle d) (a : Element d) : Int :=
   (h.value a).sign
 
+/-- `sign` agrees with `Element.sign`. -/
 theorem sign_eq {context : Nat} {d : Root context}
     (h : Root.Handle d) (a : Element d) : h.sign a = a.sign := by
   simp [sign, Element.sign, value_eq]
 
+/-- Addition using the cached root. -/
 @[expose] def add {context : Nat} {d : Root context}
     (h : Root.Handle d) (a b : Element d) : Element d :=
   h.pack (a.polynomial + b.polynomial)
 
+/-- `add` is the ordinary addition. -/
 theorem add_eq {context : Nat} {d : Root context}
     (h : Root.Handle d) (a b : Element d) : h.add a b = a + b := by
   change h.add a b = Element.add a b
   simp [add, pack_eq, Element.add]
 
+/-- Return `none` for zero; otherwise negate the stored polynomial and pack it with `h.pack`. -/
 @[expose] def neg {context : Nat} {d : Root context}
     (h : Root.Handle d) (a : Element d) : Element d :=
   match a with
   | none => none
   | some v => h.pack (-v.1)
 
+/-- `neg` is the ordinary negation. -/
 theorem neg_eq {context : Nat} {d : Root context}
     (h : Root.Handle d) (a : Element d) : h.neg a = -a := by
   change h.neg a = Element.neg a
   cases a <;> simp [neg, pack_eq, Element.neg]
 
+/-- Subtraction using the cached root. -/
 @[expose] def sub {context : Nat} {d : Root context}
     (h : Root.Handle d) (a b : Element d) : Element d :=
   h.pack (a.polynomial - b.polynomial)
 
+/-- `sub` is the ordinary subtraction. -/
 theorem sub_eq {context : Nat} {d : Root context}
     (h : Root.Handle d) (a b : Element d) : h.sub a b = a - b := by
   change h.sub a b = Element.sub a b
@@ -372,21 +399,26 @@ compares their stored polynomial representatives. -/
     (h : Root.Handle d) (a b : Element d) : Bool :=
   (h.sub a b).isNone
 
+/-- `equal` agrees with `Element.equal`. -/
 theorem equal_eq {context : Nat} {d : Root context}
     (h : Root.Handle d) (a b : Element d) :
     h.equal a b = Element.equal a b := by
   simp only [equal, sub_eq, Element.equal]
   rfl
 
+/-- Multiplication using the cached root. -/
 @[expose] def mul {context : Nat} {d : Root context}
     (h : Root.Handle d) (a b : Element d) : Element d :=
   h.pack (a.polynomial * b.polynomial)
 
+/-- `mul` is the ordinary multiplication. -/
 theorem mul_eq {context : Nat} {d : Root context}
     (h : Root.Handle d) (a b : Element d) : h.mul a b = a * b := by
   change h.mul a b = Element.mul a b
   simp [mul, pack_eq, Element.mul]
 
+/-- Return `none` for zero; otherwise compute `Expression.inverseCandidate` and pack its
+polynomial with `h.pack`. -/
 @[expose] def inv {context : Nat} {d : Root context}
     (h : Root.Handle d) (a : Element d) : Element d :=
   match a with
@@ -394,17 +426,20 @@ theorem mul_eq {context : Nat} {d : Root context}
   | some v => h.pack (Expression.inverseCandidate
       (⟨v.1⟩ : Expression d)).polynomial
 
+/-- `inv` is the ordinary inverse. -/
 theorem inv_eq {context : Nat} {d : Root context}
     (h : Root.Handle d) (a : Element d) : h.inv a = a⁻¹ := by
   change h.inv a = Element.inv a
   cases a <;> simp [inv, pack_eq, Element.inv]
 
+/-- The inverse of a nonzero value using the cached root, and `none` for zero. -/
 @[expose] def inverse? {context : Nat} {d : Root context}
     (h : Root.Handle d) (a : Element d) : Option (Element d) :=
   match a with
   | none => none
   | some _ => some (h.inv a)
 
+/-- `inverse?` agrees with `Element.inverse?`. -/
 theorem inverse?_eq {context : Nat} {d : Root context}
     (h : Root.Handle d) (a : Element d) :
     h.inverse? a = a.inverse? := by
@@ -419,19 +454,23 @@ algorithms use the ordinary operations below without repeating root search.
 Structural `==` compares stored representatives; use `h.equal a.stored b.stored`
 or `a - b == 0` to compare selected values. -/
 structure Value {context : Nat} {d : Root context} (h : Root.Handle d) where
+  /-- The packed element. -/
   stored : Element d
 deriving DecidableEq
 
 namespace Value
 
+/-- Pack a rational polynomial with the handle's cached root. -/
 @[expose] def ofPoly {context : Nat} {d : Root context}
     (h : Root.Handle d) (p : DensePoly Rat) : Value h :=
   ⟨h.pack p⟩
 
+/-- The real algebraic number represented. -/
 @[expose] def value {context : Nat} {d : Root context}
     {h : Root.Handle d} (a : Value h) : Hex.RealAlgebraicNumber :=
   h.value a.stored
 
+/-- The sign of the represented value. -/
 @[expose] def sign {context : Nat} {d : Root context}
     {h : Root.Handle d} (a : Value h) : Int :=
   h.sign a.stored
@@ -458,9 +497,11 @@ instance (priority := 90) {context : Nat} {d : Root context}
     {h : Root.Handle d} (n : Nat) : OfNat (Value h) (n + 2) :=
   ⟨⟨h.pack (DensePoly.C (n + 2))⟩⟩
 
+/-- Zero stores the zero element. -/
 @[simp] theorem stored_zero {context : Nat} {d : Root context}
     {h : Root.Handle d} : (0 : Value h).stored = 0 := rfl
 
+/-- A value is zero exactly when it stores the zero element. -/
 theorem stored_eq_zero {context : Nat} {d : Root context}
     {h : Root.Handle d} (a : Value h) : a.stored = 0 ↔ a = 0 := by
   constructor
@@ -473,49 +514,60 @@ theorem stored_eq_zero {context : Nat} {d : Root context}
     rw [ha]
     rfl
 
+/-- `ofPoly` stores `Element.ofPoly`. -/
 @[simp] theorem stored_ofPoly {context : Nat} {d : Root context}
     (h : Root.Handle d) (p : DensePoly Rat) :
     (ofPoly h p).stored = Element.ofPoly p := h.pack_eq p
 
+/-- One stores the element one. -/
 @[simp] theorem stored_one {context : Nat} {d : Root context}
     {h : Root.Handle d} : (1 : Value h).stored = 1 := h.pack_eq 1
 
+/-- Addition acts on stored elements. -/
 @[simp] theorem stored_add {context : Nat} {d : Root context}
     {h : Root.Handle d} (a b : Value h) :
     (a + b).stored = a.stored + b.stored := h.add_eq a.stored b.stored
 
+/-- Negation acts on stored elements. -/
 @[simp] theorem stored_neg {context : Nat} {d : Root context}
     {h : Root.Handle d} (a : Value h) :
     (-a).stored = -a.stored := h.neg_eq a.stored
 
+/-- Subtraction acts on stored elements. -/
 @[simp] theorem stored_sub {context : Nat} {d : Root context}
     {h : Root.Handle d} (a b : Value h) :
     (a - b).stored = a.stored - b.stored := h.sub_eq a.stored b.stored
 
+/-- Multiplication acts on stored elements. -/
 @[simp] theorem stored_mul {context : Nat} {d : Root context}
     {h : Root.Handle d} (a b : Value h) :
     (a * b).stored = a.stored * b.stored := h.mul_eq a.stored b.stored
 
+/-- Inversion acts on stored elements. -/
 @[simp] theorem stored_inv {context : Nat} {d : Root context}
     {h : Root.Handle d} (a : Value h) :
     (a⁻¹).stored = a.stored⁻¹ := h.inv_eq a.stored
 
+/-- Division acts on stored elements. -/
 @[simp] theorem stored_div {context : Nat} {d : Root context}
     {h : Root.Handle d} (a b : Value h) :
     (a / b).stored = a.stored / b.stored := by
   change (a * b⁻¹).stored = a.stored * b.stored⁻¹
   rw [stored_mul, stored_inv]
 
+/-- A natural-number cast stores the cast element. -/
 @[simp] theorem stored_natCast {context : Nat} {d : Root context}
     {h : Root.Handle d} (n : Nat) :
     (n : Value h).stored = (n : Element d) := by
   change h.pack (DensePoly.C n) = Element.ofPoly (DensePoly.C n)
   exact h.pack_eq _
 
+/-- `value` is the value of the stored element. -/
 theorem value_eq {context : Nat} {d : Root context}
     {h : Root.Handle d} (a : Value h) :
     a.value = a.stored.value := h.value_eq a.stored
 
+/-- `sign` is the sign of the stored element. -/
 theorem sign_eq {context : Nat} {d : Root context}
     {h : Root.Handle d} (a : Value h) :
     a.sign = a.stored.sign := h.sign_eq a.stored

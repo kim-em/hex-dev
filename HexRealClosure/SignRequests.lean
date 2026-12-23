@@ -28,13 +28,18 @@ open SignDet
 /-- A stored polynomial and claimed sign referring to one already checked
 graph entry. The enclosing reader fixes the selected-root context. -/
 structure SignRequest (E : Type) [Zero E] [DecidableEq E] where
+  /-- The stored polynomial whose sign is requested. -/
   polynomial : DensePoly E
+  /-- The claimed sign of `polynomial` at the selected root. -/
   sign : Int
+  /-- The proposed index into the checked graph memo; `signs?` checks that the entry exists and
+  contains the requested polynomial with the claimed sign. -/
   entry : Nat
 
 namespace SignRequest
 variable {E Ctx : Type} [Zero E] [DecidableEq E]
 
+/-- Encode a request as the JSON triple of its polynomial, claimed sign and entry index. -/
 @[expose] def encode (value : ValueCodec E) (request : SignRequest E) : Codec.Json :=
   .arr #[Codec.poly value request.polynomial, Codec.Json.of request.sign,
     Codec.Json.of request.entry]
@@ -46,6 +51,7 @@ are checked when selecting from the accepted memo. -/
   return ⟨← Codec.readPoly value fields[0], ← Codec.Json.decode fields[1],
     ← Codec.Json.decode fields[2]⟩
 
+/-- `decode` inverts `encode` when the coefficient codec roundtrips every stored coefficient. -/
 theorem decode_encode (value : ValueCodec E) (request : SignRequest E)
     (covered : ∀ x ∈ request.polynomial.toArray, value.decode (value.encode x) = .ok x) :
     decode value (encode value request) = .ok request := by
@@ -61,10 +67,15 @@ variable [DecidableEq Ctx] {coeffSign : E → Int} {parent : Ctx}
 
 /-- One literal query slot in a checked joint table at the selected root. -/
 structure Checked (context : Context E Ctx coeffSign parent) (request : SignRequest E) where
+  /-- The stored queries of the joint entry, after the derivative prefix. -/
   queries : List (DensePoly E)
+  /-- The `SelectedSigns` certificate for `queries`, checked against `context.root`. -/
   signs : SelectedSigns context.root queries
+  /-- The position of the request in `queries`. -/
   index : Fin queries.length
+  /-- The query at `index` is the requested polynomial. -/
   query : queries[index.val] = request.polynomial
+  /-- The checked sign at `index` is the claimed sign. -/
   sign : signs.values[index.val] = request.sign
 
 /-- Extract the full selected row, then bind one original stored query slot.
@@ -160,6 +171,8 @@ theorem codec_roundtrip (value : ValueCodec E) (ctx : ValueCodec Ctx)
   simp [codec, Codec.tuple, Codec.Json.getArr_arr, bound, refs,
     bind, Except.bind, pure, Except.pure]
 
+/-- Decoding the encoded bytes returns the original requests under the codec coverage hypotheses
+of `codec_roundtrip`, provided the encoded bytes pass `Codec.checkBytes limits`. -/
 theorem codec_bytes_roundtrip (value : ValueCodec E) (ctx : ValueCodec Ctx)
     (raw : RawDescriptor E Ctx) (requests : Array (SignRequest E))
     (context : ctx.decode (ctx.encode raw.context) = .ok raw.context)

@@ -31,8 +31,11 @@ variable [DecidableEq Ctx] {coeffSign : E → Int} {parent : Ctx}
 
 /-- A proved scalar sign, keyed by the exact stored polynomial and context. -/
 structure SignFact (context : Context E Ctx coeffSign parent) where
+  /-- The stored polynomial. -/
   polynomial : DensePoly E
+  /-- The recorded result of `context.signPoly polynomial`. -/
   sign : Int
+  /-- The recorded `sign` equals `context.signPoly polynomial`. -/
   checked : context.signPoly polynomial = sign
 
 variable {context : Context E Ctx coeffSign parent}
@@ -45,6 +48,8 @@ All executable query/domain/row checks stay in the Mathlib-free core. -/
     Option (SignDet.SelectedSigns context.root [context.queryPoly p]) :=
   SignDet.SelectedSigns.readMemo? context.root [context.queryPoly p] #v[claimed] memo index
 
+/-- If `Context.readSigns?` returns `some signs`, the certificate's singleton value `signs.value`
+equals `claimed`. -/
 theorem Context.readSigns_value {context : Context E Ctx coeffSign parent}
     {p : DensePoly E} {claimed : Int} {head : DensePoly E} {lower upper : Endpoint E}
     {memo : Array (SignDet.Dag.Checked coeffSign parent head lower upper)} {index : Nat}
@@ -167,10 +172,12 @@ theorem Element.pack_eq (reduce : DensePoly E → DensePoly E)
       · exact restore_eq _ (context.signPoly_const _ hc) (by assumption)
     · simpa only using (Element.missing p).property
 
+/-- Addition that packs the sum of the stored polynomials with `Element.pack`. -/
 @[expose, instance_reducible] def Element.cachedAdd (reduce : DensePoly E → DensePoly E)
     (hr : reduce = context.reduce) (facts : List (SignFact context)) : Add (Element context) :=
   ⟨fun a b => Element.pack reduce hr facts (a.polynomial + b.polynomial)⟩
 
+/-- `Element.cachedAdd` equals the default `Add (Element context)` instance. -/
 theorem Element.cachedAdd_eq (reduce : DensePoly E → DensePoly E)
     (hr : reduce = context.reduce) (facts : List (SignFact context)) :
     Element.cachedAdd reduce hr facts = (inferInstance : Add (Element context)) := by
@@ -178,10 +185,12 @@ theorem Element.cachedAdd_eq (reduce : DensePoly E → DensePoly E)
   funext a b
   exact Element.pack_eq reduce hr facts _
 
+/-- Subtraction that packs the difference of the stored polynomials with `Element.pack`. -/
 @[expose, instance_reducible] def Element.cachedSub (reduce : DensePoly E → DensePoly E)
     (hr : reduce = context.reduce) (facts : List (SignFact context)) : Sub (Element context) :=
   ⟨fun a b => Element.pack reduce hr facts (a.polynomial - b.polynomial)⟩
 
+/-- `Element.cachedSub` equals the default `Sub (Element context)` instance. -/
 theorem Element.cachedSub_eq (reduce : DensePoly E → DensePoly E)
     (hr : reduce = context.reduce) (facts : List (SignFact context)) :
     Element.cachedSub reduce hr facts = (inferInstance : Sub (Element context)) := by
@@ -189,10 +198,12 @@ theorem Element.cachedSub_eq (reduce : DensePoly E → DensePoly E)
   funext a b
   exact Element.pack_eq reduce hr facts _
 
+/-- Multiplication that packs the product of the stored polynomials with `Element.pack`. -/
 @[expose, instance_reducible] def Element.cachedMul (reduce : DensePoly E → DensePoly E)
     (hr : reduce = context.reduce) (facts : List (SignFact context)) : Mul (Element context) :=
   ⟨fun a b => Element.pack reduce hr facts (a.polynomial * b.polynomial)⟩
 
+/-- `Element.cachedMul` equals the default `Mul (Element context)` instance. -/
 theorem Element.cachedMul_eq (reduce : DensePoly E → DensePoly E)
     (hr : reduce = context.reduce) (facts : List (SignFact context)) :
     Element.cachedMul reduce hr facts = (inferInstance : Mul (Element context)) := by
@@ -200,10 +211,12 @@ theorem Element.cachedMul_eq (reduce : DensePoly E → DensePoly E)
   funext a b
   exact Element.pack_eq reduce hr facts _
 
+/-- Negation that packs `0 - a.polynomial` with `Element.pack`. -/
 @[expose, instance_reducible] def Element.cachedNeg (reduce : DensePoly E → DensePoly E)
     (hr : reduce = context.reduce) (facts : List (SignFact context)) : Neg (Element context) :=
   ⟨fun a => Element.pack reduce hr facts (0 - a.polynomial)⟩
 
+/-- `Element.cachedNeg` equals the default `Neg (Element context)` instance. -/
 theorem Element.cachedNeg_eq (reduce : DensePoly E → DensePoly E)
     (hr : reduce = context.reduce) (facts : List (SignFact context)) :
     Element.cachedNeg reduce hr facts = (inferInstance : Neg (Element context)) := by
@@ -211,20 +224,25 @@ theorem Element.cachedNeg_eq (reduce : DensePoly E → DensePoly E)
   funext a
   exact Element.pack_eq reduce hr facts _
 
+/-- A `One` instance that packs the constant polynomial `1` with `Element.pack`. -/
 @[expose, instance_reducible] def Element.cachedOne (reduce : DensePoly E → DensePoly E)
     (hr : reduce = context.reduce) (facts : List (SignFact context)) : One (Element context) :=
   ⟨Element.pack reduce hr facts 1⟩
 
+/-- `Element.cachedOne` equals the default `One (Element context)` instance. -/
 theorem Element.cachedOne_eq (reduce : DensePoly E → DensePoly E)
     (hr : reduce = context.reduce) (facts : List (SignFact context)) :
     Element.cachedOne reduce hr facts = (inferInstance : One (Element context)) := by
   apply congrArg One.mk
   exact Element.pack_eq reduce hr facts _
 
+/-- A `NatCast` instance that packs `DensePoly.C n` with `Element.pack` for each natural number
+`n`. -/
 @[expose, instance_reducible] def Element.cachedNatCast (reduce : DensePoly E → DensePoly E)
     (hr : reduce = context.reduce) (facts : List (SignFact context)) : NatCast (Element context) :=
   ⟨fun n => Element.pack reduce hr facts (DensePoly.C n)⟩
 
+/-- `Element.cachedNatCast` equals the default `NatCast (Element context)` instance. -/
 theorem Element.cachedNatCast_eq (reduce : DensePoly E → DensePoly E)
     (hr : reduce = context.reduce) (facts : List (SignFact context)) :
     Element.cachedNatCast reduce hr facts = (inferInstance : NatCast (Element context)) := by
@@ -240,6 +258,7 @@ packs its result using supplied facts for the actual retained remainder. -/
     | none => 0
     | some _ => Element.pack reduce hr facts a.inverseCandidate⟩
 
+/-- `Element.cachedInv` equals the default `Inv (Element context)` instance. -/
 theorem Element.cachedInv_eq (reduce : DensePoly E → DensePoly E)
     (hr : reduce = context.reduce) (facts : List (SignFact context)) :
     Element.cachedInv reduce hr facts = (inferInstance : Inv (Element context)) := by
@@ -260,6 +279,7 @@ operations. Missing packing facts retain the ordinary kernel boundary. -/
   ⟨fun a b => (Element.cachedMul reduce hr facts).mul a
     ((Element.cachedInv reduce hr facts).inv b)⟩
 
+/-- `Element.cachedDiv` equals the default `Div (Element context)` instance. -/
 theorem Element.cachedDiv_eq (reduce : DensePoly E → DensePoly E)
     (hr : reduce = context.reduce) (facts : List (SignFact context)) :
     Element.cachedDiv reduce hr facts = (inferInstance : Div (Element context)) := by
