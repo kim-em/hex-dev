@@ -354,9 +354,10 @@ private def ratSign (q : Rat) : Int := if q < 0 then -1 else if q = 0 then 0 els
 
 /-- A rational approximation of the generator of `s`. If the defining polynomial `s.m` vanishes
 at the lower end of the isolating interval or has the same sign at both ends, this is the
-midpoint of the interval. Otherwise it bisects up to `fuel` times, keeping the half on which
-`s.m` changes sign, and returns the first midpoint at which `s.m` vanishes, or else the midpoint
-of the final interval. -/
+midpoint of the interval. Otherwise it bisects up to `fuel` times, comparing the sign of `s.m`
+at each midpoint with its sign at the lower end: it keeps the upper half when they agree and the
+lower half when they differ. It returns the first midpoint at which `s.m` vanishes, or else the
+midpoint of the final interval. -/
 private def approxGenerator (s : LiteralSample) (fuel : Nat := 128) : Rat :=
   let lo := s.lo.toRat
   let hi := s.hi.toRat

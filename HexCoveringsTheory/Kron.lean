@@ -974,9 +974,10 @@ theorem walk_run {pt : Point} (hn : pt.listed.Nodup) :
 /-- If `Kron.check k pt f g c` accepts at the evaluation point `pt` with result `r`, then
 `Start f g c r` holds, the invariant that the packed `Chain.check` also establishes: the inputs are
 canonical with nonzero leading coefficients and `deg f ≥ deg g ≥ 1`, `c.h₂` denotes `lc(g)^δ` with
-`δ = deg f - deg g`, the first pseudo-remainder of `f` by `g` is `(-1)^(δ+1) · c.g₃`, and the later
-steps are a `Run` returning `r`. By `start_sound`, `r` then denotes the principal subresultant
-coefficient of index `0` of the polynomials `f` and `g` denote, that is, their resultant. -/
+`δ = deg f - deg g`, the first pseudo-remainder of `f` by `g` is `(-1)^(δ+1) · c.g₃`, and either
+`c.g₃` is zero and `r = []`, or the later steps are a `Run` returning `r`. By `start_sound`, `r`
+then denotes the principal subresultant coefficient of index `0` of the polynomials `f` and `g`
+denote, that is, their resultant. -/
 theorem check_start {pt : Point} {f g : List KPoly} {c : Cert} {r : KPoly}
     (h : check k pt f g c = some r) : Start (k := k) f g c r := by
   unfold check at h

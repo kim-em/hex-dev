@@ -1168,7 +1168,8 @@ private theorem scale_one' (p : DensePoly (RealFormula.Poly k)) : DensePoly.scal
 
 /-- A certificate for `Res(f, g)` as identities in `ℤ[x₀, …, x_{k-1}]`: the inputs are canonical
 with nonzero leading coefficients and `deg f ≥ deg g ≥ 1`, `h₂ = lc(g)^δ`, Brown's first
-pseudo-remainder is `(-1)^(δ+1) · g₃`, and the later steps are a `Run` returning `r`. -/
+pseudo-remainder is `(-1)^(δ+1) · g₃`, and either `g₃` is zero and `r = []`, or `g₃` has a
+nonzero leading coefficient and the later steps are a `Run` returning `r`. -/
 def Start (f g : List KPoly) (c : Cert) (r : KPoly) : Prop :=
   (∀ x ∈ f, MvPoly.Kernel.Canonical k x) ∧ (∀ x ∈ g, MvPoly.Kernel.Canonical k x) ∧
   MvPoly.Kernel.Canonical k c.h₂ ∧ 1 < g.length ∧ g.length ≤ f.length ∧
@@ -1254,9 +1255,10 @@ theorem start_sound {f g : List KPoly} {c : Cert} {r : KPoly} (h : Start (k := k
 
 /-- If the packed `check k f g c` accepts with result `r`, then `Start f g c r` holds: the inputs
 are canonical with nonzero leading coefficients and `deg f ≥ deg g ≥ 1`, `c.h₂` denotes `lc(g)^δ`
-with `δ = deg f - deg g`, the first pseudo-remainder of `f` by `g` is `(-1)^(δ+1) · c.g₃`, and the
-later steps are a `Run` returning `r`. By `start_sound`, `r` then denotes the principal subresultant
-coefficient of index `0` of the polynomials `f` and `g` denote, that is, their resultant. -/
+with `δ = deg f - deg g`, the first pseudo-remainder of `f` by `g` is `(-1)^(δ+1) · c.g₃`, and
+either `c.g₃` is zero and `r = []`, or the later steps are a `Run` returning `r`. By `start_sound`,
+`r` then denotes the principal subresultant coefficient of index `0` of the polynomials `f` and `g`
+denote, that is, their resultant. -/
 theorem check_start {f g : List KPoly} {c : Cert} {r : KPoly}
     (h : check k f g c = some r) : Start (k := k) f g c r := by
   unfold check at h
