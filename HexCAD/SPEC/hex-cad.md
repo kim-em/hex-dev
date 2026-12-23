@@ -41,8 +41,10 @@ levels. Output is a `QF n`.
 
 ## Compiled pipeline
 
-- **Projection** (`Projection.build`). The normalized irreducible factors of
-  the matrix polynomials are filed by main variable. For `k = N - 1, …, 1`
+- **Projection** (`Projection.build`). The normalized factors of the matrix
+  polynomials are filed by main variable. The factorizer is bounded and may
+  return reducible factors; a decomposition sign-invariant for every level is
+  still sign-invariant for the input family. For `k = N - 1, …, 1`
   the factors with main variable `x_k` are projected by
   `Coverings.project k` (Collins' operator over all reducta, then
   factoring), or by McCallum's or Lazard's operator when requested (see

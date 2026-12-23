@@ -51,9 +51,10 @@ def sqrt : Prenex 0 := .quant .forallReal (.quant .existsReal
   over its `n` free coordinates; `truthValue` decides a sentence; `decompose`
   builds the full Collins decomposition of `ℝᴺ` sign-invariant for a family
   of polynomials, with its cell samples (`Decomposition.samples`).
-- `Projection.build` files the normalized irreducible factors by main
-  variable and projects each level with Collins' operator
-  (`Coverings.project`). Hong's augmented projection closes the free levels
+- `Projection.build` files the normalized factors by main variable and
+  projects each level with Collins' operator (`Coverings.project`). The
+  factorizer is bounded and may return reducible factors; the decomposition is
+  still sign-invariant for the input family. Hong's augmented projection closes the free levels
   under derivatives. McCallum's and Lazard's operators are optional
   (`Options.operator`); if some level refuses the chosen operator, the whole
   run is repeated with Collins'.
