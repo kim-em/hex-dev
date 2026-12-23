@@ -236,33 +236,47 @@ and a successful result is only as good as the proof it carries.
 The proof is a theorem applied to data. {name}`Hex.Reflect.eval₂_convertTerms`
 and {name}`Hex.Reflect.eval₂_convertTermsC` state that the polynomial built
 from the converted terms evaluates to the denotation of the reflected
-expression. {name}`Hex.Reflect.Conversion.mkProof` applies their
-specializations to a sealed context, {name}`Hex.Reflect.eval₂_convertTerms_ctx`
-and {name}`Hex.Reflect.eval₂_convertTermsC_ctx`, at the quoted expression,
-sealed context and term list, and relates the result to
-the caller's source by definitional equality. The step from the pure
-conversion to the quoted term list is reduction of concrete data. The kernel
-is never asked to decide a symbolic evaluation, and there is no
+expression. {name}`Hex.Reflect.Conversion.mkProof` applies their sparse
+forms, {name}`Hex.Reflect.eval₂_normalize_ctx` and, when the carrier has
+positive characteristic evidence, {name}`Hex.Reflect.eval₂_normalizeC_ctx`, to the
+quoted expression, sealed context and Grind normal form, and relates the
+result to the caller's source by definitional equality. The equality between
+`normalize` and the quoted normal form, and the bound on its variables, enter
+the theorem application as `rfl`, so they are reduction of concrete data. The
+kernel is never asked to decide a symbolic evaluation, and there is no
 `native_decide`. When a proof is built, the elaborator checks that the
 theorem's denotation agrees with the reflected expression's, and that this
-agrees with the caller's source. The term-list equality enters the theorem
-application as `rfl`. The proof is not kernel-checked unless `checkProofs`
-is set; a consumer's kernel checks the proof it uses as part of the theorem
-it builds.
+agrees with the caller's source. The proof is not kernel-checked unless
+`checkProofs` is set; a consumer's kernel checks the proof it uses as part of
+the theorem it builds.
 
 The executable library is Mathlib-free. Mathlib enters only in
 `HexReflectTheory`, which restates the interpretation for `MvPolynomial`.
 
-# Mathlib correspondence
+# The Mathlib correspondence
 %%%
 tag := "hex-reflect-theory"
 %%%
 
-`HexReflectTheory` records the coefficient interpretation of a reflected
-batch as a Mathlib ring homomorphism, translates Mathlib characteristic
-evidence into the Grind form used by characteristic-aware normalization, and
-states the conversion theorem for `MvPolynomial (Fin n) R` through
-`HexMvPolyTheory.equiv`.
+`HexReflectTheory` states the conversion theorem for Mathlib's
+`MvPolynomial (Fin n) C` through `HexMvPolyTheory.equiv`, described in
+{ref "hex-mv-poly-theory"}[the `HexMvPoly` correspondence], and translates
+Mathlib characteristic evidence into the Grind form used by
+characteristic-aware normalization. A provider quotes a coefficient type
+`C`, a map `ofInt : ℤ → C`, and an interpretation `C → R` in the source ring
+`R` with its coefficient laws. The general Mathlib conversion theorems take a
+ring homomorphism `f : C →+* R` and conclude that evaluating the converted
+polynomial with coefficients mapped by `f` and variables by the sealed atoms
+gives the denotation of the reflected expression. The ring-homomorphism forms
+require `C` to be a commutative ring and take `f (ofInt k) = k` for every
+integer `k`; when `C` is a ring,
+{name}`HexReflectTheory.coeffLaws_ofRingHom` turns that hypothesis into the
+coefficient laws for `f`. The classified forms require only a commutative
+semiring `C` and take the coefficient laws for `f` directly, stated for the
+classified ring, with the agreements on zero, one, addition and
+multiplication described below. For the integer provider `C` is `ℤ`; the
+integer specializations below fix `f` as the integer cast and need neither
+hypothesis.
 
 {docstring HexReflectTheory.coeffLaws_ofRingHom}
 
@@ -271,6 +285,22 @@ states the conversion theorem for `MvPolynomial (Fin n) R` through
 {docstring HexReflectTheory.eval₂_equiv_ofIntTerms}
 
 {docstring HexReflectTheory.aeval_algEquiv_ofIntTerms}
+
+A provider may quote coefficients for the exact ring that Lean classified,
+which can differ from Mathlib's instance away from zero, one, addition and
+multiplication. The classified theorem takes the provider's coefficient laws and
+those four agreements; its characteristic-aware form also takes the
+characteristic evidence that normalization used.
+
+{docstring HexReflectTheory.eval₂_equiv_classified}
+
+{docstring HexReflectTheory.eval₂_equiv_classifiedC}
+
+Residue coefficients in `Hex.ZMod64 p` are interpreted through Mathlib's
+`ZMod p`, using the transfer maps described in
+{ref "hex-mod-arith-theory"}[the `HexModArith` correspondence].
+
+{docstring HexReflectTheory.residueHom}
 
 With `HexReflectTheory` imported, a commutative ring whose classification
 records a positive characteristic `p` uses residue coefficients in
@@ -310,3 +340,48 @@ an example: it has no `IsDomain` instance, and the conversion declines with
 `residue coefficients require Mathlib IsDomain evidence`. A consumer with its
 own soundness route can pass the integer provider to
 {name}`Hex.Reflect.convert` explicitly.
+
+## Kernel replay
+
+A certificate that is checked by kernel reduction cannot run the elaborator's
+normalizer. {name}`Hex.Reflect.Kernel.ringList` replays a reflected expression
+as a canonical integer term list by structural recursion, and
+{name}`Hex.Reflect.Kernel.ringListMod` does the same with natural residues
+modulo `p`. The theorems below interpret the replay in a commutative ring and,
+for the residue form, in a ring `F` of characteristic `p`. Each takes the bound
+`varBound e ≤ k` on the expression's variables; the residue forms also take
+`Hex.ZMod64.Bounds p`, `1 < p` and `CharP F p`. The checked forms add one
+computational premise, the structural list equality
+{name}`Hex.MvPoly.Kernel.beq` between the replayed list and the quoted one,
+given as `beq … = true`.
+
+{docstring HexReflectTheory.Kernel.eval_ringList}
+
+{docstring HexReflectTheory.Kernel.eval_checked}
+
+{docstring HexReflectTheory.Kernel.eval_ringListMod}
+
+{docstring HexReflectTheory.Kernel.eval_checkedMod}
+
+## Displaying side conditions
+
+The rank and determinantal-ideal frontends report the side conditions of a
+reflected computation, such as a pivot that must be nonzero, in the
+caller's own atoms. Two shared metaprograms do this, and neither is trusted:
+{name}`HexReflectTheory.displayPolynomial` simplifies the quoted evaluation
+expression and returns a `Simp.Result`: the displayed expression and an
+optional proof that the input equals it, where an absent proof means the two
+are equal by reflexivity; and
+{name}`HexReflectTheory.closedNormNum` returns a proof of a closed numeral
+condition or `none`.
+
+{docstring HexReflectTheory.displayPolynomial}
+
+Residue coefficients are shown as signed representatives: a residue `c` with
+`p < 2 * c` is shown as `c - p`, so `p - 1` reads as `-1` when `p > 2`, and
+the midpoint residue `1` modulo `2` stays `1`. The next theorem justifies the
+rewrite.
+
+{docstring HexReflectTheory.residue_signed}
+
+{docstring HexReflectTheory.closedNormNum}

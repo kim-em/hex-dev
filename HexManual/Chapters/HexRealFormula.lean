@@ -193,6 +193,27 @@ the free arity plus the prefix length.
 DAG decode checks all references and input identifiers, including unreachable
 nodes. A DAG can reference a subformula from more than one parent.
 
+```lean
+open Hex Hex.RealFormula
+-- Duplicate terms combine; zero terms vanish.
+#guard (QF.ofKernel? ⟨1, 1, .atom
+    [([1], 2), ([1], -2), ([0], 0)] .eq⟩ :
+    Option (QF 1)) == some (.atom ⟨0, .eq⟩)
+-- Too long an exponent list is rejected,
+-- even in a zero term.
+#guard (QF.ofKernel? ⟨1, 1, .atom
+    [([0, 0], 0)] .eq⟩ : Option (QF 1)) == none
+-- Nodes 2 and 3 refer to earlier nodes.
+#guard Kernel.Dag.decode ⟨1, 1, #[.atom
+    [([0], -1), ([1], 2)] .lt, .ff, .or 0 1,
+    .not 2], 3⟩ #[] == some (.not (.or (.atom
+    ⟨MvPoly.C 2 * MvPoly.X 0 - MvPoly.C 1,
+      .lt⟩) .ff) : QF 1)
+-- A self-reference is rejected.
+#guard Kernel.Dag.decode
+    ⟨1, 0, #[.not 0], 0⟩ #[] == none
+```
+
 # Reification and its proof contract
 %%%
 tag := "hex-real-formula-reify"
@@ -423,3 +444,5 @@ tag := "hex-real-formula-cross-references"
 * {ref "hex-real-tactic"}[HexRealTactic] dispatches `rcf` goals
   among methods that include virtual substitution, CAD, coverings,
   and the univariate RCF solver.
+  {ref "hex-real-tactic-language"}[Which real expressions can `rcf` handle?]
+  describes which source expressions reach this language.
