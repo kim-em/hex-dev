@@ -326,6 +326,34 @@ session's ROOT timeout alone is 1800 s); with the heaps cached, the retained set
 elimination oracle and Z3 covers satisfiability; the Isabelle export runs as an additional
 oracle where it is installed. The SPEC text is unchanged.
 
+### Redlog on the bench ladders (descriptive)
+
+Redlog's `rlqe` (REDUCE CSL revision 7327 of the 2026-03-08 snapshot, Redlog revision 7176, context
+`ofsf`, default switches) ran once on the `qeChain`, `qeBlocks`, `elim` and `roots` inputs, written
+as the same formulas (`reports/data/hex-virtual-subst-bench/redlog/run_redlog.py`). Each
+instance is a fresh `redcsl -w` process under its own 32G scope without swap, pinned to one CPU
+from `scripts/bench/idle_core.py`, one at a time, with a fixed timeout of 60 s; no instance
+reached it. The time is the CPU time REDUCE reports around the `rlqe` call (`lisp time()`, whole
+milliseconds), the size is `rlatnum` of the answer, and the answers are kept. Two passes ran;
+the first's answers are byte-identical to the second's apart from the timing line (`run-a/`),
+and its times are within 1 ms or 3% of the second's. The Lean column is this report's median for
+the same `k` (`qeChain` and `qeBlocks` from run 2, `elim` and `publicElim`, the public
+`eliminate` on the `roots` input, from run 1). The systems differ in representation,
+simplification and what the timing includes, so the table describes both and gives no ratio
+verdict.
+
+| ladder | k | Redlog CPU (ms) | Redlog answer atoms | Lean median |
+|---|---|---|---|---|
+| `qeChain` | 4 / 16 / 64 | 1 / 3 / 111 | 0 (`true`) | 65.1 µs / 949 µs / 33.2 ms |
+| `qeBlocks` | 4 / 16 / 64 | 1 / 5 / 216 | 0 (`true`) | 63.1 µs / 936 µs / 33.4 ms |
+| `elim` | 8 / 32 / 128 | 1 / 1 / 4 | 0 (`true`) | 107 µs / 1.65 ms / 26.5 ms |
+| `roots` | 4 / 16 / 64 / 128 | 11 / 173 / 2 950 / 12 198 | 218 / 3 617 / 54 289 / 214 140 | 376 µs / 6.36 ms / 148 ms / 674 ms (`publicElim`) |
+
+Both systems decide the sentences `qeChain` and `qeBlocks` and reduce the `elim` input to `true`.
+On `roots` both answers grow quadratically: Redlog's from 3 617 to 214 140 atoms over 16 to 128
+(about 13k²), Lean's output from 36 399 to 581 823 nodes over 16 to 64 (SPEC axes section), and
+Redlog's time grows by 4.1× per doubling at the top, Lean's by 4.5×.
+
 ## Proof track
 
 HexVirtualSubst declares no proof probes. Reification, proof emission, `decide +kernel` replay,

@@ -12,6 +12,14 @@ run3-{bits,arity,dense}{Normalize,Replay}.{jsonl,log,context.json}   run 3, the 
 dense-replay/               the denseReplay attribution at k = 256: run_pair.sh (r*, commit
                             46d42ebae3) and run_arms.sh (c*, with denseAfterElim, commit
                             57a8ea2064), runs.txt and the exports and console logs
+redlog/                     descriptive Redlog timings: run_redlog.py, the REDUCE input of each
+                            instance (<ladder>-<k>.red), its gzipped console output (.out.gz) and
+                            results.jsonl (CPU time inside REDUCE, wall time, answer atoms, exit);
+                            run-a/ is the first pass, whose parser missed the timing line, with
+                            its rows reparsed from the kept outputs. REDUCE CSL revision 7327
+                            (snapshot 2026-03-08, built by scripts/oracle/setup_virtual_subst_redlog.sh),
+                            Redlog revision 7176, `rlset ofsf` with default switches; the call is
+                            `hexr := rlqe(<sentence>)` between two `lisp time()` reads, timeout 60 s.
 probes/                     scratch programs of the SPEC axis counts and the replay path, as
                             .lean.txt (not built), with their outputs; run with `lake env lean`
                             against the modules at the commits the report names
