@@ -190,8 +190,8 @@ decreasing_by
   all_goals try simp
   all_goals first | omega | exact Formula.sizeOf_pos _
 
-/-- `chainGo` with the pending formula `(pos, φ)` first is `chainGo` on the rest with `chain conj
-pos φ` prepended to `acc`. -/
+/-- With `(pos, φ)` pending first, `chainGo` processes the rest of `todo` with the signed children
+of `φ` prepended to `acc`, flattening the connective selected by `conj` under polarity `pos`. -/
 theorem chainGo_cons (conj : Bool) :
     ∀ (φ : Formula) (pos : Bool) (todo acc : List (Bool × Formula)),
       chainGo conj ((pos, φ) :: todo) acc = chainGo conj todo (chain conj pos φ acc)
@@ -237,8 +237,7 @@ theorem chainCut_eq (conj : Bool) :
     List (Bool × Formula) :=
   chainCut conj 64 pos φ acc
 
-/-- `chain` and its bounded-stack version `chainRun` list the same signed children of a maximal
-chain. -/
+/-- Both return the signed children of the selected maximal chain, in order, followed by `acc`. -/
 @[csimp] theorem chain_eq_chainRun : @chain = @chainRun := by
   funext conj pos φ acc; exact (chainCut_eq conj 64 pos φ acc).symm
 
@@ -263,8 +262,8 @@ decreasing_by
   all_goals try simp
   all_goals first | omega | exact Formula.sizeOf_pos _
 
-/-- `partsGo` with the pending formula `φ` first is `partsGo` on the rest with `parts conj φ`
-prepended to `acc`. -/
+/-- With `φ` pending first, `partsGo` processes the rest of `todo` with the flattened parts of `φ`
+prepended to `acc`, flattening only the connective selected by `conj`. -/
 theorem partsGo_cons (conj : Bool) : ∀ (φ : Formula) (todo acc : List Formula),
     partsGo conj (φ :: todo) acc = partsGo conj todo (parts conj φ acc)
   | .and p q, todo, acc => by
@@ -303,8 +302,7 @@ theorem partsCut_eq (conj : Bool) :
 @[inline] def partsImpl (conj : Bool) (φ : Formula) (acc : List Formula) : List Formula :=
   partsCut conj 64 φ acc
 
-/-- `parts` and its bounded-stack version `partsImpl` give the same flattened parts of a top
-chain. -/
+/-- Both return the flattened parts of the selected top chain, in order, followed by `acc`. -/
 @[csimp] theorem parts_eq_partsImpl : @parts = @partsImpl := by
   funext conj φ acc; exact (partsCut_eq conj 64 φ acc).symm
 
@@ -392,8 +390,8 @@ def collectC (conj : Bool) : Nat → List Formula → Lits → List Formula → 
   | i, φ :: cs, lits, others =>
     collectC conj (i + 1) cs lits (if others.any (Formula.eqv · φ) then others else φ :: others)
 
-/-- `collect` and `collectC` give the same literal table of combined atom conditions and the same
-list of distinct other children. -/
+/-- Both produce the same literal table and other-child list, prepending each non-atom child only
+if it is absent from the current list. -/
 @[csimp] theorem collect_eq_collectC : @collect = @collectC := by
   funext conj i cs lits others
   induction cs generalizing i lits others with
@@ -798,7 +796,7 @@ constructor-based structural hash. -/
 /-- A chain child compared by `Formula.eqv`, at bounded native stack, and hashed by
 `hashFormula`. -/
 structure Child where
-  /-- The child formula compared for structural equality. -/
+  /-- The non-atom child formula carried by this key. -/
   f : Formula
 
 instance : BEq Child := ⟨fun a b => Formula.eqv a.f b.f⟩
@@ -1038,8 +1036,9 @@ def info (conj : Bool) (q : ListPoly) (o : Option (Nat × SignSet)) (e : Entry) 
       | some (j, t) => (j, if conj then t.inter e.2.2 else t.union e.2.2))
   else o
 
-/-- Inserting the literals `l` in order into a sorted list `L` holding the entry `O q` for each `q`
-gives a sorted list whose entry for `q` is the fold of `info conj q` over `l` from `O q`. -/
+/-- If `O` gives exactly the optional entries of the sorted list `L`, inserting `l` in order
+preserves sortedness, and the resulting optional entry at `q` is the fold of `info conj q` over `l`
+from `O q`. -/
 theorem mem_foldl (conj : Bool) : ∀ (l : List Entry) (L : List Entry)
     (O : ListPoly → Option (Nat × SignSet)), Lits.Sorted L →
       (∀ q v, O q = some v ↔ (v.1, q, v.2) ∈ L) →
@@ -1294,8 +1293,8 @@ theorem fst_le {a b : Nat × Formula} (h : (tagCmp a b).isLE) (e : a.2 = b.2) : 
     exact h
   exact Nat.isLE_compare.mp h'
 
-/-- On a list `e :: fs` ordered by `tagCmp` with distinct positions, `firstsFrom e fs` holds exactly
-the entries of least position among those with their formula. -/
+/-- For a list `e :: fs` ordered by `tagCmp` in which entries sharing a position are equal,
+`firstsFrom e fs` contains exactly the entries of least position for their respective formulas. -/
 theorem firstsFrom_spec : ∀ (fs : List (Nat × Formula)) (e : Nat × Formula),
     (e :: fs).Pairwise (fun a b => (tagCmp a b).isLE) →
     (∀ a ∈ e :: fs, ∀ b ∈ e :: fs, a.1 = b.1 → a = b) →
@@ -1387,7 +1386,8 @@ theorem sublist_firsts : ∀ s : List (Nat × Formula), (firsts s).Sublist s
 end OthersSort
 
 open OthersSort in
-/-- `othersSort cs` is `(othersOf cs []).reverse`. -/
+/-- `othersSort cs` and `(othersOf cs []).reverse` both list the first occurrence of each non-atom
+child of `cs`, in its original order. -/
 theorem othersSort_eq (cs : List Formula) : othersSort cs = (othersOf cs []).reverse := by
   have pT := pairwise_tagOthers 0 cs
   have uniqT : ∀ a ∈ tagOthers 0 cs, ∀ b ∈ tagOthers 0 cs, a.1 = b.1 → a = b :=
@@ -1554,7 +1554,8 @@ def iffFreeGo : List Formula → Bool
 termination_by todo => (todo.map sizeOf).sum
 decreasing_by all_goals (simp_wf; (try simp only [List.map_cons, List.sum_cons]); try omega)
 
-/-- `iffFreeGo (φ :: todo)` is `iffFree φ && iffFreeGo todo`. -/
+/-- The test `iffFreeGo` succeeds on `φ :: todo` exactly when the head `φ` and every remaining
+formula of `todo` are free of biconditionals. -/
 theorem iffFreeGo_cons : ∀ (φ : Formula) (todo : List Formula),
     iffFreeGo (φ :: todo) = (iffFree φ && iffFreeGo todo)
   | .iff _ _, _ => by rw [iffFreeGo]; rfl
@@ -1588,7 +1589,8 @@ def negPair (φ : Formula) : Formula × Formula :=
     (fun a => (.not a.1, a.1)) (fun a b => (.and a.1 b.1, .or a.2 b.2))
     (fun a b => (.or a.1 b.1, .and a.2 b.2)) (fun a b => (.iff a.1 b.1, .iff a.1 b.2)) φ
 
-/-- `negPair φ` is `(φ, neg φ)`. -/
+/-- `negPair φ` is the pair of the original formula `φ` and its negation `neg φ`, pushed in through
+the connectives. -/
 theorem negPair_eq (φ : Formula) : negPair φ = (φ, neg φ) := by
   induction φ <;> simp_all [negPair, Formula.rebuild, neg]
 
