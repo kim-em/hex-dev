@@ -1,0 +1,15 @@
+candidates k=256 atoms=257 equations=1 ranked=257
+candidates k=1024 atoms=1025 equations=1 ranked=1025
+candidates k=4096 atoms=4097 equations=1 ranked=4097
+produceChain k=1 conjuncts=2 nodes=3 leaves=2 named=2 elim=0; psatzChain nodes=3 leaves=2 named=2 elim=0
+produceChain k=16 conjuncts=17 nodes=33 leaves=17 named=17 elim=0; psatzChain nodes=33 leaves=17 named=17 elim=0
+produceChain k=256 conjuncts=257 nodes=513 leaves=257 named=257 elim=0; psatzChain nodes=513 leaves=257 named=257 elim=0
+produceChain k=2048 conjuncts=2049 nodes=4097 leaves=2049 named=2049 elim=0; psatzChain nodes=4097 leaves=2049 named=2049 elim=0
+checkRefuteChain k=4 input nodes=19 nodes=2 leaves=1 named=1 elim=1
+checkRefuteChain k=64 input nodes=259 nodes=2 leaves=1 named=1 elim=1
+checkRefuteChain k=512 input nodes=2051 nodes=2 leaves=1 named=1 elim=1
+checkRefuteChain k=2048 input nodes=8195 nodes=2 leaves=1 named=1 elim=1
+psatzSupport k=4 terms=4 entries=16 support=4
+psatzSupport k=16 terms=16 entries=256 support=16
+psatzSupport k=64 terms=64 entries=4096 support=64
+psatzSupport k=256 terms=256 entries=65536 support=256

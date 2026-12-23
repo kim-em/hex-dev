@@ -20,7 +20,8 @@ redlog/                     descriptive Redlog timings: run_redlog.py, the REDUC
                             (snapshot 2026-03-08, built by scripts/oracle/setup_virtual_subst_redlog.sh),
                             Redlog revision 7176, `rlset ofsf` with default switches; the call is
                             `hexr := rlqe(<sentence>)` between two `lisp time()` reads, timeout 60 s.
-probes/                     scratch programs of the SPEC axis counts and the replay path, as
+probes/                     scratch programs of the SPEC axis counts, the replay path and the
+                            work counts of six run 1 dispositions (Disp), as
                             .lean.txt (not built), with their outputs; run with `lake env lean`
                             against the modules at the commits the report names
 run2-compare-{decide,refute}.{jsonl,log}, run2-compare.txt   compare groups, commit 1fc052c9dd
