@@ -95,13 +95,13 @@ theorem Packing.readPacketOperations_eq
   unfold Hex.RealClosure.Replay.readPacketMemo? Packing.readPacket?
   cases decoded : (Codec.readGraph codec ctx parent context.root.raw.head
     context.root.raw.lower context.root.raw.upper packet).toOption with
-  | none => simp only [decoded, bind, Option.bind]
+  | none => simp only [bind, Option.bind]
   | some graph =>
-    simp only [decoded, bind, Option.bind]
+    simp only [bind, Option.bind]
     cases checked : graph.validate? coeffSign parent context.root.raw.head
       context.root.raw.lower context.root.raw.upper with
-    | none => simp only [checked, Option.bind]
-    | some memo => simp only [checked, Option.bind]
+    | none => simp only
+    | some memo => simp only
                    rfl
 
 /-- Check the exact stored operand with cached validation and equal supplied queries.
@@ -136,13 +136,13 @@ theorem ValueSign.readPacketOperations_eq
   unfold Hex.RealClosure.Replay.readPacketMemo? ValueSign.readPacket?
   cases decoded : (Codec.readGraph codec ctx parent context.root.raw.head
     context.root.raw.lower context.root.raw.upper packet).toOption with
-  | none => simp only [decoded, bind, Option.bind]
+  | none => simp only [bind, Option.bind]
   | some graph =>
-    simp only [decoded, bind, Option.bind]
+    simp only [bind, Option.bind]
     cases checked : graph.validate? coeffSign parent context.root.raw.head
       context.root.raw.lower context.root.raw.upper with
-    | none => simp only [checked, Option.bind]
-    | some memo => simp only [checked, Option.bind]
+    | none => simp only
+    | some memo => simp only
                    rfl
 
 /-- Check the original inverse operand and candidate with cached graph validation.
@@ -183,13 +183,13 @@ theorem InverseFact.readPacketOperations_eq
   unfold Hex.RealClosure.Replay.readPacketMemo? InverseFact.readPacket?
   cases decoded : (Codec.readGraph codec ctx parent context.root.raw.head
     context.root.raw.lower context.root.raw.upper packet).toOption with
-  | none => simp only [decoded, bind, Option.bind]
+  | none => simp only [bind, Option.bind]
   | some graph =>
-    simp only [decoded, bind, Option.bind]
+    simp only [bind, Option.bind]
     cases checked : graph.validate? coeffSign parent context.root.raw.head
       context.root.raw.lower context.root.raw.upper with
-    | none => simp only [checked, Option.bind]
-    | some memo => simp only [checked, Option.bind]
+    | none => simp only
+    | some memo => simp only
                    rfl
 
 end Hex.RealClosure.Algebraic

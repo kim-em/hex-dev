@@ -277,7 +277,7 @@ theorem PackedContext.reconcile?_next (source : PackedContext registry)
     simp only [depth, ↓reduceIte]
     cases found : target.chain.subsequence? source.chain with
     | none =>
-      simp only [found, Option.map_none]
+      simp only [Option.map_none]
       rw [Chain.reorder?.eq_lift]
       simp only [depth, ↓reduceIte, Chain.reconcile?, found]
     | some ordered => simp only [found, Option.map_some, Chain.reconcile?]

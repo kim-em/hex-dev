@@ -99,7 +99,7 @@ theorem Context.readDescriptor_data (parent : Context registry)
     exact congrArg (fun context => RawDescriptor.mk context descriptor.raw.head descriptor.raw.lower
       descriptor.raw.upper descriptor.raw.indices descriptor.raw.signs) binding.symm
   simp [Context.readDescriptor, rootData, Codec.tuple, Codec.Json.getArr_arr,
-    ctx, binding, indices, signs, Codec.read_poly parent.codec parent.codec_lawful,
+    binding, indices, signs, Codec.read_poly parent.codec parent.codec_lawful,
     Codec.read_endpoint parent.codec parent.codec_lawful, graph,
     bind, Except.bind, pure, Except.pure, Dag.descriptor_encode, raw,
     Descriptor.ofReplay_self descriptor]

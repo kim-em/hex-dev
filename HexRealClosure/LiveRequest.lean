@@ -233,7 +233,7 @@ abbrev Request (registry : BaseContext.Registry) := List (Σ owner : Context reg
 /-- Retrieve the operands owned by one original context, preserving request
 order rather than identifying owners by names or equality searches. -/
 @[expose] def Request.frame (request : Request registry) (index : Fin request.length) :
-    Frame (request.owners[index.val]'(by simpa [Request.owners] using index.isLt)) :=
+    Frame (request.owners[index.val]'(by simp [Request.owners])) :=
   match request, index with
   | [], index => nomatch index
   | ⟨_, frame⟩ :: _, ⟨0, _⟩ => frame
@@ -280,7 +280,7 @@ theorem Request.transport?_cons {target owner : Context registry}
   | none => simp [Request.transport?, first] at produced
   | some converted =>
     cases later : Request.transport? rest remaining with
-    | none => simp [Request.transport?, first, later] at produced
+    | none => simp [first, later] at produced
     | some tail =>
       exact ⟨converted, tail, rfl, rfl, by
         simpa [Request.transport?, first, later] using produced.symm⟩
@@ -311,7 +311,7 @@ theorem Request.transport?_frame {target : Context registry} (request : Request 
     (produced : Request.transport? request maps = some frames) (index : Fin request.length) :
     ∃ frame, frames[index.val]? = some frame ∧
       (request.frame index).transport?
-        (maps.get ⟨index.val, by simpa [Request.owners] using index.isLt⟩) = some frame := by
+        (maps.get ⟨index.val, by simp [Request.owners]⟩) = some frame := by
   induction request generalizing frames with
   | nil => nomatch index
   | cons frame rest ih =>

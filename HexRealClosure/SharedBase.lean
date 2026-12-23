@@ -161,9 +161,9 @@ theorem Shared.gatherFrom?_gathered (catalog : BaseContext.Catalog registry)
   | some chosen =>
     simp only [selected, bind, Option.bind] at accepted
     cases gathered : Shared.gather? chosen.target owners with
-    | none => simp [gathered, bind, Option.bind] at accepted
+    | none => simp [gathered] at accepted
     | some result =>
-      simp only [gathered, bind, Option.bind, pure] at accepted
+      simp only [gathered, pure] at accepted
       cases Option.some.inj accepted
       exact gathered
 
@@ -180,9 +180,9 @@ theorem Shared.gatherFrom?_base (catalog : BaseContext.Catalog registry)
   | some chosen =>
     simp only [selected, bind, Option.bind] at accepted
     cases gathered : Shared.gather? chosen.target owners with
-    | none => simp [gathered, bind, Option.bind] at accepted
+    | none => simp [gathered] at accepted
     | some result =>
-      simp only [gathered, bind, Option.bind, pure] at accepted
+      simp only [gathered, pure] at accepted
       cases Option.some.inj accepted
       exact SharedBase.choose?_target catalog _ chosen selected
 
@@ -215,9 +215,9 @@ theorem Live.Request.gatherFrom?_gathered (catalog : BaseContext.Catalog registr
   | some chosen =>
     simp only [selected, bind, Option.bind] at accepted
     cases gathered : request.gather? chosen.target with
-    | none => simp [gathered, bind, Option.bind] at accepted
+    | none => simp [gathered] at accepted
     | some result =>
-      simp only [gathered, bind, Option.bind, pure] at accepted
+      simp only [gathered, pure] at accepted
       cases Option.some.inj accepted
       exact gathered
 
@@ -234,9 +234,9 @@ theorem Live.Request.gatherFrom?_base (catalog : BaseContext.Catalog registry)
   | some chosen =>
     simp only [selected, bind, Option.bind] at accepted
     cases gathered : request.gather? chosen.target with
-    | none => simp [gathered, bind, Option.bind] at accepted
+    | none => simp [gathered] at accepted
     | some result =>
-      simp only [gathered, bind, Option.bind, pure] at accepted
+      simp only [gathered, pure] at accepted
       cases Option.some.inj accepted
       exact SharedBase.choose?_target catalog _ chosen selected
 

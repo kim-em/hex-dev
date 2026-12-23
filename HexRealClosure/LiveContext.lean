@@ -175,12 +175,12 @@ theorem Shared.registerOrigin?_shared {base : BaseContext.PackedContext registry
     cases same
     simp only [Shared.registerOrigin?, Shared.registerBase?, Shared.addOrigin?, Origin.base]
     cases baseEq : Inclusion.base? (.pack original) base with
-    | none => simp [baseEq]
+    | none => simp
     | some previous =>
       cases rebuiltEq : shared.cache.rebuild?
           (previous.comp (Inclusion.mk shared.input rfl)) suffix with
-      | none => simp [baseEq, rebuiltEq]
-      | some rebuilt => simp [baseEq, rebuiltEq]
+      | none => simp [rebuiltEq]
+      | some rebuilt => simp [rebuiltEq]
 
 /-- The retained-map producer has the same shared result as registration. -/
 theorem Shared.register?_shared {base : BaseContext.PackedContext registry}
