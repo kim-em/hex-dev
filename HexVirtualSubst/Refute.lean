@@ -978,7 +978,7 @@ theorem expandAt_spec {cs : Conjuncts} {flat : Bool} {i : Nat} (p : Formula) (hs
 `flat`, no conjunct is a conjunction. The conjuncts of a right branch are computed only if
 the left branch is accepted. -/
 structure Pending where
-  /-- The arity. -/
+  /-- The number of coordinates in the pending conjuncts. -/
   n : Nat
   /-- A thunk holding the conjunct sequence for this pending check. -/
   cs : Thunk Conjuncts
