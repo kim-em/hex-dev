@@ -35,7 +35,7 @@ theorem amGmRefute : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by virtual_su
 /-- The closed cubic of SPEC example 4 takes the prenex hand-off to `rcf`. -/
 theorem cubeRoot : ∃ x : ℝ, x ^ 3 = 2 := by virtual_subst
 
-/-- Linear pivots on `y` and `x` leave the binder `z` of degree twelve vacuous. -/
+/-- Linear pivots on `y` and `x` leave `z` vacuous, although the input has degree twelve in `z`. -/
 theorem gaussPivot : ∀ a : ℝ, ∃ x y z : ℝ, x = a + z ^ 12 ∧ y = x + 1 := by
   virtual_subst
 

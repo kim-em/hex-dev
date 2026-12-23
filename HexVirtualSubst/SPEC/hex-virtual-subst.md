@@ -745,10 +745,12 @@ tactic takes this route when the prenex eliminator leaves such a residual,
 reporting the route `reflect (prenex) + rcf`; any other residual is reported
 with the reason the hand-off declined. Composing proofs this way does not depend
 on `rcf` accepting the unfolded syntax. Paired fresh-module runs reported in
-[#11105](https://github.com/kim-em/hex-dev/pull/11105), four samples on each of
-five goals and not a retained benchmark, put its kernel time level with leaving
-the residual as a goal, unfolding it with `simp only` and `norm_num` and running
-`rcf`, and its module time 0.26–1.38 s per goal lower, the cost of that unfolding.
+[#11105](https://github.com/kim-em/hex-dev/pull/11105#issuecomment-7645214721),
+four samples on each of five goals and not a retained benchmark, compared it with
+leaving the residual as a goal, unfolding it with `simp only` and `norm_num` and
+running `rcf`. Kernel times were comparable, and the reported per-goal module-time
+savings of composition ranged from 0.26 to 1.38 s over the five goals,
+attributed to avoiding that unfolding.
 Evaluate `QF 0` by exact rational arithmetic in the kernel. A parameterized
 `QF n` is an exact QE output, not a closed decision.
 
