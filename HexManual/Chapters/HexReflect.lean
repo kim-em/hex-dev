@@ -258,16 +258,17 @@ The executable library is Mathlib-free. Mathlib enters only in
 tag := "hex-reflect-theory"
 %%%
 
-`HexReflectTheory` records the coefficient interpretation of a reflected
-batch as a Mathlib ring homomorphism, translates Mathlib characteristic
-evidence into the Grind form used by characteristic-aware normalization, and
-states the conversion theorem through `HexMvPolyTheory.equiv`, described in
+`HexReflectTheory` shows that a Mathlib ring homomorphism agreeing with the
+integer cast satisfies a provider's coefficient laws, translates Mathlib
+characteristic evidence into the Grind form used by characteristic-aware
+normalization, and states the conversion theorem through
+`HexMvPolyTheory.equiv`, described in
 {ref "hex-mv-poly-theory"}[the `HexMvPoly` correspondence]. The converted
-polynomial lies in `MvPolynomial (Fin n) C` over the provider's coefficient
-semiring `C`. The provider interprets coefficients by a function `C → R`
-satisfying its coefficient laws. Given a ring homomorphism
-`f : C →+* R` whose underlying function is that interpretation, evaluating
-the polynomial in the source ring `R`, with coefficients mapped by `f` and
+polynomial lies in `MvPolynomial (Fin n) C` over the provider's commutative
+coefficient semiring `C`. The provider interprets coefficients by a function
+`C → R` satisfying its coefficient laws. Given a ring homomorphism
+`f : C →+* R` whose underlying function is that interpretation, evaluating the
+polynomial in the source ring `R`, with coefficients mapped by `f` and
 variables by the sealed atoms, gives the denotation of the reflected
 expression. For the integer provider `C` is `ℤ` and `f` is the integer cast.
 
