@@ -2337,8 +2337,8 @@ theorem nestedValCut_eq (budget : Budget) (t : Kernel.Tree) :
   nestedValCut budget 64 n t
 
 /-- `nestedValImpl` and `Kernel.nestedVal` both return the same quantifier-free formula and its
-Boolean value with every free coordinate set to `1`, or the same decline; `nestedValImpl` runs
-at bounded native stack. -/
+Boolean value with every free coordinate set to `1`, or the same decline. `nestedValImpl` bounds
+the native stack used to traverse the quantifier tree. -/
 @[csimp] theorem Kernel.nestedVal_eq_nestedValImpl : @Kernel.nestedVal = @nestedValImpl := by
   funext n t budget
   exact (nestedValCut_eq budget t 64 n).symm
