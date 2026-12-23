@@ -763,7 +763,8 @@ libraries:
     deps: [HexRealClosure, HexSignDetTheory, HexSturmTheory, HexRealRootsTheory, HexPolyTheory, HexRealAlgebraicTheory, HexOrderedFnTheory, HexNumberFieldTheory]
     mathlib: true
     tauceti: true
-    done_through: 3
+    proof_probes: [bench/HexRealClosureTheory/ProofProbe]
+    done_through: 4
     status: active
   HexSturmTheory:
     deps: [HexSturm, HexPolyTheory, HexRealRootsTheory]

@@ -2210,8 +2210,15 @@ its native check, or why no runtime check exists.
 Phase 4 separates computational production from proof evidence under
 [the repository policy](../../PLAN/Phase4.md#evidence-tracks). The Mathlib-free
 owner measures `tower8`, clean-versus-eager normalization, coefficient growth,
-depth, splitting and nested evidence. This companion supplies correspondence theorems rather than a tactic or proof
-generator, so Phase 4 adds no proof-track deliverable. Its correctness tests
+depth, splitting and nested evidence. This companion supplies correspondence theorems and one
+proof generator, `KernelReplay.assemble`, which belongs to the deferred contract of
+[Automatic kernel-proof generation](#automatic-kernel-proof-generation-experimental-deferred)
+([#11889](https://github.com/kim-em/hex-dev/issues/11889)). Its Phase 4 deliverable is the
+`proof_probes` root `bench/HexRealClosureTheory/ProofProbe`, built in CI by
+`HexRealClosureTheoryProofProbe`: `assemble` proves a true and a false closed claim and
+rejects a term blocked without missing evidence. The supplied-fact boundaries and
+interleaved collection are exercised by `KernelReplay.ProofProbe` and the `KernelReplayTests`
+modules, built in CI by the `HexRealClosureReplayTests` library (`ci: lib`). The companion's correctness tests
 include ordinary-kernel certificate checking and nested specialization,
 rejected replays and transitive axiom audits.
 Ordinary theorem applications do not require dedicated timing sweeps.
