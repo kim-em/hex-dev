@@ -16,3 +16,13 @@ directory the runs were started from, a checkout of main; arm B's executable was
 Arm B against its k^3 log k model: inconclusive, faster than the model (beta -0.884 and -0.887),
 local exponents 1.94, 2.14, 2.44, 2.76 (r3), rising toward 3; the same finite-range shape as
 qeChain's, whose disposition in reports/hex-virtual-subst-performance.md applies. Not a model match.
+
+Second pair, r5 to r8 (A, B2, B2, A, one CPU, 1-minute load 16 to 18): B2 is the final code at
+9bb526003a, which restructures the lazy search to keep the eager loop's binds. Its generated C
+for HexVirtualSubst.Refute differs from 15f88c3829's: comparing the functions whose names contain
+produceRefute one by one (bodies extracted from the two .lake/build/ir/HexVirtualSubst/Refute.c
+files and compared textually), all 57 differ or are renamed, so the first pair does not measure
+the final code and this pair was run. B2 against k^3 log k: inconclusive, faster than the model
+(beta -0.853 and -0.863), local exponents 1.90, 2.20, 2.46, 2.75 (r7), the qeChain shape again.
+At k = 64 the adjacent pairs give 12.5x (r5/r6) and 12.7x (r8/r7). The result hashes agree on
+every rung across all eight runs. The B2 exports also record main's commit, for the reason above.

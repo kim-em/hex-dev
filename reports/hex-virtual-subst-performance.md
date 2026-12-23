@@ -33,7 +33,7 @@ was discarded and nothing was rerun to obtain a cleaner reading.
 | 6 | `47f821e039` | `decideCert`, `decideCertified` and the `decide` compare group, after #12425 | 28.0–29.9 | `run6-*`, `run6-compare.txt` |
 | 7 | `460b2c5ea5` with the `decideCertified` model correction | `decideCertified` after its model correction | 37.5 | `run7-*` |
 | A/B | arms below | `qeChain`, `qeInner`, `qeBlocks`, `decideReflect`, `decideCertified`, `produceRefuteChain` | 72–80 | `abba/` |
-| A/B | `28b9234f89` against #12295 | `produceRefuteChain` | 101–104 | `reports/data/hex-virtual-subst-refute-lazy/` |
+| A/B | `28b9234f89` against #12295 | `produceRefuteChain` | 101–104, 16–18 | `reports/data/hex-virtual-subst-refute-lazy/` |
 
 Commands, from the repository root of a built tree:
 
@@ -515,18 +515,22 @@ candidate's feasibility only when its search reaches it, making the same elimina
 the same order (the conformance differential guard against the eager reference matches results
 and ticks; the regenerated fixtures are byte-identical). The model is now `k³ log k`, as
 `qeChain`'s. A paired measurement (`reports/data/hex-virtual-subst-refute-lazy/`; arm A main
-`28b9234f89`, arm B the fix; A, B, B, A, one CPU, 1-minute load 101 to 104), medians:
+`28b9234f89`, arm B the fix; A, B, B, A, one CPU, 1-minute load 101 to 104, then A, B2, B2, A), medians:
 
 | k | 4 | 8 | 16 | 32 | 64 |
 |---|---|---|---|---|---|
 | A (r1, r4) | 70.4, 64.6 µs | 372, 340 µs | 2.83, 2.61 ms | 32.3, 29.0 ms | 428, 389 ms |
 | B (r2, r3) | 54.0, 49.5 µs | 206, 190 µs | 0.897, 0.838 ms | 4.91, 4.55 ms | 33.4, 30.7 ms |
+| A (r5, r8) | 62.9, 62.5 µs | 324, 331 µs | 2.58, 2.57 ms | 28.4, 28.4 ms | 385, 389 ms |
+| B2 (r6, r7) | 47.9, 48.4 µs | 177, 180 µs | 0.820, 0.830 ms | 4.55, 4.57 ms | 30.7, 30.7 ms |
 
-At `k = 64` the fix is 12.7× and 12.8× faster for the adjacent pairs (11.7× to 13.9× across all four
-combinations), as the counts predict (about 13×); the result
-hashes agree between the arms on every rung. Against `k³ log k`, arm B is inconclusive and
-faster than the model (β −0.884 and −0.887), with local exponents 1.94, 2.14, 2.44 and 2.76 (r3)
-rising toward 3: the finite-range shape of `qeChain`, whose disposition above applies.
+B is the first version of the fix; B2 is the final code, which keeps the eager loop's binds and
+whose generated C differs, so it was measured in a second pair (r5 to r8, 1-minute load 16 to 18).
+At `k = 64` the adjacent pairs give 12.7× and 12.8× for B (11.7× to 13.9× across all four
+combinations) and 12.5× and 12.7× for B2, as the counts predict (about 13×); the result hashes
+agree on every rung across all eight runs. Against `k³ log k`, B2 is inconclusive and faster than
+the model (β −0.853 and −0.863), with local exponents 1.90, 2.20, 2.46 and 2.75 (r7) rising toward
+3: the finite-range shape of `qeChain`, whose disposition above applies.
 
 ## Open findings
 
