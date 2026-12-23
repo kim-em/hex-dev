@@ -37,7 +37,11 @@ open Hex Hex.RealFormula
 /-- The evaluation point. `vars` lists pairs `(variable, radix)`; the `j`-th listed variable
 maps to `2^(W · b₀ ⋯ b_{j-1})`, with `b` the radices, and every other variable to `1`. -/
 structure Point where
+  /-- The digit width: each monomial contributes a balanced base-`2^W` digit, which determines
+  its coefficient when the `ℓ¹` norm is below `2^(W-1)` (`inNorm`). -/
   W : Nat
+  /-- The listed pairs `(variable, radix)`, least significant first: the `j`-th variable maps to
+  `2^(W · b₀ ⋯ b_{j-1})`. -/
   vars : List (Nat × Nat)
   deriving Repr, Inhabited, DecidableEq
 
@@ -331,12 +335,15 @@ def checkM (k : Nat) (pt : Point) (f g : List KPoly) (c : Cert) : m (Option KPol
 
 end Ticked
 
+/-- With `tick := pure ()` in `Id`, `premZM` is `premZ`. -/
 theorem premZM_id (a b : List Int) : Id.run (premZM (pure ()) a b) = premZ a b :=
   premWithM_id _ _ Int.mul _ (fun _ _ => rfl) _ _ _ _ _
 
+/-- With `tick := pure ()` in `Id`, `evsM pt L` is `L.map (ev pt)`. -/
 theorem evsM_id (pt : Point) (L : List KPoly) : Id.run (evsM (pure ()) pt L) = L.map (ev pt) := by
   simp only [evsM, idRun_mapM]; rfl
 
+/-- With `tick := pure ()` in `Id`, `walkM` is `walk`. -/
 theorem walkM_id (k : Nat) (pt : Point) (steps : List Step) (Lp Lc : List KPoly) (hv : KPoly)
     (P C : List Int) (H : Int) :
     Id.run (walkM (pure ()) k pt Lp Lc hv P C H steps) = walk k pt Lp Lc hv P C H steps := by
@@ -345,6 +352,7 @@ theorem walkM_id (k : Nat) (pt : Point) (steps : List Step) (Lp Lc : List KPoly)
   | cons s rest ih =>
     simp only [walkM, walk, Id.run_bind, Id.run_pure, idRun_ite, idRun_mapM, premZM_id, evsM_id, ih]
 
+/-- With `tick := pure ()` in `Id`, `checkM` is `check`. -/
 theorem checkM_id (k : Nat) (pt : Point) (f g : List KPoly) (c : Cert) :
     Id.run (checkM (pure ()) k pt f g c) = check k pt f g c := by
   simp only [checkM, check, Id.run_bind, Id.run_pure, idRun_ite, premZM_id, evsM_id, walkM_id]

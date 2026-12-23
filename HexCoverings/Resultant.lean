@@ -52,6 +52,7 @@ the closed form for a zero input, or Brown's subresultant sequence. -/
 def laplaceImpl (f g : DensePoly (Poly k)) : KPoly :=
   MvPoly.Kernel.toList (Poly.pscAt f g 0)
 
+/-- Compiled code runs `laplaceImpl` in place of `laplace`. -/
 @[csimp] theorem laplace_eq_impl : @laplace = @laplaceImpl := by
   funext k f g
   rw [laplace, laplaceImpl, Poly.pscAt_eq]
@@ -76,9 +77,14 @@ def eqLists : List KPoly → List KPoly → Bool
 the inputs' once and checks the certificate on the literal lists: it evaluates lazily, so a
 certificate read against the computed coefficients would recompute them at every use. -/
 structure Witness where
+  /-- The coefficient list of the first input, constant first. -/
   f : List KPoly
+  /-- The coefficient list of the second input, constant first. -/
   g : List KPoly
+  /-- The chain certificate, for the inputs in order of decreasing degree (`checkFor`). -/
   cert : Cert
+  /-- The integer point to check the certificate at (`Kron.check`), or `none` to check it in
+  packed monomials (`check`). -/
   point : Option Kron.Point := none
   deriving Repr, Inhabited
 
@@ -124,6 +130,7 @@ def checkForM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (w : Witne
   else return (← w.runM tick k w.g w.f).map fun r =>
     if (w.f.length - 1) * (w.g.length - 1) % 2 == 0 then r else MvPoly.Kernel.neg r
 
+/-- At `tick = pure ()` in `Id`, `Witness.runM` is `Witness.run`. -/
 theorem Witness.runM_id (k : Nat) (w : Witness) (a b : List KPoly) :
     Id.run (w.runM (pure ()) k a b) = w.run k a b := by
   unfold Witness.runM Witness.run
@@ -131,6 +138,7 @@ theorem Witness.runM_id (k : Nat) (w : Witness) (a b : List KPoly) :
   · exact Kron.checkM_id ..
   · exact checkM_id ..
 
+/-- At `tick = pure ()` in `Id`, `checkForM` is `checkFor`. -/
 theorem checkForM_id (k : Nat) (w : Witness) (f g : List KPoly) :
     Id.run (checkForM (pure ()) k w f g) = checkFor k w f g := by
   unfold checkForM checkFor
@@ -164,6 +172,7 @@ noncomputable def subst (k : Nat) (a b : KPoly) (l : List KPoly) : KPoly × KPol
     (fun x _ next => (MvPoly.Kernel.add (mulTo next.2 x) (MvPoly.Kernel.mul b next.1),
       MvPoly.Kernel.mul next.2 na)) l
 
+/-- Compiled code runs `substImpl` in place of `subst`. -/
 @[csimp] theorem subst_eq_impl : @subst = @substImpl := by
   funext k a b l
   induction l with
@@ -215,10 +224,12 @@ def resultantM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k 
     | some r => pure r
     | none => laplaceM tick (Fp (k := k) f) (Fp g)
 
+/-- At `tick = pure ()` in `Id`, `laplaceM` is `laplace`. -/
 theorem laplaceM_id (f g : DensePoly (Poly k)) :
     Id.run (laplaceM (pure ()) f g) = laplace f g := by
   simp only [laplaceM, laplace, Id.run_bind, Id.run_pure, Poly.pscM_id]
 
+/-- At `tick = pure ()` in `Id`, `resultantM` is `resultant`. -/
 theorem resultantM_id (k : Nat) (w : Option Witness) (f g : List KPoly) :
     Id.run (resultantM (pure ()) k w f g) = resultant k w f g := by
   unfold resultantM resultant

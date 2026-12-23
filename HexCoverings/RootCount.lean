@@ -82,6 +82,7 @@ def derivImpl (p : BPoly) : BPoly :=
   DensePoly.ofCoeffs ((List.range (p.size - 1)).map fun k =>
     LiteralSample.constZ ((k + 1 : Nat) : Int) * p.coeff (k + 1)).toArray
 
+/-- Entry `i` of `derivGo k l` is entry `i` of `l` multiplied by the constant `k + i`. -/
 theorem derivGo_getElem? (k : Nat) (l : List ZPoly) (i : Nat) :
     (derivGo k l)[i]? = l[i]?.map fun c => LiteralSample.constZ ((k + i : Nat) : Int) * c := by
   induction l generalizing k i with
@@ -93,10 +94,12 @@ theorem derivGo_getElem? (k : Nat) (l : List ZPoly) (i : Nat) :
       simp only [derivGo, List.getElem?_cons_succ, ih]
       rw [Nat.add_assoc, Nat.add_comm 1 i]
 
+/-- Coefficient `k` of `p` is entry `k` of its coefficient list, or `0` past its end. -/
 theorem coeff_eq_getD_toList (p : BPoly) (k : Nat) : p.coeff k = (p.toList[k]?).getD 0 := by
   rw [← DensePoly.toArray_getD, Array.getD_eq_getD_getElem?, ← Array.getElem?_toList]
   rfl
 
+/-- The kernel form `deriv` agrees with the compiled form `derivImpl`. -/
 theorem deriv_eq_impl (p : BPoly) : deriv p = derivImpl p := by
   apply DensePoly.ext_coeff
   intro k
@@ -113,6 +116,7 @@ theorem deriv_eq_impl (p : BPoly) : deriv p = derivImpl p := by
       List.getElem?_eq_none (l := List.range _) (by rw [List.length_range]; omega)]
     rfl
 
+/-- Compiled code runs `derivImpl` in place of `deriv`. -/
 @[csimp]
 theorem deriv_csimp : @deriv = @derivImpl := by
   funext p; exact deriv_eq_impl p
@@ -130,6 +134,7 @@ theorem zip_all_beqCoeffs {l₁ l₂ : List ZPoly} (hl : l₁.length = l₂.leng
       simp only [List.zip_cons_cons, List.all_cons, Bool.and_eq_true, DensePoly.beqCoeffs_iff_eq,
         ih hl, List.cons.injEq]
 
+/-- `beq p q` holds exactly when `p = q`. -/
 theorem beq_iff_eq {p q : BPoly} : beq p q = true ↔ p = q := by
   rw [beq, Bool.and_eq_true, _root_.beq_iff_eq]
   constructor
@@ -144,6 +149,7 @@ theorem beq_iff_eq {p q : BPoly} : beq p q = true ↔ p = q := by
   · rintro rfl
     exact ⟨rfl, (zip_all_beqCoeffs rfl).2 rfl⟩
 
+/-- `beqImpl p q` holds exactly when `p = q`. -/
 theorem beqImpl_iff_eq {p q : BPoly} : beqImpl p q = true ↔ p = q := by
   simp only [beqImpl, Bool.and_eq_true, _root_.beq_iff_eq, List.all_eq_true, List.mem_range,
     DensePoly.beqCoeffs_iff_eq]
@@ -158,10 +164,12 @@ theorem beqImpl_iff_eq {p q : BPoly} : beqImpl p q = true ↔ p = q := by
   · rintro rfl
     exact ⟨rfl, fun _ _ => rfl⟩
 
+/-- The kernel form `beq` agrees with the compiled form `beqImpl`. -/
 theorem beq_eq_impl (p q : BPoly) : beq p q = beqImpl p q := by
   apply Bool.eq_iff_iff.2
   rw [beq_iff_eq, beqImpl_iff_eq]
 
+/-- Compiled code runs `beqImpl` in place of `beq`. -/
 @[csimp]
 theorem beq_csimp : @beq = @beqImpl := by
   funext p q; exact beq_eq_impl p q
@@ -193,6 +201,8 @@ coefficients); compiled code runs `evalAtImpl` (`evalAt_eq_impl`). -/
 noncomputable def evalAt (p : BPoly) (a : ZPoly) (d : ZPoly) : ZPoly :=
   hornerLoop a d p.toArray.toList
 
+/-- The forced loop of `hornerLoop`, started from the accumulators `v` and `w`, is the first
+component of the homogenized Horner fold over `cs` from `(v, w)`. -/
 theorem hornerLoop_foldl (a d : ZPoly) (cs : List ZPoly) (v w : ZPoly) :
     List.rec (motive := fun _ => ZPoly → ZPoly → ZPoly) (fun v _ => v)
       (fun c _ rest v w => forcePoly w fun w => forcePoly (c * w + a * v) fun v' => rest v' (w * d))
@@ -205,6 +215,8 @@ theorem hornerLoop_foldl (a d : ZPoly) (cs : List ZPoly) (v w : ZPoly) :
     show forcePoly _ _ = _
     rw [forcePoly_eq]; dsimp only; rw [forcePoly_eq]
 
+/-- `horner` is a left fold over the reversed coefficient list, from the leading coefficient
+down, starting at `(0, 1)`. -/
 theorem horner_foldl (a d : ZPoly) (cs : List ZPoly) :
     horner a d cs =
       cs.reverse.foldl (fun (r : ZPoly × ZPoly) c => (c * r.2 + a * r.1, r.2 * d))
@@ -218,6 +230,7 @@ theorem horner_foldl (a d : ZPoly) (cs : List ZPoly) :
 theorem evalAt_eq (p : BPoly) (a d : ZPoly) : evalAt p a d = (horner a d p.toArray.toList).1 := by
   rw [evalAt, hornerLoop, hornerLoop_foldl, horner_foldl]
 
+/-- Compiled code runs `evalAtImpl` in place of `evalAt`. -/
 @[csimp]
 theorem evalAt_eq_impl : @evalAt = @evalAtImpl := by
   funext p a d; exact evalAt_eq p a d
@@ -265,6 +278,8 @@ def specializeImpl (coords : List (ZPoly × Nat)) (j : Nat) (f : KPoly) : BPoly 
   DensePoly.ofCoeffs (collect (DegreeSort.sort (f.map fun t =>
     (t.1.getD (j - 1) 0, constZ t.2 * termValueArr tables (t.1.take (j - 1)))))).toArray
 
+/-- Compiled code runs `specializeImpl` in place of `specialize`: reading the power tables as
+arrays gives the same term values. -/
 @[csimp]
 theorem specialize_eq_impl : @LiteralSample.specialize = @specializeImpl := by
   funext coords j f; simp only [LiteralSample.specialize, specializeImpl, termValueArr_eq]
@@ -273,33 +288,50 @@ end LiteralSample
 
 /-- One remainder step `scale · prev = quotient · cur - nextScale · next + m · carry`. -/
 structure Step where
+  /-- The integer `cᵢ`, required positive, multiplying the previous polynomial `prev`. -/
   scale : Int
+  /-- The quotient `Qᵢ`, multiplying the current polynomial `cur`. -/
   quotient : BPoly
+  /-- The next remainder `Sᵢ₊₁`, strictly shorter than `cur`; empty on the last step. -/
   next : BPoly
+  /-- The integer `eᵢ` multiplying `next`, required positive when `next` is nonempty. -/
   nextScale : Int
+  /-- The multiple `Hᵢ` of the defining polynomial `m`, so that the identity holds exactly in
+  `ℤ[t][x]`. -/
   carry : BPoly
   /-- Sign of the leading coefficient of `next`, unused when `next = []`. -/
   nextLead : SignWitness
 
 /-- A signed remainder sequence of a specialized member. -/
 structure Chain where
+  /-- The integer `c₀`, required positive, with `c₀ · F = head + m · carry`. -/
   scale : Int
+  /-- The first chain polynomial `S₀`, congruent to `c₀ · F` modulo `m`; empty when `F(θ, ·)` is
+  zero. -/
   head : BPoly
+  /-- The multiple `H₀` of `m` in `c₀ · F = head + m · carry`. -/
   carry : BPoly
   /-- Sign of the leading coefficient of `head`, unused when `head = []`. -/
   headLead : SignWitness
+  /-- The remainder steps, the first with `prev = head` and `cur` its derivative in `x`; the last
+  step has empty `next`, and there are none when `head` or its derivative is zero. -/
   steps : List Step
 
 /-- Evidence for the root counts of one member at one sample coordinate. -/
 structure Fact where
+  /-- The signed remainder sequence of the specialized member. -/
   chain : Chain
+  /-- The lower end of the bracket, below the sample coordinate `b`. -/
   lo : Dyadic
+  /-- The upper end of the bracket, above the sample coordinate `b`. -/
   hi : Dyadic
-  /-- Signs of `b - lo` and `hi - b`, both `1`. -/
+  /-- Sign of `b - lo`, which must be `1`. -/
   loSide : SignWitness
+  /-- Sign of `hi - b`, which must be `1`. -/
   hiSide : SignWitness
-  /-- Signs of every chain polynomial at `lo` and at `hi`. -/
+  /-- Signs of every chain polynomial at `lo`, in chain order; the first must be nonzero. -/
   loSigns : List SignWitness
+  /-- Signs of every chain polynomial at `hi`, in chain order; the first must be nonzero. -/
   hiSigns : List SignWitness
   /-- Sign of `head` at `b`, used when `b` is a root. -/
   atPoint : SignWitness
@@ -331,6 +363,10 @@ def polys (s : LiteralSample) (F : BPoly) (c : Chain) : Option (List (BPoly × I
     if d.size == 0 then (if c.steps.isEmpty then some [(c.head, c.headLead.sign)] else none)
     else go c.steps (c.head, c.headLead.sign) (d, c.headLead.sign) [(c.head, c.headLead.sign)]
 where
+  /-- `go steps prev cur acc` checks the remaining steps against `prev` and `cur` (each with its
+  leading sign), with `acc` the chain so far in reverse. It returns the chain ending at `cur` once
+  a step has empty `next` and no steps remain, and `none` if a check fails or the steps run out
+  first. -/
   go : List Step → BPoly × Int → BPoly × Int → List (BPoly × Int) → Option (List (BPoly × Int))
     | [], _, _, _ => none
     | st :: rest, prev, cur, acc =>

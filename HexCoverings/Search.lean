@@ -295,6 +295,7 @@ def holdsAtM {m : Type → Type} [Monad m] (tick : m Unit) (t : Array RAN) : QF 
     let b ← holdsAtM tick t q
     return (!a || b) && (!b || a)
 
+/-- `holdsAtM` with a trivial tick in `Id` is `holdsAt`. -/
 theorem holdsAtM_id (t : Array RAN) : ∀ φ : QF n, Id.run (holdsAtM (pure ()) t φ) = holdsAt t φ
   | .atom a => by simp only [holdsAtM, holdsAt, Id.run_bind, Id.run_pure, Sample.signM_id]
   | .tt => rfl
@@ -311,15 +312,20 @@ theorem holdsAtM_id (t : Array RAN) : ∀ φ : QF n, Id.run (holdsAtM (pure ()) 
 
 /-- A top-level conjunct atom with its precomputed level and factors. -/
 structure Conjunct (n : Nat) where
+  /-- The atom's polynomial. -/
   p : Poly n
+  /-- The comparison of `p` with zero. -/
   cmp : Cmp
+  /-- The level of `p` (`Poly.level p`). -/
   level : Nat
+  /-- The nonconstant factors of `p`, normalized and without multiplicity. -/
   factors : List (Poly n)
 
-/-- Top-level conjunct atoms of a prepared formula in negation normal form, left to right, in
-one pass that prepends to `acc`. -/
+/-- The top-level atom/and conjuncts of a prepared formula: the atoms reached from the root
+through `and` nodes only, left to right. -/
 def Prepared.conjuncts (φ : Prepared n) : List (Conjunct n) := go φ []
 where
+  /-- `go φ acc` is the top-level conjunct atoms of `φ`, left to right, followed by `acc`. -/
   go : Prepared n → List (Conjunct n) → List (Conjunct n)
     | .atom p c l fs, acc => ⟨p, c, l, fs⟩ :: acc
     | .and p q, acc => go p (go q acc)
@@ -615,7 +621,10 @@ def atomConflicts (s : Array RAN) (atoms : List (Conjunct n)) : List (Tree n) :=
 
 /-- Mutable search counters. -/
 structure Stats where
+  /-- Cells added to coverings: the atom conflicts of each level and one cell per sample point,
+  summed over all levels. -/
   cells : Nat := 0
+  /-- Projections of a covering of the next coordinate, one per split cell. -/
   projections : Nat := 0
   /-- Boundary polynomials projected, summed over projections. -/
   members : Nat := 0

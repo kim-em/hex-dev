@@ -85,8 +85,13 @@ inductive Cell where
 
 /-- A chain point: the root of index `index` of family member `member`. -/
 structure Bound where
+  /-- The index in the covering's family of the defining polynomial. -/
   member : Nat
+  /-- The root index, counting from zero in increasing order, among the real roots of the
+  defining polynomial over the point's base. -/
   index : Nat
+  /-- The chain point, a sample with its counts, at which the defining polynomial must have
+  that root. -/
   point : Point
 
 mutual
@@ -159,6 +164,8 @@ def checkSectorWalk (cs : Counts) (j : Nat) (fam : List KPoly) (pts : List (Boun
     | some b => b
     | none => checkSector cs j fam pts members (.sector lo hi)
 
+/-- If the counts `cs` and those of every chain point in `pts` are coherent (`Cert.Coherent`),
+then `checkSectorWalk` agrees with `checkSector`. -/
 theorem checkSectorWalk_eq {cs : Counts} {pts : List (Bound × Counts)} (hc : Cert.Coherent cs)
     (hpts : ∀ p ∈ pts, Cert.Coherent p.2) (j : Nat) (fam : List KPoly) (members : List Nat)
     (cell : Cell) :
@@ -257,6 +264,7 @@ def requiredImpl (k : Nat) (fam : List KPoly) (pts : List (Bound × Counts))
   requiredWith (fun q i => tables[i]? >>= fun t => arr[q]? >>= fun f => t[f]?) (fun i => defs[i]?) pts
     children
 
+/-- `required` is `requiredImpl`; used to compile `required`. -/
 @[csimp] theorem required_eq_impl : @required = @requiredImpl := by
   funext k fam pts children
   have h : required k fam pts children = requiredWith
@@ -301,6 +309,7 @@ def crossImpl (k : Nat) (f g : KPoly) : List KPoly :=
   let qs := tf.flatMap fun r => tg.flatMap fun s => Id.run (pscsM (pure ()) r s)
   eraseDupsOn id ((qs.map MvPoly.Kernel.toList).filter fun q => !q.isEmpty)
 
+/-- `cross` is `crossImpl`; used to compile `cross`. -/
 @[csimp] theorem cross_eq_impl : @cross = @crossImpl := by
   funext k f g
   simp only [cross, crossImpl, pscsM_id, eraseDupsOn_eq _ beq_viewKey,
@@ -326,6 +335,7 @@ def requiredProjectionImpl (k : Nat) (fam : List KPoly) (fams : List (List Nat))
       | _, _ => []
     | _ => [])
 
+/-- `requiredProjection` is `requiredProjectionImpl`; used to compile `requiredProjection`. -/
 @[csimp] theorem requiredProjection_eq_impl : @requiredProjection = @requiredProjectionImpl := by
   funext k fam fams
   simp only [requiredProjection, requiredProjectionImpl, eraseDupsOn_eq id (fun _ _ => rfl)]
@@ -362,6 +372,7 @@ def requiredMcProjection (k : Nat) (fam : List KPoly) (fams : List (List Nat))
     (certs : List Hex.CAD.Cert.ResCerts := []) : Option (List KPoly) :=
   (mcProjections k fam fams certs).map fun qss => qss.flatten.eraseDups
 
+/-- `mcProjectionOf` reads the same members from `fam.toArray` as from the list `fam`. -/
 theorem mcProjectionOf_toArray (k : Nat) (fam : List KPoly) (F : List Nat)
     (rc : Hex.CAD.Cert.ResCerts) :
     mcProjectionOf k fam.toArray F rc = mcProjectionOf k fam F rc := by
@@ -379,6 +390,7 @@ def mcProjectionsArr (k : Nat) (fam : Array KPoly) :
     let qs ← mcProjectionOf k fam F (certs.headD {})
     return qs :: (← mcProjectionsArr k fam fams certs.tail)
 
+/-- `mcProjectionsArr` on `fam.toArray` is `mcProjections` on `fam`. -/
 theorem mcProjectionsArr_toArray (k : Nat) (fam : List KPoly) :
     ∀ (fams : List (List Nat)) (certs : List Hex.CAD.Cert.ResCerts),
       mcProjectionsArr k fam.toArray fams certs = mcProjections k fam fams certs
@@ -396,6 +408,8 @@ def requiredMcProjectionImpl (k : Nat) (fam : List KPoly) (fams : List (List Nat
     (certs : List Hex.CAD.Cert.ResCerts := []) : Option (List KPoly) :=
   (mcProjectionsArr k fam.toArray fams certs).map fun qss => eraseDupsOn id qss.flatten
 
+/-- `requiredMcProjection` is `requiredMcProjectionImpl`; used to compile
+`requiredMcProjection`. -/
 @[csimp] theorem requiredMcProjection_eq_impl : @requiredMcProjection = @requiredMcProjectionImpl := by
   funext k fam fams certs
   simp [requiredMcProjection, requiredMcProjectionImpl, eraseDupsOn_eq id (fun _ _ => rfl),
@@ -509,6 +523,7 @@ def childOKImpl : Operator → List KPoly → List Nat → Counts → Nat → Bo
         | none => false
       | none => false
 
+/-- `childOK` is `childOKImpl`; used to compile `childOK`. -/
 @[csimp] theorem childOK_eq_impl : @childOK = @childOKImpl := by
   funext op fam members cs k
   cases op <;> simp [childOK, childOKImpl, Cert.countTable_getElem?]

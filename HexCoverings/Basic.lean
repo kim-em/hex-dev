@@ -73,6 +73,8 @@ coefficient, and so on, keeping only nonzero polynomials. -/
 def reductaIn (k : Nat) (p : Poly n) : List (Poly n) :=
   go (degIn k p + 1) p
 where
+  /-- The reducta of `q`, stopping after `fuel` steps; the fuel `degIn k p + 1` suffices, since
+  each truncation lowers the degree in coordinate `k`. -/
   go : Nat → Poly n → List (Poly n)
     | 0, _ => []
     | fuel + 1, q =>
@@ -228,6 +230,8 @@ def eraseDupsOnM {m : Type → Type} [Monad m] {α κ : Type} [BEq κ] [Hashable
     (tick : m Unit) (key : α → κ) (l : List α) : m (List α) :=
   go ∅ l []
 where
+  /-- Scan `l`, pushing onto the reversed accumulator `acc` each element whose key is not in
+  `seen`, and return the accumulator in order. `seen` holds the keys of `acc`. -/
   go (seen : Std.HashSet κ) : List α → List α → m (List α)
     | [], acc => pure acc.reverse
     | a :: l, acc => do
@@ -246,6 +250,7 @@ def indexOf (fam : List (Poly n)) : Std.HashMap (List (Mono n × Int)) Nat :=
 def eraseDupsOn {α κ : Type} [BEq κ] [Hashable κ] (key : α → κ) (l : List α) : List α :=
   Id.run (eraseDupsOnM (pure ()) key l)
 
+/-- `eraseDupsOnM` with the trivial tick in `Id` is `eraseDupsOn`. -/
 theorem eraseDupsOnM_id {α κ : Type} [BEq κ] [Hashable κ] (key : α → κ) (l : List α) :
     Id.run (eraseDupsOnM (pure ()) key l) = eraseDupsOn key l := rfl
 
@@ -272,7 +277,7 @@ theorem eraseDupsOn_eq {α κ : Type} [BEq α] [BEq κ] [Hashable κ] [EquivBEq 
   eraseDupsOnM.go_eq key h l ∅ [] (by simp)
 
 /-- Inserting each element of `l` unless present, after `acc`. -/
-theorem foldl_insertNew_eq [BEq α] [LawfulBEq α] (l acc : List α) :
+theorem foldl_insertNew_eq [BEq α] (l acc : List α) :
     l.foldl insertNew acc = List.eraseDupsBy.loop (· == ·) l acc.reverse := by
   induction l generalizing acc with
   | nil => simp [List.eraseDupsBy.loop]
@@ -286,6 +291,7 @@ theorem foldl_insertNew [BEq α] [LawfulBEq α] (l : List α) :
     l.foldl insertNew [] = l.eraseDups := by
   simpa [List.eraseDups, List.eraseDupsBy] using foldl_insertNew_eq l []
 
+/-- Two polynomials are `==` exactly when their term lists are `==`. -/
 theorem Poly.beq_termsList (p q : Poly n) : (p == q) = (p.termsList == q.termsList) := by
   apply Bool.eq_iff_iff.2
   simp only [beq_iff_eq]
@@ -297,6 +303,8 @@ def union (xs ys : List (Poly n)) : List (Poly n) :=
   Id.run (eraseDupsOnM.go (pure ()) MvPoly.termsList
     (xs.foldl (fun s p => s.insert p.termsList) ∅) ys xs.reverse)
 
+/-- `union xs ys` appends to `xs` the elements of `ys` not already present, in order, by
+folding `insertNew`. -/
 theorem union_eq (xs ys : List (Poly n)) : union xs ys = ys.foldl insertNew xs := by
   rw [union, foldl_insertNew_eq, eraseDupsOnM.go_eq _ Poly.beq_termsList]
   intro a
@@ -317,6 +325,7 @@ hash set of term lists. -/
 def unionAll (ls : List (List (Poly n))) : List (Poly n) :=
   eraseDupsOn MvPoly.termsList ls.flatten
 
+/-- `unionAll ls` is the left fold of `union` over `ls`, starting from `[]`. -/
 theorem unionAll_eq (ls : List (List (Poly n))) : unionAll ls = ls.foldl union [] := by
   rw [show (union : List (Poly n) → _ → _) = fun xs ys => ys.foldl insertNew xs from
     funext fun xs => funext (union_eq xs)]
@@ -327,6 +336,8 @@ of first occurrence. -/
 def factorSet (ps : List (Poly n)) : List (Poly n) :=
   eraseDupsOn MvPoly.termsList (ps.flatMap Poly.factors)
 
+/-- `factorSet ps` is the left fold over `ps` that takes the `union` of the accumulator with
+`Poly.factors p`. -/
 theorem factorSet_eq (ps : List (Poly n)) :
     factorSet ps = ps.foldl (fun acc p => union acc (Poly.factors p)) [] := by
   simp only [factorSet, eraseDupsOn_eq _ Poly.beq_termsList, ← foldl_insertNew, List.foldl_flatMap,
@@ -337,6 +348,7 @@ def factorSetM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (ps 
     m (List (Poly n)) := do
   return eraseDupsOn MvPoly.termsList (← ps.flatMapM fun p => do tick; Factorizer.factors tick p)
 
+/-- `factorSetM` with the trivial tick in `Id` is `factorSet`. -/
 theorem factorSetM_id (ps : List (Poly n)) :
     Id.run (factorSetM (pure ()) ps) = factorSet ps := by
   simp only [factorSetM, factorSet, Id.run_bind, idRun_flatMapM, pure_bind]
@@ -349,6 +361,7 @@ abbrev FactorCache (n : Nat) := Std.HashMap (List (Mono n × Int)) (List (Poly n
 def FactorCache.Valid (c : FactorCache n) : Prop :=
   ∀ (p : Poly n) (f : List (Poly n)), c[p.termsList]? = some f → f = Poly.factors p
 
+/-- The empty cache is valid. -/
 theorem FactorCache.valid_empty : (∅ : FactorCache n).Valid := by
   intro p f h
   simp at h
@@ -369,6 +382,8 @@ def factorSetCachedM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit
     StateT (FactorCache n) m (List (Poly n)) := do
   return eraseDupsOn MvPoly.termsList (← ps.flatMapM (factorsCachedM tick))
 
+/-- If `hc : c.Valid`, then `factorsCachedM` with the trivial tick in `Id`, run from `c`,
+returns `Poly.factors p` and leaves a valid cache. -/
 theorem factorsCachedM_run (p : Poly n) (c : FactorCache n) (hc : c.Valid) :
     (Id.run ((factorsCachedM (pure ()) p).run c)).1 = Poly.factors p ∧
       (Id.run ((factorsCachedM (pure ()) p).run c)).2.Valid := by
@@ -385,6 +400,8 @@ theorem factorsCachedM_run (p : Poly n) (c : FactorCache n) (hc : c.Valid) :
       exact (Option.some.inj hq).symm
     · exact hc q f hq
 
+/-- If `hc : c.Valid`, then `factorSetCachedM` with the trivial tick in `Id`, run from `c`,
+returns `factorSet ps` and leaves a valid cache. -/
 theorem factorSetCachedM_run (ps : List (Poly n)) (c : FactorCache n) (hc : c.Valid) :
     (Id.run ((factorSetCachedM (pure ()) ps).run c)).1 = factorSet ps ∧
       (Id.run ((factorSetCachedM (pure ()) ps).run c)).2.Valid := by

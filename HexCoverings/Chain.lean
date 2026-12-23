@@ -89,6 +89,7 @@ noncomputable def merge (fuel : Nat) : Packed → Packed → Packed :=
           let c := Int.add t.2 u.2
           if Int.decEq c 0 |>.decide then next ts us else (t.1, c) :: next ts us) fuel
 
+/-- `merge` and `mergeImpl` agree for every fuel, so compiled code runs `mergeImpl`. -/
 @[csimp] theorem merge_eq_impl : @merge = @mergeImpl := by
   funext fuel p q
   induction fuel generalizing p q with
@@ -116,6 +117,7 @@ def negImpl : Packed → Packed
 noncomputable def neg (p : Packed) : Packed :=
   List.rec (motive := fun _ => Packed) [] (fun t _ next => (t.1, Int.neg t.2) :: next) p
 
+/-- `neg` and `negImpl` agree, so compiled code runs `negImpl`. -/
 @[csimp] theorem neg_eq_impl : @neg = @negImpl := by
   funext p
   induction p with
@@ -136,6 +138,7 @@ noncomputable def mulTerm (t : Nat × Int) (p : Packed) : Packed :=
       let c := Int.mul t.2 u.2
       if Int.decEq c 0 |>.decide then next else (Nat.add t.1 u.1, c) :: next) p
 
+/-- `mulTerm` and `mulTermImpl` agree, so compiled code runs `mulTermImpl`. -/
 @[csimp] theorem mulTerm_eq_impl : @mulTerm = @mulTermImpl := by
   funext t p
   induction p with
@@ -156,9 +159,11 @@ noncomputable def mergeRound (ps : List Packed) : List Packed :=
       | none => next (some q)
       | some p => add p q :: next none) ps none
 
+/-- `mergeRound` adds the first two rows and continues with the rest. -/
 theorem mergeRound_cons_cons (p q : Packed) (ps : List Packed) :
     mergeRound (p :: q :: ps) = add p q :: mergeRound ps := rfl
 
+/-- `mergeRound` and `mergeRoundImpl` agree, so compiled code runs `mergeRoundImpl`. -/
 @[csimp] theorem mergeRound_eq_impl : @mergeRound = @mergeRoundImpl := by
   funext ps
   induction ps using mergeRoundImpl.induct with
@@ -179,6 +184,7 @@ noncomputable def mergeRows (fuel : Nat) : List Packed → Packed :=
     (fun ps => match ps with | [] => [] | [p] => p | ps => ps.foldr add [])
     (fun _ next ps => match ps with | [] => [] | [p] => p | ps => next (mergeRound ps)) fuel
 
+/-- `mergeRows` and `mergeRowsImpl` agree for every fuel, so compiled code runs `mergeRowsImpl`. -/
 @[csimp] theorem mergeRows_eq_impl : @mergeRows = @mergeRowsImpl := by
   funext fuel ps
   induction fuel generalizing ps with
@@ -198,6 +204,7 @@ def rowsImpl (q : Packed) : Packed → List Packed
 noncomputable def rows (q p : Packed) : List Packed :=
   List.rec (motive := fun _ => List Packed) [] (fun t _ next => mulTerm t q :: next) p
 
+/-- `rows` and `rowsImpl` agree, so compiled code runs `rowsImpl`. -/
 @[csimp] theorem rows_eq_impl : @rows = @rowsImpl := by
   funext q p
   induction p with
@@ -232,6 +239,7 @@ noncomputable def beq (p q : Packed) : Bool :=
       | [] => false
       | u :: us => Nat.beq t.1 u.1 && (Int.decEq t.2 u.2).decide && next us) p q
 
+/-- `beq` and `beqImpl` agree, so compiled code runs `beqImpl`. -/
 @[csimp] theorem beq_eq_impl : @beq = @beqImpl := by
   funext p q
   induction p generalizing q with
@@ -317,15 +325,24 @@ def valid (k : Nat) (c : KPoly) : Bool := MvPoly.Kernel.isCanonical k c && digit
 /-- One step of Brown's sequence after the first: the scale `h` of `curr` and the next
 polynomial (`[]` when the pseudo-remainder vanishes or `curr` is constant). -/
 structure Step where
+  /-- The scale `h` of `curr`, with `h · h_prev^(δ-1) = lc(curr)^δ`; when `curr` is constant,
+  the resultant. -/
   h : KPoly
+  /-- The next polynomial, `prem(prev, curr)` divided by Brown's divisor, as coefficient lists
+  constant first; `[]` when the pseudo-remainder vanishes or `curr` is constant. -/
   next : List KPoly
   deriving Repr, Inhabited
 
 /-- A certificate for `Res(f, g)` with `deg g ≤ deg f`: the scale `h₂ = lc(g)^δ`, the third
 polynomial `g₃` (`[]` when the first pseudo-remainder vanishes), and the later steps. -/
 structure Cert where
+  /-- The first scale `h₂ = lc(g)^δ`, with `δ = deg f - deg g`. -/
   h₂ : KPoly
+  /-- The third polynomial `(-1)^(δ+1) · prem(f, g)`, as coefficient lists constant first; `[]`
+  when `prem(f, g) = 0`. -/
   g₃ : List KPoly
+  /-- The later steps: the first gives the scale of `g₃` and the polynomial after it, and so on
+  down the sequence. -/
   steps : List Step
   deriving Repr, Inhabited
 
@@ -494,15 +511,18 @@ end Ticked
 
 section TickedId
 
+/-- With `tick := pure ()` in `Id`, `rowsAcc` returns `acc.reverse ++ rowsImpl q p`. -/
 theorem rowsAcc_id (q : Packed) (acc : List Packed) (p : Packed) :
     Id.run (rowsAcc (pure ()) q acc p) = acc.reverse ++ rowsImpl q p := by
   induction p generalizing acc with
   | nil => simp [rowsAcc, rowsImpl]
   | cons t ts ih => simp [rowsAcc, rowsImpl, ih]
 
+/-- With `tick := pure ()` in `Id`, `rowsM` is `rows`. -/
 theorem rowsM_id (q p : Packed) : Id.run (rowsM (pure ()) q p) = rows q p := by
   rw [rows_eq_impl, rowsM, rowsAcc_id, List.reverse_nil, List.nil_append]
 
+/-- With `tick := pure ()` in `Id`, `mergeRoundAcc` returns `acc.reverse ++ mergeRoundImpl ps`. -/
 theorem mergeRoundAcc_id (acc ps : List Packed) :
     Id.run (mergeRoundAcc (pure ()) acc ps) = acc.reverse ++ mergeRoundImpl ps := by
   induction ps using mergeRoundImpl.induct generalizing acc with
@@ -510,10 +530,12 @@ theorem mergeRoundAcc_id (acc ps : List Packed) :
   | case2 => simp [mergeRoundAcc, mergeRoundImpl]
   | case3 p q ps ih => simp [mergeRoundAcc, mergeRoundImpl, ih]
 
+/-- With `tick := pure ()` in `Id`, `mergeRoundM` is `mergeRound`. -/
 theorem mergeRoundM_id (ps : List Packed) :
     Id.run (mergeRoundM (pure ()) ps) = mergeRound ps := by
   rw [mergeRound_eq_impl, mergeRoundM, mergeRoundAcc_id, List.reverse_nil, List.nil_append]
 
+/-- With `tick := pure ()` in `Id`, `mergeRowsM` is `mergeRows`. -/
 theorem mergeRowsM_id (fuel : Nat) (ps : List Packed) :
     Id.run (mergeRowsM (pure ()) fuel ps) = mergeRows fuel ps := by
   rw [mergeRows_eq_impl]
@@ -525,24 +547,30 @@ theorem mergeRowsM_id (fuel : Nat) (ps : List Packed) :
     · rfl
     · simp only [mergeRowsM, mergeRowsImpl, Id.run_bind, ih, mergeRoundM_id, mergeRound_eq_impl]
 
+/-- With `tick := pure ()` in `Id`, `mulM` is `mul`. -/
 theorem mulM_id (p q : Packed) : Id.run (mulM (pure ()) p q) = mul p q := by
   simp only [mulM, mul, Id.run_bind, rowsM_id, mergeRowsM_id]
 
+/-- With `tick := pure ()` in `Id`, `powM` is `pow`. -/
 theorem powM_id (p : Packed) : ∀ n, Id.run (powM (pure ()) p n) = pow p n
   | 0 => rfl
   | 1 => rfl
   | n + 2 => by simp only [powM, pow, Id.run_bind, powM_id p (n + 1), mulM_id]
 
+/-- `Id.run` commutes with `if`. -/
 theorem idRun_ite {α : Type} (c : Prop) [Decidable c] (a b : Id α) :
     Id.run (if c then a else b) = if c then Id.run a else Id.run b := by
   split <;> rfl
 
+/-- `Id.run` of `List.mapM` in `Id` is `List.map` of the runs of `f`. -/
 theorem idRun_mapM {α β : Type} (f : α → Id β) (l : List α) :
     Id.run (l.mapM f) = l.map fun x => Id.run (f x) := by
   induction l with
   | nil => rfl
   | cons x xs ih => simp only [List.mapM_cons, Id.run_bind, Id.run_pure, List.map_cons, ← ih]
 
+/-- If each monadic product runs to the pure one (`hmul : Id.run (mulM x y) = mul x y`), then
+`premWithM` with `tick := pure ()` in `Id` is `premWith`. -/
 theorem premWithM_id {α : Type} (zero : α) (add : α → α → α) (mul : α → α → α)
     (mulM : α → α → Id α) (hmul : ∀ x y, Id.run (mulM x y) = mul x y) (neg : α → α)
     (b : List α) (lb : α) (r : Nat) (a : List α) :
@@ -553,15 +581,18 @@ theorem premWithM_id {α : Type} (zero : α) (add : α → α → α) (mul : α 
   | succ r ih =>
     simp only [premWithM, premWith, Id.run_bind, idRun_mapM, hmul, ih]
 
+/-- With `tick := pure ()` in `Id`, `premM` is `prem`. -/
 theorem premM_id (a b : List Packed) : Id.run (premM (pure ()) a b) = prem a b :=
   premWithM_id _ _ mul _ mulM_id _ _ _ _ _
 
+/-- With `tick := pure ()` in `Id`, `scaleLM` is `scaleL`. -/
 theorem scaleLM_id (c : Packed) (xs : List Packed) :
     Id.run (scaleLM (pure ()) c xs) = scaleL c xs := by
   induction xs with
   | nil => rfl
   | cons x xs ih => simp only [scaleLM, scaleL, Id.run_bind, Id.run_pure, mulM_id, ← ih]
 
+/-- With `tick := pure ()` in `Id`, `stepOKM` is `stepOK`. -/
 theorem stepOKM_id (k : Nat) (prev curr : List Packed) (divisor : Packed) (next : List KPoly) :
     Id.run (stepOKM (pure ()) k prev curr divisor next) = stepOK k prev curr divisor next := by
   unfold stepOKM stepOK
@@ -572,6 +603,7 @@ theorem stepOKM_id (k : Nat) (prev curr : List Packed) (divisor : Packed) (next 
   · simp only [Bool.not_eq_true] at h
     simp only [h, Bool.not_false, ↓reduceIte, Bool.false_and, Id.run_pure]
 
+/-- With `tick := pure ()` in `Id`, `walkM` is `walk`. -/
 theorem walkM_id (k : Nat) (steps : List Step) (prev curr : List Packed) (hPrev : Packed) :
     Id.run (walkM (pure ()) k prev curr hPrev steps) = walk k prev curr hPrev steps := by
   induction steps generalizing prev curr hPrev with
@@ -584,6 +616,7 @@ theorem walkM_id (k : Nat) (steps : List Step) (prev curr : List Packed) (hPrev 
       cases beq (mul (pack s.h) (pow hPrev (prev.length - curr.length - 1)))
         (pow (lead curr) (prev.length - curr.length)) <;> rfl
 
+/-- With `tick := pure ()` in `Id`, `checkM` is `check`. -/
 theorem checkM_id (k : Nat) (f g : List KPoly) (c : Cert) :
     Id.run (checkM (pure ()) k f g c) = check k f g c := by
   simp only [checkM, check, Id.run_bind, Id.run_pure, idRun_ite, powM_id, stepOKM_id, walkM_id]
@@ -668,6 +701,7 @@ def produceStepsM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit)
     return ⟨MvPoly.Kernel.toList hCurr, coeffLists next⟩ ::
       (← produceStepsM tick curr next hCurr fuel)
 
+/-- With `tick := pure ()` in `Id`, `produceStepsM` is `produceSteps`. -/
 theorem produceStepsM_pure (prev curr : DensePoly (Poly k)) (hPrev : Poly k) (fuel : Nat) :
     Id.run (produceStepsM (pure ()) prev curr hPrev fuel) = produceSteps prev curr hPrev fuel := by
   induction fuel generalizing prev curr hPrev with
@@ -695,6 +729,7 @@ def produceM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (f g 
   let g₃ := DensePoly.scaleImpl (negOnePow (δ + 1)) p
   return ⟨MvPoly.Kernel.toList h₂, coeffLists g₃, ← produceStepsM tick g g₃ h₂ (g.size + 1)⟩
 
+/-- With `tick := pure ()` in `Id`, `produceM` is `produce`. -/
 theorem produceM_pure (f g : DensePoly (Poly k)) :
     Id.run (produceM (pure ()) f g) = produce f g := by
   simp only [produceM, produce]

@@ -60,26 +60,37 @@ inductive Cell where
 /-- A literal sample with root-count facts `(level, member, fact)` at its
 prefixes. -/
 structure Point where
+  /-- The literal sample: the point's coordinates. -/
   sample : LiteralSample
+  /-- Root-count facts `(j, f, fact)` for member `f` of level `j`, checked against the sample
+  by `Point.counts`. -/
   facts : List (Nat × KPoly × Fact)
 
 /-- `c · q = d · ∏ fᵢ^{eᵢ}` with factors `(level, index, exponent)` into the
 ancestor families. -/
 structure Prod where
+  /-- The scalar `c` multiplying `q`; `Prod.check` requires it nonzero. -/
   c : Int
+  /-- The scalar `d` multiplying the product; `Prod.check` requires it nonzero. -/
   d : Int
+  /-- The factors `(j, k, e)`: member `k` of the level-`j` ancestor family, raised to the
+  power `e`. -/
   factors : List (Nat × Nat × Nat)
 
 /-- A boundary value of a chain. -/
 structure Boundary where
   /-- `(member, index)` pairs whose root is this value. -/
   aliases : List (Nat × Nat)
+  /-- A point whose last coordinate is this value, over a base point in the base cell. -/
   point : Point
 
 /-- Sign evidence for an atom at a conflict point, with the atom's
 factorization. -/
 structure Known where
+  /-- A witness for the sign of the atom's polynomial at the point. -/
   sign : SignWitness
+  /-- A product identity expressing the atom's polynomial by members of the path's
+  subfamilies. -/
   factors : Prod
 
 mutual
@@ -117,6 +128,8 @@ def countStep (j : Nat) (t : Std.HashMap KPoly Count) (e : Nat × KPoly × Count
 def countTable (cs : Counts) (j : Nat) : Std.HashMap KPoly Count :=
   cs.foldl (countStep j) {}
 
+/-- Folding `countStep j` over `cs` from a table `t` gives, at each member `f`, the entry of
+`t` if present and otherwise `lookup cs j f`. -/
 theorem foldl_countStep (cs : Counts) (j : Nat) (t : Std.HashMap KPoly Count) (f : KPoly) :
     (cs.foldl (countStep j) t)[f]? = (t[f]?).or (lookup cs j f) := by
   induction cs generalizing t with
@@ -134,6 +147,7 @@ theorem foldl_countStep (cs : Counts) (j : Nat) (t : Std.HashMap KPoly Count) (f
       subst this
       cases h : t[g]? <;> simp [Std.HashMap.mem_iff_isSome_getElem?, h]
 
+/-- `countTable cs j` agrees with `lookup cs j` at every member. -/
 theorem countTable_getElem? (cs : Counts) (j : Nat) (f : KPoly) :
     (countTable cs j)[f]? = lookup cs j f := by
   simp [countTable, foldl_countStep]
@@ -141,8 +155,11 @@ theorem countTable_getElem? (cs : Counts) (j : Nat) (f : KPoly) :
 /-- An ancestor cell with the family its indices refer to and its
 subfamily. -/
 structure Level where
+  /-- The cell of this level's coordinate, over root indices of `family`. -/
   cell : Cell
+  /-- The family of the covering containing the cell, in as many variables as the level. -/
   family : List KPoly
+  /-- The cell's subfamily: indices into `family` of the members it is checked against. -/
   members : List Nat
 
 /-- The ancestor path: the cells of levels `1, …, k`. -/
@@ -208,6 +225,7 @@ def pad (v : Nat) (f : KPoly) : KPoly := f.map fun (e, c) => (e ++ List.replicat
 def powK (v : Nat) (f : KPoly) (e : Nat) : KPoly :=
   go e.log2 e
 where
+  /-- `go fuel e` is `f^e` by repeated squaring, when `e.log2 ≤ fuel`. -/
   go : Nat → Nat → KPoly
     | 0, e => if e == 0 then MvPoly.Kernel.one v else f
     | fuel + 1, e =>
@@ -258,6 +276,7 @@ def projectionImpl (k : Nat) (family : List KPoly) : List KPoly :=
   let qs := (Id.run (collinsProjectionM (pure ()) views)).map MvPoly.Kernel.toList
   eraseDupsOn id (qs.filter fun q => !q.isEmpty)
 
+/-- The compiled implementation of `projection`: `projection` equals `projectionImpl`. -/
 @[csimp] theorem projection_eq_impl : @projection = @projectionImpl := by
   funext k family
   simp only [projection, projectionImpl, collinsProjectionM_id,
@@ -356,6 +375,7 @@ def OptAgree : Option Count → Option Count → Prop
   | some c, some c' => c.Agree c'
   | _, _ => False
 
+/-- If `lookup cs j f = some c`, then `(j, f, c)` is a fact of `cs`. -/
 theorem lookup_some {cs : Counts} {j : Nat} {f : KPoly} {c : Count} (h : lookup cs j f = some c) :
     (j, f, c) ∈ cs := by
   simp only [lookup, Option.map_eq_some_iff] at h
@@ -366,18 +386,22 @@ theorem lookup_some {cs : Counts} {j : Nat} {f : KPoly} {c : Count} (h : lookup 
   obtain ⟨rfl, rfl⟩ := hp
   exact hm
 
+/-- If `lookup cs j f = none`, then `cs` has no fact `(j, f, c)`. -/
 theorem lookup_none {cs : Counts} {j : Nat} {f : KPoly} {c : Count} (h : lookup cs j f = none) :
     (j, f, c) ∉ cs := by
   intro hm
   simp only [lookup, Option.map_eq_none_iff, List.find?_eq_none] at h
   simpa using h _ hm
 
+/-- For coherent counts `hc : Coherent cs`, every fact `(j, f, c)` of `cs` agrees with
+`lookup cs j f`. -/
 theorem lookup_agree {cs : Counts} (hc : Coherent cs) {j : Nat} {f : KPoly} {c : Count}
     (h : (j, f, c) ∈ cs) : OptAgree (some c) (lookup cs j f) := by
   cases hl : lookup cs j f with
   | none => exact absurd h (lookup_none hl)
   | some c' => exact hc j f c c' h (lookup_some hl)
 
+/-- Every optional count agrees with itself. -/
 theorem OptAgree.refl (o : Option Count) : OptAgree o o := by
   rcases o with _ | c
   · trivial
@@ -390,6 +414,8 @@ def readAt (j : Nat) (cs s : Counts) (f : KPoly) : Option Count :=
   | (j', f', c) :: _ => if j' == j && f' == f then some c else lookup cs j f
   | [] => lookup cs j f
 
+/-- For coherent counts `hc : Coherent cs` and a walk `s` of facts of `cs` (`hs`), `readAt j cs s f`
+agrees with `lookup cs j f`. -/
 theorem readAt_agree {cs s : Counts} (hc : Coherent cs) (hs : ∀ e ∈ s, e ∈ cs) (j : Nat)
     (f : KPoly) : OptAgree (readAt j cs s f) (lookup cs j f) := by
   match s with
@@ -423,6 +449,8 @@ def BoundAgree : Option (Option Count) → Option (Option Count) → Prop
   | some o, some o' => OptAgree o o'
   | _, _ => False
 
+/-- If `h : c.Agree c'` and `b = b'` whenever `c` is not zero, then `c.zero || b` equals
+`c'.zero || b'`. -/
 theorem _root_.Hex.Coverings.Count.Agree.or_eq {c c' : Count} (h : c.Agree c') {b b' : Bool}
     (hb : c.zero = false → b = b') : (c.zero || b) = (c'.zero || b') := by
   rw [← h.1]
@@ -430,6 +458,8 @@ theorem _root_.Hex.Coverings.Count.Agree.or_eq {c c' : Count} (h : c.Agree c') {
   · simp [hb hz]
   · rfl
 
+/-- `sectorOf` gives the same result on agreeing counts at the cell's point (`hc`) and agreeing
+bound counts (`hlo`, `hhi`). -/
 theorem sectorOf_congr {c c' : Option Count} {lo lo' hi hi' : Option (Option Count)}
     (hc : OptAgree c c') (hlo : BoundAgree lo lo') (hhi : BoundAgree hi hi') :
     sectorOf c lo hi = sectorOf c' lo' hi' := by
@@ -479,9 +509,12 @@ abbrev sectorBy (j : Nat) (cs : Counts) (lo hi : Option (Option Counts)) (f : KP
 def Ahead (P : Option (Option Counts)) (s : Counts) : Prop :=
   ∀ p, P = some (some p) → ∀ e ∈ s, e ∈ p
 
+/-- Facts ahead of a walk stay ahead after one step. -/
 theorem Ahead.tail {P : Option (Option Counts)} {s : Counts} (h : Ahead P s) : Ahead P s.tail :=
   fun p hp e he ↦ h p hp e (List.mem_of_mem_tail he)
 
+/-- If the bound's point has coherent counts (`hP`) and `s` is ahead of it (`hs`), reading the
+bound's count of `f` from the walk `s` agrees with reading it by `lookup`. -/
 theorem bound_agree {P : Option (Option Counts)} (hP : ∀ p, P = some (some p) → Coherent p)
     {s : Counts} (hs : Ahead P s) (j : Nat) (f : KPoly) :
     BoundAgree (P.map (·.bind fun p => readAt j p s f)) (P.map (·.bind (lookup · j f))) := by
@@ -490,6 +523,9 @@ theorem bound_agree {P : Option (Option Counts)} (hP : ∀ p, P = some (some p) 
   · trivial
   · exact readAt_agree (hP p rfl) (hs p rfl) j f
 
+/-- For coherent counts at the cell's point and the bounding points, and walks `sc`, `sl`, `sh`
+of facts of those points, a decided `sectorWalk` from index `pre.length` along `fs` returns
+whether every member of `ms` passes `sectorBy` in the family `pre ++ fs`. -/
 theorem sectorWalk_eq {j : Nat} {cs : Counts} {lo hi : Option (Option Counts)} (hc : Coherent cs)
     (hlo : ∀ p, lo = some (some p) → Coherent p) (hhi : ∀ p, hi = some (some p) → Coherent p) :
     ∀ (fs pre : List KPoly) (ms : List Nat) (sc sl sh : Counts) (b : Bool),
@@ -533,9 +569,11 @@ theorem sectorWalk_eq {j : Nat} {cs : Counts} {lo hi : Option (Option Counts)} (
         simpa using this
       · simp at h
 
+/-- The facts of `levelFacts j cs` are facts of `cs`. -/
 theorem levelFacts_mem {j : Nat} {cs : Counts} : ∀ e ∈ levelFacts j cs, e ∈ cs :=
   fun _ he ↦ (List.dropWhile_suffix _).subset he
 
+/-- The facts of `boundFacts j P` are ahead of a walk along `P`'s point. -/
 theorem boundFacts_ahead (j : Nat) (P : Option (Option Counts)) : Ahead P (boundFacts j P) := by
   rintro p rfl e he
   exact levelFacts_mem e he
@@ -559,6 +597,8 @@ def checkSectorWalk (cs : Counts) (j : Nat) (fam : List KPoly) (pts : List (Boun
     | some b => b
     | none => checkSector cs j fam pts members (.sector lo hi)
 
+/-- `checkSector` on a sector is the conjunction over its members of `sectorBy` at the
+bounding chain points found by `boundPoint`. -/
 theorem checkSector_eq_sectorBy (cs : Counts) (j : Nat) (fam : List KPoly)
     (pts : List (Boundary × Counts)) (members : List Nat) (lo hi : Option (Nat × Nat)) :
     checkSector cs j fam pts members (.sector lo hi) = members.all fun g => match fam[g]? with
@@ -571,6 +611,8 @@ theorem checkSector_eq_sectorBy (cs : Counts) (j : Nat) (fam : List KPoly)
   | none => rfl
   | some f => cases lo <;> cases hi <;> rfl
 
+/-- For coherent counts at the cell's point (`hc`) and at every chain point (`hpts`),
+`checkSectorWalk` equals `checkSector`. -/
 theorem checkSectorWalk_eq {cs : Counts} {pts : List (Boundary × Counts)} (hc : Coherent cs)
     (hpts : ∀ p ∈ pts, Coherent p.2) (j : Nat) (fam : List KPoly) (members : List Nat)
     (cell : Cell) :
