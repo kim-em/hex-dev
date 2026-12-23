@@ -22,7 +22,7 @@ records the transitive kernel axioms of each inventoried constant.
 | `HexCoveringsTheory` | 2,549 | 904 (278 private) | 17 (0 private) |
 
 The [zero-reference dispositions](zero-references.md) give the evidence for
-each of the 17. None is removed. They are supported by uses the inventory
+each of the 17. They are supported by uses the inventory
 cannot see, or by an exported contract:
 - named `simp only` arguments and `@[simp]` rules;
 - elaborator registration;
