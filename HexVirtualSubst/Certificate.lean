@@ -1440,8 +1440,10 @@ def checkStepsImpl (n : Nat) (qs : List Quantifier) (φ : Formula) (cert : List 
 /-- Both checkers return `φ` for an empty prefix and certificate when `φ` is valid at arity `n`.
 For a nonempty prefix, they return the output of the outermost proposal after validating the
 matrix at arity `n + qs.length` and accepting one proposal per quantifier from the inside out.
-Rejection returns the coordinate and reason of a length mismatch, a malformed matrix, or the
-first failed proposal checked from the inside out. -/
+A length mismatch returns the arity reached after the matching outer prefix and
+`.certificateRejected`. An invalid matrix returns the expected matrix arity and `.malformed`. A
+failed proposal returns the coordinate being eliminated and its rejection reason, stopping at the
+first failure from the inside out. -/
 @[csimp] theorem checkSteps_eq_checkStepsImpl : @checkSteps = @checkStepsImpl := by
   funext n qs φ cert budget maxRows
   induction qs generalizing n cert with
