@@ -307,12 +307,15 @@ A refutation is a tree of coverings, checked level by level. The soundness of
 the tree is proved once for both projection operators. It takes a path
 invariant that lifts through the coverings checked with the operator, in the
 sense of {name}`HexCoveringsTheory.Covering.Lifting`. The invariant holds for
-the empty path over `ℝ⁰`. A path satisfying it has the expected length, factors
-of bounded arity, a preconnected base and every factor sign-invariant on the
-base. Over a nonempty base, a passing projection check then makes the required
-families delineable. Appending a checked child, a resolved cell with its
-subfamily that passes the sector and child checks, gives a path that again
-satisfies the invariant.
+the empty path over `ℝ⁰` and implies {name}`HexCoveringsTheory.PathGood`: at
+base dimension `k`, the path has length `k`, the members of its families have
+arity at most `k`, the base is preconnected and the selected factors are
+sign-invariant on it. Over a nonempty base, a passing projection check makes
+the required families of a new level, whose members have arity `k + 1`,
+delineable. When a covering passes its checks, with an ordered chain of
+verified boundary points and correct sample counts, the invariant extends to
+each of its children: the path with the child's resolved cell and subfamily
+appended.
 
 {docstring HexCoveringsTheory.Covering.checkRefutationWith_sound}
 
@@ -339,11 +342,12 @@ covers the line over that sample, it covers the whole cylinder over the base:
 
 {docstring HexCoveringsTheory.Cell.cover_toSet}
 
-The projection check verifies identities `c · q = d · ∏ fᵢ^eᵢ` that write each
-projection polynomial `q`, up to nonzero integers `c` and `d`, as a product of
-factors from the families of the lower levels. The resultants that McCallum's
-and Lazard's projections use can be supplied as subresultant-chain
-certificates, and an accepted chain denotes the resultant of
+Above the base level, the projection check verifies identities
+`c · q = d · ∏ fᵢ^eᵢ` with nonzero integers `c` and `d`, which write each
+projection polynomial `q` as a product of factors from the selected
+subfamilies of the ancestor cells. The resultants of McCallum's projection, and of Lazard's in
+{ref "hex-cad"}[`cad`], can be supplied as subresultant-chain certificates,
+and an accepted chain denotes the resultant of
 {ref "hex-resultant-correspondence"}[`HexResultant`]:
 
 {docstring Hex.Coverings.Chain.check_sound}
