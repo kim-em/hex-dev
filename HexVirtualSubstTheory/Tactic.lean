@@ -94,9 +94,10 @@ structure Config where
 /-- Elaborate the `optConfig` syntax of `virtual_subst` into a `Config`. -/
 declare_config_elab elabConfig Config
 
-/-- Whether the prenex route closes its kernel obligations one elimination step or Gauss batch
-at a time (`traceDecide`), rather than by one reduction of `Kernel.decide?` over the whole
-elimination. On by default. -/
+/-- When the prenex route eliminates every quantifier and the closed result is true, whether
+its kernel obligations are closed one elimination step or Gauss batch at a time
+(`traceDecide`), rather than by one reduction of `Kernel.decide?` over the whole elimination.
+The option does not affect a residual handed to `rcf`. On by default. -/
 register_option virtual_subst.trace : Bool := {
   defValue := true
   descr := "close the prenex route's kernel obligations one elimination step at a time, \
@@ -110,7 +111,8 @@ def Config.budget (cfg : Config) : Budget :=
   { maxSteps := cfg.maxSteps, maxNodes := cfg.maxNodes, maxTerms := cfg.maxTerms,
     reorder := cfg.reorder }
 
-/-- The source binder of an output coordinate. -/
+/-- The source binder of an output coordinate, or the coordinate's number when no binder is
+recorded for it. -/
 def coordinateName (r : Reify.Result) (i : Nat) : MessageData :=
   match r.prefixMap[i]? with
   | some (id, _) =>
@@ -119,8 +121,9 @@ def coordinateName (r : Reify.Result) (i : Nat) : MessageData :=
     | none => m!"coordinate {i}"
   | none => m!"coordinate {i}"
 
-/-- A prenex-route decline reason as a message, naming the source binder of the offending
-coordinate and the budget limits involved, where the reason has them. -/
+/-- A prenex-route decline reason as a message, naming the offending coordinate by its source
+binder (or by its number, as `coordinateName` does) and the budget limits involved, where the
+reason has them. -/
 def describe (r : Reify.Result) (b : Budget) : Reason → MessageData
   | .degreeExceeded i d bound =>
       m!"degreeExceeded: {coordinateName r i} has degree {d}, above the quadratic bound {bound}"
@@ -157,8 +160,8 @@ structure Report where
   parameters : Nat
   /-- The number of binders of the reified formula. -/
   binders : Nat
-  /-- The node count of the formula the route decided: the scoped formula on the
-  nested route, the prenex matrix or the residual handed to `rcf` on the prenex
+  /-- The reported node count, by route: the input scoped formula on the nested
+  route, the input prenex matrix or the residual handed to `rcf` on the prenex
   route, the sum over the proposed outputs on the certificate route, and `0` on the refutation
   route. -/
   nodes : Nat

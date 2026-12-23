@@ -1,4 +1,4 @@
-constants: 557; roots: 137; in closure: 509; outside: 48
+constants: 557; roots: 136; in closure: 509; outside: 48
 HexVirtualSubstTheory.Local	Hex.VirtualSubst.Root.Valid.casesOn
 HexVirtualSubstTheory.Local	Hex.VirtualSubst.Root.Valid.recOn
 HexVirtualSubstTheory.Meta	Hex.VirtualSubst.Meta.Elimination.casesOn

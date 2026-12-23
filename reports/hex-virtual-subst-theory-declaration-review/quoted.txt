@@ -29,7 +29,6 @@ Gauss.workOf
 Hex.RealFormula
 Hex.RealFormula.Reify.denseLimit
 Hex.Reflect.denseLimit
-HexVirtualSubstTheory
 Holds
 Iff.mp
 Iff.refl
@@ -45,7 +44,7 @@ Kernel.Body.tt
 Kernel.Outcome.residual
 Kernel.Outcome.success
 Kernel.checkRefute
-Kernel.decide
+Kernel.decide?
 Kernel.decideCert
 Kernel.decideTree
 Kernel.elimBatch
@@ -128,9 +127,7 @@ decide_correct
 denseCount
 denseCount_eq_denseCountImpl
 denseCut_eq
-docBlame
-docBlameThm
-dropped
+dropped?
 e
 elim_sound
 eliminate
@@ -162,12 +159,10 @@ maxReplay
 maxTerms
 mode
 modifyAt
-module
 n
 neg
 nestedScoped_correct
 nestedValEIO
-ofNat_ctorIdx
 old
 outcome
 p
@@ -240,7 +235,7 @@ traceSwap
 true
 ty
 u
-univariate
+univariate?
 univariate_eq_univariateImpl
 v
 valid_simplify
@@ -248,6 +243,7 @@ values
 virtualSubst
 virtual_subst
 virtual_subst.trace
+virtual_subst?
 x
 y
 z

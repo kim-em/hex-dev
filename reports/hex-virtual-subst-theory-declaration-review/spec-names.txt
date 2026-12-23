@@ -20,6 +20,7 @@ Kernel.Tree
 Kernel.checkElim_sound
 Kernel.checkPrefix_correct
 Kernel.checkRefute_sound
+Kernel.decide?
 Kernel.decideCert
 Kernel.decideTree
 Kernel.elimCore_sound
@@ -50,6 +51,7 @@ Quadratic
 RCF.check
 RCF.checkLit_sound
 RCF.check_sound
+RCF.residue?
 RCF.residue_correct
 RCF.sentence_correct
 RCF.toCmp_correct
@@ -112,3 +114,4 @@ traceDecide
 traceLit_correct
 true
 virtual_subst
+virtual_subst?

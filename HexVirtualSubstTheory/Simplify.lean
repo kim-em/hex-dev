@@ -221,7 +221,7 @@ theorem ev_primitive (l : List ℝ) (p : ListPoly) :
   dsimp only
   rw [ev_orient, he]
 
-/-- The literal `literal p s` holds at `l` exactly when the value of `p` at `l` satisfies `s`. -/
+/-- `literal p s` holds at `l` exactly when the value of `p` at `l` satisfies `s`. -/
 theorem holds_literal (l : List ℝ) (p : ListPoly) (s : SignSet) :
     holds l (literal p s) ↔ s.Holds (ev l p) := by
   unfold literal
@@ -668,8 +668,8 @@ theorem sem_foldr (l : List ℝ) (conj : Bool) (f : Bool → Formula → Formula
   | c :: cs => by
     rw [List.foldr_cons, sem_parts, sem_foldr l conj f hf cs, sem_cons, hf]
 
-/-- If `f` preserves validity in `n` variables, every part of the `f`-images of children
-valid in `n` variables is valid in `n` variables. -/
+/-- If `f` preserves validity in `n` variables, then for signed children `(pos, φ)` valid in
+`n` variables, every part of the formulas `f pos φ` is valid in `n` variables. -/
 theorem valid_foldr {n : Nat} (conj : Bool) (f : Bool → Formula → Formula)
     (hf : ∀ pos φ, φ.Valid n → (f pos φ).Valid n) :
     ∀ {cs : List (Bool × Formula)}, (∀ c ∈ cs, c.2.Valid n) →
@@ -840,8 +840,8 @@ theorem sem_foldr_parts (l : List ℝ) (conj : Bool) {e : Formula → Formula}
   | r :: rs => by
     rw [List.foldr_cons, sem_parts, sem_foldr_parts l conj he rs, sem_cons, he]
 
-/-- If `e` preserves validity in `n` variables, every part of the `e`-images of formulas
-valid in `n` variables is valid in `n` variables. -/
+/-- If `e` preserves validity in `n` variables, then for formulas `r` valid in `n` variables,
+every part of the formulas `e r` is valid in `n` variables. -/
 theorem valid_foldr_parts {n : Nat} (conj : Bool) {e : Formula → Formula}
     (he : ∀ φ : Formula, φ.Valid n → (e φ).Valid n) :
     ∀ {rs : List Formula}, (∀ r ∈ rs, r.Valid n) →

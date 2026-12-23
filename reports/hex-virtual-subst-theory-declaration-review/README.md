@@ -15,7 +15,7 @@ the reference closure. The roots are:
 - the headline theorems and the cited lemmas of the SPEC's §Headline correctness theorems,
   and the theorems of its §Public API, given on the command line below;
 - every backticked name in the SPEC and the library README ([spec-names.txt](spec-names.txt));
-- every name that the library's sources quote with one or two backticks, among them the names
+- every word that the library's sources mark with one or two backticks, among them the names
   the meta code quotes to build a proof term ([quoted.txt](quoted.txt));
 - the `@[csimp]` theorems ([csimp.txt](csimp.txt)) and the `@[tactic]` elaborators
   ([attr.txt](attr.txt)), which the compiler and the tactic framework use without naming them;
@@ -24,14 +24,22 @@ the reference closure. The roots are:
   opens or enters the constant's namespace. `HexVirtualSubstTheory.Tests` is inside that
   directory, so the scan does not see it.
 
-The two text inputs were derived from the tree with
+The committed lists are the exact inputs. They are textual candidates, extracted from the
+sources at `bfb21fa5ae`, before the docstrings of this change, with
 
 ```
-grep -ohE '``?[A-Za-z_][A-Za-z0-9_.'"'"']*' HexVirtualSubstTheory/*.lean | sed 's/^`*//' | sort -u > quoted.txt
-grep -ohE '`[A-Za-z_][A-Za-z0-9_.'"'"']*`' HexVirtualSubstTheory/SPEC/*.md HexVirtualSubstTheory/README.md | tr -d '`' | sort -u > spec-names.txt
+for f in $(git ls-tree --name-only bfb21fa5ae HexVirtualSubstTheory/ | grep '\.lean$'); do
+  git show bfb21fa5ae:$f; done |
+  grep -ohE '``?[A-Za-z_][A-Za-z0-9_.'"'"'?!]*' | sed 's/^`*//' | sort -u > quoted.txt
+for f in HexVirtualSubstTheory/SPEC/hex-virtual-subst-theory.md HexVirtualSubstTheory/README.md; do
+  git show bfb21fa5ae:$f; done |
+  grep -ohE '`[A-Za-z_][A-Za-z0-9_.'"'"'?!]*`' | tr -d '`' | sort -u > spec-names.txt
 ```
 
-and the audit was run from the repository root, with `audit.lean.txt` copied to `audit.lean`,
+The first also picks up backticked words of comments and docstrings, which can only add
+roots. A candidate that names no constant of the library roots nothing.
+
+The audit was run from the repository root, with `audit.lean.txt` copied to `audit.lean`,
 `closure.py.txt` to `closure.py` and the four root lists beside them:
 
 ```

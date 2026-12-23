@@ -155,7 +155,7 @@ theorem valid_rootSign {r : Root} {q : Quadratic} (hr : r.Canon n) (hq : q.Canon
     · exact canon_add (canon_smul 2 (canon_mul ha (canon_mul hu hv)))
         (canon_mul hb (canon_mul hv hw))
 
-/-- Dropping the known-zero leading coefficient keeps the coefficients canonical. -/
+/-- `r.reduce q` has canonical coefficients when `q` does. -/
 theorem canon_reduce (r : Root) {q : Quadratic} (hq : q.Canon n) : (r.reduce q).Canon n := by
   unfold Root.reduce
   split

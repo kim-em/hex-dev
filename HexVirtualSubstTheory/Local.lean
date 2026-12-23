@@ -61,8 +61,8 @@ def Point.Valid (l : List ℝ) : Point → Prop
   | .negInf => True
   | .root r | .eps r => r.Valid l
 
-/-- Under the guard, the numerator `U + V*√d` computed by `r.value q` equals `w² * q(x)`
-at the real value `x` of the root. -/
+/-- If `r.Valid l`, the numerator `U + V*√d` computed by `r.value q` equals `w² * q(x)` at
+the real value `x` of the root. -/
 theorem Root.value_eq (l : List ℝ) (r : Root) (q : Quadratic) (hv : r.Valid l) :
     ev l (r.value q).1 + ev l (r.value q).2 * √(ev l r.d) =
       ev l r.w ^ 2 * qeval l q (r.real l) := by
@@ -78,7 +78,7 @@ theorem Root.value_eq (l : List ℝ) (r : Root) (q : Quadratic) (hv : r.Valid l)
   push_cast
   linear_combination (-(ev l q.a * ev l r.v ^ 2)) * hs
 
-/-- Under the guard, `r.sign q` describes the sign of `q` at the real value of the finite
+/-- If `r.Valid l`, `r.sign q` describes the sign of `q` at the real value of the finite
 root `r`. -/
 theorem Root.sign_correct (l : List ℝ) (r : Root) (q : Quadratic) (hv : r.Valid l) :
     SignOf l (r.sign q) (qeval l q (r.real l)) := by
@@ -95,7 +95,7 @@ theorem Root.sign_correct (l : List ℝ) (r : Root) (q : Quadratic) (hv : r.Vali
   have hw : 0 < ev l r.w ^ 2 := by have := hv.w; positivity
   exact h.congr (sameSign_mul_pos hw)
 
-/-- Under the guard, dropping the known-zero leading coefficient (`Root.reduce`) does not
+/-- If `r.Valid l`, dropping the known-zero leading coefficient (`Root.reduce`) does not
 change the value of `q` at any `x`. -/
 theorem Root.reduce_eval (l : List ℝ) (r : Root) (q : Quadratic) (hv : r.Valid l) (x : ℝ) :
     qeval l (r.reduce q) x = qeval l q x := by
@@ -106,7 +106,7 @@ theorem Root.reduce_eval (l : List ℝ) (r : Root) (q : Quadratic) (hv : r.Valid
     rw [h, hv.known]; ring
   · rfl
 
-/-- Under the guard, `Root.reduce` does not change the value of the leading coefficient. -/
+/-- If `r.Valid l`, `Root.reduce` does not change the value of the leading coefficient. -/
 theorem Root.reduce_a (l : List ℝ) (r : Root) (q : Quadratic) (hv : r.Valid l) :
     ev l (r.reduce q).a = ev l q.a := by
   unfold Root.reduce
@@ -263,9 +263,8 @@ theorem negInfSign_correct (l : List ℝ) (q : Quadratic) :
     simpa [negInfSign, Sign.ofPoly] using h
   · exact negInf_sameSign _ _ _
 
-/-- Under the guard of the test point `t`, `t.sign` describes the eventual sign of the atom
-polynomial `p`, read as a quadratic in the eliminated coordinate, along the filter
-of `t`. -/
+/-- If `t.Valid l`, `t.sign` describes the eventual sign of the atom polynomial `p`, read as
+a quadratic in the eliminated coordinate, along the filter of `t`. -/
 theorem Point.sign_correct (l : List ℝ) (t : Point) (p : ListPoly) (hv : t.Valid l) :
     EventualSign l (t.filter l) (t.sign l.length p) (qeval l (quadratic l.length p)) := by
   cases t with
