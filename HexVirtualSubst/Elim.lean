@@ -1059,9 +1059,10 @@ theorem candidatesAt_eq (q : Quantifier) (n b : Nat) (slots : Array Nat) (φ : F
   unfold candidatesAt candidates
   split <;> rfl
 
-/-- `plannedAt` on an array of slots and `planned` on its list give the same candidates: the
-head of `order` alone when it is a coordinate of the block, and otherwise the ranked feasible
-coordinates. -/
+/-- `plannedAt` on an array of slots and `planned` on its list give the same candidates. A head
+of `order` in the block is the sole candidate. Otherwise, with reordering enabled, the candidates
+are the ranked coordinates that pass the feasibility test. With reordering disabled, the sole
+fallback is `n + b`. -/
 theorem plannedAt_eq (q : Quantifier) (n b : Nat) (slots : Array Nat) (φ : Formula)
     (budget : Budget) (order : List Nat) :
     plannedAt q n b slots φ budget order = planned q n b slots.toList φ budget order := by
@@ -1126,9 +1127,11 @@ def elimPlanned (q : Quantifier) (n b : Nat) (slots : Array Nat) (φ : Formula)
   | j :: _ => if n ≤ j && j ≤ n + b then elimFirstFrom q (n + b) φ budget name none [j] else ranked ()
   | [] => ranked ()
 
-/-- `elimPlanned` and `elimFirst` on the candidates of `plannedAt` both try the head of `order`
-alone when it is a coordinate of the block, and otherwise the ranked feasible coordinates, and
-return the same first successful candidate and its formula, or the same decline. -/
+/-- `elimPlanned` and `elimFirst` on the candidates of `plannedAt` try the same candidates. A
+head of `order` in the block is the sole candidate. Otherwise, with reordering enabled, the
+candidates are the ranked coordinates that pass the feasibility test. With reordering disabled,
+the sole fallback is `n + b`. Both return the same first successful candidate and its formula, or
+the same decline. -/
 theorem elimPlanned_eq (q : Quantifier) (n b : Nat) (slots : Array Nat) (φ : Formula)
     (budget : Budget) (name : Nat → Nat) (order : List Nat) :
     elimPlanned q n b slots φ budget name order =
@@ -1163,9 +1166,9 @@ def elimBlockAt (q : Quantifier) (n : Nat) (budget : Budget) :
         order.tail ψ
     | .declined r => .residual (List.replicate (b + 1) q) φ r
 
-/-- `elimBlockAt` with the slots in an array and `elimBlock` with them in a list give the same
-result of eliminating the block: the eliminated formula, or the block's remaining quantifiers,
-the partially eliminated matrix and the reason when a step declines. -/
+/-- With the slots in an array for `elimBlockAt` and in a list for `elimBlock`, both return the
+same eliminated formula or the same residual containing the remaining block, the current matrix,
+and the reason that validation or elimination declined. -/
 theorem elimBlockAt_eq (q : Quantifier) (n : Nat) (budget : Budget) (b : Nat) :
     ∀ (slots : Array Nat) (order : List Nat) (φ : Formula),
       elimBlockAt q n budget b slots order φ = elimBlock q n budget b slots.toList order φ := by
@@ -1244,8 +1247,8 @@ def blockSteps (n : Nat) : List (Quantifier × Nat) → List (List Nat) → List
   | [], _, acc => acc
   | (q, b) :: bs, plan, acc => blockSteps (n + b) bs plan.tail ((q, b, n, plan.headD []) :: acc)
 
-/-- `blockSteps n bs plan acc` lists the steps of the blocks `bs`, innermost first, each with its
-block's entry of `plan`, followed by `acc`. -/
+/-- `blockSteps n bs plan acc` lists the block steps innermost first, attaches each block's plan
+entry or `[]` if missing, and appends `acc`. -/
 theorem blockSteps_acc (n : Nat) (bs : List (Quantifier × Nat)) (plan : List (List Nat))
     (acc : List BlockStep) : blockSteps n bs plan acc = blockSteps n bs plan [] ++ acc := by
   induction bs generalizing n plan acc with
@@ -1682,9 +1685,9 @@ def elimFirstM {m : Type → Type} [Monad m] (tick : m Unit) (q : Quantifier) (k
     | .success ψ => pure (.success (j, ψ))
     | .declined r => elimFirstM tick q k φ budget name (first.or (some (j, r))) js
 
-/-- At `Id` with `tick := pure ()`, `elimFirstM` returns the same first successful candidate and
-its result as `Kernel.elimFirstFrom`, or the same retained decline when every candidate
-declines. -/
+/-- In `Id` with `tick := pure ()`, `elimFirstM` and `Kernel.elimFirstFrom` both return the first
+successful candidate and its formula. If none succeeds, they return the retained reason renamed
+for its source binder, or `.sizeEstimate` if no reason was retained. -/
 theorem elimFirstM_id (q : Quantifier) (k : Nat) (φ : Formula) (budget : Budget)
     (name : Nat → Nat) (js : List Nat) :
     ∀ first, Id.run (elimFirstM (pure ()) q k φ budget name first js) =
@@ -1739,10 +1742,11 @@ def elimPlannedM {m : Type → Type} [Monad m] (tick : m Unit) (q : Quantifier) 
     if n ≤ j && j ≤ n + b then elimFirstM tick q (n + b) φ budget name none [j] else ranked ()
   | [] => ranked ()
 
-/-- `elimPlannedM` and `elimFirstM` on the candidates of `Kernel.plannedAt` are the same
-computation: both try the head of `order` alone when it is a coordinate of the block, and
-otherwise the ranked feasible coordinates, and return the first successful candidate and its
-formula, or a decline. -/
+/-- `elimPlannedM` and `elimFirstM` on the candidates of `Kernel.plannedAt` try the same
+candidates. A head of `order` in the block is the sole candidate. Otherwise, with reordering
+enabled, the candidates are the ranked coordinates that pass the feasibility test. With
+reordering disabled, the sole fallback is `n + b`. Both return the same first successful
+candidate and its formula, or the same decline. -/
 theorem elimPlannedM_eq {m : Type → Type} [Monad m] (tick : m Unit) (q : Quantifier)
     (n b : Nat) (slots : Array Nat) (φ : Formula) (budget : Budget) (name : Nat → Nat)
     (order : List Nat) :
@@ -2178,9 +2182,9 @@ theorem nestedValLoop_visit {m : Type → Type} [Monad m] [LawfulMonad m] (tick 
     refine bind_congr fun r => ?_
     rcases r with ⟨ψ, v⟩ | r <;> simp [nestedValLoop]
 
-/-- Started on the single pending item `.visit n t` with no results, `nestedValLoop` returns the
-formula obtained by eliminating the quantifiers of `t` innermost first and its Boolean value, or
-the decline, as `nestedValM` does. -/
+/-- Started on `.visit n t` with no results, `nestedValLoop` and `nestedValM` return the same
+formula from innermost-first elimination and its Boolean value with every free coordinate set to
+`1`, or the same decline. -/
 theorem nestedValLoop_eq {m : Type → Type} [Monad m] [LawfulMonad m] (tick : m Unit) (n : Nat)
     (t : Kernel.Tree) (budget : Budget) :
     nestedValLoop tick budget [.visit n t] [] = nestedValM tick n t budget := by
@@ -2371,8 +2375,8 @@ theorem kernelPartsOnto_eq : ∀ (p : Prenex n) (acc : List Quantifier),
   | .matrix _, _ => by simp [kernelPartsOnto, kernelParts]
   | .quant q p, acc => by simp [kernelPartsOnto, kernelParts, kernelPartsOnto_eq p]
 
-/-- `kernelParts`, traversing the quantifier prefix at constant native stack
-(`kernelParts_eq_kernelPartsImpl`). -/
+/-- Return the quantifier prefix in outermost-first order and the matrix in list form,
+traversing the prefix at constant native stack. -/
 def kernelPartsImpl (p : Prenex n) : List Quantifier × Formula := kernelPartsOnto p []
 
 /-- Both functions return the outermost-first quantifier prefix and the matrix in list form.
