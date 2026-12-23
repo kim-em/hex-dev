@@ -70,6 +70,22 @@ public theorem sqrt_sum_lt : √2 + √3 < √10 := by rcf
 example : √10 ≥ √2 + √3 := by rcf
 example : √10 ≠ √2 + √3 := by rcf
 
+-- `(separate := false)` keeps the closed-goal rule and turns separation off (hex-real-tactic
+-- § Options, lines 62–64). The verdict `the closed comparison is false: it proves …` comes only
+-- from separation (§ Purification, lines 669–671), as in the case above. With separation off the
+-- same false goal goes whole to the univariate method: its false verdict still ends dispatch
+-- (§ Dispatch, line 445), and the separation verdict is absent.
+open Lean Elab Command in
+run_cmd do
+  let saved ← get
+  elabCommand (← `(command| example : √10 < √2 + √3 := by rcf (separate := false)))
+  let texts ← (← get).messages.toList.mapM fun m => m.toString
+  set saved
+  unless texts.any (·.contains "rcf: the goal is false, so no further method was tried.") do
+    throwError "no false verdict ending dispatch: {texts}"
+  if texts.any (·.contains "the closed comparison is false") then
+    throwError "separation ran: {texts}"
+
 /--
 error: rcf: the goal is false, so no further method was tried.
   univariate  the closed comparison is false: it proves √2 + √3 < √10

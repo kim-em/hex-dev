@@ -23,6 +23,8 @@ counterexample), not from running `rcf`.
 - `rcf (methods := [...])`;
 - `rcf [h₁, …]` hypothesis hints;
 - `rcf (purify := false)`;
+- `rcf (separate := false)`, in `Coefficients.lean`, where closed comparisons with coefficients
+  such as `√2` can be separated;
 - goals over `ℚ` (§ Rational goals);
 - universal conjunctions, proved one conjunct at a time;
 - `shape`, the shape pass: block, nesting, quantifier count, non-polynomial term;
@@ -470,6 +472,20 @@ example (x y : ℝ) (h : y = 2 * x + 1) : y ^ 2 > 4 * x ^ 2 + 4 * x := by rcf (m
 
 -- An equation in the block (lines 464–467): `y = x + 1` gives `y² = x² + 2x + 1 > x² + 2x`.
 example : ∀ x y : ℝ, y = x + 1 → y ^ 2 > x ^ 2 + 2 * x := by rcf (methods := [.nra])
+
+-- The pass is visible in a counterexample (lines 464–467): in `∀ x y, x = 0 → y = 0` the
+-- equation eliminates `x`, so `nra`'s false verdict names a model of the surviving `y` only. The
+-- goal is false at `x = 0`, `y = 1`, and the verdict ends dispatch (§ Dispatch, line 445).
+open Lean Elab Command in
+run_cmd do
+  let saved ← get
+  elabCommand (← `(command| example : ∀ x y : ℝ, x = 0 → y = 0 := by rcf (methods := [.nra])))
+  let texts ← (← get).messages.toList.mapM fun m => m.toString
+  set saved
+  unless texts.any (·.contains "rcf: the goal is false, so no further method was tried.") do
+    throwError "no false verdict ending dispatch: {texts}"
+  unless texts.any (·.contains "y = ") do throwError "the survivor `y` is not named: {texts}"
+  if texts.any (·.contains "x = ") then throwError "the eliminated `x` is named: {texts}"
 
 -- The constraint of a purified `|x|` is a disjunction of equations, which splits the goal
 -- (lines 477–486): on each side `|x|² = x²`.
