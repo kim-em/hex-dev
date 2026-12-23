@@ -240,11 +240,30 @@ evidence that a local instance added later supplies, such as Mathlib
 read, such as options or hypotheses that are not local instances, is not part
 of the key: a caller that changes it starts a new session. The local-instance
 entries are compared exactly, binder annotations included. The classification
-of a carrier is reused while the re-synthesized `Lean.Grind.CommRing` instance
-is definitionally equal to the recorded one, so a cached classification with
-no positive Grind characteristic evidence misses characteristic evidence added
-later in the session: the residue provider stays unselected, and integer
-coefficients remain the default fallback (#12293).
+of a carrier is reused while its recorded instance is in scope and
+definitionally equal to the re-synthesized `Lean.Grind.CommRing` or
+`Lean.Grind.CommSemiring` instance and, for a commutative ring, its recorded
+`Ring.charInst?` is current: the evidence is in scope, and the re-synthesized
+`Lean.Grind.IsCharP` evidence (`Sym.Arith.getCharInfo`) agrees with it, both
+absent with the same symbolic flag or both with the same characteristic.
+Otherwise the carrier is classified again, so a newly reified view sees
+characteristic evidence that a local instance supplies later in the session
+and does not use evidence that has left scope. The ring envelope
+`Lean.Grind.Ring.OfSemiring.Q base (Lean.Grind.CommSemiring.toSemiring base _)`
+of a commutative semiring, whose evidence Lean derives from premises on the
+base, is only checked for scope: evidence that the base gains later is not
+seen. Once the session's environment has sealed, a cached commutative-ring
+classification keeps its recorded characteristic evidence while that evidence
+is in scope, without synthesizing it again, since no atom may be allocated
+after sealing: characteristic evidence a local instance supplies after sealing
+does not change that classification, and views with matching keys are reused.
+A carrier first classified after sealing, or classified again, has its
+evidence synthesized as usual. A view already returned keeps the
+classification it was reified with. A classification that changes after
+sealing, because a recorded instance or characteristic evidence has left scope
+or a different `Lean.Grind.CommRing` or `Lean.Grind.CommSemiring` instance is
+selected, gives a new view, and reifying it is an internal failure if the
+reifier requests an atom, even one already interned.
 
 ### Casts and coefficients
 
@@ -1012,7 +1031,7 @@ Lean.
 | --- | --- | --- |
 | `Types.lean` | `RingExpr`, `SemiringExpr`, `Ring`, `CommRing`, `Semiring`, `CommSemiring`, `ClassifyResult`, `getArithState`, `modifyArithState` | Public. The expression types are abbreviations for `Lean.Grind.CommRing.Expr`; all are unstable. |
 | `Classify.lean` | `classify?` | Public and cached in `Sym.Arith.State`; unstable. Every `try*` helper is private and must not be used. |
-| `Insts.lean` | no required declaration | `getIsCharInst?`, `getNoZeroDivInst?`, and the order-instance builders are public here, but Hex reads the characteristic evidence recorded by `classify?` (`Ring.charInst?`) rather than synthesizing it again. |
+| `Insts.lean` | `CharInfo`, `getCharInfo` | Public; unstable. Hex reads the characteristic evidence recorded by `classify?` (`Ring.charInst?`), and re-synthesizes it with `getCharInfo` only to decide whether a cached commutative-ring classification is still current. `getIsCharInst?`, `getNoZeroDivInst?`, and the order-instance builders are public here and not used. |
 | `MonadCanon.lean` | `MonadCanon`, `canonExpr`, `MonadCanon.synthInstance` | Public monad interface; unstable. H0 supplies the standalone implementation with `Sym.canon` and `Sym.synthInstance?`. |
 | `MonadRing.lean` | `MonadRing`, `MonadCommRing`, `getRing`, `modifyRing`, `getCommRing`, `modifyCommRing` | Public monad interfaces; unstable. Their generic lift instances are public. |
 | `MonadSemiring.lean` | `MonadSemiring`, `MonadCommSemiring`, `getSemiring`, `modifySemiring`, `getCommSemiring`, `modifyCommSemiring` | Public monad interfaces; unstable. Their generic lift instances are public. |
