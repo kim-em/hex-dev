@@ -208,8 +208,9 @@ The algebraic handler (`CommonTactic.lean`) proceeds as follows.
    evaluation law (`RepresentationSpecialize.polynomial`). Its body adds one
    dense monomial per term, Θ(T·D) coefficient operations for T terms of
    degree D where accumulation by exponent takes O(T+D); it is kept because the
-   kernel evaluates it in `FieldCells.check` replays and it uses only `+` and
-   `0` on the field representation, with no algebraic laws (issue #12449).
+   kernel evaluates it in the cell replay (`FieldCells.checkIndex`), its
+   accumulation of terms uses only `+` and `0` on the field representation,
+   and the definition assumes no algebraic laws (issue #12449).
 4. **Finite cell certificate.** Build a squarefree carrier over the field,
    isolate its real roots with Sturm–Tarski queries at dyadic endpoints, and
    record every atom's sign at every root and at a dyadic sample of every
