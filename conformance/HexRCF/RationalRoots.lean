@@ -418,6 +418,13 @@ run_elab do
       q(∀ x : ℝ, x ^ 2 - Real.sqrt (1 / 2) > 0) |
     throwError "false sentence failed before coefficient preparation"
   refuses falseInput.proveReplay
+  -- The refusal is the kernel-refuted false verdict, not an unreplayed one.
+  let failure ← try
+      let _ ← falseInput.proveReplay
+      pure none
+    catch error => pure (some (← error.toMessageData.toString))
+  unless failure == some "rcf: the universal sentence is false on the prepared cells" do
+    throwError "false prepared replay was not refuted: {failure}"
   let .ok nested ← Coefficients.prepareField
       q(∀ x : ℝ, x ^ 2 + Real.sqrt (Real.sqrt 2) > 0) |
     throwError "nested algebraic-base root was not prepared"

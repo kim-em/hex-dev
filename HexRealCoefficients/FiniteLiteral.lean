@@ -11,9 +11,11 @@ public meta section
 /-! Meta-level production and kernel checking of frozen finite cell evidence
 over a fixed field. `build` produces frozen fixed-field cell evidence and can
 retain a false verdict. `checkCore` kernel-checks supplied evidence and proves
-the quantified formula when the fold returns true. `check` wraps that replay,
-and `prove` combines production and replay. Both restore caller state on
-failure. The caller authenticates the source identities and original divisors.
+the quantified formula when the fold returns true, or refutes it when the fold
+returns false. `check` wraps that replay, `refute` reports a false verdict only
+once its refutation replays, and `prove` combines production and replay. All
+restore caller state on failure. The caller authenticates the source identities
+and original divisors.
 -/
 
 namespace Hex.RCF.RealCoefficients.FiniteLiteral
@@ -27,8 +29,7 @@ meta def build {p : ZPoly} {s : DyadicSquare}
     [ZPoly.CheckedIrreducible p] {n : Nat}
     (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
     (formula : RealFormula.QF (n + 1)) (quantifier : RealFormula.Quantifier)
-    (extraSignKeys : List (PolyQuot p (SimpleRoot.ofSquare p s hw hp)) := [])
-    (allowFalse : Bool := true) :
+    (extraSignKeys : List (PolyQuot p (SimpleRoot.ofSquare p s hw hp)) := []) :
     MetaM (FieldBuild.Result p s hw hp Unit (n + 1)) := do
   let query := RepresentationSpecialize.polynomial values
   FieldLiteral.produceRefining values formula quantifier extraSignKeys
@@ -36,17 +37,19 @@ meta def build {p : ZPoly} {s : DyadicSquare}
         data.isolation data.rootSigns do
       throwError "rcf: finite real-cell certificate failed replay")
     (fun data => FieldCells.keys query formula data.radical.core data.isolation data.rootSigns)
-    (allowFalse := allowFalse)
 
 /-- Quote frozen finite real-cell evidence without invoking a producer or
 requiring an irreducibility instance. Expected inputs are independent of the
-candidate. The caller authenticates source identities and original divisors. -/
+candidate. With `value` true the result proves the quantified formula; with
+`value` false it proves its negation. The caller authenticates source
+identities and original divisors. -/
 private meta def checkCore {p : ZPoly} {s : DyadicSquare}
     {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}
     {n : Nat}
     (pExpr rootExpr valuesExpr formulaExpr : Expr)
     (formula : RealFormula.QF (n + 1)) (quantifier : RealFormula.Quantifier)
-    (data : FieldBuild.Result p s hw hp Unit (n + 1)) : MetaM Expr := do
+    (data : FieldBuild.Result p s hw hp Unit (n + 1)) (value : Bool := true) :
+    MetaM Expr := do
   let certificate ← FieldLiteral.resultExpr pExpr rootExpr formulaExpr formula data
   let radical ← mkAppM ``FieldBuild.Result.radical #[certificate]
   let isolation ← mkAppM ``FieldBuild.Result.isolation #[certificate]
@@ -93,16 +96,24 @@ private meta def checkCore {p : ZPoly} {s : DyadicSquare}
   let sameFold ← mkAppM ``FieldQuery.cachedIndex_eq #[signs,routing,quotedIndex,header]
   let rewritten ← verdict.mvarId!.rewrite verdictType sameFold (symm := true)
   unless rewritten.mvarIds.isEmpty do throwError "rcf: indexed fold left unresolved parameters"
-  let decision ← mkFreshExprMVar rewritten.eNew
-  let remaining ← Elab.runTactic' decision.mvarId! (← `(tactic| decide +kernel))
-  unless remaining.isEmpty do throwError "rcf: indexed real-cell verdict did not check"
-  verdict.mvarId!.assign (← mkEqMP (← mkEqSymm rewritten.eqProof) (← instantiateMVars decision))
-  let proof ← mkAppM ``Iff.mp #[equivalence,← instantiateMVars verdict]
   let expected ← withLocalDeclD `x q(ℝ) fun x => do
     let body ← mkAppM ``RealFormula.QF.toProp #[formulaExpr,mkApp valuation x]
     match quantifier with
     | .forallReal => mkForallFVars #[x] body
     | .existsReal => mkAppM ``Exists #[← mkLambdaFVars #[x] body]
+  let decision ← mkFreshExprMVar (if value then rewritten.eNew else mkNot rewritten.eNew)
+  let remaining ← Elab.runTactic' decision.mvarId! (← `(tactic| decide +kernel))
+  unless remaining.isEmpty do throwError "rcf: indexed real-cell verdict did not check"
+  let decision ← instantiateMVars decision
+  unless value do
+    -- The indexed fold is not `some true`, so neither is the cached fold.
+    let rejected ← withLocalDeclD `h verdictType fun h => do
+      mkLambdaFVars #[h] (mkApp decision (← mkEqMP rewritten.eqProof h))
+    let proof ← mkAppM ``mt #[← mkAppM ``Iff.mpr #[equivalence], rejected]
+    return ← Hex.RCF.checkProof `Hex.RCF.RealCoefficients.FiniteLiteral.refute
+      (mkNot expected) proof
+  verdict.mvarId!.assign (← mkEqMP (← mkEqSymm rewritten.eqProof) decision)
+  let proof ← mkAppM ``Iff.mp #[equivalence,← instantiateMVars verdict]
   Hex.RCF.checkProof `Hex.RCF.RealCoefficients.FiniteLiteral.prove expected proof
 
 /-- Check supplied frozen data with ordinary kernel checking. This operation
@@ -120,10 +131,26 @@ meta def check {p : ZPoly} {s : DyadicSquare}
     (fun result => unless result.isSome do saved.restore)
   return proof
 
+/-- Report the false verdict of supplied frozen data once its refutation has
+been kernel-checked (`FieldLiteral.throwRefuted`); otherwise report that the
+sentence may be false but its refutation was not replayed. This operation
+never returns, needs no common-field irreducibility proof and leaves no state.
+Source authentication remains the caller's job. -/
+meta def refute {p : ZPoly} {s : DyadicSquare}
+    {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}
+    {n : Nat} {α : Type} (pExpr rootExpr valuesExpr formulaExpr : Expr)
+    (formula : RealFormula.QF (n + 1)) (quantifier : RealFormula.Quantifier)
+    (data : FieldBuild.Result p s hw hp Unit (n + 1)) : MetaM α :=
+  FieldLiteral.throwRefuted quantifier do
+    let _ ← withNewMCtxDepth <| withOptions (fun options =>
+        debug.skipKernelTC.set (Elab.async.set options false) false) do
+      checkCore pExpr rootExpr valuesExpr formulaExpr formula quantifier data (value := false)
+
 /-- Produce and quote finite evidence with ordinary kernel checking enabled.
 Failure restores caller state. The caller separately authenticates the original
 source identities and every original divisor before invoking this fixed-formula
-interface. -/
+interface. A false verdict is reported only once its refutation replays
+(`refute`). -/
 meta def prove {p : ZPoly} {s : DyadicSquare}
     {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}
     [ZPoly.CheckedIrreducible p] {n : Nat}
@@ -134,15 +161,12 @@ meta def prove {p : ZPoly} {s : DyadicSquare}
   let saved ← saveState
   let (proof, _) ← tryFinally' (withNewMCtxDepth <| withOptions (fun options =>
       debug.skipKernelTC.set (Elab.async.set options false) false) do
-    let data ← build values formula quantifier extraSignKeys (allowFalse := false)
+    let data ← build values formula quantifier extraSignKeys
     let input : Replay.Input p s hw hp Unit n := ⟨values,formula,quantifier,[],()⟩
-    match quantifier, input.cellValue data with
-    | .forallReal, some false =>
-        throwError "rcf: the universal sentence is false on the prepared cells"
-    | .existsReal, some false =>
-        throwError "rcf: the existential sentence is false on the prepared cells"
-    | _, none => throwError "rcf: finite sign table did not decide the sentence"
-    | _, some true => pure ()
+    match input.cellValue data with
+    | some false => refute pExpr rootExpr valuesExpr formulaExpr formula quantifier data
+    | none => throwError "rcf: finite sign table did not decide the sentence"
+    | some true => pure ()
     checkCore pExpr rootExpr valuesExpr formulaExpr formula quantifier data)
     (fun result => unless result.isSome do saved.restore)
   return proof
