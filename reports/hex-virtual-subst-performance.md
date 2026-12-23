@@ -522,7 +522,8 @@ and ticks; the regenerated fixtures are byte-identical). The model is now `k³ l
 | A (r1, r4) | 70.4, 64.6 µs | 372, 340 µs | 2.83, 2.61 ms | 32.3, 29.0 ms | 428, 389 ms |
 | B (r2, r3) | 54.0, 49.5 µs | 206, 190 µs | 0.897, 0.838 ms | 4.91, 4.55 ms | 33.4, 30.7 ms |
 
-At `k = 64` the fix is 12.7× to 13.9× faster, as the counts predict (about 13×); the result
+At `k = 64` the fix is 12.7× and 12.8× faster for the adjacent pairs (11.7× to 13.9× across all four
+combinations), as the counts predict (about 13×); the result
 hashes agree between the arms on every rung. Against `k³ log k`, arm B is inconclusive and
 faster than the model (β −0.884 and −0.887), with local exponents 1.94, 2.14, 2.44 and 2.76 (r3)
 rising toward 3: the finite-range shape of `qeChain`, whose disposition above applies.

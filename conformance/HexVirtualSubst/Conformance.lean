@@ -2554,7 +2554,8 @@ private def produceCases' : List (Nat × List Formula) :=
   decide (prodNew n cs w = prodRef n cs w)
 -- The producer tests a ranked candidate's feasibility only when its search reaches it; the
 -- reference filters every candidate first. Their attempts, results and ticks agree, also on
--- the chain `x₀ > 0, x₁ > x₀, …, x_{n-1} < 0`, whose every step has several feasible candidates,
+-- the chain `x₀ > 0, x₁ > x₀, …, x_{n-1} < 0`, whose steps above one coordinate have several feasible
+-- candidates,
 -- and under budgets small enough that some or all candidates are infeasible, so that the last
 -- coordinate is tried after the ranked ones.
 private def unitAt (n j : Nat) : List Nat := (List.range n).map fun i => if i = j then 1 else 0

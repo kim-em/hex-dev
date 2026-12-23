@@ -1520,24 +1520,24 @@ partial def produceRefuteLoop {m : Type → Type} [Monad m] (tick : m Unit) (bud
       | k + 1 =>
         let cs := cs.toList
         let (js, feasible) := Kernel.ranking .existsReal 0 k (List.range (k + 1)) (conj cs) budget
-        -- the elimination of coordinate `j` as the last one
-        let attempt (j : Nat) : m (Option Formula) := do
-          tick
-          let cs := if j = k then cs else cs.map (Formula.swapTo j k)
-          match ← elimQuantM tick .existsReal k (conj cs) budget with
-          | .success χ => pure (some χ)
-          | .declined _ => pure none
         -- the first ranked candidate whose elimination succeeds, each tested for feasibility only
         -- when the search reaches it, as `Kernel.elimFirstWhere` does; then the last coordinate if
-        -- it was not among the feasible ones (`tried`). The attempts are those of
+        -- it was not among the feasible ones (`tried`). The attempts, and their binds, are those of
         -- `(Kernel.candidates …)` followed by the last coordinate when it is not a candidate.
         let rec first : Bool → List Nat → m (Option (Nat × Formula))
-          | tried, [] => if tried then pure none else return (← attempt k).map (k, ·)
+          | tried, [] =>
+            if tried then pure none else do
+            tick
+            match ← elimQuantM tick .existsReal k (conj cs) budget with
+            | .success χ => pure (some (k, χ))
+            | .declined _ => pure none
           | tried, j :: js =>
             if feasible j then do
-              match ← attempt j with
-              | some χ => pure (some (j, χ))
-              | none => first (tried || j == k) js
+              tick
+              let cs := if j = k then cs else cs.map (Formula.swapTo j k)
+              match ← elimQuantM tick .existsReal k (conj cs) budget with
+              | .success χ => pure (some (j, χ))
+              | .declined _ => first (tried || j == k) js
             else first tried js
         match ← first false js with
         | some (j, χ) =>
