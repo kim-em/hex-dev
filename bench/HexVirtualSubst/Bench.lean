@@ -1120,10 +1120,11 @@ setup_benchmark proveForallChain k => k with prep := prepRefuteCert
     maxSecondsPerCall := 4.0
   }
 
-/- Cost model: the reference producer, `Θ(k log k)` as in `produceChain`, then
-`checkRefuteChain`'s check, `Θ(k log k)`. Compared with `refutePsatz` on the same inputs (both
-`Bool`). -/
-setup_benchmark refuteProduced k => k * Nat.log2 (k + 1) with prep := prepRefuteClaim
+/- Cost model: the reference producer eliminates the one coordinate exactly, a substitution of
+its one test point into the `Θ(k)` conjuncts whose output folds to `false`, and closes with one
+leaf; then `checkRefuteChain`'s check of that two-node certificate, `Θ(k)`: `Θ(k)`. Compared with
+`refutePsatz` on the same inputs (both `Bool`). -/
+setup_benchmark refuteProduced k => k with prep := prepRefuteClaim
   where {
     paramSchedule := .custom #[4, 64, 512, 2048]
     targetInnerNanos := 100000000
@@ -1149,6 +1150,24 @@ that parameter degree alone costs nothing. -/
 setup_benchmark paramDegree _k => 1 with prep := prepParamDegree
   where {
     paramSchedule := .custom #[1, 16, 256, 4096, 65536]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/-- The residual of `paramDegree`'s elimination, `y²ᵏ + yᵏ = 0` over `y`. -/
+def prepResidual (k : Nat) : Formula := elimOutput 1 (prepParamDegree k)
+def residualRefusal (φ : Formula) := Kernel.elim 0 φ
+
+/- Cost model: the generated residual is one atom of degree `2k` in `y` with two terms and no
+linear pivot, so `Formula.offending?` reads its degree and declines (`degreeExceeded`) before any
+test point, the degree added and compared as a number: `Θ(1)`. The later degree refusal on the
+generated condition, measured apart from the successful `paramDegree` and from the synthetic
+`refusal`. The schedule starts at `k = 2`, where the degree first exceeds two. -/
+setup_benchmark residualRefusal _k => 1 with prep := prepResidual
+  where {
+    paramSchedule := .custom #[2, 16, 256, 4096, 65536]
     targetInnerNanos := 100000000
     signalFloorMultiplier := 1.0
     outerTrials := 3

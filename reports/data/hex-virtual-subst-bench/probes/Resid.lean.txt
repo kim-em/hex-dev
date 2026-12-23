@@ -1,0 +1,9 @@
+import HexVirtualSubst.Bench
+open Hex.RealFormula Hex.VirtualSubst Hex.VirtualSubst.Bench
+#eval do
+  for k in [1, 2, 16, 256, 4096, 65536] do
+    let ψ := elimOutput 1 (prepParamDegree k)
+    let r := match Kernel.elim 0 ψ with
+      | .success χ => s!"success {Formula.nodeCount χ} nodes"
+      | .declined r => s!"declined {repr r}"
+    IO.println s!"residual k={k} nodes={Formula.nodeCount ψ} polys={repr (Formula.polys ψ) |>.pretty.length} chars; elim 0: {r}"
