@@ -1,0 +1,4 @@
+checkRefuteChain k=4 test points=1
+checkRefuteChain k=64 test points=1
+checkRefuteChain k=512 test points=1
+checkRefuteChain k=2048 test points=1

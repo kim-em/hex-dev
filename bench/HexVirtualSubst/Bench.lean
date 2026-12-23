@@ -1094,10 +1094,13 @@ setup_benchmark decideCert k => k ^ 3 with prep := prepCert
     maxSecondsPerCall := 4.0
   }
 
-/- Cost model: `Kernel.checkRefute` end to end on the conjunction of `prepOrChain k`: validity,
-`nnf` and `expand` each visit the `Θ(k)` nodes once, then `Kernel.refute` checks the chain of
-splits as in `refuteChain`: `Θ(k log k)`. -/
-setup_benchmark checkRefuteChain k => k * Nat.log2 (k + 1) with prep := prepRefuteCert
+/- Cost model: `Kernel.checkRefute` end to end on the conjunction of `prepOrChain k` with the
+reference producer's certificate, which is two nodes at every `k`: an exact `elim` and one
+leaf. Validity, `nnf` and `expand` each visit the `Θ(k)` nodes once; the elimination has no
+boundary in the coordinate (every atom is constant), so its one test point substitutes into
+the `Θ(k)` nodes, and the output folds to `false`, which the leaf reads:
+`Θ(k)`. -/
+setup_benchmark checkRefuteChain k => k with prep := prepRefuteCert
   where {
     paramSchedule := .custom #[4, 64, 512, 2048]
     targetInnerNanos := 100000000
@@ -1107,8 +1110,8 @@ setup_benchmark checkRefuteChain k => k * Nat.log2 (k + 1) with prep := prepRefu
   }
 
 /- Cost model: `Kernel.proveForall` on the negation, whose `nnf false` is the same
-conjunct list: as `checkRefuteChain`, `Θ(k log k)`. -/
-setup_benchmark proveForallChain k => k * Nat.log2 (k + 1) with prep := prepRefuteCert
+conjunct list, with the same two-node certificate: as `checkRefuteChain`, `Θ(k)`. -/
+setup_benchmark proveForallChain k => k with prep := prepRefuteCert
   where {
     paramSchedule := .custom #[4, 64, 512, 2048]
     targetInnerNanos := 100000000

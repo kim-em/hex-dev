@@ -1,0 +1,6 @@
+import HexVirtualSubst.Bench
+open Hex.RealFormula Hex.VirtualSubst Hex.VirtualSubst.Bench
+#eval do
+  for k in [4, 64, 512, 2048] do
+    let (φ, _) := prepRefuteCert k
+    IO.println s!"checkRefuteChain k={k} test points={(Kernel.elimSet 0 φ).length}"
