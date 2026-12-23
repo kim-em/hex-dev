@@ -13,7 +13,7 @@ import Mathlib.Tactic.Linter.TacticDocumentation
 import Mathlib.Tactic.SetNotationForOrder
 
 /-!
-# Lint regression for the virtual substitution theory library
+# Lint regression for the virtual substitution libraries
 
 This file intentionally uses legacy file syntax rather than `module`. Imported
 docstring metadata is not available to the linter through module imports,
@@ -21,8 +21,10 @@ which would make every imported declaration appear undocumented.
 
 The runs cover the Mathlib-free library `HexVirtualSubst` and its Mathlib companion
 `HexVirtualSubstTheory`. Batteries' default linter set includes `docBlame`; the theorem
-linter below makes theorem docstring coverage build-enforced too. The Mathlib style and
-tactic-documentation imports add their linters to the default set of both runs.
+linter below makes theorem docstring coverage build-enforced too. The Mathlib imports
+register the environment linters `defsWithUnderscore`, `tacticDocs`, `tacticAlt`, and
+`subsetDotNotationLinter`, which join the default set of both runs. Mathlib's source-style
+checks are command linters and are not part of these `#lint` runs.
 -/
 
 open Batteries Batteries.Linter in
