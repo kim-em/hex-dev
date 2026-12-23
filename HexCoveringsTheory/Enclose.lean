@@ -27,11 +27,14 @@ namespace Hex.Coverings.Enclose
 /-- Horner value of an integer coefficient list, lowest degree first, at a real point. -/
 noncomputable def ev (cs : List Int) (x : ℝ) : ℝ := cs.foldr (fun c acc => (c : ℝ) + x * acc) 0
 
+/-- The Horner value of the empty coefficient list is `0`. -/
 @[simp] theorem ev_nil (x : ℝ) : ev [] x = 0 := rfl
 
+/-- Horner's rule: the value of `c :: cs` at `x` is `c + x · ev cs x`. -/
 @[simp] theorem ev_cons (c : Int) (cs : List Int) (x : ℝ) : ev (c :: cs) x = c + x * ev cs x :=
   rfl
 
+/-- The Horner value of a coefficient list is a continuous function of the point. -/
 theorem continuous_ev : ∀ cs : List Int, Continuous (ev cs)
   | [] => by show Continuous fun _ => (0 : ℝ); exact continuous_const
   | c :: cs => by
@@ -39,6 +42,7 @@ theorem continuous_ev : ∀ cs : List Int, Continuous (ev cs)
     rw [this]
     exact continuous_const.add (continuous_id.mul (continuous_ev cs))
 
+/-- The Horner value of `cs` at `x` is `∑ i < cs.length, cs.getD i 0 · xⁱ`. -/
 theorem ev_eq_sum : ∀ (cs : List Int) (x : ℝ),
     ev cs x = ∑ i ∈ Finset.range cs.length, (cs.getD i 0 : ℝ) * x ^ i
   | [], x => by simp
@@ -50,6 +54,8 @@ theorem ev_eq_sum : ∀ (cs : List Int) (x : ℝ),
     refine Finset.sum_congr rfl fun i _ => ?_
     ring
 
+/-- The Horner value of the coefficient array of `p` at `x` is the value at `x` of `p` as a real
+polynomial, so the signs that `Enclose` computes by Horner's rule are signs of `toPolyℝ p`. -/
 theorem ev_toList (p : ZPoly) (x : ℝ) : ev p.toArray.toList x = (toPolyℝ p).eval x := by
   rw [ev_eq_sum, eval_toPolyℝ, Array.length_toList]
   refine Finset.sum_congr rfl fun i _ => ?_
@@ -59,7 +65,7 @@ theorem ev_toList (p : ZPoly) (x : ℝ) : ev p.toArray.toList x = (toPolyℝ p).
   rw [Array.getD_eq_getD_getElem?] at h
   exact h
 
-theorem ev_addL : ∀ (p q : List Int) (x : ℝ), ev (addL p q) x = ev p x + ev q x
+private theorem ev_addL : ∀ (p q : List Int) (x : ℝ), ev (addL p q) x = ev p x + ev q x
   | [], q, x => by simp [addL]
   | a :: p, [], x => by simp [addL]
   | a :: p, b :: q, x => by
@@ -67,7 +73,7 @@ theorem ev_addL : ∀ (p q : List Int) (x : ℝ), ev (addL p q) x = ev p x + ev 
     push_cast
     ring
 
-theorem ev_map_mul (C : Int) : ∀ (q : List Int) (x : ℝ),
+private theorem ev_map_mul (C : Int) : ∀ (q : List Int) (x : ℝ),
     ev (q.map (C * ·)) x = C * ev q x
   | [], x => by simp
   | b :: q, x => by
@@ -75,15 +81,19 @@ theorem ev_map_mul (C : Int) : ∀ (q : List Int) (x : ℝ),
     push_cast
     ring
 
-theorem ev_mulLin (C : Int) (q : List Int) (x : ℝ) : ev (mulLin C q) x = (C + x) * ev q x := by
+private theorem ev_mulLin (C : Int) (q : List Int) (x : ℝ) :
+    ev (mulLin C q) x = (C + x) * ev q x := by
   rw [mulLin, ev_addL, ev_map_mul, ev_cons]
   push_cast
   ring
 
-theorem hom_snd (a N : Int) : ∀ cs : List Int, (hom a N cs).2 = N ^ cs.length
+private theorem hom_snd (a N : Int) : ∀ cs : List Int, (hom a N cs).2 = N ^ cs.length
   | [] => by simp [hom]
   | c :: cs => by simp [hom, hom_snd a N cs, pow_succ]
 
+/-- For `N ≠ 0`, `hom a N cs` evaluates `cs` at the rational point `a / N` in integers:
+`N · (hom a N cs).1 = N ^ cs.length · ev cs (a / N)`. For `N > 0` the first component therefore
+has the sign of the polynomial at `a / N`. -/
 theorem hom_fst (a N : Int) (hN : (N : ℝ) ≠ 0) : ∀ cs : List Int,
     (N : ℝ) * (hom a N cs).1 = (N : ℝ) ^ cs.length * ev cs (a / N)
   | [] => by simp [hom]
@@ -94,10 +104,13 @@ theorem hom_fst (a N : Int) (hN : (N : ℝ) ≠ 0) : ∀ cs : List Int,
     push_cast
     linear_combination (a : ℝ) * ih - (N : ℝ) ^ cs.length * ev cs (a / N) * hd
 
-theorem taylor_snd (C N : Int) : ∀ cs : List Int, (taylor C N cs).2 = N ^ cs.length
+private theorem taylor_snd (C N : Int) : ∀ cs : List Int, (taylor C N cs).2 = N ^ cs.length
   | [] => by simp [taylor]
   | c :: cs => by simp [taylor, taylor_snd C N cs, pow_succ]
 
+/-- For `N ≠ 0`, `(taylor C N cs).1` is the expansion of `cs` about `C / N`, in the variable `y`
+with `x = (C + y) / N` and cleared of denominators:
+`N · ev (taylor C N cs).1 y = N ^ cs.length · ev cs ((C + y) / N)`. -/
 theorem taylor_fst (C N : Int) (hN : (N : ℝ) ≠ 0) (y : ℝ) : ∀ cs : List Int,
     (N : ℝ) * ev (taylor C N cs).1 y = (N : ℝ) ^ cs.length * ev cs ((C + y) / N)
   | [] => by simp [taylor]
@@ -108,7 +121,10 @@ theorem taylor_fst (C N : Int) (hN : (N : ℝ) ≠ 0) (y : ℝ) : ∀ cs : List 
     push_cast
     linear_combination ((C : ℝ) + y) * ih - (N : ℝ) ^ cs.length * ev cs ((C + y) / N) * hd
 
-theorem abs_ev_le (P : Int) (y : ℝ) (hy : |y| ≤ P) : ∀ bs : List Int, |ev bs y| ≤ absSum P bs
+/-- For `|y| ≤ P`, the Horner value of `bs` at `y` is at most `absSum P bs = Σ |bᵢ| Pⁱ` in
+absolute value: the bound behind the Taylor test of `signOn`. -/
+private theorem abs_ev_le (P : Int) (y : ℝ) (hy : |y| ≤ P) :
+    ∀ bs : List Int, |ev bs y| ≤ absSum P bs
   | [] => by simp [absSum]
   | b :: bs => by
     have ih := abs_ev_le P y hy bs
@@ -123,6 +139,7 @@ theorem abs_ev_le (P : Int) (y : ℝ) (hy : |y| ≤ P) : ∀ bs : List Int, |ev 
 /-- The integer sign of a real number. -/
 noncomputable abbrev isgn (x : ℝ) : Int := (SignType.sign x : Int)
 
+/-- The sign of an integer, read as a real number, is its integer sign `Int.sign`. -/
 theorem isgn_intCast (b : Int) : isgn (b : ℝ) = b.sign := by
   rcases lt_trichotomy b 0 with h | rfl | h
   · have : (b : ℝ) < 0 := by exact_mod_cast h
@@ -131,6 +148,7 @@ theorem isgn_intCast (b : Int) : isgn (b : ℝ) = b.sign := by
   · have : (0 : ℝ) < b := by exact_mod_cast h
     simp [isgn, sign_pos this, Int.sign_eq_one_of_pos h]
 
+/-- A perturbation `e` smaller in absolute value than `b` does not change the sign of `b`. -/
 theorem isgn_add_of_abs_lt {b e : ℝ} (h : |e| < |b|) : isgn (b + e) = isgn b := by
   rcases lt_trichotomy b 0 with hb | rfl | hb
   · rw [abs_of_neg hb] at h
@@ -141,34 +159,38 @@ theorem isgn_add_of_abs_lt {b e : ℝ} (h : |e| < |b|) : isgn (b + e) = isgn b :
     have : 0 < b + e := by linarith [neg_abs_le e]
     simp [isgn, sign_pos this, sign_pos hb]
 
+/-- Multiplying by a positive real number does not change the sign. -/
 theorem isgn_mul_pos {c x : ℝ} (hc : 0 < c) : isgn (c * x) = isgn x := by
   simp [isgn, sign_mul, sign_pos hc]
 
+/-- A real number of sign `1` is positive. -/
 theorem pos_of_isgn {x : ℝ} (h : isgn x = 1) : 0 < x := by
   rcases lt_trichotomy x 0 with hx | rfl | hx
   · simp [isgn, sign_neg hx] at h
   · simp [isgn] at h
   · exact hx
 
+/-- A real number of sign `-1` is negative. -/
 theorem neg_of_isgn {x : ℝ} (h : isgn x = -1) : x < 0 := by
   rcases lt_trichotomy x 0 with hx | rfl | hx
   · exact hx
   · simp [isgn] at h
   · simp [isgn, sign_pos hx] at h
 
+/-- The sign of a real number is `-1`, `0` or `1`. -/
 theorem isgn_cases (x : ℝ) : isgn x = -1 ∨ isgn x = 0 ∨ isgn x = 1 := by
   rcases lt_trichotomy x 0 with hx | rfl | hx
   · simp [isgn, sign_neg hx]
   · simp [isgn]
   · simp [isgn, sign_pos hx]
 
-theorem two_pow_cast (k : Nat) : ((Int.ofNat (2 ^ k) : Int) : ℝ) = (2 : ℝ) ^ k := by
+private theorem two_pow_cast (k : Nat) : ((Int.ofNat (2 ^ k) : Int) : ℝ) = (2 : ℝ) ^ k := by
   show (((2 ^ k : Nat) : Int) : ℝ) = _
   push_cast
   ring
 
 /-- The sign of `hom` is the sign of the polynomial at `a / N`. -/
-theorem isgn_hom (a : Int) (k : Nat) (cs : List Int) :
+private theorem isgn_hom (a : Int) (k : Nat) (cs : List Int) :
     (hom a (Int.ofNat (2 ^ k)) cs).1.sign = isgn (ev cs (a / (2 : ℝ) ^ k)) := by
   have hN : (0 : ℝ) < (2 : ℝ) ^ k := by positivity
   have h := hom_fst a (Int.ofNat (2 ^ k)) (by rw [two_pow_cast]; exact hN.ne') cs
@@ -282,7 +304,7 @@ theorem bisect_spec (ms cs : List Int) (sHi : Int) (L U : ℝ) : ∀ (fuel : Nat
             (by rw [← hsm, hneg]) (by rw [hmid2]; exact hsh) (hL.trans hmlo.le)
             (by rw [hmid2]; exact hU) h
 
-theorem toReal_ofIntWithPrec (n : Int) (k : Nat) :
+private theorem toReal_ofIntWithPrec (n : Int) (k : Nat) :
     HexRealRootsTheory.Dyadic.toReal (Dyadic.ofIntWithPrec n k) = (n : ℝ) / 2 ^ k := by
   rw [toReal_eq_cast_toRat, Dyadic.toRat_ofIntWithPrec_eq_mul_two_pow]
   push_cast

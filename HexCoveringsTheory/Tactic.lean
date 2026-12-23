@@ -54,24 +54,28 @@ def listExpr (ty : Expr) (xs : List Expr) : Expr :=
   xs.foldr (mkApp2 cons) (mkApp (mkConst ``List.nil [0]) ty)
 
 /-- An array literal of type `Array ty`. -/
-def arrayExpr (ty : Expr) (xs : List Expr) : Expr :=
+private def arrayExpr (ty : Expr) (xs : List Expr) : Expr :=
   mkApp2 (mkConst ``List.toArray [0]) ty (listExpr ty xs)
 
 /-- The pair `(a, b) : α × β`. -/
 def pairExpr (α β a b : Expr) : Expr := mkApp4 (mkConst ``Prod.mk [0, 0]) α β a b
 
 /-- `some a : Option α`. -/
-def someExpr (α a : Expr) : Expr := mkApp2 (mkConst ``Option.some [0]) α a
+private def someExpr (α a : Expr) : Expr := mkApp2 (mkConst ``Option.some [0]) α a
 
 /-- `none : Option α`. -/
-def noneExpr (α : Expr) : Expr := mkApp (mkConst ``Option.none [0]) α
+private def noneExpr (α : Expr) : Expr := mkApp (mkConst ``Option.none [0]) α
 
 /-- The coefficient type and instance arguments `[Zero R] [DecidableEq R]` of the dense
 polynomial abbreviations `ZPoly` and `BPoly`. Quoting reuses them: instance search in this
 Mathlib context finds Mathlib's instances, which are definitionally equal but block kernel
 replay. -/
 structure Quote where
+  /-- The arguments of `DensePoly` in `ZPoly`: the coefficient type `Int` and its `Zero` and
+  `DecidableEq` instances. -/
   zArgs : Array Expr
+  /-- The arguments of `DensePoly` in `BPoly`: the coefficient type `ZPoly` and its `Zero` and
+  `DecidableEq` instances. -/
   bArgs : Array Expr
 
 /-- Read the dense polynomial arguments once per certificate. -/
@@ -86,29 +90,34 @@ namespace Quote
 
 variable (Q : Quote)
 
+/-- Quote an integer dense polynomial as `DensePoly.ofCoeffs` of its coefficient array. -/
 def zpoly (p : ZPoly) : Expr :=
   mkAppN (mkConst ``DensePoly.ofCoeffs [0])
     (Q.zArgs.push (arrayExpr q(Int) (p.toArray.toList.map toExpr)))
 
+/-- Quote a dense polynomial with `ZPoly` coefficients as `DensePoly.ofCoeffs` of its array of
+quoted coefficients. -/
 def bpoly (p : BPoly) : Expr :=
   mkAppN (mkConst ``DensePoly.ofCoeffs [0])
     (Q.bArgs.push (arrayExpr q(ZPoly) (p.toArray.toList.map Q.zpoly)))
 
 /-- `n · 2^(-k)` as `Dyadic.ofIntWithPrec n k`, read off the representation without a detour
 through `Rat` and `2^k`. -/
-def dyadic : Dyadic → Expr
+private def dyadic : Dyadic → Expr
   | .zero => mkApp2 (mkConst ``Dyadic.ofIntWithPrec) (toExpr (0 : Int)) (toExpr (0 : Int))
   | .ofOdd n k _ => mkApp2 (mkConst ``Dyadic.ofIntWithPrec) (toExpr n) (toExpr k)
 
-def endpoint : Endpoint Dyadic → Expr
+private def endpoint : Endpoint Dyadic → Expr
   | .negInf => mkApp (mkConst ``Endpoint.negInf [0]) q(Dyadic)
   | .posInf => mkApp (mkConst ``Endpoint.posInf [0]) q(Dyadic)
   | .finite d => mkApp2 (mkConst ``Endpoint.finite [0]) q(Dyadic) (dyadic d)
 
-def step (s : RemainderStep Int) : Expr :=
+private def step (s : RemainderStep Int) : Expr :=
   mkAppN (mkConst ``RemainderStep.mk [0])
     (Q.zArgs ++ #[toExpr s.leftScale, Q.zpoly s.quotient, toExpr s.rightScale])
 
+/-- Quote a signed remainder chain over `ℤ`: its polynomials, degrees, initial and later division
+steps and optional terminal pair. -/
 def chain (c : SignedRemainderChain Int) : Expr :=
   let terminal := match c.terminal with
     | none => noneExpr q(Int × ZPoly)
@@ -118,38 +127,54 @@ def chain (c : SignedRemainderChain Int) : Expr :=
     #[arrayExpr q(ZPoly) (c.chain.toList.map Q.zpoly), toExpr c.degrees, Q.step c.initial,
       arrayExpr stepTy (c.steps.toList.map Q.step), terminal])
 
-def tarski (c : IntTarskiCertificate) : Expr :=
+private def tarski (c : IntTarskiCertificate) : Expr :=
   mkAppN (mkConst ``TarskiCertificate.mk [0, 0, 0]) #[q(Int), q(Dyadic), q(Unit), Q.zArgs[1]!,
     Q.zArgs[2]!, q(()), Q.zpoly c.head, Q.zpoly c.queryPoly, endpoint c.lower,
     endpoint c.upper, Q.chain c.squarefree, Q.chain c.remainders, toExpr c.lowerSigns,
     toExpr c.upperSigns, toExpr c.lowerVariations, toExpr c.upperVariations, toExpr c.value]
 
+/-- Quote a literal sample: the defining polynomial `m` of its generator `θ`, the dyadic
+endpoints of an interval in which `θ` is the only root of `m`, its coordinates `(aᵢ, dᵢ)`
+standing for `aᵢ(θ) / dᵢ`, and the Tarski query certificate of that root count. -/
 def sample (s : LiteralSample) : Expr :=
   let coord (c : ZPoly × Nat) := pairExpr q(ZPoly) q(Nat) (Q.zpoly c.1) (toExpr c.2)
   mkAppN (mkConst ``LiteralSample.mk) #[Q.zpoly s.m, dyadic s.lo, dyadic s.hi,
     listExpr q(ZPoly × Nat) (s.coords.map coord), Q.tarski s.count]
 
+/-- Quote a sign witness: the positive scale `c`, quotient `q` and remainder `r` of
+`c · F = m · q + r` for the defining polynomial `m` of the sample, the claimed sign of `F` at the
+sample, and the Tarski query certificate that settles the sign of a nonconstant `r` when
+bisection does not. -/
 def witness (w : SignWitness) : Expr :=
   mkAppN (mkConst ``SignWitness.mk) #[toExpr w.scale, Q.zpoly w.quotient,
     Q.zpoly w.remainder, toExpr w.sign, Q.tarski w.cert]
 
+/-- Quote a model certificate: a sample and the sign witnesses of the formula's atoms at it. -/
 def model (c : ModelCert) : Expr :=
   mkApp2 (mkConst ``ModelCert.mk) (Q.sample c.sample)
     (listExpr q(SignWitness) (c.signs.map Q.witness))
 
-def rstep (s : Step) : Expr :=
+private def rstep (s : Step) : Expr :=
   mkAppN (mkConst ``Step.mk) #[toExpr s.scale, Q.bpoly s.quotient, Q.bpoly s.next,
     toExpr s.nextScale, Q.bpoly s.carry, Q.witness s.nextLead]
 
+/-- Quote a remainder chain over `BPoly`: its scale, head, carry, the sign witness of the head's
+leading coefficient and its steps. -/
 def rchain (c : Chain) : Expr :=
   mkAppN (mkConst ``Chain.mk) #[toExpr c.scale, Q.bpoly c.head, Q.bpoly c.carry,
     Q.witness c.headLead, listExpr q(Step) (c.steps.map Q.rstep)]
 
+/-- Quote a root-count fact: its remainder chain and, for a nonzero specialization, the dyadic
+bracket `lo < b < hi` around the sample coordinate `b`, the sign witnesses of `b - lo` and
+`hi - b` and of the chain polynomials at `lo` and at `hi`, and the witness that `b` is a root when
+the bracket contains one. A zero specialization reads none of these, which may be filler. -/
 def fact (f : Fact) : Expr :=
   mkAppN (mkConst ``Fact.mk) #[Q.rchain f.chain, dyadic f.lo, dyadic f.hi,
     Q.witness f.loSide, Q.witness f.hiSide, listExpr q(SignWitness) (f.loSigns.map Q.witness),
     listExpr q(SignWitness) (f.hiSigns.map Q.witness), Q.witness f.atPoint]
 
+/-- Quote a certificate point: its sample and its root-count facts, each keyed by a level and a
+kernel term list. -/
 def point (p : Cert.Point) : Expr :=
   let entry (e : Nat × KPoly × Fact) :=
     pairExpr q(Nat) q(KPoly × Fact) (toExpr e.1)
@@ -157,16 +182,22 @@ def point (p : Cert.Point) : Expr :=
   mkApp2 (mkConst ``Cert.Point.mk) (Q.sample p.sample)
     (listExpr q(Nat × KPoly × Fact) (p.facts.map entry))
 
+/-- Quote a certificate cell: the section at an indexed root of a member, or the sector between
+two optional bounds. -/
 def cell : Cert.Cell → Expr
   | .root k a => mkApp2 (mkConst ``Cert.Cell.root) (toExpr k) (toExpr a)
   | .sector lo hi => mkApp2 (mkConst ``Cert.Cell.sector) (toExpr lo) (toExpr hi)
 
+/-- Quote a product identity `c · q = d · ∏ fᵢ ^ eᵢ` by its scalars and factors. -/
 def prod (p : Cert.Prod) : Expr :=
   mkApp3 (mkConst ``Cert.Prod.mk) (toExpr p.c) (toExpr p.d) (toExpr p.factors)
 
+/-- Quote a known atom sign: its sign witness at the sample and the product identity
+`c · q = d · ∏ fᵢ ^ eᵢ` that writes the atom in factors from the ancestor families. -/
 def known (k : Cert.Known) : Expr :=
   mkApp2 (mkConst ``Cert.Known.mk) (Q.witness k.sign) (prod k.factors)
 
+/-- Quote an optional known atom sign; `none` is an atom whose sign is not recorded. -/
 def optKnown : Option Cert.Known → Expr
   | none => noneExpr q(Cert.Known)
   | some k => someExpr q(Cert.Known) (Q.known k)
@@ -175,10 +206,12 @@ def optKnown : Option Cert.Known → Expr
 def boundary (b : Cert.Boundary) : Expr :=
   mkApp2 (mkConst ``Cert.Boundary.mk) (toExpr b.aliases) (Q.point b.point)
 
-def ccell : Covering.Cell → Expr
+private def ccell : Covering.Cell → Expr
   | .section i => mkApp (mkConst ``Covering.Cell.section) (toExpr i)
   | .sector lo hi => mkApp2 (mkConst ``Covering.Cell.sector) (toExpr lo) (toExpr hi)
 
+/-- Quote a boundary of a covering: a member index, the index from `0` of a distinct real root of
+that member, and the point at which that root lies. -/
 def bound (b : Covering.Bound) : Expr :=
   mkApp3 (mkConst ``Covering.Bound.mk) (toExpr b.member) (toExpr b.index) (Q.point b.point)
 
@@ -188,13 +221,13 @@ def op : Covering.Operator → Expr
   | .mcCallum => mkConst ``Covering.Operator.mcCallum
 
 /-- Quote the optional evaluation point of a chain certificate. -/
-def kronPoint : Option Chain.Kron.Point → Expr
+private def kronPoint : Option Chain.Kron.Point → Expr
   | none => noneExpr q(Chain.Kron.Point)
   | some p =>
     someExpr q(Chain.Kron.Point) (mkApp2 (mkConst ``Chain.Kron.Point.mk) (toExpr p.W) (toExpr p.vars))
 
 /-- Quote an optional subresultant-chain certificate with its inputs. -/
-def chainWitness : Option Chain.Witness → Expr
+private def chainWitness : Option Chain.Witness → Expr
   | none => noneExpr q(Chain.Witness)
   | some w =>
     let c := w.cert
@@ -214,6 +247,8 @@ def resCerts (rc : Hex.CAD.Cert.ResCerts) : Expr :=
         listExpr q(Option Chain.Witness) (ps.map chainWitness))))
 
 mutual
+/-- Quote a child of a covering: its cell, its subfamily indices and its point, with the optional
+atom signs of a conflict or the covering of the next coordinate of a split. -/
 partial def node : Covering.Node → Expr
   | .conflict c m p a =>
     mkAppN (mkConst ``Covering.Node.conflict) #[ccell c, toExpr m, Q.point p,
@@ -221,6 +256,9 @@ partial def node : Covering.Node → Expr
   | .split c m p s =>
     mkAppN (mkConst ``Covering.Node.split) #[ccell c, toExpr m, Q.point p, cover s]
 
+/-- Quote a covering: its family, the product identities its projection requires, its boundary
+chain, its children, the assignment of the chain's sections and sectors to children, and the
+subresultant-chain certificates of McCallum's projection, which Collins' projection ignores. -/
 partial def cover : Covering.Cover → Expr
   | .mk fam req chain children assign certs =>
     mkAppN (mkConst ``Covering.Cover.mk) #[toExpr fam, listExpr q(Cert.Prod) (req.map prod),
@@ -312,11 +350,11 @@ def evalAt (p : ZPoly) (q : Rat) : Rat :=
   p.toArray.foldr (fun (c : Int) (v : Rat) => v * q + c) 0
 
 /-- The sign of `q`. -/
-def ratSign (q : Rat) : Int := if q < 0 then -1 else if q = 0 then 0 else 1
+private def ratSign (q : Rat) : Int := if q < 0 then -1 else if q = 0 then 0 else 1
 
 /-- An approximation of the generator of `s`: the midpoint of its isolating interval after
 `fuel` bisections, which keep the sign change of its squarefree defining polynomial. -/
-def approxGenerator (s : LiteralSample) (fuel : Nat := 128) : Rat :=
+private def approxGenerator (s : LiteralSample) (fuel : Nat := 128) : Rat :=
   let lo := s.lo.toRat
   let hi := s.hi.toRat
   let sl := ratSign (evalAt s.m lo)
@@ -331,7 +369,7 @@ where
       if sm = 0 then mid else if sm = sl then go k sl mid hi else go k sl lo mid
 
 /-- `q` to six decimal places. -/
-def decimal (q : Rat) : String :=
+private def decimal (q : Rat) : String :=
   let k := (q * 1000000 + 1 / 2).floor
   let sign := if k < 0 then "-" else ""
   let n := k.natAbs
@@ -360,7 +398,7 @@ coordinate, and `≈ x` for an irrational one, evaluated at a bisection approxim
 generator and printed to six decimal places, or `is irrational` when its coefficients or the
 generator are large. The approximation is for reading only: nothing checks it, and a generator far from `0`
 can make its last digits wrong. -/
-def sampleValues (s : LiteralSample) : List String :=
+private def sampleValues (s : LiteralSample) : List String :=
   s.coords.map fun (a, d) =>
     if a.natDegree = 0 then rational ((a.coeff 0 : Rat) / d)
     else
@@ -396,7 +434,7 @@ def localReals : MetaM (Array Expr) := do
 
 /-- Rewrite a goal `¬∃ x : ℝ, P x` to `∀ x, ¬P x` with `not_exists`, and introduce the new
 binders, as long as the goal is such a negation. Returns the introduced locals and the goal. -/
-partial def introNotExists (goal : MVarId) (acc : Array FVarId := #[]) :
+private partial def introNotExists (goal : MVarId) (acc : Array FVarId := #[]) :
     MetaM (Array FVarId × MVarId) := goal.withContext do
   let some e := (← whnfR (← instantiateMVars (← goal.getType))).not? | return (acc, goal)
   let some (ty, p) := (← whnfR e).app2? ``Exists | return (acc, goal)
@@ -415,7 +453,7 @@ hypotheses and the hypotheses of the local context that reify on their own over 
 parameters. The search runs within `budget`. A counterexample refutes the goal only when no
 hypothesis of the local context was dropped; otherwise the goal is reported undecided, naming
 each dropped hypothesis. -/
-def proveForall (goal : MVarId) (budget : Budget := {}) : MetaM Unit := do
+private def proveForall (goal : MVarId) (budget : Budget := {}) : MetaM Unit := do
   let (fvars, goal) ← goal.intros
   let (pushed, goal) ← introNotExists goal
   let fvars := fvars ++ pushed
@@ -461,7 +499,7 @@ def proveForall (goal : MVarId) (budget : Budget := {}) : MetaM Unit := do
 
 /-- Rebuild the existential `t` over its last `n - i` real binders with witnesses
 `ρ i, …, ρ (n - 1)` and a proof `src` of the body. -/
-partial def introWitnesses (n : Nat) (ρ src t : Expr) (i : Nat) : MetaM Expr := do
+private partial def introWitnesses (n : Nat) (ρ src t : Expr) (i : Nat) : MetaM Expr := do
   if i = n then
     unless ← isDefEq (← inferType src) t do
       throwError "nra: internal error: the witness does not match the goal"
@@ -474,7 +512,7 @@ partial def introWitnesses (n : Nat) (ρ src t : Expr) (i : Nat) : MetaM Expr :=
 /-- Prove the existential `goal`, whose real binders are `xs` and whose body is `body`, from a
 model of the body found within `budget`. No hypothesis is used, so the absence of a model
 refutes the goal only when the local context has no hypothesis. -/
-def proveModel (goal : MVarId) (body : Expr) (xs : Array Expr) (budget : Budget := {}) :
+private def proveModel (goal : MVarId) (body : Expr) (xs : Array Expr) (budget : Budget := {}) :
     MetaM Unit := do
   if xs.isEmpty then throwError "nra: the goal has no existential quantifier over ℝ"
   let { qf, proof := h, value := φ, .. } ← reifyQF body xs #[]
@@ -501,7 +539,7 @@ def proveModel (goal : MVarId) (body : Expr) (xs : Array Expr) (budget : Budget 
 
 /-- Open the real existential binders of `t` as local constants, then prove the goal from a
 model of the body found within `budget`. -/
-partial def proveExists (goal : MVarId) (t : Expr) (xs : Array Expr := #[])
+private partial def proveExists (goal : MVarId) (t : Expr) (xs : Array Expr := #[])
     (budget : Budget := {}) : MetaM Unit := do
   match (← whnfR t).app2? ``Exists with
   | some (ty, p) =>
@@ -540,6 +578,8 @@ def nra (goal : MVarId) (budget : Budget := {}) : MetaM Unit :=
 by a kernel-checked coverings certificate. -/
 syntax (name := nraTac) "nra" : tactic
 
+/-- The elaborator of `nra`: closes the main goal with `Hex.Coverings.Tactic.nra` under the
+default budget. -/
 @[tactic nraTac] def evalNra : Tactic := fun _ ↦ do
   nra (← getMainGoal)
   replaceMainGoal []
