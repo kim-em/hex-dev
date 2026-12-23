@@ -2210,10 +2210,11 @@ its native check, or why no runtime check exists.
 Phase 4 separates computational production from proof evidence under
 [the repository policy](../../PLAN/Phase4.md#evidence-tracks). The Mathlib-free
 owner measures `tower8`, clean-versus-eager normalization, coefficient growth,
-depth, splitting and nested evidence. This companion supplies correspondence theorems and one
-proof generator, `KernelReplay.assemble`, which belongs to the deferred contract of
+depth, splitting and nested evidence. This companion supplies correspondence theorems and the
+proof generators of the deferred contract of
 [Automatic kernel-proof generation](#automatic-kernel-proof-generation-experimental-deferred)
-([#11889](https://github.com/kim-em/hex-dev/issues/11889)). Its Phase 4 deliverable is the
+([#11889](https://github.com/kim-em/hex-dev/issues/11889)), among them `KernelReplay.assemble`
+and `KernelReplay.FiniteData.reconstruct`. Its Phase 4 deliverable is the
 `proof_probes` root `bench/HexRealClosureTheory/ProofProbe`, built in CI by
 `HexRealClosureTheoryProofProbe`: `assemble` proves a true and a false closed claim and
 rejects a term blocked without missing evidence. The supplied-fact boundaries and
