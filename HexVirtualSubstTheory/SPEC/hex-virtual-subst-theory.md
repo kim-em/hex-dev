@@ -83,7 +83,10 @@ and `Meta.traceProof` composes their equivalences with `Iff.trans`, citing
 `Kernel.traceStep` for a checked elimination step, `Kernel.traceSwap` for an
 exchange within the innermost quantifier block, and `Kernel.traceBatch` for a
 batch of Gauss eliminations. The Gauss pass of `rcf` uses the same replay to
-reduce a quantifier block.
+reduce quantifier blocks, with `Kernel.traceStep` for single eliminations and
+`Kernel.traceBatch` for batches, preceded by `Kernel.traceSwap` where an exchange
+is needed. Its substitution from a local hypothesis derives the equation with
+`linear_combination` and applies `subst`.
 
 There is no single theorem: the six checks take different inputs (a nested
 tree, prenex parts, a supplied trace, an `rcf` certificate, a list of
