@@ -1,0 +1,52 @@
+PATH p_univariate: 4 method-library theorems
+    Hex.RCF.Atom.toProp_iff_natScale | is headline: false | hop 1: no | closure (30 Hex constants): NONE
+    Hex.RCF.RealExpr.check_sound | is headline: false | hop 1: no | closure (453 Hex constants): NONE
+    Hex.RCF.Sentence.forallReal_iff | is headline: false | hop 1: no | closure (50 Hex constants): NONE
+    Hex.RCF.check_sound | is headline: true | hop 1: no | closure (1317 Hex constants): NONE
+PATH p_psatz: 1 method-library theorems
+    Hex.VirtualSubst.refuteSentence_correct | is headline: false | hop 1: no | closure (2357 Hex constants): NONE
+PATH p_vs: 1 method-library theorems
+    Hex.VirtualSubst.decideScoped_correct | is headline: false | hop 1: no | closure (2535 Hex constants): NONE
+PATH p_nra: 1 method-library theorems
+    HexCoveringsTheory.Covering.checkRefutationWith_sound_not | is headline: false | hop 1: [HexCoveringsTheory.Covering.checkRefutationWith_sound] | closure (4526 Hex constants): [HexCoveringsTheory.Covering.checkRefutationWith_sound]
+PATH p_cad: 1 method-library theorems
+    HexCADTheory.checkQE_sound_prenex | is headline: false | hop 1: no | closure (4743 Hex constants): NONE
+PATH p_cadQE: 1 method-library theorems
+    HexCADTheory.checkQE_sound_prenex | is headline: false | hop 1: no | closure (4743 Hex constants): NONE
+PATH p_rational: 1 method-library theorems
+    Hex.VirtualSubst.decideScoped_correct | is headline: false | hop 1: no | closure (2535 Hex constants): NONE
+PATH p_hyp: 1 method-library theorems
+    Hex.VirtualSubst.refuteSentence_correct | is headline: false | hop 1: no | closure (2357 Hex constants): NONE
+PATH p_purifyDiv: 1 method-library theorems
+    Hex.VirtualSubst.refuteSentence_correct | is headline: false | hop 1: no | closure (2357 Hex constants): NONE
+PATH p_purifySqrt: 1 method-library theorems
+    Hex.VirtualSubst.refuteSentence_correct | is headline: false | hop 1: no | closure (2357 Hex constants): NONE
+PATH p_gauss: 1 method-library theorems
+    Hex.VirtualSubst.Kernel.traceStep | is headline: false | hop 1: no | closure (1939 Hex constants): NONE
+PATH p_conj: 4 method-library theorems
+    Hex.RCF.Atom.toProp_iff_natScale | is headline: false | hop 1: no | closure (30 Hex constants): NONE
+    Hex.RCF.RealExpr.check_sound | is headline: false | hop 1: no | closure (453 Hex constants): NONE
+    Hex.RCF.Sentence.forallReal_iff | is headline: false | hop 1: no | closure (50 Hex constants): NONE
+    Hex.RCF.check_sound | is headline: true | hop 1: no | closure (1317 Hex constants): NONE
+PATH p_separate: 14 method-library theorems
+    Hex.RCF.RealCoefficients.CommonPresentation.checkPolynomials_sound | is headline: false | hop 1: no | closure (1802 Hex constants): NONE
+    Hex.RCF.RealCoefficients.CommonPresentation.generator_eval | is headline: false | hop 1: no | closure (50 Hex constants): NONE
+    Hex.RCF.RealCoefficients.Field.literalRep_mk | is headline: false | hop 1: no | closure (830 Hex constants): NONE
+    Hex.RCF.RealCoefficients.Field.literalRep_real | is headline: false | hop 1: no | closure (817 Hex constants): NONE
+    Hex.RCF.RealCoefficients.Field.value_add | is headline: false | hop 1: no | closure (1227 Hex constants): NONE
+    Hex.RCF.RealCoefficients.FieldCells.checkIndex_eq | is headline: false | hop 1: no | closure (1882 Hex constants): NONE
+    Hex.RCF.RealCoefficients.FieldCells.forall_formula | is headline: false | hop 1: no | closure (2380 Hex constants): NONE
+    Hex.RCF.RealCoefficients.FieldCells.signs_checked | is headline: false | hop 1: no | closure (943 Hex constants): NONE
+    Hex.RCF.RealCoefficients.FieldCells.specialize | is headline: false | hop 1: no | closure (1608 Hex constants): NONE
+    Hex.RCF.RealCoefficients.FieldQuery.cachedIndex_eq | is headline: false | hop 1: no | closure (1350 Hex constants): NONE
+    Hex.RCF.RealCoefficients.FieldRootSigns.Table.evidence._proof_2 | is headline: false | hop 1: no | closure (2 Hex constants): NONE
+    Hex.RCF.RealCoefficients.IsolationTransport.check._proof_2 | is headline: false | hop 1: no | closure (7 Hex constants): NONE
+    Hex.RCF.RealCoefficients.QueryCells.checkRows._proof_2 | is headline: false | hop 1: no | closure (2 Hex constants): NONE
+    Hex.RCF.RealCoefficients.SquareRoot.selected | is headline: false | hop 1: no | closure (840 Hex constants): NONE
+PATH p_coverings: 1 method-library theorems
+    HexCoveringsTheory.Covering.checkRefutationWith_sound_not | is headline: false | hop 1: [HexCoveringsTheory.Covering.checkRefutationWith_sound] | closure (4526 Hex constants): [HexCoveringsTheory.Covering.checkRefutationWith_sound]
+PATH p_closed: 4 method-library theorems
+    Hex.RCF.Atom.toProp_iff_natScale | is headline: false | hop 1: no | closure (30 Hex constants): NONE
+    Hex.RCF.RealExpr.check_sound | is headline: false | hop 1: no | closure (453 Hex constants): NONE
+    Hex.RCF.Sentence.forallReal_iff | is headline: false | hop 1: no | closure (50 Hex constants): NONE
+    Hex.RCF.check_sound | is headline: true | hop 1: no | closure (1317 Hex constants): NONE

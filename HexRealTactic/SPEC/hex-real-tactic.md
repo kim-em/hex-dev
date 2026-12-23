@@ -26,6 +26,131 @@ like any other proof term. Every
 theorem `rcf` proves depends only on `propext`, `Classical.choice` and
 `Quot.sound`.
 
+## Headline correctness theorem
+
+```lean
+theorem Hex.RealTactic.Rational.Formula.transfer {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] (φ : Formula) (ρ : List ℚ) :
+    denote ℚ φ ρ ↔ denote K φ (ρ.map (↑))
+```
+
+(`HexRealTactic/Rational.lean`). A linear formula has the same meaning over
+`ℚ` and over every ordered field, for rational values of its free variables.
+It is this library's single headline correctness theorem, and the rational
+path (§ Rational goals) uses it. The proof follows the algorithm:
+`qe_correct` shows that Ferrante–Rackoff elimination of the quantifiers
+preserves meaning over every ordered field, `qe_qf` that its output is
+quantifier-free, and `transfer_qf` that a quantifier-free linear formula
+means the same over `ℚ` and over `K`. The tactic applies it to sentences, as `transfer_nil`.
+
+The other paths rest on the soundness lemmas of the methods `rcf` runs and
+on the bridge theorems of this library that its front end applies; the
+bridges are not headlines. The table lists, for one sample goal of each
+path, the method `rcf` dispatched to, the `Hex.RealTactic` bridges in its
+proof term and the method-library theorems the proof term uses, including
+goals that preprocessing closes before any method runs (path 12) and
+bridges applied after a method has proved its parts (separation on path 14).
+The evidence is the scan in
+`reports/bench-results/hex-real-tactic-headline-scan/`, in three parts:
+
+- `Scan.lean.txt` (output `scan.out`) collects the constants of the type and
+  value of each sample proof, following the auxiliary declarations of the
+  scan's own module, and records the `Hex.RealTactic` constants among them;
+  the Bridges column lists the theorems among these, leaving out
+  constructors and definitions.
+- `Scan2.lean.txt` (output `scan2.out`) enumerates, by the same walk, the
+  theorems of `Hex.RCF`, `Hex.VirtualSubst`, `Hex.Coverings`,
+  `HexCoveringsTheory`, `Hex.CAD` and `HexCADTheory` that each proof term
+  uses; the last column names the principal one, and the prose below names
+  the supporting ones. It then walks the full imported Hex constant
+  closure of each of them, searching only for `Hex.RCF.check_sound`,
+  `HexCADTheory.checkQE_formula`, `checkRefutationWith_sound` and the
+  virtual-substitution elimination theorems `qe_correct`,
+  `eliminate_correct` and `qe_residual`.
+- `Scan3.lean.txt` (output `scan3.out`) repeats both walks for path 14 with
+  `import HexRealTactic` alone.
+
+The closure walks need no search for `Hex.RealTactic` constants: `HexRCF`,
+`HexVirtualSubstTheory`, `HexCoveringsTheory` and `HexCADTheory` do not
+depend on `HexRealTactic` (their `deps` in `libraries.yml`), so no theorem
+of theirs can mention one. `HexRealCoefficients` does depend on it, which is
+why path 14 with that library imported is stated separately below.
+
+| # | Path | Dispatched to | Bridges (`Hex.RealTactic`) | Principal method lemma in the proof term |
+| --- | --- | --- | --- | --- |
+| 1 | univariate, `∀ x : ℝ, x ^ 2 + 1 > 0` | univariate | none | `Hex.RCF.check_sound` |
+| 2 | Positivstellensatz, `∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y` | `psatz` | none | `Hex.VirtualSubst.refuteSentence_correct` |
+| 3 | virtual substitution, `∀ a b : ℝ, a < b → ∃ x : ℝ, a < x ∧ x < b` | `virtual_subst` | none | `Hex.VirtualSubst.decideScoped_correct` |
+| 4 | coverings, `∀ x y : ℝ, x ^ 3 * y ^ 3 + 1 > 0 ∨ x * y < 0` | `nra` | none | `HexCoveringsTheory.Covering.checkRefutationWith_sound_not` |
+| 5 | coverings, `∀ x y : ℝ, x * x + y * y = 1 → x < 2` with `(method := .nra)` | `nra` | none | `HexCoveringsTheory.Covering.checkRefutationWith_sound_not` |
+| 6 | CAD, `∀ x : ℝ, ∃ y : ℝ, y ^ 3 + x * y + 1 = 0` | `cad` | none | `HexCADTheory.checkQE_sound_prenex` |
+| 7 | CAD quantifier elimination, `(∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a ≥ 0` with `(method := .cad)` | `cad` | none | `HexCADTheory.checkQE_sound_prenex` |
+| 8 | rational, `∀ x y : ℚ, x < y → ∃ z : ℚ, x < z ∧ z < y` | transfer, then `virtual_subst` | `Rational.Formula.transfer_nil` and the reification lemmas `all_iff`, `ex_iff`, `imp_iff`, `and_iff`, `lt_iff` | `Hex.VirtualSubst.decideScoped_correct` |
+| 9 | local hypotheses, `(ha : 0 < a) (hab : a < b) : a ^ 2 < b ^ 2` | `psatz` | none | `Hex.VirtualSubst.refuteSentence_correct` |
+| 10 | purified division, `∀ x y : ℝ, y ≠ 0 → x / y * y = x` | purification, then `psatz` | `Purify.div_graph_of_ne` | `Hex.VirtualSubst.refuteSentence_correct` |
+| 11 | purified `√` and `abs`, `∀ x : ℝ, √(x ^ 2) = abs x` | purification, then `psatz` | `Purify.sqrt_graph_of_nonneg`, `Purify.abs_graph` | `Hex.VirtualSubst.refuteSentence_correct` |
+| 12 | linear substitution, `∀ x y : ℝ, y = x + 1 → y ^ 2 > x ^ 2 + 2 * x` with `(methods := [.nra])` | substitution (`Gauss.substitute`) closes the goal; `nra` is never run | `Gauss.ofParts` | `Hex.VirtualSubst.Kernel.traceStep` |
+| 13 | conjunction, `∀ x : ℝ, x ^ 2 ≥ 0 ∧ x ^ 2 + 1 > 0 ∧ (x - 1) ^ 2 ≥ 0` | split, then univariate on each conjunct | none | `Hex.RCF.check_sound` |
+| 14 | closed comparison, `√2 + √3 < √10` | depends on the imports (below) | depends on the imports | depends on the imports |
+| 15 | closed comparison, `(2 : ℝ) * 3 < 7` | univariate | none | `Hex.RCF.check_sound` |
+
+On 10 of the 15 sample goals (paths 1 to 7, 9, 13 and 15) the proof term
+contains no `Hex.RealTactic` constant: its soundness rests on the
+method-library theorems in its proof term and the kernel's check of the
+term, and this library adds no proof obligation. On paths 1, 13 and 15 the
+certificate soundness theorem is `Hex.RCF.check_sound`, and the proof term
+also contains the supporting lemmas `Hex.RCF.RealExpr.check_sound`,
+`Hex.RCF.Atom.toProp_iff_natScale` and `Hex.RCF.Sentence.forallReal_iff`.
+On paths 6 and 7, `HexCADTheory`'s `checkQE_formula` is derived from
+`checkQE_sound_prenex` (`HexCADTheory/Formula.lean:202`). On path 12 the
+goal closes inside `Gauss.substitute`, through `Gauss.ofParts` and
+`Kernel.traceStep`, and `runSubstituted` (`HexRealTactic/Tactic.lean`)
+returns before `nra` runs, although the trace labels the attempt `nra`; the
+proof term contains no `HexCoveringsTheory` theorem. The
+virtual-substitution lemmas `rcf` relies on are among the closing lemmas
+that [#12447](https://github.com/kim-em/hex-dev/issues/12447) asks
+`HexVirtualSubstTheory` to name as its family of headline theorems:
+`decideScoped_correct` (paths 3 and 8 here), `decideLit_correct`,
+`traceDecide` (fed by `Kernel.traceStep`, `Kernel.traceSwap` and
+`Kernel.traceBatch`), `RCF.checkLit_sound` and `refuteSentence_correct`
+(paths 2 and 9 to 11, the `psatz` route, where the leaf check is inside
+`Kernel.refuteSentence`). The sixth, `decideCert_correct`, closes the
+certificate mode of the standalone `virtual_subst` tactic, which `rcf` does
+not use (`rcf` runs the default configuration). On path 12, `Kernel.traceStep` is
+the only `Hex.VirtualSubst` theorem that `Scan2` reports in the proof term;
+the bridge `Gauss.ofParts` itself applies `Hex.VirtualSubst.kernelParts_correct`.
+
+Path 14 depends on the `@[rcf_handler]` extension point of the univariate
+method, which `HexRealCoefficients` registers (§ Placement and naming):
+
+- With `HexRealTactic` alone, no handler reads `√2`, so the univariate method
+  fails, the goal is purified (`ρ₁ := √2`, `ρ₂ := √3`, `ρ₃ := √10`) and
+  `psatz` proves it. The bridge is `Purify.sqrt_graph_of_nonneg`, and the
+  method lemma `Hex.VirtualSubst.refuteSentence_correct` (`scan3.out`).
+- With `HexRealCoefficients.Basic` imported (the import of `Scan.lean.txt`
+  and `Scan2.lean.txt`), the comparison is separated
+  (`HexRealTactic/Separate.lean`) and the univariate method proves each half
+  through the `HexRealCoefficients` lemmas in the proof term, checker
+  soundness together with evaluation and representation equalities:
+  `CommonPresentation.checkPolynomials_sound` and `generator_eval`,
+  `Field.literalRep_mk`, `literalRep_real` and `value_add`,
+  `FieldCells.checkIndex_eq`, `forall_formula`, `signs_checked` and
+  `specialize`, `FieldQuery.cachedIndex_eq` and `SquareRoot.selected`, all in
+  `Hex.RCF.RealCoefficients`, and three auxiliary proofs in the term. The bridge is `Purify.Standard.lt_trans`
+  (`scan.out`, `scan2.out`).
+
+Every other theorem of this library is a step of the proof of `transfer`,
+or a bridge of the same kind as those above that the same step uses on
+another shape, or a statement the front end reads: the other graph and
+bound lemmas of purification (`HexRealTactic/Purify.lean`, including
+`pow_bound`, `rpow_bound`, `natCast_bound` and `exp_bound`, which
+`Purify.constraint` applies), the other comparison lemmas
+of `Purify.Standard` that separation uses, the `Purify.Standard` statements
+by which purification recognises the standard arithmetic operations, and the
+remaining reification lemmas of `HexRealTactic/Rational.lean` (the
+`*_iff` lemmas and `true_iff'`, `false_iff'`), which
+`HexRealTactic/Transfer.lean` applies.
+
 ## Placement and naming
 
 `HexRealTactic` is a Mathlib library that imports `HexRCF`,
