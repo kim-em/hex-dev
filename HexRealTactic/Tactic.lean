@@ -9,6 +9,7 @@ public import HexRCF.Tactic
 public import HexVirtualSubstTheory.Tactic
 public import HexCoveringsTheory.Tactic
 public import HexCADTheory.Tactic
+public import HexRealTactic.Elapsed
 public import HexRealTactic.Purify
 public import HexRealTactic.Separate
 public import HexRealTactic.Gauss
@@ -647,15 +648,13 @@ heartbeat exhaustion. Interrupts propagate. Unless `final`, the budget is finite
 def attempt (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
     (final : Bool) : TacticM (Option (Exception × Float)) := do
   let saved ← saveState
-  let start ← IO.monoNanosNow
   let body := do traceLimit m.name; run m cfg stx hints
-  let result ← tryCatchRuntimeEx
+  let (result, ms) ← Elapsed.timed <| tryCatchRuntimeEx
       (capped (allowance final body) *> pure none)
     fun e => do
       if e.isInterrupt then throw e
       saved.restore (restoreInfo := true)
       pure (some e)
-  let ms := ((← IO.monoNanosNow) - start).toFloat / 1e6
   if let some e := result then
     trace[rcf.dispatch] "{m.name}: failed in {ms} ms: {e.toMessageData}"
     return some (e, ms)
@@ -1047,17 +1046,20 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
     -- purification itself, heartbeat exhaustion included, keeps the report of the attempts
     -- above.
     let saved ← saveState
-    let start ← IO.monoNanosNow
-    let lines ← tryCatchRuntimeEx
-        (capped (purified cfg stx hints (finalAllowed := applicable.isEmpty) (some limit)))
+    let (outcome, ms) ← Elapsed.timed <| tryCatchRuntimeEx
+        (Sum.inr <$> capped
+          (purified cfg stx hints (finalAllowed := applicable.isEmpty) (some limit)))
         fun e => do
       if e.isInterrupt then throw e
       saved.restore (restoreInfo := true)
       let msg ← (← addMessageContext e.toMessageData).toString
       trace[rcf.dispatch] "purification: failed: {msg}"
-      let ms := ((← IO.monoNanosNow) - start).toFloat / 1e6
-      let row ← failedRow .auto e msg ms
-      pure (some ("", #[(.auto, { row with label := "purification" })]))
+      pure (Sum.inl (e, msg))
+    let lines ← match outcome with
+      | .inr lines => pure lines
+      | .inl (e, msg) => do
+        let row ← failedRow .auto e msg ms
+        pure (some ("", #[(.auto, { row with label := "purification" })]))
     match lines with
     | none => return
     | some (head, rows) => if !rows.isEmpty then after := some (head, rows)
