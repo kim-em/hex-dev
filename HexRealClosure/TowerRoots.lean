@@ -49,6 +49,7 @@ inductive Root (parent : Context registry) : Type 1 where
   | .point value => .point value
   | .selected descriptor => .selected descriptor (parent.adjoin descriptor) rfl
 
+/-- `Root.selection` recovers the selection a root was materialized from. -/
 theorem Root.selection_ofSelection (parent : Context registry)
     (root : Isolation.Root parent.sign parent.signature) :
     (Root.ofSelection parent root).selection = root := by cases root <;> rfl
@@ -80,6 +81,7 @@ It retains the actual cached extension and composes with other transports. -/
   | .selected descriptor extension built =>
     Conversion.includeRoot parent descriptor extension built
 
+/-- The conversion of a root ends in the root's context and its value map is `Root.embed`. -/
 theorem Root.conversion_spec {parent : Context registry} (root : Root parent) :
     root.conversion.context = root.context ∧ HEq root.conversion.value root.embed := by
   cases root with
@@ -87,6 +89,7 @@ theorem Root.conversion_spec {parent : Context registry} (root : Root parent) :
   | selected descriptor extension built =>
     exact Conversion.includeRoot_spec parent descriptor extension built
 
+/-- The conversion of a root ends in the root's context. -/
 theorem Root.conversion_context {parent : Context registry} (root : Root parent) :
     root.conversion.context = root.context := root.conversion_spec.1
 
@@ -122,8 +125,12 @@ internal diagnostic fallback under the coefficient model laws. -/
 
 /-- A native root and its positive multiplicity in the original polynomial. -/
 structure RootEntry (parent : Context registry) where
+  /-- The root. -/
   root : Root parent
+  /-- The positive multiplicity label copied from the underlying `Roots.Entry` when materializing
+  a root result. -/
   multiplicity : Nat
+  /-- The multiplicity is positive. -/
   positive : 0 < multiplicity
 
 /-- Materialize the original root and retain its exact multiplicity. -/

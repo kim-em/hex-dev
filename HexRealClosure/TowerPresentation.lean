@@ -27,7 +27,9 @@ variable {registry : BaseContext.Registry} {parent : Context registry}
 /-- A stored value in a finite validated algebraic tower over a fixed native
 coefficient context. The suffix retains every selected descriptor in order. -/
 structure Presentation (parent : Context registry) : Type 1 where
+  /-- The validated suffix of root levels over `parent`. -/
   suffix : Suffix parent
+  /-- The stored value, in the suffix's final context. -/
   value : suffix.context.Value
 
 /-- Any value in an actual root context gives a finite native presentation. -/

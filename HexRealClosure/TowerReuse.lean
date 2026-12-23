@@ -27,16 +27,23 @@ variable {registry : BaseContext.Registry}
 /-- An existing target value satisfying every converted root constraint. -/
 structure RootMatch (context : Context registry)
     (descriptor : SignDet.Descriptor context.Value Signature context.sign context.signature) where
+  /-- The matching value. -/
   value : context.Value
+  /-- The signs of the descriptor's constraint polynomials at `value` are the descriptor's
+  constraint signs. -/
   selected : descriptor.raw.constraints.map (fun p => context.sign (p.eval value)) =
     descriptor.raw.constraintSigns
 
 /-- Prepared constraints for one descriptor, shared by all candidate checks. -/
 structure RootConstraints (context : Context registry)
     (descriptor : SignDet.Descriptor context.Value Signature context.sign context.signature) where
+  /-- The descriptor's constraint polynomials. -/
   polynomials : List context.Poly
+  /-- The descriptor's constraint signs. -/
   signs : List Int
+  /-- `polynomials` are the descriptor's constraint polynomials. -/
   polynomials_eq : polynomials = descriptor.raw.constraints
+  /-- `signs` are the descriptor's constraint signs. -/
   signs_eq : signs = descriptor.raw.constraintSigns
 
 /-- Compute the descriptor's derivative and endpoint queries once. -/

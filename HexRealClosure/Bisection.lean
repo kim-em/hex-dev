@@ -32,6 +32,8 @@ inductive Mode (sign : E → Int) (p : DensePoly E) (point : E) where
   | regular (nonroot : sign (p.eval point) ≠ 0)
   | root (deflation : Deflation p point)
 
+/-- The polynomial used after the cut: the original polynomial for a regular cut, and the
+deflated quotient for a root cut. -/
 @[expose] def Mode.head {sign : E → Int} {p : DensePoly E} {point : E} :
     Mode sign p point → DensePoly E
   | .regular _ => p
@@ -62,11 +64,19 @@ A root cut uses the deflated polynomial on both sides. Regular prepared cuts
 may retain the unchanged head's validated derivative chain. -/
 structure Split (sign : E → Int) (p : DensePoly E) (lower upper : Endpoint E) (point : E) where
   private mk ::
+  /-- A regular cut carries a proof that `sign (p.eval point) ≠ 0`. A root cut carries a
+  deflation at `point`. -/
   mode : Mode sign p point
+  /-- The prepared domain to the left of the cut. -/
   left : Sturm.PreparedDomain E
+  /-- The prepared domain to the right of the cut. -/
   right : Sturm.PreparedDomain E
+  /-- The left domain has the original sign, the head of `mode`, and runs from `lower` to the cut
+  point. -/
   left_bound : left.sign = sign ∧ left.head = mode.head ∧
     left.lower = lower ∧ left.upper = .finite point
+  /-- The right domain has the original sign, the head of `mode`, and runs from the cut point to
+  `upper`. -/
   right_bound : right.sign = sign ∧ right.head = mode.head ∧
     right.lower = .finite point ∧ right.upper = upper
 

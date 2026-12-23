@@ -34,7 +34,9 @@ variable {registry : BaseContext.Registry}
 /-- Original predecessor contexts and their checked inclusions in one target.
 Entries retain native owners; neither a name nor a hash supplies an equality. -/
 structure InclusionCache (target : Context registry) : Type 1 where
+  /-- The cached source contexts, each with its inclusion into `target`. -/
   entries : List (Σ source : Context registry, Inclusion source target)
+  /-- Candidate generator values in `target`, tried when matching a root. -/
   candidates : List target.Value := []
 
 private def findCachedRoot {target : Context registry}
@@ -104,7 +106,10 @@ def InclusionCache.findRoot? {target : Context registry}
 
 /-- Checked inclusions of an actual suffix's native predecessors. -/
 structure Suffix.Prefixes {source : Context registry} (suffix : Suffix source) : Type 1 where
+  /-- The inclusion of the source into the suffix's context. -/
   inclusion : Inclusion source suffix.context
+  /-- The cache populated by `Suffix.prefixes` with inclusions from the source and every
+  successive context, including the identity inclusion of the final context. -/
   cache : InclusionCache suffix.context
 
 /-- Retain every native predecessor of a suffix, including its final target.
@@ -186,10 +191,15 @@ theorem InclusionCache.find?_insert {source target : Context registry}
 
 /-- One shared extension, retaining the original owner and every predecessor. -/
 structure CacheResult (previous original : Context registry) : Type 1 where
+  /-- The shared target context. -/
   target : Context registry
+  /-- The inclusion of `previous` into the target. -/
   inclusion : Inclusion previous target
+  /-- The inclusion of `original` into the target. -/
   original : Inclusion original target
+  /-- The cache of inclusions into the target. -/
   cache : InclusionCache target
+  /-- The target has the same base as `previous`. -/
   base_eq : target.origin.base = previous.origin.base
 
 /-- Traverse original dependencies in order. Exact cached owners and checked

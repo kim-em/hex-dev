@@ -79,6 +79,7 @@ def Root.reprText {parent : Context registry} (root : Root parent) : String :=
 instance {parent : Context registry} : Repr (Root parent) where
   reprPrec root _ := .text root.reprText
 
+/-- `Repr` prints a root as its reconstruction text `reprText`. -/
 theorem Root.reprPrec_eq {parent : Context registry} (root : Root parent) (precedence : Nat) :
     reprPrec root precedence = Std.Format.text root.reprText := rfl
 
@@ -106,6 +107,7 @@ def RootSet.reprText {parent : Context registry} (roots : RootSet parent) : Stri
 instance {parent : Context registry} : Repr (RootSet parent) where
   reprPrec roots _ := .text roots.reprText
 
+/-- `Repr` prints a root set as its reconstruction text `reprText`. -/
 theorem RootSet.reprPrec_eq {parent : Context registry} (roots : RootSet parent) (precedence : Nat) :
     reprPrec roots precedence = Std.Format.text roots.reprText := rfl
 
@@ -126,6 +128,7 @@ def PackedElement.reprText (a : PackedElement registry) : String :=
 instance : Repr (PackedElement registry) where
   reprPrec a _ := .text a.reprText
 
+/-- `Repr` prints a packed element as its reconstruction text `reprText`. -/
 theorem PackedElement.reprPrec_eq (a : PackedElement registry) (precedence : Nat) :
     reprPrec a precedence = Std.Format.text a.reprText := rfl
 
@@ -148,6 +151,7 @@ def PackedPolynomial.reprText (p : PackedPolynomial registry) : String :=
 instance : Repr (PackedPolynomial registry) where
   reprPrec p _ := .text p.reprText
 
+/-- `Repr` prints a packed polynomial as its reconstruction text `reprText`. -/
 theorem PackedPolynomial.reprPrec_eq (p : PackedPolynomial registry) (precedence : Nat) :
     reprPrec p precedence = Std.Format.text p.reprText := rfl
 
@@ -170,6 +174,7 @@ def PackedRoot.reprText (root : PackedRoot registry) : String :=
 instance : Repr (PackedRoot registry) where
   reprPrec root _ := .text root.reprText
 
+/-- `Repr` prints a packed root as its reconstruction text `reprText`. -/
 theorem PackedRoot.reprPrec_eq (root : PackedRoot registry) (precedence : Nat) :
     reprPrec root precedence = Std.Format.text root.reprText := rfl
 
@@ -192,6 +197,7 @@ def PackedRootSet.reprText (roots : PackedRootSet registry) : String :=
 instance : Repr (PackedRootSet registry) where
   reprPrec roots _ := .text roots.reprText
 
+/-- `Repr` prints a packed root set as its reconstruction text `reprText`. -/
 theorem PackedRootSet.reprPrec_eq (roots : PackedRootSet registry) (precedence : Nat) :
     reprPrec roots precedence = Std.Format.text roots.reprText := rfl
 

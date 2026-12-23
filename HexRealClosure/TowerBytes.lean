@@ -42,6 +42,7 @@ variable {registry : BaseContext.Registry}
       return ⟨binding, value⟩
     | _ => .error "expected a context and payload pair"
 
+/-- `Serialized.codec` is lawful: decoding inverts encoding on every packet. -/
 theorem Serialized.codec_lawful : Serialized.codec.Lawful := by
   intro raw
   simp only [codec]
@@ -55,6 +56,7 @@ def Serialized.writeBytes (raw : Serialized) : ByteArray := Serialized.codec.enc
 @[expose] def Serialized.writeText (raw : Serialized) : String :=
   String.ofList (Codec.Token.writeTokens (Serialized.codec.encode raw).tokensLoop)
 
+/-- The UTF-8 encoding of the printed text is the printed bytes. -/
 theorem Serialized.writeText_utf8 (raw : Serialized) : raw.writeText.toUTF8 = raw.writeBytes := by
   unfold Serialized.writeText Serialized.writeBytes ValueCodec.encodeBytes
     Json.Value.writeBytes Codec.Token.writeBytes
@@ -90,10 +92,12 @@ def Context.readBytes (context : Context registry) (input : ByteArray)
 def Context.writeText (context : Context registry) (a : context.Value) : String :=
   (context.write a).writeText
 
+/-- Text form of `Context.readBytes`: read a value from UTF-8 text. -/
 def Context.readText (context : Context registry) (input : String)
     (limits : Codec.Limits := {}) : Except String context.Value :=
   context.readBytes input.toUTF8 limits
 
+/-- Reading printed bytes returns the value, when the bytes are within the lexical limits. -/
 theorem Context.readBytes_write (context : Context registry) (a : context.Value)
     (limits : Codec.Limits) (bound : Codec.checkBytes limits (context.writeBytes a) = .ok ()) :
     context.readBytes (context.writeBytes a) limits = .ok a := by
@@ -144,13 +148,17 @@ def Context.readPolyBytes (context : Context registry) (input : ByteArray)
     (limits : Codec.Limits := {}) : Except String context.Poly := do
   context.readPoly (← Serialized.readBytes input limits)
 
+/-- Print a polynomial of this context as text. -/
 def Context.writePolyText (context : Context registry) (p : context.Poly) : String :=
   (context.writePoly p).writeText
 
+/-- Text form of `Context.readPolyBytes`: read a polynomial from UTF-8 text. -/
 def Context.readPolyText (context : Context registry) (input : String)
     (limits : Codec.Limits := {}) : Except String context.Poly :=
   context.readPolyBytes input.toUTF8 limits
 
+/-- Reading printed polynomial bytes returns the polynomial, when the bytes are within the
+lexical limits. -/
 theorem Context.readPolyBytes_write (context : Context registry) (p : context.Poly)
     (limits : Codec.Limits) (bound : Codec.checkBytes limits (context.writePolyBytes p) = .ok ()) :
     context.readPolyBytes (context.writePolyBytes p) limits = .ok p := by
@@ -158,6 +166,8 @@ theorem Context.readPolyBytes_write (context : Context registry) (p : context.Po
   rw [Serialized.readBytes_write _ limits bound]
   exact context.readPoly_write p
 
+/-- Reading printed polynomial text returns the polynomial, when its bytes are within the lexical
+limits. -/
 theorem Context.readPolyText_write (context : Context registry) (p : context.Poly)
     (limits : Codec.Limits) (bound : Codec.checkBytes limits (context.writePolyBytes p) = .ok ()) :
     context.readPolyText (context.writePolyText p) limits = .ok p := by
@@ -199,20 +209,26 @@ def Catalog.restorePolynomialBytes (catalog : Catalog registry) (input : ByteArr
   | .error message => .error message
   | .ok raw => catalog.restorePolynomial raw
 
+/-- Text form of `Catalog.restoreElementBytes`. -/
 def Catalog.restoreElementText (catalog : Catalog registry) (input : String)
     (limits : Codec.Limits := {}) : Except String (PackedElement registry) :=
   catalog.restoreElementBytes input.toUTF8 limits
 
+/-- Text form of `Catalog.restorePolynomialBytes`. -/
 def Catalog.restorePolynomialText (catalog : Catalog registry) (input : String)
     (limits : Codec.Limits := {}) : Except String (PackedPolynomial registry) :=
   catalog.restorePolynomialBytes input.toUTF8 limits
 
+/-- Print a packed element as text in its own context. -/
 def PackedElement.writeText (a : PackedElement registry) : String :=
   a.context.writeText a.value
 
+/-- Print a packed polynomial as text in its own context. -/
 def PackedPolynomial.writeText (p : PackedPolynomial registry) : String :=
   p.context.writePolyText p.value
 
+/-- Restoring a value's printed bytes returns the original value packed with its context when
+catalog lookup returns that context and the bytes pass `Codec.checkBytes limits`. -/
 theorem Catalog.restoreElementBytes_write (catalog : Catalog registry) (context : Context registry)
     (a : context.Value) (installed : catalog.lookup context.signature = some context)
     (limits : Codec.Limits) (bound : Codec.checkBytes limits (context.writeBytes a) = .ok ()) :
@@ -221,6 +237,8 @@ theorem Catalog.restoreElementBytes_write (catalog : Catalog registry) (context 
   rw [Serialized.readBytes_write _ limits bound]
   exact catalog.restoreElement_write context a installed
 
+/-- Restoring a polynomial's printed bytes returns the original polynomial packed with its
+context when catalog lookup returns that context and the bytes pass `Codec.checkBytes limits`. -/
 theorem Catalog.restorePolynomialBytes_write (catalog : Catalog registry) (context : Context registry)
     (p : context.Poly) (installed : catalog.lookup context.signature = some context)
     (limits : Codec.Limits) (bound : Codec.checkBytes limits (context.writePolyBytes p) = .ok ()) :
@@ -229,6 +247,8 @@ theorem Catalog.restorePolynomialBytes_write (catalog : Catalog registry) (conte
   rw [Serialized.readBytes_write _ limits bound]
   exact catalog.restorePolynomial_write context p installed
 
+/-- Restoring a value's printed text returns the original value packed with its context when
+catalog lookup returns that context and the bytes pass `Codec.checkBytes limits`. -/
 theorem Catalog.restoreElementText_write (catalog : Catalog registry) (context : Context registry)
     (a : context.Value) (installed : catalog.lookup context.signature = some context)
     (limits : Codec.Limits) (bound : Codec.checkBytes limits (context.writeBytes a) = .ok ()) :
@@ -237,6 +257,8 @@ theorem Catalog.restoreElementText_write (catalog : Catalog registry) (context :
   rw [Serialized.writeText_utf8]
   exact catalog.restoreElementBytes_write context a installed limits bound
 
+/-- Restoring a polynomial's printed text returns the original polynomial packed with its context
+when catalog lookup returns that context and the bytes pass `Codec.checkBytes limits`. -/
 theorem Catalog.restorePolynomialText_write (catalog : Catalog registry) (context : Context registry)
     (p : context.Poly) (installed : catalog.lookup context.signature = some context)
     (limits : Codec.Limits) (bound : Codec.checkBytes limits (context.writePolyBytes p) = .ok ()) :
@@ -250,6 +272,7 @@ heads, endpoints, Thom words and replay graphs are in the owner's full binding. 
 def Root.writeValueBytes {parent : Context registry} (root : Root parent) : ByteArray :=
   root.context.writeBytes root.value
 
+/-- Text form of `Root.writeValueBytes`. -/
 def Root.writeValueText {parent : Context registry} (root : Root parent) : String :=
   root.context.writeText root.value
 
@@ -258,6 +281,7 @@ def Root.readValueBytes {parent : Context registry} (root : Root parent) (input 
     (limits : Codec.Limits := {}) : Except String root.context.Value :=
   root.context.readBytes input limits
 
+/-- Text form of `Root.readValueBytes`. -/
 def Root.readValueText {parent : Context registry} (root : Root parent) (input : String)
     (limits : Codec.Limits := {}) : Except String root.context.Value :=
   root.context.readText input limits
@@ -268,6 +292,8 @@ theorem Root.readValueBytes_write {parent : Context registry} (root : Root paren
     root.readValueBytes root.writeValueBytes limits = .ok root.value :=
   root.context.readBytes_write root.value limits bound
 
+/-- Reading a root's printed value text returns its value, when the bytes are within the lexical
+limits. -/
 theorem Root.readValueText_write {parent : Context registry} (root : Root parent)
     (limits : Codec.Limits) (bound : Codec.checkBytes limits root.writeValueBytes = .ok ()) :
     root.readValueText root.writeValueText limits = .ok root.value :=
