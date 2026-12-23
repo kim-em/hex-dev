@@ -532,4 +532,22 @@ error: rcf: the goal is false, so no further method was tried.
 example : ∀ x : ℝ, x ≠ Real.sqrt ((Real.sqrt 4 ^ 256) ^ 256) ^ 64 := by
   rcf (methods := [.rcf])
 
+/-! A false verdict of the fixed-field method is reported only once the kernel has checked its
+refutation; the front-end then classes it as a verdict and ends dispatch. Single generator: -/
+
+/--
+error: rcf: the goal is false, so no further method was tried.
+  univariate  the universal sentence is false on the prepared cells
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 < Real.sqrt 2 := by rcf
+
+-- A common field of two generators.
+/--
+error: rcf: the goal is false, so no further method was tried.
+  univariate  the existential sentence is false on the prepared cells
+-/
+#guard_msgs in
+example : ∃ x : ℝ, x ^ 2 + Real.sqrt 3 - Real.sqrt 2 < 0 := by rcf
+
 end Hex.RealTactic.Coefficients
