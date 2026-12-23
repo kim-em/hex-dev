@@ -568,7 +568,7 @@ structure Key where
   h : UInt64
   /-- The formula carried by the key alongside its stored hash and node count. -/
   f : Formula
-  /-- The node count of `f`. -/
+  /-- The stored node count. `key φ` stores `Formula.nodeCount φ` here. -/
   n : Nat
 
 /-- Keys are compared by hash, node count and then `Formula.eqv`, at bounded native stack. -/
@@ -856,10 +856,11 @@ def goShort : Nat → Bool → Formula → Formula
     else combine (!pos) (cs.foldr (fun c acc => parts (!pos) (goShort fuel c.1 c.2) acc) [])
   | fuel + 1, pos, .iff p q => joinIff (goShort fuel) pos p q
 
-/-- For every fuel and polarity, `goShort` and `go` give the same recursive simplification of `φ`,
-or of its negation for `pos = false`: each chain has repeated sign conditions on a polynomial
-combined and duplicate children dropped, and biconditionals are handled by `joinIff` and, inside
-chains, by `expandChain`. -/
+/-- For every fuel and polarity, `goShort` and `go` agree. At zero fuel both return `φ` in
+positive polarity and `mkNot φ` in negative polarity. With fuel remaining, both simplify the
+selected polarity, combine repeated sign conditions and remove duplicate children in each chain,
+and handle a biconditional at the current node through `joinIff`. A chain with an original
+biconditional child goes through `expandChain`, which can retain the unexpanded combination. -/
 theorem goShort_eq : ∀ (fuel : Nat) (pos : Bool) (φ : Formula), goShort fuel pos φ = go fuel pos φ
   | 0, _, _ | _ + 1, _, .atom _ _ | _ + 1, _, .tt | _ + 1, _, .ff => rfl
   | fuel + 1, pos, .not p => by rw [goShort, go]; exact goShort_eq fuel (!pos) p
@@ -1153,8 +1154,10 @@ def goImplCut : Nat → Nat → Bool → @& Formula → Res
     chainArm (!pos) (cs.any fun c => isIff c.2) (cs.map fun c => goImplCut k fuel c.1 c.2)
   | k + 1, fuel + 1, pos, .iff p q => joinIffRes (goImplCut k fuel) pos p q
 
-/-- For every depth `k`, fuel and polarity, `goImplCut k` gives the same result as `goImpl`; the
-equality covers the complete result record, not only its formula. -/
+/-- For every depth `k`, fuel and polarity, `goImplCut k`, which recurses natively with at most
+`k` calls pending, and `goImpl` return the same simplification of `φ`, or of its negation for
+`pos = false`: the same `.done` key with its stored hash, formula and node count, or the same
+`.pend` connective and collect state. -/
 theorem goImplCut_eq : ∀ (k fuel : Nat) (pos : Bool) (φ : Formula),
     goImplCut k fuel pos φ = goImpl fuel pos φ
   | 0, fuel, pos, φ => by rw [goImplCut, goImplGo_visit, goImplGo]
@@ -1170,8 +1173,9 @@ theorem goImplCut_eq : ∀ (k fuel : Nat) (pos : Bool) (φ : Formula),
 /-- `goImpl` at bounded native stack (`goImpl_eq_goImplRun`). -/
 @[inline] def goImplRun (fuel : Nat) (pos : Bool) (φ : Formula) : Res := goImplCut 64 fuel pos φ
 
-/-- For every fuel and polarity, `goImpl` and its bounded-stack version `goImplRun` give the same
-result; the equality covers the complete result record, not only its formula. -/
+/-- For every fuel and polarity, `goImpl` and its bounded-stack version `goImplRun` return the
+same simplification of `φ`, or of its negation for `pos = false`: the same `.done` key with its
+stored hash, formula and node count, or the same `.pend` connective and collect state. -/
 @[csimp] theorem goImpl_eq_goImplRun : @goImpl = @goImplRun := by
   funext fuel pos φ; exact (goImplCut_eq 64 fuel pos φ).symm
 
@@ -1281,8 +1285,8 @@ theorem St.inv_empty (conj : Bool) : St.empty.Inv conj where
 theorem St.col_empty : St.empty.col = ⟨[], []⟩ := by
   simp only [St.col, St.empty, KeySeq.toList_empty, List.map_nil]
 
-/-- Adding a child that is not a node of the connective by `St.step` preserves the invariant
-and is `Col.step` on the list form. -/
+/-- Starting from a state satisfying `Inv`, adding a child that is not a node of the selected
+connective by `St.step` preserves `Inv` and agrees with `Col.step` on the list form. -/
 theorem St.step_spec (conj : Bool) {s : St} (hs : s.Inv conj) {ψ : Formula}
     (hn : isNode conj ψ = false) :
     (s.step conj ψ).Inv conj ∧ (s.step conj ψ).col = s.col.step conj ψ := by
@@ -1318,8 +1322,9 @@ theorem St.step_spec (conj : Bool) {s : St} (hs : s.Inv conj) {ψ : Formula}
         s.oth.toList.map (KeySeq.mapKey Key.f)⟩ : Col) = _
       rw [ht]; rfl
 
-/-- Adding a list of children that are not nodes of the connective by `St.step` preserves the
-invariant and is the fold of `Col.step` on the list form. -/
+/-- Starting from a state satisfying `Inv`, adding a list of children that are not nodes of the
+selected connective by `St.step` preserves `Inv` and agrees with the fold of `Col.step` on the
+list form. -/
 theorem St.steps_spec (conj : Bool) :
     ∀ (l : List Formula) {s : St}, s.Inv conj → (∀ ψ ∈ l, isNode conj ψ = false) →
       (l.foldl (St.step conj) s).Inv conj ∧
@@ -1474,8 +1479,8 @@ theorem St.fold_items (conj : Bool) {s : St} (hs : s.Good conj) (c : Col) :
   rw [KeySeq.foldl_pushL _ _ s.col.lits (KeySeq.distinct_toList hs.1.lits),
     KeySeq.foldl_pushL _ _ s.col.oth (St.distinct_oth hs.1)]
 
-/-- `absorb` of a `Good` result preserves the invariant and, on the list form, adds the parts
-of the result's formula by `Col.step`. -/
+/-- Starting from a state satisfying `Inv`, `absorb` of a `Good` result preserves `Inv` and, on
+the list form, agrees with adding the flattened parts of the result's formula by `Col.step`. -/
 theorem absorb_spec (conj : Bool) {s : St} (hs : s.Inv conj) {r : Res} (hr : r.Good) :
     (absorb conj s r).Inv conj ∧
       (absorb conj s r).col = (parts conj r.toF []).foldl (Col.step conj) s.col := by
@@ -1516,8 +1521,9 @@ theorem foldl_chainParts (conj : Bool) :
     rw [chainParts, List.foldr_cons, parts_acc, List.foldl_append, List.foldl_cons]
     exact foldl_chainParts conj rs _
 
-/-- Absorbing a list of `Good` results preserves the invariant and, on the list form, adds the
-parts of each result's formula in turn. -/
+/-- Starting from a state satisfying `Inv`, absorbing a list of `Good` results preserves `Inv`
+and, on the list form, agrees with adding the flattened parts of each result's formula in turn by
+`Col.step`. -/
 theorem foldl_absorb (conj : Bool) :
     ∀ (rs : List Res) {s : St}, s.Inv conj → (∀ r ∈ rs, r.Good) →
       (rs.foldl (absorb conj) s).Inv conj ∧ (rs.foldl (absorb conj) s).col =
@@ -1864,10 +1870,11 @@ theorem goImpl_spec : ∀ (fuel : Nat) (pos : Bool) (φ : Formula),
     rw [this, List.foldr_map]
 
 /-- For every fuel and polarity, `go` and its compiled version `goC`, which runs `goShort` on
-formulas of at most `small` nodes and `goImpl` otherwise, give the same recursive simplification of
-`φ`, or of its negation for `pos = false`: each chain has repeated sign conditions on a polynomial
-combined and duplicate children dropped, and biconditionals are handled by `joinIff` and, inside
-chains, by `expandChain`. -/
+formulas of at most `small` nodes and `goImpl` otherwise, agree. At zero fuel both return `φ` in
+positive polarity and `mkNot φ` in negative polarity. With fuel remaining, both simplify the
+selected polarity, combine repeated sign conditions and remove duplicate children in each chain,
+and handle a biconditional at the current node through `joinIff`. A chain with an original
+biconditional child goes through `expandChain`, which can retain the unexpanded combination. -/
 @[csimp] theorem go_eq_goC : @go = @goC := by
   funext fuel pos φ
   unfold goC
