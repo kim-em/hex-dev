@@ -147,7 +147,7 @@ import all HexSturm.Transport
 /-!
 # Kernel-checked tower instances
 
-Kernel-checked instances over algebraic towers: semantic leading cancellation over `ℚ(√2)`, the reducible head `(X-1)(X+1)` at `1` (zero of `X-1`, rejection of its inverse, inversion of `X+1` after splitting), and the persistent split of `(X²-2)(X²-3)` at `√2` built by `Split.build?` with operand `X²-3`, with rejected splits.
+Kernel-checked instances over algebraic towers: semantic leading cancellation over `ℚ(√2)`, the reducible head `(X-1)(X+1)` at `1` (zero of `X-1`, rejection of its inverse, inversion of `X+1` after splitting, acceptance of the native cofactor `X/2` of `2X` and rejection of the value-correct cofactor `1/2`), and the persistent split of `(X²-2)(X²-3)` at `√2` built by `Split.build?` with operand `X²-3`, with rejected splits.
 -/
 
 public section
@@ -216,6 +216,20 @@ open Hex.RealClosure SignDet
   Algebraic.Packing.build? context.reduce rfl
     [⟨context.reduce p, context.signPoly (context.reduce p), rfl⟩] p
 
+/-- `(X - 1)(X + 1)` selecting `1` on the whole line by the sign of its first derivative. -/
+@[expose] def whole? : Option (Algebraic.Context Rat Nat Sturm.orderSign 7) :=
+  (Descriptor.validate Sturm.orderSign 7
+    { context := 7, head := (a - DensePoly.C 1) * (a + DensePoly.C 1),
+      lower := .negInf, upper := .posInf, indices := [1], signs := [1] }).map
+    fun root => Algebraic.Context.adjoin root fun c => c.den == 1
+
+/-- The context of `1` on `(0, 2)` counts the one root of its head there; the context of `1`
+on the whole line counts both roots `±1`. -/
+theorem unit_rootCount :
+    (unit?.map fun context => context.rootCount) = some (some 1) ∧
+    (whole?.map fun context => context.rootCount) = some (some 2) := by
+  decide +kernel
+
 /-- 3a: `X - 1` is the canonical zero with sign `0` and no `inv?`. -/
 theorem lower_zero :
     (unit?.map fun context =>
@@ -249,6 +263,42 @@ theorem upper_inverse :
         match packingFor (context := context) upper.inverseCandidate with
         | some entry => (Algebraic.Packing.Inverse.build? upper entry).toOption.isSome
         | none => false) = some true := by
+  decide +kernel
+
+/-- 3d: the native cofactor of `2X` at `1` is `X/2`; its packing record, with the replayed
+signs `[1, 0]` of `[2X, 2X · X/2 - 1]`, is accepted by `Inverse.make?` and by
+`Inverse.build?`. -/
+theorem nativeCofactor_accepted :
+    (unit?.map fun context =>
+      let operand := Algebraic.Element.ofPoly (context := context) (DensePoly.C 2 * a)
+      decide (operand.inverseCandidate = DensePoly.ofCoeffs #[0, 1 / 2]) &&
+        match packingFor (context := context) operand.inverseCandidate with
+        | some entry =>
+          match context.buildSigns
+              [operand.polynomial, operand.polynomial * entry.value.polynomial - 1] with
+          | .ok signs => signs.values.toList == [1, 0] &&
+              (Algebraic.Packing.Inverse.make? operand entry signs).isSome &&
+              (Algebraic.Packing.Inverse.build? operand entry).toOption.isSome
+          | .error _ => false
+        | none => false) = some true := by
+  decide +kernel
+
+/-- 3d negative (false cofactor): `1/2` is a value-correct cofactor of `2X` at `1`, since
+`2X · 1/2 - 1 = X - 1` vanishes there, and its replayed signs are `[1, 0]`; `Inverse.make?`
+and `Inverse.build?` still reject it, because the record's original polynomial is not the
+native cofactor `X/2`. -/
+theorem falseCofactor_rejected :
+    (unit?.map fun context =>
+      let operand := Algebraic.Element.ofPoly (context := context) (DensePoly.C 2 * a)
+      match packingFor (context := context) (DensePoly.C (1 / 2)) with
+      | some entry =>
+        match context.buildSigns
+            [operand.polynomial, operand.polynomial * entry.value.polynomial - 1] with
+        | .ok signs => signs.values.toList == [1, 0] &&
+            (Algebraic.Packing.Inverse.make? operand entry signs).isNone &&
+            (Algebraic.Packing.Inverse.build? operand entry).toOption.isNone
+        | .error _ => false
+      | none => false) = some true := by
   decide +kernel
 
 end Hex.RealClosure.KernelConformance.Reducible

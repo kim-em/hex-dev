@@ -78,6 +78,11 @@ theorem powers_zero_multiplicity :
 theorem powers_reject_swap : Yun.check powers (.factors 1 #[(q, 3), (q - 1, 2)]) = false := by
   decide +kernel
 
+/-- Negative: `X³` as `X · X²` reconstructs its input with squarefree monic factors in
+increasing multiplicity, but the factors are not coprime. -/
+theorem noncoprime_reject : Yun.check (q * q * q) (.factors 1 #[(q, 1), (q, 2)]) = false := by
+  decide +kernel
+
 /-! ## 1e no degree drop: `3X(X - 1)²(X + 2)⁴` -/
 
 @[expose] def gapped : DensePoly Rat :=
