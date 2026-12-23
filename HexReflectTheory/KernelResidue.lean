@@ -34,6 +34,7 @@ noncomputable abbrev homMod {F : Type u} [CommRing F] [CharP F p]
     (k : Nat) (ctx : Lean.RArray F) : MvPoly k (Hex.ZMod64 p) Mono.grevlex →+* F :=
   HexMvPolyTheory.eval₂MathlibHom (residueHom p F) (ctxValuation ctx k)
 
+/-- The replayed residue constant `z` denotes `C z` over `ZMod64 p`. -/
 theorem denote_constantMod (k : Nat) (z : Int) :
     denoteMod p (cmp := Mono.grevlex) (constantMod p k z) =
       (MvPoly.C (z : Hex.ZMod64 p) : MvPoly k (Hex.ZMod64 p) Mono.grevlex) := by
@@ -49,6 +50,7 @@ theorem denote_constantMod (k : Nat) (z : Int) :
     apply HexMvPolyTheory.equiv.injective
     simp [HexMvPolyTheory.equiv_apply, HexMvPolyTheory.toMvPolynomial_C]
 
+/-- For `1 < p`, the replayed residue atom `i` denotes the variable `X i`. -/
 theorem denote_atomMod (hp : 1 < p) (k i : Nat) (hi : i < k) :
     denoteMod p (cmp := Mono.grevlex) (atomMod p k i) =
       (MvPoly.X ⟨i, hi⟩ : MvPoly k (Hex.ZMod64 p) Mono.grevlex) := by
@@ -56,6 +58,8 @@ theorem denote_atomMod (hp : 1 < p) (k i : Nat) (hi : i < k) :
     CoeffMap.map, List.map_cons, List.map_nil, denote, mono_unitExp k i hi, MvPoly.add_zero]
   rfl
 
+/-- Residue repeated squaring with enough fuel denotes the `n`-th power of a canonical
+residue list. -/
 theorem denote_powBySqMod (k : Nat) (a : PolyList Nat) (ha : CanonicalMod p k a)
     (fuel n : Nat) (hn : n ≤ fuel) :
     denoteMod p (cmp := Mono.grevlex) (powBySqMod p k a fuel n) =
@@ -82,6 +86,8 @@ theorem denote_powBySqMod (k : Nat) (a : PolyList Nat) (ha : CanonicalMod p k a)
         rw [ite_eq_right (by simpa using he), denoteMod_mulMod p (mulMod_canonical p hh hh) ha,
           denoteMod_mulMod p hh hh, ih']
 
+/-- The replayed residue power `powerMod p k a n` of a canonical list denotes the `n`-th
+power. -/
 theorem denote_powerMod (k : Nat) (a : PolyList Nat) (n : Nat) (ha : CanonicalMod p k a) :
     denoteMod p (cmp := Mono.grevlex) (powerMod p k a n) =
       (denoteMod p (cmp := Mono.grevlex) a : MvPoly k (Hex.ZMod64 p) Mono.grevlex) ^ n := by
@@ -102,6 +108,12 @@ theorem denote_powerMod (k : Nat) (a : PolyList Nat) (n : Nat) (ha : CanonicalMo
 
 variable {F : Type u} [CommRing F] [CharP F p]
 
+/-- The residue evaluation homomorphism sends the variable `X i` to the atom at `i`. -/
+@[simp] theorem eval_XMod (k : Nat) (ctx : Lean.RArray F) (i : Fin k) :
+    homMod p k ctx (MvPoly.X i) = ctxValuation ctx k i := by
+  simp [homMod, HexMvPolyTheory.eval₂MathlibHom, HexMvPolyTheory.equiv_apply,
+    HexMvPolyTheory.toMvPolynomial_X]
+
 /-- Natural-residue replay agrees with the original ring expression. -/
 theorem eval_ringListMod (hp : 1 < p) (k : Nat) (ctx : Lean.RArray F) (e : RingExpr)
     (h : RingExpr.varBound e ≤ k) :
@@ -118,10 +130,9 @@ theorem eval_ringListMod (hp : 1 < p) (k : Nat) (ctx : Lean.RArray F) (e : RingE
     rw [map_intCast]
     simp [Lean.Grind.CommRing.Expr.denote]
   | var i =>
-    rw [ringListMod, denote_atomMod p hp k i (by simp only [RingExpr.varBound] at h; omega)]
-    simp [homMod, HexMvPolyTheory.eval₂MathlibHom, HexMvPolyTheory.equiv_apply,
-      HexMvPolyTheory.toMvPolynomial_X, Lean.Grind.CommRing.Expr.denote,
-      Lean.Grind.CommRing.Var.denote, ctxValuation]
+    rw [ringListMod, denote_atomMod p hp k i (by simp only [RingExpr.varBound] at h; omega),
+      eval_XMod]
+    simp [Lean.Grind.CommRing.Expr.denote, Lean.Grind.CommRing.Var.denote, ctxValuation]
   | add a b ha hb =>
     rw [ringListMod, denoteMod_addMod p (canonical_ringListMod p k a) (canonical_ringListMod p k b),
       map_add, ha (by simp [RingExpr.varBound] at h; omega), hb (by simp [RingExpr.varBound] at h; omega)]

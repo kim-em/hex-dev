@@ -1,0 +1,32 @@
+# cpu=3 load=65.98 65.90 77.04 start=2026-12-22T12:25:50Z :: timeout 1800 .lake/build/bin/hexcad_bench levels phi-3 collins
+phi-3 op=collins
+input factor set: 0ms
+level 9: count=3 max_deg_x9=1 max_total_deg=2 max_terms=2 max_bits=1 (elapsed 0ms)
+  raw projection to level 8: count=6 max_deg_x8=2 max_total_deg=2 max_terms=2 max_bits=1, 0ms
+  factor set: count=6 max_deg_x8=2 max_total_deg=2 max_terms=2 max_bits=1, 0ms
+level 8: count=5 max_deg_x8=2 max_total_deg=2 max_terms=2 max_bits=1 (elapsed 0ms)
+  raw projection to level 7: count=12 max_deg_x7=2 max_total_deg=2 max_terms=3 max_bits=2, 0ms
+  factor set: count=9 max_deg_x7=2 max_total_deg=2 max_terms=2 max_bits=1, 0ms
+level 7: count=6 max_deg_x7=2 max_total_deg=2 max_terms=2 max_bits=1 (elapsed 1ms)
+  raw projection to level 6: count=13 max_deg_x6=2 max_total_deg=4 max_terms=2 max_bits=1, 0ms
+  factor set: count=8 max_deg_x6=1 max_total_deg=4 max_terms=2 max_bits=1, 0ms
+level 6: count=7 max_deg_x6=1 max_total_deg=4 max_terms=2 max_bits=1 (elapsed 1ms)
+  raw projection to level 5: count=20 max_deg_x5=4 max_total_deg=4 max_terms=2 max_bits=1, 0ms
+  factor set: count=16 max_deg_x5=4 max_total_deg=4 max_terms=3 max_bits=1, 1ms
+level 5: count=12 max_deg_x5=4 max_total_deg=4 max_terms=3 max_bits=1 (elapsed 3ms)
+  raw projection to level 4: count=48 max_deg_x4=4 max_total_deg=4 max_terms=5 max_bits=3, 0ms
+  factor set: count=26 max_deg_x4=4 max_total_deg=4 max_terms=3 max_bits=1, 9ms
+level 4: count=13 max_deg_x4=4 max_total_deg=4 max_terms=3 max_bits=1 (elapsed 13ms)
+  raw projection to level 3: count=53 max_deg_x3=16 max_total_deg=16 max_terms=3 max_bits=2, 0ms
+  factor set: count=32 max_deg_x3=8 max_total_deg=16 max_terms=7 max_bits=1, 8ms
+level 3: count=24 max_deg_x3=8 max_total_deg=16 max_terms=7 max_bits=1 (elapsed 22ms)
+  raw projection to level 2: count=214 max_deg_x2=128 max_total_deg=128 max_terms=8 max_bits=4, 8ms
+  factor set: count=89 max_deg_x2=128 max_total_deg=128 max_terms=31 max_bits=2, 89234ms
+level 2: count=76 max_deg_x2=128 max_total_deg=128 max_terms=31 max_bits=2 (elapsed 89265ms)
+  raw projection to level 1: count=1331 max_deg_x1=512 max_total_deg=512 max_terms=81 max_bits=30, 1581ms
+  factor set: count=544 max_deg_x1=512 max_total_deg=512 max_terms=31 max_bits=28, 51194ms
+level 1: count=442 max_deg_x1=512 max_total_deg=512 max_terms=31 max_bits=28 (elapsed 142045ms)
+  raw projection to level 0: count=7266 max_deg_x0=8192 max_total_deg=8192 max_terms=121 max_bits=111, 68965ms
+Command terminated by signal 9
+# rss=33547996kB wall=987.37s
+# rc=137 load=53.12 55.38 63.14 end=2026-12-22T12:42:17Z

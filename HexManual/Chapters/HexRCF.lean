@@ -518,8 +518,8 @@ It accepts a selected algebraic coefficient in
 an otherwise rational polynomial sentence. Its direct notation support covers
 positive rational square roots and positive rational bases with a reciprocal
 natural exponent, including Mathlib's `(2 : ℝ) ^ (1 / 3 : ℝ)`.
-It also accepts the checked
-Hex values `CubeTwo.realAlgebraic` and `CubeTwo.shifted`. For a different
+It also accepts checked Hex values built with `Selected.real` and
+`Coefficients.ofField`, such as `selectedCubic` and `fieldCoefficient` below. For a different
 coordinate in a chosen number field, write a `Selected.field` expression with
 the field element and its checked chosen root, as shown below. In these
 examples, the power in `(2 : ℝ) ^ (1 / 3 : ℝ)` defines a closed coefficient;
@@ -528,8 +528,9 @@ rational constants are supported. Closed division is also supported for the
 selected and reconstructed Hex inputs and these checked positive-root aliases.
 `HexRealCoefficients` checks every original divisor before solving the target,
 including divisors erased by cancellation, zero multiplication or an empty
-domain. Named square/cube aliases keep their existing direct path when all
-original divisors are rational; algebraic division uses the common field.
+domain. A bare selected-root coordinate keeps its single-coefficient path
+when all original divisors are rational; named radicals and algebraic
+division use the common field.
 
 Visible `RealAlgebraicNumber.ofRat` constructors also retain their proved
 rational value. They use the rational decision path after checked source
@@ -649,17 +650,17 @@ authentication of later coefficients, even when a later negative base would decl
 intermediate arithmetic in rational-root bases, reciprocal exponents and
 dyadic endpoints. Cancellation and zero powers do not erase those bounds.
 
-The selected-field constructions below use the real root of `X³ − 2`. `HexRealCoefficients` records an
-isolating square and verifies its root witness. It reconstructs Hex's
+The selected-field constructions below use the real root of `X³ − 2`. The
+example states the polynomial, an isolating square, an Eisenstein
+irreducibility certificate and a squarefreeness proof, then builds
+`selectedCubic` with {name}`Hex.RCF.RealCoefficients.Selected.real`, which
+verifies the root witness and reconstructs Hex's
 {name}`Hex.AlgebraicNumber` and {name}`Hex.RealAlgebraicNumber` through the
-existing canonical constructor. The second coefficient is computed as `1 + a`
-inside {name}`Hex.QAdjoin`, then converted through
+existing canonical constructor. The coefficient `fieldCoefficient` is computed
+as `1 + a` inside {name}`Hex.QAdjoin`, then converted through
 {name}`Hex.RCF.RealCoefficients.Coefficients.ofField`; its selected real value
-is proved to be `1 + a.toReal`. This `ofField` tactic example uses the specific
-checked value `CubeTwo.shifted`. The definitions `CubeTwo.realAlgebraic` and
-`CubeTwo.shifted` contain these constructions, and the following aliases show
-their types and use. The second construction below takes a checked selected
-root directly, computes `(a² + 1) / 2` with ordinary {name}`Hex.QAdjoin`
+is `1 + a.toReal`. The second construction below takes the same checked selected
+root, computes `(a² + 1) / 2` with ordinary {name}`Hex.QAdjoin`
 arithmetic, and uses {name}`Hex.RCF.RealCoefficients.Selected.field` to retain
 the same root when converting back to a real algebraic number. These examples
 set `maxRecDepth` to `2048` and `maxHeartbeats` to `1000000` so Lean can
@@ -700,25 +701,22 @@ margins 4.513, 4.752 and 13.553 seconds. The reference reconstructs full queries
 after interval production, so this measures quotation-mode selection, not a
 speedup against older code or isolated kernel time. Shared-host variation and
 all completed samples are retained in `reports/hexrcf-interval-proofs.md`.
-Those probes now pin raw carriers explicitly; the pin was added after the
-measurement. The default is `rcf.algebraic.intervalSigns=true`; the false arm remains a
-comparison control. Direct coordinate quotation remains off by default: its
-two separate comparisons did not establish a gain.
-The comparison control changes evidence from the tactic producers. Quotation and replay
-of a supplied frozen table, including the explicit prepared replay API, preserve its
-entries regardless of this option.
+The tactic producers always record interval evidence where it resolves a sign.
+Coordinates are quoted through `PolyQuot.reduce`; direct coordinate quotation
+was compared twice and did not establish a gain.
+Quotation and replay of a supplied frozen table, including the explicit
+prepared replay API, preserve its entries.
 
-`rcf.algebraic.singleReplay` is also false by default. It compares one Boolean
-certificate replay goal with separately checked conjuncts; source authentication
-and the final proof check remain separate. A four-round comparison of the same
-three examples used raw carriers and did not establish a speedup. The probes
-now explicitly pin that mode; the pin was added after the retained measurement.
+Certificate replay checks the Boolean verdict as separately split conjuncts;
+source authentication and the final proof check remain separate. A four-round
+comparison against one combined Boolean replay goal on the same three examples
+used raw carriers and did not establish a speedup.
 Combined replay produced smaller private proof files but used more peak memory. The
 [report and retained samples](https://github.com/kim-em/hex-dev/blob/main/reports/hexrcf-replay-proofs.md)
 record every completed arm and the exact source and import identities.
 
-`rcf.algebraic.monicCore` is true by default. It normalizes the
-proposed carrier core while retaining the original polynomial product and
+The tactic normalizes the
+proposed carrier core to a monic one while retaining the original polynomial product and
 checking both radical identities. Signed Sturm chains keep their existing
 positive scaling. All twelve pairs in a four-round comparison favored this
 mode on the same three examples, with lower peak memory. The
@@ -730,11 +728,11 @@ zero-reflecting coefficient semantics that preserve arithmetic and inversion.
 These are radical laws; bounded isolation can still exhaust.
 `RadicalCert.build` retains raw cores and its existing progress laws;
 the complete grouped `FieldCells.produce` uses checked monic cores. Direct
-`produceWithin` calls also retain their raw default; the tactic passes its
-monic option explicitly. The false mode retains raw cores as a comparison control. This
+`produceWithin` calls also retain their raw default; the tactic passes
+`monicCore := true` explicitly. This
 normalization does not remove the common-field authentication limitation.
 
-`rcf.algebraic.indexSigns` is true by default. It retrieves field signs
+The tactic retrieves field signs
 through a frozen tree of positions in the original checked evidence table.
 Every hit checks its array bounds and exact key. A missing route uses the
 original table lookup, so malformed routing cannot lose a recorded sign;
@@ -747,8 +745,7 @@ median paired reductions were 3.774, 3.493 and 3.527 seconds, with lower peak
 memory and larger private proof files. These are full fresh-module costs,
 not isolated lookup timing or an asymptotic claim. The
 [report and retained samples](https://github.com/kim-em/hex-dev/blob/main/reports/hexrcf-index-proofs.md)
-include every completed arm and their source identities. The false mode keeps
-linear retrieval; older comparison probes explicitly pin that mode.
+include every completed arm and their source identities.
 
 `rcf.algebraic.signRefinements` is zero by default. Setting it to a positive
 natural number bounds producer attempts to tighten the generator interval when
@@ -840,10 +837,9 @@ wrapper. Both forms preserve the selected embedding.
 The two-square-root examples below combine `Real.sqrt 2` and `Real.sqrt 3`
 in one common field and check that each field coordinate names the intended
 positive root. This path accepts positive rational radicands as well as
-natural literals, and also accepts the positive rational-root aliases above. A lone `Real.sqrt 2` whose original
-divisors are all rational uses the earlier single-coefficient path; other
-positive natural square roots use the common-field frontend, including
-perfect-square radicands. Algebraic divisors contribute generators even when
+natural literals, and also accepts the positive rational-root aliases above.
+Positive natural square roots, including `Real.sqrt 2` and perfect-square
+radicands, use the common-field frontend. Algebraic divisors contribute generators even when
 their quotients cancel, so they can increase the common-field degree. The
 two-root examples use a larger heartbeat limit for the quartic common field.
 The retained measurements below do not measure that degree increase.
@@ -865,20 +861,41 @@ open Hex.RCF.RealCoefficients
 set_option maxRecDepth 2048
 set_option maxHeartbeats 1000000
 
+private abbrev cubicPolynomial : Hex.ZPoly :=
+  Hex.DensePoly.ofList [-2, 0, 0, 1]
+
+private abbrev cubicSquare : Hex.DyadicSquare :=
+  ⟨Dyadic.ofInt 1290 >>> (10 : Int), 0, 12⟩
+
+private theorem cubicChecked :
+    cubicPolynomial.CheckedIrreducible :=
+  Field.checkedIrreducible cubicPolynomial (.eisenstein 2 0)
+    (by decide +kernel) (by decide)
+
+private theorem cubicSquarefree :
+    Hex.HasOnlySimpleRoots cubicPolynomial := by
+  have hne : cubicPolynomial ≠ 0 := by decide
+  letI : cubicPolynomial.CheckedIrreducible :=
+    cubicChecked
+  exact (HexRootsTheory.hasOnlySimpleRoots_iff_separable
+    cubicPolynomial hne).mpr
+    (Hex.ZPoly.CheckedIrreducible.separable
+      cubicPolynomial)
+
+private abbrev selectedCubic : Hex.RealAlgebraicNumber :=
+  Selected.real cubicPolynomial cubicSquare
+    (by decide) (by decide) (by rfl) (by decide) (by decide)
+    cubicChecked cubicSquarefree (by decide)
+
 private abbrev cubicGenerator : Hex.AlgebraicNumber :=
-  CubeTwo.realAlgebraic.toAlgebraic
+  selectedCubic.toAlgebraic
 
 private abbrev fieldCoordinate :
     Hex.QAdjoin cubicGenerator :=
   1 + cubicGenerator.toQAdjoin
 
 private abbrev fieldCoefficient : Hex.RealAlgebraicNumber :=
-  Coefficients.ofField CubeTwo.realAlgebraic fieldCoordinate
-
-private abbrev selectedCubic : Hex.RealAlgebraicNumber :=
-  Selected.real CubeTwo.polynomial CubeTwo.square
-    (by decide) (by decide) (by rfl) (by decide) (by decide)
-    CubeTwo.checked CubeTwo.squarefree (by decide)
+  Coefficients.ofField selectedCubic fieldCoordinate
 
 private abbrev selectedGenerator : Hex.AlgebraicNumber :=
   selectedCubic.toAlgebraic
@@ -890,9 +907,9 @@ private abbrev computedCoordinate :
 
 private abbrev computedCoefficient :
     Hex.RealAlgebraicNumber :=
-  Selected.field CubeTwo.polynomial CubeTwo.square
+  Selected.field cubicPolynomial cubicSquare
     (by decide) (by decide) (by rfl) (by decide) (by decide)
-    CubeTwo.checked CubeTwo.squarefree (by decide)
+    cubicChecked cubicSquarefree (by decide)
     computedCoordinate
 
 private abbrev plasticPolynomial : Hex.ZPoly :=
@@ -1091,7 +1108,7 @@ example : ∀ x : ℝ, x ^ 2 + (2 : ℝ) ^ (1 / 3 : ℝ) > 0 := by
   rcf
 
 example : ∀ x : ℝ, x ^ 2 +
-    CubeTwo.realAlgebraic.toReal > 0 := by
+    selectedCubic.toReal > 0 := by
   rcf
 
 example : ∀ x : ℝ, x ^ 2 + fieldCoefficient.toReal > 0 := by
@@ -1128,7 +1145,7 @@ over its fixed real number field and checks both inequalities at that same
 root in the interval example. The `fail_if_success` examples show that a false
 algebraic statement produces no proof, nonpolynomial syntax in the quantified
 variable is rejected, and a cancelled zero divisor remains an invalid input.
-`CubeTwo.realAlgebraic` exposes its checked selected-root construction, so
+`selectedCubic` exposes its checked selected-root construction, so
 its lone examples use the selected-root frontend. Earlier cubic measurements
 record their stated source revision and do not measure this routing change.
 `HexRealCoefficients`' source reifier preserves explicit coefficient aliases and
@@ -1449,7 +1466,7 @@ private abbrev signsField := Hex.QAdjoin cubicGenerator
 private def signsAlpha : signsField :=
   cubicGenerator.toQAdjoin
 private def signsFieldSign (a : signsField) : Int :=
-  (Coefficients.ofField CubeTwo.realAlgebraic a).sign
+  (Coefficients.ofField selectedCubic a).sign
 private def signsX : DensePoly signsField :=
   DensePoly.ofList [0, 1]
 private def signsHead : DensePoly signsField :=
@@ -1691,11 +1708,11 @@ private theorem cubic_zero (q : Rat) :
   rw [← Field.value_eq_zero cubicGenerator.rep
       cubicGenerator.rep_mk
       ((AlgebraicNumber.isReal_iff cubicGenerator).mp
-        CubeTwo.realAlgebraic.property),
+        selectedCubic.property),
     FieldSpecialize.value_ofRat cubicGenerator.rep
       cubicGenerator.rep_mk
       ((AlgebraicNumber.isReal_iff cubicGenerator).mp
-        CubeTwo.realAlgebraic.property),
+        selectedCubic.property),
     Rat.cast_eq_zero]
 
 private def convertedRootPasses : Bool :=

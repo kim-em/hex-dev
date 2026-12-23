@@ -155,8 +155,7 @@ uses a positional index to retrieve recorded signs. The index is untrusted:
 {name Hex.RCF.RealCoefficients.FieldCells.checkIndex_eq}`checkIndex_eq` proves
 the same Boolean result as the original checker for every packet, including
 malformed routes and missing signs. Indexing does not skip any retained row
-or authenticate a claim by its hash. Set `rcf.algebraic.indexSigns` to `false`
-to use linear lookup with the same mathematical acceptance conditions.
+or authenticate a claim by its hash.
 
 The explicit APIs also remain available for supplied certificates. They require
 source preparation, divisor authentication and ordinary-kernel quotation.

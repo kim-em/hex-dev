@@ -1,0 +1,12 @@
+import HexVirtualSubst.Bench
+/-! The share of `dense`'s output coefficients and substituted-disjunct coefficients outside Lean's
+small `Int` range (`|c| > 2³¹ - 1`, `LEAN_MAX_SMALL_INT` on 64-bit). -/
+open Hex.RealFormula Hex.VirtualSubst Hex.VirtualSubst.Bench
+def big (c : Int) : Bool := c.natAbs > 2147483647
+def share (ps : List ListPoly) : String :=
+  let cs := ps.flatMap fun p => p.map (·.2)
+  s!"coefficients={cs.length} big={(cs.filter big).length}"
+#eval do
+  for k in [16, 64, 128, 256] do
+    let φ := prepDense k
+    IO.println s!"dense k={k} output: {share (Formula.polys (elimOutput 1 φ))}; disjuncts: {share (unnormalized 1 φ)}"

@@ -1,0 +1,60 @@
+env: lean=4.37.0, os=linux, arch=x86_64, commit=47f821e-dirty, 2026-12-23T02:19:26Z, host=dev-desktop
+Hex.VirtualSubst.Bench.decideReflect    expected complexity: k ^ 3 * Nat.log2 (k + 1)    [warm cache]
+  param  per-call    repeats  C
+      4   59.672 µs  ×2^10    C=470.004 [trial 1/3] †
+      8  202.573 µs  ×2^8     C=130.828 [trial 1/3]
+     16  866.805 µs  ×2^6     C= 52.906 [trial 1/3]
+     32    4.523 ms  ×2^4     C= 27.647 [trial 1/3]
+     64   30.353 ms  ×2^1     C= 19.298 [trial 1/3]
+      4   60.283 µs  ×2^10    C=470.004 [trial 2/3] †
+      8  200.951 µs  ×2^8     C=130.828 [trial 2/3]
+     16  867.810 µs  ×2^6     C= 52.906 [trial 2/3]
+     32    4.530 ms  ×2^4     C= 27.647 [trial 2/3]
+     64   30.317 ms  ×2^1     C= 19.298 [trial 2/3]
+      4   60.160 µs  ×2^10    C=470.004 [trial 3/3] †
+      8  198.173 µs  ×2^8     C=130.828 [trial 3/3]
+     16  861.514 µs  ×2^6     C= 52.906 [trial 3/3]
+     32    4.536 ms  ×2^4     C= 27.647 [trial 3/3]
+     64   30.578 ms  ×2^1     C= 19.298 [trial 3/3]
+  verdict: inconclusive (cMin=19.298, cMax=130.828, β=-0.922, looks faster than declared by ~n^0.922)
+  per-spawn floor (harness self-measurement): 32.632 ms
+  peak RSS: 72_884 kB..74_408 kB (across 15 ok row(s))
+  trial summaries (3 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        4  3/3      60.160 µs   59.672 µs   60.283 µs  1.015%
+        8  3/3     200.951 µs  198.173 µs  202.573 µs  2.190%
+       16  3/3     866.805 µs  861.514 µs  867.810 µs  0.726%
+       32  3/3       4.530 ms    4.523 ms    4.536 ms  0.272%
+       64  3/3      30.353 ms   30.317 ms   30.578 ms  0.862%
+
+Hex.VirtualSubst.Bench.decideCertified    expected complexity: k ^ 3    [warm cache]
+  param  per-call    repeats  C
+      4  154.992 µs  ×2^8     C=2421.761 [trial 1/3] †
+      8  520.219 µs  ×2^7     C=1016.054 [trial 1/3]
+     16    2.280 ms  ×2^5     C= 555.640 [trial 1/3]
+     32   11.402 ms  ×2^3     C= 349.256 [trial 1/3]
+     64   68.966 ms  ×2^0     C= 262.494 [trial 1/3]
+      4  152.111 µs  ×2^8     C=2421.761 [trial 2/3] †
+      8  522.148 µs  ×2^7     C=1016.054 [trial 2/3]
+     16    2.275 ms  ×2^5     C= 555.640 [trial 2/3]
+     32   11.444 ms  ×2^3     C= 349.256 [trial 2/3]
+     64   68.811 ms  ×2^0     C= 262.494 [trial 2/3]
+      4  158.917 µs  ×2^8     C=2421.761 [trial 3/3] †
+      8  518.980 µs  ×2^7     C=1016.054 [trial 3/3]
+     16    2.276 ms  ×2^5     C= 555.640 [trial 3/3]
+     32   11.732 ms  ×2^3     C= 349.256 [trial 3/3]
+     64   67.700 ms  ×2^0     C= 262.494 [trial 3/3]
+  verdict: inconclusive (cMin=262.494, cMax=1016.054, β=-0.653, looks faster than declared by ~n^0.653)
+  per-spawn floor (harness self-measurement): 32.442 ms
+  peak RSS: 72_848 kB..77_868 kB (across 15 ok row(s))
+  trial summaries (3 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        4  3/3     154.992 µs  152.111 µs  158.917 µs  4.391%
+        8  3/3     520.219 µs  518.980 µs  522.148 µs  0.609%
+       16  3/3       2.276 ms    2.275 ms    2.280 ms  0.231%
+       32  3/3      11.444 ms   11.402 ms   11.732 ms  2.883%
+       64  3/3      68.811 ms   67.700 ms   68.966 ms  1.840%
+
+common params (apples-to-apples): 4, 8, 16, 32, 64, 4, 8, 16, 32, 64, 4, 8, 16, 32, 64
+agreement: all functions agree on common params
+exported to reports/data/hex-virtual-subst-bench/run6-compare-decide.jsonl

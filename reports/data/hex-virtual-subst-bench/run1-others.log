@@ -1,0 +1,29 @@
+Hex.VirtualSubst.Bench.others    expected complexity: k    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=39b8206-dirty, 2026-12-22T23:23:14Z, host=dev-desktop
+  param  per-call    repeats  C
+    256   64.005 µs  ×2^10    C=244.383 [trial 1/3] †
+    512  128.207 µs  ×2^9     C=250.632 [trial 1/3]
+  1_024  262.033 µs  ×2^8     C=255.892 [trial 1/3]
+  2_048  534.638 µs  ×2^7     C=264.978 [trial 1/3]
+  4_096    1.144 ms  ×2^6     C=279.346 [trial 1/3]
+    256   62.249 µs  ×2^10    C=244.383 [trial 2/3] †
+    512  131.450 µs  ×2^9     C=250.632 [trial 2/3]
+  1_024  257.848 µs  ×2^8     C=255.892 [trial 2/3]
+  2_048  542.674 µs  ×2^7     C=264.978 [trial 2/3]
+  4_096    1.147 ms  ×2^6     C=279.346 [trial 2/3]
+    256   62.562 µs  ×2^10    C=244.383 [trial 3/3] †
+    512  128.323 µs  ×2^9     C=250.632 [trial 3/3]
+  1_024  268.964 µs  ×2^8     C=255.892 [trial 3/3]
+  2_048  561.883 µs  ×2^6     C=264.978 [trial 3/3]
+  4_096    1.144 ms  ×2^6     C=279.346 [trial 3/3]
+  verdict: consistent with declared complexity (cMin=250.632, cMax=279.346, β=+0.052)
+  per-spawn floor (harness self-measurement): 31.890 ms
+  peak RSS: 72_808 kB..76_252 kB (across 15 ok row(s))
+  trial summaries (3 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+      256  3/3      62.562 µs   62.249 µs   64.005 µs  2.806%
+      512  3/3     128.323 µs  128.207 µs  131.450 µs  2.527%
+    1_024  3/3     262.033 µs  257.848 µs  268.964 µs  4.242%
+    2_048  3/3     542.674 µs  534.638 µs  561.883 µs  5.021%
+    4_096  3/3       1.144 ms    1.144 ms    1.147 ms  0.306%
+exported to reports/data/hex-virtual-subst-bench/run1-others.jsonl

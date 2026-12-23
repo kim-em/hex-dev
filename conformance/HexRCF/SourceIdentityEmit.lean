@@ -5,6 +5,7 @@ Authors: Kim Morrison
 -/
 import HexRCF.SourceIdentityPacket
 import HexSignDet.Codec.Bytes
+import HexRealCoefficients.Fixtures
 open Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
 open Hex.RCF.SelectedRootTests Hex.RCF.SourceIdentityCases
 open Hex.RCF.SelectedRootTests.SourceIdentityPackets

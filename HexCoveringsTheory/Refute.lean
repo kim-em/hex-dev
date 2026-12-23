@@ -22,12 +22,15 @@ open Polynomial Hex Hex.Coverings TauCeti Set
 
 namespace HexCoveringsTheory
 
-theorem Fact.check_coord {s : LiteralSample} {j : ℕ} {f : KPoly} {fact : Fact} {c : Count}
+/-- If `fact.check s j f` accepts, the sample `s` has a coordinate at index `j - 1`, the
+coordinate the fact counts roots relative to. -/
+private theorem Fact.check_coord {s : LiteralSample} {j : ℕ} {f : KPoly} {fact : Fact} {c : Count}
     (h : fact.check s j f = some c) : j - 1 < s.coords.length := by
   cases hcj : s.coords[j - 1]? with
   | none => simp [Fact.check, hcj] at h
   | some _ => exact (List.getElem?_eq_some_iff.1 hcj).1
 
+/-- If `l.mapM g = some l'`, every `b ∈ l'` comes from some `a ∈ l` with `g a = some b`. -/
 theorem mem_of_mapM {α β : Type*} {g : α → Option β} :
     ∀ {l : List α} {l' : List β}, l.mapM g = some l' → ∀ b ∈ l', ∃ a ∈ l, g a = some b
   | [], l', h => by simp at h; subst h; simp
@@ -89,12 +92,16 @@ section Sector
 variable {path : Cert.Path} {k : ℕ} {fam : List KPoly} {members : List ℕ}
   {S : Set (Fin k → ℝ)}
 
+/-- When the polynomial of the lower boundary is a subfamily member, lying above the lower boundary
+means the same for the padded subfamily as for the whole level. -/
 theorem below_subBase {lo : Option (ℕ × ℕ)} (h : ∀ β, lo = some β → β.1 ∈ members) {x : S}
     {t : ℝ} : Below (subBase fam members S) lo x t ↔ Below (onBase fam S) lo x t := by
   rcases lo with _ | ⟨g, a⟩
   · rfl
   · simp only [Below, subBase, h _ rfl, ite_true]
 
+/-- When the polynomial of the upper boundary is a subfamily member, lying below the upper boundary
+means the same for the padded subfamily as for the whole level. -/
 theorem above_subBase {hi : Option (ℕ × ℕ)} (h : ∀ β, hi = some β → β.1 ∈ members) {x : S}
     {t : ℝ} : Above (subBase fam members S) hi x t ↔ Above (onBase fam S) hi x t := by
   rcases hi with _ | ⟨g, a⟩

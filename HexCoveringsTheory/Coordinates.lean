@@ -74,7 +74,7 @@ theorem finSuccEquiv'_coeff_coeff (i : Fin (n + 1)) (f : MvPolynomial (Fin (n + 
 
 /-- Inserting the exponent `e` at position `i` of a Hex monomial is the Mathlib exponent vector
 read by `MvPolynomial.finSuccEquiv' R i`. -/
-theorem monoEquiv_insertVar (i : Fin (n + 1)) (e : ℕ) (m : Mono n) :
+private theorem monoEquiv_insertVar (i : Fin (n + 1)) (e : ℕ) (m : Mono n) :
     monoEquiv (insertVar i e m) =
       Finsupp.equivMapDomain i.cycleRange.symm ((monoEquiv m).cons e) := by
   ext j

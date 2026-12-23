@@ -43,17 +43,20 @@ variable {σ : Type}
 /-- The sum of the absolute values of the coefficients. -/
 noncomputable def l1 (p : MvPolynomial σ ℤ) : Nat := ∑ d ∈ p.support, (p.coeff d).natAbs
 
-theorem l1_eq_sum {p : MvPolynomial σ ℤ} {s : Finset (σ →₀ ℕ)} (h : p.support ⊆ s) :
+private theorem l1_eq_sum {p : MvPolynomial σ ℤ} {s : Finset (σ →₀ ℕ)} (h : p.support ⊆ s) :
     l1 p = ∑ d ∈ s, (p.coeff d).natAbs :=
   Finset.sum_subset h fun d _ hd => by simp [MvPolynomial.notMem_support_iff.mp hd]
 
+/-- The `ℓ¹` norm of the monomial `c · x^d` is `|c|`. -/
 theorem l1_monomial (d : σ →₀ ℕ) (c : ℤ) : l1 (MvPolynomial.monomial d c) = c.natAbs := by
   classical
   rw [l1_eq_sum (MvPolynomial.support_monomial_subset), Finset.sum_singleton,
     MvPolynomial.coeff_monomial, ite_eq_left rfl]
 
+/-- The `ℓ¹` norm of the constant `c` is `|c|`. -/
 theorem l1_C (c : ℤ) : l1 (MvPolynomial.C c : MvPolynomial σ ℤ) = c.natAbs := l1_monomial 0 c
 
+/-- The `ℓ¹` norm is subadditive. -/
 theorem l1_add (p q : MvPolynomial σ ℤ) : l1 (p + q) ≤ l1 p + l1 q := by
   classical
   rw [l1_eq_sum (s := p.support ∪ q.support) MvPolynomial.support_add,
@@ -61,12 +64,15 @@ theorem l1_add (p q : MvPolynomial σ ℤ) : l1 (p + q) ≤ l1 p + l1 q := by
     l1_eq_sum (s := p.support ∪ q.support) Finset.subset_union_right, ← Finset.sum_add_distrib]
   exact Finset.sum_le_sum fun d _ => by simpa using Int.natAbs_add_le (p.coeff d) (q.coeff d)
 
+/-- Negation preserves the `ℓ¹` norm. -/
 theorem l1_neg (p : MvPolynomial σ ℤ) : l1 (-p) = l1 p := by
   simp [l1, MvPolynomial.support_neg]
 
+/-- The `ℓ¹` norm of a difference is at most the sum of the norms. -/
 theorem l1_sub (p q : MvPolynomial σ ℤ) : l1 (p - q) ≤ l1 p + l1 q := by
   rw [sub_eq_add_neg, ← l1_neg q]; exact l1_add _ _
 
+/-- The `ℓ¹` norm of a finite sum is at most the sum of the norms of its terms. -/
 theorem l1_sum {ι : Type} (s : Finset ι) (F : ι → MvPolynomial σ ℤ) :
     l1 (∑ i ∈ s, F i) ≤ ∑ i ∈ s, l1 (F i) := by
   classical
@@ -76,7 +82,8 @@ theorem l1_sum {ι : Type} (s : Finset ι) (F : ι → MvPolynomial σ ℤ) :
     rw [Finset.sum_insert ha, Finset.sum_insert ha]
     exact (l1_add _ _).trans (Nat.add_le_add_left ih _)
 
-theorem l1_monomial_mul (a : σ →₀ ℕ) (c : ℤ) (q : MvPolynomial σ ℤ) :
+/-- The `ℓ¹` norm of `(c · x^a) · q` is at most `|c|` times the `ℓ¹` norm of `q`. -/
+private theorem l1_monomial_mul (a : σ →₀ ℕ) (c : ℤ) (q : MvPolynomial σ ℤ) :
     l1 (MvPolynomial.monomial a c * q) ≤ c.natAbs * l1 q := by
   conv_lhs => rw [q.as_sum, Finset.mul_sum]
   refine (l1_sum _ _).trans ?_
@@ -84,15 +91,19 @@ theorem l1_monomial_mul (a : σ →₀ ℕ) (c : ℤ) (q : MvPolynomial σ ℤ) 
   refine Finset.sum_le_sum fun b _ => ?_
   rw [MvPolynomial.monomial_mul_monomial, l1_monomial, Int.natAbs_mul]
 
+/-- The `ℓ¹` norm is submultiplicative: expanding `p` into monomials, each contributes at most its
+coefficient's absolute value times the norm of `q`. -/
 theorem l1_mul (p q : MvPolynomial σ ℤ) : l1 (p * q) ≤ l1 p * l1 q := by
   conv_lhs => rw [p.as_sum, Finset.sum_mul]
   refine (l1_sum _ _).trans ?_
   rw [l1, Finset.sum_mul]
   exact Finset.sum_le_sum fun a _ => l1_monomial_mul a _ q
 
+/-- The `ℓ¹` norm of `1` is `1`. -/
 theorem l1_one : l1 (1 : MvPolynomial σ ℤ) = 1 := by
   rw [← MvPolynomial.C_1, l1_C]; rfl
 
+/-- The `ℓ¹` norm of `pⁿ` is at most the `n`-th power of the norm of `p`. -/
 theorem l1_pow (p : MvPolynomial σ ℤ) : ∀ n, l1 (p ^ n) ≤ l1 p ^ n
   | 0 => by rw [pow_zero, pow_zero, l1_one]
   | n + 1 => by
@@ -146,7 +157,7 @@ def pw : List (Nat × Nat) → Nat → Nat
   | [], _ => 0
   | vb :: vs, i => if i = vb.1 then 1 else vb.2 * pw vs i
 
-theorem pw_of_not_mem : ∀ {vars : List (Nat × Nat)} {i : Nat}, i ∉ vars.map Prod.fst →
+private theorem pw_of_not_mem : ∀ {vars : List (Nat × Nat)} {i : Nat}, i ∉ vars.map Prod.fst →
     pw vars i = 0
   | [], _, _ => rfl
   | vb :: vs, i, h => by
@@ -159,7 +170,7 @@ def value : List (Nat × Nat) → (Nat → Nat) → Nat
   | vb :: vs, g => g vb.1 + vb.2 * value vs g
 
 /-- Digits below their radices are determined by the number. -/
-theorem value_inj : ∀ {vars : List (Nat × Nat)} {g g' : Nat → Nat},
+private theorem value_inj : ∀ {vars : List (Nat × Nat)} {g g' : Nat → Nat},
     (∀ vb ∈ vars, g vb.1 < vb.2) → (∀ vb ∈ vars, g' vb.1 < vb.2) →
     value vars g = value vars g' → ∀ vb ∈ vars, g vb.1 = g' vb.1
   | [], _, _, _, _, _ => by simp
@@ -181,9 +192,12 @@ theorem value_inj : ∀ {vars : List (Nat × Nat)} {g g' : Nat → Nat},
 def expoV (vars : List (Nat × Nat)) (d : Fin k → ℕ) : Nat := ∑ i, d i * pw vars i
 
 /-- The entry of an exponent function at a natural number, `0` past the arity. -/
-def at' (d : Fin k → ℕ) (v : Nat) : Nat := if h : v < k then d ⟨v, h⟩ else 0
+private def at' (d : Fin k → ℕ) (v : Nat) : Nat := if h : v < k then d ⟨v, h⟩ else 0
 
-theorem expoV_eq : ∀ {vars : List (Nat × Nat)}, (vars.map Prod.fst).Nodup → ∀ d : Fin k → ℕ,
+/-- For distinct listed variables, `expoV vars d` is the mixed-radix weighted sum of the listed
+exponents in `d`, a listed index outside the arity reading as `0`. Exponents may be at or above
+their radix. -/
+private theorem expoV_eq : ∀ {vars : List (Nat × Nat)}, (vars.map Prod.fst).Nodup → ∀ d : Fin k → ℕ,
     expoV vars d = value vars (at' d)
   | [], _, d => by simp [expoV, pw, value]
   | vb :: vs, hn, d => by
@@ -209,7 +223,7 @@ theorem expoV_eq : ∀ {vars : List (Nat × Nat)}, (vars.map Prod.fst).Nodup →
 
 /-- Exponent functions with each listed exponent below its radix and the others zero have
 distinct `expoV`. -/
-theorem expoV_inj {vars : List (Nat × Nat)} (hn : (vars.map Prod.fst).Nodup)
+private theorem expoV_inj {vars : List (Nat × Nat)} (hn : (vars.map Prod.fst).Nodup)
     (hpos : ∀ vb ∈ vars, 0 < vb.2) {d e : Fin k → ℕ}
     (hd0 : ∀ i : Fin k, i.val ∉ vars.map Prod.fst → d i = 0)
     (he0 : ∀ i : Fin k, i.val ∉ vars.map Prod.fst → e i = 0)
@@ -237,6 +251,8 @@ theorem expoV_inj {vars : List (Nat × Nat)} (hn : (vars.map Prod.fst).Nodup)
 noncomputable def kronV (vars : List (Nat × Nat)) : MvPolynomial (Fin k) ℤ →+* ℤ[X] :=
   MvPolynomial.eval₂Hom C fun i : Fin k => X ^ pw vars i.val
 
+/-- `kronV vars` sends the monomial `a · x^d` to `a · X^(expoV vars d)`, where
+`expoV vars d = ∑ᵢ dᵢ · pw vars i`. -/
 theorem kronV_monomial (vars : List (Nat × Nat)) (d : Fin k →₀ ℕ) (a : ℤ) :
     kronV vars (MvPolynomial.monomial d a) = C a * X ^ expoV vars d := by
   rw [kronV, MvPolynomial.coe_eval₂Hom, MvPolynomial.eval₂_monomial,
@@ -245,11 +261,13 @@ theorem kronV_monomial (vars : List (Nat × Nat)) (d : Fin k →₀ ℕ) (a : �
   rw [Finset.prod_pow_eq_pow_sum, expoV]
   simp only [Nat.mul_comm]
 
-theorem kronV_sum (vars : List (Nat × Nat)) (p : MvPolynomial (Fin k) ℤ) :
+private theorem kronV_sum (vars : List (Nat × Nat)) (p : MvPolynomial (Fin k) ℤ) :
     kronV vars p = ∑ d ∈ p.support, C (p.coeff d) * X ^ expoV vars d := by
   conv_lhs => rw [p.as_sum, map_sum]
   simp only [kronV_monomial]
 
+/-- Each coefficient of `kronV vars p` is at most the `ℓ¹` norm of `p` in absolute value: the
+coefficient of `X^m` is the sum of the coefficients of the monomials sent to `X^m`. -/
 theorem natAbs_coeff_kronV (vars : List (Nat × Nat)) (p : MvPolynomial (Fin k) ℤ) (m : Nat) :
     ((kronV vars p).coeff m).natAbs ≤ l1 p := by
   rw [kronV_sum, finsetSum_coeff]
@@ -257,6 +275,9 @@ theorem natAbs_coeff_kronV (vars : List (Nat × Nat)) (p : MvPolynomial (Fin k) 
   rw [coeff_C_mul_X_pow]
   split <;> simp
 
+/-- **Injectivity of the substitution.** For distinct listed variables with positive radices, a
+polynomial free of the unlisted variables and of degree below `bⱼ` in the `j`-th listed variable
+is zero if `kronV` sends it to zero: its monomials go to distinct powers of `X`. -/
 theorem kronV_eq_zero {vars : List (Nat × Nat)} (hn : (vars.map Prod.fst).Nodup)
     (hpos : ∀ vb ∈ vars, 0 < vb.2)
     {p : MvPolynomial (Fin k) ℤ}
@@ -292,17 +313,17 @@ variable {α : Type} (ν : α → Nat)
 /-- The sum of `ν` over a list. -/
 def S (l : List α) : Nat := (l.map ν).sum
 
-theorem le_S {l : List α} {x : α} (hx : x ∈ l) : ν x ≤ S ν l :=
+private theorem le_S {l : List α} {x : α} (hx : x ∈ l) : ν x ≤ S ν l :=
   List.le_sum_of_mem (List.mem_map_of_mem hx)
 
-theorem S_append (a b : List α) : S ν (a ++ b) = S ν a + S ν b := by simp [S]
+private theorem S_append (a b : List α) : S ν (a ++ b) = S ν a + S ν b := by simp [S]
 
-theorem S_dropLast (l : List α) : S ν l.dropLast ≤ S ν l := by
+private theorem S_dropLast (l : List α) : S ν l.dropLast ≤ S ν l := by
   rcases List.eq_nil_or_concat l with rfl | ⟨L, b, rfl⟩
   · simp
   · rw [List.concat_eq_append, List.dropLast_concat, S_append]; omega
 
-theorem S_addWith {add : α → α → α} (h : ∀ x y, ν (add x y) ≤ ν x + ν y) :
+private theorem S_addWith {add : α → α → α} (h : ∀ x y, ν (add x y) ≤ ν x + ν y) :
     ∀ a b : List α, S ν (addWith add a b) ≤ S ν a + S ν b
   | [], b => by simp [addWith, S]
   | _ :: _, [] => by simp [addWith, S]
@@ -312,7 +333,7 @@ theorem S_addWith {add : α → α → α} (h : ∀ x y, ν (add x y) ≤ ν x +
     simp only [addWith, S, List.map_cons, List.sum_cons] at *
     omega
 
-theorem S_map_mul {mul : α → α → α} (h : ∀ x y, ν (mul x y) ≤ ν x * ν y) (c : α) :
+private theorem S_map_mul {mul : α → α → α} (h : ∀ x y, ν (mul x y) ≤ ν x * ν y) (c : α) :
     ∀ l : List α, S ν (l.map (mul c)) ≤ ν c * S ν l
   | [] => by simp [S]
   | x :: xs => by
@@ -321,11 +342,11 @@ theorem S_map_mul {mul : α → α → α} (h : ∀ x y, ν (mul x y) ≤ ν x *
     simp only [S, List.map_cons, List.sum_cons, Nat.mul_add] at *
     omega
 
-theorem S_replicate_append {z : α} (hz : ν z = 0) (n : Nat) (b : List α) :
+private theorem S_replicate_append {z : α} (hz : ν z = 0) (n : Nat) (b : List α) :
     S ν (List.replicate n z ++ b) = S ν b := by
   simp [S, hz]
 
-theorem le_S_getLastD {z : α} (hz : ν z = 0) (a : List α) : ν (a.getLastD z) ≤ S ν a := by
+private theorem le_S_getLastD {z : α} (hz : ν z = 0) (a : List α) : ν (a.getLastD z) ≤ S ν a := by
   rw [List.getLastD_eq_getLast?]
   cases hl : a.getLast? with
   | none => simp [hz]
@@ -376,10 +397,10 @@ def Bd (vars : List Nat) (v n : Nat) (x : RealFormula.Poly k) : Prop :=
   (∀ i : Fin k, i.val ∉ vars → (toMv x).degreeOf i = 0) ∧
     ∀ i : Fin k, i.val = v → (toMv x).degreeOf i ≤ n
 
-theorem bd_zero (vars : List Nat) (v n : Nat) : Bd vars v n (0 : RealFormula.Poly k) := by
+private theorem bd_zero (vars : List Nat) (v n : Nat) : Bd vars v n (0 : RealFormula.Poly k) := by
   constructor <;> intro i _ <;> simp
 
-theorem bd_add {vars : List Nat} {v n : Nat} {x y : RealFormula.Poly k} (hx : Bd vars v n x)
+private theorem bd_add {vars : List Nat} {v n : Nat} {x y : RealFormula.Poly k} (hx : Bd vars v n x)
     (hy : Bd vars v n y) : Bd vars v n (x + y) := by
   constructor
   · intro i hi
@@ -390,7 +411,8 @@ theorem bd_add {vars : List Nat} {v n : Nat} {x y : RealFormula.Poly k} (hx : Bd
     rw [map_add]
     exact (MvPolynomial.degreeOf_add_le i _ _).trans (max_le (hx.2 i hi) (hy.2 i hi))
 
-theorem bd_mul {vars : List Nat} {v m n : Nat} {x y : RealFormula.Poly k} (hx : Bd vars v m x)
+private theorem bd_mul {vars : List Nat} {v m n : Nat} {x y : RealFormula.Poly k}
+    (hx : Bd vars v m x)
     (hy : Bd vars v n y) : Bd vars v (m + n) (x * y) := by
   constructor
   · intro i hi
@@ -401,45 +423,45 @@ theorem bd_mul {vars : List Nat} {v m n : Nat} {x y : RealFormula.Poly k} (hx : 
     rw [map_mul]
     exact (MvPolynomial.degreeOf_mul_le i _ _).trans (Nat.add_le_add (hx.2 i hi) (hy.2 i hi))
 
-theorem bd_neg {vars : List Nat} {v n : Nat} {x : RealFormula.Poly k} (hx : Bd vars v n x) :
+private theorem bd_neg {vars : List Nat} {v n : Nat} {x : RealFormula.Poly k} (hx : Bd vars v n x) :
     Bd vars v n (-x) := by
   constructor <;> intro i hi <;> rw [map_neg, MvPolynomial.degreeOf_neg]
   · exact hx.1 i hi
   · exact hx.2 i hi
 
-theorem bd_mono {vars : List Nat} {v m n : Nat} {x : RealFormula.Poly k} (h : m ≤ n)
+private theorem bd_mono {vars : List Nat} {v m n : Nat} {x : RealFormula.Poly k} (h : m ≤ n)
     (hx : Bd vars v m x) : Bd vars v n x := ⟨hx.1, fun i hi => (hx.2 i hi).trans h⟩
 
-theorem bd_C (vars : List Nat) (v n : Nat) (c : ℤ) {x : RealFormula.Poly k}
+private theorem bd_C (vars : List Nat) (v n : Nat) (c : ℤ) {x : RealFormula.Poly k}
     (hx : toMv x = MvPolynomial.C c) : Bd vars v n x := by
   constructor <;> intro i _ <;> rw [hx, MvPolynomial.degreeOf_C]
   exact Nat.zero_le _
 
-theorem bd_one (vars : List Nat) (v n : Nat) : Bd vars v n (1 : RealFormula.Poly k) :=
+private theorem bd_one (vars : List Nat) (v n : Nat) : Bd vars v n (1 : RealFormula.Poly k) :=
   bd_C vars v n 1 (by rw [map_one, MvPolynomial.C_1])
 
-theorem bd_pow {vars : List Nat} {v n : Nat} {x : RealFormula.Poly k} (hx : Bd vars v n x) :
+private theorem bd_pow {vars : List Nat} {v n : Nat} {x : RealFormula.Poly k} (hx : Bd vars v n x) :
     ∀ m, Bd vars v (m * n) (x ^ m)
   | 0 => by rw [pow_zero]; exact bd_one vars v _
   | m + 1 => by
     rw [pow_succ, Nat.succ_mul]; exact bd_mul (bd_pow hx m) hx
 
-theorem norm_add (x y : RealFormula.Poly k) : norm (x + y) ≤ norm x + norm y := by
+private theorem norm_add (x y : RealFormula.Poly k) : norm (x + y) ≤ norm x + norm y := by
   rw [norm, map_add]; exact l1_add _ _
 
-theorem norm_mul (x y : RealFormula.Poly k) : norm (x * y) ≤ norm x * norm y := by
+private theorem norm_mul (x y : RealFormula.Poly k) : norm (x * y) ≤ norm x * norm y := by
   rw [norm, map_mul]; exact l1_mul _ _
 
-theorem norm_neg (x : RealFormula.Poly k) : norm (-x) = norm x := by
+private theorem norm_neg (x : RealFormula.Poly k) : norm (-x) = norm x := by
   rw [norm, map_neg, l1_neg]; rfl
 
-theorem norm_zero : norm (0 : RealFormula.Poly k) = 0 := by
+private theorem norm_zero : norm (0 : RealFormula.Poly k) = 0 := by
   simp [norm, l1]
 
-theorem norm_pow (x : RealFormula.Poly k) (m : Nat) : norm (x ^ m) ≤ norm x ^ m := by
+private theorem norm_pow (x : RealFormula.Poly k) (m : Nat) : norm (x ^ m) ≤ norm x ^ m := by
   rw [norm, map_pow]; exact l1_pow _ _
 
-theorem toMv_negOnePow (n : Nat) :
+private theorem toMv_negOnePow (n : Nat) :
     toMv (DensePoly.negOnePow (R := RealFormula.Poly k) n) = MvPolynomial.C ((-1) ^ n) := by
   rw [DensePoly.negOnePow_eq_sign]
   unfold SubresultantMinor.sign
@@ -450,7 +472,8 @@ theorem toMv_negOnePow (n : Nat) :
     change toMv (0 - 1) = _
     rw [map_sub, map_zero, map_one, zero_sub, map_neg, MvPolynomial.C_1]
 
-theorem norm_negOnePow (n : Nat) : norm (DensePoly.negOnePow (R := RealFormula.Poly k) n) = 1 := by
+private theorem norm_negOnePow (n : Nat) :
+    norm (DensePoly.negOnePow (R := RealFormula.Poly k) n) = 1 := by
   rw [norm, toMv_negOnePow, l1_C, Int.natAbs_pow]; simp
 
 /-- **Injectivity at the point.** Two polynomials free of the unlisted variables, of degree
@@ -479,12 +502,15 @@ theorem eq_of_evalAt {pt : Point} (hn : pt.listed.Nodup) {d : Nat → Nat}
   · rw [map_sub, eval_sub, sub_eq_zero]; exact h
 
 /-- `place` is the mixed-radix number with the listed entries as digits. -/
-theorem place_eq (e : List Nat) :
+private theorem place_eq (e : List Nat) :
     ∀ vars : List (Nat × Nat), place vars e = value vars (e.getD · 0)
   | [] => rfl
   | vb :: vs => by rw [place, place_eq e vs, value]
 
-theorem evalAt_monomial {pt : Point} (hn : pt.listed.Nodup) {e : List Nat} (he : e.length = k)
+/-- For distinct listed variables and `e.length = k`, evaluation at `pt` sends the monomial with
+exponent list `e` and coefficient `a` to `a · (2^pt.W)^(place pt.vars e)`. -/
+private theorem evalAt_monomial {pt : Point} (hn : pt.listed.Nodup) {e : List Nat}
+    (he : e.length = k)
     (a : ℤ) : evalAt pt (MvPoly.monomial (MvPoly.Kernel.mono k e) a : RealFormula.Poly k) =
       a * ((2 : ℤ) ^ pt.W) ^ place pt.vars e := by
   change ((kronV pt.vars) (toMv (MvPoly.monomial (MvPoly.Kernel.mono k e) a))).eval _ = _
@@ -501,6 +527,7 @@ theorem evalAt_monomial {pt : Point} (hn : pt.listed.Nodup) {e : List Nat} (he :
   · next h =>
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega)]; rfl
 
+/-- `shiftI v s` is `v · 2^s`, for negative `v` as well as nonnegative. -/
 theorem shiftI_eq (v : Int) (s : Nat) : shiftI v s = v * 2 ^ s := by
   have h1 : (1 : Nat) ≤ 2 ^ s := Nat.one_le_two_pow
   cases v with
@@ -514,9 +541,12 @@ theorem shiftI_eq (v : Int) (s : Nat) : shiftI v s = v * 2 ^ s := by
     ring
 
 /-- The value of a list of `(place, coefficient)` pairs. -/
-def val (W : Nat) (l : List (Nat × Int)) : Int := (l.map fun t => t.2 * ((2 : ℤ) ^ W) ^ t.1).sum
+private def val (W : Nat) (l : List (Nat × Int)) : Int :=
+  (l.map fun t => t.2 * ((2 : ℤ) ^ W) ^ t.1).sum
 
-theorem mergeRound_val (W : Nat) : ∀ l, val W (mergeRound W l) = val W l
+/-- Replacing adjacent pairs by one pair at their smaller place preserves the sum
+`∑ (p, a), a · 2^(W·p)`. -/
+private theorem mergeRound_val (W : Nat) : ∀ l, val W (mergeRound W l) = val W l
   | (p, a) :: (q, b) :: r => by
     have ih := mergeRound_val W r
     simp only [mergeRound, val, List.map_cons, List.sum_cons, iadd, shiftI_eq] at ih ⊢
@@ -534,7 +564,9 @@ theorem mergeRound_val (W : Nat) : ∀ l, val W (mergeRound W l) = val W l
   | [] => rfl
   | [_] => rfl
 
-theorem mergeAll_val (W : Nat) : ∀ n l, val W (mergeAll W n l) = val W l
+/-- Any number of rounds of `mergeAll` preserves the sum `∑ (p, a), a · 2^(W·p)`, also when the
+fuel runs out with several pairs left. -/
+private theorem mergeAll_val (W : Nat) : ∀ n l, val W (mergeAll W n l) = val W l
   | 0, _ => rfl
   | n + 1, l => by
     unfold mergeAll
@@ -542,7 +574,8 @@ theorem mergeAll_val (W : Nat) : ∀ n l, val W (mergeAll W n l) = val W l
     · rfl
     · rw [mergeAll_val W n, mergeRound_val]
 
-theorem foldl_shift (W : Nat) (l : List (Nat × Int)) :
+/-- Starting from `a`, the fold returns `a + ∑ (p, v), v · 2^(W·p)`, the sum taken over `l`. -/
+private theorem foldl_shift (W : Nat) (l : List (Nat × Int)) :
     ∀ a, l.foldl (fun a t => Int.add a (shiftI t.2 (W * t.1))) a = a + val W l := by
   induction l with
   | nil => intro a; simp [val]
@@ -551,7 +584,10 @@ theorem foldl_shift (W : Nat) (l : List (Nat × Int)) :
     rw [List.foldl_cons, ih, iadd, shiftI_eq]
     simp only [val, List.map_cons, List.sum_cons, pow_mul]; ring
 
-theorem val_places {pt : Point} (hn : pt.listed.Nodup) {c : KPoly} (hc : ∀ t ∈ c, t.1.length = k) :
+/-- For distinct listed variables and exponent lists of length `k`, the sum of `a · 2^(pt.W·p)`
+over the pairs `(p, a)` of `places pt c` is the evaluation at `pt` of the polynomial `c` denotes. -/
+private theorem val_places {pt : Point} (hn : pt.listed.Nodup) {c : KPoly}
+    (hc : ∀ t ∈ c, t.1.length = k) :
     val pt.W (places pt c) = evalAt pt (MvPoly.Kernel.denote c : RealFormula.Poly k) := by
   induction c with
   | nil => simp [places, val, MvPoly.Kernel.denote]
@@ -565,6 +601,8 @@ theorem ev_eq {pt : Point} (hn : pt.listed.Nodup) {c : KPoly} (hc : ∀ t ∈ c,
     ev pt c = evalAt pt (MvPoly.Kernel.denote c : RealFormula.Poly k) := by
   rw [ev, foldl_shift, zero_add, mergeAll_val, val_places hn hc]
 
+/-- The `ℓ¹` norm of the polynomial `c` denotes is at most `nrm c`, the sum of the absolute values
+of the coefficients of the terms of `c` before like terms are collected. -/
 theorem norm_denote (c : KPoly) : norm (MvPoly.Kernel.denote c : RealFormula.Poly k) ≤ nrm c := by
   induction c with
   | nil => simp [MvPoly.Kernel.denote, nrm, norm, l1]
@@ -574,6 +612,8 @@ theorem norm_denote (c : KPoly) : norm (MvPoly.Kernel.denote c : RealFormula.Pol
     rw [norm, toMv, HexMvPolyTheory.equiv_apply, HexMvPolyTheory.toMvPolynomial_monomial,
       l1_monomial]
 
+/-- An accepted `fits k vars c` means `c` is canonical in `k` variables and every exponent entry at
+a variable outside `vars` is zero. -/
 theorem fits_spec {vars : List Nat} {c : KPoly} (h : fits k vars c = true) :
     MvPoly.Kernel.Canonical k c ∧ ∀ t ∈ c, ∀ i < k, i ∉ vars → t.1.getD i 0 = 0 := by
   simp only [fits, Bool.and_eq_true, List.all_eq_true, List.mem_range, Bool.or_eq_true,
@@ -583,7 +623,10 @@ theorem fits_spec {vars : List Nat} {c : KPoly} (h : fits k vars c = true) :
   · exact absurd h' hv
   · exact h'
 
-theorem bd_denote {vars : List Nat} {c : KPoly}
+/-- If every term of `c` has exponent zero at each variable outside `vars`, the polynomial `c`
+denotes does not involve those variables, and its degree in `v` is at most `deg v c`, the
+largest exponent at position `v` among the terms, a missing entry read as zero. -/
+private theorem bd_denote {vars : List Nat} {c : KPoly}
     (hc : ∀ t ∈ c, ∀ i < k, i ∉ vars → t.1.getD i 0 = 0) (v : Nat) :
     Bd vars v (deg v c) (MvPoly.Kernel.denote c : RealFormula.Poly k) := by
   induction c with
@@ -615,6 +658,7 @@ section Run
 
 variable {k : Nat}
 
+/-- If `zeroI a` accepts, every entry of `a` is zero, and so is the default `0` past its end. -/
 theorem zeroI_getD : ∀ {a : List Int}, zeroI a = true → ∀ n, a.getD n 0 = 0
   | [], _, n => by simp
   | x :: xs, h, n => by
@@ -623,6 +667,8 @@ theorem zeroI_getD : ∀ {a : List Int}, zeroI a = true → ∀ n, a.getD n 0 = 
     | zero => simpa using h.1
     | succ n => simpa using zeroI_getD h.2 n
 
+/-- The integer list test `eqI` is sound up to trailing zeros: if `eqI a b` accepts, `a` and `b`
+agree at every index, a missing entry reading as `0`. -/
 theorem eqI_getD : ∀ {a b : List Int}, eqI a b = true → ∀ n, a.getD n 0 = b.getD n 0
   | [], b, h, n => by rw [zeroI_getD h n]; simp
   | x :: xs, [], h, n => by
@@ -636,6 +682,7 @@ theorem eqI_getD : ∀ {a b : List Int}, eqI a b = true → ∀ n, a.getD n 0 = 
     | zero => simpa using h.1
     | succ n => simpa using eqI_getD h.2 n
 
+/-- `powI c n` is the integer power `cⁿ`. -/
 theorem powI_eq (c : Int) (n : Nat) : powI c n = c ^ n := by
   cases c with
   | ofNat m =>
@@ -659,19 +706,23 @@ theorem powI_eq (c : Int) (n : Nat) : powI c n = c ^ n := by
       show -((Nat.pow (m + 1) n : Nat) : Int) = _
       rw [Nat.pow_eq, Int.natCast_pow]
 
+/-- An accepted `inBox pt d` puts the degree bound `d v` of each listed variable below its radix. -/
 theorem inBox_spec {pt : Point} {d : Nat → Nat} (h : inBox pt d = true) :
     ∀ vb ∈ pt.vars, d vb.1 < vb.2 := by
   simpa [inBox] using h
 
+/-- If `inNorm pt n` accepts, then `2n < 2^pt.W`. When `n` bounds the sum of two `ℓ¹` norms, this
+is the strict inequality `eq_of_evalAt` uses to infer equality from equal evaluations. -/
 theorem inNorm_spec {pt : Point} {n : Nat} (h : inNorm pt n = true) : 2 * n < 2 ^ pt.W := by
   simp only [inNorm, Nat.blt_eq] at h
   exact lt_of_lt_of_le Nat.lt_log2_self (Nat.pow_le_pow_right (by omega) h)
 
+/-- An accepted point lists each variable at most once. -/
 theorem ok_nodup {pt : Point} (h : pt.ok = true) : pt.listed.Nodup := by
   simp only [Point.ok, Bool.and_eq_true, decide_eq_true_eq] at h
   exact h.1
 
-theorem deg_le_degL (v : Nat) {L : List KPoly} {x : KPoly} (hx : x ∈ L) :
+private theorem deg_le_degL (v : Nat) {L : List KPoly} {x : KPoly} (hx : x ∈ L) :
     deg v x ≤ degL v L := by
   induction L with
   | nil => simp at hx
@@ -681,7 +732,7 @@ theorem deg_le_degL (v : Nat) {L : List KPoly} {x : KPoly} (hx : x ∈ L) :
     · exact le_max_left _ _
     · exact (ih hx).trans (le_max_right _ _)
 
-theorem nrm_le_nrmL {L : List KPoly} {x : KPoly} (hx : x ∈ L) : nrm x ≤ nrmL L := by
+private theorem nrm_le_nrmL {L : List KPoly} {x : KPoly} (hx : x ∈ L) : nrm x ≤ nrmL L := by
   induction L with
   | nil => simp at hx
   | cons y ys ih =>
@@ -690,7 +741,9 @@ theorem nrm_le_nrmL {L : List KPoly} {x : KPoly} (hx : x ∈ L) : nrm x ≤ nrmL
     · omega
     · have := ih hx; omega
 
-theorem S_dl (L : List KPoly) : S norm (dl (k := k) L) ≤ nrmL L := by
+/-- The sum of the `ℓ¹` norms of the polynomials the entries of `L` denote is at most `nrmL L`, the
+sum of the absolute values of all term coefficients stored in `L`. -/
+private theorem S_dl (L : List KPoly) : S norm (dl (k := k) L) ≤ nrmL L := by
   induction L with
   | nil => simp [S, dl, nrmL]
   | cons y ys ih =>
@@ -698,32 +751,42 @@ theorem S_dl (L : List KPoly) : S norm (dl (k := k) L) ≤ nrmL L := by
     simp only [S, dl, List.map_cons, List.sum_cons, nrmL] at *
     omega
 
-theorem bd_of_fits {vars : List Nat} {c : KPoly} (h : fits k vars c = true) (v : Nat) :
+/-- If the checker's test `fits k vars c` accepts the term list `c`, its denotation is free of the
+variables outside `vars` and has degree at most `deg v c` in the variable `v` (`Bd`). -/
+private theorem bd_of_fits {vars : List Nat} {c : KPoly} (h : fits k vars c = true) (v : Nat) :
     Bd vars v (deg v c) (MvPoly.Kernel.denote c : RealFormula.Poly k) :=
   bd_denote (fits_spec h).2 v
 
-theorem bd_dl {vars : List Nat} {L : List KPoly} (hL : ∀ x ∈ L, fits k vars x = true) (v : Nat) :
+/-- If `fits k vars` accepts every term list of `L`, each denoted coefficient in `dl L` is free
+of the variables outside `vars` and has degree at most `degL v L` in the variable `v` (`Bd`). -/
+private theorem bd_dl {vars : List Nat} {L : List KPoly} (hL : ∀ x ∈ L, fits k vars x = true)
+    (v : Nat) :
     ∀ y ∈ dl (k := k) L, Bd vars v (degL v L) y := by
   intro y hy
   obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
   exact bd_mono (deg_le_degL v hx) (bd_of_fits (hL x hx) v)
 
-theorem ev_map {pt : Point} (hn : pt.listed.Nodup) {L : List KPoly}
+/-- If the point lists distinct variables and `fits` accepts every entry of `L`, then `ev pt` gives,
+entry by entry, the evaluations at `pt` of the polynomials the entries denote. -/
+private theorem ev_map {pt : Point} (hn : pt.listed.Nodup) {L : List KPoly}
     (hL : ∀ x ∈ L, fits k pt.listed x = true) :
     L.map (ev pt) = (dl (k := k) L).map (evalAt pt) := by
   simp only [dl, List.map_map]
   exact List.map_congr_left fun x hx => ev_eq hn (fits_spec (hL x hx)).1.1
 
-theorem getLastD_ev (pt : Point) (L : List KPoly) :
+private theorem getLastD_ev (pt : Point) (L : List KPoly) :
     (L.map (ev pt)).getLastD 0 = ev pt (L.getLastD []) := getLastD_map (ev pt) L []
 
-theorem getD_mem_or {α : Type} (l : List α) (n : Nat) (d : α) : l.getD n d ∈ l ∨ l.getD n d = d := by
+private theorem getD_mem_or {α : Type} (l : List α) (n : Nat) (d : α) :
+    l.getD n d ∈ l ∨ l.getD n d = d := by
   rw [List.getD_eq_getElem?_getD]
   cases hn : l[n]? with
   | none => exact Or.inr rfl
   | some x => exact Or.inl (List.mem_of_getElem? hn)
 
-theorem evalAt_negOnePow (pt : Point) (n : Nat) :
+/-- The constant polynomial `(-1)^n` evaluates to `sgnI n`, that is `1` for even `n` and `-1` for
+odd `n`, at every point. -/
+private theorem evalAt_negOnePow (pt : Point) (n : Nat) :
     evalAt pt (DensePoly.negOnePow (R := RealFormula.Poly k) n) = sgnI n := by
   change ((kronV pt.vars) (toMv _)).eval _ = _
   rw [toMv_negOnePow, kronV, MvPolynomial.coe_eval₂Hom, MvPolynomial.eval₂_C, eval_C, sgnI]
@@ -731,16 +794,16 @@ theorem evalAt_negOnePow (pt : Point) (n : Nat) :
   · next h => rw [(Nat.even_iff.mpr (by simpa using h)).neg_one_pow]
   · next h => rw [(Nat.odd_iff.mpr (by simp at h; omega)).neg_one_pow]
 
-theorem norm_negOnePow_le (n : Nat) :
+private theorem norm_negOnePow_le (n : Nat) :
     norm (DensePoly.negOnePow (R := RealFormula.Poly k) n) ≤ 1 := (norm_negOnePow n).le
 
-theorem bd_negOnePow (vars : List Nat) (v n : Nat) :
+private theorem bd_negOnePow (vars : List Nat) (v n : Nat) :
     Bd vars v 0 (DensePoly.negOnePow (R := RealFormula.Poly k) n) :=
   bd_C vars v 0 _ (toMv_negOnePow n)
 
 /-- **One step.** If the values at the point of `prem(Lp, Lc)` and `D · next` agree, and their
 degrees and norms are in range, their coefficients agree. -/
-theorem coeffs_of_eqI {pt : Point} (hn : pt.listed.Nodup) {Lp Lc next : List KPoly}
+private theorem coeffs_of_eqI {pt : Point} (hn : pt.listed.Nodup) {Lp Lc next : List KPoly}
     {D : RealFormula.Poly k} {Dz : Int} {dD : Nat → Nat} {nD : Nat}
     (hp : ∀ x ∈ Lp, fits k pt.listed x = true) (hc : ∀ x ∈ Lc, fits k pt.listed x = true)
     (hnx : ∀ x ∈ next, fits k pt.listed x = true) (hctop : (Lc.getLastD []).isEmpty = false)
@@ -805,8 +868,13 @@ theorem coeffs_of_eqI {pt : Point} (hn : pt.listed.Nodup) {Lp Lc next : List KPo
       · rw [h, norm_zero]; exact Nat.zero_le _
     omega
 
-/-- **The scale identity.** -/
-theorem scale_of_eq {pt : Point} (hn : pt.listed.Nodup) {h hv lc : KPoly} {δ : Nat}
+/-- **The scale identity.** Let the listed variables of `pt` be distinct and let `h`, `hv` and
+`lc` be canonical term lists in which only listed variables occur. Suppose that in each listed
+variable `v` the degree `max (deg h + (δ - 1) · deg hv) (δ · deg lc)` is below the radix of `v`
+(`inBox`), and that twice the norm bound `nrm h · nrm hv ^ (δ - 1) + nrm lc ^ δ` is below
+`2 ^ pt.W` (`inNorm`). If `ev h · (ev hv)^(δ - 1) = (ev lc)^δ` holds for the integer values at
+the point, then `h · hv^(δ - 1) = lc^δ` holds for the polynomials they denote. -/
+private theorem scale_of_eq {pt : Point} (hn : pt.listed.Nodup) {h hv lc : KPoly} {δ : Nat}
     (hh : fits k pt.listed h = true) (hhv : fits k pt.listed hv = true)
     (hlc : fits k pt.listed lc = true)
     (hd : inBox pt (fun v => max (deg v h + (δ - 1) * deg v hv) (δ * deg v lc)) = true)
@@ -903,7 +971,13 @@ theorem walk_run {pt : Point} (hn : pt.listed.Nodup) :
     have hntop' : (s.next.getLastD []).isEmpty = false := by simpa [hne] using hntop
     exact ⟨hntop', walk_run hn rest Lc s.next s.h r hc hnf hctop hntop' hnl hsf h⟩
 
-/-- An accepted `check` at a point establishes the same `Start` as the packed `Chain.check`. -/
+/-- If `Kron.check k pt f g c` accepts at the evaluation point `pt` with result `r`, then
+`Start f g c r` holds, the invariant that the packed `Chain.check` also establishes: the inputs are
+canonical with nonzero leading coefficients and `deg f ≥ deg g ≥ 1`, `c.h₂` denotes `lc(g)^δ` with
+`δ = deg f - deg g`, the first pseudo-remainder of `f` by `g` is `(-1)^(δ+1) · c.g₃`, and either
+`c.g₃` is zero and `r = []`, or the later steps are a `Run` returning `r`. By `start_sound`, `r`
+then denotes the principal subresultant coefficient of index `0` of the polynomials `f` and `g`
+denote, that is, their resultant. -/
 theorem check_start {pt : Point} {f g : List KPoly} {c : Cert} {r : KPoly}
     (h : check k pt f g c = some r) : Start (k := k) f g c r := by
   unfold check at h

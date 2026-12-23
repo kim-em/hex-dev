@@ -6,8 +6,10 @@ Authors: Kim Morrison
 module
 
 public import HexRealCoefficients.Basic
+public import HexRealCoefficients.Fixtures
 public import HexRealCoefficients.FieldIndex
 public meta import HexRealCoefficients.Basic
+public meta import HexRealCoefficients.Fixtures
 public meta import HexRCF.ProofEvidence
 public section
 
@@ -60,7 +62,6 @@ def table? : Option (Table Nat) := Table.build polynomial 1 2 [0, 1, 2] query
 
 set_option maxRecDepth 8192
 set_option maxHeartbeats 2400000
-set_option rcf.algebraic.indexSigns true
 
 private instance : SquareTwo.polynomial.CheckedIrreducible := SquareTwo.checked
 private abbrev hw : atomWitness SquareTwo.polynomial SquareTwo.square := by decide
@@ -137,55 +138,51 @@ run_meta do
     throwError "quotation omitted a sign entry"
 
 -- A true preview with a corrupted scalar reaches kernel replay and fails there.
--- Both lookup and replay modes must retain the same terminal diagnostic and
--- restore caller state. These direct replay calls contain no solver dispatch.
+-- Replay must retain the terminal diagnostic and restore caller state. These
+-- direct replay calls contain no solver dispatch.
 run_meta do
   let .ok data := FieldBuild.produceWithin SquareTwo.polynomial SquareTwo.square hw hp real
     values matrix () 256 5 (monicCore := true) | throwError "replay failure fixture was not produced"
-  for indexed in [false, true] do
-    for combined in [false, true] do
-      let proof ← Lean.withOptions (fun options => options
-          |>.setBool `debug.skipKernelTC true
-          |>.setBool `rcf.algebraic.indexSigns indexed
-          |>.setBool `rcf.algebraic.singleReplay combined) do
-        FieldLiteral.replay (Lean.mkConst ``SquareTwo.polynomial) (Lean.mkConst ``root)
-          (Lean.mkConst ``values) (Lean.mkConst ``matrix) values matrix .existsReal data
-      let constants := proof.getUsedConstants
-      unless constants.contains ``FieldBuild.Result.checkExistsIndex_eq == indexed do
-        throwError "successful frozen replay ignored its lookup mode"
-      Hex.RCF.checkAxioms `Hex.RCF.SignIndexTests proof
+  let proof ← Lean.withOptions (fun options => options.setBool `debug.skipKernelTC true) do
+    FieldLiteral.replay (Lean.mkConst ``SquareTwo.polynomial) (Lean.mkConst ``root)
+      (Lean.mkConst ``values) (Lean.mkConst ``matrix) values matrix .existsReal data
+  unless proof.getUsedConstants.contains ``FieldBuild.Result.checkExistsIndex_eq do
+    throwError "successful frozen replay did not use indexed lookup"
+  Hex.RCF.checkAxioms `Hex.RCF.SignIndexTests proof
   let corrupt := {data with radical.quotient := 0}
-  for indexed in [false, true] do
-    for combined in [false, true] do
-      let before := (← Lean.getMCtx).mvarCounter
-      let failure ← try
-        let _ ← Lean.withOptions (fun options => options
-            |>.setBool `rcf.algebraic.indexSigns indexed
-            |>.setBool `rcf.algebraic.singleReplay combined) do
-          FieldLiteral.replay (Lean.mkConst ``SquareTwo.polynomial) (Lean.mkConst ``root)
-            (Lean.mkConst ``values) (Lean.mkConst ``matrix) values matrix .existsReal corrupt
-        pure none
-      catch error => pure (some (← error.toMessageData.toString))
-      unless failure == some "rcf: fixed-field certificate replay did not prove a true verdict" do
-        throwError "unexpected terminal replay diagnostic: {failure}"
-      unless (← Lean.getMCtx).mvarCounter == before do
-        throwError "terminal replay failure leaked metavariables"
+  let before := (← Lean.getMCtx).mvarCounter
+  let failure ← try
+    let _ ← FieldLiteral.replay (Lean.mkConst ``SquareTwo.polynomial) (Lean.mkConst ``root)
+      (Lean.mkConst ``values) (Lean.mkConst ``matrix) values matrix .existsReal corrupt
+    pure none
+  catch error => pure (some (← error.toMessageData.toString))
+  unless failure == some "rcf: fixed-field certificate replay did not prove a true verdict" do
+    throwError "unexpected terminal replay diagnostic: {failure}"
+  unless (← Lean.getMCtx).mvarCounter == before do
+    throwError "terminal replay failure leaked metavariables"
 
 theorem universal : ∀ x : ℝ, (x - Real.sqrt 2) ^ 2 ≥ 0 := by rcf
 theorem further : ∃ x : ℝ, x ^ 2 = Real.sqrt 2 ∧ 1 < x ∧ x < 2 := by rcf
 theorem reciprocal : ∀ x : ℝ, x ^ 2 + 1 / Real.sqrt 2 > 0 := by rcf
 theorem domain : ∃ x ∈ Set.Ioc (1 : ℝ) 2, x ^ 2 = Real.sqrt 2 := by rcf
 
-set_option rcf.algebraic.singleReplay true in
-theorem combined : ∃ x : ℝ, x ^ 2 = Real.sqrt 2 ∧ 1 < x ∧ x < 2 := by rcf
+-- A bare selected-root coefficient reaches the fixed-field replay, whose
+-- indexed checker equivalences these goals audit.
+abbrev selected : RealAlgebraicNumber :=
+  Selected.real SquareTwo.polynomial SquareTwo.square
+    (by decide) (by decide) (by rfl) (by decide) (by decide)
+    SquareTwo.checked SquareTwo.squarefree (by decide)
+
+theorem selectedUniversal : ∀ x : ℝ, (x - selected.toReal) ^ 2 ≥ 0 := by rcf
+theorem selectedFurther : ∃ x : ℝ, x ^ 2 = selected.toReal ∧ 1 < x ∧ x < 2 := by rcf
+theorem selectedDomain : ∃ x ∈ Set.Ioc (1 : ℝ) 2, x ^ 2 = selected.toReal := by rcf
 
 run_meta do
-  for (name, route) in [(`Hex.RCF.SignIndexTests.universal,
+  for (name, route) in [(`Hex.RCF.SignIndexTests.selectedUniversal,
       ``FieldBuild.Result.checkForallIndex_eq),
-      (`Hex.RCF.SignIndexTests.further, ``FieldBuild.Result.checkExistsIndex_eq),
-      (`Hex.RCF.SignIndexTests.combined, ``FieldBuild.Result.checkExistsIndex_eq),
+      (`Hex.RCF.SignIndexTests.selectedFurther, ``FieldBuild.Result.checkExistsIndex_eq),
       (`Hex.RCF.SignIndexTests.reciprocal, ``FieldCells.checkIndex_eq),
-      (`Hex.RCF.SignIndexTests.domain, ``FieldBuild.Result.checkExistsIndex_eq)] do
+      (`Hex.RCF.SignIndexTests.selectedDomain, ``FieldBuild.Result.checkExistsIndex_eq)] do
     unless ← Hex.RCF.ProofEvidence.contains name (fun e => e.isConstOf route) do
       throwError "indexed proof regression did not use indexed replay"
 
@@ -222,8 +219,5 @@ run_meta do
 /-- info: 'Hex.RCF.SignIndexTests.domain' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms domain
-/-- info: 'Hex.RCF.SignIndexTests.combined' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms combined
 
 end Hex.RCF.SignIndexTests

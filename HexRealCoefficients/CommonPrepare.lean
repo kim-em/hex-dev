@@ -100,7 +100,9 @@ structure Common where
 
 /-- Write every anchor in the common field of the distinct anchors. The
 witness, precision and reality facts are theorems about the generator, so
-this step cannot fail. -/
+this step cannot fail. Every anchor occurs in the deduplicated list, so its
+entry lookup always succeeds and the `none` branch is unreachable
+(`value_coordinate`). -/
 @[expose, reducible] def common (leaves : Array Leaf) : Common :=
   let anchors := leaves.map Leaf.anchor
   let distinct := dedup anchors
@@ -111,7 +113,9 @@ this step cannot fail. -/
     real := meetsRealAxis_of_isReal g (presentation_real distinct),
     coordinates := anchors.map fun anchor =>
       PolyQuot.ofSquare g.p g.rep.1.square
-        (((field.entries[distinct.toList.idxOf anchor]?).map (·.coeffs)).getD 0)
+        (match field.entries[distinct.toList.idxOf anchor]? with
+          | some entry => entry.coeffs
+          | none => 0)
         (atomWitness_rep g) g.rep.2 }
 
 attribute [instance] Common.checked

@@ -74,6 +74,8 @@ noncomputable def EntryModel.native {source destination : Context registry}
   target := target
   value := model.value
 
+-- A public theorem whose body is literally `rfl` is checked as `@[defeq]` in the exported
+-- context, where non-exposed definitions do not unfold; such proofs stay in private wrappers.
 private theorem EntryModel.native_target_proof {source destination : Context registry}
     {target : Tower.Model destination R} {inclusion : Inclusion source destination}
     (model : EntryModel (reader := reader) following reference target inclusion) :

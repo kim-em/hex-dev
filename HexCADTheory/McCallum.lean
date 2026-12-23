@@ -15,8 +15,10 @@ McCallum's operator is sound (`levelSound_mcCallum`). McCallum's lifting itself 
 `HexCoveringsTheory.McCallum`.
 
 * `McSpec.exists_fibre_ne_zero`: below the root, the cover's fibre witnesses give every member a
-  coefficient nonzero at the parent sample; over `ℝ⁰` a member of positive degree is its own
-  nonzero fibre. With `McSpec.map_eval_ne_zero`, no member is nullified on the base.
+  coefficient nonzero at the parent sample; over `ℝ⁰` a member's fibre is obtained by
+  evaluating its coefficients at the unique point, which keeps it nonzero. With
+  `McSpec.map_eval_ne_zero`, by which the coefficients have constant order on the base, no
+  member is nullified on the base.
 * `levelSound_mcCallum`: each child is the rotation of a stack cell of `McGood.exists_delineation`
   (`exists_stackCell_pathSet_append`), which re-establishes `McGood`: new members through
   `orderAt_symm_rmember`, lower ones through `kpoly_succ`.
@@ -31,8 +33,9 @@ namespace HexCADTheory
 variable {k : ℕ} {fam qs : List KPoly} {S : Set (Fin k → ℝ)} {path : Cert.Path}
 
 /-- **A fibre at a sample.** Below the root, a checked McCallum cover gives every member a
-coefficient that is nonzero at the parent sample, a point of the base; over `ℝ⁰` a member of
-positive degree is its own nonzero fibre. -/
+coefficient that is nonzero at the parent sample, a point of the base; over `ℝ⁰` a member's
+fibre is obtained by evaluating its coefficients at the unique point, which keeps it
+nonzero. -/
 theorem McSpec.exists_fibre_ne_zero (hs : McSpec k fam qs)
     (hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) (hlen : path.length = k)
     {parent : Option LiteralSample} {fs : List Hex.CAD.Cert.Fibre} {famL : List KPoly}

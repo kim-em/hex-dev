@@ -28,8 +28,9 @@ dropped while the true and false signatures stay distinct; each true
 signature becomes a conjunction, which is then widened, one factor at a time,
 for as long as it admits no false signature (signatures that no cell
 realizes are don't-cares); finally conjunctions covered by the others are
-removed. The complementary formula over the false signatures is built the
-same way, and the smaller of the two is returned.
+removed. A formula describing the false signatures is built the same way,
+negated and put in negation normal form, and the candidate with fewer syntax
+nodes is returned, the one from the true signatures on a tie.
 -/
 
 namespace Hex.CAD
@@ -153,9 +154,11 @@ def pruneM {m : Type → Type} [Monad m] (tick : m Unit) (yes : Array (Array Int
 def maskCmp : Nat → Cmp
   | 1 => .lt | 2 => .eq | 4 => .gt | 3 => .le | 6 => .ge | _ => .ne
 
-/-- Left-nested conjunction and disjunction, with units. -/
+/-- Left-nested conjunction, with unit `.tt`. -/
 def conj (ps : List (QF n)) : QF n :=
   match ps with | [] => .tt | p :: ps => ps.foldl .and p
+
+/-- Left-nested disjunction, with unit `.ff`. -/
 def disj (ps : List (QF n)) : QF n :=
   match ps with | [] => .ff | p :: ps => ps.foldl .or p
 

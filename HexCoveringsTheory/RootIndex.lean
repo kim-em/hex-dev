@@ -74,14 +74,20 @@ member to the position of that root in the common stack, at every point of the b
 def rootEmb (k : ι) : Fin (rootIndices D k).card ↪o Fin D.count :=
   (rootIndices D k).orderEmbOfFin rfl
 
+/-- A stack position is a root index of the `k`-th member exactly when the member has positive
+multiplicity at that root function. -/
 theorem mem_rootIndices {k : ι} {i : Fin D.count} :
     i ∈ rootIndices D k ↔ 0 < D.multiplicity k i := by
   simp [rootIndices]
 
+/-- The common-stack position of the root of index `b` of the `k`-th member is a root index of
+that member: the member has positive multiplicity there. -/
 theorem rootEmb_mem (k : ι) (b : Fin (rootIndices D k).card) :
     rootEmb D k b ∈ rootIndices D k :=
   Finset.orderEmbOfFin_mem _ _ _
 
+/-- Every common-stack position at which the `k`-th member has positive multiplicity is reached by
+enumerating that member's roots in increasing order. -/
 theorem exists_rootEmb_eq {k : ι} {i : Fin D.count} (hi : i ∈ rootIndices D k) :
     ∃ b, rootEmb D k b = i := by
   have : i ∈ Set.range (rootEmb D k) := by

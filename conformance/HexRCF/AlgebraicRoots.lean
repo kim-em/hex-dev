@@ -6,7 +6,9 @@ Authors: Kim Morrison
 module
 
 public import HexRealCoefficients.Basic
+public import HexRealCoefficients.Fixtures
 public meta import HexRealCoefficients.Basic
+public meta import HexRealCoefficients.Fixtures
 public meta import HexRCF.ProofEvidence
 
 public section
@@ -384,8 +386,7 @@ run_elab do
     let options ← getOptions
     let depth := FieldLiteral.rcf.algebraic.directDepth.get options
     let certificate ← match Replay.build input real depth
-        (FieldLiteral.rcf.algebraic.maxDoublings.get options)
-        (FieldLiteral.rcf.algebraic.monicCore.get options) with
+        (FieldLiteral.rcf.algebraic.maxDoublings.get options) with
       | .ok result => pure result
       | .error error => throwError "false fixture failed native production: {repr error}"
     unless Replay.check input certificate == .ok false do

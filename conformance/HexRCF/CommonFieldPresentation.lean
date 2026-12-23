@@ -10,7 +10,7 @@ public meta import HexBerlekampZassenhaus.QuadraticNormRecover
 public import HexRealCoefficients.Field
 public import HexRealCoefficients.RootAliases
 public import HexRealCoefficients.CommonPresentation
-public import HexRealCoefficients.SquareTwo
+public import HexRealCoefficients.Fixtures
 
 public section
 

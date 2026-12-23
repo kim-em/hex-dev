@@ -31,9 +31,9 @@ sample.
 * `eval_hasseDeriv_eq_zero`: a polynomial vanishing on a coordinate subspace has its Hasse
   derivatives in the other coordinates vanishing there, so the obligations make every Taylor
   coefficient lexicographically below `e.exps` vanish at the sample.
-* `lazardOf_sound`: the Lazard exponents at the sample are `e.exps` (`lazardExponent_eq_iff`), and
-  wherever the exponents are those, the Lazard evaluation is `g`'s fibre
-  (`coeff_taylor_lazardExponent`).
+* `lazardOf_sound`: `f` has a Lazard exponent at the sample, and wherever `f` has that exponent
+  its Lazard evaluation is `g`'s fibre. The proof identifies the exponent with the multi-index of
+  `e.exps` (`lazardExponent_eq_iff`) and reads the fibre off `coeff_taylor_lazardExponent`.
 -/
 
 @[expose] public section
@@ -46,7 +46,8 @@ variable {k : ℕ}
 
 /-! ## Signs of polynomials in fewer variables -/
 
-theorem powerTables_take {n : ℕ} :
+/-- For at most `n` degree entries, `powerTables` reads only the first `n` sample coordinates. -/
+private theorem powerTables_take {n : ℕ} :
     ∀ (cs : List (ZPoly × Nat)) (Es : List Nat), Es.length ≤ n →
       LiteralSample.powerTables cs Es = LiteralSample.powerTables (cs.take n) Es
   | [], _, _ => by simp
@@ -56,7 +57,8 @@ theorem powerTables_take {n : ℕ} :
     simp only [List.take_succ_cons, LiteralSample.powerTables]
     rw [powerTables_take cs Es (by simp at h; omega)]
 
-theorem length_degrees_le {n : ℕ} {f : KPoly} (hf : ∀ t ∈ f, t.1.length = n) :
+/-- A term list in `n` variables has at most `n` degree entries. -/
+private theorem length_degrees_le {n : ℕ} {f : KPoly} (hf : ∀ t ∈ f, t.1.length = n) :
     (LiteralSample.degrees f).length ≤ n := by
   match f, hf with
   | [], _ => simp [LiteralSample.degrees]
@@ -91,6 +93,8 @@ theorem LiteralSample.checkSign_sound_le {s : LiteralSample} {I : DyadicInterval
   simp only [s', samplePoint, List.map_take]
   rw [evalPoly_take _ fun t ht ↦ (hf t ht).le]
 
+/-- A checked sign witness of sign zero for a polynomial in the first `n` coordinates of the
+sample shows that it vanishes at the sample point. -/
 theorem evalPoly_eq_zero_of_check {s : LiteralSample} {I : DyadicInterval}
     (hI : s.interval? = some I) {θ : ℝ} (hθ : rootsOf s I = {θ}) (hcs : ∀ c ∈ s.coords, 0 < c.2)
     {n : ℕ} (hn : n ≤ s.coords.length) {f : KPoly} (hf : ∀ t ∈ f, t.1.length = n)
@@ -105,6 +109,7 @@ theorem evalPoly_eq_zero_of_check {s : LiteralSample} {I : DyadicInterval}
 
 /-! ## Coefficients in the later coordinates -/
 
+/-- A monomial value splits into its values on the first `m` coordinates and on the rest. -/
 theorem evalMono_take_drop (m : ℕ) :
     ∀ (ρ : List ℝ) (e : List ℕ), MvPoly.Kernel.evalMono ρ e =
       MvPoly.Kernel.evalMono (ρ.take m) (e.take m) * MvPoly.Kernel.evalMono (ρ.drop m) (e.drop m) := by
@@ -121,10 +126,14 @@ theorem evalMono_take_drop (m : ℕ) :
         simp only [List.take_succ_cons, List.drop_succ_cons, MvPoly.Kernel.evalMono]
         rw [ih ρ e, mul_assoc]
 
-/-- The coefficient of `x^τ` in the coordinates after the first `m`, as `coeffsAfter` lists it. -/
+/-- The coefficient of `x^τ` in the coordinates after the first `m`: the terms whose exponent after
+the first `m` coordinates is `τ`, keeping their first `m` exponents. It is `[]` when no term
+has that exponent. -/
 abbrev coeffAt (m : ℕ) (τ : List ℕ) (h : KPoly) : KPoly :=
   h.filterMap fun (e, c) => if e.drop m == τ then some (e.take m, c) else none
 
+/-- A term list's value splits into the part of exponent `τ` in the coordinates after the first
+`m`, as its coefficient `coeffAt m τ h` times `x^τ`, and the remaining terms. -/
 theorem evalPoly_split (m : ℕ) (ρ : List ℝ) (τ : List ℕ) :
     ∀ h : KPoly, Kernel.evalPoly ρ h =
       Kernel.evalPoly (ρ.take m) (coeffAt m τ h) * MvPoly.Kernel.evalMono (ρ.drop m) τ +
@@ -143,7 +152,9 @@ theorem evalPoly_split (m : ℕ) (ρ : List ℝ) (τ : List ℕ) :
       rw [ih]
       ring
 
-theorem coeffAt_filter (m : ℕ) {τ τ₀ : List ℕ} (hne : τ ≠ τ₀) :
+/-- Removing the terms of another exponent `τ₀` after the first `m` coordinates does not change the
+coefficient of `x^τ`. -/
+private theorem coeffAt_filter (m : ℕ) {τ τ₀ : List ℕ} (hne : τ ≠ τ₀) :
     ∀ h : KPoly, coeffAt m τ (h.filter fun t ↦ !(t.1.drop m == τ₀)) = coeffAt m τ h
   | [] => rfl
   | (e, c) :: h => by
@@ -183,10 +194,12 @@ theorem evalPoly_eq_zero_of_coeffAt (m : ℕ) (ρ : List ℝ) :
 
 /-! ## Hasse derivatives of term lists -/
 
-/-- An exponent list as a multi-index in `n` variables. -/
+/-- An exponent list as a multi-index in `n` variables: missing entries are `0` and entries past the
+first `n` are ignored. -/
 noncomputable def expOf (n : ℕ) (e : List ℕ) : Fin n →₀ ℕ :=
   Finsupp.equivFunOnFinite.symm fun i ↦ e.getD i 0
 
+/-- The multi-index of an exponent list reads its entries, with `0` past its end. -/
 @[simp] theorem expOf_apply (n : ℕ) (e : List ℕ) (i : Fin n) : expOf n e i = e.getD i 0 := rfl
 
 /-- A term list is the sum of its monomials. -/
@@ -205,6 +218,7 @@ theorem kpoly_eq_sum {n : ℕ} {f : KPoly} (hf : ∀ t ∈ f, t.1.length = n) :
       Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _)]
     simp
 
+/-- If every term of `g` has `n` exponents, so does every term of `divDerivK j u g`. -/
 theorem length_divDerivK {n : ℕ} {g : KPoly} (hg : ∀ t ∈ g, t.1.length = n) (j u : ℕ) :
     ∀ t ∈ Hex.CAD.Cert.divDerivK j u g, t.1.length = n := by
   intro t ht
@@ -215,6 +229,7 @@ theorem length_divDerivK {n : ℕ} {g : KPoly} (hg : ∀ t ∈ g, t.1.length = n
   · obtain rfl := Option.some.inj ht
     simpa using hg _ he
 
+/-- The executable binomial coefficient `Hex.Nat.choose` is `Nat.choose`. -/
 private theorem choose_eq : ∀ n k : ℕ, Hex.Nat.choose n k = Nat.choose n k
   | n, 0 => by rw [Hex.Nat.choose_zero_right, Nat.choose_zero_right]
   | 0, k + 1 => rfl
@@ -277,6 +292,7 @@ theorem hasseDeriv_hasseDeriv {σ : Type*} {a b : σ →₀ ℕ} (h : ∀ i, a i
     rw [h i (Finsupp.mem_support_iff.1 hi), add_zero, Nat.choose_self]
   rw [h1, one_smul]
 
+/-- Appending an exponent `v` adds the single multi-index `v` at the coordinate `L.length`. -/
 theorem expOf_append {n : ℕ} (L : List ℕ) (v : ℕ) (hL : L.length < n) :
     expOf n (L ++ [v]) = Finsupp.single ⟨L.length, hL⟩ v + expOf n L := by
   ext i
@@ -291,6 +307,9 @@ theorem expOf_append {n : ℕ} (L : List ℕ) (v : ℕ) (hL : L.length < n) :
     simp [List.getD_eq_getElem?_getD, hne.symm, List.getElem?_eq_none (show (L ++ [v]).length ≤ i by
       simp; omega), List.getElem?_eq_none h.le]
 
+/-- One more exponent `v` in `lazardSteps`: the derivative becomes `divDerivK L.length v` of the
+previous one, and the obligations gain the coefficients after coordinate `L.length` of
+`divDerivK L.length u` of the previous derivative, for each `u < v`. -/
 theorem lazardSteps_append (f : KPoly) (L : List ℕ) (v : ℕ) :
     Hex.CAD.Cert.lazardSteps f (L ++ [v]) =
       (Hex.CAD.Cert.divDerivK L.length v (Hex.CAD.Cert.lazardSteps f L).1,
@@ -299,9 +318,10 @@ theorem lazardSteps_append (f : KPoly) (L : List ℕ) (v : ℕ) :
             (Hex.CAD.Cert.divDerivK L.length u (Hex.CAD.Cert.lazardSteps f L).1)) := by
   simp [Hex.CAD.Cert.lazardSteps, List.zipIdx_append]
 
-/-- **The replayed derivatives.** The derivative `lazardSteps` returns is the Hasse derivative
-of orders `L`, and each obligation it lists is a coefficient, in the coordinates after `x_j`, of
-the Hasse derivative of orders `L[0], …, L[j-1]` in `x_0, …, x_{j-1}` and `u < L[j]` in `x_j`. -/
+/-- **The replayed derivatives.** The derivative `lazardSteps f L` returns is the Hasse derivative
+of orders `L`, and, for each `j < L.length` and `u < L[j]`, its obligations contain the
+coefficients that `coeffsAfter j` lists, in the coordinates after `x_j`, of the Hasse derivative
+of orders `L[0], …, L[j-1]` in `x_0, …, x_{j-1}` and `u` in `x_j`. -/
 theorem lazardSteps_spec {n : ℕ} {f : KPoly} (hf : ∀ t ∈ f, t.1.length = n) :
     ∀ (L : List ℕ) (hL : L.length ≤ n),
       (∀ t ∈ (Hex.CAD.Cert.lazardSteps f L).1, t.1.length = n) ∧
@@ -352,7 +372,7 @@ theorem lazardSteps_spec {n : ℕ} {f : KPoly} (hf : ∀ t ∈ f, t.1.length = n
 /-! ## Vanishing on a coordinate subspace -/
 
 /-- Setting the coordinates `i ≤ j` to zero keeps every coefficient whose exponent avoids them. -/
-theorem coeff_aeval_ite_zero {N j : ℕ} (T : MvPolynomial (Fin N) ℝ) {B : Fin N →₀ ℕ}
+private theorem coeff_aeval_ite_zero {N j : ℕ} (T : MvPolynomial (Fin N) ℝ) {B : Fin N →₀ ℕ}
     (hB : ∀ i : Fin N, (i : ℕ) ≤ j → B i = 0) :
     (MvPolynomial.aeval (fun i : Fin N ↦ if (i : ℕ) ≤ j then 0 else MvPolynomial.X i) T).coeff B =
       T.coeff B := by
@@ -376,8 +396,9 @@ theorem coeff_aeval_ite_zero {N j : ℕ} (T : MvPolynomial (Fin N) ℝ) {B : Fin
         MvPolynomial.coeff_monomial]
   | add p q hp hq => simp [hp, hq]
 
-/-- **Derivatives along a coordinate subspace.** A polynomial vanishing wherever the coordinates
-`i ≤ j` take given values has every Hasse derivative in the other coordinates vanishing there. -/
+/-- **Derivatives along a coordinate subspace.** A polynomial vanishing on the affine subspace where
+the coordinates `i ≤ j` take given values has every Hasse derivative in the other coordinates
+vanishing there. -/
 theorem eval_hasseDeriv_eq_zero {N j : ℕ} {r : MvPolynomial (Fin N) ℝ} {a : Fin N → ℝ}
     (hr : ∀ z : Fin N → ℝ, (∀ i : Fin N, (i : ℕ) ≤ j → z i = a i) → MvPolynomial.eval z r = 0)
     {B : Fin N →₀ ℕ} (hB : ∀ i : Fin N, (i : ℕ) ≤ j → B i = 0) {z : Fin N → ℝ}
@@ -430,7 +451,9 @@ theorem eval_coeff_taylor_lazardPoly (f : KPoly) (x : Fin k → ℝ) (w : Fin k 
 
 /-! ## Soundness of replayed Lazard evaluations -/
 
-theorem length_of_mem_coeffAt {m : ℕ} {τ : List ℕ} {r : KPoly} {n : ℕ} (hm : m ≤ n)
+/-- If every term of `r` has `n` exponents and `m ≤ n`, every term of `coeffAt m τ r` has exactly
+`m` exponents. -/
+private theorem length_of_mem_coeffAt {m : ℕ} {τ : List ℕ} {r : KPoly} {n : ℕ} (hm : m ≤ n)
     (hr : ∀ t ∈ r, t.1.length = n) : ∀ t ∈ coeffAt m τ r, t.1.length = m := by
   intro t ht
   simp only [coeffAt, List.mem_filterMap] at ht
@@ -440,13 +463,16 @@ theorem length_of_mem_coeffAt {m : ℕ} {τ : List ℕ} {r : KPoly} {n : ℕ} (h
     simp [hr _ he, hm]
   · contradiction
 
+/-- The coefficient of an exponent that occurs in `r` after coordinate `j` is one of
+`coeffsAfter j r`. -/
 theorem coeffAt_mem_coeffsAfter {j : ℕ} {r : KPoly} {τ : List ℕ}
     (hτ : τ ∈ r.map (·.1.drop (j + 1))) : coeffAt (j + 1) τ r ∈ Hex.CAD.Cert.coeffsAfter j r :=
   List.mem_map.2 ⟨τ, List.mem_eraseDups.2 hτ, rfl⟩
 
-/-- What a replayed Lazard evaluation provides: the derivative `g` is the Hasse derivative of
-orders `e.exps`, each listed lower-order derivative vanishes along the base coordinates up to
-its own at the sample, and `g`'s fibre has a nonzero coefficient at the sample. -/
+/-- What a replayed Lazard evaluation provides: `g` is the Hasse derivative of `f` of orders
+`e.exps`, with at most `k` orders; for every `j` and smaller order `u`, the coefficients of the
+listed lower-order derivative vanish at the sample once `x_0, …, x_j` are specialized to it; and
+`g` passes `nonzeroAt` at the sample. -/
 theorem lazardOf_spec {P : LiteralSample} {I : DyadicInterval} {θ : ℝ}
     (hI : P.interval? = some I) (hθ : rootsOf P I = {θ}) (hcs : ∀ c ∈ P.coords, 0 < c.2)
     (hPlen : P.coords.length = k) {f g : KPoly} {e : Hex.CAD.Cert.Fibre}
@@ -503,9 +529,9 @@ theorem lazardOf_spec {P : LiteralSample} {I : DyadicInterval} {θ : ℝ}
       exact length_of_mem_coeffAt (by omega) hr
     · contradiction
 
-/-- **Replayed Lazard evaluations.** A Lazard evaluation `g` of a level member `f` that the
-checker accepts at a sample is `f`'s Lazard evaluation there, and wherever `f`'s Lazard exponents
-are those at the sample, `f`'s Lazard evaluation is the fibre of `g`. -/
+/-- **Replayed Lazard evaluations.** If `lazardOf` accepts `g` for the level member `f` at a sample,
+then `f` has a Lazard exponent at the sample, and at every base point where `f` has that
+exponent its Lazard evaluation is the fibre of `g`. -/
 theorem lazardOf_sound {P : LiteralSample} {I : DyadicInterval} {θ : ℝ}
     (hI : P.interval? = some I) (hθ : rootsOf P I = {θ}) (hcs : ∀ c ∈ P.coords, 0 < c.2)
     (hPlen : P.coords.length = k) {f g : KPoly} {e : Hex.CAD.Cert.Fibre}

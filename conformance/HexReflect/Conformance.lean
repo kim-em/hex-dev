@@ -997,6 +997,36 @@ run_meta do
       expect (cc.provider.id == intCoefficientsId) "integer provider"
       logInfo m!"Fin 17 still converts: {repr (cc.terms.map fun t => (t.1.toList, t.2))}"
 
+-- A conversion cache hit returns the current selection's evidence. The first
+-- reflection selects laws that mention a local `ScopeMarker` instance; once that
+-- local has left scope, the second reflection of the same source in the same
+-- session hits the conversion cache, and its checked proof must not mention it.
+/-- info: a cached conversion is returned with the current provider evidence -/
+#guard_msgs in
+run_meta do
+  withLocalDeclD `x (finExpr 29) fun x => do
+    let source ← add x x
+    let (marker, second) ← Hex.Reflect.run (cfg := checkProofs) do
+      let marker ← withLocalDecl `m .instImplicit (mkConst ``ScopeMarker) fun m => do
+        let .success first _ ← ringBatch #[source] .lex checkProofs
+          | throwError "first reflection declined"
+        let e ← entry first 0
+        expect (e.conversion.provider.id.name == `Hex.ReflectConformance.scopedLawsCoefficients)
+          "scoped provider"
+        expect (e.conversion.provider.laws.containsFVar m.fvarId!) "laws mention the marker"
+        return m.fvarId!
+      let second ← match ← ringBatch #[source] .lex checkProofs with
+        | .success b _ => pure b
+        | o => throwError "second reflection: {o.toMessageData fun _ => "batch"}"
+      -- The second conversion is the cached one.
+      expect ((← getThe Hex.Reflect.State).converted.entries.size == 1) "one cached conversion"
+      return (marker, second)
+    let e ← entry second 0
+    expect (!e.conversion.provider.laws.containsFVar marker) "fresh laws"
+    expect (!e.result.proof.containsFVar marker) "proof is in scope"
+    kernelCheck #[x] e
+    logInfo "a cached conversion is returned with the current provider evidence"
+
 -- A non-integer coefficient provider: rational coefficients over `Rat`. The
 -- quoted value reduces to the integer terms mapped through the cast, and the proof is
 -- kernel-checked against the rational interpretation.

@@ -1,0 +1,29 @@
+Hex.VirtualSubst.Bench.prodZero    expected complexity: 1    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=39b8206-dirty, 2026-12-22T23:23:27Z, host=dev-desktop
+   param  per-call   repeats  C
+       1  26.000 ns  ×2^22    C= —     [trial 1/3]
+       4  24.000 ns  ×2^22    C=24.262 [trial 1/3]
+      64  24.000 ns  ×2^22    C=24.317 [trial 1/3]
+   1_024  24.000 ns  ×2^22    C=24.996 [trial 1/3]
+  16_384  25.000 ns  ×2^22    C=25.157 [trial 1/3]
+       1  25.000 ns  ×2^22    C= —     [trial 2/3]
+       4  24.000 ns  ×2^22    C=24.262 [trial 2/3]
+      64  24.000 ns  ×2^22    C=24.317 [trial 2/3]
+   1_024  24.000 ns  ×2^22    C=24.996 [trial 2/3]
+  16_384  25.000 ns  ×2^22    C=25.157 [trial 2/3]
+       1  23.000 ns  ×2^22    C= —     [trial 3/3]
+       4  23.000 ns  ×2^22    C=24.262 [trial 3/3]
+      64  24.000 ns  ×2^22    C=24.317 [trial 3/3]
+   1_024  25.000 ns  ×2^22    C=24.996 [trial 3/3]
+  16_384  24.000 ns  ×2^22    C=25.157 [trial 3/3]
+  verdict: consistent with declared complexity (cMin=24.262, cMax=25.157, β=+0.005)
+  per-spawn floor (harness self-measurement): 36.517 ms
+  peak RSS: 72_792 kB..74_272 kB (across 15 ok row(s))
+  trial summaries (3 trials per param; spread = (max-min)/median):
+     param  trials  median     min        max        spread
+         1  3/3     25.000 ns  23.000 ns  26.000 ns  9.706%
+         4  3/3     24.000 ns  23.000 ns  24.000 ns  4.215%
+        64  3/3     24.000 ns  24.000 ns  24.000 ns  1.924%
+     1_024  3/3     24.000 ns  24.000 ns  25.000 ns  1.783%
+    16_384  3/3     25.000 ns  24.000 ns  25.000 ns  5.527%
+exported to reports/data/hex-virtual-subst-bench/run1-prodZero.jsonl

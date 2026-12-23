@@ -52,8 +52,9 @@ abbrev KPoly := MvPoly.Kernel.PolyList Int
 structure LiteralSample where
   /-- Nonzero defining polynomial of `θ`; squarefree as exported, not required by `check`. -/
   m : ZPoly
-  /-- Excluded dyadic endpoints; `θ` is the only root of `m` between them. -/
+  /-- The lower excluded endpoint; `θ` is the only root of `m` between `lo` and `hi`. -/
   lo : Dyadic
+  /-- The upper excluded endpoint; `check` requires `lo < hi`. -/
   hi : Dyadic
   /-- Coordinates `aᵢ(θ) / dᵢ`. -/
   coords : List (ZPoly × Nat)
@@ -64,7 +65,9 @@ structure LiteralSample where
 structure SignWitness where
   /-- Positive scale `c` in `c · F = m · q + r`. -/
   scale : Int
+  /-- The quotient `q` in `c · F = m · q + r`. -/
   quotient : ZPoly
+  /-- The remainder `r` in `c · F = m · q + r`, whose sign at `θ` is that of `F`. -/
   remainder : ZPoly
   /-- Claimed sign of the polynomial at the sample. -/
   sign : Int
@@ -90,14 +93,17 @@ noncomputable def forceList {β : Sort _} (l : List Int) : (List Int → β) →
 noncomputable def forcePoly {β : Sort _} (p : ZPoly) (k : ZPoly → β) : β :=
   forceList p.toArray.toList fun l => k (DensePoly.ofCoeffs l.toArray)
 
+/-- `force v k` is `k v`. -/
 theorem force_eq {β : Sort _} (v : Int) (k : Int → β) : force v k = k v := by
   rcases v with (_ | m) | (_ | m) <;> rfl
 
+/-- `forceList l k` is `k l`. -/
 theorem forceList_eq {β : Sort _} (l : List Int) (k : List Int → β) : forceList l k = k l := by
   induction l generalizing k with
   | nil => rfl
   | cons c l ih => simp only [forceList, force_eq] at ih ⊢; rw [ih]
 
+/-- `forcePoly p k` is `k p`. -/
 theorem forcePoly_eq {β : Sort _} (p : ZPoly) (k : ZPoly → β) : forcePoly p k = k p := by
   rw [forcePoly, forceList_eq, Array.toArray_toList, DensePoly.ofCoeffs_toArray]
 
@@ -109,19 +115,6 @@ def interval? (s : LiteralSample) : Option DyadicInterval :=
 
 /-- The constant integer polynomial. -/
 def constZ (c : Int) : ZPoly := DensePoly.C c
-
-/-- `p ^ k` by repeated squaring, structural in the fuel `k`; each step halves the
-exponent. -/
-def powZ (p : ZPoly) (k : Nat) : ZPoly :=
-  go k k
-where
-  /-- `go fuel k = p ^ k` when `k ≤ fuel`. -/
-  go : Nat → Nat → ZPoly
-    | 0, _ => constZ 1
-    | fuel + 1, k =>
-      if Nat.beq k 0 then constZ 1 else if Nat.beq k 1 then p else
-      let h := go fuel (k / 2)
-      if Nat.beq (k % 2) 1 then h * h * p else h * h
 
 /-- Componentwise maximum of two exponent lists. -/
 def maxExps : List Nat → List Nat → List Nat
@@ -156,15 +149,18 @@ sizes of the powers); compiled code runs `clearedPowersImpl` (`clearedPowers_eq_
 noncomputable def clearedPowers (a : ZPoly) (d : Nat) (E : Nat) : List ZPoly :=
   clearedPowers.loop a d E (constZ 1)
 
+/-- `clearedPowers.loop` computes the same list as `clearedPowers.go`. -/
 theorem clearedPowers.loop_eq (a : ZPoly) (d : Nat) :
     ∀ (n : Nat) (x : ZPoly), loop a d n x = go a d n x
   | 0, _ => rfl
   | n + 1, x => by rw [loop, forcePoly_eq, go, loop_eq a d n]
 
+/-- `clearedPowers a d E` is `clearedPowers.go a d E (constZ 1)`. -/
 theorem clearedPowers_eq (a : ZPoly) (d : Nat) (E : Nat) :
     clearedPowers a d E = clearedPowers.go a d E (constZ 1) :=
   clearedPowers.loop_eq a d E _
 
+/-- `clearedPowers` is `clearedPowersImpl`; used to compile `clearedPowers`. -/
 @[csimp]
 theorem clearedPowers_eq_impl : @clearedPowers = @clearedPowersImpl := by
   funext a d E; exact clearedPowers_eq a d E
@@ -188,6 +184,7 @@ def termValueArr : List (Array ZPoly) → List Nat → ZPoly
   | t :: ts, e => t[e.headD 0]?.getD 0 * termValueArr ts e.tail
   | [], e => if e.all (· == 0) then constZ 1 else 0
 
+/-- `termValueArr` on the tables converted to arrays is `termValue`. -/
 theorem termValueArr_eq : ∀ (tables : List (List ZPoly)) (e : List Nat),
     termValueArr (tables.map List.toArray) e = termValue tables e
   | t :: ts, e => by
@@ -208,6 +205,7 @@ def clearedSubst (coords : List (ZPoly × Nat)) (f : KPoly) : ZPoly :=
   let tables := powerTables coords (degrees f)
   f.foldl (fun acc t => acc + constZ t.2 * termValue tables t.1) 0
 
+/-- `clearedSubst` is `clearedSubstImpl`; used to compile `clearedSubst`. -/
 @[csimp]
 theorem clearedSubst_eq_impl : @clearedSubst = @clearedSubstImpl := by
   funext coords f; simp only [clearedSubst, clearedSubstImpl, termValueArr_eq]

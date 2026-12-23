@@ -23,13 +23,15 @@ members. The invariant `LzGood` of a checker path and its semantic path, whose l
 `famL`, asks that the semantic path's set be a preconnected analytic submanifold on which every
 path factor has constant Lazard valuation.
 
-* `fibre_eq_lazardFibre`: over the base, the ordinary fibres of `famL` are the Lazard evaluations
+* `lazardFibre_eq`: over the base, the ordinary fibres of `famL` are the Lazard evaluations
   of the family. The evaluation replayed at the parent sample (`lazardOf_sound`) has the removed
   exponents there, and the exponents are the same over the whole base (`LazardDelineation`).
-* `levelSound_lazard`: the real-root parts of the Lazard evaluations are a stack of `famL`
-  (`HexCADTheory.LazardDelineation.toDelineation`); each child is the rotation of a Lazard
-  stack cell, an analytic submanifold on which every member has constant Lazard valuation
-  (`lazardValuation_snoc_eq_of_mem_stackCells`), which re-establishes `LzGood`.
+* `levelSound_lazard`: the real-root parts of the Lazard evaluations, which have the roots and
+  the zero cases of the ordinary fibres of `famL`, are delineated
+  (`HexCADTheory.LazardDelineation.realPartDelineation`), which gives the `RootStack` of `famL`;
+  each child is the rotation of a Lazard stack cell, an analytic submanifold on which the new
+  members have constant Lazard valuation (`lazardValuation_snoc_eq_of_mem_stackCells`) and the
+  earlier path factors keep theirs, which re-establishes `LzGood`.
 -/
 
 @[expose] public section
@@ -43,10 +45,13 @@ variable {k : ℕ} {path σ : Cert.Path} {fam famL : List KPoly}
 /-- **The Lazard path invariant.** Besides `SemGood`, the semantic path's set is an analytic
 submanifold and every path factor has constant Lazard valuation on it. -/
 structure LzGood (path σ : Cert.Path) (k : ℕ) : Prop extends SemGood path σ k where
+/-- The base is an analytic submanifold. -/
   analytic : ∃ d, IsAnalyticSubmanifold d (pathSet σ k)
+/-- Every path factor has constant Lazard valuation on the base. -/
   val : ∀ x, IsFactor path x → ValConst (pathSet σ k) (kpoly k x.1)
 
-/-- Constant valuations of the path factors give their signs. -/
+/-- `LzGood` from the path lengths, the factor arities, preconnectedness, analyticity and constant
+Lazard valuations; sign invariance follows from the valuations. -/
 theorem LzGood.mk' (hlen : path.length = k) (hσ : σ.length = k)
     (harity : ∀ l ∈ path, ∀ f ∈ l.family, ∀ u ∈ f, u.1.length ≤ k)
     (hconn : IsPreconnected (pathSet σ k)) (han : ∃ d, IsAnalyticSubmanifold d (pathSet σ k))
@@ -63,7 +68,8 @@ theorem LzGood.mk' (hlen : path.length = k) (hσ : σ.length = k)
   analytic := han
   val := hval
 
-theorem getElem_of_mapM {α β : Type*} {g : α → Option β} :
+/-- If `l.mapM g = some l'`, then `g l[i] = some l'[i]` at every index valid in both lists. -/
+private theorem getElem_of_mapM {α β : Type*} {g : α → Option β} :
     ∀ {l : List α} {l' : List β}, l.mapM g = some l' →
       ∀ i (hi : i < l.length) (hi' : i < l'.length), g l[i] = some l'[i]
   | [], _, _, i, hi, _ => absurd hi (by simp)
@@ -81,21 +87,23 @@ theorem getElem_of_mapM {α β : Type*} {g : α → Option β} :
     | zero => exact hb₀
     | succ i => exact getElem_of_mapM hl₀ i (by simpa using hi) (by simpa using hi')
 
+/-- The empty term list in Lazard form is zero. -/
 theorem lazardPoly_nil : lazardPoly k [] = 0 := by
   rw [lazardPoly, show ([] : KPoly) = MvPoly.Kernel.toList (0 : RealFormula.Poly (k + 1)) from rfl,
     kpoly_toList, map_zero, map_zero, map_zero]
 
-/-- The level family indexed by list position, read in `k + 1` variables. -/
-noncomputable abbrev lzFamily (k : ℕ) (fam : List KPoly) : ℕ → MvPolynomial (Fin (k + 1)) ℝ :=
+/-- The level family indexed by list position, read in `k + 1` variables, with the zero polynomial
+at indices past its end. -/
+noncomputable abbrev lazardFamily (k : ℕ) (fam : List KPoly) : ℕ → MvPolynomial (Fin (k + 1)) ℝ :=
   fun i ↦ kpoly (k + 1) (fam.getD i [])
 
 /-- **Fibres of a Lazard cover.** Over the base, the ordinary fibres of the family `famL` whose
 root counts a Lazard cover checks are the Lazard evaluations of its family. -/
-theorem lazardFibre_eq {S : Set (Fin k → ℝ)} (D : LazardDelineation (lzFamily k fam) S)
+theorem lazardFibre_eq {S : Set (Fin k → ℝ)} (D : LazardDelineation (lazardFamily k fam) S)
     (hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) (hσ : σ.length = k) (hS : S = pathSet σ k)
     {parent : Option LiteralSample} (hP : ParentOK σ k parent) {fs : List Hex.CAD.Cert.Fibre}
     (hff : Hex.CAD.Cert.fibreFamily .lazard parent k fam fs = some famL) :
-    lazardFibre (lzFamily k fam) S = onBase famL S := by
+    lazardFibre (lazardFamily k fam) S = onBase famL S := by
   have hlen := length_fibreFamily hff
   have hget (i : ℕ) (hi : i < fam.length) : fam.getD i [] = fam[i] := by
     simp [List.getD_eq_getElem?_getD, hi]
@@ -141,8 +149,8 @@ theorem lazardFibre_eq {S : Set (Fin k → ℝ)} (D : LazardDelineation (lzFamil
     rw [hget i hi] at hexp ⊢
     rw [famFibre, hgetL i (by omega), hE _ (hexp.trans hE₀)]
 
-/-- The real-root parts of the Lazard evaluations have the vanishing and the real roots of the
-Lazard evaluations. -/
+/-- At each base point, the real-root part of a member is zero exactly when its Lazard evaluation
+is, and the two have the same real roots. -/
 theorem LazardDelineation.sameRoots_realPart {n : ℕ} {ι : Type*}
     {F : ι → MvPolynomial (Fin (n + 1)) ℝ} {S : Set (Fin n → ℝ)} (D : LazardDelineation F S)
     (i : ι) (x : S) : SameRoots (LazardDelineation.realPart D i x) (lazardFibre F S i x) := by
@@ -179,10 +187,10 @@ theorem levelSound_lazard : LevelSound .lazard LzGood where
     obtain ⟨D⟩ := hs.nonempty_lazardDelineation hfam hd hgood.conn hval
     have : PreconnectedSpace S := Subtype.preconnectedSpace hgood.conn
     have hlen := length_fibreFamily hff
-    have hsub : subBase famL (List.range fam.length) S = lazardFibre (lzFamily k fam) S := by
+    have hsub : subBase famL (List.range fam.length) S = lazardFibre (lazardFamily k fam) S := by
       rw [← hlen, subBase_range, lazardFibre_eq D hfam hgood.semLength rfl hP hff]
     let R : RootStack (subBase famL (List.range fam.length) S) :=
-      ⟨LazardDelineation.realPart D, LazardDelineation.toDelineation D,
+      ⟨LazardDelineation.realPart D, LazardDelineation.realPartDelineation D,
         fun i x ↦ hsub ▸ LazardDelineation.sameRoots_realPart D i x⟩
     refine ⟨⟨R⟩, fun {cell x₀} hbounds hvalid ↦ ?_⟩
     have : ConnectedSpace S := isConnected_iff_connectedSpace.1 ⟨⟨_, x₀.2⟩, hgood.conn⟩
@@ -216,9 +224,9 @@ theorem levelSound_lazard : LevelSound .lazard LzGood where
           (init_mem_pathSet hgood.semLength hy').1]
     · -- a member of the new level
       obtain ⟨m, hm, hxm⟩ := List.getElem_of_mem (show x.1 ∈ fam from hx)
-      have hF : lzFamily k fam m = kpoly (k + 1) x.1 := by
+      have hF : lazardFamily k fam m = kpoly (k + 1) x.1 := by
         rw [← hxm]
-        simp [lzFamily, List.getD_eq_getElem?_getD, hm]
+        simp [lazardFamily, List.getD_eq_getElem?_getD, hm]
       rw [heq]
       rintro _ ⟨z, hz, rfl⟩ _ ⟨z', hz', rfl⟩
       have hrot (z : Fin (k + 1) → ℝ) : consToSnoc k z = Fin.snoc (Fin.tail z) (z 0) := by

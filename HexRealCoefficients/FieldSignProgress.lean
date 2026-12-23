@@ -122,7 +122,9 @@ theorem literal_domain (p : ZPoly) (s : DyadicSquare)
 
 /-- Search signs are rational Tarski queries at the same selected root,
 without isolating each coordinate as a separate algebraic number.
-The absent-domain fallback is unreachable for a checked real literal. -/
+The `none` branch is unreachable for a checked real literal: the generator
+interval prepares (`HexSturmTheory.prepare_isSome`), as `literalSign_spec`
+uses. -/
 @[expose] def literalSign (p : ZPoly) (s : DyadicSquare)
     (hw : atomWitness p s) (hp : (mahlerPrec p : Int) ≤ s.prec) :
     PolyQuot p (SimpleRoot.ofSquare p s hw hp) → Int :=

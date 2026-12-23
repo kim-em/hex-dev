@@ -42,7 +42,7 @@ static void reduce_dense(uint64_t p,uint32_t columns,uint64_t *d,const uint32_t 
 static unsigned long u16_pivots;
 static void band_case(uint64_t p,uint32_t columns,unsigned npivots,unsigned nb,unsigned density) {
     struct sig_frame f;memset(&f,0,sizeof f);
-    f.p=p;f.big=(UINT64_C(1)<<63)/p*p;f.columns=columns;f.w=p<=256?1:p<=65536?2:4;
+    f.p=p;f.big=(UINT64_C(1)<<63)/p*p;f.columns=columns;f.w=p<=256?1:p<=65536?2:4;f.prime=sig_prime(p);
     f.slot=calloc(columns,4);
     uint32_t *pc[64+SIG_NARROW],*pv[64+SIG_NARROW],pn[64+SIG_NARROW];
     unsigned made=0;
@@ -394,7 +394,7 @@ static void set_case(uint64_t arity,unsigned count,unsigned bound) {
 static void group_case(uint64_t p,uint32_t columns,unsigned npivots,unsigned nb,unsigned density,
         unsigned candidates) {
     struct sig_frame f;memset(&f,0,sizeof f);
-    f.p=p;f.big=(UINT64_C(1)<<63)/p*p;f.columns=columns;f.w=p<=256?1:p<=65536?2:4;
+    f.p=p;f.big=(UINT64_C(1)<<63)/p*p;f.columns=columns;f.w=p<=256?1:p<=65536?2:4;f.prime=sig_prime(p);
     f.slot=calloc(columns,4);
     const int narrow=p<65536 && (p&1);
     const uint64_t pinv=UINT64_MAX/p;
@@ -577,7 +577,38 @@ static void divisible_case(uint64_t arity,unsigned old,unsigned queries) {
     free(ld);free(q);free(mask);
 }
 
+/* sig_prime against trial division, and sig_inv against sig_inverse. */
+static int trial_prime(uint64_t n) {
+    if(n<2) return 0;
+    for(uint64_t d=2;d*d<=n;++d) if(n%d==0) return 0;
+    return 1;
+}
+static void inverse_cases(void) {
+    for(uint64_t n=0;n<200000;++n) require(sig_prime(n)==(n>=3 && trial_prime(n)),"prime below 200000");
+    /* Strong pseudoprimes to some of the bases, Carmichael numbers, prime
+       squares, and the largest primes below 2^31 and 2^32. */
+    const uint64_t odd[]={2047,1373653,25326001,3215031751u,1162193,10403,4294967291u,4294967279u,
+                          2147483647,2147483629,2147483649u,1999999973,UINT64_C(46337)*46337,UINT64_C(46337)*46351,
+                          561,41041,825265,321197185,4294967295u,4294967296u};
+    for(unsigned i=0;i<sizeof odd/sizeof *odd;++i)
+        require(sig_prime(odd[i])==trial_prime(odd[i]),"prime");
+    for(uint64_t n=2147483648u-2000;n<2147483648u;++n) require(sig_prime(n)==trial_prime(n),"prime below 2^31");
+    const uint64_t moduli[]={3,5,7,9,15,251,256,257,561,32003,65521,65535,65537,1000003,2147483629,
+                             2147483646,2147483647};
+    for(unsigned i=0;i<sizeof moduli/sizeof *moduli;++i) {
+        uint64_t p=moduli[i];
+        struct sig_frame f;memset(&f,0,sizeof f);f.p=p;f.prime=sig_prime(p);
+        require(f.prime==trial_prime(p),"modulus primality");
+        for(uint64_t a=0;a<2*p && a<3000;++a) require(sig_inv(&f,a)==sig_inverse(p,a),"inverse");
+        for(unsigned t=0;t<3000;++t) {
+            uint64_t a=below(p);
+            require(sig_inv(&f,a)==sig_inverse(p,a),"inverse");
+        }
+    }
+}
+
 int main(void) {
+    inverse_cases();
     const uint64_t wide[]={3,256,65536,65537,1000003,2147483629,2147483646,2147483647};
     for(unsigned i=0;i<sizeof wide/sizeof *wide;++i) shoup_case(wide[i]);
     const uint64_t primes[]={3,7,9,251,256,257,32003,65521,65535,65536,65537,1000003,2147483629,2147483646,2147483647};

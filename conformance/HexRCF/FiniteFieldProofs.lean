@@ -9,6 +9,7 @@ import HexRCF.FiniteFieldGuards
 import HexRCF.FiniteFieldCompatibility
 import HexRCF.ProofEvidence
 import Lean
+import HexRealCoefficients.Fixtures
 open Lean Meta
 set_option maxHeartbeats 4000000
 private meta def commonIrreducible (names : NameHashSet) (common : Expr)

@@ -99,31 +99,31 @@ libraries:
   HexRealFormula:
     deps: [HexMvPoly]
     mathlib: false
-    done_through: 6
+    done_through: 7
     status: active
   HexRealFormulaTheory:
     deps: [HexRealFormula, HexMvPolyTheory, HexReflectTheory]
     mathlib: true
     proof_probes: [bench/HexRealFormulaTheory/ProofProbe]
-    done_through: 5
+    done_through: 7
     status: active
   HexVirtualSubst:
     deps: [HexRealFormula, HexMvPoly]
     mathlib: false
-    done_through: 3
+    done_through: 4
     status: active
   HexVirtualSubstTheory:
     deps: [HexVirtualSubst, HexRealFormulaTheory, HexMvPolyTheory, HexRCF]
     mathlib: true
     tauceti: true
-    done_through: 2
+    done_through: 4
     status: active
     proof_probes: [bench/HexVirtualSubstTheory/ProofProbe]
   HexCoveringsTheory:
     deps: [HexCoverings, HexRealFormulaTheory, HexMvPolyTheory, HexRealRootsTheory, HexResultantTheory]
     mathlib: true
     tauceti: true
-    done_through: 2
+    done_through: 6
     status: active
     proof_probes: [bench/HexCoveringsTheory/ProofProbe]
   HexMvPoly:
@@ -419,7 +419,7 @@ libraries:
     deps: [HexReflect, HexMvPolyTheory, HexModArithTheory]
     mathlib: true
     proof_probes: [bench/HexReflectTheory/ProofProbe]
-    done_through: 5
+    done_through: 7
     status: active
   HexKronecker:
     deps: [HexMvPoly, HexMatrix]
@@ -715,25 +715,25 @@ libraries:
   HexCoverings:
     deps: [HexRealFormula, HexMvPoly, HexMvGcd, HexMvFactor, HexResultant, HexRealRoots, HexRealAlgebraic, HexNumberField]
     mathlib: false
-    done_through: 4
+    done_through: 6
     status: active
   HexCAD:
     deps: [HexCoverings, HexRealFormula]
     mathlib: false
-    done_through: 2
+    done_through: 6
     status: active
   HexCADTheory:
     deps: [HexCAD, HexCoveringsTheory, HexRealFormulaTheory]
     mathlib: true
     tauceti: true
     proof_probes: [bench/HexCADTheory/ProofProbe]
-    done_through: 2
+    done_through: 6
     status: active
   HexRealTactic:
     deps: [HexRCF, HexVirtualSubstTheory, HexCoveringsTheory, HexCADTheory]
     mathlib: true
     tauceti: true
-    done_through: 2
+    done_through: 3
     status: active
   HexRealCoefficients:
     deps: [HexRealTactic, HexRCF, HexRealClosureTheory, HexNumberFieldTheory, HexRealAlgebraicTheory, HexRealFormulaTheory, HexBerlekampZassenhausTheory, HexPolyTheory, HexPolyZTheory, HexMvPolyTheory, HexMvGcd, HexOrderedFnTheory, HexSignDetTheory, HexSturmTheory, HexRealRootsTheory, HexRootsTheory, HexVirtualSubstTheory, HexReflect]

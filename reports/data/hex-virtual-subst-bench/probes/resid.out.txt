@@ -1,0 +1,6 @@
+residual k=1 nodes=1 polys=22 chars; elim 0: success 1 nodes
+residual k=2 nodes=1 polys=22 chars; elim 0: declined Hex.VirtualSubst.Reason.degreeExceeded 0 4 2
+residual k=16 nodes=1 polys=24 chars; elim 0: declined Hex.VirtualSubst.Reason.degreeExceeded 0 32 2
+residual k=256 nodes=1 polys=26 chars; elim 0: declined Hex.VirtualSubst.Reason.degreeExceeded 0 512 2
+residual k=4096 nodes=1 polys=28 chars; elim 0: declined Hex.VirtualSubst.Reason.degreeExceeded 0 8192 2
+residual k=65536 nodes=1 polys=31 chars; elim 0: declined Hex.VirtualSubst.Reason.degreeExceeded 0 131072 2

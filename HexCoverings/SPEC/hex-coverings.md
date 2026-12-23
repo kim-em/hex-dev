@@ -256,7 +256,7 @@ collide with these names. Facts about Tau Ceti's `Delineation` and
 `LazardDelineation` live in `HexCoveringsTheory.Delineation` and
 `HexCoveringsTheory.LazardDelineation` (`rootIndices`, `rootEmb`,
 `isIndexedRoot_iff`, `ofMembers`, `rootStack`, …), and HexCADTheory's in
-`HexCADTheory.LazardDelineation` (`realPart`, `toDelineation`, `isStackCell`).
+`HexCADTheory.LazardDelineation` (`realPart`, `realPartDelineation`, `isStackCell`).
 They are applied by name, for example `Delineation.rootIndices D k`, since dot
 notation on a Tau Ceti structure reaches only Tau Ceti's own namespace.
 
@@ -940,7 +940,8 @@ Applied to the checker's root-count facts, with both bracket endpoints over
 one shared denominator `2 ^ K` read off the dyadic instead of through `Rat`,
 the end-to-end kernel time (`hexcoverings_replay_time`, data in
 `reports/data/hexcoverings-replay-time`, the `KernelRefutations` theorems and
-the succeeding `TacticTests` goals, twelve paired AB/BA trials on one pinned
+a fixed subset of 15 succeeding `nra` goals of `HexCoveringsTheory.Conformance`,
+twelve paired AB/BA trials on one pinned
 CPU) shows no consistent difference: the median per-trial total is 1.00
 times the current checker (0.83–1.26, six trials faster and six slower), 1.00
 on the refutations and 1.00 on the goals. The root-count facts of the

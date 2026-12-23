@@ -71,20 +71,27 @@ def Cell.Valid (x₀ : X) : Cell ι → Prop
 
 variable {P}
 
+/-- The section `root k a` contains `(x, t)` exactly when `P k x` is nonzero, vanishes at `t`, and
+has exactly `a` distinct real roots strictly below `t`. -/
 @[simp] theorem Cell.mem_set_root {k : ι} {a : ℕ} {z : X × ℝ} :
     z ∈ (Cell.root k a).set P ↔ IsIndexedRoot (P k z.1) a z.2 :=
   Iff.rfl
 
+/-- The sector `sector lo hi` contains `(x, t)` exactly when, over `x`, `t` lies strictly above the
+indexed root `lo` and strictly below the indexed root `hi`; an absent boundary (`none`) imposes no
+constraint on its side. -/
 @[simp] theorem Cell.mem_set_sector {lo hi : Option (ι × ℕ)} {z : X × ℝ} :
     z ∈ (Cell.sector lo hi).set P ↔ Below P lo z.1 z.2 ∧ Above P hi z.1 z.2 :=
   Iff.rfl
 
+/-- Lying strictly above a lower boundary persists when the height `t` increases. -/
 theorem Below.mono {lo : Option (ι × ℕ)} {x : X} {t t' : ℝ} (h : Below P lo x t)
     (ht : t ≤ t') : Below P lo x t' := by
   match lo, h with
   | none, _ => trivial
   | some _, ⟨s, hs, hst⟩ => exact ⟨s, hs, hst.trans_le ht⟩
 
+/-- Lying strictly below an upper boundary persists when the height `t` decreases. -/
 theorem Above.mono {hi : Option (ι × ℕ)} {x : X} {t t' : ℝ} (h : Above P hi x t)
     (ht : t' ≤ t) : Above P hi x t' := by
   match hi, h with
@@ -100,7 +107,7 @@ namespace Delineation
 variable [TopologicalSpace X] (D : TauCeti.Delineation P)
 
 /-- Every root function value is a root of a member that is nonzero there. -/
-theorem exists_isRoot (i : Fin D.count) (x : X) :
+private theorem exists_isRoot (i : Fin D.count) (x : X) :
     ∃ k, P k x ≠ 0 ∧ (P k x).IsRoot (D.root i x) := by
   obtain ⟨k, hk⟩ := D.exists_multiplicity_pos i
   exact ⟨k, (D.multiplicity_pos_iff x).1 hk⟩
@@ -121,9 +128,11 @@ section Sector
 variable [TopologicalSpace X] (D : TauCeti.Delineation P) {lo hi : Option (ι × ℕ)} {x₀ : X}
   {t₀ : ℝ}
 
-/-- Over the base of a valid sector, the lower boundary is described by the stack roots lying
-below the sample point `t₀`. -/
-theorem below_iff (hlo : Below P lo x₀ t₀) (hhi : Above P hi x₀ t₀)
+/-- Suppose the sample height `t₀` lies strictly above `lo` and strictly below `hi` over `x₀`, and
+no stack root `D.root i x₀` lies strictly between `lo` and `hi` over `x₀`. Then for every base
+point `x` and height `t`, `t` lies strictly above `lo` over `x` if and only if `D.root i x < t`
+for every stack index `i` with `D.root i x₀ < t₀`. -/
+private theorem below_iff (hlo : Below P lo x₀ t₀) (hhi : Above P hi x₀ t₀)
     (hno : ∀ i, ¬(Below P lo x₀ (D.root i x₀) ∧ Above P hi x₀ (D.root i x₀))) (x : X) (t : ℝ) :
     Below P lo x t ↔ ∀ i, D.root i x₀ < t₀ → D.root i x < t := by
   match lo, hlo with
@@ -142,7 +151,7 @@ theorem below_iff (hlo : Below P lo x₀ t₀) (hhi : Above P hi x₀ t₀)
 
 /-- Over the base of a valid sector, the upper boundary is described by the stack roots lying
 above the sample point `t₀`. -/
-theorem above_iff (hlo : Below P lo x₀ t₀) (hhi : Above P hi x₀ t₀)
+private theorem above_iff (hlo : Below P lo x₀ t₀) (hhi : Above P hi x₀ t₀)
     (hno : ∀ i, ¬(Below P lo x₀ (D.root i x₀) ∧ Above P hi x₀ (D.root i x₀))) (x : X) (t : ℝ) :
     Above P hi x t ↔ ∀ i, t₀ < D.root i x₀ → t < D.root i x := by
   match hi, hhi with
@@ -235,8 +244,9 @@ theorem _root_.HexCoveringsTheory.IsStackCell.exists_mem {E : Set (X × ℝ)}
   · obtain ⟨z, hz, hzx⟩ := (fst_image_sectorSet D.strictMono_root j).symm ▸ mem_univ x
     exact ⟨z.2, hzx ▸ hz⟩
 
-/-- **Fibre coverage.** If cells valid at a sample `x₀` cover the fibre over `x₀`, they cover
-the whole cylinder over the base. -/
+/-- **Fibre coverage.** Let `D` be a delineation of the family `P` over the base `X`. If every
+cell of `cells` is valid at the sample `x₀` and the cells cover the fibre `{x₀} × ℝ`, then they
+cover the whole cylinder `X × ℝ`. -/
 theorem cover (D : TauCeti.Delineation P) {cells : Set (Cell ι)} (hvalid : ∀ c ∈ cells, c.Valid P x₀)
     (hcover : ∀ t, ∃ c ∈ cells, (x₀, t) ∈ c.set P) (z : X × ℝ) :
     ∃ c ∈ cells, z ∈ c.set P := by

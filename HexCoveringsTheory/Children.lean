@@ -31,9 +31,12 @@ fallback that is unreachable by pipeline invariant: `PtOK` supplies `k ≤ y.len
 which `ofFn_bx` reduces the read to the prefix, `List.ofFn (bx k y) = y.take k`. -/
 def bx (k : ℕ) (y : List ℝ) : Fin k → ℝ := fun i ↦ y.getD i 0
 
+/-- For `k ≤ y.length`, the coordinate list of `bx k y` is the prefix of length `k` of `y`. -/
 theorem ofFn_bx {k : ℕ} {y : List ℝ} (h : k ≤ y.length) : List.ofFn (bx k y) = y.take k :=
   ofFn_getD h
 
+/-- The first `k` coordinates of a point in a path of `k` levels form a point of the set of the
+path. -/
 theorem bx_mem {path : Cert.Path} {k : ℕ} {y : List ℝ} (hk : path.length = k)
     (h : k ≤ y.length) (hy : InPath path y) : bx k y ∈ pathSet path k := by
   change InPath path (List.ofFn (bx k y))
@@ -49,6 +52,8 @@ def PtOK (path : Cert.Path) (k : ℕ) (fam : List KPoly) (p : Cert.Boundary × C
 
 variable {path : Cert.Path} {k : ℕ} {fam : List KPoly}
 
+/-- For `k ≤ y.length` and `bx k y ∈ S`, the fibre of member `g` over the prefix of length `k` of
+`y` is the polynomial `onBase fam S g` at the base point `bx k y`. -/
 theorem famFibre_take {S : Set (Fin k → ℝ)} {y : List ℝ} (hy : k ≤ y.length) (hx : bx k y ∈ S)
     (g : ℕ) : famFibre fam g (y.take k) = onBase fam S g ⟨bx k y, hx⟩ := by
   simp only [onBase, ofFn_bx hy]
@@ -71,6 +76,8 @@ theorem IdxOK.coherent {p : Cert.Boundary × Cert.Counts} {i : Fin D.count} (h :
   exact hs.coherent
 
 omit hk in
+/-- Each alias `β` of a boundary at stack root `i` describes that root: over every base point,
+the `β.2`-th real root of member `β.1` is the `i`-th root function. -/
 theorem IdxOK.alias {p : Cert.Boundary × Cert.Counts} {i : Fin D.count} (h : IdxOK D p i)
     {β : ℕ × ℕ} (hβ : β ∈ p.1.aliases) (x : pathSet path k) (t : ℝ) :
     IsIndexedRoot (onBase fam _ β.1 x) β.2 t ↔ D.root i x = t := by
@@ -82,6 +89,9 @@ theorem IdxOK.alias {p : Cert.Boundary × Cert.Counts} {i : Fin D.count} (h : Id
   rw [← (D.strictMono_root _).injective hi']
   exact hdesc x t
 
+/-- A boundary with at least one alias whose point `y` satisfies `PtOK` lies at a stack root: the
+last coordinate of `y` is the value of some root function at the base point formed by the first
+`k` coordinates of `y`. -/
 theorem exists_idxOK {p : Cert.Boundary × Cert.Counts} {y : List ℝ} (hp : PtOK path k fam p y)
     (hne : p.1.aliases ≠ []) : ∃ i, IdxOK D p i := by
   obtain ⟨hs, hlen, hpath, hal⟩ := hp
@@ -94,6 +104,8 @@ theorem exists_idxOK {p : Cert.Boundary × Cert.Counts} {y : List ℝ} (hp : PtO
   exact ⟨i, y, ⟨hs, hlen, hpath, hal⟩, hx, hi.symm⟩
 
 omit hk in
+/-- A passed `Cert.isRootOf` check at a boundary at stack root `i` makes the `i`-th root function
+the `a`-th real root of member `m` over every base point. -/
 theorem IdxOK.isRootOf {p : Cert.Boundary × Cert.Counts} {i : Fin D.count} (h : IdxOK D p i)
     {m a : ℕ} (hc : Cert.isRootOf p.2 (k + 1) fam m a = true) (x : pathSet path k) :
     IsIndexedRoot (onBase fam _ m x) a (D.root i x) := by
@@ -106,16 +118,19 @@ theorem IdxOK.isRootOf {p : Cert.Boundary × Cert.Counts} {i : Fin D.count} (h :
   exact (hdesc x _).2 rfl
 
 omit hk in
-theorem below_onBase {S : Set (Fin k → ℝ)} {lo : Option (ℕ × ℕ)} {x : S} {t : ℝ} :
+private theorem below_onBase {S : Set (Fin k → ℝ)} {lo : Option (ℕ × ℕ)} {x : S} {t : ℝ} :
     Below (onBase fam S) lo x t ↔ Below (famFibre fam) lo (List.ofFn x.1) t := by
   rcases lo with _ | ⟨_, _⟩ <;> rfl
 
 omit hk in
-theorem above_onBase {S : Set (Fin k → ℝ)} {hi : Option (ℕ × ℕ)} {x : S} {t : ℝ} :
+private theorem above_onBase {S : Set (Fin k → ℝ)} {hi : Option (ℕ × ℕ)} {x : S} {t : ℝ} :
     Above (onBase fam S) hi x t ↔ Above (famFibre fam) hi (List.ofFn x.1) t := by
   rcases hi with _ | ⟨_, _⟩ <;> rfl
 
 omit hk in
+/-- For a boundary at stack root `i`, a passed `Cert.aboveLo` check places the `i`-th root
+function strictly above the lower bound `lo` over every base point; an absent bound holds
+trivially. -/
 theorem IdxOK.aboveLo {p : Cert.Boundary × Cert.Counts} {i : Fin D.count} (h : IdxOK D p i)
     {lo : Option (ℕ × ℕ)} (hc : Cert.aboveLo p.2 (k + 1) fam lo = true) (x : pathSet path k) :
     Below (onBase fam _) lo x (D.root i x) := by
@@ -126,6 +141,9 @@ theorem IdxOK.aboveLo {p : Cert.Boundary × Cert.Counts} {i : Fin D.count} (h : 
   exact D.below_root hb x
 
 omit hk in
+/-- For a boundary at stack root `i`, a passed `Cert.belowHi` check places the `i`-th root
+function strictly below the upper bound `hi` over every base point; an absent bound holds
+trivially. -/
 theorem IdxOK.belowHi {p : Cert.Boundary × Cert.Counts} {i : Fin D.count} (h : IdxOK D p i)
     {hi : Option (ℕ × ℕ)} (hc : Cert.belowHi p.2 (k + 1) fam hi = true) (x : pathSet path k) :
     Above (onBase fam _) hi x (D.root i x) := by
@@ -136,6 +154,9 @@ theorem IdxOK.belowHi {p : Cert.Boundary × Cert.Counts} {i : Fin D.count} (h : 
   exact D.above_root hb x
 
 omit hk in
+/-- A passed `Cert.atLeastLo` check at a boundary at stack root `i` makes the lower bound `β` a
+stack root `i' ≤ i`: over every base point, lying above `β` is lying above the `i'`-th root
+function. -/
 theorem IdxOK.atLeastLo {p : Cert.Boundary × Cert.Counts} {i : Fin D.count} (h : IdxOK D p i)
     {β : ℕ × ℕ} (hc : Cert.atLeastLo p.2 (k + 1) fam (some β) = true) :
     ∃ i', i' ≤ i ∧ ∀ x t, Below (onBase fam _) (some β) x t ↔ D.root i' x < t := by
@@ -148,6 +169,9 @@ theorem IdxOK.atLeastLo {p : Cert.Boundary × Cert.Counts} {i : Fin D.count} (h 
   exact ⟨i', hsle, hb⟩
 
 omit hk in
+/-- A passed `Cert.atMostHi` check at a boundary at stack root `i` makes the upper bound `β` a
+stack root `i' ≥ i`: over every base point, lying below `β` is lying below the `i'`-th root
+function. -/
 theorem IdxOK.atMostHi {p : Cert.Boundary × Cert.Counts} {i : Fin D.count} (h : IdxOK D p i)
     {β : ℕ × ℕ} (hc : Cert.atMostHi p.2 (k + 1) fam (some β) = true) :
     ∃ i', i ≤ i' ∧ ∀ x t, Above (onBase fam _) (some β) x t ↔ t < D.root i' x := by
@@ -161,6 +185,8 @@ theorem IdxOK.atMostHi {p : Cert.Boundary × Cert.Counts} {i : Fin D.count} (h :
 
 end Delineated
 
+/-- If `List.Forall₂ R l₁ l₂` and `l₁[i]? = some a`, then `l₂[i]? = some b` for some `b`
+with `R a b`. -/
 theorem forall₂_getElem? {α β : Type*} {R : α → β → Prop} {l₁ : List α} {l₂ : List β}
     (h : List.Forall₂ R l₁ l₂) {i : ℕ} {a : α} (ha : l₁[i]? = some a) :
     ∃ b, l₂[i]? = some b ∧ R a b := by
@@ -255,6 +281,9 @@ section Sector
 
 variable (D : RootStack (onBase fam (pathSet path k)))
 
+/-- If the indexed root `β` is the `i`-th root function over every base point, then `t` lies
+strictly above `β` over `x` exactly when `D.root i x < t`, and strictly below it exactly when
+`t < D.root i x`. -/
 theorem below_iff_of_alias {β : ℕ × ℕ} {i : Fin D.count}
     (h : ∀ x t, IsIndexedRoot (onBase fam _ β.1 x) β.2 t ↔ D.root i x = t) :
     (∀ x t, Below (onBase fam _) (some β) x t ↔ D.root i x < t) ∧
@@ -264,7 +293,13 @@ theorem below_iff_of_alias {β : ℕ × ℕ} {i : Fin D.count}
   · exact ((h x u).1 hu).symm ▸ hut
   · exact ((h x u).1 hu).symm ▸ hut
 
-/-- The chain point carrying a bound reads the bound as a stack root, and its counts there. -/
+/-- Let every point of `pts` be a boundary point at some stack root of `D` (`IdxOK`), and let
+`boundPoint pts β` return the counts `cs` of the first point having `β` as an alias. Then for
+some stack index `i`, over every base point `x`, the height `t` lies strictly above `β` exactly
+when `D.root i x < t`, and strictly below `β` exactly when `t < D.root i x`. If moreover
+`fam[g]? = some f` and `cs` records the count `c` for `f` at level `k + 1`, then at some base
+point `x` (the base point of the chain point), `c` correctly reports the real roots of member
+`g` over `x` relative to `D.root i x`. -/
 theorem boundPoint_sound {pts : List (Cert.Boundary × Cert.Counts)}
     (hpts : ∀ p ∈ pts, ∃ i, IdxOK D p i) {β : ℕ × ℕ} {cs : Cert.Counts}
     (h : Cert.boundPoint pts β = some cs) {g : ℕ} {f : KPoly} (hf : fam[g]? = some f)

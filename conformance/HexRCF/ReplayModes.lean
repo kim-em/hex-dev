@@ -6,7 +6,9 @@ Authors: Kim Morrison
 module
 
 public import HexRealCoefficients.Basic
+public import HexRealCoefficients.Fixtures
 public meta import HexRealCoefficients.Basic
+public meta import HexRealCoefficients.Fixtures
 public meta import Lean.Elab.Term
 public meta import HexRCF.ProofEvidence
 public section
@@ -16,8 +18,6 @@ open Lean Meta Qq
 
 set_option maxRecDepth 8192
 set_option maxHeartbeats 2400000
-set_option rcf.algebraic.singleReplay true
-set_option rcf.algebraic.indexSigns false
 
 theorem universal : ∀ x : ℝ,
     x ^ 2 - 2 * Real.sqrt 2 * x + 2 ≥ 0 := by rcf
@@ -30,35 +30,36 @@ theorem guarded : ∀ x : ℝ,
 
 theorem bounded : ∃ x : ℝ, x ∈ Set.Ioc 1 2 ∧ x ^ 2 = Real.sqrt 2 := by rcf
 
-set_option rcf.algebraic.singleReplay false in
-theorem linear_split : ∃ x : ℝ,
-    x ^ 2 = Real.sqrt 2 ∧ 1 < x ∧ x < 2 := by rcf
+-- A bare selected-root coefficient reaches the fixed-field replay.
+abbrev selected : RealAlgebraicNumber :=
+  RealCoefficients.Selected.real RealCoefficients.SquareTwo.polynomial
+    RealCoefficients.SquareTwo.square
+    (by decide) (by decide) (by rfl) (by decide) (by decide)
+    RealCoefficients.SquareTwo.checked RealCoefficients.SquareTwo.squarefree (by decide)
 
-set_option rcf.algebraic.indexSigns true in
-theorem finite_combined : ∀ x : ℝ, x^2 + 1 / Real.sqrt 2 > 0 := by rcf
+theorem selected_existential : ∃ x : ℝ,
+    x ^ 2 = selected.toReal ∧ 1 < x ∧ x < 2 := by rcf
+
+theorem finite_guarded : ∀ x : ℝ, x^2 + 1 / Real.sqrt 2 > 0 := by rcf
 
 run_meta do
   for route in [``Hex.RCF.RealCoefficients.FieldCells.checkIndex_eq,
       ``Hex.RCF.RealCoefficients.FieldQuery.cachedIndex_eq,
       ``Hex.RCF.RealCoefficients.FieldCells.forall_formula] do
-    unless ← Hex.RCF.ProofEvidence.contains ``finite_combined (·.isConstOf route) do
-      throwError "combined finite replay omitted its indexed envelope or fold: {route}"
+    unless ← Hex.RCF.ProofEvidence.contains ``finite_guarded (·.isConstOf route) do
+      throwError "finite replay omitted its indexed envelope or fold: {route}"
 
 run_meta do
-  for (name, route) in [(`Hex.RCF.ReplayModes.universal,
-      ``Hex.RCF.RealCoefficients.FieldCells.forall_formula),
-      (`Hex.RCF.ReplayModes.existential,
-        ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkExists_sound),
-      (`Hex.RCF.ReplayModes.linear_split,
-        ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkExists_sound)] do
+  for (name, route, indexed) in [(`Hex.RCF.ReplayModes.universal,
+      ``Hex.RCF.RealCoefficients.FieldCells.forall_formula,
+      ``Hex.RCF.RealCoefficients.FieldCells.checkIndex_eq),
+      (`Hex.RCF.ReplayModes.selected_existential,
+        ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkExists_sound,
+        ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkExistsIndex_eq)] do
     unless ← Hex.RCF.ProofEvidence.contains name (fun e => e.isConstOf route) do
-      throwError "linear replay fixture {name} did not use its expected soundness theorem"
-    for indexed in [``Hex.RCF.RealCoefficients.FieldBuild.Result.checkForallIndex_eq,
-        ``Hex.RCF.RealCoefficients.FieldBuild.Result.checkExistsIndex_eq,
-        ``Hex.RCF.RealCoefficients.FieldCells.checkIndex_eq,
-        ``Hex.RCF.RealCoefficients.FieldQuery.cachedIndex_eq] do
-      if ← Hex.RCF.ProofEvidence.contains name (fun e => e.isConstOf indexed) then
-        throwError "linear replay fixture used indexed replay"
+      throwError "replay fixture {name} did not use its expected soundness theorem"
+    unless ← Hex.RCF.ProofEvidence.contains name (fun e => e.isConstOf indexed) do
+      throwError "replay fixture {name} did not use indexed replay"
 
 run_meta do
   for (target, expected) in #[
@@ -88,12 +89,8 @@ run_meta do
 #guard_msgs in
 #print axioms bounded
 
-/-- info: 'Hex.RCF.ReplayModes.linear_split' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms linear_split
-
-/-- info: 'Hex.RCF.ReplayModes.finite_combined' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Hex.RCF.ReplayModes.finite_guarded' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
-#print axioms finite_combined
+#print axioms finite_guarded
 
 end Hex.RCF.ReplayModes

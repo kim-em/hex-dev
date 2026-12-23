@@ -1,0 +1,36 @@
+# cpu=5 load=82.49 67.28 78.78 start=2026-12-22T12:24:07Z :: timeout 1800 .lake/build/bin/hexcad_bench sizes kahan-centre collins proj
+kahan-centre op=collins proj-ms=5 projection=[15, 5, 2] roots-degree-bits=[(19, (2, 8)), (6, (2, 6)), (4, (2, 7))]
+# rss=77428kB wall=0.18s
+# rc=0 load=82.49 67.28 78.78 end=2026-12-22T12:24:07Z
+# cpu=65 load=82.49 67.28 78.78 start=2026-12-22T12:24:07Z :: timeout 1800 .lake/build/bin/hexcad_bench sizes kahan-centre mcCallum proj
+kahan-centre op=mcCallum proj-ms=2 projection=[9, 5, 2] roots-degree-bits=[(11, (2, 8)), (6, (2, 6)), (4, (2, 7))]
+# rss=77452kB wall=0.21s
+# rc=0 load=82.49 67.28 78.78 end=2026-12-22T12:24:07Z
+# cpu=4 load=82.49 67.28 78.78 start=2026-12-22T12:24:08Z :: timeout 1800 .lake/build/bin/hexcad_bench sizes kahan-centre lazard proj
+kahan-centre op=lazard proj-ms=2 projection=[8, 5, 2] roots-degree-bits=[(10, (2, 8)), (6, (2, 6)), (4, (2, 7))]
+# rss=77420kB wall=0.18s
+# rc=0 load=82.49 67.28 78.78 end=2026-12-22T12:24:08Z
+# cpu=9 load=81.17 67.26 78.71 start=2026-12-22T12:24:08Z :: timeout 1800 .lake/build/bin/hexcad_bench sizes kahan-axis collins proj
+kahan-axis op=collins proj-ms=17 projection=[26, 13, 5, 2] roots-degree-bits=[(47, (4, 9)), (17, (4, 7)), (6, (4, 5)), (4, (4, 5))]
+# rss=77400kB wall=0.20s
+# rc=0 load=81.17 67.26 78.71 end=2026-12-22T12:24:09Z
+# cpu=3 load=81.17 67.26 78.71 start=2026-12-22T12:24:09Z :: timeout 1800 .lake/build/bin/hexcad_bench sizes kahan-axis mcCallum proj
+kahan-axis op=mcCallum proj-ms=5 projection=[8, 7, 5, 2] roots-degree-bits=[(11, (2, 4)), (9, (4, 7)), (6, (4, 5)), (4, (4, 5))]
+# rss=77408kB wall=0.06s
+# rc=0 load=81.17 67.26 78.71 end=2026-12-22T12:24:09Z
+# cpu=9 load=81.17 67.26 78.71 start=2026-12-22T12:24:09Z :: timeout 1800 .lake/build/bin/hexcad_bench sizes kahan-axis lazard proj
+kahan-axis op=lazard proj-ms=5 projection=[8, 6, 5, 2] roots-degree-bits=[(11, (2, 4)), (8, (4, 7)), (6, (4, 5)), (4, (4, 5))]
+# rss=77416kB wall=0.23s
+# rc=0 load=81.17 67.26 78.71 end=2026-12-22T12:24:10Z
+# cpu=2 load=81.17 67.26 78.71 start=2026-12-22T12:24:10Z :: timeout 1800 .lake/build/bin/hexcad_bench sizes phi-2 collins proj
+phi-2 op=collins proj-ms=6 projection=[9, 8, 9, 6, 6, 5, 3] roots-degree-bits=[(25, (8, 1)), (10, (4, 1)), (15, (4, 1)), (6, (4, 1)), (7, (2, 1)), (7, (2, 1)), (3, (2, 1))]
+# rss=77460kB wall=0.23s
+# rc=0 load=81.17 67.26 78.71 end=2026-12-22T12:24:10Z
+# cpu=5 load=81.17 67.26 78.71 start=2026-12-22T12:24:11Z :: timeout 1800 .lake/build/bin/hexcad_bench sizes phi-2 mcCallum proj
+phi-2 op=mcCallum proj-ms=4 projection=[9, 8, 9, 6, 6, 5, 3] roots-degree-bits=[(25, (8, 1)), (10, (4, 1)), (15, (4, 1)), (6, (4, 1)), (7, (2, 1)), (7, (2, 1)), (3, (2, 1))]
+# rss=77396kB wall=0.22s
+# rc=0 load=81.17 67.26 78.71 end=2026-12-22T12:24:11Z
+# cpu=15 load=81.17 67.26 78.71 start=2026-12-22T12:24:11Z :: timeout 1800 .lake/build/bin/hexcad_bench sizes phi-2 lazard proj
+phi-2 op=lazard proj-ms=4 projection=[9, 8, 9, 6, 6, 5, 3] roots-degree-bits=[(25, (8, 1)), (10, (4, 1)), (15, (4, 1)), (6, (4, 1)), (7, (2, 1)), (7, (2, 1)), (3, (2, 1))]
+# rss=77416kB wall=0.27s
+# rc=0 load=81.17 67.26 78.71 end=2026-12-22T12:24:11Z

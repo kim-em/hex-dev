@@ -6,6 +6,7 @@ Authors: Kim Morrison
 module
 
 public import HexRealTactic
+public meta import HexRealTactic
 
 /-!
 # Conformance of `rcf`
@@ -22,14 +23,32 @@ counterexample), not from running `rcf`.
 - `rcf (methods := [...])`;
 - `rcf [h₁, …]` hypothesis hints;
 - `rcf (purify := false)`;
+- `rcf (separate := false)`, in `Coefficients.lean`, where closed comparisons with coefficients
+  such as `√2` can be separated;
 - goals over `ℚ` (§ Rational goals);
-- universal conjunctions, proved one conjunct at a time.
+- universal conjunctions, proved one conjunct at a time;
+- `shape`, the shape pass: block, nesting, quantifier count, non-polynomial term;
+- purification of interpreted, bounded and opaque terms, and `Purify.closedValue?`, its scalar
+  grammar;
+- `Separate.between` and `Separate.decimal`, the choice of a separating rational;
+- linear substitution before `virtual_subst`, `nra` and `cad`, with only `nra` allowed: from a
+  hypothesis, from the block, and in the branches of a split.
 
 **Covered properties:**
 - soundness at the interface: a true goal is closed, and a false goal is never closed. Each false
-  goal below fails, and each pinned method reports its own false verdict;
+  goal below fails, and each pinned method that decides the sentence (`virtual_subst`, `nra`,
+  `cad`) reports its own false verdict; `psatz` only searches for a refutation;
 - a pinned method runs alone. Its error names that method only;
 - `methods :=` excludes the methods not listed: a goal only an excluded method decides fails;
+- a checked false verdict ends dispatch exactly when there are no hints and the context does not
+  constrain the goal's variables; the all-failed report has a row for a method whose shape test
+  failed and one line for the methods `methods` excludes;
+- a fact given only as a hint is used;
+- the shape pass counts every occurrence of a real quantifier;
+- purification of interpreted terms is exact; opaque terms, an operation under a nonstandard
+  instance included, are a weakening: a goal that needs the standard reading is not proved, and
+  the report says opaque terms were generalized;
+- the separating rational lies in the middle half of the gap between the estimates;
 - every proof depends only on `propext`, `Classical.choice` and `Quot.sound`.
 
 **Covered edge cases:**
@@ -40,7 +59,13 @@ counterexample), not from running `rcf`.
 - strict and non-strict boundaries at a double root;
 - a goal that is false only at one point;
 - division, absolute value and `max` (purification);
-- a comparison that is not between reals.
+- a comparison that is not between reals;
+- a hint on a goal over `ℚ`, and a nonlinear goal over `ℚ`;
+- a local whose type mentions a variable; a goal with no allowed method that applies;
+- division by zero, the inverse of zero and the square root of a negative number;
+- an opaque term, a bounded one, and operations under nonstandard local instances;
+- a scalar above the 4096-bit bound;
+- equal, reversed or too close estimates.
 -/
 
 namespace Hex.RealTactic.Conformance
@@ -179,11 +204,357 @@ example : ∀ x : ℝ, x ^ 2 + 1 > 0 ∧ x ^ 2 > 0 := by rcf
 #guard_msgs (substring := true) in
 example : (0 : ℕ) = 1 := by rcf
 
+section Front
+
+open Lean Meta
+
+/-! ## More restricting and hinting (§ Options, lines 57–75) -/
+
+-- Restricted to `cad` and the univariate method, listed out of dispatch order (lines 60–61):
+-- `x² + 1 > 0` has no real root.
+example : ∀ x : ℝ, x ^ 2 + 1 > 0 := by rcf (methods := [.cad, .rcf])
+
+-- From `a² + b² = 2`: `2 - 2ab = a² + b² - 2ab = (a - b)² ≥ 0`, so `ab ≤ 1`.
+example (a b : ℝ) (h : a ^ 2 + b ^ 2 = 2) : a * b ≤ 1 := by rcf [h]
+
+-- `x ≤ y` and `y ≤ x` give `x = y`.
+example (x y : ℝ) (h₁ : x ≤ y) (h₂ : y ≤ x) : x = y := by rcf [h₁, h₂]
+
+-- A fact given only as a hint is used (lines 65–75, 566–569): `hf x : f x > 0` is about the
+-- opaque term `f x`. The goal is true, by `hf x`. Without the hint no method can use `hf`, a
+-- quantified statement about `f`, and with `f x` generalized the goal is false, so it is not
+-- proved.
+example (f : ℝ → ℝ) (x : ℝ) (hf : ∀ t, f t > 0) : f x > 0 := by rcf [hf x]
+/-- error: rcf: no method proved the goal -/
+#guard_msgs (substring := true) in
+example (f : ℝ → ℝ) (x : ℝ) (hf : ∀ t, f t > 0) : f x > 0 := by rcf
+
+/-! ## More pinned methods (§ Options, lines 57–59) -/
+
+-- `x = √2` is a witness.
+example : ∃ x : ℝ, x ^ 2 = 2 := by rcf (method := .rcf)
+-- `(x - y)² ≥ 0`, a square of a variable difference.
+example : ∀ x y : ℝ, (x - y) ^ 2 ≥ 0 := by rcf (method := .psatz)
+-- `x = (a + b) / 2` lies strictly between `a < b`.
+example : ∀ a b : ℝ, a < b → ∃ x : ℝ, a < x ∧ x < b := by rcf (method := .virtualSubst)
+-- A sum of squares.
+example : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 0 := by rcf (method := .nra)
+-- `y = x + 1` is a witness.
+example : ∀ x : ℝ, ∃ y : ℝ, y > x := by rcf (method := .cad)
+-- The univariate method's coefficient bound (hex-rcf § Reification, `polynomial coefficient
+-- bits`): a parser product whose operands' cleared coefficients total more than 4096 bits is
+-- declined. `((3/2) x)⁴⁰⁰⁰` clears to `3⁴⁰⁰⁰ x⁴⁰⁰⁰`, and `3⁴⁰⁰⁰` alone has about 6340 bits. The
+-- goal is true, an even power; the pinned method's own error is reported (line 58).
+/-- error: rcf: polynomial coefficient bits (uninterruptible-evaluation guard) exceeded: limit 4096 -/
+#guard_msgs (substring := true) in
+example : ∀ x : ℝ, 0 ≤ (((3 * 2⁻¹ : ℚ) : ℝ) * x) ^ 4000 := by rcf (method := .rcf)
+
+/-! ## More rational goals (§ Rational goals, lines 83–145) -/
+
+-- Linear over `ℚ`: `x < x + 1` for every `x`.
+example : ∀ x : ℚ, x < x + 1 := by rcf
+
+-- `x * y` is a product of two terms with variables, outside the linear fragment (lines 136–143).
+/-- error: rcf: over ℚ only linear sentences are supported (found x * y) -/
+#guard_msgs (substring := true) in
+example : ∀ x y : ℚ, x * y = y * x := by rcf
+
+-- A hint that is not among the reverted hypotheses: `h` mentions no rational variable
+-- (lines 104–107).
+/-- error: rcf: hints are not used on goals over ℚ; hypotheses
+about rational variables are already part of the goal -/
+#guard_msgs (substring := true) in
+example (h : (0 : ℝ) < 1) : ∀ x : ℚ, x < x + 1 := by rcf [h]
+
+/-! ## More universal conjunctions (§ Universal conjunctions, lines 264–288) -/
+
+-- Three conjuncts, each true: `x² ≥ 0`, `x² + 1 > 0`, `(x - 1)² ≥ 0`.
+example : ∀ x : ℝ, x ^ 2 ≥ 0 ∧ x ^ 2 + 1 > 0 ∧ (x - 1) ^ 2 ≥ 0 := by rcf
+
+-- On a proved goal the split is visible in the `rcf.dispatch` trace (§ Options, lines 78–79):
+-- three conjuncts under one block of `∀` (lines 266–268).
+/-- split: 3 conjuncts -/
+#guard_msgs (substring := true) in
+set_option trace.rcf.dispatch true in
+example : ∀ x : ℝ, x ^ 2 ≥ 0 ∧ x ^ 2 + 1 > 0 ∧ (x - 1) ^ 2 ≥ 0 := by rcf
+
+-- `x > 0` fails at `x = -1`, a false verdict that ends that conjunct's dispatch, so the head
+-- says the goal is false (lines 284–286).
+/-- is false, so the goal is false -/
+#guard_msgs (substring := true) in
+example : ∀ x : ℝ, x ^ 2 + 1 > 0 ∧ x > 0 := by rcf
+
+-- A pinned method runs alone, so its error names no other method (lines 57–59): `nra` reports the
+-- false `∃ x, x² + 1 ≤ 0` (no real `x` has `x² ≤ -1`), and no other method appears in the error.
+open Lean Elab Command in
+run_cmd do
+  let saved ← get
+  elabCommand (← `(command| example : ∃ x : ℝ, x ^ 2 + 1 ≤ 0 := by rcf (method := .nra)))
+  let texts ← (← get).messages.toList.mapM fun m => m.toString
+  set saved
+  unless texts.any (·.contains "nra: the goal is false") do throwError "no nra verdict: {texts}"
+  for other in ["univariate", "psatz", "virtual_subst", "cad"] do
+    if texts.any (·.contains other) then throwError "{other} named: {texts}"
+
+/-- Whether the proof of `thm`, or of an auxiliary declaration under its name, uses `c`. -/
+private meta def proofUses (thm c : Lean.Name) : Lean.Meta.MetaM Bool := do
+  let env ← Lean.getEnv
+  let mut todo := [thm]
+  let mut seen : Lean.NameSet := {}
+  while !todo.isEmpty do
+    let n := todo.head!
+    todo := todo.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let some info := env.find? n | continue
+    let some v := info.value? (allowOpaque := true) | continue
+    for d in v.getUsedConstants do
+      if d == c then return true
+      if thm.isPrefixOf d || d.isInternal then todo := d :: todo
+  return false
+
+/-! ## The shape pass (§ Shape pass, lines 192–205) -/
+
+/-- `shape` of a closed goal statement, in an empty context. -/
+private meta def shapeOf (stx : Lean.Term) : Lean.Meta.MetaM Shape := do
+  shape (← Lean.Elab.Term.TermElabM.run' do Lean.Elab.Term.elabTerm stx none)
+
+-- The leading block reads through an antecedent: `∀ x`, then `∃ y`; two quantifiers, none
+-- nested, no non-polynomial term.
+#guard_msgs in
+run_meta do
+  let s ← shapeOf (← `(∀ x : ℝ, x > 0 → ∃ y : ℝ, y * y = x))
+  unless s.block == #[true, false] && !s.nested && s.binders == 2 && s.atom.isNone do
+    throwError "block {s.block}, nested {s.nested}, binders {s.binders}"
+
+-- A quantifier under a conjunction is nested, and every real quantifier is counted (line 196):
+-- three.
+#guard_msgs in
+run_meta do
+  let s ← shapeOf (← `(∀ x : ℝ, (∃ y : ℝ, y > x) ∧ (∃ z : ℝ, z < x)))
+  unless s.block == #[true] && s.nested && s.binders == 3 do
+    throwError "block {s.block}, nested {s.nested}, binders {s.binders}"
+
+-- A square root is found through the arithmetic of a comparison.
+#guard_msgs in
+run_meta do
+  let s ← shapeOf (← `(∀ x : ℝ, Real.sqrt (x ^ 2) ≥ 0))
+  unless s.atom.any (·.isAppOfArity ``Real.sqrt 1) do throwError "no square root found"
+
+/-! ## False verdicts and dispatch (§ Dispatch, lines 359–372, 388–403, 445–446) -/
+
+-- No hint and no hypothesis: `x² > 1` fails at `x = 0`, and the univariate method's checked
+-- false verdict ends dispatch with the header of lines 445–446.
+/-- error: rcf: the goal is false, so no further method was tried. -/
+#guard_msgs (substring := true) in
+example : ∀ x : ℝ, x ^ 2 > 1 := by rcf
+
+-- A hint keeps the false verdict from ending dispatch (line 359), so the report is the
+-- all-failed one (lines 388–394).
+/-- error: rcf: no method proved the goal -/
+#guard_msgs (substring := true) in
+example : ∀ x : ℝ, x ^ 2 > 1 := by rcf [show (0 : ℝ) ≤ 1 by norm_num]
+
+-- A local whose type mentions `x` constrains it, so no false verdict ends dispatch
+-- (lines 359–362), and the report is the all-failed one (lines 388–394). The goal is true, from
+-- `_h.down`, but `PLift (1 < x)` is not a proposition the methods read, and without it `1 < x`
+-- fails at `x = 0`.
+/-- error: rcf: no method proved the goal -/
+#guard_msgs (substring := true) in
+example (x : ℝ) (_h : PLift (1 < x)) : 1 < x := by rcf (methods := [.nra, .cad])
+
+-- The report's row for a method whose shape test failed (lines 388–399).
+/-- not applicable: it needs exactly one quantified real variable, and the goal has 2 -/
+#guard_msgs (substring := true) in
+example : ∀ x y : ℝ, x ^ 2 + y ^ 2 + 1 > 0 := by rcf (methods := [.rcf])
+
+-- One line for the method `methods` excludes (lines 390–391, 399). A propositional hypothesis
+-- keeps the false verdicts (`x * y > 0` fails at `x = 0`) from ending dispatch, so the report is
+-- the all-failed one, and it contains that line.
+/-- not allowed by `methods`: virtual_subst -/
+#guard_msgs (substring := true) in
+example (_h : (0 : ℝ) ≤ 1) : ∀ x y : ℝ, x * y > 0 := by rcf (methods := [.rcf, .psatz, .nra, .cad])
+
+/-! ## More purification (§ Purification, lines 519–522, 571–609, 644) -/
+
+-- Interpreted terms: each constraint has exactly one solution, Lean's `a / 0 = 0`, `0⁻¹ = 0` and
+-- `√e = 0` for `e < 0` included (lines 585–587).
+-- `x / x = 1` for `x ≠ 0`.
+example (x : ℝ) (h : 0 < x) : x / x = 1 := by rcf
+-- A division by zero is `0`.
+example : ∀ x : ℝ, x / 0 = 0 := by rcf
+-- The inverse of `0` is `0`.
+example : ∀ x : ℝ, x = 0 → x⁻¹ = 0 := by rcf
+-- `(x / y) · y = x` for `y ≠ 0`, which holds only for the exact quotient.
+example : ∀ x y : ℝ, y ≠ 0 → x / y * y = x := by rcf
+-- `x · x⁻¹ = 1` for `x ≠ 0`.
+example (x : ℝ) (h : x ≠ 0) : x * x⁻¹ = 1 := by rcf
+-- `√x = 0` for `x < 0`.
+example (x : ℝ) (h : x < 0) : Real.sqrt x = 0 := by rcf
+-- `√x · √x = x` for `x ≥ 0`.
+example (x : ℝ) (h : 0 ≤ x) : Real.sqrt x * Real.sqrt x = x := by rcf
+-- `√(x²) = |x|`: the root of the constraint is the nonnegative one (line 575).
+example : ∀ x : ℝ, Real.sqrt (x ^ 2) = |x| := by rcf
+-- `max a b - min a b` is the larger minus the smaller, `|a - b|`.
+example (a b : ℝ) : |a - b| = max a b - min a b := by rcf
+-- `min a b ≤ a`.
+example : ∀ a b : ℝ, min a b ≤ a := by rcf
+-- A real power with numeral exponent `3` is `x³` (line 578).
+example (x : ℝ) : x ^ (3 : ℝ) = x * x * x := by rcf
+
+-- Opaque and bounded terms: a weakening, which still proves a goal that needs only their bound
+-- (lines 579–583, 594). `(f x)² + 1 > 0` whatever `f x` is.
+example (f : ℝ → ℝ) (x : ℝ) : f x ^ 2 + 1 > 0 := by rcf
+-- `↑n ≥ 0`.
+example (n : ℕ) : (n : ℝ) + 1 > 0 := by rcf
+-- `exp t > 0`.
+example (x : ℝ) : 0 < Real.exp (Real.sqrt x) := by rcf
+-- `exp (√0) = 1`, so `exp (√x) < 1` fails at `x = 0`; the report lists the purified terms, `√x`
+-- first, since the argument of a bounded term is read before it (lines 519–522).
+/-- After purification (ρ₁ := √x -/
+#guard_msgs (substring := true) in
+example : ∀ x : ℝ, Real.exp (Real.sqrt x) < 1 := by rcf
+
+-- `(purify := false)` leaves polynomial goals to the methods, and a non-polynomial one to their
+-- reifiers, which refuse it (§ Options, line 62): `x / x` with a variable divisor.
+example : ∀ x : ℝ, x ^ 2 + 1 > 0 := by rcf (purify := false)
+/-- error: rcf: no method proved the goal -/
+#guard_msgs (substring := true) in
+example (x : ℝ) (h : 0 < x) : x / x = 1 := by rcf (purify := false)
+
+-- An operation under a nonstandard local instance is opaque as a whole (lines 596–597,
+-- 605–607), so only what holds of every real proves it.
+example [HDiv ℝ ℝ ℝ] (x : ℝ) : (x / 1) ^ 2 + 1 > 0 := by rcf
+example [HAdd ℝ ℝ ℝ] (x : ℝ) : (x + 1) ^ 2 ≥ 0 := by rcf
+-- Under the standard instance `x / 1` is read: `x / 1 = x`. Under a local one it is opaque, so
+-- `x / 1 = x` and `x + 1 > x` are not proved, and the report says why (line 644).
+example : ∀ x : ℝ, x / 1 = x := by rcf
+/-- (opaque terms generalized) -/
+#guard_msgs (substring := true) in
+example [HDiv ℝ ℝ ℝ] (x : ℝ) : x / 1 = x := by rcf
+/-- (opaque terms generalized) -/
+#guard_msgs (substring := true) in
+example [HAdd ℝ ℝ ℝ] (x : ℝ) : x + 1 > x := by rcf
+
+-- `f x > 0` does not hold for every `f`, so the purified goal is not proved, and the report
+-- says an opaque term was generalized (line 644).
+/-- (opaque terms generalized) -/
+#guard_msgs (substring := true) in
+example (f : ℝ → ℝ) (x : ℝ) : f x > 0 := by rcf
+
+/-- The value of the closed real term `stx`, as the scalar grammar reads it. -/
+private meta def valueOf (stx : Lean.Term) : Lean.Meta.MetaM (Option ℚ) := do
+  let e ← Lean.Elab.Term.TermElabM.run' do
+    let e ← Lean.Elab.Term.elabTerm stx none
+    Lean.Elab.Term.synthesizeSyntheticMVarsNoPostponing
+    Lean.instantiateMVars e
+  (Purify.closedValue? e).run' {}
+
+-- The scalar grammar evaluates each operation exactly, Lean's `q / 0 = 0` included, and
+-- discards a value of more than 4096 bits (lines 551–563): `2⁴⁰⁰⁰` has 4001 bits, `2⁵⁰⁰⁰` 5001.
+#guard_msgs in
+run_meta do
+  unless (← valueOf (← `(((3 : ℝ) / 4 - 1 / 4) * 2 ^ 3))) == some 4 do throwError "wrong value"
+  unless (← valueOf (← `((1 : ℝ) / (1 - 1)))) == some 0 do throwError "division by zero"
+  unless (← valueOf (← `((2 : ℝ) ^ 4000))) == some (2 ^ 4000) do throwError "2 ^ 4000 not read"
+  if (← valueOf (← `((2 : ℝ) ^ 5000))).isSome then throwError "2 ^ 5000 computed"
+
+/-! ## Closed goals and separation (§ Purification, lines 650–668; § Tests) -/
+
+-- A goal without real quantifiers reaches the univariate method under a dummy quantifier
+-- (lines 650–653), so the front end, which accepts a goal with no quantifier for the
+-- univariate method, decides it with that method pinned. Goals with closed coefficients such as `√2`, and their separation through `rcf`, are in
+-- `Coefficients.lean`, which imports the coefficient handlers (§ Tests).
+-- `1/3 < 1/2`.
+example : (1 : ℝ) / 3 < 1 / 2 := by rcf
+example : (1 : ℝ) / 3 < 1 / 2 := by rcf (method := .rcf)
+-- `2¹⁰ = 1024 ≠ 1000`.
+example : (2 : ℝ) ^ 10 ≠ 1000 := by rcf (method := .rcf)
+
+/-- The rational `Separate.between a b` lies in the middle half of `[a, b]` (lines 663–665),
+compared exactly. The endpoints are dyadic, so their floating-point estimates are exact. -/
+private meta def middle (a b : ℚ) : Bool :=
+  let fl (q : ℚ) : Float := Float.ofInt q.num / q.den.toFloat
+  match Separate.between (fl a) (fl b) with
+  | some q => decide (a + (b - a) / 4 ≤ q) && decide (q ≤ b - (b - a) / 4)
+  | none => false
+
+#guard middle 1 2
+#guard middle (201 / 64) (203 / 64)
+#guard middle (-5 / 2) (-9 / 4)
+#guard middle (1 / 1024) (3 / 2048)
+-- The decimal with fewest digits in the interval (`Separate.decimal`): `1.5` is the only one-digit
+-- decimal in `[1.45, 1.55]`, `3` the only integer in `[2.6, 3.4]`, `0` in `[-0.5, 0.5]`.
+/-- info: some "3/2" -/
+#guard_msgs in #eval (Separate.decimal 1.45 1.55).map toString
+/-- info: some "3" -/
+#guard_msgs in #eval (Separate.decimal 2.6 3.4).map toString
+/-- info: some "0" -/
+#guard_msgs in #eval (Separate.decimal (-0.5) 0.5).map toString
+-- Equal, reversed, or too close estimates, below the relative threshold `10⁻⁹`, give none
+-- (line 664).
+#guard Separate.between 1 1 == none
+#guard Separate.between 2 1 == none
+#guard Separate.between 1 (1 + 1e-12) == none
+
+/-! ## Linear substitution (§ Linear substitution, lines 452–490)
+
+With only `nra` allowed, the univariate method and `psatz`, which see the goal as stated, do not
+run (lines 474–475), and the pass runs before `nra` (lines 454–455). -/
+
+-- A hypothesis equation determines `y` linearly (lines 459–463): with `y = 2x + 1`,
+-- `y² = 4x² + 4x + 1 > 4x² + 4x`.
+example (x y : ℝ) (h : y = 2 * x + 1) : y ^ 2 > 4 * x ^ 2 + 4 * x := by rcf (methods := [.nra])
+
+-- An equation in the block (lines 464–467): `y = x + 1` gives `y² = x² + 2x + 1 > x² + 2x`.
+example : ∀ x y : ℝ, y = x + 1 → y ^ 2 > x ^ 2 + 2 * x := by rcf (methods := [.nra])
+
+-- On a proved goal the pass is visible in the proof: the reduced block is replayed through
+-- `Gauss.ofParts` (lines 464–466), which a proof by `nra` on the goal as stated does not use.
+private theorem blockEquation : ∀ x y : ℝ, y = x + 1 → y ^ 2 > x ^ 2 + 2 * x := by
+  rcf (methods := [.nra])
+#guard_msgs in
+run_meta do
+  unless ← proofUses ``blockEquation ``Hex.RealTactic.Gauss.ofParts do
+    throwError "the proof does not go through the linear substitution"
+
+-- The pass is visible in a counterexample (lines 464–467): in `∀ x y, x = 0 → y = 0` the
+-- equation eliminates `x`, so `nra`'s false verdict names a model of the surviving `y` only. The
+-- goal is false at `x = 0`, `y = 1`, and the verdict ends dispatch (§ Dispatch, line 445). The
+-- SPEC promises the names; the check also relies on the model printing each coordinate as a
+-- `y = ` or `x = ` fragment.
+open Lean Elab Command in
+run_cmd do
+  let saved ← get
+  elabCommand (← `(command| example : ∀ x y : ℝ, x = 0 → y = 0 := by rcf (methods := [.nra])))
+  let texts ← (← get).messages.toList.mapM fun m => m.toString
+  set saved
+  unless texts.any (·.contains "rcf: the goal is false, so no further method was tried.") do
+    throwError "no false verdict ending dispatch: {texts}"
+  unless texts.any (·.contains "y = ") do throwError "the survivor `y` is not named: {texts}"
+  if texts.any (·.contains "x = ") then throwError "the eliminated `x` is named: {texts}"
+
+-- The constraint of a purified `|x|` is a disjunction of equations, which splits the goal
+-- (lines 477–486): on each side `|x|² = x²`.
+example : ∀ x : ℝ, |x| ^ 2 = x ^ 2 := by rcf (methods := [.nra])
+
+-- The split is visible when a branch fails (lines 484–490): `|x| = x` holds on the side
+-- `0 ≤ x`, `ρ₁ = x`, and fails on `x < 0`, `ρ₁ = -x`.
+/-- branch x < 0 (1 of 2 branches proved before it) -/
+#guard_msgs (substring := true) in
+example : ∀ x : ℝ, |x| = x := by rcf (methods := [.nra])
+
+end Front
+
 /-! ## Axioms -/
 
 /-- info: 'Hex.RealTactic.Conformance.no_root' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms no_root
+
+/-- info: 'Hex.RealTactic.Conformance.square_nonneg'' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms square_nonneg'
 
 /-- info: 'Hex.RealTactic.Conformance.amgm2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in

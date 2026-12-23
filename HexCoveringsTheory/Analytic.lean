@@ -36,20 +36,29 @@ namespace HexCoveringsTheory
 noncomputable def consToSnoc (n : ℕ) : (Fin (n + 1) → ℝ) ≃L[ℝ] (Fin (n + 1) → ℝ) :=
   (LinearEquiv.funCongrLeft ℝ ℝ (finRotate (n + 1))).toContinuousLinearEquiv
 
+/-- `consToSnoc n v` is `v ∘ finRotate (n + 1)`: for `i < n` its coordinate `i` is coordinate
+`i + 1` of `v`, and its last coordinate is coordinate `0` of `v`. -/
 theorem consToSnoc_apply {n : ℕ} (v : Fin (n + 1) → ℝ) :
     consToSnoc n v = v ∘ finRotate (n + 1) := rfl
 
 variable {n : ℕ} {S : Set (Fin n → ℝ)}
 
+/-- Rotating a point of Tau Ceti's cylinder over `S`, which puts the new coordinate first, gives the
+same point of the cylinder in Hex order, which puts it last. -/
 theorem consToSnoc_cylinder (z : S × ℝ) : consToSnoc n (cylinder S z) = snocCylinder S z := by
   rw [consToSnoc_apply, cylinder_def, snocCylinder, Fin.snoc_eq_cons_rotate]
   rfl
 
+/-- The image of `E ⊆ S × ℝ` in `ℝ^(n + 1)` with the new coordinate last is the rotation by
+`consToSnoc` of its image with the new coordinate first (Tau Ceti's `cylinder`). This identifies a
+cell of a stack in the two coordinate conventions. -/
 theorem snocCylinder_image (E : Set (S × ℝ)) :
     snocCylinder S '' E = consToSnoc n '' (cylinder S '' E) := by
   rw [image_image]
   simp only [consToSnoc_cylinder]
 
+/-- The coordinate rotation `consToSnoc` is a linear isomorphism, so it carries a `d`-dimensional
+analytic submanifold of `ℝ^(n + 1)` to one of the same dimension. -/
 theorem isAnalyticSubmanifold_consToSnoc_image {d : ℕ} {E : Set (Fin (n + 1) → ℝ)}
     (h : IsAnalyticSubmanifold d E) : IsAnalyticSubmanifold d (consToSnoc n '' E) :=
   h.image_continuousLinearEquiv _
@@ -63,9 +72,12 @@ theorem isAnalyticSubmanifold_pathSet_nil : IsAnalyticSubmanifold 0 (pathSet [] 
 
 variable {path : Cert.Path} {k : ℕ} {fam : List KPoly} {members : List ℕ} {cell : Cert.Cell}
 
-/-- **Children are stack cells.** A child cell valid at one point for a subfamily whose roots
-form the stack `R` over a path's set extends the path to the rotated image of a stack cell of
-`R`. -/
+/-- **Children are stack cells.** Let `path` have length `k`, let every boundary polynomial of
+`cell` belong to `members`, and let `R` be a `RootStack` over `pathSet path k` of the subfamily
+of `fam` indexed by `members` (other indices padded by `0`). If `cell` is valid for that
+subfamily at one sample `x₀`, then the set of the extended path `path ++ [⟨cell, fam, members⟩]`
+is `consToSnoc k '' E` for a cell `E` of the stack of `R`: the image of `E` under the coordinate
+permutation that moves the first coordinate, the stack coordinate, to the end. -/
 theorem exists_stackCell_pathSet_append (hk : path.length = k)
     (hbounds : ∀ g ∈ cell.bounds, g ∈ members)
     (R : RootStack (subBase fam members (pathSet path k))) {x₀ : pathSet path k}

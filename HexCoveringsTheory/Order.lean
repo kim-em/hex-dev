@@ -41,15 +41,18 @@ noncomputable def toReal (k : ℕ) : RealFormula.Poly k →+* MvPolynomial (Fin 
   (MvPolynomial.map (Int.castRingHom ℝ)).comp
     (HexMvPolyTheory.equiv (n := k) (R := ℤ) (cmp := Mono.lex)).toRingHom
 
+/-- `toReal k p` is the Mathlib polynomial of `p` with its integer coefficients cast to `ℝ`. -/
 theorem toReal_apply (p : RealFormula.Poly k) :
     toReal k p = MvPolynomial.map (Int.castRingHom ℝ) (HexMvPolyTheory.toMvPolynomial p) := by
   simp [toReal]
 
+/-- Casting coefficients from `ℤ` to `ℝ` loses nothing: distinct Hex polynomials have distinct real
+images. Equalities between real images therefore transfer back to the checker's polynomials. -/
 theorem toReal_injective : Function.Injective (toReal k) :=
   (MvPolynomial.map_injective _ (RingHom.injective_int _)).comp
     (HexMvPolyTheory.equiv (n := k) (R := ℤ) (cmp := Mono.lex)).injective
 
-theorem length_pad {f : KPoly} (hf : ∀ u ∈ f, u.1.length ≤ k) :
+private theorem length_pad {f : KPoly} (hf : ∀ u ∈ f, u.1.length ≤ k) :
     ∀ u ∈ Cert.pad k f, u.1.length = k := by
   intro u hu
   simp only [Cert.pad, List.mem_map] at hu
@@ -59,6 +62,7 @@ theorem length_pad {f : KPoly} (hf : ∀ u ∈ f, u.1.length ≤ k) :
   simp only at this
   omega
 
+/-- Padding a term list whose exponent lists already have length `k` leaves it unchanged. -/
 theorem pad_of_arity {f : KPoly} (hf : ∀ u ∈ f, u.1.length = k) : Cert.pad k f = f := by
   simp only [Cert.pad]
   conv_rhs => rw [← List.map_id f]
@@ -70,15 +74,19 @@ coordinates. -/
 noncomputable def kpoly (k : ℕ) (f : KPoly) : MvPolynomial (Fin k) ℝ :=
   toReal k (MvPoly.Kernel.denote (Cert.pad k f))
 
+/-- Evaluating `kpoly k f` at `z ∈ ℝ^k` agrees with evaluating the term list `f` at the coordinates
+of `z`, provided no exponent list of `f` is longer than `k`. -/
 theorem eval_kpoly {f : KPoly} (hf : ∀ u ∈ f, u.1.length ≤ k) (z : Fin k → ℝ) :
     MvPolynomial.eval z (kpoly k f) = Kernel.evalPoly (List.ofFn z) f := by
   rw [kpoly, toReal_apply, MvPolynomial.eval_map, HexMvPolyTheory.eval₂_toMvPolynomial,
     ← evalPoly_pad (List.ofFn z) k f]
   exact (evalPoly_ofFn (length_pad hf) z).symm
 
+/-- The canonical term list of a Hex polynomial in `k` variables reads back as its real image. -/
 theorem kpoly_toList (p : RealFormula.Poly k) : kpoly k (MvPoly.Kernel.toList p) = toReal k p := by
   rw [kpoly, pad_of_arity (MvPoly.Kernel.toList_canonical p).1, MvPoly.Kernel.denote_toList]
 
+/-- A Hex polynomial with an empty canonical term list is zero. -/
 theorem eq_zero_of_toList_eq_nil {p : RealFormula.Poly k} (h : MvPoly.Kernel.toList p = []) :
     p = 0 := by
   rw [← MvPoly.Kernel.denote_toList p, h]
@@ -94,20 +102,27 @@ form of the members of Tau Ceti's lifting theorem. -/
 noncomputable def rmember (k : ℕ) (f : KPoly) : (MvPolynomial (Fin k) ℝ)[X] :=
   (member k f).map (MvPolynomial.map (Int.castRingHom ℝ))
 
+/-- The real member is the checker's dense view with `toReal` applied to each coefficient. -/
 theorem rmember_eq (f : KPoly) :
     rmember k f = (HexPolyTheory.toPolynomial (view k f)).map (toReal k) := by
   rw [rmember, member, ← DensePoly.map_toPolynomial_toUnivariate (cmp' := Mono.lex),
     Polynomial.map_map]
   rfl
 
+/-- The coefficient of `x_k ^ i` in the real member is the real image of the dense view's `i`-th
+coefficient. -/
 theorem coeff_rmember (f : KPoly) (i : ℕ) :
     (rmember k f).coeff i = toReal k ((view k f).coeff i) := by
   rw [rmember_eq, coeff_map, HexPolyTheory.coeff_toPolynomial]
 
+/-- The real member has the same natural degree in its main variable as the checker's dense view,
+since `toReal` is injective and so maps no nonzero coefficient to zero. -/
 theorem natDegree_rmember (f : KPoly) : (rmember k f).natDegree = (view k f).natDegree := by
   rw [rmember_eq, natDegree_map_eq_of_injective toReal_injective,
     HexPolyTheory.natDegree_toPolynomial]
 
+/-- The derivative of the real member in its main variable is the real image of the derivative of
+the dense view. -/
 theorem derivative_rmember (f : KPoly) :
     derivative (rmember k f) =
       (HexPolyTheory.toPolynomial (view k f).derivative).map (toReal k) := by
@@ -124,6 +139,8 @@ theorem resultant_map_toReal (P Q : DensePoly (RealFormula.Poly k)) :
     natDegree_map_eq_of_injective toReal_injective,
     natDegree_map_eq_of_injective toReal_injective]
 
+/-- For a term list `f` of arity `k + 1`, evaluating every coefficient of `rmember k f` at the base
+point `x` gives the univariate fibre `fibre f (List.ofFn x)` that the checker computes. -/
 theorem fibre_rmember {f : KPoly} (hf : ∀ u ∈ f, u.1.length = k + 1) (x : Fin k → ℝ) :
     (rmember k f).map (MvPolynomial.eval x) = fibre f (List.ofFn x) := by
   rw [rmember, Polynomial.map_map, ← map_finSuccEquiv_eq_fibre hf x, member]
@@ -138,31 +155,41 @@ def OrderConst (S : Set (Fin k → ℝ)) (p : MvPolynomial (Fin k) ℝ) : Prop :
 
 variable {S : Set (Fin k → ℝ)} {p q : MvPolynomial (Fin k) ℝ}
 
+/-- Order of vanishing is additive under multiplication, so a product of polynomials of constant
+order on `S` has constant order on `S`. -/
 theorem OrderConst.mul (hp : OrderConst S p) (hq : OrderConst S q) : OrderConst S (p * q) :=
   fun x hx y hy ↦ by rw [MvPolynomial.orderAt_mul, MvPolynomial.orderAt_mul, hp x hx y hy,
     hq x hx y hy]
 
+/-- The order of vanishing of `p ^ n` at each point is `n` times that of `p`, so it is constant on
+`S` whenever the order of vanishing of `p` is. -/
 theorem OrderConst.pow (hp : OrderConst S p) (n : ℕ) : OrderConst S (p ^ n) :=
   fun x hx y hy ↦ by rw [MvPolynomial.orderAt_pow, MvPolynomial.orderAt_pow, hp x hx y hy]
 
+/-- A constant polynomial has constant order on every set: order `0` everywhere if it is nonzero,
+`⊤` everywhere if it is zero. -/
 theorem orderConst_C (c : ℝ) : OrderConst S (MvPolynomial.C c) := by
   intro x _ y _
   by_cases hc : c = 0
   · simp [hc, MvPolynomial.orderAt_zero]
   · rw [MvPolynomial.orderAt_C_of_ne_zero hc, MvPolynomial.orderAt_C_of_ne_zero hc]
 
+/-- The zero polynomial has order `⊤` at every point, so its order is constant. -/
 theorem orderConst_zero : OrderConst S 0 := by
   simpa using orderConst_C (S := S) 0
 
+/-- The polynomial `1` has order `0` at every point, so its order is constant. -/
 theorem orderConst_one : OrderConst S 1 := by
   simpa using orderConst_C (S := S) 1
 
+/-- Associated polynomials differ by a unit factor and so have the same order at every point:
+constant order passes from `q` to `p`. -/
 theorem OrderConst.of_associated (h : Associated p q) (hq : OrderConst S q) : OrderConst S p :=
   fun x hx y hy ↦ by
     rw [MvPolynomial.orderAt_eq_of_associated h, MvPolynomial.orderAt_eq_of_associated h,
       hq x hx y hy]
 
-theorem OrderConst.of_C_mul {c : ℝ} (hc : c ≠ 0) (h : OrderConst S (MvPolynomial.C c * p)) :
+private theorem OrderConst.of_C_mul {c : ℝ} (hc : c ≠ 0) (h : OrderConst S (MvPolynomial.C c * p)) :
     OrderConst S p :=
   OrderConst.of_associated (associated_unit_mul_left _ _ (hc.isUnit.map MvPolynomial.C)).symm h
 
@@ -175,7 +202,9 @@ theorem OrderConst.of_mul_left (hq0 : q ≠ 0) (hq : OrderConst S q)
   have htop : q.orderAt y ≠ ⊤ := fun h ↦ hq0 (MvPolynomial.orderAt_eq_top_iff.1 h)
   exact WithTop.add_left_cancel htop e
 
-theorem orderConst_prod {fs : List (KPoly × ℕ)} (h : ∀ x ∈ fs, OrderConst S (kpoly k x.1)) :
+/-- If every factor `kpoly k f` of the list `fs` has constant order on `S`, so does the product
+`∏ (kpoly k f) ^ e` over `(f, e) ∈ fs`, the shape of a checked product witness. -/
+private theorem orderConst_prod {fs : List (KPoly × ℕ)} (h : ∀ x ∈ fs, OrderConst S (kpoly k x.1)) :
     OrderConst S (fs.map fun x ↦ kpoly k x.1 ^ x.2).prod := by
   induction fs with
   | nil => simpa using orderConst_one

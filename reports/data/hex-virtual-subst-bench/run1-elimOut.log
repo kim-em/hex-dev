@@ -1,0 +1,25 @@
+Hex.VirtualSubst.Bench.elimOut    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=39b8206-dirty, 2026-12-22T23:23:16Z, host=dev-desktop
+  param  per-call    repeats  C
+      4    8.306 µs  ×2^13    C=633.741 [trial 1/3]
+      8   39.702 µs  ×2^11    C=648.863 [trial 1/3]
+     16  157.327 µs  ×2^9     C=633.434 [trial 1/3]
+     32  737.093 µs  ×2^7     C=726.050 [trial 1/3]
+      4   10.139 µs  ×2^13    C=633.741 [trial 2/3]
+      8   41.527 µs  ×2^11    C=648.863 [trial 2/3]
+     16  162.159 µs  ×2^9     C=633.434 [trial 2/3]
+     32  743.475 µs  ×2^7     C=726.050 [trial 2/3]
+      4   10.178 µs  ×2^13    C=633.741 [trial 3/3]
+      8   43.065 µs  ×2^11    C=648.863 [trial 3/3]
+     16  170.533 µs  ×2^9     C=633.434 [trial 3/3]
+     32  896.830 µs  ×2^6     C=726.050 [trial 3/3]
+  verdict: consistent with declared complexity (cMin=633.434, cMax=726.050, β=+0.055)
+  per-spawn floor (harness self-measurement): 36.314 ms
+  peak RSS: 70_224 kB..74_400 kB (across 12 ok row(s))
+  trial summaries (3 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread 
+        4  3/3      10.139 µs    8.306 µs   10.178 µs  18.469%
+        8  3/3      41.527 µs   39.702 µs   43.065 µs  8.099% 
+       16  3/3     162.159 µs  157.327 µs  170.533 µs  8.144% 
+       32  3/3     743.475 µs  737.093 µs  896.830 µs  21.485%
+exported to reports/data/hex-virtual-subst-bench/run1-elimOut.jsonl

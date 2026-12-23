@@ -1,0 +1,18 @@
+host context: shared host; another build was running concurrently
+cpu=2 start=2026-12-22T23:17:08+00:00
+round 1 arm A group qe start 2026-12-22T23:17:08+00:00 load 75.35 83.43 79.73
+round 1 arm A group qe rc=0 end 2026-12-22T23:17:33+00:00
+round 1 arm A group refute start 2026-12-22T23:17:33+00:00 load 79.65 83.72 79.92
+round 1 arm A group refute rc=0 end 2026-12-22T23:17:35+00:00
+round 1 arm B group qe start 2026-12-22T23:17:35+00:00 load 79.65 83.72 79.92
+round 1 arm B group qe rc=0 end 2026-12-22T23:17:45+00:00
+round 1 arm B group refute start 2026-12-22T23:17:45+00:00 load 76.37 82.89 79.69
+round 1 arm B group refute rc=0 end 2026-12-22T23:17:47+00:00
+round 2 arm B group qe start 2026-12-22T23:17:47+00:00 load 76.34 82.78 79.67
+round 2 arm B group qe rc=0 end 2026-12-22T23:17:58+00:00
+round 2 arm B group refute start 2026-12-22T23:17:58+00:00 load 73.82 82.04 79.46
+round 2 arm B group refute rc=0 end 2026-12-22T23:18:01+00:00
+round 2 arm A group qe start 2026-12-22T23:18:01+00:00 load 73.82 82.04 79.46
+round 2 arm A group qe rc=0 end 2026-12-22T23:18:24+00:00
+round 2 arm A group refute start 2026-12-22T23:18:24+00:00 load 71.99 80.87 79.14
+round 2 arm A group refute rc=0 end 2026-12-22T23:18:27+00:00

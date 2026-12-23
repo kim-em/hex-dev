@@ -8,6 +8,7 @@ import HexRCF.FiniteEvidence
 import HexRealCoefficients.FieldCellProgress
 import HexRealCoefficients.CommonSource
 import Lean
+import HexRealCoefficients.Fixtures
 
 set_option maxRecDepth 32768
 set_option maxHeartbeats 8000000

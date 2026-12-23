@@ -92,6 +92,9 @@ structure Work where
   saturated : Bool := false
   deriving Inhabited, Repr
 
+/-- The sum of two work records: the counters add, the heaviest determinant (the most nodes,
+the left one on a tie) is kept with its size, nodes and site, and saturation propagates from
+either side. -/
 instance : Add Work where
   add a b :=
     let (size, maxNodes, site) :=
@@ -237,8 +240,14 @@ def mcCallum (k : Nat) (family : List KPoly) (rc : Hex.CAD.Cert.ResCerts) : Work
 /-- One projection check of a covering: the polynomials `polys` of a required family of level
 `k`, with the chain certificates `rc` of McCallum's resultants. -/
 structure Item where
+  /-- The level `k` of the base: the covering has level `k + 1` and `polys` are in `k + 1`
+  variables. -/
   k : Nat
+  /-- The members of the required family; `items` records only families of one or two
+  members. -/
   polys : List KPoly
+  /-- The chain certificates for McCallum's resultants and coefficient-primitivity checks of
+  the family, read only under McCallum's operator. -/
   rc : Hex.CAD.Cert.ResCerts := {}
 
 /-- The work of the check `it` under `op`: under Collins' operator the projection of a single

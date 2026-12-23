@@ -6,7 +6,9 @@ Authors: Kim Morrison
 module
 
 public import HexRealCoefficients.Basic
+public import HexRealCoefficients.Fixtures
 public meta import HexRealCoefficients.Basic
+public meta import HexRealCoefficients.Fixtures
 public meta import Lean.Elab.Command
 public meta import Lean.Elab.Term
 public meta import HexRCF.ProofEvidence
@@ -122,7 +124,6 @@ theorem field_divisor : ∀ x : ℝ,
       ((CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ 2 - 1) / 2).toAlgebraicNumber).getD
         (RealAlgebraicNumber.ofRat 0)).toReal > 0 := by rcf
 
-set_option rcf.algebraic.reducedLiterals true in
 theorem reduced_quotation : ∀ x : ℝ,
     x ^ 2 + CubeTwo.realAlgebraic.toReal > 0 := by rcf
 
@@ -239,21 +240,9 @@ example : True := by
       CubeTwo.realAlgebraic).toReal = x)
     expect "rcf: the universal sentence is false"
 
--- Keep the full-query comparison mode covered alongside the default interval mode.
-set_option rcf.algebraic.intervalSigns false in
-theorem interval_quotation : ∃ x : ℝ, x ^ 2 = Real.sqrt 2 ∧ 1 < x ∧ x < 2 := by rcf
-
 theorem default_quotation : ∃ x : ℝ, x ^ 2 = Real.sqrt 2 ∧ 1 < x ∧ x < 2 := by rcf
 
 run_meta do
-  let usesInterval ← ProofEvidence.contains ``interval_quotation fun e =>
-    e.isAppOfArity ``LiteralSign.Entry.mk 4 &&
-      e.getAppArgs[3]!.isAppOfArity ``Option.none 1
-  unless !usesInterval do throwError "full-query control quoted interval evidence"
-  unless ← ProofEvidence.contains ``interval_quotation (fun e =>
-      e.isAppOfArity ``LiteralSign.Entry.mk 4 &&
-        e.getAppArgs[3]!.isAppOfArity ``Option.some 2) do
-    throwError "full-query control quoted no query entries"
   unless ← ProofEvidence.contains ``default_quotation (fun e =>
       e.isAppOfArity ``LiteralSign.Entry.mk 4 &&
         e.getAppArgs[3]!.isAppOfArity ``Option.none 1) do
@@ -354,7 +343,3 @@ run_meta do
 #print axioms reduced_quotation
 
 end Hex.RCF.CheckedConversions
-
-/-- info: 'Hex.RCF.CheckedConversions.interval_quotation' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Hex.RCF.CheckedConversions.interval_quotation

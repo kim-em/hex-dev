@@ -6,7 +6,9 @@ Authors: Kim Morrison
 module
 
 public import HexRealCoefficients.Basic
+public import HexRealCoefficients.Fixtures
 public meta import HexRealCoefficients.Basic
+public meta import HexRealCoefficients.Fixtures
 public meta import Lean
 public meta import HexRCF.ProofEvidence
 public section
@@ -363,26 +365,15 @@ run_meta do
   unless (← getMCtx).mvarCounter == before do
     throwError "data screening leaked metavariables"
 
--- Both tactic arms cover factory data with guards, multiple source fields
--- and local aliases; these proofs must contain the common-field identity law.
-set_option rcf.algebraic.validateFresh false in
+-- The tactic covers factory data with guards, multiple source fields and
+-- local aliases; these proofs must contain the common-field identity law.
 theorem fresh_guard : ∀ x : ℝ, x ^ 2 + 1 / (Real.sqrt 2 + 1) > 0 := by rcf
-set_option rcf.algebraic.validateFresh true in
-theorem checked_guard : ∀ x : ℝ, x ^ 2 + 1 / (Real.sqrt 2 + 1) > 0 := by rcf
-set_option rcf.algebraic.validateFresh false in
 theorem fresh_sources : ∀ x : ℝ, x ^ 2 + Real.sqrt 2 + Real.sqrt 3 > 0 := by rcf
-set_option rcf.algebraic.validateFresh true in
-theorem checked_sources : ∀ x : ℝ, x ^ 2 + Real.sqrt 2 + Real.sqrt 3 > 0 := by rcf
-set_option rcf.algebraic.validateFresh false in
 theorem fresh_alias (a : ℝ) (h : a = Real.sqrt 2 + 1) :
-    ∀ x : ℝ, x ^ 2 + 1 / a > 0 := by rcf
-set_option rcf.algebraic.validateFresh true in
-theorem checked_alias (a : ℝ) (h : a = Real.sqrt 2 + 1) :
     ∀ x : ℝ, x ^ 2 + 1 / a > 0 := by rcf
 
 run_meta do
-  for name in [``fresh_guard, ``checked_guard, ``fresh_sources, ``checked_sources,
-      ``fresh_alias, ``checked_alias] do
+  for name in [``fresh_guard, ``fresh_sources, ``fresh_alias] do
     unless ← Hex.RCF.ProofEvidence.contains name
         (fun e => e.isConstOf ``CommonPresentation.checkPolynomials_sound) do
       throwError "tactic regression did not use the common-field frontend"

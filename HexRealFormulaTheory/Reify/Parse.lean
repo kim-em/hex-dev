@@ -17,47 +17,73 @@ namespace Hex.RealFormula.Reify
 
 open Lean Meta Qq
 
+/-- The binary connectives of the frontend tree. -/
 inductive BooleanOp where
-  | and | or | imp | iff
+  /-- Conjunction. -/
+  | and
+  /-- Disjunction. -/
+  | or
+  /-- Implication, from a non-dependent `→` between propositions. -/
+  | imp
+  /-- Biconditional. -/
+  | iff
   deriving BEq
 
 /-- Open frontend syntax. Binder expressions remain live until the collector's
 continuation has finished reflection and closed every proof binder. -/
 inductive Tree where
-  | atom (source : Expr) (scope : Array Expr) (cmp : Cmp) (view : Arithmetic) (id : Nat)
+  /-- The comparison `source`, `a ⋈ b` for real expressions `a` and `b`, in the binder
+  scope `scope` (the parameters, then the enclosing binders, outermost first): its
+  comparison `cmp`, the denominator-cleared `view` of `a - b`, and the index `id` of
+  the view's numerator among the ring batch inputs. -/
+  | atom (source : Expr) (scope : Array Expr) (cmp : Cmp) (view : Cleared) (id : Nat)
+  /-- `True` or `False` in the binder scope `scope`. -/
   | truth (value : Bool) (scope : Array Expr)
+  /-- Negation. -/
   | not (p : Tree)
+  /-- A binary connective. -/
   | binary (op : BooleanOp) (p q : Tree)
+  /-- The real quantifier `q` over the local constant `binder`, the source binder with
+  index `id`, with `body` in the scope extended by `binder`. -/
   | quant (q : Quantifier) (binder : Expr) (id : Nat) (body : Tree)
 
-/-- The guarded size of the tree, and whether it has a binder, in one walk. A
-biconditional of binder-free operands is one node, as in the evaluated `QF` and the
-prenex matrix; one with a quantified operand counts as its expansion, both copies of
-each side, which `Tree.prefix` and `Scoped.toPrenex` build. -/
-def Tree.size : Tree → Nat × Bool
+/-- The size checked by the formula-node guard. A biconditional of binder-free
+operands is one node, as in the evaluated `QF` and the prenex matrix; one with a
+quantified operand counts as its expansion, both copies of each side, which
+`Tree.prefix` and `Scoped.toPrenex` build. -/
+def Tree.nodeCount (t : Tree) : Nat := (go t).1
+where
+  /-- The node count of a tree paired with whether it has a binder, in one walk, so
+  that a biconditional reads whether its operands have binders without walking them. -/
+  go : Tree → Nat × Bool
   | .atom .. | .truth .. => (1, false)
-  | .not p => let (n, b) := p.size; (1 + n, b)
-  | .quant _ _ _ p => (1 + p.size.1, true)
+  | .not p => let (n, b) := go p; (1 + n, b)
+  | .quant _ _ _ p => (1 + (go p).1, true)
   | .binary op p q =>
-    let (m, a) := p.size
-    let (n, b) := q.size
+    let (m, a) := go p
+    let (n, b) := go q
     match op with
     | .iff => (if a || b then 5 + 2 * m + 2 * n else 1 + m + n, a || b)
     | .imp => (2 + m + n, a || b)
     | _ => (1 + m + n, a || b)
 
-/-- The size checked by the formula-node guard (`Tree.size`). -/
-def Tree.nodeCount (t : Tree) : Nat := t.size.1
-
 /-- The binder skeleton of a `Tree`: its quantifiers and the Boolean nodes
 above them, with every binder-free subtree collapsed to `none`. -/
 inductive Binders where
+  /-- A subtree without binders. -/
   | none
+  /-- A negation above a binder. -/
   | not (p : Binders)
+  /-- The quantifier `q` of the source binder with index `id`. -/
   | quant (q : Quantifier) (id : Nat) (p : Binders)
+  /-- An implication above a binder, whose antecedent has the opposite polarity. -/
   | imp (p q : Binders)
+  /-- A biconditional above a binder, whose operands occur under both polarities. -/
   | iff (p q : Binders)
-  | both (p q : Binders)
+  /-- A conjunction above a binder, whose operands keep the polarity. -/
+  | and (p q : Binders)
+  /-- A disjunction above a binder, whose operands keep the polarity. -/
+  | or (p q : Binders)
 
 /-- The binder skeleton, in one walk of the tree. -/
 def Tree.binders : Tree → Binders
@@ -70,13 +96,13 @@ def Tree.binders : Tree → Binders
     | .none, .none, _ => .none
     | a, b, .imp => .imp a b
     | a, b, .iff => .iff a b
-    | a, b, _ => .both a b
+    | a, b, .and => .and a b
+    | a, b, .or => .or a b
 
 /-- Source binder identifiers in normalized prefix order; repetitions are
-distinct output binders created by biconditional expansion. A biconditional
-visits each operand under both polarities, so the walk runs over the binder
-skeleton, where every visited node other than a `none` leaf lies above an
-emitted binder. -/
+distinct output binders created by biconditional expansion. At a biconditional in the binder
+skeleton, visit both operands under both polarities. A non-`none` skeleton node contains or is a
+binder. -/
 def Tree.prefix (neg : Bool) (t : Tree) : Array (Nat × Quantifier) :=
   go neg t.binders #[]
 where
@@ -87,7 +113,7 @@ where
   | .quant q id p, acc => go neg p (acc.push (id, if neg then q.dual else q))
   | .imp p q, acc => go neg q (go (!neg) p acc)
   | .iff p q, acc => go neg p (go (!neg) q (go neg q (go (!neg) p acc)))
-  | .both p q, acc => go neg q (go neg p acc)
+  | .and p q, acc | .or p q, acc => go neg q (go neg p acc)
 
 /-- Run `k` on fresh real local constants named `names`. A decline whose source mentions one
 of them names it by its name instead, since it is reported outside the binders. -/
@@ -118,14 +144,12 @@ def valuation (scope : Array Expr) : MetaM Expr := do
   for h : i in [:scope.size] do ρ := appendAt i ρ scope[i]
   return ρ
 
-/-- The valuation of `scope`, built once per scope by extending the valuation of its longest
-prefix already built, so the valuations of a chain of scopes share their common prefix and each
-scope adds one `append`. A scope opened by `collect` has a local definition for its valuation,
-registered when the scope is opened, and that local is returned. Otherwise the result is
-definitionally `valuation scope`, and syntactically so when no prefix has a local. Like every
-cache keyed by `scopeKey`, this relies on scopes extending by pushing fresh binders, so that a
-prefix's size and last coordinate determine it. The cache is taken out of the state while it is
-extended, so that it is updated in place. -/
+/-- The valuation of `scope`. Return a cached valuation when present. Otherwise extend the
+longest cached prefix, or the empty valuation, caching one `append` per newly visited nonempty
+prefix. An entry installed by `withValuation` supplies its valuation local. Without such a local
+in the chain, the result has the syntax built by `valuation`. Like every cache keyed by
+`ScopeKey`, this relies on scopes extending by pushing fresh binders. Moving the map out of the
+state during insertion allows Lean to update it in place when uniquely owned. -/
 def scopeValuation (scope : Array Expr) : ReifyM Expr := do
   let key (k : Nat) : ScopeKey := (k, if k = 0 then none else scope[k - 1]?.map (·.fvarId!))
   if let some ρ := (← get).valuations[key scope.size]? then return ρ
@@ -166,10 +190,10 @@ def withValuation (width : Nat) (base : Expr) (xs : Array Expr) (k : ReifyM α) 
   | .error e => abort e
   | .ok (a, state) => set state; return a
 
-/-- The real quantifiers directly below the binder of a real quantifier, whose body is `body`:
-the run continues through `∀ x : ℝ` and `∃ x : ℝ` with closed real domains, and ends at the
-first other node. Returns the run's kinds and names, outermost first, and the body below it,
-with one loose bound variable per binder of the whole run. -/
+/-- Read consecutive real quantifiers from `body` while their domains have no loose bound
+variables and are definitionally `Real`, stopping also at an `Exists` whose predicate is not a
+`fun` after stripping metadata. Return their kinds and names, outermost first, and the
+body under those binders and the initial binder. -/
 private def realRun (body : Expr) : MetaM (Array (Quantifier × Name) × Expr) := do
   let mut run := #[]
   let mut b := body
@@ -191,6 +215,9 @@ private def realRun (body : Expr) : MetaM (Array (Quantifier × Name) × Expr) :
       b := inner
   return (run, b)
 
+/-- The comparison `c`, carrier and operands `a`, `b` of `e` when its head is one of
+`=`, `≠`, `<`, `≤`, `>`, `≥`, matched syntactically, so that `e` is `c.rel a b` up to
+its carrier and order instance. -/
 private def comparison? (e : Expr) : Option (Cmp × Expr × Expr × Expr) :=
   match e.getAppFnArgs with
   | (``Eq, #[ty, a, b]) => some (.eq, ty, a, b)
@@ -234,9 +261,10 @@ def intervalBounds? (mem set x : Expr) : MetaM (Option Expr) := do
   unless ← withNewMCtxDepth (isDefEq mem p) do return none
   return some p
 
-/-- Continuation-based collection keeps sibling binders distinct and in scope
-through the single batch call. No local constant is reused across invocations. Each node is
-counted (`visitNodes`) before its operands are read. -/
+/-- Keep the opened real binders in scope through the continuation and the shared ring batch.
+Each opened binder gets a fresh local constant. Charge ordinary formula nodes before processing
+their operands, and charge a quantifier run after scanning it and before opening its binders.
+Interval and let syntax are traversed through their rewritten propositions. -/
 partial def collect (source : Expr) (scope : Array Expr) (k : Tree → ReifyM α) : ReifyM α := do
   checkpoint "real formula nodes"
   let accept (tree : Tree) : ReifyM α := k tree
@@ -264,7 +292,7 @@ partial def collect (source : Expr) (scope : Array Expr) (k : Tree → ReifyM α
     visitNodes 1
     unless ← isDefEq ty (mkConst ``Real) do
       abort (.unsupported source "comparisons must have real operands")
-    let view ← arithmeticIn scope (realSub a b)
+    let view ← clearedCached scope (realSub a b)
     checkpoint "real formula atoms"
     let id ← match (← get).inputIds[view.numerator]? with
       | some id => pure id

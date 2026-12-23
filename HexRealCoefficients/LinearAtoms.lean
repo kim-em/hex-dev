@@ -165,7 +165,9 @@ private def insertSorted (q : Rat) : List Rat → List Rat
   | [] => [q]
   | p :: ps => if q < p then q :: p :: ps else if q == p then p :: ps else p :: insertSorted q ps
 
-/-- Linear atoms of a formula and their sorted rational roots. -/
+/-- Linear atoms of a formula and their sorted rational roots. Each atom's root
+was inserted into `points`, so its index lookup succeeds; an atom without an
+index is left out of the linear entries and stays symbolic. -/
 def classify (formula : QF (n + 1)) : Array (Linear n) × Array Rat := Id.run do
   let mut found : List (RealFormula.Poly (n + 1) × Rat × Rat) := []
   let mut roots : List Rat := []
@@ -175,8 +177,10 @@ def classify (formula : QF (n + 1)) : Array (Linear n) × Array Rat := Id.run do
       found := found ++ [(atom, constant, slope)]
       roots := insertSorted (-constant / slope) roots
   let points := roots.toArray
-  let linear := found.toArray.map fun (atom, constant, slope) =>
-    { atom, constant, slope, index := (points.findIdx? (· == -constant / slope)).getD 0 }
+  let linear : Array (Linear n) := found.toArray.filterMap fun (atom, constant, slope) =>
+    match points.findIdx? (· == -constant / slope) with
+    | some index => some { atom, constant, slope, index }
+    | none => none
   return (linear, points)
 
 private def count? (sign : E → Int) (point : Dyadic → E) [Zero E] [DecidableEq E] [One E]

@@ -1,0 +1,14 @@
+{
+ "names": [
+  "Hex.Coverings.Bench.liftAtomsRational"
+ ],
+ "orders": [
+  "AB",
+  "BA"
+ ],
+ "extra_run_args": [],
+ "absent": {
+  "baseline": [],
+  "candidate": []
+ }
+}

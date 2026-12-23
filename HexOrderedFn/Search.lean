@@ -55,9 +55,8 @@ theorem next_acc (trial : Nat → Option α)
 
 /-- Restrict refinement to accessible starts so recursion uses only erased progress proofs. -/
 private instance accessibleWf (trial : Nat → Option α) :
-    WellFoundedRelation {n : Nat // Acc (Next trial) n} where
-  rel := InvImage (Next trial) Subtype.val
-  wf := ⟨fun x => InvImage.accessible Subtype.val x.property⟩
+    WellFoundedRelation {n : Nat // Acc (Next trial) n} :=
+  ⟨InvImage (Next trial) Subtype.val, ⟨fun x => InvImage.accessible Subtype.val x.property⟩⟩
 
 /-- Execute every attempt from the requested start until the first success.
 The accessibility proof erases; it supplies neither fuel nor a runtime answer. -/

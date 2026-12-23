@@ -18,7 +18,7 @@ rounds (`mergeAll`). Kernel lists of polynomials are in descending lexicographic
 exponents, so a list of terms read by their last exponent has at most one run per value of the
 earlier exponents, and a univariate member is a single run. For `T` pairs in `R` runs the sort takes
 `O(T (1 + log R))` comparisons. The result is sorted (`sorted_sort`), a permutation of the input
-(`perm_sort`), and keeps the pairs of each degree in the reverse of their input order
+(`sort_spec`), and keeps the pairs of each degree in the reverse of their input order
 (`ofDeg_sort`).
 -/
 
@@ -92,12 +92,15 @@ def Sorted (l : List (Nat × α)) : Prop := l.Pairwise fun a b => a.1 ≤ b.1
 /-- The pairs of degree `d`. -/
 def ofDeg (d : Nat) (l : List (Nat × α)) : List (Nat × α) := l.filter fun u => u.1 == d
 
+/-- `ofDeg d` distributes over `++`. -/
 theorem ofDeg_append (d : Nat) (l l' : List (Nat × α)) : ofDeg d (l ++ l') = ofDeg d l ++ ofDeg d l' :=
   filter_append ..
 
+/-- `ofDeg d` commutes with `List.reverse`. -/
 theorem ofDeg_reverse (d : Nat) (l : List (Nat × α)) : ofDeg d l.reverse = (ofDeg d l).reverse :=
   filter_reverse ..
 
+/-- `merge` is core `List.merge` with the comparison `a.1 ≤ b.1`. -/
 theorem merge_eq : ∀ xs ys : List (Nat × α),
     merge xs ys = List.merge xs ys (fun a b => decide (a.1 ≤ b.1))
   | [], ys => by simp [merge]
@@ -112,6 +115,7 @@ theorem merge_eq : ∀ xs ys : List (Nat × α),
       · simp only [h, ite_false, decide_false, Bool.false_eq_true]
         exact congrArg _ ih
 
+/-- If `xs` and `ys` are sorted by degree, so is `merge xs ys`. -/
 theorem sorted_merge {xs ys : List (Nat × α)} (hx : Sorted xs) (hy : Sorted ys) :
     Sorted (merge xs ys) := by
   rw [merge_eq]
@@ -121,6 +125,7 @@ theorem sorted_merge {xs ys : List (Nat × α)} (hx : Sorted xs) (hy : Sorted ys
     (hx.imp fun h => by simpa using h) (hy.imp fun h => by simpa using h)
   exact this.imp fun h => by simpa using h
 
+/-- `merge xs ys` is a permutation of `xs ++ ys`. -/
 theorem perm_merge (xs ys : List (Nat × α)) : (merge xs ys).Perm (xs ++ ys) := by
   rw [merge_eq]
   exact List.merge_perm_append _
@@ -153,6 +158,8 @@ theorem ofDeg_merge (d : Nat) : ∀ {xs ys : List (Nat × α)}, Sorted xs →
           simp [hy, ofDeg]
         · simp [hy, ofDeg]
 
+/-- The runs of `runs.go d cur done l` concatenate to `l.reverse`, then `cur`, then the
+finished runs `done`. -/
 theorem flatten_runs_go : ∀ (l : List (Nat × α)) (d : Nat) (cur : List (Nat × α))
     (done : List (List (Nat × α))),
     (runs.go d cur done l).flatten = l.reverse ++ cur ++ done.flatten
@@ -163,11 +170,14 @@ theorem flatten_runs_go : ∀ (l : List (Nat × α)) (d : Nat) (cur : List (Nat 
     · rw [flatten_runs_go]; simp
     · rw [flatten_runs_go]; simp
 
+/-- The runs of `l` concatenate to `l.reverse`. -/
 theorem flatten_runs (l : List (Nat × α)) : (runs l).flatten = l.reverse := by
   cases l with
   | nil => rfl
   | cons a l => simp [runs, flatten_runs_go]
 
+/-- If `cur` is sorted with every degree at least `d`, and every run in `done` is sorted, then
+every run of `runs.go d cur done l` is sorted. -/
 theorem sorted_runs_go : ∀ (l : List (Nat × α)) (d : Nat) (cur : List (Nat × α))
     (done : List (List (Nat × α))), Sorted cur → (∀ u ∈ cur, d ≤ u.1) →
     (∀ r ∈ done, Sorted r) → ∀ r ∈ runs.go d cur done l, Sorted r
@@ -192,6 +202,7 @@ theorem sorted_runs_go : ∀ (l : List (Nat × α)) (d : Nat) (cur : List (Nat �
       · exact hc
       · exact hd r hr
 
+/-- Every run of `l` is sorted by degree. -/
 theorem sorted_runs (l : List (Nat × α)) : ∀ r ∈ runs l, Sorted r := by
   cases l with
   | nil => simp [runs]
@@ -218,6 +229,9 @@ theorem mergePairs_spec : ∀ rs : List (List (Nat × α)), (∀ r ∈ rs, Sorte
       simpa [List.append_assoc] using (perm_merge a b).append h2
     · simp only [mergePairs, flatten_cons, ofDeg_append, ofDeg_merge d ha, h3, List.append_assoc]
 
+/-- If every run in `rs` is sorted, merging them one at a time (`rs.foldr merge []`) gives a
+sorted permutation of their concatenation with the same pairs of each degree, in the same
+order. -/
 theorem foldr_merge_spec : ∀ rs : List (List (Nat × α)), (∀ r ∈ rs, Sorted r) →
     Sorted (rs.foldr merge []) ∧ (rs.foldr merge []).Perm rs.flatten ∧
       ∀ d, ofDeg d (rs.foldr merge []) = ofDeg d rs.flatten
@@ -228,6 +242,8 @@ theorem foldr_merge_spec : ∀ rs : List (List (Nat × α)), (∀ r ∈ rs, Sort
     refine ⟨sorted_merge ha h1, (perm_merge _ _).trans (h2.append_left a), fun d => ?_⟩
     simp only [foldr_cons, flatten_cons, ofDeg_merge d ha, ofDeg_append, h3]
 
+/-- If every run in `rs` is sorted, then for any number `n` of rounds `mergeAll n rs` is a sorted
+permutation of their concatenation with the same pairs of each degree, in the same order. -/
 theorem mergeAll_spec : ∀ (n : Nat) (rs : List (List (Nat × α))), (∀ r ∈ rs, Sorted r) →
     Sorted (mergeAll n rs) ∧ (mergeAll n rs).Perm rs.flatten ∧
       ∀ d, ofDeg d (mergeAll n rs) = ofDeg d rs.flatten
@@ -241,19 +257,23 @@ theorem mergeAll_spec : ∀ (n : Nat) (rs : List (List (Nat × α))), (∀ r ∈
     obtain ⟨h4, h5, h6⟩ := mergeAll_spec n _ h1
     exact ⟨h4, h5.trans h2, fun d => (h6 d).trans (h3 d)⟩
 
+/-- `sort l` is sorted by degree, is a permutation of `l`, and lists the pairs of each degree in
+the reverse of their order in `l`. -/
 theorem sort_spec (l : List (Nat × α)) :
     Sorted (sort l) ∧ (sort l).Perm l ∧ ∀ d, ofDeg d (sort l) = (ofDeg d l).reverse := by
   obtain ⟨h1, h2, h3⟩ := mergeAll_spec (runs l).length _ (sorted_runs l)
   rw [flatten_runs] at h2 h3
   exact ⟨h1, h2.trans (reverse_perm l), fun d => (h3 d).trans (ofDeg_reverse d l)⟩
 
+/-- `sort l` is sorted by degree. -/
 theorem sorted_sort (l : List (Nat × α)) : Sorted (sort l) := (sort_spec l).1
 
-theorem perm_sort (l : List (Nat × α)) : (sort l).Perm l := (sort_spec l).2.1
-
+/-- `sort l` lists the pairs of degree `d` in the reverse of their order in `l`. -/
 theorem ofDeg_sort (d : Nat) (l : List (Nat × α)) : ofDeg d (sort l) = (ofDeg d l).reverse :=
   (sort_spec l).2.2 d
 
+/-- Entry `n` (default `[]`) of `List.replicate i [] ++ L` is `[]` for `n < i` and entry `n - i`
+of `L` otherwise. -/
 theorem getD_replicate_append (i n : Nat) (L : List (List α)) :
     (List.replicate i [] ++ L).getD n [] = if n < i then [] else L.getD (n - i) [] := by
   rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append]
@@ -261,12 +281,16 @@ theorem getD_replicate_append (i n : Nat) (L : List (List α)) :
   · simp [h]
   · simp [h]
 
+/-- If every pair of `l` has degree greater than `d` (`h`), then `l` has no pairs of degree `d`. -/
 theorem ofDeg_eq_nil {d : Nat} {l : List (Nat × α)} (h : ∀ u ∈ l, d < u.1) : ofDeg d l = [] := by
   simp only [ofDeg, filter_eq_nil_iff, beq_iff_eq]
   intro u hu e
   have := h u hu
   omega
 
+/-- If `l` is sorted with every degree at least `i`, then entry `n` (default `[]`) of
+`List.replicate i [] ++ groups.go i acc l` is the values of degree `n` in `l`, reversed,
+followed by `acc` when `n = i`. -/
 theorem getD_groups_go : ∀ (l : List (Nat × α)) (i : Nat) (acc : List α), Sorted l →
     (∀ u ∈ l, i ≤ u.1) → ∀ n, (List.replicate i [] ++ groups.go i acc l).getD n [] =
       ((ofDeg n l).map (·.2)).reverse ++ (if n = i then acc else [])
@@ -329,6 +353,8 @@ theorem getD_groups_go : ∀ (l : List (Nat × α)) (i : Nat) (acc : List α), S
             · subst hne; simp [ofDeg]
             · simp [ofDeg, hne, Ne.symm hne]
 
+/-- If `l` is sorted by degree (`hl`), entry `n` (default `[]`) of `groups l` is the values of
+the pairs of degree `n`, in reverse order. -/
 theorem getD_groups {l : List (Nat × α)} (hl : Sorted l) (n : Nat) :
     (groups l).getD n [] = ((ofDeg n l).map (·.2)).reverse := by
   match l, hl with

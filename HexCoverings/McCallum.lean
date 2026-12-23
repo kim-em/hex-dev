@@ -24,6 +24,7 @@ namespace Hex.CAD.Cert
 
 open Hex Hex.RealFormula Hex.Coverings.Cert
 
+/-- Kernel term lists with integer coefficients (`Hex.Coverings.KPoly`). -/
 abbrev KPoly := Hex.Coverings.KPoly
 
 /-- Subresultant-chain certificates (`Hex.Coverings.Chain.Cert`) for the resultants of a McCallum
@@ -33,7 +34,10 @@ with a linear input is a substitution and needs none; a missing or rejected cert
 any other to the Laplace determinant (`Hex.Coverings.Chain.resultant`), so the certificates never
 change what is checked. -/
 structure ResCerts where
+  /-- The certificate of the `i`-th resultant argument (`mcArgs`), if any. -/
   args : List (Option Hex.Coverings.Chain.Witness) := []
+  /-- `prim[m][j][i]`: the certificate, if any, of the `i`-th pair (`pairs`) of member `m`'s
+  nonzero main-variable coefficients, each read as a polynomial in `x_j` (`splitIn`, `primIn`). -/
   prim : List (List (List (Option Hex.Coverings.Chain.Witness))) := []
   deriving Inhabited
 
@@ -124,6 +128,7 @@ private theorem foldr_modify_toList (k : Nat) (f : KPoly) (a : Array KPoly) :
   | nil => rfl
   | cons t f ih => simp only [List.foldr_cons, Array.toList_modify, ih]
 
+/-- The maximum-exponent fold in `x_k` bounds its initial value and every term's exponent. -/
 private theorem le_foldl_degIn (k : Nat) (f : KPoly) :
     ∀ d, d ≤ f.foldl (fun d t => max d (t.1.getD k 0)) d ∧
       ∀ t ∈ f, t.1.getD k 0 ≤ f.foldl (fun d t => max d (t.1.getD k 0)) d := by
@@ -183,6 +188,7 @@ private theorem getD_pad (n d : Nat) (l : List KPoly) :
     · rw [ite_eq_right h2]
       split <;> rfl
 
+/-- The `d`-th entry of `buckets k f`, defaulting to `[]`, is `bucket k d f`. -/
 theorem getD_buckets (k : Nat) (f : KPoly) (d : Nat) :
     (buckets k f).getD d [] = bucket k d f := by
   rw [buckets, getD_pad]
@@ -191,10 +197,13 @@ theorem getD_buckets (k : Nat) (f : KPoly) (d : Nat) :
       Hex.Coverings.DegreeSort.ofDeg_sort, List.map_reverse, List.reverse_reverse, map_ofDeg]
   · rw [bucket_eq_nil (by omega)]
 
+/-- `buckets k f` has length `degIn k f + 1`. -/
 theorem length_buckets (k : Nat) (f : KPoly) : (buckets k f).length = degIn k f + 1 := by
   simp only [buckets, pad, List.length_append, List.length_take, List.length_replicate]
   omega
 
+/-- If every term's exponent in `x_k` is below `n`, folding the terms into `n` empty buckets
+gives `bucket k d f` at index `d` (default `[]`) and keeps the length `n`. -/
 private theorem getD_foldr (k : Nat) (f : KPoly) {n : Nat} (hf : ∀ t ∈ f, t.1.getD k 0 < n)
     (d : Nat) :
     (f.foldr (fun t acc => acc.modify (t.1.getD k 0) ((t.1.take k, t.2) :: ·))
@@ -225,6 +234,7 @@ private theorem getD_foldr (k : Nat) (f : KPoly) {n : Nat} (hf : ∀ t ∈ f, t.
     · simp only [he, ite_false]
       cases (L[d]?) <;> rfl
 
+/-- `buckets` is `bucketsImpl`; used to compile `buckets`. -/
 @[csimp] theorem buckets_eq_impl : @buckets = @bucketsImpl := by
   funext k f
   have hf : ∀ t ∈ f, t.1.getD k 0 < degIn k f + 1 :=
@@ -253,9 +263,13 @@ def trim : List KPoly → List KPoly
   | [] => []
   | x :: xs => ((x :: xs).reverse.dropWhile (·.isEmpty)).reverse
 
+/-- `trim L` drops the trailing empty lists of `L`: it reverses `L`, drops the leading empty
+lists and reverses back. -/
 theorem trim_eq (L : List KPoly) : trim L = (L.reverse.dropWhile (·.isEmpty)).reverse := by
   cases L <;> rfl
 
+/-- `trim` of a cons, by recursion on the tail: `x :: trim xs`, unless `trim xs` is empty, in
+which case `[x]`, or `[]` when `x` is empty. -/
 theorem trim_cons (x : KPoly) (xs : List KPoly) :
     trim (x :: xs) = match trim xs with
       | [] => if x.isEmpty then [] else [x]
@@ -268,6 +282,7 @@ theorem trim_cons (x : KPoly) (xs : List KPoly) :
     · next h' => exact absurd (List.reverse_eq_nil_iff.mp h') h
     · simp
 
+/-- `trim` is `trimImpl`; used to compile `trim`. -/
 @[csimp]
 theorem trim_eq_impl : @trim = @trimImpl := by
   funext L
@@ -372,6 +387,7 @@ def mcProjectionImpl (k : Nat) (family : List KPoly) (rc : ResCerts := {}) :
   (nonzeroRes k (mcArgs cs) rc.args).map fun rs =>
     Coverings.eraseDupsOn id ((cs.flatten.filter (!·.isEmpty)) ++ rs)
 
+/-- `mcProjection` is `mcProjectionImpl`; used to compile `mcProjection`. -/
 @[csimp] theorem mcProjection_eq_impl : @mcProjection = @mcProjectionImpl := by
   funext k family rc
   simp only [mcProjection, mcProjectionImpl, Coverings.eraseDupsOn_eq id (fun _ _ => rfl)]
@@ -402,6 +418,7 @@ def lzProjectionImpl (k : Nat) (family : List KPoly) (rc : ResCerts := {}) :
       ((cs.flatMap fun c => let c := c.filter (!·.isEmpty); c.head?.toList ++ c.getLast?.toList) ++
         rs)
 
+/-- `lzProjection` is `lzProjectionImpl`; used to compile `lzProjection`. -/
 @[csimp] theorem lzProjection_eq_impl : @lzProjection = @lzProjectionImpl := by
   funext k family rc
   simp only [lzProjection, lzProjectionImpl, Coverings.eraseDupsOn_eq id (fun _ _ => rfl)]
@@ -464,6 +481,7 @@ def lzProjectionM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) 
       ((cs.flatMap fun c => let c := c.filter (!·.isEmpty); c.head?.toList ++ c.getLast?.toList) ++
         rs)
 
+/-- `anyNonzeroM` with the trivial tick in `Id` is `anyNonzero`. -/
 theorem anyNonzeroM_id (k : Nat) :
     ∀ (ps : List (List KPoly × List KPoly)) (cs : List (Option Hex.Coverings.Chain.Witness)),
       Id.run (anyNonzeroM (pure ()) k ps cs) = anyNonzero k ps cs
@@ -473,6 +491,7 @@ theorem anyNonzeroM_id (k : Nat) :
     cases (Hex.Coverings.Chain.resultant k cs.head?.join v w).isEmpty <;>
       simp [anyNonzeroM_id k rest cs.tail]
 
+/-- `primInM` with the trivial tick in `Id` is `primIn`. -/
 theorem primInM_id (k j : Nat) (cs : List KPoly) (ps : List (Option Hex.Coverings.Chain.Witness)) :
     Id.run (primInM (pure ()) k j cs ps) = primIn k j cs ps := by
   unfold primInM primIn
@@ -480,6 +499,7 @@ theorem primInM_id (k j : Nat) (cs : List KPoly) (ps : List (Option Hex.Covering
     by_cases h₂ : (cs.map (splitIn k j)).any (·.length ≤ 1) <;>
     simp [h₁, h₂, anyNonzeroM_id]
 
+/-- `basisOKM` with the trivial tick in `Id` is `basisOK`. -/
 theorem basisOKM_id (k : Nat) (cs : List (List KPoly)) (rc : ResCerts) :
     Id.run (basisOKM (pure ()) k cs rc) = basisOK k cs rc := by
   unfold basisOKM basisOK
@@ -489,6 +509,7 @@ theorem basisOKM_id (k : Nat) (cs : List (List KPoly)) (rc : ResCerts) :
   by_cases h : 1 < c.length <;>
     simp [h, Hex.Coverings.idRun_allM, primInM_id]
 
+/-- `nonzeroResM` with the trivial tick in `Id` is `nonzeroRes`. -/
 theorem nonzeroResM_id (k : Nat) :
     ∀ (ps : List (List KPoly × List KPoly)) (cs : List (Option Hex.Coverings.Chain.Witness)),
       Id.run (nonzeroResM (pure ()) k ps cs) = nonzeroRes k ps cs
@@ -498,6 +519,7 @@ theorem nonzeroResM_id (k : Nat) :
     cases (Hex.Coverings.Chain.resultant k cs.head?.join f g).isEmpty <;>
       simp [nonzeroResM_id k rest cs.tail]
 
+/-- `mcProjectionM` with the trivial tick in `Id` is `mcProjection`. -/
 theorem mcProjectionM_id (k : Nat) (family : List KPoly) (rc : ResCerts) :
     Id.run (mcProjectionM (pure ()) k family rc) = mcProjection k family rc := by
   rw [mcProjection_eq_impl]
@@ -505,6 +527,7 @@ theorem mcProjectionM_id (k : Nat) (family : List KPoly) (rc : ResCerts) :
   cases h : basisOK k (members k family) rc <;>
     simp [basisOKM_id, nonzeroResM_id, h]
 
+/-- `lzProjectionM` with the trivial tick in `Id` is `lzProjection`. -/
 theorem lzProjectionM_id (k : Nat) (family : List KPoly) (rc : ResCerts) :
     Id.run (lzProjectionM (pure ()) k family rc) = lzProjection k family rc := by
   rw [lzProjection_eq_impl]

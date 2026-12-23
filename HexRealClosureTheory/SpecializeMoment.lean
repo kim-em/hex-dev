@@ -199,7 +199,8 @@ theorem checkMoment_specialize [DecidableEq Ctx] (embedding : F →+* ℝ) (t : 
 
 variable [LinearOrder F] [IsStrictOrderedRing F]
 
-/-- One positive neighborhood retains the complete accepted moment evidence. -/
+/-- One positive neighborhood retains the complete accepted moment evidence, and no
+denominator of its rational functions vanishes there. -/
 theorem moment_specialize_near [DecidableEq Ctx] (embedding : F →+* ℝ)
     (ordered : StrictMono embedding) (context : Ctx) (p : DensePoly (RationalFn F))
     (a b : Endpoint (RationalFn F)) (qs : List (DensePoly (RationalFn F))) (es : List Nat)
@@ -208,6 +209,7 @@ theorem moment_specialize_near [DecidableEq Ctx] (embedding : F →+* ℝ)
     (accepted : checkMoment (Hex.OrderedFn.Infinitesimal.sign Hex.OrderedFn.orderSign)
       context p a b qs es value cert reduction = true) :
     ∃ η > (0 : ℝ), ∀ t, 0 < t → t < η →
+      (∀ x ∈ momentFractions p a b qs es cert reduction, Regular embedding t x) ∧
       checkMoment (fun x : ℝ => (SignType.sign x : Int)) context (polynomial embedding p t)
         (a.specialize embedding t) (b.specialize embedding t)
         (qs.map (fun q => polynomial embedding q t)) es value
@@ -215,7 +217,7 @@ theorem moment_specialize_near [DecidableEq Ctx] (embedding : F →+* ℝ)
   classical
   obtain ⟨η, positive, signs⟩ := finite_fractions_map embedding ordered
     (momentFractions p a b qs es cert reduction)
-  refine ⟨η, positive, fun t ht small => ?_⟩
+  refine ⟨η, positive, fun t ht small => ⟨fun x hx => (signs t ht small x hx).1, ?_⟩⟩
   apply checkMoment_specialize embedding t _ context p a b qs es value cert reduction _ accepted
   intro x hx
   have preserved := signs t ht small x hx

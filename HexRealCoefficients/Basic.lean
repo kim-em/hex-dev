@@ -73,9 +73,7 @@ public import HexRealCoefficients.FieldRefinement
 public meta import HexRealCoefficients.FieldLiteral
 public meta import HexRealCoefficients.FieldCompile
 public meta import HexRealCoefficients.FieldRuntime
-public import HexRealCoefficients.SquareTwo
 public import HexRealCoefficients.SquareRoot
-public import HexRealCoefficients.CubeTwo
 public import HexRealCoefficients.Selected
 public meta import HexRealCoefficients.Tactic
 public meta import HexRealCoefficients.Preparation

@@ -1,0 +1,25 @@
+Hex.VirtualSubst.Bench.refutePsatz    expected complexity: k * Nat.log2 (k + 1)    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=39b8206-dirty, 2026-12-22T23:22:52Z, host=dev-desktop
+  param  per-call    repeats  C
+      4    7.028 µs  ×2^13    C=879.155 [trial 1/3]
+     64  114.141 µs  ×2^9     C=294.520 [trial 1/3]
+    512    1.136 ms  ×2^6     C=250.311 [trial 1/3]
+  2_048    5.282 ms  ×2^4     C=234.432 [trial 1/3]
+      4    7.056 µs  ×2^13    C=879.155 [trial 2/3]
+     64  113.095 µs  ×2^9     C=294.520 [trial 2/3]
+    512    1.164 ms  ×2^6     C=250.311 [trial 2/3]
+  2_048    5.278 ms  ×2^4     C=234.432 [trial 2/3]
+      4    7.033 µs  ×2^13    C=879.155 [trial 3/3]
+     64  112.508 µs  ×2^9     C=294.520 [trial 3/3]
+    512    1.153 ms  ×2^6     C=250.311 [trial 3/3]
+  2_048    5.281 ms  ×2^4     C=234.432 [trial 3/3]
+  verdict: inconclusive (cMin=234.432, cMax=879.155, β=-0.210, looks faster than declared by ~n^0.210)
+  per-spawn floor (harness self-measurement): 33.412 ms
+  peak RSS: 72_916 kB..74_364 kB (across 12 ok row(s))
+  trial summaries (3 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        4  3/3       7.033 µs    7.028 µs    7.056 µs  0.403%
+       64  3/3     113.095 µs  112.508 µs  114.141 µs  1.444%
+      512  3/3       1.153 ms    1.136 ms    1.164 ms  2.370%
+    2_048  3/3       5.281 ms    5.278 ms    5.282 ms  0.079%
+exported to reports/data/hex-virtual-subst-bench/run1-refutePsatz.jsonl

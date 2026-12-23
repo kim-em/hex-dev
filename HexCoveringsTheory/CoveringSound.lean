@@ -39,8 +39,9 @@ section Required
 variable {k : ℕ} {fam : List KPoly} {pts : List (Covering.Bound × Cert.Counts)}
   {children : List Node}
 
-/-- The chain points of a checked covering are its chain. -/
-theorem map_fst_of_mapM {chain : List Covering.Bound} :
+/-- If reading the counts of every bound of `chain` succeeds, with result `pts` pairing each
+bound with its counts, then the bounds of `pts` are `chain`, in the same order. -/
+private theorem map_fst_of_mapM {chain : List Covering.Bound} :
     ∀ {pts : List (Covering.Bound × Cert.Counts)},
       chain.mapM (fun b ↦ b.point.counts.map (b, ·)) = some pts → pts.map Prod.fst = chain := by
   induction chain with
@@ -58,12 +59,15 @@ theorem map_fst_of_mapM {chain : List Covering.Bound} :
     subst h'
     simp [ih hl]
 
+/-- Every member index of a child's subfamily is required as a singleton family. -/
 theorem mem_required_member {c : Node} (hc : c ∈ children) {q : ℕ} (hq : q ∈ c.head.2.1) :
     [q] ∈ required k fam pts children := by
   simp only [required]
   refine List.mem_append_left _ (List.mem_map.2 ⟨q, List.mem_eraseDups.2 ?_, rfl⟩)
   exact List.mem_append_left _ (List.mem_flatMap.2 ⟨c, hc, hq⟩)
 
+/-- The member index of the defining polynomial of every chain point is required as a singleton
+family. -/
 theorem mem_required_def {i : ℕ} (hi : i < pts.length) :
     [pts[i].1.member] ∈ required k fam pts children := by
   simp only [required]
@@ -73,6 +77,10 @@ theorem mem_required_def {i : ℕ} (hi : i < pts.length) :
 /-- The family of indices `{a, b}`, in order. -/
 def pairOf (a b : ℕ) : List ℕ := if a ≤ b then [a, b] else [b, a]
 
+/-- A child member index `q` and the member index of a chain point bounding the child's cell form a
+required pair (`pairOf`) when they differ and the count of `q` at that chain point admits a root at
+or below it when it is the lower end of a sector, at or above it when it is the upper end, and at or
+below or at or above it for a section. A missing count admits a root. -/
 theorem mem_required_within {c : Node} (hc : c ∈ children) {cell : Covering.Cell}
     {members : List ℕ} {point : Cert.Point} (hhead : c.head = (cell, members, point)) {q : ℕ}
     (hq : q ∈ members) {f : KPoly} (hf : fam[q]? = some f) {i : ℕ}
@@ -91,7 +99,9 @@ theorem mem_required_within {c : Node} (hc : c ∈ children) {cell : Covering.Ce
   · rcases hi with ⟨rfl, h⟩ | ⟨_, rfl, h⟩ | ⟨_, rfl, h⟩ <;> simp [hp, hf, h]
   · simp [hp, hne, pairOf]
 
-theorem mem_required_chained {i : ℕ} (hi : i + 1 < pts.length)
+/-- Consecutive chain points with distinct member indices contribute the pair of those indices
+(`pairOf`) to the required families. -/
+private theorem mem_required_chained {i : ℕ} (hi : i + 1 < pts.length)
     (hne : pts[i].1.member ≠ pts[i + 1].1.member) :
     pairOf pts[i].1.member pts[i + 1].1.member ∈ required k fam pts children := by
   simp only [required]
@@ -109,7 +119,7 @@ variable {path : Cert.Path} {k : ℕ} {fam : List KPoly} {fams : List (List ℕ)
 
 /-- The checked identities of a covering: none over `ℝ⁰`, where every polynomial is
 sign-invariant, and one for every member of the required projection above it. -/
-def ReqOK (path : Cert.Path) (k : ℕ) (fam : List KPoly) (fams : List (List ℕ))
+private def ReqOK (path : Cert.Path) (k : ℕ) (fam : List KPoly) (fams : List (List ℕ))
     (req : List Cert.Prod) : Prop :=
   k = 0 ∨ ((requiredProjection k fam fams).length == req.length &&
     ((requiredProjection k fam fams).zip req).all fun ((q, pr) : KPoly × Cert.Prod) ↦
@@ -118,7 +128,10 @@ def ReqOK (path : Cert.Path) (k : ℕ) (fam : List KPoly) (fams : List (List ℕ
 /-- Every required singleton and pair of `fams` is delineated over the base `S`. -/
 structure FamsOK (k : ℕ) (fam : List KPoly) (S : Set (Fin k → ℝ)) (fams : List (List ℕ)) :
     Prop where
+  /-- Every required singleton `[q]` with `q` an index of the family is delineated over the base. -/
   single {q : ℕ} {f : KPoly} : [q] ∈ fams → fam[q]? = some f → PairOK k fam S q q
+  /-- Every required pair `pairOf q d`, with `q` and `d` indices of the family and both singletons
+  required, is delineated over the base. -/
   pair {q d : ℕ} {f g : KPoly} : Covering.pairOf q d ∈ fams → [q] ∈ fams → [d] ∈ fams →
     fam[q]? = some f → fam[d]? = some g → PairOK k fam S q d
 
@@ -126,7 +139,9 @@ variable [Nonempty (pathSet path k)] (hgood : PathGood path k)
   (harity : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1)
 include hgood harity
 
-theorem pairOK_self {req : List Cert.Prod} (hreq : ReqOK path k fam fams req) {q : ℕ}
+/-- Over a nonempty base of a good path, with every family member of arity `k + 1`, the checked
+identities delineate every required singleton whose index is in the family. -/
+private theorem pairOK_self {req : List Cert.Prod} (hreq : ReqOK path k fam fams req) {q : ℕ}
     {f : KPoly} (hq : [q] ∈ fams) (hf : fam[q]? = some f) : PairOK k fam (pathSet path k) q q := by
   refine .of_signInvariant hgood.conn harity fun p hp ↦ ?_
   rcases hreq with rfl | hreq
@@ -136,7 +151,9 @@ theorem pairOK_self {req : List Cert.Prod} (hreq : ReqOK path k fam fams req) {q
   rw [e] at hp
   exact requiredProjection_signInvariant_single hgood hreq hq hf p hp
 
-theorem pairOK_pair {req : List Cert.Prod} (hreq : ReqOK path k fam fams req) {q d : ℕ}
+/-- Over a nonempty base of a good path, with every family member of arity `k + 1`, the checked
+identities delineate every required pair of family indices whose singletons are required. -/
+private theorem pairOK_pair {req : List Cert.Prod} (hreq : ReqOK path k fam fams req) {q d : ℕ}
     {f g : KPoly} (hF : Covering.pairOf q d ∈ fams) (hq : [q] ∈ fams) (hd : [d] ∈ fams)
     (hf : fam[q]? = some f) (hg : fam[d]? = some g) : PairOK k fam (pathSet path k) q d := by
   unfold Covering.pairOf at hF
@@ -152,7 +169,9 @@ theorem pairOK_pair {req : List Cert.Prod} (hreq : ReqOK path k fam fams req) {q
     rw [subMembers_pair hg hf] at hp
     exact requiredProjection_signInvariant_pair hgood hreq hF hd hq hg hf p hp
 
-theorem famsOK_of_req {req : List Cert.Prod} (hreq : ReqOK path k fam fams req) :
+/-- Over a nonempty base of a good path, with every family member of arity `k + 1`, the checked
+identities of a covering establish `FamsOK`. -/
+private theorem famsOK_of_req {req : List Cert.Prod} (hreq : ReqOK path k fam fams req) :
     FamsOK k fam (pathSet path k) fams :=
   ⟨pairOK_self hgood harity hreq, pairOK_pair hgood harity hreq⟩
 
@@ -167,10 +186,14 @@ over the path. -/
 def PtOK (path : Cert.Path) (k : ℕ) (cs : Cert.Counts) (y : List ℝ) : Prop :=
   Sees cs y ∧ y.length = k + 1 ∧ InPath path y
 
+/-- A point `y` over a path of length `k` has its first `k` coordinates `bx k y` in the base of the
+path. -/
 theorem PtOK.mem (hk : path.length = k) {cs : Cert.Counts} {y : List ℝ} (h : PtOK path k cs y) :
     bx k y ∈ pathSet path k :=
   bx_mem hk (by have := h.2.1; omega) h.2.2
 
+/-- At a point `y` over the path, a count of member `q` read from the point's counts is correct for
+the fibre of `q` over the base point, relative to the last coordinate of `y`. -/
 theorem PtOK.count (hk : path.length = k) {cs : Cert.Counts} {y : List ℝ} (h : PtOK path k cs y)
     {q : ℕ} {f : KPoly} (hf : fam[q]? = some f) {c : Count} (hc : Cert.lookup cs (k + 1) f = some c) :
     CountOK c (onBase fam (pathSet path k) q ⟨bx k y, h.mem hk⟩) (y.getD k 0) := by
@@ -178,6 +201,8 @@ theorem PtOK.count (hk : path.length = k) {cs : Cert.Counts} {y : List ℝ} (h :
   simp only [Nat.add_sub_cancel] at this
   rwa [famFibre_take (by have := h.2.1; omega) (h.mem hk)] at this
 
+/-- At a point `y` over the path, a passing `isRootOf` check for member `d` and index `a` makes the
+last coordinate of `y` the root of index `a` of the fibre of `d` over the base point. -/
 theorem PtOK.isRootOf (hk : path.length = k) {cs : Cert.Counts} {y : List ℝ}
     (h : PtOK path k cs y) {d a : ℕ} (hc : Cert.isRootOf cs (k + 1) fam d a = true) :
     IsIndexedRoot (onBase fam (pathSet path k) d ⟨bx k y, h.mem hk⟩) a (y.getD k 0) := by
@@ -185,7 +210,10 @@ theorem PtOK.isRootOf (hk : path.length = k) {cs : Cert.Counts} {y : List ℝ}
   simp only [Nat.add_sub_cancel] at this
   rwa [famFibre_take (by have := h.2.1; omega) (h.mem hk)] at this
 
-theorem ptOK_of_counts {p : Cert.Point} {cs : Cert.Counts} (hpc : p.counts = some cs)
+/-- If the counts of the point `p` are computed (`p.counts = some cs`), its sample has `k + 1`
+coordinates, and the path test `Cert.memPath cs path` accepts, then the real point `y` of the
+sample satisfies `PtOK`: the counts `cs` are correct at `y`, and `y` lies over the path. -/
+private theorem ptOK_of_counts {p : Cert.Point} {cs : Cert.Counts} (hpc : p.counts = some cs)
     (hlen : p.sample.coords.length = k + 1) (hmp : Cert.memPath cs path = true) :
     ∃ y, PtOK path k cs y := by
   obtain ⟨I, θ, -, -, -, hs⟩ := Point.counts_sound hpc
@@ -193,7 +221,8 @@ theorem ptOK_of_counts {p : Cert.Point} {cs : Cert.Counts} (hpc : p.counts = som
 
 /-- The chain points of a checked covering lie over the path at roots of their defining
 polynomials. -/
-theorem boundOK_of_check {chain : List Covering.Bound} {pts : List (Covering.Bound × Cert.Counts)}
+private theorem boundOK_of_check {chain : List Covering.Bound}
+    {pts : List (Covering.Bound × Cert.Counts)}
     (hmapM : chain.mapM (fun b ↦ b.point.counts.map (b, ·)) = some pts)
     (hptsc : pts.all (fun (b, cs) ↦ b.point.sample.coords.length == k + 1 &&
       Cert.memPath cs path && Cert.isRootOf cs (k + 1) fam b.member b.index) = true) :
@@ -210,6 +239,7 @@ theorem boundOK_of_check {chain : List Covering.Bound} {pts : List (Covering.Bou
 
 end Chain
 
+/-- A passing `isRootOf` check names a member index present in the family. -/
 theorem exists_of_isRootOf {cs : Cert.Counts} {j : ℕ} {d a : ℕ}
     (h : Cert.isRootOf cs j fam d a = true) : ∃ f, fam[d]? = some f := by
   simp only [Cert.isRootOf, Cert.countOf] at h
@@ -238,7 +268,7 @@ theorem chain_bound {i : ℕ} (hi : i < pts.length) :
   exact ⟨hc, hr⟩
 
 /-- Consecutive chain points are ordered over the whole base. -/
-theorem chain_lt_succ {i : ℕ} (hi : i + 1 < pts.length)
+private theorem chain_lt_succ {i : ℕ} (hi : i + 1 < pts.length)
     (hlo : (pts.zip (pts.drop 1)).all (fun ((b, _), (_, cs')) ↦
       Cert.aboveLo cs' (k + 1) fam (some (b.member, b.index))) = true) (x : pathSet path k) :
     bound fam (pathSet path k) pts[i].1.member pts[i].1.index x <
@@ -294,6 +324,8 @@ variable {pts : List (Covering.Bound × Cert.Counts)} {chain : List Covering.Bou
 def boundAt (pts : List (Covering.Bound × Cert.Counts)) (i : ℕ) : Option (ℕ × ℕ) :=
   pts[i]?.map fun p ↦ (p.1.member, p.1.index)
 
+/-- Resolving a section cell `i` against the chain succeeds only for `i` within the chain, and gives
+the root cell of the defining polynomial and root index of chain point `i`. -/
 theorem resolve_section (hch : pts.map Prod.fst = chain) {i : ℕ} {rc : Cert.Cell}
     (h : Covering.Cell.resolve chain (.section i) = some rc) :
     ∃ hi : i < pts.length, rc = .root pts[i].1.member pts[i].1.index := by
@@ -304,6 +336,9 @@ theorem resolve_section (hch : pts.map Prod.fst = chain) {i : ℕ} {rc : Cert.Ce
   obtain ⟨hi, rfl⟩ := List.getElem?_eq_some_iff.1 hp
   exact ⟨hi, rfl⟩
 
+/-- Resolving a sector cell against the chain succeeds only when its chain indices lie within the
+chain, with `lo < hi` when both are present; the ends of the resolved sector are the member and root
+indices of those chain points (`boundAt`). -/
 theorem resolve_sector (hch : pts.map Prod.fst = chain) {lo hi : Option ℕ} {rc : Cert.Cell}
     (h : Covering.Cell.resolve chain (.sector lo hi) = some rc) :
     (∀ l ∈ lo, l < pts.length) ∧ (∀ j ∈ hi, j < pts.length) ∧ (∀ l ∈ lo, ∀ j ∈ hi, l < j) ∧
@@ -359,6 +394,8 @@ noncomputable def chainBound (fam : List KPoly) (S : Set (Fin k → ℝ))
   | some (d, a) => bound fam S d a
   | none => fun _ ↦ 0
 
+/-- Within the chain, `chainBound` is the bound function of the defining polynomial and root index
+of the chain point. -/
 theorem chainBound_eq {fam : List KPoly} {S : Set (Fin k → ℝ)}
     {pts : List (Covering.Bound × Cert.Counts)} {i : ℕ} (hi : i < pts.length) :
     chainBound fam S pts i = bound fam S pts[i].1.member pts[i].1.index := by
@@ -373,7 +410,10 @@ variable {path : Cert.Path} {k : ℕ} {fam : List KPoly} (hgood : PathGood path 
     Cert.isRootOf p.2 (k + 1) fam p.1.member p.1.index = true)
 include hgood hfams hpts
 
-theorem below_boundAt {lo : Option ℕ} {LO : Option (ℕ × ℕ)}
+/-- For the resolved lower end of a sector at chain index `l`, lying above it at `x` means that `t`
+exceeds the value at `x` of `chainBound` for chain point `l`; with no lower end there is no
+condition. -/
+private theorem below_boundAt {lo : Option ℕ} {LO : Option (ℕ × ℕ)}
     (hLO : lo.mapM (boundAt pts) = some LO) (x : pathSet path k) (t : ℝ) :
     Below (onBase fam (pathSet path k)) LO x t ↔
       ∀ l ∈ lo, chainBound fam (pathSet path k) pts l x < t := by
@@ -392,7 +432,10 @@ theorem below_boundAt {lo : Option ℕ} {LO : Option (ℕ × ℕ)}
     simp only [Below, Option.mem_def, Option.some.injEq, forall_eq', chainBound_eq hl]
     exact ⟨fun ⟨s, hs, hst⟩ ↦ bound_eq hs ▸ hst, fun h ↦ ⟨_, hr x, h⟩⟩
 
-theorem above_boundAt {hi : Option ℕ} {HI : Option (ℕ × ℕ)}
+/-- For the resolved upper end of a sector at chain index `j`, lying below it at `x` means that `t`
+is less than the value at `x` of `chainBound` for chain point `j`; with no upper end there is no
+condition. -/
+private theorem above_boundAt {hi : Option ℕ} {HI : Option (ℕ × ℕ)}
     (hHI : hi.mapM (boundAt pts) = some HI) (x : pathSet path k) (t : ℝ) :
     Above (onBase fam (pathSet path k)) HI x t ↔
       ∀ j ∈ hi, t < chainBound fam (pathSet path k) pts j x := by
@@ -415,7 +458,7 @@ end Region
 
 /-- A continuous function on a preconnected set that vanishes everywhere or nowhere there is
 sign-invariant. -/
-theorem signInvariant_of_forall {X : Type*} [TopologicalSpace X] {E : Set X} {g : X → ℝ}
+private theorem signInvariant_of_forall {X : Type*} [TopologicalSpace X] {E : Set X} {g : X → ℝ}
     (hE : IsPreconnected E) (hg : Continuous g) (h : (∀ z ∈ E, g z = 0) ∨ ∀ z ∈ E, g z ≠ 0) :
     SignInvariant g E := by
   rcases h with h | h
@@ -434,6 +477,7 @@ theorem isRoot_iff_card_lt {Q : ℝ[X]} (hQ : Q ≠ 0) (b : ℝ) :
   · exact iff_of_true (this.1 h) (by omega)
   · exact iff_of_false (fun hb ↦ h (this.2 hb)) (by omega)
 
+/-- A nonzero real polynomial with no distinct real roots vanishes nowhere. -/
 theorem eq_zero_of_card_roots {Q : ℝ[X]} (hQ : Q ≠ 0) (h : Q.roots.toFinset.card = 0) (t : ℝ) :
     ¬Q.IsRoot t := fun ht ↦
   Finset.card_ne_zero_of_mem (by simpa [mem_roots hQ] using ht) h
@@ -451,7 +495,7 @@ include hgood harity hfams hpts
 omit hgood harity in
 /-- A child member and the defining polynomial of a bound of the child's cell at which the
 member's pair is not omitted form a delineated pair. -/
-theorem pairOK_of_within {c : Node} (hc : c ∈ children) {cell : Covering.Cell}
+private theorem pairOK_of_within {c : Node} (hc : c ∈ children) {cell : Covering.Cell}
     {members : List ℕ} {point : Cert.Point} (hhead : c.head = (cell, members, point)) {q : ℕ}
     (hq : q ∈ members) {f : KPoly} (hf : fam[q]? = some f) {i : ℕ} (hi : i < pts.length)
     (hcond : (cell = .section i ∧ (rootAtOrBelow (Cert.lookup pts[i].2 (k + 1) f) ||
@@ -601,7 +645,7 @@ theorem child_sign_section {c : Node} (hc : c ∈ children) {i : ℕ} {members :
 
 omit harity hfams hpts in
 /-- The counts of a member at a chain point it does not vanish at. -/
-theorem chain_cards {i : ℕ} (hi : i < pts.length) {y : List ℝ} (hy : PtOK path k pts[i].2 y)
+private theorem chain_cards {i : ℕ} (hi : i < pts.length) {y : List ℝ} (hy : PtOK path k pts[i].2 y)
     (hroot : Cert.isRootOf pts[i].2 (k + 1) fam pts[i].1.member pts[i].1.index = true)
     {q : ℕ} {f : KPoly} (hf : fam[q]? = some f) {c : Count}
     (hc : Cert.lookup pts[i].2 (k + 1) f = some c)
@@ -621,7 +665,11 @@ theorem chain_cards {i : ℕ} (hi : i < pts.length) {y : List ℝ} (hy : PtOK pa
   exact ⟨hzero, hcnt.card_le hzero, hbelow.symm, htot.symm⟩
 
 omit harity in
-theorem lo_const_or {c : Node} (hc : c ∈ children) {l : ℕ} {hi : Option ℕ} {members : List ℕ}
+/-- At the lower chain point `l` of a child sector, either the number of distinct roots of a child
+member at or below the bound of `l` is constant on the base, or the member's count at `l` reports
+the zero polynomial or no root at or below the chain point. -/
+private theorem lo_const_or {c : Node} (hc : c ∈ children) {l : ℕ} {hi : Option ℕ}
+    {members : List ℕ}
     {point : Cert.Point} (hhead : c.head = (.sector (some l) hi, members, point)) {m : ℕ}
     (hm : m ∈ members) {f : KPoly} (hf : fam[m]? = some f) (hl : l < pts.length) {cnt : Count}
     (hcnt : Cert.lookup pts[l].2 (k + 1) f = some cnt) :
@@ -643,7 +691,12 @@ theorem lo_const_or {c : Node} (hc : c ∈ children) {l : ℕ} {hi : Option ℕ}
     · exact .inr (hcond (by simpa using hz))
 
 omit harity in
-theorem hi_const_or {c : Node} (hc : c ∈ children) {lo : Option ℕ} {h : ℕ} {members : List ℕ}
+/-- At the upper chain point `h` of a child sector, either the number of distinct roots of a child
+member strictly below the bound of `h` is constant on the base, or the member's count at `h` reports
+the zero polynomial or a total no larger than the number below, so no root at or above the chain
+point. -/
+private theorem hi_const_or {c : Node} (hc : c ∈ children) {lo : Option ℕ} {h : ℕ}
+    {members : List ℕ}
     {point : Cert.Point} (hhead : c.head = (.sector lo (some h), members, point)) {m : ℕ}
     (hm : m ∈ members) {f : KPoly} (hf : fam[m]? = some f) (hh : h < pts.length) {cnt : Count}
     (hcnt : Cert.lookup pts[h].2 (k + 1) f = some cnt) :
@@ -666,7 +719,7 @@ theorem hi_const_or {c : Node} (hc : c ∈ children) {lo : Option ℕ} {h : ℕ}
 
 omit harity in
 /-- The sector between optional chain points is preconnected. -/
-theorem chainSector_conn
+private theorem chainSector_conn
     (hlo : (pts.zip (pts.drop 1)).all (fun ((b, _), (_, cs')) ↦
       Cert.aboveLo cs' (k + 1) fam (some (b.member, b.index))) = true)
     {lo hi : Option ℕ} (hlo' : ∀ l ∈ lo, l < pts.length) (hhi' : ∀ j ∈ hi, j < pts.length)
@@ -862,7 +915,12 @@ theorem child_good {chain : List Covering.Bound} (hch : pts.map Prod.fst = chain
       (hml m hm)
 
 omit harity in
-theorem chainBound_le
+/-- On a good path whose chain points are correct (`hpts`) and whose required families are
+delineated (`hfams`), suppose the checker accepts `aboveLo` for every pair of consecutive chain
+points. Then the chain bound functions are weakly increasing in the index: for `i ≤ j` within the
+chain, the bound function of chain point `i` is at most that of chain point `j` at every base
+point `x`. -/
+private theorem chainBound_le
     (hlo : (pts.zip (pts.drop 1)).all (fun ((b, _), (_, cs')) ↦
       Cert.aboveLo cs' (k + 1) fam (some (b.member, b.index))) = true)
     {i j : ℕ} (hij : i ≤ j) (hj : j < pts.length) (x : pathSet path k) :
@@ -977,6 +1035,8 @@ theorem pathGood_nil : PathGood [] 0 := ⟨rfl, by simp, by
 
 /-! # Chain certificates -/
 
+/-- The McCallum projections of the required families do not depend on the supplied resultant
+certificates: they are the projections `mcProjectionOf` of each family. -/
 theorem mcProjections_eq (k : ℕ) (fam : List KPoly) :
     ∀ (fams : List (List ℕ)) (certs : List Hex.CAD.Cert.ResCerts),
       mcProjections k fam fams certs = fams.mapM (mcProjectionOf k fam ·)
@@ -999,12 +1059,23 @@ makes the path good, holds over `ℝ⁰`, makes the checked projection delineate
 families over the base, and extends to every checked child, given the checked projection of
 the covering. -/
 structure Lifting (op : Operator) (Inv : Cert.Path → ℕ → Prop) : Prop where
+  /-- A path satisfying the invariant is good: it has length `k`, factors of arity at most `k`, a
+  preconnected base, and every factor sign-invariant on the base. -/
   pathGood {path : Cert.Path} {k : ℕ} : Inv path k → PathGood path k
+  /-- The invariant holds for the empty path over `ℝ⁰`. -/
   nil : Inv [] 0
+  /-- On a nonempty base of a path satisfying the invariant, with every family member of arity
+  `k + 1`, a passing projection check establishes `FamsOK` for the required families. -/
   fams {path : Cert.Path} {k : ℕ} {fam : List KPoly} {fams : List (List ℕ)}
     {req : List Cert.Prod} : Inv path k → (∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) →
     Nonempty (pathSet path k) → projOK op path k fam fams req = true →
     FamsOK k fam (pathSet path k) fams
+  /-- Appending a resolved child cell with its subfamily to a path satisfying the invariant gives a
+  path satisfying it, given family members of arity `k + 1`, a passing projection check, `FamsOK`
+  for the required families, checked points that project to `chain` and each satisfy `PtOK` and the
+  root test, an ordered chain, the child among the covering's children with member indices in the
+  family, counts `cs` that are correct at a point `y` over the path (`PtOK`), and passing sector and
+  child checks on `cs`. -/
   child {path : Cert.Path} {k : ℕ} {fam : List KPoly}
     {pts : List (Covering.Bound × Cert.Counts)} {children : List Node}
     {chain : List Covering.Bound} {c : Node} {cell : Covering.Cell} {members : List ℕ}
@@ -1046,7 +1117,9 @@ def NodeOK (op : Operator) (Inv : Cert.Path → ℕ → Prop) (n : ℕ) (φ : Ke
     ∀ rc, node.head.1.resolve chain = some rc →
     ∀ ρ : Fin n → ℝ, InPath (path ++ [⟨rc, fam, node.head.2.1⟩]) (List.ofFn ρ) → ¬ φ.toProp ρ
 
-theorem resolve_of_checkNode {fuel : ℕ} {path : Cert.Path} {k : ℕ} {fam : List KPoly}
+/-- If `checkNode` accepts a node, the cell of the node resolves against the chain: its chain
+indices name chain points, giving a certificate cell `rc`. -/
+private theorem resolve_of_checkNode {fuel : ℕ} {path : Cert.Path} {k : ℕ} {fam : List KPoly}
     {chain : List Covering.Bound} {pts : List (Covering.Bound × Cert.Counts)} {node : Node}
     (h : checkNode n φ op fuel path k fam chain pts node = true) :
     ∃ rc, node.head.1.resolve chain = some rc := by
@@ -1058,7 +1131,10 @@ theorem resolve_of_checkNode {fuel : ℕ} {path : Cert.Path} {k : ℕ} {fam : Li
     · exact ⟨_, ‹_›⟩
     · contradiction
 
-theorem node_sound (hL : Lifting op Inv) (hφ : φ.Valid n) {fuel : ℕ}
+/-- Induction step for children: for a valid formula and a lifting invariant, `CoverOK` at fuel
+`fuel` gives `NodeOK` at fuel `fuel + 1`, so under the full hypotheses of `NodeOK` a checked child
+falsifies the formula on its resolved cell over the path. -/
+private theorem node_sound (hL : Lifting op Inv) (hφ : φ.Valid n) {fuel : ℕ}
     (ih : CoverOK op Inv n φ fuel) : NodeOK op Inv n φ (fuel + 1) := by
   intro path k fam chain pts children node req hinv hkn hfam hproj hfams hpts hch hlo hnode h
     rc hrc ρ hρ
@@ -1099,7 +1175,10 @@ theorem node_sound (hL : Lifting op Inv) (hφ : φ.Valid n) {fuel : ℕ}
       exact ih _ _ cover hinv' (by omega) hrest.2 ρ hρ
   · contradiction
 
-theorem cover_sound (hL : Lifting op Inv) {fuel : ℕ} (ih : NodeOK op Inv n φ fuel) :
+/-- Induction step for coverings: for a lifting invariant, `NodeOK` at fuel `fuel` gives `CoverOK`
+at fuel `fuel + 1`, so for a path satisfying the invariant with `k + 1 ≤ n`, a checked covering
+falsifies the formula on the whole cylinder over the path, which the cells of its children cover. -/
+private theorem cover_sound (hL : Lifting op Inv) {fuel : ℕ} (ih : NodeOK op Inv n φ fuel) :
     CoverOK op Inv n φ (fuel + 1) := by
   intro path k cover hinv hkn h ρ hρ
   have hgood := hL.pathGood hinv
@@ -1134,6 +1213,9 @@ theorem cover_sound (hL : Lifting op Inv) {fuel : ℕ} (ih : NodeOK op Inv n φ 
   rw [mem_set_onBase, ofFn_bx hk.le] at hin
   exact hin
 
+/-- For a valid formula and a lifting invariant, `NodeOK` and `CoverOK` hold at every fuel: under
+their full hypotheses, a checked child falsifies the formula on its resolved cell over the path and
+a checked covering on the whole cylinder over the path. -/
 theorem checkCover_sound (hL : Lifting op Inv) (hφ : φ.Valid n) :
     ∀ fuel, NodeOK op Inv n φ fuel ∧ CoverOK op Inv n φ fuel
   | 0 => ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h ↦ by simp [checkNode] at h,
@@ -1191,8 +1273,10 @@ theorem checkRefutation_sound {n : ℕ} {φ : Kernel.Body} {cert : RefutationCer
     (h : checkRefutation n φ cert = true) : ¬ ∃ ρ : Fin n → ℝ, φ.toProp ρ :=
   checkRefutationWith_sound lifting_collins h
 
-/-- **Refutation soundness for shared formulas.** A covering-characterization refutation of
-`¬ φ` proves `φ` everywhere. -/
+/-- **Refutation soundness for shared formulas.** If `Covering.checkRefutation` accepts the
+covering-characterization certificate `cert : Covering.RefutationCert` for the kernel encoding
+`(QF.not φ).kernelBody` of `¬ φ`, then the quantifier-free formula `φ` holds at every point
+`ρ : Fin n → ℝ`. -/
 theorem checkRefutation_sound_not {n : ℕ} {φ : QF n} {cert : RefutationCert}
     (h : checkRefutation n (QF.not φ).kernelBody cert = true) (ρ : Fin n → ℝ) :
     φ.toProp ρ := by

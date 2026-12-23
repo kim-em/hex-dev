@@ -204,7 +204,7 @@ open Lean Meta Elab Tactic Qq
 /-! ## The polynomial grammar
 
 These mirror the arithmetic accepted by the shared reifier of `virtual_subst`, `nra` and `cad`
-(`Hex.RealFormula.Reify.arithmetic`), head by head. -/
+(`Hex.RealFormula.Reify.cleared`), head by head. -/
 
 /-- The constant head of `e` and its arguments, when `e` applies a constant to at most `max`
 arguments. Every head the shape pass and purification read takes at most six, so a longer
@@ -385,7 +385,7 @@ def reference (r : Name) (args : Array Expr) : MetaM Expr := do
 
 mutual
 /-- The rational value of the closed scalar `e`, if it is in the reifier's scalar grammar
-(`Hex.RealFormula.Reify.arithmetic`): literals, casts and rational arithmetic with literal
+(`Hex.RealFormula.Reify.cleared`): literals, casts and rational arithmetic with literal
 exponents. The value is computed here, not by `norm_num`, each operation as in its own type.
 Each distinct subterm is evaluated once. -/
 partial def closedValue? (e : Expr) : SeenM (Option ℚ) := do

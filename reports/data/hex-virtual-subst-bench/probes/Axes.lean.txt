@@ -1,0 +1,128 @@
+import HexVirtualSubst.Bench
+/-! Scratch counts for the SPEC's Phase 4 axis observations, on the bench ladders' inputs. -/
+namespace Hex.VirtualSubst.Probe
+open Hex.RealFormula Hex.VirtualSubst Hex.VirtualSubst.Bench
+
+def big : Budget := { maxNodes := 1000000000, maxTerms := 1000000000 }
+
+/-- Every subformula occurrence, the formula first. -/
+partial def subs (φ : Formula) (acc : Array Formula) : Array Formula :=
+  let acc := acc.push φ
+  match φ with
+  | .not p => subs p acc
+  | .and p q | .or p q | .iff p q => subs q (subs p acc)
+  | _ => acc
+
+/-- Distinct subformulas: the nodes of the maximally shared DAG. -/
+def dagCount (φ : Formula) : Nat := (Formula.dedup (subs φ #[]).toList).length
+def dagCountList (ds : List Formula) : Nat :=
+  (Formula.dedup (ds.foldl (fun a d => subs d a) #[]).toList).length
+
+def atoms (name : String) (n : Nat) (prep : Nat → Formula) (ks : List Nat) : IO Unit := do
+  for k in ks do
+    let φ := prep k
+    let pts := Kernel.elimSet n φ
+    let active := match Kernel.disjuncts n φ big pts 0 0 with
+      | .success ds => toString (ds.filter (· != Kernel.Body.ff)).length
+      | .declined _ => "declined"
+    let out := match Kernel.elim n φ big with
+      | .success ψ => s!"{Formula.nodeCount ψ} nodes, {Formula.termCount ψ} terms"
+      | .declined r => s!"declined {repr r}"
+    IO.println s!"atoms {name} k={k} generated={pts.length} active={active} output={out}"
+
+def leafNamed : Leaf → Nat
+  | .absurd _ | .constant _ => 1
+  | .clash .. => 2
+  | .combine is es _ => is.length + es.length
+  | .psatz ts es => ts.length + es.length
+
+/-- Nodes, leaves, and conjuncts named by the leaves. -/
+def refStats : Refutation → Nat × Nat × Nat
+  | .leaf l => (1, 1, leafNamed l)
+  | .branch _ l r =>
+    let (a, b, c) := refStats l; let (d, e, f) := refStats r; (a + d + 1, b + e, c + f)
+  | .elim r | .swap _ r => let (a, b, c) := refStats r; (a + 1, b, c)
+
+def variables (name : String) (prep : Nat → Formula) (ks : List Nat) : IO Unit := do
+  for k in ks do
+    let φ := prep k
+    let qs := existsPrefix φ
+    match produce 0 qs φ with
+    | some ps =>
+      let sizes := ps.map fun p => (Formula.nodeCount p.output, Formula.termCount p.output)
+      IO.println s!"variables {name} k={k} input=({Formula.nodeCount φ}, {Formula.termCount φ}) per-step outputs (nodes, terms), innermost first={sizes.reverse}"
+    | none => IO.println s!"variables {name} k={k} produce declined"
+    let q := match Kernel.qe 0 qs φ with
+      | .success ψ => s!"{Formula.nodeCount ψ} nodes"
+      | .residual .. => "residual"
+    IO.println s!"variables {name} k={k} qe output={q}"
+
+def boolean (name : String) (prep : Nat → Formula) (ks : List Nat) : IO Unit := do
+  for k in ks do
+    let φ := prep k
+    let s := Formula.simplify φ
+    IO.println s!"boolean {name} k={k} input tree={Formula.nodeCount φ} dag={dagCount φ} simplified tree={Formula.nodeCount s} dag={dagCount s}"
+
+def treeCount : Kernel.Tree → Nat
+  | .body φ => Formula.nodeCount φ
+  | .not t | .quant _ t => treeCount t + 1
+  | .and s t | .or s t | .iff s t => treeCount s + treeCount t + 1
+
+/-- Tree nodes of the `↔`-free expansion `(p ∧ q) ∨ (¬p ∧ ¬q)` of a tree, and its DAG nodes
+(each of `p`, `q`, `¬p`, `¬q` once). -/
+def iffSizes : Kernel.Tree → Nat × Nat
+  | .body φ => (Formula.nodeCount φ, Formula.nodeCount φ)
+  | .not t => let (a, b) := iffSizes t; (a + 1, b + 1)
+  | .and s t | .or s t =>
+    let (a, b) := iffSizes s; let (c, d) := iffSizes t; (a + c + 1, b + d + 1)
+  | .iff s t =>
+    let (a, b) := iffSizes s; let (c, d) := iffSizes t; (2 * (a + c) + 5, b + d + 7)
+  | .quant _ t => let (a, b) := iffSizes t; (a + 1, b + 1)
+
+def elimNodes : Refutation → Nat
+  | .leaf _ => 0
+  | .branch _ l r => elimNodes l + elimNodes r
+  | .elim r => elimNodes r + 1
+  | .swap _ r => elimNodes r
+
+def showRef (r : Refutation) : String :=
+  let (a, b, c) := refStats r
+  s!"nodes={a} elim={elimNodes r} leaves={b} named={c}"
+
+def refutation (ks : List Nat) : IO Unit := do
+  for k in ks do
+    let (φ, cs) := prepRefuteClaim k
+    let ref := match produceRefute {} 1 cs with
+      | some r => s!"{showRef r} check={Kernel.checkRefute 0 φ r}"
+      | none => "none"
+    let ps := match Psatz.produce 1 cs with
+      | .ok r => s!"{showRef r} check={Kernel.checkRefute 0 φ r}"
+      | .error _ => "error"
+    let out := match Kernel.elim 0 φ big with
+      | .success ψ => s!"{Formula.nodeCount ψ}"
+      | .declined _ => "declined"
+    IO.println s!"refutation claim k={k} conjuncts={cs.length} input nodes={Formula.nodeCount φ} elim output nodes={out}; reference producer: {ref}; Psatz producer: {ps}"
+
+end Hex.VirtualSubst.Probe
+open Hex.VirtualSubst Hex.VirtualSubst.Probe Hex.VirtualSubst.Bench
+
+#eval atoms "affine" 1 prepAffine [1, 4, 16, 64]
+#eval atoms "quadratic" 1 prepQuadratic [1, 4, 16, 64]
+#eval atoms "roots" 1 prepRoots [1, 4, 16, 64]
+#eval atoms "repeated" 1 prepRepeated [4, 16, 64, 256]
+#eval atoms "doubleRoots" 0 prepDoubleRoots [1, 4, 16, 64]
+#eval variables "chain" prepChainVars [2, 4, 8, 16]
+#eval variables "blocks" prepBlocks [2, 4, 8, 16]
+#eval boolean "growing" prepGrowing [4, 16, 64]
+#eval boolean "growingLeft" prepGrowingLeft [4, 16, 64]
+#eval boolean "alternating" prepAlternating [4, 16, 64]
+#eval do
+  for k in [4, 8, 16, 32] do
+    let (a, b) := iffSizes (prepIffs k)
+    IO.println s!"boolean iffs k={k} tree={treeCount (prepIffs k)} expanded tree={a} expanded dag={b}"
+#eval do
+  for k in [4, 16, 32] do
+    match Hex.VirtualSubst.Bench.roots (prepRoots k) with
+    | [] => IO.println s!"boolean rootsOutput k={k} none"
+    | ds => IO.println s!"boolean rootsOutput k={k} tree={(ds.map Formula.nodeCount).sum + ds.length - 1} dag={dagCountList ds}"
+#eval refutation [4, 64, 512, 2048]

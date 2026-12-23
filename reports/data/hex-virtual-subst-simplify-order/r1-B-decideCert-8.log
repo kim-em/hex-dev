@@ -1,0 +1,14 @@
+Hex.VirtualSubst.Bench.decideCert    expected complexity: k ^ 3    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=249c3e6-dirty, 2026-12-22T23:53:05Z, host=dev-desktop
+  param  per-call    repeats  C
+      8  181.272 µs  ×2^9     C=340.887 [trial 1/3]
+      8  174.534 µs  ×2^9     C=340.887 [trial 2/3]
+      8  170.946 µs  ×2^9     C=340.887 [trial 3/3]
+  verdict: inconclusive (cMin=—, cMax=—, β=—)
+  per-spawn floor (harness self-measurement): 37.953 ms
+  peak RSS: 72_732 kB..74_576 kB (across 3 ok row(s))
+  trial summaries (3 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        8  3/3     174.534 µs  170.946 µs  181.272 µs  5.916%
+  ‼ only 1 verdict-eligible row(s) survived warmup-trim + signal-floor filter; the verdict is below resolution. Lower `--warmup-fraction`, raise `--param-ceiling`, or use `where { paramSchedule := .custom #[...] }` to pin a tractable rung set.
+exported to <scratch>/r1-B-decideCert-8.jsonl

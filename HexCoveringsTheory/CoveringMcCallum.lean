@@ -46,7 +46,10 @@ variable {k : ℕ} {fam : List KPoly}
 
 /-! ## The checked projections -/
 
-theorem _root_.HexCoveringsTheory.McSpec.sublist {fam' qs : List KPoly} (hs : McSpec k fam qs)
+/-- McCallum's projection specification of `qs` for a family holds for every sublist of the
+family. -/
+theorem _root_.HexCoveringsTheory.McSpec.sublist {fam' qs : List KPoly}
+    (hs : McSpec k fam qs)
     (h : List.Sublist fam' fam) : McSpec k fam' qs := by
   obtain ⟨e, he⟩ := List.sublist_iff_exists_orderEmbedding_getElem?_eq.1 h
   refine ⟨⟨hs.arity, fun f hf ↦ hs.basis f (h.subset hf), fun f hf ↦ hs.discr f (h.subset hf),
@@ -93,20 +96,31 @@ theorem mcFam_of_mem (hgood : McGood path k) (h : projOK .mcCallum path k fam fa
       exact orderConst_of_check hpr hgood.arity (hs.arity p hp) hgood.order
   · contradiction
 
-theorem mcFam_single (hgood : McGood path k) (h : projOK .mcCallum path k fam fams req = true)
+/-- On a path satisfying `McGood`, if the McCallum projection check `projOK .mcCallum` accepts and
+the singleton `[q]` is a required family with `fam[q]? = some f`, then McCallum's projection
+accepts `[f]` and its members have constant order on the path's set (`McFam`). -/
+private theorem mcFam_single (hgood : McGood path k)
+    (h : projOK .mcCallum path k fam fams req = true)
     {q : ℕ} {f : KPoly} (hq : [q] ∈ fams) (hf : fam[q]? = some f) :
     McFam k (pathSet path k) [f] :=
   mcFam_of_mem hgood h hq fun ps hps ↦ by simpa [mcProjectionOf, hf] using hps
 
-theorem mcFam_pair (hgood : McGood path k) (h : projOK .mcCallum path k fam fams req = true)
+/-- On a path satisfying `McGood`, if the McCallum projection check `projOK .mcCallum` accepts and
+the pair `[q, d]` is a required family with `fam[q]? = some f` and `fam[d]? = some g`, then
+McCallum's projection accepts `[f, g]` and its members have constant order on the path's set
+(`McFam`). -/
+private theorem mcFam_pair (hgood : McGood path k) (h : projOK .mcCallum path k fam fams req = true)
     {q d : ℕ} {f g : KPoly} (hqd : [q, d] ∈ fams) (hf : fam[q]? = some f)
     (hg : fam[d]? = some g) : McFam k (pathSet path k) [f, g] :=
   mcFam_of_mem hgood h hqd fun ps hps ↦ by simpa [mcProjectionOf, hf, hg] using hps
 
 /-! ## Delineations of the required families -/
 
-/-- A level member over the base, as the fibre of its real form. -/
-theorem onBase_eq_rmember {S : Set (Fin k → ℝ)} (harity : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1)
+/-- Let every member of `fam` have exponent lists of length `k + 1`, and let `fam[i]? = some f`.
+Over each base point `x ∈ S`, the fibre of member `i` is `rmember k f` with its coefficients
+evaluated at `x`. -/
+private theorem onBase_eq_rmember {S : Set (Fin k → ℝ)}
+    (harity : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1)
     {i : ℕ} {f : KPoly} (hf : fam[i]? = some f) (x : S) :
     onBase fam S i x = (rmember k f).map (MvPolynomial.eval x.1) := by
   rw [fibre_rmember (harity f (List.mem_of_getElem? hf))]
@@ -255,7 +269,9 @@ theorem famsOK_mc [Nonempty (pathSet path k)] (hgood : McGood path k)
 
 /-! ## Children -/
 
-theorem _root_.HexCoveringsTheory.IsFactor.append_mem {path : Cert.Path} {l : Cert.Level}
+/-- A factor of a path extended by one level is a factor of the original path or a member of the new
+level's subfamily. -/
+private theorem _root_.HexCoveringsTheory.IsFactor.append_mem {path : Cert.Path} {l : Cert.Level}
     {x : KPoly × ℕ} (h : IsFactor (path ++ [l]) x) :
     IsFactor path x ∨ ∃ m ∈ l.members, l.family[m]? = some x.1 := by
   obtain ⟨j, l', m, hj, hl, hm, hx⟩ := h
@@ -271,13 +287,15 @@ theorem _root_.HexCoveringsTheory.IsFactor.append_mem {path : Cert.Path} {l : Ce
     obtain rfl : l = l' := by simpa using hl
     exact Or.inr ⟨m, hm, hx⟩
 
-theorem eval_symm_rmember {S : Set (Fin k → ℝ)} (f : KPoly) (z : S × ℝ) :
+/-- The real form of a member evaluated at a point of the cylinder is its fibre over the base point
+evaluated at the last coordinate. -/
+private theorem eval_symm_rmember {S : Set (Fin k → ℝ)} (f : KPoly) (z : S × ℝ) :
     MvPolynomial.eval (cylinder S z) ((MvPolynomial.finSuccEquiv ℝ k).symm (rmember k f)) =
       ((rmember k f).map (MvPolynomial.eval z.1.1)).eval z.2 := by
   rw [cylinder_def, MvPolynomial.eval_eq_eval_mv_eval', AlgEquiv.apply_symm_apply]
 
 /-- A member with no root on a region of the cylinder has order `0` throughout it. -/
-theorem orderConst_of_not_isRoot {S : Set (Fin k → ℝ)}
+private theorem orderConst_of_not_isRoot {S : Set (Fin k → ℝ)}
     (harity : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) {m : ℕ} (hm : m < fam.length)
     {C : Set (S × ℝ)} (h : ∀ z ∈ C, ¬(onBase fam S m z.1).IsRoot z.2) :
     OrderConst (cylinder S '' C) ((MvPolynomial.finSuccEquiv ℝ k).symm (rmember k fam[m])) := by
@@ -291,7 +309,7 @@ theorem orderConst_of_not_isRoot {S : Set (Fin k → ℝ)}
 
 /-- Constant order on a region of the cylinder, in Tau Ceti's coordinates, is constant order of
 the term list on its rotation, in the certificate's. -/
-theorem orderConst_consToSnoc_image {f : KPoly} (hf : ∀ u ∈ f, u.1.length = k + 1)
+private theorem orderConst_consToSnoc_image {f : KPoly} (hf : ∀ u ∈ f, u.1.length = k + 1)
     {E : Set (Fin (k + 1) → ℝ)}
     (h : OrderConst E ((MvPolynomial.finSuccEquiv ℝ k).symm (rmember k f))) :
     OrderConst (consToSnoc k '' E) (kpoly (k + 1) f) := by

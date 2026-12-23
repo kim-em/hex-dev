@@ -84,7 +84,7 @@ def admitRational (source : Expr) : ReifyM Unit := do
         abort (.unsupported e "nonstandard rational inverse instance")
       return .continue (some q(1 / $a))
     return .continue) (skipInstances := true)
-  let view ← arithmetic #[] normalized
+  let view ← cleared #[] normalized
   boundNumerator view.numerator
 
 private partial def coverSubterms (source : Expr) : StateM ExprSet Unit := do
@@ -322,7 +322,7 @@ private partial def interpretStep (source : Expr)
     return ← checked source value q((root_toReal $a $degree $h).trans
       (congrArg₂ (fun x y : ℝ => x ^ y) $ha $he))
   -- Validate literal syntax and its size before calling the rational normalizer.
-  let _ ← arithmetic #[] e
+  let _ ← cleared #[] e
   let x : Q(ℝ) ← pure e
   let ⟨_, n, d, h⟩ ← Mathlib.Meta.NormNum.deriveRat x (_inst := q(inferInstance))
   return ← checked source q(RealAlgebraicNumber.ofRat (($n : ℚ) / $d))

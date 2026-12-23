@@ -41,8 +41,10 @@ levels. Output is a `QF n`.
 
 ## Compiled pipeline
 
-- **Projection** (`Projection.build`). The normalized irreducible factors of
-  the matrix polynomials are filed by main variable. For `k = N - 1, …, 1`
+- **Projection** (`Projection.build`). The normalized factors of the matrix
+  polynomials are filed by main variable. The factorizer is bounded and may
+  return reducible factors; a decomposition sign-invariant for every level is
+  still sign-invariant for the input family. For `k = N - 1, …, 1`
   the factors with main variable `x_k` are projected by
   `Coverings.project k` (Collins' operator over all reducta, then
   factoring), or by McCallum's or Lazard's operator when requested (see
@@ -446,7 +448,9 @@ also rerun with Collins': factors nullified over a free cell can leave cells
 with equal signatures that Collins' projection separates.
 
 Collins remains the default of `Options`; the `cad` tactic tries Lazard's
-first (`Cert.proveM`) and falls back to Collins'. A certificate records its operator
+first (`Cert.proveM`) and falls back to Collins'. Under `trace.cad` it traces the operator of a
+certificate once the compiled checker accepts it, before the kernel replays it
+(`certified under …`). A certificate records its operator
 (`Statement.operator`): `checkQE` accepts Collins', McCallum's
 (`mcProjection`) and Lazard's (`lzProjection`).
 
@@ -633,9 +637,14 @@ Kahan's ellipse with free centre and free axis (four coordinates, two
 bound) and the Davenport–Heintz family `Φ_k` beyond `k = 1` are the
 doubly exponential stress cases. They are fixed registrations, with no
 scaling claim: Kahan's ellipse under McCallum's and Lazard's operators and
-`Φ_2(x, 1)` under Lazard's. Collins' operator on Kahan's ellipse and
-`Φ_3(x, 1)` exceed the measurement caps
+`Φ_2(x, 1)` under Lazard's. Collins' operator on Kahan's ellipse takes about 25 minutes, and
+the projection of `Φ_3(x, 1)` exceeds the 32G memory cap under Collins' and Lazard's operators
 ([hexcad-performance](../../reports/hexcad-performance.md)).
+A `compare` group runs `qe` under Collins', McCallum's and Lazard's operators on the corpus cases
+where none falls back and checks that the answers agree at fixed rational points. The certificate
+path of the `cad` tactic (`Cert.certify` under Lazard's operator) has fixed registrations on
+Kahan's ellipse with free centre and on `Φ_2(x, 1)`, representative observations with no scaling
+claim.
 On Kahan's ellipse the cost is in the lifting shared by all operators, not in Collins'
 projection (19 ms). A stack over a prefix with several irrational coordinates is specialized by
 canonical arithmetic and gets an eliminant of the product of the coordinate degrees, so a few

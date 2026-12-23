@@ -22,9 +22,9 @@ proofs replay is cross-checked against Z3 on the fixtures emitted by
 
 **Covered operations:**
 
-* `virtual_subst` on the routes `reflect (nested)`, `reflect (prenex)` with
-  `virtual_subst.trace` true and false, `reflect (prenex) + rcf`,
-  `(mode := .certificate)` and `(mode := .refute)`;
+* `virtual_subst` with default and explicit reflection on the routes
+  `reflect (nested)`, `reflect (prenex)` with `virtual_subst.trace` true and false,
+  `reflect (prenex) + rcf`, `(mode := .certificate)` and `(mode := .refute)`;
 * `virtual_subst?` route and size reports for each route;
 * `Hex.VirtualSubst.Meta.eliminate` with `trace := true` and `trace := false`;
 * `RCF.toCmp`, `RCF.residue?` and `RCF.check`.
@@ -34,6 +34,10 @@ proofs replay is cross-checked against Z3 on the fixtures emitted by
 * SPEC acceptance examples 1–3 close on every applicable route, a quartic residual
   closes through `rcf`, and example 4
   goes to `rcf` without a parameter and is refused with `degreeExceeded` with one;
+* the tactic proves the closed specializations of example 2 for both signs of
+  `a`, all three signs of the discriminant, a linear equation, `a = b = c = 0`
+  and `a = b = 0 ≠ c`, as well as the two goals with a symbolic leading
+  coefficient constrained by `a > 0` or `a < 0`;
 * a closed computation of `false` is reported as an error, not a proof, on the
   nested, fully eliminated prenex, prenex + `rcf` and certificate routes; with
   unselected hypotheses present the goal is reported undecided, naming them, and
@@ -46,15 +50,17 @@ proofs replay is cross-checked against Z3 on the fixtures emitted by
 * `Meta.eliminate` returns the same formula, prefix and reason under both
   `trace` settings, and its proof has the documented equivalence type for the
   returned prefix and formula against the input and is accepted by the kernel;
+  two systems with linear pivots and a higher-degree innermost binder
+  eliminate completely under both settings. The traced proofs use a Gauss batch;
 * the `rcf` residue translation keeps the final coordinate and refuses a
   residual that still mentions a parameter.
 
-**Covered edge cases:** closed and parameterized goals, a zero step budget
-(which disables Gauss pivots but admits an empty elimination set, on the
-nested route rather than through `rcf`), a zero
-replay budget, Gauss pivots of degree three, non-universal goals for the
-refutation route, true goals the refutation search cannot reach, constant
-residues.
+**Covered edge cases:** closed and parameterized goals, a goal with no binders, a goal
+with four binders and one with four universal binders outside an existential, a zero
+step budget (which disables Gauss pivots but admits an empty elimination set, on the
+nested route rather than through `rcf`), a zero replay budget, a linear Gauss pivot in a
+matrix of degree three in the pivot coordinate, non-universal goals for the refutation
+route, true goals the refutation search cannot reach, constant residues.
 
 `replayBudget` and `certificateRejected` are not reachable from the tactic: above
 `maxReplay` (even `0`) the producer proposes the exact output, which needs no sign
@@ -149,6 +155,33 @@ error: virtual_subst: degreeExceeded: `x` has degree 3, above the quadratic boun
 #guard_msgs in
 example : ∀ y : ℝ, ∃ x : ℝ, x ^ 3 = y := by virtual_subst (mode := .certificate)
 
+/-! # Specializations of example 2
+
+For `a ≠ 0`, the existence of a real root is determined by the sign of
+`D = b² - 4ac`. For `a = 0`, it is determined by `b ≠ 0 ∨ c = 0`.
+`HexVirtualSubst.Conformance` checks the generic eliminator's output at
+samples from these coefficient classes. Here the tactic proves the
+corresponding concrete and symbolic propositions. -/
+
+-- `a = 2 > 0`, `D = 9 - 8 = 1 > 0`: two roots, `x = -1` and `x = -1/2`.
+example : ∃ x : ℝ, 2 * x ^ 2 + 3 * x + 1 = 0 := by
+  virtual_subst (mode := .reflect)
+-- `a = -1 < 0`, `D = 4 - 4 = 0`: the polynomial is `-(x - 1)²`, with the repeated root `1`.
+example : ∃ x : ℝ, -x ^ 2 + 2 * x - 1 = 0 := by virtual_subst
+-- `a = 1`, `D = 1 - 4 = -3 < 0`: no real root.
+example : ¬∃ x : ℝ, x ^ 2 + x + 1 = 0 := by virtual_subst
+-- `a = 0`, `b = 3 ≠ 0`: the linear root `x = -2/3`.
+example : ∃ x : ℝ, 0 * x ^ 2 + 3 * x + 2 = 0 := by virtual_subst
+-- `a = b = c = 0`: every `x` is a root.
+example : ∃ x : ℝ, 0 * x ^ 2 + 0 * x + 0 = 0 := by
+  virtual_subst (mode := .reflect)
+-- `a = b = 0`, `c = 1`: the constant `1` has no root.
+example : ¬∃ x : ℝ, 0 * x ^ 2 + 0 * x + 1 = 0 := by virtual_subst
+-- A symbolic leading coefficient of either sign: for `a > 0`, `x = 1/√a` is a root of
+-- `a*x² - 1`; for `a < 0`, `a*x² ≤ 0 < 1` at every `x`.
+example : ∀ a : ℝ, a > 0 → ∃ x : ℝ, a * x ^ 2 - 1 = 0 := by virtual_subst
+example : ∀ a : ℝ, a < 0 → ¬∃ x : ℝ, a * x ^ 2 - 1 = 0 := by virtual_subst
+
 /-! # The prenex route without step traces -/
 
 set_option virtual_subst.trace false
@@ -207,6 +240,30 @@ example : ∀ x y : ℝ, y = 2 * x + 1 → y ^ 3 = (2 * x + 1) ^ 3 := by
   virtual_subst (maxSteps := 0)
 -- A pivot is attempted whatever the size estimate, and its output fits.
 example : ∃ x y : ℝ, x = 1 ∧ x * y ^ 2 + y + x = 1 := by virtual_subst (maxNodes := 2)
+-- The nested route declines on `z`. Prenex reflection pivots on `y` and `x`.
+set_option virtual_subst.trace true in
+example : ∀ a : ℝ, ∃ x y z : ℝ, x = a + z ^ 12 ∧ y = x + 1 := by
+  virtual_subst (mode := .reflect)
+
+/-! # Larger and degenerate goals -/
+
+-- A closed goal with no binders: default reflection decides this closed atom on the
+-- nested route.
+/--
+info: Try this:
+  [apply] virtual_subst
+---
+info: route: reflect (nested); 0 parameter(s) closed, 0 binder(s), 1 node(s)
+-/
+#guard_msgs in
+example : (2 : ℝ) > 1 := by virtual_subst?
+-- Four binders: `x² + y² + z² + w² - xy - yz - zw - wx` is half the sum of the squares
+-- of `x - y`, `y - z`, `z - w` and `w - x`, so it is nonnegative.
+example : ∀ x y z w : ℝ,
+    x ^ 2 + y ^ 2 + z ^ 2 + w ^ 2 ≥ x * y + y * z + z * w + w * x := by virtual_subst
+-- Four universal binders outside one existential: `x² + a*x + b` is unbounded above
+-- in `x`.
+example : ∀ a b c d : ℝ, ∃ x : ℝ, x ^ 2 + a * x + b ≥ c * d := by virtual_subst
 
 /-! # Budgets and refusals -/
 
@@ -301,6 +358,12 @@ error: virtual_subst: the closed computation is false; the goal is not proved (a
 -/
 #guard_msgs in
 example : ∃ x y : ℝ, x = 0 ∧ x * y ^ 3 + y ^ 2 = -1 := by virtual_subst
+-- The cubic residual reaches `rcf`; a negative `x` has a negative cube.
+/--
+error: virtual_subst: the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
+-/
+#guard_msgs in
+example : ∃ x : ℝ, x ^ 3 = 2 ∧ x < 0 := by virtual_subst
 -- The undecided verdict is an error; after it the target is unchanged.
 example (h : ∀ x y : ℝ, x ^ 2 + y ^ 2 > 2 * x * y) : ∀ x y : ℝ, x ^ 2 + y ^ 2 > 2 * x * y := by
   fail_if_success virtual_subst
@@ -323,7 +386,9 @@ that the proof has the documented type
 `∀ ρ, Kernel.prenexToProp 1 quantifiers formula ρ ↔ body (ρ 0)` for the returned
 prefix and formula, check the proof in the kernel, and print the route, prefix,
 reason and formula. -/
-def eliminateAt (stx : Term) (trace : Bool) : TermElabM MessageData := do
+def eliminateAt (stx : Term) (trace : Bool)
+    (check : Meta.Elimination → TermElabM Unit := fun _ => pure ()) :
+    TermElabM MessageData := do
   let f ← elabTerm stx none
   synthesizeSyntheticMVarsNoPostponing
   let f ← instantiateMVars f
@@ -340,6 +405,7 @@ def eliminateAt (stx : Term) (trace : Bool) : TermElabM MessageData := do
     unless ← isDefEq (← inferType r.proof) expected do
       throwError "the equivalence proof does not have the documented type {expected}"
     discard <| mkAuxLemma [] expected r.proof (cache := false)
+    check r
     return m!"{r.route} {repr r.quantifiers} {repr r.reason}: {repr r.formula}"
 
 -- Both `trace` settings give the same result; it is printed once.
@@ -366,10 +432,32 @@ open Lean Elab Term in
       throwError "trace settings disagree: {traced} vs {replayed}"
     logInfo traced
 
+-- The innermost `z` exceeds the quadratic bound and has no pivot.
+-- Ranked elimination pivots on `y` and `x`, leaving `z` vacuous.
+-- For each `a`, take `z = 0` and solve the two linear equations.
+#guard_msgs in
+open Lean Elab Term in
+#eval show TermElabM Unit from do
+  for stx in [← `(fun a : ℝ => ∃ x y z : ℝ, x = a + z ^ 12 ∧ y = x + 1),
+      ← `(fun a : ℝ => ∃ x y z : ℝ, 2 * x = a + z ^ 8 ∧ 3 * y = x)] do
+    for trace in [true, false] do
+      discard <| eliminateAt stx trace fun r => do
+        unless r.route == "prenex" && r.quantifiers.isEmpty &&
+            r.reason.isNone && r.formula == .tt do
+          throwError "expected complete prenex elimination to true"
+        unless (r.proof.find? (·.isConstOf ``Kernel.traceBatch)).isSome == trace do
+          throwError "unexpected Gauss batch replay with trace := {trace}"
+
 /-! # The `rcf` residue -/
 
 open Hex.RealFormula
 
+-- `toCmp` keeps the relation of `p ⋈ 0`: a strict order (typical), equality (edge),
+-- and the non-strict orders, which a translation moving `p` to the right side would
+-- exchange (adversarial). The last check covers every relation.
+#guard RCF.toCmp .lt == .lt
+#guard RCF.toCmp .eq == .eq
+#guard RCF.toCmp .ge == .ge && RCF.toCmp .le == .le
 #guard [Cmp.eq, .ne, .lt, .le, .gt, .ge].map RCF.toCmp == [.eq, .ne, .lt, .le, .gt, .ge]
 -- The absent parameter is dropped; a present one is refused.
 #guard (Kernel.Body.decode 2 (.atom [([0, 3], 1), ([0, 0], -2)] .eq)).bind

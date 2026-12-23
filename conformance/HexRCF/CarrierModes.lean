@@ -6,7 +6,9 @@ Authors: Kim Morrison
 module
 
 public import HexRealCoefficients.Basic
+public import HexRealCoefficients.Fixtures
 public meta import HexRealCoefficients.Basic
+public meta import HexRealCoefficients.Fixtures
 public section
 
 namespace Hex.RCF.CarrierModes
@@ -14,7 +16,6 @@ open Hex RealCoefficients
 
 set_option maxRecDepth 8192
 set_option maxHeartbeats 2400000
-set_option rcf.algebraic.monicCore true
 
 def product : DensePoly Rat := DensePoly.ofList [-6, 0, 3]
 def normalized : RadicalCert Rat Nat :=
@@ -97,17 +98,14 @@ private def bounded (monic : Bool) :=
       data.radical.check () (FieldCarrier.product values scaled)
   | .error _ => false
 
--- Check the option at the quotation entry point used by the tactic. A lost
--- option argument cannot pass merely because the raw certificate is sound.
+-- Check the core at the quotation entry point used by the tactic. A lost
+-- monic argument cannot pass merely because the raw certificate is sound.
 run_meta do
-  for monic in [false, true] do
-    let (_, _, data, _) ← Lean.withOptions
-      (fun options => options.setBool `rcf.algebraic.monicCore monic) do
-      FieldLiteral.proveRefiningWithCertificate
-        (Lean.mkConst ``SquareTwo.polynomial) (Lean.mkConst ``root)
-        (Lean.mkConst ``values) (Lean.mkConst ``scaled) values scaled .existsReal
-    unless (data.radical.core.leadingCoeff == 1) == monic do
-      throwError "carrier mode option did not reach the bounded quotation producer"
+  let (_, _, data, _) ← FieldLiteral.proveRefiningWithCertificate
+    (Lean.mkConst ``SquareTwo.polynomial) (Lean.mkConst ``root)
+    (Lean.mkConst ``values) (Lean.mkConst ``scaled) values scaled .existsReal
+  unless data.radical.core.leadingCoeff == 1 do
+    throwError "the tactic's bounded quotation producer did not normalize the carrier core"
 
 theorem negative_leading : ∀ x : ℝ, -(x ^ 2 + Real.sqrt 2) < 0 := by rcf
 
@@ -119,12 +117,7 @@ theorem common_root : ∃ x : ℝ,
 theorem leading_cancellation : ∀ x : ℝ,
     (Real.sqrt 2 - Real.sqrt 2) * x ^ 4 + x ^ 2 + Real.sqrt 2 > 0 := by rcf
 
-set_option rcf.algebraic.monicCore false in
-theorem raw_negative_leading : ∃ x : ℝ, x ^ 2 = Real.sqrt 2 ∧ 1 < x := by rcf
-
-set_option rcf.algebraic.monicCore false in
-theorem raw_common_root : ∃ x : ℝ,
-    (x - Real.sqrt 2) ^ 2 = 0 ∧ (x - Real.sqrt 2) * (x - Real.sqrt 3) = 0 := by rcf
+theorem lower_bounded : ∃ x : ℝ, x ^ 2 = Real.sqrt 2 ∧ 1 < x := by rcf
 
 /-- info: 'Hex.RCF.CarrierModes.negative_leading' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
@@ -138,11 +131,8 @@ theorem raw_common_root : ∃ x : ℝ,
 /-- info: 'Hex.RCF.CarrierModes.leading_cancellation' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms leading_cancellation
-/-- info: 'Hex.RCF.CarrierModes.raw_negative_leading' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Hex.RCF.CarrierModes.lower_bounded' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
-#print axioms raw_negative_leading
-/-- info: 'Hex.RCF.CarrierModes.raw_common_root' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms raw_common_root
+#print axioms lower_bounded
 
 end Hex.RCF.CarrierModes

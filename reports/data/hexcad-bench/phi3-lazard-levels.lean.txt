@@ -1,0 +1,86 @@
+import HexCAD
+import HexCAD.Corpus
+
+/-! The projection of the Davenport–Heintz formula `Φ_k(x, 1)` level by
+level, as `Projection.buildFromM` builds it with `augment = 0`, printing each level as soon as it
+is known: the family, the raw projection, and its factor set, with their sizes and times. -/
+
+open Hex Hex.RealFormula Hex.CAD Hex.CAD.Corpus
+
+namespace Phi3
+
+def say (s : String) : IO Unit := do
+  let o ← IO.getStdout; o.putStrLn s; o.flush
+
+def now : IO Nat := IO.monoNanosNow
+
+def ms (t0 : Nat) : IO Nat := return ((← IO.monoNanosNow) - t0) / 1000000
+
+def bits (c : Int) : Nat := if c == 0 then 0 else c.natAbs.log2 + 1
+
+/-- Count, largest degree in `x_k`, largest total degree, largest term count and largest
+coefficient bit length of a list of polynomials. -/
+def stats {N : Nat} (k : Nat) (ps : List (Poly N)) : String :=
+  let dk := ps.foldl (fun d p => max d (Coverings.Poly.degIn k p)) 0
+  let (td, b, t) := ps.foldl (fun (td, b, t) p =>
+    let (td', b') := p.termsList.foldl (fun (d, b) (m, c) =>
+      (max d m.toList.sum, max b (bits c))) (td, b)
+    (td', b', max t p.termsList.length)) (0, 0, 0)
+  s!"count={ps.length} max_deg_x{k}={dk} max_total_deg={td} max_terms={t} max_bits={b}"
+
+/-- Coordinate `i` of `ℝᴺ`, `0` when `i ≥ N` (as in `Hex.CAD.Bench`). -/
+def coord {N : Nat} (i : Nat) : RealFormula.Poly N :=
+  if h : i < N then MvPoly.X ⟨i, h⟩ else 0
+
+/-- `Hex.CAD.Bench.phiMatrix`, copied. -/
+def phiMatrix {N : Nat} : Nat → Nat → RealFormula.Poly N → RealFormula.Poly N → QF N
+  | 0, _, u, v => at' (u * u - v) .eq
+  | r + 1, j, u, v =>
+    let z := coord (3 * j + 1)
+    let a := coord (3 * j + 2)
+    let b := coord (3 * j + 3)
+    let guard := QF.or (Corpus.conj [at' (a - u) .eq, at' (b - z) .eq])
+      (Corpus.conj [at' (a - z) .eq, at' (b - v) .eq])
+    .or (.not guard) (phiMatrix r (j + 1) a b)
+
+/-- `Hex.CAD.Bench.phi`, copied. -/
+def phi (k : Nat) : Case :=
+  ⟨s!"phi-{k}", 1, pre 1 (List.replicate k [E, A, A]).flatten (phiMatrix k 0 (coord 0) (K 1))⟩
+
+def run {N : Nat} (ps : List (Poly N)) (op : Operator) : IO Unit := do
+  let t0 ← now
+  let fs ← IO.lazyPure fun _ => Id.run (Coverings.factorSetM (pure ()) ps)
+  say s!"input factor set: {← ms t0}ms"
+  let mut levels : Projection.Filed N := Projection.Filed.empty.file fs
+  for i in [0:N] do
+    let k := N - 1 - i
+    let fam := levels.level k
+    say s!"level {k}: {stats k fam} (elapsed {← ms t0}ms)"
+    if k = 0 then break
+    if fam.isEmpty then continue
+    let t1 ← now
+    let raw? ← IO.lazyPure fun _ => match op with
+      | .collins => some (Id.run (Coverings.collinsRawM (pure ()) k fam))
+      | .mcCallum => Projection.mcCallumRaw k fam
+      | .lazard => Projection.lazardRaw k fam
+    let some raw := raw? | say s!"  level {k}: refused"; return
+    say s!"  raw projection to level {k - 1}: {stats (k - 1) raw}, {← ms t1}ms"
+    let t2 ← now
+    let proj ← IO.lazyPure fun _ => match op with
+      | .collins => Id.run (Coverings.factorSetM (pure ()) raw)
+      | _ => Id.run (Projection.factorSetDivM (pure ()) raw)
+    say s!"  factor set: {stats (k - 1) proj}, {← ms t2}ms"
+    levels := levels.file proj
+  say s!"projection done {← ms t0}ms"
+
+end Phi3
+
+open Phi3 in
+def main (args : List String) : IO UInt32 := do
+  let k := (args.getD 0 "3").toNat!
+  let op : Operator := match args.getD 1 "lazard" with
+    | "collins" => .collins | "mcCallum" => .mcCallum | _ => .lazard
+  let c := phi k
+  say s!"{c.name} under {repr op}"
+  run c.formula.toView.matrix.polys op
+  return 0

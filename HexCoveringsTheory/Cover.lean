@@ -38,12 +38,20 @@ namespace HexCoveringsTheory
 
 /-- The invariant of a path of `k` levels. -/
 structure PathGood (path : Cert.Path) (k : ℕ) : Prop where
+  /-- The path has one level for each base coordinate. -/
   length : path.length = k
+  /-- Every exponent list of every member of every level has at most `k` entries, so members read
+  only the first `k` coordinates. -/
   arity : ∀ l ∈ path, ∀ f ∈ l.family, ∀ u ∈ f, u.1.length ≤ k
+  /-- The set of the path in `ℝᵏ` is preconnected. -/
   conn : IsPreconnected (pathSet path k)
+  /-- Every subfamily member of every level (`IsFactor`) is sign-invariant on the set of the
+  path. -/
   sign : ∀ x, IsFactor path x →
     SignInvariant (fun z : Fin k → ℝ ↦ Kernel.evalPoly (List.ofFn z) x.1) (pathSet path k)
 
+/-- A factor of a path, a subfamily member of one of its levels, is a member of the family of
+that level. -/
 theorem IsFactor.mem {path : Cert.Path} {x : KPoly × ℕ} (h : IsFactor path x) :
     ∃ l ∈ path, x.1 ∈ l.family := by
   obtain ⟨j, l, m, -, hl, -, hm⟩ := h
@@ -111,7 +119,10 @@ theorem projection_signInvariant (hgood : PathGood path k) {proj : List Cert.Pro
     rw [HexMvPolyTheory.eval₂_toMvPolynomial]
     exact (evalPoly_ofFn (arity_of_mem_projection hl) z).symm
 
-theorem set_subBase_iff {members : List ℕ} {S : Set (Fin k → ℝ)} {cell : Cert.Cell}
+/-- If the subfamily `members` contains every member that defines the cell (the member of a
+section, or the members of the finite bounds of a sector), the cell has the same set over the
+subfamily as over the whole family. -/
+private theorem set_subBase_iff {members : List ℕ} {S : Set (Fin k → ℝ)} {cell : Cert.Cell}
     (hbounds : ∀ g ∈ cell.bounds, g ∈ members) {z : S × ℝ} :
     z ∈ cell.toCell.set (subBase fam members S) ↔ z ∈ cell.toCell.set (onBase fam S) := by
   cases cell with
@@ -123,6 +134,8 @@ theorem set_subBase_iff {members : List ℕ} {S : Set (Fin k → ℝ)} {cell : C
     rw [below_subBase fun β h ↦ hbounds _ (by simp [Cert.Cell.bounds, h]),
       above_subBase fun β h ↦ hbounds _ (by simp [Cert.Cell.bounds, h])]
 
+/-- A point of the set of `path ++ [l]` in `ℝ^(k+1)` projects to a point of the set of `path`,
+and its last coordinate lies in the cell of `l` over that projection. -/
 theorem init_mem_pathSet {l : Cert.Level} (hk : path.length = k) {ρ : Fin (k + 1) → ℝ}
     (h : ρ ∈ pathSet (path ++ [l]) (k + 1)) :
     Fin.init ρ ∈ pathSet path k ∧
@@ -140,6 +153,8 @@ theorem init_mem_pathSet {l : Cert.Level} (hk : path.length = k) {ρ : Fin (k + 
   · simpa [List.take_left' hlen, List.getD_eq_getElem?_getD, List.getElem?_append_right,
       hlen] using h2
 
+/-- A point of the set of `path` with a new coordinate in the cell of `l` over it is a point of
+the set of `path ++ [l]`. -/
 theorem mem_pathSet_snoc {l : Cert.Level} (hk : path.length = k) {x : Fin k → ℝ} {t : ℝ}
     (hx : x ∈ pathSet path k)
     (ht : (List.ofFn x, t) ∈ l.cell.toCell.set (famFibre l.family)) :
@@ -242,7 +257,10 @@ theorem PathGood.sgn_eq (hgood : PathGood path k) {n : ℕ} (hkn : k ≤ n) {x :
 def SampleIn (path : Cert.Path) (s : LiteralSample) : Prop :=
   ∀ I θ, s.interval? = some I → rootsOf s I = {θ} → InPath path (samplePoint s.coords θ)
 
-theorem sampleIn_of_memPath {path : Cert.Path} {p : Cert.Point} {cs : Cert.Counts}
+/-- If the counts of the chain point `p` are computed (`p.counts = some cs`) and the checker's
+path test `Cert.memPath cs path` accepts, then the real point of the sample of `p`, at the root
+`θ` of its defining polynomial in its isolating interval, lies in the cells of `path`. -/
+private theorem sampleIn_of_memPath {path : Cert.Path} {p : Cert.Point} {cs : Cert.Counts}
     (hpc : p.counts = some cs) (h : Cert.memPath cs path = true) : SampleIn path p.sample := by
   intro I' θ' hI' hθ'
   obtain ⟨I, θ, hI, hθ, -, hs⟩ := Point.counts_sound hpc
@@ -258,14 +276,17 @@ abbrev ChildCore (k : ℕ) (fam : List KPoly) (pts : List (Cert.Boundary × Cert
     Cert.checkSector cs (k + 1) fam pts members cell) = true
 
 /-- The checks common to every child of a covering. -/
-abbrev ChildCheck (path : Cert.Path) (k : ℕ) (fam : List KPoly)
+private abbrev ChildCheck (path : Cert.Path) (k : ℕ) (fam : List KPoly)
     (pts : List (Cert.Boundary × Cert.Counts)) (cell : Cert.Cell) (members : List ℕ)
     (point : Cert.Point) (cs : Cert.Counts) : Prop :=
   (point.sample.coords.length == k + 1 && members.all (· < fam.length) &&
     cell.bounds.all members.contains && Cert.memPath cs path && cell.mem cs (k + 1) fam &&
     Cert.checkSector cs (k + 1) fam pts members cell) = true
 
-theorem ChildCheck.core {path : Cert.Path} {k : ℕ} {fam : List KPoly}
+/-- The checks of a child split into the checks that do not mention the path (`ChildCore`) and
+membership of its sample in the path: if the counts of `point` are `cs` and `ChildCheck` accepts,
+then `ChildCore` holds and the real point of the sample lies in the cells of `path`. -/
+private theorem ChildCheck.core {path : Cert.Path} {k : ℕ} {fam : List KPoly}
     {pts : List (Cert.Boundary × Cert.Counts)} {cell : Cert.Cell} {members : List ℕ}
     {point : Cert.Point} {cs : Cert.Counts} (hpc : point.counts = some cs)
     (h : ChildCheck path k fam pts cell members point cs) :
@@ -380,6 +401,8 @@ def NodeOK (n : ℕ) (φ : Kernel.Body) (fuel : ℕ) : Prop :=
     ∀ ρ : Fin n → ℝ, InPath (path ++ [⟨node.head.1, fam, node.head.2.1⟩]) (List.ofFn ρ) →
       ¬ φ.toProp ρ
 
+/-- A list `y` of length `m ≤ n`, read as a point of `ℝⁿ` padded by zeros and truncated to `m`
+coordinates, is `y` again. -/
 theorem take_ofFn_getD {y : List ℝ} {m : ℕ} (hmn : m ≤ n) (hy : y.length = m) :
     (List.ofFn fun i : Fin n ↦ y.getD i 0).take m = y := by
   rw [ofFn_take _ hmn]
@@ -387,7 +410,9 @@ theorem take_ofFn_getD {y : List ℝ} {m : ℕ} (hmn : m ≤ n) (hy : y.length =
   rw [List.take_of_length_le hy.le] at this
   exact this
 
-theorem node_sound (hφ : φ.Valid n) {fuel : ℕ} (ih : CoverOK n φ fuel) :
+/-- The induction step for children: soundness of coverings checked with fuel `fuel` gives
+soundness of children checked with fuel `fuel + 1`. -/
+private theorem node_sound (hφ : φ.Valid n) {fuel : ℕ} (ih : CoverOK n φ fuel) :
     NodeOK n φ (fuel + 1) := by
   intro path k fam pts node hgood hkn hfam hproj D hpts h ρ hρ
   cases node with
@@ -429,6 +454,8 @@ theorem node_sound (hφ : φ.Valid n) {fuel : ℕ} (ih : CoverOK n φ fuel) :
       simp only [Bool.and_eq_true, decide_eq_true_eq] at hsplit
       exact ih _ _ cover hgood' (by omega) hsplit.2 ρ hρ
 
+/-- If every element `a` of `l` has some `b` with `R a b`, then `l` is related by
+`List.Forall₂ R` to some list. -/
 theorem exists_forall₂ {α β : Type*} {R : α → β → Prop} :
     ∀ {l : List α}, (∀ a ∈ l, ∃ b, R a b) → ∃ l', List.Forall₂ R l l'
   | [], _ => ⟨[], List.Forall₂.nil⟩
@@ -443,7 +470,11 @@ def ChainOK (path : Cert.Path) (k : ℕ) (fam : List KPoly) (p : Cert.Boundary �
   p.1.point.sample.coords.length = k + 1 ∧ SampleIn path p.1.point.sample ∧ p.1.aliases ≠ [] ∧
     ∀ β ∈ p.1.aliases, Cert.isRootOf p.2 (k + 1) fam β.1 β.2 = true
 
-theorem chainOK_of_check {path : Cert.Path} {k : ℕ} {fam : List KPoly}
+/-- If reading the counts of every bound of `chain` gives `pts`, and the checker accepts every
+point of `pts` (sample of length `k + 1`, sample in the path, a nonempty alias list, and
+`isRootOf` certifying for each alias `(m, a)` that the last sample coordinate is the root of
+index `a` of member `m`), then every point of `pts` satisfies `ChainOK`. -/
+private theorem chainOK_of_check {path : Cert.Path} {k : ℕ} {fam : List KPoly}
     {chain : List Cert.Boundary} {pts : List (Cert.Boundary × Cert.Counts)}
     (hmapM : chain.mapM (fun b ↦ b.point.counts.map (b, ·)) = some pts)
     (hptsc : pts.all (fun (b, cs) ↦ b.point.sample.coords.length == k + 1 &&
@@ -536,7 +567,9 @@ theorem exists_assigned {path : Cert.Path} {k : ℕ} {fam : List KPoly} (hk : pa
   rw [mem_set_onBase, ofFn_bx hy.le] at hin
   exact hin
 
-theorem cover_sound {fuel : ℕ} (ih : NodeOK n φ fuel) : CoverOK n φ (fuel + 1) := by
+/-- The induction step for coverings: soundness of children checked with fuel `fuel` gives
+soundness of coverings checked with fuel `fuel + 1`. -/
+private theorem cover_sound {fuel : ℕ} (ih : NodeOK n φ fuel) : CoverOK n φ (fuel + 1) := by
   intro path k cover hgood hkn h ρ hρ
   obtain ⟨fam, proj, chain, children, assign⟩ := cover
   simp only [Cert.checkCover, Bool.and_eq_true, beq_iff_eq] at h
@@ -570,6 +603,10 @@ theorem cover_sound {fuel : ℕ} (ih : NodeOK n φ fuel) : CoverOK n φ (fuel + 
     (idxOK_of_check hgood.length (Delineation.rootStack D) hmapM hok)
     (List.all_eq_true.1 hchildren child hmem) ρ (hin _)
 
+/-- For a valid kernel formula `φ` and every fuel: a covering accepted under the hypotheses of
+`CoverOK` (a good path of `k` levels with `k + 1 ≤ n`) leaves no solution of `φ` among the points
+of `ℝⁿ` in the path, and a child accepted under the hypotheses of `NodeOK` leaves none among the
+points in the path extended by its cell. -/
 theorem checkCover_sound (hφ : φ.Valid n) : ∀ fuel, NodeOK n φ fuel ∧ CoverOK n φ fuel
   | 0 => ⟨fun _ _ _ _ _ _ _ _ _ _ _ h ↦ by simp [Cert.checkNode] at h,
       fun _ _ _ _ _ h ↦ by simp [Cert.checkCover] at h⟩
@@ -579,6 +616,8 @@ theorem checkCover_sound (hφ : φ.Valid n) : ∀ fuel, NodeOK n φ fuel ∧ Cov
 
 end Induction
 
+/-- At the empty coordinate list a term list evaluates to the sum of its coefficients: folding
+coefficient addition from `acc` gives `acc` plus that value. -/
 theorem evalPoly_nil (f : KPoly) (acc : ℤ) :
     ((f.foldl (fun acc t ↦ acc + t.2) acc : ℤ) : ℝ) = acc + Kernel.evalPoly [] f := by
   induction f generalizing acc with
@@ -616,7 +655,10 @@ theorem checkRefutation_sound {n : ℕ} {φ : Kernel.Body} {cert : Cert.Refutati
       exact isPreconnected_univ, fun x hx ↦ by obtain ⟨j, l, m, -, hl, -⟩ := hx; simp at hl⟩
     exact (checkCover_sound hφ _).2 [] 0 cert hgood (by omega) h ρ (fun j hj ↦ by simp at hj) hρ
 
-/-- **Refutation soundness for shared formulas.** A refutation of `¬ φ` proves `φ` everywhere. -/
+/-- **Refutation soundness for shared formulas.** If `Cert.checkRefutation` accepts the
+refutation certificate `cert : Cert.RefutationCert` for the kernel encoding
+`(QF.not φ).kernelBody` of `¬ φ`, then the quantifier-free formula `φ` holds at every point
+`ρ : Fin n → ℝ`. -/
 theorem checkRefutation_sound_not {n : ℕ} {φ : QF n} {cert : Cert.RefutationCert}
     (h : Cert.checkRefutation n (QF.not φ).kernelBody cert = true) (ρ : Fin n → ℝ) :
     φ.toProp ρ := by

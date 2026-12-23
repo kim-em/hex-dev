@@ -56,6 +56,8 @@ noncomputable def Context.model? (context : Context registry)
     (following : base.Realization) (target : Tower.Model (Context.ofBase base) R) :
     Option (Tower.Model context R) := context.origin.model? following target
 
+-- A public theorem whose body is literally `rfl` is checked as `@[defeq]` in the exported
+-- context, where non-exposed definitions do not unfold; such proofs stay in private wrappers.
 private theorem Context.model?_origin_proof (context : Context registry)
     (following : base.Realization) (target : Tower.Model (Context.ofBase base) R) :
     context.model? following target = context.origin.model? following target := rfl
@@ -66,7 +68,8 @@ theorem Context.model?_origin (context : Context registry)
     context.model? following target = context.origin.model? following target :=
   context.model?_origin_proof following target
 
-private theorem Origin.model?_pack_proof
+/-- A stored origin extends exactly the canonical model of its original base. -/
+theorem Origin.model?_pack
     {B : Type} [Lean.Grind.Field B] [DecidableEq B] {sign : B → Int}
     (original : BaseContext.Context registry B sign) (suffix : Suffix (Context.base original))
     {context : Context registry} (same : suffix.context = context)
@@ -79,18 +82,9 @@ private theorem Origin.model?_pack_proof
   simp only [Origin.model?]
   cases BaseInclusion.make? (.pack original) base <;> rfl
 
-/-- A stored origin extends exactly the canonical model of its original base. -/
-theorem Origin.model?_pack
-    {B : Type} [Lean.Grind.Field B] [DecidableEq B] {sign : B → Int}
-    (original : BaseContext.Context registry B sign) (suffix : Suffix (Context.base original))
-    {context : Context registry} (same : suffix.context = context)
-    (following : base.Realization) (target : Tower.Model (Context.ofBase base) R) :
-    (Origin.pack original suffix same).model? following target =
-      ((Context.base original).model? following target).map
-        (fun model => same ▸ model.extend suffix) :=
-  Origin.model?_pack_proof original suffix same following target
-
-private theorem Context.model?_baseMap_proof
+/-- A successful coefficient inclusion supplies exactly the source model
+used by the canonical owner factory at that base. -/
+theorem Context.model?_baseMap
     (source : BaseContext.PackedContext registry)
     (following : base.Realization) (target : Tower.Model (Context.ofBase base) R)
     (inclusion : BaseInclusion source base)
@@ -104,17 +98,6 @@ private theorem Context.model?_baseMap_proof
     simp only [Origin.model?]
     rw [produced]
     rfl
-
-/-- A successful coefficient inclusion supplies exactly the source model
-used by the canonical owner factory at that base. -/
-theorem Context.model?_baseMap
-    (source : BaseContext.PackedContext registry)
-    (following : base.Realization) (target : Tower.Model (Context.ofBase base) R)
-    (inclusion : BaseInclusion source base)
-    (produced : BaseInclusion.make? source base = some inclusion) :
-    (Context.ofBase source).model? following target =
-      some (BaseInclusion.Model.derive following inclusion target).source :=
-  Context.model?_baseMap_proof source following target inclusion produced
 
 /-- A canonical base owner agrees with the supplied reference on every
 value transported by the actual successful native coefficient inclusion. -/
@@ -133,7 +116,9 @@ theorem Context.model?_value
   rw [BaseInclusion.Model.derive_target, ← Option.some.inj same] at preserved
   exact preserved
 
-private theorem Context.model?_base_proof
+/-- At the declared target base, the owner factory returns the supplied
+interpretation itself. Staged identity maps retain every native coefficient. -/
+theorem Context.model?_base
     (following : base.Realization) (target : Tower.Model (Context.ofBase base) R) :
     (Context.ofBase base).model? following target = some target := by
   cases base with
@@ -155,13 +140,6 @@ private theorem Context.model?_base_proof
       have preserved := (BaseInclusion.Model.derive following inclusion target).value a
       rw [BaseInclusion.Model.derive_target] at preserved
       exact preserved.symm.trans (congrArg target.value (inclusion.self_value a))
-
-/-- At the declared target base, the owner factory returns the supplied
-interpretation itself. Staged identity maps retain every native coefficient. -/
-theorem Context.model?_base
-    (following : base.Realization) (target : Tower.Model (Context.ofBase base) R) :
-    (Context.ofBase base).model? following target = some target :=
-  Context.model?_base_proof following target
 
 private theorem Model.extend_snoc {source : Context registry} (model : Model source R)
     (suffix : Suffix source)
@@ -224,7 +202,9 @@ theorem Suffix.model?_extend {source : Context registry} (suffix : Suffix source
     exact ih (model.adjoin descriptor) (by
       rw [Context.model?_adjoin, canonical, Option.map_some])
 
-private theorem Context.model?_isSome_proof (context : Context registry)
+/-- Every owner over a compatible actual staged base obtains a model in the
+same target field; unrelated paths and decreasing depth are rejected. -/
+theorem Context.model?_isSome (context : Context registry)
     (following : base.Realization) (target : Tower.Model (Context.ofBase base) R) :
     (context.model? following target).isSome = true ↔
       List.Sublist context.origin.base.signature.constants base.signature.constants ∧
@@ -235,16 +215,9 @@ private theorem Context.model?_isSome_proof (context : Context registry)
   rw [packaged]
   exact BaseInclusion.make?_isSome context.origin.base base
 
-/-- Every owner over a compatible actual staged base obtains a model in the
-same target field; unrelated paths and decreasing depth are rejected. -/
-theorem Context.model?_isSome (context : Context registry)
-    (following : base.Realization) (target : Tower.Model (Context.ofBase base) R) :
-    (context.model? following target).isSome = true ↔
-      List.Sublist context.origin.base.signature.constants base.signature.constants ∧
-        context.origin.base.signature.infinitesimals ≤ base.signature.infinitesimals :=
-  context.model?_isSome_proof following target
-
-private theorem Origin.model?_next_proof
+/-- The canonical owner factory commutes with the next base inclusion through
+every stored selected root. Only the actual two factory results are compared. -/
+theorem Origin.model?_next
     {context : Context registry}
     {B : Type} [Lean.Grind.Field B] [DecidableEq B] {sign : B → Int}
     {S : Type v} [Field S] [LinearOrder S] [DecidableEq S]
@@ -280,28 +253,6 @@ private theorem Origin.model?_next_proof
         rw [BaseInclusion.Model.derive_next base oldInclusion nextInclusion original following
           oldBase nextBase embedding ordered constants]
         exact Tower.Model.map_extend _ embedding ordered suffix a
-
-/-- The canonical owner factory commutes with the next base inclusion through
-every stored selected root. Only the actual two factory results are compared. -/
-theorem Origin.model?_next
-    {context : Context registry}
-    {B : Type} [Lean.Grind.Field B] [DecidableEq B] {sign : B → Int}
-    {S : Type v} [Field S] [LinearOrder S] [DecidableEq S]
-    [IsStrictOrderedRing S] [IsRealClosed S]
-    (origin : Origin context) (base : BaseContext.Context registry B sign)
-    (original : (BaseContext.PackedContext.pack base).Realization)
-    (following : (BaseContext.PackedContext.pack base.infinitesimal).Realization)
-    (oldBase : Tower.Model (Context.ofBase (.pack base)) R)
-    (nextBase : Tower.Model (Context.ofBase (.pack base.infinitesimal)) S)
-    (embedding : R →+* S) (ordered : StrictMono embedding)
-    (constants : ∀ a, nextBase.value (BaseContext.Element.embed a) =
-      embedding (oldBase.value a))
-    (old : Tower.Model context R) (next : Tower.Model context S)
-    (oldProduced : origin.model? original oldBase = some old)
-    (nextProduced : origin.model? following nextBase = some next)
-    (a : context.Value) : next.value a = embedding (old.value a) :=
-  origin.model?_next_proof base original following oldBase nextBase embedding ordered
-    constants old next oldProduced nextProduced a
 
 open scoped Hex.OrderedFn.Infinitesimal in
 /-- Canonical owner models in the constructed enlarged base are exactly the
@@ -343,10 +294,6 @@ theorem Context.model?_next (context : Context registry)
   have compatible := (context.model?_isSome original reference).mp (by rw [oldProduced]; rfl)
   have success := (context.model?_isSome original.infinitesimal
     (Tower.Model.nextBase base reference ambient)).mpr (by
-      change context.origin.base.signature.constants <+
-          ((BaseContext.PackedContext.pack base).infinitesimal).signature.constants ∧
-        context.origin.base.signature.infinitesimals ≤
-          ((BaseContext.PackedContext.pack base).infinitesimal).signature.infinitesimals
       rw [BaseContext.PackedContext.infinitesimal_signature]
       exact ⟨compatible.1, Nat.le.step compatible.2⟩)
   cases produced : context.model? original.infinitesimal

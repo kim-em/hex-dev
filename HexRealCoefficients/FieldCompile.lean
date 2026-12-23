@@ -110,16 +110,19 @@ private meta def payloadOp? {p : ZPoly} {root : SimpleRoot p}
       else if op == ``HSub.hSub then q($x - $y)
       else if op == ``HMul.hMul then q($x * $y) else q($x / $y)
     unless ← standard canonical do return none
-    return some (#[x, y], fun v =>
-      if op == ``HAdd.hAdd then pure ((v.getD 0 0) + (v.getD 1 0))
-      else if op == ``HSub.hSub then pure ((v.getD 0 0) - (v.getD 1 0))
-      else if op == ``HMul.hMul then guardedMul (v.getD 0 0) (v.getD 1 0)
-      else guardedDiv (v.getD 0 0) (v.getD 1 0))
+    return some (#[x, y], fun
+      | #[u, w] =>
+        if op == ``HAdd.hAdd then pure (u + w)
+        else if op == ``HSub.hSub then pure (u - w)
+        else if op == ``HMul.hMul then guardedMul u w
+        else guardedDiv u w
+      | _ => throwError "rcf: a binary fixed-field operation needs two operand values")
   if [``Neg.neg, ``Inv.inv].contains op && args.size == 3 then
     let x : Q(QAdjoin $a) := args[2]!
     unless ← standard (if op == ``Neg.neg then q(-$x) else q($x⁻¹)) do return none
-    return some (#[x], fun v =>
-      if op == ``Neg.neg then pure (-(v.getD 0 0)) else guardedDiv 1 (v.getD 0 0))
+    return some (#[x], fun
+      | #[u] => if op == ``Neg.neg then pure (-u) else guardedDiv 1 u
+      | _ => throwError "rcf: a unary fixed-field operation needs one operand value")
   if op == ``HPow.hPow && args.size == 6 then
     let x : Q(QAdjoin $a) := args[4]!
     let n : Q(ℕ) := args[5]!
@@ -130,7 +133,9 @@ private meta def payloadOp? {p : ZPoly} {root : SimpleRoot p}
     -- product, so no exponent cap applies. `x ^ 0 = 1` without evaluating `x`
     -- when `pruneZero` holds.
     if k = 0 && pruneZero then return some (#[], fun _ => pure 1)
-    return some (#[x], fun v => guardedPow (v.getD 0 0) k)
+    return some (#[x], fun
+      | #[u] => guardedPow u k
+      | _ => throwError "rcf: a fixed-field power needs one operand value")
   return none
 
 /-- Evaluate a closed payload of type `QAdjoin a`, cached by structural equality. -/

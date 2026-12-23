@@ -1033,6 +1033,22 @@ private def yNe : Formula := .atom [([1], 1)] .ne
 -- The producer falls back to the exact output when the table is too large.
 #guard produce 1 [ex] unitRecip (maxRows := 0) ==
   (match Kernel.elim 1 unitRecip with | .success ψ => some [out ψ] | .declined _ => none)
+-- The producer's simplification keeps the children's order, so an output with nothing to
+-- remove is the exact output and its replay check is an equality test, with no sign table:
+-- the innermost step of `0 < x₀ < ⋯ < x₁₀ < 1` has eleven distinct polynomials, whose
+-- `3¹¹` rows exceed the default replay budget.
+private def unitVec (k j : Nat) : List Nat := (List.range k).map fun l => if l = j then 1 else 0
+private def chain11 : Formula :=
+  let k := 11
+  let atoms : List Formula :=
+    [Kernel.Body.atom [(unitVec k 0, 1)] .gt] ++
+      ((List.range (k - 1)).map fun j : Nat =>
+        Kernel.Body.atom (MvPoly.Kernel.normalize [(unitVec k (j + 1), 1), (unitVec k j, -1)]) .gt) ++
+      [Kernel.Body.atom (MvPoly.Kernel.normalize [(unitVec k (k - 1), -1), (List.replicate k 0, 1)]) .gt]
+  atoms.foldr (fun a φ => if φ == Kernel.Body.tt then a else Kernel.Body.and a φ) Kernel.Body.tt
+#guard match Kernel.elimQuant ex 10 chain11 with
+  | .success χ => simplify χ == χ && Kernel.checkElim ex 10 chain11 (out (simplify χ)) (maxRows := 0)
+  | .declined _ => false
 -- Diagnosis of a rejection names the failing coordinate and reason.
 /-- info: some (1, Hex.VirtualSubst.Reason.certificateRejected) -/
 #guard_msgs in #eval Kernel.failure 1 [ex] unitRecip [out (.atom [([1], 1)] .gt)]

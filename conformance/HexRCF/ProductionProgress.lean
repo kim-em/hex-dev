@@ -6,7 +6,9 @@ Authors: Kim Morrison
 module
 
 public import HexRealCoefficients.Basic
+public import HexRealCoefficients.Fixtures
 public meta import HexRealCoefficients.Basic
+public meta import HexRealCoefficients.Fixtures
 
 namespace Hex.RCF.ProductionProgressTests
 
@@ -36,26 +38,28 @@ private def allValue (data : Certificate) (formula : RealFormula.QF 2) : Option 
   data.allValue values formula
 private def anyValue (data : Certificate) (formula : RealFormula.QF 2) : Option Bool :=
   data.anyValue values formula
+-- The folds read signs through `finiteSign`, which reads a missing key as `0`,
+-- so each fold guard below is gated on `recorded`: every sign key has an entry.
 
 private def positive := FieldBuild.produce SquareTwo.polynomial SquareTwo.square hw hp
   real values nonnegative ()
 #guard positive.val.isolation.isolations.intervals.size == 1
-#guard allValue positive.val nonnegative == some true
+#guard positive.val.recorded values nonnegative && allValue positive.val nonnegative == some true
 #guard (FieldBuild.signKeys values nonnegative positive.val.radical.core
   positive.val.isolation positive.val.rootSigns).all fun key => (positive.val.signs.lookup? key).isSome
 
 private def fourthRoot := FieldBuild.produce SquareTwo.polynomial SquareTwo.square hw hp
   real values further ()
 #guard fourthRoot.val.isolation.isolations.intervals.size == 4
-#guard anyValue fourthRoot.val further == some true
-#guard allValue fourthRoot.val further == some false
+#guard fourthRoot.val.recorded values further && anyValue fourthRoot.val further == some true
+#guard fourthRoot.val.recorded values further && allValue fourthRoot.val further == some false
 
 -- Incompatible common-root conditions are a false verdict, not failed production.
 private def incompatible := FieldBuild.produce SquareTwo.polynomial SquareTwo.square hw hp
   real values repeated ()
 #guard incompatible.val.isolation.isolations.intervals.size == 2
-#guard anyValue incompatible.val repeated == some false
-#guard allValue incompatible.val repeated == some false
+#guard incompatible.val.recorded values repeated && anyValue incompatible.val repeated == some false
+#guard incompatible.val.recorded values repeated && allValue incompatible.val repeated == some false
 
 -- Constant/zero atoms and an empty atom list still get the checked count-one
 -- coefficient environment; their carrier has no root sections.
@@ -98,15 +102,15 @@ private def separated : RealFormula.QF 2 :=
 private def fallback := FieldBuild.produce SquareTwo.polynomial SquareTwo.square hw hp
   real values separated () (depth := 0)
 #guard fallback.val.isolation.isolations.intervals.size == 2
-#guard fallback.val.anyValue values separated == some true
-#guard fallback.val.allValue values separated == some false
+#guard fallback.val.recorded values separated && fallback.val.anyValue values separated == some true
+#guard fallback.val.recorded values separated && fallback.val.allValue values separated == some false
 
 -- The bounded frontend retains the existing fixed-field root presentation.
 private def bounded := FieldBuild.produceWithin SquareTwo.polynomial SquareTwo.square hw hp
   real values separated () 0 5
 #guard match bounded with
   | .ok data => data.isolation.isolations.intervals.size == 2 &&
-      data.anyValue values separated == some true
+      data.recorded values separated && data.anyValue values separated == some true
   | .error _ => false
 #guard match FieldBuild.produceWithin SquareTwo.polynomial SquareTwo.square hw hp
     real values separated () 0 0 with

@@ -1,0 +1,37 @@
+# cpu=120 load=88.83 88.99 107.46 start=2026-12-22T11:13:53Z :: .lake/build/bin/hexcad_bench run Hex.CAD.Bench.liftLines --outer-trials 4 --export-file reports/data/hexcad-bench/run4-liftLines.jsonl
+Hex.CAD.Bench.liftLines    expected complexity: n * n * n * n    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=6d93c3d-dirty, 2026-12-22T11:13:54Z, host=dev-desktop
+  param  per-call    repeats  C
+      8  145.455 ms  ×2^1     C=    —     [<floor] [trial 1/4]
+     12  561.956 ms  ×2^0     C=27010.803 [trial 1/4]
+     16    1.531 s   ×2^0     C=23003.172 [trial 1/4]
+     24    6.516 s   ×2^0     C=19549.871 [trial 1/4]
+     32   18.664 s   ×2^0     C=17784.033 [trial 1/4]
+      8  142.106 ms  ×2^1     C=    —     [<floor] [trial 2/4]
+     12  565.532 ms  ×2^0     C=27010.803 [trial 2/4]
+     16    1.511 s   ×2^0     C=23003.172 [trial 2/4]
+     24    6.391 s   ×2^0     C=19549.871 [trial 2/4]
+     32   18.924 s   ×2^0     C=17784.033 [trial 2/4]
+      8  142.438 ms  ×2^1     C=    —     [<floor] [trial 3/4]
+     12  558.236 ms  ×2^0     C=27010.803 [trial 3/4]
+     16    1.504 s   ×2^0     C=23003.172 [trial 3/4]
+     24    6.456 s   ×2^0     C=19549.871 [trial 3/4]
+     32   18.399 s   ×2^0     C=17784.033 [trial 3/4]
+      8  138.052 ms  ×2^1     C=    —     [<floor] [trial 4/4]
+     12  550.638 ms  ×2^0     C=27010.803 [trial 4/4]
+     16    1.491 s   ×2^0     C=23003.172 [trial 4/4]
+     24    6.528 s   ×2^0     C=19549.871 [trial 4/4]
+     32   18.632 s   ×2^0     C=17784.033 [trial 4/4]
+  verdict: inconclusive (cMin=17784.033, cMax=27010.803, β=—)
+  per-spawn floor (harness self-measurement): 52.223 ms
+  peak RSS: 78_712 kB..125_796 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       12  4/4     560.096 ms  550.638 ms  565.532 ms  2.659%
+       16  4/4       1.508 s     1.491 s     1.531 s   2.642%
+       24  4/4       6.486 s     6.391 s     6.528 s   2.115%
+       32  4/4      18.648 s    18.399 s    18.924 s   2.816%
+  ‼ 4/20 ok rows were below 10.000× the per-spawn floor; those rungs are excluded from the verdict. Drop the smallest params from the declared `paramSchedule := .custom #[...]` array to skip the cold regime if the trimmed warmup isn't enough.
+exported to reports/data/hexcad-bench/run4-liftLines.jsonl
+# rss=125304kB wall=112.84s
+# rc=0 load=80.34 85.56 104.03 end=2026-12-22T11:15:46Z

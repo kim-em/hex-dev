@@ -1,0 +1,33 @@
+import HexVirtualSubst.Bench
+/-! Scratch work counts for six run 1 dispositions, on the bench ladders' inputs. -/
+open Hex.RealFormula Hex.VirtualSubst Hex.VirtualSubst.Bench
+
+def leafNamed : Leaf → Nat
+  | .absurd _ | .constant _ => 1
+  | .clash .. => 2
+  | .combine is es _ => is.length + es.length
+  | .psatz ts es => ts.length + es.length
+def refStats : Refutation → Nat × Nat × Nat × Nat
+  | .leaf l => (1, 1, leafNamed l, 0)
+  | .branch _ l r =>
+    let (a, b, c, d) := refStats l; let (e, f, g, h) := refStats r; (a + e + 1, b + f, c + g, d + h)
+  | .elim r => let (a, b, c, d) := refStats r; (a + 1, b, c, d + 1)
+  | .swap _ r => let (a, b, c, d) := refStats r; (a + 1, b, c, d)
+def showRef (r : Refutation) : String :=
+  let (a, b, c, d) := refStats r; s!"nodes={a} leaves={b} named={c} elim={d}"
+
+#eval do
+  for k in [256, 1024, 4096] do
+    let p := prepCandidates k
+    IO.println s!"candidates k={k} atoms={(Formula.polys p.2).length} equations={(Gauss.equations false p.2).length} ranked={(candidates p).length}"
+  for k in [1, 16, 256, 2048] do
+    let cs := prepOrChain k
+    let a := match produceRefute {} 0 cs 1000000 with | some r => showRef r | none => "none"
+    let b := match Psatz.produce 0 cs with | .ok r => showRef r | .error _ => "error"
+    IO.println s!"produceChain k={k} conjuncts={cs.length} {a}; psatzChain {b}"
+  for k in [4, 64, 512, 2048] do
+    let (φ, r) := prepRefuteCert k
+    IO.println s!"checkRefuteChain k={k} input nodes={Formula.nodeCount φ} {showRef r}"
+  for k in [4, 16, 64, 256] do
+    let p := prepSupport k
+    IO.println s!"psatzSupport k={k} terms={p.length} entries={(p.map fun (t : List Nat × Int) => t.1.length).sum} support={(psatzSupport p).length}"

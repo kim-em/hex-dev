@@ -188,10 +188,12 @@ def checkRefutationWithM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m
       some (Int.sign (f.foldl (fun acc t => acc + t.2) 0)))).1 == some false
   checkCoverM tick n φ op (2 * n + 2) [] 0 cert
 
+/-- `crossM` with the trivial tick in `Id` is `cross`. -/
 theorem crossM_id (k : Nat) (f g : KPoly) : Id.run (crossM (pure ()) k f g) = cross k f g := by
   rw [cross_eq_impl]
   simp only [crossM, crossImpl, Id.run_bind, Id.run_pure, idRun_flatMapM]
 
+/-- `requiredProjectionM` with the trivial tick in `Id` is `requiredProjection`. -/
 theorem requiredProjectionM_id (k : Nat) (fam : List KPoly) (fams : List (List Nat)) :
     Id.run (requiredProjectionM (pure ()) k fam fams) = requiredProjection k fam fams := by
   rw [requiredProjection_eq_impl]
@@ -207,6 +209,7 @@ theorem requiredProjectionM_id (k : Nat) (fam : List KPoly) (fams : List (List N
   | [] => rfl
   | _ :: _ :: _ :: _ => rfl
 
+/-- `mcProjectionOfM` with the trivial tick in `Id` is `mcProjectionOf`. -/
 theorem mcProjectionOfM_id (k : Nat) (fam : List KPoly) (F : List Nat)
     (rc : Hex.CAD.Cert.ResCerts) :
     Id.run (mcProjectionOfM (pure ()) k fam F rc) = mcProjectionOf k fam F rc := by
@@ -220,6 +223,8 @@ theorem mcProjectionOfM_id (k : Nat) (fam : List KPoly) (F : List Nat)
   | [] => rfl
   | _ :: _ :: _ :: _ => rfl
 
+/-- The loop of `mcProjectionsM` with the trivial tick in `Id`, after the projections `acc`, is
+`mcProjections` with `acc` prepended to its result. -/
 theorem mcProjectionsM_go_id (k : Nat) (fam : List KPoly) :
     ∀ (fams : List (List Nat)) (certs : List Hex.CAD.Cert.ResCerts) (acc : Array (List KPoly)),
       Id.run (mcProjectionsM.go (pure ()) k fam fams certs acc) =
@@ -234,11 +239,13 @@ theorem mcProjectionsM_go_id (k : Nat) (fam : List KPoly) :
       rw [mcProjectionsM_go_id k fam fams certs.tail (acc.push qs)]
       cases mcProjections k fam fams certs.tail <;> simp
 
+/-- `mcProjectionsM` with the trivial tick in `Id` is `mcProjections`. -/
 theorem mcProjectionsM_id (k : Nat) (fam : List KPoly) (fams : List (List Nat))
     (certs : List Hex.CAD.Cert.ResCerts) :
     Id.run (mcProjectionsM (pure ()) k fam fams certs) = mcProjections k fam fams certs := by
   simp [mcProjectionsM, mcProjectionsM_go_id]
 
+/-- `requiredMcProjectionM` with the trivial tick in `Id` is `requiredMcProjection`. -/
 theorem requiredMcProjectionM_id (k : Nat) (fam : List KPoly) (fams : List (List Nat))
     (certs : List Hex.CAD.Cert.ResCerts) :
     Id.run (requiredMcProjectionM (pure ()) k fam fams certs) =
@@ -247,6 +254,7 @@ theorem requiredMcProjectionM_id (k : Nat) (fam : List KPoly) (fams : List (List
   simp only [requiredMcProjectionM, requiredMcProjectionImpl, Id.run_bind, Id.run_pure,
     mcProjectionsM_id, mcProjectionsArr_toArray]
 
+/-- `projOKM` with the trivial tick in `Id` is `projOK`. -/
 theorem projOKM_id (op : Operator) (path : Path) (k : Nat) (fam : List KPoly)
     (fams : List (List Nat)) (req : List Prod) (certs : List Hex.CAD.Cert.ResCerts) :
     Id.run (projOKM (pure ()) op path k fam fams req certs) =
@@ -268,6 +276,8 @@ theorem projOKM_id (op : Operator) (path : Path) (k : Nat) (fam : List KPoly)
       · simp [hk]
       · by_cases hl : qs.length = req.length <;> simp [hk, hl]
 
+/-- The loop of `countsM` with the trivial tick in `Id`, after the points `acc`, pairs each chain
+point with its counts, failing if one has none, and prepends `acc`. -/
 theorem countsM_go_id : ∀ (chain : List Bound) (acc : Array (Bound × Counts)),
     Id.run (countsM.go (pure ()) chain acc) =
       (chain.mapM fun (b : Bound) => b.point.counts.map (b, ·)).map (acc.toList ++ ·)
@@ -280,11 +290,14 @@ theorem countsM_go_id : ∀ (chain : List Bound) (acc : Array (Bound × Counts))
       rw [countsM_go_id bs (acc.push (b, cs))]
       cases bs.mapM (fun b => b.point.counts.map (b, ·)) <;> simp
 
+/-- `countsM` with the trivial tick in `Id` pairs each chain point with its counts, or is `none`
+if one has none. -/
 theorem countsM_id (chain : List Bound) :
     Id.run (countsM (pure ()) chain) = chain.mapM fun b => b.point.counts.map (b, ·) := by
   simp [countsM, countsM_go_id]
 
 mutual
+/-- `checkNodeM` with the trivial tick in `Id` is `checkNode`. -/
 theorem checkNodeM_id (n : Nat) (φ : Kernel.Body) (op : Operator) :
     ∀ (fuel : Nat) (path : Path) (k : Nat) (fam : List KPoly) (chain : List Bound)
       (pts : List (Bound × Counts)) (node : Node),
@@ -313,6 +326,7 @@ theorem checkNodeM_id (n : Nat) (φ : Kernel.Body) (op : Operator) :
             by_cases h : k + 2 ≤ n <;>
               simp [h, checkCoverM_id n φ op fuel]
 
+/-- `checkCoverM` with the trivial tick in `Id` is `checkCover`. -/
 theorem checkCoverM_id (n : Nat) (φ : Kernel.Body) (op : Operator) :
     ∀ (fuel : Nat) (path : Path) (k : Nat) (cover : Cover),
       Id.run (checkCoverM (pure ()) n φ op fuel path k cover) = checkCover n φ op fuel path k cover
@@ -336,6 +350,7 @@ theorem checkCoverM_id (n : Nat) (φ : Kernel.Body) (op : Operator) :
           cases children.all (checkNode n φ op fuel path k fam chain pts) <;> rfl
 end
 
+/-- `checkRefutationWithM` with the trivial tick in `Id` is `checkRefutationWith`. -/
 theorem checkRefutationWithM_id (op : Operator) (n : Nat) (φ : Kernel.Body)
     (cert : RefutationCert) :
     Id.run (checkRefutationWithM (pure ()) op n φ cert) = checkRefutationWith op n φ cert := by

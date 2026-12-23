@@ -5,9 +5,9 @@ Authors: Kim Morrison
 -/
 module
 public import HexRealCoefficients.FieldCellProgress
-public import HexRealCoefficients.SquareTwo
+public import HexRealCoefficients.Fixtures
 public meta import HexRealCoefficients.FieldCellProgress
-public meta import HexRealCoefficients.SquareTwo
+public meta import HexRealCoefficients.Fixtures
 public meta import Lean.Elab.Command
 public section
 
@@ -74,7 +74,9 @@ run_meta do
     else row}
   for mutated in [omitted, reorderedRows, corruptSecond] do
     -- A find-first checker cannot detect these changes: its first occurrence
-    -- of each atom still contains the original valid root queries.
+    -- of each atom still contains the original valid root queries. This
+    -- unguarded `check` is a deliberate control showing that a find-first
+    -- checker misses the mutation; the real check is `Replay.checkCells` below.
     unless mutated.check (FieldQuery.cached certificate.data.signs) FieldDecision.point
         () certificate.data.radical.core certificate.data.isolation.isolations.intervals.toVector
         (RepresentationSpecialize.polynomial source.values) source.formula do

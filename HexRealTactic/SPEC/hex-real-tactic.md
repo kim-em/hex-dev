@@ -205,7 +205,7 @@ implication. The pass reads:
   with a real exponent.
 
 The pass visits each subterm once, identifying subterms by pointer, so a
-subterm shared in memory counts once; it reads a head through at most six
+subterm shared in memory is visited once; it reads a head through at most six
 arguments and infers no type. It checks each distinct quantifier, local and
 comparison type against `ℝ` by definitional unfolding, a Lean operation that
 may walk the type's application arguments, so types sharing a long
@@ -656,9 +656,9 @@ runs only on a comparison whose sides are closed once it is exposed.
 
 The univariate method reads each maximal closed subterm as one coordinate
 and decides a comparison of two coordinates in a common field, whose degree
-is the product of theirs: `√2 + √3 < √10` needs degree 8 and does not finish
-in minutes. A closed comparison `a < b`, `a ≤ b`, `a > b`, `a ≥ b` or
-`a ≠ b` is therefore first separated by a rational (`HexRealTactic/Separate.lean`).
+is the product of theirs: `√2 + √3 < √10` needs degree 8, and with
+`(separate := false)` it is proved within `maxHeartbeats 50000`. A closed comparison `a < b`, `a ≤ b`, `a > b`, `a ≥ b` or
+`a ≠ b` is first separated by a rational (`HexRealTactic/Separate.lean`), so that each side is decided in a field of its own degree.
 Both sides are estimated in floating point, each subterm in memory once for
 each orientation tried, a metadata wrapper included. When the gap is above a
 relative threshold of `10⁻⁹`, `q` is a decimal with few digits in its middle
@@ -1148,8 +1148,8 @@ and the issue that records the measurements.
   non-literal exponent, a `QAdjoin.ofCoeffs` coordinate list) is evaluated
   natively, and its coordinate bits are checked only afterwards, so neither
   heartbeats nor cancellation stop the evaluation. With `g` the real cube
-  root of 2 as an algebraic number (`CubeTwo.realAlgebraic.toAlgebraic`)
-  and the leaf `QAdjoin.ofCoeffs g c`,
+  root of 2 as an algebraic number (`CubeTwo.realAlgebraic.toAlgebraic`, a
+  conformance fixture in `HexRealCoefficients.Fixtures`) and the leaf `QAdjoin.ofCoeffs g c`,
   `c := ((1 + g.toQAdjoin) ^ N).coeffs`, the evaluation takes 0.39 s at
   `N = 10⁷`, 7.2 s at `10⁸` and 121 s at `10⁹` before the coefficient-bits
   decline, at `maxHeartbeats 20000`. At the default `maxHeartbeats`, the leaf

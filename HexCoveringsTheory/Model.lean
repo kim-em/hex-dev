@@ -33,6 +33,8 @@ namespace HexCoveringsTheory
 /-- The sign of a real number, as an integer. -/
 noncomputable abbrev sgn (x : ℝ) : Int := (SignType.sign x : Int)
 
+/-- A comparison with zero holds of `x` exactly when the executable comparison holds of the sign of
+`x`. -/
 theorem Cmp.holds_sgn (c : Cmp) (x : ℝ) : c.holds (sgn x) = true ↔ c.toProp x := by
   rcases lt_trichotomy x 0 with h | rfl | h
   · have hs : sgn x = -1 := by simp [sgn, sign_neg h]
@@ -52,6 +54,8 @@ noncomputable def clearing : List (ZPoly × Nat) → List Nat → ℝ
   | c :: cs, E :: Es => (c.2 : ℝ) ^ E * clearing cs Es
   | _, _ => 1
 
+/-- The clearing denominator `∏ dᵢ ^ Eᵢ` is positive when every sample denominator `dᵢ` is
+positive. -/
 theorem clearing_pos {cs : List (ZPoly × Nat)} (hcs : ∀ c ∈ cs, 0 < c.2) (Es : List Nat) :
     0 < clearing cs Es := by
   induction cs generalizing Es with
@@ -65,46 +69,20 @@ theorem clearing_pos {cs : List (ZPoly × Nat)} (hcs : ∀ c ∈ cs, 0 < c.2) (E
       exact mul_pos (pow_pos (by exact_mod_cast this) _)
         (ih (fun d hd ↦ hcs d (List.mem_cons_of_mem _ hd)) Es)
 
+/-- The constant integer polynomial `c` maps to the real constant polynomial `c`. -/
 theorem toPolyℝ_constZ (c : Int) : toPolyℝ (LiteralSample.constZ c) = C (c : ℝ) := by
   show (HexPolyTheory.toPolynomial (DensePoly.C c)).map (Int.castRingHom ℝ) = _
   rw [HexPolyTheory.toPolynomial_C, Polynomial.map_C]
   rfl
 
-theorem toPolyℝ_powZ_go (p : ZPoly) :
-    ∀ fuel k, k ≤ fuel → toPolyℝ (LiteralSample.powZ.go p fuel k) = toPolyℝ p ^ k
-  | 0, k, hk => by
-    obtain rfl : k = 0 := by omega
-    simp [LiteralSample.powZ.go, toPolyℝ_constZ]
-  | fuel + 1, k, hk => by
-    by_cases h0 : k = 0
-    · subst h0; simp [LiteralSample.powZ.go, toPolyℝ_constZ]
-    by_cases h1 : k = 1
-    · subst h1; simp [LiteralSample.powZ.go]
-    have e0 : Nat.beq k 0 = false := Bool.of_not_eq_true fun h ↦ h0 (Nat.eq_of_beq_eq_true h)
-    have e1 : Nat.beq k 1 = false := Bool.of_not_eq_true fun h ↦ h1 (Nat.eq_of_beq_eq_true h)
-    have ih := toPolyℝ_powZ_go p fuel (k / 2) (by omega)
-    simp only [LiteralSample.powZ.go, e0, e1, Bool.false_eq_true, ↓reduceIte]
-    rcases Nat.mod_two_eq_zero_or_one k with hm | hm
-    · have e2 : Nat.beq (k % 2) 1 = false := by rw [hm]; rfl
-      simp only [e2, Bool.false_eq_true, ↓reduceIte]
-      rw [toPolyℝ_mul, ih, ← pow_add]
-      congr 1; omega
-    · have e2 : Nat.beq (k % 2) 1 = true := by rw [hm]; rfl
-      simp only [e2, ↓reduceIte]
-      rw [toPolyℝ_mul, toPolyℝ_mul, ih, ← pow_add, ← pow_succ]
-      congr 1; omega
-
-theorem toPolyℝ_powZ (p : ZPoly) (e : Nat) :
-    toPolyℝ (LiteralSample.powZ p e) = toPolyℝ p ^ e :=
-  toPolyℝ_powZ_go p e e le_rfl
-
+/-- `MvPoly.Kernel.pow x e`, computed by repeated multiplication, is the natural power `x ^ e`. -/
 theorem kernel_pow_eq (x : ℝ) (e : Nat) : MvPoly.Kernel.pow x e = x ^ e := by
   induction e with
   | zero => rfl
   | succ e ih => rw [MvPoly.Kernel.pow, ih, pow_succ]
 
 /-- Entry `i ≤ n` of `clearedPowers.go a d n x` is `x · a^i · d^{n-i}`. -/
-theorem eval_clearedPowers_go (θ : ℝ) (a : ZPoly) (d : Nat) :
+private theorem eval_clearedPowers_go (θ : ℝ) (a : ZPoly) (d : Nat) :
     ∀ (n : Nat) (x : ZPoly) (i : Nat), i ≤ n →
       (toPolyℝ ((LiteralSample.clearedPowers.go a d n x).getD i 0)).eval θ =
         (toPolyℝ x).eval θ * (toPolyℝ a).eval θ ^ i * (d : ℝ) ^ (n - i)
@@ -153,7 +131,7 @@ theorem eval_termValue (θ : ℝ) {cs : List (ZPoly × Nat)} (hcs : ∀ c ∈ cs
 
 /-! ## Degrees and the cleared substitution -/
 
-theorem forall₂_le_trans {x a b : List Nat} (h₁ : List.Forall₂ (· ≤ ·) x a)
+private theorem forall₂_le_trans {x a b : List Nat} (h₁ : List.Forall₂ (· ≤ ·) x a)
     (h₂ : List.Forall₂ (· ≤ ·) a b) : List.Forall₂ (· ≤ ·) x b := by
   induction h₁ generalizing b with
   | nil => cases h₂; exact .nil
@@ -161,12 +139,14 @@ theorem forall₂_le_trans {x a b : List Nat} (h₁ : List.Forall₂ (· ≤ ·)
     cases h₂ with
     | cons h' t' => exact .cons (le_trans h h') (ih t')
 
-theorem forall₂_le_refl (a : List Nat) : List.Forall₂ (· ≤ ·) a a := by
+private theorem forall₂_le_refl (a : List Nat) : List.Forall₂ (· ≤ ·) a a := by
   induction a with
   | nil => exact .nil
   | cons x a ih => exact .cons le_rfl ih
 
-theorem maxExps_spec : ∀ {a b : List Nat}, a.length = b.length →
+/-- For exponent lists of equal length, `maxExps a b` has that length and dominates `a` and `b`
+entrywise. -/
+private theorem maxExps_spec : ∀ {a b : List Nat}, a.length = b.length →
     (LiteralSample.maxExps a b).length = a.length ∧
       List.Forall₂ (· ≤ ·) a (LiteralSample.maxExps a b) ∧
       List.Forall₂ (· ≤ ·) b (LiteralSample.maxExps a b)
@@ -176,6 +156,9 @@ theorem maxExps_spec : ∀ {a b : List Nat}, a.length = b.length →
     simp only [LiteralSample.maxExps, List.length_cons, h1]
     exact ⟨trivial, .cons (le_max_left _ _) h2, .cons (le_max_right _ _) h3⟩
 
+/-- Folding `maxExps` over the exponent lists of a polynomial of arity `n`, from an accumulator of
+length `n`, gives a list of length `n` that dominates the accumulator and every exponent list
+entrywise. -/
 theorem foldl_maxExps_spec {n : Nat} (l : KPoly) (hl : ∀ t ∈ l, t.1.length = n)
     {acc : List Nat} (hacc : acc.length = n) :
     (l.foldl (fun d t ↦ LiteralSample.maxExps d t.1) acc).length = n ∧
@@ -209,7 +192,11 @@ theorem le_degrees {n : Nat} {f : KPoly} (hf : ∀ t ∈ f, t.1.length = n) :
     · exact this.2.1
     · exact this.2.2 u hu
 
-theorem eval_foldl_termValue (θ : ℝ) {cs : List (ZPoly × Nat)} (hcs : ∀ c ∈ cs, 0 < c.2)
+/-- For positive sample denominators and exponent lists of the sample's length bounded entrywise by
+`Es`, adding the cleared terms of `l` to `acc` gives an accumulator whose specialization at `θ` is
+the specialization of `acc` plus the clearing denominator `∏ dᵢ ^ Eᵢ` times the value of `l` at the
+sample point. -/
+private theorem eval_foldl_termValue (θ : ℝ) {cs : List (ZPoly × Nat)} (hcs : ∀ c ∈ cs, 0 < c.2)
     {Es : List Nat} (l : KPoly)
     (hl : ∀ t ∈ l, List.Forall₂ (· ≤ ·) t.1 Es ∧ t.1.length = cs.length) (acc : ZPoly) :
     (toPolyℝ (l.foldl (fun acc t ↦ acc + LiteralSample.constZ t.2 *
@@ -327,6 +314,7 @@ theorem LiteralSample.checkSign_sound {s : LiteralSample} {I : DyadicInterval}
 
 /-! ## Formulas evaluated from signs -/
 
+/-- Every atom polynomial of a formula valid in arity `n` has exponent lists of length `n`. -/
 theorem atomPolys_valid {n : Nat} {φ : Kernel.Body} (h : φ.Valid n) :
     ∀ f ∈ Kernel.atomPolys φ, ∀ t ∈ f, t.1.length = n := by
   induction φ with
@@ -340,7 +328,9 @@ theorem atomPolys_valid {n : Nat} {φ : Kernel.Body} (h : φ.Valid n) :
     rcases List.mem_append.1 hf with hf | hf
     exacts [ihp h.1 f hf, ihq h.2 f hf]
 
-theorem evalSigns_spec {n : Nat} (ρ : Fin n → ℝ) (φ : Kernel.Body) (rest : List Int) :
+/-- Evaluating `φ` from the signs of its atoms at `ρ`, followed by `rest`, consumes exactly those
+signs and returns the truth value of `φ` at `ρ`. -/
+private theorem evalSigns_spec {n : Nat} (ρ : Fin n → ℝ) (φ : Kernel.Body) (rest : List Int) :
     (Kernel.evalSigns φ ((Kernel.atomPolys φ).map
         (fun f ↦ sgn (Kernel.evalPoly (List.ofFn ρ) f)) ++ rest)).2 = rest ∧
       ((Kernel.evalSigns φ ((Kernel.atomPolys φ).map
@@ -371,7 +361,10 @@ theorem evalSigns_spec {n : Nat} (ρ : Fin n → ℝ) (φ : Kernel.Body) (rest :
           hp2, hq2]
         tauto⟩
 
-theorem signs_eq {s : LiteralSample} {I : DyadicInterval} (hI : s.interval? = some I) {θ : ℝ}
+/-- For atoms whose exponent lists have the sample's length and an equally long list of passing sign
+witnesses, the witnessed signs are the signs of the atoms at the sample point, in order. -/
+private theorem signs_eq {s : LiteralSample} {I : DyadicInterval} (hI : s.interval? = some I)
+    {θ : ℝ}
     (hθ : rootsOf s I = {θ}) (hcs : ∀ c ∈ s.coords, 0 < c.2) :
     ∀ (atoms : List KPoly) (ws : List SignWitness),
       (∀ f ∈ atoms, ∀ t ∈ f, t.1.length = s.coords.length) → atoms.length = ws.length →
@@ -410,7 +403,9 @@ theorem checkModel_sound {n : Nat} {φ : Kernel.Body} {cert : ModelCert}
   rw [List.append_nil, hρ, ← hsigns] at this
   exact this.1 heval
 
-/-- **Model soundness for shared formulas.** -/
+/-- **Model soundness for shared formulas.** If `checkModel` accepts `cert` for the kernel
+encoding `φ.kernelBody` of the quantifier-free formula `φ` in `n` real variables, then some
+point `ρ : Fin n → ℝ` satisfies `φ`. -/
 theorem checkModel_sound_qf {n : Nat} {φ : QF n} {cert : ModelCert}
     (h : checkModel n φ.kernelBody cert = true) : ∃ ρ : Fin n → ℝ, φ.toProp ρ := by
   obtain ⟨ρ, hρ⟩ := checkModel_sound h

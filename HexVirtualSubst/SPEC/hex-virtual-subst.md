@@ -26,7 +26,11 @@ fields do not suffice for quadratic root existence.
 
 `HexVirtualSubst` sets `precompileModules`: the tactic runs the eliminator and
 both producers during elaboration, where interpreted execution is far slower
-than native code ([measurement](../../reports/20261211-virtual-subst-precompile.md)).
+than native code: 16 to 26 times on the bench inputs of `qeChain` and `roots`
+([performance report](../../reports/hex-virtual-subst-performance.md), "Interpreted and
+native execution"). The tactic-level timings in the
+[precompile note](../../reports/20261211-virtual-subst-precompile.md) are a single
+observation, not a retained benchmark.
 
 Ship **exact reflection first**: a total, budgeted eliminator over the kernel
 form, with equivalence on success. Then ship a compiled certificate producer
@@ -452,7 +456,8 @@ universal sentence. Checking costs one pass per certificate node, so the
 certificate's size bounds the replay. Compiled checking of refutations above 32 nodes keeps the
 conjuncts in `Seq` (`HexVirtualSubst/Seq.lean`), a persistent height-balanced
 sequence: a split costs logarithmic time in the number of conjuncts plus the
-replaced case, and pending branches wait on a worklist, not the native stack. The reference producer eliminates every
+replaced case (`refuteChain` and `produceChain` in the
+[performance report](../../reports/hex-virtual-subst-performance.md)), and pending branches wait on a worklist, not the native stack. The reference producer eliminates every
 coordinate and splits the constant branches, charging every node to one work
 budget shared by both cases of a split (the tactic's `maxSearch`). At each
 elimination it ranks and tries the coordinates as `Kernel.qe` does for one
@@ -569,13 +574,15 @@ of `Psatz.Options`, with these defaults:
   eight slowest goals of the usefulness corpus for `psatz`, paired runs put a
   failure at 1.2 to 14 s without them and 0.15 to 0.9 s with them under
   `maxHeartbeats 0`, and at 1.2 to 3.8 s without them and 0.17 to 0.9 s with
-  them under dispatch's allowance, and they lost no proof.
+  them under dispatch's allowance, and they lost no proof (single observation,
+  #11917, not a retained benchmark).
 - `coefficientBits = 2^18`: a coefficient of the conjuncts has more bits, so
   no search runs. `work` charges an exact tableau entry whatever its size, and
   big-integer arithmetic allocates few of the small objects that heartbeats
   count, so on such a coefficient the exact simplex is bounded by neither:
   the conjunct `x + 2^262144 < 0` kept the search running for about 500 s
-  under the default `maxHeartbeats`. The guard bounds the conjuncts'
+  under the default `maxHeartbeats` (single observation, #12242, not a retained
+  benchmark). The guard bounds the conjuncts'
   coefficients only: a product column of rung `(k, D)` has coefficients of
   up to about `2k` times as many bits, and exact pivoting grows them
   further. Charging an exact entry by its size is tracked in
@@ -736,10 +743,14 @@ composes `qeParts_residual`, `sentence_correct` and `Hex.RCF.check_sound`, so th
 kernel checks the elimination and the certificate in one auxiliary lemma. The
 tactic takes this route when the prenex eliminator leaves such a residual,
 reporting the route `reflect (prenex) + rcf`; any other residual is reported
-with the reason the hand-off declined. Composing proofs this way measured the
-same kernel time as leaving the residual as a goal, unfolding it and running
-`rcf`, and about 0.3–1.4 s less elaboration per goal, without depending on the
-unfolded syntax being accepted by `rcf`.
+with the reason the hand-off declined. Composing proofs this way does not depend
+on `rcf` accepting the unfolded syntax. Paired fresh-module runs reported in
+[#11105](https://github.com/kim-em/hex-dev/pull/11105#issuecomment-7645214721),
+four samples on each of five goals and not a retained benchmark, compared it with
+leaving the residual as a goal, unfolding it with `simp only` and `norm_num` and
+running `rcf`. Kernel times were comparable, and the reported per-goal module-time
+savings of composition ranged from 0.26 to 1.38 s over the five goals,
+attributed to avoiding that unfolding.
 Evaluate `QF 0` by exact rational arithmetic in the kernel. A parameterized
 `QF n` is an exact QE output, not a closed decision.
 
@@ -768,8 +779,10 @@ The companion exposes:
   `maxTerms` bound the formula it produces. Default mode is reflection;
   `(mode := certificate)` replays the truth-table checker above on the prenex
   form, with `maxReplay` bounding its rows per quantifier (default `243`, the
-  largest power of three measured to keep every certificate probe's kernel
-  replay under a quarter of a second), and `(mode := refute)` proves a
+  largest tested power of three that kept kernel replay under a quarter of a
+  second on all six certificate goals profiled in the
+  [precompile report](../../reports/20261211-virtual-subst-precompile.md), a
+  single observation, not a retained benchmark), and `(mode := refute)` proves a
   universal sentence by a produced refutation of its negated matrix, with
   `maxSearch` bounding the producer's nodes. An over-budget certificate
   diagnostic suggests the reflection route.
@@ -879,10 +892,11 @@ output growth prevents a sharp model. Compare reflection's compiled core
 and certificate production/checking on identical exact-output cases;
 refutation timings are a separate group. Redlog and exported Isabelle are
 external comparators on their common supported inputs, with pinned settings,
-outputs, and unsupported outcomes retained. Reification, proof emission,
-`decide +kernel` replay, RCF composition, and tactics use fresh-module
-`lake build` probes with matched baselines under [Phase 4](../../PLAN/Phase4.md).
-Keep Mathlib out of compiled bench imports. Record shared-host activity,
+outputs, and unsupported outcomes retained. CI builds representative
+`virtual_subst` examples under the
+[proof-probe rules](../../SPEC/benchmarking.md#proof-probe-example-files);
+`scripts/bench/fresh_module_sweep.py` remains available for diagnosing proof
+build costs. Keep Mathlib out of compiled bench imports. Record shared-host activity,
 automatically selected CPU affinity, all completed samples, and the policy's
 trial-major schedule; no quiet-host filtering or retry-until-clean runs.
 

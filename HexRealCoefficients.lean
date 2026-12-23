@@ -18,7 +18,6 @@ public import HexRealCoefficients.CommonPresentation
 public import HexRealCoefficients.CommonSource
 public import HexRealCoefficients.CommonTactic
 public import HexRealCoefficients.Conversion
-public import HexRealCoefficients.CubeTwo
 public import HexRealCoefficients.Decision
 public import HexRealCoefficients.EvalGuard
 public import HexRealCoefficients.Field
@@ -99,7 +98,6 @@ public import HexRealCoefficients.SignInputs
 public import HexRealCoefficients.SourceMargins
 public import HexRealCoefficients.Specialize
 public import HexRealCoefficients.SquareRoot
-public import HexRealCoefficients.SquareTwo
 public import HexRealCoefficients.Tactic
 
 /-! Closed real coefficients for the real-arithmetic tactics: `Real.sqrt 2`, `Real.pi` and other

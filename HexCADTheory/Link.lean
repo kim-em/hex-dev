@@ -25,15 +25,10 @@ namespace HexCADTheory
 
 open HexCoveringsTheory
 
-theorem eval_foldl_add {α : Type} (l : List α) (g : α → ZPoly) (acc : ZPoly) (t : ℝ) :
-    (toPolyℝ (l.foldl (fun a j => a + g j) acc)).eval t =
-      (toPolyℝ acc).eval t + (l.map fun j => (toPolyℝ (g j)).eval t).sum := by
-  induction l generalizing acc with
-  | nil => simp
-  | cons j l ih => rw [List.foldl_cons, ih, toPolyℝ_add, eval_add, List.map_cons,
-      List.sum_cons]; ring
-
-theorem eval_homEval_go (p r : ZPoly) (e : Int) (t : ℝ) :
+/-- The value at `t` of `homEval.go p r e j acc E`, the result of `j` more Horner steps from the
+accumulator `acc` and scale `E`, which take the coefficients `p_{j-1}, …, p_0`:
+`acc · r^j + ∑ i < j, pᵢ · E · e^(j - 1 - i) · r^i`, with `r` read at `t`. -/
+private theorem eval_homEval_go (p r : ZPoly) (e : Int) (t : ℝ) :
     ∀ (j : ℕ) (acc : ZPoly) (E : Int),
       (toPolyℝ (Hex.CAD.Cert.homEval.go p r e j acc E)).eval t =
         (toPolyℝ acc).eval t * ((toPolyℝ r).eval t) ^ j +
@@ -56,7 +51,7 @@ theorem eval_homEval_go (p r : ZPoly) (e : Int) (t : ℝ) :
     push_cast
     ring
 
-/-- `homEval p r e` evaluates to `e ^ deg p · p(r / e)`. -/
+/-- For `e ≠ 0`, `homEval p r e` evaluates to `e ^ (p.size - 1) · p(r / e)`. -/
 theorem eval_homEval (p r : ZPoly) {e : Int} (he : e ≠ 0) (t : ℝ) :
     (toPolyℝ (Hex.CAD.Cert.homEval p r e)).eval t =
       (e : ℝ) ^ (p.size - 1) * (toPolyℝ p).eval ((toPolyℝ r).eval t / e) := by
@@ -74,13 +69,15 @@ theorem eval_homEval (p r : ZPoly) {e : Int} (he : e ≠ 0) (t : ℝ) :
   rw [show p.size - 1 - j + j - j = p.size - 1 - j by omega]
   ring
 
-theorem pos_of_sgn {x : ℝ} (h : (1 : Int) = sgn x) : 0 < x := by
+/-- A real number of sign `1` is positive. -/
+private theorem pos_of_sgn {x : ℝ} (h : (1 : Int) = sgn x) : 0 < x := by
   rcases lt_trichotomy x 0 with hn | hn | hn
   · simp [sgn, sign_neg hn] at h
   · simp [sgn, hn] at h
   · exact hn
 
-theorem zero_of_sgn {x : ℝ} (h : (0 : Int) = sgn x) : x = 0 := by
+/-- A real number of sign `0` is zero. -/
+private theorem zero_of_sgn {x : ℝ} (h : (0 : Int) = sgn x) : x = 0 := by
   rcases lt_trichotomy x 0 with hn | hn | hn
   · simp [sgn, sign_neg hn] at h
   · exact hn
@@ -165,14 +162,16 @@ theorem Link.check_sound {P C : LiteralSample} {l : Hex.CAD.Cert.Link}
   apply mul_left_cancel₀ hek.ne'
   linear_combination this
 
-/-- The parent sample of a covering of level `k + 1` over `path`: none at the root, otherwise a
-checked sample of `k` coordinates whose point lies in the path. -/
+/-- The parent sample of a covering of level `k + 1` over `path`: an absent parent only at the root
+(`k = 0`); a given parent is a checked sample of `k` coordinates, with positive denominators and
+an isolated root, whose point lies in the path. -/
 def ParentOK (path : Cert.Path) (k : ℕ) : Option LiteralSample → Prop
   | none => k = 0
   | some P => P.coords.length = k ∧ (∀ c ∈ P.coords, 0 < c.2) ∧
       ∃ I θ, P.interval? = some I ∧ rootsOf P I = {θ} ∧ InPath path (samplePoint P.coords θ)
 
-/-- **Linked points.** A point linked to a parent whose point lies in the path lies in it too. -/
+/-- **Linked points.** A point with checked root counts and a checked link to a parent whose point
+lies in the path lies in it too; at the root an absent parent and link are allowed. -/
 theorem sampleIn_of_linked {path : Cert.Path} {k : ℕ} {parent : Option LiteralSample}
     {link : Option Hex.CAD.Cert.Link} (hlen : path.length = k) (hP : ParentOK path k parent)
     {p : Cert.Point} {cs : Cert.Counts} (hpc : p.counts = some cs)

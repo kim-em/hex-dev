@@ -25,7 +25,8 @@ needed. When the cell is root-free, the same signs hold on the whole real cell.
 
 The definitions, the certificate lemmas and the one-sided realization theorems
 `exists_right`, `exists_left` and their `_nhds` forms hold over any ordered
-field. The filter, ray and root-free forms use the topology of `ℝ`.
+field. The filter, ray and root-free forms use the topology of `ℝ`; `exists_atTop_nhds`
+and `exists_atBot_nhds` give one common ray for the `±1/ε` signs of a family.
 
 The Taylor coefficients are `(hasseDeriv k q).eval r`. A certificate that
 already certifies signs at a selected real root `r` therefore supplies these
@@ -250,6 +251,18 @@ theorem exists_atBot (Q : List ℝ[X]) (b : ℝ) :
     ∃ x, x < b ∧ ∀ q ∈ Q, (SignType.sign (q.eval x) : Int) = atBot q :=
   ((eventually_lt_atBot b).and (eventually_list Q atBot eventually_atBot)).exists
 
+/-- One ray `(M, ∞)` carries all `1/ε` signs of a finite family. -/
+theorem exists_atTop_nhds (Q : List ℝ[X]) :
+    ∃ M, ∀ x, M < x → ∀ q ∈ Q, (SignType.sign (q.eval x) : Int) = atTop q := by
+  obtain ⟨M, holds⟩ := Filter.eventually_atTop.mp (eventually_list Q atTop eventually_atTop)
+  exact ⟨M, fun x hx => holds x hx.le⟩
+
+/-- One ray `(-∞, M)` carries all `-1/ε` signs of a finite family. -/
+theorem exists_atBot_nhds (Q : List ℝ[X]) :
+    ∃ M, ∀ x, x < M → ∀ q ∈ Q, (SignType.sign (q.eval x) : Int) = atBot q := by
+  obtain ⟨M, holds⟩ := Filter.eventually_atBot.mp (eventually_list Q atBot eventually_atBot)
+  exact ⟨M, fun x hx => holds x hx.le⟩
+
 /-! Root-free cells -/
 
 /-- A polynomial with no root in a preconnected set has the same sign at any
@@ -399,3 +412,7 @@ end Hex.RealClosure.LocalSign
 /-- info: 'Hex.RealClosure.LocalSign.right_eq_of_hasseDeriv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.LocalSign.right_eq_of_hasseDeriv
+
+/-- info: 'Hex.RealClosure.LocalSign.exists_atTop_nhds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RealClosure.LocalSign.exists_atTop_nhds

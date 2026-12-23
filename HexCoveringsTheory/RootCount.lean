@@ -32,6 +32,8 @@ open Hex Hex.Coverings Hex.RealFormula HexRealRootsTheory Polynomial
 
 namespace HexCoveringsTheory
 
+/-- A `ZPoly` maps to the zero Mathlib polynomial exactly when it is zero: the compatibility with
+zero that `DensePoly.Interpret.map` needs to map the coefficients of a `BPoly`. -/
 theorem toPolynomial_eq_zero (x : ZPoly) :
     HexPolyZTheory.toPolynomial x = (Zero.zero : ℤ[X]) ↔ x = (Zero.zero : ZPoly) := by
   change HexPolyTheory.toPolynomial x = 0 ↔ x = 0
@@ -55,34 +57,39 @@ namespace BPoly
 
 variable {θ : ℝ}
 
+/-- Normalises `Zero.zero : ZPoly`, as it appears in `DensePoly` coefficient lemmas, to `0`. -/
 @[simp] theorem zero_eq : (Zero.zero : ZPoly) = 0 := rfl
-@[simp] theorem zero_eq' : (Zero.zero : ℤ[X]) = 0 := rfl
 
-theorem eval₂_toPolynomial (x : ZPoly) :
+private theorem eval₂_toPolynomial (x : ZPoly) :
     (HexPolyZTheory.toPolynomial x).eval₂ (Int.castRingHom ℝ) θ = (toPolyℝ x).eval θ := by
   rw [eval_map]
 
+/-- Writing `p = ∑ pₙ(t) xⁿ`, the coefficient of `xⁿ` in the specialization at `θ` is `pₙ(θ)`. -/
 @[simp] theorem coeff_spec (p : BPoly) (n : ℕ) :
     (spec θ p).coeff n = (toPolyℝ (p.coeff n)).eval θ := by
   simp only [spec, lift, coeff_map, HexPolyTheory.coeff_toPolynomial,
     DensePoly.Interpret.map_coeff, coe_eval₂RingHom]
   exact eval₂_toPolynomial _
 
+/-- Specialization at `θ` commutes with addition. -/
 theorem spec_add (p q : BPoly) : spec θ (p + q) = spec θ p + spec θ q := by
   simp only [spec, lift, DensePoly.Interpret.map_add _ _ HexPolyZTheory.toPolynomial_add,
     ← Polynomial.map_add]
   rw [HexPolyTheory.toPolynomial_add]
 
+/-- Specialization at `θ` commutes with subtraction. -/
 theorem spec_sub (p q : BPoly) : spec θ (p - q) = spec θ p - spec θ q := by
   simp only [spec, lift, DensePoly.Interpret.map_sub _ _ HexPolyZTheory.toPolynomial_sub,
     ← Polynomial.map_sub]
   rw [HexPolyTheory.toPolynomial_sub]
 
+/-- Specialization at `θ` commutes with multiplication. -/
 theorem spec_mul (p q : BPoly) : spec θ (p * q) = spec θ p * spec θ q := by
   simp only [spec, lift, DensePoly.Interpret.map_mul _ _ HexPolyZTheory.toPolynomial_add
     HexPolyZTheory.toPolynomial_mul, ← Polynomial.map_mul]
   rw [HexPolyTheory.toPolynomial_mul]
 
+/-- Scaling by `c ∈ ℤ[t]` specializes to multiplication by the constant `c(θ)`. -/
 theorem spec_scale (c : ZPoly) (p : BPoly) :
     spec θ (DensePoly.scale c p) = C ((toPolyℝ c).eval θ) * spec θ p := by
   ext n
@@ -90,15 +97,19 @@ theorem spec_scale (c : ZPoly) (p : BPoly) :
     rw [← (toPolynomial_eq_zero _), HexPolyZTheory.toPolynomial_mul, zero_eq,
       HexPolyZTheory.toPolynomial_zero, mul_zero]; rfl), toPolyℝ_mul, eval_mul]
 
+/-- A `BPoly` with no stored coefficients specializes to `0`. -/
 theorem spec_eq_zero {p : BPoly} (hp : p.size = 0) : spec θ p = 0 := by
   ext n
   rw [coeff_spec, DensePoly.coeff_eq_zero_of_size_le p (by omega)]
   simp
 
-theorem coeff_spec_of_le {p : BPoly} {n : ℕ} (hn : p.size ≤ n) : (spec θ p).coeff n = 0 := by
+private theorem coeff_spec_of_le {p : BPoly} {n : ℕ} (hn : p.size ≤ n) :
+    (spec θ p).coeff n = 0 := by
   rw [coeff_spec, DensePoly.coeff_eq_zero_of_size_le p hn]
   simp
 
+/-- The specialization has natural degree at most `p.size - 1`, in natural subtraction, whatever `θ`
+is. -/
 theorem natDegree_spec_le (p : BPoly) : (spec θ p).natDegree ≤ p.size - 1 :=
   natDegree_le_iff_coeff_eq_zero.2 fun n hn ↦ coeff_spec_of_le (by
     have : p.size - 1 < n := by exact_mod_cast hn
@@ -115,12 +126,14 @@ theorem natDegree_spec {p : BPoly} (hp : (toPolyℝ (Hex.Coverings.BPoly.lead p)
   rw [leadingCoeff, hd, coeff_spec]
   rfl
 
+/-- If the leading coefficient of `p` does not vanish at `θ`, the specialization is nonzero. -/
 theorem spec_ne_zero {p : BPoly} (hp : (toPolyℝ (Hex.Coverings.BPoly.lead p)).eval θ ≠ 0) : spec θ p ≠ 0 := by
   intro h
   have hc : (spec θ p).coeff (p.size - 1) ≠ 0 := by rwa [coeff_spec]
   rw [h, coeff_zero] at hc
   exact hc rfl
 
+/-- The specialization at `θ` takes at `x` the value `∑_{i < size} pᵢ(θ) xⁱ`. -/
 theorem eval_spec (p : BPoly) (x : ℝ) :
     (spec θ p).eval x = ∑ i ∈ Finset.range p.size, (toPolyℝ (p.coeff i)).eval θ * x ^ i := by
   rcases Nat.eq_zero_or_pos p.size with h | h
@@ -129,11 +142,13 @@ theorem eval_spec (p : BPoly) (x : ℝ) :
   · rw [eval_eq_sum_range' (n := p.size) (lt_of_le_of_lt (natDegree_spec_le p) (by omega))]
     simp only [coeff_spec]
 
-theorem coeff_ofCoeffs (a : Array ZPoly) (n : ℕ) :
+private theorem coeff_ofCoeffs (a : Array ZPoly) (n : ℕ) :
     (spec θ (DensePoly.ofCoeffs a)).coeff n = (toPolyℝ (a.getD n 0)).eval θ := by
   rw [coeff_spec, DensePoly.coeff_ofCoeffs]
   rfl
 
+/-- Multiplying every coefficient by `c ∈ ℤ[t]` (`BPoly.scaleT`) specializes to multiplication by
+the constant `c(θ)`. -/
 theorem spec_scaleT (c : ZPoly) (p : BPoly) :
     spec θ (Hex.Coverings.BPoly.scaleT c p) = C ((toPolyℝ c).eval θ) * spec θ p := by
   ext n
@@ -150,6 +165,7 @@ theorem spec_scaleT (c : ZPoly) (p : BPoly) :
       change p.size ≤ n; omega), DensePoly.coeff_eq_zero_of_size_le p (by omega)]
     simp
 
+/-- Specialization at `θ` commutes with differentiation in `x`. -/
 theorem spec_deriv (p : BPoly) : spec θ (Hex.Coverings.BPoly.deriv p) = derivative (spec θ p) := by
   ext n
   rw [Hex.Coverings.BPoly.deriv_eq_impl, Hex.Coverings.BPoly.derivImpl, coeff_ofCoeffs,
@@ -166,7 +182,7 @@ theorem spec_deriv (p : BPoly) : spec θ (Hex.Coverings.BPoly.deriv p) = derivat
 
 /-- Homogenized Horner: the scale is `d^|cs|`, and `d` times the value is `d^|cs|` times the
 polynomial with coefficients `cs` at `a / d`. -/
-theorem eval_horner (a d : ZPoly) (hd : (toPolyℝ d).eval θ ≠ 0) : ∀ cs : List ZPoly,
+private theorem eval_horner (a d : ZPoly) (hd : (toPolyℝ d).eval θ ≠ 0) : ∀ cs : List ZPoly,
     (toPolyℝ (Hex.Coverings.BPoly.horner a d cs).2).eval θ = (toPolyℝ d).eval θ ^ cs.length ∧
     (toPolyℝ d).eval θ * (toPolyℝ (Hex.Coverings.BPoly.horner a d cs).1).eval θ =
       (toPolyℝ d).eval θ ^ cs.length * ∑ i ∈ Finset.range cs.length,
@@ -215,12 +231,12 @@ theorem eval_evalAt (p : BPoly) (a d : ZPoly) (hd : (toPolyℝ d).eval θ ≠ 0)
   · apply mul_left_cancel₀ hd
     rw [h1, ← mul_assoc, ← pow_succ', Nat.sub_add_cancel hpos]
 
-theorem spec_nil : spec θ (DensePoly.ofCoeffs ([] : List ZPoly).toArray) = 0 := by
+private theorem spec_nil : spec θ (DensePoly.ofCoeffs ([] : List ZPoly).toArray) = 0 := by
   ext n
   rw [coeff_ofCoeffs]
   simp
 
-theorem spec_cons (c : ZPoly) (L : List ZPoly) :
+private theorem spec_cons (c : ZPoly) (L : List ZPoly) :
     spec θ (DensePoly.ofCoeffs (c :: L).toArray) =
       C ((toPolyℝ c).eval θ) + X * spec θ (DensePoly.ofCoeffs L.toArray) := by
   ext n
@@ -229,7 +245,7 @@ theorem spec_cons (c : ZPoly) (L : List ZPoly) :
   | zero => simp
   | succ n => simp [coeff_X_mul]
 
-theorem spec_replicate (k : ℕ) (L : List ZPoly) :
+private theorem spec_replicate (k : ℕ) (L : List ZPoly) :
     spec θ (DensePoly.ofCoeffs (List.replicate k (0 : ZPoly) ++ L).toArray) =
       X ^ k * spec θ (DensePoly.ofCoeffs L.toArray) := by
   induction k with
@@ -241,7 +257,10 @@ theorem spec_replicate (k : ℕ) (L : List ZPoly) :
 
 end BPoly
 
-theorem evalMono_append (y : List ℝ) (t : ℝ) (e : List ℕ) :
+/-- Splitting off the last coordinate: a monomial at `y ++ [t]` is its value at `y`, with exponents
+truncated to `y.length`, times `t` raised to the exponent in position `y.length`, which defaults to
+`0`. -/
+private theorem evalMono_append (y : List ℝ) (t : ℝ) (e : List ℕ) :
     MvPoly.Kernel.evalMono (y ++ [t]) e =
       MvPoly.Kernel.evalMono y (e.take y.length) * t ^ (e.getD y.length 0) := by
   induction y generalizing e with
@@ -260,7 +279,10 @@ theorem evalMono_append (y : List ℝ) (t : ℝ) (e : List ℕ) :
 /-- The term `v · x^e` of a `(degree, coefficient)` pair, specialized at `θ`. -/
 noncomputable def term (θ : ℝ) (u : ℕ × ZPoly) : ℝ[X] := C ((toPolyℝ u.2).eval θ) * X ^ u.1
 
-theorem spec_collect_go (θ : ℝ) : ∀ (l : List (ℕ × ZPoly)) (i : ℕ) (acc : ZPoly),
+/-- Invariant of `LiteralSample.collect.go`: for degree-sorted terms all of degree at least `i`,
+with accumulated coefficient `acc`, the specialization of the collected coefficients times `xⁱ` is
+`acc(θ) xⁱ` plus the sum of the specialized terms. -/
+private theorem spec_collect_go (θ : ℝ) : ∀ (l : List (ℕ × ZPoly)) (i : ℕ) (acc : ZPoly),
     (∀ u ∈ l, i ≤ u.1) → DegreeSort.Sorted l →
     X ^ i * BPoly.spec θ (DensePoly.ofCoeffs (LiteralSample.collect.go i acc l).toArray) =
       C ((toPolyℝ acc).eval θ) * X ^ i + (l.map (term θ)).sum
@@ -287,7 +309,9 @@ theorem spec_collect_go (θ : ℝ) : ∀ (l : List (ℕ × ZPoly)) (i : ℕ) (ac
       rw [← this]
       ring
 
-theorem spec_collect (θ : ℝ) {l : List (ℕ × ZPoly)} (hl : DegreeSort.Sorted l) :
+/-- Collecting degree-sorted `(degree, coefficient)` pairs into a `BPoly` specializes to the sum of
+their terms. -/
+private theorem spec_collect (θ : ℝ) {l : List (ℕ × ZPoly)} (hl : DegreeSort.Sorted l) :
     BPoly.spec θ (DensePoly.ofCoeffs (LiteralSample.collect l).toArray) = (l.map (term θ)).sum := by
   match l, hl with
   | [], _ => simp [LiteralSample.collect, BPoly.spec_eq_zero (p := 0) rfl]
@@ -356,10 +380,12 @@ theorem LiteralSample.checkValue_sound {s : LiteralSample} {I : DyadicInterval}
 
 /-! ## Signed remainder chains -/
 
-theorem BPoly.eq_of_beq {p q : BPoly} (h : Hex.Coverings.BPoly.beq p q = true) : p = q :=
+private theorem BPoly.eq_of_beq {p q : BPoly} (h : Hex.Coverings.BPoly.beq p q = true) : p = q :=
   Hex.Coverings.BPoly.beq_iff_eq.1 h
 
-theorem eval_m {s : LiteralSample} {I : DyadicInterval} {θ : ℝ} (hθ : rootsOf s I = {θ}) :
+/-- If `θ` is the only root of the sample's defining polynomial `m` in the interval `I`, then
+`m(θ) = 0`. -/
+private theorem eval_m {s : LiteralSample} {I : DyadicInterval} {θ : ℝ} (hθ : rootsOf s I = {θ}) :
     (toPolyℝ s.m).eval θ = 0 := by
   have hmem : θ ∈ rootsOf s I := by rw [hθ]; exact Finset.mem_singleton_self θ
   exact (Polynomial.mem_roots'.1 (Tarski.mem_rootsIn _ _ _ _ |>.1 hmem).1).2
@@ -375,7 +401,10 @@ variable {s : LiteralSample} {I : DyadicInterval} (hI : s.interval? = some I) {�
   (hθ : rootsOf s I = {θ})
 include hI hθ
 
-theorem entry_of_check {p : BPoly} {w : SignWitness}
+/-- A passing nonzero sign witness for the leading coefficient of `p` at `θ` makes `p` with that
+sign a chain entry: its specialization is nonzero, has degree `p.size - 1`, and has a leading
+coefficient of the witnessed sign. -/
+private theorem entry_of_check {p : BPoly} {w : SignWitness}
     (h : s.checkValue (Hex.Coverings.BPoly.lead p) w = true) (hw : w.sign ≠ 0) :
     Entry θ (p, w.sign) := by
   have hs := LiteralSample.checkValue_sound hI hθ h
@@ -385,8 +414,12 @@ theorem entry_of_check {p : BPoly} {w : SignWitness}
   exact ⟨BPoly.spec_ne_zero hne, hd, by rw [hl]; exact hs⟩
 
 omit hI in
-/-- One step identity `c · prev = q · cur - e · next + m · carry` at `θ`. -/
-theorem step_spec {st : Step} {prev cur : BPoly}
+/-- Let `θ` be the only root of the defining polynomial `m = s.m` in the isolating interval. If
+the step identity `c · prev = q · cur - e · next + m · carry` holds between the polynomials with
+coefficients in `ℤ[y]`, where `c` is `st.scale`, `q` is `st.quotient` and `e` is
+`st.nextScale`, then specializing `y` to `θ` gives `c · prev = q · cur - e · next` over `ℝ`: the
+carry term vanishes because `m(θ) = 0`. -/
+private theorem step_spec {st : Step} {prev cur : BPoly}
     (h : Hex.Coverings.BPoly.beq (DensePoly.scale (LiteralSample.constZ st.scale) prev)
       (st.quotient * cur - DensePoly.scale (LiteralSample.constZ st.nextScale) st.next +
         Hex.Coverings.BPoly.scaleT s.m st.carry) = true) :
@@ -397,7 +430,11 @@ theorem step_spec {st : Step} {prev cur : BPoly}
     BPoly.spec_scaleT, eval_m hθ, C_0, zero_mul, add_zero, toPolyℝ_constZ, eval_C,
     toPolyℝ_constZ, eval_C] at this
 
-theorem polys_go : ∀ (steps : List Step) (prev cur : BPoly × Int) (acc out : List (BPoly × Int)),
+/-- Invariant of `Chain.polys.go`: from a predecessor whose specialization is nonzero and an entry
+`cur`, a successful run returns `acc.reverse ++ cur :: rest`, where every member of `rest` is an
+entry and `prev :: cur :: rest` specializes to a signed remainder sequence. -/
+private theorem polys_go :
+    ∀ (steps : List Step) (prev cur : BPoly × Int) (acc out : List (BPoly × Int)),
     Chain.polys.go s steps prev cur acc = some out → BPoly.spec θ prev.1 ≠ 0 → Entry θ cur →
     ∃ rest, out = acc.reverse ++ cur :: rest ∧ (∀ e ∈ rest, Entry θ e) ∧
       TauCeti.Sturm.IsSignedRemainderSeq ((prev :: cur :: rest).map (BPoly.spec θ ·.1))
@@ -446,7 +483,7 @@ theorem polys_go : ∀ (steps : List Step) (prev cur : BPoly × Int) (acc out : 
 
 omit hI hθ in
 /-- The derivative of an entry of positive degree is an entry with the same leading sign. -/
-theorem entry_deriv {p : BPoly} {l : Int} (hp : Entry θ (p, l))
+private theorem entry_deriv {p : BPoly} {l : Int} (hp : Entry θ (p, l))
     (hd : (Hex.Coverings.BPoly.deriv p).size ≠ 0) : Entry θ (Hex.Coverings.BPoly.deriv p, l) := by
   obtain ⟨hne, hdeg, hl⟩ := hp
   set P := BPoly.spec θ p
@@ -541,13 +578,17 @@ end Chain
 
 /-! ## Sign variations -/
 
+/-- Counting sign changes, ignoring zeros, in the integer signs of `L` (`signVar`) gives Mathlib's
+`List.signVariations L`. -/
 theorem signVar_sgn (L : List ℝ) : signVar (L.map sgn) = L.signVariations := by
   have hcast : ∀ s : SignType, SignType.sign (s : Int) = s := by decide
   rw [signVar_eq_list]
   apply List.signVariations_congr
   simp [List.map_map, Function.comp_def, hcast]
 
-theorem signVar_negInf {θ : ℝ} {ps : List (BPoly × Int)} (h : ∀ e ∈ ps, Entry θ e) :
+/-- On chain entries, the signs at `-∞`, each leading sign times `(-1) ^ (size - 1)`, give the sign
+variations of the specialized chain at `-∞`. -/
+private theorem signVar_negInf {θ : ℝ} {ps : List (BPoly × Int)} (h : ∀ e ∈ ps, Entry θ e) :
     signVar (signsNegInf ps) = TauCeti.Sturm.signVariationsAtBot (ps.map (BPoly.spec θ ·.1)) := by
   rw [TauCeti.Sturm.signVariationsAtBot_def, ← signVar_sgn, List.map_map, List.map_map,
     signsNegInf]
@@ -563,7 +604,9 @@ theorem signVar_negInf {θ : ℝ} {ps : List (BPoly × Int)} (h : ∀ e ∈ ps, 
   · rw [ho.neg_one_pow, ite_eq_right (by simpa [beq_iff_eq] using Nat.odd_iff.1 ho), mul_neg_one]
     simp only [sgn, Left.sign_neg, SignType.coe_neg]
 
-theorem signVar_posInf {θ : ℝ} {ps : List (BPoly × Int)} (h : ∀ e ∈ ps, Entry θ e) :
+/-- On chain entries, the leading signs give the sign variations of the specialized chain at
+`+∞`. -/
+private theorem signVar_posInf {θ : ℝ} {ps : List (BPoly × Int)} (h : ∀ e ∈ ps, Entry θ e) :
     signVar (ps.map (·.2)) = TauCeti.Sturm.signVariationsAtTop (ps.map (BPoly.spec θ ·.1)) := by
   rw [TauCeti.Sturm.signVariationsAtTop_def, ← signVar_sgn, List.map_map, List.map_map]
   congr 1
@@ -571,6 +614,8 @@ theorem signVar_posInf {θ : ℝ} {ps : List (BPoly × Int)} (h : ∀ e ∈ ps, 
   rintro ⟨p, l⟩ hp
   exact (h _ hp).2.2
 
+/-- Checked sign witnesses at the point `a(θ) / d(θ)`, with `d(θ) > 0`, are the signs there of the
+specializations of the chain's polynomials. -/
 theorem signsAt_sound {s : LiteralSample} {I : DyadicInterval} (hI : s.interval? = some I)
     {θ : ℝ} (hθ : rootsOf s I = {θ}) {a d : ZPoly} (hd : 0 < (toPolyℝ d).eval θ) :
     ∀ {ps : List (BPoly × Int)} {ws : List SignWitness} {l : List Int},
@@ -609,7 +654,10 @@ theorem signsAt_sound {s : LiteralSample} {I : DyadicInterval} (hI : s.interval?
 
 /-! ## Root counts -/
 
-theorem filter_lt_eq {R : Finset ℝ} {lo b hi : ℝ} (hlo : lo ∉ R) (hb : lo < b) (hbh : b < hi)
+/-- If `lo < b < hi`, `lo ∉ R`, and every element of `R` in `(lo, hi)` equals `b`, then the elements
+of `R` strictly below `b` are exactly those strictly below `lo`. -/
+private theorem filter_lt_eq {R : Finset ℝ} {lo b hi : ℝ} (hlo : lo ∉ R) (hb : lo < b)
+    (hbh : b < hi)
     (h : ∀ r ∈ R, lo < r → r < hi → r = b) : R.filter (· < b) = R.filter (· < lo) := by
   ext r
   simp only [Finset.mem_filter, and_congr_right_iff]
@@ -641,9 +689,13 @@ theorem Fact.check_arity {s : LiteralSample} {j : ℕ} {f : KPoly} {fact : Fact}
     Decidable.not_not] at hg
   exact ⟨hg.1, fun u hu ↦ hg.2 u hu⟩
 
-/-- **Root counts.** A checked fact for a member `f` of level `j` at a checked sample gives the
-number of distinct real roots of `f` over the sample prefix, the number below the sample
-coordinate `b`, and whether `b` is a root. -/
+/-- **Root counts.** Let the sample `s` have isolating interval `I` in which `θ` is the only root of
+its defining polynomial, and let every coordinate of `s` have a positive denominator. Let `q` be the
+fibre of `f` over the first `j - 1` coordinates of the sample point: `q(t)` is `f` evaluated at
+those coordinates followed by `t`. If `fact.check s j f` accepts with the count `c`, then the sample
+point has a coordinate `b` at index `j - 1`, `c.zero` holds exactly when `q = 0`, and if `q ≠ 0`
+then `c` gives the number of distinct real roots of `q`, the number of them strictly below `b`, and
+whether `b` is a root of `q`. -/
 theorem Fact.check_sound {s : LiteralSample} {I : DyadicInterval}
     (hI : s.interval? = some I) {θ : ℝ} (hθ : rootsOf s I = {θ}) (hcs : ∀ c ∈ s.coords, 0 < c.2)
     {j : ℕ} {f : KPoly} {fact : Fact} {c : Count} (h : fact.check s j f = some c)

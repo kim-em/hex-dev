@@ -1,0 +1,33 @@
+Hex.VirtualSubst.Bench.psatzMonomials    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=39b8206-dirty, 2026-12-22T23:22:55Z, host=dev-desktop
+  param  per-call    repeats  C
+      1   55.000 ns  ×2^20    C= —     [trial 1/3]
+      4  461.000 ns  ×2^17    C=28.952 [trial 1/3] †
+     16    3.451 µs  ×2^14    C=13.270 [trial 1/3]
+     64   49.445 µs  ×2^11    C=11.995 [trial 1/3]
+    256  656.358 µs  ×2^7     C=10.048 [trial 1/3]
+  1_024   11.126 ms  ×2^3     C=10.611 [trial 1/3]
+      1   60.000 ns  ×2^20    C= —     [trial 2/3]
+      4  464.000 ns  ×2^17    C=28.952 [trial 2/3] †
+     16    3.342 µs  ×2^15    C=13.270 [trial 2/3]
+     64   49.132 µs  ×2^11    C=11.995 [trial 2/3]
+    256  658.475 µs  ×2^7     C=10.048 [trial 2/3]
+  1_024   10.800 ms  ×2^3     C=10.611 [trial 2/3]
+      1   60.000 ns  ×2^20    C= —     [trial 3/3]
+      4  463.000 ns  ×2^17    C=28.952 [trial 3/3] †
+     16    3.396 µs  ×2^15    C=13.270 [trial 3/3]
+     64   48.577 µs  ×2^11    C=11.995 [trial 3/3]
+    256  661.226 µs  ×2^7     C=10.048 [trial 3/3]
+  1_024   11.177 ms  ×2^3     C=10.611 [trial 3/3]
+  verdict: consistent with declared complexity (cMin=10.048, cMax=13.270, β=-0.061)
+  per-spawn floor (harness self-measurement): 35.645 ms
+  peak RSS: 71_248 kB..123_428 kB (across 18 ok row(s))
+  trial summaries (3 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        1  3/3      60.000 ns   55.000 ns   60.000 ns  7.636%
+        4  3/3     463.000 ns  461.000 ns  464.000 ns  0.621%
+       16  3/3       3.396 µs    3.342 µs    3.451 µs  3.229%
+       64  3/3      49.132 µs   48.577 µs   49.445 µs  1.766%
+      256  3/3     658.475 µs  656.358 µs  661.226 µs  0.739%
+    1_024  3/3      11.126 ms   10.800 ms   11.177 ms  3.387%
+exported to reports/data/hex-virtual-subst-bench/run1-psatzMonomials.jsonl

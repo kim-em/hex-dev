@@ -204,6 +204,7 @@ def signM {m : Type → Type} [Monad m] (tick : m PUnit) (s : Array RAN) (p : Po
       tick
       return v.sign
 
+/-- At `tick = pure ()` in `Id`, `signM` is `sign`. -/
 theorem signM_id (s : Array RAN) (p : Poly n) : Id.run (signM (pure ()) s p) = sign s p := by
   unfold signM sign
   generalize toRats? s = o
@@ -232,6 +233,7 @@ def specializeM {m : Type → Type} [Monad m] (tick : m PUnit) (s : Array RAN) (
     m (Array RAN) :=
   (Poly.coeffsIn s.size p).mapM (Sample.evalM tick s)
 
+/-- At `tick = pure ()` in `Id`, `specializeM` is `specialize`. -/
 theorem specializeM_id (s : Array RAN) (p : Poly n) :
     Id.run (specializeM (pure ()) s p) = specialize s p := by
   simp only [specializeM, specialize, Array.idRun_mapM, Sample.evalM_id]
@@ -337,7 +339,12 @@ def midpoint (lo hi : Option RAN) : RAN :=
 unbounded side. Falls back to the exact midpoint if refinement to 8192 bits
 does not separate the ends. -/
 def ratBetween (lo hi : Option RAN) : RAN :=
-  let rec go : Nat → Int → RAN
+  let rec
+    /-- `go fuel prec` takes an upper rational bound of `lo` and a lower rational bound of `hi`
+    at precision `prec`. When an end is unbounded or the bounds are strictly ordered, it
+    returns `simplestBetween` of them as a real algebraic number; otherwise it doubles `prec`.
+    With no fuel left it returns `midpoint lo hi`. -/
+    go : Nat → Int → RAN
     | 0, _ => midpoint lo hi
     | fuel + 1, prec =>
       let l := lo.map fun a => (ratBounds a prec).2
@@ -539,7 +546,11 @@ def fieldRoot? (sγ x : RAN) (f : DensePoly (QAdjoin sγ.toAlgebraic)) : Option 
   else if h.natDegree = g.natDegree then some true
   else
     let cof := g / h
-    let rec go : Nat → Int → Option Bool
+    let rec
+      /-- `go fuel prec` encloses `h(x)` and `(g / h)(x)` at precision `prec`: `some false` when
+      the enclosure of `h(x)` excludes zero, `some true` when that of `(g / h)(x)` does, and
+      otherwise a retry at doubled precision; `none` when the fuel runs out. -/
+      go : Nat → Int → Option Bool
       | 0, _ => none
       | fuel + 1, prec =>
         let gb := ratBounds sγ prec

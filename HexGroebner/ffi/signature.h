@@ -44,6 +44,35 @@ static inline uint64_t sig_inverse(uint64_t p,uint64_t a) {
     while(e) {if(e&1) result=result*base%p;base=base*base%p;e>>=1;}
     return result;
 }
+/* Whether 3 <= p < 2^32 is prime: Miller-Rabin to the bases 2, 7 and 61,
+   which is exact below 4759123141. */
+static int sig_prime(uint64_t p) {
+    if(p<3 || p>UINT32_MAX || !(p&1)) return 0;
+    if(p==7 || p==61) return 1;
+    uint64_t d=p-1;unsigned r=0;
+    while(!(d&1)) {d>>=1;++r;}
+    static const uint64_t bases[3]={2,7,61};
+    for(unsigned i=0;i<3;++i) {
+        uint64_t x=1,b=bases[i]%p,e=d;
+        while(e) {if(e&1) x=x*b%p;b=b*b%p;e>>=1;}
+        if(x==1 || x==p-1) continue;
+        unsigned j=1;
+        for(;j<r;++j) {x=x*x%p;if(x==p-1) break;}
+        if(j==r) return 0;
+    }
+    return 1;
+}
+/* sig_inverse(p,a) for a prime p < 2^32, by the extended Euclidean algorithm:
+   a % p has a unique inverse when nonzero, and both give 0 when it is zero. */
+static inline uint64_t sig_euclid(uint64_t p,uint64_t a) {
+    uint32_t r0=(uint32_t)p,r1=(uint32_t)(a%p);
+    int64_t t0=0,t1=1;
+    while(r1) {
+        uint32_t q=r0/r1,r=r0-q*r1;r0=r1;r1=r;
+        int64_t t=t0-(int64_t)q*t1;t0=t1;t1=t;
+    }
+    return (uint64_t)(t0<0?t0+(int64_t)p:t0);
+}
 
 /* One pivot: u32 columns and u32 monic values, private copies or aliases. */
 /* 32-bit words of rows, which may be Lean's byte storage read in place. */
@@ -64,7 +93,13 @@ struct sig_frame {
     uint32_t *ocol,*oval;     /* one row's output */
     void **owned;size_t nowned,capowned;
     uint8_t *at,*end;         /* free part of the current chunk (`sig_words`) */
+    int prime;                /* sig_prime(p) */
 };
+
+/* sig_inverse(p,a), by sig_euclid when p is prime. */
+static inline uint64_t sig_inv(const struct sig_frame *f,uint64_t a) {
+    return f->prime?sig_euclid(f->p,a):sig_inverse(f->p,a);
+}
 
 static int sig_own(struct sig_frame *f,void *x) {
     if(!x) return 0;
@@ -290,7 +325,7 @@ static void sig_band(struct sig_frame *f,uint64_t *bd,const sig_u32 *const *bc,
                 }
             uint64_t v=acc%p;
             if(v && owner<b) {rel[b][owner]=v*inv[owner]%p;v=0;++*reductions;}
-            else if(v && lead[b]==UINT64_MAX) {lead[b]=k;owner=b;inv[b]=sig_inverse(p,v);}
+            else if(v && lead[b]==UINT64_MAX) {lead[b]=k;owner=b;inv[b]=sig_inv(f,v);}
             e[b]=v;
             if(v) {oc[b][on[b]]=(uint32_t)k;ov[b][on[b]++]=(uint32_t)v;}
         }
@@ -672,7 +707,7 @@ static void sig_band16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *bc
                 rel[b][owner]=v*inv[owner]%p;v=0;++*reductions;
                 if(rel[b][owner]) {rm[b]|=UINT32_C(1)<<owner;rany|=UINT32_C(1)<<b;}
             }
-            else if(v && lead[b]==UINT64_MAX) {lead[b]=k;owner=b;inv[b]=(uint32_t)sig_inverse(p,v);}
+            else if(v && lead[b]==UINT64_MAX) {lead[b]=k;owner=b;inv[b]=(uint32_t)sig_inv(f,v);}
             e[b]=v;
             if(v) {em|=UINT32_C(1)<<b;oc[b][on[b]]=(uint32_t)k;ov[b][on[b]++]=v;}
         }
@@ -926,7 +961,7 @@ static void sig_band32(struct sig_frame *f,uint32_t *bd,const sig_u32 *const *bc
                 rel[b][owner]=(uint32_t)((uint64_t)v*inv[owner]%p);v=0;++*reductions;
                 if(rel[b][owner]) {rm[b]|=UINT32_C(1)<<owner;rany|=UINT32_C(1)<<b;}
             }
-            else if(v && lead[b]==UINT64_MAX) {lead[b]=k;owner=b;inv[b]=(uint32_t)sig_inverse(p,v);}
+            else if(v && lead[b]==UINT64_MAX) {lead[b]=k;owner=b;inv[b]=(uint32_t)sig_inv(f,v);}
             e[b]=v;
             if(v) {em|=UINT32_C(1)<<b;oc[b][on[b]]=(uint32_t)k;ov[b][on[b]++]=v;}
         }
@@ -1061,7 +1096,7 @@ static void sig_group16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *b
                     ln[b].fate=1;il=(int)b;
                     uint32_t *pc=malloc(4*bn[b]),*pw=malloc(4*bn[b]);
                     if(!pc || !pw) sig_oom();
-                    uint32_t iv=(uint32_t)sig_inverse(p,bv[b][0]);
+                    uint32_t iv=(uint32_t)sig_inv(f,bv[b][0]);
                     ln[b].unit=bv[b][0]*iv%p==1;
                     memcpy(pc,bc[b],4*bn[b]);
                     for(uint32_t i=0;i<bn[b];++i) pw[i]=bv[b][i]*iv%p;
@@ -1084,7 +1119,7 @@ static void sig_group16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *b
                 ln[b].redm|=UINT32_C(1)<<owner;
                 if(rel[b][owner]) {rm[b]|=UINT32_C(1)<<owner;rany|=UINT32_C(1)<<b;ln[b].relm|=UINT32_C(1)<<owner;}
             }
-            else if(v && lead[b]==UINT64_MAX) {lead[b]=k;owner=b;inv[b]=(uint32_t)sig_inverse(p,v);}
+            else if(v && lead[b]==UINT64_MAX) {lead[b]=k;owner=b;inv[b]=(uint32_t)sig_inv(f,v);}
             e[b]=v;
             if(v) {em|=UINT32_C(1)<<b;oc[b][on[b]]=(uint32_t)k;ov[b][on[b]++]=v;}
         }
@@ -1212,7 +1247,7 @@ static void sig_group32(struct sig_frame *f,uint32_t *bd,const sig_u32 *const *b
                     ln[b].fate=1;il=(int)b;
                     uint32_t *pc=malloc(4*bn[b]),*pw=malloc(4*bn[b]);
                     if(!pc || !pw) sig_oom();
-                    uint64_t iv=sig_inverse(p,bv[b][0]);
+                    uint64_t iv=sig_inv(f,bv[b][0]);
                     ln[b].unit=(uint64_t)bv[b][0]*iv%p==1;
                     memcpy(pc,bc[b],4*bn[b]);
                     for(uint32_t i=0;i<bn[b];++i) pw[i]=(uint32_t)((uint64_t)bv[b][i]*iv%p);
@@ -1235,7 +1270,7 @@ static void sig_group32(struct sig_frame *f,uint32_t *bd,const sig_u32 *const *b
                 ln[b].redm|=UINT32_C(1)<<owner;
                 if(rel[b][owner]) {rm[b]|=UINT32_C(1)<<owner;rany|=UINT32_C(1)<<b;ln[b].relm|=UINT32_C(1)<<owner;}
             }
-            else if(v && lead[b]==UINT64_MAX) {lead[b]=k;owner=b;inv[b]=(uint32_t)sig_inverse(p,v);}
+            else if(v && lead[b]==UINT64_MAX) {lead[b]=k;owner=b;inv[b]=(uint32_t)sig_inv(f,v);}
             e[b]=v;
             if(v) {em|=UINT32_C(1)<<b;oc[b][on[b]]=(uint32_t)k;ov[b][on[b]++]=v;}
         }
@@ -2022,7 +2057,7 @@ static uint64_t sig_group(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg
         for(unsigned c=0;c<ns;++c) {
             unsigned b=s[c];uint64_t row=gr[b];
             if(!on[b]) {A->kinds[row-start]=0;continue;}
-            uint64_t inv=sig_inverse(p,ov[b][0]);
+            uint64_t inv=sig_inv(f,ov[b][0]);
             if(ov[b][0]*inv%p!=1) {A->rejected=1;break;}
             uint32_t *pc=malloc(on[b]*4),*pvv=malloc(on[b]*4);
             if(!sig_own(f,pc) || !sig_own(f,pvv)) lean_internal_panic_out_of_memory();
@@ -2047,7 +2082,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
     if(p<3 || p>=UINT64_C(2147483648) || !lean_is_scalar(columns_arg) || !lean_is_scalar(start_arg))
         return sig_reject();
     struct sig_frame f;memset(&f,0,sizeof f);
-    f.p=p;f.w=p<=256?1:p<=65536?2:4;f.columns=lean_unbox(columns_arg);
+    f.p=p;f.w=p<=256?1:p<=65536?2:4;f.columns=lean_unbox(columns_arg);f.prime=sig_prime(p);
     f.big=(UINT64_C(1)<<63)/p*p;
     size_t nr=lean_array_size(rows),np=lean_array_size(pcols);
     uint64_t start=lean_unbox(start_arg);
@@ -2109,7 +2144,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
         uint32_t head=x.col[0];
         if(mode!=1 && !f.slot[head]) {
             work+=n+1;
-            uint64_t inv=sig_inverse(p,x.val[0]);
+            uint64_t inv=sig_inv(&f,x.val[0]);
             if(x.val[0]*inv%p!=1) {sig_drop(&f,&x);rejected=1;break;}
             if(!sig_keep(&f,&x,inv)) lean_internal_panic_out_of_memory();
             f.slot[head]=(uint32_t)f.npiv;
@@ -2176,7 +2211,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
         for(unsigned b=nb;b-->0;) sig_drop(&f,&bx[b]);
         for(unsigned b=0;b<nb;++b) {
             if(!on[b]) {kinds[br[b]-start]=0;continue;}
-            uint64_t inv=sig_inverse(p,ov[b][0]);
+            uint64_t inv=sig_inv(&f,ov[b][0]);
             if(ov[b][0]*inv%p!=1) {rejected=1;break;}
             uint32_t *pc=malloc(on[b]*4),*pvv=malloc(on[b]*4);
             if(!sig_own(&f,pc) || !sig_own(&f,pvv)) lean_internal_panic_out_of_memory();

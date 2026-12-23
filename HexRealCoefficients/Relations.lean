@@ -12,13 +12,13 @@ public import HexRealCoefficients.Registration
 public import Mathlib.Algebra.Order.Group.Defs
 
 /-! Exact coefficients of comparisons over the algebraic field `K` of the
-source. Each comparison `a ⋈ b` is collected as the polynomial `a - b` in the
-quantified variable and the registered (or other non-algebraic) atoms, whose
-coefficients are closed algebraic expressions. A coefficient whose exact value
-is rational is replaced by that value, with the equality proved by the exact
-algebraic frontend, so relations in `K` such as `√2 · √2 = 2` or
-`√2 · √3 = √6` are used even when they only appear after polynomial
-arithmetic. -/
+source. Each supported comparison `a ⋈ b` is collected as the polynomial
+`a - b` in the quantified variable and opaque atoms (registered subjects and
+other non-algebraic closed terms), whose coefficients are closed algebraic
+expressions. A coefficient whose exact value is rational is replaced by that
+value, with the equality proved by the exact algebraic frontend, so relations
+in `K` such as `√2 · √2 = 2` or `√2 · √3 = √6` are used even when they only
+appear after polynomial arithmetic. -/
 
 public section
 
@@ -492,6 +492,7 @@ private def square (hit : Hit) (entries : Array (Name × Expr)) (x : Expr) (memo
   let mut linear : Poly := {}
   let mut constant : Poly := {}
   for (m, q) in p.toList do
+    -- `0` is the exact exponent of a variable absent from the monomial.
     let k := (m.find? (·.1 == ix)).map (·.2) |>.getD 0
     let rest := m.filter (·.1 != ix)
     if k == 2 && rest.isEmpty then leading := leading + q
@@ -557,6 +558,7 @@ private def quartic (hit : Hit) (entries : Array (Name × Expr)) (x : Expr) (mem
   let mut leading : Rat := 0
   let mut cubic : Poly := {}
   for (m, q) in p.toList do
+    -- `0` is the exact exponent of a variable absent from the monomial.
     let k := (m.find? (·.1 == ix)).map (·.2) |>.getD 0
     let rest := m.filter (·.1 != ix)
     if k == 4 && rest.isEmpty then leading := leading + q
@@ -572,7 +574,8 @@ private def quartic (hit : Hit) (entries : Array (Name × Expr)) (x : Expr) (mem
   let inner : Poly := Poly.add (({} : Poly).insert [(ix, 2)] 1) (shift.mul (Poly.atom ix))
   let remainder := p.add ((inner.mul inner).scale (-leading))
   unless ← remainder.small hit do return none
-  -- The remainder has degree at most two in `x` by construction.
+  -- The remainder has degree at most two in `x` by construction. `0` is the
+  -- exact exponent of a variable absent from a monomial.
   unless remainder.toList.all fun (m, _) => ((m.find? (·.1 == ix)).map (·.2) |>.getD 0) ≤ 2 do
     return none
   let some (collected, reduced, reduction) ← coefficients memo remainder atoms false

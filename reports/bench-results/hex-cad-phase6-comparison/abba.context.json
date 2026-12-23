@@ -1,0 +1,342 @@
+{
+  "cpu": 10,
+  "host": "dev-desktop",
+  "arms": [
+    {
+      "block": 1,
+      "arm": "A",
+      "part": "liftLines",
+      "commit": "1121e8374cf2047cded660bb9d81ccbfcc2a851c",
+      "start": "2026-12-23T01:21:05Z",
+      "load": [
+        50.71,
+        40.27,
+        45.46
+      ],
+      "rc": 0,
+      "end": "2026-12-23T01:22:55Z"
+    },
+    {
+      "block": 1,
+      "arm": "A",
+      "part": "fixed",
+      "commit": "1121e8374cf2047cded660bb9d81ccbfcc2a851c",
+      "start": "2026-12-23T01:22:55Z",
+      "load": [
+        36.04,
+        37.45,
+        43.82
+      ],
+      "rc": 0,
+      "end": "2026-12-23T01:24:08Z"
+    },
+    {
+      "block": 1,
+      "arm": "A",
+      "part": "compare",
+      "commit": "1121e8374cf2047cded660bb9d81ccbfcc2a851c",
+      "start": "2026-12-23T01:24:08Z",
+      "load": [
+        36.49,
+        37.37,
+        43.3
+      ],
+      "rc": 0,
+      "end": "2026-12-23T01:24:14Z"
+    },
+    {
+      "block": 1,
+      "arm": "B",
+      "part": "liftLines",
+      "commit": "5ec3fb9a3f1bb8d7e3a543c2839cc5a8b64873b6",
+      "start": "2026-12-23T01:24:14Z",
+      "load": [
+        35.65,
+        37.18,
+        43.21
+      ],
+      "rc": 0,
+      "end": "2026-12-23T01:26:05Z"
+    },
+    {
+      "block": 1,
+      "arm": "B",
+      "part": "fixed",
+      "commit": "5ec3fb9a3f1bb8d7e3a543c2839cc5a8b64873b6",
+      "start": "2026-12-23T01:26:05Z",
+      "load": [
+        36.0,
+        37.1,
+        42.51
+      ],
+      "rc": 0,
+      "end": "2026-12-23T01:27:16Z"
+    },
+    {
+      "block": 1,
+      "arm": "B",
+      "part": "compare",
+      "commit": "5ec3fb9a3f1bb8d7e3a543c2839cc5a8b64873b6",
+      "start": "2026-12-23T01:27:16Z",
+      "load": [
+        38.62,
+        37.47,
+        42.23
+      ],
+      "rc": 0,
+      "end": "2026-12-23T01:27:23Z"
+    },
+    {
+      "block": 2,
+      "arm": "B",
+      "part": "liftLines",
+      "commit": "5ec3fb9a3f1bb8d7e3a543c2839cc5a8b64873b6",
+      "start": "2026-12-23T01:27:23Z",
+      "load": [
+        40.38,
+        37.89,
+        42.32
+      ],
+      "rc": 0,
+      "end": "2026-12-23T01:29:13Z"
+    },
+    {
+      "block": 2,
+      "arm": "B",
+      "part": "fixed",
+      "commit": "5ec3fb9a3f1bb8d7e3a543c2839cc5a8b64873b6",
+      "start": "2026-12-23T01:29:13Z",
+      "load": [
+        22.34,
+        32.99,
+        40.11
+      ],
+      "rc": 0,
+      "end": "2026-12-23T01:30:24Z"
+    },
+    {
+      "block": 2,
+      "arm": "B",
+      "part": "compare",
+      "commit": "5ec3fb9a3f1bb8d7e3a543c2839cc5a8b64873b6",
+      "start": "2026-12-23T01:30:24Z",
+      "load": [
+        40.41,
+        35.49,
+        40.41
+      ],
+      "rc": 0,
+      "end": "2026-12-23T01:30:31Z"
+    },
+    {
+      "block": 2,
+      "arm": "A",
+      "part": "liftLines",
+      "commit": "1121e8374cf2047cded660bb9d81ccbfcc2a851c",
+      "start": "2026-12-23T01:30:31Z",
+      "load": [
+        39.89,
+        35.46,
+        40.38
+      ],
+      "rc": 0,
+      "end": "2026-12-23T01:32:21Z"
+    },
+    {
+      "block": 2,
+      "arm": "A",
+      "part": "fixed",
+      "commit": "1121e8374cf2047cded660bb9d81ccbfcc2a851c",
+      "start": "2026-12-23T01:32:21Z",
+      "load": [
+        52.7,
+        40.31,
+        41.5
+      ],
+      "rc": 0,
+      "end": "2026-12-23T01:33:33Z"
+    },
+    {
+      "block": 2,
+      "arm": "A",
+      "part": "compare",
+      "commit": "1121e8374cf2047cded660bb9d81ccbfcc2a851c",
+      "start": "2026-12-23T01:33:33Z",
+      "load": [
+        35.0,
+        37.61,
+        40.46
+      ],
+      "rc": 0,
+      "end": "2026-12-23T01:33:40Z"
+    },
+    {
+      "block": 3,
+      "arm": "A",
+      "part": "liftLines",
+      "commit": "1121e8374cf2047cded660bb9d81ccbfcc2a851c",
+      "start": "2026-12-23T01:33:40Z",
+      "load": [
+        34.04,
+        37.37,
+        40.37
+      ],
+      "rc": 0,
+      "end": "2026-12-23T01:35:30Z"
+    },
+    {
+      "block": 3,
+      "arm": "A",
+      "part": "fixed",
+      "commit": "1121e8374cf2047cded660bb9d81ccbfcc2a851c",
+      "start": "2026-12-23T01:35:30Z",
+      "load": [
+        38.21,
+        37.61,
+        40.1
+      ],
+      "rc": 0,
+      "end": "2026-12-23T01:36:42Z"
+    },
+    {
+      "block": 3,
+      "arm": "A",
+      "part": "compare",
+      "commit": "1121e8374cf2047cded660bb9d81ccbfcc2a851c",
+      "start": "2026-12-23T01:36:42Z",
+      "load": [
+        33.87,
+        36.57,
+        39.57
+      ],
+      "rc": 0,
+      "end": "2026-12-23T01:36:48Z"
+    },
+    {
+      "block": 3,
+      "arm": "B",
+      "part": "liftLines",
+      "commit": "5ec3fb9a3f1bb8d7e3a543c2839cc5a8b64873b6",
+      "start": "2026-12-23T01:36:48Z",
+      "load": [
+        34.36,
+        36.63,
+        39.57
+      ],
+      "rc": 0,
+      "end": "2026-12-23T01:38:37Z"
+    },
+    {
+      "block": 3,
+      "arm": "B",
+      "part": "fixed",
+      "commit": "5ec3fb9a3f1bb8d7e3a543c2839cc5a8b64873b6",
+      "start": "2026-12-23T01:38:37Z",
+      "load": [
+        31.28,
+        35.28,
+        38.77
+      ],
+      "rc": 0,
+      "end": "2026-12-23T01:39:49Z"
+    },
+    {
+      "block": 3,
+      "arm": "B",
+      "part": "compare",
+      "commit": "5ec3fb9a3f1bb8d7e3a543c2839cc5a8b64873b6",
+      "start": "2026-12-23T01:39:49Z",
+      "load": [
+        25.25,
+        32.37,
+        37.47
+      ],
+      "rc": 0,
+      "end": "2026-12-23T01:39:55Z"
+    },
+    {
+      "block": 4,
+      "arm": "B",
+      "part": "liftLines",
+      "commit": "5ec3fb9a3f1bb8d7e3a543c2839cc5a8b64873b6",
+      "start": "2026-12-23T01:39:55Z",
+      "load": [
+        25.87,
+        32.39,
+        37.45
+      ],
+      "rc": 0,
+      "end": "2026-12-23T01:41:45Z"
+    },
+    {
+      "block": 4,
+      "arm": "B",
+      "part": "fixed",
+      "commit": "5ec3fb9a3f1bb8d7e3a543c2839cc5a8b64873b6",
+      "start": "2026-12-23T01:41:45Z",
+      "load": [
+        23.69,
+        29.8,
+        35.96
+      ],
+      "rc": 0,
+      "end": "2026-12-23T01:42:57Z"
+    },
+    {
+      "block": 4,
+      "arm": "B",
+      "part": "compare",
+      "commit": "5ec3fb9a3f1bb8d7e3a543c2839cc5a8b64873b6",
+      "start": "2026-12-23T01:42:57Z",
+      "load": [
+        28.15,
+        29.52,
+        35.39
+      ],
+      "rc": 0,
+      "end": "2026-12-23T01:43:03Z"
+    },
+    {
+      "block": 4,
+      "arm": "A",
+      "part": "liftLines",
+      "commit": "1121e8374cf2047cded660bb9d81ccbfcc2a851c",
+      "start": "2026-12-23T01:43:03Z",
+      "load": [
+        30.62,
+        30.01,
+        35.52
+      ],
+      "rc": 0,
+      "end": "2026-12-23T01:44:54Z"
+    },
+    {
+      "block": 4,
+      "arm": "A",
+      "part": "fixed",
+      "commit": "1121e8374cf2047cded660bb9d81ccbfcc2a851c",
+      "start": "2026-12-23T01:44:54Z",
+      "load": [
+        36.75,
+        32.14,
+        35.65
+      ],
+      "rc": 0,
+      "end": "2026-12-23T01:46:06Z"
+    },
+    {
+      "block": 4,
+      "arm": "A",
+      "part": "compare",
+      "commit": "1121e8374cf2047cded660bb9d81ccbfcc2a851c",
+      "start": "2026-12-23T01:46:06Z",
+      "load": [
+        36.46,
+        33.6,
+        35.92
+      ],
+      "rc": 0,
+      "end": "2026-12-23T01:46:12Z"
+    }
+  ]
+}

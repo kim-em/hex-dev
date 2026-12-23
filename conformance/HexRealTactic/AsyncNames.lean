@@ -6,6 +6,7 @@ Authors: Kim Morrison
 import HexRCF.SourceIdentityCases
 import KernelReplay.FiniteTower
 import HexRealCoefficients
+import HexRealCoefficients.Fixtures
 
 /-! # Auxiliary declarations in asynchronously elaborated theorems
 

@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Paired AB/BA run of the HexCAD registrations on one leased CPU.
+
+Usage: abba.py A_TREE B_TREE OUTDIR. Each arm runs three `hexcad_bench`
+processes in turn, each in its own 32G memory scope without swap: `run` of
+the parametric `liftLines` (4 outer trials), `run` of every fixed
+registration, and `compare` of the three operator answers. Blocks run in the
+order AB, BA, AB, BA, and every export and log is kept.
+"""
+import json, os, subprocess, sys, time
+from pathlib import Path
+a, b, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+sys.path.insert(0, str(b))
+from scripts.bench.cpu_lease import cpu_lease
+from scripts.bench import neutral
+P = "Hex.CAD.Bench."
+FIXED = ["circleParabolaQE", "kahanCentreQE", "kahanCentreMcCallumQE", "kahanCentreLazardQE",
+         "davenportHeintzQE", "quadraticRootQE", "boundedAboveQE", "kahanAxisMcCallumQE",
+         "kahanAxisLazardQE", "phi2LazardQE", "certifyKahanCentre", "certifyPhi2"]
+ANSWERS = ["answersCollins", "answersMcCallum", "answersLazard"]
+out.mkdir(parents=True, exist_ok=True)
+now = lambda: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+cpu, lease = cpu_lease()
+try:
+    os.sched_setaffinity(0, {cpu})
+    log = {"cpu": cpu, "host": neutral.host(), "arms": []}
+    k = 0
+    for order in ["AB", "BA", "AB", "BA"]:
+        k += 1
+        for arm in order:
+            tree = a if arm == "A" else b
+            commit = subprocess.check_output(["git", "-C", str(tree), "rev-parse", "HEAD"], text=True).strip()
+            for part, args in [("liftLines", ["run", P + "liftLines", "--outer-trials", "4"]),
+                               ("fixed", ["run"] + [P + f for f in FIXED]),
+                               ("compare", ["compare"] + [P + f for f in ANSWERS])]:
+                name = f"block{k}-{arm}-{part}"
+                entry = {"block": k, "arm": arm, "part": part, "commit": commit, "start": now(),
+                         "load": os.getloadavg()}
+                cmd = ["systemd-run", "--user", "--scope", "-q", "-p", "MemoryMax=32G",
+                       "-p", "MemorySwapMax=0", ".lake/build/bin/hexcad_bench"] + args + \
+                      ["--export-file", str(out / f"{name}.jsonl")]
+                with open(out / f"{name}.txt", "w") as f:
+                    entry["rc"] = subprocess.run(cmd, cwd=tree, stdout=f, stderr=subprocess.STDOUT).returncode
+                entry["end"] = now()
+                log["arms"].append(entry)
+                (out / "abba.context.json").write_text(json.dumps(log, indent=2) + "\n")
+finally:
+    lease.close()
+print("ABBA-DONE")

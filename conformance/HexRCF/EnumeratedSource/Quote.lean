@@ -8,6 +8,7 @@ import HexRealCoefficients.SourceIdentityQuote
 import HexRealCoefficients.RootHeader
 import HexRealCoefficients.RootPrepare
 import HexRealCoefficients.RationalQuote
+import HexRealCoefficients.Fixtures
 
 /-! Restore enumerated source proposals from literal descriptors and graphs.
 The native producer and its selected-root value never enter these proofs. The

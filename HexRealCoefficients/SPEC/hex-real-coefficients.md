@@ -203,17 +203,24 @@ The algebraic handler (`CommonTactic.lean`) proceeds as follows.
    isolate its real roots with Sturm–Tarski queries at dyadic endpoints, and
    record every atom's sign at every root and at a dyadic sample of every
    sector. The search decides field-element signs by prepared Sturm–Tarski
-   queries on the authenticated generator interval. When
-   `rcf.algebraic.intervalSigns` is set (the default), each entry of the
+   queries on the authenticated generator interval. Each entry of the
    replayed sign table carries exact Horner evidence on that interval where it
    resolves the sign and a full query otherwise; the shared generator interval
    takes at most `rcf.algebraic.signRefinements` checked refinement steps, and
    the producer keeps the final refined interval only when its table has fewer
-   full queries than the original. When the
-   option is unset, every entry carries a full query. When the direct isolation
+   full queries than the original. When the direct isolation
    proposal fails, or replay rejects it, fixed-field carrier-root enclosures
    are tried at precisions of 1, 2, 4, … bits, `rcf.algebraic.maxDoublings`
-   attempts at first and twice as many after each exhausted attempt. No
+   attempts at first and twice as many after each exhausted attempt.
+   `rcf.algebraic.directDepth` (default 256) bounds the bisection depth of
+   the direct isolation proposal (`FieldIsolate.propose?`) on the fixed-field
+   path, and of root isolation in polynomial cell construction over
+   registered-constant bounds; the carrier-root enclosure fallback does not
+   use it. An exhausted search of `Environment.proveReplay` names it together
+   with `maxDoublings`; on an exhausted attempt the tactic's fixed-field
+   search instead retries with twice the budget (one when the budget is zero),
+   and polynomial cell construction reports unresolved root isolation without
+   naming it. No
    known input reaches the rejected-proposal fallback; it remains because
    replay's acceptance of the intervals `FieldIsolate.propose?` emits is
    unproved.
@@ -608,6 +615,31 @@ coordinate collection reaches it alone; in `√π + 1` the coordinate is the who
 sum, whose enclosure encloses `√π` recursively. As for exact-handler deferral, the goal's syntax
 decides, so a registered algebraic alias under a root keeps the exact algebraic
 route.
+
+Some producers read an undecided sign as `0`. `PolynomialBuild.buildResult`
+and `buildResultM` build the radical's chains, isolation and atom rows this
+way; `PolynomialSigns.build?` then re-derives every sign the certificate reads
+with `PolynomialBounds.sign?` and fails on an undecided one, and
+`PolynomialBuild.check`, which the kernel replays and
+`PolynomialBuild.check_sound` proves sound, re-checks the result.
+`Finite.repeatedRoot` also reads an undecided sign as `0`; its result only
+decides whether the pass retries. In the fixed field, `FieldBuild.proposalSign`
+falls back to `0` only when the real embedding fails to convert; on a checked
+embedding `FieldBuild.canonical_isSome` excludes the fallback and
+`FieldBuild.proposalSign_spec` gives the exact sign. `FieldProgram.get` and
+`getReal` read an out-of-range operand index as `0` in both the executable and
+the real semantics, so operand indices are not validated:
+`FieldProgram.value_plain` proves that the unguarded evaluation agrees with the
+real one at a real embedding of the root when the leaf values agree, and
+`FieldProgram.run_eq` relates the guarded `run` to it when its limits suffice
+and no divisor is zero. The emitted theorem rests instead on the preparation's
+`valuationProof`, built by `CommonTactic.coordinates`: for each
+coordinate `i` it proves `Field.value rep (values i) = source.valuation i`. The
+tactic replays the formula at the quoted coordinates, transports the verdict
+along that equality to the source valuation, and the `rcf` dispatcher checks
+the assembled proof against the original goal in the kernel.
+`Coefficients.Coordinates.authenticate` checks the same equality for inputs
+supplied through the public preparation API.
 
 ```lean
 example : ∀ x : ℝ, x ^ 2 > Real.pi - 4 := by rcf

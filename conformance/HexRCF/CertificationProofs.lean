@@ -6,8 +6,10 @@ Authors: Kim Morrison
 module
 
 public import HexRealCoefficients.Basic
+public import HexRealCoefficients.Fixtures
 public import HexRCF.CertificationInputs
 public meta import HexRealCoefficients.Basic
+public meta import HexRealCoefficients.Fixtures
 public meta import HexRCF.CertificationInputs
 public meta import Lean.Elab.Tactic
 public meta import HexRCF.ProofEvidence

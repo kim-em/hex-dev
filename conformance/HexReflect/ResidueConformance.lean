@@ -22,7 +22,10 @@ and polynomial domains,
 and preservation of executable ring operations.
 **Covered edge cases:** composite and oversized characteristic, missing domain
 and characteristic evidence, domain evidence that a local instance supplies
-after a decline in the same session, incompatible ring operations,
+after a decline in the same session, characteristic evidence that a local
+instance supplies or withdraws while a session is growing or supplies after
+it has sealed, incompatible ring
+operations,
 characteristic zero, and unknown characteristic.
 -/
 
@@ -117,9 +120,8 @@ run_meta do
     let entry : LocalInstance := { className := ``Inhabited, fvar := mkConst ``instInhabitedNat }
     let outcome ← withTheReader Meta.Context
       (fun ctx => { ctx with localInstances := ctx.localInstances.push entry }) (reflectRing x)
-    match outcome with
-    | .success _ _ => pure ()
-    | o => throwError "no selection: {o.toMessageData (fun _ => "entry")}"
+    let .success entry _ := outcome | throwError "{outcome.toMessageData (fun _ => "entry")}"
+    unless entry.conversion.provider.id == residueCoefficientsId do throwError "wrong provider"
   logInfo "a local instance that is not a free variable is part of the selection key"
 
 private def declineProbe (p : Nat) (reason : String) : MetaM Unit := do
@@ -193,6 +195,70 @@ run_meta do
                 "the classified ring operations do not agree with the Mathlib ring" do
               throwError "wrong decline"
     logInfo "arbitrary characteristic-three field: missing CharP declines, supplied CharP reifies"
+
+/-- Run `k` under a local Mathlib `CharP F 3` instance and the Grind
+characteristic evidence it supplies. -/
+private def withCharThree (f : Expr) (k : Expr → Expr → ReflectM α) : ReflectM α := do
+  let charTy ← mkAppOptM ``CharP #[f, none, mkNatLit 3]
+  withLocalDecl `char .instImplicit charTy fun char => do
+    let charProof ← mkAppOptM ``isCharP_of_charP #[f, none, mkNatLit 3, char]
+    withLetDecl `grindChar (← inferType charProof) charProof fun grindChar => k char grindChar
+
+-- The classification of a carrier follows its characteristic evidence while a
+-- session's environment is growing. In the first session, characteristic
+-- evidence that a local instance supplies after the carrier was classified
+-- selects residue coefficients. In the second, once that local has left scope,
+-- the carrier falls back to integers, and neither the conversion nor its proof
+-- mentions it. In the third, evidence supplied after sealing is not seen.
+/-- info: characteristic evidence added and removed mid-session is seen -/
+#guard_msgs in
+run_meta do
+  withLocalDeclD `F (mkSort (.succ .zero)) fun f => do
+  withLocalDecl `field .instImplicit (mkApp (mkConst ``Field [.zero]) f) fun field => do
+  withLocalDeclD `x f fun x => do
+    let input ← mkAppM ``HSub.hSub #[← mkAppM ``HPow.hPow #[x, mkNatLit 3], x]
+    let cfg : Hex.Reflect.Config := { checkProofs := true }
+    let reify (stage : String) : ReflectM ReifiedRing := do
+      match ← reifyCommRing input with
+      | .success r _ => return r
+      | o => throwError "{stage}: {o.toMessageData fun _ => "view"}"
+    let prove (stage : String) (r : ReifiedRing) :
+        ReflectM (Conversion × EqualityResult) := do
+      let s ← sealAtoms
+      let c ← match ← convert r s .grevlex with
+        | .success c _ => pure c
+        | o => throwError "{stage}: {o.toMessageData fun _ => "conversion"}"
+      match ← c.mkProof input cfg with
+      | .success e _ => return (c, e)
+      | o => throwError "{stage}: {o.toMessageData fun _ => "proof"}"
+    Hex.Reflect.run (cfg := cfg) do
+      let _ ← reify "first reflection"
+      withCharThree f fun char grindChar => do
+        let (c, e) ← prove "second reflection" (← reify "second reflection")
+        unless c.provider.id == residueCoefficientsId do
+          throwError "second reflection: expected residue coefficients"
+        kernelCheck #[f, field, x, char, grindChar] e.proof
+    let (char, c, e) ← Hex.Reflect.run (cfg := cfg) do
+      let char ← withCharThree f fun char _ => do
+        let _ ← reify "first reflection"
+        return char.fvarId!
+      let (c, e) ← prove "second reflection" (← reify "second reflection")
+      return (char, c, e)
+    unless c.provider.id == intCoefficientsId do
+      throwError "after scope: expected integer coefficients"
+    if c.char?.isSome || e.proof.containsFVar char then
+      throwError "after scope: the removed characteristic is still used"
+    kernelCheck #[f, field, x] e.proof
+    -- After sealing, the recorded classification is kept: the session reuses its
+    -- view, and characteristic evidence supplied later leaves integers in use.
+    Hex.Reflect.run (cfg := cfg) do
+      let _ ← prove "sealed reflection" (← reify "sealed reflection")
+      withCharThree f fun char grindChar => do
+        let (c, e) ← prove "after sealing" (← reify "after sealing")
+        unless c.provider.id == intCoefficientsId do
+          throwError "after sealing: expected integer coefficients"
+        kernelCheck #[f, field, x, char, grindChar] e.proof
+    logInfo "characteristic evidence added and removed mid-session is seen"
 
 private noncomputable def mvX : MvPolynomial (Fin 1) (ZMod 3) := MvPolynomial.X 0
 

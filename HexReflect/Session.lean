@@ -344,25 +344,74 @@ def prepare (input : Expr) : m (Expr × Expr) := do
   let carrier ← (Sym.canon carrier : SymM Expr)
   return (e, carrier)
 
+/-- Whether every free variable of `e` is in the current local context. -/
+private def inScope (e : Expr) : MetaM Bool := do
+  let lctx ← getLCtx
+  return !e.hasAnyFVar (!lctx.contains ·)
+
+/-- Whether the carrier is the ring envelope of a commutative semiring that Lean
+classifies from its base, `Lean.Grind.Ring.OfSemiring.Q base
+(Lean.Grind.CommSemiring.toSemiring base _)`, matched as `classify?` matches it. -/
+private def isSemiringEnvelope (carrier : Expr) : Bool :=
+  match_expr carrier with
+  | Lean.Grind.Ring.OfSemiring.Q _ semiringInst =>
+    match_expr semiringInst with
+    | Lean.Grind.CommSemiring.toSemiring _ _ => true
+    | _ => false
+  | _ => false
+
+/-- Whether the recorded characteristic evidence of a commutative ring is still
+current. For the ring envelope of a commutative semiring, Lean derives the
+evidence from premises on the base, and it is current while it is in scope:
+evidence that the base gains later is not seen. Once the session has sealed,
+recorded evidence is likewise current while it is in scope, since a new view
+could not allocate atoms. Otherwise the evidence is synthesized again
+(`getCharInfo`, the query `classify?` makes): it is current when both are
+absent with the same symbolic flag, or when both have the same characteristic
+and the recorded evidence is in scope. Any such evidence proves the same
+`Lean.Grind.IsCharP` statement, so it is not compared further. -/
+private def charCurrent (carrier : Expr) (u : Level) (semiringInst : Expr)
+    (charInst? : Option (Expr × Nat)) (symbolic : Bool) (sealed : Bool) : SymM Bool := do
+  if let some (inst, _) := charInst? then
+    unless ← inScope inst do return false
+  if sealed || isSemiringEnvelope carrier then return true
+  let fresh ← getCharInfo u carrier semiringInst
+  return match fresh.inst?, charInst? with
+    | none, none => fresh.symbolic == symbolic
+    | some (_, n), some (_, k) => n == k
+    | _, _ => false
+
 /-- Re-synthesize the requested structure on the canonical carrier and compare
-it with the instance recorded by Lean's cached classification. When the
-current instance context selects a different exact instance, the cached
-classification is invalidated and the carrier is classified again, so a
-scope change within one session yields a new classification identity rather
-than a stale one. -/
+it with the instance recorded by Lean's cached classification, and for a
+commutative ring check that the recorded `Lean.Grind.IsCharP` evidence is
+still current (`charCurrent`). When the recorded instance has left scope, the
+current instance context selects a different exact instance, or the
+characteristic evidence is not current, the cached classification is
+invalidated and the carrier is classified again, so a scope change within one
+session yields a new classification identity rather than a stale one. Lean
+records no characteristic evidence for a commutative semiring. -/
 def classifyFresh (carrier : Expr) : m ClassifyResult := do
   let result ← (classify? carrier : SymM ClassifyResult)
   let recorded? ← match result with
     | .commRing id => pure ((← (getArithState : SymM Arith.State)).rings[id]?.map
-        fun r => (``Lean.Grind.CommRing, r.u, r.commRingInst))
+        fun r => (``Lean.Grind.CommRing, r.u, r.commRingInst,
+          some (r.semiringInst, r.charInst?, r.symbolicChar)))
     | .commSemiring id => pure ((← (getArithState : SymM Arith.State)).semirings[id]?.map
-        fun r => (``Lean.Grind.CommSemiring, r.u, r.commSemiringInst))
+        fun r => (``Lean.Grind.CommSemiring, r.u, r.commSemiringInst, none))
     | _ => pure none
-  let some (cls, u, recorded) := recorded? | return result
-  let some fresh ← (Sym.synthInstance? (mkApp (mkConst cls [u]) carrier) : SymM (Option Expr))
-    | return result
-  let same ← (withReducibleAndInstances (isDefEq fresh recorded) : MetaM Bool)
-  if same then return result
+  let some (cls, u, recorded, char?) := recorded? | return result
+  if ← (inScope recorded : MetaM Bool) then
+    let some fresh ← (Sym.synthInstance? (mkApp (mkConst cls [u]) carrier) : SymM (Option Expr))
+      | return result
+    if ← (withReducibleAndInstances (isDefEq fresh recorded) : MetaM Bool) then
+      let current ← match char? with
+        | some (semiringInst, charInst?, symbolic) =>
+          let sealed := match (← getThe State).vars with
+            | .sealed .. => true
+            | .growing .. => false
+          (charCurrent carrier u semiringInst charInst? symbolic sealed : SymM Bool)
+        | none => pure true
+      if current then return result
   (modifyArithState fun st =>
     { st with typeClassify := st.typeClassify.erase { expr := carrier } } : SymM Unit)
   (classify? carrier : SymM ClassifyResult)
@@ -683,8 +732,11 @@ def convert (r : ReifiedRing) (s : Sealed) (order : MonoOrder)
     auxInstances := provider.auxInstances
     cmp := order.quoteCmp s.n }
   let cache := (← getThe State).converted
+  -- A hit reuses the normalization, not the evidence it was first built with: the
+  -- provider's laws are not in the key, and the cached ones may mention a local
+  -- that has since left scope.
   if let some c := cache.index.find? cache.entries r.key.source (·.key.agrees key) then
-    return c
+    return { c with provider := provider }
   if RingExpr.varBound r.expr > s.n then
     failWith (.variableOutOfRange (RingExpr.varBound r.expr - 1) s.n)
   -- Normalization polls `Core.checkSystem` at every term of the first factor of

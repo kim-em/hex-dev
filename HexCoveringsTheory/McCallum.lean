@@ -62,21 +62,29 @@ members have positive degree and pass `primIn` in every base variable, and every
 of a member of degree at least two and every `Res(f, g)` of a pair of members is a nonzero
 projection member. -/
 structure BasisSpec (k : ℕ) (fam qs : List KPoly) : Prop where
+  /-- Every projection member is a term list in the `k` base variables. -/
   arity : ∀ q ∈ qs, Arity k q
+  /-- Every member's dense view has positive degree in the main variable, and for every base
+  variable `x_j` with `j < k`, `primIn` certifies on the member's nonzero coefficients that no
+  common divisor of them has positive degree in `x_j`: some coefficient is free of `x_j`, or two of
+  them have a nonzero resultant in `x_j`. -/
   basis : ∀ f ∈ fam, 0 < (view k f).natDegree ∧
     ∀ j < k, Hex.CAD.Cert.primIn k j (coeffLists k f) = true
+  /-- For a member `f` of degree at least two, `Res(f, f′)` is nonzero and a projection member. -/
   discr : ∀ f ∈ fam, 2 ≤ (view k f).natDegree →
     res (view k f) (derivK (view k f)) ≠ [] ∧ res (view k f) (derivK (view k f)) ∈ qs
+  /-- For members `fᵢ` and `fⱼ` with `i < j`, `Res(fᵢ, fⱼ)` is nonzero and a projection member. -/
   pair : ∀ i j (hij : i < j) (hj : j < fam.length),
     res (view k fam[i]) (view k fam[j]) ≠ [] ∧ res (view k fam[i]) (view k fam[j]) ∈ qs
 
 /-- What the checked McCallum projection `qs` of a level family `fam` provides: besides the
 basis checks, every nonzero coefficient is a projection member. -/
 structure McSpec (k : ℕ) (fam qs : List KPoly) : Prop extends BasisSpec k fam qs where
+  /-- Every nonzero coefficient of every member in its main variable is a projection member. -/
   coeff : ∀ f ∈ fam, ∀ j ≤ (view k f).natDegree, MvPoly.Kernel.toList ((view k f).coeff j) ≠ [] →
     MvPoly.Kernel.toList ((view k f).coeff j) ∈ qs
 
-theorem mem_coeffLists_of {v : DensePoly (RealFormula.Poly k)} {j : ℕ} (hj : j < v.size) :
+private theorem mem_coeffLists_of {v : DensePoly (RealFormula.Poly k)} {j : ℕ} (hj : j < v.size) :
     MvPoly.Kernel.toList (v.coeff j) ∈ Chain.coeffLists v := by
   simp only [Chain.coeffLists, List.mem_map]
   refine ⟨v.coeff j, ?_, rfl⟩
@@ -162,6 +170,9 @@ theorem basisSpec_of {fam qs : List KPoly} (harity : ∀ q ∈ qs, Arity k q)
           List.mem_map.2 ⟨view k fam[j], List.mem_iff_getElem?.2 ⟨j - (i + 1), by
             simp [List.getElem?_drop, show i + 1 + (j - (i + 1)) = j by omega, hj]⟩, rfl⟩⟩))
 
+/-- **Soundness of `mcProjection`.** If `Hex.CAD.Cert.mcProjection k fam` returns `qs`, then `qs`
+passes the basis checks (`BasisSpec`) and contains the canonical term list of every nonzero
+coefficient, in the main variable, of every member of `fam`. -/
 theorem mcSpec_of {fam qs : List KPoly} (h : Hex.CAD.Cert.mcProjection k fam = some qs) :
     McSpec k fam qs := by
   unfold Hex.CAD.Cert.mcProjection at h
@@ -185,16 +196,21 @@ theorem mcSpec_of {fam qs : List KPoly} (h : Hex.CAD.Cert.mcProjection k fam = s
 
 /-! ## The basis -/
 
+/-- The resultant in the main variable of two real members is the real polynomial of the checker's
+resultant of their dense views. -/
 theorem resultant_rmember (f g : KPoly) :
     resultant (rmember k f) (rmember k g) = kpoly k (res (view k f) (view k g)) := by
   rw [rmember_eq, rmember_eq, resultant_map_toReal, kpoly_toList]
 
+/-- The resultant of a real member and its derivative in the main variable is the real polynomial of
+the checker's `Res(f, f′)`. -/
 theorem resultant_derivative_rmember (f : KPoly) :
     resultant (rmember k f) (derivative (rmember k f)) =
       kpoly k (res (view k f) (derivK (view k f))) := by
   rw [derivative_rmember, rmember_eq, ← derivK_eq, resultant_map_toReal, kpoly_toList]
 
-theorem kpoly_res_ne_zero {P Q : DensePoly (RealFormula.Poly k)} (h : res P Q ≠ []) :
+/-- A nonempty checker resultant reads as a nonzero real polynomial. -/
+private theorem kpoly_res_ne_zero {P Q : DensePoly (RealFormula.Poly k)} (h : res P Q ≠ []) :
     kpoly k (res P Q) ≠ 0 := by
   rw [kpoly_toList, ← map_zero (toReal k)]
   intro he
@@ -217,6 +233,8 @@ theorem kpoly_succ {f : KPoly} (hf : ∀ u ∈ f, u.1.length ≤ k) :
   rw [e, List.take_left' List.length_ofFn]
   rfl
 
+/-- Rotating the point `Fin.cons t s` moves its first coordinate `t` to the end, giving
+`Fin.snoc s t`. -/
 theorem cons_comp_finRotate (s : Fin k → ℝ) (t : ℝ) :
     (Fin.cons t s : Fin (k + 1) → ℝ) ∘ finRotate (k + 1) = Fin.snoc s t := by
   rw [Fin.snoc_eq_cons_rotate]
@@ -233,6 +251,9 @@ theorem symm_rmember {f : KPoly} (hf : ∀ u ∈ f, u.1.length = k + 1) :
     fibre_rmember hf, eval_fibre (fun u hu ↦ by simp [hf u hu]), MvPolynomial.eval_rename,
     cons_comp_finRotate, eval_kpoly (fun u hu ↦ (hf u hu).le), ofFn_snoc]
 
+/-- For a term list `f` of arity `k + 1`, the order of vanishing at `y` of the member written main
+variable first (Tau Ceti's coordinates) equals the order of vanishing of `kpoly (k + 1) f` at the
+rotated point `consToSnoc k y`. -/
 theorem orderAt_symm_rmember {f : KPoly} (hf : ∀ u ∈ f, u.1.length = k + 1)
     (y : Fin (k + 1) → ℝ) :
     ((MvPolynomial.finSuccEquiv ℝ k).symm (rmember k f)).orderAt y =
@@ -242,6 +263,8 @@ theorem orderAt_symm_rmember {f : KPoly} (hf : ∀ u ∈ f, u.1.length = k + 1)
 
 /-! ## Primitivity, one variable at a time -/
 
+/-- Evaluating the monomial with exponent list `e` of length `n` at the coordinates of `z` gives
+`∏ i, z i ^ e.getD i 0`. -/
 theorem evalMono_ofFn {n : ℕ} (z : Fin n → ℝ) {e : List ℕ} (he : e.length = n) :
     MvPoly.Kernel.evalMono (List.ofFn z) e = ∏ i : Fin n, z i ^ e.getD i 0 := by
   induction n generalizing e with
@@ -257,7 +280,7 @@ theorem evalMono_ofFn {n : ℕ} (z : Fin n → ℝ) {e : List ℕ} (he : e.lengt
       rw [ih (fun i ↦ z i.succ) (by simpa using he)]
       simp
 
-theorem getD_swap {n : ℕ} {e : List ℕ} (he : e.length = n) (i j m : Fin n) :
+private theorem getD_swap {n : ℕ} {e : List ℕ} (he : e.length = n) (i j m : Fin n) :
     ((e.set i (e.getD j 0)).set j (e.getD i 0)).getD (Equiv.swap i j m) 0 = e.getD m 0 := by
   simp only [List.getD_eq_getElem?_getD, List.getElem?_set, Equiv.swap_apply_def]
   have hm := m.isLt
@@ -274,7 +297,9 @@ theorem getD_swap {n : ℕ} {e : List ℕ} (he : e.length = n) (i j m : Fin n) :
       have h2 : (m : ℕ) ≠ i := fun h ↦ hmi (Fin.ext h)
       simp [hmi, hmj, h1.symm, h2.symm]
 
-theorem evalPoly_swapK {n : ℕ} (z : Fin n → ℝ) (i j : Fin n) :
+/-- For a term list `f` of arity `n`, exchanging the exponents at positions `i` and `j` in every
+term and evaluating at `z` gives the value of `f` at `z` with coordinates `i` and `j` exchanged. -/
+private theorem evalPoly_swapK {n : ℕ} (z : Fin n → ℝ) (i j : Fin n) :
     ∀ {f : KPoly}, (∀ u ∈ f, u.1.length = n) →
       Kernel.evalPoly (List.ofFn z) (Hex.CAD.Cert.swapK i j f) =
         Kernel.evalPoly (List.ofFn (z ∘ Equiv.swap i j)) f
@@ -291,7 +316,10 @@ theorem evalPoly_swapK {n : ℕ} (z : Fin n → ℝ) (i j : Fin n) :
     rw [getD_swap he]
     rfl
 
-theorem kpoly_swapK {n : ℕ} {f : KPoly} (hf : ∀ u ∈ f, u.1.length = n) (i j : Fin n) :
+/-- If every exponent list of `f` has length `n`, exchanging the exponents of `x_i` and `x_j` in
+every term (`swapK`) renames the variables of the real polynomial `kpoly n f` by the
+transposition `Equiv.swap i j`. -/
+private theorem kpoly_swapK {n : ℕ} {f : KPoly} (hf : ∀ u ∈ f, u.1.length = n) (i j : Fin n) :
     kpoly n (Hex.CAD.Cert.swapK i j f) = MvPolynomial.rename (Equiv.swap i j) (kpoly n f) := by
   have hs : ∀ u ∈ Hex.CAD.Cert.swapK i j f, u.1.length = n := by
     intro u hu
@@ -305,7 +333,7 @@ theorem kpoly_swapK {n : ℕ} {f : KPoly} (hf : ∀ u ∈ f, u.1.length = n) (i 
 
 /-- A polynomial in `k' + 1` variables as a polynomial in `x_j` over the others: the dense view
 of a coefficient read in `x_j` (`Hex.CAD.Cert.primIn`). -/
-theorem rmember_swapK {k' : ℕ} {q : KPoly} (hq : ∀ u ∈ q, u.1.length = k' + 1)
+private theorem rmember_swapK {k' : ℕ} {q : KPoly} (hq : ∀ u ∈ q, u.1.length = k' + 1)
     (j : Fin (k' + 1)) :
     rmember k' (Hex.CAD.Cert.swapK j k' q) = MvPolynomial.finSuccEquiv ℝ k'
       (MvPolynomial.rename (finRotate (k' + 1) ∘ Equiv.swap j (Fin.last k'))
@@ -318,7 +346,10 @@ theorem rmember_swapK {k' : ℕ} {q : KPoly} (hq : ∀ u ∈ q, u.1.length = k' 
   rw [← MvPolynomial.rename_rename, ← kpoly_swapK hq j (Fin.last k'), Fin.val_last,
     ← symm_rmember hs, AlgEquiv.apply_symm_apply]
 
-theorem natDegree_rmember_swapK {k' : ℕ} {q : KPoly} (hq : ∀ u ∈ q, u.1.length = k' + 1)
+/-- For a term list `q` of arity `k' + 1`, moving `x_j` to the last position and reading the result
+as a polynomial in that variable gives natural degree equal to the degree of `kpoly (k' + 1) q` in
+`x_j`. -/
+private theorem natDegree_rmember_swapK {k' : ℕ} {q : KPoly} (hq : ∀ u ∈ q, u.1.length = k' + 1)
     (j : Fin (k' + 1)) :
     (rmember k' (Hex.CAD.Cert.swapK j k' q)).natDegree = (kpoly (k' + 1) q).degreeOf j := by
   have hinj : Function.Injective (finRotate (k' + 1) ∘ Equiv.swap j (Fin.last k')) :=
@@ -328,6 +359,8 @@ theorem natDegree_rmember_swapK {k' : ℕ} {q : KPoly} (hq : ∀ u ∈ q, u.1.le
     simp
   rw [← h0, MvPolynomial.degreeOf_rename_of_injective hinj]
 
+/-- A nonzero coefficient list of a member is a term list in the `k` base variables whose real
+polynomial is nonzero and is a coefficient of the real member. -/
 theorem mem_coeffLists {f q : KPoly} (hq : q ∈ coeffLists k f) :
     (∀ u ∈ q, u.1.length = k) ∧ kpoly k q ≠ 0 ∧ ∃ i, kpoly k q = (rmember k f).coeff i := by
   simp only [coeffLists, Chain.coeffLists, List.mem_filter, List.mem_map] at hq
@@ -343,7 +376,7 @@ theorem mem_coeffLists {f q : KPoly} (hq : q ∈ coeffLists k f) :
   rw [toReal_injective he, h0] at hne
   simp at hne
 
-theorem mem_pairs {α : Type} {vs : List α} {v w : α} (h : (v, w) ∈ Hex.CAD.Cert.pairs vs) :
+private theorem mem_pairs {α : Type} {vs : List α} {v w : α} (h : (v, w) ∈ Hex.CAD.Cert.pairs vs) :
     v ∈ vs ∧ w ∈ vs := by
   simp only [Hex.CAD.Cert.pairs, List.mem_flatMap, List.mem_map, Prod.mk.injEq] at h
   obtain ⟨⟨u, i⟩, hu, x, hx, rfl, rfl⟩ := h
@@ -445,6 +478,10 @@ theorem isPrimitive_of_primIn {f : KPoly} (hd : 0 < (view k f).natDegree)
 
 variable {fam qs : List KPoly} {S : Set (Fin k → ℝ)}
 
+/-- If every checked projection member has constant order of vanishing on `S`, then every
+coefficient, in the main variable, of every real member has constant order of vanishing on `S`: each
+nonzero coefficient is represented by a projection member, and the zero polynomial has order `⊤`
+everywhere. -/
 theorem McSpec.orderConst_coeff (hs : McSpec k fam qs)
     (hord : ∀ q ∈ qs, OrderConst S (kpoly k q)) {f : KPoly} (hf : f ∈ fam) (i : ℕ) :
     OrderConst S ((rmember k f).coeff i) := by
@@ -459,12 +496,17 @@ theorem McSpec.orderConst_coeff (hs : McSpec k fam qs)
   · rw [coeff_eq_zero_of_natDegree_lt (by omega)]
     exact orderConst_zero
 
+/-- Every member of a checked basis has positive degree in its main variable. -/
 theorem BasisSpec.natDegree_pos (hs : BasisSpec k fam qs) {f : KPoly} (hf : f ∈ fam) :
     0 < (rmember k f).natDegree := by
   rw [natDegree_rmember]
   exact (hs.basis f hf).1
 
-theorem McSpec.orderConst_discr (hs : McSpec k fam qs)
+/-- If every checked projection member has constant order of vanishing on `S`, then so does the
+discriminant of every member. A linear member has discriminant `1`; in degree at least two,
+`Res(f, f′) = ±lc(f) · disc(f)`, and the nonzero leading coefficient `lc(f)` has constant order, so
+it cancels. -/
+private theorem McSpec.orderConst_discr (hs : McSpec k fam qs)
     (hord : ∀ q ∈ qs, OrderConst S (kpoly k q)) {f : KPoly} (hf : f ∈ fam) :
     OrderConst S (rmember k f).discr := by
   set b := rmember k f
@@ -483,6 +525,8 @@ theorem McSpec.orderConst_discr (hs : McSpec k fam qs)
       (OrderConst.of_associated ?_ hR)
     exact (associated_unit_mul_left _ _ (isUnit_neg_one.pow _)).symm
 
+/-- `Res(f, f′)` is nonzero for every checked member: in degree at least two the basis check
+requires it, and for a linear member it is its nonzero leading coefficient up to sign. -/
 theorem BasisSpec.resultant_derivative_ne_zero (hs : BasisSpec k fam qs) {f : KPoly}
     (hf : f ∈ fam) :
     resultant (rmember k f) (derivative (rmember k f)) ≠ 0 := by
@@ -498,7 +542,10 @@ theorem BasisSpec.resultant_derivative_ne_zero (hs : BasisSpec k fam qs) {f : KP
   · rw [resultant_derivative_rmember]
     exact kpoly_res_ne_zero (hs.discr f hf (by rw [← natDegree_rmember]; exact h2)).1
 
-theorem McSpec.orderConst_resultant (hs : McSpec k fam qs)
+/-- If every checked projection member has constant order of vanishing on `S`, then so does the
+resultant of the members at any two distinct list indices: for `i < j` it is represented by a
+projection member, and reversing the arguments multiplies it by a sign. -/
+private theorem McSpec.orderConst_resultant (hs : McSpec k fam qs)
     (hord : ∀ q ∈ qs, OrderConst S (kpoly k q)) {i j : ℕ} (hi : i < fam.length)
     (hj : j < fam.length) (hij : i ≠ j) :
     OrderConst S (resultant (rmember k fam[i]) (rmember k fam[j])) := by
@@ -510,6 +557,8 @@ theorem McSpec.orderConst_resultant (hs : McSpec k fam qs)
     rw [resultant_rmember]
     exact hord _ (hs.pair j i h hi).2
 
+/-- Every member of a checked basis is primitive in its main variable: every common divisor of its
+coefficients has degree zero in every base variable (`isPrimitive_of_primIn`), so it is a unit. -/
 theorem BasisSpec.isPrimitive (hs : BasisSpec k fam qs) {f : KPoly} (hf : f ∈ fam) :
     (rmember k f).IsPrimitive :=
   isPrimitive_of_primIn (hs.basis f hf).1 (hs.basis f hf).2
@@ -536,6 +585,7 @@ theorem McSpec.map_eval_ne_zero (hs : McSpec k fam qs)
 noncomputable def mcBasis (k : ℕ) (fam : List KPoly) : Finset (MvPolynomial (Fin k) ℝ)[X] :=
   open Classical in (fam.map (rmember k)).toFinset
 
+/-- The polynomials of `mcBasis k fam` are exactly the real members `rmember k fam[i]`. -/
 theorem mem_mcBasis {b : (MvPolynomial (Fin k) ℝ)[X]} :
     b ∈ mcBasis k fam ↔ ∃ (i : ℕ) (hi : i < fam.length), rmember k fam[i] = b := by
   simp only [mcBasis, List.mem_toFinset, List.mem_map]
@@ -546,6 +596,8 @@ theorem mem_mcBasis {b : (MvPolynomial (Fin k) ℝ)[X]} :
   · rintro ⟨i, hi, rfl⟩
     exact ⟨_, List.getElem_mem hi, rfl⟩
 
+/-- A checked basis is a squarefree basis of itself: its members are primitive of positive degree,
+squarefree since `Res(f, f′) ≠ 0`, and pairwise relatively prime since `Res(f, g) ≠ 0`. -/
 theorem BasisSpec.isSquarefreeBasis (hs : BasisSpec k fam qs) :
     (mcBasis k fam).IsSquarefreeBasis (mcBasis k fam) where
   isPrimitive b hb := by
@@ -572,6 +624,9 @@ theorem BasisSpec.isSquarefreeBasis (hs : BasisSpec k fam qs) :
     refine ⟨1, fun b ↦ if b = f then 1 else 0, ?_⟩
     simp [pow_ite, Finset.prod_ite_eq', hf]
 
+/-- Every element of Tau Ceti's McCallum projection of `mcBasis k fam` has constant order on `S`
+when every checked projection member does: contents are `1`, and coefficients, discriminants and
+pairwise resultants are covered by the checks. -/
 theorem McSpec.orderConst_mcCallumProjection [NormalizedGCDMonoid (MvPolynomial (Fin k) ℝ)]
     (hs : McSpec k fam qs) (hord : ∀ q ∈ qs, OrderConst S (kpoly k q)) :
     ∀ q ∈ (mcBasis k fam).mcCallumProjection (mcBasis k fam), OrderConst S q := by
@@ -589,6 +644,8 @@ theorem McSpec.orderConst_mcCallumProjection [NormalizedGCDMonoid (MvPolynomial 
     obtain ⟨j, hj, rfl⟩ := mem_mcBasis.1 hb'
     exact hs.orderConst_resultant hord hi hj (by rintro rfl; exact hne rfl)
 
+/-- A path factor of `path ++ [l]` is a path factor of `path` or a member of the family of the new
+level `l`. -/
 theorem IsFactor.append {path : Cert.Path} {l : Cert.Level} {x : KPoly × ℕ}
     (h : IsFactor (path ++ [l]) x) : IsFactor path x ∨ x.1 ∈ l.family := by
   obtain ⟨j, l', m, hj, hl, hm, hx⟩ := h
@@ -609,13 +666,20 @@ theorem IsFactor.append {path : Cert.Path} {l : Cert.Level} {x : KPoly × ℕ}
 /-- **The McCallum path invariant.** Besides `PathGood`, the path's set is an analytic
 submanifold and every path factor has constant order on it. -/
 structure McGood (path : Cert.Path) (k : ℕ) : Prop extends PathGood path k where
+  /-- The path's set is an analytic submanifold of some dimension. -/
   analytic : ∃ d, IsAnalyticSubmanifold d (pathSet path k)
+  /-- Every path factor has constant order on the path's set. -/
   order : ∀ x, IsFactor path x → OrderConst (pathSet path k) (kpoly k x.1)
 
 variable {path : Cert.Path}
 
-/-- **McCallum lifting** at a checked level: the family is delineated over the base, and every
-stack cell is an analytic submanifold on which every member has constant order. -/
+/-- **McCallum lifting** at a checked level. Let the path satisfy `McGood`, so its set
+`pathSet path k` is a preconnected analytic submanifold, here also nonempty. Let every member
+of `fam` have exponent lists of length `k + 1`, let the checked projection `qs` satisfy
+`McSpec k fam qs` with every element of constant order on the base, and let each member have a
+nonzero fibre over some base point `x₀`, that is, not be nullified there. Then the family is
+delineated over the base, and every cell of the stack is an analytic submanifold on which every
+member, as a polynomial in `k + 1` variables, has constant order. -/
 theorem McGood.exists_delineation (hgood : McGood path k)
     (hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) (hs : McSpec k fam qs)
     (hord : ∀ q ∈ qs, OrderConst (pathSet path k) (kpoly k q))

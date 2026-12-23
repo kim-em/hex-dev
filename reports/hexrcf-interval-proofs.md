@@ -4,6 +4,8 @@
 > `bench/HexRCF/ProofProbe/` that this report cites, other than `Examples` and
 > `Registered/`, were removed from `main` after commit `45a4e4e9a4`. Check out
 > that commit to rerun them.
+> The `rcf.algebraic.intervalSigns` control option was retired from `main` after this
+> measurement; both arms remain available at that commit.
 
 This comparison selects exact rational Horner signs instead of a full rational
 Sturm query for each field element when the generator's authenticated interval

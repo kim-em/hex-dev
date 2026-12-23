@@ -27,7 +27,10 @@ namespace Hex.Coverings.Chain
 
 variable {k : Nat}
 
-/-- An accepted `Witness.run` establishes the `Start` of its certificate. -/
+/-- If `w.run k a b` accepts with result `r`, checking `w.cert` by `Kron.check` at `w.point`
+when a point is given and by the packed `check` otherwise, then `Start a b w.cert r` holds. By
+`start_psc'` this makes `r` denote the resultant of the polynomials `a` and `b` denote, so the
+value does not depend on the representation of the witness. -/
 theorem Witness.run_start (w : Witness) {a b : List KPoly} {r : KPoly}
     (h : w.run k a b = some r) : Start (k := k) a b w.cert r := by
   unfold Witness.run at h
@@ -49,6 +52,7 @@ theorem psc_swap (f g : DensePoly (RealFormula.Poly k)) :
   simp only [DensePoly.Subresultant.formalDegree, Nat.sub_zero,
     DensePoly.natDegree_eq_size_sub_one]
 
+/-- The test `eqLists` is sound: `eqLists a b = true` only when `a = b`. -/
 theorem eq_of_eqLists {a b : List KPoly} (h : eqLists a b = true) : a = b := by
   induction a generalizing b with
   | nil => cases b <;> simp_all [eqLists]
@@ -59,13 +63,15 @@ theorem eq_of_eqLists {a b : List KPoly} (h : eqLists a b = true) : a = b := by
       simp only [eqLists, Bool.and_eq_true] at h
       rw [MvPoly.Kernel.beq_eq_true_iff.mp h.1, ih h.2]
 
+/-- The list `coeffLists v` of kernel lists of the stored coefficients of `v` has length
+`v.size`. -/
 theorem length_coeffLists (v : DensePoly (RealFormula.Poly k)) :
     (coeffLists v).length = v.size := by
   simp [coeffLists, DensePoly.size]
 
 /-- A resultant read for the inputs in the other order, with the sign `(-1)^(deg f · deg g)`, is
 the Laplace resultant. -/
-theorem laplace_swap {f g : DensePoly (RealFormula.Poly k)} {r : KPoly}
+private theorem laplace_swap {f g : DensePoly (RealFormula.Poly k)} {r : KPoly}
     (hc : MvPoly.Kernel.Canonical k r)
     (hs : (MvPoly.Kernel.denote r : RealFormula.Poly k) = Poly.psc g f g.natDegree f.natDegree 0) :
     (if (f.size - 1) * (g.size - 1) % 2 == 0 then r else MvPoly.Kernel.neg r) = laplace f g := by
@@ -81,7 +87,7 @@ theorem laplace_swap {f g : DensePoly (RealFormula.Poly k)} {r : KPoly}
     rw [this, MvPoly.Kernel.toList_denote (MvPoly.Kernel.neg_canonical hc)]
 
 /-- The inputs of an accepted `Start` denote polynomials of their lengths. -/
-theorem start_size {f g : List KPoly} {c : Cert} {r : KPoly} (h : Start (k := k) f g c r) :
+private theorem start_size {f g : List KPoly} {c : Cert} {r : KPoly} (h : Start (k := k) f g c r) :
     (Fp (k := k) f).size = f.length ∧ (Fp (k := k) g).size = g.length := by
   obtain ⟨hf, hg, -, -, -, hft, hgt, -⟩ := h
   exact ⟨size_Fp hf hft, size_Fp hg hgt⟩
@@ -132,7 +138,7 @@ theorem P_substR {A : Type} [CommRing A] (a b : A) : ∀ (x : A) (xs : List A),
       map_add, map_neg, map_one, mul_zero, add_zero] at hQ ⊢
     linear_combination (C a * X) * hQ - (C a ^ (ys.length + 1) * C x) * h1
 
-theorem negOnePow_eq_pow (n : Nat) :
+private theorem negOnePow_eq_pow (n : Nat) :
     DensePoly.negOnePow (R := RealFormula.Poly k) n = (-1) ^ n := by
   rw [DensePoly.negOnePow_eq_sign]
   unfold SubresultantMinor.sign
@@ -142,6 +148,8 @@ theorem negOnePow_eq_pow (n : Nat) :
     have ho : Odd n := Nat.odd_iff.mpr (by omega)
     exact (zero_sub (1 : RealFormula.Poly k)).trans (ho.neg_one_pow (α := RealFormula.Poly k)).symm
 
+/-- For canonical kernel lists `p` and `x`, `mulTo p x` is canonical and denotes the product of
+the polynomials `p` and `x` denote. -/
 theorem mulTo_spec {p x : KPoly} (hp : MvPoly.Kernel.Canonical k p)
     (hx : MvPoly.Kernel.Canonical k x) : MvPoly.Kernel.Canonical k (mulTo p x) ∧
     (MvPoly.Kernel.denote (mulTo p x) : RealFormula.Poly k) =
@@ -221,12 +229,15 @@ theorem rem_subst {L : List KPoly} {a b : KPoly} (hL : ∀ x ∈ L, MvPoly.Kerne
       rw [hsg]; simp [dl])
   rw [this]
 
+/-- The coefficient lists of a dense polynomial are canonical kernel lists. -/
 theorem canonical_coeffLists {v : DensePoly (RealFormula.Poly k)} {x : KPoly}
     (hx : x ∈ coeffLists v) : MvPoly.Kernel.Canonical k x := by
   simp only [coeffLists, List.mem_map] at hx
   obtain ⟨c, -, rfl⟩ := hx
   exact MvPoly.Kernel.toList_canonical c
 
+/-- A dense polynomial of positive size has a nonempty last coefficient list, as its leading
+coefficient is nonzero. -/
 theorem top_coeffLists {v : DensePoly (RealFormula.Poly k)} (hv : 0 < v.size) :
     ((coeffLists v).getLastD []).isEmpty = false := by
   have hne : coeffLists v ≠ [] := by

@@ -1,0 +1,35 @@
+Hex.CAD.Bench.liftLines    expected complexity: n * n * n * n    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=5ec3fb9-dirty, 2026-12-23T01:27:24Z, host=dev-desktop
+  param  per-call    repeats  C
+      8  136.730 ms  ×2^2     C=33381.359 [trial 1/4] †
+     12  539.855 ms  ×2^0     C=26128.282 [trial 1/4]
+     16    1.526 s   ×2^0     C=23019.460 [trial 1/4]
+     24    6.300 s   ×2^0     C=19082.455 [trial 1/4]
+     32   18.184 s   ×2^0     C=17355.247 [trial 1/4]
+      8  138.843 ms  ×2^1     C=33381.359 [<floor] [trial 2/4] †
+     12  537.499 ms  ×2^0     C=26128.282 [trial 2/4]
+     16    1.510 s   ×2^0     C=23019.460 [trial 2/4]
+     24    6.431 s   ×2^0     C=19082.455 [trial 2/4]
+     32   17.906 s   ×2^0     C=17355.247 [trial 2/4]
+      8  141.511 ms  ×2^1     C=33381.359 [<floor] [trial 3/4] †
+     12  543.737 ms  ×2^0     C=26128.282 [trial 3/4]
+     16    1.474 s   ×2^0     C=23019.460 [trial 3/4]
+     24    6.259 s   ×2^0     C=19082.455 [trial 3/4]
+     32   18.223 s   ×2^0     C=17355.247 [trial 3/4]
+      8  139.641 ms  ×2^1     C=33381.359 [<floor] [trial 4/4] †
+     12  551.821 ms  ×2^0     C=26128.282 [trial 4/4]
+     16    1.507 s   ×2^0     C=23019.460 [trial 4/4]
+     24    6.362 s   ×2^0     C=19082.455 [trial 4/4]
+     32   18.212 s   ×2^0     C=17355.247 [trial 4/4]
+  verdict: inconclusive (cMin=17355.247, cMax=26128.282, β=—)
+  per-spawn floor (harness self-measurement): 43.678 ms
+  peak RSS: 78_644 kB..126_192 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        8  1/4     136.730 ms  136.730 ms  136.730 ms  0.000%
+       12  4/4     541.796 ms  537.499 ms  551.821 ms  2.644%
+       16  4/4       1.509 s     1.474 s     1.526 s   3.450%
+       24  4/4       6.331 s     6.259 s     6.431 s   2.720%
+       32  4/4      18.198 s    17.906 s    18.223 s   1.740%
+  ‼ 3/20 ok rows were below 10.000× the per-spawn floor; those rungs are excluded from the verdict. Drop the smallest params from the declared `paramSchedule := .custom #[...]` array to skip the cold regime if the trimmed warmup isn't enough.
+exported to block2-B-liftLines.jsonl

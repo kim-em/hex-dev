@@ -140,7 +140,7 @@ run_elab do
   for _ in [:32] do small := q($small ^ (0 : ℕ))
   let .ok (3, _) ← degree q($small / 3) |
     throwError "retaining zero-power bases inflated bounded unit arithmetic"
-  let .ok (literal, _) ← ((Hex.RealFormula.Reify.arithmetic #[] q((1024 : ℝ))).run
+  let .ok (literal, _) ← ((Hex.RealFormula.Reify.cleared #[] q((1024 : ℝ))).run
       {config := {}, budget := .ofBudget Hex.Reflect.Budget.default}).run |
     throwError "literal numerator setup failed"
   let .error (.budget _) ← ((Coefficients.boundNumerator literal.numerator).run
