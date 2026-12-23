@@ -58,7 +58,8 @@ kind of check. Each successful call to the `virtual_subst` proof builder uses
 one of them to prove the reified sentence from a check that the kernel
 evaluates, and the tactic transports that result to the source goal through
 the reifier's equivalence. The `rcf` virtual-substitution method calls the same
-builder, and its `psatz` method uses `refuteSentence_correct`.
+builder in its default reflection mode, and its `psatz` method uses
+`refuteSentence_correct`.
 
 Every row takes a valuation `ρ : Fin 0 → ℝ`. Where they occur, `budget : Budget`,
 `plan : List (List Nat)` is the elimination order by quantifier block,
@@ -70,7 +71,7 @@ Every row takes a valuation `ρ : Fin 0 → ℝ`. Where they occur, `budget : Bu
 | `decideLit_correct` | `p : Sentence`, `qs`, `φ`, `budget`, `plan`, and `kernelParts p = (qs, φ)` | `Kernel.decide? qs φ budget plan = some true` | `p.toProp ρ` |
 | `traceDecide` | `p : Sentence`, `qs`, `φ`, `ψ`, `kernelParts p = (qs, φ)`, and `∀ ρ : Fin 0 → ℝ, Kernel.prenexToProp 0 [] ψ ρ ↔ Kernel.prenexToProp 0 qs φ ρ` | `Kernel.evalClosed ψ = true` | `p.toProp ρ` |
 | `RCF.checkLit_sound` | `p : Sentence`, `qs`, `φ`, `budget`, `cert : Hex.RCF.Certificate`, `plan`, and `kernelParts p = (qs, φ)` | `RCF.check qs φ budget cert plan = true`: prenex elimination returns a one-quantifier residual whose matrix decodes and whose univariate sentence the certificate proves | `p.toProp ρ` |
-| `decideCert_correct` | `p : Sentence`, `cert : List Proposal`, `budget`, `maxRows : Nat` | `Kernel.decideCert (kernelParts p).1 (kernelParts p).2 cert budget maxRows = some true` | `p.toProp ρ` |
+| `decideCert_correct` (the standalone certificate mode; not used by `rcf`) | `p : Sentence`, `cert : List Proposal`, `budget`, `maxRows : Nat` | `Kernel.decideCert (kernelParts p).1 (kernelParts p).2 cert budget maxRows = some true` | `p.toProp ρ` |
 | `refuteSentence_correct` | `p : Sentence`, `r : Refutation`, `budget` | `Kernel.refuteSentence (kernelParts p).1 (kernelParts p).2 r budget = true` | `p.toProp ρ` |
 
 `Kernel.refuteSentence` checks a refutation of the negated matrix of a
@@ -85,8 +86,9 @@ exchange within the innermost quantifier block, and `Kernel.traceBatch` for a
 batch of Gauss eliminations. The Gauss pass of `rcf` uses the same replay to
 reduce quantifier blocks, with `Kernel.traceStep` for single eliminations and
 `Kernel.traceBatch` for batches, preceded by `Kernel.traceSwap` where an exchange
-is needed. Its substitution from a local hypothesis derives the equation with
-`linear_combination` and applies `subst`.
+is needed, and `Gauss.ofParts` returns from the kernel parts to the sentence
+through the cited lemma `kernelParts_correct`. The pass's substitution from a
+local hypothesis derives the equation with `linear_combination` and applies `subst`.
 
 There is no single theorem: the six checks take different inputs (a nested
 tree, prenex parts, a supplied trace, an `rcf` certificate, a list of
@@ -94,7 +96,9 @@ proposals and a refutation). Across fifteen `rcf` examples, scanning the proof
 terms and their generated auxiliary declarations found three theorems in the
 `Hex.VirtualSubst` namespace: the virtual-substitution examples use
 `decideScoped_correct`, the `psatz` examples use `refuteSentence_correct`, and
-the Gauss example uses `Kernel.traceStep`.
+the Gauss example uses `Kernel.traceStep`. The scan did not descend into
+`HexRealTactic`'s `Gauss.ofParts`, through which that proof also uses
+`kernelParts_correct`.
 
 ## Public API
 
