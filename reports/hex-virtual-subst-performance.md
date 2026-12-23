@@ -49,7 +49,10 @@ LEAN_BENCH_HOST=dev-desktop taskset -c <cpu> .lake/build/bin/hexvirtualsubst_ben
 
 Each `run.sh` record has a `.jsonl` export, the console `.log` and a `.context.json` with the
 commit, CPU, load before and after, and SHA-256 of the bench, library sources, toolchain,
-manifest and driver. `verify` passed all 53 registrations at both commits.
+manifest and driver. `verify` passed all 53 registrations at both commits. The commit ids
+name this branch's commits when each run was made; the branch has since been rebased, so they
+identify the measured state only through those SHA-256 records. Run 6 was made after the
+rebase onto #12425's commits.
 
 ## Run 1 verdicts and dispositions
 
