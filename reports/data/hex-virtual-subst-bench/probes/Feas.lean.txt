@@ -1,0 +1,50 @@
+import HexVirtualSubst.Bench
+/-! Scratch counts of `feasible` tests on `produceRefuteChain`'s input: the eager filter of
+`produceRefuteLoop` (`Kernel.candidates`, every ranked coordinate) against a copy of
+`Kernel.qe`'s lazy search (`elimFirstWhere`: test a candidate only when the loop reaches it),
+following the producer's elimination steps. A test's input size is the term count of the
+distinct atom polynomials and restricting equations it exchanges, times the exponent-vector
+length. Counts only; no library change. -/
+open Hex.RealFormula Hex.VirtualSubst Hex.VirtualSubst.Bench
+
+def polyTerms (ps : List ListPoly) : Nat := ps.foldl (fun a p => a + p.length) 0
+
+/-- Lazy search, a copy of `elimFirstWhere`'s order: the number of `p` tests until the first
+feasible candidate whose elimination succeeds, and that candidate's output. -/
+def lazyFirst (k : Nat) (cs : List Formula) (p : Nat → Bool) : List Nat → Nat → Option (Nat × Nat × Formula)
+  | [], _ => none
+  | j :: js, t =>
+    if p j then
+      let cs' := if j = k then cs else cs.map (Formula.swapTo j k)
+      match Kernel.elimQuant .existsReal k (Hex.VirtualSubst.conj cs') {} with
+      | .success χ => some (t + 1, j, χ)
+      | .declined _ => lazyFirst k cs p js (t + 1)
+    else lazyFirst k cs p js (t + 1)
+
+partial def steps (n : Nat) (cs : List Formula) (acc : List (Nat × Nat × Nat × Nat)) :
+    List (Nat × Nat × Nat × Nat) :=
+  match n with
+  | 0 => acc.reverse
+  | k + 1 =>
+    let φ := Hex.VirtualSubst.conj cs
+    let (js, p) := Kernel.ranking .existsReal 0 k (List.range (k + 1)) φ {}
+    let ψ := Formula.normalizeAtoms φ
+    let ps := ListPoly.distinct (Formula.polys ψ)
+    let eqs := Gauss.equations false ψ
+    let size := (polyTerms ps + polyTerms eqs) * (k + 1)
+    match lazyFirst k cs p js 0 with
+    | none => acc.reverse
+    | some (lazyTests, _, χ) =>
+      let (m, pool) := (Task.start k (expand [nnf true χ])).open fun _ => false
+      steps m pool.toList ((k + 1, js.length, lazyTests, size) :: acc)
+
+#eval do
+  for k in [4, 8, 16, 32, 64] do
+    let (n, cs) := prepUnsatChain k
+    let ss : List (Nat × Nat × Nat × Nat) := steps n cs []
+    let eager := ss.foldl (fun (a : Nat) ((_, r, _, _) : Nat × Nat × Nat × Nat) => a + r) 0
+    let lazy := ss.foldl (fun (a : Nat) ((_, _, l, _) : Nat × Nat × Nat × Nat) => a + l) 0
+    let eagerWork := ss.foldl (fun (a : Nat) ((_, r, _, z) : Nat × Nat × Nat × Nat) => a + r * z) 0
+    let lazyWork := ss.foldl (fun (a : Nat) ((_, _, l, z) : Nat × Nat × Nat × Nat) => a + l * z) 0
+    IO.println s!"k={k} steps={ss.length} eagerTests={eager} lazyTests={lazy} eagerWork={eagerWork} lazyWork={lazyWork} extraWork={eagerWork - lazyWork}"
+    if k ≤ 8 then IO.println s!"  per step (arity, ranked, lazy tests, size): {ss}"

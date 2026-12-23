@@ -93,7 +93,7 @@ model's own local exponent.
 | `powers` | `k * k` | 1024–16384 | inconclusive | -0.747 | Upper bound from the source: `Gauss.capPowSq` (`HexVirtualSubst/Gauss.lean:858`) makes `O(log k)` steps of one division and at most two multiplications on `Nat`s of at most `k + 1` bits, each at most schoolbook `O(k²)`; faster satisfies it. Local exponents 0.34 to 1.46. |
 | `prodZero` | `1` | 1–16384 | consistent | +0.005 | Consistent. |
 | `produceChain` | `k * Nat.log2 (k + 1)` | 1–2048 | inconclusive | -0.173 | Consistent with the model as an upper bound. Work counts (probe `probes/disp.out.txt`, modules at `fc9e63503e`): the produced refutation has `2k + 1` nodes, `k` splits and `k + 1` leaves each naming one conjunct, so `Θ(k)` steps of at most `O(log k)` each. Local exponents 1.09 to 1.32 against 1.14 to 1.50; the last interval (1.13 against 1.14) meets the model. |
-| `produceRefuteChain` | `k ^ 4` | 4–64 | inconclusive | -0.600 | Inconclusive against `k⁴`, explained: local exponents rise 2.42, 2.93, 3.47, 3.77 toward 4, the `Θ(k³)` work of the elimination and constant closing work dominating at small `k`. The `Θ(k⁴)` cost is the eager `feasible` filter that #12321 removed from `Kernel.qe`; #12295 tracks the same change here (A/B below). |
+| `produceRefuteChain` | `k ^ 4` | 4–64 | inconclusive | -0.600 | Inconclusive against `k⁴`, explained: local exponents rise 2.42, 2.93, 3.47, 3.77 toward 4, the `Θ(k³)` work of the elimination and constant closing work dominating at small `k`. The `Θ(k⁴)` cost is the eager `feasible` filter that #12321 removed from `Kernel.qe`; #12295 tracks the same change here. Its size is predicted from source work in the section below. |
 | `proveForallChain` | `k * Nat.log2 (k + 1)` | 4–2048 | inconclusive | -0.321 | Model error, corrected as for `checkRefuteChain` (same two-node certificate): the model is now `k`, and run 4 is consistent with it (β −0.045). |
 | `psatzChain` | `k * Nat.log2 (k + 1)` | 1–2048 | inconclusive | -0.174 | As `produceChain`: the Positivstellensatz producer's refutation has the same `2k + 1` nodes and `k + 1` one-conjunct leaves (probe `probes/disp.out.txt`, modules at `fc9e63503e`). Local exponents 1.10 to 1.30 against 1.14 to 1.50. |
 | `psatzCount` | `1` | 1–65536 | consistent | -0.001 | Consistent. |
@@ -206,7 +206,7 @@ The points are `6k + 1` and the output is `Θ(k²)`, so the model's operation co
 time per output node is 169 ns at `k = 32`, 232 ns at 64 and 266 ns at 128 (run 1 medians
 28.1, 156 and 723 ms). Peak RSS above the 72 MB baseline is 7 MB at `k = 32`, 33 MB at 64
 and 145 MB at 128. A user-space CPU profile (`perf record -e cpu-clock:u`) at `k = 32` and
-`k = 128` puts the polynomial arithmetic of the signs at 19.6% and 25.1%, allocation and
+`k = 128` (single observations, not retained) puts the polynomial arithmetic of the signs at 19.6% and 25.1%, allocation and
 freeing at 33.6% and 42.7%, and the result hash, a single pass over the output, at 9.8% and
 16.4%; the remainder at `k = 32` is mostly process start-up. The ratio of memory management
 to arithmetic is unchanged (1.71, 1.70), and the hash's share grows, while the work of both is
@@ -328,7 +328,8 @@ with and without #12425, which changes only the producer's simplification.
 
 `denseReplay` at `k = 256`. Replay does `dense`'s work plus an `admissible` check and an
 equality test on a 69-node output (`Kernel.elimQuant .existsReal` is `Kernel.elim`), and a
-user-space profile at 256 shows the same functions in both, with allocation rising from 20.5% to
+user-space profile pair at 256 (single observations, not retained; `profiles/dense-256.txt` is a
+later profile of `dense` alone) shows the same functions in both, with allocation rising from 20.5% to
 25.4% and `List.lengthTR` from 14.3% to 20.3% of the samples. Its preparation differs:
 it runs the elimination once before timing and keeps the output. The control `denseAfterElim`
 times exactly `dense`'s elimination after that same preparation. In one alternating schedule
@@ -450,7 +451,8 @@ was made.
 
 ## `decideCert` and `decideCertified`: sign tables after a reversed simplification
 
-Single-rung probes of `decideCert` (milliseconds) locate a jump and a plateau: 6: 0.147,
+Single-rung probes of `decideCert` before #12425 (milliseconds; single observations, not
+retained) locate a jump and a plateau: 6: 0.147,
 8: 0.537, 9: 1.39, 10: 3.50, 11: 3.54, 12: 3.57, 13: 3.72, 14: 3.69, 16: 3.83, 20: 4.23,
 24: 5.00, 28: 5.81, 32: 6.81, 34: 7.68. The result is the same at every `k`.
 
@@ -475,6 +477,39 @@ diagnosed model error with an implementation change, recorded here; the change i
 separate from this branch. Run 6 reran both ladders with it: the jump and the plateau are gone (`decideCert` at `k = 16` 0.745 ms against 3.89 ms) and
 the local exponents rise towards the model's 3 (table above).
 
+## `produceRefuteChain`: the eager feasibility filter
+
+`produceRefuteLoop` filters every ranked candidate with `feasible` (`Kernel.candidates`) before
+trying the first, while `Kernel.qe` since #12321 tests a candidate only when its search reaches
+it (`elimFirstWhere`). A probe (`probes/Feas.lean.txt`, `probes/feas.out.txt`; counts only, with
+a copy of `elimFirstWhere`'s order and no library change) follows the producer's elimination
+steps on `prepUnsatChain k`. The eager filter tests all `b` ranked coordinates of every step, the
+lazy order one, since the first candidate always succeeds: `k(k+1)/2` tests against `k`. Each
+test exchanges coordinates in the distinct atom polynomials, about `2b²` exponent-vector
+entries of length `b`. The extra work, eager minus lazy, is 140, 2 184, 34 000, 534 688 and
+8 473 920 exchanged entries at `k = 4, 8, 16, 32, 64`.
+
+The cost per entry comes from an independent measurement, the #12321 A/B, which removed the
+same eager filter from `Kernel.qe` on the same chain: arm A minus arm B at `k = 64`, divided by
+that rung's extra work, is 42.9 ns per entry. Predicted excess, against the observed excess of
+`produceRefuteChain` over run 1's `qeChain` (the lazy ranked elimination of the same chain, the
+final atom aside), both run 1 medians:
+
+| k | 4 | 8 | 16 | 32 | 64 |
+|---|---|---|---|---|---|
+| predicted | 6.0 µs | 93.6 µs | 1.46 ms | 22.9 ms | 363 ms |
+| observed | 4.8 µs | 150 µs | 1.77 ms | 24.6 ms | 367 ms |
+| error | +25% | −38% | −17% | −7% | −1% |
+| excess share of `produceRefuteChain` | 7% | 44% | 68% | 85% | 92% |
+
+Explained: the eager feasibility filter (#12295) performs `b − 1` extra tests per step,
+`k(k−1)/2` in all. The prediction holds within 7% at `k ≥ 32`, where the filter takes 85% to
+92% of the time, and within 17% at `k = 16`. At `k ≤ 8` the excess is a small part of the total,
+measured as the difference of two benchmarks on slightly different inputs, and is not resolved
+there. Cross-check: `produceRefuteChain`'s excess, 1.77, 24.6 and 367 ms at `k = 16, 32, 64`,
+matches the #12321 A/B difference on `qeChain` (arm A minus arm B, mean of the two rounds), 1.85, 24.9 and 363 ms. Fix scheduled before the
+library's Phase 6 to 7 transition.
+
 ## Open findings
 
 - `psatzSolve`: its trials are bimodal by about 2× from `k = 8` on. Like trials grow as `k²`.
@@ -485,9 +520,6 @@ the local exponents rise towards the model's 3 (table above).
   by one, no other row is updated and no coefficient grows; the profiles locate the slow mode's
   extra samples but not what causes them. Open observation: what makes a process take one mode
   or the other, and how much of the 2× those functions explain, is not established.
-- `produceRefuteChain`: tracked implementation defect, #12295 (the eager `feasible` filter in
-  `produceRefute`, which #12321 made lazy in `Kernel.qe`); the measured cost is reported as is,
-  and the fix is outside Phase 4's scope. It is due before the library's Phase 7.
 - `dense` past `k = 64`: the share of the substituted disjuncts' coefficients outside the small
   `Int` range is 0 of 2 900 at `k = 16`, 2 140 of 11 924 (18%) at 64 and 15 996 of 48 020 (33%)
   at 256 (`probes/dense-ints.out.txt`), and a profile of `dense` (`profiles/dense-{64,256}.txt`)

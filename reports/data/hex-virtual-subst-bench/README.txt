@@ -42,7 +42,8 @@ profiles/                   user-space profiles (`perf record -e cpu-clock:u`, `
                             and 64, psatzSolve at 256 (one slow and three fast single trials),
                             dense at 64 and 256, bitsNormalize at 1024; whole process, child
                             spawns and start-up included
-probes/                     scratch programs of the SPEC axis counts, the replay path and the
+probes/                     scratch programs of the SPEC axis counts, the eager and lazy
+                            feasibility-test counts of produceRefuteChain (Feas), the replay path and the
                             work counts of six run 1 dispositions (Disp), as
                             .lean.txt (not built), with their outputs; run with `lake env lean`
                             against the modules at the commits the report names
