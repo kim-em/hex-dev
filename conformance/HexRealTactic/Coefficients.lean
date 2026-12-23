@@ -100,6 +100,35 @@ run_cmd do
     unless u.any (·.contains header) do throwError "no false verdict ending dispatch: {u}"
     if u.any (·.contains separated) then throwError "separation ran: {u}"
 
+-- On a proved goal the path is visible in the proof: separation closes the comparison from its two
+-- halves with `Purify.Standard.lt_trans` (§ Purification, lines 666–667), which the proof of the
+-- same goal with `(separate := false)` does not use.
+private theorem sqrt_sum_lt_whole : √2 + √3 < √10 := by rcf (separate := false)
+
+/-- Whether the proof of `thm`, or of an auxiliary declaration under its name, uses `c`. -/
+private meta def proofUses (thm c : Lean.Name) : Lean.Meta.MetaM Bool := do
+  let env ← Lean.getEnv
+  let mut todo := [thm]
+  let mut seen : Lean.NameSet := {}
+  while !todo.isEmpty do
+    let n := todo.head!
+    todo := todo.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let some info := env.find? n | continue
+    let some v := info.value? (allowOpaque := true) | continue
+    for d in v.getUsedConstants do
+      if d == c then return true
+      if thm.isPrefixOf d || d.isInternal then todo := d :: todo
+  return false
+
+#guard_msgs in
+run_meta do
+  unless ← proofUses ``sqrt_sum_lt ``Hex.RealTactic.Purify.Standard.lt_trans do
+    throwError "the default proof is not separated"
+  if ← proofUses ``sqrt_sum_lt_whole ``Hex.RealTactic.Purify.Standard.lt_trans then
+    throwError "the proof with separate := false is separated"
+
 /--
 error: rcf: the goal is false, so no further method was tried.
   univariate  the closed comparison is false: it proves √2 + √3 < √10

@@ -271,6 +271,13 @@ example (h : (0 : ℝ) < 1) : ∀ x : ℚ, x < x + 1 := by rcf [h]
 -- Three conjuncts, each true: `x² ≥ 0`, `x² + 1 > 0`, `(x - 1)² ≥ 0`.
 example : ∀ x : ℝ, x ^ 2 ≥ 0 ∧ x ^ 2 + 1 > 0 ∧ (x - 1) ^ 2 ≥ 0 := by rcf
 
+-- On a proved goal the split is visible in the `rcf.dispatch` trace (§ Options, lines 78–79):
+-- three conjuncts under one block of `∀` (lines 266–268).
+/-- split: 3 conjuncts -/
+#guard_msgs (substring := true) in
+set_option trace.rcf.dispatch true in
+example : ∀ x : ℝ, x ^ 2 ≥ 0 ∧ x ^ 2 + 1 > 0 ∧ (x - 1) ^ 2 ≥ 0 := by rcf
+
 -- `x > 0` fails at `x = -1`, a false verdict that ends that conjunct's dispatch, so the head
 -- says the goal is false (lines 284–286).
 /-- is false, so the goal is false -/
@@ -288,6 +295,23 @@ run_cmd do
   unless texts.any (·.contains "nra: the goal is false") do throwError "no nra verdict: {texts}"
   for other in ["univariate", "psatz", "virtual_subst", "cad"] do
     if texts.any (·.contains other) then throwError "{other} named: {texts}"
+
+/-- Whether the proof of `thm`, or of an auxiliary declaration under its name, uses `c`. -/
+private meta def proofUses (thm c : Lean.Name) : Lean.Meta.MetaM Bool := do
+  let env ← Lean.getEnv
+  let mut todo := [thm]
+  let mut seen : Lean.NameSet := {}
+  while !todo.isEmpty do
+    let n := todo.head!
+    todo := todo.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let some info := env.find? n | continue
+    let some v := info.value? (allowOpaque := true) | continue
+    for d in v.getUsedConstants do
+      if d == c then return true
+      if thm.isPrefixOf d || d.isInternal then todo := d :: todo
+  return false
 
 /-! ## The shape pass (§ Shape pass, lines 192–205) -/
 
@@ -484,6 +508,15 @@ example (x y : ℝ) (h : y = 2 * x + 1) : y ^ 2 > 4 * x ^ 2 + 4 * x := by rcf (m
 
 -- An equation in the block (lines 464–467): `y = x + 1` gives `y² = x² + 2x + 1 > x² + 2x`.
 example : ∀ x y : ℝ, y = x + 1 → y ^ 2 > x ^ 2 + 2 * x := by rcf (methods := [.nra])
+
+-- On a proved goal the pass is visible in the proof: the reduced block is replayed through
+-- `Gauss.ofParts` (lines 464–466), which a proof by `nra` on the goal as stated does not use.
+private theorem blockEquation : ∀ x y : ℝ, y = x + 1 → y ^ 2 > x ^ 2 + 2 * x := by
+  rcf (methods := [.nra])
+#guard_msgs in
+run_meta do
+  unless ← proofUses ``blockEquation ``Hex.RealTactic.Gauss.ofParts do
+    throwError "the proof does not go through the linear substitution"
 
 -- The pass is visible in a counterexample (lines 464–467): in `∀ x y, x = 0 → y = 0` the
 -- equation eliminates `x`, so `nra`'s false verdict names a model of the surviving `y` only. The
