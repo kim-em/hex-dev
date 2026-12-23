@@ -23,8 +23,9 @@ The runs cover the Mathlib-free library `HexVirtualSubst` and its Mathlib compan
 `HexVirtualSubstTheory`. Batteries' default linter set includes `docBlame`; the theorem
 linter below makes theorem docstring coverage build-enforced too. The Mathlib imports
 register the environment linters `defsWithUnderscore`, `tacticDocs`, `tacticAlt`, and
-`subsetDotNotationLinter`, which join the default set of both runs. Mathlib's source-style
-checks are command linters and are not part of these `#lint` runs.
+`subsetDotNotationLinter`, which join the default set of both runs. The `#lint` runs use
+environment linters. Mathlib registers its source-style checks separately as command and module
+linters.
 -/
 
 open Batteries Batteries.Linter in
