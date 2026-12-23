@@ -107,7 +107,7 @@ The `rcf` syntax is the user-facing entry point, and `evalRcf` is registered for
 | Constant | Module:line | Evidence |
 | --- | --- | --- |
 | `Hex.RealTactic.Purify.find` | `HexRealTactic.Purify`:716 | called at `HexRealTactic/Tests/Sharing.lean:64`, inside an anonymous command |
-| `Hex.RealTactic.Separate.estimate` | `HexRealTactic.Separate`:68 | called by `approx` at `HexRealTactic/Separate.lean:64`; both are `partial def`s in one `mutual` block, whose kernel values are opaque and name neither |
+| `Hex.RealTactic.Separate.estimate` | `HexRealTactic.Separate`:68 | called by `approx` at `HexRealTactic/Separate.lean:64`; both are `partial def`s in one `mutual` block, so the call is in `approx._unsafe_rec`, the executable body, and names `estimate._unsafe_rec` instead of `estimate` |
 
 ## Removed by this change (2)
 

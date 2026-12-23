@@ -42,11 +42,12 @@ The [zero-reference dispositions](zero-references.md) give the evidence for each
 The same file lists the two declarations that this change removes.
 
 A quoted name is a `Name` literal, so the inventory cannot see it: 72 of the 81 are accounted
-for by one. It also cannot see anonymous commands, the parser and elaborator
-tables, or the kernel values of `partial def`s. A missed reference of this kind can only make
-a used constant look unused. The 81 were therefore searched for by name in the library, its
-tests and conformance modules, `HexRealCoefficients` and the manual chapters. The dispositions
-record one use or retention reason for each.
+for by one. It also cannot see anonymous commands, the parser and elaborator tables, or a call
+in the executable body of a `partial def`, which is its `_unsafe_rec` auxiliary and names the
+callee's auxiliary instead of the callee. A missed reference of this kind can only make a used
+constant look unused. The 81 were therefore searched for by name in the library, its tests and
+conformance modules, `HexRealCoefficients` and the manual chapters. The dispositions record
+one use or retention reason for each.
 
 The axiom union of the inventory is `propext`, `Classical.choice` and `Quot.sound`.
 
