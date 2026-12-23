@@ -13,7 +13,11 @@ meta import HexRealClosureTheory
 returned proof is added as an ordinary theorem; a false claim, which is proved to equal
 `false`; and a term blocked by an opaque constant that is not missing evidence, which is
 rejected. The supplied-fact boundaries and interleaved collection are exercised by
-`conformance/KernelReplay/ProofProbe.lean`. -/
+`conformance/KernelReplay/ProofProbe.lean`.
+
+`KernelReplay.FiniteData.reconstruct` is checked only on its rejection of an unsaturated
+discovery, against a saturated control on the same inputs that passes that check and fails
+at the next one. Its accepted path has no caller in the repository and is not exercised. -/
 
 namespace HexRealClosureTheory.ProofProbe
 
@@ -59,5 +63,23 @@ run_elab do
 #guard_msgs (error, drop info) in
 run_elab do
   discard <| run (← `(stuck))
+
+/-- A discovery with no levels, requests, leaves or known lookups. -/
+meta def emptyDiscovery (saturated : Bool) : KernelReplay.FiniteData.Discovery :=
+  { levels := #[], requests := #[], leaves := #[], saturated, known := #[] }
+
+/-- Run `reconstruct` on placeholder inputs whose extra coefficients are not a list. -/
+meta def reconstructWith (saturated : Bool) : MetaM Unit := do
+  let placeholder := mkConst ``True
+  discard <| KernelReplay.FiniteData.reconstruct placeholder placeholder placeholder
+    (emptyDiscovery saturated) placeholder (fun _ => pure none)
+
+/-- error: unsaturated finite dependencies -/
+#guard_msgs (error, drop info) in
+run_elab reconstructWith false
+
+/-- error: expected a base coefficient list -/
+#guard_msgs (error, drop info) in
+run_elab reconstructWith true
 
 end HexRealClosureTheory.ProofProbe

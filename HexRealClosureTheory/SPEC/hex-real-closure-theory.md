@@ -2217,7 +2217,11 @@ proof generators of the deferred contract of
 and `KernelReplay.FiniteData.reconstruct`. Its Phase 4 deliverable is the
 `proof_probes` root `bench/HexRealClosureTheory/ProofProbe`, built in CI by
 `HexRealClosureTheoryProofProbe`: `assemble` proves a true and a false closed claim and
-rejects a term blocked without missing evidence. The supplied-fact boundaries and
+rejects a term blocked without missing evidence, and `reconstruct` rejects an unsaturated
+discovery. `FiniteData.reconstruct`, and with it `NativeChain.reconstruct` and
+`NativeChain.reconstructModels`, is public but has no caller in the repository; it belongs to
+the deferred contract under #11889, and its accepted path has never been run, so the probe
+covers only that rejection. The supplied-fact boundaries and
 interleaved collection are exercised by `KernelReplay.ProofProbe` and the `KernelReplayTests`
 modules, built in CI by the `HexRealClosureReplayTests` library (`ci: lib`). The companion's correctness tests
 include ordinary-kernel certificate checking and nested specialization,
