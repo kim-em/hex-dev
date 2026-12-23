@@ -999,11 +999,11 @@ def prepDoubleRoots (k : Nat) : Formula :=
 def doubleRoots (φ : Formula) := Kernel.elim 0 φ
 
 /- Cost model: `produceRefute` on `prepUnsatChain k` eliminates one coordinate per step as
-`qeChain` does, ranking the candidates through `Kernel.candidates`, whose `feasible` filter over
-the `b + 1` coordinates and `Θ(b)` polynomials of arity `b` costs `Θ(b³)` per step, then closes
-the constant conjuncts: `Θ(k⁴)`. `produceRefute` still filters every candidate, unlike
-`Kernel.qe` since #12321; #12295 tracks the lazy test there. -/
-setup_benchmark produceRefuteChain k => k ^ 4 with prep := prepUnsatChain
+`qeChain` does: it ranks the candidates and tests a candidate's feasibility only when its search
+reaches it, and the first candidate succeeds at every step
+(`reports/data/hex-virtual-subst-bench/probes/feas.out.txt`), then closes the constant conjuncts:
+`O(k³ log k)`, as `qeChain`. -/
+setup_benchmark produceRefuteChain k => k ^ 3 * Nat.log2 (k + 1) with prep := prepUnsatChain
   where {
     paramSchedule := .custom #[4, 8, 16, 32, 64]
     targetInnerNanos := 100000000
