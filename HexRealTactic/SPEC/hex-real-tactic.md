@@ -22,9 +22,17 @@ own kernel-checked certificate and soundness theorem, with one exception: the
 registered-constant handlers of the univariate method (`HexRealCoefficients`)
 prove some goals, by direct containment, from the facts of a constant's
 enclosure with `norm_num` and `nlinarith`, whose proofs the kernel checks
-like any other proof term. Every
-theorem `rcf` proves depends only on `propext`, `Classical.choice` and
-`Quot.sound`.
+like any other proof term. The proof construction `rcf` ships uses no
+axiom beyond `propext`, `Classical.choice` and `Quot.sound`, and no
+`native_decide`. `Hex.RCF.checkProof` audits the axiom dependencies of the
+proof term returned by every successful handler of the univariate method,
+including handlers a caller installs. Outside that audit, declarations the
+caller supplies carry their own dependencies into the term. These are a hint
+proof that is used, a term of the goal (purification applies its proof to the
+goal's original terms), and anything the shipped tactics consult in the
+environment while building the proof, such as rewrite theorems in the simp set `push_cast` reads in the
+rational transfer, `positivity` and `norm_num` extensions that purification
+uses to prove guards, and optional `Real.pi` bounds.
 
 ## Headline correctness theorem
 
@@ -42,6 +50,69 @@ path (§ Rational goals) uses it. The proof follows the algorithm:
 preserves meaning over every ordered field, `qe_qf` that its output is
 quantifier-free, and `transfer_qf` that a quantifier-free linear formula
 means the same over `ℚ` and over `K`. The tactic applies it to sentences, as `transfer_nil`.
+
+The end-to-end post-condition of `rcf` is that a goal it closes is true; no
+theorem of this library can state that, since a goal is an arbitrary Lean
+proposition, and the kernel enforces it by checking every proof term `rcf`
+produces (for the axioms that term may use, see the start of this SPEC).
+`HexRealTactic` imports Mathlib, so it is its own theory companion.
+`Rational.Formula.transfer` is the headline for the semantic content this
+library adds, the transfer of linear goals from `ℚ` to ordered fields, and it
+covers the rational path only. The other paths rest on the closing lemmas of
+the libraries that own their methods, together with the kernel's check; these
+lemmas are admissible under clause (b) of PLAN/Conventions.md § Headline
+correctness theorem as public checker API. Route by route:
+
+- univariate → `Hex.RCF.check_sound`.
+- common-field rational lowering (when reification of a goal yields no
+  coefficients and `rationalGuards` accepts its divisors, or when source
+  planning leaves no algebraic leaf) → `Hex.RCF.proveRationalGoal`, closing on
+  `Hex.RCF.check_sound`, lifted back by `Iff.mp` with the reification's
+  sentence equivalence.
+- virtual substitution, scoped → `Hex.VirtualSubst.decideScoped_correct`.
+- virtual substitution, refutation (`psatz`) →
+  `Hex.VirtualSubst.refuteSentence_correct`.
+- virtual substitution, prenex → `Hex.VirtualSubst.traceDecide` (traced
+  replay), `Hex.VirtualSubst.decideLit_correct` (with `virtual_subst.trace`
+  off), `Hex.VirtualSubst.RCF.checkLit_sound` (one-quantifier residual
+  fallback).
+- Gaussian preprocessing → `Hex.VirtualSubst.Kernel.traceStep`,
+  `Hex.VirtualSubst.Kernel.traceSwap` (exchanges),
+  `Hex.VirtualSubst.Kernel.traceBatch` (batch elimination).
+- coverings, universal → `HexCoveringsTheory.Covering.checkRefutationWith_sound_not`;
+  existential (the model route of `nra`) → `HexCoveringsTheory.checkModel_sound_qf`.
+- CAD, prenex → `HexCADTheory.checkQE_sound_prenex`; CAD, `P ↔ R` →
+  `HexCADTheory.iff_of_imp_iff` to discharge hypotheses on the
+  quantifier-elimination route, and, with a quantified right-hand side or an
+  unfactored answer, the whole equivalence through `checkQE_sound_prenex`.
+- `Hex.RCF.RealCoefficients` checkers → those named below for path 14,
+  `FieldCells.exists_formula`, `FieldBuild.Result.checkForall_sound` and
+  `FieldBuild.Result.checkExists_sound` (transported by `Selected.valuation`
+  or `Selected.field_valuation`), `PolynomialBuild.check_sound`,
+  `LinearAtoms.check_sound`.
+- direct containment for registered constants → each leaf by `norm_num`
+  followed by `nlinarith` on any remaining subgoals, an existential body's
+  proof wrapped with `Exists.intro` at the selected witness; a coefficient
+  rewrite proves the rewritten goal by the enclosure handler again or, for a
+  relation rewrite that it declines, by `Hex.RCF.proveRationalGoal`,
+  `CommonTactic.handle` or `Tactic.handle` on the reduced target, and
+  transports the proof back by `Eq.mpr`. The kernel checks all of these
+  proofs like any other.
+- handlers a caller installs through `@[rcf_handler]` → no fixed closing
+  lemma: admission by `Hex.RCF.checkProof` (the `checkProof` audit) and the
+  kernel's check.
+- front-end assembly → `And.intro` for split conjunctions; `cases` on
+  disjunctive and conjunctive hypotheses; projections and `Eq` transport for
+  local equations; `Purify.purify`, which applies the proof of the
+  generalized goal to the original terms and supplies the graph or bound
+  lemma of each purified term where there is one (an opaque term is
+  generalized with no constraint); a dummy `∀ _ : ℝ` binder for a closed goal
+  given to the univariate method, whose proof is then specialized at `0`
+  (closed goals and the two comparisons of separation);
+  `Purify.Standard.lt_trans`, `Purify.Standard.le_of_lt`,
+  `Purify.Standard.ne_of_lt` and `Purify.Standard.ne_of_gt` for separation;
+  and, inside the owning tactics, `not_exists` in `nra` for negated
+  existential goals.
 
 The other paths rest on the soundness lemmas of the methods `rcf` runs and
 on the bridge theorems of this library that its front end applies; the
@@ -101,10 +172,11 @@ term, and this library adds no proof obligation. On paths 1, 13 and 15 the
 certificate soundness theorem is `Hex.RCF.check_sound`, and the proof term
 also contains the supporting lemmas `Hex.RCF.RealExpr.check_sound`,
 `Hex.RCF.Atom.toProp_iff_natScale` and `Hex.RCF.Sentence.forallReal_iff`.
-On paths 6 and 7, `HexCADTheory`'s `checkQE_formula` is derived from
-`checkQE_sound_prenex` (`HexCADTheory/Formula.lean:202`). On path 12 the
-goal closes inside `Gauss.substitute`, through `Gauss.ofParts` and
-`Kernel.traceStep`, and `runSubstituted` (`HexRealTactic/Tactic.lean`)
+On paths 6 and 7 the tactic applies `checkQE_sound_prenex` directly;
+`HexCADTheory`'s `checkQE_formula` is derived from it
+(`HexCADTheory/Formula.lean:202`). On path 12 the goal closes inside
+`Gauss.substitute`, through `Gauss.ofParts`, `Hex.VirtualSubst.Kernel.traceStep` and a
+`simp only` step that discharges the reduced goal, and `runSubstituted` (`HexRealTactic/Tactic.lean`)
 returns before `nra` runs, although the trace labels the attempt `nra`; the
 proof term contains no `HexCoveringsTheory` theorem. The
 virtual-substitution lemmas `rcf` relies on are among the closing lemmas
