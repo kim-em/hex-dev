@@ -75,6 +75,7 @@ import HexRealClosure.IsolationRoots
 import HexRealClosure.LiveContext
 import HexRealClosure.LiveFrame
 import HexRealClosure.LiveRequest
+import HexRealClosure.LiveTransport
 import HexRealClosure.NumberField
 import HexRealClosure.NumberFieldTower
 import HexRealClosure.Packing
@@ -125,6 +126,7 @@ import HexRealClosure.TowerRepr
 import HexRealClosure.TowerReuse
 import HexRealClosure.TowerRootPolicy
 import HexRealClosure.TowerRoots
+import HexRealClosure.TowerSplit
 import HexRealClosure.TowerSuffix
 import HexRealClosure.TowerTransport
 import HexRealClosure.Trivial
@@ -166,11 +168,12 @@ import HexRealClosureTheory.CoefficientReduction
 import HexRealClosureTheory.CoefficientReplay
 import HexRealClosureTheory.CoefficientSelected
 import HexRealClosureTheory.CoefficientSignsConformance
+import HexRealClosureTheory.Conformance
+import HexRealClosureTheory.ConstantConformance
 import HexRealClosureTheory.ConstructedCatalog
 import HexRealClosureTheory.ContextModel
 import HexRealClosureTheory.ContextOperationsConformance
 import HexRealClosureTheory.ContextOperationsPublic
-import HexRealClosureTheory.DependenciesConformance
 import HexRealClosureTheory.Element
 import HexRealClosureTheory.FactReplay
 import HexRealClosureTheory.FiniteBase
@@ -194,11 +197,17 @@ import HexRealClosureTheory.InversePacking
 import HexRealClosureTheory.IsolationPolicy
 import HexRealClosureTheory.IsolationRoots
 import HexRealClosureTheory.IsolationTotal
+import HexRealClosureTheory.KernelCheckerConformance
+import HexRealClosureTheory.KernelInfinitesimalConformance
+import HexRealClosureTheory.KernelIsolationConformance
 import HexRealClosureTheory.KernelReplay
+import HexRealClosureTheory.KernelTowerConformance
+import HexRealClosureTheory.KernelYunConformance
 import HexRealClosureTheory.LevelRealization
 import HexRealClosureTheory.LiveContext
 import HexRealClosureTheory.LiveReplay
 import HexRealClosureTheory.LiveRequest
+import HexRealClosureTheory.LiveTransport
 import HexRealClosureTheory.LocalSample
 import HexRealClosureTheory.ModelEvaluation
 import HexRealClosureTheory.ModelInventory
@@ -216,6 +225,7 @@ import HexRealClosureTheory.NativeReplay
 import HexRealClosureTheory.NativeValues
 import HexRealClosureTheory.NestedSignsConformance
 import HexRealClosureTheory.NumberField
+import HexRealClosureTheory.NumberFieldRoundTrip
 import HexRealClosureTheory.NumberFieldTower
 import HexRealClosureTheory.OwnerLevels
 import HexRealClosureTheory.OwnerReader
@@ -247,6 +257,7 @@ import HexRealClosureTheory.RootPolicy
 import HexRealClosureTheory.RootTotal
 import HexRealClosureTheory.RootTransport
 import HexRealClosureTheory.Sample
+import HexRealClosureTheory.SampleComplete
 import HexRealClosureTheory.SampleExport
 import HexRealClosureTheory.SampleSigns
 import HexRealClosureTheory.SelectedRoot
@@ -266,6 +277,7 @@ import HexRealClosureTheory.SpecializeReduction
 import HexRealClosureTheory.SpecializeReplay
 import HexRealClosureTheory.SpecializeSample
 import HexRealClosureTheory.SpecializeSelected
+import HexRealClosureTheory.Split
 import HexRealClosureTheory.StagedEvaluation
 import HexRealClosureTheory.SuffixEvaluation
 import HexRealClosureTheory.SuppliedInverse
@@ -296,6 +308,7 @@ import HexRealClosureTheory.TransportSample
 import HexRealClosureTheory.TransportSelected
 import HexRealClosureTheory.Trivial
 import HexRealClosureTheory.TrivialTower
+import HexRealClosureTheory.ValueAdjoin
 import HexRealClosureTheory.ValueSigns
 import HexRealClosureTheory.Yun
 import HexRealClosureTheory.YunInvariant
@@ -324,9 +337,11 @@ import HexRealCoefficients.CellQuote
 import HexRealCoefficients.CellRead
 import HexRealCoefficients.CellReplay
 import HexRealCoefficients.CellReuse
+import HexRealCoefficients.CommonPrepare
 import HexRealCoefficients.CommonSource
 import HexRealCoefficients.CommonTactic
 import HexRealCoefficients.CompleteReplay
+import HexRealCoefficients.FieldBudgetProgress
 import HexRealCoefficients.FieldBuild
 import HexRealCoefficients.FieldBuildBudget
 import HexRealCoefficients.FieldBuildProgress
@@ -417,6 +432,7 @@ import HexRealCoefficients.SourceIdentityQuote
 import HexRealCoefficients.SourceSelection
 import HexRealCoefficients.Tactic
 import HexRealCoefficients.TowerCompile
+import HexRealCoefficientsSamples
 import HexSignDet
 import HexSignDet.Codec
 import HexSignDet.Codec.Basic
@@ -454,8 +470,6 @@ import HexSignDet.DagOperations
 import HexSignDet.DagReplay
 import HexSignDet.DagSelectedSigns
 import HexSignDet.DagSigns
-import HexSignDet.Dependencies
-import HexSignDet.DependenciesCodec
 import HexSignDet.Descriptor
 import HexSignDet.DescriptorCodec
 import HexSignDet.DescriptorOperations
@@ -472,6 +486,7 @@ import HexSignDet.Matrix
 import HexSignDet.Maximal
 import HexSignDet.MaximalMatrix
 import HexSignDet.Moment
+import HexSignDet.MomentCache
 import HexSignDet.MomentReplay
 import HexSignDet.NestedSigns
 import HexSignDet.NestedTables
@@ -574,7 +589,7 @@ run_cmd do
   let output ← liftIO <| IO.getEnv "HEX_SIGNDET_AUDIT_OUTPUT"
   let some directory := output |
     throwError "Set HEX_SIGNDET_AUDIT_OUTPUT to an explicit capture directory"
-  let modules := ["HexSignDet.Codec", "HexSignDet.Codec.Basic", "HexSignDet.Codec.Bytes", "HexSignDet.Codec.Coefficients", "HexSignDet.Codec.Decimal", "HexSignDet.Codec.Descriptor", "HexSignDet.Codec.Evidence", "HexSignDet.Codec.EvidenceLaws", "HexSignDet.Codec.FiniteGraph", "HexSignDet.Codec.FiniteLaws", "HexSignDet.Codec.GraphLaws", "HexSignDet.Codec.Json", "HexSignDet.Codec.Laws", "HexSignDet.Codec.Node", "HexSignDet.Codec.NodeLaws", "HexSignDet.Codec.String", "HexSignDet.Codec.Token", "HexSignDet.Codec.Value", "HexSignDet.CommonProduct", "HexSignDet.Compare", "HexSignDet.Complete", "HexSignDet.Convert", "HexSignDet.Counts", "HexSignDet.Dag", "HexSignDet.DagBounds", "HexSignDet.DagEncode", "HexSignDet.DagExpand", "HexSignDet.DagMap", "HexSignDet.DagMemo", "HexSignDet.DagOperations", "HexSignDet.DagReplay", "HexSignDet.DagSelectedSigns", "HexSignDet.DagSigns", "HexSignDet.Dependencies", "HexSignDet.DependenciesCodec", "HexSignDet.Descriptor", "HexSignDet.DescriptorOperations", "HexSignDet.HandleOperations", "HexSignDet.Induction", "HexSignDet.Matrix", "HexSignDet.Moment", "HexSignDet.MomentReplay", "HexSignDet.Produce", "HexSignDet.QueryHandle", "HexSignDet.QueryReduction", "HexSignDet.Reduction", "HexSignDet.Reencode", "HexSignDet.Reference", "HexSignDet.Replay", "HexSignDet.RootList", "HexSignDet.SelectedSigns", "HexSignDet.SignOperands", "HexSignDet.Support", "HexSignDet.Table", "HexSignDet.TableProducer", "HexSignDet.Tensor", "HexSignDet.Thom", "HexSignDet.ThomOrder"]
+  let modules := ["HexSignDet.Codec", "HexSignDet.Codec.Basic", "HexSignDet.Codec.Bytes", "HexSignDet.Codec.Coefficients", "HexSignDet.Codec.Decimal", "HexSignDet.Codec.Descriptor", "HexSignDet.Codec.Evidence", "HexSignDet.Codec.EvidenceLaws", "HexSignDet.Codec.FiniteGraph", "HexSignDet.Codec.FiniteLaws", "HexSignDet.Codec.GraphLaws", "HexSignDet.Codec.Json", "HexSignDet.Codec.Laws", "HexSignDet.Codec.Node", "HexSignDet.Codec.NodeLaws", "HexSignDet.Codec.String", "HexSignDet.Codec.Token", "HexSignDet.Codec.Value", "HexSignDet.CommonProduct", "HexSignDet.Compare", "HexSignDet.Complete", "HexSignDet.Convert", "HexSignDet.Counts", "HexSignDet.Dag", "HexSignDet.DagBounds", "HexSignDet.DagEncode", "HexSignDet.DagExpand", "HexSignDet.DagMap", "HexSignDet.DagMemo", "HexSignDet.DagOperations", "HexSignDet.DagReplay", "HexSignDet.DagSelectedSigns", "HexSignDet.DagSigns", "HexSignDet.Descriptor", "HexSignDet.DescriptorOperations", "HexSignDet.HandleOperations", "HexSignDet.Induction", "HexSignDet.Matrix", "HexSignDet.Moment", "HexSignDet.MomentCache", "HexSignDet.MomentReplay", "HexSignDet.Produce", "HexSignDet.QueryHandle", "HexSignDet.QueryReduction", "HexSignDet.Reduction", "HexSignDet.Reencode", "HexSignDet.Reference", "HexSignDet.Replay", "HexSignDet.RootList", "HexSignDet.SelectedSigns", "HexSignDet.SignOperands", "HexSignDet.Support", "HexSignDet.Table", "HexSignDet.TableProducer", "HexSignDet.Tensor", "HexSignDet.Thom", "HexSignDet.ThomOrder"]
   for moduleName in modules do
     unless env.allImportedModuleNames.any (fun n => n.toString == moduleName) do
       throwError "Missing reviewed core module: {moduleName}"

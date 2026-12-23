@@ -7,7 +7,7 @@ examples in `hex-dev`.
 Finite BKR construction and replay over the shared HexSturm prepared-query
 API. This development library is Mathlib-free and is not yet released.
 
-The library records Phase 5. The [proof acceptance](../reports/sign-det-proof-acceptance.md)
+The library records Phase 7 through its [computational acceptance](../reports/sign-det-declaration-review/core-acceptance.md). The [proof acceptance](../reports/sign-det-proof-acceptance.md)
 records complete proofs and passing conformance. The [performance report](../reports/sign-det-performance.md)
 links the retained measurements, comparisons, profiles and coverage limits;
 the [conformance report](../reports/sign-det-final-conformance.md) links the

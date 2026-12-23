@@ -2,7 +2,8 @@
 
 HexSignDet and HexSignDetTheory satisfy the [Phase-5 criteria](../PLAN/Phase5.md):
 complete proofs, a successful build on the pinned toolchain and passing existing
-conformance. The core remains at Phase 5; the companion’s independent
+conformance. The core’s Phases 6–7 are recorded in its
+[computational acceptance](sign-det-declaration-review/core-acceptance.md); the companion’s independent
 [Theory acceptance](sign-det-declaration-review/theory-acceptance.md) records
 its subsequent Phases 6–7. The owner Phase-4 attestation is merged in
 [#10861](https://github.com/kim-em/hex-dev/pull/10861). Its
@@ -125,16 +126,18 @@ independently useful public contracts. The
 maps these to actual public theorems; the computational SPEC's required
 statement shapes have an explicit implemented-name mapping.
 
-## Remaining work
+## Phase status
 
 The [Theory acceptance](sign-det-declaration-review/theory-acceptance.md)
 completes the companion’s own proof/API and manual requirements. The separate
-computational source assessments cover 728 named declarations. Final core
-acceptance still requires its applicable computational regression check and
-final API/use decisions; source review alone does not discharge those criteria.
-Publication eligibility also remains separate.
+computational source assessments cover 728 named declarations. The
+[computational acceptance](sign-det-declaration-review/core-acceptance.md)
+records the core’s Phases 6–7, including the current regression comparison and
+final API/use decisions. Publication eligibility remains separate.
 
-The [computational comparison](bench-results/sign-det-phase6-comparison/README.md)
+## Benchmark evidence at Phase 5
+
+The [earlier campaign](bench-results/sign-det-phase6-comparison/README.md#earlier-campaign)
 retains the stopped primary attempt, the complete two-workload interacting
 pass and the complete primary resolution campaign. The original primary runner
 exported complete successful rows below its timing
@@ -150,8 +153,9 @@ size 255 (+38.631075%). All observations and the consumed reservation remain
 retained. The [untimed source-bound native replay](bench-results/sign-det-phase6-comparison/native-replay-v1/manifest.json)
 retains its fresh comparator build, commands and all 31 byte-identical reports,
 with the same historical checker hash and no new timings.
-The source cause and resolution remain open. No unchanged retry or phase
-advance is justified by this completed result.
+This campaign’s two flags had no confirmed source cause; the
+[current comparison](bench-results/sign-det-phase6-comparison/README.md#current-comparison)
+supplies the Phase 6 evidence.
 
 Upstream nested numeral construction is repaired in
 [#10871](https://github.com/kim-em/hex-dev/pull/10871), closing

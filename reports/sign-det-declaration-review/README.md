@@ -1,7 +1,8 @@
 # Sign-determination companion proof and API review
 
 The [Theory acceptance](theory-acceptance.md) completes the companion’s independent
-Phases 6–7. The computational library remains at Phase 5. The source assessments
+Phases 6–7, and the [computational acceptance](core-acceptance.md) completes the
+core's Phases 6–7. The source assessments
 and earlier compiler captures below retain their stated checkpoints and scopes.
 
 The [assessment](companion.md) treats all 229 handwritten declarations in the 37
@@ -154,23 +155,22 @@ reference assessment](zero-references.md) identifies the public characterization
 retained for downstream use rather than deleting useful public statements solely because
 no compiled declaration refers to them.
 
-## Remaining acceptance
+## Acceptance
 
 The companion and core have completed their
 [Phase-5 proof acceptance](../sign-det-proof-acceptance.md). The prerequisite
 [#10861](https://github.com/kim-em/hex-dev/pull/10861) completed the
 [#10377](https://github.com/kim-em/hex-dev/issues/10377) owner Phase-4 attestation.
 The Theory acceptance separately discharges the companion’s final API/use,
-lint, kernel and documentation requirements. Final computational acceptance,
-including its applicable regression checks, remains before the core’s Phase 6. Publication still requires the
+lint, kernel and documentation requirements. The [computational acceptance](core-acceptance.md)
+records the core’s Phases 6–7. Publication still requires the
 [package prerequisites](../real-closure-publication.md).
 
 The [computational foundation assessment](core-foundation.md) separately covers
 35 named core declarations and the `System` equality instance. It adds the full
 `System.check_eq` guard characterization and updates the core/companion
 count-recovery, table, codec, rank-basis and solve clients without changing
-their statements or algorithms. The
-foundation assessment is separate from the core’s remaining final acceptance.
+their statements or algorithms.
 
 The [counting and recursive replay assessment](core-replay.md) covers 49 named
 declarations in six additional computational modules, both literal equality
@@ -180,7 +180,7 @@ used by the existing tree producer proof. This remains partial core acceptance.
 The [support-induction and sparse-table assessment](core-tables.md) covers 42
 named declarations, reduction equality instances and source fields in four
 further modules. Producer hypotheses and root-set interpretation remain
-explicit; whole-core quality and phase acceptance are still incomplete.
+explicit.
 
 The [selected-query sign assessment](core-selected.md) covers 19 named
 declarations and the certificate fields. Full raw/validated acceptance
@@ -197,14 +197,13 @@ This remains partial computational review.
 
 The [completion and full-order assessment](core-completion.md) covers all 17
 named declarations and both completion fields. Bidirectional acceptance laws
-support the existing binding/comparison projections. This is partial
-computational review; whole-library Phase-6 checks remain.
+support the existing binding/comparison projections.
 
 The [common-polynomial comparison assessment](core-comparison.md) covers 27
 named declarations and sixteen source structure fields. Bidirectional common
 product and joint re-encoding acceptance laws replace guard unfolding in
 existing producer proofs. The computational source assessments are complete;
-final core Phase-6 acceptance remains separate.
+the [computational acceptance](core-acceptance.md) records the core's Phases 6–7.
 
 The supplied-replay exports `Descriptor.rootsFrom_coverage` and
 `Descriptor.rootsFrom_ordered` generalize the existing producer compositions.

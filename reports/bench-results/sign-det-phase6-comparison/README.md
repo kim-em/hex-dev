@@ -1,16 +1,211 @@
 # SignDet computational comparison
 
 The current Phase-6 comparison runs main commit
-`5b4e41d98b41b5d6e3fc704810be665598c07bc7` against
-`61153ea57efbef51a909cead7d0cd4e6be679541` and completes all 31 primary and
-both interacting workloads. All five joint workloads pass, including the two
-parameters flagged by the earlier campaign. The guard flags four phase
-microbenchmarks and one maximal-matrix parameter. Paired bisection attributes
-`runMatrices` to the toolchain bump; `runQueries` is a reproduced direct
-regression that the pairs do not localize; the other flags are inconclusive or
-below the threshold on rerun. The earlier campaign is retained below unchanged.
+`03c1bc44535e6596dfc6dbc9bbffcdd972dee01f` against the toolchain-matched
+baseline `d67fba118d70fbb763782b2dcd5b814c2d922f15`. The interacting profile
+passes. The primary profile flags seven parameterized workloads: `runMatrices`
+and `runTree` at 128 are explained as allocator page churn introduced by
+[#11750](https://github.com/kim-em/hex-dev/pull/11750), with no algorithmic
+regression, and the other five crossed the threshold at isolated parameters with
+no established cause. The cross-toolchain comparison at `5b4e41d` and the
+earlier campaign remain below as evidence for their respective revisions.
 
 ## Current comparison
+
+### Inputs
+
+The collector `scripts/bench/sturm_regression.py` requires both arms to share
+`lean-toolchain`, the LeanBench and Cli sources and the native harness pins. The
+recorded baseline `61153ea57e` is on Lean v4.35.0-rc3 with LeanBench `8a37daf`,
+so it cannot be paired with main under those guards, and it is not an ancestor
+of main. The designated Phase 6 baseline is
+`d67fba118d70fbb763782b2dcd5b814c2d922f15`, the v4.37.0 bump
+([#11645](https://github.com/kim-em/hex-dev/pull/11645)) and the most recent
+commit comparable with main on both the toolchain and the benchmark harness.
+Its toolchain, LeanBench pin `6bec307b3` and registration sources equal those of
+the candidate, main `03c1bc44535e6596dfc6dbc9bbffcdd972dee01f`. From
+`03c1bc4453` to main `33c1fc80ed`, Lake target definitions changed, and
+`bench/HexSignDet/Input.lean` gained an unsupported-parameter check. The check
+runs during preparation, outside the timed body. Preparation can still affect
+the heap layout the timed body sees.
+
+| Binary | SHA-256 |
+| --- | --- |
+| Baseline `hexsigndet_bench` | `90c94e6e9aa27766123d077eefe6c8077ff7c06dea34bfc1b75ee8c1586184a5` |
+| Baseline `hexsigndet_interacting_bench` | `6d87fd7935a0d4212e56e1e7b7517fd74669889fc6e31bd3878e71d819ebf7fa` |
+| Candidate `hexsigndet_bench` | `e8d1ad23698027ec29977f0961d61efbd8be06eeaf6c6d478baeed712c9be56b` |
+| Candidate `hexsigndet_interacting_bench` | `ed1d3421ba224810d12e37d6a3e236fa4add179d9275124d8d20a82368d09800` |
+| Guard `hexsturm_compare_exports` | `3c3db5acbc7f23c1efe411730a5d9819561c3f31d0e9550c8becb0e740563b29` |
+
+Both profiles passed their binding and correctness preflights. Each ran the
+collector's four trial-major adjacent AB/BA blocks on one automatically leased
+CPU, under a 32 GiB memory cap, with the pinned ten-percent guard. This README
+records the summary; the raw exports are kept in scratch storage, not in the
+repository. No candidate source, guard or tool source changed during either run.
+
+### Result
+
+The interacting profile passes: `depthOne` −0.5%, `depthTwo` −5.9%.
+
+The primary profile completes all 31 timed workloads with no below-floor export
+and reports outcome `regression`. Twenty-four workloads pass, including every
+fixed, nested, shared-root and maximal workload and `Joint.runReduced`,
+`Joint.runCheckDirect`, `Joint.runCheckReduced` and `Joint.runComparison`. The
+guard flags seven parameterized workloads:
+
+| Workload | Flagged parameter: guard change | Block ratios, candidate/baseline | Other parameters |
+| --- | --- | --- | --- |
+| `runMatrices` | 128: +37.4% | 1.41, 1.44, 1.32, 1.44 | 64 −2.7%, 256 −8.4%, 512–2048 −2.2% to −7.3% |
+| `runTree` | 128: +13.3% | 1.11, 1.14, 1.13, 1.13 | 64–2048 within ±4.4% |
+| `runSolvers` | 128: +14.9%; 512: +11.6% | 1.14, 1.16, 1.46, 1.03; 1.05, 1.17, 1.03, 1.07 | 64, 256, 1024, 2048 within ±4.1% |
+| `Joint.runDirect` | 15: +11.2%; 31: +11.2% | 1.03, 1.02, 1.11, 1.20; 0.97, 1.03, 1.22, 1.20 | 63 −3.9%, 127 +6.8%, 255 +5.6% |
+| `runQueries` | 256: +11.4%; 2048: +21.0% | 1.09, 1.18, 1.15, 0.74; 1.04, 1.28, 1.04, 1.23 | 1024 −16.9% (improvement); 64, 128, 512 within ±8.0% |
+| `Joint.runCompletion` | 127: +11.2% | 1.14, 1.00, 1.00, 1.14 | 15, 31, 63, 255 within ±2.5% |
+| `Height.runReduce` | 8192: +10.6% | 1.33, 0.71, 0.95, 1.31 | 16384 −13.5% and 262144 −14.3% (improvements); others within ±6.0% |
+
+### The two parameter-128 flags
+
+Only `runMatrices` and `runTree` at 128 agree across all four blocks. A paired
+check of the same two frozen binaries reproduces both: four AB/BA rounds of the
+full ladders give medians of 1.425 (1.38–1.58) and 1.091 (1.07–1.11) at 128,
+and 0.97–1.05 at every other registered parameter.
+
+The registered parameters are powers of two. `input s` builds its shared-entry
+graph from two equal halves and returns `none` at any other size, so a timed body
+run at such a size does no work (about 21 ns, result hash `0xb` or `0xd`). An
+earlier reading of neighbouring sizes 96–192 as evidence of allocation or cache
+aliasing used those empty runs and is withdrawn; `input` now panics on an unsupported
+parameter: a `_child` run of `runTree` at 120 prints `PANIC at
+Hex.SignDetBench.input HexSignDet.Input:98:4: Hex.SignDetBench.input: unsupported
+parameter 120, needs a power of two`, and the run at 128 prints nothing.
+
+`runMatrices` times `momentMatrix` (`Matrix.ofFn` over `entry` and `power` on
+`Int`) and `matrixHash` over the prepared members. Their sources,
+`HexSignDet/Matrix.lean`, `HexMatrix` and `bench/HexSignDet/Input.lean`, are
+identical in both arms, and both arms return the same result hash and the same
+`inspect` and `inspect-phases` inventories at every size.
+
+### Hardware counters at 128
+
+Prediction, recorded before the counts were read: if the parameter-128 changes
+come from allocation or cache aliasing, the instructions retired per timed call
+agree between the arms within about 1%, while cycles rise by about 40% for
+`runMatrices` and about 10% for `runTree`. A larger instruction difference would
+instead indicate additional work.
+
+Per-call counts are the difference between a warm child process (probe calls and
+a final batch of 2048 calls for `runMatrices`, 64 for `runTree`) and a cold one
+(input preparation and one call), divided by the additional calls, from user-mode
+`perf stat` counters. Two AB/BA rounds, each process on one automatically
+selected CPU:
+
+| Parameter 128, candidate/baseline | Instructions | Cycles | Cache references | Cache misses |
+| --- | --- | --- | --- | --- |
+| `runMatrices` | 1.3667, 1.3667 | 1.448, 1.419 | 1.149 | 1.296 |
+| `runTree` | 1.0814, 1.0814 | 1.141, 1.102 | 1.343 | 1.145 |
+
+The candidate retires 36.7% and 8.1% more instructions per timed call, and the
+cycle increase follows the instruction increase. The aliasing prediction fails.
+
+### Bisection
+
+All seventeen commits between the arms that change the benchmark import cone are
+on Lean v4.37.0. A plain binary search over them, with per-call instruction
+ratios against the baseline at 128 (two rounds each):
+
+| Commit | `runMatrices` | `runTree` | Verdict |
+| --- | --- | --- | --- |
+| `93a552d72f` ([#11749](https://github.com/kim-em/hex-dev/pull/11749)) | 1.3667, 1.3667 | 1.0814, 1.0814 | changed |
+| `4c08c64b46` ([#11750](https://github.com/kim-em/hex-dev/pull/11750)) | 1.3401, 1.3667 | 1.0814, 1.0814 | changed |
+| `bd2e86daa9` ([#11850](https://github.com/kim-em/hex-dev/pull/11850)) | 1.0000, 1.0000 | 1.0000, 1.0000 | unchanged |
+
+The whole change enters with #11750, which makes `Sturm.normalize` return the
+literal `C 1` or `C (-1)` for a nonzero constant instead of `scale c⁻¹ p`.
+Every step returns the same result hashes and inventories.
+
+### Attribution
+
+Sampled user-mode instruction profiles (`perf record`, fixed period) of warm
+child processes of `bd2e86daa9` and `4c08c64b46` at 128, two AB/BA rounds:
+
+| Symbols | `runMatrices` share of the additional instructions | `runTree` share |
+| --- | --- | --- |
+| `mi_page_free_list_extend` | 16.3% | 11.9% |
+| `mi_arenas_page_alloc_fresh` | 9.8% | 6.0% |
+| `mi_bitmap_setN` | 9.5% | 6.6% |
+| `mi_bbitmap_try_find_and_clear_generic` | 7.1% | 5.1% |
+| `mi_page_queue_remove` | 6.7% | 3.8% |
+| `_mi_page_retire` | 4.8% | 4.2% |
+| other `mi_arena*`, `mi_page*`, `mi_bitmap*` | about 40% | about 25% |
+| Lean and Hex code | within ±3% each | `Rat` and GMP arithmetic about +15% |
+
+The `mi_*` page and arena routines retire almost no instructions in the
+`bd2e86daa9` arm. `Sturm.normalize` is called only while `input` prepares the
+fixture, outside the timed body, and accounts for at most 37 of about 200,000
+samples per profile in either arm.
+
+The allocator's own statistics (`MIMALLOC_SHOW_STATS=1`) count the pages it
+allocates over a whole warm child process:
+
+| Workload at 128 | `bd2e86daa9` pages | `4c08c64b46` pages | Additional instructions | Per page |
+| --- | --- | --- | --- | --- |
+| `runMatrices` | 268–302 | 2.6 M | 8.04 × 10⁹ | 3.09 k |
+| `runTree` | 327–361 | 520.1 k | 1.55 × 10⁹ | 2.99 k |
+
+Peak live pages are equal (110 and 109). In the `4c08c64b46` arm a small-object
+page used by the timed body empties during each call, is returned to the arena,
+and is allocated fresh, with its free list and bitmaps rebuilt, when its size
+class is next needed. Each such page cycle costs about 3.0 k user instructions.
+Disabling the allocator's periodic collection does not change the counts.
+
+A confirmation variant of `4c08c64b46` heap-allocates the constant's coefficient
+(`C ((±1) * (c * c⁻¹))`, equal to `C (±1)` over `Rat`); its generated code computes
+the coefficient and the one-element array at run time. Whole warm child
+processes, two rounds in the orders variant, `4c08c64b46`, `bd2e86daa9` and the
+reverse, each on one automatically selected CPU, all with equal result hashes and
+inventories:
+
+| Workload at 128 | Arm | Instructions (two rounds) | Pages |
+| --- | --- | --- | --- |
+| `runMatrices` | `bd2e86daa9` | 23.709 × 10⁹, 23.709 × 10⁹ | 268 |
+| `runMatrices` | `4c08c64b46` | 31.748 × 10⁹, 31.748 × 10⁹ | 2.6 M |
+| `runMatrices` | variant | 30.881 × 10⁹, 30.881 × 10⁹ | 2.3 M |
+| `runTree` | `bd2e86daa9` | 20.467 × 10⁹, 20.467 × 10⁹ | 327 |
+| `runTree` | `4c08c64b46` | 22.020 × 10⁹, 22.020 × 10⁹ | 520.1 k |
+| `runTree` | variant | 22.029 × 10⁹, 22.029 × 10⁹ | 520.1 k |
+
+Heap-allocating the constant does not restore the baseline's page behaviour, so
+the hypothesis that the fixture's former heap constants kept the page occupied is
+refuted. The variant's `runMatrices` difference from `4c08c64b46`, 0.3 M fewer
+pages and 0.867 × 10⁹ fewer instructions, is again about 2.9 k instructions per
+page, consistent with the page-cycle cost above. The trigger is unknown. The
+untested candidate is the in-place `scale c⁻¹ p` versus freeing and reallocating,
+from #11750: on a size-one `p` the baseline's `scale c⁻¹ p` maps an unshared
+array in place, while the literal path releases `p` and allocates a new array.
+
+### Dispositions
+
+| Workload | Disposition |
+| --- | --- |
+| `runMatrices` @128 | Explained: allocator page churn introduced by [#11750](https://github.com/kim-em/hex-dev/pull/11750), about 3.0 k user instructions per mimalloc page cycle (confirmed on three points: 3.09 k, 2.99 k, 2.9 k), no algorithmic regression. Trigger unknown; heap-constant hypothesis refuted (objdump plus heap-allocated variant); untested candidate: the in-place `scale c⁻¹ p` versus freeing and reallocating, from #11750. Timed source and output are unchanged. The declared Θ(s·(log₂ s + 1)) model check passes in all four blocks (β −0.032, −0.064, −0.048, −0.067; tolerance 0.15). |
+| `runTree` @128 | Explained: the same allocator page churn introduced by #11750, no algorithmic regression; same trigger status as `runMatrices`. The candidate's declared-model verdict is inconclusive in all four blocks (β −0.151 to −0.176; tolerance 0.15). |
+| `runSolvers`, `Joint.runDirect`, `runQueries`, `Joint.runCompletion`, `Height.runReduce` | Crossed the threshold at isolated parameters, with block ratios that vary in sign or size and neighbouring parameters that are stable or improved; no cause is established. |
+
+### Known limit: layout-sensitive allocator page churn
+
+The mimalloc allocator returns an emptied small-object page to its arena and
+allocates a fresh page when that size class is next needed. When a computation's
+allocate-and-free pattern empties a page and refills it on every repetition,
+each repetition pays about 3.0 k additional user instructions per page cycle.
+Whether a page empties depends on the heap layout left by earlier allocations,
+so an unchanged computation can move between the two regimes after an unrelated
+change to how its inputs were built. This is a property of the allocator under
+that access pattern, and it can affect any caller with a similar pattern, not
+only these benchmarks. At n=128 it adds 36.7% to the retired user instructions
+per call of `runMatrices` and 8.1% to those of `runTree`; the paired recheck
+found ratios of 0.97–1.05 at the other registered parameters.
+
+## Cross-toolchain comparison at 5b4e41d
 
 [`main-5b4e41d-v1`](main-5b4e41d-v1/) retains every export, raw stream, guard
 report and run context, with a [primary](main-5b4e41d-v1/primary/manifest.json),
@@ -20,11 +215,10 @@ report and run context, with a [primary](main-5b4e41d-v1/primary/manifest.json),
 
 ### Baseline and binaries
 
-No benchmark baseline is tagged. `61153ea57` is the most recent committed
-baseline on main, the case [Phase 6](../../../PLAN/Phase6.md#exit-criteria)
-provides for before any release is tagged. It is the earlier campaign's
-primary baseline. That campaign's interacting baseline `bfa40a88c` is not on
-main's history, so both profiles here use `61153ea57`.
+No benchmark baseline is tagged. `61153ea57` is the earlier campaign's
+committed primary baseline; it is not an ancestor of main. That campaign's
+interacting baseline `bfa40a88c` is not on main's history either, so both
+profiles here use `61153ea57`.
 
 The baseline was built from `61153ea57` plus one build fix: the
 `#define _GNU_SOURCE` that [#11061](https://github.com/kim-em/hex-dev/pull/11061)
@@ -398,6 +592,5 @@ exports and exercise completion of all simulated blocks with a stub checker retu
 compiled checker returns 2 on below-floor rows. An inconsistent checker pass is
 also refused by the collector. These controls collect no benchmark measurements.
 
-The unresolved requirements are investigation and resolution of the two primary
-regression findings, followed by the applicable final computational acceptance.
-No library phase or publication eligibility is advanced by these results.
+The two flags in this campaign had no confirmed source cause; the
+[current comparison](#current-comparison) supplies the Phase 6 evidence.
