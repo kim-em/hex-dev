@@ -188,18 +188,6 @@ theorem distinct_pushL (f : β → β → β) {l : List (κ × β)} (hl : Distin
     subst hc
     exact (lookup_none_iff.mp h) a ha
 
-theorem distinct_consL (f : β → β → β) {l : List (κ × β)} (hl : Distinct l) (k : κ) (b : β) :
-    Distinct (consL f l k b) := by
-  unfold consL
-  split
-  · rw [Distinct, List.pairwise_cons]
-    refine ⟨fun a ha => ?_, hl.filter _⟩
-    have := bne_iff_ne.mp (List.mem_filter.mp ha).2
-    exact fun h => this h.symm
-  · rename_i h
-    rw [Distinct, List.pairwise_cons]
-    exact ⟨fun a ha e => (lookup_none_iff.mp h) a ha e.symm, hl⟩
-
 theorem lookup_singleton_ne {k k' : κ} (h : k' ≠ k) (b : β) : [(k, b)].lookup k' = none := by
   rw [lookup_cons_ne h]; rfl
 
@@ -395,25 +383,6 @@ theorem forall_pushL (f : β → β → β) (P : κ × β → Prop)
   · rcases List.mem_append.mp he with he | he
     · exact hl e he
     · simp only [List.mem_singleton] at he; subst he; exact hb
-
-/-- `mergeL` keeps the keys of both sides. -/
-theorem keys_mergeL (f : β → β → β) (A B : List (κ × β)) (k : κ) :
-    (∃ e ∈ mergeL f A B, e.1 = k) ↔ (∃ e ∈ A, e.1 = k) ∨ ∃ e ∈ B, e.1 = k := by
-  unfold mergeL
-  simp only [List.mem_append, List.mem_map, List.mem_filter]
-  constructor
-  · rintro ⟨e, (⟨x, hx, rfl⟩ | ⟨he, _⟩), rfl⟩
-    · left; exact ⟨x, hx, (upd_fst f B x).symm⟩
-    · exact .inr ⟨e, he, rfl⟩
-  · rintro (⟨x, hx, rfl⟩ | ⟨e, he, rfl⟩)
-    · exact ⟨_, .inl ⟨x, hx, rfl⟩, upd_fst f B x⟩
-    · by_cases h : (A.lookup e.1).isNone
-      · exact ⟨e, .inr ⟨he, h⟩, rfl⟩
-      · obtain ⟨x, hx, hk⟩ := lookup_isSome_iff.mp (by
-          cases hh : A.lookup e.1 with
-          | none => rw [hh] at h; exact absurd rfl h
-          | some _ => rfl)
-        exact ⟨_, .inl ⟨x, hx, rfl⟩, by rw [upd_fst, hk]⟩
 
 
 section Map
@@ -1173,6 +1142,8 @@ omit [LawfulBEq κ] in
 theorem wf_empty : (empty : KeySeq κ β).WF := List.Pairwise.nil
 
 omit [LawfulBEq κ] in
+/-- The empty sequence has no entries; `simp` uses it as a definitional step, which leaves no
+constant in the proof term. -/
 theorem toList_empty : (empty : KeySeq κ β).toList = [] := rfl
 
 theorem push_spec (f : β → β → β) {s : KeySeq κ β} (hs : s.WF) (k : κ) (b : β) :

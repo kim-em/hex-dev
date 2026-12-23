@@ -412,7 +412,7 @@ termination_by todo => (todo.map Slotted.Task.cost).sum
 decreasing_by
   all_goals simp_wf
   all_goals try simp [Slotted.Task.cost]
-  all_goals first | omega | exact Slotted.sizeOf_pos _
+  all_goals omega
 
 theorem substituteSlotsGo_visit (n : Nat) (t : Point) (sh : Shared) (cap : Nat) :
     ∀ (φ : Slotted) (todo : List Slotted.Task) (rs : List Formula) (terms : Nat)

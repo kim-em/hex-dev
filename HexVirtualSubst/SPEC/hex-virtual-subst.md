@@ -21,8 +21,7 @@ local sign theorems over `ℝ`, connects executable formulas to `toProp`, owns
 the reverse translation of a residual into RCF's sentence language
 (`HexVirtualSubstTheory.Residue`, which
 `HexRealCoefficients.RealFormula` imports), and implements the tactic.
-Generalization to an ordered field with `IsRealClosed` is a later theorem extension; arbitrary ordered
-fields do not suffice for quadratic root existence.
+The theorems are stated over `ℝ`.
 
 `HexVirtualSubst` sets `precompileModules`: the tactic runs the eliminator and
 both producers during elaboration, where interpreted execution is far slower
@@ -32,9 +31,9 @@ native execution"). The tactic-level timings in the
 [precompile note](../../reports/20261211-virtual-subst-precompile.md) are a single
 observation, not a retained benchmark.
 
-Ship **exact reflection first**: a total, budgeted eliminator over the kernel
-form, with equivalence on success. Then ship a compiled certificate producer
-and checker, reusing those same substitution lemmas. No algebraic-number,
+The library has two routes: **exact reflection**, a total, budgeted eliminator
+over the kernel form, with equivalence on success; and a compiled certificate
+producer and checker, reusing those same substitution lemmas. No algebraic-number,
 root-isolation, CAD, or cubic implementation is needed for the quadratic
 core. RCF is a companion fast path, not a core dependency. The new formula
 frontend and its beyond-H0 reifier are prerequisites. The library is
@@ -75,8 +74,8 @@ The reference generator emits at most `6*m+1` syntactic test points for `m`
 distinct atom polynomials, counting both quadratic and linear guarded
 alternatives. At a fixed valuation at most `4*m+1` are active before
 deduplication. Thus the often-quoted factor `2*m+1` is not a bound for this
-unpruned symbolic list. A later relation-sensitive generator needs its own
-coverage theorem before replacing this generator.
+unpruned symbolic list. Replacing this generator requires a coverage theorem
+for the replacement.
 
 A formula is read over a list of reals, `holds ρ φ`, with the eliminated
 coordinate last. `Bounded n φ` says that every atom polynomial of `φ` has
@@ -257,10 +256,12 @@ Nε := N₀ ∨ (Z₀ ∧ N₁) ∨ (Z₀ ∧ Z₁ ∧ N₂).
 The six rows of the finite-root table apply with `Zε,Pε,Nε`. In particular,
 equality just to the right of a root requires all derivatives to vanish;
 `q(r)=0` alone is insufficient. For the atom polynomial that generated `r`,
-whose guard excludes the identically zero case, `Zε` is `False`. Prove `eps_sameSign` by the exact Taylor identity
-`q(r+h)=q(r)+q'(r)*h+q''(r)*h²/2` and the sign of the first nonzero
-coefficient for sufficiently small **positive** `h`. Include the all-zero
-case and prove a common positive bound for a finite formula
+whose guard excludes the identically zero case, `Zε` is `False`.
+`eps_sameSign` gives the sign of a quadratic in powers of `y - r` from its
+first nonzero coefficient, and `Root.epsSign_correct` applies it through the
+exact Taylor identity `q(r+h)=q(r)+q'(r)*h+q''(r)*h²/2`; the sign holds
+for sufficiently small **positive** `h`, including the all-zero
+case, and a common positive bound holds for a finite formula
 (`substitute_eventually`). `ε` is not a
 user-selectable small rational.
 
@@ -274,8 +275,8 @@ P∞ := α>0 ∨ (α=0 ∧ β<0) ∨ (α=0 ∧ β=0 ∧ γ>0)
 N∞ := α<0 ∨ (α=0 ∧ β>0) ∨ (α=0 ∧ β=0 ∧ γ<0).
 ```
 
-Again all six comparisons use the same table with `Z∞,P∞,N∞`. Prove
-`negInf_sameSign` by eventual dominance of the highest nonzero term. The odd
+Again all six comparisons use the same table with `Z∞,P∞,N∞`.
+`negInf_sameSign` is proved by eventual dominance of the highest nonzero term. The odd
 linear term reverses sign at negative infinity. Constants and the zero
 polynomial require no limiting argument.
 
@@ -337,10 +338,23 @@ given sufficient budget, without claiming a bound independent of output size.
 
 The compiled certificate route separates two types of claims:
 
-| Checker | Headline theorem |
+| Checker | Soundness theorem |
 | --- | --- |
 | `Kernel.checkElim q n φ p` | Acceptance implies `∀ρ, p.output.toProp ρ ↔ ∃x, φ.toProp (append ρ x)` for `q = ∃`, dually for `∀` (`Kernel.checkElim_sound`). |
 | `Kernel.checkRefute n φ r` | Acceptance implies `∀ρ, ¬∃x, φ.toProp (append ρ x)` (`Kernel.checkRefute_sound`). |
+
+The checkers' soundness lemmas are proved in `HexVirtualSubstTheory`, whose
+headline theorems are listed in its SPEC, §Headline correctness theorems;
+this library states no headline theorem of its own.
+
+The prenex eliminator `qeM` and the checkers `decideCertM` and
+`refuteSentenceM`, which the tactic runs during elaboration through their
+`EIO` wrappers, are generic in a `tick` action, and at `m := Id` they compute
+the corresponding pure kernel functions (`qeM_id`, `decideCertM_id` and
+`refuteSentenceM_id`, with the step lemmas they rest on), which whole-run
+replay evaluates. Soundness does not depend on them; they are
+regression guards that the result found during elaboration is the one the
+kernel then checks.
 
 The checker, not the producer, supplies everything coverage depends on: it
 regenerates the complete set of required test points, binds each branch to the
@@ -364,7 +378,7 @@ comparison scaling by a checked nonzero rational (reversing order if negative),
 and guard-local polynomial rewrites `p-q = Σ hᵢ*gᵢ` under explicit equalities
 `gᵢ=0`. The latter are checked polynomial identities, proving equality of
 values and hence equivalence of every comparison under the guard. A guard
-may never be inferred from a sibling disjunct. Prove each rewrite once.
+may never be inferred from a sibling disjunct. Each rewrite is proved once.
 
 After these rewrites, a budgeted kernel truth-table checker may prove
 propositional equivalence: assign each distinct normalized polynomial one
@@ -395,15 +409,17 @@ child-index path, so there is no global replacement and no polarity
 condition. `Kernel.checkPrefix` takes one proposal per quantifier in prefix
 order and checks innermost first, so each later elimination consumes the
 accepted (smaller) proposal; `decideCert_correct` closes sentences, and
-`Kernel.failure` diagnoses a rejection as `replayBudget` or
-`certificateRejected` at its coordinate. The reference producer removes
+`Kernel.failure` diagnoses a rejection as `replayBudget`,
+`certificateRejected`, `malformed` or the elimination's own decline at its
+coordinate. The reference producer removes
 repeated conjuncts and disjuncts and folds constants with an empty trace,
 proposing the exact output when the table would exceed the replay budget.
 
 For `checkRefute`, the only semantic simplification extension is a checked
 **weakening** `D → W` of each disjunct; a refutation of `W` then refutes `D`.
-Permitted traces project conjuncts, fold constants, or replace conjuncts by
-checked consequences. Normalize inequality premises to `pᵢ≥0` or `pᵢ>0`
+There is no separate trace operation: a leaf projects premises by naming the
+conjuncts it uses, and a constant leaf checks a failing constant comparison.
+Normalize inequality premises to `pᵢ≥0` or `pᵢ>0`
 by negating polynomials for the opposite orientation. Check the identity
 `q = Σ λᵢ*pᵢ + Σ μⱼ*eⱼ`, with `eⱼ=0` the equality premises and every
 `λᵢ≥0`. This proves `q≥0`. A strict conclusion additionally requires a
@@ -430,8 +446,8 @@ nonpositive constant as strictly positive). Compound branches are checked by
 budgeted propositional decomposition; full coverage is required. Additional
 existential elimination of remaining parameters recurses through the same
 checker, with a decreasing variable count. An unfinished branch rejects the
-certificate. RCF leaf proofs are composed in the Mathlib tactic through the
-adapter, not trusted as an unchecked Boolean in the core `checkRefute`.
+certificate. A refutation certificate has no RCF leaf. RCF enters only on the
+prenex reflection route, for a one-quantifier residual.
 
 The implemented `Kernel.checkRefute n φ r` validates `φ` at arity `n + 1` and
 refutes `∃ x, φ` by refuting the NNF conjunct list of `φ`
@@ -671,7 +687,8 @@ rank order, moving the candidate to the innermost coordinate by an exchange
   reified order would not, such as `∃ x y z, x = yz ∧ x³ = 1`: pivoting on `x`
   leaves `(yz)³ = 1` in two binders. So when the ranked order does not finish,
   the tactic retries the prenex route in the reified order before declining,
-  and reports the ranked order's decline.
+  and reports the ranked order's decline, followed by the reified order's when
+  it differs.
 - **Kernel check.** The kernel does not repeat the search for successful
   steps. The compiled
   eliminator (`qeM`) reports each step's coordinate and output, and
@@ -789,11 +806,14 @@ The companion exposes:
 - A meta-level QE API returning the output and source equivalence, for
   downstream tactics that need formulas rather than goal closure.
 
-Diagnostics name the stage, variable, offending atom and degree, remaining
-prefix, and consumed budget. Stable reasons include `degreeExceeded`,
+Diagnostics name the stage and reason-specific details (for
+`degreeExceeded`, the variable, or on the nested route the binder depth, with
+its degree and the bound; for `stepBudget`,
+the configured `maxSteps`), and the prenex diagnostic the remaining prefix. Stable reasons include `degreeExceeded`,
 `pivotBudget` (Gauss elimination was tried, the coordinate has at least one
 linear pivot, every pivot's estimated work exceeded what remained of
-`maxTerms` (each refused attempt spends its estimate) or its result exceeded
+`maxTerms` (an attempt that runs and whose result does not fit spends its
+estimate; one whose estimate exceeds the remainder spends nothing) or its result exceeded
 `maxNodes` or `maxTerms`, and the coordinate has degree above two),
 `stepBudget`, `nodeBudget`, `termBudget`, `sizeEstimate`, `replayBudget`, and
 `certificateRejected`. As a **tactic surface
@@ -944,8 +964,9 @@ package for the CI image. Pinned Z3 (`scripts/oracle/virtual_subst_z3.py`) and
 Redlog (`scripts/oracle/virtual_subst_redlog.py`) run in CI. Redlog
 and the Isabelle export (`scripts/oracle/virtual_subst_isabelle.py`) are built
 from pinned sources by `scripts/oracle/setup_virtual_subst_redlog.sh` and
-`scripts/oracle/setup_virtual_subst_isabelle.sh`. All three run in the same
-oracle tail. For an exact `∃` fixture Z3 checks
+`scripts/oracle/setup_virtual_subst_isabelle.sh`. All three are entries of the same
+oracle tail; the Isabelle export is `if_available`, so a missing install is a
+skip. For an exact `∃` fixture Z3 checks
 `φ ∧ ¬ψ` unsatisfiable (quantifier-free) and `ψ ∧ ∀x ¬φ` unsatisfiable
 (quantified), dually for `∀`, and it decides closed sentences or their
 negations. Each query runs under a deterministic resource limit, and a Z3
@@ -969,8 +990,8 @@ the Isabelle session build. Its evidence is the recorded campaign in
 Pinned Z3 stays `if_available` and is installed in the CI image, so it runs
 there. `core` uses committed expected outcomes and kernel proofs. Skips are
 recorded in the job summary.
-Extend the existing oracle runner and single CI job when implementing these
-tests, following [CI](../../SPEC/CI.md); do not add a job or matrix per oracle.
+These oracles are entries of the existing oracle runner in the single CI job,
+following [CI](../../SPEC/CI.md); there is no job or matrix per oracle.
 Bound CI fixtures; retain larger growth cases for local runs. Every mismatch
 must retain full input, output, certificate, and settings for replay.
 
@@ -982,14 +1003,19 @@ right-hand interval meaning of ε. Show a degree refusal and its residual
 formula, an RCF fast path, and a deliberately rejected certificate. Separate
 an exact QE result from a refutation-only weakening.
 
-Cubic substitution is a stated extension, following Weispfenning (ISSAC
-1994) and Košta's 2016 thesis, including root descriptions/Thom encodings,
-degenerations, clustering, and a new completeness theorem and rule tables.
-It must revise the degree and complexity contracts and gain independent
-fixtures before the tactic accepts degree three. It is not enabled by
-silently increasing the quadratic degree check. Relation-sensitive test
-points, local guard pruning, and broader real-closed-field semantics are
-separate proved improvements to the reference design, as Gauss pivots are.
+Cubic substitution (Weispfenning, ISSAC 1994; Košta 2016) is outside this
+library. The elimination set covers a coordinate of degree at most two. A
+coordinate of higher degree that no Gauss pivot removes is declined with
+`degreeExceeded`, or with `pivotBudget` when Gauss elimination was tried
+(`maxSteps > 0`) and the budgets refused every pivot, although the tactic may still close such a goal through its
+`rcf` fallback. Adding cubic substitution requires root descriptions or Thom
+encodings, degeneration and clustering, its own completeness theorem and rule
+tables, revised degree and complexity contracts, and independent fixtures; it
+must not be enabled by raising the quadratic degree bound. Relation-sensitive
+test points beyond the equation restriction of `elimSet`, guard pruning beyond the implemented rules (dropping a point
+whose guard folds to `false`, and `Root.reduce` dropping a known-zero leading
+coefficient), and fields other than `ℝ` are likewise
+outside the proved scope.
 
 ## References
 

@@ -230,11 +230,6 @@ theorem erase_slotted : ∀ (φ : Formula) (m : Std.HashMap ListPoly Nat),
   | .and φ ψ, m | .or φ ψ, m | .iff φ ψ, m => by
     simp only [slotted, Slotted.erase, erase_slotted φ m, erase_slotted ψ _]
 
-theorem Slotted.sizeOf_pos (φ : Slotted) : 0 < sizeOf φ := by
-  cases φ <;> simp only [Slotted.atom.sizeOf_spec, Slotted.tt.sizeOf_spec, Slotted.ff.sizeOf_spec,
-    Slotted.not.sizeOf_spec, Slotted.and.sizeOf_spec, Slotted.or.sizeOf_spec,
-    Slotted.iff.sizeOf_spec] <;> omega
-
 /-- `slotted` over the pending work `todo` onto the results `rs`, threading the slot map, at
 constant native stack (`slottedGo_visit`). -/
 def slottedGo : List Formula.Build → List Slotted → Std.HashMap ListPoly Nat →
@@ -263,7 +258,7 @@ termination_by todo => (todo.map Formula.Build.cost).sum
 decreasing_by
   all_goals simp_wf
   all_goals try simp [Formula.Build.cost]
-  all_goals first | omega | exact Formula.sizeOf_pos _ | exact Slotted.sizeOf_pos _
+  all_goals first | omega | exact Formula.sizeOf_pos _
 
 theorem slottedGo_visit : ∀ (φ : Formula) (todo : List Formula.Build) (rs : List Slotted)
     (m : Std.HashMap ListPoly Nat),
@@ -720,7 +715,7 @@ termination_by todo => (todo.map Slotted.Task.cost).sum
 decreasing_by
   all_goals simp_wf
   all_goals try simp [Slotted.Task.cost]
-  all_goals first | omega | exact Formula.sizeOf_pos _ | exact Slotted.sizeOf_pos _
+  all_goals first | omega | exact Formula.sizeOf_pos _
 
 theorem substituteAllGo_visit (n : Nat) (t : Point) (sh : Shared) :
     ∀ (φ : Slotted) (todo : List Slotted.Task) (rs : List Formula) (qs : Coeffs) (ss : Signs),
