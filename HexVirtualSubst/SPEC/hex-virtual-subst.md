@@ -26,7 +26,11 @@ fields do not suffice for quadratic root existence.
 
 `HexVirtualSubst` sets `precompileModules`: the tactic runs the eliminator and
 both producers during elaboration, where interpreted execution is far slower
-than native code ([measurement](../../reports/20261211-virtual-subst-precompile.md)).
+than native code: 16 to 26 times on the bench inputs of `qeChain` and `roots`
+([performance report](../../reports/hex-virtual-subst-performance.md), "Interpreted and
+native execution"). The tactic-level timings in the
+[precompile note](../../reports/20261211-virtual-subst-precompile.md) are a single
+observation, not a retained benchmark.
 
 Ship **exact reflection first**: a total, budgeted eliminator over the kernel
 form, with equivalence on success. Then ship a compiled certificate producer
@@ -452,7 +456,8 @@ universal sentence. Checking costs one pass per certificate node, so the
 certificate's size bounds the replay. Compiled checking of refutations above 32 nodes keeps the
 conjuncts in `Seq` (`HexVirtualSubst/Seq.lean`), a persistent height-balanced
 sequence: a split costs logarithmic time in the number of conjuncts plus the
-replaced case, and pending branches wait on a worklist, not the native stack. The reference producer eliminates every
+replaced case (`refuteChain` and `produceChain` in the
+[performance report](../../reports/hex-virtual-subst-performance.md)), and pending branches wait on a worklist, not the native stack. The reference producer eliminates every
 coordinate and splits the constant branches, charging every node to one work
 budget shared by both cases of a split (the tactic's `maxSearch`). At each
 elimination it ranks and tries the coordinates as `Kernel.qe` does for one
@@ -569,13 +574,15 @@ of `Psatz.Options`, with these defaults:
   eight slowest goals of the usefulness corpus for `psatz`, paired runs put a
   failure at 1.2 to 14 s without them and 0.15 to 0.9 s with them under
   `maxHeartbeats 0`, and at 1.2 to 3.8 s without them and 0.17 to 0.9 s with
-  them under dispatch's allowance, and they lost no proof.
+  them under dispatch's allowance, and they lost no proof (single observation,
+  #11917, not a retained benchmark).
 - `coefficientBits = 2^18`: a coefficient of the conjuncts has more bits, so
   no search runs. `work` charges an exact tableau entry whatever its size, and
   big-integer arithmetic allocates few of the small objects that heartbeats
   count, so on such a coefficient the exact simplex is bounded by neither:
   the conjunct `x + 2^262144 < 0` kept the search running for about 500 s
-  under the default `maxHeartbeats`. The guard bounds the conjuncts'
+  under the default `maxHeartbeats` (single observation, #12242, not a retained
+  benchmark). The guard bounds the conjuncts'
   coefficients only: a product column of rung `(k, D)` has coefficients of
   up to about `2k` times as many bits, and exact pivoting grows them
   further. Charging an exact entry by its size is tracked in

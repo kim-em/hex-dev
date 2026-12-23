@@ -346,6 +346,25 @@ names one conjunct (projection weakening, the only weakening implemented). Both 
 whole input, and the weakened trace has `2k + 1` nodes, each an `O(log k)` lookup. These are
 the work counts behind the `refuteProduced` and `refutePsatz` rows.
 
+## Interpreted and native execution
+
+The SPEC's reason for `precompileModules` is that the tactic runs the eliminator and producers
+during elaboration, where code that is not precompiled runs in the interpreter. A scratch
+program (`probes/Interp.lean.txt`, output `probes/interp.out.txt`, modules at `4d5337b036`)
+times the bench work under `lake env lean`, which loads no native code for imported modules, so
+`#eval` interprets it: the median of 11 calls after one untimed call, the result hashed as the
+bench does, pinned to one CPU from `scripts/bench/idle_core.py` (CPU 10, 1-min load 43.2).
+
+| work | interpreted median | compiled median (bench) | ratio |
+|---|---|---|---|
+| `qeChain`, `k = 16` | 15.7 ms | 0.949 ms (run 2) | 16.5 |
+| `qeChain`, `k = 32` | 86.4 ms | 5.00 ms (run 2) | 17.3 |
+| `roots`, `k = 16` | 178 ms | 6.75 ms (run 1) | 26.4 |
+
+The interpreted side is one process with 11 samples per row, not a lean-bench run, and the
+compiled side comes from the scientific runs; the ratios are observations of the gap, not
+claims of a fixed factor.
+
 ## External comparators
 
 Redlog and the exported Isabelle decision procedure run as conformance oracles on their common
