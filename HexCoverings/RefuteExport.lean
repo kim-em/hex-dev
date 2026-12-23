@@ -36,7 +36,7 @@ variable {n : Nat}
 def toQ (p : ZPoly) : DensePoly Rat := DensePoly.ofCoeffs (p.toArray.map fun (c : Int) => (c : Rat))
 
 /-- The default rational polynomial is zero. -/
-instance : Inhabited (DensePoly Rat) := ⟨0⟩
+instance instInhabitedDensePolyRat : Inhabited (DensePoly Rat) := ⟨0⟩
 
 /-- Reduce modulo `m`. -/
 def red (mQ a : DensePoly Rat) : DensePoly Rat := a % mQ

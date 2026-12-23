@@ -224,7 +224,7 @@ def insertNew [BEq α] (xs : List α) (p : α) : List α :=
   if xs.contains p then xs else xs ++ [p]
 
 /-- Hash of an exponent vector, through its array. -/
-instance : Hashable (Mono n) := ⟨fun m => hash m.toArray⟩
+instance instHashableMono : Hashable (Mono n) := ⟨fun m => hash m.toArray⟩
 
 /-- `List.eraseDups` by a key computed once per element, keeping the first
 occurrence, with a hash set of the keys seen; runs `tick` before each element. -/
