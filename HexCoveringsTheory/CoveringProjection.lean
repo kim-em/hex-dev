@@ -110,8 +110,9 @@ private theorem mem_requiredProjection_pair {q d : ℕ} {f g : KPoly} (hF : [q, 
   rw [List.mem_eraseDups, List.mem_flatMap]
   exact ⟨[q, d], hF, by simpa [hf, hg] using hp⟩
 
-/-- Every member of a cross term list is a nonempty kernel list of a principal subresultant
-coefficient. -/
+/-- Let `r` be a reductum of the dense view of `f` and `s` one of the dense view of `g`. Every
+principal subresultant coefficient `b` of `r` and `s` is zero or has its kernel list in
+`Covering.cross k f g`. -/
 private theorem mem_cross {f g : KPoly} {r s : DensePoly (RealFormula.Poly k)}
     (hr : r ∈ (DensePoly.reducta (Covering.view k f)).eraseDups)
     (hs : s ∈ (DensePoly.reducta (Covering.view k g)).eraseDups) {b : RealFormula.Poly k}

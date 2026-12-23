@@ -32,7 +32,10 @@ namespace HexCoveringsTheory
 
 open Hex.Coverings
 
-/-- `c` correctly reports the real roots of `q` relative to `b`. -/
+/-- `c` correctly reports the real roots of `q` relative to `b`: `c.zero` holds exactly when
+`q = 0`, and if `q ≠ 0` then `c.total` is the number of distinct real roots of `q`, `c.below` is
+the number of them strictly below `b`, and `c.isRoot` holds exactly when `q(b) = 0`. For `q = 0`
+the other fields are unconstrained. -/
 def CountOK (c : Count) (q : ℝ[X]) (b : ℝ) : Prop :=
   (c.zero = true ↔ q = 0) ∧
     (q ≠ 0 → c.total = q.roots.toFinset.card ∧

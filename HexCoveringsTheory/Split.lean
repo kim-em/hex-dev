@@ -36,7 +36,10 @@ variable {k : ℕ}
 
 /-! ## The derivative -/
 
-/-- The checker's natural-number casts are the theory's. -/
+/-- The two natural-number casts on `RealFormula.Poly k` agree: the checker's
+`MvPoly.instNatCast` equals `HexMvPolyTheory.instNatCastMvPoly`, the cast of the theory layer.
+Rewriting with it turns a derivative the checker computes (`derivK`) into
+`DensePoly.derivative` for the theory's cast. -/
 theorem instNatCast_eq :
     (MvPoly.instNatCast : NatCast (RealFormula.Poly k)) = HexMvPolyTheory.instNatCastMvPoly := by
   have h (n : ℕ) : (MvPoly.instNatCast : NatCast (RealFormula.Poly k)).natCast n =

@@ -72,9 +72,12 @@ theorem isAnalyticSubmanifold_pathSet_nil : IsAnalyticSubmanifold 0 (pathSet [] 
 
 variable {path : Cert.Path} {k : ℕ} {fam : List KPoly} {members : List ℕ} {cell : Cert.Cell}
 
-/-- **Children are stack cells.** A child cell valid at one point for a subfamily whose roots
-form the stack `R` over a path's set extends the path to the rotated image of a stack cell of
-`R`. -/
+/-- **Children are stack cells.** Let `path` have length `k`, let every boundary polynomial of
+`cell` belong to `members`, and let `R` be a `RootStack` over `pathSet path k` of the subfamily
+of `fam` indexed by `members` (other indices padded by `0`). If `cell` is valid for that
+subfamily at one sample `x₀`, then the set of the extended path `path ++ [⟨cell, fam, members⟩]`
+is `consToSnoc k '' E` for a cell `E` of the stack of `R`: the image of `E` under the coordinate
+permutation that moves the first coordinate, the stack coordinate, to the end. -/
 theorem exists_stackCell_pathSet_append (hk : path.length = k)
     (hbounds : ∀ g ∈ cell.bounds, g ∈ members)
     (R : RootStack (subBase fam members (pathSet path k))) {x₀ : pathSet path k}

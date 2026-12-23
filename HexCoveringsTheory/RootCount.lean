@@ -414,7 +414,11 @@ private theorem entry_of_check {p : BPoly} {w : SignWitness}
   exact ⟨BPoly.spec_ne_zero hne, hd, by rw [hl]; exact hs⟩
 
 omit hI in
-/-- One step identity `c · prev = q · cur - e · next + m · carry` at `θ`. -/
+/-- Let `θ` be the only root of the defining polynomial `m = s.m` in the isolating interval. If
+the step identity `c · prev = q · cur - e · next + m · carry` holds between the polynomials with
+coefficients in `ℤ[y]`, where `c` is `st.scale`, `q` is `st.quotient` and `e` is
+`st.nextScale`, then specializing `y` to `θ` gives `c · prev = q · cur - e · next` over `ℝ`: the
+carry term vanishes because `m(θ) = 0`. -/
 private theorem step_spec {st : Step} {prev cur : BPoly}
     (h : Hex.Coverings.BPoly.beq (DensePoly.scale (LiteralSample.constZ st.scale) prev)
       (st.quotient * cur - DensePoly.scale (LiteralSample.constZ st.nextScale) st.next +
@@ -685,9 +689,13 @@ theorem Fact.check_arity {s : LiteralSample} {j : ℕ} {f : KPoly} {fact : Fact}
     Decidable.not_not] at hg
   exact ⟨hg.1, fun u hu ↦ hg.2 u hu⟩
 
-/-- **Root counts.** A checked fact for a member `f` of level `j` at a checked sample gives the
-number of distinct real roots of `f` over the sample prefix, the number below the sample
-coordinate `b`, and whether `b` is a root. -/
+/-- **Root counts.** Let the sample `s` have isolating interval `I` in which `θ` is the only root of
+its defining polynomial, and let every coordinate of `s` have a positive denominator. Let `q` be the
+fibre of `f` over the first `j - 1` coordinates of the sample point: `q(t)` is `f` evaluated at
+those coordinates followed by `t`. If `fact.check s j f` accepts with the count `c`, then the sample
+point has a coordinate `b` at index `j - 1`, `c.zero` holds exactly when `q = 0`, and if `q ≠ 0`
+then `c` gives the number of distinct real roots of `q`, the number of them strictly below `b`, and
+whether `b` is a root of `q`. -/
 theorem Fact.check_sound {s : LiteralSample} {I : DyadicInterval}
     (hI : s.interval? = some I) {θ : ℝ} (hθ : rootsOf s I = {θ}) (hcs : ∀ c ∈ s.coords, 0 < c.2)
     {j : ℕ} {f : KPoly} {fact : Fact} {c : Count} (h : fact.check s j f = some c)

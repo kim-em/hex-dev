@@ -864,7 +864,12 @@ private theorem coeffs_of_eqI {pt : Point} (hn : pt.listed.Nodup) {Lp Lc next : 
       · rw [h, norm_zero]; exact Nat.zero_le _
     omega
 
-/-- **The scale identity.** -/
+/-- **The scale identity.** Let the listed variables of `pt` be distinct and let `h`, `hv` and
+`lc` be canonical term lists in which only listed variables occur. Suppose that in each listed
+variable `v` the degree `max (deg h + (δ - 1) · deg hv) (δ · deg lc)` is below the radix of `v`
+(`inBox`), and that twice the norm bound `nrm h · nrm hv ^ (δ - 1) + nrm lc ^ δ` is below
+`2 ^ pt.W` (`inNorm`). If `ev h · (ev hv)^(δ - 1) = (ev lc)^δ` holds for the integer values at
+the point, then `h · hv^(δ - 1) = lc^δ` holds for the polynomials they denote. -/
 private theorem scale_of_eq {pt : Point} (hn : pt.listed.Nodup) {h hv lc : KPoly} {δ : Nat}
     (hh : fits k pt.listed h = true) (hhv : fits k pt.listed hv = true)
     (hlc : fits k pt.listed lc = true)
@@ -962,7 +967,12 @@ theorem walk_run {pt : Point} (hn : pt.listed.Nodup) :
     have hntop' : (s.next.getLastD []).isEmpty = false := by simpa [hne] using hntop
     exact ⟨hntop', walk_run hn rest Lc s.next s.h r hc hnf hctop hntop' hnl hsf h⟩
 
-/-- An accepted `check` at a point establishes the same `Start` as the packed `Chain.check`. -/
+/-- If `Kron.check k pt f g c` accepts at the evaluation point `pt` with result `r`, then
+`Start f g c r` holds, the invariant that the packed `Chain.check` also establishes: the inputs are
+canonical with nonzero leading coefficients and `deg f ≥ deg g ≥ 1`, `c.h₂` denotes `lc(g)^δ` with
+`δ = deg f - deg g`, the first pseudo-remainder of `f` by `g` is `(-1)^(δ+1) · c.g₃`, and the later
+steps are a `Run` returning `r`. By `start_sound`, `r` then denotes the principal subresultant
+coefficient of index `0` of the polynomials `f` and `g` denote, that is, their resultant. -/
 theorem check_start {pt : Point} {f g : List KPoly} {c : Cert} {r : KPoly}
     (h : check k pt f g c = some r) : Start (k := k) f g c r := by
   unfold check at h

@@ -189,7 +189,8 @@ private theorem two_pow_cast (k : Nat) : ((Int.ofNat (2 ^ k) : Int) : ℝ) = (2 
   push_cast
   ring
 
-/-- The sign of `hom` is the sign of the polynomial at `a / N`. -/
+/-- With the positive dyadic denominator `N = 2^k`, the integer `(hom a N cs).1` has the sign
+of the polynomial with coefficient list `cs` at the dyadic point `a / 2^k`. -/
 private theorem isgn_hom (a : Int) (k : Nat) (cs : List Int) :
     (hom a (Int.ofNat (2 ^ k)) cs).1.sign = isgn (ev cs (a / (2 : ℝ) ^ k)) := by
   have hN : (0 : ℝ) < (2 : ℝ) ^ k := by positivity

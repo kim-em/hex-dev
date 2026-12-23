@@ -27,7 +27,10 @@ namespace Hex.Coverings.Chain
 
 variable {k : Nat}
 
-/-- An accepted `Witness.run` establishes the `Start` of its certificate. -/
+/-- If `w.run k a b` accepts with result `r`, checking `w.cert` by `Kron.check` at `w.point`
+when a point is given and by the packed `check` otherwise, then `Start a b w.cert r` holds. By
+`start_psc'` this makes `r` denote the resultant of the polynomials `a` and `b` denote, so the
+value does not depend on the representation of the witness. -/
 theorem Witness.run_start (w : Witness) {a b : List KPoly} {r : KPoly}
     (h : w.run k a b = some r) : Start (k := k) a b w.cert r := by
   unfold Witness.run at h

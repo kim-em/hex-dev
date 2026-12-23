@@ -111,8 +111,11 @@ theorem evalPoly_ofFn {n : ℕ} {f : KPoly} (hf : ∀ u ∈ f, u.1.length = n) (
   funext i
   simp [List.getD_eq_getElem?_getD, i.isLt]
 
-/-- The fibre of a level member is Tau Ceti's fibre of the member in the form of the projection
-correspondence. -/
+/-- Let every exponent list of `f` have length `k + 1`. Rename the variables of the denotation
+of `f` by `Cert.toFront k`, which moves the last variable to position `0` and shifts the others
+up by one, single out variable `0` with `finSuccEquiv`, and evaluate the coefficients at
+`x ∈ ℝᵏ`. The result is `fibre f (List.ofFn x)`, the polynomial `t ↦ f(x, t)` in the last
+variable. -/
 theorem map_finSuccEquiv_eq_fibre {k : ℕ} {f : KPoly} (hf : ∀ u ∈ f, u.1.length = k + 1)
     (x : Fin k → ℝ) :
     (MvPolynomial.finSuccEquiv ℤ k (HexMvPolyTheory.toMvPolynomial

@@ -168,7 +168,8 @@ theorem eq_of_counts {X : Type*} {nlo nhi T : X → ℕ} (hle : ∀ x, nlo x ≤
   · have := hhi hq x xh; have := holo hp; have := hle x; omega
   · have := holo hp; have := hohi hq; have := hTc x xh; have := hle x; have := hT x; omega
 
-/-- Equal counts at or below `l` and below `h` leave no root strictly between them. -/
+/-- Let `Q ≠ 0`. If `Q` has as many distinct real roots at or below `l` as strictly below
+`h`, then `Q` has no root `t` with `l < t < h`. -/
 theorem not_isRoot_of_card_eq {Q : ℝ[X]} {l h : ℝ}
     (heq : (Q.roots.toFinset.filter (· ≤ l)).card = (Q.roots.toFinset.filter (· < h)).card)
     (hQ : Q ≠ 0) {t : ℝ} (hlt : l < t) (hth : t < h) : ¬Q.IsRoot t := by

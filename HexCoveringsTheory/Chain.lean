@@ -1245,7 +1245,11 @@ theorem start_sound {f g : List KPoly} {c : Cert} {r : KPoly} (h : Start (k := k
     hn0, hh₂']
   exact run_sound c.steps g c.g₃ c.h₂ r _ _ hgv' hnv hgtop' hntop' hnlen hh₂0 rfl (by omega) h
 
-/-- An accepted packed `check` establishes its `Start`. -/
+/-- If the packed `check k f g c` accepts with result `r`, then `Start f g c r` holds: the inputs
+are canonical with nonzero leading coefficients and `deg f ≥ deg g ≥ 1`, `c.h₂` denotes `lc(g)^δ`
+with `δ = deg f - deg g`, the first pseudo-remainder of `f` by `g` is `(-1)^(δ+1) · c.g₃`, and the
+later steps are a `Run` returning `r`. By `start_sound`, `r` then denotes the principal subresultant
+coefficient of index `0` of the polynomials `f` and `g` denote, that is, their resultant. -/
 theorem check_start {f g : List KPoly} {c : Cert} {r : KPoly}
     (h : check k f g c = some r) : Start (k := k) f g c r := by
   unfold check at h
@@ -1325,8 +1329,10 @@ theorem start_psc {v w : DensePoly (RealFormula.Poly k)} {c : Cert} {r : KPoly}
     (MvPoly.Kernel.denote r : RealFormula.Poly k) = Poly.psc v w v.natDegree w.natDegree 0 := by
   rw [start_psc' h, Fp_coeffLists, Fp_coeffLists]
 
-/-- **Soundness of `check`.** An accepted certificate for the coefficient lists of `v` and `w`
-returns their resultant. -/
+/-- **Soundness of `check`.** If `check` accepts a certificate for the coefficient lists of `v`
+and `w` with result `r`, then the polynomial that `r` denotes equals the principal subresultant
+coefficient of index `0`, `Poly.psc v w v.natDegree w.natDegree 0`, the resultant of `v` and
+`w`. -/
 theorem check_sound {v w : DensePoly (RealFormula.Poly k)} {c : Cert} {r : KPoly}
     (h : check k (coeffLists v) (coeffLists w) c = some r) :
     (MvPoly.Kernel.denote r : RealFormula.Poly k) = Poly.psc v w v.natDegree w.natDegree 0 :=

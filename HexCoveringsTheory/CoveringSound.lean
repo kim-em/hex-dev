@@ -39,7 +39,8 @@ section Required
 variable {k : ℕ} {fam : List KPoly} {pts : List (Covering.Bound × Cert.Counts)}
   {children : List Node}
 
-/-- The chain points of a checked covering are its chain. -/
+/-- If reading the counts of every bound of `chain` succeeds, with result `pts` pairing each
+bound with its counts, then the bounds of `pts` are `chain`, in the same order. -/
 private theorem map_fst_of_mapM {chain : List Covering.Bound} :
     ∀ {pts : List (Covering.Bound × Cert.Counts)},
       chain.mapM (fun b ↦ b.point.counts.map (b, ·)) = some pts → pts.map Prod.fst = chain := by
@@ -1262,8 +1263,10 @@ theorem checkRefutation_sound {n : ℕ} {φ : Kernel.Body} {cert : RefutationCer
     (h : checkRefutation n φ cert = true) : ¬ ∃ ρ : Fin n → ℝ, φ.toProp ρ :=
   checkRefutationWith_sound lifting_collins h
 
-/-- **Refutation soundness for shared formulas.** A covering-characterization refutation of
-`¬ φ` proves `φ` everywhere. -/
+/-- **Refutation soundness for shared formulas.** If `Covering.checkRefutation` accepts the
+covering-characterization certificate `cert : Covering.RefutationCert` for the kernel encoding
+`(QF.not φ).kernelBody` of `¬ φ`, then the quantifier-free formula `φ` holds at every point
+`ρ : Fin n → ℝ`. -/
 theorem checkRefutation_sound_not {n : ℕ} {φ : QF n} {cert : RefutationCert}
     (h : checkRefutation n (QF.not φ).kernelBody cert = true) (ρ : Fin n → ℝ) :
     φ.toProp ρ := by

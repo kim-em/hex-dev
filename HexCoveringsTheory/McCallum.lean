@@ -670,8 +670,13 @@ structure McGood (path : Cert.Path) (k : ℕ) : Prop extends PathGood path k whe
 
 variable {path : Cert.Path}
 
-/-- **McCallum lifting** at a checked level: the family is delineated over the base, and every
-stack cell is an analytic submanifold on which every member has constant order. -/
+/-- **McCallum lifting** at a checked level. Let the path satisfy `McGood`, so its set
+`pathSet path k` is a preconnected analytic submanifold, here also nonempty. Let every member
+of `fam` have exponent lists of length `k + 1`, let the checked projection `qs` satisfy
+`McSpec k fam qs` with every element of constant order on the base, and let each member have a
+nonzero fibre over some base point `x₀`, that is, not be nullified there. Then the family is
+delineated over the base, and every cell of the stack is an analytic submanifold on which every
+member, as a polynomial in `k + 1` variables, has constant order. -/
 theorem McGood.exists_delineation (hgood : McGood path k)
     (hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) (hs : McSpec k fam qs)
     (hord : ∀ q ∈ qs, OrderConst (pathSet path k) (kpoly k q))

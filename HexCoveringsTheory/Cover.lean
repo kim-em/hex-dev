@@ -645,7 +645,10 @@ theorem checkRefutation_sound {n : ℕ} {φ : Kernel.Body} {cert : Cert.Refutati
       exact isPreconnected_univ, fun x hx ↦ by obtain ⟨j, l, m, -, hl, -⟩ := hx; simp at hl⟩
     exact (checkCover_sound hφ _).2 [] 0 cert hgood (by omega) h ρ (fun j hj ↦ by simp at hj) hρ
 
-/-- **Refutation soundness for shared formulas.** A refutation of `¬ φ` proves `φ` everywhere. -/
+/-- **Refutation soundness for shared formulas.** If `Cert.checkRefutation` accepts the
+refutation certificate `cert : Cert.RefutationCert` for the kernel encoding
+`(QF.not φ).kernelBody` of `¬ φ`, then the quantifier-free formula `φ` holds at every point
+`ρ : Fin n → ℝ`. -/
 theorem checkRefutation_sound_not {n : ℕ} {φ : QF n} {cert : Cert.RefutationCert}
     (h : Cert.checkRefutation n (QF.not φ).kernelBody cert = true) (ρ : Fin n → ℝ) :
     φ.toProp ρ := by

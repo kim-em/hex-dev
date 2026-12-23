@@ -109,7 +109,9 @@ private theorem mcFam_pair (hgood : McGood path k) (h : projOK .mcCallum path k 
 
 /-! ## Delineations of the required families -/
 
-/-- A level member over the base, as the fibre of its real form. -/
+/-- Let every member of `fam` have exponent lists of length `k + 1`, and let `fam[i]? = some f`.
+Over each base point `x ∈ S`, the fibre of member `i` is `rmember k f` with its coefficients
+evaluated at `x`. -/
 private theorem onBase_eq_rmember {S : Set (Fin k → ℝ)}
     (harity : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1)
     {i : ℕ} {f : KPoly} (hf : fam[i]? = some f) (x : S) :

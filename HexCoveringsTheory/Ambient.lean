@@ -96,7 +96,10 @@ variable (hS : IsPreconnected S)
   (hproj : ∀ q ∈ F.collinsProjection, SignInvariant (fun x ↦ MvPolynomial.eval₂ φ x q) S)
 include hS hproj
 
-/-- Every polynomial of the level is sign-invariant on a cell valid at one sample. -/
+/-- Let `S` be preconnected and let every element of the Collins projection of `F` be
+sign-invariant on `S`. If a cell is valid at a sample `x₀ ∈ S` and `f` lies in `F` once its last
+variable is singled out by `finSuccEquiv' A (Fin.last n)`, then `ρ ↦ eval₂ φ ρ f` is
+sign-invariant on the cell in `ℝ^(n + 1)`. -/
 theorem Cell.signInvariant_eval₂ {x₀ : S} {c : Cell F} (hc : c.Valid (fibres φ F S) x₀)
     {f : MvPolynomial (Fin (n + 1)) A} (hf : MvPolynomial.finSuccEquiv' A (Fin.last n) f ∈ F) :
     SignInvariant (fun ρ ↦ MvPolynomial.eval₂ φ ρ f) (c.toSet (φ := φ) (S := S)) := by
@@ -109,15 +112,19 @@ theorem Cell.signInvariant_eval₂ {x₀ : S} {c : Cell F} (hc : c.Valid (fibres
   rw [key]
   exact c.signInvariant D hc _
 
-/-- A cell valid at one sample is connected. -/
+/-- Let `S` be preconnected and let every element of the Collins projection of `F` be
+sign-invariant on `S`. Then a cell valid at a sample `x₀ ∈ S` is a connected subset of
+`ℝ^(n + 1)`. -/
 theorem Cell.isConnected_toSet {x₀ : S} {c : Cell F} (hc : c.Valid (fibres φ F S) x₀) :
     IsConnected (c.toSet (φ := φ) (S := S)) := by
   obtain ⟨D⟩ := nonempty_delineation_of_signInvariant_collinsProjection hS hproj
   have : ConnectedSpace S := isConnected_iff_connectedSpace.1 ⟨⟨_, x₀.2⟩, hS⟩
   exact (c.isConnected D hc).image _ (continuous_snocCylinder S).continuousOn
 
-/-- **Fibre coverage.** Cells valid at a sample `x₀ ∈ S` that cover the fibre over `x₀` cover
-the whole cylinder over `S`. -/
+/-- **Fibre coverage.** Let `S` be preconnected and let every element of the Collins projection
+of `F` be sign-invariant on `S`. If every cell of `cells` is valid at a sample `x₀ ∈ S` and the
+cells cover every point `Fin.snoc x₀ t` with `t ∈ ℝ`, then every `ρ ∈ ℝ^(n + 1)` with
+`Fin.init ρ ∈ S` lies in some cell of `cells`. -/
 theorem Cell.cover_toSet {x₀ : S} {cells : Set (Cell F)}
     (hvalid : ∀ c ∈ cells, c.Valid (fibres φ F S) x₀)
     (hcover : ∀ t, ∃ c ∈ cells, Fin.snoc x₀.1 t ∈ c.toSet (φ := φ) (S := S))
@@ -132,8 +139,10 @@ theorem Cell.cover_toSet {x₀ : S} {cells : Set (Cell F)}
 
 end Level
 
-/-- Every Hex integer polynomial of the level is sign-invariant on a cell valid at one
-sample. -/
+/-- Let `S` be preconnected and let every element of the Collins projection of `F` be
+sign-invariant on `S`. If a cell is valid at a sample `x₀ ∈ S` and the Hex integer polynomial
+`p`, viewed as a polynomial in its last variable, lies in `F`, then `p` is sign-invariant on the
+cell in `ℝ^(n + 1)`. -/
 theorem Cell.signInvariant_eval {F : Finset (MvPolynomial (Fin n) ℤ)[X]}
     (hS : IsPreconnected S) (hproj : ∀ q ∈ F.collinsProjection,
       SignInvariant (fun x ↦ MvPolynomial.eval₂ (Int.castRingHom ℝ) x q) S)
@@ -157,11 +166,11 @@ private theorem cons_last_init (ρ : Fin (n + 1) → ℝ) :
   · rw [Fin.cons_succ, Function.comp_apply, Fin.cycleRange_symm_succ, Fin.succAbove_last]
     rfl
 
-/-- Sign-invariance on a valid cell for a level polynomial in Tau Ceti's convention: `p` has its
-distinguished variable at coordinate `0` (Hex `toUnivariate 0`, Mathlib `finSuccEquiv`), and the
-cell has its new coordinate last, so the point `ρ` is read as `Fin.cons (ρ (Fin.last n))
-(Fin.init ρ)`. This is the form produced by the projection correspondence of
-`HexResultantTheory`. -/
+/-- Let `S` be preconnected and let every element of the Collins projection of `F` be
+sign-invariant on `S`, and let the cell be valid at a sample `x₀ ∈ S`. Suppose `p` lies in `F`
+with its coordinate `0` singled out by `finSuccEquiv`, the form produced by the projection
+correspondence of `HexResultantTheory`. The cell has its new coordinate last, so
+`ρ ↦ eval₂ p (Fin.cons (ρ (Fin.last n)) (Fin.init ρ))` is sign-invariant on the cell. -/
 theorem Cell.signInvariant_cons {F : Finset (MvPolynomial (Fin n) ℤ)[X]}
     (hS : IsPreconnected S) (hproj : ∀ q ∈ F.collinsProjection,
       SignInvariant (fun x ↦ MvPolynomial.eval₂ (Int.castRingHom ℝ) x q) S)
@@ -180,8 +189,11 @@ theorem Cell.signInvariant_cons {F : Finset (MvPolynomial (Fin n) ℤ)[X]}
   simp only [MvPolynomial.eval₂_rename, eval₂_toMvPolynomial] at h
   simpa only [cons_last_init] using h
 
-/-- Sign-invariance on a valid cell of a Hex formula polynomial `g`, whose new coordinate is
-last, when the level family contains `g` with its last coordinate renamed to `0`. -/
+/-- Let `S` be preconnected and let every element of the Collins projection of `F` be
+sign-invariant on `S`. If a cell is valid at a sample `x₀ ∈ S` and `F` contains the Hex formula
+polynomial `g` after the coordinate permutation `(Fin.last n).cycleRange`, which moves the last
+coordinate to `0`, with coordinate `0` singled out by `finSuccEquiv`, then `g` is
+sign-invariant on the cell in `ℝ^(n + 1)`. -/
 theorem Cell.signInvariant_eval_rename {F : Finset (MvPolynomial (Fin n) ℤ)[X]}
     (hS : IsPreconnected S) (hproj : ∀ q ∈ F.collinsProjection,
       SignInvariant (fun x ↦ MvPolynomial.eval₂ (Int.castRingHom ℝ) x q) S)
