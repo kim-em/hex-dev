@@ -238,7 +238,7 @@ and {name}`Hex.Reflect.eval₂_convertTermsC` state that the polynomial built
 from the converted terms evaluates to the denotation of the reflected
 expression. {name}`Hex.Reflect.Conversion.mkProof` applies their sparse
 forms, {name}`Hex.Reflect.eval₂_normalize_ctx` and, when the carrier has
-characteristic evidence, {name}`Hex.Reflect.eval₂_normalizeC_ctx`, to the
+positive characteristic evidence, {name}`Hex.Reflect.eval₂_normalizeC_ctx`, to the
 quoted expression, sealed context and Grind normal form, and relates the
 result to the caller's source by definitional equality. The equality between
 `normalize` and the quoted normal form, and the bound on its variables, enter
@@ -264,10 +264,12 @@ evidence into the Grind form used by characteristic-aware normalization, and
 states the conversion theorem through `HexMvPolyTheory.equiv`, described in
 {ref "hex-mv-poly-theory"}[the `HexMvPoly` correspondence]. The converted
 polynomial lies in `MvPolynomial (Fin n) C` over the provider's coefficient
-ring `C`; evaluating it in the source ring `R`, with coefficients mapped by
-the provider's ring homomorphism `C →+* R` and variables by the sealed
-atoms, gives the denotation of the reflected expression. For the integer
-provider `C` is `ℤ`.
+semiring `C`. The provider interprets coefficients by a function `C → R`
+satisfying its coefficient laws. Given a ring homomorphism
+`f : C →+* R` whose underlying function is that interpretation, evaluating
+the polynomial in the source ring `R`, with coefficients mapped by `f` and
+variables by the sealed atoms, gives the denotation of the reflected
+expression. For the integer provider `C` is `ℤ` and `f` is the integer cast.
 
 {docstring HexReflectTheory.coeffLaws_ofRingHom}
 
@@ -361,8 +363,8 @@ reflected computation, such as a pivot that must be nonzero, in the
 caller's own atoms. Two shared metaprograms do this, and neither is trusted:
 {name}`HexReflectTheory.displayPolynomial` simplifies the quoted evaluation
 expression and returns a `Simp.Result`: the displayed expression and an
-optional proof that the input equals it, absent when the simplification is
-definitional; and
+optional proof that the input equals it, where an absent proof means the two
+are equal by reflexivity; and
 {name}`HexReflectTheory.closedNormNum` returns a proof of a closed numeral
 condition or `none`.
 
