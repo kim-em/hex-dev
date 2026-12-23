@@ -2336,11 +2336,12 @@ def batchImpl (m : Nat) (sel : List Nat) (φ : Formula) : Option Formula :=
     | none => none
   | 0, _ :: _ => none
 
-/-- Both process the supplied indices at coordinates `m - 1`, `m - 2`, and so on. Each index
-selects a polynomial from `equations false` of the current formula. A successful `linear?` test
-supplies the coefficients for `substKeep`, which preserves exponent vectors of atoms with stored
-degree zero at that coordinate. They return the final formula on success, and `none` if a
-requested step has no valid pivot or no remaining coordinate. `batchImpl` enters `Marked.batch`
+/-- Both process the supplied indices at coordinates `m - 1`, `m - 2`, and so on. At each
+coordinate, use the zero-based index into `equations false` of the current formula. An
+out-of-range index or a polynomial that fails `linear?` gives `none`. For a valid pivot,
+`substKeep` passes polynomials of stored degree zero at that coordinate unchanged to `mkAtom`.
+They return the final formula on success, and `none` if a requested step has no valid pivot or
+no remaining coordinate. `batchImpl` enters `Marked.batch`
 only for a multi-step selection with positive arity and a valid first linear pivot. -/
 @[csimp] theorem batch_eq_batchImpl : @batch = @batchImpl := by
   funext m sel φ
