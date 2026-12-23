@@ -56,7 +56,8 @@ coordinates. -/
 structure TestPoint where
   /-- The guard, a formula in the remaining coordinates under which the point is valid. -/
   guard : Formula
-  /-- The test point itself. -/
+  /-- The substitution case valid under `guard`: negative infinity, a finite root, or the
+  interval immediately to its right. -/
   point : Point
   deriving DecidableEq, Repr
 
@@ -302,7 +303,8 @@ def slottedCut : Nat → @& Formula → Std.HashMap ListPoly Nat → Slotted × 
   | k + 1, .iff φ ψ, m =>
     let (φ, m) := slottedCut k φ m; let (ψ, m) := slottedCut k ψ m; (.iff φ ψ, m)
 
-/-- `slottedCut k` agrees with `slotted` for every depth `k`. -/
+/-- At every cutoff depth `k`, `slottedCut k φ m` and `slotted φ m` return the identical slotted
+formula and slot map. -/
 theorem slottedCut_eq : ∀ (k : Nat) (φ : Formula) (m : Std.HashMap ListPoly Nat),
     slottedCut k φ m = slotted φ m
   | 0, φ, m => by rw [slottedCut, slottedGo_visit, slottedGo]
@@ -316,7 +318,7 @@ theorem slottedCut_eq : ∀ (k : Nat) (φ : Formula) (m : Std.HashMap ListPoly N
     Slotted × Std.HashMap ListPoly Nat :=
   slottedCut 64 φ m
 
-/-- `slotted` is computed by `slottedImpl`, at bounded native stack. -/
+/-- `slotted` and `slottedImpl` return the identical slotted formula and slot map. -/
 @[csimp] theorem slotted_eq_slottedImpl : @slotted = @slottedImpl := by
   funext φ m; exact (slottedCut_eq 64 φ m).symm
 
@@ -343,7 +345,7 @@ noncomputable def Slotted.Task.cost : Slotted.Task → Nat
 /-- The products of a root's coordinates that `Root.value` multiplies by the
 coefficients: `u² + v²·d`, `u·w`, `w²`, `u·v` and `v·w`. -/
 structure _root_.Hex.VirtualSubst.Root.Prods where
-  /-- The product `u² + v²·d`. -/
+  /-- The sum of `u²` and `v² · d`. -/
   sq : ListPoly
   /-- The product `u·w`. -/
   uw : ListPoly
@@ -507,8 +509,8 @@ def CacheGood (n : Nat) (t : Point) (qs : Array (Option (ListPoly × ListPoly.Qu
   (∀ (i : Nat) p q, qs[i]? = some (some (p, q)) → q = ListPoly.quadratic n p) ∧
   ∀ (i : Nat) p s, ss[i]? = some (some (p, s)) → s = t.sign n p
 
-/-- If the shared data and caches are right for `t`, then the data `Shared.next t c ss` passed
-on is right for the interval to the right of its root. -/
+/-- If the shared data and caches are valid for `t`, any root data returned by `Shared.next` is
+valid for the interval immediately to that root's right. -/
 theorem Shared.next_good (n : Nat) (t : Point) (c : Shared) (qs ss) (hc : SharedGood n t c)
     (h : CacheGood n t qs ss) : LastGood n (Shared.next t c ss) := by
   intro r c' he
@@ -554,8 +556,9 @@ private theorem getElem?_setIfInBounds_some {α : Type} {a : Array α} {i j : Na
     · cases h
   · exact .inr h
 
-/-- If every entry of `qs` holds the coefficients of its polynomial, then `coeffsAt` returns the
-coefficients of `p` in coordinate `n` and a cache with the same property. -/
+/-- If every occupied slot holds the quadratic coefficient triple of its polynomial, `coeffsAt`
+returns that triple for `p` in coordinate `n`, with coefficient polynomials in the first `n`
+coordinates, and preserves the cache property. -/
 theorem coeffsAt_spec (n : Nat) (p : ListPoly) (i : Nat)
     (qs : Array (Option (ListPoly × ListPoly.Quadratic)))
     (hq : ∀ (i : Nat) p q, qs[i]? = some (some (p, q)) → q = ListPoly.quadratic n p) :
@@ -650,7 +653,8 @@ def atomsUpTo2Cut : Nat → @& Formula → Nat → Nat
   | k + 1, .and p q, a | k + 1, .or p q, a | k + 1, .iff p q, a =>
     let a := atomsUpTo2Cut k p a; if 2 ≤ a then a else atomsUpTo2Cut (k + 1) q a
 
-/-- `atomsUpTo2Cut k` agrees with `atomsUpTo2` for every `k`. -/
+/-- For every cutoff `k`, `atomsUpTo2Cut k φ a` and `atomsUpTo2 φ a` give the same count: `a`
+plus the number of atoms of `φ`, accumulated until it reaches two. -/
 theorem atomsUpTo2Cut_eq : ∀ (k : Nat) (φ : Formula) (a : Nat),
     atomsUpTo2Cut k φ a = atomsUpTo2 φ a
   | 0, φ, a => by rw [atomsUpTo2Cut, atomsUpTo2Go_cons, atomsUpTo2Go]; split <;> rfl
@@ -663,7 +667,8 @@ theorem atomsUpTo2Cut_eq : ∀ (k : Nat) (φ : Formula) (a : Nat),
 /-- `atomsUpTo2` at bounded native stack (`atomsUpTo2_eq_atomsUpTo2Impl`). -/
 @[inline] def atomsUpTo2Impl (φ : Formula) (a : Nat) : Nat := atomsUpTo2Cut 64 φ a
 
-/-- `atomsUpTo2` is computed by `atomsUpTo2Impl`, at bounded native stack. -/
+/-- `atomsUpTo2` and `atomsUpTo2Impl` give the same count: the initial value plus the number of
+atoms, accumulated until it reaches two. -/
 @[csimp] theorem atomsUpTo2_eq_atomsUpTo2Impl : @atomsUpTo2 = @atomsUpTo2Impl := by
   funext φ a; exact (atomsUpTo2Cut_eq 64 φ a).symm
 
@@ -796,7 +801,8 @@ def substituteAllCut (n : Nat) (t : Point) (sh : Shared) :
     let (g, qs, ss) := substituteAllCut n t sh k ψ qs ss
     (mkIff f g, qs, ss)
 
-/-- `substituteAllCut` agrees with `substituteAll` for every depth `k`. -/
+/-- At every cutoff depth `k`, `substituteAllCut` and `substituteAll` return the same formula of
+substituted sign conditions and the same updated coefficient and sign caches. -/
 theorem substituteAllCut_eq (n : Nat) (t : Point) (sh : Shared) :
     ∀ (k : Nat) (φ : Slotted) (qs : Coeffs) (ss : Signs),
       substituteAllCut n t sh k φ qs ss = substituteAll n t sh φ qs ss
@@ -814,7 +820,8 @@ theorem substituteAllCut_eq (n : Nat) (t : Point) (sh : Shared) :
     (ss : Signs) : Formula × Coeffs × Signs :=
   substituteAllCut n t sh 64 φ qs ss
 
-/-- `substituteAll` is computed by `substituteAllImpl`, at bounded native stack. -/
+/-- `substituteAll` and `substituteAllImpl` return the same formula of substituted sign
+conditions and the same updated coefficient and sign caches. -/
 @[csimp] theorem substituteAll_eq_substituteAllImpl : @substituteAll = @substituteAllImpl := by
   funext n t sh φ qs ss; exact (substituteAllCut_eq n t sh 64 φ qs ss).symm
 
@@ -828,7 +835,8 @@ def substitutePlain (n : Nat) (t : Point) : Formula → Formula
   | .or p q => mkOr (substitutePlain n t p) (substitutePlain n t q)
   | .iff p q => mkIff (substitutePlain n t p) (substitutePlain n t q)
 
-/-- `substitutePlain n t` and `substitute n t` agree on every formula. -/
+/-- On every formula, `substitutePlain n t` and `substitute n t` give the same formula: each atom
+replaced by its sign condition at `t`, combined by `mkNot`, `mkAnd`, `mkOr` and `mkIff`. -/
 theorem substitutePlain_eq (n : Nat) (t : Point) : ∀ φ, substitutePlain n t φ = substitute n t φ
   | .atom .. | .tt | .ff => rfl
   | .not p => by simp only [substitutePlain, substitute, substitutePlain_eq n t p]
@@ -857,7 +865,8 @@ def substitutePlainCut (n : Nat) (t : Point) : Nat → @& Formula → Formula
   | k + 1, .or p q => mkOr (substitutePlainCut n t k p) (substitutePlainCut n t k q)
   | k + 1, .iff p q => mkIff (substitutePlainCut n t k p) (substitutePlainCut n t k q)
 
-/-- `substitutePlainCut n t k` agrees with `substitutePlain n t` for every depth `k`. -/
+/-- At every cutoff depth `k`, `substitutePlainCut n t k` and `substitutePlain n t` give the same
+formula of substituted sign conditions at `t`. -/
 theorem substitutePlainCut_eq (n : Nat) (t : Point) : ∀ (k : Nat) (φ : Formula),
     substitutePlainCut n t k φ = substitutePlain n t φ
   | 0, φ => by rw [substitutePlainCut, Formula.rebuildGo_single, substitutePlain_eq_rebuild]
@@ -872,7 +881,8 @@ theorem substitutePlainCut_eq (n : Nat) (t : Point) : ∀ (k : Nat) (φ : Formul
 @[inline] def substitutePlainImpl (n : Nat) (t : Point) (φ : Formula) : Formula :=
   substitutePlainCut n t 64 φ
 
-/-- `substitutePlain` is computed by `substitutePlainImpl`, at bounded native stack. -/
+/-- `substitutePlain` and `substitutePlainImpl` give the same formula of substituted sign
+conditions. -/
 @[csimp] theorem substitutePlain_eq_substitutePlainImpl :
     @substitutePlain = @substitutePlainImpl := by
   funext n t φ; exact (substitutePlainCut_eq n t 64 φ).symm
@@ -890,8 +900,9 @@ private theorem replicate_good (n : Nat) (t : Point) (u : Nat) :
   ⟨fun _ _ _ h => by simp [Array.getElem?_replicate] at h,
     fun _ _ _ h => by simp [Array.getElem?_replicate] at h⟩
 
-/-- `substitute` is computed by `substituteImpl`, which shares signs between equal atom
-polynomials. -/
+/-- `substitute` and `substituteImpl` give the same formula of substituted sign conditions;
+on a formula with at least two atoms, `substituteImpl` computes one sign per distinct atom
+polynomial. -/
 @[csimp] theorem substitute_eq_substituteImpl : @substitute = @substituteImpl := by
   funext n t φ
   unfold substituteImpl
@@ -912,9 +923,9 @@ def elimFrom (n : Nat) (φ : Slotted) (u : Nat) :
     let (f, qs, ss) := substituteAll n t.point sh φ qs (Array.replicate u none)
     mkAnd t.guard f :: elimFrom n φ u qs (Shared.next t.point sh ss) ts
 
-/-- If every entry of `qs` holds the coefficients of its polynomial and `last` is right for the
-interval to the right of its root, then `elimFrom` gives, for each point `t` of `pts`, the
-disjunct `mkAnd t.guard (substitute n t.point φ.erase)`. -/
+/-- With correct quadratic coefficient triples in all occupied slots and any saved root data
+valid immediately to its root's right, `elimFrom` returns, in test-point order, each guard
+conjoined with the substitution into `φ.erase` at that point. -/
 theorem elimFrom_eq (n : Nat) (φ : Slotted) (u : Nat) :
     ∀ (pts : List TestPoint) (qs : Array (Option (ListPoly × ListPoly.Quadratic)))
       (last : Option (Root × Shared)),
@@ -942,7 +953,8 @@ def eliminateAtImpl (n : Nat) (pts : List TestPoint) (φ : Formula) : Formula :=
       let r := slotted φ {}
       elimFrom n r.1 r.2.size (Array.replicate r.2.size none) none pts
 
-/-- `eliminateAt` is computed by `eliminateAtImpl`, which shares coefficients and signs. -/
+/-- `eliminateAt` and `eliminateAtImpl` give the same disjunction of guarded substitutions over
+the supplied test points. -/
 @[csimp] theorem eliminateAt_eq_eliminateAtImpl : @eliminateAt = @eliminateAtImpl := by
   funext n pts φ
   unfold eliminateAt eliminateAtImpl
@@ -958,7 +970,8 @@ def eliminateAtImpl (n : Nat) (pts : List TestPoint) (φ : Formula) : Formula :=
 /-- `eliminate`, compiled through `eliminateAtImpl` (`eliminate_eq_eliminateImpl`). -/
 def eliminateImpl (n : Nat) (φ : Formula) : Formula := eliminateAtImpl n (testPoints n φ) φ
 
-/-- `eliminate` is computed by `eliminateImpl`. -/
+/-- `eliminate` and `eliminateImpl` give the same disjunction of guarded substitutions over the
+generated elimination set `testPoints n φ`. -/
 @[csimp] theorem eliminate_eq_eliminateImpl : @eliminate = @eliminateImpl := by
   funext n φ
   unfold eliminate eliminateImpl
