@@ -444,8 +444,9 @@ theorem joinCut_eq (conj : Bool) : ∀ k (φs : List Formula), joinCut conj k φ
 /-- `join` at bounded native stack (`join_eq_joinImpl`). -/
 def joinImpl (conj : Bool) (φs : List Formula) : Formula := joinCut conj 64 φs
 
-/-- `join` and its bounded-stack version `joinImpl` give the same right fold of a list by
-conjunction or disjunction. -/
+/-- `join` and its bounded-stack version `joinImpl` both right-fold `mkAnd` from `.tt` when `conj`
+is true and `mkOr` from `.ff` otherwise, folding truth constants as they go. `joinImpl` bounds the
+native stack used for the fold. -/
 @[csimp] theorem join_eq_joinImpl : @join = @joinImpl := by
   funext conj φs
   exact (joinCut_eq conj 64 φs).symm
