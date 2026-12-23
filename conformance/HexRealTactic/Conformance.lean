@@ -277,6 +277,18 @@ example : ∀ x : ℝ, x ^ 2 ≥ 0 ∧ x ^ 2 + 1 > 0 ∧ (x - 1) ^ 2 ≥ 0 := by
 #guard_msgs (substring := true) in
 example : ∀ x : ℝ, x ^ 2 + 1 > 0 ∧ x > 0 := by rcf
 
+-- A pinned method runs alone, so its error names no other method (lines 57–59): `nra` reports the
+-- false `∃ x, x² + 1 ≤ 0` (no real `x` has `x² ≤ -1`), and no other method appears in the error.
+open Lean Elab Command in
+run_cmd do
+  let saved ← get
+  elabCommand (← `(command| example : ∃ x : ℝ, x ^ 2 + 1 ≤ 0 := by rcf (method := .nra)))
+  let texts ← (← get).messages.toList.mapM fun m => m.toString
+  set saved
+  unless texts.any (·.contains "nra: the goal is false") do throwError "no nra verdict: {texts}"
+  for other in ["univariate", "psatz", "virtual_subst", "cad"] do
+    if texts.any (·.contains other) then throwError "{other} named: {texts}"
+
 /-! ## The shape pass (§ Shape pass, lines 192–205) -/
 
 /-- `shape` of a closed goal statement, in an empty context. -/

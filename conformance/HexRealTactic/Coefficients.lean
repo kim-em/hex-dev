@@ -72,19 +72,33 @@ example : √10 ≠ √2 + √3 := by rcf
 
 -- `(separate := false)` keeps the closed-goal rule and turns separation off (hex-real-tactic
 -- § Options, lines 62–64). The verdict `the closed comparison is false: it proves …` comes only
--- from separation (§ Purification, lines 669–671), as in the case above. With separation off the
--- same false goal goes whole to the univariate method: its false verdict still ends dispatch
--- (§ Dispatch, line 445), and the separation verdict is absent.
+-- from separation (§ Purification, lines 669–671). Each goal below is false, since
+-- `(√2 + √3)² = 5 + 2√6 < 10`. By default separation refutes it with that verdict; with separation
+-- off it goes whole to the univariate method, whose false verdict still ends dispatch (§ Dispatch,
+-- line 445), and the separation verdict is absent.
 open Lean Elab Command in
 run_cmd do
-  let saved ← get
-  elabCommand (← `(command| example : √10 < √2 + √3 := by rcf (separate := false)))
-  let texts ← (← get).messages.toList.mapM fun m => m.toString
-  set saved
-  unless texts.any (·.contains "rcf: the goal is false, so no further method was tried.") do
-    throwError "no false verdict ending dispatch: {texts}"
-  if texts.any (·.contains "the closed comparison is false") then
-    throwError "separation ran: {texts}"
+  let messages (cmd : TSyntax `command) : CommandElabM (List String) := do
+    let saved ← get
+    elabCommand cmd
+    let texts ← (← get).messages.toList.mapM fun m => m.toString
+    set saved
+    return texts
+  let header := "rcf: the goal is false, so no further method was tried."
+  let separated := "the closed comparison is false"
+  let cases : List (TSyntax `command × TSyntax `command) := [
+    (← `(command| example : √10 < √2 + √3 := by rcf),
+     ← `(command| example : √10 < √2 + √3 := by rcf (separate := false))),
+    (← `(command| example : √10 ≤ √2 + √3 := by rcf),
+     ← `(command| example : √10 ≤ √2 + √3 := by rcf (separate := false))),
+    (← `(command| example : √2 + √3 > √10 := by rcf),
+     ← `(command| example : √2 + √3 > √10 := by rcf (separate := false)))]
+  for (byDefault, unseparated) in cases do
+    let d ← messages byDefault
+    unless d.any (·.contains separated) do throwError "default did not separate: {d}"
+    let u ← messages unseparated
+    unless u.any (·.contains header) do throwError "no false verdict ending dispatch: {u}"
+    if u.any (·.contains separated) then throwError "separation ran: {u}"
 
 /--
 error: rcf: the goal is false, so no further method was tried.
