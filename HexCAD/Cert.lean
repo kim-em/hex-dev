@@ -21,14 +21,16 @@ A certificate for `Q y. φ (x, y) ↔ ψ x`, with `n` free coordinates and the
 quantifiers `qs` of coordinates `n, …, N - 1`, is a tree of coverings in the
 format of `HexCoverings`' refutation certificates (`Hex.Coverings.Cert`):
 each `Cover` of coordinate `x_k` stores the level's family, a product
-identity for every member of the Collins projection of the family, a chain
-of boundary points with root-count facts, and children over root-index
-cells, assigned to the cells of the chain. Two things change.
+identity for every member of its projection under `Statement.operator`
+(none at a Collins root, whose projection is not replayed), a chain of
+boundary points with root-count facts, and children over root-index cells,
+with an assignment to the cells of the chain where coverage is required.
+Two things change.
 
-* A leaf carries a truth value. Its atoms' signs at its point, each of level
-  at most the leaf's and factored over the path, must fix the matrix to that
-  value by Kleene evaluation. A full sample is a leaf of level `N`; in
-  partial mode a leaf of lower level is a truncated cell.
+* A leaf carries a truth value and optional signs at its point for the atoms of the matrix, each of
+  level at most the leaf's and, unless the atom's kernel list is empty, factored over the path; the
+  value must follow from them by Kleene evaluation. A full sample is a leaf of level `N`; in partial
+  mode a leaf of lower level is a truncated cell.
 * A cover of a bound coordinate folds its children's values: `∃` is true
   when some child is, `∀` when all are. A child cell is valid at its point,
   hence nonempty over every point of the base, so a witnessing child (a true
@@ -36,18 +38,20 @@ cells, assigned to the cells of the chain. Two things change.
   cells; otherwise, and always at free coordinates, the children must cover
   every cell of the chain.
 
-Every node of level `n` (a cell of the last free coordinate) also carries
-sign evidence for the atoms of `ψ`, factored over the path, which must
-evaluate `ψ` to the node's value. `HexCADTheory.checkQE_sound` proves that
-an accepted certificate gives `∀ x, (Q y. φ (x, y)) ↔ ψ x`.
+Every node of level `n` (a cell of the last free coordinate) also carries sign evidence for the
+atoms of `ψ`, factored over the path unless the atom's kernel list is empty, which must evaluate `ψ`
+to the node's value. With no free coordinates, the closed answer is compared with the root's fold
+instead, or, at arity zero, the two constant formulas are compared directly.
+`HexCADTheory.checkQE_sound` proves that an accepted certificate gives `∀ x, (Q y. φ (x, y)) ↔ ψ x`.
 
 Under McCallum's operator (`Statement.operator`) each cover checks
 McCallum's projection of its family instead (`mcProjection`): the family must
 be a squarefree basis, with primitivity certified one base variable at a time
 (`primIn`), and every child is a cell of the whole family's stack. Under
 Lazard's operator each cover checks Lazard's projection (`lzProjection`), and
-replays the Lazard evaluation of every member nullified over the parent
-sample: the cover's root counts are read for the evaluation. Below the root,
+replays the Lazard evaluation of every member whose fibre entry has nonempty
+exponents (the exporter's choice for the members nullified over the parent
+sample): the cover's root counts are read for the evaluation. Below the root,
 both operators need evidence that every member's fibre over the parent sample
 is not identically zero (`fibreFamily`). `checkQE` accepts certificates under
 every operator. The `cad` tactic certifies under Lazard's operator by default and falls back to
@@ -60,6 +64,8 @@ namespace Hex.CAD.Cert
 
 open Hex Hex.RealFormula Hex.Coverings.Cert
 
+/-- A cell of a cover (`Hex.Coverings.Cert.Cell`): a root indexed within a family member, or an
+open sector with optional root-index endpoints, an absent endpoint denoting an unbounded side. -/
 abbrev Cell := Hex.Coverings.Cert.Cell
 
 open Hex.Coverings in
@@ -68,12 +74,15 @@ sample `P`: `θ_P = r(θ_C) / e`, because `r(θ_C) / e` is a root of `m_P` in `P
 interval, and each parent coordinate `a(θ_P) / d` equals the child's. Each identity is a sign
 witness at `C`. -/
 structure Link where
+  /-- The numerator polynomial: the parent's generator is `r(θ_C) / e`. -/
   r : ZPoly
+  /-- The positive denominator of the parent's generator. -/
   e : Int
   /-- `m_P(r / e)`, cleared by `e ^ deg m_P`, vanishes at `θ_C`. -/
   root : SignWitness
-  /-- `r(θ_C) / e` is above `P.lo` and below `P.hi`. -/
+  /-- Witness that `r(θ_C) / e` is strictly above `P.lo`. -/
   loSide : SignWitness
+  /-- Witness that `r(θ_C) / e` is strictly below `P.hi`. -/
   hiSide : SignWitness
   /-- One vanishing identity per parent coordinate. -/
   coords : List SignWitness
@@ -122,11 +131,14 @@ def linked (parent : Option Hex.Coverings.LiteralSample) (s : Hex.Coverings.Lite
 
 open Hex.Coverings in
 /-- Evidence, at the parent sample of a McCallum or Lazard cover, for the fibre of one member: a
-nonzero coefficient of the member, or under Lazard's operator of its Lazard evaluation
-(`lazardOf`) when the member is nullified. -/
+nonzero coefficient of the member, or, under Lazard's operator for an entry with nonempty
+exponents, of the Lazard replay of those exponents (`lazardOf`). The exporter gives nonempty
+exponents exactly for the members nullified over the parent sample; the checker also accepts an
+all-zero list of length `k` whose witness checks. -/
 structure Fibre where
-  /-- The exponent of the largest power of `x_j - s_j` removed at each base coordinate; empty
-  when the member is not nullified. -/
+  /-- Empty to use the original member's fibre; otherwise one exponent per base coordinate, the
+  power of `x_j - s_j` removed there, requesting Lazard replay. With `zeros` and `nonzero` it
+  certifies the exponents. The exporter leaves it empty when the original fibre is nonzero. -/
   exps : List Nat := []
   /-- Sign-zero witnesses at the parent sample for the coefficients of the lower-order divided
   derivatives (`lazardSteps`). -/
@@ -134,23 +146,32 @@ structure Fibre where
   /-- The coefficient of `x_k ^ deg` of the fibre's polynomial is nonzero at the parent
   sample. -/
   deg : Nat
+  /-- The witness that the coefficient of `x_k ^ deg` is nonzero at the parent sample. -/
   nonzero : SignWitness
 
 mutual
 /-- A child cell of a covering. `answer` is sign evidence for the atoms of
-`ψ`, used at nodes of the last free coordinate and empty elsewhere. -/
+`ψ`, used at nodes of the last free coordinate; the exporter leaves it empty
+elsewhere, where the checker ignores it. -/
 inductive Node where
+  /-- A leaf: its cell, subfamily and point, optional sign evidence for the matrix atoms, and
+  the value that evidence must give by Kleene evaluation. -/
   | leaf (cell : Cell) (members : List Nat) (point : Point) (atoms : List (Option Known))
       (value : Bool) (answer : List Known)
+  /-- An inner node: its cell, subfamily and point, and the covering of the next coordinate over
+  it, from which its value is folded (the placeholder `true` when that coordinate is free). -/
   | split (cell : Cell) (members : List Nat) (point : Point) (cover : Cover)
       (answer : List Known)
 
 /-- A covering of one coordinate. Below the root, `chainLinks` and
 `childLinks` link the chain's and the children's points to the parent's. Under
 McCallum's and Lazard's operators, `fibres` holds one entry per member below the root, showing
-that its fibre over the parent sample (for a member nullified there under Lazard's operator, its
-Lazard evaluation) is not identically zero; it is empty otherwise. -/
+that its fibre over the parent sample (under Lazard's operator, for an entry with nonempty
+exponents, its Lazard replay) is not identically zero; it is empty otherwise. -/
 inductive Cover where
+  /-- A covering: the family, its projection's product identities, the chain of boundary points
+  and their links, the children and their links, `assign[i]` naming the child that covers chain
+  cell `i` when coverage is required, the fibre evidence and the resultant certificates. -/
   | mk (family : List KPoly) (proj : List Prod) (chain : List Boundary)
       (chainLinks : List Link) (children : List Node) (childLinks : List Link)
       (assign : List Nat) (fibres : List Fibre) (resCerts : ResCerts)
@@ -165,8 +186,8 @@ def Node.answer : Node → List Known
   | .leaf _ _ _ _ _ a | .split _ _ _ _ a => a
 
 /-- Kleene value of a formula of arity `v` at a sample from optional atom
-signs, each of level at most `l`, checked at the sample and factored over
-the path; `none` if any evidence fails. -/
+signs, each of level at most `l`, checked at the sample and, unless the atom's kernel list is
+empty, factored over the path; `none` if any evidence fails or the value is undetermined. -/
 def evalAt (v : Nat) (φ : Kernel.Body) (path : Path) (l : Nat) (s : Hex.Coverings.LiteralSample)
     (atoms : List (Option Known)) : Option Bool :=
   let polys := Hex.Coverings.Kernel.atomPolys φ
@@ -185,20 +206,26 @@ def closedValue (φ : Kernel.Body) : Option Bool :=
 /-- The problem a certificate is checked against: `n` free coordinates,
 quantifiers `qs` of the coordinates `n, …`, matrix `φ` and answer `ψ`. -/
 structure Statement where
+  /-- The number of free coordinates. -/
   n : Nat
+  /-- The quantifiers of the coordinates `n, …`, outermost first. -/
   qs : List Quantifier
+  /-- The matrix, over the free and the quantified coordinates. -/
   φ : Kernel.Body
+  /-- The answer, over the free coordinates. -/
   ψ : Kernel.Body
   /-- The projection operator of the certificate's covers. -/
   operator : Operator := .collins
 
-/-- The options of a run whose decomposition is exported, with McCallum and Lazard levels refused
-unless `primIn` accepts their members, whose coefficients it bounds by `replayDetSize`. -/
+/-- The options of a run whose decomposition is exported: the producer's McCallum and Lazard
+primitivity checks of each projected level (every level above the first) are certified with
+coefficient-degree bound `replayDetSize / 2` in each base variable, so that such a level whose
+members `primIn` would not accept is refused. -/
 def certOptions (opts : Options := {}) : Options :=
   { opts with certified := some (replayDetSize / 2) }
 
-/-- The divided derivative `(1 / u!) ∂^u g / ∂x_j^u`, with integer coefficients
-`binom(e, u)`. -/
+/-- The divided derivative `(1 / u!) ∂^u g / ∂x_j^u`: a term with coefficient `c` and exponent
+`e ≥ u` in `x_j` becomes one with coefficient `c · binom(e, u)` and exponent `e - u`. -/
 def divDerivK (j u : Nat) (g : KPoly) : KPoly :=
   g.filterMap fun (e, c) =>
     let ej := e.getD j 0
@@ -221,8 +248,9 @@ def lazardSteps (f : KPoly) (exps : List Nat) : KPoly × List KPoly :=
     (f, [])
 
 open Hex.Coverings in
-/-- The coefficient of `x_k ^ e.deg` of `g` (`bucket`, read off the kernel list and sorted, so a
-noncanonical `g` gives the same list as its dense view) is nonzero at the sample `P`. -/
+/-- The coefficient of `x_k ^ e.deg` of `g` is nonzero at the sample `P`. The coefficient is read
+off the kernel list (`bucket`) and canonicalized (merging equal monomials, dropping zero terms
+and ordering), so a noncanonical `g` gives the same list as its dense view. -/
 def nonzeroAt (P : LiteralSample) (k : Nat) (g : KPoly) (e : Fibre) : Bool :=
   P.checkSign (MvPoly.Kernel.normalize (bucket k e.deg g)) e.nonzero && e.nonzero.sign != 0
 
@@ -231,7 +259,8 @@ open Hex.Coverings in
 at the parent sample `P` is its fibre: `f` itself when `e.exps` is empty, and otherwise the
 divided derivative of orders `e.exps`, whose specialization is `f`'s Lazard evaluation; `none`
 unless every witness checks. Each exponent is at most `f`'s degree in its coordinate, which
-bounds the replay. The nonzero coefficient makes each exponent the largest power removed. -/
+bounds the replay. The lower-order vanishing witnesses and the final nonzero witness together
+establish the exponents. -/
 def lazardOf (P : LiteralSample) (k : Nat) (f : KPoly) (e : Fibre) : Option KPoly :=
   if e.exps.isEmpty then (if e.zeros.isEmpty && nonzeroAt P k f e then some f else none) else
   if !(e.exps.length == k && e.exps.zipIdx.all fun (v, j) => v ≤ degIn j f) then none else
@@ -244,8 +273,9 @@ def lazardOf (P : LiteralSample) (k : Nat) (f : KPoly) (e : Fibre) : Option KPol
 open Hex.Coverings in
 /-- The family whose root counts a cover's points certify. Below the root, McCallum's and
 Lazard's operators need one entry of `fs` per member, showing that its fibre over the parent
-sample `P` is not identically zero: McCallum's for the member itself, Lazard's for the member or,
-when it is nullified, for its Lazard evaluation, which replaces it (`lazardOf`). McCallum's
+sample `P` is not identically zero: McCallum's for the member itself; Lazard's for the member
+when the entry's exponents are empty, and otherwise for the Lazard replay of those exponents,
+which replaces it (`lazardOf`). McCallum's
 projection contains every coefficient, which has constant order on the base cell, so a member
 whose fibre is nonzero at the sample is not nullified anywhere on the cell. -/
 def fibreFamily (op : Operator) (parent : Option LiteralSample) (k : Nat) (fam : List KPoly)
@@ -280,7 +310,8 @@ def Statement.arity (S : Statement) : Nat := S.n + S.qs.length
 mutual
 /-- Check a child of a covering of level `k + 1` with family `fam` and
 checked chain points `pts`, returning its value. Root counts are read for `famL`, the family
-with Lazard evaluations in place of nullified members (`fibreFamily`). -/
+with the Lazard replays of the fibre entries with nonempty exponents in place of their members
+(`fibreFamily`). -/
 def checkNode (S : Statement) : Nat → Path → Nat → List KPoly → List KPoly →
     List (Boundary × Counts) → Option Hex.Coverings.LiteralSample → Option Link → Node →
     Option Bool
@@ -368,9 +399,10 @@ def checkQE (S : Statement) (cert : QECert) : Bool :=
 
 `checkQEM` is a ticked copy of `checkQE`, for the `cad` tactic's native pre-check. With
 `tick = pure ()` in `Id` it is `checkQE` (`checkQEM_id`). A certificate is quoted only once
-`checkQEM` accepts it, and the kernel then evaluates `checkQE` itself. The outcomes reported
-without a replay (a rejected certificate, or a wrong answer whose own certificate the compiled
-check accepts) rest on `checkQEM` alone. -/
+`checkQEM` accepts it, and the kernel then evaluates `checkQE` itself. A rejection reports a
+failed native check; a wrong-answer diagnosis rests on native acceptance of a certificate of the
+run's own answer and a free sample where the two answers differ. The tactic emits no kernel proof
+for either outcome. -/
 
 /-- `projOK`, running `tick` through the projection and before each product check. -/
 def projOKM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (op : Operator) (path : Path) (k : Nat)
@@ -488,8 +520,9 @@ private theorem optionTId_mapM {α β : Type} (f : α → OptionT Id β) :
   | a :: l => by
     simp only [List.mapM_cons, optionTId_bind, optionTId_pure, optionTId_mapM f l]
 
-theorem projOKM_id (op : Operator) (path : Path) (k : Nat) (fam : List KPoly) (proj : List Prod)
-    (rc : ResCerts) :
+/-- With the no-op tick in `Id`, `projOKM` is `projOK`. -/
+private theorem projOKM_id (op : Operator) (path : Path) (k : Nat) (fam : List KPoly)
+    (proj : List Prod) (rc : ResCerts) :
     Id.run (projOKM (pure ()) op path k fam proj rc) = projOK op path k fam proj rc := by
   have h1 : (Operator.collins == Operator.collins) = true := rfl
   cases op with
@@ -519,7 +552,8 @@ theorem projOKM_id (op : Operator) (path : Path) (k : Nat) (fam : List KPoly) (p
     · by_cases hl : qs.length = proj.length <;> simp [hl]
 
 mutual
-theorem checkNodeM_id (S : Statement) :
+/-- With the no-op tick in `Id`, `checkNodeM` is `checkNode`. -/
+private theorem checkNodeM_id (S : Statement) :
     ∀ (fuel : Nat) (path : Path) (k : Nat) (fam famL : List KPoly)
       (pts : List (Boundary × Counts)) (parent : Option Hex.Coverings.LiteralSample)
       (link : Option Link) (node : Node),
@@ -531,7 +565,8 @@ theorem checkNodeM_id (S : Statement) :
       optionTId_guard, optionTId_pure]
     cases node <;> simp [Option.pure_def, Option.bind_some] <;> rfl
 
-theorem checkCoverM_id (S : Statement) :
+/-- With the no-op tick in `Id`, `checkCoverM` is `checkCover`. -/
+private theorem checkCoverM_id (S : Statement) :
     ∀ (fuel : Nat) (path : Path) (k : Nat) (parent : Option Hex.Coverings.LiteralSample)
       (cover : Cover),
       checkCoverM (m := Id) (pure ()) S fuel path k parent cover =
@@ -547,6 +582,8 @@ theorem checkCoverM_id (S : Statement) :
       cases projOK S.operator path k fam proj rc <;> simp [Option.pure_def] <;> rfl
 end
 
+/-- With the no-op tick in `Id`, the compiled checker `checkQEM` is the kernel checker
+`checkQE`. -/
 theorem checkQEM_id (S : Statement) (cert : QECert) :
     Id.run (checkQEM (pure ()) S cert) = checkQE S cert := by
   unfold checkQEM checkQE
@@ -557,16 +594,8 @@ theorem checkQEM_id (S : Statement) (cert : QECert) :
 /-! # Export -/
 
 open Hex.Coverings in
-/-- The primitive generator of an exported sample; `none` for a rational sample, whose
-literal sample is `θ = 0` (`exportSample`). -/
-def generatorOf (s : Array RAN) : Option AlgebraicNumber :=
-  match s.mapM RealAlgebraicNumber.toRat? with
-  | some _ => none
-  | none => some (presentation (s.map RealAlgebraicNumber.toAlgebraic)).generator
-
-open Hex.Coverings in
 /-- The witnesses of a link from the exported sample `P` to the exported sample `C`, given
-the coordinates `r / e` of `P`'s generator in `C`'s field (`linkOf`). -/
+the coordinates `r / e` of `P`'s generator in `C`'s field (`linkOfM`). -/
 def linkWith (P C : LiteralSample) (r : ZPoly) (e : Int) : Option Link := do
   let w0 (F : ZPoly) : Option SignWitness := do
     let w ← valueWitness C F
@@ -592,19 +621,9 @@ def coordsOf (γc : AlgebraicNumber) (q : QAdjoin γc) : ZPoly × Int :=
   (r, (d : Int))
 
 open Hex.Coverings in
-/-- A link from the exported sample `P` of `s` to the exported sample `C` of `t`, which
-extends `s`. -/
-def linkOf (s t : Array RAN) (P C : LiteralSample) : Option Link := do
-  let (r, e) ← match generatorOf s, generatorOf t with
-    | none, _ => pure ((0 : ZPoly), (1 : Int))
-    | some γp, some γc => (QAdjoin.ofAlgebraic? γc γp).map (coordsOf γc)
-    | some _, none => none
-  linkWith P C r e
-
-
-open Hex.Coverings in
-/-- `generatorOf` in a monad, running `tick` through the primitive-element search
-(`presentationM`). -/
+/-- The primitive generator of an exported sample, running `tick` through the primitive-element
+search (`presentationM`); `none` for a rational sample, whose literal sample is `θ = 0`
+(`exportSample`). -/
 def generatorOfM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN) :
     m (Option AlgebraicNumber) :=
   match s.mapM RealAlgebraicNumber.toRat? with
@@ -614,16 +633,10 @@ def generatorOfM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN) :
     pure (some pres.generator)
 
 open Hex.Coverings in
-theorem generatorOfM_id (s : Array RAN) :
-    Id.run (generatorOfM (pure ()) s) = generatorOf s := by
-  unfold generatorOfM generatorOf
-  split <;> simp [Hex.Coverings.presentationM_id]
-
-open Hex.Coverings in
-/-- `linkOf` in a monad, running `tick` through the primitive-element searches
-(`generatorOfM`) and the coordinates of the parent's generator in the child's field
-(`QAdjoin.ofAlgebraicM`). The child's generator is computed only below a nonrational
-parent. -/
+/-- A link from the exported sample `P` of `s` to the exported sample `C` of `t`, which extends `s`,
+running `tick` through the primitive-element searches (`generatorOfM`) and the coordinates of the
+parent's generator in the child's field (`QAdjoin.ofAlgebraicM`). The child's generator is computed
+only below a nonrational parent. -/
 def linkOfM {m : Type → Type} [Monad m] (tick : m Unit) (s t : Array RAN)
     (P C : LiteralSample) : m (Option Link) := do
   let re : Option (ZPoly × Int) ← match ← generatorOfM tick s with
@@ -636,19 +649,11 @@ def linkOfM {m : Type → Type} [Monad m] (tick : m Unit) (s t : Array RAN)
   return re.bind fun (r, e) => linkWith P C r e
 
 open Hex.Coverings in
-theorem linkOfM_id (s t : Array RAN) (P C : LiteralSample) :
-    Id.run (linkOfM (pure ()) s t P C) = linkOf s t P C := by
-  have hg (u : Array RAN) : generatorOfM (m := Id) (pure ()) u = pure (generatorOf u) :=
-    generatorOfM_id u
-  have ho (a b : AlgebraicNumber) :
-      QAdjoin.ofAlgebraicM (m := Id) (pure ()) a b = pure (QAdjoin.ofAlgebraic? a b) :=
-    QAdjoin.ofAlgebraicM_id a b
-  simp only [linkOfM, linkOf, hg, ho, pure_bind]
-  cases generatorOf s <;> cases generatorOf t <;> rfl
-
-open Hex.Coverings in
-/-- The fibre evidence of the kernel list `f` over the parent sample `P`: a nonzero
-coefficient of `g`, which is `f` itself unless the Lazard exponents `exps` are given. -/
+/-- The fibre evidence of the kernel list `f` over the parent sample `P`, with the polynomial `g`
+whose specialization is the fibre (`f` itself when `exps` is empty, else its divided derivative
+of orders `exps`): sign-zero witnesses for the lower-order obligations of `exps`, and the first
+coefficient of `g`, in increasing degree, with a nonzero sign witness; `none` if these witnesses
+cannot be produced. -/
 def fibreOf (P : LiteralSample) (k : Nat) (f : KPoly) (exps : List Nat) :
     Option (Fibre × KPoly) := do
   let (g, obls) := if exps.isEmpty then (f, []) else lazardSteps f exps
@@ -813,7 +818,8 @@ def exportCert {N n : Nat} (P : Problem N) (ψ : QF n) (root : Array Tree)
 mutual
 /-- Every resultant witness of a covering of level `k + 1` and of those below it has
 `Kron.pointFor`'s point (`ResCerts.canonical`), running `tick` before each witness
-(`ResCerts.canonicalM`). A certificate for which it is `false` is declined before it is checked.
+(`ResCerts.canonicalM`). `certify` and `proveM` apply this guard before the native check and
+decline a certificate that fails it; `checkQE` and `checkQEM` do not require it.
 `Cover.canonical` is its run at `Id` with the no-op tick, and `Cover.canonicalEIO` its run in
 `EIO`. -/
 def Cover.canonicalM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) : Cover → m Bool
@@ -840,12 +846,12 @@ at `qeRunEIO`. -/
 @[noinline] def Cover.canonicalEIO {ε : Type} (tick : EIO ε Unit) (c : Cover) : EIO ε Bool :=
   c.canonicalM tick 0
 
-/-- Eliminate the quantifiers of `φ` and export a certificate for the answer, under the
-operator of `opts`. Every exported certificate is checked natively (`checkQEM`), Collins' ones
-included. A McCallum or Lazard run whose certificate fails to export or to check is rerun with
-Collins' operator; operator refusals are retried under Collins' inside the run (`qeRunM`). The
-export checks the projection members it recomputes against `opts.projectionSize`, as the run
-does. -/
+/-- Eliminate the quantifiers of `φ` and export a certificate for the answer, under the operator of
+`opts`. A certificate is returned only once it passes the canonical-point guard (`Cover.canonical`)
+and the native check (`checkQEM`), Collins' ones included. A McCallum or Lazard run whose
+certificate fails to export, the canonical-point guard or the check is rerun with Collins' operator;
+operator refusals are retried under Collins' inside the run (`qeRunM`). The export checks the
+projection members it recomputes against `opts.projectionSize`, as the run does. -/
 def certify {n : Nat} (φ : Prenex n) (opts : Options := {})
     (budget : Coverings.Budget := {}) : Except String (Result n × Statement × QECert) := do
   let v := φ.toView
@@ -890,7 +896,9 @@ inductive Outcome where
   the run's own answer passes the native check (`checkQEM`), which the kernel does not replay,
   and the two answers differ at a free sample. -/
   | wrong
-  /-- No certificate exports; `reason` says why, naming the export limit that was hit. -/
+  /-- No certificate exports, or the exported one fails the canonical-point guard; `reason` is
+  the export error (an export limit, a missing link, an unfactored answer atom, …) or
+  `nonCanonical`. -/
   | unexported (reason : String)
   /-- The compiled checker rejects the exported certificate. -/
   | rejected
@@ -899,16 +907,17 @@ inductive Outcome where
 
 /-- Eliminate the quantifiers of `φ` under the operator of `opts` and certify that `ψ` is the
 answer, running `tick` through the elimination, the export and the native check (`checkQEM`).
-Agreement with the run's answer at the free samples does not decide whether `ψ` is the answer,
-since the cells are sign-invariant only for the projection factors; the certificate decides it.
-When a free cell disagrees with `ψ`, the
-outcome is `wrong` only once a certificate of the run's own answer passes the native check and
-that answer differs from `ψ` at the cell's sample; otherwise the export failure or rejection of
-that certificate is the outcome. A McCallum or Lazard run whose certificate fails to export or
-to check is rerun with Collins' operator; the run returned is the one the outcome is about. An
-elimination error is not retried: `qeRunM` has already fallen back to Collins' operator
-wherever another operator does not apply. The export checks the projection members it
-recomputes against `opts.projectionSize`, as the run does (`projectionDeclineK?`). -/
+Agreement with the run's answer at the free samples does not decide whether `ψ` is the answer, since
+the cells are sign-invariant only for the projection factors: agreement at every free sample leads
+to an attempt to certify `ψ`, and a certificate that passes the check establishes the equivalence,
+while an export failure or rejection leaves it unresolved. When a free cell disagrees with `ψ`, the
+outcome is `wrong` only once a certificate of the run's own answer passes the native check and that
+answer differs from `ψ` at the cell's sample; otherwise the export failure or rejection of that
+certificate is the outcome. A McCallum or Lazard run whose certificate fails to export or to pass
+the canonical-point guard or to check is rerun with Collins' operator; the run returned is the one
+the outcome is about. An elimination error is not retried: `qeRunM` has already fallen back to
+Collins' operator wherever another operator does not apply. The export checks the projection members
+it recomputes against `opts.projectionSize`, as the run does (`projectionDeclineK?`). -/
 def proveM {m : Type → Type} [Monad m] [MonadCharge m] [Coverings.Factorizer m] (tick : m Unit) {n : Nat} (φ : Prenex n) (ψ : QF n)
     (opts : Options := {}) (budget : Coverings.Budget := {}) :
     ExceptT String m (Run n × Outcome) := do

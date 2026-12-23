@@ -1,0 +1,65 @@
+"""Summarize the HexCAD Phase 6 AB/BA campaign and the unpaired check against the baseline.
+
+Usage: summary.py RUNS_DIR BASELINE_DIR. RUNS_DIR holds block{k}-{A,B}-{part}.jsonl;
+BASELINE_DIR holds the committed run4-{liftLines,fixed,compare}.jsonl. For each
+registration: B/A per block (at the largest common parameter for the parametric
+`liftLines`, of the median time for a fixed registration), the median B/A over
+every block (and, for `liftLines`, every parameter), the largest relative spread
+of either arm, agreement of the result hashes between the arms, and B's median
+over the baseline's at the same point (median of B's four blocks; unpaired).
+"""
+import json, sys, statistics, glob, os
+d, base = sys.argv[1], sys.argv[2]
+def load(f):
+    return {r['function']: r for r in json.load(open(f))['results']}
+def meds(r):
+    if r['kind'] == 'parametric':
+        return {t['param']: t['median_per_call_nanos'] for t in r['trial_summaries'] if t['ok_count']}
+    return {None: r['median_nanos']} if r.get('median_nanos') else {}
+def spread(r):
+    if r['kind'] == 'parametric':
+        return [t['relative_spread'] for t in r['trial_summaries'] if t['ok_count']]
+    return [(r['max_nanos'] - r['min_nanos']) / r['median_nanos']] if r.get('median_nanos') else []
+def hashes(r):
+    return {(p.get('param'), p['result_hash']) for p in r['points']
+            if p['status'] == 'ok' and p['result_hash'] is not None}
+runs = {}
+for f in sorted(glob.glob(os.path.join(d, 'block*-*-*.jsonl'))):
+    blk, arm, _ = os.path.basename(f)[:-6].split('-')
+    for name, r in load(f).items():
+        runs.setdefault(name, {}).setdefault(blk, {})[arm] = r
+baseline = {}
+for f in glob.glob(os.path.join(base, 'run4-*.jsonl')):
+    baseline.update(load(f))
+print('| Registration | Params | B/A per block | Median B/A, all blocks | Largest spread | Hashes agree | B / baseline (unpaired) |')
+print('|---|---|---|---:|---:|---|---:|')
+worst = []
+for name in sorted(runs):
+    per_blk, allr, spreads, agree, bl = [], [], [], True, []
+    for blk, arms in sorted(runs[name].items()):
+        if 'A' not in arms or 'B' not in arms:
+            per_blk.append(float('nan')); continue
+        ha, hb = dict(hashes(arms['A'])), dict(hashes(arms['B']))
+        if any(k in ha and ha[k] != v for k, v in hb.items()):
+            agree = False
+        a, b = meds(arms['A']), meds(arms['B'])
+        common = sorted(set(a) & set(b), key=lambda x: (x is None, x))
+        if not common:
+            per_blk.append(float('nan')); continue
+        top = common[-1]
+        per_blk.append(b[top] / a[top])
+        allr += [b[p] / a[p] for p in common]
+        spreads += spread(arms['A']) + spread(arms['B'])
+        bl.append(b[top])
+    short = name.split('.')[-1]
+    if not allr:
+        print(f"| `{short}` | — | {' '.join('—' for _ in per_blk)} | — | — | — | — |"); continue
+    params = '—' if top is None else f'{common[0]}–{top}'
+    bm = meds(baseline[name]) if name in baseline else {}
+    cross = statistics.median(bl) / bm[top] if top in bm else float('nan')
+    med = statistics.median(allr)
+    worst.append((med, short))
+    print(f"| `{short}` | {params} | {' '.join(f'{x:.3f}' for x in per_blk)} | {med:.3f} | "
+          f"{max(spreads):.2f} | {'yes' if agree else 'NO'} | {cross:.3f} |")
+print()
+print('largest median B/A:', ' '.join(f'{n}={m:.3f}' for m, n in sorted(worst)[-5:]))

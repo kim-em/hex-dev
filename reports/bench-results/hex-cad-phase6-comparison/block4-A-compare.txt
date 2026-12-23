@@ -1,0 +1,43 @@
+env: lean=4.37.0, os=linux, arch=x86_64, commit=1121e83, 2026-12-23T01:46:07Z, host=dev-desktop
+Hex.CAD.Bench.answersCollins    [fixed] repeats=5
+  repeat 0  259.725 ms
+  repeat 1  260.164 ms
+  repeat 2  267.492 ms
+  repeat 3  265.214 ms
+  repeat 4  257.855 ms
+  median: 260.164 ms    min: 257.855 ms    max: 267.492 ms
+  hash: all repeats agree
+  observed hash: 0x1147914aa0a709f1
+  expected hash: matches
+  peak RSS: 79_240 kB..79_912 kB (across 5 ok repeat(s))
+
+Hex.CAD.Bench.answersMcCallum    [fixed] repeats=5
+  repeat 0  228.739 ms
+  repeat 1  227.082 ms
+  repeat 2  229.020 ms
+  repeat 3  231.063 ms
+  repeat 4  234.437 ms
+  median: 229.020 ms    min: 227.082 ms    max: 234.437 ms
+  hash: all repeats agree
+  observed hash: 0x1147914aa0a709f1
+  expected hash: matches
+  peak RSS: 78_964 kB..80_140 kB (across 5 ok repeat(s))
+
+Hex.CAD.Bench.answersLazard    [fixed] repeats=5
+  repeat 0  208.093 ms
+  repeat 1  208.596 ms
+  repeat 2  209.768 ms
+  repeat 3  209.147 ms
+  repeat 4  208.802 ms
+  median: 208.802 ms    min: 208.093 ms    max: 209.768 ms
+  hash: all repeats agree
+  observed hash: 0x1147914aa0a709f1
+  expected hash: matches
+  peak RSS: 79_332 kB..80_196 kB (across 5 ok repeat(s))
+
+relative median (baseline = Hex.CAD.Bench.answersCollins, the first CLI argument):
+  Hex.CAD.Bench.answersCollins: 1.000× (260.164 ms)
+  Hex.CAD.Bench.answersMcCallum: 0.880× (229.020 ms)
+  Hex.CAD.Bench.answersLazard: 0.803× (208.802 ms)
+agreement: all functions agree on output
+exported to block4-A-compare.jsonl

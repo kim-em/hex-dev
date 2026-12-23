@@ -14,8 +14,8 @@ public import HexCoverings.LaplaceWork
 /-!
 Compiled estimate of the Laplace expansion work of kernel replay of a quantifier-elimination
 certificate (`Hex.Coverings.LaplaceWork`): every cover checks the projection of its family under
-the statement's operator (`projOK`), Collins' at every level except the root, where the
-checker does not check it.
+the statement's operator (`projOK`). Collins' projection is skipped at the root; McCallum's and
+Lazard's are checked there too.
 -/
 
 namespace Hex.CAD.Cert.LaplaceWork
@@ -39,8 +39,10 @@ partial def covers (k : Nat) : Cover → List (Nat × List KPoly × ResCerts)
       | .leaf .. => []
 
 /-- The estimated work of `checkQE S cert` on an exported certificate it accepts; off export the
-estimate can be off in either direction (`Hex.Coverings.LaplaceWork`). A projection that recurs,
-with the same level and family, is counted once: the kernel reduces the recurring subterm once. -/
+estimate can be off in either direction (`Hex.Coverings.LaplaceWork`). For nonzero arity, a
+projection that recurs with the same base dimension and family is counted once, at its first
+cover, approximating the kernel's reuse of recurring subterms even when the covers carry
+different resultant evidence. -/
 def qe (S : Statement) (cert : QECert) : Work :=
   if S.arity == 0 then {} else
   let distinct := Hex.Coverings.eraseDupsOn (fun (k, fam, _) => (k, fam)) (covers 0 cert)

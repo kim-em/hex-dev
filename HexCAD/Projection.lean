@@ -15,25 +15,28 @@ The complete projection set of a polynomial family, under Collins', McCallum's o
 Lazard's operator.
 
 Coordinates are eliminated from the last to the first. Starting from the
-normalized irreducible factors of the input, the factors with main variable
-`x_k` are projected under the chosen operator, and the resulting factors
-are added to the levels below, for `k = N - 1, …, 1`. Level `k` of the result
-holds the normalized irreducible factors with main variable `x_k`; a
-cylindrical decomposition sign-invariant for every level is sign-invariant
-for the input family.
+normalized factors of the input, the factors with main variable `x_k` are
+projected under the chosen operator, and the resulting factors are added to
+the levels below, for `k = N - 1, …, 1`. Row `k` of the result (level `k + 1`)
+holds the normalized nonconstant factors with main variable `x_k`. The factorizer is
+bounded and may return coarse (reducible) factors; a cylindrical
+decomposition sign-invariant for every level is still sign-invariant for the
+input family.
 
 The *augmented* projection (Hong 1990) also closes the factor sets of the
-levels below a bound under differentiation in the main variable before they
-are projected. By Thom's lemma the sign vectors of such a decomposition
-distinguish its cells at those levels, so every union of cells there is
-described by sign conditions on the projection factors.
+levels below a bound under the factors of successive derivatives in the main
+variable before they are projected. It is intended to separate the free cells
+by their signatures; `qe` checks whether the signatures of the true and the
+false cells are disjoint, and otherwise retries.
 
 McCallum's operator (McCallum 1998) is smaller: coefficients, discriminants
 and pairwise resultants of the factors. It yields an order-invariant
 decomposition provided each level is a squarefree basis and no projection
-factor vanishes identically over a cell of positive dimension. `build`
-refuses a level that is not a squarefree basis, the lifting refuses any
-nullified factor, and `qe` then falls back to Collins.
+factor vanishes identically over a cell of positive dimension. Under
+McCallum's and Lazard's operators `build` checks the basis of each level it
+projects (every level above the first) and refuses one that is not a
+squarefree basis of primitive polynomials; McCallum's lifting refuses any
+nullified factor, over a point too; and `qe` then retries with Collins'.
 
 Lazard's operator (Lazard 1994, McCallum, Parusiński and Paunescu 2019)
 keeps only the leading and trailing coefficients besides discriminants and
@@ -55,8 +58,9 @@ inductive Operator where
   coefficients. Valid for every input. -/
   | collins
   /-- McCallum's operator: coefficients, discriminants and pairwise
-  resultants. Valid when no projection factor is nullified over a cell of
-  the decomposition, which the lifting checks. -/
+  resultants. Valid when each projected level is a squarefree basis of
+  primitive polynomials, which `build` checks, and no projection factor is
+  nullified over a cell of the decomposition, which the lifting checks. -/
   | mcCallum
   /-- Lazard's operator: leading and trailing coefficients, discriminants and
   pairwise resultants. Valid for every squarefree basis (McCallum,
@@ -65,10 +69,13 @@ inductive Operator where
   | lazard
   deriving DecidableEq, Repr, Inhabited
 
-/-- Normalized irreducible projection factors, indexed by main variable:
+/-- Normalized nonconstant projection factors (coarse when the bounded factorizer stops early),
+indexed by main variable:
 `levels[k]` holds the factors of level `k + 1`. -/
 structure Projection (N : Nat) where
+  /-- `levels[k]` holds the factors of level `k + 1`. -/
   levels : Array (List (Poly N))
+  /-- The projection operator that produced the factors. -/
   operator : Operator := .collins
   deriving Inhabited
 
@@ -95,10 +102,10 @@ def sizes (P : Projection N) : List Nat := P.levels.toList.map List.length
 factoring only the cofactor. A found irreducible factor that divides the input is one of its
 factors, so with irreducible factors the set is the same; each division is exact and fails
 fast. `tick` runs before each input and each division. A factorization that stops at a coarse
-factor can make the sets differ. Certificate export writes each raw projection polynomial as a
-product of the projection factors (`prodOfM`, by exact lookup of its `Factorizer.factors`
-factors), so a different grouping can make export fail; `certify` and `proveM` then retry with
-Collins' operator, and plain `qe`, which exports no certificate, is unaffected. This serves only
+factor can make the sets differ, which changes the grouping that projection and lifting use.
+Certificate export writes each raw projection polynomial as a product of the projection factors
+(`prodOfM`, by exact lookup of its `Factorizer.factors` factors), so a different grouping can
+make export fail; `certify` and `proveM` then retry with Collins' operator. This serves only
 McCallum's and Lazard's raw projection sets, not the input factors that atoms are looked up
 in. -/
 def factorSetDivM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit) (ps : List (Poly N)) :
@@ -127,7 +134,9 @@ filing one is a hash-set lookup rather than a scan of its level. Membership uses
 `MvPoly`, as a list scan would. `Filed.empty` and `Filed.file` keep the two in step; a value
 built otherwise need not be. -/
 structure Filed (N : Nat) where
+  /-- `levels[k]` lists the factors with main variable `x_k`, in filing order. -/
   levels : Array (Array (Poly N))
+  /-- `seen[k]` holds the factors of `levels[k]`, for membership tests. -/
   seen : Array (Std.HashSet (Poly N))
 
 namespace Filed
@@ -206,12 +215,13 @@ def resultantsM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k
       out := r :: out
   return out
 
-/-- The resultants `Res(f, f′)` and pairwise resultants in `x_k` of the factors `fam`
-(`resultantsM`), or `none` if the factors are not a squarefree basis of primitive polynomials,
-running `tick` before each content and through `resultantsM`. The bounded factorizer may
-return coarse factors: one with a repeated or shared factor of positive degree
-in `x_k` has a zero discriminant or resultant, and one with a factor of degree
-zero in `x_k` has a nonconstant content. -/
+/-- For factors `fam` with main variable `x_k`: check that each factor's content in `x_k` is
+constant, then return the resultants `Res(f, f′)` of the factors of degree at least two in `x_k` and
+the pairwise resultants in `x_k` (`resultantsM`), or `none` if a content is nonconstant or a
+resultant is zero, running `tick` before each content and through `resultantsM`. The bounded
+factorizer may return coarse factors: one with a repeated or shared factor of positive degree in
+`x_k` has a zero discriminant or resultant, and one with a factor of degree zero in `x_k` has a
+nonconstant content. -/
 def discResM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k : Nat) (fam : List (Poly N)) :
     OptionT m (List (Poly N)) := do
   for f in fam do
@@ -237,7 +247,8 @@ def mcCallumRaw (k : Nat) (fam : List (Poly N)) (certified : Bool := false) :
     Option (List (Poly N)) :=
   Id.run (mcCallumRawM (pure ()) k fam certified).run
 
-/-- The leading and trailing (lowest nonzero) coefficients in `x_k` of each factor in `fam`. -/
+/-- For each factor in `fam`, its lowest nonzero coefficient in `x_k` followed by its highest
+(both, even when they coincide); nothing for the zero polynomial. -/
 def lazardEnds (k : Nat) (fam : List (Poly N)) : List (Poly N) :=
   fam.flatMap fun f =>
     let cs := (Poly.coeffsIn k f).toList.filter (· != 0)
@@ -319,10 +330,11 @@ def buildFromM {m : Type → Type} [Monad m] [MonadCharge m] [Coverings.Factoriz
 before every Brown step of a Collins pair (`pscsM`; self pairs are in closed form and run no
 tick), and before each resultant evaluated through `Poly.pscM`. Under McCallum's or Lazard's
 operator it throws `operatorRefused` when a level above the first is not a squarefree basis
-(the first level is not projected); Collins' operator refuses no level. With
+(the first level is not projected); Collins' operator has no squarefree-basis check. With
 `certified = some d`, a McCallum or Lazard level above the first is also refused unless every
 member satisfies `primCertM` with coefficient bound `d`, checked before the level's resultants
-are computed. Levels below `augment` are closed under differentiation before they are projected.
+are computed. The levels of the coordinates below `augment`, `x₀` included (whose factors are
+never projected), are closed under the factors of successive derivatives.
 Under every operator, a level whose raw projection has a member past `limit` dense coefficients
 throws the `projectionName` decline. -/
 def buildM {m : Type → Type} [Monad m] [MonadCharge m] [Coverings.Factorizer m] (tick : m Unit)
