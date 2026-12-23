@@ -1222,7 +1222,8 @@ theorem St.steps_spec (conj : Bool) :
     refine ⟨w', ?_⟩
     rw [List.foldl_cons, hc', hc, List.foldl_cons]
 
-theorem anyVal_false {κ β : Type} [BEq κ] (l : List (κ × β)) :
+/-- No value satisfies the predicate that is constantly `false`. -/
+theorem anyVal_false {κ β : Type} (l : List (κ × β)) :
     KeySeq.anyVal (fun _ => false) l = false := by
   simp [KeySeq.anyVal]
 

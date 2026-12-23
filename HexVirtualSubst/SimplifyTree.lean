@@ -520,7 +520,8 @@ theorem inv_empty (conj : Bool) : St.empty.Inv conj where
 theorem col_empty : St.empty.col = ⟨[], []⟩ := by
   simp only [col, St.empty, Tab.ord_eq Tab.ord_empty, List.map_nil]
 
-theorem pushL_keep {κ : Type} [BEq κ] [LawfulBEq κ] {l : List (κ × Unit)} {k : κ}
+/-- Pushing a key already present in `l`, keeping the old value, leaves `l` unchanged. -/
+theorem pushL_keep {κ : Type} [BEq κ] {l : List (κ × Unit)} {k : κ}
     (h : (l.lookup k).isSome) : KeySeq.pushL (fun a _ => a) l k () = l := by
   unfold KeySeq.pushL
   cases hk : l.lookup k with
