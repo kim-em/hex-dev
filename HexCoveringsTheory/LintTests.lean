@@ -4,20 +4,25 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
+import HexCoverings
 import HexCoveringsTheory
 import Batteries.Linter
 import Mathlib.Tactic.Linter.Lint
 
 /-!
-# Lint regression for the covering theory library
+# Lint regression for the covering libraries
 
 This file intentionally uses legacy file syntax rather than `module`. Imported
 docstring metadata is not available to the linter through module imports,
 which would make every imported declaration appear undocumented.
 
-The run covers `HexCoveringsTheory`. Batteries' default linter set includes
-`docBlame`; the theorem linter below makes theorem docstring coverage
-build-enforced too.
+The runs cover the Mathlib-free library `HexCoverings` and its Mathlib companion
+`HexCoveringsTheory`. Batteries' default linter set includes `docBlame`; the
+theorem linter below makes theorem docstring coverage build-enforced too.
+
+`HexCoverings` cannot carry `@[nolint]` attributes because it does not depend on
+Batteries, so its run replaces `unusedArguments` with a copy that skips the
+declaration whose unused argument is kept on purpose.
 -/
 
 open Batteries Batteries.Linter in
@@ -31,4 +36,16 @@ declaration exclusions. -/
       if declName.components.getLast? == some `ofNat_ctorIdx then return none
       docBlameThm.test declName }
 
+open Batteries Batteries.Linter in
+/-- `unusedArguments`, excluding `Hex.Coverings.prefixSignM`, whose `MonadCharge` argument keeps
+the uniform signature of the ticked lifting functions; its body and callees charge nothing. -/
+@[env_linter disabled] def coveringsUnusedArguments : Linter :=
+  { unusedArguments with
+    test := fun declName => do
+      if declName == ``Hex.Coverings.prefixSignM then return none
+      unusedArguments.test declName }
+
+#lint- only deprecatedNoSince docBlame impossibleInstance nonClassInstance simpComm simpNF
+  structureInType synTaut unusedHavesSuffices defsWithUnderscore tacticDocs tacticAlt
+  subsetDotNotationLinter coveringsUnusedArguments coveringsTheoryDocBlameThm in HexCoverings
 #lint- coveringsTheoryDocBlameThm in HexCoveringsTheory
