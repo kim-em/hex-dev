@@ -68,8 +68,11 @@ def coeff (n k : Nat) (p : ListPoly) : ListPoly :=
 
 /-- The three coefficients `(α, β, γ)` of `α*x² + β*x + γ`. -/
 structure Quadratic where
+  /-- The coefficient `α` of `x²`. -/
   a : ListPoly
+  /-- The coefficient `β` of `x`. -/
   b : ListPoly
+  /-- The constant coefficient `γ`. -/
   c : ListPoly
   deriving DecidableEq, Repr
 
@@ -142,6 +145,7 @@ def isFalse : Formula → Bool
   | .ff => true
   | _ => false
 
+/-- `isFalse p` holds exactly when `p` is the literal `false`. -/
 theorem isFalse_iff (p : Formula) : isFalse p = true ↔ p = .ff := by
   cases p <;> simp [isFalse]
 
@@ -153,6 +157,7 @@ ones run at bounded native stack (`foldrCut_eq`). -/
   | 0, as => as.foldr f b
   | k + 1, a :: as => f a (foldrCut f b k as)
 
+/-- `foldrCut f b k as` equals `as.foldr f b` for every cutoff `k`. -/
 theorem foldrCut_eq {α β : Type} (f : α → β → β) (b : β) :
     ∀ k (as : List α), foldrCut f b k as = as.foldr f b
   | 0, [] => rfl
@@ -169,6 +174,7 @@ def mkOrList : List Formula → Formula
 (`mkOrList_eq_mkOrListImpl`). -/
 def mkOrListImpl (ps : List Formula) : Formula := foldrCut mkOr .ff 64 ps
 
+/-- `mkOrList` agrees with its right-fold implementation `mkOrListImpl`. -/
 @[csimp] theorem mkOrList_eq_mkOrListImpl : @mkOrList = @mkOrListImpl := by
   funext ps
   induction ps with
@@ -177,6 +183,7 @@ def mkOrListImpl (ps : List Formula) : Formula := foldrCut mkOr .ff 64 ps
 
 namespace Formula
 
+/-- Every formula has positive `sizeOf`. -/
 theorem sizeOf_pos (φ : Formula) : 0 < sizeOf φ := by
   cases φ <;> simp only [Kernel.Body.atom.sizeOf_spec, Kernel.Body.tt.sizeOf_spec,
     Kernel.Body.ff.sizeOf_spec, Kernel.Body.not.sizeOf_spec, Kernel.Body.and.sizeOf_spec,
@@ -207,6 +214,7 @@ def fold {β : Type} (f : β → Formula → β) (b : β) : Formula → β
   | .or p q => fold f (fold f (f b (.or p q)) q) p
   | .iff p q => fold f (fold f (f b (.iff p q)) q) p
 
+/-- Walking a list headed by `φ` folds `φ` first and then walks the rest of the list. -/
 theorem walk_cons {β : Type} (f : β → Formula → β) :
     ∀ (φ : Formula) (b : β) (todo : List Formula), walk f b (φ :: todo) = walk f (fold f b φ) todo
   | .atom _ _, _, _ | .tt, _, _ | .ff, _, _ => by rw [walk]; rfl
@@ -215,6 +223,7 @@ theorem walk_cons {β : Type} (f : β → Formula → β) :
   | .or p q, b, todo => by rw [walk, walk_cons f q, walk_cons f p]; rfl
   | .iff p q, b, todo => by rw [walk, walk_cons f q, walk_cons f p]; rfl
 
+/-- Walking the singleton list `[φ]` is folding over `φ`. -/
 theorem walk_single {β : Type} (f : β → Formula → β) (b : β) (φ : Formula) :
     walk f b [φ] = fold f b φ := by
   rw [walk_cons, walk]
@@ -225,6 +234,7 @@ def nodeCount : Formula → Nat
   | .not p => 1 + nodeCount p
   | .and p q | .or p q | .iff p q => 1 + nodeCount p + nodeCount q
 
+/-- Folding the successor function over `φ` from `b` gives `b + nodeCount φ`. -/
 theorem fold_nodeCount (φ : Formula) (b : Nat) :
     fold (fun n _ => n + 1) b φ = b + nodeCount φ := by
   induction φ generalizing b <;> simp only [fold, nodeCount, *] <;> omega
@@ -237,6 +247,7 @@ def nodeCountCut : Nat → @& Formula → Nat
   | k + 1, .not p => 1 + nodeCountCut k p
   | k + 1, .and p q | k + 1, .or p q | k + 1, .iff p q => 1 + nodeCountCut k p + nodeCountCut k q
 
+/-- `nodeCountCut k φ` equals `nodeCount φ` for every cutoff `k`. -/
 theorem nodeCountCut_eq : ∀ (k : Nat) (φ : Formula), nodeCountCut k φ = nodeCount φ
   | 0, φ => by rw [nodeCountCut, walk_single, fold_nodeCount, Nat.zero_add]
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => rfl
@@ -251,6 +262,7 @@ without the depth counter. -/
   | .atom _ _ | .tt | .ff => 1
   | φ => nodeCountCut 64 φ
 
+/-- `nodeCount` agrees with its bounded-stack implementation `nodeCountImpl`. -/
 @[csimp] theorem nodeCount_eq_nodeCountImpl : @nodeCount = @nodeCountImpl := by
   funext φ; cases φ <;> first | rfl | exact (nodeCountCut_eq 64 _).symm
 
@@ -266,6 +278,7 @@ def addTerms (n : Nat) : Formula → Nat
   | .atom p _ => n + p.length
   | _ => n
 
+/-- Folding `addTerms` over `φ` from `b` gives `b + termCount φ`. -/
 theorem fold_termCount (φ : Formula) (b : Nat) : fold addTerms b φ = b + termCount φ := by
   induction φ generalizing b <;> simp only [fold, termCount, addTerms, *] <;> omega
 
@@ -278,6 +291,7 @@ def termCountCut : Nat → @& Formula → Nat
   | k + 1, .not p => termCountCut k p
   | k + 1, .and p q | k + 1, .or p q | k + 1, .iff p q => termCountCut k p + termCountCut k q
 
+/-- `termCountCut k φ` equals `termCount φ` for every cutoff `k`. -/
 theorem termCountCut_eq : ∀ (k : Nat) (φ : Formula), termCountCut k φ = termCount φ
   | 0, φ => by rw [termCountCut, walk_single, fold_termCount, Nat.zero_add]
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => rfl
@@ -293,6 +307,7 @@ without the depth counter. -/
   | .tt | .ff => 0
   | φ => termCountCut 64 φ
 
+/-- `termCount` agrees with its bounded-stack implementation `termCountImpl`. -/
 @[csimp] theorem termCount_eq_termCountImpl : @termCount = @termCountImpl := by
   funext φ; cases φ <;> first | rfl | exact (termCountCut_eq 64 _).symm
 
@@ -308,6 +323,7 @@ def consPoly (ps : List ListPoly) : Formula → List ListPoly
   | .atom p _ => p :: ps
   | _ => ps
 
+/-- Folding `consPoly` over `φ` from `acc` gives `polysOnto φ acc`. -/
 theorem fold_polys (φ : Formula) (acc : List ListPoly) : fold consPoly acc φ = polysOnto φ acc := by
   induction φ generalizing acc <;> simp only [fold, polysOnto, consPoly, *]
 
@@ -321,6 +337,7 @@ def polysCut : Nat → @& Formula → List ListPoly → List ListPoly
   | k + 1, .and p q, acc | k + 1, .or p q, acc | k + 1, .iff p q, acc =>
     polysCut k p (polysCut k q acc)
 
+/-- `polysCut k φ acc` equals `polysOnto φ acc` for every cutoff `k`. -/
 theorem polysCut_eq : ∀ (k : Nat) (φ : Formula) (acc : List ListPoly),
     polysCut k φ acc = polysOnto φ acc
   | 0, φ, acc => by rw [polysCut, walk_single, fold_polys]
@@ -332,6 +349,7 @@ theorem polysCut_eq : ∀ (k : Nat) (φ : Formula) (acc : List ListPoly),
 /-- `polysOnto` at bounded native stack (`polysOnto_eq_polysOntoImpl`). -/
 @[inline] def polysOntoImpl (φ : Formula) (acc : List ListPoly) : List ListPoly := polysCut 64 φ acc
 
+/-- `polysOnto` agrees with its bounded-stack implementation `polysOntoImpl`. -/
 @[csimp] theorem polysOnto_eq_polysOntoImpl : @polysOnto = @polysOntoImpl := by
   funext φ acc; exact (polysCut_eq 64 φ acc).symm
 
@@ -339,6 +357,7 @@ theorem polysCut_eq : ∀ (k : Nat) (φ : Formula) (acc : List ListPoly),
 formula. -/
 def polys (φ : Formula) : List ListPoly := polysOnto φ []
 
+/-- `polysOnto φ acc` is `polys φ` followed by `acc`. -/
 theorem polysOnto_eq (φ : Formula) (acc : List ListPoly) : polysOnto φ acc = polys φ ++ acc := by
   induction φ generalizing acc with
   | atom p c => rfl
@@ -348,6 +367,7 @@ theorem polysOnto_eq (φ : Formula) (acc : List ListPoly) : polysOnto φ acc = p
     show polysOnto p (polysOnto q acc) = polysOnto p (polysOnto q []) ++ acc
     simp only [ihp, ihq, List.append_nil, List.append_assoc]
 
+/-- `polys` of an atom is the singleton list of its polynomial. -/
 @[simp] theorem polys_atom (p : ListPoly) (c : Cmp) : polys (.atom p c) = [p] := rfl
 /-- `polys` of `true`; `simp` uses it as a definitional step, which leaves no constant in the proof
 term. -/
@@ -358,12 +378,15 @@ term. -/
 /-- `polys` of a negation; `simp` uses it as a definitional step, which leaves no constant in the
 proof term. -/
 @[simp] theorem polys_not (p : Formula) : polys (.not p) = polys p := rfl
+/-- `polys` of a conjunction is the concatenation of the conjuncts' polynomial lists. -/
 @[simp] theorem polys_and (p q : Formula) : polys (.and p q) = polys p ++ polys q := by
   show polysOnto p (polysOnto q []) = _
   rw [polysOnto_eq, polysOnto_eq, List.append_nil]
+/-- `polys` of a disjunction is the concatenation of the disjuncts' polynomial lists. -/
 @[simp] theorem polys_or (p q : Formula) : polys (.or p q) = polys p ++ polys q := by
   show polysOnto p (polysOnto q []) = _
   rw [polysOnto_eq, polysOnto_eq, List.append_nil]
+/-- `polys` of a biconditional is the concatenation of its two sides' polynomial lists. -/
 @[simp] theorem polys_iff (p q : Formula) : polys (.iff p q) = polys p ++ polys q := by
   show polysOnto p (polysOnto q []) = _
   rw [polysOnto_eq, polysOnto_eq, List.append_nil]
@@ -380,6 +403,7 @@ def maxDegree (n d : Nat) : Formula → Nat
   | .atom p _ => max d (ListPoly.lastDegree n p)
   | _ => d
 
+/-- Folding `maxDegree n` over `φ` from `d` gives the larger of `d` and `lastDegree n φ`. -/
 theorem fold_lastDegree (n : Nat) (φ : Formula) (d : Nat) :
     fold (maxDegree n) d φ = max d (lastDegree n φ) := by
   induction φ generalizing d <;> simp only [fold, lastDegree, maxDegree, *] <;> omega
@@ -394,6 +418,7 @@ def lastDegreeCut (n : Nat) : Nat → @& Formula → Nat
   | k + 1, .and p q | k + 1, .or p q | k + 1, .iff p q =>
     max (lastDegreeCut n k p) (lastDegreeCut n k q)
 
+/-- `lastDegreeCut n k φ` equals `lastDegree n φ` for every cutoff `k`. -/
 theorem lastDegreeCut_eq (n : Nat) :
     ∀ (k : Nat) (φ : Formula), lastDegreeCut n k φ = lastDegree n φ
   | 0, φ => by rw [lastDegreeCut, walk_single, fold_lastDegree, Nat.zero_max]
@@ -405,6 +430,7 @@ theorem lastDegreeCut_eq (n : Nat) :
 /-- `lastDegree` at bounded native stack (`lastDegree_eq_lastDegreeImpl`). -/
 @[inline] def lastDegreeImpl (n : Nat) (φ : Formula) : Nat := lastDegreeCut n 64 φ
 
+/-- `lastDegree` agrees with its bounded-stack implementation `lastDegreeImpl`. -/
 @[csimp] theorem lastDegree_eq_lastDegreeImpl : @lastDegree = @lastDegreeImpl := by
   funext n φ; exact (lastDegreeCut_eq n 64 φ).symm
 
@@ -484,6 +510,8 @@ decreasing_by
   all_goals simp [Build.cost]
   all_goals first | omega | exact sizeOf_pos _
 
+/-- Running `rebuildGo` on a pending `.visit φ` pushes the `rebuild` of `φ` onto the results and
+continues with the remaining work. -/
 theorem rebuildGo_visit {β : Type} (g : ListPoly → Cmp → β) (t f : β) (onNot : β → β)
     (onAnd onOr onIff : β → β → β) (d : β) :
     ∀ (φ : Formula) (todo : List Build) (rs : List β),
@@ -502,11 +530,15 @@ theorem rebuildGo_visit {β : Type} (g : ListPoly → Cmp → β) (t f : β) (on
     rw [rebuildGo, rebuildGo_visit g t f onNot onAnd onOr onIff d p,
       rebuildGo_visit g t f onNot onAnd onOr onIff d q, rebuildGo]; rfl
 
+/-- `rebuildGo` started on the single item `.visit φ` with no results computes the `rebuild`
+of `φ`. -/
 theorem rebuildGo_single {β : Type} (g : ListPoly → Cmp → β) (t f : β) (onNot : β → β)
     (onAnd onOr onIff : β → β → β) (d : β) (φ : Formula) :
     rebuildGo g t f onNot onAnd onOr onIff d [.visit φ] [] = rebuild g t f onNot onAnd onOr onIff φ := by
   rw [rebuildGo_visit, rebuildGo]
 
+/-- `normalizeAtoms` is `rebuild` with atoms mapped to their normalized atoms and every
+connective rebuilt unchanged. -/
 theorem normalizeAtoms_eq_rebuild (φ : Formula) :
     normalizeAtoms φ =
       rebuild (fun p c => .atom (MvPoly.Kernel.normalize p) c) .tt .ff .not .and .or .iff φ := by
@@ -525,6 +557,7 @@ def normalizeCut : Nat → @& Formula → Formula
   | k + 1, .or p q => .or (normalizeCut k p) (normalizeCut k q)
   | k + 1, .iff p q => .iff (normalizeCut k p) (normalizeCut k q)
 
+/-- `normalizeCut k φ` equals `normalizeAtoms φ` for every cutoff `k`. -/
 theorem normalizeCut_eq : ∀ (k : Nat) (φ : Formula), normalizeCut k φ = normalizeAtoms φ
   | 0, φ => by rw [normalizeCut, rebuildGo_single, normalizeAtoms_eq_rebuild]
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => rfl
@@ -535,6 +568,7 @@ theorem normalizeCut_eq : ∀ (k : Nat) (φ : Formula), normalizeCut k φ = norm
 /-- `normalizeAtoms` at bounded native stack (`normalizeAtoms_eq_normalizeAtomsImpl`). -/
 @[inline] def normalizeAtomsImpl (φ : Formula) : Formula := normalizeCut 64 φ
 
+/-- `normalizeAtoms` agrees with its bounded-stack implementation `normalizeAtomsImpl`. -/
 @[csimp] theorem normalizeAtoms_eq_normalizeAtomsImpl : @normalizeAtoms = @normalizeAtomsImpl := by
   funext φ; exact (normalizeCut_eq 64 φ).symm
 
@@ -602,6 +636,7 @@ decreasing_by
   all_goals simp [signCost, SignFrame.cost]
   all_goals omega
 
+/-- Running `signGo` on `.inl φ` is returning `signEval σ φ` to the pending connectives. -/
 theorem signGo_inl (σ : ListPoly → Int) :
     ∀ (φ : Formula) (k : List SignFrame), signGo σ (.inl φ) k = signGo σ (.inr (signEval σ φ)) k
   | .atom _ _, _ | .tt, _ | .ff, _ => by rw [signGo]; rfl
@@ -633,6 +668,7 @@ def signCut (σ : ListPoly → Int) : Nat → @& Formula → Bool
     let b := signCut σ k q
     (!a || b) && (!b || a)
 
+/-- `signCut σ k φ` equals `signEval σ φ` for every cutoff `k`. -/
 theorem signCut_eq (σ : ListPoly → Int) :
     ∀ (k : Nat) (φ : Formula), signCut σ k φ = signEval σ φ
   | 0, φ => by rw [signCut, signGo_inl, signGo]
@@ -646,6 +682,7 @@ theorem signCut_eq (σ : ListPoly → Int) :
 /-- `signEval` at bounded native stack (`signEval_eq_signEvalImpl`). -/
 @[inline] def signEvalImpl (σ : ListPoly → Int) (φ : Formula) : Bool := signCut σ 64 φ
 
+/-- `signEval` agrees with its bounded-stack implementation `signEvalImpl`. -/
 @[csimp] theorem signEval_eq_signEvalImpl : @signEval = @signEvalImpl := by
   funext σ φ; exact (signCut_eq σ 64 φ).symm
 
@@ -656,6 +693,7 @@ def dedupScan : List ListPoly → List ListPoly
   | [] => []
   | a :: as => let r := dedupScan as; if a ∈ r then r else a :: r
 
+/-- `dedupScan l` has the same members as `l`. -/
 theorem mem_dedupScan {a : ListPoly} {l : List ListPoly} : a ∈ dedupScan l ↔ a ∈ l := by
   induction l with
   | nil => simp [dedupScan]
@@ -686,6 +724,8 @@ def dedupImpl (ps : List ListPoly) : List ListPoly :=
   | [] | [_] | [_, _] => dedupScan ps
   | _ => (dedupAux ps).1
 
+/-- The list of `dedupAux l` is `dedupScan l`, and its hash set contains exactly the members
+of `dedupScan l`. -/
 theorem dedupAux_spec : ∀ l : List ListPoly,
     (dedupAux l).1 = dedupScan l ∧ ∀ x, (dedupAux l).2.contains x = decide (x ∈ dedupScan l)
   | [] => by simp [dedupAux, dedupScan]
@@ -711,6 +751,8 @@ def insertLE {α : Type _} (le : α → α → Bool) (a : α) : List α → List
   | [] => [a]
   | b :: bs => if le a b then a :: b :: bs else b :: insertLE le a bs
 
+/-- If `le a b` fails on every entry of `l₁` and holds on every entry of `l₂`, then
+`insertLE le a` places `a` between `l₁` and `l₂`. -/
 theorem insertLE_append {α : Type _} (le : α → α → Bool) (a : α) :
     ∀ (l₁ l₂ : List α), (∀ b ∈ l₁, le a b = false) → (∀ c ∈ l₂, le a c = true) →
       insertLE le a (l₁ ++ l₂) = l₁ ++ a :: l₂
@@ -760,6 +802,7 @@ def cmp : ListPoly → ListPoly → Ordering
       | o => o
     | o => o
 
+/-- `cmpExps` is the lexicographic order `List.compareLex compare` on exponent vectors. -/
 theorem cmpExps_eq : cmpExps = List.compareLex compare := by
   funext a b
   induction a generalizing b with
@@ -787,9 +830,11 @@ theorem cmp_eq : cmp = List.compareLex (lexOrd (α := List Nat) (β := Int)).com
       simp only [cmp, List.compareLex, e]
       cases cmpExps s.1 t.1 <;> cases compare s.2 t.2 <;> simp [Ordering.then, ih]
 
+/-- `cmp` is a transitive comparison. -/
 instance : Std.TransCmp cmp := by
   rw [cmp_eq]; exact inferInstance
 
+/-- `cmp` returns `.eq` only on equal polynomials. -/
 instance : Std.LawfulEqCmp cmp := by
   rw [cmp_eq]; exact inferInstance
 
@@ -825,16 +870,20 @@ noncomputable def distinct (ps : List ListPoly) : List ListPoly :=
 /-- Strictly increasing in `cmp`. -/
 abbrev Sorted (l : List ListPoly) : Prop := l.Pairwise fun a b => cmp a b = .lt
 
+/-- `t.toList acc` is the entries of `t` in order, followed by `acc`. -/
 theorem Tree.toList_acc : ∀ (t : Tree) (acc : List ListPoly), t.toList acc = t.toList [] ++ acc
   | .leaf, _ => rfl
   | .node l p r, acc => by
     rw [Tree.toList, Tree.toList, toList_acc l, toList_acc l (p :: r.toList []), toList_acc r]
     simp
 
+/-- The entries of a node are those of its left subtree, then its polynomial, then those of
+its right subtree. -/
 theorem Tree.toList_node (l : Tree) (p : ListPoly) (r : Tree) :
     (Tree.node l p r).toList [] = l.toList [] ++ p :: r.toList [] := by
   rw [Tree.toList, toList_acc l]
 
+/-- The entries of `t.insert p` are `p` together with the entries of `t`. -/
 theorem Tree.mem_insert (p x : ListPoly) :
     ∀ t : Tree, x ∈ (t.insert p).toList [] ↔ x = p ∨ x ∈ t.toList []
   | .leaf => by simp [Tree.insert, Tree.toList]
@@ -851,6 +900,8 @@ theorem Tree.mem_insert (p x : ListPoly) :
       simp only [toList_node, List.mem_append, List.mem_cons]
       by_cases hp : x = p <;> simp [hp]
 
+/-- Inserting into a tree whose entries are strictly increasing in `cmp` keeps them strictly
+increasing. -/
 theorem Tree.sorted_insert (p : ListPoly) :
     ∀ t : Tree, Sorted (t.toList []) → Sorted ((t.insert p).toList [])
   | .leaf, _ => by simp [Tree.insert, Tree.toList]
@@ -912,11 +963,14 @@ theorem eq_of_pairwise {α : Type _} {r : α → α → Prop} (asymm : ∀ a b, 
       · exact absurd (h₂.1 _ hx) (irr _)
       · exact hx'
 
+/-- `cmp` is asymmetric: `cmp a b = .lt` excludes `cmp b a = .lt`. -/
 theorem cmp_asymm (a b : ListPoly) : cmp a b = .lt → ¬ cmp b a = .lt := by
   intro h h'
   rw [Std.OrientedCmp.gt_iff_lt.mpr h] at h'
   exact nomatch h'
 
+/-- Inserting the entries of `ps` into a tree with strictly increasing entries gives a tree
+with strictly increasing entries whose members are those of `ps` and of the original tree. -/
 theorem foldl_insert : ∀ (ps : List ListPoly) (t : Tree), Sorted (t.toList []) →
     Sorted ((ps.foldl (fun (t : Tree) p => t.insert p) t).toList []) ∧
       ∀ x, x ∈ (ps.foldl (fun (t : Tree) p => t.insert p) t).toList [] ↔ x ∈ ps ∨ x ∈ t.toList []
@@ -939,6 +993,7 @@ size. -/
 def distinctImpl (ps : List ListPoly) : List ListPoly :=
   if (ps.drop 48).isEmpty then distinctShort ps else (Std.TreeSet.ofList ps cmp).toList
 
+/-- `distinct` agrees with its balanced-tree implementation `distinctImpl`. -/
 @[csimp] theorem distinct_eq_distinctImpl : @distinct = @distinctImpl := by
   funext ps
   unfold distinctImpl
@@ -1017,6 +1072,7 @@ noncomputable def dedup (l : List ListPoly) : List ListPoly :=
 
 namespace DedupMerge
 
+/-- The positions of `l.zipIdx k` are strictly increasing. -/
 theorem pairwise_zipIdx : ∀ (l : List ListPoly) (k : Nat),
     (l.zipIdx k).Pairwise (fun a b => a.2 < b.2)
   | [], _ => .nil
@@ -1024,6 +1080,7 @@ theorem pairwise_zipIdx : ∀ (l : List ListPoly) (k : Nat),
     rw [List.zipIdx_cons, List.pairwise_cons]
     exact ⟨fun e he => List.le_snd_of_mem_zipIdx he, pairwise_zipIdx l (k + 1)⟩
 
+/-- Two entries of `l.zipIdx` with the same position are equal. -/
 theorem eq_of_mem_zipIdx {l : List ListPoly} {x y : ListPoly × Nat} (hx : x ∈ l.zipIdx)
     (hy : y ∈ l.zipIdx) (e : x.2 = y.2) : x = y := by
   rw [List.mem_zipIdx_iff_getElem?] at hx hy
@@ -1035,6 +1092,7 @@ def scanIdx (k : Nat) : List ListPoly → List (ListPoly × Nat)
   | [] => []
   | a :: as => if a ∈ as then scanIdx (k + 1) as else (a, k) :: scanIdx (k + 1) as
 
+/-- Dropping the positions from `scanIdx k l` gives `dedupScan l`. -/
 theorem map_scanIdx : ∀ (k : Nat) (l : List ListPoly), (scanIdx k l).map Prod.fst = dedupScan l
   | _, [] => rfl
   | k, a :: as => by
@@ -1047,6 +1105,8 @@ theorem map_scanIdx : ∀ (k : Nat) (l : List ListPoly), (scanIdx k l).map Prod.
     · rw [ite_eq_right h, ite_eq_right (fun h' => h (mem_dedupScan.mp h')), List.map_cons,
         map_scanIdx (k + 1) as]
 
+/-- The entries of `scanIdx k l` are the entries of `l.zipIdx k` of largest position among
+those with their polynomial. -/
 theorem mem_scanIdx : ∀ (k : Nat) (l : List ListPoly) (e : ListPoly × Nat),
     e ∈ scanIdx k l ↔ e ∈ l.zipIdx k ∧ ∀ e' ∈ l.zipIdx k, e'.1 = e.1 → e'.2 ≤ e.2
   | _, [], e => by simp [scanIdx]
@@ -1089,6 +1149,7 @@ theorem mem_scanIdx : ∀ (k : Nat) (l : List ListPoly) (e : ListPoly × Nat),
         · exact .inl rfl
         · exact .inr ⟨he, fun e' he' => hall e' (.tail _ he')⟩
 
+/-- The positions of `scanIdx k l` are strictly increasing. -/
 theorem pairwise_scanIdx : ∀ (k : Nat) (l : List ListPoly),
     (scanIdx k l).Pairwise (fun a b => a.2 < b.2)
   | _, [] => .nil
@@ -1107,9 +1168,11 @@ abbrev Run (r : List (ListPoly × Nat)) : Prop :=
 def IsLast (S : List (ListPoly × Nat)) (e : ListPoly × Nat) : Prop :=
   e ∈ S ∧ ∀ e' ∈ S, e'.1 = e.1 → e'.2 ≤ e.2
 
+/-- If `ListPoly.cmp a b = .gt` then `ListPoly.cmp b a = .lt`. -/
 theorem cmp_swap {a b : ListPoly} (h : ListPoly.cmp a b = .gt) : ListPoly.cmp b a = .lt := by
   rw [Std.OrientedCmp.eq_swap (cmp := ListPoly.cmp) (a := b) (b := a), h]; rfl
 
+/-- Two entries of a run with the same polynomial are equal. -/
 theorem eq_of_run : ∀ {r : List (ListPoly × Nat)}, Run r →
     ∀ {x y : ListPoly × Nat}, x ∈ r → y ∈ r → x.1 = y.1 → x = y
   | [], _, _, _, hx, _, _ => nomatch hx
@@ -1127,6 +1190,7 @@ theorem eq_of_run : ∀ {r : List (ListPoly × Nat)}, Run r →
       exact nomatch h
     · exact eq_of_run h₂ hx' hy' e
 
+/-- Every entry of `merge n xs ys` is an entry of `xs` or of `ys`. -/
 theorem mem_merge : ∀ (n : Nat) (xs ys : List (ListPoly × Nat)) (e : ListPoly × Nat),
     e ∈ merge n xs ys → e ∈ xs ∨ e ∈ ys
   | 0, xs, ys, e, h => by rw [merge] at h; exact List.mem_append.mp h
@@ -1153,6 +1217,7 @@ theorem mem_merge : ∀ (n : Nat) (xs ys : List (ListPoly × Nat)) (e : ListPoly
         · exact .inl (.tail _ h)
         · exact .inr (.tail _ h)
 
+/-- `merge n xs ys` is no longer than `xs` and `ys` together. -/
 theorem length_merge : ∀ (n : Nat) (xs ys : List (ListPoly × Nat)),
     (merge n xs ys).length ≤ xs.length + ys.length
   | 0, xs, ys => by rw [merge, List.length_append]; exact Nat.le_refl _
@@ -1165,6 +1230,7 @@ theorem length_merge : ∀ (n : Nat) (xs ys : List (ListPoly × Nat)),
     · have := length_merge n (x :: xs) ys; simp only [List.length_cons] at *; omega
     · have := length_merge n xs ys; simp only [List.length_cons] at *; omega
 
+/-- Merging two runs with fuel at least their combined length gives a run. -/
 theorem run_merge : ∀ (n : Nat) (xs ys : List (ListPoly × Nat)), Run xs → Run ys →
     xs.length + ys.length ≤ n → Run (merge n xs ys)
   | 0, xs, ys, _, _, h => by
@@ -1205,6 +1271,9 @@ theorem run_merge : ∀ (n : Nat) (xs ys : List (ListPoly × Nat)), Run xs → R
       · exact hx₁ c h'
       · rw [e]; exact hy₁ c h'
 
+/-- For `T` with strictly increasing positions and entries in `S`, `pairs T` consists of runs
+with entries in `S`, of total length and number at most the length of `T`, and every last
+entry of `S` lying in `T` lies in one of them. -/
 theorem pairs_spec {S : List (ListPoly × Nat)} :
     ∀ T : List (ListPoly × Nat), T.Pairwise (fun a b => a.2 < b.2) →
     (∀ e ∈ T, e ∈ S) →
@@ -1325,6 +1394,9 @@ theorem last_merge : ∀ (n : Nat) (xs ys : List (ListPoly × Nat)), (∀ e ∈ 
             exact absurd (he.2 x hxS exy) hle
         · exact .tail _ (last_merge n xs ys hxs' hys' e he (.inr h))
 
+/-- For runs with entries in `S` and total length at most `n`, `mergePairs n` gives runs with
+entries in `S`, no greater total length, and half as many (rounded up), and every last entry
+of `S` in an input run lies in an output run. -/
 theorem mergePairs_spec (n : Nat) : ∀ rs : List (List (ListPoly × Nat)),
     (∀ r ∈ rs, Run r) → (∀ r ∈ rs, ∀ e ∈ r, e ∈ S) → (rs.map List.length).sum ≤ n →
     (∀ r ∈ mergePairs n rs, Run r) ∧ (∀ r ∈ mergePairs n rs, ∀ e ∈ r, e ∈ S) ∧
@@ -1367,6 +1439,9 @@ theorem mergePairs_spec (n : Nat) : ∀ rs : List (List (ListPoly × Nat)),
     · simp only [List.length_cons, h₅]
       omega
 
+/-- For at most `k + 1` runs with entries in `S` and total length at most `n`, which together
+contain every last entry of `S`, `mergeAll n k` gives a single run with entries in `S`
+containing every last entry of `S`. -/
 theorem mergeAll_spec (n : Nat) : ∀ (k : Nat) (rs : List (List (ListPoly × Nat))),
     (∀ r ∈ rs, Run r) → (∀ r ∈ rs, ∀ e ∈ r, e ∈ S) → (rs.map List.length).sum ≤ n →
     rs.length ≤ k + 1 → (∀ e, IsLast S e → ∃ r ∈ rs, e ∈ r) →
@@ -1397,6 +1472,7 @@ end
 end DedupMerge
 
 open DedupMerge in
+/-- `dedupMerge` computes `dedupScan`. -/
 theorem dedupMerge_eq (l : List ListPoly) : dedupMerge l = dedupScan l := by
   have uniq : ∀ a ∈ l.zipIdx, ∀ b ∈ l.zipIdx, a.2 = b.2 → a = b :=
     fun _ ha _ hb e => eq_of_mem_zipIdx ha hb e
@@ -1451,15 +1527,18 @@ theorem dedupMerge_eq (l : List ListPoly) : dedupMerge l = dedupScan l := by
   intro x
   exact pt.mem_iff.trans (memR x)
 
+/-- `dedup` computes `dedupScan`. -/
 theorem dedup_eq_dedupScan (l : List ListPoly) : dedup l = dedupScan l := by
   unfold dedup
   split
   · rfl
   · exact dedupMerge_eq l
 
+/-- `dedup l` has the same members as `l`. -/
 theorem mem_dedup {a : ListPoly} {l : List ListPoly} : a ∈ dedup l ↔ a ∈ l := by
   rw [dedup_eq_dedupScan, mem_dedupScan]
 
+/-- `dedup` agrees with its hash-set implementation `dedupImpl`. -/
 @[csimp] theorem dedup_eq_dedupImpl : @dedup = @dedupImpl := by
   funext l
   rw [dedup_eq_dedupScan]
@@ -1503,6 +1582,8 @@ decreasing_by
   all_goals (simp_wf; (try simp only [List.map_cons, List.sum_cons]))
   all_goals (first | omega | (have := sizeOf_pos φ; omega) | (have := sizeOf_pos (.atom p c); omega))
 
+/-- `cmpGo` on a list headed by `(φ, ψ)` is `cmp φ ψ` followed, on `.eq`, by `cmpGo` on the
+rest. -/
 theorem cmpGo_cons (φ : Formula) :
     ∀ (ψ : Formula) (rest : List (Formula × Formula)), cmpGo ((φ, ψ) :: rest) = (cmp φ ψ).then (cmpGo rest) := by
   induction φ with
@@ -1523,6 +1604,7 @@ def cmpCut : Nat → @& Formula → @& Formula → Ordering
   | k + 1, .iff p q, .iff r s => (cmpCut k p r).then (cmpCut k q s)
   | _ + 1, φ, ψ => compare (ctorRank φ) (ctorRank ψ)
 
+/-- `cmpCut k φ ψ` equals `cmp φ ψ` for every cutoff `k`. -/
 theorem cmpCut_eq (k : Nat) : ∀ (φ ψ : Formula), cmpCut k φ ψ = cmp φ ψ := by
   induction k with
   | zero => intro φ ψ; rw [cmpCut, cmpGo_cons, cmpGo]; cases cmp φ ψ <;> rfl
@@ -1531,6 +1613,7 @@ theorem cmpCut_eq (k : Nat) : ∀ (φ ψ : Formula), cmpCut k φ ψ = cmp φ ψ 
 /-- `cmp` at bounded native stack (`cmp_eq_cmpImpl`). -/
 @[inline] def cmpImpl (φ ψ : Formula) : Ordering := cmpCut 64 φ ψ
 
+/-- `cmp` agrees with its bounded-stack implementation `cmpImpl`. -/
 @[csimp] theorem cmp_eq_cmpImpl : @cmp = @cmpImpl := by
   funext φ ψ; exact (cmpCut_eq 64 φ ψ).symm
 
@@ -1541,6 +1624,7 @@ abbrev Token := Nat × ListPoly
 def tokCmp : Token → Token → Ordering :=
   compareLex (fun a b => compare a.1 b.1) (fun a b => ListPoly.cmp a.2 b.2)
 
+/-- `tokCmp` is a transitive comparison. -/
 instance : Std.TransCmp tokCmp :=
   letI : Std.TransCmp (fun a b : Token => compare a.1 b.1) :=
     { eq_swap := fun {a b} => Std.OrientedCmp.eq_swap (cmp := (compare : Nat → Nat → Ordering))
@@ -1566,6 +1650,8 @@ def encode : Formula → List Token
   | .or p q => (ctorRank (.or p q), []) :: (encode p ++ encode q)
   | .iff p q => (ctorRank (.iff p q), []) :: (encode p ++ encode q)
 
+/-- Lexicographically comparing `encode φ ++ x` with `encode ψ ++ y` is `cmp φ ψ` followed, on
+`.eq`, by the comparison of `x` with `y`. -/
 theorem compareLex_encode (φ : Formula) : ∀ (ψ : Formula) (x y : List Token),
     List.compareLex tokCmp (encode φ ++ x) (encode ψ ++ y) =
       (cmp φ ψ).then (List.compareLex tokCmp x y) := by
@@ -1588,18 +1674,21 @@ theorem compareLex_encode (φ : Formula) : ∀ (ψ : Formula) (x y : List Token)
       simp [tokCmp, compareLex, Nat.compare_eq_ite_lt, ctorRank, ListPoly.cmp,
         Ordering.then_assoc]
 
+/-- `cmp φ ψ` is the lexicographic comparison of `encode φ` and `encode ψ` by `tokCmp`. -/
 theorem cmp_eq_encode (φ ψ : Formula) : cmp φ ψ = List.compareLex tokCmp (encode φ) (encode ψ) := by
   have h := compareLex_encode φ ψ [] []
   simp only [List.append_nil] at h
   rw [h]
   cases cmp φ ψ <;> rfl
 
+/-- `cmp` is a transitive comparison of formulas. -/
 instance : Std.TransCmp cmp where
   eq_swap {a b} := by
     rw [cmp_eq_encode, cmp_eq_encode]; exact Std.OrientedCmp.eq_swap
   isLE_trans {a b c} h₁ h₂ := by
     rw [cmp_eq_encode] at *; exact Std.TransCmp.isLE_trans h₁ h₂
 
+/-- Formulas that `cmp` reports as `.eq` are equal. -/
 theorem eq_of_cmp : ∀ {φ ψ : Formula}, cmp φ ψ = .eq → φ = ψ := by
   intro φ
   induction φ with
@@ -1639,6 +1728,7 @@ theorem eq_of_cmp : ∀ {φ ψ : Formula}, cmp φ ψ = .eq → φ = ψ := by
       rw [ihp h.1, ihq h.2]
     | _ => simp [cmp, ctorRank] at h
 
+/-- `cmp` returns `.eq` exactly on equal formulas. -/
 instance : Std.LawfulEqCmp cmp where
   compare_self {a} := by rw [cmp_eq_encode]; exact Std.ReflCmp.compare_self
   eq_of_compare h := eq_of_cmp h
@@ -1659,6 +1749,7 @@ decreasing_by
   all_goals (simp_wf; (try simp only [List.map_cons, List.sum_cons]))
   all_goals omega
 
+/-- `eqvGo` on a list headed by `(φ, ψ)` is `φ = ψ` conjoined with `eqvGo` on the rest. -/
 theorem eqvGo_cons (φ : Formula) :
     ∀ (ψ : Formula) (rest : List (Formula × Formula)),
       eqvGo ((φ, ψ) :: rest) = (decide (φ = ψ) && eqvGo rest) := by
@@ -1680,6 +1771,7 @@ def eqvCut : Nat → @& Formula → @& Formula → Bool
     eqvCut k p r && eqvCut k q s
   | _ + 1, _, _ => false
 
+/-- `eqvCut k φ ψ` decides `φ = ψ` for every cutoff `k`. -/
 theorem eqvCut_eq (k : Nat) : ∀ (φ ψ : Formula), eqvCut k φ ψ = decide (φ = ψ) := by
   induction k with
   | zero => intro φ ψ; rw [eqvCut, eqvGo_cons, eqvGo, Bool.and_true]
@@ -1689,9 +1781,11 @@ theorem eqvCut_eq (k : Nat) : ∀ (φ ψ : Formula), eqvCut k φ ψ = decide (φ
 natively along both formulas. -/
 def eqv (φ ψ : Formula) : Bool := eqvCut 64 φ ψ
 
+/-- `eqv φ ψ` holds exactly when `φ = ψ`. -/
 theorem eqv_iff {φ ψ : Formula} : eqv φ ψ = true ↔ φ = ψ := by
   rw [eqv, eqvCut_eq, decide_eq_true_iff]
 
+/-- `eqv` agrees with the derived `BEq` on formulas. -/
 theorem eqv_eq_beq (φ ψ : Formula) : eqv φ ψ = (φ == ψ) := by
   rw [Bool.eq_iff_iff, eqv_iff, beq_iff_eq]
 
