@@ -28,8 +28,9 @@ dropped while the true and false signatures stay distinct; each true
 signature becomes a conjunction, which is then widened, one factor at a time,
 for as long as it admits no false signature (signatures that no cell
 realizes are don't-cares); finally conjunctions covered by the others are
-removed. The complementary formula over the false signatures is built the
-same way, and the smaller of the two is returned.
+removed. A formula describing the false signatures is built the same way,
+negated and put in negation normal form, and the candidate with fewer syntax
+nodes is returned, the one from the true signatures on a tie.
 -/
 
 namespace Hex.CAD

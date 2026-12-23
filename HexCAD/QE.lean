@@ -19,7 +19,8 @@ binders are the coordinates `n, n + 1, …` in prefix order. It projects the
 matrix polynomials with Collins' operator, lifts a (partial) decomposition,
 folds the quantifiers, and describes the true free cells by sign conditions
 on the projection factors of the free levels. If the plain projection is not
-projection-definable it retries with the augmented projection. Under
+projection-definable, it retries with the augmented projection when
+augmentation is enabled and there are free coordinates. Under
 McCallum's or Lazard's operator, an attempt whose projection levels are not
 squarefree bases, or (McCallum) that meets a nullified factor, is rerun with
 Collins', and so is a run that is not projection-definable even after
@@ -61,13 +62,14 @@ structure Options where
 structure Result (n : Nat) where
   /-- The quantifier-free equivalent, over the free coordinates. -/
   formula : QF n
-  /-- Projection factors at each level. -/
+  /-- Number of projection factors at each level, lowest level first. -/
   projection : List Nat
   /-- The decomposition counters of the run. -/
   stats : Stats
-  /-- The number of cells of the last free coordinate. -/
+  /-- The number of free cells: those of the last free coordinate, or the single empty cell
+  when there are no free coordinates. -/
   freeCells : Nat
-  /-- Whether the augmented projection was needed. -/
+  /-- Whether the successful attempt used the augmented projection. -/
   augmented : Bool
   /-- The operator of the projection that produced the answer. -/
   operator : Operator
@@ -83,7 +85,8 @@ structure Run (n : Nat) where
   problem : Problem arity
   /-- The cells of the decomposition, from the base phase up. -/
   tree : Array Tree
-  /-- The cells of the last free coordinate (`freeCells`). -/
+  /-- The free cells (`freeCells`): those of the last free coordinate, or the single empty cell
+  when there are no free coordinates. -/
   cells : Array FreeCell
 
 /-- Read a polynomial of level at most `n` in the first `n` coordinates. -/
@@ -216,7 +219,7 @@ def truthValue (φ : Sentence) (opts : Options := {}) : Except String Bool := do
 structure Decomposition (N : Nat) where
   /-- The projection factors the decomposition is sign-invariant for. -/
   projection : Projection N
-  /-- The cells of the first coordinate, each with its lifted stack. -/
+  /-- The cells of the first coordinate with their descendants; empty for `N = 0`. -/
   cells : Array Tree
   /-- The decomposition counters. -/
   stats : Stats
