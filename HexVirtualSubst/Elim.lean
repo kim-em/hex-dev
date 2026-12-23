@@ -252,8 +252,10 @@ theorem substituteWithinCut_eq (n : Nat) (t : Point) (cap : Nat) :
     Option (Formula × Nat) :=
   substituteWithinCut n t cap 64 φ terms
 
-/-- `substituteWithinImpl` performs the same substitution of a point into each atom and the same
-term accounting against the cap as `substituteWithin`, at bounded native stack. -/
+/-- Both replace each atom `.atom p c` by `(t.sign n p).cmp c`, using the quadratic coefficient
+triple of `p`, and at an `.eps` point also whether `p` is the root's source polynomial. They add
+the term count of each replacement to the running count and fail if it exceeds the cap at an
+atom. `substituteWithinImpl` bounds the native stack used for the formula traversal. -/
 @[csimp] theorem substituteWithin_eq_substituteWithinImpl :
     @substituteWithin = @substituteWithinImpl := by
   funext n t cap φ terms; exact (substituteWithinCut_eq n t cap 64 φ terms).symm
@@ -543,9 +545,10 @@ def disjunctsFrom (n : Nat) (φ : Slotted) (u : Nat) (budget : Budget) :
       | .success ds => .success (d :: ds)
       | .declined r => .declined r
 
-/-- If each occupied coefficient slot holds `ListPoly.quadratic n` of its polynomial and any saved
-root data is valid for the interval immediately to that root's right, then `disjunctsFrom` returns
-the same budgeted result as `disjuncts` on the erased matrix. -/
+/-- Suppose each occupied coefficient slot holds `ListPoly.quadratic n` of its polynomial and any
+saved root data is valid for the interval immediately to that root's right. Under those cache
+hypotheses, both build the same ordered list of guards conjoined with their substitutions into the
+erased matrix, or return the same node or term budget decline. -/
 theorem disjunctsFrom_eq (n : Nat) (φ : Slotted) (u : Nat) (budget : Budget) :
     ∀ (pts : List TestPoint) (qs : Array (Option (ListPoly × ListPoly.Quadratic)))
       (last : Option (Root × Shared)) (nodes terms : Nat),
@@ -585,8 +588,9 @@ def disjunctsPlain (n : Nat) (φ : Formula) (budget : Budget) :
       | .success ds => .success (d :: ds)
       | .declined r => .declined r
 
-/-- Both functions build the same ordered list of guarded substitutions and return the same
-decline if a substitution or per-disjunct budget check fails. -/
+/-- Both build the same guarded substitutions in test-point order, or decline with the same
+reason when a substitution or the cumulative node or term budget check fails. An empty test-point
+list succeeds with an empty result. -/
 theorem disjunctsPlain_eq (n : Nat) (φ : Formula) (budget : Budget) :
     ∀ (pts : List TestPoint) (nodes terms : Nat),
       disjunctsPlain n φ budget pts nodes terms = disjuncts n φ budget pts nodes terms
@@ -2256,8 +2260,9 @@ theorem nestedCut_eq (budget : Budget) (t : Kernel.Tree) :
     ElimResult Formula :=
   nestedCut budget 64 n t
 
-/-- `nestedImpl` returns the same formula or decline as `Kernel.nested`, at bounded native
-stack. -/
+/-- Both eliminate the tree's quantifiers innermost first and return the same quantifier-free
+formula, or the same decline from validation or elimination. `nestedImpl` bounds the native stack
+used for the tree traversal. -/
 @[csimp] theorem Kernel.nested_eq_nestedImpl : @Kernel.nested = @nestedImpl := by
   funext n t budget
   exact (nestedCut_eq budget t 64 n).symm
