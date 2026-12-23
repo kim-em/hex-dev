@@ -36,20 +36,29 @@ namespace HexCoveringsTheory
 noncomputable def consToSnoc (n : ℕ) : (Fin (n + 1) → ℝ) ≃L[ℝ] (Fin (n + 1) → ℝ) :=
   (LinearEquiv.funCongrLeft ℝ ℝ (finRotate (n + 1))).toContinuousLinearEquiv
 
+/-- `consToSnoc n v` is `v ∘ finRotate (n + 1)`: for `i < n` its coordinate `i` is coordinate
+`i + 1` of `v`, and its last coordinate is coordinate `0` of `v`. -/
 theorem consToSnoc_apply {n : ℕ} (v : Fin (n + 1) → ℝ) :
     consToSnoc n v = v ∘ finRotate (n + 1) := rfl
 
 variable {n : ℕ} {S : Set (Fin n → ℝ)}
 
+/-- Rotating a point of Tau Ceti's cylinder over `S`, which puts the new coordinate first, gives the
+same point of the cylinder in Hex order, which puts it last. -/
 theorem consToSnoc_cylinder (z : S × ℝ) : consToSnoc n (cylinder S z) = snocCylinder S z := by
   rw [consToSnoc_apply, cylinder_def, snocCylinder, Fin.snoc_eq_cons_rotate]
   rfl
 
+/-- The image of `E ⊆ S × ℝ` in `ℝ^(n + 1)` with the new coordinate last is the rotation by
+`consToSnoc` of its image with the new coordinate first (Tau Ceti's `cylinder`). This identifies a
+cell of a stack in the two coordinate conventions. -/
 theorem snocCylinder_image (E : Set (S × ℝ)) :
     snocCylinder S '' E = consToSnoc n '' (cylinder S '' E) := by
   rw [image_image]
   simp only [consToSnoc_cylinder]
 
+/-- The coordinate rotation `consToSnoc` is a linear isomorphism, so it carries a `d`-dimensional
+analytic submanifold of `ℝ^(n + 1)` to one of the same dimension. -/
 theorem isAnalyticSubmanifold_consToSnoc_image {d : ℕ} {E : Set (Fin (n + 1) → ℝ)}
     (h : IsAnalyticSubmanifold d E) : IsAnalyticSubmanifold d (consToSnoc n '' E) :=
   h.image_continuousLinearEquiv _

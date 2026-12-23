@@ -52,6 +52,8 @@ noncomputable abbrev fibres : F → S → ℝ[X] := fun p x ↦ p.1.map (MvPolyn
 def snocCylinder (z : S × ℝ) : Fin (n + 1) → ℝ :=
   Fin.snoc z.1.1 z.2
 
+/-- The map `(x, t) ↦ Fin.snoc x t` from the cylinder `S × ℝ` to `ℝ^(n + 1)` is continuous, so it
+carries connected subsets of the cylinder to connected sets. -/
 theorem continuous_snocCylinder : Continuous (snocCylinder S) := by
   unfold snocCylinder
   refine continuous_pi fun i ↦ ?_
@@ -67,6 +69,9 @@ variable {φ F S}
 noncomputable def Cell.toSet (c : Cell F) : Set (Fin (n + 1) → ℝ) :=
   snocCylinder S '' c.set (fibres φ F S)
 
+/-- A point `ρ` of `ℝ^(n + 1)` lies in a cell over `S` exactly when its first `n` coordinates
+`Fin.init ρ` lie in `S` and the pair of that base point and the last coordinate lies in the
+cell's subset of the cylinder `S × ℝ`. -/
 theorem Cell.mem_toSet {c : Cell F} {ρ : Fin (n + 1) → ℝ} :
     ρ ∈ c.toSet (φ := φ) (S := S) ↔
       ∃ h : Fin.init ρ ∈ S, (⟨Fin.init ρ, h⟩, ρ (Fin.last n)) ∈ c.set (fibres φ F S) := by
@@ -77,6 +82,8 @@ theorem Cell.mem_toSet {c : Cell F} {ρ : Fin (n + 1) → ℝ} :
   · rintro ⟨h, hρ⟩
     exact ⟨_, hρ, by simp [snocCylinder, Fin.snoc_init_self]⟩
 
+/-- The point with base coordinates `x ∈ S` and last coordinate `t` lies in a cell exactly when
+`(x, t)` lies in the cell's subset of the cylinder `S × ℝ`. -/
 theorem Cell.snoc_mem_toSet {c : Cell F} {x : S} {t : ℝ} :
     Fin.snoc x.1 t ∈ c.toSet (φ := φ) (S := S) ↔ (x, t) ∈ c.set (fibres φ F S) := by
   rw [Cell.mem_toSet]
@@ -141,7 +148,7 @@ theorem Cell.signInvariant_eval {F : Finset (MvPolynomial (Fin n) ℤ)[X]}
 
 /-- Moving the last coordinate to the front is precomposition with the inverse of
 `(Fin.last n).cycleRange`. -/
-theorem cons_last_init (ρ : Fin (n + 1) → ℝ) :
+private theorem cons_last_init (ρ : Fin (n + 1) → ℝ) :
     (Fin.cons (ρ (Fin.last n)) (Fin.init ρ) : Fin (n + 1) → ℝ) =
       ρ ∘ (Fin.last n).cycleRange.symm := by
   funext j
