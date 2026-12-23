@@ -805,9 +805,9 @@ The companion exposes:
 - A meta-level QE API returning the output and source equivalence, for
   downstream tactics that need formulas rather than goal closure.
 
-Diagnostics name the stage and the reason's own fields (for
+Diagnostics name the stage and reason-specific details (for
 `degreeExceeded`, the variable, its degree and the bound; for `stepBudget`,
-the configured limit), and the prenex diagnostic the remaining prefix. Stable reasons include `degreeExceeded`,
+the configured `maxSteps`), and the prenex diagnostic the remaining prefix. Stable reasons include `degreeExceeded`,
 `pivotBudget` (Gauss elimination was tried, the coordinate has at least one
 linear pivot, every pivot's estimated work exceeded what remained of
 `maxTerms` (an attempt that runs and whose result does not fit spends its
