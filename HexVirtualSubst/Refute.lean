@@ -1519,17 +1519,27 @@ partial def produceRefuteLoop {m : Type → Type} [Monad m] (tick : m Unit) (bud
       match n with
       | k + 1 =>
         let cs := cs.toList
-        let cands := Kernel.candidates .existsReal 0 k (List.range (k + 1)) (conj cs) budget
-        -- the first candidate whose elimination succeeds, and the output
-        let rec first : List Nat → m (Option (Nat × Formula))
-          | [] => pure none
-          | j :: js => do
+        let (js, feasible) := Kernel.ranking .existsReal 0 k (List.range (k + 1)) (conj cs) budget
+        -- the first ranked candidate whose elimination succeeds, each tested for feasibility only
+        -- when the search reaches it, as `Kernel.elimFirstWhere` does; then the last coordinate if
+        -- it was not among the feasible ones (`tried`). The attempts, and their binds, are those of
+        -- `(Kernel.candidates …)` followed by the last coordinate when it is not a candidate.
+        let rec first : Bool → List Nat → m (Option (Nat × Formula))
+          | tried, [] =>
+            if tried then pure none else do
             tick
-            let cs := if j = k then cs else cs.map (Formula.swapTo j k)
             match ← elimQuantM tick .existsReal k (conj cs) budget with
-            | .success χ => pure (some (j, χ))
-            | .declined _ => first js
-        match ← first (if cands.contains k then cands else cands ++ [k]) with
+            | .success χ => pure (some (k, χ))
+            | .declined _ => pure none
+          | tried, j :: js =>
+            if feasible j then do
+              tick
+              let cs := if j = k then cs else cs.map (Formula.swapTo j k)
+              match ← elimQuantM tick .existsReal k (conj cs) budget with
+              | .success χ => pure (some (j, χ))
+              | .declined _ => first (tried || j == k) js
+            else first tried js
+        match ← first false js with
         | some (j, χ) =>
           -- an exchange is a second node
           if j ≠ k && work = 0 then return none
@@ -1559,8 +1569,9 @@ partial def produceRefuteLoop {m : Type → Type} [Monad m] (tick : m Unit) (bud
 the conjunct `nextSplit` picks, until each closed branch is contradictory, with the
 remaining work.
 Each step ranks and tries the coordinates as `Kernel.qe` does for one block of
-existential quantifiers (`Kernel.candidates`, ties broken by the innermost current
-coordinate), then the last coordinate if it was not ranked, exchanging the first
+existential quantifiers (`Kernel.ranking`, ties broken by the innermost current
+coordinate, each candidate's `feasible` test run only when the search reaches it), then the
+last coordinate if it was not a feasible candidate, exchanging the first
 one whose elimination succeeds with the last (`swap`). Every node, an exchange
 included, costs one unit of `work`, shared between the two cases of a split. Runs `tick` before
 each elimination and each split. Returns `none` when every candidate
