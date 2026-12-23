@@ -24,11 +24,8 @@ namespace Hex.VirtualSubst
 
 open Hex.RealFormula ListPoly
 
-/-- The formal root `(u + v*√d)/w` of the atom polynomial `src`. Under the
-guard of its test point, `src` does not vanish identically in the eliminated
-variable and `known` evaluates to zero. For a root made by the linear branch,
-`known` is the coefficient of the square of the eliminated coordinate in `src`;
-for a root made by the quadratic branch, it is zero. -/
+/-- The formal expression `(u + v*√d)/w`. For a root produced by `boundaries n p`, the guard
+makes it a root of the nonzero polynomial represented by `ListPoly.quadratic n p`. -/
 structure Root where
   /-- The rational part `u` of the numerator. -/
   u : ListPoly
@@ -38,11 +35,11 @@ structure Root where
   w : ListPoly
   /-- The radicand `d`. -/
   d : ListPoly
-  /-- A polynomial that vanishes under the guard. For a root made by the linear branch, it is the
-coefficient of the square of the eliminated coordinate in `src`. For a root made by the quadratic
-branch, it is zero. -/
+  /-- For a root produced by `boundaries n`, the coefficient `ListPoly.coeff n 2 src` in the linear
+branch, and the zero polynomial in the quadratic branch. It vanishes under the generated guard. -/
   known : ListPoly := []
-  /-- The atom polynomial of which this is a root. -/
+  /-- The original atom polynomial from which `boundaries` extracts the root's coefficient
+triple. -/
   src : ListPoly := []
   deriving DecidableEq, Repr
 
@@ -425,8 +422,9 @@ def rootSign (r : Root) (c : Shared) (p : ListPoly) (i : Nat) (q : ListPoly.Quad
   | some (some (p', s)) => if p' == p then s else r.signBy c.1 q
   | _ => r.signBy c.1 q
 
-/-- For shared data right for the interval to the right of `r`, `rootSign` returns `r.sign` of the
-reduced coefficient triple `r.reduce (ListPoly.quadratic n p)`. -/
+/-- If `c` has the products of `r` and its occupied slots contain the correct signs at `r` for
+arity `n`, then `rootSign r c p i q` returns `r.sign q` for
+`q = r.reduce (ListPoly.quadratic n p)`. -/
 theorem rootSign_eq (n : Nat) (r : Root) (c : Shared) (p : ListPoly) (i : Nat)
     (h : SharedGood n (.eps r) c) :
     rootSign r c p i (r.reduce (ListPoly.quadratic n p)) =
@@ -639,8 +637,8 @@ decreasing_by
   all_goals try simp
   all_goals first | omega | exact Formula.sizeOf_pos _
 
-/-- `atomsUpTo2Go` on `φ :: todo` counts the atoms of `φ` by `atomsUpTo2`, stops if the count
-has reached two, and otherwise continues with `todo`. -/
+/-- On `φ :: todo`, `atomsUpTo2Go` starts at `a` and counts visited atoms by `atomsUpTo2 φ a`. It
+returns that count if it is at least two and otherwise continues with `todo` from that count. -/
 theorem atomsUpTo2Go_cons : ∀ (φ : Formula) (todo : List Formula) (a : Nat),
     atomsUpTo2Go (φ :: todo) a =
       if 2 ≤ atomsUpTo2 φ a then atomsUpTo2 φ a else atomsUpTo2Go todo (atomsUpTo2 φ a)
@@ -898,8 +896,9 @@ theorem substitutePlainCut_eq (n : Nat) (t : Point) : ∀ (k : Nat) (φ : Formul
 
 /-- `substitutePlain` and `substitutePlainImpl` both replace an atom `.atom p c` by comparison `c`
 of the symbolic sign computed by `Point.sign n t p`, which uses the quadratic coefficient triple,
-and rebuild the connectives with constant folding; `substitutePlainImpl` recurses natively to
-depth 64. -/
+and rebuild the connectives with constant folding. `substitutePlainImpl` uses a native recursion
+cutoff of 64 for the formula traversal and passes subformulas at the cutoff to
+`Formula.rebuildGo`. -/
 @[csimp] theorem substitutePlain_eq_substitutePlainImpl :
     @substitutePlain = @substitutePlainImpl := by
   funext n t φ; exact (substitutePlainCut_eq n t 64 φ).symm
