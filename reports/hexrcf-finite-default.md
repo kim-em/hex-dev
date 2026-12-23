@@ -26,7 +26,9 @@ The root/maximal-coefficient audits require the actual finite-cell soundness law
 
 ## Fixed-input lookup comparison
 
-The [paired build-only probe](../scripts/bench/rcf_finite_signs.py) asks whether indexed retrieval reduces full tactic proof-construction cost for the same quartic/√2 between-roots sentence. Both arms have identical imports, source, limits and settings except rcf.algebraic.indexSigns. The problem has a degree-eight coefficient field, quadratic source atom, three comparisons and four carrier roots. The existing sampler uses one automatically leased CPU, four fixed adjacent AB/BA rounds, retains all completed arms and records host activity rather than filtering samples. Timings include source preparation, native production, quotation and ordinary-kernel acceptance. They are not Mathlib-importing executable measurements or a scaling law.
+> The `rcf.algebraic.indexSigns` control option, the driver `scripts/bench/rcf_finite_signs.py` and the probe `bench/HexRCF/ProofProbe/FiniteSigns/Linear.lean` were removed from `main` after this measurement. Check out commit `ef471a8cb3c7` to rerun them.
+
+The paired build-only probe `scripts/bench/rcf_finite_signs.py` asks whether indexed retrieval reduces full tactic proof-construction cost for the same quartic/√2 between-roots sentence. Both arms have identical imports, source, limits and settings except rcf.algebraic.indexSigns. The problem has a degree-eight coefficient field, quadratic source atom, three comparisons and four carrier roots. The existing sampler uses one automatically leased CPU, four fixed adjacent AB/BA rounds, retains all completed arms and records host activity rather than filtering samples. Timings include source preparation, native production, quotation and ordinary-kernel acceptance. They are not Mathlib-importing executable measurements or a scaling law.
 
 The measurements below are bound to their exact implementation commit, before later guard-sharing, option and audit changes. They are not measurements of those changes.
 

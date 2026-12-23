@@ -141,21 +141,10 @@ run_meta do
   unless quotedWindow.isAppOfArity ``Option.some 2 do
     throwError "quotation lost the frozen window"
   Hex.RCF.checkAxioms `Hex.RCF.GeneratorWindowTests proof
-  let quotedTrue ← Lean.withOptions (fun opts => opts.setBool `rcf.algebraic.intervalSigns true) do
-    FieldLiteral.resultExpr (Lean.mkConst ``SquareTwo.polynomial) (Lean.mkConst ``root)
-      (Lean.mkConst ``matrix) matrix data
-  let quotedFalse ← Lean.withOptions (fun opts => opts.setBool `rcf.algebraic.intervalSigns false) do
-    FieldLiteral.resultExpr (Lean.mkConst ``SquareTwo.polynomial) (Lean.mkConst ``root)
-      (Lean.mkConst ``matrix) matrix data
-  unless quotedTrue == quotedFalse do
-    throwError "frozen window quotation changed under a producer option"
-  for indexed in [false, true] do
-    let replayed ← Lean.withOptions (fun options =>
-        options.setBool `rcf.algebraic.indexSigns indexed) do
-      FieldLiteral.replay (Lean.mkConst ``SquareTwo.polynomial) (Lean.mkConst ``root)
-        (Lean.mkConst ``values) (Lean.mkConst ``matrix) values matrix .existsReal data
-    let _ ← Hex.RCF.checkProof `Hex.RCF.GeneratorWindowTests
-      (← Lean.Meta.inferType proof) replayed
+  let replayed ← FieldLiteral.replay (Lean.mkConst ``SquareTwo.polynomial) (Lean.mkConst ``root)
+    (Lean.mkConst ``values) (Lean.mkConst ``matrix) values matrix .existsReal data
+  let _ ← Hex.RCF.checkProof `Hex.RCF.GeneratorWindowTests
+    (← Lean.Meta.inferType proof) replayed
   let falseValid ← try
     let _ ← FieldLiteral.replay (Lean.mkConst ``SquareTwo.polynomial) (Lean.mkConst ``root)
       (Lean.mkConst ``values) (Lean.mkConst ``matrix) values matrix .forallReal data
@@ -163,45 +152,33 @@ run_meta do
   catch error => pure (some (← error.toMessageData.toString))
   unless falseValid == some "rcf: the universal sentence is false on the prepared cells" do
     throwError "valid refined evidence changed the false verdict: {falseValid}"
-  let (_, _, control, _) ← Lean.withOptions (fun opts =>
-      opts.setBool `rcf.algebraic.intervalSigns false) do
-    FieldLiteral.proveRefiningWithCertificate (Lean.mkConst ``SquareTwo.polynomial)
-      (Lean.mkConst ``root) (Lean.mkConst ``values) (Lean.mkConst ``matrix)
-      values matrix .existsReal
-  unless control.signs.refinement.isNone && control.signs.entries.all (·.evidence.isSome) do
-    throwError "full-query production performed useless window refinement"
   let some window := data.signs.refinement | throwError "missing test window"
   let badWindow := {window with count := {window.count with value := 0}}
   let badSigns := {data.signs with refinement := some badWindow}
   let corrupt := {data with signs := badSigns}
-  for indexed in [false, true] do
-    let before := (← Lean.getMCtx).mvarCounter
-    let failure ← try
-      let _ ← Lean.withOptions (fun options =>
-          options.setBool `rcf.algebraic.indexSigns indexed) do
-        FieldLiteral.replay (Lean.mkConst ``SquareTwo.polynomial) (Lean.mkConst ``root)
-          (Lean.mkConst ``values) (Lean.mkConst ``matrix) values matrix .existsReal corrupt
-      pure none
-    catch error => pure (some (← error.toMessageData.toString))
-    -- Despite signRefinements=4, frozen replay reaches kernel rejection.
-    -- It does not run the native refinement producer or repair the window.
-    unless failure == some "rcf: fixed-field certificate replay did not prove a true verdict" do
-      throwError "unexpected frozen-window failure: {failure}"
-    unless (← Lean.getMCtx).mvarCounter == before do
-      throwError "window replay failure leaked metavariables"
+  let before := (← Lean.getMCtx).mvarCounter
+  let failure ← try
+    let _ ← FieldLiteral.replay (Lean.mkConst ``SquareTwo.polynomial) (Lean.mkConst ``root)
+      (Lean.mkConst ``values) (Lean.mkConst ``matrix) values matrix .existsReal corrupt
+    pure none
+  catch error => pure (some (← error.toMessageData.toString))
+  -- Despite signRefinements=4, frozen replay reaches kernel rejection.
+  -- It does not run the native refinement producer or repair the window.
+  unless failure == some "rcf: fixed-field certificate replay did not prove a true verdict" do
+    throwError "unexpected frozen-window failure: {failure}"
+  unless (← Lean.getMCtx).mvarCounter == before do
+    throwError "window replay failure leaked metavariables"
 
-    -- A false preview cannot hide the same malformed inner-window evidence.
-    let falseFailure ← try
-      let _ ← Lean.withOptions (fun options =>
-          options.setBool `rcf.algebraic.indexSigns indexed) do
-        FieldLiteral.replay (Lean.mkConst ``SquareTwo.polynomial) (Lean.mkConst ``root)
-          (Lean.mkConst ``values) (Lean.mkConst ``matrix) values matrix .forallReal corrupt
-      pure none
-    catch error => pure (some (← error.toMessageData.toString))
-    unless falseFailure == some "rcf: fixed-field certificate evidence failed replay" do
-      throwError "invalid window became a false-goal diagnostic: {falseFailure}"
-    unless (← Lean.getMCtx).mvarCounter == before do
-      throwError "invalid false-preview window leaked metavariables"
+  -- A false preview cannot hide the same malformed inner-window evidence.
+  let falseFailure ← try
+    let _ ← FieldLiteral.replay (Lean.mkConst ``SquareTwo.polynomial) (Lean.mkConst ``root)
+      (Lean.mkConst ``values) (Lean.mkConst ``matrix) values matrix .forallReal corrupt
+    pure none
+  catch error => pure (some (← error.toMessageData.toString))
+  unless falseFailure == some "rcf: fixed-field certificate evidence failed replay" do
+    throwError "invalid window became a false-goal diagnostic: {falseFailure}"
+  unless (← Lean.getMCtx).mvarCounter == before do
+    throwError "invalid false-preview window leaked metavariables"
 
 
 elab "fixed_window" : tactic => Lean.Elab.Tactic.liftMetaTactic fun goal => do

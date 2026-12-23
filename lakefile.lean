@@ -1965,7 +1965,6 @@ lean_lib HexRCFProofProbeMeasurements where
   globs := #[`HexRCF.ProofProbe.Supplied.Reconstruct,
     `HexRCF.ProofProbe.Supplied.Reuse,
     `HexRCF.ProofProbe.Points.Section, `HexRCF.ProofProbe.Points.Point,
-    `HexRCF.ProofProbe.FiniteSigns.Linear,
     `HexRCF.ProofProbe.FiniteSigns.Indexed].map Glob.one
 
 -- Deliberately explicit: the four-boundary enlarged-tower stress case is

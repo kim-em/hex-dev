@@ -33,40 +33,9 @@ register_option rcf.algebraic.maxDoublings : Nat := {
   descr := "initial fixed-field enclosure attempts at precisions 1, 2, 4, ... bits; doubled after each exhausted attempt"
 }
 
--- A comparison control for literal quotation, with the same replay checker
--- and soundness theorem in both modes. This does not change solver dispatch.
-register_option rcf.algebraic.reducedLiterals : Bool := {
-  defValue := false
-  descr := "quote fixed-field coordinates directly instead of reducing them again"
-}
-
--- The false arm produces full queries as a reproducible comparison control.
--- Only tactic producers use this control. Frozen quotation and the explicit
--- prepared replay API always preserve the supplied evidence.
-register_option rcf.algebraic.intervalSigns : Bool := {
-  defValue := true
-  descr := "produce exact Horner signs on the authenticated generator interval"
-}
-
--- Compare one Boolean replay goal with separately checked conjuncts.
-register_option rcf.algebraic.singleReplay : Bool := {
-  defValue := false
-  descr := "check the full fixed-field certificate in one kernel decision goal"
-}
-
-register_option rcf.algebraic.monicCore : Bool := {
-  defValue := true
-  descr := "normalize the proposed carrier core before checked root isolation"
-}
-
 register_option rcf.algebraic.signRefinements : Nat := {
   defValue := 0
   descr := "maximum checked generator-window refinement steps for inconclusive Horner signs"
-}
-
-register_option rcf.algebraic.indexSigns : Bool := {
-  defValue := true
-  descr := "retrieve fixed-field replay signs through a checked positional index"
 }
 
 meta def indexExpr : LiteralSign.Index → Expr
@@ -158,13 +127,7 @@ private def denseExpr {E : Type} [Zero E] [DecidableEq E]
 meta def fieldExpr {p : ZPoly} {root : SimpleRoot p}
     (pExpr rootExpr : Expr) (value : PolyQuot p root) : MetaM Expr := do
   let coeffs ← denseExpr ratExpr value.coeffs
-  if !(rcf.algebraic.reducedLiterals.get (← getOptions)) then
-    return ← mkAppM ``PolyQuot.reduce #[pExpr, rootExpr, coeffs]
-  let modulusDegree ← mkAppM ``DensePoly.natDegree #[pExpr]
-  let bound ← mkDecideProof
-    (← mkLt (mkNatLit (value.coeffs.toArray.size - 1)) modulusDegree)
-  let bound ← mkAppM ``Coefficients.degree_bound #[coeffs.appArg!, pExpr, bound]
-  mkAppOptM ``PolyQuot.mk #[some pExpr, some rootExpr, some coeffs, some bound]
+  mkAppM ``PolyQuot.reduce #[pExpr, rootExpr, coeffs]
 
 /-- The defining integer polynomial as printable coefficient data. -/
 meta def zpolyExpr (p : ZPoly) : MetaM Expr :=
@@ -311,30 +274,8 @@ meta def radicalExpr {E : Type} [Zero E] [DecidableEq E]
       ← denseExpr elem cert.quotient, ← denseExpr elem cert.cofactor,
       mkNatLit cert.exponent]
 
-/-- Produce full queries for the comparison control before quotation. The
-original table must already pass replay; this cannot repair invalid evidence. -/
-meta def prepareSigns {p : ZPoly} {root : SimpleRoot p}
-    (table : LiteralSign.Table (PolyQuot p root)) : MetaM (LiteralSign.Table (PolyQuot p root)) := do
-  if rcf.algebraic.intervalSigns.get (← getOptions) then return table
-  unless table.check PolyQuot.coeffs do
-    throwError "rcf: original literal sign table failed replay"
-  let interval := table.interval
-  let some domain := Sturm.prepare Sturm.orderSign table.head
-      (.finite interval.lower) (.finite interval.upper) |
-    throwError "rcf: literal sign interval could not be prepared"
-  let entries ← table.entries.mapM fun entry => do
-    if entry.evidence.isSome then return entry
-    let evidence := Sturm.certifyPrepared () domain entry.key.coeffs
-    unless evidence.value == entry.value do
-      throwError "rcf: literal sign query disagrees with its checked enclosure"
-    return { entry with evidence := some evidence }
-  let result := {table with entries}
-  unless result.check PolyQuot.coeffs do
-    throwError "rcf: produced literal sign table failed replay"
-  return result
-
-/-- Quote exactly the frozen sign table. No production option changes its
-entries, and no preparation, gcd or query producer runs here. -/
+/-- Quote exactly the frozen sign table. No preparation, gcd or query producer
+runs here. -/
 meta def signTableExpr {p : ZPoly} {root : SimpleRoot p}
     (pExpr rootExpr : Expr) (table : LiteralSign.Table (PolyQuot p root)) : MetaM Expr := do
   let ty ← inferType (← fieldExpr pExpr rootExpr (0 : PolyQuot p root))
@@ -455,7 +396,6 @@ private meta def refineCertificate {p : ZPoly} {s : DyadicSquare}
   let options ← getOptions
   let steps := rcf.algebraic.signRefinements.get options
   if steps = 0 then return data
-  unless rcf.algebraic.intervalSigns.get options do return data
   checkPreview values formula quantifier extraSignKeys validate data allowFalse
   unless data.checkFinite values formula () extraSignKeys do
     throwError "rcf: original fixed-field certificate evidence failed replay"
@@ -486,59 +426,42 @@ private meta def quoteCertificate {p : ZPoly} {s : DyadicSquare}
   if preview then checkPreview values formula quantifier extraSignKeys validate data
   let certificate ← profileitM Exception "rcf literal quotation" (← getOptions) do
     resultExpr pExpr rootExpr formulaExpr formula data
-  let indexed := rcf.algebraic.indexSigns.get (← getOptions)
-  let index := if indexed then LiteralSign.Index.build data.signs.entries.toArray Field.keyOrder
-    else LiteralSign.Index.empty
+  let index := LiteralSign.Index.build data.signs.entries.toArray Field.keyOrder
   let routing ← mkAppOptM ``Field.keyOrder #[some pExpr, some rootExpr]
   let quotedIndex := indexExpr index
-  let verdictName := match indexed, quantifier with
-    | true, .forallReal => ``FieldBuild.Result.checkForallIndex
-    | true, .existsReal => ``FieldBuild.Result.checkExistsIndex
-    | false, .forallReal => ``FieldBuild.Result.checkForall
-    | false, .existsReal => ``FieldBuild.Result.checkExists
+  let checkerName := match quantifier with
+    | .forallReal => ``FieldBuild.Result.checkForallIndex
+    | .existsReal => ``FieldBuild.Result.checkExistsIndex
   let soundName := match quantifier with
     | .forallReal => ``FieldBuild.Result.checkForall_sound
     | .existsReal => ``FieldBuild.Result.checkExists_sound
-  let arguments := if indexed then
+  let arguments :=
     #[certificate, routing, quotedIndex, valuesExpr, formulaExpr, mkConst ``Unit.unit]
-    else #[certificate, valuesExpr, formulaExpr, mkConst ``Unit.unit]
-  let verdict ← mkAppM verdictName arguments
+  let verdict ← mkAppM checkerName arguments
   let proofType ← mkAppM ``Eq #[verdict, mkConst ``Bool.true]
   let candidate ← mkFreshExprMVar proofType
-  let checker := mkIdent (match indexed, quantifier with
-    | true, .forallReal => ``FieldBuild.Result.checkForallIndex
-    | true, .existsReal => ``FieldBuild.Result.checkExistsIndex
-    | false, .forallReal => ``FieldBuild.Result.checkForall_eq
-    | false, .existsReal => ``FieldBuild.Result.checkExists_eq)
-  let evidence := mkIdent (if indexed then ``FieldBuild.Result.checkEvidenceIndex
-    else ``FieldBuild.Result.checkEvidence)
+  let checker := mkIdent checkerName
+  let evidence := mkIdent ``FieldBuild.Result.checkEvidenceIndex
   let lemmas ← evidenceLemmas
-  let script ← if rcf.algebraic.singleReplay.get (← getOptions) then
-    `(tactic|
-        (simp only [$checker:ident, $evidence:ident,
-          $lemmas,*]; try (decide +kernel)))
-  else
-    `(tactic|
-        (simp only [$checker:ident, $evidence:ident,
-          $lemmas,*, Bool.and_eq_true];
-          repeat' (any_goals (apply And.intro)); all_goals try (decide +kernel)))
+  let script ← `(tactic|
+      (simp only [$checker:ident, $evidence:ident,
+        $lemmas,*, Bool.and_eq_true];
+        repeat' (any_goals (apply And.intro)); all_goals try (decide +kernel)))
   let remaining ← profileitM Exception "rcf literal replay" (← getOptions) do
     Lean.Elab.runTactic' candidate.mvarId! script
   unless remaining.isEmpty do
     throwError "rcf: fixed-field certificate replay did not prove a true verdict"
   let checked ← instantiateMVars candidate
-  let checked ← if indexed then do
-    let signTableName := match quantifier with
-      | .forallReal => ``FieldBuild.Result.checkForallIndex_signTable
-      | .existsReal => ``FieldBuild.Result.checkExistsIndex_signTable
-    let sameName := match quantifier with
-      | .forallReal => ``FieldBuild.Result.checkForallIndex_eq
-      | .existsReal => ``FieldBuild.Result.checkExistsIndex_eq
-    let signed ← mkAppM signTableName (arguments.push checked)
-    let same ← mkAppM sameName (arguments.push signed)
-    let reverse ← mkAppM ``Eq.symm #[same]
-    mkAppM ``Eq.trans #[reverse, checked]
-  else pure checked
+  let signTableName := match quantifier with
+    | .forallReal => ``FieldBuild.Result.checkForallIndex_signTable
+    | .existsReal => ``FieldBuild.Result.checkExistsIndex_signTable
+  let sameName := match quantifier with
+    | .forallReal => ``FieldBuild.Result.checkForallIndex_eq
+    | .existsReal => ``FieldBuild.Result.checkExistsIndex_eq
+  let signed ← mkAppM signTableName (arguments.push checked)
+  let same ← mkAppM sameName (arguments.push signed)
+  let reverse ← mkAppM ``Eq.symm #[same]
+  let checked ← mkAppM ``Eq.trans #[reverse, checked]
   let proof ← mkAppM soundName
     #[certificate, valuesExpr, formulaExpr, mkConst ``Unit.unit, checked]
   check proof
@@ -588,10 +511,6 @@ meta def proveWithCertificate {p : ZPoly} {s : DyadicSquare}
   let some data := proposed |
     throwError "rcf: fixed-field certificate construction failed"
   let data ← refineCertificate values formula quantifier extraSignKeys validate data
-  unless rcf.algebraic.intervalSigns.get (← getOptions) do
-    checkPreview values formula quantifier extraSignKeys validate data
-  let signs ← prepareSigns data.signs
-  let data := {data with signs}
   return ← quoteCertificate pExpr rootExpr valuesExpr formulaExpr values formula
     quantifier extraSignKeys validate data
 
@@ -618,8 +537,7 @@ meta def produceRefining {p : ZPoly} {s : DyadicSquare}
     Core.checkInterrupted
     let produce (doublings : Nat) := profileit "rcf certificate production" options fun _ =>
       FieldBuild.produceWithin p s hw hp real values formula ()
-        (rcf.algebraic.directDepth.get options) doublings extraSignKeys
-        (rcf.algebraic.monicCore.get options)
+        (rcf.algebraic.directDepth.get options) doublings extraSignKeys true
     -- `FieldBuild.produceWithin_eventually`: some budget succeeds, so an
     -- exhausted attempt is retried with twice the budget. One attempt is native
     -- code; heartbeats and cancellation are checked after every attempt, on each
@@ -643,10 +561,6 @@ meta def produceRefining {p : ZPoly} {s : DyadicSquare}
             throwError "rcf: additional finite sign production failed"
           pure {data with signs}
         let data ← refineCertificate values formula quantifier extraSignKeys validate data allowFalse
-        unless rcf.algebraic.intervalSigns.get (← getOptions) do
-          checkPreview values formula quantifier extraSignKeys validate data allowFalse
-        let signs ← prepareSigns data.signs
-        let data := {data with signs}
         Core.checkInterrupted
         checkPreview values formula quantifier extraSignKeys validate data allowFalse
         return data

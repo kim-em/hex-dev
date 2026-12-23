@@ -390,7 +390,6 @@ private meta def replayWith (prepared : Environment) (totalProduction : Bool) :
     let depth := FieldLiteral.rcf.algebraic.directDepth.get options
     let result := if totalProduction then Replay.buildTotal input real depth
       else Replay.build input real depth (FieldLiteral.rcf.algebraic.maxDoublings.get options)
-        (FieldLiteral.rcf.algebraic.monicCore.get options)
     let cert ← match result with
       | .error .divisor => throwError "rcf: original prepared divisor is zero"
       | .error (.search .exhausted) =>

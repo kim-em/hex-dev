@@ -203,17 +203,24 @@ The algebraic handler (`CommonTactic.lean`) proceeds as follows.
    isolate its real roots with Sturm–Tarski queries at dyadic endpoints, and
    record every atom's sign at every root and at a dyadic sample of every
    sector. The search decides field-element signs by prepared Sturm–Tarski
-   queries on the authenticated generator interval. When
-   `rcf.algebraic.intervalSigns` is set (the default), each entry of the
+   queries on the authenticated generator interval. Each entry of the
    replayed sign table carries exact Horner evidence on that interval where it
    resolves the sign and a full query otherwise; the shared generator interval
    takes at most `rcf.algebraic.signRefinements` checked refinement steps, and
    the producer keeps the final refined interval only when its table has fewer
-   full queries than the original. When the
-   option is unset, every entry carries a full query. When the direct isolation
+   full queries than the original. When the direct isolation
    proposal fails, or replay rejects it, fixed-field carrier-root enclosures
    are tried at precisions of 1, 2, 4, … bits, `rcf.algebraic.maxDoublings`
-   attempts at first and twice as many after each exhausted attempt. No
+   attempts at first and twice as many after each exhausted attempt.
+   `rcf.algebraic.directDepth` (default 256) bounds the bisection depth of
+   the direct isolation proposal (`FieldIsolate.propose?`) on the fixed-field
+   path, and of root isolation in polynomial cell construction over
+   registered-constant bounds; the carrier-root enclosure fallback does not
+   use it. An exhausted search of `Environment.proveReplay` names it together
+   with `maxDoublings`; on an exhausted attempt the tactic's fixed-field
+   search instead retries with twice the budget (one when the budget is zero),
+   and polynomial cell construction reports unresolved root isolation without
+   naming it. No
    known input reaches the rejected-proposal fallback; it remains because
    replay's acceptance of the intervals `FieldIsolate.propose?` emits is
    unproved.

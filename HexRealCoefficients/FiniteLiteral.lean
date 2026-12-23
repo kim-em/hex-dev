@@ -53,26 +53,15 @@ private meta def checkCore {p : ZPoly} {s : DyadicSquare}
   let rows ← mkAppM ``FieldBuild.Result.rootSigns #[certificate]
   let signs ← mkAppM ``FieldBuild.Result.signs #[certificate]
   let queryExpr ← mkAppM ``RepresentationSpecialize.polynomial #[valuesExpr]
-  let indexed := FieldLiteral.rcf.algebraic.indexSigns.get (← getOptions)
-  let index := if indexed then LiteralSign.Index.build data.signs.entries.toArray Field.keyOrder
-    else LiteralSign.Index.empty
+  let index := LiteralSign.Index.build data.signs.entries.toArray Field.keyOrder
   let routing ← mkAppOptM ``Field.keyOrder #[some pExpr,some rootExpr]
   let quotedIndex := FieldLiteral.indexExpr index
-  let arguments := #[signs,q(()),queryExpr,formulaExpr,radical,isolation,rows]
-  let checkName := if indexed then ``FieldCells.checkIndex else ``FieldCells.check
-  let check ← if indexed then
-    mkAppM checkName #[signs,routing,quotedIndex,q(()),queryExpr,formulaExpr,radical,isolation,rows]
-  else mkAppM checkName arguments
+  let check ← mkAppM ``FieldCells.checkIndex
+    #[signs,routing,quotedIndex,q(()),queryExpr,formulaExpr,radical,isolation,rows]
   let candidate ← mkFreshExprMVar (← mkEq check q(true))
   let lemmas ← FieldLiteral.evidenceLemmas
-  let checker := mkIdent checkName
-  let script ← if FieldLiteral.rcf.algebraic.singleReplay.get (← getOptions) then
-    `(tactic|
-      (simp only [$checker:ident,FieldIsolation.check,FieldQuery.check,FieldQuery.covered,
-        FieldRootSigns.Table.checkTransport,FieldRootSigns.Table.checkRows,
-        FieldTransport.leadingCheck,$lemmas,*]; try (decide +kernel)))
-  else
-    `(tactic|
+  let checker := mkIdent ``FieldCells.checkIndex
+  let script ← `(tactic|
       (simp only [$checker:ident,FieldIsolation.check,FieldQuery.check,FieldQuery.covered,
         FieldRootSigns.Table.checkTransport,FieldRootSigns.Table.checkRows,
         FieldTransport.leadingCheck,$lemmas,*,Bool.and_eq_true];
@@ -81,11 +70,9 @@ private meta def checkCore {p : ZPoly} {s : DyadicSquare}
     Elab.runTactic' candidate.mvarId! script
   unless remaining.isEmpty do throwError "rcf: finite real-cell replay left unproved obligations"
   let accepted ← instantiateMVars candidate
-  let accepted ← if indexed then do
-    let same ← mkAppM ``FieldCells.checkIndex_eq
-      #[signs,routing,quotedIndex,q(()),queryExpr,formulaExpr,radical,isolation,rows]
-    mkEqTrans (← mkEqSymm same) accepted
-  else pure accepted
+  let same ← mkAppM ``FieldCells.checkIndex_eq
+    #[signs,routing,quotedIndex,q(()),queryExpr,formulaExpr,radical,isolation,rows]
+  let accepted ← mkEqTrans (← mkEqSymm same) accepted
   let header ← mkAppM ``FieldCells.signs_checked
     #[signs,q(()),queryExpr,formulaExpr,radical,isolation,rows,accepted]
   let specialization ← mkAppM ``FieldCells.specialize #[signs,header,valuesExpr]
@@ -103,17 +90,13 @@ private meta def checkCore {p : ZPoly} {s : DyadicSquare}
     #[signs,q(()),queryExpr,formulaExpr,radical,isolation,rows,valuation,specialization,accepted]
   let verdictType := (← inferType equivalence).getAppArgs[0]!
   let verdict ← mkFreshExprMVar verdictType
-  if indexed then
-    let same ← mkAppM ``FieldQuery.cachedIndex_eq #[signs,routing,quotedIndex,header]
-    let rewritten ← verdict.mvarId!.rewrite verdictType same (symm := true)
-    unless rewritten.mvarIds.isEmpty do throwError "rcf: indexed fold left unresolved parameters"
-    let decision ← mkFreshExprMVar rewritten.eNew
-    let remaining ← Elab.runTactic' decision.mvarId! (← `(tactic| decide +kernel))
-    unless remaining.isEmpty do throwError "rcf: indexed real-cell verdict did not check"
-    verdict.mvarId!.assign (← mkEqMP (← mkEqSymm rewritten.eqProof) (← instantiateMVars decision))
-  else
-    let remaining ← Elab.runTactic' verdict.mvarId! (← `(tactic| decide +kernel))
-    unless remaining.isEmpty do throwError "rcf: finite real-cell verdict did not check"
+  let sameFold ← mkAppM ``FieldQuery.cachedIndex_eq #[signs,routing,quotedIndex,header]
+  let rewritten ← verdict.mvarId!.rewrite verdictType sameFold (symm := true)
+  unless rewritten.mvarIds.isEmpty do throwError "rcf: indexed fold left unresolved parameters"
+  let decision ← mkFreshExprMVar rewritten.eNew
+  let remaining ← Elab.runTactic' decision.mvarId! (← `(tactic| decide +kernel))
+  unless remaining.isEmpty do throwError "rcf: indexed real-cell verdict did not check"
+  verdict.mvarId!.assign (← mkEqMP (← mkEqSymm rewritten.eqProof) (← instantiateMVars decision))
   let proof ← mkAppM ``Iff.mp #[equivalence,← instantiateMVars verdict]
   let expected ← withLocalDeclD `x q(ℝ) fun x => do
     let body ← mkAppM ``RealFormula.QF.toProp #[formulaExpr,mkApp valuation x]
@@ -140,7 +123,7 @@ meta def check {p : ZPoly} {s : DyadicSquare}
 /-- Produce and quote finite evidence with ordinary kernel checking enabled.
 Failure restores caller state. The caller separately authenticates the original
 source identities and every original divisor before invoking this fixed-formula
-interface. Both replay modes have the same envelope and soundness theorem. -/
+interface. -/
 meta def prove {p : ZPoly} {s : DyadicSquare}
     {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}
     [ZPoly.CheckedIrreducible p] {n : Nat}

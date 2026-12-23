@@ -4,6 +4,8 @@
 > `bench/HexRCF/ProofProbe/` that this report cites, other than `Examples` and
 > `Registered/`, were removed from `main` after commit `45a4e4e9a4`. Check out
 > that commit to rerun them.
+> The `rcf.algebraic.monicCore` control option was retired from `main` after this
+> measurement; both arms remain available at that commit.
 
 This experiment tests #10634's carrier-normalization proposal. The candidate
 uses the existing `DensePoly.monicize` operation on the derivative-gcd quotient.

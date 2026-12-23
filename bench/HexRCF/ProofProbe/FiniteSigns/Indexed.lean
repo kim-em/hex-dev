@@ -14,7 +14,6 @@ set_option maxRecDepth 32768
 set_option maxHeartbeats 40000000
 set_option debug.skipKernelTC false
 set_option Elab.async false
-set_option rcf.algebraic.indexSigns true
 
 theorem witness : ∀ x : ℝ,
     x^2-(Hex.RCF.CertificationInputs.realAlgebraic.toReal+Real.sqrt 2)*x+

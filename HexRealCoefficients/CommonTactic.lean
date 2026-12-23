@@ -508,8 +508,7 @@ private meta def coordinates (source : Reify.Source) (leafSources : Array Expr)
     fun i => do
       let body ← mkAppM ``ZPoly.toRatPoly #[mkApp sourcePFn i]
       mkLambdaFVars #[i] body
-  let table ← FieldLiteral.prepareSigns c.table
-  let signTable ← FieldLiteral.signTableExpr pExpr rootExpr table
+  let signTable ← FieldLiteral.signTableExpr pExpr rootExpr c.table
   let checked ← mkAppM ``CommonPresentation.checkPresentation
     #[hwExpr, hpExpr, signTable, sourcePolyFn, sourceSquareFn, anchorExpr]
   let checkedGoal ← mkAppM ``Eq #[checked, mkConst ``Bool.true]
@@ -577,7 +576,6 @@ private meta def coordinates (source : Reify.Source) (leafSources : Array Expr)
   let nonzero (value : FieldCompile.Result p (SimpleRoot.ofSquare p s hw hp)) :
       MetaM Expr := do
     let (table, observed) := c.signEntry value.value
-    let table ← FieldLiteral.prepareSigns table
     let tableExpr ← FieldLiteral.signTableExpr pExpr rootExpr table
     let check ← mkAppM ``Field.checkSignTable
       #[pExpr, sExpr, hwExpr, hpExpr, tableExpr]
@@ -678,13 +676,6 @@ private meta def prepareField (source : Reify.Source) (leafSources : Array Expr)
     irreducibleExpr := irred
   }
 
--- Retain full fresh-record validation as a matched proof-cost control. The
--- editable public preparation API always validates independently of this option.
-register_option rcf.algebraic.validateFresh : Bool := {
-  defValue := false
-  descr := "diagnostic comparison: repeat prepared-input validation for fresh tactic data"
-}
-
 /-- Assemble only factory-produced data. No editable environment is accepted
 at this private boundary; the dispatcher checks the complete original proof. -/
 private meta def proveFresh (prepared : Coefficients.Coordinates) : MetaM Expr :=
@@ -712,9 +703,7 @@ private meta def prove (source : Reify.Source) (leafSources : Array Expr)
       debug.skipKernelTC.set (Elab.async.set options false) false) do
   profileitM Exception "rcf algebraic frontend" (← getOptions)
     (do
-      let prepared ← coordinates source leafSources plans
-      if rcf.algebraic.validateFresh.get (← getOptions) then prepared.prove
-      else proveFresh prepared)
+      proveFresh (← coordinates source leafSources plans))
 
 private meta def proveRational (source : Reify.Source) : MetaM Expr := do
   Tactic.checkGuards source
