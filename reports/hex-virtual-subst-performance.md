@@ -2,7 +2,7 @@
 
 Phase 4 evidence for the compiled track of HexVirtualSubst: one scientific run of every
 `hexvirtualsubst_bench` registration (run 1), a changed run after correcting three models
-(run 2), the two `compare` groups the SPEC names, a paired AB/BA measurement of #12321, and
+(run 2), a same-work control of `roots` (run 3), the two `compare` groups the SPEC names, a paired AB/BA measurement of #12321, and
 the attribution of the two registrations that grew faster than their models. Observed state
 on a shared host; normative claims stay in `HexVirtualSubst/SPEC/hex-virtual-subst.md` and the
 comments beside each registration in `bench/HexVirtualSubst/Bench.lean`.
@@ -21,6 +21,7 @@ was discarded and nothing was rerun to obtain a cleaner reading.
 | 1 | `39b8206b72` | all 53 | 65.7–82.5 | `reports/data/hex-virtual-subst-bench/run1-*` |
 | 2 | `1fc052c9dd` | `qeChain`, `qeBlocks`, `decideReflect` after their model correction | 77.7–90.9 | `run2-*` |
 | 2 | `1fc052c9dd` | `compare` groups `decide` and `refute` | 98.7–100.2 | `run2-compare-*`, `run2-compare.txt` |
+| 3 | `1679b63823` | `rootsHash`, the same-work control of `roots` | 36.2–37.6 | `run3-rootsHash.*` |
 | A/B | arms below | `qeChain`, `qeInner`, `qeBlocks`, `decideReflect`, `decideCertified`, `produceRefuteChain` | 72–80 | `abba/` |
 
 Commands, from the repository root of a built tree:
@@ -179,6 +180,15 @@ freeing at 33.6% and 42.7%, and the result hash, a single pass over the output, 
 to arithmetic is unchanged (1.71, 1.70), and the hash's share grows, while the work of both is
 `Θ(k²)`. The per-unit cost of every phase grows with the working set as the output stops
 fitting in the caches; no phase does more work than the count.
+
+Same-work control (run 3, `rootsHash`, commit `1679b63823`): the timed function is only the
+result hash, over the `roots` output computed once as preparation and kept resident, so every
+call does the same `Θ(k²)` visits with no sign computations and no allocation. It also grows faster than
+`k²`: medians 3.37, 22.8 and 132 ms at `k = 32`, 64 and 128 (local exponents 2.76 and 2.53;
+lean-bench `β = +0.403`, inconclusive), which is 20, 34 and 49 ns per output node. A walk whose
+operation count is fixed by the counts above, and which allocates nothing, therefore shows the
+same growth in per-node cost with the output's size, which supports the working-set explanation. At `k = 128` the hash is
+18% of the `roots` median (132 of 723 ms), in line with the profile's 16.4%.
 
 Disposition: the `k²` claim is an operation count, confirmed by the counts. The timing excess
 is per-node memory cost on outputs of 30 MB and more, which the count does not price; it is

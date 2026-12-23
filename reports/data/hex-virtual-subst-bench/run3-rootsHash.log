@@ -1,0 +1,41 @@
+Hex.VirtualSubst.Bench.rootsHash    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=1679b63-dirty, 2026-12-23T01:34:53Z, host=dev-desktop
+  param  per-call    repeats  C
+      1  460.000 ns  ×2^17    C=   —     [trial 1/3]
+      2    5.908 µs  ×2^14    C=1477.025 [trial 1/3] †
+      4   32.243 µs  ×2^11    C=2015.196 [trial 1/3]
+      8  146.155 µs  ×2^9     C=2291.313 [trial 1/3]
+     16  696.813 µs  ×2^6     C=2721.928 [trial 1/3]
+     32    3.374 ms  ×2^4     C=3295.075 [trial 1/3]
+     64   22.817 ms  ×2^2     C=5570.569 [trial 1/3]
+    128  131.799 ms  ×2^0     C=8044.368 [trial 1/3]
+      1  458.000 ns  ×2^17    C=   —     [trial 2/3]
+      2    5.881 µs  ×2^14    C=1477.025 [trial 2/3] †
+      4   32.002 µs  ×2^11    C=2015.196 [trial 2/3]
+      8  147.420 µs  ×2^9     C=2291.313 [trial 2/3]
+     16  694.215 µs  ×2^7     C=2721.928 [trial 2/3]
+     32    3.333 ms  ×2^4     C=3295.075 [trial 2/3]
+     64   23.668 ms  ×2^2     C=5570.569 [trial 2/3]
+    128  134.789 ms  ×2^0     C=8044.368 [trial 2/3]
+      1  460.000 ns  ×2^17    C=   —     [trial 3/3]
+      2    5.950 µs  ×2^14    C=1477.025 [trial 3/3] †
+      4   32.355 µs  ×2^11    C=2015.196 [trial 3/3]
+      8  146.644 µs  ×2^9     C=2291.313 [trial 3/3]
+     16  708.338 µs  ×2^7     C=2721.928 [trial 3/3]
+     32    3.412 ms  ×2^4     C=3295.075 [trial 3/3]
+     64   22.418 ms  ×2^2     C=5570.569 [trial 3/3]
+    128  130.638 ms  ×2^0     C=8044.368 [trial 3/3]
+  verdict: inconclusive (cMin=2015.196, cMax=8044.368, β=+0.403, looks slower than declared by ~n^0.403)
+  per-spawn floor (harness self-measurement): 31.489 ms
+  peak RSS: 73_104 kB..222_408 kB (across 24 ok row(s))
+  trial summaries (3 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        1  3/3     460.000 ns  458.000 ns  460.000 ns  0.541%
+        2  3/3       5.908 µs    5.881 µs    5.950 µs  1.169%
+        4  3/3      32.243 µs   32.002 µs   32.355 µs  1.093%
+        8  3/3     146.644 µs  146.155 µs  147.420 µs  0.862%
+       16  3/3     696.813 µs  694.215 µs  708.338 µs  2.027%
+       32  3/3       3.374 ms    3.333 ms    3.412 ms  2.343%
+       64  3/3      22.817 ms   22.418 ms   23.668 ms  5.476%
+      128  3/3     131.799 ms  130.638 ms  134.789 ms  3.149%
+exported to reports/data/hex-virtual-subst-bench/run3-rootsHash.jsonl
