@@ -2,8 +2,10 @@
 
 Phase 4 evidence for the compiled track of HexVirtualSubst: one scientific run of every
 `hexvirtualsubst_bench` registration (run 1), a changed run after correcting three models
-(run 2), a same-work control of `roots` (run 3), the two `compare` groups the SPEC names, a paired AB/BA measurement of #12321, and
-the attribution of the two registrations that grew faster than their models. Observed state
+(run 2), the arithmetic-axis ladders and a same-work control of `roots` (run 3), a changed run
+after correcting two more models (run 4), the two `compare` groups the SPEC names, a paired
+AB/BA measurement of #12321, the SPEC's axis observations, a descriptive Redlog comparison, and
+the attribution of the registrations that grew faster than their models. Observed state
 on a shared host; normative claims stay in `HexVirtualSubst/SPEC/hex-virtual-subst.md` and the
 comments beside each registration in `bench/HexVirtualSubst/Bench.lean`.
 
