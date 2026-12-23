@@ -39,7 +39,10 @@ open Hex Hex.RealFormula
 
 /-- Literal model certificate: a sample and one sign witness per atom. -/
 structure ModelCert where
+  /-- The literal sample at which the formula is claimed true. -/
   sample : LiteralSample
+  /-- The sign witnesses of the atoms' polynomials at `sample`, one per atom in left-to-right
+  order (`Kernel.atomPolys`). -/
   signs : List SignWitness
 
 namespace Kernel
@@ -55,6 +58,7 @@ where
     | .not p, acc => go p acc
     | .and p q, acc | .or p q, acc | .iff p q, acc => go p (go q acc)
 
+/-- `atomPolys.go φ acc` is `atomPolys φ ++ acc`. -/
 theorem atomPolys.go_eq (φ : Kernel.Body) (acc : List KPoly) :
     atomPolys.go φ acc = atomPolys φ ++ acc := by
   unfold atomPolys
@@ -66,25 +70,32 @@ theorem atomPolys.go_eq (φ : Kernel.Body) (acc : List KPoly) :
     simp only [go]
     rw [ihp (go q acc), ihp (go q []), ihq acc, List.append_assoc]
 
+/-- An atom contributes its polynomial. -/
 @[simp] theorem atomPolys_atom (p : KPoly) (c : RealFormula.Cmp) :
     atomPolys (.atom p c) = [p] := rfl
 
+/-- `tt` has no atoms. -/
 @[simp] theorem atomPolys_tt : atomPolys .tt = [] := rfl
 
+/-- `ff` has no atoms. -/
 @[simp] theorem atomPolys_ff : atomPolys .ff = [] := rfl
 
+/-- A negation has the atoms of its argument. -/
 @[simp] theorem atomPolys_not (p : Kernel.Body) : atomPolys (.not p) = atomPolys p := rfl
 
+/-- A conjunction has the atoms of its left argument, then those of its right. -/
 @[simp] theorem atomPolys_and (p q : Kernel.Body) :
     atomPolys (.and p q) = atomPolys p ++ atomPolys q := by
   show atomPolys.go p (atomPolys.go q []) = _
   rw [atomPolys.go_eq]; rfl
 
+/-- A disjunction has the atoms of its left argument, then those of its right. -/
 @[simp] theorem atomPolys_or (p q : Kernel.Body) :
     atomPolys (.or p q) = atomPolys p ++ atomPolys q := by
   show atomPolys.go p (atomPolys.go q []) = _
   rw [atomPolys.go_eq]; rfl
 
+/-- A biconditional has the atoms of its left argument, then those of its right. -/
 @[simp] theorem atomPolys_iff (p q : Kernel.Body) :
     atomPolys (.iff p q) = atomPolys p ++ atomPolys q := by
   show atomPolys.go p (atomPolys.go q []) = _

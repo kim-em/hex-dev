@@ -1,0 +1,28 @@
+identical-renamed  Basic.c (34 lines renamed)
+identical          Bench.c
+identical          Chain.c
+identical          Conformance.c
+identical          Corpus.c
+DIFFERENT          Covering.c
+identical          CoveringConformance.c
+identical-renamed  CoveringExport.c (2 lines renamed)
+identical          DegreeSort.c
+identical          Enclose.c
+identical          HexCoverings.c
+identical          KernelModels.c
+identical          KernelRefutations.c
+identical          Kron.c
+identical          LaplaceWork.c
+identical          Lifting.c
+identical          Literal.c
+identical          McCallum.c
+identical          Model.c
+identical-renamed  Projection.c (2 lines renamed)
+DIFFERENT          Refute.c
+identical-renamed  RefuteExport.c (11 lines renamed)
+identical          Resultant.c
+identical          RootCount.c
+identical          RootCountConformance.c
+identical          Sample.c
+DIFFERENT          Search.c
+DIFFERENT          Solve.c

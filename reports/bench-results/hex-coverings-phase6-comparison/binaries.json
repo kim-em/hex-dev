@@ -1,0 +1,16 @@
+[
+ {
+  "arm": "baseline",
+  "commit": "a46356eb02",
+  "executable": "hexcoverings_bench",
+  "sha256": "0afa938349c92f969723ae1a41668d9fc5bc545e0ac670032de2f33d9ae8701e",
+  "note": "main; restored from the artifact cache"
+ },
+ {
+  "arm": "candidate",
+  "commit": "beb453991b",
+  "executable": "hexcoverings_bench",
+  "sha256": "b49b721a3c0817850ed490881c63f9a0cbe409d76f9ce28b504499a58cd5d1dc",
+  "note": "Phase-6 batch gate build"
+ }
+]

@@ -1,0 +1,62 @@
+[
+ {
+  "exit": 0,
+  "cpu": "120",
+  "load_start": [
+   65.88,
+   47.29,
+   51.33
+  ],
+  "wall_seconds": 3.725,
+  "name": "Hex.Coverings.Bench.liftAtomsRational",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "120",
+  "load_start": [
+   65.88,
+   47.29,
+   51.33
+  ],
+  "wall_seconds": 3.82,
+  "name": "Hex.Coverings.Bench.liftAtomsRational",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "120",
+  "load_start": [
+   69.82,
+   48.41,
+   51.67
+  ],
+  "wall_seconds": 3.837,
+  "name": "Hex.Coverings.Bench.liftAtomsRational",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "120",
+  "load_start": [
+   72.47,
+   49.32,
+   51.95
+  ],
+  "wall_seconds": 3.575,
+  "name": "Hex.Coverings.Bench.liftAtomsRational",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ }
+]

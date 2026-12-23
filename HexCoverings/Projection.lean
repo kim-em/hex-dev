@@ -87,6 +87,8 @@ def topPsc (f g : DensePoly (Poly n)) : Poly n :=
   if g.size ≤ f.size then powNat g.leadingCoeff (f.size - g.size)
   else powNat f.leadingCoeff (g.size - f.size)
 
+/-- For nonzero `f` and `g` (`hf`, `hg`), the principal subresultant coefficient at their degrees
+and index `min (deg f) (deg g)` is `topPsc f g`. -/
 theorem psc_top (f g : DensePoly (Poly n)) (hf : f ≠ 0) (hg : g ≠ 0) :
     psc f g f.natDegree g.natDegree (min f.natDegree g.natDegree) = topPsc f g := by
   have hpsc (j : Nat) : psc f g f.natDegree g.natDegree j =
@@ -115,6 +117,8 @@ theorem psc_eq_getD (f g : DensePoly (Poly n)) {j : Nat}
     List.getElem?_map, List.getElem?_range (by omega)]
   rfl
 
+/-- Two monomials that agree once coordinate `k` is set to zero (`hs`) and have the same exponent
+in coordinate `k` (`he`) are equal. -/
 theorem eq_of_setExp_eq {k : Nat} {a b : Mono n} (hs : setExp k 0 a = setExp k 0 b)
     (he : expAt k a = expAt k b) : a = b := by
   apply Vector.ext
@@ -143,6 +147,8 @@ theorem getElem?_foldl_modify (k e : Nat) (l : List (Mono n × Int))
     · simp only [h, ↓reduceIte]
       cases acc[e]? <;> simp [h]
 
+/-- If the monomials of `l` are distinct (`hl`) and `(m, c) ∈ l`, the terms of `l` with monomial
+`m` are exactly `[(m, c)]`. -/
 theorem filter_fst_eq {l : List (Mono n × Int)} (hl : (l.map Prod.fst).Nodup) {m : Mono n}
     {c : Int} (hm : (m, c) ∈ l) : l.filter (fun t => t.1 = m) = [(m, c)] := by
   induction l with
@@ -161,6 +167,8 @@ theorem filter_fst_eq {l : List (Mono n × Int)} (hl : (l.map Prod.fst).Nodup) {
       · subst h; exact absurd rfl ht
       · simp [ht, ih hl.2 h]
 
+/-- A left fold of `max` over the values `f t` starting at `init` returns either `init` or `f t`
+for some `t ∈ l`. -/
 theorem foldl_max_cases {α : Type} (f : α → Nat) :
     ∀ (l : List α) (init : Nat), l.foldl (fun acc t => max acc (f t)) init = init ∨
       ∃ t ∈ l, l.foldl (fun acc t => max acc (f t)) init = f t
@@ -174,6 +182,8 @@ theorem foldl_max_cases {α : Type} (f : α → Nat) :
       · exact .inl (Nat.max_eq_left (by omega))
     · exact .inr ⟨u, List.mem_cons_of_mem _ hu, h⟩
 
+/-- A left fold of `max` over the values `f t` starting at `init` is at least `init` and at least
+`f t` for every `t ∈ l`. -/
 theorem le_foldl_max {α : Type} (f : α → Nat) :
     ∀ (l : List α) (init : Nat), init ≤ l.foldl (fun acc t => max acc (f t)) init ∧
       ∀ t ∈ l, f t ≤ l.foldl (fun acc t => max acc (f t)) init
@@ -258,9 +268,11 @@ theorem natDegree_toDense (k : Nat) (p : Poly n) : (toDense k p).natDegree = deg
   rw [DensePoly.natDegree_eq_size_sub_one] at hle
   omega
 
+/-- If `k < n`, the exponent in coordinate `k` of `setExp k e m` is `e`. -/
 theorem expAt_setExp {k e : Nat} (m : Mono n) (hk : k < n) : expAt k (setExp k e m) = e := by
   simp [expAt, setExp, hk]
 
+/-- Setting coordinate `k` to zero discards an earlier `setExp k e`. -/
 theorem setExp_zero_setExp {k e : Nat} (m : Mono n) : setExp k 0 (setExp k e m) = setExp k 0 m := by
   apply Vector.ext
   intro i hi
@@ -269,6 +281,7 @@ theorem setExp_zero_setExp {k e : Nat} (m : Mono n) : setExp k 0 (setExp k e m) 
     simp [setExp]
   · simp [setExp, Vector.getElem_setIfInBounds_ne hi hik]
 
+/-- A nonzero exponent in coordinate `k` forces `k < n`. -/
 theorem lt_of_expAt_ne_zero {k : Nat} {m : Mono n} (h : expAt k m ≠ 0) : k < n :=
   Nat.lt_of_not_le fun hk => h (by simp [expAt, hk])
 
@@ -382,6 +395,7 @@ def resultantM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (f 
     tick
     pure (SubresultantMinor.sign (f.natDegree * g.natDegree) * r)
 
+/-- With `tick := pure ()` in `Id`, `resultantM` is `resultant`. -/
 theorem resultantM_pure (f g : DensePoly (Poly n)) :
     Id.run (resultantM (pure ()) f g) = resultant f g := by
   unfold resultantM resultant
@@ -423,6 +437,8 @@ def pscM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (f g : De
     else DensePoly.pscAtM tick f g j
   else pure 0
 
+/-- For nonzero `f` and `g` (`hf`, `hg`), `resultant f g` is the resultant
+`psc f g (deg f) (deg g) 0` of the views at their degrees. -/
 theorem resultant_eq (f g : DensePoly (Poly n)) (hf : f ≠ 0) (hg : g ≠ 0) :
     resultant f g = psc f g f.natDegree g.natDegree 0 := by
   have hpsc : psc f g f.natDegree g.natDegree 0 =
@@ -439,6 +455,8 @@ theorem resultant_eq (f g : DensePoly (Poly n)) (hf : f ≠ 0) (hg : g ≠ 0) :
     simp only [DensePoly.Subresultant.formalDegree, DensePoly.natDegree_eq_size_sub_one,
       Nat.sub_zero]
 
+/-- With `tick := pure ()` in `Id`, `pscM` is `psc f g (deg f) (deg g) j`, the principal
+subresultant coefficient of the views at their degrees. -/
 theorem pscM_id (f g : DensePoly (Poly n)) (j : Nat) :
     Id.run (pscM (pure ()) f g j) = psc f g f.natDegree g.natDegree j := by
   have hpsc : psc f g f.natDegree g.natDegree j = DensePoly.Subresultant.coeffMinor j j f g := by
@@ -474,6 +492,7 @@ theorem pscM_id (f g : DensePoly (Poly n)) (j : Nat) :
 degrees (`pscAt_eq`). -/
 def pscAt (f g : DensePoly (Poly n)) (j : Nat) : Poly n := Id.run (pscM (pure ()) f g j)
 
+/-- `pscAt f g j` is the principal subresultant coefficient `psc f g (deg f) (deg g) j`. -/
 theorem pscAt_eq (f g : DensePoly (Poly n)) (j : Nat) :
     pscAt f g j = psc f g f.natDegree g.natDegree j :=
   pscM_id f g j
@@ -552,6 +571,8 @@ def pscsM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly n
     m (List (Poly n)) :=
   DensePoly.pscsM tick f g
 
+/-- With `tick := pure ()` in `Id`, `pscsM` is `DensePoly.Subresultant.pscsWith Poly.detSquare`:
+the Brown run yields the Laplace determinants, and a zero input has the same closed form. -/
 theorem pscsM_id (f g : DensePoly (Poly n)) :
     Id.run (pscsM (pure ()) f g) = DensePoly.Subresultant.pscsWith Poly.detSquare f g :=
   (DensePoly.pscsWith_det f g).symm
@@ -565,6 +586,7 @@ def pairPscsM {m : Type → Type} [Monad m] (tick : m Unit) :
     let here ← rest.flatMapM (pscsM tick r)
     return DensePoly.selfPscs r ++ here ++ (← pairPscsM tick rest)
 
+/-- With `tick := pure ()` in `Id`, `pairPscsM` is `DensePoly.pairPscsWith Poly.detSquare`. -/
 theorem pairPscsM_id (T : List (DensePoly (Poly n))) :
     Id.run (pairPscsM (pure ()) T) = DensePoly.pairPscsWith Poly.detSquare T := by
   induction T with
@@ -582,6 +604,8 @@ def pscsWithM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Po
     m (List (Poly n)) :=
   DensePoly.pscsWithM tick (MvPoly.mulM tick) (MvPoly.divM tick) f g
 
+/-- With `tick := pure ()` in `Id`, `pscsWithM` is
+`DensePoly.Subresultant.pscsWith Poly.detSquare`. -/
 theorem pscsWithM_id (f g : DensePoly (Poly n)) :
     Id.run (pscsWithM (pure ()) f g) = DensePoly.Subresultant.pscsWith Poly.detSquare f g := by
   rw [pscsWithM, Poly.mulM_pure, Poly.divM_pure, DensePoly.pscsWithM_pure, ← pscsM_id]
@@ -595,6 +619,7 @@ def pairPscsWithM {m : Type → Type} [Monad m] (tick : m Unit) :
     let here ← rest.flatMapM (pscsWithM tick r)
     return DensePoly.selfPscs r ++ here ++ (← pairPscsWithM tick rest)
 
+/-- With `tick := pure ()` in `Id`, `pairPscsWithM` is `DensePoly.pairPscsWith Poly.detSquare`. -/
 theorem pairPscsWithM_id (T : List (DensePoly (Poly n))) :
     Id.run (pairPscsWithM (pure ()) T) = DensePoly.pairPscsWith Poly.detSquare T := by
   induction T with
@@ -607,6 +632,7 @@ theorem pairPscsWithM_id (T : List (DensePoly (Poly n))) :
 def viewKey (r : DensePoly (Poly n)) : List (List (Mono n × Int)) :=
   r.coeffs.toList.map MvPoly.termsList
 
+/-- Two dense views are equal under `==` exactly when their `viewKey`s are. -/
 theorem beq_viewKey (r s : DensePoly (Poly n)) : (r == s) = (viewKey r == viewKey s) := by
   apply Bool.eq_iff_iff.2
   simp only [beq_iff_eq]
@@ -627,6 +653,8 @@ def normSetM {m : Type → Type} [Monad m] (tick : m Unit) (raw : List (Poly n))
   eraseDupsOnM tick MvPoly.termsList
     ((raw.map Poly.normalize).filter fun q => !(q = 0 || Poly.isConst q))
 
+/-- With `tick := pure ()` in `Id`, `normSetM` is the left fold that normalizes each member,
+drops zero and constant ones and inserts the rest with `insertNew`. -/
 theorem normSetM_id (raw : List (Poly n)) :
     Id.run (normSetM (pure ()) raw) = raw.foldl (fun out p =>
       let q := Poly.normalize p
@@ -651,6 +679,8 @@ def collinsProjectionM {m : Type → Type} [Monad m] (tick : m Unit)
   let res ← pairPscsM tick T
   return T.flatMap (fun r => (List.range (r.natDegree + 1)).map r.coeff) ++ disc ++ res
 
+/-- With `tick := pure ()` in `Id`, `collinsProjectionM` is
+`DensePoly.collinsProjectionWith Poly.detSquare`. -/
 theorem collinsProjectionM_id (F : List (DensePoly (Poly n))) :
     Id.run (collinsProjectionM (pure ()) F) =
       DensePoly.collinsProjectionWith Poly.detSquare F := by
@@ -689,6 +719,7 @@ def crossRawM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (q d : Pol
   let raw ← tq.flatMapM fun r => td.flatMapM fun s => pscsM tick r s
   normSetM tick raw
 
+/-- With `tick := pure ()` in `Id`, `crossRawM` is `crossRaw`. -/
 theorem crossRawM_id (k : Nat) (q d : Poly n) :
     Id.run (crossRawM (pure ()) k q d) = crossRaw k q d := by
   simp only [crossRawM, crossRaw, Id.run_bind, eraseDupsOn_eq _ beq_viewKey, idRun_flatMapM,
@@ -698,6 +729,8 @@ theorem crossRawM_id (k : Nat) (q d : Poly n) :
 subresultant coefficient of a pair read off one Brown run. -/
 def crossRawImpl (k : Nat) (q d : Poly n) : List (Poly n) := Id.run (crossRawM (pure ()) k q d)
 
+/-- `crossRaw` and `crossRawImpl` agree, so compiled code computes `crossRaw` with `pscsM`:
+Brown runs, and a closed form for a zero input. -/
 @[csimp] theorem crossRaw_eq_impl : @crossRaw = @crossRawImpl := by
   funext n k q d
   exact (crossRawM_id k q d).symm
@@ -749,6 +782,7 @@ def collinsRawM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat)
   let views ← eraseDupsOnM tick MvPoly.termsList (family.map Poly.normalize)
   normSetM tick (← collinsProjectionM tick (views.map (Poly.toDense k)))
 
+/-- With `tick := pure ()` in `Id`, `collinsRawM` is `collinsRaw`. -/
 theorem collinsRawM_id (k : Nat) (family : List (Poly n)) :
     Id.run (collinsRawM (pure ()) k family) = collinsRaw k family := by
   simp only [collinsRawM, collinsRaw, Id.run_bind, eraseDupsOnM_id,
@@ -759,6 +793,8 @@ points, every principal subresultant coefficient of a pair read off one Brown ru
 def collinsRawImpl (k : Nat) (family : List (Poly n)) : List (Poly n) :=
   Id.run (collinsRawM (pure ()) k family)
 
+/-- `collinsRaw` and `collinsRawImpl` agree, so compiled code computes `collinsRaw` with
+`pscsM` on distinct entries and derivative pairs and closed forms for self pairs. -/
 @[csimp] theorem collinsRaw_eq_impl : @collinsRaw = @collinsRawImpl := by
   funext n k family
   exact (collinsRawM_id k family).symm
@@ -775,6 +811,7 @@ def projectM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (k : N
     m (List (Poly n)) := do
   factorSetM tick (← collinsRawM tick k family)
 
+/-- With `tick := pure ()` in `Id`, `projectM` is `project`. -/
 theorem projectM_id (k : Nat) (family : List (Poly n)) :
     Id.run (projectM (pure ()) k family) = project k family := by
   simp only [projectM, project, ← collinsRawM_id, ← factorSetM_id]

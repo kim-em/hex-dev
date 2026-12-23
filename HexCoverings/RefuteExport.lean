@@ -35,7 +35,8 @@ variable {n : Nat}
 /-- Rational coefficients of an integer polynomial. -/
 def toQ (p : ZPoly) : DensePoly Rat := DensePoly.ofCoeffs (p.toArray.map fun (c : Int) => (c : Rat))
 
-instance : Inhabited (DensePoly Rat) := ⟨0⟩
+/-- The default rational polynomial is zero. -/
+instance instInhabitedDensePolyRat : Inhabited (DensePoly Rat) := ⟨0⟩
 
 /-- Reduce modulo `m`. -/
 def red (mQ a : DensePoly Rat) : DensePoly Rat := a % mQ
@@ -48,15 +49,18 @@ def inv (mQ a : DensePoly Rat) : DensePoly Rat :=
 /-- Polynomials in `x` over `ℚ[t]/(m)`, trimmed. -/
 abbrev KX := Array (DensePoly Rat)
 
+/-- Drop trailing zero coefficients. -/
 def trim (p : KX) : KX := Id.run do
   let mut q := p
   while q.size > 0 && q.back!.isZero do q := q.pop
   return q
 
+/-- Difference `a - b` over `ℚ[t]/(m)`, with reduced coefficients, trimmed. -/
 def subK (mQ : DensePoly Rat) (a b : KX) : KX :=
   trim ((Array.range (max a.size b.size)).map fun k =>
     red mQ (a.getD k 0 - b.getD k 0))
 
+/-- Derivative in `x`, trimmed. -/
 def derivK (p : KX) : KX :=
   trim ((Array.range (p.size - 1)).map fun k => DensePoly.scale ((k + 1 : Nat) : Rat) p[k + 1]!)
 
@@ -205,9 +209,14 @@ abbrev toK (j : Nat) (p : Poly n) : KPoly := factOf.toK j p
 /-- A requested fact: member `poly` of level `level`, recorded under the kernel list `key`,
 with its real roots `roots` over the first `level - 1` coordinates. -/
 structure Request (n : Nat) where
+  /-- The level `j` at which roots are counted, in `x_{j-1}` over the first `j - 1`
+  coordinates; the member's main variable when `Poly.level poly = j`. -/
   level : Nat
+  /-- The member whose root count is requested. -/
   poly : Poly n
+  /-- The kernel list under which the fact is recorded, `toK level poly` from `Request.of`. -/
   key : KPoly
+  /-- The real roots of `poly` over the first `level - 1` coordinates of the point. -/
   roots : Array RAN
 
 /-- The request for member `p` of level `j`, with its real roots `roots` over the prefix and
@@ -244,6 +253,7 @@ def projectionM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (family 
   let qs := (← collinsProjectionM tick views).map MvPoly.Kernel.toList
   return eraseDupsOn id (qs.filter fun q => !q.isEmpty)
 
+/-- `projectionM` with a trivial tick in `Id` is `projection`. -/
 theorem projectionM_id (k : Nat) (family : List KPoly) :
     Id.run (projectionM (pure ()) k family) = projection k family := by
   simp only [projectionM, projection, Id.run_bind, Id.run_pure, collinsProjectionM_id,
@@ -270,9 +280,13 @@ def needM {m : Type → Type} [Monad m] {α : Type} (o : OptionT m α) (why : St
 for family member `i` over the level's prefix (HexCAD's exporter isolates a nullified member's
 Lazard evaluation instead). -/
 structure LevelInfo (n : Nat) where
+  /-- The exported cell, over root indices of `family`. -/
   cell : Cell
+  /-- The family of the covering containing the cell. -/
   family : List (Poly n)
+  /-- The cell's subfamily: indices into `family`. -/
   members : List Nat
+  /-- The real roots `roots[i]` isolated for family member `i` over the level's prefix. -/
   roots : Array (Array RAN)
 
 /-- The requests for the bounds of the path's cells: at each level `j`, member `i` of the
@@ -286,8 +300,12 @@ def projectionDeclineK? (limit : Nat) (remedy : String) (n : Nat) (qs : List KPo
     Option String :=
   projectionDecline? limit remedy (qs.map fun q => (MvPoly.Kernel.denote (pad n q) : Poly n))
 
-/-- `c · q = d · ∏ fᵢ^{eᵢ}` over the path, for `q` in `v` variables, running `tick`
-through the factorization of `q`. -/
+/-- The product record `q = d · ∏ fᵢ^{eᵢ}` (with `c = 1`) of `q` read in `n` variables,
+running `tick` through the factorization of `q`. Each factor `fᵢ` is recorded as `(j, k, e)`:
+its first entry `k` in the level-`j` family, which must be among that level's `members`, and
+its multiplicity `e` by exact division. Fails if a factor is not such a member or the
+remaining cofactor `d` is not constant. The supplied factorizers return no factors for a zero
+`q`, giving `d = 0`, which `Prod.check` rejects. The argument `v` is unused. -/
 def prodOfM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (path : List (LevelInfo n)) (v : Nat)
     (q : KPoly) : OptionT m Prod := do
   let qP : Poly n := MvPoly.Kernel.denote (pad n q)
@@ -317,6 +335,7 @@ def prodOf (path : List (LevelInfo n)) (v : Nat) (q : KPoly) : Option Prod :=
 `Kernel.atomPolys` on `kernelBody`), in one pass that prepends to `acc`. -/
 def qfAtoms (φ : QF n) : List (Poly n) := go φ []
 where
+  /-- `go φ acc` is the atom polynomials of `φ`, left to right, followed by `acc`. -/
   go : QF n → List (Poly n) → List (Poly n)
     | .atom a, acc => a.p :: acc
     | .tt, acc | .ff, acc => acc

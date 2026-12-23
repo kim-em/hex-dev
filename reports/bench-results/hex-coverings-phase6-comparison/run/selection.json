@@ -1,0 +1,42 @@
+{
+ "names": [
+  "Hex.Coverings.Bench.searchChain",
+  "Hex.Coverings.Bench.checkAlgebraicModel",
+  "Hex.Coverings.Bench.liftAtomsAlgebraic",
+  "Hex.Coverings.Bench.searchRepeatedRoots",
+  "Hex.Coverings.Bench.checkRepeatedRoots",
+  "Hex.Coverings.Bench.checkInterleavedAlgebraic",
+  "Hex.Coverings.Bench.exportChain",
+  "Hex.Coverings.Bench.produceWitness",
+  "Hex.Coverings.Bench.exportDegreeDrop",
+  "Hex.Coverings.Bench.liftCoefficient",
+  "Hex.Coverings.Bench.searchInterleavedAlgebraic",
+  "Hex.Coverings.Bench.checkDegreeDrop",
+  "Hex.Coverings.Bench.evalAt",
+  "Hex.Coverings.Bench.searchDegreeDrop",
+  "Hex.Coverings.Bench.exportAtoms",
+  "Hex.Coverings.Bench.checkInterleaved",
+  "Hex.Coverings.Bench.liftAtomsRational",
+  "Hex.Coverings.Bench.searchChainReversed",
+  "Hex.Coverings.Bench.searchInterleaved",
+  "Hex.Coverings.Bench.searchAtoms",
+  "Hex.Coverings.Bench.searchCoefficient",
+  "Hex.Coverings.Bench.checkChain",
+  "Hex.Coverings.Bench.checkRationalModel",
+  "Hex.Coverings.Bench.checkCoefficient",
+  "Hex.Coverings.Bench.refuteMcCallum",
+  "Hex.Coverings.Bench.refuteCollins",
+  "Hex.Coverings.Bench.projectDense",
+  "Hex.Coverings.Bench.checkAtoms",
+  "Hex.Coverings.Bench.projectRepeated"
+ ],
+ "orders": [
+  "AB",
+  "BA"
+ ],
+ "extra_run_args": [],
+ "absent": {
+  "baseline": [],
+  "candidate": []
+ }
+}

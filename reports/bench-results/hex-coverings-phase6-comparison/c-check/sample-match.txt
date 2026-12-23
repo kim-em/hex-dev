@@ -1,0 +1,15 @@
+removed 51 added 41
+added items with no canonical twin among removed: 0
+removed items with no canonical twin among added: 10
+lean_object* lean_nat_mod(lean_object*, lean_object*);
+lean_object* lean_nat_shiftr(lean_object*, lean_object*);
+lp_Hex_Hex_Coverings_LiteralSample_powZ
+lp_Hex_Hex_Coverings_LiteralSample_powZ
+lp_Hex_Hex_Coverings_LiteralSample_powZ___boxed
+lp_Hex_Hex_Coverings_LiteralSample_powZ___boxed
+lp_Hex_Hex_Coverings_LiteralSample_powZ_go
+lp_Hex_Hex_Coverings_LiteralSample_powZ_go
+lp_Hex_Hex_Coverings_LiteralSample_powZ_go___boxed
+lp_Hex_Hex_Coverings_LiteralSample_powZ_go___boxed
+changed 55 not equal after canonicalization: 1
+uint8_t lean_nat_dec_eq(lean_object*, lean_object*);
