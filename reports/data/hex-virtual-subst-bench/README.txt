@@ -11,6 +11,8 @@ run3-{bits,arity,dense}{Normalize,Replay}.{jsonl,log,context.json}   run 3, the 
                             axis, commit 46d42ebae3
 run4-{checkRefuteChain,proveForallChain}.{jsonl,log,context.json}   run 4 after their model
                             correction to k, commit b7439300d5
+run4-denseAfterElim.*       run 4, the full schedule of the control, commit 34d766acd8
+run5-{refuteProduced,residualRefusal}.*   run 5, commit fbc2ca7d91
 dense-replay/               the denseReplay attribution at k = 256: run_pair.sh (r*, commit
                             46d42ebae3) and run_arms.sh (c*, with denseAfterElim, commit
                             57a8ea2064), runs.txt and the exports and console logs

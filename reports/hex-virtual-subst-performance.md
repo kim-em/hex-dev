@@ -27,6 +27,8 @@ was discarded and nothing was rerun to obtain a cleaner reading.
 | 3 | `46d42ebae3` | `bitsNormalize`, `arityNormalize`, `denseNormalize`, `bitsReplay`, `arityReplay`, `denseReplay` | 31.6–38.0 | `run3-*` |
 | 3 | `46d42ebae3`, `57a8ea2064` | `dense`, `denseReplay`, `denseAfterElim` at `k = 256`, alternating | 29.7–38.0 | `dense-replay/` |
 | 4 | `b7439300d5` | `checkRefuteChain`, `proveForallChain` after their model correction | 38.8 | `run4-*` |
+| 4 | `34d766acd8` | `denseAfterElim`, full schedule | 43.1 | `run4-denseAfterElim.*` |
+| 5 | `fbc2ca7d91` | `refuteProduced` after its model correction; `residualRefusal` | 34.8–37.7 | `run5-*` |
 | A/B | arms below | `qeChain`, `qeInner`, `qeBlocks`, `decideReflect`, `decideCertified`, `produceRefuteChain` | 72–80 | `abba/` |
 
 Commands, from the repository root of a built tree:
@@ -98,7 +100,7 @@ model's own local exponent.
 | `qeInner` | `k ^ 3` | 4–64 | inconclusive | -0.629 | Finite range: local exponents rise 1.75, 2.06, 2.34, 2.72 toward 3; per-step `Θ(b)` and constant work dominates at small `b`. |
 | `refusal` | `1` | 1–65536 | consistent | -0.002 | Consistent. |
 | `refuteChain` | `k * Nat.log2 (k + 1)` | 4–16384 | consistent | -0.044 | Consistent. |
-| `refuteProduced` | `k * Nat.log2 (k + 1)` | 4–2048 | inconclusive | -0.312 | Faster than the model, which satisfies it as an upper bound. Work counts (SPEC axes section, probe at `ab6f248b19`): the produced trace is two nodes at every `k`, an exact `elim` whose pass over the `4k + 3`-node input folds to `false`, then one leaf; that `Θ(k)` pass and the producer's `Θ(k)` tag reading are the work, below the `k log k` model. Local exponents 0.87, then 0.99 to 1.05. |
+| `refuteProduced` | `k * Nat.log2 (k + 1)` | 4–2048 | inconclusive | -0.312 | Model error, corrected: the produced trace is two nodes at every `k`, an exact `elim` with one test point and one leaf (SPEC axes section; `probes/axes.out.txt`, `probes/pts.out.txt`), so producing and checking it is `Θ(k)`, not the `k log k` of a chain of splits. The model is now `k` (`fbc2ca7d91`), and run 5 is consistent with it (β −0.039). |
 | `refutePsatz` | `k * Nat.log2 (k + 1)` | 4–2048 | inconclusive | -0.210 | Consistent with the model's `k log k` as an upper bound. Work counts (SPEC axes section, probe at `ab6f248b19`): the Positivstellensatz trace has `2k + 1` nodes and `k + 1` leaves, each naming one conjunct, so the checker's `2k + 1` steps of `O(log k)` each give `Θ(k log k)`. Local exponents 1.00, then 1.10 to 1.12 against the model's 1.14 to 1.19. |
 | `repeated` | `k` | 64–1024 | consistent | -0.079 | Consistent. |
 | `replay` | `k` | 256–4096 | consistent | -0.002 | Consistent. |
@@ -253,6 +255,13 @@ Each elimination of the chain and block ladders shrinks the formula by a constan
 with `b` coordinates left sees `Θ(b)` atoms, as the ranked-elimination models assume; `Kernel.qe`
 returns a one-node output on both.
 
+Degree growth. `paramDegree` times the successful elimination whose output is the condition
+`y²ᵏ + yᵏ = 0`, and `residualRefusal` (run 5, `fbc2ca7d91`) times the later refusal on that
+generated condition: `Kernel.elim 0` declines it with `degreeExceeded` at degree `2k`
+(`probes/resid.out.txt`; at `k = 1` the residual is quadratic and is eliminated, so the ladder
+starts at 2). It is consistent with its `Θ(1)` model (β 0.000, 303 to 311 ns over `k = 2` to
+65 536), as is the synthetic `refusal` on an input atom of degree `k + 3`.
+
 Boolean structure. The Boolean ladders' inputs are trees without repeated subformulas apart
 from the `⊤` and atom leaves (`growing` and `growingLeft`: 257 tree and 194 DAG nodes at
 `k = 64`; `alternating`: 129 and 129), and their simplified outputs have equal tree and DAG
@@ -282,6 +291,7 @@ with and without #12425, which changes only the producer's simplification.
 | `denseNormalize` | `k * Nat.log2 (k + 1)` | 4–256 | consistent (β −0.054) | 42.5 µs, 288 µs, 1.65 ms, 8.62 ms | Consistent, with the coefficient growth unpriced as stated. |
 | `bitsReplay` | `k * k` | 1024–65536 | inconclusive (β −0.805) | 49.4 µs, 160 µs, 928 µs, 6.89 ms | Faster than the upper bound, which satisfies it; within 4% of run 1's `bits` at every rung, so the replay costs the elimination. |
 | `arityReplay` | `k` | 16–4096 | consistent (β −0.041) | 17.9 µs … 2.69 ms | Consistent; within 1% to 6% of run 1's `arity`. |
+| `denseAfterElim` | `k * k` | 4–256 | inconclusive (β +0.220) | 147 µs, 1.43 ms, 26.2 ms, 1.58 s (run 4) | The control below, on its full schedule: within 9% of `denseReplay` at every rung, so the same attribution applies. |
 | `denseReplay` | `k * k` | 4–256 | inconclusive (β +0.212) | 161 µs, 1.50 ms, 26.3 ms, 1.70 s | Matches run 1's `dense` to `k = 64` (13%, 5% and 9% above), but is 1.7× it at 256; attributed below. |
 
 `denseReplay` at `k = 256`. Replay does `dense`'s work plus an `admissible` check and an
