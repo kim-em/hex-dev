@@ -557,7 +557,7 @@ theorem powM_id (p : Packed) : ∀ n, Id.run (powM (pure ()) p n) = pow p n
   | 1 => rfl
   | n + 2 => by simp only [powM, pow, Id.run_bind, powM_id p (n + 1), mulM_id]
 
-/-- `Id.run` commutes with `if`. -/
+/-- For a decidable proposition `c`, `Id.run` commutes with `if c`. -/
 theorem idRun_ite {α : Type} (c : Prop) [Decidable c] (a b : Id α) :
     Id.run (if c then a else b) = if c then Id.run a else Id.run b := by
   split <;> rfl

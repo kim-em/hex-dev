@@ -37,8 +37,11 @@ open Hex Hex.RealFormula
 /-- The evaluation point. `vars` lists pairs `(variable, radix)`; the `j`-th listed variable
 maps to `2^(W · b₀ ⋯ b_{j-1})`, with `b` the radices, and every other variable to `1`. -/
 structure Point where
-  /-- The digit width: each monomial contributes a balanced base-`2^W` digit, which determines
-  its coefficient when the `ℓ¹` norm is below `2^(W-1)` (`inNorm`). -/
+  /-- The width of a balanced base-`2^W` digit. `check` compares integer evaluations after
+  checking that the listed variables are distinct and the evaluation size is capped
+  (`Point.ok`), that the term lists are canonical and use only listed variables (`fits`), and
+  that the degree and coefficient-norm bounds of both sides of each identity fit the encoding
+  (`inBox`, `inNorm`). -/
   W : Nat
   /-- The listed pairs `(variable, radix)`, least significant first: the `j`-th variable maps to
   `2^(W · b₀ ⋯ b_{j-1})`. -/

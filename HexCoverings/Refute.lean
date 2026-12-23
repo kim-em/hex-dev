@@ -73,8 +73,8 @@ structure Prod where
   c : Int
   /-- The scalar `d` multiplying the product; `Prod.check` requires it nonzero. -/
   d : Int
-  /-- The factors `(j, k, e)`: member `k` of the level-`j` ancestor family, raised to the
-  power `e`. -/
+  /-- The factors `(j, k, e)`: member `k` of the level-`j` family on the supplied path, raised
+  to the power `e`; `k` must be in that level's subfamily. -/
   factors : List (Nat × Nat × Nat)
 
 /-- A boundary value of a chain. -/
@@ -90,17 +90,29 @@ structure Known where
   /-- A witness for the sign of the atom's polynomial at the point. -/
   sign : SignWitness
   /-- A product identity expressing the atom's polynomial by members of the path's
-  subfamilies. -/
+  subfamilies, including the current cell's; not read when the atom's term list is empty. -/
   factors : Prod
 
 mutual
 /-- A child cell of a covering. -/
 inductive Node where
+  /-- A cell, with the indices `members` of its subfamily and its sample `point`, on which
+  the formula is false: `atoms` holds, per atom in left-to-right order, an optional sign
+  witness at `point`. A supplied witness must be for a polynomial in the sampled coordinates
+  only, and one with a nonempty term list needs a product identity over the path including this
+  cell. Kleene evaluation of these signs must give false. -/
   | conflict (cell : Cell) (members : List Nat) (point : Point) (atoms : List (Option Known))
+  /-- A cell, with the indices `members` of its subfamily and its sample `point`, and a
+  covering `cover` of the next coordinate over it. -/
   | split (cell : Cell) (members : List Nat) (point : Point) (cover : Cover)
 
 /-- A covering of one coordinate. -/
 inductive Cover where
+  /-- A covering with the coordinate's `family`, the ordered boundary `chain`, the child cells
+  `children`, and the index in `children` of a child containing each chain cell (`assign`,
+  alternating sectors and chain points from the leftmost sector). Above the first coordinate,
+  `proj` holds one product identity over the path for each polynomial of `projection`, in
+  order. -/
   | mk (family : List KPoly) (proj : List Prod) (chain : List Boundary)
       (children : List Node) (assign : List Nat)
 end
@@ -525,7 +537,7 @@ theorem bound_agree {P : Option (Option Counts)} (hP : ∀ p, P = some (some p) 
 
 /-- For coherent counts at the cell's point and the bounding points, and walks `sc`, `sl`, `sh`
 of facts of those points, a decided `sectorWalk` from index `pre.length` along `fs` returns
-whether every member of `ms` passes `sectorBy` in the family `pre ++ fs`. -/
+whether every index in `ms` resolves in the family `pre ++ fs` to a member passing `sectorBy`. -/
 theorem sectorWalk_eq {j : Nat} {cs : Counts} {lo hi : Option (Option Counts)} (hc : Coherent cs)
     (hlo : ∀ p, lo = some (some p) → Coherent p) (hhi : ∀ p, hi = some (some p) → Coherent p) :
     ∀ (fs pre : List KPoly) (ms : List Nat) (sc sl sh : Counts) (b : Bool),
@@ -597,8 +609,9 @@ def checkSectorWalk (cs : Counts) (j : Nat) (fam : List KPoly) (pts : List (Boun
     | some b => b
     | none => checkSector cs j fam pts members (.sector lo hi)
 
-/-- `checkSector` on a sector is the conjunction over its members of `sectorBy` at the
-bounding chain points found by `boundPoint`. -/
+/-- `checkSector` on a sector holds exactly when every index in `members` resolves in `fam` to
+a member passing `sectorBy` with the cell's counts `cs` and the counts of the bounding chain
+points found by `boundPoint`; for each member, a finite bound without such counts fails. -/
 theorem checkSector_eq_sectorBy (cs : Counts) (j : Nat) (fam : List KPoly)
     (pts : List (Boundary × Counts)) (members : List Nat) (lo hi : Option (Nat × Nat)) :
     checkSector cs j fam pts members (.sector lo hi) = members.all fun g => match fam[g]? with

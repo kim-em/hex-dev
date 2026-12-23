@@ -572,7 +572,7 @@ def pscsM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly n
   DensePoly.pscsM tick f g
 
 /-- With `tick := pure ()` in `Id`, `pscsM` is `DensePoly.Subresultant.pscsWith Poly.detSquare`:
-the Brown run yields the Laplace determinants. -/
+the Brown run yields the Laplace determinants, and a zero input has the same closed form. -/
 theorem pscsM_id (f g : DensePoly (Poly n)) :
     Id.run (pscsM (pure ()) f g) = DensePoly.Subresultant.pscsWith Poly.detSquare f g :=
   (DensePoly.pscsWith_det f g).symm
@@ -729,7 +729,8 @@ theorem crossRawM_id (k : Nat) (q d : Poly n) :
 subresultant coefficient of a pair read off one Brown run. -/
 def crossRawImpl (k : Nat) (q d : Poly n) : List (Poly n) := Id.run (crossRawM (pure ()) k q d)
 
-/-- `crossRaw` and `crossRawImpl` agree, so compiled code computes `crossRaw` by Brown runs. -/
+/-- `crossRaw` and `crossRawImpl` agree, so compiled code computes `crossRaw` with `pscsM`:
+Brown runs, and a closed form for a zero input. -/
 @[csimp] theorem crossRaw_eq_impl : @crossRaw = @crossRawImpl := by
   funext n k q d
   exact (crossRawM_id k q d).symm
@@ -792,8 +793,8 @@ points, every principal subresultant coefficient of a pair read off one Brown ru
 def collinsRawImpl (k : Nat) (family : List (Poly n)) : List (Poly n) :=
   Id.run (collinsRawM (pure ()) k family)
 
-/-- `collinsRaw` and `collinsRawImpl` agree, so compiled code computes `collinsRaw` by Brown
-runs. -/
+/-- `collinsRaw` and `collinsRawImpl` agree, so compiled code computes `collinsRaw` with
+`pscsM` on distinct entries and derivative pairs and closed forms for self pairs. -/
 @[csimp] theorem collinsRaw_eq_impl : @collinsRaw = @collinsRawImpl := by
   funext n k family
   exact (collinsRawM_id k family).symm

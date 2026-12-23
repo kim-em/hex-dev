@@ -340,9 +340,10 @@ unbounded side. Falls back to the exact midpoint if refinement to 8192 bits
 does not separate the ends. -/
 def ratBetween (lo hi : Option RAN) : RAN :=
   let rec
-    /-- `go fuel prec` bounds the ends at precision `prec` and returns `simplestBetween` of the
-    bounds once they separate, doubling `prec` otherwise; with no fuel left it returns
-    `midpoint lo hi`. -/
+    /-- `go fuel prec` takes an upper rational bound of `lo` and a lower rational bound of `hi`
+    at precision `prec`. When an end is unbounded or the bounds are strictly ordered, it
+    returns `simplestBetween` of them as a real algebraic number; otherwise it doubles `prec`.
+    With no fuel left it returns `midpoint lo hi`. -/
     go : Nat → Int → RAN
     | 0, _ => midpoint lo hi
     | fuel + 1, prec =>

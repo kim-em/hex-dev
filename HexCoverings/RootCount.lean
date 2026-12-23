@@ -215,8 +215,8 @@ theorem hornerLoop_foldl (a d : ZPoly) (cs : List ZPoly) (v w : ZPoly) :
     show forcePoly _ _ = _
     rw [forcePoly_eq]; dsimp only; rw [forcePoly_eq]
 
-/-- `horner` is a left fold over the reversed coefficient list, from the leading coefficient
-down, starting at `(0, 1)`. -/
+/-- `horner` is a left fold over the reversed coefficient list, from the last coefficient
+slot down, starting at `(0, 1)`. -/
 theorem horner_foldl (a d : ZPoly) (cs : List ZPoly) :
     horner a d cs =
       cs.reverse.foldl (fun (r : ZPoly × ZPoly) c => (c * r.2 + a * r.1, r.2 * d))
@@ -296,8 +296,8 @@ structure Step where
   next : BPoly
   /-- The integer `eᵢ` multiplying `next`, required positive when `next` is nonempty. -/
   nextScale : Int
-  /-- The multiple `Hᵢ` of the defining polynomial `m`, so that the identity holds exactly in
-  `ℤ[t][x]`. -/
+  /-- The polynomial `Hᵢ` multiplying the defining polynomial `m` in the remainder-step
+  identity, so that it holds exactly in `ℤ[t][x]`. -/
   carry : BPoly
   /-- Sign of the leading coefficient of `next`, unused when `next = []`. -/
   nextLead : SignWitness
@@ -309,7 +309,7 @@ structure Chain where
   /-- The first chain polynomial `S₀`, congruent to `c₀ · F` modulo `m`; empty when `F(θ, ·)` is
   zero. -/
   head : BPoly
-  /-- The multiple `H₀` of `m` in `c₀ · F = head + m · carry`. -/
+  /-- The polynomial `H₀` multiplying `m` in `c₀ · F = head + m · H₀`. -/
   carry : BPoly
   /-- Sign of the leading coefficient of `head`, unused when `head = []`. -/
   headLead : SignWitness
@@ -321,17 +321,23 @@ structure Chain where
 structure Fact where
   /-- The signed remainder sequence of the specialized member. -/
   chain : Chain
-  /-- The lower end of the bracket, below the sample coordinate `b`. -/
+  /-- The lower end of the bracket, strictly below the sample coordinate `b` for a nonzero
+  specialization; not read when the specialization is zero. -/
   lo : Dyadic
-  /-- The upper end of the bracket, above the sample coordinate `b`. -/
+  /-- The upper end of the bracket, strictly above the sample coordinate `b` for a nonzero
+  specialization; not read when the specialization is zero. -/
   hi : Dyadic
-  /-- Sign of `b - lo`, which must be `1`. -/
+  /-- Sign of `b - lo` with denominators cleared, which must be `1`; not read when the
+  specialization is zero. -/
   loSide : SignWitness
-  /-- Sign of `hi - b`, which must be `1`. -/
+  /-- Sign of `hi - b` with denominators cleared, which must be `1`; not read when the
+  specialization is zero. -/
   hiSide : SignWitness
-  /-- Signs of every chain polynomial at `lo`, in chain order; the first must be nonzero. -/
+  /-- Signs of every chain polynomial at `lo`, in chain order, the first nonzero; not read when
+  the specialization is zero. -/
   loSigns : List SignWitness
-  /-- Signs of every chain polynomial at `hi`, in chain order; the first must be nonzero. -/
+  /-- Signs of every chain polynomial at `hi`, in chain order, the first nonzero; not read when
+  the specialization is zero. -/
   hiSigns : List SignWitness
   /-- Sign of `head` at `b`, used when `b` is a root. -/
   atPoint : SignWitness

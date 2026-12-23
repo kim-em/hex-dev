@@ -92,6 +92,9 @@ structure Work where
   saturated : Bool := false
   deriving Inhabited, Repr
 
+/-- The sum of two work records: the counters add, the heaviest determinant (the most nodes,
+the left one on a tie) is kept with its size, nodes and site, and saturation propagates from
+either side. -/
 instance : Add Work where
   add a b :=
     let (size, maxNodes, site) :=
@@ -243,8 +246,8 @@ structure Item where
   /-- The members of the required family; `items` records only families of one or two
   members. -/
   polys : List KPoly
-  /-- The chain certificates for McCallum's resultants of the family, read only under
-  McCallum's operator. -/
+  /-- The chain certificates for McCallum's resultants and coefficient-primitivity checks of
+  the family, read only under McCallum's operator. -/
   rc : Hex.CAD.Cert.ResCerts := {}
 
 /-- The work of the check `it` under `op`: under Collins' operator the projection of a single

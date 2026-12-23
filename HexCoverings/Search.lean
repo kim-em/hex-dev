@@ -41,7 +41,9 @@ variable {n : Nat}
 /-- One cell of a stack over a sample prefix: a section at a root, or an open
 sector between consecutive roots (`none` is an infinite end). -/
 inductive Cell where
+  /-- The section at the root `root`. -/
   | section (root : RAN)
+  /-- The open sector between `lo` and `hi`; `none` is an infinite end. -/
   | sector (lo hi : Option RAN)
   deriving Inhabited
 
@@ -77,7 +79,9 @@ structure CellInfo (n : Nat) where
 /-- A covering tree: a conflict cell, or a cell with a covering of the next
 coordinate over its sample. -/
 inductive Tree (n : Nat) where
+  /-- A cell on which the formula is false over the sample prefix. -/
   | conflict (info : CellInfo n)
+  /-- A cell with covering trees of the next coordinate over its sample. -/
   | split (info : CellInfo n) (children : List (Tree n))
   deriving Inhabited
 
@@ -174,8 +178,13 @@ def exportFuelName : String := "isolation precision (uninterruptible-evaluation 
 /-- Search outcome: an exact model, a covering tree of the first coordinate,
 or `unknown` with its reason. -/
 inductive SearchOutcome (n : Nat) where
+  /-- An exact model: one real algebraic value per variable. -/
   | sat (model : Array RAN)
+  /-- Covering trees whose cells cover the line of the next coordinate over the current sample
+  prefix (the first coordinate at the outermost search), each refuting the formula on its
+  cell; empty for a closed formula that is false. -/
   | unsat (cover : List (Tree n))
+  /-- Undecided, with the reason. -/
   | unknown (reason : String)
   deriving Inhabited
 
@@ -189,8 +198,11 @@ def _root_.Hex.RealFormula.Cmp.holds : Cmp → Int → Bool
 
 /-- Kleene value with the atoms' factors that justify it. -/
 inductive KVal (n : Nat) where
+  /-- True, justified by the factors `just`. -/
   | tt (just : List (Poly n))
+  /-- False, justified by the factors `just`. -/
   | ff (just : List (Poly n))
+  /-- Not decided at the sample. -/
   | unknown
 
 /-- Maximum level of a justification. -/
@@ -205,11 +217,20 @@ def better (a b : List (Poly n)) : List (Poly n) :=
 
 /-- Formula with each atom's factor set precomputed. -/
 inductive Prepared (n : Nat) where
+  /-- The atom `p cmp 0`, with the level of `p` and its nonconstant factors, normalized and
+  without multiplicity. -/
   | atom (p : Poly n) (cmp : Cmp) (level : Nat) (factors : List (Poly n))
-  | tt | ff
+  /-- True. -/
+  | tt
+  /-- False. -/
+  | ff
+  /-- Negation. -/
   | not (p : Prepared n)
+  /-- Conjunction. -/
   | and (p q : Prepared n)
+  /-- Disjunction. -/
   | or (p q : Prepared n)
+  /-- Biconditional. -/
   | iff (p q : Prepared n)
   deriving Inhabited
 
@@ -321,8 +342,8 @@ structure Conjunct (n : Nat) where
   /-- The nonconstant factors of `p`, normalized and without multiplicity. -/
   factors : List (Poly n)
 
-/-- The top-level atom/and conjuncts of a prepared formula: the atoms reached from the root
-through `and` nodes only, left to right. -/
+/-- The top-level conjuncts of a prepared formula that are atoms, left to right: descend
+through `and` nodes and skip every other non-atomic formula. -/
 def Prepared.conjuncts (φ : Prepared n) : List (Conjunct n) := go φ []
 where
   /-- `go φ acc` is the top-level conjunct atoms of `φ`, left to right, followed by `acc`. -/
@@ -621,10 +642,11 @@ def atomConflicts (s : Array RAN) (atoms : List (Conjunct n)) : List (Tree n) :=
 
 /-- Mutable search counters. -/
 structure Stats where
-  /-- Cells added to coverings: the atom conflicts of each level and one cell per sample point,
-  summed over all levels. -/
+  /-- The atom-conflict cells generated plus the samples of uncovered points tried, summed over
+  all levels; a tried sample need not end in an added cell. -/
   cells : Nat := 0
-  /-- Projections of a covering of the next coordinate, one per split cell. -/
+  /-- Projection attempts, one each time a covering of the next coordinate is found; an
+  attempt that a guard declines adds no split cell. -/
   projections : Nat := 0
   /-- Boundary polynomials projected, summed over projections. -/
   members : Nat := 0

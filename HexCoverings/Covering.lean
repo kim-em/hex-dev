@@ -97,13 +97,27 @@ structure Bound where
 mutual
 /-- A child cell of a covering. -/
 inductive Node where
+  /-- A cell, with the indices `members` of its subfamily and its sample `point`, on which
+  the formula is false: `atoms` holds, per atom in left-to-right order, an optional sign
+  witness at `point`. A supplied witness must be for a polynomial in the sampled coordinates
+  only, and one with a nonempty term list needs a product identity over the path including this
+  cell. Kleene evaluation of these signs must give false. -/
   | conflict (cell : Cell) (members : List Nat) (point : Point) (atoms : List (Option Known))
+  /-- A cell, with the indices `members` of its subfamily and its sample `point`, and a
+  covering `cover` of the next coordinate over it. -/
   | split (cell : Cell) (members : List Nat) (point : Point) (cover : Cover)
 
 /-- A covering of one coordinate. `certs[i]` holds the subresultant-chain certificates
 for McCallum's projection of the `i`-th required family (`requiredMcProjection`); Collins'
 projection reads none. -/
 inductive Cover where
+  /-- A covering with the coordinate's `family`, the ordered boundary `chain`, the child cells
+  `children`, and the index in `children` of a child containing each chain cell (`assign`,
+  alternating sectors and chain points from the leftmost sector). Above the first coordinate,
+  `req` holds one product identity over the path for each polynomial of the required
+  projection, in its order after duplicates are removed. Under McCallum's operator, `certs[i]`,
+  if supplied, holds the subresultant-chain certificates of the `i`-th required family, at
+  every level. -/
   | mk (family : List KPoly) (req : List Prod) (chain : List Bound) (children : List Node)
       (assign : List Nat) (certs : List Hex.CAD.Cert.ResCerts := [])
 end

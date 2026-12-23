@@ -35,6 +35,7 @@ variable {n : Nat}
 /-- Rational coefficients of an integer polynomial. -/
 def toQ (p : ZPoly) : DensePoly Rat := DensePoly.ofCoeffs (p.toArray.map fun (c : Int) => (c : Rat))
 
+/-- The default rational polynomial is zero. -/
 instance : Inhabited (DensePoly Rat) := ⟨0⟩
 
 /-- Reduce modulo `m`. -/
@@ -208,7 +209,8 @@ abbrev toK (j : Nat) (p : Poly n) : KPoly := factOf.toK j p
 /-- A requested fact: member `poly` of level `level`, recorded under the kernel list `key`,
 with its real roots `roots` over the first `level - 1` coordinates. -/
 structure Request (n : Nat) where
-  /-- The level `j` of the member: its main variable is `x_{j-1}`. -/
+  /-- The level `j` at which roots are counted, in `x_{j-1}` over the first `j - 1`
+  coordinates; the member's main variable when `Poly.level poly = j`. -/
   level : Nat
   /-- The member whose root count is requested. -/
   poly : Poly n
@@ -300,9 +302,10 @@ def projectionDeclineK? (limit : Nat) (remedy : String) (n : Nat) (qs : List KPo
 
 /-- The product record `q = d · ∏ fᵢ^{eᵢ}` (with `c = 1`) of `q` read in `n` variables,
 running `tick` through the factorization of `q`. Each factor `fᵢ` is recorded as `(j, k, e)`:
-entry `k` of the level-`j` family, which must be among that level's `members`. Fails if a
-factor is not such a member or the remaining cofactor `d` is not constant. The argument `v`
-is unused. -/
+its first entry `k` in the level-`j` family, which must be among that level's `members`, and
+its multiplicity `e` by exact division. Fails if a factor is not such a member or the
+remaining cofactor `d` is not constant. The supplied factorizers return no factors for a zero
+`q`, giving `d = 0`, which `Prod.check` rejects. The argument `v` is unused. -/
 def prodOfM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (path : List (LevelInfo n)) (v : Nat)
     (q : KPoly) : OptionT m Prod := do
   let qP : Poly n := MvPoly.Kernel.denote (pad n q)

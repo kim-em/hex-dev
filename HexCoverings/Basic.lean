@@ -148,9 +148,11 @@ class Factorizer (m : Type → Type) where
   /-- The nonconstant factors of `p`, normalized and without multiplicity. -/
   factors {n : Nat} : m Unit → Poly n → m (List (Poly n))
 
+/-- The default factorizer for monads with `MonadCharge`, using `Poly.factorsM`. -/
 instance (priority := low) {m : Type → Type} [Monad m] [MonadCharge m] : Factorizer m :=
   ⟨Poly.factorsM⟩
 
+/-- The factorizer for `EIO ε`, using `Poly.factorsEIO`. -/
 instance {ε : Type} : Factorizer (EIO ε) := ⟨Poly.factorsEIO⟩
 
 /-- The largest dense coefficient array that `Poly.coeffsIn` allocates for a polynomial of

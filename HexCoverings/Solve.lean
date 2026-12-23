@@ -21,8 +21,11 @@ open Hex Hex.RealFormula
 /-- Solver outcome. A model is certified by `checkModel` and a refutation by
 `Covering.checkRefutationWith op`. -/
 inductive Outcome (n : Nat) where
+  /-- A model certificate, accepted by `checkModel`. -/
   | sat (cert : ModelCert)
+  /-- A refutation certificate, accepted by `Covering.checkRefutationWith op`. -/
   | unsat (op : Covering.Operator) (cert : Covering.RefutationCert)
+  /-- Undecided, with the reason; a guard decline names the guard. -/
   | unknown (reason : String)
 
 /-- The certificate for a search outcome, exported and self-checked, running

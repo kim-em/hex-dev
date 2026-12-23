@@ -36,8 +36,8 @@ change what is checked. -/
 structure ResCerts where
   /-- The certificate of the `i`-th resultant argument (`mcArgs`), if any. -/
   args : List (Option Hex.Coverings.Chain.Witness) := []
-  /-- `prim[m][j][i]`: the certificate of the `i`-th pair (`pairs`) of member `m`'s coefficients
-  read in `x_j` (`primIn`), if any. -/
+  /-- `prim[m][j][i]`: the certificate, if any, of the `i`-th pair (`pairs`) of member `m`'s
+  nonzero main-variable coefficients, each read as a polynomial in `x_j` (`splitIn`, `primIn`). -/
   prim : List (List (List (Option Hex.Coverings.Chain.Witness))) := []
   deriving Inhabited
 
@@ -128,6 +128,7 @@ private theorem foldr_modify_toList (k : Nat) (f : KPoly) (a : Array KPoly) :
   | nil => rfl
   | cons t f ih => simp only [List.foldr_cons, Array.toList_modify, ih]
 
+/-- The maximum-exponent fold in `x_k` bounds its initial value and every term's exponent. -/
 private theorem le_foldl_degIn (k : Nat) (f : KPoly) :
     ∀ d, d ≤ f.foldl (fun d t => max d (t.1.getD k 0)) d ∧
       ∀ t ∈ f, t.1.getD k 0 ≤ f.foldl (fun d t => max d (t.1.getD k 0)) d := by
@@ -201,6 +202,8 @@ theorem length_buckets (k : Nat) (f : KPoly) : (buckets k f).length = degIn k f 
   simp only [buckets, pad, List.length_append, List.length_take, List.length_replicate]
   omega
 
+/-- If every term's exponent in `x_k` is below `n`, folding the terms into `n` empty buckets
+gives `bucket k d f` at index `d` (default `[]`) and keeps the length `n`. -/
 private theorem getD_foldr (k : Nat) (f : KPoly) {n : Nat} (hf : ∀ t ∈ f, t.1.getD k 0 < n)
     (d : Nat) :
     (f.foldr (fun t acc => acc.modify (t.1.getD k 0) ((t.1.take k, t.2) :: ·))
