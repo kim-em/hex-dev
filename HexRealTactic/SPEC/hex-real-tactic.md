@@ -664,7 +664,9 @@ runs only on a comparison whose sides are closed once it is exposed.
 The univariate method reads each maximal closed subterm as one coordinate
 and decides a comparison of two coordinates in a common field, whose degree
 is the product of theirs: `√2 + √3 < √10` needs degree 8, and with
-`(separate := false)` it is proved within `maxHeartbeats 50000`. A closed comparison `a < b`, `a ≤ b`, `a > b`, `a ≥ b` or
+`(separate := false)` it is proved within `maxHeartbeats 50000`
+(`sqrt_sum_lt_whole` in `conformance/HexRealTactic/Coefficients.lean`, which
+runs under that limit). A closed comparison `a < b`, `a ≤ b`, `a > b`, `a ≥ b` or
 `a ≠ b` is first separated by a rational (`HexRealTactic/Separate.lean`), so that each side is decided in a field of its own degree.
 Both sides are estimated in floating point, each subterm in memory once for
 each orientation tried, a metadata wrapper included. When the gap is above a
@@ -759,7 +761,8 @@ How the measurements set the order:
   15 times less than any other method. Its failure is just as cheap.
 - **`virtual_subst` second.** It proves 15 of the 20 goals, including every
   quadratic, block and alternating goal that any method proves except `n6`
-  and `c4`. Each proof takes 120 to 510 ms, less than `nra` and `cad` on
+  and `c4` in the four runs, and `c5`, which `cad` proves since #12272 (the
+  pinned run above). Each proof takes 120 to 510 ms, less than `nra` and `cad` on
   every goal but `n5`. It declines in 80 to 140 ms, so falling through it is
   cheap.
 - **`nra` before `cad`.** `nra` and `cad` are reached only when the methods
@@ -790,11 +793,18 @@ load average 108 to 266. Its median times:
 - **Before `virtual_subst`.** It proves `q1`, `q4` and `n3` 13 to 40% faster
   than `virtual_subst`, and fails in about the time `virtual_subst` takes to
   decline. On the goals only later methods prove, a failed `psatz` adds 100
-  to 113 ms (`n2`, `n6`). Its value is the polynomial goals no other method
-  proves in reasonable time: of ten goals on which `rcf` timed out at 60 s
-  before `psatz` was added (competition inequalities and Mathlib `nlinarith`
-  goals, [#11386](https://github.com/kim-em/hex-dev/pull/11386)), it proves
-  all ten. In one pinned run at the current code,
+  to 113 ms (`n2`, `n6`). Its value is the polynomial goals on which the
+  methods before it did not finish within 60 s when it was added: of ten
+  goals on which `rcf` timed out at 60 s then (competition inequalities and
+  Mathlib `nlinarith` goals,
+  [#11386](https://github.com/kim-em/hex-dev/pull/11386)), it proves all
+  ten. The other methods have since become faster on some of them: in
+  `reports/data/rcf-usefulness/method-attempts.jsonl`, at the tree its `rev`
+  field records, another method alone proves 7 of the ten, 4 of them within
+  1.7 s (`virtual_subst` on `aime_1984_p15`, line 536, and on the
+  `VerySmallDoubling.lean` goals at 476:8 and 545:2, lines 435 and 568;
+  `nra` and `virtual_subst` on `Poisson.lean:93:29`, lines 1651 and
+  2340). In one pinned run at the current code,
   `reports/data/hex-real-tactic-psatz-ten.jsonl` (the `m:psatz` arm of the
   usefulness harness on `minif2f:Test/imo_1964_p2`,
   `minif2f:Valid/imo_1961_p1`, `minif2f:Test/imo_1983_p6`,
@@ -850,7 +860,8 @@ trace times on two trees:
   `kissing_2_4` it declines after 10 s and `nra` refutes the goal in 12.6 s;
   without #11306, the front-end timed out at 900 s on this goal in the
   end-to-end run of the `virtual_subst` coverage sweep, still inside
-  `virtual_subst`.
+  `virtual_subst` (`reports/20261214-virtual-subst-reorder.md`, the
+  `kissing/kissing_2_4` row).
 
 Dispatch keeps its fixed method order for these goals. The slow declines are
 a cost of `virtual_subst` that #11306 removes, and running `nra` first on
