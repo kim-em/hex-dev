@@ -22,6 +22,8 @@ was discarded and nothing was rerun to obtain a cleaner reading.
 | 2 | `1fc052c9dd` | `qeChain`, `qeBlocks`, `decideReflect` after their model correction | 77.7–90.9 | `run2-*` |
 | 2 | `1fc052c9dd` | `compare` groups `decide` and `refute` | 98.7–100.2 | `run2-compare-*`, `run2-compare.txt` |
 | 3 | `1679b63823` | `rootsHash`, the same-work control of `roots` | 36.2–37.6 | `run3-rootsHash.*` |
+| 3 | `46d42ebae3` | `bitsNormalize`, `arityNormalize`, `denseNormalize`, `bitsReplay`, `arityReplay`, `denseReplay` | 31.6–38.0 | `run3-*` |
+| 3 | `46d42ebae3`, `57a8ea2064` | `dense`, `denseReplay`, `denseAfterElim` at `k = 256`, alternating | 29.7–38.0 | `dense-replay/` |
 | A/B | arms below | `qeChain`, `qeInner`, `qeBlocks`, `decideReflect`, `decideCertified`, `produceRefuteChain` | 72–80 | `abba/` |
 
 Commands, from the repository root of a built tree:
@@ -93,8 +95,8 @@ model's own local exponent.
 | `qeInner` | `k ^ 3` | 4–64 | inconclusive | -0.629 | Finite range: local exponents rise 1.75, 2.06, 2.34, 2.72 toward 3; per-step `Θ(b)` and constant work dominates at small `b`. |
 | `refusal` | `1` | 1–65536 | consistent | -0.002 | Consistent. |
 | `refuteChain` | `k * Nat.log2 (k + 1)` | 4–16384 | consistent | -0.044 | Consistent. |
-| `refuteProduced` | `k * Nat.log2 (k + 1)` | 4–2048 | inconclusive | -0.312 | Direction only: as `checkRefuteChain`, with the producer's `Θ(k)` tag reading: 0.87, then 0.99 to 1.05. No work counts were taken. |
-| `refutePsatz` | `k * Nat.log2 (k + 1)` | 4–2048 | inconclusive | -0.210 | Direction only: as `refuteProduced`: 1.00, then 1.10 to 1.12 against 1.14 to 1.19. No work counts were taken. |
+| `refuteProduced` | `k * Nat.log2 (k + 1)` | 4–2048 | inconclusive | -0.312 | Faster than the model, which satisfies it as an upper bound. Work counts (SPEC axes section, probe at `ab6f248b19`): the produced trace is two nodes at every `k`, an exact `elim` whose pass over the `4k + 3`-node input folds to `false`, then one leaf; that `Θ(k)` pass and the producer's `Θ(k)` tag reading are the work, below the `k log k` model. Local exponents 0.87, then 0.99 to 1.05. |
+| `refutePsatz` | `k * Nat.log2 (k + 1)` | 4–2048 | inconclusive | -0.210 | Consistent with the model's `k log k` as an upper bound. Work counts (SPEC axes section, probe at `ab6f248b19`): the Positivstellensatz trace has `2k + 1` nodes and `k + 1` leaves, each naming one conjunct, so the checker's `2k + 1` steps of `O(log k)` each give `Θ(k log k)`. Local exponents 1.00, then 1.10 to 1.12 against the model's 1.14 to 1.19. |
 | `repeated` | `k` | 64–1024 | consistent | -0.079 | Consistent. |
 | `replay` | `k` | 256–4096 | consistent | -0.002 | Consistent. |
 | `roots` | `k * k` | 1–128 | inconclusive | +0.168 | Operation count verified; timing excess attributed to the output's working set (section below). |
@@ -257,6 +259,41 @@ which is why `Kernel.decideTree` decides `↔` without expanding it. The `roots`
 has about half its tree nodes (20 277 of 40 783 at `k = 16`, 82 541 of 166 815 at 32): each
 atom recurs under several test points. The kernel's `Formula` is a tree, so the work counts
 and models above use tree nodes, as the SPEC requires for the expanded bound.
+
+Arithmetic (run 3): normalization and polynomial replay, on the `bits`, `arity` and `dense`
+ladders. `…Normalize` normalizes the polynomials of the input and of the substituted disjuncts,
+each written twice in reverse order. On `bits` that is 2 polynomials and 10 terms with
+coefficients of up to `k` bits; on `arity`, 3 polynomials and 14 terms over exponent vectors of
+length `k + 1` or `k`; on `dense`, 37 polynomials with 644, 2 900, 11 924 and 48 020 terms at
+`k = 4, 16, 64, 256`, whose largest coefficient has 16, 26, 36 and 46 bits, crossing Lean's
+small-`Int` range between 16 and 64 (`probes/norm-sizes.out.txt`). `…Replay` checks the exact
+output as a proposal (`Kernel.checkElim`). A probe (`probes/replay-path.out.txt`) finds the
+proposal equal to the replayed elimination at every rung, so `checkElim` accepts on its
+equality test and never builds a sign table. That path and `checkElim`'s code are the same
+with and without #12425, which changes only the producer's simplification.
+
+| registration | model | params | verdict | medians | disposition |
+|---|---|---|---|---|---|
+| `bitsNormalize` | `k` | 1024–65536 | inconclusive (β −0.599) | 1.92, 2.23, 4.01, 10.1 µs | A per-call constant dominates the lower rungs: `c₀ + c₁k` through the top two rungs (`c₀` ≈ 1.98 µs, `c₁` ≈ 1.24·10⁻⁴ µs per bit) predicts 2.11 and 2.49 µs at 1024 and 4096, where 1.92 and 2.23 µs were observed. Not claimed consistent. |
+| `arityNormalize` | `k` | 16–4096 | consistent (β −0.022) | 1.08 µs … 188 µs | Consistent. |
+| `denseNormalize` | `k * Nat.log2 (k + 1)` | 4–256 | consistent (β −0.054) | 42.5 µs, 288 µs, 1.65 ms, 8.62 ms | Consistent, with the coefficient growth unpriced as stated. |
+| `bitsReplay` | `k * k` | 1024–65536 | inconclusive (β −0.805) | 49.4 µs, 160 µs, 928 µs, 6.89 ms | Faster than the upper bound, which satisfies it; within 4% of run 1's `bits` at every rung, so the replay costs the elimination. |
+| `arityReplay` | `k` | 16–4096 | consistent (β −0.041) | 17.9 µs … 2.69 ms | Consistent; within 1% to 6% of run 1's `arity`. |
+| `denseReplay` | `k * k` | 4–256 | inconclusive (β +0.212) | 161 µs, 1.50 ms, 26.3 ms, 1.70 s | Matches run 1's `dense` to `k = 64` (13%, 5% and 9% above), but is 1.7× it at 256; attributed below. |
+
+`denseReplay` at `k = 256`. Replay does `dense`'s work plus an `admissible` check and an
+equality test on a 69-node output (`Kernel.elimQuant .existsReal` is `Kernel.elim`), and a
+user-space profile at 256 shows the same functions in both, with allocation rising from 20.5% to
+25.4% and `List.lengthTR` from 14.3% to 20.3% of the samples. Its preparation differs:
+it runs the elimination once before timing and keeps the output. The control `denseAfterElim`
+times exactly `dense`'s elimination after that same preparation. In one alternating schedule
+(`dense`, `denseAfterElim`, `denseReplay`, then reversed; CPU 1; `dense-replay/c*`), the medians
+are 1.22 and 1.00 s for `dense`, 1.76 and 1.58 s for `denseAfterElim`, and 1.58 and 1.58 s for
+`denseReplay`; an earlier pair (`dense-replay/r*`, CPU 3) gave 0.96 and 0.92 s against 1.71 and
+1.59 s. The same work costs the same after that preparation whether or not it is a replay, which
+supports the hypothesis that the excess comes from the heap state the preparation leaves
+(fragmentation), not from `checkElim`; the replay itself costs the elimination. The first
+`dense` sample has a 28% spread, and no rerun was made.
 
 Exact and weakened refutation traces, on `refuteProduced`'s and `refutePsatz`'s input
 (`prepRefuteClaim k`, `k + 2` conjuncts after expansion, `4k + 3` input nodes):
