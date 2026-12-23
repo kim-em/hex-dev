@@ -403,7 +403,9 @@ theorem checkModel_sound {n : Nat} {φ : Kernel.Body} {cert : ModelCert}
   rw [List.append_nil, hρ, ← hsigns] at this
   exact this.1 heval
 
-/-- **Model soundness for shared formulas.** -/
+/-- **Model soundness for shared formulas.** If `checkModel` accepts `cert` for the kernel
+encoding `φ.kernelBody` of the quantifier-free formula `φ` in `n` real variables, then some
+point `ρ : Fin n → ℝ` satisfies `φ`. -/
 theorem checkModel_sound_qf {n : Nat} {φ : QF n} {cert : ModelCert}
     (h : checkModel n φ.kernelBody cert = true) : ∃ ρ : Fin n → ℝ, φ.toProp ρ := by
   obtain ⟨ρ, hρ⟩ := checkModel_sound h

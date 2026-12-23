@@ -96,6 +96,8 @@ section Required
 
 variable {path : Cert.Path} {k : ℕ} {fam : List KPoly} {fams : List (List ℕ)}
 
+/-- If the singleton `[q]` is a required family and `fam[q]? = some f`, every member of the
+projection `Cert.projection k [f]` of `f` belongs to the required projection of `fam`. -/
 private theorem mem_requiredProjection_single {q : ℕ} {f : KPoly} (hF : [q] ∈ fams)
     (hf : fam[q]? = some f) {p : KPoly} (hp : p ∈ Cert.projection k [f]) :
     p ∈ Covering.requiredProjection k fam fams := by
@@ -103,6 +105,9 @@ private theorem mem_requiredProjection_single {q : ℕ} {f : KPoly} (hF : [q] �
   rw [List.mem_eraseDups, List.mem_flatMap]
   exact ⟨[q], hF, by simpa [hf] using hp⟩
 
+/-- If the pair `[q, d]` is a required family with `fam[q]? = some f` and `fam[d]? = some g`,
+every member of the cross terms `Covering.cross k f g` belongs to the required projection of
+`fam`. -/
 private theorem mem_requiredProjection_pair {q d : ℕ} {f g : KPoly} (hF : [q, d] ∈ fams)
     (hf : fam[q]? = some f) (hg : fam[d]? = some g) {p : KPoly} (hp : p ∈ Covering.cross k f g) :
     p ∈ Covering.requiredProjection k fam fams := by
@@ -110,8 +115,9 @@ private theorem mem_requiredProjection_pair {q d : ℕ} {f g : KPoly} (hF : [q, 
   rw [List.mem_eraseDups, List.mem_flatMap]
   exact ⟨[q, d], hF, by simpa [hf, hg] using hp⟩
 
-/-- Every member of a cross term list is a nonempty kernel list of a principal subresultant
-coefficient. -/
+/-- Let `r` be a reductum of the dense view of `f` and `s` one of the dense view of `g`. Every
+principal subresultant coefficient `b` of `r` and `s` is zero or has its kernel list in
+`Covering.cross k f g`. -/
 private theorem mem_cross {f g : KPoly} {r s : DensePoly (RealFormula.Poly k)}
     (hr : r ∈ (DensePoly.reducta (Covering.view k f)).eraseDups)
     (hs : s ∈ (DensePoly.reducta (Covering.view k g)).eraseDups) {b : RealFormula.Poly k}
@@ -127,6 +133,8 @@ private theorem mem_cross {f g : KPoly} {r s : DensePoly (RealFormula.Poly k)}
     simp only [List.mem_eraseDups, List.mem_filter, List.mem_map, List.mem_flatMap]
     exact ⟨⟨b, ⟨r, List.mem_eraseDups.1 hr, s, List.mem_eraseDups.1 hs, hb⟩, rfl⟩, by simpa using h⟩
 
+/-- Every member of the cross terms `Covering.cross k f g` is a term list in the `k` base
+variables: all its exponent lists have length `k`. -/
 private theorem arity_of_mem_cross {f g : KPoly} {p : KPoly} (hp : p ∈ Covering.cross k f g) :
     Arity k p := by
   unfold Covering.cross at hp
@@ -134,6 +142,9 @@ private theorem arity_of_mem_cross {f g : KPoly} {p : KPoly} (hp : p ∈ Coverin
   obtain ⟨⟨b, -, rfl⟩, -⟩ := hp
   exact (MvPoly.Kernel.toList_canonical (cmp := Mono.lex) b).1
 
+/-- Every member of the required projection of `fam`, the projections of the required singletons
+together with the cross terms of the required pairs, is a term list in the `k` base variables:
+all its exponent lists have length `k`. -/
 private theorem arity_of_mem_requiredProjection {p : KPoly}
     (hp : p ∈ Covering.requiredProjection k fam fams) : Arity k p := by
   unfold Covering.requiredProjection at hp

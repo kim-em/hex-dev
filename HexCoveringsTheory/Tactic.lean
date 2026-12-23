@@ -352,8 +352,12 @@ def evalAt (p : ZPoly) (q : Rat) : Rat :=
 /-- The sign of `q`. -/
 private def ratSign (q : Rat) : Int := if q < 0 then -1 else if q = 0 then 0 else 1
 
-/-- An approximation of the generator of `s`: the midpoint of its isolating interval after
-`fuel` bisections, which keep the sign change of its squarefree defining polynomial. -/
+/-- A rational approximation of the generator of `s`. If the defining polynomial `s.m` vanishes
+at the lower end of the isolating interval or has the same sign at both ends, this is the
+midpoint of the interval. Otherwise it bisects up to `fuel` times, comparing the sign of `s.m`
+at each midpoint with its sign at the lower end: it keeps the upper half when they agree and the
+lower half when they differ. It returns the first midpoint at which `s.m` vanishes, or else the
+midpoint of the final interval. -/
 private def approxGenerator (s : LiteralSample) (fuel : Nat := 128) : Rat :=
   let lo := s.lo.toRat
   let hi := s.hi.toRat
@@ -553,10 +557,12 @@ private partial def proveExists (goal : MVarId) (t : Expr) (xs : Array Expr := #
 
 /-- Close `goal`, a quantifier-free polynomial goal over `ℝ` under universal or existential real
 binders, by a kernel-checked coverings certificate found within `budget`. This is the entry point
-of the `nra` tactic, for front ends that pass their own budget; its `projectionSize` is set to
-`Hex.RealFormula.Reify.denseLimit`, of the `maxHeartbeats` option, and its `projectionRemedy` to
-`Hex.Reflect.denseRemedy`. On failure the metavariable
-context is restored, so `goal` is unassigned and a caller may retry it. -/
+of the `nra` tactic, for front ends that pass their own budget. The budget's `projectionSize` is
+replaced by `Hex.RealFormula.Reify.denseLimit`, the dense coefficient limit derived from the
+`maxHeartbeats` option, and its `projectionRemedy` by `Hex.Reflect.denseRemedy`. An existential
+goal may not mention real variables of the local context. In a universal goal they are
+parameters, and the local hypotheses that reify over them are antecedents. On failure the
+metavariable context is restored, so `goal` is unassigned and a caller may retry it. -/
 def nra (goal : MVarId) (budget : Budget := {}) : MetaM Unit :=
   commitIfNoEx <| goal.withContext do
     -- Projection can raise degrees far above the input's; the input's limit bounds every
@@ -575,7 +581,9 @@ def nra (goal : MVarId) (budget : Budget := {}) : MetaM Unit :=
     else proveForall goal budget
 
 /-- Prove a quantifier-free polynomial goal over `ℝ` under universal or existential real binders
-by a kernel-checked coverings certificate. -/
+by a kernel-checked coverings certificate. An existential goal may not mention real variables of
+the local context. In a universal goal they are parameters, and the local hypotheses that reify
+over them are antecedents. -/
 syntax (name := nraTac) "nra" : tactic
 
 /-- The elaborator of `nra`: closes the main goal with `Hex.Coverings.Tactic.nra` under the

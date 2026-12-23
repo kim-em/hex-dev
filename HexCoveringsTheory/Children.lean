@@ -293,7 +293,13 @@ theorem below_iff_of_alias {β : ℕ × ℕ} {i : Fin D.count}
   · exact ((h x u).1 hu).symm ▸ hut
   · exact ((h x u).1 hu).symm ▸ hut
 
-/-- The chain point carrying a bound reads the bound as a stack root, and its counts there. -/
+/-- Let every point of `pts` be a boundary point at some stack root of `D` (`IdxOK`), and let
+`boundPoint pts β` return the counts `cs` of the first point having `β` as an alias. Then for
+some stack index `i`, over every base point `x`, the height `t` lies strictly above `β` exactly
+when `D.root i x < t`, and strictly below `β` exactly when `t < D.root i x`. If moreover
+`fam[g]? = some f` and `cs` records the count `c` for `f` at level `k + 1`, then at some base
+point `x` (the base point of the chain point), `c` correctly reports the real roots of member
+`g` over `x` relative to `D.root i x`. -/
 theorem boundPoint_sound {pts : List (Cert.Boundary × Cert.Counts)}
     (hpts : ∀ p ∈ pts, ∃ i, IdxOK D p i) {β : ℕ × ℕ} {cs : Cert.Counts}
     (h : Cert.boundPoint pts β = some cs) {g : ℕ} {f : KPoly} (hf : fam[g]? = some f)

@@ -1,0 +1,69 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+import HexCoveringsTheory
+import HexCoveringsTheory.Conformance
+import HexCoveringsTheory.ProofProbe.Examples
+import HexCADTheory
+import HexCADTheory.Conformance
+import HexRealTactic
+import HexManual.Chapters.HexCoverings
+import Lean.Util.FoldConsts
+import Lean.Util.CollectAxioms
+
+open Lean Elab Command Meta
+
+set_option maxHeartbeats 0
+set_option maxRecDepth 4096
+
+-- Reference and axiom inventory of HexCoveringsTheory, with its downstream consumers imported.
+run_cmd do
+  let env ← getEnv
+  let roots := [`HexCoveringsTheory]
+  let testModules := [`HexCoveringsTheory.Conformance, `HexCoveringsTheory.ProofProbe.Examples]
+  let owned (m : Name) : Bool :=
+    !(testModules.contains m) && roots.any fun r => r == m || r.isPrefixOf m
+  let constants := env.constants.toList
+  let moduleOf (n : Name) : Option Name :=
+    (env.getModuleIdxFor? n).map fun idx => env.allImportedModuleNames[idx.toNat]!
+  let selected := constants.filter fun (name, _) =>
+    match moduleOf name with
+    | some m => owned m
+    | none => false
+  let wanted : NameSet := .ofList (selected.map Prod.fst)
+  let mut uses : Std.HashMap Name (Array Name) := {}
+  for (name, info) in constants do
+    for target in info.getUsedConstantsAsSet do
+      if wanted.contains target && target != name then
+        uses := uses.insert target ((uses.getD target #[]).push name)
+  let mut rows : Array Json := #[]
+  for (name, info) in selected do
+    let axioms ← liftCoreM <| collectAxioms name
+    let kind := match info with
+      | .thmInfo _ => "theorem"
+      | .defnInfo _ => "definition"
+      | .opaqueInfo _ => "opaque"
+      | .axiomInfo _ => "axiom"
+      | .inductInfo _ => "inductive"
+      | .ctorInfo _ => "constructor"
+      | .recInfo _ => "recursor"
+      | .quotInfo _ => "quotient"
+    let base := (privateToUserName? name).getD name
+    let generated := base.isInternalDetail || isAuxRecursor env name ||
+      isNoConfusion env name || (← liftCoreM <| Meta.isMatcher name) ||
+      info matches .recInfo _ || info matches .ctorInfo _
+    let ranges ← liftCoreM <| findDeclarationRanges? name
+    let line := (ranges.map (·.range.pos.line)).getD 0
+    let users := uses.getD name #[]
+    rows := rows.push <| Json.mkObj [
+      ("name", toJson name.toString), ("module", toJson (moduleOf name).get!.toString),
+      ("kind", toJson kind), ("line", toJson line),
+      ("generated", toJson (generated || ranges.isNone)),
+      ("private", toJson (isPrivateName name)),
+      ("users", toJson (users.map Name.toString)),
+      ("userModules", toJson ((users.filterMap moduleOf).map Name.toString |>.toList.eraseDups)),
+      ("axioms", toJson (axioms.map Name.toString))]
+  IO.FS.writeFile "reports/hex-coverings-theory-declaration-review/declaration-use.json" (Json.pretty (toJson rows) ++ "\n")
+  logInfo m!"Recorded {rows.size} constants of the reviewed library."

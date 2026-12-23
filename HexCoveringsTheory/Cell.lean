@@ -128,8 +128,10 @@ section Sector
 variable [TopologicalSpace X] (D : TauCeti.Delineation P) {lo hi : Option (ι × ℕ)} {x₀ : X}
   {t₀ : ℝ}
 
-/-- Over the base of a valid sector, the lower boundary is described by the stack roots lying
-below the sample point `t₀`. -/
+/-- Suppose the sample height `t₀` lies strictly above `lo` and strictly below `hi` over `x₀`, and
+no stack root `D.root i x₀` lies strictly between `lo` and `hi` over `x₀`. Then for every base
+point `x` and height `t`, `t` lies strictly above `lo` over `x` if and only if `D.root i x < t`
+for every stack index `i` with `D.root i x₀ < t₀`. -/
 private theorem below_iff (hlo : Below P lo x₀ t₀) (hhi : Above P hi x₀ t₀)
     (hno : ∀ i, ¬(Below P lo x₀ (D.root i x₀) ∧ Above P hi x₀ (D.root i x₀))) (x : X) (t : ℝ) :
     Below P lo x t ↔ ∀ i, D.root i x₀ < t₀ → D.root i x < t := by
@@ -242,8 +244,9 @@ theorem _root_.HexCoveringsTheory.IsStackCell.exists_mem {E : Set (X × ℝ)}
   · obtain ⟨z, hz, hzx⟩ := (fst_image_sectorSet D.strictMono_root j).symm ▸ mem_univ x
     exact ⟨z.2, hzx ▸ hz⟩
 
-/-- **Fibre coverage.** If cells valid at a sample `x₀` cover the fibre over `x₀`, they cover
-the whole cylinder over the base. -/
+/-- **Fibre coverage.** Let `D` be a delineation of the family `P` over the base `X`. If every
+cell of `cells` is valid at the sample `x₀` and the cells cover the fibre `{x₀} × ℝ`, then they
+cover the whole cylinder `X × ℝ`. -/
 theorem cover (D : TauCeti.Delineation P) {cells : Set (Cell ι)} (hvalid : ∀ c ∈ cells, c.Valid P x₀)
     (hcover : ∀ t, ∃ c ∈ cells, (x₀, t) ∈ c.set P) (z : X × ℝ) :
     ∃ c ∈ cells, z ∈ c.set P := by

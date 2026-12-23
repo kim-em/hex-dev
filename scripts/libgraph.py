@@ -113,6 +113,7 @@ BUILD_ONLY_LIBS = {
     "HexMvLintTests",
     "HexRealFormulaLintTests",
     "HexCADTheoryLintTests",
+    "HexCoveringsTheoryLintTests",
     "HexReflectLintTests",
     "HexRationalFnTests",
     "HexReleaseTests",

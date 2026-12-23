@@ -316,6 +316,9 @@ private theorem evalPoly_swapK {n : ℕ} (z : Fin n → ℝ) (i j : Fin n) :
     rw [getD_swap he]
     rfl
 
+/-- If every exponent list of `f` has length `n`, exchanging the exponents of `x_i` and `x_j` in
+every term (`swapK`) renames the variables of the real polynomial `kpoly n f` by the
+transposition `Equiv.swap i j`. -/
 private theorem kpoly_swapK {n : ℕ} {f : KPoly} (hf : ∀ u ∈ f, u.1.length = n) (i j : Fin n) :
     kpoly n (Hex.CAD.Cert.swapK i j f) = MvPolynomial.rename (Equiv.swap i j) (kpoly n f) := by
   have hs : ∀ u ∈ Hex.CAD.Cert.swapK i j f, u.1.length = n := by
@@ -670,8 +673,13 @@ structure McGood (path : Cert.Path) (k : ℕ) : Prop extends PathGood path k whe
 
 variable {path : Cert.Path}
 
-/-- **McCallum lifting** at a checked level: the family is delineated over the base, and every
-stack cell is an analytic submanifold on which every member has constant order. -/
+/-- **McCallum lifting** at a checked level. Let the path satisfy `McGood`, so its set
+`pathSet path k` is a preconnected analytic submanifold, here also nonempty. Let every member
+of `fam` have exponent lists of length `k + 1`, let the checked projection `qs` satisfy
+`McSpec k fam qs` with every element of constant order on the base, and let each member have a
+nonzero fibre over some base point `x₀`, that is, not be nullified there. Then the family is
+delineated over the base, and every cell of the stack is an analytic submanifold on which every
+member, as a polynomial in `k + 1` variables, has constant order. -/
 theorem McGood.exists_delineation (hgood : McGood path k)
     (hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) (hs : McSpec k fam qs)
     (hord : ∀ q ∈ qs, OrderConst (pathSet path k) (kpoly k q))

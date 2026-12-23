@@ -665,10 +665,15 @@ theorem valid_spec {c : KPoly} (h : valid k c = true) :
   simp only [valid, Bool.and_eq_true] at h
   exact ⟨MvPoly.Kernel.isCanonical_iff.mp h.1, (digitsOK_iff c).mp h.2⟩
 
+/-- If the checker's test `valid k c` accepts the term list `c`, packing it gives the Kronecker
+substitution of its denotation: `den (pack c) = kronP k (denote c)`. -/
 private theorem den_pack_of_valid {c : KPoly} (h : valid k c = true) :
     den (pack c) = kronP k (MvPoly.Kernel.denote c) :=
   den_pack (valid_spec h).1.1
 
+/-- If the checker's test `valid k c` accepts the term list `c`, its denotation has degree at
+most `B0 = 2^digitBits - 1` in every variable (`Bd B0`), since every exponent entry of `c` fits
+one digit of a packed exponent. -/
 private theorem bd_of_valid {c : KPoly} (h : valid k c = true) :
     Bd B0 (MvPoly.Kernel.denote c : RealFormula.Poly k) :=
   bd_denote (valid_spec h).2
@@ -681,6 +686,8 @@ private theorem denote_ne_zero {c : KPoly} (hc : MvPoly.Kernel.Canonical k c)
   have := (MvPoly.Kernel.isZero_iff (cmp := Mono.lex) hc).mpr h0
   cases c <;> simp_all [MvPoly.Kernel.isZero]
 
+/-- If `valid k` accepts every term list of `L`, packing the entries of `L` and taking their
+denotations gives the Kronecker substitutions `kronP k` of the denoted coefficients `dl L`. -/
 private theorem map_pack_den {L : List KPoly} (hL : ∀ x ∈ L, valid k x = true) :
     (L.map pack).map den = (dl L : List (RealFormula.Poly k)).map (kronP k) := by
   simp only [dl, List.map_map]
@@ -1161,7 +1168,8 @@ private theorem scale_one' (p : DensePoly (RealFormula.Poly k)) : DensePoly.scal
 
 /-- A certificate for `Res(f, g)` as identities in `ℤ[x₀, …, x_{k-1}]`: the inputs are canonical
 with nonzero leading coefficients and `deg f ≥ deg g ≥ 1`, `h₂ = lc(g)^δ`, Brown's first
-pseudo-remainder is `(-1)^(δ+1) · g₃`, and the later steps are a `Run` returning `r`. -/
+pseudo-remainder is `(-1)^(δ+1) · g₃`, and either `g₃` is zero and `r = []`, or `g₃` has a
+nonzero leading coefficient and the later steps are a `Run` returning `r`. -/
 def Start (f g : List KPoly) (c : Cert) (r : KPoly) : Prop :=
   (∀ x ∈ f, MvPoly.Kernel.Canonical k x) ∧ (∀ x ∈ g, MvPoly.Kernel.Canonical k x) ∧
   MvPoly.Kernel.Canonical k c.h₂ ∧ 1 < g.length ∧ g.length ≤ f.length ∧
@@ -1245,7 +1253,12 @@ theorem start_sound {f g : List KPoly} {c : Cert} {r : KPoly} (h : Start (k := k
     hn0, hh₂']
   exact run_sound c.steps g c.g₃ c.h₂ r _ _ hgv' hnv hgtop' hntop' hnlen hh₂0 rfl (by omega) h
 
-/-- An accepted packed `check` establishes its `Start`. -/
+/-- If the packed `check k f g c` accepts with result `r`, then `Start f g c r` holds: the inputs
+are canonical with nonzero leading coefficients and `deg f ≥ deg g ≥ 1`, `c.h₂` denotes `lc(g)^δ`
+with `δ = deg f - deg g`, the first pseudo-remainder of `f` by `g` is `(-1)^(δ+1) · c.g₃`, and
+either `c.g₃` is zero and `r = []`, or the later steps are a `Run` returning `r`. By `start_sound`,
+`r` then denotes the principal subresultant coefficient of index `0` of the polynomials `f` and `g`
+denote, that is, their resultant. -/
 theorem check_start {f g : List KPoly} {c : Cert} {r : KPoly}
     (h : check k f g c = some r) : Start (k := k) f g c r := by
   unfold check at h
@@ -1325,8 +1338,10 @@ theorem start_psc {v w : DensePoly (RealFormula.Poly k)} {c : Cert} {r : KPoly}
     (MvPoly.Kernel.denote r : RealFormula.Poly k) = Poly.psc v w v.natDegree w.natDegree 0 := by
   rw [start_psc' h, Fp_coeffLists, Fp_coeffLists]
 
-/-- **Soundness of `check`.** An accepted certificate for the coefficient lists of `v` and `w`
-returns their resultant. -/
+/-- **Soundness of `check`.** If `check` accepts a certificate for the coefficient lists of `v`
+and `w` with result `r`, then the polynomial that `r` denotes equals the principal subresultant
+coefficient of index `0`, `Poly.psc v w v.natDegree w.natDegree 0`, the resultant of `v` and
+`w`. -/
 theorem check_sound {v w : DensePoly (RealFormula.Poly k)} {c : Cert} {r : KPoly}
     (h : check k (coeffLists v) (coeffLists w) c = some r) :
     (MvPoly.Kernel.denote r : RealFormula.Poly k) = Poly.psc v w v.natDegree w.natDegree 0 :=

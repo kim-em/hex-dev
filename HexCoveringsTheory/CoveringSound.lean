@@ -39,7 +39,8 @@ section Required
 variable {k : ℕ} {fam : List KPoly} {pts : List (Covering.Bound × Cert.Counts)}
   {children : List Node}
 
-/-- The chain points of a checked covering are its chain. -/
+/-- If reading the counts of every bound of `chain` succeeds, with result `pts` pairing each
+bound with its counts, then the bounds of `pts` are `chain`, in the same order. -/
 private theorem map_fst_of_mapM {chain : List Covering.Bound} :
     ∀ {pts : List (Covering.Bound × Cert.Counts)},
       chain.mapM (fun b ↦ b.point.counts.map (b, ·)) = some pts → pts.map Prod.fst = chain := by
@@ -209,6 +210,9 @@ theorem PtOK.isRootOf (hk : path.length = k) {cs : Cert.Counts} {y : List ℝ}
   simp only [Nat.add_sub_cancel] at this
   rwa [famFibre_take (by have := h.2.1; omega) (h.mem hk)] at this
 
+/-- If the counts of the point `p` are computed (`p.counts = some cs`), its sample has `k + 1`
+coordinates, and the path test `Cert.memPath cs path` accepts, then the real point `y` of the
+sample satisfies `PtOK`: the counts `cs` are correct at `y`, and `y` lies over the path. -/
 private theorem ptOK_of_counts {p : Cert.Point} {cs : Cert.Counts} (hpc : p.counts = some cs)
     (hlen : p.sample.coords.length = k + 1) (hmp : Cert.memPath cs path = true) :
     ∃ y, PtOK path k cs y := by
@@ -911,6 +915,11 @@ theorem child_good {chain : List Covering.Bound} (hch : pts.map Prod.fst = chain
       (hml m hm)
 
 omit harity in
+/-- On a good path whose chain points are correct (`hpts`) and whose required families are
+delineated (`hfams`), suppose the checker accepts `aboveLo` for every pair of consecutive chain
+points. Then the chain bound functions are weakly increasing in the index: for `i ≤ j` within the
+chain, the bound function of chain point `i` is at most that of chain point `j` at every base
+point `x`. -/
 private theorem chainBound_le
     (hlo : (pts.zip (pts.drop 1)).all (fun ((b, _), (_, cs')) ↦
       Cert.aboveLo cs' (k + 1) fam (some (b.member, b.index))) = true)
@@ -1108,6 +1117,8 @@ def NodeOK (op : Operator) (Inv : Cert.Path → ℕ → Prop) (n : ℕ) (φ : Ke
     ∀ rc, node.head.1.resolve chain = some rc →
     ∀ ρ : Fin n → ℝ, InPath (path ++ [⟨rc, fam, node.head.2.1⟩]) (List.ofFn ρ) → ¬ φ.toProp ρ
 
+/-- If `checkNode` accepts a node, the cell of the node resolves against the chain: its chain
+indices name chain points, giving a certificate cell `rc`. -/
 private theorem resolve_of_checkNode {fuel : ℕ} {path : Cert.Path} {k : ℕ} {fam : List KPoly}
     {chain : List Covering.Bound} {pts : List (Covering.Bound × Cert.Counts)} {node : Node}
     (h : checkNode n φ op fuel path k fam chain pts node = true) :
@@ -1262,8 +1273,10 @@ theorem checkRefutation_sound {n : ℕ} {φ : Kernel.Body} {cert : RefutationCer
     (h : checkRefutation n φ cert = true) : ¬ ∃ ρ : Fin n → ℝ, φ.toProp ρ :=
   checkRefutationWith_sound lifting_collins h
 
-/-- **Refutation soundness for shared formulas.** A covering-characterization refutation of
-`¬ φ` proves `φ` everywhere. -/
+/-- **Refutation soundness for shared formulas.** If `Covering.checkRefutation` accepts the
+covering-characterization certificate `cert : Covering.RefutationCert` for the kernel encoding
+`(QF.not φ).kernelBody` of `¬ φ`, then the quantifier-free formula `φ` holds at every point
+`ρ : Fin n → ℝ`. -/
 theorem checkRefutation_sound_not {n : ℕ} {φ : QF n} {cert : RefutationCert}
     (h : checkRefutation n (QF.not φ).kernelBody cert = true) (ρ : Fin n → ℝ) :
     φ.toProp ρ := by
