@@ -61,7 +61,8 @@ The evidence is the scan in
 - `Scan2.lean.txt` (output `scan2.out`) enumerates, by the same walk, the
   theorems of `Hex.RCF`, `Hex.VirtualSubst`, `Hex.Coverings`,
   `HexCoveringsTheory`, `Hex.CAD` and `HexCADTheory` that each proof term
-  uses (the last column). It then walks the full imported Hex constant
+  uses; the last column names the principal one, and the prose below names
+  the supporting ones. It then walks the full imported Hex constant
   closure of each of them, searching only for `Hex.RCF.check_sound`,
   `HexCADTheory.checkQE_formula`, `checkRefutationWith_sound` and the
   virtual-substitution elimination theorems `qe_correct`,
@@ -75,7 +76,7 @@ depend on `HexRealTactic` (their `deps` in `libraries.yml`), so no theorem
 of theirs can mention one. `HexRealCoefficients` does depend on it, which is
 why path 14 with that library imported is stated separately below.
 
-| # | Path | Dispatched to | Bridges (`Hex.RealTactic`) | Method lemma in the proof term |
+| # | Path | Dispatched to | Bridges (`Hex.RealTactic`) | Principal method lemma in the proof term |
 | --- | --- | --- | --- | --- |
 | 1 | univariate, `∀ x : ℝ, x ^ 2 + 1 > 0` | univariate | none | `Hex.RCF.check_sound` |
 | 2 | Positivstellensatz, `∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y` | `psatz` | none | `Hex.VirtualSubst.refuteSentence_correct` |
@@ -115,8 +116,9 @@ that [#12447](https://github.com/kim-em/hex-dev/issues/12447) asks
 (paths 2 and 9 to 11, the `psatz` route, where the leaf check is inside
 `Kernel.refuteSentence`). The sixth, `decideCert_correct`, closes the
 certificate mode of the standalone `virtual_subst` tactic, which `rcf` does
-not use (`rcf` runs the default configuration). `Kernel.traceStep` is the only
-virtual-substitution theorem the substitution of path 12 uses.
+not use (`rcf` runs the default configuration). On path 12, `Kernel.traceStep` is
+the only `Hex.VirtualSubst` theorem that `Scan2` reports in the proof term;
+the bridge `Gauss.ofParts` itself applies `Hex.VirtualSubst.kernelParts_correct`.
 
 Path 14 depends on the `@[rcf_handler]` extension point of the univariate
 method, which `HexRealCoefficients` registers (§ Placement and naming):
