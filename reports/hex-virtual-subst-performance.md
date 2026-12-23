@@ -185,7 +185,7 @@ Same-work control (run 3, `rootsHash`, commit `1679b63823`): the timed function 
 result hash, over the `roots` output computed once as preparation and kept resident, so every
 call does the same `Θ(k²)` visits with no sign computations and no allocation. It also grows faster than
 `k²`: medians 3.37, 22.8 and 132 ms at `k = 32`, 64 and 128 (local exponents 2.76 and 2.53;
-lean-bench `β = +0.403`, inconclusive), which is 20, 34 and 49 ns per output node. A walk whose
+lean-bench `β = +0.403`; a single run, whose verdict is inconclusive), which is 20, 34 and 49 ns per output node. A walk whose
 operation count is fixed by the counts above, and which allocates nothing, therefore shows the
 same growth in per-node cost with the output's size, which supports the working-set explanation. At `k = 128` the hash is
 18% of the `roots` median (132 of 723 ms), in line with the profile's 16.4%.
