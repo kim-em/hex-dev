@@ -141,8 +141,10 @@ def nnfCut : Nat → Bool → @& Formula → Formula
   | k + 1, true, .iff p q => .iff (nnfCut k true p) (nnfCut k true q)
   | k + 1, false, .iff p q => .iff (nnfCut k false p) (nnfCut k true q)
 
-/-- For every native recursion depth `k`, `nnfCut k pos φ` is the negation normal form of `φ`
-under polarity `pos`. -/
+/-- For every cutoff and polarity, `nnfCut` gives the same formula as `nnf`: both push negation
+through conjunctions and disjunctions, complement negated atom comparisons, and retain
+biconditionals, putting a biconditional's negation on its left operand. Negative polarity starts by
+negating the input. -/
 theorem nnfCut_eq : ∀ (k : Nat) (pos : Bool) (φ : Formula), nnfCut k pos φ = nnf pos φ
   | 0, pos, φ => by rw [nnfCut, nnfGo_visit, nnfGo]
   | _ + 1, true, .atom _ _ | _ + 1, false, .atom _ _ | _ + 1, true, .tt | _ + 1, false, .tt
@@ -155,8 +157,10 @@ theorem nnfCut_eq : ∀ (k : Nat) (pos : Bool) (φ : Formula), nnfCut k pos φ =
 /-- `nnf` at bounded native stack (`nnf_eq_nnfImpl`). -/
 @[inline] def nnfImpl (pos : Bool) (φ : Formula) : Formula := nnfCut 64 pos φ
 
-/-- Under each polarity, `nnfImpl`, recursing natively to depth 64, gives the same negation
-normal form as `nnf`. -/
+/-- For every polarity, `nnfImpl`, with cutoff `64`, gives the same formula as `nnf`: both push
+negation through conjunctions and disjunctions, complement negated atom comparisons, and retain
+biconditionals, putting a biconditional's negation on its left operand. Negative polarity starts by
+negating the input. -/
 @[csimp] theorem nnf_eq_nnfImpl : @nnf = @nnfImpl := by
   funext pos φ; exact (nnfCut_eq 64 pos φ).symm
 
@@ -620,9 +624,9 @@ after the factors `acc` (last first) and the strictness `st`, in constant stack 
     | (some (p, s), m) => factorsBy g m is (p :: acc) (st && s)
     | (none, _) => none
 
-/-- If `m` is good and `g` reads every premise of `is` as `cs` does, then `factorsBy g m is acc st`
-gives, besides its cache, `factorList cs is` with `acc.reverse` prepended and `st` joined by `&&` to
-the strictness, and every cache it gives is good. -/
+/-- With a valid square cache and matching premise lookups, `factorsBy` propagates failure from
+`factorList`; on success it prepends `acc.reverse` to the factors, conjoins the strictness flag
+with `st`, and returns a valid square cache. -/
 theorem factorsBy_spec {g : Nat → Option Formula} {cs : List Formula} :
     ∀ (m : SquareCache) (is : List Nat) (acc : List ListPoly) (st : Bool),
       SquareCache.Good cs m → (∀ i ∈ is, g i = cs[i]?) →
@@ -658,8 +662,9 @@ the values `acc` (last first), in constant stack space. -/
           st && t.squares.isEmpty && decide (0 < t.weight)) :: acc)
     | none => none
 
-/-- If `m` is good and `g` reads every premise referenced by `ts` as `cs` does, then
-`productValuesBy g m ts acc` is `productValues cs ts` with `acc.reverse` prepended. -/
+/-- With a valid square cache and matching factor lookups, `productValuesBy` propagates failure
+from `productValues`, or prepends `acc.reverse` to its successful list of product values and
+flags. -/
 theorem productValuesBy_eq {g : Nat → Option Formula} {cs : List Formula} :
     ∀ (m : SquareCache) (ts : List Product) (acc : List (ListPoly × Bool)),
       SquareCache.Good cs m → (∀ t ∈ ts, ∀ i ∈ t.factors, g i = cs[i]?) →
@@ -813,7 +818,9 @@ def inequalitySumBy (g : Nat → Option Formula) (ineqs : List (Nat × Nat)) :
     Option (ListPoly × Bool) :=
   (inequalityRowsBy g ineqs [] false).map fun r => (MvPoly.Kernel.mergeRows r.1.length r.1, r.2)
 
-/-- When `g` reads every premise as `cs` does, `inequalitySumBy g` is `inequalitySum cs`. -/
+/-- Reading the premises through a lookup that matches `cs` gives the same sum of weighted
+inequality rows and the same flag for a strict premise with a positive multiplier as reading them
+from `cs`, and the same rejection of invalid references. -/
 theorem inequalitySumBy_eq {g : Nat → Option Formula} {cs : List Formula}
     (hg : ∀ i, g i = cs[i]?) (ineqs : List (Nat × Nat)) :
     inequalitySumBy g ineqs = inequalitySum cs ineqs := by
@@ -825,7 +832,9 @@ theorem inequalitySumBy_eq {g : Nat → Option Formula} {cs : List Formula}
 def equalitySumBy (g : Nat → Option Formula) (eqs : List (Nat × ListPoly)) : Option ListPoly :=
   (equalityRowsBy g eqs []).map fun rs => MvPoly.Kernel.mergeRows rs.length rs
 
-/-- When `g` reads every premise as `cs` does, `equalitySumBy g` is `equalitySum cs`. -/
+/-- Reading the premises through a lookup that matches `cs` gives the same sum of polynomial
+multiples of equality premises as reading them from `cs`, and the same rejection of invalid
+references. -/
 theorem equalitySumBy_eq {g : Nat → Option Formula} {cs : List Formula}
     (hg : ∀ i, g i = cs[i]?) (eqs : List (Nat × ListPoly)) :
     equalitySumBy g eqs = equalitySum cs eqs := by
@@ -840,7 +849,9 @@ def productSumBy (g : Nat → Option Formula) (terms : List Product) : Option (L
     some (MvPoly.Kernel.mergeRows vs.length (vs.map (·.1)), vs.any (·.2))
   | none => none
 
-/-- When `g` reads every premise as `cs` does, `productSumBy g` is `productSum cs`. -/
+/-- Reading the premises through a lookup that matches `cs` gives the same sum of weighted
+products and the same flag for a strict product as reading them from `cs`, and the same rejection
+of invalid references. -/
 theorem productSumBy_eq {g : Nat → Option Formula} {cs : List Formula}
     (hg : ∀ i, g i = cs[i]?) (terms : List Product) :
     productSumBy g terms = productSum cs terms := by
@@ -880,7 +891,8 @@ def Leaf.checkBy (g : Nat → Option Formula) : Leaf → Bool
       | none => false
     | _, _ => false
 
-/-- When `g` reads every premise as `cs` does, `r.checkBy g` is `r.check cs`. -/
+/-- Reading the premises through a lookup that matches `cs` gives the same acceptance decision
+for the leaf's contradiction rule as reading them from `cs`. -/
 theorem Leaf.checkBy_eq {g : Nat → Option Formula} {cs : List Formula} (hg : ∀ i, g i = cs[i]?)
     (r : Leaf) : r.checkBy g = r.check cs := by
   cases r <;> simp only [Leaf.checkBy, Leaf.check, hg, inequalitySumBy_eq hg, equalitySumBy_eq hg,
@@ -934,8 +946,9 @@ def expandAt (cs : Conjuncts) (flat : Bool) (i : Nat) (p : Formula) : Conjuncts 
   | true, y :: ys => (cs.set i y).insertAll (i + 1) ys
   | _, _ => Seq.ofList (expand (cs.toList.set i p))
 
-/-- For a sized sequence `cs` whose `flat` flag is correct and `i` below its length,
-`expandAt cs flat i p` is sized and has the conjuncts `expand (cs.toList.set i p)`. -/
+/-- For a sized sequence and an in-range index, if `flat = true` implies every entry is a
+non-conjunction, `expandAt` returns a sized sequence whose list is `expand` after replacing entry
+`i` by `p`. -/
 theorem expandAt_spec {cs : Conjuncts} {flat : Bool} {i : Nat} (p : Formula) (hs : cs.Sized)
     (hf : flat = true → ∀ c ∈ cs.toList, c.isAnd = false) (hi : i < cs.toList.length) :
     (expandAt cs flat i p).Sized ∧ (expandAt cs flat i p).toList = expand (cs.toList.set i p) := by
@@ -1031,8 +1044,9 @@ def refuteLoop {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget) :
         else pure false
 termination_by ps => (ps.map fun p => sizeOf p.r).sum
 
-/-- A pending check whose conjuncts are those of a sized sequence, flat as claimed, with conjunct
-`i` replaced by a formula `a` that is not a conjunction, is good. -/
+/-- If `cs` is sized and its entries are non-conjunctions whenever `flat` is true, a thunk
+holding `cs.set i a` gives a good pending check for a non-conjunction `a`; an out-of-range index
+leaves the entries unchanged. -/
 theorem Pending.good_set {cs : Conjuncts} {flat : Bool} (hs : cs.Sized)
     (hf : flat = true → ∀ c ∈ cs.toList, c.isAnd = false) (n i : Nat) (a : Formula)
     (ha : a.isAnd = false) (r : Refutation) :
@@ -1387,9 +1401,9 @@ def refuteSentenceM {m : Type → Type} [Monad m] (tick : m Unit) (qs : List Qua
     refuteM tick budget qs.length (expand [nnf false φ]) r
   else pure false
 
-/-- In `Id` with the trivial `tick`, `refuteSentenceM` and `Kernel.refuteSentence` make the same
-decision: both require every quantifier of `qs` to be universal and check `r` as a refutation
-of the negated matrix `φ`. -/
+/-- In `Id` with `tick := pure ()`, `refuteSentenceM` and `Kernel.refuteSentence` both accept
+exactly when the prefix is universal, the matrix is valid at arity `qs.length`, and `r` refutes
+the flattened conjuncts of the negated matrix in negation normal form. -/
 theorem refuteSentenceM_id (qs : List Quantifier) (φ : Formula) (r : Refutation)
     (budget : Budget) :
     Id.run (refuteSentenceM (pure ()) qs φ r budget) = Kernel.refuteSentence qs φ r budget := by
@@ -1459,7 +1473,7 @@ structure Tags where
   len : Nat
   /-- Whether no conjunct is a conjunction. -/
   flat : Bool
-  /-- The index of the first conjunct that closes a branch. -/
+  /-- The first index containing literal `false` or a failed constant comparison. -/
   closed : Option Nat
   /-- The first index where the depth-three `closesAt` tests detect a closing conjunct on both
   sides of a disjunction split or in both cases of a biconditional split. -/
