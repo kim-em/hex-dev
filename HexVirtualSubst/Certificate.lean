@@ -93,7 +93,8 @@ def slotGo (p : ListPoly) : List ListPoly → Nat → Option Nat
   | [], _ => none
   | q :: qs, i => if q == p then some i else slotGo p qs (i + 1)
 
-/-- `slotGo p ps i` is the position `slot p ps` shifted by `i`. -/
+/-- `slotGo p ps i` is `i` plus the position of the first `q` with `q == p` in `ps`, or `none`
+when there is no such `q`. -/
 theorem slotGo_eq (p : ListPoly) :
     ∀ (ps : List ListPoly) (i : Nat), slotGo p ps i = (slot p ps).map (· + i)
   | [], _ => rfl
@@ -170,8 +171,9 @@ def eval (a : Array Int) : Indexed → Bool
   | .or φ ψ => eval a φ || eval a ψ
   | .iff φ ψ => eval a φ == eval a ψ
 
-/-- Evaluating `ofFormula ps φ` on the array of `v` is `signEval` of `φ` under the signs
-`signOf ps v`. -/
+/-- Evaluating `ofFormula ps φ` on the array of `v` evaluates `φ` with each atom polynomial given
+the sign that pairing `ps` with `v` assigns to its first occurrence in `ps`, and the sign `0` when
+it does not occur in `ps` or `v` has no entry at that position. -/
 theorem eval_ofFormula (ps : List ListPoly) (v : List Int) (φ : Formula) :
     (ofFormula ps φ).eval v.toArray = signEval (signOf ps v) φ := by
   induction φ with
@@ -478,9 +480,9 @@ theorem rowsFrom_spec (φ ψ : Indexed) : ∀ (j : Nat) (a : Array Int) (pre res
     andThen (rowsWith e φ ψ j (a.set! j (-1))) fun a =>
       andThen (rowsWith e φ ψ j (a.set! j 0)) fun a => rowsWith e φ ψ j (a.set! j 1)
 
-/-- With the evaluator `Indexed.eval`, `rowsWith` gives the same result and array as `rowsFrom`:
-whether `φ` and `ψ` agree on every sign row of the positions below `j`, with the signs of `a`
-from position `j` on preserved. -/
+/-- With the evaluator `Indexed.eval`, `rowsWith` is `rowsFrom`. The two traversals return the same
+agreement flag and array. If `a` has at least `j` entries, the flag tests agreement for every
+assignment of signs to the first `j` entries with the suffix fixed. -/
 theorem rowsWith_eval (φ ψ : Indexed) :
     ∀ (j : Nat) (a : Array Int), rowsWith (fun a φ => φ.eval a) φ ψ j a = rowsFrom φ ψ j a
   | 0, _ => rfl
@@ -493,9 +495,9 @@ def rowsImpl (φ ψ : Indexed) (j : Nat) (a : Array Int) : Bool × Array Int :=
   if φ.shallow && ψ.shallow then rowsWith Indexed.evalNative φ ψ j a
   else rowsWith (fun a φ => φ.eval a) φ ψ j a
 
-/-- `rowsImpl φ ψ j a` gives the same result and array as `rowsFrom φ ψ j a`: whether `φ` and `ψ`
-agree on every sign row of the positions below `j`, with the signs of `a` from position `j` on
-preserved. -/
+/-- The two traversals return the same agreement flag and array. If `a` has at least `j` entries,
+the flag tests agreement for every assignment of signs to the first `j` entries with the suffix
+fixed. -/
 @[csimp] theorem rowsFrom_eq_rowsImpl : @rowsFrom = @rowsImpl := by
   funext φ ψ j a
   unfold rowsImpl
@@ -547,7 +549,8 @@ def conjunctsOnto : Formula → List Formula → List Formula
   | .and p q, acc => conjunctsOnto p (conjunctsOnto q acc)
   | p, acc => p :: acc
 
-/-- `disjunctsOnto φ acc` is `disjuncts φ ++ acc`. -/
+/-- `disjunctsOnto φ acc` flattens the disjunctions of `φ` into their disjuncts in left-to-right
+order, followed by `acc`. -/
 theorem disjunctsOnto_eq : ∀ (φ : Formula) (acc : List Formula),
     disjunctsOnto φ acc = disjuncts φ ++ acc
   | .or p q, acc => by
@@ -555,7 +558,8 @@ theorem disjunctsOnto_eq : ∀ (φ : Formula) (acc : List Formula),
       List.append_assoc]
   | .atom .., _ | .tt, _ | .ff, _ | .not _, _ | .and .., _ | .iff .., _ => rfl
 
-/-- `conjunctsOnto φ acc` is `conjuncts φ ++ acc`. -/
+/-- `conjunctsOnto φ acc` flattens the conjunctions of `φ` into their conjuncts in left-to-right
+order, followed by `acc`. -/
 theorem conjunctsOnto_eq : ∀ (φ : Formula) (acc : List Formula),
     conjunctsOnto φ acc = conjuncts φ ++ acc
   | .and p q, acc => by
@@ -1038,8 +1042,9 @@ private theorem modifyAt_iff₀ (g : Formula → Option Formula) (path : List Na
 private theorem modifyAt_iff₁ (g : Formula → Option Formula) (path : List Nat) (p q : Formula) :
     modifyAt g (1 :: path) (.iff p q) = (modifyAt g path q).map (.iff p ·) := rfl
 
-/-- If `f` gives, on every formula, an edit agreeing with `g` with correct counts, then so does
-`modifyC f path` for `modifyAt g path`. -/
+/-- If `f` agrees with `g` on failure and on the replacement formula, and its counts account for
+each successful replacement, then editing at `path` agrees with `modifyAt g path` and its counts
+account for the change in the whole formula. -/
 theorem modifyC_good {f : Formula → Edit} {g : Formula → Option Formula}
     (hf : ∀ φ, (f φ).Good φ g) :
     ∀ (path : List Nat) (φ : Formula), (modifyC f path φ).Good φ (modifyAt g path)
@@ -1169,7 +1174,8 @@ def applyTraceFrom (budget : Budget) : Nat → Nat → List Step → Formula →
       | .fail => none
     else none
 
-/-- `applyTraceFrom`, started from the node and term counts of `φ`, is `applyTrace`. -/
+/-- Started from the exact node and term counts of `φ`, `applyTraceFrom` makes the same successive
+edits as `applyTrace` and rejects at the same step-size, node, or term budget check. -/
 theorem applyTraceFrom_eq (budget : Budget) :
     ∀ (ss : List Step) (φ : Formula),
       applyTraceFrom budget (Formula.nodeCount φ) (Formula.termCount φ) ss φ =
@@ -1287,10 +1293,10 @@ def checkElimImpl (q : Quantifier) (n : Nat) (φ : Formula) (p : Proposal)
       | none => false
     | .declined _ => false
 
-/-- `checkElimImpl`, like `checkElim`, accepts the proposal `p` exactly when its output has arity
-`n` and fits the budget, its trace has at most `budget.maxSteps` steps and rewrites the exact
-elimination of `φ` under `q`, and the rewritten formula is the output or agrees with it on every
-row of a sign truth table of at most `maxRows` rows. -/
+/-- Both checkers accept exactly when the proposed output is valid at arity `n` and fits the size
+budget, elimination and replay of a trace within the step limit succeed, and the replay result
+either equals the proposal syntactically or agrees with it after normalizing both formulas' atom
+polynomials on a sign table within `maxRows`. -/
 @[csimp] theorem checkElim_eq_checkElimImpl : @checkElim = @checkElimImpl := by
   funext q n φ p budget maxRows
   unfold checkElim checkElimImpl Proposal.admissible
@@ -1358,9 +1364,10 @@ def checkPrefixImpl (n : Nat) (qs : List Quantifier) (φ : Formula) (cert : List
     ss.foldl (prefixStep budget maxRows) (if decide (φ.Valid m) then some φ else none)
   | (_, false, _) => none
 
-/-- `checkPrefixImpl`, like `checkPrefix`, returns the outermost proposed output when the
-certificate has one proposal per quantifier of `qs`, the matrix `φ` is valid, and each proposal
-is accepted for the output of the quantifiers inside it, and `none` otherwise. -/
+/-- Both checkers return `φ` for an empty prefix and certificate when `φ` is valid at arity `n`.
+For a nonempty prefix, they return the output of the outermost proposal after validating the
+matrix at arity `n + qs.length` and accepting one proposal per quantifier from the inside out.
+Rejection returns `none`. -/
 @[csimp] theorem checkPrefix_eq_checkPrefixImpl : @checkPrefix = @checkPrefixImpl := by
   funext n qs φ cert budget maxRows
   induction qs generalizing n cert with
@@ -1424,8 +1431,11 @@ def checkStepsImpl (n : Nat) (qs : List Quantifier) (φ : Formula) (cert : List 
       (if decide (φ.Valid m) then .ok φ else .error (m, .malformed))
   | (m, false, _) => .error (m, .certificateRejected)
 
-/-- `checkStepsImpl`, like `checkSteps`, returns the outermost proposed output when the certificate
-is accepted, and otherwise the coordinate and reason of the first rejection, innermost first. -/
+/-- Both checkers return `φ` for an empty prefix and certificate when `φ` is valid at arity `n`.
+For a nonempty prefix, they return the output of the outermost proposal after validating the
+matrix at arity `n + qs.length` and accepting one proposal per quantifier from the inside out.
+Rejection returns the coordinate and reason of a length mismatch, a malformed matrix, or the
+first failed proposal checked from the inside out. -/
 @[csimp] theorem checkSteps_eq_checkStepsImpl : @checkSteps = @checkStepsImpl := by
   funext n qs φ cert budget maxRows
   induction qs generalizing n cert with
@@ -1482,9 +1492,9 @@ def rowsFromM {m : Type → Type} [Monad m] (tick : m Unit) (φ ψ : Indexed) :
     andThenM (rowsFromM tick φ ψ j (a.set! j (-1))) fun a =>
       andThenM (rowsFromM tick φ ψ j (a.set! j 0)) fun a => rowsFromM tick φ ψ j (a.set! j 1)
 
-/-- In `Id` with the trivial `tick`, `rowsFromM` gives the same result and array as `rowsFrom`:
-whether `φ` and `ψ` agree on every sign row of the positions below `j`, with the signs of `a`
-from position `j` on preserved. -/
+/-- In `Id` with `tick := pure ()`, `rowsFromM` is `rowsFrom`. The two traversals return the same
+agreement flag and array. If `a` has at least `j` entries, the flag tests agreement for every
+assignment of signs to the first `j` entries with the suffix fixed. -/
 theorem rowsFromM_id (φ ψ : Indexed) :
     ∀ (j : Nat) (a : Array Int), Id.run (rowsFromM (pure ()) φ ψ j a) = rowsFrom φ ψ j a
   | 0, a => rfl
@@ -1506,9 +1516,10 @@ theorem rowsFromM_id (φ ψ : Indexed) :
     andThenM (rowsWithM tick e φ ψ j (a.set! j (-1))) fun a =>
       andThenM (rowsWithM tick e φ ψ j (a.set! j 0)) fun a => rowsWithM tick e φ ψ j (a.set! j 1)
 
-/-- With the evaluator `Indexed.eval`, `rowsWithM tick` is `rowsFromM tick`: both run `tick` before
-each row and check whether `φ` and `ψ` agree on every sign row of the positions below `j`, with
-the signs of `a` from position `j` on preserved. -/
+/-- With the evaluator `Indexed.eval`, `rowsWithM tick` is `rowsFromM tick`. The two traversals
+return the same agreement flag and array. If `a` has at least `j` entries, the flag tests agreement
+for every assignment of signs to the first `j` entries with the suffix fixed. Both run `tick` before
+each row they visit. -/
 theorem rowsWithM_eval {m : Type → Type} [Monad m] (tick : m Unit) (φ ψ : Indexed) :
     ∀ (j : Nat) (a : Array Int),
       rowsWithM tick (fun a φ => φ.eval a) φ ψ j a = rowsFromM tick φ ψ j a
@@ -1522,9 +1533,9 @@ def rowsMImpl {m : Type → Type} [Monad m] (tick : m Unit) (φ ψ : Indexed) (j
   if φ.shallow && ψ.shallow then rowsWithM tick Indexed.evalNative φ ψ j a
   else rowsWithM tick (fun a φ => φ.eval a) φ ψ j a
 
-/-- `rowsMImpl tick`, like `rowsFromM tick`, runs `tick` before each row and checks whether `φ`
-and `ψ` agree on every sign row of the positions below `j`, with the signs of `a` from position
-`j` on preserved. -/
+/-- The two traversals return the same agreement flag and array. If `a` has at least `j` entries,
+the flag tests agreement for every assignment of signs to the first `j` entries with the suffix
+fixed. Both run `tick` before each row they visit. -/
 @[csimp] theorem rowsFromM_eq_rowsMImpl : @rowsFromM = @rowsMImpl := by
   funext m _ tick φ ψ j a
   unfold rowsMImpl
@@ -1574,8 +1585,10 @@ def checkElimM {m : Type → Type} [Monad m] (tick : m Unit) (q : Quantifier) (n
     | .declined _ => pure false
   else pure false
 
-/-- In `Id` with the trivial `tick`, `checkElimM` accepts the proposal `p` for the elimination of
-coordinate `n` of `φ` under `q` exactly when `Kernel.checkElim` does. -/
+/-- In `Id` with `tick := pure ()`, both checkers accept exactly when the proposed output is valid
+at arity `n` and fits the size budget, elimination and replay of a trace within the step limit
+succeed, and the replay result either equals the proposal syntactically or agrees with it after
+normalizing both formulas' atom polynomials on a sign table within `maxRows`. -/
 theorem checkElimM_id (q : Quantifier) (n : Nat) (φ : Formula) (p : Proposal) (budget : Budget)
     (maxRows : Nat) :
     Id.run (checkElimM (pure ()) q n φ p budget maxRows) =
@@ -1635,8 +1648,10 @@ def checkPrefixM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (qs : L
     prefixStepsM tick budget maxRows (if decide (φ.Valid k) then some φ else none) ss
   | (_, false, _) => pure none
 
-/-- In `Id` with the trivial `tick`, `checkPrefixM` returns the same accepted outermost output, or
-`none` on rejection, as `Kernel.checkPrefix`. -/
+/-- In `Id` with `tick := pure ()`, both checkers return `φ` for an empty prefix and certificate
+when `φ` is valid at arity `n`. For a nonempty prefix, they return the output of the outermost
+proposal after validating the matrix at arity `n + qs.length` and accepting one proposal per
+quantifier from the inside out. Rejection returns `none`. -/
 theorem checkPrefixM_id (n : Nat) (qs : List Quantifier) (φ : Formula) (cert : List Proposal)
     (budget : Budget) (maxRows : Nat) :
     Id.run (checkPrefixM (pure ()) n qs φ cert budget maxRows) =
@@ -1652,9 +1667,9 @@ def decideCertM {m : Type → Type} [Monad m] (tick : m Unit) (qs : List Quantif
     m (Option Bool) := do
   return (← checkPrefixM tick 0 qs φ cert budget maxRows).map Kernel.evalClosed
 
-/-- In `Id` with the trivial `tick`, `decideCertM` agrees with `Kernel.decideCert`: when the
-certificate is accepted, both return the Boolean value of the closed outermost output, and
-otherwise `none`. -/
+/-- In `Id` with `tick := pure ()`, both procedures return the Boolean value of the formula
+accepted at free arity zero, which is the matrix for an empty prefix and the output of the
+outermost proposal otherwise. Both return `none` on rejection. -/
 theorem decideCertM_id (qs : List Quantifier) (φ : Formula) (cert : List Proposal)
     (budget : Budget) (maxRows : Nat) :
     Id.run (decideCertM (pure ()) qs φ cert budget maxRows) =
