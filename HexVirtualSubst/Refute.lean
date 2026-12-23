@@ -849,9 +849,9 @@ def productSumBy (g : Nat → Option Formula) (terms : List Product) : Option (L
     some (MvPoly.Kernel.mergeRows vs.length (vs.map (·.1)), vs.any (·.2))
   | none => none
 
-/-- Reading the premises through a lookup that matches `cs` gives the same sum of weighted
-products and the same flag for a strict product as reading them from `cs`, and the same rejection
-of invalid references. -/
+/-- Matching premise lookups give the same sum of weighted products and the same rejection of
+invalid references. On success, the flag holds exactly when some product has positive weight, no
+explicit square factors, and every referenced factor is marked strict. -/
 theorem productSumBy_eq {g : Nat → Option Formula} {cs : List Formula}
     (hg : ∀ i, g i = cs[i]?) (terms : List Product) :
     productSumBy g terms = productSum cs terms := by
