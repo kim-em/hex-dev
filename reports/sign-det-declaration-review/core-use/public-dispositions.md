@@ -935,7 +935,7 @@ Decision: retain. Retain the constant-head output specialization with an explici
 
 A successful constant-head result is empty by the positive-degree shape requirement on every possible descriptor; this alone does not claim all constant inputs prepare successfully.
 
-Assessment: [core-root-list.md:39](../core-root-list.md). Alias-merged named clients: 0.
+Assessment: [core-root-list.md:58](../core-root-list.md). Alias-merged named clients: 0.
 
 ## `Hex.SignDet.Descriptor.buildRoots_perm`
 
@@ -943,7 +943,7 @@ Decision: retain. Retain exact preservation of full produced words for clients u
 
 Successful public output preserves every full word of the actual produced table, including the constant/empty case.
 
-Assessment: [core-root-list.md:40](../core-root-list.md). Alias-merged named clients: 0.
+Assessment: [core-root-list.md:59](../core-root-list.md). Alias-merged named clients: 0.
 
 ## `Hex.SignDet.Descriptor.buildRoots_raw`
 
@@ -951,7 +951,7 @@ Decision: retain. Retain the raw subject/index postcondition for every returned 
 
 All returned descriptors retain the requested subject and full indices, including singleton lists.
 
-Assessment: [core-root-list.md:38](../core-root-list.md). Alias-merged named clients: 1.
+Assessment: [core-root-list.md:57](../core-root-list.md). Alias-merged named clients: 1.
 
 ## `Hex.SignDet.Descriptor.buildRoots_sorted`
 
@@ -959,7 +959,7 @@ Decision: retain. Retain the public producer's strict comparator-order postcondi
 
 Successful output is strictly pairwise ordered by the actual comparator; companion root-order interpretation remains explicit.
 
-Assessment: [core-root-list.md:41](../core-root-list.md). Alias-merged named clients: 0.
+Assessment: [core-root-list.md:60](../core-root-list.md). Alias-merged named clients: 0.
 
 ## `Hex.SignDet.Descriptor.build_domain`
 
@@ -1039,7 +1039,7 @@ Decision: retain. Retain exact word preservation on the shared-table path, rathe
 
 Transfers exact supplied-word preservation through the proved shared/reference-path agreement.
 
-Assessment: [core-root-list.md:30](../core-root-list.md). Alias-merged named clients: 0.
+Assessment: [core-root-list.md:45](../core-root-list.md). Alias-merged named clients: 0.
 
 ## `Hex.SignDet.Descriptor.rootsFromTable_sorted`
 
@@ -1047,15 +1047,15 @@ Decision: retain. Retain strict ordering on the shared-table path with its suppl
 
 Transfers strict finite order through that same agreement.
 
-Assessment: [core-root-list.md:31](../core-root-list.md). Alias-merged named clients: 0.
+Assessment: [core-root-list.md:46](../core-root-list.md). Alias-merged named clients: 0.
 
 ## `Hex.SignDet.Descriptor.rootsFrom_counts`
 
 Decision: retain. Retain count-one consequences for arbitrary successful extraction. It is the public guard postcondition, independent of how a table was produced.
 
-Arbitrary successful extraction implies count one for every supplied row. The proof follows each count guard and actual recursive result; no producer provenance is assumed.
+Arbitrary successful extraction implies count one for every supplied row, through `extract_counts`; no producer provenance is assumed.
 
-Assessment: [core-root-list.md:27](../core-root-list.md). Alias-merged named clients: 0.
+Assessment: [core-root-list.md:42](../core-root-list.md). Alias-merged named clients: 0.
 
 ## `Hex.SignDet.Descriptor.rootsFrom_length`
 
@@ -1063,7 +1063,7 @@ Decision: retain. Retain the assembly-length projection for successful extractio
 
 Derives exact output length from the existing permutation law, without unfolding recursion downstream. This is an assembly count, not a theorem about polynomial multiplicity.
 
-Assessment: [core-root-list.md:26](../core-root-list.md). Alias-merged named clients: 0.
+Assessment: [core-root-list.md:41](../core-root-list.md). Alias-merged named clients: 0.
 
 ## `Hex.SignDet.Descriptor.signAt_ternary`
 
@@ -1071,7 +1071,7 @@ Decision: retain. Retain the total-result representation invariant, including th
 
 Successful values are ternary by table invariants. Lean's diagnostic default branch is also zero; this representation fact alone gives no selected-root semantics.
 
-Assessment: [core-selected.md:35](../core-selected.md). Alias-merged named clients: 0.
+Assessment: [core-selected.md:36](../core-selected.md). Alias-merged named clients: 0.
 
 ## `Hex.SignDet.Node.check_sign_congr`
 
@@ -1263,7 +1263,7 @@ Decision: retain. Retain the unconditional empty-insertion simp case used by lit
 
 Normalizes empty-list insertion to the singleton supplied descriptor, without a comparator or arithmetic premise; used by the literal replay consumer.
 
-Assessment: [core-root-list.md:13](../core-root-list.md). Alias-merged named clients: 0.
+Assessment: [replaced-declarations.md:11](../replaced-declarations.md). Alias-merged named clients: 0.
 
 ## `Hex.SignDet.ValueCodec.nat`
 
