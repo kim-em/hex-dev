@@ -350,8 +350,9 @@ this library states no headline theorem of its own.
 The prenex eliminator `qeM` and the checkers `decideCertM` and
 `refuteSentenceM`, which the tactic runs during elaboration through their
 `EIO` wrappers, are generic in a `tick` action, and at `m := Id` they compute
-the kernel functions the proof evaluates: `qeM_id`, `decideCertM_id` and
-`refuteSentenceM_id`, with the step lemmas they rest on. Soundness does not depend on them; they are
+the corresponding pure kernel functions (`qeM_id`, `decideCertM_id` and
+`refuteSentenceM_id`, with the step lemmas they rest on), which whole-run
+replay evaluates. Soundness does not depend on them; they are
 regression guards that the result found during elaboration is the one the
 kernel then checks.
 
@@ -445,8 +446,8 @@ nonpositive constant as strictly positive). Compound branches are checked by
 budgeted propositional decomposition; full coverage is required. Additional
 existential elimination of remaining parameters recurses through the same
 checker, with a decreasing variable count. An unfinished branch rejects the
-certificate. A refutation certificate has no RCF leaf; the tactic hands a
-one-quantifier prenex residual to `rcf` instead.
+certificate. A refutation certificate has no RCF leaf. RCF enters only on the
+prenex reflection route, for a one-quantifier residual.
 
 The implemented `Kernel.checkRefute n φ r` validates `φ` at arity `n + 1` and
 refutes `∃ x, φ` by refuting the NNF conjunct list of `φ`
@@ -806,7 +807,8 @@ The companion exposes:
   downstream tactics that need formulas rather than goal closure.
 
 Diagnostics name the stage and reason-specific details (for
-`degreeExceeded`, the variable, its degree and the bound; for `stepBudget`,
+`degreeExceeded`, the variable, or on the nested route the binder depth, with
+its degree and the bound; for `stepBudget`,
 the configured `maxSteps`), and the prenex diagnostic the remaining prefix. Stable reasons include `degreeExceeded`,
 `pivotBudget` (Gauss elimination was tried, the coordinate has at least one
 linear pivot, every pivot's estimated work exceeded what remained of
@@ -1010,7 +1012,7 @@ coordinate of higher degree that no Gauss pivot removes is declined with
 encodings, degeneration and clustering, its own completeness theorem and rule
 tables, revised degree and complexity contracts, and independent fixtures; it
 must not be enabled by raising the quadratic degree bound. Relation-sensitive
-test points, guard pruning beyond the implemented rules (dropping a point
+test points beyond the equation restriction of `elimSet`, guard pruning beyond the implemented rules (dropping a point
 whose guard folds to `false`, and `Root.reduce` dropping a known-zero leading
 coefficient), and fields other than `ℝ` are likewise
 outside the proved scope.
