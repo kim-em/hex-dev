@@ -3,7 +3,8 @@
 Phase 4 evidence for the compiled track of HexVirtualSubst: one scientific run of every
 `hexvirtualsubst_bench` registration (run 1), a changed run after correcting three models
 (run 2), the arithmetic-axis ladders and a same-work control of `roots` (run 3), a changed run
-after correcting two more models (run 4), the two `compare` groups the SPEC names, a paired
+after correcting two more models (run 4) and one more (run 5), a rerun of the `decide` ladders
+and compare group after #12425 (run 6), the two `compare` groups the SPEC names, a paired
 AB/BA measurement of #12321, the SPEC's axis observations, a descriptive Redlog comparison, and
 the attribution of the registrations that grew faster than their models. Observed state
 on a shared host; normative claims stay in `HexVirtualSubst/SPEC/hex-virtual-subst.md` and the
@@ -29,6 +30,7 @@ was discarded and nothing was rerun to obtain a cleaner reading.
 | 4 | `b7439300d5` | `checkRefuteChain`, `proveForallChain` after their model correction | 38.8 | `run4-*` |
 | 4 | `34d766acd8` | `denseAfterElim`, full schedule | 43.1 | `run4-denseAfterElim.*` |
 | 5 | `fbc2ca7d91` | `refuteProduced` after its model correction; `residualRefusal` | 34.8–37.7 | `run5-*` |
+| 6 | `47f821e039` | `decideCert`, `decideCertified` and the `decide` compare group, after #12425 | 28.0–29.9 | `run6-*`, `run6-compare.txt` |
 | A/B | arms below | `qeChain`, `qeInner`, `qeBlocks`, `decideReflect`, `decideCertified`, `produceRefuteChain` | 72–80 | `abba/` |
 
 Commands, from the repository root of a built tree:
@@ -38,6 +40,7 @@ lake build hexvirtualsubst_bench
 .lake/build/bin/hexvirtualsubst_bench verify
 reports/data/hex-virtual-subst-bench/run.sh run1 <all 53 names>
 reports/data/hex-virtual-subst-bench/run.sh run2 qeChain qeBlocks decideReflect
+reports/data/hex-virtual-subst-bench/run.sh run6 decideCert decideCertified
 LEAN_BENCH_HOST=dev-desktop taskset -c <cpu> .lake/build/bin/hexvirtualsubst_bench compare \
   Hex.VirtualSubst.Bench.decideReflect Hex.VirtualSubst.Bench.decideCertified --export-file <base>.jsonl
 LEAN_BENCH_HOST=dev-desktop taskset -c <cpu> .lake/build/bin/hexvirtualsubst_bench compare \
@@ -63,8 +66,8 @@ model's own local exponent.
 | `candidates` | `k * Nat.log2 (k + 1)` | 256–4096 | inconclusive | -0.159 | Faster than the model, which satisfies it as an upper bound. Work counts (probe `probes/disp.out.txt`, modules at `fc9e63503e`): `k + 1` atoms, one restricting equation read once, `k + 1` ranked candidates at every rung, so the `Θ(k)` passes the model counts are as stated; the sort's `k log k` is not separately counted. Local exponents 0.92 to 1.12 against the model's 1.13 to 1.17. |
 | `checkRefuteChain` | `k * Nat.log2 (k + 1)` | 4–2048 | inconclusive | -0.319 | Model error, corrected: the certificate (`prepRefuteCert`) is two nodes at every `k`, an exact `elim` with one test point and one leaf (probe `probes/disp.out.txt` and `probes/pts.out.txt`, modules at `fc9e63503e` and `b7439300d5`), not the chain of splits the run 1 comment derived `k log k` from. The work is the `Θ(k)` validity, `nnf` and `expand` passes and one substitution into the `4k + 3`-node input; the model is now `k` (`b7439300d5`), and run 4 is consistent with it (β −0.044). |
 | `coefficients` | `k` | 256–4096 | consistent | +0.000 | Consistent. |
-| `decideCert` | `k ^ 3` | 4–64 | inconclusive | -1.159 | Model error, diagnosed below: the producer's `simplify` reverses each chain, so every replay check above one polynomial runs a sign table of `3^d` rows, capped at `3^10`. Faster than the model beyond `k = 10` because that cost then stops growing. |
-| `decideCertified` | `k ^ 3` | 4–64 | inconclusive | -1.112 | As `decideCert`, whose checker it contains, and the producer runs the same sign tables when it checks its own simplified outputs. |
+| `decideCert` | `k ^ 3` | 4–64 | inconclusive | -1.159 | Model error, diagnosed below: the producer's `simplify` reverses each chain, so every replay check above one polynomial runs a sign table of `3^d` rows, capped at `3^10`. Faster than the model beyond `k = 10` because that cost then stops growing.  Run 6, with #12425's order-keeping `simplify`: inconclusive, β −0.618, medians 52.0 µs to 24.3 ms (24.3 against 29.9 ms at `k = 64`), local exponents 1.73, 2.11, 2.40, 2.63, below the model's 3, which it satisfies as an upper bound. |
+| `decideCertified` | `k ^ 3` | 4–64 | inconclusive | -1.112 | As `decideCert`, whose checker it contains, and the producer runs the same sign tables when it checks its own simplified outputs.  Run 6: inconclusive, β −0.677, medians 157 µs to 68.9 ms (8.36 to 2.35 ms at `k = 16`), local exponents 1.79, 2.11, 2.27, 2.60, below the model's 3. |
 | `decideReflect` | `k ^ 4` | 4–64 | inconclusive | -1.594 | As `qeChain`; corrected, see run 2. |
 | `dense` | `k * k` | 4–256 | consistent | +0.130 | Consistent over `k = 4…256`; the `k = 1024` rung hit the 4 s cap in all three trials. Operand growth, see below: the excess at 64→256 (local exponent 2.71) and the cap. |
 | `distinct` | `k * Nat.log2 (k + 1)` | 256–4096 | consistent | +0.013 | Consistent. |
@@ -232,9 +235,13 @@ Both groups the SPEC names report `agreement: all functions agree on common para
 |---|---|---|---|---|---|
 | `decideReflect` | 65.8 µs | 210 µs | 977 µs | 5.01 ms | 33.9 ms |
 | `decideCertified` | 178 µs | 1.30 ms | 8.82 ms | 18.9 ms | 81.2 ms |
+| `decideReflect`, run 6 | 60.2 µs | 201 µs | 867 µs | 4.53 ms | 30.4 ms |
+| `decideCertified`, run 6 | 155 µs | 520 µs | 2.28 ms | 11.4 ms | 68.8 ms |
 
-Since #12321, reflection is 2.4× to 9× faster than producing and checking a certificate on these
-chains; before it, reflection was the slower route from `k = 32` (A/B table).
+Since #12321, reflection is faster than producing and checking a certificate on these chains;
+before it, reflection was the slower route from `k = 32` (A/B table). In run 2 the margin was
+2.4× to 9×, most of it the sign tables diagnosed below. In run 6, after #12425, it is 2.3× to
+2.6×.
 
 ## SPEC axes: points, sizes and traces
 
@@ -457,8 +464,9 @@ So each certificate check on these chains runs sign tables of `Σ 3^d` rows for 
 plateau, after which the `k³` elimination work resumes. The registrations' models omit this
 cost. The reversal makes the producer's output unequal to its input even when nothing is
 removed; an order-keeping `simplify` would make these checks equality tests. Disposition:
-diagnosed model error with a candidate implementation change, recorded here; the change is
-not part of this branch.
+diagnosed model error with an implementation change, recorded here; the change is #12425,
+separate from this branch. Run 6 reran both ladders with it: the jump and the plateau are gone (`decideCert` at `k = 16` 0.745 ms against 3.89 ms) and
+the local exponents rise towards the model's 3 (table above).
 
 ## Open findings
 
@@ -468,9 +476,6 @@ not part of this branch.
   against 1.6%, with `_int_realloc` at 2.7%) and GMP integer initialisation (`__gmpz_init_set_ui`,
   4.1%), so the modes differ in how the growing rational coefficients are reallocated. Open
   observation: what makes a process take one mode or the other is not established.
-- The `decideCert` and `decideCertified` models omit the sign-table cost diagnosed above, which
-  remains until the producer keeps the children's order (the separate fix, after which both
-  ladders and the `decide` compare group are rerun).
 - `produceRefuteChain`: tracked implementation defect, #12295 (the eager `feasible` filter in
   `produceRefute`, which #12321 made lazy in `Kernel.qe`); the measured cost is reported as is,
   and the fix is outside Phase 4's scope. It is due before the library's Phase 7.

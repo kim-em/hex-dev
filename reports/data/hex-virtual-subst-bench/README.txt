@@ -17,6 +17,10 @@ run5-{refuteProduced,residualRefusal}.*   run 5, commit fbc2ca7d91
                             driver's output was piped into `head -0`, which ended the driver
                             after refuteProduced; residualRefusal then ran alone. denseAfterElim
                             was not rerun: its only full run is run 4.
+run6-{decideCert,decideCertified}.*, run6-compare-decide.{jsonl,log}, run6-compare.txt
+                            run 6, the decide ladders and compare group after #12425's
+                            order-keeping simplify, commit 47f821e039 (this branch stacked on
+                            #12425's commits over main cfc9c99647)
 dense-replay/               the denseReplay attribution at k = 256: run_pair.sh (r*, commit
                             46d42ebae3) and run_arms.sh (c*, with denseAfterElim, commit
                             57a8ea2064), runs.txt and the exports and console logs
