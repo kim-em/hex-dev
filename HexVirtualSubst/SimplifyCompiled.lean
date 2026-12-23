@@ -164,8 +164,8 @@ theorem parts_leaf (conj : Bool) {φ : Formula} (h : isNode conj φ = false) (ac
     parts conj φ acc = φ :: acc := by
   cases φ <;> cases conj <;> first | rfl | (simp [isNode] at h)
 
-/-- The parts of a node of the connective are the parts of its left operand followed by those
-of its right operand. -/
+/-- The parts of a node are the flattened parts of its left operand, then those of its right
+operand, followed by `acc`. -/
 theorem parts_node (conj : Bool) (φ ψ : Formula) (acc : List Formula) :
     parts conj (node conj φ ψ) acc = parts conj φ (parts conj ψ acc) := by
   cases conj <;> rfl
@@ -566,7 +566,7 @@ theorem hashLit_eq (e : ListPoly × SignSet) : hashLit e = hashFormula (e.2.atom
 structure Key where
   /-- The hash of `f`. -/
   h : UInt64
-  /-- The formula. -/
+  /-- The formula represented by this key, with its hash and node count stored alongside it. -/
   f : Formula
   /-- The node count of `f`. -/
   n : Nat
@@ -696,7 +696,8 @@ def hashBuildCut (conj : Bool) : Nat → List UInt64 → UInt64
   | k + 1, x :: y :: xs =>
     mixHash (if conj then 17 else 19) (mixHash x (hashBuildCut conj k (y :: xs)))
 
-/-- `hashBuildCut conj k` agrees with `hashBuild conj` at every depth `k`. -/
+/-- For every depth `k`, `hashBuildCut conj k` gives the same structural hash of the
+right-associated chain with the listed child hashes as `hashBuild conj`. -/
 theorem hashBuildCut_eq (conj : Bool) :
     ∀ (k : Nat) (l : List UInt64), hashBuildCut conj k l = hashBuild conj l
   | _, [] | _, [_] => by simp only [hashBuildCut, hashBuild]
@@ -711,7 +712,8 @@ theorem hashBuildCut_eq (conj : Bool) :
 /-- `hashBuild` at bounded native stack (`hashBuild_eq_hashBuildImpl`). -/
 @[inline] def hashBuildImpl (conj : Bool) (l : List UInt64) : UInt64 := hashBuildCut conj 64 l
 
-/-- `hashBuild` equals its bounded-stack implementation `hashBuildImpl`. -/
+/-- `hashBuild` and its bounded-stack version `hashBuildImpl` give the same structural hash of
+the right-associated chain with the listed child hashes. -/
 @[csimp] theorem hashBuild_eq_hashBuildImpl : @hashBuild = @hashBuildImpl := by
   funext conj l; exact (hashBuildCut_eq conj 64 l).symm
 
@@ -854,7 +856,7 @@ def goShort : Nat → Bool → Formula → Formula
     else combine (!pos) (cs.foldr (fun c acc => parts (!pos) (goShort fuel c.1 c.2) acc) [])
   | fuel + 1, pos, .iff p q => joinIff (goShort fuel) pos p q
 
-/-- `goShort` agrees with `go`. -/
+/-- For every fuel and polarity, `goShort` gives the same simplification as `go`. -/
 theorem goShort_eq : ∀ (fuel : Nat) (pos : Bool) (φ : Formula), goShort fuel pos φ = go fuel pos φ
   | 0, _, _ | _ + 1, _, .atom _ _ | _ + 1, _, .tt | _ + 1, _, .ff => rfl
   | fuel + 1, pos, .not p => by rw [goShort, go]; exact goShort_eq fuel (!pos) p
@@ -1148,7 +1150,8 @@ def goImplCut : Nat → Nat → Bool → @& Formula → Res
     chainArm (!pos) (cs.any fun c => isIff c.2) (cs.map fun c => goImplCut k fuel c.1 c.2)
   | k + 1, fuel + 1, pos, .iff p q => joinIffRes (goImplCut k fuel) pos p q
 
-/-- `goImplCut k` agrees with `goImpl` at every depth `k`. -/
+/-- For every depth `k`, fuel and polarity, `goImplCut k` gives the same result as `goImpl`; the
+equality covers the complete result record, not only its formula. -/
 theorem goImplCut_eq : ∀ (k fuel : Nat) (pos : Bool) (φ : Formula),
     goImplCut k fuel pos φ = goImpl fuel pos φ
   | 0, fuel, pos, φ => by rw [goImplCut, goImplGo_visit, goImplGo]
@@ -1164,7 +1167,8 @@ theorem goImplCut_eq : ∀ (k fuel : Nat) (pos : Bool) (φ : Formula),
 /-- `goImpl` at bounded native stack (`goImpl_eq_goImplRun`). -/
 @[inline] def goImplRun (fuel : Nat) (pos : Bool) (φ : Formula) : Res := goImplCut 64 fuel pos φ
 
-/-- `goImpl` equals its bounded-stack implementation `goImplRun`. -/
+/-- For every fuel and polarity, `goImpl` and its bounded-stack version `goImplRun` give the same
+result; the equality covers the complete result record, not only its formula. -/
 @[csimp] theorem goImpl_eq_goImplRun : @goImpl = @goImplRun := by
   funext fuel pos φ; exact (goImplCut_eq 64 fuel pos φ).symm
 
@@ -1401,8 +1405,8 @@ theorem St.items_good (conj : Bool) {s : St} (hs : s.Good conj) :
       · exact absurd h hu
       · exact absurd h hz
 
-/-- The combined chain has as many children as the literal table and the other children
-together. -/
+/-- The list of formulas supplied to `join` has one entry per literal-table entry and one per
+other-child entry. -/
 theorem St.length_items (s : St) : s.col.items.length = s.lits.size + s.oth.size := by
   simp [St.col, Col.items, KeySeq.size_eq]
 
@@ -1411,7 +1415,8 @@ theorem St.out_good (conj : Bool) {s : St} (hs : s.Good conj) :
     s.out conj = build conj s.col.items :=
   join_build conj _ fun φ h => (St.items_good conj hs φ h).1
 
-/-- The parts of the combined chain of a `Good` state are its children. -/
+/-- Flattening the combined chain of a good state gives the state's list of children followed
+by `acc`. -/
 theorem St.parts_out (conj : Bool) {s : St} (hs : s.Good conj) (acc : List Formula) :
     parts conj (s.out conj) acc = s.col.items ++ acc := by
   rw [St.out_good conj hs]
@@ -1855,7 +1860,8 @@ theorem goImpl_spec : ∀ (fuel : Nat) (pos : Bool) (φ : Formula),
       funext fun c => (goImpl_spec fuel c.1 c.2).2
     rw [this, List.foldr_map]
 
-/-- `go` equals its compiled implementation `goC`. -/
+/-- For every fuel and polarity, `go` and its compiled version `goC`, which runs `goShort` on
+formulas of at most `small` nodes and `goImpl` otherwise, give the same simplification. -/
 @[csimp] theorem go_eq_goC : @go = @goC := by
   funext fuel pos φ
   unfold goC
