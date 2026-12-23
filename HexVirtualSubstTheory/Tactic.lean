@@ -73,7 +73,7 @@ limits of the certificate and refutation producers. -/
 structure Config where
   /-- The proof route. -/
   mode : Mode := .reflect
-  /-- Test points one elimination may generate (`Budget.maxSteps`). -/
+  /-- Test points of one elimination, checked before any substitution (`Budget.maxSteps`). -/
   maxSteps : Nat := 100000
   /-- Nodes the formula produced by one elimination may have (`Budget.maxNodes`). -/
   maxNodes : Nat := 1000000
@@ -94,9 +94,9 @@ structure Config where
 /-- Elaborate the `optConfig` syntax of `virtual_subst` into a `Config`. -/
 declare_config_elab elabConfig Config
 
-/-- Whether the prenex route closes its kernel obligations one elimination step at a
-time (`traceDecide`), rather than by one reduction of `Kernel.decide?` over the
-whole elimination. On by default. -/
+/-- Whether the prenex route closes its kernel obligations one elimination step or Gauss batch
+at a time (`traceDecide`), rather than by one reduction of `Kernel.decide?` over the whole
+elimination. On by default. -/
 register_option virtual_subst.trace : Bool := {
   defValue := true
   descr := "close the prenex route's kernel obligations one elimination step at a time, \
@@ -119,8 +119,8 @@ def coordinateName (r : Reify.Result) (i : Nat) : MessageData :=
     | none => m!"coordinate {i}"
   | none => m!"coordinate {i}"
 
-/-- A prenex-route decline reason as a message, naming the source binder of an
-offending coordinate and the budget limit that was exceeded. -/
+/-- A prenex-route decline reason as a message, naming the source binder of the offending
+coordinate and the budget limits involved, where the reason has them. -/
 def describe (r : Reify.Result) (b : Budget) : Reason → MessageData
   | .degreeExceeded i d bound =>
       m!"degreeExceeded: {coordinateName r i} has degree {d}, above the quadratic bound {bound}"
@@ -159,7 +159,7 @@ structure Report where
   binders : Nat
   /-- The node count of the formula the route decided: the scoped formula on the
   nested route, the prenex matrix or the residual handed to `rcf` on the prenex
-  route, the proposed outputs on the certificate route, and `0` on the refutation
+  route, the sum over the proposed outputs on the certificate route, and `0` on the refutation
   route. -/
   nodes : Nat
 

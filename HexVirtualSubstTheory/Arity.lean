@@ -118,7 +118,7 @@ theorem valid_cmp {s : Sign} (hs : s.Valid n) (c : Cmp) : (s.cmp c).Valid n := b
 theorem valid_ofPoly {p : ListPoly} (hp : Canon n p) : (Sign.ofPoly p).Valid n :=
   ⟨valid_mkAtom hp _, valid_mkAtom hp _, valid_mkAtom hp _⟩
 
-/-- The positivity formula for `±(U + V*√d)` has arity `n` when `U`, `V`, `d` and `H` are canonical
+/-- The formula `posRadical flip U V d H` has arity `n` when `U`, `V`, `d` and `H` are canonical
 in `n` coordinates. -/
 theorem valid_posRadical (flip : Bool) {U V d H : ListPoly} (hU : Canon n U) (hV : Canon n V)
     (hd : Canon n d) (hH : Canon n H) : (posRadical flip U V d H).Valid n := by
@@ -127,8 +127,8 @@ theorem valid_posRadical (flip : Bool) {U V d H : ListPoly} (hU : Canon n U) (hV
   unfold posRadical
   repeat first | apply valid_mkOr | apply valid_mkAnd | apply hU' | apply hV' | apply hd' | apply hH'
 
-/-- The sign formulas of `U + V*√d` have arity `n` when `U`, `V` and `d` are canonical in `n`
-coordinates. -/
+/-- The formulas returned by `radicalSign U V d` have arity `n` when `U`, `V` and `d` are
+canonical in `n` coordinates. -/
 theorem valid_radicalSign {U V d : ListPoly} (hU : Canon n U) (hV : Canon n V)
     (hd : Canon n d) : (radicalSign U V d).Valid n := by
   unfold radicalSign
@@ -138,7 +138,7 @@ theorem valid_radicalSign {U V d : ListPoly} (hU : Canon n U) (hV : Canon n V)
     exact ⟨valid_mkAnd (valid_mkAtom hH _) (valid_mkAtom (canon_mul hU hV) _),
       valid_posRadical _ hU hV hd hH, valid_posRadical _ hU hV hd hH⟩
 
-/-- The sign formulas of `q` at a finite root have arity `n` when the root data and the coefficients
+/-- The formulas returned by `r.sign q` have arity `n` when the root data and the coefficients
 of `q` are canonical in `n` coordinates. -/
 theorem valid_rootSign {r : Root} {q : Quadratic} (hr : r.Canon n) (hq : q.Canon n) :
     (r.sign q).Valid n := by
@@ -162,8 +162,8 @@ theorem canon_reduce (r : Root) {q : Quadratic} (hq : q.Canon n) : (r.reduce q).
   · exact ⟨canon_nil n, hq.2⟩
   · exact hq
 
-/-- The sign formulas of `q` immediately to the right of a root have arity `n` when the root data
-and the coefficients of `q` are canonical in `n` coordinates. -/
+/-- The formulas returned by `r.epsSign q` have arity `n` when the root data and the coefficients
+of `q` are canonical in `n` coordinates. -/
 theorem valid_epsSign {r : Root} {q : Quadratic} (hr : r.Canon n) (hq : q.Canon n) :
     (r.epsSign q).Valid n := by
   obtain ⟨z0, p0, n0⟩ := valid_rootSign hr hq
@@ -181,8 +181,8 @@ theorem valid_negInfSign {q : Quadratic} (hq : q.Canon n) : (negInfSign q).Valid
   unfold negInfSign
   refine ⟨?_, ?_, ?_⟩ <;> repeat first | apply valid_mkOr | apply valid_mkAnd | apply ha | apply hb | apply hc
 
-/-- The sign formulas of `p` at a test point with canonical data have arity `n` when the exponent
-lists of `p` have length `n + 1`. -/
+/-- The formulas returned by `t.sign n p` have arity `n` when the test-point data are canonical in
+`n` coordinates and every exponent list of `p` has length `n + 1`. -/
 theorem valid_pointSign {t : Point} (ht : t.Canon n) {p : ListPoly} (hp : Lengths (n + 1) p) :
     (t.sign n p).Valid n := by
   have hq := canon_quadratic hp
@@ -278,7 +278,8 @@ theorem canon_mono {e : List Nat} (he : e.length = n) (a : Int) : Canon n (Gauss
   · rename_i h
     exact ⟨by simp [he], by simp, by simpa using h⟩
 
-/-- Every power `Gauss.npow n c fuel k` of a canonical polynomial is canonical. -/
+/-- For `c` canonical in `n` coordinates, `Gauss.npow n c fuel k` is canonical for every `fuel`
+and `k`. -/
 theorem canon_npow {c : ListPoly} (hc : Canon n c) : ∀ fuel k, Canon n (Gauss.npow n c fuel k)
   | 0, _ => canon_const n 1
   | fuel + 1, k => by
@@ -290,8 +291,8 @@ theorem canon_npow {c : ListPoly} (hc : Canon n c) : ∀ fuel k, Canon n (Gauss.
       · exact canon_mul h h
       · exact canon_mul (canon_mul h h) hc
 
-/-- `b^e * p(-c/b)` is canonical in `n` coordinates when `c` is and the exponent lists of `p` have
-length `n + 1`. -/
+/-- For every `b` and `e`, `Gauss.substWith n b c e p` is canonical in `n` coordinates when `c` is
+canonical there and the exponent lists of `p` have length `n + 1`. -/
 theorem canon_substWith {p c : ListPoly} (hp : Lengths (n + 1) p) (hc : Canon n c) (b : Int)
     (e : Nat) : Canon n (Gauss.substWith n b c e p) := by
   simp only [Gauss.substWith]
@@ -313,8 +314,8 @@ theorem canon_subst {p c : ListPoly} (hp : Lengths (n + 1) p) (hc : Canon n c) (
     simp [hp u hu]
   · exact canon_substWith hp hc b _
 
-/-- Substituting `x := -c/b` for coordinate `n`, with `c` canonical in `n` coordinates, maps a
-formula of arity `n + 1` to one of arity `n`. -/
+/-- For every `b`, `Gauss.substFormula n b c φ` has arity `n` when `φ` has arity `n + 1` and `c`
+is canonical in `n` coordinates. -/
 theorem valid_substFormula {φ : Formula} (hφ : φ.Valid (n + 1)) {c : ListPoly} (hc : Canon n c)
     (b : Int) : (Gauss.substFormula n b c φ).Valid n := by
   induction φ with
@@ -325,7 +326,7 @@ theorem valid_substFormula {φ : Formula} (hφ : φ.Valid (n + 1)) {c : ListPoly
   | or p q ihp ihq => exact valid_mkOr (ihp hφ.1) (ihq hφ.2)
   | iff p q ihp ihq => exact valid_mkIff (ihp hφ.1) (ihq hφ.2)
 
-/-- A successful `elimCore` output has the eliminated arity `n`. -/
+/-- A successful `elimCore n` output has arity `n`. -/
 theorem Kernel.elimCore_valid {φ ψ : Formula} {budget : Budget} {neg : Bool}
     (h : Kernel.elimCore n φ budget neg = .success ψ) : ψ.Valid n := by
   obtain ⟨hv, ⟨fits, hp⟩ | ⟨-, rfl⟩⟩ := Kernel.elimCore_eq h

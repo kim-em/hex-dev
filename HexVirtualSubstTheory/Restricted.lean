@@ -84,9 +84,9 @@ theorem elimSet_sub {n : Nat} {φ : Formula} {t : TestPoint} (ht : t ∈ Kernel.
       (.inr ⟨⟨p, Gauss.mem_polys_of_mem_equations false φ hpe, hb⟩, hg⟩)
   · exact ht
 
-/-- Soundness of the restricted elimination set: if the disjunction over
-`Kernel.elimSet` of the guarded substitutions holds at `ρ`, then `φ` has a
-solution in the eliminated variable. -/
+/-- Soundness of the restricted elimination set: for `φ` bounded in coordinate `ρ.length`,
+if the disjunction over `Kernel.elimSet` of the guarded substitutions holds at `ρ`, then
+`φ` holds at `ρ ++ [x]` for some real `x`. -/
 theorem elimSet_sound (ρ : List ℝ) (φ : Formula) (hφ : Bounded ρ.length φ)
     (h : holds ρ (eliminateAt ρ.length (Kernel.elimSet ρ.length φ) φ)) :
     ∃ x, holds (ρ ++ [x]) φ := by
@@ -99,9 +99,9 @@ theorem elimSet_sound (ρ : List ℝ) (φ : Formula) (hφ : Bounded ρ.length φ
     filter_upwards [he] with x hx using hx.mpr h.2
   exact this.exists
 
-/-- Completeness of the restricted elimination set: if `φ` holds at `ρ ++ [x]`
-for some `x`, then the disjunction over `Kernel.elimSet` of the guarded
-substitutions holds at `ρ`. -/
+/-- Completeness of the restricted elimination set: for `φ` bounded in coordinate
+`ρ.length`, if `φ` holds at `ρ ++ [x]` for some `x`, then the disjunction over
+`Kernel.elimSet` of the guarded substitutions holds at `ρ`. -/
 theorem elimSet_complete (ρ : List ℝ) (φ : Formula) (hφ : Bounded ρ.length φ) {x : ℝ}
     (hx : holds (ρ ++ [x]) φ) : holds ρ (eliminateAt ρ.length (Kernel.elimSet ρ.length φ) φ) := by
   unfold Kernel.elimSet

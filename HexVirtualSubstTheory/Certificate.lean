@@ -67,8 +67,8 @@ theorem signEval_congr {σ τ : ListPoly → Int} (φ : Formula)
     simp only [Formula.polys_and, Formula.polys_or, Formula.polys_iff, List.mem_append] at h
     simp only [signEval, ihp fun p hp => h p (.inl hp), ihq fun p hp => h p (.inr hp)]
 
-/-- Every list with entries in `-1`, `0`, `1` is a row of the sign truth table of its
-length. -/
+/-- Every list with entries in `-1`, `0`, `1` is a sign vector of length `v.length`, that is,
+a member of `signVectors v.length`. -/
 theorem mem_signVectors {v : List Int} (h : ∀ s ∈ v, s ∈ [-1, 0, 1]) :
     v ∈ signVectors v.length := by
   induction v with
@@ -293,8 +293,8 @@ theorem checkElim_sound {q : Quantifier} {n : Nat} {φ : Formula} {p : Proposal}
     · cases h
   · cases h
 
-/-- If `checkPrefix` accepts a certificate for the prefix `qs`, its outermost output `ψ`
-is equivalent to the prenex formula with prefix `qs` and matrix `φ`. -/
+/-- If `checkPrefix` returns `some ψ`, then `ψ` is equivalent, at every valuation of the `n`
+free coordinates, to the prenex formula with prefix `qs` and matrix `φ`. -/
 theorem checkPrefix_correct {n : Nat} {qs : List Quantifier} {φ ψ : Formula}
     {cert : List Proposal} {budget : Budget} {maxRows : Nat}
     (h : checkPrefix n qs φ cert budget maxRows = some ψ) (ρ : Fin n → ℝ) :

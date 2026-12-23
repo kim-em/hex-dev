@@ -103,7 +103,7 @@ theorem test_iff (s : SignSet) (v : Int) : s.test v = true ↔ s.Holds (v : ℝ)
   · subst h2; simp [holds_zero]
   · rw [holds_of_pos _ (by exact_mod_cast (lt_of_le_of_ne (not_lt.mp h1) (Ne.symm h2)))]
 
-/-- The atom `s.atom p` holds at `l` exactly when the value of `p` at `l` satisfies `s`. -/
+/-- `s.atom p` holds at `l` exactly when the value of `p` at `l` satisfies `s`. -/
 theorem holds_atom (l : List ℝ) (s : SignSet) (p : ListPoly) :
     holds l (s.atom p) ↔ s.Holds (ev l p) := by
   obtain ⟨a, b, c⟩ := s
@@ -160,8 +160,8 @@ theorem content_dvd : ∀ {p : ListPoly}, ∀ t ∈ p, ((content p : Nat) : Int)
     · exact Int.ofNat_dvd_left.mpr (Nat.gcd_dvd_left _ _)
     · exact Int.dvd_trans (Int.ofNat_dvd.mpr (Nat.gcd_dvd_right _ _)) (content_dvd t ht)
 
-/-- If `g` divides every coefficient of `p`, then `p` evaluates to `g` times the
-polynomial obtained by dividing each coefficient by `g`. -/
+/-- If `g` divides every coefficient of `p`, then the value of `p` at `l` is `g` times the
+value at `l` of the polynomial obtained by dividing every coefficient by `g`. -/
 theorem ev_divCoeffs (l : List ℝ) {g : Nat} :
     ∀ {p : ListPoly}, (∀ t ∈ p, (g : Int) ∣ t.2) →
       ev l p = g * ev l (mapCoeffs (fun c => c / (g : Int)) p)
@@ -191,7 +191,7 @@ theorem ev_orient (l : List ℝ) (q : ListPoly) :
     dsimp only
     split <;> simp [ev_neg]
 
-/-- Orienting a canonical polynomial to a positive leading coefficient keeps it canonical. -/
+/-- If `q` is canonical in `n` coordinates, so is its orientation `(orient q).1`. -/
 theorem canonical_orient {n : Nat} {q : ListPoly} (hq : Canonical n q) :
     Canonical n (orient q).1 := by
   unfold orient
@@ -656,8 +656,9 @@ theorem valid_combine {n : Nat} (conj : Bool) {cs : List Formula} (h : ∀ c ∈
 
 /-! # The simplifier -/
 
-/-- If `f pos φ` is equivalent to `φ` read with polarity `pos`, then the parts of the
-`f`-images of the children `cs` combine to the children read with polarity. -/
+/-- If `f pos φ` is equivalent to `φ` read with polarity `pos`, then the parts of the formulas
+`f pos φ` for the signed children `(pos, φ)` in `cs` combine, under the connective `conj`, to
+the children `cs` read with their polarities. -/
 theorem sem_foldr (l : List ℝ) (conj : Bool) (f : Bool → Formula → Formula)
     (hf : ∀ pos φ, holds l (f pos φ) ↔ Lit l (pos, φ)) :
     ∀ cs : List (Bool × Formula),

@@ -305,8 +305,8 @@ theorem tryPivots_spec {n : Nat} {fits : Formula → Bool} {φ ψ : Formula} :
     · obtain ⟨q, hq, rest⟩ := tryPivots_spec h
       exact ⟨q, List.mem_cons_of_mem _ hq, rest⟩
 
-/-- If `eliminate?` returns `ψ`, then `ψ` is `substFormula n b c φ` for the pivot data `(b, c)` of
-some top-level equation of `φ`. -/
+/-- If `eliminate?` returns `ψ`, then `ψ = substFormula n b c φ` for some polynomial `p` in
+`equations false φ` with `linear? n p = some (b, c)`. -/
 theorem eliminate?_spec {n cap : Nat} {fits : Formula → Bool} {φ ψ : Formula}
     (h : eliminate? n cap fits φ = some ψ) :
     ∃ p ∈ equations false φ, ∃ b c, linear? n p = some (b, c) ∧ ψ = substFormula n b c φ :=

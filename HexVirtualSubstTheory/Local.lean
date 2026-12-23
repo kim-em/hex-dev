@@ -35,7 +35,7 @@ noncomputable def qeval (l : List ℝ) (q : Quadratic) (x : ℝ) : ℝ :=
 structure Root.Valid (l : List ℝ) (r : Root) : Prop where
   /-- The denominator `w` does not vanish. -/
   w : ev l r.w ≠ 0
-  /-- The radicand `d` is nonnegative, so `√d` is real. -/
+  /-- The radicand `d` evaluates to a nonnegative real. -/
   d : 0 ≤ ev l r.d
   /-- The known-zero coefficient `known` vanishes. -/
   known : ev l r.known = 0
@@ -135,7 +135,7 @@ theorem eventually_sameSign {F : Filter ℝ} {g : ℝ → ℝ} {a : ℝ} (h : Te
 noncomputable def firstNonzero (a b c : ℝ) : ℝ := if a ≠ 0 then a else if b ≠ 0 then b else c
 
 /-- Immediately to the right of `r`, `a0 + a1*(y - r) + a2*(y - r)²` has the sign of the
-first nonzero coefficient among `a0`, `a1`, `a2`. -/
+first nonzero coefficient among `a0`, `a1`, `a2`, and sign zero if all three vanish. -/
 theorem eps_sameSign (a0 a1 a2 r : ℝ) :
     ∀ᶠ y in 𝓝[>] r, SameSign (a0 + a1 * (y - r) + a2 * (y - r) ^ 2) (firstNonzero a0 a1 a2) := by
   have hpos : ∀ᶠ y in 𝓝[>] r, 0 < y - r := by
@@ -165,8 +165,8 @@ theorem eps_sameSign (a0 a1 a2 r : ℝ) :
       rw [mul_comm]
       exact sameSign_mul_pos (by positivity)
 
-/-- As `y → -∞`, `a*y² + b*y + c` has the sign of the first nonzero value among `a`,
-`-b`, `c`. -/
+/-- As `y → -∞`, `a*y² + b*y + c` eventually has the sign of the first nonzero value among
+`a`, `-b`, `c`, and sign zero if all three vanish. -/
 theorem negInf_sameSign (a b c : ℝ) :
     ∀ᶠ y in atBot, SameSign (a * y ^ 2 + b * y + c) (firstNonzero a (-b) c) := by
   have hneg : ∀ᶠ y : ℝ in atBot, y < 0 := eventually_lt_atBot 0

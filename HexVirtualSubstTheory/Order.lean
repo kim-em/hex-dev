@@ -80,8 +80,8 @@ theorem swapList_append {d : α} {j k : Nat} (A w : List α) (hj : A.length ≤ 
       getD_swapList hiw]
     congr 1; omega
 
-/-- A monomial with exponent list `e` evaluated at `l` is the product `∏ i, l[i] ^ e[i]` over the
-coordinates. -/
+/-- When `e.length = l.length`, the monomial with exponent list `e` evaluated at `l` is the
+product `∏ i, l[i] ^ e[i]` over the coordinates. -/
 theorem evalMono_eq_prod : ∀ (l : List ℝ) (e : List Nat), e.length = l.length →
     evalMono l e = ∏ i ∈ Finset.range l.length, l.getD i 0 ^ e.getD i 0
   | [], [], _ => by simp [evalMono]
@@ -92,8 +92,8 @@ theorem evalMono_eq_prod : ∀ (l : List ℝ) (e : List Nat), e.length = l.lengt
   | [], _ :: _, h => by simp at h
   | _ :: _, [], h => by simp at h
 
-/-- Exchanging exponents `j` and `k` of a monomial is evaluation at the point with coordinates `j`
-and `k` exchanged. -/
+/-- When `e.length = l.length` and `j, k < l.length`, exchanging exponents `j` and `k` of a
+monomial is evaluation at the point with coordinates `j` and `k` exchanged. -/
 theorem evalMono_swap {j k : Nat} {l : List ℝ} {e : List Nat} (he : e.length = l.length)
     (hj : j < l.length) (hk : k < l.length) :
     evalMono l (swapList 0 j k e) = evalMono (swapList 0 j k l) e := by
@@ -109,8 +109,8 @@ theorem evalMono_swap {j k : Nat} {l : List ℝ} {e : List Nat} (he : e.length =
     have hs := swapIndex_lt hj hk ha
     rw [getD_swapList (by rw [he]; exact ha), getD_swapList hs, swapIndex_swapIndex]
 
-/-- Exchanging coordinates `j` and `k` of a polynomial whose exponent lists have the length of `l`
-is evaluation at `l` with those coordinates exchanged. -/
+/-- For `j, k < l.length`, exchanging coordinates `j` and `k` of a polynomial whose exponent lists
+have the length of `l` is evaluation at `l` with those coordinates exchanged. -/
 theorem ev_swap {j k : Nat} {l : List ℝ} (hj : j < l.length) (hk : k < l.length) :
     ∀ p : ListPoly, (∀ t ∈ p, t.1.length = l.length) →
       ev l (ListPoly.swap j k p) = ev (swapList 0 j k l) p
@@ -120,8 +120,8 @@ theorem ev_swap {j k : Nat} {l : List ℝ} (hj : j < l.length) (hk : k < l.lengt
     rw [evalMono_swap (h t (List.mem_cons_self ..)) hj hk,
       ← ev_swap hj hk ts fun u hu => h u (List.mem_cons_of_mem _ hu), ListPoly.swap]
 
-/-- Exchanging coordinates `j` and `k` of a formula of arity `l.length` is evaluation at `l` with
-those coordinates exchanged. -/
+/-- For `j, k < l.length`, exchanging coordinates `j` and `k` of a formula of arity `l.length` is
+evaluation at `l` with those coordinates exchanged. -/
 theorem holds_swap {j k : Nat} {l : List ℝ} (hj : j < l.length) (hk : k < l.length)
     {φ : Formula} (hφ : φ.Valid l.length) :
     holds l (Formula.swap j k φ) ↔ holds (swapList 0 j k l) φ := by
@@ -133,8 +133,8 @@ theorem holds_swap {j k : Nat} {l : List ℝ} (hj : j < l.length) (hk : k < l.le
   | or p q ihp ihq => exact or_congr (ihp hφ.1) (ihq hφ.2)
   | iff p q ihp ihq => exact iff_congr (ihp hφ.1) (ihq hφ.2)
 
-/-- `Formula.swapTo j k φ` holds at `l` exactly when `φ` holds at `l` with coordinates `j` and `k`
-exchanged. -/
+/-- If `φ` has arity `l.length` and `j, k < l.length`, then `Formula.swapTo j k φ` holds at `l`
+exactly when `φ` holds at `l` with coordinates `j` and `k` exchanged. -/
 theorem holds_swapTo {j k : Nat} {l : List ℝ} (hj : j < l.length) (hk : k < l.length)
     {φ : Formula} (hφ : φ.Valid l.length) :
     holds l (Formula.swapTo j k φ) ↔ holds (swapList 0 j k l) φ := by

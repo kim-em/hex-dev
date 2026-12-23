@@ -489,9 +489,9 @@ theorem proveForall_sound {n : Nat} {φ : Formula} {r : Refutation} {budget : Bu
   rw [holds_nnf]; simp only [Bool.false_eq_true, ↓reduceIte]
   exact fun h => hφ ((toProp_iff_holds φ ρ).mpr h)
 
-/-- If the matrix `φ` holds at every valuation of `N` variables, then its closure under a
-purely universal prefix `qs` holds at every valuation of the remaining
-`n = N - qs.length` free variables. -/
+/-- If the matrix `φ` holds at every valuation of `N` variables, then for every purely
+universal prefix `qs` and every `n` with `n + qs.length = N`, the prenex formula with prefix
+`qs` and matrix `φ` holds at every valuation of the `n` free variables. -/
 theorem prenexToProp_forall {N : Nat} {φ : Formula}
     (H : ∀ ρ : Fin N → ℝ, RealFormula.Kernel.Body.toProp φ ρ) :
     ∀ (qs : List Quantifier) (n : Nat), (∀ q ∈ qs, q = .forallReal) → n + qs.length = N →

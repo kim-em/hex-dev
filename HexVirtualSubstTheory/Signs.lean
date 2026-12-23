@@ -98,8 +98,8 @@ theorem radicalPos_iff {u v d h : ℝ} (hd : 0 ≤ d) (hh : h = u ^ 2 - v ^ 2 * 
 /-- Negate when `flip` holds. -/
 def flipVal (flip : Bool) (x : ℝ) : ℝ := if flip then -x else x
 
-/-- Comparing `x` against zero with `c` negated when `flip` holds is the same as
-comparing `flipVal flip x` with `c`. -/
+/-- Applying `negCmp c` to `x` when `flip` holds, and `c` to `x` otherwise, is equivalent
+to applying `c` to `flipVal flip x`. -/
 theorem flip_cmp (flip : Bool) (c : Cmp) (x : ℝ) :
     (if flip then negCmp c else c).toProp x ↔ c.toProp (flipVal flip x) := by
   cases flip <;> simp [flipVal, negCmp_correct]

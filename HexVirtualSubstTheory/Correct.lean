@@ -44,7 +44,7 @@ theorem Bounded.right {φ ψ : Formula} (h : Bounded n (φ.and ψ) ∨ Bounded n
   rcases h with h | h <;> exact fun p hp => h p (by simp [hp])
 
 /-- For `p` of degree at most two in the last coordinate, the value of `p` at `ρ ++ [x]` is the
-value at `x` of its coefficients `quadratic ρ.length p`. -/
+value at `x` of the quadratic `quadratic ρ.length p`, whose coefficients are evaluated at `ρ`. -/
 theorem ev_quadratic (ρ : List ℝ) (x : ℝ) (p : ListPoly) (hp : lastDegree ρ.length p ≤ 2) :
     ev (ρ ++ [x]) p = qeval ρ (quadratic ρ.length p) x := by
   rw [ev_split ρ x p hp]; rfl

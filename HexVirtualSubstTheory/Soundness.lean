@@ -119,9 +119,9 @@ theorem disjuncts_eq {n : Nat} {φ : Formula} {budget : Budget} :
       rw [disjuncts_eq h', List.map_cons, substituteWithin_eq hs]
     · cases h
 
-/-- A successful `elimCore` had an input of arity `n + 1`, and its output is either a Gauss
-elimination of the normalized input or, when every atom of the normalized input has degree at
-most two in coordinate `n`, the disjunction of its substitutions over `elimSet`. -/
+/-- If `elimCore n` succeeds, its input has arity `n + 1`, and its output is either a Gauss
+elimination of the normalized input or, when the normalized input is bounded in coordinate `n`,
+the disjunction of its guarded substitutions over `elimSet`. -/
 theorem elimCore_eq {n : Nat} {φ ψ : Formula} {budget : Budget} {neg : Bool}
     (h : Kernel.elimCore n φ budget neg = .success ψ) :
     φ.Valid (n + 1) ∧
@@ -212,8 +212,8 @@ theorem elimQuant_correct {q : Quantifier} {n : Nat} {φ ψ : Formula} {budget :
   · exact elim_sound h ρ
   · exact elimForall_sound h ρ
 
-/-- Formulas equivalent under the prefix `qs` at every extended valuation stay equivalent under
-`q :: qs`. -/
+/-- If `φ` under the prefix `qs` and `φ'` under the prefix `qs'` are equivalent at every valuation
+of `n + 1` coordinates, they stay equivalent after prepending `q` to both prefixes. -/
 theorem prenexToProp_cons (q : Quantifier) (n : Nat) (qs : List Quantifier) (φ φ' : Formula)
     (ρ : Fin n → ℝ)
     (h : ∀ ρ' : Fin (n + 1) → ℝ, prenexToProp (n + 1) qs φ ρ' ↔ prenexToProp (n + 1) qs' φ' ρ') :
@@ -705,7 +705,7 @@ theorem valid_swap_iff {j k n : Nat} : ∀ {φ : Formula}, (Formula.swap j k φ)
   | .and p q | .or p q | .iff p q =>
     and_congr (valid_swap_iff (φ := p)) (valid_swap_iff (φ := q))
 
-/-- Moving one coordinate to another by `Formula.swapTo` preserves arity, in both directions. -/
+/-- `Formula.swapTo j k φ` has arity `n` exactly when `φ` does. -/
 theorem valid_swapTo_iff {j k n : Nat} {φ : Formula} :
     (Formula.swapTo j k φ).Valid n ↔ φ.Valid n := by
   unfold Formula.swapTo
