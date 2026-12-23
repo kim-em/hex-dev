@@ -204,6 +204,15 @@ proves success, complete coverage, absence of duplicates and strict order.
 Multiplicity handling and adjoining the selected algebraic root belong
 to the real-closure library.
 
+Compiled code runs {name}`Hex.SignDet.Descriptor.buildRootsImpl` for
+`buildRoots`. It prepares the head once and enumerates through
+{name}`Hex.SignDet.Descriptor.buildRootsWith`, which takes each moment row's
+reduction and signed remainder chain from a {name}`Hex.SignDet.MomentCache`
+and adds the rows it computes. Callers that isolate several cells of one head
+pass the same cache to every cell, so only endpoint signs are recomputed.
+{name}`Hex.SignDet.Descriptor.buildRootsWith_eq` shows that the result is
+`buildRoots` for the same endpoints, whatever the cache holds.
+
 For finite row extraction, {name}`Hex.SignDet.Descriptor.rootsFrom_length`
 shows that successful extraction returns one descriptor per supplied row.
 {name}`Hex.SignDet.Descriptor.rootsFrom_counts` shows that each accepted row

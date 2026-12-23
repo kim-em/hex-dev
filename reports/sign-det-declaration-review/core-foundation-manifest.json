@@ -72,5 +72,6 @@
     "HexSignDet/Reference.lean": "f404298e34f49088a25d2bd8c16c1545b1f73257b58f211be3f36f9d23dba739",
     "HexSignDet/SignOperands.lean": "be2c50cf3e5a11ba36313f13759b9884942caf6ec26fadaea32f9e0ea019e8d0",
     "reports/sign-det-declaration-review/core-foundation.md": "714fe90322ce91c2bf2773a4f8ff942fc181a76d5275168dd091d9e1516c6a7f"
-  }
+  },
+  "checkpoint_revision": "76c566678db2122bf0244ed3aca4c6046a1eaf90"
 }

@@ -1,6 +1,6 @@
 # Selected-root query signs
 
-This assessment covers the 19 named declarations and three structure fields in
+This assessment covers the 20 named declarations and three structure fields in
 `HexSignDet/SelectedSigns.lean`. The [bindings](core-selected-manifest.json)
 identify the reviewed source and the proof clients changed to use its acceptance
 API. This is partial computational review; it does not complete Phase 6 or
@@ -25,7 +25,8 @@ The originating requests are recorded through
 | `SelectedSigns.count` | Accepted replay plus well-formed finite observations and moment interpretation gives exactly one occurrence of the full word. The interpretation hypotheses are essential. |
 | `SelectedSigns.signs_of_count` | Exact counts for every word exclude additional matching observations. Positive table membership and the singleton filter identify the supplied signs. A single positive row without count completeness would not suffice. |
 | `SelectedSigns.signs_eq` | Derives those complete counts from finite observation interpretation. The companion separately supplies root-set interpretation. |
-| `Descriptor.buildSignsPrepared` | Retains producer diagnostics, filters the complete table, checks count one and vector length, and finally reruns the independent selected checker. Arbitrary supplied preparations do not imply success. When preparation is authenticated, this second full replay repeats work already checked by `buildPrepared`; its cost is unmeasured. |
+| `Descriptor.checkSigns_accept` | A replay accepted on the descriptor's own preparation, with exactly one count-one row extending the descriptor word, passes `checkSigns` for the remaining signs. The preparation equation `Sturm.prepare … = some domain` binds the domain to the descriptor's sign, head and endpoints; an arbitrary supplied domain does not satisfy it. |
+| `Descriptor.buildSignsFrom` | Retains producer diagnostics, filters the complete table, checks count one and vector length, and obtains the `checkSigns` proof from `checkSigns_accept` instead of replaying the joint tree a second time. It requires the preparation equation, so only the descriptor's own preparation is accepted. |
 | `Descriptor.buildSigns` | Uses the descriptor's actual shared preparation. Preparation failure remains an internal diagnostic here; lawful-domain producer success is proved in the companion. |
 | `Descriptor.buildSigns_prepared` | Identifies cached preparation with the ordinary producer only when the supplied domain is exactly the successful preparation result. |
 | `Descriptor.buildSigns_domain` | Successful construction implies actual successful preparation, without assuming arbitrary operations satisfy field laws. |
@@ -63,12 +64,9 @@ Other computational modules have separate group assessments. Whole-library
 Phase-6 acceptance remains separate; the companion's root-semantics and producer-success proofs remain
 distinct from this finite acceptance API.
 
-## Unresolved performance question
+## Second replay
 
-For an authenticated preparation, `buildPrepared` checks the joint tree and
-`buildSignsPrepared` checks it again through the selected-sign checker. The
-current prepared API also accepts arbitrary supplied domains, so this check
-still binds the descriptor, sign and endpoints. Removing the repeated work
-would require an authenticated preparation interface and preservation of the
-existing diagnostic behavior. This review records the duplication without a
-cost measurement or an algorithm change; it does not establish a regression.
+`buildSignsFrom` takes the preparation equation for the descriptor's own head
+and endpoints, so the replay that `buildPrepared` accepted is the one
+`checkSigns` requires; `checkSigns_accept` supplies that proof, and the joint
+tree is checked once. An arbitrary supplied domain is no longer accepted.

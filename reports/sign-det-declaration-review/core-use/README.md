@@ -65,8 +65,9 @@ ordered results for cross-level coefficient evidence, but no production module
 uses it; its only clients are a conformance fixture, one example and a manual
 section. Hex-real-closure carries child coefficient packets through the graph
 codec's element codec and owns the cross-level requirement in its SPEC. The
-deletion of the envelope, its fixture, example and manual section is a separate
-source change.
+envelope, its fixture, example and manual section were deleted in
+[#11576](https://github.com/kim-em/hex-dev/pull/11576), after this capture; the
+captured revision and its derived rows are unchanged.
 
 Anonymous instances and field meaning retain the dispositions in the owning
 source-review groups. Counts, paths and lints do not replace those judgments.
@@ -120,7 +121,12 @@ current import graph), copy `audit.lean.txt` to
 `conformance/HexSignDetTheory/Diagnostics/CoreUseAudit.lean`, and set
 `HEX_SIGNDET_AUDIT_OUTPUT` to an empty directory. Run
 `lake build +HexSignDetTheory.Diagnostics.CoreUseAudit`, then remove the temporary
-source. The raw outputs are `declaration-use.json`, `structure-fields.json` and
+source. The producer is an ordinary, non-`module` file that imports every
+production consumer, every evidence module and `HexManual` together, and its
+peak memory was not recorded. On a shared host, run it under a memory cap so
+that an overrun fails rather than exhausting the machine, for example
+`systemd-run --user --scope -p MemoryMax=32G -p MemorySwapMax=0 lake build ...`.
+A job over its cap is killed. Do not substitute `ulimit -v`. The raw outputs are `declaration-use.json`, `structure-fields.json` and
 `audit-imports.json`. Compare constant/field rows after sorting by name/module;
 retain the imported-module sequence in its original order. `generate.py --bind
 DIR` then writes `inputs.json` and `additional-constants.json`, and `derive.py

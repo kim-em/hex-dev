@@ -283,5 +283,6 @@
     "HexSignDet/DagSigns.lean": "11efde41cbb44dccd5abf214532c400d54b2adfbf72c28cb8999446318de342b",
     "HexSignDet/DagSelectedSigns.lean": "3ffbfbe2cebf6ad7b5db0cf8b0a3c5a26142a46465d2577a08ddb292594eed26",
     "reports/sign-det-declaration-review/core-dag-support.md": "0f828ef1958ad190efc5eae7fe1969b1b4fafa4797d1ed1c0e950fe49610c498"
-  }
+  },
+  "checkpoint_revision": "7c08a8e8f19b1f774d42f1077fa41db62a9beb40"
 }

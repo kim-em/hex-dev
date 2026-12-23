@@ -22,8 +22,9 @@ The owner Phase-4 attestation in
 [proof acceptance](../../reports/sign-det-proof-acceptance.md) establish complete
 proofs and passing conformance. The companion's independent
 [proof/API and manual acceptance](../../reports/sign-det-declaration-review/theory-acceptance.md)
-completes Phases 6–7. The computational library remains at Phase 5 with separate
-final computational acceptance; publication eligibility is also separate.
+completes Phases 6–7. The computational library's
+[acceptance](../../reports/sign-det-declaration-review/core-acceptance.md) completes
+its own Phases 6–7; publication eligibility is separate.
 
 [hex-sturm-theory](../../HexSturmTheory/SPEC/hex-sturm-theory.md) supplies
 query, domain and exact coefficient correspondence through the shared

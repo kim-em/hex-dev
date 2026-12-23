@@ -430,5 +430,6 @@
     "HexSignDet/Codec.lean": "ee141a0f9665cba2a74fa2012f437936e0696f4ba9e52b5f8eac7484a464e7a0",
     "HexSignDet/Produce.lean": "95f70ff4c842d1fc626676d2f5fd8c0d31cb2966c9752294a6bcd588cb0b6edc",
     "reports/sign-det-declaration-review/core-serialization.md": "cd38d8d428896cdecddfabb2da52078a7c28a39a0b1b6cbe469682453c7f62a0"
-  }
+  },
+  "checkpoint_revision": "7c08a8e8f19b1f774d42f1077fa41db62a9beb40"
 }

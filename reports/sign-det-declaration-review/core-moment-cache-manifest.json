@@ -1,0 +1,91 @@
+{
+  "scope": "26 named declarations and eight structure fields of shared moment data; partial core review, no phase promotion or performance claim",
+  "files": {
+    "HexSignDet/MomentCache.lean": "811ad21b08e74f57a7d5ac2c3770a68756fc359c3ec2462a5ae66b1bbdbd3d3d",
+    "HexSignDet/RootList.lean": "0e43af491ce7d3e593aa80f6c1857b9f51104bcb2297e0906c49f93fc61380ce",
+    "HexRealClosure/IsolationRoots.lean": "79dfe0746e5973e1f7af92f35c07ed4f76069ed0e46f9771b16e04c965e4d461",
+    "conformance/HexSignDet/EmitFixtures.lean": "a5e0bc84d9dbb470366951ca158f316e060cb7075a6ea00815d7d0ae75ad6314",
+    "HexManual/Chapters/HexSignDet.lean": "ad9420960238d103b7dadebd6336718348dd1ed4f81d4a5c3928ed4bf4303071",
+    "reports/sign-det-declaration-review/check_foundation_bindings.py": "527808afcac6fbe19f3ea6738794ef696471c6f01645f859a8d9185c7dd074aa"
+  },
+  "file_roles": {
+    "HexSignDet/MomentCache.lean": "reviewed module",
+    "HexSignDet/RootList.lean": "production client (Descriptor.buildRootsWith, buildRootsImpl)",
+    "HexRealClosure/IsolationRoots.lean": "production client",
+    "conformance/HexSignDet/EmitFixtures.lean": "conformance evidence",
+    "HexManual/Chapters/HexSignDet.lean": "API documentation",
+    "reports/sign-det-declaration-review/check_foundation_bindings.py": "binding checker"
+  },
+  "declarations": {
+    "HexSignDet/MomentCache.lean": [
+      "rowCheck",
+      "checkEndpointSigns",
+      "checkUnshared",
+      "checkRest",
+      "checkCached_split",
+      "MomentCache.Entry",
+      "MomentCache",
+      "Entry.make",
+      "find?",
+      "find?_some",
+      "get",
+      "get_bindings",
+      "get_reduction",
+      "get_chain",
+      "buildNodeWith",
+      "buildNodeWith_eq",
+      "buildTreeFromWith",
+      "buildTreeFromWith_eq",
+      "checkMomentWith",
+      "checkMomentWith_eq",
+      "Node.checkWith",
+      "Node.checkWith_eq",
+      "Replay.checkWith",
+      "Replay.checkWith_eq",
+      "buildPreparedWith",
+      "buildPreparedWith_eq"
+    ]
+  },
+  "qualified_declarations": {
+    "HexSignDet/MomentCache.lean": [
+      "rowCheck",
+      "checkEndpointSigns",
+      "checkUnshared",
+      "checkRest",
+      "checkCached_split",
+      "MomentCache.Entry",
+      "MomentCache",
+      "MomentCache.Entry.make",
+      "MomentCache.find?",
+      "MomentCache.find?_some",
+      "MomentCache.get",
+      "MomentCache.get_bindings",
+      "MomentCache.get_reduction",
+      "MomentCache.get_chain",
+      "buildNodeWith",
+      "buildNodeWith_eq",
+      "buildTreeFromWith",
+      "buildTreeFromWith_eq",
+      "checkMomentWith",
+      "checkMomentWith_eq",
+      "Node.checkWith",
+      "Node.checkWith_eq",
+      "Replay.checkWith",
+      "Replay.checkWith_eq",
+      "buildPreparedWith",
+      "buildPreparedWith_eq"
+    ]
+  },
+  "validation": {
+    "commands": [
+      "lake build HexSignDet HexSignDetTheory +HexSignDet.Conformance",
+      "python3 reports/sign-det-declaration-review/check_foundation_bindings.py",
+      "python3 reports/sign-det-declaration-review/core-use/check_bindings.py --current"
+    ],
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  }
+}

@@ -80,12 +80,23 @@ private def sharedEntries : Replay Rat Nat → Array (Dag.Entry Rat Nat)
 
 private def x : DensePoly Rat := DensePoly.ofCoeffs #[0, 1]
 
+/-- The parameters `input` can build: the harness's zero/one smoke inputs and
+positive powers of two, the sizes at which `sharedEntries` sees equal halves. -/
+def supported (s : Nat) : Bool := s ≤ 1 || s &&& (s - 1) == 0
+
+#guard supported 0 && supported 1 && supported 64 && supported 128 && supported 2048
+#guard !supported 96 && !supported 120 && !supported 136 && !supported 192
+
 /-- Preparation records no evidence on an invalid fixture. Inspection and
-export validation reject that result. Scientific parameters are positive powers
-of two; the harness's zero/one smoke inputs are handled explicitly. -/
+export validation reject that result. An unsupported parameter panics with a
+message rather than silently timing an empty input. -/
 def input (s : Nat) : Input :=
   let p := x * x - 1
   let qs := List.replicate s x
+  have : Inhabited Input := ⟨⟨p, qs, none, none, none⟩⟩
+  if !supported s then
+    panic! s!"Hex.SignDetBench.input: unsupported parameter {s}, needs a power of two"
+  else
   match Sturm.prepare Sturm.orderSign p .negInf .posInf with
   | none => ⟨p, qs, none, none, none⟩
   | some domain =>

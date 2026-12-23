@@ -152,5 +152,6 @@
     "HexSignDet/Dependencies.lean": "ed6c986e24b5acd3bba350fe17ac02f37e9cdf23b19270ee72b985bd0b96727a",
     "HexSignDet/DependenciesCodec.lean": "0d9761c8a1fb5b7b07797bfac55dfc494223491d5261aa6bb55e0f0106284c50",
     "reports/sign-det-declaration-review/core-dependencies.md": "c03ba50d4a5d39ab349e183c2676bb055188fb2c69ce00d7510f0a252c909304"
-  }
+  },
+  "checkpoint_revision": "7c08a8e8f19b1f774d42f1077fa41db62a9beb40"
 }
