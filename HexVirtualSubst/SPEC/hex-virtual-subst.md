@@ -744,9 +744,11 @@ kernel checks the elimination and the certificate in one auxiliary lemma. The
 tactic takes this route when the prenex eliminator leaves such a residual,
 reporting the route `reflect (prenex) + rcf`; any other residual is reported
 with the reason the hand-off declined. Composing proofs this way does not depend
-on `rcf` accepting the unfolded syntax. In a single observation (#11105), not a
-retained benchmark, it took the same kernel time as leaving the residual as a
-goal, unfolding it and running `rcf`, and about 0.3–1.4 s less elaboration per goal.
+on `rcf` accepting the unfolded syntax. Paired fresh-module runs reported in
+[#11105](https://github.com/kim-em/hex-dev/pull/11105), four samples on each of
+five goals and not a retained benchmark, put its kernel time level with leaving
+the residual as a goal, unfolding it with `simp only` and `norm_num` and running
+`rcf`, and its module time 0.26–1.38 s per goal lower, the cost of that unfolding.
 Evaluate `QF 0` by exact rational arithmetic in the kernel. A parameterized
 `QF n` is an exact QE output, not a closed decision.
 
@@ -775,10 +777,10 @@ The companion exposes:
   `maxTerms` bound the formula it produces. Default mode is reflection;
   `(mode := certificate)` replays the truth-table checker above on the prenex
   form, with `maxReplay` bounding its rows per quantifier (default `243`, the
-  largest power of three that kept every certificate route probe's kernel replay
-  under a quarter of a second in a single observation, not a retained benchmark
-  ([report](../../reports/20261211-virtual-subst-precompile.md))), and
-  `(mode := refute)` proves a
+  largest tested power of three that kept kernel replay under a quarter of a
+  second on all six certificate goals profiled in the
+  [precompile report](../../reports/20261211-virtual-subst-precompile.md), a
+  single observation, not a retained benchmark), and `(mode := refute)` proves a
   universal sentence by a produced refutation of its negated matrix, with
   `maxSearch` bounding the producer's nodes. An over-budget certificate
   diagnostic suggests the reflection route.

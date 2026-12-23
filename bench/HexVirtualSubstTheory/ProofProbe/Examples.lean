@@ -8,9 +8,9 @@ module
 
 public import HexVirtualSubstTheory
 
-/-! `virtual_subst` on the SPEC's acceptance examples under each mode, and on representative goals
-for the other routes: a closed residual handed to `rcf`, a Gauss pivot below a binder of high
-degree, selected hypotheses and a free parameter. -/
+/-! `virtual_subst` on SPEC examples 1–3 in reflection mode, example 3 in certificate mode and
+example 1 in refutation mode. Further examples cover the closed cubic handed to `rcf`, Gauss pivots,
+selected hypotheses and the universal closure of a free real local. -/
 
 public section
 namespace Hex.VirtualSubst.ProofProbe
@@ -32,7 +32,7 @@ theorem halfBoundCert : ∀ ε : ℝ, ε > 0 → ∃ δ : ℝ, δ > 0 ∧ 2 * δ
 /-- SPEC example 1 by the refutation route. -/
 theorem amGmRefute : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by virtual_subst (mode := .refute)
 
-/-- SPEC example 4 without a parameter: the cubic residual is handed to `rcf`. -/
+/-- The closed cubic of SPEC example 4 takes the prenex hand-off to `rcf`. -/
 theorem cubeRoot : ∃ x : ℝ, x ^ 3 = 2 := by virtual_subst
 
 /-- Linear pivots on `y` and `x` leave the binder `z` of degree twelve vacuous. -/
