@@ -237,10 +237,13 @@ The algebraic handler (`CommonTactic.lean`) proceeds as follows.
    `FieldCells.exists_formula` turn this into
    `∀ x, formula.toProp (valuation x)` or `∃ x, …` at the authenticated real
    values, and the frontend equivalence gives the goal. On the single-generator
-   route (`Tactic.single`, `Environment.proveReplay`) the kernel decides
+   route (`Tactic.single`, `Environment.prove`, both through
+   `FieldLiteral.proveRefining`) the kernel decides
    `FieldBuild.Result.checkForallIndex` or `checkExistsIndex` instead
    (`checkForallIndex_eq`), and `FieldBuild.Result.checkForall_sound` or its
-   existential form gives the sentence.
+   existential form gives the sentence. `Environment.proveReplay`, which the
+   tactic does not call, decides `Replay.check … = .ok true` and applies
+   `Replay.check_sound`.
 
 A false verdict on this fixed-field route (`rcf: the universal sentence is false
 on the prepared cells`, or its existential form) is reported only after the
@@ -684,7 +687,7 @@ the real semantics, so operand indices are not validated:
 `FieldProgram.value_plain` proves that the unguarded evaluation agrees with the
 real one at a real embedding of the root when the leaf values agree, and
 `FieldProgram.run_eq` relates the guarded `run` to it when its limits suffice
-and no divisor is zero. Four replay lookups also read a missing entry as `0` or as a
+and no divisor is zero. Three replay lookups also read a missing entry as `0` or as a
 caller fallback, and in each the checker rejects the missing case before it can
 decide a verdict:
 - `QueryReplay.cached` reads a missing sign as `0`, but callers run `covered` on
@@ -694,8 +697,13 @@ decide a verdict:
   rejects an envelope with a missing sample key before `checkFinite` replays
   it, and `checkFinite_eq` requires every key to be recorded;
 - `FieldRootSigns.Table.evidence` returns the caller's fallback certificate for
-  an unlisted atom, but the checker rejects that case for every formula atom
-  (`FieldRootSigns.Table.query_checkedWith`, `FieldQuery.missing_rejects`).
+  an unlisted atom, but `Table.checkWith` rejects a formula atom with no row, and
+  `Table.checkRows` binds the complete row inventory (`checkRows_checked`), so
+  `FieldRootSigns.Table.query_checkedWith` gives a checked query for every
+  formula atom and the fallback is never accepted.
+
+Separately, a coefficient sign missing from the literal sign table makes the
+query check fail (`FieldQuery.missing_rejects`).
 
 The emitted theorem rests instead on the preparation's
 `valuationProof`, built by `CommonTactic.coordinates`: for each
