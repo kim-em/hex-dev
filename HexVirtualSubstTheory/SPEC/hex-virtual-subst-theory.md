@@ -106,5 +106,8 @@ the Gauss example uses `Kernel.traceStep`.
   for a nested success. On the prenex route it uses `traceLit_correct` for both
   a success and a residual when tracing is enabled, and `qeLit_correct` for a
   success and `qeLit_residual` for a residual when it is disabled.
+- `ev_nil` completes the `@[simp]` equations of `ev` with `ev_cons`, and
+  `SameSign.symm` completes the equivalence-relation API of `SameSign` with
+  `SameSign.refl` and `SameSign.trans`.
 
 The semantic theorems are stated over `ℝ`.
