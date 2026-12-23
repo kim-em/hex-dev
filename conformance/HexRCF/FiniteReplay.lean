@@ -9,6 +9,7 @@ public import HexRealCoefficients.Basic
 public import HexRealCoefficients.Fixtures
 public meta import HexRealCoefficients.Replay
 public meta import HexRealCoefficients.FieldLiteral
+public meta import HexRealCoefficients.FiniteLiteral
 public meta import HexRealCoefficients.Fixtures
 public section
 
@@ -164,5 +165,44 @@ run_meta do
         throwError "incorrect frozen false-verdict diagnostic: {failure}"
       unless (← Lean.getMCtx).mvarCounter == before do
         throwError "frozen false-verdict failure leaked metavariables"
+
+private def swapped : Fin 2 → PolyQuot SquareTwo.polynomial root := ![values 1, values 0]
+
+-- A native false verdict whose kernel refutation fails is not a verdict. Here
+-- the quoted coordinates differ from those the certificate was built for, so
+-- the kernel rejects its evidence. Both the fixed-field replay and the finite
+-- refutation report that the sentence may be false, without the verdict prefix.
+run_meta do
+  let .ok data ← pure (FieldBuild.produceWithin SquareTwo.polynomial SquareTwo.square
+      hw hp real values formula () 256 5 (monicCore := true)) |
+    throwError "unreplayed fixture failed production"
+  let finite ← FiniteLiteral.build values formula .forallReal
+  let rootApp ← Lean.Meta.mkAppM ``SimpleRoot.ofSquare #[Lean.mkConst ``SquareTwo.polynomial,
+    Lean.mkConst ``SquareTwo.square, Lean.mkConst ``hw, Lean.mkConst ``hp]
+  let attempts : List (String × Lean.MetaM Unit) := [
+    ("replay", do
+      let _ ← FieldLiteral.replay (Lean.mkConst ``SquareTwo.polynomial) (Lean.mkConst ``root)
+        (Lean.mkConst ``swapped) (Lean.mkConst ``formula) values formula .forallReal data),
+    ("refute", FiniteLiteral.refute (Lean.mkConst ``SquareTwo.polynomial) rootApp
+        (Lean.mkConst ``swapped) (Lean.mkConst ``formula) formula .forallReal finite)]
+  for (name, attempt) in attempts do
+    let before := (← Lean.getMCtx).mvarCounter
+    let failure ← try attempt; pure none
+      catch error => pure (some (← error.toMessageData.toString))
+    let some text := failure | throwError "{name}: an unreplayed refutation succeeded"
+    unless text.startsWith (FieldLiteral.unreplayed .forallReal) do
+      throwError "{name}: incorrect unreplayed diagnostic: {text}"
+    if text.startsWith "rcf: the universal sentence is false" then
+      throwError "{name}: an unreplayed refutation was reported as a verdict"
+    unless (← Lean.getMCtx).mvarCounter == before do
+      throwError "{name}: unreplayed failure leaked metavariables"
+  -- With the coordinates it was built for, the same finite certificate refutes.
+  let refuted ← try
+      FiniteLiteral.refute (α := Unit) (Lean.mkConst ``SquareTwo.polynomial) rootApp
+        (Lean.mkConst ``values) (Lean.mkConst ``formula) formula .forallReal finite
+      pure none
+    catch error => pure (some (← error.toMessageData.toString))
+  unless refuted == some (FieldLiteral.refuted .forallReal) do
+    throwError "finite refutation did not replay: {refuted}"
 
 end Hex.RCF.FiniteReplayTests

@@ -260,7 +260,9 @@ meta def input (prepared : Coordinates) : Replay.Input prepared.polynomial prepa
 
 /-- Check a supplied finite certificate against independently authenticated
 source coordinates. Check every original divisor before replay, even for an
-empty domain or constant formula. No root or sign production is performed. -/
+empty domain or constant formula. No root or sign production is performed.
+A false verdict is reported only once its refutation replays
+(`FiniteLiteral.refute`). -/
 meta def check (prepared : Coordinates)
     (certificate : Replay.Certificate prepared.polynomial prepared.square prepared.witness
       prepared.precision Unit prepared.arity) : MetaM Expr := restoreOnFailure do
@@ -268,12 +270,13 @@ meta def check (prepared : Coordinates)
   match Replay.checkCells prepared.input certificate with
   | .error error => throwError "rcf: prepared finite replay failed: {repr error}"
   | .ok false =>
-    match prepared.quantifier with
-    | .forallReal => throwError "rcf: the universal sentence is false on the prepared cells"
-    | .existsReal => throwError "rcf: the existential sentence is false on the prepared cells"
+    FiniteLiteral.refute authenticated.polynomialExpr authenticated.rootExpr
+      authenticated.valuesExpr authenticated.formulaExpr prepared.formula prepared.quantifier
+      certificate.data
   | .ok true => pure ()
-  let fixed ← FiniteLiteral.check prepared.polynomialExpr prepared.rootExpr
-    prepared.valuesExpr prepared.formulaExpr prepared.formula prepared.quantifier certificate.data
+  let fixed ← FiniteLiteral.check authenticated.polynomialExpr authenticated.rootExpr
+    authenticated.valuesExpr authenticated.formulaExpr prepared.formula prepared.quantifier
+    certificate.data
   authenticated.compose fixed
 
 /-- Validate the source and all original guards, as `authenticate` does
@@ -396,7 +399,14 @@ private meta def replayWith (prepared : Environment) (totalProduction : Bool) :
       | .ok cert => pure cert
     Core.checkInterrupted
     match Replay.check input cert with
-    | .ok false => throwError "rcf: the prepared finite sentence is false"
+    | .ok false =>
+        -- `Replay.check` accepted the fixed-field evidence envelope, so the
+        -- refutation replays that envelope under the irreducibility instance.
+        let instType ← mkAppM ``ZPoly.CheckedIrreducible #[prepared.polynomialExpr]
+        withLocalDecl `inst .instImplicit instType fun _ =>
+          FieldLiteral.refute authenticated.polynomialExpr authenticated.rootExpr
+            authenticated.valuesExpr authenticated.formulaExpr prepared.formula
+            prepared.quantifier cert.data
     | .error error => throwError "rcf: prepared finite replay failed: {repr error}"
     | .ok true => pure ()
     let instType ← mkAppM ``ZPoly.CheckedIrreducible #[prepared.polynomialExpr]

@@ -236,6 +236,19 @@ The algebraic handler (`CommonTactic.lean`) proceeds as follows.
    `∀ x, formula.toProp (valuation x)` or `∃ x, …` at the authenticated real
    values, and the frontend equivalence gives the goal.
 
+A false verdict on this fixed-field route (`rcf: the universal sentence is false
+on the prepared cells`, or its existential form) is reported only after the
+kernel has checked its refutation from the same frozen certificate: the
+evidence check and `¬ (fold = some true)` are decided in the kernel and
+composed with `FieldCells.forall_formula` / `exists_formula`, or on the
+single-generator route with `FieldBuild.Result.forall_formula` /
+`exists_formula` (`FiniteLiteral.refute`, `FieldLiteral.throwRefuted`). If
+that replay fails or exhausts a fresh allowance, the diagnostic is
+`rcf: the … sentence may be false on the prepared cells, but its refutation
+was not replayed`, which is not a verdict, so dispatch treats it as an ordinary
+failure. Interruption, exhaustion of the caller's heartbeats and a failed
+invariant propagate.
+
 The checker validates polynomial identities, signs and nonzero leading
 coefficients at the selected generator. It does not need irreducibility of the
 common defining polynomial: a native field instance is used only to produce

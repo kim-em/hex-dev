@@ -141,5 +141,55 @@ theorem checkExistsIndex_eq (data : Result p s hw hp Ctx (n + 1))
   unfold checkExistsIndex checkEvidenceIndex checkExists
   rw [signIndex_eq data compare index signed]
 
+/-- Checked indexed evidence makes the strict universal fold decide the
+fixed-field sentence: the fold is `some true` exactly when the sentence holds. -/
+theorem forall_formula (data : Result p s hw hp Ctx (n + 1))
+    (compare : Element → Element → Ordering) (index : LiteralSign.Index)
+    (values : Fin n → Element) (formula : RealFormula.QF (n + 1)) (context : Ctx)
+    (accepted : data.checkEvidenceIndex compare index values formula context = true) :
+    OptionFold.allArray (Cell.all data.isolation.isolations.intervals.size)
+      (fun cell => formula.evalSigns
+        (FieldDecision.cellSign (data.signIndex compare index) values data.isolation
+          (data.rootSigns.value data.isolation.total) cell)) = some true ↔
+      ∀ x, formula.toProp
+        (RealFormula.append (fun j => Field.value (Field.literalRep p s hw hp) (values j)) x) := by
+  simp only [checkEvidenceIndex, Bool.and_eq_true] at accepted
+  obtain ⟨⟨⟨htable, hradical⟩, hisolation⟩, hroots⟩ := accepted
+  have hreal : s.meetsRealAxis = true := by
+    simp only [Field.checkSignTable, Bool.and_eq_true] at htable
+    exact htable.1.2
+  rw [signIndex_eq data compare index htable] at hisolation hroots ⊢
+  exact FieldReplay.forall_formula
+    (Field.literalRep p s hw hp) (Field.literalRep_mk p s hw hp)
+    (Field.literalRep_real p s hw hp hreal)
+    data.sign (Field.checkSignTable_spec p s hw hp data.signs htable)
+    values formula context data.radical hradical data.isolation hisolation
+    data.rootSigns hroots
+
+/-- Checked indexed evidence makes the strict existential fold decide the
+fixed-field sentence: the fold is `some true` exactly when the sentence holds. -/
+theorem exists_formula (data : Result p s hw hp Ctx (n + 1))
+    (compare : Element → Element → Ordering) (index : LiteralSign.Index)
+    (values : Fin n → Element) (formula : RealFormula.QF (n + 1)) (context : Ctx)
+    (accepted : data.checkEvidenceIndex compare index values formula context = true) :
+    OptionFold.anyArray (Cell.all data.isolation.isolations.intervals.size)
+      (fun cell => formula.evalSigns
+        (FieldDecision.cellSign (data.signIndex compare index) values data.isolation
+          (data.rootSigns.value data.isolation.total) cell)) = some true ↔
+      ∃ x, formula.toProp
+        (RealFormula.append (fun j => Field.value (Field.literalRep p s hw hp) (values j)) x) := by
+  simp only [checkEvidenceIndex, Bool.and_eq_true] at accepted
+  obtain ⟨⟨⟨htable, hradical⟩, hisolation⟩, hroots⟩ := accepted
+  have hreal : s.meetsRealAxis = true := by
+    simp only [Field.checkSignTable, Bool.and_eq_true] at htable
+    exact htable.1.2
+  rw [signIndex_eq data compare index htable] at hisolation hroots ⊢
+  exact FieldReplay.exists_formula
+    (Field.literalRep p s hw hp) (Field.literalRep_mk p s hw hp)
+    (Field.literalRep_real p s hw hp hreal)
+    data.sign (Field.checkSignTable_spec p s hw hp data.signs htable)
+    values formula context data.radical hradical data.isolation hisolation
+    data.rootSigns hroots
+
 end FieldBuild.Result
 end Hex.RCF.RealCoefficients
