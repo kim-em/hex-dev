@@ -564,9 +564,9 @@ theorem hashLit_eq (e : ListPoly × SignSet) : hashLit e = hashFormula (e.2.atom
 
 /-- A formula with its hash and its node count, computed from those of its parts. -/
 structure Key where
-  /-- The hash of `f`. -/
+  /-- The stored hash, with a zero placeholder for atom keys made by `leafKey`. -/
   h : UInt64
-  /-- The formula represented by this key, with its hash and node count stored alongside it. -/
+  /-- The formula carried by the key alongside its stored hash and node count. -/
   f : Formula
   /-- The node count of `f`. -/
   n : Nat
@@ -856,7 +856,10 @@ def goShort : Nat → Bool → Formula → Formula
     else combine (!pos) (cs.foldr (fun c acc => parts (!pos) (goShort fuel c.1 c.2) acc) [])
   | fuel + 1, pos, .iff p q => joinIff (goShort fuel) pos p q
 
-/-- For every fuel and polarity, `goShort` gives the same simplification as `go`. -/
+/-- For every fuel and polarity, `goShort` and `go` give the same recursive simplification of `φ`,
+or of its negation for `pos = false`: each chain has repeated sign conditions on a polynomial
+combined and duplicate children dropped, and biconditionals are handled by `joinIff` and, inside
+chains, by `expandChain`. -/
 theorem goShort_eq : ∀ (fuel : Nat) (pos : Bool) (φ : Formula), goShort fuel pos φ = go fuel pos φ
   | 0, _, _ | _ + 1, _, .atom _ _ | _ + 1, _, .tt | _ + 1, _, .ff => rfl
   | fuel + 1, pos, .not p => by rw [goShort, go]; exact goShort_eq fuel (!pos) p
@@ -1184,8 +1187,8 @@ theorem St.step_other (conj : Bool) (s : St) {φ : Formula} (h : isAtom φ = fal
       if φ = unit conj then s else ⟨s.lits, (s.oth.push (fun a _ => a) (key φ) ()).1, s.dead⟩ := by
   cases φ <;> first | rfl | (simp [isAtom] at h)
 
-/-- Adding a key that is the `key` of its formula (unless that is an atom) by `St.stepKey` is
-`St.step` of its formula. -/
+/-- Adding `k` with `St.stepKey` agrees with adding `k.f` with `St.step` if `k.f` is an atom or
+`k = key k.f`. -/
 theorem St.stepKey_eq (conj : Bool) (s : St) {k : Key} (hk : isAtom k.f = false → k = key k.f) :
     s.stepKey conj k = s.step conj k.f := by
   cases ha : isAtom k.f
@@ -1861,7 +1864,10 @@ theorem goImpl_spec : ∀ (fuel : Nat) (pos : Bool) (φ : Formula),
     rw [this, List.foldr_map]
 
 /-- For every fuel and polarity, `go` and its compiled version `goC`, which runs `goShort` on
-formulas of at most `small` nodes and `goImpl` otherwise, give the same simplification. -/
+formulas of at most `small` nodes and `goImpl` otherwise, give the same recursive simplification of
+`φ`, or of its negation for `pos = false`: each chain has repeated sign conditions on a polynomial
+combined and duplicate children dropped, and biconditionals are handled by `joinIff` and, inside
+chains, by `expandChain`. -/
 @[csimp] theorem go_eq_goC : @go = @goC := by
   funext fuel pos φ
   unfold goC
