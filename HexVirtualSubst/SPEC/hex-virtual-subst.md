@@ -890,10 +890,11 @@ output growth prevents a sharp model. Compare reflection's compiled core
 and certificate production/checking on identical exact-output cases;
 refutation timings are a separate group. Redlog and exported Isabelle are
 external comparators on their common supported inputs, with pinned settings,
-outputs, and unsupported outcomes retained. Reification, proof emission,
-`decide +kernel` replay, RCF composition, and tactics use fresh-module
-`lake build` probes with matched baselines under [Phase 4](../../PLAN/Phase4.md).
-Keep Mathlib out of compiled bench imports. Record shared-host activity,
+outputs, and unsupported outcomes retained. CI builds representative
+`virtual_subst` examples under the
+[proof-probe rules](../../SPEC/benchmarking.md#proof-probe-example-files);
+`scripts/bench/fresh_module_sweep.py` remains available for diagnosing proof
+build costs. Keep Mathlib out of compiled bench imports. Record shared-host activity,
 automatically selected CPU affinity, all completed samples, and the policy's
 trial-major schedule; no quiet-host filtering or retry-until-clean runs.
 
