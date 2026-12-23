@@ -35,6 +35,8 @@ private theorem zeroExp_getD (k j : Nat) : (zeroExp k).getD j 0 = 0 := by
     | zero => rfl
     | succ j => exact ih j
 
+/-- For `j < k`, entry `j` of the unit exponent list `unitExp k i` is `1` at `i` and `0`
+elsewhere. -/
 theorem unitExp_getD (k i j : Nat) (hj : j < k) :
     (unitExp k i).getD j 0 = if j = i then 1 else 0 := by
   induction k generalizing i j with
@@ -52,6 +54,7 @@ theorem unitExp_getD (k i j : Nat) (hj : j < k) :
       | succ j => simpa only [unitExp, List.getD_cons_succ, Nat.succ.injEq]
           using ih i j (by omega)
 
+/-- The unit exponent list for `i` decodes to the unit monomial at `i`. -/
 theorem mono_unitExp (k i : Nat) (hi : i < k) :
     mono k (unitExp k i) = Mono.unit ⟨i, hi⟩ := by
   apply Vector.ext
@@ -61,12 +64,14 @@ theorem mono_unitExp (k i : Nat) (hi : i < k) :
   rw [get_mono, unitExp_getD k i j hj, Mono.getElem_unit]
   simp [j', Fin.ext_iff]
 
+/-- The replayed atom `i` denotes the variable `X i`. -/
 theorem denote_atom (k i : Nat) (hi : i < k) :
     denote (cmp := Mono.grevlex) (atom k i) =
       (MvPoly.X ⟨i, hi⟩ : MvPoly k Int Mono.grevlex) := by
   simp only [atom, denote, mono_unitExp k i hi, MvPoly.add_zero]
   rfl
 
+/-- The replayed integer constant `z` denotes `C z`. -/
 theorem denote_constant (k : Nat) (z : Int) :
     denote (cmp := Mono.grevlex) (constant k z) =
       (MvPoly.C z : MvPoly k Int Mono.grevlex) := by
@@ -79,6 +84,7 @@ theorem pow_halves {M : Type u} [Monoid M] (d : M) (n : Nat) :
   · rw [← pow_add]; congr 1; omega
   · rw [← pow_add, ← pow_succ]; congr 1; omega
 
+/-- Repeated squaring with enough fuel denotes the `n`-th power of a canonical list. -/
 theorem denote_powBySq (k : Nat) (p : PolyList Int) (hp : Canonical k p) (fuel n : Nat)
     (hn : n ≤ fuel) :
     denote (cmp := Mono.grevlex) (powBySq k p fuel n) =
@@ -105,6 +111,7 @@ theorem denote_powBySq (k : Nat) (p : PolyList Int) (hp : Canonical k p) (fuel n
         rw [ite_eq_right (by simpa using he), denote_mul _ _ (mul_canonical hh hh).1 hp.1,
           denote_mul _ _ hh.1 hh.1, ih']
 
+/-- Multiplying every exponent by `n` scales the decoded monomial by `n`. -/
 theorem mono_scaleExp (k n : Nat) (e : List Nat) :
     mono k (e.map (· * n)) = Mono.scale n (mono k e) := by
   apply Vector.ext
@@ -133,6 +140,7 @@ theorem denote_scaleExp {κ : Type u} [CommSemiring κ] [BEq κ] [LawfulBEq κ] 
     intro j hj
     simp [Mono.mul, Mono.scale, Nat.add_mul]
 
+/-- The replayed power `power k p n` of a canonical list denotes the `n`-th power. -/
 theorem denote_power (k : Nat) (p : PolyList Int) (n : Nat) (hp : Canonical k p) :
     denote (cmp := Mono.grevlex) (power k p n) =
       (denote (cmp := Mono.grevlex) p : MvPoly k Int Mono.grevlex) ^ n := by
@@ -157,11 +165,19 @@ noncomputable abbrev hom (k : Nat) (ctx : Lean.RArray F) :
     MvPoly k Int Mono.grevlex →+* F :=
   HexMvPolyTheory.eval₂MathlibHom (Int.castRingHom F) (ctxValuation ctx k)
 
+/-- The evaluation homomorphism sends the constant `C z` to the cast of `z`. -/
 theorem eval_C (k : Nat) (ctx : Lean.RArray F) (z : Int) :
     hom k ctx (MvPoly.C z) = (z : F) := by
   change hom k ctx (z : MvPoly k Int Mono.grevlex) = (z : F)
   exact map_intCast (hom k ctx) z
 
+/-- The evaluation homomorphism sends the variable `X i` to the atom at `i`. -/
+@[simp] theorem eval_X (k : Nat) (ctx : Lean.RArray F) (i : Fin k) :
+    hom k ctx (MvPoly.X i) = ctxValuation ctx k i := by
+  simp [hom, HexMvPolyTheory.eval₂MathlibHom, HexMvPolyTheory.equiv_apply,
+    HexMvPolyTheory.toMvPolynomial_X]
+
+/-- Evaluation of a scaled list is the cast scalar times the evaluation of the list. -/
 theorem eval_smul (k : Nat) (ctx : Lean.RArray F) (z : Int) (p : PolyList Int) :
     hom k ctx (denote (cmp := Mono.grevlex) (smul z p)) =
       (z : F) * hom k ctx (denote (cmp := Mono.grevlex) p) := by
@@ -173,19 +189,14 @@ theorem eval_ringList (k : Nat) (ctx : Lean.RArray F) (e : RingExpr)
     hom k ctx (denote (cmp := Mono.grevlex) (ringList k e)) = e.denote ctx := by
   induction e with
   | num z | intCast z =>
-    rw [ringList, denote_constant]
-    simp [hom, HexMvPolyTheory.eval₂MathlibHom, HexMvPolyTheory.equiv_apply,
-      HexMvPolyTheory.toMvPolynomial_C, Lean.Grind.CommRing.Expr.denote,
-      Lean.Grind.CommRing.denoteInt_eq]
-    all_goals exact map_intCast (MvPolynomial.eval₂Hom (Int.castRingHom F) (ctxValuation ctx k)) z
+    rw [ringList, denote_constant, eval_C]
+    simp [Lean.Grind.CommRing.Expr.denote, Lean.Grind.CommRing.denoteInt_eq]
   | natCast z =>
-    rw [ringList, denote_constant]
-    simp [hom, HexMvPolyTheory.eval₂MathlibHom, HexMvPolyTheory.equiv_apply,
-      HexMvPolyTheory.toMvPolynomial_C, Lean.Grind.CommRing.Expr.denote]
+    rw [ringList, denote_constant, eval_C]
+    simp [Lean.Grind.CommRing.Expr.denote]
   | var i =>
-    rw [ringList, denote_atom k i (by simp only [RingExpr.varBound] at h; omega)]
-    simp [hom, HexMvPolyTheory.eval₂MathlibHom, HexMvPolyTheory.equiv_apply,
-      HexMvPolyTheory.toMvPolynomial_X, Lean.Grind.CommRing.Expr.denote, Lean.Grind.CommRing.Var.denote, ctxValuation]
+    rw [ringList, denote_atom k i (by simp only [RingExpr.varBound] at h; omega), eval_X]
+    simp [Lean.Grind.CommRing.Expr.denote, Lean.Grind.CommRing.Var.denote, ctxValuation]
   | add a b ha hb =>
     rw [ringList, denote_add, map_add, ha (by simp [RingExpr.varBound] at h; omega),
       hb (by simp [RingExpr.varBound] at h; omega)]
