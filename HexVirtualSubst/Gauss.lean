@@ -552,8 +552,9 @@ decreasing_by
   all_goals try simp
   all_goals first | omega | exact Formula.sizeOf_pos _
 
-/-- `xTermsGo n` on `φ :: todo` counts the terms of `φ` that contain `x` by `xTerms`, stops if
-the count has reached two, and otherwise continues with `todo`. -/
+/-- On `φ :: todo`, `xTermsGo n` starts at `a` and counts stored terms with positive exponent at
+coordinate `n` by `xTerms n φ a`. It returns that count if it is at least two and otherwise
+continues with `todo` from that count. -/
 theorem xTermsGo_cons (n : Nat) : ∀ (φ : Formula) (todo : List Formula) (a : Nat),
     xTermsGo n (φ :: todo) a =
       if 2 ≤ xTerms n φ a then xTerms n φ a else xTermsGo n todo (xTerms n φ a)
@@ -1352,8 +1353,9 @@ def tryPivotsWith (n : Nat) (fits : Formula → Bool) (φ : Formula) (ks : Thunk
       else tryPivotsWith n fits φ ks false cap ps
     | none => tryPivotsWith n fits φ ks first cap ps
 
-/-- `tryPivots` agrees with `tryPivotsWith` over the deferred `rowExps n φ`, whatever the value
-of `first`. -/
+/-- With `rowExps n φ` supplied to `tryPivotsWith`, both searches return the substitution from the
+first linear pivot whose estimated work fits the remaining cap and whose result passes `fits`, or
+`none` if no pivot qualifies. The result agrees for either value of `first`. -/
 theorem tryPivots_eq_tryPivotsWith (n : Nat) (fits : Formula → Bool) (φ : Formula) :
     ∀ (first : Bool) (cap : Nat) (ps : List ListPoly),
       tryPivots n fits φ cap ps =
@@ -1600,8 +1602,8 @@ decreasing_by all_goals (simp_wf; (try simp only [List.map_cons, List.sum_cons])
 equation. -/
 def eqAt (b : Bool) (φ : Formula) (i : Nat) : Nat ⊕ ListPoly := eqGo [(b, φ)] i
 
-/-- `eqAt b φ i` returns the `i`-th polynomial selected by `equations b φ`, or the index left
-over after that equation list, as `atIndex` does. -/
+/-- For the equation list `L = equations b φ`, a zero-based index `i` returns `.inr L[i]` when in
+range and `.inl (i - L.length)` otherwise. -/
 theorem eqAt_eq (φ : Formula) (b : Bool) (i : Nat) : eqAt b φ i = atIndex (equations b φ) i := by
   simp [eqAt, eqGo_eq]
 
@@ -1797,8 +1799,8 @@ def eqAt : Bool → Marked → Nat → Nat ⊕ ListPoly
     | .inl j => eqAt true ψ j
   | _, _, i => .inl i
 
-/-- `eqAt b φ i` returns the `i`-th polynomial selected by `equations b` from the erasure
-`φ.erase`, or the index left over after that equation list, as `atIndex` does. -/
+/-- For the equation list `L = equations b φ.erase`, a zero-based index `i` returns `.inr L[i]`
+when in range and `.inl (i - L.length)` otherwise. -/
 theorem eqAt_eq (φ : Marked) :
     ∀ (b : Bool) (i : Nat), eqAt b φ i = atIndex (equations b φ.erase) i := by
   induction φ with
@@ -2173,8 +2175,9 @@ def eqAtCut (k : UInt8) (b : Bool) (φ : @& Marked) (i : Nat) : Nat ⊕ ListPoly
   | _, _ => .inl i
 termination_by structural φ
 
-/-- For every depth `k`, `eqAtCut k b φ i` and `eqAt b φ i` both give the entry at index `i` of
-`equations b φ.erase`, or the index left over past that list. -/
+/-- For every depth `k` and the equation list `L = equations b φ.erase`, `eqAtCut k b φ i` and
+`eqAt b φ i` both return `.inr L[i]` for a zero-based index `i` in range and `.inl (i - L.length)`
+otherwise. -/
 theorem eqAtCut_eq (φ : Marked) :
     ∀ (k : UInt8) (b : Bool) (i : Nat), eqAtCut k b φ i = eqAt b φ i := by
   induction φ with
@@ -2202,8 +2205,9 @@ theorem eqAtCut_eq (φ : Marked) :
 /-- `eqAt` at bounded native stack (`eqAt_eq_eqAtImpl`). -/
 @[inline] def eqAtImpl (b : Bool) (φ : Marked) (i : Nat) : Nat ⊕ ListPoly := eqAtCut 64 b φ i
 
-/-- `eqAt b φ i` and `eqAtImpl b φ i` both give the entry at index `i` of `equations b φ.erase`,
-or the index left over past that list; `eqAtImpl` does so at bounded native stack. -/
+/-- For the equation list `L = equations b φ.erase`, `eqAt b φ i` and `eqAtImpl b φ i` both return
+`.inr L[i]` for a zero-based index `i` in range and `.inl (i - L.length)` otherwise. `eqAtImpl`
+does so at bounded native stack. -/
 @[csimp] theorem eqAt_eq_eqAtImpl : @eqAt = @eqAtImpl := by
   funext b φ i; exact (eqAtCut_eq φ 64 b i).symm
 
@@ -2332,11 +2336,12 @@ def batchImpl (m : Nat) (sel : List Nat) (φ : Formula) : Option Formula :=
     | none => none
   | 0, _ :: _ => none
 
-/-- Both follow the supplied equation indices, eliminating the coordinates `m - 1`, `m - 2`, and
-so on. At each step they substitute at the linear pivot given by the selected equation of the
-current formula. They return the final formula on success, and `none` if a requested step has no
-valid pivot or no remaining coordinate. `batchImpl` enters `Marked.batch` only for a multi-step
-selection with positive arity and a valid first linear pivot. -/
+/-- Both process the supplied indices at coordinates `m - 1`, `m - 2`, and so on. Each index
+selects a polynomial from `equations false` of the current formula. A successful `linear?` test
+supplies the coefficients for `substKeep`, which preserves exponent vectors of atoms with stored
+degree zero at that coordinate. They return the final formula on success, and `none` if a
+requested step has no valid pivot or no remaining coordinate. `batchImpl` enters `Marked.batch`
+only for a multi-step selection with positive arity and a valid first linear pivot. -/
 @[csimp] theorem batch_eq_batchImpl : @batch = @batchImpl := by
   funext m sel φ
   unfold batchImpl
