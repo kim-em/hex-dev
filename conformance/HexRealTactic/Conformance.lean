@@ -487,7 +487,9 @@ example : ∀ x y : ℝ, y = x + 1 → y ^ 2 > x ^ 2 + 2 * x := by rcf (methods 
 
 -- The pass is visible in a counterexample (lines 464–467): in `∀ x y, x = 0 → y = 0` the
 -- equation eliminates `x`, so `nra`'s false verdict names a model of the surviving `y` only. The
--- goal is false at `x = 0`, `y = 1`, and the verdict ends dispatch (§ Dispatch, line 445).
+-- goal is false at `x = 0`, `y = 1`, and the verdict ends dispatch (§ Dispatch, line 445). The
+-- SPEC promises the names; the check also relies on the model printing each coordinate as a
+-- `y = ` or `x = ` fragment.
 open Lean Elab Command in
 run_cmd do
   let saved ← get
