@@ -264,6 +264,17 @@ run_meta do
   unless (← natExponent? (← elabRead (← `((3 : Count))))) == some 3 do
     throwError "`(3 : Count)` is not read as the exponent 3"
 
+open Lean Meta in
+run_meta do
+  let power ← elabRead (← `((2 : ℝ) ^ (1 / 2 : RealExponent)))
+  let exponent := power.getAppArgs[5]!
+  unless (← inferType exponent).isConstOf ``RealExponent do
+    throwError "the exponent of `2 ^ (1 / 2 : RealExponent)` is not typed by the alias"
+  unless ← isRealExponent exponent do
+    throwError "`(1 / 2 : RealExponent)` is not read as a real exponent"
+  unless ← RationalRoot.isNotation power do
+    throwError "`2 ^ (1 / 2 : RealExponent)` is not read as root notation"
+
 section
 
 /-! `Wide`'s numeral `3` is `65`, so its index is not read as the exponent. The instance is
