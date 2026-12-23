@@ -192,6 +192,8 @@ def Context.adjoin (root : SignDet.Descriptor E Ctx coeffSign parent)
   ⟨root, handle, rfl, handle.map (fun h => Sturm.countPrepared h.domain), rfl, cleanCoeff,
     decide (root.raw.head.leadingCoeff = 1) && root.raw.head.toArray.all cleanCoeff, rfl⟩
 
+-- A public theorem whose body is literally `rfl` is checked as `@[defeq]` in the exported
+-- context, where non-exposed definitions do not unfold; such proofs stay in private wrappers.
 private theorem Context.root_adjoin_proof
     (root : SignDet.Descriptor E Ctx coeffSign parent) (cleanCoeff : E → Bool) :
     (Context.adjoin root cleanCoeff).root = root := rfl
@@ -476,15 +478,11 @@ theorem stored_restore? (p : DensePoly E) (claimed : Int)
 
 /-- Every existing nonzero restores literally, including representatives that
 are semantically equal but structurally different. -/
-private theorem restore?_stored_proof (a : Element context) (p : Nonzero context)
+theorem restore?_stored (a : Element context) (p : Nonzero context)
     (h : a.stored = some p) : restore? p.polynomial p.sign = some a := by
   rcases a with ⟨stored⟩
   cases h
   simp [restore?, restore, p.checked, p.nonzero]
-
-theorem restore?_stored (a : Element context) (p : Nonzero context)
-    (h : a.stored = some p) : restore? p.polynomial p.sign = some a :=
-  restore?_stored_proof a p h
 
 theorem restore?_zero (p : DensePoly E) :
     restore? (context := context) p 0 = none := by
@@ -502,30 +500,19 @@ def ofPoly (p : DensePoly E) : Element context :=
   let s := context.signPoly kept
   if h : s = 0 then ⟨none⟩ else ⟨some ⟨kept, s, rfl, h⟩⟩
 
-private theorem stored_ofPoly_proof (p : DensePoly E) :
+theorem stored_ofPoly (p : DensePoly E) :
     (ofPoly (context := context) p).stored =
       if h : context.signPoly (context.reduce p) = 0 then none
       else some ⟨context.reduce p, context.signPoly (context.reduce p), rfl, h⟩ := by
   by_cases h : context.signPoly (context.reduce p) = 0 <;> simp only [ofPoly, h, ↓reduceDIte]
 
-theorem stored_ofPoly (p : DensePoly E) :
-    (ofPoly (context := context) p).stored =
-      if h : context.signPoly (context.reduce p) = 0 then none
-      else some ⟨context.reduce p, context.signPoly (context.reduce p), rfl, h⟩ :=
-  stored_ofPoly_proof p
-
-private theorem ofPoly_restore_proof (p : DensePoly E) (claimed : Int)
-    (checked : context.signPoly (context.reduce p) = claimed) (nonzero : claimed ≠ 0) :
-    ofPoly p = restore (context.reduce p) claimed checked nonzero := by
-  apply ext
-  simp [stored_ofPoly, restore, checked, nonzero]
-
 /-- A proved sign of the actual retained remainder identifies packing with
 proof-directed restoration. Kernel checking can reuse that scalar fact. -/
 theorem ofPoly_restore (p : DensePoly E) (claimed : Int)
     (checked : context.signPoly (context.reduce p) = claimed) (nonzero : claimed ≠ 0) :
-    ofPoly p = restore (context.reduce p) claimed checked nonzero :=
-  ofPoly_restore_proof p claimed checked nonzero
+    ofPoly p = restore (context.reduce p) claimed checked nonzero := by
+  apply ext
+  simp [stored_ofPoly, restore, checked, nonzero]
 
 /-- A proved zero sign of the actual retained remainder identifies the
 canonical zero branch of packing. -/
@@ -674,6 +661,9 @@ extended gcd continues from its first division, which is `inversePolynomial`
   else
     let first := Scaled.divModInv p head
     let r := first.1.2
+    -- `1 - first.1.1 * 0` below is the first Bézout coefficient update `s₀ - q*s₁` with
+    -- `s₀ = 1` and `s₁ = 0`. `DensePoly` multiplication makes `q*0` zero, but `E` has no law
+    -- for subtracting zero, so the update stays literal and matches `inverseFinish_step`.
     if r.size = 2 then
       let qc := DensePoly.pseudoDivMod head r
       if qc.2.size = 1 then DensePoly.scale qc.2.leadingCoeff⁻¹ (0 - qc.1)

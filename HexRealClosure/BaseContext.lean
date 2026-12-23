@@ -79,6 +79,8 @@ def RealContext.ofChain {registry : Registry} {K : Type}
     (chain : RealChain registry K approx sign) : RealContext registry K approx sign :=
   ⟨chain⟩
 
+-- A public theorem whose body is literally `rfl` is checked as `@[defeq]` in the exported
+-- context, where non-exposed definitions do not unfold; such proofs stay in private wrappers.
 private theorem RealContext.ofChain_chain_proof {registry : Registry} {K : Type}
     [Lean.Grind.Field K] [DecidableEq K] {approx : K → Rat → Bounds} {sign : K → Int}
     (chain : RealChain registry K approx sign) : (RealContext.ofChain chain).chain = chain := rfl
@@ -186,17 +188,12 @@ theorem Context.infinitesimal_chain {registry : Registry} {K : Type}
     parent.infinitesimal.chain = .infinitesimal parent.chain :=
   Context.infinitesimal_chain_proof parent
 
-private theorem Context.ofChain_eq_proof {registry : Registry} {K : Type}
+/-- Repacking the actual chain preserves its original nominal base context. -/
+theorem Context.ofChain_eq {registry : Registry} {K : Type}
     [Lean.Grind.Field K] [DecidableEq K] {sign : K → Int}
     (context : Context registry K sign) : Context.ofChain context.chain = context := by
   cases context
   rfl
-
-/-- Repacking the actual chain preserves its original nominal base context. -/
-theorem Context.ofChain_eq {registry : Registry} {K : Type}
-    [Lean.Grind.Field K] [DecidableEq K] {sign : K → Int}
-    (context : Context registry K sign) : Context.ofChain context.chain = context :=
-  Context.ofChain_eq_proof context
 
 /-- The rational base, before either kind of transcendental extension. -/
 @[expose] def rational (registry : Registry) : Context registry Rat orderSign := .real (.rational registry)
@@ -474,7 +471,8 @@ namespace PackedContext
 @[expose] def depth {registry : Registry} (context : PackedContext registry) : Nat :=
   context.signature.infinitesimals
 
-private theorem reconstruct_proof {registry : Registry} (context : PackedContext registry) :
+/-- Every native staged context decomposes into its actual prefix and depth. -/
+theorem reconstruct {registry : Registry} (context : PackedContext registry) :
     context.realPrefix.finish.extend context.depth = context := by
   cases context with
   | pack context =>
@@ -483,10 +481,6 @@ private theorem reconstruct_proof {registry : Registry} (context : PackedContext
     | real parent => rfl
     | infinitesimal parent ih =>
       exact congrArg PackedContext.infinitesimal ih
-
-/-- Every native staged context decomposes into its actual prefix and depth. -/
-theorem reconstruct {registry : Registry} (context : PackedContext registry) :
-    context.realPrefix.finish.extend context.depth = context := reconstruct_proof context
 
 /-- The real-prefix path is the constants component of the whole binding. -/
 theorem prefix_keys {registry : Registry} (context : PackedContext registry) :

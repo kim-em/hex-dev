@@ -19,7 +19,9 @@ public section
 printed by `Serialized.writeBytes` / `writeText` and parsed under lexical limits by
 `Serialized.readBytes`. On top of it, `Context.writeBytes`, `readBytes`, `writeText`, `readText`
 and their polynomial forms serialize values of a given context, rejecting a different context
-binding (`Context.readBytes_stale`); `Catalog.restoreElementBytes` and `restorePolynomialBytes`
+binding: `Context.readBytes_reject`, `readText_reject`, `readPolyBytes_reject` and
+`readPolyText_reject` reject every input that parses to a packet with a different binding, and
+`Context.readBytes_stale` is the case of printed bytes; `Catalog.restoreElementBytes` and `restorePolynomialBytes`
 (with text forms) reconstruct the context from a catalog first; and `Root.writeValueBytes` /
 `readValueBytes` serialize a root's value in its own context. Each reader has a `_write`
 roundtrip theorem.
@@ -99,14 +101,31 @@ theorem Context.readBytes_write (context : Context registry) (a : context.Value)
   rw [Serialized.readBytes_write _ limits bound]
   exact context.read_write a
 
+/-- Any input that parses to a packet with a different full context binding is rejected. -/
+theorem Context.readBytes_reject (context : Context registry) (input : ByteArray)
+    (limits : Codec.Limits) (raw : Serialized)
+    (parsed : Serialized.readBytes input limits = .ok raw)
+    (different : raw.binding ≠ context.signature) :
+    context.readBytes input limits = .error "context binding mismatch" := by
+  unfold Context.readBytes
+  rw [parsed]
+  exact context.read_stale raw different
+
+/-- Any text that parses to a packet with a different full context binding is rejected. -/
+theorem Context.readText_reject (context : Context registry) (input : String)
+    (limits : Codec.Limits) (raw : Serialized)
+    (parsed : Serialized.readBytes input.toUTF8 limits = .ok raw)
+    (different : raw.binding ≠ context.signature) :
+    context.readText input limits = .error "context binding mismatch" :=
+  context.readBytes_reject input.toUTF8 limits raw parsed different
+
 /-- A different full context binding is rejected after successful byte parsing. -/
 theorem Context.readBytes_stale (context : Context registry) (raw : Serialized)
     (different : raw.binding ≠ context.signature) (limits : Codec.Limits)
     (bound : Codec.checkBytes limits raw.writeBytes = .ok ()) :
-    context.readBytes raw.writeBytes limits = .error "context binding mismatch" := by
-  unfold Context.readBytes
-  rw [Serialized.readBytes_write _ limits bound]
-  exact context.read_stale raw different
+    context.readBytes raw.writeBytes limits = .error "context binding mismatch" :=
+  context.readBytes_reject raw.writeBytes limits raw
+    (Serialized.readBytes_write raw limits bound) different
 
 /-- Actual text printing and parsing return the exact original native value. -/
 theorem Context.readText_write (context : Context registry) (a : context.Value)
@@ -145,6 +164,26 @@ theorem Context.readPolyText_write (context : Context registry) (p : context.Pol
   unfold Context.readPolyText Context.writePolyText
   rw [Serialized.writeText_utf8]
   exact context.readPolyBytes_write p limits bound
+
+/-- Any input that parses to a packet with a different full context binding is rejected by the
+polynomial reader. -/
+theorem Context.readPolyBytes_reject (context : Context registry) (input : ByteArray)
+    (limits : Codec.Limits) (raw : Serialized)
+    (parsed : Serialized.readBytes input limits = .ok raw)
+    (different : raw.binding ≠ context.signature) :
+    context.readPolyBytes input limits = .error "context binding mismatch" := by
+  unfold Context.readPolyBytes
+  rw [parsed]
+  exact ite_eq_right_of_eq_false _ _ (eq_false different)
+
+/-- Any text that parses to a packet with a different full context binding is rejected by the
+polynomial reader. -/
+theorem Context.readPolyText_reject (context : Context registry) (input : String)
+    (limits : Codec.Limits) (raw : Serialized)
+    (parsed : Serialized.readBytes input.toUTF8 limits = .ok raw)
+    (different : raw.binding ≠ context.signature) :
+    context.readPolyText input limits = .error "context binding mismatch" :=
+  context.readPolyBytes_reject input.toUTF8 limits raw parsed different
 
 /-- Read the full printed context through its registry-bound validated-prefix catalog. -/
 def Catalog.restoreElementBytes (catalog : Catalog registry) (input : ByteArray)
@@ -287,3 +326,7 @@ end Hex.RealClosure.Tower
 /-- info: 'Hex.RealClosure.Tower.Root.readValueBytes_write' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Tower.Root.readValueBytes_write
+
+/-- info: 'Hex.RealClosure.Tower.Context.readPolyText_reject' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RealClosure.Tower.Context.readPolyText_reject

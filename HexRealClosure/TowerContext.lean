@@ -305,6 +305,8 @@ Those stages are assembled through the native base-context constructors. -/
 @[expose] def Context.base {K : Type} [Lean.Grind.Field K] [DecidableEq K] {sign : K → Int}
     (context : BaseContext.Context registry K sign) : Context registry := .pack (.base context)
 
+-- A public theorem whose body is literally `rfl` is checked as `@[defeq]` in the exported
+-- context, where non-exposed definitions do not unfold; such proofs stay in private wrappers.
 private theorem Context.base_codec_proof {K : Type} [Lean.Grind.Field K] [DecidableEq K]
     {sign : K → Int} (context : BaseContext.Context registry K sign) :
     (Context.base context).codec = BaseContext.Element.codec context := rfl
@@ -364,8 +366,10 @@ variable {E : Type} [Zero E] [DecidableEq E]
 variable [One E] [Add E] [Neg E] [Sub E] [Mul E] [Inv E] [Div E] [NatCast E]
 variable {sign : E → Int} {clean : E → Bool} {codec : ValueCodec E} {binding : Signature}
 
-private theorem Context.adjoin_spec_proof
-    (chain : Chain registry E sign clean codec binding)
+/-- Characterize the returned native context and both maps without unfolding
+its private constructor. Rewriting the context equation restores the concrete
+value type for subsequent transport or interpretation proofs. -/
+theorem Context.adjoin_spec (chain : Chain registry E sign clean codec binding)
     (descriptor : Descriptor E Signature sign binding)
     (extension : Extension (.pack chain) descriptor)
     (h : Context.adjoin? (.pack chain) descriptor = some extension) :
@@ -380,21 +384,8 @@ private theorem Context.adjoin_spec_proof
   · cases h
     exact ⟨rfl, HEq.rfl, HEq.rfl⟩
 
-/-- Characterize the returned native context and both maps without unfolding
-its private constructor. Rewriting the context equation restores the concrete
-value type for subsequent transport or interpretation proofs. -/
-theorem Context.adjoin_spec (chain : Chain registry E sign clean codec binding)
-    (descriptor : Descriptor E Signature sign binding)
-    (extension : Extension (.pack chain) descriptor)
-    (h : Context.adjoin? (.pack chain) descriptor = some extension) :
-    extension.context = .pack (.root chain descriptor extension.frame extension.encoded) ∧
-      HEq extension.embed (Algebraic.Element.ofCoeff
-        (context := Algebraic.Context.adjoin descriptor clean)) ∧
-      HEq extension.generator (Algebraic.Element.ofPoly
-        (context := Algebraic.Context.adjoin descriptor clean) (DensePoly.ofCoeffs #[0, 1])) :=
-  Context.adjoin_spec_proof chain descriptor extension h
-
-private theorem Context.pack_spec_proof (chain : Chain registry E sign clean codec binding)
+/-- The packing closure captures the actual native child context. -/
+theorem Context.pack_spec (chain : Chain registry E sign clean codec binding)
     (descriptor : Descriptor E Signature sign binding)
     (extension : Extension (.pack chain) descriptor)
     (h : Context.adjoin? (.pack chain) descriptor = some extension) :
@@ -405,15 +396,6 @@ private theorem Context.pack_spec_proof (chain : Chain registry E sign clean cod
   · contradiction
   · cases h
     exact HEq.rfl
-
-/-- The packing closure captures the actual native child context. -/
-theorem Context.pack_spec (chain : Chain registry E sign clean codec binding)
-    (descriptor : Descriptor E Signature sign binding)
-    (extension : Extension (.pack chain) descriptor)
-    (h : Context.adjoin? (.pack chain) descriptor = some extension) :
-    HEq extension.pack (Algebraic.Element.ofPoly
-      (context := Algebraic.Context.adjoin descriptor clean)) :=
-  Context.pack_spec_proof chain descriptor extension h
 
 end
 
