@@ -305,9 +305,11 @@ refutation of its negation:
 
 A refutation is a tree of coverings, checked level by level. The soundness of
 the tree is proved once for both projection operators. It takes a path
-invariant that lifts through the coverings checked with the operator:
-
-{docstring HexCoveringsTheory.Covering.Lifting}
+invariant that lifts through the coverings checked with the operator, in the
+sense of {name}`HexCoveringsTheory.Covering.Lifting`: the invariant holds for
+the empty path over `ℝ⁰`, makes the base of a path preconnected with every
+factor sign-invariant on it, makes a passing projection check delineate the
+required families over the base, and extends to every checked child.
 
 {docstring HexCoveringsTheory.Covering.checkRefutationWith_sound}
 
