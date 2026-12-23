@@ -5,7 +5,8 @@ Authors: Kim Morrison
 -/
 
 import VersoManual
-import HexCADTheory.Tactic
+import HexCAD
+import HexCADTheory
 
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
@@ -22,8 +23,10 @@ and inequalities, with any alternation of quantifiers and with parameters. It
 also checks quantifier elimination statements: you state a quantifier-free
 answer, and `cad` checks that it is equivalent to the quantified formula. It
 does not print an answer. It is the most general method of
-{ref "hex-real-tactic"}[`rcf`], and usually the most expensive. It lives in
-`HexCADTheory`.
+{ref "hex-real-tactic"}[`rcf`], and usually the most expensive. The tactic
+lives in `HexCADTheory`. The decomposition and the elimination it runs are
+compiled code in `HexCAD`, which can also be called directly
+(see {ref "hex-cad-api"}[quantifier elimination in compiled code]).
 
 # What `cad` can establish
 %%%
@@ -313,7 +316,96 @@ factor is primitive, with coefficients small enough for the kernel to replay,
 so a basis that is mathematically suitable can still fall back to Collins'
 operator.
 
-# What the kernel checks
+# Quantifier elimination in compiled code
+%%%
+tag := "hex-cad-api"
+%%%
+
+`HexCAD` works on the formulas of
+{ref "hex-real-formula"}[HexRealFormula]: a `Prenex n` has `n` free
+coordinates, numbered first, and a quantifier prefix over the coordinates
+after them. Its answers are `QF n` formulas in the free coordinates. The
+library builds no proof, and it does not use Mathlib.
+
+{docstring Hex.CAD.qe}
+
+Eliminate `y` from `∃ y, y * y = a`, with `a` the free coordinate `0` and
+`y` the bound coordinate `1`, and evaluate the answer at three rational
+values of `a`:
+
+```lean
+open Hex Hex.RealFormula Hex.CAD
+
+def square : Prenex 1 :=
+  .quant .existsReal (.matrix (.atom
+    ⟨MvPoly.X 1 * MvPoly.X 1 - MvPoly.X 0, .eq⟩))
+
+#guard match qe square with
+  | .ok r => [-1, 0, 2].map (fun q : Rat =>
+      r.formula.evalRat fun _ => q) ==
+    [false, true, true]
+  | .error _ => false
+```
+
+The run is controlled by its options, and returns the answer with data of
+the run:
+
+{docstring Hex.CAD.Options}
+
+{docstring Hex.CAD.Result}
+
+A sentence has no free coordinates, and its answer is a truth value:
+
+{docstring Hex.CAD.truthValue}
+
+```lean
+open Hex Hex.RealFormula Hex.CAD
+
+def parabola : Sentence :=
+  .quant .forallReal (.quant .existsReal
+    (.matrix (.or
+      (.atom ⟨MvPoly.X 1 * MvPoly.X 1 -
+        MvPoly.X 0, .eq⟩)
+      (.atom ⟨MvPoly.X 0, .lt⟩))))
+
+#guard match truthValue parabola with
+  | .ok b => b
+  | .error _ => false
+```
+
+The decomposition itself is available for a family of polynomials, without
+a formula:
+
+{docstring Hex.CAD.decompose}
+
+{docstring Hex.CAD.Decomposition}
+
+{docstring Hex.CAD.Decomposition.samples}
+
+The unit circle `x² + y² - 1` projects to `x² - 1`, whose roots `±1` split
+the line into five cells. Above the two sectors outside `[-1, 1]` the circle
+has no point, above `x = ±1` it has one and above the open interval two, so
+the plane has `1 + 3 + 5 + 3 + 1 = 13` cells:
+
+```lean
+open Hex Hex.RealFormula Hex.CAD
+
+#guard match decompose ([MvPoly.X 0 * MvPoly.X 0 +
+    MvPoly.X 1 * MvPoly.X 1 - MvPoly.C 1] :
+    List (RealFormula.Poly 2)) with
+  | .ok D => D.stats.cells == #[5, 13]
+  | .error _ => false
+```
+
+The projection is {name}`Hex.CAD.Projection.build`, with the operator
+chosen by {name}`Hex.CAD.Operator`. Under Collins' operator a level is
+projected by the same raw projection and factorization as
+{ref "hex-coverings"}[HexCoverings]' `Coverings.project`
+(`Coverings.collinsRawM` and `Coverings.factorSetM`), after a guard on the
+size of the raw projection (`Options.projectionSize`). The samples of the
+lifted stacks are real algebraic numbers.
+
+# Certificates
 %%%
 tag := "hex-cad-kernel"
 %%%
@@ -325,6 +417,61 @@ root counts, the coverage of each stack where a quantifier needs it, the
 signs of the atoms at the samples, and the quantifier folds. Soundness rests
 on the delineability theorem of the operator used, Collins', McCallum's or
 Lazard's, from the Tau Ceti library.
+
+{docstring Hex.CAD.Cert.Statement}
+
+{docstring Hex.CAD.Cert.certify}
+
+{docstring Hex.CAD.Cert.checkQE}
+
+The boundary between compiled code and proof is the checker.
+{name}`Hex.CAD.Cert.checkQE` is written to be evaluated by the kernel, and
+`cad` has the kernel evaluate it on the quoted certificate. Before quoting a
+certificate, the tactic runs the compiled copy
+{name}`Hex.CAD.Cert.checkQEM`, which can be interrupted, so a certificate
+it rejects never reaches the kernel. With the no-op tick the two are equal:
+
+{docstring Hex.CAD.Cert.checkQEM_id}
+
+Certifying `square` and checking the certificate in compiled code:
+
+```lean
+open Hex Hex.RealFormula Hex.CAD
+
+#guard match Cert.certify square with
+  | .ok (_, S, c) => Cert.checkQE S c
+  | .error _ => false
+```
+
+# The Mathlib correspondence
+%%%
+tag := "hex-cad-mathlib"
+%%%
+
+`HexCADTheory` interprets a certificate over `ℝ` and proves the checker
+sound. The quantified matrix of a statement is read as a proposition about
+real points:
+
+{docstring HexCADTheory.Holds}
+
+An accepted certificate shows that the quantified matrix and the answer
+agree at every point of the free coordinates, under each of the three
+operators:
+
+{docstring HexCADTheory.checkQE_sound}
+
+For a prenex formula, this is the equivalence that `cad` proves:
+
+{docstring HexCADTheory.checkQE_sound_prenex}
+
+The same certificate gives a witness of quantifier elimination in the shape
+of Tau Ceti's model-theoretic statement `exists_isQF_realize_iff`:
+
+{docstring HexCADTheory.exists_isQF_realize_iff_of_checkQE}
+
+These theorems are about quantifier elimination. A Mathlib-facing
+specification of {name}`Hex.CAD.decompose`, relating a checked decomposition
+to Tau Ceti's cylindrical algebraic decompositions, is future work.
 
 References: G. E. Collins, _Quantifier elimination for real closed fields by
 cylindrical algebraic decomposition_, 1975; G. E. Collins and H. Hong,

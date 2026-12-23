@@ -381,9 +381,14 @@ In dependency order:
   `exists_isQF_realize_iff` (`exists_isQF_realize_iff_of_checkQE`). The
   witness is the formula of the certified answer `ψ`, but its terms are
   chosen by `Classical.choose` (`term`), so it is not computed.
-- **T7. Decompositions.** `exists_isCAD_signInvariant` is the specification
-  of `decompose`: a checked full decomposition is an `IsCAD` adapted to the
-  input family. This needs its own certificate. A QE certificate is not a
+- **T7. Decompositions** (deferred: absent from Lean and tracked by #11096,
+  as recorded under Deferred in `HexCADTheory/SPEC/hex-cad-theory.md`).
+  The specification of `decompose` is a soundness theorem: a checked full
+  decomposition, after coordinate reversal, is a `TauCeti.IsCAD` on each of
+  whose cells every input is sign-invariant. Tau Ceti's
+  `exists_isCAD_signInvariant` proves that such a decomposition exists; its
+  conclusion is the property the theorem would establish for the computed
+  one. This needs its own certificate. A QE certificate is not a
   decomposition: a child is a cell of a subfamily, children may overlap,
   and a deciding child ends a fold early. A decomposition certificate
   links the inputs to the certified factors by a scaled product identity
