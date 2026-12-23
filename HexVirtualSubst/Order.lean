@@ -67,7 +67,8 @@ def swapCut (a b : Nat) : Nat → @& Formula → Formula
   | k + 1, .or p q => .or (swapCut a b k p) (swapCut a b k q)
   | k + 1, .iff p q => .iff (swapCut a b k p) (swapCut a b k q)
 
-/-- `swapCut a b k` agrees with `swap a b` at every depth `k`. -/
+/-- At every cutoff depth `k`, `swapCut a b k` agrees with `swap a b`: both exchange coordinates
+`a` and `b` in each atom polynomial and preserve the formula constructors. -/
 theorem swapCut_eq (a b : Nat) : ∀ (k : Nat) (φ : Formula), swapCut a b k φ = swap a b φ
   | 0, φ => by rw [swapCut, Formula.rebuildGo_single, swap_eq_rebuild]
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => by simp only [swapCut, swap]
@@ -78,7 +79,8 @@ theorem swapCut_eq (a b : Nat) : ∀ (k : Nat) (φ : Formula), swapCut a b k φ 
 /-- `swap` at bounded native stack (`swap_eq_swapImpl`). -/
 @[inline] def swapImpl (a b : Nat) (φ : Formula) : Formula := swapCut a b 64 φ
 
-/-- `swap` equals its bounded-stack implementation `swapImpl`. -/
+/-- `swap` and `swapImpl` agree: both exchange the two coordinates in each atom polynomial and
+preserve the formula constructors. -/
 @[csimp] theorem swap_eq_swapImpl : @swap = @swapImpl := by
   funext a b φ; exact (swapCut_eq a b 64 φ).symm
 
@@ -199,7 +201,8 @@ def rankedCut (m n : Nat) (eqs : List ListPoly) (deg : Nat → Nat) :
     let j := n + i
     ((if pivot eqs j m then 0 else 1, deg j, ss.headD j), j) :: rankedCut m n eqs deg d (i + 1) ss.tail k
 
-/-- `rankedCut m n eqs deg d` agrees with `ranked m n eqs deg` at every depth `d`. -/
+/-- At every cutoff depth `d`, `rankedCut m n eqs deg d` agrees with `ranked m n eqs deg`: both
+produce the same pivot-availability, degree, and source-binder rank for each coordinate. -/
 theorem rankedCut_eq (m n : Nat) (eqs : List ListPoly) (deg : Nat → Nat) :
     ∀ (d i : Nat) (ss : List Nat) (k : Nat),
       rankedCut m n eqs deg d i ss k = ranked m n eqs deg i ss k
@@ -214,7 +217,8 @@ covered here. -/
     (ss : List Nat) (k : Nat) : List ((Nat × Nat × Nat) × Nat) :=
   rankedCut m n eqs deg 64 i ss k
 
-/-- `ranked` equals its bounded-stack implementation `rankedImpl`. -/
+/-- Both functions produce the same coordinate ranks, and `rankedImpl` bounds the native stack
+used to traverse the coordinates. -/
 @[csimp] theorem ranked_eq_rankedImpl : @ranked = @rankedImpl := by
   funext m n eqs deg i ss k
   exact (rankedCut_eq m n eqs deg 64 i ss k).symm
