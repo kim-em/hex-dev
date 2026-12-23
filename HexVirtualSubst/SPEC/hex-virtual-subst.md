@@ -743,10 +743,14 @@ composes `qeParts_residual`, `sentence_correct` and `Hex.RCF.check_sound`, so th
 kernel checks the elimination and the certificate in one auxiliary lemma. The
 tactic takes this route when the prenex eliminator leaves such a residual,
 reporting the route `reflect (prenex) + rcf`; any other residual is reported
-with the reason the hand-off declined. Composing proofs this way measured the
-same kernel time as leaving the residual as a goal, unfolding it and running
-`rcf`, and about 0.3–1.4 s less elaboration per goal, without depending on the
-unfolded syntax being accepted by `rcf`.
+with the reason the hand-off declined. Composing proofs this way does not depend
+on `rcf` accepting the unfolded syntax. Paired fresh-module runs reported in
+[#11105](https://github.com/kim-em/hex-dev/pull/11105#issuecomment-7645214721),
+four samples on each of five goals and not a retained benchmark, compared it with
+leaving the residual as a goal, unfolding it with `simp only` and `norm_num` and
+running `rcf`. Kernel times were comparable, and the reported per-goal module-time
+savings of composition ranged from 0.26 to 1.38 s over the five goals,
+attributed to avoiding that unfolding.
 Evaluate `QF 0` by exact rational arithmetic in the kernel. A parameterized
 `QF n` is an exact QE output, not a closed decision.
 
@@ -775,8 +779,10 @@ The companion exposes:
   `maxTerms` bound the formula it produces. Default mode is reflection;
   `(mode := certificate)` replays the truth-table checker above on the prenex
   form, with `maxReplay` bounding its rows per quantifier (default `243`, the
-  largest power of three measured to keep every certificate probe's kernel
-  replay under a quarter of a second), and `(mode := refute)` proves a
+  largest tested power of three that kept kernel replay under a quarter of a
+  second on all six certificate goals profiled in the
+  [precompile report](../../reports/20261211-virtual-subst-precompile.md), a
+  single observation, not a retained benchmark), and `(mode := refute)` proves a
   universal sentence by a produced refutation of its negated matrix, with
   `maxSearch` bounding the producer's nodes. An over-budget certificate
   diagnostic suggests the reflection route.
@@ -886,10 +892,11 @@ output growth prevents a sharp model. Compare reflection's compiled core
 and certificate production/checking on identical exact-output cases;
 refutation timings are a separate group. Redlog and exported Isabelle are
 external comparators on their common supported inputs, with pinned settings,
-outputs, and unsupported outcomes retained. Reification, proof emission,
-`decide +kernel` replay, RCF composition, and tactics use fresh-module
-`lake build` probes with matched baselines under [Phase 4](../../PLAN/Phase4.md).
-Keep Mathlib out of compiled bench imports. Record shared-host activity,
+outputs, and unsupported outcomes retained. CI builds representative
+`virtual_subst` examples under the
+[proof-probe rules](../../SPEC/benchmarking.md#proof-probe-example-files);
+`scripts/bench/fresh_module_sweep.py` remains available for diagnosing proof
+build costs. Keep Mathlib out of compiled bench imports. Record shared-host activity,
 automatically selected CPU affinity, all completed samples, and the policy's
 trial-major schedule; no quiet-host filtering or retry-until-clean runs.
 
