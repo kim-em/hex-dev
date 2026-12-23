@@ -87,6 +87,9 @@ run_meta do
       let verdict := OptionFold.allArray (Cell.all isolation.isolations.intervals.size)
         (fun cell => formula.evalSigns (Decision.cellSign (FieldQuery.cached table)
           FieldDecision.point query isolation (rows.value isolation.total) cell))
+      -- The fold reads signs through `FieldQuery.cached`; the complete cell
+      -- replay above runs `FieldCells.check` on the same values and rejects a
+      -- missing sign entry.
       unless verdict == some true do throwError "expected true strict universal verdict"
       logInfo m!"OCTIC_CELLS_PRODUCED roots=4; atoms={formula.polys.length}; signs={table.entries.length}"
       let pExpr : Q(ZPoly) ← FieldLiteral.zpolyExpr p

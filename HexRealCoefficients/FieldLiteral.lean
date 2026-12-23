@@ -652,7 +652,8 @@ meta def produceRefining {p : ZPoly} {s : DyadicSquare}
         return data
   else throwError "rcf: selected square does not name a real coefficient field"
 
-/-- Produce and quote through the legacy fixed-field interpretation laws. -/
+/-- Produce a refined certificate and quote it through the fixed-field
+interpretation laws. -/
 meta def proveRefiningWithCertificate {p : ZPoly} {s : DyadicSquare}
     {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}
     [ZPoly.CheckedIrreducible p] {n : Nat}
