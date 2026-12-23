@@ -288,7 +288,7 @@ hypothesis.
 
 A provider may quote coefficients for the exact ring that Lean classified,
 which can differ from Mathlib's instance away from zero, one, addition and
-multiplication. The general theorem takes the provider's coefficient laws and
+multiplication. The classified theorem takes the provider's coefficient laws and
 those four agreements; its characteristic-aware form also takes the
 characteristic evidence that normalization used.
 
