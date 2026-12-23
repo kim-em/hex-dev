@@ -212,6 +212,70 @@ Both groups the SPEC names report `agreement: all functions agree on common para
 Since #12321, reflection is 2.4× to 9× faster than producing and checking a certificate on these
 chains; before it, reflection was the slower route from `k = 32` (A/B table).
 
+## SPEC axes: points, sizes and traces
+
+The SPEC's Phase 4 table asks for observations beside the timings. A scratch program against
+the run's modules (`HexVirtualSubst.Bench` at `ab6f248b19`; counts only, no timing) records
+them on the ladders' own inputs.
+
+Atoms (generated test points of `Kernel.elimSet`, active ones whose substituted disjunct does
+not fold to `false`, and the nodes of `Kernel.elim`'s output):
+
+| ladder | k | generated | active | output nodes |
+|---|---|---|---|---|
+| `elim` (`prepAffine`) | 1 / 4 / 16 / 64 | 3 / 9 / 33 / 129 | 1 / 4 / 16 / 64 | 1 |
+| quadratic (`prepQuadratic`) | 1 / 4 / 16 / 64 | 7 / 25 / 97 / 385 | 7 / 19 / 67 / 259 | 29 / 289 / 1 321 / 5 449 |
+| `roots` (symbolic leading coefficients) | 1 / 4 / 16 / 64 | 7 / 25 / 97 / 385 | 4 / 19 / 73 / 289 | 39 / 2 135 / 36 399 / 581 823 |
+| `repeated` (four distinct boundaries) | 4 / 16 / 64 / 256 | 9 | 4 / 0 / 0 / 0 | 1 |
+| `doubleRoots` (repeated roots) | 1 / 4 / 16 / 64 | 3 / 9 / 33 / 129 | 2 / 5 / 17 / 65 | 1 |
+
+Generated points are `2k + 1` for affine and double-root boundaries and `6k + 1` with
+symbolic leading coefficients, the counts the models use; `repeated` stays at nine. The
+`roots` output is `Θ(k²)` (142k² at `k = 64`), the affine and double-root outputs fold to a
+constant, and `repeated` is unsatisfiable from `k = 16`, so no point stays active.
+
+Variables (the reference producer's proposals for the `qeChain` and `qeBlocks` inputs, nodes
+and terms, innermost elimination first; each step's input is the previous step's output):
+
+| ladder | k | matrix | per-step outputs |
+|---|---|---|---|
+| chain | 4 | (11, 9) | (7, 7), (5, 5), (3, 3), (1, 0) |
+| chain | 16 | (35, 33) | (31, 31), (29, 29), …, (3, 3), (1, 0): two nodes and two terms fewer per step |
+| blocks | 4 | (9, 8) | (5, 6), (3, 4), (1, 2), (1, 0) |
+| blocks | 16 | (33, 32) | (29, 30), (27, 28), …, (1, 2), (1, 0): two nodes and two terms fewer per step |
+
+Each elimination of the chain and block ladders shrinks the formula by a constant, so a step
+with `b` coordinates left sees `Θ(b)` atoms, as the ranked-elimination models assume; `Kernel.qe`
+returns a one-node output on both.
+
+Boolean structure. The Boolean ladders' inputs are trees without repeated subformulas apart
+from the `⊤` and atom leaves (`growing` and `growingLeft`: 257 tree and 194 DAG nodes at
+`k = 64`; `alternating`: 129 and 129), and their simplified outputs have equal tree and DAG
+counts (129). Sharing matters in two places. The `↔`-free expansion of `iffs` has
+`2^(k+3) − 7` tree nodes (2 041 at `k = 8`, 524 281 at 16) but `8k + 1` DAG nodes (65 and 129),
+which is why `Kernel.decideTree` decides `↔` without expanding it. The `roots` output's DAG
+has about half its tree nodes (20 277 of 40 783 at `k = 16`, 82 541 of 166 815 at 32): each
+atom recurs under several test points. The kernel's `Formula` is a tree, so the work counts
+and models above use tree nodes, as the SPEC requires for the expanded bound.
+
+Exact and weakened refutation traces, on `refuteProduced`'s and `refutePsatz`'s input
+(`prepRefuteClaim k`, `k + 2` conjuncts after expansion, `4k + 3` input nodes):
+
+| k | reference producer (exact) | Positivstellensatz producer (weakened) |
+|---|---|---|
+| 4 | 2 nodes: one `elim` (output 1 node), one leaf naming 1 conjunct | 9 nodes: 5 leaves, each naming 1 conjunct |
+| 64 | 2 nodes, as above | 129 nodes, 65 leaves |
+| 512 | 2 nodes, as above | 1 025 nodes, 513 leaves |
+| 2048 | 2 nodes, as above | 4 097 nodes, 2 049 leaves |
+
+Both traces check. The reference producer eliminates the coordinate exactly, a pass over the
+`Θ(k)`-node input whose output folds to `false`; the Positivstellensatz producer never
+eliminates and splits the disjunction chain into `k + 1` cases, each closed by a leaf that
+names one conjunct (projection weakening, the only weakening implemented). Both routes do
+`Θ(k)` work in different places: the exact trace is constant-size but its `elim` reads the
+whole input, and the weakened trace has `2k + 1` nodes, each an `O(log k)` lookup. These are
+the work counts behind the `refuteProduced` and `refutePsatz` rows.
+
 ## External comparators
 
 Redlog and the exported Isabelle decision procedure run as conformance oracles on their common

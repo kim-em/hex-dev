@@ -1,0 +1,13 @@
+bitsNormalize k=1024 polys=2 terms=10 maxbits=1024
+bitsNormalize k=4096 polys=2 terms=10 maxbits=4096
+bitsNormalize k=16384 polys=2 terms=10 maxbits=16384
+bitsNormalize k=65536 polys=2 terms=10 maxbits=65536
+arityNormalize k=16 polys=3 terms=14 maxbits=2
+arityNormalize k=64 polys=3 terms=14 maxbits=2
+arityNormalize k=256 polys=3 terms=14 maxbits=2
+arityNormalize k=1024 polys=3 terms=14 maxbits=2
+arityNormalize k=4096 polys=3 terms=14 maxbits=2
+denseNormalize k=4 polys=37 terms=644 maxbits=16
+denseNormalize k=16 polys=37 terms=2900 maxbits=26
+denseNormalize k=64 polys=37 terms=11924 maxbits=36
+denseNormalize k=256 polys=37 terms=48020 maxbits=46
