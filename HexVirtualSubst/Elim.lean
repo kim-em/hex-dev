@@ -519,8 +519,10 @@ theorem substituteSlotsCut_eq (n : Nat) (t : Point) (sh : Shared) (cap : Nat) :
       Array (Option (ListPoly × Sign)) :=
   substituteSlotsCut n t sh cap 64 φ terms qs ss
 
-/-- `substituteSlotsImpl` performs the same substitution and term accounting as
-`substituteSlots` and returns the same caches, at bounded native stack. -/
+/-- Both build the same formula from the supplied shared data and caches, add each atom
+replacement's term count to the running total, and fail if that total exceeds the cap at an atom.
+Both return the same caches on success or failure. `substituteSlotsImpl` bounds the native stack
+used for formula traversal. -/
 @[csimp] theorem substituteSlots_eq_substituteSlotsImpl :
     @substituteSlots = @substituteSlotsImpl := by
   funext n t sh cap φ terms qs ss; exact (substituteSlotsCut_eq n t sh cap 64 φ terms qs ss).symm
@@ -660,8 +662,8 @@ def disjunctsFromImpl (n : Nat) (φ : Slotted) (u : Nat) (budget : Budget)
     (pts : List TestPoint) (nodes terms : Nat) : ElimResult (List Formula) :=
   disjunctsFromOnto n φ u budget qs last pts nodes terms []
 
-/-- `disjunctsFromImpl` returns the same guarded disjuncts or budget decline as `disjunctsFrom`,
-at constant native stack. -/
+/-- `disjunctsFromImpl` returns the same guarded disjuncts or budget decline as `disjunctsFrom`.
+The implementation traverses the test-point list at constant native stack. -/
 @[csimp] theorem disjunctsFrom_eq_disjunctsFromImpl : @disjunctsFrom = @disjunctsFromImpl := by
   funext n φ u budget qs last pts nodes terms
   rw [disjunctsFromImpl, disjunctsFromOnto_eq, after_nil]
@@ -704,8 +706,8 @@ def disjunctsPlainImpl (n : Nat) (φ : Formula) (budget : Budget) (pts : List Te
     (nodes terms : Nat) : ElimResult (List Formula) :=
   disjunctsPlainOnto n φ budget pts nodes terms []
 
-/-- `disjunctsPlainImpl` returns the same guarded disjuncts or budget decline as `disjunctsPlain`,
-at constant native stack. -/
+/-- `disjunctsPlainImpl` returns the same guarded disjuncts or budget decline as `disjunctsPlain`.
+The implementation traverses the test-point list at constant native stack. -/
 @[csimp] theorem disjunctsPlain_eq_disjunctsPlainImpl : @disjunctsPlain = @disjunctsPlainImpl := by
   funext n φ budget pts nodes terms
   rw [disjunctsPlainImpl, disjunctsPlainOnto_eq, after_nil]
@@ -1438,8 +1440,8 @@ theorem Tree.countCut_eq : ∀ (k : Nat) (t : Tree), countCut k t = t.nodeCount
 /-- `Tree.nodeCount` at bounded native stack (`Tree.nodeCount_eq_nodeCountImpl`). -/
 @[inline] def Tree.nodeCountImpl (t : Tree) : Nat := countCut 64 t
 
-/-- `Tree.nodeCountImpl` gives the same node count of a tree as `Tree.nodeCount`, at bounded
-native stack. -/
+/-- Both count the connective and quantifier nodes of the tree plus the syntax nodes in its leaf
+matrices. `Tree.nodeCountImpl` bounds the native stack used for traversal. -/
 @[csimp] theorem Tree.nodeCount_eq_nodeCountImpl : @Tree.nodeCount = @Tree.nodeCountImpl := by
   funext t; exact (Tree.countCut_eq 64 t).symm
 
@@ -1513,7 +1515,8 @@ def nestedVal (n : Nat) (t : Tree) (budget : Budget := {}) : ElimResult (Formula
     | .success (ψ, _) => withVal (elimQuant q n ψ budget)
     | .declined r => .declined r
 
-/-- `nestedVal` is `nested` with the value of `evalClosed` on its output. -/
+/-- `nestedVal` pairs a successful result of innermost-first elimination of the quantifiers of
+`t` with its Boolean value at the all-ones assignment, and propagates a decline unchanged. -/
 theorem nestedVal_eq (n : Nat) (t : Tree) (budget : Budget) :
     nestedVal n t budget = withVal (nested n t budget) := by
   induction t generalizing n with
@@ -2441,7 +2444,8 @@ def qeDown (budget : Budget) : Binders n m → Prenex m → QeOutcome n
   | bs, .matrix φ => qeUp budget bs (.success φ)
   | bs, .quant q p => qeDown budget (.push bs q) p
 
-/-- `qeDown budget bs p` is `qeUp budget bs` applied to `qe p budget`. -/
+/-- `qeDown budget bs p` eliminates the quantifiers of `p` and then the binders in `bs`, innermost
+first. Around a residual it rebuilds the remaining outer binders. -/
 theorem qeDown_eq (budget : Budget) :
     ∀ {m : Nat} (bs : Binders n m) (p : Prenex m), qeDown budget bs p = qeUp budget bs (qe p budget)
   | _, bs, .matrix φ => rfl
