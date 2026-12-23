@@ -83,32 +83,45 @@ def build (conj : Bool) : List Formula → Formula
   | [φ] => φ
   | φ :: ψ :: φs => node conj φ (build conj (ψ :: φs))
 
+/-- Combining `φ` with `unit conj` on the right, by `mkAnd` or `mkOr` as `conj` selects,
+gives `φ`. -/
 theorem mk_unit (conj : Bool) (φ : Formula) :
     (if conj then mkAnd φ (unit conj) else mkOr φ (unit conj)) = φ := by
   cases conj <;> cases φ <;> rfl
 
+/-- Combining `unit conj` with `φ` on the right, by `mkAnd` or `mkOr` as `conj` selects,
+gives `φ`. -/
 theorem unit_mk (conj : Bool) (φ : Formula) :
     (if conj then mkAnd (unit conj) φ else mkOr (unit conj) φ) = φ := by
   cases conj <;> cases φ <;> rfl
 
+/-- Combining `zero conj` with any `φ` on the right, by `mkAnd` or `mkOr` as `conj` selects,
+gives `zero conj`. -/
 theorem zero_mk (conj : Bool) (φ : Formula) :
     (if conj then mkAnd (zero conj) φ else mkOr (zero conj) φ) = zero conj := by
   cases conj <;> cases φ <;> rfl
 
+/-- Combining any `φ` with `zero conj` on the right, by `mkAnd` or `mkOr` as `conj` selects,
+gives `zero conj`. -/
 theorem mk_zero (conj : Bool) (φ : Formula) :
     (if conj then mkAnd φ (zero conj) else mkOr φ (zero conj)) = zero conj := by
   cases conj <;> cases φ <;> rfl
 
+/-- For non-constant `φ` and `ψ`, `mkAnd φ ψ` or `mkOr φ ψ`, as `conj` selects, is
+`node conj φ ψ`. -/
 theorem mk_node (conj : Bool) {φ ψ : Formula} (hφ : isConst φ = false) (hψ : isConst ψ = false) :
     (if conj then mkAnd φ ψ else mkOr φ ψ) = node conj φ ψ := by
   cases conj <;> cases φ <;> cases ψ <;>
     first | rfl | (simp [isConst] at hφ hψ)
 
+/-- `join conj (φ :: φs)` is `φ` combined with `join conj φs` by `mkAnd` or `mkOr`, as `conj`
+selects, also when `φs` is empty. -/
 theorem join_cons (conj : Bool) (φ : Formula) :
     ∀ φs, join conj (φ :: φs) = if conj then mkAnd φ (join conj φs) else mkOr φ (join conj φs)
   | [] => (mk_unit conj φ).symm
   | _ :: _ => by cases conj <;> rfl
 
+/-- Removing the children equal to `unit conj` does not change `join conj`. -/
 theorem join_filter (conj : Bool) :
     ∀ l : List Formula, join conj (l.filter (· != unit conj)) = join conj l
   | [] => rfl
@@ -118,6 +131,7 @@ theorem join_filter (conj : Bool) :
     · rw [ite_eq_right (by simp [h]), join_filter conj l, join_cons, h, unit_mk]
     · rw [ite_eq_left (by simpa using h), join_cons, join_cons, join_filter conj l]
 
+/-- `join conj l` is `zero conj` when `zero conj` is a child. -/
 theorem join_zero (conj : Bool) :
     ∀ l : List Formula, zero conj ∈ l → join conj l = zero conj
   | [], h => nomatch h
@@ -128,12 +142,14 @@ theorem join_zero (conj : Bool) :
     · have : zero conj ∈ l := (List.mem_cons.mp h).resolve_left fun e => hφ e.symm
       rw [join_zero conj l this, mk_zero]
 
+/-- `build conj l` of a nonempty list of non-constant formulas is not a constant. -/
 theorem isConst_build (conj : Bool) :
     ∀ l : List Formula, l ≠ [] → (∀ φ ∈ l, isConst φ = false) → isConst (build conj l) = false
   | [], h, _ => absurd rfl h
   | [φ], _, h => h φ (.head _)
   | φ :: ψ :: l, _, _ => by cases conj <;> rfl
 
+/-- On a list of non-constant formulas, `join conj` is `build conj`. -/
 theorem join_build (conj : Bool) :
     ∀ l : List Formula, (∀ φ ∈ l, isConst φ = false) → join conj l = build conj l
   | [], _ => rfl
@@ -143,14 +159,19 @@ theorem join_build (conj : Bool) :
     exact mk_node conj (h φ (.head _))
       (isConst_build conj (ψ :: l) (List.cons_ne_nil _ _) fun x hx => h x (.tail _ hx))
 
+/-- `parts conj φ acc` of a formula that is not a node of the connective is `φ :: acc`. -/
 theorem parts_leaf (conj : Bool) {φ : Formula} (h : isNode conj φ = false) (acc : List Formula) :
     parts conj φ acc = φ :: acc := by
   cases φ <;> cases conj <;> first | rfl | (simp [isNode] at h)
 
+/-- The parts of a node of the connective are the parts of its left operand followed by those
+of its right operand. -/
 theorem parts_node (conj : Bool) (φ ψ : Formula) (acc : List Formula) :
     parts conj (node conj φ ψ) acc = parts conj φ (parts conj ψ acc) := by
   cases conj <;> rfl
 
+/-- The parts of `build conj l`, for a nonempty `l` of formulas that are not nodes of the
+connective, are `l` itself, prepended to `acc`. -/
 theorem parts_build (conj : Bool) :
     ∀ l : List Formula, l ≠ [] → (∀ φ ∈ l, isNode conj φ = false) → ∀ acc,
       parts conj (build conj l) acc = l ++ acc
@@ -161,6 +182,7 @@ theorem parts_build (conj : Bool) :
       (fun x hx => h x (.tail _ hx)), parts_leaf conj (h φ (.head _))]
     rfl
 
+/-- `parts conj φ acc` is `parts conj φ []` followed by `acc`. -/
 theorem parts_acc (conj : Bool) :
     ∀ (φ : Formula) (acc : List Formula), parts conj φ acc = parts conj φ [] ++ acc
   | .and p q, acc => by
@@ -177,6 +199,7 @@ theorem parts_acc (conj : Bool) :
     · rfl
   | .atom _ _, _ | .tt, _ | .ff, _ | .not _, _ | .iff _ _, _ => rfl
 
+/-- Every element of `parts conj φ acc` is in `acc` or is not a node of the connective. -/
 theorem isNode_parts (conj : Bool) :
     ∀ (φ : Formula) (acc : List Formula) (ψ : Formula), ψ ∈ parts conj φ acc →
       ψ ∈ acc ∨ isNode conj ψ = false
@@ -207,7 +230,9 @@ theorem isNode_parts (conj : Bool) :
 /-- The collect state of a chain, as lists: the literal entries and the other children
 except `unit conj`, each in order of first occurrence. -/
 structure Col where
+  /-- The literal entries: each atom polynomial with the combined condition on it. -/
   lits : List (ListPoly × SignSet)
+  /-- The other children except `unit conj`. -/
   oth : List (Formula × Unit)
 
 /-- Add a child to a collect state. -/
@@ -221,20 +246,28 @@ def Col.items (c : Col) : List Formula := c.lits.map (fun e => e.2.atom e.1) ++ 
 /-- The combined chain. -/
 def Col.out (conj : Bool) (c : Col) : Formula := join conj c.items
 
+/-- `Col.step` of an atom pushes its polynomial and condition into the literal entries,
+combining by `comb conj`. -/
 theorem Col.step_atom (conj : Bool) (c : Col) (p : ListPoly) (k : Cmp) :
     c.step conj (.atom p k) = ⟨KeySeq.pushL (comb conj) c.lits p (SignSet.ofCmp k), c.oth⟩ := rfl
 
+/-- `Col.step` of a child that is not an atom leaves the state unchanged if the child is
+`unit conj`, and otherwise pushes it into the other children. -/
 theorem Col.step_other (conj : Bool) (c : Col) {φ : Formula} (h : isAtom φ = false) :
     c.step conj φ =
       if φ = unit conj then c else ⟨c.lits, KeySeq.pushL (fun a _ => a) c.oth φ ()⟩ := by
   cases φ <;> first | rfl | (simp [isAtom] at h)
 
+/-- `collect` of a list headed by a child that is not an atom adds that child to `others`
+unless it already occurs there. -/
 theorem collect_other (conj : Bool) {φ : Formula} (h : isAtom φ = false) (i : Nat) (cs : List Formula)
     (t : Lits) (others : List Formula) :
     collect conj i (φ :: cs) t others =
       collect conj (i + 1) cs t (if others.any (· == φ) then others else φ :: others) := by
   cases φ <;> first | rfl | (simp [isAtom] at h)
 
+/-- If `f` takes pairwise distinct values on `l`, then `f` is injective on the elements of
+`l`. -/
 theorem eq_of_pairwise_ne {α γ : Type} {f : α → γ} :
     ∀ {l : List α}, l.Pairwise (fun a b => f a ≠ f b) → ∀ {x y : α}, x ∈ l → y ∈ l →
       f x = f y → x = y
@@ -467,37 +500,48 @@ theorem combine_eq_out (conj : Bool) (cs : List Formula) :
   rfl
 
 
+/-- `zsign conj` is absorbing on the left for `comb conj`. -/
 theorem comb_zsign (conj : Bool) (b : SignSet) : comb conj (zsign conj) b = zsign conj := by
   cases conj <;> rfl
 
+/-- `zsign conj` is absorbing on the right for `comb conj`. -/
 theorem comb_zsign' (conj : Bool) (a : SignSet) : comb conj a (zsign conj) = zsign conj := by
   cases conj <;> obtain ⟨_ | _, _ | _, _ | _⟩ := a <;> rfl
 
+/-- If `a` is not `usign conj`, then neither is `comb conj a b`. -/
 theorem comb_ne_usign (conj : Bool) {a : SignSet} (b : SignSet) (h : a ≠ usign conj) :
     comb conj a b ≠ usign conj := by
   revert h
   cases conj <;> obtain ⟨_ | _, _ | _, _ | _⟩ := a <;> obtain ⟨_ | _, _ | _, _ | _⟩ := b <;> decide
 
+/-- The condition `SignSet.ofCmp k` of a comparison is never `usign conj`. -/
 theorem ofCmp_ne_usign (conj : Bool) (k : Cmp) : SignSet.ofCmp k ≠ usign conj := by
   cases conj <;> cases k <;> decide
 
+/-- The literal of the condition `zsign conj` is `zero conj`. -/
 theorem atom_zsign (conj : Bool) (p : ListPoly) : (zsign conj).atom p = zero conj := by
   cases conj <;> rfl
 
+/-- A condition `s` other than `zsign conj` and `usign conj` gives the atom `.atom p k` of a
+comparison `k` with `SignSet.ofCmp k = s`. -/
 theorem atom_of (conj : Bool) {s : SignSet} (h₁ : s ≠ zsign conj) (h₂ : s ≠ usign conj)
     (p : ListPoly) : ∃ k, s.atom p = .atom p k ∧ SignSet.ofCmp k = s := by
   cases conj <;> obtain ⟨_ | _, _ | _, _ | _⟩ := s <;>
     first | exact ⟨_, rfl, rfl⟩ | (simp [zsign, usign] at h₁ h₂)
 
+/-- A constant is `unit conj` or `zero conj`. -/
 theorem isConst_eq (conj : Bool) {φ : Formula} (h : isConst φ = true) :
     φ = unit conj ∨ φ = zero conj := by
   cases φ <;> cases conj <;> simp_all [isConst, unit, zero]
 
+/-- `build conj l` of a list of at least two formulas is a node of the connective. -/
 theorem build_node (conj : Bool) {l : List Formula} (h : 2 ≤ l.length) :
     ∃ a b, build conj l = node conj a b := by
   match l, h with
   | a :: b :: r, _ => exact ⟨a, build conj (b :: r), rfl⟩
 
+/-- A node of the other connective `c ≠ conj` is not a node of `conj`, not an atom, and not
+`unit conj`. -/
 theorem isNode_node {c conj : Bool} (h : c ≠ conj) (a b : Formula) :
     isNode conj (node c a b) = false ∧ isAtom (node c a b) = false ∧ node c a b ≠ unit conj := by
   cases c <;> cases conj <;> simp_all [isNode, isAtom, node, unit]
@@ -514,18 +558,23 @@ def hashLit (e : ListPoly × SignSet) : UInt64 :=
   | false, false, true => mixHash (hash e.1) 5
   | false, true, true => mixHash (hash e.1) 6
 
+/-- `hashLit e` is `hashFormula` of the literal `e.2.atom e.1`. -/
 theorem hashLit_eq (e : ListPoly × SignSet) : hashLit e = hashFormula (e.2.atom e.1) := by
   obtain ⟨p, ⟨_ | _, _ | _, _ | _⟩⟩ := e <;> rfl
 
 /-- A formula with its hash and its node count, computed from those of its parts. -/
 structure Key where
+  /-- The hash of `f`. -/
   h : UInt64
+  /-- The formula. -/
   f : Formula
+  /-- The node count of `f`. -/
   n : Nat
 
 /-- Keys are compared by hash, node count and then `Formula.eqv`, at bounded native stack. -/
 instance : BEq Key := ⟨fun a b => a.h == b.h && a.n == b.n && Formula.eqv a.f b.f⟩
 
+/-- Equality of keys under `==` is equality. -/
 instance : LawfulBEq Key where
   rfl {a} := by simp [BEq.beq, Formula.eqv_iff]
   eq_of_beq {a b} h := by
@@ -540,6 +589,7 @@ instance : Hashable Key := ⟨Key.h⟩
 /-- `φ` with its hash and its node count. -/
 def key (φ : Formula) : Key := ⟨hashFormula φ, φ, Formula.nodeCount φ⟩
 
+/-- `key` is injective. -/
 theorem key_inj (a b : Formula) (h : key a = key b) : a = b := congrArg Key.f h
 
 /-- `φ` with its hash, except that an atom, which a chain keeps in its literal table,
@@ -549,9 +599,11 @@ def leafKey (φ : Formula) : Key :=
   | .atom p c => ⟨0, .atom p c, 1⟩
   | φ => key φ
 
+/-- The formula of `leafKey φ` is `φ`. -/
 theorem leafKey_f (φ : Formula) : (leafKey φ).f = φ := by
   cases φ <;> rfl
 
+/-- If `φ` is not an atom, then `leafKey φ` is `key φ`. -/
 theorem leafKey_good (φ : Formula) :
     isAtom (leafKey φ).f = false → leafKey φ = key (leafKey φ).f := by
   cases φ with
@@ -563,6 +615,7 @@ def countBuild : List Nat → Nat
   | [] => 1
   | x :: xs => xs.foldl (fun a y => a + 1 + y) x
 
+/-- Folding `fun a y => a + 1 + y` from `c + b` gives `c` plus the fold from `b`. -/
 theorem foldl_count (c : Nat) :
     ∀ (xs : List Nat) (b : Nat),
       xs.foldl (fun a y => a + 1 + y) (c + b) = c + xs.foldl (fun a y => a + 1 + y) b
@@ -571,6 +624,7 @@ theorem foldl_count (c : Nat) :
     simp only [List.foldl_cons]
     rw [show c + b + 1 + x = c + (b + 1 + x) by omega, foldl_count c xs]
 
+/-- `countBuild` of the node counts of `l` is the node count of `build conj l`. -/
 theorem countBuild_map (conj : Bool) :
     ∀ l : List Formula, countBuild (l.map Formula.nodeCount) = Formula.nodeCount (build conj l)
   | [] => by cases conj <;> rfl
@@ -588,6 +642,7 @@ def hashBuild (conj : Bool) : List UInt64 → UInt64
   | [x] => x
   | x :: y :: xs => mixHash (if conj then 17 else 19) (mixHash x (hashBuild conj (y :: xs)))
 
+/-- `hashBuild conj` of the hashes of `l` is the hash of `build conj l`. -/
 theorem hashBuild_map (conj : Bool) :
     ∀ l : List Formula, hashBuild conj (l.map hashFormula) = hashFormula (build conj l)
   | [] => rfl
@@ -598,6 +653,8 @@ theorem hashBuild_map (conj : Bool) :
     rw [hashBuild, ih, build]
     cases conj <;> rfl
 
+/-- `hashBuild conj (x :: l)` of a nonempty `l` mixes the connective's tag with the mix of `x`
+and `hashBuild conj l`. -/
 theorem hashBuild_cons (conj : Bool) (x : UInt64) :
     ∀ {l : List UInt64}, l ≠ [] →
       hashBuild conj (x :: l) = mixHash (if conj then 17 else 19) (mixHash x (hashBuild conj l))
@@ -609,6 +666,7 @@ def hashBuildRev (conj : Bool) (h : UInt64) : List UInt64 → UInt64
   | [] => h
   | x :: xs => hashBuildRev conj (mixHash (if conj then 17 else 19) (mixHash x h)) xs
 
+/-- Replacing the last two hashes `x, h` by their combined hash does not change `hashBuild`. -/
 theorem hashBuild_last (conj : Bool) (x h : UInt64) : ∀ ys : List UInt64,
     hashBuild conj (ys ++ [mixHash (if conj then 17 else 19) (mixHash x h)]) =
       hashBuild conj (ys ++ [x, h])
@@ -618,6 +676,7 @@ theorem hashBuild_last (conj : Bool) (x h : UInt64) : ∀ ys : List UInt64,
     rw [hashBuild_cons conj y (by simp), hashBuild_cons conj y (by simp),
       hashBuild_last conj x h ys]
 
+/-- `hashBuildRev conj h xs` is `hashBuild conj (xs.reverse ++ [h])`. -/
 theorem hashBuildRev_eq (conj : Bool) :
     ∀ (xs : List UInt64) (h : UInt64), hashBuildRev conj h xs = hashBuild conj (xs.reverse ++ [h])
   | [], _ => rfl
@@ -637,6 +696,7 @@ def hashBuildCut (conj : Bool) : Nat → List UInt64 → UInt64
   | k + 1, x :: y :: xs =>
     mixHash (if conj then 17 else 19) (mixHash x (hashBuildCut conj k (y :: xs)))
 
+/-- `hashBuildCut conj k` agrees with `hashBuild conj` at every depth `k`. -/
 theorem hashBuildCut_eq (conj : Bool) :
     ∀ (k : Nat) (l : List UInt64), hashBuildCut conj k l = hashBuild conj l
   | _, [] | _, [_] => by simp only [hashBuildCut, hashBuild]
@@ -651,14 +711,18 @@ theorem hashBuildCut_eq (conj : Bool) :
 /-- `hashBuild` at bounded native stack (`hashBuild_eq_hashBuildImpl`). -/
 @[inline] def hashBuildImpl (conj : Bool) (l : List UInt64) : UInt64 := hashBuildCut conj 64 l
 
+/-- `hashBuild` equals its bounded-stack implementation `hashBuildImpl`. -/
 @[csimp] theorem hashBuild_eq_hashBuildImpl : @hashBuild = @hashBuildImpl := by
   funext conj l; exact (hashBuildCut_eq conj 64 l).symm
 
 /-- The compiled collect state of a chain (`St.col`): the literal table, the other
 children with their hashes, and whether some literal's condition is `zsign conj`. -/
 structure St where
+  /-- The literal table: each atom polynomial with the combined condition on it. -/
   lits : KeySeq ListPoly SignSet
+  /-- The other children except `unit conj`, each with its hash. -/
   oth : KeySeq Key Unit
+  /-- Whether some literal's condition is `zsign conj`. -/
   dead : Bool
 
 namespace St
@@ -709,10 +773,15 @@ def outKey (conj : Bool) (s : St) : Key :=
 
 /-- The invariant of a collect state of the connective `conj`. -/
 structure Inv (conj : Bool) (s : St) : Prop where
+  /-- The literal table is well formed. -/
   lits : s.lits.WF
+  /-- The table of other children is well formed. -/
   oth : s.oth.WF
+  /-- `dead` records whether some literal's condition is `zsign conj`. -/
   dead : s.dead = KeySeq.anyVal (· == zsign conj) s.lits.toList
+  /-- No literal's condition is `usign conj`. -/
   sign : ∀ e ∈ s.lits.toList, e.2 ≠ usign conj
+  /-- Each other child carries its key and is not `unit conj`, an atom or a node of `conj`. -/
   item : ∀ e ∈ s.oth.toList,
     e.1 = key e.1.f ∧ e.1.f ≠ unit conj ∧ isAtom e.1.f = false ∧ isNode conj e.1.f = false
 
@@ -785,6 +854,7 @@ def goShort : Nat → Bool → Formula → Formula
     else combine (!pos) (cs.foldr (fun c acc => parts (!pos) (goShort fuel c.1 c.2) acc) [])
   | fuel + 1, pos, .iff p q => joinIff (goShort fuel) pos p q
 
+/-- `goShort` agrees with `go`. -/
 theorem goShort_eq : ∀ (fuel : Nat) (pos : Bool) (φ : Formula), goShort fuel pos φ = go fuel pos φ
   | 0, _, _ | _ + 1, _, .atom _ _ | _ + 1, _, .tt | _ + 1, _, .ff => rfl
   | fuel + 1, pos, .not p => by rw [goShort, go]; exact goShort_eq fuel (!pos) p
@@ -923,12 +993,15 @@ noncomputable def Frame.cost : Frame → Nat
 def visits (fuel : Nat) (cs : List (Bool × Formula)) : List Frame :=
   cs.map fun c => .visit fuel c.1 c.2
 
+/-- The total cost of the frames `visits fuel cs` is three times the total size of the
+formulas of `cs`. -/
 theorem visits_cost (fuel : Nat) (cs : List (Bool × Formula)) :
     ((visits fuel cs).map Frame.cost).sum = 3 * (cs.map fun c => sizeOf c.2).sum := by
   induction cs with
   | nil => rfl
   | cons c cs ih => simp only [visits, List.map_cons, List.sum_cons, Frame.cost] at ih ⊢; omega
 
+/-- The formulas of the chain of a conjunction have total size less than the conjunction. -/
 theorem chain_and_lt (pos : Bool) (p q : Formula) :
     ((chain pos pos (.and p q) []).map fun c => sizeOf c.2).sum < sizeOf (Kernel.Body.and p q) := by
   have h₁ := chain_size pos pos q []
@@ -937,6 +1010,7 @@ theorem chain_and_lt (pos : Bool) (p q : Formula) :
   · simp only [List.map_nil, List.sum_nil, Kernel.Body.and.sizeOf_spec] at h₁ h₂ ⊢; omega
   · rename_i h; simp at h
 
+/-- The formulas of the chain of a disjunction have total size less than the disjunction. -/
 theorem chain_or_lt (pos : Bool) (p q : Formula) :
     ((chain (!pos) pos (.or p q) []).map fun c => sizeOf c.2).sum < sizeOf (Kernel.Body.or p q) := by
   have h₁ := chain_size (!pos) pos q []
@@ -952,6 +1026,7 @@ def popN {α : Type} : Nat → List α → List α → List α × List α
   | n + 1, x :: xs, acc => popN n xs (x :: acc)
   | _, xs, acc => (acc, xs)
 
+/-- `popN n xs acc` is the first `n` entries of `xs` reversed onto `acc`, with `xs.drop n`. -/
 theorem popN_eq {α : Type} : ∀ (n : Nat) (xs acc : List α),
     popN n xs acc = ((xs.take n).reverse ++ acc, xs.drop n)
   | 0, _, _ => by simp [popN]
@@ -1004,6 +1079,8 @@ decreasing_by
     Kernel.Body.iff.sizeOf_spec] at *
   all_goals first | omega | exact Nat.mul_pos (by decide) (Formula.sizeOf_pos _)
 
+/-- Running `goImplGo` with a `visit` frame on top pushes the `goImpl` result of that formula
+and continues with the remaining frames. -/
 theorem goImplGo_visit : ∀ (fuel : Nat) (pos : Bool) (φ : Formula) (todo : List Frame)
     (rs : List Res), goImplGo (.visit fuel pos φ :: todo) rs = goImplGo todo (goImpl fuel pos φ :: rs)
   | 0, _, _, _, _ => by rw [goImplGo, goImpl]
@@ -1071,6 +1148,7 @@ def goImplCut : Nat → Nat → Bool → @& Formula → Res
     chainArm (!pos) (cs.any fun c => isIff c.2) (cs.map fun c => goImplCut k fuel c.1 c.2)
   | k + 1, fuel + 1, pos, .iff p q => joinIffRes (goImplCut k fuel) pos p q
 
+/-- `goImplCut k` agrees with `goImpl` at every depth `k`. -/
 theorem goImplCut_eq : ∀ (k fuel : Nat) (pos : Bool) (φ : Formula),
     goImplCut k fuel pos φ = goImpl fuel pos φ
   | 0, fuel, pos, φ => by rw [goImplCut, goImplGo_visit, goImplGo]
@@ -1086,6 +1164,7 @@ theorem goImplCut_eq : ∀ (k fuel : Nat) (pos : Bool) (φ : Formula),
 /-- `goImpl` at bounded native stack (`goImpl_eq_goImplRun`). -/
 @[inline] def goImplRun (fuel : Nat) (pos : Bool) (φ : Formula) : Res := goImplCut 64 fuel pos φ
 
+/-- `goImpl` equals its bounded-stack implementation `goImplRun`. -/
 @[csimp] theorem goImpl_eq_goImplRun : @goImpl = @goImplRun := by
   funext fuel pos φ; exact (goImplCut_eq 64 fuel pos φ).symm
 
@@ -1094,11 +1173,15 @@ theorem goImplCut_eq : ∀ (k fuel : Nat) (pos : Bool) (φ : Formula),
 def goC (fuel : Nat) (pos : Bool) (φ : Formula) : Formula :=
   if (fits small φ).isSome then goShort fuel pos φ else (goImpl fuel pos φ).toF
 
+/-- `St.step` of a child that is not an atom leaves the state unchanged if the child is
+`unit conj`, and otherwise pushes its key into the other children. -/
 theorem St.step_other (conj : Bool) (s : St) {φ : Formula} (h : isAtom φ = false) :
     s.step conj φ =
       if φ = unit conj then s else ⟨s.lits, (s.oth.push (fun a _ => a) (key φ) ()).1, s.dead⟩ := by
   cases φ <;> first | rfl | (simp [isAtom] at h)
 
+/-- Adding a key that is the `key` of its formula (unless that is an atom) by `St.stepKey` is
+`St.step` of its formula. -/
 theorem St.stepKey_eq (conj : Bool) (s : St) {k : Key} (hk : isAtom k.f = false → k = key k.f) :
     s.stepKey conj k = s.step conj k.f := by
   cases ha : isAtom k.f
@@ -1106,12 +1189,15 @@ theorem St.stepKey_eq (conj : Bool) (s : St) {k : Key} (hk : isAtom k.f = false 
   · obtain ⟨h, f⟩ := k
     cases f <;> first | rfl | (simp [isAtom] at ha)
 
+/-- Replacing each formula of `L` by its `key` and then by the key's formula gives back `L`. -/
 theorem unkey (L : List (Formula × Unit)) :
     (L.map (KeySeq.mapKey key)).map (KeySeq.mapKey Key.f) = L := by
   induction L with
   | nil => rfl
   | cons e L ih => rw [List.map_cons, List.map_cons, ih]; rfl
 
+/-- Under the invariant, the other children of a state are the keys of the other children of
+its list form `s.col`. -/
 theorem St.oth_eq {s : St} (hs : s.Inv conj) : s.oth.toList = s.col.oth.map (KeySeq.mapKey key) := by
   show s.oth.toList = (s.oth.toList.map (KeySeq.mapKey Key.f)).map (KeySeq.mapKey key)
   rw [List.map_map]
@@ -1121,15 +1207,19 @@ theorem St.oth_eq {s : St} (hs : s.Inv conj) : s.oth.toList = s.col.oth.map (Key
   show e = (key e.1.f, e.2)
   rw [← (hs.item e he).1]
 
+/-- Under the invariant, no other child of `s.col` is `unit conj`, an atom, or a node of the
+connective. -/
 theorem St.item_col {s : St} (hs : s.Inv conj) :
     ∀ e ∈ s.col.oth, e.1 ≠ unit conj ∧ isAtom e.1 = false ∧ isNode conj e.1 = false := by
   intro e he
   obtain ⟨e', he', rfl⟩ := List.mem_map.mp he
   exact (hs.item e' he').2
 
+/-- Under the invariant, the other children of `s.col` are distinct. -/
 theorem St.distinct_oth {s : St} (hs : s.Inv conj) : KeySeq.Distinct s.col.oth :=
   KeySeq.distinct_of_map (g := key) (by rw [← St.oth_eq hs]; exact KeySeq.distinct_toList hs.oth)
 
+/-- Under the invariant, `s.hashes` are the hashes of the children of `s.col`. -/
 theorem St.hashes_eq {s : St} (hs : s.Inv conj) : s.hashes = s.col.items.map hashFormula := by
   simp only [St.hashes, St.col, Col.items, List.map_append, List.map_map]
   congr 1
@@ -1138,9 +1228,11 @@ theorem St.hashes_eq {s : St} (hs : s.Inv conj) : s.hashes = s.col.items.map has
   intro e he
   exact congrArg Key.h (hs.item e he).1
 
+/-- The literal of an entry of the literal table has one node. -/
 theorem nodeCount_lit (e : ListPoly × SignSet) : Formula.nodeCount (e.2.atom e.1) = 1 := by
   obtain ⟨p, ⟨_ | _, _ | _, _ | _⟩⟩ := e <;> rfl
 
+/-- Under the invariant, `s.counts` are the node counts of the children of `s.col`. -/
 theorem St.counts_eq {s : St} (hs : s.Inv conj) :
     s.counts = s.col.items.map Formula.nodeCount := by
   simp only [St.counts, St.col, Col.items, List.map_append, List.map_map]
@@ -1150,10 +1242,13 @@ theorem St.counts_eq {s : St} (hs : s.Inv conj) :
   intro e he
   exact congrArg Key.n (hs.item e he).1
 
+/-- The formula of `s.outKey conj` is the combined chain `s.out conj`. -/
 theorem St.outKey_f (conj : Bool) (s : St) : (s.outKey conj).f = s.out conj := by
   simp only [St.outKey, St.out, St.col, Col.out, Col.items, List.map_map]
   rfl
 
+/-- Under the invariant, when the combined chain is `build conj` of the children,
+`s.outKey conj` is the `key` of its formula. -/
 theorem St.outKey_good {s : St} (hs : s.Inv conj) (hb : s.out conj = build conj s.col.items) :
     s.outKey conj = key (s.outKey conj).f := by
   rw [St.outKey_f]
@@ -1161,11 +1256,13 @@ theorem St.outKey_good {s : St} (hs : s.Inv conj) (hb : s.out conj = build conj 
   rw [St.outKey_f, St.hashes_eq hs, hashBuild_map, St.counts_eq hs, countBuild_map conj, hb]
   rfl
 
+/-- On a list of at most one formula, `join conj` is `build conj`. -/
 theorem join_short (conj : Bool) : ∀ l : List Formula, l.length ≤ 1 → join conj l = build conj l
   | [], _ => by cases conj <;> rfl
   | [_], _ => rfl
   | _ :: _ :: _, h => by simp at h
 
+/-- The empty state satisfies the invariant. -/
 theorem St.inv_empty (conj : Bool) : St.empty.Inv conj where
   lits := KeySeq.wf_empty
   oth := KeySeq.wf_empty
@@ -1173,9 +1270,12 @@ theorem St.inv_empty (conj : Bool) : St.empty.Inv conj where
   sign := by simp [St.empty, KeySeq.toList_empty]
   item := by simp [St.empty, KeySeq.toList_empty]
 
+/-- The list form of the empty state has no children. -/
 theorem St.col_empty : St.empty.col = ⟨[], []⟩ := by
   simp only [St.col, St.empty, KeySeq.toList_empty, List.map_nil]
 
+/-- Adding a child that is not a node of the connective by `St.step` preserves the invariant
+and is `Col.step` on the list form. -/
 theorem St.step_spec (conj : Bool) {s : St} (hs : s.Inv conj) {ψ : Formula}
     (hn : isNode conj ψ = false) :
     (s.step conj ψ).Inv conj ∧ (s.step conj ψ).col = s.col.step conj ψ := by
@@ -1211,6 +1311,8 @@ theorem St.step_spec (conj : Bool) {s : St} (hs : s.Inv conj) {ψ : Formula}
         s.oth.toList.map (KeySeq.mapKey Key.f)⟩ : Col) = _
       rw [ht]; rfl
 
+/-- Adding a list of children that are not nodes of the connective by `St.step` preserves the
+invariant and is the fold of `Col.step` on the list form. -/
 theorem St.steps_spec (conj : Bool) :
     ∀ (l : List Formula) {s : St}, s.Inv conj → (∀ ψ ∈ l, isNode conj ψ = false) →
       (l.foldl (St.step conj) s).Inv conj ∧
@@ -1227,6 +1329,8 @@ theorem anyVal_false {κ β : Type} (l : List (κ × β)) :
     KeySeq.anyVal (fun _ => false) l = false := by
   simp [KeySeq.anyVal]
 
+/-- `St.merge` of two states with the invariant has the invariant, and its list form merges the
+literal entries, combining by `comb conj`, and the other children. -/
 theorem St.merge_spec (conj : Bool) {a b : St} (ha : a.Inv conj) (hb : b.Inv conj) :
     (a.merge conj b).Inv conj ∧ (a.merge conj b).col =
       ⟨KeySeq.mergeL (comb conj) a.col.lits b.col.lits,
@@ -1254,6 +1358,7 @@ theorem St.merge_spec (conj : Bool) {a b : St} (ha : a.Inv conj) (hb : b.Inv con
         (KeySeq.mapKey Key.f)⟩ : Col) = _
     rw [t₁, t₂, St.oth_eq ha, St.oth_eq hb, KeySeq.mergeL_map key_inj, unkey]; rfl
 
+/-- No literal condition of a `Good` state is `zsign conj` or `usign conj`. -/
 theorem St.good_lits (conj : Bool) {s : St} (hs : s.Good conj) :
     ∀ e ∈ s.lits.toList, e.2 ≠ zsign conj ∧ e.2 ≠ usign conj := by
   intro e he
@@ -1263,6 +1368,8 @@ theorem St.good_lits (conj : Bool) {s : St} (hs : s.Good conj) :
   rw [hs.1.dead, KeySeq.anyVal, List.any_eq_false] at hd
   exact hd e he (by rw [h]; exact beq_self_eq_true _)
 
+/-- Under the invariant, if the other children do not contain `key φ`, then no other child of
+`s.col` is `φ`. -/
 theorem St.mem_oth (s : St) (hs : s.Inv conj) {φ : Formula}
     (h : s.oth.contains (key φ) = false) : ∀ e ∈ s.col.oth, e.1 ≠ φ := by
   intro e he hφ
@@ -1272,6 +1379,8 @@ theorem St.mem_oth (s : St) (hs : s.Inv conj) {φ : Formula}
   rw [this] at h
   exact nomatch h
 
+/-- No child of the combined chain of a `Good` state is a constant or a node of the
+connective. -/
 theorem St.items_good (conj : Bool) {s : St} (hs : s.Good conj) :
     ∀ φ ∈ s.col.items, isConst φ = false ∧ isNode conj φ = false := by
   intro φ hφ
@@ -1292,13 +1401,17 @@ theorem St.items_good (conj : Bool) {s : St} (hs : s.Good conj) :
       · exact absurd h hu
       · exact absurd h hz
 
+/-- The combined chain has as many children as the literal table and the other children
+together. -/
 theorem St.length_items (s : St) : s.col.items.length = s.lits.size + s.oth.size := by
   simp [St.col, Col.items, KeySeq.size_eq]
 
+/-- The combined chain of a `Good` state is `build conj` of its children. -/
 theorem St.out_good (conj : Bool) {s : St} (hs : s.Good conj) :
     s.out conj = build conj s.col.items :=
   join_build conj _ fun φ h => (St.items_good conj hs φ h).1
 
+/-- The parts of the combined chain of a `Good` state are its children. -/
 theorem St.parts_out (conj : Bool) {s : St} (hs : s.Good conj) (acc : List Formula) :
     parts conj (s.out conj) acc = s.col.items ++ acc := by
   rw [St.out_good conj hs]
@@ -1308,12 +1421,16 @@ theorem St.parts_out (conj : Bool) {s : St} (hs : s.Good conj) (acc : List Formu
   have := hs.2.2
   omega
 
+/-- The combined chain of a `Good` state of the connective `c ≠ conj` is not a node of `conj`,
+not an atom, and not `unit conj`. -/
 theorem St.out_opp {c conj : Bool} (h : c ≠ conj) {s : St} (hs : s.Good c) :
     isNode conj (s.out c) = false ∧ isAtom (s.out c) = false ∧ s.out c ≠ unit conj := by
   obtain ⟨a, b, hab⟩ := build_node c (l := s.col.items) (by rw [St.length_items]; exact hs.2.2)
   rw [St.out_good c hs, hab]
   exact isNode_node h a b
 
+/-- Adding the literals of entries whose conditions are neither `zsign conj` nor `usign conj`
+by `Col.step` pushes the entries into the literal entries, combining by `comb conj`. -/
 theorem foldl_step_lits (conj : Bool) :
     ∀ (L : List (ListPoly × SignSet)), (∀ e ∈ L, e.2 ≠ zsign conj ∧ e.2 ≠ usign conj) →
       ∀ c : Col, (L.map fun e => e.2.atom e.1).foldl (Col.step conj) c =
@@ -1325,6 +1442,8 @@ theorem foldl_step_lits (conj : Bool) :
       foldl_step_lits conj L (fun x hx => h x (.tail _ hx))]
     rfl
 
+/-- Adding children that are neither `unit conj` nor atoms by `Col.step` pushes them into the
+other children. -/
 theorem foldl_step_oth (conj : Bool) :
     ∀ (L : List (Formula × Unit)), (∀ e ∈ L, e.1 ≠ unit conj ∧ isAtom e.1 = false) →
       ∀ c : Col, (L.map (·.1)).foldl (Col.step conj) c =
@@ -1335,6 +1454,8 @@ theorem foldl_step_oth (conj : Bool) :
       ite_eq_right (h e (.head _)).1, foldl_step_oth conj L (fun x hx => h x (.tail _ hx))]
     rfl
 
+/-- Adding the children of the combined chain of a `Good` state to `c` by `Col.step` merges
+the state's literal entries and other children into those of `c`. -/
 theorem St.fold_items (conj : Bool) {s : St} (hs : s.Good conj) (c : Col) :
     s.col.items.foldl (Col.step conj) c =
       ⟨KeySeq.mergeL (comb conj) c.lits s.col.lits, KeySeq.mergeL (fun x _ => x) c.oth s.col.oth⟩ := by
@@ -1345,6 +1466,8 @@ theorem St.fold_items (conj : Bool) {s : St} (hs : s.Good conj) (c : Col) :
   rw [KeySeq.foldl_pushL _ _ s.col.lits (KeySeq.distinct_toList hs.1.lits),
     KeySeq.foldl_pushL _ _ s.col.oth (St.distinct_oth hs.1)]
 
+/-- `absorb` of a `Good` result preserves the invariant and, on the list form, adds the parts
+of the result's formula by `Col.step`. -/
 theorem absorb_spec (conj : Bool) {s : St} (hs : s.Inv conj) {r : Res} (hr : r.Good) :
     (absorb conj s r).Inv conj ∧
       (absorb conj s r).col = (parts conj r.toF []).foldl (Col.step conj) s.col := by
@@ -1376,6 +1499,7 @@ theorem absorb_spec (conj : Bool) {s : St} (hs : s.Inv conj) {r : Res} (hr : r.G
 def chainParts (conj : Bool) (rs : List Res) : List Formula :=
   rs.foldr (fun r acc => parts conj r.toF acc) []
 
+/-- Adding `chainParts conj rs` by `Col.step` is adding the parts of each result in turn. -/
 theorem foldl_chainParts (conj : Bool) :
     ∀ (rs : List Res) (c : Col), (chainParts conj rs).foldl (Col.step conj) c =
       rs.foldl (fun c r => (parts conj r.toF []).foldl (Col.step conj) c) c
@@ -1384,6 +1508,8 @@ theorem foldl_chainParts (conj : Bool) :
     rw [chainParts, List.foldr_cons, parts_acc, List.foldl_append, List.foldl_cons]
     exact foldl_chainParts conj rs _
 
+/-- Absorbing a list of `Good` results preserves the invariant and, on the list form, adds the
+parts of each result's formula in turn. -/
 theorem foldl_absorb (conj : Bool) :
     ∀ (rs : List Res) {s : St}, s.Inv conj → (∀ r ∈ rs, r.Good) →
       (rs.foldl (absorb conj) s).Inv conj ∧ (rs.foldl (absorb conj) s).col =
@@ -1395,6 +1521,8 @@ theorem foldl_absorb (conj : Bool) :
     refine ⟨w', ?_⟩
     rw [List.foldl_cons, hc', hc, List.foldl_cons]
 
+/-- `finish` of a state with the invariant is a `Good` result whose formula is the combined
+chain of the state. -/
 theorem finish_spec (conj : Bool) {s : St} (hs : s.Inv conj) :
     (finish conj s).Good ∧ (finish conj s).toF = s.col.out conj := by
   unfold finish
@@ -1418,6 +1546,7 @@ theorem finish_spec (conj : Bool) {s : St} (hs : s.Inv conj) :
     · rename_i ha hle
       exact ⟨⟨hs, by simpa using ha, by omega⟩, rfl⟩
 
+/-- Adding the parts of results that are all `unit conj` by `Col.step` changes nothing. -/
 theorem foldl_units (conj : Bool) :
     ∀ (rs : List Res), rs.all (Res.isUnit conj) = true → ∀ c : Col,
       (chainParts conj rs).foldl (Col.step conj) c = c
@@ -1432,6 +1561,8 @@ theorem foldl_units (conj : Bool) :
     exact foldl_units conj rs h c
   | .pend _ _ :: _, h, _ => by simp [Res.isUnit] at h
 
+/-- When `solo` finds a result `r` among `Good` results, `r` is `Good`, its formula is neither
+an atom nor `unit conj`, and adding the chain's parts by `Col.step` is adding `r`'s formula. -/
 theorem solo_spec (conj : Bool) :
     ∀ (rs : List Res) {r : Res}, solo conj rs = some r → (∀ x ∈ rs, x.Good) →
       r.Good ∧ ∀ c : Col, (chainParts conj rs).foldl (Col.step conj) c = c.step conj r.toF ∧
@@ -1461,6 +1592,8 @@ theorem solo_spec (conj : Bool) :
       exact foldl_units conj rs hc.2 _
     · exact nomatch h
 
+/-- `chainImpl conj rs` of `Good` results is a `Good` result whose formula is `combine conj` of
+the chain's parts. -/
 theorem chainImpl_spec (conj : Bool) (rs : List Res) (h : ∀ r ∈ rs, r.Good) :
     (chainImpl conj rs).Good ∧ (chainImpl conj rs).toF = combine conj (chainParts conj rs) := by
   rw [combine_eq_out]
@@ -1477,6 +1610,7 @@ theorem chainImpl_spec (conj : Bool) (rs : List Res) (h : ∀ r ∈ rs, r.Good) 
     refine ⟨g, ?_⟩
     rw [ht, hc, St.col_empty, foldl_chainParts]
 
+/-- The key of a `Good` result is the `key` of its formula. -/
 theorem Res.keyOf_eq {r : Res} (h : r.Good) : r.keyOf = key r.toF := by
   cases r with
   | done k =>
@@ -1488,6 +1622,8 @@ theorem Res.keyOf_eq {r : Res} (h : r.Good) : r.keyOf = key r.toF := by
     simp only [Res.keyOf, Res.toF]
     rw [St.outKey_good h.1 (St.out_good conj h), St.outKey_f]
 
+/-- `pickRes` of a `Good` result is a `Good` result whose formula is `pick` of the original
+formula. -/
 theorem pickRes_spec {r : Res} (hr : r.Good) : (pickRes r).Good ∧ (pickRes r).toF = pick r.toF := by
   unfold pickRes
   split
@@ -1499,6 +1635,8 @@ theorem pickRes_spec {r : Res} (hr : r.Good) : (pickRes r).Good ∧ (pickRes r).
     refine ⟨hr, ?_⟩
     cases hf : r.toF <;> simp_all [expandable, pick]
 
+/-- `iffCloseRes` of `Good` results is a `Good` result whose formula is `iffClose` of their
+formulas. -/
 theorem iffCloseRes_spec {a b : Res} (ha : a.Good) (hb : b.Good) :
     (iffCloseRes a b).Good ∧ (iffCloseRes a b).toF = iffClose a.toF b.toF := by
   have hk : (⟨mixHash 23 (mixHash a.keyOf.h b.keyOf.h), .iff a.toF b.toF,
@@ -1512,10 +1650,12 @@ theorem iffCloseRes_spec {a b : Res} (ha : a.Good) (hb : b.Good) :
   case ff => exact ⟨fun _ => rfl, rfl⟩
   all_goals exact hp
 
+/-- The combined chain of a `Good` state is a node of the connective. -/
 theorem Res.out_node {c : Bool} {s : St} (h : s.Good c) : ∃ a b, s.out c = node c a b := by
   obtain ⟨a, b, hab⟩ := build_node c (l := s.col.items) (by rw [St.length_items]; exact h.2.2)
   exact ⟨a, b, by rw [St.out_good c h, hab]⟩
 
+/-- For a `Good` result, `Res.isConst` is `isConst` of its formula. -/
 theorem Res.isConst_eq {r : Res} (h : r.Good) : r.isConst = Simplify.isConst r.toF := by
   cases r with
   | done k => rfl
@@ -1524,6 +1664,8 @@ theorem Res.isConst_eq {r : Res} (h : r.Good) : r.isConst = Simplify.isConst r.t
     simp only [Res.isConst, Res.toF, hab]
     cases c <;> rfl
 
+/-- If `f` produces `Good` results with formulas `g`, then `iffOpenRes f` of a `Good` result is
+a `Good` result whose formula is `iffOpen g` of its formula. -/
 theorem iffOpenRes_spec (f : Bool → Formula → Res) (g : Bool → Formula → Formula)
     (hf : ∀ c φ, (f c φ).Good ∧ (f c φ).toF = g c φ) (pos : Bool) (q : Formula) {a : Res}
     (ha : a.Good) :
@@ -1536,6 +1678,8 @@ theorem iffOpenRes_spec (f : Bool → Formula → Res) (g : Bool → Formula →
   · simp only [h, ↓reduceIte]; exact hf _ _
   · simp only [h, ↓reduceIte, Bool.false_eq_true]; exact hc
 
+/-- If `f` produces `Good` results with formulas `g`, then `joinIffRes f` is a `Good` result
+whose formula is `joinIff g`. -/
 theorem joinIffRes_spec (f : Bool → Formula → Res) (g : Bool → Formula → Formula)
     (hf : ∀ c φ, (f c φ).Good ∧ (f c φ).toF = g c φ) (pos : Bool) (p q : Formula) :
     (joinIffRes f pos p q).Good ∧ (joinIffRes f pos p q).toF = joinIff g pos p q := by
@@ -1548,11 +1692,14 @@ theorem joinIffRes_spec (f : Bool → Formula → Res) (g : Bool → Formula →
   · exact hf _ _
   · exact ho
 
+/-- `expandChain conj rs` is `combine conj` of the parts of `rs` when some child is a node of the
+connective or none is `expandable`. -/
 theorem expandChain_eq (conj : Bool) {rs : List Formula}
     (h : (!rs.any (isNode conj) && rs.any expandable) = false) :
     expandChain conj rs = combine conj (rs.foldr (parts conj) []) := by
   rw [expandChain, h, Bool.cond_false]
 
+/-- For a `Good` result, `Res.isNodeOf conj` is `isNode conj` of its formula. -/
 theorem Res.isNodeOf_eq (conj : Bool) {r : Res} (h : r.Good) :
     r.isNodeOf conj = isNode conj r.toF := by
   cases r with
@@ -1562,6 +1709,7 @@ theorem Res.isNodeOf_eq (conj : Bool) {r : Res} (h : r.Good) :
     simp only [Res.isNodeOf, Res.toF, hab]
     cases c <;> cases conj <;> rfl
 
+/-- For a `Good` result, `Res.expandable` is `expandable` of its formula. -/
 theorem Res.expandable_eq {r : Res} (h : r.Good) : r.expandable = Simplify.expandable r.toF := by
   cases r with
   | done k => rfl
@@ -1570,10 +1718,13 @@ theorem Res.expandable_eq {r : Res} (h : r.Good) : r.expandable = Simplify.expan
     simp only [Res.expandable, Res.toF, hab]
     cases c <;> rfl
 
+/-- `expand dnf` leaves a formula that is not `expandable` unchanged. -/
 theorem expand_of_not {dnf : Bool} {φ : Formula} (h : expandable φ = false) :
     expand dnf φ = φ := by
   cases φ <;> simp_all [expand]
 
+/-- `Res.expand dnf` of a `Good` result is a `Good` result whose formula is `expand dnf` of its
+formula. -/
 theorem Res.expand_spec (dnf : Bool) {r : Res} (h : r.Good) :
     (r.expand dnf).Good ∧ (r.expand dnf).toF = Simplify.expand dnf r.toF := by
   cases r with
@@ -1589,6 +1740,8 @@ theorem Res.expand_spec (dnf : Bool) {r : Res} (h : r.Good) :
     simp only [Res.expand, Res.toF, hab]
     cases c <;> rfl
 
+/-- `Res.smaller` of `Good` results is a `Good` result whose formula is `smaller` of their
+formulas. -/
 theorem Res.smaller_spec {a b : Res} (ha : a.Good) (hb : b.Good) :
     (a.smaller b).Good ∧ (a.smaller b).toF = Simplify.smaller a.toF b.toF := by
   have hn : ∀ r : Res, r.Good → r.count = Formula.nodeCount r.toF := by
@@ -1604,6 +1757,7 @@ theorem Res.smaller_spec {a b : Res} (ha : a.Good) (hb : b.Good) :
   · exact ⟨hb, rfl⟩
   · exact ⟨ha, rfl⟩
 
+/-- `l.any p = l.any q` when `p` and `q` agree on the elements of `l`. -/
 theorem any_congr_mem {α : Type} {l : List α} {p q : α → Bool} (h : ∀ x ∈ l, p x = q x) :
     l.any p = l.any q := by
   induction l with
@@ -1611,6 +1765,8 @@ theorem any_congr_mem {α : Type} {l : List α} {p q : α → Bool} (h : ∀ x �
   | cons x l ih =>
     simp only [List.any_cons, h x (by simp), ih fun y hy => h y (by simp [hy])]
 
+/-- The chain parts of `Good` results after `Res.expand dnf` are the parts of `expand dnf` of
+their formulas. -/
 theorem chainParts_expand (conj dnf : Bool) :
     ∀ rs : List Res, (∀ r ∈ rs, r.Good) →
       chainParts conj (rs.map (Res.expand dnf)) =
@@ -1622,6 +1778,8 @@ theorem chainParts_expand (conj dnf : Bool) :
     rw [(Res.expand_spec dnf (h r (by simp))).2]
     exact congrArg _ ih
 
+/-- `chainArm conj iff rs` of `Good` results is a `Good` result whose formula is `expandChain`
+of their formulas if `iff`, and otherwise `combine conj` of their parts. -/
 theorem chainArm_spec (conj iff : Bool) (rs : List Res) (h : ∀ r ∈ rs, r.Good) :
     (chainArm conj iff rs).Good ∧ (chainArm conj iff rs).toF =
       (bif iff then expandChain conj (rs.map Res.toF)
@@ -1656,6 +1814,7 @@ theorem chainArm_spec (conj iff : Bool) (rs : List Res) (h : ∀ r ∈ rs, r.Goo
       refine ⟨h012.1, ?_⟩
       rw [h012.2, h01.2, hn, (hx false).2, (hx true).2, expandChain, hb, Bool.cond_true]
 
+/-- `goImpl fuel pos φ` is a `Good` result whose formula is `go fuel pos φ`. -/
 theorem goImpl_spec : ∀ (fuel : Nat) (pos : Bool) (φ : Formula),
     (goImpl fuel pos φ).Good ∧ (goImpl fuel pos φ).toF = go fuel pos φ
   | 0, _, _ => ⟨fun _ => rfl, rfl⟩
@@ -1696,6 +1855,7 @@ theorem goImpl_spec : ∀ (fuel : Nat) (pos : Bool) (φ : Formula),
       funext fun c => (goImpl_spec fuel c.1 c.2).2
     rw [this, List.foldr_map]
 
+/-- `go` equals its compiled implementation `goC`. -/
 @[csimp] theorem go_eq_goC : @go = @goC := by
   funext fuel pos φ
   unfold goC
