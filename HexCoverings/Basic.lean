@@ -289,7 +289,7 @@ theorem foldl_insertNew_eq [BEq α] (l acc : List α) :
     cases acc.any (a == ·) <;> simp [ih]
 
 /-- Inserting each element unless present is `List.eraseDups`. -/
-theorem foldl_insertNew [BEq α] [LawfulBEq α] (l : List α) :
+theorem foldl_insertNew [BEq α] (l : List α) :
     l.foldl insertNew [] = l.eraseDups := by
   simpa [List.eraseDups, List.eraseDupsBy] using foldl_insertNew_eq l []
 

@@ -45,7 +45,19 @@ the uniform signature of the ticked lifting functions; its body and callees char
       if declName == ``Hex.Coverings.prefixSignM then return none
       unusedArguments.test declName }
 
+open Batteries Batteries.Linter in
+/-- `defsWithUnderscore`, excluding the two anonymous instances to which Lean gives
+package-suffixed names, `Hex.Coverings.instHashableMono_hexCoverings` and
+`Hex.Coverings.Cert.instInhabitedDensePolyRat_hexCoverings`. -/
+@[env_linter disabled] def coveringsDefsWithUnderscore : Linter :=
+  { Mathlib.Linter.Style.nameCheck.defsWithUnderscore with
+    test := fun declName => do
+      if declName == `Hex.Coverings.instHashableMono_hexCoverings ||
+          declName == `Hex.Coverings.Cert.instInhabitedDensePolyRat_hexCoverings then
+        return none
+      Mathlib.Linter.Style.nameCheck.defsWithUnderscore.test declName }
+
 #lint- only deprecatedNoSince docBlame impossibleInstance nonClassInstance simpComm simpNF
-  structureInType synTaut unusedHavesSuffices defsWithUnderscore tacticDocs tacticAlt
+  structureInType synTaut unusedHavesSuffices coveringsDefsWithUnderscore tacticDocs tacticAlt
   subsetDotNotationLinter coveringsUnusedArguments coveringsTheoryDocBlameThm in HexCoverings
 #lint- coveringsTheoryDocBlameThm in HexCoveringsTheory
