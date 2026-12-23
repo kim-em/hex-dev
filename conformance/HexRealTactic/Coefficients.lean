@@ -103,6 +103,9 @@ run_cmd do
 -- On a proved goal the path is visible in the proof: separation closes the comparison from its two
 -- halves with `Purify.Standard.lt_trans` (§ Purification, lines 666–667), which the proof of the
 -- same goal with `(separate := false)` does not use.
+-- Under `maxHeartbeats 50000` (§ Purification): the whole comparison, unseparated, fits this
+-- budget, and heartbeats are deterministic, so this pins the SPEC's figure.
+set_option maxHeartbeats 50000 in
 private theorem sqrt_sum_lt_whole : √2 + √3 < √10 := by rcf (separate := false)
 
 /-- Whether the proof of `thm`, or of an auxiliary declaration under its name, uses `c`. -/

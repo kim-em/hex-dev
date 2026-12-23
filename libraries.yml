@@ -733,7 +733,8 @@ libraries:
     deps: [HexRCF, HexVirtualSubstTheory, HexCoveringsTheory, HexCADTheory]
     mathlib: true
     tauceti: true
-    done_through: 3
+    proof_probes: [bench/HexRealTactic/ProofProbe]
+    done_through: 4
     status: active
   HexRealCoefficients:
     deps: [HexRealTactic, HexRCF, HexRealClosureTheory, HexNumberFieldTheory, HexRealAlgebraicTheory, HexRealFormulaTheory, HexBerlekampZassenhausTheory, HexPolyTheory, HexPolyZTheory, HexMvPolyTheory, HexMvGcd, HexOrderedFnTheory, HexSignDetTheory, HexSturmTheory, HexRealRootsTheory, HexRootsTheory, HexVirtualSubstTheory, HexReflect]

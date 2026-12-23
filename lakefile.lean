@@ -972,6 +972,12 @@ lean_lib HexRealTacticTests where
   globs := #[.andSubmodules `HexRealTactic.Tests, .one `HexRealTactic.ReportTests,
     .one `HexRealTactic.GaussTests, .one `HexRealTactic.RationalTests]
 
+-- `rcf` proof-probe examples (`libraries.yml: proof_probes`).
+-- ci: lib
+lean_lib HexRealTacticProofProbe where
+  srcDir := "bench"
+  globs := #[`HexRealTactic.ProofProbe.Examples].map Glob.one
+
 -- Kahan's ellipse problem by `cad`: a manual build outside CI, since the kernel check of its
 -- certificate takes several minutes.
 -- ci: none

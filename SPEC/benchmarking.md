@@ -414,7 +414,10 @@ a declaration of `bench/HexFoo/ProofProbe` admits neither
 
 A probe and every repository-local source it imports may not import
 `LeanBench`, register a benchmark, define `main`, read an in-process clock, or
-contain a timing loop, and a probe cannot root a `lean_exe`.
+contain a timing loop, and a probe cannot root a `lean_exe`. The one exception is
+`HexRealTactic/Elapsed.lean`, which may read the clock: report-only elapsed
+time in diagnostics; no timing loops; proof terms independent of it. Every
+other clock read in a probe's closure fails the check.
 
 CI builds every probe root on every PR. That build is the whole Phase-4
 requirement for the proof track. When a build-cost problem needs

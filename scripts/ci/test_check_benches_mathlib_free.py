@@ -723,6 +723,52 @@ class BenchLintTests(unittest.TestCase):
                 lint._probe_violations(clock),
             )
 
+    def test_probe_clock_allowlist_is_exact(self) -> None:
+        tmp, root = self.make_repo()
+        with tmp:
+            roots = self.manifest(
+                root,
+                "  HexRealTactic:\n"
+                "    deps: []\n"
+                "    mathlib: true\n"
+                "    done_through: 3\n"
+                "    status: active\n"
+                "    proof_probes: [bench/HexRealTactic/ProofProbe]\n",
+            )
+            self.write(
+                root,
+                "bench/HexRealTactic/ProofProbe/Examples.lean",
+                "import HexRealTactic.Tactic\nimport Mathlib\n",
+            )
+            self.write(
+                root,
+                "HexRealTactic/Tactic.lean",
+                "import HexRealTactic.Elapsed\nimport HexRealTactic.Other\n",
+            )
+            elapsed = root / "HexRealTactic/Elapsed.lean"
+            self.write(
+                root,
+                "HexRealTactic/Elapsed.lean",
+                "import LeanBench\ndef t : BaseIO Nat := IO.monoNanosNow\n",
+            )
+            other = root / "HexRealTactic/Other.lean"
+            self.write(
+                root,
+                "HexRealTactic/Other.lean",
+                "def u : BaseIO Nat := IO.monoNanosNow\n",
+            )
+            probes = lint._find_mathlib_probe_files(root, roots)
+            violations = lint._probe_closure_violations(probes[0], root)
+            # The allowlisted module is exempt from the clock rule only, and no other
+            # module is exempt from it.
+            self.assertEqual(
+                sorted(violations),
+                sorted([
+                    (elapsed, "imports LeanBench"),
+                    (other, "uses an in-process monotonic clock"),
+                ]),
+            )
+
     def test_probe_local_import_closure_is_build_only(self) -> None:
         tmp, root = self.make_repo()
         with tmp:

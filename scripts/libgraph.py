@@ -49,6 +49,7 @@ BUILD_ONLY_LIBS = {
     "HexCADTheoryKahan",
     "HexCADTheoryReplay",
     "HexCADTheoryProofProbe",
+    "HexRealTacticProofProbe",
     "HexBerlekampKernelProbe",
     "HexPrimalityKernelProbe",
     "HexPrimalityElabProbe",
