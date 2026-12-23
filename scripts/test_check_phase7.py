@@ -16,13 +16,22 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from check_phase7 import PolicyError, check, parse_anchor_table, tutorial_module
+from check_phase7 import PolicyError, check, deferral_rows, parse_anchor_table, tutorial_module
 
 ANCHOR_TABLE = """
 | Tutorial | Anchor library | Source file |
 |----------|---------------|-------------|
 | AES bytes | `hex-gf2` | `HexManual/Tutorials/AESField.lean` |
 """
+
+DEFERRAL_HEADER = """# HexGF2 carried deferrals
+
+Rows carried through later phases.
+
+| SPEC row (file:line) | Deferred at | Blocker | Closes when |
+|---|---|---|---|
+"""
+DEFERRAL_ROW = "| GF2:10 `pow` | Phase 1 | not implemented | `pow` exists, or the row is deleted |\n"
 
 
 def build_root(
@@ -38,6 +47,7 @@ def build_root(
     integrated_chapter: bool = True,
     companion: bool = False,
     companion_heading: bool = True,
+    deferrals: str | None = None,
 ) -> Path:
     (tmp / "PLAN").mkdir(parents=True, exist_ok=True)
     (tmp / "HexManual" / "Chapters").mkdir(parents=True, exist_ok=True)
@@ -91,6 +101,9 @@ def build_root(
     if tutorial_include:
         manual.append("{include 2 HexManual.Tutorials.AESField}")
     (tmp / "HexManual.lean").write_text("\n".join(manual) + "\n", encoding="utf-8")
+    if deferrals is not None:
+        (tmp / "reports" / "deferrals").mkdir(parents=True, exist_ok=True)
+        (tmp / "reports" / "deferrals" / "HexGF2.md").write_text(deferrals, encoding="utf-8")
     return tmp
 
 
@@ -205,6 +218,57 @@ class CheckTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as raw:
             errors = check(build_root(Path(raw), table=table))
         self.assertTrue(any("matches no library SPEC slug" in error for error in errors))
+
+
+class DeferralTests(unittest.TestCase):
+    def test_open_row_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            errors = check(build_root(Path(raw), deferrals=DEFERRAL_HEADER + DEFERRAL_ROW))
+        self.assertEqual(
+            [error for error in errors if "deferral" in error],
+            [
+                "HexGF2: done_through 7, but reports/deferrals/HexGF2.md has 1 open deferral "
+                "row(s); close each by implementing it or deleting it from the SPEC"
+            ],
+        )
+
+    def test_no_file_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            self.assertEqual(check(build_root(Path(raw))), [])
+
+    def test_header_only_file_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            self.assertEqual(check(build_root(Path(raw), deferrals=DEFERRAL_HEADER)), [])
+
+    def test_library_below_seven_may_carry_rows(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            errors = check(build_root(Path(raw), done_through=6, tutorial=False, chapter=False,
+                                      deferrals=DEFERRAL_HEADER + DEFERRAL_ROW))
+        self.assertEqual(errors, [])
+
+    def test_counts_every_data_row(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            path = Path(raw) / "HexGF2.md"
+            path.write_text(DEFERRAL_HEADER + DEFERRAL_ROW * 3 + "\nTrailing prose.\n",
+                            encoding="utf-8")
+            self.assertEqual(deferral_rows(path), 3)
+
+    def test_malformed_file_is_an_error_not_zero_rows(self) -> None:
+        """A file without a parsable table must not read as zero open rows."""
+        for text in ("# HexGF2 carried deferrals\n\nNo table.\n",
+                     "| SPEC row | Blocker |\n| GF2:10 | none |\n",
+                     DEFERRAL_HEADER + DEFERRAL_ROW + "\n" + DEFERRAL_HEADER):
+            with tempfile.TemporaryDirectory() as raw:
+                path = Path(raw) / "HexGF2.md"
+                path.write_text(text, encoding="utf-8")
+                with self.assertRaises(PolicyError):
+                    deferral_rows(path)
+
+    def test_malformed_file_fails_the_check(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = build_root(Path(raw), deferrals="# HexGF2 carried deferrals\n\nNo table.\n")
+            with self.assertRaises(PolicyError):
+                check(root)
 
 
 if __name__ == "__main__":

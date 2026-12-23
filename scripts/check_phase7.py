@@ -5,7 +5,7 @@
 reference chapter that builds inside `HexManual`, and when every tutorial
 anchored to it exists. Nothing checked either, so both drifted.
 
-Three rules, applied to every library with `done_through >= 7`:
+Four rules, applied to every library with `done_through >= 7`:
 
 * **Chapter.** A `mathlib: true` companion named `<X>Theory` needs a
   `# The Mathlib correspondence` section in `<X>`'s chapter. A `mathlib: true`
@@ -17,6 +17,9 @@ Three rules, applied to every library with `done_through >= 7`:
 * **Tutorials.** Every tutorial anchored to the library exists, is imported by
   `HexManual.lean`, and is `{include}`d in it. A file that is present but not
   built proves nothing, so presence alone is not accepted.
+* **Deferrals.** `reports/deferrals/<Lib>.md`, if present, has no open rows.
+  Every data row of its table is an open deferral (a closed one is deleted), so
+  a file whose table has only its header passes, as does no file.
 
 The anchor table is parsed from `PLAN/Phase7.md` rather than duplicated here,
 so re-anchoring a tutorial is a one-file edit. The parse is strict: a table
@@ -35,9 +38,11 @@ from libgraph import load_libraries
 
 CORRESPONDENCE_HEADING = "# The Mathlib correspondence"
 TUTORIAL_DIR = "HexManual/Tutorials"
+DEFERRAL_DIR = "reports/deferrals"
 
 ANCHOR_HEADER_RE = re.compile(r"^\|\s*Tutorial\s*\|\s*Anchor library\s*\|\s*Source file\s*\|\s*$")
 ANCHOR_RULE_RE = re.compile(r"^\|[-\s|]+\|$")
+TABLE_RULE_RE = re.compile(r"^\|(?:\s*:?-+:?\s*\|)+\s*$")
 ANCHOR_ROW_RE = re.compile(
     r"^\|\s*(?P<tutorial>[^|`]+?)\s*\|\s*`(?P<anchor>[a-z0-9-]+)`\s*\|"
     r"\s*`(?P<path>[^`]+)`\s*\|\s*$"
@@ -94,6 +99,33 @@ def parse_anchor_table(plan: Path) -> list[tuple[str, str, str]]:
         duplicates = {value for value in seen if seen.count(value) > 1}
         if duplicates:
             raise PolicyError(f"{plan}: duplicate {column} in the anchor table: {sorted(duplicates)}")
+    return rows
+
+
+def deferral_rows(path: Path) -> int:
+    """Count the data rows of a deferral file's table.
+
+    The file holds one Markdown table: a header row, a separator row, then one
+    row per open deferral. A file with no table, a header without a separator,
+    or a second table is a policy error rather than zero rows.
+    """
+    lines = path.read_text(encoding="utf-8").splitlines()
+    starts = [
+        i for i, line in enumerate(lines)
+        if line.startswith("|") and (i == 0 or not lines[i - 1].startswith("|"))
+    ]
+    if not starts:
+        raise PolicyError(f"{path}: no deferral table")
+    if len(starts) > 1:
+        raise PolicyError(f"{path}:{starts[1] + 1}: more than one table")
+    header_at = starts[0]
+    if header_at + 1 >= len(lines) or not TABLE_RULE_RE.match(lines[header_at + 1]):
+        raise PolicyError(f"{path}:{header_at + 2}: table header is not followed by a separator row")
+    rows = 0
+    for line in lines[header_at + 2 :]:
+        if not line.startswith("|"):
+            break
+        rows += 1
     return rows
 
 
@@ -164,6 +196,15 @@ def check(root: Path) -> list[str]:
                 f"{name}: has {chapter.relative_to(root)}, but HexManual.lean does not import "
                 f"HexManual.Chapters.{name}, so lake build HexManual never elaborates it"
             )
+
+        deferrals = root / DEFERRAL_DIR / f"{name}.md"
+        if deferrals.is_file():
+            count = deferral_rows(deferrals)
+            if count:
+                errors.append(
+                    f"{name}: done_through 7, but {deferrals.relative_to(root)} has {count} open "
+                    f"deferral row(s); close each by implementing it or deleting it from the SPEC"
+                )
 
     for tutorial, anchor, path in anchors:
         anchor_library = slugs.get(anchor)
