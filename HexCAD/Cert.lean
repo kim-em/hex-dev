@@ -22,14 +22,15 @@ quantifiers `qs` of coordinates `n, …, N - 1`, is a tree of coverings in the
 format of `HexCoverings`' refutation certificates (`Hex.Coverings.Cert`):
 each `Cover` of coordinate `x_k` stores the level's family, a product
 identity for every member of its projection under `Statement.operator`
-(Collins' projection is not replayed at the root), a chain
-of boundary points with root-count facts, and children over root-index
-cells, assigned to the cells of the chain. Two things change.
+(none at a Collins root, whose projection is not replayed), a chain of
+boundary points with root-count facts, and children over root-index cells,
+with an assignment to the cells of the chain where coverage is required.
+Two things change.
 
 * A leaf carries a truth value and optional signs at its point for the atoms of the matrix, each of
-  level at most the leaf's and factored over the path; the value must follow from them by Kleene
-  evaluation. A full sample is a leaf of level `N`; in partial mode a leaf of lower level is a
-  truncated cell.
+  level at most the leaf's and, unless the atom's polynomial is zero, factored over the path; the
+  value must follow from them by Kleene evaluation. A full sample is a leaf of level `N`; in partial
+  mode a leaf of lower level is a truncated cell.
 * A cover of a bound coordinate folds its children's values: `∃` is true
   when some child is, `∀` when all are. A child cell is valid at its point,
   hence nonempty over every point of the base, so a witnessing child (a true
@@ -49,8 +50,9 @@ McCallum's projection of its family instead (`mcProjection`): the family must
 be a squarefree basis, with primitivity certified one base variable at a time
 (`primIn`), and every child is a cell of the whole family's stack. Under
 Lazard's operator each cover checks Lazard's projection (`lzProjection`), and
-replays the Lazard evaluation of every member nullified over the parent
-sample: the cover's root counts are read for the evaluation. Below the root,
+replays the Lazard evaluation of every member whose fibre entry has nonempty
+exponents (the exporter's choice for the members nullified over the parent
+sample): the cover's root counts are read for the evaluation. Below the root,
 both operators need evidence that every member's fibre over the parent sample
 is not identically zero (`fibreFamily`). `checkQE` accepts certificates under
 every operator. The `cad` tactic certifies under Lazard's operator by default and falls back to
@@ -156,15 +158,15 @@ inductive Node where
   | leaf (cell : Cell) (members : List Nat) (point : Point) (atoms : List (Option Known))
       (value : Bool) (answer : List Known)
   /-- An inner node: its cell, subfamily and point, and the covering of the next coordinate over
-  it, from which its value is folded. -/
+  it, from which its value is folded (the placeholder `true` when that coordinate is free). -/
   | split (cell : Cell) (members : List Nat) (point : Point) (cover : Cover)
       (answer : List Known)
 
 /-- A covering of one coordinate. Below the root, `chainLinks` and
 `childLinks` link the chain's and the children's points to the parent's. Under
 McCallum's and Lazard's operators, `fibres` holds one entry per member below the root, showing
-that its fibre over the parent sample (for a member nullified there under Lazard's operator, its
-Lazard evaluation) is not identically zero; it is empty otherwise. -/
+that its fibre over the parent sample (under Lazard's operator, for an entry with nonempty
+exponents, its Lazard replay) is not identically zero; it is empty otherwise. -/
 inductive Cover where
   /-- A covering: the family, its projection's product identities, the chain of boundary points
   and their links, the children and their links, `assign[i]` naming the child that covers chain
@@ -183,8 +185,8 @@ def Node.answer : Node → List Known
   | .leaf _ _ _ _ _ a | .split _ _ _ _ a => a
 
 /-- Kleene value of a formula of arity `v` at a sample from optional atom
-signs, each of level at most `l`, checked at the sample and factored over
-the path; `none` if any evidence fails or the value is undetermined. -/
+signs, each of level at most `l`, checked at the sample and, unless the atom's polynomial is
+zero, factored over the path; `none` if any evidence fails or the value is undetermined. -/
 def evalAt (v : Nat) (φ : Kernel.Body) (path : Path) (l : Nat) (s : Hex.Coverings.LiteralSample)
     (atoms : List (Option Known)) : Option Bool :=
   let polys := Hex.Coverings.Kernel.atomPolys φ
@@ -215,8 +217,9 @@ structure Statement where
   operator : Operator := .collins
 
 /-- The options of a run whose decomposition is exported: the producer's McCallum and Lazard
-primitivity checks are certified with coefficient-degree bound `replayDetSize / 2` in each base
-variable, so that a level whose members `primIn` would not accept is refused. -/
+primitivity checks of each projected level (every level above the first) are certified with
+coefficient-degree bound `replayDetSize / 2` in each base variable, so that such a level whose
+members `primIn` would not accept is refused. -/
 def certOptions (opts : Options := {}) : Options :=
   { opts with certified := some (replayDetSize / 2) }
 
@@ -255,7 +258,8 @@ open Hex.Coverings in
 at the parent sample `P` is its fibre: `f` itself when `e.exps` is empty, and otherwise the
 divided derivative of orders `e.exps`, whose specialization is `f`'s Lazard evaluation; `none`
 unless every witness checks. Each exponent is at most `f`'s degree in its coordinate, which
-bounds the replay. The nonzero coefficient makes each exponent the largest power removed. -/
+bounds the replay. The lower-order vanishing witnesses and the final nonzero witness together
+establish the exponents. -/
 def lazardOf (P : LiteralSample) (k : Nat) (f : KPoly) (e : Fibre) : Option KPoly :=
   if e.exps.isEmpty then (if e.zeros.isEmpty && nonzeroAt P k f e then some f else none) else
   if !(e.exps.length == k && e.exps.zipIdx.all fun (v, j) => v ≤ degIn j f) then none else
@@ -305,7 +309,8 @@ def Statement.arity (S : Statement) : Nat := S.n + S.qs.length
 mutual
 /-- Check a child of a covering of level `k + 1` with family `fam` and
 checked chain points `pts`, returning its value. Root counts are read for `famL`, the family
-with Lazard evaluations in place of nullified members (`fibreFamily`). -/
+with the Lazard replays of the fibre entries with nonempty exponents in place of their members
+(`fibreFamily`). -/
 def checkNode (S : Statement) : Nat → Path → Nat → List KPoly → List KPoly →
     List (Boundary × Counts) → Option Hex.Coverings.LiteralSample → Option Link → Node →
     Option Bool
@@ -843,9 +848,9 @@ at `qeRunEIO`. -/
 /-- Eliminate the quantifiers of `φ` and export a certificate for the answer, under the operator of
 `opts`. A certificate is returned only once it passes the canonical-point guard (`Cover.canonical`)
 and the native check (`checkQEM`), Collins' ones included. A McCallum or Lazard run whose
-certificate fails to export or to check is rerun with Collins' operator; operator refusals are
-retried under Collins' inside the run (`qeRunM`). The export checks the projection members it
-recomputes against `opts.projectionSize`, as the run does. -/
+certificate fails to export, the canonical-point guard or the check is rerun with Collins' operator;
+operator refusals are retried under Collins' inside the run (`qeRunM`). The export checks the
+projection members it recomputes against `opts.projectionSize`, as the run does. -/
 def certify {n : Nat} (φ : Prenex n) (opts : Options := {})
     (budget : Coverings.Budget := {}) : Except String (Result n × Statement × QECert) := do
   let v := φ.toView
@@ -890,8 +895,9 @@ inductive Outcome where
   the run's own answer passes the native check (`checkQEM`), which the kernel does not replay,
   and the two answers differ at a free sample. -/
   | wrong
-  /-- No certificate exports, or the exported one fails the canonical-point guard; `reason` says
-  why, naming the export limit that was hit or `nonCanonical`. -/
+  /-- No certificate exports, or the exported one fails the canonical-point guard; `reason` is
+  the export error (an export limit, a missing link, an unfactored answer atom, …) or
+  `nonCanonical`. -/
   | unexported (reason : String)
   /-- The compiled checker rejects the exported certificate. -/
   | rejected
@@ -900,18 +906,17 @@ inductive Outcome where
 
 /-- Eliminate the quantifiers of `φ` under the operator of `opts` and certify that `ψ` is the
 answer, running `tick` through the elimination, the export and the native check (`checkQEM`).
-Agreement with the run's answer at the free samples does not decide whether `ψ` is the answer,
-since the cells are sign-invariant only for the projection factors: agreement at every free
-sample leads to an attempt to certify `ψ`, and a certificate that passes the check establishes
-the equivalence, while an export failure or rejection leaves it unresolved.
-When a free cell disagrees with `ψ`, the
-outcome is `wrong` only once a certificate of the run's own answer passes the native check and
-that answer differs from `ψ` at the cell's sample; otherwise the export failure or rejection of
-that certificate is the outcome. A McCallum or Lazard run whose certificate fails to export or
-to check is rerun with Collins' operator; the run returned is the one the outcome is about. An
-elimination error is not retried: `qeRunM` has already fallen back to Collins' operator
-wherever another operator does not apply. The export checks the projection members it
-recomputes against `opts.projectionSize`, as the run does (`projectionDeclineK?`). -/
+Agreement with the run's answer at the free samples does not decide whether `ψ` is the answer, since
+the cells are sign-invariant only for the projection factors: agreement at every free sample leads
+to an attempt to certify `ψ`, and a certificate that passes the check establishes the equivalence,
+while an export failure or rejection leaves it unresolved. When a free cell disagrees with `ψ`, the
+outcome is `wrong` only once a certificate of the run's own answer passes the native check and that
+answer differs from `ψ` at the cell's sample; otherwise the export failure or rejection of that
+certificate is the outcome. A McCallum or Lazard run whose certificate fails to export or to pass
+the canonical-point guard or to check is rerun with Collins' operator; the run returned is the one
+the outcome is about. An elimination error is not retried: `qeRunM` has already fallen back to
+Collins' operator wherever another operator does not apply. The export checks the projection members
+it recomputes against `opts.projectionSize`, as the run does (`projectionDeclineK?`). -/
 def proveM {m : Type → Type} [Monad m] [MonadCharge m] [Coverings.Factorizer m] (tick : m Unit) {n : Nat} (φ : Prenex n) (ψ : QF n)
     (opts : Options := {}) (budget : Coverings.Budget := {}) :
     ExceptT String m (Run n × Outcome) := do

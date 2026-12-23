@@ -23,9 +23,10 @@ projection-definable, it retries with the augmented projection when
 augmentation is enabled and there are free coordinates. Under
 McCallum's or Lazard's operator, an attempt whose projection levels are not
 squarefree bases, or (McCallum) that meets a nullified factor, is rerun with
-Collins', and so is a run that is not projection-definable even after
-augmentation: factors nullified over a free cell can hide signatures that
-Collins' larger projection separates. `decompose` uses Collins' operator.
+Collins' at the same augmentation; and when the requested operator's attempts
+give no definable answer, the Collins variants not yet tried are run, with or
+without augmentation: factors nullified over a free cell can hide signatures
+that Collins' larger projection separates. `decompose` uses Collins' operator.
 
 `decompose ps` builds the full sign-invariant decomposition of `ℝᴺ` for a
 family, for exploration of semialgebraic sets.
@@ -47,8 +48,10 @@ structure Options where
   /-- Projection operator. When McCallum's or Lazard's operator does not
   apply, the run falls back to Collins'. -/
   operator : Operator := .collins
-  /-- Refuse McCallum and Lazard levels that a certificate cannot check, with this bound on
-  the coefficient degrees that primitivity certification expands (`Projection.build`). -/
+  /-- The producer's primitivity check of McCallum and Lazard projected levels (`primCertM` in
+  `Projection.build`): with `some d`, refuse a level whose members it cannot certify with this
+  bound on the coefficient degrees it expands. Certificate replay applies its own checks and
+  fixed bound. -/
   certified : Option Nat := none
   /-- The limit of the projection guard on the dense coefficients of each raw projection
   polynomial (`projectionName`, `Projection.buildFromM`), and of each projection member that

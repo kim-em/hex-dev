@@ -17,7 +17,9 @@ decomposition.
 
 Over a sample prefix `s` of length `k` the stack for `x_k` is cut at the
 distinct real roots `e₀ < … < e_{m-1}` over `s` of the projection factors of
-level `k + 1` (main variable `x_k`). Cell `2i` is the open sector below `eᵢ`
+level `k + 1` (main variable `x_k`), except that under Lazard's operator a
+factor nullified over `s` contributes the roots of its Lazard evaluation and
+keeps sign zero. Cell `2i` is the open sector below `eᵢ`
 (cell `2m` the sector above the last root) and cell `2i + 1` is the section
 at `eᵢ`. Sections are sampled at the root itself; a sector at a simple
 rational in the gap when `ratBetween` finds one, and otherwise at the exact
@@ -261,13 +263,14 @@ def Matrix.ofQFM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : 
   | .or p q => return .or (← ofQFM tick P p) (← ofQFM tick P q)
   | .iff p q => return .iff (← ofQFM tick P p) (← ofQFM tick P q)
 
-/-- Sign of an atom from the factor signs of the levels below `rows.size`,
+/-- Sign of an atom from the factor signs `rows` of the levels `1, …, rows.size` (coordinates `x₀`
+to `x_{rows.size - 1}`),
 or `none` if it depends on a later coordinate. -/
 def AtomInfo.sign? (a : AtomInfo) (rows : Array (Array Int)) : Option Int :=
   if a.level > rows.size then none
   else some (a.factors.foldl (fun acc (l, j, e) => acc * rows[l]![j]! ^ e) a.unit)
 
-/-- Three-valued truth from the factor signs of the levels below `rows.size`. -/
+/-- Three-valued truth from the factor signs `rows` of the levels `1, …, rows.size`. -/
 def Matrix.eval (rows : Array (Array Int)) : Matrix → Option Bool
   | .atom a => (a.sign? rows).map a.cmp.holds
   | .tt => some true | .ff => some false

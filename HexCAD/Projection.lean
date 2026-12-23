@@ -17,8 +17,8 @@ Lazard's operator.
 Coordinates are eliminated from the last to the first. Starting from the
 normalized factors of the input, the factors with main variable `x_k` are
 projected under the chosen operator, and the resulting factors are added to
-the levels below, for `k = N - 1, …, 1`. Level `k` of the result holds the
-normalized nonconstant factors with main variable `x_k`. The factorizer is
+the levels below, for `k = N - 1, …, 1`. Row `k` of the result (level `k + 1`)
+holds the normalized nonconstant factors with main variable `x_k`. The factorizer is
 bounded and may return coarse (reducible) factors; a cylindrical
 decomposition sign-invariant for every level is still sign-invariant for the
 input family.
@@ -26,9 +26,8 @@ input family.
 The *augmented* projection (Hong 1990) also closes the factor sets of the
 levels below a bound under the factors of successive derivatives in the main
 variable before they are projected. It is intended to separate the free cells
-by their signatures, as Thom's lemma does for irreducible factors; `qe`
-checks whether the signatures of the true and the false cells are disjoint,
-and otherwise retries.
+by their signatures; `qe` checks whether the signatures of the true and the
+false cells are disjoint, and otherwise retries.
 
 McCallum's operator (McCallum 1998) is smaller: coefficients, discriminants
 and pairwise resultants of the factors. It yields an order-invariant
@@ -217,12 +216,12 @@ def resultantsM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k
   return out
 
 /-- For factors `fam` with main variable `x_k`: check that each factor's content in `x_k` is
-constant, then return the resultants `Res(f, f′)` and pairwise resultants in `x_k`
-(`resultantsM`), or `none` if a content is nonconstant or a resultant is zero, running `tick`
-before each content and through `resultantsM`. The bounded factorizer may
-return coarse factors: one with a repeated or shared factor of positive degree
-in `x_k` has a zero discriminant or resultant, and one with a factor of degree
-zero in `x_k` has a nonconstant content. -/
+constant, then return the resultants `Res(f, f′)` of the factors of degree at least two in `x_k` and
+the pairwise resultants in `x_k` (`resultantsM`), or `none` if a content is nonconstant or a
+resultant is zero, running `tick` before each content and through `resultantsM`. The bounded
+factorizer may return coarse factors: one with a repeated or shared factor of positive degree in
+`x_k` has a zero discriminant or resultant, and one with a factor of degree zero in `x_k` has a
+nonconstant content. -/
 def discResM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k : Nat) (fam : List (Poly N)) :
     OptionT m (List (Poly N)) := do
   for f in fam do
