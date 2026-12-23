@@ -230,9 +230,9 @@ def substituteWithinCut (n : Nat) (t : Point) (cap : Nat) :
       | none => none
     | none => none
 
-/-- For every cutoff `k`, `substituteWithinCut n t cap k` agrees with `substituteWithin n t cap`:
-both substitute the point `t` into each atom in coordinate `n`, add the terms of the substituted
-atoms to the count, and fail once it exceeds `cap`. -/
+/-- For every cutoff, both traversals add the term count of each atom's substituted comparison
+formula before folding the connectives and fail if the updated count exceeds the cap at an
+atom. -/
 theorem substituteWithinCut_eq (n : Nat) (t : Point) (cap : Nat) :
     ∀ (k : Nat) (φ : Formula) (terms : Nat),
       substituteWithinCut n t cap k φ terms = substituteWithin n t cap φ terms
@@ -489,9 +489,10 @@ def substituteSlotsCut (n : Nat) (t : Point) (sh : Shared) (cap : Nat) :
       | (none, qs, ss) => (none, qs, ss)
     | (none, qs, ss) => (none, qs, ss)
 
-/-- For every cutoff `k`, `substituteSlotsCut n t sh cap k` agrees with
-`substituteSlots n t sh cap`: both give the same substituted formula and term count, or fail
-alike once the count exceeds `cap`, and return the same caches. -/
+/-- For every cutoff, both traversals add the term count of each atom's substituted comparison
+formula before folding the connectives and fail if the updated count exceeds the cap at an
+atom. Both use the supplied shared data and caches and return identical caches on success or
+failure. -/
 theorem substituteSlotsCut_eq (n : Nat) (t : Point) (sh : Shared) (cap : Nat) :
     ∀ (k : Nat) (φ : Slotted) (terms : Nat) (qs : Array (Option (ListPoly × ListPoly.Quadratic)))
       (ss : Array (Option (ListPoly × Sign))),
@@ -584,8 +585,8 @@ def disjunctsPlain (n : Nat) (φ : Formula) (budget : Budget) :
       | .success ds => .success (d :: ds)
       | .declined r => .declined r
 
-/-- `disjunctsPlain` and `disjuncts` build the same guarded disjuncts at the points `pts`, or
-decline alike once the node or term count exceeds its budget. -/
+/-- Both functions build the same ordered list of guarded substitutions and return the same
+decline if a substitution or per-disjunct budget check fails. -/
 theorem disjunctsPlain_eq (n : Nat) (φ : Formula) (budget : Budget) :
     ∀ (pts : List TestPoint) (nodes terms : Nat),
       disjunctsPlain n φ budget pts nodes terms = disjuncts n φ budget pts nodes terms
@@ -629,8 +630,8 @@ def disjunctsFromOnto (n : Nat) (φ : Slotted) (u : Nat) (budget : Budget) :
     else if budget.maxTerms < terms then .declined .termBudget
     else disjunctsFromOnto n φ u budget qs (Shared.next t.point sh ss) ts nodes terms (d :: acc)
 
-/-- `disjunctsFromOnto` after the reversed disjuncts `acc` is `after acc` applied to
-`disjunctsFrom`. -/
+/-- On success, `disjunctsFromOnto` prepends `acc.reverse` to the disjuncts that
+`disjunctsFrom` builds from the same arguments; on decline, it returns the same reason. -/
 theorem disjunctsFromOnto_eq (n : Nat) (φ : Slotted) (u : Nat) (budget : Budget) :
     ∀ (pts : List TestPoint) (qs : Array (Option (ListPoly × ListPoly.Quadratic)))
       (last : Option (Root × Shared)) (nodes terms : Nat) (acc : List Formula),
@@ -677,8 +678,8 @@ def disjunctsPlainOnto (n : Nat) (φ : Formula) (budget : Budget) :
     else if budget.maxTerms < terms then .declined .termBudget
     else disjunctsPlainOnto n φ budget ts nodes terms (d :: acc)
 
-/-- `disjunctsPlainOnto` after the reversed disjuncts `acc` is `after acc` applied to
-`disjunctsPlain`. -/
+/-- On success, `disjunctsPlainOnto` prepends `acc.reverse` to the disjuncts that
+`disjunctsPlain` builds from the same arguments; on decline, it returns the same reason. -/
 theorem disjunctsPlainOnto_eq (n : Nat) (φ : Formula) (budget : Budget) :
     ∀ (pts : List TestPoint) (nodes terms : Nat) (acc : List Formula),
       disjunctsPlainOnto n φ budget pts nodes terms acc = after acc
@@ -718,8 +719,9 @@ def disjunctsImpl (n : Nat) (φ : Formula) (budget : Budget) (pts : List TestPoi
     let r := slotted φ {}
     disjunctsFrom n r.1 r.2.size budget (Array.replicate r.2.size none) none pts nodes terms
 
-/-- `disjunctsImpl` returns the same guarded disjuncts or budget decline as `disjuncts`, sharing
-coefficients and signs between equal atom polynomials. -/
+/-- Both functions return the same ordered list of guarded substitutions or the same budget
+decline. With a nonempty point list and at least two atoms, `disjunctsImpl` caches coefficients
+across points and signs for repeated polynomials within a point. -/
 @[csimp] theorem disjuncts_eq_disjunctsImpl : @disjuncts = @disjunctsImpl := by
   funext n φ budget pts nodes terms
   unfold disjunctsImpl
@@ -1049,13 +1051,17 @@ def plannedAt (q : Quantifier) (n b : Nat) (slots : Array Nat) (φ : Formula) (b
   | j :: _ => if n ≤ j && j ≤ n + b then [j] else candidatesAt q n b slots φ budget
   | [] => candidatesAt q n b slots φ budget
 
-/-- `candidatesAt` on an array of slots is `candidates` on its list. -/
+/-- `candidatesAt` on an array of slots and `candidates` on its list give the same coordinates:
+with reordering on, the ranked coordinates of the block that pass the feasibility test, and
+with reordering off, the last coordinate `n + b` alone. -/
 theorem candidatesAt_eq (q : Quantifier) (n b : Nat) (slots : Array Nat) (φ : Formula)
     (budget : Budget) : candidatesAt q n b slots φ budget = candidates q n b slots.toList φ budget := by
   unfold candidatesAt candidates
   split <;> rfl
 
-/-- `plannedAt` on an array of slots is `planned` on its list. -/
+/-- `plannedAt` on an array of slots and `planned` on its list give the same candidates: the
+head of `order` alone when it is a coordinate of the block, and otherwise the ranked feasible
+coordinates. -/
 theorem plannedAt_eq (q : Quantifier) (n b : Nat) (slots : Array Nat) (φ : Formula)
     (budget : Budget) (order : List Nat) :
     plannedAt q n b slots φ budget order = planned q n b slots.toList φ budget order := by
@@ -1073,7 +1079,8 @@ def ranking (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula) (budg
     (Order.orderBy n b slots eqs (ds.getD · 0), feasible (n + b) eqs ps ds size budget)
   else ([n + b], fun _ => true)
 
-/-- `candidates` is the ranked coordinates of `ranking` filtered by its filter. -/
+/-- `candidates` keeps the coordinates ranked by `ranking` that pass its feasibility filter; with
+reordering off, the ranking is the last coordinate `n + b` alone and the filter accepts it. -/
 theorem candidates_eq_ranking (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula)
     (budget : Budget) :
     candidates q n b slots φ budget =
@@ -1119,7 +1126,9 @@ def elimPlanned (q : Quantifier) (n b : Nat) (slots : Array Nat) (φ : Formula)
   | j :: _ => if n ≤ j && j ≤ n + b then elimFirstFrom q (n + b) φ budget name none [j] else ranked ()
   | [] => ranked ()
 
-/-- `elimPlanned` is `elimFirst` on the candidates `plannedAt`. -/
+/-- `elimPlanned` and `elimFirst` on the candidates of `plannedAt` both try the head of `order`
+alone when it is a coordinate of the block, and otherwise the ranked feasible coordinates, and
+return the same first successful candidate and its formula, or the same decline. -/
 theorem elimPlanned_eq (q : Quantifier) (n b : Nat) (slots : Array Nat) (φ : Formula)
     (budget : Budget) (name : Nat → Nat) (order : List Nat) :
     elimPlanned q n b slots φ budget name order =
@@ -1154,7 +1163,9 @@ def elimBlockAt (q : Quantifier) (n : Nat) (budget : Budget) :
         order.tail ψ
     | .declined r => .residual (List.replicate (b + 1) q) φ r
 
-/-- `elimBlockAt` on an array of slots is `elimBlock` on its list. -/
+/-- `elimBlockAt` with the slots in an array and `elimBlock` with them in a list give the same
+result of eliminating the block: the eliminated formula, or the block's remaining quantifiers,
+the partially eliminated matrix and the reason when a step declines. -/
 theorem elimBlockAt_eq (q : Quantifier) (n : Nat) (budget : Budget) (b : Nat) :
     ∀ (slots : Array Nat) (order : List Nat) (φ : Formula),
       elimBlockAt q n budget b slots order φ = elimBlock q n budget b slots.toList order φ := by
@@ -1233,7 +1244,8 @@ def blockSteps (n : Nat) : List (Quantifier × Nat) → List (List Nat) → List
   | [], _, acc => acc
   | (q, b) :: bs, plan, acc => blockSteps (n + b) bs plan.tail ((q, b, n, plan.headD []) :: acc)
 
-/-- `blockSteps n bs plan acc` is the steps of `bs` followed by `acc`. -/
+/-- `blockSteps n bs plan acc` lists the steps of the blocks `bs`, innermost first, each with its
+block's entry of `plan`, followed by `acc`. -/
 theorem blockSteps_acc (n : Nat) (bs : List (Quantifier × Nat)) (plan : List (List Nat))
     (acc : List BlockStep) : blockSteps n bs plan acc = blockSteps n bs plan [] ++ acc := by
   induction bs generalizing n plan acc with
@@ -1727,7 +1739,10 @@ def elimPlannedM {m : Type → Type} [Monad m] (tick : m Unit) (q : Quantifier) 
     if n ≤ j && j ≤ n + b then elimFirstM tick q (n + b) φ budget name none [j] else ranked ()
   | [] => ranked ()
 
-/-- `elimPlannedM` is `elimFirstM` on the candidates `Kernel.plannedAt`. -/
+/-- `elimPlannedM` and `elimFirstM` on the candidates of `Kernel.plannedAt` are the same
+computation: both try the head of `order` alone when it is a coordinate of the block, and
+otherwise the ranked feasible coordinates, and return the first successful candidate and its
+formula, or a decline. -/
 theorem elimPlannedM_eq {m : Type → Type} [Monad m] (tick : m Unit) (q : Quantifier)
     (n b : Nat) (slots : Array Nat) (φ : Formula) (budget : Budget) (name : Nat → Nat)
     (order : List Nat) :
@@ -1986,8 +2001,9 @@ theorem nestedValM_eq {m : Type → Type} [Monad m] [LawfulMonad m] (tick : m Un
       simp only [map_eq_pure_bind, bind_assoc]
       rfl
 
-/-- At `Id` with `tick := pure ()`, `nestedValM` returns the same formula and its Boolean value,
-or the same decline, as `Kernel.nestedVal`. -/
+/-- At `Id` with `tick := pure ()`, `nestedValM` and `Kernel.nestedVal` both return the same
+quantifier-free formula and its Boolean value with every free coordinate set to `1`, or the same
+decline. -/
 theorem nestedValM_id (n : Nat) (t : Kernel.Tree) (budget : Budget) :
     Id.run (nestedValM (pure ()) n t budget) = Kernel.nestedVal n t budget := by
   rw [nestedValM_eq, Kernel.nestedVal_eq, ← nestedM_id]
@@ -2042,8 +2058,8 @@ decreasing_by
   all_goals simp [NestTask.cost]
   all_goals omega
 
-/-- Running `nestedLoop` on a pending `.visit n t` runs `nestedM` on `t` and, on success, pushes
-the result and continues with the remaining work. -/
+/-- In `nestedLoop`, visiting `.visit n t` runs the nested computation on `t` at arity `n`, pushes
+its successful result and continues with the pending work, or returns its decline unchanged. -/
 theorem nestedLoop_visit {m : Type → Type} [Monad m] [LawfulMonad m] (tick : m Unit)
     (budget : Budget) (t : Kernel.Tree) :
     ∀ (n : Nat) (todo : List NestTask) (rs : List Formula),
@@ -2077,7 +2093,9 @@ theorem nestedLoop_visit {m : Type → Type} [Monad m] [LawfulMonad m] (tick : m
     refine bind_congr fun r => ?_
     cases r <;> simp
 
-/-- `nestedLoop` started on the single item `.visit n t` with no results is `nestedM` on `t`. -/
+/-- Started on the single pending item `.visit n t` with no results, `nestedLoop` returns the
+formula obtained by eliminating the quantifiers of `t` innermost first, or the decline, as
+`nestedM` does. -/
 theorem nestedLoop_eq {m : Type → Type} [Monad m] [LawfulMonad m] (tick : m Unit) (n : Nat)
     (t : Kernel.Tree) (budget : Budget) :
     nestedLoop tick budget [.visit n t] [] = nestedM tick n t budget := by
@@ -2125,8 +2143,9 @@ decreasing_by
   all_goals simp [NestTask.cost]
   all_goals omega
 
-/-- Running `nestedValLoop` on a pending `.visit n t` runs `nestedValM` on `t` and, on success,
-pushes the result and continues with the remaining work. -/
+/-- In `nestedValLoop`, visiting `.visit n t` runs the nested computation on `t` at arity `n`,
+pushes its successful formula and Boolean value and continues with the pending work, or returns
+its decline unchanged. -/
 theorem nestedValLoop_visit {m : Type → Type} [Monad m] [LawfulMonad m] (tick : m Unit)
     (budget : Budget) (t : Kernel.Tree) :
     ∀ (n : Nat) (todo : List NestTask) (rs : List (Formula × Bool)),
@@ -2159,8 +2178,9 @@ theorem nestedValLoop_visit {m : Type → Type} [Monad m] [LawfulMonad m] (tick 
     refine bind_congr fun r => ?_
     rcases r with ⟨ψ, v⟩ | r <;> simp [nestedValLoop]
 
-/-- `nestedValLoop` started on the single item `.visit n t` with no results is `nestedValM` on
-`t`. -/
+/-- Started on the single pending item `.visit n t` with no results, `nestedValLoop` returns the
+formula obtained by eliminating the quantifiers of `t` innermost first and its Boolean value, or
+the decline, as `nestedValM` does. -/
 theorem nestedValLoop_eq {m : Type → Type} [Monad m] [LawfulMonad m] (tick : m Unit) (n : Nat)
     (t : Kernel.Tree) (budget : Budget) :
     nestedValLoop tick budget [.visit n t] [] = nestedValM tick n t budget := by
@@ -2277,8 +2297,9 @@ def nestedValCut (budget : Budget) (k : UInt8) (n : Nat) (t : @& Kernel.Tree) :
     | .declined r => .declined r
 termination_by structural t
 
-/-- For every cutoff `k`, `nestedValCut budget k n t` returns the same formula and its Boolean
-value, or the same decline, as `Kernel.nestedVal n t budget`. -/
+/-- For every cutoff `k`, `nestedValCut budget k n t` and `Kernel.nestedVal n t budget` both
+return the same quantifier-free formula and its Boolean value with every free coordinate set to
+`1`, or the same decline. -/
 theorem nestedValCut_eq (budget : Budget) (t : Kernel.Tree) :
     ∀ (k : UInt8) (n : Nat), nestedValCut budget k n t = Kernel.nestedVal n t budget := by
   induction t with
@@ -2303,8 +2324,9 @@ theorem nestedValCut_eq (budget : Budget) (t : Kernel.Tree) :
     ElimResult (Formula × Bool) :=
   nestedValCut budget 64 n t
 
-/-- `nestedValImpl` returns the same formula and its Boolean value, or the same decline, as
-`Kernel.nestedVal`, at bounded native stack. -/
+/-- `nestedValImpl` and `Kernel.nestedVal` both return the same quantifier-free formula and its
+Boolean value with every free coordinate set to `1`, or the same decline; `nestedValImpl` runs
+at bounded native stack. -/
 @[csimp] theorem Kernel.nestedVal_eq_nestedValImpl : @Kernel.nestedVal = @nestedValImpl := by
   funext n t budget
   exact (nestedValCut_eq budget t 64 n).symm
@@ -2315,9 +2337,8 @@ def Kernel.decideTreeImpl (t : Kernel.Tree) (budget : Budget := {}) : Option Boo
   | .success (_, v) => some v
   | .declined _ => none
 
-/-- `Kernel.decideTree` and `Kernel.decideTreeImpl` give the same optional Boolean: the value of
-the closed tree after nested elimination, or `none` when a step declines. `Kernel.decideTreeImpl`
-reads that value from `Kernel.nestedVal`. -/
+/-- Both evaluate the result of nested elimination at free arity zero and return `none` if
+validation or elimination declines. -/
 @[csimp] theorem Kernel.decideTree_eq_decideTreeImpl :
     @Kernel.decideTree = @Kernel.decideTreeImpl := by
   funext t budget
@@ -2350,11 +2371,12 @@ theorem kernelPartsOnto_eq : ∀ (p : Prenex n) (acc : List Quantifier),
   | .matrix _, _ => by simp [kernelPartsOnto, kernelParts]
   | .quant q p, acc => by simp [kernelPartsOnto, kernelParts, kernelPartsOnto_eq p]
 
-/-- `kernelParts` at constant native stack (`kernelParts_eq_kernelPartsImpl`). -/
+/-- `kernelParts`, traversing the quantifier prefix at constant native stack
+(`kernelParts_eq_kernelPartsImpl`). -/
 def kernelPartsImpl (p : Prenex n) : List Quantifier × Formula := kernelPartsOnto p []
 
-/-- `kernelPartsImpl` extracts the same quantifier prefix, outermost first, and list-form matrix
-of a prenex formula as `kernelParts`, at constant native stack. -/
+/-- Both functions return the outermost-first quantifier prefix and the matrix in list form.
+`kernelPartsImpl` uses constant native stack to traverse the prefix. -/
 @[csimp] theorem kernelParts_eq_kernelPartsImpl : @kernelParts = @kernelPartsImpl := by
   funext n p
   simp [kernelPartsImpl, kernelPartsOnto_eq]
