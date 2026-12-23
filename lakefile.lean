@@ -1142,6 +1142,12 @@ lean_lib HexCADTheoryLintTests where
 lean_lib HexCoveringsTheoryLintTests where
   globs := #[.one `HexCoveringsTheory.LintTests]
 
+-- Declaration lint regression for HexRealTactic.
+-- ci: lib
+@[default_target]
+lean_lib HexRealTacticLintTests where
+  globs := #[.one `HexRealTactic.LintTests]
+
 -- ci: none
 @[default_target]
 lean_lib HexSparsePolyTheory where
