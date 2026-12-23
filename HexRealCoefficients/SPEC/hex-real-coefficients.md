@@ -246,7 +246,8 @@ single-generator route with `FieldBuild.Result.forall_formula` /
 that replay fails or exhausts a fresh allowance, the diagnostic is
 `rcf: the … sentence may be false on the prepared cells, but its refutation
 was not replayed`, which is not a verdict, so dispatch treats it as an ordinary
-failure. Interruption and exhaustion of the caller's heartbeats propagate.
+failure. Interruption, exhaustion of the caller's heartbeats and a failed
+invariant propagate.
 
 The checker validates polynomial identities, signs and nonzero leading
 coefficients at the selected generator. It does not need irreducibility of the
