@@ -65,14 +65,6 @@ theorem negCmp_correct (c : Cmp) (x : ℝ) : (negCmp c).toProp x ↔ c.toProp (-
     holds l (mkOr p q) ↔ holds l p ∨ holds l q := by
   unfold mkOr; split <;> simp [holds]
 
-@[simp] theorem holds_expandIff (l : List ℝ) (p q : Formula) :
-    holds l (Formula.expandIff mkNot mkAnd mkOr p q) ↔ (holds l p ↔ holds l q) := by
-  simp only [Formula.expandIff, holds_mkAnd, holds_mkOr, holds_mkNot]; tauto
-
-@[simp] theorem holds_expandIff_ctor (l : List ℝ) (p q : Formula) :
-    holds l (Formula.expandIff .not .and .or p q) ↔ (holds l p ↔ holds l q) := by
-  simp only [Formula.expandIff, holds]; tauto
-
 @[simp] theorem holds_mkIff (l : List ℝ) (p q : Formula) :
     holds l (mkIff p q) ↔ (holds l p ↔ holds l q) := by
   unfold mkIff; split <;> simp [holds]

@@ -268,10 +268,6 @@ theorem sem_congr (conj : Bool) {P Q : α → Prop} (xs : List α) (h : ∀ x �
   · simp only [Sem, ↓reduceIte]
     exact ⟨fun hp x hx => (h x hx).mp (hp x hx), fun hq x hx => (h x hx).mpr (hq x hx)⟩
 
-theorem op_congr (conj : Bool) {a a' b b' : Prop} (ha : a ↔ a') (hb : b ↔ b') :
-    Op conj a b ↔ Op conj a' b' := by
-  rw [ha, hb]
-
 /-- The value of a formula read with polarity. -/
 def Lit (l : List ℝ) (c : Bool × Formula) : Prop := if c.1 then holds l c.2 else ¬ holds l c.2
 
