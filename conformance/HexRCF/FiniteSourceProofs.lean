@@ -26,6 +26,7 @@ run_meta withoutExporting do
       ``Hex.RCF.RealCoefficients.FieldBuild.buildTable,
       ``Hex.RCF.RealCoefficients.Field.prepareSign,
       ``Hex.RCF.RealCoefficients.FieldRootSigns.Table.build,
+      ``Hex.RCF.RealCoefficients.FieldRootSigns.Table.buildWith,
       ``Hex.RCF.RealCoefficients.RadicalCert.build,
       ``Hex.RCF.RealCoefficients.IsolationReplay.build,
       ``Hex.RCF.RealCoefficients.IsolationReplay.queryAt,

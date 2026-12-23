@@ -26,8 +26,8 @@ run_meta withoutExporting do
   let sources := #[``Hex.RCF.FrozenReplay.original, ``Hex.RCF.FrozenReplay.total]
   let forbidden := #[``Field.value_eq_zero, ``Field.value_inv, ``Field.value_div,
     ``Field.value_quotient, ``FieldBuild.buildTable, ``Field.prepareSign,
-    ``FieldRootSigns.Table.build, ``RadicalCert.build, ``RadicalCert.buildMonic,
-    ``IsolationReplay.build,
+    ``FieldRootSigns.Table.build, ``FieldRootSigns.Table.buildWith, ``RadicalCert.build,
+    ``RadicalCert.buildMonic, ``IsolationReplay.build,
     ``IsolationReplay.queryAt, ``Hex.TarskiCertificate.fromChains,
     ``Hex.SignedRemainderChain.build, ``FieldIsolate.propose?,
     ``Hex.Sturm.queryPrepared, ``Hex.QAdjoin.common,

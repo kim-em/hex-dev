@@ -165,35 +165,85 @@ with each atom's producer chain. -/
   buildFrom sign point context head cert query formula
     (formula.polys.map fun atom => SignedRemainderChain.build sign normalize head (query atom))
 
-/-- Produce one literal query per formula atom and root cell. Successful
-construction returns only a table accepted by the same checker used in replay. -/
+/-- Pairing a list with an image of itself is the image of the paired map. -/
+private theorem zip_map_self {α : Type u'} {β : Type v'} {γ : Type w'} (l : List α) (g : α → β)
+    (f : α × β → γ) : (l.zip (l.map g)).map f = l.map fun a => f (a, g a) := by
+  induction l with
+  | nil => rfl
+  | cons a l ih => simp only [List.map_cons, List.zip_cons_cons, ih]
+
+/-- The rows of `buildWith`: one per atom occurrence, in order, each from the atom's
+single producer chain. -/
+@[expose] def rowsWith [Neg E] (sign : E → Int) (point : Dyadic → E)
+    (normalize : DensePoly E → E × DensePoly E)
+    (context : Ctx) (head : DensePoly E)
+    (cert : IsolationReplay E Ctx) (query : RealFormula.Poly n → DensePoly E)
+    (formula : QF n) : Table E Ctx n cert.isolations.intervals.size :=
+  ⟨formula.polys.map fun atom =>
+    ⟨atom, Vector.ofFn fun i =>
+      let interval := cert.isolations.intervals[i]
+      TarskiCertificate.fromChains sign (EndpointSigns.ofSign sign) context head (query atom)
+        (.finite (point interval.lower)) (.finite (point interval.upper))
+        cert.total.squarefree (SignedRemainderChain.build sign normalize head (query atom))⟩⟩
+
+/-- `buildWith` returns `rowsWith` exactly when its rows pass the replay row check. -/
+theorem buildWith_eq [Neg E] (sign : E → Int) (point : Dyadic → E)
+    (normalize : DensePoly E → E × DensePoly E)
+    (context : Ctx) (head : DensePoly E)
+    (cert : IsolationReplay E Ctx) (query : RealFormula.Poly n → DensePoly E)
+    (formula : QF n) :
+    buildWith sign point normalize context head cert query formula =
+      let table := rowsWith sign point normalize context head cert query formula
+      if table.checkRows formula (fun atom i evidence =>
+          let interval := cert.isolations.intervals[i]
+          Sturm.check sign context head (query atom)
+            (.finite (point interval.lower)) (.finite (point interval.upper))
+            evidence.value evidence) then
+        some table
+      else none := by
+  simp only [buildWith, buildFrom, rowsWith, zip_map_self]
+  rfl
+
+/-- Produce one literal query per formula atom and root cell: `buildWith` with the
+field Sturm normalizer, so each atom's remainder chain is built once and shared
+across its root intervals. Successful construction returns only a table accepted
+by the same checker used in replay. -/
 @[expose] def build [Neg E] [Inv E] (sign : E → Int) (point : Dyadic → E)
     (context : Ctx) (head : DensePoly E)
     (cert : IsolationReplay E Ctx) (query : RealFormula.Poly n → DensePoly E)
     (formula : QF n) :
     Option (Table E Ctx n cert.isolations.intervals.size) :=
-  let entries := formula.polys.map fun atom =>
-    (⟨atom, Vector.ofFn fun i =>
-      cert.queryAt sign point context head (query atom) i⟩ :
-      Entry E Ctx n cert.isolations.intervals.size)
-  let table : Table E Ctx n cert.isolations.intervals.size := ⟨entries⟩
-  if table.check sign point context head cert.isolations.intervals.toVector query formula then
-    some table
-  else none
+  buildWith sign point (Sturm.normalize sign) context head cert query formula
+
+/-- A successful `build` returns `rowsWith`, whose rows are the per-root queries
+`IsolationReplay.queryAt`. -/
+theorem build_eq_rows [Neg E] [Inv E] (sign : E → Int) (point : Dyadic → E)
+    (context : Ctx) (head : DensePoly E)
+    (cert : IsolationReplay E Ctx) (query : RealFormula.Poly n → DensePoly E)
+    (formula : QF n) (table : Table E Ctx n cert.isolations.intervals.size)
+    (h : build sign point context head cert query formula = some table) :
+    table = rowsWith sign point (Sturm.normalize sign) context head cert query formula ∧
+      table.checkRows formula (fun atom i evidence =>
+        let interval := cert.isolations.intervals[i]
+        Sturm.check sign context head (query atom)
+          (.finite (point interval.lower)) (.finite (point interval.upper))
+          evidence.value evidence) = true := by
+  rw [build, buildWith_eq] at h
+  dsimp only at h
+  split at h
+  · next hc =>
+      cases Option.some.inj h
+      exact ⟨rfl, hc⟩
+  · simp at h
 
 theorem build_checked [Neg E] [Inv E] (sign : E → Int) (point : Dyadic → E)
     (context : Ctx) (head : DensePoly E)
     (cert : IsolationReplay E Ctx) (query : RealFormula.Poly n → DensePoly E)
     (formula : QF n) (table : Table E Ctx n cert.isolations.intervals.size)
     (h : build sign point context head cert query formula = some table) :
-    table.check sign point context head cert.isolations.intervals.toVector query formula = true := by
-  unfold build at h
-  dsimp only at h
-  split at h
-  · next hc =>
-      cases Option.some.inj h
-      exact hc
-  · simp at h
+    table.check sign point context head cert.isolations.intervals.toVector query formula = true :=
+  checkRows_checked table formula _ (build_eq_rows sign point context head cert query formula
+    table h).2
 
 end Table
 
