@@ -31,9 +31,9 @@ native execution"). The tactic-level timings in the
 [precompile note](../../reports/20261211-virtual-subst-precompile.md) are a single
 observation, not a retained benchmark.
 
-Ship **exact reflection first**: a total, budgeted eliminator over the kernel
-form, with equivalence on success. Then ship a compiled certificate producer
-and checker, reusing those same substitution lemmas. No algebraic-number,
+The library has two routes: **exact reflection**, a total, budgeted eliminator
+over the kernel form, with equivalence on success; and a compiled certificate
+producer and checker, reusing those same substitution lemmas. No algebraic-number,
 root-isolation, CAD, or cubic implementation is needed for the quadratic
 core. RCF is a companion fast path, not a core dependency. The new formula
 frontend and its beyond-H0 reifier are prerequisites. The library is
@@ -345,10 +345,11 @@ The checkers' soundness lemmas are proved in `HexVirtualSubstTheory`, whose
 headline theorems are the six closing lemmas listed in its SPEC, §Headline
 correctness theorems; this library states no headline theorem of its own.
 
-The producers the tactic runs during elaboration are generic in a `tick`
-action, and at `m := Id` they compute the kernel functions the proof
-evaluates: `qeM_id`, `decideCertM_id` and `refuteSentenceM_id`, with the
-step lemmas they rest on. Soundness does not depend on them; they are
+The prenex eliminator `qeM` and the checkers `decideCertM` and
+`refuteSentenceM`, which the tactic runs during elaboration through their
+`EIO` wrappers, are generic in a `tick` action, and at `m := Id` they compute
+the kernel functions the proof evaluates: `qeM_id`, `decideCertM_id` and
+`refuteSentenceM_id`, with the step lemmas they rest on. Soundness does not depend on them; they are
 regression guards that the result found during elaboration is the one the
 kernel then checks.
 
@@ -995,12 +996,13 @@ an exact QE result from a refutation-only weakening.
 Cubic substitution (Weispfenning, ISSAC 1994; Košta 2016) is outside this
 library. The elimination set covers a coordinate of degree at most two. A
 coordinate of higher degree that no Gauss pivot removes is declined with
-`degreeExceeded`, although the tactic may still close such a goal through its
+`degreeExceeded`, or with `pivotBudget` when a pivot exists but the budgets
+refuse it, although the tactic may still close such a goal through its
 `rcf` fallback. Adding cubic substitution requires root descriptions or Thom
 encodings, degeneration and clustering, its own completeness theorem and rule
 tables, revised degree and complexity contracts, and independent fixtures; it
 must not be enabled by raising the quadratic degree bound. Relation-sensitive
-test points, local guard pruning, and fields other than `ℝ` are likewise
+test points, guard pruning beyond the rules above, and fields other than `ℝ` are likewise
 outside the proved scope.
 
 ## References
