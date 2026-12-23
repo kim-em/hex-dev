@@ -551,6 +551,23 @@ setup_benchmark roots k => k * k with prep := prepRoots
     maxSecondsPerCall := 4.0
   }
 
+/-- The `roots` output on the `roots` input, computed once as preparation. -/
+def prepRootsOutput (k : Nat) : List Formula := roots (prepRoots k)
+/-- The result hash of a `roots` output, the walk that `roots` ends with. -/
+def rootsHash (ds : List Formula) : UInt64 := hash ds
+
+/- Cost model: one visit per node of the precomputed `roots` output, which holds between `151k²`
+and `166k²` nodes: `Θ(k²)`. The output stays resident across calls, so this is the same walk
+over the same working set as the end of `roots`, without the sign computations or allocation. -/
+setup_benchmark rootsHash k => k * k with prep := prepRootsOutput
+  where {
+    paramSchedule := .custom #[1, 2, 4, 8, 16, 32, 64, 128]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
 def publicElim (φ : Formula) := eliminate 1 φ
 
 /- Cost model: the public `eliminate` on the `roots` input, which substitutes
