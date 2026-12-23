@@ -220,8 +220,10 @@ def chainCut (conj : Bool) : Nat → Bool → @& Formula → List (Bool × Formu
   | k + 1, pos, .not p, acc => chainCut conj (k + 1) (!pos) p acc
   | _ + 1, pos, φ, acc => (pos, φ) :: acc
 
-/-- For every bound `k`, `chainCut` lists the same signed children of the maximal chain of `φ`,
-prepended to `acc`, as `chain`. -/
+/-- For every cutoff `k`, `chainCut` and `chain` both traverse negations by flipping polarity and
+flatten the outer conjunctions or disjunctions that match `conj` at the current polarity. They
+return the remaining subformulas with their polarities in left-to-right order, followed by
+`acc`. -/
 theorem chainCut_eq (conj : Bool) :
     ∀ (k : Nat) (pos : Bool) (φ : Formula) (acc : List (Bool × Formula)),
       chainCut conj k pos φ acc = chain conj pos φ acc
@@ -237,7 +239,9 @@ theorem chainCut_eq (conj : Bool) :
     List (Bool × Formula) :=
   chainCut conj 64 pos φ acc
 
-/-- Both return the signed children of the selected maximal chain, in order, followed by `acc`. -/
+/-- Both traverse negations by flipping polarity and flatten the outer conjunctions or
+disjunctions that match `conj` at the current polarity. They return the remaining subformulas with
+their polarities in left-to-right order, followed by `acc`. -/
 @[csimp] theorem chain_eq_chainRun : @chain = @chainRun := by
   funext conj pos φ acc; exact (chainCut_eq conj 64 pos φ acc).symm
 
@@ -287,8 +291,9 @@ def partsCut (conj : Bool) : Nat → @& Formula → List Formula → List Formul
     if !conj then partsCut conj (k + 1) p (partsCut conj k q acc) else φ :: acc
   | _ + 1, φ, acc => φ :: acc
 
-/-- For every bound `k`, `partsCut` gives the same flattened parts of the top chain of `φ`,
-prepended to `acc`, as `parts`. -/
+/-- For every cutoff `k`, `partsCut` and `parts` both flatten the outermost occurrences in `φ` of
+the connective selected by `conj` from left to right, taking a formula with any other root
+constructor as one part. They return these parts followed by `acc`. -/
 theorem partsCut_eq (conj : Bool) :
     ∀ (k : Nat) (φ : Formula) (acc : List Formula), partsCut conj k φ acc = parts conj φ acc
   | 0, φ, acc => by rw [partsCut, partsGo_cons, partsGo]
@@ -302,7 +307,9 @@ theorem partsCut_eq (conj : Bool) :
 @[inline] def partsImpl (conj : Bool) (φ : Formula) (acc : List Formula) : List Formula :=
   partsCut conj 64 φ acc
 
-/-- Both return the flattened parts of the selected top chain, in order, followed by `acc`. -/
+/-- Both flatten the outermost occurrences of the connective selected by `conj` from left to
+right, taking a formula with any other root constructor as one part. They return these parts
+followed by `acc`. -/
 @[csimp] theorem parts_eq_partsImpl : @parts = @partsImpl := by
   funext conj φ acc; exact (partsCut_eq conj 64 φ acc).symm
 
