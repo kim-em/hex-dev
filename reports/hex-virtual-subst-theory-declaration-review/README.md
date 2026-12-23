@@ -90,9 +90,10 @@ The library has five private declarations: `quoteNatList` and `compose` in
 `HexVirtualSubstTheory.Residue`. Each has a use in its module and a docstring except
 `quoteNatList`, which quotes a list of natural numbers as its name says. No public
 declaration is made private. A public declaration whose named users are all in its own
-module stays public: the audit cannot see a use through a syntax quotation or dot notation
-downstream, so making it private would need a name-by-name search with no gain
-for the library's users.
+module stays public: the audit matches text without resolving Lean syntax or names, so it can
+miss a projection written as `r.proof` downstream, or a reference whose declaration name never
+appears in the scanned text. Making a declaration private would need a name-by-name search
+with no gain for the library's users.
 
 ## Lint
 

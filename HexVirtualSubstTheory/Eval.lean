@@ -276,7 +276,7 @@ theorem ev_isEmpty {p : ListPoly} (h : p.isEmpty = true) (l : List ℝ) : ev l p
 /-! # Splitting off the last coordinate -/
 
 /-- Evaluation of a monomial at `ρ ++ [x]` is the value at `ρ` of its first `ρ.length` exponents,
-times `x` to the power of its exponent of coordinate `ρ.length`. -/
+times `x` to the power of its exponent of coordinate `ρ.length` (zero when `e` is shorter). -/
 theorem evalMono_split (x : ℝ) : ∀ (ρ : List ℝ) (e : List Nat),
     evalMono (ρ ++ [x]) e = evalMono ρ (e.take ρ.length) * x ^ ListPoly.lastExp ρ.length e
   | [], [] => by simp [evalMono, ListPoly.lastExp]

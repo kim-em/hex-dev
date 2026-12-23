@@ -160,8 +160,8 @@ structure Report where
   parameters : Nat
   /-- The number of binders of the reified formula. -/
   binders : Nat
-  /-- The reported node count, by route: the input scoped formula on the nested
-  route, the input prenex matrix or the residual handed to `rcf` on the prenex
+  /-- The reported node count, by route: the kernel tree of the input scoped formula on
+  the nested route, the input prenex matrix or the residual handed to `rcf` on the prenex
   route, the sum over the proposed outputs on the certificate route, and `0` on the refutation
   route. -/
   nodes : Nat
