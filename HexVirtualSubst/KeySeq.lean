@@ -340,8 +340,8 @@ theorem filter_ne_of_ne {k : κ} {l : List (κ × β)} (h : ∀ e ∈ l, e.1 ≠
     l.filter (fun e => e.1 != k) = l :=
   List.filter_eq_self.mpr fun e he => bne_iff_ne.mpr (h e he)
 
-/-- When `z a` implies `z (f a b)`, some value of `pushL f l k b` satisfies `z` exactly when some
-value of `l` does or the value `pushVal f l k b` does. -/
+/-- For a list `l` with distinct keys, if `z a` implies `z (f a b)`, then `pushL` has a value
+satisfying `z` exactly when `l` already has one or `pushVal` satisfies `z`. -/
 theorem anyVal_pushL (f : β → β → β) (z : β → Bool) (habs : ∀ a b, z a = true → z (f a b) = true)
     {l : List (κ × β)} (hl : Distinct l) (k : κ) (b : β) :
     anyVal z (pushL f l k b) = (anyVal z l || z (pushVal f l k b)) := by
@@ -358,8 +358,8 @@ theorem anyVal_pushL (f : β → β → β) (z : β → Bool) (habs : ∀ a b, z
     cases z a <;> cases z (f a b) <;> simp_all
   · simp [List.any_append]
 
-/-- When `z a` implies `z (f b a)`, some value of `consL f l k b` satisfies `z` exactly when some
-value of `l` does or the value `consVal f l k b` does. -/
+/-- For a list `l` with distinct keys, if `z a` implies `z (f b a)`, then `consL` has a value
+satisfying `z` exactly when `l` already has one or `consVal` satisfies `z`. -/
 theorem anyVal_consL (f : β → β → β) (z : β → Bool) (habs : ∀ a b, z a = true → z (f b a) = true)
     {l : List (κ × β)} (hl : Distinct l) (k : κ) (b : β) :
     anyVal z (consL f l k b) = (anyVal z l || z (consVal f l k b)) := by
@@ -991,9 +991,8 @@ theorem cons_spec (f : β → β → β) {s : KeyTree κ β} (hs : WF s) (k : κ
       simp only [hord, List.map_cons, consL, hl]
     · simp only [consVal, hl]
 
-/-- Folding `pushStep` over `L` from a well-formed tree whose flag records whether some value
-satisfies `z` gives a well-formed tree whose entries are those of pushing the entries of `L` in
-turn with `pushL`, and whose flag again records whether some value satisfies `z`. -/
+/-- If `z a` implies `z (f a b)`, folding `pushStep` from a well-formed tree with an accurate flag
+yields a well-formed tree with the list-fold entries and an accurate flag for the result. -/
 theorem foldl_pushStep (f : β → β → β) (z : β → Bool)
     (habs : ∀ a b, z a = true → z (f a b) = true) :
     ∀ (L : List (κ × β)) (r : KeyTree κ β × Bool), WF r.1 → r.2 = anyVal z r.1.toList →
@@ -1012,9 +1011,9 @@ theorem foldl_pushStep (f : β → β → β) (z : β → Bool)
     simp only [pushStep]
     rw [ht]
 
-/-- Folding `consStep` over `L` from the right, from a well-formed tree whose flag records whether
-some value satisfies `z`, gives a well-formed tree whose entries are those of consing the entries
-of `L`, last first, with `consL`, and whose flag again records whether some value satisfies `z`. -/
+/-- If `z a` implies `z (f b a)`, folding `consStep` from right to left from a well-formed tree
+with an accurate flag yields a well-formed tree with the list-fold entries and an accurate flag
+for the result. -/
 theorem foldr_consStep (f : β → β → β) (z : β → Bool)
     (habs' : ∀ a b, z a = true → z (f b a) = true) :
     ∀ (L : List (κ × β)) (r : KeyTree κ β × Bool), WF r.1 → r.2 = anyVal z r.1.toList →
@@ -1030,9 +1029,9 @@ theorem foldr_consStep (f : β → β → β) (z : β → Bool)
     · rw [ht', ht]
     · rw [ht', anyVal_consL f z habs' (distinct_toList w), ← hv, hv']
 
-/-- On well-formed trees whose flags record whether some value satisfies `z`, `merge` gives a
-well-formed tree whose entries are `mergeL` of the two entry lists, together with whether some
-value satisfies `z`. -/
+/-- If `f` preserves `z` whenever either argument satisfies it, merging well-formed inputs with
+accurate flags gives a well-formed result with `mergeL` entries and a flag that records whether
+any resulting value satisfies `z`. -/
 theorem merge_spec (f : β → β → β) (z : β → Bool)
     (habs : ∀ a b, z a = true → z (f a b) = true) (habs' : ∀ a b, z a = true → z (f b a) = true)
     {a b : KeyTree κ β} (ha : WF a) (hb : WF b) {da db : Bool} (hda : da = anyVal z a.toList)
@@ -1279,9 +1278,9 @@ theorem push_spec (f : β → β → β) {s : KeySeq κ β} (hs : s.WF) (k : κ)
         rw [v, h]; rfl
   | big t => exact KeyTree.push_spec f hs k b
 
-/-- On well-formed sequences whose flags record whether some value satisfies `z`, `merge` gives a
-well-formed sequence whose entries are `mergeL` of the two entry lists, together with whether
-some value satisfies `z`. -/
+/-- If `f` preserves `z` whenever either argument satisfies it, merging well-formed inputs with
+accurate flags gives a well-formed result with `mergeL` entries and a flag that records whether
+any resulting value satisfies `z`. -/
 theorem merge_spec (f : β → β → β) (z : β → Bool)
     (habs : ∀ a b, z a = true → z (f a b) = true) (habs' : ∀ a b, z a = true → z (f b a) = true)
     {a b : KeySeq κ β} (ha : a.WF) (hb : b.WF) {da db : Bool} (hda : da = anyVal z a.toList)
