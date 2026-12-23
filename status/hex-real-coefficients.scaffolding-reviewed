@@ -1,0 +1,52 @@
+HexRealCoefficients Phase 2 scaffolding reviewed.
+
+Independent review against HexRealCoefficients/SPEC/hex-real-coefficients.md
+and the PLAN/Phase2.md questions, at source 554f43d2dc, by two reviewer agents
+(Claude; not the scaffolding authors). Part A covered the front end
+(registration, sources, reification, tactics); part B covered the fixed field,
+isolation, sign tables, cells and replay. Sol (Codex, GPT-6.2) gave both an
+independent second read. Each part re-checked the findings of the earlier review
+#11541: finding 1 is partly fixed (its remainder is a pathological-input known
+limit, added to #11407), and the rest are fixed. The findings and their
+dispositions are in status/reviews/hex-real-coefficients-phase2.md and
+status/reviews/hex-real-coefficients-phase2-sol.md. Since the review source,
+HexRealCoefficients changed only by the fix PRs below and by this token's PR.
+
+The review found no data-level placeholder, `sorry`, `axiom`, `native_decide`,
+`@[extern]`, native-type detour or import-DAG violation. The grep words hit
+only "eventually" and "eventual" in the mathematical sense (convergence along
+precision schedules, `Filter.eventually`).
+
+Fixed before this token:
+- #12459: the fixed-field producer built each atom's signed remainder chain
+  once per isolated root. Rows are now assembled with
+  `FieldRootSigns.Table.buildFrom`, with no chains when nothing is isolated.
+  The output is identical, and paired timings are 7-8% faster on goals with
+  roots.
+- #12461: a fixed-field false verdict, which ends `rcf` dispatch, was reported
+  from a native check only. It is now kernel-checked first; a failed replay
+  gives a non-verdict diagnostic. This costs +0.5-1.5 s per false verdict;
+  true verdicts are unchanged.
+- #12458: forwarders made private or inlined, the unused `Registration.correct`
+  deleted, the real-exponent type rule made consistent, and the umbrella's
+  `Retry` import added.
+- This token's PR: SPEC text naming the unpolled production attempt (#12448),
+  stating the π width bound as unproved (#12450), naming the checker each route
+  replays, classifying the total fallback forms, and listing the total
+  producers and the internal declarations.
+
+Open follow-ups:
+- https://github.com/kim-em/hex-dev/issues/12448 (poll the fixed-field
+  production attempt)
+- https://github.com/kim-em/hex-dev/issues/12449 (redundant work in the
+  fixed-field producer and cell replay)
+- https://github.com/kim-em/hex-dev/issues/12450 (prove the π enclosure width
+  bound)
+- https://github.com/kim-em/hex-dev/issues/11407,
+  https://github.com/kim-em/hex-dev/issues/11920,
+  https://github.com/kim-em/hex-dev/issues/11921,
+  https://github.com/kim-em/hex-dev/issues/11927,
+  https://github.com/kim-em/hex-dev/issues/11930 and
+  https://github.com/kim-em/hex-dev/issues/11741 (comments added by this review)
+
+Carried deferrals: reports/deferrals/HexRealCoefficients.md.

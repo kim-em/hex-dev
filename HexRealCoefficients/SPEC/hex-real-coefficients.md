@@ -231,10 +231,16 @@ The algebraic handler (`CommonTactic.lean`) proceeds as follows.
    known input reaches the rejected-proposal fallback; it remains because
    replay's acceptance of the intervals `FieldIsolate.propose?` emits is
    unproved.
-5. **Replay.** The kernel decides `FieldCells.check … = true`.
-   `FieldCells.forall_formula` and `FieldCells.exists_formula` turn this into
+5. **Replay.** On the common-field route the kernel decides
+   `FieldCells.checkIndex`, which `checkIndex_eq` rewrites to
+   `FieldCells.check … = true`; `FieldCells.forall_formula` and
+   `FieldCells.exists_formula` turn this into
    `∀ x, formula.toProp (valuation x)` or `∃ x, …` at the authenticated real
-   values, and the frontend equivalence gives the goal.
+   values, and the frontend equivalence gives the goal. On the single-generator
+   route (`Tactic.single`, `Environment.proveReplay`) the kernel decides
+   `FieldBuild.Result.checkForallIndex` or `checkExistsIndex` instead
+   (`checkForallIndex_eq`), and `FieldBuild.Result.checkForall_sound` or its
+   existential form gives the sentence.
 
 A false verdict on this fixed-field route (`rcf: the universal sentence is false
 on the prepared cells`, or its existential form) is reported only after the
@@ -308,17 +314,30 @@ bounded producer's part (acceptance and verdict), and the
 tactic retries an exhausted attempt with twice the `rcf.algebraic.maxDoublings`
 budget, checking heartbeats between attempts, so budget exhaustion does not
 end the search: it ends with a certificate or when heartbeats run out, and
-the error then names the heartbeat limit. The degree cap
+the error then names the heartbeat limit. Heartbeats are checked only between
+attempts. One attempt of `FieldBuild.produceWithin` (specialization, the
+carrier product and its radical, isolation, the atom chains and the sign table)
+is a single native step with no named limit, so `maxHeartbeats` cannot stop an
+attempt that runs long. This is a known gap, tracked in
+[#12448](https://github.com/kim-em/hex-dev/issues/12448). The degree cap
 `rcf.algebraic.commonDegree` is checked when the leaves are authenticated,
 before the core runs. Completeness stops at native acceptance: kernel replay
 of the quoted evidence, including its heartbeat and recursion-depth limits, is
 not covered. `Replay.buildCellsTotal_spec` proves the same for prepared
-exact-field input with the unbounded producer `FieldCells.produce`.
+exact-field input with the unbounded producer `FieldCells.produce`, and
+`Replay.buildTotal_spec` (with `Replay.buildTotal_checked`) for
+`Replay.buildTotal`, which runs `FieldBuild.produce`. The prepared-coordinate
+entry points `Coordinates.buildTotal`, `Coordinates.proveTotal` and
+`Environment.proveTotalReplay` call these unbounded producers as one native
+step: they check for interruption only before and after it, so heartbeats do
+not bound them. The tactic does not use them.
 
 Besides Lean's heartbeat and recursion-depth limits, the tactic may
 therefore fail with a resource diagnostic on a true sentence only through
 these fixed, named limits, each of which bounds one
-uninterruptible native step: the degree cap above, and the evaluation guards
+uninterruptible native step (one fixed-field production attempt is not yet
+bounded by such a limit; see
+[#12448](https://github.com/kim-em/hex-dev/issues/12448)): the degree cap above, and the evaluation guards
 of step 2 (a source or rational exponent above 64, a tree above 100000 nodes,
 a value above 262144 bits, a field product or inverse above 2^23 bits), and
 the shared reifier's own limits: 20000 formula nodes after biconditional
@@ -361,9 +380,11 @@ structure Registration (subject : ℝ) where
 
 `@[rcf_constant]` is a global attribute that registers a monomorphic declaration
 of this type for a closed `subject`.
-In `hex-dev`, `HexRealCoefficients.Pi` registers `Real.pi` with width at most
-any positive request `δ`, so its enclosures refine past any rational other than
-`π`; the tactic itself requests only its fixed ladder down to `2⁻⁶⁴`, which
+In `hex-dev`, `HexRealCoefficients.Pi` registers `Real.pi`. Its enclosures are
+intended to have width at most any positive request `δ`, so that they refine past
+any rational other than `π`. This width bound is not yet a theorem: `Pi.lean`
+proves containment only, and the bound is tracked in
+[#12450](https://github.com/kim-em/hex-dev/issues/12450); the tactic itself requests only its fixed ladder down to `2⁻⁶⁴`, which
 already passes Mathlib's twenty-digit bounds. For `δ ≥ 2⁻⁶⁰` it returns Mathlib's twenty-digit bounds (`Real.pi_gt_d20`,
 `Real.pi_lt_d20`). Finer requests use Machin's formula
 `π = 16 arctan (1/5) - 4 arctan (1/239)`: partial sums of the alternating series
@@ -650,7 +671,11 @@ with `PolynomialBounds.sign?` and fails on an undecided one, and
 `PolynomialBuild.check`, which the kernel replays and
 `PolynomialBuild.check_sound` proves sound, re-checks the result.
 `Finite.repeatedRoot` also reads an undecided sign as `0`; its result only
-decides whether the pass retries. In the fixed field, `FieldBuild.proposalSign`
+decides whether the pass retries. In the fixed field, the producer's search
+signs are prepared Sturm–Tarski queries (`Field.literalSign`, whose `none`
+branch is unreachable for a checked real literal: the generator interval
+prepares, `HexSturmTheory.prepare_isSome`, as `Field.literalSign_spec` uses).
+`FieldBuild.proposalSign`, the semantic sign these are proved equal to,
 falls back to `0` only when the real embedding fails to convert; on a checked
 embedding `FieldBuild.canonical_isSome` excludes the fallback and
 `FieldBuild.proposalSign_spec` gives the exact sign. `FieldProgram.get` and
@@ -659,7 +684,20 @@ the real semantics, so operand indices are not validated:
 `FieldProgram.value_plain` proves that the unguarded evaluation agrees with the
 real one at a real embedding of the root when the leaf values agree, and
 `FieldProgram.run_eq` relates the guarded `run` to it when its limits suffice
-and no divisor is zero. The emitted theorem rests instead on the preparation's
+and no divisor is zero. Four replay lookups also read a missing entry as `0` or as a
+caller fallback, and in each the checker rejects the missing case before it can
+decide a verdict:
+- `QueryReplay.cached` reads a missing sign as `0`, but callers run `covered` on
+  every key first, and `FieldQuery.cached_eq` shows that `cached` agrees with
+  the recorded sign on every covered key;
+- `FieldBuild.Result.finiteSign` reads a missing key as `0`, but `recorded`
+  rejects an envelope with a missing sample key before `checkFinite` replays
+  it, and `checkFinite_eq` requires every key to be recorded;
+- `FieldRootSigns.Table.evidence` returns the caller's fallback certificate for
+  an unlisted atom, but the checker rejects that case for every formula atom
+  (`FieldRootSigns.Table.query_checkedWith`, `FieldQuery.missing_rejects`).
+
+The emitted theorem rests instead on the preparation's
 `valuationProof`, built by `CommonTactic.coordinates`: for each
 coordinate `i` it proves `Field.value rep (values i) = source.valuation i`. The
 tactic replays the formula at the quoted coordinates, transports the verdict
@@ -905,7 +943,17 @@ over the fixed field from Sturm–Tarski query results (`FieldIsolate.fromQuery?
 and the assembly of the atom sign rows at those roots
 (`FieldRootSigns.Table.buildFrom`)
 belong to `HexRealCoefficients`. A move of these two to a Mathlib-free library
-is planned (#11909). `fromQuery?` brackets the roots by `±2 ^ e`
+is planned (#11909).
+
+Some public declarations are implementation details of the sections above,
+not API. They are public only because other modules, conformance or quoted
+proof terms refer to them:
+- `Registration.deferExact` and `Registration.exactSyntax` (exact-handler
+  deferral);
+- the `Retry` module (the retry policy of the registered-constant handler);
+- `Coefficients.root_toReal` and `Coefficients.root_two` in `RootAliases`
+  (proof terms that `Interpret` quotes);
+- `AlgebraicRoot.identify` (root identification, exercised by conformance). `fromQuery?` brackets the roots by `±2 ^ e`
 for `e < 32`, and otherwise by the Fujiwara bound `±2 ^ (e + 1)`, where
 `|aᵢ| < 2 ^ (e (n - i)) |aₙ|` for every lower coefficient as decided by the
 supplied sign (`e` is least when that sign is exact), shrunk by bisection on the
