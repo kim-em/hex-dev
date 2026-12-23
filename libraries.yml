@@ -762,7 +762,7 @@ libraries:
     deps: [HexRealClosure, HexSignDetTheory, HexSturmTheory, HexRealRootsTheory, HexPolyTheory, HexRealAlgebraicTheory, HexOrderedFnTheory, HexNumberFieldTheory]
     mathlib: true
     tauceti: true
-    done_through: 2
+    done_through: 3
     status: active
   HexSturmTheory:
     deps: [HexSturm, HexPolyTheory, HexRealRootsTheory]

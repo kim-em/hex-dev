@@ -182,11 +182,16 @@ theorem sqrt_le_rejected :
       | .ok (.error .absent) => true | _ => false) = true := by
   decide +kernel
 
-/-- Positive control: `(ε, 1)` isolates `√ε`. -/
+/-- Positive control: `(ε, 1)` isolates `√ε`, by `Descriptor.validate` and by
+`Descriptor.build`. -/
 theorem sqrt_between_accepted :
     (Descriptor.validate small.sign small.signature
         { context := small.signature, head := z * z - DensePoly.C ε,
-          lower := .finite ε, upper := .finite 1, indices := [], signs := [] }).isSome = true := by
+          lower := .finite ε, upper := .finite 1, indices := [], signs := [] }).isSome = true ∧
+    (match Descriptor.build small.sign small.signature
+        { context := small.signature, head := z * z - DensePoly.C ε,
+          lower := .finite ε, upper := .finite 1, indices := [], signs := [] } with
+      | .ok (.ok _) => true | _ => false) = true := by
   decide +kernel
 
 end Hex.RealClosure.KernelConformance.Infinitesimal

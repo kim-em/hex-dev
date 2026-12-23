@@ -2174,9 +2174,14 @@ its native check, or why no runtime check exists.
   cofactor or its replay records directly with the persistent split; the local cofactor's
   constant Bézout gcd is `splitBezout` (`conformance/HexRealClosure/Tests.lean:236`, `#eval`),
   on a different fixture: operand `X-3` over the head `(X²-2)(X-3)`.
-- False Bézout identities: the kernel instance `falseInverse_rejected` in `KernelChecker`
-  rejects a false inverse equation at the selected root through its joint signs; no instance
-  supplies a false Bézout cofactor pair or polynomial identity.
+- False Bézout identities: `HexRealClosure` has no checker of a Bézout identity, because the
+  inverse is recomputed from the operand and the defining polynomial (`Element.invert`:
+  pseudo-division when the first remainder is linear and the pseudo-remainder is a nonzero
+  constant, otherwise the extended gcd) rather than supplied, so no false-identity instance applies. The inverse record checker `Packing.Inverse.make?` binds the record's original
+  polynomial to the operand's native cofactor. In `KernelTower`, `nativeCofactor_accepted`
+  accepts the native cofactor `X/2` of `2X` at `1`, and `falseCofactor_rejected` rejects the
+  value-correct cofactor `1/2`, whose replayed signs `[1, 0]` pass. `falseInverse_rejected` in
+  `KernelChecker` rejects a false inverse equation at the selected root through its joint signs.
 - A policy omitting bisection with complete fallback: the policy loop
   (`conformance/HexRealClosure/RootPolicyTests.lean:89`, `#eval run`) runs the `.bounded` and
   `.whole` policies against `.standard`.
@@ -2188,7 +2193,7 @@ its native check, or why no runtime check exists.
   `HexRealClosureTheory/LocalSampleTests.lean:93` and run natively in
   `conformance/HexRealClosure/LocalSampleTests.lean:125` (`#eval run`).
 - Joint nested realization: there is no kernel instance of `Nested.export?`. The concrete run is `#eval run` in
-  `adapters/HexRealClosureTheory/SampleExportTests.lean:199`; `export_holds` proves the
+  `adapters/HexRealClosureTheory/SampleExportTests.lean:222`; `export_holds` proves the
   general statement.
 - Trivial backend agreement: proved for every suffix by the examples in
   `HexRealClosureTheory/TrivialTowerTests.lean:40`; the compiled runner
