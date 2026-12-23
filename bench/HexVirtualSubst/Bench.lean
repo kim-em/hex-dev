@@ -868,6 +868,114 @@ def prepDense (k : Nat) : Formula :=
     (.atom (MvPoly.Kernel.normalize ([([0, 1], 1)] ++ p.map (fun (i, c) => ([i, 0], -c)))) .lt)
 def dense (φ : Formula) := Kernel.elim 1 φ
 
+/-! The arithmetic axis splits into normalization and polynomial replay. For each of the
+`bits`, `arity` and `dense` ladders, `…Normalize` normalizes the polynomials of the input and of
+the substituted disjuncts (`Kernel.disjuncts`, before the output folds them) from a non-canonical form, each
+written twice in reverse order, so every term is sorted and merged with its copy; `…Replay` checks the exact output as a proposal
+(`Kernel.checkElim`), which replays the elimination and compares. -/
+
+/-- The elimination output of a ladder input, or `true` when it declines. -/
+def elimOutput (n : Nat) (φ : Formula) : Formula :=
+  match Kernel.elim n φ with
+  | .success ψ => ψ
+  | .declined _ => .tt
+/-- Each polynomial of `φ` and of the substituted disjuncts of eliminating coordinate `n` from
+`φ`, written twice in reverse canonical order. -/
+def unnormalized (n : Nat) (φ : Formula) : List ListPoly :=
+  let ds := match Kernel.disjuncts n φ { maxNodes := 1000000000, maxTerms := 1000000000 }
+      (Kernel.elimSet n φ) 0 0 with
+    | .success ds => ds
+    | .declined _ => []
+  (Formula.polys φ ++ ds.flatMap Formula.polys).map fun p => (p ++ p).reverse
+def normalizeAll (ps : List ListPoly) : List ListPoly := ps.map MvPoly.Kernel.normalize
+/-- The input at arity `n + 1` with its exact output. -/
+def replayInput (n : Nat) (φ : Formula) : Nat × Formula × Formula := (n, φ, elimOutput n φ)
+def replayCheck (p : Nat × Formula × Formula) : Bool :=
+  Kernel.checkElim .existsReal p.1 p.2.1 { output := p.2.2 }
+
+def prepBitsNormalize (k : Nat) := unnormalized 0 (prepBits k)
+def bitsNormalize (ps : List ListPoly) := normalizeAll ps
+/- Cost model: the two input polynomials, a bounded number of terms with coefficients of
+`O(k)` bits (the substituted disjuncts are constants and fold away); sorting compares exponent vectors of bounded length, and merging adds each
+coefficient of `O(k)` bits to its copy, one `O(k)`-bit addition per term: `Θ(k)`. -/
+setup_benchmark bitsNormalize k => k with prep := prepBitsNormalize
+  where {
+    paramSchedule := .custom #[1024, 4096, 16384, 65536]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+def prepBitsReplay (k : Nat) := replayInput 0 (prepBits k)
+def bitsReplay (p : Nat × Formula × Formula) := replayCheck p
+/- Cost model: the replay recomputes `bits`' elimination, an upper bound of `O(k²)` bit
+operations as for `bits`, and compares a bounded output with `O(k)`-bit coefficients:
+`O(k²)`; faster satisfies it. -/
+setup_benchmark bitsReplay k => k * k with prep := prepBitsReplay
+  where {
+    paramSchedule := .custom #[1024, 4096, 16384, 65536]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+def prepArityNormalize (k : Nat) := unnormalized (prepArity k).1 (prepArity k).2
+def arityNormalize (ps : List ListPoly) := normalizeAll ps
+/- Cost model: a bounded number of polynomials of a bounded number of terms whose exponent
+vectors have length `k + 1` or `k`; sorting and merging compare a bounded number of pairs of vectors,
+each `O(k)`, and add small coefficients: `Θ(k)`. -/
+setup_benchmark arityNormalize k => k with prep := prepArityNormalize
+  where {
+    paramSchedule := .custom #[16, 64, 256, 1024, 4096]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+def prepArityReplay (k : Nat) := replayInput (prepArity k).1 (prepArity k).2
+def arityReplay (p : Nat × Formula × Formula) := replayCheck p
+/- Cost model: the replay recomputes `arity`'s elimination, `Θ(k)`, and compares a bounded
+output over exponent vectors of length `k`, `Θ(k)`: `Θ(k)`. -/
+setup_benchmark arityReplay k => k with prep := prepArityReplay
+  where {
+    paramSchedule := .custom #[16, 64, 256, 1024, 4096]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+def prepDenseNormalize (k : Nat) := unnormalized 1 (prepDense k)
+def denseNormalize (ps : List ListPoly) := normalizeAll ps
+/- Cost model: a bounded number of polynomials over `y` holding `Θ(k)` terms in all (as the
+`dense` output, see the performance report); the merge sort of each doubled term list makes `O(T log T)` comparisons of
+exponent vectors of length one, and each merge adds two coefficients of `O(log k)` bits,
+which the model prices at unit cost: `Θ(k log k)`. -/
+setup_benchmark denseNormalize k => k * Nat.log2 (k + 1) with prep := prepDenseNormalize
+  where {
+    paramSchedule := .custom #[4, 16, 64, 256]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+def prepDenseReplay (k : Nat) := replayInput 1 (prepDense k)
+def denseReplay (p : Nat × Formula × Formula) := replayCheck p
+/- Cost model: the replay recomputes `dense`'s elimination, `Θ(k²)` term products with the
+same unpriced coefficient growth as `dense`, and compares the `Θ(k)`-term output: `Θ(k²)`. -/
+setup_benchmark denseReplay k => k * k with prep := prepDenseReplay
+  where {
+    paramSchedule := .custom #[4, 16, 64, 256]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
 /-- `⋀ᵢ (x - (i+1))² > 0` over one coordinate: `k` quadratics, each with a double root. -/
 def prepDoubleRoots (k : Nat) : Formula :=
   conj ((List.range k).map fun i : Nat =>
