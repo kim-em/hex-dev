@@ -372,7 +372,7 @@ private def isNamedSource (registered : Array Expr) (e : Expr) : MetaM Bool := d
       e.isAppOfArity ``Real.sqrt 1 || e.isAppOfArity ``Real.rpow 2 ||
       e.isConstOf ``Real.pi || e.isAppOfArity ``Real.exp 1 then return true
   if e.isAppOfArity ``HPow.hPow 6 then
-    isRealExponent e.getAppArgs[5]!
+    return ← isRealExponent e.getAppArgs[5]!
   return false
 
 -- A collection pass shares this cache across all closed real subterms. In
