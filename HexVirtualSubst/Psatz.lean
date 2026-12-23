@@ -209,15 +209,18 @@ def monomialCount (n d cap : Nat) : Nat := Id.run do
 positive, where it comes from (a conjunct index, or a square), and whether its strictness is
 only assumed (a non-strict linear conjunct, in the search with degeneracy splits). -/
 structure Item where
-  /-- The polynomial, known to be nonnegative. -/
+  /-- The polynomial factor, nonnegative under its source conjunct or by virtue of being a
+  square. -/
   poly : ListPoly
   /-- The degree of `poly`. -/
   deg : Nat
-  /-- Whether `poly` is strictly positive. -/
+  /-- Whether the factor is treated as strictly positive, either from its premise or from an
+  assumption recorded by `assumed`. -/
   strict : Bool
   /-- Where the item comes from: a conjunct index, or the polynomial whose square it is. -/
   source : Sum Nat ListPoly
-  /-- Whether the strictness is only assumed, for a non-strict linear conjunct. -/
+  /-- Whether a non-strict premise factor of degree at most one has been provisionally treated
+  as strictly positive. -/
   assumed : Bool := false
 
 instance : Inhabited Item := ⟨⟨[], 0, false, .inl 0, false⟩⟩
@@ -245,7 +248,8 @@ structure MinTree where
   count : Nat
   /-- The number of leaves, a power of two at least `count`; leaf `i` is at `size + i`. -/
   size : Nat
-  /-- The nodes, indexed from `1`, with the children of node `i` at `2 * i` and `2 * i + 1`. -/
+  /-- From index `1`, stores the padded leaf values and the minimum of the two children at each
+  internal index. -/
   node : Array Nat
 
 /-- The minimum tree of `ds`, with `size` the least power of two at least `ds.size`. -/
@@ -817,7 +821,9 @@ theorem weakGo_cons : ∀ (both : Bool) (φ : Formula) (todo : List (Bool × For
 /-- `weak` at constant native stack (`weak_eq_weakImpl`). -/
 @[inline] def weakImpl (φ : Formula) : Bool := weakGo [(false, φ)]
 
-/-- `weak` equals its constant-stack implementation `weakImpl`. -/
+/-- `weak` and `weakImpl` detect the same atoms: weak inequalities of degree at most one along
+the traversed conjunctions, disjunctions and biconditionals, also admitting strict inequalities
+of degree at most one beneath a biconditional. -/
 @[csimp] theorem weak_eq_weakImpl : @weak = @weakImpl := by
   funext φ; simp [weak, weakImpl, weakGo_cons, weakGo]
 
