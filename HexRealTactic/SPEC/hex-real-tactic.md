@@ -787,7 +787,9 @@ load average 108 to 266. Its median times:
 - **After the univariate method.** A `psatz` attempt costs 76 to 113 ms
   even when it fails at once: reifying the goal and evaluating its kernel
   form, which `virtual_subst` also pays. In first place it would add that to
-  every univariate win of 5 to 14 ms. Second, it costs a univariate goal
+  the univariate wins it is not skipped on, which are wins of 5 to 14 ms: on
+  `u1` and `u3` it fails in 96 and 86 ms, and the shape pass skips it on the
+  existential `u2` and `u4`. Second, it costs a univariate goal
   nothing, since the univariate method proves it first or ends dispatch with
   a checked false verdict.
 - **Before `virtual_subst`.** It proves `q1`, `q4` and `n3` 13 to 40% faster
@@ -922,8 +924,9 @@ the budgets ([#11409](https://github.com/kim-em/hex-dev/pull/11409)) let
 both `rcf` and `nra` decide four more instances
 (`zankl/matrix-1-all-11`, `-33`, `zankl/matrix-2-all-23` and `-25`) and
 lost none; `cad` decided the same instances in both trees. An attempt that
-the budgets used to end in an early decline now runs longer, to the
-heartbeat limit. The goals that ran to the wall clock before the change still do,
+the budgets used to end in an early decline, and that still fails, now runs
+longer, to the heartbeat limit; the four `nra` attempts behind the gains
+decide their goals in 18 to 95 s. The goals that ran to the wall clock before the change still do,
 in both trees: `zankl/matrix-1-all-9` and `-21` (`rcf`, `nra`),
 `zankl/matrix-2-all-9` (`rcf`, `cad`) and `zankl/matrix-1-all-7`, `-15`
 and `-20` (`cad`). At `maxHeartbeats 0`, `rcf` and `nra` decide
