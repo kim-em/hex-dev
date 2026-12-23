@@ -6,8 +6,9 @@ baseline `d67fba118d70fbb763782b2dcd5b814c2d922f15`. The interacting profile
 passes. The primary profile flags seven parameterized workloads: `runMatrices`
 and `runTree` at 128 are explained as allocator page churn introduced by
 [#11750](https://github.com/kim-em/hex-dev/pull/11750), with no algorithmic
-regression, and the other five are shared-host noise. The cross-toolchain
-comparison at `5b4e41d` and the earlier campaign are retained below unchanged.
+regression, and the other five crossed the threshold at isolated parameters with
+no established cause. The cross-toolchain comparison at `5b4e41d` and the
+earlier campaign remain below as evidence for their respective revisions.
 
 ## Current comparison
 
@@ -16,12 +17,17 @@ comparison at `5b4e41d` and the earlier campaign are retained below unchanged.
 The collector `scripts/bench/sturm_regression.py` requires both arms to share
 `lean-toolchain`, the LeanBench and Cli sources and the native harness pins. The
 recorded baseline `61153ea57e` is on Lean v4.35.0-rc3 with LeanBench `8a37daf`,
-so it cannot be paired with main under those guards. The baseline here is
+so it cannot be paired with main under those guards, and it is not an ancestor
+of main. The designated Phase 6 baseline is
 `d67fba118d70fbb763782b2dcd5b814c2d922f15`, the v4.37.0 bump
-([#11645](https://github.com/kim-em/hex-dev/pull/11645)). Its toolchain, LeanBench
-pin `6bec307b3` and registration sources equal those of the candidate, main
-`03c1bc44535e6596dfc6dbc9bbffcdd972dee01f`. From the candidate to main
-`24eb775931`, the benchmark import cone changes only `lakefile.lean` targets.
+([#11645](https://github.com/kim-em/hex-dev/pull/11645)) and the most recent
+commit comparable with main on both the toolchain and the benchmark harness.
+Its toolchain, LeanBench pin `6bec307b3` and registration sources equal those of
+the candidate, main `03c1bc44535e6596dfc6dbc9bbffcdd972dee01f`. From
+`03c1bc4453` to main `33c1fc80ed`, Lake target definitions changed, and
+`bench/HexSignDet/Input.lean` gained an unsupported-parameter check. The check
+runs during preparation, outside the timed body. Preparation can still affect
+the heap layout the timed body sees.
 
 | Binary | SHA-256 |
 | --- | --- |
@@ -33,8 +39,9 @@ pin `6bec307b3` and registration sources equal those of the candidate, main
 
 Both profiles passed their binding and correctness preflights. Each ran the
 collector's four trial-major adjacent AB/BA blocks on one automatically leased
-CPU, under a 32 GiB memory cap, with the pinned ten-percent guard. Every export
-is retained. No candidate source, guard or tool source changed during either run.
+CPU, under a 32 GiB memory cap, with the pinned ten-percent guard. This README
+records the summary; the raw exports are kept in scratch storage, not in the
+repository. No candidate source, guard or tool source changed during either run.
 
 ### Result
 
@@ -182,10 +189,7 @@ array in place, while the literal path releases `p` and allocates a new array.
 | --- | --- |
 | `runMatrices` @128 | Explained: allocator page churn introduced by [#11750](https://github.com/kim-em/hex-dev/pull/11750), about 3.0 k user instructions per mimalloc page cycle (confirmed on three points: 3.09 k, 2.99 k, 2.9 k), no algorithmic regression. Trigger unknown; heap-constant hypothesis refuted (objdump plus heap-allocated variant); untested candidate: the in-place `scale c⁻¹ p` versus freeing and reallocating, from #11750. Timed source and output are unchanged. The declared Θ(s·(log₂ s + 1)) model check passes in all four blocks (β −0.032, −0.064, −0.048, −0.067; tolerance 0.15). |
 | `runTree` @128 | Explained: the same allocator page churn introduced by #11750, no algorithmic regression; same trigger status as `runMatrices`. The candidate's declared-model verdict is inconclusive in all four blocks (β −0.151 to −0.176; tolerance 0.15). |
-| `runSolvers`, `Joint.runDirect`, `runQueries`, `Joint.runCompletion`, `Height.runReduce` | Shared-host noise: isolated parameters, block ratios that vary in sign or size, and neighbouring parameters that are stable or improved. No end-to-end workload regresses. |
-
-The noise dispositions follow the realistic-corpus criterion of the RCF
-coordinator's decision 71(a). No end-to-end workload regresses.
+| `runSolvers`, `Joint.runDirect`, `runQueries`, `Joint.runCompletion`, `Height.runReduce` | Crossed the threshold at isolated parameters, with block ratios that vary in sign or size and neighbouring parameters that are stable or improved; no cause is established. |
 
 ### Known limit: layout-sensitive allocator page churn
 
@@ -197,8 +201,9 @@ Whether a page empties depends on the heap layout left by earlier allocations,
 so an unchanged computation can move between the two regimes after an unrelated
 change to how its inputs were built. This is a property of the allocator under
 that access pattern, and it can affect any caller with a similar pattern, not
-only these benchmarks. At n=128 it adds 36.7% to `runMatrices` and 8.1% to
-`runTree`; the other registered parameters are unaffected.
+only these benchmarks. At n=128 it adds 36.7% to the retired user instructions
+per call of `runMatrices` and 8.1% to those of `runTree`; the paired recheck
+found ratios of 0.97–1.05 at the other registered parameters.
 
 ## Cross-toolchain comparison at 5b4e41d
 
@@ -210,11 +215,10 @@ report and run context, with a [primary](main-5b4e41d-v1/primary/manifest.json),
 
 ### Baseline and binaries
 
-No benchmark baseline is tagged. `61153ea57` is the most recent committed
-baseline on main, the case [Phase 6](../../../PLAN/Phase6.md#exit-criteria)
-provides for before any release is tagged. It is the earlier campaign's
-primary baseline. That campaign's interacting baseline `bfa40a88c` is not on
-main's history, so both profiles here use `61153ea57`.
+No benchmark baseline is tagged. `61153ea57` is the earlier campaign's
+committed primary baseline; it is not an ancestor of main. That campaign's
+interacting baseline `bfa40a88c` is not on main's history either, so both
+profiles here use `61153ea57`.
 
 The baseline was built from `61153ea57` plus one build fix: the
 `#define _GNU_SOURCE` that [#11061](https://github.com/kim-em/hex-dev/pull/11061)
@@ -588,6 +592,5 @@ exports and exercise completion of all simulated blocks with a stub checker retu
 compiled checker returns 2 on below-floor rows. An inconsistent checker pass is
 also refused by the collector. These controls collect no benchmark measurements.
 
-The unresolved requirements are investigation and resolution of the two primary
-regression findings, followed by the applicable final computational acceptance.
-No library phase or publication eligibility is advanced by these results.
+The two flags in this campaign had no confirmed source cause; the
+[current comparison](#current-comparison) supplies the Phase 6 evidence.

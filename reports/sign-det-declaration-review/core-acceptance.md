@@ -12,19 +12,15 @@ the real-closure family.
 The individual source assessments indexed in the [review README](README.md)
 cover every handwritten core declaration. The
 [core declaration-use capture](core-use/README.md), bound to main commit
-`5b4e41d98b41b5d6e3fc704810be665598c07bc7`, checks them against a scoped kernel
-capture: 759 handwritten declarations, 98 structure fields and 46 private
-helpers in 58 core modules, each private helper on a path to a handwritten
-public interface. It records an individual retain or remove decision for each
-of the 167 public declarations outside every production path, and leaves no
-API or integration decision open. The 137 retained declarations have stated
-reasons in the [public dispositions](core-use/public-dispositions.md). The 30
-`remove` decisions are the unused cross-level dependency envelope;
-[#11576](https://github.com/kim-em/hex-dev/pull/11576) deleted `Dependencies`,
-`DependenciesCodec`, their fixture, example and manual section. Hex-real-closure
-owns the cross-level requirement and its producer accounting in its SPEC.
-No declaration is retained because it compiled, passed a linter or has a
-reference count.
+`bfb21fa5ae01280f2dd387979aa4f5a1e82aea9b`, checks them against a scoped kernel
+capture: 774 handwritten declarations, 90 structure fields and 49 private
+helpers in 57 core modules, each private helper on a path to a handwritten
+public interface. It records an individual decision for each of the 143 public
+declarations without an external-core production path, and leaves no API or integration
+decision open. All 143 are retained, with stated reasons in the
+[public dispositions](core-use/public-dispositions.md); no declaration is
+recorded for removal. No declaration is retained because it compiled, passed a
+linter or has a reference count.
 
 The CI-built `HexSignDetTheory.Diagnostics.Lint` runs the environment linters,
 including `docBlame` and `docBlameThm`, over the `HexSignDet` root. Its exact
@@ -35,35 +31,43 @@ other finding fails the build.
 ## Native regression comparison
 
 The [current comparison](../bench-results/sign-det-phase6-comparison/README.md#current-comparison)
-measures main commit `5b4e41d98b41b5d6e3fc704810be665598c07bc7` against
-`61153ea57efbef51a909cead7d0cd4e6be679541`. No benchmark baseline is tagged;
-`61153ea57` is the most recent committed baseline on main, as
-[Phase 6](../../PLAN/Phase6.md#exit-criteria) requires in that case. All 31
-primary workloads and both interacting workloads ran in four adjacent AB/BA
-blocks on leased CPUs under the pinned ten-percent guard. All five joint
-workloads pass at every parameter, including the two parameters the earlier
-campaign flagged: direct checking at 127 changes by +2.91% and reduced
-production at 255 by +4.41%. The largest joint change is +5.79%.
+measures main commit `03c1bc44535e6596dfc6dbc9bbffcdd972dee01f` against
+`d67fba118d70fbb763782b2dcd5b814c2d922f15`. No benchmark baseline is tagged.
+`d67fba118d` is the designated [Phase 6](../../PLAN/Phase6.md#exit-criteria)
+baseline: the v4.37.0 bump, it is the most recent commit that can be compared
+fairly with main, with toolchain, LeanBench pin and registration sources equal
+to the candidate's. The earlier recorded baseline `61153ea57e` cannot be used:
+it is on Lean v4.35.0-rc3 with a different harness, and it is not an ancestor
+of main. From `03c1bc4453` to the accepted source `33c1fc80ed` below, Lake
+target definitions changed, and `bench/HexSignDet/Input.lean` gained an
+unsupported-parameter check. The check runs during preparation, outside the
+timed body. Preparation can still affect the heap layout the timed body sees.
+The comparison README records the summary; the raw exports are kept in scratch
+storage, not in the repository.
 
-The guard flags four phase microbenchmarks and one maximal-matrix parameter.
-Paired bisection over four chained commit pairs gives these dispositions:
+All 31 primary workloads and both interacting workloads ran in four adjacent
+AB/BA blocks on one leased CPU under the pinned ten-percent guard. The
+interacting profile passes. The primary guard reports `regression`, with 24
+passing and seven flagged workloads. The passing workloads include every
+fixed, nested, shared-root and maximal workload and `Joint.runReduced`,
+`Joint.runCheckDirect`, `Joint.runCheckReduced` and `Joint.runComparison`. The
+flagged workloads are parameterized:
 
 | Workload | Disposition |
 | --- | --- |
-| `runMatrices` | +7–24% direct, attributed to the toolchain bump [#11104](https://github.com/kim-em/hex-dev/pull/11104) (v4.36.0 to v4.37.0-rc2). That single commit carries the change (+12–26%); it changes no executable code on the measured path. Accepted. |
-| `runQueries` | Reproduced direct regression (+10–35% at most parameters in both rounds), not localized by the pairs. The executable source of its path is unchanged in this repository after the first pair, so it cannot be attributed to source here. |
-| `runSolvers`, `Height.runReduce`, `Height.runCheck` | Inconclusive in both rounds. The flags fall at isolated or small parameters and move between pairs and rounds. From 65536 up the `Height` parameters agree within 8%. |
-| `runSigns` | Reproducible +2–10% in the last pair; flagged at 64 and 128 in the first direct run, below the threshold in the direct rerun. |
-| `MaximalMatrix.runTensorCheck` | One flag at the smallest parameter, not reproduced by any pair. |
+| `runMatrices` @128 (+37.4%) | Accepted known limit: allocator page churn introduced by [#11750](https://github.com/kim-em/hex-dev/pull/11750), about 3.0 k user instructions per mimalloc page cycle, no algorithmic regression. The trigger is unknown; the hypothesis that heap constants kept the page occupied is refuted. Timed source and output are unchanged, and the declared model check passes in all four blocks. |
+| `runTree` @128 (+13.3%) | Accepted known limit: the same allocator page churn, no algorithmic regression. The declared-model verdict is inconclusive in all four blocks. |
+| `runSolvers`, `Joint.runDirect`, `runQueries`, `Joint.runCompletion`, `Height.runReduce` | Crossed the threshold at isolated parameters, with block ratios that vary in sign or size and neighbouring parameters that are stable or improved; no cause is established. |
 
-The end-to-end joint, nested, shared-root, maximal and interacting workloads
-pass. Bisection and its limits are in the
-[comparison README](../bench-results/sign-det-phase6-comparison/README.md#bisection).
+The page churn needs no fix for this acceptance. Hardware counters, the
+bisection to #11750, the allocator attribution and the retained data for the
+known limit, layout-sensitive allocator page churn at n=128, are in the
+[comparison README](../bench-results/sign-det-phase6-comparison/README.md#known-limit-layout-sensitive-allocator-page-churn).
 
 ## Native computation and trust
 
 Production and checking run natively in Lean. A comment- and string-aware scan
-of the umbrella, the 56 core modules and the 15 core conformance modules finds
+of the umbrella, the 57 core modules and the 15 core conformance modules finds
 no admission token, no `native_decide`, no `implemented_by` and no `@[extern]`.
 No core module imports Mathlib or Tau Ceti. External CAS results are
 conformance oracles only, never runtime inputs. The library exposes no
@@ -71,8 +75,8 @@ irreducibility or field-construction claim: coefficient fields and their sign
 functions are caller-supplied, and the compiled `hexsigndet_field_checks`
 exercises the public operations over ℚ(∛2) and the quartic field of √2 and √3.
 
-On source `4d0f8ca43`, main `04d851bef` with this report's documentation
-commits, the following passes on `leanprover/lean4:v4.37.0-rc2` (21,163 jobs):
+On main `33c1fc80ed89bda93a0e9aa397ec655140753430`, the following passes on
+`leanprover/lean4:v4.37.0` (21,287 jobs):
 
 ```sh
 lake build HexSignDet HexSignDetTheory HexSignDetTheoryDiagnostics \
@@ -80,7 +84,7 @@ lake build HexSignDet HexSignDetTheory HexSignDetTheoryDiagnostics \
   hexsigndet_field_checks hexsigndet_bench hexsigndet_interacting_bench \
   $(for f in conformance/HexSignDet/*.lean; do m=${f#conformance/}; echo "+${m%.lean}" | tr / .; done)
 .lake/build/bin/hexsigndet_field_checks   # 33/33 checks pass
-.lake/build/bin/hexsigndet_bench verify
+.lake/build/bin/hexsigndet_bench verify   # all 34 benchmarks pass
 python3 scripts/check_phase7.py
 python3 scripts/check_dag.py
 python3 scripts/ci/check_benches_mathlib_free.py
@@ -88,8 +92,10 @@ python3 scripts/ci/check_named_admissions.py
 python3 scripts/release/check_manual_split.py
 ```
 
-No warning comes from a SignDet module. The source scan is reproducible from
-the repository root:
+The only build warning is Lake's module-system note that the non-module
+diagnostics file `conformance/HexSignDetTheory/Diagnostics/Lint.lean` imports
+`Mathlib.Tactic.Linter.Lint`. The source scan is reproducible from the
+repository root and reports 73 files:
 
 ```sh
 python3 - <<'PY'
@@ -120,13 +126,20 @@ Signatures and docstrings are pulled from source; its examples are checked
 Sturm chapter for the shared query. The correspondence section pulls
 `determine_correct` and `buildRoots_roots` from source.
 
-The complete manual was rendered from `1e8f05d`, whose chapter is
-byte-identical to current main. The rendered chapter, sections 39.8.1–39.8.8,
-was visually inspected at 1,440 and 390 pixels. Navigation, prose, declaration
-cards and example code render correctly; only wide signature and code boxes
-scroll horizontally at 390 pixels. The chapter has no tables, and the removed
-"Shared coefficient evidence" section is absent. No tutorial is anchored to
-this library. The library is unreleased; its development
+The chapter was rendered alone from main `33c1fc80ed`. The index and all eight
+section pages were produced and checked structurally: section titles,
+declaration cards, and the derivative-descriptor paragraph naming
+`buildRootsImpl`, `buildRootsWith`, `MomentCache` and `buildRootsWith_eq`.
+That render exits with status 1 because the cross-chapter link to the Sturm
+chapter (`hex-sturm`) has no destination in a lone chapter, as expected;
+cross-chapter references are checked by CI's full `HexManual` build, which
+succeeded for main `d3f9b43097` in [run 51322911906](https://github.com/kim-em/hex-dev/actions/runs/51322911906). The
+complete manual rendered from `1e8f05d`, sections 39.8.1–39.8.8, was visually
+inspected at widths of 1,440 and 390 pixels. In that render, navigation, prose,
+declaration cards and example code displayed correctly, with horizontal
+scrolling confined to wide signature and code boxes at 390 pixels. The chapter has no tables, and the removed "Shared
+coefficient evidence" section is absent. No tutorial is anchored to this
+library. The library is unreleased; its development
 [README](../../HexSignDet/README.md) describes development imports.
 
 ## Phase criteria
@@ -134,13 +147,13 @@ this library. The library is unreleased; its development
 | Requirement | Evidence |
 | --- | --- |
 | Linter and docstrings | `Diagnostics.Lint` over the `HexSignDet` root, with exact deriving-handler guard. |
-| No dead or unreferenced declarations | Core-use capture with zero open decisions; the 30 unused envelope declarations removed in #11576. |
-| Regression check | Comparison against the most recent committed baseline, with the dispositions above. |
+| No dead or unreferenced declarations | Core-use capture with zero open decisions; each of the 143 public declarations for which it found no term-reference path to a production client outside the core retained with a stated reason. |
+| Regression check | Comparison against the designated baseline `d67fba118d`, with the dispositions and accepted known limit above. |
 | Native computation | Source scan above; runtime oracles absent. |
 | Field or irreducibility evidence | No such claim exposed. |
 | Chapter builds and examples typecheck | `HexManual.Chapters.HexSignDet` builds; `check_phase7.py` passes. |
-| Rendered HTML inspected | Desktop and 390-pixel inspection above. |
+| Rendered HTML inspected | Structural check of the `33c1fc80ed` chapter render; desktop and 390-pixel inspection of the `1e8f05d` render. |
 | Computational/proof boundary | Stated in the chapter's introduction and correspondence section. |
-| Cross-references | Sturm and companion references resolve. |
+| Cross-references | Sturm and companion references, resolved by CI's full `HexManual` build. |
 | Tutorials and published README | None anchored; library unreleased. |
 | Carried deferrals | None: no SPEC row is deferred, so there is no `reports/deferrals/HexSignDet.md`. |

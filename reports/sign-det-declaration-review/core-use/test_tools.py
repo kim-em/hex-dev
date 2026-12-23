@@ -5,6 +5,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -235,7 +236,10 @@ class ArchiveTests(unittest.TestCase):
 
     def test_readme_facts_are_checked(self):
         path = self.base / 'README.md'
-        path.write_text(path.read_text().replace('| Core modules | 58 |', '| Core modules | 59 |'))
+        text = path.read_text()
+        row = re.search(r'^\| Core modules \| (\d+) \|$', text, re.M)
+        self.assertIsNotNone(row)
+        path.write_text(text.replace(row[0], f'| Core modules | {int(row[1]) + 1} |'))
         self.rebind(path.name)
         with self.assertRaisesRegex(ValueError, 'README facts differ'):
             self.run_check()
