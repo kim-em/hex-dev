@@ -295,7 +295,8 @@ structure ProviderKey where
 /-- Semantic fields are compared first, then canonical expression identity. -/
 def ProviderKey.agrees (a b : ProviderKey) : Bool :=
   a.capability == b.capability && a.structureId == b.structureId &&
-    a.instances.size == b.instances.size && a.localInstances == b.localInstances &&
+    a.instances.size == b.instances.size && a.localInstances.size == b.localInstances.size &&
+    (a.localInstances.zip b.localInstances).all (fun ((n, x), (m, y)) => n == m && x.equal y) &&
     isSameExpr a.carrier b.carrier &&
     (a.instances.zip b.instances).all fun (x, y) => isSameExpr x y
 

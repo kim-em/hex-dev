@@ -117,9 +117,8 @@ run_meta do
     let entry : LocalInstance := { className := ``Inhabited, fvar := mkConst ``instInhabitedNat }
     let outcome ← withTheReader Meta.Context
       (fun ctx => { ctx with localInstances := ctx.localInstances.push entry }) (reflectRing x)
-    match outcome with
-    | .success _ _ => pure ()
-    | o => throwError "no selection: {o.toMessageData (fun _ => "entry")}"
+    let .success entry _ := outcome | throwError "{outcome.toMessageData (fun _ => "entry")}"
+    unless entry.conversion.provider.id == residueCoefficientsId do throwError "wrong provider"
   logInfo "a local instance that is not a free variable is part of the selection key"
 
 private def declineProbe (p : Nat) (reason : String) : MetaM Unit := do
