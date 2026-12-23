@@ -1,0 +1,157 @@
+Hex.CAD.Bench.circleParabolaQE    [fixed] repeats=5
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=1121e83, 2026-12-23T01:32:22Z, host=dev-desktop
+  repeat 0  16.226 ms
+  repeat 1  16.266 ms
+  repeat 2  16.326 ms
+  repeat 3  16.424 ms
+  repeat 4  16.279 ms
+  median: 16.279 ms    min: 16.226 ms    max: 16.424 ms
+  hash: all repeats agree
+  observed hash: 0xa8b9893ba6bac33d
+  expected hash: matches
+  peak RSS: 78_784 kB..79_816 kB (across 5 ok repeat(s))
+
+Hex.CAD.Bench.kahanCentreQE    [fixed] repeats=5
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=1121e83, 2026-12-23T01:32:23Z, host=dev-desktop
+  repeat 0  140.146 ms
+  repeat 1  140.318 ms
+  repeat 2  138.574 ms
+  repeat 3  141.204 ms
+  repeat 4  140.093 ms
+  median: 140.146 ms    min: 138.574 ms    max: 141.204 ms
+  hash: all repeats agree
+  observed hash: 0x59e6eec17903c3c3
+  expected hash: matches
+  peak RSS: 79_032 kB..79_952 kB (across 5 ok repeat(s))
+
+Hex.CAD.Bench.kahanCentreMcCallumQE    [fixed] repeats=5
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=1121e83, 2026-12-23T01:32:24Z, host=dev-desktop
+  repeat 0  109.274 ms
+  repeat 1  108.986 ms
+  repeat 2  109.125 ms
+  repeat 3  108.510 ms
+  repeat 4  109.042 ms
+  median: 109.042 ms    min: 108.510 ms    max: 109.274 ms
+  hash: all repeats agree
+  observed hash: 0x727b620141ee8ae3
+  expected hash: matches
+  peak RSS: 78_964 kB..80_408 kB (across 5 ok repeat(s))
+
+Hex.CAD.Bench.kahanCentreLazardQE    [fixed] repeats=5
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=1121e83, 2026-12-23T01:32:26Z, host=dev-desktop
+  repeat 0  90.000 ms
+  repeat 1  90.600 ms
+  repeat 2  89.815 ms
+  repeat 3  89.803 ms
+  repeat 4  89.677 ms
+  median: 89.815 ms    min: 89.677 ms    max: 90.600 ms
+  hash: all repeats agree
+  observed hash: 0x2a0af7b568aaa891
+  expected hash: matches
+  peak RSS: 79_352 kB..80_476 kB (across 5 ok repeat(s))
+
+Hex.CAD.Bench.davenportHeintzQE    [fixed] repeats=5
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=1121e83, 2026-12-23T01:32:27Z, host=dev-desktop
+  repeat 0  84.834 ms
+  repeat 1  79.360 ms
+  repeat 2  82.093 ms
+  repeat 3  79.077 ms
+  repeat 4  81.894 ms
+  median: 81.894 ms    min: 79.077 ms    max: 84.834 ms
+  hash: all repeats agree
+  observed hash: 0x11613206215f6e8a
+  expected hash: matches
+  peak RSS: 78_532 kB..79_236 kB (across 5 ok repeat(s))
+
+Hex.CAD.Bench.quadraticRootQE    [fixed] repeats=5
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=1121e83, 2026-12-23T01:32:28Z, host=dev-desktop
+  repeat 0  10.255 ms
+  repeat 1   9.789 ms
+  repeat 2  10.151 ms
+  repeat 3  10.400 ms
+  repeat 4   9.809 ms
+  median: 10.151 ms    min: 9.789 ms    max: 10.400 ms
+  hash: all repeats agree
+  observed hash: 0x47fe04da73430963
+  expected hash: matches
+  peak RSS: 78_564 kB..79_756 kB (across 5 ok repeat(s))
+
+Hex.CAD.Bench.boundedAboveQE    [fixed] repeats=5
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=1121e83, 2026-12-23T01:32:29Z, host=dev-desktop
+  repeat 0  7.777 ms
+  repeat 1  7.784 ms
+  repeat 2  7.740 ms
+  repeat 3  7.706 ms
+  repeat 4  7.883 ms
+  median: 7.777 ms    min: 7.706 ms    max: 7.883 ms
+  hash: all repeats agree
+  observed hash: 0x5cea962d6a9bb439
+  expected hash: matches
+  peak RSS: 79_440 kB..79_704 kB (across 5 ok repeat(s))
+
+Hex.CAD.Bench.kahanAxisMcCallumQE    [fixed] repeats=5
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=1121e83, 2026-12-23T01:32:29Z, host=dev-desktop
+  repeat 0  1.521 s
+  repeat 1  1.521 s
+  repeat 2  1.525 s
+  repeat 3  1.523 s
+  repeat 4  1.507 s
+  median: 1.521 s    min: 1.507 s    max: 1.525 s
+  hash: all repeats agree
+  observed hash: 0x1bd41b2a7cdc20b5
+  expected hash: matches
+  peak RSS: 81_200 kB..82_104 kB (across 5 ok repeat(s))
+
+Hex.CAD.Bench.kahanAxisLazardQE    [fixed] repeats=5
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=1121e83, 2026-12-23T01:32:39Z, host=dev-desktop
+  repeat 0  1.298 s
+  repeat 1  1.309 s
+  repeat 2  1.308 s
+  repeat 3  1.292 s
+  repeat 4  1.304 s
+  median: 1.304 s    min: 1.292 s    max: 1.309 s
+  hash: all repeats agree
+  observed hash: 0x49d4e4ae54a2e755
+  expected hash: matches
+  peak RSS: 81_420 kB..82_324 kB (across 5 ok repeat(s))
+
+Hex.CAD.Bench.phi2LazardQE    [fixed] repeats=5
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=1121e83, 2026-12-23T01:32:48Z, host=dev-desktop
+  repeat 0  1.668 s
+  repeat 1  1.657 s
+  repeat 2  1.664 s
+  repeat 3  1.658 s
+  repeat 4  1.646 s
+  median: 1.658 s    min: 1.646 s    max: 1.668 s
+  hash: all repeats agree
+  observed hash: 0x91b0cf6683dee310
+  expected hash: matches
+  peak RSS: 80_848 kB..82_204 kB (across 5 ok repeat(s))
+
+Hex.CAD.Bench.certifyKahanCentre    [fixed] repeats=5
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=1121e83, 2026-12-23T01:32:58Z, host=dev-desktop
+  repeat 0  630.881 ms
+  repeat 1  631.336 ms
+  repeat 2  631.235 ms
+  repeat 3  623.486 ms
+  repeat 4  626.929 ms
+  median: 630.881 ms    min: 623.486 ms    max: 631.336 ms
+  hash: all repeats agree
+  observed hash: 0xc9a0f6a5aa7510a8
+  expected hash: matches
+  peak RSS: 85_116 kB..85_440 kB (across 5 ok repeat(s))
+
+Hex.CAD.Bench.certifyPhi2    [fixed] repeats=5
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=1121e83, 2026-12-23T01:33:03Z, host=dev-desktop
+  repeat 0  5.075 s
+  repeat 1  5.066 s
+  repeat 2  5.029 s
+  repeat 3  5.071 s
+  repeat 4  5.077 s
+  median: 5.071 s    min: 5.029 s    max: 5.077 s
+  hash: all repeats agree
+  observed hash: 0x2992a20517645cd6
+  expected hash: matches
+  peak RSS: 126_292 kB..127_852 kB (across 5 ok repeat(s))
+
+exported to block2-A-fixed.jsonl
