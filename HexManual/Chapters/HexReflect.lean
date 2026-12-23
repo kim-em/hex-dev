@@ -258,19 +258,21 @@ The executable library is Mathlib-free. Mathlib enters only in
 tag := "hex-reflect-theory"
 %%%
 
-`HexReflectTheory` shows that a Mathlib ring homomorphism agreeing with the
-integer cast satisfies a provider's coefficient laws, translates Mathlib
-characteristic evidence into the Grind form used by characteristic-aware
-normalization, and states the conversion theorem through
-`HexMvPolyTheory.equiv`, described in
-{ref "hex-mv-poly-theory"}[the `HexMvPoly` correspondence]. The converted
-polynomial lies in `MvPolynomial (Fin n) C` over the provider's commutative
-coefficient semiring `C`. The provider interprets coefficients by a function
-`C → R` satisfying its coefficient laws. Given a ring homomorphism
-`f : C →+* R` whose underlying function is that interpretation, evaluating the
-polynomial in the source ring `R`, with coefficients mapped by `f` and
-variables by the sealed atoms, gives the denotation of the reflected
-expression. For the integer provider `C` is `ℤ` and `f` is the integer cast.
+`HexReflectTheory` states the conversion theorem for Mathlib's
+`MvPolynomial (Fin n) C` through `HexMvPolyTheory.equiv`, described in
+{ref "hex-mv-poly-theory"}[the `HexMvPoly` correspondence], and translates
+Mathlib characteristic evidence into the Grind form used by
+characteristic-aware normalization. A provider quotes a coefficient type
+`C`, a map `ofInt : ℤ → C`, and an interpretation `C → R` in the source ring
+`R` with its coefficient laws. The Mathlib conversion theorems require `C` to
+be a commutative semiring, and take those laws and a ring homomorphism
+`f : C →+* R` whose underlying function is the interpretation; evaluating the
+converted polynomial with coefficients mapped by `f` and variables by the
+sealed atoms gives the denotation of the reflected expression. Separately, when `C` is a
+ring, {name}`HexReflectTheory.coeffLaws_ofRingHom` supplies the coefficient
+laws for any ring homomorphism `f` with `f (ofInt k) = k` for every integer
+`k`. For the integer provider `C` is `ℤ`, `f` is the integer cast, and its
+conversion theorems below need no laws as hypotheses.
 
 {docstring HexReflectTheory.coeffLaws_ofRingHom}
 
