@@ -44,14 +44,14 @@ abbrev Exps (p : KPoly) : Prop := ∀ t ∈ p, P t.1
 
 variable {P}
 
-theorem exps_insert {t : MvPoly.Kernel.Term Int} {p : KPoly} (ht : P t.1) (hp : Exps P p) :
+private theorem exps_insert {t : MvPoly.Kernel.Term Int} {p : KPoly} (ht : P t.1) (hp : Exps P p) :
     Exps P (MvPoly.Kernel.insert t p) := by
   intro u hu
   rcases MvPoly.Kernel.exp_mem_insert hu with he | ⟨w, hw, he⟩
   · rw [he]; exact ht
   · rw [he]; exact hp w hw
 
-theorem exps_insertSum {p q : KPoly} (hp : Exps P p) (hq : Exps P q) :
+private theorem exps_insertSum {p q : KPoly} (hp : Exps P p) (hq : Exps P q) :
     Exps P (MvPoly.Kernel.insertSum p q) := by
   induction p with
   | nil => exact hq
@@ -59,7 +59,7 @@ theorem exps_insertSum {p q : KPoly} (hp : Exps P p) (hq : Exps P q) :
     exact exps_insert (hp t (List.mem_cons_self ..))
       (ih fun u hu ↦ hp u (List.mem_cons_of_mem _ hu))
 
-theorem exps_merge (fuel : Nat) {p q : KPoly} (hp : Exps P p) (hq : Exps P q) :
+private theorem exps_merge (fuel : Nat) {p q : KPoly} (hp : Exps P p) (hq : Exps P q) :
     Exps P (MvPoly.Kernel.merge fuel p q) := by
   induction fuel generalizing p q with
   | zero =>
@@ -85,18 +85,18 @@ theorem exps_merge (fuel : Nat) {p q : KPoly} (hp : Exps P p) (hq : Exps P q) :
           · exact ih hts hus
           · exact List.forall_mem_cons.2 ⟨hp t (List.mem_cons_self ..), ih hts hus⟩
 
-theorem exps_add {p q : KPoly} (hp : Exps P p) (hq : Exps P q) :
+private theorem exps_add {p q : KPoly} (hp : Exps P p) (hq : Exps P q) :
     Exps P (MvPoly.Kernel.add p q) :=
   exps_merge _ hp hq
 
-theorem exps_sumRows {ps : List KPoly} (h : ∀ p ∈ ps, Exps P p) :
+private theorem exps_sumRows {ps : List KPoly} (h : ∀ p ∈ ps, Exps P p) :
     Exps P (MvPoly.Kernel.sumRows ps) := by
   induction ps with
   | nil => simp [MvPoly.Kernel.sumRows]
   | cons p ps ih =>
     exact exps_add (h p (List.mem_cons_self ..)) (ih fun q hq ↦ h q (List.mem_cons_of_mem _ hq))
 
-theorem exps_mergeRound : ∀ {ps : List KPoly}, (∀ p ∈ ps, Exps P p) →
+private theorem exps_mergeRound : ∀ {ps : List KPoly}, (∀ p ∈ ps, Exps P p) →
     ∀ p ∈ MvPoly.Kernel.mergeRound ps, Exps P p
   | [], _ => by simp [MvPoly.Kernel.mergeRound]
   | [p], h => by simpa [MvPoly.Kernel.mergeRound] using h
@@ -106,7 +106,7 @@ theorem exps_mergeRound : ∀ {ps : List KPoly}, (∀ p ∈ ps, Exps P p) →
     · exact exps_add (h p (by simp)) (h q (by simp))
     · exact exps_mergeRound (fun s hs ↦ h s (by simp [hs])) r hr
 
-theorem exps_mergeRows (fuel : Nat) {ps : List KPoly} (h : ∀ p ∈ ps, Exps P p) :
+private theorem exps_mergeRows (fuel : Nat) {ps : List KPoly} (h : ∀ p ∈ ps, Exps P p) :
     Exps P (MvPoly.Kernel.mergeRows fuel ps) := by
   induction fuel generalizing ps with
   | zero =>
@@ -120,7 +120,7 @@ theorem exps_mergeRows (fuel : Nat) {ps : List KPoly} (h : ∀ p ∈ ps, Exps P 
     | [p], h => simpa [MvPoly.Kernel.mergeRows] using h
     | _ :: _ :: _, h => exact ih (exps_mergeRound h)
 
-theorem exps_mapCoeffs (f : Int → Int) {p : KPoly} (hp : Exps P p) :
+private theorem exps_mapCoeffs (f : Int → Int) {p : KPoly} (hp : Exps P p) :
     Exps P (MvPoly.Kernel.mapCoeffs f p) := by
   intro u hu
   obtain ⟨w, hw, he⟩ := MvPoly.Kernel.exp_mem_mapCoeffs f hu
@@ -131,7 +131,7 @@ end Arity
 /-- All exponent lists have length `n`. -/
 abbrev Arity (n : Nat) (p : KPoly) : Prop := Exps (fun e ↦ e.length = n) p
 
-theorem arity_mul {n : Nat} {p q : KPoly} (hp : Arity n p) (hq : Arity n q) :
+private theorem arity_mul {n : Nat} {p q : KPoly} (hp : Arity n p) (hq : Arity n q) :
     Arity n (MvPoly.Kernel.mul p q) := by
   apply exps_mergeRows
   intro r hr
@@ -144,49 +144,49 @@ theorem arity_mul {n : Nat} {p q : KPoly} (hp : Arity n p) (hq : Arity n q) :
     exact exps_insert (MvPoly.Kernel.length_addExp (hp t ht) (hq u (List.mem_cons_self ..)))
       (ih fun w hw ↦ hq w (List.mem_cons_of_mem _ hw))
 
-theorem arity_smul {n : Nat} (a : Int) {p : KPoly} (hp : Arity n p) :
+private theorem arity_smul {n : Nat} (a : Int) {p : KPoly} (hp : Arity n p) :
     Arity n (MvPoly.Kernel.smul a p) :=
   exps_mapCoeffs _ hp
 
-theorem arity_one (n : Nat) : Arity n (MvPoly.Kernel.one n) :=
+private theorem arity_one (n : Nat) : Arity n (MvPoly.Kernel.one n) :=
   (MvPoly.Kernel.one_canonical n).1
 
 /-! ## Evaluation of kernel arithmetic -/
 
-theorem poly_eval_mul {n : Nat} (p q : Poly n) (x : Fin n → ℝ) :
+private theorem poly_eval_mul {n : Nat} (p q : Poly n) (x : Fin n → ℝ) :
     Poly.eval (p * q) x = Poly.eval p x * Poly.eval q x := by
   simp only [Poly.eval, ← HexMvPolyTheory.eval₂_toMvPolynomial, HexMvPolyTheory.toMvPolynomial_mul,
     MvPolynomial.eval₂_mul]
 
-theorem poly_eval_C {n : Nat} (a : Int) (x : Fin n → ℝ) :
+private theorem poly_eval_C {n : Nat} (a : Int) (x : Fin n → ℝ) :
     Poly.eval (MvPoly.C a : Poly n) x = a := by
   simp only [Poly.eval, ← HexMvPolyTheory.eval₂_toMvPolynomial, HexMvPolyTheory.toMvPolynomial_C,
     MvPolynomial.eval₂_C]
   rfl
 
-theorem poly_eval_one {n : Nat} (x : Fin n → ℝ) : Poly.eval (1 : Poly n) x = 1 := by
+private theorem poly_eval_one {n : Nat} (x : Fin n → ℝ) : Poly.eval (1 : Poly n) x = 1 := by
   simp only [Poly.eval, ← HexMvPolyTheory.eval₂_toMvPolynomial,
     HexMvPolyTheory.toMvPolynomial_one, MvPolynomial.eval₂_one]
 
-theorem evalPoly_mul {n : Nat} {ρ : List ℝ} (hρ : ρ.length = n) {p q : KPoly}
+private theorem evalPoly_mul {n : Nat} {ρ : List ℝ} (hρ : ρ.length = n) {p q : KPoly}
     (hp : Arity n p) (hq : Arity n q) :
     Kernel.evalPoly ρ (MvPoly.Kernel.mul p q) = Kernel.evalPoly ρ p * Kernel.evalPoly ρ q := by
   rw [Kernel.evalPoly_denote _ ρ hρ (arity_mul hp hq), Kernel.evalPoly_denote _ ρ hρ hp,
     Kernel.evalPoly_denote _ ρ hρ hq, MvPoly.Kernel.denote_mul _ _ hp hq, poly_eval_mul]
 
-theorem evalPoly_smul {n : Nat} {ρ : List ℝ} (hρ : ρ.length = n) (a : Int) {p : KPoly}
+private theorem evalPoly_smul {n : Nat} {ρ : List ℝ} (hρ : ρ.length = n) (a : Int) {p : KPoly}
     (hp : Arity n p) :
     Kernel.evalPoly ρ (MvPoly.Kernel.smul a p) = a * Kernel.evalPoly ρ p := by
   rw [Kernel.evalPoly_denote _ ρ hρ (arity_smul a hp), Kernel.evalPoly_denote _ ρ hρ hp,
     MvPoly.Kernel.denote_smul, poly_eval_mul, poly_eval_C]
 
-theorem evalPoly_one {n : Nat} {ρ : List ℝ} (hρ : ρ.length = n) :
+private theorem evalPoly_one {n : Nat} {ρ : List ℝ} (hρ : ρ.length = n) :
     Kernel.evalPoly ρ (MvPoly.Kernel.one n) = 1 := by
   rw [Kernel.evalPoly_denote _ ρ hρ (arity_one n), MvPoly.Kernel.denote_one, poly_eval_one]
 
 /-! ## Prefix evaluation, padding and powers -/
 
-theorem evalMono_eq_one {z : List ℝ} {e : List Nat} (h : ∀ x ∈ e, x = 0) :
+private theorem evalMono_eq_one {z : List ℝ} {e : List Nat} (h : ∀ x ∈ e, x = 0) :
     MvPoly.Kernel.evalMono z e = 1 := by
   induction z generalizing e with
   | nil => cases e <;> rfl
@@ -197,7 +197,9 @@ theorem evalMono_eq_one {z : List ℝ} {e : List Nat} (h : ∀ x ∈ e, x = 0) :
       rw [MvPoly.Kernel.evalMono, h x (List.mem_cons_self ..),
         ih fun y hy ↦ h y (List.mem_cons_of_mem _ hy), kernel_pow_eq, pow_zero, one_mul]
 
-theorem evalMono_append_point {y z : List ℝ} {e : List Nat}
+/-- A monomial whose exponents beyond `y.length` vanish has the same value on `y ++ z` as on
+`y`. -/
+private theorem evalMono_append_point {y z : List ℝ} {e : List Nat}
     (h : ∀ x ∈ e.drop y.length, x = 0) :
     MvPoly.Kernel.evalMono (y ++ z) e = MvPoly.Kernel.evalMono y e := by
   induction y generalizing e with
@@ -211,7 +213,8 @@ theorem evalMono_append_point {y z : List ℝ} {e : List Nat}
       simp only [List.cons_append, MvPoly.Kernel.evalMono]
       rw [ih (by simpa using h)]
 
-theorem evalMono_append_exp {ρ : List ℝ} {e z : List Nat} (h : ∀ x ∈ z, x = 0) :
+/-- Appending zero exponents to a monomial does not change its value. -/
+private theorem evalMono_append_exp {ρ : List ℝ} {e z : List Nat} (h : ∀ x ∈ z, x = 0) :
     MvPoly.Kernel.evalMono ρ (e ++ z) = MvPoly.Kernel.evalMono ρ e := by
   induction e generalizing ρ with
   | nil => rw [List.nil_append, evalMono_eq_one h]; cases ρ <;> rfl
@@ -232,13 +235,15 @@ theorem evalPoly_append_of_levelLE {y z : List ℝ} {f : KPoly}
     rw [evalMono_append_point (h t (List.mem_cons_self ..)),
       ih fun u hu ↦ h u (List.mem_cons_of_mem _ hu)]
 
-theorem evalPoly_take_of_levelLE {ρ : List ℝ} {v : Nat} (hv : v ≤ ρ.length) {f : KPoly}
+/-- If every exponent of `f` beyond position `v` is zero, the value of `f` at a point with at least
+`v` coordinates is its value at the first `v` coordinates. -/
+private theorem evalPoly_take_of_levelLE {ρ : List ℝ} {v : Nat} (hv : v ≤ ρ.length) {f : KPoly}
     (h : Cert.levelLE v f = true) :
     Kernel.evalPoly ρ f = Kernel.evalPoly (ρ.take v) f := by
   conv_lhs => rw [← List.take_append_drop v ρ]
   exact evalPoly_append_of_levelLE (by rwa [List.length_take, min_eq_left hv])
 
-theorem arity_pad {v : Nat} {f : KPoly} (hf : ∀ t ∈ f, t.1.length ≤ v) :
+private theorem arity_pad {v : Nat} {f : KPoly} (hf : ∀ t ∈ f, t.1.length ≤ v) :
     Arity v (Cert.pad v f) := by
   intro t ht
   obtain ⟨u, hu, rfl⟩ := List.mem_map.1 ht
@@ -246,6 +251,8 @@ theorem arity_pad {v : Nat} {f : KPoly} (hf : ∀ t ∈ f, t.1.length ≤ v) :
   have := hf u hu
   omega
 
+/-- Padding each exponent list with zeros to at least `v` entries (`Cert.pad`) does not change the
+value of the polynomial at any point. -/
 theorem evalPoly_pad (ρ : List ℝ) (v : Nat) (f : KPoly) :
     Kernel.evalPoly ρ (Cert.pad v f) = Kernel.evalPoly ρ f := by
   induction f with
@@ -254,7 +261,11 @@ theorem evalPoly_pad (ρ : List ℝ) (v : Nat) (f : KPoly) :
     simp only [Cert.pad, List.map_cons, Kernel.evalPoly] at ih ⊢
     rw [evalMono_append_exp (fun x hx ↦ (List.eq_of_mem_replicate hx)), ih]
 
-theorem powK_go_spec {v : Nat} {ρ : List ℝ} (hρ : ρ.length = v) {f : KPoly} (hf : Arity v f) :
+/-- Invariant of the repeated squaring in `Cert.powK`: for `f` of arity `v` and
+`e < 2 ^ (fuel + 1)`, the result has arity `v` and its value at every point `ρ` of length `v` is
+`f(ρ) ^ e`. -/
+private theorem powK_go_spec {v : Nat} {ρ : List ℝ} (hρ : ρ.length = v) {f : KPoly}
+    (hf : Arity v f) :
     ∀ fuel e, e < 2 ^ (fuel + 1) → Arity v (Cert.powK.go v f fuel e) ∧
       Kernel.evalPoly ρ (Cert.powK.go v f fuel e) = Kernel.evalPoly ρ f ^ e := by
   intro fuel
@@ -299,7 +310,9 @@ theorem powK_go_spec {v : Nat} {ρ : List ℝ} (hρ : ρ.length = v) {f : KPoly}
         congr 1
         omega
 
-theorem powK_spec {v : Nat} {ρ : List ℝ} (hρ : ρ.length = v) {f : KPoly} (hf : Arity v f)
+/-- For `f` of arity `v`, `Cert.powK v f e` has arity `v` and its value at every point `ρ` of length
+`v` is `f(ρ) ^ e`. -/
+private theorem powK_spec {v : Nat} {ρ : List ℝ} (hρ : ρ.length = v) {f : KPoly} (hf : Arity v f)
     (e : Nat) : Arity v (Cert.powK v f e) ∧
       Kernel.evalPoly ρ (Cert.powK v f e) = Kernel.evalPoly ρ f ^ e :=
   powK_go_spec hρ hf _ e (by rw [pow_succ]; have := Nat.lt_log2_self (n := e); omega)
@@ -310,7 +323,10 @@ theorem powK_spec {v : Nat} {ρ : List ℝ} (hρ : ρ.length = v) {f : KPoly} (h
 def IsFactor (path : Cert.Path) (x : KPoly × Nat) : Prop :=
   ∃ j l k, 1 ≤ j ∧ path[j - 1]? = some l ∧ k ∈ l.members ∧ l.family[k]? = some x.1
 
-theorem evalPoly_foldl_mul {v : Nat} {ρ : List ℝ} (hρ : ρ.length = v) :
+/-- Multiplying factors of arity `v` into an accumulator of arity `v` gives a polynomial of arity
+`v` whose value at every point of length `v` is the value of the accumulator times the product of
+the values of the factors. -/
+private theorem evalPoly_foldl_mul {v : Nat} {ρ : List ℝ} (hρ : ρ.length = v) :
     ∀ (fs : List KPoly) (acc : KPoly), (∀ f ∈ fs, Arity v f) → Arity v acc →
       Arity v (fs.foldl MvPoly.Kernel.mul acc) ∧
       Kernel.evalPoly ρ (fs.foldl MvPoly.Kernel.mul acc) =
@@ -390,7 +406,10 @@ theorem Prod.check_sound {path : Cert.Path} {v : Nat} {q : KPoly} {pr : Cert.Pro
 
 /-! ## Signs at samples with fewer coordinates -/
 
-theorem eval_clearedSubst' (θ : ℝ) {cs : List (ZPoly × Nat)} (hcs : ∀ c ∈ cs, 0 < c.2)
+/-- For a sample with positive denominators and at most `n` coordinates, and a polynomial of arity
+`n` whose exponents beyond the sample's coordinates vanish, the cleared substitution evaluates at
+`θ` to the clearing denominator times the value of the polynomial at the sample point. -/
+private theorem eval_clearedSubst' (θ : ℝ) {cs : List (ZPoly × Nat)} (hcs : ∀ c ∈ cs, 0 < c.2)
     {n : Nat} (hn : cs.length ≤ n) {f : KPoly} (hf : ∀ t ∈ f, t.1.length = n)
     (hlev : Cert.levelLE cs.length f = true) :
     (toPolyℝ (LiteralSample.clearedSubst cs f)).eval θ =
@@ -448,6 +467,9 @@ theorem checkSign_sound' {s : LiteralSample} {I : DyadicInterval}
 def SignOK {n : Nat} (ρ : Fin n → ℝ) (o : Option Int) (f : KPoly) : Prop :=
   ∀ s, o = some s → s = sgn (Kernel.evalPoly (List.ofFn ρ) f)
 
+/-- Kleene evaluation of `φ` from optional signs that are correct at `ρ` for the atoms of `φ`, in
+order, consumes exactly those signs, and any truth value it returns is the truth value of `φ` at
+`ρ`. A missing sign can only make the result unknown, never wrong. -/
 theorem kleene_spec {n : Nat} (ρ : Fin n → ℝ) (φ : Kernel.Body) (os rest : List (Option Int))
     (hos : List.Forall₂ (SignOK ρ) os (Kernel.atomPolys φ)) :
     (Cert.kleene φ (os ++ rest)).2 = rest ∧
@@ -495,6 +517,8 @@ theorem kleene_spec {n : Nat} (ρ : Fin n → ℝ) (φ : Kernel.Body) (os rest :
 
 /-! ## Conflicts -/
 
+/-- If every factor `fᵢ` has the same sign at each point of `T` as at `ρ₀`, then so does the product
+`∏ fᵢ ^ eᵢ`. -/
 theorem sgn_prod_eq {n : Nat} {T : Set (Fin n → ℝ)} {ρ₀ : Fin n → ℝ} {fs : List (KPoly × Nat)}
     (h : ∀ x ∈ fs, ∀ ρ ∈ T, sgn (Kernel.evalPoly (List.ofFn ρ) x.1) =
       sgn (Kernel.evalPoly (List.ofFn ρ₀) x.1)) {ρ : Fin n → ℝ} (hρ : ρ ∈ T) :
@@ -578,7 +602,7 @@ theorem checkConflict_sound {n : Nat} {φ : Kernel.Body} (hφ : φ.Valid n) {pat
 
 /-- Hex's executable numerals on `Poly k` agree with the `NatCast` instance of the
 `MvPolynomial` correspondence. -/
-theorem natCast_eq {k : Nat} :
+private theorem natCast_eq {k : Nat} :
     (MvPoly.instNatCast : NatCast (RealFormula.Poly k)) = HexMvPolyTheory.instNatCastMvPoly := by
   have h (m : Nat) : (MvPoly.instNatCast : NatCast (RealFormula.Poly k)).natCast m =
       HexMvPolyTheory.instNatCastMvPoly.natCast m := by
@@ -603,6 +627,10 @@ abbrev views (k : Nat) (fam : List KPoly) : List (DensePoly (RealFormula.Poly k)
   fam.map fun f ↦ MvPoly.toUnivariate 0 Mono.lex
     (MvPoly.rename Mono.lex (Cert.toFront k) (MvPoly.Kernel.denote f : RealFormula.Poly (k + 1)))
 
+/-- The stored projection `Cert.projection k fam` moves the main (last) variable of each member to
+coordinate `0`, views the member as a univariate polynomial in it, takes the Collins projection with
+the `Poly.detSquare` determinant, and converts to kernel term lists with zero members and duplicates
+removed. -/
 theorem projection_eq (k : Nat) (fam : List KPoly) :
     Cert.projection k fam =
       (((DensePoly.collinsProjectionWith Poly.detSquare (views k fam)).map
