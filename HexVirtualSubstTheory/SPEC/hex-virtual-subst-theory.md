@@ -53,40 +53,45 @@ the free coordinates.
 
 ## Headline correctness theorems
 
-Every proof that `virtual_subst` closes, and every proof `rcf` builds with
-virtual substitution, `psatz` or Gauss elimination, ends in one of six
-theorems, one for each kind of check. Each takes a sentence `p`, which the
-tactic has reified, with the output of a compiled producer where the route
-has one, and proves `p.toProp ρ` from a closed computation that the kernel
-evaluates.
+The headline is the family of six correctness theorems below, one for each
+kind of check. Each successful call to the `virtual_subst` proof builder uses
+one of them to prove the reified sentence from a check that the kernel
+evaluates, and the tactic transports that result to the source goal through
+the reifier's equivalence. The `rcf` virtual-substitution method calls the same
+builder, and its `psatz` method uses `refuteSentence_correct`.
 
-| Theorem | Input | Check | Post-condition |
+Every row takes a valuation `ρ : Fin 0 → ℝ`. Where they occur, `budget : Budget`,
+`plan : List (List Nat)` is the elimination order by quantifier block,
+`qs : List Quantifier`, and `φ ψ : Formula`.
+
+| Theorem | Input and further hypotheses | Check | Conclusion |
 | --- | --- | --- | --- |
-| `decideScoped_correct` | a sentence `s : Scoped 0` | `Kernel.decideTree (toTree s) budget = some true` (nested elimination) | `s.toPrenex.toProp ρ` |
-| `decideLit_correct` | a `Sentence` with `kernelParts p = (qs, φ)` and an elimination order `plan` | `Kernel.decide? qs φ budget plan = some true` (prenex elimination) | `p.toProp ρ` |
-| `traceDecide` | the same parts and a closed output `ψ` with an equivalence `∀ ρ, prenexToProp 0 [] ψ ρ ↔ prenexToProp 0 qs φ ρ` | `Kernel.evalClosed ψ = true` | `p.toProp ρ` |
-| `RCF.checkLit_sound` | the same parts, a plan and an `rcf` certificate | `RCF.check qs φ budget cert plan = true` (prenex elimination to one quantifier, then the `rcf` check) | `p.toProp ρ` |
-| `decideCert_correct` | the kernel parts and a list of proposals | `Kernel.decideCert (kernelParts p).1 (kernelParts p).2 cert budget maxRows = some true` | `p.toProp ρ` |
-| `refuteSentence_correct` | the kernel parts and a refutation `r` | `Kernel.refuteSentence (kernelParts p).1 (kernelParts p).2 r budget = true` | `p.toProp ρ` |
+| `decideScoped_correct` | `s : Scoped 0`, `budget` | `Kernel.decideTree (toTree s) budget = some true` | `s.toPrenex.toProp ρ` |
+| `decideLit_correct` | `p : Sentence`, `qs`, `φ`, `budget`, `plan`, and `kernelParts p = (qs, φ)` | `Kernel.decide? qs φ budget plan = some true` | `p.toProp ρ` |
+| `traceDecide` | `p : Sentence`, `qs`, `φ`, `ψ`, `kernelParts p = (qs, φ)`, and `∀ ρ : Fin 0 → ℝ, Kernel.prenexToProp 0 [] ψ ρ ↔ Kernel.prenexToProp 0 qs φ ρ` | `Kernel.evalClosed ψ = true` | `p.toProp ρ` |
+| `RCF.checkLit_sound` | `p : Sentence`, `qs`, `φ`, `budget`, `cert : Hex.RCF.Certificate`, `plan`, and `kernelParts p = (qs, φ)` | `RCF.check qs φ budget cert plan = true`: prenex elimination returns a one-quantifier residual whose matrix decodes and whose univariate sentence the certificate proves | `p.toProp ρ` |
+| `decideCert_correct` | `p : Sentence`, `cert : List Proposal`, `budget`, `maxRows : Nat` | `Kernel.decideCert (kernelParts p).1 (kernelParts p).2 cert budget maxRows = some true` | `p.toProp ρ` |
+| `refuteSentence_correct` | `p : Sentence`, `r : Refutation`, `budget` | `Kernel.refuteSentence (kernelParts p).1 (kernelParts p).2 r budget = true` | `p.toProp ρ` |
 
 `Kernel.refuteSentence` checks a refutation of the negated matrix of a
-universal sentence. Its leaves are checked by `Leaf.check`, which includes the
-Positivstellensatz leaf of `psatz`, so `refuteSentence_correct` is the
-headline of `psatz` as well.
+universal sentence, and reaches `Leaf.check` through `Kernel.proveForall` and
+`Kernel.refute`. The Positivstellensatz leaf `Leaf.psatz` is one of its cases,
+so `refuteSentence_correct` is the headline of `psatz` as well.
 
-The equivalence that `traceDecide` takes is composed, by `Iff.trans`, from the
-cited lemmas `Kernel.traceStep` (one checked elimination step),
-`Kernel.traceSwap` (a coordinate exchange within the innermost block) and
-`Kernel.traceBatch` (a batch of Gauss eliminations). The Gauss substitution that
-`rcf` performs before its other methods rests on `Kernel.traceStep` alone.
+For `traceDecide`, `Meta.traceItems` selects the steps and batches to replay,
+and `Meta.traceProof` composes their equivalences with `Iff.trans`, citing
+`Kernel.traceStep` for a checked elimination step, `Kernel.traceSwap` for an
+exchange within the innermost quantifier block, and `Kernel.traceBatch` for a
+batch of Gauss eliminations. The Gauss pass of `rcf` uses the same replay to
+reduce a quantifier block.
 
 There is no single theorem: the six checks take different inputs (a nested
 tree, prenex parts, a supplied trace, an `rcf` certificate, a list of
-proposals and a refutation), and each proof closes on exactly one of them. A
-constant-closure scan of the proofs `rcf` builds on fifteen goals, at revision
-`42a9ad015f`, found `decideScoped_correct`, `refuteSentence_correct` and, on the
-Gauss path, `Kernel.traceStep` as the only theorems of this library that they
-use.
+proposals and a refutation). Across fifteen `rcf` examples, scanning the proof
+terms and their generated auxiliary declarations found three theorems in the
+`Hex.VirtualSubst` namespace: the virtual-substitution examples use
+`decideScoped_correct`, the `psatz` examples use `refuteSentence_correct`, and
+the Gauss example uses `Kernel.traceStep`.
 
 ## Public API
 
@@ -94,8 +99,9 @@ use.
 - `qe_correct` and `qe_residual`: `qe p budget = .success ψ` gives
   `ψ.toProp ρ ↔ p.toProp ρ`, and `qe p budget = .residual p' r` gives
   `p'.toProp ρ ↔ p.toProp ρ`, for every `ρ : Fin n → ℝ`.
-- `qeLit_correct`, `qeLit_residual`, `nestedScoped_correct` and
-  `traceLit_correct`: the equivalences that `Meta.eliminate` proves for a
-  formula with parameters, on its prenex, residual, nested and traced routes.
+- `Meta.eliminate`, for a formula with parameters, uses `nestedScoped_correct`
+  for a nested success. On the prenex route it uses `traceLit_correct` for both
+  a success and a residual when tracing is enabled, and `qeLit_correct` for a
+  success and `qeLit_residual` for a residual when it is disabled.
 
 The semantic theorems are stated over `ℝ`.

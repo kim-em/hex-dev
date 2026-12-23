@@ -116,7 +116,7 @@ libraries:
     deps: [HexVirtualSubst, HexRealFormulaTheory, HexMvPolyTheory, HexRCF]
     mathlib: true
     tauceti: true
-    done_through: 4
+    done_through: 5
     status: active
     proof_probes: [bench/HexVirtualSubstTheory/ProofProbe]
   HexCoveringsTheory:
