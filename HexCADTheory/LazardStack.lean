@@ -18,7 +18,8 @@ the Lazard evaluations. Certificate cells read only real roots and their indices
 (`IsIndexedRoot`), which a Lazard delineation does fix. Each Lazard evaluation is replaced by its
 *real-root part* `∏ᵢ (X - θᵢ)^{mᵢ}`, or `0` for the zero member (`LazardDelineation.realPart`),
 which has the same real roots and a constant degree, and so, over a preconnected base, an
-ordinary delineation with the same root functions (`HexCADTheory.LazardDelineation.toDelineation`).
+ordinary delineation with the same root functions
+(`HexCADTheory.LazardDelineation.realPartDelineation`).
 
 * `LazardDelineation.isStackCell`: over a preconnected base, a certificate cell valid for the
   Lazard evaluations at one base point is a section or a sector of the Lazard stack over the
@@ -166,7 +167,7 @@ root functions of the Lazard stack. This delineates `realPart D`, not the ordina
 members may be nullified and their fibre degrees may change along the base. Tau Ceti's
 `TauCeti.LazardDelineation.toDelineation` instead delineates the ordinary fibres, assuming that
 no nonzero member is nullified and that each fibre degree is constant. -/
-noncomputable def toDelineation [PreconnectedSpace S] : Delineation (realPart D) :=
+noncomputable def realPartDelineation [PreconnectedSpace S] : Delineation (realPart D) :=
   Delineation.ofRoots (θ := D.root) (m := D.multiplicity)
     (fun k j ↦ by
       by_cases hk : F k = 0
@@ -187,12 +188,12 @@ noncomputable def toDelineation [PreconnectedSpace S] : Delineation (realPart D)
     D.exists_multiplicity_pos
 
 /-- The delineation of the real-root parts has the stack's number of roots. -/
-theorem toDelineation_count [PreconnectedSpace S] : (toDelineation D).count = D.count :=
+theorem realPartDelineation_count [PreconnectedSpace S] : (realPartDelineation D).count = D.count :=
   Delineation.ofRoots_count _ _ _ _ _ _ _ _
 
 /-- The delineation of the real-root parts has the stack's roots, up to the cast of their count. -/
-theorem toDelineation_root [PreconnectedSpace S] :
-    (toDelineation D).root = fun i ↦ D.root (Fin.cast (toDelineation_count D) i) :=
+theorem realPartDelineation_root [PreconnectedSpace S] :
+    (realPartDelineation D).root = fun i ↦ D.root (Fin.cast (realPartDelineation_count D) i) :=
   funext fun i ↦ funext fun x ↦ Delineation.ofRoots_root _ _ _ _ _ _ _ _ i x
 
 /-- A nonzero member's real-root part and Lazard evaluation have the same distinct real roots. -/
@@ -262,11 +263,11 @@ theorem isStackCell [PreconnectedSpace S] {c : Cell ι} {x₀ : S}
     (∃ i, c.set (lazardFibre F S) = sectionSet D.root i) ∨
       ∃ j, c.set (lazardFibre F S) = sectorSet D.root j := by
   rw [← set_realPart D]
-  have h := c.isStackCell (toDelineation D) ((valid_realPart D).2 hc)
+  have h := c.isStackCell (realPartDelineation D) ((valid_realPart D).2 hc)
   unfold IsStackCell at h
-  rw [toDelineation_root D] at h
-  generalize (toDelineation_count D) = e at h
-  generalize (toDelineation D).count = m at e h
+  rw [realPartDelineation_root D] at h
+  generalize (realPartDelineation_count D) = e at h
+  generalize (realPartDelineation D).count = m at e h
   subst e
   exact h
 

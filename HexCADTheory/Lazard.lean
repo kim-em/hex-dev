@@ -27,7 +27,7 @@ path factor has constant Lazard valuation.
   of the family. The evaluation replayed at the parent sample (`lazardOf_sound`) has the removed
   exponents there, and the exponents are the same over the whole base (`LazardDelineation`).
 * `levelSound_lazard`: the real-root parts of the Lazard evaluations are a stack of `famL`
-  (`HexCADTheory.LazardDelineation.toDelineation`); each child is the rotation of a Lazard
+  (`HexCADTheory.LazardDelineation.realPartDelineation`); each child is the rotation of a Lazard
   stack cell, an analytic submanifold on which every member has constant Lazard valuation
   (`lazardValuation_snoc_eq_of_mem_stackCells`), which re-establishes `LzGood`.
 -/
@@ -92,16 +92,16 @@ theorem lazardPoly_nil : lazardPoly k [] = 0 := by
 
 /-- The level family indexed by list position, read in `k + 1` variables, with the zero polynomial
 at indices past its end. -/
-noncomputable abbrev lzFamily (k : ℕ) (fam : List KPoly) : ℕ → MvPolynomial (Fin (k + 1)) ℝ :=
+noncomputable abbrev lazardFamily (k : ℕ) (fam : List KPoly) : ℕ → MvPolynomial (Fin (k + 1)) ℝ :=
   fun i ↦ kpoly (k + 1) (fam.getD i [])
 
 /-- **Fibres of a Lazard cover.** Over the base, the ordinary fibres of the family `famL` whose
 root counts a Lazard cover checks are the Lazard evaluations of its family. -/
-theorem lazardFibre_eq {S : Set (Fin k → ℝ)} (D : LazardDelineation (lzFamily k fam) S)
+theorem lazardFibre_eq {S : Set (Fin k → ℝ)} (D : LazardDelineation (lazardFamily k fam) S)
     (hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) (hσ : σ.length = k) (hS : S = pathSet σ k)
     {parent : Option LiteralSample} (hP : ParentOK σ k parent) {fs : List Hex.CAD.Cert.Fibre}
     (hff : Hex.CAD.Cert.fibreFamily .lazard parent k fam fs = some famL) :
-    lazardFibre (lzFamily k fam) S = onBase famL S := by
+    lazardFibre (lazardFamily k fam) S = onBase famL S := by
   have hlen := length_fibreFamily hff
   have hget (i : ℕ) (hi : i < fam.length) : fam.getD i [] = fam[i] := by
     simp [List.getD_eq_getElem?_getD, hi]
@@ -185,10 +185,10 @@ theorem levelSound_lazard : LevelSound .lazard LzGood where
     obtain ⟨D⟩ := hs.nonempty_lazardDelineation hfam hd hgood.conn hval
     have : PreconnectedSpace S := Subtype.preconnectedSpace hgood.conn
     have hlen := length_fibreFamily hff
-    have hsub : subBase famL (List.range fam.length) S = lazardFibre (lzFamily k fam) S := by
+    have hsub : subBase famL (List.range fam.length) S = lazardFibre (lazardFamily k fam) S := by
       rw [← hlen, subBase_range, lazardFibre_eq D hfam hgood.semLength rfl hP hff]
     let R : RootStack (subBase famL (List.range fam.length) S) :=
-      ⟨LazardDelineation.realPart D, LazardDelineation.toDelineation D,
+      ⟨LazardDelineation.realPart D, LazardDelineation.realPartDelineation D,
         fun i x ↦ hsub ▸ LazardDelineation.sameRoots_realPart D i x⟩
     refine ⟨⟨R⟩, fun {cell x₀} hbounds hvalid ↦ ?_⟩
     have : ConnectedSpace S := isConnected_iff_connectedSpace.1 ⟨⟨_, x₀.2⟩, hgood.conn⟩
@@ -222,9 +222,9 @@ theorem levelSound_lazard : LevelSound .lazard LzGood where
           (init_mem_pathSet hgood.semLength hy').1]
     · -- a member of the new level
       obtain ⟨m, hm, hxm⟩ := List.getElem_of_mem (show x.1 ∈ fam from hx)
-      have hF : lzFamily k fam m = kpoly (k + 1) x.1 := by
+      have hF : lazardFamily k fam m = kpoly (k + 1) x.1 := by
         rw [← hxm]
-        simp [lzFamily, List.getD_eq_getElem?_getD, hm]
+        simp [lazardFamily, List.getD_eq_getElem?_getD, hm]
       rw [heq]
       rintro _ ⟨z, hz, rfl⟩ _ ⟨z', hz', rfl⟩
       have hrot (z : Fin (k + 1) → ℝ) : consToSnoc k z = Fin.snoc (Fin.tail z) (z 0) := by

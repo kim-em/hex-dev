@@ -256,7 +256,7 @@ collide with these names. Facts about Tau Ceti's `Delineation` and
 `LazardDelineation` live in `HexCoveringsTheory.Delineation` and
 `HexCoveringsTheory.LazardDelineation` (`rootIndices`, `rootEmb`,
 `isIndexedRoot_iff`, `ofMembers`, `rootStack`, …), and HexCADTheory's in
-`HexCADTheory.LazardDelineation` (`realPart`, `toDelineation`, `isStackCell`).
+`HexCADTheory.LazardDelineation` (`realPart`, `realPartDelineation`, `isStackCell`).
 They are applied by name, for example `Delineation.rootIndices D k`, since dot
 notation on a Tau Ceti structure reaches only Tau Ceti's own namespace.
 

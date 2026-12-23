@@ -453,7 +453,7 @@ theorem eval_coeff_taylor_lazardPoly (f : KPoly) (x : Fin k → ℝ) (w : Fin k 
 
 /-- If every term of `r` has `n` exponents and `m ≤ n`, every term of `coeffAt m τ r` has exactly
 `m` exponents. -/
-theorem length_of_mem_coeffAt {m : ℕ} {τ : List ℕ} {r : KPoly} {n : ℕ} (hm : m ≤ n)
+private theorem length_of_mem_coeffAt {m : ℕ} {τ : List ℕ} {r : KPoly} {n : ℕ} (hm : m ≤ n)
     (hr : ∀ t ∈ r, t.1.length = n) : ∀ t ∈ coeffAt m τ r, t.1.length = m := by
   intro t ht
   simp only [coeffAt, List.mem_filterMap] at ht
