@@ -821,9 +821,9 @@ theorem weakGo_cons : ∀ (both : Bool) (φ : Formula) (todo : List (Bool × For
 /-- `weak` at constant native stack (`weak_eq_weakImpl`). -/
 @[inline] def weakImpl (φ : Formula) : Bool := weakGo [(false, φ)]
 
-/-- `weak` and `weakImpl` detect the same atoms: weak inequalities of degree at most one along
-the traversed conjunctions, disjunctions and biconditionals, also admitting strict inequalities
-of degree at most one beneath a biconditional. -/
+/-- Both tests detect weak inequalities whose normalized polynomial has total degree at most one
+along conjunctions, disjunctions and biconditionals, and also detect strict inequalities of that
+degree beneath a biconditional. -/
 @[csimp] theorem weak_eq_weakImpl : @weak = @weakImpl := by
   funext φ; simp [weak, weakImpl, weakGo_cons, weakGo]
 
