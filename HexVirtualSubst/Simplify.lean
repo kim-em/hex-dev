@@ -59,8 +59,11 @@ open Hex.RealFormula
 
 /-- A sign condition: the signs `<0`, `=0`, `>0` a value may take. -/
 structure SignSet where
+  /-- Whether a negative value is allowed. -/
   neg : Bool
+  /-- Whether the value zero is allowed. -/
   zero : Bool
+  /-- Whether a positive value is allowed. -/
   pos : Bool
   deriving DecidableEq, Repr
 
@@ -145,6 +148,8 @@ def chain (conj : Bool) : Bool → Formula → List (Bool × Formula) → List (
   | pos, .not p, acc => chain conj (!pos) p acc
   | pos, φ, acc => (pos, φ) :: acc
 
+/-- The total size of the children `chain` returns is at most the size of `φ` plus that of the
+children in `acc`. -/
 theorem chain_size (conj : Bool) : ∀ (pos : Bool) (φ : Formula) (acc : List (Bool × Formula)),
     ((chain conj pos φ acc).map fun c => sizeOf c.2).sum ≤
       sizeOf φ + (acc.map fun c => sizeOf c.2).sum
@@ -185,6 +190,8 @@ decreasing_by
   all_goals try simp
   all_goals first | omega | exact Formula.sizeOf_pos _
 
+/-- `chainGo` with the pending formula `(pos, φ)` first is `chainGo` on the rest with `chain conj
+pos φ` prepended to `acc`. -/
 theorem chainGo_cons (conj : Bool) :
     ∀ (φ : Formula) (pos : Bool) (todo acc : List (Bool × Formula)),
       chainGo conj ((pos, φ) :: todo) acc = chainGo conj todo (chain conj pos φ acc)
@@ -213,6 +220,7 @@ def chainCut (conj : Bool) : Nat → Bool → @& Formula → List (Bool × Formu
   | k + 1, pos, .not p, acc => chainCut conj (k + 1) (!pos) p acc
   | _ + 1, pos, φ, acc => (pos, φ) :: acc
 
+/-- `chainCut` at every bound `k` is `chain`. -/
 theorem chainCut_eq (conj : Bool) :
     ∀ (k : Nat) (pos : Bool) (φ : Formula) (acc : List (Bool × Formula)),
       chainCut conj k pos φ acc = chain conj pos φ acc
@@ -228,6 +236,7 @@ theorem chainCut_eq (conj : Bool) :
     List (Bool × Formula) :=
   chainCut conj 64 pos φ acc
 
+/-- `chain` equals `chainRun`. -/
 @[csimp] theorem chain_eq_chainRun : @chain = @chainRun := by
   funext conj pos φ acc; exact (chainCut_eq conj 64 pos φ acc).symm
 
@@ -252,6 +261,8 @@ decreasing_by
   all_goals try simp
   all_goals first | omega | exact Formula.sizeOf_pos _
 
+/-- `partsGo` with the pending formula `φ` first is `partsGo` on the rest with `parts conj φ`
+prepended to `acc`. -/
 theorem partsGo_cons (conj : Bool) : ∀ (φ : Formula) (todo acc : List Formula),
     partsGo conj (φ :: todo) acc = partsGo conj todo (parts conj φ acc)
   | .and p q, todo, acc => by
@@ -275,6 +286,7 @@ def partsCut (conj : Bool) : Nat → @& Formula → List Formula → List Formul
     if !conj then partsCut conj (k + 1) p (partsCut conj k q acc) else φ :: acc
   | _ + 1, φ, acc => φ :: acc
 
+/-- `partsCut` at every bound `k` is `parts`. -/
 theorem partsCut_eq (conj : Bool) :
     ∀ (k : Nat) (φ : Formula) (acc : List Formula), partsCut conj k φ acc = parts conj φ acc
   | 0, φ, acc => by rw [partsCut, partsGo_cons, partsGo]
@@ -288,6 +300,7 @@ theorem partsCut_eq (conj : Bool) :
 @[inline] def partsImpl (conj : Bool) (φ : Formula) (acc : List Formula) : List Formula :=
   partsCut conj 64 φ acc
 
+/-- `parts` equals `partsImpl`. -/
 @[csimp] theorem parts_eq_partsImpl : @parts = @partsImpl := by
   funext conj φ acc; exact (partsCut_eq conj 64 φ acc).symm
 
@@ -328,6 +341,7 @@ noncomputable def byPosition : List (Nat × ListPoly × SignSet) → List (Nat �
   | [] => []
   | e :: es => insertAt e (byPosition es)
 
+/-- `insertAt e` is `insertLE` ordered by position. -/
 theorem insertAt_eq_insertLE (e : Nat × ListPoly × SignSet) :
     ∀ fs, insertAt e fs = insertLE (fun a b => decide (a.1 ≤ b.1)) e fs
   | [] => rfl
@@ -337,6 +351,7 @@ theorem insertAt_eq_insertLE (e : Nat × ListPoly × SignSet) :
     · rfl
     · rw [insertAt_eq_insertLE e fs]
 
+/-- `byPosition` is the right fold of `insertLE` ordered by position. -/
 theorem byPosition_eq_foldr :
     ∀ es : List (Nat × ListPoly × SignSet),
       byPosition es = es.foldr (insertLE fun a b => decide (a.1 ≤ b.1)) []
@@ -347,6 +362,7 @@ theorem byPosition_eq_foldr :
 def byPositionImpl (es : List (Nat × ListPoly × SignSet)) : List (Nat × ListPoly × SignSet) :=
   es.mergeSort fun a b => decide (a.1 ≤ b.1)
 
+/-- `byPosition` equals `byPositionImpl`. -/
 @[csimp] theorem byPosition_eq_byPositionImpl : @byPosition = @byPositionImpl := by
   funext es
   rw [byPosition_eq_foldr, byPositionImpl, foldr_insertLE]
@@ -371,6 +387,7 @@ def collectC (conj : Bool) : Nat → List Formula → Lits → List Formula → 
   | i, φ :: cs, lits, others =>
     collectC conj (i + 1) cs lits (if others.any (Formula.eqv · φ) then others else φ :: others)
 
+/-- `collect` equals `collectC`. -/
 @[csimp] theorem collect_eq_collectC : @collect = @collectC := by
   funext conj i cs lits others
   induction cs generalizing i lits others with
@@ -383,6 +400,7 @@ def join (conj : Bool) : List Formula → Formula
   | [φ] => φ
   | φ :: φs => if conj then mkAnd φ (join conj φs) else mkOr φ (join conj φs)
 
+/-- `join conj` is the right fold of `mkAnd` (`mkOr`) from `true` (`false`). -/
 theorem join_eq_foldr (conj : Bool) (φs : List Formula) :
     join conj φs =
       φs.foldr (fun φ ψ => if conj then mkAnd φ ψ else mkOr φ ψ) (if conj then .tt else .ff) := by
@@ -404,6 +422,7 @@ def joinCut (conj : Bool) : Nat → List Formula → Formula
   | k + 1, φ :: ψ :: φs =>
     if conj then mkAnd φ (joinCut conj k (ψ :: φs)) else mkOr φ (joinCut conj k (ψ :: φs))
 
+/-- `joinCut` at every bound `k` is `join`. -/
 theorem joinCut_eq (conj : Bool) : ∀ k (φs : List Formula), joinCut conj k φs = join conj φs
   | _, [] => by simp only [joinCut, join]
   | _, [_] => by simp only [joinCut, join]
@@ -413,6 +432,7 @@ theorem joinCut_eq (conj : Bool) : ∀ k (φs : List Formula), joinCut conj k φ
 /-- `join` at bounded native stack (`join_eq_joinImpl`). -/
 def joinImpl (conj : Bool) (φs : List Formula) : Formula := joinCut conj 64 φs
 
+/-- `join` equals `joinImpl`. -/
 @[csimp] theorem join_eq_joinImpl : @join = @joinImpl := by
   funext conj φs
   exact (joinCut_eq conj 64 φs).symm
@@ -444,6 +464,7 @@ def Lits.insertList (conj : Bool) (i : Nat) (p : ListPoly) (s : SignSet) : List 
     | .gt => (j, q, t) :: insertList conj i p s rest
     | .eq => (j, q, if conj then t.inter s else t.union s) :: rest
 
+/-- `t.toList acc` is the entries of `t` followed by `acc`. -/
 theorem Lits.toList_acc : ∀ (t : Lits) (acc : List Entry), t.toList acc = t.toList [] ++ acc
   | .leaf, _ => rfl
   | .node l i p s r, acc => by
@@ -451,10 +472,13 @@ theorem Lits.toList_acc : ∀ (t : Lits) (acc : List Entry), t.toList acc = t.to
       toList_acc r]
     simp
 
+/-- The entries of a node are those of its left subtree, its own entry, and those of its right
+subtree. -/
 theorem Lits.toList_node (l : Lits) (i : Nat) (p : ListPoly) (s : SignSet) (r : Lits) :
     (Lits.node l i p s r).toList [] = l.toList [] ++ (i, p, s) :: r.toList [] := by
   rw [Lits.toList, toList_acc l]
 
+/-- Inserting `p` into `A ++ B`, where `p` is below every polynomial of `B`, inserts it into `A`. -/
 theorem Lits.insertList_append_lt (conj : Bool) (i : Nat) (p : ListPoly) (s : SignSet) :
     ∀ (A B : List Entry), (∀ x ∈ B, ListPoly.cmp p x.2.1 = .lt) →
       insertList conj i p s (A ++ B) = insertList conj i p s A ++ B
@@ -466,6 +490,7 @@ theorem Lits.insertList_append_lt (conj : Bool) (i : Nat) (p : ListPoly) (s : Si
     cases hc : ListPoly.cmp p q <;>
       simp only [List.cons_append, insertList, hc, insertList_append_lt conj i p s A B h]
 
+/-- Inserting `p` into `A ++ B`, where `p` is above every polynomial of `A`, inserts it into `B`. -/
 theorem Lits.insertList_append_gt (conj : Bool) (i : Nat) (p : ListPoly) (s : SignSet) :
     ∀ (A B : List Entry), (∀ x ∈ A, ListPoly.cmp p x.2.1 = .gt) →
       insertList conj i p s (A ++ B) = A ++ insertList conj i p s B
@@ -475,6 +500,8 @@ theorem Lits.insertList_append_gt (conj : Bool) (i : Nat) (p : ListPoly) (s : Si
     simp only [List.cons_append, insertList, hq,
       insertList_append_gt conj i p s A B (fun x hx => h x (.tail _ hx))]
 
+/-- On a tree whose entries are sorted, the entries after `Lits.add` are `insertList` of its
+entries. -/
 theorem Lits.toList_add (conj : Bool) (i : Nat) (p : ListPoly) (s : SignSet) :
     ∀ t : Lits, Sorted (t.toList []) → (t.add conj i p s).toList [] = insertList conj i p s (t.toList [])
   | .leaf, _ => by simp [Lits.add, Lits.toList, insertList]
@@ -506,6 +533,7 @@ theorem Lits.toList_add (conj : Bool) (i : Nat) (p : ListPoly) (s : SignSet) :
       · intro x hx
         exact Std.OrientedCmp.gt_iff_lt.mpr (below x hx)
 
+/-- Polynomials `p` and `q` with `ListPoly.cmp p q = .lt` are distinct. -/
 theorem Lits.ne_of_lt {p q : ListPoly} (h : ListPoly.cmp p q = .lt) : p ≠ q := by
   rintro rfl
   rw [Std.ReflCmp.compare_self (cmp := ListPoly.cmp)] at h
@@ -620,6 +648,7 @@ theorem Lits.key_insertList (conj : Bool) (i : Nat) (p : ListPoly) (s : SignSet)
         · exact .inl h
         · exact .inr ⟨y, .tail _ hy, h⟩
 
+/-- `insertList` of a list sorted by polynomial is sorted by polynomial. -/
 theorem Lits.sorted_insertList (conj : Bool) (i : Nat) (p : ListPoly) (s : SignSet) :
     ∀ L : List Entry, Sorted L → Sorted (insertList conj i p s L)
   | [], _ => by simp [insertList]
@@ -652,6 +681,7 @@ def Table.add (conj : Bool) (i : Nat) (p : ListPoly) (s : SignSet) (m : Table) :
     | none => some (i, s)
     | some (j, t) => some (j, if conj then t.inter s else t.union s)
 
+/-- `e` is an entry of `m` iff `m` maps its polynomial to its position and condition. -/
 theorem Table.mem_entries (m : Table) (e : Entry) :
     e ∈ m.entries ↔ m[e.2.1]? = some (e.1, e.2.2) := by
   obtain ⟨a, b, c⟩ := e
@@ -665,16 +695,19 @@ theorem Table.mem_entries (m : Table) (e : Entry) :
   · intro h
     exact ⟨_, h, rfl⟩
 
+/-- The entries of a table are sorted by polynomial. -/
 theorem Table.sorted_entries (m : Table) : Lits.Sorted m.entries := by
   simp only [entries, Lits.Sorted, List.pairwise_map]
   exact Std.TreeMap.ordered_keys_toList
 
+/-- The empty table has no entries. -/
 theorem Table.entries_empty : (∅ : Table).entries = [] := by
   rw [List.eq_nil_iff_forall_not_mem]
   intro e he
   rw [Table.mem_entries, Std.TreeMap.getElem?_emptyc] at he
   exact nomatch he
 
+/-- The entries after `Table.add` are `insertList` of the entries. -/
 theorem Table.entries_add (conj : Bool) (i : Nat) (p : ListPoly) (s : SignSet) (m : Table) :
     (m.add conj i p s).entries = Lits.insertList conj i p s m.entries := by
   apply ListPoly.eq_of_pairwise (r := fun a b : Entry => ListPoly.cmp a.2.1 b.2.1 = .lt)
@@ -716,6 +749,7 @@ def hashAtom (p : ListPoly) (c : Cmp) : UInt64 :=
   mixHash (hash p) (match c with
     | .eq => 1 | .ne => 2 | .lt => 3 | .le => 4 | .gt => 5 | .ge => 6)
 
+/-- `hashFormula` is `Formula.rebuild` with the hash of each constructor. -/
 theorem hashFormula_eq_rebuild (φ : Formula) :
     hashFormula φ = Formula.rebuild hashAtom 7 11 (mixHash 13 ·)
       (fun a b => mixHash 17 (mixHash a b)) (fun a b => mixHash 19 (mixHash a b))
@@ -736,6 +770,7 @@ def hashCut : Nat → @& Formula → UInt64
   | k + 1, .or p q => mixHash 19 (mixHash (hashCut k p) (hashCut k q))
   | k + 1, .iff p q => mixHash 23 (mixHash (hashCut k p) (hashCut k q))
 
+/-- `hashCut` at every depth `k` is `hashFormula`. -/
 theorem hashCut_eq : ∀ (k : Nat) (φ : Formula), hashCut k φ = hashFormula φ
   | 0, φ => by rw [hashCut, Formula.rebuildGo_single, hashFormula_eq_rebuild]
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => by simp only [hashCut, hashFormula, hashAtom]
@@ -746,16 +781,19 @@ theorem hashCut_eq : ∀ (k : Nat) (φ : Formula), hashCut k φ = hashFormula φ
 /-- `hashFormula` at bounded native stack (`hashFormula_eq_hashFormulaImpl`). -/
 @[inline] def hashFormulaImpl (φ : Formula) : UInt64 := hashCut 64 φ
 
+/-- `hashFormula` equals `hashFormulaImpl`. -/
 @[csimp] theorem hashFormula_eq_hashFormulaImpl : @hashFormula = @hashFormulaImpl := by
   funext φ; exact (hashCut_eq 64 φ).symm
 
 /-- A chain child compared by `Formula.eqv`, at bounded native stack, and hashed by
 `hashFormula`. -/
 structure Child where
+  /-- The formula. -/
   f : Formula
 
 instance : BEq Child := ⟨fun a b => Formula.eqv a.f b.f⟩
 
+/-- Comparing children by `Formula.eqv` is equality. -/
 instance : LawfulBEq Child where
   rfl {a} := Formula.eqv_iff.mpr rfl
   eq_of_beq {a b} h := by
@@ -776,6 +814,9 @@ def collectImpl (conj : Bool) :
     if seen.contains ⟨φ⟩ then collectImpl conj (i + 1) cs m others seen
     else collectImpl conj (i + 1) cs m (φ :: others) (seen.insert ⟨φ⟩)
 
+/-- From a tree with sorted entries equal to those of the table, and a hash set holding exactly the
+kept children, `collect` and `collectImpl` give the same literal entries and the same other
+children. -/
 theorem collect_eq_collectImpl (conj : Bool) (cs : List Formula) :
     ∀ (i : Nat) (t : Lits) (m : Table) (others : List Formula) (seen : Std.HashSet Child),
       Lits.Sorted (t.toList []) → t.toList [] = m.entries →
@@ -892,6 +933,7 @@ noncomputable def combine (conj : Bool) (cs : List Formula) : Formula :=
 
 namespace CombineSort
 
+/-- `entryCmp` is a transitive comparison. -/
 instance : Std.TransCmp entryCmp :=
   letI : Std.TransCmp (fun a b : Entry => ListPoly.cmp a.2.1 b.2.1) :=
     { eq_swap := fun {a b} => Std.OrientedCmp.eq_swap (cmp := ListPoly.cmp) (a := a.2.1)
@@ -905,9 +947,11 @@ instance : Std.TransCmp entryCmp :=
         (cmp := (compare : Nat → Nat → Ordering)) (a := a.1) (b := b.1) (c := c.1) }
   inferInstanceAs (Std.TransCmp (compareLex _ _))
 
+/-- If `a` is at most `b` by `entryCmp`, the polynomial of `a` is at most that of `b`. -/
 theorem cmp_isLE {a b : Entry} (h : (entryCmp a b).isLE) : (ListPoly.cmp a.2.1 b.2.1).isLE :=
   (Ordering.isLE_then_iff_and.mp h).1
 
+/-- If `a` is at most `b` by `entryCmp` and they have the same polynomial, `a.1 ≤ b.1`. -/
 theorem fst_le {a b : Entry} (h : (entryCmp a b).isLE) (e : a.2.1 = b.2.1) : a.1 ≤ b.1 := by
   have h' : (compare a.1 b.1).isLE := by
     simp only [entryCmp, compareLex, e, Std.ReflCmp.compare_self (cmp := ListPoly.cmp)] at h
@@ -918,6 +962,7 @@ theorem fst_le {a b : Entry} (h : (entryCmp a b).isLE) (e : a.2.1 = b.2.1) : a.1
   · intro; exact Nat.le_of_eq (Nat.compare_eq_eq.mp hc)
   · intro h; exact absurd h (by decide)
 
+/-- Elements of a list along which `f` strictly increases with the same value of `f` are equal. -/
 theorem eq_of_pairwise_lt {α : Type} {f : α → Nat} :
     ∀ {l : List α}, l.Pairwise (fun a b => f a < f b) → ∀ {x y : α}, x ∈ l → y ∈ l →
       f x = f y → x = y
@@ -930,6 +975,7 @@ theorem eq_of_pairwise_lt {α : Type} {f : α → Nat} :
     · subst h2; have := h.1 x h1; omega
     · exact eq_of_pairwise_lt h.2 h1 h2 e
 
+/-- Every position in `atomsOf i cs` is at least `i`. -/
 theorem le_of_mem_atomsOf : ∀ (i : Nat) (cs : List Formula) (e : Entry), e ∈ atomsOf i cs → i ≤ e.1
   | _, [], _, h => nomatch h
   | i, .atom p c :: cs, e, h => by
@@ -940,6 +986,7 @@ theorem le_of_mem_atomsOf : ∀ (i : Nat) (cs : List Formula) (e : Entry), e ∈
   | i, .or _ _ :: cs, e, h | i, .iff _ _ :: cs, e, h => by
     have := le_of_mem_atomsOf (i + 1) cs e h; omega
 
+/-- The positions along `atomsOf i cs` are strictly increasing. -/
 theorem pairwise_atomsOf : ∀ (i : Nat) (cs : List Formula),
     (atomsOf i cs).Pairwise (fun a b => a.1 < b.1)
   | _, [] => .nil
@@ -952,6 +999,8 @@ theorem pairwise_atomsOf : ∀ (i : Nat) (cs : List Formula),
 abbrev ins (conj : Bool) (L : List Entry) (e : Entry) : List Entry :=
   Lits.insertList conj e.1 e.2.1 e.2.2 L
 
+/-- From a tree with sorted entries, `collect` gives its entries with the atoms of `cs` inserted in
+order by `insertList`, and the other children `othersOf cs others`. -/
 theorem collect_eq (conj : Bool) :
     ∀ (cs : List Formula) (i : Nat) (t : Lits) (others : List Formula),
     Lits.Sorted (t.toList []) →
@@ -979,6 +1028,8 @@ def info (conj : Bool) (q : ListPoly) (o : Option (Nat × SignSet)) (e : Entry) 
       | some (j, t) => (j, if conj then t.inter e.2.2 else t.union e.2.2))
   else o
 
+/-- Inserting the literals `l` in order into a sorted list `L` holding the entry `O q` for each `q`
+gives a sorted list whose entry for `q` is the fold of `info conj q` over `l` from `O q`. -/
 theorem mem_foldl (conj : Bool) : ∀ (l : List Entry) (L : List Entry)
     (O : ListPoly → Option (Nat × SignSet)), Lits.Sorted L →
       (∀ q v, O q = some v ↔ (v.1, q, v.2) ∈ L) →
@@ -1010,6 +1061,7 @@ theorem mem_foldl (conj : Bool) : ∀ (l : List Entry) (L : List Entry)
         or_false]
       exact hO q (a, b)
 
+/-- Folding `info conj q` over a list is folding it over the entries with the polynomial `q`. -/
 theorem foldl_filter (conj : Bool) (q : ListPoly) : ∀ (l : List Entry) (o : Option (Nat × SignSet)),
     l.foldl (info conj q) o = (l.filter fun e => decide (e.2.1 = q)).foldl (info conj q) o
   | [], _ => rfl
@@ -1022,10 +1074,14 @@ theorem foldl_filter (conj : Bool) (q : ListPoly) : ∀ (l : List Entry) (o : Op
       rw [show info conj q o e = o by simp [info.eq_def, h]]
       exact foldl_filter conj q l o
 
+/-- `A ++ [x]` is sorted by polynomial iff `A` is and every polynomial of `A` is below that of `x`.
+-/
 theorem sorted_snoc {A : List Entry} {x : Entry} :
     Lits.Sorted (A ++ [x]) ↔ Lits.Sorted A ∧ ∀ y ∈ A, ListPoly.cmp y.2.1 x.2.1 = .lt := by
   simp [Lits.Sorted, List.pairwise_append]
 
+/-- Inserting a literal with the polynomial of `x` into `[x]` combines their conditions at the
+position of `x`. -/
 theorem insertList_eq {conj : Bool} {e x : Entry} (h : ListPoly.cmp e.2.1 x.2.1 = .eq) :
     Lits.insertList conj e.1 e.2.1 e.2.2 [x] =
       [(x.1, x.2.1, if conj then x.2.2.inter e.2.2 else x.2.2.union e.2.2)] := by
@@ -1033,6 +1089,7 @@ theorem insertList_eq {conj : Bool} {e x : Entry} (h : ListPoly.cmp e.2.1 x.2.1 
   dsimp only at h ⊢
   simp [Lits.insertList, h]
 
+/-- Inserting a literal with a polynomial above that of `x` into `[x]` appends it. -/
 theorem insertList_gt {conj : Bool} {e x : Entry} (h : ListPoly.cmp e.2.1 x.2.1 = .gt) :
     Lits.insertList conj e.1 e.2.1 e.2.2 [x] = [x, e] := by
   obtain ⟨j, q, t⟩ := x
@@ -1072,6 +1129,8 @@ theorem foldl_sorted (conj : Bool) : ∀ (fs A : List Entry) (x : Entry), Lits.S
         foldl_sorted conj fs (A ++ [x]) f hs' (fun f' hf' => hf f' hf') hfs]
       simp
 
+/-- Inserting the literals of a list ordered by polynomial one at a time into the empty list merges
+its runs. -/
 theorem foldl_eq_runs (conj : Bool) : ∀ s : List Entry,
     s.Pairwise (fun a b => (ListPoly.cmp a.2.1 b.2.1).isLE) → s.foldl (ins conj) [] = runs conj s
   | [], _ => rfl
@@ -1090,6 +1149,8 @@ def othersTag : List (Nat × Formula) → List (Nat × Formula) → List (Nat ×
   | [], acc => acc
   | x :: xs, acc => othersTag xs (if acc.any (·.2 == x.2) then acc else x :: acc)
 
+/-- The formulas of `othersTag` on the non-atom children of `cs` with their positions are `othersOf
+cs` of the formulas of `acc`. -/
 theorem map_othersTag : ∀ (cs : List Formula) (i : Nat) (acc : List (Nat × Formula)),
     (othersTag (tagOthers i cs) acc).map Prod.snd = othersOf cs (acc.map Prod.snd)
   | [], _, _ => rfl
@@ -1101,6 +1162,7 @@ theorem map_othersTag : ∀ (cs : List Formula) (i : Nat) (acc : List (Nat × Fo
     rw [map_othersTag cs (i + 1)]
     split <;> rfl
 
+/-- Every position in `tagOthers i cs` is at least `i`. -/
 theorem le_of_mem_tagOthers : ∀ (i : Nat) (cs : List Formula) (e : Nat × Formula),
     e ∈ tagOthers i cs → i ≤ e.1
   | _, [], _, h => nomatch h
@@ -1112,6 +1174,7 @@ theorem le_of_mem_tagOthers : ∀ (i : Nat) (cs : List Formula) (e : Nat × Form
     · exact Nat.le_refl _
     · have := le_of_mem_tagOthers (i + 1) cs e h; omega
 
+/-- The positions along `tagOthers i cs` are strictly increasing. -/
 theorem pairwise_tagOthers : ∀ (i : Nat) (cs : List Formula),
     (tagOthers i cs).Pairwise (fun a b => a.1 < b.1)
   | _, [] => .nil
@@ -1125,6 +1188,10 @@ theorem pairwise_tagOthers : ∀ (i : Nat) (cs : List Formula),
 def IsFirst (T : List (Nat × Formula)) (x : Nat × Formula) : Prop :=
   x ∈ T ∧ ∀ y ∈ T, y.2 = x.2 → x.1 ≤ y.1
 
+/-- For `T` in strictly increasing order of position, after every entry of `acc`, the reverse of
+`othersTag T acc` is in strictly increasing order of position, and its entries are those of `acc`
+and the entries of `T` of least position for their formula among those whose formula is not in
+`acc`. -/
 theorem othersTag_spec : ∀ (T acc : List (Nat × Formula)), T.Pairwise (fun a b => a.1 < b.1) →
     (∀ a ∈ acc, ∀ t ∈ T, a.1 < t.1) → acc.reverse.Pairwise (fun a b => a.1 < b.1) →
     (othersTag T acc).reverse.Pairwise (fun a b => a.1 < b.1) ∧
@@ -1193,6 +1260,7 @@ theorem othersTag_spec : ∀ (T acc : List (Nat × Formula)), T.Pairwise (fun a 
               omega
             · exact hzacc a ha
 
+/-- `tagCmp` is a transitive comparison. -/
 instance : Std.TransCmp tagCmp :=
   letI : Std.TransCmp (fun a b : Nat × Formula => Formula.cmp a.2 b.2) :=
     { eq_swap := fun {a b} => Std.OrientedCmp.eq_swap (cmp := Formula.cmp) (a := a.2)
@@ -1206,15 +1274,19 @@ instance : Std.TransCmp tagCmp :=
         (cmp := (compare : Nat → Nat → Ordering)) (a := a.1) (b := b.1) (c := c.1) }
   inferInstanceAs (Std.TransCmp (compareLex _ _))
 
+/-- If `a` is at most `b` by `tagCmp`, the formula of `a` is at most that of `b`. -/
 theorem cmp_isLE {a b : Nat × Formula} (h : (tagCmp a b).isLE) : (Formula.cmp a.2 b.2).isLE :=
   (Ordering.isLE_then_iff_and.mp h).1
 
+/-- If `a` is at most `b` by `tagCmp` and they have the same formula, `a.1 ≤ b.1`. -/
 theorem fst_le {a b : Nat × Formula} (h : (tagCmp a b).isLE) (e : a.2 = b.2) : a.1 ≤ b.1 := by
   have h' : (compare a.1 b.1).isLE := by
     simp only [tagCmp, compareLex, e, Std.ReflCmp.compare_self (cmp := Formula.cmp)] at h
     exact h
   exact Nat.isLE_compare.mp h'
 
+/-- On a list `e :: fs` ordered by `tagCmp` with distinct positions, `firstsFrom e fs` holds exactly
+the entries of least position among those with their formula. -/
 theorem firstsFrom_spec : ∀ (fs : List (Nat × Formula)) (e : Nat × Formula),
     (e :: fs).Pairwise (fun a b => (tagCmp a b).isLE) →
     (∀ a ∈ e :: fs, ∀ b ∈ e :: fs, a.1 = b.1 → a = b) →
@@ -1288,6 +1360,7 @@ theorem firstsFrom_spec : ∀ (fs : List (Nat × Formula)) (e : Nat × Formula),
         · exact .inl rfl
         · exact .inr ⟨hx, fun y hy => hxf y (.tail _ hy)⟩
 
+/-- `firstsFrom e fs` is a sublist of `e :: fs`. -/
 theorem sublist_firstsFrom : ∀ (fs : List (Nat × Formula)) (e : Nat × Formula),
     (firstsFrom e fs).Sublist (e :: fs)
   | [], _ => List.Sublist.refl _
@@ -1297,6 +1370,7 @@ theorem sublist_firstsFrom : ∀ (fs : List (Nat × Formula)) (e : Nat × Formul
     · exact (sublist_firstsFrom fs e).trans ((List.sublist_cons_self f fs).cons_cons e)
     · exact (sublist_firstsFrom fs f).cons_cons e
 
+/-- `firsts s` is a sublist of `s`. -/
 theorem sublist_firsts : ∀ s : List (Nat × Formula), (firsts s).Sublist s
   | [] => List.Sublist.refl _
   | e :: es => sublist_firstsFrom es e
@@ -1304,6 +1378,7 @@ theorem sublist_firsts : ∀ s : List (Nat × Formula), (firsts s).Sublist s
 end OthersSort
 
 open OthersSort in
+/-- `othersSort cs` is `(othersOf cs []).reverse`. -/
 theorem othersSort_eq (cs : List Formula) : othersSort cs = (othersOf cs []).reverse := by
   have pT := pairwise_tagOthers 0 cs
   have uniqT : ∀ a ∈ tagOthers 0 cs, ∀ b ∈ tagOthers 0 cs, a.1 = b.1 → a = b :=
@@ -1359,6 +1434,7 @@ theorem othersSort_eq (cs : List Formula) : othersSort cs = (othersOf cs []).rev
 
 
 open CombineSort in
+/-- `combineSort` equals `combineLits`. -/
 theorem combineSort_eq (conj : Bool) (cs : List Formula) :
     combineSort conj cs = combineLits conj cs := by
   unfold combineSort; rw [othersSort_eq]
@@ -1413,6 +1489,7 @@ theorem combineSort_eq (conj : Bool) (cs : List Formula) :
   rw [foldl_filter conj q s, ← hf q, ← foldl_filter conj q (atomsOf 0 cs)] at h1
   exact h1.symm.trans h2
 
+/-- `combine` equals `combineLits`. -/
 theorem combine_eq_combineLits (conj : Bool) (cs : List Formula) :
     combine conj cs = combineLits conj cs := by
   unfold combine
@@ -1429,6 +1506,7 @@ def combineImpl (conj : Bool) (cs : List Formula) : Formula :=
     let (m, others) := collectImpl conj 0 cs ∅ [] ∅
     join conj ((byPosition m.entries).map (fun e => e.2.2.atom e.2.1) ++ others.reverse)
 
+/-- `combine` equals `combineImpl`. -/
 @[csimp] theorem combine_eq_combineImpl : @combine = @combineImpl := by
   funext conj cs
   rw [combine_eq_combineLits]
@@ -1462,6 +1540,7 @@ def iffFreeGo : List Formula → Bool
 termination_by todo => (todo.map sizeOf).sum
 decreasing_by all_goals (simp_wf; (try simp only [List.map_cons, List.sum_cons]); try omega)
 
+/-- `iffFreeGo (φ :: todo)` is `iffFree φ && iffFreeGo todo`. -/
 theorem iffFreeGo_cons : ∀ (φ : Formula) (todo : List Formula),
     iffFreeGo (φ :: todo) = (iffFree φ && iffFreeGo todo)
   | .iff _ _, _ => by rw [iffFreeGo]; rfl
@@ -1473,6 +1552,7 @@ theorem iffFreeGo_cons : ∀ (φ : Formula) (todo : List Formula),
 /-- `iffFree` at constant native stack (`iffFree_eq_iffFreeImpl`). -/
 @[inline] def iffFreeImpl (φ : Formula) : Bool := iffFreeGo [φ]
 
+/-- `iffFree` equals `iffFreeImpl`. -/
 @[csimp] theorem iffFree_eq_iffFreeImpl : @iffFree = @iffFreeImpl := by
   funext φ; rw [iffFreeImpl, iffFreeGo_cons, iffFreeGo, Bool.and_true]
 
@@ -1493,6 +1573,7 @@ def negPair (φ : Formula) : Formula × Formula :=
     (fun a => (.not a.1, a.1)) (fun a b => (.and a.1 b.1, .or a.2 b.2))
     (fun a b => (.or a.1 b.1, .and a.2 b.2)) (fun a b => (.iff a.1 b.1, .iff a.1 b.2)) φ
 
+/-- `negPair φ` is `(φ, neg φ)`. -/
 theorem negPair_eq (φ : Formula) : negPair φ = (φ, neg φ) := by
   induction φ <;> simp_all [negPair, Formula.rebuild, neg]
 
@@ -1512,6 +1593,7 @@ def negCut : Nat → @& Formula → Formula
   | k + 1, .or p q => .and (negCut k p) (negCut k q)
   | k + 1, .iff p q => .iff p (negCut k q)
 
+/-- `negCut` at every depth `k` is `neg`. -/
 theorem negCut_eq : ∀ (k : Nat) (φ : Formula), negCut k φ = neg φ
   | 0, φ => by
     rw [negCut, Formula.rebuildGo_single]
@@ -1523,6 +1605,7 @@ theorem negCut_eq : ∀ (k : Nat) (φ : Formula), negCut k φ = neg φ
 /-- `neg` at bounded native stack (`neg_eq_negImpl`). -/
 @[inline] def negImpl (φ : Formula) : Formula := negCut 64 φ
 
+/-- `neg` equals `negImpl`. -/
 @[csimp] theorem neg_eq_negImpl : @neg = @negImpl := by
   funext φ; exact (negCut_eq 64 φ).symm
 
@@ -1547,6 +1630,7 @@ def shares (p q : Formula) : Bool :=
   let qs := Formula.polysOnto q []
   (Formula.polysOnto p []).any fun c => qs.contains c
 
+/-- After inserting the elements of `l` into `s`, the set contains `c` iff `s` or `l` does. -/
 theorem contains_foldl_insert (c : ListPoly) :
     ∀ (l : List ListPoly) (s : Std.HashSet ListPoly),
       (l.foldl (fun s d => s.insert d) s).contains c = (s.contains c || l.contains c)
@@ -1564,6 +1648,7 @@ def sharesImpl (p q : Formula) : Bool :=
   let qs := (Formula.polysOnto q []).foldl (fun s d => s.insert d) (∅ : Std.HashSet ListPoly)
   (Formula.polysOnto p []).any qs.contains
 
+/-- `shares` equals `sharesImpl`. -/
 @[csimp] theorem shares_eq_sharesImpl : @shares = @sharesImpl := by
   funext p q
   simp only [shares, sharesImpl]
