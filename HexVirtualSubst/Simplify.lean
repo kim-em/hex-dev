@@ -220,7 +220,8 @@ def chainCut (conj : Bool) : Nat → Bool → @& Formula → List (Bool × Formu
   | k + 1, pos, .not p, acc => chainCut conj (k + 1) (!pos) p acc
   | _ + 1, pos, φ, acc => (pos, φ) :: acc
 
-/-- `chainCut` at every bound `k` is `chain`. -/
+/-- For every bound `k`, `chainCut` lists the same signed children of the maximal chain of `φ`,
+prepended to `acc`, as `chain`. -/
 theorem chainCut_eq (conj : Bool) :
     ∀ (k : Nat) (pos : Bool) (φ : Formula) (acc : List (Bool × Formula)),
       chainCut conj k pos φ acc = chain conj pos φ acc
@@ -236,7 +237,8 @@ theorem chainCut_eq (conj : Bool) :
     List (Bool × Formula) :=
   chainCut conj 64 pos φ acc
 
-/-- `chain` equals `chainRun`. -/
+/-- `chain` and its bounded-stack version `chainRun` list the same signed children of a maximal
+chain. -/
 @[csimp] theorem chain_eq_chainRun : @chain = @chainRun := by
   funext conj pos φ acc; exact (chainCut_eq conj 64 pos φ acc).symm
 
@@ -286,7 +288,8 @@ def partsCut (conj : Bool) : Nat → @& Formula → List Formula → List Formul
     if !conj then partsCut conj (k + 1) p (partsCut conj k q acc) else φ :: acc
   | _ + 1, φ, acc => φ :: acc
 
-/-- `partsCut` at every bound `k` is `parts`. -/
+/-- For every bound `k`, `partsCut` gives the same flattened parts of the top chain of `φ`,
+prepended to `acc`, as `parts`. -/
 theorem partsCut_eq (conj : Bool) :
     ∀ (k : Nat) (φ : Formula) (acc : List Formula), partsCut conj k φ acc = parts conj φ acc
   | 0, φ, acc => by rw [partsCut, partsGo_cons, partsGo]
@@ -300,7 +303,8 @@ theorem partsCut_eq (conj : Bool) :
 @[inline] def partsImpl (conj : Bool) (φ : Formula) (acc : List Formula) : List Formula :=
   partsCut conj 64 φ acc
 
-/-- `parts` equals `partsImpl`. -/
+/-- `parts` and its bounded-stack version `partsImpl` give the same flattened parts of a top
+chain. -/
 @[csimp] theorem parts_eq_partsImpl : @parts = @partsImpl := by
   funext conj φ acc; exact (partsCut_eq conj 64 φ acc).symm
 
@@ -362,7 +366,8 @@ theorem byPosition_eq_foldr :
 def byPositionImpl (es : List (Nat × ListPoly × SignSet)) : List (Nat × ListPoly × SignSet) :=
   es.mergeSort fun a b => decide (a.1 ≤ b.1)
 
-/-- `byPosition` equals `byPositionImpl`. -/
+/-- Sorting literal-table entries into position order by insertion (`byPosition`) and by stable
+merge sort (`byPositionImpl`) give the same list. -/
 @[csimp] theorem byPosition_eq_byPositionImpl : @byPosition = @byPositionImpl := by
   funext es
   rw [byPosition_eq_foldr, byPositionImpl, foldr_insertLE]
@@ -387,7 +392,8 @@ def collectC (conj : Bool) : Nat → List Formula → Lits → List Formula → 
   | i, φ :: cs, lits, others =>
     collectC conj (i + 1) cs lits (if others.any (Formula.eqv · φ) then others else φ :: others)
 
-/-- `collect` equals `collectC`. -/
+/-- `collect` and `collectC` give the same literal table of combined atom conditions and the same
+list of distinct other children. -/
 @[csimp] theorem collect_eq_collectC : @collect = @collectC := by
   funext conj i cs lits others
   induction cs generalizing i lits others with
@@ -422,7 +428,8 @@ def joinCut (conj : Bool) : Nat → List Formula → Formula
   | k + 1, φ :: ψ :: φs =>
     if conj then mkAnd φ (joinCut conj k (ψ :: φs)) else mkOr φ (joinCut conj k (ψ :: φs))
 
-/-- `joinCut` at every bound `k` is `join`. -/
+/-- For every bound `k`, `joinCut` gives the same right fold of the list by conjunction or
+disjunction, with constant folding, as `join`. -/
 theorem joinCut_eq (conj : Bool) : ∀ k (φs : List Formula), joinCut conj k φs = join conj φs
   | _, [] => by simp only [joinCut, join]
   | _, [_] => by simp only [joinCut, join]
@@ -432,7 +439,8 @@ theorem joinCut_eq (conj : Bool) : ∀ k (φs : List Formula), joinCut conj k φ
 /-- `join` at bounded native stack (`join_eq_joinImpl`). -/
 def joinImpl (conj : Bool) (φs : List Formula) : Formula := joinCut conj 64 φs
 
-/-- `join` equals `joinImpl`. -/
+/-- `join` and its bounded-stack version `joinImpl` give the same right fold of a list by
+conjunction or disjunction. -/
 @[csimp] theorem join_eq_joinImpl : @join = @joinImpl := by
   funext conj φs
   exact (joinCut_eq conj 64 φs).symm
@@ -770,7 +778,8 @@ def hashCut : Nat → @& Formula → UInt64
   | k + 1, .or p q => mixHash 19 (mixHash (hashCut k p) (hashCut k q))
   | k + 1, .iff p q => mixHash 23 (mixHash (hashCut k p) (hashCut k q))
 
-/-- `hashCut` at every depth `k` is `hashFormula`. -/
+/-- For every depth `k`, `hashCut` gives the same constructor-based structural hash as
+`hashFormula`. -/
 theorem hashCut_eq : ∀ (k : Nat) (φ : Formula), hashCut k φ = hashFormula φ
   | 0, φ => by rw [hashCut, Formula.rebuildGo_single, hashFormula_eq_rebuild]
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => by simp only [hashCut, hashFormula, hashAtom]
@@ -781,14 +790,15 @@ theorem hashCut_eq : ∀ (k : Nat) (φ : Formula), hashCut k φ = hashFormula φ
 /-- `hashFormula` at bounded native stack (`hashFormula_eq_hashFormulaImpl`). -/
 @[inline] def hashFormulaImpl (φ : Formula) : UInt64 := hashCut 64 φ
 
-/-- `hashFormula` equals `hashFormulaImpl`. -/
+/-- `hashFormula` and its bounded-stack version `hashFormulaImpl` give the same
+constructor-based structural hash. -/
 @[csimp] theorem hashFormula_eq_hashFormulaImpl : @hashFormula = @hashFormulaImpl := by
   funext φ; exact (hashCut_eq 64 φ).symm
 
 /-- A chain child compared by `Formula.eqv`, at bounded native stack, and hashed by
 `hashFormula`. -/
 structure Child where
-  /-- The formula. -/
+  /-- The child formula compared for structural equality. -/
   f : Formula
 
 instance : BEq Child := ⟨fun a b => Formula.eqv a.f b.f⟩
@@ -1188,10 +1198,9 @@ theorem pairwise_tagOthers : ∀ (i : Nat) (cs : List Formula),
 def IsFirst (T : List (Nat × Formula)) (x : Nat × Formula) : Prop :=
   x ∈ T ∧ ∀ y ∈ T, y.2 = x.2 → x.1 ≤ y.1
 
-/-- For `T` in strictly increasing order of position, after every entry of `acc`, the reverse of
-`othersTag T acc` is in strictly increasing order of position, and its entries are those of `acc`
-and the entries of `T` of least position for their formula among those whose formula is not in
-`acc`. -/
+/-- If `T` and `acc.reverse` are strictly increasing by position and every position in `acc`
+precedes `T`, then the reversed result is strictly increasing and contains exactly the entries of
+`acc` and the earliest entry of `T` for each formula absent from `acc`. -/
 theorem othersTag_spec : ∀ (T acc : List (Nat × Formula)), T.Pairwise (fun a b => a.1 < b.1) →
     (∀ a ∈ acc, ∀ t ∈ T, a.1 < t.1) → acc.reverse.Pairwise (fun a b => a.1 < b.1) →
     (othersTag T acc).reverse.Pairwise (fun a b => a.1 < b.1) ∧
@@ -1434,7 +1443,9 @@ theorem othersSort_eq (cs : List Formula) : othersSort cs = (othersOf cs []).rev
 
 
 open CombineSort in
-/-- `combineSort` equals `combineLits`. -/
+/-- Combining by sorting (`combineSort`) and through the literal table (`combineLits`) give the
+same formula: repeated atom conditions on a polynomial are combined at its first position, and
+duplicate other children are removed. -/
 theorem combineSort_eq (conj : Bool) (cs : List Formula) :
     combineSort conj cs = combineLits conj cs := by
   unfold combineSort; rw [othersSort_eq]
@@ -1489,7 +1500,8 @@ theorem combineSort_eq (conj : Bool) (cs : List Formula) :
   rw [foldl_filter conj q s, ← hf q, ← foldl_filter conj q (atomsOf 0 cs)] at h1
   exact h1.symm.trans h2
 
-/-- `combine` equals `combineLits`. -/
+/-- On chains of every length, `combine` gives the same combination of repeated atom conditions
+and removal of duplicate other children as `combineLits`. -/
 theorem combine_eq_combineLits (conj : Bool) (cs : List Formula) :
     combine conj cs = combineLits conj cs := by
   unfold combine
@@ -1506,7 +1518,9 @@ def combineImpl (conj : Bool) (cs : List Formula) : Formula :=
     let (m, others) := collectImpl conj 0 cs ∅ [] ∅
     join conj ((byPosition m.entries).map (fun e => e.2.2.atom e.2.1) ++ others.reverse)
 
-/-- `combine` equals `combineImpl`. -/
+/-- `combine` and `combineImpl`, which uses the balanced table on chains of more than 32
+children, give the same combination of repeated atom conditions and removal of duplicate other
+children. -/
 @[csimp] theorem combine_eq_combineImpl : @combine = @combineImpl := by
   funext conj cs
   rw [combine_eq_combineLits]
@@ -1552,7 +1566,8 @@ theorem iffFreeGo_cons : ∀ (φ : Formula) (todo : List Formula),
 /-- `iffFree` at constant native stack (`iffFree_eq_iffFreeImpl`). -/
 @[inline] def iffFreeImpl (φ : Formula) : Bool := iffFreeGo [φ]
 
-/-- `iffFree` equals `iffFreeImpl`. -/
+/-- `iffFree` and its constant-stack version `iffFreeImpl` agree on whether a formula has no
+biconditional. -/
 @[csimp] theorem iffFree_eq_iffFreeImpl : @iffFree = @iffFreeImpl := by
   funext φ; rw [iffFreeImpl, iffFreeGo_cons, iffFreeGo, Bool.and_true]
 
@@ -1593,7 +1608,8 @@ def negCut : Nat → @& Formula → Formula
   | k + 1, .or p q => .and (negCut k p) (negCut k q)
   | k + 1, .iff p q => .iff p (negCut k q)
 
-/-- `negCut` at every depth `k` is `neg`. -/
+/-- For every depth `k`, `negCut` gives the same negation, pushed through the connectives, as
+`neg`. -/
 theorem negCut_eq : ∀ (k : Nat) (φ : Formula), negCut k φ = neg φ
   | 0, φ => by
     rw [negCut, Formula.rebuildGo_single]
@@ -1605,7 +1621,8 @@ theorem negCut_eq : ∀ (k : Nat) (φ : Formula), negCut k φ = neg φ
 /-- `neg` at bounded native stack (`neg_eq_negImpl`). -/
 @[inline] def negImpl (φ : Formula) : Formula := negCut 64 φ
 
-/-- `neg` equals `negImpl`. -/
+/-- `neg` and its bounded-stack version `negImpl` give the same negation, pushed through the
+connectives. -/
 @[csimp] theorem neg_eq_negImpl : @neg = @negImpl := by
   funext φ; exact (negCut_eq 64 φ).symm
 
@@ -1648,7 +1665,8 @@ def sharesImpl (p q : Formula) : Bool :=
   let qs := (Formula.polysOnto q []).foldl (fun s d => s.insert d) (∅ : Std.HashSet ListPoly)
   (Formula.polysOnto p []).any qs.contains
 
-/-- `shares` equals `sharesImpl`. -/
+/-- `shares` and its hash-set version `sharesImpl` agree on whether two formulas have a common
+atom polynomial. -/
 @[csimp] theorem shares_eq_sharesImpl : @shares = @sharesImpl := by
   funext p q
   simp only [shares, sharesImpl]
