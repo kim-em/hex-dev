@@ -256,10 +256,10 @@ Nε := N₀ ∨ (Z₀ ∧ N₁) ∨ (Z₀ ∧ Z₁ ∧ N₂).
 The six rows of the finite-root table apply with `Zε,Pε,Nε`. In particular,
 equality just to the right of a root requires all derivatives to vanish;
 `q(r)=0` alone is insufficient. For the atom polynomial that generated `r`,
-whose guard excludes the identically zero case, `Zε` is `False`. Prove `eps_sameSign` by the exact Taylor identity
+whose guard excludes the identically zero case, `Zε` is `False`. `eps_sameSign` is proved by the exact Taylor identity
 `q(r+h)=q(r)+q'(r)*h+q''(r)*h²/2` and the sign of the first nonzero
-coefficient for sufficiently small **positive** `h`. Include the all-zero
-case and prove a common positive bound for a finite formula
+coefficient for sufficiently small **positive** `h`, including the all-zero
+case, and a common positive bound holds for a finite formula
 (`substitute_eventually`). `ε` is not a
 user-selectable small rational.
 
@@ -273,8 +273,8 @@ P∞ := α>0 ∨ (α=0 ∧ β<0) ∨ (α=0 ∧ β=0 ∧ γ>0)
 N∞ := α<0 ∨ (α=0 ∧ β>0) ∨ (α=0 ∧ β=0 ∧ γ<0).
 ```
 
-Again all six comparisons use the same table with `Z∞,P∞,N∞`. Prove
-`negInf_sameSign` by eventual dominance of the highest nonzero term. The odd
+Again all six comparisons use the same table with `Z∞,P∞,N∞`.
+`negInf_sameSign` is proved by eventual dominance of the highest nonzero term. The odd
 linear term reverses sign at negative infinity. Constants and the zero
 polynomial require no limiting argument.
 
@@ -406,15 +406,14 @@ child-index path, so there is no global replacement and no polarity
 condition. `Kernel.checkPrefix` takes one proposal per quantifier in prefix
 order and checks innermost first, so each later elimination consumes the
 accepted (smaller) proposal; `decideCert_correct` closes sentences, and
-`Kernel.failure` diagnoses a rejection as `replayBudget` or
-`certificateRejected` at its coordinate. The reference producer removes
+`Kernel.failure` diagnoses a rejection as `replayBudget`,
+`certificateRejected` or the elimination's own decline at its coordinate. The reference producer removes
 repeated conjuncts and disjuncts and folds constants with an empty trace,
 proposing the exact output when the table would exceed the replay budget.
 
 For `checkRefute`, the only semantic simplification extension is a checked
 **weakening** `D → W` of each disjunct; a refutation of `W` then refutes `D`.
-Permitted traces project conjuncts, fold constants, or replace conjuncts by
-checked consequences. Normalize inequality premises to `pᵢ≥0` or `pᵢ>0`
+Permitted traces project conjuncts and fold constants. Normalize inequality premises to `pᵢ≥0` or `pᵢ>0`
 by negating polynomials for the opposite orientation. Check the identity
 `q = Σ λᵢ*pᵢ + Σ μⱼ*eⱼ`, with `eⱼ=0` the equality premises and every
 `λᵢ≥0`. This proves `q≥0`. A strict conclusion additionally requires a
@@ -441,8 +440,8 @@ nonpositive constant as strictly positive). Compound branches are checked by
 budgeted propositional decomposition; full coverage is required. Additional
 existential elimination of remaining parameters recurses through the same
 checker, with a decreasing variable count. An unfinished branch rejects the
-certificate. RCF leaf proofs are composed in the Mathlib tactic through the
-adapter, not trusted as an unchecked Boolean in the core `checkRefute`.
+certificate. A refutation certificate has no RCF leaf; the tactic hands a
+one-quantifier prenex residual to `rcf` instead.
 
 The implemented `Kernel.checkRefute n φ r` validates `φ` at arity `n + 1` and
 refutes `∃ x, φ` by refuting the NNF conjunct list of `φ`
@@ -682,7 +681,8 @@ rank order, moving the candidate to the innermost coordinate by an exchange
   reified order would not, such as `∃ x y z, x = yz ∧ x³ = 1`: pivoting on `x`
   leaves `(yz)³ = 1` in two binders. So when the ranked order does not finish,
   the tactic retries the prenex route in the reified order before declining,
-  and reports the ranked order's decline.
+  and reports the ranked order's decline, followed by the reified order's when
+  it differs.
 - **Kernel check.** The kernel does not repeat the search for successful
   steps. The compiled
   eliminator (`qeM`) reports each step's coordinate and output, and
@@ -800,8 +800,8 @@ The companion exposes:
 - A meta-level QE API returning the output and source equivalence, for
   downstream tactics that need formulas rather than goal closure.
 
-Diagnostics name the stage, variable, offending atom and degree, remaining
-prefix, and consumed budget. Stable reasons include `degreeExceeded`,
+Diagnostics name the stage, variable, degree and bound, and remaining
+prefix. Stable reasons include `degreeExceeded`,
 `pivotBudget` (Gauss elimination was tried, the coordinate has at least one
 linear pivot, every pivot's estimated work exceeded what remained of
 `maxTerms` (each refused attempt spends its estimate) or its result exceeded
@@ -955,8 +955,9 @@ package for the CI image. Pinned Z3 (`scripts/oracle/virtual_subst_z3.py`) and
 Redlog (`scripts/oracle/virtual_subst_redlog.py`) run in CI. Redlog
 and the Isabelle export (`scripts/oracle/virtual_subst_isabelle.py`) are built
 from pinned sources by `scripts/oracle/setup_virtual_subst_redlog.sh` and
-`scripts/oracle/setup_virtual_subst_isabelle.sh`. All three run in the same
-oracle tail. For an exact `∃` fixture Z3 checks
+`scripts/oracle/setup_virtual_subst_isabelle.sh`. All three are entries of the same
+oracle tail; the Isabelle export is `if_available`, so a missing install is a
+skip. For an exact `∃` fixture Z3 checks
 `φ ∧ ¬ψ` unsatisfiable (quantifier-free) and `ψ ∧ ∀x ¬φ` unsatisfiable
 (quantified), dually for `∀`, and it decides closed sentences or their
 negations. Each query runs under a deterministic resource limit, and a Z3
@@ -980,8 +981,8 @@ the Isabelle session build. Its evidence is the recorded campaign in
 Pinned Z3 stays `if_available` and is installed in the CI image, so it runs
 there. `core` uses committed expected outcomes and kernel proofs. Skips are
 recorded in the job summary.
-Extend the existing oracle runner and single CI job when implementing these
-tests, following [CI](../../SPEC/CI.md); do not add a job or matrix per oracle.
+These oracles are entries of the existing oracle runner in the single CI job,
+following [CI](../../SPEC/CI.md); there is no job or matrix per oracle.
 Bound CI fixtures; retain larger growth cases for local runs. Every mismatch
 must retain full input, output, certificate, and settings for replay.
 
@@ -996,13 +997,14 @@ an exact QE result from a refutation-only weakening.
 Cubic substitution (Weispfenning, ISSAC 1994; Košta 2016) is outside this
 library. The elimination set covers a coordinate of degree at most two. A
 coordinate of higher degree that no Gauss pivot removes is declined with
-`degreeExceeded`, or with `pivotBudget` when a pivot exists but the budgets
-refuse it, although the tactic may still close such a goal through its
+`degreeExceeded`, or with `pivotBudget` when Gauss elimination was tried
+(`maxSteps > 0`) and the budgets refused every pivot, although the tactic may still close such a goal through its
 `rcf` fallback. Adding cubic substitution requires root descriptions or Thom
 encodings, degeneration and clustering, its own completeness theorem and rule
 tables, revised degree and complexity contracts, and independent fixtures; it
 must not be enabled by raising the quadratic degree bound. Relation-sensitive
-test points, guard pruning beyond the rules above, and fields other than `ℝ` are likewise
+test points, guard pruning beyond the leading-coefficient reductions above,
+and fields other than `ℝ` are likewise
 outside the proved scope.
 
 ## References
