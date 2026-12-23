@@ -1,0 +1,46 @@
+{
+ "Covering.c": {
+  "exact": 1719,
+  "local_perm_only": 7,
+  "other_changed": 0,
+  "other_list": [],
+  "removed_allowed": 0,
+  "removed_other": [],
+  "n_removed_other": 0,
+  "added": [],
+  "n_added": 0
+ },
+ "Refute.c": {
+  "exact": 1560,
+  "local_perm_only": 8,
+  "other_changed": 0,
+  "other_list": [],
+  "removed_allowed": 0,
+  "removed_other": [],
+  "n_removed_other": 0,
+  "added": [],
+  "n_added": 0
+ },
+ "Search.c": {
+  "exact": 5877,
+  "local_perm_only": 41,
+  "other_changed": 0,
+  "other_list": [],
+  "removed_allowed": 0,
+  "removed_other": [],
+  "n_removed_other": 0,
+  "added": [],
+  "n_added": 0
+ },
+ "Solve.c": {
+  "exact": 12976,
+  "local_perm_only": 90,
+  "other_changed": 0,
+  "other_list": [],
+  "removed_allowed": 0,
+  "removed_other": [],
+  "n_removed_other": 0,
+  "added": [],
+  "n_added": 0
+ }
+}
