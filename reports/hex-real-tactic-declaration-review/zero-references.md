@@ -36,15 +36,15 @@ Theorems that the meta code names by a quoted name (``` ``n ```): it applies the
 | `Hex.RealTactic.Purify.Standard.neg_real` | `HexRealTactic.Purify`:148 | `HexRealTactic/Separate.lean:155` |
 | `Hex.RealTactic.Purify.Standard.ofNat_rat` | `HexRealTactic.Purify`:173 | `HexRealTactic/Purify.lean:350` |
 | `Hex.RealTactic.Purify.Standard.add_nat` | `HexRealTactic.Purify`:191 | `HexRealTactic/Purify.lean:339` |
-| `Hex.RealTactic.Purify.Standard.lt_asymm` | `HexRealTactic.Purify`:217 | `HexRealTactic/Separate.lean:230` |
+| `Hex.RealTactic.Purify.Standard.lt_asymm` | `HexRealTactic.Purify`:218 | `HexRealTactic/Separate.lean:230` |
 | `Hex.RealTactic.Purify.Standard.intCast_int` | `HexRealTactic.Purify`:189 | `HexRealTactic/Purify.lean:353` |
 | `Hex.RealTactic.Purify.Standard.natCast_rat` | `HexRealTactic.Purify`:176 | `HexRealTactic/Purify.lean:352` |
-| `Hex.RealTactic.Purify.Standard.not_le_of_lt` | `HexRealTactic.Purify`:219 | `HexRealTactic/Separate.lean:231` |
+| `Hex.RealTactic.Purify.Standard.not_le_of_lt` | `HexRealTactic.Purify`:220 | `HexRealTactic/Separate.lean:231` |
 | `Hex.RealTactic.Purify.Standard.add_int` | `HexRealTactic.Purify`:181 | `HexRealTactic/Purify.lean:339` |
 | `Hex.RealTactic.Purify.Standard.le_real` | `HexRealTactic.Purify`:165 | `HexRealTactic/Purify.lean:357` |
 | `Hex.RealTactic.Purify.Standard.mul_int` | `HexRealTactic.Purify`:183 | `HexRealTactic/Purify.lean:341` |
 | `Hex.RealTactic.Purify.Standard.max_real` | `HexRealTactic.Purify`:153 | `HexRealTactic/Purify.lean:347` |
-| `Hex.RealTactic.Purify.Standard.le_of_lt` | `HexRealTactic.Purify`:211 | `HexRealTactic/Separate.lean:215` |
+| `Hex.RealTactic.Purify.Standard.le_of_lt` | `HexRealTactic.Purify`:212 | `HexRealTactic/Separate.lean:215` |
 | `Hex.RealTactic.Purify.Standard.min_real` | `HexRealTactic.Purify`:154 | `HexRealTactic/Purify.lean:348` |
 | `Hex.RealTactic.Purify.Standard.div_real` | `HexRealTactic.Purify`:147 | `HexRealTactic/Separate.lean:154` |
 | `Hex.RealTactic.Purify.Standard.pow_real` | `HexRealTactic.Purify`:149 | `HexRealTactic/Purify.lean:344` |
@@ -52,7 +52,7 @@ Theorems that the meta code names by a quoted name (``` ``n ```): it applies the
 | `Hex.RealTactic.Purify.Standard.ratCast_rat` | `HexRealTactic.Purify`:178 | `HexRealTactic/Purify.lean:354` |
 | `Hex.RealTactic.Purify.Standard.intCast_rat` | `HexRealTactic.Purify`:177 | `HexRealTactic/Purify.lean:353` |
 | `Hex.RealTactic.Purify.Standard.mul_real` | `HexRealTactic.Purify`:146 | `HexRealTactic/Purify.lean:341` |
-| `Hex.RealTactic.Purify.Standard.ne_of_gt` | `HexRealTactic.Purify`:215 | `HexRealTactic/Separate.lean:221` |
+| `Hex.RealTactic.Purify.Standard.ne_of_gt` | `HexRealTactic.Purify`:216 | `HexRealTactic/Separate.lean:221` |
 | `Hex.RealTactic.Purify.Standard.sub_real` | `HexRealTactic.Purify`:145 | `HexRealTactic/Purify.lean:340` |
 | `Hex.RealTactic.Purify.Standard.inv_real` | `HexRealTactic.Purify`:151 | `HexRealTactic/Purify.lean:345` |
 | `Hex.RealTactic.Purify.Standard.div_rat` | `HexRealTactic.Purify`:170 | `HexRealTactic/Purify.lean:342` |
@@ -62,7 +62,7 @@ Theorems that the meta code names by a quoted name (``` ``n ```): it applies the
 | `Hex.RealTactic.Purify.Standard.ofNat_nat` | `HexRealTactic.Purify`:196 | `HexRealTactic/Purify.lean:350` |
 | `Hex.RealTactic.Purify.Standard.ratCast_rat'` | `HexRealTactic.Purify`:179 | `HexRealTactic/Purify.lean:355` |
 | `Hex.RealTactic.Purify.Standard.ofNat_int` | `HexRealTactic.Purify`:187 | `HexRealTactic/Purify.lean:350` |
-| `Hex.RealTactic.Purify.Standard.ne_of_lt` | `HexRealTactic.Purify`:213 | `HexRealTactic/Separate.lean:218` |
+| `Hex.RealTactic.Purify.Standard.ne_of_lt` | `HexRealTactic.Purify`:214 | `HexRealTactic/Separate.lean:218` |
 | `Hex.RealTactic.Purify.Standard.pow_nat` | `HexRealTactic.Purify`:195 | `HexRealTactic/Purify.lean:344` |
 | `Hex.RealTactic.Purify.Standard.intCast_real` | `HexRealTactic.Purify`:161 | `HexRealTactic/Purify.lean:353` |
 | `Hex.RealTactic.Purify.Standard.ofScientific_real` | `HexRealTactic.Purify`:158 | `HexRealTactic/Purify.lean:351` |
@@ -72,14 +72,14 @@ Theorems that the meta code names by a quoted name (``` ``n ```): it applies the
 | `Hex.RealTactic.Purify.inv_graph_of_ne` | `HexRealTactic.Purify`:64 | `HexRealTactic/Purify.lean:858` |
 | `Hex.RealTactic.Purify.sqrt_graph` | `HexRealTactic.Purify`:68 | `HexRealTactic/Purify.lean:864` |
 | `Hex.RealTactic.Purify.min_graph` | `HexRealTactic.Purify`:94 | `HexRealTactic/Purify.lean:867` |
-| `Hex.RealTactic.Rational.Formula.iff_iff` | `HexRealTactic.Rational`:607 | `HexRealTactic/Transfer.lean:283` |
-| `Hex.RealTactic.Rational.Formula.ne_iff` | `HexRealTactic.Rational`:636 | `HexRealTactic/Transfer.lean:300` |
-| `Hex.RealTactic.Rational.Formula.true_iff'` | `HexRealTactic.Rational`:612 | `HexRealTactic/Transfer.lean:290` |
-| `Hex.RealTactic.Rational.Formula.gt_iff` | `HexRealTactic.Rational`:641 | `HexRealTactic/Transfer.lean:230` |
-| `Hex.RealTactic.Rational.Formula.false_iff'` | `HexRealTactic.Rational`:616 | `HexRealTactic/Transfer.lean:294` |
-| `Hex.RealTactic.Rational.Formula.or_iff` | `HexRealTactic.Rational`:597 | `HexRealTactic/Transfer.lean:281` |
-| `Hex.RealTactic.Rational.Formula.not_iff` | `HexRealTactic.Rational`:587 | `HexRealTactic/Transfer.lean:287` |
-| `Hex.RealTactic.Rational.Formula.ge_iff` | `HexRealTactic.Rational`:645 | `HexRealTactic/Transfer.lean:230` |
+| `Hex.RealTactic.Rational.Formula.iff_iff` | `HexRealTactic.Rational`:613 | `HexRealTactic/Transfer.lean:283` |
+| `Hex.RealTactic.Rational.Formula.ne_iff` | `HexRealTactic.Rational`:642 | `HexRealTactic/Transfer.lean:300` |
+| `Hex.RealTactic.Rational.Formula.true_iff'` | `HexRealTactic.Rational`:618 | `HexRealTactic/Transfer.lean:290` |
+| `Hex.RealTactic.Rational.Formula.gt_iff` | `HexRealTactic.Rational`:647 | `HexRealTactic/Transfer.lean:230` |
+| `Hex.RealTactic.Rational.Formula.false_iff'` | `HexRealTactic.Rational`:622 | `HexRealTactic/Transfer.lean:294` |
+| `Hex.RealTactic.Rational.Formula.or_iff` | `HexRealTactic.Rational`:603 | `HexRealTactic/Transfer.lean:281` |
+| `Hex.RealTactic.Rational.Formula.not_iff` | `HexRealTactic.Rational`:593 | `HexRealTactic/Transfer.lean:287` |
+| `Hex.RealTactic.Rational.Formula.ge_iff` | `HexRealTactic.Rational`:651 | `HexRealTactic/Transfer.lean:230` |
 
 ## Instances generated by a `deriving` clause (5)
 
@@ -87,9 +87,9 @@ Instances generated by a `deriving` clause on the type. They are kept as part of
 
 | Constant | Module:line | Evidence |
 | --- | --- | --- |
-| `Hex.RealTactic.Rational.instDecidableEqRel` | `HexRealTactic.Rational`:164 | `deriving` clause at `HexRealTactic/Rational.lean:165` |
-| `Hex.RealTactic.instInhabitedEnding` | `HexRealTactic.Tactic`:733 | `deriving` clause at `HexRealTactic/Tactic.lean:735` |
-| `Hex.RealTactic.instInhabitedRow` | `HexRealTactic.Tactic`:749 | `deriving` clause at `HexRealTactic/Tactic.lean:751` |
+| `Hex.RealTactic.Rational.instDecidableEqRel` | `HexRealTactic.Rational`:165 | `deriving` clause at `HexRealTactic/Rational.lean:165` |
+| `Hex.RealTactic.instInhabitedEnding` | `HexRealTactic.Tactic`:735 | `deriving` clause at `HexRealTactic/Tactic.lean:735` |
+| `Hex.RealTactic.instInhabitedRow` | `HexRealTactic.Tactic`:751 | `deriving` clause at `HexRealTactic/Tactic.lean:751` |
 | `Hex.RealTactic.instInhabitedMethod` | `HexRealTactic.Tactic`:69 | `deriving` clause at `HexRealTactic/Tactic.lean:69` |
 | `Hex.RealTactic.instReprMethod` | `HexRealTactic.Tactic`:69 | `deriving` clause at `HexRealTactic/Tactic.lean:69` |
 
@@ -99,14 +99,14 @@ The `rcf` syntax is the user-facing entry point, and `evalRcf` is registered for
 
 | Constant | Module:line | Evidence |
 | --- | --- | --- |
-| `Hex.RealTactic.rcf` | `HexRealTactic.Tactic`:1299 | the syntax that parses `rcf` wherever `HexRealTactic` is imported |
-| `Hex.RealTactic.evalRcf` | `HexRealTactic.Tactic`:1315 | `@[tactic rcf]` at `HexRealTactic/Tactic.lean:1320` |
+| `Hex.RealTactic.rcf` | `HexRealTactic.Tactic`:1301 | the syntax that parses `rcf` wherever `HexRealTactic` is imported |
+| `Hex.RealTactic.evalRcf` | `HexRealTactic.Tactic`:1318 | `@[tactic rcf]` at `HexRealTactic/Tactic.lean:1320` |
 
 ## Uses the inventory cannot see (2)
 
 | Constant | Module:line | Evidence |
 | --- | --- | --- |
-| `Hex.RealTactic.Purify.find` | `HexRealTactic.Purify`:715 | called at `HexRealTactic/Tests/Sharing.lean:64`, inside an anonymous command |
+| `Hex.RealTactic.Purify.find` | `HexRealTactic.Purify`:716 | called at `HexRealTactic/Tests/Sharing.lean:64`, inside an anonymous command |
 | `Hex.RealTactic.Separate.estimate` | `HexRealTactic.Separate`:68 | called by `approx` at `HexRealTactic/Separate.lean:64`; both are `partial def`s in one `mutual` block, whose kernel values are opaque and name neither |
 
 ## Removed by this change (2)
