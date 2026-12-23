@@ -99,8 +99,8 @@ The `rcf` syntax is the user-facing entry point, and `evalRcf` is registered for
 
 | Constant | Module:line | Evidence |
 | --- | --- | --- |
-| `Hex.RealTactic.rcf` | `HexRealTactic.Tactic`:1301 | the syntax that parses `rcf` wherever `HexRealTactic` is imported |
-| `Hex.RealTactic.evalRcf` | `HexRealTactic.Tactic`:1318 | `@[tactic rcf]` at `HexRealTactic/Tactic.lean:1320` |
+| `Hex.RealTactic.rcf` | `HexRealTactic.Tactic`:1302 | the syntax that parses `rcf` wherever `HexRealTactic` is imported |
+| `Hex.RealTactic.evalRcf` | `HexRealTactic.Tactic`:1319 | `@[tactic rcf]` at `HexRealTactic/Tactic.lean:1321` |
 
 ## Uses the inventory cannot see (2)
 

@@ -1,6 +1,6 @@
 # Real-tactic declaration review
 
-The review covers `HexRealTactic` at source commit `fa0f9dd1bb`.
+The review covers `HexRealTactic` at source commit `2117d7c8b7`.
 
 The [compiled inventory](declaration-use.json) comes from
 [audit.lean.txt](audit.lean.txt), which Lake elaborates with `lake lean` from the
