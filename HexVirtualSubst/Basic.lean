@@ -679,8 +679,8 @@ def signCut (σ : ListPoly → Int) : Nat → @& Formula → Bool
     let b := signCut σ k q
     (!a || b) && (!b || a)
 
-/-- For every cutoff `k`, `signCut σ k φ` is `signEval σ φ`, the Boolean value of `φ` when each
-atom polynomial `p` has the sign `σ p`. -/
+/-- For every cutoff `k`, `signCut σ k φ` is `signEval σ φ`: both evaluate the formula by applying
+each atom's comparison to its supplied integer `σ p` and zero. -/
 theorem signCut_eq (σ : ListPoly → Int) :
     ∀ (k : Nat) (φ : Formula), signCut σ k φ = signEval σ φ
   | 0, φ => by rw [signCut, signGo_inl, signGo]
@@ -694,8 +694,8 @@ theorem signCut_eq (σ : ListPoly → Int) :
 /-- `signEval` at bounded native stack (`signEval_eq_signEvalImpl`). -/
 @[inline] def signEvalImpl (σ : ListPoly → Int) (φ : Formula) : Bool := signCut σ 64 φ
 
-/-- `signEvalImpl σ φ`, like `signEval σ φ`, is the Boolean value of `φ` when each atom polynomial
-`p` has the sign `σ p`. -/
+/-- `signEvalImpl σ φ` is `signEval σ φ`: both evaluate the formula by applying each atom's
+comparison to its supplied integer `σ p` and zero. -/
 @[csimp] theorem signEval_eq_signEvalImpl : @signEval = @signEvalImpl := by
   funext σ φ; exact (signCut_eq σ 64 φ).symm
 
