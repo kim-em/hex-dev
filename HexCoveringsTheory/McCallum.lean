@@ -316,6 +316,9 @@ private theorem evalPoly_swapK {n : ℕ} (z : Fin n → ℝ) (i j : Fin n) :
     rw [getD_swap he]
     rfl
 
+/-- If every exponent list of `f` has length `n`, exchanging the exponents of `x_i` and `x_j` in
+every term (`swapK`) renames the variables of the real polynomial `kpoly n f` by the
+transposition `Equiv.swap i j`. -/
 private theorem kpoly_swapK {n : ℕ} {f : KPoly} (hf : ∀ u ∈ f, u.1.length = n) (i j : Fin n) :
     kpoly n (Hex.CAD.Cert.swapK i j f) = MvPolynomial.rename (Equiv.swap i j) (kpoly n f) := by
   have hs : ∀ u ∈ Hex.CAD.Cert.swapK i j f, u.1.length = n := by

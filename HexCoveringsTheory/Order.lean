@@ -202,6 +202,8 @@ theorem OrderConst.of_mul_left (hq0 : q ≠ 0) (hq : OrderConst S q)
   have htop : q.orderAt y ≠ ⊤ := fun h ↦ hq0 (MvPolynomial.orderAt_eq_top_iff.1 h)
   exact WithTop.add_left_cancel htop e
 
+/-- If every factor `kpoly k f` of the list `fs` has constant order on `S`, so does the product
+`∏ (kpoly k f) ^ e` over `(f, e) ∈ fs`, the shape of a checked product witness. -/
 private theorem orderConst_prod {fs : List (KPoly × ℕ)} (h : ∀ x ∈ fs, OrderConst S (kpoly k x.1)) :
     OrderConst S (fs.map fun x ↦ kpoly k x.1 ^ x.2).prod := by
   induction fs with

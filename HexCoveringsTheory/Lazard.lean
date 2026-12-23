@@ -143,6 +143,8 @@ theorem ValConst.of_associated (h : Associated p q) (hq : ValConst S q) : ValCon
   rw [hu]
   exact hq.mul (valConst_C c)
 
+/-- If every factor `kpoly k f` of the list `fs` has constant Lazard valuation on `S`, so does the
+product `∏ (kpoly k f) ^ e` over `(f, e) ∈ fs`, the shape of a checked product witness. -/
 private theorem valConst_prod {fs : List (KPoly × ℕ)} (h : ∀ x ∈ fs, ValConst S (kpoly k x.1)) :
     ValConst S (fs.map fun x ↦ kpoly k x.1 ^ x.2).prod := by
   induction fs with
@@ -202,6 +204,8 @@ structure LzSpec (k : ℕ) (fam qs : List KPoly) : Prop extends BasisSpec k fam 
   is the real polynomial of a projection member. -/
   trail : ∀ f ∈ fam, ∃ q ∈ qs, kpoly k q = (rmember k f).trailingCoeff
 
+/-- The `i`-th entry of the full coefficient list `Chain.coeffLists (view k f)` of the checker
+denotes the `i`-th coefficient of the real member `rmember k f` in its main variable. -/
 private theorem kpoly_getElem_coeffLists {f : KPoly} {i : ℕ}
     (hi : i < (Chain.coeffLists (view k f)).length) :
     kpoly k (Chain.coeffLists (view k f))[i] = (rmember k f).coeff i := by
@@ -223,6 +227,8 @@ private theorem isEmpty_getElem_coeffLists {f : KPoly} {i : ℕ}
   exact (mem_coeffLists (f := f) (q := (Chain.coeffLists (view k f))[i])
     (List.mem_filter.2 ⟨List.getElem_mem hi, by simpa using hne⟩)).2.1 h
 
+/-- If the `i`-th coefficient of the real member `rmember k f` is nonzero, the checker's `i`-th
+coefficient term list is nonempty, so it survives the filter that forms `coeffLists k f`. -/
 private theorem not_isEmpty_getElem_coeffLists {f : KPoly} {i : ℕ}
     (hi : i < (Chain.coeffLists (view k f)).length) (h : (rmember k f).coeff i ≠ 0) :
     (!(Chain.coeffLists (view k f))[i].isEmpty) = true := by
@@ -230,12 +236,17 @@ private theorem not_isEmpty_getElem_coeffLists {f : KPoly} {i : ℕ}
   · rfl
   · exact absurd ((isEmpty_getElem_coeffLists hi).1 he) h
 
+/-- If the checker's dense view of `f` has positive degree in the main variable, its full
+coefficient list has one entry per coefficient of the real member: its length is
+`(rmember k f).natDegree + 1`. -/
 private theorem length_coeffLists_rmember {f : KPoly} (hpos : 0 < (view k f).natDegree) :
     (Chain.coeffLists (view k f)).length = (rmember k f).natDegree + 1 := by
   rw [Chain.length_coeffLists, natDegree_rmember]
   rw [DensePoly.natDegree_eq_size_sub_one] at *
   omega
 
+/-- If the checker's dense view of `f` has positive degree in the main variable, the real member
+`rmember k f` is nonzero. -/
 private theorem rmember_ne_zero {f : KPoly} (hpos : 0 < (view k f).natDegree) : rmember k f ≠ 0 :=
   fun h ↦ by
     have : (rmember k f).natDegree = 0 := by simp [h]

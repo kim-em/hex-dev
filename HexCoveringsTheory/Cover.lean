@@ -257,6 +257,9 @@ theorem PathGood.sgn_eq (hgood : PathGood path k) {n : ℕ} (hkn : k ≤ n) {x :
 def SampleIn (path : Cert.Path) (s : LiteralSample) : Prop :=
   ∀ I θ, s.interval? = some I → rootsOf s I = {θ} → InPath path (samplePoint s.coords θ)
 
+/-- If the counts of the chain point `p` are computed (`p.counts = some cs`) and the checker's
+path test `Cert.memPath cs path` accepts, then the real point of the sample of `p`, at the root
+`θ` of its defining polynomial in its isolating interval, lies in the cells of `path`. -/
 private theorem sampleIn_of_memPath {path : Cert.Path} {p : Cert.Point} {cs : Cert.Counts}
     (hpc : p.counts = some cs) (h : Cert.memPath cs path = true) : SampleIn path p.sample := by
   intro I' θ' hI' hθ'
@@ -280,6 +283,9 @@ private abbrev ChildCheck (path : Cert.Path) (k : ℕ) (fam : List KPoly)
     cell.bounds.all members.contains && Cert.memPath cs path && cell.mem cs (k + 1) fam &&
     Cert.checkSector cs (k + 1) fam pts members cell) = true
 
+/-- The checks of a child split into the checks that do not mention the path (`ChildCore`) and
+membership of its sample in the path: if the counts of `point` are `cs` and `ChildCheck` accepts,
+then `ChildCore` holds and the real point of the sample lies in the cells of `path`. -/
 private theorem ChildCheck.core {path : Cert.Path} {k : ℕ} {fam : List KPoly}
     {pts : List (Cert.Boundary × Cert.Counts)} {cell : Cert.Cell} {members : List ℕ}
     {point : Cert.Point} {cs : Cert.Counts} (hpc : point.counts = some cs)
@@ -464,6 +470,10 @@ def ChainOK (path : Cert.Path) (k : ℕ) (fam : List KPoly) (p : Cert.Boundary �
   p.1.point.sample.coords.length = k + 1 ∧ SampleIn path p.1.point.sample ∧ p.1.aliases ≠ [] ∧
     ∀ β ∈ p.1.aliases, Cert.isRootOf p.2 (k + 1) fam β.1 β.2 = true
 
+/-- If reading the counts of every bound of `chain` gives `pts`, and the checker accepts every
+point of `pts` (sample of length `k + 1`, sample in the path, a nonempty alias list, and
+`isRootOf` certifying for each alias `(m, a)` that the last sample coordinate is the root of
+index `a` of member `m`), then every point of `pts` satisfies `ChainOK`. -/
 private theorem chainOK_of_check {path : Cert.Path} {k : ℕ} {fam : List KPoly}
     {chain : List Cert.Boundary} {pts : List (Cert.Boundary × Cert.Counts)}
     (hmapM : chain.mapM (fun b ↦ b.point.counts.map (b, ·)) = some pts)

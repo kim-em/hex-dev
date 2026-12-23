@@ -96,12 +96,19 @@ theorem mcFam_of_mem (hgood : McGood path k) (h : projOK .mcCallum path k fam fa
       exact orderConst_of_check hpr hgood.arity (hs.arity p hp) hgood.order
   · contradiction
 
+/-- On a path satisfying `McGood`, if the McCallum projection check `projOK .mcCallum` accepts and
+the singleton `[q]` is a required family with `fam[q]? = some f`, then McCallum's projection
+accepts `[f]` and its members have constant order on the path's set (`McFam`). -/
 private theorem mcFam_single (hgood : McGood path k)
     (h : projOK .mcCallum path k fam fams req = true)
     {q : ℕ} {f : KPoly} (hq : [q] ∈ fams) (hf : fam[q]? = some f) :
     McFam k (pathSet path k) [f] :=
   mcFam_of_mem hgood h hq fun ps hps ↦ by simpa [mcProjectionOf, hf] using hps
 
+/-- On a path satisfying `McGood`, if the McCallum projection check `projOK .mcCallum` accepts and
+the pair `[q, d]` is a required family with `fam[q]? = some f` and `fam[d]? = some g`, then
+McCallum's projection accepts `[f, g]` and its members have constant order on the path's set
+(`McFam`). -/
 private theorem mcFam_pair (hgood : McGood path k) (h : projOK .mcCallum path k fam fams req = true)
     {q d : ℕ} {f g : KPoly} (hqd : [q, d] ∈ fams) (hf : fam[q]? = some f)
     (hg : fam[d]? = some g) : McFam k (pathSet path k) [f, g] :=

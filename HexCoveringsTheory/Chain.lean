@@ -665,10 +665,15 @@ theorem valid_spec {c : KPoly} (h : valid k c = true) :
   simp only [valid, Bool.and_eq_true] at h
   exact ⟨MvPoly.Kernel.isCanonical_iff.mp h.1, (digitsOK_iff c).mp h.2⟩
 
+/-- If the checker's test `valid k c` accepts the term list `c`, packing it gives the Kronecker
+substitution of its denotation: `den (pack c) = kronP k (denote c)`. -/
 private theorem den_pack_of_valid {c : KPoly} (h : valid k c = true) :
     den (pack c) = kronP k (MvPoly.Kernel.denote c) :=
   den_pack (valid_spec h).1.1
 
+/-- If the checker's test `valid k c` accepts the term list `c`, its denotation has degree at
+most `B0 = 2^digitBits - 1` in every variable (`Bd B0`), since every exponent entry of `c` fits
+one digit of a packed exponent. -/
 private theorem bd_of_valid {c : KPoly} (h : valid k c = true) :
     Bd B0 (MvPoly.Kernel.denote c : RealFormula.Poly k) :=
   bd_denote (valid_spec h).2
@@ -681,6 +686,8 @@ private theorem denote_ne_zero {c : KPoly} (hc : MvPoly.Kernel.Canonical k c)
   have := (MvPoly.Kernel.isZero_iff (cmp := Mono.lex) hc).mpr h0
   cases c <;> simp_all [MvPoly.Kernel.isZero]
 
+/-- If `valid k` accepts every term list of `L`, packing the entries of `L` and taking their
+denotations gives the Kronecker substitutions `kronP k` of the denoted coefficients `dl L`. -/
 private theorem map_pack_den {L : List KPoly} (hL : ∀ x ∈ L, valid k x = true) :
     (L.map pack).map den = (dl L : List (RealFormula.Poly k)).map (kronP k) := by
   simp only [dl, List.map_map]

@@ -22,6 +22,8 @@ open Polynomial Hex Hex.Coverings TauCeti Set
 
 namespace HexCoveringsTheory
 
+/-- If `fact.check s j f` accepts, the sample `s` has a coordinate at index `j - 1`, the
+coordinate the fact counts roots relative to. -/
 private theorem Fact.check_coord {s : LiteralSample} {j : ℕ} {f : KPoly} {fact : Fact} {c : Count}
     (h : fact.check s j f = some c) : j - 1 < s.coords.length := by
   cases hcj : s.coords[j - 1]? with

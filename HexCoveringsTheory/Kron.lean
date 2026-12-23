@@ -751,10 +751,14 @@ private theorem S_dl (L : List KPoly) : S norm (dl (k := k) L) ≤ nrmL L := by
     simp only [S, dl, List.map_cons, List.sum_cons, nrmL] at *
     omega
 
+/-- If the checker's test `fits k vars c` accepts the term list `c`, its denotation is free of the
+variables outside `vars` and has degree at most `deg v c` in the variable `v` (`Bd`). -/
 private theorem bd_of_fits {vars : List Nat} {c : KPoly} (h : fits k vars c = true) (v : Nat) :
     Bd vars v (deg v c) (MvPoly.Kernel.denote c : RealFormula.Poly k) :=
   bd_denote (fits_spec h).2 v
 
+/-- If `fits k vars` accepts every term list of `L`, each denoted coefficient in `dl L` is free
+of the variables outside `vars` and has degree at most `degL v L` in the variable `v` (`Bd`). -/
 private theorem bd_dl {vars : List Nat} {L : List KPoly} (hL : ∀ x ∈ L, fits k vars x = true)
     (v : Nat) :
     ∀ y ∈ dl (k := k) L, Bd vars v (degL v L) y := by
