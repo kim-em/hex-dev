@@ -206,7 +206,8 @@ attribute [nolint synTaut docBlameThm] add_real sub_real mul_real div_real neg_r
   ratCast_rat' add_int sub_int mul_int div_int neg_int pow_int ofNat_int natCast_int intCast_int
   add_nat sub_nat mul_nat div_nat pow_nat ofNat_nat natCast_nat
 
-/-- Separation's step for `a < c`: a rational `b` with `a < b` and `b < c`. -/
+/-- `a < c` from `a < b` and `b < c`; separation composes two real inequalities through the
+rational middle value `b` it chooses. -/
 theorem lt_trans {a b c : ℝ} (h₁ : a < b) (h₂ : b < c) : a < c := _root_.lt_trans h₁ h₂
 /-- Separation's step for `a ≤ b` from `a < b`. -/
 theorem le_of_lt {a b : ℝ} (h : a < b) : a ≤ b := h.le
@@ -894,8 +895,8 @@ def constraint (facts : Facts) (t : Expr) : Kind → TacticM (Option Expr)
 structure Entry where
   /-- The fresh variable `ρᵢ`. -/
   var : Expr
-  /-- Whether the term's constraint determines it and was proved, so that the purification of
-  this term loses nothing. -/
+  /-- Whether a proved constraint determines the variable: the term's own defining constraint,
+  or that of an alias replaced by the same variable, has the term's value as its only solution. -/
   exact : Bool
   /-- Whether the term is a closed scalar read as opaque because its evaluation exceeded
   `maxBits` bits. -/
@@ -1050,10 +1051,12 @@ introduced again. Each distinct subterm is visited once, so a goal built with sh
 generalized with one visit per distinct subterm; looking a subterm up among `terms` compares it
 structurally, which can walk the arguments of separately built copies. Returns the variables, the
 new goal and the map from the reverted hypotheses to their copies, or `none` when the generalized
-goal does not type-check or a term mentions a reverted hypothesis. Each first component of `aliases`,
-definitionally equal to its second component, a term of `terms`, is replaced by that term's
-variable too, unless it mentions a reverted hypothesis; the result also records, for each alias,
-whether it was replaced. -/
+goal does not type-check or a term mentions a reverted hypothesis; the hypotheses may already be
+reverted then, so a caller that needs the original state restores it, as `purify` does. Each
+first component of `aliases`, definitionally equal to its second component, a term of `terms`,
+joins the replacement map with that term's variable, unless it mentions a reverted hypothesis;
+the result records, for each alias, whether it joined. An alias inside a replaced term disappears
+with that term. -/
 def generalizeAll (goal : MVarId) (terms : Array Expr) (aliases : Array (Expr × Expr)) :
     MetaM (Option (Array FVarId × MVarId × Std.HashMap FVarId FVarId × Array Bool)) :=
     goal.withContext do

@@ -68,7 +68,7 @@ def add (l m : Lin) : Lin := ⟨addC l.c m.c, l.d + m.d⟩
 /-- A rational multiple of a form. -/
 def smul (q : ℚ) (l : Lin) : Lin := ⟨l.c.map (q * ·), q * l.d⟩
 
-/-- The root `-tail / head` of the form in its innermost variable. -/
+/-- The form `-tail / head`: when `head ≠ 0`, the root of the form in its innermost variable. -/
 def root (l : Lin) : Lin := smul (-l.head⁻¹) l.tail
 
 /-- The form after substituting `t` for its innermost variable. -/
@@ -115,7 +115,8 @@ theorem eval_cons (l : Lin) (x : K) (ρ : List K) :
   · simp [eval, evalC, head, tail]
   · simp only [eval, evalC, head, tail, List.headD_cons, List.tail_cons]; ring
 
-/-- The value of the root `-tail / head` of a form. -/
+/-- `l.root` evaluates to `-(head⁻¹ * tail)`; when `l.head ≠ 0`, this is the value of the innermost
+variable at which `l` vanishes. -/
 theorem eval_root (l : Lin) (ρ : List K) :
     l.root.eval ρ = -((l.head : K)⁻¹ * l.tail.eval ρ) := by
   simp [root]
@@ -321,7 +322,8 @@ theorem denote_congr {φ : Formula} (hφ : φ.qf) {σ τ : List K}
     | ex _ _ | all _ _ => exact (hψ : False).elim
   rwa [hid hφ] at this
 
-/-- Substitution for the innermost variable means evaluation at the substituted value. -/
+/-- For a quantifier-free formula, substitution for the innermost variable means evaluation at
+the substituted value. -/
 theorem denote_subst {φ : Formula} (hφ : φ.qf) (t : Lin) (ρ : List K) :
     denote K (φ.subst t) ρ ↔ denote K φ (t.eval ρ :: ρ) :=
   (denote_map hφ fun a _ => by simp [denote, Lin.eval_subst]).symm
@@ -332,7 +334,8 @@ theorem mem_roots {φ : Formula} {a : Rel × Lin} (ha : a ∈ φ.atoms) (h : a.2
   simp only [roots, List.mem_map, List.mem_filter]
   exact ⟨a, ⟨ha, by simpa using h⟩, rfl⟩
 
-/-- An atom `a * u ⋈ 0` with `u < 0` means `negInf` or `posInf`, by the sign of `a`. -/
+/-- For `a ≠ 0`, an atom `a * u ⋈ 0` with `u < 0` means `negInf` or `posInf`, by the sign of
+`a`. -/
 theorem atom_neg_inf (r : Rel) {a : ℚ} (ha : a ≠ 0) {u : K} (hu : u < 0) (σ : List K) :
     r.holds ((a : K) * u) ↔ denote K (if 0 < a then negInf r else posInf r) σ := by
   rcases lt_or_gt_of_ne ha with ha | ha
@@ -345,7 +348,8 @@ theorem atom_neg_inf (r : Rel) {a : ℚ} (ha : a ≠ 0) {u : K} (hu : u < 0) (σ
     simp only [ha, ↓reduceIte]
     cases r <;> simp [Rel.holds, negInf, denote, hn, hn.le, hn.ne]
 
-/-- An atom `a * u ⋈ 0` with `0 < u` means `posInf` or `negInf`, by the sign of `a`. -/
+/-- For `a ≠ 0`, an atom `a * u ⋈ 0` with `0 < u` means `posInf` or `negInf`, by the sign of
+`a`. -/
 theorem atom_pos_inf (r : Rel) {a : ℚ} (ha : a ≠ 0) {u : K} (hu : 0 < u) (σ : List K) :
     r.holds ((a : K) * u) ↔ denote K (if 0 < a then posInf r else negInf r) σ := by
   rcases lt_or_gt_of_ne ha with ha | ha
@@ -358,7 +362,7 @@ theorem atom_pos_inf (r : Rel) {a : ℚ} (ha : a ≠ 0) {u : K} (hu : 0 < u) (σ
     simp only [ha, ↓reduceIte]
     cases r <;> simp [Rel.holds, posInf, denote, hp.ne', not_lt.mpr hp.le, not_le.mpr hp]
 
-/-- Below every root, `φ` has the meaning of its formula at `-∞`. -/
+/-- Below every root, a quantifier-free `φ` has the meaning of its formula at `-∞`. -/
 theorem denote_minf {φ : Formula} (hφ : φ.qf) {x : K} {ρ : List K}
     (hx : ∀ r ∈ φ.roots, x < r.eval ρ) : denote K φ (x :: ρ) ↔ denote K φ.minf ρ := by
   refine denote_map hφ fun a ha => ?_
@@ -369,7 +373,7 @@ theorem denote_minf {φ : Formula} (hφ : φ.qf) {x : K} {ρ : List K}
     rw [Lin.eval_cons_eq _ h0]
     exact atom_neg_inf _ h0 (sub_neg.mpr (hx _ (mem_roots ha h0))) ρ
 
-/-- Above every root, `φ` has the meaning of its formula at `+∞`. -/
+/-- Above every root, a quantifier-free `φ` has the meaning of its formula at `+∞`. -/
 theorem denote_pinf {φ : Formula} (hφ : φ.qf) {x : K} {ρ : List K}
     (hx : ∀ r ∈ φ.roots, r.eval ρ < x) : denote K φ (x :: ρ) ↔ denote K φ.pinf ρ := by
   refine denote_map hφ fun a ha => ?_
@@ -507,7 +511,7 @@ theorem fr_correct {φ : Formula} (hφ : φ.qf) (ρ : List K) :
     · have := humin r hr (neg_lt_neg h)
       exact .inr ⟨h, by linarith⟩
 
-/-- Substitution keeps a formula quantifier-free. -/
+/-- Substitution keeps a quantifier-free formula quantifier-free. -/
 theorem subst_qf {φ : Formula} (hφ : φ.qf) (t : Lin) : (φ.subst t).qf :=
   map_qf (f := fun r l => atom r (l.subst t)) (fun _ _ => trivial) hφ
 
@@ -574,75 +578,77 @@ theorem transfer_nil (φ : Formula) : denote ℚ φ [] ↔ denote K φ [] :=
 /-! ## Reading a proposition as a formula -/
 
 omit [IsStrictOrderedRing K] in
-/-- Reification step for `∃`. -/
+/-- `∃ x, P x` means `ex p` when `P x` means `p` in the environment extended by `x`, for
+every `x`. -/
 theorem ex_iff {P : K → Prop} {p : Formula} {ρ : List K} (h : ∀ x, P x ↔ denote K p (x :: ρ)) :
     (∃ x, P x) ↔ denote K (ex p) ρ := exists_congr h
 
 omit [IsStrictOrderedRing K] in
-/-- Reification step for `∀`. -/
+/-- `∀ x, P x` means `all p` when `P x` means `p` in the environment extended by `x`, for
+every `x`. -/
 theorem all_iff {P : K → Prop} {p : Formula} {ρ : List K} (h : ∀ x, P x ↔ denote K p (x :: ρ)) :
     (∀ x, P x) ↔ denote K (all p) ρ := forall_congr' h
 
 omit [IsStrictOrderedRing K] in
-/-- Reification step for `¬`. -/
+/-- `¬P` means `not p` when `P` means `p`. -/
 theorem not_iff {P : Prop} {p : Formula} {ρ : List K} (h : P ↔ denote K p ρ) :
     ¬P ↔ denote K (not p) ρ := not_congr h
 
 omit [IsStrictOrderedRing K] in
-/-- Reification step for `∧`. -/
+/-- `P ∧ Q` means `and p q` when `P` means `p` and `Q` means `q`. -/
 theorem and_iff {P Q : Prop} {p q : Formula} {ρ : List K} (hp : P ↔ denote K p ρ)
     (hq : Q ↔ denote K q ρ) : P ∧ Q ↔ denote K (and p q) ρ := and_congr hp hq
 
 omit [IsStrictOrderedRing K] in
-/-- Reification step for `∨`. -/
+/-- `P ∨ Q` means `or p q` when `P` means `p` and `Q` means `q`. -/
 theorem or_iff {P Q : Prop} {p q : Formula} {ρ : List K} (hp : P ↔ denote K p ρ)
     (hq : Q ↔ denote K q ρ) : P ∨ Q ↔ denote K (or p q) ρ := or_congr hp hq
 
 omit [IsStrictOrderedRing K] in
-/-- Reification step for `→`. -/
+/-- `P → Q` means `imp p q` when `P` means `p` and `Q` means `q`. -/
 theorem imp_iff {P Q : Prop} {p q : Formula} {ρ : List K} (hp : P ↔ denote K p ρ)
     (hq : Q ↔ denote K q ρ) : (P → Q) ↔ denote K (imp p q) ρ := imp_congr hp hq
 
 omit [IsStrictOrderedRing K] in
-/-- Reification step for `↔`. -/
+/-- `P ↔ Q` means `iff p q` when `P` means `p` and `Q` means `q`. -/
 theorem iff_iff {P Q : Prop} {p q : Formula} {ρ : List K} (hp : P ↔ denote K p ρ)
     (hq : Q ↔ denote K q ρ) : (P ↔ Q) ↔ denote K (iff p q) ρ := iff_congr hp hq
 
 omit [IsStrictOrderedRing K] in
-/-- Reification step for `True`. -/
+/-- `True` means `tt`. -/
 theorem true_iff' {ρ : List K} : True ↔ denote K tt ρ := Iff.rfl
 
 omit [IsStrictOrderedRing K] in
-/-- Reification step for `False`. -/
+/-- `False` means `ff`. -/
 theorem false_iff' {ρ : List K} : False ↔ denote K ff ρ := Iff.rfl
 
-/-- Reification step for `a < b`, with `a - b` read as the form `l`. -/
+/-- `a < b` means `atom .lt l` when `a - b` is the value of the form `l`. -/
 theorem lt_iff {a b : K} {l : Lin} {ρ : List K} (h : a - b = l.eval ρ) :
     a < b ↔ denote K (atom .lt l) ρ := by
   simp [denote, Rel.holds, ← h]
 
-/-- Reification step for `a ≤ b`, with `a - b` read as the form `l`. -/
+/-- `a ≤ b` means `atom .le l` when `a - b` is the value of the form `l`. -/
 theorem le_iff {a b : K} {l : Lin} {ρ : List K} (h : a - b = l.eval ρ) :
     a ≤ b ↔ denote K (atom .le l) ρ := by
   simp [denote, Rel.holds, ← h]
 
 omit [IsStrictOrderedRing K] in
-/-- Reification step for `a = b`, with `a - b` read as the form `l`. -/
+/-- `a = b` means `atom .eq l` when `a - b` is the value of the form `l`. -/
 theorem eq_iff {a b : K} {l : Lin} {ρ : List K} (h : a - b = l.eval ρ) :
     a = b ↔ denote K (atom .eq l) ρ := by
   simp [denote, Rel.holds, ← h, sub_eq_zero]
 
 omit [IsStrictOrderedRing K] in
-/-- Reification step for `a ≠ b`, with `a - b` read as the form `l`. -/
+/-- `a ≠ b` means `not (atom .eq l)` when `a - b` is the value of the form `l`. -/
 theorem ne_iff {a b : K} {l : Lin} {ρ : List K} (h : a - b = l.eval ρ) :
     a ≠ b ↔ denote K (not (atom .eq l)) ρ := by
   simp [denote, Rel.holds, ← h, sub_eq_zero]
 
-/-- Reification step for `a > b`, with `b - a` read as the form `l`. -/
+/-- `a > b` means `atom .lt l` when `b - a` is the value of the form `l`. -/
 theorem gt_iff {a b : K} {l : Lin} {ρ : List K} (h : b - a = l.eval ρ) :
     a > b ↔ denote K (atom .lt l) ρ := lt_iff h
 
-/-- Reification step for `a ≥ b`, with `b - a` read as the form `l`. -/
+/-- `a ≥ b` means `atom .le l` when `b - a` is the value of the form `l`. -/
 theorem ge_iff {a b : K} {l : Lin} {ρ : List K} (h : b - a = l.eval ρ) :
     a ≥ b ↔ denote K (atom .le l) ρ := le_iff h
 

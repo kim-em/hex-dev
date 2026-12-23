@@ -51,10 +51,11 @@ preserves meaning over every ordered field, `qe_qf` that its output is
 quantifier-free, and `transfer_qf` that a quantifier-free linear formula
 means the same over `ℚ` and over `K`. The tactic applies it to sentences, as `transfer_nil`.
 
-The end-to-end post-condition of `rcf` is that a goal it closes is true; no
-theorem of this library can state that, since a goal is an arbitrary Lean
-proposition, and the kernel enforces it by checking every proof term `rcf`
-produces (for the axioms that term may use, see the start of this SPEC).
+The end-to-end post-condition of `rcf` is that a goal it closes is true.
+`rcf` is a metaprogram: it constructs a proof term for the elaborated goal, and
+the kernel checks it, so the kernel enforces the post-condition by checking every
+proof term `rcf` produces (for the axioms that term may use, see the start of
+this SPEC).
 `HexRealTactic` imports Mathlib, so it is its own theory companion.
 `Rational.Formula.transfer` is the headline for the semantic content this
 library adds, the transfer of linear goals from `ℚ` to ordered fields, and it

@@ -63,13 +63,13 @@ namespace Form
 
 /-- The constant form `d` over `n` variables. -/
 def const (n : Nat) (d : ℚ) : Form := ⟨Array.replicate n 0, d⟩
-/-- The `i`th of `n` variables. -/
+/-- Variable `i` of `n`, counted from zero, for `i < n`. -/
 def var (n i : Nat) : Form := ⟨(Array.replicate n 0).set! i 1, 0⟩
-/-- Sum of two forms. -/
+/-- Sum of two forms over the same number of variables (`zipWith` truncates otherwise). -/
 def add (f g : Form) : Form := ⟨f.c.zipWith (· + ·) g.c, f.d + g.d⟩
 /-- A rational multiple of a form. -/
 def smul (q : ℚ) (f : Form) : Form := ⟨f.c.map (q * ·), q * f.d⟩
-/-- Difference of two forms. -/
+/-- Difference of two forms over the same number of variables. -/
 def sub (f g : Form) : Form := f.add (g.smul (-1))
 /-- Whether every coefficient is zero. -/
 def isConst (f : Form) : Bool := f.c.all (· == 0)
