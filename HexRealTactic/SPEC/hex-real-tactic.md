@@ -782,23 +782,28 @@ load average 108 to 266. Its median times:
   to 113 ms (`n2`, `n6`). Its value is the polynomial goals no other method
   proves in reasonable time: of ten goals on which `rcf` timed out at 60 s
   (competition inequalities and Mathlib `nlinarith` goals), it proves all ten
-  in 0.5 to 3 s, where `virtual_subst` first spent up to 4 minutes in kernel
-  replay or failed. One of them, a product bounded on a box, needs the
+  in 0.5 to 3 s, where `virtual_subst` first ran long in kernel replay or
+  failed (single observation,
+  [#11386](https://github.com/kim-em/hex-dev/pull/11386), not retained). One of them, a product bounded on a box, needs the
   degeneracy case splits of the second search.
 - **On the larger benchmarks.** On the 53 instances of
   `reports/data/hex-real-tactic-sweep-instances.txt`
   (`scripts/bench/real_tactic_sweep.py`, its `psatz` arm, and `rcf` without
   `psatz` as `rcf (methods := [.rcf, .virtualSubst, .nra, .cad])`), `rcf`
-  decides 27 instances with and without `psatz`, and `psatz` alone decides
-  2. On the 486 goals of the `rcf` usefulness corpus, `rcf` with `psatz`
-  proves 10 goals it did not prove within 60 s, of which `psatz` alone proves
-  all ten. The one goal it proved before and not after took 46 s before and
-  times out at 60 s in both arms when rerun. A failed `psatz` there takes
-  218 ms at the median and 1.2 s at the 95th percentile. With the degeneracy
-  splits, `rcf` proves one more goal (the box) and loses none; `psatz` alone
-  also proves one goal `rcf` already proved. On the 311 goals `psatz` still
-  fails on, its failure takes 200 ms at the median (216 ms without the
-  splits), 1.0 s at the 95th percentile (1.2 s), and at most 3.9 s (3.0 s).
+  decides the same instances with and without `psatz`, and `psatz` alone
+  decides few of them (single observation, #11386, not retained). When
+  `psatz` was added, `rcf` proved 10 goals of the `rcf` usefulness corpus
+  that it had not proved within 60 s, all of them through `psatz`, and lost
+  one borderline goal that times out at 60 s in both arms when rerun; with
+  the degeneracy splits (#11460) it proved one more goal (the box) and lost
+  none (single observations, not retained).
+  `reports/data/rcf-usefulness/method-attempts.jsonl` retains each method
+  alone and `rcf` on the 486 goals of the corpus, on the tree its `rev`
+  field records. By its `status` field, `psatz` alone (rows with `arm` `"m:psatz"`) proves 175
+  goals, 4 of which no other method alone proves, and `rcf` (`arm` `"rcf"`)
+  proves 318, among them every goal `psatz` proves. On the 311 goals `psatz`
+  fails on, its `ms` field is 114 ms at the median, 629 ms at the 95th
+  percentile and at most 937 ms.
 
 Every method runs on the original goal: a failed attempt restores the saved
 state, so when `virtual_subst` eliminates some quantifiers and then declines,
@@ -848,7 +853,9 @@ long therefore ends at the heartbeat limit, and dispatch goes on to the next
 method, or on cancellation, which ends `rcf`. On pathological inputs a single call between two
 polls, such as one root isolation or `cad`'s free-cell collection, can run far
 past the limit: on a 262145-bit literal `nra` takes 886 s and `cad` 278 s to
-reach it ([#12046](https://github.com/kim-em/hex-dev/issues/12046)). Such
+reach it (single observation,
+[#12046](https://github.com/kim-em/hex-dev/issues/12046), not a retained
+benchmark). Such
 inputs are documented as [known limits](#known-limits) rather than guarded.
 
 The limits that remain name themselves, with their values, in the error of an
@@ -871,18 +878,19 @@ that does not exhaust its ladder runs to the heartbeat limit, and on the
 measured slow goals that proves nothing more.
 
 On the 53 real-tactic sweep instances at the default `maxHeartbeats`
-(paired AB/BA trials, one pinned CPU each, 900 s), removing the budgets
-raised the decided count from 30 to 34 for both `rcf` and `nra`
+(paired AB/BA trials, one pinned CPU each, with a wall-clock cap), removing
+the budgets ([#11409](https://github.com/kim-em/hex-dev/pull/11409)) let
+both `rcf` and `nra` decide four more instances
 (`zankl/matrix-1-all-11`, `-33`, `zankl/matrix-2-all-23` and `-25`) and
-lost none; `cad` decided 2 in both. Each attempt that the budgets used to
-end in a decline after 8 to 42 s now ends at the heartbeat limit after 28
-to 180 s. The goals that ran to the wall clock before the change still do,
+lost none; `cad` decided the same instances in both trees. An attempt that
+the budgets used to end in an early decline now runs longer, to the
+heartbeat limit. The goals that ran to the wall clock before the change still do,
 in both trees: `zankl/matrix-1-all-9` and `-21` (`rcf`, `nra`),
 `zankl/matrix-2-all-9` (`rcf`, `cad`) and `zankl/matrix-1-all-7`, `-15`
 and `-20` (`cad`). At `maxHeartbeats 0`, `rcf` and `nra` decide
 `zankl/matrix-1-all-01`, `-11`, `-33`, `-34` and `zankl/matrix-2-all-23`
-and `-25` in 18 to 244 s, where the budgets declined them or `rcf` ran to
-900 s.
+and `-25`, where the budgets declined them or `rcf` ran to the wall clock.
+These are paired observations from #11409, not retained.
 
 ## Limits
 
@@ -1010,7 +1018,9 @@ goals. The inputs below are pathological in size or construction. On them a
 tactic runs slowly, runs a long stretch with no tick, or fails in a way the
 limits above do not name. They are documented, not guarded. Each entry gives
 the input family, the size at which the behaviour appears, what is observed,
-and the issue that records the measurements.
+and the issue that records the measurements. Their figures are single
+observations, not retained benchmarks: they document limits on pathological
+inputs, not performance claims.
 
 - **Unspecialized ticked loops.** A ticked loop that runs with its monad
   still a parameter (dictionary-passing `bind`) grows the native stack by
@@ -1047,7 +1057,7 @@ and the issue that records the measurements.
   in the `simp`/`norm_num`/`push_cast` prefix of `rcf_ring` on
   `x + ((T : ℕ) : ℝ) = x` with `T` such a power, and every `simp` and
   `decide` call the RCF-family tactics make on a goal is exposed in the same
-  way (#12147).
+  way (#12147). Single observation (#12147), not a retained benchmark.
 - **Scientific literals in a registered `Real.rpow` exponent.** When the
   exponent of a registered `@[rcf_constant]` `Real.rpow` subject contains a
   scientific literal `OfScientific.ofScientific m false k`, `norm_num`
@@ -1073,7 +1083,7 @@ and the issue that records the measurements.
   scan charges the base of a closed `b ^ 0` as written:
   `∀ x : ℝ, x ^ 2 + Real.sqrt (((((2 : ℝ) ^ 64) ^ 64) ^ 64) ^ 64) ^ 0 > 0`
   declines at `coefficientBits` (requested 262145) although the coefficient
-  is 1 (#12032).
+  is 1 (#12032). Single observation (#12032), not a retained benchmark.
 - **Products of admitted literal powers.** `coefficientBits` bounds single
   literal powers; products and powers of multi-term polynomials are limited
   only by heartbeats. Under a raised budget (`coefficientBits := 2 ^ 64`,
@@ -1082,7 +1092,7 @@ and the issue that records the measurements.
   accepts a 2²⁹ + 1-bit numeral and refuses a 2³⁰ + 1-bit one. Eight factors
   `2 ^ (2 ^ 27)` times an atom give a 2³⁰ + 1-bit coefficient, and after
   27 s the reflection fails with `generated proof is ill-typed`; without
-  `checkProofs` it returns a proof that the kernel refuses (#12081).
+  `checkProofs` it returns a proof that the kernel refuses (#12081). Single observation (#12081), not a retained benchmark.
 - **Large-degree quadratics in `nra`.** On
   `y ^ 2 + (x ^ d + 1) * y + (2 * x ^ d + 1) < 0` with `d = 1.2 × 10⁸`,
   `nra`'s `solveEIO` has two long gaps between ticks. `MvPoly.intContentInM`
@@ -1090,7 +1100,7 @@ and the issue that records the measurements.
   and walks it about five times with no tick: 2.8 s (#12070). One step of
   the ticked `DensePoly.divModLoopM`, in the extended gcd of
   `MvPoly.imageCoprimeM`, subtracts over the whole dense divisor of about
-  1.2 × 10⁸ coefficients: 1.9 s (#12071).
+  1.2 × 10⁸ coefficients: 1.9 s (#12071). Single observation (#12070, #12071), not a retained benchmark.
 - **Factoring `x ^ 900 + 1`.** `ZPoly.factorize (x ^ 900 + 1)` gives no
   result within 900 s; the time is in the recombination search over the
   many modular factors of its 9 cyclotomic factors. In `nra`,
@@ -1098,21 +1108,21 @@ and the issue that records the measurements.
   (4.4 s at the default `maxHeartbeats`). Without a heartbeat limit,
   `solveEIO` on the same formula ticks through about 125 s of
   direct-combination search before it reaches lattice recombination
-  (#12003).
+  (#12003). Single observation (#12003), not a retained benchmark.
 - **Large literal coefficients in `nra` and `cad`.** On
   `∀ x : ℝ, x + (((2 : ℝ) ^ 64) ^ 64) ^ 64 ≥ 0` (a 262145-bit constant)
   `nra` and `cad` stop at the default heartbeat limit, but only after 886 s
   and 278 s: heartbeats count allocations, not the size of big-integer
   operations, so the big-integer work of the search adds few of them
   (#12046). The same holds for the integer arithmetic of the monadic
-  root-isolation and refinement routines of HexRoots (#12100).
+  root-isolation and refinement routines of HexRoots (#12100). Single observation (#12046), not a retained benchmark.
 - **A degree-144 eliminant in `cad`.** In the lifting of the `kahan-axis`
   problem under Collins' operator, specializing one coefficient over a
   sample with two irrational coordinates computes a canonical sum whose
   eliminant has degree 144 and 1165-bit coefficients. The whole
   specialization (`Sample.eval`) is one span with no tick, and the rational
   square-free core gcd inside `AlgebraicRoot.withEliminant?` alone runs for
-  more than 774 s (#12050).
+  more than 774 s (#12050). Single observation (#12050), not a retained benchmark.
 - **Exact complex-root isolation at degree 78.** When the floating-point
   seed of `ZPoly.isolateComplexRoots?` is rejected, the exact branch
   (`exactAtoms?`) runs with no interruption point. On a squarefree core of
@@ -1120,7 +1130,7 @@ and the issue that records the measurements.
   from a `kahan-axis` run under Collins' operator, it runs past 600 s:
   subdivision rounds 2 to 19 take 16 to 36 s each, in the Graeffe
   iterations of `rootFree`, and round 20 does not finish before a 660 s
-  cap (#12009).
+  cap (#12009). Single observation (#12009), not a retained benchmark.
 - **Many-atom univariate conjunctions in one certificate.** A conjunction
   of `n` distinct one-variable atoms that § Universal conjunctions does not
   split, such as one under an `∃` or under further connectives, is proved,
@@ -1130,7 +1140,7 @@ and the issue that records the measurements.
   108 s at `n` = 100, 200 and 300. With the univariate method called
   directly, so that the goal is not split,
   `∀ x : ℝ, 0 < x * x + 1 ∧ … ∧ 0 < x * x + 300` takes about 119 s in the
-  kernel's certificate check and about 29 GB of memory (#11902).
+  kernel's certificate check and about 29 GB of memory (#11902). Single observation (#11902), not a retained benchmark.
 - **Real quantifiers separated by other binders.** On
   `∀ x₀ : ℝ, True → ∀ x₁ : ℝ, True → … → ∀ xₙ₋₁ : ℝ, True → xₙ₋₁ > 0`,
   reification at `maxHeartbeats 0` grows about as `n³` in time and memory:
@@ -1142,7 +1152,7 @@ and the issue that records the measurements.
   `maxRecDepth 1000000`, none of these traversals overflows the native stack
   up to the sizes at which memory, the 20000-node guard or the time limit
   stops them: each failing run ends in a clean error, the memory cap or the
-  timeout (#12005).
+  timeout (#12005). Single observation (#12005), not a retained benchmark.
 - **Fixed-field payload leaves.** A payload leaf that the guarded field
   interpreter does not decompose (an opaque constant, a power with a
   non-literal exponent, a `QAdjoin.ofCoeffs` coordinate list) is evaluated
@@ -1154,7 +1164,7 @@ and the issue that records the measurements.
   `N = 10⁷`, 7.2 s at `10⁸` and 121 s at `10⁹` before the coefficient-bits
   decline, at `maxHeartbeats 20000`. At the default `maxHeartbeats`, the leaf
   `QAdjoin.ofCoeffs g (g.toQAdjoin ^ (10 ^ 10 : ℕ)).coeffs` runs 58 s before
-  declining (#12055).
+  declining (#12055). Single observation (#12055), not a retained benchmark.
 - **Many irrational sample points in `nra` export.** On the family `Q k`,
   `x * y = 0 ∧ 0 ≤ z ∧ z ≤ k ∧ ⋀_{i ≤ k} 4 (z − i) ^ 2 − 3 + x ^ 2 y ^ 2 > 0`
   (unsatisfiable, with `k + 1` quadratic members whose roots `i ± √3 / 2`
@@ -1166,18 +1176,18 @@ and the issue that records the measurements.
   1.28 s with no tick (#12161). At `Q 256` `Point.counts` checks every fact
   of a chain point with no tick, giving gaps of 4.8 to 5.0 s (#12160), and
   1.4 s pass between the last tick and the return of `solveEIO`, against
-  2 ms at `Q 64` (#12132, comment 7864320421).
+  2 ms at `Q 64` (#12132, comment 7864320421). Single observation (#12160, #12161, #12132), not a retained benchmark.
 - **Freeing an unused `cad` certificate.** When the quantifier-free answer
   given to `cad` is wrong (the outcome `wrong`), `proveM` drops the
   certificate of the answer it computed itself after checking it, and
   freeing it runs with no tick: 972 ms at `N 64`, the 64-member
   nullified-fibre goal of #12132, against 4 ms on the `cad` corpus (#12132,
-  comment 7864320421).
+  comment 7864320421). Single observation (#12132), not a retained benchmark.
 - **The pure link span in `cad` export.** `Cert.linkWith`, the Horner
   evaluation, sign witnesses and walk over the parent sample's coordinates
   that `linkOfM` runs for each link of the export, has no tick. On S4 the
   longest gap between ticks after #12225, which includes this span, is
-  75 ms; its growth on larger inputs is unmeasured (#12332).
+  75 ms; its growth on larger inputs is unmeasured (#12332). Single observation (#12332), not a retained benchmark.
 - **SignDet benchmark at parameter 128.** On the benchmark input `input s`
   (head `x ^ 2 − 1` and `s` copies of the query `x`),
   `Hex.SignDetBench.runMatrices` at parameter 128 takes about 1.10 ms or
@@ -1187,14 +1197,14 @@ and the issue that records the measurements.
   against 14.7 % in the faster one, and no symbol of the computation gains
   time.
   `runProducts` at 128 shows the same signature and is 5 to 15 % slower.
-  Every other parameter is within 10 % (#12144).
+  Every other parameter is within 10 % (#12144). Single observation (#12144), not a retained benchmark.
 - **Exactifying a sample coordinate.** On
   `x ^ 16 - 3 * x + 1 = 0 ∧ 0 < x ∧ y * y = x ∧ 0 < y`, sample evaluation in
   the covering search (`Sample.evalM`, through `AlgebraicNumber.addM` and
   `exactEliminantM`, to `AlgebraicRoot.exactM?`) runs about 26 to 31 s with no
   tick on the shared host. The span starts inside one factor's
   `AlgebraicRoot.exactFactorWithM?` attempt and ends at the next factor's, and
-  stack samples taken during it are inside GMP (#12177).
+  stack samples taken during it are inside GMP (#12177). Single observation (#12177), not a retained benchmark.
 
 Some realistic goals are beyond the covering search of `nra`; on these
 `nra` stops cleanly at its heartbeat limit. Each entry gives its
@@ -1217,7 +1227,7 @@ is one.
   search: in the resultants that form the eliminant over a sample prefix
   with irrational coordinates, and in real-root isolation of eliminants.
   Purification and reification take well under a second, and the kernel
-  check is never reached.
+  check is never reached. Observed once, not retained.
 - **`imo2005_q3`.** The goal
   `(x ^ 5 - x ^ 2) / (x ^ 5 + y ^ 2 + z ^ 2) + … ≥ 0` (cyclic in `x`, `y`,
   `z`), with `x`, `y` and `z` positive and `x * y * z ≥ 1`, is true.
@@ -1226,7 +1236,7 @@ is one.
   179 s. With no heartbeat limit, `solveEIO` has not returned when a 900 s
   wall-clock cap stops it, both on the purified goal and on the goal with
   denominators cleared by hand, a polynomial of total degree 15
-  in 3 variables.
+  in 3 variables. Observed once, not retained.
 - **Two conjugate octic roots.** The goal
   `x ^ 8 - 3 * x + 1 = 0 ∧ 0 < x ∧ y ^ 8 - 3 * y + 1 = 0 ∧ 0 < y ∧ x < y`
   is satisfiable: the octic has two positive real roots. Because `x` and `y`
@@ -1236,7 +1246,7 @@ is one.
   product per power of the generator, through eliminants of degree up to
   about 512. In one observation at main `24eb775931`, `nra` exhausts its
   allowance of 200000 heartbeats after 403 s, and the longest gap between
-  ticks is 109 ms (#12176).
+  ticks is 109 ms (#12176). Single observation (#12176), not a retained benchmark.
 
 On the goal below, `nra` finds and exports the refutation quickly, but the
 kernel check of the certificate takes longer than the 60 s timeout of the
@@ -1272,7 +1282,8 @@ root-count facts is
   the rest. Each of the 217 distinct samples, checked alone in the kernel
   (`LiteralSample.check`), takes at most 196 ms, the degree-9 sample, and
   6.5 s in all. No single sample dominates. How the rest of the kernel time
-  divides is not measured.
+  divides is not measured. These figures were observed once and are not
+  retained.
 
 ## Kernel replay and `maxHeartbeats`
 
@@ -1309,7 +1320,7 @@ differ from the elaborator's in three ways:
   first counted step, took 4.7 to 7.6 s for sphere-product (6.9M objects in the
   checked term), 7.4 to 9.2 s for `matrix-1-all-43` (5.05M) and 17.6 s for
   Kahan (15.9M): 0.7 to 1.8 µs per object. The project accepts this cost
-  rather than guarding it (#11435).
+  rather than guarding it (#11435). Single observation (#11435), not a retained benchmark.
 
 ## Tests
 
