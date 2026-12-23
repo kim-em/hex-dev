@@ -26,10 +26,12 @@ path factor has constant Lazard valuation.
 * `lazardFibre_eq`: over the base, the ordinary fibres of `famL` are the Lazard evaluations
   of the family. The evaluation replayed at the parent sample (`lazardOf_sound`) has the removed
   exponents there, and the exponents are the same over the whole base (`LazardDelineation`).
-* `levelSound_lazard`: the real-root parts of the Lazard evaluations are a stack of `famL`
-  (`HexCADTheory.LazardDelineation.realPartDelineation`); each child is the rotation of a Lazard
-  stack cell, an analytic submanifold on which every member has constant Lazard valuation
-  (`lazardValuation_snoc_eq_of_mem_stackCells`), which re-establishes `LzGood`.
+* `levelSound_lazard`: the real-root parts of the Lazard evaluations, which have the roots and
+  the zero cases of the ordinary fibres of `famL`, are delineated
+  (`HexCADTheory.LazardDelineation.realPartDelineation`), which gives the `RootStack` of `famL`;
+  each child is the rotation of a Lazard stack cell, an analytic submanifold on which the new
+  members have constant Lazard valuation (`lazardValuation_snoc_eq_of_mem_stackCells`) and the
+  earlier path factors keep theirs, which re-establishes `LzGood`.
 -/
 
 @[expose] public section

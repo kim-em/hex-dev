@@ -28,9 +28,9 @@ an equivalence the hypotheses are reverted into both sides: `(H → P) ↔ (H �
 which is equivalent to `H → (P ↔ R)` pointwise (both sides are true where `H` fails), so no
 case changes what is asked. Other hypotheses are dropped, and a false verdict reached without
 them reports the goal undecided, naming each one. A certificate states the answer through
-the projection factors of `P`, so the answer's atoms must be products of them; when they are
-not, `cad` tries to prove the equivalence true instead, as a goal whose two sides are both
-projected.
+the projection factors of `P`, so the answer's atoms must be products of them; when export
+reports that they are not (`Hex.CAD.Cert.answerUnfactored`, after any fallback), `cad` tries to
+prove the equivalence true instead, as a goal whose two sides are both projected.
 
 Elimination runs as compiled code (`Hex.CAD.Cert.proveEIO` under `Hex.CAD.Cert.certOptions`),
 with `Core.checkSystem` before every projection level, factorization, principal subresultant
@@ -55,7 +55,8 @@ root-count fact, stack root isolation, projection member, resultant certificate 
 product and exact division of its Brown sequence other than sign changes,
 `Hex.Coverings.Chain.produceM`) and cell, and its error names an export limit that was hit. The
 exported certificate is vetted by the compiled checker (`Hex.CAD.Cert.checkQEM`, which checks
-the system at every cover, node and resultant), quoted as a literal, the kernel evaluates
+the system at every cover, node and resultant), its resultant witnesses are checked canonical
+(`Hex.CAD.Cert.Cover.canonicalEIO`), it is quoted as a shared literal, the kernel evaluates
 `Hex.CAD.Cert.checkQE` under the certificate's operator, and `HexCADTheory.checkQE_sound_prenex`
 concludes. The reifier of `nra` supplies the formulas and their equivalence with the goal; the
 certificate syntax shares `nra`'s quoting.
@@ -146,14 +147,15 @@ private def operatorName : Hex.CAD.Operator → String
   | .mcCallum => "McCallum's"
   | .lazard => "Lazard's"
 
-/-- A certificate that the prenex formula `φ` is equivalent to `ψ`, from a compiled run under
-the operator of `cfg`, checked by the compiled checker before it is quoted. With `truth` the
-answer `ψ` is `True`. A false verdict is reported only after the compiled checker accepts a
-certificate of the run's own answer (`Hex.CAD.Cert.Outcome.wrong`); when that certificate fails
-to export or check, the tactic fails as for any other failure. A false verdict is final only
-when no hypothesis was dropped (`dropped`). Without `truth`, an answer whose atoms are not
-products of projection factors (`Hex.CAD.Cert.answerUnfactored`) gives `none`, so that the
-caller proves the equivalence true instead. -/
+/-- A certificate that the prenex formula `φ` is equivalent to the caller's answer `ψ`, from a
+compiled run under the operator of `cfg`, checked by the compiled checker before it is quoted.
+`truth` is the mode: with it the caller proves a goal true and passes `ψ = True`. A false verdict is
+reported only after the compiled checker accepts a certificate of the run's own answer
+(`Hex.CAD.Cert.Outcome.wrong`); when that certificate fails to export or check, the tactic fails as
+for any other failure. A false verdict is final only when no hypothesis was dropped (`dropped`).
+Without `truth`, an export that reports the answer's atoms are not products of projection factors
+(`Hex.CAD.Cert.answerUnfactored`, after any fallback) gives `none`, so that the caller proves the
+equivalence true instead. -/
 private def certificate {n : Nat} (cfg : Config) (φ : Prenex n) (ψ : QF n) (truth : Bool)
     (dropped : Array Reify.Dropped) :
     MetaM (Option (Hex.CAD.Cert.Statement × Hex.CAD.Cert.QECert)) := do
@@ -243,9 +245,9 @@ def soundness (n : Nat) (φ ψ : Expr) (op : Hex.CAD.Operator) (cert : Hex.CAD.C
 /-- Prove `P ↔ R` over the real parameters `params`, under the antecedents `hyps`, by
 eliminating `hyps → P` with the answer `ψE`, the quantifier-free reification of `hyps → R`
 with value `ψ` and equivalence `hψ` with `hyps → R` at the valuation of the parameters. The
-hypotheses `dropped` are unused. When the atoms of `R` are not products of the projection
-factors of `P`, the certificate cannot state `R`, and `whole` runs instead: it proves the
-equivalence true, projecting both sides. -/
+hypotheses `dropped` are unused. When export reports that the atoms of `R` are not products of
+the projection factors of `P` (`certificate` returns `none`), `whole` runs instead: it proves
+the equivalence true, projecting both sides. -/
 private def proveIff (cfg : Config) (goal : MVarId) (params hyps : Array Expr)
     (dropped : Array Reify.Dropped)
     (p : Expr) (ψE : Expr) (ψ : QF params.size) (hψ : Expr) (whole : MetaM Unit) : MetaM Unit := do
@@ -285,10 +287,10 @@ private def proveTrue (cfg : Config) (goal : MVarId) (params hyps : Array Expr)
 
 /-- Prove a first-order goal over `ℝ`, with alternating quantifiers, by a kernel-checked
 cylindrical algebraic decomposition. A goal `P ↔ R` with `R` quantifier-free is checked as the
-quantifier elimination of `P`, or, when an atom of `R` is not a product of the projection
-factors of `P`, proved true as a whole; any other goal, including an equivalence with a quantified
-right-hand side, is proved true. `cad (operator := op)` chooses the projection operator tried
-first (`Config`). -/
+quantifier elimination of `P`, or, when export reports an atom of `R` that is not a product of
+the projection factors of `P`, proved true as a whole; any other goal, including an equivalence
+with a quantified right-hand side, is proved true. `cad (operator := op)` chooses the projection
+operator tried first (`Config`). -/
 syntax (name := cadTac) "cad" optConfig : tactic
 
 /-- Run `cad` with the options `cfg` on the main goal. -/

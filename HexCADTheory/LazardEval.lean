@@ -31,9 +31,9 @@ sample.
 * `eval_hasseDeriv_eq_zero`: a polynomial vanishing on a coordinate subspace has its Hasse
   derivatives in the other coordinates vanishing there, so the obligations make every Taylor
   coefficient lexicographically below `e.exps` vanish at the sample.
-* `lazardOf_sound`: `f` has a Lazard exponent at the sample, the multi-index of `e.exps`
-  (`lazardExponent_eq_iff`), and wherever `f` has that exponent its Lazard evaluation is `g`'s
-  fibre (`coeff_taylor_lazardExponent`).
+* `lazardOf_sound`: `f` has a Lazard exponent at the sample, and wherever `f` has that exponent
+  its Lazard evaluation is `g`'s fibre. The proof identifies the exponent with the multi-index of
+  `e.exps` (`lazardExponent_eq_iff`) and reads the fibre off `coeff_taylor_lazardExponent`.
 -/
 
 @[expose] public section
@@ -319,9 +319,9 @@ theorem lazardSteps_append (f : KPoly) (L : List ℕ) (v : ℕ) :
   simp [Hex.CAD.Cert.lazardSteps, List.zipIdx_append]
 
 /-- **The replayed derivatives.** The derivative `lazardSteps f L` returns is the Hasse derivative
-of orders `L`, and, for each `j < L.length` and `u < L[j]`, its obligations contain every
-coefficient, in the coordinates after `x_j`, of the Hasse derivative of orders
-`L[0], …, L[j-1]` in `x_0, …, x_{j-1}` and `u` in `x_j`. -/
+of orders `L`, and, for each `j < L.length` and `u < L[j]`, its obligations contain the
+coefficients that `coeffsAfter j` lists, in the coordinates after `x_j`, of the Hasse derivative
+of orders `L[0], …, L[j-1]` in `x_0, …, x_{j-1}` and `u` in `x_j`. -/
 theorem lazardSteps_spec {n : ℕ} {f : KPoly} (hf : ∀ t ∈ f, t.1.length = n) :
     ∀ (L : List ℕ) (hL : L.length ≤ n),
       (∀ t ∈ (Hex.CAD.Cert.lazardSteps f L).1, t.1.length = n) ∧

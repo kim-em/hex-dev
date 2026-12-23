@@ -13,12 +13,12 @@ public import TauCeti.Geometry.RealAlgebraic.Stack.Lazard.Basic
 
 A Lazard delineation (`TauCeti.LazardDelineation`) is a stack of the real roots of the Lazard
 evaluations of a family, not of its ordinary fibres. Its members may be nullified, and the degrees
-of their Lazard evaluations may change along the base, so it is not a `TauCeti.Delineation` of
-the Lazard evaluations. Certificate cells read only real roots and their indices
-(`IsIndexedRoot`), which a Lazard delineation does fix. Each Lazard evaluation is replaced by its
-*real-root part* `∏ᵢ (X - θᵢ)^{mᵢ}`, or `0` for the zero member (`LazardDelineation.realPart`),
-which has the same real roots and a constant degree, and so, over a preconnected base, an
-ordinary delineation with the same root functions
+of their Lazard evaluations may change along the base, so it does not in general give a
+`TauCeti.Delineation` of the Lazard evaluations. Certificate cells read only real roots and their
+indices (`IsIndexedRoot`), which a Lazard delineation does fix. Each Lazard evaluation is replaced
+by its *real-root part* `∏ᵢ (X - θᵢ)^{mᵢ}`, or `0` for the zero member
+(`LazardDelineation.realPart`), which has the same real roots and a constant degree, and so, over a
+preconnected base, an ordinary delineation with the same root functions
 (`HexCADTheory.LazardDelineation.realPartDelineation`).
 
 * `LazardDelineation.isStackCell`: over a preconnected base, a certificate cell valid for the

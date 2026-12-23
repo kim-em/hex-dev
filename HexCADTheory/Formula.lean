@@ -39,7 +39,8 @@ namespace HexCADTheory
 /-- The first-order language of ordered rings. -/
 local notation "ℒ" => Language.ring.sum Language.order
 
-/-- `ℝ` as a structure of the language of rings, interpreting its symbols by the ring operations. -/
+/-- `ℝ` as a structure of the language of rings, interpreting its symbols by the ring operations
+of `ℝ`, with the compatibility equations linking the two. -/
 scoped instance realCompatibleRing : Ring.CompatibleRing ℝ := Ring.compatibleRingOfRing ℝ
 
 /-- `ℝ` as a structure of the language of orders. -/

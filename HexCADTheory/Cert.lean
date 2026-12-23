@@ -180,9 +180,11 @@ theorem SemGood.sgn_eq {path σ : Cert.Path} {k : ℕ} (hgood : SemGood path σ 
   rw [e, e, sgn, sgn, signInvariant_def.1 (hgood.sign x hx) _ (hmem ρ hρ) _ (hmem ρ' hρ')]
 
 /-- **A sound projection operator.** `op` is level-sound for the invariant `Good` of a checker path
-and its semantic path if `Good` implies `SemGood`, holds on the empty paths, and is preserved
-when a checked projection and fibre family extend the paths through a valid child cell; over a
-nonempty base every subfamily the operator admits has a `RootStack`. -/
+and its semantic path if `Good` implies `SemGood` and holds on the empty paths, and if, for a
+family of arity `k + 1` with a checked projection under `op`, a valid parent and a checked fibre
+family `famL`, over a nonempty base every subfamily the operator admits has a `RootStack`, and
+every cell valid for that subfamily whose bounds are its members preserves `Good` when the
+checker path is extended with `fam` and the semantic path with `famL`. -/
 structure LevelSound (op : Hex.CAD.Operator) (Good : Cert.Path → Cert.Path → ℕ → Prop) :
     Prop where
 /-- The invariant implies `SemGood`. -/
