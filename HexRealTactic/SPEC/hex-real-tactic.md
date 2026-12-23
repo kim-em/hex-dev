@@ -656,9 +656,9 @@ runs only on a comparison whose sides are closed once it is exposed.
 
 The univariate method reads each maximal closed subterm as one coordinate
 and decides a comparison of two coordinates in a common field, whose degree
-is the product of theirs: `√2 + √3 < √10` needs degree 8 and does not finish
-in minutes. A closed comparison `a < b`, `a ≤ b`, `a > b`, `a ≥ b` or
-`a ≠ b` is therefore first separated by a rational (`HexRealTactic/Separate.lean`).
+is the product of theirs: `√2 + √3 < √10` needs degree 8, and with
+`(separate := false)` it is proved within `maxHeartbeats 50000`. A closed comparison `a < b`, `a ≤ b`, `a > b`, `a ≥ b` or
+`a ≠ b` is first separated by a rational (`HexRealTactic/Separate.lean`), so that each side is decided in a field of its own degree.
 Both sides are estimated in floating point, each subterm in memory once for
 each orientation tried, a metadata wrapper included. When the gap is above a
 relative threshold of `10⁻⁹`, `q` is a decimal with few digits in its middle
