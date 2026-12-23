@@ -300,7 +300,7 @@ private partial def scalar (registered : Array Expr) (source : Expr) : ScanM Uni
     scalar registered args[2]!
     return ()
   if e.isAppOfArity ``HPow.hPow 6 then
-    if (← inferType args[5]!).isConstOf ``Real then
+    if ← isRealExponent args[5]! then
       unless ← isReal args[4]! do reject e "coefficient base must have type Real"
       let a : Q(ℝ) := args[4]!
       let p : Q(ℝ) := args[5]!
@@ -372,7 +372,7 @@ private def isNamedSource (registered : Array Expr) (e : Expr) : MetaM Bool := d
       e.isAppOfArity ``Real.sqrt 1 || e.isAppOfArity ``Real.rpow 2 ||
       e.isConstOf ``Real.pi || e.isAppOfArity ``Real.exp 1 then return true
   if e.isAppOfArity ``HPow.hPow 6 then
-    return (← inferType e.getAppArgs[5]!).isConstOf ``Real
+    return ← isRealExponent e.getAppArgs[5]!
   return false
 
 -- A collection pass shares this cache across all closed real subterms. In

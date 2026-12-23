@@ -253,7 +253,7 @@ run_elab do
   unless inverseParameters.base == 1 / 2 && inverseParameters.degree == 2 do
     throwError "inverse-base parameters differ from their rational interpretation"
   let wrapped := Expr.mdata {} q(Real.sqrt ((2 : ℝ)⁻¹))
-  unless RationalRoot.isNotation wrapped && (← RationalRoot.hasSyntax wrapped) do
+  unless (← RationalRoot.isNotation wrapped) && (← RationalRoot.hasSyntax wrapped) do
     throwError "metadata hid root admission"
   let .ok (some wrappedParameters) ← RationalRoot.parameters? wrapped |
     throwError "metadata hid root parameters"
@@ -359,7 +359,7 @@ run_elab do
     (powerArgs.set! 1 (.mdata {} powerArgs[1]!))
   let _ ← Hex.RCF.checkProof `Hex.RCF.RationalRoots.typeMetadata
     (← mkEq wrappedType wrappedType) (← mkEqRefl wrappedType)
-  unless RationalRoot.isNotation wrappedType do
+  unless ← RationalRoot.isNotation wrappedType do
     throwError "type-argument metadata hid real root notation"
   let .error (.budget _) ← RationalRoot.parameters? wrappedType |
     throwError "type-argument metadata hid root admission exhaustion"

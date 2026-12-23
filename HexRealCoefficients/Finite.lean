@@ -119,10 +119,6 @@ private def ordinary (proof : Expr) (expected : Expr) (replay := false) : MetaM 
     mkAuxTheorem expected proof (zetaDelta := true) (cache := false)
   if replay then replayed kernel else kernel
 
-/-- The diagnostic for an exactly zero original divisor. Finer bounds cannot
-change it. -/
-private def zeroDivisor : String := Hex.RCF.Reify.zeroDivisor
-
 /-- Marks a cell failure that no provider request can change. -/
 private def repeatedTag : Name := `rcfRepeatedRoot
 
@@ -475,7 +471,7 @@ private partial def encloseCore (cache : Cache) (entries : Array (Name × Expr))
   let realPower ← RationalRoot.isRealPower e
   if e.isAppOfArity ``RealAlgebraicNumber.toReal 1 ||
       e.isAppOfArity ``Real.sqrt 1 || e.isAppOfArity ``Real.rpow 2 || realPower then
-    if RationalRoot.isNotation source || realPower then
+    if (← RationalRoot.isNotation source) || realPower then
       unless ← RationalRoot.hasSyntax source do
         -- `√π` has no selected-field presentation: in the extended pass,
         -- enclose it from the radicand's bounds as one more coordinate.
@@ -538,7 +534,8 @@ private partial def encloseCore (cache : Cache) (entries : Array (Name × Expr))
         (some (← mkAppM ``Bounds.mul #[left.literal, right.literal]))
     -- A divisor enclosed by the singleton `0` is exactly zero, which no finer request
     -- changes: the guard fails before the quotient's work guard and its retryable diagnostic.
-    if right.bounds.lower == 0 && right.bounds.upper == 0 then throwError zeroDivisor
+    if right.bounds.lower == 0 && right.bounds.upper == 0 then
+      throwError Hex.RCF.Reify.zeroDivisor
     guardProduct left.bounds right.bounds
     let some bounds := left.bounds.div? right.bounds | throwSeparation
     let divided ← mkAppM ``Contains.div
@@ -697,7 +694,7 @@ private def prepareCore (target : Expr) (request : Rat := 1 / 16)
         (.ok <$> literalOrEnclose cache entries request divisor)
       fun ex => do recover ex; pure (.error ex)
   if enclosures.any fun | .ok e => e.bounds.lower == 0 && e.bounds.upper == 0 | _ => false then
-    throwError zeroDivisor
+    throwError Hex.RCF.Reify.zeroDivisor
   -- A divisor whose enclosure fails or contains zero may still be exactly zero, as a ring
   -- identity in its atoms or through an exact algebraic value (`π - (π + 1) + 1`), which no
   -- finer request separates. The collector reads arithmetic as standard, so the divisor's
@@ -706,7 +703,7 @@ private def prepareCore (target : Expr) (request : Rat := 1 / 16)
     if ← source.divisors.anyM fun d => do
         unless ← standardArithmetic d do return false
         Relations.zero? entries #[d] #[[([1], 1)]] (formal := true) then
-      throwError zeroDivisor
+      throwError Hex.RCF.Reify.zeroDivisor
   for divisor in source.divisors, enclosure in enclosures do
     let evidence ← match enclosure with
       | .ok evidence => pure evidence

@@ -325,22 +325,19 @@ end Coordinates
 
 namespace Environment
 
-private meta def closed := Coordinates.closed
-private meta def restoreOnFailure (action : MetaM α) : MetaM α :=
-  Coordinates.restoreOnFailure action
-
 /-- Instantiate the coordinates' source data and the irreducibility proof. -/
 meta def instantiate (prepared : Environment) : MetaM Environment := do
   let coordinates ← prepared.toCoordinates.instantiate
   return {
     toCoordinates := coordinates
-    irreducibleExpr := ← closed prepared.irreducibleExpr
+    irreducibleExpr := ← Coordinates.closed prepared.irreducibleExpr
   }
 
 /-- Check the irreducibility proof alongside all source guards.
 As for `Coordinates.authenticate`, each proof is checked once as a retained
 auxiliary theorem, which the result refers to. -/
-meta def authenticate (prepared : Environment) : MetaM Environment := restoreOnFailure do
+meta def authenticate (prepared : Environment) : MetaM Environment :=
+    Coordinates.restoreOnFailure do
   let prepared ← prepared.instantiate
   let coordinates ← prepared.toCoordinates.authenticate
     `Hex.RCF.RealCoefficients.Coefficients.Environment
@@ -353,17 +350,15 @@ meta def authenticate (prepared : Environment) : MetaM Environment := restoreOnF
 meta def checkDomains (prepared : Environment) : MetaM Unit :=
   discard <| withoutModifyingEnv prepared.authenticate
 
-private meta def compose (prepared : Environment) (fixed : Expr) : MetaM Expr :=
-  prepared.toCoordinates.compose fixed
-
 /-- Transport after validating the irreducibility proof and all guards. -/
-meta def transport (prepared : Environment) (fixed : Expr) : MetaM Expr := restoreOnFailure do
-  (← prepared.authenticate).compose fixed
+meta def transport (prepared : Environment) (fixed : Expr) : MetaM Expr :=
+    Coordinates.restoreOnFailure do
+  (← prepared.authenticate).toCoordinates.compose fixed
 
 /-- Use the existing bounded producer and literal quotation on prepared data.
 The editable environment is revalidated before search; failures remain
 terminal and do not change the selected coefficient field. -/
-meta def prove (prepared : Environment) : MetaM Expr := restoreOnFailure do
+meta def prove (prepared : Environment) : MetaM Expr := Coordinates.restoreOnFailure do
   let authenticated ← prepared.authenticate
   let _ : ZPoly.CheckedIrreducible prepared.polynomial := prepared.checked
   let instType ← mkAppM ``ZPoly.CheckedIrreducible #[prepared.polynomialExpr]
@@ -371,14 +366,14 @@ meta def prove (prepared : Environment) : MetaM Expr := restoreOnFailure do
     let result ← FieldLiteral.proveRefining prepared.polynomialExpr prepared.rootExpr
       prepared.valuesExpr prepared.formulaExpr prepared.values prepared.formula prepared.quantifier
     return mkApp (← mkLambdaFVars #[inst] result) authenticated.irreducibleExpr
-  authenticated.compose fixed
+  authenticated.toCoordinates.compose fixed
 
 /-- Exercise the public finite build/check interface on prepared source data.
 The quoted proof contains frozen certificate literals and `Replay.check_sound`;
 production and field/root searches are absent from the proof term. This explicit
 API quotes its finite checker with one kernel decision and linear table lookup. -/
 private meta def replayWith (prepared : Environment) (totalProduction : Bool) :
-    MetaM Expr := restoreOnFailure do
+    MetaM Expr := Coordinates.restoreOnFailure do
   let authenticated ← prepared.authenticate
   let _ : ZPoly.CheckedIrreducible prepared.polynomial := prepared.checked
   if real : prepared.square.meetsRealAxis = true then
@@ -432,7 +427,7 @@ private meta def replayWith (prepared : Environment) (totalProduction : Bool) :
       let accepted ← instantiateMVars candidate
       let proof ← mkAppM ``Replay.check_sound #[inputExpr, certificate, accepted]
       return mkApp (← mkLambdaFVars #[inst] proof) authenticated.irreducibleExpr
-    authenticated.compose fixed
+    authenticated.toCoordinates.compose fixed
   else throwError "rcf: prepared square does not select a real field"
 
 /-- Quote a bounded finite certificate and transport it to the original goal.

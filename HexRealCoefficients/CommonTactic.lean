@@ -171,7 +171,7 @@ private partial def hasRoot (source : Expr) : MetaM Bool := do
     if let some found := (← get)[({ expr := source } : Sym.ExprPtr)]? then return found
     let found ← do
       let e := source.consumeMData
-      if RationalRoot.isNotation e || e.isAppOfArity ``RealAlgebraicNumber.toReal 1 then
+      if (← RationalRoot.isNotation e) || e.isAppOfArity ``RealAlgebraicNumber.toReal 1 then
         pure true
       else if ← RationalRoot.isRealPower e then pure true
       else match e with
@@ -815,7 +815,7 @@ private meta partial def gatherStep (source : Expr) (leaves : Leaves)
   if e.isAppOfArity ``HPow.hPow 6 then
     if ← isNatExponent args[5]! then
       return ← gatherCore args[4]! leaves bounded
-  if RationalRoot.isNotation e || (← RationalRoot.isRealPower e) then
+  if (← RationalRoot.isNotation e) || (← RationalRoot.isRealPower e) then
     unless ← RationalRoot.hasSyntax e do return .ok none
     -- A nonpositive rational base may normalize to a rational whole root.
     -- It reaches this fallback only after bounded parameter recognition.
@@ -937,23 +937,6 @@ private meta partial def prepareCached (baseCache : IO.Ref (ExprMap AlgebraicRoo
   prepareWith (fun source leaves plans => do
     (← coordinates source leaves plans).authenticate) (prepareCached baseCache) baseCache target
 
-/-- Authenticate ordered source coordinates and all original guards without
-quoting irreducibility of a new common presentation, including recursive
-algebraic-base aliases. No root/cell verdict is computed. -/
-meta def prepareCoordinates (target : Expr) :
-    MetaM (Except Hex.RealFormula.Reify.Error Coefficients.Coordinates) := do
-  let baseCache ← IO.mkRef ({} : ExprMap AlgebraicRoot.Identity)
-  prepareCached baseCache target
-
-/-- Authenticate sources with one cache for the entire recursive preparation.
-Every nested failure is terminal for this call. The cache is discarded when
-the top-level call returns, including after a nested environment rollback. -/
-meta def prepare (target : Expr) :
-    MetaM (Except Hex.RealFormula.Reify.Error Coefficients.Environment) := do
-  let baseCache ← IO.mkRef ({} : ExprMap AlgebraicRoot.Identity)
-  prepareWith (fun source leaves plans => do
-    (← prepareField source leaves plans).authenticate) (prepareCached baseCache) baseCache target
-
 /-- How the common-field frontend ended. A decline after preparation carries
 the prepared target and the state just after preparation. -/
 private inductive Outcome where
@@ -1022,18 +1005,26 @@ open Lean Meta
 
 /-- Prepare `target` as an `Environment`: the authenticated source together with
 a quoted common-field irreducibility certificate, which the `Environment`
-methods validate independently of the finite source evidence. -/
+methods validate independently of the finite source evidence. One cache serves
+the entire recursive preparation, and every nested failure is terminal for this
+call. The cache is discarded when the call returns, including after a nested
+environment rollback. -/
 meta def prepareField (target : Expr) :
-    MetaM (Except Hex.RealFormula.Reify.Error Environment) :=
-  CommonTactic.prepare target
+    MetaM (Except Hex.RealFormula.Reify.Error Environment) := do
+  let baseCache ← IO.mkRef ({} : ExprMap AlgebraicRoot.Identity)
+  CommonTactic.prepareWith (fun source leaves plans => do
+      (← CommonTactic.prepareField source leaves plans).authenticate)
+    (CommonTactic.prepareCached baseCache) baseCache target
 
 /-- Authenticate the exact algebraic fragment in source coefficient order,
-before root/cell production, without quoting common-field irreducibility.
-Every original divisor remains required. Rational-only sources use the base
-solver; registered constants use their finite-certificate frontend. A decline
+before root/cell production, without quoting common-field irreducibility,
+including recursive algebraic-base aliases. Every original divisor remains
+required. Rational-only sources use the base solver; registered constants use
+their finite-certificate frontend. No root/cell verdict is computed. A decline
 or exception restores caller state and never starts a different solver. -/
 meta def prepare (target : Expr) :
-    MetaM (Except Hex.RealFormula.Reify.Error Coordinates) :=
-  CommonTactic.prepareCoordinates target
+    MetaM (Except Hex.RealFormula.Reify.Error Coordinates) := do
+  let baseCache ← IO.mkRef ({} : ExprMap AlgebraicRoot.Identity)
+  CommonTactic.prepareCached baseCache target
 
 end Hex.RCF.RealCoefficients.Coefficients

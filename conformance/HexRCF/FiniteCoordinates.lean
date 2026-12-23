@@ -21,7 +21,7 @@ run_meta do
     (`Hex.RCF.FiniteCoordinates.quotient,q(∀ x : ℝ, x^2+1/($alpha+Real.sqrt 2)>0),1),
     (`Hex.RCF.FiniteCoordinates.cancelled,q(∀ x : ℝ, x^2+0/($alpha+Real.sqrt 2)>0),1)]
   for (name,target,guards) in cases do
-    let .ok prepared ← CommonTactic.prepareCoordinates target |
+    let .ok prepared ← Coefficients.prepare target |
       throwError "finite coordinate preparation declined {name}"
     unless prepared.polynomial.natDegree == 8 do throwError "expected degree-eight presentation"
     unless prepared.source.divisors.size == guards && prepared.divisorProofs.size == guards do
@@ -43,7 +43,7 @@ run_meta do
       q(∀ x : ℝ, x ∈ Set.Ioc (1 : ℝ) 0 → x^2+0/($alpha-$alpha)≥0)] do
     let saved ← saveState
     let rejected ← try
-      let _ ← CommonTactic.prepareCoordinates target
+      let _ ← Coefficients.prepare target
       pure false
     catch e => pure (((← e.toMessageData.toString).splitOn "original closed divisor is zero").length > 1)
     saved.restore

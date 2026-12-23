@@ -90,6 +90,7 @@ public import HexRealCoefficients.Replay
 public import HexRealCoefficients.ReplayCells
 public import HexRealCoefficients.RepresentationCarrier
 public import HexRealCoefficients.RepresentationSpecialize
+public import HexRealCoefficients.Retry
 public import HexRealCoefficients.RootAliases
 public import HexRealCoefficients.Selected
 public import HexRealCoefficients.SignData

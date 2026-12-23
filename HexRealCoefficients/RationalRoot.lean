@@ -68,11 +68,16 @@ structure Parameters where
   degree : Nat
   deriving Inhabited
 
-/-- Detect root notation without treating natural powers as atomic leaves. -/
-def isNotation (source : Expr) : Bool := Id.run do
+/-- Detect root notation without treating natural powers as atomic leaves. The power's
+exponent type argument is tested up to reducible unfolding, as `isRealExponent` tests an
+exponent's type. A type argument under a binder is tested syntactically. -/
+def isNotation (source : Expr) : MetaM Bool := do
   let e := source.consumeMData
-  return e.isAppOfArity ``Real.sqrt 1 || e.isAppOfArity ``Real.rpow 2 ||
-    (e.isAppOfArity ``HPow.hPow 6 && e.getAppArgs[1]!.consumeMData.isConstOf ``Real)
+  if e.isAppOfArity ``Real.sqrt 1 || e.isAppOfArity ``Real.rpow 2 then return true
+  unless e.isAppOfArity ``HPow.hPow 6 do return false
+  let type := e.getAppArgs[1]!
+  if type.hasLooseBVars then return type.consumeMData.isConstOf ``Real
+  return (← whnfR type).isConstOf ``Real
 
 /-- Typed real-power admission, shared with enclosure dispatch. Test the
 exponent's inferred type, independently of the explicit power type arguments. -/
@@ -80,10 +85,11 @@ def isRealPower (source : Expr) : MetaM Bool := do
   let e := source.consumeMData
   unless e.isAppOfArity ``HPow.hPow 6 do return false
   if e.getAppArgs[5]!.hasLooseBVars then return false
-  let type ← inferType e.getAppArgs[5]!
-  if type.isConstOf ``Real then return true
+  if ← isRealExponent e.getAppArgs[5]! then return true
   if ← isNatExponent e.getAppArgs[5]! then return false
-  withNewMCtxDepth <| isDefEq type q(ℝ)
+  -- Wider than `isRealExponent`: an exponent type only definitionally `ℝ` (`id ℝ`, a `def`)
+  -- reaches the bounded admission here and is refused, never the unbounded fallback.
+  withNewMCtxDepth <| isDefEq (← inferType e.getAppArgs[5]!) q(ℝ)
 
 mutual
 
