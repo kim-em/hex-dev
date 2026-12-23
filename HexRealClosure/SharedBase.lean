@@ -27,7 +27,9 @@ variable {registry : BaseContext.Registry}
 /-- One common validated base with a checked inclusion for every original
 base. Sources retain their immutable owners and original coefficient types. -/
 structure SharedBase (sources : List (BaseContext.PackedContext registry)) : Type 1 where
+  /-- The shared target base. -/
   target : BaseContext.PackedContext registry
+  /-- Every source base has a checked inclusion into `target`. -/
   included : ∀ source ∈ sources, (Inclusion.base? source target).isSome = true
 
 /-- Retrieve the actual checked native inclusion for an original base. -/

@@ -1154,6 +1154,12 @@ lean_lib HexRealTacticLintTests where
 lean_lib HexVirtualSubstTheoryLintTests where
   globs := #[.one `HexVirtualSubstTheory.LintTests]
 
+-- Declaration lint regression for HexRealClosure.
+-- ci: lib
+@[default_target]
+lean_lib HexRealClosureTheoryLintTests where
+  globs := #[.one `HexRealClosureTheory.LintTests]
+
 -- ci: none
 @[default_target]
 lean_lib HexSparsePolyTheory where

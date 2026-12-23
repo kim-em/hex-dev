@@ -38,7 +38,9 @@ variable [Sub E] [Mul E] [NatCast E]
 Its mathematical root bound is established in the companion. -/
 structure Bound (sign : E → Int) (p : DensePoly E) where
   private mk ::
+  /-- The candidate bound. -/
   value : E
+  /-- `value` passes the Cauchy test `check`. -/
   accepted : check sign p value = true
 
 namespace Bound

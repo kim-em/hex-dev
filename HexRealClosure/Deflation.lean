@@ -53,9 +53,13 @@ Squarefreeness, when available, makes the removed point root-free for the
 quotient. Old descriptors and root counts must be recomputed or transported. -/
 structure Deflation (p : DensePoly E) (root : E) where
   private mk ::
+  /-- The quotient by the linear factor `X - root`. -/
   quotient : DensePoly E
+  /-- The polynomial is nonzero. -/
   nonzero : p ≠ 0
+  /-- The linear factor is monic. -/
   monic : (linearFactor root).Monic
+  /-- Monic division by the linear factor gives `quotient` with zero remainder. -/
   divided : DensePoly.divModMonic p (linearFactor root) monic = (quotient, 0)
 
 /-- Remove a linear factor only when the shared monic division returns zero remainder.

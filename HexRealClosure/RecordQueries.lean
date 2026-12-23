@@ -88,6 +88,8 @@ and derivative prefixes. The stored packing retains its original owner. -/
       #v[fact.val, 0] queries hq preceding hp memo index
     Packing.make? reduce hr facts p signs
 
+/-- `Packing.readMemoQueries?` agrees with `Packing.readMemo?` when `reduce = context.reduce`,
+the queries are `[reduce p, p - reduce p]` and the prefix is `context.root.raw.queries`. -/
 theorem Packing.readMemoQueries_eq (reduce : DensePoly E → DensePoly E)
     (hr : reduce = context.reduce) (facts : List (SignFact context)) (p : DensePoly E)
     (queries : List (DensePoly E)) (hq : queries = [reduce p, p - reduce p])
@@ -111,6 +113,8 @@ theorem Packing.readMemoQueries_eq (reduce : DensePoly E → DensePoly E)
     queries hq preceding hp memo index
   ValueSign.make? value signs
 
+/-- `ValueSign.readMemoQueries?` agrees with `ValueSign.readMemo?` when the queries are
+`[value.polynomial]` and the prefix is `context.root.raw.queries`. -/
 theorem ValueSign.readMemoQueries_eq (value : Element context)
     (queries : List (DensePoly E)) (hq : queries = [value.polynomial])
     (preceding : List (DensePoly E)) (hp : preceding = context.root.raw.queries)
@@ -136,6 +140,9 @@ queries. The actual native candidate is still checked by the inverse factory. -/
     #v[argument.sign, 0] queries hq preceding hp memo index
   Packing.Inverse.make? argument entry signs
 
+/-- `Packing.Inverse.readMemoQueries?` agrees with `Packing.Inverse.readMemo?` when the queries
+are `[argument.polynomial, argument.polynomial * entry.value.polynomial - 1]` and the prefix is
+`context.root.raw.queries`. -/
 theorem Packing.Inverse.readMemoQueries_eq (argument : Element context)
     (entry : Packing context) (queries : List (DensePoly E))
     (hq : queries = [argument.polynomial, argument.polynomial * entry.value.polynomial - 1])

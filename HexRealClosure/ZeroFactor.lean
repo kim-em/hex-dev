@@ -32,6 +32,7 @@ No coefficient arithmetic or selected-root query is performed. Zero remains
   let k := order p
   (DensePoly.ofCoeffs (p.coeffs.extract k p.size), k)
 
+/-- `remove` sends the zero polynomial to `(0, 0)`. -/
 theorem remove_zero : remove (0 : DensePoly E) = (0, 0) := by
   simp [remove, order, DensePoly.size,
     show (0 : DensePoly E).coeffs = #[] from rfl]

@@ -35,6 +35,7 @@ complete canonical descriptor frame, including its finite replay graph. -/
   | .point value => .arr #[Json.of (0 : Nat), parent.codec.encode value]
   | .selected _ extension _ => .arr #[Json.of (1 : Nat), extension.frame.toJson]
 
+/-- Read a pair of a natural-number tag and its payload. -/
 @[expose] def RootFormat.readTagged (data : Json) : Except String (Nat × Json) := do
   let fields ← Codec.tuple 2 data
   let kind ← Json.decode (α := Nat) fields[0]
@@ -97,9 +98,11 @@ kind and its own child context. -/
 @[expose] def Root.write {parent : Context registry} (root : Root parent) : Serialized :=
   ⟨parent.signature, root.data⟩
 
+/-- Encode a root entry as the pair of its root data and multiplicity. -/
 @[expose] def RootEntry.data {parent : Context registry} (entry : RootEntry parent) : Json :=
   .arr #[entry.root.data, Json.of entry.multiplicity]
 
+/-- Read the pair of a root's data and a natural-number multiplicity. -/
 @[expose] def RootFormat.readEntryFields (data : Json) : Except String (Json × Nat) := do
   let fields ← Codec.tuple 2 data
   let multiplicity ← Json.decode (α := Nat) fields[1]
@@ -115,6 +118,7 @@ kind and its own child context. -/
     if positive : 0 < multiplicity then return ⟨root, multiplicity, positive⟩
     else throw "nonpositive root multiplicity"
 
+/-- `readRootEntry` inverts `RootEntry.data`. -/
 theorem Context.readRootEntry_data (parent : Context registry) (entry : RootEntry parent) :
     parent.readRootEntry entry.data = .ok entry := by
   cases entry with
@@ -136,6 +140,7 @@ positive. A reader does not infer sortedness or polynomial completeness. -/
   | .error message => .error message
   | .ok fields => Array.toList <$> fields.mapM parent.readRootEntry
 
+/-- `readRootEntries` inverts the list encoding of root entries. -/
 theorem Context.readRootEntries_data (parent : Context registry) (entries : List (RootEntry parent)) :
     parent.readRootEntries (Codec.list RootEntry.data entries) = .ok entries := by
   unfold Context.readRootEntries Codec.list Codec.array
@@ -159,6 +164,7 @@ completeness or sortedness claim is inferred from the supplied entries. -/
   | .ok (3, payload) => do return .finite (← parent.readRootEntries payload)
   | .ok _ => .error "unknown root-set kind"
 
+/-- `readRootSet` inverts `RootSet.data`. -/
 theorem Context.readRootSet_data (parent : Context registry) (roots : RootSet parent) :
     parent.readRootSet roots.data = .ok roots := by
   cases roots with
@@ -181,6 +187,7 @@ theorem Context.readRootSet_asRoot (parent : Context registry) (roots : RootSet 
   cases roots <;> simp [Context.readRoot, RootFormat.readTagged, RootSet.data,
     Codec.tuple, Json.getArr_arr, Codec.read_nat, bind, Except.bind, pure, Except.pure]
 
+/-- Serialize a root set with its predecessor's signature. -/
 @[expose] def RootSet.write {parent : Context registry} (roots : RootSet parent) : Serialized :=
   ⟨parent.signature, roots.data⟩
 
@@ -191,24 +198,29 @@ payload in a caller-supplied context. -/
   if data.binding = parent.signature then parent.readRoot data.value
   else .error "root predecessor mismatch"
 
+/-- Read a root set, rejecting data bound to a different predecessor. -/
 @[expose] def Context.readRootSetPacket (parent : Context registry) (data : Serialized) :
     Except String (RootSet parent) :=
   if data.binding = parent.signature then parent.readRootSet data.value
   else .error "root-set predecessor mismatch"
 
+/-- `readRootPacket` inverts `Root.write`. -/
 theorem Context.readRoot_write (parent : Context registry) (root : Root parent) :
     parent.readRootPacket root.write = .ok root := by
   simp [Context.readRootPacket, Root.write, parent.readRoot_data]
 
+/-- `readRootSetPacket` inverts `RootSet.write`. -/
 theorem Context.readRootSet_write (parent : Context registry) (roots : RootSet parent) :
     parent.readRootSetPacket roots.write = .ok roots := by
   simp [Context.readRootSetPacket, RootSet.write, parent.readRootSet_data]
 
+/-- Root data bound to a different predecessor is rejected. -/
 theorem Context.readRoot_stale (parent : Context registry) (data : Serialized)
     (different : data.binding ≠ parent.signature) :
     parent.readRootPacket data = .error "root predecessor mismatch" := by
   simp [Context.readRootPacket, different]
 
+/-- Root-set data bound to a different predecessor is rejected. -/
 theorem Context.readRootSet_stale (parent : Context registry) (data : Serialized)
     (different : data.binding ≠ parent.signature) :
     parent.readRootSetPacket data = .error "root-set predecessor mismatch" := by
@@ -217,19 +229,26 @@ theorem Context.readRootSet_stale (parent : Context registry) (data : Serialized
 /-- A reconstructed root retains its original predecessor as well as the
 native root context selected by its kind and descriptor. -/
 structure PackedRoot (registry : BaseContext.Registry) : Type 1 where
+  /-- The predecessor context. -/
   parent : Context registry
+  /-- The root. -/
   root : Root parent
 
+/-- A root set together with its predecessor context. -/
 structure PackedRootSet (registry : BaseContext.Registry) : Type 1 where
+  /-- The predecessor context. -/
   parent : Context registry
+  /-- The root set. -/
   roots : RootSet parent
 
+/-- Reconstruct the predecessor from the catalog, then read the root in it. -/
 @[expose] def Catalog.restoreRoot (catalog : Catalog registry) (data : Serialized) :
     Except String (PackedRoot registry) := do
   let parent ← catalog.reconstruct data.binding
   let root ← parent.val.readRoot data.value
   return ⟨parent.val, root⟩
 
+/-- Reconstruct the predecessor from the catalog, then read the root set in it. -/
 @[expose] def Catalog.restoreRootSet (catalog : Catalog registry) (data : Serialized) :
     Except String (PackedRootSet registry) := do
   let parent ← catalog.reconstruct data.binding
@@ -251,6 +270,8 @@ theorem Catalog.restoreRoot_signature (catalog : Catalog registry) (data : Seria
       subst result
       exact parent.property
 
+/-- After successful restoration, the returned root set's predecessor signature equals
+`data.binding`. -/
 theorem Catalog.restoreRootSet_signature (catalog : Catalog registry) (data : Serialized)
     (result : PackedRootSet registry) (accepted : catalog.restoreRootSet data = .ok result) :
     result.parent.signature = data.binding := by

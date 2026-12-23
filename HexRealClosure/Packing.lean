@@ -35,15 +35,25 @@ the zero difference between the original and retained representatives at the
 same selected root. The stored value is the actual native packing result. -/
 structure Packing (context : Context E Ctx coeffSign parent) where
   private mk ::
+  /-- The polynomial being packed. -/
   original : DensePoly E
+  /-- The retained representative `context.reduce original`. -/
   representative : DensePoly E
+  /-- The representative is `context.reduce original`. -/
   reduced : representative = context.reduce original
+  /-- The packed element. -/
   value : Element context
+  /-- The packed element is `Element.ofPoly original`. -/
   native : value = Element.ofPoly original
+  /-- The cached sign of the packed element. -/
   sign : Int
+  /-- `sign` is the cached sign of `value`. -/
   cached : value.sign = sign
+  /-- The packed element stores zero when `sign` is zero, and the representative otherwise. -/
   stored : value.polynomial = if sign = 0 then 0 else representative
+  /-- The checked joint signs of the representative and of `original - representative`. -/
   signs : SignDet.SelectedSigns context.root [representative, original - representative]
+  /-- Those signs are `sign` and zero. -/
   observed : signs.values.toList = [sign, 0]
 
 /-- Validate supplied packing evidence without producing a sign query. A fact

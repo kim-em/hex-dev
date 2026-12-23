@@ -47,6 +47,7 @@ remainder with equal supplied coefficient operations. -/
   @Context.reduce E Ctx zero dec operations.one operations.add operations.neg operations.sub
     operations.mul operations.inv operations.div operations.natCast decCtx coeffSign parent alternate p
 
+/-- `Context.reduceOperations` agrees with `Context.reduce`. -/
 theorem Context.reduceOperations_eq (context : Context E Ctx coeffSign parent)
     (p : DensePoly E) : context.reduceOperations operations p = context.reduce p := by
   cases operations with
@@ -59,6 +60,7 @@ theorem Context.reduceOperations_eq (context : Context E Ctx coeffSign parent)
     List (DensePoly E) :=
   @RawDescriptor.queries E Ctx zero dec operations.natCast operations.mul context.root.raw
 
+/-- `Context.prefixOperations` is the descriptor's query prefix. -/
 theorem Context.prefixOperations_eq (context : Context E Ctx coeffSign parent) :
     context.prefixOperations operations = context.root.raw.queries := by
   cases operations with
@@ -72,6 +74,7 @@ theorem Context.prefixOperations_eq (context : Context E Ctx coeffSign parent) :
   letI := operations.sub
   [reduce p, p - reduce p]
 
+/-- `Packing.queriesOperations` is `[reduce p, p - reduce p]`. -/
 theorem Packing.queriesOperations_eq (reduce : DensePoly E → DensePoly E)
     (p : DensePoly E) : Packing.queriesOperations operations reduce p = [reduce p, p - reduce p] := by
   cases operations with
@@ -92,6 +95,8 @@ theorem Packing.queriesOperations_eq (reduce : DensePoly E → DensePoly E)
     letI := mul
     [left, left * right - 1]
 
+/-- With the supplied coefficient operations, the inverse queries are `argument.polynomial` and
+`argument.polynomial * entry.value.polynomial - 1`, in that order. -/
 theorem Packing.Inverse.queriesOperations_eq (argument : Element context)
     (entry : Packing context) : Packing.Inverse.queriesOperations operations argument entry =
       [argument.polynomial, argument.polynomial * entry.value.polynomial - 1] := by
@@ -119,6 +124,7 @@ packing or replacing the original operand. -/
     letI := natCast
     Element.invert head polynomial
 
+/-- `Element.inverseOperations` agrees with `inverseCandidate`. -/
 theorem Element.inverseOperations_eq (argument : Element context) :
     argument.inverseOperations operations = argument.inverseCandidate := by
   cases operations with

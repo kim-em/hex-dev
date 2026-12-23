@@ -29,8 +29,12 @@ variable {registry : BaseContext.Registry}
 /-- A common validated target for provider-key reconciliation. Selection checks
 only key distinctness and containment; coefficient maps are built by gathering. -/
 structure SharedBase.Reconciled (sources : List (BaseContext.PackedContext registry)) : Type 1 where
+  /-- The common target base. -/
   target : BaseContext.PackedContext registry
+  /-- The target's constant keys are distinct. -/
   distinct : target.signature.constants.Nodup
+  /-- Every source has distinct constant keys, all among the target's, and depth at most the
+  target's. -/
   included : ∀ source ∈ sources, source.signature.constants.Nodup ∧
     source.signature.constants ⊆ target.signature.constants ∧ source.depth ≤ target.depth
 

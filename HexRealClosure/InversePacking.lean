@@ -36,11 +36,16 @@ with a checked input sign and inverse equation at the same selected root.
 Inversion of canonical zero returns zero directly and needs no candidate. -/
 structure Inverse (entry : Packing context) where
   private mk ::
+  /-- The operand. -/
   argument : Element context
+  /-- The operand's cached sign is nonzero. -/
   nonzero : argument.sign ≠ 0
+  /-- The input polynomial `entry.original` is the inverse candidate computed from `argument`. -/
   candidate : entry.original = argument.inverseCandidate
+  /-- The checked joint signs of the operand and of the operand times the packed value minus one. -/
   signs : SelectedSigns context.root
     [argument.polynomial, argument.polynomial * entry.value.polynomial - 1]
+  /-- Those signs are the operand's cached sign and zero. -/
   observed : signs.values.toList = [argument.sign, 0]
 
 /-- Check an inverse's input, literal candidate and joint replay without

@@ -31,10 +31,15 @@ structure Catalog.Construction {registry : Registry} (catalog : Catalog registry
     (read : (parent : RealPrefix registry) → (key : ConstantKey) → Option (parent.Step key))
     (parent : RealPrefix registry) (keys : List ConstantKey) : Type 1 where
   private mk ::
+  /-- The constructed prefix. -/
   target : RealPrefix registry
+  /-- The catalog after installing `target`, or the original catalog if it is already present. -/
   next : Catalog registry
+  /-- `target` is the result of extending `parent` by `keys`. -/
   built : RealPrefix.extend? read parent keys = some target
+  /-- `next` is the original catalog, or the original catalog with `target` installed. -/
   inserted : next = catalog ∨ catalog.insert target = some next
+  /-- `next` returns `target` for its keys. -/
   available : next.lookup target.keys = some target
 
 /-- Build the target history, then install it or reuse its existing catalog

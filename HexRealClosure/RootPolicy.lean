@@ -56,6 +56,7 @@ result. -/
   | .error error => .error error
   | .ok runs => .ok runs.flatten
 
+/-- `factorEntries` of the empty factor list succeeds with no entries. -/
 @[simp] theorem factorEntries_nil (policy : Isolation.Policy) (sign : E → Int) (context : Ctx) :
     factorEntries policy sign context [] = .ok [] := rfl
 

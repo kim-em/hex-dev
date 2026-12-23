@@ -306,6 +306,7 @@ theorem map_decomposeRaw {E : Type u} {F : Type v}
         (fun entries : Array (DensePoly F × Nat) =>
           Decomposition.factors (φ f.leadingCoeff) entries) hloop
 
+/-- `decomposeRaw` sends the zero polynomial to `.zero`. -/
 @[simp] theorem decomposeRaw_zero {K : Type u} [Zero K] [One K]
     [Add K] [Sub K] [Mul K] [Div K] [Inv K] [NatCast K]
     [DecidableEq K] :
@@ -313,6 +314,7 @@ theorem map_decomposeRaw {E : Type u} {F : Type v}
   have hz : DensePoly.isZero (0 : DensePoly K) = true := by rfl
   simp [decomposeRaw, hz]
 
+/-- `decomposeRaw` sends a nonzero constant to its leading coefficient with no factors. -/
 theorem decomposeRaw_constant {K : Type u} [Zero K] [One K]
     [Add K] [Sub K] [Mul K] [Div K] [Inv K] [NatCast K]
     [DecidableEq K] (f : DensePoly K)
@@ -372,6 +374,7 @@ exclude positive characteristic; this check is not run inside `decompose`. -/
       decide (reconstruct unit entries = f) &&
         decide (degreeSum entries = f.natDegree)
 
+/-- `check f .zero` holds exactly when `f` is zero. -/
 @[simp] theorem check_zero_iff {K : Type u} [Lean.Grind.Field K]
     [LE K] [LT K] [Std.IsPreorder K]
     [Std.LawfulOrderLT K] [Lean.Grind.OrderedRing K] [DecidableEq K]

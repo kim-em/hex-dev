@@ -27,8 +27,11 @@ variable {registry : BaseContext.Registry} {parent : Context registry}
 /-- An inclusion of an entire original root context into a shared target.
 The source root retains its original ownership and selection evidence. -/
 structure RootMap (parent target : Context registry) : Type 1 where
+  /-- The original root. -/
   source : Root parent
+  /-- The conversion from the root's context to the shared context. -/
   conversion : Conversion source.context
+  /-- `conversion` ends in `target`. -/
   context : conversion.context = target
 
 /-- Transport any original root-context value into the shared context. -/
@@ -55,7 +58,9 @@ structure RootMap (parent target : Context registry) : Type 1 where
 inclusions of original root contexts. Input-order and interpretation invariants
 are proved for actual `collect` and `collect?` outputs. -/
 structure Collection (parent : Context registry) : Type 1 where
+  /-- The conversion from `parent` to the shared context. -/
   input : Conversion parent
+  /-- The collected roots, each with its map into the shared context. -/
   entries : List (RootMap parent input.context)
 
 /-- Begin in the original immutable coefficient context. -/
@@ -105,11 +110,13 @@ failure branch unreachable under the coefficient model laws. -/
     letI : Inhabited (Collection parent) := ⟨Collection.empty parent⟩
     panic! "Tower.Context.collect: root revalidation failed"
 
+/-- Casting the target keeps the original root. -/
 theorem RootMap.cast_source {target other : Context registry} (entry : RootMap parent target)
     (same : target = other) : (entry.cast same).source = entry.source := by
   cases same
   rfl
 
+/-- Adding a root appends it to the collected roots. -/
 theorem Collection.add_sources (collection : Collection parent) (source : Root parent)
     (moved : Moved collection.input source) :
     (collection.add source moved).sources = collection.sources ++ [source] := by
@@ -134,6 +141,7 @@ theorem Collection.gather?_sources (collection : Collection parent)
       rw [ih _ returned, Collection.add_sources, List.append_assoc]
       rfl
 
+/-- A successful `Context.collect?` collects exactly the given roots, in order. -/
 theorem Context.collect?_sources (sources : List (Root parent)) (result : Collection parent)
     (returned : parent.collect? sources = some result) : result.sources = sources := by
   simpa only [Context.collect?, Collection.sources, Collection.empty, List.map_nil,

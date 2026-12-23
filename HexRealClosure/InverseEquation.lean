@@ -35,10 +35,14 @@ certificate binds the actual operand and checked product-minus-one equation;
 it does not assert equality with the native gcd algorithm's literal candidate. -/
 structure Equation (entry : Packing context) where
   private mk ::
+  /-- The operand. -/
   argument : Element context
+  /-- The operand's cached sign is nonzero. -/
   nonzero : argument.sign ≠ 0
+  /-- The checked joint signs of the operand and of the operand times the packed value minus one. -/
   signs : SelectedSigns context.root
     [argument.polynomial, argument.polynomial * entry.value.polynomial - 1]
+  /-- Those signs are the operand's cached sign and zero. -/
   observed : signs.values.toList = [argument.sign, 0]
 
 /-- Validate the supplied output's same-root inverse equation. Only the
