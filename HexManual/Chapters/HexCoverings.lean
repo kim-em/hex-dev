@@ -5,6 +5,7 @@ Authors: Kim Morrison
 -/
 
 import VersoManual
+import HexCoverings
 import HexCoveringsTheory.Tactic
 
 open Verso.Genre Manual
@@ -21,8 +22,10 @@ tag := "hex-coverings"
 variables has a solution. It finds exact solutions, which may be irrational,
 proves that there are none, and reports counterexamples. It proves goals of
 the form `∀ x₁ … xₙ, φ` and `∃ x₁ … xₙ, φ` with `φ` quantifier-free, of any
-degree. It is one of the methods of {ref "hex-real-tactic"}[`rcf`], and lives
-in `HexCoveringsTheory`.
+degree. It is one of the methods of {ref "hex-real-tactic"}[`rcf`]. The
+tactic lives in `HexCoveringsTheory`. The search, the export of its
+certificates and their checkers are compiled code in `HexCoverings`, which can
+also be called directly (see {ref "hex-coverings-api"}[the search in compiled code]).
 
 # A solution, a proof and a counterexample
 %%%
@@ -141,12 +144,18 @@ tag := "hex-coverings-limits"
   could not read, or the certificate could not be exported or checked, or
   the search reached `maxHeartbeats`.
 
-The search has no cell, sample or degree budget. It runs until it decides
-the goal or reaches `maxHeartbeats`, and its loops check for heartbeats and
-cancellation as they go. Two guards bound the export of samples, which
-runs compiled steps that cannot be interrupted. An export stopped by one
-leaves the goal undecided and names it:
+The search has no cell, sample or degree budget, and its loops check for
+heartbeats and cancellation as they go. Three guards bound compiled steps
+that cannot be interrupted, in the search and in the export of its result.
+When a guard stops the export of a refutation with McCallum's projection, the
+exporter tries Collins' instead (see {ref "hex-coverings-kernel"}[certificates]).
+Otherwise a step stopped by a guard leaves the goal undecided, with a reason
+that names the guard:
 
+* `projectionSize` bounds the dense coefficients of each projected
+  polynomial: in the search before it is factored, and in export before it is
+  checked against the factors of the cells. `nra` derives it from
+  `maxHeartbeats`;
 * `exportDegree` (default 64) bounds the degree of the number field a sample
   with an irrational coordinate is exported in: the largest degree of its coordinates and, unless the field
   of that coordinate is found to contain the others, the product of their
@@ -155,9 +164,9 @@ leaves the goal undecided and names it:
   isolating interval, each doubling its precision, starting from 8 bits.
 
 The `nra` tactic takes no options. The guards are fields of the
-`Hex.Coverings.Budget` structure, for callers of the library.
+{name}`Hex.Coverings.Budget` structure, for callers of the library.
 
-Here `Hex.Coverings.solve` runs with each guard set too low for the
+Here {name}`Hex.Coverings.solve` runs with each sample-export guard set too low for the
 solutions it finds. The only solutions of `x * x = 2` are `±√2`, and with
 `exportFuel := 0` export makes no attempt to isolate the model's coordinate,
 so the result is undecided with a reason that names the guard:
@@ -195,8 +204,8 @@ def twoThree : QF 2 :=
 /--
 info: "model export failed: sample field degree
   (uninterruptible-evaluation guard) exportDegree = 3
-  exceeded: no sample coordinate's field contains the others,
-  and their degrees have product 4"
+  exceeded: no sample coordinate's field contains the
+  others, and their degrees have product 4"
 -/
 #guard_msgs (whitespace := lax) in
 #eval
@@ -256,7 +265,88 @@ each explanation must keep their signs on it. The search is guided by
 samples, so it can stop early at a model or at a covering, whereas a
 decomposition is organized so that quantifiers can be evaluated in sequence.
 
-# What the kernel checks
+# The search in compiled code
+%%%
+tag := "hex-coverings-api"
+%%%
+
+`HexCoverings` works on the quantifier-free formulas of
+{ref "hex-real-formula"}[HexRealFormula]: a `QF n` is a formula over `n` real
+coordinates, whose atoms compare a polynomial of
+{ref "hex-mv-poly"}[HexMvPoly] with zero. The library builds no proof and does
+not use Mathlib.
+
+{docstring Hex.Coverings.search}
+
+{docstring Hex.Coverings.SearchOutcome}
+
+The golden-ratio constraints of the first example, `x * x - x - 1 = 0` and
+`x - 1 > 0`, have a model with one coordinate:
+
+```lean
+open Hex Hex.RealFormula Hex.Coverings
+
+def golden : QF 1 :=
+  .and (.atom ⟨MvPoly.X 0 * MvPoly.X 0 -
+      MvPoly.X 0 - MvPoly.C 1, .eq⟩)
+    (.atom ⟨MvPoly.X 0 - MvPoly.C 1, .gt⟩)
+
+#guard match search golden with
+  | .sat model => model.size == 1
+  | _ => false
+```
+
+{docstring Hex.Coverings.solve}
+
+{docstring Hex.Coverings.Outcome}
+
+{docstring Hex.Coverings.certify}
+
+The search and the export are controlled by a budget, whose guards are
+described under {ref "hex-coverings-limits"}[results and limits]:
+
+{docstring Hex.Coverings.Budget}
+
+When the search generalizes a covering of one coordinate to a cell of the
+coordinate before it, it projects the polynomials bounding the covering, with
+the subresultant coefficients of {ref "hex-resultant"}[HexResultant], and
+factors the result with {ref "hex-mv-factor"}[HexMvFactor]. By default it
+projects each bounding polynomial, and computes the Collins cross terms only
+for the pairs the covering characterization requires (see
+{ref "hex-coverings-method"}[how the search works]).
+{name}`Hex.Coverings.project` is the full Collins projection of a family, as
+used with `Budget.characterization := .full`:
+
+{docstring Hex.Coverings.project}
+
+Projecting the unit circle `x * x + y * y - 1` in `y` gives the discriminant
+`x * x - 1` up to a constant, stored as its factors `x + 1` and `x - 1`:
+
+```lean
+open Hex Hex.RealFormula Hex.Coverings
+
+def circle : List (RealFormula.Poly 2) :=
+  [MvPoly.X 0 * MvPoly.X 0 +
+    MvPoly.X 1 * MvPoly.X 1 - MvPoly.C 1]
+
+#guard project 1 circle ==
+  [MvPoly.X 0 + MvPoly.C 1, MvPoly.X 0 - MvPoly.C 1]
+```
+
+The samples of the search are tuples of real algebraic numbers
+({ref "hex-real-algebraic"}[HexRealAlgebraic]). A model is exported as a
+literal sample: a primitive element `θ` of a number field
+({ref "hex-number-field"}[HexNumberField]), isolated between two dyadic
+endpoints ({ref "hex-real-roots"}[HexRealRoots]), with each coordinate a
+polynomial in `θ`:
+
+{docstring Hex.Coverings.LiteralSample}
+
+{docstring Hex.Coverings.SignWitness}
+
+{docstring Hex.Coverings.ModelCert}
+
+# Certificates
 %%%
 tag := "hex-coverings-kernel"
 %%%
@@ -278,9 +368,54 @@ The search projects with the covering-based characterization of step 4;
 `Budget.characterization := .full` instead projects the whole set of bounding
 polynomials with Collins' projection. The exporter first tries to certify
 the covering with McCallum's smaller projection, and falls back to Collins'
-when that export fails or is not accepted. The
+when that export fails or its certificate is rejected. A certificate that is
+not in canonical form is declined without the fallback. The
 soundness theorem covers both operators, and rests on Collins' and
 McCallum's delineability theorems from the Tau Ceti library.
+
+{docstring Hex.Coverings.checkModel}
+
+{docstring Hex.Coverings.Covering.Operator}
+
+{docstring Hex.Coverings.Covering.checkRefutationWith}
+
+The boundary between compiled code and proof is the checker. When `nra`
+proves a goal, the kernel evaluates {name}`Hex.Coverings.checkModel` or
+{name}`Hex.Coverings.Covering.checkRefutationWith` on the quoted
+certificate. Before quoting it, `nra` solves with an interruptible tick, and
+the solver checks the certificate with the compiled copies
+{name}`Hex.Coverings.checkModelM` and
+{name}`Hex.Coverings.Covering.checkRefutationWithM`, so a certificate they
+reject never reaches the kernel. {name}`Hex.Coverings.solve` runs the same
+checks with a no-op tick, with which the refutation checkers are equal:
+
+{docstring Hex.Coverings.Covering.checkRefutationWithM_id}
+
+Solving `golden` gives a model certificate, and solving the negation of the
+circle example, `x * x + y * y = 1 ∧ x ≥ 2`, a refutation, certified with
+McCallum's projection:
+
+```lean
+open Hex Hex.RealFormula Hex.Coverings
+
+#guard match solve golden with
+  | .sat c => checkModel 1 golden.kernelBody c
+  | _ => false
+
+def farCircle : QF 2 :=
+  .and (.atom ⟨MvPoly.X 0 * MvPoly.X 0 +
+      MvPoly.X 1 * MvPoly.X 1 - MvPoly.C 1, .eq⟩)
+    (.atom ⟨MvPoly.X 0 - MvPoly.C 2, .ge⟩)
+
+#guard match solve farCircle with
+  | .unsat op c => op == .mcCallum &&
+    Covering.checkRefutationWith op 2
+      farCircle.kernelBody c
+  | _ => false
+```
+
+The soundness of the two checkers over `ℝ` is proved in `HexCoveringsTheory`
+(see {ref "hex-coverings-mathlib"}[the Mathlib correspondence]).
 
 # The Mathlib correspondence
 %%%

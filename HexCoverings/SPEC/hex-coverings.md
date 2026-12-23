@@ -1451,7 +1451,13 @@ explanation must also reject.
 
 The manual shows a universal inequality and an existential algebraic model in
 the shared syntax, backend choice, one covering and why coverage certifies
-nonexistence, plus an export guard's decline that leaves the goal open. With
+nonexistence, plus an export guard's decline that leaves the goal open. It
+also documents the compiled library: the search, the solver and its outcome
+and budget, the projection, the literal samples and model certificates, and
+the two certificate checkers, with the boundary between them and the kernel
+(on the `nra` proof path the kernel evaluates `checkModel` or
+`Covering.checkRefutationWith` on the quoted certificate, after their
+compiled copies have accepted it). With
 the LRAT path (#11383) it also shows one cell explanation with its learned
 resolvents.
 
