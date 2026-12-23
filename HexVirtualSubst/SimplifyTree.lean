@@ -706,9 +706,10 @@ theorem mergeVal_some {β : Type} {f : β → β → β} {sa sb : Int → Int}
 
 /-- Take two invariant states, `lo ≤ hi`, and position maps `sa` and `sb`. The maps are strictly
 increasing, send the two source intervals into `[lo, hi)`, and satisfy `sa i < sb j` whenever
-`i < a.hi` and `b.lo ≤ j`. Then the merged state is invariant when its tables follow `mergeVal`
-and its dead flag records an input dead flag or a shared literal combining to `zsign conj`, and
-its list form merges the corresponding entry lists. -/
+`i < a.hi` and `b.lo ≤ j`. If the literal and other-child tables follow `mergeVal` and the dead
+flag records an input dead flag or a shared literal combining to `zsign conj`, the merged state
+satisfies `Inv`. Its list form merges the literal lists with `comb conj` and keeps the first entry
+for each repeated other child. -/
 theorem inv_merge (conj : Bool) {a b : St} (ha : a.Inv conj) (hb : b.Inv conj) {L : LTab}
     {O : OTab} {lo hi : Int} {dead : Bool} (sa sb : Int → Int)
     (hsa : ∀ i j, i < j → sa i < sa j) (hsb : ∀ i j, i < j → sb i < sb j)
@@ -1167,10 +1168,11 @@ theorem absorbF_spec (conj : Bool) {s : St} (hs : s.Inv conj) (f : Formula) :
     rw [parts_leaf conj hn]
     exact St.step_spec conj hs hn
 
-/-- Starting from a state satisfying `Inv`, adding a `Good` result preserves `Inv` and agrees
-with adding by `Col.step`, in order, the parts of the result's formula obtained by flattening its
-outermost occurrences of the connective selected by `conj`, with the whole formula as a single part
-when its root has a different constructor. -/
+/-- Starting from a state `s` satisfying `Inv`, adding a `Good` result preserves `Inv`. The list
+form of the resulting state is obtained from `s.col` by adding with `Col.step conj`, in order, the
+parts of the result's formula: flatten its outermost occurrences of the connective selected by
+`conj` from left to right, and take each subformula whose root has a different constructor as one
+part. -/
 theorem absorb_spec (conj : Bool) {s : St} (hs : s.Inv conj) {r : Res} (hr : r.Good) :
     (absorb conj s r).Inv conj ∧
       (absorb conj s r).col = (parts conj r.toF []).foldl (Col.step conj) s.col := by
@@ -1208,10 +1210,11 @@ theorem foldl_chainParts (conj : Bool) :
     rw [chainParts, List.foldr_cons, parts_acc, List.foldl_append, List.foldl_cons]
     exact foldl_chainParts conj rs _
 
-/-- Starting from a state satisfying `Inv`, adding `Good` results one at a time preserves `Inv`
-and agrees with folding `Col.step`, for each result in turn, over the parts of the result's formula
-obtained by flattening its outermost occurrences of the connective selected by `conj`, with the
-whole formula as a single part when its root has a different constructor. -/
+/-- Starting from a state `s` satisfying `Inv`, absorbing `Good` results in order preserves `Inv`.
+The list form of the resulting state is obtained from `s.col` by adding with `Col.step conj`, for
+each result in turn, the parts of its formula: flatten its outermost occurrences of the connective
+selected by `conj` from left to right, and take each subformula whose root has a different
+constructor as one part. -/
 theorem foldl_absorb (conj : Bool) :
     ∀ (rs : List Res) {s : St}, s.Inv conj → (∀ r ∈ rs, r.Good) →
       (rs.foldl (absorb conj) s).Inv conj ∧ (rs.foldl (absorb conj) s).col =
@@ -1584,7 +1587,8 @@ def Res.isConst : Res → Bool
   | .pend .. => false
   | r => Simplify.isConst r.toF
 
-/-- For a good result, `Res.isConst` is `isConst` of its formula. -/
+/-- For a good result, `Res.isConst` is `isConst` of its formula: whether that formula is `.tt` or
+`.ff`. -/
 theorem Res.isConst_eq {r : Res} (h : r.Good) : r.isConst = Simplify.isConst r.toF := by
   cases r with
   | pend c s =>
@@ -1662,8 +1666,10 @@ def goImpl : Nat → Bool → Formula → Res
     | cs => chainArm (!pos) (cs.any fun c => isIff c.2) (cs.map fun c => goImpl fuel c.1 c.2)
   | fuel + 1, pos, .iff p q => joinIffRes (goImpl fuel) pos p q
 
-/-- `iffCloseRes a b` of a good result `a` is good, and its formula is `iffClose` of the formulas of
-`a` and `b`. -/
+/-- For a good result `a` and any result `b`, `iffCloseRes a b` is good, and its formula is
+`iffClose` of their formulas: `a`'s formula when `b`'s is `.tt`, its negation by `neg` when `b`'s is
+`.ff`, and otherwise the smallest of their biconditional and, when that is `expandable`, its
+conjunctive and disjunctive expansions, the later on a tie. -/
 theorem iffCloseRes_spec {a b : Res} (ha : a.Good) :
     (iffCloseRes a b).Good ∧ (iffCloseRes a b).toF = iffClose a.toF b.toF := by
   unfold iffCloseRes iffClose
@@ -1671,8 +1677,10 @@ theorem iffCloseRes_spec {a b : Res} (ha : a.Good) :
   case tt => exact ⟨ha, rfl⟩
   all_goals exact ⟨trivial, rfl⟩
 
-/-- If `f` gives good results with the formulas of `g`, then `iffOpenRes f` of a good result is
-good, and its formula is `iffOpen g` of that of the result. -/
+/-- If `f` gives good results with the formulas of `g`, then for a good result `a`,
+`iffOpenRes f pos q a` is a good result whose formula is `iffOpen g pos q` of `a`'s formula:
+`g pos q` when that formula is `.tt`, `g (!pos) q` when it is `.ff`, and otherwise `iffClose` of
+it and `g pos q`. -/
 theorem iffOpenRes_spec (f : Bool → Formula → Res) (g : Bool → Formula → Formula)
     (hf : ∀ c φ, (f c φ).Good ∧ (f c φ).toF = g c φ) (pos : Bool) (q : Formula) {a : Res}
     (ha : a.Good) :
@@ -1685,8 +1693,10 @@ theorem iffOpenRes_spec (f : Bool → Formula → Res) (g : Bool → Formula →
   · simp only [h, ↓reduceIte]; exact hf _ _
   · simp only [h, ↓reduceIte, Bool.false_eq_true]; exact hc
 
-/-- If `f` gives good results with the formulas of `g`, then `joinIffRes f` is good, and its formula
-is `joinIff g`. -/
+/-- If `f` gives good results with the formulas of `g`, then `joinIffRes f pos p q` is a good result
+whose formula is `joinIff g pos p q`: when `p` is `.tt` or `.ff`, `q` simplified by `g` at `pos` or
+`!pos` respectively; likewise with `p` and `q` exchanged when only `q` is a constant; and otherwise
+the case split of `iffOpen` on the left operand simplified at positive polarity, `g true p`. -/
 theorem joinIffRes_spec (f : Bool → Formula → Res) (g : Bool → Formula → Formula)
     (hf : ∀ c φ, (f c φ).Good ∧ (f c φ).toF = g c φ) (pos : Bool) (p q : Formula) :
     (joinIffRes f pos p q).Good ∧ (joinIffRes f pos p q).toF = joinIff g pos p q := by
@@ -1704,7 +1714,8 @@ theorem node_leaf (c conj : Bool) (a b : Formula) :
     isNode conj (node c a b) = (c == conj) ∧ Simplify.expandable (node c a b) = false := by
   cases c <;> cases conj <;> exact ⟨rfl, rfl⟩
 
-/-- For a good result, `Res.isNodeOf conj` is `isNode conj` of its formula. -/
+/-- For a good result, `Res.isNodeOf conj` is `isNode conj` of its formula: whether that formula's
+root is the connective selected by `conj`. -/
 theorem Res.isNodeOf_eq (conj : Bool) {r : Res} (h : r.Good) :
     r.isNodeOf conj = isNode conj r.toF := by
   cases r with
@@ -1715,7 +1726,8 @@ theorem Res.isNodeOf_eq (conj : Bool) {r : Res} (h : r.Good) :
     obtain ⟨a, b, hab⟩ := St.out_node (c := c) h
     rw [Res.isNodeOf, Res.toF, hab, (node_leaf c conj a b).1]
 
-/-- For a good result, `Res.expandable` is `expandable` of its formula. -/
+/-- For a good result, `Res.expandable` is `expandable` of its formula: whether that formula is a
+biconditional of two biconditional-free operands sharing an atom polynomial. -/
 theorem Res.expandable_eq {r : Res} (h : r.Good) : r.expandable = Simplify.expandable r.toF := by
   cases r with
   | done f => rfl
@@ -1725,8 +1737,9 @@ theorem Res.expandable_eq {r : Res} (h : r.Good) : r.expandable = Simplify.expan
     obtain ⟨a, b, hab⟩ := St.out_node (c := c) h
     rw [Res.expandable, Res.toF, hab, (node_leaf c true a b).2]
 
-/-- `Res.expand dnf` of a good result is good, and its formula is `expand dnf` of that of the
-result. -/
+/-- `Res.expand dnf` of a good result is a good result whose formula is `expand dnf` of its formula:
+an `expandable` biconditional becomes its disjunctive expansion for `dnf = true` and its conjunctive
+expansion otherwise, and any other formula is unchanged. -/
 theorem Res.expand_spec (dnf : Bool) {r : Res} (h : r.Good) :
     (r.expand dnf).Good ∧ (r.expand dnf).toF = Simplify.expand dnf r.toF := by
   cases r with
@@ -1749,7 +1762,8 @@ theorem Res.expand_spec (dnf : Bool) {r : Res} (h : r.Good) :
     simp only [Res.expand, Res.toF]
     rw [expand_of_not (by rw [hab]; exact (node_leaf c true a b).2)]
 
-/-- `Res.smaller` of good results is good, and its formula is `smaller` of their formulas. -/
+/-- `Res.smaller` of good results is a good result whose formula is `smaller` of their formulas: the
+one with fewer syntax nodes, the second on a tie. -/
 theorem Res.smaller_spec {a b : Res} (ha : a.Good) (hb : b.Good) :
     (a.smaller b).Good ∧ (a.smaller b).toF = Simplify.smaller a.toF b.toF := by
   unfold Res.smaller Simplify.smaller
@@ -1833,7 +1847,9 @@ theorem chain_arm (conj : Bool) (fuel : Nat) (cs : List (Bool × Formula))
     funext fun c => (ih c).2
   rw [this, List.foldr_map]
 
-/-- `goImpl fuel pos φ` is good, and its formula is `go fuel pos φ`. -/
+/-- `goImpl fuel pos φ` is a good result whose formula is `go fuel pos φ`, the fuel-limited
+simplification of `φ` for `pos = true` and of its negation for `pos = false`. At zero fuel that
+formula is `φ` or `mkNot φ` respectively. -/
 theorem goImpl_spec : ∀ (fuel : Nat) (pos : Bool) (φ : Formula),
     (goImpl fuel pos φ).Good ∧ (goImpl fuel pos φ).toF = go fuel pos φ
   | 0, _, _ => ⟨trivial, rfl⟩
