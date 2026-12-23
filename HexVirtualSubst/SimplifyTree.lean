@@ -301,9 +301,9 @@ theorem foldl_get [DecidableEq κ] {σ : Type} (get : σ → κ → Option (Int 
     · rw [ite_eq_right e, KeySeq.lookup_cons_ne e]
 
 omit [BEq κ] [LawfulBEq κ] in
-/-- For a fold over entries of distinct keys whose step `g` sets the flag when `Z` holds of the
-looked-up and the added entry, the final flag is the initial one or `Z` of some entry against the
-initial state. -/
+/-- When the input keys are distinct, each step changes only its own key's lookup, and each step
+ORs the flag with `Z` of that lookup and the incoming entry, the final flag is the initial flag OR
+`Z` tested for each entry against the initial state. -/
 theorem foldl_flag [DecidableEq κ] {σ : Type} (get : σ → κ → Option (Int × β))
     (g : σ → κ → Int × β → σ)
     (F : Option (Int × β) → Int × β → Int × β)
@@ -338,9 +338,10 @@ def mergeA (f : β → β → β) (b : Tab κ β cmp) (sa : Int → Int) (e : κ
 /-- An entry with its position moved by `sb`. -/
 def shift (sb : Int → Int) (e : κ × Int × β) : κ × Int × β := (e.1, sb e.2.1, e.2.2)
 
-/-- A table `M` whose value at each key is `mergeVal` of those of `a` and `b`, the positions of `a`
-moved by `sa` before those of `b` moved by `sb`, is listed by `M.ord`, which with positions dropped
-is `KeySeq.mergeL f` of the entries of `a` and `b`. -/
+/-- If `EA` and `EB` list `a` and `b` in position order and strictly increasing maps place every
+mapped position of `a` before every mapped position of `b`, then the table specified by `mergeVal`
+is listed in position order by `M.ord`, and dropping positions gives `KeySeq.mergeL f` of `EA` and
+`EB` with positions dropped. -/
 theorem Ord.merge {a b M : Tab κ β cmp} {EA EB : List (κ × Int × β)} (ha : Ord a EA)
     (hb : Ord b EB) (f : β → β → β) (sa sb : Int → Int) (hsa : ∀ i j, i < j → sa i < sa j)
     (hsb : ∀ i j, i < j → sb i < sb j) (hab : ∀ e ∈ EA, ∀ e' ∈ EB, sa e.2.1 < sb e'.2.1)
@@ -529,7 +530,8 @@ structure Inv (conj : Bool) (s : St) : Prop where
   item : ∀ (φ : Formula) (x : Int × Unit), s.oth[φ]? = some x →
     φ ≠ unit conj ∧ isAtom φ = false ∧ isNode conj φ = false
 
-/-- The children of the combined chain are those of the list collect state `s.col`. -/
+/-- The tree-based and list-based collect states supply the same ordered list of formulas to
+`join`. -/
 theorem items_eq (s : St) : s.items = s.col.items := by
   simp only [items, col, Col.items, List.map_map]; rfl
 
@@ -700,10 +702,10 @@ theorem mergeVal_some {β : Type} {f : β → β → β} {sa sb : Int → Int}
   | some (i, u), none, h => exact .inr (.inl ⟨i, u, rfl, rfl, (Option.some.inj h).symm⟩)
   | none, some (j, v), h => exact .inr (.inr ⟨j, v, rfl, rfl, (Option.some.inj h).symm⟩)
 
-/-- A state whose tables take at each key `mergeVal` of those of `a` and `b`, under strictly
-increasing position maps placing `a` before `b` within `[lo, hi)`, and that is dead iff `a` or `b`
-is or a shared literal combines to `zsign conj`, satisfies the invariant, and its list collect state
-is the `KeySeq.mergeL` of those of `a` and `b`. -/
+/-- For two invariant states and `lo ≤ hi`, strictly increasing position maps that put the first
+source interval before the second inside `[lo, hi)` give an invariant merged state when its tables
+follow `mergeVal` and its dead flag records an input dead flag or a shared literal combining to
+`zsign conj`, and its list form merges the corresponding entry lists. -/
 theorem inv_merge (conj : Bool) {a b : St} (ha : a.Inv conj) (hb : b.Inv conj) {L : LTab}
     {O : OTab} {lo hi : Int} {dead : Bool} (sa sb : Int → Int)
     (hsa : ∀ i j, i < j → sa i < sa j) (hsb : ∀ i j, i < j → sb i < sb j)
@@ -1024,7 +1026,8 @@ theorem items_good (conj : Bool) {s : St} (hs : s.Good conj) :
       · exact absurd h hu
       · exact absurd h hz
 
-/-- The combined chain has `s.size` children. -/
+/-- The list of formulas supplied to `join` has one entry per literal-table entry and one per
+other-child entry. -/
 theorem length_items (s : St) : s.col.items.length = s.size := by
   simp [col, Col.items, size, Tab.length_ord]
 
@@ -1034,7 +1037,8 @@ theorem out_good (conj : Bool) {s : St} (hs : s.Good conj) :
   rw [out_eq]
   exact join_build conj _ fun φ h => (items_good conj hs φ h).1
 
-/-- The children of the top chain of the combined chain of a good state are its children. -/
+/-- Flattening the combined chain of a good state gives the state's list of children followed
+by `acc`. -/
 theorem parts_out (conj : Bool) {s : St} (hs : s.Good conj) (acc : List Formula) :
     parts conj (s.out conj) acc = s.col.items ++ acc := by
   rw [out_good conj hs]
@@ -1140,8 +1144,8 @@ def finish (conj : Bool) (s : St) : Res :=
   else if s.size ≤ 1 then .done (s.out conj)
   else .pend conj s
 
-/-- Adding a simplified child given as a formula preserves the invariant and agrees with adding the
-children of its top chain by `Col.step`. -/
+/-- Absorbing any formula into an invariant state preserves the invariant and agrees with inserting
+its flattened top-chain parts into the list form by `Col.step`. -/
 theorem absorbF_spec (conj : Bool) {s : St} (hs : s.Inv conj) (f : Formula) :
     (absorbF conj s f).Inv conj ∧
       (absorbF conj s f).col = (parts conj f []).foldl (Col.step conj) s.col := by
@@ -1782,9 +1786,10 @@ theorem chainArm_spec (conj iff : Bool) (rs : List Res) (h : ∀ r ∈ rs, r.Goo
       refine ⟨h012.1, ?_⟩
       rw [h012.2, h01.2, hn, (hx false).2, (hx true).2, expandChain, hb, Bool.cond_true]
 
-/-- If `goImpl fuel` is good and computes `go fuel` on every child, `chainArm` of the results for
-the children `cs` is good, and its formula is `expandChain` of the simplified children when one of
-`cs` is a biconditional, and otherwise `combine` of the children of their top chains. -/
+/-- If `goImpl fuel` gives a good result with formula `go fuel` for every polarity and formula,
+then applying `chainArm` to the results for the children `cs` gives a good result whose formula is
+`expandChain` of the simplified children when an original child is a biconditional and `combine`
+of their flattened parts otherwise. -/
 theorem chain_arm (conj : Bool) (fuel : Nat) (cs : List (Bool × Formula))
     (ih : ∀ c : Bool × Formula, (goImpl fuel c.1 c.2).Good ∧
       (goImpl fuel c.1 c.2).toF = go fuel c.1 c.2) :
@@ -1857,7 +1862,8 @@ theorem Formula.simplify_eq_go (φ : Formula) :
 /-- `Formula.simplify` in compiled code, which runs `Simplify.goC` (`Simplify.go_eq_goC`). -/
 def Formula.simplifyC (φ : Formula) : Formula := Simplify.go (Formula.nodeCount φ + 2) true φ
 
-/-- `Formula.simplify` equals `Formula.simplifyC`. -/
+/-- For every `φ`, the entry points `Formula.simplify` and `Formula.simplifyC` give the same
+positive-polarity simplification with fuel `Formula.nodeCount φ + 2`. -/
 @[csimp] theorem Formula.simplify_eq_simplifyC : @Formula.simplify = @Formula.simplifyC :=
   funext Formula.simplify_eq_go
 
