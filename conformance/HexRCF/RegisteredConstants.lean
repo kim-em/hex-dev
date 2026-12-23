@@ -9,6 +9,7 @@ public import HexRealCoefficients.Basic
 public import HexRealCoefficients.Fixtures
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public meta import Lean.Elab.Command
 public meta import HexRCF.ProofEvidence
 meta import HexRealCoefficients.Fixtures
@@ -80,9 +81,39 @@ theorem nestedWitness : ∃ x : ℝ, 0 < x ∧ (x < 2 * supplied ∧ x^2 < 5) :=
 
 theorem suppliedWitness : ∃ x : ℝ, x = supplied ∧ 0 < x ∧ x < 3 := by rcf
 
-/-- error: rcf: missing rcf_constant registration for Real.pi -/
+-- Source preparation admits `π` and `Real.exp 1`, which only a registration
+-- encloses.
+/-- error: rcf: unregistered constant Real.pi; register it with @[rcf_constant] -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + Real.pi > 0 := by rcf
+
+/-- error: rcf: unregistered constant Real.exp 1; register it with @[rcf_constant] -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + Real.exp 1 > 0 := by rcf
+
+-- Source preparation declines a closed constant outside its grammar; the
+-- handler's final decline names it, also beneath arithmetic.
+/-- error: rcf: unregistered constant Real.log 2; register it with @[rcf_constant] -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + Real.log 2 > 0 := by rcf
+
+/-- error: rcf: unregistered constant Real.cos 1; register it with @[rcf_constant] -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + 2 * Real.cos 1 + 2 > 0 := by rcf
+
+-- No unregistered constant is named, so the handler declines: for an integer
+-- power of `√2`, which source preparation rejects at the interpreted power; for
+-- a real root of a negative base, which it admits but no registered subject
+-- encloses (also `conformance/HexRCF/AlgebraicRoots.lean`); and for
+-- `Real.log 2` beneath a variable-dependent `Real.cos`, which a registration
+-- would not make supported.
+run_meta do
+  let targets : Array Expr := #[q(∀ x : ℝ, x ^ 2 + Real.sqrt 2 ^ (2 : ℤ) > 0),
+    q(∀ x : ℝ, x ^ 2 + (-(3 + Real.sqrt 2)) ^ (1 / 3 : ℝ) ≥ 0),
+    q(∀ x : ℝ, Real.cos (x + Real.log 2) > 0)]
+  for target in targets do
+    let .declined ← Tactic.supplied target |
+      throwError "the registered-constant handler did not decline {target}"
 
 example : ∀ x : ℝ, x / supplied = x * supplied⁻¹ := by rcf
 theorem positiveSquaredCoefficient : ∀ x : ℝ, x ^ 2 + supplied ^ 2 > 0 := by rcf
