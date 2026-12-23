@@ -79,9 +79,15 @@ library adds no proof obligation. On paths 6 and 7, `HexCADTheory`'s
 (`HexCADTheory/Formula.lean:202`). On path 12 the proof term contains no
 `HexCoveringsTheory` theorem: after the substitution, `nra` closes the
 reduced goal without a covering certificate. The
-virtual-substitution lemmas of paths 2, 3 and 8 to 12 are recorded against
-the headline section of `HexVirtualSubstTheory` in
-[#12447](https://github.com/kim-em/hex-dev/issues/12447).
+virtual-substitution lemmas `rcf` relies on are the closing lemmas that
+[#12447](https://github.com/kim-em/hex-dev/issues/12447) asks
+`HexVirtualSubstTheory` to name as its family of headline theorems:
+`decideScoped_correct` (paths 3 and 8 here), `decideLit_correct`,
+`traceDecide` (fed by `Kernel.traceStep`, `Kernel.traceSwap` and
+`Kernel.traceBatch`), `RCF.checkLit_sound`, `decideCert_correct` and
+`refuteSentence_correct` (paths 2 and 9 to 11, where the `psatz` leaf check
+is inside `Kernel.refuteSentence`). The substitution of path 12 rests on
+`Kernel.traceStep` alone.
 
 Path 14 depends on the `@[rcf_handler]` extension point of the univariate
 method, which `HexRealCoefficients` registers (§ Placement and naming):
