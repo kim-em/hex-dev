@@ -53,9 +53,49 @@ the free coordinates.
 
 ## Headline correctness theorems
 
+Every proof that `virtual_subst` closes, and every proof `rcf` builds with
+virtual substitution, `psatz` or Gauss elimination, ends in one of six
+theorems, one for each kind of check. Each takes a sentence `p`, which the
+tactic has reified, with the output of a compiled producer where the route
+has one, and proves `p.toProp ρ` from a closed computation that the kernel
+evaluates.
+
+| Theorem | Input | Check | Post-condition |
+| --- | --- | --- | --- |
+| `decideScoped_correct` | a sentence `s : Scoped 0` | `Kernel.decideTree (toTree s) budget = some true` (nested elimination) | `s.toPrenex.toProp ρ` |
+| `decideLit_correct` | a `Sentence` with `kernelParts p = (qs, φ)` and an elimination order `plan` | `Kernel.decide? qs φ budget plan = some true` (prenex elimination) | `p.toProp ρ` |
+| `traceDecide` | the same parts and a closed output `ψ` with an equivalence `∀ ρ, prenexToProp 0 [] ψ ρ ↔ prenexToProp 0 qs φ ρ` | `Kernel.evalClosed ψ = true` | `p.toProp ρ` |
+| `RCF.checkLit_sound` | the same parts, a plan and an `rcf` certificate | `RCF.check qs φ budget cert plan = true` (prenex elimination to one quantifier, then the `rcf` check) | `p.toProp ρ` |
+| `decideCert_correct` | the kernel parts and a list of proposals | `Kernel.decideCert (kernelParts p).1 (kernelParts p).2 cert budget maxRows = some true` | `p.toProp ρ` |
+| `refuteSentence_correct` | the kernel parts and a refutation `r` | `Kernel.refuteSentence (kernelParts p).1 (kernelParts p).2 r budget = true` | `p.toProp ρ` |
+
+`Kernel.refuteSentence` checks a refutation of the negated matrix of a
+universal sentence. Its leaves are checked by `Leaf.check`, which includes the
+Positivstellensatz leaf of `psatz`, so `refuteSentence_correct` is the
+headline of `psatz` as well.
+
+The equivalence that `traceDecide` takes is composed, by `Iff.trans`, from the
+cited lemmas `Kernel.traceStep` (one checked elimination step),
+`Kernel.traceSwap` (a coordinate exchange within the innermost block) and
+`Kernel.traceBatch` (a batch of Gauss eliminations). The Gauss substitution that
+`rcf` performs before its other methods rests on `Kernel.traceStep` alone.
+
+There is no single theorem: the six checks take different inputs (a nested
+tree, prenex parts, a supplied trace, an `rcf` certificate, a list of
+proposals and a refutation), and each proof closes on exactly one of them. A
+constant-closure scan of the proofs `rcf` builds on fifteen goals, at revision
+`42a9ad015f`, found `decideScoped_correct`, `refuteSentence_correct` and, on the
+Gauss path, `Kernel.traceStep` as the only theorems of this library that they
+use.
+
+## Public API
+
 - `eliminate_correct`: the elimination-set theorem, in both directions.
 - `qe_correct` and `qe_residual`: `qe p budget = .success ψ` gives
   `ψ.toProp ρ ↔ p.toProp ρ`, and `qe p budget = .residual p' r` gives
   `p'.toProp ρ ↔ p.toProp ρ`, for every `ρ : Fin n → ℝ`.
+- `qeLit_correct`, `qeLit_residual`, `nestedScoped_correct` and
+  `traceLit_correct`: the equivalences that `Meta.eliminate` proves for a
+  formula with parameters, on its prenex, residual, nested and traced routes.
 
 The semantic theorems are stated over `ℝ`.
