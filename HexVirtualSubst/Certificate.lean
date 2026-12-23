@@ -304,8 +304,9 @@ def evalCut (a : @& Array Int) (k : UInt8) (φ : @& Indexed) : Bool :=
   | .iff φ ψ => evalCut a (k - 1) φ == evalCut a (k - 1) ψ
 termination_by structural φ
 
-/-- For every depth `k`, `evalCut a k φ` is `eval a φ`, the truth of `φ` when the polynomial at
-position `i` has the sign `a[i]`, with the sign `0` for a missing position or entry. -/
+/-- For every depth `k`, `evalCut a k φ` is `eval a φ`: both evaluate the formula by applying
+each atom's comparison to its supplied integer and zero. The integer comes from `a[i]`, with zero
+for a missing index or array entry. -/
 theorem evalCut_eq (a : Array Int) (φ : Indexed) : ∀ k : UInt8, evalCut a k φ = eval a φ := by
   induction φ with
   | atom i c =>
@@ -328,8 +329,9 @@ theorem evalCut_eq (a : Array Int) (φ : Indexed) : ∀ k : UInt8, evalCut a k �
 /-- `eval` at bounded native stack (`eval_eq_evalImpl`). -/
 @[inline] def evalImpl (a : Array Int) (φ : Indexed) : Bool := evalCut a 64 φ
 
-/-- `evalImpl a φ`, like `eval a φ`, is the truth of `φ` when the polynomial at position `i` has
-the sign `a[i]`, with the sign `0` for a missing position or entry. -/
+/-- `evalImpl a φ` is `eval a φ`: both evaluate the formula by applying each atom's comparison
+to its supplied integer and zero. The integer comes from `a[i]`, with zero for a missing index or
+array entry. -/
 @[csimp] theorem eval_eq_evalImpl : @eval = @evalImpl := by
   funext a φ; exact (evalCut_eq a φ 64).symm
 
@@ -344,8 +346,9 @@ def evalNative (a : @& Array Int) : @& Indexed → Bool
   | .or φ ψ => evalNative a φ || evalNative a ψ
   | .iff φ ψ => evalNative a φ == evalNative a ψ
 
-/-- `evalNative a φ`, like `eval a φ`, is the truth of `φ` when the polynomial at position `i` has
-the sign `a[i]`, with the sign `0` for a missing position or entry. -/
+/-- `evalNative a φ` is `eval a φ`: both evaluate the formula by applying each atom's comparison
+to its supplied integer and zero. The integer comes from `a[i]`, with zero for a missing index or
+array entry. -/
 theorem evalNative_eq : @evalNative = @eval := by
   funext a φ
   induction φ with
@@ -1234,11 +1237,9 @@ or produces a formula outside the node and term budgets. -/
 /-- A proposed elimination output with the trace rewriting the exact output
 towards it. -/
 structure Proposal where
-  /-- The proposed quantifier-free formula to compare with the rewritten exact elimination
-  result. -/
+  /-- The proposed quantifier-free elimination result. -/
   output : Formula
-  /-- The attempted rewrites of the exact elimination result before the comparison with
-  `output`. -/
+  /-- The ordered list of proposed rewrites of the exact elimination result. -/
   trace : List Step := []
   deriving DecidableEq, Repr
 
@@ -1295,8 +1296,8 @@ def checkElimImpl (q : Quantifier) (n : Nat) (φ : Formula) (p : Proposal)
 
 /-- Both checkers accept exactly when the proposed output is valid at arity `n` and fits the size
 budget, elimination and replay of a trace within the step limit succeed, and the replay result
-either equals the proposal syntactically or agrees with it after normalizing both formulas' atom
-polynomials on a sign table within `maxRows`. -/
+either equals `p.output` syntactically or agrees with `p.output` on every row of a sign table
+within `maxRows`, after normalizing both formulas' atom polynomials. -/
 @[csimp] theorem checkElim_eq_checkElimImpl : @checkElim = @checkElimImpl := by
   funext q n φ p budget maxRows
   unfold checkElim checkElimImpl Proposal.admissible
@@ -1587,8 +1588,8 @@ def checkElimM {m : Type → Type} [Monad m] (tick : m Unit) (q : Quantifier) (n
 
 /-- In `Id` with `tick := pure ()`, both checkers accept exactly when the proposed output is valid
 at arity `n` and fits the size budget, elimination and replay of a trace within the step limit
-succeed, and the replay result either equals the proposal syntactically or agrees with it after
-normalizing both formulas' atom polynomials on a sign table within `maxRows`. -/
+succeed, and the replay result either equals `p.output` syntactically or agrees with `p.output` on
+every row of a sign table within `maxRows`, after normalizing both formulas' atom polynomials. -/
 theorem checkElimM_id (q : Quantifier) (n : Nat) (φ : Formula) (p : Proposal) (budget : Budget)
     (maxRows : Nat) :
     Id.run (checkElimM (pure ()) q n φ p budget maxRows) =
