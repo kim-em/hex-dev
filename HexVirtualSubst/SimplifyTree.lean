@@ -535,7 +535,9 @@ structure Inv (conj : Bool) (s : St) : Prop where
 theorem items_eq (s : St) : s.items = s.col.items := by
   simp only [items, col, Col.items, List.map_map]; rfl
 
-/-- The combined chain is the combined chain of `s.col`. -/
+/-- `s.out` from the tables and `s.col.out` from the list collect state both join, with constant
+folding, the literals of `s` in order of position followed by its other children in order of
+position. -/
 theorem out_eq (conj : Bool) (s : St) : s.out conj = s.col.out conj := by
   rw [out, items_eq]; rfl
 
@@ -793,8 +795,8 @@ def othRF (d : Int) : Option (Int × Unit) → Int × Unit → Int × Unit
   | some y, _ => y
   | none, x => (x.1 + d, ())
 
-/-- Looking up `k'` after `litsR` at `k` gives `litsRF` of the previous entry at `k` if `k' = k`,
-and the previous value otherwise. -/
+/-- At `k`, `litsR` keeps the old position and combines the old condition with the incoming one, or
+inserts the incoming entry at its position plus `d` if absent. It preserves all other lookups. -/
 theorem litsR_get (conj : Bool) (d : Int) (r : LTab × Bool) (k : ListPoly) (x : Int × SignSet)
     (k' : ListPoly) : (litsR conj d r k x).1[k']? =
       if k' = k then some (litsRF conj d r.1[k]? x) else r.1[k']? := by
@@ -814,8 +816,9 @@ theorem litsR_flag (conj : Bool) (d : Int) (r : LTab × Bool) (k : ListPoly) (x 
   | none => simp [litsRZ]
   | some y => obtain ⟨j, u⟩ := y; rfl
 
-/-- Looking up `k'` after `litsL` at `k` gives `litsLF` of the previous entry at `k` if `k' = k`,
-and the previous value otherwise. -/
+/-- At `k`, `litsL` places the entry at the incoming position plus `d`, combining the incoming
+condition before the old one if an entry is present and taking the incoming condition if absent. It
+preserves all other lookups. -/
 theorem litsL_get (conj : Bool) (d : Int) (r : LTab × Bool) (k : ListPoly) (x : Int × SignSet)
     (k' : ListPoly) : (litsL conj d r k x).1[k']? =
       if k' = k then some (litsLF conj d r.1[k]? x) else r.1[k']? := by
@@ -835,8 +838,8 @@ theorem litsL_flag (conj : Bool) (d : Int) (r : LTab × Bool) (k : ListPoly) (x 
   | none => simp [litsLZ]
   | some y => obtain ⟨j, u⟩ := y; rfl
 
-/-- Looking up `k'` after `othR` at `k` gives `othRF` of the previous entry at `k` if `k' = k`, and
-the previous value otherwise. -/
+/-- At `k`, `othR` keeps an existing entry and otherwise inserts the incoming entry at its position
+plus `d`. It preserves all other lookups. -/
 theorem othR_get (d : Int) (m : OTab) (k : Formula) (x : Int × Unit) (k' : Formula) :
     (othR d m k x)[k']? = if k' = k then some (othRF d m[k]? x) else m[k']? := by
   unfold othR
@@ -967,18 +970,20 @@ theorem merge_spec (conj : Bool) {a b : St} (ha : a.Inv conj) (hb : b.Inv conj) 
 def Good (conj : Bool) (s : St) : Prop :=
   s.Inv conj ∧ s.absorbed conj = false ∧ 2 ≤ s.size
 
-/-- Every entry of `s.col.lits` is a literal of `s` at some position. -/
+/-- For a state satisfying the invariant, every entry of `s.col.lits` is a literal of `s` at some
+position. -/
 theorem mem_lits {conj : Bool} {s : St} (hs : s.Inv conj) {e : ListPoly × SignSet}
     (he : e ∈ s.col.lits) : ∃ i, s.lits[e.1]? = some (i, e.2) :=
   (Tab.mem_drop hs.lits e.1 e.2).mp he
 
-/-- Every entry of `s.col.oth` is another child of `s` at some position. -/
+/-- For a state satisfying the invariant, every entry of `s.col.oth` is another child of `s` at some
+position. -/
 theorem mem_oth {conj : Bool} {s : St} (hs : s.Inv conj) {e : Formula × Unit}
     (he : e ∈ s.col.oth) : ∃ i, s.oth[e.1]? = some (i, e.2) :=
   (Tab.mem_drop hs.oth e.1 e.2).mp he
 
-/-- Every other child in `s.col` is not `unit conj`, not an atom and not a node of the connective.
--/
+/-- For a state satisfying the invariant, every other-child entry of `s.col` differs from
+`unit conj` and is neither an atom nor a node of the selected connective. -/
 theorem item_col {conj : Bool} {s : St} (hs : s.Inv conj) {e : Formula × Unit}
     (he : e ∈ s.col.oth) : e.1 ≠ unit conj ∧ isAtom e.1 = false ∧ isNode conj e.1 = false := by
   obtain ⟨i, h⟩ := mem_oth hs he
@@ -995,8 +1000,8 @@ theorem good_lits (conj : Bool) {s : St} (hs : s.Good conj) :
   have := hs.1.dead.mpr ⟨e.1, i, by rw [h, hz]⟩
   rw [hd] at this; exact nomatch this
 
-/-- If `zero conj` is not among the other children of `s`, no other child in `s.col` is `zero conj`.
--/
+/-- For a state satisfying the invariant, if `zero conj` is not among the other children of `s`, no
+other child in `s.col` is `zero conj`. -/
 theorem not_zero {conj : Bool} {s : St} (hs : s.Inv conj) (h : s.oth.contains (zero conj) = false) :
     ∀ e ∈ s.col.oth, e.1 ≠ zero conj := by
   intro e he hz
@@ -1354,7 +1359,8 @@ theorem foldl_units (conj : Bool) :
     rw [List.foldl_cons, unit_parts conj (h r (.head _))]
     exact foldl_units conj l (fun x hx => h x (.tail _ hx)) c
 
-/-- `planRest` never chooses `solo`. -/
+/-- `planRest` returns `.merge` if some child is represented as a chain of the selected connective,
+a `.pend` or `.lazy` result tagged with it, and `.flat` otherwise, so it never chooses `.solo`. -/
 theorem planRest_ne (conj : Bool) {r : Res} : ∀ rs, planRest conj rs ≠ .solo r
   | [] => nofun
   | .pend c _ :: rs | .lazy c _ :: rs => by
@@ -1386,8 +1392,8 @@ theorem plan_some (conj : Bool) {r : Res} :
     · nomatch h
     · exact absurd h (planRest_ne conj rs)
 
-/-- If `plan` with no candidate chooses `solo r`, then `r` is a chain of the other connective and
-every other child is `unit conj`. -/
+/-- If `plan` with no candidate chooses `solo r`, then `r` is a `.pend` or `.lazy` result tagged
+with the other connective and every other child is `unit conj`. -/
 theorem plan_none (conj : Bool) {r : Res} :
     ∀ rs : List Res, plan conj none rs = .solo r →
       ∃ pre post, rs = pre ++ r :: post ∧ (∀ x ∈ pre, x.isUnit conj = true) ∧
@@ -1431,7 +1437,7 @@ theorem kind_unit {conj : Bool} {r : Res} (h : kind conj r = .unit) : r.isUnit c
   | .pend c _, h | .lazy c _, h =>
     simp only [kind] at h; cases hc : same c conj <;> rw [hc] at h <;> cases h
 
-/-- A result of kind `cand` is a chain of the other connective. -/
+/-- A result of kind `cand` is a `.pend` or `.lazy` result tagged with the other connective. -/
 theorem kind_cand {conj : Bool} {r : Res} (h : kind conj r = .cand) : Cand conj r := by
   match r, h with
   | .done f, h =>
@@ -1448,8 +1454,8 @@ theorem kind_cand {conj : Bool} {r : Res} (h : kind conj r = .cand) : Cand conj 
     · exact ⟨c, ne_of_same (by simp [hc]), .inr ⟨cs, rfl⟩⟩
     · rw [hc] at h; nomatch h
 
-/-- If `plan2` chooses `solo r`, then `r` is one of the two children, a chain of the other
-connective, and the other child is `unit conj`. -/
+/-- If `plan2` chooses `solo r`, then `r` is one of the two children, a `.pend` or `.lazy` result
+tagged with the other connective, and the other child is `unit conj`. -/
 theorem plan2_solo {conj : Bool} {a b r : Res} (h : plan2 conj a b = .solo r) :
     (r = a ∧ Cand conj a ∧ b.isUnit conj = true) ∨
       (r = b ∧ a.isUnit conj = true ∧ Cand conj b) := by
