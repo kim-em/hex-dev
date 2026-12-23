@@ -1342,6 +1342,68 @@ private def reduceRational (entries : Array (Name × Expr)) (target : Expr) :
     let reduced := (mkAppN motive (holes.map (·.2.2.1))).headBeta
     return (reduced, fun proof => mkAppM ``Eq.mpr #[equality, proof])
 
+/-- Heads of real syntax that an exact route interprets: the operations, roots,
+powers, literals and casts of the closed coefficient grammar (`scalar`,
+HexRealCoefficients/Reify.lean:185-327, which subsumes
+`RationalRoot.rationalSyntaxStep`, HexRealCoefficients/RationalRoot.lean:102-124),
+the real-valued operations the rational frontend bounds (`closedBits`,
+HexRCF/Reify.lean:315-414), and the casts `norm_num` evaluates for it
+(`Mathlib.Tactic.NormNum`). A closed real term with one of these heads is never
+named as an unregistered constant. The list only selects the diagnostic of a
+final decline, so an omission changes a message, never what is provable.
+`Real.pi` and `Real.exp 1` are subjects, not operations: only a registration
+encloses them. -/
+private def interpreted : List Name :=
+  [``Hex.RealAlgebraicNumber.toReal, ``Real.sqrt, ``Real.rpow, ``HAdd.hAdd, ``HSub.hSub,
+    ``HMul.hMul, ``HDiv.hDiv, ``Neg.neg, ``Inv.inv, ``HPow.hPow, ``Max.max, ``Min.min,
+    `abs, ``OfNat.ofNat, ``OfScientific.ofScientific, ``Nat.cast, ``Int.cast, ``Rat.cast,
+    ``NNRat.cast, ``NatCast.natCast, ``IntCast.intCast, ``RatCast.ratCast,
+    ``NNRatCast.nnratCast]
+
+/-- The rejection of a goal over an unregistered closed constant. -/
+private def unregistered (e : Expr) : Hex.RCF.HandlerResult :=
+  .failed m!"rcf: unregistered constant {e}; register it with @[rcf_constant]"
+
+/-- The first closed term of type ℝ in `e`, reached through interpreted
+operations, whose head is a constant outside `interpreted` and which matches no
+registered subject. The walk is depth-first and left to right, a binder's
+proposition before its body, through explicit arguments only. It skips proofs,
+types and sorts, but not propositions; in ℝ it descends only beneath an
+interpreted head, and stops at any other open term, such as a variable or
+`Real.cos (x + Real.log 2)`. A term with loose bound variables or metavariables
+is skipped before inference. -/
+private partial def firstUnregistered (entries : Array (Name × Expr)) (e : Expr) :
+    MetaM (Option Expr) := do
+  let e := e.consumeMData
+  if e.hasLooseBVars || e.hasMVar then return none
+  let type ← inferType e
+  -- A proof, or a type or sort that is not a proposition.
+  if ← isProp type then return none
+  let sort ← whnfD type
+  if sort.isSort && !sort.isProp then return none
+  match e with
+  | .forallE name domain body info | .lam name domain body info =>
+    if ← isProp domain then
+      if let some found ← firstUnregistered entries domain then return some found
+    withLocalDecl name info domain fun x => firstUnregistered entries (body.instantiate1 x)
+  | .letE _ _ value body _ => firstUnregistered entries (body.instantiate1 value)
+  | _ =>
+    let fn := e.getAppFn
+    let args := e.getAppArgs
+    if ← isDefEq type (mkConst ``Real) then
+      if ← entries.anyM (fun (_, subject) => Registration.sameSubject e subject) then
+        return none
+      let some head := fn.constName? | return none
+      unless interpreted.contains head do
+        if e.hasFVar then return none
+        return some e
+    let infos := (← getFunInfoNArgs fn args.size).paramInfo
+    for i in [:args.size] do
+      -- An argument past the known binders is skipped.
+      unless infos[i]?.any (·.isExplicit) do continue
+      if let some found ← firstUnregistered entries args[i]! then return some found
+    return none
+
 /-- Enclosure-based proof for one target. `exhausted` is set exactly when the
 thrown exception ends the passes on failed provider requests (`retried`: an
 unresolved sign or guard, a failed proof search, construction or replay): every
@@ -1369,8 +1431,7 @@ private def handleCore (exhausted : IO.Ref Bool) (shared : Option Shared) :
           return .done e
         return .continue) (skipInstances := true)).run status
     status := next
-  if let some missing := status.2 then
-    return .failed m!"rcf: missing rcf_constant registration for {missing}"
+  if let some missing := status.2 then return unregistered missing
   unless status.1 do return .declined
   -- Refine the provider request until the proof settles. Each certificate
   -- binds the request it was built at, and is checked at that request. Each
@@ -1660,7 +1721,23 @@ namespace Hex.RCF.RealCoefficients.Tactic
 
 /-- Lexical registry order places this after the exact handler
 `CommonTactic.dispatch`.
-Registering an algebraic alias must not replace its exact cell solver. -/
-@[rcf_handler] def supplied : Hex.RCF.Handler := Finite.handle
+Registering an algebraic alias must not replace its exact cell solver.
+
+A final decline of `Finite.handle` names the first unregistered constant
+instead, but only while this is the last registered handler by `Name.lt` (as
+among the shipped handlers, `CommonTactic.dispatch < Tactic.single <
+Tactic.supplied`). `.failed` is terminal: `dispatchHandlers` (HexRCF/Tactic.lean)
+stops at the first one. When the dispatcher calls this handler, the decline
+would have become the base's final "symbolic or non-rational coefficient"
+failure, so naming the constant loses no proof. A caller-installed handler that
+sorts before this one and calls it directly receives the failure in place of
+the decline. -/
+@[rcf_handler] def supplied : Hex.RCF.Handler := fun target => do
+  let result ← Finite.handle target
+  let .declined := result | return result
+  unless (← Hex.RCF.handlerNames).back? == some decl_name% do return .declined
+  match ← Finite.firstUnregistered (← Registration.candidates) target with
+  | some e => return Finite.unregistered e
+  | none => return .declined
 
 end Hex.RCF.RealCoefficients.Tactic

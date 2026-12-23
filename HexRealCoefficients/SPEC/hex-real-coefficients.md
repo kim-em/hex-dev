@@ -353,6 +353,13 @@ outward to decimals; the request sets the number of terms. Import it to use
 imports it. `HexRealCoefficients.Basic` does not, so a caller that registers its
 own `π` imports `HexRealCoefficients.Basic`, since a second registration would be
 a rejected duplicate. Hex supplies no other providers.
+When the registered handler `Tactic.supplied` would finally decline, it is the
+last registered `@[rcf_handler]`, and the target contains a closed term `e` of
+type ℝ, reached through interpreted operations, whose head is not interpreted and
+which no registration matches, such as `Real.log 2`, it fails instead with
+`rcf: unregistered constant e; register it with @[rcf_constant]`, naming the first
+such term; otherwise it declines. An admitted `Real.pi` or `Real.exp 1` without a
+registration fails with the same message.
 `conformance/HexRCF/NamedConstants.lean` registers `Real.pi` and `Real.exp 1`
 with coarse bounds of its own. The tactic evaluates the
 procedure, freezes the enclosures as literals, and the kernel checks that the
@@ -425,7 +432,7 @@ failure already does.
 When every provider request fails on the original target, the handler tries a
 reduced target once. Every other outcome stands: a final verdict (a replayed
 false verdict or a zero divisor), a decline, a returned failure (source
-admission, budget, missing registration) and any other exception, such as an
+admission, budget, unregistered constant) and any other exception, such as an
 elaboration or kernel error. The reduced target replaces each closed algebraic
 subterm whose minimal polynomial is linear by its rational value (`AlgebraicBounds.rational?`),
 with the equality proved by the exact algebraic frontend and the proof
