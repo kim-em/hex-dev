@@ -552,8 +552,8 @@ def conjunctsOnto : Formula → List Formula → List Formula
   | .and p q, acc => conjunctsOnto p (conjunctsOnto q acc)
   | p, acc => p :: acc
 
-/-- `disjunctsOnto φ acc` flattens the disjunctions of `φ` into their disjuncts in left-to-right
-order, followed by `acc`. -/
+/-- `disjunctsOnto φ acc` flattens the outermost disjunctions of `φ` from left to right, taking a
+formula with any other root constructor as one part, followed by `acc`. -/
 theorem disjunctsOnto_eq : ∀ (φ : Formula) (acc : List Formula),
     disjunctsOnto φ acc = disjuncts φ ++ acc
   | .or p q, acc => by
@@ -561,8 +561,8 @@ theorem disjunctsOnto_eq : ∀ (φ : Formula) (acc : List Formula),
       List.append_assoc]
   | .atom .., _ | .tt, _ | .ff, _ | .not _, _ | .and .., _ | .iff .., _ => rfl
 
-/-- `conjunctsOnto φ acc` flattens the conjunctions of `φ` into their conjuncts in left-to-right
-order, followed by `acc`. -/
+/-- `conjunctsOnto φ acc` flattens the outermost conjunctions of `φ` from left to right, taking a
+formula with any other root constructor as one part, followed by `acc`. -/
 theorem conjunctsOnto_eq : ∀ (φ : Formula) (acc : List Formula),
     conjunctsOnto φ acc = conjuncts φ ++ acc
   | .and p q, acc => by
@@ -638,8 +638,9 @@ def andCut : Nat → Formula → List Formula → List Formula
   | _ + 1, .or p q, acc => .or p q :: acc
   | _ + 1, .iff p q, acc => .iff p q :: acc
 
-/-- For every depth `k`, `orCut k φ acc` is `disjunctsOnto φ acc`: the disjuncts of `φ` from
-flattening its nested disjunctions, left to right, followed by `acc`. -/
+/-- For every depth `k`, `orCut k φ acc` is `disjunctsOnto φ acc`: flatten the outermost
+disjunctions of `φ` from left to right, taking a formula with any other root constructor as one
+part, followed by `acc`. -/
 theorem orCut_eq : ∀ (k : Nat) (φ : Formula) (acc : List Formula),
     orCut k φ acc = disjunctsOnto φ acc
   | 0, φ, acc => by rw [orCut, orLeaves_cons, orLeaves]
@@ -647,8 +648,9 @@ theorem orCut_eq : ∀ (k : Nat) (φ : Formula) (acc : List Formula),
   | _ + 1, .atom .., _ | _ + 1, .tt, _ | _ + 1, .ff, _ | _ + 1, .not _, _ | _ + 1, .and .., _
   | _ + 1, .iff .., _ => rfl
 
-/-- For every depth `k`, `andCut k φ acc` is `conjunctsOnto φ acc`: the conjuncts of `φ` from
-flattening its nested conjunctions, left to right, followed by `acc`. -/
+/-- For every depth `k`, `andCut k φ acc` is `conjunctsOnto φ acc`: flatten the outermost
+conjunctions of `φ` from left to right, taking a formula with any other root constructor as one
+part, followed by `acc`. -/
 theorem andCut_eq : ∀ (k : Nat) (φ : Formula) (acc : List Formula),
     andCut k φ acc = conjunctsOnto φ acc
   | 0, φ, acc => by rw [andCut, andLeaves_cons, andLeaves]
@@ -662,13 +664,15 @@ theorem andCut_eq : ∀ (k : Nat) (φ : Formula) (acc : List Formula),
 /-- `conjunctsOnto` at bounded native stack (`conjunctsOnto_eq_conjunctsOntoImpl`). -/
 @[inline] def conjunctsOntoImpl (φ : Formula) (acc : List Formula) : List Formula := andCut 64 φ acc
 
-/-- `disjunctsOntoImpl φ acc`, like `disjunctsOnto φ acc`, lists the disjuncts of `φ` from
-flattening its nested disjunctions, left to right, followed by `acc`. -/
+/-- `disjunctsOntoImpl φ acc`, like `disjunctsOnto φ acc`, flattens the outermost disjunctions
+of `φ` from left to right, taking a formula with any other root constructor as one part, followed
+by `acc`. -/
 @[csimp] theorem disjunctsOnto_eq_disjunctsOntoImpl : @disjunctsOnto = @disjunctsOntoImpl := by
   funext φ acc; exact (orCut_eq 64 φ acc).symm
 
-/-- `conjunctsOntoImpl φ acc`, like `conjunctsOnto φ acc`, lists the conjuncts of `φ` from
-flattening its nested conjunctions, left to right, followed by `acc`. -/
+/-- `conjunctsOntoImpl φ acc`, like `conjunctsOnto φ acc`, flattens the outermost conjunctions
+of `φ` from left to right, taking a formula with any other root constructor as one part, followed
+by `acc`. -/
 @[csimp] theorem conjunctsOnto_eq_conjunctsOntoImpl : @conjunctsOnto = @conjunctsOntoImpl := by
   funext φ acc; exact (andCut_eq 64 φ acc).symm
 
@@ -679,13 +683,13 @@ def disjunctsImpl (φ : Formula) : List Formula := disjunctsOnto φ []
 /-- `conjuncts` in time linear in the formula (`conjuncts_eq_conjunctsImpl`). -/
 def conjunctsImpl (φ : Formula) : List Formula := conjunctsOnto φ []
 
-/-- `disjunctsImpl φ`, like `disjuncts φ`, lists the disjuncts of `φ` from flattening its nested
-disjunctions, left to right. -/
+/-- `disjunctsImpl φ`, like `disjuncts φ`, flattens the outermost disjunctions of `φ` from left
+to right, taking a formula with any other root constructor as one part. -/
 @[csimp] theorem disjuncts_eq_disjunctsImpl : @disjuncts = @disjunctsImpl := by
   funext φ; simp [disjunctsImpl, disjunctsOnto_eq]
 
-/-- `conjunctsImpl φ`, like `conjuncts φ`, lists the conjuncts of `φ` from flattening its nested
-conjunctions, left to right. -/
+/-- `conjunctsImpl φ`, like `conjuncts φ`, flattens the outermost conjunctions of `φ` from left
+to right, taking a formula with any other root constructor as one part. -/
 @[csimp] theorem conjuncts_eq_conjunctsImpl : @conjuncts = @conjunctsImpl := by
   funext φ; simp [conjunctsImpl, conjunctsOnto_eq]
 
@@ -1178,7 +1182,8 @@ def applyTraceFrom (budget : Budget) : Nat → Nat → List Step → Formula →
     else none
 
 /-- Started from the exact node and term counts of `φ`, `applyTraceFrom` makes the same successive
-edits as `applyTrace` and rejects at the same step-size, node, or term budget check. -/
+edits as `applyTrace`. Both fail at the same inapplicable step or failed step-size, node, or term
+budget check. -/
 theorem applyTraceFrom_eq (budget : Budget) :
     ∀ (ss : List Step) (φ : Formula),
       applyTraceFrom budget (Formula.nodeCount φ) (Formula.termCount φ) ss φ =
