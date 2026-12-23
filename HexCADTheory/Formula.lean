@@ -21,11 +21,13 @@ The coordinates of a `Prenex n` are its `n` parameters followed by its bound var
 binder first. Below `k` binders the coordinates `Fin (n + k)` split as `Fin n ⊕ Fin k`, the
 free and bound variables of `BoundedFormula (Fin n) k`. An atom compares an integer polynomial
 with zero; its term is any term of the language with that polynomial
-(`Term.toMvPolynomial_surjective`), and its formula is Tau Ceti's `Term.signFormula`.
+(`Term.toMvPolynomial_surjective`), and its formula is Tau Ceti's `Term.signFormula` or its
+negation.
 
 `checkQE_formula`: a certificate accepted by `checkQE` gives a quantifier-free formula equivalent
-to the prenex formula at every assignment of its free variables, the shape of Tau Ceti's
-`exists_isQF_realize_iff`.
+to the prenex formula at every assignment of its free variables;
+`exists_isQF_realize_iff_of_checkQE` states it in the shape of Tau Ceti's
+`exists_isQF_realize_iff`, with no parameters from `ℝ`.
 -/
 
 @[expose] public section
@@ -37,11 +39,12 @@ namespace HexCADTheory
 /-- The first-order language of ordered rings. -/
 local notation "ℒ" => Language.ring.sum Language.order
 
-/-- `ℝ` as a structure of the language of ordered rings. -/
-scoped instance : Ring.CompatibleRing ℝ := Ring.compatibleRingOfRing ℝ
+/-- `ℝ` as a structure of the language of rings, interpreting its symbols by the ring operations
+of `ℝ`, with the compatibility equations linking the two. -/
+scoped instance realCompatibleRing : Ring.CompatibleRing ℝ := Ring.compatibleRingOfRing ℝ
 
 /-- `ℝ` as a structure of the language of orders. -/
-scoped instance : Language.order.Structure ℝ := orderStructure ℝ
+scoped instance realOrderStructure : Language.order.Structure ℝ := orderStructure ℝ
 
 variable {n k : ℕ}
 
@@ -50,11 +53,13 @@ noncomputable def term (p : Poly (n + k)) : Term ℒ (Fin n ⊕ Fin k) :=
   (Term.toMvPolynomial_surjective (L := Language.order)
     ((HexMvPolyTheory.toMvPolynomial p).rename finSumFinEquiv.symm)).choose
 
-theorem sumElim_comp_symm (v : Fin n → ℝ) (xs : Fin k → ℝ) :
+/-- `Sum.elim v xs`, read through `finSumFinEquiv`, is the appended assignment `Fin.append v xs`. -/
+private theorem sumElim_comp_symm (v : Fin n → ℝ) (xs : Fin k → ℝ) :
     Sum.elim v xs ∘ finSumFinEquiv.symm = Fin.append v xs := by
   funext i
   refine Fin.addCases (fun j ↦ ?_) (fun j ↦ ?_) i <;> simp
 
+/-- The term of a polynomial realizes to the polynomial's value at the appended assignment. -/
 theorem realize_term (p : Poly (n + k)) (v : Fin n → ℝ) (xs : Fin k → ℝ) :
     (term p).realize (Sum.elim v xs) = p.eval (Fin.append v xs) := by
   rw [Term.realize_eq_aeval_toMvPolynomial, term,
@@ -73,7 +78,8 @@ noncomputable def atom (a : Atom (n + k)) : BoundedFormula ℒ (Fin n) k :=
   | .gt => (term a.p).signFormula .pos
   | .le => ((term a.p).signFormula .pos).not
 
-/-- The quantifier-free formula of a Boolean combination of atoms. -/
+/-- The formula of a Boolean combination of atoms below `k` binders, with `tt` and `ff` sent to `⊤`
+and `⊥`. -/
 noncomputable def qf : QF (n + k) → BoundedFormula ℒ (Fin n) k
   | .atom a => atom a
   | .tt => ⊤
@@ -96,12 +102,14 @@ noncomputable def _root_.Hex.RealFormula.Prenex.formula (p : Prenex n) : Formula
 /-- The quantifier-free formula of `ℒ` with free variables `Fin n` denoted by a `QF n`. -/
 noncomputable def _root_.Hex.RealFormula.QF.formula (p : QF n) : Formula ℒ (Fin n) := qf (k := 0) p
 
+/-- The formula of an atom is quantifier-free. -/
 theorem isQF_atom (a : Atom (n + k)) : (atom a).IsQF := by
   unfold atom
   split <;> first
     | exact Term.isQF_signFormula _ _
     | exact (Term.isQF_signFormula _ _).not
 
+/-- The formula `qf p` of a Boolean combination of atoms is quantifier-free. -/
 theorem isQF_qf : ∀ p : QF (n + k), (qf p).IsQF
   | .atom a => isQF_atom a
   | .tt => BoundedFormula.IsQF.top
@@ -111,8 +119,10 @@ theorem isQF_qf : ∀ p : QF (n + k), (qf p).IsQF
   | .or p q => (isQF_qf p).sup (isQF_qf q)
   | .iff p q => ((isQF_qf p).imp (isQF_qf q)).inf ((isQF_qf q).imp (isQF_qf p))
 
+/-- The formula of a `QF n` is quantifier-free. -/
 theorem _root_.Hex.RealFormula.QF.isQF_formula (p : QF n) : p.formula.IsQF := isQF_qf (k := 0) p
 
+/-- The formula of an atom holds exactly when the atom does, at the appended assignment. -/
 theorem realize_atom (a : Atom (n + k)) (v : Fin n → ℝ) (xs : Fin k → ℝ) :
     (atom a).Realize v xs ↔ a.toProp (Fin.append v xs) := by
   obtain ⟨p, c⟩ := a
@@ -121,6 +131,8 @@ theorem realize_atom (a : Atom (n + k)) (v : Fin n → ℝ) (xs : Fin k → ℝ)
     simp [atom, Atom.toProp, Cmp.toProp, h, SignType.zero_eq_zero, SignType.neg_eq_neg_one,
       SignType.pos_eq_one, sign_eq_zero_iff, sign_eq_neg_one_iff, sign_eq_one_iff, not_lt]
 
+/-- The formula `qf p` holds at the free values `v` and bound values `xs` exactly when
+`p.toProp (Fin.append v xs)` does. -/
 theorem realize_qf : ∀ (p : QF (n + k)) (v : Fin n → ℝ) (xs : Fin k → ℝ),
     (qf p).Realize v xs ↔ p.toProp (Fin.append v xs)
   | .atom a, v, xs => realize_atom a v xs
@@ -148,6 +160,8 @@ theorem append_snoc (v : Fin n → ℝ) (xs : Fin k → ℝ) (x : ℝ) :
         show (⟨(Fin.natAdd n (Fin.castSucc j)).val, h⟩ : Fin (n + k)) = Fin.natAdd n j from rfl,
         Fin.append_right]
 
+/-- The formula of a prenex formula below `k` binders holds exactly when the prenex formula does, at
+the appended assignment. -/
 theorem realize_prenex : ∀ (k : ℕ) (p : Prenex (n + k)) (v : Fin n → ℝ) (xs : Fin k → ℝ),
     (prenex k p).Realize v xs ↔ p.toProp (Fin.append v xs)
   | _, .matrix p, v, xs => by rw [prenex]; exact realize_qf p v xs
@@ -158,7 +172,8 @@ theorem realize_prenex : ∀ (k : ℕ) (p : Prenex (n + k)) (v : Fin n → ℝ) 
     simp only [prenex, BoundedFormula.realize_all, Prenex.toProp, realize_prenex (k + 1) p,
       append_snoc]
 
-theorem append_elim0 (v : Fin n → ℝ) (xs : Fin 0 → ℝ) : Fin.append v xs = v := by
+/-- Appending no bound values leaves the assignment unchanged. -/
+private theorem append_elim0 (v : Fin n → ℝ) (xs : Fin 0 → ℝ) : Fin.append v xs = v := by
   funext i
   exact Fin.append_left v xs i
 
@@ -168,6 +183,7 @@ theorem _root_.Hex.RealFormula.Prenex.realize_formula (p : Prenex n) (v : Fin n 
   rw [Prenex.formula, Formula.Realize]
   exact (realize_prenex 0 p v _).trans (by rw [append_elim0])
 
+/-- The formula of a `QF n` holds exactly when the `QF n` does. -/
 theorem _root_.Hex.RealFormula.QF.realize_formula (p : QF n) (v : Fin n → ℝ) :
     p.formula.Realize v ↔ p.toProp v := by
   rw [QF.formula, Formula.Realize]
@@ -175,8 +191,8 @@ theorem _root_.Hex.RealFormula.QF.realize_formula (p : QF n) (v : Fin n → ℝ)
 
 open Hex.CAD.Cert in
 /-- **Quantifier elimination, first-order form.** A certificate accepted by `checkQE` for the
-prefix view of `φ` and the answer `ψ` gives a quantifier-free formula of ordered rings equivalent
-to `φ` at every assignment of its free variables. -/
+prefix view of `φ` and the answer `ψ` shows that `ψ.formula` is quantifier-free and is realized
+over `ℝ` exactly where `φ.formula` is, at every assignment of the free variables. -/
 theorem checkQE_formula {φ : Prenex n} {ψ : QF n} {op : Hex.CAD.Operator} {cert : QECert}
     (h : checkQE ⟨n, φ.toView.prefix, φ.toView.matrix.kernelBody, ψ.kernelBody, op⟩ cert =
       true) :
@@ -186,8 +202,9 @@ theorem checkQE_formula {φ : Prenex n} {ψ : QF n} {op : Hex.CAD.Operator} {cer
     exact checkQE_sound_prenex h v⟩
 
 open Hex.CAD.Cert in
-/-- A checked certificate is a witness of Tau Ceti's `exists_isQF_realize_iff` for the formula of
-`φ`, with no parameters from `ℝ`. -/
+/-- A checked certificate supplies the quantifier-free witness `ψ.formula.relabel Sum.inr` of Tau
+Ceti's `exists_isQF_realize_iff` for `φ.formula.relabel Sum.inr`; the witness uses no
+parameters from `ℝ`. -/
 theorem exists_isQF_realize_iff_of_checkQE {φ : Prenex n} {ψ : QF n} {op : Hex.CAD.Operator}
     {cert : QECert}
     (h : checkQE ⟨n, φ.toView.prefix, φ.toView.matrix.kernelBody, ψ.kernelBody, op⟩ cert =

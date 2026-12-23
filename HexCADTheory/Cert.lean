@@ -18,7 +18,7 @@ by `Hex.CAD.Cert.checkQE S` shows that the quantified matrix `Q y. φ (x, y)` an
 `ψ x` agree at every point `x` of the free coordinates. Collins' operator is sound with the
 invariant `PathGood` (`levelSound_collins`); McCallum's and Lazard's are sound with stronger
 invariants (`HexCADTheory.levelSound_mcCallum`, `HexCADTheory.levelSound_lazard`), which gives
-`checkQE_sound` for every operator.
+`HexCADTheory.checkQE_sound` (in `Lazard.lean`) for every operator.
 
 The proof is the induction of refutation soundness (`HexCoveringsTheory.checkCover_sound`) with
 values in place of conflicts, over paths satisfying the operator's invariant. A cover's checker
@@ -33,9 +33,9 @@ place of nullified members (`SemGood`). Over good paths of `k` levels:
   (`child_valid`), and the subfamily's `RootStack` makes it a stack cell over the whole base, so it meets the fibre over
   every base point (`child_nonempty`); its point, linked to the parent's, lies in the
   path (`sampleIn_of_linked`);
-* the assigned children cover the cylinder (`exists_assigned`);
-* a leaf's Kleene value holds on its whole cell (`evalAt_sound`), and so does the quantified
-  matrix, which does not depend on the coordinates beyond the leaf (`holds_of_const`);
+* when coverage is checked, the assigned children cover the cylinder (`exists_assigned`);
+* a leaf's checked Kleene value is the matrix's value throughout its cylinder (`evalAt_sound`),
+  so quantifying the remaining coordinates keeps it (`holds_of_const`);
 * a bound covering's fold is the quantified value on its base: a witnessing child decides it,
   since it is nonempty over every base point, and otherwise coverage does;
 * at the last free coordinate the answer's value at the point is its value on the cell, which
@@ -48,8 +48,9 @@ open Polynomial Hex Hex.Coverings Hex.RealFormula TauCeti Set HexCoveringsTheory
 
 namespace HexCADTheory
 
-/-- The quantified matrix of arity `N` at a point `x` of its first `x.length` coordinates, with
-the quantifiers `qs` binding the coordinates `x.length, …`. -/
+/-- The quantified matrix of arity `N` at the point `x`: each quantifier of `qs`, outermost first,
+binds one more coordinate appended to `x`, and once `qs` is exhausted `φ` is evaluated at the
+first `N` coordinates of the point, padded with zeros (`bx`). -/
 def Holds (N : ℕ) (φ : Kernel.Body) : List Quantifier → List ℝ → Prop
   | [], x => φ.toProp (bx N x)
   | .existsReal :: qs, x => ∃ t, Holds N φ qs (x ++ [t])
@@ -68,8 +69,9 @@ theorem projOK_certs (op : Hex.CAD.Operator) (path : Cert.Path) (k : ℕ) (fam :
 
 /-! ## Values of formulas on cells -/
 
-/-- **Values.** A formula evaluated from checked, path-factored atom signs at a sample has that
-value on every set containing the sample on which the path's factors keep their signs. -/
+/-- **Values.** If `evalAt` returns `some b` at the sample, `φ` has truth value `b` at every
+assignment in `T` at which the path factors have the signs they have at the reference assignment
+`ρ₀` extending the sample point. -/
 theorem evalAt_sound {v : ℕ} {φ : Kernel.Body} (hφ : φ.Valid v) {path : Cert.Path}
     {l : ℕ} {s : LiteralSample} {atoms : List (Option Cert.Known)} {I : DyadicInterval}
     (hI : s.interval? = some I) {θ : ℝ} (hθ : rootsOf s I = {θ}) (hcs : ∀ c ∈ s.coords, 0 < c.2)
@@ -125,8 +127,8 @@ theorem holds_of_const {N : ℕ} {φ : Kernel.Body} {path : Cert.Path} {b : Bool
 section Induction
 
 open Hex.CAD.Cert in
-/-- The quantified matrix of `S` at a point of at least `S.n` coordinates, quantifying the
-remaining ones. -/
+/-- The quantified matrix of `S` with the coordinates of `x` fixed: the first `x.length - S.n`
+quantifiers of the prefix are dropped and the rest are interpreted by `Holds`. -/
 def Value (S : Statement) (x : List ℝ) : Prop :=
   Holds S.arity S.φ (S.qs.drop (x.length - S.n)) x
 
@@ -137,22 +139,30 @@ def Agrees (S : Statement) (x : List ℝ) : Prop :=
 
 variable {S : Hex.CAD.Cert.Statement}
 
-/-- **The semantic path.** A cover's checker path `path` records each level's family, whose
-members are the path factors; the semantic path `σ` has the same cells, read for the family the
-cover's points count roots of (`fibreFamily`), with Lazard evaluations in place of nullified
-members. Its set is the base; the path factors have their arity and keep their signs on it. -/
+/-- **The conditions shared by the operator invariants.** Both paths have `k` levels, the checker
+path's factors are polynomials in at most `k` coordinates, and they are sign-invariant on the
+preconnected base `pathSet σ k`. In the induction the semantic path `σ` records the families whose
+root counts the covers check (`fibreFamily`). -/
 structure SemGood (path σ : Cert.Path) (k : ℕ) : Prop where
+/-- The checker path has `k` levels. -/
   length : path.length = k
+/-- The semantic path has `k` levels. -/
   semLength : σ.length = k
+/-- Every path factor is a polynomial in at most `k` coordinates. -/
   arity : ∀ l ∈ path, ∀ f ∈ l.family, ∀ u ∈ f, u.1.length ≤ k
+/-- The base is preconnected. -/
   conn : IsPreconnected (pathSet σ k)
+/-- Every path factor is sign-invariant on the base. -/
   sign : ∀ x, IsFactor path x →
     SignInvariant (fun z : Fin k → ℝ ↦ Kernel.evalPoly (List.ofFn z) x.1) (pathSet σ k)
 
+/-- A good path of refutation soundness is a good checker path that is its own semantic path. -/
 theorem _root_.HexCoveringsTheory.PathGood.semGood {path : Cert.Path} {k : ℕ} (h : PathGood path k) :
     SemGood path path k :=
   ⟨h.length, h.length, h.arity, h.conn, h.sign⟩
 
+/-- The path factors have the same sign at any two points whose first `k` coordinates lie in the
+base. -/
 theorem SemGood.sgn_eq {path σ : Cert.Path} {k : ℕ} (hgood : SemGood path σ k) {n : ℕ}
     (hkn : k ≤ n) {x : KPoly × ℕ} (hx : IsFactor path x) {ρ ρ' : Fin n → ℝ}
     (hρ : InPath σ (List.ofFn ρ)) (hρ' : InPath σ (List.ofFn ρ')) :
@@ -169,15 +179,20 @@ theorem SemGood.sgn_eq {path σ : Cert.Path} {k : ℕ} (hgood : SemGood path σ 
     rw [← ofFn_take ρ hkn, evalPoly_take _ harity]
   rw [e, e, sgn, sgn, signInvariant_def.1 (hgood.sign x hx) _ (hmem ρ hρ) _ (hmem ρ' hρ')]
 
-/-- **A sound projection operator.** An invariant `Good` of a checker path and its semantic path,
-stronger than `SemGood` and holding on the empty paths, that a checked projection under `op`,
-with checked fibre evidence at a sample of the base (`fibreFamily`), carries to the children:
-over a nonempty base the roots of every subfamily the operator admits as a child's form a stack
-(`RootStack`), and every valid cell of such a subfamily keeps the extended paths good. -/
+/-- **A sound projection operator.** `op` is level-sound for the invariant `Good` of a checker path
+and its semantic path if `Good` implies `SemGood` and holds on the empty paths, and if, for a
+family of arity `k + 1` with a checked projection under `op`, a valid parent and a checked fibre
+family `famL`, over a nonempty base every subfamily the operator admits has a `RootStack`, and
+every cell valid for that subfamily whose bounds are its members preserves `Good` when the
+checker path is extended with `fam` and the semantic path with `famL`. -/
 structure LevelSound (op : Hex.CAD.Operator) (Good : Cert.Path → Cert.Path → ℕ → Prop) :
     Prop where
+/-- The invariant implies `SemGood`. -/
   semGood {path σ : Cert.Path} {k : ℕ} : Good path σ k → SemGood path σ k
+/-- The invariant holds on the empty paths. -/
   nil : Good [] [] 0
+/-- A checked projection and fibre family carry the invariant to the children: over a nonempty
+base every admitted subfamily has a stack, and each valid cell of it extends the paths. -/
   step {path σ : Cert.Path} {k : ℕ} {fam famL : List KPoly} {proj : List Cert.Prod}
     {parent : Option LiteralSample} {fs : List Hex.CAD.Cert.Fibre} : Good path σ k →
     (∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) →
@@ -198,7 +213,8 @@ theorem subBase_range {k : ℕ} (fam : List KPoly) (T : Set (Fin k → ℝ)) :
   · simp [subBase, hg]
   · simp [subBase, hg, onBase, famFibre, List.getD_eq_getElem?_getD, fibre]
 
-theorem length_of_mapM {α β : Type*} {g : α → Option β} :
+/-- A successful `mapM` preserves length. -/
+private theorem length_of_mapM {α β : Type*} {g : α → Option β} :
     ∀ {l : List α} {l' : List β}, l.mapM g = some l' → l'.length = l.length
   | [], _, h => by simp at h; subst h; rfl
   | a :: l, l', h => by
@@ -275,8 +291,9 @@ def NodeOK (S : Hex.CAD.Cert.Statement) (Good : Cert.Path → Cert.Path → ℕ 
     (∀ z : List ℝ, z.length = k → InPath σ z →
       ∃ t, InPath (σ ++ [⟨node.head.1, famL, node.head.2.1⟩]) (z ++ [t]))
 
-/-- The checks common to every child put its point in its cell, and give its value on the cell
-as the answer's at the last free coordinate. -/
+/-- At the last free coordinate, if the answer checked at a sample in the semantic path has the
+value the quantified matrix has throughout the path, the answer and the quantified matrix agree
+at every point of the path. -/
 theorem agrees_of_answer (hψ : S.ψ.Valid S.n) {path σ : Cert.Path} {k : ℕ}
     (hgood : SemGood path σ (k + 1)) (hkn : k + 1 = S.n) {s : LiteralSample}
     {I : DyadicInterval} (hI : s.interval? = some I) {θ : ℝ} (hθ : rootsOf s I = {θ})
@@ -309,14 +326,16 @@ theorem agrees_of_answer (hψ : S.ψ.Valid S.n) {path σ : Cert.Path} {k : ℕ}
 
 /-- Guard elimination by application, which unifies the decidability instances of the checker's
 guards up to unfolding (`Option.guard_eq_some'` does not fire on them under `simp`). -/
-theorem of_guard {p : Prop} [Decidable p] {u : Unit} (h : (guard p : Option Unit) = some u) : p := by
+private theorem of_guard {p : Prop} [Decidable p] {u : Unit}
+    (h : (guard p : Option Unit) = some u) : p := by
   unfold guard at h
   split at h
   · assumption
   · contradiction
 
-/-- The answer check of a node of the last free coordinate. -/
-theorem answer_check {k : ℕ} {e : Option Bool} {value v : Bool}
+/-- A successful answer check returns the supplied `value`; at the last free coordinate it also
+forces the evaluated answer to be `some value`. -/
+private theorem answer_check {k : ℕ} {e : Option Bool} {value v : Bool}
     (h : (if (k + 1 == S.n) = true then (do guard ((e == some value) = true); pure value)
       else pure value : Option Bool) = some v) :
     v = value ∧ (k + 1 = S.n → e = some value) := by
@@ -328,8 +347,9 @@ theorem answer_check {k : ℕ} {e : Option Bool} {value v : Bool}
     simp only [pure, Option.some.injEq, beq_iff_eq] at h hk
     exact ⟨h.symm, fun h ↦ absurd h hk⟩
 
-/-- The guard of a child: the checks common to every child, and its link to the parent. -/
-theorem childCore_of_guard {k : ℕ} {fam famL : List KPoly}
+/-- A successful child guard gives `ChildCore`, the link to the parent, and the extra Boolean
+check. -/
+private theorem childCore_of_guard {k : ℕ} {fam famL : List KPoly}
     {pts : List (Cert.Boundary × Cert.Counts)} (hlen : famL.length = fam.length)
     {cell : Cert.Cell} {members : List ℕ} {point : Cert.Point} {cs : Cert.Counts}
     {parent : Option LiteralSample} {link : Option Hex.CAD.Cert.Link} {extra : Bool}
@@ -343,7 +363,9 @@ theorem childCore_of_guard {k : ℕ} {fam famL : List KPoly}
   simp only [ChildCore, Bool.and_eq_true] at h ⊢
   exact ⟨by tauto, by tauto, by tauto⟩
 
-theorem node_sound (L : LevelSound S.operator Good) (hφ : S.φ.Valid S.arity)
+/-- **One child.** Sound coverings at fuel `fuel` make the children checked at fuel `fuel + 1`
+sound. -/
+private theorem node_sound (L : LevelSound S.operator Good) (hφ : S.φ.Valid S.arity)
     (hψ : S.ψ.Valid S.n) {fuel : ℕ} (ih : CoverOK S Good fuel) : NodeOK S Good (fuel + 1) := by
   intro path σ k fam famL proj pts parent fs link node v hG hkn hP hfam hproj hfib D hpts h
   have hstep := L.step hG hfam hproj hP hfib
@@ -411,12 +433,16 @@ theorem node_sound (L : LevelSound S.operator Good) (hφ : S.φ.Valid S.arity)
     · have hkn' : k + 1 = S.n := by omega
       exact agrees_of_answer hψ hgood' hkn' hI hθ hcs hlen hy (hans hkn') (ih'.1 hge)
 
+/-- Every member of a list is the first component of a pair in its zip with a list of the same
+length. -/
 theorem exists_mem_zip {α β : Type*} {l : List α} {l' : List β} (h : l'.length = l.length)
     {a : α} (ha : a ∈ l) : ∃ b, (a, b) ∈ l.zip l' := by
   obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem ha
   exact ⟨l'[i], List.mem_iff_getElem.2 ⟨i, by simp; omega, by simp⟩⟩
 
-theorem linksFor_length {parent : Option LiteralSample} {n : ℕ} {ls : List Hex.CAD.Cert.Link}
+/-- If `linksFor parent n ls` succeeds, it returns `n` optional links, one per point. -/
+private theorem linksFor_length {parent : Option LiteralSample} {n : ℕ}
+    {ls : List Hex.CAD.Cert.Link}
     {r : List (Option Hex.CAD.Cert.Link)} (h : Hex.CAD.Cert.linksFor parent n ls = some r) :
     r.length = n := by
   unfold Hex.CAD.Cert.linksFor at h
@@ -459,6 +485,8 @@ theorem fibreFamily_eq {op : Hex.CAD.Operator} (hop : op ≠ .lazard)
     · exact (Option.some.inj h).symm
     · contradiction
 
+/-- **One covering.** Sound children at fuel `fuel` make the coverings checked at fuel `fuel + 1`
+sound. -/
 theorem cover_sound (L : LevelSound S.operator Good) {fuel : ℕ}
     (ih : NodeOK S Good fuel) : CoverOK S Good (fuel + 1) := by
   intro path σ k parent cover v hG hkn hP h
@@ -601,6 +629,8 @@ theorem cover_sound (L : LevelSound S.operator Good) {fuel : ℕ}
         exact ⟨t, fun h ↦ by simpa using ht.1 h⟩
     · contradiction
 
+/-- **Covering soundness.** Under a sound operator, the children and the coverings checked at every
+fuel are sound. -/
 theorem checkCover_sound (L : LevelSound S.operator Good)
     (hφ : S.φ.Valid S.arity) (hψ : S.ψ.Valid S.n) : ∀ fuel, NodeOK S Good fuel ∧ CoverOK S Good fuel
   | 0 => ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h ↦ by simp [Hex.CAD.Cert.checkNode] at h,
@@ -609,8 +639,10 @@ theorem checkCover_sound (L : LevelSound S.operator Good)
     have ih := checkCover_sound L hφ hψ fuel
     ⟨node_sound L hφ hψ ih.2, cover_sound L ih.1⟩
 
-/-- **Collins' operator is sound**, with the invariant `PathGood`: a checked Collins projection
-is sign-invariant on the base (`projection_signInvariant`), which delineates every subfamily. -/
+/-- **Collins' operator is sound**, with coincident checker and semantic paths satisfying
+`PathGood`: the projection is sign-invariant on the base, by the projection check
+(`projection_signInvariant`) or, at the root, because `ℝ⁰` is a point; this delineates every
+subfamily. -/
 theorem levelSound_collins : LevelSound .collins fun path σ k ↦ σ = path ∧ PathGood path k where
   semGood h := h.1 ▸ h.2.semGood
   nil := ⟨rfl, rfl, by simp, by
@@ -631,7 +663,7 @@ theorem levelSound_collins : LevelSound .collins fun path σ k ↦ σ = path ∧
 
 end Induction
 
-/-- A formula whose atoms are constants has its `closedValue` at the point of `ℝ⁰`. -/
+/-- If `closedValue φ = some b`, then `φ` has truth value `b` at the unique assignment of `ℝ⁰`. -/
 theorem closedValue_sound {φ : Kernel.Body} {b : Bool}
     (h : Hex.CAD.Cert.closedValue φ = some b) {m : ℕ} (hm : m = 0) (ρ : Fin m → ℝ) :
     φ.toProp ρ ↔ b = true := by
@@ -687,18 +719,22 @@ theorem checkQE_sound_of {S : Statement} {Good : Cert.Path → Cert.Path → ℕ
 
 /-! ## Prenex formulas -/
 
-theorem kernelBody_heq {a b : ℕ} (h : a = b) {p : QF a} {q : QF b} (hpq : HEq p q) :
+/-- `QF.kernelBody` is invariant under a cast of the arity. -/
+private theorem kernelBody_heq {a b : ℕ} (h : a = b) {p : QF a} {q : QF b} (hpq : HEq p q) :
     p.kernelBody = q.kernelBody := by
   subst h
   cases hpq
   rfl
 
-theorem matrix_cons_heq {n : ℕ} (q : Quantifier) (v : Prenex.View (n + 1)) :
+/-- Prepending a quantifier to a prefix view leaves its matrix unchanged up to the cast of its
+arity. -/
+private theorem matrix_cons_heq {n : ℕ} (q : Quantifier) (v : Prenex.View (n + 1)) :
     HEq (v.cons q).matrix v.matrix := by
   unfold Prenex.View.cons
   exact cast_heq _ _
 
-theorem ofFn_append {n : ℕ} (ρ : Fin n → ℝ) (t : ℝ) :
+/-- `List.ofFn` of an assignment extended by one value appends that value. -/
+private theorem ofFn_append {n : ℕ} (ρ : Fin n → ℝ) (t : ℝ) :
     List.ofFn (append ρ t) = List.ofFn ρ ++ [t] := by
   apply List.ext_getElem (by simp)
   intro i h₁ h₂
