@@ -518,15 +518,16 @@ library's Phase 6 to 7 transition.
   against 1.6%, with `_int_realloc` at 2.7%) and GMP integer initialisation (`__gmpz_init_set_ui`,
   4.1%). The fixture is the identity system with a unit right-hand side, so every pivot divides
   by one, no other row is updated and no coefficient grows; the profiles locate the slow mode's
-  extra samples but not what causes them. Open observation: what makes a process take one mode
-  or the other, and how much of the 2× those functions explain, is not established.
+  extra samples but not what causes them. Open observation, tracked in #12430: what makes a
+  process take one mode or the other, and how much of the 2× those functions explain, is not
+  established.
 - `dense` past `k = 64`: the share of the substituted disjuncts' coefficients outside the small
   `Int` range is 0 of 2 900 at `k = 16`, 2 140 of 11 924 (18%) at 64 and 15 996 of 48 020 (33%)
   at 256 (`probes/dense-ints.out.txt`), and a profile of `dense` (`profiles/dense-{64,256}.txt`)
   puts GMP at 1.1% and 10.0% of the samples and allocation at 22.3% and 37.4%. If the rest of
   the work kept its cost per term product, that growth would account for about 1.5× of the 2.7×
-  rise in cost per term product from 64 to 256. Open observation: the remaining factor of
-  about 1.8 is not attributed. `denseReplay` and `denseAfterElim` carry the same excess (about
+  rise in cost per term product from 64 to 256. Open observation, tracked in #12429: the
+  remaining factor of about 1.8 is not attributed. `denseReplay` and `denseAfterElim` carry the same excess (about
   65× and 60× from 64 to 256 against 16× in term products); the control attributes their extra
   cost over `dense` at 256 to the preparation, not their growth.
 
