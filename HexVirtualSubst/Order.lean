@@ -156,8 +156,8 @@ def ranked (m n : Nat) (eqs : List ListPoly) (deg : Nat → Nat) :
     let j := n + i
     ((if pivot eqs j m then 0 else 1, deg j, ss.headD j), j) :: ranked m n eqs deg (i + 1) ss.tail k
 
-/-- `ranked m n eqs deg i ss k` lists, for `t = i, …, i + k - 1`, coordinate `n + t` with its
-rank, the source binder being `ss.getD (t - i) (n + t)`. -/
+/-- For each `t` with `i ≤ t < i + k`, in increasing order, `ranked m n eqs deg i ss k` lists
+coordinate `n + t` with its rank, taking the source binder from `ss.getD (t - i) (n + t)`. -/
 theorem ranked_eq (m n : Nat) (eqs : List ListPoly) (deg : Nat → Nat) :
     ∀ (k i : Nat) (ss : List Nat), ranked m n eqs deg i ss k =
       (List.range' i k).map fun t =>
