@@ -28,7 +28,7 @@ with an assignment to the cells of the chain where coverage is required.
 Two things change.
 
 * A leaf carries a truth value and optional signs at its point for the atoms of the matrix, each of
-  level at most the leaf's and, unless the atom's polynomial is zero, factored over the path; the
+  level at most the leaf's and, unless the atom's kernel list is empty, factored over the path; the
   value must follow from them by Kleene evaluation. A full sample is a leaf of level `N`; in partial
   mode a leaf of lower level is a truncated cell.
 * A cover of a bound coordinate folds its children's values: `∃` is true
@@ -38,12 +38,11 @@ Two things change.
   cells; otherwise, and always at free coordinates, the children must cover
   every cell of the chain.
 
-Every node of level `n` (a cell of the last free coordinate) also carries
-sign evidence for the atoms of `ψ`, factored over the path, which must
-evaluate `ψ` to the node's value. With no free coordinates, the closed answer
-is compared with the root's fold instead, or, at arity zero, the two constant
-formulas are compared directly. `HexCADTheory.checkQE_sound` proves that
-an accepted certificate gives `∀ x, (Q y. φ (x, y)) ↔ ψ x`.
+Every node of level `n` (a cell of the last free coordinate) also carries sign evidence for the
+atoms of `ψ`, factored over the path unless the atom's kernel list is empty, which must evaluate `ψ`
+to the node's value. With no free coordinates, the closed answer is compared with the root's fold
+instead, or, at arity zero, the two constant formulas are compared directly.
+`HexCADTheory.checkQE_sound` proves that an accepted certificate gives `∀ x, (Q y. φ (x, y)) ↔ ψ x`.
 
 Under McCallum's operator (`Statement.operator`) each cover checks
 McCallum's projection of its family instead (`mcProjection`): the family must
@@ -132,8 +131,10 @@ def linked (parent : Option Hex.Coverings.LiteralSample) (s : Hex.Coverings.Lite
 
 open Hex.Coverings in
 /-- Evidence, at the parent sample of a McCallum or Lazard cover, for the fibre of one member: a
-nonzero coefficient of the member, or under Lazard's operator of its Lazard evaluation
-(`lazardOf`) when the member is nullified. -/
+nonzero coefficient of the member, or, under Lazard's operator for an entry with nonempty
+exponents, of the Lazard replay of those exponents (`lazardOf`). The exporter gives nonempty
+exponents exactly for the members nullified over the parent sample; the checker also accepts an
+all-zero list of length `k` whose witness checks. -/
 structure Fibre where
   /-- Empty to use the original member's fibre; otherwise one exponent per base coordinate, the
   power of `x_j - s_j` removed there, requesting Lazard replay. With `zeros` and `nonzero` it
@@ -185,8 +186,8 @@ def Node.answer : Node → List Known
   | .leaf _ _ _ _ _ a | .split _ _ _ _ a => a
 
 /-- Kleene value of a formula of arity `v` at a sample from optional atom
-signs, each of level at most `l`, checked at the sample and, unless the atom's polynomial is
-zero, factored over the path; `none` if any evidence fails or the value is undetermined. -/
+signs, each of level at most `l`, checked at the sample and, unless the atom's kernel list is
+empty, factored over the path; `none` if any evidence fails or the value is undetermined. -/
 def evalAt (v : Nat) (φ : Kernel.Body) (path : Path) (l : Nat) (s : Hex.Coverings.LiteralSample)
     (atoms : List (Option Known)) : Option Bool :=
   let polys := Hex.Coverings.Kernel.atomPolys φ

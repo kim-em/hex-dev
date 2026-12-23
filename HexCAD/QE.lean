@@ -14,19 +14,17 @@ public import HexRealFormula.Prenex
 /-!
 Quantifier elimination and decomposition entry points.
 
-`qe φ` eliminates the quantifiers of a prenex formula `φ : Prenex n`, whose
-binders are the coordinates `n, n + 1, …` in prefix order. It projects the
-matrix polynomials with Collins' operator, lifts a (partial) decomposition,
-folds the quantifiers, and describes the true free cells by sign conditions
-on the projection factors of the free levels. If the plain projection is not
-projection-definable, it retries with the augmented projection when
-augmentation is enabled and there are free coordinates. Under
-McCallum's or Lazard's operator, an attempt whose projection levels are not
-squarefree bases, or (McCallum) that meets a nullified factor, is rerun with
-Collins' at the same augmentation; and when the requested operator's attempts
-give no definable answer, the Collins variants not yet tried are run, with or
-without augmentation: factors nullified over a free cell can hide signatures
-that Collins' larger projection separates. `decompose` uses Collins' operator.
+`qe φ` eliminates the quantifiers of a prenex formula `φ : Prenex n`, whose binders are the
+coordinates `n, n + 1, …` in prefix order. It projects the matrix polynomials with Collins'
+operator, lifts a (partial) decomposition, folds the quantifiers, and describes the true free cells
+by sign conditions on the projection factors of the free levels. If the plain projection is not
+projection-definable, it retries with the augmented projection when augmentation is enabled and
+there are free coordinates. Under McCallum's or Lazard's operator, an attempt whose projection
+levels are not squarefree bases, or (McCallum) that meets a nullified factor, is rerun with Collins'
+at the same augmentation; and when the requested operator's attempts give no definable answer, the
+Collins variants not yet tried are run in turn, plain before augmented, until one gives a definable
+answer: factors nullified over a free cell can hide signatures that Collins' larger projection
+separates. `decompose` uses Collins' operator.
 
 `decompose ps` builds the full sign-invariant decomposition of `ℝᴺ` for a
 family, for exploration of semialgebraic sets.
