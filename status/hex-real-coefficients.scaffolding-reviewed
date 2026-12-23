@@ -39,7 +39,8 @@ Open follow-ups:
 - https://github.com/kim-em/hex-dev/issues/12448 (poll the fixed-field
   production attempt)
 - https://github.com/kim-em/hex-dev/issues/12449 (redundant work in the
-  fixed-field producer and cell replay)
+  fixed-field producer and cell replay; the Θ(T·D) dense specialization is a
+  known limit, kept for kernel replay)
 - https://github.com/kim-em/hex-dev/issues/12450 (prove the π enclosure width
   bound)
 - https://github.com/kim-em/hex-dev/issues/11407,

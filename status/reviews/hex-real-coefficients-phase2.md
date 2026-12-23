@@ -22,7 +22,8 @@ Each finding, its severity after Sol's read, and how it was resolved.
 | A9/B13: `HexSignDetTheory` dependency | nit | Kept: `adapters/HexRealCoefficients` files are owned by this library (`scripts/libgraph.py`) and import it directly. |
 | A10: the umbrella omits `Retry` | nit | Fixed in #12458. |
 | A11 and helper SPEC coverage | nit | The SPEC now lists `Coordinates.buildTotal`, `proveTotal`, `Environment.proveTotalReplay`, `Replay.buildTotal`, `buildTotal_spec` and `buildTotal_checked`, and names the internal declarations. |
-| B3, B4, B5, B11, and Sol's dense-specialization and linear-scan items | minor | Tracked in #12449. |
+| B3, B4, B5, B11, and Sol's linear-scan items | minor | Tracked in #12449. |
+| Sol: dense specialization is Θ(T·D) | minor | Kept as a known limit: `RepresentationSpecialize.polynomial` is Θ(T·D) where O(T+D) is possible, and it is kept because the kernel evaluates it in `FieldCells.check` replays and the body uses only `+` and `0` with no algebraic laws; tracked in #12449. Over the `rcf` usefulness corpus the largest static T·D bound is 4050 (`a ^ 2025`, T = 2); every other atom is at most 288. |
 | B6: the SPEC named checkers the tactic does not run | minor | The SPEC now states which checker each route replays, and the producer's search signs. |
 | B7: parallel legacy producers and checkers | minor | Added to #11920 and #11927. |
 | B8: one-line forwarders | nit | Same-file ones fix an argument and carry theorem statements, so they stay; cross-file ones added to #11930. |
