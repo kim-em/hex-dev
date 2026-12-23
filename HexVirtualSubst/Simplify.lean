@@ -796,7 +796,7 @@ constructor-based structural hash. -/
 /-- A chain child compared by `Formula.eqv`, at bounded native stack, and hashed by
 `hashFormula`. -/
 structure Child where
-  /-- The non-atom child formula carried by this key. -/
+  /-- The formula carried by this child key. -/
   f : Formula
 
 instance : BEq Child := ⟨fun a b => Formula.eqv a.f b.f⟩
