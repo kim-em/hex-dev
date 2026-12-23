@@ -56,7 +56,12 @@ or an axiom, gives the kernel no polynomial to check and is refused.
 The exponent of `c ^ (1 / n : ℝ)` is admitted closed
 rational arithmetic whose checked value is the reciprocal of a positive integer `n`
 within the root-degree guard (`Coefficients.rootDegree`), so `1 / 6 + 1 / 6`
-reads as `n = 3`. The exponent `n` of `c ^ n` is a natural literal, under the
+reads as `n = 3`. That exponent's type is `ℝ` up to reducible unfolding
+(`isRealExponent`): an exponent of type `R` under `abbrev R := ℝ` is admitted as
+a real exponent. A power whose exponent type is only definitionally `ℝ`, such as
+`id ℝ` or an ordinary `def` equal to `ℝ`, still reaches the bounded root
+admission (`RationalRoot.isRealPower` tests definitional equality) and is
+declined there, never by an unbounded fallback. The exponent `n` of `c ^ n` is a natural literal, under the
 standard real power instance, whose type is `ℕ` up to reducible unfolding
 (`isNatExponent`): an exponent of type `Count` under `abbrev Count := ℕ` is
 admitted, and one whose type is an ordinary, not reducible, `def` equal to `ℕ`

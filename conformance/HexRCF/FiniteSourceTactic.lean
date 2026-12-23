@@ -26,13 +26,13 @@ run_meta do
       q(∀ x : ℝ, x^2-($alpha+Real.sqrt 2)*x+$alpha*Real.sqrt 2<0 → 1<x ∧ x<2))]
   for (name,target) in cases do
     let started ← IO.monoMsNow
-    let .ok prepared ← CommonTactic.prepareCoordinates target |
+    let .ok prepared ← Coefficients.prepare target |
       throwError "finite source recognition declined {name}"
     let proof ← prepared.prove
     let proof ← Hex.RCF.checkProof name target proof
     addDecl (.thmDecl {name,levelParams:=[],type:=target,value:=proof})
     logInfo m!"FINITE_SOURCE_TACTIC {name}: original target checked; ms={(← IO.monoMsNow)-started}"
-  let .ok prepared ← CommonTactic.prepareCoordinates q(∀ x : ℝ, x^2<$alpha+Real.sqrt 2) |
+  let .ok prepared ← Coefficients.prepare q(∀ x : ℝ, x^2<$alpha+Real.sqrt 2) |
     throwError "finite false fixture declined"
   let before := (← getEnv).constants.map₂.toList.length
   let failure ← try

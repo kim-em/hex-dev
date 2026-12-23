@@ -20,7 +20,7 @@ run_meta do
     (`Hex.RCF.FiniteNestedSources.octicBase,q(∀ x : ℝ, x^2+Real.sqrt ($alpha+Real.sqrt 2)>0),0),
     (`Hex.RCF.FiniteNestedSources.guardedBase,q(∀ x : ℝ, x^2+Real.sqrt (1/(Real.sqrt 2+1))>0),1)]
   for (name,target,guards) in cases do
-    let .ok prepared ← CommonTactic.prepareCoordinates target |
+    let .ok prepared ← Coefficients.prepare target |
       throwError "nested source preparation declined {name}"
     unless prepared.source.divisors.size == guards do throwError "nested source lost original guards"
     let proof ← prepared.prove

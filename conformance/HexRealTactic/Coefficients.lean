@@ -243,6 +243,15 @@ error: rcf: no method proved the goal.
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + Real.sqrt 2 ^ (3 : Exponent) > 0 := by rcf (methods := [.rcf])
 
+/-! A real exponent is read when its type is `ℝ` up to reducible unfolding, by the same rule:
+the root `2 ^ (1 / 2 : RealExponent)` is admitted as `√2`. -/
+
+private abbrev RealExponent := ℝ
+
+example : ∀ x : ℝ, x ^ 2 + (2 : ℝ) ^ (1 / 2 : RealExponent) > 0 := by rcf (methods := [.rcf])
+example : (2 : ℝ) ^ (1 / 2 : RealExponent) < 3 / 2 := by rcf (methods := [.rcf])
+example : (2 : ℝ) ^ (1 / 2 : RealExponent) < Real.sqrt 3 := by rcf
+
 open Lean Meta Elab in
 /-- Elaborate a term. -/
 private meta def elabRead (stx : Term) : MetaM Expr := Term.TermElabM.run' do

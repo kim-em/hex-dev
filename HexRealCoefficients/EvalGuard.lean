@@ -105,6 +105,13 @@ ordinary `def` does not. Every natural-power test of this library uses it. -/
 def isNatExponent (exponent : Expr) : MetaM Bool := do
   return (← whnfR (← inferType exponent)).isConstOf ``Nat
 
+/-- Whether `exponent` is a real exponent: its type is `ℝ` up to reducible unfolding, by
+the rule of `isNatExponent`, so an exponent typed by `abbrev R := ℝ` counts and one typed
+by an ordinary `def` or by `id ℝ` does not. Every real-power recognition test of this
+library uses it; `RationalRoot.isRealPower` admits more, only for bounded refusal. -/
+def isRealExponent (exponent : Expr) : MetaM Bool := do
+  return (← whnfR (← inferType exponent)).isConstOf ``Real
+
 /-- The value of a natural literal exponent, read only when the numeral reduces to it: a
 custom `OfNat` instance whose value differs from its index is not read, so the exponent
 guard checks the exponent that evaluation uses. -/
