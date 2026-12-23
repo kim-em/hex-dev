@@ -232,7 +232,7 @@ except `unit conj`, each in order of first occurrence. -/
 structure Col where
   /-- The literal entries: each atom polynomial with the combined condition on it. -/
   lits : List (ListPoly × SignSet)
-  /-- The list of other children. `Col.step` skips `unit conj` when adding a child. -/
+  /-- The ordered list of other child formulas, each paired with `()`. -/
   oth : List (Formula × Unit)
 
 /-- Add a child to a collect state. -/
@@ -784,7 +784,8 @@ structure Inv (conj : Bool) (s : St) : Prop where
   dead : s.dead = KeySeq.anyVal (· == zsign conj) s.lits.toList
   /-- No literal's condition is `usign conj`. -/
   sign : ∀ e ∈ s.lits.toList, e.2 ≠ usign conj
-  /-- Each other child carries its key and is not `unit conj`, an atom or a node of `conj`. -/
+  /-- Each entry stores the structural hash and node count of its formula, and that formula is
+  not `unit conj`, an atom or a node of `conj`. -/
   item : ∀ e ∈ s.oth.toList,
     e.1 = key e.1.f ∧ e.1.f ≠ unit conj ∧ isAtom e.1.f = false ∧ isNode conj e.1.f = false
 
@@ -1481,8 +1482,10 @@ theorem St.fold_items (conj : Bool) {s : St} (hs : s.Good conj) (c : Col) :
   rw [KeySeq.foldl_pushL _ _ s.col.lits (KeySeq.distinct_toList hs.1.lits),
     KeySeq.foldl_pushL _ _ s.col.oth (St.distinct_oth hs.1)]
 
-/-- Starting from a state satisfying `Inv`, `absorb` of a `Good` result preserves `Inv` and, on
-the list form, agrees with adding the flattened parts of the result's formula by `Col.step`. -/
+/-- Starting from a state satisfying `Inv`, adding a `Good` result with `absorb` preserves `Inv`
+and agrees with adding to the list form by `Col.step`, in order, the parts of the result's formula
+obtained by flattening its outermost occurrences of the connective selected by `conj` from left to
+right, taking a formula with any other root constructor as one part. -/
 theorem absorb_spec (conj : Bool) {s : St} (hs : s.Inv conj) {r : Res} (hr : r.Good) :
     (absorb conj s r).Inv conj ∧
       (absorb conj s r).col = (parts conj r.toF []).foldl (Col.step conj) s.col := by
@@ -1523,9 +1526,10 @@ theorem foldl_chainParts (conj : Bool) :
     rw [chainParts, List.foldr_cons, parts_acc, List.foldl_append, List.foldl_cons]
     exact foldl_chainParts conj rs _
 
-/-- Starting from a state satisfying `Inv`, absorbing a list of `Good` results preserves `Inv`
-and, on the list form, agrees with adding the flattened parts of each result's formula in turn by
-`Col.step`. -/
+/-- Starting from a state satisfying `Inv`, adding `Good` results one at a time with `absorb`
+preserves `Inv` and agrees with folding `Col.step`, for each result in turn, over the parts of the
+result's formula obtained by flattening its outermost occurrences of the connective selected by
+`conj` from left to right, taking a formula with any other root constructor as one part. -/
 theorem foldl_absorb (conj : Bool) :
     ∀ (rs : List Res) {s : St}, s.Inv conj → (∀ r ∈ rs, r.Good) →
       (rs.foldl (absorb conj) s).Inv conj ∧ (rs.foldl (absorb conj) s).col =
@@ -1608,8 +1612,10 @@ theorem solo_spec (conj : Bool) :
       exact foldl_units conj rs hc.2 _
     · exact nomatch h
 
-/-- `chainImpl conj rs` of `Good` results is a `Good` result whose formula is `combine conj` of
-the chain's parts. -/
+/-- For `Good` inputs, `chainImpl` returns a `Good` result whose formula is `combine conj` of the
+concatenated `conj`-parts of their formulas. The `conj`-parts of a formula are obtained by
+flattening its outermost occurrences of the connective selected by `conj` from left to right,
+taking a formula with any other root constructor as one part. -/
 theorem chainImpl_spec (conj : Bool) (rs : List Res) (h : ∀ r ∈ rs, r.Good) :
     (chainImpl conj rs).Good ∧ (chainImpl conj rs).toF = combine conj (chainParts conj rs) := by
   rw [combine_eq_out]
@@ -1781,8 +1787,10 @@ theorem any_congr_mem {α : Type} {l : List α} {p q : α → Bool} (h : ∀ x �
   | cons x l ih =>
     simp only [List.any_cons, h x (by simp), ih fun y hy => h y (by simp [hy])]
 
-/-- The chain parts of `Good` results after `Res.expand dnf` are the parts of `expand dnf` of
-their formulas. -/
+/-- For `Good` inputs, expanding the results by `Res.expand dnf` and taking their `conj`-parts
+gives the concatenated `conj`-parts of the formulas after `expand dnf`. The `conj`-parts of a
+formula are obtained by flattening its outermost occurrences of the connective selected by `conj`
+from left to right, taking a formula with any other root constructor as one part. -/
 theorem chainParts_expand (conj dnf : Bool) :
     ∀ rs : List Res, (∀ r ∈ rs, r.Good) →
       chainParts conj (rs.map (Res.expand dnf)) =
@@ -1794,8 +1802,11 @@ theorem chainParts_expand (conj dnf : Bool) :
     rw [(Res.expand_spec dnf (h r (by simp))).2]
     exact congrArg _ ih
 
-/-- `chainArm conj iff rs` of `Good` results is a `Good` result whose formula is `expandChain`
-of their formulas if `iff`, and otherwise `combine conj` of their parts. -/
+/-- For `Good` inputs, `chainArm` returns a `Good` result whose formula is `expandChain conj` of
+their formulas when `iff` holds, and otherwise `combine conj` of the concatenated `conj`-parts of
+their formulas. The `conj`-parts of a formula are obtained by flattening its outermost occurrences
+of the connective selected by `conj` from left to right, taking a formula with any other root
+constructor as one part. -/
 theorem chainArm_spec (conj iff : Bool) (rs : List Res) (h : ∀ r ∈ rs, r.Good) :
     (chainArm conj iff rs).Good ∧ (chainArm conj iff rs).toF =
       (bif iff then expandChain conj (rs.map Res.toF)
