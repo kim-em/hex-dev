@@ -33,6 +33,7 @@ was discarded and nothing was rerun to obtain a cleaner reading.
 | 6 | `47f821e039` | `decideCert`, `decideCertified` and the `decide` compare group, after #12425 | 28.0–29.9 | `run6-*`, `run6-compare.txt` |
 | 7 | `460b2c5ea5` with the `decideCertified` model correction | `decideCertified` after its model correction | 37.5 | `run7-*` |
 | A/B | arms below | `qeChain`, `qeInner`, `qeBlocks`, `decideReflect`, `decideCertified`, `produceRefuteChain` | 72–80 | `abba/` |
+| A/B | `28b9234f89` against #12295 | `produceRefuteChain` | 101–104 | `reports/data/hex-virtual-subst-refute-lazy/` |
 
 Commands, from the repository root of a built tree:
 
@@ -93,7 +94,7 @@ model's own local exponent.
 | `powers` | `k * k` | 1024–16384 | inconclusive | -0.747 | Upper bound from the source: `Gauss.capPowSq` (`HexVirtualSubst/Gauss.lean:858`) makes `O(log k)` steps of one division and at most two multiplications on `Nat`s of at most `k + 1` bits, each at most schoolbook `O(k²)`; faster satisfies it. Local exponents 0.34 to 1.46. |
 | `prodZero` | `1` | 1–16384 | consistent | +0.005 | Consistent. |
 | `produceChain` | `k * Nat.log2 (k + 1)` | 1–2048 | inconclusive | -0.173 | Consistent with the model as an upper bound. Work counts (probe `probes/disp.out.txt`, modules at `fc9e63503e`): the produced refutation has `2k + 1` nodes, `k` splits and `k + 1` leaves each naming one conjunct, so `Θ(k)` steps of at most `O(log k)` each. Local exponents 1.09 to 1.32 against 1.14 to 1.50; the last interval (1.13 against 1.14) meets the model. |
-| `produceRefuteChain` | `k ^ 4` | 4–64 | inconclusive | -0.600 | Inconclusive against `k⁴`, explained: local exponents rise 2.42, 2.93, 3.47, 3.77 toward 4, the `Θ(k³)` work of the elimination and constant closing work dominating at small `k`. The `Θ(k⁴)` cost is the eager `feasible` filter that #12321 removed from `Kernel.qe`; #12295 tracks the same change here. Its size is predicted from source work in the section below. |
+| `produceRefuteChain` | `k ^ 4` | 4–64 | inconclusive | -0.600 | Inconclusive against `k⁴`, explained: local exponents rise 2.42, 2.93, 3.47, 3.77 toward 4, the `Θ(k³)` work of the elimination and constant closing work dominating at small `k`. The `Θ(k⁴)` cost is the eager `feasible` filter that #12321 removed from `Kernel.qe`; #12295 tracks the same change here. Its size is predicted from source work in the section below. Since fixed (#12295): the model is `k³ log k`, and the paired measurement in that section is about 13× faster at `k = 64`. |
 | `proveForallChain` | `k * Nat.log2 (k + 1)` | 4–2048 | inconclusive | -0.321 | Model error, corrected as for `checkRefuteChain` (same two-node certificate): the model is now `k`, and run 4 is consistent with it (β −0.045). |
 | `psatzChain` | `k * Nat.log2 (k + 1)` | 1–2048 | inconclusive | -0.174 | As `produceChain`: the Positivstellensatz producer's refutation has the same `2k + 1` nodes and `k + 1` one-conjunct leaves (probe `probes/disp.out.txt`, modules at `fc9e63503e`). Local exponents 1.10 to 1.30 against 1.14 to 1.50. |
 | `psatzCount` | `1` | 1–65536 | consistent | -0.001 | Consistent. |
@@ -507,8 +508,24 @@ Explained: the eager feasibility filter (#12295) performs `b − 1` extra tests 
 92% of the time, and within 17% at `k = 16`. At `k ≤ 8` the excess (7% and 44% of the time) is
 measured as the difference of two benchmarks on slightly different inputs, and is not resolved
 there. Cross-check: `produceRefuteChain`'s excess, 1.77, 24.6 and 367 ms at `k = 16, 32, 64`,
-matches the #12321 A/B difference on `qeChain` (arm A minus arm B, mean of the two rounds), 1.85, 24.9 and 363 ms. Fix scheduled before the
-library's Phase 6 to 7 transition.
+matches the #12321 A/B difference on `qeChain` (arm A minus arm B, mean of the two rounds), 1.85, 24.9 and 363 ms.
+
+Fixed (#12295), before the library's Phase 6 to 7 transition: `produceRefuteLoop` tests a ranked
+candidate's feasibility only when its search reaches it, making the same elimination attempts in
+the same order (the conformance differential guard against the eager reference matches results
+and ticks; the regenerated fixtures are byte-identical). The model is now `k³ log k`, as
+`qeChain`'s. A paired measurement (`reports/data/hex-virtual-subst-refute-lazy/`; arm A main
+`28b9234f89`, arm B the fix; A, B, B, A, one CPU, 1-minute load 101 to 104), medians:
+
+| k | 4 | 8 | 16 | 32 | 64 |
+|---|---|---|---|---|---|
+| A (r1, r4) | 70.4, 64.6 µs | 372, 340 µs | 2.83, 2.61 ms | 32.3, 29.0 ms | 428, 389 ms |
+| B (r2, r3) | 54.0, 49.5 µs | 206, 190 µs | 0.897, 0.838 ms | 4.91, 4.55 ms | 33.4, 30.7 ms |
+
+At `k = 64` the fix is 12.7× to 13.9× faster, as the counts predict (about 13×); the result
+hashes agree between the arms on every rung. Against `k³ log k`, arm B is inconclusive and
+faster than the model (β −0.884 and −0.887), with local exponents 1.94, 2.14, 2.44 and 2.76 (r3)
+rising toward 3: the finite-range shape of `qeChain`, whose disposition above applies.
 
 ## Open findings
 

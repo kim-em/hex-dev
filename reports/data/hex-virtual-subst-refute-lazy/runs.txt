@@ -1,0 +1,4 @@
+r1 arm A rc=0 cpu=100 load_before=101.58 47.35 36.05 load_after=104.26 48.81 36.58 2026-12-23T06:50:58Z
+r2 arm B rc=0 cpu=100 load_before=104.26 48.81 36.58 load_after=104.26 48.81 36.58 2026-12-23T06:51:01Z
+r3 arm B rc=0 cpu=100 load_before=104.26 48.81 36.58 load_after=103.35 49.54 36.89 2026-12-23T06:51:04Z
+r4 arm A rc=0 cpu=100 load_before=103.35 49.54 36.89 load_after=103.35 49.54 36.89 2026-12-23T06:51:06Z
