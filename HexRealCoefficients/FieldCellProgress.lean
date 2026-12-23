@@ -184,12 +184,9 @@ theorem FieldRootSigns.Table.build_entries {Ctx : Type u} [DecidableEq Ctx]
     table.entries = formula.polys.map (fun atom =>
       ⟨atom, Vector.ofFn fun i => cert.queryAt sign FieldDecision.point context head
         (query atom) i⟩) := by
-  unfold FieldRootSigns.Table.build at built
-  dsimp only at built
-  split at built
-  · cases Option.some.inj built
-    rfl
-  · contradiction
+  rw [(FieldRootSigns.Table.build_eq_rows sign FieldDecision.point context head cert query
+    formula table built).1]
+  rfl
 
 /-- Every retained row from the actual producer passes finite replay. The
 proof visits duplicate rows too and derives each query from the checked
