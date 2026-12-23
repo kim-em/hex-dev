@@ -793,15 +793,15 @@ load average 108 to 266. Its median times:
 - **Before `virtual_subst`.** It proves `q1`, `q4` and `n3` 13 to 40% faster
   than `virtual_subst`, and fails in about the time `virtual_subst` takes to
   decline. On the goals only later methods prove, a failed `psatz` adds 100
-  to 112 ms (`n2`, `n6`). Its value is the polynomial goals on which the
-  methods before it did not finish within 60 s when it was added. #11386
+  to 112 ms (`n2`, `n6`). Its value is the polynomial goals on which `rcf`
+  without it did not finish within 60 s when it was added. #11386
   selected ten goals on which `rcf` timed out at 60 s (competition
   inequalities and Mathlib `nlinarith` goals,
   [#11386](https://github.com/kim-em/hex-dev/pull/11386)); `psatz` proved
   nine of them then, and the tenth, the product bounded on a box
   (`zulip:z14`), with the degeneracy case splits of the second search
   ([#11460](https://github.com/kim-em/hex-dev/pull/11460)) (single
-  observations, not retained). The other methods have since become faster on some of them: in
+  observations, not retained). In
   `reports/data/rcf-usefulness/method-attempts.jsonl`, at the tree its `rev`
   field records, another method alone proves 7 of the ten, 4 of them within
   1.7 s (`virtual_subst` on `aime_1984_p15`, line 536, and on the
@@ -823,12 +823,12 @@ load average 108 to 266. Its median times:
   decides 27 instances with and without `psatz`, losing none, and `psatz`
   alone decides 2 (single observation, #11386, not retained). When `psatz`
   was added, `rcf` proved 10 more goals of the 486-goal `rcf` usefulness
-  corpus, all of them through `psatz`: 8 on which it had timed out at 60 s
+  corpus, all of which `psatz` alone proves: 8 on which it had timed out at 60 s
   and 2 on which it had failed. It lost one borderline goal
   (`Imo2008Q4.lean:54:6`) that times out at 60 s in both arms when rerun.
-  With the degeneracy splits (#11460) it proved the box (`zulip:z14`) and,
-  depending on host load, the borderline goal again, and lost none (single
-  observations, not retained).
+  With the degeneracy splits (#11460), on the 313 goals on which `psatz` had
+  failed, it proved the box (`zulip:z14`) and, depending on host load, the
+  borderline goal again, and lost none (single observations, not retained).
   `reports/data/rcf-usefulness/method-attempts.jsonl` retains each method
   alone and `rcf` on the 486 goals of the corpus, on the tree its `rev`
   field records. By its `status` field, `psatz` alone (rows with `arm` `"m:psatz"`) proves 175
@@ -907,12 +907,14 @@ These work bounds are strategy bounds with a fixed default, not size budgets:
 they do not decline a goal for its size, they end an incomplete method's
 attempt once more work is unlikely to pay, so that the next method runs. They
 are reachable only through `Psatz.Options`, not through tactic syntax. They are
-kept because the corpus shows they pay: without them, a failing `psatz` search
-that does not exhaust its ladder runs to the heartbeat limit, and on the
-measured slow goals that proves nothing more (single observation: a paired
-AB/BA on the 8 slowest `psatz` goals of the usefulness corpus,
-[#11917](https://github.com/kim-em/hex-dev/pull/11917), not a retained
-benchmark).
+kept because removing them costs time and proves nothing more on the
+measured slow goals (single observation: a paired AB/BA on the 8 slowest
+`psatz` goals of the usefulness corpus, with no work bound on the last
+search, [#11917](https://github.com/kim-em/hex-dev/pull/11917), not a
+retained benchmark). At the dispatch allowance (`maxHeartbeats 200000`) the
+six failures went from 0.17–0.89 s to 1.2–3.8 s, two of them to the
+heartbeat limit, and uncapped from 0.15–0.87 s to 1.2–14.2 s. No goal was
+gained or lost.
 
 On the 53 real-tactic sweep instances at the default `maxHeartbeats`
 (paired AB/BA trials, one pinned CPU each, with a wall-clock cap), removing
