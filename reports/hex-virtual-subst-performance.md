@@ -526,7 +526,7 @@ and ticks; the regenerated fixtures are byte-identical). The model is now `k³ l
 
 B is the first version of the fix; B2 is the final code, which keeps the eager loop's binds and
 whose generated C differs, so it was measured in a second pair (r5 to r8, 1-minute load 16 to 18).
-At `k = 64` the adjacent pairs give 12.7× and 12.8× for B (11.7× to 13.9× across all four
+At `k = 64` the adjacent pairs give 12.7× and 12.8× for B (11.6× to 13.9× across all four
 combinations) and 12.5× and 12.7× for B2, as the counts predict (about 13×); the result hashes
 agree on every rung across all eight runs. Against `k³ log k`, B2 is inconclusive and faster than
 the model (β −0.853 and −0.863), with local exponents 1.90, 2.20, 2.46 and 2.75 (r7) rising toward

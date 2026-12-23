@@ -21,8 +21,10 @@ Second pair, r5 to r8 (A, B2, B2, A, one CPU, 1-minute load 16 to 18): B2 is the
 9bb526003a, which restructures the lazy search to keep the eager loop's binds. Its generated C
 for HexVirtualSubst.Refute differs from 15f88c3829's: comparing the functions whose names contain
 produceRefute one by one (bodies extracted from the two .lake/build/ir/HexVirtualSubst/Refute.c
-files and compared textually), all 57 differ or are renamed, so the first pair does not measure
-the final code and this pair was run. B2 against k^3 log k: inconclusive, faster than the model
+files and compared textually, signatures included): of 57 such names, 45 definitions differ, 8
+appear only in the old file and 4 only in the new, so the first pair does not measure the final
+code and this pair was run. B2 against k^3 log k: inconclusive, faster than the model
 (beta -0.853 and -0.863), local exponents 1.90, 2.20, 2.46, 2.75 (r7), the qeChain shape again.
 At k = 64 the adjacent pairs give 12.5x (r5/r6) and 12.7x (r8/r7). The result hashes agree on
-every rung across all eight runs. The B2 exports also record main's commit, for the reason above.
+every rung across all eight runs. All four r5 to r8 exports record 9bb526003a, the HEAD of the checkout they were started from;
+the A runs used the executable built at 28b9234f89, the B2 runs the one built at 9bb526003a.
