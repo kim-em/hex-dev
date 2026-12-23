@@ -8,10 +8,11 @@ module
 
 public import HexRealTactic
 
-/-! `rcf` on representative goals, each decided by automatic dispatch: one goal for each method
+/-! `rcf` on representative goals, each decided through dispatch: one goal for each method
 that dispatch reaches first (the univariate method, `psatz`, `virtual_subst`, `nra` and `cad`,
 taken from the goals of `scripts/bench/real_tactic_dispatch.py`), a goal with a hypothesis, a
-purified goal, a linear substitution, a universal conjunction and a goal over `ℚ`. -/
+purified goal, a linear substitution (with dispatch restricted to `nra`), a universal conjunction
+and a goal over `ℚ`. -/
 
 public section
 namespace HexRealTactic.ProofProbe

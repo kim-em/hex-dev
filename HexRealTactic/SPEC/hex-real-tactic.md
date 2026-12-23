@@ -780,52 +780,55 @@ load average 108 to 266. Its median times:
 | --- | --- | --- | --- |
 | u1 | failed 96 ms | q4 | proved 167 ms |
 | u3 | failed 86 ms | n2 | failed 100 ms |
-| u5 | failed 77 ms | n3 | proved 272 ms |
+| u5 | failed 76 ms | n3 | proved 272 ms |
 | q1 | proved 138 ms | n4 | failed 113 ms |
 | n6 | failed 112 ms | others | skipped (existential) |
 
-- **After the univariate method.** A `psatz` attempt costs 77 to 113 ms
+- **After the univariate method.** A `psatz` attempt costs 76 to 113 ms
   even when it fails at once: reifying the goal and evaluating its kernel
   form, which `virtual_subst` also pays. In first place it would add that to
-  every univariate win of 4 to 14 ms. Second, it costs a univariate goal
+  every univariate win of 5 to 14 ms. Second, it costs a univariate goal
   nothing, since the univariate method proves it first or ends dispatch with
   a checked false verdict.
 - **Before `virtual_subst`.** It proves `q1`, `q4` and `n3` 13 to 40% faster
   than `virtual_subst`, and fails in about the time `virtual_subst` takes to
   decline. On the goals only later methods prove, a failed `psatz` adds 100
-  to 113 ms (`n2`, `n6`). Its value is the polynomial goals on which the
-  methods before it did not finish within 60 s when it was added: of ten
-  goals on which `rcf` timed out at 60 s then (competition inequalities and
-  Mathlib `nlinarith` goals,
-  [#11386](https://github.com/kim-em/hex-dev/pull/11386)), it proves all
-  ten. The other methods have since become faster on some of them: in
+  to 112 ms (`n2`, `n6`). Its value is the polynomial goals on which the
+  methods before it did not finish within 60 s when it was added. #11386
+  selected ten goals on which `rcf` timed out at 60 s (competition
+  inequalities and Mathlib `nlinarith` goals,
+  [#11386](https://github.com/kim-em/hex-dev/pull/11386)); `psatz` proved
+  nine of them then, and the tenth, the product bounded on a box
+  (`zulip:z14`), with the degeneracy case splits of the second search
+  ([#11460](https://github.com/kim-em/hex-dev/pull/11460)) (single
+  observations, not retained). The other methods have since become faster on some of them: in
   `reports/data/rcf-usefulness/method-attempts.jsonl`, at the tree its `rev`
   field records, another method alone proves 7 of the ten, 4 of them within
   1.7 s (`virtual_subst` on `aime_1984_p15`, line 536, and on the
   `VerySmallDoubling.lean` goals at 476:8 and 545:2, lines 435 and 568;
   `nra` and `virtual_subst` on `Poisson.lean:93:29`, lines 1651 and
-  2340). In one pinned run at the current code,
+  2340). One pinned run at the current code reruns the ten after the
+  degeneracy splits,
   `reports/data/hex-real-tactic-psatz-ten.jsonl` (the `m:psatz` arm of the
   usefulness harness on `minif2f:Test/imo_1964_p2`,
   `minif2f:Valid/imo_1961_p1`, `minif2f:Test/imo_1983_p6`,
   `compfiles:imo1984_p1`, `minif2f:Test/amc12b_2002_p19`,
   `minif2f:Valid/aime_1984_p15`, the `VerySmallDoubling.lean` goals at 476:8
   and 545:2, `Poisson.lean:93:29` and `zulip:z14`), each is proved, with
-  `ms` from 144 to 372. When `psatz` was added, `virtual_subst` first ran
-  long in kernel replay or failed on them (single observation, #11386, not
-  retained). One of them, the product bounded on a box (`zulip:z14`), needs
-  the degeneracy case splits of the second search (#11460).
+  `ms` from 144 to 372.
 - **On the larger benchmarks.** On the 53 instances of
   `reports/data/hex-real-tactic-sweep-instances.txt`
   (`scripts/bench/real_tactic_sweep.py`, its `psatz` arm, and `rcf` without
   `psatz` as `rcf (methods := [.rcf, .virtualSubst, .nra, .cad])`), `rcf`
-  decides the same instances with and without `psatz`, and `psatz` alone
-  decides few of them (single observation, #11386, not retained). When
-  `psatz` was added, `rcf` proved 10 goals of the `rcf` usefulness corpus
-  that it had not proved within 60 s, all of them through `psatz`, and lost
-  one borderline goal that times out at 60 s in both arms when rerun; with
-  the degeneracy splits (#11460) it proved one more goal (the box) and lost
-  none (single observations, not retained).
+  decides 27 instances with and without `psatz`, losing none, and `psatz`
+  alone decides 2 (single observation, #11386, not retained). When `psatz`
+  was added, `rcf` proved 10 more goals of the 486-goal `rcf` usefulness
+  corpus, all of them through `psatz`: 8 on which it had timed out at 60 s
+  and 2 on which it had failed. It lost one borderline goal
+  (`Imo2008Q4.lean:54:6`) that times out at 60 s in both arms when rerun.
+  With the degeneracy splits (#11460) it proved the box (`zulip:z14`) and,
+  depending on host load, the borderline goal again, and lost none (single
+  observations, not retained).
   `reports/data/rcf-usefulness/method-attempts.jsonl` retains each method
   alone and `rcf` on the 486 goals of the corpus, on the tree its `rev`
   field records. By its `status` field, `psatz` alone (rows with `arm` `"m:psatz"`) proves 175
@@ -858,10 +861,10 @@ trace times on two trees:
   `kissing_2_4`.
   `virtual_subst` proves the three cases in about 18 s each. On
   `kissing_2_4` it declines after 10 s and `nra` refutes the goal in 12.6 s;
-  without #11306, the front-end timed out at 900 s on this goal in the
-  end-to-end run of the `virtual_subst` coverage sweep, still inside
-  `virtual_subst` (`reports/20261214-virtual-subst-reorder.md`, the
-  `kissing/kissing_2_4` row).
+  without #11306, `by virtual_subst` timed out at 900 s on this goal in
+  the end-to-end run of the `virtual_subst` coverage sweep
+  (`reports/20261214-virtual-subst-reorder.md`, the `kissing/kissing_2_4`
+  row: 901 s in the `gauss` column).
 
 Dispatch keeps its fixed method order for these goals. The slow declines are
 a cost of `virtual_subst` that #11306 removes, and running `nra` first on
@@ -1209,14 +1212,13 @@ inputs, not performance claims.
   `factOf` call in `pointOfM`, a Horner evaluation in `BPoly.evalAt`, takes
   1.28 s with no tick (#12161). At `Q 256` `Point.counts` checks every fact
   of a chain point with no tick, giving gaps of 4.8 to 5.0 s (#12160), and
-  1.4 s pass between the last tick and the return of `solveEIO`, against
-  2 ms at `Q 64` (#12132, comment 7864320421). Single observation (#12160, #12161, #12132), not a retained benchmark.
+  1.4 s pass between the last tick and the return of `solveEIO` (#12132,
+  comment 7864320421). Single observation (#12160, #12161, #12132), not a retained benchmark.
 - **Freeing an unused `cad` certificate.** When the quantifier-free answer
   given to `cad` is wrong (the outcome `wrong`), `proveM` drops the
   certificate of the answer it computed itself after checking it, and
   freeing it runs with no tick: 972 ms at `N 64`, the 64-member
-  nullified-fibre goal of #12132, against 4 ms on the `cad` corpus (#12132,
-  comment 7864320421). Single observation (#12132), not a retained benchmark.
+  nullified-fibre goal of #12132 (#12132, comment 7864320421). Single observation (#12132), not a retained benchmark.
 - **The pure link span in `cad` export.** `Cert.linkWith`, the Horner
   evaluation, sign witnesses and walk over the parent sample's coordinates
   that `linkOfM` runs for each link of the export, has no tick. On S4 the
@@ -1280,7 +1282,8 @@ is one.
   product per power of the generator, through eliminants of degree up to
   about 512. In one observation at main `24eb775931`, `nra` exhausts its
   allowance of 200000 heartbeats after 403 s, and the longest gap between
-  ticks is 109 ms (#12176). Single observation (#12176), not a retained benchmark.
+  ticks is 109 ms (#12306); the trace-pairing coordinate recovery it spends
+  the time in is #12176. Single observation (#12306), not a retained benchmark.
 
 On the goal below, `nra` finds and exports the refutation quickly, but the
 kernel check of the certificate takes longer than the 60 s timeout of the
