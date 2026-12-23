@@ -1035,8 +1035,9 @@ where
     | 0, acc => acc
     | k + 1, acc => if cap < acc then cap + 1 else go k (capMul cap acc a)
 
-/-- `capPowShort cap a k` and `capPow cap a k` both compute `min (a ^ k) (cap + 1)` by the same
-loop of capped multiplications. -/
+/-- `capPowShort cap a k` and `capPow cap a k` both return `min (a ^ k) (cap + 1)`. They return
+`1` at exponent zero, return `a` for positive exponents when `a ≤ 1`, and use the same capped
+multiplication loop otherwise. -/
 theorem capPowShort_eq (cap a k : Nat) : capPowShort cap a k = capPow cap a k := by
   have hgo : ∀ k acc, capPowShort.go cap a k acc = capPow.go cap a k acc := by
     intro k
