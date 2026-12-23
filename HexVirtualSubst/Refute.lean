@@ -978,11 +978,11 @@ theorem expandAt_spec {cs : Conjuncts} {flat : Bool} {i : Nat} (p : Formula) (hs
 `flat`, no conjunct is a conjunction. The conjuncts of a right branch are computed only if
 the left branch is accepted. -/
 structure Pending where
-  /-- The number of coordinates in the pending conjuncts. -/
+  /-- The ambient number of coordinates for the pending check. -/
   n : Nat
   /-- A thunk holding the conjunct sequence for this pending check. -/
   cs : Thunk Conjuncts
-  /-- When `true`, no conjunct is a conjunction. -/
+  /-- The flag asserting that no pending conjunct is a conjunction. -/
   flat : Bool
   /-- The refutation to check. -/
   r : Refutation
@@ -1480,9 +1480,9 @@ structure Tags where
   close : Option Nat
   /-- The index of the first disjunction or biconditional. -/
   split : Option Nat
-  /-- The index of the first conjunct that passes the `≠` test. -/
+  /-- The first index whose conjunct satisfies the supplied predicate `ne`. -/
   ne : Option Nat
-  /-- The number of conjuncts that pass the `≠` test. -/
+  /-- The number of conjuncts satisfying the supplied predicate `ne`. -/
   nes : Nat
 
 /-- The tags of two adjacent runs. -/
