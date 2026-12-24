@@ -709,11 +709,11 @@ SPECs of the individual libraries list the remaining internal limits.
 :::
 
 The three limits that grow with the heartbeat limit are 1000 times the
-`maxHeartbeats` option in effect when the method runs, where `maxHeartbeats 0`
-counts as 200000. Under `maxHeartbeats 0` they are therefore 200000000, and
+`maxHeartbeats` option in effect when the method computes them, where `0`
+counts as 200000. When that option is `0` they are therefore 200000000, and
 raising them from there needs a value above 200000. When `rcf` proves the
-conjuncts of a goal separately, it lowers the option for each conjunct to what
-the declaration's budget has left.
+conjuncts of a goal separately under a finite budget, the option in effect for
+each conjunct is at most what the declaration's budget has left.
 
 Two examples of a method declining a step it could not interrupt:
 
