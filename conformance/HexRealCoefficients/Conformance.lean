@@ -145,7 +145,8 @@ benchmarks (`bench/HexRCF`), not to this merge-gating module.
 * the request ladder is `2⁻⁴, 2⁻⁸, 2⁻¹⁶, 2⁻³², 2⁻⁶⁴`, each the square of the
   previous one;
 * the shipped `π` enclosure is Mathlib's twenty-digit interval for requests at
-  `2⁻⁶⁰` and above, and below it is a different, Machin-series enclosure of
+  `2⁻⁶⁰` and above, and below it is a different enclosure (the SPEC's Machin
+  series; the cases check its selection and width, not its derivation) of
   width at most the request, strictly narrower at `2⁻⁸⁰` than at `2⁻⁶¹` and at
   `2⁻¹²⁰` than at `2⁻⁸⁰`;
 * `RealFormula.bound q` is the positive-denominator polynomial of `x - q`;
@@ -168,8 +169,8 @@ benchmarks (`bench/HexRCF`), not to this merge-gating module.
 * empty half-open domains and empty formulas;
 * singleton bounds, duplicate and missing providers, stale versions and
   resource declines;
-* nested quantifiers rejected by the adapter, and zero and negative guard
-  endpoints;
+* nested quantifiers rejected by the adapter, and zero and negative inputs
+  to `RealFormula.bound`;
 * the open-endpoint infinitesimal witness, and a negated formula whose row
   fails the truth premise;
 * an existential whose witness lies outside the coefficient field.
@@ -308,7 +309,8 @@ private def pair : Array CommonPrepare.Leaf := #[leaf generatorPoly, leaf square
 /-! ## Fixed-field programs
 
 `FieldProgram.run` evaluates nodes in order. It declines a value above `Limits.bits`, a
-product or inverse above `Limits.work`, and a division by a zero node, naming that node.
+product or inverse above `Limits.work`, and a division whose divisor node is zero, naming
+the dividing node.
 When every division has a nonzero divisor, limits at least `FieldProgram.need` let it agree
 with the unguarded `FieldProgram.plain` (`FieldProgram.run_eq`). -/
 
@@ -531,19 +533,15 @@ run_meta do
     q(∀ x : ℝ, x ^ 2 + Real.sqrt 2 < 0)
   logInfo m!"{[guarded, root, refuted]}"
 
-/--
-info: 'Hex.RCF.RealCoefficients.Conformance.totalGuarded' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms Hex.RCF.RealCoefficients.Conformance.totalGuarded
+-- Both proofs use only the standard axioms.
+run_meta do
+  for name in [`Hex.RCF.RealCoefficients.Conformance.totalGuarded,
+      `Hex.RCF.RealCoefficients.Conformance.totalRoot] do
+    for axiomName in ← collectAxioms name do
+      unless [``propext, ``Classical.choice, ``Quot.sound].contains axiomName do
+        throwError "{name} depends on {axiomName}"
 
-/--
-info: 'Hex.RCF.RealCoefficients.Conformance.totalRoot' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms Hex.RCF.RealCoefficients.Conformance.totalRoot
-
--- `Coordinates.checkDomains` validates prepared coordinates without retaining theorems.
+-- `Coordinates.checkDomains` validates prepared coordinates and adds no declarations.
 /--
 info: [none, none, some (rcf: prepared coefficient environment omitted an original divisor)]
 -/
@@ -558,8 +556,12 @@ run_meta do
     throwError "preparation declined"
   -- Typical: one original divisor `√2` with its proof; edge: no divisor; adversarial: the
   -- proof of the original divisor dropped.
-  logInfo m!"{[← domains guarded, ← domains plain,
-    ← domains {guarded with divisorProofs := #[]}]}"
+  let before := (← getEnv).constants.map₂.toList.length
+  let results := [← domains guarded, ← domains plain,
+    ← domains {guarded with divisorProofs := #[]}]
+  unless (← getEnv).constants.map₂.toList.length == before do
+    throwError "checkDomains retained declarations"
+  logInfo m!"{results}"
 
 end Total
 
