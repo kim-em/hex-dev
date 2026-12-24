@@ -31,6 +31,8 @@ register_option Hex.RealClosure.batchLookups : Bool := {
 namespace Hex.RealClosure.Algebraic.KernelReplay.FiniteData.NativeBatch
 open Lean Meta
 
+/-- Whether `name` is a non-imported definition with no compiled IR declaration (`IR.findEnvDecl`).
+`prepare` skips lookups that mention such a constant. -/
 private def unavailable (environment : Environment) (name : Name) : Bool :=
   if environment.isImportedConst name then false
   else match environment.find? name with

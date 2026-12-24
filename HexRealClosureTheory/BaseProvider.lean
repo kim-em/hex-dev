@@ -52,6 +52,9 @@ inductive RealPrefix.Model (registry : Registry) : Type 1
 @[expose] noncomputable def RealPrefix.Model.rational (registry : Registry) : Model registry :=
   .pack .base (RealChain.interpretBase registry) .base
 
+/-- The context of `RealPrefix.Model.rational registry` is the packed rational prefix
+`.pack (.rational registry)`, by `rfl`. The public `RealPrefix.Model.rational_context` is proved
+through this private theorem rather than by a literal `rfl` body. -/
 private theorem rational_context_proof (registry : Registry) :
     (RealPrefix.Model.rational registry).context = .pack (.rational registry) := rfl
 

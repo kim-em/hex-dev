@@ -54,6 +54,8 @@ open scoped Hex.OrderedFn.Infinitesimal
 attribute [local instance 2000] Field.toGrindField
 variable {F : Type} [Field F] [DecidableEq F] [LinearOrder F] [IsStrictOrderedRing F]
 
+/-- The infinitesimal sign `Infinitesimal.sign orderSign q` over the base sign `orderSign` equals
+`orderSign q` computed in the linear order of `Hex.RationalFn F`. -/
 private theorem inner_orderSign (q : Hex.RationalFn F) :
     Hex.OrderedFn.Infinitesimal.sign Hex.OrderedFn.orderSign q = Hex.OrderedFn.orderSign q := by
   rw [Hex.OrderedFn.Infinitesimal.orderSign_eq]

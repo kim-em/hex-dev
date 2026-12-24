@@ -332,6 +332,9 @@ private theorem count_ext (a b : RealRootCount) (root : a.root = b.root)
 theorem Map.Model.entry (model : source.Model original) (e : Tower.RootEntry parent) :
     (source.entry e).root.toReal = e.denote original := model.root e.root
 
+/-- Given `model : source.Model original`, if `parent.roots p` returns `.finite out`, then
+`s ∈ out.map source.entry` exactly when `s.root.toReal` is a root of `p` interpreted in `original`
+and `s.multiplicity` is its root multiplicity. -/
 private theorem entries_spec (model : source.Model original) (p : DensePoly parent.Value)
     {out : List (Tower.RootEntry parent)} (returned : parent.roots p = .finite out)
     (s : RealRootCount) :
@@ -349,6 +352,8 @@ private theorem entries_spec (model : source.Model original) (p : DensePoly pare
     exact ⟨e, present, count_ext _ _
       (RealAlgebraicNumber.toReal_injective ((model.entry e).trans value)) multiplicity⟩
 
+/-- Given `model : source.Model original`, if `parent.roots p` returns `.finite out`, the real
+values of the roots of `out.map source.entry` are strictly increasing. -/
 private theorem entries_sorted (model : source.Model original) (p : DensePoly parent.Value)
     {out : List (Tower.RootEntry parent)} (returned : parent.roots p = .finite out) :
     (out.map source.entry).Pairwise (fun a b => a.root.toReal < b.root.toReal) := by
@@ -358,6 +363,9 @@ private theorem entries_sorted (model : source.Model original) (p : DensePoly pa
   intro a b less
   simpa only [model.entry] using less
 
+/-- Given `model : source.Model original`, if `(source.polynomial p).roots` returns `.finite out`,
+then `s ∈ out.toList` exactly when `s.root.toReal` is a root of `p` interpreted in `original` and
+`s.multiplicity` is its root multiplicity. -/
 private theorem backend_spec (model : source.Model original) (p : DensePoly parent.Value)
     {out : Array RealRootCount} (returned : (source.polynomial p).roots = .finite out)
     (s : RealRootCount) :

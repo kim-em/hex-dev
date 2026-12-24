@@ -33,6 +33,9 @@ namespace Hex.RealClosure.BaseContext
 
 open OrderedFn OrderedFn.Oracle
 
+/-- The coefficient arrays of `f`, numerator first and denominator second.
+`RealModel.eval_interpret` reads `Prod.fst` as the numerator and `Prod.snd` as the denominator
+through `fraction_arrays`. -/
 private def fractionParts {K : Type} [Lean.Grind.Field K] [DecidableEq K]
     (f : RationalFn K) : Array K × Array K := (f.num.coeffs, f.den.coeffs)
 
@@ -164,6 +167,9 @@ theorem RealContext.provider_unique {registry : Registry} {K : Type}
     (Contains.endpoints_tendsto (fun n => contains τ left (Real.precision n)) widths).1
     (Contains.endpoints_tendsto (fun n => contains σ right (Real.precision n)) widths).1
 
+/-- Chain form of `RealContext.provider_unique`: if `registry key = some bounds` and both `τ` and
+`σ` lie in `bounds δ` for every positive `δ`, then `τ = σ`, given the termination witnesses `sp`
+and `ap` for the chain's attempts at that provider. -/
 private theorem RealChain.provider_unique {registry : Registry} {K : Type}
     [Lean.Grind.Field K] [DecidableEq K]
     {approx : K → Rat → Bounds} {sign : K → Int}

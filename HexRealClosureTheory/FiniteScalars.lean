@@ -25,9 +25,16 @@ adds no records after the predecessor point was chosen.
 namespace Hex.RealClosure.Algebraic.KernelReplay.FiniteData
 open Lean Meta
 
+/-- Whether the inferred type of `proof` is definitionally equal to `type`, tested at full
+transparency at the caller's metavariable depth. -/
 private def proofMatches (proof type : Expr) : MetaM Bool := do
   withTransparency .all (isDefEq (← inferType proof) type)
 
+/-- Search the literal list `entries`: for each entry `value`, apply each projection in `fields` to
+`data value member`, where `member` proves `value ∈ entries`, and return the first result whose
+type has the same head as `type` and is definitionally equal to it. Returns `none` if `fields` is
+empty or nothing matches, and throws if a visited tail does not reduce to `List.cons` or
+`List.nil`. -/
 private def inventory (entries data : Expr) (fields : Array Name) (type : Expr) :
     MetaM (Option Expr) := do
   if fields.isEmpty then return none

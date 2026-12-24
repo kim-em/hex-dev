@@ -69,6 +69,9 @@ variable [IsRealClosed K]
   roots.roots.map (Root.value φ hz h1 ha hs hm hnat hsign)
 
 include hz h1 ha hs hm hnat hsign hn hi in
+/-- If `buildRoots` accepts `head` between `lower` and `upper` with descriptors `out`, then `x` is
+the root of a descriptor in `out` exactly when `x` is a root of the interpreted `head` lying in
+`InInterval` of the interpreted endpoints. -/
 private theorem enumeration_coverage {context : Ctx} {head : DensePoly E}
     {lower upper : Endpoint E} {out : List (SignDet.Descriptor E Ctx sign context)}
     (accepted : SignDet.Descriptor.buildRoots sign context head lower upper = .ok (some out))

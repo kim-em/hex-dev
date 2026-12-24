@@ -105,6 +105,8 @@ theorem BaseTower.hom_ext (n : Nat)
         FieldEmbedding.constants_value] using DFunLike.congr_fun coefficients a
     · simpa only [BaseTower.generator] using images ⟨0, by omega⟩
 
+/-- After transporting `map.rationalFunctions` along `depth : m + 1 = n`, it sends generator `0`
+of `BaseTower n` to `RationalFn.X`. -/
 private theorem lifted_outer {K : Type} [Lean.Grind.Field K] [DecidableEq K]
     {m n : Nat} (map : FieldEmbedding (BaseTower m) K) (depth : m + 1 = n) :
     (depth ▸ (show FieldEmbedding (BaseTower (m + 1)) (RationalFn K) from
@@ -115,6 +117,9 @@ private theorem lifted_outer {K : Type} [Lean.Grind.Field K] [DecidableEq K]
   change map.rationalFunctions.value RationalFn.X = RationalFn.X
   exact FieldEmbedding.rationalFunctions_X map
 
+/-- After transporting `map.rationalFunctions` along `depth : m + 1 = n`, it sends generator
+`i + 1` of `BaseTower n` to the constant `RationalFn.C` of the image under `map` of generator `i`
+of `BaseTower m`. -/
 private theorem lifted_inner {K : Type} [Lean.Grind.Field K] [DecidableEq K]
     {m n : Nat} (map : FieldEmbedding (BaseTower m) K) (depth : m + 1 = n) (i : Fin m) :
     (depth ▸ (show FieldEmbedding (BaseTower (m + 1)) (RationalFn K) from

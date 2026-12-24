@@ -144,18 +144,6 @@ theorem check_product_map {F K : Type*} [Field F] [DecidableEq F]
     Polynomial.map_list_prod, Polynomial.map_pow,
     List.map_map, Function.comp_def] using hbase
 
-/-- Accepted rational replay has the same factorization after mapping to ℝ. -/
-theorem check_product_real (f : DensePoly Rat) (unit : Rat)
-    (entries : Array (DensePoly Rat × Nat))
-    (h : check f (.factors unit entries) = true) :
-    (HexPolyTheory.toPolynomial f).map (Rat.castHom ℝ) =
-      Polynomial.C (unit : ℝ) *
-        (entries.toList.map fun entry =>
-          ((HexPolyTheory.toPolynomial entry.1).map (Rat.castHom ℝ)) ^
-            entry.2).prod := by
-  simpa only [Rat.coe_castHom] using
-    check_product_map (Rat.castHom ℝ) f unit entries h
-
 /-- Powers of a nonzero polynomial over a field remain nonzero. -/
 private theorem polynomial_pow_ne_zero {K : Type*} [Field K]
     (p : Polynomial K)
@@ -238,6 +226,9 @@ private theorem separable_rootMultiplicity_one {K : Type*} [Field K]
     (Polynomial.rootMultiplicity_le_one_of_separable hsep x)
     ((Polynomial.rootMultiplicity_pos hsep.ne_zero).mpr hroot)
 
+/-- For a list `l` of pairwise coprime separable polynomials with labels, if `x` is a root of the
+polynomial of `selected ∈ l`, then the sum over `l` of each label times the root multiplicity of
+`x` in its polynomial equals the label of `selected`. -/
 private theorem rootMultiplicity_label {K : Type*} [Field K]
     (l : List (Polynomial K × Nat))
     (selected : Polynomial K × Nat) (x : K) :

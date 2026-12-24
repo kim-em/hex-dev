@@ -70,6 +70,9 @@ theorem entry_real {context : Nat} (e : Roots.Entry (Sturm.orderSign : Rat → I
     (entry e).root.toReal = e.value ratCast ratZero ratOne ratAdd ratSub ratMul ratNat ratSign :=
   canonical_real e.root
 
+/-- If `Roots.roots Sturm.orderSign context p` returns `.finite out`, then `s ∈ out.map entry`
+exactly when `s.root.toReal` is a root of `realPoly p` and `s.multiplicity` is its root
+multiplicity. -/
 private theorem entries_spec {context : Nat} (p : DensePoly Rat)
     {out : List (Roots.Entry (Sturm.orderSign : Rat → Int) context)}
     (returned : Roots.roots Sturm.orderSign context p = .finite out) (s : RealRootCount) :
@@ -89,6 +92,8 @@ private theorem entries_spec {context : Nat} (p : DensePoly Rat)
     exact ⟨e, present, count_ext _ _
       (RealAlgebraicNumber.toReal_injective ((entry_real e).trans value)) multiplicity⟩
 
+/-- If `Roots.roots Sturm.orderSign context p` returns `.finite out`, the real values of the roots
+of `out.map entry` are strictly increasing. -/
 private theorem entries_sorted {context : Nat} (p : DensePoly Rat)
     {out : List (Roots.Entry (Sturm.orderSign : Rat → Int) context)}
     (returned : Roots.roots Sturm.orderSign context p = .finite out) :
@@ -100,6 +105,8 @@ private theorem entries_sorted {context : Nat} (p : DensePoly Rat)
   intro a b less
   simpa only [entry_real] using less
 
+/-- If `(polynomial p).roots` returns `.finite out`, then `s ∈ out.toList` exactly when
+`s.root.toReal` is a root of `realPoly p` and `s.multiplicity` is its root multiplicity. -/
 private theorem backend_spec (p : DensePoly Rat) {out : Array RealRootCount}
     (returned : (polynomial p).roots = .finite out) (s : RealRootCount) :
     s ∈ out.toList ↔ (realPoly p).IsRoot s.root.toReal ∧

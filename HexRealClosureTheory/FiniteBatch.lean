@@ -37,11 +37,17 @@ def batchCandidates (leaves : Array Leaf) : MetaM (Array Lookup) := do
     result := result.push lookup
   return result
 
+/-- A subtree of a conjunction: its proposition `type`, a proposed proof, and for each conjunct
+below it the path of `And` projections reaching it (`false` left, `true` right). -/
 private structure BatchNode where
   type : Expr
   proof : Expr
   paths : Array (Array Bool)
 
+/-- Combine `types` into a binary conjunction by pairing adjacent nodes at each level and carrying
+any unmatched final node forward, with the unchecked proof term built from `Eq.refl true` at every
+conjunct. The returned paths list,
+in input order, each conjunct's position. Throws if `types` is empty. -/
 private def conjunction (types : Array Expr) : MetaM BatchNode := do
   let reflexive ← mkEqRefl (mkConst ``Bool.true)
   let mut nodes := types.map fun type => ({ type, proof := reflexive, paths := #[#[]] } : BatchNode)

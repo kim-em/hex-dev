@@ -239,6 +239,10 @@ theorem factorEntries_roots
     exact factorEntries_complete φ hz h1 ha hs hm hnat hsign hn hi p nonzero
       decomposed accepted x root
 
+/-- If `assemble` returns the finite list `out` for `p`, then `p` is nonzero, the Yun decomposition
+of `p` with its power of `X` removed gives some `unit` and `factors`, `factorEntries` accepts those
+factors as `entries`, and `out` is `entries`, preceded by the point `0` with the removed exponent
+when that exponent is positive. -/
 private theorem assemble_result {context : Ctx} (p : DensePoly E)
     {out : List (Entry sign context)}
     (accepted : assemble sign context p = .ok (.finite out)) :

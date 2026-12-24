@@ -107,10 +107,13 @@ def request (application : Expr) : MetaM Request := do
 private initialize auditedConstants : EnvExtension (PHashMap Name (Array Name)) ←
   registerEnvExtension (pure {}) (asyncMode := .local)
 
--- Environment scoping is essential: a declaration and all its dependencies
--- are immutable in descendants of the environment that checked them. Rollback
--- discards entries even when an unchanged declaration later refers to a reused
--- dependency name. Lean already precomputes imported declarations' axiom sets.
+/-- The axioms the constant `name` depends on, throwing if any is not `propext`, `Classical.choice`
+or `Quot.sound`. On a cache miss, a checked local definition, theorem, opaque, constructor,
+recursor or inductive is traversed through its dependencies; imported constants, whose axiom sets
+Lean precomputes, names already in `active` and all other cases use `collectAxioms`. The result is
+cached for checked local declarations. The cache is scoped to the environment: a
+checked declaration and its dependencies are immutable in its descendants, and rollback discards
+entries even when an unchanged declaration later refers to a reused dependency name. -/
 private partial def auditedAxioms (name : Name) (active : NameSet := {}) : MetaM (Array Name) := do
   let environment ← getEnv
   if let some axioms := auditedConstants.getState environment |>.find? name then return axioms
@@ -495,6 +498,10 @@ private def checkFact (fact : Expr) : MetaM Expr := do
   kernelCheck `__kernelReplayInventoryFact equation proof
   return type
 
+/-- The element type of the fact list `inventory.facts`: `SignFact`, `Packing`, `ValueSign` or
+`InverseFact`. The list is audited and kernel-checked through the equation `facts = facts`. Throws
+if the list has `sorry`, metavariables or free variables, or unless its weak-head-normalized type
+is `List α` with `α` headed by one of these four. -/
 private def inventoryType (inventory : Inventory) : MetaM Expr := do
   let facts := inventory.facts
   if facts.hasSorry || facts.hasMVar || facts.hasFVar then

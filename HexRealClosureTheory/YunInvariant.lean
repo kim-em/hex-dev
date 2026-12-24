@@ -48,6 +48,8 @@ private theorem divide_mul {K : Type*} [Field K] [DecidableEq K]
     HexPolyTheory.toPolynomial_zero, add_zero] using
     congrArg HexPolyTheory.toPolynomial h
 
+/-- For nonzero `f`, the Mathlib image of `DensePoly.monicize (DensePoly.gcd f g)` is associated to
+`EuclideanDomain.gcd` of the Mathlib images of `f` and `g`. -/
 private theorem gcd_associated {K : Type*} [Field K] [DecidableEq K]
     (f g : DensePoly K) (hf : f ≠ 0) :
     Associated (HexPolyTheory.toPolynomial (DensePoly.monicize (DensePoly.gcd f g)))
@@ -65,6 +67,8 @@ private theorem gcd_associated {K : Type*} [Field K] [DecidableEq K]
         ⟨1, (DensePoly.mul_one_right_poly _).symm⟩)
   · exact HexPolyTheory.toPolynomial_dvd_iff.mpr (DensePoly.dvd_monicize _)
 
+/-- For nonzero `f`, the monic gcd `DensePoly.monicize (DensePoly.gcd f g)` divides both `f`
+and `g`. -/
 private theorem gcd_divisors {K : Type*} [Field K] [DecidableEq K]
     (f g : DensePoly K) (hf : f ≠ 0) :
     DensePoly.monicize (DensePoly.gcd f g) ∣ f ∧
@@ -177,6 +181,9 @@ theorem eval_initial {K : Type*} [Field K] [CharZero K] [DecidableEq K]
   exact eval_quotient _ _ _ _ x hfPoly haPoly hroot hm
     (divide_mul f a haF) ((divide_mul (DensePoly.derivativeImpl f) a haD).trans hderiv)
 
+/-- For nonzero `f` of positive degree over a field of characteristic zero, with `a` the monic gcd
+of `f` and its derivative, the multiplicity of `x` as a root of `f / a` is `1` if `x` is a root of
+`f` and `0` otherwise. -/
 private theorem initial_multiplicity {K : Type*} [Field K] [CharZero K] [DecidableEq K]
     (f : DensePoly K) (x : K) (hf : f ≠ 0) (hdegree : 0 < f.natDegree) :
     let a := DensePoly.monicize (DensePoly.gcd f (DensePoly.derivativeImpl f))
@@ -284,6 +291,8 @@ private theorem quotient_ne_zero {K : Type*} [Field K] [DecidableEq K]
   rw [h, HexPolyTheory.toPolynomial_zero, zero_mul] at he
   exact polynomial_ne_zero v hv he.symm
 
+/-- If `z` divides the nonzero polynomial `v` and every root of `v` is simple, then `x` is a root of
+`v / z` exactly when it is a root of `v` but not of `z`. -/
 private theorem quotient_roots {K : Type*} [Field K] [DecidableEq K]
     (v z : DensePoly K) (hv : v ≠ 0) (hz : z ∣ v)
     (hs : ∀ x, (HexPolyTheory.toPolynomial v).rootMultiplicity x ≤ 1) (x : K) :
@@ -494,6 +503,8 @@ theorem initial_loop_bound {K : Type*} [Field K] [CharZero K] [DecidableEq K]
 private theorem hom_zero {K L : Type*} [Field K] [Field L]
     (φ : K →+* L) (x : K) : φ x = 0 ↔ x = 0 := map_eq_zero φ
 
+/-- The coefficientwise interpretation `DensePoly.Interpret.map φ` along a field homomorphism `φ`
+is injective. `loop_bound_map` and `reconstruct_map` use it to pull equalities back from `L`. -/
 private theorem interpret_injective {K L : Type*} [Field K] [Field L]
     [DecidableEq K] [DecidableEq L] (φ : K →+* L) :
     Function.Injective (DensePoly.Interpret.map φ (hom_zero φ)) := by
@@ -769,6 +780,8 @@ theorem Component.separable {K : Type*} [Field K] [DecidableEq K] [IsAlgClosed K
     (polynomial_ne_zero entry.1 (DensePoly.monic_ne_zero h.monic))
     (IsAlgClosed.splits _)).mp hn
 
+/-- If the Mathlib images of `p` and `q` are coprime, the executable `DensePoly.gcd p q` has
+`natDegree` zero. `Component.squarefree` applies this to the squarefreeness gcd check. -/
 private theorem gcd_degree_zero {K : Type*} [Field K] [DecidableEq K]
     (p q : DensePoly K)
     (h : IsCoprime (HexPolyTheory.toPolynomial p) (HexPolyTheory.toPolynomial q)) :
@@ -839,6 +852,9 @@ private theorem multiplicity_prod {K : Type*} [Field K]
         ih htail]
       simp
 
+/-- For nonzero `f` and a list of components of `f` with strictly increasing multiplicity labels,
+such that `x`, if it is a root of `f`, is a root of some listed component, the sum of each label
+times the component's multiplicity at `x` is the multiplicity of `x` as a root of `f`. -/
 private theorem multiplicity_sum {K : Type*} [Field K] [DecidableEq K]
     (f : DensePoly K) (hf : HexPolyTheory.toPolynomial f ≠ 0) (x : K)
     (entries : List (DensePoly K × Nat))
@@ -993,6 +1009,9 @@ theorem decompose_product {K : Type*} [Field K] [CharZero K] [DecidableEq K]
     _ = HexPolyTheory.toPolynomial f := by
       rw [← Polynomial.C_mul, mul_inv_cancel₀ hlc, Polynomial.C_1, mul_one]
 
+/-- Mapping coefficients along a ring homomorphism `φ` commutes with `reconstruct`: the image of
+`reconstruct unit entries` is `reconstruct` of `φ unit` and the mapped factors, with the same
+exponents. -/
 private theorem map_reconstruct {K L : Type*} [Field K] [Field L]
     [DecidableEq K] [DecidableEq L] (φ : K →+* L)
     (unit : K) (entries : Array (DensePoly K × Nat)) :
@@ -1025,6 +1044,9 @@ private theorem map_reconstruct {K L : Type*} [Field K] [Field L]
   simpa only [reconstruct, ← Array.foldl_toList, Array.toList_map, hc] using
     hfold entries.toList (DensePoly.C unit)
 
+/-- If `decomposeRaw f` returns `.factors unit entries`, then `decomposeRaw` of the image of `f`
+under the field homomorphism `φ` returns `φ unit` and the images of the factors, with the same
+exponents. -/
 private theorem map_result {K L : Type*} [Field K] [Field L]
     [DecidableEq K] [DecidableEq L] (φ : K →+* L)
     (f : DensePoly K) (unit : K) (entries : Array (DensePoly K × Nat))

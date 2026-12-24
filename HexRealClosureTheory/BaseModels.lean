@@ -113,6 +113,8 @@ noncomputable def PackedContext.Realization.extend
 noncomputable def RealPrefix.Model.staged (model : Model registry) (n : Nat) :
     (model.context.finish.extend n).Realization := model.realization.extend n
 
+/-- Strip the infinitesimal stages of `realization` and return the model of its complete real
+prefix. -/
 private noncomputable def Chain.Realization.provider
     {K : Type} [Lean.Grind.Field K] [DecidableEq K] {sign : K → Int}
     {chain : Chain registry K sign} (realization : chain.Realization registry) :
@@ -121,6 +123,8 @@ private noncomputable def Chain.Realization.provider
   | real parent model previous => exact .pack parent model previous
   | infinitesimal parent previous ih => exact ih
 
+/-- The provider model extracted from `realization` has exactly the real constant keys recorded
+in the chain's signature. -/
 private theorem Chain.Realization.provider_keys
     {K : Type} [Lean.Grind.Field K] [DecidableEq K] {sign : K → Int}
     {chain : Chain registry K sign} (realization : chain.Realization registry) :
@@ -145,6 +149,9 @@ theorem PackedContext.Realization.provider_keys
   cases context with
   | pack context => exact Chain.Realization.provider_keys original
 
+/-- If the keys of `model.context` are the real constant keys of the signature of `context`,
+then extending `model.context.finish` by the signature's number of infinitesimals gives
+`context`. -/
 private theorem reconstruct_prefix (model : RealPrefix.Model registry)
     (context : PackedContext registry)
     (keys : model.context.keys = context.signature.constants) :

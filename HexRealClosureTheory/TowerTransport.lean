@@ -413,6 +413,8 @@ private theorem endpoint (point : Endpoint source.Value) :
   cases point <;> simp only [Endpoint.map, model.value]
 
 omit [IsStrictOrderedRing K] [IsRealClosed K] in
+/-- The Sturm domain condition `HexSturmTheory.Domain` for `p`, `lower` and `upper` in `original`
+is equivalent to the same condition in `model.target` for their images under `conversion.value`. -/
 private theorem domain (p : DensePoly source.Value) (lower upper : Endpoint source.Value) :
     HexSturmTheory.Domain model.target.value model.target.zero_iff
       (DensePoly.ofCoeffs (p.toArray.map conversion.value))
@@ -427,6 +429,8 @@ variable (descriptor : SignDet.Descriptor source.Value Signature source.sign sou
 
 omit [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K] in
 include model in
+/-- Mapping the accepted `descriptor` along `conversion` with `Context.mapDescriptor` keeps the
+`wellFormed` shape check true, since `model` preserves the degree of the head polynomial. -/
 private theorem wellFormed :
     (source.mapDescriptor conversion.context conversion.value descriptor).wellFormed = true := by
   have hw := (SignDet.RawDescriptor.check_eq descriptor.accepted).1
@@ -664,6 +668,9 @@ theorem rebuildInput_target (suffix : Suffix source)
       (((model.target.extend rebuilt.suffix).cast_heq rebuilt.context_eq).trans
         (model.rebuild_target suffix rebuilt).symm)
 
+/-- If `conversion.extend? suffix` returns `result`, then `conversion.rebuild? suffix` returns some
+`rebuilt`, and `result` has a model over `original.extend suffix` whose target is heterogeneously
+equal to `model.target.extend rebuilt.suffix`. -/
 private theorem extend_aligned (suffix : Suffix source) (result : Conversion suffix.context)
     (h : conversion.extend? suffix = some result) :
     ∃ witness : Model result (original.extend suffix),

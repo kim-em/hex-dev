@@ -97,9 +97,13 @@ theorem Element.clean_iff_coeff (p : DensePoly Rat) :
       simp [Array.getD, hip]
     simpa [clean, hcoeff] using hc
 
+/-- The integer polynomial whose coefficients are the numerators of the stored coefficients of
+`p`. -/
 private noncomputable def integerPoly (p : DensePoly Rat) : Polynomial Int :=
   HexPolyTheory.toPolynomial (DensePoly.ofCoeffs (p.toArray.map Rat.num))
 
+/-- If `Element.clean p = true`, then mapping `integerPoly p` along the cast `Int → Rat` gives
+`HexPolyTheory.toPolynomial p`. -/
 private theorem integerPoly_map (p : DensePoly Rat) (hp : Element.clean p = true) :
     (integerPoly p).map (Int.castRingHom Rat) = HexPolyTheory.toPolynomial p := by
   ext i
@@ -120,6 +124,8 @@ private theorem integerPoly_map (p : DensePoly Rat) (hp : Element.clean p = true
     simp [Array.getD, hip, hzero]
     rfl
 
+/-- If `Element.clean p = true` and `p.leadingCoeff = 1`, then `integerPoly p` is monic, since
+mapping it along the injective cast `Int → Rat` gives `HexPolyTheory.toPolynomial p`. -/
 private theorem integerPoly_monic (p : DensePoly Rat)
     (hp : Element.clean p = true) (hm : p.leadingCoeff = 1) :
     (integerPoly p).Monic := by

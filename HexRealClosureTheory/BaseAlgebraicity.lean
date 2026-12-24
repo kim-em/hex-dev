@@ -26,6 +26,8 @@ attribute [local instance] Polynomial.algebra
 attribute [local instance 2000] Field.toGrindField
 open scoped Hex.OrderedFn.Infinitesimal
 
+/-- The `RatFunc B`-algebra structure on `RatFunc R` obtained by `RatFunc.liftAlgebra`, using that
+`algebraMap B R` is injective. -/
 private noncomputable abbrev ratFuncAlgebra (B R : Type*) [Field B] [Field R]
     [Algebra B R] : Algebra (RatFunc B) (RatFunc R) := by
   letI : FaithfulSMul B R :=
@@ -33,6 +35,8 @@ private noncomputable abbrev ratFuncAlgebra (B R : Type*) [Field B] [Field R]
       (RingHom.injective (algebraMap B R))
   exact RatFunc.liftAlgebra B (RatFunc R)
 
+/-- If `R` is algebraic over `B`, then `RatFunc R` is algebraic over `RatFunc B` with the algebra
+structure `ratFuncAlgebra B R`. -/
 private theorem ratFunc_algebraic (B R : Type*) [Field B] [Field R]
     [Algebra B R] [Algebra.IsAlgebraic B R] :
     letI : Algebra (RatFunc B) (RatFunc R) := ratFuncAlgebra B R
@@ -54,6 +58,8 @@ private theorem ratFunc_algebraic (B R : Type*) [Field B] [Field R]
   exact (IsFractionRing.comap_isAlgebraic_iff
     (A := Polynomial B) (K := RatFunc B) (C := RatFunc R)).mp h
 
+/-- The algebra map of `ratFuncAlgebra B R` is the map of rational functions induced by mapping
+polynomial coefficients along `algebraMap B R`. -/
 private theorem ratFuncAlgebra_eq_map (B R : Type*) [Field B] [Field R]
     [Algebra B R] :
     letI : Algebra (RatFunc B) (RatFunc R) := ratFuncAlgebra B R
@@ -76,11 +82,15 @@ private theorem ratFuncAlgebra_eq_map (B R : Type*) [Field B] [Field R]
     (RatFunc.map_apply_div (Polynomial.mapRingHom (algebraMap B R))
       (HexRationalFnTheory.map_nonzero (algebraMap B R)) p 1).symm
 
+/-- The `Hex.RationalFn B`-algebra structure on `Hex.RationalFn R` given by mapping coefficients
+along `algebraMap B R`. -/
 private abbrev hexAlgebra (B R : Type*) [Field B] [Field R]
     [DecidableEq B] [DecidableEq R] [Algebra B R] :
     Algebra (Hex.RationalFn B) (Hex.RationalFn R) :=
   RingHom.toAlgebra (HexRationalFnTheory.mapHom (algebraMap B R))
 
+/-- If `R` is algebraic over `B`, then `Hex.RationalFn R` is algebraic over `Hex.RationalFn B` with
+the algebra structure `hexAlgebra B R`, transferred from `ratFunc_algebraic`. -/
 private theorem hex_algebraic (B R : Type*) [Field B] [Field R]
     [DecidableEq B] [DecidableEq R] [Algebra B R]
     [Algebra.IsAlgebraic B R] :

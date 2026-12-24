@@ -118,13 +118,20 @@ def Prefix.ofData (data zero unit : Expr) : MetaM Prefix := do
     equations := equations
   }
 
+/-- Whether `reader` is this level's reader: `true` if it is syntactically `level.reader`, `false`
+if it is syntactically the predecessor reader `level.read`, and otherwise definitional equality with
+`level.reader` at full transparency. Obligations on the predecessor belong to its supplier, and the
+early `false` avoids unfolding the selected point while dispatching them. -/
 private def usesReader (level : Prefix) (reader : Expr) : MetaM Bool := do
   if reader == level.reader then return true
-  -- Obligations on the retained predecessor belong to its supplier. Avoid
-  -- unfolding the current selected point while dispatching those obligations.
   if reader == level.read then return false
   withTransparency .all (isDefEq reader level.reader)
 
+/-- Prove an arithmetic operation statement (`Transport.Sum`, `Product`, `Difference`, `Scaling`,
+`Differentiation`, `Evaluation` or `PowerData`) on this level's reader by building its `Packing`
+premise with the predecessor supplier `previous` and applying the matching `Packing.lift_*` theorem.
+Returns `none` if `type` is no such statement or uses another reader, and throws if the application
+has too few arguments or the premise cannot be built. -/
 private def operation (level : Prefix) (previous : Supplier) (type : Expr) :
     MetaM (Option Expr) := do
   let args := type.getAppArgs
@@ -148,6 +155,10 @@ private def operation (level : Prefix) (previous : Supplier) (type : Expr) :
       return some proof
   return none
 
+/-- Prove a finite replay statement (`DescriptorData`, `ReplayData` or `NodeData`) on this level's
+reader by building its `Packing` premise with the predecessor supplier `previous` and applying the
+matching `Packing.lift_*` theorem. Returns `none` if `type` is no such statement or uses another
+reader, and throws if the application has too few arguments or the premise cannot be built. -/
 private def replay (level : Prefix) (previous : Supplier) (type : Expr) :
     MetaM (Option Expr) := do
   let args := type.getAppArgs

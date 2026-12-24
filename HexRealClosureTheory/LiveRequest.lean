@@ -48,6 +48,8 @@ variable {registry : BaseContext.Registry} {owner target : Context registry}
 variable {K : Type u} [Field K] [LinearOrder K] [DecidableEq K]
 variable [IsStrictOrderedRing K] [IsRealClosed K]
 
+/-- View a semantic model of `inclusion` as a conversion model of its native inclusion, with the
+same target model and value agreement. -/
 private noncomputable def nativeModel {inclusion : Inclusion owner target}
     {original : Model owner K} (model : Inclusion.Model inclusion original) :
     Conversion.Model inclusion.native original where
@@ -291,6 +293,11 @@ noncomputable def Collection.model {base : BaseContext.PackedContext registry}
   Shared.Model.ofGather following reference request.owners collection.shared
     (Request.gather?_shared base request collection produced)
 
+/-- If the root `root` is selected by `descriptor` and the request `pre ++ rootRequest root ++ post`
+transports to `frames` along inclusions with canonical models, then the frames at positions
+`pre.length` and `pre.length + 1` are a predecessor with a single refreshed descriptor `fresh` and a
+child with a single value whose meaning is the root selected by `fresh`; that root also equals the
+root selected by `descriptor` in the parent's canonical model. -/
 private theorem root_frames (reader : OwnerReader registry K) {parent target : Context registry}
     (root : Root parent)
     (descriptor : SignDet.Descriptor parent.Value Signature parent.sign parent.signature)
@@ -466,6 +473,10 @@ theorem Collection.enlarge?_models {base : BaseContext.PackedContext registry}
   rw [same]
   exact ⟨returned, parameter, previous, aligned⟩
 
+/-- For an actual enlargement `result` of `original` (with `original.enlarge? = some result`) and
+a shared model `oldModel` of the original collection, there is a shared model of the enlarged
+collection in `Model.next base reference ambient` that sends the new parameter to
+`ambient.inclusion X`, together with a model of the predecessor inclusion with the same target. -/
 private theorem Enlargement.model_exists {base : BaseContext.PackedContext registry}
     {request : Request registry} {original : Collection base request}
     (result : Enlargement original) {following : base.Realization}
@@ -582,6 +593,9 @@ theorem Enlargement.root_agreement {base : BaseContext.PackedContext registry}
     (descriptor : SignDet.Descriptor owner.Value Signature owner.sign owner.signature) : K :=
   descriptor.root model.value model.zero_iff model.one model.add model.sub model.mul model.nat model.sign
 
+/-- If `parent.model? following reference` returns `old`, then at `following.infinitesimal` and
+`Model.next base reference ambient` it returns `old` mapped along
+`Ambient.coefficientHom ambient`. -/
 private theorem canonical_next {base : BaseContext.PackedContext registry}
     {parent : Context registry} (following : base.Realization)
     (reference : Model (Context.ofBase base) K) (ambient : Ambient (Hex.RationalFn K))

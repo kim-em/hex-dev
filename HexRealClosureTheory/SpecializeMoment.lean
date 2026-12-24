@@ -35,6 +35,8 @@ private theorem toPolynomial_natPow {K : Type} [Field K] [DecidableEq K]
   | zero => rw [Hex.DensePoly.natPow_zero, HexPolyTheory.toPolynomial_one, pow_zero]
   | succ n ih => rw [Hex.DensePoly.natPow_succ, HexPolyTheory.toPolynomial_mul, ih, pow_succ]
 
+/-- If mapping the polynomial `q` over the regular ring at `t` along its inclusion gives
+`HexPolyTheory.toPolynomial p`, then every coefficient of `p` is regular at `t`. -/
 private theorem regular_coefficients (embedding : F →+* ℝ) (t : ℝ)
     (p : Hex.DensePoly (Hex.RationalFn F)) (q : Polynomial (regularRing embedding t))
     (lift : q.map (regularRing embedding t).subtype = HexPolyTheory.toPolynomial p) :
@@ -46,6 +48,8 @@ private theorem regular_coefficients (embedding : F →+* ℝ) (t : ℝ)
   rw [← coefficient]
   exact (q.coeff i).property
 
+/-- If the coefficients of `p` below `p.size` and of `q` below `q.size` are regular at `t`, so are
+the coefficients of `p * q` below `(p * q).size`. -/
 private theorem regular_product (embedding : F →+* ℝ) (t : ℝ)
     (p q : Hex.DensePoly (Hex.RationalFn F))
     (hp : ∀ i < p.size, Regular embedding t (p.coeff i))
@@ -58,6 +62,8 @@ private theorem regular_product (embedding : F →+* ℝ) (t : ℝ)
     rw [Polynomial.map_mul, hP, hQ, HexPolyTheory.toPolynomial_mul]
   exact fun i _ => regular_coefficients embedding t (p * q) (P * Q) lift i
 
+/-- If the coefficients of `p` below `p.size` are regular at `t`, so are the coefficients of
+`p.natPow n` below `(p.natPow n).size`. -/
 private theorem regular_power (embedding : F →+* ℝ) (t : ℝ)
     (p : Hex.DensePoly (Hex.RationalFn F)) (n : Nat)
     (hp : ∀ i < p.size, Regular embedding t (p.coeff i)) :

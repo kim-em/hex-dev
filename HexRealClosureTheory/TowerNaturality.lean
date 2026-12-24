@@ -138,6 +138,8 @@ theorem adjoin_unique (model : Model context K)
 
 omit [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K]
   [DecidableEq L] [IsStrictOrderedRing L] [IsRealClosed L] in
+/-- Values `a` and `b` with equal interpretations in `reference` have equal interpretations in
+`other`: each model sends exactly the native zero to zero, so both reduce to `a - b = 0`. -/
 private theorem transfer_eq {source : Context registry} (reference : Model source L)
     (other : Model source K)
     (a b : source.Value) (equal : reference.value a = reference.value b) :

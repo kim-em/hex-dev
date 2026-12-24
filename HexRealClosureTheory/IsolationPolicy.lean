@@ -60,6 +60,8 @@ theorem dispatch?_success (policy : Policy) (p : DensePoly E)
 
 omit [IsRealClosed K] in
 include hz h1 ha hs hm hn hi hnat hsign in
+/-- If the standard dispatch `Isolation.dispatch? sign p` returns `route`, then `x` is in the
+route's root set exactly when it is a root of the interpreted polynomial `p`. -/
 private theorem standard_roots (p : DensePoly E) (route : Route sign p)
     (returned : Isolation.dispatch? sign p = some route) (x : K) :
     route.Roots φ hz sign x ↔ (interpret φ hz p).IsRoot x := by
@@ -74,6 +76,8 @@ private theorem standard_roots (p : DensePoly E) (route : Route sign p)
     exact search.roots φ hz h1 ha hs hm sign hsign hn hi hnat x
 
 omit [IsStrictOrderedRing K] [IsRealClosed K] in
+/-- The root set of the whole-line route built from `whole` is exactly the set of roots of the
+interpreted `p`. -/
 private theorem whole_roots (p : DensePoly E) (whole : Whole sign p) (x : K) :
     (Route.whole whole).Roots φ hz sign x ↔ (interpret φ hz p).IsRoot x := by
   change (interpret φ hz whole.domain.head).IsRoot x ∧
@@ -238,6 +242,8 @@ theorem complete?_coverage (policy : Policy) (context : Ctx) (p : DensePoly E)
           (dispatch?_roots φ hz h1 ha hs hm sign hsign hn hi hnat .whole p route dispatched x)
 
 include hz h1 ha hs hm hnat hsign in
+/-- If the whole-line route built from `stored` completes with output `out`, the values of `out`
+are strictly increasing. -/
 private theorem whole_sorted (context : Ctx) (p : DensePoly E)
     (stored : Whole sign p) (out : Output sign context)
     (built : (Route.whole stored).complete context = .ok out) :
@@ -255,6 +261,8 @@ private theorem whole_sorted (context : Ctx) (p : DensePoly E)
         SignDet.Descriptor.buildRoots_ordered φ hz h1 ha hs hm hnat hsign produced
 
 include hz h1 ha hs hm hn hi hnat hsign in
+/-- If the bisection frontier is prepared on `[-bound.value, bound.value]` and the bounded route
+completes with output `out`, the values of `out` are strictly increasing. -/
 private theorem bounded_sorted (context : Ctx) (p : DensePoly E)
     (bound : Bounds.Bound sign p) (frontier : Bisection.Frontier sign)
     (prepared : Bisection.Frontier.prepare? sign p (-bound.value) bound.value = some frontier)

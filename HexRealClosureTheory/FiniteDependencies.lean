@@ -49,9 +49,15 @@ structure Level where
   equal to it. -/
   reader : Expr
 
+/-- Whether `reader` is definitionally equal to this level's reader variable `level.reader`, tested
+at full transparency at the caller's metavariable depth. -/
 private def Level.usesReader (level : Level) (reader : Expr) : MetaM Bool :=
   withTransparency .all (isDefEq reader level.reader)
 
+/-- Lower an arithmetic operation leaf (`Transport.Sum`, `Product`, `Difference`, `Scaling`,
+`Differentiation`, `Evaluation` or `PowerData`) to its single `Packing` premise over this level's
+inventory and predecessor reader. Returns `none` if `type` is no such operation or its reader is not
+this level's, and throws if the application has too few arguments. -/
 private def Level.operations (level : Level) (type : Expr) : MetaM (Option (Array Expr)) := do
   let args := type.getAppArgs
   for (target, premise, count) in #[
@@ -69,6 +75,10 @@ private def Level.operations (level : Level) (type : Expr) : MetaM (Option (Arra
       return some #[← mkAppM premise (#[level.entries, level.read] ++ operands)]
   return none
 
+/-- Lower a finite replay leaf (`DescriptorData`, `ReplayData` or `NodeData`) to its single
+`Packing` premise over this level's packing and sign inventories and predecessor reader. Returns
+`none` if `type` is no such leaf or its reader is not this level's, and throws on too few
+arguments. -/
 private def Level.replays (level : Level) (type : Expr) : MetaM (Option (Array Expr)) := do
   let args := type.getAppArgs
   for (target, premise, count) in #[
@@ -82,6 +92,10 @@ private def Level.replays (level : Level) (type : Expr) : MetaM (Option (Array E
       return some #[← mkAppM premise (#[level.entries, level.records, level.read] ++ operands)]
   return none
 
+/-- The proposition `(Packing.find entries p).isSome = true` that the polynomial `p` has a record in
+this level's packing inventory, using the implicit arguments of the inventory's `Packing` type.
+Throws if the reduced type of the inventory is not an application whose argument reduces to a
+`Packing` application. -/
 private def Level.key (level : Level) (p : Expr) : MetaM Expr := do
   -- `find`'s implicit arguments are those of the inventory's `Packing` type, not dictionaries
   -- synthesized in the leaf's local scope.
@@ -94,6 +108,11 @@ private def Level.key (level : Level) (p : Expr) : MetaM Expr := do
     (packing.getAppArgs ++ #[level.entries, p])
   mkEq (← mkAppM ``Option.isSome #[found]) (mkConst ``Bool.true)
 
+/-- Lower a scalar equation `reader value = r` for this level's reader. The owner's zero (with
+`r = 0`) needs no premise and its unit (with `r = 1`) needs a packing record for the constant `1`.
+A cast of `n`, or a literal `n ≥ 2`, through the owner's own instance, with `r` definitionally equal
+to the real cast of `n`, needs a record for the constant `n` cast into the predecessor and the
+predecessor equation `read n = r`. Returns `none` on any other input. -/
 private def Level.scalars (level : Level) (type : Expr) : MetaM (Option (Array Expr)) := do
   let args := type.getAppArgs
   unless type.getAppFn.isConstOf ``Eq && args.size == 3 do return none
@@ -217,9 +236,14 @@ structure Discovery where
   and keep the producing environment intact. -/
   known : Array KnownLookup
 
+/-- Flatten `levels` into three inventories per level, in the order packing (`entries`), sign
+(`records`), inverse (`facts`). Level `i` occupies offsets `3 * i`, `3 * i + 1` and `3 * i + 2`,
+which `replaceInventories` reads back. -/
 private def levelInventories (levels : Array Level) : Array Inventory :=
   levels.flatMap (fun level => #[⟨level.entries⟩, ⟨level.records⟩, ⟨level.facts⟩])
 
+/-- Rebuild `levels` from a flat array of three inventories per level (packing, sign, inverse), in
+the order produced by `levelInventories`. Throws if the array's size does not match. -/
 private def replaceInventories (levels : Array Level) (inventories : Array Inventory) :
     MetaM (Array Level) := do
   unless inventories.size == 3 * levels.size do throwError "dependency inventory arity changed"
@@ -250,6 +274,9 @@ checks the remaining lookups against the updated inventories. Preparation
 consumes no record fuel; only native record insertion consumes that budget. -/
 abbrev LookupPreparation := Array Leaf → MetaM (Array KnownLookup)
 
+/-- Run `prepare` on the `pending` leaves and append each returned closed lookup proof to `known`,
+returning the number of entries. Throws if an entry's statement was not requested, is not a lookup,
+or has evidence that is not closed or does not match its statement. -/
 private def prepareKnown (known : IO.Ref (Array KnownLookup)) (prepare : LookupPreparation)
     (pending : Array Leaf) : MetaM Nat := do
   let mut allowed : ExprSet := {}
@@ -265,6 +292,9 @@ private def prepareKnown (known : IO.Ref (Array KnownLookup)) (prepare : LookupP
     known.modify (·.push retained)
   return entries.size
 
+/-- The leaves reached from the propositions `types`: take the `frontier` of each at
+`dependencyBoundary` and follow predecessor dependencies through `levels` with `descend`. Throws if
+a statement has metavariables or `sorry`, or is not a proposition. -/
 private def dependencyLeaves (levels : Array Level) (types : Array Expr)
     (decisions : Supplier) : MetaM (Array Leaf) := do
   let mut roots := #[]

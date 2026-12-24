@@ -85,10 +85,10 @@ both by its last component as a word and by its qualified name. The readers list
 
 | Disposition | Count |
 | --- | ---: |
-| keep-api | 189 |
+| keep-api | 187 |
 | field | 16 |
 | generated | 7 |
-| delete | 6 |
+| delete | 8 |
 | privatize | 5 |
 
 **keep-api.** The declaration is public API. Each row names its evidence:
@@ -99,7 +99,10 @@ both by its last component as a word and by its qualified name. The readers list
 - a `@[simp]` lemma;
 - a use in an `example` or a test, which the row cites by module and line;
 - a `#print axioms` check;
-- a reader in `adapters/` or `conformance/`.
+- a reader in `adapters/` or `conformance/`;
+- for a lemma with no use, the public operation it characterises: its correctness, inversion
+  or filter-form statement. Five rows are of this kind, and a sixth, `Yun.remaining`, occurs
+  in the statement of the public `Invariant.loop_weight`.
 
 **field.** The declaration is a structure field, and the row names where the structure is
 built and read. Two kinds of field are kept although nothing reads them by projection:
@@ -125,13 +128,15 @@ built and read. Two kinds of field are kept although nothing reads them by proje
   the explicit exposed instance `Except.instDecidableEqExposed` instead, so this `decEq` no
   longer exists.
 
-**delete.** After these six deletions, no source outside `reports/` refers to any of them:
+**delete.** After these eight deletions, no source outside `reports/` refers to any of them:
 
 - `Expression.candidate_mul_eq_one_of_split`, which `candidate_mul_eq_one_of_nonzero`
   supersedes. Its `#print axioms` check goes with it.
 - `Expression.cofactor_root`, used only by the previous one.
 - `Expression.cofactor_squarefree`, which is `(cofactor_laws a ha).1`.
 - `Transport.node_rows`, an unused `rfl` lemma. Its `#print axioms` check goes with it.
+- `Rebinding.canonical_eq_source`, an unused corollary of `Root.canonical_unique`.
+- `Yun.check_product_real`, the unused real specialisation of `check_product_map`.
 - The fields `FiniteData.Discovery.requests` and `FiniteData.Support.requests`, which are
   written but never read. The `requests` accumulator of `collectSupport.go` existed only to
   fill its field and goes with it. `collectDependencies.go` keeps its accumulator, because
@@ -151,3 +156,90 @@ not changed here.
 
 Making `Yun.loop_bound_map` private also removes its `#print axioms` check. The public
 `Yun.decompose_bound`, which it proves, keeps its own check.
+
+## Private declarations
+
+[SPEC/design-principles.md](../../SPEC/design-principles.md) (lines 285-290) asks for a
+docstring on every private helper that encodes an invariant, an algorithmic choice or a
+non-trivial specification, and exempts routine private plumbing.
+[private.tsv](private.tsv) reviews the private declarations against that rule. It has one
+row for each of the 651 private declarations, other than `private initialize`, of
+`HexRealClosureTheory/` (578), `adapters/HexRealClosureTheory/` (10),
+`conformance/HexRealClosureTheory/` (41) and `conformance/KernelReplay/` (22). It also has one
+row for each of the four deleted declarations.
+Each row gives the declaration's location, its disposition and, for a routine row, the
+reason it is routine. The six `private initialize` declarations, which register environment
+extensions used as caches, are not rows: five are in `HexRealClosureTheory/` and one in
+`conformance/KernelReplay/`.
+
+| Disposition | Count |
+| --- | ---: |
+| routine: fixture/test | 234 |
+| routine: aux step | 107 |
+| routine: trivial getter/abbrev | 15 |
+| routine: unfolding/rfl/simp lemma | 3 |
+| documented (existing docstring) | 61 |
+| documented (docstring added) | 231 |
+| deleted: no use | 4 |
+
+- **fixture/test** rows are declarations of a test or conformance module. Twenty-six of
+  them already have a docstring.
+- **aux step** rows are proof helpers. Each row names the public declarations whose proofs
+  they serve.
+- **trivial getter/abbrev** rows are accessors, abbreviations, dependent casts, `Expr`
+  wrappers and short checks.
+- **unfolding/rfl/simp** rows are lemmas proved by `rfl` or a single `simp`.
+- **documented** rows are the remaining private declarations, and each of them has a
+  docstring. In some cases the docstring replaces an existing `--` comment.
+
+Every aux step, getter and unfolding row was checked by hand against one test, reading its
+body. A row stays routine only if it is pure plumbing: a cast or transport, an unfolding, an
+arithmetic or list fact, or a step that only restates its parent's hypotheses. A row is
+documented if it specifies the guard or result of a named operation, fixes an order, offset or
+convention that other code reads, is relied on by a soundness lemma for its meaning, or encodes
+a choice such as a transparency setting, fuel, an ordering or a fast path. Doubtful rows are
+documented. The reason column of each routine row says why it is routine.
+
+A private name is local to its file. The four deleted declarations had no use in their own
+file, or in any other file of the four trees. Their locations are given at `cceea3368f`:
+
+- the two `prefixContext` abbreviations of `GatherTests` and `BaseFactoryTests`;
+- `compare_eq` and `compare_gt` of `Sample`.
+
+## Phase 6 criteria
+
+The exit criteria of [PLAN/Phase6.md](../../PLAN/Phase6.md), with their evidence:
+
+- **Mathlib linter.** [LintTests.lean](../../HexRealClosureTheory/LintTests.lean) ends with
+  `#lint- docBlame docBlameThm in HexRealClosureTheory`. That command runs every default
+  linter, `docBlame` and `docBlameThm` on the declarations of the library's modules. The
+  `HexRealClosureTheoryLintTests` library builds the file (`ci: lib`). The
+  library and its adapters, conformance, kernel-replay and bench sources build without
+  linter warnings.
+- **Docstrings.** `docBlame` and `docBlameThm` cover the public declarations. Private
+  declarations are covered by the review under "Private declarations" above.
+- **Dead declarations.** The public constants are reviewed in
+  [dispositions.tsv](dispositions.tsv) and the private ones in [private.tsv](private.tsv).
+  Every declaration with no use is deleted, except public characterising lemmas of public
+  operations (listed in [dispositions.tsv](dispositions.tsv) with their operation) and the
+  #11889 contract described under **field** above.
+- **Performance regression.** Not applicable. `HexRealClosureTheory` has no benchmarked
+  computational path and no benchmark baseline: `bench/HexRealClosureTheory/` holds only the
+  proof probe. Its executable definitions are thin wrappers over `HexRealClosure` operations,
+  such as `Context.quotientCompare` and `Context.decodeEvidenceWith`, and its meta code,
+  including the deferred kernel-proof generator of
+  [#11889](https://github.com/kim-em/hex-dev/issues/11889), runs while proofs are elaborated.
+  The SPEC asks for no timing sweeps of ordinary theorem applications.
+- **Native computation.** None of the library, adapters, conformance, kernel-replay or bench
+  sources uses `native_decide`, `implemented_by`, `@[extern]` or `axiom`, as the SPEC requires
+  ("No `native_decide`, introduced axiom or trusted oracle is permitted"). The kernel-replay
+  audit `auditedAxioms` accepts only `propext`, `Classical.choice` and `Quot.sound`.
+- **Lean-checked claims.** Every exposed claim is a Lean theorem, including the real closedness
+  of the tower union (`Union.realClosed`). No claim relies on an external oracle. The library
+  makes no irreducibility claim: its towers carry no irreducibility hypothesis.
+
+`HexRealClosureTheory/` raises no `maxHeartbeats`. Raised limits remain only in six
+kernel-replay modules under `conformance/KernelReplay/`.
+
+The SPEC contracts still open are carried in
+[reports/deferrals/HexRealClosureTheory.md](../deferrals/HexRealClosureTheory.md).

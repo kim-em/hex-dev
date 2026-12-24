@@ -76,6 +76,8 @@ theorem signOrder_sub (x y : K) :
 
 omit [Neg E] [Inv E] [Div E] in
 include hz h1 ha hs hm hnat hsign in
+/-- If the head of `d` has `size = 2` and leading coefficient `1`, the root of `d` is `-φ` of the
+head's constant coefficient. -/
 private theorem linear_root {context : Ctx}
     (d : SignDet.Descriptor E Ctx sign context)
     (size : d.raw.head.size = 2) (monic : d.raw.head.leadingCoeff = 1) :
@@ -224,6 +226,8 @@ theorem Root.compare_selected (hn : ∀ a, φ (-a) = -φ a)
 
 omit [Div E] in
 include hz h1 ha hs hm hnat hsign in
+/-- Under the interpretation laws, `Root.comparePoint d point` succeeds and its swapped result is
+the order of `φ point` against the selected root of `d`. -/
 private theorem comparePoint_swap_success (hn : ∀ a, φ (-a) = -φ a)
     (hi : ∀ a, φ a⁻¹ = (φ a)⁻¹) {context : Ctx}
     (d : SignDet.Descriptor E Ctx sign context) (point : E) :
@@ -244,6 +248,8 @@ theorem Root.compare_point (hn : ∀ a, φ (-a) = -φ a)
 
 omit [Neg E] [Inv E] [Div E] in
 include hz h1 ha hs hm hnat hsign in
+/-- If `left.fullOrder right` returns `some order`, then `order` is `Ord.compare` of the two
+descriptors' interpreted roots. -/
 private theorem full_order {context : Ctx}
     (left right : SignDet.Descriptor E Ctx sign context) {order : Ordering}
     (accepted : left.fullOrder right = some order) :

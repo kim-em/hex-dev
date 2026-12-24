@@ -79,6 +79,9 @@ theorem eval_spec (presentation : FractionPresentation domain value fraction) :
       (nativeMap value presentation.den) :=
   Hex.RationalFn.normalize_spec _ _ presentation.nonzero
 
+/-- `nativeMap domain.subtype`, the map from polynomials over the coefficient subring to native
+polynomials over `F`, is injective. `cross` uses it to obtain the cross-product identity in the
+subring itself. -/
 private theorem source_injective : Function.Injective (nativeMap domain.subtype) := by
   apply Function.Injective.comp (HexPolyTheory.equiv (R := F)).symm.injective
   exact Polynomial.map_injective domain.subtype domain.subtype_injective
@@ -234,6 +237,8 @@ namespace FractionRing
 
 variable (domain : Subring F) (value : domain →+* G)
 
+/-- A presentation of the ring member `fraction`, chosen by `Classical.choice` from its membership
+witness. -/
 private noncomputable def chosen (fraction : fractionRing domain value) :
     FractionPresentation domain value fraction.val :=
   Classical.choice fraction.property

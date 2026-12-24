@@ -22,6 +22,8 @@ no closure premises supplied by the caller.
 
 namespace Hex.RealClosure.BaseContext
 
+/-- The predicate `clean` holds at `0` and `1` and is preserved by addition, subtraction and
+multiplication. -/
 private def Closed {K : Type} [Zero K] [One K] [Add K] [Sub K] [Mul K]
     (clean : K → Bool) : Prop :=
   clean 0 = true ∧ clean 1 = true ∧
@@ -29,6 +31,7 @@ private def Closed {K : Type} [Zero K] [One K] [Add K] [Sub K] [Mul K]
   (∀ a b, clean a = true → clean b = true → clean (a - b) = true) ∧
   (∀ a b, clean a = true → clean b = true → clean (a * b) = true)
 
+/-- The predicate `q.den == 1` on `Rat` is `Closed`. -/
 private theorem rational_closed : Closed (fun q : Rat => q.den == 1) := by
   have integral (q : Rat) (h : (q.den == 1) = true) : (q.num : Rat) = q :=
     Rat.intCast_num_of_den_eq_one (by simpa using h)
@@ -54,6 +57,8 @@ theorem rational_clean :
     (∀ a b : Rat, (a.den == 1) = true → (b.den == 1) = true → ((a * b).den == 1) = true) :=
   rational_closed
 
+/-- If `clean` is `Closed` on `K`, then so is the predicate on `RationalFn K` that holds when the
+denominator is `1` and every stored numerator coefficient is clean. -/
 private theorem function_closed {K : Type} [Lean.Grind.Field K] [DecidableEq K]
     (clean : K → Bool) (hc : Closed clean) :
     Closed (fun f : RationalFn K => (f.den == 1) && f.num.toArray.all clean) := by
@@ -103,6 +108,7 @@ private theorem function_closed {K : Type} [Lean.Grind.Field K] [DecidableEq K]
     rw [as_poly a hac, as_poly b hbc, ← RationalFn.ofPoly_mul]
     exact of_poly _ (Algebraic.Clean.mul clean hz ha hm _ _ hap hbp)
 
+/-- The cleanliness predicate `chain.isClean` of a real chain is `Closed`. -/
 private theorem RealChain.closed {registry : Registry} {K : Type}
     [Lean.Grind.Field K] [DecidableEq K] {approx : K → Rat → OrderedFn.Oracle.Bounds}
     {sign : K → Int} (chain : RealChain registry K approx sign) : Closed chain.isClean := by
@@ -110,6 +116,7 @@ private theorem RealChain.closed {registry : Registry} {K : Type}
   | base => exact rational_closed
   | step parent _ _ _ _ _ ih => exact function_closed parent.isClean ih
 
+/-- The cleanliness predicate `chain.isClean` of a chain is `Closed`. -/
 private theorem Chain.closed {registry : Registry} {K : Type}
     [Lean.Grind.Field K] [DecidableEq K] {sign : K → Int}
     (chain : Chain registry K sign) : Closed chain.isClean := by
