@@ -247,6 +247,17 @@ private def guarded : Hex.RCF.Formula :=
 #guard (Hex.RCF.build? cubicSentence).any fun r => r.certificate.check cubicSentence
 #guard (Hex.RCF.build? positive).any fun r => r.certificate.check positive
 
+-- `decide?` decides an eligible translated sentence and declines ineligible shared input.
+-- `x ^ 2 + 1 > 0` everywhere and `x ^ 3 - x - 1` has odd degree, so both hold; no `x` has
+-- `x ^ 2 + 1 < 0`.
+#guard decide? (ofSentence positive) == some true
+#guard decide? (ofSentence cubicSentence) == some true
+#guard decide? (ofSentence (.forallReal (.atom ⟨DensePoly.ofCoeffs #[(1 : Int), 0, 1], .lt⟩)))
+  == some false
+-- Adversarial: two quantifiers, or none, are outside the adapter's one-quantifier fragment.
+#guard decide? (.quant .forallReal (.quant .existsReal (.matrix .tt))) == none
+#guard decide? (.matrix .tt) == none
+
 end Adapter
 
 /-! ## Common-field preparation
