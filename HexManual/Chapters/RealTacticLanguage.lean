@@ -206,8 +206,8 @@ An *opaque* term gets only a sign fact, or none:
 * `↑n` for `n : ℕ`: `0 ≤ t`.
 * `Real.exp x`: `0 < t`.
 * `Real.pi`: `3.14 < t ∧ t < 3.15` when Mathlib's two-decimal bounds are
-  imported, otherwise `3 < t ∧ t < 4` when those bounds are, and otherwise
-  `0 < t`.
+  imported, otherwise `3 < t ∧ t < 4` when `Real.pi_gt_three` and
+  `Real.pi_lt_four` are, and otherwise `0 < t`.
 * any other term, such as `f x`, `‖v‖` or `Real.log x`: no fact.
 
 Purification replaces a term only when it does not depend on a variable

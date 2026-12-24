@@ -514,30 +514,29 @@ does not meet; the requirements are those of the table, as checked by
 * * Method
   * Option
   * Goals
-  * Own tactic
 * * univariate
   * `.rcf`
   * one real quantifier, at the head, or none (a dummy one is added);
     closed constants allowed
-  * `rcf` of {ref "hex-rcf"}[HexRCF]
 * * Positivstellensatz
   * `.psatz`
   * one block of `∀` at the head, or no quantifier, over a polynomial body
-  * none
 * * virtual substitution
   * `.virtualSubst`
   * any quantifiers; degree at most two in each eliminated variable
-  * {ref "hex-virtual-subst"}[`virtual_subst`]
 * * cylindrical algebraic coverings
   * `.nra`
   * one block of `∀` or of `∃` at the head, or no quantifier, any degree; an
     `∃` block may not mention parameters
-  * {ref "hex-coverings"}[`nra`]
 * * cylindrical algebraic decomposition
   * `.cad`
   * any formula, including `P ↔ R` with `R` quantifier-free
-  * {ref "hex-cad"}[`cad`]
 :::
+
+Four of the methods are also tactics of their own: the univariate method is
+`rcf` of {ref "hex-rcf"}[HexRCF], and the others are
+{ref "hex-virtual-subst"}[`virtual_subst`], {ref "hex-coverings"}[`nra`] and
+{ref "hex-cad"}[`cad`]. The Positivstellensatz method has no tactic of its own.
 
 The options are:
 
@@ -687,11 +686,11 @@ SPECs of the individual libraries list the remaining internal limits.
   * fixed
 * * virtual substitution
   * `maxSteps`: test points of one elimination; `maxNodes`, `maxTerms`:
-    formula nodes and polynomial terms
-  * 100000; 1000000; 1000000 (options of `virtual_subst`)
+    formula nodes and polynomial terms; options of `virtual_subst`
+  * 100000; 1000000; 1000000
 * * virtual substitution
   * `dense residual coefficients`: a residual handed to the univariate method
-  * `maxHeartbeats × 1000`, or 200000000 under `maxHeartbeats 0`
+  * `maxHeartbeats` × 1000, or 200000000 under `maxHeartbeats 0`
 * * `nra`, `cad`
   * `exportDegree`: the degree of the number field a sample is exported in
   * 64
@@ -702,12 +701,12 @@ SPECs of the individual libraries list the remaining internal limits.
   * `dense coefficients`: the dense coefficient arrays of an input polynomial,
     checked before the search or the projection; the report of `rcf` keeps
     its remedy, a larger `maxHeartbeats`
-  * `maxHeartbeats × 1000`, or 200000000 under `maxHeartbeats 0`
+  * `maxHeartbeats` × 1000, or 200000000 under `maxHeartbeats 0`
 * * `nra`, `cad`
   * `projection coefficients`: the dense coefficient arrays of a projection
     polynomial, checked before it is factored; the report of `rcf` keeps its
     remedy, a larger `maxHeartbeats`
-  * `maxHeartbeats × 1000`, or 200000000 under `maxHeartbeats 0`
+  * `maxHeartbeats` × 1000, or 200000000 under `maxHeartbeats 0`
 :::
 
 Two examples of a method declining a step it could not interrupt:
@@ -919,7 +918,7 @@ theorem amGm : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by
 ```
 
 The kernel's check has its own limit: the kernel counts its steps against
-`maxHeartbeats × 1000`, so the default allows 200 million steps. A check that
+`maxHeartbeats` × 1000, so the default allows 200 million steps. A check that
 exceeds it stops with `(kernel) deterministic timeout`. With `Elab.async`,
 the default on the command line and in the editor, the final check of an
 `nra` or `cad` certificate runs in its own task and is not charged to the
