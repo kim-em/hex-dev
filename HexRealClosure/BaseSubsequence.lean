@@ -184,6 +184,9 @@ infinitesimal stages. Both ordered and reordered factories use this alignment. -
         (parent.lift? mapReal sourceParent).map FieldEmbedding.rationalFunctions
 
 
+/-- Return the source-to-target field embedding when the source's real-constant keys form a
+subsequence of the target's and the target has at least as many infinitesimals; return `none`
+otherwise. -/
 @[expose] def Chain.subsequence? {K L : Type}
     [Lean.Grind.Field K] [DecidableEq K] [Lean.Grind.Field L] [DecidableEq L]
     {sourceSign : K → Int} {targetSign : L → Int}

@@ -28,25 +28,30 @@ namespace Hex.RealClosure.BaseContext
 
 namespace PackedContext
 
+/-- The type of base-field values of a packed context. -/
 @[expose] def Value {registry : Registry} (entry : PackedContext registry) : Type := by
   cases entry with
   | pack context => exact Element context
 
+/-- Print a base-field value of a packed context as recursive syntax. -/
 @[expose] def write {registry : Registry} (context : PackedContext registry) :
     context.Value → Syntax := by
   cases context with
   | pack context => exact fun a => context.write a.stored
 
+/-- Read a base-field value of a packed context from recursive syntax. -/
 @[expose] def readPayload {registry : Registry} (context : PackedContext registry) :
     Syntax → Option context.Value := by
   cases context with
   | pack context => exact fun raw => (context.read raw).map Element.mk
 
+/-- Apply the packed context's sign operation to a value of that context. -/
 @[expose] def sign {registry : Registry} (context : PackedContext registry) :
     context.Value → Int := by
   cases context with
   | pack context => exact Element.sign
 
+/-- Reading the printed syntax of a value returns that value. -/
 theorem readPayload_write {registry : Registry} (context : PackedContext registry)
     (a : context.Value) : context.readPayload (context.write a) = some a := by
   cases context with
@@ -59,30 +64,39 @@ theorem readPayload_write {registry : Registry} (context : PackedContext registr
     (raw : Serialized) : Option context.Value :=
   if raw.binding = context.signature then context.readPayload raw.value else none
 
+/-- Reading the pair of the context's signature and the syntax written for an element returns that
+element. -/
 theorem readElement_write {registry : Registry} (context : PackedContext registry)
     (a : context.Value) :
     context.readElement ⟨context.signature, context.write a⟩ = some a := by
   simp [readElement, readPayload_write]
 
+/-- The type of polynomials over the base field of a packed context. -/
 @[expose] def Poly {registry : Registry} (entry : PackedContext registry) : Type := by
   cases entry with
   | pack context => exact Polynomial context
 
+/-- Serialize a polynomial over a packed context. -/
 @[expose] def writePoly {registry : Registry} (context : PackedContext registry) :
     context.Poly → Polynomial.Serialized := by
   cases context with
   | pack context => exact Polynomial.write
 
+/-- Read a serialized polynomial over a packed context, checking its binding. -/
 @[expose] def readPoly {registry : Registry} (context : PackedContext registry) :
     Polynomial.Serialized → Option context.Poly := by
   cases context with
   | pack context => exact Polynomial.read context
 
+/-- The binding written by a packed context's polynomial serializer equals that context's signature.
+-/
 theorem writePoly_binding {registry : Registry} (context : PackedContext registry)
     (p : context.Poly) : (context.writePoly p).binding = context.signature := by
   cases context
   rfl
 
+/-- Reading the output of the polynomial writer in the same context returns the original polynomial.
+-/
 theorem readPoly_write {registry : Registry} (context : PackedContext registry)
     (p : context.Poly) : context.readPoly (context.writePoly p) = some p := by
   cases context with
@@ -92,20 +106,27 @@ end PackedContext
 
 /-- A reconstructed value retains the entire context returned by the reader. -/
 structure PackedElement (registry : Registry) : Type 1 where
+  /-- The context the value belongs to. -/
   context : PackedContext registry
+  /-- The value in `context`. -/
   value : context.Value
 
+/-- Serialize a packed element with its context signature and payload. -/
 @[expose] def PackedElement.write {registry : Registry} (a : PackedElement registry) :
     Serialized := ⟨a.context.signature, a.context.write a.value⟩
 
+/-- Apply the element's context sign operation to its stored value. -/
 @[expose] def PackedElement.sign {registry : Registry} (a : PackedElement registry) : Int :=
   a.context.sign a.value
 
 /-- A polynomial whose coefficients belong to the reconstructed context. -/
 structure PackedPolynomial (registry : Registry) : Type 1 where
+  /-- The context the coefficients belong to. -/
   context : PackedContext registry
+  /-- The polynomial over `context`. -/
   value : context.Poly
 
+/-- Serialize a packed polynomial with its context signature. -/
 @[expose] def PackedPolynomial.write {registry : Registry} (p : PackedPolynomial registry) :
     Polynomial.Serialized := p.context.writePoly p.value
 
@@ -117,6 +138,7 @@ structure Catalog (registry : Registry) : Type 1 where
 
 namespace Catalog
 
+/-- The catalog with no installed prefixes beyond the rational prefix. -/
 def empty (registry : Registry) : Catalog registry := ⟨[]⟩
 
 /-- Enumerate the immutable validated prefixes, including the always available
@@ -124,9 +146,11 @@ rational prefix. Entries retain their original predecessor progress proofs. -/
 def prefixes {registry : Registry} (catalog : Catalog registry) :
     List (RealPrefix registry) := .pack (.rational registry) :: catalog.entries
 
+/-- The rational prefix belongs to every catalog's `prefixes`. -/
 theorem rational_mem {registry : Registry} (catalog : Catalog registry) :
     RealPrefix.pack (.rational registry) ∈ catalog.prefixes := List.mem_cons_self
 
+/-- The prefixes of the empty catalog consist of the rational prefix alone. -/
 theorem prefixes_empty (registry : Registry) :
     (empty registry).prefixes = [.pack (.rational registry)] := by simp [empty, prefixes]
 
@@ -193,6 +217,7 @@ private theorem findPrefix_keys {registry : Registry} (keys : List ConstantKey)
     · cases h; assumption
     · exact ih h
 
+/-- A prefix returned by `lookup keys` has key path `keys`. -/
 theorem lookup_keys {registry : Registry} (catalog : Catalog registry)
     (keys : List ConstantKey) (entry : RealPrefix registry)
     (h : catalog.lookup keys = some entry) : entry.keys = keys := by
@@ -221,9 +246,11 @@ theorem lookup_mem {registry : Registry} (catalog : Catalog registry)
   · cases found; exact catalog.rational_mem
   · exact List.mem_cons_of_mem _ (find_mem _ found)
 
+/-- Looking up the empty path returns the rational prefix. -/
 theorem lookup_rational {registry : Registry} (catalog : Catalog registry) :
     catalog.lookup [] = some (.pack (.rational registry)) := by simp [lookup]
 
+/-- The empty catalog has no prefix for a nonempty path. -/
 theorem lookup_empty (registry : Registry) (keys : List ConstantKey) (h : keys ≠ []) :
     (empty registry).lookup keys = none := by simp [lookup, empty, h, findPrefix]
 
@@ -238,6 +265,7 @@ theorem lookup_insert {registry : Registry} (catalog : Catalog registry)
   simp only [insert, h, Option.bind]
   simp [lookup, hk, findPrefix]
 
+/-- Inserting a prefix whose path is already installed fails. -/
 theorem insert_existing {registry : Registry} (catalog : Catalog registry)
     (entry found : RealPrefix registry) (h : catalog.lookup entry.keys = some found) :
     catalog.insert entry = none := by simp [insert, h]
@@ -250,6 +278,7 @@ theorem lookup_insert_other {registry : Registry} (catalog : Catalog registry)
   simp only [insert, h, Option.bind]
   simp [lookup, findPrefix, hne]
 
+/-- Insertion succeeds exactly when the prefix's path is not already installed. -/
 theorem insert_isSome_iff {registry : Registry} (catalog : Catalog registry)
     (entry : RealPrefix registry) :
     (catalog.insert entry).isSome = true ↔ catalog.lookup entry.keys = none := by
@@ -275,6 +304,8 @@ theorem read_prefix {registry : Registry} (catalog : Catalog registry)
     catalog.read ⟨entry.keys, n⟩ = some (entry.finish.extend n) := by
   simp [read, h]
 
+/-- If lookup by the prefix's keys returns that prefix, reading the signature of its extension by
+`n` infinitesimals returns the same extended context. -/
 theorem read_extend {registry : Registry} (catalog : Catalog registry)
     (entry : RealPrefix registry) (n : Nat) (h : catalog.lookup entry.keys = some entry) :
     catalog.read (entry.finish.extend n).signature = some (entry.finish.extend n) := by
@@ -290,6 +321,7 @@ theorem read_self {registry : Registry} (catalog : Catalog registry)
   have hr := read_extend catalog context.realPrefix context.depth h
   simpa only [PackedContext.reconstruct] using hr
 
+/-- A context read from a signature has that signature. -/
 theorem read_signature {registry : Registry} (catalog : Catalog registry)
     (raw : Signature) (context : PackedContext registry)
     (h : catalog.read raw = some context) : context.signature = raw := by
@@ -302,14 +334,17 @@ theorem read_signature {registry : Registry} (catalog : Catalog registry)
     simp [PackedContext.extend_signature, RealPrefix.finish_signature,
       lookup_keys catalog raw.constants entry he]
 
+/-- Reading a signature returns `none` if looking up its constant keys returns `none`. -/
 theorem read_missing {registry : Registry} (catalog : Catalog registry)
     (raw : Signature) (h : catalog.lookup raw.constants = none) :
     catalog.read raw = none := by simp [read, h]
 
+/-- Reading an element fails when its binding cannot be read as a context. -/
 theorem readElement_missing {registry : Registry} (catalog : Catalog registry)
     (raw : Serialized) (h : catalog.read raw.binding = none) :
     catalog.readElement raw = none := by simp [readElement, h]
 
+/-- An element read from serialized data has a context whose signature is the data's binding. -/
 theorem readElement_signature {registry : Registry} (catalog : Catalog registry)
     (raw : Serialized) (a : PackedElement registry)
     (h : catalog.readElement raw = some a) : a.context.signature = raw.binding := by
@@ -335,6 +370,8 @@ theorem read_write {registry : Registry} (catalog : Catalog registry)
     simp only [readElement, PackedElement.write, read_self catalog context h, bind, Option.bind,
       PackedContext.readElement_write]
 
+/-- If lookup by the keys of the polynomial's real prefix returns that prefix, reading the output of
+its writer returns the original packed polynomial. -/
 theorem readPolynomial_write {registry : Registry} (catalog : Catalog registry)
     (p : PackedPolynomial registry)
     (h : catalog.lookup p.context.realPrefix.keys = some p.context.realPrefix) :

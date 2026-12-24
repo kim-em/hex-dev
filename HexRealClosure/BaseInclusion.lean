@@ -29,7 +29,9 @@ variable {registry : BaseContext.Registry}
 /-- A cached native base inclusion, tied to the actual checked subsequence factory. -/
 structure BaseInclusion (source target : BaseContext.PackedContext registry) where
   private mk ::
+  /-- The field embedding of the source carrier into the target carrier. -/
   coefficients : BaseContext.FieldEmbedding source.Carrier target.Carrier
+  /-- `PackedContext.subsequence?` returns `coefficients` for these contexts. -/
   produced : source.subsequence? target = some coefficients
 
 /-- Include an existing real subsequence and retain every earlier infinitesimal.
