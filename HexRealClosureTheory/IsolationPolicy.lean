@@ -236,8 +236,7 @@ theorem complete?_coverage (policy : Policy) (context : Ctx) (p : DensePoly E)
           completed x).trans
           (dispatch?_roots φ hz h1 ha hs hm sign hsign hn hi hnat .whole p route dispatched x)
 
-omit hn hi in
-include hz h1 ha hs hm hn hi hnat hsign in
+include hz h1 ha hs hm hnat hsign in
 private theorem whole_sorted (context : Ctx) (p : DensePoly E)
     (stored : Whole sign p) (out : Output sign context)
     (built : (Route.whole stored).complete context = .ok out) :
@@ -292,7 +291,7 @@ theorem complete?_sorted (policy : Policy) (context : Ctx) (p : DensePoly E)
       have completed : (Route.whole stored).complete context = .ok out := by
         cases result : (Route.whole stored).complete context <;>
           simp_all [complete?, dispatch?, Except.map]
-      exact whole_sorted φ hz h1 ha hs hm sign hsign hn hi hnat context p stored out completed
+      exact whole_sorted φ hz h1 ha hs hm sign hsign hnat context p stored out completed
   | bounded =>
     cases bound : Bounds.find? sign p with
     | none =>
@@ -302,7 +301,7 @@ theorem complete?_sorted (policy : Policy) (context : Ctx) (p : DensePoly E)
         have completed : (Route.whole stored).complete context = .ok out := by
           cases result : (Route.whole stored).complete context <;>
             simp_all [complete?, dispatch?, Except.map]
-        exact whole_sorted φ hz h1 ha hs hm sign hsign hn hi hnat context p stored out completed
+        exact whole_sorted φ hz h1 ha hs hm sign hsign hnat context p stored out completed
     | some b =>
       cases prepared : Bisection.Frontier.prepare? sign p (-b.value) b.value with
       | none => simp [complete?, dispatch?, bound, prepared] at built
