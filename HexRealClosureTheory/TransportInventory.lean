@@ -306,6 +306,7 @@ theorem replay_data {C : Type w} {read : E → K} {S : E → Prop} {sourceSign :
     (evidence : Hex.SignDet.Replay E C) : List E :=
   coefficients raw.head ++ replay raw.head raw.lower raw.upper raw.queries evidence
 
+omit [DecidableEq K] in
 /-- For a `Closed` domain `S`, agreement on the inventory of a raw descriptor and its replay
 supplies its closed-domain transport premises `DescriptorData`. -/
 theorem descriptor_data {C : Type w} [DecidableEq C] {read : E → K} {S : E → Prop}

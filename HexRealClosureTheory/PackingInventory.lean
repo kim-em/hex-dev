@@ -40,6 +40,7 @@ joint replay and the operands of its original-minus-representative equation. -/
       (Transport.Inventory.coefficients entry.original ++
         Transport.Inventory.coefficients entry.representative)
 
+omit [DecidableEq K] in
 /-- Derive every reached packing premise from agreement on that finite list
 and arithmetic on the predecessor's actual guarded domain. -/
 theorem packing_data (entry : Packing context) (read : E → K) (S : E → Prop)
@@ -57,6 +58,7 @@ value's selected-sign replay, with the original query positions. -/
   Transport.Inventory.replay context.root.raw.head context.root.raw.lower context.root.raw.upper
     (context.root.raw.queries ++ [record.value.polynomial]) record.signs.evidence
 
+omit [DecidableEq K] in
 /-- Assemble the input-sign premise from its own predecessor inventory. -/
 theorem inputSign_data (record : ValueSign context) (read : E → K) (S : E → Prop)
     (closed : Transport.Closed read S)

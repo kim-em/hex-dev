@@ -212,7 +212,7 @@ value. -/
   /-- The finite obligations of every node of the replay tree, with its query slices. -/
   replay : ReplayData read sourceSign targetSign raw.head raw.lower raw.upper raw.queries evidence
 
-omit [DecidableEq C] in
+omit [DecidableEq K] [DecidableEq C] in
 /-- Closed descriptor data implies its finite arithmetic obligations. -/
 theorem DescriptorData.of_closed (read : E → K) (S : E → Prop) (closed : Closed read S)
     (sourceSign : E → Int) (targetSign : K → Int) (raw : Hex.SignDet.RawDescriptor E C)
