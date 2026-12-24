@@ -108,6 +108,8 @@ theorem Context.ofBase_signature (entry : BaseContext.PackedContext registry) :
   cases entry
   rfl
 
+/-- An installed context with the hash of its signature literal, which `find` compares
+before the full signature. -/
 private structure CatalogItem (registry : BaseContext.Registry) : Type 1 where
   digest : UInt64
   context : Context registry
@@ -127,6 +129,8 @@ def ofBase (base : BaseContext.Catalog registry) : Catalog registry := ⟨base, 
 /-- The catalog with the empty base catalog and no installed prefixes. -/
 def empty (registry : BaseContext.Registry) : Catalog registry := ofBase (.empty registry)
 
+/-- The installed context whose signature is `binding`. `digest` is the hash of the binding's
+literal; an entry's full signature is compared only when its stored digest matches. -/
 private def find (binding : Signature) (digest : UInt64) :
     List (CatalogItem registry) → Option (Context registry)
   | [] => none

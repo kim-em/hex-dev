@@ -127,11 +127,16 @@ private def leftRay (context : Context registry) (upper : context.Value) : conte
 private def rightRay (context : Context registry) (lower : context.Value) : context.Value × Cell context :=
   (lower + 1, .sector (.finite lower) .posInf)
 
+/-- The sectors after the boundary `lower`: each bounded sector sampled at its midpoint, then
+the right ray sampled one above the last boundary. -/
 private def between (context : Context registry) (lower : context.Value) :
     List context.Value → List (context.Value × Cell context)
   | [] => [rightRay context lower]
   | upper :: rest => bounded context lower upper :: between context upper rest
 
+/-- One sample for each sector of the ordered boundaries. With no boundary the whole line is
+sampled at `0`; otherwise the left ray is sampled one below the first boundary, each bounded
+sector at its midpoint, and the right ray one above the last boundary. -/
 private def sectors (context : Context registry) :
     List context.Value → List (context.Value × Cell context)
   | [] => [(0, .sector .negInf .posInf)]
@@ -463,6 +468,8 @@ theorem Family.sector?_eq {polynomials : List parent.Poly} (family : Family pare
 
 private def sameRoot (a b : Root parent) : Bool := decide (a.compare b = .eq)
 
+/-- Whether the region is the sector between the requested endpoints. Finite endpoints are
+compared as roots with `Root.compare`, and a section never matches. -/
 private def matchesRegion (lower upper : Endpoint (Root parent)) : Region parent → Bool
   | .whole => match lower, upper with | .negInf, .posInf => true | _, _ => false
   | .left b => match lower, upper with | .negInf, .finite a => sameRoot a b | _, _ => false
