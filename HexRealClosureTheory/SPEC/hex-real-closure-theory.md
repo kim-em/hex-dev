@@ -2221,8 +2221,7 @@ rejects a term blocked without missing evidence, and `reconstruct` rejects an un
 discovery. `NativeChain.reconstructModels` is public and `unsafe` and has no caller in the
 repository. `NativeChain.reconstruct` is called only by it, and `FiniteData.reconstruct` only
 by `NativeChain.reconstruct` and the probe. All three belong to the deferred contract under
-#11889. The accepted path of `reconstruct` has never been run, so the probe covers only its
-rejections. The supplied-fact boundaries and
+#11889. The probe exercises only rejection paths of `reconstruct`. The supplied-fact boundaries and
 interleaved collection are exercised by `KernelReplay.ProofProbe` and the `KernelReplayTests`
 modules, built in CI by the `HexRealClosureReplayTests` library (`ci: lib`). The companion's correctness tests
 include ordinary-kernel certificate checking and nested specialization,

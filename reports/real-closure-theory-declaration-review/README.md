@@ -18,8 +18,8 @@ reach through the type and value references. The roots are:
 - every word that the library's sources mark with one or two backticks, among them the names
   the meta code quotes to build a proof term ([quoted.txt](quoted.txt));
 - the textual candidates of [attr.txt](attr.txt): the `@[command_elab]` elaborator
-  `elaborate` of `ReprProviderTests` and the sign-evidence readers and decoders that
-  conformance code quotes. Nine of the reader entries lack the trailing `?` of the reader's
+  `elaborate` of `ReprProviderTests`, `Context.signFacts`, and the sign-evidence readers
+  and decoders that conformance code uses. Nine of the reader entries lack the trailing `?` of the reader's
   name (`Context.readEvidenceWith`, for `Context.readEvidenceWith?`) and resolve to no
   constant. The closure reaches each of those `?` readers from the other roots;
 - every constant of a test module in [testmods.txt](testmods.txt). These constants are roots
