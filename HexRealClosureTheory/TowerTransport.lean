@@ -162,6 +162,8 @@ closure of the old ambient field's infinitesimal extension. -/
   model.map (Ambient.coefficientHom ambient)
     (Ambient.coefficientHom_strictMono ambient)
 
+/-- Each value of the lifted model is the image of the original value under the
+coefficient embedding `Ambient.coefficientHom ambient`. -/
 @[simp] theorem liftInfinitesimal_value {source : Context registry} {R : Type u}
     [Field R] [LinearOrder R] [IsStrictOrderedRing R] [DecidableEq R]
     (ambient : Ambient (Hex.RationalFn R)) (model : Model source R)
@@ -193,7 +195,10 @@ variable {source : Context registry}
 companion witness is never an argument of an executable constructor. -/
 structure Model (conversion : Conversion source)
     (original : Hex.RealClosure.Tower.Model source K) where
+  /-- Interpretation in `K` of the converted context. -/
   target : Hex.RealClosure.Tower.Model conversion.context K
+  /-- The conversion preserves values: each element and its converted image have the same
+  value in `K`. -/
   value : ∀ x, target.value (conversion.value x) = original.value x
 
 namespace Model

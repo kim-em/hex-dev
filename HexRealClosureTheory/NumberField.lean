@@ -43,42 +43,51 @@ theorem value_complex (a : QAdjoin generator.toAlgebraic) :
       PolyQuot.toComplex a generator.toAlgebraic.rep generator.toAlgebraic.rep_mk := by
   exact Complex.ext rfl (QAdjoin.value_real a generator.property).symm
 
+/-- The real interpretation sends the zero coordinate to `0`. -/
 theorem value_zero : value generator 0 = 0 := by
   simp [value, PolyQuot.map_zero]
 
+/-- The real interpretation sends the unit coordinate to `1`. -/
 theorem value_one : value generator 1 = 1 := by
   simp [value, PolyQuot.map_one]
 
+/-- The real interpretation preserves addition. -/
 theorem value_add (a b : QAdjoin generator.toAlgebraic) :
     value generator (a + b) = value generator a + value generator b := by
   apply Complex.ofReal_injective
   rw [Complex.ofReal_add, value_complex, value_complex, value_complex, PolyQuot.map_add]
 
+/-- The real interpretation preserves subtraction. -/
 theorem value_sub (a b : QAdjoin generator.toAlgebraic) :
     value generator (a - b) = value generator a - value generator b := by
   apply Complex.ofReal_injective
   rw [Complex.ofReal_sub, value_complex, value_complex, value_complex, PolyQuot.map_sub]
 
+/-- The real interpretation preserves multiplication. -/
 theorem value_mul (a b : QAdjoin generator.toAlgebraic) :
     value generator (a * b) = value generator a * value generator b := by
   apply Complex.ofReal_injective
   rw [Complex.ofReal_mul, value_complex, value_complex, value_complex, PolyQuot.map_mul]
 
+/-- The real interpretation preserves division. -/
 theorem value_div (a b : QAdjoin generator.toAlgebraic) :
     value generator (a / b) = value generator a / value generator b := by
   apply Complex.ofReal_injective
   rw [Complex.ofReal_div, value_complex, value_complex, value_complex, PolyQuot.map_div]
 
+/-- The real interpretation preserves negation. -/
 theorem value_neg (a : QAdjoin generator.toAlgebraic) :
     value generator (-a) = -value generator a := by
   apply Complex.ofReal_injective
   rw [Complex.ofReal_neg, value_complex, value_complex, PolyQuot.map_neg]
 
+/-- The real interpretation preserves inversion. -/
 theorem value_inv (a : QAdjoin generator.toAlgebraic) :
     value generator (a⁻¹) = (value generator a)⁻¹ := by
   apply Complex.ofReal_injective
   rw [Complex.ofReal_inv, value_complex, value_complex, PolyQuot.map_inv]
 
+/-- The real interpretation sends the natural-number cast `n` to `n`. -/
 theorem value_nat (n : Nat) : value generator (n : QAdjoin generator.toAlgebraic) = n := by
   apply Complex.ofReal_injective
   rw [value_complex]

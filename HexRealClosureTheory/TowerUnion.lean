@@ -54,6 +54,8 @@ interpretation of native base coefficients. -/
     rw [model.sign]
     rfl
 
+/-- The restricted model has the same values as the original model once included back
+into the ambient field `K`. -/
 @[simp] theorem restrictUnion_value (model : Tower.Model context K)
     (algebraic : ∀ a : context.Value, IsAlgebraic B (model.value a))
     (a : context.Value) :

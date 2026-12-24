@@ -85,8 +85,11 @@ variable {source target : BaseContext.PackedContext registry}
 /-- Both actual native bases are interpreted in the same ordered field, and
 their checked reconciliation preserves every original coefficient value. -/
 structure Model (inclusion : BaseReconciliation source target) where
+  /-- The model of the source base in `R`. -/
   source : Tower.Model (Context.ofBase source) R
+  /-- The model of the target base in `R`. -/
   target : Tower.Model (Context.ofBase target) R
+  /-- The reconciliation map preserves model values. -/
   value : ∀ a, target.value (inclusion.value a) = source.value a
 
 /-- Interpret the checked coefficient map in one target model. Both chain

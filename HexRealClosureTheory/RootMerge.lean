@@ -42,6 +42,8 @@ variable (keeps : ∀ a b c, same a b = .ok c → v c = v a)
 
 include exact keeps
 
+/-- A successful `merge` of two lists has exactly the interpreted values of their
+concatenation. -/
 theorem merge_mem :
     ∀ (left right : List α) {out : List α}, merge cmp same left right = .ok out →
       ∀ x, x ∈ out.map v ↔ x ∈ (left ++ right).map v
@@ -102,6 +104,8 @@ theorem merge_mem :
             tauto
 termination_by left right => left.length + right.length
 
+/-- Merging two strictly increasing lists, when it succeeds, gives a strictly increasing
+list in the interpreted order. -/
 theorem merge_sorted :
     ∀ (left right : List α) {out : List α},
       left.Pairwise (fun a b => v a < v b) → right.Pairwise (fun a b => v a < v b) →
@@ -175,6 +179,8 @@ theorem merge_sorted :
             · exact equal ▸ br y hy
 termination_by left right => left.length + right.length
 
+/-- A successful `ascend` splits `run.reverse ++ last :: rest` into runs whose
+concatenation has exactly the interpreted values of that list. -/
 theorem ascend_mem (run : List α) (last : α) (rest : List α) {out : List (List α)}
     (split : ascend cmp same run last rest = .ok out) :
     ∀ x, x ∈ out.flatten.map v ↔ x ∈ (run.reverse ++ last :: rest).map v := by
@@ -219,6 +225,8 @@ theorem ascend_mem (run : List α) (last : α) (rest : List α) {out : List (Lis
           simp only [List.flatten_cons, List.map_append, List.mem_append, h, List.reverse_cons,
             List.map_cons, List.mem_cons, List.map_nil, List.not_mem_nil, or_false, or_assoc]
 
+/-- If the current run `run.reverse ++ [last]` is strictly increasing, then every run
+produced by a successful `ascend` is strictly increasing. -/
 theorem ascend_sorted (run : List α) (last : α) (rest : List α) {out : List (List α)}
     (ordered : (run.reverse ++ [last]).Pairwise (fun a b => v a < v b))
     (split : ascend cmp same run last rest = .ok out) :
@@ -275,6 +283,8 @@ theorem ascend_sorted (run : List α) (last : α) (rest : List α) {out : List (
           · simpa using ordered
           · exact ih [] next (by simp) tail r hr
 
+/-- The runs found by a successful `runs` together have exactly the interpreted values
+of the input. -/
 theorem runs_mem (values : List α) {out : List (List α)} (split : runs cmp same values = .ok out) :
     ∀ x, x ∈ out.flatten.map v ↔ x ∈ values.map v := by
   cases values with
@@ -283,6 +293,8 @@ theorem runs_mem (values : List α) {out : List (List α)} (split : runs cmp sam
     simp [← split]
   | cons first rest => simpa using ascend_mem v exact keeps [] first rest split
 
+/-- Every run found by a successful `runs` is strictly increasing in the interpreted
+order. -/
 theorem runs_sorted (values : List α) {out : List (List α)} (split : runs cmp same values = .ok out) :
     ∀ r ∈ out, r.Pairwise (fun a b => v a < v b) := by
   cases values with
@@ -291,6 +303,8 @@ theorem runs_sorted (values : List α) {out : List (List α)} (split : runs cmp 
     simp [← split]
   | cons first rest => exact ascend_sorted v exact keeps [] first rest (by simp) split
 
+/-- A successful `mergeRuns` has exactly the interpreted values of the concatenated
+runs. -/
 theorem mergeRuns_mem (found : List (List α)) {out : List α}
     (merged : mergeRuns cmp same found = .ok out) :
     ∀ x, x ∈ out.map v ↔ x ∈ found.flatten.map v := by
@@ -318,6 +332,8 @@ theorem mergeRuns_mem (found : List (List α)) {out : List α}
     rw [merge_mem v exact keeps low high whole x, List.map_append, List.mem_append, ih1 h, ih2 h',
       ← List.mem_append, ← List.map_append, ← List.flatten_append, List.take_append_drop]
 
+/-- Merging strictly increasing runs, when it succeeds, gives a strictly increasing
+list. -/
 theorem mergeRuns_sorted (found : List (List α)) {out : List α}
     (ordered : ∀ r ∈ found, r.Pairwise (fun a b => v a < v b))
     (merged : mergeRuns cmp same found = .ok out) : out.Pairwise (fun a b => v a < v b) := by
@@ -372,6 +388,8 @@ variable (exact : ∀ a b, cmp a b = .ok (compare (v a) (v b)))
 
 include exact
 
+/-- With an exact comparator, `merge` succeeds whenever the interpreted values of the
+two lists are distinct; the equality handler is never called. -/
 theorem merge_success :
     ∀ (left right : List α), ((left ++ right).map v).Nodup →
       ∃ out, merge cmp same left right = .ok out
@@ -401,6 +419,8 @@ theorem merge_success :
       exact ⟨b :: out, by simp only [h]⟩
 termination_by left right => left.length + right.length
 
+/-- With an exact comparator, `ascend` succeeds whenever the interpreted values of
+`run.reverse ++ last :: rest` are distinct. -/
 theorem ascend_success (run : List α) (last : α) (rest : List α)
     (distinct : ((run.reverse ++ last :: rest).map v).Nodup) :
     ∃ out, ascend cmp same run last rest = .ok out := by
@@ -428,6 +448,8 @@ private theorem nodup_halves (found : List (List α)) (n : Nat) (distinct : (fou
   rw [← List.take_append_drop n found, List.flatten_append, List.map_append] at distinct
   exact ⟨(List.nodup_append.mp distinct).1, (List.nodup_append.mp distinct).2.1⟩
 
+/-- With an exact comparator, `mergeRuns` succeeds on runs with distinct interpreted
+values, even when the equality handler always fails. -/
 theorem mergeRuns_success (strict : ∀ a b c, same a b ≠ .ok c) (found : List (List α)) (distinct : (found.flatten.map v).Nodup) :
     ∃ out, mergeRuns cmp same found = .ok out := by
   induction found using mergeRuns.induct cmp same with

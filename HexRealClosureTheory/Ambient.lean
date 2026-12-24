@@ -37,13 +37,22 @@ universe u v
 /-- An ordered algebraic real closure of a semantic coefficient field.
 This companion object is not an executable carrier or a native constructor premise. -/
 structure Ambient (K : Type u) [Field K] [LinearOrder K] where
+  /-- The underlying type of the real closed field. -/
   Carrier : Type u
+  /-- The field structure on `Carrier`. -/
   field : Field Carrier
+  /-- The linear order on `Carrier`. -/
   order : LinearOrder Carrier
+  /-- The field and order make `Carrier` a strictly ordered ring. -/
   ordered : letI := field; letI := order; IsStrictOrderedRing Carrier
+  /-- `Carrier` is real closed. -/
   closed : letI := field; IsRealClosed Carrier
+  /-- The ring homomorphism including the coefficient field `K` in `Carrier`. -/
   inclusion : letI := field; K →+* Carrier
+  /-- The inclusion is strictly monotone, so `Carrier` extends the order of `K`. -/
   monotone : letI := field; letI := order; StrictMono inclusion
+  /-- Every element of `Carrier` is a root of a nonzero polynomial over `K`, evaluated through
+`inclusion`. -/
   algebraic : letI := field; ∀ x : Carrier, ∃ p : Polynomial K,
     p ≠ 0 ∧ p.eval₂ inclusion x = 0
 
@@ -53,7 +62,9 @@ variable {K : Type u} [Field K] [LinearOrder K]
 
 instance (ambient : Ambient K) : Field ambient.Carrier := ambient.field
 instance (ambient : Ambient K) : LinearOrder ambient.Carrier := ambient.order
+/-- The carrier of an ambient closure is a strictly ordered ring. -/
 instance (ambient : Ambient K) : IsStrictOrderedRing ambient.Carrier := ambient.ordered
+/-- The carrier of an ambient closure is real closed. -/
 instance (ambient : Ambient K) : IsRealClosed ambient.Carrier := ambient.closed
 
 variable [IsStrictOrderedRing K]
@@ -80,10 +91,12 @@ noncomputable def ofField (K : Type u) [Field K] [LinearOrder K]
 variable (ambient : Ambient K)
 
 omit [IsStrictOrderedRing K] in
+/-- The inclusion reflects and preserves the strict order of coefficients. -/
 theorem inclusion_lt (a b : K) : ambient.inclusion a < ambient.inclusion b ↔ a < b :=
   ambient.monotone.lt_iff_lt
 
 omit [IsStrictOrderedRing K] in
+/-- A coefficient is included as zero exactly when it is zero. -/
 theorem inclusion_zero (a : K) : ambient.inclusion a = 0 ↔ a = 0 :=
   ambient.inclusion.map_eq_zero_iff
 
@@ -142,6 +155,7 @@ theorem coefficientHom_strictMono (model : Ambient (Hex.RationalFn L)) :
   exact model.monotone
     ((Hex.OrderedFn.Infinitesimal.C_lt a b).mpr less)
 
+/-- `coefficientHom` includes a coefficient as the constant rational function `C a`. -/
 theorem coefficientHom_apply (model : Ambient (Hex.RationalFn L)) (a : L) :
     coefficientHom model a = model.inclusion (Hex.RationalFn.C a) := rfl
 

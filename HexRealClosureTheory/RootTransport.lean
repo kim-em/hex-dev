@@ -31,10 +31,16 @@ source models, and the converted root selects the same ambient value. -/
 structure Moved.Model {conversion : Conversion parent} {source : Root parent}
     (moved : Moved conversion source) (original : Model parent K)
     (model : Conversion.Model conversion original) where
+  /-- A model of the inclusion of the converted coefficient context into the moved root's
+context. -/
   input : Conversion.Model moved.input model.target
+  /-- A model of the inclusion of the original root's context into the moved root's context. -/
   transported : Conversion.Model moved.transported (source.model original)
+  /-- The target of `input` is the model of the moved root's context. -/
   input_target : HEq input.target (moved.root.model model.target)
+  /-- The target of `transported` is the model of the moved root's context. -/
   transported_target : HEq transported.target (moved.root.model model.target)
+  /-- The moved root denotes the same element of `K` as the original root. -/
   root : moved.root.denote model.target = source.denote original
 
 /-- A coefficient point uses identity for the new coefficient inclusion and

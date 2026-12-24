@@ -38,10 +38,14 @@ variable {sign : K → Int}
 Its Mathlib field keeps the native dictionary, and the order agrees with the
 computed native sign. -/
 structure Chain.Ordered (chain : Chain registry K sign) where
+  /-- The linear order on the native carrier `K`. -/
   order : LinearOrder K
+  /-- With the field induced by the native dictionary, `order` makes `K` a strictly ordered
+ring. -/
   ordered : letI : Field K := HexPolyTheory.fieldOfGrind
     letI := order
     IsStrictOrderedRing K
+  /-- The native sign function agrees with the sign of each element in `order`. -/
   sign : letI : Field K := HexPolyTheory.fieldOfGrind
     letI := order
     ∀ a, sign a = (SignType.sign a : Int)

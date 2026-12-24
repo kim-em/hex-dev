@@ -33,6 +33,8 @@ variable {source destination : Context registry}
 inclusion. Target ownership is fixed by its native context equality. -/
 structure Model (inclusion : Inclusion source destination)
     (original : Tower.Model source K) where
+  /-- A model of the underlying conversion's target context that agrees with `original` on
+converted values. -/
   conversion : Conversion.Model inclusion.conversion original
 
 namespace Model

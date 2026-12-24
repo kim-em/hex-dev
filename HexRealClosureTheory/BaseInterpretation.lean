@@ -37,8 +37,12 @@ variable {approx : K → Rat → Bounds} {nativeSign : K → Int}
 /-- The real interpretation of an actual native prefix and its computed
 coefficient bounds. The field dictionary retains all native operations. -/
 structure RealContext.Interpretation (context : RealContext registry K approx nativeSign) where
+  /-- The ring homomorphism from the native carrier into `ℝ`. -/
   hom : letI : Field K := HexPolyTheory.fieldOfGrind; K →+* ℝ
+  /-- The native sign of each element is the sign of its real value. -/
   sign : ∀ a, nativeSign a = sgn (hom a)
+  /-- Every computed rational bound of an element, at every precision, contains its real
+value. -/
   contains : ∀ a δ, Contains (context.approx a δ) (hom a)
 
 /-- Exact rational coefficients start the interpretation chain. -/

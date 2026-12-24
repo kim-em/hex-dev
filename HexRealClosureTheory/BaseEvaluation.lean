@@ -31,6 +31,7 @@ variable {registry : BaseContext.Registry} {B K : Type}
 variable [Lean.Grind.Field B] [DecidableEq B] {sign : B → Int}
 variable [Field K] [LinearOrder K] [DecidableEq K]
 
+/-- The native coefficient type `B` is a Mathlib field via its `Lean.Grind.Field` structure. -/
 local instance : Field B := HexPolyTheory.fieldOfGrind
 
 /-- The actual native base coefficients fill their interpreted semantic

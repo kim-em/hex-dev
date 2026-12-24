@@ -64,6 +64,8 @@ theorem Presentation.algebraic (a : Presentation parent) (model : Model parent K
     (model : Model parent K) : Union.Carrier model.field K :=
   ⟨a.denote model, (Union.mem_iff _).mpr (a.algebraic model)⟩
 
+/-- The presentation of a value of a root's extension denotes that value under the root's
+model. -/
 theorem Root.presentation_denote (root : Root parent) (a : root.context.Value)
     (model : Model parent K) :
     (root.presentation a).denote model = (root.model model).value a := by
@@ -99,6 +101,8 @@ abbrev Presentation.Quotient (model : Model parent K) : Type 1 :=
 theorem Presentation.inclusion_mk (model : Model parent K) (a : Presentation parent) :
     inclusion model (_root_.Quotient.mk (setoid model) a) = a.toUnion model := rfl
 
+/-- The inclusion of the quotient in the relative algebraic closure is a bijection: injective
+because classes are identified by denotation, surjective by `toUnion_surjective`. -/
 theorem Presentation.inclusion_bijective (model : Model parent K) :
     Function.Bijective (inclusion model) := by
   constructor
@@ -154,6 +158,7 @@ theorem Presentation.value_algebraic (model : Model parent K) (x : Presentation.
     (Presentation.algEquiv model).symm.toAlgHom
   simpa only [AlgEquiv.coe_toAlgHom, AlgEquiv.symm_apply_apply] using h
 
+/-- The transferred field and order make the quotient a strictly ordered ring. -/
 instance (model : Model parent K) : IsStrictOrderedRing (Presentation.Quotient model) :=
   Function.Injective.isStrictOrderedRing
     (Presentation.ringEquiv model) (map_zero _) (map_one _) (map_add _) (map_mul _)

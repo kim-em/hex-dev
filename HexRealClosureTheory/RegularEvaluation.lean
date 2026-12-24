@@ -50,6 +50,8 @@ noncomputable def source (domain : Subring F) (value : domain →+* G) :
     Localization (denominators value) →+* F :=
   IsLocalization.lift (source_units domain value)
 
+/-- The embedding of the localization into `F` is injective, since every inverted denominator is
+a nonzero element of `F`. -/
 theorem source_injective (domain : Subring F) (value : domain →+* G) :
     Function.Injective (source domain value) := by
   apply (IsLocalization.lift_injective_iff (source_units domain value)).mpr
@@ -86,6 +88,7 @@ noncomputable def evaluation (domain : Subring F) (value : domain →+* G) :
         simpa only [map_zero] using equal
       rw [source_injective domain value sourceZero, map_zero]⟩
 
+/-- Evaluating the image in `F` of a fraction gives its value under `target`. -/
 theorem evaluation_apply (domain : Subring F) (value : domain →+* G)
     (a : Localization (denominators value)) :
     evaluation domain value ((source domain value).rangeRestrict a) = target value a := by

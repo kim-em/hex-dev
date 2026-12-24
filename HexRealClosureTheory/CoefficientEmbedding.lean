@@ -40,6 +40,7 @@ theorem ofHom_domain (hom : F →+* G) (a : F) : a ∈ (ofHom hom).domain := by
   change a ∈ (⊤ : Subring F)
   trivial
 
+/-- The coefficient map of a field homomorphism sends each coefficient to its image. -/
 theorem ofHom_map (hom : F →+* G) (a : F) : (ofHom hom).map a = hom a := by
   rw [map_mem _ _ (by trivial)]
   rfl

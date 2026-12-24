@@ -36,7 +36,10 @@ variable [Field K] [LinearOrder K] [DecidableEq K] [IsStrictOrderedRing K] [IsRe
 /-- The actual whole-root-context conversion agrees with the shared model. -/
 structure RootMap.Model (entry : RootMap parent target) (original : Model parent K)
     (shared : Model target K) where
+  /-- A model of the conversion out of the source root's context, extending the source root's
+model over `original`. -/
   converted : Conversion.Model entry.conversion (entry.source.model original)
+  /-- The model of the conversion's target is the shared model `shared`. -/
   aligned : HEq converted.target shared
 
 /-- Every transported value preserves its original root-context meaning. -/
@@ -88,7 +91,9 @@ noncomputable def RootMap.Model.retarget {entry : RootMap parent target}
 /-- A shared collection preserves its coefficient context and every complete
 original root context in one compatible ambient interpretation. -/
 structure Collection.Model (collection : Collection parent) (original : Model parent K) where
+  /-- A model of the coefficient conversion into the shared context, extending `original`. -/
   input : Conversion.Model collection.input original
+  /-- Every collected root-context inclusion agrees with the shared model `input.target`. -/
   entries : ∀ entry ∈ collection.entries, Nonempty (RootMap.Model entry original input.target)
 
 /-- The empty collection uses the actual identity coefficient conversion. -/

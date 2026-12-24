@@ -57,6 +57,8 @@ changed context is used only to access the retained root and reduction policy. -
   @Context.queryPoly E Ctx zero dec one add neg sub mul inv div natCast decCtx coeffSign parent
     alternate p
 
+/-- With supplied operations equal to the ordinary ones, `queryOperations` computes the
+same reduced query as `Context.queryPoly`. -/
 theorem Context.queryOperations_eq (context : Context E Ctx coeffSign parent)
     (one : One E) (add : Add E) (neg : Neg E) (sub : Sub E)
     (mul : Mul E) (inv : Inv E) (div : Div E) (natCast : NatCast E)
