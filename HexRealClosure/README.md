@@ -110,11 +110,12 @@ theorem Context.roots_spec (model : Model parent K) (p : DensePoly parent.Value)
 The companion also proves correctness of root comparison, selected-root
 arithmetic and inversion, sample signs, enlargement and gathering, the
 rational and number-field paths, and that the union of compatible towers is
-real closed. Finite sign conditions are realized at ordinary real points for an actual
-context, given a realization of its base (`Context.realize_values`), and for
-an actual gathered collection with its provider history
-(`Collection.realizeReplay`); building those premises automatically from an
-arbitrary live context remains open.
+real closed. Finite sign conditions are realized at ordinary real points for an
+actual context, given a realization of its base (`Context.realize_values`).
+The corresponding result for a gathered collection with its provider history
+(`Collection.realizeReplay`) is not part of the companion: it is in the
+unreleased `HexRealCoefficientsSamples` development in
+[`hex-dev`](https://github.com/kim-em/hex-dev).
 
 # Contributing
 

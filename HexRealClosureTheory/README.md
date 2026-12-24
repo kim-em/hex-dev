@@ -95,23 +95,23 @@ theorem Context.roots_spec (model : Model parent K) (p : DensePoly parent.Value)
 
 Producer success is proved separately from soundness of arbitrary accepted
 evidence. A common real closed model of a tower with infinitesimals need not
-embed in the ordinary reals. Realization of an arbitrary tower at ordinary
+embed in the ordinary reals. Realization at ordinary
 real points, needed to export finite sign conditions to statements over ℝ,
 is proved for an actual context given a realization of its base
-(`Context.realize_values`) and for an actual gathered collection, including
-interleaved stages, with its provider history (`Collection.realizeReplay`).
-The base realization is constructed for rational and
-infinitesimal bases; for a registered constant the caller supplies its real
+(`Context.realize_values`). The base realization is constructed for rational
+and infinitesimal bases; for a registered constant the caller supplies its real
 value, the containment proof, its transcendence over the preceding field and
-accessibility proofs for its sign and approximation search.
-For one context, `Sample.check?` accepts exactly the claims that hold in the
-model (`Sample.check?_isSome`) and returns the finite obligations to realize;
-`Tower.Live.Nested.check?_isSome` does the same for a nested request, with one
-model per owner. `Collection.realizeClaims` realizes the accepted claims at one
-ordinary reader over an actual gather. For owners compatible with a realized
-target base, `Tower.Live.Nested.export?_isSome` shows that the nested exporter
-succeeds exactly when every owner's claims hold. See the
+accessibility proofs for its sign and approximation search. See the
 [specification](SPEC/hex-real-closure-theory.md) for the full contracts.
+
+The results for gathered collections and sample requests are not part of this
+package. They are in the unreleased `HexRealCoefficientsSamples` development
+in [`hex-dev`](https://github.com/kim-em/hex-dev), under
+`adapters/HexRealClosureTheory/`: `Collection.realizeReplay` for a gathered
+collection with its provider history, `Sample.check?_isSome` and
+`Tower.Live.Nested.check?_isSome` for checking claims against a model,
+`Collection.realizeClaims` for realizing accepted claims, and
+`Tower.Live.Nested.export?_isSome` for the nested exporter.
 
 # Contributing
 
