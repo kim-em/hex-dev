@@ -12,8 +12,9 @@ public import Mathlib.Analysis.Real.Pi.Bounds
 
 public section
 
-/-! An `rcf_constant` registration of `Real.pi` whose enclosure at a request `δ > 0`
-has width at most `δ`, so it refines past any rational other than `π`.
+/-! An `rcf_constant` registration of `Real.pi` whose enclosure at a request `δ > 0` is
+intended to have width at most `δ`, so that it refines past any rational other than `π`.
+The registration proves containment only; the width bound is not yet a theorem (#12450).
 
 Requests at `2⁻⁶⁰` and above get Mathlib's twenty-digit bounds `Real.pi_gt_d20` and
 `Real.pi_lt_d20`, which are cheap for the tactic to use. Finer requests use
@@ -137,14 +138,17 @@ theorem pi_mem_digits : Contains piDigits Real.pi := by
   · linarith [Real.pi_gt_d20]
   · linarith [Real.pi_lt_d20]
 
-/-- `π` within width `δ` for every `δ > 0`: Mathlib's twenty-digit bounds for requests at
-`2⁻⁶⁰` and above, the series below. The fixed bounds are cheaper for the tactic to use. A
-request `δ ≤ 0` gets the series at eight pairs, still a valid enclosure. -/
+/-- Enclosures of `π`, intended to have width at most `δ` for every `δ > 0` (unproved,
+#12450): Mathlib's twenty-digit bounds for requests at `2⁻⁶⁰` and above, the series below.
+The fixed bounds are cheaper for the tactic to use. A request `δ ≤ 0` gets the series at
+eight pairs, still a valid enclosure. -/
 @[expose] def piBounds (δ : ℚ) : Bounds :=
   if 1 / 2 ^ 60 ≤ δ then piDigits else
   ⟨piBoundsLower δ, piBoundsUpper δ, by
     exact_mod_cast (pi_mem_bounds δ).1.trans (pi_mem_bounds δ).2⟩
 
+/-- Every enclosure `piBounds δ` contains `π`. This is the registration's containment; it
+says nothing about width. -/
 theorem pi_mem_piBounds (δ : ℚ) : Contains (piBounds δ) Real.pi := by
   unfold piBounds
   split

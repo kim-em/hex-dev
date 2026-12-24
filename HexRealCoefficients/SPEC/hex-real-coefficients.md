@@ -32,6 +32,123 @@ Imports:
 the dyadic `Ioc` domains, and allows closed real constants in the
 coefficients. Integer and rational goals keep the base certificate path.
 
+## Headline correctness theorem
+
+The headline correctness theorem of this library is a family of closing
+lemmas, one for each certificate format that the coefficient handlers replay.
+Each lemma takes the inputs of a Boolean checker, assumes that the kernel has
+decided the check to `true`, and concludes the real sentence. The statements
+are in namespace `Hex.RCF.RealCoefficients`.
+
+```lean
+theorem FieldCells.forall_formula (signs : LiteralSign.Table E) (context : Ctx)
+    (query : RealFormula.Poly n → DensePoly E) (formula : QF n)
+    (radical : RadicalCert E Ctx) (cert : IsolationReplay E Ctx)
+    (rows : FieldRootSigns.Table E Ctx n cert.isolations.intervals.size)
+    (valuation : ℝ → Fin n → ℝ)
+    (atom_eval : ∀ atom x,
+      (interpret (fun x : ℝ => x) (fun _ => Iff.rfl)
+        (Transport.polynomial (Field.value (Field.literalRep p s hw hp)) (query atom))).eval x =
+          atom.eval (valuation x))
+    (accepted : check signs context query formula radical cert rows = true) :
+    OptionFold.allArray (Cell.all cert.isolations.intervals.size)
+      (fun cell => formula.evalSigns (Decision.cellSign (FieldQuery.cached signs)
+        FieldDecision.point query cert (rows.value cert.total) cell)) = some true ↔
+      ∀ x, formula.toProp (valuation x)
+
+theorem LinearAtoms.check_sound (bounds : Fin n → Bounds) (valuation : Fin n → ℝ)
+    (contained : ∀ i, Contains (bounds i) (valuation i))
+    (formula : QF (n + 1)) (quantifier : Quantifier) (cert : Certificate n)
+    (checked : check bounds formula cert = true) (folded : run formula quantifier cert = some true) :
+    (Prenex.quant quantifier (.matrix formula)).toProp valuation
+
+theorem PolynomialBuild.check_sound (bounds : Fin n → Bounds) (valuation : Fin n → ℝ)
+    (contained : ∀ i, Contains (bounds i) (valuation i))
+    (formula : QF (n + 1)) (quantifier : Quantifier) (cert : Certificate n)
+    (checked : check bounds formula cert = true) (folded : run formula quantifier cert = some true) :
+    (Prenex.quant quantifier (.matrix formula)).toProp valuation
+```
+
+- `FieldCells.forall_formula` and `FieldCells.exists_formula`
+  (`HexRealCoefficients/FieldCells.lean`) cover the common field. The input is
+  a literal sign table and query polynomials over the common field `E`, with a
+  radical certificate, an isolation replay and root-sign rows for the cells.
+  `atom_eval` states that each query polynomial, read at the real value of its
+  field coefficients, evaluates to its atom at the valuation. The check is
+  `FieldCells.check … = true`. The post-condition is that the strict fold over
+  the cells is `some true` exactly when `∀ x, formula.toProp (valuation x)`
+  holds. `exists_formula` is the same statement with `OptionFold.anyArray` and
+  `∃ x`.
+- `LinearAtoms.check_sound` (`HexRealCoefficients/LinearAtomsSoundness.lean`)
+  covers the linear-atom split over registered constants. The input is
+  rational bounds that contain the real values of the coefficient parameters
+  (`contained`), a formula in those parameters and one variable, a quantifier
+  and a certificate. The check is `LinearAtoms.check bounds formula cert =
+  true` together with a fold `run formula quantifier cert = some true`. The
+  post-condition is the quantified sentence at the valuation.
+- `PolynomialBuild.check_sound` (`HexRealCoefficients/PolynomialSoundness.lean`)
+  covers polynomial cells over registered constants, with the same input,
+  check and post-condition shape. It holds independently of the numerical
+  producer, its convergence and any transcendence hypothesis.
+
+The handler paths, each with the lemma that closes its proof term, are:
+
+- common field (`CommonTactic.dispatch`) → `FieldCells.forall_formula` or
+  `FieldCells.exists_formula`, after `FieldCells.checkIndex_eq` rewrites the
+  indexed check. This includes a reduced target and each half of a separation,
+  whose halves `Purify.Standard.lt_trans` composes. The coordinates from
+  `CommonTactic.coordinates` (`Field.value rep (values i) = source.valuation
+  i`) and the frontend equivalence carry the verdict to the goal.
+- rational lowering → `Hex.RCF.check_sound` (`HexRCF/Soundness.lean`,
+  `cert.check s = true → s.toProp`).
+- registered constants (`Tactic.supplied`), linear-atom split, including after
+  `Relations.reduce?` → `LinearAtoms.check_sound`.
+- registered constants, polynomial cells → `PolynomialBuild.check_sound`.
+- registered constants, direct containment → no fixed closing lemma. The
+  input is each registration's `containment : ∀ δ, 0 < δ → Contains
+  (approximation δ) subject`. Each leaf is closed by `norm_num`, followed by
+  `nlinarith` on any remaining subgoals, over these enclosure facts. An
+  existential body is closed at the selected witness by `Exists.intro`. The
+  kernel checks these proofs like any other proof term.
+
+The single-generator handler `Tactic.single` declines when
+`CommonTactic.dispatch` is registered (`HexRealCoefficients/Tactic.lean`,
+`single`). `HexRealCoefficients.CommonTactic` imports
+`HexRealCoefficients.Tactic`, and `HexRealCoefficients.Basic` imports both, so
+`single` runs only in an environment that imports `HexRealCoefficients.Tactic`
+without `HexRealCoefficients.CommonTactic`. On that route the kernel decides
+`FieldBuild.Result.checkForallIndex` or `checkExistsIndex`. These are rewritten
+by `FieldBuild.Result.checkForallIndex_eq` or `checkExistsIndex_eq`
+(`HexRealCoefficients/FieldIndex.lean`), and the proof closes on
+`FieldBuild.Result.checkForall_sound` or `checkExists_sound`
+(`HexRealCoefficients/FieldBuild.lean`). A refutation on that route closes on
+`FieldBuild.Result.forall_formula` or `FieldBuild.Result.exists_formula`
+(`HexRealCoefficients/FieldIndex.lean`).
+
+There is no single theorem because the paths replay different certificates
+over different carriers. These are a number field with authenticated
+coordinates, rational enclosures of registered constants, and the rational
+certificates of `HexRCF`. Each handler's frontend (reification, purification
+and coordinate transport) is a metaprogram, and the `rcf` dispatcher checks
+its assembled proof against the original goal in the kernel. The end-to-end
+post-condition of the handlers is that a goal they close is true. The kernel
+enforces it by checking every proof term the handlers produce, as in
+[hex-real-tactic](../../HexRealTactic/SPEC/hex-real-tactic.md#headline-correctness-theorem).
+
+Supporting lemmas on the common-field path are
+`CommonPresentation.checkPolynomials_sound`,
+`CommonPresentation.generator_eval`, `Field.literalRep_mk`,
+`Field.literalRep_real`, `FieldCells.checkIndex_eq`,
+`FieldCells.signs_checked`, `FieldCells.specialize`,
+`FieldQuery.cachedIndex_eq`, and `SquareRoot.selected` and
+`RationalRoot.selected` for the selected roots. The specialization of a
+polynomial at the authenticated real map evaluates by
+`RepresentationSpecialize.polynomial_eval`. The nested exporter of the
+[tower samples](#tower-samples) is complete by
+`Hex.RealClosure.Tower.Live.Collection.realizeClaimsWith`
+(`adapters/HexRealClosureTheory/SampleExport.lean`). The evidence for the paths is the
+scan in `reports/bench-results/hex-real-coefficients-headline-scan/`.
+
 ## Coefficient grammar
 
 ```text
@@ -849,7 +966,8 @@ the atoms, the radical, computed by `PolynomialRadical.build` whose multivariate
 is not guarded (#11790), and each chain's initial product `f * p'`, one
 multiplication of the inputs; certificate replay also multiplies unguarded.
 `PolynomialBuild.buildResultM_pure` and `LinearAtoms.buildM_pure` show that the
-guarded construction builds the same certificates.
+guarded construction builds the same certificates when its polling callback is the
+no-op `fun _ _ => pure ()` in `Id`; their statements cover only that specialization.
 For `∀ x, x ^ 2 - π > 0 ∨ x < 2 ∨ x = 1/7 ∨ … ∨ x = m/7` with `m = 8, 16, 32`
 equalities, goals reconstructed from the description since those of #11619 are not
 recorded, the sum of Lean's cumulative profiler categories other than `import` (which

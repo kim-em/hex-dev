@@ -1,0 +1,387 @@
+[rcf.dispatch] shape: block [true], nested false, negated false, 1 binder(s), 0 parameter(s), non-polynomial term √2
+[rcf.dispatch] rcf: proved in 1091.215202 ms
+[rcf.dispatch] shape: block [false], nested false, negated false, 1 binder(s), 0 parameter(s), non-polynomial term √(3 +
+        √2)
+[rcf.dispatch] rcf: proved in 4885.860419 ms
+[rcf.dispatch] shape: block [true], nested false, negated false, 1 binder(s), 0 parameter(s), non-polynomial term (5 /
+        3) ^
+      (1 / 4)
+[rcf.dispatch] rcf: proved in 1328.386635 ms
+[rcf.dispatch] shape: block [false], nested false, negated false, 1 binder(s), 0 parameter(s), non-polynomial term √2
+[rcf.dispatch] rcf: proved in 832.562311 ms
+[rcf.dispatch] shape: block [true], nested false, negated false, 1 binder(s), 0 parameter(s), non-polynomial term √4
+[rcf.dispatch] rcf: proved in 182.768213 ms
+[rcf.dispatch] shape: block [true], nested false, negated false, 1 binder(s), 0 parameter(s), non-polynomial term Real.pi
+[rcf.dispatch] rcf: proved in 191.243124 ms
+[rcf.dispatch] shape: block [true], nested false, negated false, 1 binder(s), 0 parameter(s), non-polynomial term Real.pi
+[rcf.dispatch] rcf: proved in 844.201748 ms
+[rcf.dispatch] shape: block [false], nested false, negated false, 1 binder(s), 0 parameter(s), non-polynomial term Real.pi
+[rcf.dispatch] rcf: proved in 873.020146 ms
+[rcf.dispatch] shape: block [true], nested false, negated false, 1 binder(s), 0 parameter(s), non-polynomial term Real.pi
+[rcf.dispatch] rcf: proved in 818.225208 ms
+[rcf.dispatch] shape: block [false], nested false, negated false, 1 binder(s), 0 parameter(s), non-polynomial term Real.pi
+[rcf.dispatch] rcf: proved in 163.554849 ms
+[rcf.dispatch] shape: block [true], nested false, negated false, 1 binder(s), 0 parameter(s), non-polynomial term Real.pi
+[Hex.RCF.Finite] direct bounds over coefficient variables failed; retrying the original statement
+[Hex.RCF.Finite] direct bounds over coefficient variables failed; retrying the original statement
+[Hex.RCF.Finite] direct bounds over coefficient variables failed; retrying the original statement
+[Hex.RCF.Finite] direct bounds over coefficient variables failed; retrying the original statement
+[Hex.RCF.Finite] direct bounds over coefficient variables failed; retrying the original statement
+[rcf.dispatch] rcf: proved in 1890.548446 ms
+[rcf.dispatch] shape: block [false], nested false, negated false, 1 binder(s), 0 parameter(s), non-polynomial term Real.pi
+[rcf.dispatch] rcf: proved in 849.521621 ms
+[rcf.dispatch] shape: block [], nested false, negated false, 0 binder(s), 0 parameter(s), non-polynomial term √2
+[rcf.dispatch] rcf: proved in 2006.526770 ms
+HRC c_guarded (16): [Hex.RCF.RealCoefficients.CommonPresentation.checkPolynomials_sound,
+ Hex.RCF.RealCoefficients.CommonPresentation.generator_eval,
+ Hex.RCF.RealCoefficients.Field.literalRep_mk,
+ Hex.RCF.RealCoefficients.Field.literalRep_real,
+ Hex.RCF.RealCoefficients.FieldCells.checkIndex_eq,
+ Hex.RCF.RealCoefficients.FieldCells.forall_formula,
+ Hex.RCF.RealCoefficients.FieldCells.signs_checked,
+ Hex.RCF.RealCoefficients.FieldCells.specialize,
+ Hex.RCF.RealCoefficients.FieldQuery.cachedIndex_eq,
+ Hex.RCF.RealCoefficients.FieldRootSigns.Table.evidence._proof_2,
+ Hex.RCF.RealCoefficients.FieldSpecialize.value_ofRat,
+ Hex.RCF.RealCoefficients.FieldTransport.nonzero,
+ Hex.RCF.RealCoefficients.FieldTransport.quotient,
+ Hex.RCF.RealCoefficients.IsolationTransport.check._proof_2,
+ Hex.RCF.RealCoefficients.QueryCells.checkRows._proof_2,
+ Hex.RCF.RealCoefficients.SquareRoot.selected]
+OTHER c_guarded (17): [Hex.Mono.instLexLawfulEqCmp.«@».HexMvPoly.Mono,
+ Hex.Mono.instLexTransCmp.«@».HexMvPoly.Mono,
+ Hex.RealFormula.Cmp.clear_correct.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Cmp.rel_gt.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.add.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.leaf.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.pow_unit.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.scalar.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.sub.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Poly.project_correct.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Scoped.toPrenex_correct.«@».HexRealFormulaTheory.Normalization,
+ Hex.RealFormula.Scoped.toProp_atom.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Scoped.transport.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.Reflect.CoeffLaws.int.«@».HexReflect.Provider,
+ Hex.Reflect.eval₂_normalize_ctx.«@».HexReflect.Proof,
+ Hex.SignedRemainderChain.checkList_eq_check.«@».HexRealRoots.SignedRemainderChain,
+ Hex.TarskiCertificate.check_eq.«@».HexRealRoots.Tarski]
+HRC c_nested (20): [Hex.RCF.RealCoefficients.CommonPresentation.checkEntry_signs,
+ Hex.RCF.RealCoefficients.CommonPresentation.checkEntry_sound_of_selected,
+ Hex.RCF.RealCoefficients.CommonPresentation.checkPolynomials_sound,
+ Hex.RCF.RealCoefficients.CommonPresentation.checkRoot_sound,
+ Hex.RCF.RealCoefficients.CommonPresentation.generator_eval,
+ Hex.RCF.RealCoefficients.CommonPresentation.literalGenerator,
+ Hex.RCF.RealCoefficients.CommonPresentation.signTable_real,
+ Hex.RCF.RealCoefficients.Field.literalRep_mk,
+ Hex.RCF.RealCoefficients.Field.literalRep_real,
+ Hex.RCF.RealCoefficients.Field.value_add,
+ Hex.RCF.RealCoefficients.FieldCells.checkIndex_eq,
+ Hex.RCF.RealCoefficients.FieldCells.exists_formula,
+ Hex.RCF.RealCoefficients.FieldCells.signs_checked,
+ Hex.RCF.RealCoefficients.FieldCells.specialize,
+ Hex.RCF.RealCoefficients.FieldQuery.cachedIndex_eq,
+ Hex.RCF.RealCoefficients.FieldRootSigns.Table.evidence._proof_2,
+ Hex.RCF.RealCoefficients.FieldSpecialize.value_ofRat,
+ Hex.RCF.RealCoefficients.IsolationTransport.check._proof_2,
+ Hex.RCF.RealCoefficients.QueryCells.checkRows._proof_2,
+ Hex.RCF.RealCoefficients.SquareRoot.selected]
+OTHER c_nested (18): [Hex.Mono.instLexLawfulEqCmp.«@».HexMvPoly.Mono,
+ Hex.Mono.instLexTransCmp.«@».HexMvPoly.Mono,
+ Hex.RealFormula.Cmp.clear_correct.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Cmp.rel_eq.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Cmp.rel_lt.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.leaf.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.scalar.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.sub.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Poly.project_correct.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Scoped.toPrenex_correct.«@».HexRealFormulaTheory.Normalization,
+ Hex.RealFormula.Scoped.toProp_atom.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Scoped.transport.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.Reflect.CoeffLaws.int.«@».HexReflect.Provider,
+ Hex.Reflect.eval₂_normalize_ctx.«@».HexReflect.Proof,
+ Hex.SignedRemainderChain.checkList_eq_check.«@».HexRealRoots.SignedRemainderChain,
+ Hex.TarskiCertificate.check_eq.«@».HexRealRoots.Tarski,
+ Hex.ZMod64.boundsTwo.«@».HexModArith.Residue,
+ HexModArithTheory.ZMod64.instNeZeroNat_hexModArithTheory.«@».HexModArithTheory.ZMod64Equiv]
+HRC c_rpow (11): [Hex.RCF.RealCoefficients.CommonPresentation.checkPolynomials_sound,
+ Hex.RCF.RealCoefficients.CommonPresentation.generator_eval,
+ Hex.RCF.RealCoefficients.FieldCells.checkIndex_eq,
+ Hex.RCF.RealCoefficients.FieldCells.forall_formula,
+ Hex.RCF.RealCoefficients.FieldCells.signs_checked,
+ Hex.RCF.RealCoefficients.FieldCells.specialize,
+ Hex.RCF.RealCoefficients.FieldQuery.cachedIndex_eq,
+ Hex.RCF.RealCoefficients.FieldRootSigns.Table.evidence._proof_2,
+ Hex.RCF.RealCoefficients.IsolationTransport.check._proof_2,
+ Hex.RCF.RealCoefficients.QueryCells.checkRows._proof_2,
+ Hex.RCF.RealCoefficients.RationalRoot.selected]
+OTHER c_rpow (19): [Hex.Mono.instLexLawfulEqCmp.«@».HexMvPoly.Mono,
+ Hex.Mono.instLexTransCmp.«@».HexMvPoly.Mono,
+ Hex.RealFormula.Cmp.clear_correct.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Cmp.rel_gt.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.add.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.leaf.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.pow_unit.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.scalar.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.sub.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Poly.project_correct.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Scoped.toPrenex_correct.«@».HexRealFormulaTheory.Normalization,
+ Hex.RealFormula.Scoped.toProp_atom.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Scoped.transport.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.Reflect.CoeffLaws.int.«@».HexReflect.Provider,
+ Hex.Reflect.eval₂_normalize_ctx.«@».HexReflect.Proof,
+ Hex.SignedRemainderChain.checkList_eq_check.«@».HexRealRoots.SignedRemainderChain,
+ Hex.TarskiCertificate.check_eq.«@».HexRealRoots.Tarski,
+ Hex.ZMod64.boundsTwo.«@».HexModArith.Residue,
+ HexModArithTheory.ZMod64.instNeZeroNat_hexModArithTheory.«@».HexModArithTheory.ZMod64Equiv]
+HRC c_root (11): [Hex.RCF.RealCoefficients.CommonPresentation.checkPolynomials_sound,
+ Hex.RCF.RealCoefficients.CommonPresentation.generator_eval,
+ Hex.RCF.RealCoefficients.FieldCells.checkIndex_eq,
+ Hex.RCF.RealCoefficients.FieldCells.exists_formula,
+ Hex.RCF.RealCoefficients.FieldCells.signs_checked,
+ Hex.RCF.RealCoefficients.FieldCells.specialize,
+ Hex.RCF.RealCoefficients.FieldQuery.cachedIndex_eq,
+ Hex.RCF.RealCoefficients.FieldRootSigns.Table.evidence._proof_2,
+ Hex.RCF.RealCoefficients.IsolationTransport.check._proof_2,
+ Hex.RCF.RealCoefficients.QueryCells.checkRows._proof_2,
+ Hex.RCF.RealCoefficients.SquareRoot.selected]
+OTHER c_root (15): [Hex.Mono.instLexLawfulEqCmp.«@».HexMvPoly.Mono,
+ Hex.Mono.instLexTransCmp.«@».HexMvPoly.Mono,
+ Hex.RealFormula.Cmp.clear_correct.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Cmp.rel_eq.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.leaf.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.pow_unit.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.sub.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Poly.project_correct.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Scoped.toPrenex_correct.«@».HexRealFormulaTheory.Normalization,
+ Hex.RealFormula.Scoped.toProp_atom.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Scoped.transport.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.Reflect.CoeffLaws.int.«@».HexReflect.Provider,
+ Hex.Reflect.eval₂_normalize_ctx.«@».HexReflect.Proof,
+ Hex.SignedRemainderChain.checkList_eq_check.«@».HexRealRoots.SignedRemainderChain,
+ Hex.TarskiCertificate.check_eq.«@».HexRealRoots.Tarski]
+HRC c_lowered (0): []
+OTHER c_lowered (7): [Hex.DensePoly.coeff_ofCoeffs.«@».HexPoly.Dense,
+ Hex.RCF.Atom.toProp_iff_natScale.«@».HexRCF.Reify,
+ Hex.RCF.Sentence.forallReal_iff.«@».HexRCF.Reify,
+ Hex.RCF.check_sound.«@».HexRCF.Soundness,
+ Hex.ZMod64.boundsTwo.«@».HexModArith.Residue,
+ HexModArithTheory.ZMod64.instNeZeroNat_hexModArithTheory.«@».HexModArithTheory.ZMod64Equiv,
+ HexRealRootsTheory.aeval_toPolynomial_ofCoeffs.«@».HexRealRootsTheory.IsolateRoots]
+HRC s_direct (1): [Hex.RCF.RealCoefficients.Registration.containment]
+OTHER s_direct (15): [Hex.Mono.instLexLawfulEqCmp.«@».HexMvPoly.Mono,
+ Hex.Mono.instLexTransCmp.«@».HexMvPoly.Mono,
+ Hex.RealFormula.Cmp.clear_correct.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Cmp.rel_gt.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.add.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.leaf.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.pow_unit.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.scalar.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.sub.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Poly.project_correct.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Scoped.toPrenex_correct.«@».HexRealFormulaTheory.Normalization,
+ Hex.RealFormula.Scoped.toProp_atom.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Scoped.transport.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.Reflect.CoeffLaws.int.«@».HexReflect.Provider,
+ Hex.Reflect.eval₂_normalize_ctx.«@».HexReflect.Proof]
+HRC s_linear (5): [Hex.RCF.RealCoefficients.FieldRootSigns.Table.evidence._proof_2,
+ Hex.RCF.RealCoefficients.IsolationTransport.check._proof_2,
+ Hex.RCF.RealCoefficients.LinearAtoms.check_sound,
+ Hex.RCF.RealCoefficients.QueryCells.checkRows._proof_2,
+ Hex.RCF.RealCoefficients.Registration.containment]
+OTHER s_linear (20): [Hex.Mono.instLexLawfulEqCmp.«@».HexMvPoly.Mono,
+ Hex.Mono.instLexTransCmp.«@».HexMvPoly.Mono,
+ Hex.RealFormula.Cmp.clear_correct.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Cmp.rel_eq.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Cmp.rel_gt.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Cmp.rel_lt.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.div_pos.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.leaf.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.natural.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.pow_unit.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.scalar.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.sub.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Poly.project_correct.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Scoped.toPrenex_correct.«@».HexRealFormulaTheory.Normalization,
+ Hex.RealFormula.Scoped.toProp_atom.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Scoped.transport.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.Reflect.CoeffLaws.int.«@».HexReflect.Provider,
+ Hex.Reflect.eval₂_normalize_ctx.«@».HexReflect.Proof,
+ Hex.SignedRemainderChain.checkList_eq_check.«@».HexRealRoots.SignedRemainderChain,
+ Hex.TarskiCertificate.check_eq.«@».HexRealRoots.Tarski]
+HRC s_cells (5): [Hex.RCF.RealCoefficients.FieldRootSigns.Table.evidence._proof_2,
+ Hex.RCF.RealCoefficients.IsolationTransport.check._proof_2,
+ Hex.RCF.RealCoefficients.LinearAtoms.check_sound,
+ Hex.RCF.RealCoefficients.QueryCells.checkRows._proof_2,
+ Hex.RCF.RealCoefficients.Registration.containment]
+OTHER s_cells (17): [Hex.Mono.instLexLawfulEqCmp.«@».HexMvPoly.Mono,
+ Hex.Mono.instLexTransCmp.«@».HexMvPoly.Mono,
+ Hex.RealFormula.Cmp.clear_correct.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Cmp.rel_eq.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Cmp.rel_lt.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.leaf.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.pow_unit.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.scalar.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.sub.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Poly.project_correct.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Scoped.toPrenex_correct.«@».HexRealFormulaTheory.Normalization,
+ Hex.RealFormula.Scoped.toProp_atom.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Scoped.transport.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.Reflect.CoeffLaws.int.«@».HexReflect.Provider,
+ Hex.Reflect.eval₂_normalize_ctx.«@».HexReflect.Proof,
+ Hex.SignedRemainderChain.checkList_eq_check.«@».HexRealRoots.SignedRemainderChain,
+ Hex.TarskiCertificate.check_eq.«@».HexRealRoots.Tarski]
+HRC s_square (5): [Hex.RCF.RealCoefficients.FieldRootSigns.Table.evidence._proof_2,
+ Hex.RCF.RealCoefficients.IsolationTransport.check._proof_2,
+ Hex.RCF.RealCoefficients.PolynomialBuild.check_sound,
+ Hex.RCF.RealCoefficients.QueryCells.checkRows._proof_2,
+ Hex.RCF.RealCoefficients.Registration.containment]
+OTHER s_square (16): [Hex.Mono.instLexLawfulEqCmp.«@».HexMvPoly.Mono,
+ Hex.Mono.instLexTransCmp.«@».HexMvPoly.Mono,
+ Hex.RealFormula.Cmp.clear_correct.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Cmp.rel_ge.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.leaf.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.pow_unit.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.scalar.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.sub.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Poly.project_correct.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Scoped.toPrenex_correct.«@».HexRealFormulaTheory.Normalization,
+ Hex.RealFormula.Scoped.toProp_atom.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Scoped.transport.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.Reflect.CoeffLaws.int.«@».HexReflect.Provider,
+ Hex.Reflect.eval₂_normalize_ctx.«@».HexReflect.Proof,
+ Hex.SignedRemainderChain.checkList_eq_check.«@».HexRealRoots.SignedRemainderChain,
+ Hex.TarskiCertificate.check_eq.«@».HexRealRoots.Tarski]
+HRC s_witness (1): [Hex.RCF.RealCoefficients.Registration.containment]
+OTHER s_witness (14): [Hex.Mono.instLexLawfulEqCmp.«@».HexMvPoly.Mono,
+ Hex.Mono.instLexTransCmp.«@».HexMvPoly.Mono,
+ Hex.RealFormula.Cmp.clear_correct.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Cmp.rel_eq.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.leaf.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.pow_unit.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.scalar.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.sub.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Poly.project_correct.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Scoped.toPrenex_correct.«@».HexRealFormulaTheory.Normalization,
+ Hex.RealFormula.Scoped.toProp_atom.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Scoped.transport.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.Reflect.CoeffLaws.int.«@».HexReflect.Provider,
+ Hex.Reflect.eval₂_normalize_ctx.«@».HexReflect.Proof]
+HRC s_reduced (17): [Hex.RCF.RealCoefficients.CommonPresentation.checkPolynomials_sound,
+ Hex.RCF.RealCoefficients.CommonPresentation.generator_eval,
+ Hex.RCF.RealCoefficients.Field.literalRep_mk,
+ Hex.RCF.RealCoefficients.Field.literalRep_real,
+ Hex.RCF.RealCoefficients.Field.value_mul,
+ Hex.RCF.RealCoefficients.Field.value_sub,
+ Hex.RCF.RealCoefficients.FieldCells.checkIndex_eq,
+ Hex.RCF.RealCoefficients.FieldCells.forall_formula,
+ Hex.RCF.RealCoefficients.FieldCells.signs_checked,
+ Hex.RCF.RealCoefficients.FieldCells.specialize,
+ Hex.RCF.RealCoefficients.FieldQuery.cachedIndex_eq,
+ Hex.RCF.RealCoefficients.FieldRootSigns.Table.evidence._proof_2,
+ Hex.RCF.RealCoefficients.FieldSpecialize.value_ofRat,
+ Hex.RCF.RealCoefficients.IsolationTransport.check._proof_2,
+ Hex.RCF.RealCoefficients.QueryCells.checkRows._proof_2,
+ Hex.RCF.RealCoefficients.Registration.containment,
+ Hex.RCF.RealCoefficients.SquareRoot.selected]
+OTHER s_reduced (19): [Hex.Mono.instLexLawfulEqCmp.«@».HexMvPoly.Mono,
+ Hex.Mono.instLexTransCmp.«@».HexMvPoly.Mono,
+ Hex.OrderedFn.Oracle.Contains.mul.«@».HexOrderedFnTheory.Oracle,
+ Hex.RealFormula.Cmp.clear_correct.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Cmp.rel_eq.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Cmp.rel_ge.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.add.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.leaf.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.pow_unit.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.scalar.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.sub.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Poly.project_correct.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Scoped.toPrenex_correct.«@».HexRealFormulaTheory.Normalization,
+ Hex.RealFormula.Scoped.toProp_atom.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Scoped.transport.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.Reflect.CoeffLaws.int.«@».HexReflect.Provider,
+ Hex.Reflect.eval₂_normalize_ctx.«@».HexReflect.Proof,
+ Hex.SignedRemainderChain.checkList_eq_check.«@».HexRealRoots.SignedRemainderChain,
+ Hex.TarskiCertificate.check_eq.«@».HexRealRoots.Tarski]
+HRC s_relations (6): [Hex.RCF.RealCoefficients.Contains.sqrt,
+ Hex.RCF.RealCoefficients.FieldRootSigns.Table.evidence._proof_2,
+ Hex.RCF.RealCoefficients.IsolationTransport.check._proof_2,
+ Hex.RCF.RealCoefficients.LinearAtoms.check_sound,
+ Hex.RCF.RealCoefficients.QueryCells.checkRows._proof_2,
+ Hex.RCF.RealCoefficients.Registration.containment]
+OTHER s_relations (20): [Hex.Mono.instLexLawfulEqCmp.«@».HexMvPoly.Mono,
+ Hex.Mono.instLexTransCmp.«@».HexMvPoly.Mono,
+ Hex.OrderedFn.Oracle.Contains.add.«@».HexOrderedFnTheory.Oracle,
+ Hex.OrderedFn.Oracle.Contains.mul.«@».HexOrderedFnTheory.Oracle,
+ Hex.OrderedFn.Oracle.Contains.neg.«@».HexOrderedFnTheory.Oracle,
+ Hex.RealFormula.Cmp.clear_correct.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Cmp.rel_eq.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Cmp.rel_lt.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.leaf.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.pow_unit.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.scalar.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.sub.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Poly.project_correct.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Scoped.toPrenex_correct.«@».HexRealFormulaTheory.Normalization,
+ Hex.RealFormula.Scoped.toProp_atom.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Scoped.transport.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.Reflect.CoeffLaws.int.«@».HexReflect.Provider,
+ Hex.Reflect.eval₂_normalize_ctx.«@».HexReflect.Proof,
+ Hex.SignedRemainderChain.checkList_eq_check.«@».HexRealRoots.SignedRemainderChain,
+ Hex.TarskiCertificate.check_eq.«@».HexRealRoots.Tarski]
+HRC f_separate (14): [Hex.RCF.RealCoefficients.CommonPresentation.checkPolynomials_sound,
+ Hex.RCF.RealCoefficients.CommonPresentation.generator_eval,
+ Hex.RCF.RealCoefficients.Field.literalRep_mk,
+ Hex.RCF.RealCoefficients.Field.literalRep_real,
+ Hex.RCF.RealCoefficients.Field.value_add,
+ Hex.RCF.RealCoefficients.FieldCells.checkIndex_eq,
+ Hex.RCF.RealCoefficients.FieldCells.forall_formula,
+ Hex.RCF.RealCoefficients.FieldCells.signs_checked,
+ Hex.RCF.RealCoefficients.FieldCells.specialize,
+ Hex.RCF.RealCoefficients.FieldQuery.cachedIndex_eq,
+ Hex.RCF.RealCoefficients.FieldRootSigns.Table.evidence._proof_2,
+ Hex.RCF.RealCoefficients.IsolationTransport.check._proof_2,
+ Hex.RCF.RealCoefficients.QueryCells.checkRows._proof_2,
+ Hex.RCF.RealCoefficients.SquareRoot.selected]
+OTHER f_separate (20): [Hex.Mono.instLexLawfulEqCmp.«@».HexMvPoly.Mono,
+ Hex.Mono.instLexTransCmp.«@».HexMvPoly.Mono,
+ Hex.RealFormula.Cmp.clear_correct.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Cmp.rel_lt.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.div_pos.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.leaf.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.natural.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.scalar.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Denominator.sub.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Poly.project_correct.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Scoped.toPrenex_correct.«@».HexRealFormulaTheory.Normalization,
+ Hex.RealFormula.Scoped.toProp_atom.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealFormula.Scoped.transport.«@».HexRealFormulaTheory.ReifyProof,
+ Hex.RealTactic.Purify.Standard.lt_trans.«@».HexRealTactic.Purify,
+ Hex.Reflect.CoeffLaws.int.«@».HexReflect.Provider,
+ Hex.Reflect.eval₂_normalize_ctx.«@».HexReflect.Proof,
+ Hex.SignedRemainderChain.checkList_eq_check.«@».HexRealRoots.SignedRemainderChain,
+ Hex.TarskiCertificate.check_eq.«@».HexRealRoots.Tarski,
+ Hex.ZMod64.boundsTwo.«@».HexModArith.Residue,
+ HexModArithTheory.ZMod64.instNeZeroNat_hexModArithTheory.«@».HexModArithTheory.ZMod64Equiv]
+	Command being timed: "lake lean Scan.lean"
+	User time (seconds): 25.25
+	System time (seconds): 8.68
+	Percent of CPU this job got: 107%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:31.65
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 6339832
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 18
+	Minor (reclaiming a frame) page faults: 483681
+	Voluntary context switches: 101460
+	Involuntary context switches: 247
+	Swaps: 0
+	File system inputs: 1272
+	File system outputs: 14304
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

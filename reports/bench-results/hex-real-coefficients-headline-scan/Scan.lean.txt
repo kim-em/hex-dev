@@ -1,0 +1,72 @@
+import HexRealCoefficients
+
+open Lean Elab Command
+
+/-- Theorems reachable from the type and value of `n`, following the constants of the
+current module (the auxiliary proofs `rcf` adds), grouped by owner: `HexRealCoefficients`
+modules, and theorems of the other Hex libraries. -/
+def scanHRC (n : Name) : CommandElabM Unit := do
+  let env ← getEnv
+  let mut seen : NameSet := {}
+  let mut todo := #[n]
+  let mut hrc : NameSet := {}
+  let mut other : NameSet := {}
+  while h : todo.size > 0 do
+    let c := todo.back
+    todo := todo.pop
+    if seen.contains c then continue
+    seen := seen.insert c
+    let some ci := env.find? c | continue
+    let cs := ci.type.getUsedConstants ++
+      ((ci.value? (allowOpaque := true)).map (·.getUsedConstants)).getD #[]
+    for d in cs do
+      match env.getModuleIdxFor? d with
+      | none => todo := todo.push d
+      | some i =>
+        let m := env.header.moduleNames[i.toNat]!
+        if let some (.thmInfo _) := env.find? d then
+          if (`HexRealCoefficients).isPrefixOf m then hrc := hrc.insert d
+          else if (m.getRoot.toString.startsWith "Hex") then other := other.insert (d ++ (`«@» ++ m))
+  let fmt (s : NameSet) := s.toList.map toString |>.toArray.qsort (· < ·)
+  logInfo m!"HRC {n} ({hrc.size}): {fmt hrc}"
+  logInfo m!"OTHER {n} ({other.size}): {fmt other}"
+
+elab "#scanHRC " id:ident : command => scanHRC id.getId
+
+set_option trace.rcf.dispatch true
+set_option trace.Hex.RCF.Finite true
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 32768
+
+-- Algebraic coefficients (CommonTactic.dispatch).
+theorem c_guarded : ∀ x : ℝ, x ^ 2 + 1 / Real.sqrt 2 > 0 := by rcf
+theorem c_nested : ∃ x : ℝ, x = Real.sqrt (3 + Real.sqrt 2) ∧ 2 < x ∧ x < 3 := by rcf
+theorem c_rpow : ∀ x : ℝ, x ^ 2 + (5 / 3 : ℝ) ^ (1 / 4 : ℝ) > 0 := by rcf
+theorem c_root : ∃ x : ℝ, x ^ 2 = Real.sqrt 2 := by rcf
+theorem c_lowered : ∀ x : ℝ, x ^ 2 + Real.sqrt 4 > 0 := by rcf
+-- Registered constants (Tactic.supplied).
+theorem s_direct : ∀ x : ℝ, x ^ 2 + Real.pi > 0 := by rcf
+theorem s_linear : ∀ x : ℝ, x ^ 2 - Real.pi > 0 ∨ x < 2 ∨ x = 1 / 7 := by rcf
+theorem s_cells : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 1 < x ∧ x < 2 := by rcf
+theorem s_square : ∀ x : ℝ, (x ^ 2 - Real.pi) ^ 2 ≥ 0 := by rcf
+theorem s_witness : ∃ x : ℝ, x = Real.pi ∧ (x - Real.pi) ^ 2 = 0 := by rcf
+theorem s_reduced : ∀ x : ℝ, x ^ 2 + Real.pi * (Real.sqrt 2 * Real.sqrt 2 - 2) ≥ 0 := by rcf
+theorem s_relations : ∃ x : ℝ,
+    x ^ 2 = Real.pi * Real.sqrt 2 * Real.sqrt 2 - 2 * Real.pi + Real.sqrt 2 ∧ 0 < x := by rcf
+-- Front end separation of a closed comparison.
+theorem f_separate : √2 + √3 < √10 := by rcf
+
+#scanHRC c_guarded
+#scanHRC c_nested
+#scanHRC c_rpow
+#scanHRC c_root
+#scanHRC c_lowered
+#scanHRC s_direct
+#scanHRC s_linear
+#scanHRC s_cells
+#scanHRC s_square
+#scanHRC s_witness
+#scanHRC s_reduced
+#scanHRC s_relations
+#scanHRC f_separate
