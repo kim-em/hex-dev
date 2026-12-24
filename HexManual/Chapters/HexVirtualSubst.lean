@@ -275,7 +275,7 @@ or check certificates directly. The executable API is Mathlib-free and
 returns data or Boolean verdicts. `HexVirtualSubstTheory` supplies their
 semantics over `ℝ` and the `virtual_subst` tactic, which reifies the goal and
 builds a proof from the relevant kernel-checked computation (see
-{ref "hex-virtual-subst-kernel"}[what the kernel checks]).
+{ref "hex-virtual-subst-kernel"}[the Mathlib correspondence]).
 
 The library works on the list form of
 {ref "hex-real-formula"}[HexRealFormula]: a polynomial is a list of terms,
@@ -582,26 +582,123 @@ uses linear programming for Positivstellensatz leaves, reconstructing
 solutions over `ℚ` and checking those leaves with
 {name Hex.VirtualSubst.Leaf.check}`Leaf.check`.
 
-# What the kernel checks
+# The Mathlib correspondence
 %%%
 tag := "hex-virtual-subst-kernel"
 %%%
 
-By default the elimination itself is the certificate. The kernel evaluates
-the eliminator on the reified formula, step by step, and applies the theorem
-that each step is an equivalence, together with the univariate certificate
-when the residual is handed on. The tactic has two other proof modes, which
-`rcf` does not use. `(mode := .certificate)` has compiled code propose the
-output of the elimination, and the kernel checks it, with a sign table when
-it is small. `(mode := .refute)` proves a universal sentence by a refutation
-of its negation. The
-[SPEC](https://github.com/kim-em/hex-dev/blob/main/HexVirtualSubst/SPEC/hex-virtual-subst.md)
-describes both.
+`HexVirtualSubstTheory` proves the soundness of elimination and certificate
+checking over `ℝ`. {name Hex.RealFormula.Kernel.Body.toProp}`Body.toProp`,
+defined in `HexRealFormulaTheory`, interprets a list-form matrix by
+evaluating each atom's integer term list at the real valuation. When the
+valuation and exponent vectors have the same arity, this agrees with real
+evaluation of the decoded {ref "hex-mv-poly"}[HexMvPoly] polynomial of
+{ref "hex-real-formula"}[HexRealFormula]. A prefix and a tree extend this
+interpretation with real quantifiers:
 
-The executable algorithm is Mathlib-free. Its correctness theorem follows the
-formal treatment of quadratic virtual substitution by Scharager, Cordwell,
-Mitsch and Platzer, an Isabelle/HOL development with exported code. The Hex
-version applies the test-point argument directly to Boolean formulas, without
+{docstring Hex.VirtualSubst.Kernel.prenexToProp}
+
+{docstring Hex.VirtualSubst.Kernel.Tree.toProp}
+
+## Elimination and residuals
+%%%
+tag := "hex-virtual-subst-correctness"
+%%%
+
+{docstring Hex.VirtualSubst.eliminate_correct}
+
+Successful elimination and residuals preserve truth at each real valuation
+of the free coordinates:
+
+{docstring Hex.VirtualSubst.Kernel.elim_sound}
+
+{docstring Hex.VirtualSubst.Kernel.qe_correct}
+
+{docstring Hex.VirtualSubst.Kernel.qe_residual}
+
+{docstring Hex.VirtualSubst.Kernel.nested_correct}
+
+The typed versions state the same over {name Hex.RealFormula.QF}`QF n` and
+{name Hex.RealFormula.Prenex}`Prenex n`, and a closed decision of `true`
+proves the sentence:
+
+{docstring Hex.VirtualSubst.elim_sound}
+
+{docstring Hex.VirtualSubst.qe_correct}
+
+{docstring Hex.VirtualSubst.qe_residual}
+
+{docstring Hex.VirtualSubst.decide_correct}
+
+## Certificates, refutations and the univariate hand-off
+%%%
+tag := "hex-virtual-subst-certificate-theorems"
+%%%
+
+{docstring Hex.VirtualSubst.Kernel.checkPrefix_correct}
+
+If {name Hex.VirtualSubst.Kernel.checkRefute}`checkRefute` accepts, `∃ x, φ` is false at each
+real valuation of the free coordinates. If {name Hex.VirtualSubst.Kernel.proveForall}`proveForall` accepts a
+refutation of `¬φ`, then `φ` holds at every valuation.
+{name Hex.VirtualSubst.Kernel.refuteSentence}`refuteSentence` also checks that the prefix is entirely
+universal:
+
+{docstring Hex.VirtualSubst.Kernel.checkRefute_sound}
+
+{docstring Hex.VirtualSubst.Kernel.proveForall_sound}
+
+{docstring Hex.VirtualSubst.Kernel.refuteSentence_sound}
+
+The hand-off applies when prenex elimination of a closed sentence leaves
+exactly one quantifier and the residual matrix decodes at arity one. If
+{ref "hex-rcf"}[HexRCF] accepts a certificate for the translated residual,
+residual equivalence transfers that proof to the original sentence:
+
+{docstring Hex.VirtualSubst.RCF.check_sound}
+
+## What the kernel checks
+%%%
+tag := "hex-virtual-subst-trust"
+%%%
+
+In the default reflection mode, the tactic tries compiled nested elimination
+during elaboration and falls back to prenex elimination if the nested run
+declines. The tactic builds a proof from the corresponding kernel-checked computation
+and uses the reifier's equivalence to prove the original goal.
+
+On the nested route, the kernel reduces
+{name Hex.VirtualSubst.Kernel.decideTree}`Kernel.decideTree` and the tactic applies
+{name Hex.VirtualSubst.decideScoped_correct}`decideScoped_correct`. On a complete prenex run, the
+kernel checks the recorded coordinate exchanges, elimination steps and Gauss
+batches. The tactic composes their equivalences and applies
+{name Hex.VirtualSubst.traceDecide}`traceDecide` once the closed output evaluates to
+`true`. With `set_option virtual_subst.trace false`, the kernel instead
+reduces {name Hex.VirtualSubst.Kernel.decide?}`Kernel.decide?` under the chosen plan and the
+tactic applies {name Hex.VirtualSubst.decideLit_correct}`decideLit_correct`. For a
+one-quantifier residual, {name Hex.VirtualSubst.RCF.check}`RCF.check` reruns
+prefix elimination under that plan and checks the univariate certificate.
+The tactic applies {name Hex.VirtualSubst.RCF.checkLit_sound}`RCF.checkLit_sound`, the
+variant of {name Hex.VirtualSubst.RCF.check_sound}`RCF.check_sound` that takes the
+precomputed kernel parts.
+
+In `(mode := .certificate)`, the compiled producer proposes an output for
+each quantifier. The kernel reduces
+{name Hex.VirtualSubst.Kernel.decideCert}`Kernel.decideCert`, which regenerates each
+elimination, replays the proposal's rewrite trace, and checks the proposed
+output against the replay result by syntactic equality or agreement on a
+bounded sign table. {name Hex.VirtualSubst.decideCert_correct}`decideCert_correct` proves
+the sentence when the result is `some true`. In `(mode := .refute)`, the
+kernel reduces {name Hex.VirtualSubst.Kernel.refuteSentence}`Kernel.refuteSentence` and
+{name Hex.VirtualSubst.refuteSentence_correct}`refuteSentence_correct` proves the
+universal sentence. The `rcf` virtual-substitution method uses reflection,
+and its `psatz` method also applies
+{name Hex.VirtualSubst.refuteSentence_correct}`refuteSentence_correct`. The
+[SPEC](https://github.com/kim-em/hex-dev/blob/main/HexVirtualSubst/SPEC/hex-virtual-subst.md)
+describes the routes.
+
+The quadratic virtual-substitution proof follows the formal treatment of
+Scharager, Cordwell, Mitsch and Platzer, an Isabelle/HOL development with
+exported code. The Hex version applies the test-point argument directly to Boolean formulas, without
 requiring a conversion to disjunctive normal form, and adds Gauss pivots and
 the univariate hand-off.
 
