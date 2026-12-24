@@ -115,19 +115,24 @@ accessibility proofs for its sign and approximation search. See the
 
 The companion proves `Live.Request.gatherReconciledFrom?_realize`: a
 successful gather from a catalog whose installed prefixes have provider models
-returns the provider history and one ordinary-real reader for its finite
-inventory. The following collection and nested-request results are not part
+has a staged provider history and one ordinary-real reader for its original
+and refreshed finite inventories. The following collection and nested-request results are not part
 of this package. They are in the unreleased `HexRealCoefficientsSamples` development
 in [`hex-dev`](https://github.com/kim-em/hex-dev), under
 `adapters/HexRealClosureTheory/`: `Collection.realizeReplay` gives one
 ordinary-real reader for a successful ordered gather, given a realization of
-its base and supplied packing records, frozen replays and owner obligations; `Sample.check?_isSome` and
-`Tower.Live.Nested.check?_isSome` characterize native claim checks by the
-claims holding in a model; `Collection.realizeClaims` realizes claims accepted
-by those checks, given the same base realization, gather and packing records;
-and `Tower.Live.Nested.export?_isSome` states that, for owners compatible with
-a realized target base, the nested exporter succeeds exactly when every
-owner's claims hold in that owner's model.
+its base and supplied packing records, frozen replays, owner obligations and
+further target values; `Sample.check?_isSome` and
+`Tower.Live.Nested.check?_isSome` characterize success of the native claim
+checks, which return finite obligations, by the claims holding in a model;
+`Collection.realizeClaims` realizes supplied target and owner claims when the
+target check and every owner check succeed, given the same base realization,
+gather and packing records; and `Tower.Live.Nested.export?_isSome` states
+that, given a realization and a model of the target base and a model of each
+owner in the same ordered real closed field, for owners whose provider keys
+form an ordered sublist of the base's and whose infinitesimal depth is at
+most the base's, the nested exporter succeeds exactly when every owner's
+claims hold in that owner's model.
 
 # Contributing
 

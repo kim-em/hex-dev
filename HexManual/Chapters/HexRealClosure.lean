@@ -32,12 +32,14 @@ The library combines the polynomial kernels, {ref "hex-sturm"}[Sturm queries],
 {ref "hex-ordered-fn"}[ordered rational-function extensions].
 
 Import `HexRealClosure` for the Mathlib-free computational API. The proofs
-are in the Mathlib-based companion `HexRealClosureTheory`, whose umbrella
-imports every theory API module used below: the tower root and collection theorems
-of `HexRealClosureTheory.TowerRoots` and `HexRealClosureTheory.RootCollection`,
-the installed-catalog laws of `HexRealClosureTheory.ReconciledCatalog`, the
-constructed-history laws of `HexRealClosureTheory.ConstructedCatalog` and the
-finite inverse laws of `HexRealClosureTheory.SuppliedInverse`. Only the
+about this API are in the Mathlib-based companion `HexRealClosureTheory`,
+whose umbrella imports every companion module used below: the tower root and
+collection theorems of `HexRealClosureTheory.TowerRoots` and
+`HexRealClosureTheory.RootCollection`, the installed-catalog laws of
+`HexRealClosureTheory.ReconciledCatalog`, the constructed-history laws of
+`HexRealClosureTheory.ConstructedCatalog`, the finite inverse laws of
+`HexRealClosureTheory.SuppliedInverse` and the ordinary-real realization of
+`HexRealClosureTheory.NativeRealization`. Only the
 companion uses Tau Ceti.
 
 The API describes finite constructed extensions. It does not identify
@@ -523,8 +525,9 @@ where `u = ε^(-1/3)` and `v = ε^(-1/2)`. The signs of `P''' = 60ε²X² - 6ε`
 these roots are `1, -1, 1`, which separates the two positive roots.
 `BasicConformance` emits root descriptors for the same polynomial for the
 exact Z3 oracle. The descriptors' normalized head is `P / ε²`, with
-coefficients `-1/ε` at `X³` and `X²` and constant `1/ε²`, so the oracle checks that `ε²` times
-the head is `P` and selects the roots of `P`.
+coefficients `-1/ε` at `X³` and `X²` and constant `1/ε²`. The oracle checks
+that `ε²` times the head is `P` and selects the roots of `P`, because Z3
+4.15.4 `MkRoots` misreads reciprocal infinitesimal coefficients.
 
 # The Mathlib correspondence
 
@@ -612,12 +615,13 @@ also lies in the domain, and the reader agrees with it. This is
 a statement about finitely many values, not an embedding of the whole field.
 
 Given a realization of the base, a successful ordered gather of a live
-collection and supplied packing records, `Collection.realizeReplay` gives one
-ordinary-real reader for the gathered values, frozen replays and owner
-obligations, and `Collection.realizeClaims` gives one for target and owner
-claims accepted by the native checks; successful checks alone do not give
-this reader. Given a realization and a model of the target base, a model of
-each owner, and owners whose provider keys form an ordered sublist of the
+collection, supplied packing records, frozen replays, owner obligations and a
+list of further target values, `Collection.realizeReplay` gives one
+ordinary-real reader for the gathered inventory together with the supplied
+data. `Collection.realizeClaims` gives one for supplied target and owner
+claims when the target check and every owner check succeed; successful checks
+alone do not give this reader. Given a realization and a model of the target
+base, a model of each owner in the same ordered real closed field, and owners whose provider keys form an ordered sublist of the
 base's and whose infinitesimal depth is at most the base's,
 `Tower.Live.Nested.export?_isSome` states that the nested exporter succeeds
 exactly when every owner's claims hold in that owner's model. These results

@@ -66,15 +66,17 @@ def entries := match base.roots (x * x * (x * x - DensePoly.C two)) with
   defining polynomial.
 - `Roots.roots` and `Tower.Context.roots` return all real roots of a
   polynomial in increasing order with their multiplicities (or `.all` for
-  zero), using `Yun.decompose` for the squarefree decomposition; each
+  zero) under the coefficient model laws, using `Yun.decompose` for the squarefree decomposition; each
   `Tower.Root` carries its own context, `embed` and `signAt`, and
-  `Root.compare` compares roots.
+  `Root.compare` compares roots. `Roots.roots` reports an internal failure
+  as `.error`; `Tower.Context.roots` returns `.all` with a diagnostic in that
+  case, and `Tower.Context.roots?` retains the error.
 - `partition` and `family` give a sample point in every section and sector
   of a list of polynomials (`Partition.sections`, `Partition.sectors`,
-  `Family.sections`), with `Sample.signs` evaluating their signs there;
+  `Family.sections`, `Family.sectors`), with `Sample.signs` evaluating their signs there;
   `Sample.section` makes one sample from a validated descriptor, and
   `Sample.sector` is the checked request for one sector between adjacent
-  boundaries.
+  boundaries, a ray, or the whole line.
 - `Context.refine`, `Context.enlarge?` and `Context.collect` move values
   between towers: refinement by re-encoding, enlargement of the base, and
   gathering roots of several towers into one context.
@@ -116,7 +118,7 @@ the base in a real closed field (the union of compatible towers) is real
 closed. Finite sign conditions are realized at ordinary real points for an
 actual context, given a realization of its base (`Context.realize_values`).
 The corresponding result for a successful ordered gather, given a realization
-of its base and supplied packing records, frozen replays and owner obligations
+of its base and supplied packing records, frozen replays, owner obligations and further target values
 (`Collection.realizeReplay`), is not part of the companion: it is in the
 unreleased `HexRealCoefficientsSamples` development in
 [`hex-dev`](https://github.com/kim-em/hex-dev).
