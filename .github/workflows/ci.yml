@@ -854,7 +854,7 @@ jobs:
           key: dep-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}
       - name: Build HexManual
         if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.build_manual == 'true') }}
-        run: lake build HexManual
+        run: lake build HexManual HexManual.Theme
       # A pull request that changes an rcf library but not the manual builds
       # the five rcf chapters, which pin those tactics' messages.
       - name: Build the rcf manual chapters
