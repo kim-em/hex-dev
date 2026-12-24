@@ -1,16 +1,14 @@
 declaration	location	kind	disposition	reason
-linear_eval	HexRealClosureTheory/Algebraic.lean:165	theorem	routine: aux step of `Context.intervalSign?_spec`, `Context.rootSide_spec`	Expands dense polynomial evaluation when at most two coefficients are present.
-linear_pos	HexRealClosureTheory/Algebraic.lean:181	theorem	routine: aux step of `Context.intervalSign?_spec`	Affine positivity between two positive endpoint values is an arithmetic side fact.
-sign_pos_iff	HexRealClosureTheory/Algebraic.lean:191	theorem	routine: aux step of `Context.intervalSign?_spec`, `Context.rootSide_spec`	Unpacks the integer encoding of positive sign.
-sign_neg_iff	HexRealClosureTheory/Algebraic.lean:202	theorem	routine: aux step of `Context.intervalSign?_spec`, `Context.rootSide_spec`	Unpacks the integer encoding of negative sign.
-sign_zero_iff	HexRealClosureTheory/Algebraic.lean:213	theorem	routine: aux step of `Context.intervalSign?_spec`, `Context.rootSide_spec`	Unpacks the integer encoding of zero sign.
-linear_lower_sign	HexRealClosureTheory/Algebraic.lean:223	theorem	routine: aux step of `Context.intervalSign?_spec`	Subtracts the vanishing lower-endpoint value to compare signs of two positive multiples of the slope.
-linear_upper_sign	HexRealClosureTheory/Algebraic.lean:235	theorem	routine: aux step of `Context.intervalSign?_spec`	Subtracts the vanishing upper-endpoint value to compare signs of two negative multiples of the slope.
-sign_change_of_unique_root	HexRealClosureTheory/Algebraic.lean:260	theorem	documented (existing docstring)	
-linear_side_sign	HexRealClosureTheory/Algebraic.lean:293	theorem	routine: aux step of `Context.rootSide_spec`	Uses that both differences from the zero of the affine expression are negative.
-linear_side_sign'	HexRealClosureTheory/Algebraic.lean:301	theorem	routine: aux step of `Context.rootSide_spec`	Uses that both differences from the zero of the affine expression are positive.
-int_sign_zero	HexRealClosureTheory/Algebraic.lean:651	theorem	routine: aux step of `compare_spec`, `denote_eq_zero`, `denote_ofPoly`, `equal_spec`	Rewrites the integer sign test for zero as equality to zero.
-int_sign_neg	HexRealClosureTheory/Algebraic.lean:760	theorem	routine: aux step of `compare_spec`	Rewrites negativity of the integer sign as negativity of its argument.
+linear_eval	HexRealClosureTheory/Algebraic.lean:166	theorem	routine: aux step of `Context.intervalSign?_spec`, `Context.rootSide_spec`	Expands dense polynomial evaluation when at most two coefficients are present.
+linear_pos	HexRealClosureTheory/Algebraic.lean:182	theorem	routine: aux step of `Context.intervalSign?_spec`	Affine positivity between two positive endpoint values is an arithmetic side fact.
+sign_pos_iff	HexRealClosureTheory/Algebraic.lean:192	theorem	routine: aux step of `Context.intervalSign?_spec`, `Context.rootSide_spec`	Unpacks the integer encoding of positive sign.
+sign_neg_iff	HexRealClosureTheory/Algebraic.lean:203	theorem	routine: aux step of `Context.intervalSign?_spec`, `Context.rootSide_spec`	Unpacks the integer encoding of negative sign.
+linear_lower_sign	HexRealClosureTheory/Algebraic.lean:214	theorem	routine: aux step of `Context.intervalSign?_spec`	Subtracts the vanishing lower-endpoint value to compare signs of two positive multiples of the slope.
+linear_upper_sign	HexRealClosureTheory/Algebraic.lean:226	theorem	routine: aux step of `Context.intervalSign?_spec`	Subtracts the vanishing upper-endpoint value to compare signs of two negative multiples of the slope.
+sign_change_of_unique_root	HexRealClosureTheory/Algebraic.lean:251	theorem	documented (existing docstring)	
+linear_side_sign	HexRealClosureTheory/Algebraic.lean:284	theorem	routine: aux step of `Context.rootSide_spec`	Uses that both differences from the zero of the affine expression are negative.
+linear_side_sign'	HexRealClosureTheory/Algebraic.lean:292	theorem	routine: aux step of `Context.rootSide_spec`	Uses that both differences from the zero of the affine expression are positive.
+int_sign_neg	HexRealClosureTheory/Algebraic.lean:741	theorem	routine: aux step of `compare_spec`	Rewrites negativity of the integer sign as negativity of its argument.
 Coeff	HexRealClosureTheory/AlgebraicClean.lean:27	abbrev	routine: trivial getter/abbrev	Aliases the subtype of coefficients that pass the clean test.
 lift	HexRealClosureTheory/AlgebraicClean.lean:30	def	routine: trivial getter/abbrev	Pairs each stored coefficient with its supplied cleanliness proof.
 map_lift	HexRealClosureTheory/AlgebraicClean.lean:36	theorem	documented (docstring added)	
@@ -57,7 +55,6 @@ prefix_step	HexRealClosureTheory/BasePrefixModels.lean:93	theorem	routine: aux s
 RealChain.Realization.lookup_isSome	HexRealClosureTheory/BasePrefixModels.lean:107	theorem	documented (docstring added)	
 rational_context_proof	HexRealClosureTheory/BaseProvider.lean:58	theorem	documented (docstring added)	
 Model.ofMap_target_proof	HexRealClosureTheory/BaseReconciliationModel.lean:117	theorem	documented (docstring added)	
-reconstructed_prefix	HexRealClosureTheory/BaseReconstruction.lean:247	theorem	documented (docstring added)	
 fractionParts	HexRealClosureTheory/BaseSubsequence.lean:39	def	documented (docstring added)	
 fraction_arrays	HexRealClosureTheory/BaseSubsequence.lean:43	theorem	routine: aux step of `RealModel.eval_interpret`	Shows that transporting between equal field instances leaves both coefficient arrays unchanged.
 RealChain.provider_unique	HexRealClosureTheory/BaseSubsequence.lean:173	theorem	documented (docstring added)	
@@ -144,17 +141,16 @@ Shared.Model.enlargeOrigin	HexRealClosureTheory/CacheGather.lean:690	theorem	doc
 EntryModel.native_target_proof	HexRealClosureTheory/CacheModels.lean:83	theorem	documented (docstring added)	
 prefixesModelsProof	HexRealClosureTheory/CacheModels.lean:413	def	documented (docstring added)	
 subtype_map	HexRealClosureTheory/CoefficientComposition.lean:41	theorem	routine: aux step of `comp`, `comp_domain`	Unfolds the coefficient map on an element already in its domain subtype.
-cast_sign_zero	HexRealClosureTheory/CoefficientComposition.lean:181	theorem	routine: aux step of `fractions_sign`	Rewrites a zero integer sign as equality to zero.
-coefficient_sign	HexRealClosureTheory/CoefficientComposition.lean:191	theorem	routine: aux step of `fractions_sign`	Extends the supplied sign equality to indices whose coefficients are implicitly zero.
-nativeMap_C	HexRealClosureTheory/CoefficientComposition.lean:280	theorem	documented (docstring added)	
-nativeMap_one	HexRealClosureTheory/CoefficientComposition.lean:288	theorem	documented (docstring added)	
-constantPresentation	HexRealClosureTheory/CoefficientComposition.lean:296	def	documented (docstring added)	
-constantPresentation_eval	HexRealClosureTheory/CoefficientComposition.lean:309	theorem	documented (docstring added)	
-nativeMap_X	HexRealClosureTheory/CoefficientComposition.lean:345	theorem	documented (docstring added)	
-variablePresentation	HexRealClosureTheory/CoefficientComposition.lean:355	def	documented (docstring added)	
-variablePresentation_eval	HexRealClosureTheory/CoefficientComposition.lean:368	theorem	documented (docstring added)	
-num_mem	HexRealClosureTheory/CoefficientComposition.lean:432	theorem	documented (docstring added)	
-den_mem	HexRealClosureTheory/CoefficientComposition.lean:440	theorem	documented (docstring added)	
+coefficient_sign	HexRealClosureTheory/CoefficientComposition.lean:181	theorem	routine: aux step of `fractions_sign`	Extends the supplied sign equality to indices whose coefficients are implicitly zero.
+nativeMap_C	HexRealClosureTheory/CoefficientComposition.lean:270	theorem	documented (docstring added)	
+nativeMap_one	HexRealClosureTheory/CoefficientComposition.lean:278	theorem	documented (docstring added)	
+constantPresentation	HexRealClosureTheory/CoefficientComposition.lean:286	def	documented (docstring added)	
+constantPresentation_eval	HexRealClosureTheory/CoefficientComposition.lean:299	theorem	documented (docstring added)	
+nativeMap_X	HexRealClosureTheory/CoefficientComposition.lean:335	theorem	documented (docstring added)	
+variablePresentation	HexRealClosureTheory/CoefficientComposition.lean:345	def	documented (docstring added)	
+variablePresentation_eval	HexRealClosureTheory/CoefficientComposition.lean:358	theorem	documented (docstring added)	
+num_mem	HexRealClosureTheory/CoefficientComposition.lean:422	theorem	documented (docstring added)	
+den_mem	HexRealClosureTheory/CoefficientComposition.lean:430	theorem	documented (docstring added)	
 regular_derivative	HexRealClosureTheory/CoefficientDescriptor.lean:37	theorem	documented (docstring added)	
 inner_orderSign	HexRealClosureTheory/CoefficientEmbedding.lean:59	theorem	documented (docstring added)	
 toPolynomial_natPow	HexRealClosureTheory/CoefficientMoment.lean:30	theorem	routine: aux step of `moment_map`, `polynomial_natPow`	Commutes polynomial conversion with natural powers by the multiplication law.
@@ -241,8 +237,8 @@ inventory	HexRealClosureTheory/FiniteScalars.lean:38	def	documented (docstring a
 close	HexRealClosureTheory/FiniteSupport.lean:50	def	documented (existing docstring)	
 retainBinding	HexRealClosureTheory/FiniteSupport.lean:165	def	documented (docstring added)	
 addRecord	HexRealClosureTheory/FiniteSupport.lean:196	def	documented (docstring added)	
-castSigns	HexRealClosureTheory/FrozenReplay.lean:275	def	documented (existing docstring)	
-castSigns_values	HexRealClosureTheory/FrozenReplay.lean:279	theorem	routine: aux step of `Packing.ofAlgebraic`	Shows that reindexing selected signs preserves the stored values.
+castSigns	HexRealClosureTheory/FrozenReplay.lean:266	def	documented (existing docstring)	
+castSigns_values	HexRealClosureTheory/FrozenReplay.lean:270	theorem	routine: aux step of `Packing.ofAlgebraic`	Shows that reindexing selected signs preserves the stored values.
 key	HexRealClosureTheory/GatherTests.lean:48	def	routine: fixture/test	declaration of a test or conformance module
 registry	HexRealClosureTheory/GatherTests.lean:49	def	routine: fixture/test	declaration of a test or conformance module
 present	HexRealClosureTheory/GatherTests.lean:51	theorem	routine: fixture/test	declaration of a test or conformance module
@@ -298,7 +294,6 @@ neg_of_sign	HexRealClosureTheory/LocalSignsTests.lean:48	theorem	routine: fixtur
 sqrt_two_root	HexRealClosureTheory/LocalSignsTests.lean:54	theorem	routine: fixture/test	declaration of a test or conformance module
 derivative_value	HexRealClosureTheory/LocalSignsTests.lean:57	theorem	routine: fixture/test	declaration of a test or conformance module
 derivative_ne	HexRealClosureTheory/LocalSignsTests.lean:61	theorem	routine: fixture/test	declaration of a test or conformance module
-cast_sign_zero	HexRealClosureTheory/ModelInventory.lean:29	theorem	routine: aux step of `inventory_agreement`	Rewrites a zero integer sign as equality to zero.
 diagnostic	HexRealClosureTheory/NativeAssembly.lean:34	def	documented (docstring added)	
 cacheRecord	HexRealClosureTheory/NativeAssembly.lean:60	def	documented (existing docstring)	
 owner	HexRealClosureTheory/NativeAssembly.lean:71	def	routine: trivial getter/abbrev	Looks up the owner at the supplied depth and reports a missing entry.
@@ -351,7 +346,6 @@ coordinates	HexRealClosureTheory/NumberFieldTower.lean:159	theorem	documented (d
 canonical_coordinates	HexRealClosureTheory/NumberFieldTower.lean:170	theorem	routine: aux step of `pack_value`	Commutes the real embedding with coefficient-list evaluation using its addition and multiplication laws.
 value_eval	HexRealClosureTheory/NumberFieldTower.lean:184	theorem	documented (docstring added)	
 polynomial_map	HexRealClosureTheory/NumberFieldTower.lean:244	theorem	documented (docstring added)	
-sign_zero	HexRealClosureTheory/Packing.lean:46	theorem	routine: aux step of `build?_success`, `eval_original`	Extracts equality to zero from a zero integer sign.
 polyMap_eq	HexRealClosureTheory/Polynomial.lean:299	theorem	routine: aux step of `Element.rebindPoly_eq_map`, `Element.refinePoly_eq_map`, `Element.transportPoly_eq_map`	Identifies array-based coefficient mapping with the standard dense polynomial map.
 present	HexRealClosureTheory/ReconciledCatalogTests.lean:50	theorem	routine: fixture/test	declaration of a test or conformance module
 providerTranscendence	HexRealClosureTheory/ReconciledCatalogTests.lean:54	theorem	routine: fixture/test	declaration of a test or conformance module
@@ -425,20 +419,18 @@ toPolynomial_natPow	HexRealClosureTheory/SpecializeMoment.lean:31	theorem	routin
 regular_coefficients	HexRealClosureTheory/SpecializeMoment.lean:40	theorem	documented (docstring added)	
 regular_product	HexRealClosureTheory/SpecializeMoment.lean:53	theorem	documented (docstring added)	
 regular_power	HexRealClosureTheory/SpecializeMoment.lean:67	theorem	documented (docstring added)	
-cast_sign_zero	HexRealClosureTheory/SpecializeNested.lean:124	theorem	routine: aux step of `CoefficientData.zero_iff`, `exists_nested_parameters`, `nested_fractions_near`, `nested_polynomials_near`	Rewrites a zero integer sign as equality to zero.
-inner_sign	HexRealClosureTheory/SpecializeNested.lean:138	theorem	documented (docstring added)	
-evalNestedPolynomial_zero	HexRealClosureTheory/SpecializeNested.lean:225	theorem	documented (docstring added)	
-coefficient_regular	HexRealClosureTheory/SpecializeNested.lean:244	theorem	routine: aux step of `mapFraction_add`, `mapFraction_inv`, `mapFraction_mul`, `nested_fraction_add`, `nested_fraction_inv`, `nested_fraction_mul`, `nested_polynomial_add`, `nested_polynomial_mul`	Projects the regularity component of the coefficient data at the requested index.
-polynomial_reflects	HexRealClosureTheory/SpecializeNested.lean:259	theorem	documented (docstring added)	
-polynomial_C	HexRealClosureTheory/SpecializeNested.lean:290	theorem	documented (docstring added)	
-polynomial_one	HexRealClosureTheory/SpecializeNested.lean:301	theorem	documented (docstring added)	
-polynomial_trailing	HexRealClosureTheory/SpecializeNested.lean:357	theorem	documented (docstring added)	
-lowest_sign	HexRealClosureTheory/SpecializeNested.lean:372	theorem	documented (docstring added)	
-nested_lift_eval	HexRealClosureTheory/SpecializeNested.lean:468	theorem	documented (docstring added)	
-polynomial_neg	HexRealClosureTheory/SpecializeNested.lean:788	theorem	documented (existing docstring)	
-evalNestedPolynomial_neg	HexRealClosureTheory/SpecializeNested.lean:809	theorem	documented (docstring added)	
-nested_fraction_sign	HexRealClosureTheory/SpecializeNested.lean:884	theorem	documented (docstring added)	
-sign_zero	HexRealClosureTheory/SpecializePolynomial.lean:122	theorem	routine: aux step of `fraction_zero`	Rewrites a zero integer sign as equality to zero.
+inner_sign	HexRealClosureTheory/SpecializeNested.lean:132	theorem	documented (docstring added)	
+evalNestedPolynomial_zero	HexRealClosureTheory/SpecializeNested.lean:219	theorem	documented (docstring added)	
+coefficient_regular	HexRealClosureTheory/SpecializeNested.lean:238	theorem	routine: aux step of `mapFraction_add`, `mapFraction_inv`, `mapFraction_mul`, `nested_fraction_add`, `nested_fraction_inv`, `nested_fraction_mul`, `nested_polynomial_add`, `nested_polynomial_mul`	Projects the regularity component of the coefficient data at the requested index.
+polynomial_reflects	HexRealClosureTheory/SpecializeNested.lean:253	theorem	documented (docstring added)	
+polynomial_C	HexRealClosureTheory/SpecializeNested.lean:284	theorem	documented (docstring added)	
+polynomial_one	HexRealClosureTheory/SpecializeNested.lean:295	theorem	documented (docstring added)	
+polynomial_trailing	HexRealClosureTheory/SpecializeNested.lean:351	theorem	documented (docstring added)	
+lowest_sign	HexRealClosureTheory/SpecializeNested.lean:366	theorem	documented (docstring added)	
+nested_lift_eval	HexRealClosureTheory/SpecializeNested.lean:462	theorem	documented (docstring added)	
+polynomial_neg	HexRealClosureTheory/SpecializeNested.lean:782	theorem	documented (existing docstring)	
+evalNestedPolynomial_neg	HexRealClosureTheory/SpecializeNested.lean:803	theorem	documented (docstring added)	
+nested_fraction_sign	HexRealClosureTheory/SpecializeNested.lean:878	theorem	documented (docstring added)	
 subIsZero_eq	HexRealClosureTheory/SpecializeQuery.lean:35	theorem	documented (docstring added)	
 initial_specialize	HexRealClosureTheory/SpecializeQuery.lean:93	theorem	documented (docstring added)	
 terminal_specialize	HexRealClosureTheory/SpecializeQuery.lean:139	theorem	documented (docstring added)	
@@ -461,10 +453,9 @@ nestedReference	HexRealClosureTheory/TowerEnlargeOrderTests.lean:121	def	routine
 cast	HexRealClosureTheory/TowerModel.lean:94	def	documented (existing docstring)	
 cast_map	HexRealClosureTheory/TowerModel.lean:103	theorem	routine: aux step of `adjoin_embed`, `adjoin_ofPoly`	Transports evaluation of a mapped argument along context equality.
 cast_value	HexRealClosureTheory/TowerModel.lean:110	theorem	routine: aux step of `adjoin_denote`, `adjoin_generator`, `adjoin_value`	Transports model evaluation along equality of context and input.
-sign_zero	HexRealClosureTheory/TowerModel.lean:160	theorem	routine: aux step of `compare_spec`, `equal_spec`	Rewrites a zero integer sign as equality to zero.
-sign_neg	HexRealClosureTheory/TowerModel.lean:170	theorem	routine: aux step of `compare_spec`	Rewrites negativity of an integer sign as negativity of its argument.
-base_value_proof	HexRealClosureTheory/TowerModel.lean:214	theorem	documented (docstring added)	
-root_value_proof	HexRealClosureTheory/TowerModel.lean:269	theorem	documented (docstring added)	
+sign_neg	HexRealClosureTheory/TowerModel.lean:160	theorem	routine: aux step of `compare_spec`	Rewrites negativity of an integer sign as negativity of its argument.
+base_value_proof	HexRealClosureTheory/TowerModel.lean:204	theorem	documented (docstring added)	
+root_value_proof	HexRealClosureTheory/TowerModel.lean:259	theorem	documented (docstring added)	
 registry	HexRealClosureTheory/TowerModelTests.lean:48	def	routine: fixture/test	declaration of a test or conformance module
 base	HexRealClosureTheory/TowerModelTests.lean:49	abbrev	routine: fixture/test	declaration of a test or conformance module
 rational	HexRealClosureTheory/TowerModelTests.lean:53	def	routine: fixture/test	declaration of a test or conformance module
@@ -579,7 +570,6 @@ degree_sum	HexRealClosureTheory/YunInvariant.lean:1090	theorem	routine: unfoldin
 monic_degree_prod	HexRealClosureTheory/YunInvariant.lean:1095	theorem	routine: aux step of `decompose_degree`	Iterates the standard monicity and degree laws for products.
 collect	adapters/HexRealClosureTheory/ReplayRealization.lean:42	theorem	documented (existing docstring)	
 value_zero	adapters/HexRealClosureTheory/SampleComplete.lean:80	theorem	routine: aux step of `Term.check?_defined`, `Term.defined_of_check?`	Specializes the model's zero equivalence to zero.
-int_sign_zero	adapters/HexRealClosureTheory/SampleComplete.lean:84	theorem	routine: aux step of `Packing.build?_isSome`, `Packing.equation_model`	Rewrites a zero integer sign as equality to zero.
 Term.check?_binary	adapters/HexRealClosureTheory/SampleExport.lean:176	theorem	documented (docstring added)	
 agreement_left	adapters/HexRealClosureTheory/SampleExport.lean:270	theorem	routine: aux step of `Claim.holds`, `Term.read_check`	Restricts inventory agreement to the left side of an append.
 agreement_right	adapters/HexRealClosureTheory/SampleExport.lean:277	theorem	routine: aux step of `Term.read_check`	Restricts inventory agreement to the right side of an append.

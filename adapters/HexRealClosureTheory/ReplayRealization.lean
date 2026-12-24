@@ -26,7 +26,7 @@ theorem Origin.sign_eq_zero (origin : Origin context) (following : origin.base.R
   | pack base suffix same =>
     cases same
     let model := following.reference.model.extend suffix
-    exact (model.sign a).symm ▸ (Sample.signCast_eq_zero _).trans (model.zero_iff a)
+    exact (model.sign a).symm ▸ (cast_sign_eq_zero _).trans (model.zero_iff a)
 
 namespace Sample
 
@@ -56,7 +56,7 @@ private theorem collect {parent : Context registry} (following : parent.origin.b
     obtain ⟨domainMem, sign⟩ := finite a inside
     refine ⟨domainMem, sign, ?_⟩
     rw [← parent.origin.sign_eq_zero following a, ← sign]
-    exact (Sample.signCast_eq_zero _).symm
+    exact (cast_sign_eq_zero _).symm
   have described : ∀ d ∈ descriptors, Transport.Inventory.Agreement read domain parent.sign
       (fun x : ℝ => (SignType.sign x : Int)) (descriptorInventory d) := fun d member =>
     agreement.mono fun a inside =>

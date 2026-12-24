@@ -42,12 +42,6 @@ This does not assume a whole-field embedding or a closed interpretation domain. 
 noncomputable def eval (read : E → K) (x : K) (p : Hex.DensePoly E) : K :=
   (interpret (fun y : K => y) (fun _ => Iff.rfl) (Transport.polynomial read p)).eval x
 
-omit [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K] in
-private theorem sign_zero {x : K} (h : (SignType.sign x : Int) = 0) : x = 0 := by
-  have sign : SignType.sign x = 0 := by
-    cases chosen : SignType.sign x <;> simp [chosen] at h ⊢
-  exact sign_eq_zero_iff.mp sign
-
 omit [IsStrictOrderedRing K] [IsRealClosed K] in
 /-- The same replay authenticates the packed value's retained native sign.
 Only preservation of the predecessor's zero is needed for this clause. -/
@@ -86,7 +80,7 @@ theorem eval_original (entry : Algebraic.Packing context) (read : E → K)
     simpa only [signsAt, List.map_cons, List.map_nil, List.cons.injEq,
       and_true, eval] using observed
   have equal : eval read x entry.original = eval read x entry.representative := by
-    have vanished := sign_zero signs.2
+    have vanished := (cast_sign_eq_zero _).mp signs.2
     unfold eval at vanished ⊢
     rw [Transport.Ring.polynomial_sub read zero entry.original entry.representative
       difference.differences, interpret_sub (fun y : K => y) (fun _ => Iff.rfl)
@@ -95,7 +89,7 @@ theorem eval_original (entry : Algebraic.Packing context) (read : E → K)
   rw [entry.stored]
   by_cases h : entry.sign = 0
   · rw [ite_eq_left h]
-    have vanished := sign_zero (signs.1.trans h)
+    have vanished := (cast_sign_eq_zero _).mp (signs.1.trans h)
     have empty : Transport.polynomial read (0 : Hex.DensePoly E) = 0 :=
       (Transport.polynomial_zero read zero 0 (by simp)).mpr rfl
     simp only [eval, empty, interpret_zero, Polynomial.eval_zero]

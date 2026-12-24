@@ -7,6 +7,7 @@ module
 
 public import HexRealClosureTheory.TransportInventory
 public import HexRealClosureTheory.TransportSample
+public import HexRealClosureTheory.Sign
 public import HexRealClosure.TowerPolynomial
 public import HexRealClosure.TowerCatalog
 public import HexRealClosure.Packing
@@ -26,16 +27,6 @@ variable {G : Type} [Field G] [LinearOrder G] [DecidableEq G] [IsStrictOrderedRi
   [IsRealClosed G]
 
 namespace Sample
-
-/-- An ordered field element has integer sign zero exactly when it is zero. -/
-theorem signCast_eq_zero {K : Type} [Field K] [LinearOrder K]
-    (x : K) : ((SignType.sign x : Int)) = 0 ↔ x = 0 := by
-  constructor
-  · intro h
-    apply sign_eq_zero_iff.mp
-    cases hs : SignType.sign x <;> simp_all
-  · rintro rfl
-    simp
 
 /-- A frozen selected-root replay over `parent`: a checked descriptor with
 checked joint signs for further queries. -/
@@ -263,7 +254,7 @@ theorem Packing.realized {source : Context registry}
       closed.read_sub _ _ (originalMem i) (representativeMem i)
   rw [sub, interpret_sub (fun y : G => y) (fun _ => Iff.rfl) (fun _ _ => rfl),
     Polynomial.eval_sub] at difference
-  have equal := sub_eq_zero.mp ((signCast_eq_zero _).mp difference)
+  have equal := sub_eq_zero.mp ((cast_sign_eq_zero _).mp difference)
   exact ⟨equal, equal ▸ representative⟩
 
 section
