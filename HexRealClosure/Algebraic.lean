@@ -201,8 +201,8 @@ def Context.adjoin (root : SignDet.Descriptor E Ctx coeffSign parent)
   ⟨root, handle, rfl, handle.map (fun h => Sturm.countPrepared h.domain), rfl, cleanCoeff,
     decide (root.raw.head.leadingCoeff = 1) && root.raw.head.toArray.all cleanCoeff, rfl⟩
 
--- A public theorem whose body is literally `rfl` is checked as `@[defeq]` in the exported
--- context, where non-exposed definitions do not unfold; such proofs stay in private wrappers.
+-- Each private theorem `X_proof` in this file is the proof of the public lemma `X`,
+-- kept private.
 private theorem Context.root_adjoin_proof
     (root : SignDet.Descriptor E Ctx coeffSign parent) (cleanCoeff : E → Bool) :
     (Context.adjoin root cleanCoeff).root = root := rfl

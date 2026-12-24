@@ -93,8 +93,8 @@ def rationalFunctions (map : FieldEmbedding K L) :
     Hex.RationalFn.mapCoeffs_mul _ _ _ _ _ _ _,
     Hex.RationalFn.mapCoeffs_inv _ _ _ _ _ _ _⟩
 
--- A public theorem whose body is literally `rfl` is checked as `@[defeq]` in the exported
--- context, where non-exposed definitions do not unfold; such proofs stay in private wrappers.
+-- Each private theorem `X_proof` in this file is the `rfl` proof of the public lemma `X`,
+-- kept private.
 private theorem identity_value_proof (a : K) : (identity K).value a = a := rfl
 
 private theorem comp_value_proof (first : FieldEmbedding K L) (next : FieldEmbedding L M) (a : K) :

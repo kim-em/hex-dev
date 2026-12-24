@@ -128,8 +128,8 @@ def Inclusion.base? (source target : BaseContext.PackedContext registry) :
   (BaseInclusion.make? source target).map fun inclusion =>
     ⟨Conversion.base inclusion, (Conversion.base_spec inclusion).1⟩
 
--- A public theorem whose body is literally `rfl` is checked as `@[defeq]` in the exported
--- context, where non-exposed definitions do not unfold; such proofs stay in private wrappers.
+-- Each private theorem `X_proof` in this file is the `rfl` proof of the public lemma `X`,
+-- kept private.
 private theorem Inclusion.base?_eq_proof (source target : BaseContext.PackedContext registry) :
     Inclusion.base? source target = (BaseInclusion.make? source target).map
       (fun inclusion => ⟨Conversion.base inclusion, (Conversion.base_spec inclusion).1⟩) := rfl

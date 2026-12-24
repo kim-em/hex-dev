@@ -171,8 +171,8 @@ theorem Conversion.infinitesimal_spec {K : Type} [Lean.Grind.Field K] [Decidable
           (Context.base context.infinitesimal).Value) :=
   ⟨rfl, HEq.rfl⟩
 
--- A public theorem whose body is literally `rfl` is checked as `@[defeq]` in the exported
--- context, where non-exposed definitions do not unfold; such proofs stay in private wrappers.
+-- Each private theorem `X_proof` in this file is the `rfl` proof of the public lemma `X`,
+-- kept private.
 private theorem Conversion.infinitesimal_value_proof
     {K : Type} [Lean.Grind.Field K] [DecidableEq K]
     {sign : K → Int} (context : BaseContext.Context registry K sign)
