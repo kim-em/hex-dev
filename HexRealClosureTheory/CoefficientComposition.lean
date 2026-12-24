@@ -87,7 +87,7 @@ theorem comp_domain (second : CoefficientMap G H) (first : CoefficientMap F G) (
     change first.value ⟨a, member⟩ ∈ second.domain
     simpa only [first.map_mem _ member] using mapped
 
-omit [DecidableEq H] in
+omit [DecidableEq F] [DecidableEq G] [DecidableEq H] in
 /-- The total readers compose even outside the domains, because both use
 zero as their fallback and every interpretation maps zero to zero. -/
 theorem comp_map (second : CoefficientMap G H) (first : CoefficientMap F G) (a : F) :

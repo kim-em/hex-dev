@@ -190,6 +190,7 @@ namespace Finite
       ReplayData read sourceSign targetSign p a b (qs.take (qs.length / 2)) l ∧
       ReplayData read sourceSign targetSign p a b (qs.drop (qs.length / 2)) r
 
+omit [DecidableEq K] in
 /-- Closed replay data derives finite data without altering a node or query slice. -/
 theorem ReplayData.of_closed (read : E → K) (S : E → Prop) (closed : Closed read S)
     (sourceSign : E → Int) (targetSign : K → Int)

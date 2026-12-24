@@ -287,6 +287,7 @@ theorem node_data {C : Type w} {read : E → K} {S : E → Prop} {sourceSign : E
       (replay p a b (qs.take (qs.length / 2)) l ++
         replay p a b (qs.drop (qs.length / 2)) r)
 
+omit [DecidableEq K] in
 /-- For a `Closed` domain `S`, agreement on the inventory of a sign-determination replay tree
 supplies its closed-domain transport premises `ReplayData`. -/
 theorem replay_data {C : Type w} {read : E → K} {S : E → Prop} {sourceSign : E → Int}
