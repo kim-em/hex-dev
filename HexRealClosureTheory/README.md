@@ -8,8 +8,9 @@ with spec-driven development.
 [`hex-real-closure`](https://github.com/kim-em/hex-dev/tree/main/HexRealClosure). It
 interprets real algebraic towers in an ordered real closed field and proves
 that their arithmetic, signs, comparison, root lists with multiplicities,
-sample points and transports are correct, and that the union of compatible
-towers is real closed. It depends on
+sample points and transports are correct, and that the relative algebraic
+closure of the base in a real closed field, the union of compatible towers,
+is real closed. It depends on
 [`hex-real-closure`](https://github.com/kim-em/hex-dev/tree/main/HexRealClosure),
 [`hex-sign-det-theory`](https://github.com/kim-em/hex-dev/tree/main/HexSignDetTheory),
 [`hex-sturm-theory`](https://github.com/kim-em/hex-dev/tree/main/HexSturmTheory),
@@ -47,7 +48,7 @@ example {registry : BaseContext.Registry}
       m = (interpret model.value model.zero_iff p).rootMultiplicity x :=
   Context.roots_spec model p returned x m
 
--- The producer succeeds; the union of compatible towers is real closed.
+-- The producer succeeds; the relative algebraic closure is real closed.
 #check @Context.roots?_success
 #check @Union.realClosed
 ```
@@ -68,15 +69,19 @@ example {registry : BaseContext.Registry}
   value; selected-root arithmetic is proved to reflect zero and to invert
   correctly, including for reducible defining polynomials.
 - `Partition.coverage` and `Partition.sorted`: the boundary values of a
-  sample family are exactly the roots of the nonzero input polynomials, in
-  strictly increasing order. `Family.cell_signs`: each cell sample lies in its
-  cell and computes the input signs at every point of that cell;
-  `signs_correct` identifies sample evaluation with evaluation in the model.
+  `Partition` are exactly the roots of the nonzero input polynomials, in
+  strictly increasing order. For a `Family`, `Family.cells_unique` puts every
+  point in exactly one section or sector, and `Family.cell_signs` shows that
+  each cell sample lies in its native cell and computes the input signs at
+  every point of that cell. `signs_correct` identifies sample evaluation with
+  evaluation in the model.
 - `Context.enlarge?_model` and the related `enlarge?` theorems,
   `Context.collect_success` and the transport modules: enlargement,
   gathering and re-encoding preserve values, roots and order.
-- `Union.realClosed` and `Union.algebraic`: the union of compatible towers
-  over a fixed base is real closed and algebraic over the base.
+- `Union.realClosed` and `Union.algebraic`: the relative algebraic closure
+  of a fixed base in a real closed field, which contains the union of
+  compatible towers over that base, is real closed and algebraic over the
+  base.
 - `Trivial.Rational.roots_eq`: the rational-base root list agrees with the rational real-algebraic path of
   [`hex-real-algebraic-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRealAlgebraicTheory);
   `NumberField.Presentation.model_eq` and the `NumberField` theorems cover
@@ -109,18 +114,20 @@ accessibility proofs for its sign and approximation search. See the
 [specification](SPEC/hex-real-closure-theory.md) for the full contracts.
 
 The companion proves `Live.Request.gatherReconciledFrom?_realize`: a
-successful catalog gather has one ordinary-real reader for its finite
-inventory. The replay, claim-checking and export results are not part of this
-package. They are in the unreleased `HexRealCoefficientsSamples` development
+successful gather from a catalog whose installed prefixes have provider models
+returns the provider history and one ordinary-real reader for its finite
+inventory. The following collection and nested-request results are not part
+of this package. They are in the unreleased `HexRealCoefficientsSamples` development
 in [`hex-dev`](https://github.com/kim-em/hex-dev), under
 `adapters/HexRealClosureTheory/`: `Collection.realizeReplay` gives one
-ordinary-real reader for a successful ordered gather with supplied packing
-records, frozen replays and owner obligations; `Sample.check?_isSome` and
+ordinary-real reader for a successful ordered gather, given a realization of
+its base and supplied packing records, frozen replays and owner obligations; `Sample.check?_isSome` and
 `Tower.Live.Nested.check?_isSome` characterize native claim checks by the
 claims holding in a model; `Collection.realizeClaims` realizes claims accepted
-by those checks; and `Tower.Live.Nested.export?_isSome` states that the nested
-exporter succeeds exactly when every owner's claims hold in that owner's
-model.
+by those checks, given the same base realization, gather and packing records;
+and `Tower.Live.Nested.export?_isSome` states that, for owners compatible with
+a realized target base, the nested exporter succeeds exactly when every
+owner's claims hold in that owner's model.
 
 # Contributing
 

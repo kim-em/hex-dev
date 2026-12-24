@@ -51,8 +51,9 @@ A base starts with rational coefficients, may extend them with registered
 real constants, and may then adjoin successive positive infinitesimals.
 A real constant has a caller-supplied rational bound provider. Its progress
 witnesses refer to the exact source formed from that provider and the
-predecessor's bounds. Semantic validity requires containment, narrowing
-widths and relative transcendence over the entire predecessor field.
+predecessor's bounds. Semantic validity of a supplied step requires containment
+and relative transcendence over the entire predecessor field; narrowing widths
+are one way to construct its progress proofs.
 No bundled provider for π or e is supplied.
 
 {docstring Hex.RealClosure.BaseContext.RealContext.constant}
@@ -522,7 +523,7 @@ where `u = ε^(-1/3)` and `v = ε^(-1/2)`. The signs of `P''' = 60ε²X² - 6ε`
 these roots are `1, -1, 1`, which separates the two positive roots.
 `BasicConformance` emits root descriptors for the same polynomial for the
 exact Z3 oracle. The descriptors' normalized head is `P / ε²`, with
-coefficients `-1/ε` and constant `1/ε²`, so the oracle checks that `ε²` times
+coefficients `-1/ε` at `X³` and `X²` and constant `1/ε²`, so the oracle checks that `ε²` times
 the head is `P` and selects the roots of `P`.
 
 # The Mathlib correspondence
@@ -546,8 +547,7 @@ proves that the denotations of the returned roots are strictly increasing in
 the common model. Their common model is
 essential. It does not give an ordinary-real embedding of an infinitesimal.
 
-This example reuses the downstream tower consumer's composition. Given
-a nonzero interpreted polynomial, the actual native producer returns a
+Given a nonzero interpreted polynomial, the actual native producer returns a
 finite strictly sorted list; no successful-output premise is supplied.
 
 ```lean
@@ -599,7 +599,8 @@ fixtures.
 # Ordinary-real witnesses for finite sign conditions
 
 A finite set of sign conditions can hold at chosen real coordinates even though
-a positive infinitesimal field has no order-preserving embedding into the reals.
+an ordered field containing a positive infinitesimal has no order-preserving
+embedding into the reals.
 {name}`Hex.RealClosure.Tower.Context.realize_values` realizes the signs of a
 finite list of values of an actual context. From a realization of the
 context's base, it produces a reader into `ℝ` and a domain containing `0`, `1`
@@ -610,12 +611,16 @@ fixed real value that the realization assigns through the context's origin
 also lies in the domain, and the reader agrees with it. This is
 a statement about finitely many values, not an embedding of the whole field.
 
-For a successful ordered gather of a live collection, with supplied packing
-records, `Collection.realizeReplay` gives one ordinary-real reader for the
-gathered values, frozen replays and owner obligations, and
-`Collection.realizeClaims` gives one for claims accepted by the native checks.
+Given a realization of the base, a successful ordered gather of a live
+collection and supplied packing records, `Collection.realizeReplay` gives one
+ordinary-real reader for the gathered values, frozen replays and owner
+obligations, and `Collection.realizeClaims` gives one for target and owner
+claims accepted by the native checks; successful checks alone do not give
+this reader. Given a realization and a model of the target base, a model of
+each owner, and owners whose provider keys form an ordered sublist of the
+base's and whose infinitesimal depth is at most the base's,
 `Tower.Live.Nested.export?_isSome` states that the nested exporter succeeds
 exactly when every owner's claims hold in that owner's model. These results
 are in the unreleased `HexRealCoefficientsSamples` development under
-`adapters/HexRealClosureTheory/` in `hex-dev`. The ordinary-real tactic interface and its examples are in the
-{ref "hex-rcf"}[real-coefficient `rcf` manual].
+`adapters/HexRealClosureTheory/` in `hex-dev`. The ordinary-real tactic
+interface and its examples are in the {ref "hex-rcf"}[real-coefficient `rcf` manual].

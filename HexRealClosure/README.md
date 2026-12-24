@@ -69,10 +69,12 @@ def entries := match base.roots (x * x * (x * x - DensePoly.C two)) with
   zero), using `Yun.decompose` for the squarefree decomposition; each
   `Tower.Root` carries its own context, `embed` and `signAt`, and
   `Root.compare` compares roots.
-- `Sample.section`, `partition` and `family` give a sample point in every
-  section and sector of a list of polynomials, with `Sample.signs` evaluating
-  their signs there; `Sample.sector` is the checked request for one sector
-  between adjacent boundaries.
+- `partition` and `family` give a sample point in every section and sector
+  of a list of polynomials (`Partition.sections`, `Partition.sectors`,
+  `Family.sections`), with `Sample.signs` evaluating their signs there;
+  `Sample.section` makes one sample from a validated descriptor, and
+  `Sample.sector` is the checked request for one sector between adjacent
+  boundaries.
 - `Context.refine`, `Context.enlarge?` and `Context.collect` move values
   between towers: refinement by re-encoding, enlargement of the base, and
   gathering roots of several towers into one context.
@@ -109,12 +111,13 @@ theorem Context.roots_spec (model : Model parent K) (p : DensePoly parent.Value)
 
 The companion also proves correctness of root comparison, selected-root
 arithmetic and inversion, sample signs, enlargement and gathering, the
-rational and number-field paths, and that the union of compatible towers is
-real closed. Finite sign conditions are realized at ordinary real points for an
+rational and number-field paths, and that the relative algebraic closure of
+the base in a real closed field (the union of compatible towers) is real
+closed. Finite sign conditions are realized at ordinary real points for an
 actual context, given a realization of its base (`Context.realize_values`).
-The corresponding result for a successful ordered gather with supplied packing
-records, frozen replays and owner obligations (`Collection.realizeReplay`) is
-not part of the companion: it is in the
+The corresponding result for a successful ordered gather, given a realization
+of its base and supplied packing records, frozen replays and owner obligations
+(`Collection.realizeReplay`), is not part of the companion: it is in the
 unreleased `HexRealCoefficientsSamples` development in
 [`hex-dev`](https://github.com/kim-em/hex-dev).
 
