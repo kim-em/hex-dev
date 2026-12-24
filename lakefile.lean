@@ -1540,6 +1540,12 @@ lean_lib HexRCFNative where
 @[default_target]
 lean_lib HexRealCoefficients where
 
+-- `rcf` closed-coefficient proof-probe examples (`libraries.yml: proof_probes`).
+-- ci: lib
+lean_lib HexRealCoefficientsProofProbe where
+  srcDir := "bench"
+  globs := #[`HexRealCoefficients.ProofProbe.Examples].map Glob.one
+
 -- Semantic results connecting accepted queries to roots and selected values.
 -- ci: lib
 @[default_target]
