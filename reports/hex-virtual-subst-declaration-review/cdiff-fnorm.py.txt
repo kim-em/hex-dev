@@ -1,0 +1,46 @@
+# Per-function comparison of two Lean-generated C files.
+# Each function body is normalized by renaming every join-point parameter v___y_N_ after the
+# right-hand side of its first assignment, then compared as a multiset of lines.
+import sys,re,collections
+def funcs(path):
+    # A function starts at an unindented `LEAN_EXPORT`/`static` header line ending in `){`;
+    # it runs to the next such header. Text before the first header is
+    # kept under the key `<prelude>`.
+    L=open(path).read().splitlines(); fs={'<prelude>':[]}; cur=fs['<prelude>']
+    for i,l in enumerate(L):
+        if re.match(r'^(LEAN_EXPORT |static )\S.*\)\s*\{$',l):
+            m=re.search(r'(\w+)\(',l); cur=[]; fs[m.group(1)]=cur
+        cur.append(l)
+    return fs
+def norm(body):
+    # Key each join-point parameter by the sequence of right-hand sides of all its assignments,
+    # which a permutation of the parameter list leaves unchanged.
+    seq=collections.defaultdict(list)
+    for l in body:
+        m=re.match(r'\s*(v___y_\d+_) = (.+);$',l)
+        if m: seq[m.group(1)].append(m.group(2))
+    # A right-hand side that is itself a parameter is replaced by that parameter's key, so
+    # nested join points are normalized too; a cycle falls back to the raw name.
+    mp={}; busy=set()
+    def key(y):
+        if y in mp: return mp[y]
+        if y not in seq or y in busy: return y
+        busy.add(y)
+        r='Y<'+'|'.join(re.sub(r'v___y_\d+_',lambda m:key(m.group(0)),x) for x in seq[y])+'>'
+        busy.discard(y); mp[y]=r; return r
+    for y in list(seq): key(y)
+    out=[]
+    for l in body:
+        if re.match(r'\s*(lean_object\*|uint\d+_t|size_t|double|float) [\w, *;]+$',l): continue
+        l=re.sub(r'v___y_\d+_',lambda m:mp.get(m.group(0),m.group(0)),l)
+        out.append(l)
+    return collections.Counter(out)
+A=funcs(sys.argv[1]);B=funcs(sys.argv[2])
+same=exact=0;diff=[]
+for k in sorted(set(A)|set(B)):
+    if k not in A or k not in B: diff.append((k,'only-old' if k in A else 'only-new'));continue
+    if A[k]==B[k]: exact+=1
+    elif norm(A[k])==norm(B[k]): same+=1
+    else: diff.append((k,'differs'))
+print(sys.argv[2].split('/')[-1],'functions',len(set(A)|set(B)),'identical',exact,'equal-after-normalization',same,'other',len(diff))
+for k,w in diff[:int(sys.argv[3]) if len(sys.argv)>3 else 50]: print('  ',w,k)

@@ -69,6 +69,7 @@ def threePowLe : Nat → Nat → Bool
   | 0, m => decide (1 ≤ m)
   | k + 1, m => if m < 3 then false else threePowLe k (m / 3)
 
+/-- `threePowLe k m` decides `3 ^ k ≤ m`. -/
 theorem threePowLe_eq : ∀ (k m : Nat), threePowLe k m = decide (3 ^ k ≤ m)
   | 0, m => by simp [threePowLe]
   | k + 1, m => by
@@ -92,6 +93,8 @@ def slotGo (p : ListPoly) : List ListPoly → Nat → Option Nat
   | [], _ => none
   | q :: qs, i => if q == p then some i else slotGo p qs (i + 1)
 
+/-- `slotGo p ps i` is `i` plus the position of the first `q` with `q == p` in `ps`, or `none`
+when there is no such `q`. -/
 theorem slotGo_eq (p : ListPoly) :
     ∀ (ps : List ListPoly) (i : Nat), slotGo p ps i = (slot p ps).map (· + i)
   | [], _ => rfl
@@ -105,9 +108,13 @@ theorem slotGo_eq (p : ListPoly) :
 /-- `slot` by the tail-recursive `slotGo` (`slot_eq_slotImpl`). -/
 @[inline] def slotImpl (p : ListPoly) (ps : List ListPoly) : Option Nat := slotGo p ps 0
 
+/-- `slotImpl p ps`, like `slot p ps`, is the position of the first `q` with `q == p` in `ps`, or
+`none` when there is no such `q`. -/
 @[csimp] theorem slot_eq_slotImpl : @slot = @slotImpl := by
   funext p ps; simp [slotImpl, slotGo_eq]
 
+/-- `signOf ps v p` is the entry of `v` at the position `slot p ps` of `p` in `ps`, or `0` when `p`
+does not occur in `ps` or `v` has no entry there. -/
 theorem signOf_eq (p : ListPoly) : ∀ (ps : List ListPoly) (v : List Int),
     signOf ps v p = match slot p ps with
       | some i => v.getD i 0
@@ -164,6 +171,9 @@ def eval (a : Array Int) : Indexed → Bool
   | .or φ ψ => eval a φ || eval a ψ
   | .iff φ ψ => eval a φ == eval a ψ
 
+/-- Evaluating `ofFormula ps φ` on `v.toArray` evaluates `φ` by comparing the integer at each atom
+polynomial's first position in `ps` against zero. A missing polynomial or entry supplies the
+integer zero. -/
 theorem eval_ofFormula (ps : List ListPoly) (v : List Int) (φ : Formula) :
     (ofFormula ps φ).eval v.toArray = signEval (signOf ps v) φ := by
   induction φ with
@@ -179,6 +189,8 @@ theorem eval_ofFormula (ps : List ListPoly) (v : List Int) (φ : Formula) :
     simp only [ofFormula, eval, signEval, ihφ, ihψ]
     cases signEval (signOf ps v) φ <;> cases signEval (signOf ps v) ψ <;> rfl
 
+/-- `ofFormula ps φ` is the `Formula.rebuild` of `φ` that replaces each atom's polynomial with its
+optional first position in `ps` and preserves its comparison, constants, and connectives. -/
 theorem ofFormula_eq_rebuild (ps : List ListPoly) (φ : Formula) :
     ofFormula ps φ = Formula.rebuild (fun p c => .atom (slot p ps) c) .tt .ff .not .and .or
       .iff φ := by
@@ -197,6 +209,8 @@ def ofFormulaCut (ps : List ListPoly) : Nat → @& Formula → Indexed
   | k + 1, .or φ ψ => .or (ofFormulaCut ps k φ) (ofFormulaCut ps k ψ)
   | k + 1, .iff φ ψ => .iff (ofFormulaCut ps k φ) (ofFormulaCut ps k ψ)
 
+/-- For every depth `k`, `ofFormulaCut ps k φ` is `ofFormula ps φ`: `φ` with each atom's
+polynomial replaced by its optional first position in `ps`. -/
 theorem ofFormulaCut_eq (ps : List ListPoly) :
     ∀ (k : Nat) (φ : Formula), ofFormulaCut ps k φ = ofFormula ps φ
   | 0, φ => by rw [ofFormulaCut, Formula.rebuildGo_single, ofFormula_eq_rebuild]
@@ -208,6 +222,8 @@ theorem ofFormulaCut_eq (ps : List ListPoly) :
 /-- `ofFormula` at bounded native stack (`ofFormula_eq_ofFormulaImpl`). -/
 @[inline] def ofFormulaImpl (ps : List ListPoly) (φ : Formula) : Indexed := ofFormulaCut ps 64 φ
 
+/-- `ofFormulaImpl ps φ`, like `ofFormula ps φ`, is `φ` with each atom's polynomial replaced by
+its optional first position in `ps`. -/
 @[csimp] theorem ofFormula_eq_ofFormulaImpl : @ofFormula = @ofFormulaImpl := by
   funext ps φ; exact (ofFormulaCut_eq ps 64 φ).symm
 
@@ -254,6 +270,8 @@ decreasing_by
   all_goals simp [evalCost, Frame.cost]
   all_goals omega
 
+/-- Running `evalGo a` on `.inl φ` with pending connectives `k` is running it on the value
+`.inr (eval a φ)` with the same connectives. -/
 theorem evalGo_inl (a : Array Int) :
     ∀ (φ : Indexed) (k : List Frame), evalGo a (.inl φ) k = evalGo a (.inr (eval a φ)) k
   | .atom (some _) _, _ | .atom none _, _ | .tt, _ | .ff, _ => by rw [evalGo]; rfl
@@ -286,6 +304,9 @@ def evalCut (a : @& Array Int) (k : UInt8) (φ : @& Indexed) : Bool :=
   | .iff φ ψ => evalCut a (k - 1) φ == evalCut a (k - 1) ψ
 termination_by structural φ
 
+/-- For every depth `k`, `evalCut a k φ` is `eval a φ`: both evaluate the formula by applying
+each atom's comparison to its supplied integer and zero. The integer comes from `a[i]`, with zero
+for a missing index or array entry. -/
 theorem evalCut_eq (a : Array Int) (φ : Indexed) : ∀ k : UInt8, evalCut a k φ = eval a φ := by
   induction φ with
   | atom i c =>
@@ -308,6 +329,9 @@ theorem evalCut_eq (a : Array Int) (φ : Indexed) : ∀ k : UInt8, evalCut a k �
 /-- `eval` at bounded native stack (`eval_eq_evalImpl`). -/
 @[inline] def evalImpl (a : Array Int) (φ : Indexed) : Bool := evalCut a 64 φ
 
+/-- `evalImpl a φ` is `eval a φ`: both evaluate the formula by applying each atom's comparison
+to its supplied integer and zero. The integer comes from `a[i]`, with zero for a missing index or
+array entry. -/
 @[csimp] theorem eval_eq_evalImpl : @eval = @evalImpl := by
   funext a φ; exact (evalCut_eq a φ 64).symm
 
@@ -322,6 +346,9 @@ def evalNative (a : @& Array Int) : @& Indexed → Bool
   | .or φ ψ => evalNative a φ || evalNative a ψ
   | .iff φ ψ => evalNative a φ == evalNative a ψ
 
+/-- `evalNative a φ` is `eval a φ`: both evaluate the formula by applying each atom's comparison
+to its supplied integer and zero. The integer comes from `a[i]`, with zero for a missing index or
+array entry. -/
 theorem evalNative_eq : @evalNative = @eval := by
   funext a φ
   induction φ with
@@ -351,11 +378,15 @@ of depth at most 64 with 65536 or more node occurrences fails it and takes `eval
 
 end Indexed
 
+/-- `G` holds on every sign vector of length `k + 1` exactly when, for every sign vector `w` of
+length `k`, `G (s :: w)` holds for each `s` in `[-1, 0, 1]`. -/
 theorem all_signVectors_succ' (k : Nat) (G : List Int → Bool) :
     (signVectors (k + 1)).all G = (signVectors k).all fun w => [-1, 0, 1].all fun s => G (s :: w) := by
   simp only [signVectors, List.all_flatMap]
   rfl
 
+/-- `F` holds on every sign vector of length `j + 1` exactly when, for each `s` in `[-1, 0, 1]`,
+`F (v ++ [s])` holds for every sign vector `v` of length `j`. -/
 theorem all_signVectors_succ : ∀ (j : Nat) (F : List Int → Bool),
     (signVectors (j + 1)).all F = [-1, 0, 1].all fun s => (signVectors j).all fun v => F (v ++ [s])
   | 0, F => by simp [signVectors]
@@ -374,6 +405,9 @@ namespace SignTable
   | (true, a) => k a
   | r => r
 
+/-- If `r.1 = A`, `P r.2` holds, and `k` sends each array satisfying `P` to a result with first
+component `B` and second component satisfying `P`, then `andThen r k` has first component `A && B`
+and second component satisfying `P`. -/
 theorem andThen_spec {P : Array Int → Prop} {r : Bool × Array Int}
     {k : Array Int → Bool × Array Int} {A B : Bool} (h1 : r.1 = A) (h2 : P r.2)
     (hk : ∀ a, P a → (k a).1 = B ∧ P (k a).2) :
@@ -394,11 +428,15 @@ def rowsFrom (φ ψ : Indexed) : Nat → Array Int → Bool × Array Int
     andThen (rowsFrom φ ψ j (a.set! j (-1))) fun a =>
       andThen (rowsFrom φ ψ j (a.set! j 0)) fun a => rowsFrom φ ψ j (a.set! j 1)
 
+/-- Setting position `q.length` of `q ++ x :: rest` to `s` gives `q ++ s :: rest`. -/
 theorem set_concat (q rest : List Int) (x s : Int) :
     (q ++ x :: rest).set q.length s = q ++ s :: rest := by
   rw [List.set_append_right _ _ (Nat.le_refl _), Nat.sub_self]
   rfl
 
+/-- If the array `a` is `pre ++ rest` with `pre` of length `j`, then `rowsFrom φ ψ j a` reports
+whether `φ` and `ψ` agree on `v ++ rest` for every sign vector `v` of length `j`, and returns an
+array `pre' ++ rest` with `pre'` of length `j`. -/
 theorem rowsFrom_spec (φ ψ : Indexed) : ∀ (j : Nat) (a : Array Int) (pre rest : List Int),
     a.toList = pre ++ rest → pre.length = j →
       (rowsFrom φ ψ j a).1 =
@@ -445,6 +483,9 @@ theorem rowsFrom_spec (φ ψ : Indexed) : ∀ (j : Nat) (a : Array Int) (pre res
     andThen (rowsWith e φ ψ j (a.set! j (-1))) fun a =>
       andThen (rowsWith e φ ψ j (a.set! j 0)) fun a => rowsWith e φ ψ j (a.set! j 1)
 
+/-- With the evaluator `Indexed.eval`, `rowsWith` is `rowsFrom`. The two traversals return the same
+agreement flag and array. If `a` has at least `j` entries, the flag tests agreement for every
+assignment of signs to the first `j` entries with the suffix fixed. -/
 theorem rowsWith_eval (φ ψ : Indexed) :
     ∀ (j : Nat) (a : Array Int), rowsWith (fun a φ => φ.eval a) φ ψ j a = rowsFrom φ ψ j a
   | 0, _ => rfl
@@ -457,6 +498,9 @@ def rowsImpl (φ ψ : Indexed) (j : Nat) (a : Array Int) : Bool × Array Int :=
   if φ.shallow && ψ.shallow then rowsWith Indexed.evalNative φ ψ j a
   else rowsWith (fun a φ => φ.eval a) φ ψ j a
 
+/-- The two traversals return the same agreement flag and array. If `a` has at least `j` entries,
+the flag tests agreement for every assignment of signs to the first `j` entries with the suffix
+fixed. -/
 @[csimp] theorem rowsFrom_eq_rowsImpl : @rowsFrom = @rowsImpl := by
   funext φ ψ j a
   unfold rowsImpl
@@ -465,6 +509,8 @@ def rowsImpl (φ ψ : Indexed) (j : Nat) (a : Array Int) : Bool × Array Int :=
 /-- Whether `φ` and `ψ` agree on every row of `k` signs. -/
 def agree (φ ψ : Indexed) (k : Nat) : Bool := (rowsFrom φ ψ k (Array.replicate k 0)).1
 
+/-- `agree φ ψ k` holds exactly when `φ` and `ψ` take the same value on every sign vector of length
+`k`. -/
 theorem agree_eq (φ ψ : Indexed) (k : Nat) :
     agree φ ψ k = (signVectors k).all fun v => φ.eval v.toArray == ψ.eval v.toArray := by
   have := (rowsFrom_spec φ ψ k (Array.replicate k 0) (List.replicate k 0) [] (by simp)
@@ -479,6 +525,9 @@ def signEquivImpl (φ ψ : Formula) (maxRows : Nat) : Bool :=
   threePowLe ps.length maxRows &&
     SignTable.agree (Indexed.ofFormula ps φ) (Indexed.ofFormula ps ψ) ps.length
 
+/-- `signEquivImpl φ ψ maxRows`, like `signEquiv φ ψ maxRows`, decides whether `φ` and `ψ` agree
+on every row of their sign truth table, and is `false` when the table has more than `maxRows`
+rows. -/
 @[csimp] theorem signEquiv_eq_signEquivImpl : @signEquiv = @signEquivImpl := by
   funext φ ψ maxRows
   simp only [signEquiv, signEquivImpl, SignTable.agree_eq, threePowLe_eq, Indexed.eval_ofFormula]
@@ -503,6 +552,8 @@ def conjunctsOnto : Formula → List Formula → List Formula
   | .and p q, acc => conjunctsOnto p (conjunctsOnto q acc)
   | p, acc => p :: acc
 
+/-- `disjunctsOnto φ acc` flattens the outermost disjunctions of `φ` from left to right, taking a
+formula with any other root constructor as one part, followed by `acc`. -/
 theorem disjunctsOnto_eq : ∀ (φ : Formula) (acc : List Formula),
     disjunctsOnto φ acc = disjuncts φ ++ acc
   | .or p q, acc => by
@@ -510,6 +561,8 @@ theorem disjunctsOnto_eq : ∀ (φ : Formula) (acc : List Formula),
       List.append_assoc]
   | .atom .., _ | .tt, _ | .ff, _ | .not _, _ | .and .., _ | .iff .., _ => rfl
 
+/-- `conjunctsOnto φ acc` flattens the outermost conjunctions of `φ` from left to right, taking a
+formula with any other root constructor as one part, followed by `acc`. -/
 theorem conjunctsOnto_eq : ∀ (φ : Formula) (acc : List Formula),
     conjunctsOnto φ acc = conjuncts φ ++ acc
   | .and p q, acc => by
@@ -545,12 +598,16 @@ def andLeaves : List Formula → List Formula → List Formula
 termination_by todo => (todo.map sizeOf).sum
 decreasing_by all_goals (simp_wf; try omega)
 
+/-- `orLeaves` on `φ :: todo` is `orLeaves` on `todo` with the disjuncts of `φ` prepended to `acc`.
+-/
 theorem orLeaves_cons : ∀ (φ : Formula) (todo acc : List Formula),
     orLeaves (φ :: todo) acc = orLeaves todo (disjunctsOnto φ acc)
   | .or p q, todo, acc => by rw [orLeaves, orLeaves_cons q, orLeaves_cons p]; rfl
   | .atom .., _, _ | .tt, _, _ | .ff, _, _ | .not _, _, _ | .and .., _, _ | .iff .., _, _ => by
     rw [orLeaves]; rfl
 
+/-- `andLeaves` on `φ :: todo` is `andLeaves` on `todo` with the conjuncts of `φ` prepended to
+`acc`. -/
 theorem andLeaves_cons : ∀ (φ : Formula) (todo acc : List Formula),
     andLeaves (φ :: todo) acc = andLeaves todo (conjunctsOnto φ acc)
   | .and p q, todo, acc => by rw [andLeaves, andLeaves_cons q, andLeaves_cons p]; rfl
@@ -581,6 +638,9 @@ def andCut : Nat → Formula → List Formula → List Formula
   | _ + 1, .or p q, acc => .or p q :: acc
   | _ + 1, .iff p q, acc => .iff p q :: acc
 
+/-- For every depth `k`, `orCut k φ acc` is `disjunctsOnto φ acc`: flatten the outermost
+disjunctions of `φ` from left to right, taking a formula with any other root constructor as one
+part, followed by `acc`. -/
 theorem orCut_eq : ∀ (k : Nat) (φ : Formula) (acc : List Formula),
     orCut k φ acc = disjunctsOnto φ acc
   | 0, φ, acc => by rw [orCut, orLeaves_cons, orLeaves]
@@ -588,6 +648,9 @@ theorem orCut_eq : ∀ (k : Nat) (φ : Formula) (acc : List Formula),
   | _ + 1, .atom .., _ | _ + 1, .tt, _ | _ + 1, .ff, _ | _ + 1, .not _, _ | _ + 1, .and .., _
   | _ + 1, .iff .., _ => rfl
 
+/-- For every depth `k`, `andCut k φ acc` is `conjunctsOnto φ acc`: flatten the outermost
+conjunctions of `φ` from left to right, taking a formula with any other root constructor as one
+part, followed by `acc`. -/
 theorem andCut_eq : ∀ (k : Nat) (φ : Formula) (acc : List Formula),
     andCut k φ acc = conjunctsOnto φ acc
   | 0, φ, acc => by rw [andCut, andLeaves_cons, andLeaves]
@@ -601,9 +664,15 @@ theorem andCut_eq : ∀ (k : Nat) (φ : Formula) (acc : List Formula),
 /-- `conjunctsOnto` at bounded native stack (`conjunctsOnto_eq_conjunctsOntoImpl`). -/
 @[inline] def conjunctsOntoImpl (φ : Formula) (acc : List Formula) : List Formula := andCut 64 φ acc
 
+/-- `disjunctsOntoImpl φ acc`, like `disjunctsOnto φ acc`, flattens the outermost disjunctions
+of `φ` from left to right, taking a formula with any other root constructor as one part, followed
+by `acc`. -/
 @[csimp] theorem disjunctsOnto_eq_disjunctsOntoImpl : @disjunctsOnto = @disjunctsOntoImpl := by
   funext φ acc; exact (orCut_eq 64 φ acc).symm
 
+/-- `conjunctsOntoImpl φ acc`, like `conjunctsOnto φ acc`, flattens the outermost conjunctions
+of `φ` from left to right, taking a formula with any other root constructor as one part, followed
+by `acc`. -/
 @[csimp] theorem conjunctsOnto_eq_conjunctsOntoImpl : @conjunctsOnto = @conjunctsOntoImpl := by
   funext φ acc; exact (andCut_eq 64 φ acc).symm
 
@@ -614,9 +683,13 @@ def disjunctsImpl (φ : Formula) : List Formula := disjunctsOnto φ []
 /-- `conjuncts` in time linear in the formula (`conjuncts_eq_conjunctsImpl`). -/
 def conjunctsImpl (φ : Formula) : List Formula := conjunctsOnto φ []
 
+/-- `disjunctsImpl φ`, like `disjuncts φ`, flattens the outermost disjunctions of `φ` from left
+to right, taking a formula with any other root constructor as one part. -/
 @[csimp] theorem disjuncts_eq_disjunctsImpl : @disjuncts = @disjunctsImpl := by
   funext φ; simp [disjunctsImpl, disjunctsOnto_eq]
 
+/-- `conjunctsImpl φ`, like `conjuncts φ`, flattens the outermost conjunctions of `φ` from left
+to right, taking a formula with any other root constructor as one part. -/
 @[csimp] theorem conjuncts_eq_conjunctsImpl : @conjuncts = @conjunctsImpl := by
   funext φ; simp [conjunctsImpl, conjunctsOnto_eq]
 
@@ -685,6 +758,7 @@ def modifyGo (f : Formula → Option Formula) : List Nat → Formula → List Ho
   | 1 :: path, .iff p q, hs => modifyGo f path q (.iffR p :: hs)
   | _, _, _ => none
 
+/-- `modifyGo f path φ hs` is `modifyAt f path φ` with its result plugged into the holes `hs`. -/
 theorem modifyGo_eq (f : Formula → Option Formula) :
     ∀ (path : List Nat) (φ : Formula) (hs : List Hole),
       modifyGo f path φ hs = (modifyAt f path φ).map (plug hs) := by
@@ -710,6 +784,9 @@ def modifyCut (f : Formula → Option Formula) : Nat → List Nat → Formula �
   | k + 1, 1 :: path, .iff p q => (modifyCut f k path q).map (.iff p ·)
   | _, _, _ => none
 
+/-- For every depth `k`, `modifyCut f k path φ` is `modifyAt f path φ`: `φ` with the subformula at
+`path` replaced by its image under `f`, or `none` when `path` addresses no subformula or `f`
+fails. -/
 theorem modifyCut_eq (f : Formula → Option Formula) (k : Nat) :
     ∀ (path : List Nat) (φ : Formula), modifyCut f k path φ = modifyAt f path φ := by
   induction k with
@@ -726,6 +803,8 @@ theorem modifyCut_eq (f : Formula → Option Formula) (k : Nat) :
     Option Formula :=
   modifyCut f 64 path φ
 
+/-- `modifyAtImpl f path φ`, like `modifyAt f path φ`, is `φ` with the subformula at `path` replaced
+by its image under `f`, or `none` when `path` addresses no subformula or `f` fails. -/
 @[csimp] theorem modifyAt_eq_modifyAtImpl : @modifyAt = @modifyAtImpl := by
   funext f path φ; exact (modifyCut_eq f 64 path φ).symm
 
@@ -759,6 +838,8 @@ def insertEq (s : Std.HashSet ListPoly) : Formula → Std.HashSet ListPoly
   | .atom p .eq => s.insert p
   | _ => s
 
+/-- After adding the polynomials of the equations among `cs` to `s`, the set contains `p` exactly
+when `s` does or `.atom p .eq` is one of `cs`. -/
 theorem contains_foldl_insertEq (p : ListPoly) :
     ∀ (cs : List Formula) (s : Std.HashSet ListPoly),
       (cs.foldl insertEq s).contains p = (s.contains p || cs.any fun c => c == .atom p .eq)
@@ -782,6 +863,8 @@ def guardsInImpl (gs : List (ListPoly × ListPoly)) (g : Formula) : Bool :=
     let eqs := (conjuncts g).foldl insertEq ∅
     gs.all fun h => eqs.contains h.1
 
+/-- `guardsInImpl gs g`, like `guardsIn gs g`, holds exactly when every guard equation `gᵢ = 0` of
+`gs` occurs among the conjuncts of `g`. -/
 @[csimp] theorem guardsIn_eq_guardsInImpl : @guardsIn = @guardsInImpl := by
   funext gs g
   unfold guardsInImpl
@@ -863,6 +946,7 @@ def modifyC (f : Formula → Edit) : List Nat → Formula → Edit
   | 1 :: path, .iff p q => (modifyC f path q).wrap (.iff p ·)
   | _, _ => .fail
 
+/-- Wrapping an edit in `k` and then `k'` is wrapping it in their composite. -/
 theorem Edit.wrap_wrap (k k' : Formula → Formula) (e : Edit) :
     (e.wrap k).wrap k' = e.wrap (fun ψ => k' (k ψ)) := by
   cases e <;> rfl
@@ -883,6 +967,7 @@ def modifyCGo (f : Formula → Edit) : List Nat → Formula → List Hole → Ed
   | 1 :: path, .iff p q, hs => modifyCGo f path q (.iffR p :: hs)
   | _, _, _ => .fail
 
+/-- `modifyCGo f path φ hs` is `modifyC f path φ` with its result plugged into the holes `hs`. -/
 theorem modifyCGo_eq (f : Formula → Edit) :
     ∀ (path : List Nat) (φ : Formula) (hs : List Hole),
       modifyCGo f path φ hs = (modifyC f path φ).wrap (plug hs) := by
@@ -908,6 +993,9 @@ def modifyCCut (f : Formula → Edit) : Nat → List Nat → Formula → Edit
   | k + 1, 1 :: path, .iff p q => (modifyCCut f k path q).wrap (.iff p ·)
   | _, _, _ => .fail
 
+/-- For every depth `k`, `modifyCCut f k path φ` is `modifyC f path φ`: the edit `f` of the
+subformula at `path`, with its result put back into `φ` and its counts kept, or a failed edit
+when `path` addresses no subformula or `f` fails. -/
 theorem modifyCCut_eq (f : Formula → Edit) (k : Nat) :
     ∀ (path : List Nat) (φ : Formula), modifyCCut f k path φ = modifyC f path φ := by
   induction k with
@@ -923,6 +1011,9 @@ theorem modifyCCut_eq (f : Formula → Edit) (k : Nat) :
 @[inline] def modifyCImpl (f : Formula → Edit) (path : List Nat) (φ : Formula) : Edit :=
   modifyCCut f 64 path φ
 
+/-- `modifyCImpl f path φ`, like `modifyC f path φ`, is the edit `f` of the subformula at `path`,
+with its result put back into `φ` and its counts kept, or a failed edit when `path` addresses
+no subformula or `f` fails. -/
 @[csimp] theorem modifyC_eq_modifyCImpl : @modifyC = @modifyCImpl := by
   funext f path φ; exact (modifyCCut_eq f 64 path φ).symm
 
@@ -934,6 +1025,8 @@ def Edit.Good (φ : Formula) (g : Formula → Option Formula) : Edit → Prop
       Formula.nodeCount ψ + oN = Formula.nodeCount φ + nN ∧
       Formula.termCount ψ + oT = Formula.termCount φ + nT
 
+/-- When `f φ` succeeds, `withCounts f φ` returns the replacement with node and term counts that
+account for the change from `φ` to it, and when `f φ` fails it returns a failed edit. -/
 theorem withCounts_good (f : Formula → Option Formula) (φ : Formula) :
     (withCounts f φ).Good φ f := by
   unfold withCounts
@@ -956,6 +1049,9 @@ private theorem modifyAt_iff₀ (g : Formula → Option Formula) (path : List Na
 private theorem modifyAt_iff₁ (g : Formula → Option Formula) (path : List Nat) (p q : Formula) :
     modifyAt g (1 :: path) (.iff p q) = (modifyAt g path q).map (.iff p ·) := rfl
 
+/-- If `f` agrees with `g` on failure and on the replacement formula, and its counts account for
+each successful replacement, then editing at `path` agrees with `modifyAt g path` and its counts
+account for the change in the whole formula. -/
 theorem modifyC_good {f : Formula → Edit} {g : Formula → Option Formula}
     (hf : ∀ φ, (f φ).Good φ g) :
     ∀ (path : List Nat) (φ : Formula), (modifyC f path φ).Good φ (modifyAt g path)
@@ -1046,6 +1142,9 @@ def Step.applyC : Step → Formula → Edit
         else .fail
       | _ => .fail) path
 
+/-- `s.applyC φ` has the same success or failure as `s.apply φ`, and on success it returns the
+same formula and its old and new node and term counts account for the change in the whole
+formula. -/
 theorem Step.applyC_good (s : Step) (φ : Formula) : (s.applyC φ).Good φ s.apply := by
   cases s with
   | fold path => exact modifyC_good (withCounts_good _) path φ
@@ -1082,6 +1181,9 @@ def applyTraceFrom (budget : Budget) : Nat → Nat → List Step → Formula →
       | .fail => none
     else none
 
+/-- Started from the exact node and term counts of `φ`, `applyTraceFrom` makes the same successive
+edits as `applyTrace`. Both fail at the same inapplicable step or failed step-size, node, or term
+budget check. -/
 theorem applyTraceFrom_eq (budget : Budget) :
     ∀ (ss : List Step) (φ : Formula),
       applyTraceFrom budget (Formula.nodeCount φ) (Formula.termCount φ) ss φ =
@@ -1119,6 +1221,9 @@ def applyTraceImpl (budget : Budget) : List Step → Formula → Option Formula
       | none => none
     else none
 
+/-- `applyTraceImpl budget ss φ`, like `applyTrace budget ss φ`, applies the steps `ss` to `φ` in
+order, and fails when a step does not apply, has witnesses of more than `budget.maxTerms` terms,
+or produces a formula outside the node and term budgets. -/
 @[csimp] theorem applyTrace_eq_applyTraceImpl : @applyTrace = @applyTraceImpl := by
   funext budget ss φ
   cases ss with
@@ -1137,7 +1242,9 @@ def applyTraceImpl (budget : Budget) : List Step → Formula → Option Formula
 /-- A proposed elimination output with the trace rewriting the exact output
 towards it. -/
 structure Proposal where
+  /-- The proposed quantifier-free elimination result. -/
   output : Formula
+  /-- The ordered list of proposed rewrites of the exact elimination result. -/
   trace : List Step := []
   deriving DecidableEq, Repr
 
@@ -1149,6 +1256,7 @@ def lengthLe {α : Type} : List α → Nat → Bool
   | _ :: _, 0 => false
   | _ :: l, k + 1 => lengthLe l k
 
+/-- `lengthLe l k` decides `l.length ≤ k`. -/
 theorem lengthLe_eq {α : Type} : ∀ (l : List α) (k : Nat), lengthLe l k = decide (l.length ≤ k)
   | [], _ => by simp [lengthLe]
   | _ :: _, 0 => by simp [lengthLe]
@@ -1191,6 +1299,10 @@ def checkElimImpl (q : Quantifier) (n : Nat) (φ : Formula) (p : Proposal)
       | none => false
     | .declined _ => false
 
+/-- Both checkers accept exactly when the proposed output is valid at arity `n` and fits the size
+budget, elimination and replay of a trace within the step limit succeed, and the replay result
+either equals `p.output` syntactically or agrees with `p.output` on every row of a sign table
+within `maxRows`, after normalizing both formulas' atom polynomials. -/
 @[csimp] theorem checkElim_eq_checkElimImpl : @checkElim = @checkElimImpl := by
   funext q n φ p budget maxRows
   unfold checkElim checkElimImpl Proposal.admissible
@@ -1227,6 +1339,8 @@ def prefixSteps (n : Nat) : List Quantifier → List Proposal → List PrefixSte
   | q :: qs, p :: rest, acc => prefixSteps (n + 1) qs rest ((q, n, p) :: acc)
   | _, _, acc => (n, false, acc)
 
+/-- `prefixSteps` from the accumulator `acc` is `prefixSteps` from the empty accumulator, with `acc`
+appended to the steps. -/
 theorem prefixSteps_acc (n : Nat) (qs : List Quantifier) (cert : List Proposal)
     (acc : List PrefixStep) :
     prefixSteps n qs cert acc =
@@ -1256,6 +1370,10 @@ def checkPrefixImpl (n : Nat) (qs : List Quantifier) (φ : Formula) (cert : List
     ss.foldl (prefixStep budget maxRows) (if decide (φ.Valid m) then some φ else none)
   | (_, false, _) => none
 
+/-- Both checkers return `φ` for an empty prefix and certificate when `φ` is valid at arity `n`.
+For a nonempty prefix, they return the output of the outermost proposal after validating the
+matrix at arity `n + qs.length` and accepting one proposal per quantifier from the inside out.
+Rejection returns `none`. -/
 @[csimp] theorem checkPrefix_eq_checkPrefixImpl : @checkPrefix = @checkPrefixImpl := by
   funext n qs φ cert budget maxRows
   induction qs generalizing n cert with
@@ -1319,6 +1437,13 @@ def checkStepsImpl (n : Nat) (qs : List Quantifier) (φ : Formula) (cert : List 
       (if decide (φ.Valid m) then .ok φ else .error (m, .malformed))
   | (m, false, _) => .error (m, .certificateRejected)
 
+/-- Both checkers return `φ` for an empty prefix and certificate when `φ` is valid at arity `n`.
+For a nonempty prefix, they return the output of the outermost proposal after validating the
+matrix at arity `n + qs.length` and accepting one proposal per quantifier from the inside out.
+A length mismatch returns the arity reached after the matching outer prefix and
+`.certificateRejected`. An invalid matrix returns the expected matrix arity and `.malformed`. A
+failed proposal returns the coordinate being eliminated and its rejection reason, stopping at the
+first failure from the inside out. -/
 @[csimp] theorem checkSteps_eq_checkStepsImpl : @checkSteps = @checkStepsImpl := by
   funext n qs φ cert budget maxRows
   induction qs generalizing n cert with
@@ -1375,6 +1500,9 @@ def rowsFromM {m : Type → Type} [Monad m] (tick : m Unit) (φ ψ : Indexed) :
     andThenM (rowsFromM tick φ ψ j (a.set! j (-1))) fun a =>
       andThenM (rowsFromM tick φ ψ j (a.set! j 0)) fun a => rowsFromM tick φ ψ j (a.set! j 1)
 
+/-- In `Id` with `tick := pure ()`, `rowsFromM` is `rowsFrom`. The two traversals return the same
+agreement flag and array. If `a` has at least `j` entries, the flag tests agreement for every
+assignment of signs to the first `j` entries with the suffix fixed. -/
 theorem rowsFromM_id (φ ψ : Indexed) :
     ∀ (j : Nat) (a : Array Int), Id.run (rowsFromM (pure ()) φ ψ j a) = rowsFrom φ ψ j a
   | 0, a => rfl
@@ -1396,6 +1524,10 @@ theorem rowsFromM_id (φ ψ : Indexed) :
     andThenM (rowsWithM tick e φ ψ j (a.set! j (-1))) fun a =>
       andThenM (rowsWithM tick e φ ψ j (a.set! j 0)) fun a => rowsWithM tick e φ ψ j (a.set! j 1)
 
+/-- With the evaluator `Indexed.eval`, `rowsWithM tick` is `rowsFromM tick`. The two traversals
+return the same agreement flag and array. If `a` has at least `j` entries, the flag tests agreement
+for every assignment of signs to the first `j` entries with the suffix fixed. Both run `tick` before
+each row they visit. -/
 theorem rowsWithM_eval {m : Type → Type} [Monad m] (tick : m Unit) (φ ψ : Indexed) :
     ∀ (j : Nat) (a : Array Int),
       rowsWithM tick (fun a φ => φ.eval a) φ ψ j a = rowsFromM tick φ ψ j a
@@ -1409,6 +1541,9 @@ def rowsMImpl {m : Type → Type} [Monad m] (tick : m Unit) (φ ψ : Indexed) (j
   if φ.shallow && ψ.shallow then rowsWithM tick Indexed.evalNative φ ψ j a
   else rowsWithM tick (fun a φ => φ.eval a) φ ψ j a
 
+/-- The two traversals return the same agreement flag and array. If `a` has at least `j` entries,
+the flag tests agreement for every assignment of signs to the first `j` entries with the suffix
+fixed. Both run `tick` before each row they visit. -/
 @[csimp] theorem rowsFromM_eq_rowsMImpl : @rowsFromM = @rowsMImpl := by
   funext m _ tick φ ψ j a
   unfold rowsMImpl
@@ -1426,6 +1561,9 @@ def signEquivM {m : Type → Type} [Monad m] (tick : m Unit) (φ ψ : Formula) (
       (Array.replicate ps.length 0)).1
   else pure false
 
+/-- In `Id` with the trivial `tick`, `signEquivM`, like `signEquiv`, decides whether `φ` and `ψ`
+agree on every row of their sign truth table, and is `false` when the table has more than
+`maxRows` rows. -/
 theorem signEquivM_id (φ ψ : Formula) (maxRows : Nat) :
     Id.run (signEquivM (pure ()) φ ψ maxRows) = signEquiv φ ψ maxRows := by
   rw [signEquiv_eq_signEquivImpl]
@@ -1455,6 +1593,10 @@ def checkElimM {m : Type → Type} [Monad m] (tick : m Unit) (q : Quantifier) (n
     | .declined _ => pure false
   else pure false
 
+/-- In `Id` with `tick := pure ()`, both checkers accept exactly when the proposed output is valid
+at arity `n` and fits the size budget, elimination and replay of a trace within the step limit
+succeed, and the replay result either equals `p.output` syntactically or agrees with `p.output` on
+every row of a sign table within `maxRows`, after normalizing both formulas' atom polynomials. -/
 theorem checkElimM_id (q : Quantifier) (n : Nat) (φ : Formula) (p : Proposal) (budget : Budget)
     (maxRows : Nat) :
     Id.run (checkElimM (pure ()) q n φ p budget maxRows) =
@@ -1485,6 +1627,8 @@ def prefixStepsM {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget)
     let ok ← checkElimM tick q n χ p budget maxRows
     prefixStepsM tick budget maxRows (if ok then some p.output else none) ss
 
+/-- `prefixStepsM` in `Id` with the trivial `tick` is the left fold of `Kernel.prefixStep` over `ss`
+from `r`. -/
 theorem prefixStepsM_id (budget : Budget) (maxRows : Nat) :
     ∀ (r : Option Formula) (ss : List Kernel.PrefixStep),
       Id.run (prefixStepsM (pure ()) budget maxRows r ss) =
@@ -1512,6 +1656,10 @@ def checkPrefixM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (qs : L
     prefixStepsM tick budget maxRows (if decide (φ.Valid k) then some φ else none) ss
   | (_, false, _) => pure none
 
+/-- In `Id` with `tick := pure ()`, both checkers return `φ` for an empty prefix and certificate
+when `φ` is valid at arity `n`. For a nonempty prefix, they return the output of the outermost
+proposal after validating the matrix at arity `n + qs.length` and accepting one proposal per
+quantifier from the inside out. Rejection returns `none`. -/
 theorem checkPrefixM_id (n : Nat) (qs : List Quantifier) (φ : Formula) (cert : List Proposal)
     (budget : Budget) (maxRows : Nat) :
     Id.run (checkPrefixM (pure ()) n qs φ cert budget maxRows) =
@@ -1527,6 +1675,9 @@ def decideCertM {m : Type → Type} [Monad m] (tick : m Unit) (qs : List Quantif
     m (Option Bool) := do
   return (← checkPrefixM tick 0 qs φ cert budget maxRows).map Kernel.evalClosed
 
+/-- In `Id` with `tick := pure ()`, both procedures return the Boolean value of the formula
+accepted at free arity zero, which is the matrix for an empty prefix and the output of the
+outermost proposal otherwise. Both return `none` on rejection. -/
 theorem decideCertM_id (qs : List Quantifier) (φ : Formula) (cert : List Proposal)
     (budget : Budget) (maxRows : Nat) :
     Id.run (decideCertM (pure ()) qs φ cert budget maxRows) =
@@ -1545,6 +1696,7 @@ inductive SimplifyFrame where
   | not
 
 section
+/-- `Formula` is inhabited by `.tt`. -/
 local instance : Inhabited Formula := ⟨.tt⟩
 
 /-- `simplify` over the pending work `todo` onto the results `rs`, at constant native stack. -/

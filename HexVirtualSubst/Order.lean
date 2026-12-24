@@ -46,6 +46,8 @@ def swap (j k : Nat) : Formula → Formula
   | .or p q => .or (swap j k p) (swap j k q)
   | .iff p q => .iff (swap j k p) (swap j k q)
 
+/-- `swap a b` is `Formula.rebuild` with each atom's polynomial exchanged by
+`ListPoly.swap a b` and every connective kept. -/
 theorem swap_eq_rebuild (a b : Nat) (φ : Formula) :
     swap a b φ =
       Formula.rebuild (fun p c => .atom (ListPoly.swap a b p) c) .tt .ff .not .and .or .iff φ := by
@@ -65,6 +67,8 @@ def swapCut (a b : Nat) : Nat → @& Formula → Formula
   | k + 1, .or p q => .or (swapCut a b k p) (swapCut a b k q)
   | k + 1, .iff p q => .iff (swapCut a b k p) (swapCut a b k q)
 
+/-- At every cutoff depth `k`, `swapCut a b k` agrees with `swap a b`: both exchange coordinates
+`a` and `b` in each atom polynomial and preserve the formula constructors. -/
 theorem swapCut_eq (a b : Nat) : ∀ (k : Nat) (φ : Formula), swapCut a b k φ = swap a b φ
   | 0, φ => by rw [swapCut, Formula.rebuildGo_single, swap_eq_rebuild]
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => by simp only [swapCut, swap]
@@ -75,6 +79,8 @@ theorem swapCut_eq (a b : Nat) : ∀ (k : Nat) (φ : Formula), swapCut a b k φ 
 /-- `swap` at bounded native stack (`swap_eq_swapImpl`). -/
 @[inline] def swapImpl (a b : Nat) (φ : Formula) : Formula := swapCut a b 64 φ
 
+/-- `swap` and `swapImpl` agree: both exchange the two coordinates in each atom polynomial and
+preserve the formula constructors. -/
 @[csimp] theorem swap_eq_swapImpl : @swap = @swapImpl := by
   funext a b φ; exact (swapCut_eq a b 64 φ).symm
 
@@ -112,6 +118,7 @@ noncomputable def orderBy (n b : Nat) (slots : List Nat) (eqs : List ListPoly) (
     (if pivot eqs j m then 0 else 1, deg j, slots.getD (j - n) j)
   (((List.range (b + 1)).map (n + ·)).foldr (fun j acc => insert (rank j, j) acc) []).map (·.2)
 
+/-- `insert x` is `insertLE` for the order "not of greater rank", `fun a b => !lt b.1 a.1`. -/
 theorem insert_eq_insertLE (x : (Nat × Nat × Nat) × Nat) :
     ∀ ys, insert x ys = insertLE (fun a b => !lt b.1 a.1) x ys
   | [] => rfl
@@ -120,6 +127,7 @@ theorem insert_eq_insertLE (x : (Nat × Nat × Nat) × Nat) :
     · simp [insert, insertLE, h, insert_eq_insertLE x ys]
     · simp [insert, insertLE, h]
 
+/-- The relation `fun a b => !lt b.1 a.1` ("not of greater rank") is transitive. -/
 theorem lt_le_trans (a b c : (Nat × Nat × Nat) × Nat) :
     (!lt b.1 a.1) = true → (!lt c.1 b.1) = true → (!lt c.1 a.1) = true := by
   obtain ⟨⟨a₁, a₂, a₃⟩, _⟩ := a
@@ -129,6 +137,7 @@ theorem lt_le_trans (a b c : (Nat × Nat × Nat) × Nat) :
     Bool.and_eq_false_imp, decide_eq_false_iff_not, beq_iff_eq]
   omega
 
+/-- The relation `fun a b => !lt b.1 a.1` ("not of greater rank") is total. -/
 theorem lt_le_total (a b : (Nat × Nat × Nat) × Nat) :
     ((!lt b.1 a.1) || (!lt a.1 b.1)) = true := by
   obtain ⟨⟨a₁, a₂, a₃⟩, _⟩ := a
@@ -147,6 +156,8 @@ def ranked (m n : Nat) (eqs : List ListPoly) (deg : Nat → Nat) :
     let j := n + i
     ((if pivot eqs j m then 0 else 1, deg j, ss.headD j), j) :: ranked m n eqs deg (i + 1) ss.tail k
 
+/-- For each `t` with `i ≤ t < i + k`, in increasing order, `ranked m n eqs deg i ss k` lists
+coordinate `n + t` with its rank, taking the source binder from `ss.getD (t - i) (n + t)`. -/
 theorem ranked_eq (m n : Nat) (eqs : List ListPoly) (deg : Nat → Nat) :
     ∀ (k i : Nat) (ss : List Nat), ranked m n eqs deg i ss k =
       (List.range' i k).map fun t =>
@@ -171,6 +182,7 @@ def rankedOnto (m n : Nat) (eqs : List ListPoly) (deg : Nat → Nat) :
     rankedOnto m n eqs deg (i + 1) ss.tail k
       (((if pivot eqs j m then 0 else 1, deg j, ss.headD j), j) :: acc)
 
+/-- `rankedOnto` with accumulator `acc` is `acc.reverse` followed by `ranked`. -/
 theorem rankedOnto_eq (m n : Nat) (eqs : List ListPoly) (deg : Nat → Nat) :
     ∀ (k i : Nat) (ss : List Nat) (acc : List ((Nat × Nat × Nat) × Nat)),
       rankedOnto m n eqs deg i ss k acc = acc.reverse ++ ranked m n eqs deg i ss k
@@ -189,6 +201,8 @@ def rankedCut (m n : Nat) (eqs : List ListPoly) (deg : Nat → Nat) :
     let j := n + i
     ((if pivot eqs j m then 0 else 1, deg j, ss.headD j), j) :: rankedCut m n eqs deg d (i + 1) ss.tail k
 
+/-- At every cutoff depth `d`, `rankedCut m n eqs deg d` agrees with `ranked m n eqs deg`: both
+produce the same pivot-availability, degree, and source-binder rank for each coordinate. -/
 theorem rankedCut_eq (m n : Nat) (eqs : List ListPoly) (deg : Nat → Nat) :
     ∀ (d i : Nat) (ss : List Nat) (k : Nat),
       rankedCut m n eqs deg d i ss k = ranked m n eqs deg i ss k
@@ -203,6 +217,8 @@ covered here. -/
     (ss : List Nat) (k : Nat) : List ((Nat × Nat × Nat) × Nat) :=
   rankedCut m n eqs deg 64 i ss k
 
+/-- Both functions produce the same coordinate ranks, and `rankedImpl` bounds the native stack
+used to traverse the coordinates. -/
 @[csimp] theorem ranked_eq_rankedImpl : @ranked = @rankedImpl := by
   funext m n eqs deg i ss k
   exact (rankedCut_eq m n eqs deg 64 i ss k).symm
@@ -213,6 +229,8 @@ def orderByImpl (n b : Nat) (slots : List Nat) (eqs : List ListPoly)
     (deg : Nat → Nat) : List Nat :=
   ((ranked (n + b) n eqs deg 0 slots (b + 1)).mergeSort (fun a b => !lt b.1 a.1)).map (·.2)
 
+/-- Both return the coordinates `n, …, n + b` in stable order by pivot availability, then degree,
+then source binder, innermost first. -/
 @[csimp] theorem orderBy_eq_orderByImpl : @orderBy = @orderByImpl := by
   funext n b slots eqs deg
   simp only [orderBy, orderByImpl, ranked_eq, List.range_eq_range', Nat.sub_zero]

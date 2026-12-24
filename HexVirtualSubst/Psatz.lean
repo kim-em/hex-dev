@@ -123,7 +123,9 @@ of more units than are left, or once none are. -/
 /-- How a search pays for its steps: `charge units` before a step of `units` work units, and
 `fits units`, whether an optional step of that many units still fits. -/
 structure Meter (M : Type → Type) where
+  /-- Pay for a step of the given number of work units. -/
   charge : Nat → M Unit
+  /-- Whether an optional step of the given number of work units still fits. -/
   fits : Nat → M Bool
 
 /-- The meter of a search with no work bound: each charge is a heartbeat check, and every step
@@ -207,10 +209,18 @@ def monomialCount (n d cap : Nat) : Nat := Id.run do
 positive, where it comes from (a conjunct index, or a square), and whether its strictness is
 only assumed (a non-strict linear conjunct, in the search with degeneracy splits). -/
 structure Item where
+  /-- The polynomial factor, nonnegative under its source conjunct or by virtue of being a
+  square. -/
   poly : ListPoly
+  /-- The degree of `poly`. -/
   deg : Nat
+  /-- Whether the factor is treated as strictly positive, either from its premise or from an
+  assumption recorded by `assumed`. -/
   strict : Bool
+  /-- Where the item comes from: a conjunct index, or the polynomial whose square it is. -/
   source : Sum Nat ListPoly
+  /-- Whether a non-strict premise factor of degree at most one has been provisionally treated
+  as strictly positive. -/
   assumed : Bool := false
 
 instance : Inhabited Item := ⟨⟨[], 0, false, .inl 0, false⟩⟩
@@ -234,8 +244,12 @@ inductive Column where
 /-- A minimum tree over `count` values: leaves at `size + i`, each inner node the minimum of
 its two children, and padding leaves past `count`. -/
 structure MinTree where
+  /-- The number of values. -/
   count : Nat
+  /-- The number of leaves, a power of two at least `count`; leaf `i` is at `size + i`. -/
   size : Nat
+  /-- From index `1`, stores the padded leaf values and the minimum of the two children at each
+  internal index. -/
   node : Array Nat
 
 /-- The minimum tree of `ds`, with `size` the least power of two at least `ds.size`. -/
@@ -315,9 +329,11 @@ def products (items : Array Item) (k D cap : Nat) :
 
 /-- The arithmetic the simplex runs in: `Float`, with tolerances, or `Rat`, exactly. -/
 class Scalar (α : Type) extends Add α, Sub α, Mul α, Div α, Neg α, Inhabited α, Repr α where
+  /-- The scalar `0`. -/
   zero : α
+  /-- The scalar `1`. -/
   one : α
-  ofInt : Int → α
+  /-- The strict order on scalars. -/
   lt : α → α → Bool
   /-- Values within this of zero are treated as zero. -/
   eps : α
@@ -331,7 +347,6 @@ class Scalar (α : Type) extends Add α, Sub α, Mul α, Div α, Neg α, Inhabit
 instance : Scalar Float where
   zero := 0
   one := 1
-  ofInt := Float.ofLargeInt
   lt a b := a < b
   eps := 1e-11
   pivotTol := 1e-9
@@ -341,7 +356,6 @@ instance : Scalar Float where
 instance : Scalar Rat where
   zero := 0
   one := 1
-  ofInt i := i
   lt a b := decide (a < b)
   eps := 0
   pivotTol := 0
@@ -351,14 +365,22 @@ instance : Scalar Rat where
 /-- A dense tableau of `rows` constraint rows of `width` entries each, row-major, with the
 reduced-cost row of the phase-one objective and the basic column of each row. -/
 structure Tableau (α : Type) where
+  /-- The number of constraint rows. -/
   rows : Nat
+  /-- The number of entries of each row. -/
   width : Nat
+  /-- The entries of the constraint rows, row-major. -/
   data : Array α
+  /-- The phase-one objective row, with the reduced costs followed by the negated current objective
+  value. -/
   cost : Array α
+  /-- The basic column of each row. -/
   basis : Array Nat
 
 variable {α : Type} [Scalar α]
 
+/-- Read `t.data` at the flattened index `i * t.width + j` using bang indexing. For an in-range
+row and column in a well-formed tableau, this is the entry at row `i`, column `j`. -/
 def Tableau.get (t : Tableau α) (i j : Nat) : α := t.data[i * t.width + j]!
 
 /-- Whether `a` is zero up to the tolerance. -/
@@ -786,6 +808,7 @@ def weakGo : List (Bool × Formula) → Bool
 termination_by todo => (todo.map fun c => 2 * sizeOf c.2 + 1).sum
 decreasing_by all_goals (simp_wf; try omega)
 
+/-- `weakGo` of a list headed by `(both, φ)` is `weakIn both φ` or `weakGo` of the rest. -/
 theorem weakGo_cons : ∀ (both : Bool) (φ : Formula) (todo : List (Bool × Formula)),
     weakGo ((both, φ) :: todo) = (weakIn both φ || weakGo todo)
   | _, .atom _ .ge, _ | _, .atom _ .le, _ | _, .atom _ .lt, _ | _, .atom _ .gt, _ => by
@@ -800,6 +823,9 @@ theorem weakGo_cons : ∀ (both : Bool) (φ : Formula) (todo : List (Bool × For
 /-- `weak` at constant native stack (`weak_eq_weakImpl`). -/
 @[inline] def weakImpl (φ : Formula) : Bool := weakGo [(false, φ)]
 
+/-- Both tests detect weak inequalities whose normalized polynomial has total degree at most one
+along conjunctions, disjunctions and biconditionals, and also detect strict inequalities of that
+degree beneath a biconditional. -/
 @[csimp] theorem weak_eq_weakImpl : @weak = @weakImpl := by
   funext φ; simp [weak, weakImpl, weakGo_cons, weakGo]
 

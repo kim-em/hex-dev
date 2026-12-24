@@ -51,9 +51,13 @@ def ord (m : Tab κ β cmp) : List (κ × Int × β) :=
 
 /-- `E` lists the entries of `m` in strictly increasing order of position. -/
 structure Ord (m : Tab κ β cmp) (E : List (κ × Int × β)) : Prop where
+  /-- The positions along `E` are strictly increasing. -/
   sorted : E.Pairwise fun a b => a.2.1 < b.2.1
+  /-- The members of `E` are exactly the entries of `m`. -/
   mem : ∀ k x, m[k]? = some x ↔ (k, x) ∈ E
 
+/-- Looking up `k'` after inserting `x` at `k` gives `x` if `k' = k`, and the previous value
+otherwise. -/
 theorem get_insert [DecidableEq κ] (m : Tab κ β cmp) (k k' : κ) (x : Int × β) :
     (m.insert k x)[k']? = if k' = k then some x else m[k']? := by
   rw [Std.TreeMap.getElem?_insert]
@@ -63,6 +67,7 @@ theorem get_insert [DecidableEq κ] (m : Tab κ β cmp) (k k' : κ) (x : Int × 
     simp [h, h']
 
 omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
+/-- Two entries of a list of the entries in order of position with the same position are equal. -/
 theorem eq_of_mem {m : Tab κ β cmp} {E : List (κ × Int × β)} (h : Ord m E) {a b : κ × Int × β}
     (ha : a ∈ E) (hb : b ∈ E) (e : a.2.1 = b.2.1) : a = b := by
   have key : ∀ {l : List (κ × Int × β)}, l.Pairwise (fun a b => a.2.1 < b.2.1) →
@@ -80,6 +85,7 @@ theorem eq_of_mem {m : Tab κ β cmp} {E : List (κ × Int × β)} (h : Ord m E)
   exact key h.sorted ha hb e
 
 omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
+/-- Two entries of a list of the entries in order of position with the same key are equal. -/
 theorem key_eq {m : Tab κ β cmp} {E : List (κ × Int × β)} (h : Ord m E) {a b : κ × Int × β}
     (ha : a ∈ E) (hb : b ∈ E) (e : a.1 = b.1) : a = b := by
   have h₁ := (h.mem a.1 a.2).mpr ha
@@ -112,15 +118,18 @@ theorem ord_eq {m : Tab κ β cmp} {E : List (κ × Int × β)} (h : Ord m E) : 
         ((hmem b).mp (hperm.mem_iff.mp hb)) heq) hne
 
 omit [Std.LawfulEqCmp cmp] in
+/-- The empty list lists the entries of the empty table. -/
 theorem ord_empty : Ord (∅ : Tab κ β cmp) [] :=
   ⟨.nil, fun k x => by simp⟩
 
+/-- If some list lists the entries of `m` in order of position, so does `m.ord`. -/
 theorem Ord.ord {m : Tab κ β cmp} {E : List (κ × Int × β)} (h : Ord m E) : Ord m m.ord := by
   rw [ord_eq h]; exact h
 
 variable [BEq κ] [LawfulBEq κ]
 
 omit [BEq κ] [LawfulBEq κ] [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
+/-- The keys of a list of the entries in order of position, positions dropped, are distinct. -/
 theorem Ord.distinct {m : Tab κ β cmp} {E : List (κ × Int × β)} (h : Ord m E) :
     KeySeq.Distinct (E.map drop) := by
   have := h.sorted
@@ -131,6 +140,8 @@ theorem Ord.distinct {m : Tab κ β cmp} {E : List (κ × Int × β)} (h : Ord m
 
 
 omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
+/-- Looking up `k` in the entries in order of position, positions dropped, gives the value of `m` at
+`k` without its position. -/
 theorem Ord.lookup {m : Tab κ β cmp} {E : List (κ × Int × β)} (h : Ord m E) (k : κ) :
     (E.map drop).lookup k = m[k]?.map (·.2) := by
   cases hk : m[k]? with
@@ -146,6 +157,7 @@ theorem Ord.lookup {m : Tab κ β cmp} {E : List (κ × Int × β)} (h : Ord m E
     exact List.mem_map.mpr ⟨(k, x), (h.mem k x).mp hk, rfl⟩
 
 omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] [BEq κ] [LawfulBEq κ] in
+/-- `(k, b)` is an entry with its position dropped iff `m` maps `k` to `b` at some position. -/
 theorem mem_drop {m : Tab κ β cmp} {E : List (κ × Int × β)} (h : Ord m E) (k : κ) (b : β) :
     (k, b) ∈ E.map drop ↔ ∃ i, m[k]? = some (i, b) := by
   constructor
@@ -228,6 +240,8 @@ theorem Ord.update [DecidableEq κ] {m : Tab κ β cmp} {E : List (κ × Int × 
         · rw [← hxy]; exact hy
 
 omit [LawfulBEq κ] in
+/-- Updating the value at `k` by `(f · b)` and then dropping positions is `KeySeq.bump f k b` of the
+entries with positions dropped. -/
 theorem map_upd (f : β → β → β) (k : κ) (b : β) (E : List (κ × Int × β)) :
     (E.map (upd (f · b) k)).map drop = (E.map drop).map (KeySeq.bump f k b) := by
   rw [List.map_map, List.map_map]
@@ -244,14 +258,17 @@ variable {κ β : Type} {cmp : κ → κ → Ordering} [Std.TransCmp cmp] [Std.L
   [BEq κ] [LawfulBEq κ]
 
 omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] [BEq κ] [LawfulBEq κ] in
+/-- `m.ord` has one entry for each key of `m`. -/
 theorem length_ord (m : Tab κ β cmp) : m.ord.length = m.size := by
   rw [ord, Hex.List.sort_eq, List.length_mergeSort, Std.TreeMap.length_toList]
 
 omit [BEq κ] [LawfulBEq κ] in
+/-- The keys of `m.toList` are pairwise distinct. -/
 theorem distinct_toList (m : Tab κ β cmp) : m.toList.Pairwise fun a b => a.1 ≠ b.1 :=
   Std.TreeMap.distinct_keys_toList.imp fun {a b} hab e => by
     rw [e] at hab; exact hab Std.ReflCmp.compare_self
 
+/-- Looking up `k` in `m.toList` gives `m[k]?`. -/
 theorem lookup_toList (m : Tab κ β cmp) (k : κ) : m.toList.lookup k = m[k]? := by
   cases hk : m[k]? with
   | none =>
@@ -284,6 +301,9 @@ theorem foldl_get [DecidableEq κ] {σ : Type} (get : σ → κ → Option (Int 
     · rw [ite_eq_right e, KeySeq.lookup_cons_ne e]
 
 omit [BEq κ] [LawfulBEq κ] in
+/-- When the input keys are distinct, each step changes only its own key's lookup, and each step
+ORs the flag with `Z` of that lookup and the incoming entry, the final flag is the initial flag OR
+`Z` tested for each entry against the initial state. -/
 theorem foldl_flag [DecidableEq κ] {σ : Type} (get : σ → κ → Option (Int × β))
     (g : σ → κ → Int × β → σ)
     (F : Option (Int × β) → Int × β → Int × β)
@@ -318,6 +338,10 @@ def mergeA (f : β → β → β) (b : Tab κ β cmp) (sa : Int → Int) (e : κ
 /-- An entry with its position moved by `sb`. -/
 def shift (sb : Int → Int) (e : κ × Int × β) : κ × Int × β := (e.1, sb e.2.1, e.2.2)
 
+/-- If `EA` and `EB` list `a` and `b` in position order and strictly increasing maps place every
+mapped position of `a` before every mapped position of `b`, then the table specified by `mergeVal`
+is listed in position order by `M.ord`, and dropping positions gives `KeySeq.mergeL f` of `EA` and
+`EB` with positions dropped. -/
 theorem Ord.merge {a b M : Tab κ β cmp} {EA EB : List (κ × Int × β)} (ha : Ord a EA)
     (hb : Ord b EB) (f : β → β → β) (sa sb : Int → Int) (hsa : ∀ i j, i < j → sa i < sa j)
     (hsb : ∀ i j, i < j → sb i < sb j) (hab : ∀ e ∈ EA, ∀ e' ∈ EB, sa e.2.1 < sb e'.2.1)
@@ -405,10 +429,15 @@ def isUnitF (conj : Bool) : Formula → Bool
 /-- The collect state of a chain: the literal table and the other children, keyed by value,
 each with the position of its first occurrence; positions lie in `[lo, hi)`. -/
 structure St where
+  /-- The literal table: each polynomial with its first position and its combined condition. -/
   lits : LTab
+  /-- The other children, each with the position of its first occurrence. -/
   oth : OTab
+  /-- A lower bound on the positions of the entries. -/
   lo : Int
+  /-- A strict upper bound on the positions of the entries, the position of the next new child. -/
   hi : Int
+  /-- The flag that, under `Inv`, holds exactly when some literal has condition `zsign conj`. -/
   dead : Bool
 
 namespace St
@@ -483,30 +512,47 @@ def col (s : St) : Col := ⟨s.lits.ord.map Tab.drop, s.oth.ord.map Tab.drop⟩
 
 /-- The invariant of a collect state of the connective `conj`. -/
 structure Inv (conj : Bool) (s : St) : Prop where
+  /-- The literal table is listed by its entries in order of position. -/
   lits : Tab.Ord s.lits s.lits.ord
+  /-- The table of the other children is listed by its entries in order of position. -/
   oth : Tab.Ord s.oth s.oth.ord
+  /-- The bounds on the positions satisfy `lo ≤ hi`. -/
   le : s.lo ≤ s.hi
+  /-- Every position in the literal table lies in `[lo, hi)`. -/
   lpos : ∀ (p : ListPoly) (x : Int × SignSet), s.lits[p]? = some x → s.lo ≤ x.1 ∧ x.1 < s.hi
+  /-- Every position in the table of the other children lies in `[lo, hi)`. -/
   opos : ∀ (φ : Formula) (x : Int × Unit), s.oth[φ]? = some x → s.lo ≤ x.1 ∧ x.1 < s.hi
+  /-- `dead` holds iff the condition of some literal is `zsign conj`. -/
   dead : s.dead = true ↔ ∃ (p : ListPoly) (i : Int), s.lits[p]? = some (i, zsign conj)
+  /-- No literal has the condition `usign conj`. -/
   sign : ∀ (p : ListPoly) (x : Int × SignSet), s.lits[p]? = some x → x.2 ≠ usign conj
+  /-- Every other child is not `unit conj`, not an atom and not a node of the connective. -/
   item : ∀ (φ : Formula) (x : Int × Unit), s.oth[φ]? = some x →
     φ ≠ unit conj ∧ isAtom φ = false ∧ isNode conj φ = false
 
+/-- The tree-based and list-based collect states supply the same ordered list of formulas to
+`join`. -/
 theorem items_eq (s : St) : s.items = s.col.items := by
   simp only [items, col, Col.items, List.map_map]; rfl
 
+/-- `s.out` from the tables and `s.col.out` from the list collect state both join, with constant
+folding, the literals of `s` in order of position followed by its other children in order of
+position. -/
 theorem out_eq (conj : Bool) (s : St) : s.out conj = s.col.out conj := by
   rw [out, items_eq]; rfl
 
+/-- `isUnitF conj φ` decides whether `φ = unit conj`. -/
 theorem isUnitF_eq (conj : Bool) (φ : Formula) : isUnitF conj φ = decide (φ = unit conj) := by
   cases φ <;> cases conj <;> simp [isUnitF, unit]
 
+/-- Adding a child that is not an atom leaves the state unchanged when the child is `unit conj` or
+already present, and otherwise inserts it at position `hi` and increments `hi`. -/
 theorem step_other (conj : Bool) (s : St) {φ : Formula} (h : isAtom φ = false) :
     s.step conj φ = if isUnitF conj φ then s else if s.oth.contains φ then s
       else ⟨s.lits, s.oth.insert φ (s.hi, ()), s.lo, s.hi + 1, s.dead⟩ := by
   cases φ <;> first | rfl | (simp [isAtom] at h)
 
+/-- The empty state satisfies the invariant. -/
 theorem inv_empty (conj : Bool) : St.empty.Inv conj where
   lits := Tab.ord_empty.ord
   oth := Tab.ord_empty.ord
@@ -517,10 +563,12 @@ theorem inv_empty (conj : Bool) : St.empty.Inv conj where
   sign := by simp [St.empty]
   item := by simp [St.empty]
 
+/-- The empty state has the empty list collect state. -/
 theorem col_empty : St.empty.col = ⟨[], []⟩ := by
   simp only [col, St.empty, Tab.ord_eq Tab.ord_empty, List.map_nil]
 
-theorem pushL_keep {κ : Type} [BEq κ] [LawfulBEq κ] {l : List (κ × Unit)} {k : κ}
+/-- Pushing a key already present in `l`, keeping the old value, leaves `l` unchanged. -/
+theorem pushL_keep {κ : Type} [BEq κ] {l : List (κ × Unit)} {k : κ}
     (h : (l.lookup k).isSome) : KeySeq.pushL (fun a _ => a) l k () = l := by
   unfold KeySeq.pushL
   cases hk : l.lookup k with
@@ -532,6 +580,8 @@ theorem pushL_keep {κ : Type} [BEq κ] [LawfulBEq κ] {l : List (κ × Unit)} {
     unfold KeySeq.bump
     split <;> rfl
 
+/-- Starting from a state satisfying `Inv`, adding a child that is not a node of the selected
+connective preserves `Inv` and agrees with `Col.step` on `s.col`. -/
 theorem step_spec (conj : Bool) {s : St} (hs : s.Inv conj) {ψ : Formula}
     (hn : isNode conj ψ = false) :
     (s.step conj ψ).Inv conj ∧ (s.step conj ψ).col = s.col.step conj ψ := by
@@ -642,6 +692,8 @@ theorem step_spec (conj : Bool) {s : St} (hs : s.Inv conj) {ψ : Formula}
         simp only [col, KeySeq.pushL, hs.lits.lookup, hp, Option.map_none]
         rfl
 
+/-- If `mergeVal` gives the entry `x`, the key is in both tables, only in the first, or only in the
+second, and `x` is the combined entry, the first one or the second one, with its position moved. -/
 theorem mergeVal_some {β : Type} {f : β → β → β} {sa sb : Int → Int}
     {oa ob : Option (Int × β)} {x : Int × β} (h : Tab.mergeVal f sa sb oa ob = some x) :
     (∃ i u j v, oa = some (i, u) ∧ ob = some (j, v) ∧ x = (sa i, f u v)) ∨
@@ -652,6 +704,12 @@ theorem mergeVal_some {β : Type} {f : β → β → β} {sa sb : Int → Int}
   | some (i, u), none, h => exact .inr (.inl ⟨i, u, rfl, rfl, (Option.some.inj h).symm⟩)
   | none, some (j, v), h => exact .inr (.inr ⟨j, v, rfl, rfl, (Option.some.inj h).symm⟩)
 
+/-- Take two invariant states, `lo ≤ hi`, and position maps `sa` and `sb`. The maps are strictly
+increasing, send the two source intervals into `[lo, hi)`, and satisfy `sa i < sb j` whenever
+`i < a.hi` and `b.lo ≤ j`. If the literal and other-child tables follow `mergeVal` and the dead
+flag records an input dead flag or a shared literal combining to `zsign conj`, the merged state
+satisfies `Inv`. Its list form merges the literal lists with `comb conj` and keeps the first entry
+for each repeated other child. -/
 theorem inv_merge (conj : Bool) {a b : St} (ha : a.Inv conj) (hb : b.Inv conj) {L : LTab}
     {O : OTab} {lo hi : Int} {dead : Bool} (sa sb : Int → Int)
     (hsa : ∀ i j, i < j → sa i < sa j) (hsb : ∀ i j, i < j → sb i < sb j)
@@ -739,6 +797,8 @@ def othRF (d : Int) : Option (Int × Unit) → Int × Unit → Int × Unit
   | some y, _ => y
   | none, x => (x.1 + d, ())
 
+/-- At `k`, `litsR` keeps the old position and combines the old condition with the incoming one, or
+inserts the incoming entry at its position plus `d` if absent. It preserves all other lookups. -/
 theorem litsR_get (conj : Bool) (d : Int) (r : LTab × Bool) (k : ListPoly) (x : Int × SignSet)
     (k' : ListPoly) : (litsR conj d r k x).1[k']? =
       if k' = k then some (litsRF conj d r.1[k]? x) else r.1[k']? := by
@@ -748,6 +808,8 @@ theorem litsR_get (conj : Bool) (d : Int) (r : LTab × Bool) (k : ListPoly) (x :
   | none => exact Tab.get_insert _ _ _ _
   | some y => obtain ⟨j, u⟩ := y; exact Tab.get_insert _ _ _ _
 
+/-- The flag after `litsR` is the previous flag or `litsRZ` of the previous entry and the added one.
+-/
 theorem litsR_flag (conj : Bool) (d : Int) (r : LTab × Bool) (k : ListPoly) (x : Int × SignSet) :
     (litsR conj d r k x).2 = (r.2 || litsRZ conj r.1[k]? x) := by
   unfold litsR
@@ -756,6 +818,9 @@ theorem litsR_flag (conj : Bool) (d : Int) (r : LTab × Bool) (k : ListPoly) (x 
   | none => simp [litsRZ]
   | some y => obtain ⟨j, u⟩ := y; rfl
 
+/-- At `k`, `litsL` places the entry at the incoming position plus `d`, combining the incoming
+condition before the old one if an entry is present and taking the incoming condition if absent. It
+preserves all other lookups. -/
 theorem litsL_get (conj : Bool) (d : Int) (r : LTab × Bool) (k : ListPoly) (x : Int × SignSet)
     (k' : ListPoly) : (litsL conj d r k x).1[k']? =
       if k' = k then some (litsLF conj d r.1[k]? x) else r.1[k']? := by
@@ -765,6 +830,8 @@ theorem litsL_get (conj : Bool) (d : Int) (r : LTab × Bool) (k : ListPoly) (x :
   | none => exact Tab.get_insert _ _ _ _
   | some y => obtain ⟨j, u⟩ := y; exact Tab.get_insert _ _ _ _
 
+/-- The flag after `litsL` is the previous flag or `litsLZ` of the previous entry and the added one.
+-/
 theorem litsL_flag (conj : Bool) (d : Int) (r : LTab × Bool) (k : ListPoly) (x : Int × SignSet) :
     (litsL conj d r k x).2 = (r.2 || litsLZ conj r.1[k]? x) := by
   unfold litsL
@@ -773,6 +840,8 @@ theorem litsL_flag (conj : Bool) (d : Int) (r : LTab × Bool) (k : ListPoly) (x 
   | none => simp [litsLZ]
   | some y => obtain ⟨j, u⟩ := y; rfl
 
+/-- At `k`, `othR` keeps an existing entry and otherwise inserts the incoming entry at its position
+plus `d`. It preserves all other lookups. -/
 theorem othR_get (d : Int) (m : OTab) (k : Formula) (x : Int × Unit) (k' : Formula) :
     (othR d m k x)[k']? = if k' = k then some (othRF d m[k]? x) else m[k']? := by
   unfold othR
@@ -785,11 +854,16 @@ theorem othR_get (d : Int) (m : OTab) (k : Formula) (x : Int × Unit) (k' : Form
     · subst e; rw [ite_eq_left rfl, h]; rfl
     · rw [ite_eq_right e]
 
+/-- Looking up `k'` after `othL` at `k` gives the added entry with its position moved by `d` if `k'
+= k`, and the previous value otherwise. -/
 theorem othL_get (d : Int) (m : OTab) (k : Formula) (x : Int × Unit) (k' : Formula) :
     (othL d m k x)[k']? = if k' = k then some ((fun (_ : Option (Int × Unit)) (x : Int × Unit) =>
       ((x.1 + d, ()) : Int × Unit)) m[k]? x) else m[k']? :=
   Tab.get_insert _ _ _ _
 
+/-- If `l` lists the entries of `B` and `Z o x` holds iff `o` is an entry whose condition combines
+with that of `x` by `g` to `zsign conj`, then `Z` holds of some entry of `l` against `A` iff some
+key has conditions in `A` and `B` combining by `g` to `zsign conj`. -/
 theorem any_shared (conj : Bool) {A B : LTab} (l : List (ListPoly × Int × SignSet))
     (hl : ∀ e, e ∈ l ↔ B[e.1]? = some e.2) (g : SignSet → SignSet → SignSet)
     (Z : Option (Int × SignSet) → Int × SignSet → Bool)
@@ -805,6 +879,8 @@ theorem any_shared (conj : Bool) {A B : LTab} (l : List (ListPoly × Int × Sign
   · rintro ⟨k, i, u, j, v, h1, h2, h3⟩
     exact ⟨(k, j, v), (hl _).mpr h2, (hZ _ _).mpr ⟨i, u, h1, h3⟩⟩
 
+/-- `litsRZ conj o x` holds iff `o` is an entry of condition `u` with `comb conj u x.2 = zsign
+conj`. -/
 theorem litsRZ_iff (conj : Bool) (o : Option (Int × SignSet)) (x : Int × SignSet) :
     litsRZ conj o x = true ↔ ∃ i u, o = some (i, u) ∧ comb conj u x.2 = zsign conj := by
   match o with
@@ -814,6 +890,8 @@ theorem litsRZ_iff (conj : Bool) (o : Option (Int × SignSet)) (x : Int × SignS
     exact ⟨fun h => ⟨i, u, rfl, h⟩, fun ⟨_, _, h1, h2⟩ => by
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h1); exact h2⟩
 
+/-- `litsLZ conj o x` holds iff `o` is an entry of condition `u` with `comb conj x.2 u = zsign
+conj`. -/
 theorem litsLZ_iff (conj : Bool) (o : Option (Int × SignSet)) (x : Int × SignSet) :
     litsLZ conj o x = true ↔ ∃ i u, o = some (i, u) ∧ comb conj x.2 u = zsign conj := by
   match o with
@@ -823,6 +901,8 @@ theorem litsLZ_iff (conj : Bool) (o : Option (Int × SignSet)) (x : Int × SignS
     exact ⟨fun h => ⟨i, u, rfl, h⟩, fun ⟨_, _, h1, h2⟩ => by
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h1); exact h2⟩
 
+/-- The merge of two states satisfying the invariant satisfies it, and its list collect state is the
+`KeySeq.mergeL` of theirs. -/
 theorem merge_spec (conj : Bool) {a b : St} (ha : a.Inv conj) (hb : b.Inv conj) :
     (a.merge conj b).Inv conj ∧ (a.merge conj b).col =
       ⟨KeySeq.mergeL (comb conj) a.col.lits b.col.lits,
@@ -892,19 +972,26 @@ theorem merge_spec (conj : Bool) {a b : St} (ha : a.Inv conj) (hb : b.Inv conj) 
 def Good (conj : Bool) (s : St) : Prop :=
   s.Inv conj ∧ s.absorbed conj = false ∧ 2 ≤ s.size
 
+/-- For a state satisfying the invariant, every entry of `s.col.lits` is a literal of `s` at some
+position. -/
 theorem mem_lits {conj : Bool} {s : St} (hs : s.Inv conj) {e : ListPoly × SignSet}
     (he : e ∈ s.col.lits) : ∃ i, s.lits[e.1]? = some (i, e.2) :=
   (Tab.mem_drop hs.lits e.1 e.2).mp he
 
+/-- For a state satisfying the invariant, every entry of `s.col.oth` is another child of `s` at some
+position. -/
 theorem mem_oth {conj : Bool} {s : St} (hs : s.Inv conj) {e : Formula × Unit}
     (he : e ∈ s.col.oth) : ∃ i, s.oth[e.1]? = some (i, e.2) :=
   (Tab.mem_drop hs.oth e.1 e.2).mp he
 
+/-- For a state satisfying the invariant, every other-child entry of `s.col` differs from
+`unit conj` and is neither an atom nor a node of the selected connective. -/
 theorem item_col {conj : Bool} {s : St} (hs : s.Inv conj) {e : Formula × Unit}
     (he : e ∈ s.col.oth) : e.1 ≠ unit conj ∧ isAtom e.1 = false ∧ isNode conj e.1 = false := by
   obtain ⟨i, h⟩ := mem_oth hs he
   exact hs.item _ _ h
 
+/-- In a good state no literal has the condition `zsign conj` or `usign conj`. -/
 theorem good_lits (conj : Bool) {s : St} (hs : s.Good conj) :
     ∀ e ∈ s.col.lits, e.2 ≠ zsign conj ∧ e.2 ≠ usign conj := by
   intro e he
@@ -915,6 +1002,8 @@ theorem good_lits (conj : Bool) {s : St} (hs : s.Good conj) :
   have := hs.1.dead.mpr ⟨e.1, i, by rw [h, hz]⟩
   rw [hd] at this; exact nomatch this
 
+/-- For a state satisfying the invariant, if `zero conj` is not among the other children of `s`, no
+other child in `s.col` is `zero conj`. -/
 theorem not_zero {conj : Bool} {s : St} (hs : s.Inv conj) (h : s.oth.contains (zero conj) = false) :
     ∀ e ∈ s.col.oth, e.1 ≠ zero conj := by
   intro e he hz
@@ -922,6 +1011,8 @@ theorem not_zero {conj : Bool} {s : St} (hs : s.Inv conj) (h : s.oth.contains (z
   rw [Std.TreeMap.contains_eq_isSome_getElem?, ← hz, hi] at h
   exact nomatch h
 
+/-- In a good state the children of the combined chain are neither constants nor nodes of the
+connective. -/
 theorem items_good (conj : Bool) {s : St} (hs : s.Good conj) :
     ∀ φ ∈ s.col.items, isConst φ = false ∧ isNode conj φ = false := by
   intro φ hφ
@@ -942,14 +1033,19 @@ theorem items_good (conj : Bool) {s : St} (hs : s.Good conj) :
       · exact absurd h hu
       · exact absurd h hz
 
+/-- The list of formulas supplied to `join` has one entry per literal-table entry and one per
+other-child entry. -/
 theorem length_items (s : St) : s.col.items.length = s.size := by
   simp [col, Col.items, size, Tab.length_ord]
 
+/-- The combined chain of a good state is `build conj` of its children. -/
 theorem out_good (conj : Bool) {s : St} (hs : s.Good conj) :
     s.out conj = build conj s.col.items := by
   rw [out_eq]
   exact join_build conj _ fun φ h => (items_good conj hs φ h).1
 
+/-- Flattening the combined chain of a good state gives the state's list of children followed
+by `acc`. -/
 theorem parts_out (conj : Bool) {s : St} (hs : s.Good conj) (acc : List Formula) :
     parts conj (s.out conj) acc = s.col.items ++ acc := by
   rw [out_good conj hs]
@@ -959,16 +1055,21 @@ theorem parts_out (conj : Bool) {s : St} (hs : s.Good conj) (acc : List Formula)
   have := hs.2.2
   omega
 
+/-- The combined chain of a good state is a node of its connective. -/
 theorem out_node {c : Bool} {s : St} (hs : s.Good c) : ∃ a b, s.out c = node c a b := by
   obtain ⟨a, b, hab⟩ := build_node c (l := s.col.items) (by rw [length_items]; exact hs.2.2)
   exact ⟨a, b, by rw [out_good c hs, hab]⟩
 
+/-- The combined chain of a good state of the other connective is not a node of `conj`, not an atom
+and not `unit conj`. -/
 theorem out_opp {c conj : Bool} (h : c ≠ conj) {s : St} (hs : s.Good c) :
     isNode conj (s.out c) = false ∧ isAtom (s.out c) = false ∧ s.out c ≠ unit conj := by
   obtain ⟨a, b, hab⟩ := out_node hs
   rw [hab]
   exact isNode_node h a b
 
+/-- Adding the children of a good state to a list collect state `c` one at a time gives the
+`KeySeq.mergeL` of `c` and `s.col`. -/
 theorem fold_items (conj : Bool) {s : St} (hs : s.Good conj) (c : Col) :
     s.col.items.foldl (Col.step conj) c =
       ⟨KeySeq.mergeL (comb conj) c.lits s.col.lits,
@@ -980,6 +1081,9 @@ theorem fold_items (conj : Bool) {s : St} (hs : s.Good conj) (c : Col) :
   rw [KeySeq.foldl_pushL _ _ s.col.lits hs.1.lits.distinct,
     KeySeq.foldl_pushL _ _ s.col.oth hs.1.oth.distinct]
 
+/-- Starting from a state `s` satisfying `Inv`, adding a list of children whose root constructors
+differ from the selected connective preserves `Inv`. The resulting list state is the left fold of
+`Col.step conj` over those children from `s.col`. -/
 theorem steps_spec (conj : Bool) :
     ∀ (l : List Formula) {s : St}, s.Inv conj → (∀ ψ ∈ l, isNode conj ψ = false) →
       (l.foldl (St.step conj) s).Inv conj ∧
@@ -993,10 +1097,12 @@ theorem steps_spec (conj : Bool) :
 
 end St
 
+/-- The formula `s.atom p` is neither a node of the connective nor `expandable`. -/
 theorem atom_leaf (conj : Bool) (s : SignSet) (p : ListPoly) :
     isNode conj (s.atom p) = false ∧ expandable (s.atom p) = false := by
   obtain ⟨_ | _, _ | _, _ | _⟩ := s <;> cases conj <;> exact ⟨rfl, rfl⟩
 
+/-- `literal p s` is neither a node of the connective nor `expandable`. -/
 theorem literal_leaf (conj : Bool) (p : ListPoly) (s : SignSet) :
     isNode conj (literal p s) = false ∧ expandable (literal p s) = false := by
   unfold literal
@@ -1046,6 +1152,10 @@ def finish (conj : Bool) (s : St) : Res :=
   else if s.size ≤ 1 then .done (s.out conj)
   else .pend conj s
 
+/-- Absorbing any formula into a state satisfying `Inv` preserves `Inv` and agrees with adding to
+the list form by `Col.step`, in order, the formula's parts obtained by flattening its outermost
+occurrences of the connective selected by `conj`, with the whole formula as a single part when its
+root has a different constructor. -/
 theorem absorbF_spec (conj : Bool) {s : St} (hs : s.Inv conj) (f : Formula) :
     (absorbF conj s f).Inv conj ∧
       (absorbF conj s f).col = (parts conj f []).foldl (Col.step conj) s.col := by
@@ -1058,6 +1168,11 @@ theorem absorbF_spec (conj : Bool) {s : St} (hs : s.Inv conj) (f : Formula) :
     rw [parts_leaf conj hn]
     exact St.step_spec conj hs hn
 
+/-- Starting from a state `s` satisfying `Inv`, adding a `Good` result preserves `Inv`. The list
+form of the resulting state is obtained from `s.col` by adding with `Col.step conj`, in order, the
+parts of the result's formula: flatten its outermost occurrences of the connective selected by
+`conj` from left to right, and take each subformula whose root has a different constructor as one
+part. -/
 theorem absorb_spec (conj : Bool) {s : St} (hs : s.Inv conj) {r : Res} (hr : r.Good) :
     (absorb conj s r).Inv conj ∧
       (absorb conj s r).col = (parts conj r.toF []).foldl (Col.step conj) s.col := by
@@ -1083,6 +1198,10 @@ theorem absorb_spec (conj : Bool) {s : St} (hs : s.Inv conj) {r : Res} (hr : r.G
 def chainParts (conj : Bool) (rs : List Res) : List Formula :=
   rs.foldr (fun r acc => parts conj r.toF acc) []
 
+/-- Folding `Col.step` over `chainParts conj rs` is folding it, for each result of `rs` in turn,
+over the parts of the result's formula obtained by flattening its outermost occurrences of the
+connective selected by `conj`, with the whole formula as a single part when its root has a
+different constructor. -/
 theorem foldl_chainParts (conj : Bool) :
     ∀ (rs : List Res) (c : Col), (chainParts conj rs).foldl (Col.step conj) c =
       rs.foldl (fun c r => (parts conj r.toF []).foldl (Col.step conj) c) c
@@ -1091,6 +1210,11 @@ theorem foldl_chainParts (conj : Bool) :
     rw [chainParts, List.foldr_cons, parts_acc, List.foldl_append, List.foldl_cons]
     exact foldl_chainParts conj rs _
 
+/-- Starting from a state `s` satisfying `Inv`, absorbing `Good` results in order preserves `Inv`.
+The list form of the resulting state is obtained from `s.col` by adding with `Col.step conj`, for
+each result in turn, the parts of its formula: flatten its outermost occurrences of the connective
+selected by `conj` from left to right, and take each subformula whose root has a different
+constructor as one part. -/
 theorem foldl_absorb (conj : Bool) :
     ∀ (rs : List Res) {s : St}, s.Inv conj → (∀ r ∈ rs, r.Good) →
       (rs.foldl (absorb conj) s).Inv conj ∧ (rs.foldl (absorb conj) s).col =
@@ -1102,6 +1226,8 @@ theorem foldl_absorb (conj : Bool) :
     refine ⟨w', ?_⟩
     rw [List.foldl_cons, hc', hc, List.foldl_cons]
 
+/-- The result `finish conj s` of a state satisfying the invariant is good, and its formula is the
+combined chain of `s.col`. -/
 theorem finish_spec (conj : Bool) {s : St} (hs : s.Inv conj) :
     (finish conj s).Good ∧ (finish conj s).toF = s.col.out conj := by
   unfold finish
@@ -1220,9 +1346,12 @@ def Res.isUnit (conj : Bool) : Res → Bool
 def Cand (conj : Bool) (r : Res) : Prop :=
   ∃ c, c ≠ conj ∧ ((∃ x, r = .pend c x) ∨ ∃ cs, r = .lazy c cs)
 
+/-- Connectives that `same` does not identify are distinct. -/
 theorem ne_of_same {c conj : Bool} (h : ¬ same c conj = true) : c ≠ conj := by
   cases c <;> cases conj <;> simp_all [same]
 
+/-- Adding the formula of a result whose `isUnit conj` test holds leaves a list collect state
+unchanged. -/
 theorem unit_parts (conj : Bool) {r : Res} (h : r.isUnit conj = true) (c : Col) :
     (parts conj r.toF []).foldl (Col.step conj) c = c := by
   match r, h with
@@ -1234,6 +1363,8 @@ theorem unit_parts (conj : Bool) {r : Res} (h : r.isUnit conj = true) (c : Col) 
     rw [Res.toF, parts_leaf conj hu, List.foldl_cons, Col.step_other conj c ha, ite_eq_left rfl]
     rfl
 
+/-- Adding in order the formulas of a list of results whose `isUnit conj` tests all hold leaves a
+list collect state unchanged. -/
 theorem foldl_units (conj : Bool) :
     ∀ (l : List Res), (∀ x ∈ l, x.isUnit conj = true) → ∀ c : Col,
       l.foldl (fun c r => (parts conj r.toF []).foldl (Col.step conj) c) c = c
@@ -1242,6 +1373,8 @@ theorem foldl_units (conj : Bool) :
     rw [List.foldl_cons, unit_parts conj (h r (.head _))]
     exact foldl_units conj l (fun x hx => h x (.tail _ hx)) c
 
+/-- `planRest` returns `.merge` if some child is represented as a chain of the selected connective,
+a `.pend` or `.lazy` result tagged with it, and `.flat` otherwise, so it never chooses `.solo`. -/
 theorem planRest_ne (conj : Bool) {r : Res} : ∀ rs, planRest conj rs ≠ .solo r
   | [] => nofun
   | .pend c _ :: rs | .lazy c _ :: rs => by
@@ -1250,6 +1383,8 @@ theorem planRest_ne (conj : Bool) {r : Res} : ∀ rs, planRest conj rs ≠ .solo
     · exact planRest_ne conj rs
   | .done _ :: rs | .lit .. :: rs => planRest_ne conj rs
 
+/-- If `plan` with the candidate `r₀` chooses `solo r`, then `r = r₀` and every remaining child is
+`unit conj`. -/
 theorem plan_some (conj : Bool) {r : Res} :
     ∀ (r₀ : Res) (rs : List Res), plan conj (some r₀) rs = .solo r →
       r = r₀ ∧ ∀ x ∈ rs, x.isUnit conj = true
@@ -1271,6 +1406,8 @@ theorem plan_some (conj : Bool) {r : Res} :
     · nomatch h
     · exact absurd h (planRest_ne conj rs)
 
+/-- If `plan` with no candidate chooses `solo r`, then `r` is a `.pend` or `.lazy` result tagged
+with the other connective and every other child is `unit conj`. -/
 theorem plan_none (conj : Bool) {r : Res} :
     ∀ rs : List Res, plan conj none rs = .solo r →
       ∃ pre post, rs = pre ++ r :: post ∧ (∀ x ∈ pre, x.isUnit conj = true) ∧
@@ -1302,6 +1439,7 @@ theorem plan_none (conj : Bool) {r : Res} :
       obtain ⟨rfl, h2⟩ := plan_some conj _ rs h
       exact ⟨[], rs, rfl, nofun, h2, c, ne_of_same hc, .inr ⟨cs, rfl⟩⟩
 
+/-- A result of kind `unit` is `unit conj`. -/
 theorem kind_unit {conj : Bool} {r : Res} (h : kind conj r = .unit) : r.isUnit conj = true := by
   match r, h with
   | .done f, h =>
@@ -1313,6 +1451,7 @@ theorem kind_unit {conj : Bool} {r : Res} (h : kind conj r = .unit) : r.isUnit c
   | .pend c _, h | .lazy c _, h =>
     simp only [kind] at h; cases hc : same c conj <;> rw [hc] at h <;> cases h
 
+/-- A result of kind `cand` is a `.pend` or `.lazy` result tagged with the other connective. -/
 theorem kind_cand {conj : Bool} {r : Res} (h : kind conj r = .cand) : Cand conj r := by
   match r, h with
   | .done f, h =>
@@ -1329,6 +1468,8 @@ theorem kind_cand {conj : Bool} {r : Res} (h : kind conj r = .cand) : Cand conj 
     · exact ⟨c, ne_of_same (by simp [hc]), .inr ⟨cs, rfl⟩⟩
     · rw [hc] at h; nomatch h
 
+/-- If `plan2` chooses `solo r`, then `r` is one of the two children, a `.pend` or `.lazy` result
+tagged with the other connective, and the other child is `unit conj`. -/
 theorem plan2_solo {conj : Bool} {a b r : Res} (h : plan2 conj a b = .solo r) :
     (r = a ∧ Cand conj a ∧ b.isUnit conj = true) ∨
       (r = b ∧ a.isUnit conj = true ∧ Cand conj b) := by
@@ -1339,6 +1480,7 @@ theorem plan2_solo {conj : Bool} {a b r : Res} (h : plan2 conj a b = .solo r) :
     | exact .inr ⟨(Plan.solo.inj h).symm, kind_unit ha, kind_cand hb⟩
     | cases h
 
+/-- No child in `chainParts conj rs` is a node of the connective. -/
 theorem chainParts_good (conj : Bool) :
     ∀ rs : List Res, ∀ φ ∈ chainParts conj rs, isNode conj φ = false
   | [], _, h => nomatch h
@@ -1347,6 +1489,8 @@ theorem chainParts_good (conj : Bool) :
     · exact chainParts_good conj rs φ h
     · exact h
 
+/-- If `finish conj s` is a chain in its collect state, that state is `s` with the connective
+`conj`. -/
 theorem finish_pend {conj c : Bool} {s x : St} (h : finish conj s = .pend c x) :
     c = conj ∧ x = s := by
   unfold finish at h
@@ -1356,6 +1500,9 @@ theorem finish_pend {conj c : Bool} {s x : St} (h : finish conj s = .pend c x) :
     · nomatch h
     · cases h; exact ⟨rfl, rfl⟩
 
+/-- If adding `chainParts conj rs` to any list collect state agrees with adding the whole formula
+`r.toF`, and that formula is the output of a `Good` state `x` of the other connective `c`, then
+`x.out c = combine conj (chainParts conj rs)`. -/
 theorem solo_out (conj : Bool) {rs : List Res} {r : Res}
     (hf : ∀ c : Col, (chainParts conj rs).foldl (Col.step conj) c =
       (parts conj r.toF []).foldl (Col.step conj) c)
@@ -1366,6 +1513,10 @@ theorem solo_out (conj : Bool) {rs : List Res} {r : Res}
     Col.step_other conj _ ha, ite_eq_right hu]
   rfl
 
+/-- If `r` is a `Good` `.pend` or `.lazy` result tagged with the other connective, and folding
+`Col.step conj` over `parts conj r.toF []` agrees with folding over `chainParts conj rs` from every
+initial list collect state, then `pass r (.lazy conj (chainParts conj rs))` is `Good` and has
+formula `combine conj (chainParts conj rs)`. -/
 theorem pass_spec (conj : Bool) {rs : List Res} {r : Res} (hr : r.Good) (hc : Cand conj r)
     (hf : ∀ c : Col, (chainParts conj rs).foldl (Col.step conj) c =
       (parts conj r.toF []).foldl (Col.step conj) c) :
@@ -1385,6 +1536,10 @@ theorem pass_spec (conj : Bool) {rs : List Res} {r : Res} (hr : r.Good) (hc : Ca
       exact hfin.2.symm
     · exact ⟨chainParts_good conj rs, rfl⟩
 
+/-- For `Good` inputs, `chainImpl` returns a `Good` result whose formula is `combine conj` of the
+concatenated `conj`-parts of their formulas. The `conj`-parts of a formula are obtained by
+flattening its outermost occurrences of the connective selected by `conj`, with the whole formula
+as a single part when its root has a different constructor. -/
 theorem chainImpl_spec (conj : Bool) (rs : List Res) (h : ∀ r ∈ rs, r.Good) :
     (chainImpl conj rs).Good ∧ (chainImpl conj rs).toF = combine conj (chainParts conj rs) := by
   have hmerge : (finish conj (rs.foldl (absorb conj) St.empty)).Good ∧
@@ -1432,6 +1587,8 @@ def Res.isConst : Res → Bool
   | .pend .. => false
   | r => Simplify.isConst r.toF
 
+/-- For a good result, `Res.isConst` is `isConst` of its formula: whether that formula is `.tt` or
+`.ff`. -/
 theorem Res.isConst_eq {r : Res} (h : r.Good) : r.isConst = Simplify.isConst r.toF := by
   cases r with
   | pend c s =>
@@ -1509,6 +1666,10 @@ def goImpl : Nat → Bool → Formula → Res
     | cs => chainArm (!pos) (cs.any fun c => isIff c.2) (cs.map fun c => goImpl fuel c.1 c.2)
   | fuel + 1, pos, .iff p q => joinIffRes (goImpl fuel) pos p q
 
+/-- For a good result `a` and any result `b`, `iffCloseRes a b` is good, and its formula is
+`iffClose` of their formulas: `a`'s formula when `b`'s is `.tt`, its negation by `neg` when `b`'s is
+`.ff`, and otherwise the smallest of their biconditional and, when that is `expandable`, its
+conjunctive and disjunctive expansions, the later on a tie. -/
 theorem iffCloseRes_spec {a b : Res} (ha : a.Good) :
     (iffCloseRes a b).Good ∧ (iffCloseRes a b).toF = iffClose a.toF b.toF := by
   unfold iffCloseRes iffClose
@@ -1516,6 +1677,10 @@ theorem iffCloseRes_spec {a b : Res} (ha : a.Good) :
   case tt => exact ⟨ha, rfl⟩
   all_goals exact ⟨trivial, rfl⟩
 
+/-- If `f` gives good results with the formulas of `g`, then for a good result `a`,
+`iffOpenRes f pos q a` is a good result whose formula is `iffOpen g pos q` of `a`'s formula:
+`g pos q` when that formula is `.tt`, `g (!pos) q` when it is `.ff`, and otherwise `iffClose` of
+it and `g pos q`. -/
 theorem iffOpenRes_spec (f : Bool → Formula → Res) (g : Bool → Formula → Formula)
     (hf : ∀ c φ, (f c φ).Good ∧ (f c φ).toF = g c φ) (pos : Bool) (q : Formula) {a : Res}
     (ha : a.Good) :
@@ -1528,6 +1693,10 @@ theorem iffOpenRes_spec (f : Bool → Formula → Res) (g : Bool → Formula →
   · simp only [h, ↓reduceIte]; exact hf _ _
   · simp only [h, ↓reduceIte, Bool.false_eq_true]; exact hc
 
+/-- If `f` gives good results with the formulas of `g`, then `joinIffRes f pos p q` is a good result
+whose formula is `joinIff g pos p q`: when `p` is `.tt` or `.ff`, `q` simplified by `g` at `pos` or
+`!pos` respectively; likewise with `p` and `q` exchanged when only `q` is a constant; and otherwise
+the case split of `iffOpen` on the left operand simplified at positive polarity, `g true p`. -/
 theorem joinIffRes_spec (f : Bool → Formula → Res) (g : Bool → Formula → Formula)
     (hf : ∀ c φ, (f c φ).Good ∧ (f c φ).toF = g c φ) (pos : Bool) (p q : Formula) :
     (joinIffRes f pos p q).Good ∧ (joinIffRes f pos p q).toF = joinIff g pos p q := by
@@ -1540,10 +1709,13 @@ theorem joinIffRes_spec (f : Bool → Formula → Res) (g : Bool → Formula →
   · exact hf _ _
   · exact ho
 
+/-- A node of the connective `c` is a node of `conj` iff `c == conj`, and is not `expandable`. -/
 theorem node_leaf (c conj : Bool) (a b : Formula) :
     isNode conj (node c a b) = (c == conj) ∧ Simplify.expandable (node c a b) = false := by
   cases c <;> cases conj <;> exact ⟨rfl, rfl⟩
 
+/-- For a good result, `Res.isNodeOf conj` is `isNode conj` of its formula: whether that formula's
+root is the connective selected by `conj`. -/
 theorem Res.isNodeOf_eq (conj : Bool) {r : Res} (h : r.Good) :
     r.isNodeOf conj = isNode conj r.toF := by
   cases r with
@@ -1554,6 +1726,8 @@ theorem Res.isNodeOf_eq (conj : Bool) {r : Res} (h : r.Good) :
     obtain ⟨a, b, hab⟩ := St.out_node (c := c) h
     rw [Res.isNodeOf, Res.toF, hab, (node_leaf c conj a b).1]
 
+/-- For a good result, `Res.expandable` is `expandable` of its formula: whether that formula is a
+biconditional of two biconditional-free operands sharing an atom polynomial. -/
 theorem Res.expandable_eq {r : Res} (h : r.Good) : r.expandable = Simplify.expandable r.toF := by
   cases r with
   | done f => rfl
@@ -1563,6 +1737,9 @@ theorem Res.expandable_eq {r : Res} (h : r.Good) : r.expandable = Simplify.expan
     obtain ⟨a, b, hab⟩ := St.out_node (c := c) h
     rw [Res.expandable, Res.toF, hab, (node_leaf c true a b).2]
 
+/-- `Res.expand dnf` of a good result is a good result whose formula is `expand dnf` of its formula:
+an `expandable` biconditional becomes its disjunctive expansion for `dnf = true` and its conjunctive
+expansion otherwise, and any other formula is unchanged. -/
 theorem Res.expand_spec (dnf : Bool) {r : Res} (h : r.Good) :
     (r.expand dnf).Good ∧ (r.expand dnf).toF = Simplify.expand dnf r.toF := by
   cases r with
@@ -1585,6 +1762,8 @@ theorem Res.expand_spec (dnf : Bool) {r : Res} (h : r.Good) :
     simp only [Res.expand, Res.toF]
     rw [expand_of_not (by rw [hab]; exact (node_leaf c true a b).2)]
 
+/-- `Res.smaller` of good results is a good result whose formula is `smaller` of their formulas: the
+one with fewer syntax nodes, the second on a tie. -/
 theorem Res.smaller_spec {a b : Res} (ha : a.Good) (hb : b.Good) :
     (a.smaller b).Good ∧ (a.smaller b).toF = Simplify.smaller a.toF b.toF := by
   unfold Res.smaller Simplify.smaller
@@ -1592,6 +1771,10 @@ theorem Res.smaller_spec {a b : Res} (ha : a.Good) (hb : b.Good) :
   · exact ⟨hb, rfl⟩
   · exact ⟨ha, rfl⟩
 
+/-- For `Good` inputs, expanding the results by `Res.expand dnf` and taking their `conj`-parts
+gives the concatenated `conj`-parts of the formulas after `expand dnf`. The `conj`-parts of a
+formula are obtained by flattening its outermost occurrences of the connective selected by `conj`,
+with the whole formula as a single part when its root has a different constructor. -/
 theorem chainParts_expand (conj dnf : Bool) :
     ∀ rs : List Res, (∀ r ∈ rs, r.Good) →
       chainParts conj (rs.map (Res.expand dnf)) =
@@ -1603,6 +1786,11 @@ theorem chainParts_expand (conj dnf : Bool) :
     rw [(Res.expand_spec dnf (h r (by simp))).2]
     exact congrArg _ ih
 
+/-- For `Good` inputs, `chainArm` returns a `Good` result whose formula is `expandChain conj` of
+their formulas when `iff` holds, and otherwise `combine conj` of the concatenated `conj`-parts of
+their formulas. The `conj`-parts of a formula are obtained by flattening its outermost occurrences
+of the connective selected by `conj`, with the whole formula as a single part when its root has a
+different constructor. -/
 theorem chainArm_spec (conj iff : Bool) (rs : List Res) (h : ∀ r ∈ rs, r.Good) :
     (chainArm conj iff rs).Good ∧ (chainArm conj iff rs).toF =
       (bif iff then expandChain conj (rs.map Res.toF)
@@ -1637,6 +1825,12 @@ theorem chainArm_spec (conj iff : Bool) (rs : List Res) (h : ∀ r ∈ rs, r.Goo
       refine ⟨h012.1, ?_⟩
       rw [h012.2, h01.2, hn, (hx false).2, (hx true).2, expandChain, hb, Bool.cond_true]
 
+/-- If `goImpl fuel` gives a good result with formula `go fuel` for every polarity and formula,
+then applying `chainArm` to the results for the children `cs` gives a good result. Its formula is
+`expandChain` of the simplified children when an original child is a biconditional, and otherwise
+`combine conj` of the concatenated parts of the simplified children, obtained by flattening their
+outermost occurrences of the connective selected by `conj` from left to right, taking a formula
+with any other root constructor as one part. -/
 theorem chain_arm (conj : Bool) (fuel : Nat) (cs : List (Bool × Formula))
     (ih : ∀ c : Bool × Formula, (goImpl fuel c.1 c.2).Good ∧
       (goImpl fuel c.1 c.2).toF = go fuel c.1 c.2) :
@@ -1653,6 +1847,9 @@ theorem chain_arm (conj : Bool) (fuel : Nat) (cs : List (Bool × Formula))
     funext fun c => (ih c).2
   rw [this, List.foldr_map]
 
+/-- `goImpl fuel pos φ` is a good result whose formula is `go fuel pos φ`, the fuel-limited
+simplification of `φ` for `pos = true` and of its negation for `pos = false`. At zero fuel that
+formula is `φ` or `mkNot φ` respectively. -/
 theorem goImpl_spec : ∀ (fuel : Nat) (pos : Bool) (φ : Formula),
     (goImpl fuel pos φ).Good ∧ (goImpl fuel pos φ).toF = go fuel pos φ
   | 0, _, _ => ⟨trivial, rfl⟩
@@ -1699,6 +1896,8 @@ expansion of a biconditional adds. -/
 def Formula.simplify (φ : Formula) : Formula :=
   (Simplify.Tree.goImpl (Formula.nodeCount φ + 2) true φ).toF
 
+/-- `Formula.simplify φ` is `Simplify.go` at fuel `Formula.nodeCount φ + 2` and positive polarity.
+-/
 theorem Formula.simplify_eq_go (φ : Formula) :
     Formula.simplify φ = Simplify.go (Formula.nodeCount φ + 2) true φ :=
   (Simplify.Tree.goImpl_spec _ true φ).2
@@ -1706,6 +1905,8 @@ theorem Formula.simplify_eq_go (φ : Formula) :
 /-- `Formula.simplify` in compiled code, which runs `Simplify.goC` (`Simplify.go_eq_goC`). -/
 def Formula.simplifyC (φ : Formula) : Formula := Simplify.go (Formula.nodeCount φ + 2) true φ
 
+/-- For every `φ`, the entry points `Formula.simplify` and `Formula.simplifyC` give the same
+positive-polarity simplification with fuel `Formula.nodeCount φ + 2`. -/
 @[csimp] theorem Formula.simplify_eq_simplifyC : @Formula.simplify = @Formula.simplifyC :=
   funext Formula.simplify_eq_go
 

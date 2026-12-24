@@ -28,8 +28,11 @@ namespace Hex.VirtualSubst
 /-- A summary of sequence elements, kept at every node of a `Seq`: `measure` summarizes one
 element, `combine` two adjacent parts, and `empty` the empty sequence. -/
 class Measure (α : Type) (σ : Type) where
+  /-- The summary of a single element. -/
   measure : α → σ
+  /-- The summary of the empty sequence. -/
   empty (α) : σ
+  /-- The summary of two adjacent parts, given the summaries of the left and right parts. -/
   combine (α) : σ → σ → σ
 
 /-- No summary. -/
