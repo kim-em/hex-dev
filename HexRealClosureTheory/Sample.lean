@@ -96,6 +96,7 @@ theorem Cell.sign_eq [IsRealClosed K] (model : Model context K) (cell : Cell con
 namespace Sample
 
 omit [DecidableEq K] in
+/-- If `a` is below `b` in `model`, the sample point of `bounded context a b` lies in its cell. -/
 private theorem bounded_mem (model : Model context K) (a b : context.Value)
     (less : model.value a < model.value b) :
     (bounded context a b).2.Mem model (model.value (bounded context a b).1) := by
@@ -206,6 +207,8 @@ private theorem afterCells_cons (lower upper : context.Value) (rest : List conte
   tauto
 
 omit [DecidableEq K] in
+/-- If `lower :: rest` is strictly increasing in `model`, every point of a cell of
+`afterCells context lower rest` lies above `lower`. -/
 private theorem afterCells_above (model : Model context K) (lower : context.Value)
     (rest : List context.Value)
     (ordered : (lower :: rest).Pairwise (fun a b => model.value a < model.value b))
@@ -267,6 +270,8 @@ private theorem afterCells_unique (model : Model context K) (lower : context.Val
         · exact unique other ⟨later, inside⟩
 
 omit [IsStrictOrderedRing K] in
+/-- If `sameEndpoint` accepts `lower` with `a` and `upper` with `b`, then `Cell.sector lower upper`
+and `Cell.sector a b` contain the same points in `model`. -/
 private theorem sector_mem_eq (model : Model context K)
     (lower upper a b : Endpoint context.Value)
     (lowerSame : sameEndpoint context lower a = true)

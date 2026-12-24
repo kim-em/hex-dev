@@ -352,6 +352,8 @@ private theorem entries_spec (model : source.Model original) (p : DensePoly pare
     exact ⟨e, present, count_ext _ _
       (RealAlgebraicNumber.toReal_injective ((model.entry e).trans value)) multiplicity⟩
 
+/-- Given `model : source.Model original`, if `parent.roots p` returns `.finite out`, the real
+values of the roots of `out.map source.entry` are strictly increasing. -/
 private theorem entries_sorted (model : source.Model original) (p : DensePoly parent.Value)
     {out : List (Tower.RootEntry parent)} (returned : parent.roots p = .finite out) :
     (out.map source.entry).Pairwise (fun a b => a.root.toReal < b.root.toReal) := by

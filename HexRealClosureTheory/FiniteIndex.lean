@@ -32,6 +32,8 @@ private def diagnostic (message : String) : MetaM Unit := do
       handle.putStrLn s!"coefficient lookup: {message} [heartbeats={(← IO.getNumHeartbeats) / 1000}]"
       handle.flush
 
+/-- Weak-head normalize `value` at full transparency, at a fresh metavariable depth, and return
+its natural number value if `getNatValue?` recognizes the result, and `none` otherwise. -/
 private def readIndex (value : Expr) : MetaM (Option Nat) :=
   withNewMCtxDepth <| withTransparency .all do getNatValue? (← whnf value)
 

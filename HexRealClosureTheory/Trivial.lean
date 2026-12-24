@@ -92,6 +92,8 @@ private theorem entries_spec {context : Nat} (p : DensePoly Rat)
     exact ⟨e, present, count_ext _ _
       (RealAlgebraicNumber.toReal_injective ((entry_real e).trans value)) multiplicity⟩
 
+/-- If `Roots.roots Sturm.orderSign context p` returns `.finite out`, the real values of the roots
+of `out.map entry` are strictly increasing. -/
 private theorem entries_sorted {context : Nat} (p : DensePoly Rat)
     {out : List (Roots.Entry (Sturm.orderSign : Rat → Int) context)}
     (returned : Roots.roots Sturm.orderSign context p = .finite out) :

@@ -76,6 +76,8 @@ theorem signOrder_sub (x y : K) :
 
 omit [Neg E] [Inv E] [Div E] in
 include hz h1 ha hs hm hnat hsign in
+/-- If the head of `d` has `size = 2` and leading coefficient `1`, the root of `d` is `-φ` of the
+head's constant coefficient. -/
 private theorem linear_root {context : Ctx}
     (d : SignDet.Descriptor E Ctx sign context)
     (size : d.raw.head.size = 2) (monic : d.raw.head.leadingCoeff = 1) :

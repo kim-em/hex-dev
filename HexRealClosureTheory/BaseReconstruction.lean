@@ -241,6 +241,9 @@ theorem RealPrefix.Model.reconstruct?_isSome {registry : Registry}
           RealContext.ofChain_chain] using
           not_congr (target.reorder?_isSome source.chain) |>.mp (by assumption)
 
+/-- If the keys of `model.context` are the real constant keys of the signature of `context`,
+then extending `model.context.finish` by the signature's number of infinitesimals gives
+`context`. -/
 private theorem reconstructed_prefix {registry : Registry} (model : RealPrefix.Model registry)
     (context : PackedContext registry)
     (keys : model.context.keys = context.signature.constants) :

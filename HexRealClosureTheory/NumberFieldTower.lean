@@ -65,6 +65,9 @@ theorem defining_value (generator : RealAlgebraicNumber) (registry : BaseContext
     erw [DensePoly.toArray, hi, Option.map_some, Option.getD_some]
     simp [DensePoly.coeff, Array.getD_eq_getD_getElem?, hi]
 
+/-- Mapping the real interpretation of `defining generator registry` into `ℂ` gives
+`HexRootsTheory.toPolyℂ generator.toAlgebraic.p`, the complex image of the generator's integer
+polynomial. -/
 private theorem defining_complex (generator : RealAlgebraicNumber) (registry : BaseContext.Registry) :
     (interpret (rationalModel registry).value (rationalModel registry).zero_iff
       (defining generator registry)).map Complex.ofRealHom =
@@ -85,6 +88,7 @@ private theorem defining_nonzero (generator : RealAlgebraicNumber) (registry : B
   rw [← HexRootsTheory.natDegree_toPolyℂ, complexZero, Polynomial.natDegree_zero] at positive
   exact Nat.lt_irrefl 0 positive
 
+/-- `generator.toReal` is a root of the real interpretation of `defining generator registry`. -/
 private theorem defining_root (generator : RealAlgebraicNumber) (registry : BaseContext.Registry) :
     (interpret (rationalModel registry).value (rationalModel registry).zero_iff
       (defining generator registry)).IsRoot generator.toReal := by
@@ -146,6 +150,8 @@ private theorem rat_value (source : Presentation generator registry) (q : Rat) :
     (⟨q⟩ : (base registry).Value)).trans
     (Tower.Model.base_value (BaseContext.rational registry) (Rat.castHom ℝ) ratSign ⟨q⟩)
 
+/-- The model value of `DensePoly.evalCoeffList` on the converted rationals `coefficients` at the
+converted generator is `DensePoly.evalCoeffList` on their real casts at `generator.toReal`. -/
 private theorem coordinates (source : Presentation generator registry) (coefficients : List Rat) :
     source.model.value (DensePoly.evalCoeffList
       (coefficients.map fun q => source.root.conversion.value ⟨q⟩)
@@ -170,6 +176,7 @@ private theorem canonical_coordinates (coefficients : List Rat) (x : RealAlgebra
     rw [ih, RealAlgebraicNumber.ofRat_toReal]
     rfl
 
+/-- `value generator a` is the evaluation of `realPoly a.coeffs` at `generator.toReal`. -/
 private theorem value_eval (a : QAdjoin generator.toAlgebraic) :
     value generator a = (realPoly a.coeffs).eval generator.toReal := by
   have mapped : (realPoly a.coeffs).map Complex.ofRealHom =

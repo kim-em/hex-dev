@@ -47,6 +47,8 @@ private theorem regular_coefficients (interpretation : RealClosure.CoefficientMa
   exact (q.coeff i).property
 
 omit [DecidableEq G] in
+/-- If the stored coefficients of `p` and of `q` lie in the domain of `interpretation`, then so do
+the stored coefficients of `p * q`. -/
 private theorem regular_product (interpretation : RealClosure.CoefficientMap F G)
     (p q : Hex.DensePoly F)
     (hp : ∀ i < p.size, (p.coeff i) ∈ interpretation.domain)
@@ -60,6 +62,8 @@ private theorem regular_product (interpretation : RealClosure.CoefficientMap F G
   exact fun i _ => regular_coefficients interpretation (p * q) (P * Q) lift i
 
 omit [DecidableEq G] in
+/-- If the stored coefficients of `p` lie in the domain of `interpretation`, then so do the stored
+coefficients of `p.natPow n`. -/
 private theorem regular_power (interpretation : RealClosure.CoefficientMap F G)
     (p : Hex.DensePoly F) (n : Nat)
     (hp : ∀ i < p.size, (p.coeff i) ∈ interpretation.domain) :

@@ -455,6 +455,9 @@ theorem nested_polynomial_mul (p q : Hex.DensePoly (Hex.RationalFn ℝ)) (first 
     HexPolyTheory.toPolynomial_mul, Polynomial.eval_mul,
     ← nested_polynomial_eq, ← nested_polynomial_eq]
 
+/-- If mapping `P` along the inclusion of the regular ring at `first` gives
+`HexPolyTheory.toPolynomial p`, then the nested evaluation of `p` at `first` and `second` is the
+evaluation at `second` of `P` mapped along `evaluation (RingHom.id ℝ) first`. -/
 private theorem nested_lift_eval (p : Hex.DensePoly (Hex.RationalFn ℝ))
     (first second : ℝ) (P : Polynomial (regularRing (RingHom.id ℝ) first))
     (lift : P.map (regularRing (RingHom.id ℝ) first).subtype = HexPolyTheory.toPolynomial p) :

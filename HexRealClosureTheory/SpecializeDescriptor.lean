@@ -38,6 +38,8 @@ namespace Hex.RealClosure.Specialize
 attribute [local instance 2000] Field.toGrindField
 variable {F : Type} [Field F] [DecidableEq F]
 
+/-- If the coefficients of `p` below `p.size` are regular at `t`, then every coefficient of
+`p.derivative` is regular at `t`. -/
 private theorem regular_derivative (embedding : F →+* ℝ) (t : ℝ)
     (p : Hex.DensePoly (Hex.RationalFn F))
     (regular : ∀ i < p.size, Regular embedding t (p.coeff i)) :

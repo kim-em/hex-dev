@@ -48,6 +48,8 @@ private theorem divide_mul {K : Type*} [Field K] [DecidableEq K]
     HexPolyTheory.toPolynomial_zero, add_zero] using
     congrArg HexPolyTheory.toPolynomial h
 
+/-- For nonzero `f`, the Mathlib image of `DensePoly.monicize (DensePoly.gcd f g)` is associated to
+`EuclideanDomain.gcd` of the Mathlib images of `f` and `g`. -/
 private theorem gcd_associated {K : Type*} [Field K] [DecidableEq K]
     (f g : DensePoly K) (hf : f ≠ 0) :
     Associated (HexPolyTheory.toPolynomial (DensePoly.monicize (DensePoly.gcd f g)))

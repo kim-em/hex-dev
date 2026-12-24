@@ -99,6 +99,9 @@ private def sameType (proof type : Expr) : MetaM Bool :=
   withNewMCtxDepth do
     withTransparency .all do isDefEq (← inferType proof) type
 
+/-- Whether `left` and `right` are equal: returns `true` at once if they are syntactically equal,
+and otherwise tests definitional equality at full transparency at a fresh metavariable depth, so
+the caller's metavariables are not assigned. -/
 private def same (left right : Expr) : MetaM Bool := do
   if left == right then return true
   withNewMCtxDepth do withTransparency .all (isDefEq left right)

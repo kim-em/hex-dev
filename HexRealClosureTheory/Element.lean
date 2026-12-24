@@ -102,6 +102,8 @@ theorem Element.clean_iff_coeff (p : DensePoly Rat) :
 private noncomputable def integerPoly (p : DensePoly Rat) : Polynomial Int :=
   HexPolyTheory.toPolynomial (DensePoly.ofCoeffs (p.toArray.map Rat.num))
 
+/-- If `Element.clean p = true`, then mapping `integerPoly p` along the cast `Int → Rat` gives
+`HexPolyTheory.toPolynomial p`. -/
 private theorem integerPoly_map (p : DensePoly Rat) (hp : Element.clean p = true) :
     (integerPoly p).map (Int.castRingHom Rat) = HexPolyTheory.toPolynomial p := by
   ext i

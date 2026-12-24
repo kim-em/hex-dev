@@ -48,6 +48,8 @@ variable [Field K] [LinearOrder K] [DecidableEq K] [IsStrictOrderedRing K] [IsRe
   | .between lower upper => lower.denote original < upper.denote original
   | _ => True
 
+/-- In a model of the collection `parent.collect [a, b]`, the first and second collected values
+(read with `headD 0`) are interpreted as the values of `a` and `b` in `original`. -/
 private theorem pair_values (original : Model parent K) (a b : Root parent)
     (model : Collection.Model (parent.collect [a, b]) original) :
     model.input.target.value ((parent.collect [a, b]).values.headD 0) = a.denote original ∧
@@ -293,6 +295,8 @@ private theorem afterRootCells_cons (lower upper : Root parent) (rest : List (Ro
   simp only [afterRootCells, afterRegions, List.map_cons, List.mem_append, List.mem_cons]
   tauto
 
+/-- If `lower :: rest` is strictly increasing in `original`, every point of every region of
+`afterRootCells lower rest` lies strictly above `lower`. -/
 private theorem afterRootCells_above (original : Model parent K) (lower : Root parent)
     (rest : List (Root parent))
     (ordered : (lower :: rest).Pairwise (fun a b => a.denote original < b.denote original))
@@ -408,6 +412,8 @@ theorem Family.cells_unique {polynomials : List parent.Poly} (family : Family pa
     | .finite root => x < root.denote original
     | .negInf => False)
 
+/-- If `matchesRegion lower upper region` accepts, then `x` lies in `region` exactly when
+`Requested original lower upper x` holds. -/
 private theorem matchesRegion_correct (original : Model parent K)
     (lower upper : Endpoint (Root parent)) (region : Region parent) (x : K)
     (accepted : matchesRegion lower upper region = true) :
@@ -455,6 +461,8 @@ theorem Family.sectorBetween?_signs {polynomials : List parent.Poly} (family : F
     exact signs x ((matchesRegion_correct original lower upper region x
       (List.find?_some found)).mpr inside)
 
+/-- If `region.endpoints?` is `(a, b)` and, after interpreting roots in `original`, `lower` equals
+`a` and `upper` equals `b`, then `matchesRegion lower upper region` accepts. -/
 private theorem matchesRegion_eq (original : Model parent K) (lower upper : Endpoint (Root parent))
     (region : Region parent) (a b : Endpoint (Root parent))
     (coordinates : region.endpoints? = some (a, b))

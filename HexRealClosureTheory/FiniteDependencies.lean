@@ -49,6 +49,8 @@ structure Level where
   equal to it. -/
   reader : Expr
 
+/-- Whether `reader` is definitionally equal to this level's reader variable `level.reader`, tested
+at full transparency at the caller's metavariable depth. -/
 private def Level.usesReader (level : Level) (reader : Expr) : MetaM Bool :=
   withTransparency .all (isDefEq reader level.reader)
 

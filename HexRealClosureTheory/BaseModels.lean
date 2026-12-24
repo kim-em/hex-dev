@@ -149,6 +149,9 @@ theorem PackedContext.Realization.provider_keys
   cases context with
   | pack context => exact Chain.Realization.provider_keys original
 
+/-- If the keys of `model.context` are the real constant keys of the signature of `context`,
+then extending `model.context.finish` by the signature's number of infinitesimals gives
+`context`. -/
 private theorem reconstruct_prefix (model : RealPrefix.Model registry)
     (context : PackedContext registry)
     (keys : model.context.keys = context.signature.constants) :

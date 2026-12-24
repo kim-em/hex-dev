@@ -25,6 +25,8 @@ adds no records after the predecessor point was chosen.
 namespace Hex.RealClosure.Algebraic.KernelReplay.FiniteData
 open Lean Meta
 
+/-- Whether the inferred type of `proof` is definitionally equal to `type`, tested at full
+transparency at the caller's metavariable depth. -/
 private def proofMatches (proof type : Expr) : MetaM Bool := do
   withTransparency .all (isDefEq (← inferType proof) type)
 

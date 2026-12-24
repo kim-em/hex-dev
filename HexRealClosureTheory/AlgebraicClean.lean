@@ -32,6 +32,7 @@ private def lift (clean : E → Bool) [Zero (Coeff clean)]
   DensePoly.ofCoeffs (Array.ofFn (fun i : Fin p.size => ⟨p.coeff i, hp i⟩))
 
 omit [One E] [Add E] [Sub E] [Mul E] in
+/-- Mapping `lift clean p hp` back along `Subtype.val` gives `p`. -/
 private theorem map_lift (clean : E → Bool) [Zero (Coeff clean)]
     (hz : ∀ a : Coeff clean, a.val = 0 ↔ a = 0)
     (p : DensePoly E) (hp : ∀ i, clean (p.coeff i) = true) :
@@ -46,6 +47,7 @@ private theorem map_lift (clean : E → Bool) [Zero (Coeff clean)]
     exact (hz 0).mpr rfl
 
 omit [One E] [Add E] [Sub E] [Mul E] in
+/-- Every coefficient of the image of `p` under `Subtype.val` satisfies `clean`. -/
 private theorem map_clean (clean : E → Bool) [Zero (Coeff clean)]
     (hz : ∀ a : Coeff clean, a.val = 0 ↔ a = 0) (p : DensePoly (Coeff clean)) :
     ∀ i, clean ((DensePoly.Interpret.map Subtype.val hz p).coeff i) = true := by

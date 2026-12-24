@@ -175,11 +175,11 @@ extensions used as caches, are not rows: five are in `HexRealClosureTheory/` and
 | Disposition | Count |
 | --- | ---: |
 | routine: fixture/test | 234 |
-| routine: aux step | 194 |
-| routine: trivial getter/abbrev | 38 |
+| routine: aux step | 159 |
+| routine: trivial getter/abbrev | 34 |
 | routine: unfolding/rfl/simp lemma | 4 |
 | documented (existing docstring) | 61 |
-| documented (docstring added) | 120 |
+| documented (docstring added) | 159 |
 | deleted: no use | 4 |
 
 - **fixture/test** rows are declarations of a test or conformance module. Twenty-six of
@@ -192,11 +192,12 @@ extensions used as caches, are not rows: five are in `HexRealClosureTheory/` and
 - **documented** rows are the remaining private declarations, and each of them has a
   docstring. In some cases the docstring replaces an existing `--` comment.
 
-Every aux step and getter row was checked against one test: would a reader of the public
-proof need to be told what the declaration establishes, or why it holds? Rows that the public
-proofs rely on for a specification of a named operation, a fuel or termination bound, or an
-invariant are documented when they need that explanation. A row, a specification among them,
-stays routine when its statement is short and explains itself, and its reason column says so.
+Every aux step and getter row was classified against one test, and every row first proposed
+for a docstring and then kept routine was checked again by hand. A row stays routine only if it
+is pure plumbing: a cast or transport, an unfolding, an arithmetic or list fact, or a step that
+only restates its parent's hypotheses. A row that is the semantic specification of a named
+operation, or that encodes a choice such as a transparency setting, fuel, an ordering or a fast
+path, is documented. The reason column of each routine row says why it is routine.
 
 A private name is local to its file. The four deleted declarations had no use in their own
 file, or in any other file of the four trees. Their locations are given at `cceea3368f`:
