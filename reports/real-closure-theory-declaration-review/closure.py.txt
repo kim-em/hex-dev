@@ -1,0 +1,81 @@
+"""Constant-closure audit of a library's declarations.
+
+Input: dump.tsv from audit.lean.txt (name, kind, module, internal, direct Hex refs).
+Roots: named theorems, quoted names in the library's meta code, SPEC table names, and every
+name whose last component occurs as a word in a Lean source outside the library (other
+libraries, tests, conformance, benches). Prints the library's non-internal, non-generated
+theorems, definitions, opaque constants and inductive types outside the closure of the roots.
+"""
+import re, subprocess, sys
+from pathlib import Path
+
+dump, tree, libdir, ns = sys.argv[1], Path(sys.argv[2]), sys.argv[3], sys.argv[4]
+named = sys.argv[5].split(",")
+extra = [Path(p) for p in sys.argv[6:]]
+
+rows = {}
+for line in open(dump, encoding="utf-8"):
+    n, kind, mod, internal, refs = (line.rstrip("\n").split("\t") + [""])[:5]
+    rows[n] = (kind, mod, internal == "true", refs.split() if refs else [])
+
+GEN = re.compile(r"\.(congr_eq_\d+|eq_\d+|eq_def|induct|induct_unfolding|mutual_induct|fun_cases|match_\d+|"
+                 r"proof_\d+|_unfold|sizeOf_spec|injEq|inj|noConfusion|ctorIdx|"
+                 r"eq_\d+_\d+|_simp_\d+|_spec)$")
+def generated(n): return bool(GEN.search(n)) or "._" in n or n.split(".")[-1].startswith("_")
+
+def resolve(s):
+    """Every constant the name can denote: itself, under the namespace, or as a suffix."""
+    return [n for n in rows if n == s or n.endswith("." + s)]
+
+roots, why = set(), {}
+def add(n, reason):
+    if isinstance(n, list):
+        for m in n: add(m, reason)
+    elif n:
+        if n not in roots: why[n] = reason
+        roots.add(n)
+
+tests = set(open("testmods.txt").read().split())
+for n,(k,m,i,_) in rows.items():
+    if m in tests: add(n, "test-module")
+for s in named: add(resolve(s), "named")
+for p in extra:
+    for s in p.read_text().split():
+        add(resolve(s), p.name)
+
+# Names used by Lean sources outside the library. A one-component word counts only in a file
+# that opens or enters the library's namespace.
+outside = subprocess.run(["git", "-C", str(tree), "ls-files", "*.lean"], capture_output=True,
+                         text=True).stdout.split()
+WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_'!?]*(?:\.[A-Za-z_][A-Za-z0-9_'!?]*)*")
+last = {}
+for n in rows:
+    last.setdefault(n.split(".")[-1], []).append(n)
+OPEN = re.compile(r"^[ \t]*(?:open|namespace)\b([^\n(]*)", re.M)
+for f in outside:
+    if f.startswith(libdir + "/"): continue
+    text = (tree / f).read_text(encoding="utf-8", errors="replace")
+    # Namespaces this file opens or enters, as full names and as suffixes below `ns`.
+    spaces = set()
+    for m in OPEN.finditer(text):
+        for tok in m.group(1).split():
+            if tok.startswith(ns):
+                spaces.add(tok)
+    for w in set(WORD.findall(text)):
+        parts = w.split(".")
+        for n in last.get(parts[-1], []):
+            if n == w or (len(parts) > 1 and n.endswith("." + w) and n.startswith(ns)) or \
+                    any(n == f"{sp}.{w}" for sp in spaces):
+                add(n, "outside:" + f)
+
+seen, stack = set(), list(roots)
+while stack:
+    n = stack.pop()
+    if n in seen or n not in rows: continue
+    seen.add(n); stack.extend(rows[n][3])
+
+thms = [n for n, (k, m, i, _) in rows.items() if k in ("thm","def","opaque","induct") and not i and not generated(n) and m not in tests]
+out = sorted((rows[n][1], n) for n in thms if n not in seen)
+print(f"constants: {len(thms)}; roots: {len(roots)}; in closure: {sum(n in seen for n in thms)}; "
+      f"outside: {len(out)}")
+for m, n in out: print(f"{m}\t{n}")

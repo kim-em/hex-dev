@@ -84,7 +84,7 @@ theorem adjoin_le (generators : Finset R)
   exact IntermediateField.adjoin_le_iff.mpr fun x hx => (mem_iff x).mpr (algebraic x hx)
 
 /-- Each finite adjunction of union elements is a finite extension of the base. -/
-theorem adjoin_finite (generators : Finset R)
+private theorem adjoin_finite (generators : Finset R)
     (algebraic : ∀ x ∈ generators, IsAlgebraic B x) :
     FiniteDimensional B (adjoin (B := B) generators) := by
   exact IntermediateField.finiteDimensional_adjoin fun x hx => (algebraic x hx).isIntegral

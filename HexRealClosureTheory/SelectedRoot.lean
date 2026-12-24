@@ -240,22 +240,6 @@ theorem candidate_mul_eq_one {context : Nat} {d : Root context}
         (c : ℝ)⁻¹ * ((realPoly eg.left).eval d.real * a.denote) := by ring
     _ = 1 := by rw [hp]; field_simp
 
-/-- A checked split places the original selected root in its cofactor. -/
-theorem cofactor_root {context : Nat} {d : Root context}
-    (a : Expression d) {lower upper : Endpoint Rat}
-    (r : SignDet.Reencoding d a.inverseFactor.2 lower upper) :
-    (realPoly a.inverseFactor.2).eval d.real = 0 := by
-  have hhead := r.check_eq.1.1
-  have hspec := (Root.real_spec r.target).1
-  have hne : realPoly r.target.raw.head ≠ 0 :=
-    r.target.head_ne_zero ratCast ratZero
-  have hzero := (HexRealRootsTheory.Tarski.mem_rootsIn_iff _ hne _ _ _).mp hspec |>.1
-  rw [hhead] at hzero
-  have hroot : Root.real r.target = d.real :=
-    r.root_eq_source ratCast ratZero ratOne ratAdd ratSub ratMul ratNat ratSign
-  rw [hroot] at hzero
-  exact hzero
-
 /-- A nonzero selected value forces the selected root into the computed
 cofactor, independently of whether re-encoding has run. -/
 theorem cofactor_root_of_nonzero {context : Nat} {d : Root context}
@@ -338,10 +322,6 @@ theorem cofactor_laws {context : Nat} {d : Root context}
     exact hrel hz_h hz_g
   exact ⟨hsq.of_mul_left, hc⟩
 
-theorem cofactor_squarefree {context : Nat} {d : Root context}
-    (a : Expression d) (ha : a.denote ≠ 0) :
-    Squarefree (realPoly a.inverseFactor.2) := (cofactor_laws a ha).1
-
 theorem cofactor_coprime {context : Nat} {d : Root context}
     (a : Expression d) (ha : a.denote ≠ 0) :
     IsRelPrime (realPoly a.inverseFactor.2) (realPoly a.polynomial) :=
@@ -382,16 +362,6 @@ theorem cofactor_xgcd_constant {context : Nat} {d : Root context}
     omega
   refine ⟨eg.gcd.leadingCoeff, DensePoly.leadingCoeff_ne_zero hne, ?_⟩
   exact DensePoly.eq_C_leadingCoeff_of_size_one hsize
-
-/-- With a checked cofactor split and constant extended gcd, the candidate
-is an inverse at the original selected root. -/
-theorem candidate_mul_eq_one_of_split {context : Nat} {d : Root context}
-    (a : Expression d) {lower upper : Endpoint Rat}
-    (r : SignDet.Reencoding d a.inverseFactor.2 lower upper) (c : Rat)
-    (hgcd : (DensePoly.xgcdLeft a.polynomial a.inverseFactor.2).gcd =
-      DensePoly.C c) (hc : c ≠ 0) :
-    a.denote * a.inverseCandidate.denote = 1 :=
-  candidate_mul_eq_one a c (cofactor_root a r) hgcd hc
 
 /-- The actual scaled Bézout candidate inverts every nonzero selected value. -/
 theorem candidate_mul_eq_one_of_nonzero {context : Nat} {d : Root context}
@@ -509,9 +479,6 @@ end Hex.RealClosure
 /-- info: 'Hex.RealClosure.Expression.denote_rebind' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Expression.denote_rebind
-/-- info: 'Hex.RealClosure.Expression.candidate_mul_eq_one_of_split' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms Hex.RealClosure.Expression.candidate_mul_eq_one_of_split
 /-- info: 'Hex.RealClosure.Expression.candidate_mul_eq_one_of_nonzero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Expression.candidate_mul_eq_one_of_nonzero

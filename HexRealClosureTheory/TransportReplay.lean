@@ -45,10 +45,6 @@ integer system, moment positions and rank certificate. -/
     preparation := n.preparation.map (preparation read)
     basis := n.basis }
 
-/-- Retained independent rows keep the native rank witness's original order. -/
-theorem node_rows (read : E → K) (contextMap : C → D) (n : Hex.SignDet.Node E C) :
-    (node read contextMap n).rows = n.rows := rfl
-
 variable [One E] [Add E] [Sub E] [Mul E] [NatCast E]
 
 /-- Finite obligations of the node's actual shared preprocessing and indexed
@@ -238,9 +234,6 @@ theorem replay_check [DecidableEq C] [DecidableEq D]
 
 end Hex.RealClosure.Transport
 
-/-- info: 'Hex.RealClosure.Transport.node_rows' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms Hex.RealClosure.Transport.node_rows
 /-- info: 'Hex.RealClosure.Transport.node_check' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.node_check

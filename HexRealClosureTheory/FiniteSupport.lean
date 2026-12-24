@@ -244,7 +244,6 @@ def Lookup.insertKnown (lookup : Lookup) (fact : Expr) (inventories : Array Inve
 keys reached only by construction equations or transport guards. -/
 structure Support where
   inventories : Array Inventory
-  requests : Array Request
   result : SupportResult
 
 /-- Collect lookup records reached by the finite proof premises, rather than
@@ -272,10 +271,9 @@ def collectSupport (fuel : Nat) (initial : Array Inventory)
     let proof ← mkEqRefl inventory.facts
     let _ ← auditProof proof equation
     kernelCheck `__finiteSupportInventory equation proof
-  go fuel initial #[]
+  go fuel initial
 where
-  go (remaining : Nat) (inventories : Array Inventory) (requests : Array Request) :
-      MetaM Support := do
+  go (remaining : Nat) (inventories : Array Inventory) : MetaM Support := do
     let statement ← type inventories
     if statement.hasMVar || statement.hasSorry then
       throwError "incomplete finite support statement"
@@ -287,16 +285,16 @@ where
       if statement.hasFVar || proof.hasFVar then throwError "open finite support theorem"
       let _ ← auditProof proof statement
       kernelCheck `__finiteSupportProof statement proof
-      return ⟨inventories, requests, .complete statement proof⟩
+      return ⟨inventories, .complete statement proof⟩
     for leaf in missing do
       if let some lookup ← leaf.lookup? then
         match remaining with
-        | 0 => return ⟨inventories, requests, .unresolved missing⟩
+        | 0 => return ⟨inventories, .unresolved missing⟩
         | n + 1 =>
           let supplied ← lookup.leaf.withContext (record lookup inventories)
-          let some fact := supplied | return ⟨inventories, requests, .unresolved missing⟩
+          let some fact := supplied | return ⟨inventories, .unresolved missing⟩
           let (inventories, _) ← addRecord lookup fact inventories
-          return ← go n inventories (requests.push lookup.request)
-    return ⟨inventories, requests, .unresolved missing⟩
+          return ← go n inventories
+    return ⟨inventories, .unresolved missing⟩
 
 end Hex.RealClosure.Algebraic.KernelReplay.FiniteData
