@@ -173,7 +173,8 @@ theorem elimCore_sound {n : Nat} {φ ψ : Formula} {budget : Budget} {neg : Bool
     simp only [List.length_ofFn] at this
     exact this.symm
 
-/-- `elim_sound` for the list-form eliminator. -/
+/-- A successful list-form elimination of the last coordinate is equivalent to `∃ x, φ` at
+every valuation of the remaining `n` coordinates. -/
 theorem elim_sound {n : Nat} {φ ψ : Formula} {budget : Budget}
     (h : Kernel.elim n φ budget = .success ψ) (ρ : Fin n → ℝ) :
     RealFormula.Kernel.Body.toProp ψ ρ ↔ ∃ x, RealFormula.Kernel.Body.toProp φ (append ρ x) := by
@@ -544,7 +545,8 @@ theorem qeAux_residual {n : Nat} {qs qs' : List Quantifier} {φ ψ : Formula} {b
   have := qeBlocks_residual _ h ρ
   rwa [flat_blocks] at this
 
-/-- `qe_correct` for the list-form prefix eliminator. -/
+/-- A successful list-form prefix elimination is equivalent to the prenex formula with prefix
+`qs` and matrix `φ` at every valuation of the `n` free coordinates. -/
 theorem qe_correct {n : Nat} {qs : List Quantifier} {φ ψ : Formula} {budget : Budget}
     {plan : List (List Nat)}
     (h : Kernel.qe n qs φ budget plan = .success ψ) (ρ : Fin n → ℝ) :
@@ -553,7 +555,8 @@ theorem qe_correct {n : Nat} {qs : List Quantifier} {φ ψ : Formula} {budget : 
   split_ifs at h
   exact qeAux_correct h ρ
 
-/-- `qe_residual` for the list-form prefix eliminator. -/
+/-- A residual of the list-form prefix eliminator, with its remaining prefix `qs'` and matrix
+`ψ`, is equivalent to the input at every valuation of the `n` free coordinates. -/
 theorem qe_residual {n : Nat} {qs qs' : List Quantifier} {φ ψ : Formula} {budget : Budget}
     {r : Reason} {plan : List (List Nat)} (h : Kernel.qe n qs φ budget plan = .residual qs' ψ r) (ρ : Fin n → ℝ) :
     prenexToProp n qs' ψ ρ ↔ prenexToProp n qs φ ρ := by
@@ -952,7 +955,7 @@ theorem decide_false {p : Sentence} {budget : Budget} {plan : List (List Nat)}
     (ρ : Fin 0 → ℝ) : ¬ p.toProp ρ :=
   fun hp => Kernel.decide_false h ρ ((kernelParts_correct p ρ).mp hp)
 
-/-- `elim_sound`: a successful elimination is an equivalence for every valuation. -/
+/-- A successful typed elimination is equivalent to `∃ x, φ` at every valuation. -/
 theorem elim_sound {φ : QF (n + 1)} {ψ : QF n} {budget : Budget}
     (h : elim φ budget = .success ψ) (ρ : Fin n → ℝ) :
     ψ.toProp ρ ↔ ∃ x, φ.toProp (append ρ x) := by
@@ -993,7 +996,7 @@ theorem quant_congr (q : Quantifier) {p p' : Prenex (n + 1)}
   · exact exists_congr fun x => h _
   · exact forall_congr' fun x => h _
 
-/-- `qe_correct`: a successful elimination is equivalent to the input. -/
+/-- A successful typed prefix elimination is equivalent to the input at every valuation. -/
 theorem qe_correct {p : Prenex n} {ψ : QF n} {budget : Budget}
     (h : qe p budget = .success ψ) (ρ : Fin n → ℝ) : ψ.toProp ρ ↔ p.toProp ρ := by
   induction p with
@@ -1012,7 +1015,7 @@ theorem qe_correct {p : Prenex n} {ψ : QF n} {budget : Budget}
       | declined r => simp [hχ] at h
     | residual p' r => simp [h'] at h
 
-/-- `qe_residual`: a residual is equivalent to the input. -/
+/-- A typed residual is equivalent to the input at every valuation. -/
 theorem qe_residual {p p' : Prenex n} {r : Reason} {budget : Budget}
     (h : qe p budget = .residual p' r) (ρ : Fin n → ℝ) : p'.toProp ρ ↔ p.toProp ρ := by
   induction p with
