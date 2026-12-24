@@ -62,8 +62,9 @@ noncomputable def Model.ofMap
   exact (targetModel.baseHom_value target (inclusion.value a)).symm.trans
     (Tower.Model.base_value source f correct a).symm
 
--- A public theorem whose body is literally `rfl` is checked as `@[defeq]` in the exported
--- context, where non-exposed definitions do not unfold; such proofs stay in private wrappers.
+/-- The `rfl` proof of `Model.ofMap_target`, kept private: a public theorem whose body is
+literally `rfl` is checked as `@[defeq]` in the exported context, where non-exposed
+definitions do not unfold. -/
 private theorem Model.ofMap_target_proof
     {K S : Type} [Lean.Grind.Field K] [DecidableEq K]
     [Lean.Grind.Field S] [DecidableEq S] {sign : K → Int} {sourceSign : S → Int}

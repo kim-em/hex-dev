@@ -284,6 +284,9 @@ theorem Family.cell_signs {polynomials : List parent.Poly} (family : Family pare
   · obtain ⟨realization, checked, _, signs⟩ := family.region_signs original region sectorMember
     exact ⟨checked, signs⟩
 
+/-- The sections at the roots of `rest`, followed by `afterRegions lower rest`: the sectors
+between consecutive roots of `lower :: rest` and the ray above its last root. When `lower :: rest`
+is strictly increasing, these are the regions above `lower`. -/
 private def afterRootCells (lower : Root parent) (rest : List (Root parent)) : List (Region parent) :=
   rest.map Region.section ++ afterRegions lower rest
 
@@ -508,6 +511,8 @@ between them. -/
     Boundary original polynomials (root.denote original)) ∧
   ∀ x, Requested original lower upper x → ¬ Boundary original polynomials x
 
+/-- The endpoint test `sameRoot a b` used by `matchesRegion` holds exactly when `a` and `b`
+denote the same value in `original`. -/
 private theorem sameRoot_iff (original : Model parent K) (a b : Root parent) :
     sameRoot a b = true ↔ a.denote original = b.denote original := by
   simp only [sameRoot, decide_eq_true_eq, a.compare_correct b original, compare_eq_iff_eq]

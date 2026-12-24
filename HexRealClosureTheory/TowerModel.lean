@@ -209,6 +209,8 @@ noncomputable def base
       inv := fun a => map_inv₀ f a.stored
       div := fun a b => map_div₀ f a.stored b.stored
       sign := fun a => hsign a.stored }
+/-- `Model.base context f hsign` interprets `a` as `f a.stored`, by `rfl`. This is the proof term
+of the public `@[simp]` lemma `base_value`, which states the same equation. -/
 private theorem base_value_proof
     (f : letI : Field B := HexPolyTheory.fieldOfGrind; B →+* K)
     (hsign : ∀ a, sign a = (SignType.sign (f a) : Int))
@@ -262,6 +264,8 @@ noncomputable def root : Model (.pack (.root chain descriptor frame encoded)) K 
   sign := Algebraic.Element.sign_spec model.value model.zero_iff model.one model.add
     model.sub model.mul model.nat model.sign model.neg model.inv
 
+/-- `model.root chain descriptor frame encoded` interprets `a` by `Algebraic.Element.denote` over
+`model`, by `rfl`. This is the proof term of the public `@[simp]` lemma `root_value`. -/
 private theorem root_value_proof
     (a : Algebraic.Element (Algebraic.Context.adjoin descriptor clean)) :
     (model.root chain descriptor frame encoded).value a =

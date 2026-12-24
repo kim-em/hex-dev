@@ -51,6 +51,8 @@ variable [Field K] [LinearOrder K] [DecidableEq K] [IsStrictOrderedRing K]
       | .finite bound => x < model.value bound
       | .negInf => False)
 
+/-- `context.compare a b` returns `.lt` exactly when `model.value a < model.value b`; this is the
+strict boundary test of `Cell.contains`. -/
 private theorem compare_lt (model : Model context K) (a b : context.Value) :
     context.compare a b = .lt ↔ model.value a < model.value b := by
   rw [model.compare_spec]
@@ -194,6 +196,9 @@ theorem signs_correct (sample : Tower.Sample parent) (original : Model parent K)
     original.value (p.coeff i)
   rw [coefficient, model.value]
 
+/-- The section cells at the values of `rest`, followed by the cells of
+`between context lower rest`: the bounded sectors between consecutive values of `lower :: rest`
+and the ray above its last value. -/
 private def afterCells (context : Context registry) (lower : context.Value)
     (rest : List context.Value) : List (Cell context) :=
   rest.map Cell.section ++ (between context lower rest).map Prod.snd

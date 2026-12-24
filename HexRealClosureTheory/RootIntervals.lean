@@ -97,6 +97,9 @@ theorem Root.intervalOrder_sound {context : Ctx}
 omit [Zero E] [DecidableEq E] [One E] [Add E] [Mul E] [NatCast E]
   [DecidableEq K] [IsRealClosed K] in
 include hs hsign in
+/-- Interprets the first guard of `Root.pointOrder?`, `endpointsLE sign (.finite x) lower`.
+When it passes, `lower` is finite with `φ x ≤ φ lower`. A point `y` strictly above `lower`, such as
+the selected root, therefore lies strictly above `φ x`, which is the `.gt` case. -/
 private theorem endpointsLE_point_lower (x : E) (lower : Endpoint E) (y : K)
     (lowerBound : match lower.map φ with
       | .negInf => True | .finite value => value < y | .posInf => False)
@@ -116,6 +119,9 @@ private theorem endpointsLE_point_lower (x : E) (lower : Endpoint E) (y : K)
 omit [Zero E] [DecidableEq E] [One E] [Add E] [Mul E] [NatCast E]
   [DecidableEq K] [IsRealClosed K] in
 include hs hsign in
+/-- Interprets the second guard of `Root.pointOrder?`, `endpointsLE sign upper (.finite x)`.
+When it passes, `upper` is finite with `φ upper ≤ φ x`. A point `y` strictly below `upper`, such as
+the selected root, therefore lies strictly below `φ x`, which is the `.lt` case. -/
 private theorem endpointsLE_upper_point (upper : Endpoint E) (x : E) (y : K)
     (upperBound : match upper.map φ with
       | .posInf => True | .finite value => y < value | .negInf => False)

@@ -226,6 +226,8 @@ theorem Root.compare_selected (hn : ∀ a, φ (-a) = -φ a)
 
 omit [Div E] in
 include hz h1 ha hs hm hnat hsign in
+/-- Under the interpretation laws, `Root.comparePoint d point` succeeds and its swapped result is
+the order of `φ point` against the selected root of `d`. -/
 private theorem comparePoint_swap_success (hn : ∀ a, φ (-a) = -φ a)
     (hi : ∀ a, φ a⁻¹ = (φ a)⁻¹) {context : Ctx}
     (d : SignDet.Descriptor E Ctx sign context) (point : E) :

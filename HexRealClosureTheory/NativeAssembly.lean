@@ -28,6 +28,9 @@ open Lean Meta Hex.SignDet
 
 initialize registerTraceClass `Hex.RealClosure.nativeAssembly
 
+/-- Emit `message` on the trace class `Hex.RealClosure.nativeAssembly` when it is enabled, and,
+when the environment variable `HEX_NATIVE_ASSEMBLY_TRACE` is set, also append `message` as one
+line to the file it names and flush. -/
 private def diagnostic (message : String) : MetaM Unit := do
   if (← isTracingEnabledFor `Hex.RealClosure.nativeAssembly) then
     trace[Hex.RealClosure.nativeAssembly] "{message}"

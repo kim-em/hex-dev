@@ -124,6 +124,8 @@ private theorem integerPoly_map (p : DensePoly Rat) (hp : Element.clean p = true
     simp [Array.getD, hip, hzero]
     rfl
 
+/-- If `Element.clean p = true` and `p.leadingCoeff = 1`, then `integerPoly p` is monic, since
+mapping it along the injective cast `Int → Rat` gives `HexPolyTheory.toPolynomial p`. -/
 private theorem integerPoly_monic (p : DensePoly Rat)
     (hp : Element.clean p = true) (hm : p.leadingCoeff = 1) :
     (integerPoly p).Monic := by

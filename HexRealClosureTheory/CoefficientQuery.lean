@@ -31,6 +31,8 @@ parameters.
 namespace Hex.RealClosure.CoefficientMap
 attribute [local instance 2000] Field.toGrindField
 
+/-- `SignedRemainderChain.subIsZero p q` returns `true` exactly when `p` and `q` denote the same
+Mathlib polynomial, that is, when `p - q` is the zero polynomial. -/
 private theorem subIsZero_eq {K : Type} [Field K] [DecidableEq K]
     (p q : Hex.DensePoly K) :
     Hex.SignedRemainderChain.subIsZero p q = true ↔

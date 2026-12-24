@@ -57,6 +57,8 @@ private theorem conversion_target_cast {source : Context registry}
   cases same
   rfl
 
+/-- If `old` is `reference.extend suffix` transported along `same`, then restricting `old`
+(transported back along `same`) through `suffix` returns `reference`. -/
 private theorem restrict_model {source target : Context registry}
     (suffix : Suffix source) (same : suffix.context = target)
     (reference : Tower.Model source R) (old : Tower.Model target R)

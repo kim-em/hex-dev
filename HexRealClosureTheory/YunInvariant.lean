@@ -67,6 +67,8 @@ private theorem gcd_associated {K : Type*} [Field K] [DecidableEq K]
         ⟨1, (DensePoly.mul_one_right_poly _).symm⟩)
   · exact HexPolyTheory.toPolynomial_dvd_iff.mpr (DensePoly.dvd_monicize _)
 
+/-- For nonzero `f`, the monic gcd `DensePoly.monicize (DensePoly.gcd f g)` divides both `f`
+and `g`. -/
 private theorem gcd_divisors {K : Type*} [Field K] [DecidableEq K]
     (f g : DensePoly K) (hf : f ≠ 0) :
     DensePoly.monicize (DensePoly.gcd f g) ∣ f ∧
@@ -776,6 +778,8 @@ theorem Component.separable {K : Type*} [Field K] [DecidableEq K] [IsAlgClosed K
     (polynomial_ne_zero entry.1 (DensePoly.monic_ne_zero h.monic))
     (IsAlgClosed.splits _)).mp hn
 
+/-- If the Mathlib images of `p` and `q` are coprime, the executable `DensePoly.gcd p q` has
+`natDegree` zero. `Component.squarefree` applies this to the squarefreeness gcd check. -/
 private theorem gcd_degree_zero {K : Type*} [Field K] [DecidableEq K]
     (p q : DensePoly K)
     (h : IsCoprime (HexPolyTheory.toPolynomial p) (HexPolyTheory.toPolynomial q)) :

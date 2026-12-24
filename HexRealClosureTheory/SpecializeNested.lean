@@ -133,6 +133,8 @@ theorem CoefficientData.zero_iff {p : Polynomial (Hex.RationalFn ℝ)} {t : ℝ}
     evalFraction (p.coeff i) t = 0 ↔ p.coeff i = 0 := by
   rw [← cast_sign_zero, (data i).2, Hex.OrderedFn.Infinitesimal.sign_eq_zero_iff]
 
+/-- The infinitesimal sign `Infinitesimal.sign orderSign q` over the base sign `orderSign` equals
+`orderSign q` computed in the linear order of `Hex.RationalFn ℝ`. -/
 private theorem inner_sign (q : Hex.RationalFn ℝ) :
     Hex.OrderedFn.Infinitesimal.sign Hex.OrderedFn.orderSign q = Hex.OrderedFn.orderSign q := by
   rw [Hex.OrderedFn.Infinitesimal.orderSign_eq]
@@ -281,6 +283,8 @@ theorem mapFraction_represents (f : Hex.RationalFn (Hex.RationalFn ℝ)) (first 
   simp only [mapFraction, dite_eq_right (polynomial_den_ne_zero f first)]
   exact Hex.RationalFn.normalize_spec _ _ _
 
+/-- Specializing the constant polynomial `Hex.DensePoly.C coefficient` at `first` gives the
+constant polynomial `evalFraction coefficient first`. -/
 private theorem polynomial_C (coefficient : Hex.RationalFn ℝ) (first : ℝ) :
     polynomial (RingHom.id ℝ) (Hex.DensePoly.C coefficient) first =
       Hex.DensePoly.C (evalFraction coefficient first) := by
@@ -291,6 +295,7 @@ private theorem polynomial_C (coefficient : Hex.RationalFn ℝ) (first : ℝ) :
   · simp only [evalFraction, evalMapped, Polynomial.map_id]
   · exact evalMapped_zero (RingHom.id ℝ) first
 
+/-- Specializing the polynomial `1` at `first` gives the polynomial `1`. -/
 private theorem polynomial_one (first : ℝ) :
     polynomial (RingHom.id ℝ) (1 : Hex.DensePoly (Hex.RationalFn ℝ)) first = 1 := by
   apply Hex.DensePoly.ext_coeff

@@ -135,6 +135,8 @@ theorem Origin.reconciledModel?_pack
   simp only [Origin.reconciledModel?]
   cases BaseReconciliation.make? (.pack original) base <;> rfl
 
+/-- Reconciling `origin.snoc descriptor` gives the reconciled model of `origin`, when it exists,
+adjoined at `descriptor`. -/
 private theorem Origin.reconciledModel?_snoc {context : Context registry} (origin : Origin context)
     (following : base.Realization) (target : Tower.Model (Context.ofBase base) R)
     (descriptor : SignDet.Descriptor context.Value Signature context.sign context.signature) :

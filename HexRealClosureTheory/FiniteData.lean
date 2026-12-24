@@ -128,6 +128,9 @@ guard requested by the structural traversal. Missing evidence is an error;
 it cannot become a proof admission. -/
 abbrev Supplier := Expr → MetaM (Option Expr)
 
+/-- When the environment variable `HEX_NATIVE_ASSEMBLY_TRACE` is set, append `message` followed by
+` [heartbeats=N]`, with `N` the current heartbeat count divided by 1000, as one line to the file it
+names and flush; otherwise do nothing. -/
 private def diagnostic (message : String) : MetaM Unit := do
   if let some path ← IO.getEnv "HEX_NATIVE_ASSEMBLY_TRACE" then
     IO.FS.withFile path .append fun handle => do

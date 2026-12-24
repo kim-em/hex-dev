@@ -27,6 +27,8 @@ model's sign and arithmetic laws. No ordinary-real specialization point is chose
 namespace Hex.RealClosure.Algebraic.KernelReplay.FiniteData
 open Lean Meta
 
+/-- When the environment variable `HEX_NATIVE_ASSEMBLY_TRACE` is set, append `message` as one line
+to the file it names and flush; otherwise do nothing. -/
 private def diagnostic (message : String) : MetaM Unit := do
   if let some path ← IO.getEnv "HEX_NATIVE_ASSEMBLY_TRACE" then
     IO.FS.withFile path .append fun handle => do

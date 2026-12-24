@@ -175,11 +175,11 @@ extensions used as caches, are not rows: five are in `HexRealClosureTheory/` and
 | Disposition | Count |
 | --- | ---: |
 | routine: fixture/test | 234 |
-| routine: aux step | 159 |
-| routine: trivial getter/abbrev | 34 |
-| routine: unfolding/rfl/simp lemma | 4 |
+| routine: aux step | 114 |
+| routine: trivial getter/abbrev | 17 |
+| routine: unfolding/rfl/simp lemma | 3 |
 | documented (existing docstring) | 61 |
-| documented (docstring added) | 159 |
+| documented (docstring added) | 222 |
 | deleted: no use | 4 |
 
 - **fixture/test** rows are declarations of a test or conformance module. Twenty-six of
@@ -187,17 +187,18 @@ extensions used as caches, are not rows: five are in `HexRealClosureTheory/` and
 - **aux step** rows are proof helpers. Each row names the public declarations whose proofs
   they serve.
 - **trivial getter/abbrev** rows are accessors, abbreviations, dependent casts, `Expr`
-  wrappers, short checks and trace loggers.
+  wrappers and short checks.
 - **unfolding/rfl/simp** rows are lemmas proved by `rfl` or a single `simp`.
 - **documented** rows are the remaining private declarations, and each of them has a
   docstring. In some cases the docstring replaces an existing `--` comment.
 
-Every aux step and getter row was classified against one test, and every row first proposed
-for a docstring and then kept routine was checked again by hand. A row stays routine only if it
-is pure plumbing: a cast or transport, an unfolding, an arithmetic or list fact, or a step that
-only restates its parent's hypotheses. A row that is the semantic specification of a named
-operation, or that encodes a choice such as a transparency setting, fuel, an ordering or a fast
-path, is documented. The reason column of each routine row says why it is routine.
+Every aux step, getter and unfolding row was checked by hand against one test, reading its
+body. A row stays routine only if it is pure plumbing: a cast or transport, an unfolding, an
+arithmetic or list fact, or a step that only restates its parent's hypotheses. A row is
+documented if it specifies the guard or result of a named operation, fixes an order, offset or
+convention that other code reads, is relied on by a soundness lemma for its meaning, or encodes
+a choice such as a transparency setting, fuel, an ordering or a fast path. Doubtful rows are
+documented. The reason column of each routine row says why it is routine.
 
 A private name is local to its file. The four deleted declarations had no use in their own
 file, or in any other file of the four trees. Their locations are given at `cceea3368f`:

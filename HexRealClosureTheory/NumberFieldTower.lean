@@ -78,6 +78,8 @@ private theorem defining_complex (generator : RealAlgebraicNumber) (registry : B
     RingHom.ext_int _ _
   rw [same]
 
+/-- The real interpretation of `defining generator registry` is nonzero, because its complex image
+`HexRootsTheory.toPolyℂ generator.toAlgebraic.p` has positive degree. -/
 private theorem defining_nonzero (generator : RealAlgebraicNumber) (registry : BaseContext.Registry) :
     interpret (rationalModel registry).value (rationalModel registry).zero_iff
       (defining generator registry) ≠ 0 := by
@@ -144,6 +146,8 @@ theorem generator_value (source : Presentation generator registry) :
   exact ((Trivial.Map.rational_model registry).root source.root).symm.trans
     (congrArg RealAlgebraicNumber.toReal same)
 
+/-- The model value of the rational `q`, converted from the base context by
+`source.root.conversion`, is its real cast `(q : ℝ)`. -/
 private theorem rat_value (source : Presentation generator registry) (q : Rat) :
     source.model.value (source.root.conversion.value ⟨q⟩) = (q : ℝ) := by
   exact ((source.root.conversionModel (rationalModel registry)).value
@@ -235,6 +239,8 @@ theorem pack_sign (source : Presentation generator registry)
     source.context.sign (source.pack a) = generator.signField a := by
   rw [source.model.sign, pack_value, sign_spec]
 
+/-- `source.polynomial p` is the coefficientwise map `DensePoly.Interpret.map` of `p` along
+`source.pack`. -/
 private theorem polynomial_map (source : Presentation generator registry)
     (p : DensePoly (QAdjoin generator.toAlgebraic)) :
     source.polynomial p = DensePoly.Interpret.map source.pack source.pack_zero p := by

@@ -64,6 +64,8 @@ owner whose context matches. -/
 private def retained (factory : NativeFactory) : Array Expr :=
   factory.owners.map NativeOwner.context
 
+/-- When the environment variable `HEX_NATIVE_RECORD_TRACE` is set, append `message` as one line to
+the file it names and flush; otherwise do nothing. -/
 private def diagnostic (message : String) : MetaM Unit := do
   if let some path ← IO.getEnv "HEX_NATIVE_RECORD_TRACE" then
     IO.FS.withFile path .append fun handle => do

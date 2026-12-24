@@ -236,6 +236,9 @@ structure Discovery where
   and keep the producing environment intact. -/
   known : Array KnownLookup
 
+/-- Flatten `levels` into three inventories per level, in the order packing (`entries`), sign
+(`records`), inverse (`facts`). Level `i` occupies offsets `3 * i`, `3 * i + 1` and `3 * i + 2`,
+which `replaceInventories` reads back. -/
 private def levelInventories (levels : Array Level) : Array Inventory :=
   levels.flatMap (fun level => #[⟨level.entries⟩, ⟨level.records⟩, ⟨level.facts⟩])
 

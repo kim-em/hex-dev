@@ -101,6 +101,8 @@ private def nativeOnly (term : Expr) (readers : Array Expr) : MetaM Unit := do
     if term.find? (· == reader) |>.isSome then
       throwError "native support depends on a temporary discovery reader"
 
+/-- Build the proof `⟨proofs[0], ⟨proofs[1], …, True.intro⟩⟩` with `And.intro`, matching the
+right-associated conjunction ending in `True` that `andStatements` builds. -/
 private def conjunction (proofs : Array Expr) : MetaM Expr := do
   let mut result := mkConst ``True.intro
   for proof in proofs.reverse do result ← mkAppM ``And.intro #[proof, result]
@@ -149,6 +151,8 @@ private def pointConditions (levels : Array Prefix) (read : Expr) (points : Arra
       mkLambdaFVars #[value] (← mkAppM ``Packing.eval #[reader, point, polynomial])
   return statements
 
+/-- Build the right-associated conjunction `statements[0] ∧ (statements[1] ∧ (… ∧ True))`; the
+proofs for it are built in the same order by `conjunction`. -/
 private def andStatements (statements : Array Expr) : MetaM Expr := do
   let mut statement := mkConst ``True
   for item in statements.reverse do statement ← mkAppM ``And #[item, statement]

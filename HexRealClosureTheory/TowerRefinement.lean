@@ -168,6 +168,8 @@ variable (descriptor : SignDet.Descriptor (parent.adjoin source).context.Value S
   (parent.adjoin source).context.sign (parent.adjoin source).context.signature)
 
 include model decK orderK closedK in
+/-- The shape check `RawDescriptor.wellFormed` accepts `(parent.refine encoding).mapRaw descriptor`:
+the conversion keeps the indices and signs, and `refine_degree` preserves the head degree. -/
 private theorem refine_wellFormed :
     ((parent.refine encoding).mapRaw descriptor).wellFormed = true := by
   have hw := (SignDet.RawDescriptor.check_eq descriptor.accepted).1

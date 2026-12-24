@@ -230,6 +230,7 @@ noncomputable def Context.quotientEquiv (context : Context E Ctx coeffSign paren
       exact ⟨Quotient.mk _ a, ha⟩)
 
 include hn hi in
+/-- `a.compare b` differs from `.gt` exactly when the denotation of `a` is at most that of `b`. -/
 private theorem Element.compare_ne_gt {context : Context E Ctx coeffSign parent}
     (a b : Element context) :
     a.compare b ≠ .gt ↔ a.denote f hz h1 ha hs hm hnat hsign ≤ b.denote f hz h1 ha hs hm hnat hsign := by
@@ -241,6 +242,7 @@ private theorem Element.compare_ne_gt {context : Context E Ctx coeffSign parent}
     exact lt_of_le_of_ne (not_lt.mp hlt) (Ne.symm heq)
 
 include hn hi in
+/-- `a.compare b = .lt` exactly when the denotation of `a` is less than that of `b`. -/
 private theorem Element.compare_eq_lt {context : Context E Ctx coeffSign parent}
     (a b : Element context) :
     a.compare b = .lt ↔ a.denote f hz h1 ha hs hm hnat hsign < b.denote f hz h1 ha hs hm hnat hsign := by

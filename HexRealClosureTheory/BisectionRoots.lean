@@ -27,6 +27,8 @@ open HexPolyTheory.Interpret HexSturmTheory HexRealRootsTheory.Tarski
 variable {K : Type v} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
 
 omit [Field K] [IsStrictOrderedRing K] in
+/-- For `point` in the open interval from `lower` to `upper`, a value `x ≠ point` lies in that
+interval exactly when it lies in the open interval below `point` or the one above it. -/
 private theorem interval_split (lower upper : Endpoint K) (point x : K)
     (hc : InInterval lower upper point) (hx : x ≠ point) :
     InInterval lower upper x ↔

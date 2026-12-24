@@ -29,6 +29,8 @@ staged reconstruction of `FiniteReconstruction` from the validated base history.
 namespace Hex.RealClosure.Algebraic.KernelReplay.FiniteData
 open Lean Meta
 
+/-- When the environment variable `HEX_NATIVE_ASSEMBLY_TRACE` is set, append `message` as one line
+to the file it names and flush; otherwise do nothing. -/
 private def diagnostic (message : String) : MetaM Unit := do
   if let some path ← IO.getEnv "HEX_NATIVE_ASSEMBLY_TRACE" then
     IO.FS.withFile path .append fun handle => do
@@ -91,6 +93,8 @@ private def checkProof (type proof : Expr) : MetaM Unit := do
   let _ ← auditProof proof type
   kernelCheck `__finiteNativeChain type proof
 
+/-- Kernel-check `left = right` with `checkProof` and the proof `Eq.refl left`, so the check
+succeeds only when the kernel accepts `left` and `right` as definitionally equal. -/
 private def checkEquality (left right : Expr) : MetaM Unit := do
   checkProof (← mkEq left right) (← mkEqRefl left)
 
@@ -105,6 +109,8 @@ private def retainProof (statement proof : Expr) : MetaM Expr := do
   checkProof statement proof
   return proof
 
+/-- Return a checked proof of `left = right`: `retainProof` wraps `Eq.refl right` at the stated
+equality, so the kernel check succeeds only when `left` and `right` are definitionally equal. -/
 private def retainBinding (left right : Expr) : MetaM Expr := do
   retainProof (← mkEq left right) (← mkEqRefl right)
 

@@ -90,6 +90,8 @@ private def blocked (expression : Expr) (fuel : Nat) : MetaM Expr := do
           return ← blocked major fuel
     return expression
 
+/-- When the environment variable `HEX_NATIVE_RECORD_TRACE` names a file, append `message` to it
+as one line; otherwise do nothing. -/
 private def diagnostic (message : String) : MetaM Unit := do
   if let some path ← IO.getEnv "HEX_NATIVE_RECORD_TRACE" then
     IO.FS.withFile path .append fun handle => do
