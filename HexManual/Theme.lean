@@ -50,6 +50,16 @@ header {
 .header-title, .header-title h1 {
   color: white !important;
 }
+/* Verso keeps the title on one line; below the width at which Verso centres it,
+   end a title too long for the header with an ellipsis instead of running it off
+   the edge of the screen. Just above that width, a very long title can still run
+   past the edge, as it does in Verso's own layout. */
+@container header-title (width < 1212px) {
+  .header-title h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
 
 /* ===== Section headings ===== */
 h1, h2, h3 {
