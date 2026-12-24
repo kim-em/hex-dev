@@ -1,10 +1,10 @@
 # Zero-reference dispositions
 
-The 254 source-located constants of `HexRealClosure` with no named user in the [inventory](declaration-use.json), grouped by the reason they stay. Line numbers are those of the inventory commit `349a2f35d4`. Each row gives one use or retention reason; a constant can have further uses. This change removes three of them and makes one private; they are listed at the end.
+The 254 source-located constants of `HexRealClosure` with no named user in the [inventory](declaration-use.json), grouped by the reason they stay. Line numbers are those of the inventory commit `349a2f35d4`. Each row gives one use or retention reason; a constant can have further uses. This change removes three of them, together with two declarations whose only users they were, and makes one private; these are listed at the end.
 
 ## Named in the SPEC, the overview, the manual or a module docstring (75)
 
-The SPEC ([hex-real-closure.md](../../HexRealClosure/SPEC/hex-real-closure.md)), the [overview](../../HexRealClosure/OVERVIEW.md), the manual chapter, the theory SPEC or the module docstring names each of these as part of the documented interface. The evidence column gives one such line.
+The SPEC ([hex-real-closure.md](../../HexRealClosure/SPEC/hex-real-closure.md)), the [overview](../../HexRealClosure/OVERVIEW.md), the manual chapter, the theory SPEC or the module docstring names each of these as part of the documented interface. The evidence column gives one such line. The three rows marked "named by convention only" are not named individually: the `RecordReaders` module docstring states that each reader has an `_eq` theorem.
 
 | Constant | Module:line | Evidence |
 | --- | --- | --- |
@@ -63,17 +63,17 @@ The SPEC ([hex-real-closure.md](../../HexRealClosure/SPEC/hex-real-closure.md)),
 | `Hex.RealClosure.Tower.Inclusion.comp_id` | `HexRealClosure.TowerInclusion`:111 | module docstring `HexRealClosure/TowerInclusion.lean:18` |
 | `Hex.RealClosure.Tower.Inclusion.comp_assoc` | `HexRealClosure.TowerInclusion`:117 | module docstring `HexRealClosure/TowerInclusion.lean:19` |
 | `Hex.RealClosure.Algebraic.Dag.validateCached_eq` | `HexRealClosure.SignReplay`:54 | module docstring `HexRealClosure/SignReplay.lean:19` |
-| `Hex.RealClosure.Algebraic.InverseFact.readPacketOperations_eq` | `HexRealClosure.RecordReaders`:186 | module docstring `HexRealClosure/RecordReaders.lean:21` ("Each has an `_eq` theorem") |
+| `Hex.RealClosure.Algebraic.InverseFact.readPacketOperations_eq` | `HexRealClosure.RecordReaders`:186 | named by convention only: module docstring `HexRealClosure/RecordReaders.lean:21` ("Each has an `_eq` theorem") |
 | `Hex.RealClosure.Algebraic.InverseFact.readPacket_bindings` | `HexRealClosure.InversePackets`:68 | module docstring `HexRealClosure/InversePackets.lean:21` |
 | `Hex.RealClosure.Algebraic.RootReplay.decodeDescriptor_covered` | `HexRealClosure.RootReplay`:172 | `HexManual/Chapters/HexRealClosure.lean:474` |
 | `Hex.RealClosure.Algebraic.Packing.Inverse.Equation.make?_self` | `HexRealClosure.InverseEquation`:76 | `HexManual/Chapters/HexRealClosure.lean:202` |
 | `Hex.RealClosure.Algebraic.Packing.readPacket_bindings` | `HexRealClosure.RecordPackets`:95 | module docstring `HexRealClosure/RecordPackets.lean:23` |
-| `Hex.RealClosure.Algebraic.Packing.readPacketOperations_eq` | `HexRealClosure.RecordReaders`:99 | module docstring `HexRealClosure/RecordReaders.lean:21` ("Each has an `_eq` theorem") |
+| `Hex.RealClosure.Algebraic.Packing.readPacketOperations_eq` | `HexRealClosure.RecordReaders`:99 | named by convention only: module docstring `HexRealClosure/RecordReaders.lean:21` ("Each has an `_eq` theorem") |
 | `Hex.RealClosure.Algebraic.Element.inv_zero` | `HexRealClosure.InversePacking`:189 | `HexManual/Chapters/HexRealClosure.lean:237` |
 | `Hex.RealClosure.Algebraic.Element.inv?_isNone` | `HexRealClosure.Algebraic`:759 | `HexRealClosure/SPEC/hex-real-closure.md:947` |
 | `Hex.RealClosure.Algebraic.Element.signCodec_encode` | `HexRealClosure.SignCodec`:107 | module docstring `HexRealClosure/SignCodec.lean:21` |
 | `Hex.RealClosure.Algebraic.ValueSign.readPacket_value` | `HexRealClosure.RecordPackets`:130 | module docstring `HexRealClosure/RecordPackets.lean:23` |
-| `Hex.RealClosure.Algebraic.ValueSign.readPacketOperations_eq` | `HexRealClosure.RecordReaders`:141 | module docstring `HexRealClosure/RecordReaders.lean:21` ("Each has an `_eq` theorem") |
+| `Hex.RealClosure.Algebraic.ValueSign.readPacketOperations_eq` | `HexRealClosure.RecordReaders`:141 | named by convention only: module docstring `HexRealClosure/RecordReaders.lean:21` ("Each has an `_eq` theorem") |
 | `Hex.RealClosure.Algebraic.Context.changeOps_domains` | `HexRealClosure.ContextOperations`:158 | module docstring `HexRealClosure/ContextOperations.lean:20` |
 | `Hex.RealClosure.Algebraic.Context.reencode_adjoin` | `HexRealClosure.AlgebraicReencode`:45 | `HexRealClosure/OVERVIEW.md:1531` |
 | `Hex.RealClosure.Algebraic.Context.changeOps_reduce` | `HexRealClosure.ContextOperations`:199 | module docstring `HexRealClosure/ContextOperations.lean:21` |
@@ -86,7 +86,7 @@ The SPEC ([hex-real-closure.md](../../HexRealClosure/SPEC/hex-real-closure.md)),
 
 ## Characterising lemmas of a used interface (97)
 
-Each states a property of an operation that has users, alongside sibling lemmas of the same operation that have users. The evidence column names the sibling, or the characterised definition and its user count.
+Each states a property of an operation that has users, alongside lemmas about the same or related operations that have users. The evidence column names such a lemma, or the characterised definition and its user count.
 
 | Constant | Module:line | Evidence |
 | --- | --- | --- |
@@ -190,7 +190,7 @@ Each states a property of an operation that has users, alongside sibling lemmas 
 
 ## Registered by an attribute (15)
 
-These are applied by `simp`, by the compiler (`@[csimp]`) or by `ext`, which leaves no named reference. The three `ext_iff` theorems are generated by `@[ext]` and are named in the scoped `docBlameThm` of `HexRealClosureTheory.LintTests`.
+The `@[simp]` theorems are registered in the default `simp` set, and the two `@[csimp]` theorems make the compiler replace a definition by a proved-equal implementation. No declaration in the inventory names them in its proof term. The three `ext_iff` theorems are not registered rules: `@[ext]` on the corresponding `ext` theorem generates each as a companion. They are named in the scoped `docBlameThm` of `HexRealClosureTheory.LintTests`.
 
 | Constant | Module:line | Evidence |
 | --- | --- | --- |
@@ -222,28 +222,28 @@ Each module states the axioms of its main results with a `#print axioms` check, 
 | `Hex.RealClosure.BaseContext.Polynomial.read_stale` | `HexRealClosure.BasePolynomial`:141 | `HexRealClosure/BasePolynomial.lean:237` |
 | `Hex.RealClosure.BaseContext.Element.read_stale` | `HexRealClosure.BaseCodec`:165 | `HexRealClosure/BaseCodec.lean:177` |
 | `Hex.RealClosure.BaseContext.Element.read_write` | `HexRealClosure.BaseCodec`:161 | `HexRealClosure/BaseCodec.lean:174` |
-| `Hex.RealClosure.Tower.PackedPolynomial.reprPrec_eq` | `HexRealClosure.TowerRepr`:154 | `HexRealClosure/TowerRepr.lean:220` |
-| `Hex.RealClosure.Tower.PackedRootSet.reprPrec_eq` | `HexRealClosure.TowerRepr`:200 | `HexRealClosure/TowerRepr.lean:220` |
+| `Hex.RealClosure.Tower.PackedPolynomial.reprPrec_eq` | `HexRealClosure.TowerRepr`:154 | `HexRealClosure/TowerRepr.lean:244` |
+| `Hex.RealClosure.Tower.PackedRootSet.reprPrec_eq` | `HexRealClosure.TowerRepr`:200 | `HexRealClosure/TowerRepr.lean:260` |
 | `Hex.RealClosure.Tower.Context.readRootText_write` | `HexRealClosure.RootBytes`:110 | `HexRealClosure/RootBytes.lean:266` |
 | `Hex.RealClosure.Tower.Context.readRoot_frame` | `HexRealClosure.RootFormat`:78 | `HexRealClosure/RootFormat.lean:359` |
 | `Hex.RealClosure.Tower.Context.readRootSetBytes_stale` | `HexRealClosure.RootBytes`:146 | `HexRealClosure/RootBytes.lean:314` |
 | `Hex.RealClosure.Tower.Context.readRootSetText_write` | `HexRealClosure.RootBytes`:128 | `HexRealClosure/RootBytes.lean:274` |
 | `Hex.RealClosure.Tower.Context.readPolyText_write` | `HexRealClosure.TowerBytes`:169 | `HexRealClosure/TowerBytes.lean:330` |
-| `Hex.RealClosure.Tower.Live.Request.gatherFrom?_of_success` | `HexRealClosure.SharedBase`:199 | `HexRealClosure/SharedBase.lean:263` |
+| `Hex.RealClosure.Tower.Live.Request.gatherFrom?_of_success` | `HexRealClosure.SharedBase`:199 | `HexRealClosure/SharedBase.lean:266` |
 | `Hex.RealClosure.Tower.Catalog.restoreRootSet_signature` | `HexRealClosure.RootFormat`:273 | `HexRealClosure/RootFormat.lean:367` |
 | `Hex.RealClosure.Tower.Catalog.restorePolynomialText_origin` | `HexRealClosure.RootBytes`:245 | `HexRealClosure/RootBytes.lean:306` |
 | `Hex.RealClosure.Tower.Catalog.restoreRootSetText_origin` | `HexRealClosure.RootBytes`:194 | `HexRealClosure/RootBytes.lean:290` |
 | `Hex.RealClosure.Tower.Catalog.restoreRoot_signature` | `HexRealClosure.RootFormat`:258 | `HexRealClosure/RootFormat.lean:363` |
 | `Hex.RealClosure.Tower.Catalog.restoreElementText_origin` | `HexRealClosure.RootBytes`:232 | `HexRealClosure/RootBytes.lean:298` |
 | `Hex.RealClosure.Tower.Catalog.restorePolynomialText_write` | `HexRealClosure.TowerBytes`:260 | `HexRealClosure/TowerBytes.lean:350` |
-| `Hex.RealClosure.Tower.RootSet.reprPrec_eq` | `HexRealClosure.TowerRepr`:110 | `HexRealClosure/TowerRepr.lean:220` |
+| `Hex.RealClosure.Tower.RootSet.reprPrec_eq` | `HexRealClosure.TowerRepr`:110 | `HexRealClosure/TowerRepr.lean:228` |
 | `Hex.RealClosure.Tower.Shared.addOrigin?_spec` | `HexRealClosure.LiveContext`:282 | `HexRealClosure/LiveContext.lean:703` |
 | `Hex.RealClosure.Tower.Root.readValueBytes_write` | `HexRealClosure.TowerBytes`:289 | `HexRealClosure/TowerBytes.lean:354` |
 | `Hex.RealClosure.Tower.Root.reprPrec_eq` | `HexRealClosure.TowerRepr`:82 | `HexRealClosure/TowerRepr.lean:220` |
 | `Hex.RealClosure.Tower.Root.readValueText_write` | `HexRealClosure.TowerBytes`:295 | `HexRealClosure/TowerBytes.lean:338` |
 | `Hex.RealClosure.Tower.InclusionCache.find?_insert` | `HexRealClosure.TowerCache`:186 | `HexRealClosure/TowerCache.lean:334` |
-| `Hex.RealClosure.Tower.PackedElement.reprPrec_eq` | `HexRealClosure.TowerRepr`:131 | `HexRealClosure/TowerRepr.lean:220` |
-| `Hex.RealClosure.Tower.PackedRoot.reprPrec_eq` | `HexRealClosure.TowerRepr`:177 | `HexRealClosure/TowerRepr.lean:220` |
+| `Hex.RealClosure.Tower.PackedElement.reprPrec_eq` | `HexRealClosure.TowerRepr`:131 | `HexRealClosure/TowerRepr.lean:236` |
+| `Hex.RealClosure.Tower.PackedRoot.reprPrec_eq` | `HexRealClosure.TowerRepr`:177 | `HexRealClosure/TowerRepr.lean:252` |
 | `Hex.RealClosure.Tower.Inclusion.reconcileBase?_success` | `HexRealClosure.TowerInclusion`:205 | `HexRealClosure/TowerInclusion.lean:248` |
 | `Hex.RealClosure.Algebraic.Dag.validatePacking_eq` | `HexRealClosure.PackingReplay`:140 | `HexRealClosure/PackingReplay.lean:287` |
 | `Hex.RealClosure.Algebraic.Packing.Inverse.make?_self` | `HexRealClosure.InversePacking`:111 | `HexRealClosure/InversePacking.lean:196` |
@@ -261,9 +261,9 @@ Fields of a structure. Values are built with the anonymous constructor and taken
 | `Hex.RealClosure.Tower.Registration.maps_eq` | `HexRealClosure.LiveContext`:140 | `HexRealClosure/LiveContext.lean:140` |
 | `Hex.RealClosure.Bisection.Frontier.nonempty` | `HexRealClosure.BisectionFrontier`:304 | `HexRealClosure/BisectionFrontier.lean:304` |
 
-## Rewriting steps used by `simp` (keep-used) (5)
+## Private `rfl` lemmas used by `simp` (5)
 
-Private lemmas proved by `rfl` and named in a `simp` call of their own module. `simp` applies such a lemma definitionally, so the proof term records no reference to it, and the inventory shows no user.
+Each is proved by `rfl` and named in a `simp` call of its own module. `simp` uses an `rfl` lemma by definitional unfolding, so the proof term contains no reference to it.
 
 | Constant | Module:line | Evidence |
 | --- | --- | --- |
@@ -328,7 +328,16 @@ The syntax definitions of `local notation` abbreviations. They are expanded by t
 | --- | --- | --- |
 | `Hex.RealClosure.Tower.Sample.Partition.sector?_success` | `HexRealClosure.Sample`:338 | Removed: implied by `Partition.sector?_none` (an iff) at Sample.lean:349 |
 | `Hex.RealClosure.Tower.Sample.Family.sector?_success` | `HexRealClosure.Sample`:565 | Removed: implied by `Family.sector?_none` (an iff) at Sample.lean:578 |
-| `Hex.RealClosure.Tower.Inclusion.extendBase` | `HexRealClosure.TowerInclusion`:154 | Removed: its only occurrence in the repository was its own definition |
+| `Hex.RealClosure.Tower.Inclusion.extendBase` | `HexRealClosure.TowerInclusion`:154 | Removed: no caller; its other occurrence in the repository was the `TowerInclusion` module docstring, `HexRealClosure/TowerInclusion.lean:19` |
+
+## Removed with their only users (2)
+
+These two had users at the inventory commit and are not counted above. Every one of their users is removed by this change; the user lists come from the full inventory of that commit (see the regeneration recipe in the [README](README.md)).
+
+| Constant | Module:line | Evidence |
+| --- | --- | --- |
+| `Hex.RealClosure.Tower.Conversion.extendBase` | `HexRealClosure.TowerInclusion`:124 | Removed: its users were `Conversion.extendBase_context`, `Inclusion.extendBase` and its compiler-generated `_sunfold` |
+| `Hex.RealClosure.Tower.Conversion.extendBase_context` | `HexRealClosure.TowerInclusion`:136 | Removed: its only user was `Inclusion.extendBase` |
 
 ## Made private by this change (1)
 

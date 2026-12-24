@@ -12,8 +12,8 @@ same collector and verdict rule.
   Phase-6 commit of `HexRealClosure`. There is no committed Phase-6 benchmark baseline for this
   library on this harness, so the comparison is pinned to that commit.
 - Candidate: `hexrealclosure_bench` built from `1486aa01c1`, the Phase-6 source of this change
-  before the docstrings of nine private helpers were added in `7419f591ab`. The generated code
-  of `7419f591ab` is compared with the candidate's under [Generated code](#generated-code).
+  before the later commits `7419f591ab` and `e2365989a4`. Their generated code is compared with
+  the candidate's under [Generated code](#generated-code).
 
 Both commits have the same `lean-toolchain` (`leanprover/lean4:v4.37.0`) and byte-identical
 `lake-manifest.json`. Each arm is identified by the SHA-256 of its frozen executable, recorded
@@ -37,8 +37,9 @@ adjacently in two blocks, AB then BA. Each arm is one ordinary `run` with its de
 configuration, pinned to one CPU that `scripts/bench/idle_core.py` selected and leased. Every
 completed export, stdout and stderr is retained under [run/](run/), and the unchanged rerun is
 under [rerun/](rerun/). Nothing was discarded or retried. As context only, the one-minute load
-average was 72.76 at the start of the collection and 54.04 at its end, and 50.66 during the
-rerun (192 CPUs).
+average recorded at the start of each of the 96 arms in [run/runs.json](run/runs.json) was
+between 58.65 and 124.95, with 72.76 at the first and 62.34 at the last. The 4 arms of the
+rerun ([rerun/runs.json](rerun/runs.json)) started at 50.66. The host has 192 CPUs.
 
 ## Verdict rule
 
@@ -71,23 +72,50 @@ disposition is pass. Its per-call medians in nanoseconds, from the exports:
 | rerun | AB | 125301 | 126410 |
 | rerun | BA | 126781 | 95395 |
 
-Both arms move between two levels, about 95 µs and about 126 µs, independently of the arm and
-the block, and their minima agree (about 94 µs for the baseline and 91.5 µs for the
-candidate). The difference in the first block is a change of level, not of the code.
+Each of these medians lies near one of two levels, about 95 µs and about 126 µs.
 
 ## Generated code
 
-The docstring commit `7419f591ab` changes only docstrings of private helpers in six modules.
-Its generated code was compared with the candidate's, using the classifiers of the
-`HexRealClosure` Phase-6 stack: [scripts/cclass.py](scripts/cclass.py) for C and
+Two commits follow the candidate. `7419f591ab` adds docstrings to private helpers in six
+modules. `e2365989a4` removes `Conversion.extendBase` and `Conversion.extendBase_context` from
+`TowerInclusion` and changes a docstring in `TowerCache`. The generated code of each commit was
+compared with that of the previous one. The C classifiers replace every local-variable
+identifier `v_<name>_<n>_` by one token. The IR classifiers erase the numbers of variables and
+join points (`x_N`, `block_N`) and compare lines, or the parameter lists of join points, as
+multisets; they do not check control flow or the arguments passed to a join point. The results
+below are equality under these normalizations.
+
+`1486aa01c1` → `7419f591ab`, with [scripts/cclass.py](scripts/cclass.py) for C and
 [scripts/irclass2.py](scripts/irclass2.py), which loads [scripts/irclass.py](scripts/irclass.py),
-for the IR. The results are in [c-check/](c-check/):
+for the IR (results in [c-check/](c-check/)):
 
 - Of the 157 generated C files under `HexRealClosure`, 156 are byte-identical. In
-  `TowerCache.c`, the files are equal once local-variable numbers are erased.
+  `TowerCache.c`, the files are equal once local variables are erased.
 - The compiler IR of the six changed modules (`lake lean <file> --
   -Dtrace.compiler.ir.result=true`) is identical for five. In `TowerCache`, 494 of 498
   declarations are identical; the other four differ by a reordering of lines (3) and by a
-  permutation of join-point parameters (1), with nothing else changed.
+  permutation of join-point parameters (1).
 
-The timings of the candidate therefore stand for `7419f591ab`.
+`7419f591ab` → `e2365989a4`, with [scripts/cfun.py](scripts/cfun.py)
+(md5 `6511de60859fdceaf5340175684cdae9`) for C, which compares each top-level item of a file
+separately, and [scripts/irrm.py](scripts/irrm.py) (md5 `7bb60e716e3ab4179cb048cacba53819`),
+which lists removed declarations and then applies the tests of `irclass2.py`, for the IR
+(results in [c-check/e2365989a4/](c-check/e2365989a4/)):
+
+- Of the 157 C files, 156 are byte-identical, `TowerCache.c` among them. In `TowerInclusion.c`
+  the four functions compiled from `Conversion.extendBase` (`extendBase`, `extendBase___boxed`,
+  `extendBase___lam__0` and `extendBase___lam__0___boxed`) and their prototypes are removed.
+  The other 24 function definitions are equal once local variables are erased, and in the
+  same order. Five external prototypes, for `OrderedFn.Infinitesimal.signImpl`,
+  `Tower.Context.ofBase`, `Tower.Conversion.infinitesimal`, `RationalFn.instField` and
+  `RationalFn.instDecidableEq`, are removed with the removed functions, their only callers.
+  The remaining 70 non-definition items are the same, but 12 external prototypes appear in a
+  different order.
+- The IR of `TowerCache` is identical in all 498 declarations. In `TowerInclusion` the four
+  declarations `Conversion.extendBase`, `Conversion.extendBase._boxed`,
+  `Conversion.extendBase._lam_0` and `Conversion.extendBase._lam_0._boxed` are removed, and the
+  other 21 are identical and in the same order.
+
+No benchmark or conformance driver refers to `extendBase`. The timings are those of
+`1486aa01c1`. Under these normalizations, the generated code of `e2365989a4` agrees with that
+of `1486aa01c1` apart from the removed functions and the reorderings listed above.

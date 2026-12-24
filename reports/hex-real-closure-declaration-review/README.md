@@ -1,7 +1,6 @@
 # HexRealClosure declaration review
 
-The review covers `HexRealClosure` at source commit `349a2f35d4`. This change then removes
-three declarations and makes one private ([below](#changes-made-by-this-review)).
+The inventory is taken at source commit `349a2f35d4`.
 
 The [compiled inventory](declaration-use.json) comes from
 [audit.lean.txt](audit.lean.txt), which Lake elaborates with `lake lean` from the
@@ -9,8 +8,9 @@ repository root. The producer imports every importable module of the reverse imp
 closure of the 110 `HexRealClosure` modules: the libraries `HexRealClosureTheory`,
 `HexRealCoefficients`, `HexRCF`, `HexRealTactic` and `KernelReplay`, their conformance
 and test modules, the `HexRealClosure` conformance and bench modules, and the manual
-chapters that import the library. The roots of executables are not imported, because each
-defines its own `main`; they are listed below.
+chapters that import the library. The `HexManual` umbrella, which only assembles the chapters
+with `{include}`, is not imported. The roots of executables are not imported either, because
+each defines its own `main`; they are listed below.
 
 The producer inventories only the constants of the 110 library modules. The conformance,
 bench and test modules that share the `HexRealClosure` prefix are treated as users. A
@@ -23,12 +23,15 @@ records the transitive kernel axioms of each inventoried constant.
 Each row of the inventory has the fields `name`, `module`, `kind`, `line` (of the
 declaration range), `generated`, `private`, `userCount` (the number of named constants that
 reference it), `userModules` (their modules, without repetition) and `axioms`. The names of
-the users are not recorded: across the reverse closure there are 433,756 of them, and they
-would make the file about 32 MB. Every disposition that depends on its users concerns a
-constant with no user. To regenerate the full lists, check out `349a2f35d4` and elaborate the
-producer from the repository root with `lake lean
-reports/hex-real-closure-declaration-review/audit.lean.txt`, after replacing the line
-`("userCount", toJson users.size)` by `("users", toJson (users.map Name.toString))`.
+the users are not recorded: the rows hold 433,756 declaration-to-declaration references, and
+listing them would make the file about 32 MB. Every disposition that depends on its users
+concerns a constant with no user, apart from the two removed declarations whose users are
+given in the dispositions. To regenerate the full lists, check out `349a2f35d4`, which
+contains neither the producer nor this directory, create
+`reports/hex-real-closure-declaration-review/`, copy `audit.lean.txt` from this change into
+it, replace its line `("userCount", toJson users.size),` by
+`("users", toJson (users.map Name.toString)),`, and elaborate it from the repository root with
+`lake lean reports/hex-real-closure-declaration-review/audit.lean.txt`.
 
 | Library | Constants | Source-located | Source-located with zero named users |
 | --- | ---: | ---: | ---: |
@@ -40,9 +43,9 @@ constructors and recursors. The [zero-reference dispositions](zero-references.md
 evidence for each of the 254, grouped by reason.
 
 Two kinds of use leave no reference in the inventory. A quoted name (``` ``n ```) is a
-`Name` literal. A lemma proved by `rfl` that `simp` applies is used definitionally, so the
-proof term does not mention it. The dispositions call the second kind keep-used: five private
-`rfl` lemmas named in a `simp` call of their own module.
+`Name` literal. A lemma proved by `rfl` that `simp` uses is applied by definitional unfolding,
+so the proof term does not mention it; five private `rfl` lemmas named in a `simp` call of
+their own module are of this kind.
 
 The inventory covers the import closure of the producer. It excludes the 28 executable
 roots in the reverse closure (`HexRCF.InverseFixture` and 27 `HexRealClosure` bench and
@@ -70,8 +73,8 @@ other 68 theorems, 7 carry docstrings. The remaining 61 are routine rewriting an
 steps (unfolding equations, list and cast lemmas, and the exchange-word lemmas of
 `BaseTower`) and are exempt from the docstring requirement.
 
-Of the 43 private definitions and inductive types, 3 carried docstrings at the inventory commit.
-This change adds docstrings to the 9 that encode an invariant or a choice of algorithm:
+Of the 43 private definitions and inductive types, 3 have docstrings at the inventory commit,
+and the 9 that encode an invariant or a choice of algorithm are given one:
 `BaseTower.word`, `Tower.CatalogItem`, `Tower.Catalog.find`, `Tower.findCachedRoot`,
 `BaseContext.FieldEmbedding.Cleared`, `Tower.Sample.between`, `Tower.Sample.sectors`,
 `Tower.Sample.matchesRegion` and `Tower.descriptorDecEq`. The other 31 are exempt:
@@ -90,10 +93,14 @@ This change adds docstrings to the 9 that encode an invariant or a choice of alg
 
 ## Lint
 
-`HexRealClosureTheory.LintTests` runs Batteries' `#lint` over `HexRealClosure`, with the
-environment's default linters. `HexRealClosure` has no Batteries dependency, so it cannot
-carry `@[nolint]`. The file therefore runs an explicit list of linters, four of which are
-scoped copies:
+`HexRealClosureTheory.LintTests` runs Batteries' `#lint- only … in HexRealClosure` with 15
+explicitly selected linters: `deprecatedNoSince`, `docBlame`, `impossibleInstance`,
+`nonClassInstance`, `simpComm`, `synTaut`, `unusedHavesSuffices`, `defsWithUnderscore`,
+`tacticDocs`, `tacticAlt`, `subsetDotNotationLinter`, and four scoped copies
+`realClosureDocBlameThm`, `realClosureSimpNF`, `realClosureStructureInType` and
+`realClosureUnusedArguments`, declared `@[env_linter disabled]` so that they run only when
+selected. `HexRealClosure` has no Batteries dependency, so it cannot carry `@[nolint]`; the
+copies carry the exclusions instead:
 
 - `docBlameThm` skips the generated `ofNat_ctorIdx` theorems and the three `ext_iff`
   theorems that `@[ext]` generates from `Algebraic.Element.ext`, `BaseContext.Element.ext`
@@ -112,15 +119,25 @@ The run reports no findings in 2575 declarations with 15 linters.
 
 The library contains no `native_decide`, `@[extern]`, `@[implemented_by]`, `axiom` or
 `sorry`, and it calls no external process. Its two `@[csimp]` theorems,
-`BaseContext.extend_eq_impl` and `Route.complete_eq_impl`, replace a definition by a
-proved-equal implementation.
+`BaseContext.PackedContext.extend_eq_impl` (`HexRealClosure/BaseContext.lean:449`) and
+`Isolation.Route.complete_eq_impl` (`HexRealClosure/IsolationRoots.lean:226`), replace a
+definition by a proved-equal implementation.
 
 ## Irreducibility and field claims
 
-The criterion does not apply. `HexRealClosure` exposes no irreducibility or
-field-construction claim: it never requires or asserts that a defining polynomial is
-irreducible, and the zero test of a tower element goes through sign determination (Ben-Or–Kozen–Reif) at the
-selected root rather than through a field structure.
+The library's field instances are on rational function fields and their packed carriers:
+`BaseContext.towerData` builds the iterated rational function field over `Rat` with its
+`Lean.Grind.Field` structure, `BaseContext.towerField` exposes it on `BaseContext.BaseTower`
+(`HexRealClosure/BaseTower.lean:36–49`), and the anonymous `Lean.Grind.Field` instances on
+`RealPrefix.Carrier` and `PackedContext.Carrier` (`HexRealClosure/BaseContext.lean:729` and
+`858`) return the field instance of the packed carrier.
+
+For the extension by a selected real root of a defining polynomial, the irreducibility
+criterion does not apply. Its elements (`Algebraic.Element` and `Element`) have `Inv` and
+`Div` instances (`HexRealClosure/Algebraic.lean:741–742`,
+`HexRealClosure/Element.lean:193–194`) but no field instance, the library never requires or
+asserts that a defining polynomial is irreducible, and the zero test of a tower element goes
+through sign determination (Ben-Or–Kozen–Reif) at the selected root.
 
 ## Performance
 
@@ -128,8 +145,9 @@ There is no committed Phase-6 benchmark baseline for this library on this harnes
 comparison is pinned to `dab03cf584`, the `main` commit before any Phase-6 edit. It compares
 `hexrealclosure_bench` at that commit with the build at `1486aa01c1`, the Phase-6 source of
 this change before the docstrings of the private helpers were added. The protocol, the
-results and the check that the later docstring commit leaves the generated code unchanged are
-in [hex-real-closure-phase6-comparison](../bench-results/hex-real-closure-phase6-comparison/).
+results and the comparison of the generated code of `1486aa01c1` with the final source,
+through `7419f591ab` and `e2365989a4`, are in
+[hex-real-closure-phase6-comparison](../bench-results/hex-real-closure-phase6-comparison/).
 All 24 registrations pass, one of them after its single unchanged rerun. No result hash
 differs between the arms.
 
@@ -138,8 +156,10 @@ differs between the arms.
 - Removed `Tower.Sample.Partition.sector?_success` and `Tower.Sample.Family.sector?_success`.
   Each is implied by the `sector?_none` theorem of the same structure, which characterises
   when `sector?` returns `none`.
-- Removed the definition `Tower.Inclusion.extendBase`. Its only occurrence in the repository
-  was its own definition; the module docstring of `TowerInclusion` no longer mentions it.
+- Removed the definition `Tower.Inclusion.extendBase`, which had no caller. Its other
+  occurrence was the `TowerInclusion` module docstring (`HexRealClosure/TowerInclusion.lean:19`),
+  which no longer mentions it. This left `Tower.Conversion.extendBase` and
+  `Tower.Conversion.extendBase_context` without users, and both are removed as well.
 - Made `BaseContext.BaseTower.bindings_empty` private. Its only use is a `simp only` call in
   the same module.
 - Added docstrings to the nine private helpers listed under [Private helpers](#private-helpers).
