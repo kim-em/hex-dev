@@ -32,9 +32,9 @@ structure NativeCodecs where
   factory : NativeFactory
   /-- The coefficient codec expression of the base, used at depth `0`. -/
   base : Expr
-  /-- Given the owner depth, the predecessor coefficient codec, the polynomial, the claimed sign
-and the native packet, produce a scalar sign fact expression, which `NativeFactory.readScalar`
-then checks. -/
+  /-- Build an optional scalar sign reader expression from the owner depth, the predecessor
+coefficient codec, the polynomial, the claimed sign and the native packet.
+`NativeFactory.readScalar` extracts and checks the fact when the reader succeeds. -/
   read : Nat → Expr → Expr → Expr → Expr → MetaM Expr
 
 private def fields (value : Codec.Json) : MetaM (Array Codec.Json) :=

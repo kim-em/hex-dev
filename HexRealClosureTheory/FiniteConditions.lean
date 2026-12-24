@@ -34,8 +34,9 @@ equations. Each polynomial is read with the same predecessor interpretation. -/
 structure Conditions (context : Context E Ctx coeffSign parent)
     (entries : List (Packing context)) (records : List (ValueSign context))
     (facts : List (InverseFact context)) (read : E → K) (x : K) : Prop where
-  /-- `x` is a root of the read defining polynomial in the read isolating interval, and the read
-  query polynomials have the stored derivative-sign word at `x`. -/
+  /-- `x` is a root of the interpreted defining polynomial in the open interval given by the
+  interpreted endpoints, and the interpreted query polynomials have the stored derivative-sign
+  word at `x`. -/
   selected : x ∈ Tarski.rootsIn
       (interpret (fun y : K => y) (fun _ => Iff.rfl)
         (Transport.polynomial read context.root.raw.head))

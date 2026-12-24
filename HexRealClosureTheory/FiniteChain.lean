@@ -73,7 +73,7 @@ tower, in predecessor order. Extraction does not rebuild root contexts. -/
 structure NativeChain where
   /-- The caller's packed tower context expression. -/
   context : Expr
-  /-- The retained definition of the staged base context at the bottom of the chain. -/
+  /-- The retained expression for the staged base context at the bottom of the chain. -/
   base : Expr
   /-- The retained algebraic owner contexts, one per root constructor, in predecessor order
 (the owner adjoined directly to the base first). -/

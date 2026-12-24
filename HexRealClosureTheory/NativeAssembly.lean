@@ -42,10 +42,11 @@ Fuel bounds discovery; exhausted or unregistered evidence remains an error. -/
 structure NativeAssembly where
   /-- The original owners, indexed by depth in predecessor order. -/
   factory : NativeFactory
-  /-- Build the scalar reader expression at a depth from the predecessor operations, a graph
-codec, a polynomial, a claimed sign and a JSON packet. -/
+  /-- Build the optional scalar sign reader expression at a depth from the predecessor operations,
+a graph codec, a polynomial, a claimed sign and a JSON packet. -/
   read : Nat → NativeOperations → Expr → Expr → Expr → Expr → MetaM Expr
-  /-- The request bound passed to `collectMany` when collecting predecessor records. -/
+  /-- The fuel passed to `collectMany`: the maximum number of predecessor records it adds per
+call. -/
   fuel : Nat := 500
 
 private initialize recordCache : EnvExtension (PHashMap (Array Expr) Expr) ←
