@@ -175,11 +175,11 @@ extensions used as caches, are not rows: five are in `HexRealClosureTheory/` and
 | Disposition | Count |
 | --- | ---: |
 | routine: fixture/test | 234 |
-| routine: aux step | 114 |
-| routine: trivial getter/abbrev | 17 |
+| routine: aux step | 107 |
+| routine: trivial getter/abbrev | 15 |
 | routine: unfolding/rfl/simp lemma | 3 |
 | documented (existing docstring) | 61 |
-| documented (docstring added) | 222 |
+| documented (docstring added) | 231 |
 | deleted: no use | 4 |
 
 - **fixture/test** rows are declarations of a test or conformance module. Twenty-six of

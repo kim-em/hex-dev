@@ -261,9 +261,8 @@ noncomputable def next (base : BaseContext.PackedContext registry)
   cases base with
   | pack base => exact nextBase base old ambient
 
-/-- `next` on `.pack base` unfolds to `nextBase base old ambient` by `rfl`. A public theorem whose
-body is literally `rfl` is checked as `@[defeq]` in the exported context, where non-exposed
-definitions do not unfold; such proofs stay in private wrappers. -/
+/-- The `rfl` proof of the public lemma `next_pack` (stating that `next` on `.pack base` is
+`nextBase base old ambient`), kept private. -/
 private theorem next_pack_proof {B : Type} [Lean.Grind.Field B] [DecidableEq B]
     {sign : B → Int} (base : BaseContext.Context registry B sign)
     (old : Model (Context.base base) R) (ambient : Ambient (Hex.RationalFn R)) :

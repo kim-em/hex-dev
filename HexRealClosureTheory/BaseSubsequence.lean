@@ -33,6 +33,9 @@ namespace Hex.RealClosure.BaseContext
 
 open OrderedFn OrderedFn.Oracle
 
+/-- The coefficient arrays of `f`, numerator first and denominator second.
+`RealModel.eval_interpret` reads `Prod.fst` as the numerator and `Prod.snd` as the denominator
+through `fraction_arrays`. -/
 private def fractionParts {K : Type} [Lean.Grind.Field K] [DecidableEq K]
     (f : RationalFn K) : Array K × Array K := (f.num.coeffs, f.den.coeffs)
 

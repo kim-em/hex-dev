@@ -56,9 +56,8 @@ noncomputable def Context.model? (context : Context registry)
     (following : base.Realization) (target : Tower.Model (Context.ofBase base) R) :
     Option (Tower.Model context R) := context.origin.model? following target
 
-/-- `Context.model?` unfolds to `Origin.model?` on the stored `context.origin` by `rfl`. A public
-theorem whose body is literally `rfl` is checked as `@[defeq]` in the exported context, where
-non-exposed definitions do not unfold; such proofs stay in private wrappers. -/
+/-- The `rfl` proof of the public lemma `Context.model?_origin` (stating that `Context.model?`
+is `Origin.model?` on the stored `context.origin`), kept private. -/
 private theorem Context.model?_origin_proof (context : Context registry)
     (following : base.Realization) (target : Tower.Model (Context.ofBase base) R) :
     context.model? following target = context.origin.model? following target := rfl

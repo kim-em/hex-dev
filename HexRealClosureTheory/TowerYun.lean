@@ -37,9 +37,8 @@ Zero reflection suffices even when nonzero representatives are noncanonical. -/
 noncomputable def mapPoly (p : DensePoly context.Value) : DensePoly K :=
   DensePoly.Interpret.map model.value model.zero_iff p
 
-/-- The `rfl` proof of `mapPoly_def`, kept private: a public theorem whose body is
-literally `rfl` is checked as `@[defeq]` in the exported context, where non-exposed
-definitions do not unfold. -/
+/-- The `rfl` proof of the public lemma `mapPoly_def` (stating that `model.mapPoly p` is the
+coefficientwise map `DensePoly.Interpret.map model.value model.zero_iff p`), kept private. -/
 private theorem mapPoly_def_proof (p : DensePoly context.Value) :
     model.mapPoly p = DensePoly.Interpret.map model.value model.zero_iff p := rfl
 

@@ -503,6 +503,8 @@ theorem initial_loop_bound {K : Type*} [Field K] [CharZero K] [DecidableEq K]
 private theorem hom_zero {K L : Type*} [Field K] [Field L]
     (φ : K →+* L) (x : K) : φ x = 0 ↔ x = 0 := map_eq_zero φ
 
+/-- The coefficientwise interpretation `DensePoly.Interpret.map φ` along a field homomorphism `φ`
+is injective. `loop_bound_map` and `reconstruct_map` use it to pull equalities back from `L`. -/
 private theorem interpret_injective {K L : Type*} [Field K] [Field L]
     [DecidableEq K] [DecidableEq L] (φ : K →+* L) :
     Function.Injective (DensePoly.Interpret.map φ (hom_zero φ)) := by

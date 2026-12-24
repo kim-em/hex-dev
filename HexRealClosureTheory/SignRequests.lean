@@ -29,6 +29,9 @@ request.
 
 namespace Hex.RealClosure.Algebraic
 
+/-- If `xs.mapM' f` succeeds with `ys`, then `f` sends each slot `xs[i]` to `some ys[i]`, so output
+slot `i` comes from input slot `i`. `Context.readRequests_fields` uses this to match each checked
+fact to its request. -/
 private theorem mapM_slots {α β : Type} (f : α → Option β) (xs : Array α)
     (ys : {a : Array β // a.size = xs.size}) (h : xs.mapM' f = some ys) :
     ∀ i (hi : i < xs.size), f xs[i] = some (ys.val[i]'(by omega)) := by

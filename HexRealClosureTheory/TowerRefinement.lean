@@ -151,6 +151,10 @@ private theorem refine_endpoint (endpoint : Endpoint (parent.adjoin source).cont
       endpoint.map (model.adjoin source).value := by
   cases endpoint <;> simp only [Endpoint.map, model.refine_value]
 
+/-- The Sturm domain condition `HexSturmTheory.Domain` (a nonzero squarefree polynomial, ordered
+endpoints and nonvanishing at finite endpoints) holds for the refined polynomial and endpoints
+exactly when it holds for `p`, `lower` and `upper` in the adjoined model. `refine_descriptor` uses
+it to discharge the domain premise of revalidation. -/
 private theorem refine_domain (p : DensePoly (parent.adjoin source).context.Value)
     (lower upper : Endpoint (parent.adjoin source).context.Value) :
     HexSturmTheory.Domain (model.refine encoding).value (model.refine encoding).zero_iff

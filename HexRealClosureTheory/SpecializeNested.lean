@@ -220,6 +220,8 @@ noncomputable def evalNestedFraction (fraction : Hex.RationalFn (Hex.RationalFn 
   evalNestedPolynomial (HexPolyTheory.toPolynomial fraction.num) first second /
     evalNestedPolynomial (HexPolyTheory.toPolynomial fraction.den) first second
 
+/-- Nested evaluation of the zero polynomial is `0` at every `first` and `second`.
+`nested_fraction_inv` and `nested_fraction_sign` use it in their zero branches. -/
 private theorem evalNestedPolynomial_zero (first second : ℝ) :
     evalNestedPolynomial 0 first second = 0 := by
   have mapped : mapCoefficients (fun q => evalFraction q first)
@@ -802,6 +804,8 @@ theorem mapFraction_neg (f : Hex.RationalFn (Hex.RationalFn ℝ)) (first : ℝ)
   rw [polynomial_neg]
   exact (mapFraction_represents f first).neg
 
+/-- Nested evaluation commutes with negation of a native polynomial `p`, at every `first` and
+`second`. `nested_fraction_neg` uses it for the numerator. -/
 private theorem evalNestedPolynomial_neg (p : Hex.DensePoly (Hex.RationalFn ℝ))
     (first second : ℝ) :
     evalNestedPolynomial (HexPolyTheory.toPolynomial (-p)) first second =

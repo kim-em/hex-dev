@@ -61,6 +61,9 @@ structure NativeFactory where
 owner whose context matches. -/
   owners : Array NativeOwner
 
+/-- The owner contexts of `factory`, in registration order. Native packet preparation
+(`NativeValues.prepare`) matches each owner against this list and uses the first entry that is
+definitionally equal at full transparency. -/
 private def retained (factory : NativeFactory) : Array Expr :=
   factory.owners.map NativeOwner.context
 

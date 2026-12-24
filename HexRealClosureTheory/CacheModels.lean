@@ -78,9 +78,8 @@ noncomputable def EntryModel.native {source destination : Context registry}
   target := target
   value := model.value
 
-/-- The `rfl` proof of `EntryModel.native_target`, kept private: a public theorem whose body is
-literally `rfl` is checked as `@[defeq]` in the exported context, where non-exposed
-definitions do not unfold. -/
+/-- The `rfl` proof of the public lemma `EntryModel.native_target` (stating that
+`model.native.target` is `target`), kept private. -/
 private theorem EntryModel.native_target_proof {source destination : Context registry}
     {target : Tower.Model destination R} {inclusion : Inclusion source destination}
     (model : EntryModel (reader := reader) following reference target inclusion) :
