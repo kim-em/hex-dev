@@ -763,7 +763,8 @@ took about 43, 14 and 32 ms, against 396, 123 and 2 321 ms for an all-pairs
 separation check, `List.Pairwise` and a filter of all `(2k + 1)(2r + 1)` pairs
 of cells; at `k = 4` and `r = 8` the three steps took about 15 ms (78 ms
 before). These are observations from #11700 (medians of three runs on one core),
-not a retained benchmark. The whole goal
+not a retained benchmark. A goal of this shape, reconstructed from the description
+since the goal of #11700 is not recorded,
 `∀ x, x ^ 2 - π > 0 ∨ x ^ 2 - 4π < 0 ∨ x < 2 ∨ x = 1/7 ∨ … ∨ x = 7/7`, whose
 carrier roots are `±√π` and `±2√π` (`k = 4`) and whose rational points are `2` and
 `i/7` for `i = 1, …, 7` (`r = 8`), took 9.9 s of kernel time in one run
@@ -805,9 +806,10 @@ box those steps allow. The estimate is `d` times that bound times the products p
 step, times `d + 1` times the largest coefficient bit size. It is an estimate,
 not a bound: `DensePoly.pseudoDivMod` also multiplies stored powers of the leading
 coefficient with each other, and rational sizes can grow faster. On the chains
-measured in #11800 a division estimated at 4.5·10^9 took 0.8 s and one at 1.2·10^9
-took 0.17 s (single observations, not a retained benchmark); the largest estimate
-among the existing tests is 4.5·10^9. The hard stop: every division
+measured in #11800, the time from a division estimated at 4.5·10^9 to the next guard
+call, which includes some work besides the division, was 0.83 s (one sample), and at
+1.2·10^9 it was 165 and 166 ms (two samples); these are observations, not a retained
+benchmark. The largest estimate among the existing tests is 4.5·10^9. The hard stop: every division
 runs as `DensePoly.positivePseudoDivWith` with `MvPoly.mulM`, which polls heartbeats and
 cancellation (`Finite.chainTick`) before every coefficient multiplication and, within a
 product with no one-term factor and at least 32 term products, before each row or heap
@@ -848,7 +850,8 @@ multiplication of the inputs; certificate replay also multiplies unguarded.
 `PolynomialBuild.buildResultM_pure` and `LinearAtoms.buildM_pure` show that the
 guarded construction builds the same certificates.
 For `∀ x, x ^ 2 - π > 0 ∨ x < 2 ∨ x = 1/7 ∨ … ∨ x = m/7` with `m = 8, 16, 32`
-equalities, elaborating and checking the goal took 1.8, 2.2 and 3.3 s on this split in one
+equalities, goals reconstructed from the description since those of #11619 are not
+recorded, elaborating and checking the goal took 1.8, 2.2 and 3.3 s on this split in one
 run each (profiled time excluding imports;
 `reports/data/hex-real-coefficients-p4-remeasure.json`, cases `L8`, `L16`, `L32`).
 Before the split, the failed direct search followed by purification and
@@ -905,10 +908,12 @@ sources had 75 387, 272 137 and 1 059 377 objects at `d = 6, 8, 10` and took
 283, 627 and 3 706 ms to build and check, against about 10 800 objects and 161, 111
 and 113 ms over coefficient variables (#11611, medians of three paired runs on one
 core; not a retained benchmark). In a later run with a different scope, which
-the #11611 figures cannot be compared with, the current tactic proves each of
-these goals over coefficient variables without the retry: `Hex.RCF.proveGoal`,
-the kernel check of its result and adding it as a theorem took 254, 257 and
-265 ms in one run each, and the values of the declarations it adds have 13 609,
+the #11611 figures cannot be compared with, the current tactic proves each goal of
+this family, built in MetaM with shared subterms by a driver of our own (the drivers
+of #11611 are not recorded), over coefficient variables without the retry:
+`Hex.RCF.proveGoal`, the whole of `Hex.RCF.checkProof` (term sharing, goal
+agreement, dependency checks and the kernel check) and adding the result as a
+theorem took 254, 257 and 265 ms in one run each, and the values of the declarations it adds have 13 609,
 14 131 and 14 677 expression objects in total
 (`reports/data/hex-real-coefficients-p4-remeasure.json`, cases `S6`, `S8`, `S10`). When the variables lose a relation the proof
 needs, such as `π ^ 2 = π · π` between the coefficients `π` and `π ^ 2`, the

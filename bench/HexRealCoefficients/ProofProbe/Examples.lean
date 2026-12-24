@@ -8,10 +8,11 @@ module
 
 public import HexRealCoefficients
 
-/-! `rcf` on representative goals with closed real coefficients, from the examples of the
-HexRealCoefficients SPEC: a rational power and a nested square root (algebraic coefficients
-in a common field), a guarded divisor `√2`, and three goals over `π`, which the shipped
-`HexRealCoefficients.Pi` registration encloses. -/
+/-! `rcf` on representative goals with closed real coefficients: from the examples of the
+HexRealCoefficients SPEC, a rational power and a nested square root (each an algebraic
+coefficient) and three goals over `π`, which the shipped `HexRealCoefficients.Pi`
+registration encloses; and, from the conformance suite, a goal with the guarded divisor
+`√2`. -/
 
 public section
 namespace HexRealCoefficients.ProofProbe
