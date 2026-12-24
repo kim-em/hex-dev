@@ -326,8 +326,8 @@ together with the common target, owner and cache model.
 gives the model-existence conclusion alone. The
 {name}`Hex.RealClosure.Tower.Live.Request.gatherReconciledFrom?_realize` law
 states a prefix/provider history together with an ordinary-real reader and
-domain for the original and refreshed finite live inventories. Use its returned
-history and reader together with their accompanying evidence. This is a scoped
+domain for the original and refreshed finite live inventories. Use the history
+and reader supplied by the theorem together with their accompanying evidence. This is a scoped
 reader conclusion, not an ordinary-real embedding of the whole infinitesimal
 field. It also does not supply a recursive exporter for arbitrary serialized
 tower evidence.
@@ -483,7 +483,8 @@ context. This does not build a shared arithmetic context for the whole family.
 {name}`Hex.RealClosure.Tower.Sample.partition` instead collects the ordered,
 deduplicated boundaries in one native arithmetic context.
 {name}`Hex.RealClosure.Tower.Sample.sector` is the checked sector request: it
-accepts only adjacent boundaries of the complete family. Samples retain the coefficient inclusion
+accepts a pair of adjacent boundaries of the complete family, an exterior ray
+or, for a family without boundaries, the whole line. Samples retain the coefficient inclusion
 and requested sign order. Zero polynomials contribute no boundary, since
 their sign is identically zero. The converse, that only zero produces `.all`,
 requires the model laws. A diagnostic `.all` or `.eq` fallback would lose

@@ -66,7 +66,8 @@ def entries := match base.roots (x * x * (x * x - DensePoly.C two)) with
   defining polynomial.
 - `Roots.roots` and `Tower.Context.roots` return all real roots of a
   polynomial in increasing order with their multiplicities (or `.all` for
-  zero) under the coefficient model laws, using `Yun.decompose` for the squarefree decomposition; each
+  zero) under the coefficient model laws, using `Yun.decomposeRaw` for the
+  squarefree decomposition; each
   `Tower.Root` carries its own context, `embed` and `signAt`, and
   `Root.compare` compares roots. `Roots.roots` reports an internal failure
   as `.error`; `Tower.Context.roots` returns `.all` with a diagnostic in that
@@ -114,8 +115,7 @@ theorem Context.roots_spec (model : Model parent K) (p : DensePoly parent.Value)
 The companion also proves correctness of root comparison, selected-root
 arithmetic and inversion, sample signs, enlargement and gathering, the
 rational and number-field paths, and that the relative algebraic closure of
-the base in a real closed field (the union of compatible towers) is real
-closed. Finite sign conditions are realized at ordinary real points for an
+the base in a real closed field is real closed. Finite sign conditions are realized at ordinary real points for an
 actual context, given a realization of its base (`Context.realize_values`).
 The corresponding result for a successful ordered gather, given a realization
 of its base and supplied packing records, frozen replays, owner obligations and further target values

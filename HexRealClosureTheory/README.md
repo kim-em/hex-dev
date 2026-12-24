@@ -9,8 +9,7 @@ with spec-driven development.
 interprets real algebraic towers in an ordered real closed field and proves
 that their arithmetic, signs, comparison, root lists with multiplicities,
 sample points and transports are correct, and that the relative algebraic
-closure of the base in a real closed field, the union of compatible towers,
-is real closed. It depends on
+closure of the base in a real closed field is real closed. It depends on
 [`hex-real-closure`](https://github.com/kim-em/hex-dev/tree/main/HexRealClosure),
 [`hex-sign-det-theory`](https://github.com/kim-em/hex-dev/tree/main/HexSignDetTheory),
 [`hex-sturm-theory`](https://github.com/kim-em/hex-dev/tree/main/HexSturmTheory),
@@ -79,9 +78,8 @@ example {registry : BaseContext.Registry}
   `Context.collect_success` and the transport modules: enlargement,
   gathering and re-encoding preserve values, roots and order.
 - `Union.realClosed` and `Union.algebraic`: the relative algebraic closure
-  of a fixed base in a real closed field, which contains the union of
-  compatible towers over that base, is real closed and algebraic over the
-  base.
+  of a fixed base in a real closed field is real closed and algebraic over
+  the base.
 - `Trivial.Rational.roots_eq`: the rational-base root list agrees with the rational real-algebraic path of
   [`hex-real-algebraic-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRealAlgebraicTheory);
   `NumberField.Presentation.model_eq` and the `NumberField` theorems cover
@@ -122,9 +120,11 @@ in [`hex-dev`](https://github.com/kim-em/hex-dev), under
 `adapters/HexRealClosureTheory/`: `Collection.realizeReplay` gives one
 ordinary-real reader for a successful ordered gather, given a realization of
 its base and supplied packing records, frozen replays, owner obligations and
-further target values; `Sample.check?_isSome` and
-`Tower.Live.Nested.check?_isSome` characterize success of the native claim
-checks, which return finite obligations, by the claims holding in a model;
+further target values; `Sample.check?_isSome` characterizes success of the
+native claim check, which returns finite obligations, by every claim holding
+in a model of the context, and `Tower.Live.Nested.check?_isSome` does the same
+for nested owners, each claim holding in its owner's model, with all owner
+models in one ordered real closed field;
 `Collection.realizeClaims` realizes supplied target and owner claims when the
 target check and every owner check succeed, given the same base realization,
 gather and packing records; and `Tower.Live.Nested.export?_isSome` states
