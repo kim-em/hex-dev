@@ -20,9 +20,9 @@ skipped and remain for the ordinary decider and record supplier. The option
 `Hex.RealClosure.batchLookups` (default `true`) enables this preparation.
 -/
 
-/-- When `true` (the default), batch-evaluate the eligible closed Boolean lookups found during
-dependency discovery and kernel-check the suggested successes. Preparation can run again after a
-record is inserted. -/
+/-- When `true` (the default), batch-evaluate eligible closed Boolean lookups and kernel-check the
+suggested successes: at the start of each dependency-discovery pass with remaining record fuel,
+and for the pending lookups after each record insertion. -/
 register_option Hex.RealClosure.batchLookups : Bool := {
   defValue := true
   descr := "prepare checked native lookups in bounded batches before dependency discovery"
