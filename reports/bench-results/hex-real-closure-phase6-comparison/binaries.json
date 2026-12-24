@@ -1,0 +1,16 @@
+[
+ {
+  "arm": "baseline",
+  "commit": "dab03cf584",
+  "executable": "hexrealclosure_bench",
+  "sha256": "762c23df373fa815a38c1d6057cc0699b3e2adf375fca9fcf2973ffc9a36d00c",
+  "note": "main before Phase 6; restored from the artifact cache"
+ },
+ {
+  "arm": "candidate",
+  "commit": "1486aa01c1",
+  "executable": "hexrealclosure_bench",
+  "sha256": "8cfa447085107323ad7fcf284f6c2729d6661e6355f84ed61daad5b57808cb8d",
+  "note": "Phase-6 source; linked locally by a guarded build with the artifact cache off"
+ }
+]
