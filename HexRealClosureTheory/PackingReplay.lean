@@ -51,7 +51,7 @@ fold. -/
       (Hex.SignDet.factors (Hex.SignDet.QueryReduction.operands qs n.preparation) n.system.rows[i])
       r.steps r.result
   /-- For each row, the retained data of the Tarski query of `p` on the interval `a`, `b` with the
-  row's query polynomial and stored moment. -/
+  row's query polynomial and the stored Tarski certificate `n.moments[i]`. -/
   moments : ∀ i : Fin n.size, QueryData entries records read p
     (Hex.SignDet.queryPoly (Hex.SignDet.QueryReduction.operands qs n.preparation)
       n.system.rows[i] n.reductions[i]) a b n.moments[i]

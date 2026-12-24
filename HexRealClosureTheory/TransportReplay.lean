@@ -54,8 +54,8 @@ structure NodeData (read : E → K) (S : E → Prop) (sourceSign : E → Int) (t
     (n : Hex.SignDet.Node E C) : Prop where
   /-- If `p` is nonempty, `read` keeps its leading stored coefficient nonzero. -/
   head : Leading read p
-  /-- Every stored coefficient of every query operand (the queries `qs`, or their reduced forms
-when the node has a preparation) lies in `S`. -/
+  /-- Every stored coefficient of every query operand lies in `S`: the queries `qs` when the node
+has no preparation, otherwise the `next` polynomials stored in the preparation steps. -/
   members : ∀ q ∈ Hex.SignDet.QueryReduction.operands qs n.preparation,
     ∀ i < q.size, S (q.coeff i)
   /-- If the node stores a query preparation, its reduction steps satisfy `PreparationData`. -/
