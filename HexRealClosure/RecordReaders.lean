@@ -31,23 +31,41 @@ variable [ordinaryInv : Inv E] [ordinaryDiv : Div E] [ordinaryNatCast : NatCast 
 /-- Supplied validation operations and sign reads on the original carrier,
 with literal equalities to its ordinary implementations. -/
 structure Operations (original : E → Int) where
+  /-- The supplied `One` instance. -/
   one : One E
+  /-- The supplied `Add` instance. -/
   add : Add E
+  /-- The supplied `Neg` instance. -/
   neg : Neg E
+  /-- The supplied `Sub` instance. -/
   sub : Sub E
+  /-- The supplied `Mul` instance. -/
   mul : Mul E
+  /-- The supplied `Inv` instance. -/
   inv : Inv E
+  /-- The supplied `Div` instance. -/
   div : Div E
+  /-- The supplied `NatCast` instance. -/
   natCast : NatCast E
+  /-- The supplied `One` instance is the ordinary one. -/
   one_eq : one = ordinaryOne
+  /-- The supplied `Add` instance is the ordinary one. -/
   add_eq : add = ordinaryAdd
+  /-- The supplied `Neg` instance is the ordinary one. -/
   neg_eq : neg = ordinaryNeg
+  /-- The supplied `Sub` instance is the ordinary one. -/
   sub_eq : sub = ordinarySub
+  /-- The supplied `Mul` instance is the ordinary one. -/
   mul_eq : mul = ordinaryMul
+  /-- The supplied `Inv` instance is the ordinary one. -/
   inv_eq : inv = ordinaryInv
+  /-- The supplied `Div` instance is the ordinary one. -/
   div_eq : div = ordinaryDiv
+  /-- The supplied `NatCast` instance is the ordinary one. -/
   natCast_eq : natCast = ordinaryNatCast
+  /-- The supplied sign function. -/
   sign : E → Int
+  /-- The supplied sign function is `original`. -/
   sign_eq : sign = original
 
 end Hex.RealClosure.Replay

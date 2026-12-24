@@ -33,7 +33,9 @@ variable {context : Context E Ctx coeffSign parent}
 /-- One typed inventory retains the packing equation and its checked inverse
 operation together. The inner inverse record has a checked private factory. -/
 structure InverseFact (context : Context E Ctx coeffSign parent) where
+  /-- The packing of the inverse candidate. -/
   entry : Packing context
+  /-- The checked inverse operation for `entry`. -/
   inverse : Packing.Inverse entry
 
 /-- Match the exact nonzero operand, including its original stored polynomial
@@ -60,6 +62,7 @@ theorem InverseFact.find_cons (rest : List (InverseFact context)) (key : Element
   · rfl
   · exact found
 
+/-- A fact returned by `InverseFact.find` has the requested operand. -/
 theorem InverseFact.find_argument (facts : List (InverseFact context)) (argument : Element context)
     {fact : InverseFact context} (found : InverseFact.find facts argument = some fact) :
     fact.inverse.argument = argument := by
@@ -87,6 +90,7 @@ Canonical zero follows the native zero branch and needs no inverse candidate. -/
       | some fact => fact.entry.value
       | none => (Element.missingInverse argument).val⟩
 
+/-- `Element.replayInverse` equals the default `Inv (Element context)` instance. -/
 theorem Element.replayInverse_eq (facts : List (InverseFact context)) :
     Element.replayInverse facts = (inferInstance : Inv (Element context)) := by
   apply congrArg Inv.mk
@@ -124,6 +128,8 @@ packing of its product. Equal predecessor operations keep the original owner. -/
     coeffSign parent context inverses
   ⟨fun a b => product.mul a (inverse.inv b)⟩
 
+/-- For predecessor operations equal to the ordinary ones, `Element.replayQuotient` equals the
+default `Div` instance. -/
 theorem Element.replayQuotient_eq
     (predecessorAdd : Add E) (predecessorMul : Mul E)
     (sameAdd : predecessorAdd = add) (sameMul : predecessorMul = mul)

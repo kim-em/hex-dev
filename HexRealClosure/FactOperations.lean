@@ -63,6 +63,8 @@ parameter is unused. The stored policy may evaluate native constant one. -/
       exact monic h)).2
   else p
 
+/-- For predecessor operations equal to the ordinary ones, `Context.factReduce` is
+`Context.reduce`. -/
 theorem Context.factReduce_eq (subject : Context E Ctx coeffSign parent)
     (predecessorOne : One E) (predecessorSub : Sub E) (predecessorMul : Mul E)
     (ho : predecessorOne = one) (hs : predecessorSub = sub) (hm : predecessorMul = mul) :
@@ -87,6 +89,8 @@ this extension's original carrier and packing with supplied scalar facts. -/
   letI := predecessor
   ⟨fun a b => pack (polynomial a + polynomial b)⟩
 
+/-- When the supplied predecessor addition equals the ordinary addition and `reduce =
+context.reduce`, `Element.factAdd` gives the default `Add` instance for the extension. -/
 theorem Element.factAdd_eq (predecessor : Add E) (equal : predecessor = add)
     (reduce : DensePoly E → DensePoly E) (hr : reduce = nativeReduce)
     (facts : List Fact) :
@@ -106,6 +110,8 @@ theorem Element.factAdd_eq (predecessor : Add E) (equal : predecessor = add)
   letI := predecessor
   ⟨fun a b => pack (polynomial a - polynomial b)⟩
 
+/-- When the supplied predecessor subtraction equals the ordinary subtraction and `reduce =
+context.reduce`, `Element.factSub` gives the default `Sub` instance for the extension. -/
 theorem Element.factSub_eq (predecessor : Sub E) (equal : predecessor = sub)
     (reduce : DensePoly E → DensePoly E) (hr : reduce = nativeReduce)
     (facts : List Fact) :
@@ -129,6 +135,8 @@ multiplication, followed by supplied-fact packing in the original carrier. -/
   letI := predecessorMul
   ⟨fun a b => pack (polynomial a * polynomial b)⟩
 
+/-- When the supplied predecessor addition and multiplication equal the ordinary ones and `reduce
+= context.reduce`, `Element.factMul` gives the default `Mul` instance for the extension. -/
 theorem Element.factMul_eq
     (predecessorAdd : Add E) (predecessorMul : Mul E)
     (ha : predecessorAdd = add) (hm : predecessorMul = mul)
@@ -153,6 +161,8 @@ from supplied scalar facts in the original carrier. -/
   letI := predecessor
   ⟨fun a => pack (0 - polynomial a)⟩
 
+/-- When the supplied predecessor subtraction equals the ordinary subtraction and `reduce =
+context.reduce`, `Element.factNeg` gives the default `Neg` instance for the extension. -/
 theorem Element.factNeg_eq (predecessor : Sub E) (equal : predecessor = sub)
     (reduce : DensePoly E → DensePoly E) (hr : reduce = nativeReduce)
     (facts : List Fact) :
@@ -170,6 +180,8 @@ theorem Element.factNeg_eq (predecessor : Sub E) (equal : predecessor = sub)
   letI := predecessor
   ⟨pack 1⟩
 
+/-- When the supplied predecessor `One` equals the ordinary instance and `reduce =
+context.reduce`, `Element.factOne` gives the default `One` instance for the extension. -/
 theorem Element.factOne_eq (predecessor : One E) (equal : predecessor = one)
     (reduce : DensePoly E → DensePoly E) (hr : reduce = nativeReduce)
     (facts : List Fact) :
@@ -187,6 +199,8 @@ theorem Element.factOne_eq (predecessor : One E) (equal : predecessor = one)
   letI := predecessor
   ⟨fun n => pack (DensePoly.C n)⟩
 
+/-- When the supplied predecessor `NatCast` equals the ordinary instance and `reduce =
+context.reduce`, `Element.factNatCast` gives the default `NatCast` instance for the extension. -/
 theorem Element.factNatCast_eq (predecessor : NatCast E) (equal : predecessor = natCast)
     (reduce : DensePoly E → DensePoly E) (hr : reduce = nativeReduce)
     (facts : List Fact) :
@@ -230,6 +244,8 @@ and otherwise gcd/Bézout inversion. Then pack from supplied scalar facts. -/
     | none => empty
     | some _ => pack (Element.invert head (polynomial a))⟩
 
+/-- When the supplied predecessor operations equal the ordinary ones and `reduce =
+context.reduce`, `Element.factInv` gives the default `Inv` instance for the extension. -/
 theorem Element.factInv_eq
     (predecessorOne : One E) (predecessorAdd : Add E)
     (predecessorSub : Sub E) (predecessorMul : Mul E)
@@ -269,6 +285,8 @@ multiplication. The carrier remains bound to the original context. -/
     predecessorInv predecessorDiv ho ha hs hm hi hd reduce hr facts
   ⟨fun a b => multiply.mul a (invert.inv b)⟩
 
+/-- When the supplied predecessor operations equal the ordinary ones and `reduce =
+context.reduce`, `Element.factDiv` gives the default `Div` instance for the extension. -/
 theorem Element.factDiv_eq
     (predecessorOne : One E) (predecessorAdd : Add E)
     (predecessorSub : Sub E) (predecessorMul : Mul E)

@@ -176,6 +176,7 @@ UMBRELLA_BUILD_TARGETS = {
     "HexCoveringsTheoryLintTests",
     "HexRealTacticLintTests",
     "HexVirtualSubstTheoryLintTests",
+    "HexRealClosureTheoryLintTests",
     "HexReflectLintTests",
     "HexRationalFnTests",
     "HexReleaseTests",

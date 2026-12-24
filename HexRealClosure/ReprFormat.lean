@@ -31,6 +31,7 @@ printed JSON text, so control characters in stored names are already escaped. -/
 @[expose] def quote (text : String) : String :=
   String.ofList (Codec.Token.writeTokens (Json.Value.string text).tokensLoop)
 
+/-- The UTF-8 encoding of `quote text` is the printed bytes of the JSON string `text`. -/
 theorem quote_utf8 (text : String) : (quote text).toUTF8 = (Json.Value.string text).writeBytes := by
   unfold quote Json.Value.writeBytes Codec.Token.writeBytes
   rfl

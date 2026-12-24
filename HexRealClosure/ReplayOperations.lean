@@ -44,6 +44,8 @@ this extension's original carrier and packing with complete packing records. -/
   letI := predecessor
   ⟨fun a b => pack (polynomial a + polynomial b)⟩
 
+/-- For a predecessor operation equal to the ordinary one, `Element.replayAdd` equals the default
+`Add` instance. -/
 theorem Element.replayAdd_eq (predecessor : Add E) (equal : predecessor = add)
     (entries : List Record) :
     @Element.replayAdd E Ctx zero dec one add neg sub mul inv div natCast decCtx
@@ -62,6 +64,8 @@ theorem Element.replayAdd_eq (predecessor : Add E) (equal : predecessor = add)
   letI := predecessor
   ⟨fun a b => pack (polynomial a - polynomial b)⟩
 
+/-- For a predecessor operation equal to the ordinary one, `Element.replaySub` equals the default
+`Sub` instance. -/
 theorem Element.replaySub_eq (predecessor : Sub E) (equal : predecessor = sub)
     (entries : List Record) :
     @Element.replaySub E Ctx zero dec one add neg sub mul inv div natCast decCtx
@@ -84,6 +88,8 @@ multiplication, followed by complete-record packing in the original carrier. -/
   letI := predecessorMul
   ⟨fun a b => pack (polynomial a * polynomial b)⟩
 
+/-- For predecessor operations equal to the ordinary ones, `Element.replayMul` equals the default
+`Mul` instance. -/
 theorem Element.replayMul_eq
     (predecessorAdd : Add E) (predecessorMul : Mul E)
     (ha : predecessorAdd = add) (hm : predecessorMul = mul)
@@ -107,6 +113,8 @@ from complete packing records in the original carrier. -/
   letI := predecessor
   ⟨fun a => pack (0 - polynomial a)⟩
 
+/-- For a predecessor operation equal to the ordinary one, `Element.replayNeg` equals the default
+`Neg` instance. -/
 theorem Element.replayNeg_eq (predecessor : Sub E) (equal : predecessor = sub)
     (entries : List Record) :
     @Element.replayNeg E Ctx zero dec one add neg sub mul inv div natCast decCtx
@@ -123,6 +131,8 @@ theorem Element.replayNeg_eq (predecessor : Sub E) (equal : predecessor = sub)
   letI := predecessor
   ⟨pack 1⟩
 
+/-- For a predecessor operation equal to the ordinary one, `Element.replayOne` equals the default
+`One` instance. -/
 theorem Element.replayOne_eq (predecessor : One E) (equal : predecessor = one)
     (entries : List Record) :
     @Element.replayOne E Ctx zero dec one add neg sub mul inv div natCast decCtx
@@ -139,6 +149,8 @@ theorem Element.replayOne_eq (predecessor : One E) (equal : predecessor = one)
   letI := predecessor
   ⟨fun n => pack (DensePoly.C n)⟩
 
+/-- For a predecessor operation equal to the ordinary one, `Element.replayNatCast` equals the
+default `NatCast` instance. -/
 theorem Element.replayNatCast_eq (predecessor : NatCast E) (equal : predecessor = natCast)
     (entries : List Record) :
     @Element.replayNatCast E Ctx zero dec one add neg sub mul inv div natCast decCtx
@@ -181,6 +193,8 @@ and otherwise gcd/Bézout inversion. Then pack from complete packing records. -/
     | none => empty
     | some _ => pack (Element.invert head (polynomial a))⟩
 
+/-- For predecessor operations equal to the ordinary ones, `Element.replayInv` equals the default
+`Inv` instance. -/
 theorem Element.replayInv_eq
     (predecessorOne : One E) (predecessorAdd : Add E)
     (predecessorSub : Sub E) (predecessorMul : Mul E)
@@ -219,6 +233,8 @@ multiplication. The carrier remains bound to the original context. -/
     predecessorInv predecessorDiv ho ha hs hm hi hd entries
   ⟨fun a b => multiply.mul a (invert.inv b)⟩
 
+/-- For predecessor operations equal to the ordinary ones, `Element.replayDiv` equals the default
+`Div` instance. -/
 theorem Element.replayDiv_eq
     (predecessorOne : One E) (predecessorAdd : Add E)
     (predecessorSub : Sub E) (predecessorMul : Mul E)

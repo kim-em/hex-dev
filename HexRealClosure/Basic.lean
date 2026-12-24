@@ -53,7 +53,9 @@ theorem Root.validate_context {context : Nat} (raw : SignDet.RawDescriptor Rat N
 rerun with the new literal binding; the old descriptor remains unchanged.
 Ownership of a full context and dependent objects is not supplied here. -/
 structure Rebinding {context : Nat} (source : Root context) (version : Nat) where
+  /-- The descriptor revalidated under the new version tag. -/
   target : Root version
+  /-- `target` is the result of validating the source's raw descriptor with the new version tag. -/
   checked : Root.validate version { source.raw with context := version } = some target
 
 /-- Revalidate root selection under a new context version. -/
@@ -66,19 +68,27 @@ structure Rebinding {context : Nat} (source : Root context) (version : Nat) wher
 /-- A polynomial expression at the selected root. Distinct expressions may
 denote the same value; this type carries no field instance. -/
 structure Expression {context : Nat} (d : Root context) where
+  /-- The rational polynomial representing the expression at the selected root. -/
   polynomial : DensePoly Rat
 
 namespace Expression
 
+/-- The expression of a rational polynomial. -/
 @[expose] def ofPoly {context : Nat} {d : Root context} (p : DensePoly Rat) : Expression d := ⟨p⟩
+/-- The zero polynomial expression. -/
 @[expose] def zero {context : Nat} {d : Root context} : Expression d := ⟨0⟩
+/-- The constant polynomial expression `1`. -/
 @[expose] def one {context : Nat} {d : Root context} : Expression d := ⟨1⟩
+/-- The sum of the polynomials. -/
 @[expose] def add {context : Nat} {d : Root context} (a b : Expression d) : Expression d :=
   ⟨a.polynomial + b.polynomial⟩
+/-- The negated polynomial. -/
 @[expose] def neg {context : Nat} {d : Root context} (a : Expression d) : Expression d :=
   ⟨-a.polynomial⟩
+/-- The difference of the polynomials. -/
 @[expose] def sub {context : Nat} {d : Root context} (a b : Expression d) : Expression d :=
   ⟨a.polynomial - b.polynomial⟩
+/-- The product of the polynomials. -/
 @[expose] def mul {context : Nat} {d : Root context} (a b : Expression d) : Expression d :=
   ⟨a.polynomial * b.polynomial⟩
 
@@ -147,7 +157,10 @@ end Expression
 /-- A checked head change followed by checked context rebinding. -/
 structure Refinement {context : Nat} (source : Root context)
     (head : DensePoly Rat) (lower upper : Endpoint Rat) (version : Nat) where
+  /-- The checked re-encoding with defining polynomial `head` and open interval `(lower, upper)`,
+  with joint evidence for the source root constraints. -/
   encoding : SignDet.Reencoding source head lower upper
+  /-- The rebinding of the re-encoded descriptor to the new version tag. -/
   binding : Rebinding encoding.target version
 
 /-- Check whether the cofactor selects the same root, then rebind its version.

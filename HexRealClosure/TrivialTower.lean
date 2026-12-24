@@ -32,6 +32,7 @@ the existing canonical real-algebraic carrier. The companion proves agreement
 for the rational factory and each actual selected-root extension. -/
 structure Map (parent : Tower.Context registry) : Type 1 where
   private mk ::
+  /-- The conversion of stored values to real algebraic numbers. -/
   value : parent.Value → RealAlgebraicNumber
 
 /-- Convert the native rational coefficients without changing their values. -/
@@ -39,6 +40,7 @@ def Map.rational (registry : BaseContext.Registry) :
     Map (Tower.Context.base (BaseContext.rational registry)) :=
   ⟨fun a => RealAlgebraicNumber.ofRat a.stored⟩
 
+/-- The rational map sends a stored rational to `RealAlgebraicNumber.ofRat` of it. -/
 theorem Map.rational_value (registry : BaseContext.Registry)
     (a : (Tower.Context.base (BaseContext.rational registry)).Value) :
     (Map.rational registry).value a = RealAlgebraicNumber.ofRat a.stored := by
@@ -116,6 +118,8 @@ def Map.adjoin (source : Map parent)
   let generator := source.canonical descriptor
   ⟨fun a => source.eval (parent.polynomial descriptor a) generator⟩
 
+/-- The extension map converts the coefficients of `a`'s stored polynomial using `source.value`,
+then evaluates it at the cached generator `source.canonical descriptor`. -/
 theorem Map.adjoin_value (source : Map parent)
     (descriptor : SignDet.Descriptor parent.Value Tower.Signature parent.sign parent.signature)
     (a : (parent.adjoin descriptor).context.Value) :

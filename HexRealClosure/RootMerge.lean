@@ -110,6 +110,8 @@ section Strict
 
 variable {cmp : α → α → Except ε Ordering} {same : α → α → Except ε α}
 
+/-- When `same` never succeeds, a successful `merge` returns a permutation of the concatenated
+inputs. -/
 theorem merge_perm (strict : ∀ a b c, same a b ≠ .ok c) :
     ∀ (left right : List α) {out : List α}, merge cmp same left right = .ok out →
       out.Perm (left ++ right)
@@ -151,6 +153,8 @@ theorem merge_perm (strict : ∀ a b c, same a b ≠ .ok c) :
         | ok kept => exact absurd hs (strict a b kept)
 termination_by left right => left.length + right.length
 
+/-- If `same` always returns an error and `ascend` succeeds, its runs flatten to a permutation of
+`run.reverse ++ (last :: rest)`. -/
 theorem ascend_perm (strict : ∀ a b c, same a b ≠ .ok c) (run : List α) (last : α)
     (rest : List α) {out : List (List α)}
     (split : ascend cmp same run last rest = .ok out) :
@@ -182,6 +186,8 @@ theorem ascend_perm (strict : ∀ a b c, same a b ≠ .ok c) (run : List α) (la
           subst same'
           simpa using (ih [] next tail).append_left (run.reverse ++ [last])
 
+/-- When `same` never succeeds, the runs returned by a successful `runs` flatten to a permutation
+of the input. -/
 theorem runs_perm (strict : ∀ a b c, same a b ≠ .ok c) (values : List α)
     {out : List (List α)} (split : runs cmp same values = .ok out) :
     out.flatten.Perm values := by
@@ -191,6 +197,8 @@ theorem runs_perm (strict : ∀ a b c, same a b ≠ .ok c) (values : List α)
     simp [← split]
   | cons first rest => simpa using ascend_perm strict [] first rest split
 
+/-- When `same` never succeeds, a successful `mergeRuns` returns a permutation of the flattened
+runs. -/
 theorem mergeRuns_perm (strict : ∀ a b c, same a b ≠ .ok c) (found : List (List α))
     {out : List α} (merged : mergeRuns cmp same found = .ok out) :
     out.Perm found.flatten := by

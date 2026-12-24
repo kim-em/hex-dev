@@ -87,9 +87,13 @@ contexts; rebuilding visits it in predecessor order. -/
 structure Shared (base : BaseContext.PackedContext registry)
     (owners : List (Context registry)) : Type 1 where
   private mk ::
+  /-- The conversion from the base to the shared context. -/
   input : Conversion (Context.ofBase base)
+  /-- The checked inclusion of each owner into the shared context. -/
   maps : Inclusions input.context owners
+  /-- The shared context has the declared base. -/
   base_eq : input.context.origin.base = base
+  /-- The cache of inclusions into the shared context. -/
   cache : InclusionCache input.context
 
 /-- Begin in the actual declared staged base. -/
@@ -126,9 +130,13 @@ structure Registration {base : BaseContext.PackedContext registry}
     {owners : List (Context registry)} (original : Shared base owners)
     (source : Context registry) : Type 1 where
   private mk ::
+  /-- The shared context after registering `source`. -/
   shared : Shared base (owners ++ [source])
+  /-- The inclusion of the old shared context into the new one. -/
   previous : Inclusion original.input.context shared.input.context
+  /-- The inclusion of `source` into the new shared context. -/
   newest : Inclusion source shared.input.context
+  /-- The new owner maps are the old ones composed with `previous`, followed by `newest`. -/
   maps_eq : shared.maps = (original.maps.extend previous).snoc newest
 
 /-- Rebuild an original owner's suffix from one already checked base inclusion.
@@ -430,8 +438,11 @@ returning the new positive parameter in that same target. -/
 structure SharedEnlargement {base : BaseContext.PackedContext registry}
     {owners : List (Context registry)} (original : Shared base owners) : Type 1 where
   private mk ::
+  /-- The enlarged shared context, over the base enlarged by an infinitesimal. -/
   shared : Shared base.infinitesimal owners
+  /-- The checked enlargement of the old shared context and its new parameter. -/
   checked : Enlargement original.input.context
+  /-- The enlargement ends in the new shared context. -/
   context_eq : checked.conversion.context = shared.input.context
 
 /-- The old shared target enters the exact target of the cached packet. -/
