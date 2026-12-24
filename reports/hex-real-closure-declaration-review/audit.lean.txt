@@ -869,9 +869,11 @@ open Lean Elab Command Meta
 set_option maxHeartbeats 0
 set_option maxRecDepth 4096
 
--- Reference and axiom inventory of HexRealClosure, with every importable module of its reverse
--- import closure loaded. Only the 110 modules of the library itself are inventoried; the
--- conformance, bench and test modules that share the `HexRealClosure` prefix are users.
+-- Reference and axiom inventory of HexRealClosure, with the modules of its reverse import
+-- closure loaded, except the `HexManual` umbrella and the modules that define their own `main`
+-- (Lake executable roots, the manual renderer `Main`, scripts/bench/RealClosureSignatures.lean).
+-- Only the 110 modules of the library itself are inventoried; the conformance, bench and test
+-- modules that share the `HexRealClosure` prefix are users.
 run_cmd do
   let env ← getEnv
   let library : NameSet := .ofList [

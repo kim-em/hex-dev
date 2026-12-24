@@ -80,10 +80,13 @@ Two commits follow the candidate. `7419f591ab` adds docstrings to private helper
 modules. `e2365989a4` removes `Conversion.extendBase` and `Conversion.extendBase_context` from
 `TowerInclusion` and changes a docstring in `TowerCache`. The generated code of each commit was
 compared with that of the previous one. The C classifiers replace every local-variable
-identifier `v_<name>_<n>_` by one token. The IR classifiers erase the numbers of variables and
-join points (`x_N`, `block_N`) and compare lines, or the parameter lists of join points, as
-multisets; they do not check control flow or the arguments passed to a join point. The results
-below are equality under these normalizations.
+identifier `v_<name>_<n>_` by one token. For IR declarations whose lines differ, the
+first normalization tested is renumbering variables and join points (`x_N`, `block_N`) in order
+of first occurrence. Failing that, they erase those numbers and compare the declaration's lines as a multiset; the
+join-point test also sorts each join point's parameter list before sorting all lines, jump
+lines included. These multiset tests do not check control flow or that the arguments of a jump
+correspond to the parameters of its target. The results below are the classifiers' labels,
+that is, equality under these normalizations.
 
 `1486aa01c1` → `7419f591ab`, with [scripts/cclass.py](scripts/cclass.py) for C and
 [scripts/irclass2.py](scripts/irclass2.py), which loads [scripts/irclass.py](scripts/irclass.py),
@@ -93,13 +96,14 @@ for the IR (results in [c-check/](c-check/)):
   `TowerCache.c`, the files are equal once local variables are erased.
 - The compiler IR of the six changed modules (`lake lean <file> --
   -Dtrace.compiler.ir.result=true`) is identical for five. In `TowerCache`, 494 of 498
-  declarations are identical; the other four differ by a reordering of lines (3) and by a
-  permutation of join-point parameters (1).
+  declarations are identical; the other four are labelled line reordering (3) and join-point
+  parameter permutation (1).
 
 `7419f591ab` → `e2365989a4`, with [scripts/cfun.py](scripts/cfun.py)
 (md5 `6511de60859fdceaf5340175684cdae9`) for C, which compares each top-level item of a file
 separately, and [scripts/irrm.py](scripts/irrm.py) (md5 `7bb60e716e3ab4179cb048cacba53819`),
-which lists removed declarations and then applies the tests of `irclass2.py`, for the IR
+which lists removed declarations and then applies the tests of `irclass2.py` other than the
+numeric-literal test, for the IR
 (results in [c-check/e2365989a4/](c-check/e2365989a4/)):
 
 - Of the 157 C files, 156 are byte-identical, `TowerCache.c` among them. In `TowerInclusion.c`
@@ -110,12 +114,14 @@ which lists removed declarations and then applies the tests of `irclass2.py`, fo
   `Tower.Context.ofBase`, `Tower.Conversion.infinitesimal`, `RationalFn.instField` and
   `RationalFn.instDecidableEq`, are removed with the removed functions, their only callers.
   The remaining 70 non-definition items are the same, but 12 external prototypes appear in a
-  different order.
+  different order. These 12 prototypes are declarations only, each is the same line, byte for
+  byte, in both files, and the order of C prototype declarations has no effect on the compiled
+  code.
 - The IR of `TowerCache` is identical in all 498 declarations. In `TowerInclusion` the four
   declarations `Conversion.extendBase`, `Conversion.extendBase._boxed`,
   `Conversion.extendBase._lam_0` and `Conversion.extendBase._lam_0._boxed` are removed, and the
   other 21 are identical and in the same order.
 
 No benchmark or conformance driver refers to `extendBase`. The timings are those of
-`1486aa01c1`. Under these normalizations, the generated code of `e2365989a4` agrees with that
-of `1486aa01c1` apart from the removed functions and the reorderings listed above.
+`1486aa01c1`. At each of the two steps, every declaration other than the removed functions receives one of
+the classifier labels above.

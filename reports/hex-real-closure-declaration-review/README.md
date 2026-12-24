@@ -4,13 +4,15 @@ The inventory is taken at source commit `349a2f35d4`.
 
 The [compiled inventory](declaration-use.json) comes from
 [audit.lean.txt](audit.lean.txt), which Lake elaborates with `lake lean` from the
-repository root. The producer imports every importable module of the reverse import
-closure of the 110 `HexRealClosure` modules: the libraries `HexRealClosureTheory`,
-`HexRealCoefficients`, `HexRCF`, `HexRealTactic` and `KernelReplay`, their conformance
-and test modules, the `HexRealClosure` conformance and bench modules, and the manual
-chapters that import the library. The `HexManual` umbrella, which only assembles the chapters
-with `{include}`, is not imported. The roots of executables are not imported either, because
-each defines its own `main`; they are listed below.
+repository root. The producer imports the modules of the reverse import closure of the 110 `HexRealClosure`
+modules: the libraries `HexRealClosureTheory`, `HexRealCoefficients`, `HexRCF`,
+`HexRealTactic` and `KernelReplay`, the `HexRealCoefficientsSamples` adapter library, the
+`RealClosureConsumer` example library, their conformance and test modules, the `HexRealClosure`
+conformance and bench modules, and the manual chapters that import the library. It does not
+import the `HexManual` umbrella, which only assembles the chapters with `{include}`, or the
+modules that define their own `main`: the roots of the Lake executable targets listed below,
+the manual renderer `Main`, and the standalone script
+`scripts/bench/RealClosureSignatures.lean`.
 
 The producer inventories only the constants of the 110 library modules. The conformance,
 bench and test modules that share the `HexRealClosure` prefix are treated as users. A
@@ -42,13 +44,14 @@ producer's filter, which drops internal names, auxiliary recursors, `noConfusion
 constructors and recursors. The [zero-reference dispositions](zero-references.md) give the
 evidence for each of the 254, grouped by reason.
 
-Two kinds of use leave no reference in the inventory. A quoted name (``` ``n ```) is a
-`Name` literal. A lemma proved by `rfl` that `simp` uses is applied by definitional unfolding,
-so the proof term does not mention it; five private `rfl` lemmas named in a `simp` call of
-their own module are of this kind.
+Two kinds of use can leave no reference in the inventory. A quoted name (``` ``n ```) is a
+`Name` literal. When `simp` rewrites with a lemma proved by `rfl`, its
+`implicitDefEqProofs` option (on by default) lets it omit the proof of that step, so the proof
+term need not mention the lemma. Five private `rfl` lemmas named in a `simp` call of their own
+module have no user in the inventory.
 
-The inventory covers the import closure of the producer. It excludes the 28 executable
-roots in the reverse closure (`HexRCF.InverseFixture` and 27 `HexRealClosure` bench and
+The inventory covers the import closure of the producer. It excludes the roots of the 28 Lake
+executable targets in the reverse closure (`HexRCF.InverseFixture` and 27 `HexRealClosure` bench and
 conformance drivers, among them `HexRealClosure.Bench`) and anonymous
 `#guard` and `example` commands. A missed reference of this kind can only make a used
 constant look unused, so every zero-reference constant was also searched for by name in
@@ -74,7 +77,7 @@ steps (unfolding equations, list and cast lemmas, and the exchange-word lemmas o
 `BaseTower`) and are exempt from the docstring requirement.
 
 Of the 43 private definitions and inductive types, 3 have docstrings at the inventory commit,
-and the 9 that encode an invariant or a choice of algorithm are given one:
+and the 9 that encode an invariant or a choice of algorithm require docstrings and have them:
 `BaseTower.word`, `Tower.CatalogItem`, `Tower.Catalog.find`, `Tower.findCachedRoot`,
 `BaseContext.FieldEmbedding.Cleared`, `Tower.Sample.between`, `Tower.Sample.sectors`,
 `Tower.Sample.matchesRegion` and `Tower.descriptorDecEq`. The other 31 are exempt:
@@ -151,15 +154,15 @@ through `7419f591ab` and `e2365989a4`, are in
 All 24 registrations pass, one of them after its single unchanged rerun. No result hash
 differs between the arms.
 
-## Changes made by this review
+## Removed and made private
 
 - Removed `Tower.Sample.Partition.sector?_success` and `Tower.Sample.Family.sector?_success`.
   Each is implied by the `sector?_none` theorem of the same structure, which characterises
   when `sector?` returns `none`.
-- Removed the definition `Tower.Inclusion.extendBase`, which had no caller. Its other
-  occurrence was the `TowerInclusion` module docstring (`HexRealClosure/TowerInclusion.lean:19`),
-  which no longer mentions it. This left `Tower.Conversion.extendBase` and
-  `Tower.Conversion.extendBase_context` without users, and both are removed as well.
+- Removed the definition `Tower.Inclusion.extendBase`, which has no caller; its only other
+  occurrence at the inventory commit is the `TowerInclusion` module docstring
+  (`HexRealClosure/TowerInclusion.lean:19`). Its removal leaves `Tower.Conversion.extendBase_context` without
+  a user, and the removal of that leaves `Tower.Conversion.extendBase` used only by its own
+  `Conversion.extendBase._sunfold`; both are removed as well.
 - Made `BaseContext.BaseTower.bindings_empty` private. Its only use is a `simp only` call in
   the same module.
-- Added docstrings to the nine private helpers listed under [Private helpers](#private-helpers).
