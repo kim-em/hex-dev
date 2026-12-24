@@ -28,7 +28,7 @@ variable {G : Type} [Field G] [LinearOrder G] [DecidableEq G] [IsStrictOrderedRi
 namespace Sample
 
 /-- An ordered field element has integer sign zero exactly when it is zero. -/
-theorem signCast_eq_zero {K : Type} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+theorem signCast_eq_zero {K : Type} [Field K] [LinearOrder K]
     (x : K) : ((SignType.sign x : Int)) = 0 ↔ x = 0 := by
   constructor
   · intro h

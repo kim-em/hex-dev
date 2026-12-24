@@ -141,7 +141,7 @@ namespace Expression
 
 /-- The defining polynomial of the descriptor denotes `0`, since the selected real root is a
 root of it. -/
-@[simp] theorem denote_head {context : Nat} {d : Root context} :
+theorem denote_head {context : Nat} {d : Root context} :
     (ofPoly d.raw.head : Expression d).denote = 0 := by
   have hne : realPoly d.raw.head ≠ 0 := d.head_ne_zero ratCast ratZero
   have hroot := (HexRealRootsTheory.Tarski.mem_rootsIn_iff _ hne _ _ _).mp

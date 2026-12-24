@@ -427,7 +427,7 @@ private theorem remaining_succ {K : Type*} [Field K] [DecidableEq K]
 
 /-- On a nonconstant loop state the remaining multiplicity weight strictly
 decreases. This supplies descent for rounds which emit no factor. -/
-theorem Invariant.remaining_lt {K : Type*} [Field K] [CharZero K] [DecidableEq K]
+theorem Invariant.remaining_lt {K : Type*} [Field K] [DecidableEq K]
     [IsAlgClosed K] {f v w : DensePoly K} {i : Nat}
     (h : Invariant f i v w) (hdegree : 0 < v.natDegree) :
     remaining f (i + 1) < remaining f i := by

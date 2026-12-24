@@ -136,7 +136,6 @@ theorem Shared.Model.toUnion_value {owners : List (Context registry)}
 theorem Shared.Model.algEquiv_toValue {owners : List (Context registry)}
     {shared : Shared base owners} {following : base.Realization}
     {reference : Tower.Model (Context.ofBase base) R}
-    [reader.Agrees following reference]
     (model : Shared.Model (reader := reader) shared following reference)
     (index : Fin owners.length) (a : (owners[index]).Value) :
     Presentation.algEquiv reference ((shared.presentation index a).toValue reference) =

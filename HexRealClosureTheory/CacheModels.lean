@@ -26,7 +26,7 @@ Entry models are built for the identity (`EntryModel.identity`), checked base in
 (`EntryModel.reuseRoot`), and are carried through further inclusions (`comp`, `transport`,
 `extend`), reader morphisms (`withReader`) and field embeddings into the next infinitesimal base
 (`mapBase`, `nextBase`). `Models.parent_agree` shows that a cache hit agrees with the incoming
-parent inclusion on every parent value, and `Suffix.prefixes_models` models the predecessor cache
+parent inclusion on every parent value, and `Suffix.prefixesModels` models the predecessor cache
 of a suffix of root adjunctions. `CacheRebuild` and `CacheGather` build on these.
 -/
 
@@ -407,7 +407,7 @@ variable {R : Type u} [Field R] [LinearOrder R] [DecidableEq R]
 variable [IsStrictOrderedRing R] [IsRealClosed R]
 variable {reader : OwnerReader registry R}
 
-private noncomputable def prefixes_models_proof
+private noncomputable def prefixesModelsProof
     (following : base.Realization) (reference : Tower.Model (Context.ofBase base) R)
     {source : Context registry} (suffix : Suffix source) :
     ∀ (model : Tower.Model source R), reader.read source = some model →
@@ -444,12 +444,12 @@ private noncomputable def prefixes_models_proof
 
 /-- The actual native predecessor cache of a suffix has canonical owner
 models at every retained level in its final interpretation. -/
-noncomputable def prefixes_models
+noncomputable def prefixesModels
     (following : base.Realization) (reference : Tower.Model (Context.ofBase base) R)
     {source : Context registry} (suffix : Suffix source) (model : Tower.Model source R)
     (canonical : reader.read source = some model) :
     InclusionCache.Models (reader := reader) following reference (model.extend suffix) suffix.prefixes.cache :=
-  prefixes_models_proof following reference suffix model canonical
+  prefixesModelsProof following reference suffix model canonical
 
 end Hex.RealClosure.Tower.Suffix
 

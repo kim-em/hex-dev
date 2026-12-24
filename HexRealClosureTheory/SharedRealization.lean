@@ -91,7 +91,7 @@ variable {base : BaseContext.PackedContext registry} {owners : List (Context reg
 
 /-- The next canonical base sends an original coefficient through the actual
 constant inclusion into the infinitesimal ambient. -/
-theorem Model.next_constant [IsStrictOrderedRing K] [IsRealClosed K]
+theorem Model.next_constant [IsStrictOrderedRing K]
     (reference : Tower.Model (Context.ofBase base) K) (ambient : Ambient (Hex.RationalFn K))
     (b : (Context.ofBase base).Value) :
     (Tower.Model.next base reference ambient).value (Context.baseValue base.infinitesimal
@@ -206,7 +206,7 @@ theorem Suffix.realValue_owner (base : BaseContext.PackedContext registry)
 
 omit [DecidableEq K] in
 /-- Domain membership and preserved native sign reflect exact zero. -/
-theorem Model.read_eq_zero_iff [IsStrictOrderedRing K] {context : Context registry}
+theorem Model.read_eq_zero_iff {context : Context registry}
     (model : Tower.Model context K) (interpretation : CoefficientMap model.field ℝ)
     (a : context.Value) (domain : model.domain interpretation a)
     (sign : (SignType.sign (model.read interpretation a) : Int) = context.sign a) :

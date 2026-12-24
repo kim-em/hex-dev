@@ -76,7 +76,7 @@ theorem map_mem (coefficient : F) (member : coefficient ∈ interpretation.domai
 
 omit [DecidableEq F] [DecidableEq G] in
 /-- Restriction preserves the total reader, including its outside-domain fallback. -/
-theorem comap_map {E : Type} [Field E] [DecidableEq E] (embedding : E →+* F) (a : E) :
+theorem comap_map {E : Type} [Field E] (embedding : E →+* F) (a : E) :
     (interpretation.comap embedding).map a = interpretation.map (embedding a) := by
   classical
   simp only [map, comap, Subring.mem_comap]

@@ -756,7 +756,7 @@ variable [Field R] [LinearOrder R] [IsStrictOrderedRing R] [DecidableEq R]
 
 /-- The old base embedding retains its prescribed sign after inclusion as
 constants in the enlarged semantic field. -/
-theorem mapped_base_sign {B : Type} [Lean.Grind.Field B] [DecidableEq B]
+theorem mapped_base_sign {B : Type} [Lean.Grind.Field B]
     {sign : B → Int} (f : letI : Field B := HexPolyTheory.fieldOfGrind; B →+* R)
     (hsign : ∀ a, sign a = (SignType.sign (f a) : Int))
     (ambient : Ambient (Hex.RationalFn R)) (a : B) :

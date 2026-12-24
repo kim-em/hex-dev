@@ -171,7 +171,7 @@ theorem regular_mem (interpretation : CoefficientMap F G) (a : F)
   exact IsLocalization.lift_eq _ _
 
 /-- Enlarging by regular fractions preserves the existing interpretation. -/
-theorem regular_map [DecidableEq F] [DecidableEq G] (interpretation : CoefficientMap F G) (a : F)
+theorem regular_map (interpretation : CoefficientMap F G) (a : F)
     (mem : a ∈ interpretation.domain) : interpretation.regular.map a = interpretation.map a := by
   rw [map_mem _ _ (regular_mem interpretation a mem), map_mem _ _ mem]
   let z := algebraMap interpretation.domain
@@ -186,7 +186,7 @@ theorem regular_map [DecidableEq F] [DecidableEq G] (interpretation : Coefficien
 
 /-- Regular interpretation supports division by every represented value
 whose image remains nonzero, with the expected inverse value. -/
-theorem regular_inv [DecidableEq F] [DecidableEq G]
+theorem regular_inv
     (interpretation : CoefficientMap F G) (a : F)
     (member : a ∈ interpretation.regular.domain) (nonzero : interpretation.regular.map a ≠ 0) :
     a⁻¹ ∈ interpretation.regular.domain ∧
