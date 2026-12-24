@@ -136,7 +136,6 @@ degree-two polynomial. The new selected root is one half. -/
   ⟨8, linearHead, .finite (rational 0), .finite (rational 1), [], []⟩
 
 set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 theorem linear_cached :
     letI := Element.cachedOne reduction reduction_eq facts
     letI := Element.cachedAdd reduction reduction_eq facts
@@ -199,7 +198,6 @@ theorem next_query : next.queryPoly nextQuery = unitPoly := by
     basis := selectedNode.basis}
 
 set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 theorem query_cached :
     letI := Element.cachedOne reduction reduction_eq facts
     letI := Element.cachedAdd reduction reduction_eq facts
@@ -227,7 +225,6 @@ in the second entry. -/
   ⟨#[⟨linearNode, none⟩, ⟨queryNode, none⟩], 1⟩
 
 set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 theorem graph_cached :
     letI := Element.cachedOne reduction reduction_eq facts
     letI := Element.cachedAdd reduction reduction_eq facts
@@ -268,7 +265,6 @@ theorem graph_memo :
     exact nodes.trans shape
 
 set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 /-- The actual supplied-fact validator reduces both literal entries and their
 indices in the ordinary kernel, without using the native validator theorem. -/
 theorem graph_cachedMemo :
@@ -283,7 +279,6 @@ theorem graph_cachedMemo :
   decide +kernel
 
 set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 /-- Missing the required endpoint fact blocks the same actual memo interface. -/
 example : True := by
   fail_if_success
@@ -333,7 +328,6 @@ theorem graph_selections :
         simp [Dag.select?, hl, hr, left, right, linearNode, queryNode]
 
 set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 /-- An unreachable entry with a corrupted moment rejects after its literal
 bindings pass. Foreign contexts, self references, missing selected entries,
 changed endpoints and mismatched root query lists also reject. -/
@@ -435,7 +429,6 @@ theorem rejected_cached :
   decide +kernel
 
 set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 example :
     letI := Element.cachedAdd reduction reduction_eq PackingConformance.facts
     letI := Element.cachedMul reduction reduction_eq PackingConformance.facts
@@ -451,7 +444,6 @@ example :
   · decide +kernel
 
 set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 example : True := by
   fail_if_success
     have :
@@ -468,7 +460,6 @@ example : True := by
   trivial
 
 set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 /-- Removing the sign of the exact endpoint polynomial blocks graph proof
 assembly, just as it blocks the individual tree check. -/
 example : True := by

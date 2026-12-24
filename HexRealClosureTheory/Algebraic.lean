@@ -801,7 +801,6 @@ theorem cofactor_map (a : Element context) :
           (DensePoly.Interpret.map f hz a.polynomial)))).1 := by
   exact inverseFactors_map (f := f) (hz := hz) (hs := hs) (hm := hm) (hi := hi) _ _
 
-set_option maxHeartbeats 800000 in
 include hi in
 /-- The actual gcd split keeps the selected root in the complementary factor,
 which is squarefree and relatively prime to the nonzero operand. The stored gcd
@@ -905,7 +904,6 @@ theorem cofactor_spec (a : Element context)
   · rw [Context.evalPoly, hgstored]
     exact hgval
 
-set_option maxHeartbeats 800000 in
 include hi in
 /-- The one-sided extended gcd returned for the complementary factor is an
 actual nonzero constant polynomial over the stored predecessor coefficients. -/
@@ -940,7 +938,6 @@ theorem cofactor_constant (a : Element context)
   exact ⟨eg.gcd.leadingCoeff, DensePoly.leadingCoeff_ne_zero_of_pos_size eg.gcd (by omega),
     DensePoly.eq_C_leadingCoeff_of_size_one hsize⟩
 
-set_option maxHeartbeats 800000 in
 include hi in
 /-- The exact inverse polynomial computed by inversion, from pseudo-division by a
 linear operand or from a scaled Bézout coefficient, is the inverse at the selected
