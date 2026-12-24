@@ -59,25 +59,27 @@ theorem Inverse.eval_inv (record : Inverse entry) (read : E → K)
 /-- Reached finite coefficient operations and literal replays of one packing
 and its inverse equation, retaining their exact independent query slices. -/
 structure Inverse.Data (record : Inverse entry) (read : E → K) : Prop where
-  /-- `read` transports the sign-determination replay of the packing's queries, the root's
-queries followed by `representative` and `original - representative`. -/
+  /-- Finite conditions on `read` for transporting the stored sign-determination evidence
+for the root's queries followed by `representative` and `original - representative`. -/
   packing : Transport.Finite.ReplayData read coeffSign (fun x : K => (SignType.sign x : Int))
     context.root.raw.head context.root.raw.lower context.root.raw.upper
     (context.root.raw.queries ++ [entry.representative, entry.original - entry.representative])
     entry.signs.evidence
-  /-- `read` commutes with the coefficient subtractions of `original - representative`. -/
+  /-- `read` preserves the coefficient subtractions of `original - representative` at
+every index below the larger operand size. -/
   original : Transport.Difference read entry.original entry.representative
-  /-- `read` transports the sign-determination replay of the inverse equation's queries, the
-root's queries followed by the operand and `operand * value - 1`. -/
+  /-- Finite conditions on `read` for transporting the stored sign-determination evidence
+for the root's queries followed by the operand and `operand * value - 1`. -/
   inverse : Transport.Finite.ReplayData read coeffSign (fun x : K => (SignType.sign x : Int))
     context.root.raw.head context.root.raw.lower context.root.raw.upper
     (context.root.raw.queries ++
       [record.argument.polynomial, record.argument.polynomial * entry.value.polynomial - 1])
     record.signs.evidence
-  /-- `read` commutes with the coefficient operations of the product of the operand and the
-packed value. -/
+  /-- For every pair of stored coefficients of the operand and the packed value, `read`
+preserves their product and the addition of that product to the running coefficient sum. -/
   product : Transport.Product read record.argument.polynomial entry.value.polynomial
-  /-- `read` commutes with the coefficient subtractions of that product minus `1`. -/
+  /-- `read` preserves the coefficient subtractions of that product minus `1` at every
+index below the larger operand size. -/
   difference : Transport.Difference read (record.argument.polynomial * entry.value.polynomial) 1
 
 /-- One selected point realizes every raw packing equation, inverse operation

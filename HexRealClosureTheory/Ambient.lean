@@ -62,9 +62,10 @@ variable {K : Type u} [Field K] [LinearOrder K]
 
 instance (ambient : Ambient K) : Field ambient.Carrier := ambient.field
 instance (ambient : Ambient K) : LinearOrder ambient.Carrier := ambient.order
-/-- The carrier of an ambient closure is a strictly ordered ring. -/
+/-- The stored proof `ambient.ordered`: the carrier is a strictly ordered ring for its
+field and order. -/
 instance (ambient : Ambient K) : IsStrictOrderedRing ambient.Carrier := ambient.ordered
-/-- The carrier of an ambient closure is real closed. -/
+/-- The stored proof `ambient.closed`: the carrier is real closed. -/
 instance (ambient : Ambient K) : IsRealClosed ambient.Carrier := ambient.closed
 
 variable [IsStrictOrderedRing K]
@@ -155,7 +156,8 @@ theorem coefficientHom_strictMono (model : Ambient (Hex.RationalFn L)) :
   exact model.monotone
     ((Hex.OrderedFn.Infinitesimal.C_lt a b).mpr less)
 
-/-- `coefficientHom` includes a coefficient as the constant rational function `C a`. -/
+/-- `coefficientHom model a` is the image of the constant rational function `C a` under
+`model.inclusion`. -/
 theorem coefficientHom_apply (model : Ambient (Hex.RationalFn L)) (a : L) :
     coefficientHom model a = model.inclusion (Hex.RationalFn.C a) := rfl
 

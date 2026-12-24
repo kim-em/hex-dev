@@ -474,8 +474,9 @@ structure Shared.Realized (shared : Shared base owners) (following : base.Realiz
   /-- `domain` contains `0`, `1` and natural-number casts and is closed under `+`, `-` and
   `*`, and `read` preserves these operations. -/
   closed : Transport.Closed read domain
-  /-- Pulled back along each owner's map into the shared context, `domain` is still closed
-  under the ring operations and `read` still preserves them. -/
+  /-- Pulled back along each owner's map into the shared context, `domain` contains `0`,
+  `1` and the natural-number casts and is closed under `+`, `-` and `*`, and `read`
+  preserves these constants and operations on it (`Transport.Closed`). -/
   ownerClosed : ∀ index, Transport.Closed (fun a => read (shared.value index a))
     (fun a => domain (shared.value index a))
   /-- The image of each requested operand of each owner is in `domain`, is read with the
@@ -659,7 +660,8 @@ structure Enlargement.Realized {request : Request registry} {original : Collecti
     extends toShared : result.collection.shared.Realized
       following.infinitesimal request.inventory fresh read domain where
   /-- Pulled back along the inclusion `result.previous` of the previous shared context,
-  `domain` is closed under the ring operations and `read` preserves them. -/
+  `domain` contains `0`, `1` and the natural-number casts and is closed under `+`, `-` and
+  `*`, and `read` preserves these constants and operations on it (`Transport.Closed`). -/
   previousClosed : Transport.Closed (fun a => read (result.previous.value a))
     (fun a => domain (result.previous.value a))
   /-- The image of each listed previous value is in `domain`, is read with its sign in the

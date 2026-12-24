@@ -345,7 +345,8 @@ theorem Element.infinitesimal_orderSign (context : Context registry K baseSign)
   exact InfinitesimalModel.sign_embed compatible a.stored
 
 include compatible in
-/-- The executable sign of the adjoined infinitesimal `Element.infinitesimal context` is `1`. -/
+/-- If the predecessor's sign function `baseSign` agrees with the order on `K`, the
+executable sign of the adjoined infinitesimal `Element.infinitesimal context` is `1`. -/
 theorem Element.infinitesimal_pos (context : Context registry K baseSign)
     (hs : ∀ a, baseSign a = (SignType.sign a : Int)) :
     (Element.infinitesimal context).sign = 1 := by
@@ -356,8 +357,9 @@ theorem Element.infinitesimal_pos (context : Context registry K baseSign)
     (sign_eq_one_iff.mpr (InfinitesimalModel.X_pos compatible))
 
 include compatible in
-/-- Executable comparison places the adjoined infinitesimal below the embedding of every
-positive element of the predecessor. -/
+/-- If the predecessor's sign function `baseSign` agrees with the order on `K`, executable
+comparison places the adjoined infinitesimal below the embedding of every positive element
+of the predecessor. -/
 theorem Element.infinitesimal_lt (context : Context registry K baseSign)
     (hs : ∀ a, baseSign a = (SignType.sign a : Int))
     (a : Element context) (ha : 0 < a.stored) :
@@ -375,8 +377,8 @@ theorem Element.infinitesimal_lt (context : Context registry K baseSign)
   simp [hn]
 
 include compatible in
-/-- Embedding a predecessor element into the infinitesimal extension preserves its executable
-sign. -/
+/-- If the predecessor's sign function `baseSign` agrees with the order on `K`, embedding a
+predecessor element into the infinitesimal extension preserves its executable sign. -/
 theorem Element.embed_sign (context : Context registry K baseSign)
     (hs : ∀ a, baseSign a = (SignType.sign a : Int)) (a : Element context) :
     a.embed.sign = a.sign := by

@@ -67,8 +67,8 @@ theorem Context.next_inv (a : Element (first.extend root)) :
     (Element.denote_inv f hz h1 ha hs hm hnat hsign hn hi (context := first)) a
 
 include hn hi in
-/-- The second-level interpretation sends an element to zero exactly when it is the
-canonical zero, using only the first level's proved arithmetic and zero reflection. -/
+/-- Under `Context.nextDenote`, a second-level element has value zero exactly when it is
+the canonical zero element. -/
 theorem Context.next_zero (a : Element (first.extend root)) :
     first.nextDenote f hz h1 ha hs hm hnat hsign hn hi root a = 0 ↔ a = 0 :=
   Element.denote_eq_zero (Element.denote f hz h1 ha hs hm hnat hsign (context := first))

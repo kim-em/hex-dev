@@ -35,8 +35,8 @@ structure OwnerReader (registry : BaseContext.Registry) (R : Type u)
     [Field R] [LinearOrder R] [DecidableEq R] [IsStrictOrderedRing R] [IsRealClosed R] where
   /-- The model assigned to a context, or `none` if the reader assigns no model to it. -/
   read : (context : Context registry) → Option (Tower.Model context R)
-  /-- Adjoining a root by `descriptor` gives the parent's model extended by that same
-  descriptor, so a child's model is determined by its parent's. -/
+  /-- The model read at a child is the parent's model extended by `descriptor`, and is
+  `none` when the parent has no model. -/
   adjoin : ∀ context descriptor,
     read (context.adjoin descriptor).context = (read context).map (fun model => model.adjoin descriptor)
 

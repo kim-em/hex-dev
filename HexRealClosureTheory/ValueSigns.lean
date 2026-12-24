@@ -42,8 +42,8 @@ theorem eval_sign (record : ValueSign context) (read : E → K) (x : K)
 /-- Only the actual stored polynomial's joint descriptor/query replay is
 required from the predecessor; input signs have a distinct evidence boundary. -/
 structure Data (record : ValueSign context) (read : E → K) : Prop where
-  /-- `read` transports the sign-determination replay of the root's queries followed by the
-stored value's polynomial. -/
+  /-- Finite conditions on `read` for transporting the stored sign-determination evidence
+for the root's queries followed by the stored value's polynomial. -/
   replay : Transport.Finite.ReplayData read coeffSign (fun x : K => (SignType.sign x : Int))
     context.root.raw.head context.root.raw.lower context.root.raw.upper
     (context.root.raw.queries ++ [record.value.polynomial]) record.signs.evidence

@@ -264,7 +264,8 @@ theorem ofCoeff_clean (c : E) (hc : context.cleanCoeff c = true) :
   · exact hz
 
 include hz h1 ha hs hm in
-/-- The one element is clean, since it is the embedded constant `1`. -/
+/-- If `context.cleanCoeff` accepts `0` and `1` and is closed under `+`, `-`
+and `*`, then `1`, the embedded constant `1`, is clean. -/
 theorem one_clean : (1 : Element context).isClean = true :=
   ofCoeff_clean context hz h1 ha hs hm 1 h1
 

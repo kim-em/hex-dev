@@ -418,7 +418,7 @@ theorem value_transport {context : Nat} {d : Root context}
     rw [evalCanonical_real, Root.toCanonical_real r.target, value_eq_denote]
     exact Expression.denote_transport r (⟨v.1⟩ : Expression d)
 
-/-- Rebinding an element to a new context version preserves its value. -/
+/-- Rebinding an element to the context version specified by `r` preserves its value. -/
 theorem value_rebind {context version : Nat} {d : Root context}
     (r : Rebinding d version) (a : Element d) :
     (rebind r a).value = a.value := by
@@ -430,7 +430,8 @@ theorem value_rebind {context version : Nat} {d : Root context}
     rw [evalCanonical_real, Root.toCanonical_real r.target, value_eq_denote]
     exact Expression.denote_rebind r (⟨v.1⟩ : Expression d)
 
-/-- Refining an element after a checked factor split preserves its value. -/
+/-- Repacking an element in the target of a checked root re-encoding and context
+rebinding preserves its value. -/
 theorem value_refine {context version : Nat} {d : Root context}
     {head : DensePoly Rat} {lower upper : Endpoint Rat}
     (r : Refinement d head lower upper version) (a : Element d) :

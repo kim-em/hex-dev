@@ -56,10 +56,11 @@ instance {registry : Registry} {base : PackedContext registry} (reference : base
     Field reference.Carrier := reference.field
 instance {registry : Registry} {base : PackedContext registry} (reference : base.Reference) :
     LinearOrder reference.Carrier := reference.order
-/-- The carrier of a reference field is a strictly ordered ring. -/
+/-- The stored proof `reference.ordered`: the carrier is a strictly ordered ring for its
+field and order. -/
 instance {registry : Registry} {base : PackedContext registry} (reference : base.Reference) :
     IsStrictOrderedRing reference.Carrier := reference.ordered
-/-- The carrier of a reference field is real closed. -/
+/-- The stored proof `reference.closed`: the carrier is real closed. -/
 instance {registry : Registry} {base : PackedContext registry} (reference : base.Reference) :
     IsRealClosed reference.Carrier := reference.closed
 

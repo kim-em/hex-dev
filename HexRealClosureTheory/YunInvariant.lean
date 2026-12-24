@@ -216,13 +216,13 @@ structure Invariant {K : Type*} [Field K] [DecidableEq K]
   positive : 0 < i
   /-- The current polynomial is nonzero. -/
   nonzero : v ≠ 0
-  /-- The current polynomial is squarefree: every root has multiplicity at most one. -/
+  /-- Every root in `K` of the current polynomial has multiplicity at most one. -/
   simple : ∀ x, (HexPolyTheory.toPolynomial v).rootMultiplicity x ≤ 1
   /-- The roots of the current polynomial are the roots of `f` of multiplicity at least `i`. -/
   roots : ∀ x, (HexPolyTheory.toPolynomial v).IsRoot x ↔
     i ≤ (HexPolyTheory.toPolynomial f).rootMultiplicity x
-  /-- At each root `x` of `v`, the derivative quotient `w` takes the value
-`(m - i + 1) * v'(x)`, where `m` is the multiplicity of `x` in `f`. -/
+  /-- At each root `x : K` of `v`, `w(x) = (m - i + 1) * v'(x)`, where `m` is the
+multiplicity of `x` in `f`. -/
   derivative : ∀ x, (HexPolyTheory.toPolynomial v).IsRoot x →
     (HexPolyTheory.toPolynomial w).eval x =
       (((HexPolyTheory.toPolynomial f).rootMultiplicity x : K) - (i : K) + 1) *
@@ -674,7 +674,7 @@ structure Component {K : Type*} [Field K] [DecidableEq K]
   nonconstant : 0 < entry.1.natDegree
   /-- The component polynomial is monic. -/
   monic : entry.1.Monic
-  /-- The component polynomial is squarefree: every root has multiplicity at most one. -/
+  /-- Every root in `K` of the component polynomial has multiplicity at most one. -/
   simple : ∀ x, (HexPolyTheory.toPolynomial entry.1).rootMultiplicity x ≤ 1
   /-- The roots of the component are exactly the roots of `f` with the recorded multiplicity. -/
   roots : ∀ x, (HexPolyTheory.toPolynomial entry.1).IsRoot x ↔

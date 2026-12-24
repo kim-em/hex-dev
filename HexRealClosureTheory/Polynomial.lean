@@ -347,8 +347,8 @@ theorem Element.transportPoly_coeff {context : Nat} {d : Root context}
   rw [transportPoly_eq_map, DensePoly.Interpret.map_coeff]
   exact value_transport r (p.coeff i)
 
-/-- Rebinding a polynomial to another version of the root preserves the value of every
-coefficient. -/
+/-- Rebinding a polynomial to the context version specified by `r` preserves the value of
+every coefficient. -/
 theorem Element.rebindPoly_coeff {context version : Nat} {d : Root context}
     (r : Rebinding d version) (p : DensePoly (Element d)) (i : Nat) :
     ((rebindPoly r p).coeff i).value = (p.coeff i).value := by
@@ -375,8 +375,8 @@ theorem polyDenote_transport {context : Nat} {d : Root context}
   ext i
   rw [polyDenote_coeff, polyDenote_coeff, Element.transportPoly_coeff]
 
-/-- Rebinding to another version of the root does not change the denoted polynomial
-over `Hex.RealAlgebraicNumber`. -/
+/-- Rebinding to the context version specified by `r` does not change the denoted
+polynomial over `Hex.RealAlgebraicNumber`. -/
 theorem polyDenote_rebind {context version : Nat} {d : Root context}
     (r : Rebinding d version) (p : DensePoly (Element d)) :
     polyDenote (Element.rebindPoly r p) = polyDenote p := by
