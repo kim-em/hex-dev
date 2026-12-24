@@ -237,7 +237,9 @@ private theorem linear_upper_sign {a b lower upper x : K}
     _root_.sign_pos (sub_pos.mpr bounds.2), mul_one] using signs
 
 include h1 ha hs hm hnat hsign in
-/-- The interpreted defining polynomial is squarefree, as checked by the accepted descriptor. -/
+/-- If `f` preserves and reflects zero, preserves `1`, `+`, `-`, `*` and natural-number casts,
+and agrees with `coeffSign` on signs, the interpreted defining polynomial is squarefree, as
+checked by the accepted descriptor. -/
 theorem Context.head_squarefree (context : Context E Ctx coeffSign parent) :
     Squarefree (interpret f hz context.root.raw.head) := by
   obtain ⟨_, _, hc, _⟩ := SignDet.RawDescriptor.check_eq context.root.accepted

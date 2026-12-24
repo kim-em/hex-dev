@@ -151,14 +151,16 @@ theorem InfinitesimalModel.embed_injective :
   subst g
   exact Infinitesimal.embed_injective
 
-/-- The order on the native fraction carrier induced by its injective Hahn-series embedding, in
-which `X` is a positive infinitesimal. -/
+/-- The order on the native fraction carrier induced by its injective Hahn-series embedding,
+using `compatible` to identify the native and Mathlib field structures. When `K` is an ordered
+field, `X` is a positive infinitesimal in this order. -/
 @[instance_reducible, expose] noncomputable def InfinitesimalModel.linearOrder :
     LinearOrder (RationalFn K) :=
   LinearOrder.lift' (InfinitesimalModel.embed compatible)
     (InfinitesimalModel.embed_injective compatible)
 
-/-- The induced infinitesimal order makes the fraction field a strictly ordered ring. -/
+/-- When `K` is an ordered field, the induced infinitesimal order makes the fraction field a
+strictly ordered ring. -/
 theorem InfinitesimalModel.strictOrderedRing :
     letI : Field (RationalFn K) := HexPolyTheory.fieldOfGrind
     letI : LinearOrder (RationalFn K) := InfinitesimalModel.linearOrder compatible
@@ -180,7 +182,7 @@ theorem InfinitesimalModel.sign_embed (f : RationalFn K) :
   have hm : StrictMono (InfinitesimalModel.embed compatible) := by intro a b hab; exact hab
   exact congrArg (fun s : SignType => (s : Int)) (hm.sign_comp f)
 
-/-- In the induced infinitesimal order, `X` is positive. -/
+/-- When `K` is an ordered field, `X` is positive in the induced infinitesimal order. -/
 theorem InfinitesimalModel.X_pos :
     letI : Field (RationalFn K) := HexPolyTheory.fieldOfGrind
     letI : LinearOrder (RationalFn K) := InfinitesimalModel.linearOrder compatible
@@ -191,8 +193,8 @@ theorem InfinitesimalModel.X_pos :
   change Infinitesimal.embed 0 < Infinitesimal.embed (RationalFn.X : RationalFn K)
   exact (Infinitesimal.embed_lt _ _).mp Infinitesimal.X_pos
 
-/-- In the induced infinitesimal order, `X` is smaller than every positive constant, so it is
-infinitesimal. -/
+/-- When `K` is an ordered field, `X` is smaller than every positive constant in the induced
+infinitesimal order, so it is infinitesimal. -/
 theorem InfinitesimalModel.X_lt_C (a : K) (ha : 0 < a) :
     letI : Field (RationalFn K) := HexPolyTheory.fieldOfGrind
     letI : LinearOrder (RationalFn K) := InfinitesimalModel.linearOrder compatible

@@ -313,7 +313,8 @@ structure Realized (values : (index : Fin owners.length) → List (owners[index]
     (extra : List shared.input.context.Value)
     (interpretation : CoefficientMap model.target.field ℝ) : Prop where
   /-- Each owner's domain contains `0`, `1` and natural-number casts and is closed under
-  `+`, `-` and `*`, and the owner's reader preserves these operations. -/
+  `+`, `-` and `*`, and the owner's reader preserves `0`, `1`, the natural-number casts and
+  `+`, `-` and `*` on that domain. -/
   ownerClosed : ∀ index, Transport.Closed (model.ownerRead interpretation index)
     (model.ownerDomain interpretation index)
   /-- Each requested operand of each owner is in that owner's domain and is read with its
@@ -472,7 +473,7 @@ structure Shared.Realized (shared : Shared base owners) (following : base.Realiz
     (extra : List shared.input.context.Value)
     (read : shared.input.context.Value → ℝ) (domain : shared.input.context.Value → Prop) : Prop where
   /-- `domain` contains `0`, `1` and natural-number casts and is closed under `+`, `-` and
-  `*`, and `read` preserves these operations. -/
+  `*`, and `read` preserves `0`, `1`, the natural-number casts and `+`, `-` and `*` on it. -/
   closed : Transport.Closed read domain
   /-- Pulled back along each owner's map into the shared context, `domain` contains `0`,
   `1` and the natural-number casts and is closed under `+`, `-` and `*`, and `read`

@@ -218,8 +218,8 @@ structure Invariant {K : Type*} [Field K] [DecidableEq K]
   nonzero : v ≠ 0
   /-- Every root in `K` of the current polynomial has multiplicity at most one. -/
   simple : ∀ x, (HexPolyTheory.toPolynomial v).rootMultiplicity x ≤ 1
-  /-- The roots in `K` of the current polynomial are exactly the roots in `K` of `f` of
-  multiplicity at least `i`. -/
+  /-- A point `x : K` is a root of the current polynomial exactly when its multiplicity as a
+  root of `f` is at least `i` (`rootMultiplicity`, which is `0` everywhere when `f = 0`). -/
   roots : ∀ x, (HexPolyTheory.toPolynomial v).IsRoot x ↔
     i ≤ (HexPolyTheory.toPolynomial f).rootMultiplicity x
   /-- At each root `x : K` of `v`, `w(x) = (m - i + 1) * v'(x)`, where `m` is the
@@ -677,8 +677,9 @@ structure Component {K : Type*} [Field K] [DecidableEq K]
   monic : entry.1.Monic
   /-- Every root in `K` of the component polynomial has multiplicity at most one. -/
   simple : ∀ x, (HexPolyTheory.toPolynomial entry.1).rootMultiplicity x ≤ 1
-  /-- The roots in `K` of the component are exactly the roots in `K` of `f` with the
-  recorded multiplicity. -/
+  /-- A point `x : K` is a root of the component exactly when its multiplicity as a root of
+  `f` is the recorded multiplicity (`rootMultiplicity`, which is `0` everywhere when
+  `f = 0`). -/
   roots : ∀ x, (HexPolyTheory.toPolynomial entry.1).IsRoot x ↔
     (HexPolyTheory.toPolynomial f).rootMultiplicity x = entry.2
 
