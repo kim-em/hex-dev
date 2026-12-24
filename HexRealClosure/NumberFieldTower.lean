@@ -69,7 +69,10 @@ theorem decode_payload (registry : BaseContext.Registry) (q : Rat) (n d : Int)
 The generator check is executable; semantic agreement is proved separately. -/
 structure Presentation (generator : RealAlgebraicNumber) (registry : BaseContext.Registry) : Type 1 where
   private mk ::
+  /-- The native root over the rational predecessor. -/
   root : Tower.Root (base registry)
+  /-- The Boolean equality test between the root converted by `Trivial.Map.rational` and
+  `generator` returns `true`. -/
   checked : ((Trivial.Map.rational registry).root root == generator) = true
 
 namespace Presentation
