@@ -761,10 +761,13 @@ adjacent points, and the separation check and the pair enumeration each take
 reduction of the separation check, the sortedness check and the enumeration
 took about 43, 14 and 32 ms, against 396, 123 and 2 321 ms for an all-pairs
 separation check, `List.Pairwise` and a filter of all `(2k + 1)(2r + 1)` pairs
-of cells. At `k = 4` and `r = 8` the three steps take about 15 ms (78 ms
-before), against about 12 s of kernel time for the whole goal
-`∀ x, x ^ 2 - π > 0 ∨ x ^ 2 - 4π < 0 ∨ x < 2 ∨ x = 1/7 ∨ …`, which has these
-`k` and `r`.
+of cells; at `k = 4` and `r = 8` the three steps took about 15 ms (78 ms
+before). These are observations from #11700 (medians of three runs on one core),
+not a retained benchmark. The whole goal
+`∀ x, x ^ 2 - π > 0 ∨ x ^ 2 - 4π < 0 ∨ x < 2 ∨ x = 1/7 ∨ … ∨ x = 7/7`, whose
+carrier roots are `±√π` and `±2√π` (`k = 4`) and whose rational points are `2` and
+`i/7` for `i = 1, …, 7` (`r = 8`), took 9.9 s of kernel time in one run
+(`reports/data/hex-real-coefficients-p4-remeasure.json`, case `K4`).
 
 A universal statement whose body is a disjunction, with linear atoms beside
 other atoms and no retained caller hypotheses, that the rules below do not
@@ -801,9 +804,10 @@ coefficient of the dividend and the divisor) and the monomials within the degree
 box those steps allow. The estimate is `d` times that bound times the products per
 step, times `d + 1` times the largest coefficient bit size. It is an estimate,
 not a bound: `DensePoly.pseudoDivMod` also multiplies stored powers of the leading
-coefficient with each other, and rational sizes can grow faster. On the measured chains
-a division estimated at 4.5·10^9 took 0.8 s and one at 1.2·10^9 took 0.17 s; the
-largest estimate among the existing tests is 4.5·10^9. The hard stop: every division
+coefficient with each other, and rational sizes can grow faster. On the chains
+measured in #11800 a division estimated at 4.5·10^9 took 0.8 s and one at 1.2·10^9
+took 0.17 s (single observations, not a retained benchmark); the largest estimate
+among the existing tests is 4.5·10^9. The hard stop: every division
 runs as `DensePoly.positivePseudoDivWith` with `MvPoly.mulM`, which polls heartbeats and
 cancellation (`Finite.chainTick`) before every coefficient multiplication and, within a
 product with no one-term factor and at least 32 term products, before each row or heap
@@ -843,9 +847,14 @@ is not guarded (#11790), and each chain's initial product `f * p'`, one
 multiplication of the inputs; certificate replay also multiplies unguarded.
 `PolynomialBuild.buildResultM_pure` and `LinearAtoms.buildM_pure` show that the
 guarded construction builds the same certificates.
-For `m = 8, 16, 32` equalities the tactic took 1.9, 2.2 and 3.7 s on this
-split, against 2.2, 3.8 and 9.7 s before for the failed direct search followed
-by purification and `virtual_subst` (medians of three paired runs on one core).
+For `∀ x, x ^ 2 - π > 0 ∨ x < 2 ∨ x = 1/7 ∨ … ∨ x = m/7` with `m = 8, 16, 32`
+equalities, elaborating and checking the goal took 1.8, 2.2 and 3.3 s on this split in one
+run each (profiled time excluding imports;
+`reports/data/hex-real-coefficients-p4-remeasure.json`, cases `L8`, `L16`, `L32`).
+Before the split, the failed direct search followed by purification and
+`virtual_subst` took 2.2, 3.8 and 9.7 s, against 1.9, 2.2 and 3.7 s for the split
+in the same measurement (#11619, medians of three paired runs on one core; not a
+retained benchmark).
 
 ```lean
 example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 1 < x ∧ x < 2 := by rcf
@@ -892,10 +901,13 @@ sources. Mathlib's `ring`, which `nlinarith` uses for its certificate,
 normalises an expression as a tree, so a source with shared subterms would cost
 its unshared size: for `∀ x, x ^ 2 + s_d > 0` with `s_0 = π` and `s_{k+1} = s_k
 + s_k` (a source of `d + 1` distinct subterms), the certificate proof over the
-sources has 75 387, 272 137 and 1 059 377 objects at `d = 6, 8, 10` and takes
-283, 627 and 3 706 ms to build and check; over coefficient variables it has
-about 10 800 objects at every depth and takes 161, 111 and 113 ms (medians of
-three paired runs on one core). When the variables lose a relation the proof
+sources had 75 387, 272 137 and 1 059 377 objects at `d = 6, 8, 10` and took
+283, 627 and 3 706 ms to build and check, against about 10 800 objects and 161, 111
+and 113 ms over coefficient variables (#11611, medians of three paired runs on one
+core; not a retained benchmark). Over coefficient variables, building, checking
+and adding the proof took 254, 257 and 265 ms in one run each, and the
+declarations it adds have 13 609, 14 131 and 14 677 expression objects
+(`reports/data/hex-real-coefficients-p4-remeasure.json`, cases `S6`, `S8`, `S10`). When the variables lose a relation the proof
 needs, such as `π ^ 2 = π · π` between the coefficients `π` and `π ^ 2`, the
 statement over the sources is tried next, as before, after a failure of the
 request in the first attempt, the maximum recursion depth included. Both attempts share the caller's heartbeat budget, so heartbeat
@@ -905,7 +917,8 @@ type-correct, which replacement inside a dependent argument can produce, fails
 inside the first attempt. The retry keeps `ring`'s unshared cost; a goal that
 needs it, or fails, pays for the first attempt as well. On the conformance
 suites and the real-coefficient goals of the `rcf` usefulness corpus the retry
-ran 23 times in 94 direct searches and proved none of them.
+ran 23 times in 94 direct searches and proved none of them (#11611, one
+instrumented run with an uncommitted counter; not retained).
 
 With finite enclosures the procedure is incomplete: it cannot decide a
 relation that needs an exact identity between constants, beyond the polynomial
