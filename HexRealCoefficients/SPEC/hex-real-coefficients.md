@@ -852,13 +852,14 @@ multiplication of the inputs; certificate replay also multiplies unguarded.
 guarded construction builds the same certificates.
 For `∀ x, x ^ 2 - π > 0 ∨ x < 2 ∨ x = 1/7 ∨ … ∨ x = m/7` with `m = 8, 16, 32`
 equalities, goals reconstructed from the description since those of #11619 are not
-recorded, the total profiled time of the file excluding imports (elaboration, kernel
-checking, interpretation, initialization, compilation and linting) was 1.8, 2.2 and
-3.3 s on this split in one run each
+recorded, the sum of Lean's cumulative profiler categories other than `import` (which
+still includes elaboration, kernel checking, interpretation, among it about 0.15 s of
+imported initializers, compilation and linting) was 1.8, 2.2 and 3.3 s on this split in
+one run each
 (`reports/data/hex-real-coefficients-p4-remeasure.json`, cases `L8`, `L16`, `L32`).
-Before the split, the failed direct search followed by purification and
-`virtual_subst` took 2.2, 3.8 and 9.7 s, against 1.9, 2.2 and 3.7 s for the split
-in the same measurement (#11619, medians of three paired runs on one core; not a
+In total tactic time, a different scope, the failed direct search followed by
+purification and `virtual_subst` took 2.2, 3.8 and 9.7 s before the split, against
+1.9, 2.2 and 3.7 s for the split in the same measurement (#11619, medians of three paired runs on one core; not a
 retained benchmark).
 
 ```lean
