@@ -88,7 +88,7 @@ benchmarks (`bench/HexRCF`), not to this merge-gating module.
   `FieldCells.forall_formula`, `FieldCells.exists_formula`,
   `Replay.buildCellsTotal` and `Replay.checkCells` (`FrozenReplay`,
   `PipelineCases`, `FiniteCoordinates`, `FiniteProduction`, `FiniteFieldCells`,
-  `PreparedCoefficients`);
+  `PreparedCoefficients`, and below);
 * `FieldLiteral.throwRefuted`, the report of a false fixed-field verdict
   (below);
 * the fixed-field API `Coefficients.prepareField`, the `Environment` methods
@@ -585,5 +585,131 @@ run_meta do
   logInfo m!"{results}"
 
 end Total
+
+/-! ## Frozen-certificate tampering
+
+`Replay.checkCells` checks the exact input binding (`.binding`), then that every original
+divisor has a recorded nonzero sign (`.divisor`), then the complete finite envelope of atom
+rows, every retained sign certificate included (`.evidence`), before the strict fold.
+`Finite.check` checks, in order, the precision request, the source binding, the registry and
+its provider versions, the presence of every coefficient and guard enclosure, and then each
+enclosure's subject and provider observations; each refusal below is the diagnostic of the
+first check the mutation breaks. -/
+
+section Tamper
+open Lean Meta Qq Hex.OrderedFn.Oracle
+
+private instance : SquareTwo.polynomial.CheckedIrreducible := SquareTwo.checked
+private abbrev tamperHw : atomWitness SquareTwo.polynomial SquareTwo.square := by decide
+private abbrev tamperHp : (mahlerPrec SquareTwo.polynomial : Int) ≤ SquareTwo.square.prec := by
+  decide
+private abbrev tamperRoot :=
+  SimpleRoot.ofSquare SquareTwo.polynomial SquareTwo.square tamperHw tamperHp
+private theorem tamperReal : SquareTwo.square.meetsRealAxis = true := by decide
+
+private abbrev Frozen :=
+  Replay.Certificate SquareTwo.polynomial SquareTwo.square tamperHw tamperHp Unit 1
+
+/-- `√2` as a coordinate of `ℚ(√2)`. -/
+private def rootTwo : PolyQuot SquareTwo.polynomial tamperRoot :=
+  SquareTwo.coordinate SquareTwo.square tamperHw tamperHp
+
+/-- `∃ x, x ^ 2 = √2` with the original divisor `√2`; true at `x = 2 ^ (1 / 4)`. -/
+private def frozen : Replay.Input SquareTwo.polynomial SquareTwo.square tamperHw tamperHp Unit 1 :=
+  ⟨fun _ => rootTwo, .atom ⟨MvPoly.X 1 ^ 2 - MvPoly.X 0, .eq⟩, .existsReal, [rootTwo], ()⟩
+
+/-- Replay against `frozen` of its complete certificate after `tamper`. -/
+private def replayed (tamper : Frozen → Frozen) : Option (Except Replay.Error Bool) :=
+  match Replay.buildCellsTotal frozen tamperReal 0 with
+  | .ok cert => some (Replay.checkCells frozen (tamper cert))
+  | .error _ => none
+
+-- Typical: the untampered certificate replays to the true verdict.
+#guard replayed id == some (.ok true)
+-- Adversarial: a certificate bound to the universal sentence is refused for the existential.
+#guard replayed (fun c => {c with input := {frozen with quantifier := .forallReal}}) ==
+  some (.error .binding)
+-- Adversarial: the signs are removed, so the original divisor `√2` has no recorded sign.
+#guard replayed (fun c => {c with data := {c.data with signs := {c.data.signs with entries := []}}}) ==
+  some (.error .divisor)
+-- Adversarial: the atom rows are removed.
+#guard replayed (fun c =>
+    {c with data := {c.data with rootSigns := {c.data.rootSigns with entries := []}}}) ==
+  some (.error .evidence)
+-- Adversarial: every root query recorded in the atom rows is shifted by one.
+#guard replayed (fun c => {c with data := {c.data with rootSigns := {c.data.rootSigns with
+    entries := c.data.rootSigns.entries.map fun row =>
+      {row with evidence := row.evidence.map fun query => {query with value := query.value + 1}}}}}) ==
+  some (.error .evidence)
+
+/-- A caller constant `√3`, registered here so that the kernel of this module can check its
+enclosure proofs. -/
+@[irreducible] noncomputable def rootThree : ℝ := Real.sqrt 3
+
+/-- The bounds `[1, 2]` for `√3`, at every request. -/
+def rootThreeBounds (_ : Rat) : Bounds := ⟨1, 2, by decide⟩
+
+@[rcf_constant] def rootThreeRegistration : Registration rootThree where
+  version := 1
+  approximation := rootThreeBounds
+  containment δ _ := by
+    simp only [rootThree, rootThreeBounds, Contains]
+    constructor
+    · norm_num [Real.le_sqrt]
+    · norm_num [Real.sqrt_le_iff]
+
+-- Each `Finite.check` mutation of a finite certificate for `rootThree` (registered at
+-- version 1), with the diagnostic it is refused with; the untampered certificates are
+-- accepted.
+/--
+info: [accepted,
+ accepted,
+ rcf: enclosure has a different provider subject,
+ rcf: finite certificate swaps coefficient subjects,
+ rcf: enclosure has a stale provider version,
+ rcf: finite certificate has a stale provider version,
+ rcf: enclosure has a different provider precision request,
+ rcf: finite certificate has a different precision request,
+ rcf: finite certificate omits source evidence,
+ rcf: enclosure omits or transplants provider observations,
+ rcf: enclosure repeats a provider observation]
+-/
+#guard_msgs in
+run_meta do
+  let refusal (action : MetaM Expr) : MetaM String := do
+    try discard action; pure "accepted"
+    catch error => error.toMessageData.toString
+  let leaf ← Finite.prepare q(∀ x : ℝ, x ^ 2 + rootThree > 0)
+  let leafCert ← Finite.build leaf
+  let some evidence := leaf.coefficients[0]? | throwError "missing coefficient enclosure"
+  let some observation := evidence.observations[0]? | throwError "missing provider observation"
+  let observed (observations : Array Finite.Observation) := Finite.check leaf.source
+    {leafCert with prepared := {leaf with coefficients := #[{evidence with observations}]}}
+  let guarded ← Finite.prepare q(∀ x : ℝ, x ^ 2 + 1 / rootThree > 0)
+  let guardedCert ← Finite.build guarded
+  let retagged (prepared : Finite.Prepared) := Finite.check guarded.source
+    {guardedCert with prepared}
+  let results := [
+    ← refusal (Finite.check leaf.source leafCert),
+    ← refusal (Finite.check guarded.source guardedCert),
+    -- Coefficient subjects.
+    ← refusal (observed #[{observation with subject := q((2 : ℝ))}]),
+    ← refusal (retagged {guarded with coefficients := guarded.coefficients.map fun evidence =>
+      {evidence with source := q((2 : ℝ))}}),
+    -- Provider versions.
+    ← refusal (observed #[{observation with version := 999}]),
+    ← refusal (retagged {guarded with registry := guarded.registry.map fun (name, _) =>
+      (name, mkNatLit 999)}),
+    -- Precision requests.
+    ← refusal (observed #[{observation with request := 1}]),
+    ← refusal (retagged {guarded with request := 1}),
+    -- Divisor guards.
+    ← refusal (retagged {guarded with guards := #[]}),
+    -- Enclosure observations.
+    ← refusal (observed #[]),
+    ← refusal (observed #[observation, observation])]
+  logInfo m!"{results}"
+
+end Tamper
 
 end Hex.RCF.RealCoefficients.Conformance
