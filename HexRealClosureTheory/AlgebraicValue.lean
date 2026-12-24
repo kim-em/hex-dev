@@ -179,7 +179,7 @@ theorem toValue_nat (n : Nat) :
   exact denote_nat f hz h1 ha hs hm hnat hsign hn hi n
 
 include hn hi in
-/-- The cached sign of a stored element is the sign of its value. -/
+/-- The executable sign of an element is the sign of its image under `toValue`. -/
 theorem sign_toValue (a : Element context) : a.sign =
     (SignType.sign (a.toValue f hz h1 ha hs hm hnat hsign hn hi) : Int) := by
   rw [a.sign_spec f hz h1 ha hs hm hnat hsign hn hi]

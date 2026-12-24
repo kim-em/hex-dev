@@ -69,7 +69,8 @@ for the root's queries followed by `representative` and `original - representati
 every index below the larger operand size. -/
   original : Transport.Difference read entry.original entry.representative
   /-- Finite conditions on `read` for transporting the stored sign-determination evidence
-for the root's queries followed by the operand and `operand * value - 1`. -/
+for the root's queries followed by `record.argument.polynomial` and
+`record.argument.polynomial * entry.value.polynomial - 1`. -/
   inverse : Transport.Finite.ReplayData read coeffSign (fun x : K => (SignType.sign x : Int))
     context.root.raw.head context.root.raw.lower context.root.raw.upper
     (context.root.raw.queries ++

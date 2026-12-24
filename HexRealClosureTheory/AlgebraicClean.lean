@@ -251,7 +251,8 @@ theorem zero_clean : (0 : Element context).isClean = true := by
   exact hz
 
 include hz h1 ha hs hm in
-/-- Embedding a clean predecessor coefficient as a constant element yields a clean element. -/
+/-- If `context.cleanCoeff` accepts `0` and `1` and is closed under `+`, `-` and `*`, embedding
+a clean predecessor coefficient as a constant element yields a clean element. -/
 theorem ofCoeff_clean (c : E) (hc : context.cleanCoeff c = true) :
     (ofCoeff (context := context) c).isClean = true := by
   rw [ofCoeff]
@@ -270,7 +271,8 @@ theorem one_clean : (1 : Element context).isClean = true :=
   ofCoeff_clean context hz h1 ha hs hm 1 h1
 
 include hz h1 ha hs hm in
-/-- The sum of two clean elements is clean. -/
+/-- If `context.cleanCoeff` accepts `0` and `1` and is closed under `+`, `-` and `*`, the sum
+of two clean elements is clean. -/
 theorem add_clean (a b : Element context) (hac : a.isClean = true) (hbc : b.isClean = true) :
     (a + b).isClean = true := by
   change (ofPoly (a.polynomial + b.polynomial)).isClean = true
@@ -281,7 +283,8 @@ theorem add_clean (a b : Element context) (hac : a.isClean = true) (hbc : b.isCl
     ((Clean.array_iff context.cleanCoeff hz _).mp hbc)
 
 include hz h1 ha hs hm in
-/-- The difference of two clean elements is clean. -/
+/-- If `context.cleanCoeff` accepts `0` and `1` and is closed under `+`, `-` and `*`, the
+difference of two clean elements is clean. -/
 theorem sub_clean (a b : Element context) (hac : a.isClean = true) (hbc : b.isClean = true) :
     (a - b).isClean = true := by
   change (ofPoly (a.polynomial - b.polynomial)).isClean = true
@@ -292,7 +295,8 @@ theorem sub_clean (a b : Element context) (hac : a.isClean = true) (hbc : b.isCl
     ((Clean.array_iff context.cleanCoeff hz _).mp hbc)
 
 include hz h1 ha hs hm in
-/-- The product of two clean elements is clean. -/
+/-- If `context.cleanCoeff` accepts `0` and `1` and is closed under `+`, `-` and `*`, the
+product of two clean elements is clean. -/
 theorem mul_clean (a b : Element context) (hac : a.isClean = true) (hbc : b.isClean = true) :
     (a * b).isClean = true := by
   change (ofPoly (a.polynomial * b.polynomial)).isClean = true
@@ -303,7 +307,8 @@ theorem mul_clean (a b : Element context) (hac : a.isClean = true) (hbc : b.isCl
     ((Clean.array_iff context.cleanCoeff hz _).mp hbc)
 
 include hz h1 ha hs hm in
-/-- The negation of a clean element is clean. -/
+/-- If `context.cleanCoeff` accepts `0` and `1` and is closed under `+`, `-` and `*`, the
+negation of a clean element is clean. -/
 theorem neg_clean (a : Element context) (hac : a.isClean = true) : (-a).isClean = true := by
   change (ofPoly (0 - a.polynomial)).isClean = true
   apply ofPoly_clean context hz h1 ha hs hm

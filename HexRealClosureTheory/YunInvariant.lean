@@ -218,7 +218,8 @@ structure Invariant {K : Type*} [Field K] [DecidableEq K]
   nonzero : v ≠ 0
   /-- Every root in `K` of the current polynomial has multiplicity at most one. -/
   simple : ∀ x, (HexPolyTheory.toPolynomial v).rootMultiplicity x ≤ 1
-  /-- The roots of the current polynomial are the roots of `f` of multiplicity at least `i`. -/
+  /-- The roots in `K` of the current polynomial are exactly the roots in `K` of `f` of
+  multiplicity at least `i`. -/
   roots : ∀ x, (HexPolyTheory.toPolynomial v).IsRoot x ↔
     i ≤ (HexPolyTheory.toPolynomial f).rootMultiplicity x
   /-- At each root `x : K` of `v`, `w(x) = (m - i + 1) * v'(x)`, where `m` is the
@@ -676,7 +677,8 @@ structure Component {K : Type*} [Field K] [DecidableEq K]
   monic : entry.1.Monic
   /-- Every root in `K` of the component polynomial has multiplicity at most one. -/
   simple : ∀ x, (HexPolyTheory.toPolynomial entry.1).rootMultiplicity x ≤ 1
-  /-- The roots of the component are exactly the roots of `f` with the recorded multiplicity. -/
+  /-- The roots in `K` of the component are exactly the roots in `K` of `f` with the
+  recorded multiplicity. -/
   roots : ∀ x, (HexPolyTheory.toPolynomial entry.1).IsRoot x ↔
     (HexPolyTheory.toPolynomial f).rootMultiplicity x = entry.2
 

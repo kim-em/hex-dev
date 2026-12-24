@@ -401,8 +401,9 @@ variable (exact : ∀ a b, cmp a b = .ok (compare (v a) (v b)))
 
 include exact
 
-/-- With an exact comparator, `merge` succeeds whenever the interpreted values of the
-two lists are distinct; the equality handler is never called. -/
+/-- If the comparator always returns the comparison of the interpreted values (`exact`),
+`merge` succeeds whenever the interpreted values of `left ++ right` are pairwise distinct;
+the equality handler is never called. -/
 theorem merge_success :
     ∀ (left right : List α), ((left ++ right).map v).Nodup →
       ∃ out, merge cmp same left right = .ok out
@@ -432,8 +433,9 @@ theorem merge_success :
       exact ⟨b :: out, by simp only [h]⟩
 termination_by left right => left.length + right.length
 
-/-- With an exact comparator, `ascend` succeeds whenever the interpreted values of
-`run.reverse ++ last :: rest` are distinct. -/
+/-- If the comparator always returns the comparison of the interpreted values (`exact`),
+`ascend` succeeds whenever the interpreted values of `run.reverse ++ last :: rest` are
+pairwise distinct. -/
 theorem ascend_success (run : List α) (last : α) (rest : List α)
     (distinct : ((run.reverse ++ last :: rest).map v).Nodup) :
     ∃ out, ascend cmp same run last rest = .ok out := by
