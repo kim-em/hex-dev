@@ -507,37 +507,34 @@ tag := "hex-real-tactic-options"
 
 `rcf` tries five methods in a fixed order and stops at the first that proves
 the goal. Automatic dispatch skips a method whose shape requirement the goal
-does not meet; the requirements are those of the table, as checked by
-{ref "hex-real-tactic-dispatch"}[the shape scan].
+does not meet, as checked by {ref "hex-real-tactic-dispatch"}[the shape scan].
+The degree bound of virtual substitution is not part of that scan: the method
+checks it itself, for each variable as it is eliminated.
 
 :::table +header
-* * Method
-  * Option
+* * Method and option
   * Goals
-  * Own tactic
-* * univariate
-  * `.rcf`
+* * univariate, `.rcf`
   * one real quantifier, at the head, or none (a dummy one is added);
     closed constants allowed
-  * `rcf` of {ref "hex-rcf"}[HexRCF]
-* * Positivstellensatz
-  * `.psatz`
+* * Positivstellensatz, `.psatz`
   * one block of `∀` at the head, or no quantifier, over a polynomial body
-  * none
-* * virtual substitution
-  * `.virtualSubst`
-  * any quantifiers; degree at most two in each eliminated variable
-  * {ref "hex-virtual-subst"}[`virtual_subst`]
-* * cylindrical algebraic coverings
-  * `.nra`
+* * virtual substitution, `.virtualSubst`
+  * any quantifiers; in general, degree at most two in each eliminated
+    variable
+* * cylindrical algebraic coverings, `.nra`
   * one block of `∀` or of `∃` at the head, or no quantifier, any degree; an
     `∃` block may not mention parameters
-  * {ref "hex-coverings"}[`nra`]
-* * cylindrical algebraic decomposition
-  * `.cad`
+* * cylindrical algebraic decomposition, `.cad`
   * any formula, including `P ↔ R` with `R` quantifier-free
-  * {ref "hex-cad"}[`cad`]
 :::
+
+Four of the methods are also tactics of their own: the univariate method is
+`rcf` of {ref "hex-rcf"}[HexRCF], and the others are
+{ref "hex-virtual-subst"}[`virtual_subst`], {ref "hex-coverings"}[`nra`] and
+{ref "hex-cad"}[`cad`]. The Positivstellensatz method has no tactic of its own.
+The exceptions to the degree bound of virtual substitution are described in
+{ref "hex-virtual-subst-method"}[how elimination works].
 
 The options are:
 
@@ -592,8 +589,9 @@ To spend more time on a goal:
 
 * write `set_option maxHeartbeats N in` before the declaration. Inside the
   proof, as a tactic, `set_option maxHeartbeats` does not change the
-  elaborator's limit of the running declaration; it changes only the limit
-  the kernel applies when it checks the proof;
+  elaborator's limit of the running declaration; it changes the limit the
+  kernel applies when it checks the proof, and the option from which three
+  coefficient limits are computed (see {ref "hex-real-tactic-limits"}[limits]);
 * pin the method you expect to succeed, with `(method := .m)`, so that no
   time is spent on the others. A pinned method runs with the declaration's
   own budget.
@@ -687,11 +685,11 @@ SPECs of the individual libraries list the remaining internal limits.
   * fixed
 * * virtual substitution
   * `maxSteps`: test points of one elimination; `maxNodes`, `maxTerms`:
-    formula nodes and polynomial terms
-  * 100000; 1000000; 1000000 (options of `virtual_subst`)
+    formula nodes and polynomial terms; options of `virtual_subst`
+  * 100000; 1000000; 1000000
 * * virtual substitution
   * `dense residual coefficients`: a residual handed to the univariate method
-  * `maxHeartbeats × 1000`, or 200000000 under `maxHeartbeats 0`
+  * grows with the heartbeat limit (below)
 * * `nra`, `cad`
   * `exportDegree`: the degree of the number field a sample is exported in
   * 64
@@ -701,14 +699,21 @@ SPECs of the individual libraries list the remaining internal limits.
 * * `nra`, `cad`
   * `dense coefficients`: the dense coefficient arrays of an input polynomial,
     checked before the search or the projection; the report of `rcf` keeps
-    its remedy, a larger `maxHeartbeats`
-  * `maxHeartbeats × 1000`, or 200000000 under `maxHeartbeats 0`
+    its remedy (below)
+  * grows with the heartbeat limit (below)
 * * `nra`, `cad`
   * `projection coefficients`: the dense coefficient arrays of a projection
     polynomial, checked before it is factored; the report of `rcf` keeps its
-    remedy, a larger `maxHeartbeats`
-  * `maxHeartbeats × 1000`, or 200000000 under `maxHeartbeats 0`
+    remedy (below)
+  * grows with the heartbeat limit (below)
 :::
+
+The three limits that grow with the heartbeat limit are 1000 times the
+`maxHeartbeats` option in effect when the method computes them, where `0`
+counts as 200000. When that option is `0` they are therefore 200000000, and
+raising them from there needs a value above 200000. When `rcf` proves the
+conjuncts of a goal separately under a finite budget, the option in effect for
+each conjunct is at most what the declaration's budget has left.
 
 Two examples of a method declining a step it could not interrupt:
 
@@ -919,7 +924,7 @@ theorem amGm : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by
 ```
 
 The kernel's check has its own limit: the kernel counts its steps against
-`maxHeartbeats × 1000`, so the default allows 200 million steps. A check that
+`maxHeartbeats` × 1000, so the default allows 200 million steps. A check that
 exceeds it stops with `(kernel) deterministic timeout`. With `Elab.async`,
 the default on the command line and in the editor, the final check of an
 `nra` or `cad` certificate runs in its own task and is not charged to the
