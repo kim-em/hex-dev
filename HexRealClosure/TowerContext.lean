@@ -320,8 +320,8 @@ Those stages are assembled through the native base-context constructors. -/
 @[expose] def Context.base {K : Type} [Lean.Grind.Field K] [DecidableEq K] {sign : K → Int}
     (context : BaseContext.Context registry K sign) : Context registry := .pack (.base context)
 
--- A public theorem whose body is literally `rfl` is checked as `@[defeq]` in the exported
--- context, where non-exposed definitions do not unfold; such proofs stay in private wrappers.
+-- Each private theorem `X_proof` in this file is the `rfl` proof of the public lemma `X`,
+-- kept private.
 private theorem Context.base_codec_proof {K : Type} [Lean.Grind.Field K] [DecidableEq K]
     {sign : K → Int} (context : BaseContext.Context registry K sign) :
     (Context.base context).codec = BaseContext.Element.codec context := rfl

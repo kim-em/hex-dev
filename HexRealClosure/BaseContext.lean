@@ -84,8 +84,8 @@ def RealContext.ofChain {registry : Registry} {K : Type}
     (chain : RealChain registry K approx sign) : RealContext registry K approx sign :=
   ⟨chain⟩
 
--- A public theorem whose body is literally `rfl` is checked as `@[defeq]` in the exported
--- context, where non-exposed definitions do not unfold; such proofs stay in private wrappers.
+-- Each private theorem `X_proof` in this file is the `rfl` proof of the public lemma `X`,
+-- kept private.
 private theorem RealContext.ofChain_chain_proof {registry : Registry} {K : Type}
     [Lean.Grind.Field K] [DecidableEq K] {approx : K → Rat → Bounds} {sign : K → Int}
     (chain : RealChain registry K approx sign) : (RealContext.ofChain chain).chain = chain := rfl
