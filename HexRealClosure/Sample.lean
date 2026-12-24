@@ -335,16 +335,6 @@ theorem Partition.sectors_input {polynomials : List parent.Poly} (family : Parti
   obtain ⟨point, _, rfl⟩ := List.mem_map.mp present
   rfl
 
-/-- Every sector position from zero through the final exterior ray succeeds. -/
-theorem Partition.sector?_success {polynomials : List parent.Poly} (family : Partition parent polynomials)
-    (index : Nat) (valid : index ≤ family.values.length) :
-    ∃ sample, family.sector? index = some sample := by
-  have bounds : index < family.sectors.length := by
-    rw [family.sectors_length]
-    exact Nat.lt_succ_iff.mpr valid
-  exact ⟨family.sectors[index]'bounds, by
-    rw [family.sector?_eq]; exact List.getElem?_eq_some_iff.mpr ⟨bounds, rfl⟩⟩
-
 /-- Only positions beyond the complete sector family are rejected. -/
 theorem Partition.sector?_none {polynomials : List parent.Poly} (family : Partition parent polynomials)
     (index : Nat) : family.sector? index = none ↔ family.values.length < index := by
@@ -561,18 +551,6 @@ theorem Family.bounded_mem {polynomials : List parent.Poly} (family : Family par
   | cons first rest =>
     simp only [Family.regions, boundaries, List.cons_append, List.mem_cons]
     exact Or.inr (tail first rest)
-
-/-- Every sector position from zero through the final ray succeeds. -/
-theorem Family.sector?_success {polynomials : List parent.Poly} (family : Family parent polynomials)
-    (index : Nat) (valid : index ≤ family.boundaries.length) :
-    ∃ sample, family.sector? index = some sample := by
-  have bounds : index < family.regions.length := by
-    have count := family.sectors_length
-    simp only [Family.sectors, List.length_map] at count
-    rw [count]
-    omega
-  refine ⟨(family.regions[index]'bounds).sample, ?_⟩
-  simp only [Family.sector?, List.getElem?_eq_getElem bounds, Option.map_some]
 
 /-- Only positions beyond the complete sector family are rejected. -/
 theorem Family.sector?_none {polynomials : List parent.Poly} (family : Family parent polynomials)
