@@ -72,8 +72,8 @@ def entries := match base.roots (x * x * (x * x - DensePoly.C two)) with
   `Root.compare` compares roots. `Roots.roots` reports an internal failure
   as `.error`; `Tower.Context.roots` returns `.all` with a diagnostic in that
   case, and `Tower.Context.roots?` retains the error.
-- `partition` and `family` give a sample point in every section and sector
-  of a list of polynomials (`Partition.sections`, `Partition.sectors`,
+- Under the coefficient model laws, `partition` and `family` give a sample
+  point in every section and sector of a list of polynomials (`Partition.sections`, `Partition.sectors`,
   `Family.sections`, `Family.sectors`), with `Sample.signs` evaluating their signs there;
   `Sample.section` makes one sample from a validated descriptor, and
   `Sample.sector` is the checked request for one sector between adjacent
@@ -121,7 +121,10 @@ The corresponding result for a successful ordered gather, given a realization
 of its base and supplied packing records, frozen replays, owner obligations and further target values
 (`Collection.realizeReplay`), is not part of the companion: it is in the
 unreleased `HexRealCoefficientsSamples` development in
-[`hex-dev`](https://github.com/kim-em/hex-dev).
+[`hex-dev`](https://github.com/kim-em/hex-dev). Constructing those premises from an arbitrary live context is not
+proved: the recursive collector over arbitrary live contexts and
+interleaved stages, and dependency-closed normalization through them,
+remain open.
 
 # Contributing
 

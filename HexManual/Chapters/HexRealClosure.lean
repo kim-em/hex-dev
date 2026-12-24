@@ -502,7 +502,8 @@ does not provide full CAD or multivariate coverings.
 
 The native `BasicConformance` examples check seven comparisons. For the first
 positive infinitesimal `ε`
-they check `1 / ε > 10^28` and `(1 + ε) / (1 - ε) > 1`. For the selected
+they check `1 / ε > 10^28` and `(1 + ε) / (1 - ε) > 1`; `1 / ε > 10^27` is
+checked separately. For the selected
 cube root `a` of `ε`, both `a > ε` and `a² > ε` hold, whereas `a⁴ > ε` is
 false. A second positive infinitesimal `δ` satisfies `δ < ε` and `δ < ε^10`.
 
@@ -619,9 +620,11 @@ Given a realization of the base, a successful ordered gather of a live
 collection, supplied packing records, frozen replays, owner obligations and a
 list of further target values, `Collection.realizeReplay` gives one
 ordinary-real reader for the gathered inventory together with the supplied
-data. `Collection.realizeClaims` gives one for supplied target and owner
-claims when the target check and every owner check succeed; successful checks
-alone do not give this reader. Given a realization and a model of the target
+data. Under the same base realization, gather and packing records,
+`Collection.realizeClaims` gives one reader for supplied target and owner
+claims when the target check and every owner check succeed; each owner's
+claims hold at the reader composed with that owner's retained inclusion.
+Successful checks alone do not give this reader. Given a realization and a model of the target
 base, a model of each owner in the same ordered real closed field, and owners whose provider keys form an ordered sublist of the
 base's and whose infinitesimal depth is at most the base's,
 `Tower.Live.Nested.export?_isSome` states that the nested exporter succeeds
