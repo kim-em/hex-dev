@@ -78,7 +78,7 @@ structure Request where
 
 /-- Turn a stuck `Element.missing`, `Element.missingPacking`, `Element.missingSign` or
 `Element.missingInverse` application into the `Request` naming its owner context, polynomial
-key, evidence kind and (for sign and inverse requests) input value. Throws on any other
+expression, evidence kind and (for sign and inverse requests) input value. Throws on any other
 application or an unexpected element type. -/
 def request (application : Expr) : MetaM Request := do
   if application.getAppFn.isConstOf ``Element.missingSign ||
