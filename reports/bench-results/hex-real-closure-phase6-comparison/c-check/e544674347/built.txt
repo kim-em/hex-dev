@@ -1,0 +1,3 @@
+# modules built by the guarded build of e544674347 (lines matching '] Built <module>' in its log)
+Built HexRealClosure.TowerCache (1.2s)
+Built HexRealClosureTheory.LintTests (4.7s)

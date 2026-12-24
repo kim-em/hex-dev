@@ -1,0 +1,10 @@
+TowerInclusion: base decls 25, head decls 21, removed 4, added 0
+  removed Hex.RealClosure.Tower.Conversion.extendBase._lam_0
+  removed Hex.RealClosure.Tower.Conversion.extendBase._lam_0._boxed
+  removed Hex.RealClosure.Tower.Conversion.extendBase
+  removed Hex.RealClosure.Tower.Conversion.extendBase._boxed
+common order equal True
+{'identical': 21}
+TowerCache: base decls 498, head decls 498, removed 0, added 0
+common order equal True
+{'identical': 498}

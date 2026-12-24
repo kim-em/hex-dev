@@ -1,0 +1,14 @@
+{
+ "names": [
+  "Hex.RealClosure.Bench.runYun"
+ ],
+ "orders": [
+  "AB",
+  "BA"
+ ],
+ "extra_run_args": [],
+ "absent": {
+  "baseline": [],
+  "candidate": []
+ }
+}

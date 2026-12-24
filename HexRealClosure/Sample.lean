@@ -127,11 +127,16 @@ private def leftRay (context : Context registry) (upper : context.Value) : conte
 private def rightRay (context : Context registry) (lower : context.Value) : context.Value × Cell context :=
   (lower + 1, .sector (.finite lower) .posInf)
 
+/-- The sectors after the boundary `lower`: each bounded sector sampled at its midpoint, then
+the right ray sampled one above the last boundary. -/
 private def between (context : Context registry) (lower : context.Value) :
     List context.Value → List (context.Value × Cell context)
   | [] => [rightRay context lower]
   | upper :: rest => bounded context lower upper :: between context upper rest
 
+/-- One sample for each sector of the ordered boundaries. With no boundary the whole line is
+sampled at `0`; otherwise the left ray is sampled one below the first boundary, each bounded
+sector at its midpoint, and the right ray one above the last boundary. -/
 private def sectors (context : Context registry) :
     List context.Value → List (context.Value × Cell context)
   | [] => [(0, .sector .negInf .posInf)]
@@ -335,16 +340,6 @@ theorem Partition.sectors_input {polynomials : List parent.Poly} (family : Parti
   obtain ⟨point, _, rfl⟩ := List.mem_map.mp present
   rfl
 
-/-- Every sector position from zero through the final exterior ray succeeds. -/
-theorem Partition.sector?_success {polynomials : List parent.Poly} (family : Partition parent polynomials)
-    (index : Nat) (valid : index ≤ family.values.length) :
-    ∃ sample, family.sector? index = some sample := by
-  have bounds : index < family.sectors.length := by
-    rw [family.sectors_length]
-    exact Nat.lt_succ_iff.mpr valid
-  exact ⟨family.sectors[index]'bounds, by
-    rw [family.sector?_eq]; exact List.getElem?_eq_some_iff.mpr ⟨bounds, rfl⟩⟩
-
 /-- Only positions beyond the complete sector family are rejected. -/
 theorem Partition.sector?_none {polynomials : List parent.Poly} (family : Partition parent polynomials)
     (index : Nat) : family.sector? index = none ↔ family.values.length < index := by
@@ -473,6 +468,8 @@ theorem Family.sector?_eq {polynomials : List parent.Poly} (family : Family pare
 
 private def sameRoot (a b : Root parent) : Bool := decide (a.compare b = .eq)
 
+/-- Whether the region is the sector between the requested endpoints. Finite endpoints are
+compared as roots with `Root.compare`, and a section never matches. -/
 private def matchesRegion (lower upper : Endpoint (Root parent)) : Region parent → Bool
   | .whole => match lower, upper with | .negInf, .posInf => true | _, _ => false
   | .left b => match lower, upper with | .negInf, .finite a => sameRoot a b | _, _ => false
@@ -561,18 +558,6 @@ theorem Family.bounded_mem {polynomials : List parent.Poly} (family : Family par
   | cons first rest =>
     simp only [Family.regions, boundaries, List.cons_append, List.mem_cons]
     exact Or.inr (tail first rest)
-
-/-- Every sector position from zero through the final ray succeeds. -/
-theorem Family.sector?_success {polynomials : List parent.Poly} (family : Family parent polynomials)
-    (index : Nat) (valid : index ≤ family.boundaries.length) :
-    ∃ sample, family.sector? index = some sample := by
-  have bounds : index < family.regions.length := by
-    have count := family.sectors_length
-    simp only [Family.sectors, List.length_map] at count
-    rw [count]
-    omega
-  refine ⟨(family.regions[index]'bounds).sample, ?_⟩
-  simp only [Family.sector?, List.getElem?_eq_getElem bounds, Option.map_some]
 
 /-- Only positions beyond the complete sector family are rejected. -/
 theorem Family.sector?_none {polynomials : List parent.Poly} (family : Family parent polynomials)

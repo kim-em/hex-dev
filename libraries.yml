@@ -757,7 +757,7 @@ libraries:
   HexRealClosure:
     deps: [HexSignDet, HexSturm, HexPoly, HexRealAlgebraic, HexOrderedFn]
     mathlib: false
-    done_through: 5
+    done_through: 6
     status: active
   HexRealClosureTheory:
     deps: [HexRealClosure, HexSignDetTheory, HexSturmTheory, HexRealRootsTheory, HexPolyTheory, HexRealAlgebraicTheory, HexOrderedFnTheory, HexNumberFieldTheory]

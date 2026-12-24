@@ -1,0 +1,7 @@
+BaseEvaluate: decls 13, identical 13, 
+BasePermutation: decls 43, identical 43, 
+Sample: decls 199, identical 199, 
+TowerCache: decls 498, identical 494, join-point parameter permutation 1, line reordering 3
+TowerCatalog: decls 69, identical 69, 
+TowerIdentity: decls 27, identical 27, 
+TOTAL {'line reordering': 3, 'join-point parameter permutation': 1}

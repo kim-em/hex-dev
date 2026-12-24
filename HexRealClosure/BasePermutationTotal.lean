@@ -93,7 +93,7 @@ theorem Inclusion.make?_self (keys : List ConstantKey) (unique : keys.Nodup) :
     bindings_identity, ↓reduceDIte, Option.isSome_some]
 
 /-- A rational source has no provider generators to bind. -/
-theorem bindings_empty (keys : List ConstantKey)
+private theorem bindings_empty (keys : List ConstantKey)
     (embedding : FieldEmbedding (BaseTower 0) (BaseTower keys.length)) :
     bindings [] keys embedding = true := rfl
 

@@ -247,6 +247,8 @@ theorem combine_eq_zero (map : FieldEmbedding K L) (x : L)
       change x * (0 : L) + 0 = 0
       grind
 
+/-- `Cleared d fs ps`: `fs` and `ps` have the same length, and each rational function of `fs`
+multiplied by `d` is the polynomial at the same position of `ps`. -/
 private inductive Cleared (d : DensePoly K) :
     List (RationalFn K) → List (DensePoly K) → Prop
   | nil : Cleared d [] []
