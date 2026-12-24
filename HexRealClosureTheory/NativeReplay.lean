@@ -31,10 +31,18 @@ open Lean Meta
 one, addition, negation, subtraction, multiplication, inverse, division, cast.
 The sign callback also retains its equality with the original stored tag. -/
 structure NativeOperations where
+  /-- The native carrier type. -/
   carrier : Expr
+  /-- The eight operation dictionaries on `carrier`, in the order one, addition, negation,
+  subtraction, multiplication, inverse, division, natural-number cast. -/
   operations : Array Expr
+  /-- For each entry of `operations`, a proof that it equals the instance synthesized for
+  `carrier`. -/
   equations : Array Expr
+  /-- The sign callback, a function from `carrier` to `Int`. -/
   sign : Expr
+  /-- A proof that `sign` equals the original sign callback (for an extension,
+  `fun value => Element.sign value`). -/
   signEquation : Expr
 
 private def classes : Array Name :=

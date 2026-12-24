@@ -84,7 +84,10 @@ theorem lift_fold (entries : List (Packing context)) (read : E → K)
 /-- Every original power and accumulator product in an unreduced moment row. -/
 structure MomentData (entries : List (Packing context)) (read : E → K)
     (qs : List (Hex.DensePoly (Element context))) (es : List Nat) : Prop where
+  /-- For each query `q` paired with its exponent `k`, the premises of computing `q ^ k` by
+binary exponentiation. -/
   powers : ∀ pair ∈ qs.zip es, PowerData entries read pair.1 pair.2
+  /-- The premises of the left-associated product, starting from `1`, of the powers `q ^ k`. -/
   products : FoldData entries read ((qs.zip es).map (fun (q, k) => q.natPow k)) 1
 
 /-- Assemble the moment's finite arithmetic from retained packing equations. -/

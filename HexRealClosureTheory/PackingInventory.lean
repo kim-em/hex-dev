@@ -105,10 +105,15 @@ level. All three typed record inventories share the original descriptor. -/
 structure Data (context : Context E Ctx coeffSign parent)
     (entries : List (Packing context)) (records : List (ValueSign context))
     (facts : List (InverseFact context)) (read : E → K) : Prop where
+  /-- The finite premises under `read` for the context's root descriptor and its replay, with
+target signs given by `SignType.sign` in `K`. -/
   descriptor : Transport.Finite.DescriptorData read coeffSign
     (fun x : K => (SignType.sign x : Int)) context.root.raw context.root.evidence
+  /-- Every listed packing record has its finite premises under `read`. -/
   packings : ∀ entry ∈ entries, Packing.Data entry read
+  /-- Every listed stored-value sign record has its finite premises under `read`. -/
   signs : ∀ record ∈ records, ValueSign.Data record read
+  /-- Every listed inverse record has its finite premises under `read`. -/
   inverses : ∀ fact ∈ facts, InverseFact.Data fact read
 
 /-- Assemble the complete level from one predecessor reader and its finite

@@ -125,7 +125,9 @@ theorem FoldData.polynomial (read : E → K) (zero : read 0 = 0)
 
 /-- The actual moment's finite binary-power trees and product fold. -/
 structure MomentData (read : E → K) (qs : List (Hex.DensePoly E)) (es : List Nat) : Prop where
+  /-- The binary-powering obligations for each query polynomial and its exponent. -/
   powers : ∀ pair ∈ qs.zip es, PowerData read pair.1 pair.2
+  /-- The product-fold obligations for multiplying the powers together, starting from `1`. -/
   products : FoldData read ((qs.zip es).map (fun (q, k) => q.natPow k)) 1
 
 /-- A closed arithmetic domain supplies the finite fold data as a corollary. -/

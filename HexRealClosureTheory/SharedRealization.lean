@@ -273,6 +273,8 @@ theorem ownerRead_eq (interpretation : CoefficientMap model.target.field ℝ)
       (model.owners.get index).1.read (interpretation.comap (model.ownerHom index)) := by
   unfold ownerRead; rfl
 
+/-- Unfolds `ownerDomain`: it is the canonical owner model's domain at the interpretation
+pulled back along `ownerHom index`. -/
 theorem ownerDomain_eq (interpretation : CoefficientMap model.target.field ℝ)
     (index : Fin owners.length) :
     model.ownerDomain interpretation index =
@@ -489,9 +491,15 @@ structure Shared.Realized (shared : Shared base owners) (following : base.Realiz
   exactly when it is zero. -/
   additional : ∀ a ∈ extra, domain a ∧ (SignType.sign (read a) : Int) = shared.input.context.sign a ∧
     (read a = 0 ↔ a = 0)
+  /-- Shared-context values identified by the native equality test are read as the same real
+  number. -/
   coherent : ∀ a b, shared.input.context.equal a b = true → read a = read b
+  /-- Every shared-context value with a prescribed real value from the base realization is in
+  `domain` and is read as that real value. -/
   real : ∀ a r, shared.input.context.origin.RealValue (shared.base_eq.symm ▸ following) a r →
     domain a ∧ read a = r
+  /-- The image in the shared context of every base value with a prescribed real value under
+  `following` is in `domain` and is read as that real value. -/
   baseFixed : ∀ b r, BaseContext.PackedContext.Realization.RealValue following b r →
     domain (shared.input.value b) ∧ read (shared.input.value b) = r
   /-- For each owner, the image of every value with a prescribed real value from a

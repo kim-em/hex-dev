@@ -240,6 +240,8 @@ noncomputable def pointMap (t : ℝ) : CoefficientMap (Hex.RationalFn ℝ) ℝ w
   domain := Specialize.regularRing (RingHom.id ℝ) t
   value := Specialize.evaluation (RingHom.id ℝ) t
 
+/-- A rational function lies in the domain of evaluation at `t` exactly when its canonical
+denominator does not vanish at `t`. -/
 theorem pointMap_domain (t : ℝ) (q : Hex.RationalFn ℝ) :
     q ∈ (pointMap t).domain ↔ Specialize.Regular (RingHom.id ℝ) t q := Iff.rfl
 

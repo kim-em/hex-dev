@@ -36,10 +36,16 @@ positive-scaled reduction step. -/
 structure ReductionStepData (entries : List (Packing context)) (records : List (ValueSign context))
     (read : E → K) (p prev factor : Hex.DensePoly (Element context))
     (step : Hex.SignDet.ReductionStep (Element context)) : Prop where
+  /-- If `p` is nonempty, its leading stored coefficient has a cached sign record in
+`records`. -/
   head : ValueSign.LeadingData records p
+  /-- The packing keys and predecessor arithmetic of the step's product identity
+`leftScale * (prev * factor) = quotient * p + rightScale * next`. -/
   identity : ProductIdentityData entries read p prev factor step.next
     step.witness.leftScale step.witness.quotient step.witness.rightScale
+  /-- The left scale of the step has a cached sign record in `records`. -/
   left : (ValueSign.find records step.witness.leftScale).isSome = true
+  /-- The right scale of the step has a cached sign record in `records`. -/
   right : (ValueSign.find records step.witness.rightScale).isSome = true
 
 /-- Assemble the exact step's finite product identity, head guard and scale

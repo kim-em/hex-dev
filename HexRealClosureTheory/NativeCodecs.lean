@@ -28,8 +28,13 @@ open Lean Meta Hex.SignDet
 callback receives the independently checked predecessor codec for each packet;
 its result is checked at the original scalar request by `readScalar`. -/
 structure NativeCodecs where
+  /-- The original owners, in predecessor order, whose scalar sign facts are read. -/
   factory : NativeFactory
+  /-- The coefficient codec expression of the base, used at depth `0`. -/
   base : Expr
+  /-- Given the owner depth, the predecessor coefficient codec, the polynomial, the claimed sign
+and the native packet, produce a scalar sign fact expression, which `NativeFactory.readScalar`
+then checks. -/
   read : Nat → Expr → Expr → Expr → Expr → MetaM Expr
 
 private def fields (value : Codec.Json) : MetaM (Array Codec.Json) :=

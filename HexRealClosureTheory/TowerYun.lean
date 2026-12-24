@@ -47,6 +47,8 @@ theorem mapPoly_def (p : DensePoly context.Value) :
     model.mapPoly p = DensePoly.Interpret.map model.value model.zero_iff p :=
   model.mapPoly_def_proof p
 
+/-- Each coefficient of `model.mapPoly p` is the interpretation of the corresponding coefficient
+of `p`. -/
 @[simp] theorem coeff_mapPoly (p : DensePoly context.Value) (i : Nat) :
     (model.mapPoly p).coeff i = model.value (p.coeff i) :=
   DensePoly.Interpret.map_coeff model.value model.zero_iff p i

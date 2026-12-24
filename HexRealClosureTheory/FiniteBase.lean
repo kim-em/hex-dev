@@ -41,10 +41,15 @@ private def diagnostic (message : String) : MetaM Unit := do
 /-- A guarded base interpretation. Its closure proof is supplied by the
 validated base history, separately from finite coefficient memberships. -/
 structure Base where
+  /-- The interpretation map `read : E → K` of the base. -/
   read : Expr
+  /-- The guarded domain `S : E → Prop` on which `read` preserves arithmetic. -/
   domain : Expr
+  /-- A proof of `Transport.Closed read domain`. -/
   closed : Expr
 
+/-- Build a `Base` from a proof of `Transport.Closed read S`, taking `read` and `S` from the
+last two arguments of its type. Fails if the type is not a `Transport.Closed` application. -/
 def Base.ofClosed (closed : Expr) : MetaM Base := do
   let type ← inferType closed
   unless type.getAppFn.isConstOf ``Transport.Closed do

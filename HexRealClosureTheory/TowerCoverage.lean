@@ -49,6 +49,8 @@ preserving all its native arithmetic, sign and equality laws. -/
     Model root.context (Union.Carrier model.field K) :=
   (root.model model).restrictUnion (root.values_algebraic model)
 
+/-- In `K`, the value of `Root.unionModel` at each root-context value is the value assigned by
+`Root.model`. -/
 theorem Root.unionModel_value (root : Root context) (model : Model context K)
     (a : root.context.Value) :
     ((root.unionModel model).value a : K) = (root.model model).value a := rfl

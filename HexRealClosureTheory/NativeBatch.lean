@@ -20,6 +20,8 @@ skipped and remain for the ordinary decider and record supplier. The option
 `Hex.RealClosure.batchLookups` (default `true`) enables this preparation.
 -/
 
+/-- When `true` (the default), `NativeBatch.prepare` evaluates closed Boolean lookups natively in
+bounded batches and kernel-checks the suggested successes before dependency discovery. -/
 register_option Hex.RealClosure.batchLookups : Bool := {
   defValue := true
   descr := "prepare checked native lookups in bounded batches before dependency discovery"

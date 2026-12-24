@@ -259,6 +259,9 @@ theorem RealContext.source_correct
   · exact hc
 
 omit [Field K] in
+/-- If the registered provider for `nextKey` meets every positive requested width (`hw`), then
+so does the source for registering `nextKey` over `parent.constant key present sp ap`; its
+coefficient enclosures meet requested widths unconditionally. -/
 theorem RealContext.source_width (nextKey : ConstantKey)
     (nextPresent : (registry nextKey).isSome = true)
     (hw : ∀ δ, 0 < δ → ((registry nextKey).get nextPresent δ).width ≤ δ) :
@@ -304,18 +307,27 @@ theorem RealContext.constant_zero
 
 variable (h : Real.Valid (parent.source key present))
 
+/-- If the source approximations at positive widths enclose `τ` and the values of `ι` (`ha`), the
+executable sign of a fraction over `RealContext.register` is the sign of its evaluation at `τ`
+through `ι`. -/
 theorem RealContext.register_sign
     (ha : ApproximationCorrect ι τ (parent.source key present)) (f : RationalFn K) :
     (⟨f⟩ : Element (.real (RealContext.register compatible parent key present h))).sign =
       sgn (Real.eval ι τ (modelFraction compatible f)) :=
   parent.constant_sign compatible key present _ _ ha f
 
+/-- If the source approximations at positive widths enclose `τ` and the values of `ι` (`ha`), every
+approximation computed over `RealContext.register` encloses the evaluation of the fraction at `τ`
+through `ι`. -/
 theorem RealContext.register_contains
     (ha : ApproximationCorrect ι τ (parent.source key present)) (f : RationalFn K) (δ : Rat) :
     Contains ((RealContext.register compatible parent key present h).approx f δ)
       (Real.eval ι τ (modelFraction compatible f)) :=
   parent.constant_contains compatible key present _ _ ha f δ
 
+/-- If the source approximations at positive widths enclose `τ` and the values of `ι` (`ha`) and `τ`
+is transcendental over the image of `ι` (`ht`), an element over `RealContext.register` has
+executable sign `0` exactly when it is `0`. -/
 theorem RealContext.register_zero
     (ha : ApproximationCorrect ι τ (parent.source key present))
     (ht : Real.RelativeTranscendence ι τ) (f : RationalFn K) :

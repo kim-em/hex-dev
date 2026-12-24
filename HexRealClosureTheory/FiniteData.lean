@@ -150,8 +150,11 @@ private def diagnoseTypes (obtained required : Expr) : MetaM Unit := do
 /-- A discovered obligation retains its local hypotheses and instances.
 Consumers must enter this context before inspecting or supplying its terms. -/
 structure Leaf where
+  /-- The type of the obligation, with metavariables instantiated. -/
   type : Expr
+  /-- The local context (hypotheses) in which the obligation was reached. -/
   context : LocalContext
+  /-- The local instances in scope where the obligation was reached. -/
   instances : LocalInstances
 
 /-- Inspect a discovered obligation with exactly the hypotheses and instances

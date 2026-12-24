@@ -61,9 +61,13 @@ def jsonExpr : Codec.Json → Expr
   | .string value => mkApp (mkConst ``Codec.Json.Value.string) (toExpr value)
   | .array values => mkApp (mkConst ``Codec.Json.Value.array) (valuesExpr values)
   | .object fields => mkApp (mkConst ``Codec.Json.Value.object) (fieldsExpr fields)
+/-- Quote a list of JSON values as `Codec.Json.Values.nil`/`cons` constructor applications,
+quoting each element with `jsonExpr`. -/
 def valuesExpr : Codec.Json.Values → Expr
   | .nil => mkConst ``Codec.Json.Values.nil
   | .cons value rest => mkApp2 (mkConst ``Codec.Json.Values.cons) (jsonExpr value) (valuesExpr rest)
+/-- Quote a list of JSON object fields as `Codec.Json.Fields.nil`/`cons` constructor
+applications, quoting each key as a string literal and each value with `jsonExpr`. -/
 def fieldsExpr : Codec.Json.Fields → Expr
   | .nil => mkConst ``Codec.Json.Fields.nil
   | .cons key value rest => mkAppN (mkConst ``Codec.Json.Fields.cons)
