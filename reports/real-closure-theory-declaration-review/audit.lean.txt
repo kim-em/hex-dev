@@ -1,0 +1,65 @@
+import HexRealClosureTheory
+import HexRealClosureTheory.BaseTests
+import HexRealClosureTheory.BaseSubsequenceTests
+import HexRealClosureTheory.BaseStagedReorderTests
+import HexRealClosureTheory.ReprProviderData
+import HexRealClosureTheory.ReprProviderTests
+import HexRealClosureTheory.SpecializeTests
+import HexRealClosureTheory.TransportTests
+import HexRealClosureTheory.TransportFiniteTests
+import HexRealClosureTheory.SharedRealizationTests
+import HexRealClosureTheory.NativeRealizationTests
+import HexRealClosureTheory.NativeRecordsTests
+import HexRealClosureTheory.CoefficientEmbeddingTests
+import HexRealClosureTheory.LocalSignsTests
+import HexRealClosureTheory.TowerModelTests
+import HexRealClosureTheory.BaseReconstructionTests
+import HexRealClosureTheory.ReconciledGatherTests
+import HexRealClosureTheory.ReconciledEnlargementTests
+import HexRealClosureTheory.ReconciledRealizationTests
+import HexRealClosureTheory.BaseHistoryTests
+import HexRealClosureTheory.ReconciledCatalogTests
+import HexRealClosureTheory.BaseFactoryTests
+import HexRealClosureTheory.BaseGatherTests
+import HexRealClosureTheory.GatherTests
+import HexRealClosureTheory.SharedPresentationTests
+import HexRealClosureTheory.TowerTransportTests
+import HexRealClosureTheory.LiveRequestTests
+import HexRealClosureTheory.TrivialTowerTests
+import HexRealClosureTheory.LocalSampleTests
+import HexRealClosureTheory.SampleTests
+import HexRealClosureTheory.PresentationTests
+import HexRealClosureTheory.AmbientTests
+import HexRealClosureTheory.EnlargementTests
+import HexRealClosureTheory.TowerEnlargeOrderTests
+import HexRealClosureTheory.UnionTests
+open Lean Meta
+
+/-- Every constant of a `HexRealClosureTheory` module, with its kind and its direct references
+to constants of `Hex*` modules. -/
+def main : IO Unit := do
+  initSearchPath (← findSysroot)
+  let tests := (← IO.FS.lines "testmods.txt").map (fun s => (s.toName : Name))
+  let env ← importModules (#[{ module := `HexRealClosureTheory : Import }] ++ tests.map ({ module := · })) {} (trustLevel := 1024)
+  let mods := env.header.moduleNames
+  let isHex (n : Name) : Bool :=
+    match env.getModuleIdxFor? n with
+    | some i => (mods[i.toNat]!).getRoot.toString.startsWith "Hex"
+    | none => false
+  let modOf (n : Name) : String :=
+    match env.getModuleIdxFor? n with
+    | some i => (mods[i.toNat]!).toString
+    | none => ""
+  let h ← IO.FS.Handle.mk "dump.tsv" .write
+  for (n, ci) in env.constants.toList do
+    let m := modOf n
+    unless m.startsWith "HexRealClosureTheory" do continue
+    let kind := match ci with
+      | .thmInfo _ => "thm" | .defnInfo _ => "def" | .axiomInfo _ => "axiom"
+      | .opaqueInfo _ => "opaque" | .inductInfo _ => "induct" | .ctorInfo _ => "ctor"
+      | .recInfo _ => "rec" | .quotInfo _ => "quot"
+    let mut refs : NameSet := ci.type.getUsedConstantsAsSet
+    if let some v := ci.value? (allowOpaque := true) then
+      refs := refs.union v.getUsedConstantsAsSet
+    let rs := refs.toList.filter isHex |>.map toString
+    h.putStrLn s!"{n}\t{kind}\t{m}\t{n.isInternalDetail}\t{" ".intercalate rs}"

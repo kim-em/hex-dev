@@ -414,7 +414,7 @@ theorem remaining_one {K : Type*} [Field K] [DecidableEq K] [IsAlgClosed K]
 
 /-- Advancing the multiplicity counter removes one copy of every remaining
 root from the weight. -/
-theorem remaining_succ {K : Type*} [Field K] [DecidableEq K]
+private theorem remaining_succ {K : Type*} [Field K] [DecidableEq K]
     (f : DensePoly K) (i : Nat) :
     remaining f i = remaining f (i + 1) +
       (HexPolyTheory.toPolynomial f).roots.toFinset.sum
@@ -506,7 +506,7 @@ private theorem interpret_injective {K L : Type*} [Field K] [Field L]
 
 /-- The original-degree loop bound descends along a field embedding into
 an algebraically closed extension. -/
-theorem loop_bound_map {K L : Type*} [Field K] [Field L] [CharZero L]
+private theorem loop_bound_map {K L : Type*} [Field K] [Field L] [CharZero L]
     [DecidableEq K] [DecidableEq L] [IsAlgClosed L]
     (φ : K →+* L) (f : DensePoly K) (hf : f ≠ 0) (hd : 0 < f.natDegree) (extra : Nat) :
     let a := DensePoly.monicize (DensePoly.gcd f (DensePoly.derivativeImpl f))
@@ -1343,10 +1343,6 @@ theorem decompose_packed {context : Nat} {d : Root context}
 /-- info: 'Hex.RealClosure.Yun.Invariant.loop_weight' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Hex.RealClosure.Yun.Invariant.loop_weight
-
-/-- info: 'Hex.RealClosure.Yun.loop_bound_map' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Hex.RealClosure.Yun.loop_bound_map
 
 /-- info: 'Hex.RealClosure.Yun.decompose_bound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in

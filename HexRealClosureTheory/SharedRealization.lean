@@ -64,7 +64,7 @@ noncomputable def fieldHom : original.field →+* model.target.field :=
 
 omit [DecidableEq K] in
 /-- The field inclusion agrees with the executable map on every stored value. -/
-theorem fieldHom_value (a : source.Value) :
+private theorem fieldHom_value (a : source.Value) :
     model.fieldHom (original.toValue a) = model.target.toValue (inclusion.value a) := by
   apply Subtype.ext
   exact (model.value a).symm

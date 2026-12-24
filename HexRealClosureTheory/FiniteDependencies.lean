@@ -198,7 +198,6 @@ remaining base operation or guard. Saturation means only that no missing
 lookup remains; it is not a proof of realization or arithmetic agreement. -/
 structure Discovery where
   levels : Array Level
-  requests : Array Request
   leaves : Array Leaf
   saturated : Bool
   /-- Closed lookup terms, including projections of checked batches and
@@ -366,7 +365,7 @@ where
     if inserted then
       if _decreased : budget < remaining then return ← go known budget current requests
       throwError "dependency insertion did not consume its record budget"
-    return ⟨levels, requests, leaves, !missing, ← known.get⟩
+    return ⟨levels, leaves, !missing, ← known.get⟩
   termination_by remaining
 
 end Hex.RealClosure.Algebraic.KernelReplay.FiniteData
