@@ -770,7 +770,7 @@ private theorem Shared.Model.enlargeOrigin
   let nativeCache := (cache_cast nativeEq following.infinitesimal nextReference
     (input.target.extend rebuilt.suffix) previous.target previousAligned
     rebuilt.suffix.prefixes.cache
-    (rebuilt.suffix.prefixes_models (reader := OwnerReader.ordered following.infinitesimal nextReference)
+    (rebuilt.suffix.prefixesModels (reader := OwnerReader.ordered following.infinitesimal nextReference)
       following.infinitesimal nextReference input.target inputCanonical)).withReader prefixes
   let oldCache : InclusionCache.Models (reader := nextReader) following.infinitesimal nextReference
       previous.target (shared.cache.extend result.previous) := model.cache.mapBase (Ambient.coefficientHom ambient)

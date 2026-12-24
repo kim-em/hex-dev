@@ -81,7 +81,7 @@ theorem root_abs_lt {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K
   nlinarith
 
 private theorem cast_sign_pos {K : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] (x : K) :
+    (x : K) :
     0 < (SignType.sign x : Int) ↔ 0 < x := by
   rcases lt_trichotomy x 0 with h | h | h
   · simp [_root_.sign_neg h, not_lt_of_ge h.le]

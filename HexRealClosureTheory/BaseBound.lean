@@ -163,7 +163,7 @@ algebraic over that base. -/
 theorem infinitesimal_lt_algebraic {B R S : Type*}
     [Field B]
     [Field R] [LinearOrder R] [IsStrictOrderedRing R]
-    [Field S] [LinearOrder S] [IsStrictOrderedRing S]
+    [Field S] [LinearOrder S]
     (f : B →+* R)
     (e : R →+* S) (he : StrictMono e)
     (δ : S) (hδ : ∀ b : B, 0 < f b → δ < e (f b))

@@ -159,7 +159,7 @@ include h1 hs hm in
 /-- A root encountered during bisection can become the shared open endpoint
 of two new Sturm domains only after exact deflation of the squarefree head.
 The old count certificates are not reused by this theorem. -/
-theorem Deflation.domains [LinearOrder K] [IsStrictOrderedRing K]
+theorem Deflation.domains [LinearOrder K]
     {p : DensePoly E} {root : E} (d : Deflation p root) (lower upper : Endpoint E)
     (domain : HexSturmTheory.Domain φ hz p lower upper)
     (hl : HexSturmTheory.EndpointLt φ lower (.finite root))

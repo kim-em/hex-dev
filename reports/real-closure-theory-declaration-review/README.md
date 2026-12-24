@@ -42,6 +42,8 @@ for f in HexRealClosureTheory/SPEC/hex-real-closure-theory.md HexRealClosureTheo
 
 The first also picks up backticked words of comments and docstrings, which can only add
 roots. A candidate that names no constant of the library roots nothing.
+Because [quoted.txt](quoted.txt) is that extraction at `ff22ccd15b`, it still lists
+`Suffix.prefixes_models`, since renamed `Suffix.prefixesModels`.
 
 The audit was run from the repository root at `ff22ccd15b`, with `audit.lean.txt` copied to
 `audit.lean`, `closure.py.txt` to `closure.py` and the root lists beside them:
@@ -119,7 +121,9 @@ built and read. Two kinds of field are kept although nothing reads them by proje
 
 - `brecOn.eq` and `brecOn.go` of the inductives `Chain.Realization`,
   `RealChain.Realization` and `Inclusions.Models`;
-- `decEq` from `deriving instance DecidableEq for Except`.
+- `decEq` from `deriving instance DecidableEq for Except`. `ExceptDecidableEq` now defines
+  the explicit exposed instance `Except.instDecidableEqExposed` instead, so this `decEq` no
+  longer exists.
 
 **delete.** After these six deletions, no source outside `reports/` refers to any of them:
 

@@ -171,7 +171,7 @@ theorem regular_mem (interpretation : CoefficientMap F G) (a : F)
   exact IsLocalization.lift_eq _ _
 
 /-- Enlarging by regular fractions preserves the existing interpretation. -/
-theorem regular_map [DecidableEq F] [DecidableEq G] (interpretation : CoefficientMap F G) (a : F)
+theorem regular_map (interpretation : CoefficientMap F G) (a : F)
     (mem : a ∈ interpretation.domain) : interpretation.regular.map a = interpretation.map a := by
   rw [map_mem _ _ (regular_mem interpretation a mem), map_mem _ _ mem]
   let z := algebraMap interpretation.domain
@@ -186,7 +186,7 @@ theorem regular_map [DecidableEq F] [DecidableEq G] (interpretation : Coefficien
 
 /-- Regular interpretation supports division by every represented value
 whose image remains nonzero, with the expected inverse value. -/
-theorem regular_inv [DecidableEq F] [DecidableEq G]
+theorem regular_inv
     (interpretation : CoefficientMap F G) (a : F)
     (member : a ∈ interpretation.regular.domain) (nonzero : interpretation.regular.map a ≠ 0) :
     a⁻¹ ∈ interpretation.regular.domain ∧
@@ -206,8 +206,7 @@ theorem regular_inv [DecidableEq F] [DecidableEq G]
 
 /-- Restricting regular fractions to a field inclusion preserves inverse
 membership and values whenever the interpreted denominator is nonzero. -/
-theorem regular_comap_inv {E : Type} [Field E] [DecidableEq E]
-    [DecidableEq F] [DecidableEq G] (interpretation : CoefficientMap F G)
+theorem regular_comap_inv {E : Type} [Field E] (interpretation : CoefficientMap F G)
     (embedding : E →+* F) (a : E)
     (member : a ∈ (interpretation.regular.comap embedding).domain)
     (nonzero : (interpretation.regular.comap embedding).map a ≠ 0) :

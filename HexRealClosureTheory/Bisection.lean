@@ -49,6 +49,7 @@ theorem Mode.read?_success (p : DensePoly E) (point : E) (hp : interpret φ hz p
     simpa using hd
   · rfl
 
+omit [IsStrictOrderedRing K] in
 include hz h1 hs hm ha hzero in
 /-- The active head admits both new open domains. Deflation excludes the cut
 root without dropping any other roots or retaining stale endpoint evidence. -/

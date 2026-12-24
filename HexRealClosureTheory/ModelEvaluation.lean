@@ -53,7 +53,7 @@ theorem domain_iff (model : Model context K) (interpretation : CoefficientMap mo
 
 /-- Every polynomial over the actual semantic field has a finite native
 coefficient representative. This requires no field structure on native values. -/
-theorem polynomial_surjective [IsStrictOrderedRing K] [IsRealClosed K]
+theorem polynomial_surjective
     (model : Model context K) :
     Function.Surjective model.polynomial := by
   classical
