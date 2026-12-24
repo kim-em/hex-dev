@@ -108,8 +108,7 @@ theorem Root.embedPoly_value (root : Root parent) (model : Model parent K)
   have zero : root.embed 0 = 0 := (root.model model).zero_iff _ |>.mp (by
     rw [root.embed_value model]
     exact (model.zero_iff 0).mpr rfl)
-  apply Polynomial.ext
-  intro i
+  ext i
   rw [HexPolyTheory.Interpret.coeff_interpret, HexPolyTheory.Interpret.coeff_interpret]
   have coefficient := Transport.polynomial_coeff root.embed zero p i
   change (root.embedPoly p).coeff i = root.embed (p.coeff i) at coefficient

@@ -40,11 +40,13 @@ noncomputable def read (model : Model context K) (interpretation : CoefficientMa
 def domain (model : Model context K) (interpretation : CoefficientMap model.field G)
     (a : context.Value) : Prop := model.toValue a ∈ interpretation.domain
 
+omit [DecidableEq K] [DecidableEq G] in
 /-- Read the native value through the same semantic coefficient interpretation. -/
 theorem read_apply (model : Model context K) (interpretation : CoefficientMap model.field G)
     (a : context.Value) : model.read interpretation a = interpretation.map (model.toValue a) := by
   simp only [read]
 
+omit [DecidableEq K] [DecidableEq G] in
 /-- Native guards concern membership of the actual semantic value. -/
 theorem domain_iff (model : Model context K) (interpretation : CoefficientMap model.field G)
     (a : context.Value) : model.domain interpretation a ↔ model.toValue a ∈ interpretation.domain := Iff.rfl
@@ -107,6 +109,7 @@ theorem polynomial_specialize (model : Model context K)
   change interpretation.map (q.coeff i : model.field) = interpretation.value (q.coeff i)
   exact interpretation.map_mem (q.coeff i : model.field) (q.coeff i).property
 
+omit [DecidableEq K] [DecidableEq G] in
 /-- Semantic arithmetic supplies the closed interpretation domain needed by
 the existing raw-coefficient certificate transport, without a field instance
 on native tower syntax. -/

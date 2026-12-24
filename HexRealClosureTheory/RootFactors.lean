@@ -47,6 +47,7 @@ variable (hn : ∀ a, φ (-a) = -φ a) (hi : ∀ a, φ a⁻¹ = (φ a)⁻¹)
 @[expose] noncomputable def Entry.value {context : Ctx} (entry : Entry sign context) : K :=
   entry.root.value φ hz h1 ha hs hm hnat hsign
 
+omit [Div E] in
 include hz h1 ha hs hm hnat hsign hn hi in
 /-- Successful factor completion emits exactly the roots of the actual input
 factors, each with the label supplied by that factor. -/
@@ -120,6 +121,7 @@ theorem factorEntries_multiplicity
   rw [interpret_map] at root ⊢
   exact ((component.roots _).mp root).trans label
 
+omit [Div E] in
 include hz h1 ha hs hm hnat hsign hn hi in
 /-- Completed factors list every mathematical root at most once when their
 labels are distinct and each label is the original multiplicity. -/
@@ -358,6 +360,7 @@ theorem assemble_nodup
     simpa [positive, zeroValue, noZero] using hfactorNo
   · simpa [positive] using hfactorNo
 
+omit [Div E] in
 include hz h1 ha hs hm hnat hsign hn hi in
 /-- Every factor run lists its roots in strictly increasing order, because
 each factor completion does. -/

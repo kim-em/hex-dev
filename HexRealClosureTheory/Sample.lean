@@ -189,8 +189,7 @@ theorem signs_correct (sample : Tower.Sample parent) (original : Model parent K)
       model.target.add model.target.mul]
   congr 2
   apply congrArg (Polynomial.eval (model.target.value sample.value))
-  apply Polynomial.ext
-  intro i
+  ext i
   rw [HexPolyTheory.Interpret.coeff_interpret, HexPolyTheory.Interpret.coeff_interpret]
   have coefficient := Transport.polynomial_coeff sample.input.value
     ((model.target.zero_iff _).mp (by

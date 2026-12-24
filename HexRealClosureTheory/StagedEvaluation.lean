@@ -101,7 +101,7 @@ theorem Chain.Realization.exists_parameters (following : chain.Realization regis
   induction following with
   | @real B field equality approx sign parent model previous =>
     intro values
-    letI : Field B := HexPolyTheory.fieldOfGrind
+    let : Field B := HexPolyTheory.fieldOfGrind
     refine ⟨CoefficientMap.ofHom model.hom, ?_, ?_, fun _ absurd => absurd.elim⟩
     · intro a member
       refine ⟨CoefficientMap.ofHom_domain model.hom a, ?_⟩
@@ -113,10 +113,10 @@ theorem Chain.Realization.exists_parameters (following : chain.Realization regis
         (CoefficientMap.ofHom_map model.hom a).trans real⟩
   | @infinitesimal B field equality sign parent previous ih =>
     intro values
-    letI : Field B := HexPolyTheory.fieldOfGrind
+    let : Field B := HexPolyTheory.fieldOfGrind
     let original := previous.ordered
-    letI : LinearOrder B := original.order
-    letI : IsStrictOrderedRing B := original.ordered
+    let : LinearOrder B := original.order
+    let : IsStrictOrderedRing B := original.ordered
     obtain ⟨first, data, real, parameters⟩ := ih (CoefficientMap.nativeCoefficients values)
     have converted : ∀ a ∈ CoefficientMap.nativeCoefficients values,
         a ∈ first.domain ∧ (SignType.sign (first.map a) : Int) = (SignType.sign a : Int) := by

@@ -37,6 +37,7 @@ attribute [local instance 2000] Field.toGrindField
 variable {F G H : Type} [Field F] [Field G] [Field H]
 variable [DecidableEq F] [DecidableEq G] [DecidableEq H]
 
+omit [DecidableEq F] [DecidableEq G] in
 private theorem subtype_map (first : CoefficientMap F G) (a : first.domain) :
     first.map (first.domain.subtype a) = first.value a := by
   change first.map (a : F) = first.value a
@@ -72,7 +73,7 @@ noncomputable def comp (second : CoefficientMap G H) (first : CoefficientMap F G
       · obtain ⟨x, _, equal⟩ := b.property
         exact equal ▸ x.property }
 
-omit [DecidableEq H] in
+omit [DecidableEq F] [DecidableEq G] [DecidableEq H] in
 /-- The composed domain is the actual two successive membership conditions. -/
 theorem comp_domain (second : CoefficientMap G H) (first : CoefficientMap F G) (a : F) :
     a ∈ (second.comp first).domain ↔ a ∈ first.domain ∧ first.map a ∈ second.domain := by
@@ -86,6 +87,7 @@ theorem comp_domain (second : CoefficientMap G H) (first : CoefficientMap F G) (
     change first.value ⟨a, member⟩ ∈ second.domain
     simpa only [first.map_mem _ member] using mapped
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq H] in
 /-- The total readers compose even outside the domains, because both use
 zero as their fallback and every interpretation maps zero to zero. -/
 theorem comp_map (second : CoefficientMap G H) (first : CoefficientMap F G) (a : F) :

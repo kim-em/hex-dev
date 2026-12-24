@@ -116,7 +116,7 @@ theorem Chain.Realization.lift_eq
     | real sourceReal sourceModel sourceProof =>
       change first targetReal sourceReal = some left at leftProduced
       change next targetReal sourceReal = some right at rightProduced
-      letI : Field B := HexPolyTheory.fieldOfGrind
+      let : Field B := HexPolyTheory.fieldOfGrind
       apply FieldEmbedding.value_ext
       intro a
       apply model.hom.injective

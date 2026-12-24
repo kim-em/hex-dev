@@ -243,6 +243,7 @@ private noncomputable def castModels {destination : Context registry}
     {left right : Tower.Model destination R} (same : left = right)
     (models : Inclusions.Models left maps) : Inclusions.Models right maps := same ▸ models
 
+omit [DecidableEq R] [IsStrictOrderedRing R] [IsRealClosed R] in
 private theorem castModels_original {destination : Context registry}
     {contexts : List (Context registry)} {maps : Inclusions destination contexts}
     {left right : Tower.Model destination R} (same : left = right)

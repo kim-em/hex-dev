@@ -140,9 +140,9 @@ theorem readNext?_raw (facts : List (SignFact first)) (entries : List (Packing f
     simp only [decoded, bind, Option.bind] at accepted
     cases graphRead : (Codec.readGraph (Element.signCodec ValueCodec.rat facts)
         ValueCodec.nat 8 raw.head raw.lower raw.upper packet).toOption with
-    | none => simp [graphRead, bind, Option.bind] at accepted
+    | none => simp [graphRead] at accepted
     | some graph =>
-      simp only [graphRead, bind, Option.bind] at accepted
+      simp only [graphRead] at accepted
       split at accepted
       next bound =>
         exact (Descriptor.readPacking_raw entries signs 8 raw graph accepted).trans

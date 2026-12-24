@@ -139,7 +139,7 @@ theorem Context.readSignPacket_evidence (context : Context E Ctx coeffSign paren
         context.root.raw.lower context.root.raw.upper with
     | none => simp [hmemo] at h
     | some memo =>
-      simp only [hmemo, bind, Option.bind] at h
+      simp only [hmemo] at h
       exact ⟨graph, memo, rfl, hmemo, h⟩
 
 /-- A fact returned by `readSignPacket?` is about the requested polynomial `p` and has

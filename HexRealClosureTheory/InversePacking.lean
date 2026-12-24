@@ -189,7 +189,6 @@ theorem Inverse.build?_success
     (hnat : ∀ n : Nat, f (n : E) = (n : K))
     (hsign : ∀ a, coeffSign a = (SignType.sign (f a) : Int))
     (hn : ∀ a, f (-a) = -f a) (hi : ∀ a, f a⁻¹ = (f a)⁻¹)
-    (hd : ∀ a b, f (a / b) = f a / f b)
     (argument : Element context) (entry : Packing context)
     (nonzero : argument.sign ≠ 0) (candidate : entry.original = argument.inverseCandidate) :
     ∃ record, Inverse.build? argument entry = .ok record := by
@@ -235,7 +234,6 @@ theorem Inverse.produce_success
     (hnat : ∀ n : Nat, f (n : E) = (n : K))
     (hsign : ∀ a, coeffSign a = (SignType.sign (f a) : Int))
     (hn : ∀ a, f (-a) = -f a) (hi : ∀ a, f a⁻¹ = (f a)⁻¹)
-    (hd : ∀ a b, f (a / b) = f a / f b)
     (reduce : DensePoly E → DensePoly E) (hr : reduce = context.reduce)
     (facts : List (SignFact context)) (argument : Element context)
     (nonzero : argument.sign ≠ 0)
@@ -246,7 +244,7 @@ theorem Inverse.produce_success
     f hz h1 ha hs hm hnat hsign hn hi reduce hr facts argument.inverseCandidate present
   have candidate := (Packing.build?_bindings reduce hr facts argument.inverseCandidate packed).1
   obtain ⟨record, produced⟩ := Inverse.build?_success
-    f hz h1 ha hs hm hnat hsign hn hi hd argument entry nonzero candidate
+    f hz h1 ha hs hm hnat hsign hn hi argument entry nonzero candidate
   exact ⟨entry, packed, record, produced, Inverse.build?_argument argument entry produced⟩
 
 end Hex.RealClosure.Algebraic.Packing

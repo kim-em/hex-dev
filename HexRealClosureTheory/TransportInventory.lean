@@ -119,6 +119,7 @@ The index schedule is the checker's original schedule, with the same defaults. -
         witness step.leftScale step.rightScale step.quotient) ++
       cert.terminal.toList.flatMap (fun pair => pair.1 :: coefficients pair.2)))
 
+omit [DecidableEq K] in
 /-- Agreement on the inventory of a signed remainder chain supplies its domain membership, the
 sign agreement of its scales and, for each nonempty row, a nonzero read leading coefficient. -/
 theorem chain_data {read : E → K} {S : E → Prop} {sourceSign : E → Int}
@@ -193,6 +194,7 @@ theorem endpoint_data {read : E → K} {S : E → Prop} {sourceSign : E → Int}
   | negInf => exact ⟨trivial, (data p.leadingCoeff (by simp [endpointValues])).2.1⟩
   | posInf => exact ⟨trivial, (data p.leadingCoeff (by simp [endpointValues])).2.1⟩
 
+omit [DecidableEq K] in
 /-- For a `Closed` domain `S`, agreement on the inventory `query p f a b cert`, which takes the
 coefficients and endpoints from `p`, `f`, `a`, `b` and the chains from `cert`, supplies the finite
 transport premises `QueryData`. -/
@@ -239,6 +241,7 @@ retained row's actual reduction and Tarski certificate. -/
         query p (Hex.SignDet.queryPoly (Hex.SignDet.QueryReduction.operands qs n.preparation)
           n.system.rows[i] n.reductions[i]) a b n.moments[i]))))
 
+omit [DecidableEq K] in
 /-- For a `Closed` domain `S`, agreement on the inventory of a sign-determination node supplies
 its closed-domain transport premises `NodeData`. -/
 theorem node_data {C : Type w} {read : E → K} {S : E → Prop} {sourceSign : E → Int}
@@ -284,6 +287,7 @@ theorem node_data {C : Type w} {read : E → K} {S : E → Prop} {sourceSign : E
       (replay p a b (qs.take (qs.length / 2)) l ++
         replay p a b (qs.drop (qs.length / 2)) r)
 
+omit [DecidableEq K] in
 /-- For a `Closed` domain `S`, agreement on the inventory of a sign-determination replay tree
 supplies its closed-domain transport premises `ReplayData`. -/
 theorem replay_data {C : Type w} {read : E → K} {S : E → Prop} {sourceSign : E → Int}
@@ -302,6 +306,7 @@ theorem replay_data {C : Type w} {read : E → K} {S : E → Prop} {sourceSign :
     (evidence : Hex.SignDet.Replay E C) : List E :=
   coefficients raw.head ++ replay raw.head raw.lower raw.upper raw.queries evidence
 
+omit [DecidableEq K] in
 /-- For a `Closed` domain `S`, agreement on the inventory of a raw descriptor and its replay
 supplies its closed-domain transport premises `DescriptorData`. -/
 theorem descriptor_data {C : Type w} [DecidableEq C] {read : E → K} {S : E → Prop}

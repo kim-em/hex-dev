@@ -160,12 +160,13 @@ theorem Context.queryPoly_sign (context : Context E Ctx coeffSign parent) (p : D
       rw [context.evalPoly_head f hz h1 ha hs hm hnat hsign, mul_zero, zero_add] at he
       rw [← he, _root_.sign_mul, _root_.sign_pos hpos, one_mul]
 
+omit [One E] [Add E] [Neg E] [Sub E] [Mul E] [Inv E] [Div E] [NatCast E] [LinearOrder K]
+  [IsStrictOrderedRing K] [IsRealClosed K] in
 private theorem linear_eval (p : DensePoly E) (small : p.size ≤ 2) (x : K) :
     (interpret f hz p).eval x = f (p.coeff 0) + f (p.coeff 1) * x := by
   have polynomial : interpret f hz p =
       Polynomial.C (f (p.coeff 0)) + Polynomial.C (f (p.coeff 1)) * Polynomial.X := by
-    apply Polynomial.ext
-    intro i
+    ext i
     rcases i with _ | i
     · simp [coeff_interpret]
     · rcases i with _ | i
@@ -176,6 +177,7 @@ private theorem linear_eval (p : DensePoly E) (small : p.size ≤ 2) (x : K) :
   rw [polynomial]
   simp
 
+omit [DecidableEq K] [IsRealClosed K] in
 private theorem linear_pos {a b lower upper x : K}
     (bounds : lower ≤ x ∧ x ≤ upper)
     (left : 0 < a + b * lower) (right : 0 < a + b * upper) : 0 < a + b * x := by
@@ -185,6 +187,7 @@ private theorem linear_pos {a b lower upper x : K}
   · have antitone := mul_le_mul_of_nonpos_left bounds.2 (le_of_lt (lt_of_not_ge nonnegative))
     linarith
 
+omit [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K] in
 private theorem sign_pos_iff (x : K) : (SignType.sign x : Int) = 1 ↔ 0 < x := by
   constructor
   · intro h
@@ -195,6 +198,7 @@ private theorem sign_pos_iff (x : K) : (SignType.sign x : Int) = 1 ↔ 0 < x := 
     rw [sign_eq_one_iff.mpr h]
     rfl
 
+omit [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K] in
 private theorem sign_neg_iff (x : K) : (SignType.sign x : Int) = -1 ↔ x < 0 := by
   constructor
   · intro h
@@ -205,6 +209,7 @@ private theorem sign_neg_iff (x : K) : (SignType.sign x : Int) = -1 ↔ x < 0 :=
     rw [sign_eq_neg_one_iff.mpr h]
     rfl
 
+omit [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K] in
 private theorem sign_zero_iff (x : K) : (SignType.sign x : Int) = 0 ↔ x = 0 := by
   constructor
   · intro h
@@ -214,6 +219,7 @@ private theorem sign_zero_iff (x : K) : (SignType.sign x : Int) = 0 ↔ x = 0 :=
   · intro h
     simp [h]
 
+omit [DecidableEq K] [IsRealClosed K] in
 private theorem linear_lower_sign {a b lower upper x : K}
     (bounds : lower < x ∧ x < upper) (zero : a + b * lower = 0) :
     SignType.sign (a + b * x) = SignType.sign (a + b * upper) := by
@@ -225,6 +231,7 @@ private theorem linear_lower_sign {a b lower upper x : K}
   simpa only [_root_.sign_mul, _root_.sign_pos (sub_pos.mpr (lt_trans bounds.1 bounds.2)),
     _root_.sign_pos (sub_pos.mpr bounds.1), mul_one] using signs
 
+omit [DecidableEq K] [IsRealClosed K] in
 private theorem linear_upper_sign {a b lower upper x : K}
     (bounds : lower < x ∧ x < upper) (zero : a + b * upper = 0) :
     SignType.sign (a + b * x) = SignType.sign (a + b * lower) := by

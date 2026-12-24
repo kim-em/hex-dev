@@ -101,7 +101,7 @@ theorem Context.reconciledModel?_baseMap
     change (Context.base original).reconciledModel? following target = _
     unfold Context.reconciledModel?
     rw [Context.origin_base]
-    simp only [Origin.reconciledModel?, produced, Option.map_some]
+    simp only [Origin.reconciledModel?, produced]
     rfl
 
 /-- The owner reader accepts exactly distinct source providers contained in
@@ -277,11 +277,6 @@ theorem Context.reconciledModel?_next (context : Context registry)
   have compatible := (context.reconciledModel?_isSome original reference).mp (by rw [oldProduced]; rfl)
   have success := (context.reconciledModel?_isSome original.infinitesimal
     (Tower.Model.nextBase base reference ambient)).mpr (by
-      change context.origin.base.signature.constants.Nodup ∧
-        context.origin.base.signature.constants ⊆
-          ((BaseContext.PackedContext.pack base).infinitesimal).signature.constants ∧
-        context.origin.base.signature.infinitesimals ≤
-          ((BaseContext.PackedContext.pack base).infinitesimal).signature.infinitesimals
       rw [BaseContext.PackedContext.infinitesimal_signature]
       exact ⟨compatible.1, compatible.2.1, Nat.le.step compatible.2.2⟩)
   cases produced : context.reconciledModel? original.infinitesimal

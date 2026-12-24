@@ -43,7 +43,7 @@ variable {F : Type} [Field F]
 not require the function to preserve arithmetic outside these coefficients. -/
 noncomputable def mapCoefficients (f : F → ℝ) (zero : f 0 = 0)
     (p : Polynomial F) : Polynomial ℝ :=
-  Polynomial.ofFinsupp (AddMonoidAlgebra.ofCoeff (p.toFinsupp.coeff.mapRange f zero))
+  AddMonoidAlgebra.ofCoeff (p.coeff.mapRange f zero)
 
 /-- Each coefficient is the actual substituted source coefficient. -/
 theorem mapCoefficients_coeff (f : F → ℝ) (zero : f 0 = 0)
@@ -884,7 +884,7 @@ private theorem nested_fraction_sign
       Hex.DensePoly.coeff_zero] using equal
   have lowest : Hex.OrderedFn.Infinitesimal.lowestCoeff fraction.den ≠ 0 := by
     rw [Hex.OrderedFn.Infinitesimal.lowestCoeff_eq]
-    exact trailingCoeff_nonzero_iff_nonzero.mpr nonzero
+    exact trailingCoeff_ne_zero.mpr nonzero
   have guard : evalNestedPolynomial (HexPolyTheory.toPolynomial fraction.den) first second ≠ 0 := by
     intro zero
     have vanishes : Hex.OrderedFn.Infinitesimal.sign Hex.OrderedFn.orderSign

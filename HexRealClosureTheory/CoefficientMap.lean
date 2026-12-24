@@ -56,6 +56,7 @@ noncomputable def comap {E : Type} [Field E] (embedding : E →+* F) : Coefficie
     map_add' := fun a b => Subtype.ext (embedding.map_add a b)
     map_mul' := fun a b => Subtype.ext (embedding.map_mul a b) }
 
+omit [DecidableEq F] [DecidableEq G] in
 /-- Membership is tested in the original interpretation at the included value. -/
 theorem comap_domain {E : Type} [Field E] (embedding : E →+* F) (a : E) :
     a ∈ (interpretation.comap embedding).domain ↔ embedding a ∈ interpretation.domain := Iff.rfl
@@ -67,11 +68,13 @@ noncomputable def map (coefficient : F) : G := by
   exact if member : coefficient ∈ interpretation.domain then
     interpretation.value ⟨coefficient, member⟩ else 0
 
+omit [DecidableEq F] [DecidableEq G] in
 /-- On a coefficient in the domain, the total reader `map` agrees with `value`. -/
 theorem map_mem (coefficient : F) (member : coefficient ∈ interpretation.domain) :
     interpretation.map coefficient = interpretation.value ⟨coefficient, member⟩ := by
   simp only [map, dite_eq_left member]
 
+omit [DecidableEq F] [DecidableEq G] in
 /-- Restriction preserves the total reader, including its outside-domain fallback. -/
 theorem comap_map {E : Type} [Field E] [DecidableEq E] (embedding : E →+* F) (a : E) :
     (interpretation.comap embedding).map a = interpretation.map (embedding a) := by
@@ -85,16 +88,19 @@ theorem map_nonmem (coefficient : F) (outside : coefficient ∉ interpretation.d
     interpretation.map coefficient = 0 := by
   simp only [map, dite_eq_right outside]
 
+omit [DecidableEq F] [DecidableEq G] in
 /-- The total reader sends `0` to `0`. -/
 theorem map_zero : interpretation.map 0 = 0 := by
   rw [map_mem _ _ interpretation.domain.zero_mem]
   exact interpretation.value.map_zero
 
+omit [DecidableEq F] [DecidableEq G] in
 /-- The total reader sends `1` to `1`. -/
 theorem map_one : interpretation.map 1 = 1 := by
   rw [map_mem _ _ interpretation.domain.one_mem]
   exact interpretation.value.map_one
 
+omit [DecidableEq F] [DecidableEq G] in
 /-- The total reader preserves the sum of two coefficients in the domain. -/
 theorem map_add {first second : F} (left : first ∈ interpretation.domain)
     (right : second ∈ interpretation.domain) :
@@ -102,6 +108,7 @@ theorem map_add {first second : F} (left : first ∈ interpretation.domain)
   rw [map_mem _ _ (interpretation.domain.add_mem left right), map_mem _ _ left, map_mem _ _ right]
   exact interpretation.value.map_add ⟨first, left⟩ ⟨second, right⟩
 
+omit [DecidableEq F] [DecidableEq G] in
 /-- The total reader preserves the product of two coefficients in the domain. -/
 theorem map_mul {first second : F} (left : first ∈ interpretation.domain)
     (right : second ∈ interpretation.domain) :
@@ -109,12 +116,14 @@ theorem map_mul {first second : F} (left : first ∈ interpretation.domain)
   rw [map_mem _ _ (interpretation.domain.mul_mem left right), map_mem _ _ left, map_mem _ _ right]
   exact interpretation.value.map_mul ⟨first, left⟩ ⟨second, right⟩
 
+omit [DecidableEq F] [DecidableEq G] in
 /-- The total reader preserves the negation of a coefficient in the domain. -/
 theorem map_neg {coefficient : F} (member : coefficient ∈ interpretation.domain) :
     interpretation.map (-coefficient) = -interpretation.map coefficient := by
   rw [map_mem _ _ (interpretation.domain.neg_mem member), map_mem _ _ member]
   exact interpretation.value.map_neg ⟨coefficient, member⟩
 
+omit [DecidableEq F] [DecidableEq G] in
 /-- The total reader preserves the difference of two coefficients in the domain. -/
 theorem map_sub {first second : F} (left : first ∈ interpretation.domain)
     (right : second ∈ interpretation.domain) :
@@ -152,6 +161,7 @@ theorem polynomial_one : interpretation.polynomial 1 = 1 := by
   simp only [← HexPolyTheory.coeff_toPolynomial, HexPolyTheory.toPolynomial_one, Polynomial.coeff_one]
   split_ifs <;> simp only [map_one, map_zero]
 
+omit [DecidableEq G] in
 /-- The finite stored coefficient guards lift the entire actual polynomial
 into the interpretation's subring. -/
 theorem polynomial_lift (p : Hex.DensePoly F)

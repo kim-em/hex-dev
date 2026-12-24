@@ -35,11 +35,13 @@ noncomputable def ofHom (hom : F →+* G) : CoefficientMap F G where
   domain := ⊤
   value := hom.comp (⊤ : Subring F).subtype
 
+omit [DecidableEq F] [DecidableEq G] in
 /-- A whole-field homomorphism interprets every coefficient. -/
 theorem ofHom_domain (hom : F →+* G) (a : F) : a ∈ (ofHom hom).domain := by
   change a ∈ (⊤ : Subring F)
   trivial
 
+omit [DecidableEq F] [DecidableEq G] in
 /-- The coefficient map of a field homomorphism sends each coefficient to its image. -/
 theorem ofHom_map (hom : F →+* G) (a : F) : (ofHom hom).map a = hom a := by
   rw [map_mem _ _ (by trivial)]
@@ -232,6 +234,7 @@ def nestedFractions (g : Lean.Grind.Field F)
   cases compatible
   exact id
 
+omit [LinearOrder F] [IsStrictOrderedRing F] in
 /-- Native finite coefficient transport retains the entire original set. -/
 theorem nestedFractions_heq (g : Lean.Grind.Field F)
     (compatible : Field.toGrindField (K := F) = g) :

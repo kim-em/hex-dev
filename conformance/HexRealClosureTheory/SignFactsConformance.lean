@@ -200,7 +200,7 @@ set_option maxRecDepth 32768 in
   #[⟨.leaf firstNode, by
     simp only [source_raw, Replay.check, Node.check_eq, checkMoment_eq, queryPoly,
       Sturm.check, TarskiCertificate.check_eq, SignedRemainderChain.check,
-      ← Array.all_toList, Array.toList_range]
+      ← Array.all_toList]
     decide +kernel⟩]
 
 set_option maxRecDepth 32768 in

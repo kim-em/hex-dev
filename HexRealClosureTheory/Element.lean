@@ -112,7 +112,7 @@ private theorem integerPoly_map (p : DensePoly Rat) (hp : Element.clean p = true
       simp [Array.getD, hip]
     have hden := (Element.clean_iff_coeff p).mp hp i
     have hip : i < p.size := by simpa using hi
-    simp [Array.getD, hip, hcoeff, Rat.coe_int_num_of_den_eq_one hden]
+    simp [Array.getD, hip, hcoeff, Rat.intCast_num_of_den_eq_one hden]
   · have hzero : p.coeff i = 0 := by
       apply DensePoly.coeff_eq_zero_of_size_le
       simpa using Nat.le_of_not_gt hi

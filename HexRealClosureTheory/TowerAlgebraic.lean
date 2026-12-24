@@ -49,8 +49,7 @@ noncomputable def polynomial (p : DensePoly context.Value) : Polynomial model.fi
 /-- Coercing these coefficients gives the original ambient interpretation. -/
 theorem polynomial_map (p : DensePoly context.Value) :
     (model.polynomial p).map model.field.subtype = interpret model.value model.zero_iff p := by
-  apply Polynomial.ext
-  intro i
+  ext i
   simp only [polynomial, Polynomial.coeff_map, coeff_interpret]
   exact model.coe_toValue (p.coeff i)
 

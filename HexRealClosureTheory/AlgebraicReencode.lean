@@ -135,8 +135,7 @@ theorem reencodePoly_interpret {context : Context E Ctx coeffSign parent}
     interpret
       (fun a : Element context => a.denote f hz h1 ha hs hm hnat hsign)
       (fun a => denote_eq_zero f hz h1 ha hs hm hnat hsign hn hi a) p := by
-  apply Polynomial.ext
-  intro i
+  ext i
   simpa only [coeff_interpret] using
     reencodePoly_coeff_value f hz h1 ha hs hm hnat hsign hn hi r p i
 

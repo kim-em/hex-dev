@@ -297,8 +297,7 @@ theorem root_generator :
     (model.zero_iff (@Zero.zero E inferInstance)).mpr rfl
   have hx : HexPolyTheory.Interpret.interpret model.value model.zero_iff
       (DensePoly.ofCoeffs #[0, 1]) = Polynomial.X := by
-    apply Polynomial.ext
-    intro i
+    ext i
     rw [HexPolyTheory.Interpret.coeff_interpret, DensePoly.coeff_ofCoeffs]
     cases i with
     | zero => simp [model.zero_iff 0 |>.mpr rfl]

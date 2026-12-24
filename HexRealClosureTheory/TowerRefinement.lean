@@ -141,8 +141,7 @@ theorem refine_poly (p : DensePoly (parent.adjoin source).context.Value) :
       (model.refine encoding).zero_iff ((parent.refine encoding).mapPoly p) =
       HexPolyTheory.Interpret.interpret (model.adjoin source).value
         (model.adjoin source).zero_iff p := by
-  apply Polynomial.ext
-  intro i
+  ext i
   rw [HexPolyTheory.Interpret.coeff_interpret,
     HexPolyTheory.Interpret.coeff_interpret, model.refine_map,
     DensePoly.Interpret.map_coeff, model.refine_value]

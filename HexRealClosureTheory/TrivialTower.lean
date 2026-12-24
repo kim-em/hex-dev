@@ -66,7 +66,7 @@ theorem Map.Model.polynomial (model : source.Model original) (p : DensePoly pare
   cases h : p.coeffs[i]? with
   | some a => simpa only [h, Option.map_some, Option.getD_some] using model a
   | none =>
-    simp only [h, Option.map_none, Option.getD_none, RealAlgebraicNumber.zero_toReal]
+    simp only [Option.map_none, Option.getD_none, RealAlgebraicNumber.zero_toReal]
     exact ((original.zero_iff 0).mpr rfl).symm
 
 /-- Actual canonical Horner arithmetic preserves the selected real value. -/

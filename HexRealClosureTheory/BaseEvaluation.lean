@@ -48,6 +48,7 @@ field. No algebraic or infinitesimal generator is omitted from this map. -/
     map_add' := fun a b => Subtype.ext (model.add ⟨a⟩ ⟨b⟩)
     map_mul' := fun a b => Subtype.ext (model.mul ⟨a⟩ ⟨b⟩) }
 
+omit [DecidableEq K] in
 /-- Every actual semantic base value has its stored native coefficient. -/
 theorem baseField_surjective (base : BaseContext.Context registry B sign)
     (model : Model (Context.base base) K) : Function.Surjective (model.baseField base) := by
@@ -65,6 +66,7 @@ field, preserving the native operations rather than supplying a new model. -/
   exact RingEquiv.ofBijective (model.baseField base)
     ⟨(model.baseField base).injective, model.baseField_surjective base⟩
 
+omit [DecidableEq K] in
 /-- The equivalence reads exactly the stored native coefficient. -/
 theorem baseEquiv_symm (base : BaseContext.Context registry B sign)
     (model : Model (Context.base base) K) (a : (Context.base base).Value) :
@@ -80,6 +82,7 @@ noncomputable def baseInterpretation (base : BaseContext.Context registry B sign
     (interpretation : letI : Field B := HexPolyTheory.fieldOfGrind; CoefficientMap B ℝ) :
     CoefficientMap model.field ℝ := interpretation.comap (model.baseEquiv base).symm.toRingHom
 
+omit [DecidableEq K] in
 /-- Semantic-base membership is exactly native coefficient membership. -/
 theorem baseInterpretation_domain (base : BaseContext.Context registry B sign)
     (model : Model (Context.base base) K)

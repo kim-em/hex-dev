@@ -50,7 +50,7 @@ theorem interpret_linearFactor (root : E) :
   ext i
   rcases i with _ | (_ | i) <;>
     simp [coeff_interpret, linearFactor, DensePoly.coeff_ofCoeffs, Array.getD,
-      Polynomial.coeff_sub, Polynomial.coeff_X, Polynomial.coeff_C,
+      Polynomial.coeff_X, Polynomial.coeff_C,
       (hz 0).mpr rfl, h1, hs]
   exact (hz (Zero.zero : E)).mpr rfl
 

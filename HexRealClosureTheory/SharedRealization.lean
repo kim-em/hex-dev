@@ -77,6 +77,7 @@ theorem read_comap (interpretation : CoefficientMap model.target.field ℝ) (a :
   rw [Tower.Model.read_apply, CoefficientMap.comap_map, model.fieldHom_value,
     Tower.Model.read_apply]
 
+omit [DecidableEq K] in
 /-- Owner membership is exactly membership of its transported semantic value. -/
 theorem domain_comap (interpretation : CoefficientMap model.target.field ℝ) (a : source.Value) :
     original.domain (interpretation.comap model.fieldHom) a ↔

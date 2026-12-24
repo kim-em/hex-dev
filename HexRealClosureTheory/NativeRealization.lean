@@ -157,10 +157,10 @@ theorem _root_.Hex.RealClosure.BaseContext.PackedContext.Realization.parameter_s
       (Context.baseValue base.infinitesimal RationalFn.X) = 1 := by
   cases base with
   | @pack B field equality sign base =>
-    letI : Field B := HexPolyTheory.fieldOfGrind
+    let : Field B := HexPolyTheory.fieldOfGrind
     let model := following.ordered
-    letI : LinearOrder B := model.order
-    letI : IsStrictOrderedRing B := model.ordered
+    let : LinearOrder B := model.order
+    let : IsStrictOrderedRing B := model.ordered
     exact BaseContext.Element.infinitesimal_pos HexPolyTheory.toGrind_fieldOfGrind
       base model.sign
 

@@ -61,7 +61,7 @@ theorem endpoint_checked :
   simp only [Descriptor.checkSigns, source_raw, RawDescriptor.checkSigns,
     Replay.check, Node.check_eq, checkMoment_eq, queryPoly, Sturm.check,
     TarskiCertificate.check_eq, SignedRemainderChain.check,
-    ← Array.all_toList, Array.toList_range]
+    ← Array.all_toList]
   decide +kernel
 
 private theorem query_eq : context.queryPoly endpointQuery = endpointQuery := by
@@ -145,7 +145,7 @@ theorem linear_cached :
     linearRaw.check Element.sign 8 (.leaf linearNode) = true := by
   simp only [RawDescriptor.check, Replay.check, Node.check_eq, checkMoment_eq,
     queryPoly, Sturm.check, TarskiCertificate.check_eq, SignedRemainderChain.check,
-    ← Array.all_toList, Array.toList_range]
+    ← Array.all_toList]
   decide +kernel
 
 theorem linear_checked : linearRaw.check Element.sign 8 (.leaf linearNode) = true := by
@@ -207,7 +207,7 @@ theorem query_cached :
     linearRaw.checkSigns Element.sign 8 [unitPoly] #v[1] (.leaf queryNode) = true := by
   simp only [RawDescriptor.checkSigns, Replay.check, Node.check_eq, checkMoment_eq,
     queryPoly, Sturm.check, TarskiCertificate.check_eq, SignedRemainderChain.check,
-    ← Array.all_toList, Array.toList_range]
+    ← Array.all_toList]
   decide +kernel
 
 theorem query_checked : root.checkSigns [unitPoly] #v[1] (.leaf queryNode) = true := by
@@ -234,7 +234,7 @@ theorem graph_cached :
     graph.check Element.sign 8 linearHead linearRaw.lower linearRaw.upper [unitPoly] = true := by
   simp only [Dag.check, Dag.replay_eq, Dag.step_eq, Replay.check, Node.check_eq,
     checkMoment_eq, queryPoly, Sturm.check, TarskiCertificate.check_eq,
-    SignedRemainderChain.check, ← Array.all_toList, Array.toList_range]
+    SignedRemainderChain.check, ← Array.all_toList]
   decide +kernel
 
 theorem graph_checked :
@@ -275,7 +275,7 @@ theorem graph_cachedMemo :
   simp only [Dag.validateCached?, Hex.SignDet.Dag.changeOps, Dag.validate?, Dag.step_eq,
     Replay.check, Node.check_eq, checkMoment_eq, queryPoly, Sturm.check,
     TarskiCertificate.check_eq, SignedRemainderChain.check,
-    ← Array.all_toList, Array.toList_range]
+    ← Array.all_toList]
   decide +kernel
 
 set_option maxRecDepth 32768 in
@@ -290,7 +290,7 @@ example : True := by
       simp only [Dag.validateCached?, Hex.SignDet.Dag.changeOps, Dag.validate?, Dag.step_eq,
         Replay.check, Node.check_eq, checkMoment_eq, queryPoly, Sturm.check,
         TarskiCertificate.check_eq, SignedRemainderChain.check,
-        ← Array.all_toList, Array.toList_range]
+        ← Array.all_toList]
       decide +kernel
   trivial
 
@@ -354,7 +354,7 @@ theorem graph_rejected :
       linearRaw.lower linearRaw.upper [unitPoly] = false := by
   simp only [Dag.check, Dag.replay_eq, Dag.step_eq, Replay.check, Node.check_eq,
     checkMoment_eq, queryPoly, Sturm.check, TarskiCertificate.check_eq,
-    SignedRemainderChain.check, ← Array.all_toList, Array.toList_range]
+    SignedRemainderChain.check, ← Array.all_toList]
   decide +kernel
 
 noncomputable def embedding : Element context → ℝ :=
@@ -425,7 +425,7 @@ theorem rejected_cached :
       Element.sign 8 [unitPoly] #v[1] (.leaf queryNode) = false := by
   simp only [RawDescriptor.checkSigns, Replay.check, Node.check_eq, checkMoment_eq,
     queryPoly, Sturm.check, TarskiCertificate.check_eq, SignedRemainderChain.check,
-    ← Array.all_toList, Array.toList_range]
+    ← Array.all_toList]
   decide +kernel
 
 set_option maxRecDepth 32768 in
@@ -455,7 +455,7 @@ example : True := by
         linearRaw.check Element.sign 8 (.leaf linearNode) = true := by
       simp only [RawDescriptor.check, Replay.check, Node.check_eq, checkMoment_eq,
         queryPoly, Sturm.check, TarskiCertificate.check_eq, SignedRemainderChain.check,
-        ← Array.all_toList, Array.toList_range]
+        ← Array.all_toList]
       decide +kernel
   trivial
 
@@ -473,7 +473,7 @@ example : True := by
         graph.check Element.sign 8 linearHead linearRaw.lower linearRaw.upper [unitPoly] = true := by
       simp only [Dag.check, Dag.replay_eq, Dag.step_eq, Replay.check, Node.check_eq,
         checkMoment_eq, queryPoly, Sturm.check, TarskiCertificate.check_eq,
-        SignedRemainderChain.check, ← Array.all_toList, Array.toList_range]
+        SignedRemainderChain.check, ← Array.all_toList]
       decide +kernel
   trivial
 

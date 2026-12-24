@@ -301,6 +301,8 @@ theorem descriptor_contexts :
   unfold ValueCodec.Covers
   decide +kernel
 
+-- Deliberately takes the caller's `Hashable` instances rather than the global ones.
+set_option linter.concreteInstances false in
 /-- Three occurrences use one literal node. Finite coverage passes
 through the real hash-consing encoder without reducing its caller hash instances.
 This inventory test does not assert acceptance of the artificial split replay. -/
@@ -320,6 +322,8 @@ theorem shared_descriptor_coverage [Hashable (Element context)] [Hashable Nat] :
   subst n
   exact nodeCovered
 
+-- Deliberately takes the caller's `Hashable` instances rather than the global ones.
+set_option linter.concreteInstances false in
 /-- Exact descriptor restoration uses partial readers at both boundaries and
 the caller's hash instances, with no global codec law or replay-success premise. -/
 theorem descriptor_roundtrip [Hashable (Element context)] [Hashable Nat] :

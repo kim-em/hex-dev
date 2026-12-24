@@ -43,8 +43,8 @@ theorem hom_transcendence {K : Type} [Lean.Grind.Field K] [DecidableEq K]
       RationalFn K →+* ℝ) :
     letI : Field K := HexPolyTheory.fieldOfGrind
     OrderedFn.Real.RelativeTranscendence (f.comp (FieldEmbedding.constants K).hom) (f RationalFn.X) := by
-  letI : Field K := HexPolyTheory.fieldOfGrind
-  letI : Field (RationalFn K) := HexPolyTheory.fieldOfGrind
+  let : Field K := HexPolyTheory.fieldOfGrind
+  let : Field (RationalFn K) := HexPolyTheory.fieldOfGrind
   have evaluate (p : DensePoly K) :
       (HexPolyTheory.toPolynomial p).eval₂ (f.comp (FieldEmbedding.constants K).hom) (f RationalFn.X) =
         f (RationalFn.ofPoly p) := by
@@ -103,8 +103,8 @@ theorem RealChain.realize {registry : Registry} {K : Type}
     ext a
     exact DFunLike.congr_fun (RingHom.ext_rat canonical native) a
   | @step S field eq sourceApprox sourceSign parent key bounds registered sp ap ih =>
-    letI : Field S := HexPolyTheory.fieldOfGrind
-    letI : Field (RationalFn S) := HexPolyTheory.fieldOfGrind
+    let : Field S := HexPolyTheory.fieldOfGrind
+    let : Field (RationalFn S) := HexPolyTheory.fieldOfGrind
     let restriction := f.comp (FieldEmbedding.constants S).hom
     have keys : (parent.step key bounds registered sp ap).keys = parent.keys ++ [key] := rfl
     have depth : parent.keys.length + 1 = (parent.step key bounds registered sp ap).keys.length := by
@@ -165,8 +165,8 @@ theorem RealChain.Realization.reconstruct
     ∃ original : (RealContext.ofChain source).Interpretation,
       Nonempty (source.Realization registry original) ∧
         original.hom = targetModel.hom.comp map.hom := by
-  letI : Field S := HexPolyTheory.fieldOfGrind
-  letI : Field K := HexPolyTheory.fieldOfGrind
+  let : Field S := HexPolyTheory.fieldOfGrind
+  let : Field K := HexPolyTheory.fieldOfGrind
   rw [RealChain.reorder?] at produced
   cases accepted : BaseTower.Inclusion.make? source.keys target.keys with
   | none => simp only [accepted, Option.map_none] at produced; contradiction

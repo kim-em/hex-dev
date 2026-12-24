@@ -195,7 +195,7 @@ theorem Family.regions_correct {polynomials : List parent.Poly} (family : Family
   | nil =>
     simp only [Family.regions, boundaries, List.mem_singleton] at present
     subst region
-    exact ⟨trivial, fun _ _ root member => False.elim (by simpa [boundaries] using member)⟩
+    exact ⟨trivial, fun _ _ root member => False.elim (by simp at member)⟩
   | cons first rest =>
     rw [boundaries] at ordered
     simp only [Family.regions, boundaries, List.mem_cons] at present
@@ -351,7 +351,7 @@ theorem Family.cells_unique {polynomials : List parent.Poly} (family : Family pa
     ∃! region, region ∈ family.cells ∧ region.Mem original x := by
   cases boundaries : family.boundaries with
   | nil =>
-    simp only [Family.cells, boundaries, List.map_nil, List.nil_append, Family.regions,
+    simp only [Family.cells, List.map_nil, List.nil_append, Family.regions,
       boundaries, List.mem_singleton]
     exact ⟨.whole, ⟨rfl, trivial⟩, fun _ h => h.1⟩
   | cons first rest =>
@@ -359,7 +359,7 @@ theorem Family.cells_unique {polynomials : List parent.Poly} (family : Family pa
       simpa only [boundaries] using family.sorted original
     have membership (region : Region parent) : region ∈ family.cells ↔
         region = .left first ∨ region = .section first ∨ region ∈ afterRootCells first rest := by
-      simp only [Family.cells, boundaries, Family.regions, boundaries, List.map_cons,
+      simp only [Family.cells, Family.regions, boundaries, List.map_cons,
         List.mem_append, List.mem_cons, afterRootCells]
       tauto
     by_cases less : x < first.denote original
@@ -410,7 +410,7 @@ private theorem matchesRegion_correct (original : Model parent K)
   have equal (a b : Root parent) : sameRoot a b = true ↔ a.denote original = b.denote original := by
     simp only [sameRoot, decide_eq_true_eq, a.compare_correct b original, compare_eq_iff_eq]
   cases region <;> cases lower <;> cases upper <;>
-    simp_all [matchesRegion, equal, Region.Mem, Requested]
+    simp_all [matchesRegion, Region.Mem, Requested]
 
 /-- Accepted endpoint requests retain the exact requested interval and original
 coefficient map in the actual local context of the returned sample. -/
@@ -460,7 +460,7 @@ private theorem matchesRegion_eq (original : Model parent K) (lower upper : Endp
     simp only [sameRoot, decide_eq_true_eq, c.compare_correct d original, compare_eq_iff_eq]
   cases region <;> simp [Region.endpoints?] at coordinates
   all_goals rcases coordinates with ⟨rfl, rfl⟩
-  all_goals cases lower <;> cases upper <;> simp_all [matchesRegion, Endpoint.map, equal]
+  all_goals cases lower <;> cases upper <;> simp_all [matchesRegion, Endpoint.map]
 
 /-- Any actual adjacent sector succeeds when requested with roots denoting the
 same endpoints, even if those roots use different valid defining polynomials. -/

@@ -65,8 +65,7 @@ theorem child_eval (model : Model context K)
           (child.value (context.adjoin descriptor).generator) := by
   rw [← HexPolyTheory.Interpret.eval_interpret child.value child.zero_iff child.add child.mul]
   congr 1
-  apply Polynomial.ext
-  intro i
+  ext i
   rw [HexPolyTheory.Interpret.coeff_interpret, HexPolyTheory.Interpret.coeff_interpret]
   have zero : (context.adjoin descriptor).embed 0 = 0 := (child.zero_iff _).mp (by
     rw [compatible]; exact (model.zero_iff 0).mpr rfl)
