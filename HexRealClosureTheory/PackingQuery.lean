@@ -41,8 +41,8 @@ structure RecurrenceData (entries : List (Packing context)) (read : E → K)
 `Hex.DensePoly.scale left a`, and `read` respects the predecessor arithmetic of those polynomial
 products. -/
   leftScale : ScalingData entries read left a
-  /-- Packing records for the products of coefficient representatives in the product `quotient * b`,
-and `read` respects the predecessor arithmetic of those polynomial products. -/
+  /-- Packing records for the coefficient-representative products and schoolbook accumulator sums of
+the product `quotient * b`, and `read` respects the predecessor arithmetic of each. -/
   quotientProduct : ProductData entries read quotient b
   /-- Packing records for the products of coefficient representatives in the scaling
 `Hex.DensePoly.scale right c`, and `read` respects the predecessor arithmetic of those polynomial
@@ -82,15 +82,15 @@ structure InitialData (entries : List (Packing context)) (read : E → K)
 derivative of `p`; `read` preserves the casts and respects the predecessor arithmetic of those
 products. -/
   derivative : DifferentiationData entries read p
-  /-- Packing records for the products of coefficient representatives in the product
-`f * p.derivative`, and `read` respects the predecessor arithmetic of those polynomial products. -/
+  /-- Packing records for the coefficient-representative products and schoolbook accumulator sums of
+the product `f * p.derivative`, and `read` respects the predecessor arithmetic of each. -/
   inputProduct : ProductData entries read f p.derivative
   /-- Packing records for the products of coefficient representatives in the scaling
 `Hex.DensePoly.scale left (f * p.derivative)`, and `read` respects the predecessor arithmetic of
 those polynomial products. -/
   leftScale : ScalingData entries read left (f * p.derivative)
-  /-- Packing records for the products of coefficient representatives in the product `quotient * p`,
-and `read` respects the predecessor arithmetic of those polynomial products. -/
+  /-- Packing records for the coefficient-representative products and schoolbook accumulator sums of
+the product `quotient * p`, and `read` respects the predecessor arithmetic of each. -/
   quotientProduct : ProductData entries read quotient p
   /-- Packing records for the products of coefficient representatives in the scaling
 `Hex.DensePoly.scale right c`, and `read` respects the predecessor arithmetic of those polynomial
@@ -133,8 +133,8 @@ structure TerminalData (entries : List (Packing context)) (read : E → K)
 `Hex.DensePoly.scale scale a`, and `read` respects the predecessor arithmetic of those polynomial
 products. -/
   scaling : ScalingData entries read scale a
-  /-- Packing records for the products of coefficient representatives in the product `quotient * b`,
-and `read` respects the predecessor arithmetic of those polynomial products. -/
+  /-- Packing records for the coefficient-representative products and schoolbook accumulator sums of
+the product `quotient * b`, and `read` respects the predecessor arithmetic of each. -/
   product : ProductData entries read quotient b
   /-- Packing records for the differences of coefficient representatives of the two sides
 `Hex.DensePoly.scale scale a` and `quotient * b` of the terminal identity, and `read` respects the
@@ -160,15 +160,15 @@ literal product identity. No source coefficient field laws are assumed. -/
 structure ProductIdentityData (entries : List (Packing context)) (read : E → K)
     (p prev factor next : Hex.DensePoly (Element context))
     (left : Element context) (quotient : Hex.DensePoly (Element context)) (right : Element context) : Prop where
-  /-- Packing records for the products of coefficient representatives in the product
-`prev * factor`, and `read` respects the predecessor arithmetic of those polynomial products. -/
+  /-- Packing records for the coefficient-representative products and schoolbook accumulator sums of
+the product `prev * factor`, and `read` respects the predecessor arithmetic of each. -/
   inputProduct : ProductData entries read prev factor
   /-- Packing records for the products of coefficient representatives in the scaling
 `Hex.DensePoly.scale left (prev * factor)`, and `read` respects the predecessor arithmetic of those
 polynomial products. -/
   leftScale : ScalingData entries read left (prev * factor)
-  /-- Packing records for the products of coefficient representatives in the product `quotient * p`,
-and `read` respects the predecessor arithmetic of those polynomial products. -/
+  /-- Packing records for the coefficient-representative products and schoolbook accumulator sums of
+the product `quotient * p`, and `read` respects the predecessor arithmetic of each. -/
   quotientProduct : ProductData entries read quotient p
   /-- Packing records for the products of coefficient representatives in the scaling
 `Hex.DensePoly.scale right next`, and `read` respects the predecessor arithmetic of those polynomial
@@ -222,7 +222,8 @@ leading coefficient. -/
   /-- The right scale `cert.initial.rightScale` has a sign record in `records`. -/
   initialRight : (ValueSign.find records cert.initial.rightScale).isSome = true
   /-- For each stored step `i`, `RecurrenceData` for the recurrence relating chain entries `i`,
-`i + 1` and `i + 2`, with the scales and quotient of that step. -/
+`i + 1` and `i + 2` (read with `getD` and default `0`), with the scales and quotient of that step
+(default `⟨0, 0, 0⟩`). -/
   recurrences : ∀ i < cert.steps.size,
     RecurrenceData entries read (cert.chain.getD i 0) (cert.chain.getD (i + 1) 0)
       (cert.chain.getD (i + 2) 0) (cert.steps.getD i ⟨0, 0, 0⟩).leftScale
@@ -234,7 +235,7 @@ leading coefficient. -/
   stepRight : ∀ i < cert.steps.size,
     (ValueSign.find records (cert.steps.getD i ⟨0, 0, 0⟩).rightScale).isSome = true
   /-- If the chain stores a terminal pair `(scale, q)`, `TerminalData` for the terminal identity
-between the last two chain entries. -/
+between chain entries `size - 2` and `size - 1` (read with `getD` and default `0`). -/
   terminal : ∀ scale q, cert.terminal = some (scale, q) →
     TerminalData entries read (cert.chain.getD (cert.chain.size - 2) 0)
       (cert.chain.getD (cert.chain.size - 1) 0) scale q

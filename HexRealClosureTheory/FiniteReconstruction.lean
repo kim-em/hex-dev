@@ -76,12 +76,14 @@ lists extracted from the discovery leaves. -/
   interpretation : Expr
   /-- The verified levels, in predecessor order. -/
   prefixes : Array Prefix
-  /-- The proved guards, discovered leaves followed by requested statements, each closed over
-its leaf hypotheses and stated with the reconstructed readers. -/
+  /-- The proved guards, discovered leaves followed by requested statements, each universally
+quantified over its leaf's hypotheses outside the caller's local context and stated with the
+reconstructed readers. -/
   guards : Array Expr
   /-- The guards coming from the caller's requested statements, in the same form as `guards`. -/
   requested : Array Expr
-  /-- The closed joint existential over the base interpretation and all algebraic coordinates. -/
+  /-- The joint existential over the base interpretation and all algebraic coordinates,
+universally quantified over the caller's local declarations it uses. -/
   type : Expr
   /-- A kernel-checked proof of `type`. -/
   proof : Expr

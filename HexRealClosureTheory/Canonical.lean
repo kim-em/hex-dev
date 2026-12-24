@@ -385,7 +385,7 @@ theorem canonicalValue_inverse? {context : Nat} {d : Root context}
   rw [canonicalValue_real, Hex.RealAlgebraicNumber.inv_toReal, canonicalValue_real]
   exact eq_inv_of_mul_eq_one_right (inverse?_sound a b h)
 
-/-- When `inverse?` reports no inverse, the canonical value of `a` is `0`. -/
+/-- If `a.inverse? = .ok none`, the canonical value of `a` is `0`. -/
 theorem canonicalValue_inverse?_none {context : Nat} {d : Root context}
     (a : Expression d) (h : a.inverse? = .ok none) :
     a.canonicalValue = 0 := by

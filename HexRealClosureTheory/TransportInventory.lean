@@ -180,9 +180,9 @@ values are taken from the original head and original remainder rows. -/
       cert.remainders.chain.toList.flatMap (fun r => endpointValues r a ++ endpointValues r b)))))))
 
 omit [DecidableEq K] [Sub E] [One E] [NatCast E] in
-/-- Agreement on the values queried at an endpoint supplies its domain membership and the sign
-agreement of `p` there (at the evaluation for a finite endpoint, otherwise at the leading
-coefficient). -/
+/-- Agreement on the values queried at an endpoint supplies `EndpointDomain` and
+`EndpointAgreement`: for a finite endpoint `x`, membership `S x` and sign agreement at
+`p.eval x`; for an infinite endpoint, sign agreement at `p.leadingCoeff` only. -/
 theorem endpoint_data {read : E → K} {S : E → Prop} {sourceSign : E → Int}
     {targetSign : K → Int} (p : Hex.DensePoly E) (a : Hex.Endpoint E)
     (data : Agreement read S sourceSign targetSign (endpointValues p a)) :
@@ -194,7 +194,7 @@ theorem endpoint_data {read : E → K} {S : E → Prop} {sourceSign : E → Int}
   | posInf => exact ⟨trivial, (data p.leadingCoeff (by simp [endpointValues])).2.1⟩
 
 /-- For a `Closed` domain `S`, agreement on the inventory of a stored Tarski certificate
-supplies its closed-domain transport premises `QueryData`. -/
+supplies its finite transport premises `QueryData`. -/
 theorem query_data {C : Type w} {read : E → K} {S : E → Prop} {sourceSign : E → Int}
     {targetSign : K → Int} (closed : Closed read S) (p f : Hex.DensePoly E)
     (a b : Hex.Endpoint E) (cert : Hex.TarskiCertificate E E C)

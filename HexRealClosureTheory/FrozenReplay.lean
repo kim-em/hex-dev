@@ -68,11 +68,13 @@ descriptor's own retained replay. -/
     Transport.Inventory.replay replay.descriptor.raw.head replay.descriptor.raw.lower
       replay.descriptor.raw.upper replay.descriptor.raw.queries replay.descriptor.evidence
 
-/-- If `domain` is closed under the source operations and `read` preserves them there
-(`closed`), and every entry of `replay.inventory` belongs to `domain`, has its native sign under
-`read` and is read as zero exactly when it is zero (`agreement`), then `read` realizes the frozen
-replay: exactly one root in `G` of the interpreted head in the interpreted interval has the
-recorded signs. -/
+/-- If `domain` contains `0`, `1` and every natural-number cast, is closed under addition,
+subtraction and multiplication, and `read` preserves these constants, casts and operations on
+`domain` (`closed`), and every entry of `replay.inventory` belongs to `domain`, has its native sign
+under `read` and is read as zero exactly when it is zero (`agreement`), then `read` realizes the
+frozen replay: exactly one root in the real closed field `G` of the interpreted head in the
+interpreted interval has the descriptor's signs on its interpreted queries followed by the recorded
+signs of `replay.queries`. -/
 theorem Frozen.realized {parent : Context registry} (replay : Frozen parent)
     {read : parent.Value → G} {domain : parent.Value → Prop}
     (closed : Transport.Closed read domain)
@@ -138,11 +140,12 @@ mapped derivative queries. -/
     (d : Descriptor parent.Value Signature parent.sign parent.signature) : List parent.Value :=
   Transport.Inventory.replay d.raw.head d.raw.lower d.raw.upper d.raw.queries d.evidence
 
-/-- If `domain` is closed under the source operations and `read` preserves them there
-(`closed`), and every entry of `descriptorInventory d` belongs to `domain`, has its native sign
-under `read` and is read as zero exactly when it is zero (`agreement`), then `read` realizes the
-checked descriptor `d`: exactly one root in `G` of the interpreted head in the interpreted
-interval has the recorded signs. -/
+/-- If `domain` contains `0`, `1` and every natural-number cast, is closed under addition,
+subtraction and multiplication, and `read` preserves these constants, casts and operations on
+`domain` (`closed`), and every entry of `descriptorInventory d` belongs to `domain`, has its native
+sign under `read` and is read as zero exactly when it is zero (`agreement`), then `read` realizes
+the checked descriptor `d`: exactly one root in the real closed field `G` of the interpreted head in
+the interpreted interval has the descriptor's signs on its interpreted queries. -/
 theorem descriptor_realized {parent : Context registry}
     (d : Descriptor parent.Value Signature parent.sign parent.signature)
     {read : parent.Value → G} {domain : parent.Value → Prop}

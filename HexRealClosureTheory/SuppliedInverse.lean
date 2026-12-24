@@ -37,7 +37,8 @@ structure Inverse.Equation.Data (record : Inverse.Equation entry) (read : E → 
   /-- The finite premises of the packing record `entry` itself. -/
   packing : Packing.Data entry read
   /-- The finite replay premises, under `read`, of the inverse record's joint replay of the
-root's queries followed by the operand `a` and `a * v - 1`, where `v` is the packed value. -/
+root's queries followed by `a` and `a * v - 1`, where `a` is the operand's polynomial and `v` is
+the packed value's polynomial. -/
   replay : Transport.Finite.ReplayData read coeffSign (fun x : K => (SignType.sign x : Int))
     context.root.raw.head context.root.raw.lower context.root.raw.upper
     (context.root.raw.queries ++

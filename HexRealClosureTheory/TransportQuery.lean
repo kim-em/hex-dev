@@ -93,8 +93,8 @@ structure ChainData (read : E → K) (sourceSign : E → Int) (targetSign : K �
   /-- For each nonempty chain entry, `read` sends its leading stored coefficient to a nonzero
 value. -/
   entries : ∀ r ∈ cert.chain, Leading read r
-  /-- The scalar obligations of the initial reduction of `f * p'` to chain entry `1`, with the
-stored initial quotient and scales. -/
+  /-- The scalar obligations of the initial reduction of `f * p'` to chain entry `1` (read with
+`getD` and default `0`), with the stored initial quotient and scales. -/
   initial : Initial read p f (cert.chain.getD 1 0)
     cert.initial.leftScale cert.initial.quotient cert.initial.rightScale
   /-- `read` preserves the sign of the initial left scale. -/
@@ -102,7 +102,8 @@ stored initial quotient and scales. -/
   /-- `read` preserves the sign of the initial right scale. -/
   initialRight : targetSign (read cert.initial.rightScale) = sourceSign cert.initial.rightScale
   /-- For each stored step `i`, the scalar obligations of the recurrence from chain entries `i`
-and `i + 1` to entry `i + 2`, with that step's quotient and scales. -/
+and `i + 1` to entry `i + 2` (read with `getD` and default `0`), with that step's quotient and
+scales (default `⟨0, 0, 0⟩`). -/
   recurrences : ∀ i < cert.steps.size,
     Recurrence read (cert.chain.getD i 0) (cert.chain.getD (i + 1) 0)
       (cert.chain.getD (i + 2) 0) (cert.steps.getD i ⟨0, 0, 0⟩).leftScale
@@ -116,7 +117,7 @@ and `i + 1` to entry `i + 2`, with that step's quotient and scales. -/
     targetSign (read (cert.steps.getD i ⟨0, 0, 0⟩).rightScale) =
       sourceSign (cert.steps.getD i ⟨0, 0, 0⟩).rightScale
   /-- If the chain stores a terminal pair `(scale, q)`, the scalar obligations of its zero
-identity between the last two chain entries. -/
+identity between chain entries `size - 2` and `size - 1` (read with `getD` and default `0`). -/
   terminal : ∀ scale q, cert.terminal = some (scale, q) →
     Terminal read (cert.chain.getD (cert.chain.size - 2) 0)
       (cert.chain.getD (cert.chain.size - 1) 0) scale q

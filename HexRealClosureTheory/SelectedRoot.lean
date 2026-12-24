@@ -343,8 +343,7 @@ theorem cofactor_laws {context : Nat} {d : Root context}
   exact ⟨hsq.of_mul_left, hc⟩
 
 /-- For an expression with nonzero value, the cofactor `a.inverseFactor.2` of the defining
-polynomial is coprime to the expression's polynomial over `ℝ`, so their extended gcd is a
-nonzero constant (`cofactor_xgcd_constant`). -/
+polynomial is coprime over `ℝ` to the expression's polynomial. -/
 theorem cofactor_coprime {context : Nat} {d : Root context}
     (a : Expression d) (ha : a.denote ≠ 0) :
     IsRelPrime (realPoly a.inverseFactor.2) (realPoly a.polynomial) :=

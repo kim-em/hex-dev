@@ -143,8 +143,8 @@ private partial def auditedAxioms (name : Name) (active : NameSet := {}) : MetaM
 
 /-- Check that `proof` and `type` contain no `sorry` or metavariables and that every constant
 they use depends only on the axioms `propext`, `Classical.choice` and `Quot.sound`, throwing
-otherwise. Returns the distinct axioms reported by the dependency audit, in the order the audit
-encounters them. -/
+otherwise. Returns the distinct axioms, scanning the axiom list of each used constant in traversal
+order and keeping the first occurrence of each name. -/
 def auditProof (proof type : Expr) : MetaM (Array Name) := do
   let began ← IO.getNumHeartbeats
   if proof.hasSorry || proof.hasMVar || type.hasSorry || type.hasMVar then

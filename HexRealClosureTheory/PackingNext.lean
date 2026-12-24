@@ -67,18 +67,19 @@ subtraction of its packing record's original and representative. -/
   inverseOriginal : ∀ fact ∈ nextFacts,
     Packing.DifferenceData entries read fact.entry.original fact.entry.representative
   /-- For each next-level inverse fact, the current-level premises of its inverse replay of the
-next root's queries followed by the operand `a` and `a * v - 1`, where `v` is the packed value. -/
+next root's queries followed by `a` and `a * v - 1`, where `a` is the operand's polynomial and `v`
+is the packed value's polynomial. -/
   inverseReplay : ∀ fact ∈ nextFacts,
     Packing.ReplayData entries records read next.root.raw.head next.root.raw.lower next.root.raw.upper
       (next.root.raw.queries ++ [fact.inverse.argument.polynomial,
         fact.inverse.argument.polynomial * fact.entry.value.polynomial - 1])
       fact.inverse.signs.evidence
-  /-- For each next-level inverse fact, the current-level premises of the product of the operand
-and the packed value. -/
+  /-- For each next-level inverse fact, the current-level premises of the product of the operand's
+polynomial and the packed value's polynomial. -/
   inverseProduct : ∀ fact ∈ nextFacts,
     Packing.ProductData entries read fact.inverse.argument.polynomial fact.entry.value.polynomial
   /-- For each next-level inverse fact, the current-level premises of subtracting `1` from the
-product of the operand and the packed value. -/
+product of the operand's polynomial and the packed value's polynomial. -/
   inverseDifference : ∀ fact ∈ nextFacts,
     Packing.DifferenceData entries read (fact.inverse.argument.polynomial * fact.entry.value.polynomial) 1
 

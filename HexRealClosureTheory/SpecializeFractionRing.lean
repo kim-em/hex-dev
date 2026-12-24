@@ -55,8 +55,8 @@ structure FractionPresentation (domain : Subring F) (value : domain →+* G)
   num : Polynomial domain
   /-- The denominator, with coefficients in `domain`. -/
   den : Polynomial domain
-  /-- Over `F`, `num / den` equals `fraction`, stated as the cross-product identity
-`Hex.RationalFn.Represents`. -/
+  /-- The cross-product identity `Hex.RationalFn.Represents`:
+`fraction.num * nativeMap domain.subtype den = nativeMap domain.subtype num * fraction.den`. -/
   represents : Hex.RationalFn.Represents fraction
     (nativeMap domain.subtype num) (nativeMap domain.subtype den)
   /-- The denominator stays nonzero after substituting its coefficients by `value`. -/
