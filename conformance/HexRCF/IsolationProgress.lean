@@ -131,6 +131,16 @@ private def query (atom : RealFormula.Poly 1) : DensePoly (PolyQuot SquareTwo.po
   (FieldRootSigns.Table.build (FieldBuild.proposalSign fieldRep rfl) FieldDecision.point
     () fieldHead cert query formula).isSome) == some true
 
+-- The shared-chain rows equal the per-root queries, chain rebuilt at every root.
+#guard ((FieldBuild.isolateAt fieldRep rfl () fieldHead 8).map fun cert =>
+  match FieldRootSigns.Table.build (FieldBuild.proposalSign fieldRep rfl) FieldDecision.point
+      () fieldHead cert query formula with
+  | none => false
+  | some table => Decidable.decide (table.entries.map (fun row => (row.atom, row.evidence.toList)) =
+      formula.polys.map fun atom => (atom, (List.finRange _).map fun i =>
+        cert.queryAt (FieldBuild.proposalSign fieldRep rfl) FieldDecision.point () fieldHead
+          (query atom) i))) == some true
+
 -- The total entry points execute the checker search and return its
 -- acceptance proof; a constant succeeds immediately without root sections.
 #guard (isolate () (1 : DensePoly RealAlgebraicNumber)

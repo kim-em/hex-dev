@@ -290,5 +290,6 @@
     "HexSignDet/Codec/Token.lean": "4a9a80667b0e38e0449dd9d50f7338733b58d839af58884a2ba41219ecdbb087",
     "HexSignDet/Codec/Value.lean": "ba911f7aea6e08ffb762338f33b8be461bb24a317564381a6c88ea24745ceac5",
     "reports/sign-det-declaration-review/core-parser.md": "1106a40ed6974cace450283558a690e7f592f69785bad767c17dc933b33e9e1a"
-  }
+  },
+  "checkpoint_revision": "7c08a8e8f19b1f774d42f1077fa41db62a9beb40"
 }

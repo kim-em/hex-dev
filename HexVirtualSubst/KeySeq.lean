@@ -82,6 +82,7 @@ def mergeL (f : β → β → β) (A B : List (κ × β)) : List (κ × β) :=
 /-- Some entry's value satisfies `z`. -/
 def anyVal (z : β → Bool) (l : List (κ × β)) : Bool := l.any fun e => z e.2
 
+/-- `l.lookup k` is `none` exactly when no entry of `l` has key `k`. -/
 theorem lookup_none_iff {l : List (κ × β)} {k : κ} : l.lookup k = none ↔ ∀ e ∈ l, e.1 ≠ k := by
   rw [List.lookup_eq_none_iff]
   constructor
@@ -93,13 +94,16 @@ theorem lookup_none_iff {l : List (κ × β)} {k : κ} : l.lookup k = none ↔ �
     rw [bne_iff_ne]
     exact fun hk => h e he hk.symm
 
+/-- Looking up `k` in a list headed by `(k, b)` gives `b`. -/
 theorem lookup_cons_self' (k : κ) (b : β) (l : List (κ × β)) : ((k, b) :: l).lookup k = some b := by
   simp only [List.lookup_cons, BEq.rfl]
 
+/-- Looking up `k'` past a head entry with a different key `k` is looking it up in the tail. -/
 theorem lookup_cons_ne {k k' : κ} (h : k' ≠ k) (b : β) (l : List (κ × β)) :
     ((k, b) :: l).lookup k' = l.lookup k' := by
   simp only [List.lookup_cons, beq_eq_false_iff_ne.mpr h]
 
+/-- In a list with distinct keys, `l.lookup k = some a` exactly when `(k, a)` is an entry of `l`. -/
 theorem lookup_some_iff {l : List (κ × β)} (hl : Distinct l) {k : κ} {a : β} :
     l.lookup k = some a ↔ (k, a) ∈ l := by
   induction l with
@@ -123,6 +127,7 @@ theorem lookup_some_iff {l : List (κ × β)} (hl : Distinct l) {k : κ} {a : β
         · exact absurd (Prod.mk.inj h).1 hk
         · exact h
 
+/-- `l.lookup k` is defined exactly when some entry of `l` has key `k`. -/
 theorem lookup_isSome_iff {l : List (κ × β)} {k : κ} :
     (l.lookup k).isSome ↔ ∃ e ∈ l, e.1 = k := by
   rw [List.lookup_isSome_iff]
@@ -130,6 +135,7 @@ theorem lookup_isSome_iff {l : List (κ × β)} {k : κ} :
   · rintro ⟨e, he, h⟩; exact ⟨e, he, (beq_iff_eq.mp h).symm⟩
   · rintro ⟨e, he, h⟩; exact ⟨e, he, beq_iff_eq.mpr h.symm⟩
 
+/-- Mapping a key-preserving function over the entries does not change whether a key is absent. -/
 theorem lookup_map_keys {l : List (κ × β)} {g : κ × β → κ × β} (hg : ∀ e, (g e).1 = e.1)
     (k : κ) : ((l.map g).lookup k).isNone = (l.lookup k).isNone := by
   rw [Bool.eq_iff_iff]
@@ -139,42 +145,51 @@ theorem lookup_map_keys {l : List (κ × β)} {g : κ × β → κ × β} (hg : 
   · rintro h _ ⟨e, he, rfl⟩; rw [hg e]; exact h e he
 
 omit [LawfulBEq κ] in
+/-- `bump` preserves the key of an entry. -/
 theorem bump_fst (f : β → β → β) (k : κ) (b : β) (e : κ × β) : (bump f k b e).1 = e.1 := by
   unfold bump; split <;> rfl
 
+/-- `bump f k b` leaves an entry whose key is not `k` unchanged. -/
 theorem bump_of_ne (f : β → β → β) {k : κ} (b : β) {e : κ × β} (h : e.1 ≠ k) :
     bump f k b e = e := by
   unfold bump; rw [beq_eq_false_iff_ne.mpr h]; rfl
 
+/-- `bump f k b` combines `b` into the value of an entry whose key is `k`. -/
 theorem bump_of_eq (f : β → β → β) {k : κ} (b : β) {e : κ × β} (h : e.1 = k) :
     bump f k b e = (e.1, f e.2 b) := by
   unfold bump; rw [beq_iff_eq.mpr h]; rfl
 
 omit [LawfulBEq κ] in
+/-- `upd` preserves the key of an entry. -/
 theorem upd_fst (f : β → β → β) (B : List (κ × β)) (e : κ × β) : (upd f B e).1 = e.1 := by
   unfold upd; split <;> rfl
 
 omit [LawfulBEq κ] in
+/-- `upd f B e` depends on `B` only through the lookup of the key of `e`. -/
 theorem upd_congr (f : β → β → β) {B B' : List (κ × β)} {e : κ × β}
     (h : B.lookup e.1 = B'.lookup e.1) : upd f B e = upd f B' e := by
   unfold upd; rw [h]
 
 omit [LawfulBEq κ] in
+/-- `upd f B` leaves an entry unchanged when its key is absent from `B`. -/
 theorem upd_of_none (f : β → β → β) {B : List (κ × β)} {e : κ × β} (h : B.lookup e.1 = none) :
     upd f B e = e := by
   unfold upd; rw [h]
 
 omit [LawfulBEq κ] in
+/-- `upd f B` combines the value `x` of `B` at the key of an entry into the entry's value. -/
 theorem upd_of_some (f : β → β → β) {B : List (κ × β)} {e : κ × β} {x : β}
     (h : B.lookup e.1 = some x) : upd f B e = (e.1, f e.2 x) := by
   unfold upd; rw [h]
 
 omit [BEq κ] [LawfulBEq κ] in
+/-- Mapping a key-preserving function over a list with distinct keys keeps the keys distinct. -/
 theorem distinct_map_keys {l : List (κ × β)} {g : κ × β → κ × β} (hg : ∀ e, (g e).1 = e.1)
     (hl : Distinct l) : Distinct (l.map g) := by
   rw [Distinct, List.pairwise_map]
   exact hl.imp fun h => by rw [hg, hg]; exact h
 
+/-- `pushL` preserves distinctness of keys. -/
 theorem distinct_pushL (f : β → β → β) {l : List (κ × β)} (hl : Distinct l) (k : κ) (b : β) :
     Distinct (pushL f l k b) := by
   unfold pushL
@@ -188,18 +203,7 @@ theorem distinct_pushL (f : β → β → β) {l : List (κ × β)} (hl : Distin
     subst hc
     exact (lookup_none_iff.mp h) a ha
 
-theorem distinct_consL (f : β → β → β) {l : List (κ × β)} (hl : Distinct l) (k : κ) (b : β) :
-    Distinct (consL f l k b) := by
-  unfold consL
-  split
-  · rw [Distinct, List.pairwise_cons]
-    refine ⟨fun a ha => ?_, hl.filter _⟩
-    have := bne_iff_ne.mp (List.mem_filter.mp ha).2
-    exact fun h => this h.symm
-  · rename_i h
-    rw [Distinct, List.pairwise_cons]
-    exact ⟨fun a ha e => (lookup_none_iff.mp h) a ha e.symm, hl⟩
-
+/-- Looking up a key other than `k` in `[(k, b)]` gives `none`. -/
 theorem lookup_singleton_ne {k k' : κ} (h : k' ≠ k) (b : β) : [(k, b)].lookup k' = none := by
   rw [lookup_cons_ne h]; rfl
 
@@ -250,6 +254,8 @@ theorem foldl_pushL (f : β → β → β) :
         have hne : y.1 ≠ k := fun h => hB.1 y hy h.symm
         rw [List.lookup_append, lookup_singleton_ne hne, Option.or_none]
 
+/-- For a key `k` absent from `A`, removing from `B` the entries whose keys occur in `A` does not
+change the lookup of `k` in `B`. -/
 theorem lookup_filter_isNone {A B : List (κ × β)} {k : κ} (hk : A.lookup k = none) :
     (B.filter fun x => (A.lookup x.1).isNone).lookup k = B.lookup k := by
   induction B with
@@ -311,6 +317,8 @@ theorem foldr_consL (f : β → β → β) :
         rw [lookup_none_iff] at hx; exact hx y hy h
       rw [lookup_cons_ne hne]
 
+/-- In a list with distinct keys, an entry `(k, a)` found by `lookup` splits the list into a prefix
+and a suffix, neither of which has key `k`. -/
 theorem split_of_lookup {l : List (κ × β)} (hl : Distinct l) {k : κ} {a : β}
     (h : l.lookup k = some a) :
     ∃ l₁ l₂, l = l₁ ++ (k, a) :: l₂ ∧ (∀ e ∈ l₁, e.1 ≠ k) ∧ (∀ e ∈ l₂, e.1 ≠ k) := by
@@ -321,15 +329,19 @@ theorem split_of_lookup {l : List (κ × β)} (hl : Distinct l) {k : κ} {a : β
     exact fun h' => hl.2.1.1 e he h'.symm
 
 omit [BEq κ] [LawfulBEq κ] in
+/-- A map fixing every entry whose key is not `k` fixes a list with no entry of key `k`. -/
 theorem map_upd_of_ne (u : κ × β → κ × β) {k : κ} {l : List (κ × β)}
     (hu : ∀ e, e.1 ≠ k → u e = e) (h : ∀ e ∈ l, e.1 ≠ k) : l.map u = l := by
   conv => rhs; rw [← List.map_id l]
   exact List.map_congr_left fun e he => hu e (h e he)
 
+/-- Removing the entries with key `k` from a list with no such entry leaves it unchanged. -/
 theorem filter_ne_of_ne {k : κ} {l : List (κ × β)} (h : ∀ e ∈ l, e.1 ≠ k) :
     l.filter (fun e => e.1 != k) = l :=
   List.filter_eq_self.mpr fun e he => bne_iff_ne.mpr (h e he)
 
+/-- For a list `l` with distinct keys, if `z a` implies `z (f a b)`, then `pushL` has a value
+satisfying `z` exactly when `l` already has one or `pushVal` satisfies `z`. -/
 theorem anyVal_pushL (f : β → β → β) (z : β → Bool) (habs : ∀ a b, z a = true → z (f a b) = true)
     {l : List (κ × β)} (hl : Distinct l) (k : κ) (b : β) :
     anyVal z (pushL f l k b) = (anyVal z l || z (pushVal f l k b)) := by
@@ -346,6 +358,8 @@ theorem anyVal_pushL (f : β → β → β) (z : β → Bool) (habs : ∀ a b, z
     cases z a <;> cases z (f a b) <;> simp_all
   · simp [List.any_append]
 
+/-- For a list `l` with distinct keys, if `z a` implies `z (f b a)`, then `consL` has a value
+satisfying `z` exactly when `l` already has one or `consVal` satisfies `z`. -/
 theorem anyVal_consL (f : β → β → β) (z : β → Bool) (habs : ∀ a b, z a = true → z (f b a) = true)
     {l : List (κ × β)} (hl : Distinct l) (k : κ) (b : β) :
     anyVal z (consL f l k b) = (anyVal z l || z (consVal f l k b)) := by
@@ -376,6 +390,8 @@ theorem forall_mergeL (f : β → β → β) (P : κ × β → Prop)
     · exact hA' x hx
   · exact hB' e (List.mem_filter.mp he).1
 
+/-- A property of every entry, preserved by combining values and held by `(k, b)`, holds after
+`pushL`. -/
 theorem forall_pushL (f : β → β → β) (P : κ × β → Prop)
     (hf : ∀ k a b, P (k, a) → P (k, b) → P (k, f a b)) {l : List (κ × β)}
     (hl : ∀ e ∈ l, P e) (k : κ) (b : β) (hb : P (k, b)) : ∀ e ∈ pushL f l k b, P e := by
@@ -396,25 +412,6 @@ theorem forall_pushL (f : β → β → β) (P : κ × β → Prop)
     · exact hl e he
     · simp only [List.mem_singleton] at he; subst he; exact hb
 
-/-- `mergeL` keeps the keys of both sides. -/
-theorem keys_mergeL (f : β → β → β) (A B : List (κ × β)) (k : κ) :
-    (∃ e ∈ mergeL f A B, e.1 = k) ↔ (∃ e ∈ A, e.1 = k) ∨ ∃ e ∈ B, e.1 = k := by
-  unfold mergeL
-  simp only [List.mem_append, List.mem_map, List.mem_filter]
-  constructor
-  · rintro ⟨e, (⟨x, hx, rfl⟩ | ⟨he, _⟩), rfl⟩
-    · left; exact ⟨x, hx, (upd_fst f B x).symm⟩
-    · exact .inr ⟨e, he, rfl⟩
-  · rintro (⟨x, hx, rfl⟩ | ⟨e, he, rfl⟩)
-    · exact ⟨_, .inl ⟨x, hx, rfl⟩, upd_fst f B x⟩
-    · by_cases h : (A.lookup e.1).isNone
-      · exact ⟨e, .inr ⟨he, h⟩, rfl⟩
-      · obtain ⟨x, hx, hk⟩ := lookup_isSome_iff.mp (by
-          cases hh : A.lookup e.1 with
-          | none => rw [hh] at h; exact absurd rfl h
-          | some _ => rfl)
-        exact ⟨_, .inl ⟨x, hx, rfl⟩, by rw [upd_fst, hk]⟩
-
 
 section Map
 
@@ -423,10 +420,12 @@ variable {κ' : Type} [BEq κ'] [LawfulBEq κ'] {g : κ → κ'}
 /-- An entry with its key mapped by `g`. -/
 def mapKey (g : κ → κ') (e : κ × β) : κ' × β := (g e.1, e.2)
 
+/-- For injective `g`, `g a == g k` agrees with `a == k`. -/
 theorem beq_map (hg : ∀ a b, g a = g b → a = b) (a k : κ) : (g a == g k) = (a == k) := by
   rw [Bool.eq_iff_iff, beq_iff_eq, beq_iff_eq]
   exact ⟨hg a k, congrArg g⟩
 
+/-- For injective `g`, looking up `g k` after mapping the keys by `g` is looking up `k`. -/
 theorem lookup_map (hg : ∀ a b, g a = g b → a = b) (l : List (κ × β)) (k : κ) :
     (l.map (mapKey g)).lookup (g k) = l.lookup k := by
   induction l with
@@ -435,6 +434,7 @@ theorem lookup_map (hg : ∀ a b, g a = g b → a = b) (l : List (κ × β)) (k 
     obtain ⟨k', b⟩ := e
     simp only [List.map_cons, mapKey, List.lookup_cons, beq_map hg k k', ih]
 
+/-- For injective `g`, `pushL` commutes with mapping the keys by `g`. -/
 theorem pushL_map (hg : ∀ a b, g a = g b → a = b) (f : β → β → β) (l : List (κ × β)) (k : κ)
     (b : β) : pushL f (l.map (mapKey g)) (g k) b = (pushL f l k b).map (mapKey g) := by
   unfold pushL
@@ -448,6 +448,7 @@ theorem pushL_map (hg : ∀ a b, g a = g b → a = b) (f : β → β → β) (l 
     split <;> rfl
   | none => simp [mapKey]
 
+/-- For injective `g`, `mergeL` commutes with mapping the keys by `g`. -/
 theorem mergeL_map (hg : ∀ a b, g a = g b → a = b) (f : β → β → β) (A B : List (κ × β)) :
     mergeL f (A.map (mapKey g)) (B.map (mapKey g)) = (mergeL f A B).map (mapKey g) := by
   unfold mergeL
@@ -465,6 +466,7 @@ theorem mergeL_map (hg : ∀ a b, g a = g b → a = b) (f : β → β → β) (A
     rw [lookup_map hg]
 
 omit [BEq κ] [LawfulBEq κ] [BEq κ'] [LawfulBEq κ'] in
+/-- A list whose keys are distinct after mapping by `g` has distinct keys. -/
 theorem distinct_of_map {l : List (κ × β)} (h : Distinct (l.map (mapKey g))) : Distinct l := by
   rw [Distinct, List.pairwise_map] at h
   exact h.imp fun hne heq => hne (by simp only [mapKey]; rw [heq])
@@ -476,9 +478,13 @@ end KeySeq
 /-- A sequence of entries with distinct keys: the entries by position in `ord`, every
 position in `[lo, hi)`, and the position of each key in `idx`. -/
 structure KeyTree (κ β : Type) [BEq κ] [Hashable κ] where
+  /-- The entries, by position. -/
   ord : Std.TreeMap Int (κ × β) compare
+  /-- The position of each key. -/
   idx : Std.HashMap κ Int
+  /-- The inclusive lower bound on entry positions. -/
   lo : Int
+  /-- The exclusive upper bound on entry positions. -/
   hi : Int
 
 namespace KeyTree
@@ -539,11 +545,16 @@ def merge (f : β → β → β) (z : β → Bool) (a b : KeyTree κ β) (da db 
 
 /-- The invariant of the structure. -/
 structure WF (s : KeyTree κ β) : Prop where
+  /-- `idx` maps `k` to `i` exactly when the entry at position `i` has key `k`. -/
   idx : ∀ (k : κ) (i : Int), s.idx[k]? = some i ↔ ∃ b : β, s.ord[i]? = some (k, b)
+  /-- Every position holding an entry lies in `[lo, hi)`. -/
   bound : ∀ (i : Int) (e : κ × β), s.ord[i]? = some e → s.lo ≤ i ∧ i < s.hi
+  /-- `lo ≤ hi`. -/
   le : s.lo ≤ s.hi
 
 omit [BEq κ] [LawfulBEq κ] [Hashable κ] in
+/-- Looking up `j` in a tree map after inserting `v` at `i` gives `v` if `i = j`, and the old value
+otherwise. -/
 theorem get_insert {γ : Type} (t : Std.TreeMap Int γ compare) (i j : Int) (v : γ) :
     (t.insert i v)[j]? = if i = j then some v else t[j]? := by
   rw [Std.TreeMap.getElem?_insert]
@@ -552,6 +563,8 @@ theorem get_insert {γ : Type} (t : Std.TreeMap Int γ compare) (i j : Int) (v :
   · rw [ite_eq_right (fun e => h (Int.compare_eq_eq.mp e)), ite_eq_right h]
 
 omit [BEq κ] [LawfulBEq κ] [Hashable κ] in
+/-- Looking up `j` in a tree map after erasing `i` gives `none` if `i = j`, and the old value
+otherwise. -/
 theorem get_erase {γ : Type} (t : Std.TreeMap Int γ compare) (i j : Int) :
     (t.erase i)[j]? = if i = j then none else t[j]? := by
   rw [Std.TreeMap.getElem?_erase]
@@ -560,6 +573,8 @@ theorem get_erase {γ : Type} (t : Std.TreeMap Int γ compare) (i j : Int) :
   · rw [ite_eq_right (fun e => h (Int.compare_eq_eq.mp e)), ite_eq_right h]
 
 open Classical in
+/-- Looking up `k₂` in a hash map after inserting `i` at `k` gives `i` if `k = k₂`, and the old
+value otherwise. -/
 theorem idx_insert (m : Std.HashMap κ Int) (k k₂ : κ) (i : Int) :
     (m.insert k i)[k₂]? = if k = k₂ then some i else m[k₂]? := by
   rw [Std.HashMap.getElem?_insert]
@@ -568,6 +583,7 @@ theorem idx_insert (m : Std.HashMap κ Int) (k k₂ : κ) (i : Int) :
   · rw [ite_eq_right (by rw [beq_eq_false_iff_ne.mpr h]; exact Bool.false_ne_true), ite_eq_right h]
 
 omit [BEq κ] [LawfulBEq κ] [Hashable κ] in
+/-- The entry list of a tree map on integers is strictly increasing in its keys. -/
 theorem sorted_toList {γ : Type} (t : Std.TreeMap Int γ compare) :
     t.toList.Pairwise fun a b => a.1 < b.1 :=
   Std.TreeMap.ordered_keys_toList.imp fun h => Int.compare_eq_lt.mp h
@@ -582,6 +598,7 @@ theorem toList_ext {γ : Type} (t : Std.TreeMap Int γ compare) {l : List (Int �
     fun ⟨i, v⟩ => by rw [Std.TreeMap.mem_toList_iff_getElem?_eq_some]; exact h i v
 
 omit [LawfulBEq κ] in
+/-- `e` is an entry of `s.toList` exactly when `s.ord` holds it at some position. -/
 theorem mem_toList {s : KeyTree κ β} {e : κ × β} : e ∈ s.toList ↔ ∃ i : Int, s.ord[i]? = some e := by
   simp only [toList, List.mem_map]
   constructor
@@ -591,6 +608,8 @@ theorem mem_toList {s : KeyTree κ β} {e : κ × β} : e ∈ s.toList ↔ ∃ i
     exact ⟨(i, e), Std.TreeMap.mem_toList_iff_getElem?_eq_some.mpr h, rfl⟩
 
 omit [LawfulBEq κ] in
+/-- In a well-formed tree, if the entry at position `i` has key `k` and `idx` maps `k'` to `i`, then
+`k = k'`. -/
 theorem key_eq {s : KeyTree κ β} (hs : WF s) {i : Int} {k k' : κ} {b : β}
     (h : s.ord[i]? = some (k, b)) (h' : s.idx[k']? = some i) : k = k' := by
   obtain ⟨c, hc⟩ := (hs.idx k' i).mp h'
@@ -598,6 +617,7 @@ theorem key_eq {s : KeyTree κ β} (hs : WF s) {i : Int} {k k' : κ} {b : β}
   exact (Prod.mk.inj (Option.some.inj hc)).1
 
 omit [LawfulBEq κ] in
+/-- The entries of a well-formed tree have distinct keys. -/
 theorem distinct_toList {s : KeyTree κ β} (hs : WF s) : Distinct s.toList := by
   rw [toList, Distinct, List.pairwise_map]
   refine (sorted_toList s.ord).imp_of_mem fun {x y} hx hy hlt heq => ?_
@@ -610,6 +630,7 @@ theorem distinct_toList {s : KeyTree κ β} (hs : WF s) : Distinct s.toList := b
   rw [hi] at hj
   exact absurd (Option.some.inj hj) (Int.ne_of_lt hlt)
 
+/-- In a well-formed tree, a key absent from `idx` is absent from the entries. -/
 theorem lookup_of_none {s : KeyTree κ β} (hs : WF s) {k : κ} (h : s.idx[k]? = none) :
     s.toList.lookup k = none := by
   rw [lookup_none_iff]
@@ -618,6 +639,8 @@ theorem lookup_of_none {s : KeyTree κ β} (hs : WF s) {k : κ} (h : s.idx[k]? =
   rw [(hs.idx k' i).mpr ⟨b, hi⟩] at h
   exact nomatch h
 
+/-- In a well-formed tree, if `idx` maps `k` to `i` and the entry at `i` has value `a`, then looking
+up `k` in the entries gives `a`. -/
 theorem lookup_of_some {s : KeyTree κ β} (hs : WF s) {k k' : κ} {i : Int} {a : β}
     (hi : s.idx[k]? = some i) (ho : s.ord[i]? = some (k', a)) : s.toList.lookup k = some a := by
   have := key_eq hs ho hi
@@ -625,6 +648,7 @@ theorem lookup_of_some {s : KeyTree κ β} (hs : WF s) {k k' : κ} {i : Int} {a 
   exact (lookup_some_iff (distinct_toList hs)).mpr (mem_toList.mpr ⟨i, ho⟩)
 
 omit [LawfulBEq κ] in
+/-- The empty tree is well formed. -/
 theorem wf_empty : WF (empty : KeyTree κ β) where
   idx k i := by
     simp only [empty, Std.HashMap.getElem?_empty, Std.TreeMap.getElem?_emptyc]
@@ -635,6 +659,7 @@ theorem wf_empty : WF (empty : KeyTree κ β) where
   le := Int.le_refl 0
 
 omit [LawfulBEq κ] in
+/-- The empty tree has no entries. -/
 theorem toList_empty : (empty : KeyTree κ β).toList = [] := by
   rw [toList, List.map_eq_nil_iff, List.eq_nil_iff_forall_not_mem]
   intro ⟨i, v⟩ he
@@ -642,6 +667,8 @@ theorem toList_empty : (empty : KeyTree κ β).toList = [] := by
   exact nomatch (show (∅ : Std.TreeMap Int (κ × β) compare)[i]? = some v from he)
 
 open Classical in
+/-- On a well-formed tree, `push` gives a well-formed tree whose entries are `pushL` of the old
+entries, and returns the value `pushVal` leaves at `k`. -/
 theorem push_spec (f : β → β → β) {s : KeyTree κ β} (hs : WF s) (k : κ) (b : β) :
     WF (push f s k b).1 ∧ (push f s k b).1.toList = pushL f s.toList k b ∧
       (push f s k b).2 = pushVal f s.toList k b := by
@@ -786,6 +813,8 @@ theorem push_spec (f : β → β → β) {s : KeyTree κ β} (hs : WF s) (k : κ
     · simp only [pushVal, hl]
 
 open Classical in
+/-- On a well-formed tree, `cons` gives a well-formed tree whose entries are `consL` of the old
+entries, and returns the value `consVal` leaves at `k`. -/
 theorem cons_spec (f : β → β → β) {s : KeyTree κ β} (hs : WF s) (k : κ) (b : β) :
     WF (cons f s k b).1 ∧ (cons f s k b).1.toList = consL f s.toList k b ∧
       (cons f s k b).2 = consVal f s.toList k b := by
@@ -962,6 +991,8 @@ theorem cons_spec (f : β → β → β) {s : KeyTree κ β} (hs : WF s) (k : κ
       simp only [hord, List.map_cons, consL, hl]
     · simp only [consVal, hl]
 
+/-- If `z a` implies `z (f a b)`, folding `pushStep` from a well-formed tree with an accurate flag
+yields a well-formed tree with the list-fold entries and an accurate flag for the result. -/
 theorem foldl_pushStep (f : β → β → β) (z : β → Bool)
     (habs : ∀ a b, z a = true → z (f a b) = true) :
     ∀ (L : List (κ × β)) (r : KeyTree κ β × Bool), WF r.1 → r.2 = anyVal z r.1.toList →
@@ -980,6 +1011,9 @@ theorem foldl_pushStep (f : β → β → β) (z : β → Bool)
     simp only [pushStep]
     rw [ht]
 
+/-- If `z a` implies `z (f b a)`, folding `consStep` from right to left from a well-formed tree
+with an accurate flag yields a well-formed tree with the list-fold entries and an accurate flag
+for the result. -/
 theorem foldr_consStep (f : β → β → β) (z : β → Bool)
     (habs' : ∀ a b, z a = true → z (f b a) = true) :
     ∀ (L : List (κ × β)) (r : KeyTree κ β × Bool), WF r.1 → r.2 = anyVal z r.1.toList →
@@ -995,6 +1029,9 @@ theorem foldr_consStep (f : β → β → β) (z : β → Bool)
     · rw [ht', ht]
     · rw [ht', anyVal_consL f z habs' (distinct_toList w), ← hv, hv']
 
+/-- If `f` preserves `z` whenever either argument satisfies it, merging well-formed inputs with
+accurate flags gives a well-formed result with `mergeL` entries and a flag that records whether
+any resulting value satisfies `z`. -/
 theorem merge_spec (f : β → β → β) (z : β → Bool)
     (habs : ∀ a b, z a = true → z (f a b) = true) (habs' : ∀ a b, z a = true → z (f b a) = true)
     {a b : KeyTree κ β} (ha : WF a) (hb : WF b) {da db : Bool} (hda : da = anyVal z a.toList)
@@ -1091,6 +1128,8 @@ def WF : KeySeq κ β → Prop
   | .small r => Distinct r.reverse
   | .big t => t.WF
 
+/-- Pushing the entries of `l` in turn, keeping existing values, onto a well-formed tree gives a
+well-formed tree whose entries are those of the same pushes with `pushL` on its entries. -/
 theorem grow_spec : ∀ (l : List (κ × β)) {t : KeyTree κ β}, t.WF →
     (l.foldl (fun t e => (t.push (fun a _ => a) e.1 e.2).1) t).WF ∧
       (l.foldl (fun t e => (t.push (fun a _ => a) e.1 e.2).1) t).toList =
@@ -1103,26 +1142,31 @@ theorem grow_spec : ∀ (l : List (κ × β)) {t : KeyTree κ β}, t.WF →
     rw [List.foldl_cons, h', h, List.foldl_cons]
 
 omit [LawfulBEq κ] [Hashable κ] in
+/-- `mergeL` of the empty list and `B` is `B`. -/
 theorem mergeL_nil (f : β → β → β) (B : List (κ × β)) : mergeL f [] B = B := by
   simp [mergeL]
 
 omit [Hashable κ] in
+/-- Pushing entries in turn with `pushL` preserves distinctness of keys. -/
 theorem distinct_foldl (f : β → β → β) : ∀ (B A : List (κ × β)), Distinct A →
     Distinct (B.foldl (fun l e => pushL f l e.1 e.2) A)
   | [], _, h => h
   | e :: B, _, h => distinct_foldl f B _ (distinct_pushL f h e.1 e.2)
 
+/-- For a list `l` with distinct keys, `grow l` is a well-formed tree with entries `l`. -/
 theorem wf_grow {l : List (κ × β)} (hl : Distinct l) : (grow l).WF ∧ (grow l).toList = l := by
   obtain ⟨w, h⟩ := grow_spec l KeyTree.wf_empty
   refine ⟨w, ?_⟩
   rw [grow, h, KeyTree.toList_empty, foldl_pushL _ _ _ hl, mergeL_nil]
 
+/-- The tree of a well-formed sequence is well formed and has the same entries. -/
 theorem wf_tree {s : KeySeq κ β} (hs : s.WF) : s.tree.WF ∧ s.tree.toList = s.toList := by
   cases s with
   | small r => exact wf_grow hs
   | big t => exact ⟨hs, rfl⟩
 
 omit [Hashable κ] in
+/-- When `r.reverse` has distinct keys, looking up `k` in `r.reverse` is looking it up in `r`. -/
 theorem lookup_rev {r : List (κ × β)} (hr : Distinct r.reverse) (k : κ) :
     r.reverse.lookup k = r.lookup k := by
   have hr' : Distinct r := by
@@ -1138,17 +1182,20 @@ theorem lookup_rev {r : List (κ × β)} (hr : Distinct r.reverse) (k : κ) :
     exact List.mem_reverse.mpr h
 
 omit [LawfulBEq κ] in
+/-- The entries of a well-formed sequence have distinct keys. -/
 theorem distinct_toList {s : KeySeq κ β} (hs : s.WF) : Distinct s.toList := by
   cases s with
   | small r => exact hs
   | big t => exact KeyTree.distinct_toList hs
 
 omit [LawfulBEq κ] in
+/-- `size` is the number of entries. -/
 theorem size_eq (s : KeySeq κ β) : s.size = s.toList.length := by
   cases s with
   | small r => simp [size, toList]
   | big t => simp [size, toList, KeyTree.size, KeyTree.toList, Std.TreeMap.length_toList]
 
+/-- In a well-formed sequence, `contains k` holds exactly when some entry has key `k`. -/
 theorem contains_iff {s : KeySeq κ β} (hs : s.WF) (k : κ) :
     s.contains k = true ↔ ∃ b, (k, b) ∈ s.toList := by
   cases s with
@@ -1170,11 +1217,16 @@ theorem contains_iff {s : KeySeq κ β} (hs : s.WF) (k : κ) :
       exact ⟨i, (hs.idx k i).mpr ⟨b, hi⟩⟩
 
 omit [LawfulBEq κ] in
+/-- The empty sequence is well formed. -/
 theorem wf_empty : (empty : KeySeq κ β).WF := List.Pairwise.nil
 
 omit [LawfulBEq κ] in
+/-- The empty sequence has no entries; `simp` uses it as a definitional step, which leaves no
+constant in the proof term. -/
 theorem toList_empty : (empty : KeySeq κ β).toList = [] := rfl
 
+/-- On a well-formed sequence, `push` gives a well-formed sequence whose entries are `pushL` of the
+old entries, and returns the value `pushVal` leaves at `k`. -/
 theorem push_spec (f : β → β → β) {s : KeySeq κ β} (hs : s.WF) (k : κ) (b : β) :
     (s.push f k b).1.WF ∧ (s.push f k b).1.toList = pushL f s.toList k b ∧
       (s.push f k b).2 = pushVal f s.toList k b := by
@@ -1226,6 +1278,9 @@ theorem push_spec (f : β → β → β) {s : KeySeq κ β} (hs : s.WF) (k : κ)
         rw [v, h]; rfl
   | big t => exact KeyTree.push_spec f hs k b
 
+/-- If `f` preserves `z` whenever either argument satisfies it, merging well-formed inputs with
+accurate flags gives a well-formed result with `mergeL` entries and a flag that records whether
+any resulting value satisfies `z`. -/
 theorem merge_spec (f : β → β → β) (z : β → Bool)
     (habs : ∀ a b, z a = true → z (f a b) = true) (habs' : ∀ a b, z a = true → z (f b a) = true)
     {a b : KeySeq κ β} (ha : a.WF) (hb : b.WF) {da db : Bool} (hda : da = anyVal z a.toList)

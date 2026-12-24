@@ -79,6 +79,7 @@ def Root.reprText {parent : Context registry} (root : Root parent) : String :=
 instance {parent : Context registry} : Repr (Root parent) where
   reprPrec root _ := .text root.reprText
 
+/-- `Repr` prints a root as its reconstruction text `reprText`. -/
 theorem Root.reprPrec_eq {parent : Context registry} (root : Root parent) (precedence : Nat) :
     reprPrec root precedence = Std.Format.text root.reprText := rfl
 
@@ -88,7 +89,7 @@ theorem Root.repr_roundtrip (parent : Context registry) (root : Root parent) :
     parent.readRootText! root.writeText = root := by
   unfold Context.readRootText! Root.writeText
   rw [ReprFormat.readPacket_write]
-  simp only [bind, Except.bind]
+  simp only
   rw [Context.readRoot_write]
   rfl
 
@@ -106,6 +107,7 @@ def RootSet.reprText {parent : Context registry} (roots : RootSet parent) : Stri
 instance {parent : Context registry} : Repr (RootSet parent) where
   reprPrec roots _ := .text roots.reprText
 
+/-- `Repr` prints a root set as its reconstruction text `reprText`. -/
 theorem RootSet.reprPrec_eq {parent : Context registry} (roots : RootSet parent) (precedence : Nat) :
     reprPrec roots precedence = Std.Format.text roots.reprText := rfl
 
@@ -115,7 +117,7 @@ theorem RootSet.repr_roundtrip (parent : Context registry) (roots : RootSet pare
     parent.readRootSetText! roots.writeText = roots := by
   unfold Context.readRootSetText! RootSet.writeText
   rw [ReprFormat.readPacket_write]
-  simp only [bind, Except.bind]
+  simp only
   rw [Context.readRootSet_write]
   rfl
 
@@ -126,6 +128,7 @@ def PackedElement.reprText (a : PackedElement registry) : String :=
 instance : Repr (PackedElement registry) where
   reprPrec a _ := .text a.reprText
 
+/-- `Repr` prints a packed element as its reconstruction text `reprText`. -/
 theorem PackedElement.reprPrec_eq (a : PackedElement registry) (precedence : Nat) :
     reprPrec a precedence = Std.Format.text a.reprText := rfl
 
@@ -137,7 +140,7 @@ theorem PackedElement.repr_roundtrip (catalog : BaseContext.Catalog registry)
     (Catalog.ofBase catalog).restoreElementText! a.writeText = a := by
   unfold Catalog.restoreElementText! PackedElement.writeText Context.writeText
   rw [ReprFormat.readPacket_write]
-  simp only [bind, Except.bind]
+  simp only
   rw [Catalog.restoreElement_origin catalog a.context available a.value]
   rfl
 
@@ -148,6 +151,7 @@ def PackedPolynomial.reprText (p : PackedPolynomial registry) : String :=
 instance : Repr (PackedPolynomial registry) where
   reprPrec p _ := .text p.reprText
 
+/-- `Repr` prints a packed polynomial as its reconstruction text `reprText`. -/
 theorem PackedPolynomial.reprPrec_eq (p : PackedPolynomial registry) (precedence : Nat) :
     reprPrec p precedence = Std.Format.text p.reprText := rfl
 
@@ -159,7 +163,7 @@ theorem PackedPolynomial.repr_roundtrip (catalog : BaseContext.Catalog registry)
     (Catalog.ofBase catalog).restorePolynomialText! p.writeText = p := by
   unfold Catalog.restorePolynomialText! PackedPolynomial.writeText Context.writePolyText
   rw [ReprFormat.readPacket_write]
-  simp only [bind, Except.bind]
+  simp only
   rw [Catalog.restorePolynomial_origin catalog p.context available p.value]
   rfl
 
@@ -170,6 +174,7 @@ def PackedRoot.reprText (root : PackedRoot registry) : String :=
 instance : Repr (PackedRoot registry) where
   reprPrec root _ := .text root.reprText
 
+/-- `Repr` prints a packed root as its reconstruction text `reprText`. -/
 theorem PackedRoot.reprPrec_eq (root : PackedRoot registry) (precedence : Nat) :
     reprPrec root precedence = Std.Format.text root.reprText := rfl
 
@@ -181,7 +186,7 @@ theorem PackedRoot.repr_roundtrip (catalog : BaseContext.Catalog registry)
     (Catalog.ofBase catalog).restoreRootText! root.writeText = root := by
   unfold Catalog.restoreRootText! PackedRoot.writeText Root.writeText
   rw [ReprFormat.readPacket_write]
-  simp only [bind, Except.bind]
+  simp only
   rw [Catalog.restoreRoot_origin catalog root.parent available root.root]
   rfl
 
@@ -192,6 +197,7 @@ def PackedRootSet.reprText (roots : PackedRootSet registry) : String :=
 instance : Repr (PackedRootSet registry) where
   reprPrec roots _ := .text roots.reprText
 
+/-- `Repr` prints a packed root set as its reconstruction text `reprText`. -/
 theorem PackedRootSet.reprPrec_eq (roots : PackedRootSet registry) (precedence : Nat) :
     reprPrec roots precedence = Std.Format.text roots.reprText := rfl
 
@@ -203,7 +209,7 @@ theorem PackedRootSet.repr_roundtrip (catalog : BaseContext.Catalog registry)
     (Catalog.ofBase catalog).restoreRootSetText! roots.writeText = roots := by
   unfold Catalog.restoreRootSetText! PackedRootSet.writeText RootSet.writeText
   rw [ReprFormat.readPacket_write]
-  simp only [bind, Except.bind]
+  simp only
   rw [Catalog.restoreRootSet_origin catalog roots.parent available roots.roots]
   rfl
 

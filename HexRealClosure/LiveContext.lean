@@ -87,9 +87,13 @@ contexts; rebuilding visits it in predecessor order. -/
 structure Shared (base : BaseContext.PackedContext registry)
     (owners : List (Context registry)) : Type 1 where
   private mk ::
+  /-- The conversion from the base to the shared context. -/
   input : Conversion (Context.ofBase base)
+  /-- The checked inclusion of each owner into the shared context. -/
   maps : Inclusions input.context owners
+  /-- The shared context has the declared base. -/
   base_eq : input.context.origin.base = base
+  /-- The cache of inclusions into the shared context. -/
   cache : InclusionCache input.context
 
 /-- Begin in the actual declared staged base. -/
@@ -126,9 +130,13 @@ structure Registration {base : BaseContext.PackedContext registry}
     {owners : List (Context registry)} (original : Shared base owners)
     (source : Context registry) : Type 1 where
   private mk ::
+  /-- The shared context after registering `source`. -/
   shared : Shared base (owners ++ [source])
+  /-- The inclusion of the old shared context into the new one. -/
   previous : Inclusion original.input.context shared.input.context
+  /-- The inclusion of `source` into the new shared context. -/
   newest : Inclusion source shared.input.context
+  /-- The new owner maps are the old ones composed with `previous`, followed by `newest`. -/
   maps_eq : shared.maps = (original.maps.extend previous).snoc newest
 
 /-- Rebuild an original owner's suffix from one already checked base inclusion.
@@ -175,12 +183,12 @@ theorem Shared.registerOrigin?_shared {base : BaseContext.PackedContext registry
     cases same
     simp only [Shared.registerOrigin?, Shared.registerBase?, Shared.addOrigin?, Origin.base]
     cases baseEq : Inclusion.base? (.pack original) base with
-    | none => simp [baseEq]
+    | none => simp
     | some previous =>
       cases rebuiltEq : shared.cache.rebuild?
           (previous.comp (Inclusion.mk shared.input rfl)) suffix with
-      | none => simp [baseEq, rebuiltEq]
-      | some rebuilt => simp [baseEq, rebuiltEq]
+      | none => simp [rebuiltEq]
+      | some rebuilt => simp [rebuiltEq]
 
 /-- The retained-map producer has the same shared result as registration. -/
 theorem Shared.register?_shared {base : BaseContext.PackedContext registry}
@@ -242,6 +250,8 @@ theorem Shared.registerOrigin?_spec {base : BaseContext.PackedContext registry}
   simp only [Shared.registerOrigin?, Origin.base, baseProduced, bind, Option.bind]
   exact checked
 
+-- A public theorem whose body is literally `rfl` is checked as `@[defeq]` in the exported
+-- context, where non-exposed definitions do not unfold; such proofs stay in private wrappers.
 private theorem Shared.empty_input_proof (base : BaseContext.PackedContext registry) :
     (Shared.empty base).input = Conversion.identity (Context.ofBase base) := rfl
 
@@ -264,17 +274,14 @@ private theorem Shared.empty_candidates_proof (base : BaseContext.PackedContext 
 theorem Shared.empty_candidates (base : BaseContext.PackedContext registry) :
     (Shared.empty base).cache.candidates = [] := Shared.empty_candidates_proof base
 
-private theorem Shared.empty_maps_proof (base : BaseContext.PackedContext registry) :
-    HEq (Shared.empty base).maps
-      (Inclusions.nil (target := (Shared.empty base).input.context)) := HEq.rfl
-
 /-- The initial collection has no original owner maps. -/
 theorem Shared.empty_maps (base : BaseContext.PackedContext registry) :
     HEq (Shared.empty base).maps
-      (Inclusions.nil (target := (Shared.empty base).input.context)) :=
-  Shared.empty_maps_proof base
+      (Inclusions.nil (target := (Shared.empty base).input.context)) := HEq.rfl
 
-private theorem Shared.addOrigin?_spec_proof {base : BaseContext.PackedContext registry}
+/-- Actual registration combines the returned predecessor inclusion with
+all retained owners and the exact returned cache. -/
+theorem Shared.addOrigin?_spec {base : BaseContext.PackedContext registry}
     {owners : List (Context registry)} (shared : Shared base owners)
     {B : Type} [Lean.Grind.Field B] [DecidableEq B] {sign : B → Int}
     (original : BaseContext.Context registry B sign)
@@ -295,25 +302,6 @@ private theorem Shared.addOrigin?_spec_proof {base : BaseContext.PackedContext r
     rebuilt.base_eq.trans shared.base_eq, rebuilt.cache⟩, ?_, rfl, HEq.rfl, HEq.rfl⟩
   simp only [Shared.addOrigin?, baseProduced, bind, Option.bind, pure]
   rw (config := { transparency := .all }) [produced]
-
-/-- Actual registration combines the returned predecessor inclusion with
-all retained owners and the exact returned cache. -/
-theorem Shared.addOrigin?_spec {base : BaseContext.PackedContext registry}
-    {owners : List (Context registry)} (shared : Shared base owners)
-    {B : Type} [Lean.Grind.Field B] [DecidableEq B] {sign : B → Int}
-    (original : BaseContext.Context registry B sign)
-    (suffix : Suffix (Context.base original)) {source : Context registry}
-    (same : suffix.context = source)
-    (previous : Inclusion (Context.base original) (Context.ofBase base))
-    (baseProduced : Inclusion.base? (.pack original) base = some previous)
-    (rebuilt : CacheResult shared.input.context suffix.context)
-    (produced : shared.cache.rebuild?
-      (previous.comp (Inclusion.mk shared.input rfl)) suffix = some rebuilt) :
-    ∃ result, shared.addOrigin? (.pack original suffix same) = some result ∧
-      result.input = ((Inclusion.mk shared.input rfl).comp rebuilt.inclusion).native ∧
-      HEq result.maps ((shared.maps.extend rebuilt.inclusion).snoc (_root_.cast (congrArg (fun context => Inclusion context rebuilt.target) same) rebuilt.original)) ∧
-      HEq result.cache rebuilt.cache :=
-  shared.addOrigin?_spec_proof original suffix same previous baseProduced rebuilt produced
 
 /-- Register a validated context using its actual stored base and complete
 root suffix, without caller-supplied coefficient or semantic agreement. -/
@@ -450,8 +438,11 @@ returning the new positive parameter in that same target. -/
 structure SharedEnlargement {base : BaseContext.PackedContext registry}
     {owners : List (Context registry)} (original : Shared base owners) : Type 1 where
   private mk ::
+  /-- The enlarged shared context, over the base enlarged by an infinitesimal. -/
   shared : Shared base.infinitesimal owners
+  /-- The checked enlargement of the old shared context and its new parameter. -/
   checked : Enlargement original.input.context
+  /-- The enlargement ends in the new shared context. -/
   context_eq : checked.conversion.context = shared.input.context
 
 /-- The old shared target enters the exact target of the cached packet. -/

@@ -25,6 +25,7 @@ open Hex.RealFormula ListPoly Filter Topology
 
 /-! # Radical signs -/
 
+/-- For `d ≥ 0`, `u + v*√d = 0` exactly when `u² - v²*d = 0` and `u*v ≤ 0`. -/
 theorem radical_zero_iff {u v d : ℝ} (hd : 0 ≤ d) :
     (u ^ 2 - v ^ 2 * d = 0 ∧ u * v ≤ 0) ↔ u + v * √d = 0 := by
   have hs := Real.sq_sqrt hd
@@ -52,6 +53,8 @@ def RadicalPos (u v d h : ℝ) : Prop :=
   (d = 0 ∧ 0 < u) ∨ (0 < d ∧ ((v = 0 ∧ 0 < u) ∨ (0 < v ∧ (0 ≤ u ∨ h < 0)) ∨
     (v < 0 ∧ 0 < u ∧ 0 < h)))
 
+/-- For `d ≥ 0` and `h = u² - v²*d`, `RadicalPos u v d h` holds exactly when
+`u + v*√d` is positive. -/
 theorem radicalPos_iff {u v d h : ℝ} (hd : 0 ≤ d) (hh : h = u ^ 2 - v ^ 2 * d) :
     RadicalPos u v d h ↔ 0 < u + v * √d := by
   have hs := Real.sq_sqrt hd
@@ -95,10 +98,14 @@ theorem radicalPos_iff {u v d h : ℝ} (hd : 0 ≤ d) (hh : h = u ^ 2 - v ^ 2 * 
 /-- Negate when `flip` holds. -/
 def flipVal (flip : Bool) (x : ℝ) : ℝ := if flip then -x else x
 
+/-- Applying `negCmp c` to `x` when `flip` holds, and `c` to `x` otherwise, is equivalent
+to applying `c` to `flipVal flip x`. -/
 theorem flip_cmp (flip : Bool) (c : Cmp) (x : ℝ) :
     (if flip then negCmp c else c).toProp x ↔ c.toProp (flipVal flip x) := by
   cases flip <;> simp [flipVal, negCmp_correct]
 
+/-- The formula `posRadical flip U V d H` holds at `l` exactly when `RadicalPos` holds
+of the evaluations of `U`, `V`, `d`, `H`, with `U` and `V` negated when `flip` holds. -/
 theorem holds_posRadical (l : List ℝ) (flip : Bool) (U V d H : ListPoly) :
     holds l (posRadical flip U V d H) ↔
       RadicalPos (flipVal flip (ev l U)) (flipVal flip (ev l V)) (ev l d) (ev l H) := by
@@ -106,6 +113,8 @@ theorem holds_posRadical (l : List ℝ) (flip : Bool) (U V d H : ListPoly) :
   have h0 : flipVal flip (ev l V) = 0 ↔ ev l V = 0 := by cases flip <;> simp [flipVal]
   simp only [RadicalPos, Cmp.toProp, h0]
 
+/-- When `d` is nonnegative at `l`, `radicalSign U V d` describes the sign of
+`U + V*√d` at `l`. -/
 theorem radicalSign_correct (l : List ℝ) (U V d : ListPoly) (hd : 0 ≤ ev l d) :
     SignOf l (radicalSign U V d) (ev l U + ev l V * √(ev l d)) := by
   unfold radicalSign

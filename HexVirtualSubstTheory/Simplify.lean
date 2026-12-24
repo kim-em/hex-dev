@@ -27,12 +27,15 @@ namespace SignSet
 def Holds (s : SignSet) (x : ℝ) : Prop :=
   (s.neg = true ∧ x < 0) ∨ (s.zero = true ∧ x = 0) ∨ (s.pos = true ∧ 0 < x)
 
+/-- At a negative value, `s` holds exactly when it allows the sign `<0`. -/
 theorem holds_of_neg (s : SignSet) {x : ℝ} (h : x < 0) : s.Holds x ↔ s.neg = true := by
   simp [Holds, h, h.ne, not_lt.mpr h.le]
 
+/-- At zero, `s` holds exactly when it allows the sign `=0`. -/
 theorem holds_zero (s : SignSet) : s.Holds 0 ↔ s.zero = true := by
   simp [Holds]
 
+/-- At a positive value, `s` holds exactly when it allows the sign `>0`. -/
 theorem holds_of_pos (s : SignSet) {x : ℝ} (h : 0 < x) : s.Holds x ↔ s.pos = true := by
   simp [Holds, h, h.ne', not_lt.mpr h.le]
 
@@ -44,30 +47,35 @@ theorem cases (P : Prop) (x : ℝ) (hneg : x < 0 → P) (hzero : x = 0 → P) (h
   · exact hzero h
   · exact hpos h
 
+/-- The intersection of two sign conditions holds exactly when both hold. -/
 theorem holds_inter (s t : SignSet) (x : ℝ) : (s.inter t).Holds x ↔ s.Holds x ∧ t.Holds x := by
   apply cases _ x
   · intro h; simp [holds_of_neg _ h, inter]
   · intro h; subst h; simp [holds_zero, inter]
   · intro h; simp [holds_of_pos _ h, inter]
 
+/-- The union of two sign conditions holds exactly when either holds. -/
 theorem holds_union (s t : SignSet) (x : ℝ) : (s.union t).Holds x ↔ s.Holds x ∨ t.Holds x := by
   apply cases _ x
   · intro h; simp [holds_of_neg _ h, union]
   · intro h; subst h; simp [holds_zero, union]
   · intro h; simp [holds_of_pos _ h, union]
 
+/-- The complement of a sign condition holds exactly when the condition fails. -/
 theorem holds_compl (s : SignSet) (x : ℝ) : s.compl.Holds x ↔ ¬ s.Holds x := by
   apply cases _ x
   · intro h; simp [holds_of_neg _ h, compl]
   · intro h; subst h; simp [holds_zero, compl]
   · intro h; simp [holds_of_pos _ h, compl]
 
+/-- `s.flip` holds at `-x` exactly when `s` holds at `x`. -/
 theorem holds_flip (s : SignSet) (x : ℝ) : s.flip.Holds (-x) ↔ s.Holds x := by
   apply cases _ x
   · intro h; simp [holds_of_neg _ h, holds_of_pos _ (neg_pos.mpr h), flip]
   · intro h; subst h; simp [holds_zero, flip]
   · intro h; simp [holds_of_pos _ h, holds_of_neg _ (neg_neg_iff_pos.mpr h), flip]
 
+/-- A sign condition is invariant under multiplication by a positive constant. -/
 theorem holds_mul_pos (s : SignSet) {k : ℝ} (hk : 0 < k) (x : ℝ) :
     s.Holds (k * x) ↔ s.Holds x := by
   apply cases _ x
@@ -75,6 +83,8 @@ theorem holds_mul_pos (s : SignSet) {k : ℝ} (hk : 0 < k) (x : ℝ) :
   · intro h; subst h; simp
   · intro h; rw [holds_of_pos _ h, holds_of_pos _ (mul_pos hk h)]
 
+/-- The sign condition of a comparison holds at `x` exactly when `x` compares with
+zero as `c` says. -/
 theorem holds_ofCmp (c : Cmp) (x : ℝ) : (ofCmp c).Holds x ↔ c.toProp x := by
   apply cases _ x
   · intro h
@@ -85,6 +95,7 @@ theorem holds_ofCmp (c : Cmp) (x : ℝ) : (ofCmp c).Holds x ↔ c.toProp x := by
     rw [holds_of_pos _ h]
     cases c <;> simp [ofCmp, Cmp.toProp, h, h.ne', h.le, not_lt.mpr h.le]
 
+/-- `s.test v` decides whether the integer `v` satisfies `s`. -/
 theorem test_iff (s : SignSet) (v : Int) : s.test v = true ↔ s.Holds (v : ℝ) := by
   unfold test
   split_ifs with h1 h2
@@ -92,6 +103,7 @@ theorem test_iff (s : SignSet) (v : Int) : s.test v = true ↔ s.Holds (v : ℝ)
   · subst h2; simp [holds_zero]
   · rw [holds_of_pos _ (by exact_mod_cast (lt_of_le_of_ne (not_lt.mp h1) (Ne.symm h2)))]
 
+/-- `s.atom p` holds at `l` exactly when the value of `p` at `l` satisfies `s`. -/
 theorem holds_atom (l : List ℝ) (s : SignSet) (p : ListPoly) :
     holds l (s.atom p) ↔ s.Holds (ev l p) := by
   obtain ⟨a, b, c⟩ := s
@@ -108,6 +120,7 @@ theorem holds_atom (l : List ℝ) (s : SignSet) (p : ListPoly) :
     cases a <;> cases b <;> cases c <;>
       simp [atom, holds, Cmp.toProp, h, h.ne', h.le, not_lt.mpr h.le]
 
+/-- `s.atom p` is valid in `n` variables when every exponent vector of `p` has length `n`. -/
 theorem valid_atom {n : Nat} (s : SignSet) {p : ListPoly} (hp : ∀ t ∈ p, t.1.length = n) :
     (s.atom p).Valid n := by
   obtain ⟨a, b, c⟩ := s
@@ -115,17 +128,21 @@ theorem valid_atom {n : Nat} (s : SignSet) {p : ListPoly} (hp : ∀ t ∈ p, t.1
 
 end SignSet
 
+/-- `mkNot` preserves validity in `n` variables. -/
 theorem valid_mkNot {n : Nat} {p : Formula} (hp : p.Valid n) : (mkNot p).Valid n := by
   unfold mkNot; split <;> trivial
 
+/-- `mkAnd` of formulas valid in `n` variables is valid in `n` variables. -/
 theorem valid_mkAnd {n : Nat} {p q : Formula} (hp : p.Valid n) (hq : q.Valid n) :
     (mkAnd p q).Valid n := by
   unfold mkAnd; split <;> trivial
 
+/-- `mkOr` of formulas valid in `n` variables is valid in `n` variables. -/
 theorem valid_mkOr {n : Nat} {p q : Formula} (hp : p.Valid n) (hq : q.Valid n) :
     (mkOr p q).Valid n := by
   unfold mkOr; split <;> trivial
 
+/-- `mkIff` of formulas valid in `n` variables is valid in `n` variables. -/
 theorem valid_mkIff {n : Nat} {p q : Formula} (hp : p.Valid n) (hq : q.Valid n) :
     (mkIff p q).Valid n := by
   unfold mkIff; split <;> first | exact valid_mkNot ‹_› | trivial
@@ -134,6 +151,7 @@ namespace Simplify
 
 /-! # Atoms -/
 
+/-- The content of `p` divides every coefficient of `p`. -/
 theorem content_dvd : ∀ {p : ListPoly}, ∀ t ∈ p, ((content p : Nat) : Int) ∣ t.2
   | [], t, ht => by simp at ht
   | u :: us, t, ht => by
@@ -142,6 +160,8 @@ theorem content_dvd : ∀ {p : ListPoly}, ∀ t ∈ p, ((content p : Nat) : Int)
     · exact Int.ofNat_dvd_left.mpr (Nat.gcd_dvd_left _ _)
     · exact Int.dvd_trans (Int.ofNat_dvd.mpr (Nat.gcd_dvd_right _ _)) (content_dvd t ht)
 
+/-- If `g` divides every coefficient of `p`, then the value of `p` at `l` is `g` times the
+value at `l` of the polynomial obtained by dividing every coefficient by `g`. -/
 theorem ev_divCoeffs (l : List ℝ) {g : Nat} :
     ∀ {p : ListPoly}, (∀ t ∈ p, (g : Int) ∣ t.2) →
       ev l p = g * ev l (mapCoeffs (fun c => c / (g : Int)) p)
@@ -171,6 +191,7 @@ theorem ev_orient (l : List ℝ) (q : ListPoly) :
     dsimp only
     split <;> simp [ev_neg]
 
+/-- If `q` is canonical in `n` coordinates, so is its orientation `(orient q).1`. -/
 theorem canonical_orient {n : Nat} {q : ListPoly} (hq : Canonical n q) :
     Canonical n (orient q).1 := by
   unfold orient
@@ -182,6 +203,8 @@ theorem canonical_orient {n : Nat} {q : ListPoly} (hq : Canonical n q) :
     · exact neg_canonical hq
     · exact hq
 
+/-- The value of `p` is a positive multiple of the value of its primitive representative,
+negated when that representative was negated. -/
 theorem ev_primitive (l : List ℝ) (p : ListPoly) :
     ∃ k : ℝ, 0 < k ∧
       ev l p = k * (if (primitive p).2 then -ev l (primitive p).1 else ev l (primitive p).1) := by
@@ -198,6 +221,7 @@ theorem ev_primitive (l : List ℝ) (p : ListPoly) :
   dsimp only
   rw [ev_orient, he]
 
+/-- `literal p s` holds at `l` exactly when the value of `p` at `l` satisfies `s`. -/
 theorem holds_literal (l : List ℝ) (p : ListPoly) (s : SignSet) :
     holds l (literal p s) ↔ s.Holds (ev l p) := by
   unfold literal
@@ -215,6 +239,7 @@ theorem holds_literal (l : List ℝ) (p : ListPoly) (s : SignSet) :
       have := SignSet.holds_flip s (-ev l (primitive (normalize p)).1)
       rwa [neg_neg] at this
 
+/-- `literal p s` is valid in `n` variables when every exponent vector of `p` has length `n`. -/
 theorem valid_literal {n : Nat} {p : ListPoly} (hp : ∀ t ∈ p, t.1.length = n) (s : SignSet) :
     (literal p s).Valid n := by
   unfold literal
@@ -240,26 +265,33 @@ def Sem (conj : Bool) (P : α → Prop) (xs : List α) : Prop :=
 /-- The binary connective. -/
 def Op (conj : Bool) (a b : Prop) : Prop := if conj then a ∧ b else a ∨ b
 
+/-- The conjunction over the empty list is `True`; the disjunction is `False`. -/
 @[simp] theorem sem_nil (conj : Bool) (P : α → Prop) :
     Sem conj P [] ↔ (if conj then True else False) := by
   cases conj <;> simp [Sem]
 
+/-- The conjunction (disjunction) over `x :: xs` is `P x` and (or) the one over `xs`. -/
 @[simp] theorem sem_cons (conj : Bool) (P : α → Prop) (x : α) (xs : List α) :
     Sem conj P (x :: xs) ↔ Op conj (P x) (Sem conj P xs) := by
   cases conj <;> simp [Sem, Op]
 
+/-- The conjunction (disjunction) over `xs ++ ys` is that over `xs` and (or) that over `ys`. -/
 theorem sem_append (conj : Bool) (P : α → Prop) (xs ys : List α) :
     Sem conj P (xs ++ ys) ↔ Op conj (Sem conj P xs) (Sem conj P ys) := by
   cases conj <;> simp [Sem, Op, or_and_right, exists_or, or_imp, forall_and]
 
+/-- The conjunction (disjunction) of `P` over `xs.map f` is that of `P ∘ f` over `xs`. -/
 theorem sem_map (conj : Bool) (P : β → Prop) (f : α → β) (xs : List α) :
     Sem conj P (xs.map f) ↔ Sem conj (P ∘ f) xs := by
   cases conj <;> simp [Sem]
 
+/-- Reversing the list does not change its conjunction (disjunction). -/
 theorem sem_reverse (conj : Bool) (P : α → Prop) (xs : List α) :
     Sem conj P xs.reverse ↔ Sem conj P xs := by
   cases conj <;> simp [Sem]
 
+/-- Pointwise equivalent predicates on the members of `xs` have equivalent conjunctions
+(disjunctions) over `xs`. -/
 theorem sem_congr (conj : Bool) {P Q : α → Prop} (xs : List α) (h : ∀ x ∈ xs, P x ↔ Q x) :
     Sem conj P xs ↔ Sem conj Q xs := by
   cases conj
@@ -268,13 +300,11 @@ theorem sem_congr (conj : Bool) {P Q : α → Prop} (xs : List α) (h : ∀ x �
   · simp only [Sem, ↓reduceIte]
     exact ⟨fun hp x hx => (h x hx).mp (hp x hx), fun hq x hx => (h x hx).mpr (hq x hx)⟩
 
-theorem op_congr (conj : Bool) {a a' b b' : Prop} (ha : a ↔ a') (hb : b ↔ b') :
-    Op conj a b ↔ Op conj a' b' := by
-  rw [ha, hb]
-
 /-- The value of a formula read with polarity. -/
 def Lit (l : List ℝ) (c : Bool × Formula) : Prop := if c.1 then holds l c.2 else ¬ holds l c.2
 
+/-- The children `chain conj pos φ acc` combine, under the connective `conj`, to `φ` read
+with polarity `pos` combined with `acc`. -/
 theorem sem_chain (l : List ℝ) (conj : Bool) :
     ∀ (pos : Bool) (φ : Formula) (acc : List (Bool × Formula)),
       Sem conj (Lit l) (chain conj pos φ acc) ↔ Op conj (Lit l (pos, φ)) (Sem conj (Lit l) acc)
@@ -304,6 +334,8 @@ theorem sem_chain (l : List ℝ) (conj : Bool) :
   | pos, .atom _ _, acc | pos, .tt, acc | pos, .ff, acc | pos, .iff _ _, acc => by
     unfold chain; rw [sem_cons]
 
+/-- Every child of `chain conj pos φ acc` is valid in `n` variables exactly when `φ` and
+every member of `acc` are. -/
 theorem valid_chain {n : Nat} (conj : Bool) :
     ∀ (pos : Bool) (φ : Formula) (acc : List (Bool × Formula)),
       (∀ c ∈ chain conj pos φ acc, c.2.Valid n) ↔ φ.Valid n ∧ ∀ c ∈ acc, c.2.Valid n
@@ -326,6 +358,8 @@ theorem valid_chain {n : Nat} (conj : Bool) :
   | pos, .atom _ _, acc | pos, .tt, acc | pos, .ff, acc | pos, .iff _ _, acc => by
     unfold chain; simp
 
+/-- The children `parts conj φ acc` combine, under the connective `conj`, to `φ` combined
+with `acc`. -/
 theorem sem_parts (l : List ℝ) (conj : Bool) :
     ∀ (φ : Formula) (acc : List Formula),
       Sem conj (holds l) (parts conj φ acc) ↔ Op conj (holds l φ) (Sem conj (holds l) acc)
@@ -349,6 +383,8 @@ theorem sem_parts (l : List ℝ) (conj : Bool) :
   | .not _, acc | .atom _ _, acc | .tt, acc | .ff, acc | .iff _ _, acc => by
     unfold parts; rw [sem_cons]
 
+/-- Every member of `parts conj φ acc` is valid in `n` variables exactly when `φ` and every
+member of `acc` are. -/
 theorem valid_parts {n : Nat} (conj : Bool) :
     ∀ (φ : Formula) (acc : List Formula),
       (∀ c ∈ parts conj φ acc, c.Valid n) ↔ φ.Valid n ∧ ∀ c ∈ acc, c.Valid n
@@ -369,6 +405,7 @@ theorem valid_parts {n : Nat} (conj : Bool) :
 
 /-! # Combining a chain -/
 
+/-- `ListPoly.cmpExps` returns `.eq` only on equal exponent vectors. -/
 theorem eq_of_cmpExps : ∀ {a b : List Nat}, ListPoly.cmpExps a b = .eq → a = b
   | [], [], _ => rfl
   | [], _ :: _, h | _ :: _, [], h => by simp [ListPoly.cmpExps] at h
@@ -380,6 +417,7 @@ theorem eq_of_cmpExps : ∀ {a b : List Nat}, ListPoly.cmpExps a b = .eq → a =
       rw [hc, eq_of_cmpExps h]
     · exact absurd h ‹_›
 
+/-- `ListPoly.cmp` returns `.eq` only on equal polynomials. -/
 theorem eq_of_cmp : ∀ {p q : ListPoly}, ListPoly.cmp p q = .eq → p = q
   | [], [], _ => rfl
   | [], _ :: _, h | _ :: _, [], h => by simp [ListPoly.cmp] at h
@@ -403,6 +441,8 @@ def Lits.sem (l : List ℝ) (conj : Bool) : Lits → Prop
   | .leaf => if conj then True else False
   | .node a _ p s b => Op conj (a.sem l conj) (Op conj (s.Holds (ev l p)) (b.sem l conj))
 
+/-- The entries of the table `t` prepended to `acc` combine to the table's value combined
+with that of `acc`. -/
 theorem litSem_toList (l : List ℝ) (conj : Bool) :
     ∀ (t : Lits) (acc : List (Nat × ListPoly × SignSet)),
       LitSem l conj (t.toList acc) ↔ Op conj (t.sem l conj) (LitSem l conj acc)
@@ -412,6 +452,7 @@ theorem litSem_toList (l : List ℝ) (conj : Bool) :
     rw [litSem_toList l conj a, LitSem, sem_cons, ← LitSem, litSem_toList l conj b]
     cases conj <;> simp only [Op, Bool.false_eq_true, ↓reduceIte] <;> tauto
 
+/-- Adding the condition `s` on `p` to a table combines its value with `s` on the value of `p`. -/
 theorem Lits.sem_add (l : List ℝ) (conj : Bool) (i : Nat) (p : ListPoly) (s : SignSet) :
     ∀ t : Lits, (t.add conj i p s).sem l conj ↔ Op conj (s.Holds (ev l p)) (t.sem l conj)
   | .leaf => by cases conj <;> simp [Lits.add, Lits.sem, Op]
@@ -432,6 +473,7 @@ theorem Lits.sem_add (l : List ℝ) (conj : Bool) (i : Nat) (p : ListPoly) (s : 
         simp only [Op, SignSet.holds_inter, SignSet.holds_union, Bool.false_eq_true,
           ↓reduceIte] <;> tauto
 
+/-- `insertAt e es` is a permutation of `e :: es`. -/
 theorem perm_insertAt (e : Nat × ListPoly × SignSet) :
     ∀ es : List (Nat × ListPoly × SignSet), (insertAt e es).Perm (e :: es)
   | [] => .refl _
@@ -441,11 +483,13 @@ theorem perm_insertAt (e : Nat × ListPoly × SignSet) :
     · exact .refl _
     · exact ((perm_insertAt e fs).cons f).trans (.swap e f fs)
 
+/-- `byPosition es` is a permutation of `es`. -/
 theorem perm_byPosition :
     ∀ es : List (Nat × ListPoly × SignSet), (byPosition es).Perm es
   | [] => .refl _
   | e :: es => (perm_insertAt e _).trans ((perm_byPosition es).cons e)
 
+/-- Permuting the list does not change its conjunction (disjunction). -/
 theorem sem_perm (conj : Bool) (P : α → Prop) {xs ys : List α} (h : xs.Perm ys) :
     Sem conj P xs ↔ Sem conj P ys := by
   cases conj <;> simp only [Sem, Bool.false_eq_true, ↓reduceIte, h.mem_iff]
@@ -455,6 +499,8 @@ def Lits.All (P : ListPoly → Prop) : Lits → Prop
   | .leaf => True
   | .node a _ p _ b => a.All P ∧ P p ∧ b.All P
 
+/-- If every polynomial of the table and `p` satisfy `P`, so does every polynomial after
+adding a condition on `p`. -/
 theorem Lits.all_add {P : ListPoly → Prop} (conj : Bool) (i : Nat) {p : ListPoly} (hp : P p)
     (s : SignSet) : ∀ {t : Lits}, t.All P → (t.add conj i p s).All P
   | .leaf, _ => ⟨trivial, hp, trivial⟩
@@ -465,6 +511,8 @@ theorem Lits.all_add {P : ListPoly → Prop} (conj : Bool) (i : Nat) {p : ListPo
     · exact ⟨ha, hq, all_add conj i hp s hb⟩
     · exact ⟨ha, hq, hb⟩
 
+/-- If every polynomial of the table and of `acc` satisfies `P`, so does every polynomial
+of `t.toList acc`. -/
 theorem Lits.all_toList {P : ListPoly → Prop} :
     ∀ {t : Lits} {acc : List (Nat × ListPoly × SignSet)}, t.All P → (∀ e ∈ acc, P e.2.1) →
       ∀ e ∈ t.toList acc, P e.2.1
@@ -477,6 +525,7 @@ theorem Lits.all_toList {P : ListPoly → Prop} :
     · exact hp
     · exact all_toList hb h e he
 
+/-- Adding `φ` to `others` unless it is already a member combines `φ` with `others`. -/
 theorem sem_insert (l : List ℝ) (conj : Bool) (φ : Formula) (others : List Formula) :
     Sem conj (holds l) (if others.any (· == φ) then others else φ :: others) ↔
       Op conj (holds l φ) (Sem conj (holds l) others) := by
@@ -492,6 +541,8 @@ theorem sem_insert (l : List ℝ) (conj : Bool) (φ : Formula) (others : List Fo
       exact ⟨fun h => ⟨h ψ hψ, h⟩, And.right⟩
   · rw [sem_cons]
 
+/-- Adding a formula valid in `n` variables to a list of such formulas, unless it is already
+a member, gives a list of such formulas. -/
 theorem valid_insert {n : Nat} {φ : Formula} (hφ : φ.Valid n) {others : List Formula}
     (ho : ∀ c ∈ others, c.Valid n) :
     ∀ c ∈ (if others.any (· == φ) then others else φ :: others), c.Valid n := by
@@ -502,6 +553,8 @@ theorem valid_insert {n : Nat} {φ : Formula} (hφ : φ.Valid n) {others : List 
     · exact hφ
     · exact ho c h
 
+/-- `collect` preserves the value: its table and other children together combine to the
+children `cs`, the starting table and the starting other children. -/
 theorem sem_collect (l : List ℝ) (conj : Bool) :
     ∀ (i : Nat) (cs : List Formula) (lits : Lits) (others : List Formula),
       Op conj ((collect conj i cs lits others).1.sem l conj)
@@ -520,6 +573,8 @@ theorem sem_collect (l : List ℝ) (conj : Bool) :
     rw [sem_collect l conj (i + 1) cs, sem_cons, sem_insert]
     cases conj <;> simp only [Op, Bool.false_eq_true, ↓reduceIte] <;> tauto
 
+/-- If the children, the table's polynomials and the other children are valid in `n`
+variables, so are the table and the other children returned by `collect`. -/
 theorem valid_collect {n : Nat} (conj : Bool) :
     ∀ {i : Nat} {cs : List Formula} {lits : Lits} {others : List Formula},
       (∀ c ∈ cs, c.Valid n) → lits.All (fun p => ∀ t ∈ p, t.1.length = n) →
@@ -538,6 +593,7 @@ theorem valid_collect {n : Nat} (conj : Bool) :
     exact valid_collect conj (fun c' h => hc c' (List.mem_cons_of_mem _ h)) hl
       (valid_insert (hc _ (List.mem_cons_self ..)) ho)
 
+/-- `join conj fs` holds exactly when the conjunction (disjunction) of `fs` does. -/
 theorem holds_join (l : List ℝ) (conj : Bool) :
     ∀ fs : List Formula, holds l (join conj fs) ↔ Sem conj (holds l) fs
   | [] => by cases conj <;> simp [join, holds]
@@ -550,6 +606,7 @@ theorem holds_join (l : List ℝ) (conj : Bool) :
     · simp only [Bool.false_eq_true, ↓reduceIte, holds_mkOr, ih, Op]
     · simp only [↓reduceIte, holds_mkAnd, ih, Op]
 
+/-- `join` of formulas valid in `n` variables is valid in `n` variables. -/
 theorem valid_join {n : Nat} (conj : Bool) :
     ∀ {fs : List Formula}, (∀ f ∈ fs, f.Valid n) → (join conj fs).Valid n
   | [], _ => by cases conj <;> trivial
@@ -561,6 +618,7 @@ theorem valid_join {n : Nat} (conj : Bool) :
     · exact valid_mkAnd (h φ (List.mem_cons_self ..)) ih
     · exact valid_mkOr (h φ (List.mem_cons_self ..)) ih
 
+/-- `combine conj cs` holds exactly when the conjunction (disjunction) of `cs` does. -/
 theorem holds_combine (l : List ℝ) (conj : Bool) (cs : List Formula) :
     holds l (combine conj cs) ↔ Sem conj (holds l) cs := by
   rw [combine_eq_combineLits]
@@ -580,6 +638,7 @@ theorem holds_combine (l : List ℝ) (conj : Bool) (cs : List Formula) :
   rw [hlit, hs]
   cases conj <;> simp [Op, Lits.sem]
 
+/-- `combine` of formulas valid in `n` variables is valid in `n` variables. -/
 theorem valid_combine {n : Nat} (conj : Bool) {cs : List Formula} (h : ∀ c ∈ cs, c.Valid n) :
     (combine conj cs).Valid n := by
   rw [combine_eq_combineLits]
@@ -597,6 +656,9 @@ theorem valid_combine {n : Nat} (conj : Bool) {cs : List Formula} (h : ∀ c ∈
 
 /-! # The simplifier -/
 
+/-- If `f pos φ` is equivalent to `φ` read with polarity `pos`, then the parts of the formulas
+`f pos φ` for the signed children `(pos, φ)` in `cs` combine, under the connective `conj`, to
+the children `cs` read with their polarities. -/
 theorem sem_foldr (l : List ℝ) (conj : Bool) (f : Bool → Formula → Formula)
     (hf : ∀ pos φ, holds l (f pos φ) ↔ Lit l (pos, φ)) :
     ∀ cs : List (Bool × Formula),
@@ -606,6 +668,8 @@ theorem sem_foldr (l : List ℝ) (conj : Bool) (f : Bool → Formula → Formula
   | c :: cs => by
     rw [List.foldr_cons, sem_parts, sem_foldr l conj f hf cs, sem_cons, hf]
 
+/-- If `f` preserves validity in `n` variables, then for signed children `(pos, φ)` valid in
+`n` variables, every part of the formulas `f pos φ` is valid in `n` variables. -/
 theorem valid_foldr {n : Nat} (conj : Bool) (f : Bool → Formula → Formula)
     (hf : ∀ pos φ, φ.Valid n → (f pos φ).Valid n) :
     ∀ {cs : List (Bool × Formula)}, (∀ c ∈ cs, c.2.Valid n) →
@@ -616,6 +680,7 @@ theorem valid_foldr {n : Nat} (conj : Bool) (f : Bool → Formula → Formula)
     exact ⟨hf _ _ (h c (List.mem_cons_self ..)),
       valid_foldr conj f hf (fun c' h' => h c' (List.mem_cons_of_mem _ h'))⟩
 
+/-- `neg φ` holds exactly when `φ` does not. -/
 theorem holds_neg (l : List ℝ) : ∀ φ : Formula, holds l (neg φ) ↔ ¬holds l φ
   | .atom p c => by simp [neg, holds, Cmp.complement_correct]
   | .tt => by simp [neg, holds]
@@ -625,6 +690,7 @@ theorem holds_neg (l : List ℝ) : ∀ φ : Formula, holds l (neg φ) ↔ ¬hold
   | .or p q => by simp only [neg, holds, holds_neg l p, holds_neg l q]; tauto
   | .iff p q => by simp only [neg, holds, holds_neg l q]; tauto
 
+/-- `neg` preserves validity in `n` variables. -/
 theorem valid_neg {n : Nat} : ∀ {φ : Formula}, φ.Valid n → (neg φ).Valid n
   | .atom _ _, h => h
   | .tt, _ | .ff, _ => trivial
@@ -632,27 +698,32 @@ theorem valid_neg {n : Nat} : ∀ {φ : Formula}, φ.Valid n → (neg φ).Valid 
   | .and _ _, h | .or _ _, h => ⟨valid_neg h.1, valid_neg h.2⟩
   | .iff _ _, h => ⟨h.1, valid_neg h.2⟩
 
+/-- `pair conj a b` holds exactly when `a ∧ b` (`conj = true`) or `a ∨ b` does. -/
 theorem holds_pair (l : List ℝ) (conj : Bool) (a b : Formula) :
     holds l (pair conj a b) ↔ Op conj (holds l a) (holds l b) := by
   rw [pair, holds_combine, sem_parts, sem_parts]
   cases conj <;> simp [Op]
 
+/-- `pair` of formulas valid in `n` variables is valid in `n` variables. -/
 theorem valid_pair {n : Nat} (conj : Bool) {a b : Formula} (ha : a.Valid n) (hb : b.Valid n) :
     (pair conj a b).Valid n :=
   valid_combine conj ((valid_parts conj a _).mpr ⟨ha, (valid_parts conj b []).mpr ⟨hb, by simp⟩⟩)
 
+/-- Either expansion of `a ↔ b` holds exactly when `a ↔ b` does. -/
 theorem holds_expansion (l : List ℝ) (dnf : Bool) (a b : Formula) :
     holds l (expansion dnf a b) ↔ (holds l a ↔ holds l b) := by
   cases dnf <;>
     simp only [expansion, Bool.cond_true, Bool.cond_false, holds_pair, holds_neg, Op,
       Bool.false_eq_true, ↓reduceIte] <;> tauto
 
+/-- Either expansion of `a ↔ b` is valid in `n` variables when `a` and `b` are. -/
 theorem valid_expansion {n : Nat} (dnf : Bool) {a b : Formula} (ha : a.Valid n) (hb : b.Valid n) :
     (expansion dnf a b).Valid n := by
   cases dnf
   · exact valid_pair _ (valid_pair _ (valid_neg ha) hb) (valid_pair _ (valid_neg hb) ha)
   · exact valid_pair _ (valid_pair _ ha hb) (valid_pair _ (valid_neg ha) (valid_neg hb))
 
+/-- `expand dnf φ` is equivalent to `φ`. -/
 theorem holds_expand (l : List ℝ) (dnf : Bool) : ∀ φ : Formula, holds l (expand dnf φ) ↔ holds l φ
   | .iff a b => by
     simp only [expand]
@@ -661,6 +732,7 @@ theorem holds_expand (l : List ℝ) (dnf : Bool) : ∀ φ : Formula, holds l (ex
     · rw [Bool.cond_true, holds_expansion]; rfl
   | .atom _ _ | .tt | .ff | .not _ | .and _ _ | .or _ _ => Iff.rfl
 
+/-- `expand` preserves validity in `n` variables. -/
 theorem valid_expand {n : Nat} (dnf : Bool) : ∀ {φ : Formula}, φ.Valid n → (expand dnf φ).Valid n
   | .iff a b, h => by
     simp only [expand]
@@ -669,10 +741,12 @@ theorem valid_expand {n : Nat} (dnf : Bool) : ∀ {φ : Formula}, φ.Valid n →
     · exact valid_expansion dnf h.1 h.2
   | .atom _ _, h | .tt, h | .ff, h | .not _, h | .and _ _, h | .or _ _, h => h
 
+/-- A property of both `a` and `b` holds of `smaller a b`. -/
 theorem smaller_cases {P : Formula → Prop} {a b : Formula} (ha : P a) (hb : P b) :
     P (smaller a b) := by
   unfold smaller; split <;> assumption
 
+/-- `pick φ` is equivalent to `φ`. -/
 theorem holds_pick (l : List ℝ) : ∀ φ : Formula, holds l (pick φ) ↔ holds l φ
   | .iff a b => by
     unfold pick
@@ -684,6 +758,7 @@ theorem holds_pick (l : List ℝ) : ∀ φ : Formula, holds l (pick φ) ↔ hold
         exact holds_expansion l _ a b
   | .atom _ _ | .tt | .ff | .not _ | .and _ _ | .or _ _ => Iff.rfl
 
+/-- `pick` preserves validity in `n` variables. -/
 theorem valid_pick {n : Nat} : ∀ {φ : Formula}, φ.Valid n → (pick φ).Valid n
   | .iff a b, h => by
     unfold pick
@@ -694,6 +769,7 @@ theorem valid_pick {n : Nat} : ∀ {φ : Formula}, φ.Valid n → (pick φ).Vali
         (valid_expansion _ h.1 h.2)
   | .atom _ _, h | .tt, h | .ff, h | .not _, h | .and _ _, h | .or _ _, h => h
 
+/-- `iffClose a b` holds exactly when `a ↔ b` does. -/
 theorem holds_iffClose (l : List ℝ) (a b : Formula) :
     holds l (iffClose a b) ↔ (holds l a ↔ holds l b) := by
   unfold iffClose
@@ -702,6 +778,7 @@ theorem holds_iffClose (l : List ℝ) (a b : Formula) :
   · simp [holds, holds_neg]
   · rw [holds_pick]; rfl
 
+/-- `iffClose` of formulas valid in `n` variables is valid in `n` variables. -/
 theorem valid_iffClose {n : Nat} {a b : Formula} (ha : a.Valid n) (hb : b.Valid n) :
     (iffClose a b).Valid n := by
   unfold iffClose
@@ -710,9 +787,12 @@ theorem valid_iffClose {n : Nat} {a b : Formula} (ha : a.Valid n) (hb : b.Valid 
   · exact valid_neg ha
   · exact valid_pick ⟨ha, hb⟩
 
+/-- A formula that `isConst` accepts is `true` or `false`. -/
 theorem const_cases {φ : Formula} (h : isConst φ = true) : φ = .tt ∨ φ = .ff := by
   cases φ <;> simp_all [isConst]
 
+/-- If `f c φ` is equivalent to `φ` read with polarity `c`, then `joinIff f pos p q` is
+equivalent to `p ↔ q` read with polarity `pos`. -/
 theorem holds_joinIff {l : List ℝ} {f : Bool → Formula → Formula}
     (hf : ∀ c φ, holds l (f c φ) ↔ Lit l (c, φ)) (pos : Bool) (p q : Formula) :
     holds l (joinIff f pos p q) ↔ Lit l (pos, .iff p q) := by
@@ -736,6 +816,8 @@ theorem holds_joinIff {l : List ℝ} {f : Bool → Formula → Formula}
     cases pos <;> simp only [Lit, holds, ↓reduceIte, Bool.false_eq_true]
     tauto
 
+/-- If `f` preserves validity in `n` variables, `joinIff f pos p q` is valid in `n`
+variables when `p` and `q` are. -/
 theorem valid_joinIff {n : Nat} {f : Bool → Formula → Formula}
     (hf : ∀ (c : Bool) (φ : Formula), φ.Valid n → (f c φ).Valid n) (pos : Bool) {p q : Formula}
     (hp : p.Valid n) (hq : q.Valid n) : (joinIff f pos p q).Valid n := by
@@ -748,6 +830,8 @@ theorem valid_joinIff {n : Nat} {f : Bool → Formula → Formula}
   · exact hf _ _ hq
   · exact valid_iffClose (hf _ _ hp) (hf _ _ hq)
 
+/-- If `e` preserves the value of every formula, the parts of the `e`-images of `rs`
+combine to the conjunction (disjunction) of `rs`. -/
 theorem sem_foldr_parts (l : List ℝ) (conj : Bool) {e : Formula → Formula}
     (he : ∀ φ, holds l (e φ) ↔ holds l φ) :
     ∀ rs : List Formula,
@@ -756,6 +840,8 @@ theorem sem_foldr_parts (l : List ℝ) (conj : Bool) {e : Formula → Formula}
   | r :: rs => by
     rw [List.foldr_cons, sem_parts, sem_foldr_parts l conj he rs, sem_cons, he]
 
+/-- If `e` preserves validity in `n` variables, then for formulas `r` valid in `n` variables,
+every part of the formulas `e r` is valid in `n` variables. -/
 theorem valid_foldr_parts {n : Nat} (conj : Bool) {e : Formula → Formula}
     (he : ∀ φ : Formula, φ.Valid n → (e φ).Valid n) :
     ∀ {rs : List Formula}, (∀ r ∈ rs, r.Valid n) →
@@ -766,6 +852,7 @@ theorem valid_foldr_parts {n : Nat} (conj : Bool) {e : Formula → Formula}
     exact ⟨he _ (h r (List.mem_cons_self ..)),
       valid_foldr_parts conj he (fun r' h' => h r' (List.mem_cons_of_mem _ h'))⟩
 
+/-- `expandChain conj rs` holds exactly when the conjunction (disjunction) of `rs` does. -/
 theorem holds_expandChain (l : List ℝ) (conj : Bool) (rs : List Formula) :
     holds l (expandChain conj rs) ↔ Sem conj (holds l) rs := by
   have h₀ := sem_foldr_parts l conj (e := id) (fun _ => Iff.rfl) rs
@@ -781,6 +868,7 @@ theorem holds_expandChain (l : List ℝ) (conj : Bool) (rs : List Formula) :
     · exact h₁
     · exact h₂
 
+/-- `expandChain` of formulas valid in `n` variables is valid in `n` variables. -/
 theorem valid_expandChain {n : Nat} (conj : Bool) {rs : List Formula} (h : ∀ r ∈ rs, r.Valid n) :
     (expandChain conj rs).Valid n := by
   have h₀ := valid_combine conj (valid_foldr_parts conj (e := id) (fun _ h => h) h)
@@ -802,6 +890,8 @@ theorem holds_chainArm (l : List ℝ) (conj : Bool) {f : Bool → Formula → Fo
   · rw [Bool.cond_true, holds_expandChain, sem_map]
     exact sem_congr conj cs fun c _ => hf c.1 c.2
 
+/-- The chain arm of `go`, for any choice `b` of trying the expansions, is valid in `n`
+variables when `f` preserves validity and the children are valid. -/
 theorem valid_chainArm {n : Nat} (conj : Bool) {f : Bool → Formula → Formula}
     (hf : ∀ pos φ, φ.Valid n → (f pos φ).Valid n) {cs : List (Bool × Formula)}
     (h : ∀ c ∈ cs, c.2.Valid n) (b : Bool) :
@@ -814,6 +904,7 @@ theorem valid_chainArm {n : Nat} (conj : Bool) {f : Bool → Formula → Formula
     obtain ⟨c, hc, rfl⟩ := List.mem_map.mp hr
     exact hf _ _ (h c hc)
 
+/-- `go fuel pos φ` is equivalent to `φ` read with polarity `pos`, for any fuel. -/
 theorem holds_go (l : List ℝ) :
     ∀ (fuel : Nat) (pos : Bool) (φ : Formula), holds l (go fuel pos φ) ↔ Lit l (pos, φ)
   | 0, pos, φ => by cases pos <;> simp [go, Lit]
@@ -838,6 +929,7 @@ theorem holds_go (l : List ℝ) :
     rw [go]
     exact holds_joinIff (holds_go l fuel) pos p q
 
+/-- `go fuel pos φ` is valid in `n` variables when `φ` is. -/
 theorem valid_go {n : Nat} :
     ∀ (fuel : Nat) (pos : Bool) {φ : Formula}, φ.Valid n → (go fuel pos φ).Valid n
   | 0, pos, φ, h => by cases pos <;> simp only [go] <;> first | exact h | exact valid_mkNot h
@@ -859,9 +951,11 @@ theorem valid_go {n : Nat} :
 
 end Simplify
 
+/-- `Formula.simplify φ` is equivalent to `φ` at every point. -/
 @[simp] theorem holds_simplify (l : List ℝ) (φ : Formula) : holds l (Formula.simplify φ) ↔ holds l φ := by
   simp [Formula.simplify_eq_go, Simplify.holds_go, Simplify.Lit]
 
+/-- `Formula.simplify` preserves validity in `n` variables. -/
 theorem valid_simplify {n : Nat} {φ : Formula} (h : φ.Valid n) : (Formula.simplify φ).Valid n := by
   rw [Formula.simplify_eq_go]
   exact Simplify.valid_go _ true h

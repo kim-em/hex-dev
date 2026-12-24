@@ -35,11 +35,17 @@ evaluation at a variable proved algebraically independent. -/
 structure FieldEmbedding (K L : Type) [Lean.Grind.Field K] [DecidableEq K]
     [Lean.Grind.Field L] [DecidableEq L] where
   private mk ::
+  /-- The function sending each source field element to its image in the target field. -/
   value : K → L
+  /-- The map sends exactly zero to zero. -/
   zero : ∀ a, value a = 0 ↔ a = 0
+  /-- The map preserves one. -/
   one : value 1 = 1
+  /-- The map preserves subtraction. -/
   sub : ∀ a b, value (a - b) = value a - value b
+  /-- The map preserves multiplication. -/
   mul : ∀ a b, value (a * b) = value a * value b
+  /-- The map preserves the totalized inverse. -/
   inv : ∀ a, value a⁻¹ = (value a)⁻¹
 
 namespace FieldEmbedding
@@ -87,6 +93,8 @@ def rationalFunctions (map : FieldEmbedding K L) :
     Hex.RationalFn.mapCoeffs_mul _ _ _ _ _ _ _,
     Hex.RationalFn.mapCoeffs_inv _ _ _ _ _ _ _⟩
 
+-- A public theorem whose body is literally `rfl` is checked as `@[defeq]` in the exported
+-- context, where non-exposed definitions do not unfold; such proofs stay in private wrappers.
 private theorem identity_value_proof (a : K) : (identity K).value a = a := rfl
 
 private theorem comp_value_proof (first : FieldEmbedding K L) (next : FieldEmbedding L M) (a : K) :
@@ -98,14 +106,19 @@ private theorem rationalFunctions_value_proof (map : FieldEmbedding K L) (a : He
     map.rationalFunctions.value a =
       Hex.RationalFn.mapCoeffs map.value map.zero map.one map.sub map.mul map.div map.inv a := rfl
 
+/-- The identity embedding acts as the identity. -/
 theorem identity_value (a : K) : (identity K).value a = a := identity_value_proof a
 
+/-- A composite embedding applies the first map, then the next. -/
 theorem comp_value (first : FieldEmbedding K L) (next : FieldEmbedding L M) (a : K) :
     (first.comp next).value a = next.value (first.value a) := comp_value_proof first next a
 
+/-- The constant embedding is `Hex.RationalFn.C`. -/
 theorem constants_value (a : K) : (constants K).value a = Hex.RationalFn.C a :=
   constants_value_proof a
 
+/-- The lifted embedding sends a rational function to the fraction obtained by applying `map.value`
+to each numerator and denominator coefficient. -/
 theorem rationalFunctions_value (map : FieldEmbedding K L) (a : Hex.RationalFn K) :
     map.rationalFunctions.value a =
       Hex.RationalFn.mapCoeffs map.value map.zero map.one map.sub map.mul map.div map.inv a :=

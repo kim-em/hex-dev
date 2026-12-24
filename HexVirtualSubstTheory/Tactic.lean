@@ -68,10 +68,17 @@ inductive Mode where
   | refute
   deriving DecidableEq, Repr
 
+/-- Options of `virtual_subst`: the proof route, the eliminator budget, and the
+limits of the certificate and refutation producers. -/
 structure Config where
+  /-- The proof route. -/
   mode : Mode := .reflect
+  /-- Test points of one elimination, checked before any substitution (`Budget.maxSteps`). -/
   maxSteps : Nat := 100000
+  /-- Nodes the formula produced by one elimination may have (`Budget.maxNodes`). -/
   maxNodes : Nat := 1000000
+  /-- Polynomial terms, over all atom occurrences, the formula produced by one
+  elimination may have (`Budget.maxTerms`). -/
   maxTerms : Nat := 1000000
   /-- Rows of the sign truth table the certificate checker may replay per
   quantifier. Above it the producer proposes the exact output, which needs no
@@ -84,8 +91,13 @@ structure Config where
   back to the reified order when that does not finish. -/
   reorder : Bool := true
 
+/-- Elaborate the `optConfig` syntax of `virtual_subst` into a `Config`. -/
 declare_config_elab elabConfig Config
 
+/-- When the prenex route eliminates every quantifier and the closed result is true, whether
+its kernel obligations are closed one elimination step or Gauss batch at a time
+(`traceDecide`), rather than by one reduction of `Kernel.decide?` over the whole elimination.
+The option does not affect a residual handed to `rcf`. On by default. -/
 register_option virtual_subst.trace : Bool := {
   defValue := true
   descr := "close the prenex route's kernel obligations one elimination step at a time, \
@@ -93,11 +105,14 @@ register_option virtual_subst.trace : Bool := {
     replay of the whole elimination"
 }
 
+/-- The eliminator `Budget` of a configuration: its step, node and term limits and
+its `reorder` flag. -/
 def Config.budget (cfg : Config) : Budget :=
   { maxSteps := cfg.maxSteps, maxNodes := cfg.maxNodes, maxTerms := cfg.maxTerms,
     reorder := cfg.reorder }
 
-/-- The source binder of an output coordinate. -/
+/-- The source binder of an output coordinate, or the coordinate's number when no binder is
+recorded for it. -/
 def coordinateName (r : Reify.Result) (i : Nat) : MessageData :=
   match r.prefixMap[i]? with
   | some (id, _) =>
@@ -106,6 +121,9 @@ def coordinateName (r : Reify.Result) (i : Nat) : MessageData :=
     | none => m!"coordinate {i}"
   | none => m!"coordinate {i}"
 
+/-- A prenex-route decline reason as a message, naming the offending coordinate by its source
+binder (or by its number, as `coordinateName` does) and the budget limits involved, where the
+reason has them. -/
 def describe (r : Reify.Result) (b : Budget) : Reason → MessageData
   | .degreeExceeded i d bound =>
       m!"degreeExceeded: {coordinateName r i} has degree {d}, above the quadratic bound {bound}"
@@ -136,9 +154,16 @@ def describeNested (r : Reify.Result) (b : Budget) : Reason → MessageData
 
 /-- What a successful run reports. -/
 structure Report where
+  /-- The route that closed the goal, such as `reflect (nested)` or `certificate`. -/
   route : String
+  /-- The number of free real locals universally closed. -/
   parameters : Nat
+  /-- The number of binders of the reified formula. -/
   binders : Nat
+  /-- The reported node count, by route: the kernel tree of the input scoped formula on
+  the nested route, the input prenex matrix or the residual handed to `rcf` on the prenex
+  route, the sum over the proposed outputs on the certificate route, and `0` on the refutation
+  route. -/
   nodes : Nat
 
 /-- Real local constants occurring in the given expressions, in context order.
@@ -181,6 +206,7 @@ def addDense (n : Nat) : Hex.VirtualSubst.Formula → Nat
   | .atom p _ => n + atomDense p
   | _ => n
 
+/-- Folding `addDense` over a formula from `b` adds the formula's `denseCount` to `b`. -/
 theorem fold_denseCount (b : Nat) (φ : Hex.VirtualSubst.Formula) :
     Hex.VirtualSubst.Formula.fold addDense b φ = b + denseCount φ := by
   induction φ generalizing b <;>
@@ -195,6 +221,7 @@ def denseCut : Nat → @& Hex.VirtualSubst.Formula → Nat
   | k + 1, .not p => denseCut (k + 1) p
   | k + 1, .and p q | k + 1, .or p q | k + 1, .iff p q => denseCut k p + denseCut k q
 
+/-- `denseCut k` computes `denseCount` for every native recursion depth `k`. -/
 theorem denseCut_eq : ∀ (k : Nat) (φ : Hex.VirtualSubst.Formula), denseCut k φ = denseCount φ
   | 0, φ => by
     rw [denseCut, Hex.VirtualSubst.Formula.walk_single, fold_denseCount, Nat.zero_add]
@@ -206,6 +233,7 @@ theorem denseCut_eq : ∀ (k : Nat) (φ : Hex.VirtualSubst.Formula), denseCut k 
 /-- `denseCount` at bounded native stack (`denseCount_eq_denseCountImpl`). -/
 @[inline] def denseCountImpl (φ : Hex.VirtualSubst.Formula) : Nat := denseCut 64 φ
 
+/-- `denseCount` is compiled as the bounded-stack `denseCountImpl`. -/
 @[csimp] theorem denseCount_eq_denseCountImpl : @denseCount = @denseCountImpl := by
   funext φ; exact (denseCut_eq 64 φ).symm
 
@@ -441,6 +469,9 @@ syntax (name := virtualSubst) "virtual_subst" optConfig (" [" term,* "]")? : tac
 /-- As `virtual_subst`, also reporting the route and sizes. -/
 syntax (name := virtualSubstQ) "virtual_subst?" optConfig (" [" term,* "]")? : tactic
 
+/-- Run `virtual_subst` or `virtual_subst?`: elaborate the configuration and the
+selected hypotheses, close the main goal with `prove`, and, when `report` holds,
+suggest the plain `virtual_subst` call and log the route and sizes. -/
 def run (stx : Syntax) (report : Bool) : TacticM Unit := withMainContext do
   let cfg ← elabConfig stx[1]
   let hyps ← if stx[2].isNone then pure #[] else
@@ -458,7 +489,9 @@ def run (stx : Syntax) (report : Bool) : TacticM Unit := withMainContext do
     logInfo m!"route: {rep.route}; {rep.parameters} parameter(s) closed, \
       {rep.binders} binder(s), {rep.nodes} node(s)"
 
+/-- The `virtual_subst` tactic. -/
 @[tactic virtualSubst] def evalVirtualSubst : Tactic := fun stx => run stx false
+/-- The `virtual_subst?` tactic: `virtual_subst`, also reporting the route and sizes. -/
 @[tactic virtualSubstQ] def evalVirtualSubstQ : Tactic := fun stx => run stx true
 
 end Hex.VirtualSubst.Tactic

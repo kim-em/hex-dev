@@ -357,8 +357,7 @@ private meta def checkPreview {p : ZPoly} {s : DyadicSquare}
     (formula : RealFormula.QF (n + 1)) (quantifier : RealFormula.Quantifier)
     (extraSignKeys : List (PolyQuot p (SimpleRoot.ofSquare p s hw hp)))
     (validate : FieldBuild.Result p s hw hp Unit (n + 1) → MetaM Unit)
-    (data : FieldBuild.Result p s hw hp Unit (n + 1))
-    (allowFalse : Bool := false) : MetaM Unit := do
+    (data : FieldBuild.Result p s hw hp Unit (n + 1)) : MetaM Bool := do
   validate data
   let keys := FieldBuild.signKeys values formula data.radical.core data.isolation
     data.rootSigns extraSignKeys
@@ -368,19 +367,94 @@ private meta def checkPreview {p : ZPoly} {s : DyadicSquare}
     | .forallReal => data.allValue values formula
     | .existsReal => data.anyValue values formula
   -- False or unresolved previews cannot turn malformed frozen evidence into
-  -- a goal diagnostic. Successful proposals still undergo kernel replay.
+  -- a goal diagnostic. Either verdict still undergoes kernel replay.
   if preview != some true then
     unless data.checkFinite values formula () extraSignKeys do
       throwError "rcf: fixed-field certificate evidence failed replay"
-  match quantifier, preview with
-  | .forallReal, some false =>
-      unless allowFalse do
-        throwError "rcf: the universal sentence is false on the prepared cells"
-  | .existsReal, some false =>
-      unless allowFalse do
-        throwError "rcf: the existential sentence is false on the prepared cells"
-  | _, none => throwError "rcf: finite sign table did not decide the sentence"
-  | _, some true => pure ()
+  let some value := preview | throwError "rcf: finite sign table did not decide the sentence"
+  return value
+
+/-- The diagnostic for a false fixed-field verdict whose refutation has been
+kernel-checked. -/
+meta def refuted : RealFormula.Quantifier → String
+  | .forallReal => "rcf: the universal sentence is false on the prepared cells"
+  | .existsReal => "rcf: the existential sentence is false on the prepared cells"
+
+/-- The diagnostic for a false native verdict whose refutation did not replay.
+It is not a verdict: its text does not begin as `refuted` does. -/
+meta def unreplayed : RealFormula.Quantifier → String
+  | .forallReal => "rcf: the universal sentence may be false on the prepared cells, \
+      but its refutation was not replayed"
+  | .existsReal => "rcf: the existential sentence may be false on the prepared cells, \
+      but its refutation was not replayed"
+
+/-- Raise `refuted` once `refutation` has kernel-checked a refutation of
+the sentence; the state it leaves is discarded. When the replay fails or exhausts
+a fresh allowance, raise `unreplayed` with its error instead. Interruption,
+exhaustion of the caller's heartbeats and a failed invariant propagate. -/
+meta def throwRefuted {α : Type} (quantifier : RealFormula.Quantifier)
+    (refutation : MetaM Unit) : MetaM α := do
+  let failure ← tryCatchRuntimeEx (withoutModifyingState refutation *> pure none) fun error => do
+    if error.isInterrupt || error.isMaxHeartbeat || Hex.RCF.invariant error then throw error
+    Core.checkMaxHeartbeats "rcf"
+    pure (some error)
+  match failure with
+  | none => throwError (refuted quantifier)
+  | some error => throwError "{unreplayed quantifier}\n{error.toMessageData}"
+
+/-- Kernel-check that quoted fixed-field evidence refutes the sentence: the
+indexed evidence envelope checks and its strict fold is not `some true`. The
+caller's context must supply the common field's irreducibility instance. -/
+private meta def refuteCore {p : ZPoly} {s : DyadicSquare}
+    {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec} {n : Nat}
+    (pExpr rootExpr valuesExpr formulaExpr : Expr)
+    (formula : RealFormula.QF (n + 1)) (quantifier : RealFormula.Quantifier)
+    (data : FieldBuild.Result p s hw hp Unit (n + 1)) : MetaM Unit :=
+    withNewMCtxDepth <| withOptions (fun options =>
+      debug.skipKernelTC.set (Elab.async.set options false) false) do
+    let certificate ← resultExpr pExpr rootExpr formulaExpr formula data
+    let index := LiteralSign.Index.build data.signs.entries.toArray Field.keyOrder
+    let routing ← mkAppOptM ``Field.keyOrder #[some pExpr, some rootExpr]
+    let arguments :=
+      #[certificate, routing, indexExpr index, valuesExpr, formulaExpr, mkConst ``Unit.unit]
+    let evidence ← mkAppM ``FieldBuild.Result.checkEvidenceIndex arguments
+    let candidate ← mkFreshExprMVar (← mkEq evidence (mkConst ``Bool.true))
+    let checker := mkIdent ``FieldBuild.Result.checkEvidenceIndex
+    let lemmas ← evidenceLemmas
+    let script ← `(tactic|
+        (simp only [$checker:ident, $lemmas,*, Bool.and_eq_true];
+          repeat' (any_goals (apply And.intro)); all_goals try (decide +kernel)))
+    let remaining ← profileitM Exception "rcf literal refutation" (← getOptions) do
+      Lean.Elab.runTactic' candidate.mvarId! script
+    unless remaining.isEmpty do
+      throwError "rcf: fixed-field certificate evidence did not replay"
+    let lawName := match quantifier with
+      | .forallReal => ``FieldBuild.Result.forall_formula
+      | .existsReal => ``FieldBuild.Result.exists_formula
+    let law ← mkAppM lawName (arguments.push (← instantiateMVars candidate))
+    let some (verdict, _) := (← inferType law).iff? |
+      Hex.RCF.throwInvariant m!"rcf: fixed-field cell law is not an equivalence"
+    let decision ← mkFreshExprMVar (mkNot verdict)
+    let remaining ← profileitM Exception "rcf literal refutation" (← getOptions) do
+      Lean.Elab.runTactic' decision.mvarId! (← `(tactic| decide +kernel))
+    unless remaining.isEmpty do
+      throwError "rcf: fixed-field false verdict did not replay"
+    let proof ← mkAppM ``mt #[← mkAppM ``Iff.mpr #[law], ← instantiateMVars decision]
+    let _ ← Hex.RCF.checkProof `Hex.RCF.RealCoefficients.FieldLiteral.refute
+      (← inferType proof) proof
+
+/-- Report the false verdict of supplied fixed-field data once its refutation
+has been kernel-checked (`throwRefuted`); otherwise report that the sentence may
+be false but its refutation was not replayed. This operation never returns and
+leaves no state. The caller's context must supply the common field's
+irreducibility instance. -/
+meta def refute {p : ZPoly} {s : DyadicSquare}
+    {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec} {n : Nat} {α : Type}
+    (pExpr rootExpr valuesExpr formulaExpr : Expr)
+    (formula : RealFormula.QF (n + 1)) (quantifier : RealFormula.Quantifier)
+    (data : FieldBuild.Result p s hw hp Unit (n + 1)) : MetaM α :=
+  throwRefuted quantifier
+    (refuteCore pExpr rootExpr valuesExpr formulaExpr formula quantifier data)
 
 /-- Refinement changes producer evidence only after the original finite
 certificate passes. Frozen replay never invokes this optimization. -/
@@ -391,12 +465,12 @@ private meta def refineCertificate {p : ZPoly} {s : DyadicSquare}
     (formula : RealFormula.QF (n + 1)) (quantifier : RealFormula.Quantifier)
     (extraSignKeys : List (PolyQuot p (SimpleRoot.ofSquare p s hw hp)))
     (validate : FieldBuild.Result p s hw hp Unit (n + 1) → MetaM Unit)
-    (data : FieldBuild.Result p s hw hp Unit (n + 1)) (allowFalse : Bool := false) :
+    (data : FieldBuild.Result p s hw hp Unit (n + 1)) :
     MetaM (FieldBuild.Result p s hw hp Unit (n + 1)) := do
   let options ← getOptions
   let steps := rcf.algebraic.signRefinements.get options
   if steps = 0 then return data
-  checkPreview values formula quantifier extraSignKeys validate data allowFalse
+  let _ ← checkPreview values formula quantifier extraSignKeys validate data
   unless data.checkFinite values formula () extraSignKeys do
     throwError "rcf: original fixed-field certificate evidence failed replay"
   Core.checkInterrupted
@@ -412,7 +486,9 @@ private meta def refineCertificate {p : ZPoly} {s : DyadicSquare}
       return result
 
 /-- Quote and replay one fixed-field certificate. Search is already complete;
-all finite sign operands are checked before evaluating the source verdict. -/
+all finite sign operands are checked before evaluating the source verdict. A
+false verdict is raised only after its refutation is kernel-checked
+(`throwRefuted`). -/
 private meta def quoteCertificate {p : ZPoly} {s : DyadicSquare}
     {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}
     [ZPoly.CheckedIrreducible p] {n : Nat}
@@ -423,7 +499,16 @@ private meta def quoteCertificate {p : ZPoly} {s : DyadicSquare}
     (validate : FieldBuild.Result p s hw hp Unit (n + 1) → MetaM Unit)
     (data : FieldBuild.Result p s hw hp Unit (n + 1)) (preview : Bool := true) :
     MetaM (Expr × Expr × FieldBuild.Result p s hw hp Unit (n + 1) × Expr) := do
-  if preview then checkPreview values formula quantifier extraSignKeys validate data
+  let value ← if preview then
+      checkPreview values formula quantifier extraSignKeys validate data
+    else
+      let value := match quantifier with
+        | .forallReal => data.allValue values formula
+        | .existsReal => data.anyValue values formula
+      let some value := value | throwError "rcf: finite sign table did not decide the sentence"
+      pure value
+  unless value do
+    refute pExpr rootExpr valuesExpr formulaExpr formula quantifier data
   let certificate ← profileitM Exception "rcf literal quotation" (← getOptions) do
     resultExpr pExpr rootExpr formulaExpr formula data
   let index := LiteralSign.Index.build data.signs.entries.toArray Field.keyOrder
@@ -516,9 +601,9 @@ meta def proveWithCertificate {p : ZPoly} {s : DyadicSquare}
 
 /-- Produce a fixed-field certificate with the bounded producer, starting at the
 `rcf.algebraic.maxDoublings` budget and doubling it after each exhausted
-attempt until production succeeds or heartbeats run out. False verdicts are
-terminal unless the caller explicitly requests a diagnostic certificate through
-`allowFalse`; invalid replay is terminal. Search is absent from proofs.
+attempt until production succeeds or heartbeats run out. The result can carry a
+false verdict; the caller replays its refutation before reporting it. Invalid
+replay is terminal. Search is absent from proofs.
 Heartbeats and cancellation are checked between attempts. Individual native
 root computations do not check Lean cancellation or elaboration heartbeats. -/
 meta def produceRefining {p : ZPoly} {s : DyadicSquare}
@@ -529,8 +614,7 @@ meta def produceRefining {p : ZPoly} {s : DyadicSquare}
     (extraSignKeys : List (PolyQuot p (SimpleRoot.ofSquare p s hw hp)) := [])
     (validate : FieldBuild.Result p s hw hp Unit (n + 1) → MetaM Unit := fun _ => pure ())
     (required : FieldBuild.Result p s hw hp Unit (n + 1) →
-      List (PolyQuot p (SimpleRoot.ofSquare p s hw hp)) := fun _ => [])
-    (allowFalse : Bool := false) :
+      List (PolyQuot p (SimpleRoot.ofSquare p s hw hp)) := fun _ => []) :
     MetaM (FieldBuild.Result p s hw hp Unit (n + 1)) := do
   if real : s.meetsRealAxis = true then
     let options ← getOptions
@@ -560,9 +644,9 @@ meta def produceRefining {p : ZPoly} {s : DyadicSquare}
           let some signs := FieldBuild.buildTable p s hw hp keys |
             throwError "rcf: additional finite sign production failed"
           pure {data with signs}
-        let data ← refineCertificate values formula quantifier extraSignKeys validate data allowFalse
+        let data ← refineCertificate values formula quantifier extraSignKeys validate data
         Core.checkInterrupted
-        checkPreview values formula quantifier extraSignKeys validate data allowFalse
+        let _ ← checkPreview values formula quantifier extraSignKeys validate data
         return data
   else throwError "rcf: selected square does not name a real coefficient field"
 
@@ -580,6 +664,7 @@ meta def proveRefiningWithCertificate {p : ZPoly} {s : DyadicSquare}
   let data ← produceRefining values formula quantifier extraSignKeys validate
   -- The exact returned data has just passed the producer's final preview.
   -- Supplied frozen results still use quoteCertificate's mandatory default.
+  -- A false verdict is refuted in the kernel before it is reported.
   quoteCertificate pExpr rootExpr valuesExpr formulaExpr values formula
     quantifier extraSignKeys (fun _ => pure ()) data (preview := false)
 

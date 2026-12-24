@@ -63,6 +63,8 @@ private theorem extend_self (n : Nat) (total : n + (n - n) = n) :
   cases zero
   rfl
 
+/-- For `j < n`, `extend n extra` sends variable `j` of the `n`-variable tower to
+variable `extra + j` of the `(n + extra)`-variable tower. -/
 theorem extend_generator (n extra j : Nat) (bound : j < n) :
     (extend n extra).value (generator n j bound) =
       generator (n + extra) (extra + j) (by omega) := by
@@ -110,6 +112,7 @@ theorem Inclusion.make?_rational (keys : List ConstantKey) (unique : keys.Nodup)
 @[expose] def transpose (i j : Nat) : Nat :=
   if j = i then i + 1 else if j = i + 1 then i else j
 
+/-- `transpose i j` is below `n` when `j < n` and `i + 1 < n`. -/
 theorem transpose_lt (n i j : Nat) (position : i + 1 < n) (bound : j < n) :
     transpose i j < n := by
   unfold transpose
@@ -172,6 +175,7 @@ theorem adjacent_generator (n i : Nat) (position : i + 1 < n) (j : Nat) (bound :
 @[expose] def image (positions : List Nat) (j : Nat) : Nat :=
   positions.foldl (fun previous i => transpose i previous) j
 
+/-- `image` of a concatenation applies the first list of transpositions, then the second. -/
 theorem image_append (first second : List Nat) (j : Nat) :
     image (first ++ second) j = image second (image first j) := by
   exact List.foldl_append
@@ -194,6 +198,8 @@ private theorem image_bubble (offset index j : Nat) :
     unfold transpose
     repeat first | omega | split
 
+/-- The image of a position below `n` under transpositions at valid adjacent positions
+is below `n`. -/
 theorem image_lt (n : Nat) (positions : List Nat)
     (bounds : ∀ i ∈ positions, i + 1 < n) (j : Nat) (bound : j < n) :
     image positions j < n := by

@@ -277,7 +277,7 @@ private partial def interpretStep (source : Expr)
       q((RealAlgebraicNumber.natPow_toReal $a $n).trans
         (congrArg (fun x : ℝ => x ^ $n) $ha))
   let isRealPower ← if e.isAppOfArity ``HPow.hPow 6 then
-      pure ((← inferType args[5]!).isConstOf ``Real) else pure false
+      isRealExponent args[5]! else pure false
   if isRealPower then
     unless ← isDefEq (← inferType args[4]!) q(ℝ) do
       abort (.unsupported source "coefficient base must have type Real")

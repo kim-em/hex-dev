@@ -162,35 +162,46 @@ when the last division computed one; `recip` completes it
   xgcdLeftAuxInv p 1 q 0 none (p.size + q.size + 1)
 
 omit [One E] [Add E] in
+/-- `divModBy` with the inverse of the divisor's leading coefficient is `divMod`. -/
 theorem divModBy_inv (p q : DensePoly E) :
     divModBy q.leadingCoeff⁻¹ p q = divMod p q := rfl
 
 omit [One E] [Add E] [Sub E] [Mul E] in
+/-- With no saved inverse, `recip` inverts the leading coefficient. -/
 theorem recip_none (r : DensePoly E) : recip r none = r.leadingCoeff⁻¹ := rfl
 
 omit [One E] [Add E] in
+/-- The remainder returned by `modInv` is `mod`. -/
 theorem modInv_fst (p q : DensePoly E) : (modInv p q).1 = mod p q := by
   unfold modInv mod
   split <;> rfl
 
 omit [One E] [Add E] in
+/-- Applying `recip q` to the optional inverse returned by `modInv` yields `q.leadingCoeff⁻¹`,
+computing it if absent. -/
 theorem recip_modInv (p q : DensePoly E) :
     recip q (modInv p q).2 = q.leadingCoeff⁻¹ := by
   unfold modInv
   split <;> rfl
 
 omit [One E] [Add E] in
+/-- The quotient and remainder returned by `divModInv` are `divMod`. -/
 theorem divModInv_fst (p q : DensePoly E) : (divModInv p q).1 = divMod p q := by
   unfold divModInv divMod
   split <;> rfl
 
 omit [One E] [Add E] in
+/-- Applying `recip q` to the optional inverse returned by `divModInv` yields `q.leadingCoeff⁻¹`,
+computing it if absent. -/
 theorem recip_divModInv (p q : DensePoly E) :
     recip q (divModInv p q).2 = q.leadingCoeff⁻¹ := by
   unfold divModInv
   split <;> rfl
 
 omit [One E] [Add E] in
+/-- If `recip r₀ last = r₀.leadingCoeff⁻¹`, the first component equals `gcdAux` at the same fuel,
+and `recip` applied to that polynomial and the returned option gives its inverse leading
+coefficient. The hypothesis holds for `last = none`. -/
 theorem gcdAuxInv_spec (r₀ r₁ : DensePoly E) (last : Option E) (fuel : Nat)
     (h : recip r₀ last = r₀.leadingCoeff⁻¹) :
     (gcdAuxInv r₀ r₁ last fuel).1 = gcdAux r₀ r₁ fuel ∧
@@ -207,21 +218,29 @@ theorem gcdAuxInv_spec (r₀ r₁ : DensePoly E) (last : Option E) (fuel : Nat)
       exact ih _ _ _ (recip_modInv r₀ r₁)
 
 omit [One E] [Add E] in
+/-- The gcd returned by `gcdInv` is `gcd`. -/
 theorem gcdInv_fst (p q : DensePoly E) : (gcdInv p q).1 = gcd p q :=
   (gcdAuxInv_spec p q none _ rfl).1
 
 omit [One E] [Add E] in
+/-- Applying `recip` to the computed gcd and the optional inverse returned by `gcdInv` yields the
+inverse of the gcd's leading coefficient, computing it if absent. -/
 theorem recip_gcdInv (p q : DensePoly E) :
     recip (gcd p q) (gcdInv p q).2 = (gcd p q).leadingCoeff⁻¹ := by
   have h := (gcdAuxInv_spec p q none (p.size + q.size + 1) rfl).2
   rwa [(gcdAuxInv_spec p q none _ rfl).1] at h
 
 omit [One E] [Add E] in
+/-- `monicGcd` agrees with `DensePoly.monicize (gcd p q)`: it leaves zero fixed and otherwise
+scales by the inverse leading coefficient. -/
 theorem monicGcd_eq (p q : DensePoly E) :
     monicGcd p q = DensePoly.monicize (gcd p q) := by
   simp only [monicGcd, DensePoly.monicize, gcdInv_fst, recip_gcdInv]
 
 omit [One E] in
+/-- If `recip r₀ last = r₀.leadingCoeff⁻¹`, the first component equals `xgcdLeftAux` at the same
+fuel, and `recip` applied to its `gcd` field and the returned option gives the inverse leading
+coefficient of that field. The hypothesis holds for `last = none`. -/
 theorem xgcdLeftAuxInv_spec (r₀ s₀ r₁ s₁ : DensePoly E) (last : Option E) (fuel : Nat)
     (h : recip r₀ last = r₀.leadingCoeff⁻¹) :
     (xgcdLeftAuxInv r₀ s₀ r₁ s₁ last fuel).1 = xgcdLeftAux r₀ s₀ r₁ s₁ fuel ∧
@@ -238,15 +257,19 @@ theorem xgcdLeftAuxInv_spec (r₀ s₀ r₁ s₁ : DensePoly E) (last : Option E
       rw [← divModInv_fst]
       exact ih _ _ _ _ _ (recip_divModInv r₀ r₁)
 
+/-- The first component of `xgcdLeftInv` is the one-sided extended Euclidean result `xgcdLeft`. -/
 theorem xgcdLeftInv_fst (p q : DensePoly E) : (xgcdLeftInv p q).1 = xgcdLeft p q :=
   (xgcdLeftAuxInv_spec p 1 q 0 none _ rfl).1
 
+/-- Applying `recip` to the computed gcd and the optional inverse returned by `xgcdLeftInv`
+yields the inverse of the gcd's leading coefficient, computing it if absent. -/
 theorem recip_xgcdLeftInv (p q : DensePoly E) :
     recip (xgcdLeft p q).gcd (xgcdLeftInv p q).2 =
       (xgcdLeft p q).gcd.leadingCoeff⁻¹ := by
   have h := (xgcdLeftAuxInv_spec p 1 q 0 none (p.size + q.size + 1) rfl).2
   rwa [(xgcdLeftAuxInv_spec p 1 q 0 none _ rfl).1] at h
 
+/-- `divMod` is `DensePoly.divMod` for the coefficient division `mulInv`. -/
 theorem divMod_eq (p q : DensePoly E) :
     divMod p q = (letI := mulInv E; DensePoly.divMod p q) := by
   unfold divMod DensePoly.divMod
@@ -255,6 +278,7 @@ theorem divMod_eq (p q : DensePoly E) :
   · rfl
 
 omit [One E] [Add E] in
+/-- `mod` is the remainder of `divMod`. -/
 theorem mod_eq (p q : DensePoly E) :
     mod p q = (divMod p q).2 := by
   unfold mod divMod
@@ -262,6 +286,7 @@ theorem mod_eq (p q : DensePoly E) :
   · rfl
   · exact DensePoly.modArray_eq_divModArray_snd p q _
 
+/-- `gcdAux` is `DensePoly.gcdAux` for the coefficient division `mulInv`. -/
 theorem gcdAux_eq (r₀ r₁ : DensePoly E) (fuel : Nat) :
     gcdAux r₀ r₁ fuel = (letI := mulInv E; DensePoly.gcdAux r₀ r₁ fuel) := by
   induction fuel generalizing r₀ r₁ with
@@ -275,10 +300,12 @@ theorem gcdAux_eq (r₀ r₁ : DensePoly E) (fuel : Nat) :
       rw [mod_eq, divMod_eq]
       exact ih _ _
 
+/-- `gcd` is `DensePoly.gcd` for the coefficient division `mulInv`. -/
 theorem gcd_eq (p q : DensePoly E) :
     gcd p q = (letI := mulInv E; DensePoly.gcd p q) :=
   gcdAux_eq p q _
 
+/-- `xgcdLeftAux` is `DensePoly.xgcdLeftAux` for the coefficient division `mulInv`. -/
 theorem xgcdLeftAux_eq (r₀ s₀ r₁ s₁ : DensePoly E) (fuel : Nat) :
     xgcdLeftAux r₀ s₀ r₁ s₁ fuel =
       (letI := mulInv E; DensePoly.xgcdLeftAux r₀ s₀ r₁ s₁ fuel) := by
@@ -293,6 +320,7 @@ theorem xgcdLeftAux_eq (r₀ s₀ r₁ s₁ : DensePoly E) (fuel : Nat) :
       rw [divMod_eq]
       exact ih _ _ _ _
 
+/-- `xgcdLeft` is `DensePoly.xgcdLeft` for the coefficient division `mulInv`. -/
 theorem xgcdLeft_eq (p q : DensePoly E) :
     xgcdLeft p q = (letI := mulInv E; DensePoly.xgcdLeft p q) :=
   xgcdLeftAux_eq p 1 q 0 _
@@ -360,7 +388,7 @@ private theorem mulInv_hom :
 include hs hm hi in
 /-- `Scaled.divMod` commutes with a zero-reflecting coefficient interpretation
 preserving subtraction, multiplication and inversion. -/
-theorem divMod_map (p q : DensePoly E) :
+theorem divMod_transport (p q : DensePoly E) :
     divMod (DensePoly.Interpret.map φ hz p) (DensePoly.Interpret.map φ hz q) =
       (DensePoly.Interpret.map φ hz (divMod p q).1,
         DensePoly.Interpret.map φ hz (divMod p q).2) := by
@@ -372,7 +400,7 @@ theorem divMod_map (p q : DensePoly E) :
 include hs hm hi in
 /-- `Scaled.gcd` commutes with a zero-reflecting coefficient interpretation
 preserving subtraction, multiplication and inversion. -/
-theorem gcd_map (p q : DensePoly E) :
+theorem gcd_transport (p q : DensePoly E) :
     gcd (DensePoly.Interpret.map φ hz p) (DensePoly.Interpret.map φ hz q) =
       DensePoly.Interpret.map φ hz (gcd p q) := by
   rw [gcd_eq, gcd_eq]

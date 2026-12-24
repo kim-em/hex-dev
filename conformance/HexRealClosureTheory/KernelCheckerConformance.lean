@@ -18,7 +18,7 @@ import all HexRealClosure.InverseEquation
 /-!
 # Kernel-checked checker regressions
 
-Kernel-checked acceptance and rejection by the executable checkers: non-monic clean definitions, high-degree representatives, wrong scales, false inverse equations, root endpoints, omitted realizable BKR rows, incompatible root choices and cyclic graphs.
+Kernel-checked acceptance and rejection by the executable checkers: non-monic clean definitions, high-degree representatives, wrong scales, a false remainder identity, false inverse equations, root endpoints and the endpoint guard, omitted realizable BKR rows, incompatible root choices and cyclic graphs.
 -/
 
 public section
@@ -169,6 +169,19 @@ theorem negScale_rejected :
     Sturm.check, TarskiCertificate.check_eq, SignedRemainderChain.check,
     ← Array.all_toList]
   decide +kernel
+
+/-- The same first-derivative chain with a false initial identity: `4X² = 4(X²-1) + 5·1`
+fails, although every scale is positive. -/
+@[expose] def falseChain : SignedRemainderChain Rat :=
+  {firstQuery.remainders with initial := ⟨1, 4, 5⟩}
+
+set_option maxRecDepth 32768 in
+/-- Negative regression (false remainder identity). -/
+theorem falseIdentity_rejected :
+    SignedRemainderChain.check Sturm.orderSign Sturm.Fixtures.p (2 * Sturm.Fixtures.x)
+      falseChain = false := by
+  simp only [SignedRemainderChain.check]
+  decide +kernel
 end
 
 namespace Hex.RealClosure.Algebraic.KernelConformance.FalseInverse
@@ -276,6 +289,20 @@ theorem rootEndpoint_rejected :
   simp only [RawDescriptor.check, Replay.check, Node.check_eq, checkMoment_eq, queryPoly,
     Sturm.check, TarskiCertificate.check_eq, SignedRemainderChain.check,
     ← Array.all_toList]
+  decide +kernel
+
+/-- The endpoint guard on further intervals for `X² - 1`: a root on the upper endpoint
+`(0, 1)` and the reversed interval `(2, 0)` are rejected; the whole line and the ray
+`(0, +∞)` are accepted. -/
+theorem endpoint_cases :
+    TarskiCertificate.checkEndpoints (EndpointSigns.ofSign Sturm.orderSign) Sturm.Fixtures.p
+      (.finite 0) (.finite 1) = false ∧
+    TarskiCertificate.checkEndpoints (EndpointSigns.ofSign Sturm.orderSign) Sturm.Fixtures.p
+      (.finite 2) (.finite 0) = false ∧
+    TarskiCertificate.checkEndpoints (EndpointSigns.ofSign Sturm.orderSign) Sturm.Fixtures.p
+      .negInf .posInf = true ∧
+    TarskiCertificate.checkEndpoints (EndpointSigns.ofSign Sturm.orderSign) Sturm.Fixtures.p
+      (.finite 0) .posInf = true := by
   decide +kernel
 
 end Hex.RealClosure.Algebraic.KernelConformance.RootEndpoint

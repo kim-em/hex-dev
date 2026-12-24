@@ -1,0 +1,29 @@
+Hex.VirtualSubst.Bench.produceRefuteChain    expected complexity: k ^ 4    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=9bb5260, 2026-12-23T07:37:11Z, host=dev-desktop
+  param  per-call    repeats  C
+      4   62.300 µs  ×2^10    C=245.690 [trial 1/3] †
+      8  326.161 µs  ×2^8     C= 79.187 [trial 1/3]
+     16    2.583 ms  ×2^5     C= 39.359 [trial 1/3]
+     32   28.366 ms  ×2^1     C= 27.055 [trial 1/3]
+     64  384.857 ms  ×2^0     C= 22.939 [trial 1/3]
+      4   62.896 µs  ×2^10    C=245.690 [trial 2/3] †
+      8  318.648 µs  ×2^8     C= 79.187 [trial 2/3]
+     16    2.579 ms  ×2^5     C= 39.359 [trial 2/3]
+     32   28.369 ms  ×2^1     C= 27.055 [trial 2/3]
+     64  384.619 ms  ×2^0     C= 22.939 [trial 2/3]
+      4   64.750 µs  ×2^10    C=245.690 [trial 3/3] †
+      8  324.348 µs  ×2^8     C= 79.187 [trial 3/3]
+     16    2.562 ms  ×2^5     C= 39.359 [trial 3/3]
+     32   28.440 ms  ×2^1     C= 27.055 [trial 3/3]
+     64  389.452 ms  ×2^0     C= 22.939 [trial 3/3]
+  verdict: inconclusive (cMin=22.939, cMax=79.187, β=-0.590, looks faster than declared by ~n^0.590)
+  per-spawn floor (harness self-measurement): 32.089 ms
+  peak RSS: 72_852 kB..74_472 kB (across 15 ok row(s))
+  trial summaries (3 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        4  3/3      62.896 µs   62.300 µs   64.750 µs  3.894%
+        8  3/3     324.348 µs  318.648 µs  326.161 µs  2.316%
+       16  3/3       2.579 ms    2.562 ms    2.583 ms  0.797%
+       32  3/3      28.369 ms   28.366 ms   28.440 ms  0.261%
+       64  3/3     384.857 ms  384.619 ms  389.452 ms  1.256%
+exported to ../arms/r5-A.jsonl

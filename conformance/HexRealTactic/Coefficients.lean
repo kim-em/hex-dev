@@ -103,6 +103,9 @@ run_cmd do
 -- On a proved goal the path is visible in the proof: separation closes the comparison from its two
 -- halves with `Purify.Standard.lt_trans` (§ Purification, lines 666–667), which the proof of the
 -- same goal with `(separate := false)` does not use.
+-- Under `maxHeartbeats 50000` (§ Purification): the whole comparison, unseparated, fits this
+-- budget, and heartbeats are deterministic, so this pins the SPEC's figure.
+set_option maxHeartbeats 50000 in
 private theorem sqrt_sum_lt_whole : √2 + √3 < √10 := by rcf (separate := false)
 
 /-- Whether the proof of `thm`, or of an auxiliary declaration under its name, uses `c`. -/
@@ -240,6 +243,15 @@ error: rcf: no method proved the goal.
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + Real.sqrt 2 ^ (3 : Exponent) > 0 := by rcf (methods := [.rcf])
 
+/-! A real exponent is read when its type is `ℝ` up to reducible unfolding, by the same rule:
+the root `2 ^ (1 / 2 : RealExponent)` is admitted as `√2`. -/
+
+private abbrev RealExponent := ℝ
+
+example : ∀ x : ℝ, x ^ 2 + (2 : ℝ) ^ (1 / 2 : RealExponent) > 0 := by rcf (methods := [.rcf])
+example : (2 : ℝ) ^ (1 / 2 : RealExponent) < 3 / 2 := by rcf (methods := [.rcf])
+example : (2 : ℝ) ^ (1 / 2 : RealExponent) < Real.sqrt 3 := by rcf
+
 open Lean Meta Elab in
 /-- Elaborate a term. -/
 private meta def elabRead (stx : Term) : MetaM Expr := Term.TermElabM.run' do
@@ -251,6 +263,17 @@ open Lean in
 run_meta do
   unless (← natExponent? (← elabRead (← `((3 : Count))))) == some 3 do
     throwError "`(3 : Count)` is not read as the exponent 3"
+
+open Lean Meta in
+run_meta do
+  let power ← elabRead (← `((2 : ℝ) ^ (1 / 2 : RealExponent)))
+  let exponent := power.getAppArgs[5]!
+  unless (← inferType exponent).isConstOf ``RealExponent do
+    throwError "the exponent of `2 ^ (1 / 2 : RealExponent)` is not typed by the alias"
+  unless ← isRealExponent exponent do
+    throwError "`(1 / 2 : RealExponent)` is not read as a real exponent"
+  unless ← RationalRoot.isNotation power do
+    throwError "`2 ^ (1 / 2 : RealExponent)` is not read as root notation"
 
 section
 
@@ -508,5 +531,23 @@ error: rcf: the goal is false, so no further method was tried.
 #guard_msgs in
 example : ∀ x : ℝ, x ≠ Real.sqrt ((Real.sqrt 4 ^ 256) ^ 256) ^ 64 := by
   rcf (methods := [.rcf])
+
+/-! A false verdict of the fixed-field method is reported only once the kernel has checked its
+refutation; the front-end then classes it as a verdict and ends dispatch. Single generator: -/
+
+/--
+error: rcf: the goal is false, so no further method was tried.
+  univariate  the universal sentence is false on the prepared cells
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 < Real.sqrt 2 := by rcf
+
+-- A common field of two generators.
+/--
+error: rcf: the goal is false, so no further method was tried.
+  univariate  the existential sentence is false on the prepared cells
+-/
+#guard_msgs in
+example : ∃ x : ℝ, x ^ 2 + Real.sqrt 3 - Real.sqrt 2 < 0 := by rcf
 
 end Hex.RealTactic.Coefficients

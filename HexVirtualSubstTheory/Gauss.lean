@@ -26,12 +26,14 @@ open Hex.RealFormula Hex.MvPoly.Kernel ListPoly
 
 namespace Gauss
 
+/-- `natPow m k` is `m ^ k`. -/
 theorem natPow_eq (m k : Nat) : natPow m k = m ^ k := by
   unfold natPow
   split
   · rcases (by omega : m = 0 ∨ m = 1) with rfl | rfl <;> split <;> simp_all
   · rfl
 
+/-- `ipow b k` is `b ^ k`. -/
 theorem ipow_eq (b : Int) (k : Nat) : ipow b k = b ^ k := by
   unfold ipow
   simp only [natPow_eq]
@@ -47,12 +49,15 @@ theorem ipow_eq (b : Int) (k : Nat) : ipow b k = b ^ k := by
     · conv_rhs => rw [show b = (b.natAbs : Int) by omega]
       simp
 
+/-- The monomial `mono e a` evaluates to `a` times the value of the monomial `e`. -/
 theorem ev_mono (l : List ℝ) (e : List Nat) (a : Int) : ev l (mono e a) = a * evalMono l e := by
   unfold mono
   split
   · simp_all
   · simp
 
+/-- Repeated squaring computes the power: for `k < 2 ^ fuel`, `npow n c fuel k` evaluates to the
+`k`-th power of the value of `c`. -/
 theorem ev_npow (l : List ℝ) (n : Nat) (c : ListPoly) :
     ∀ fuel k, k < 2 ^ fuel → ev l (npow n c fuel k) = ev l c ^ k
   | 0, k, h => by
@@ -72,6 +77,7 @@ theorem ev_npow (l : List ℝ) (n : Nat) (c : ListPoly) :
         rw [ev_mul, ev_mul, ih, ← pow_add, ← pow_succ]
         congr 1; omega
 
+/-- The exponent of coordinate `n` in any term of `p` is at most `lastDegree n p`. -/
 theorem lastExp_le {n : Nat} {p : ListPoly} {t : Term Int} (ht : t ∈ p) :
     lastExp n t.1 ≤ lastDegree n p := by
   induction p with
@@ -82,6 +88,8 @@ theorem lastExp_le {n : Nat} {p : ListPoly} {t : Term Int} (ht : t ∈ p) :
     · exact le_max_left _ _
     · exact le_trans (ih h) (le_max_right _ _)
 
+/-- For `b ≠ 0` and a term `t` of degree at most `e` in the last coordinate `x`, the row of `t`
+evaluates at `ρ` to `b ^ e` times the value of `t` at `x = -(ev ρ c) / b`. -/
 theorem ev_row (ρ : List ℝ) {b : Int} (hb : b ≠ 0) (c : ListPoly) {e : Nat}
     (t : Term Int) (hk : lastExp ρ.length t.1 ≤ e) :
     ev ρ (row ρ.length b (ListPoly.neg c) e t) =
@@ -98,6 +106,8 @@ theorem ev_row (ρ : List ℝ) {b : Int} (hb : b ≠ 0) (c : ListPoly) {e : Nat}
   linear_combination (-((t.2 : ℝ) * (b : ℝ) ^ j * evalMono ρ (t.1.take ρ.length) *
     ev ρ c ^ lastExp ρ.length t.1 * (-1) ^ lastExp ρ.length t.1)) * hbk
 
+/-- For `b ≠ 0` and `e` at least the degree of `p` in the last coordinate `x`, `substWith` evaluates
+at `ρ` to `b ^ e` times the value of `p` at `x = -(ev ρ c) / b`. -/
 theorem ev_substWith (ρ : List ℝ) {b : Int} (hb : b ≠ 0) (c : ListPoly) (e : Nat)
     (p : ListPoly) (h : ∀ t ∈ p, lastExp ρ.length t.1 ≤ e) :
     ev ρ (substWith ρ.length b c e p) = (b : ℝ) ^ e * ev (ρ ++ [-(ev ρ c) / b]) p := by
@@ -111,12 +121,15 @@ theorem ev_substWith (ρ : List ℝ) {b : Int} (hb : b ≠ 0) (c : ListPoly) (e 
       ih fun u hu => h u (List.mem_cons_of_mem _ hu), ev_cons]
     ring
 
+/-- The scaling exponent `scale n p` is even. -/
 theorem scale_even (n : Nat) (p : ListPoly) : Even (scale n p) := by
   unfold scale
   rcases Nat.even_or_odd (lastDegree n p) with h | h
   · rw [Nat.even_iff.mp h, Nat.add_zero]; exact h
   · rw [Nat.odd_iff.mp h]; exact h.add_one
 
+/-- For `p` free of the last coordinate, dropping the exponent entries past `ρ.length` and
+evaluating at `ρ` gives the value of `p` at `ρ ++ [x]`, for any `x`. -/
 theorem ev_truncate (ρ : List ℝ) (x : ℝ) (p : ListPoly)
     (h : ∀ t ∈ p, lastExp ρ.length t.1 = 0) :
     ev ρ (p.map fun t => (t.1.take ρ.length, t.2)) = ev (ρ ++ [x]) p := by
@@ -127,6 +140,8 @@ theorem ev_truncate (ρ : List ℝ) (x : ℝ) (p : ListPoly)
       mul_one]
     rw [ih fun u hu => h u (List.mem_cons_of_mem _ hu)]
 
+/-- For `b ≠ 0`, `subst` evaluates at `ρ` to `b ^ scale ρ.length p` times the value of `p` at
+`x = -(ev ρ c) / b`, for `x` the last coordinate. -/
 theorem ev_subst (ρ : List ℝ) {b : Int} (hb : b ≠ 0) (c p : ListPoly) :
     ev ρ (subst ρ.length b c p) = (b : ℝ) ^ scale ρ.length p * ev (ρ ++ [-(ev ρ c) / b]) p := by
   unfold subst
@@ -137,6 +152,8 @@ theorem ev_subst (ρ : List ℝ) {b : Int} (hb : b ≠ 0) (c p : ListPoly) :
     exact ev_truncate ρ _ p fun t ht => Nat.le_zero.mp (h ▸ lastExp_le ht)
   · exact ev_substWith ρ hb c _ p fun _ ht => le_trans (lastExp_le ht) (Nat.le_add_right _ _)
 
+/-- Exact substitution of `x := -c/b`: for `b ≠ 0`, `substFormula ρ.length b c φ` holds at `ρ` iff
+`φ` holds at `ρ ++ [-(ev ρ c) / b]`. The even scaling exponent preserves every sign. -/
 theorem holds_substFormula (ρ : List ℝ) {b : Int} (hb : b ≠ 0) (c : ListPoly) (φ : Formula) :
     holds ρ (substFormula ρ.length b c φ) ↔ holds (ρ ++ [-(ev ρ c) / b]) φ := by
   induction φ with
@@ -151,17 +168,20 @@ theorem holds_substFormula (ρ : List ℝ) {b : Int} (hb : b ≠ 0) (c : ListPol
   | or p q ihp ihq => simp [substFormula, holds, ihp, ihq]
   | iff p q ihp ihq => simp [substFormula, holds, ihp, ihq]
 
+/-- Evaluation of a monomial at `ρ` ignores the exponent entries past `ρ.length`. -/
 theorem evalMono_take : ∀ (ρ : List ℝ) (e : List Nat), evalMono ρ (e.take ρ.length) = evalMono ρ e
   | [], e => by cases e <;> rfl
   | _ :: _, [] => rfl
   | _ :: ys, _ :: ks => by simp [evalMono, evalMono_take ys ks]
 
+/-- Evaluation of a polynomial at `ρ` ignores the exponent entries past `ρ.length`. -/
 theorem ev_take (ρ : List ℝ) (p : ListPoly) :
     ev ρ (p.map fun t => (t.1.take ρ.length, t.2)) = ev ρ p := by
   induction p with
   | nil => rfl
   | cons t ts ih => simp only [List.map_cons, ev_cons, evalMono_take, ih]
 
+/-- `truncate ρ.length φ` holds at `ρ` iff `φ` does. -/
 theorem holds_truncate (ρ : List ℝ) (φ : Formula) : holds ρ (truncate ρ.length φ) ↔ holds ρ φ := by
   induction φ with
   | atom p cmp => simp only [truncate, holds, ev_take]
@@ -171,6 +191,8 @@ theorem holds_truncate (ρ : List ℝ) (φ : Formula) : holds ρ (truncate ρ.le
   | or p q ihp ihq => simp [truncate, holds, ihp, ihq]
   | iff p q ihp ihq => simp [truncate, holds, ihp, ihq]
 
+/-- `substKeep ρ.length b c φ` holds at `ρ` iff `substFormula ρ.length b c φ` does: the exponent
+entries an atom free of `x` keeps are ignored by evaluation at `ρ`. -/
 theorem holds_substKeep (ρ : List ℝ) (b : Int) (c : ListPoly) (φ : Formula) :
     holds ρ (substKeep ρ.length b c φ) ↔ holds ρ (substFormula ρ.length b c φ) := by
   induction φ with
@@ -221,6 +243,7 @@ theorem ev_of_mem_equations (l : List ℝ) :
     simp [equations_atom, isEq, equations_tt, equations_ff, equations_and_true,
       equations_or_false] at hp
 
+/-- Every polynomial in `equations neg φ` is an atom polynomial of `φ`. -/
 theorem mem_polys_of_mem_equations :
     ∀ (neg : Bool) (φ : Formula) {p : ListPoly}, p ∈ equations neg φ → p ∈ Formula.polys φ
   | false, .atom q .eq, p, hp | true, .atom q .ne, p, hp => by
@@ -243,6 +266,8 @@ theorem mem_polys_of_mem_equations :
     simp [equations_atom, isEq, equations_tt, equations_ff, equations_and_true,
       equations_or_false] at hp
 
+/-- If `linear? n p = some (b, c)`, then `b ≠ 0`, `p` has degree one in the coordinate `x = n`, its
+coefficient of `x` is the integer constant `b`, and `c` is its coefficient of `x ^ 0`. -/
 theorem linear?_spec {n : Nat} {p : ListPoly} {b : Int} {c : ListPoly}
     (h : linear? n p = some (b, c)) :
     b ≠ 0 ∧ lastDegree n p = 1 ∧ constVal? (coeff n 1 p) = some b ∧ c = coeff n 0 p := by
@@ -259,6 +284,8 @@ theorem linear?_spec {n : Nat} {p : ListPoly} {b : Int} {c : ListPoly}
     · cases h
   · cases h
 
+/-- If `tryPivots` returns `ψ`, then `ψ` is `substFormula n b c φ` for the pivot data `(b, c)` of
+some `p ∈ ps`. -/
 theorem tryPivots_spec {n : Nat} {fits : Formula → Bool} {φ ψ : Formula} :
     ∀ {cap : Nat} {ps : List ListPoly}, tryPivots n fits φ cap ps = some ψ →
       ∃ p ∈ ps, ∃ b c, linear? n p = some (b, c) ∧ ψ = substFormula n b c φ
@@ -278,11 +305,15 @@ theorem tryPivots_spec {n : Nat} {fits : Formula → Bool} {φ ψ : Formula} :
     · obtain ⟨q, hq, rest⟩ := tryPivots_spec h
       exact ⟨q, List.mem_cons_of_mem _ hq, rest⟩
 
+/-- If `eliminate?` returns `ψ`, then `ψ = substFormula n b c φ` for some polynomial `p` in
+`equations false φ` with `linear? n p = some (b, c)`. -/
 theorem eliminate?_spec {n cap : Nat} {fits : Formula → Bool} {φ ψ : Formula}
     (h : eliminate? n cap fits φ = some ψ) :
     ∃ p ∈ equations false φ, ∃ b c, linear? n p = some (b, c) ∧ ψ = substFormula n b c φ :=
   tryPivots_spec h
 
+/-- A polynomial of degree one in the last coordinate `x`, with constant coefficient `b` of `x`,
+evaluates at `ρ ++ [x]` to `b * x` plus the value at `ρ` of its coefficient of `x ^ 0`. -/
 theorem ev_linear (ρ : List ℝ) (x : ℝ) {p : ListPoly} {b : Int}
     (hd : lastDegree ρ.length p = 1) (hb : constVal? (coeff ρ.length 1 p) = some b) :
     ev (ρ ++ [x]) p = b * x + ev ρ (coeff ρ.length 0 p) := by
@@ -313,12 +344,16 @@ theorem exists_iff (ρ : List ℝ) {φ : Formula} {p : ListPoly} (hp : p ∈ equ
     field_simp; linarith
   rwa [← this]
 
+/-- Gauss elimination is correct: if `eliminate? ρ.length cap fits φ = some ψ`, then `∃ x, φ` holds
+at `ρ` iff `ψ` does. -/
 theorem eliminate?_correct (ρ : List ℝ) {cap : Nat} {fits : Formula → Bool} {φ ψ : Formula}
     (h : eliminate? ρ.length cap fits φ = some ψ) :
     (∃ x, holds (ρ ++ [x]) φ) ↔ holds ρ ψ := by
   obtain ⟨p, hp, b, c, hl, rfl⟩ := eliminate?_spec h
   exact exists_iff ρ hp hl
 
+/-- If `linear?` succeeds on `ps.getD i []`, that entry is a member of `ps`: the default `[]` is
+never a pivot. -/
 theorem mem_of_getD_linear? {n i : Nat} {ps : List ListPoly} {b : Int} {c : ListPoly}
     (h : linear? n (ps.getD i []) = some (b, c)) : ps.getD i [] ∈ ps := by
   rw [List.getD_eq_getElem?_getD] at h ⊢
@@ -326,6 +361,8 @@ theorem mem_of_getD_linear? {n i : Nat} {ps : List ListPoly} {b : Int} {c : List
   | none => rw [hi] at h; simp [linear?, lastDegree] at h
   | some p => simpa using List.mem_of_getElem? hi
 
+/-- A list of length `k + 1` is a list of length `k` followed by one more element, so an existential
+over the former splits into existentials over the latter. -/
 theorem exists_split {k : Nat} (P : List ℝ → Prop) :
     (∃ w : List ℝ, w.length = k + 1 ∧ P w) ↔ ∃ u : List ℝ, u.length = k ∧ ∃ x, P (u ++ [x]) := by
   constructor

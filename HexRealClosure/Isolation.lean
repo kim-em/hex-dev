@@ -29,7 +29,9 @@ variable [NatCast E] [Neg E] [Inv E]
 /-- A whole-line domain tied to the exact input polynomial and sign operation. -/
 structure Whole (sign : E → Int) (p : DensePoly E) where
   private mk ::
+  /-- The prepared domain. -/
   domain : Sturm.PreparedDomain E
+  /-- The domain has the given sign and polynomial and is the whole line. -/
   bound : domain.sign = sign ∧ domain.head = p ∧
     domain.lower = .negInf ∧ domain.upper = .posInf
 
@@ -111,7 +113,9 @@ theorem dispatch?_whole {sign : E → Int} {p : DensePoly E} {whole : Whole sign
 arbitrarily supplied finite frontier or whole-line domain. -/
 structure Search (sign : E → Int) (p : DensePoly E) where
   private mk ::
+  /-- The route returned by the dispatcher. -/
   route : Route sign p
+  /-- `route` is the result of `dispatch?` on the input. -/
   computed : dispatch? sign p = some route
 
 /-- Retain the successful dispatch trace as erased evidence. -/

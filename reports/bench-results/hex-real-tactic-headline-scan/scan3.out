@@ -1,0 +1,12 @@
+[rcf.dispatch] shape: block [], nested false, negated false, 0 binder(s), 0 parameter(s), non-polynomial term √2
+[rcf.dispatch] rcf: failed in 12.358784 ms: rcf: symbolic or non-rational coefficient
+      √2 + √3
+[rcf.dispatch] psatz: not applicable: the goal is not polynomial: it contains √2
+[rcf.dispatch] virtual_subst: not applicable: the goal is not polynomial: it contains √2
+[rcf.dispatch] nra: not applicable: the goal is not polynomial: it contains √2
+[rcf.dispatch] cad: not applicable: the goal is not polynomial: it contains √2
+[rcf.dispatch] purified: ρ₁ := √2, ρ₂ := √3, ρ₃ := √10
+[rcf.dispatch] psatz: proved in 142.649309 ms
+RT p_separate: [Hex.RealTactic.Purify.sqrt_graph_of_nonneg]
+PATH p_separate: 1 method-library theorems
+    Hex.VirtualSubst.refuteSentence_correct | is headline: false | hop 1: no | closure (2357 Hex constants): NONE

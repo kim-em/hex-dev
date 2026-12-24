@@ -92,6 +92,8 @@ theorem Packing.readMemo_bindings (reduce : DensePoly E → DensePoly E)
     obtain ⟨signs, _, accepted⟩ := Option.bind_eq_some_iff.mp accepted
     exact Packing.make?_bindings reduce hr facts p signs accepted
 
+/-- A packing record read from a packet has original `p`, representative `reduce p`, and value
+`Element.pack reduce hr facts p`. -/
 theorem Packing.readPacket_bindings (value : ValueCodec E) (ctx : ValueCodec Ctx)
     (reduce : DensePoly E → DensePoly E) (hr : reduce = context.reduce)
     (facts : List (SignFact context)) (p : DensePoly E) (packet : Codec.Json)
@@ -115,6 +117,7 @@ the stored polynomial and cached tag without repacking the operand. -/
     context.root.raw.lower context.root.raw.upper
   ValueSign.readMemo? value memo graph.root
 
+/-- A sign record read from a memo is for the requested value. -/
 theorem ValueSign.readMemo_value (value : Element context)
     {head : DensePoly E} {lower upper : Endpoint E}
     (memo : Array (Dag.Checked coeffSign parent head lower upper)) (index : Nat)
@@ -124,6 +127,7 @@ theorem ValueSign.readMemo_value (value : Element context)
   obtain ⟨signs, _, accepted⟩ := Option.bind_eq_some_iff.mp accepted
   exact ValueSign.make?_value value signs accepted
 
+/-- A sign record read from a packet is for the requested value. -/
 theorem ValueSign.readPacket_value (codec : ValueCodec E) (ctx : ValueCodec Ctx)
     (value : Element context) (packet : Codec.Json) {record : ValueSign context}
     (accepted : ValueSign.readPacket? codec ctx value packet = some record) : record.value = value := by

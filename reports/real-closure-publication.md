@@ -281,7 +281,8 @@ manifest state:
    tower pair 0. These are the inventory snapshot's counters. Current Sturm
    counters are 7 for both libraries through [final acceptance](sturm-proof-acceptance.md),
    including the [complete native comparison](bench-results/sturm-phase6-comparison/cap-complete-v3/README.md). SignDet
-   records core Phase 5 and companion Phase 7 after [proof/API acceptance](sign-det-proof-acceptance.md), following
+   records Phase 7 for both libraries after [proof acceptance](sign-det-proof-acceptance.md) and the
+   [computational acceptance](sign-det-declaration-review/core-acceptance.md), following
    the owner Phase-4 attestation in [#10861](https://github.com/kim-em/hex-dev/pull/10861).
    These phase counters do not establish publication eligibility.
 2. Separately obtain distribution eligibility for every transitive input.

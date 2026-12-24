@@ -43,24 +43,29 @@ Each lemma takes the term `t` with an equation `t = …` to the operation, so th
 states `t` exactly as it occurs in the goal. The front-end closes the equation by `rfl` once it
 has checked that the term is definitionally the operation of the lemma. -/
 
+/-- The defining constraint of `t = a / b`, with Lean's convention `a / 0 = 0`. -/
 theorem div_graph (a b t : ℝ) (h : t = a / b) : (b ≠ 0 ∧ t * b = a) ∨ (b = 0 ∧ t = 0) := by
   subst h
   by_cases hb : b = 0
   · exact Or.inr ⟨hb, by simp [hb]⟩
   · exact Or.inl ⟨hb, div_mul_cancel₀ a hb⟩
 
+/-- The defining constraint of `t = a / b` when `b ≠ 0` is known. -/
 theorem div_graph_of_ne (a b t : ℝ) (h : t = a / b) (hb : b ≠ 0) : b ≠ 0 ∧ t * b = a :=
   ⟨hb, h ▸ div_mul_cancel₀ a hb⟩
 
+/-- The defining constraint of `t = b⁻¹`, with Lean's convention `0⁻¹ = 0`. -/
 theorem inv_graph (b t : ℝ) (h : t = b⁻¹) : (b ≠ 0 ∧ t * b = 1) ∨ (b = 0 ∧ t = 0) := by
   subst h
   by_cases hb : b = 0
   · exact Or.inr ⟨hb, by simp [hb]⟩
   · exact Or.inl ⟨hb, inv_mul_cancel₀ hb⟩
 
+/-- The defining constraint of `t = b⁻¹` when `b ≠ 0` is known. -/
 theorem inv_graph_of_ne (b t : ℝ) (h : t = b⁻¹) (hb : b ≠ 0) : b ≠ 0 ∧ t * b = 1 :=
   ⟨hb, h ▸ inv_mul_cancel₀ hb⟩
 
+/-- The defining constraint of `t = √e`, with `√e = 0` for `e < 0`. -/
 theorem sqrt_graph (e t : ℝ) (h : t = √e) : 0 ≤ t ∧ (t ^ 2 = e ∨ (e < 0 ∧ t = 0)) := by
   subst h
   refine ⟨Real.sqrt_nonneg e, ?_⟩
@@ -68,30 +73,36 @@ theorem sqrt_graph (e t : ℝ) (h : t = √e) : 0 ≤ t ∧ (t ^ 2 = e ∨ (e < 
   · exact Or.inl (Real.sq_sqrt he)
   · exact Or.inr ⟨lt_of_not_ge he, Real.sqrt_eq_zero_of_nonpos (le_of_lt (lt_of_not_ge he))⟩
 
+/-- The defining constraint of `t = √e` when `0 ≤ e` is known. -/
 theorem sqrt_graph_of_nonneg (e t : ℝ) (h : t = √e) (he : 0 ≤ e) : 0 ≤ e ∧ 0 ≤ t ∧ t ^ 2 = e :=
   h ▸ ⟨he, Real.sqrt_nonneg e, Real.sq_sqrt he⟩
 
+/-- The defining constraint of `t = |e|`. -/
 theorem abs_graph (e t : ℝ) (h : t = |e|) : (0 ≤ e ∧ t = e) ∨ (e < 0 ∧ t = -e) := by
   subst h
   by_cases he : 0 ≤ e
   · exact Or.inl ⟨he, abs_of_nonneg he⟩
   · exact Or.inr ⟨lt_of_not_ge he, abs_of_neg (lt_of_not_ge he)⟩
 
+/-- The defining constraint of `t = max a b`. -/
 theorem max_graph (a b t : ℝ) (h : t = max a b) : (b ≤ a ∧ t = a) ∨ (a < b ∧ t = b) := by
   subst h
   by_cases hab : b ≤ a
   · exact Or.inl ⟨hab, max_eq_left hab⟩
   · exact Or.inr ⟨lt_of_not_ge hab, max_eq_right (le_of_lt (lt_of_not_ge hab))⟩
 
+/-- The defining constraint of `t = min a b`. -/
 theorem min_graph (a b t : ℝ) (h : t = min a b) : (a ≤ b ∧ t = a) ∨ (b < a ∧ t = b) := by
   subst h
   by_cases hab : a ≤ b
   · exact Or.inl ⟨hab, min_eq_left hab⟩
   · exact Or.inr ⟨lt_of_not_ge hab, min_eq_right (le_of_lt (lt_of_not_ge hab))⟩
 
+/-- A real power `x ^ y` with `y` a natural number `k` is the monoid power `x ^ k`. -/
 theorem rpow_nat_graph (x y t : ℝ) (k : ℕ) (h : t = x ^ y) (hy : y = k) : t = x ^ k := by
   rw [h, hy, Real.rpow_natCast]
 
+/-- The sign facts of `t = x ^ y` for a real exponent: `0 ≤ t` if `0 ≤ x`, `0 < t` if `0 < x`. -/
 theorem rpow_bound (x y t : ℝ) (h : t = x ^ y) : (x < 0 ∨ 0 ≤ t) ∧ (x ≤ 0 ∨ 0 < t) := by
   subst h
   refine ⟨?_, ?_⟩
@@ -102,6 +113,7 @@ theorem rpow_bound (x y t : ℝ) (h : t = x ^ y) : (x < 0 ∨ 0 ≤ t) ∧ (x �
     · exact Or.inr (Real.rpow_pos_of_pos hx y)
     · exact Or.inl (le_of_not_gt hx)
 
+/-- The sign facts of `t = x ^ n`: `0 ≤ t` if `0 ≤ x`, and `0 < t` if `0 < x`. -/
 theorem pow_bound (x : ℝ) (n : ℕ) (t : ℝ) (h : t = x ^ n) : (x < 0 ∨ 0 ≤ t) ∧ (x ≤ 0 ∨ 0 < t) := by
   subst h
   refine ⟨?_, ?_⟩
@@ -112,8 +124,10 @@ theorem pow_bound (x : ℝ) (n : ℕ) (t : ℝ) (h : t = x ^ n) : (x < 0 ∨ 0 �
     · exact Or.inr (pow_pos hx n)
     · exact Or.inl (le_of_not_gt hx)
 
+/-- A natural number cast to `ℝ` is nonnegative. -/
 theorem natCast_bound (n : ℕ) (t : ℝ) (h : t = n) : 0 ≤ t := h ▸ Nat.cast_nonneg n
 
+/-- `Real.exp` is positive. -/
 theorem exp_bound (x t : ℝ) (h : t = Real.exp x) : 0 < t := h ▸ Real.exp_pos x
 
 /-! ## Standard operations
@@ -182,11 +196,28 @@ theorem pow_nat : m ^ k = m ^ k := rfl
 theorem ofNat_nat (n : ℕ) : (OfNat.ofNat n : ℕ) = OfNat.ofNat n := rfl
 theorem natCast_nat : (Nat.cast m : ℕ) = Nat.cast m := rfl
 
+/-! The equations above state each operation as itself on purpose: purification reads their
+left sides as the patterns of the standard operations, so they are syntactic tautologies with no
+content of their own to document. -/
+attribute [nolint synTaut docBlameThm] add_real sub_real mul_real div_real neg_real pow_real
+  rpow_real inv_real abs_real max_real min_real zero_real one_real ofNat_real ofScientific_real
+  natCast_real intCast_real ratCast_real ratCast_real' lt_real le_real add_rat sub_rat mul_rat
+  div_rat neg_rat pow_rat ofNat_rat ofScientific_rat natCast_rat intCast_rat ratCast_rat
+  ratCast_rat' add_int sub_int mul_int div_int neg_int pow_int ofNat_int natCast_int intCast_int
+  add_nat sub_nat mul_nat div_nat pow_nat ofNat_nat natCast_nat
+
+/-- `a < c` from `a < b` and `b < c`; separation composes two real inequalities through the
+rational middle value `b` it chooses. -/
 theorem lt_trans {a b c : ℝ} (h₁ : a < b) (h₂ : b < c) : a < c := _root_.lt_trans h₁ h₂
+/-- Separation's step for `a ≤ b` from `a < b`. -/
 theorem le_of_lt {a b : ℝ} (h : a < b) : a ≤ b := h.le
+/-- Separation's step for `a ≠ b` from `a < b`. -/
 theorem ne_of_lt {a b : ℝ} (h : a < b) : a ≠ b := h.ne
+/-- Separation's step for `a ≠ b` from `b < a`. -/
 theorem ne_of_gt {a b : ℝ} (h : b < a) : a ≠ b := h.ne'
+/-- Separation's step for `¬b < a` from `a < b`. -/
 theorem lt_asymm {a b : ℝ} (h : a < b) : ¬b < a := _root_.lt_asymm h
+/-- Separation's step for `¬a ≤ b` from `b < a`. -/
 theorem not_le_of_lt {a b : ℝ} (h : b < a) : ¬a ≤ b := not_le_of_gt h
 
 end Standard
@@ -860,10 +891,12 @@ def constraint (facts : Facts) (t : Expr) : Kind → TacticM (Option Expr)
 
 /-! ## Purifying a goal -/
 
-/-- A purified term: the fresh variable and the term it stands for. -/
+/-- A purified term: its fresh variable and how the purified goal shows it. -/
 structure Entry where
+  /-- The fresh variable `ρᵢ`. -/
   var : Expr
-  term : Expr
+  /-- Whether a proved constraint determines the variable: the term's own defining constraint,
+  or that of an alias replaced by the same variable, has the term's value as its only solution. -/
   exact : Bool
   /-- Whether the term is a closed scalar read as opaque because its evaluation exceeded
   `maxBits` bits. -/
@@ -875,7 +908,9 @@ structure Entry where
 
 /-- The result of purifying a goal. -/
 structure Result where
+  /-- The purified goal. -/
   goal : MVarId
+  /-- The purified terms, in the order of their variables. -/
   entries : Array Entry := #[]
   /-- The constraint hypotheses, in the purified goal's context. -/
   hyps : Array FVarId := #[]
@@ -1009,9 +1044,20 @@ def termIndex (terms : Array Expr) (aliases : Array (Expr × Expr)) : Std.HashMa
     | some i => m.insert a i
     | none => m) index
 
-/-- `generalizeTerms`, where each first component of `aliases`, definitionally equal to its
-second component, a term of `terms`, is replaced by that term's variable too, unless it mentions a
-reverted hypothesis. Also returns, for each alias, whether it was replaced. -/
+/-- Replace every term of `terms`, found in `goal`'s target and hypotheses, by a fresh real
+variable at once: the propositional hypotheses that mention one are reverted, the reverted target
+is traversed and each subterm that is a term of `terms` is replaced by its variable, stopping
+there, so that a term inside a replaced term goes with it, and the variables and hypotheses are
+introduced again. Each traversal caches its result by subterm, so a goal built with sharing is
+read with one visit per distinct subterm in each traversal; looking a subterm up among `terms`
+compares it structurally, which can walk the arguments of separately built copies. Returns the
+variables, the new goal and the map from the reverted hypotheses to their copies, or `none` when
+the generalized goal does not type-check or a term mentions a reverted hypothesis; the hypotheses
+may already be reverted then, so a caller that needs the original state restores it, as `purify`
+does. Each first component of `aliases`, definitionally equal to its second component, a term of
+`terms`, joins the replacement map with that term's variable, unless it mentions a reverted
+hypothesis; the result records, for each alias, whether it joined. An alias inside a replaced term
+disappears with that term. -/
 def generalizeAll (goal : MVarId) (terms : Array Expr) (aliases : Array (Expr × Expr)) :
     MetaM (Option (Array FVarId × MVarId × Std.HashMap FVarId FVarId × Array Bool)) :=
     goal.withContext do
@@ -1050,17 +1096,6 @@ def generalizeAll (goal : MVarId) (terms : Array Expr) (aliases : Array (Expr ×
     let map := (reverted.zip hyps).foldl (fun m (a, b) => m.insert a b) {}
     return some (vars, g, map, replaced)
 
-/-- Replace every term of `terms`, found in `goal`'s target and hypotheses, by a fresh real
-variable at once: the propositional hypotheses that mention one are reverted, each occurrence of
-a term in the reverted target is replaced by its variable, and the variables and hypotheses are
-introduced again. Each distinct subterm is visited once, so a goal built with sharing is
-generalized with one visit per distinct subterm; looking a subterm up among `terms` compares it
-structurally, which can walk the arguments of separately built copies. Returns the variables, the new goal and the
-map from the reverted hypotheses to their copies, or `none` when the generalized goal does not
-type-check or a term mentions a reverted hypothesis. -/
-def generalizeTerms (goal : MVarId) (terms : Array Expr) :
-    MetaM (Option (Array FVarId × MVarId × Std.HashMap FVarId FVarId)) :=
-  return (← generalizeAll goal terms #[]).map fun (vars, g, map, _) => (vars, g, map)
 
 
 /-- Purify `goal`: replace the non-polynomial real terms of its target and hypotheses by fresh
@@ -1143,7 +1178,7 @@ def purify (goal : MVarId) (hints : Option (Array Expr)) : TacticM (Option Resul
       terms.zipIdx.mapM fun (t, i) => do
         let pp (e : Expr) : MetaM Format := do PrettyPrinter.ppTerm (← PrettyPrinter.delab e)
         let name := toString (← pp (.fvar vars[i]!))
-        return { var := .fvar vars[i]!, term := t, exact := exact[i]!, name,
+        return { var := .fvar vars[i]!, exact := exact[i]!, name,
                  large := !exact[i]! && seen.large.contains ⟨t⟩,
                  shown := s!"{name} := {← pp shown[i]!}" : Entry }
   let hyps := tracked.filterMap fun (h, hint) => if hint then none else some h

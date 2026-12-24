@@ -99,7 +99,7 @@ theorem Context.readDescriptor_data (parent : Context registry)
     exact congrArg (fun context => RawDescriptor.mk context descriptor.raw.head descriptor.raw.lower
       descriptor.raw.upper descriptor.raw.indices descriptor.raw.signs) binding.symm
   simp [Context.readDescriptor, rootData, Codec.tuple, Codec.Json.getArr_arr,
-    ctx, binding, indices, signs, Codec.read_poly parent.codec parent.codec_lawful,
+    binding, indices, signs, Codec.read_poly parent.codec parent.codec_lawful,
     Codec.read_endpoint parent.codec parent.codec_lawful, graph,
     bind, Except.bind, pure, Except.pure, Dag.descriptor_encode, raw,
     Descriptor.ofReplay_self descriptor]
@@ -109,10 +109,15 @@ native extension. Exact frame equality retains the requested full identity,
 including replay sharing and every coefficient representation. -/
 structure RestoredRoot (parent : Context registry) (frame : Literal) : Type 1 where
   private mk ::
+  /-- The checked descriptor read from the frame. -/
   descriptor : Descriptor parent.Value Signature parent.sign parent.signature
+  /-- The native extension of `parent` by `descriptor`. -/
   extension : Extension parent descriptor
+  /-- Reading the frame's JSON with `parent.readDescriptor` returns `descriptor`. -/
   accepted : parent.readDescriptor frame.toJson = .ok descriptor
+  /-- `extension` is `parent.adjoin descriptor`. -/
   constructed : extension = parent.adjoin descriptor
+  /-- The extension's frame is the input frame. -/
   frame_eq : extension.frame = frame
 
 /-- Reconstruct one new native algebraic level from supplied structured data.
@@ -165,6 +170,7 @@ theorem Context.readFrame_context (parent : Context registry)
   obtain ⟨restored, read, _, _, context⟩ := parent.readFrame_adjoin descriptor
   exact ⟨restored, read, context⟩
 
+/-- The reconstructed extension's signature is the parent signature extended by the input frame. -/
 theorem RestoredRoot.binding (result : RestoredRoot parent frame) :
     result.extension.context.signature = parent.signature.extend frame := by
   rw [result.extension.binding, result.frame_eq]
@@ -176,13 +182,16 @@ theorem RestoredRoot.frame_data (result : RestoredRoot parent frame) :
   exact (congrArg Literal.toJson result.frame_eq).symm.trans
     (Literal.toJson_ofJson _ _ result.extension.encoded)
 
+/-- Append a list of root frames to a signature's roots. -/
 @[expose] def Signature.append (signature : Signature) (frames : List Literal) : Signature :=
   { signature with roots := signature.roots ++ frames }
 
+/-- Appending no frames leaves a signature unchanged. -/
 theorem Signature.append_nil (signature : Signature) : signature.append [] = signature := by
   cases signature
   simp [Signature.append]
 
+/-- Appending frames after extending by one frame is appending that frame followed by the rest. -/
 theorem Signature.append_cons (signature : Signature) (frame : Literal) (frames : List Literal) :
     (signature.extend frame).append frames = signature.append (frame :: frames) := by
   simp [Signature.extend, Signature.append, List.append_assoc]
@@ -226,6 +235,8 @@ def Catalog.reconstruct (catalog : Catalog registry) (binding : Signature) :
           cases binding
           rfl⟩
 
+/-- `Catalog.reconstruct` returns the catalog's own context when `lookup` finds one for the
+signature. -/
 theorem Catalog.reconstruct_lookup (catalog : Catalog registry) (binding : Signature)
     (context : Context registry) (h : catalog.lookup binding = some context) :
     catalog.reconstruct binding = .ok ⟨context, catalog.lookup_signature _ context h⟩ := by
@@ -250,6 +261,8 @@ def Catalog.restoreElement (catalog : Catalog registry) (raw : Serialized) :
     | .error message => .error message
     | .ok value => .ok ⟨context.val, value⟩
 
+/-- Reconstruct the full native context, then read the polynomial payload in that context's
+codec. -/
 def Catalog.restorePolynomial (catalog : Catalog registry) (raw : Serialized) :
     Except String (PackedPolynomial registry) :=
   match catalog.reconstruct raw.binding with
@@ -258,6 +271,7 @@ def Catalog.restorePolynomial (catalog : Catalog registry) (raw : Serialized) :
     | .error message => .error message
     | .ok value => .ok ⟨context.val, value⟩
 
+/-- A successfully restored value's context has the serialized signature. -/
 theorem Catalog.restoreElement_signature (catalog : Catalog registry) (raw : Serialized)
     (result : PackedElement registry) (h : catalog.restoreElement raw = .ok result) :
     result.context.signature = raw.binding := by
@@ -273,6 +287,7 @@ theorem Catalog.restoreElement_signature (catalog : Catalog registry) (raw : Ser
       subst result
       exact context.property
 
+/-- A successfully restored polynomial's context has the serialized signature. -/
 theorem Catalog.restorePolynomial_signature (catalog : Catalog registry) (raw : Serialized)
     (result : PackedPolynomial registry) (h : catalog.restorePolynomial raw = .ok result) :
     result.context.signature = raw.binding := by
@@ -288,6 +303,8 @@ theorem Catalog.restorePolynomial_signature (catalog : Catalog registry) (raw : 
       subst result
       exact context.property
 
+/-- Restoring a written value returns that value packed with its context when catalog lookup
+returns that context. -/
 theorem Catalog.restoreElement_write (catalog : Catalog registry) (context : Context registry)
     (a : context.Value) (h : catalog.lookup context.signature = some context) :
     catalog.restoreElement (context.write a) = .ok ⟨context, a⟩ := by
@@ -295,6 +312,8 @@ theorem Catalog.restoreElement_write (catalog : Catalog registry) (context : Con
   rw [catalog.reconstruct_lookup _ context h]
   simp [context.codec_lawful a]
 
+/-- Restoring a written polynomial returns that polynomial packed with its context when catalog
+lookup returns that context. -/
 theorem Catalog.restorePolynomial_write (catalog : Catalog registry) (context : Context registry)
     (p : context.Poly) (h : catalog.lookup context.signature = some context) :
     catalog.restorePolynomial (context.writePoly p) = .ok ⟨context, p⟩ := by

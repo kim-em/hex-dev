@@ -35,41 +35,26 @@ theorem build_success {Ctx : Type v} [DecidableEq Ctx]
   classical
   have checked := (IsolationReplay.build_checked sign point context head isolations cert produced).2
   have chain := IsolationReplay.build_squarefree sign point context head isolations cert produced
-  let row (atom : RealFormula.Poly n) : Entry E Ctx n cert.isolations.intervals.size :=
-    ⟨atom, Vector.ofFn fun i => cert.queryAt sign point context head (query atom) i⟩
-  let table : Table E Ctx n cert.isolations.intervals.size := ⟨formula.polys.map row⟩
-  have accepted : table.check sign point context head cert.isolations.intervals.toVector query formula = true := by
+  let table := rowsFrom sign point context head cert query formula
+    (fun atom => SignedRemainderChain.build sign (Sturm.normalize sign) head (query atom))
+  have accepted : table.checkRows formula (fun atom i evidence =>
+      let interval := cert.isolations.intervals[i]
+      Sturm.check sign context head (query atom)
+        (.finite (point interval.lower)) (.finite (point interval.upper))
+        evidence.value evidence) = true := by
+    simp only [checkRows, table, rowsFrom, List.map_map, Function.comp_def, List.map_id',
+      decide_true, Bool.true_and]
     apply List.all_eq_true.mpr
-    intro atom present
-    have available : ∃ entry ∈ table.entries, sameAtom atom entry = true :=
-      ⟨row atom, List.mem_map.mpr ⟨atom, present, rfl⟩, by simp [sameAtom, row]⟩
-    cases found : table.entries.find? (sameAtom atom) with
-    | none =>
-      obtain ⟨entry, mem, matchAtom⟩ := available
-      have absent := List.find?_eq_none.mp found entry mem
-      simp [matchAtom] at absent
-    | some entry =>
-      have member := List.mem_of_find?_eq_some found
-      have matchAtom := List.find?_some (p := sameAtom atom) found
-      obtain ⟨original, _, rowEq⟩ := List.mem_map.mp member
-      have originalEq : original = atom := by
-        simpa [← rowEq, sameAtom, row] using matchAtom
-      subst original
-      subst entry
-      apply List.all_eq_true.mpr
-      intro i _
-      have queryChecked := IsolationReplay.queryAt_checked f hz h1 ha hs hm hn hi hnat
-        sign hsign point context head (query atom) cert checked chain i
-      change Sturm.check sign context head (query atom)
-        (.finite (point cert.isolations.intervals[i.val].lower))
-        (.finite (point cert.isolations.intervals[i.val].upper))
-        (Vector.ofFn fun j => cert.queryAt sign point context head (query atom) j)[i.val].value
-        (Vector.ofFn fun j => cert.queryAt sign point context head (query atom) j)[i.val] = true
-      simpa only [Vector.getElem_ofFn, Fin.getElem_fin] using queryChecked
+    intro row member
+    obtain ⟨atom, _, rowEq⟩ := List.mem_map.mp member
+    subst row
+    apply List.all_eq_true.mpr
+    intro i _
+    have queryChecked := IsolationReplay.queryAt_checked f hz h1 ha hs hm hn hi hnat
+      sign hsign point context head (query atom) cert checked chain i
+    simpa only [Vector.getElem_ofFn, Fin.getElem_fin, IsolationReplay.queryAt] using queryChecked
   refine ⟨table, ?_⟩
-  unfold build
-  change (if table.check sign point context head cert.isolations.intervals.toVector query formula
-    then some table else none) = some table
-  simp only [accepted, ite_eq_left]
+  rw [build_eq, buildFrom_map]
+  exact ite_eq_left_of_eq_true _ _ (eq_true accepted)
 
 end Hex.RCF.RealCoefficients.FieldRootSigns.Table

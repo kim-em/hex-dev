@@ -49,13 +49,22 @@ structure Context (E : Type u) (Ctx : Type v) [Zero E] [DecidableEq E]
     [One E] [Add E] [Neg E] [Sub E] [Mul E] [Inv E] [Div E] [NatCast E]
     [DecidableEq Ctx] (coeffSign : E → Int) (parent : Ctx) where
   private mk ::
+  /-- The validated descriptor selecting the adjoined root. -/
   root : SignDet.Descriptor E Ctx coeffSign parent
+  /-- The query handle for `root`, or `none` if preparation fails. -/
   handle : Option (SignDet.QueryHandle root)
+  /-- `handle` is the result of preparing `root`. -/
   handle_checked : handle = root.prepareQueries
+  /-- The cached result of `Sturm.countPrepared` on the handle's domain, if a handle is
+  available. -/
   rootCount : Option Int
+  /-- `rootCount` equals `handle.map (fun h => Sturm.countPrepared h.domain)`. -/
   count_checked : rootCount = handle.map (fun h => Sturm.countPrepared h.domain)
+  /-- The predecessor's cleanliness test on coefficients. -/
   cleanCoeff : E → Bool
+  /-- Whether `Context.reduce` computes the monic remainder when packing with `Element.ofPoly`. -/
   canReduce : Bool
+  /-- `canReduce` holds exactly when the defining polynomial is monic with clean coefficients. -/
   reduce_checked : canReduce =
     (decide (root.raw.head.leadingCoeff = 1) && root.raw.head.toArray.all cleanCoeff)
 
@@ -192,10 +201,13 @@ def Context.adjoin (root : SignDet.Descriptor E Ctx coeffSign parent)
   ⟨root, handle, rfl, handle.map (fun h => Sturm.countPrepared h.domain), rfl, cleanCoeff,
     decide (root.raw.head.leadingCoeff = 1) && root.raw.head.toArray.all cleanCoeff, rfl⟩
 
+-- A public theorem whose body is literally `rfl` is checked as `@[defeq]` in the exported
+-- context, where non-exposed definitions do not unfold; such proofs stay in private wrappers.
 private theorem Context.root_adjoin_proof
     (root : SignDet.Descriptor E Ctx coeffSign parent) (cleanCoeff : E → Bool) :
     (Context.adjoin root cleanCoeff).root = root := rfl
 
+/-- `Context.adjoin` retains the supplied descriptor. -/
 theorem Context.root_adjoin (root : SignDet.Descriptor E Ctx coeffSign parent)
     (cleanCoeff : E → Bool) : (Context.adjoin root cleanCoeff).root = root :=
   Context.root_adjoin_proof root cleanCoeff
@@ -204,6 +216,7 @@ private theorem Context.clean_adjoin_proof
     (root : SignDet.Descriptor E Ctx coeffSign parent) (cleanCoeff : E → Bool) :
     (Context.adjoin root cleanCoeff).cleanCoeff = cleanCoeff := rfl
 
+/-- `Context.adjoin` retains the supplied cleanliness test. -/
 theorem Context.clean_adjoin (root : SignDet.Descriptor E Ctx coeffSign parent)
     (cleanCoeff : E → Bool) : (Context.adjoin root cleanCoeff).cleanCoeff = cleanCoeff :=
   Context.clean_adjoin_proof root cleanCoeff
@@ -236,10 +249,12 @@ zero-reflecting predecessor interpretation preserving arithmetic and sign. -/
     | .ok signs => signs.value
     | .error _ => 0
 
+/-- If `p.size ≤ 1`, then `context.signQuery p = coeffSign (p.coeff 0)`. -/
 theorem Context.signQuery_const (context : Context E Ctx coeffSign parent)
     (p : DensePoly E) (h : p.size ≤ 1) : context.signQuery p = coeffSign (p.coeff 0) := by
   simp only [signQuery, h, ↓reduceIte]
 
+/-- A nonconstant query takes the sign returned by a successful sign determination. -/
 theorem Context.signQuery_of_success (context : Context E Ctx coeffSign parent)
     (p : DensePoly E) (signs : SignDet.SelectedSigns context.root [p])
     (h : context.root.buildSigns [p] = .ok signs) (hsize : 1 < p.size) :
@@ -365,10 +380,12 @@ checked reduced-query certificate. -/
     | some sign => sign
     | none => context.signQuery query
 
+/-- If `p.size ≤ 1`, then `context.signPoly p = coeffSign (p.coeff 0)`. -/
 theorem Context.signPoly_const (context : Context E Ctx coeffSign parent)
     (p : DensePoly E) (h : p.size ≤ 1) : context.signPoly p = coeffSign (p.coeff 0) := by
   simp only [signPoly, context.queryPoly_const p h, h, ↓reduceIte]
 
+/-- A context that reduces has a monic defining polynomial. -/
 theorem Context.monic_of_reduce (context : Context E Ctx coeffSign parent)
     (h : context.canReduce = true) : context.root.raw.head.leadingCoeff = 1 := by
   have hc := context.reduce_checked.symm.trans h
@@ -384,12 +401,14 @@ Nonmonic or nonclean definitions keep the original representative. -/
     (DensePoly.divModMonic p context.root.raw.head (context.monic_of_reduce h)).2
   else p
 
+/-- With a nonmonic defining polynomial, `Context.reduce` is the identity. -/
 theorem Context.reduce_nonmonic (context : Context E Ctx coeffSign parent)
     (p : DensePoly E) (h : context.root.raw.head.leadingCoeff ≠ 1) :
     context.reduce p = p := by
   have hc : context.canReduce = false := by rw [context.reduce_checked]; simp [h]
   simp only [reduce, hc, Bool.false_eq_true, ↓reduceDIte]
 
+/-- With a defining polynomial that has an unclean coefficient, `Context.reduce` is the identity. -/
 theorem Context.reduce_unclean (context : Context E Ctx coeffSign parent)
     (p : DensePoly E) (h : context.root.raw.head.toArray.all context.cleanCoeff = false) :
     context.reduce p = p := by
@@ -399,9 +418,13 @@ theorem Context.reduce_unclean (context : Context E Ctx coeffSign parent)
 /-- A nonzero representative and its cached sign, bound to the whole immutable
 context and the exact stored polynomial. Equality of stored forms is structural. -/
 structure Nonzero (context : Context E Ctx coeffSign parent) where
+  /-- The stored representative. -/
   polynomial : DensePoly E
+  /-- The cached result of `context.signPoly polynomial`. -/
   sign : Int
+  /-- The cached `sign` equals `context.signPoly polynomial`. -/
   checked : context.signPoly polynomial = sign
+  /-- The cached `sign` is nonzero. -/
   nonzero : sign ≠ 0
 
 instance {context : Context E Ctx coeffSign parent} : DecidableEq (Nonzero context) :=
@@ -413,22 +436,26 @@ instance {context : Context E Ctx coeffSign parent} : DecidableEq (Nonzero conte
 polynomials can denote one value; this carrier has no ring or field instance. -/
 structure Element (context : Context E Ctx coeffSign parent) where
   private mk ::
+  /-- The stored nonzero representative, or `none` for zero. -/
   stored : Option (Nonzero context)
 
 namespace Element
 
 variable {context : Context E Ctx coeffSign parent}
 
+/-- Elements with equal stored forms are equal. -/
 @[ext] theorem ext {a b : Element context} (h : a.stored = b.stored) : a = b := by
   cases a; cases b; cases h; rfl
 
 instance : DecidableEq (Element context) := fun a b =>
   decidable_of_iff (a.stored = b.stored) ⟨ext, congrArg stored⟩
 
+/-- The zero element, stored as `none`. -/
 def zero : Element context := ⟨none⟩
 instance : Zero (Element context) := ⟨zero⟩
 
 private theorem stored_zero_proof : (0 : Element context).stored = none := rfl
+/-- Zero is stored as `none`. -/
 theorem stored_zero : (0 : Element context).stored = none := stored_zero_proof
 
 /-- Restore the exact stored polynomial using a proved sign in this immutable
@@ -469,6 +496,8 @@ private theorem stored_restore?_proof (p : DensePoly E) (claimed : Int)
       some (some ⟨p, claimed, hc, hn⟩) := by
   simp [restore?, restore, hc, hn]
 
+/-- If `claimed` is nonzero and equals `context.signPoly p`, `restore?` succeeds and stores
+exactly `p` and `claimed`. -/
 theorem stored_restore? (p : DensePoly E) (claimed : Int)
     (hc : context.signPoly p = claimed) (hn : claimed ≠ 0) :
     (restore? (context := context) p claimed).map Element.stored =
@@ -476,20 +505,18 @@ theorem stored_restore? (p : DensePoly E) (claimed : Int)
 
 /-- Every existing nonzero restores literally, including representatives that
 are semantically equal but structurally different. -/
-private theorem restore?_stored_proof (a : Element context) (p : Nonzero context)
+theorem restore?_stored (a : Element context) (p : Nonzero context)
     (h : a.stored = some p) : restore? p.polynomial p.sign = some a := by
   rcases a with ⟨stored⟩
   cases h
   simp [restore?, restore, p.checked, p.nonzero]
 
-theorem restore?_stored (a : Element context) (p : Nonzero context)
-    (h : a.stored = some p) : restore? p.polynomial p.sign = some a :=
-  restore?_stored_proof a p h
-
+/-- `restore?` rejects the claimed sign zero. -/
 theorem restore?_zero (p : DensePoly E) :
     restore? (context := context) p 0 = none := by
   simp [restore?]
 
+/-- `restore?` rejects a claimed sign that differs from the computed sign. -/
 theorem restore?_stale (p : DensePoly E) (claimed : Int)
     (h : context.signPoly p ≠ claimed) :
     restore? (context := context) p claimed = none := by
@@ -502,30 +529,22 @@ def ofPoly (p : DensePoly E) : Element context :=
   let s := context.signPoly kept
   if h : s = 0 then ⟨none⟩ else ⟨some ⟨kept, s, rfl, h⟩⟩
 
-private theorem stored_ofPoly_proof (p : DensePoly E) :
+/-- `ofPoly` keeps `context.reduce p`, the remainder by the defining polynomial when
+`context.canReduce` holds and `p` otherwise; it stores `none` if the computed sign of that
+polynomial is zero, and otherwise the polynomial and its sign. -/
+theorem stored_ofPoly (p : DensePoly E) :
     (ofPoly (context := context) p).stored =
       if h : context.signPoly (context.reduce p) = 0 then none
       else some ⟨context.reduce p, context.signPoly (context.reduce p), rfl, h⟩ := by
   by_cases h : context.signPoly (context.reduce p) = 0 <;> simp only [ofPoly, h, ↓reduceDIte]
 
-theorem stored_ofPoly (p : DensePoly E) :
-    (ofPoly (context := context) p).stored =
-      if h : context.signPoly (context.reduce p) = 0 then none
-      else some ⟨context.reduce p, context.signPoly (context.reduce p), rfl, h⟩ :=
-  stored_ofPoly_proof p
-
-private theorem ofPoly_restore_proof (p : DensePoly E) (claimed : Int)
-    (checked : context.signPoly (context.reduce p) = claimed) (nonzero : claimed ≠ 0) :
-    ofPoly p = restore (context.reduce p) claimed checked nonzero := by
-  apply ext
-  simp [stored_ofPoly, restore, checked, nonzero]
-
 /-- A proved sign of the actual retained remainder identifies packing with
 proof-directed restoration. Kernel checking can reuse that scalar fact. -/
 theorem ofPoly_restore (p : DensePoly E) (claimed : Int)
     (checked : context.signPoly (context.reduce p) = claimed) (nonzero : claimed ≠ 0) :
-    ofPoly p = restore (context.reduce p) claimed checked nonzero :=
-  ofPoly_restore_proof p claimed checked nonzero
+    ofPoly p = restore (context.reduce p) claimed checked nonzero := by
+  apply ext
+  simp [stored_ofPoly, restore, checked, nonzero]
 
 /-- A proved zero sign of the actual retained remainder identifies the
 canonical zero branch of packing. -/
@@ -535,6 +554,7 @@ theorem ofPoly_eq_zero (p : DensePoly E)
   apply ext
   simp [stored_ofPoly, checked, stored_zero]
 
+/-- The stored representative, with zero for the zero element. -/
 @[expose] def polynomial (a : Element context) : DensePoly E :=
   match a.stored with
   | none => 0
@@ -553,9 +573,11 @@ theorem ofPoly_eq_zero (p : DensePoly E)
   | none => 0
   | some p => p.sign
 
+/-- The representative of zero is the zero polynomial. -/
 theorem polynomial_zero : (0 : Element context).polynomial = 0 := by
   simp only [polynomial, stored_zero]
 
+/-- The sign of zero is zero. -/
 theorem sign_zero : (0 : Element context).sign = 0 := by
   simp only [sign, stored_zero]
 
@@ -580,6 +602,7 @@ theorem restore_sign (p : DensePoly E) (claimed : Int)
     (restore p claimed checked nonzero).sign = claimed :=
   restore_sign_proof p claimed checked nonzero
 
+/-- An element has sign zero exactly when it is zero. -/
 theorem sign_eq_zero (a : Element context) : a.sign = 0 ↔ a = 0 := by
   constructor
   · intro hs
@@ -592,13 +615,16 @@ theorem sign_eq_zero (a : Element context) : a.sign = 0 ↔ a = 0 := by
     rw [ha]
     simp [sign, stored_zero]
 
+/-- Addition packs the sum of the representatives with `ofPoly`. -/
 @[expose] def add (a b : Element context) : Element context := ofPoly (a.polynomial + b.polynomial)
 /-- Negation packs `0 - a.polynomial`, so it calls `Context.signPoly` on the
 representative returned by `Context.reduce`: `coeffSign` has no required compatibility
 with subtraction, so the cached sign of `a` determines neither the sign nor the
 zero status of the negated representative. -/
 @[expose] def neg (a : Element context) : Element context := ofPoly (0 - a.polynomial)
+/-- Subtraction packs the difference of the representatives with `ofPoly`. -/
 @[expose] def sub (a b : Element context) : Element context := ofPoly (a.polynomial - b.polynomial)
+/-- Multiplication packs the product of the representatives with `ofPoly`. -/
 @[expose] def mul (a b : Element context) : Element context := ofPoly (a.polynomial * b.polynomial)
 
 /-- The local gcd and complementary factor for a defining polynomial and
@@ -674,6 +700,9 @@ extended gcd continues from its first division, which is `inversePolynomial`
   else
     let first := Scaled.divModInv p head
     let r := first.1.2
+    -- `1 - first.1.1 * 0` below is the first Bézout coefficient update `s₀ - q*s₁` with
+    -- `s₀ = 1` and `s₁ = 0`. `DensePoly` multiplication makes `q*0` zero, but `E` has no law
+    -- for subtracting zero, so the update stays literal and matches `inverseFinish_step`.
     if r.size = 2 then
       let qc := DensePoly.pseudoDivMod head r
       if qc.2.size = 1 then DensePoly.scale qc.2.leadingCoeff⁻¹ (0 - qc.1)
@@ -697,6 +726,8 @@ theorem inverseFinish_step (head p : DensePoly E) (hhead : head.isZero = false) 
 @[expose] def inverseCandidate (a : Element context) : DensePoly E :=
   invert context.root.raw.head a.polynomial
 
+/-- Return zero for the stored zero element; for a nonzero stored element, pack
+`a.inverseCandidate` with `ofPoly`. -/
 @[expose] def inv (a : Element context) : Element context :=
   match a.stored with
   | none => 0
@@ -712,15 +743,20 @@ instance : Div (Element context) := ⟨fun a b => a * b⁻¹⟩
 instance : NatCast (Element context) := ⟨fun n => ofPoly (DensePoly.C n)⟩
 instance (n : Nat) : OfNat (Element context) (n + 2) := ⟨NatCast.natCast (n + 2)⟩
 
+/-- Return `true` exactly when the computed sign of `a - b` is zero. -/
 @[expose] def equal (a b : Element context) : Bool := decide ((a - b).sign = 0)
 
+/-- Return `.lt`, `.eq` or `.gt` according as the computed sign of `a - b` is negative, zero or
+positive. -/
 @[expose] def compare (a b : Element context) : Ordering :=
   let s := (a - b).sign
   if s < 0 then .lt else if s = 0 then .eq else .gt
 
+/-- Return `none` if `a = 0`, and `some a⁻¹` otherwise. -/
 @[expose] def inv? (a : Element context) : Option (Element context) :=
   if a = 0 then none else some a⁻¹
 
+/-- `inv?` returns `none` exactly for zero. -/
 theorem inv?_isNone (a : Element context) : a.inv?.isNone = true ↔ a = 0 := by
   simp [inv?]
 

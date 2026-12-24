@@ -8,6 +8,8 @@ module
 public import HexRealClosure.BaseContext
 public meta import HexRealClosure.BaseContext
 public import HexRealClosure.BaseCatalog
+public import HexRealClosure.BaseHistory
+public meta import HexRealClosure.BaseHistory
 public meta import HexRealClosure.BaseCatalog
 public import HexRationalFnTheory.Correspondence
 public import HexOrderedFnTheory.LiouvilleTests
@@ -158,5 +160,43 @@ private def registrationChecks : List Bool :=
     ((catalogOf (2 ^ 64)).map fun c => (c.readElement written).isNone) == some true]
 
 #guard registrationChecks == [true, true, true, true]
+
+/-- A stage reader that supplies the registered provider's progress for `key 1` and `key 0`
+exactly at the rational prefix, and nothing elsewhere. -/
+private def offerRational (parent : RealPrefix registry) (wanted : ConstantKey) :
+    Option (parent.Step wanted) := by
+  if path : parent.keys = (RealPrefix.pack prefixContext).keys then
+    have same : parent = .pack prefixContext := RealPrefix.keys_inj path
+    subst parent
+    if equal : wanted = key 1 then
+      subst wanted
+      exact some ⟨present 1, signProgress 1, approxProgress 1⟩
+    else if equal : wanted = key 0 then
+      subst wanted
+      exact some ⟨present 0, signProgress 0, approxProgress 0⟩
+    else exact none
+  else exact none
+
+/-- A stage reader that supplies no progress. -/
+private def noProgress (parent : RealPrefix registry) (key : ConstantKey) :
+    Option (parent.Step key) := none
+
+/-- `RealPrefix.extend?` with no new keys returns the prefix; a key already in the prefix is
+reused without asking the reader; a new key with no supplied progress is rejected; a new key
+whose progress is supplied at the rational prefix is appended; `key 0`, supplied only at the
+rational prefix, is appended there but rejected after `key 1`, since each new key asks for
+progress at the prefix just constructed. -/
+private def extendChecks : List Bool :=
+  [(RealPrefix.extend? noProgress (.pack (constant 1)) []).map (·.keys) == some [key 1],
+    (RealPrefix.extend? noProgress (.pack (constant 1)) [key 1, key 1]).map (·.keys) ==
+      some [key 1],
+    (RealPrefix.extend? noProgress (.pack (constant 1)) [key 1, key 0]).isNone,
+    (RealPrefix.extend? offerRational (.pack prefixContext) [key 1]).map (·.keys) ==
+      some [key 1],
+    (RealPrefix.extend? offerRational (.pack prefixContext) [key 0]).map (·.keys) ==
+      some [key 0],
+    (RealPrefix.extend? offerRational (.pack prefixContext) [key 1, key 0]).isNone]
+
+#guard extendChecks == [true, true, true, true, true, true]
 
 end Hex.RealClosure.BaseContext.ConstantConformance

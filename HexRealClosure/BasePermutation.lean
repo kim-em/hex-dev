@@ -55,7 +55,10 @@ This retains arithmetic embeddings and literal key bindings; order agreement
 for actual real providers belongs to their companion models. -/
 structure Inclusion (source target : List ConstantKey) where
   private mk ::
+  /-- The embedding from the iterated rational function field with one variable per source key into
+  the field with one variable per target key. -/
   embedding : FieldEmbedding (BaseTower source.length) (BaseTower target.length)
+  /-- Every source generator is sent to a target generator with the same key. -/
   checked : bindings source target embedding = true
 
 /-- Build a native key-bound embedding using constant inclusions and adjacent

@@ -152,7 +152,7 @@ theorem map_loop {E : Type u} {F : Type v}
       (Scaled.divMod (DensePoly.Interpret.map φ hz p)
         (DensePoly.Interpret.map φ hz q)).1 =
         DensePoly.Interpret.map φ hz (Scaled.divMod p q).1 :=
-    congrArg Prod.fst (Scaled.divMod_map φ hz hs hm hi p q)
+    congrArg Prod.fst (Scaled.divMod_transport φ hz hs hm hi p q)
   induction fuel generalizing v w i out with
   | zero => rfl
   | succ fuel ih =>
@@ -177,7 +177,7 @@ theorem map_loop {E : Type u} {F : Type v}
                   (DensePoly.Interpret.map φ hz w -
                     DensePoly.derivativeImpl (DensePoly.Interpret.map φ hz v))) := by
           rw [DensePoly.Interpret.map_monicize φ hz hm hi,
-            ← Scaled.gcd_map φ hz hs hm hi, ht]
+            ← Scaled.gcd_transport φ hz hs hm hi, ht]
         simp only [loop, hv, DensePoly.Interpret.map_degree,
           ↓reduceIte, Scaled.monicGcd_eq, Scaled.divModBy_inv]
         rw [← hg, ← ht, hdiv, hdiv]
@@ -283,12 +283,12 @@ theorem map_decomposeRaw {E : Type u} {F : Type v}
                 (DensePoly.derivativeImpl
                   (DensePoly.Interpret.map φ hz f))) := by
         rw [DensePoly.Interpret.map_monicize φ hz hm hi,
-          ← Scaled.gcd_map φ hz hs hm hi, hderiv]
+          ← Scaled.gcd_transport φ hz hs hm hi, hderiv]
       have hdiv (p q : DensePoly E) :
           (Scaled.divMod (DensePoly.Interpret.map φ hz p)
             (DensePoly.Interpret.map φ hz q)).1 =
             DensePoly.Interpret.map φ hz (Scaled.divMod p q).1 :=
-        congrArg Prod.fst (Scaled.divMod_map φ hz hs hm hi p q)
+        congrArg Prod.fst (Scaled.divMod_transport φ hz hs hm hi p q)
       simp only [decomposeRaw, hfalse, Scaled.monicGcd_eq, Scaled.divModBy_inv,
         DensePoly.Interpret.map_isZero,
         DensePoly.Interpret.map_degree, hdegree, ↓reduceIte,
@@ -306,6 +306,7 @@ theorem map_decomposeRaw {E : Type u} {F : Type v}
         (fun entries : Array (DensePoly F × Nat) =>
           Decomposition.factors (φ f.leadingCoeff) entries) hloop
 
+/-- `decomposeRaw` sends the zero polynomial to `.zero`. -/
 @[simp] theorem decomposeRaw_zero {K : Type u} [Zero K] [One K]
     [Add K] [Sub K] [Mul K] [Div K] [Inv K] [NatCast K]
     [DecidableEq K] :
@@ -313,6 +314,7 @@ theorem map_decomposeRaw {E : Type u} {F : Type v}
   have hz : DensePoly.isZero (0 : DensePoly K) = true := by rfl
   simp [decomposeRaw, hz]
 
+/-- `decomposeRaw` sends a nonzero constant to its leading coefficient with no factors. -/
 theorem decomposeRaw_constant {K : Type u} [Zero K] [One K]
     [Add K] [Sub K] [Mul K] [Div K] [Inv K] [NatCast K]
     [DecidableEq K] (f : DensePoly K)
@@ -372,6 +374,7 @@ exclude positive characteristic; this check is not run inside `decompose`. -/
       decide (reconstruct unit entries = f) &&
         decide (degreeSum entries = f.natDegree)
 
+/-- `check f .zero` holds exactly when `f` is zero. -/
 @[simp] theorem check_zero_iff {K : Type u} [Lean.Grind.Field K]
     [LE K] [LT K] [Std.IsPreorder K]
     [Std.LawfulOrderLT K] [Lean.Grind.OrderedRing K] [DecidableEq K]

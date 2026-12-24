@@ -972,6 +972,12 @@ lean_lib HexRealTacticTests where
   globs := #[.andSubmodules `HexRealTactic.Tests, .one `HexRealTactic.ReportTests,
     .one `HexRealTactic.GaussTests, .one `HexRealTactic.RationalTests]
 
+-- `rcf` proof-probe examples (`libraries.yml: proof_probes`).
+-- ci: lib
+lean_lib HexRealTacticProofProbe where
+  srcDir := "bench"
+  globs := #[`HexRealTactic.ProofProbe.Examples].map Glob.one
+
 -- Kahan's ellipse problem by `cad`: a manual build outside CI, since the kernel check of its
 -- certificate takes several minutes.
 -- ci: none
@@ -1135,6 +1141,24 @@ lean_lib HexCADTheoryLintTests where
 @[default_target]
 lean_lib HexCoveringsTheoryLintTests where
   globs := #[.one `HexCoveringsTheory.LintTests]
+
+-- Declaration lint regression for HexRealTactic.
+-- ci: lib
+@[default_target]
+lean_lib HexRealTacticLintTests where
+  globs := #[.one `HexRealTactic.LintTests]
+
+-- Declaration lint regression for HexVirtualSubstTheory.
+-- ci: lib
+@[default_target]
+lean_lib HexVirtualSubstTheoryLintTests where
+  globs := #[.one `HexVirtualSubstTheory.LintTests]
+
+-- Declaration lint regression for HexRealClosure.
+-- ci: lib
+@[default_target]
+lean_lib HexRealClosureTheoryLintTests where
+  globs := #[.one `HexRealClosureTheory.LintTests]
 
 -- ci: none
 @[default_target]
@@ -2125,7 +2149,8 @@ lean_lib HexConformance where
       `HexRealClosureTheory.KernelTowerConformance,
       `HexRealClosureTheory.KernelInfinitesimalConformance,
       `HexRealClosureTheory.KernelCheckerConformance,
-      `HexRealClosureTheory.KernelIsolationConformance].map Glob.one
+      `HexRealClosureTheory.KernelIsolationConformance,
+      `HexRealClosureTheory.Conformance].map Glob.one
 
     ++ #[`HexSturm.Fixtures, `HexSturm.Conformance].map Glob.one
     ++ #[`HexCoverings.Corpus, `HexCoverings.Literal, `HexCoverings.Conformance, `HexCoverings.CoveringConformance, `HexCoverings.RootCountConformance, `HexCoverings.KernelModels,
@@ -2866,6 +2891,12 @@ lean_exe hexrealclosure_bytes_conformance where
 lean_exe hexrealclosure_bounds_conformance where
   srcDir := "conformance"
   root := `HexRealClosure.BoundsConformance
+
+-- `KernelReplay` proof-probe examples (`libraries.yml: proof_probes`).
+-- ci: lib
+lean_lib HexRealClosureTheoryProofProbe where
+  srcDir := "bench"
+  globs := #[`HexRealClosureTheory.ProofProbe.Examples].map Glob.one
 
 -- ci: none
 lean_lib HexRealClosureConformanceSupport where

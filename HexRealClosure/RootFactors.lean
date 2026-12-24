@@ -30,8 +30,11 @@ variable [DecidableEq Ctx]
 
 /-- One selected output value with its original positive multiplicity. -/
 structure Entry (sign : E → Int) (context : Ctx) where
+  /-- The selected root. -/
   root : Isolation.Root sign context
+  /-- The positive multiplicity label attached to this root. -/
   multiplicity : Nat
+  /-- The multiplicity is positive. -/
   positive : 0 < multiplicity
 
 /-- Root output, retaining zero's separate all-roots case without finite
@@ -71,6 +74,7 @@ result. -/
   | .error error => .error error
   | .ok runs => .ok runs.flatten
 
+/-- `factorEntries` of the empty factor list succeeds with no entries. -/
 @[simp] theorem factorEntries_nil (sign : E → Int) (context : Ctx) :
     factorEntries sign context [] = .ok [] := rfl
 

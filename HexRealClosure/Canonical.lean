@@ -65,7 +65,9 @@ companion proves that the root-list search always succeeds. -/
 /-- A checked rational descriptor with its selected canonical root cached for
 repeated packing and arithmetic in the same context. -/
 structure Root.Handle {context : Nat} (d : Root context) where
+  /-- The cached canonical root. -/
   canonical : Hex.RealAlgebraicNumber
+  /-- The cached root is `d.toCanonical`. -/
   canonical_eq : canonical = d.toCanonical
 
 /-- Find the selected canonical root once and keep it with its descriptor. -/

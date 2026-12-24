@@ -32,8 +32,11 @@ variable {context : Context E Ctx coeffSign parent}
 unnecessary and could replace a restored literal by a different representative. -/
 structure ValueSign (context : Context E Ctx coeffSign parent) where
   private mk ::
+  /-- The value. -/
   value : Element context
+  /-- The checked sign of the value's stored polynomial at the selected root. -/
   signs : SelectedSigns context.root [value.polynomial]
+  /-- The checked sign is the value's cached sign. -/
   observed : signs.values.toList = [value.sign]
 
 /-- Bind supplied evidence to the input's retained polynomial and cached tag. -/
@@ -43,6 +46,7 @@ def ValueSign.make? (value : Element context)
     some ⟨value, signs, observed⟩
   else none
 
+/-- A record built by `ValueSign.make?` is for the given value. -/
 theorem ValueSign.make?_value (value : Element context)
     (signs : SelectedSigns context.root [value.polynomial])
     {record : ValueSign context} (accepted : ValueSign.make? value signs = some record) :
@@ -53,6 +57,7 @@ theorem ValueSign.make?_value (value : Element context)
     rfl
   · cases accepted
 
+/-- `ValueSign.make?` accepts the value and signs of an existing record, returning it. -/
 theorem ValueSign.make?_self (record : ValueSign context) :
     ValueSign.make? record.value record.signs = some record := by
   cases record
@@ -99,6 +104,7 @@ theorem ValueSign.find_cons (rest : List (ValueSign context)) (key : Element con
   · rfl
   · exact found
 
+/-- A record returned by `ValueSign.find` is for the requested value. -/
 theorem ValueSign.find_value (records : List (ValueSign context)) (value : Element context)
     {record : ValueSign context} (found : ValueSign.find records value = some record) :
     record.value = value := by
@@ -124,6 +130,7 @@ canonical zero. No input is silently repacked to manufacture another key. -/
   | some record => record.value.sign
   | none => (Element.missingSign value).val
 
+/-- `Element.replaySign` returns the cached sign of the value. -/
 theorem Element.replaySign_eq (records : List (ValueSign context))
     (value : Element context) : Element.replaySign records value = value.sign := by
   unfold replaySign

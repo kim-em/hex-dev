@@ -28,7 +28,9 @@ variable {registry : BaseContext.Registry}
 one rebuilt suffix; accessing the parameter performs no further validation. -/
 structure Enlargement (source : Context registry) : Type 1 where
   private mk ::
+  /-- The conversion from `source` to the enlarged context. -/
   conversion : Conversion source
+  /-- The new parameter, as a value of the enlarged context. -/
   parameter : conversion.context.Value
 
 /-- Package the cached parameter of one rebuilt suffix in its aligned source

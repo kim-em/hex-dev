@@ -9,6 +9,7 @@ public import HexRCF.Tactic
 public import HexVirtualSubstTheory.Tactic
 public import HexCoveringsTheory.Tactic
 public import HexCADTheory.Tactic
+public import HexRealTactic.Elapsed
 public import HexRealTactic.Purify
 public import HexRealTactic.Separate
 public import HexRealTactic.Gauss
@@ -67,6 +68,8 @@ inductive Method where
   | cad
   deriving DecidableEq, Repr, Inhabited
 
+attribute [nolint docBlameThm] Method.ofNat_ctorIdx
+
 /-- The methods in dispatch order. -/
 def order : List Method := [.rcf, .psatz, .virtualSubst, .nra, .cad]
 
@@ -92,6 +95,7 @@ structure Config where
   (`Separate.prove?`). -/
   separate : Bool := true
 
+/-- The elaborator of `rcf`'s options. -/
 declare_config_elab elabConfig Config
 
 /-! ## The shape of a goal -/
@@ -157,8 +161,12 @@ def Scan.add (a b : Scan) : Scan :=
 /-- The scans of the subterms read so far, terms and propositions apart, and the free
 variables met as operands. -/
 structure ScanCache where
+  /-- The result of `termAtom` on each real term read: the first head in `opaqueHeads` or power
+  with a real exponent on the operand paths it visits, or `none`. -/
   terms : Std.HashMap Sym.ExprPtr (Option Expr) := {}
+  /-- The scan of each proposition read. -/
   props : Std.HashMap Sym.ExprPtr Scan := {}
+  /-- The free variables met as operands or in a non-polynomial term. -/
   vars : Std.HashSet FVarId := {}
   /-- The subterms of non-polynomial terms whose free variables are recorded. -/
   visited : Std.HashSet Sym.ExprPtr := {}
@@ -473,7 +481,7 @@ def preamble {α : Type} (what : String) (x : TacticM α) : TacticM α := do
 it unchanged. Both the elaborator's limit and the `maxHeartbeats` option, which the kernel
 reads, are set. Under `0` only the last stage runs without a limit, so that no stage keeps a
 later one from running, and the tactic still never gives up for lack of heartbeats. -/
-def bounded {m : Type → Type} {α : Type} [Monad m] [MonadLiftT BaseIO m] [MonadControlT CoreM m]
+def bounded {m : Type → Type} {α : Type} [Monad m] [MonadControlT CoreM m]
     [MonadReaderOf Core.Context m] [MonadWithReaderOf Core.Context m] [MonadWithOptions m]
     (x : m α) : m α := do
   if (← readThe Core.Context).maxHeartbeats != 0 then return ← x
@@ -647,15 +655,13 @@ heartbeat exhaustion. Interrupts propagate. Unless `final`, the budget is finite
 def attempt (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
     (final : Bool) : TacticM (Option (Exception × Float)) := do
   let saved ← saveState
-  let start ← IO.monoNanosNow
   let body := do traceLimit m.name; run m cfg stx hints
-  let result ← tryCatchRuntimeEx
+  let (result, ms) ← Elapsed.timed <| tryCatchRuntimeEx
       (capped (allowance final body) *> pure none)
     fun e => do
       if e.isInterrupt then throw e
       saved.restore (restoreInfo := true)
       pure (some e)
-  let ms := ((← IO.monoNanosNow) - start).toFloat / 1e6
   if let some e := result then
     trace[rcf.dispatch] "{m.name}: failed in {ms} ms: {e.toMessageData}"
     return some (e, ms)
@@ -691,6 +697,8 @@ def refocused : List Method := [.psatz]
 
 /-! ## The report -/
 
+/-- Show the time of each attempt that took a second or more in the report of a failed
+`rcf`. -/
 register_option rcf.times : Bool := {
   defValue := true
   descr := "show the time of each attempt that took a second or more in the report of `rcf` \
@@ -728,9 +736,13 @@ inductive Ending where
 
 /-- One line of the report: a method, what happened, and the time of the attempt. -/
 structure Row where
+  /-- The method or stage shown in the report: a `Method.label`, or `"purification"`. -/
   label : String
+  /-- The diagnostic shown for the attempt, or the reason it was skipped. -/
   text : String
+  /-- How the attempt ended. -/
   ending : Ending := .other
+  /-- The time of the attempt in milliseconds, if measured. -/
   ms : Option Float := none
   /-- The text leaves out detail that the pinned method reports. -/
   shortened : Bool := false
@@ -1047,17 +1059,20 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
     -- purification itself, heartbeat exhaustion included, keeps the report of the attempts
     -- above.
     let saved ← saveState
-    let start ← IO.monoNanosNow
-    let lines ← tryCatchRuntimeEx
-        (capped (purified cfg stx hints (finalAllowed := applicable.isEmpty) (some limit)))
+    let (outcome, ms) ← Elapsed.timed <| tryCatchRuntimeEx
+        (Sum.inr <$> capped
+          (purified cfg stx hints (finalAllowed := applicable.isEmpty) (some limit)))
         fun e => do
       if e.isInterrupt then throw e
       saved.restore (restoreInfo := true)
       let msg ← (← addMessageContext e.toMessageData).toString
       trace[rcf.dispatch] "purification: failed: {msg}"
-      let ms := ((← IO.monoNanosNow) - start).toFloat / 1e6
-      let row ← failedRow .auto e msg ms
-      pure (some ("", #[(.auto, { row with label := "purification" })]))
+      pure (Sum.inl (e, msg))
+    let lines ← match outcome with
+      | .inr lines => pure lines
+      | .inl (e, msg) => do
+        let row ← failedRow .auto e msg ms
+        pure (some ("", #[(.auto, { row with label := "purification" })]))
     match lines with
     | none => return
     | some (head, rows) => if !rows.isEmpty then after := some (head, rows)
@@ -1097,13 +1112,18 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
 
 /-! ## Splitting a universal conjunction -/
 
-/-- What a split remembers, keyed by subterm so that a goal built with sharing is read once:
-the shape of each subterm, whether each subterm is free of quantifiers, the proof of each
-conjunct at each binder depth, and the conjuncts' goals. -/
+/-- What a split remembers, in separate caches that each reuse a result for a subterm met again:
+the shape of each subterm, the result of `splitLeaf`'s syntactic quantifier test on each subterm,
+the proof expression keyed by subterm and binder depth, assembled or a conjunct's leaf, and the
+conjuncts' goals. -/
 structure SplitCache where
+  /-- Whether each subterm read is a block that `splitShape` splits. -/
   shapes : Std.HashMap Expr Bool := {}
+  /-- The result of `splitLeaf`'s syntactic quantifier test on each subterm read. -/
   free : Std.HashMap Expr Bool := {}
+  /-- The proof of each subterm at each binder depth, assembled or a conjunct's leaf. -/
   proofs : Std.HashMap (Expr × Nat) Expr := {}
+  /-- The goals of the conjuncts. -/
   leaves : Array MVarId := #[]
 
 /-- A split's scan and assembly. -/
@@ -1292,6 +1312,12 @@ This syntax has higher priority than the univariate `rcf` of `HexRCF`, so it tak
 does not import it keeps the univariate tactic. -/
 syntax (name := rcf) (priority := high) "rcf" optConfig (" [" term,* "]")? : tactic
 
+-- The high-priority syntax deliberately overrides HexRCF's `rcf`. Pointing `tacticAlt` at the
+-- univariate tactic would make it canonical for documentation lookup and hide this docstring.
+attribute [nolint tacticAlt] rcf
+
+/-- The elaborator of `rcf`: elaborate the options and hints, transfer a linear goal over `ℚ` to
+`ℝ`, then dispatch the main goal, one conjunct at a time when `splitDispatch` applies. -/
 @[tactic rcf] def evalRcf : Tactic := fun stx => do
   let (cfg, hints) ← withMainContext do
     let cfg ← elabConfig stx[1]

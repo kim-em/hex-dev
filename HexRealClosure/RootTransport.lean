@@ -30,10 +30,15 @@ variable {registry : BaseContext.Registry} {parent : Context registry}
 coefficient context and the entire original root context into its actual child.
 Semantic preservation is proved for the result returned by `Root.move?`. -/
 structure Moved (conversion : Conversion parent) (source : Root parent) : Type 1 where
+  /-- The moved root, over the converted coefficients. -/
   root : Root conversion.context
+  /-- The inclusion of the converted coefficient context into the root's context. -/
   input : Conversion conversion.context
+  /-- `input` ends in the root's context. -/
   input_context : input.context = root.context
+  /-- The inclusion of the original root's context into the moved root's context. -/
   transported : Conversion source.context
+  /-- `transported` ends in the moved root's context. -/
   transported_context : transported.context = root.context
 
 /-- Moving a coefficient point retains the converted coefficient context. -/
@@ -73,9 +78,11 @@ root context and the current coefficient context into one actual child. -/
       | none => none
       | some converted => some (Moved.selected conversion descriptor converted accepted)
 
+/-- Moving a coefficient point succeeds with `Moved.point`. -/
 theorem Root.move?_point (conversion : Conversion parent) (a : parent.Value) :
     (.point a : Root parent).move? conversion = some (Moved.point conversion a) := rfl
 
+/-- Moving a selected root whose mapped descriptor validates succeeds with `Moved.selected`. -/
 theorem Root.move?_selected (conversion : Conversion parent)
     (descriptor : SignDet.Descriptor parent.Value Signature parent.sign parent.signature)
     (converted : SignDet.Descriptor conversion.context.Value Signature

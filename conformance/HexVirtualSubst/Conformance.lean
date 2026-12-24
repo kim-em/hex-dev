@@ -2552,6 +2552,28 @@ private def produceCases' : List (Nat × List Formula) :=
       (2, [.atom (ListPoly.mul x0 x0) .ne, .or conj20 (.atom x1 .ne), .atom x0 .ge])]
 #guard produceCases'.all fun (n, cs) => (List.range 30).all fun w =>
   decide (prodNew n cs w = prodRef n cs w)
+-- The producer tests a ranked candidate's feasibility only when its search reaches it; the
+-- reference filters every candidate first. Their attempts, results and ticks agree, also on
+-- the chain `x₀ > 0, x₁ > x₀, …, x_{n-1} < 0`, whose steps above one coordinate have several feasible
+-- candidates,
+-- and under budgets small enough that some or all candidates are infeasible, so that the last
+-- coordinate is tried after the ranked ones.
+private def unitAt (n j : Nat) : List Nat := (List.range n).map fun i => if i = j then 1 else 0
+private def unsatChain (n : Nat) : List Formula :=
+  [.atom [(unitAt n 0, 1)] .gt] ++
+    ((List.range (n - 1)).map fun j =>
+      .atom (nf [(unitAt n (j + 1), 1), (unitAt n j, -1)]) .gt) ++
+    [.atom [(unitAt n (n - 1), 1)] .lt]
+private def prodRefB (b : Budget) (n : Nat) (cs : List Formula) (work : Nat) :
+    Option (Refutation × Nat) × Nat :=
+  Id.run ((ProduceRef.produceRefuteAuxM (m := StateM Nat) (modify (· + 1)) b n cs work).run 0)
+private def prodNewB (b : Budget) (n : Nat) (cs : List Formula) (work : Nat) :
+    Option (Refutation × Nat) × Nat :=
+  Id.run ((produceRefuteAuxM (m := StateM Nat) (modify (· + 1)) b n cs work).run 0)
+#guard [2, 3, 4, 6].all fun n => (prodNew n (unsatChain n) 100).1.isSome
+#guard (produceCases' ++ [2, 3, 4, 6].map fun n => (n, unsatChain n)).all
+  fun (n, cs) => [{}, { maxNodes := 4 }, { maxNodes := 1, maxTerms := 1 }].all fun b =>
+    decide (prodNewB b n cs 100 = prodRefB b n cs 100)
 /-- An `Except` as a `Sum`, for its decidable equality. -/
 private def sumOf {ε α : Type} : Except ε α → Sum ε α
   | .error e => .inl e

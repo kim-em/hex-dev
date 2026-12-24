@@ -36,7 +36,7 @@ open Hex Lean Meta Qq Hex.OrderedFn.Oracle
 /-- The exact value of a closed algebraic source, through the same selected-field
 presentation that proves its enclosures. -/
 private meta def value (source : Expr) : MetaM RealAlgebraicNumber := do
-  let general ← if RationalRoot.isNotation source || (← RationalRoot.isRealPower source) then
+  let general ← if (← RationalRoot.isNotation source) || (← RationalRoot.isRealPower source) then
       match ← RationalRoot.parameters? source with
       | .ok (some _) => pure false
       | .ok none =>

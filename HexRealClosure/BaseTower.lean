@@ -24,10 +24,15 @@ namespace Hex.RealClosure.BaseContext
 
 /-- A field carrier with its native arithmetic and equality dictionaries. -/
 structure FieldData where
+  /-- The carrier type. -/
   Carrier : Type
+  /-- The field structure on `Carrier`. -/
   field : Lean.Grind.Field Carrier
+  /-- Decidable equality on `Carrier`. -/
   equal : DecidableEq Carrier
 
+/-- The carrier data of the iterated rational function field over `Rat` in `n` variables:
+`Rat` at level `0`, and `RationalFn` of the previous level at level `n + 1`. -/
 @[expose, reducible] def towerData : Nat → FieldData
   | 0 => ⟨Rat, inferInstance, inferInstance⟩
   | n + 1 =>

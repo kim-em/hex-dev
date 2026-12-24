@@ -23,6 +23,7 @@ open Hex.RealFormula
 /-- The sign of a real as `-1`, `0` or `1`. -/
 noncomputable def realSign (x : ℝ) : Int := if x = 0 then 0 else if 0 < x then 1 else -1
 
+/-- `realSign x`, read in `ℝ`, has the same sign as `x`. -/
 theorem sameSign_realSign (x : ℝ) : SameSign ((realSign x : Int) : ℝ) x := by
   unfold realSign
   split_ifs with h0 hp
@@ -34,9 +35,12 @@ theorem sameSign_realSign (x : ℝ) : SameSign ((realSign x : Int) : ℝ) x := b
     · intro h; norm_num at h
     · intro h; exact absurd h hp
 
+/-- `realSign x` is one of `-1`, `0`, `1`. -/
 theorem realSign_mem (x : ℝ) : realSign x ∈ [-1, 0, 1] := by
   unfold realSign; split_ifs <;> simp
 
+/-- Evaluating a formula under the actual signs of its atom polynomials at `l` decides
+its truth at `l`. -/
 theorem signEval_iff (l : List ℝ) (φ : Formula) :
     signEval (fun p => realSign (ev l p)) φ = true ↔ holds l φ := by
   induction φ with
@@ -52,6 +56,7 @@ theorem signEval_iff (l : List ℝ) (φ : Formula) :
     cases signEval (fun p => realSign (ev l p)) p <;>
       cases signEval (fun p => realSign (ev l p)) q <;> decide
 
+/-- `signEval` depends only on the signs assigned to the atom polynomials of the formula. -/
 theorem signEval_congr {σ τ : ListPoly → Int} (φ : Formula)
     (h : ∀ p ∈ Formula.polys φ, σ p = τ p) : signEval σ φ = signEval τ φ := by
   induction φ with
@@ -62,6 +67,8 @@ theorem signEval_congr {σ τ : ListPoly → Int} (φ : Formula)
     simp only [Formula.polys_and, Formula.polys_or, Formula.polys_iff, List.mem_append] at h
     simp only [signEval, ihp fun p hp => h p (.inl hp), ihq fun p hp => h p (.inr hp)]
 
+/-- Every list with entries in `-1`, `0`, `1` is a sign vector of length `v.length`, that is,
+a member of `signVectors v.length`. -/
 theorem mem_signVectors {v : List Int} (h : ∀ s ∈ v, s ∈ [-1, 0, 1]) :
     v ∈ signVectors v.length := by
   induction v with
@@ -73,6 +80,8 @@ theorem mem_signVectors {v : List Int} (h : ∀ s ∈ v, s ∈ [-1, 0, 1]) :
     simp only [List.mem_cons, List.not_mem_nil, or_false] at this
     rcases this with rfl | rfl | rfl <;> simp
 
+/-- Pairing the polynomials `ps` with the signs `ps.map τ` assigns `τ p` to each member
+`p` of `ps`. -/
 theorem signOf_map (ps : List ListPoly) (τ : ListPoly → Int) {p : ListPoly} (hp : p ∈ ps) :
     signOf ps (ps.map τ) p = τ p := by
   unfold signOf
@@ -108,6 +117,7 @@ theorem signEquiv_sound {φ ψ : Formula} {maxRows : Nat} (h : signEquiv φ ψ m
 
 /-! # Rewrite traces -/
 
+/-- A formula holds exactly when each of its top-level conjuncts holds. -/
 theorem holds_conjuncts (l : List ℝ) (φ : Formula) :
     holds l φ ↔ ∀ c ∈ conjuncts φ, holds l c := by
   induction φ with
@@ -142,6 +152,8 @@ theorem modifyAt_holds {l : List ℝ} {f : Formula → Option Formula}
              | exact iff_congr Iff.rfl (ih _ _ hψ))
         | cases h
 
+/-- Evaluation of the combination `Σ hᵢ*gᵢ` is the sum of the products of the
+evaluations. -/
 theorem ev_combination (l : List ℝ) (gs : List (ListPoly × ListPoly)) :
     ev l (combination gs) = (gs.map fun g => ev l g.2 * ev l g.1).sum := by
   rw [combination, ev_mergeRows, List.map_map]
@@ -150,6 +162,7 @@ theorem ev_combination (l : List ℝ) (gs : List (ListPoly × ListPoly)) :
   intro g _
   simp [ev_mul]
 
+/-- An accepted `scaleAtom` rewrite of an atom preserves its truth at every point. -/
 theorem scaleAtom_holds {a b : Int} {q : ListPoly} {ψ ψ' : Formula} (l : List ℝ)
     (h : scaleAtom a b q ψ = some ψ') : holds l ψ' ↔ holds l ψ := by
   cases ψ with
@@ -184,6 +197,8 @@ theorem scaleAtom_holds {a b : Int} {q : ListPoly} {ψ ψ' : Formula} (l : List 
     · cases h
   | _ => simp [scaleAtom] at h
 
+/-- At a point where every guard `gᵢ` vanishes, an accepted `guardAtom` rewrite of an
+atom preserves its truth. -/
 theorem guardAtom_holds {gs : List (ListPoly × ListPoly)} {q : ListPoly} {ψ ψ' : Formula}
     {l : List ℝ} (hg : ∀ g ∈ gs, ev l g.1 = 0) (h : guardAtom gs q ψ = some ψ') :
     holds l ψ' ↔ holds l ψ := by
@@ -202,6 +217,7 @@ theorem guardAtom_holds {gs : List (ListPoly × ListPoly)} {q : ListPoly} {ψ ψ
     · cases h
   | _ => simp [guardAtom] at h
 
+/-- An accepted rewrite step preserves the truth of the formula at every point. -/
 theorem Step.apply_holds (s : Step) {φ φ' : Formula} (h : s.apply φ = some φ') (l : List ℝ) :
     holds l φ' ↔ holds l φ := by
   cases s with
@@ -240,6 +256,7 @@ theorem Step.apply_holds (s : Step) {φ φ' : Formula} (h : s.apply φ = some φ
         exact (modifyAt_holds (fun _ _ h => guardAtom_holds hg h) inner body body' hb).mpr hB
     · cases hψ
 
+/-- An accepted rewrite trace preserves the truth of the formula at every point. -/
 theorem applyTrace_holds {budget : Budget} : ∀ (ss : List Step) {φ φ' : Formula},
     applyTrace budget ss φ = some φ' → ∀ l, holds l φ' ↔ holds l φ
   | [], _, _, h, _ => by cases h; rfl
@@ -276,6 +293,8 @@ theorem checkElim_sound {q : Quantifier} {n : Nat} {φ : Formula} {p : Proposal}
     · cases h
   · cases h
 
+/-- If `checkPrefix` returns `some ψ`, then `ψ` is equivalent, at every valuation of the `n`
+free coordinates, to the prenex formula with prefix `qs` and matrix `φ`. -/
 theorem checkPrefix_correct {n : Nat} {qs : List Quantifier} {φ ψ : Formula}
     {cert : List Proposal} {budget : Budget} {maxRows : Nat}
     (h : checkPrefix n qs φ cert budget maxRows = some ψ) (ρ : Fin n → ℝ) :
@@ -304,6 +323,8 @@ theorem checkPrefix_correct {n : Nat} {qs : List Quantifier} {φ ψ : Formula}
         · cases h
       · cases h
 
+/-- If `decideCert` returns `some true` on a certificate, the prenex sentence with
+prefix `qs` and matrix `φ` holds. -/
 theorem decideCert_sound {qs : List Quantifier} {φ : Formula} {cert : List Proposal}
     {budget : Budget} {maxRows : Nat} (h : decideCert qs φ cert budget maxRows = some true)
     (ρ : Fin 0 → ℝ) : prenexToProp 0 qs φ ρ := by

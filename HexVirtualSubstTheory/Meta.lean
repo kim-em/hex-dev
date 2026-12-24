@@ -30,10 +30,12 @@ namespace Hex.VirtualSubst.Meta
 open Lean Meta
 open Hex.RealFormula
 
+/-- Quote a `Budget` as an application of `Budget.mk` to literals. -/
 def quoteBudget (b : Budget) : Expr :=
   mkApp4 (mkConst ``Budget.mk) (mkNatLit b.maxSteps) (mkNatLit b.maxNodes) (mkNatLit b.maxTerms)
     (toExpr b.reorder)
 
+/-- Quote a comparison as its `Cmp` constructor. -/
 def quoteCmp : Cmp → Expr
   | .eq => mkConst ``Cmp.eq | .ne => mkConst ``Cmp.ne | .lt => mkConst ``Cmp.lt
   | .le => mkConst ``Cmp.le | .gt => mkConst ``Cmp.gt | .ge => mkConst ``Cmp.ge
@@ -96,6 +98,7 @@ def quoteList (ty : Expr) (xs : List Expr) : Expr :=
   xs.foldr (fun x acc => mkApp3 (mkConst ``List.cons [0]) ty x acc)
     (mkApp (mkConst ``List.nil [0]) ty)
 
+/-- Quote a rewrite step of a `Proposal` trace. -/
 def quoteStep : Step → Expr
   | .fold path => mkApp (mkConst ``Step.fold) (quoteNatList path)
   | .scale path a b q =>
@@ -104,10 +107,12 @@ def quoteStep : Step → Expr
     mkApp4 (mkConst ``Step.guarded) (quoteNatList path) (quoteNatList inner) (toExpr gs)
       (toExpr q)
 
+/-- Quote a `Proposal`: its output formula and its trace of rewrite steps. -/
 def quoteProposal (p : Proposal) : Expr :=
   mkApp2 (mkConst ``Proposal.mk) (quoteFormula p.output)
     (quoteList (mkConst ``Step) (p.trace.map quoteStep))
 
+/-- Quote a leaf rule of a refutation. -/
 def quoteLeaf : Leaf → Expr
   | .absurd i => mkApp (mkConst ``Leaf.absurd) (mkNatLit i)
   | .constant i => mkApp (mkConst ``Leaf.constant) (mkNatLit i)
@@ -156,10 +161,12 @@ where
   | d + 1, .elim r => mkApp (mkConst ``Refutation.elim) (go d r)
   | d + 1, .swap j r => mkApp2 (mkConst ``Refutation.swap) (mkNatLit j) (go d r)
 
+/-- Quote a real quantifier as its `Quantifier` constructor. -/
 def quoteQuantifier : Quantifier → Expr
   | .existsReal => mkConst ``Quantifier.existsReal
   | .forallReal => mkConst ``Quantifier.forallReal
 
+/-- Quote a decline reason as its `Reason` constructor applied to literals. -/
 def quoteReason : Reason → Expr
   | .degreeExceeded i d b =>
     mkApp3 (mkConst ``Reason.degreeExceeded) (mkNatLit i) (mkNatLit d) (mkNatLit b)

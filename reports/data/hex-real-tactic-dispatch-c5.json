@@ -1,0 +1,44 @@
+{
+ "goals": [
+  [
+   "c5",
+   "alternating",
+   ": ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0"
+  ]
+ ],
+ "tree": "8e164d3646 (HexRealTactic Phase 4 branch on 939290e7fc); Lean inputs identical to the commit that adds this file",
+ "note": "scripts/bench/real_tactic_dispatch.py --goals c5 --pairs 1 --arms A: one run, one lake lean process pinned to the cpu chosen by scripts/bench/idle_core.py, in a 32G memory scope; loadavg is host context. Re-measures the cad cell of c5 in hex-real-tactic-dispatch.json, which predates #12272.",
+ "runs": [
+  {
+   "arm": "A",
+   "cpu": 3,
+   "loadavg": [
+    22.01,
+    31.73,
+    35.14
+   ],
+   "wall_s": 43.23494432098232,
+   "rows": {
+    "c5": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "failed",
+      "ms": 59.425502
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 28580.999039
+     }
+    }
+   }
+  }
+ ]
+}

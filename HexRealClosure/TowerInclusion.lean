@@ -31,7 +31,10 @@ variable {registry : BaseContext.Registry}
 conversion records the actual native steps, and the equality identifies its
 returned target with the shared context. -/
 structure Inclusion (source target : Context registry) : Type 1 where
+  /-- The conversion from `source`, carrying its target context, value map, and proof of the
+  native transport steps. -/
   conversion : Conversion source
+  /-- The conversion ends at `target`. -/
   context_eq : conversion.context = target
 
 /-- Include one original value in the shared target. -/
@@ -162,6 +165,8 @@ def Inclusion.base? (source target : BaseContext.PackedContext registry) :
   (BaseInclusion.make? source target).map fun inclusion =>
     ⟨Conversion.base inclusion, (Conversion.base_spec inclusion).1⟩
 
+-- A public theorem whose body is literally `rfl` is checked as `@[defeq]` in the exported
+-- context, where non-exposed definitions do not unfold; such proofs stay in private wrappers.
 private theorem Inclusion.base?_eq_proof (source target : BaseContext.PackedContext registry) :
     Inclusion.base? source target = (BaseInclusion.make? source target).map
       (fun inclusion => ⟨Conversion.base inclusion, (Conversion.base_spec inclusion).1⟩) := rfl

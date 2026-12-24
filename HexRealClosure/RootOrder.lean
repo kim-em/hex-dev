@@ -163,6 +163,7 @@ theorem Root.mergeBy_perm {sign : E → Int} {context : Ctx} {A : Type x}
     (roots : List (Root sign context)) : Except SignDet.BuildError (List (Root sign context)) :=
   Root.sortBy id roots
 
+/-- A successful `Root.sort` returns a permutation of its input. -/
 theorem Root.sort_perm {sign : E → Int} {context : Ctx}
     {roots out : List (Root sign context)} (accepted : Root.sort roots = .ok out) :
     out.Perm roots := Root.sortBy_perm id accepted

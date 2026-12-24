@@ -34,7 +34,9 @@ variable {registry : BaseContext.Registry}
 /-- Original predecessor contexts and their checked inclusions in one target.
 Entries retain native owners; neither a name nor a hash supplies an equality. -/
 structure InclusionCache (target : Context registry) : Type 1 where
+  /-- The cached source contexts, each with its inclusion into `target`. -/
   entries : List (Σ source : Context registry, Inclusion source target)
+  /-- Candidate generator values in `target`, tried when matching a root. -/
   candidates : List target.Value := []
 
 private def findCachedRoot {target : Context registry}
@@ -104,7 +106,10 @@ def InclusionCache.findRoot? {target : Context registry}
 
 /-- Checked inclusions of an actual suffix's native predecessors. -/
 structure Suffix.Prefixes {source : Context registry} (suffix : Suffix source) : Type 1 where
+  /-- The inclusion of the source into the suffix's context. -/
   inclusion : Inclusion source suffix.context
+  /-- The cache populated by `Suffix.prefixes` with inclusions from the source and every
+  successive context, including the identity inclusion of the final context. -/
   cache : InclusionCache suffix.context
 
 /-- Retain every native predecessor of a suffix, including its final target.
@@ -123,7 +128,8 @@ def Suffix.prefixes {source : Context registry} (suffix : Suffix source) : suffi
     let inclusion := first.comp later.inclusion
     ⟨inclusion, later.cache.insert inclusion⟩
 
-private theorem Suffix.prefixes_value_proof {source : Context registry}
+/-- The retained predecessor inclusion is exactly the native suffix embedding. -/
+theorem Suffix.prefixes_value {source : Context registry}
     (suffix : Suffix source) (a : source.Value) :
     suffix.prefixes.inclusion.value a = suffix.embed a := by
   induction suffix with
@@ -140,11 +146,6 @@ private theorem Suffix.prefixes_value_proof {source : Context registry}
       (Conversion.includeRoot_spec parent descriptor (parent.adjoin descriptor) rfl).1
       (parent.adjoin descriptor).embed
       (Conversion.includeRoot_spec parent descriptor (parent.adjoin descriptor) rfl).2 a)
-
-/-- The retained predecessor inclusion is exactly the native suffix embedding. -/
-theorem Suffix.prefixes_value {source : Context registry}
-    (suffix : Suffix source) (a : source.Value) :
-    suffix.prefixes.inclusion.value a = suffix.embed a := Suffix.prefixes_value_proof suffix a
 
 private def findInclusion {target : Context registry} (source : Context registry) :
     List (Σ owner : Context registry, Inclusion owner target) → Option (Inclusion source target)
@@ -190,10 +191,15 @@ theorem InclusionCache.find?_insert {source target : Context registry}
 
 /-- One shared extension, retaining the original owner and every predecessor. -/
 structure CacheResult (previous original : Context registry) : Type 1 where
+  /-- The shared target context. -/
   target : Context registry
+  /-- The inclusion of `previous` into the target. -/
   inclusion : Inclusion previous target
+  /-- The inclusion of `original` into the target. -/
   original : Inclusion original target
+  /-- The cache of inclusions into the target. -/
   cache : InclusionCache target
+  /-- The target has the same base as `previous`. -/
   base_eq : target.origin.base = previous.origin.base
 
 /-- Traverse original dependencies in order. Exact cached owners and checked
@@ -247,9 +253,8 @@ theorem InclusionCache.rebuild?_hit {target source : Context registry}
   simp only [InclusionCache.rebuild?, present]
   rfl
 
-/-- A new root updates every cache entry through its actual target inclusion
-before continuing through the remaining original suffix. -/
-private theorem InclusionCache.rebuild?_miss_proof {target source : Context registry}
+/-- A new validated root updates the cache before the remaining rebuild. -/
+theorem InclusionCache.rebuild?_miss {target source : Context registry}
     (cache : InclusionCache target) (initial : Inclusion source target)
     (descriptor : SignDet.Descriptor source.Value Signature source.sign source.signature)
     (rest : Suffix (source.adjoin descriptor).context)
@@ -282,7 +287,9 @@ private theorem InclusionCache.rebuild?_miss_proof {target source : Context regi
     split <;> rename_i recursiveProduced <;>
       simp only [recursiveProduced, Option.map]
 
-private theorem InclusionCache.rebuild?_reuse_proof {target source : Context registry}
+/-- A matching selected root registers the new owner in the unchanged target
+and then traverses its remaining dependencies. -/
+theorem InclusionCache.rebuild?_reuse {target source : Context registry}
     (cache : InclusionCache target) (initial : Inclusion source target)
     (descriptor : SignDet.Descriptor source.Value Signature source.sign source.signature)
     (rest : Suffix (source.adjoin descriptor).context)
@@ -307,49 +314,6 @@ private theorem InclusionCache.rebuild?_reuse_proof {target source : Context reg
     subst actual
     simp only [present]
     rfl
-
-/-- A matching selected root registers the new owner in the unchanged target
-and then traverses its remaining dependencies. -/
-theorem InclusionCache.rebuild?_reuse {target source : Context registry}
-    (cache : InclusionCache target) (initial : Inclusion source target)
-    (descriptor : SignDet.Descriptor source.Value Signature source.sign source.signature)
-    (rest : Suffix (source.adjoin descriptor).context)
-    (missing : cache.find? (source.adjoin descriptor).context = none)
-    (converted : SignDet.Descriptor target.Value Signature target.sign target.signature)
-    (checked : SignDet.Descriptor.validate target.sign target.signature
-      (source.mapDescriptor target initial.value descriptor) = some converted)
-    (matched : RootMatch target converted)
-    (present : cache.findRoot? converted = some matched) :
-    cache.rebuild? initial (.root descriptor rest) =
-      let binding := SignDet.Descriptor.build_raw
-        (SignDet.Descriptor.validate_eq_some.mp checked)
-      let next := initial.reuseRoot descriptor converted binding matched
-      (cache.insert next).rebuild? next rest :=
-  cache.rebuild?_reuse_proof initial descriptor rest missing converted checked matched present
-
-/-- A new validated root updates the cache before the remaining rebuild. -/
-theorem InclusionCache.rebuild?_miss {target source : Context registry}
-    (cache : InclusionCache target) (initial : Inclusion source target)
-    (descriptor : SignDet.Descriptor source.Value Signature source.sign source.signature)
-    (rest : Suffix (source.adjoin descriptor).context)
-    (missing : cache.find? (source.adjoin descriptor).context = none)
-    (converted : SignDet.Descriptor target.Value Signature target.sign target.signature)
-    (checked : SignDet.Descriptor.validate target.sign target.signature
-      (source.mapDescriptor target initial.value descriptor) = some converted)
-    (unmatched : cache.findRoot? converted = none) :
-    cache.rebuild? initial (.root descriptor rest) =
-      let child := target.adjoin converted
-      let previous : Inclusion target child.context :=
-        ⟨Conversion.includeRoot target converted child rfl,
-          (Conversion.includeRoot_spec target converted child rfl).1⟩
-      let next : Inclusion (source.adjoin descriptor).context child.context :=
-        ⟨initial.native.adjoinCached descriptor converted checked child rfl,
-          (initial.native.adjoinCached_spec descriptor converted checked child rfl).1⟩
-      let updated := ((cache.extend previous).insert next).insert (Inclusion.identity child.context)
-      (updated.rebuild? next rest).map fun later =>
-        ⟨later.target, previous.comp later.inclusion, later.original, later.cache,
-          later.base_eq.trans (by rw [Context.origin_adjoin, Origin.snoc_base])⟩ :=
-  cache.rebuild?_miss_proof initial descriptor rest missing converted checked unmatched
 
 /-- An exactly registered predecessor is reused in the same target, with its exact
 cached map and without adding another algebraic level. -/

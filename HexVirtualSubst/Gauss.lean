@@ -49,6 +49,8 @@ decreasing_by
   all_goals (simp_wf; (try simp only [List.map_cons, List.sum_cons]); try omega)
   exact Nat.lt_add_of_pos_left (Formula.sizeOf_pos _)
 
+/-- `equationsGo` on `(b, φ) :: todo` collects the equations of `φ` onto `acc` by
+`equationsOnto`, then continues with `todo`. -/
 theorem equationsGo_cons :
     ∀ (b : Bool) (φ : Formula) (todo : List (Bool × Formula)) (acc : List ListPoly),
       equationsGo ((b, φ) :: todo) acc = equationsGo todo (equationsOnto b φ acc)
@@ -77,6 +79,10 @@ def equationsCut : Nat → Bool → @& Formula → List ListPoly → List ListPo
   | k + 1, true, .or p q, acc => equationsCut (k + 1) true p (equationsCut k true q acc)
   | _ + 1, _, _, acc => acc
 
+/-- For every cutoff `k`, both prepend the selected atom polynomials to `acc` in left-to-right
+order. The traversal starts in negative polarity when `b` holds, flips polarity through
+negation, follows conjunctions in positive polarity and disjunctions in negative polarity, and
+selects equations in positive polarity and disequalities in negative polarity. -/
 theorem equationsCut_eq :
     ∀ (k : Nat) (b : Bool) (φ : Formula) (acc : List ListPoly),
       equationsCut k b φ acc = equationsOnto b φ acc
@@ -100,6 +106,10 @@ theorem equationsCut_eq :
     List ListPoly :=
   equationsCut 64 b φ acc
 
+/-- Both prepend the selected atom polynomials to `acc` in left-to-right order. The traversal
+starts in negative polarity when `b` holds, flips polarity through negation, follows
+conjunctions in positive polarity and disjunctions in negative polarity, and selects equations
+in positive polarity and disequalities in negative polarity. -/
 @[csimp] theorem equationsOnto_eq_equationsOntoImpl : @equationsOnto = @equationsOntoImpl := by
   funext b φ acc; exact (equationsCut_eq 64 b φ acc).symm
 
@@ -109,6 +119,8 @@ are `equations_atom`, `equations_not`, `equations_and`, `equations_or` and the
 empty cases. -/
 def equations (b : Bool) (φ : Formula) : List ListPoly := equationsOnto b φ []
 
+/-- `equationsOnto b φ acc` lists the polynomials selected by `equations b φ`, followed by
+`acc`. -/
 theorem equationsOnto_eq (φ : Formula) :
     ∀ (b : Bool) (acc : List ListPoly), equationsOnto b φ acc = equations b φ ++ acc := by
   unfold equations
@@ -135,23 +147,34 @@ theorem equationsOnto_eq (φ : Formula) :
         ihp true (equationsOnto true q []), List.append_assoc]
   | iff p q => intro b acc; cases b <;> rfl
 
+/-- The equations of `¬ φ` are those of `φ` in the opposite polarity. -/
 theorem equations_not (b : Bool) (φ : Formula) : equations b (.not φ) = equations (!b) φ := by
   cases b <;> rfl
 
+/-- In conjunctive position, the equations of `φ ∧ ψ` are those of `φ` followed by those of
+`ψ`. -/
 theorem equations_and (φ ψ : Formula) :
     equations false (.and φ ψ) = equations false φ ++ equations false ψ :=
   equationsOnto_eq φ false _
 
+/-- In disjunctive position, the equations of `φ ∨ ψ` are those of `φ` followed by those of
+`ψ`. -/
 theorem equations_or (φ ψ : Formula) :
     equations true (.or φ ψ) = equations true φ ++ equations true ψ :=
   equationsOnto_eq φ true _
 
+/-- No equation of a conjunction is collected in disjunctive position; `simp` uses it as a
+definitional step, which leaves no constant in the proof term. -/
 theorem equations_and_true (φ ψ : Formula) : equations true (.and φ ψ) = [] := rfl
 
+/-- No equation of a disjunction is collected in conjunctive position; `simp` uses it as a
+definitional step, which leaves no constant in the proof term. -/
 theorem equations_or_false (φ ψ : Formula) : equations false (.or φ ψ) = [] := rfl
 
+/-- `true` has no equations, in either polarity. -/
 theorem equations_tt (b : Bool) : equations b .tt = [] := by cases b <;> rfl
 
+/-- `false` has no equations, in either polarity. -/
 theorem equations_ff (b : Bool) : equations b .ff = [] := by cases b <;> rfl
 
 /-- `m ^ k`, through `Nat.pow`, which the kernel evaluates in binary, except
@@ -233,6 +256,8 @@ def truncate (n : Nat) : Formula → Formula
   | .or p q => .or (truncate n p) (truncate n q)
   | .iff p q => .iff (truncate n p) (truncate n q)
 
+/-- `truncate n φ` is `Formula.rebuild` of `φ`, with each atom's exponent vectors cut to their
+first `n` entries and the connectives kept. -/
 theorem truncate_eq_rebuild (n : Nat) (φ : Formula) :
     truncate n φ =
       Formula.rebuild (fun p c => .atom (p.map fun t => (t.1.take n, t.2)) c)
@@ -253,6 +278,8 @@ def truncateCut (n : Nat) : Nat → @& Formula → Formula
   | k + 1, .or p q => .or (truncateCut n k p) (truncateCut n k q)
   | k + 1, .iff p q => .iff (truncateCut n k p) (truncateCut n k q)
 
+/-- For every depth `k`, `truncateCut n k φ` and `truncate n φ` both cut each exponent vector of
+`φ` to its first `n` entries and keep the connectives. -/
 theorem truncateCut_eq (n : Nat) : ∀ (k : Nat) (φ : Formula), truncateCut n k φ = truncate n φ
   | 0, φ => by rw [truncateCut, Formula.rebuildGo_single, truncate_eq_rebuild]
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => by simp only [truncateCut, truncate]
@@ -263,6 +290,8 @@ theorem truncateCut_eq (n : Nat) : ∀ (k : Nat) (φ : Formula), truncateCut n k
 /-- `truncate` at bounded native stack (`truncate_eq_truncateImpl`). -/
 @[inline] def truncateImpl (n : Nat) (φ : Formula) : Formula := truncateCut n 64 φ
 
+/-- `truncate n φ` and `truncateImpl n φ` both cut each exponent vector of `φ` to its first `n`
+entries and keep the connectives; `truncateImpl` does so at bounded native stack. -/
 @[csimp] theorem truncate_eq_truncateImpl : @truncate = @truncateImpl := by
   funext n φ; exact (truncateCut_eq n 64 φ).symm
 
@@ -275,6 +304,8 @@ atoms. The table is a binary trie of exponents (`PowTrie`), so a lookup of `c ^ 
 walks the `log k` steps its squaring takes, without hashing or comparing
 exponents. `-c` itself is computed only if some atom contains `x`. -/
 
+/-- `npow n c f k` and `npow n c f' k` agree whenever `k` is less than both `2 ^ f` and
+`2 ^ f'`. -/
 theorem npow_fuel (n : Nat) (c : ListPoly) :
     ∀ f f' k, k < 2 ^ f → k < 2 ^ f' → npow n c f k = npow n c f' k
   | 0, f', k, h, _ => by
@@ -325,12 +356,16 @@ def fill (d : Unit → ListPoly) : PowTrie → PowTrie
   | .nil => .node (d ()) .nil .nil
   | T => T
 
+/-- If `T` is correct as the node of `p` and the default `d ()` is `c ^ p`, then `val d T` is
+`c ^ p`. -/
 theorem val_eq {n : Nat} {c : ListPoly} {d : Unit → ListPoly} {T : PowTrie} {p : Nat}
     (hT : Good n c T p) (hd : d () = npow n c p p) : val d T = npow n c p p := by
   cases T with
   | nil => exact hd
   | node v z o => exact hT.1
 
+/-- If `T` is correct as the node of `p` and `d ()` is `c ^ p`, then `fill d T` is a nonempty
+table correct as the node of `p`. -/
 theorem fill_good {n : Nat} {c : ListPoly} {d : Unit → ListPoly} {T : PowTrie} {p : Nat}
     (hT : Good n c T p) (hd : d () = npow n c p p) : Good n c (fill d T) p ∧ fill d T ≠ .nil := by
   cases T with
@@ -363,6 +398,7 @@ def walkVal (n : Nat) (c : ListPoly) (q : Nat) : PowTrie → Nat → ListPoly
     if (q >>> i) % 2 = 1 then walkVal n c q (fill (fun _ => mul ze c) o) i
     else walkVal n c q (fill (fun _ => ze) z) i
 
+/-- `walkVal` returns the same polynomial component as `walk` for every input table. -/
 theorem walkVal_eq (n : Nat) (c : ListPoly) (q : Nat) :
     ∀ (i : Nat) (T : PowTrie), walkVal n c q T i = (walk n c q T i).1 := by
   intro i
@@ -376,6 +412,8 @@ theorem walkVal_eq (n : Nat) (c : ListPoly) (q : Nat) :
       simp only [walkVal, walk]
       split <;> exact ih _
 
+/-- If `q >>> i` is nonzero and `T` is nonempty and correct at that index, then `walk n c q T i`
+returns `c ^ q` and a nonempty table still correct at `q >>> i`. -/
 theorem walk_spec (n : Nat) (c : ListPoly) (q : Nat) :
     ∀ (i : Nat) (T : PowTrie), q >>> i ≠ 0 → T ≠ .nil → Good n c T (q >>> i) →
       (walk n c q T i).1 = npow n c q q ∧ (walk n c q T i).2 ≠ .nil ∧
@@ -429,9 +467,11 @@ theorem walk_spec (n : Nat) (c : ListPoly) (q : Nat) :
 /-- The root: the node of `1`, holding `c ^ 1` as `npow` forms it. -/
 def root (n : Nat) (c : ListPoly) : PowTrie := .node (mul (mul (const n 1) (const n 1)) c) .nil .nil
 
+/-- The root table is correct as the node of `1`. -/
 theorem root_good (n : Nat) (c : ListPoly) : Good n c (root n c) 1 :=
   ⟨by simp [npow], trivial, trivial⟩
 
+/-- Shifting a nonzero `q` right by `q.log2` leaves `1`. -/
 theorem shiftRight_log2 {q : Nat} (hq : q ≠ 0) : q >>> q.log2 = 1 := by
   rw [Nat.shiftRight_eq_div_pow]
   apply Nat.div_eq_of_lt_le
@@ -454,6 +494,7 @@ def insert (n : Nat) (c : ListPoly) (T : PowTrie) (q : Nat) : PowTrie :=
 /-- A table of powers of `c`: rooted at the node of `1`, every node correct. -/
 def Table (n : Nat) (c : ListPoly) (T : PowTrie) : Prop := T ≠ .nil ∧ Good n c T 1
 
+/-- On a table of powers of `c`, `pow n c T q` is `c ^ q`. -/
 theorem pow_eq {n : Nat} {c : ListPoly} {T : PowTrie} (hT : Table n c T) (q : Nat) :
     pow n c T q = npow n c q q := by
   unfold pow
@@ -464,6 +505,7 @@ theorem pow_eq {n : Nat} {c : ListPoly} {T : PowTrie} (hT : Table n c T) (q : Na
     rw [walkVal_eq]
     exact (walk_spec n c q _ T (by rw [h1]; omega) hT.1 (by rw [h1]; exact hT.2)).1
 
+/-- Inserting an exponent into a table of powers of `c` gives a table of powers of `c`. -/
 theorem insert_table {n : Nat} {c : ListPoly} {T : PowTrie} (hT : Table n c T) (q : Nat) :
     Table n c (insert n c T q) := by
   unfold insert
@@ -474,6 +516,8 @@ theorem insert_table {n : Nat} {c : ListPoly} {T : PowTrie} (hT : Table n c T) (
     obtain ⟨_, h2, h3⟩ := walk_spec n c q _ T (by rw [h1]; omega) hT.1 (by rw [h1]; exact hT.2)
     exact ⟨h2, by rw [← h1]; exact h3⟩
 
+/-- Inserting the exponents `lastExp m t.1` of the terms `t` of `ts`, one after another, into a
+table of powers of `c` gives a table of powers of `c`. -/
 theorem foldl_insert {n : Nat} {c : ListPoly} (ts : List (MvPoly.Kernel.Term Int)) (m : Nat) :
     ∀ {T : PowTrie}, Table n c T → Table n c (ts.foldl (fun T t => insert n c T (lastExp m t.1)) T) := by
   induction ts with
@@ -508,6 +552,9 @@ decreasing_by
   all_goals try simp
   all_goals first | omega | exact Formula.sizeOf_pos _
 
+/-- On `φ :: todo`, `xTermsGo n` starts at `a` and counts stored terms with positive exponent at
+coordinate `n` by `xTerms n φ a`. It returns that count if it is at least two and otherwise
+continues with `todo` from that count. -/
 theorem xTermsGo_cons (n : Nat) : ∀ (φ : Formula) (todo : List Formula) (a : Nat),
     xTermsGo n (φ :: todo) a =
       if 2 ≤ xTerms n φ a then xTerms n φ a else xTermsGo n todo (xTerms n φ a)
@@ -528,6 +575,9 @@ def xTermsCut (n : Nat) : Nat → @& Formula → Nat → Nat
   | k + 1, .and p q, a | k + 1, .or p q, a | k + 1, .iff p q, a =>
     let a := xTermsCut n k p a; if 2 ≤ a then a else xTermsCut n (k + 1) q a
 
+/-- For every cutoff `k`, starting from `a`, both visit leaves from left to right, add the number
+of stored terms with nonzero exponent at coordinate `n` for each atom they visit, and stop after a
+leaf if the count is at least two. -/
 theorem xTermsCut_eq (n : Nat) : ∀ (k : Nat) (φ : Formula) (a : Nat),
     xTermsCut n k φ a = xTerms n φ a
   | 0, φ, a => by rw [xTermsCut, xTermsGo_cons, xTermsGo]; split <;> rfl
@@ -539,6 +589,9 @@ theorem xTermsCut_eq (n : Nat) : ∀ (k : Nat) (φ : Formula) (a : Nat),
 /-- `xTerms` at bounded native stack (`xTerms_eq_xTermsImpl`). -/
 @[inline] def xTermsImpl (n : Nat) (φ : Formula) (a : Nat) : Nat := xTermsCut n 64 φ a
 
+/-- Starting from `a`, both visit leaves from left to right, add the number of stored terms with
+nonzero exponent at coordinate `n` for each atom they visit, and stop after a leaf if the count is
+at least two. -/
 @[csimp] theorem xTerms_eq_xTermsImpl : @xTerms = @xTermsImpl := by
   funext n φ a; exact (xTermsCut_eq n 64 φ a).symm
 
@@ -563,6 +616,7 @@ def powTable (n : Nat) (nc : Thunk ListPoly) (φ : Formula) : PowTrie :=
 /-- A table of powers of `c`, or the empty table, which holds nothing. -/
 def PowTable (n : Nat) (c : ListPoly) (T : PowTrie) : Prop := T = .nil ∨ PowTrie.Table n c T
 
+/-- `tableOf n nc ps` is empty or a table of powers of `nc.get`. -/
 theorem tableOf_spec (n : Nat) (nc : Thunk ListPoly) (ps : List ListPoly) :
     PowTable n nc.get (tableOf n nc ps) := by
   unfold tableOf
@@ -585,6 +639,7 @@ theorem tableOf_spec (n : Nat) (nc : Thunk ListPoly) (ps : List ListPoly) :
         | node v z o => exact hT.resolve_left nofun
       exact Or.inr (PowTrie.foldl_insert _ _ h0)
 
+/-- `powTable n nc φ` is empty or a table of powers of `nc.get`. -/
 theorem powTable_spec (n : Nat) (nc : Thunk ListPoly) (φ : Formula) :
     PowTable n nc.get (powTable n nc φ) :=
   tableOf_spec n nc _
@@ -598,6 +653,10 @@ def rowWith (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (e : Nat)
      | .nil => npow n nc.get k k
      | T => PowTrie.pow n nc.get T k)
 
+/-- Given an empty table or a correct table of powers of `nc.get`, both rows multiply the
+monomial formed from the first `n` exponents of `t`, with coefficient `t.2 * b^(e - k)`, by the
+`k`-th power of `nc.get`, where `k` is the exponent at coordinate `n` and `e - k` is truncated at
+zero. -/
 theorem rowWith_eq {n : Nat} {b : Int} {nc : Thunk ListPoly} {T : PowTrie}
     (hT : PowTable n nc.get T) (e : Nat) (t : MvPoly.Kernel.Term Int) :
     rowWith n b nc T e t = row n b nc.get e t := by
@@ -617,6 +676,8 @@ def substWithTable (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie)
 /-- `-c`, deferred. -/
 def negThunk (c : ListPoly) : Thunk ListPoly := Thunk.mk fun _ => neg c
 
+/-- Given a table of powers of `-c`, or the empty table, `substWithTable` at `negThunk c` is
+`substWith n b c (scale n p) p`. -/
 theorem substWithTable_eq {n : Nat} {b : Int} {c : ListPoly} {T : PowTrie}
     (hT : PowTable n (negThunk c).get T) (p : ListPoly) :
     substWithTable n b (negThunk c) T p = substWith n b c (scale n p) p := by
@@ -657,6 +718,8 @@ def substAtom (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (p : ListP
     MvPoly.Kernel.normalize (p.map fun t => (t.1.take n, t.2))
     else substWithTable n b nc T p) cmp
 
+/-- `substFormulaWith n b nc T φ` is `Formula.rebuild` of `φ`, with atoms mapped by `substAtom`
+and the connectives by `mkNot`, `mkAnd`, `mkOr` and `mkIff`. -/
 theorem substFormulaWith_eq_rebuild (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie)
     (φ : Formula) :
     substFormulaWith n b nc T φ =
@@ -677,6 +740,13 @@ def substFormulaCut (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) :
   | k + 1, .iff p q =>
     mkIff (substFormulaCut n b nc T k p) (substFormulaCut n b nc T k q)
 
+/-- For every depth cutoff, both rebuild the formula with constant folding. For an atom polynomial
+`p` with any stored term whose exponent at coordinate `n` is positive, both sum the rows of every
+term of `p`, each the product of the monomial with the term's first `n` exponents and its
+coefficient times `b ^ (scale n p - k)`, and the polynomial returned for exponent `k` by the power
+lookup, where `k` is the term's exponent at coordinate `n`. An empty table computes the powers
+directly. When every stored exponent of `p` at `n` is zero, both truncate the exponent vectors to
+their first `n` entries and normalize. -/
 theorem substFormulaCut_eq (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) :
     ∀ (k : Nat) (φ : Formula), substFormulaCut n b nc T k φ = substFormulaWith n b nc T φ
   | 0, φ => by rw [substFormulaCut, Formula.rebuildGo_single, substFormulaWith_eq_rebuild]
@@ -693,6 +763,13 @@ theorem substFormulaCut_eq (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTri
     (φ : Formula) : Formula :=
   substFormulaCut n b nc T 64 φ
 
+/-- Both rebuild the formula with constant folding. For an atom polynomial `p` with any stored term
+whose exponent at coordinate `n` is positive, both sum the rows of every term of `p`, each the
+product of the monomial with the term's first `n` exponents and its coefficient times
+`b ^ (scale n p - k)`, and the polynomial returned for exponent `k` by the power lookup, where `k`
+is the term's exponent at coordinate `n`. An empty table computes the powers directly. When every
+stored exponent of `p` at `n` is zero, both truncate the exponent vectors to their first `n`
+entries and normalize. -/
 @[csimp] theorem substFormulaWith_eq_substFormulaWithImpl :
     @substFormulaWith = @substFormulaWithImpl := by
   funext n b nc T φ; exact (substFormulaCut_eq n b nc T 64 φ).symm
@@ -702,6 +779,8 @@ def keepAtom (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (p : ListPo
     (cmp : Cmp) : Formula :=
   mkAtom (if lastDegree n p = 0 then p else substWithTable n b nc T p) cmp
 
+/-- `substKeepWith n b nc T φ` is `Formula.rebuild` of `φ`, with atoms mapped by `keepAtom` and
+the connectives by `mkNot`, `mkAnd`, `mkOr` and `mkIff`. -/
 theorem substKeepWith_eq_rebuild (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie)
     (φ : Formula) :
     substKeepWith n b nc T φ = Formula.rebuild (keepAtom n b nc T) .tt .ff mkNot mkAnd mkOr mkIff φ := by
@@ -721,6 +800,13 @@ def substKeepCut (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) :
   | k + 1, .iff p q =>
     mkIff (substKeepCut n b nc T k p) (substKeepCut n b nc T k q)
 
+/-- For every depth cutoff, both rebuild the formula with constant folding. For an atom polynomial
+`p` with any stored term whose exponent at coordinate `n` is positive, both sum the rows of every
+term of `p`, each the product of the monomial with the term's first `n` exponents and its
+coefficient times `b ^ (scale n p - k)`, and the polynomial returned for exponent `k` by the power
+lookup, where `k` is the term's exponent at coordinate `n`. An empty table computes the powers
+directly. When every stored exponent of `p` at `n` is zero, both pass `p` unchanged to
+`mkAtom`. -/
 theorem substKeepCut_eq (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) :
     ∀ (k : Nat) (φ : Formula), substKeepCut n b nc T k φ = substKeepWith n b nc T φ
   | 0, φ => by rw [substKeepCut, Formula.rebuildGo_single, substKeepWith_eq_rebuild]
@@ -736,9 +822,17 @@ theorem substKeepCut_eq (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) 
     (φ : Formula) : Formula :=
   substKeepCut n b nc T 64 φ
 
+/-- Both rebuild the formula with constant folding. For an atom polynomial `p` with any stored term
+whose exponent at coordinate `n` is positive, both sum the rows of every term of `p`, each the
+product of the monomial with the term's first `n` exponents and its coefficient times
+`b ^ (scale n p - k)`, and the polynomial returned for exponent `k` by the power lookup, where `k`
+is the term's exponent at coordinate `n`. An empty table computes the powers directly. When every
+stored exponent of `p` at `n` is zero, both pass `p` unchanged to `mkAtom`. -/
 @[csimp] theorem substKeepWith_eq_substKeepWithImpl : @substKeepWith = @substKeepWithImpl := by
   funext n b nc T φ; exact (substKeepCut_eq n b nc T 64 φ).symm
 
+/-- Given a table of powers of `-c`, or the empty table, `substFormulaWith` at `negThunk c` is
+`substFormula n b c`. -/
 theorem substFormulaWith_eq {n : Nat} {b : Int} {c : ListPoly} {T : PowTrie}
     (hT : PowTable n (negThunk c).get T) (φ : Formula) :
     substFormulaWith n b (negThunk c) T φ = substFormula n b c φ := by
@@ -753,6 +847,8 @@ theorem substFormulaWith_eq {n : Nat} {b : Int} {c : ListPoly} {T : PowTrie}
   | and p q ihp ihq | or p q ihp ihq | iff p q ihp ihq =>
     simp only [substFormulaWith, substFormula, ihp, ihq]
 
+/-- Given a table of powers of `-c`, or the empty table, `substKeepWith` at `negThunk c` is
+`substKeep n b c`. -/
 theorem substKeepWith_eq {n : Nat} {b : Int} {c : ListPoly} {T : PowTrie}
     (hT : PowTable n (negThunk c).get T) (φ : Formula) :
     substKeepWith n b (negThunk c) T φ = substKeep n b c φ := by
@@ -783,6 +879,13 @@ def substKeepImpl (n : Nat) (b : Int) (c : ListPoly) (φ : Formula) : Formula :=
     substKeepWith n b nc (powTable n nc φ) φ
   else substKeepWith n b (Thunk.pure (neg c)) .nil φ
 
+/-- Both form the same scaled polynomial substitution. For an atom polynomial `p` with any stored
+term whose exponent at coordinate `n` is positive, both sum the rows of every term of `p`: each
+retains the term's first `n` exponents and multiplies its coefficient by `b ^ (scale n p - k)` and
+its monomial by `(-c) ^ k`, where `k` is the term's exponent at coordinate `n`. When every stored
+exponent of `p` at `n` is zero, both truncate the exponent vectors to their first `n` entries and
+normalize. `substFormulaImpl` computes `-c` at most once and shares its powers when at least two
+stored term occurrences have positive exponent at `n`. -/
 @[csimp] theorem substFormula_eq_substFormulaImpl : @substFormula = @substFormulaImpl := by
   funext n b c φ
   unfold substFormulaImpl
@@ -790,6 +893,13 @@ def substKeepImpl (n : Nat) (b : Int) (c : ListPoly) (φ : Formula) : Formula :=
   · exact (substFormulaWith_eq (powTable_spec n (negThunk c) φ) φ).symm
   · exact (substFormulaWith_eq (c := c) (Or.inl rfl) φ).symm
 
+/-- Both form the same scaled polynomial substitution. For an atom polynomial `p` with any stored
+term whose exponent at coordinate `n` is positive, both sum the rows of every term of `p`: each
+retains the term's first `n` exponents and multiplies its coefficient by `b ^ (scale n p - k)` and
+its monomial by `(-c) ^ k`, where `k` is the term's exponent at coordinate `n`. When every stored
+exponent of `p` at `n` is zero, both pass `p` unchanged to `mkAtom`. `substKeepImpl` computes `-c`
+at most once and shares its powers when at least two stored term occurrences have positive
+exponent at `n`. -/
 @[csimp] theorem substKeep_eq_substKeepImpl : @substKeep = @substKeepImpl := by
   funext n b c φ
   unfold substKeepImpl
@@ -806,6 +916,7 @@ the kernel, so it uses `Nat` division and comparison and forms no large power. -
 def capMul (cap a b : Nat) : Nat :=
   if a = 0 then 0 else if cap / a < b then cap + 1 else min (a * b) (cap + 1)
 
+/-- `capMul cap a b` is `min (a * b) (cap + 1)`. -/
 theorem capMul_eq (cap a b : Nat) : capMul cap a b = min (a * b) (cap + 1) := by
   unfold capMul
   split
@@ -828,6 +939,8 @@ where
     | 0, acc => acc
     | k + 1, acc => if cap < acc then cap + 1 else go k (capMul cap acc a)
 
+/-- For `2 ≤ a`, `k` steps of `capPow.go` from `min (a ^ j) (cap + 1)` give
+`min (a ^ (j + k)) (cap + 1)`. -/
 theorem capPow_go (cap a : Nat) (ha : 2 ≤ a) :
     ∀ k j, capPow.go cap a k (min (a ^ j) (cap + 1)) = min (a ^ (j + k)) (cap + 1)
   | 0, j => rfl
@@ -840,6 +953,7 @@ theorem capPow_go (cap a : Nat) (ha : 2 ≤ a) :
       rw [capMul_eq, hj, ← Nat.pow_succ, capPow_go cap a ha k (j + 1),
         show j + 1 + k = j + (k + 1) by omega]
 
+/-- `capPow cap a k` is `min (a ^ k) (cap + 1)`. -/
 theorem capPow_eq (cap a k : Nat) : capPow cap a k = min (a ^ k) (cap + 1) := by
   cases k with
   | zero => simp [capPow]
@@ -868,6 +982,8 @@ def capPowSq (cap a k : Nat) : Option Nat :=
 termination_by k
 decreasing_by omega
 
+/-- For `1 ≤ a` and `1 ≤ cap`, `capPowSq cap a k` is `some (a ^ k)` when `a ^ k ≤ cap`, and
+`none` otherwise. -/
 theorem capPowSq_eq (cap a : Nat) (ha : 1 ≤ a) (hc : 1 ≤ cap) (k : Nat) :
     capPowSq cap a k = if a ^ k ≤ cap then some (a ^ k) else none := by
   induction k using Nat.strongRecOn with
@@ -919,6 +1035,9 @@ where
     | 0, acc => acc
     | k + 1, acc => if cap < acc then cap + 1 else go k (capMul cap acc a)
 
+/-- `capPowShort cap a k` and `capPow cap a k` both return `min (a ^ k) (cap + 1)`. They return
+`1` at exponent zero, return `a` for positive exponents when `a ≤ 1`, and use the same capped
+multiplication loop otherwise. -/
 theorem capPowShort_eq (cap a k : Nat) : capPowShort cap a k = capPow cap a k := by
   have hgo : ∀ k acc, capPowShort.go cap a k acc = capPow.go cap a k acc := by
     intro k
@@ -934,6 +1053,8 @@ theorem capPowShort_eq (cap a k : Nat) : capPowShort cap a k = capPow cap a k :=
 def capPowImpl (cap a k : Nat) : Nat :=
   if k < 8 then capPowShort cap a k else capPowLarge cap a k
 
+/-- `capPow cap a k` and `capPowLarge cap a k` are both `min (a ^ k) (cap + 1)`, the latter by
+repeated squaring for `2 ≤ a ≤ cap` and `0 < k ≤ cap.log2`. -/
 theorem capPow_eq_capPowLarge (cap a k : Nat) : capPow cap a k = capPowLarge cap a k := by
   rw [capPow_eq, capPowLarge]
   split
@@ -959,6 +1080,8 @@ theorem capPow_eq_capPowLarge (cap a k : Nat) : capPow cap a k = capPowLarge cap
           · simp only [h, ↓reduceIte]; omega
           · simp only [h, ↓reduceIte]; omega
 
+/-- Both functions return `min (a ^ k) (cap + 1)`, with `capPowImpl` selecting `capPowShort` for
+`k < 8` and `capPowLarge` otherwise. -/
 @[csimp] theorem capPow_eq_capPowImpl : @capPow = @capPowImpl := by
   funext cap a k
   rw [capPowImpl]
@@ -969,6 +1092,8 @@ theorem capPow_eq_capPowLarge (cap a k : Nat) : capPow cap a k = capPowLarge cap
 /-- The number of 64-bit words of `v`, at least one. -/
 noncomputable def words (v : Nat) : Nat := go v v 1
 where
+  /-- `acc` plus the number of divisions by `2^64` that bring `v` below `2^64`, taking at most
+`fuel` steps. -/
   go : Nat → Nat → Nat → Nat
     | 0, _, acc => acc
     | fuel + 1, v, acc => if v < 18446744073709551616 then acc else go fuel (v / 18446744073709551616) (acc + 1)
@@ -976,21 +1101,25 @@ where
 /-- The bit length of `v`. -/
 noncomputable def bitLen (v : Nat) : Nat := go v v 0
 where
+  /-- `acc` plus the number of halvings that bring `v` to zero, taking at most `fuel` steps. -/
   go : Nat → Nat → Nat → Nat
     | 0, _, acc => acc
     | fuel + 1, v, acc => if v = 0 then acc else go fuel (v / 2) (acc + 1)
 
+/-- Halving `v` lowers its base-2 logarithm by one, truncated at zero. -/
 theorem log2_div_two (v : Nat) : (v / 2).log2 = v.log2 - 1 := by
   rw [Nat.log2_def v]
   split
   · omega
   · rw [show v / 2 = 0 by omega, Nat.log2_zero]
 
+/-- Dividing `v` by `2 ^ j` lowers its base-2 logarithm by `j`, truncated at zero. -/
 theorem log2_div_pow (v j : Nat) : (v / 2 ^ j).log2 = v.log2 - j := by
   induction j with
   | zero => simp
   | succ j ih => rw [Nat.pow_succ, ← Nat.div_div_eq_div_mul, log2_div_two, ih]; omega
 
+/-- With fuel `v ≤ fuel`, `words.go fuel v acc` is `acc + v.log2 / 64`. -/
 theorem words_go (fuel v acc : Nat) (h : v ≤ fuel) : words.go fuel v acc = acc + v.log2 / 64 := by
   induction fuel generalizing v acc with
   | zero => rw [show v = 0 by omega]; simp [words.go, Nat.log2_zero]
@@ -1007,6 +1136,8 @@ theorem words_go (fuel v acc : Nat) (h : v ≤ fuel) : words.go fuel v acc = acc
       rw [ih _ _ (by omega), hL, log2_div_pow]
       omega
 
+/-- With fuel `v ≤ fuel`, `bitLen.go fuel v acc` is `acc` plus the bit length of `v`: `0` for
+`v = 0`, and `v.log2 + 1` otherwise. -/
 theorem bitLen_go (fuel v acc : Nat) (h : v ≤ fuel) :
     bitLen.go fuel v acc = acc + (if v = 0 then 0 else v.log2 + 1) := by
   induction fuel generalizing v acc with
@@ -1027,10 +1158,14 @@ def wordsImpl (v : Nat) : Nat := v.log2 / 64 + 1
 /-- `bitLen` through the compiled `Nat.log2` (`bitLen_eq_bitLenImpl`). -/
 def bitLenImpl (v : Nat) : Nat := if v = 0 then 0 else v.log2 + 1
 
+/-- `words v` and `wordsImpl v` are both the number of 64-bit words of `v`, at least one, which
+`wordsImpl` computes as `v.log2 / 64 + 1`. -/
 @[csimp] theorem words_eq_wordsImpl : @words = @wordsImpl := by
   funext v
   rw [words, words_go _ _ _ (Nat.le_refl v), wordsImpl, Nat.add_comm]
 
+/-- `bitLen v` and `bitLenImpl v` are both the bit length of `v`, `0` for `v = 0` and
+`v.log2 + 1` otherwise, which `bitLenImpl` reads from `Nat.log2`. -/
 @[csimp] theorem bitLen_eq_bitLenImpl : @bitLen = @bitLenImpl := by
   funext v
   rw [bitLen, bitLen_go _ _ _ (Nat.le_refl v), bitLenImpl, Nat.zero_add]
@@ -1064,6 +1199,7 @@ def satSum {α : Type} (C : Nat) (f : α → Nat) (acc : Nat) : List α → Nat
   | [] => acc
   | x :: xs => if C ≤ acc then C else satSum C f (min C (acc + f x)) xs
 
+/-- For `acc ≤ C`, `satSum C f acc xs` is `min C (acc + (xs.map f).sum)`. -/
 theorem satSum_eq {α : Type} (C : Nat) (f : α → Nat) (xs : List α) :
     ∀ acc, acc ≤ C → satSum C f acc xs = min C (acc + (xs.map f).sum) := by
   induction xs with
@@ -1076,6 +1212,8 @@ theorem satSum_eq {α : Type} (C : Nat) (f : α → Nat) (xs : List α) :
     · rw [ih _ (Nat.min_le_left _ _)]
       omega
 
+/-- Folding the saturating sum `min C (w + f x)` over `xs` from `0` gives
+`min C (xs.map f).sum`. -/
 theorem foldr_capAdd {α : Type} (C : Nat) (f : α → Nat) (xs : List α) :
     xs.foldr (fun x w => min C (w + f x)) 0 = min C (xs.map f).sum := by
   induction xs with
@@ -1104,6 +1242,8 @@ def workOf (cap : Nat) (b : Int) (c : ListPoly) (ks : List (Nat × Nat)) : Nat :
   let g := growth (tc * cmax)
   satSum (cap + 1) (fun ek : Nat × Nat => rowCost cap a bw g ek.1 ek.2) 0 ks
 
+/-- Both sum the estimated row cost of every stored term of every atom occurrence, using its
+polynomial's scale and its exponent at coordinate `n`, and cap the sum at `cap + 1`. -/
 theorem formulaWork_eq_workOf (n cap : Nat) (b : Int) (c : ListPoly) (φ : Formula) :
     formulaWork n cap b c φ = workOf cap b c (rowExps n φ) := by
   simp only [formulaWork, workOf, rowExps, work, rowWork, rowCost]
@@ -1130,6 +1270,8 @@ def workFused (n cap : Nat) (r : Nat → Nat → Nat) (acc : Nat) : List ListPol
       workFused n cap r
         (satSum (cap + 1) (fun t : MvPoly.Kernel.Term Int => r e (lastExp n t.1)) acc p) ps
 
+/-- For `acc ≤ cap + 1`, `workFused n cap r acc ps` is the `satSum` from `acc` of `r` over the
+pairs `(scale n p, lastExp n t.1)` of the terms `t` of the polynomials `p` of `ps`. -/
 theorem workFused_eq (n cap : Nat) (r : Nat → Nat → Nat) :
     ∀ (ps : List ListPoly) (acc : Nat), acc ≤ cap + 1 →
       workFused n cap r acc ps = satSum (cap + 1) (fun ek : Nat × Nat => r ek.1 ek.2) acc
@@ -1162,6 +1304,8 @@ def formulaWorkImpl (n cap : Nat) (b : Int) (c : ListPoly) (φ : Formula) : Nat 
   let g := growth (tc * cmax)
   workFused n cap (rowCost cap a bw g) 0 (Formula.polys φ)
 
+/-- Both functions give the same capped substitution-work estimate, with `formulaWorkImpl`
+accumulating row costs directly over the collected atom polynomials. -/
 @[csimp] theorem formulaWork_eq_formulaWorkImpl : @formulaWork = @formulaWorkImpl := by
   funext n cap b c φ
   rw [formulaWork_eq_workOf, formulaWorkImpl, workFused_eq _ _ _ _ _ (Nat.zero_le _)]
@@ -1210,6 +1354,9 @@ def tryPivotsWith (n : Nat) (fits : Formula → Bool) (φ : Formula) (ks : Thunk
       else tryPivotsWith n fits φ ks false cap ps
     | none => tryPivotsWith n fits φ ks first cap ps
 
+/-- With `rowExps n φ` supplied to `tryPivotsWith`, both searches return the substitution from the
+first linear pivot whose estimated work fits the remaining cap and whose result passes `fits`, or
+`none` if no pivot qualifies. The result agrees for either value of `first`. -/
 theorem tryPivots_eq_tryPivotsWith (n : Nat) (fits : Formula → Bool) (φ : Formula) :
     ∀ (first : Bool) (cap : Nat) (ps : List ListPoly),
       tryPivots n fits φ cap ps =
@@ -1241,6 +1388,10 @@ def tryPivotsImpl (n : Nat) (fits : Formula → Bool) (φ : Formula) (cap : Nat)
     (ps : List ListPoly) : Option Formula :=
   tryPivotsWith n fits φ (Thunk.mk fun _ => rowExps n φ) true cap ps
 
+/-- Both searches return the first linear pivot's substitution that fits the remaining work
+budget and passes `fits`, or `none` if no pivot qualifies. The implementation accumulates the
+first estimate over the collected atom polynomials and reuses the row-exponent list for later
+estimates. -/
 @[csimp] theorem tryPivots_eq_tryPivotsImpl : @tryPivots = @tryPivotsImpl := by
   funext n fits φ cap ps
   exact tryPivots_eq_tryPivotsWith n fits φ true cap ps
@@ -1292,6 +1443,7 @@ def lastNZ : Nat → List Nat → Nat
     let d := lastNZ k e
     if d = 0 ∧ a = 0 then 0 else d + 1
 
+/-- If entry `j < k` of `e` is nonzero, then `j < lastNZ k e`. -/
 theorem lt_lastNZ : ∀ {k : Nat} {e : List Nat} {j : Nat}, lastExp j e ≠ 0 → j < k →
     j < lastNZ k e
   | 0, _, _, _, hj => absurd hj (Nat.not_lt_zero _)
@@ -1312,6 +1464,7 @@ def lastNZGo : Nat → List Nat → Nat → Nat → Nat
   | _ + 1, [], _, last => last
   | k + 1, a :: e, i, last => lastNZGo k e (i + 1) (if a = 0 then last else i + 1)
 
+/-- `lastNZGo k e i last` is `last` when `lastNZ k e = 0`, and `i + lastNZ k e` otherwise. -/
 theorem lastNZGo_eq : ∀ (k : Nat) (e : List Nat) (i last : Nat),
     lastNZGo k e i last = if lastNZ k e = 0 then last else i + lastNZ k e
   | 0, _, _, _ => by simp [lastNZGo, lastNZ]
@@ -1324,12 +1477,15 @@ theorem lastNZGo_eq : ∀ (k : Nat) (e : List Nat) (i last : Nat),
 /-- `lastNZ` by the tail-recursive `lastNZGo` (`lastNZ_eq_lastNZImpl`). -/
 @[inline] def lastNZImpl (k : Nat) (e : List Nat) : Nat := lastNZGo k e 0 0
 
+/-- `lastNZ k e` and `lastNZImpl k e` are both one past the index of the last nonzero entry among
+the first `k` entries of `e`, or `0` if there is none; `lastNZImpl` is tail-recursive. -/
 @[csimp] theorem lastNZ_eq_lastNZImpl : @lastNZ = @lastNZImpl := by
   funext k e; rw [lastNZImpl, lastNZGo_eq]; split <;> simp_all
 
 /-- A bound past the coordinates below `k` in which `p` has positive degree. -/
 def top (k : Nat) (p : ListPoly) : Nat := p.foldr (fun t d => max (lastNZ k t.1) d) 0
 
+/-- If `top k p ≤ j < k`, then `p` has degree zero in coordinate `j`. -/
 theorem lastDegree_top {k : Nat} {p : ListPoly} {j : Nat} (h : top k p ≤ j) (hj : j < k) :
     lastDegree j p = 0 := by
   induction p with
@@ -1353,6 +1509,8 @@ def manyX (n : Nat) (ps : List ListPoly) : Bool :=
 def atIndex (L : List ListPoly) (i : Nat) : Nat ⊕ ListPoly :=
   if h : i < L.length then .inr L[i] else .inl (i - L.length)
 
+/-- Indexing `L ++ L'` returns the right injection of the entry when `i` falls in `L`, or looks
+up the leftover index `i - L.length` in `L'`. -/
 theorem atIndex_append (L L' : List ListPoly) (i : Nat) :
     atIndex (L ++ L') i = match atIndex L i with
       | .inr p => .inr p
@@ -1370,6 +1528,7 @@ def isEq : Bool → Cmp → Bool
   | false, .eq | true, .ne => true
   | _, _ => false
 
+/-- The equations of the atom `p c` are `[p]` when `isEq b c`, and `[]` otherwise. -/
 theorem equations_atom (b : Bool) (p : ListPoly) (c : Cmp) :
     equations b (.atom p c) = if isEq b c then [p] else [] := by
   cases b <;> cases c <;> rfl
@@ -1388,6 +1547,8 @@ def eqGo : List (Bool × Formula) → Nat → Nat ⊕ ListPoly
 termination_by l => (l.map fun x => sizeOf x.2).sum
 decreasing_by all_goals (simp_wf; (try simp only [List.map_cons, List.sum_cons]); try omega)
 
+/-- Indexing `p :: L` at zero returns `.inr p`, and any positive index `i` delegates to `L` at
+`i - 1`. -/
 theorem atIndex_cons (p : ListPoly) (L : List ListPoly) (i : Nat) :
     atIndex (p :: L) i = if i = 0 then .inr p else atIndex L (i - 1) := by
   unfold atIndex
@@ -1397,6 +1558,7 @@ theorem atIndex_cons (p : ListPoly) (L : List ListPoly) (i : Nat) :
     simp only [List.length_cons, Nat.add_lt_add_iff_right, List.getElem_cons_succ,
       Nat.add_sub_cancel, Nat.add_sub_add_right, Nat.add_one_ne_zero, ↓reduceIte]
 
+/-- `eqGo l i` is `atIndex` at `i` of the concatenated equations of the pending formulas `l`. -/
 theorem eqGo_eq : ∀ (l : List (Bool × Formula)) (i : Nat),
     eqGo l i = atIndex (l.flatMap fun x => equations x.1 x.2) i
   | [], i => by simp [eqGo, atIndex]
@@ -1441,6 +1603,8 @@ decreasing_by all_goals (simp_wf; (try simp only [List.map_cons, List.sum_cons])
 equation. -/
 def eqAt (b : Bool) (φ : Formula) (i : Nat) : Nat ⊕ ListPoly := eqGo [(b, φ)] i
 
+/-- For the equation list `L = equations b φ`, a zero-based index `i` returns `.inr L[i]` when in
+range and `.inl (i - L.length)` otherwise. -/
 theorem eqAt_eq (φ : Formula) (b : Bool) (i : Nat) : eqAt b φ i = atIndex (equations b φ) i := by
   simp [eqAt, eqGo_eq]
 
@@ -1449,6 +1613,7 @@ def pick : Nat ⊕ ListPoly → ListPoly
   | .inr p => p
   | .inl _ => []
 
+/-- `pick (atIndex L i)` is `L.getD i []`. -/
 theorem pick_atIndex (L : List ListPoly) (i : Nat) : pick (atIndex L i) = L.getD i [] := by
   unfold atIndex
   split
@@ -1489,6 +1654,7 @@ def mark : Formula → Marked
   | .or φ ψ => .or (mark φ) (mark ψ)
   | .iff φ ψ => .iff (mark φ) (mark ψ)
 
+/-- Erasing the bounds of `mark φ` gives back `φ`. -/
 theorem erase_mark (φ : Formula) : (mark φ).erase = φ := by
   induction φ <;> simp_all [mark, erase]
 
@@ -1500,9 +1666,11 @@ def Good (k : Nat) : Marked → Prop
   | .not φ => Good k φ
   | .and φ ψ | .or φ ψ | .iff φ ψ => Good k φ ∧ Good k ψ
 
+/-- `mark φ` carries no bounds, so its bounds are correct below every arity. -/
 theorem good_mark (k : Nat) (φ : Formula) : (mark φ).Good k := by
   induction φ <;> simp_all [mark, Good]
 
+/-- Bounds correct below the arity `k` are correct below every `k' ≤ k`. -/
 theorem Good.mono {k k' : Nat} (hk : k' ≤ k) {φ : Marked} (h : φ.Good k) : φ.Good k' := by
   induction φ with
   | atom p c d =>
@@ -1553,12 +1721,14 @@ def bicond (φ ψ : Marked) : Marked :=
   | φ, .ff => negate φ
   | φ, ψ => .iff φ ψ
 
+/-- Erasing the bound of `atomOf k p c` gives `mkAtom p c`. -/
 theorem erase_atomOf (k : Nat) (p : ListPoly) (c : Cmp) : (atomOf k p c).erase = mkAtom p c := by
   unfold atomOf mkAtom
   cases constVal? p with
   | none => rfl
   | some v => dsimp only; split <;> rfl
 
+/-- The bound of `atomOf k p c` is correct below `k`. -/
 theorem good_atomOf (k : Nat) (p : ListPoly) (c : Cmp) : (atomOf k p c).Good k := by
   unfold atomOf
   cases h : constVal? p with
@@ -1569,29 +1739,37 @@ theorem good_atomOf (k : Nat) (p : ListPoly) (c : Cmp) : (atomOf k p c).Good k :
     · exact ⟨h, fun _ hj hd => lastDegree_top hd hj⟩
   | some v => dsimp only; split <;> trivial
 
+/-- Erasing `φ.negate` gives `mkNot φ.erase`. -/
 theorem erase_negate (φ : Marked) : φ.negate.erase = mkNot φ.erase := by
   cases φ <;> rfl
 
+/-- Erasing `conj φ ψ` gives `mkAnd φ.erase ψ.erase`. -/
 theorem erase_conj (φ ψ : Marked) : (conj φ ψ).erase = mkAnd φ.erase ψ.erase := by
   cases φ <;> cases ψ <;> rfl
 
+/-- Erasing `disj φ ψ` gives `mkOr φ.erase ψ.erase`. -/
 theorem erase_disj (φ ψ : Marked) : (disj φ ψ).erase = mkOr φ.erase ψ.erase := by
   cases φ <;> cases ψ <;> rfl
 
+/-- Erasing `bicond φ ψ` gives `mkIff φ.erase ψ.erase`. -/
 theorem erase_bicond (φ ψ : Marked) : (bicond φ ψ).erase = mkIff φ.erase ψ.erase := by
   cases φ <;> cases ψ <;> rfl
 
+/-- If the bounds of `φ` are correct below `k`, so are those of `φ.negate`. -/
 theorem good_negate {k : Nat} {φ : Marked} (h : φ.Good k) : φ.negate.Good k := by
   cases φ <;> simp_all [negate, Good]
 
+/-- If the bounds of `φ` and `ψ` are correct below `k`, so are those of `bicond φ ψ`. -/
 theorem good_bicond {k : Nat} {φ ψ : Marked} (h : φ.Good k) (h' : ψ.Good k) :
     (bicond φ ψ).Good k := by
   cases φ <;> cases ψ <;> simp_all [bicond, negate, Good]
 
+/-- If the bounds of `φ` and `ψ` are correct below `k`, so are those of `conj φ ψ`. -/
 theorem good_conj {k : Nat} {φ ψ : Marked} (h : φ.Good k) (h' : ψ.Good k) :
     (conj φ ψ).Good k := by
   cases φ <;> cases ψ <;> simp_all [conj, Good]
 
+/-- If the bounds of `φ` and `ψ` are correct below `k`, so are those of `disj φ ψ`. -/
 theorem good_disj {k : Nat} {φ ψ : Marked} (h : φ.Good k) (h' : ψ.Good k) :
     (disj φ ψ).Good k := by
   cases φ <;> cases ψ <;> simp_all [disj, Good]
@@ -1622,6 +1800,8 @@ def eqAt : Bool → Marked → Nat → Nat ⊕ ListPoly
     | .inl j => eqAt true ψ j
   | _, _, i => .inl i
 
+/-- For the equation list `L = equations b φ.erase`, a zero-based index `i` returns `.inr L[i]`
+when in range and `.inl (i - L.length)` otherwise. -/
 theorem eqAt_eq (φ : Marked) :
     ∀ (b : Bool) (i : Nat), eqAt b φ i = atIndex (equations b φ.erase) i := by
   induction φ with
@@ -1657,6 +1837,8 @@ def step (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (k : Nat) : Mar
   | .or φ ψ => disj (step n b nc T k φ) (step n b nc T k ψ)
   | .iff φ ψ => bicond (step n b nc T k φ) (step n b nc T k ψ)
 
+/-- For `k ≤ n`, a table of powers of `-c` or the empty table, and `φ` with bounds correct
+below `n + 1`, `step` erases to `substKeep n b c φ.erase` and has bounds correct below `k`. -/
 theorem step_eq {n : Nat} {b : Int} {c : ListPoly} {T : PowTrie} {k : Nat} (hk : k ≤ n)
     (hT : PowTable n (negThunk c).get T) :
     ∀ φ : Marked, φ.Good (n + 1) →
@@ -1707,10 +1889,6 @@ theorem step_eq {n : Nat} {b : Int} {c : ListPoly} {T : PowTrie} {k : Nat} (hk :
 
 Compiled code runs `mark`, `erase`, `pending`, `eqAt` and `step` with at most a fixed
 number of native frames, through the twins below. -/
-
-theorem sizeOf_pos (φ : Marked) : 0 < sizeOf φ := by
-  cases φ <;> simp only [atom.sizeOf_spec, tt.sizeOf_spec, ff.sizeOf_spec, not.sizeOf_spec,
-    and.sizeOf_spec, or.sizeOf_spec, iff.sizeOf_spec] <;> omega
 
 /-- `φ` folded bottom-up into `β`: atoms by `g`, `true` and `false` by `t` and `f`, and the
 connectives by `onNot`, `onAnd` and `onOr`. -/
@@ -1772,8 +1950,10 @@ termination_by todo => (todo.map Build.cost).sum
 decreasing_by
   all_goals simp_wf
   all_goals simp [Build.cost]
-  all_goals first | omega | exact sizeOf_pos _
+  all_goals omega
 
+/-- With `.visit φ` first, `rebuildGo` pushes the value of `φ` under `rebuild` with the same
+callbacks onto `rs` and continues with `todo`. -/
 theorem rebuildGo_visit {β : Type} (g : ListPoly → Cmp → Option Nat → β) (t f : β)
     (onNot : β → β) (onAnd onOr onIff : β → β → β) (d : β) :
     ∀ (φ : Marked) (todo : List Build) (rs : List β),
@@ -1792,11 +1972,14 @@ theorem rebuildGo_visit {β : Type} (g : ListPoly → Cmp → Option Nat → β)
     rw [rebuildGo, rebuildGo_visit g t f onNot onAnd onOr onIff d φ,
       rebuildGo_visit g t f onNot onAnd onOr onIff d ψ, rebuildGo]; rfl
 
+/-- `rebuildGo` on the single task `.visit φ`, with no results, is `rebuild` of `φ`. -/
 theorem rebuildGo_single {β : Type} (g : ListPoly → Cmp → Option Nat → β) (t f : β)
     (onNot : β → β) (onAnd onOr onIff : β → β → β) (d : β) (φ : Marked) :
     rebuildGo g t f onNot onAnd onOr onIff d [.visit φ] [] = rebuild g t f onNot onAnd onOr onIff φ := by
   rw [rebuildGo_visit, rebuildGo]
 
+/-- `mark φ` is `Formula.rebuild` of `φ`, with each atom given no bound and the connectives
+kept. -/
 theorem mark_eq_rebuild (φ : Formula) :
     mark φ = Formula.rebuild (fun p c => .atom p c none) .tt .ff .not .and .or .iff φ := by
   induction φ <;> simp only [mark, Formula.rebuild, *]
@@ -1813,6 +1996,7 @@ def markCut : Nat → @& Formula → Marked
   | k + 1, .or φ ψ => .or (markCut k φ) (markCut k ψ)
   | k + 1, .iff φ ψ => .iff (markCut k φ) (markCut k ψ)
 
+/-- For every depth `k`, `markCut k φ` and `mark φ` both give `φ` with no bound on any atom. -/
 theorem markCut_eq : ∀ (k : Nat) (φ : Formula), markCut k φ = mark φ
   | 0, φ => by rw [markCut, Formula.rebuildGo_single, mark_eq_rebuild]
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => rfl
@@ -1823,9 +2007,12 @@ theorem markCut_eq : ∀ (k : Nat) (φ : Formula), markCut k φ = mark φ
 /-- `mark` at bounded native stack (`mark_eq_markImpl`). -/
 @[inline] def markImpl (φ : Formula) : Marked := markCut 64 φ
 
+/-- `mark φ` and `markImpl φ` both give `φ` with no bound on any atom; `markImpl` does so at
+bounded native stack. -/
 @[csimp] theorem mark_eq_markImpl : @mark = @markImpl := by
   funext φ; exact (markCut_eq 64 φ).symm
 
+/-- `φ.erase` is `rebuild` of `φ`, with each atom's bound dropped and the connectives kept. -/
 theorem erase_eq_rebuild (φ : Marked) :
     φ.erase = rebuild (fun p c _ => .atom p c) .tt .ff .not .and .or .iff φ := by
   induction φ <;> simp only [erase, rebuild, *]
@@ -1842,6 +2029,8 @@ def eraseCut : Nat → @& Marked → Formula
   | k + 1, .or φ ψ => .or (eraseCut k φ) (eraseCut k ψ)
   | k + 1, .iff φ ψ => .iff (eraseCut k φ) (eraseCut k ψ)
 
+/-- For every depth `k`, `eraseCut k φ` and `φ.erase` both give `φ` with the bounds of its atoms
+dropped. -/
 theorem eraseCut_eq : ∀ (k : Nat) (φ : Marked), eraseCut k φ = φ.erase
   | 0, φ => by rw [eraseCut, rebuildGo_single, erase_eq_rebuild]
   | _ + 1, .atom _ _ _ | _ + 1, .tt | _ + 1, .ff => rfl
@@ -1852,6 +2041,8 @@ theorem eraseCut_eq : ∀ (k : Nat) (φ : Marked), eraseCut k φ = φ.erase
 /-- `erase` at bounded native stack (`erase_eq_eraseImpl`). -/
 @[inline] def eraseImpl (φ : Marked) : Formula := eraseCut 64 φ
 
+/-- `φ.erase` and `eraseImpl φ` both give `φ` with the bounds of its atoms dropped; `eraseImpl`
+does so at bounded native stack. -/
 @[csimp] theorem erase_eq_eraseImpl : @erase = @eraseImpl := by
   funext φ; exact (eraseCut_eq 64 φ).symm
 
@@ -1868,6 +2059,8 @@ def pendingGo (n : Nat) : List Marked → List ListPoly → List ListPoly
 termination_by todo => (todo.map sizeOf).sum
 decreasing_by all_goals (simp_wf; try omega)
 
+/-- On `φ :: todo`, `pendingGo` prepends the atom polynomials of `φ` whose bounds are absent or
+greater than `n` to `acc`, then processes `todo` with that accumulator. -/
 theorem pendingGo_cons (n : Nat) :
     ∀ (φ : Marked) (todo : List Marked) (acc : List ListPoly),
       pendingGo n (φ :: todo) acc = pendingGo n todo (pending n φ acc)
@@ -1888,6 +2081,8 @@ def pendingCut (n : Nat) : Nat → @& Marked → List ListPoly → List ListPoly
   | k + 1, .and φ ψ, acc | k + 1, .or φ ψ, acc | k + 1, .iff φ ψ, acc =>
     pendingCut n (k + 1) φ (pendingCut n k ψ acc)
 
+/-- For every cutoff `k`, `pendingCut n k φ acc` and `pending n φ acc` both prepend to `acc` the
+atom polynomials of `φ` whose bounds are absent or greater than `n`. -/
 theorem pendingCut_eq (n : Nat) :
     ∀ (k : Nat) (φ : Marked) (acc : List ListPoly), pendingCut n k φ acc = pending n φ acc
   | 0, φ, acc => by rw [pendingCut, pendingGo_cons, pendingGo]
@@ -1901,6 +2096,8 @@ theorem pendingCut_eq (n : Nat) :
 @[inline] def pendingImpl (n : Nat) (φ : Marked) (acc : List ListPoly) : List ListPoly :=
   pendingCut n 64 φ acc
 
+/-- `pending n φ acc` and `pendingImpl n φ acc` both prepend to `acc` the atom polynomials of `φ`
+whose bounds are absent or greater than `n`; `pendingImpl` does so at bounded native stack. -/
 @[csimp] theorem pending_eq_pendingImpl : @pending = @pendingImpl := by
   funext n φ acc; exact (pendingCut_eq n 64 φ acc).symm
 
@@ -1918,6 +2115,8 @@ def eqGo : List (Bool × Marked) → Nat → Nat ⊕ ListPoly
 termination_by l => (l.map fun x => sizeOf x.2).sum
 decreasing_by all_goals (simp_wf; (try simp only [List.map_cons, List.sum_cons]); try omega)
 
+/-- `eqGo l i` is `atIndex` at `i` of the concatenated equations of the erased pending
+formulas `l`. -/
 theorem eqGo_eq : ∀ (l : List (Bool × Marked)) (i : Nat),
     eqGo l i = atIndex (l.flatMap fun x => equations x.1 x.2.erase) i
   | [], i => by simp [eqGo, atIndex]
@@ -1977,6 +2176,9 @@ def eqAtCut (k : UInt8) (b : Bool) (φ : @& Marked) (i : Nat) : Nat ⊕ ListPoly
   | _, _ => .inl i
 termination_by structural φ
 
+/-- For every depth `k` and the equation list `L = equations b φ.erase`, `eqAtCut k b φ i` and
+`eqAt b φ i` both return `.inr L[i]` for a zero-based index `i` in range and `.inl (i - L.length)`
+otherwise. -/
 theorem eqAtCut_eq (φ : Marked) :
     ∀ (k : UInt8) (b : Bool) (i : Nat), eqAtCut k b φ i = eqAt b φ i := by
   induction φ with
@@ -2004,6 +2206,9 @@ theorem eqAtCut_eq (φ : Marked) :
 /-- `eqAt` at bounded native stack (`eqAt_eq_eqAtImpl`). -/
 @[inline] def eqAtImpl (b : Bool) (φ : Marked) (i : Nat) : Nat ⊕ ListPoly := eqAtCut 64 b φ i
 
+/-- For the equation list `L = equations b φ.erase`, `eqAt b φ i` and `eqAtImpl b φ i` both return
+`.inr L[i]` for a zero-based index `i` in range and `.inl (i - L.length)` otherwise. `eqAtImpl`
+does so at bounded native stack. -/
 @[csimp] theorem eqAt_eq_eqAtImpl : @eqAt = @eqAtImpl := by
   funext b φ i; exact (eqAtCut_eq φ 64 b i).symm
 
@@ -2015,6 +2220,8 @@ theorem eqAtCut_eq (φ : Marked) :
     else atomOf k (if lastDegree n p = 0 then p else substWithTable n b nc T p) c
   | none => atomOf k (if lastDegree n p = 0 then p else substWithTable n b nc T p) c
 
+/-- `step` is `rebuild` with atoms mapped by `stepAtom` and the connectives by `negate`, `conj`,
+`disj` and `bicond`. -/
 theorem step_eq_rebuild (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (k : Nat)
     (φ : Marked) :
     step n b nc T k φ = rebuild (stepAtom n b nc T k) .tt .ff negate conj disj bicond φ := by
@@ -2038,6 +2245,11 @@ def stepCut (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (k : Nat) :
   | j + 1, .iff φ ψ =>
     bicond (stepCut n b nc T k j φ) (stepCut n b nc T k j ψ)
 
+/-- For every depth `j`, both retain atoms with stored bound at most `n`. For every other atom,
+they retain its polynomial if its stored degree in coordinate `n` is zero and otherwise compute
+the scaled rows using the supplied power lookup. They pass that result to `atomOf`, which folds a
+recognized constant comparison and otherwise stores `top k` of the resulting polynomial when
+`k ≠ 0`. -/
 theorem stepCut_eq (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (k : Nat) :
     ∀ (j : Nat) (φ : Marked), stepCut n b nc T k j φ = step n b nc T k φ
   | 0, φ => by rw [stepCut, rebuildGo_single, step_eq_rebuild]
@@ -2052,6 +2264,10 @@ theorem stepCut_eq (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (k : 
     (φ : Marked) : Marked :=
   stepCut n b nc T k 64 φ
 
+/-- Both retain atoms with stored bound at most `n`. For every other atom, they retain its
+polynomial if its stored degree in coordinate `n` is zero and otherwise compute the scaled rows
+using the supplied power lookup. They pass that result to `atomOf`, which folds a recognized
+constant comparison and otherwise stores `top k` of the resulting polynomial when `k ≠ 0`. -/
 @[csimp] theorem step_eq_stepImpl : @step = @stepImpl := by
   funext n b nc T k φ; exact (stepCut_eq n b nc T k 64 φ).symm
 
@@ -2061,6 +2277,7 @@ def tableFor (n : Nat) (nc : Thunk ListPoly) (φ : Marked) : PowTrie :=
   let ps := pending n φ []
   if manyX n ps then tableOf n nc ps else .nil
 
+/-- `tableFor n nc φ` is empty or a table of powers of `nc.get`. -/
 theorem tableFor_spec (n : Nat) (nc : Thunk ListPoly) (φ : Marked) :
     PowTable n nc.get (tableFor n nc φ) := by
   unfold tableFor
@@ -2081,6 +2298,7 @@ def batch : Nat → List Nat → Marked → Option Formula
     | none => none
   | 0, _ :: _, _ => none
 
+/-- On `φ` with bounds correct below `m`, `batch m sel φ` is `Gauss.batch m sel φ.erase`. -/
 theorem batch_eq : ∀ (m : Nat) (sel : List Nat) (φ : Marked), φ.Good m →
     batch m sel φ = Gauss.batch m sel φ.erase
   | _, [], _, _ => by simp [batch, Gauss.batch]
@@ -2119,6 +2337,13 @@ def batchImpl (m : Nat) (sel : List Nat) (φ : Formula) : Option Formula :=
     | none => none
   | 0, _ :: _ => none
 
+/-- Both process the supplied indices at coordinates `m - 1`, `m - 2`, and so on. At each
+coordinate, use the zero-based index into `equations false` of the current formula. An
+out-of-range index or a polynomial that fails `linear?` gives `none`. For a valid pivot,
+`substKeep` passes polynomials of stored degree zero at that coordinate unchanged to `mkAtom`.
+They return the final formula on success, and `none` if a requested step has no valid pivot or
+no remaining coordinate. `batchImpl` enters `Marked.batch`
+only for a multi-step selection with positive arity and a valid first linear pivot. -/
 @[csimp] theorem batch_eq_batchImpl : @batch = @batchImpl := by
   funext m sel φ
   unfold batchImpl

@@ -32,6 +32,7 @@ variable {registry : BaseContext.Registry}
 def Root.writeBytes {parent : Context registry} (root : Root parent) : ByteArray :=
   root.write.writeBytes
 
+/-- Text form of `Root.writeBytes`. -/
 def Root.writeText {parent : Context registry} (root : Root parent) : String :=
   root.write.writeText
 
@@ -42,6 +43,7 @@ def Context.readRootBytes (parent : Context registry) (input : ByteArray)
   | .error message => .error message
   | .ok data => parent.readRootPacket data
 
+/-- Text form of `Context.readRootBytes`. -/
 def Context.readRootText (parent : Context registry) (input : String)
     (limits : Codec.Limits := {}) : Except String (Root parent) :=
   parent.readRootBytes input.toUTF8 limits
@@ -50,15 +52,18 @@ def Context.readRootText (parent : Context registry) (input : String)
 def RootSet.writeBytes {parent : Context registry} (roots : RootSet parent) : ByteArray :=
   roots.write.writeBytes
 
+/-- Text form of `RootSet.writeBytes`. -/
 def RootSet.writeText {parent : Context registry} (roots : RootSet parent) : String :=
   roots.write.writeText
 
+/-- Read a root set over this predecessor from bytes, rejecting a different predecessor binding. -/
 def Context.readRootSetBytes (parent : Context registry) (input : ByteArray)
     (limits : Codec.Limits := {}) : Except String (RootSet parent) :=
   match Serialized.readBytes input limits with
   | .error message => .error message
   | .ok data => parent.readRootSetPacket data
 
+/-- Text form of `Context.readRootSetBytes`. -/
 def Context.readRootSetText (parent : Context registry) (input : String)
     (limits : Codec.Limits := {}) : Except String (RootSet parent) :=
   parent.readRootSetBytes input.toUTF8 limits
@@ -70,24 +75,31 @@ def Catalog.restoreRootBytes (catalog : Catalog registry) (input : ByteArray)
   | .error message => .error message
   | .ok data => catalog.restoreRoot data
 
+/-- Text form of `Catalog.restoreRootBytes`. -/
 def Catalog.restoreRootText (catalog : Catalog registry) (input : String)
     (limits : Codec.Limits := {}) : Except String (PackedRoot registry) :=
   catalog.restoreRootBytes input.toUTF8 limits
 
+/-- Read a root set from bytes, reconstructing its predecessor from the catalog first. -/
 def Catalog.restoreRootSetBytes (catalog : Catalog registry) (input : ByteArray)
     (limits : Codec.Limits := {}) : Except String (PackedRootSet registry) :=
   match Serialized.readBytes input limits with
   | .error message => .error message
   | .ok data => catalog.restoreRootSet data
 
+/-- Text form of `Catalog.restoreRootSetBytes`. -/
 def Catalog.restoreRootSetText (catalog : Catalog registry) (input : String)
     (limits : Codec.Limits := {}) : Except String (PackedRootSet registry) :=
   catalog.restoreRootSetBytes input.toUTF8 limits
 
+/-- Print a packed root as text. -/
 def PackedRoot.writeText (root : PackedRoot registry) : String := root.root.writeText
 
+/-- Print a packed root set as text. -/
 def PackedRootSet.writeText (roots : PackedRootSet registry) : String := roots.roots.writeText
 
+/-- Reading a root's printed bytes returns the root, when the bytes pass `Codec.checkBytes
+limits`. -/
 theorem Context.readRootBytes_write (parent : Context registry) (root : Root parent)
     (limits : Codec.Limits) (bound : Codec.checkBytes limits root.writeBytes = .ok ()) :
     parent.readRootBytes root.writeBytes limits = .ok root := by
@@ -95,6 +107,8 @@ theorem Context.readRootBytes_write (parent : Context registry) (root : Root par
   rw [Serialized.readBytes_write _ limits bound]
   exact parent.readRoot_write root
 
+/-- Reading a root's printed text returns the root, when the bytes pass `Codec.checkBytes
+limits`. -/
 theorem Context.readRootText_write (parent : Context registry) (root : Root parent)
     (limits : Codec.Limits) (bound : Codec.checkBytes limits root.writeBytes = .ok ()) :
     parent.readRootText root.writeText limits = .ok root := by
@@ -102,6 +116,8 @@ theorem Context.readRootText_write (parent : Context registry) (root : Root pare
   rw [Serialized.writeText_utf8]
   exact parent.readRootBytes_write root limits bound
 
+/-- Reading a root set's printed bytes returns the root set, when the bytes pass
+`Codec.checkBytes limits`. -/
 theorem Context.readRootSetBytes_write (parent : Context registry) (roots : RootSet parent)
     (limits : Codec.Limits) (bound : Codec.checkBytes limits roots.writeBytes = .ok ()) :
     parent.readRootSetBytes roots.writeBytes limits = .ok roots := by
@@ -109,6 +125,8 @@ theorem Context.readRootSetBytes_write (parent : Context registry) (roots : Root
   rw [Serialized.readBytes_write _ limits bound]
   exact parent.readRootSet_write roots
 
+/-- Reading a root set's printed text returns the root set, when the bytes pass `Codec.checkBytes
+limits`. -/
 theorem Context.readRootSetText_write (parent : Context registry) (roots : RootSet parent)
     (limits : Codec.Limits) (bound : Codec.checkBytes limits roots.writeBytes = .ok ()) :
     parent.readRootSetText roots.writeText limits = .ok roots := by
@@ -125,6 +143,8 @@ theorem Context.readRootBytes_stale (parent : Context registry) (data : Serializ
   rw [Serialized.readBytes_write _ limits bound]
   exact parent.readRoot_stale data different
 
+/-- Printed root-set data bound to a different predecessor is rejected, when the bytes pass
+`Codec.checkBytes limits`. -/
 theorem Context.readRootSetBytes_stale (parent : Context registry) (data : Serialized)
     (different : data.binding ≠ parent.signature) (limits : Codec.Limits)
     (bound : Codec.checkBytes limits data.writeBytes = .ok ()) :
@@ -145,6 +165,9 @@ theorem Catalog.restoreRootBytes_origin (catalog : BaseContext.Catalog registry)
   rw [Serialized.readBytes_write _ limits bound]
   exact Catalog.restoreRoot_origin catalog parent available root
 
+/-- Restoring a root's printed text through `Catalog.ofBase catalog` returns the root with its
+original predecessor if `catalog.read` returns the predecessor's validated base at its signature
+and the UTF-8 bytes pass `Codec.checkBytes limits`. -/
 theorem Catalog.restoreRootText_origin (catalog : BaseContext.Catalog registry)
     (parent : Context registry)
     (available : catalog.read parent.origin.base.signature = some parent.origin.base)
@@ -155,6 +178,9 @@ theorem Catalog.restoreRootText_origin (catalog : BaseContext.Catalog registry)
   rw [Serialized.writeText_utf8]
   exact Catalog.restoreRootBytes_origin catalog parent available root limits bound
 
+/-- Restoring a root set's printed bytes through `Catalog.ofBase catalog` returns the root set
+with its original predecessor if `catalog.read` returns the predecessor's validated base at its
+signature and the bytes pass `Codec.checkBytes limits`. -/
 theorem Catalog.restoreRootSetBytes_origin (catalog : BaseContext.Catalog registry)
     (parent : Context registry)
     (available : catalog.read parent.origin.base.signature = some parent.origin.base)
@@ -165,6 +191,9 @@ theorem Catalog.restoreRootSetBytes_origin (catalog : BaseContext.Catalog regist
   rw [Serialized.readBytes_write _ limits bound]
   exact Catalog.restoreRootSet_origin catalog parent available roots
 
+/-- Restoring a root set's printed text through `Catalog.ofBase catalog` returns the root set
+with its original predecessor if `catalog.read` returns the predecessor's validated base at its
+signature and the UTF-8 bytes pass `Codec.checkBytes limits`. -/
 theorem Catalog.restoreRootSetText_origin (catalog : BaseContext.Catalog registry)
     (parent : Context registry)
     (available : catalog.read parent.origin.base.signature = some parent.origin.base)
@@ -187,6 +216,9 @@ theorem Catalog.restoreElementBytes_origin (catalog : BaseContext.Catalog regist
   rw [Serialized.readBytes_write _ limits bound]
   exact Catalog.restoreElement_origin catalog context available a
 
+/-- Restoring a polynomial's printed bytes through `Catalog.ofBase catalog` returns the
+polynomial with its original context if `catalog.read` returns that context's validated base at
+its signature and the bytes pass `Codec.checkBytes limits`. -/
 theorem Catalog.restorePolynomialBytes_origin (catalog : BaseContext.Catalog registry)
     (context : Context registry)
     (available : catalog.read context.origin.base.signature = some context.origin.base)
@@ -197,6 +229,9 @@ theorem Catalog.restorePolynomialBytes_origin (catalog : BaseContext.Catalog reg
   rw [Serialized.readBytes_write _ limits bound]
   exact Catalog.restorePolynomial_origin catalog context available p
 
+/-- Restoring a value's printed text through `Catalog.ofBase catalog` returns the value with its
+original context if `catalog.read` returns that context's validated base at its signature and the
+UTF-8 bytes pass `Codec.checkBytes limits`. -/
 theorem Catalog.restoreElementText_origin (catalog : BaseContext.Catalog registry)
     (context : Context registry)
     (available : catalog.read context.origin.base.signature = some context.origin.base)
@@ -207,6 +242,9 @@ theorem Catalog.restoreElementText_origin (catalog : BaseContext.Catalog registr
   rw [Serialized.writeText_utf8]
   exact Catalog.restoreElementBytes_origin catalog context available a limits bound
 
+/-- Restoring a polynomial's printed text through `Catalog.ofBase catalog` returns the polynomial
+with its original context if `catalog.read` returns that context's validated base at its
+signature and the UTF-8 bytes pass `Codec.checkBytes limits`. -/
 theorem Catalog.restorePolynomialText_origin (catalog : BaseContext.Catalog registry)
     (context : Context registry)
     (available : catalog.read context.origin.base.signature = some context.origin.base)

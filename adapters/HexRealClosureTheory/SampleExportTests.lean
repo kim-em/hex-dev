@@ -51,9 +51,11 @@ reader, via `Live.Collection.realizeClaims`, for the obligations reached, and th
 - **Covered edge cases:**
   - a false selected-sign claim, the claim that `β² - α` is positive (it is zero), the inverse of
     zero and division by zero (`1 / 0`) are rejected
-  - a packing record with a non-equivalent representative is rejected
+  - a packing record with a non-equivalent representative is rejected; the native representative
+    `α` of `z²` and the unreduced representative `z²` are accepted
   - nested inputs with a false owner sign claim or a false selected-sign claim are rejected by
-    `Nested.export?`
+    `Nested.export?` and by `Nested.exportReconciled?`, while the same inputs with the true
+    sign are accepted by both
 -/
 
 public section
@@ -166,6 +168,10 @@ def run : IO Unit := do
     "refreshed packing is not the native reduction of z²"
   require (Sample.Packing.build? fresh (z*z) (DensePoly.C carried)).isNone
     "a packing with a nonzero difference was accepted"
+  require (Sample.Packing.build? fresh (z*z) (DensePoly.C carriedAlpha)).isSome
+    "the native representative of z² was rejected"
+  require (Sample.Packing.build? fresh (z*z) (z*z)).isSome
+    "the unreduced representative z² was rejected"
   let claims : List (Sample.Claim target) :=
     [.term (.value carried * .value carried - .value carriedAlpha) 0,
       .sign (carried - carriedEpsilon) 1,
@@ -195,6 +201,23 @@ def run : IO Unit := do
         claims := [.selected dependent [y - DensePoly.C (1 : parent.Value)] [-1]] }]
   require (Nested.export? (.pack rational) wrong).isNone
     "nested export accepted a false selected-sign claim"
+  require (Nested.exportReconciled? (.pack rational) refuted).isNone
+    "reconciled nested export accepted a false owner sign claim"
+  require (Nested.exportReconciled? (.pack rational) wrong).isNone
+    "reconciled nested export accepted a false selected-sign claim"
+  -- Matched controls: the same owners, frames and base with the true sign, so each rejection
+  -- above is caused by the false claim.
+  let refutedControl : Nested registry :=
+    [{ owner := child, frame := { values := [beta] }, claims := [.sign (beta - 1) 1] }]
+  let wrongControl : Nested registry :=
+    [{ owner := parent, frame := { descriptors := [dependent] },
+        claims := [.selected dependent [y - DensePoly.C (1 : parent.Value)] [1]] }]
+  require ((Nested.export? (.pack rational) refutedControl).isSome &&
+      (Nested.exportReconciled? (.pack rational) refutedControl).isSome)
+    "nested export rejected the true owner sign claim"
+  require ((Nested.export? (.pack rational) wrongControl).isSome &&
+      (Nested.exportReconciled? (.pack rational) wrongControl).isSome)
+    "nested export rejected the true selected-sign claim"
 
 #eval run
 

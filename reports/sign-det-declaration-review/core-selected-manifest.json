@@ -1,19 +1,19 @@
 {
-  "scope": "19 named declarations and three structure fields; partial core review, no phase promotion or performance claim",
+  "scope": "20 named declarations and three structure fields; partial core review, no phase promotion or performance claim",
   "files": {
-    "HexSignDet/SelectedSigns.lean": "09e68f73c3ce0170851dda6edb253fc1e1fb4c4698c2d3f048d5079c30bcd34e",
+    "HexSignDet/SelectedSigns.lean": "0f5e7f0dea2909386377f587b00075f0d10a4df71362e903f31f1f8075045176",
     "HexSignDet/DagSelectedSigns.lean": "3ffbfbe2cebf6ad7b5db0cf8b0a3c5a26142a46465d2577a08ddb292594eed26",
-    "adapters/HexRealClosureTheory/TransportSelected.lean": "b4733f38f8f70af47ced0b0df371b99cb2a3bcdff7ee7b3260bec5460338d278",
-    "adapters/HexRealClosureTheory/CoefficientSelected.lean": "13895fa758fb98884550beba3d8fe5d238ab82803329b09d2a96633ad9868745",
-    "conformance/HexSignDet/Conformance.lean": "a8a37b03f7b99208b550644289e0d668a2a4f5bf7426c18531244fc2a1e1782c",
-    "reports/sign-det-declaration-review/check_foundation_bindings.py": "83520887f6307511e2db9aa18862adaa47d66df6aadcdf2870cd6c2b635c8928",
-    "HexManual/Chapters/HexSignDet.lean": "6cf774c0d04b484265c361d16b061b8e57039511c025810520f383169ecfb8e1"
+    "HexRealClosureTheory/TransportSelected.lean": "3531622d4b5c2484814d5699c227379eceb851e6e9033e135cab65a84c6bc033",
+    "HexRealClosureTheory/CoefficientSelected.lean": "d20efae8fc434ce33558407c4fdc7e292e18003bb4a507649884da12477b25af",
+    "conformance/HexSignDet/Conformance.lean": "d3b444ba6b19dea5f85187860e3f159116c154b3235b7f1b0c39ce5d0ad016e9",
+    "reports/sign-det-declaration-review/check_foundation_bindings.py": "527808afcac6fbe19f3ea6738794ef696471c6f01645f859a8d9185c7dd074aa",
+    "HexManual/Chapters/HexSignDet.lean": "ad9420960238d103b7dadebd6336718348dd1ed4f81d4a5c3928ed4bf4303071"
   },
   "file_roles": {
     "HexSignDet/SelectedSigns.lean": "reviewed module",
     "HexSignDet/DagSelectedSigns.lean": "proof client",
-    "adapters/HexRealClosureTheory/TransportSelected.lean": "proof client",
-    "adapters/HexRealClosureTheory/CoefficientSelected.lean": "proof client",
+    "HexRealClosureTheory/TransportSelected.lean": "proof client",
+    "HexRealClosureTheory/CoefficientSelected.lean": "proof client",
     "conformance/HexSignDet/Conformance.lean": "conformance evidence",
     "reports/sign-det-declaration-review/check_foundation_bindings.py": "binding checker",
     "HexManual/Chapters/HexSignDet.lean": "API documentation"
@@ -31,7 +31,8 @@
       "SelectedSigns.count",
       "SelectedSigns.signs_of_count",
       "SelectedSigns.signs_eq",
-      "Descriptor.buildSignsPrepared",
+      "Descriptor.checkSigns_accept",
+      "Descriptor.buildSignsFrom",
       "Descriptor.buildSigns",
       "Descriptor.buildSigns_prepared",
       "Descriptor.buildSigns_domain",

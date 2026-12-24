@@ -56,8 +56,11 @@ inductive Cell (context : Context registry) where
 Membership is a property of its producer, proved in the companion. -/
 structure Sample (parent : Context registry) : Type 1 where
   private mk ::
+  /-- The conversion from `parent` to the sample's context. -/
   input : Conversion parent
+  /-- The sample point, in the converted context. -/
   value : input.context.Value
+  /-- The section or sector the sample was produced for. -/
   cell : Cell input.context
 
 /-- Evaluate all requested polynomials through the sample's actual inclusion. -/
@@ -98,9 +101,15 @@ are ordered and deduplicated with `Root.sort` before the shared context is built
 so the collected values are the boundaries in increasing order. -/
 structure Partition (parent : Context registry) (polynomials : List parent.Poly) : Type 1 where
   private mk ::
+  /-- The shared context, its coefficient conversion, and the maps from the collected roots'
+  original contexts. -/
   collection : Collection parent
+  /-- The collection is produced by applying `parent.collect` to `Root.sort (roots parent
+  polynomials)`. `roots` skips `.all` results, so zero polynomials contribute no boundaries. -/
   collected : collection = parent.collect (Root.sort (roots parent polynomials))
+  /-- The collected boundary values in the shared context. -/
   values : List collection.input.context.Value
+  /-- `values` are the collected values. -/
   ordered : values = collection.values
 
 /-- Order and deduplicate the complete roots, then collect them into one context. -/
@@ -244,7 +253,7 @@ private theorem between_length (context : Context registry) (lower : context.Val
     (rest : List context.Value) : (between context lower rest).length = rest.length + 1 := by
   induction rest generalizing lower with
   | nil => rfl
-  | cons upper rest ih => simp [between, ih, Nat.add_comm, Nat.add_left_comm]
+  | cons upper rest ih => simp [between, ih, Nat.add_comm]
 
 /-- There is one section per distinct boundary. -/
 theorem Partition.sections_length {polynomials : List parent.Poly} (family : Partition parent polynomials) :
@@ -401,13 +410,18 @@ def Region.sample : Region parent → Tower.Sample parent
 context is constructed. Each returned sample has its own immutable context. -/
 structure Family (parent : Context registry) (polynomials : List parent.Poly) : Type 1 where
   private mk ::
+  /-- The root handles extracted from the family's finite root results, ordered and deduplicated
+  by `Root.sort` using `Root.compare`. Zero polynomials contribute no boundaries. -/
   boundaries : List (Root parent)
+  /-- `boundaries` is `Root.sort` of the family's roots. -/
   produced : boundaries = Root.sort (roots parent polynomials)
 
 /-- Find complete roots and retain one native root handle per distinct value. -/
 def family (parent : Context registry) (polynomials : List parent.Poly) : Family parent polynomials :=
   Family.mk (Root.sort (roots parent polynomials)) rfl
 
+/-- Form a `.between` region for each adjacent pair in `lower :: rest`, in list order, followed
+by a `.right` region at the last root. An empty `rest` yields just `.right lower`. -/
 @[expose] def afterRegions (lower : Root parent) : List (Root parent) → List (Region parent)
   | [] => [.right lower]
   | upper :: rest => .between lower upper :: afterRegions upper rest
@@ -486,7 +500,7 @@ private theorem afterRegions_length (lower : Root parent) (rest : List (Root par
     (afterRegions lower rest).length = rest.length + 1 := by
   induction rest generalizing lower with
   | nil => rfl
-  | cons upper rest ih => simp [afterRegions, ih, Nat.add_comm, Nat.add_left_comm]
+  | cons upper rest ih => simp [afterRegions, ih, Nat.add_comm]
 
 /-- There is one section for each distinct boundary. -/
 theorem Family.sections_length {polynomials : List parent.Poly} (family : Family parent polynomials) :

@@ -1,6 +1,6 @@
 # Sign-determination companion declarations
 
-The [manifest](manifest.json) identifies the 228 handwritten declarations in
+The [manifest](manifest.json) identifies the 229 handwritten declarations in
 37 production modules. Names below are relative to `Hex.SignDet`, except for
 `Vector.toList_transport` and the three `Dag` theorems. Private helpers are
 included; generated projections and elaborator declarations are not separate
@@ -367,6 +367,7 @@ Compiled references and their limitations are described in the [overview](README
 
 | Declaration | Assessment |
 | --- | --- |
+| `exists_derivativeSign_ne` (private) | Distinct Thom encodings have a last disagreement strictly below the degree, with all higher derivative signs equal. It restates locally the lemma Tau Ceti dropped when it split `TauCeti.Algebra.Polynomial.Thom`; `full_lt` uses it. |
 | `sign_int_inj` (private) | Equality of integer ternary codes reflects equality of sign constructors. This justifies moving executable words into the foundation's sign-valued encoding. |
 | `sign_int_lt` (private) | Integer codes preserve strict order of sign constructors, supplying the executed comparison orientation. |
 | `RawDescriptor.full_unique` | Tau Ceti Thom injectivity and polynomial Rolle derived from real-closedness establish uniqueness among roots of a nonzero head, including non-Archimedean fields. |
@@ -390,7 +391,7 @@ Compiled references and their limitations are described in the [overview](README
 | Declaration | Assessment |
 | --- | --- |
 | `Descriptor.fullOrder_strict` | Different realized full words on one head force an actual strict comparison. Equal-root and diagnostic branches are excluded by semantic full-word correctness. |
-| `Descriptor.rootsFromTable_success` | The executed extraction and insertion succeed on supplied distinct count-one full rows. Public root production separately derives these finite premises. |
+| `Descriptor.rootsFromTable_success` | The executed extraction and merge sort succeed on supplied distinct count-one full rows. Public root production separately derives these finite premises. |
 | `Descriptor.buildRoots_success` | Every valid domain forces actual root-list production. Nonzero constants are handled separately; Thom singleton fibers and strict totality discharge general extraction. |
 | `Descriptor.buildRoots_isSome` | Characterizes complete list production exactly by original domain validity, pairing totality with successful-output domain soundness. |
 | `Descriptor.rootsFrom_ordered` | Every successful extraction is strictly ordered by interpreted root values, including a partial supplied row list. It composes finite sorting and descriptor order correspondence; full-table coverage is a separate premise and theorem. |

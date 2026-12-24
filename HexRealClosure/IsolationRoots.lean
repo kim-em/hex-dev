@@ -42,6 +42,9 @@ remaining cells, in the order of the frontier positions. The companion proves
 coverage and distinctness; increasing order is certified when factor lists are
 merged. -/
 structure Output (sign : E → Int) (context : Ctx) where
+  /-- Roots as coefficient values or checked descriptors. Bounded completion follows frontier
+  order, with descriptors in Thom order within each cell. Whole-line completion returns
+  descriptors in Thom order. -/
   roots : List (Root sign context)
 
 /-- Complete one actual cell according to its retained root count. Empty
@@ -232,8 +235,11 @@ def Route.completeImpl {sign : E → Int} {p : DensePoly E} (context : Ctx) :
 All constructor evidence is erased from native execution. -/
 structure Completion (sign : E → Int) (context : Ctx) (p : DensePoly E) where
   private mk ::
+  /-- The checked search of the input. -/
   search : Search sign p
+  /-- The completed roots. -/
   roots : Output sign context
+  /-- `roots` is the result of completing the search's route. -/
   computed : search.route.complete context = .ok roots
 
 /-- Run finite bound search, capped bisection and shared descriptor enumeration.

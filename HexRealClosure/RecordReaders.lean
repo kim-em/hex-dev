@@ -31,23 +31,41 @@ variable [ordinaryInv : Inv E] [ordinaryDiv : Div E] [ordinaryNatCast : NatCast 
 /-- Supplied validation operations and sign reads on the original carrier,
 with literal equalities to its ordinary implementations. -/
 structure Operations (original : E → Int) where
+  /-- The supplied `One` instance. -/
   one : One E
+  /-- The supplied `Add` instance. -/
   add : Add E
+  /-- The supplied `Neg` instance. -/
   neg : Neg E
+  /-- The supplied `Sub` instance. -/
   sub : Sub E
+  /-- The supplied `Mul` instance. -/
   mul : Mul E
+  /-- The supplied `Inv` instance. -/
   inv : Inv E
+  /-- The supplied `Div` instance. -/
   div : Div E
+  /-- The supplied `NatCast` instance. -/
   natCast : NatCast E
+  /-- The supplied `One` instance is the ordinary one. -/
   one_eq : one = ordinaryOne
+  /-- The supplied `Add` instance is the ordinary one. -/
   add_eq : add = ordinaryAdd
+  /-- The supplied `Neg` instance is the ordinary one. -/
   neg_eq : neg = ordinaryNeg
+  /-- The supplied `Sub` instance is the ordinary one. -/
   sub_eq : sub = ordinarySub
+  /-- The supplied `Mul` instance is the ordinary one. -/
   mul_eq : mul = ordinaryMul
+  /-- The supplied `Inv` instance is the ordinary one. -/
   inv_eq : inv = ordinaryInv
+  /-- The supplied `Div` instance is the ordinary one. -/
   div_eq : div = ordinaryDiv
+  /-- The supplied `NatCast` instance is the ordinary one. -/
   natCast_eq : natCast = ordinaryNatCast
+  /-- The supplied sign function. -/
   sign : E → Int
+  /-- The supplied sign function is `original`. -/
   sign_eq : sign = original
 
 end Hex.RealClosure.Replay
@@ -95,13 +113,13 @@ theorem Packing.readPacketOperations_eq
   unfold Hex.RealClosure.Replay.readPacketMemo? Packing.readPacket?
   cases decoded : (Codec.readGraph codec ctx parent context.root.raw.head
     context.root.raw.lower context.root.raw.upper packet).toOption with
-  | none => simp only [decoded, bind, Option.bind]
+  | none => simp only [bind, Option.bind]
   | some graph =>
-    simp only [decoded, bind, Option.bind]
+    simp only [bind, Option.bind]
     cases checked : graph.validate? coeffSign parent context.root.raw.head
       context.root.raw.lower context.root.raw.upper with
-    | none => simp only [checked, Option.bind]
-    | some memo => simp only [checked, Option.bind]
+    | none => simp only
+    | some memo => simp only
                    rfl
 
 /-- Check the exact stored operand with cached validation and equal supplied queries.
@@ -136,13 +154,13 @@ theorem ValueSign.readPacketOperations_eq
   unfold Hex.RealClosure.Replay.readPacketMemo? ValueSign.readPacket?
   cases decoded : (Codec.readGraph codec ctx parent context.root.raw.head
     context.root.raw.lower context.root.raw.upper packet).toOption with
-  | none => simp only [decoded, bind, Option.bind]
+  | none => simp only [bind, Option.bind]
   | some graph =>
-    simp only [decoded, bind, Option.bind]
+    simp only [bind, Option.bind]
     cases checked : graph.validate? coeffSign parent context.root.raw.head
       context.root.raw.lower context.root.raw.upper with
-    | none => simp only [checked, Option.bind]
-    | some memo => simp only [checked, Option.bind]
+    | none => simp only
+    | some memo => simp only
                    rfl
 
 /-- Check the original inverse operand and candidate with cached graph validation.
@@ -183,13 +201,13 @@ theorem InverseFact.readPacketOperations_eq
   unfold Hex.RealClosure.Replay.readPacketMemo? InverseFact.readPacket?
   cases decoded : (Codec.readGraph codec ctx parent context.root.raw.head
     context.root.raw.lower context.root.raw.upper packet).toOption with
-  | none => simp only [decoded, bind, Option.bind]
+  | none => simp only [bind, Option.bind]
   | some graph =>
-    simp only [decoded, bind, Option.bind]
+    simp only [bind, Option.bind]
     cases checked : graph.validate? coeffSign parent context.root.raw.head
       context.root.raw.lower context.root.raw.upper with
-    | none => simp only [checked, Option.bind]
-    | some memo => simp only [checked, Option.bind]
+    | none => simp only
+    | some memo => simp only
                    rfl
 
 end Hex.RealClosure.Algebraic

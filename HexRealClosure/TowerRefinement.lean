@@ -33,9 +33,14 @@ variable {head : DensePoly parent.Value} {a b : Endpoint parent.Value}
 The old context stays valid; the new context owns its own literal root frame. -/
 structure Refinement (encoding : SignDet.Reencoding source head a b) : Type 1 where
   private mk ::
+  /-- The extension of `parent` by the re-encoded root. -/
   extension : Extension parent encoding.target
+  /-- `extension` is `parent.adjoin` of the re-encoded descriptor. -/
   canonical : extension = parent.adjoin encoding.target
+  /-- The map from values of the old extension to values of the new one. -/
   transport : (parent.adjoin source).context.Value → extension.context.Value
+  /-- `transport` repacks the representative returned by `Context.polynomial` with `ofPoly` in the
+  new extension. The representative of canonical zero is the zero polynomial. -/
   repacked : ∀ value, HEq (transport value)
     (parent.ofPoly encoding.target (parent.polynomial source value))
 
@@ -48,18 +53,11 @@ def Context.refine (encoding : SignDet.Reencoding source head a b) :
   let polynomial := parent.polynomial source
   ⟨extension, rfl, fun value => pack (polynomial value), fun _ => HEq.rfl⟩
 
-private theorem Context.refine_transport_proof
-    (encoding : SignDet.Reencoding source head a b)
-    (value : (parent.adjoin source).context.Value) :
-    HEq ((parent.refine encoding).transport value)
-      (parent.ofPoly encoding.target (parent.polynomial source value)) := HEq.rfl
-
 /-- The native conversion repacks exactly the old stored polynomial. -/
 theorem Context.refine_transport (encoding : SignDet.Reencoding source head a b)
     (value : (parent.adjoin source).context.Value) :
     HEq ((parent.refine encoding).transport value)
-      (parent.ofPoly encoding.target (parent.polynomial source value)) :=
-  Context.refine_transport_proof parent encoding value
+      (parent.ofPoly encoding.target (parent.polynomial source value)) := HEq.rfl
 
 variable {parent}
 variable {encoding : SignDet.Reencoding source head a b}
@@ -100,12 +98,21 @@ structure Later (refinement : Refinement parent encoding)
     (original : SignDet.Descriptor (parent.adjoin source).context.Value Signature
       (parent.adjoin source).context.sign (parent.adjoin source).context.signature) : Type 1 where
   private mk ::
+  /-- The later descriptor, mapped to the refined extension. -/
   descriptor : SignDet.Descriptor refinement.extension.context.Value Signature
     refinement.extension.context.sign refinement.extension.context.signature
+  /-- `refinement.mapDescriptor? original` successfully maps and revalidates `original`,
+  returning `some descriptor`. -/
   checked : refinement.mapDescriptor? original = some descriptor
+  /-- The extension of the refined context by `descriptor`. -/
   extension : Extension refinement.extension.context descriptor
+  /-- `extension` is the refined context's `adjoin` of `descriptor`. -/
   canonical : extension = refinement.extension.context.adjoin descriptor
+  /-- The map from values of the old later extension to values of the new one. -/
   transport : ((parent.adjoin source).context.adjoin original).context.Value → extension.context.Value
+  /-- `transport` applies `mapPoly` to the representative returned by `Context.polynomial` and
+  repacks it with `ofPoly` in the new extension. The representative of canonical zero is the zero
+  polynomial. -/
   repacked : ∀ value, HEq (transport value)
     (refinement.extension.context.ofPoly descriptor
       (refinement.mapPoly ((parent.adjoin source).context.polynomial original value)))
@@ -126,7 +133,8 @@ def Refinement.later? (refinement : Refinement parent encoding)
     some ⟨converted, h, extension, rfl,
       fun value => pack (refinement.mapPoly (polynomial value)), fun _ => HEq.rfl⟩
 
-private theorem Refinement.later_exists_proof (refinement : Refinement parent encoding)
+/-- Preparing the bundle succeeds whenever its descriptor revalidation does. -/
+theorem Refinement.later_exists (refinement : Refinement parent encoding)
     (descriptor : SignDet.Descriptor (parent.adjoin source).context.Value Signature
       (parent.adjoin source).context.sign (parent.adjoin source).context.signature)
     (h : ∃ converted, refinement.mapDescriptor? descriptor = some converted) :
@@ -138,14 +146,6 @@ private theorem Refinement.later_exists_proof (refinement : Refinement parent en
     have hn := he.symm.trans h
     cases hn
   · exact ⟨_, rfl⟩
-
-/-- Preparing the bundle succeeds whenever its descriptor revalidation does. -/
-theorem Refinement.later_exists (refinement : Refinement parent encoding)
-    (descriptor : SignDet.Descriptor (parent.adjoin source).context.Value Signature
-      (parent.adjoin source).context.sign (parent.adjoin source).context.signature)
-    (h : ∃ converted, refinement.mapDescriptor? descriptor = some converted) :
-    ∃ later, refinement.later? descriptor = some later :=
-  Refinement.later_exists_proof refinement descriptor h
 
 end Hex.RealClosure.Tower
 

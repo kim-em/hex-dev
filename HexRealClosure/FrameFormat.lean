@@ -42,6 +42,7 @@ def Context.adjoin (context : Context registry)
     Extension context descriptor :=
   (context.adjoin? descriptor).get (context.adjoin_isSome descriptor)
 
+/-- `Context.adjoin?` always succeeds, returning `Context.adjoin`. -/
 theorem Context.adjoin_some (context : Context registry)
     (descriptor : Descriptor context.Value Signature context.sign context.signature) :
     context.adjoin? descriptor = some (context.adjoin descriptor) :=

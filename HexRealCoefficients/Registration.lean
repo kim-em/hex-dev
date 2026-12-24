@@ -15,7 +15,6 @@ public meta import HexRealCoefficients.EvalGuard
 
 public section
 /-! A `Registration` supplies rational enclosures for one closed real subject.
-`Registration.correct` gives the ordered-function interface, and
 `Contains.sqrt` transports bounds to square roots. `entries` validates the
 full registry. `matching` finds providers in the input expressions and
 `used` validates that subset, rejecting duplicate subjects. `exactSyntax`
@@ -61,13 +60,6 @@ structure Registration (subject : ℝ) where
   approximation : Rat → Bounds
   /-- Ordinary proof for this exact subject, procedure and positive request. -/
   containment : ∀ δ, 0 < δ → Contains (approximation δ) subject
-
-/-- The delivered ordered-function interface for exact rational coefficients.
-Requested width, when supplied, remains a separate `ApproximationWidth` law. -/
-theorem Registration.correct {subject : ℝ} (registration : Registration subject) :
-    ApproximationCorrect (Rat.castHom ℝ) subject
-      (.ofConstant registration.approximation) :=
-  ApproximationCorrect.ofConstant _ _ registration.containment
 
 end Hex.RCF.RealCoefficients
 
@@ -213,7 +205,7 @@ private partial def exactSyntaxCore (source : Expr) : SyntaxM Bool := do
     else if [``Neg.neg, ``Inv.inv].contains op && args.size == 3 then
       exactSyntaxCore args[2]!
     else if e.isAppOfArity ``HPow.hPow 6 then
-      if (← inferType args[5]!).isConstOf ``Real then
+      if ← isRealExponent args[5]! then
         pure ((← exactSyntaxCore args[4]!) && (← exactRoot args[5]!))
       else if !(← isNatExponent args[5]!) then pure false
       else

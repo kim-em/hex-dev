@@ -2042,7 +2042,9 @@ samples has no separate deferral; it closes with the uniform result
 certificate. Tower value and polynomial readers
 (`Tower.Context.readBytes`, `Context.readText`, `Context.readPolyBytes`,
 `Context.readPolyText`) restore data and reject stale bindings
-(`Context.readBytes_stale`). At an algebraic level the stored-value codec
+(`Context.readBytes_reject`, `readText_reject`, `readPolyBytes_reject` and
+`readPolyText_reject` for every input that parses to a packet with a different
+binding; `Context.readBytes_stale` for printed bytes). At an algebraic level the stored-value codec
 (`Algebraic.Element.codec`) recomputes each stored coefficient's cached sign
 natively and rejects a mismatch; these readers certify no arithmetic result.
 
@@ -2172,9 +2174,14 @@ its native check, or why no runtime check exists.
   cofactor or its replay records directly with the persistent split; the local cofactor's
   constant Bézout gcd is `splitBezout` (`conformance/HexRealClosure/Tests.lean:236`, `#eval`),
   on a different fixture: operand `X-3` over the head `(X²-2)(X-3)`.
-- False Bézout identities: the kernel instance `falseInverse_rejected` in `KernelChecker`
-  rejects a false inverse equation at the selected root through its joint signs; no instance
-  supplies a false Bézout cofactor pair or polynomial identity.
+- False Bézout identities: `HexRealClosure` has no checker of a Bézout identity, because the
+  inverse is recomputed from the operand and the defining polynomial (`Element.invert`:
+  pseudo-division when the first remainder is linear and the pseudo-remainder is a nonzero
+  constant, otherwise the extended gcd) rather than supplied, so no false-identity instance applies. The inverse record checker `Packing.Inverse.make?` binds the record's original
+  polynomial to the operand's native cofactor. In `KernelTower`, `nativeCofactor_accepted`
+  accepts the native cofactor `X/2` of `2X` at `1`, and `falseCofactor_rejected` rejects the
+  value-correct cofactor `1/2`, whose replayed signs `[1, 0]` pass. `falseInverse_rejected` in
+  `KernelChecker` rejects a false inverse equation at the selected root through its joint signs.
 - A policy omitting bisection with complete fallback: the policy loop
   (`conformance/HexRealClosure/RootPolicyTests.lean:89`, `#eval run`) runs the `.bounded` and
   `.whole` policies against `.standard`.
@@ -2186,7 +2193,7 @@ its native check, or why no runtime check exists.
   `HexRealClosureTheory/LocalSampleTests.lean:93` and run natively in
   `conformance/HexRealClosure/LocalSampleTests.lean:125` (`#eval run`).
 - Joint nested realization: there is no kernel instance of `Nested.export?`. The concrete run is `#eval run` in
-  `adapters/HexRealClosureTheory/SampleExportTests.lean:199`; `export_holds` proves the
+  `adapters/HexRealClosureTheory/SampleExportTests.lean:222`; `export_holds` proves the
   general statement.
 - Trivial backend agreement: proved for every suffix by the examples in
   `HexRealClosureTheory/TrivialTowerTests.lean:40`; the compiled runner
@@ -2203,8 +2210,20 @@ its native check, or why no runtime check exists.
 Phase 4 separates computational production from proof evidence under
 [the repository policy](../../PLAN/Phase4.md#evidence-tracks). The Mathlib-free
 owner measures `tower8`, clean-versus-eager normalization, coefficient growth,
-depth, splitting and nested evidence. This companion supplies correspondence theorems rather than a tactic or proof
-generator, so Phase 4 adds no proof-track deliverable. Its correctness tests
+depth, splitting and nested evidence. This companion supplies correspondence theorems and the
+proof generators of the deferred contract of
+[Automatic kernel-proof generation](#automatic-kernel-proof-generation-experimental-deferred)
+([#11889](https://github.com/kim-em/hex-dev/issues/11889)), among them `KernelReplay.assemble`
+and `KernelReplay.FiniteData.reconstruct`. Its Phase 4 deliverable is the
+`proof_probes` root `bench/HexRealClosureTheory/ProofProbe`, built in CI by
+`HexRealClosureTheoryProofProbe`: `assemble` proves a true and a false closed claim and
+rejects a term blocked without missing evidence, and `reconstruct` rejects an unsaturated
+discovery. `FiniteData.reconstruct`, and with it `NativeChain.reconstruct` and
+`NativeChain.reconstructModels`, is public but has no caller in the repository; it belongs to
+the deferred contract under #11889, and its accepted path has never been run, so the probe
+covers only that rejection. The supplied-fact boundaries and
+interleaved collection are exercised by `KernelReplay.ProofProbe` and the `KernelReplayTests`
+modules, built in CI by the `HexRealClosureReplayTests` library (`ci: lib`). The companion's correctness tests
 include ordinary-kernel certificate checking and nested specialization,
 rejected replays and transitive axiom audits.
 Ordinary theorem applications do not require dedicated timing sweeps.

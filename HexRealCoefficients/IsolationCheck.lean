@@ -75,8 +75,10 @@ endpoints; the final checker rejects missing roots, overlaps and bad endpoints. 
     if cert.check sign point context head then some cert else none
 
 /-- Query a proposed single-root interval using the same checked head and
-squarefree chain. Query-dependent remainders are recomputed by the shared
-Sturm producer; replay checks the resulting literal certificate separately. -/
+squarefree chain, building the query's remainder chain for this one interval.
+This is the per-root form the proofs reason about; the row producer
+`FieldRootSigns.Table.build` builds each atom's chain once and shares it across
+the root intervals. Replay checks the resulting literal certificate separately. -/
 @[expose] def queryAt [Neg E] [Inv E] (sign : E → Int) (point : Dyadic → E)
     (context : Ctx) (head q : DensePoly E) (cert : IsolationReplay E Ctx)
     (i : Fin cert.isolations.intervals.size) : TarskiCertificate E E Ctx :=

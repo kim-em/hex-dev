@@ -1,0 +1,45 @@
+# Psatz.c comparison: per function, drop declaration lines, alpha-rename locals by first
+# occurrence, key join-point parameters by their assignments, then compare line multisets.
+import sys,re,collections
+exec(open('cdiff-fnorm.py.txt').read().split('def norm')[0])
+VAR=re.compile(r'\bv_(\w*?)_(\d+)_(?!\w)')
+DECL=re.compile(r'\s*(lean_object\*|uint\d+_t|size_t|double|float) [\w, *;]+$')
+def alpha(body):
+    # Join-point parameters (assigned somewhere in the body) are left for `jp`.
+    mp={}; assigned={m.group(1) for l in body for m in [re.match(r'\s*(v___y_\d+_) = ',l)] if m}
+    def r(m):
+        if m.group(0) in assigned: return m.group(0)
+        return mp.setdefault(m.group(0),'L%d'%len(mp))
+    return [VAR.sub(r,l) for l in body if not DECL.match(l)]
+def jp(body):
+    seq=collections.defaultdict(list)
+    for l in body:
+        m=re.match(r'\s*(v___y_\d+_) = (.+);$',l)
+        if m: seq[m.group(1)].append(m.group(2))
+    mp={};busy=set()
+    def key(y):
+        if y in mp: return mp[y]
+        if y not in seq or y in busy: return y
+        busy.add(y); k='Y<'+'|'.join(re.sub(r'v___y_\d+_',lambda m:key(m.group(0)),x) for x in seq[y])+'>'
+        busy.discard(y); mp[y]=k; return k
+    return collections.Counter(re.sub(r'v___y_\d+_',lambda m:key(m.group(0)),l) for l in body)
+CL=re.compile(r'___closed__\d+')
+def norm(body,closed): 
+    b=alpha(body)
+    if closed: b=[CL.sub('___closed__#',l) for l in b]
+    return jp(b)
+A=funcs(sys.argv[1]);B=funcs(sys.argv[2])
+closed=len(sys.argv)>3 and sys.argv[3]=='closed'
+ren=lambda k: CL.sub('___closed__#',k) if closed else k
+A2=collections.defaultdict(list);B2=collections.defaultdict(list)
+for k,v in A.items(): A2[ren(k)].append(norm(v,closed))
+for k,v in B.items(): B2[ren(k)].append(norm(v,closed))
+stats=collections.Counter(); rest=[]
+for k in sorted(set(A2)|set(B2)):
+    a=A2.get(k,[]);b=B2.get(k,[])
+    if not a or not b: stats['only-old' if a else 'only-new']+=1; rest.append((k,a,b)); continue
+    ca=sum(a,collections.Counter()); cb=sum(b,collections.Counter())
+    if ca==cb: stats['equal']+=1
+    else: stats['differs']+=1; rest.append((k,ca-cb,cb-ca))
+print(dict(stats))
+import pickle; pickle.dump(rest,open('rest.pkl','wb'))

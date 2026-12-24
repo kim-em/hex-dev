@@ -528,6 +528,14 @@ _PROBE_FORBIDDEN = (
 )
 
 
+# Exact repository-relative sources a proof probe may reach although they read the
+# monotonic clock, with no other feature exempt. `HexRealTactic/Elapsed.lean` holds the
+# only clock reads of `rcf`: report-only elapsed time in diagnostics, no timing loops,
+# proof terms independent of it (SPEC/benchmarking.md §Proof-probe example files).
+_PROBE_CLOCK_ALLOWLIST = frozenset({Path("HexRealTactic/Elapsed.lean")})
+_PROBE_CLOCK = "uses an in-process monotonic clock"
+
+
 def _probe_violations(path: Path) -> list[str]:
     """Return forbidden computational-benchmark features used by one probe."""
     text = _without_comments(path.read_text())
@@ -585,7 +593,10 @@ def _probe_closure_violations(
             continue
         if path not in violations_cache:
             violations_cache[path] = _probe_violations(path)
+        exempt = lexical.relative_to(repo_abs) in _PROBE_CLOCK_ALLOWLIST
         for violation in violations_cache[path]:
+            if exempt and violation == _PROBE_CLOCK:
+                continue
             failures.append((path, violation))
         for imported in _parse_imports(path):
             if imported not in visited:

@@ -36,8 +36,11 @@ open SignDet
 The graph shares repeated nodes; the sign vector retains repeated requests.
 This data is untrusted until `SignEvidence.check?` succeeds. -/
 structure SignEvidence (E Ctx : Type) [Zero E] [DecidableEq E] where
+  /-- The ordered polynomial queries, repeats retained. -/
   queries : List (DensePoly E)
+  /-- The claimed sign of each query. -/
   values : Vector Int queries.length
+  /-- The shared evidence graph. -/
   graph : Dag E Ctx
 
 namespace SignEvidence
@@ -287,6 +290,8 @@ if ordinary scalar arithmetic could use an interval shortcut. -/
     Except BuildError (SignEvidence E Ctx) :=
   SignEvidence.ofSigns <$> context.buildSigns queries
 
+/-- When sign determination succeeds, `Context.buildEvidence` encodes its signs with
+`SignEvidence.ofSigns`. -/
 theorem Context.buildEvidence_of_success [Hashable E] [Hashable Ctx]
     (context : Context E Ctx coeffSign parent) (queries : List (DensePoly E))
     (signs : SelectedSigns context.root queries)

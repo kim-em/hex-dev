@@ -1,11 +1,6 @@
 # SignDet core public API dispositions
 
-Individual public-API dispositions for the bound imported environment. The 30
-`Dependencies` rows record the decision to remove the unused cross-level
-envelope `HexSignDet.Dependencies`/`DependenciesCodec` in a separate source
-change: no library consumes it, and the
-cross-level coefficient evidence it described is owned by
-[hex-real-closure](../../../HexRealClosure/SPEC/hex-real-closure.md). A public
+Individual public-API dispositions for the bound imported environment. A public
 contract can be useful independently of current production clients; the
 individual reasons below record that judgment for every retained row.
 
@@ -689,245 +684,13 @@ Characterizes the memo length after success; delegates to exact node corresponde
 
 Assessment: [core-dag.md:26](../core-dag.md). Alias-merged named clients: 0.
 
-## `Hex.SignDet.Dependencies.Checked`
+## `Hex.SignDet.Descriptor.buildRootsImpl`
 
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
+Decision: retain. Retain the compiled form that the `@[csimp]` registration substitutes for `buildRoots`: it is the shared-replay producer that compiled callers actually run, and the manual and cost review name it. Making it private would hide the executed implementation from its correctness lemma's statement.
 
-Stores a literal replay tree and its acceptance proof for the fixed sign function, context, head and endpoints. Its own ordered queries determine the acceptance index.
+The compiled form: prepares once, then runs `buildRootsWith` with an empty cache, so every node shares one domain replay and each moment chain is replayed once.
 
-Assessment: [core-dag.md:17](../core-dag.md). Alias-merged named clients: 20.
-
-## `Hex.SignDet.Dependencies.Decoded`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Stores the graph, typed memo and proofs of ordered requested bindings, structural validity and exact entry retention. It records no parse or reader-acceptance provenance; mathematical facts must be carried by the caller's result type.
-
-Assessment: [core-dependencies.md:38](../core-dependencies.md). Alias-merged named clients: 12.
-
-## `Hex.SignDet.Dependencies.Decoded.memo_size`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Literal memo-entry equality gives exactly one position per stored packet, including unused packets; existing selection proofs reuse the length law.
-
-Assessment: [core-dependencies.md:39](../core-dependencies.md). Alias-merged named clients: 2.
-
-## `Hex.SignDet.Dependencies.Decoded.results`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Selects stored memo values in root order using proved structural bounds and exact memo-entry equality; repeated roots reuse values and cannot fail.
-
-Assessment: [core-dependencies.md:40](../core-dependencies.md). Alias-merged named clients: 3.
-
-## `Hex.SignDet.Dependencies.Decoded.results_bound`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Selected memo results have precisely the requested ordered levels and full literal subjects.
-
-Assessment: [core-dependencies.md:41](../core-dependencies.md). Alias-merged named clients: 1.
-
-## `Hex.SignDet.Dependencies.Decoded.results_size`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Selected result count equals the requested binding count, including empty and repeated roots.
-
-Assessment: [core-dependencies.md:42](../core-dependencies.md). Alias-merged named clients: 0.
-
-## `Hex.SignDet.Dependencies.Entry`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Retains the exact node and optional child indices. The structure alone permits invalid indices; validation checks them against the accepted prefix.
-
-Assessment: [core-dag.md:15](../core-dag.md). Alias-merged named clients: 69.
-
-## `Hex.SignDet.Dependencies.Entry.codec`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Retains level, subject, payload and ordered children literally; parsing supplies raw packets without acceptance.
-
-Assessment: [core-dependencies.md:33](../core-dependencies.md). Alias-merged named clients: 3.
-
-## `Hex.SignDet.Dependencies.Entry.codec_lawful`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Literal packet tuple roundtrip uses the reference codec law for every child, with no graph premise.
-
-Assessment: [core-dependencies.md:34](../core-dependencies.md). Alias-merged named clients: 1.
-
-## `Hex.SignDet.Dependencies.Graph`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Stores entries and ordered roots, including shared and unreachable packets; validity is separate.
-
-Assessment: [core-dependencies.md:16](../core-dependencies.md). Alias-merged named clients: 18.
-
-## `Hex.SignDet.Dependencies.Graph.check`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Checks every root and every stored child. Child indices point backward and levels strictly decrease; unreachable packets remain checked.
-
-Assessment: [core-dependencies.md:19](../core-dependencies.md). Alias-merged named clients: 8.
-
-## `Hex.SignDet.Dependencies.Graph.check_children`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Extracts all backward-index, lower-level and literal-reference conditions for every declared child of every stored entry.
-
-Assessment: [core-dependencies.md:25](../core-dependencies.md). Alias-merged named clients: 0.
-
-## `Hex.SignDet.Dependencies.Graph.check_roots`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Extracts index existence and exact level/subject binding for each declared result; repeated roots are allowed.
-
-Assessment: [core-dependencies.md:26](../core-dependencies.md). Alias-merged named clients: 2.
-
-## `Hex.SignDet.Dependencies.Graph.codec`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Version-one tuple retains all entries and roots in wire order; unsupported version and malformed tuples reject independently of arithmetic.
-
-Assessment: [core-dependencies.md:35](../core-dependencies.md). Alias-merged named clients: 5.
-
-## `Hex.SignDet.Dependencies.Graph.codec_bytes`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Actual byte parser reconstructs the whole literal graph from printer output under the lexical/resource precheck, without assuming parser success or arithmetic validity.
-
-Assessment: [core-dependencies.md:37](../core-dependencies.md). Alias-merged named clients: 1.
-
-## `Hex.SignDet.Dependencies.Graph.codec_lawful`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Literal envelope print/read roundtrip for arbitrary raw graphs, including structurally invalid ones.
-
-Assessment: [core-dependencies.md:36](../core-dependencies.md). Alias-merged named clients: 1.
-
-## `Hex.SignDet.Dependencies.Graph.decode`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Parses actual bytes, compares complete ordered caller bindings before any local reader, then validates all packets and stores actual accepted memo. No missing evidence is produced.
-
-Assessment: [core-dependencies.md:43](../core-dependencies.md). Alias-merged named clients: 2.
-
-## `Hex.SignDet.Dependencies.Graph.decode_encode`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Composes actual printer/parser with the supplied accepted reader result; returns exactly that memo under only the byte precheck and actual validation premise.
-
-Assessment: [core-dependencies.md:44](../core-dependencies.md). Alias-merged named clients: 0.
-
-## `Hex.SignDet.Dependencies.Graph.validate?`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Rejects structural failures before folding all packets through the actual reader from an empty memo; does not prove the reader sound.
-
-Assessment: [core-dependencies.md:23](../core-dependencies.md). Alias-merged named clients: 4.
-
-## `Hex.SignDet.Dependencies.Graph.validate_check`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Accepted typed validation implies its prior structural guard; no semantic reader soundness is inferred.
-
-Assessment: [core-dependencies.md:30](../core-dependencies.md). Alias-merged named clients: 2.
-
-## `Hex.SignDet.Dependencies.Graph.validate_entries`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Actual accepted validation returns exactly the full literal entry array, including payloads, children and unreachable entries.
-
-Assessment: [core-dependencies.md:29](../core-dependencies.md). Alias-merged named clients: 2.
-
-## `Hex.SignDet.Dependencies.Reference`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Stores index, coefficient level and complete literal JSON subject; equality is not reduced to a context hash.
-
-Assessment: [core-dependencies.md:14](../core-dependencies.md). Alias-merged named clients: 33.
-
-## `Hex.SignDet.Dependencies.Reference.check`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Checks index existence and exact level/subject binding against the literal referenced entry.
-
-Assessment: [core-dependencies.md:18](../core-dependencies.md). Alias-merged named clients: 4.
-
-## `Hex.SignDet.Dependencies.Reference.check_eq`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Bidirectional success criterion gives the exact existing index, level and complete subject; no semantic premise is hidden.
-
-Assessment: [core-dependencies.md:24](../core-dependencies.md). Alias-merged named clients: 2.
-
-## `Hex.SignDet.Dependencies.Reference.codec`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Integer-only JSON tuple retains index, level and complete literal subject; decoder performs syntax/type checks rather than graph validity.
-
-Assessment: [core-dependencies.md:31](../core-dependencies.md). Alias-merged named clients: 5.
-
-## `Hex.SignDet.Dependencies.Reference.codec_lawful`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Literal tuple print/read roundtrip for every reference, including invalid indices.
-
-Assessment: [core-dependencies.md:32](../core-dependencies.md). Alias-merged named clients: 2.
-
-## `Hex.SignDet.Dependencies.Reference.matches`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Tests exact level and subject equality, without checking the referenced index or interpreting either packet.
-
-Assessment: [core-dependencies.md:17](../core-dependencies.md). Alias-merged named clients: 3.
-
-## `Hex.SignDet.Dependencies.children?`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Reads declared children from the supplied memo in order, requires exact subject/level matching and a lower level; missing or stale references reject before local reading.
-
-Assessment: [core-dependencies.md:21](../core-dependencies.md). Alias-merged named clients: 2.
-
-## `Hex.SignDet.Dependencies.step`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Checks leaf shape or two existing children, the exact query split, product rows/columns and the local node. Returns checked tree evidence without recursively rechecking accepted children.
-
-Assessment: [core-dag.md:18](../core-dag.md). Alias-merged named clients: 5.
-
-## `Hex.SignDet.Dependencies.step_entry`
-
-Decision: remove. Remove with the whole HexSignDet.Dependencies envelope: no library consumes it, and hex-real-closure owns cross-level coefficient evidence through its own packet readers. Its only clients are conformance and the manual; a separate source change deletes it.
-
-Accepted local reading returns the exact supplied packet, for any caller-supplied Type-valued result.
-
-Assessment: [core-dependencies.md:27](../core-dependencies.md). Alias-merged named clients: 1.
+Assessment: [core-root-list.md:51](../core-root-list.md). Alias-merged named clients: 1.
 
 ## `Hex.SignDet.Descriptor.buildRoots_constant`
 
@@ -935,7 +698,15 @@ Decision: retain. Retain the constant-head output specialization with an explici
 
 A successful constant-head result is empty by the positive-degree shape requirement on every possible descriptor; this alone does not claim all constant inputs prepare successfully.
 
-Assessment: [core-root-list.md:39](../core-root-list.md). Alias-merged named clients: 0.
+Assessment: [core-root-list.md:58](../core-root-list.md). Alias-merged named clients: 0.
+
+## `Hex.SignDet.Descriptor.buildRoots_eq_impl`
+
+Decision: retain. Retain the `@[csimp]` registration that makes compiled `buildRoots` run `buildRootsImpl`; compiler registrations are outside the term-reference model, so the absence of named clients does not measure its use.
+
+The `@[csimp]` registration replacing `buildRoots` by `buildRootsImpl` in compiled code, proved by `buildRootsWith_eq`; kernel and proof clients still see `buildRoots`.
+
+Assessment: [core-root-list.md:52](../core-root-list.md). Alias-merged named clients: 0.
 
 ## `Hex.SignDet.Descriptor.buildRoots_perm`
 
@@ -943,7 +714,7 @@ Decision: retain. Retain exact preservation of full produced words for clients u
 
 Successful public output preserves every full word of the actual produced table, including the constant/empty case.
 
-Assessment: [core-root-list.md:40](../core-root-list.md). Alias-merged named clients: 0.
+Assessment: [core-root-list.md:59](../core-root-list.md). Alias-merged named clients: 0.
 
 ## `Hex.SignDet.Descriptor.buildRoots_raw`
 
@@ -951,7 +722,7 @@ Decision: retain. Retain the raw subject/index postcondition for every returned 
 
 All returned descriptors retain the requested subject and full indices, including singleton lists.
 
-Assessment: [core-root-list.md:38](../core-root-list.md). Alias-merged named clients: 1.
+Assessment: [core-root-list.md:57](../core-root-list.md). Alias-merged named clients: 1.
 
 ## `Hex.SignDet.Descriptor.buildRoots_sorted`
 
@@ -959,7 +730,7 @@ Decision: retain. Retain the public producer's strict comparator-order postcondi
 
 Successful output is strictly pairwise ordered by the actual comparator; companion root-order interpretation remains explicit.
 
-Assessment: [core-root-list.md:41](../core-root-list.md). Alias-merged named clients: 0.
+Assessment: [core-root-list.md:60](../core-root-list.md). Alias-merged named clients: 0.
 
 ## `Hex.SignDet.Descriptor.build_domain`
 
@@ -993,6 +764,30 @@ Pins the diagnostic fallback to eq even if the ambient Ordering inhabitant diffe
 
 Assessment: [core-comparison.md:35](../core-comparison.md). Alias-merged named clients: 0.
 
+## `Hex.SignDet.Descriptor.extractTable_cons`
+
+Decision: retain. Retain the recursive unfolding equation of the public extraction; it exposes the count-one guard, the table membership and the constructed descriptor that case analysis over rows needs.
+
+Exposes the actual count-one recursive branch; retains the exact table membership and constructed descriptor in front of the remaining extraction.
+
+Assessment: [core-root-list.md:30](../core-root-list.md). Alias-merged named clients: 0.
+
+## `Hex.SignDet.Descriptor.extractTable_nil`
+
+Decision: retain. Retain the empty-input unfolding equation of the public extraction for proof clients that reason about extraction by cases on the supplied rows.
+
+Extraction of no rows succeeds with no descriptors.
+
+Assessment: [core-root-list.md:29](../core-root-list.md). Alias-merged named clients: 0.
+
+## `Hex.SignDet.Descriptor.extract_counts`
+
+Decision: retain. Retain the count-one consequence of successful literal extraction; `rootsFrom_counts` transports it to arbitrary successful extraction, and inlining it would duplicate the guard-by-guard proof.
+
+Successful literal extraction implies count one for every supplied row; the proof follows each count guard.
+
+Assessment: [core-root-list.md:37](../core-root-list.md). Alias-merged named clients: 1.
+
 ## `Hex.SignDet.Descriptor.ofChecked_evidence`
 
 Decision: retain. Retain the simp projection from a checked descriptor constructor to its original replay, so dependent packaging remains hidden from clients.
@@ -1000,6 +795,14 @@ Decision: retain. Retain the simp projection from a checked descriptor construct
 Simp projection preserves literal replay, rather than reconstructing another certificate.
 
 Assessment: [core-descriptors.md:45](../core-descriptors.md). Alias-merged named clients: 3.
+
+## `Hex.SignDet.Descriptor.ofFullRow_raw`
+
+Decision: retain. Retain the characterization of a full row's raw descriptor as the caller's descriptor with the row's literal sign word, which a client comparing descriptors with table rows needs without unfolding the constructor.
+
+Identifies the complete raw descriptor as the caller's full descriptor with the row's literal sign word.
+
+Assessment: [core-root-list.md:23](../core-root-list.md). Alias-merged named clients: 0.
 
 ## `Hex.SignDet.Descriptor.ofReplay_evidence`
 
@@ -1033,13 +836,21 @@ Characterizes handle existence by actual preparation success, in both directions
 
 Assessment: [core-handles.md:19](../core-handles.md). Alias-merged named clients: 0.
 
+## `Hex.SignDet.Descriptor.rootsFromTable_nil`
+
+Decision: retain. Retain the empty-input characterization of root extraction from a supplied table: no rows give no roots without a comparison or an arithmetic check.
+
+Empty supplied row list yields an empty result without a comparison or an arithmetic checker.
+
+Assessment: [core-root-list.md:28](../core-root-list.md). Alias-merged named clients: 0.
+
 ## `Hex.SignDet.Descriptor.rootsFromTable_perm`
 
 Decision: retain. Retain exact word preservation on the shared-table path, rather than forcing clients through the proof of its reference-path agreement.
 
 Transfers exact supplied-word preservation through the proved shared/reference-path agreement.
 
-Assessment: [core-root-list.md:30](../core-root-list.md). Alias-merged named clients: 0.
+Assessment: [core-root-list.md:45](../core-root-list.md). Alias-merged named clients: 0.
 
 ## `Hex.SignDet.Descriptor.rootsFromTable_sorted`
 
@@ -1047,15 +858,15 @@ Decision: retain. Retain strict ordering on the shared-table path with its suppl
 
 Transfers strict finite order through that same agreement.
 
-Assessment: [core-root-list.md:31](../core-root-list.md). Alias-merged named clients: 0.
+Assessment: [core-root-list.md:46](../core-root-list.md). Alias-merged named clients: 0.
 
 ## `Hex.SignDet.Descriptor.rootsFrom_counts`
 
 Decision: retain. Retain count-one consequences for arbitrary successful extraction. It is the public guard postcondition, independent of how a table was produced.
 
-Arbitrary successful extraction implies count one for every supplied row. The proof follows each count guard and actual recursive result; no producer provenance is assumed.
+Arbitrary successful extraction implies count one for every supplied row, through `extract_counts`; no producer provenance is assumed.
 
-Assessment: [core-root-list.md:27](../core-root-list.md). Alias-merged named clients: 0.
+Assessment: [core-root-list.md:42](../core-root-list.md). Alias-merged named clients: 0.
 
 ## `Hex.SignDet.Descriptor.rootsFrom_length`
 
@@ -1063,7 +874,7 @@ Decision: retain. Retain the assembly-length projection for successful extractio
 
 Derives exact output length from the existing permutation law, without unfolding recursion downstream. This is an assembly count, not a theorem about polynomial multiplicity.
 
-Assessment: [core-root-list.md:26](../core-root-list.md). Alias-merged named clients: 0.
+Assessment: [core-root-list.md:41](../core-root-list.md). Alias-merged named clients: 0.
 
 ## `Hex.SignDet.Descriptor.signAt_ternary`
 
@@ -1071,7 +882,7 @@ Decision: retain. Retain the total-result representation invariant, including th
 
 Successful values are ternary by table invariants. Lean's diagnostic default branch is also zero; this representation fact alone gives no selected-root semantics.
 
-Assessment: [core-selected.md:35](../core-selected.md). Alias-merged named clients: 0.
+Assessment: [core-selected.md:36](../core-selected.md). Alias-merged named clients: 0.
 
 ## `Hex.SignDet.Node.check_sign_congr`
 
@@ -1257,21 +1068,13 @@ A nonzero integer denominator permits cancellation after applying the supplied l
 
 Assessment: [core-foundation.md:30](../core-foundation.md). Alias-merged named clients: 2.
 
-## `Hex.SignDet.Thom.insert_nil`
-
-Decision: retain. Retain the unconditional empty-insertion simp case used by literal replay, avoiding an unnecessary comparator or arithmetic premise.
-
-Normalizes empty-list insertion to the singleton supplied descriptor, without a comparator or arithmetic premise; used by the literal replay consumer.
-
-Assessment: [core-root-list.md:13](../core-root-list.md). Alias-merged named clients: 0.
-
 ## `Hex.SignDet.ValueCodec.nat`
 
 Decision: retain. Retain the concrete natural literal codec as a usable public instance for graph clients and fixtures, with negative and wrong-kind rejection explicit.
 
 Uses exact natural JSON scalar instances, rejecting other kinds and negative numbers.
 
-Assessment: [core-serialization.md:11](../core-serialization.md). Alias-merged named clients: 71.
+Assessment: [core-serialization.md:11](../core-serialization.md). Alias-merged named clients: 68.
 
 ## `Hex.SignDet.ValueCodec.nat_lawful`
 
@@ -1287,7 +1090,7 @@ Decision: retain. Retain the canonical rational-pair codec for exact graph clien
 
 Encodes the canonical numerator/positive denominator pair and rejects zero or noncanonical denominators instead of normalizing untrusted pairs.
 
-Assessment: [core-serialization.md:12](../core-serialization.md). Alias-merged named clients: 84.
+Assessment: [core-serialization.md:12](../core-serialization.md). Alias-merged named clients: 82.
 
 ## `Hex.SignDet.ValueCodec.rat_lawful`
 
