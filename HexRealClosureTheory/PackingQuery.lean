@@ -314,10 +314,10 @@ structure QueryData {C : Type z} (entries : List (Packing context))
     (records : List (ValueSign context)) (read : E → K)
     (p f : Hex.DensePoly (Element context)) (a b : Hex.Endpoint (Element context))
     (cert : Hex.TarskiCertificate (Element context) (Element context) C) : Prop where
-  /-- `ChainData` for the squarefreeness chain `cert.squarefree`, built from `p` and the constant
+  /-- `ChainData` for the squarefreeness chain `cert.squarefree`, with head `p` and multiplier
 `1`. -/
   squarefree : ChainData entries records read p 1 cert.squarefree
-  /-- `ChainData` for the query chain `cert.remainders`, built from `p` and `f`. -/
+  /-- `ChainData` for the query chain `cert.remainders`, with head `p` and multiplier `f`. -/
   remainders : ChainData entries records read p f cert.remainders
   /-- `OrderData` for the comparison of the endpoints `a` and `b`. -/
   order : OrderData entries records read a b

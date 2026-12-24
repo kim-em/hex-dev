@@ -193,8 +193,9 @@ theorem endpoint_data {read : E → K} {S : E → Prop} {sourceSign : E → Int}
   | negInf => exact ⟨trivial, (data p.leadingCoeff (by simp [endpointValues])).2.1⟩
   | posInf => exact ⟨trivial, (data p.leadingCoeff (by simp [endpointValues])).2.1⟩
 
-/-- For a `Closed` domain `S`, agreement on the inventory of a stored Tarski certificate
-supplies its finite transport premises `QueryData`. -/
+/-- For a `Closed` domain `S`, agreement on the inventory `query p f a b cert`, which takes the
+coefficients and endpoints from `p`, `f`, `a`, `b` and the chains from `cert`, supplies the finite
+transport premises `QueryData`. -/
 theorem query_data {C : Type w} {read : E → K} {S : E → Prop} {sourceSign : E → Int}
     {targetSign : K → Int} (closed : Closed read S) (p f : Hex.DensePoly E)
     (a b : Hex.Endpoint E) (cert : Hex.TarskiCertificate E E C)

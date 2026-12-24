@@ -67,8 +67,9 @@ structure Request where
   /-- The owner context expression of the `Element` type at which the fact is demanded. -/
   context : Expr
   /-- The polynomial key of the demanded record: the argument of `Element.missing` or
-`Element.missingPacking`, or `Element.polynomial` (sign) or `Element.inverseCandidate`
-(inverse) of the input value. -/
+`Element.missingPacking`; `Element.polynomial` of the input value for a sign request;
+`Element.inverseCandidate` of the input value at an `Element.missingInverse` boundary; or
+`Element.polynomial` of the operand for an `InverseFact.find` lookup. -/
   polynomial : Expr
   /-- The kind of record that answers the request. -/
   kind : EvidenceKind := .coefficient

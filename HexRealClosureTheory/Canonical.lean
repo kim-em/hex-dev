@@ -216,7 +216,7 @@ noncomputable def Root.canonical {context : Nat} (d : Root context) :
 theorem Root.canonical_real {context : Nat} (d : Root context) :
     d.canonical.toReal = d.real := d.exists_canonical.choose_spec.2
 
-/-- The chosen canonical witness belongs to the real-root list of the denominator-cleared
+/-- The chosen canonical witness belongs to the real-root array of the denominator-cleared
 defining polynomial. -/
 theorem Root.canonical_mem {context : Nat} (d : Root context) :
     d.canonical ∈ (Hex.ZPoly.clearDenominators d.raw.head).2.realAlgebraicRoots :=

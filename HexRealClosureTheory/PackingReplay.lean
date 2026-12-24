@@ -44,8 +44,8 @@ record. -/
 fold. -/
   products : ∀ i : Fin n.size, n.reductions[i] = none →
     MomentData entries read (Hex.SignDet.QueryReduction.operands qs n.preparation) n.system.rows[i]
-  /-- For each reduced row, the retained data for its reduction steps and final result, starting
-  from `1` and the row's factors. -/
+  /-- For each reduced row, its stored reduction satisfies `ReductionData` starting from `1` with
+  the row's factors. -/
   reductions : ∀ i : Fin n.size, ∀ r, n.reductions[i] = some r →
     ReductionData entries records read p 1
       (Hex.SignDet.factors (Hex.SignDet.QueryReduction.operands qs n.preparation) n.system.rows[i])

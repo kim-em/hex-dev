@@ -45,7 +45,8 @@ structure Level where
   otherwise the previous level's `reader` variable. -/
   read : Expr
   /-- The local variable of type `Element context → Real` that stands for this level's reader;
-  a leaf belongs to the level when its reader is definitionally equal to it. -/
+  lowering a supported leaf form at this level checks that the leaf's reader is definitionally
+  equal to it. -/
   reader : Expr
 
 private def Level.usesReader (level : Level) (reader : Expr) : MetaM Bool :=
