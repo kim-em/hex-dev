@@ -76,9 +76,10 @@ Each of these medians lies near one of two levels, about 95 µs and about 126 µ
 
 ## Generated code
 
-Two commits follow the candidate. `7419f591ab` adds docstrings to private helpers in six
+Three commits follow the candidate. `7419f591ab` adds docstrings to private helpers in six
 modules. `e2365989a4` removes `Conversion.extendBase` and `Conversion.extendBase_context` from
-`TowerInclusion` and changes a docstring in `TowerCache`. The generated code of each commit was
+`TowerInclusion` and changes a docstring in `TowerCache`. `e544674347` changes the docstring of
+the private `Tower.findCachedRoot` in `TowerCache` again. The generated code of each commit was
 compared with that of the previous one. The C classifiers replace every local-variable
 identifier `v_<name>_<n>_` by one token. For IR declarations whose lines differ, the
 first normalization tested is renumbering variables and join points (`x_N`, `block_N`) in order
@@ -113,15 +114,19 @@ numeric-literal test, for the IR
   same order. Five external prototypes, for `OrderedFn.Infinitesimal.signImpl`,
   `Tower.Context.ofBase`, `Tower.Conversion.infinitesimal`, `RationalFn.instField` and
   `RationalFn.instDecidableEq`, are removed with the removed functions, their only callers.
-  The remaining 70 non-definition items are the same, but 12 external prototypes appear in a
-  different order. These 12 prototypes are declarations only, each is the same line, byte for
-  byte, in both files, and the order of C prototype declarations has no effect on the compiled
-  code.
+  The 70 common non-definition items match after local identifiers are normalized; external
+  prototypes occupy the 12 positions at which their order differs. A prototype is a declaration
+  only, and the order of C prototype declarations has no effect on the compiled code.
 - The IR of `TowerCache` is identical in all 498 declarations. In `TowerInclusion` the four
   declarations `Conversion.extendBase`, `Conversion.extendBase._boxed`,
   `Conversion.extendBase._lam_0` and `Conversion.extendBase._lam_0._boxed` are removed, and the
   other 21 are identical and in the same order.
 
+`e2365989a4` → `e544674347`: all 157 C files are byte-identical
+([c-check/e544674347/c-cmp.txt](c-check/e544674347/c-cmp.txt)), and so is the IR of
+`TowerCache`. The edited docstring is on a private definition, so the build of `e544674347`
+recompiled only `TowerCache` and the lint target.
+
 No benchmark or conformance driver refers to `extendBase`. The timings are those of
-`1486aa01c1`. At each of the two steps, every declaration other than the removed functions receives one of
-the classifier labels above.
+`1486aa01c1`. In the modules checked at each step, every common IR declaration was identical
+or matched under one of the reported normalizations.

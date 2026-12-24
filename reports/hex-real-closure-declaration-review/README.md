@@ -2,12 +2,12 @@
 
 The inventory is taken at source commit `349a2f35d4`.
 
-The [compiled inventory](declaration-use.json) comes from
-[audit.lean.txt](audit.lean.txt), which Lake elaborates with `lake lean` from the
-repository root. The producer imports the modules of the reverse import closure of the 110 `HexRealClosure`
-modules: the libraries `HexRealClosureTheory`, `HexRealCoefficients`, `HexRCF`,
-`HexRealTactic` and `KernelReplay`, the `HexRealCoefficientsSamples` adapter library, the
-`RealClosureConsumer` example library, their conformance and test modules, the `HexRealClosure`
+The [compiled inventory](declaration-use.json) comes from [audit.lean.txt](audit.lean.txt),
+which Lake elaborates with `lake lean` from the repository root. The producer imports the
+modules of the reverse import closure of the 110 `HexRealClosure` modules: the libraries
+`HexRealClosureTheory`, `HexRealCoefficients`, `HexRCF`, `HexRealTactic` and `KernelReplay`,
+the `HexRealCoefficientsSamples` adapter library, the example module
+`RealClosureConsumer.Tower`, their conformance and test modules, the `HexRealClosure`
 conformance and bench modules, and the manual chapters that import the library. It does not
 import the `HexManual` umbrella, which only assembles the chapters with `{include}`, or the
 modules that define their own `main`: the roots of the Lake executable targets listed below,
