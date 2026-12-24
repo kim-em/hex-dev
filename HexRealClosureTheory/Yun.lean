@@ -144,18 +144,6 @@ theorem check_product_map {F K : Type*} [Field F] [DecidableEq F]
     Polynomial.map_list_prod, Polynomial.map_pow,
     List.map_map, Function.comp_def] using hbase
 
-/-- Accepted rational replay has the same factorization after mapping to ℝ. -/
-theorem check_product_real (f : DensePoly Rat) (unit : Rat)
-    (entries : Array (DensePoly Rat × Nat))
-    (h : check f (.factors unit entries) = true) :
-    (HexPolyTheory.toPolynomial f).map (Rat.castHom ℝ) =
-      Polynomial.C (unit : ℝ) *
-        (entries.toList.map fun entry =>
-          ((HexPolyTheory.toPolynomial entry.1).map (Rat.castHom ℝ)) ^
-            entry.2).prod := by
-  simpa only [Rat.coe_castHom] using
-    check_product_map (Rat.castHom ℝ) f unit entries h
-
 /-- Powers of a nonzero polynomial over a field remain nonzero. -/
 private theorem polynomial_pow_ne_zero {K : Type*} [Field K]
     (p : Polynomial K)

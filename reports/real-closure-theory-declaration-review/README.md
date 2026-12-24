@@ -85,10 +85,10 @@ both by its last component as a word and by its qualified name. The readers list
 
 | Disposition | Count |
 | --- | ---: |
-| keep-api | 189 |
+| keep-api | 187 |
 | field | 16 |
 | generated | 7 |
-| delete | 6 |
+| delete | 8 |
 | privatize | 5 |
 
 **keep-api.** The declaration is public API. Each row names its evidence:
@@ -99,7 +99,10 @@ both by its last component as a word and by its qualified name. The readers list
 - a `@[simp]` lemma;
 - a use in an `example` or a test, which the row cites by module and line;
 - a `#print axioms` check;
-- a reader in `adapters/` or `conformance/`.
+- a reader in `adapters/` or `conformance/`;
+- for a lemma with no use, the public operation it characterises: its correctness, inversion
+  or filter-form statement. Five rows are of this kind, and a sixth, `Yun.remaining`, occurs
+  in the statement of the public `Invariant.loop_weight`.
 
 **field.** The declaration is a structure field, and the row names where the structure is
 built and read. Two kinds of field are kept although nothing reads them by projection:
@@ -125,13 +128,15 @@ built and read. Two kinds of field are kept although nothing reads them by proje
   the explicit exposed instance `Except.instDecidableEqExposed` instead, so this `decEq` no
   longer exists.
 
-**delete.** After these six deletions, no source outside `reports/` refers to any of them:
+**delete.** After these eight deletions, no source outside `reports/` refers to any of them:
 
 - `Expression.candidate_mul_eq_one_of_split`, which `candidate_mul_eq_one_of_nonzero`
   supersedes. Its `#print axioms` check goes with it.
 - `Expression.cofactor_root`, used only by the previous one.
 - `Expression.cofactor_squarefree`, which is `(cofactor_laws a ha).1`.
 - `Transport.node_rows`, an unused `rfl` lemma. Its `#print axioms` check goes with it.
+- `Rebinding.canonical_eq_source`, an unused corollary of `Root.canonical_unique`.
+- `Yun.check_product_real`, the unused real specialisation of `check_product_map`.
 - The fields `FiniteData.Discovery.requests` and `FiniteData.Support.requests`, which are
   written but never read. The `requests` accumulator of `collectSupport.go` existed only to
   fill its field and goes with it. `collectDependencies.go` keeps its accumulator, because

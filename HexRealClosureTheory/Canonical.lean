@@ -229,14 +229,6 @@ theorem Root.canonical_unique {context : Nat} (d : Root context)
     a = d.canonical :=
   Hex.RealAlgebraicNumber.toReal_injective (h.trans d.canonical_real.symm)
 
-/-- Rebinding a selected root to a new context version keeps the same canonical algebraic
-value. -/
-theorem Rebinding.canonical_eq_source {context version : Nat} {source : Root context}
-    (r : Rebinding source version) :
-    r.target.canonical = source.canonical := by
-  apply source.canonical_unique
-  rw [r.target.canonical_real, r.real_eq_source]
-
 /-- A canonical root returned by the executable filter is the one selected
 by the checked descriptor. -/
 theorem Root.canonical?_sound {context : Nat} (d : Root context)
