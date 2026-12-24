@@ -11,16 +11,21 @@ square roots and real roots of polynomials. It also supplies the real and
 imaginary parts and the modulus of a complex algebraic number. It depends on
 [`hex-number-field`](https://github.com/leanprover/hex-number-field) and does
 not import Mathlib. See
-[`hex-real-algebraic-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRealAlgebraicTheory)
+[`hex-real-algebraic-theory`](https://github.com/leanprover/hex-real-algebraic-theory)
 for the proofs that these values form a real closed ordered field. A longer
 description of the implementation and its conformance checks is in
-[OVERVIEW.md](https://github.com/kim-em/hex-dev/blob/main/HexRealAlgebraic/OVERVIEW.md).
+[OVERVIEW.md](HexRealAlgebraic/OVERVIEW.md).
 
 # Quickstart
 
-`hex-real-algebraic` is not released as a separate repository yet. It builds in
-the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
-`lake build HexRealAlgebraic`.
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-real-algebraic"
+git = "https://github.com/leanprover/hex-real-algebraic.git"
+rev = "main"
+```
 
 ```lean
 import HexRealAlgebraic
@@ -74,7 +79,7 @@ This library proves only structural facts about its own definitions, such as
 implementation; it contains no semantic correctness proofs. Lean core order classes and
 the `Lean.Grind.Field` and `Lean.Grind.OrderedRing` instances are provided
 conditionally on the proof-only class `RealAlgebraicNumber.Laws`.
-[`hex-real-algebraic-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRealAlgebraicTheory)
+[`hex-real-algebraic-theory`](https://github.com/leanprover/hex-real-algebraic-theory)
 proves `Laws`, proves that every operation listed above agrees with the
 corresponding operation on `ℝ` or `ℂ`, and proves that `RealAlgebraicNumber`
 is a real closed field. Its headline result for the root driver is:

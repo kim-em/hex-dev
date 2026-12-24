@@ -11,7 +11,7 @@ and imports certificates supplied by PARI/GP. Its search partially factors
 proposed curve orders and recursively proves their auxiliary primes.
 
 This package provides computation without Mathlib. Import the
-[HexECPPTheory companion](https://github.com/kim-em/hex-dev/tree/main/HexECPPTheory)
+[HexECPPTheory companion](https://github.com/leanprover/hex-ecpp-theory)
 to turn accepted certificates into Lean proofs of `Nat.Prime n` using the
 proved Hasse bound. See the
 [manual](https://kim-em.github.io/hex-dev/HexECPP___-bounded-elliptic-curve-certificates/Introduction/)

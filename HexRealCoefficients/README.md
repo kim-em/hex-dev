@@ -4,16 +4,21 @@ Closed real coefficients for the `rcf` tactic. With this library a goal may
 contain real algebraic numbers such as `Real.sqrt 2` and registered closed
 constants such as `Real.pi` in its coefficients. They are read by the
 univariate method of [`hex-rcf`](https://github.com/leanprover/hex-rcf), and
-the other methods of [`hex-real-tactic`](https://github.com/kim-em/hex-dev/tree/main/HexRealTactic)
+the other methods of [`hex-real-tactic`](https://github.com/leanprover/hex-real-tactic)
 see them after purification, as variables with rational bounds.
 `import HexRealCoefficients` is the one import for the whole `rcf` family: it
 brings in `hex-real-tactic` and the registration of `π`.
 
 # Quickstart
 
-`hex-real-coefficients` is not released as a separate repository yet. It builds in
-the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
-`lake build HexRealCoefficients`.
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-real-coefficients"
+git = "https://github.com/leanprover/hex-real-coefficients.git"
+rev = "main"
+```
 
 ```lean
 import HexRealCoefficients
@@ -43,7 +48,7 @@ example : Real.pi < √10 := by rcf
   front-end.
 - `HexRealCoefficients.RealFormula` translates between RCF's sentence
   language and the shared formulas of
-  [`hex-real-formula-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRealFormulaTheory).
+  [`hex-real-formula-theory`](https://github.com/leanprover/hex-real-formula-theory).
 
 See the [specification](SPEC/hex-real-coefficients.md) for the coefficient
 grammar and the certificate formats.
@@ -52,9 +57,9 @@ grammar and the certificate formats.
 
 Every goal is closed by a certificate that the kernel checks, through the
 soundness theorems of `hex-rcf` and of the arithmetic libraries
-([`hex-real-closure-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRealClosureTheory),
+([`hex-real-closure-theory`](https://github.com/leanprover/hex-real-closure-theory),
 [`hex-number-field-theory`](https://github.com/leanprover/hex-number-field-theory),
-[`hex-real-algebraic-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRealAlgebraicTheory)).
+[`hex-real-algebraic-theory`](https://github.com/leanprover/hex-real-algebraic-theory)).
 Conversion, isolation and cell search run as untrusted producer code; a wrong
 answer from them can make `rcf` fail, but not prove a false statement. A
 registered constant is trusted only through its containment proof. Every

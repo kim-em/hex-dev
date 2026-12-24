@@ -8,15 +8,20 @@ with spec-driven development.
 divisors, and square-free decomposition for sparse multivariate polynomials
 over the integers, the rationals, and word-sized prime fields. It builds on
 [`hex-mv-poly`](https://github.com/leanprover/hex-mv-poly) and
-[`hex-poly-z-gcd`](https://github.com/kim-em/hex-dev/tree/main/HexPolyZGcd). See
+[`hex-poly-z-gcd`](https://github.com/leanprover/hex-poly-z-gcd). See
 [`hex-mv-gcd-theory`](https://github.com/kim-em/hex-dev/tree/main/HexMvGcdTheory) for
 the correspondence with Mathlib's `MvPolynomial`.
 
 # Quickstart
 
-`hex-mv-gcd` is not released as a separate repository yet. It builds in
-the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
-`lake build HexMvGcd`.
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-mv-gcd"
+git = "https://github.com/leanprover/hex-mv-gcd.git"
+rev = "main"
+```
 
 ```lean
 import HexMvGcd

@@ -685,6 +685,308 @@ repos:
     pins: [hex-basic, hex-arith, hex-poly, hex-mod-arith, hex-poly-theory, hex-poly-fp, hex-poly-z, hex-mod-arith-theory, hex-hensel, hex-poly-z-theory, hex-real-roots, hex-real-roots-theory, hex-matrix, hex-matrix-theory, hex-truncated-series, hex-modular, hex-poly-fast]
     lakefile: toml
 
+  # The real-closed-field family: `rcf`'s computational layers, their theory
+  # companions and the front ends over them, upstream first. Every upstream
+  # is an earlier entry, `hex-rcf` included.
+  - repo: leanprover/hex-mv-gcd
+    component: Multivariate polynomial gcd
+    lib: HexMvGcd
+    test_modules:
+      - HexMvGcd.KernelTests
+      - HexMvGcd.CertTests
+      - HexMvGcd.Eval
+      - HexMvGcd.SquarefreeTests
+      - HexMvGcd.ZippelTests
+    umbrella: true
+    spec: hex-mv-gcd
+    pins: [hex-basic, hex-truncated-series, hex-arith, hex-modular, hex-poly, hex-poly-fast, hex-mod-arith, hex-mv-poly, hex-matrix, hex-poly-fp, hex-poly-z, hex-determinant, hex-resultant, hex-poly-z-gcd]
+    lakefile: toml
+
+  - repo: leanprover/hex-rank
+    component: Matrix rank
+    lib: HexRank
+    umbrella: true
+    spec: hex-rank
+    pins: [hex-basic, hex-arith, hex-poly, hex-matrix, hex-determinant, hex-bareiss]
+    lakefile: toml
+
+  - repo: leanprover/hex-rational-fn
+    component: Rational functions
+    lib: HexRationalFn
+    umbrella: true
+    spec: hex-rational-fn
+    pins: [hex-basic, hex-truncated-series, hex-arith, hex-modular, hex-poly, hex-poly-fast, hex-mod-arith, hex-matrix, hex-poly-fp, hex-poly-z, hex-determinant, hex-resultant, hex-poly-z-gcd]
+    lakefile: toml
+
+  - repo: leanprover/hex-real-algebraic
+    component: Real algebraic numbers
+    lib: HexRealAlgebraic
+    umbrella: true
+    spec: hex-real-algebraic
+    pins: [hex-basic, hex-truncated-series, hex-arith, hex-modular, hex-primality, hex-poly, hex-poly-fast, hex-mod-arith, hex-matrix, hex-poly-fp, hex-poly-z, hex-gfq-ring, hex-hensel, hex-roots, hex-row-reduce, hex-berlekamp, hex-determinant, hex-bareiss, hex-gram-schmidt, hex-lll, hex-berlekamp-zassenhaus, hex-resultant, hex-poly-z-gcd, hex-number-field]
+    lakefile: toml
+
+  - repo: leanprover/hex-real-formula
+    component: Real arithmetic formulas
+    lib: HexRealFormula
+    umbrella: true
+    spec: hex-real-formula
+    pins: [hex-basic, hex-arith, hex-poly, hex-mod-arith, hex-mv-poly]
+    lakefile: toml
+
+  - repo: leanprover/hex-reflect
+    component: Polynomial normalisation by reflection
+    lib: HexReflect
+    umbrella: true
+    spec: hex-reflect
+    pins: [hex-basic, hex-arith, hex-poly, hex-mod-arith, hex-mv-poly]
+    lakefile: toml
+
+  - repo: leanprover/hex-sturm
+    component: Sturm sequences
+    lib: HexSturm
+    umbrella: true
+    spec: hex-sturm
+    pins: [hex-basic, hex-truncated-series, hex-arith, hex-modular, hex-poly, hex-poly-fast, hex-mod-arith, hex-poly-z, hex-real-roots]
+    lakefile: toml
+
+  - repo: leanprover/hex-mv-hensel
+    component: Multivariate Hensel lifting
+    lib: HexMvHensel
+    test_modules:
+      - HexMvHensel.KernelTests
+      - HexMvHensel.ShiftTests
+      - HexMvHensel.UniTests
+      - HexMvHensel.DiophantineTests
+      - HexMvHensel.SeedTests
+      - HexMvHensel.CertTests
+      - HexMvHensel.LiftTests
+      - HexMvHensel.CompleteTests
+    umbrella: true
+    spec: hex-mv-hensel
+    pins: [hex-basic, hex-truncated-series, hex-arith, hex-modular, hex-poly, hex-poly-fast, hex-mod-arith, hex-mv-poly, hex-matrix, hex-poly-fp, hex-poly-z, hex-determinant, hex-resultant, hex-poly-z-gcd, hex-mv-gcd]
+    lakefile: toml
+
+  - repo: leanprover/hex-ordered-fn
+    component: Ordered rational functions
+    lib: HexOrderedFn
+    test_modules: [HexOrderedFn.Tests, HexOrderedFn.InfinitesimalTests, HexOrderedFn.ExtensionTests]
+    umbrella: true
+    spec: hex-ordered-fn
+    pins: [hex-basic, hex-truncated-series, hex-arith, hex-modular, hex-poly, hex-poly-fast, hex-mod-arith, hex-matrix, hex-poly-fp, hex-poly-z, hex-determinant, hex-resultant, hex-poly-z-gcd, hex-rational-fn]
+    lakefile: toml
+
+  - repo: leanprover/hex-rank-theory
+    lib: HexRankTheory
+    test_modules: [HexRankTheory.Tests, HexRankTheory.NumberFieldTests]
+    umbrella: true
+    spec: hex-rank-theory
+    pins: [hex-basic, hex-truncated-series, hex-arith, hex-modular, hex-primality, hex-poly, hex-poly-fast, hex-mod-arith, hex-mv-poly, hex-matrix, hex-matrix-theory, hex-poly-theory, hex-poly-fp, hex-poly-z, hex-mod-arith-theory, hex-mv-poly-theory, hex-poly-fp-theory, hex-gfq-ring, hex-hensel, hex-poly-z-theory, hex-hensel-theory, hex-roots, hex-roots-theory, hex-row-reduce, hex-berlekamp, hex-determinant, hex-bareiss, hex-row-reduce-theory, hex-determinant-theory, hex-bareiss-theory, hex-berlekamp-theory, hex-gram-schmidt, hex-gram-schmidt-theory, hex-lll, hex-berlekamp-zassenhaus, hex-lll-theory, hex-berlekamp-zassenhaus-theory, hex-resultant, hex-resultant-theory, hex-poly-z-gcd, hex-number-field, hex-number-field-theory, hex-rank]
+    lakefile: toml
+
+  - repo: leanprover/hex-rational-fn-theory
+    lib: HexRationalFnTheory
+    test_modules: [HexRationalFnTheory.Tests]
+    umbrella: true
+    spec: hex-rational-fn-theory
+    pins: [hex-basic, hex-truncated-series, hex-arith, hex-modular, hex-poly, hex-poly-fast, hex-mod-arith, hex-matrix, hex-matrix-theory, hex-poly-theory, hex-poly-fp, hex-poly-z, hex-determinant, hex-resultant, hex-poly-z-gcd, hex-rational-fn]
+    lakefile: toml
+
+  - repo: leanprover/hex-real-algebraic-theory
+    lib: HexRealAlgebraicTheory
+    test_modules: [HexRealAlgebraicTheory.Tests]
+    umbrella: true
+    spec: hex-real-algebraic-theory
+    pins: [hex-basic, hex-truncated-series, hex-arith, hex-modular, hex-primality, hex-poly, hex-poly-fast, hex-mod-arith, hex-mv-poly, hex-matrix, hex-matrix-theory, hex-poly-theory, hex-poly-fp, hex-poly-z, hex-mod-arith-theory, hex-mv-poly-theory, hex-poly-fp-theory, hex-gfq-ring, hex-hensel, hex-poly-z-theory, hex-hensel-theory, hex-roots, hex-real-roots, hex-roots-theory, hex-real-roots-theory, hex-row-reduce, hex-berlekamp, hex-determinant, hex-bareiss, hex-row-reduce-theory, hex-determinant-theory, hex-bareiss-theory, hex-berlekamp-theory, hex-gram-schmidt, hex-gram-schmidt-theory, hex-lll, hex-berlekamp-zassenhaus, hex-lll-theory, hex-berlekamp-zassenhaus-theory, hex-resultant, hex-resultant-theory, hex-poly-z-gcd, hex-number-field, hex-number-field-theory, hex-real-algebraic]
+    lakefile: toml
+
+  - repo: leanprover/hex-reflect-theory
+    lib: HexReflectTheory
+    umbrella: true
+    spec: hex-reflect-theory
+    pins: [hex-basic, hex-arith, hex-poly, hex-mod-arith, hex-mv-poly, hex-matrix, hex-matrix-theory, hex-poly-theory, hex-mod-arith-theory, hex-mv-poly-theory, hex-reflect]
+    lakefile: toml
+
+  - repo: leanprover/hex-sign-det
+    component: Sign determination
+    lib: HexSignDet
+    umbrella: true
+    spec: hex-sign-det
+    pins: [hex-basic, hex-truncated-series, hex-arith, hex-modular, hex-poly, hex-poly-fast, hex-mod-arith, hex-matrix, hex-poly-z, hex-real-roots, hex-row-reduce, hex-determinant, hex-bareiss, hex-rank, hex-sturm]
+    lakefile: toml
+
+  - repo: leanprover/hex-sturm-theory
+    lib: HexSturmTheory
+    test_modules:
+      - HexSturmTheory.Tests
+      - HexSturmTheory.Tests.Replay.Accepted
+      - HexSturmTheory.Tests.Replay.Rejected
+      - HexSturmTheory.Tests.Replay.Baseline
+    umbrella: true
+    spec: hex-sturm-theory
+    pins: [hex-basic, hex-truncated-series, hex-arith, hex-modular, hex-poly, hex-poly-fast, hex-mod-arith, hex-matrix, hex-matrix-theory, hex-poly-theory, hex-poly-fp, hex-poly-z, hex-mod-arith-theory, hex-hensel, hex-poly-z-theory, hex-real-roots, hex-real-roots-theory, hex-sturm]
+    lakefile: toml
+
+  - repo: leanprover/hex-virtual-subst
+    component: Virtual substitution
+    lib: HexVirtualSubst
+    umbrella: true
+    spec: hex-virtual-subst
+    pins: [hex-basic, hex-arith, hex-poly, hex-mod-arith, hex-mv-poly, hex-real-formula]
+    lakefile: toml
+
+  - repo: leanprover/hex-mv-factor
+    component: Multivariate factorization
+    lib: HexMvFactor
+    test_modules:
+      - HexMvFactor.KernelTests
+      - HexMvFactor.KroneckerTests
+      - HexMvFactor.LeadingTests
+      - HexMvFactor.PointTests
+      - HexMvFactor.InputTests
+      - HexMvFactor.EezTests
+      - HexMvFactor.FactorTests
+      - HexMvFactor.CompleteTests
+    umbrella: true
+    spec: hex-mv-factor
+    pins: [hex-basic, hex-truncated-series, hex-arith, hex-modular, hex-primality, hex-poly, hex-poly-fast, hex-mod-arith, hex-mv-poly, hex-matrix, hex-poly-fp, hex-poly-z, hex-gfq-ring, hex-hensel, hex-row-reduce, hex-berlekamp, hex-determinant, hex-bareiss, hex-gram-schmidt, hex-lll, hex-berlekamp-zassenhaus, hex-resultant, hex-poly-z-gcd, hex-mv-gcd, hex-mv-hensel]
+    lakefile: toml
+
+  - repo: leanprover/hex-ordered-fn-theory
+    lib: HexOrderedFnTheory
+    test_modules:
+      - HexOrderedFnTheory.Tests
+      - HexOrderedFnTheory.InfinitesimalTests
+      - HexOrderedFnTheory.LiouvilleTests
+    umbrella: true
+    spec: hex-ordered-fn-theory
+    pins: [hex-basic, hex-truncated-series, hex-arith, hex-modular, hex-poly, hex-poly-fast, hex-mod-arith, hex-matrix, hex-matrix-theory, hex-poly-theory, hex-poly-fp, hex-poly-z, hex-determinant, hex-resultant, hex-poly-z-gcd, hex-rational-fn, hex-ordered-fn, hex-rational-fn-theory]
+    lakefile: toml
+
+  - repo: leanprover/hex-real-closure
+    component: Real closed field towers
+    lib: HexRealClosure
+    umbrella: true
+    spec: hex-real-closure
+    pins: [hex-basic, hex-truncated-series, hex-arith, hex-modular, hex-primality, hex-poly, hex-poly-fast, hex-mod-arith, hex-matrix, hex-poly-fp, hex-poly-z, hex-gfq-ring, hex-hensel, hex-roots, hex-real-roots, hex-row-reduce, hex-berlekamp, hex-determinant, hex-bareiss, hex-gram-schmidt, hex-lll, hex-berlekamp-zassenhaus, hex-resultant, hex-poly-z-gcd, hex-number-field, hex-rank, hex-rational-fn, hex-real-algebraic, hex-sturm, hex-ordered-fn, hex-sign-det]
+    lakefile: toml
+
+  - repo: leanprover/hex-real-formula-theory
+    lib: HexRealFormulaTheory
+    umbrella: true
+    spec: hex-real-formula-theory
+    pins: [hex-basic, hex-arith, hex-poly, hex-mod-arith, hex-mv-poly, hex-matrix, hex-matrix-theory, hex-poly-theory, hex-mod-arith-theory, hex-mv-poly-theory, hex-real-formula, hex-reflect, hex-reflect-theory]
+    lakefile: toml
+
+  - repo: leanprover/hex-sign-det-theory
+    lib: HexSignDetTheory
+    umbrella: true
+    spec: hex-sign-det-theory
+    pins: [hex-basic, hex-truncated-series, hex-arith, hex-modular, hex-primality, hex-poly, hex-poly-fast, hex-mod-arith, hex-mv-poly, hex-matrix, hex-matrix-theory, hex-poly-theory, hex-poly-fp, hex-poly-z, hex-mod-arith-theory, hex-mv-poly-theory, hex-poly-fp-theory, hex-gfq-ring, hex-hensel, hex-poly-z-theory, hex-hensel-theory, hex-roots, hex-real-roots, hex-roots-theory, hex-real-roots-theory, hex-row-reduce, hex-berlekamp, hex-determinant, hex-bareiss, hex-row-reduce-theory, hex-determinant-theory, hex-bareiss-theory, hex-berlekamp-theory, hex-gram-schmidt, hex-gram-schmidt-theory, hex-lll, hex-berlekamp-zassenhaus, hex-lll-theory, hex-berlekamp-zassenhaus-theory, hex-resultant, hex-resultant-theory, hex-poly-z-gcd, hex-number-field, hex-number-field-theory, hex-rank, hex-sturm, hex-rank-theory, hex-sign-det, hex-sturm-theory]
+    lakefile: toml
+
+  - repo: leanprover/hex-coverings
+    component: Cylindrical coverings (`nra`)
+    lib: HexCoverings
+    umbrella: true
+    spec: hex-coverings
+    pins: [hex-basic, hex-truncated-series, hex-arith, hex-modular, hex-primality, hex-poly, hex-poly-fast, hex-mod-arith, hex-mv-poly, hex-matrix, hex-poly-fp, hex-poly-z, hex-gfq-ring, hex-hensel, hex-roots, hex-real-roots, hex-row-reduce, hex-berlekamp, hex-determinant, hex-bareiss, hex-gram-schmidt, hex-lll, hex-berlekamp-zassenhaus, hex-resultant, hex-poly-z-gcd, hex-number-field, hex-mv-gcd, hex-real-algebraic, hex-real-formula, hex-mv-hensel, hex-mv-factor]
+    lakefile: toml
+
+  - repo: leanprover/hex-real-closure-theory
+    lib: HexRealClosureTheory
+    test_modules:
+      - HexRealClosureTheory.BaseTests
+      - HexRealClosureTheory.BaseSubsequenceTests
+      - HexRealClosureTheory.BaseStagedReorderTests
+      - HexRealClosureTheory.ReprProviderTests
+      - HexRealClosureTheory.SpecializeTests
+      - HexRealClosureTheory.TransportTests
+      - HexRealClosureTheory.TransportFiniteTests
+      - HexRealClosureTheory.SharedRealizationTests
+      - HexRealClosureTheory.NativeRealizationTests
+      - HexRealClosureTheory.NativeRecordsTests
+      - HexRealClosureTheory.CoefficientEmbeddingTests
+      - HexRealClosureTheory.LocalSignsTests
+      - HexRealClosureTheory.TowerModelTests
+      - HexRealClosureTheory.BaseReconstructionTests
+      - HexRealClosureTheory.ReconciledGatherTests
+      - HexRealClosureTheory.ReconciledEnlargementTests
+      - HexRealClosureTheory.ReconciledRealizationTests
+      - HexRealClosureTheory.BaseHistoryTests
+      - HexRealClosureTheory.ReconciledCatalogTests
+      - HexRealClosureTheory.BaseFactoryTests
+      - HexRealClosureTheory.BaseGatherTests
+      - HexRealClosureTheory.GatherTests
+      - HexRealClosureTheory.SharedPresentationTests
+      - HexRealClosureTheory.TowerTransportTests
+      - HexRealClosureTheory.LiveRequestTests
+      - HexRealClosureTheory.TrivialTowerTests
+      - HexRealClosureTheory.LocalSampleTests
+      - HexRealClosureTheory.SampleTests
+      - HexRealClosureTheory.PresentationTests
+      - HexRealClosureTheory.AmbientTests
+      - HexRealClosureTheory.EnlargementTests
+      - HexRealClosureTheory.TowerEnlargeOrderTests
+      - HexRealClosureTheory.UnionTests
+    umbrella: true
+    spec: hex-real-closure-theory
+    pins: [hex-basic, hex-truncated-series, hex-arith, hex-modular, hex-primality, hex-poly, hex-poly-fast, hex-mod-arith, hex-mv-poly, hex-matrix, hex-matrix-theory, hex-poly-theory, hex-poly-fp, hex-poly-z, hex-mod-arith-theory, hex-mv-poly-theory, hex-poly-fp-theory, hex-gfq-ring, hex-hensel, hex-poly-z-theory, hex-hensel-theory, hex-roots, hex-real-roots, hex-roots-theory, hex-real-roots-theory, hex-row-reduce, hex-berlekamp, hex-determinant, hex-bareiss, hex-row-reduce-theory, hex-determinant-theory, hex-bareiss-theory, hex-berlekamp-theory, hex-gram-schmidt, hex-gram-schmidt-theory, hex-lll, hex-berlekamp-zassenhaus, hex-lll-theory, hex-berlekamp-zassenhaus-theory, hex-resultant, hex-resultant-theory, hex-poly-z-gcd, hex-number-field, hex-number-field-theory, hex-rank, hex-rational-fn, hex-real-algebraic, hex-sturm, hex-ordered-fn, hex-rank-theory, hex-rational-fn-theory, hex-real-algebraic-theory, hex-sign-det, hex-sturm-theory, hex-ordered-fn-theory, hex-real-closure, hex-sign-det-theory]
+    lakefile: toml
+
+  - repo: leanprover/hex-virtual-subst-theory
+    lib: HexVirtualSubstTheory
+    test_modules: [HexVirtualSubstTheory.Tests]
+    umbrella: true
+    spec: hex-virtual-subst-theory
+    pins: [hex-basic, hex-truncated-series, hex-arith, hex-modular, hex-poly, hex-poly-fast, hex-mod-arith, hex-mv-poly, hex-matrix, hex-matrix-theory, hex-poly-theory, hex-poly-fp, hex-poly-z, hex-mod-arith-theory, hex-mv-poly-theory, hex-hensel, hex-poly-z-theory, hex-real-roots, hex-real-roots-theory, hex-rcf, hex-real-formula, hex-reflect, hex-reflect-theory, hex-virtual-subst, hex-real-formula-theory]
+    lakefile: toml
+
+  - repo: leanprover/hex-cad
+    component: Cylindrical algebraic decomposition
+    lib: HexCAD
+    umbrella: true
+    spec: hex-cad
+    pins: [hex-basic, hex-truncated-series, hex-arith, hex-modular, hex-primality, hex-poly, hex-poly-fast, hex-mod-arith, hex-mv-poly, hex-matrix, hex-poly-fp, hex-poly-z, hex-gfq-ring, hex-hensel, hex-roots, hex-real-roots, hex-row-reduce, hex-berlekamp, hex-determinant, hex-bareiss, hex-gram-schmidt, hex-lll, hex-berlekamp-zassenhaus, hex-resultant, hex-poly-z-gcd, hex-number-field, hex-mv-gcd, hex-real-algebraic, hex-real-formula, hex-mv-hensel, hex-mv-factor, hex-coverings]
+    lakefile: toml
+
+  - repo: leanprover/hex-coverings-theory
+    lib: HexCoveringsTheory
+    umbrella: true
+    spec: hex-coverings-theory
+    pins: [hex-basic, hex-truncated-series, hex-arith, hex-modular, hex-primality, hex-poly, hex-poly-fast, hex-mod-arith, hex-mv-poly, hex-matrix, hex-matrix-theory, hex-poly-theory, hex-poly-fp, hex-poly-z, hex-mod-arith-theory, hex-mv-poly-theory, hex-gfq-ring, hex-hensel, hex-poly-z-theory, hex-roots, hex-real-roots, hex-real-roots-theory, hex-row-reduce, hex-berlekamp, hex-determinant, hex-bareiss, hex-gram-schmidt, hex-lll, hex-berlekamp-zassenhaus, hex-resultant, hex-resultant-theory, hex-poly-z-gcd, hex-number-field, hex-mv-gcd, hex-real-algebraic, hex-real-formula, hex-reflect, hex-mv-hensel, hex-reflect-theory, hex-mv-factor, hex-real-formula-theory, hex-coverings]
+    lakefile: toml
+
+  - repo: leanprover/hex-cad-theory
+    lib: HexCADTheory
+    umbrella: true
+    spec: hex-cad-theory
+    pins: [hex-basic, hex-truncated-series, hex-arith, hex-modular, hex-primality, hex-poly, hex-poly-fast, hex-mod-arith, hex-mv-poly, hex-matrix, hex-matrix-theory, hex-poly-theory, hex-poly-fp, hex-poly-z, hex-mod-arith-theory, hex-mv-poly-theory, hex-gfq-ring, hex-hensel, hex-poly-z-theory, hex-roots, hex-real-roots, hex-real-roots-theory, hex-row-reduce, hex-berlekamp, hex-determinant, hex-bareiss, hex-gram-schmidt, hex-lll, hex-berlekamp-zassenhaus, hex-resultant, hex-resultant-theory, hex-poly-z-gcd, hex-number-field, hex-mv-gcd, hex-real-algebraic, hex-real-formula, hex-reflect, hex-mv-hensel, hex-reflect-theory, hex-mv-factor, hex-real-formula-theory, hex-coverings, hex-cad, hex-coverings-theory]
+    lakefile: toml
+
+  - repo: leanprover/hex-real-tactic
+    component: "`rcf` front end (`cad`, `nra`, virtual substitution)"
+    theory_only: true
+    lib: HexRealTactic
+    test_modules:
+      - HexRealTactic.Tests
+      - HexRealTactic.ReportTests
+      - HexRealTactic.GaussTests
+      - HexRealTactic.RationalTests
+    umbrella: true
+    spec: hex-real-tactic
+    pins: [hex-basic, hex-truncated-series, hex-arith, hex-modular, hex-primality, hex-poly, hex-poly-fast, hex-mod-arith, hex-mv-poly, hex-matrix, hex-matrix-theory, hex-poly-theory, hex-poly-fp, hex-poly-z, hex-mod-arith-theory, hex-mv-poly-theory, hex-gfq-ring, hex-hensel, hex-poly-z-theory, hex-roots, hex-real-roots, hex-real-roots-theory, hex-row-reduce, hex-berlekamp, hex-determinant, hex-bareiss, hex-gram-schmidt, hex-lll, hex-berlekamp-zassenhaus, hex-resultant, hex-resultant-theory, hex-poly-z-gcd, hex-number-field, hex-rcf, hex-mv-gcd, hex-real-algebraic, hex-real-formula, hex-reflect, hex-mv-hensel, hex-reflect-theory, hex-virtual-subst, hex-mv-factor, hex-real-formula-theory, hex-coverings, hex-virtual-subst-theory, hex-cad, hex-coverings-theory, hex-cad-theory]
+    lakefile: toml
+
+  - repo: leanprover/hex-real-coefficients
+    component: Algebraic coefficients for `rcf`
+    theory_only: true
+    lib: HexRealCoefficients
+    umbrella: true
+    spec: hex-real-coefficients
+    pins: [hex-basic, hex-truncated-series, hex-arith, hex-modular, hex-primality, hex-poly, hex-poly-fast, hex-mod-arith, hex-mv-poly, hex-matrix, hex-matrix-theory, hex-poly-theory, hex-poly-fp, hex-poly-z, hex-mod-arith-theory, hex-mv-poly-theory, hex-poly-fp-theory, hex-gfq-ring, hex-hensel, hex-poly-z-theory, hex-hensel-theory, hex-roots, hex-real-roots, hex-roots-theory, hex-real-roots-theory, hex-row-reduce, hex-berlekamp, hex-determinant, hex-bareiss, hex-row-reduce-theory, hex-determinant-theory, hex-bareiss-theory, hex-berlekamp-theory, hex-gram-schmidt, hex-gram-schmidt-theory, hex-lll, hex-berlekamp-zassenhaus, hex-lll-theory, hex-berlekamp-zassenhaus-theory, hex-resultant, hex-resultant-theory, hex-poly-z-gcd, hex-number-field, hex-number-field-theory, hex-rcf, hex-mv-gcd, hex-rank, hex-rational-fn, hex-real-algebraic, hex-real-formula, hex-reflect, hex-sturm, hex-mv-hensel, hex-ordered-fn, hex-rank-theory, hex-rational-fn-theory, hex-real-algebraic-theory, hex-reflect-theory, hex-sign-det, hex-sturm-theory, hex-virtual-subst, hex-mv-factor, hex-ordered-fn-theory, hex-real-closure, hex-real-formula-theory, hex-sign-det-theory, hex-coverings, hex-real-closure-theory, hex-virtual-subst-theory, hex-cad, hex-coverings-theory, hex-cad-theory, hex-real-tactic]
+    lakefile: toml
+
   # Aggregate: no managed source. Its lakefile.toml and Hex.lean are generated
   # from the `aggregate:` entries above, and its README is rendered from
   # `readme_template`
@@ -694,5 +996,5 @@ repos:
   - repo: leanprover/hex
     pins_only: true
     readme_template: scripts/release/hex-README.md
-    pins: [hex-basic, hex-arith, hex-primality, hex-ecpp, hex-primality-theory, hex-ecpp-theory, hex-poly, hex-mv-poly, hex-mod-arith, hex-sparse-poly, hex-poly-theory, hex-sparse-poly-theory, hex-mv-poly-theory, hex-poly-fp, hex-poly-z, hex-mod-arith-theory, hex-poly-fp-theory, hex-gfq-ring, hex-hensel, hex-poly-z-theory, hex-hensel-theory, hex-roots, hex-real-roots, hex-roots-theory, hex-real-roots-theory, hex-matrix, hex-row-reduce, hex-berlekamp, hex-conway, hex-gfq-field, hex-gf2, hex-gf2-theory, hex-gfq, hex-gfq-theory, hex-determinant, hex-bareiss, hex-matrix-theory, hex-row-reduce-theory, hex-determinant-theory, hex-bareiss-theory, hex-berlekamp-theory, hex-gram-schmidt, hex-gram-schmidt-theory, hex-lll, hex-berlekamp-zassenhaus, hex-lll-theory, hex-berlekamp-zassenhaus-theory, hex-perm-group, hex-perm-group-theory, hex-graph-iso, hex-graph-iso-theory, hex-resultant, hex-resultant-theory, hex-poly-z-gcd, hex-number-field, hex-number-field-theory, hex-number-field-tower, hex-number-field-tower-theory, hex-rcf, hex-truncated-series, hex-truncated-series-theory, hex-modular, hex-poly-fast]
+    pins: [hex-basic, hex-arith, hex-primality, hex-ecpp, hex-primality-theory, hex-ecpp-theory, hex-poly, hex-mv-poly, hex-mod-arith, hex-sparse-poly, hex-poly-theory, hex-sparse-poly-theory, hex-mv-poly-theory, hex-poly-fp, hex-poly-z, hex-mod-arith-theory, hex-poly-fp-theory, hex-gfq-ring, hex-hensel, hex-poly-z-theory, hex-hensel-theory, hex-roots, hex-real-roots, hex-roots-theory, hex-real-roots-theory, hex-matrix, hex-row-reduce, hex-berlekamp, hex-conway, hex-gfq-field, hex-gf2, hex-gf2-theory, hex-gfq, hex-gfq-theory, hex-determinant, hex-bareiss, hex-matrix-theory, hex-row-reduce-theory, hex-determinant-theory, hex-bareiss-theory, hex-berlekamp-theory, hex-gram-schmidt, hex-gram-schmidt-theory, hex-lll, hex-berlekamp-zassenhaus, hex-lll-theory, hex-berlekamp-zassenhaus-theory, hex-perm-group, hex-perm-group-theory, hex-graph-iso, hex-graph-iso-theory, hex-resultant, hex-resultant-theory, hex-poly-z-gcd, hex-number-field, hex-number-field-theory, hex-number-field-tower, hex-number-field-tower-theory, hex-rcf, hex-truncated-series, hex-truncated-series-theory, hex-modular, hex-poly-fast, hex-mv-gcd, hex-rank, hex-rational-fn, hex-real-algebraic, hex-real-formula, hex-reflect, hex-sturm, hex-mv-hensel, hex-ordered-fn, hex-rank-theory, hex-rational-fn-theory, hex-real-algebraic-theory, hex-reflect-theory, hex-sign-det, hex-sturm-theory, hex-virtual-subst, hex-mv-factor, hex-ordered-fn-theory, hex-real-closure, hex-real-formula-theory, hex-sign-det-theory, hex-coverings, hex-real-closure-theory, hex-virtual-subst-theory, hex-cad, hex-coverings-theory, hex-cad-theory, hex-real-tactic, hex-real-coefficients]
     lakefile: toml

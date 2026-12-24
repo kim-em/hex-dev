@@ -10,24 +10,29 @@ list of query polynomials, it computes how many distinct roots of `P` in an
 open interval realize each sign condition. It also provides Thom encodings
 of selected roots, their comparison, the signs of further polynomials at a
 selected root, and literal replay certificates for all of these. It runs
-Tarski queries through [`hex-sturm`](https://github.com/kim-em/hex-dev/tree/main/HexSturm)
+Tarski queries through [`hex-sturm`](https://github.com/leanprover/hex-sturm)
 and solves the integer moment systems with
 [`hex-matrix`](https://github.com/leanprover/hex-matrix),
 [`hex-row-reduce`](https://github.com/leanprover/hex-row-reduce) and
-[`hex-rank`](https://github.com/kim-em/hex-dev/tree/main/HexRank); polynomials come from
+[`hex-rank`](https://github.com/leanprover/hex-rank); polynomials come from
 [`hex-poly`](https://github.com/leanprover/hex-poly). It does not import
 Mathlib. The correspondence with real roots is proved in
-[`hex-sign-det-theory`](https://github.com/kim-em/hex-dev/tree/main/HexSignDetTheory).
-The [implementation overview](https://github.com/kim-em/hex-dev/blob/main/HexSignDet/OVERVIEW.md) describes the replay, graph and
+[`hex-sign-det-theory`](https://github.com/leanprover/hex-sign-det-theory).
+The [implementation overview](HexSignDet/OVERVIEW.md) describes the replay, graph and
 codec interfaces in detail, and the
 [manual](https://kim-em.github.io/hex-dev/find/?domain=Verso.Genre.Manual.section&name=hex-sign-det)
 explains the API with checked examples.
 
 # Quickstart
 
-`hex-sign-det` is not released as a separate repository yet. It builds in
-the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
-`lake build HexSignDet`.
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-sign-det"
+git = "https://github.com/leanprover/hex-sign-det.git"
+rev = "main"
+```
 
 ```lean
 import HexSignDet
@@ -82,7 +87,7 @@ and decoding accepted bytes retains the tree checker's evidence. No `sorry`
 remains in the library.
 
 The correspondence with mathematical roots is proved in
-[`hex-sign-det-theory`](https://github.com/kim-em/hex-dev/tree/main/HexSignDetTheory),
+[`hex-sign-det-theory`](https://github.com/leanprover/hex-sign-det-theory),
 for any coefficient interpretation into an ordered real closed field that
 respects the arithmetic and the sign operation. Its headline theorem states
 that a returned table has the exact root count for every sign condition:

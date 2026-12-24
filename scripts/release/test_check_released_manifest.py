@@ -19,10 +19,32 @@ from scripts.release.check_released_manifest import (
     check_keep_paths,
     check_library_only,
     check_phase_admission,
+    monorepo_dependency_links,
     parse_sync_baseline,
     published_import_closure_violations,
     published_repositories,
 )
+
+
+class MonorepoDependencyLinkTests(unittest.TestCase):
+    released = {"HexExample": "leanprover/hex-example"}
+
+    def test_released_dependency_tree_link_is_reported(self) -> None:
+        text = "[`hex-example`](https://github.com/kim-em/hex-dev/tree/main/HexExample)"
+        self.assertEqual(
+            monorepo_dependency_links(text, self.released),
+            ["https://github.com/kim-em/hex-dev/tree/main/HexExample "
+             "(use https://github.com/leanprover/hex-example)"])
+
+    def test_mirror_link_and_unreleased_library_pass(self) -> None:
+        text = ("[`hex-example`](https://github.com/leanprover/hex-example) and "
+                "[`hex-draft`](https://github.com/kim-em/hex-dev/tree/main/HexDraft), developed in "
+                "[`hex-dev`](https://github.com/kim-em/hex-dev)")
+        self.assertEqual(monorepo_dependency_links(text, self.released), [])
+
+    def test_longer_library_name_is_not_a_prefix_match(self) -> None:
+        text = "https://github.com/kim-em/hex-dev/tree/main/HexExampleTheory)"
+        self.assertEqual(monorepo_dependency_links(text, self.released), [])
 
 
 class LibraryOnlyTests(unittest.TestCase):

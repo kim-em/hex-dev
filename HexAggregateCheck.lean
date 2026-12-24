@@ -69,6 +69,35 @@ public import HexTruncatedSeries
 public import HexTruncatedSeriesTheory
 public import HexModular
 public import HexPolyFast
+public import HexMvGcd
+public import HexRank
+public import HexRationalFn
+public import HexRealAlgebraic
+public import HexRealFormula
+public import HexReflect
+public import HexSturm
+public import HexMvHensel
+public import HexOrderedFn
+public import HexRankTheory
+public import HexRationalFnTheory
+public import HexRealAlgebraicTheory
+public import HexReflectTheory
+public import HexSignDet
+public import HexSturmTheory
+public import HexVirtualSubst
+public import HexMvFactor
+public import HexOrderedFnTheory
+public import HexRealClosure
+public import HexRealFormulaTheory
+public import HexSignDetTheory
+public import HexCoverings
+public import HexRealClosureTheory
+public import HexVirtualSubstTheory
+public import HexCAD
+public import HexCoveringsTheory
+public import HexCADTheory
+public import HexRealTactic
+public import HexRealCoefficients
 
 /-!
 Mirror of the released aggregate's umbrella.

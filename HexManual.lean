@@ -181,6 +181,40 @@ contracts and, for mature libraries, supply their proofs.
 
 {include 0 HexManual.Chapters.NautyAlgorithm}
 
+{include 0 HexManual.Chapters.HexMvGcd}
+
+{include 0 HexManual.Chapters.HexRank}
+
+{include 0 HexManual.Chapters.HexRationalFn}
+
+{include 0 HexManual.Chapters.HexRealAlgebraic}
+
+{include 0 HexManual.Chapters.HexRealFormula}
+
+{include 0 HexManual.Chapters.HexReflect}
+
+{include 0 HexManual.Chapters.HexSturm}
+
+{include 0 HexManual.Chapters.HexMvHensel}
+
+{include 0 HexManual.Chapters.HexOrderedFn}
+
+{include 0 HexManual.Chapters.HexSignDet}
+
+{include 0 HexManual.Chapters.HexVirtualSubst}
+
+{include 0 HexManual.Chapters.HexMvFactor}
+
+{include 0 HexManual.Chapters.HexRealClosure}
+
+{include 0 HexManual.Chapters.HexCoverings}
+
+{include 0 HexManual.Chapters.HexCAD}
+
+{include 0 HexManual.Chapters.HexRealTactic}
+
+{include 0 HexManual.Chapters.RealTacticLanguage}
+
 # Tutorials
 %%%
 tag := "tutorials"
@@ -216,24 +250,6 @@ here to keep the reference chapters above focused on the released libraries.
 
 {include 2 HexManual.Chapters.HexPosDef}
 
-{include 2 HexManual.Chapters.HexRealAlgebraic}
-
-{include 2 HexManual.Chapters.HexRank}
-
-{include 2 HexManual.Chapters.HexReflect}
-
-{include 2 HexManual.Chapters.HexRealFormula}
-
-{include 2 HexManual.Chapters.HexRationalFn}
-
-{include 2 HexManual.Chapters.HexOrderedFn}
-
-{include 2 HexManual.Chapters.HexSturm}
-
-{include 2 HexManual.Chapters.HexSignDet}
-
-{include 2 HexManual.Chapters.HexRealClosure}
-
 {include 2 HexManual.Chapters.HexRealCoefficientsSamples}
 
 {include 2 HexManual.Chapters.HexLatticeEnum}
@@ -242,12 +258,6 @@ here to keep the reference chapters above focused on the released libraries.
 
 {include 2 HexManual.Chapters.HexCharPoly}
 
-{include 2 HexManual.Chapters.HexMvGcd}
-
-{include 2 HexManual.Chapters.HexMvHensel}
-
-{include 2 HexManual.Chapters.HexMvFactor}
-
 {include 2 HexManual.Chapters.HexPolySmith}
 
 {include 2 HexManual.Chapters.HexSmith}
@@ -255,13 +265,3 @@ here to keep the reference chapters above focused on the released libraries.
 {include 2 HexManual.Chapters.HexMinPoly}
 
 {include 2 HexManual.Chapters.HexGroebner}
-
-{include 2 HexManual.Chapters.HexVirtualSubst}
-
-{include 2 HexManual.Chapters.HexCoverings}
-
-{include 2 HexManual.Chapters.HexCAD}
-
-{include 2 HexManual.Chapters.HexRealTactic}
-
-{include 2 HexManual.Chapters.RealTacticLanguage}
