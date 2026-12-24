@@ -83,7 +83,8 @@ structure Sum (read : E → K) (p q : Hex.DensePoly E) : Prop where
 /-- The finite cast-times-coefficient obligations of differentiation. -/
 structure Differentiation [NatCast E]
     (read : E → K) (p : Hex.DensePoly E) : Prop where
-  /-- `read` commutes with multiplying each coefficient `i + 1` by the cast of `i + 1`. -/
+  /-- For `i < p.size - 1`, reading `((i + 1 : Nat) : E) * p.coeff (i + 1)` gives
+`((i + 1 : Nat) : K) * read (p.coeff (i + 1))`. -/
   products : ∀ i < p.size - 1,
     read (((i + 1 : Nat) : E) * p.coeff (i + 1)) =
       ((i + 1 : Nat) : K) * read (p.coeff (i + 1))

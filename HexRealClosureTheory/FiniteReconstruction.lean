@@ -68,8 +68,9 @@ private def retain (value : Expr) : MetaM Expr := do
 verified prefixes are retained for inspection; no temporary discovery reader
 is a premise of the existential. -/
 structure Reconstruction where
-  /-- The base coefficient list passed to the base bootstrap: the first level's replay support,
-followed by the original arithmetic inputs and the caller's extra support. -/
+  /-- The base coefficient list passed to the base bootstrap: the first level's descriptor and
+record support, if there is a level, followed by the caller's extra support and the coefficient
+lists extracted from the discovery leaves. -/
   support : Expr
   /-- The base interpretation chosen (by `Classical.choose`) from the bootstrap existential. -/
   interpretation : Expr

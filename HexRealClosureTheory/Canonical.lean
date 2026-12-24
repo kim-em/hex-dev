@@ -348,28 +348,28 @@ theorem canonicalValue_one {context : Nat} {d : Root context} :
   apply Hex.RealAlgebraicNumber.toReal_injective
   simp [canonicalValue_real]
 
-/-- Expression addition is canonical algebraic addition. -/
+/-- `canonicalValue` preserves addition of expressions. -/
 theorem canonicalValue_add {context : Nat} {d : Root context}
     (a b : Expression d) :
     (add a b).canonicalValue = a.canonicalValue + b.canonicalValue := by
   apply Hex.RealAlgebraicNumber.toReal_injective
   simp only [canonicalValue_real, denote_add, Hex.RealAlgebraicNumber.add_toReal]
 
-/-- Expression multiplication is canonical algebraic multiplication. -/
+/-- `canonicalValue` preserves multiplication of expressions. -/
 theorem canonicalValue_mul {context : Nat} {d : Root context}
     (a b : Expression d) :
     (mul a b).canonicalValue = a.canonicalValue * b.canonicalValue := by
   apply Hex.RealAlgebraicNumber.toReal_injective
   simp only [canonicalValue_real, denote_mul, Hex.RealAlgebraicNumber.mul_toReal]
 
-/-- Expression negation is canonical algebraic negation. -/
+/-- `canonicalValue` preserves negation of expressions. -/
 theorem canonicalValue_neg {context : Nat} {d : Root context}
     (a : Expression d) :
     (neg a).canonicalValue = -a.canonicalValue := by
   apply Hex.RealAlgebraicNumber.toReal_injective
   simp only [canonicalValue_real, denote_neg, Hex.RealAlgebraicNumber.neg_toReal]
 
-/-- Expression subtraction is canonical algebraic subtraction. -/
+/-- `canonicalValue` preserves subtraction of expressions. -/
 theorem canonicalValue_sub {context : Nat} {d : Root context}
     (a b : Expression d) :
     (sub a b).canonicalValue = a.canonicalValue - b.canonicalValue := by

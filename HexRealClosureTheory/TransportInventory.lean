@@ -120,7 +120,7 @@ The index schedule is the checker's original schedule, with the same defaults. -
       cert.terminal.toList.flatMap (fun pair => pair.1 :: coefficients pair.2)))
 
 /-- Agreement on the inventory of a signed remainder chain supplies its domain membership, the
-sign agreement of its scales and nonzero read leading coefficients of its rows. -/
+sign agreement of its scales and, for each nonempty row, a nonzero read leading coefficient. -/
 theorem chain_data {read : E → K} {S : E → Prop} {sourceSign : E → Int}
     {targetSign : K → Int} (cert : Hex.SignedRemainderChain E)
     (data : Agreement read S sourceSign targetSign (chain cert)) :

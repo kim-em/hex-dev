@@ -37,21 +37,24 @@ literal recurrence identity. No source coefficient field laws are assumed. -/
 structure RecurrenceData (entries : List (Packing context)) (read : E → K)
     (a b c : Hex.DensePoly (Element context))
     (left : Element context) (quotient : Hex.DensePoly (Element context)) (right : Element context) : Prop where
-  /-- Packing keys for the coefficient products of the scaling `Hex.DensePoly.scale left a`, and
-`read` preserves those products. -/
+  /-- Packing records for the products of coefficient representatives in the scaling
+`Hex.DensePoly.scale left a`, and `read` respects the predecessor arithmetic of those polynomial
+products. -/
   leftScale : ScalingData entries read left a
-  /-- Packing keys for the coefficient products and accumulator sums of the product `quotient * b`,
-and `read` preserves those operations. -/
+  /-- Packing records for the products of coefficient representatives in the product `quotient * b`,
+and `read` respects the predecessor arithmetic of those polynomial products. -/
   quotientProduct : ProductData entries read quotient b
-  /-- Packing keys for the coefficient products of the scaling `Hex.DensePoly.scale right c`, and
-`read` preserves those products. -/
+  /-- Packing records for the products of coefficient representatives in the scaling
+`Hex.DensePoly.scale right c`, and `read` respects the predecessor arithmetic of those polynomial
+products. -/
   rightScale : ScalingData entries read right c
-  /-- Packing keys for the coefficient differences of `quotient * b` and
-`Hex.DensePoly.scale right c`, and `read` preserves those differences. -/
-  remainder : DifferenceData entries read (quotient * b) (Hex.DensePoly.scale right c)
-  /-- Packing keys for the coefficient differences of the two sides `Hex.DensePoly.scale left a` and
-`quotient * b - Hex.DensePoly.scale right c` of the recurrence, and `read` preserves those
+  /-- Packing records for the differences of coefficient representatives of `quotient * b` and
+`Hex.DensePoly.scale right c`, and `read` respects the predecessor arithmetic of those polynomial
 differences. -/
+  remainder : DifferenceData entries read (quotient * b) (Hex.DensePoly.scale right c)
+  /-- Packing records for the differences of coefficient representatives of the two sides
+`Hex.DensePoly.scale left a` and `quotient * b - Hex.DensePoly.scale right c` of the recurrence, and
+`read` respects the predecessor arithmetic of those polynomial differences. -/
   identity : DifferenceData entries read (Hex.DensePoly.scale left a) (quotient * b - Hex.DensePoly.scale right c)
 
 /-- Lift the actual stored recurrence identity at one point using every
@@ -75,27 +78,32 @@ literal initial identity. No source coefficient field laws are assumed. -/
 structure InitialData (entries : List (Packing context)) (read : E → K)
     (p f c : Hex.DensePoly (Element context))
     (left : Element context) (quotient : Hex.DensePoly (Element context)) (right : Element context) : Prop where
-  /-- Packing keys for the casts and coefficient products in the derivative of `p`, and `read`
-preserves those casts and products. -/
+  /-- Packing records for the casts and the products of coefficient representatives in the
+derivative of `p`; `read` preserves the casts and respects the predecessor arithmetic of those
+products. -/
   derivative : DifferentiationData entries read p
-  /-- Packing keys for the coefficient products and accumulator sums of the product
-`f * p.derivative`, and `read` preserves those operations. -/
+  /-- Packing records for the products of coefficient representatives in the product
+`f * p.derivative`, and `read` respects the predecessor arithmetic of those polynomial products. -/
   inputProduct : ProductData entries read f p.derivative
-  /-- Packing keys for the coefficient products of the scaling
-`Hex.DensePoly.scale left (f * p.derivative)`, and `read` preserves those products. -/
+  /-- Packing records for the products of coefficient representatives in the scaling
+`Hex.DensePoly.scale left (f * p.derivative)`, and `read` respects the predecessor arithmetic of
+those polynomial products. -/
   leftScale : ScalingData entries read left (f * p.derivative)
-  /-- Packing keys for the coefficient products and accumulator sums of the product `quotient * p`,
-and `read` preserves those operations. -/
+  /-- Packing records for the products of coefficient representatives in the product `quotient * p`,
+and `read` respects the predecessor arithmetic of those polynomial products. -/
   quotientProduct : ProductData entries read quotient p
-  /-- Packing keys for the coefficient products of the scaling `Hex.DensePoly.scale right c`, and
-`read` preserves those products. -/
+  /-- Packing records for the products of coefficient representatives in the scaling
+`Hex.DensePoly.scale right c`, and `read` respects the predecessor arithmetic of those polynomial
+products. -/
   rightScale : ScalingData entries read right c
-  /-- Packing keys for the coefficient sums of `quotient * p` and `Hex.DensePoly.scale right c`, and
-`read` preserves those sums. -/
+  /-- Packing records for the sums of coefficient representatives of `quotient * p` and
+`Hex.DensePoly.scale right c`, and `read` respects the predecessor arithmetic of those polynomial
+sums. -/
   remainder : SumData entries read (quotient * p) (Hex.DensePoly.scale right c)
-  /-- Packing keys for the coefficient differences of the two sides
+  /-- Packing records for the differences of coefficient representatives of the two sides
 `Hex.DensePoly.scale left (f * p.derivative)` and `quotient * p + Hex.DensePoly.scale right c` of
-the initial identity, and `read` preserves those differences. -/
+the initial identity, and `read` respects the predecessor arithmetic of those polynomial
+differences. -/
   identity : DifferenceData entries read (Hex.DensePoly.scale left (f * p.derivative)) (quotient * p + Hex.DensePoly.scale right c)
 
 /-- Lift the actual stored initial identity at one point using every
@@ -121,14 +129,16 @@ literal terminal identity. No source coefficient field laws are assumed. -/
 structure TerminalData (entries : List (Packing context)) (read : E → K)
     (a b : Hex.DensePoly (Element context)) (scale : Element context)
     (quotient : Hex.DensePoly (Element context)) : Prop where
-  /-- Packing keys for the coefficient products of the scaling `Hex.DensePoly.scale scale a`, and
-`read` preserves those products. -/
+  /-- Packing records for the products of coefficient representatives in the scaling
+`Hex.DensePoly.scale scale a`, and `read` respects the predecessor arithmetic of those polynomial
+products. -/
   scaling : ScalingData entries read scale a
-  /-- Packing keys for the coefficient products and accumulator sums of the product `quotient * b`,
-and `read` preserves those operations. -/
+  /-- Packing records for the products of coefficient representatives in the product `quotient * b`,
+and `read` respects the predecessor arithmetic of those polynomial products. -/
   product : ProductData entries read quotient b
-  /-- Packing keys for the coefficient differences of the two sides `Hex.DensePoly.scale scale a`
-and `quotient * b` of the terminal identity, and `read` preserves those differences. -/
+  /-- Packing records for the differences of coefficient representatives of the two sides
+`Hex.DensePoly.scale scale a` and `quotient * b` of the terminal identity, and `read` respects the
+predecessor arithmetic of those polynomial differences. -/
   identity : DifferenceData entries read (Hex.DensePoly.scale scale a) (quotient * b)
 
 /-- Lift the actual stored terminal identity at one point using every
@@ -150,24 +160,28 @@ literal product identity. No source coefficient field laws are assumed. -/
 structure ProductIdentityData (entries : List (Packing context)) (read : E → K)
     (p prev factor next : Hex.DensePoly (Element context))
     (left : Element context) (quotient : Hex.DensePoly (Element context)) (right : Element context) : Prop where
-  /-- Packing keys for the coefficient products and accumulator sums of the product `prev * factor`,
-and `read` preserves those operations. -/
+  /-- Packing records for the products of coefficient representatives in the product
+`prev * factor`, and `read` respects the predecessor arithmetic of those polynomial products. -/
   inputProduct : ProductData entries read prev factor
-  /-- Packing keys for the coefficient products of the scaling
-`Hex.DensePoly.scale left (prev * factor)`, and `read` preserves those products. -/
+  /-- Packing records for the products of coefficient representatives in the scaling
+`Hex.DensePoly.scale left (prev * factor)`, and `read` respects the predecessor arithmetic of those
+polynomial products. -/
   leftScale : ScalingData entries read left (prev * factor)
-  /-- Packing keys for the coefficient products and accumulator sums of the product `quotient * p`,
-and `read` preserves those operations. -/
+  /-- Packing records for the products of coefficient representatives in the product `quotient * p`,
+and `read` respects the predecessor arithmetic of those polynomial products. -/
   quotientProduct : ProductData entries read quotient p
-  /-- Packing keys for the coefficient products of the scaling `Hex.DensePoly.scale right next`, and
-`read` preserves those products. -/
+  /-- Packing records for the products of coefficient representatives in the scaling
+`Hex.DensePoly.scale right next`, and `read` respects the predecessor arithmetic of those polynomial
+products. -/
   rightScale : ScalingData entries read right next
-  /-- Packing keys for the coefficient sums of `quotient * p` and `Hex.DensePoly.scale right next`,
-and `read` preserves those sums. -/
+  /-- Packing records for the sums of coefficient representatives of `quotient * p` and
+`Hex.DensePoly.scale right next`, and `read` respects the predecessor arithmetic of those polynomial
+sums. -/
   remainder : SumData entries read (quotient * p) (Hex.DensePoly.scale right next)
-  /-- Packing keys for the coefficient differences of the two sides
+  /-- Packing records for the differences of coefficient representatives of the two sides
 `Hex.DensePoly.scale left (prev * factor)` and `quotient * p + Hex.DensePoly.scale right next` of
-the product identity, and `read` preserves those differences. -/
+the product identity, and `read` respects the predecessor arithmetic of those polynomial
+differences. -/
   identity : DifferenceData entries read (Hex.DensePoly.scale left (prev * factor)) (quotient * p + Hex.DensePoly.scale right next)
 
 /-- Lift the actual stored product identity at one point using every

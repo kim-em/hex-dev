@@ -35,11 +35,13 @@ structure NodeData {C : Type z} (entries : List (Packing context))
     (records : List (ValueSign context)) (read : E → K)
     (p : Hex.DensePoly (Element context)) (a b : Hex.Endpoint (Element context))
     (qs : List (Hex.DensePoly (Element context))) (n : Hex.SignDet.Node (Element context) C) : Prop where
-  /-- A cached sign record for the leading coefficient of the node polynomial `p`. -/
+  /-- If the node polynomial `p` is nonempty, its last stored coefficient has a cached sign
+record. -/
   head : ValueSign.LeadingData records p
   /-- When the node has a query preparation, the retained data for its preparation steps. -/
   preparation : ∀ r, n.preparation = some r → PreparationData entries records read p qs r.steps
-  /-- For each unreduced row, the packing keys of its powers and accumulator products. -/
+  /-- Packing lookups and predecessor arithmetic for each unreduced row's powers and product
+fold. -/
   products : ∀ i : Fin n.size, n.reductions[i] = none →
     MomentData entries read (Hex.SignDet.QueryReduction.operands qs n.preparation) n.system.rows[i]
   /-- For each reduced row, the retained data for its reduction steps and final result, starting
@@ -142,10 +144,11 @@ structure DescriptorData {C : Type z} (entries : List (Packing context))
     (records : List (ValueSign context)) (read : E → K)
     (raw : Hex.SignDet.RawDescriptor (Element context) C)
     (evidence : Hex.SignDet.Replay (Element context) C) : Prop where
-  /-- Packing keys for the iterated derivatives of the defining polynomial, up to its natural
-  degree. -/
+  /-- Packing lookups and predecessor arithmetic for the iterated derivatives of the defining
+  polynomial through `raw.head.natDegree`. -/
   derivatives : DerivativeData entries read raw.head raw.head.natDegree
-  /-- A cached sign record for the leading coefficient of the defining polynomial. -/
+  /-- If the defining polynomial is nonempty, its last stored coefficient has a cached sign
+record. -/
   head : ValueSign.LeadingData records raw.head
   /-- The retained data of the selected-root replay tree on the descriptor's interval and
   queries. -/

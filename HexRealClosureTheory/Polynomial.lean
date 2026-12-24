@@ -99,14 +99,13 @@ noncomputable def polyCachedValue {context : Nat} {d : Root context}
     {h : Root.Handle d} (p : DensePoly (Root.Handle.Value h)) :
     Polynomial (Value d) := polyValue (polyStored p)
 
-/-- Each coefficient of `polyCachedValue p` is the value of the stored element of the
-corresponding coefficient of `p`. -/
+/-- Coefficient `i` of `polyCachedValue p` is `(p.coeff i).stored.toValue`. -/
 theorem polyCachedValue_coeff {context : Nat} {d : Root context}
     {h : Root.Handle d} (p : DensePoly (Root.Handle.Value h)) (i : Nat) :
     (polyCachedValue p).coeff i = (p.coeff i).stored.toValue := by
   rw [polyCachedValue, polyValue_coeff, polyStored_coeff]
 
-/-- `polyValue` sends a constant polynomial to the constant polynomial of its value. -/
+/-- `polyValue` maps `DensePoly.C a` to `Polynomial.C a.toValue`. -/
 theorem polyValue_C {context : Nat} {d : Root context} (a : Element d) :
     polyValue (DensePoly.C a) = Polynomial.C a.toValue := by
   exact HexPolyTheory.Interpret.interpret_C

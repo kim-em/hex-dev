@@ -132,7 +132,7 @@ structure QueryData {C : Type w} (read : E → K) (sourceSign : E → Int) (targ
   squarefree : ChainData read sourceSign targetSign p 1 cert.squarefree
   /-- The obligations of the stored chain `cert.remainders` of `p` with multiplier `f`. -/
   remainders : ChainData read sourceSign targetSign p f cert.remainders
-  /-- The scalar difference and sign used to compare the endpoints `a` and `b`. -/
+  /-- When both endpoints are finite, `read` preserves their difference and agrees on its sign. -/
   order : OrderData read sourceSign targetSign a b
   /-- The obligations of the sign of `p` at the lower endpoint `a`. -/
   lower : EndpointData read sourceSign targetSign p a

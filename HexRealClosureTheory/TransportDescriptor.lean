@@ -185,9 +185,10 @@ derives the complete derivative arithmetic from the original head alone. -/
 structure DescriptorData (read : E → K) (S : E → Prop) (sourceSign : E → Int)
     (targetSign : K → Int) (raw : Hex.SignDet.RawDescriptor E C)
     (evidence : Hex.SignDet.Replay E C) : Prop where
-  /-- Every stored coefficient of the head polynomial lies in the closed domain `S`. -/
+  /-- Every stored coefficient of the head polynomial belongs to `S`. -/
   members : ∀ i < raw.head.size, S (raw.head.coeff i)
-  /-- `read` sends the leading stored coefficient of the head polynomial to a nonzero value. -/
+  /-- If the head polynomial is nonempty, `read` sends its leading stored coefficient to a nonzero
+value. -/
   head : Leading read raw.head
   /-- The closed-domain premises of every node of the replay tree, with its query slices. -/
   replay : ReplayData read S sourceSign targetSign raw.head raw.lower raw.upper raw.queries evidence
@@ -198,10 +199,11 @@ namespace Finite
 structure DescriptorData (read : E → K) (sourceSign : E → Int)
     (targetSign : K → Int) (raw : Hex.SignDet.RawDescriptor E C)
     (evidence : Hex.SignDet.Replay E C) : Prop where
-  /-- The cast and product obligations of every derivative of the head polynomial, up to its
-degree. -/
+  /-- The cast-times-coefficient equations for each differentiation step through
+`raw.head.natDegree`. -/
   derivatives : DerivativeData read raw.head raw.head.natDegree
-  /-- `read` sends the leading stored coefficient of the head polynomial to a nonzero value. -/
+  /-- If the head polynomial is nonempty, `read` sends its leading stored coefficient to a nonzero
+value. -/
   head : Leading read raw.head
   /-- The finite obligations of every node of the replay tree, with its query slices. -/
   replay : ReplayData read sourceSign targetSign raw.head raw.lower raw.upper raw.queries evidence

@@ -55,8 +55,9 @@ the next root's queries followed by the record's polynomial. -/
   signs : ∀ record ∈ nextRecords,
     Packing.ReplayData entries records read next.root.raw.head next.root.raw.lower next.root.raw.upper
       (next.root.raw.queries ++ [record.value.polynomial]) record.signs.evidence
-  /-- For each next-level inverse fact, the current-level premises of its packing record's joint
-replay (representative and original minus representative). -/
+  /-- For each next-level inverse fact, the current-level premises of its packing record's replay
+of the next root's queries followed by the representative and the original minus the
+representative. -/
   inversePacking : ∀ fact ∈ nextFacts,
     Packing.ReplayData entries records read next.root.raw.head next.root.raw.lower next.root.raw.upper
       (next.root.raw.queries ++ [fact.entry.representative,

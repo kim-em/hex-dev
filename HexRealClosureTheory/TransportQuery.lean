@@ -88,9 +88,10 @@ variable [NatCast E]
 initial identity, recurrence entries and terminal pair of one chain. -/
 structure ChainData (read : E → K) (sourceSign : E → Int) (targetSign : K → Int)
     (p f : Hex.DensePoly E) (cert : Hex.SignedRemainderChain E) : Prop where
-  /-- `read` sends the leading stored coefficient of `p` to a nonzero value. -/
+  /-- If `p` is nonempty, `read` sends its leading stored coefficient to a nonzero value. -/
   head : Leading read p
-  /-- `read` sends the leading stored coefficient of every chain entry to a nonzero value. -/
+  /-- For each nonempty chain entry, `read` sends its leading stored coefficient to a nonzero
+value. -/
   entries : ∀ r ∈ cert.chain, Leading read r
   /-- The scalar obligations of the initial reduction of `f * p'` to chain entry `1`, with the
 stored initial quotient and scales. -/

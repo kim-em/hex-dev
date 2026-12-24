@@ -207,7 +207,7 @@ lookup remains; it is not a proof of realization or arithmetic agreement. -/
 structure Discovery where
   /-- The levels with their inventories updated by the inserted records. -/
   levels : Array Level
-  /-- The remaining base operations and guards that no level lowers further. -/
+  /-- The obligations left by dependency discovery, including any unresolved record lookups. -/
   leaves : Array Leaf
   /-- Whether the final discovery pass found no missing lookup. -/
   saturated : Bool
