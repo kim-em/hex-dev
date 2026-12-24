@@ -66,7 +66,7 @@ sign and inverse requests retain the exact value, without repacking it. -/
 structure Request where
   /-- The owner context expression of the `Element` type at which the fact is demanded. -/
   context : Expr
-  /-- The polynomial key of the demanded record: the argument of `Element.missing` or
+  /-- The polynomial expression carried by the request: the argument of `Element.missing` or
 `Element.missingPacking`; `Element.polynomial` of the input value for a sign request;
 `Element.inverseCandidate` of the input value at an `Element.missingInverse` boundary; or
 `Element.polynomial` of the operand for an `InverseFact.find` lookup. -/

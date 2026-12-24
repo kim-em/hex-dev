@@ -59,8 +59,8 @@ structure CoefficientCell where
   /-- The reduced `List.cons` expression whose head is `value`, i.e. the inventory suffix that
 starts at this cell. -/
   tail : Expr
-  /-- The natural index of `value` once read: `none` if not yet read, `some none` if the index
-did not reduce to a natural literal. -/
+  /-- The natural index of `value` once read: `none` if not yet read, `some none` if `getNatValue?`
+did not recognize a natural numeral after weak-head reduction. -/
   index : Option (Option Nat) := none
 
 /-- A prefix of one exact closed inventory. No proof terms are cached. -/
