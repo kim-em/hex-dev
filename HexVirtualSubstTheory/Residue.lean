@@ -25,6 +25,8 @@ open scoped HexMvPolyTheory
 @[expose] def toPoly (p : Poly 1) : ZPoly :=
   (p.termsList.map fun t => DensePoly.monomial (t.1.get 0) t.2).sum
 
+/-- Evaluating the dense polynomial `toPoly p` at `x` agrees with evaluating `p` at the
+point whose only coordinate is `x`. -/
 theorem toPoly_correct (p : Poly 1) (x : ℝ) :
     Polynomial.aeval x (HexPolyZTheory.toPolynomial (toPoly p)) =
       p.eval (fun _ => x) := by
@@ -57,6 +59,8 @@ def toPolyImpl (p : Poly 1) : ZPoly :=
   DensePoly.ofCoeffs (ts.foldl (fun a t => a.modify (t.1.get 0) (· + t.2))
     (Array.replicate (d + 1) 0))
 
+/-- The `i`-th coefficient of a sum of dense monomials is the sum of the coefficients of
+the terms with exponent `i`. -/
 theorem coeff_sum_monomial (ts : List (Mono 1 × Int)) (i : Nat) :
     ((ts.map fun t => DensePoly.monomial (t.1.get 0) t.2).sum).coeff i =
       (ts.map fun t => if i = t.1.get 0 then t.2 else 0).sum := by
@@ -67,6 +71,9 @@ theorem coeff_sum_monomial (ts : List (Mono 1 × Int)) (i : Nat) :
       DensePoly.coeff_monomial, List.map_cons, List.sum_cons]
     rfl
 
+/-- When every exponent indexes the array, adding each term's coefficient into the slot of
+its exponent adds to slot `i` the sum of the coefficients of the terms with
+exponent `i`. -/
 theorem getD_foldl_modify (ts : List (Mono 1 × Int)) (a : Array Int) (i : Nat)
     (h : ∀ t ∈ ts, t.1.get 0 < a.size) :
     (ts.foldl (fun a t => a.modify (t.1.get 0) (· + t.2)) a).getD i 0 =
@@ -85,6 +92,8 @@ theorem getD_foldl_modify (ts : List (Mono 1 × Int)) (a : Array Int) (i : Nat)
       simp [Array.getElem?_eq_getElem ht]
     · simp [hi, Ne.symm hi]
 
+/-- The running maximum of the exponents, started at `m`, bounds `m` and the exponent of
+every term. -/
 theorem le_foldl_max (ts : List (Mono 1 × Int)) (m : Nat) :
     m ≤ ts.foldl (fun m t => max m (t.1.get 0)) m ∧
       ∀ t ∈ ts, t.1.get 0 ≤ ts.foldl (fun m t => max m (t.1.get 0)) m := by
@@ -97,6 +106,7 @@ theorem le_foldl_max (ts : List (Mono 1 × Int)) (m : Nat) :
     · exact Nat.le_trans (Nat.le_max_right _ _) h₁
     · exact h₂ u hu
 
+/-- `toPoly` is compiled as the array-based `toPolyImpl`. -/
 @[csimp] theorem toPoly_eq_toPolyImpl : @toPoly = @toPolyImpl := by
   funext p
   apply DensePoly.ext_coeff
@@ -113,6 +123,7 @@ theorem le_foldl_max (ts : List (Mono 1 × Int)) (m : Nat) :
   | .eq => .eq | .ne => .ne | .lt => .lt
   | .le => .le | .gt => .gt | .ge => .ge
 
+/-- `toCmp` preserves the meaning of a comparison with zero. -/
 theorem toCmp_correct (c : Hex.RealFormula.Cmp) (x : ℝ) :
     (toCmp c).toProp x 0 ↔ c.toProp x := by cases c <;> rfl
 
@@ -125,6 +136,8 @@ theorem toCmp_correct (c : Hex.RealFormula.Cmp) (x : ℝ) :
   | .or p q => .or (toFormula p) (toFormula q)
   | .iff p q => .iff (toFormula p) (toFormula q)
 
+/-- `toFormula` preserves truth: the RCF formula holds at `x` exactly when the
+one-coordinate formula holds at the point `x`. -/
 theorem toFormula_correct (p : QF 1) (x : ℝ) :
     (toFormula p).toProp x ↔ p.toProp (fun _ => x) := by
   induction p with
@@ -181,6 +194,7 @@ decreasing_by
   all_goals simp [FormulaTask.cost]
   all_goals omega
 
+/-- Visiting `p` in `toFormulaGo` pushes `toFormula p` onto the results. -/
 theorem toFormulaGo_visit (p : QF 1) :
     ∀ (todo : List FormulaTask) (rs : List Hex.RCF.Formula),
       toFormulaGo (.visit p :: todo) rs = toFormulaGo todo (toFormula p :: rs) := by
@@ -203,6 +217,7 @@ def toFormulaCut : Nat → @& QF 1 → Hex.RCF.Formula
   | k + 1, .or p q => .or (toFormulaCut k p) (toFormulaCut k q)
   | k + 1, .iff p q => .iff (toFormulaCut k p) (toFormulaCut k q)
 
+/-- `toFormulaCut k` computes `toFormula` for every native recursion depth `k`. -/
 theorem toFormulaCut_eq : ∀ (k : Nat) (p : QF 1), toFormulaCut k p = toFormula p
   | 0, p => by rw [toFormulaCut, toFormulaGo_visit, toFormulaGo]
   | _ + 1, .atom _ | _ + 1, .tt | _ + 1, .ff => rfl
@@ -214,6 +229,7 @@ theorem toFormulaCut_eq : ∀ (k : Nat) (p : QF 1), toFormulaCut k p = toFormula
 /-- `toFormula` at bounded native stack (`toFormula_eq_toFormulaImpl`). -/
 @[inline] def toFormulaImpl (p : QF 1) : Hex.RCF.Formula := toFormulaCut 64 p
 
+/-- `toFormula` is compiled as the bounded-stack `toFormulaImpl`. -/
 @[csimp] theorem toFormula_eq_toFormulaImpl : @toFormula = @toFormulaImpl := by
   funext p; exact (toFormulaCut_eq 64 p).symm
 
@@ -262,6 +278,8 @@ absent: one degree query per parameter, then one projection onto the last coordi
       some (p.rename fun _ => 0)
     else none
 
+/-- If `univariate? p = some u`, then `u` at the last coordinate of `ρ` is equivalent to
+`p` at `ρ`. -/
 theorem univariate_correct {n : Nat} {p : QF (n + 1)} {u : QF 1}
     (h : univariate? p = some u) (ρ : Fin (n + 1) → ℝ) :
     u.toProp (fun _ => ρ ⟨n, Nat.lt_succ_self n⟩) ↔ p.toProp ρ := by
@@ -300,6 +318,7 @@ def univariateImpl : {n : Nat} → QF (n + 1) → Option (QF 1)
   | 0, p => some p
   | _ + 1, p => if paramsFree p then some (p.rename fun _ => 0) else none
 
+/-- `univariate?` is compiled as `univariateImpl`. -/
 @[csimp] theorem univariate_eq_univariateImpl : @univariate? = @univariateImpl := by
   funext n p
   cases n with
@@ -316,6 +335,8 @@ def univariateImpl : {n : Nat} → QF (n + 1) → Option (QF 1)
 @[expose] def residue? (q : Quantifier) (p : QF (n + 1)) : Option Hex.RCF.Sentence :=
   (univariate? p).map (sentence q)
 
+/-- If `residue? q p = some s`, the RCF sentence `s` is equivalent, at every valuation `ρ`
+of the parameters, to `p` with its last coordinate quantified by `q`. -/
 theorem residue_correct {q : Quantifier} {p : QF (n + 1)} {s : Hex.RCF.Sentence}
     (h : residue? q p = some s) (ρ : Fin n → ℝ) :
     s.toProp ↔ (Prenex.quant q (.matrix p)).toProp ρ := by
@@ -328,6 +349,8 @@ theorem residue_correct {q : Quantifier} {p : QF (n + 1)} {s : Hex.RCF.Sentence}
     intro x
     exact (toFormula_correct u x).trans (by simpa [append, Prenex.toProp] using univariate_correct hu (append ρ x))
 
+/-- `sentence q p` is equivalent to the one-quantifier prenex sentence with quantifier `q`
+and matrix `p`. -/
 theorem sentence_correct (q : Quantifier) (p : QF 1) (ρ : Fin 0 → ℝ) :
     (sentence q p).toProp ↔ (Prenex.quant q (.matrix p)).toProp ρ :=
   residue_correct (n := 0) rfl ρ

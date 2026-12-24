@@ -33,20 +33,26 @@ open Hex.RealFormula ListPoly Filter Topology
 def Bounded (n : Nat) (φ : Formula) : Prop :=
   ∀ p ∈ Formula.polys φ, ListPoly.lastDegree n p ≤ 2
 
+/-- If a conjunction or a disjunction is `Bounded`, so is its left operand. -/
 theorem Bounded.left {φ ψ : Formula} (h : Bounded n (φ.and ψ) ∨ Bounded n (φ.or ψ)) :
     Bounded n φ := by
   rcases h with h | h <;> exact fun p hp => h p (by simp [hp])
 
+/-- If a conjunction or a disjunction is `Bounded`, so is its right operand. -/
 theorem Bounded.right {φ ψ : Formula} (h : Bounded n (φ.and ψ) ∨ Bounded n (φ.or ψ)) :
     Bounded n ψ := by
   rcases h with h | h <;> exact fun p hp => h p (by simp [hp])
 
+/-- For `p` of degree at most two in the last coordinate, the value of `p` at `ρ ++ [x]` is the
+value at `x` of the quadratic `quadratic ρ.length p`, whose coefficients are evaluated at `ρ`. -/
 theorem ev_quadratic (ρ : List ℝ) (x : ℝ) (p : ListPoly) (hp : lastDegree ρ.length p ≤ 2) :
     ev (ρ ++ [x]) p = qeval ρ (quadratic ρ.length p) x := by
   rw [ev_split ρ x p hp]; rfl
 
 /-! # Substitution along a test point -/
 
+/-- Virtual substitution of a valid test point `t` into a `Bounded` formula `φ`: eventually along
+the filter of `t`, `φ` holds at `ρ ++ [x]` iff `substitute ρ.length t φ` holds at `ρ`. -/
 theorem substitute_eventually (ρ : List ℝ) (t : Point) (hv : t.Valid ρ) (φ : Formula)
     (hφ : Bounded ρ.length φ) :
     ∀ᶠ x in t.filter ρ, (holds (ρ ++ [x]) φ ↔ holds ρ (substitute ρ.length t φ)) := by
@@ -73,10 +79,13 @@ theorem substitute_eventually (ρ : List ℝ) (t : Point) (hv : t.Valid ρ) (φ 
 
 /-! # Structure of the elimination set -/
 
+/-- The members of `TestPoint.pair g r` are the root `r` and the point immediately to its right,
+both with guard `g`. -/
 theorem mem_pair {t : TestPoint} {g : Formula} {r : Root} :
     t ∈ TestPoint.pair g r ↔ t = ⟨g, .root r⟩ ∨ t = ⟨g, .eps r⟩ := by
   simp [TestPoint.pair]
 
+/-- A boundary point of an atom polynomial whose guard holds at `ρ` is valid at `ρ`. -/
 theorem boundaries_valid (ρ : List ℝ) (p : ListPoly) {t : TestPoint}
     (ht : t ∈ boundaries ρ.length p) (hg : holds ρ t.guard) : t.point.Valid ρ := by
   unfold boundaries at ht
@@ -98,6 +107,8 @@ theorem boundaries_valid (ρ : List ℝ) (p : ListPoly) {t : TestPoint}
         simp only [holds_mkAnd, holds_mkAtom, Cmp.toProp] at hg <;>
         exact ⟨hg.2, by simp, hg.1, .inr hg.2⟩
 
+/-- A member of `testPoints n φ` is either `−∞` with guard `tt`, or a boundary point of some atom
+polynomial of `φ` whose guard is not `ff`. -/
 theorem mem_testPoints {n : Nat} {φ : Formula} {t : TestPoint} :
     t ∈ testPoints n φ ↔ t = ⟨.tt, .negInf⟩ ∨
       (∃ p ∈ Formula.polys φ, t ∈ boundaries n p) ∧ t.guard ≠ .ff := by
@@ -105,6 +116,7 @@ theorem mem_testPoints {n : Nat} {φ : Formula} {t : TestPoint} :
     rw [← isFalse_iff]; simp
   simp [testPoints, mem_dedup, h]
 
+/-- A test point of `φ` whose guard holds at `ρ` is valid at `ρ`. -/
 theorem testPoints_valid (ρ : List ℝ) (φ : Formula) {t : TestPoint}
     (ht : t ∈ testPoints ρ.length φ) (hg : holds ρ t.guard) : t.point.Valid ρ := by
   rcases mem_testPoints.mp ht with rfl | ⟨⟨p, _, hp⟩, _⟩
@@ -115,6 +127,7 @@ theorem testPoints_valid (ρ : List ℝ) (φ : Formula) {t : TestPoint}
 def PairClosed (L : List TestPoint) : Prop :=
   ∀ t ∈ L, ∀ r, t.point = .root r → (⟨t.guard, .eps r⟩ : TestPoint) ∈ L
 
+/-- The concatenation of pair-closed lists is pair-closed. -/
 theorem PairClosed.append {L M : List TestPoint} (hL : PairClosed L) (hM : PairClosed M) :
     PairClosed (L ++ M) := by
   intro t ht r hr
@@ -122,14 +135,17 @@ theorem PairClosed.append {L M : List TestPoint} (hL : PairClosed L) (hM : PairC
   · exact List.mem_append_left _ (hL t h r hr)
   · exact List.mem_append_right _ (hM t h r hr)
 
+/-- `TestPoint.pair g r` is pair-closed. -/
 theorem PairClosed.pair (g : Formula) (r : Root) : PairClosed (TestPoint.pair g r) := by
   intro t ht r' hr
   rcases mem_pair.mp ht with rfl | rfl
   · cases hr; simp [TestPoint.pair]
   · cases hr
 
+/-- The empty list is pair-closed. -/
 theorem PairClosed.nil : PairClosed [] := by intro t ht; cases ht
 
+/-- The boundary points of an atom polynomial are pair-closed. -/
 theorem boundaries_pairClosed (n : Nat) (p : ListPoly) : PairClosed (boundaries n p) := by
   unfold boundaries
   apply PairClosed.append
@@ -143,6 +159,8 @@ theorem boundaries_pairClosed (n : Nat) (p : ListPoly) : PairClosed (boundaries 
     · exact PairClosed.nil
     · exact PairClosed.pair _ _
 
+/-- If a finite root `r` is a test point of `φ`, so is the point immediately to its right, with the
+same guard. -/
 theorem eps_mem_testPoints {n : Nat} {φ : Formula} {t : TestPoint} {r : Root}
     (ht : t ∈ testPoints n φ) (hr : t.point = .root r) :
     (⟨t.guard, .eps r⟩ : TestPoint) ∈ testPoints n φ := by
@@ -152,6 +170,8 @@ theorem eps_mem_testPoints {n : Nat} {φ : Formula} {t : TestPoint} {r : Root}
 
 /-! # Soundness -/
 
+/-- Soundness of the elimination set: for `Bounded` `φ`, if `eliminate ρ.length φ` holds at `ρ`,
+then `φ` holds at `ρ ++ [x]` for some `x`. -/
 theorem eliminate_sound (ρ : List ℝ) (φ : Formula) (hφ : Bounded ρ.length φ)
     (h : holds ρ (eliminate ρ.length φ)) : ∃ x, holds (ρ ++ [x]) φ := by
   simp only [eliminate, eliminateAt, holds_mkOrList, List.mem_map] at h
@@ -168,6 +188,7 @@ theorem eliminate_sound (ρ : List ℝ) (φ : Formula) (hφ : Bounded ρ.length 
 def activeRoots (ρ : List ℝ) (φ : Formula) : Set ℝ :=
   {z | ∃ t ∈ testPoints ρ.length φ, ∃ r, t.point = .root r ∧ holds ρ t.guard ∧ r.real ρ = z}
 
+/-- There are finitely many active roots. -/
 theorem activeRoots_finite (ρ : List ℝ) (φ : Formula) : (activeRoots ρ φ).Finite := by
   let f : TestPoint → ℝ := fun t => match t.point with
     | .root r => r.real ρ
@@ -176,9 +197,12 @@ theorem activeRoots_finite (ρ : List ℝ) (φ : Formula) : (activeRoots ρ φ).
   rintro z ⟨t, ht, r, hr, _, rfl⟩
   exact List.mem_map.mpr ⟨t, ht, by simp [f, hr]⟩
 
+/-- A formula that holds is not `ff`. -/
 theorem guard_ne_ff {ρ : List ℝ} {g : Formula} (h : holds ρ g) : g ≠ .ff := by
   rintro rfl; exact h
 
+/-- The value of a finite boundary root of an atom polynomial of `φ`, whose guard holds at `ρ`, is
+an active root. -/
 theorem mem_boundaries_root (ρ : List ℝ) (φ : Formula) {p : ListPoly}
     (hp : p ∈ Formula.polys φ) {t : TestPoint} (ht : t ∈ boundaries ρ.length p) {r : Root}
     (hr : t.point = .root r) (hg : holds ρ t.guard) : r.real ρ ∈ activeRoots ρ φ :=
@@ -279,6 +303,7 @@ theorem root_covered (ρ : List ℝ) (φ : Formula) {p : ListPoly} (hp : p ∈ F
   obtain ⟨t, ht, r, hr, hg, rfl⟩ := root_point ρ p hx hnz
   exact mem_boundaries_root ρ φ hp ht hr hg
 
+/-- A polynomial of degree at most two is continuous in `x`. -/
 theorem qeval_continuous (ρ : List ℝ) (q : Quadratic) : Continuous (qeval ρ q) := by
   unfold qeval; fun_prop
 
@@ -298,6 +323,8 @@ theorem sameSign_of_noRoot (ρ : List ℝ) (q : Quadratic) {a b : ℝ} (hab : a 
     obtain ⟨c, hc, hc0⟩ := intermediate_value_Icc hab hc ⟨hna.le, hpb.le⟩
     exact h c hc hc0
 
+/-- If every atom polynomial of `φ` has the same sign at `ρ ++ [x]` and at `ρ ++ [y]`, then `φ`
+holds at one iff it holds at the other. -/
 theorem holds_congr (ρ : List ℝ) (φ : Formula) {x y : ℝ}
     (h : ∀ p ∈ Formula.polys φ, SameSign (ev (ρ ++ [x]) p) (ev (ρ ++ [y]) p)) :
     holds (ρ ++ [x]) φ ↔ holds (ρ ++ [y]) φ := by
@@ -326,6 +353,8 @@ theorem holds_of_noRoot (ρ : List ℝ) (φ : Formula) (hφ : Bounded ρ.length 
   · rw [hz, hz]; exact SameSign.refl 0
   · exact sameSign_of_noRoot ρ _ hyx fun z hz' h0 => h z hz' (root_covered ρ φ hp h0 hz)
 
+/-- Completeness of the elimination set: for `Bounded` `φ`, if `φ` holds at `ρ ++ [x]`, then
+`eliminate ρ.length φ` holds at `ρ`. -/
 theorem eliminate_complete (ρ : List ℝ) (φ : Formula) (hφ : Bounded ρ.length φ) {x : ℝ}
     (hx : holds (ρ ++ [x]) φ) : holds ρ (eliminate ρ.length φ) := by
   simp only [eliminate, eliminateAt, holds_mkOrList, List.mem_map]
