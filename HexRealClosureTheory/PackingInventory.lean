@@ -78,6 +78,7 @@ product-minus-one equation. The constant unit belongs to every closed domain. -/
     (Transport.Inventory.coefficients fact.inverse.argument.polynomial ++
       Transport.Inventory.coefficients fact.entry.value.polynomial))
 
+omit [DecidableEq K] in
 /-- Assemble the exact inverse record's two replays, original equation and
 finite product/subtraction operations from one predecessor inventory. -/
 theorem inverse_data (fact : InverseFact context) (read : E → K) (S : E → Prop)
@@ -118,6 +119,7 @@ target signs given by `SignType.sign` in `K`. -/
   /-- Every listed inverse record has its finite premises under `read`. -/
   inverses : ∀ fact ∈ facts, InverseFact.Data fact read
 
+omit [DecidableEq K] in
 /-- Assemble the complete level from one predecessor reader and its finite
 agreement. No packing, sign or inverse record selects an independent point. -/
 theorem level_data (context : Context E Ctx coeffSign parent)
