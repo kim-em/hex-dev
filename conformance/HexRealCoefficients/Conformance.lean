@@ -278,6 +278,11 @@ private def pair : Array CommonPrepare.Leaf := #[leaf generatorPoly, leaf square
 -- Adversarial: `x ^ 2 - 3` does not vanish at `√2`.
 #guard CommonPrepare.prepare #[leaf generatorPoly (DensePoly.ofList [-3, 0, 1])] matches
   .error .presentation
+-- Edge: the disc of the square of half-width 1 at `0` has `√2` on its boundary, so the strict
+-- margin `2 · 1 ^ 2 - (√2) ^ 2 = 0` refuses it; at half-width 2 the margin is `8 - 2 > 0`.
+#guard CommonPrepare.prepare #[leaf generatorPoly sourcePoly ⟨0, 0, 0⟩] matches
+  .error .presentation
+#guard CommonPrepare.prepare #[leaf generatorPoly sourcePoly ⟨0, 0, -1⟩] matches .ok _
 -- Adversarial: the disc of the conjugate `-√2`'s square does not contain `√2`.
 #guard CommonPrepare.prepare #[leaf generatorPoly sourcePoly conjugateSquare] matches
   .error .presentation
@@ -365,6 +370,12 @@ private def gtZero : RealFormula.QF 2 := .atom ⟨MvPoly.X 0, .gt⟩
       input.divisors == [FieldProgram.get program 0] && input.formula == gtZero &&
       input.quantifier == .existsReal
   | .error _ => false
+-- Two coefficients and two divisors are bound in the order given.
+#guard match common.input program #[1, 0] [0, 1] (.atom ⟨MvPoly.X 0, .gt⟩) .forallReal with
+  | .ok input => input.values 0 == FieldProgram.get program 1 &&
+      input.values 1 == FieldProgram.get program 0 &&
+      input.divisors == [FieldProgram.get program 0, FieldProgram.get program 1]
+  | .error _ => false
 -- Edge: no coefficients and no divisors.
 #guard match common.input program #[] [] .tt .forallReal with
   | .ok input => input.divisors.isEmpty && input.formula == .tt &&
@@ -383,10 +394,21 @@ and the replay leaves no state. -/
 section Refutation
 open Lean Meta
 
-/-- Run `action` and return the error it throws, with its text. -/
+/-- Run `action` and return the error it throws, with its text. The error is caught at the
+underlying `EIO` layer, since Core's handlers rethrow interrupts; this test-only observer
+performs no rollback. -/
 private meta def caught (action : MetaM Unit) : MetaM (Option (Exception × String)) :=
-  tryCatchRuntimeEx (action *> pure none) fun error => do
-    pure (some (error, ← error.toMessageData.toString))
+  fun metaContext metaState coreContext coreState => do
+    let result ← try
+        action metaContext metaState coreContext coreState
+        pure none
+      catch error => pure (some error)
+    match result with
+    | none => pure none
+    | some error =>
+      let text ← (error.toMessageData.toString : MetaM String) metaContext metaState coreContext
+        coreState
+      pure (some (error, text))
 
 /-- info: rcf: the universal sentence is false on the prepared cells -/
 #guard_msgs in

@@ -945,9 +945,10 @@ at the sample are realized at an ordinary real point.
 
 ## Conformance
 
-The `core` profile is `conformance/HexRealCoefficients/Conformance.lean`, as
-[SPEC/testing.md](../../SPEC/testing.md#oracle-strategy) (line 405) requires
-each library SPEC to decide. Its oracle is none, in mode `always`: the library
+The `core` profile is `conformance/HexRealCoefficients/Conformance.lean`
+([SPEC/testing.md § Per-library module contract](../../SPEC/testing.md#per-library-module-contract)).
+Its oracle, which [§ Oracle strategy](../../SPEC/testing.md#oracle-strategy)
+(line 405) leaves to each library SPEC, is none, in mode `always`: the library
 emits no fixtures, and each expected value is derived from the contract above
 or the documented interface of the operation (a sign, a root, a field identity
 or a named diagnostic), not from an external tool or from running the
