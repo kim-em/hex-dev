@@ -61,13 +61,13 @@ def SharedBase.chooseReconciled? (catalog : BaseContext.Catalog registry)
   | some candidate => some ⟨candidate.finish.extend (SharedBase.depth sources), by
       have accepted := List.find?_some (p := allowed) (a := candidate)
         (l := catalog.prefixes) selected
-      simp only [allowed, SharedBase.acceptsKeys, List.all_map, Function.comp_apply, Bool.and_eq_true, decide_eq_true_eq] at accepted
+      simp only [allowed, SharedBase.acceptsKeys, List.all_map, Bool.and_eq_true, decide_eq_true_eq] at accepted
       simpa only [BaseContext.PackedContext.extend_signature,
         BaseContext.RealPrefix.finish_signature] using accepted.1,
     by
       have accepted := List.find?_some (p := allowed) (a := candidate)
         (l := catalog.prefixes) selected
-      simp only [allowed, SharedBase.acceptsKeys, List.all_map, Function.comp_apply, Bool.and_eq_true, decide_eq_true_eq] at accepted
+      simp only [allowed, SharedBase.acceptsKeys, List.all_map, Bool.and_eq_true, decide_eq_true_eq] at accepted
       intro source member
       have keys := of_decide_eq_true (List.all_eq_true.mp accepted.2 source member)
       simp only [BaseContext.PackedContext.extend_signature,
@@ -152,9 +152,9 @@ theorem Shared.gatherReconciledFrom?_gathered (catalog : BaseContext.Catalog reg
   | some chosen =>
     simp only [selected, bind, Option.bind] at accepted
     cases gathered : Shared.gatherReconciled? chosen.target owners with
-    | none => simp [gathered, bind, Option.bind] at accepted
+    | none => simp [gathered] at accepted
     | some result =>
-      simp only [gathered, bind, Option.bind, pure] at accepted
+      simp only [gathered, pure] at accepted
       cases Option.some.inj accepted
       exact gathered
 
@@ -171,9 +171,9 @@ theorem Shared.gatherReconciledFrom?_base (catalog : BaseContext.Catalog registr
   | some chosen =>
     simp only [selected, bind, Option.bind] at accepted
     cases gathered : Shared.gatherReconciled? chosen.target owners with
-    | none => simp [gathered, bind, Option.bind] at accepted
+    | none => simp [gathered] at accepted
     | some result =>
-      simp only [gathered, bind, Option.bind, pure] at accepted
+      simp only [gathered, pure] at accepted
       cases Option.some.inj accepted
       exact SharedBase.chooseReconciled?_target catalog _ chosen selected
 
@@ -207,9 +207,9 @@ theorem Live.Request.gatherReconciledFrom?_gathered (catalog : BaseContext.Catal
   | some chosen =>
     simp only [selected, bind, Option.bind] at accepted
     cases gathered : request.gatherReconciled? chosen.target with
-    | none => simp [gathered, bind, Option.bind] at accepted
+    | none => simp [gathered] at accepted
     | some result =>
-      simp only [gathered, bind, Option.bind, pure] at accepted
+      simp only [gathered, pure] at accepted
       cases Option.some.inj accepted
       exact gathered
 
@@ -226,9 +226,9 @@ theorem Live.Request.gatherReconciledFrom?_base (catalog : BaseContext.Catalog r
   | some chosen =>
     simp only [selected, bind, Option.bind] at accepted
     cases gathered : request.gatherReconciled? chosen.target with
-    | none => simp [gathered, bind, Option.bind] at accepted
+    | none => simp [gathered] at accepted
     | some result =>
-      simp only [gathered, bind, Option.bind, pure] at accepted
+      simp only [gathered, pure] at accepted
       cases Option.some.inj accepted
       exact SharedBase.chooseReconciled?_target catalog _ chosen selected
 

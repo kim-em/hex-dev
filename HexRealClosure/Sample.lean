@@ -244,7 +244,7 @@ private theorem between_length (context : Context registry) (lower : context.Val
     (rest : List context.Value) : (between context lower rest).length = rest.length + 1 := by
   induction rest generalizing lower with
   | nil => rfl
-  | cons upper rest ih => simp [between, ih, Nat.add_comm, Nat.add_left_comm]
+  | cons upper rest ih => simp [between, ih, Nat.add_comm]
 
 /-- There is one section per distinct boundary. -/
 theorem Partition.sections_length {polynomials : List parent.Poly} (family : Partition parent polynomials) :
@@ -486,7 +486,7 @@ private theorem afterRegions_length (lower : Root parent) (rest : List (Root par
     (afterRegions lower rest).length = rest.length + 1 := by
   induction rest generalizing lower with
   | nil => rfl
-  | cons upper rest ih => simp [afterRegions, ih, Nat.add_comm, Nat.add_left_comm]
+  | cons upper rest ih => simp [afterRegions, ih, Nat.add_comm]
 
 /-- There is one section for each distinct boundary. -/
 theorem Family.sections_length {polynomials : List parent.Poly} (family : Family parent polynomials) :

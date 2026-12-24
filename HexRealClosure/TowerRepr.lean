@@ -88,7 +88,7 @@ theorem Root.repr_roundtrip (parent : Context registry) (root : Root parent) :
     parent.readRootText! root.writeText = root := by
   unfold Context.readRootText! Root.writeText
   rw [ReprFormat.readPacket_write]
-  simp only [bind, Except.bind]
+  simp only
   rw [Context.readRoot_write]
   rfl
 
@@ -115,7 +115,7 @@ theorem RootSet.repr_roundtrip (parent : Context registry) (roots : RootSet pare
     parent.readRootSetText! roots.writeText = roots := by
   unfold Context.readRootSetText! RootSet.writeText
   rw [ReprFormat.readPacket_write]
-  simp only [bind, Except.bind]
+  simp only
   rw [Context.readRootSet_write]
   rfl
 
@@ -137,7 +137,7 @@ theorem PackedElement.repr_roundtrip (catalog : BaseContext.Catalog registry)
     (Catalog.ofBase catalog).restoreElementText! a.writeText = a := by
   unfold Catalog.restoreElementText! PackedElement.writeText Context.writeText
   rw [ReprFormat.readPacket_write]
-  simp only [bind, Except.bind]
+  simp only
   rw [Catalog.restoreElement_origin catalog a.context available a.value]
   rfl
 
@@ -159,7 +159,7 @@ theorem PackedPolynomial.repr_roundtrip (catalog : BaseContext.Catalog registry)
     (Catalog.ofBase catalog).restorePolynomialText! p.writeText = p := by
   unfold Catalog.restorePolynomialText! PackedPolynomial.writeText Context.writePolyText
   rw [ReprFormat.readPacket_write]
-  simp only [bind, Except.bind]
+  simp only
   rw [Catalog.restorePolynomial_origin catalog p.context available p.value]
   rfl
 
@@ -181,7 +181,7 @@ theorem PackedRoot.repr_roundtrip (catalog : BaseContext.Catalog registry)
     (Catalog.ofBase catalog).restoreRootText! root.writeText = root := by
   unfold Catalog.restoreRootText! PackedRoot.writeText Root.writeText
   rw [ReprFormat.readPacket_write]
-  simp only [bind, Except.bind]
+  simp only
   rw [Catalog.restoreRoot_origin catalog root.parent available root.root]
   rfl
 
@@ -203,7 +203,7 @@ theorem PackedRootSet.repr_roundtrip (catalog : BaseContext.Catalog registry)
     (Catalog.ofBase catalog).restoreRootSetText! roots.writeText = roots := by
   unfold Catalog.restoreRootSetText! PackedRootSet.writeText RootSet.writeText
   rw [ReprFormat.readPacket_write]
-  simp only [bind, Except.bind]
+  simp only
   rw [Catalog.restoreRootSet_origin catalog roots.parent available roots.roots]
   rfl
 

@@ -26,7 +26,7 @@ infinitesimals (`PackedContext.subsequence?_isSome`). `PackedContext.subsequence
 namespace Hex.RealClosure.BaseContext
 
 open OrderedFn OrderedFn.Oracle
-open scoped List
+open scoped _root_.Hex.List
 
 variable {registry : Registry}
 
@@ -44,13 +44,13 @@ are added by constant inclusion. The target supplies its own progress proofs. -/
   | .base =>
     match source with
     | .base => some (FieldEmbedding.identity Rat)
-    | @RealChain.step _ A field eq approx sign parent key bounds registered sp ap =>
+    | @RealChain.step _ A field eq approx _ _ key bounds registered sp ap =>
       (none : Option (FieldEmbedding (RationalFn A) Rat))
-  | @RealChain.step _ B field eq approx sign parent key bounds registered sp ap =>
+  | @RealChain.step _ B field eq approx _ parent key bounds registered sp ap =>
     match source with
     | .base => (parent.subsequence? (RealChain.base (registry := registry))).map fun previous =>
         previous.comp (FieldEmbedding.constants B)
-    | @RealChain.step _ A sourceField sourceEq sourceApprox sourceSign
+    | @RealChain.step _ A sourceField sourceEq sourceApprox _
         sourceParent sourceKey sourceBounds sourceRegistered sourceSp sourceAp =>
       if sourceKey = key then
         (parent.subsequence? sourceParent).map FieldEmbedding.rationalFunctions
