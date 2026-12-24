@@ -302,12 +302,24 @@ input[type='search']:focus {
   border-color: #8a6a9a;
   color: #fff;
 }
+
+/* The scroll box the script below puts around each table: a table wider than
+   the text column scrolls inside it rather than widening the page, and a table
+   that fits keeps its own width and its alignment. */
+.tabular-scroll {
+  width: fit-content;
+  max-width: 100%;
+  margin: auto;
+  overflow-x: auto;
+}
 "
 
 /-- Client-side script that tags each docstring box with a `namedocs--<kind>`
 class read from its `.label` pill (`def`, `theorem`, `structure`, `type class`),
 so the CSS above can colour defs and theorems differently. Pure CSS cannot do
-this because the kind lives only in the label's text. -/
+this because the kind lives only in the label's text. It also wraps each table in
+a `.tabular-scroll` box, once, and keeps that box keyboard-focusable and labelled
+as a region exactly while the table overflows it. -/
 def js : String :=
 "(function () {
   function tagKinds() {
@@ -324,11 +336,48 @@ def js : String :=
     tagKinds();
   }
 })();
+(function () {
+  function mark(box) {
+    if (box.scrollWidth > box.clientWidth) {
+      box.setAttribute('tabindex', '0');
+      box.setAttribute('role', 'region');
+      box.setAttribute('aria-label', 'Scrollable table');
+    } else {
+      box.removeAttribute('tabindex');
+      box.removeAttribute('role');
+      box.removeAttribute('aria-label');
+    }
+  }
+  function wrapTables() {
+    document.querySelectorAll('table.tabular').forEach(function (table) {
+      if (table.parentElement.classList.contains('tabular-scroll')) return;
+      var box = document.createElement('div');
+      box.className = 'tabular-scroll';
+      if (table.classList.contains('left-align')) box.style.marginLeft = '0';
+      if (table.classList.contains('right-align')) box.style.marginRight = '0';
+      table.parentNode.insertBefore(box, table);
+      box.appendChild(table);
+      mark(box);
+      if (window.ResizeObserver) {
+        var observer = new ResizeObserver(function () { mark(box); });
+        observer.observe(box);
+        observer.observe(table);
+      } else {
+        window.addEventListener('resize', function () { mark(box); });
+      }
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', wrapTables);
+  } else {
+    wrapTables();
+  }
+})();
 "
 
 open Verso.Output in
 /-- The theme's `<head>` contributions for `config.extraHead`: the stylesheet
-plus the kind-tagging script. `Html.raw` emits them verbatim, keeping CSS
+plus the script (kind tags and table scroll boxes). `Html.raw` emits them verbatim, keeping CSS
 combinators like `>` and `:has(...)` (and the script's `<`-free source) intact. -/
 def head : Array Html :=
   #[.element "style" #[] (.raw css),
