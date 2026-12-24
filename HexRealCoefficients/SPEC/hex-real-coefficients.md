@@ -949,8 +949,9 @@ The `core` profile is `conformance/HexRealCoefficients/Conformance.lean`, as
 [SPEC/testing.md](../../SPEC/testing.md#oracle-strategy) (line 405) requires
 each library SPEC to decide. Its oracle is none, in mode `always`: the library
 emits no fixtures, and each expected value is derived from the contract above
-(a sign, a root, a field identity or a named diagnostic), not from an external
-tool. The module's docstring lists the covered operations, properties and edge
+or the documented interface of the operation (a sign, a root, a field identity
+or a named diagnostic), not from an external tool or from running the
+operation. The module's docstring lists the covered operations, properties and edge
 cases, most of whose checks are in the `conformance/HexRCF` modules it names.
 
 ## Library boundary

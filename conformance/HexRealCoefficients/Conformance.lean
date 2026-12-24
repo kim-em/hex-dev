@@ -17,6 +17,7 @@ public import HexRCF.CheckedConversions
 public import HexRCF.NativeSpecializeConformance
 public import HexRCF.FrozenReplay
 public import HexRCF.FiniteCoordinates
+public import HexRCF.FiniteSourceTactic
 public import HexRCF.FiniteProduction
 public import HexRCF.FiniteFieldCells
 public import HexRCF.PreparedCoefficients
@@ -61,14 +62,17 @@ benchmarks (`bench/HexRCF`), not to this merge-gating module.
 
 **Covered operations:**
 
-* `rcf` through `HexRealCoefficients.Basic` with exact algebraic
-  coefficients, on the common-field route (`CommonTactic.dispatch`) and the
-  single-generator route (`Tactic.single`) (`RealCoefficientTactic`,
-  `RealCoefficientCommonField`, `AlgebraicRoots`, `FiniteDefault`), with
-  registered constants (`Tactic.supplied`: `RegisteredConstants`,
-  `MixedConstants`, `PolynomialTactic`, `NamedConstants`, `CoarseConstants`),
-  and through `HexRealTactic` with the shipped `HexRealCoefficients.Pi`
-  registration (`HexRealTactic.Pi`);
+* `rcf` through `HexRealCoefficients.Basic`, whose registered handlers are
+  exactly `CommonTactic.dispatch`, `Tactic.single` and `Tactic.supplied`
+  (`NamedConstants`): with exact algebraic coefficients through
+  `CommonTactic.dispatch`, which runs the common-field route and the
+  single-generator frontend `Tactic.handle` itself, so `Tactic.single`
+  declines under it (`RealCoefficientTactic`, `RealCoefficientCommonField`,
+  `AlgebraicRoots`, `FiniteDefault`); with registered constants through
+  `Tactic.supplied` (`RegisteredConstants`, `MixedConstants`,
+  `PolynomialTactic`, `NamedConstants`, `CoarseConstants`); and through
+  `HexRealTactic` with the shipped `HexRealCoefficients.Pi` registration
+  (`HexRealTactic.Pi`);
 * `Reify.prepare`: coordinate order, shared-subject splitting and divisor
   inventory (`MaximalCoefficients`, `RealCoefficientsConformance`);
 * `Selected.real`, `Selected.field`, `Coefficients.ofField`, `.toReal`
@@ -79,7 +83,8 @@ benchmarks (`bench/HexRCF`), not to this merge-gating module.
 * `CommonPrepare.prepare`, `FieldProgram.run` and `CommonPrepare.Common.input`
   (below);
 * `Coefficients.prepare` and the `Coordinates` methods `build`, `check`,
-  `buildTotal`, `proveTotal` (below), `prove`, `transport` and `checkDomains`;
+  `buildTotal`, `proveTotal` (below), `prove` (`FiniteSourceTactic`) and
+  `checkDomains` (`FiniteCoordinates`);
   `FieldBuild.produceWithin`, `FieldCells.produce`, `FieldCells.check`,
   `FieldCells.forall_formula`, `FieldCells.exists_formula`,
   `Replay.buildCellsTotal` and `Replay.checkCells` (`FrozenReplay`,
@@ -88,7 +93,8 @@ benchmarks (`bench/HexRCF`), not to this merge-gating module.
 * `FieldLiteral.throwRefuted`, the report of a false fixed-field verdict
   (below);
 * the fixed-field API `Coefficients.prepareField`, the `Environment` methods
-  `prove`, `proveReplay` and `proveTotalReplay`, `Replay.check` and
+  `prove`, `transport`, `checkDomains`, `proveReplay` and `proveTotalReplay`,
+  `Replay.check` and
   `Replay.check_sound` (`PreparedCoefficients`, `AlgebraicRoots`) and the packet
   checkers `CellReplay`, `CompleteReplay`, `SectionReplay`, `PointReplay`
   (`CellReplay.Check`, `CellBuildConformance`, `SectionReplayConformance`,
@@ -115,13 +121,21 @@ benchmarks (`bench/HexRCF`), not to this merge-gating module.
   is not a verdict, while heartbeat exhaustion, interruption and a failed
   invariant propagate, and the replay leaves no declarations;
 * `CommonPrepare.prepare` accepts exactly the leaves whose source polynomial
-  and square select their anchor, deduplicates repeated anchors, and gives
-  each leaf its field polynomial evaluated at the anchor;
-* `FieldProgram.run` computes the field arithmetic of its nodes, refuses a
-  value above its bits limit, a product above its work limit and a division
-  by zero at the dividing node, and agrees with the unguarded evaluation at
-  limits `FieldProgram.need` (`FieldProgram.run_eq`);
-* `Common.input` refuses the first original divisor whose value is zero;
+  and square select their anchor, deduplicates repeated anchors (a single
+  distinct anchor is its own generator), and gives each leaf its field
+  polynomial evaluated at the anchor;
+* `FieldProgram.run` computes the field arithmetic of its nodes (sum,
+  difference, negation, product, quotient and rational literals), refuses a
+  value above its bits limit, a product or inverse above its work limit and a
+  division by zero at the dividing node, and, when every divisor is nonzero,
+  agrees with the unguarded evaluation at limits `FieldProgram.need`
+  (`FieldProgram.run_eq`);
+* `Common.input` refuses the first original divisor whose value is zero, in
+  divisor order, and otherwise binds the given coefficients, divisors,
+  formula and quantifier;
+* `Coordinates.proveTotal` proves a true sentence with complete production
+  and a kernel-checked theorem of the original goal, and reports the replayed
+  false verdict of a false one;
 * frozen certificates are rejected after tampering with signs, rows,
   coefficient subjects, provider versions, precision requests, divisor guards
   and enclosure observations;
@@ -232,7 +246,8 @@ end Adapter
 /-! ## Common-field preparation
 
 `CommonPrepare.prepare` accepts a leaf exactly when its source polynomial vanishes at the
-anchor and the anchor lies strictly inside the source square (`Leaf.Selects`). The anchor
+anchor and the anchor lies strictly inside the disc of the source square (`Leaf.Selects`).
+A single distinct anchor is its own generator, written `x` in its own field. The anchor
 here is `√2`, the selected positive root of `x ^ 2 - 2`. -/
 
 section Common
@@ -243,6 +258,7 @@ private def sqrtTwo : RealAlgebraicNumber :=
     (by rfl) (by decide) (by decide) SquareTwo.checked SquareTwo.squarefree (by decide +kernel)
 
 private def generatorPoly : DensePoly Rat := DensePoly.ofList [0, 1]
+private def squarePoly : DensePoly Rat := DensePoly.ofList [0, 0, 1]
 private def sourcePoly : DensePoly Rat := DensePoly.ofList [-2, 0, 1]
 
 /-- The source data of `√2` as a leaf whose value is `field (√2)`. -/
@@ -253,37 +269,49 @@ private def leaf (field : DensePoly Rat) (polynomial : DensePoly Rat := sourcePo
 /-- The square of the conjugate root `-√2`. -/
 private def conjugateSquare : DyadicSquare := ⟨Dyadic.ofInt (-181) >>> (7 : Int), 0, 8⟩
 
+/-- Two leaves with the same anchor: `√2` itself and `(√2) ^ 2`. -/
+private def pair : Array CommonPrepare.Leaf := #[leaf generatorPoly, leaf squarePoly]
+
 -- Typical: the anchor's own polynomial and square select it.
 #guard CommonPrepare.prepare #[leaf generatorPoly] matches .ok _
 -- Adversarial: `x ^ 2 - 3` does not vanish at `√2`.
 #guard CommonPrepare.prepare #[leaf generatorPoly (DensePoly.ofList [-3, 0, 1])] matches
   .error .presentation
--- Adversarial: the square of the conjugate `-√2` does not contain `√2`.
+-- Adversarial: the disc of the conjugate `-√2`'s square does not contain `√2`.
 #guard CommonPrepare.prepare #[leaf generatorPoly sourcePoly conjugateSquare] matches
   .error .presentation
--- Edge: a repeated anchor is deduplicated, so both leaves get the same coordinate.
-#guard match CommonPrepare.prepare #[leaf generatorPoly, leaf generatorPoly] with
-  | .ok c => c.coordinates.size == 2 && c.coordinates[0]? == c.coordinates[1]?
-  | .error _ => false
--- The leaf value is `field` at the anchor: `x ^ 2` at `√2` is `2`.
-#guard match CommonPrepare.prepare #[leaf (DensePoly.ofList [0, 0, 1])] with
-  | .ok c => (c.values #[leaf (DensePoly.ofList [0, 0, 1])])[0]? == some (PolyQuot.ofRat 2)
+-- Edge: a repeated anchor is deduplicated, so the common field is `ℚ(√2)` itself, of degree 2
+-- rather than a field of degree 4, both leaves get the generator `x` as their coordinate, and
+-- each leaf's value is its field polynomial there: `√2` and `(√2) ^ 2 = 2`.
+#guard match CommonPrepare.prepare pair with
+  | .ok c => c.p == SquareTwo.polynomial &&
+      (c.coordinates.map (·.coeffs)).toList == [generatorPoly, generatorPoly] &&
+      ((c.values pair).map (·.coeffs)).toList == [generatorPoly, DensePoly.C 2]
   | .error _ => false
 
 /-! ## Fixed-field programs
 
 `FieldProgram.run` evaluates nodes in order. It declines a value above `Limits.bits`, a
-product or inverse above `Limits.work`, and a division by a zero node, naming that node;
-with limits at least `FieldProgram.need` it agrees with the unguarded `FieldProgram.plain`. -/
+product or inverse above `Limits.work`, and a division by a zero node, naming that node.
+When every division has a nonzero divisor, limits at least `FieldProgram.need` let it agree
+with the unguarded `FieldProgram.plain` (`FieldProgram.run_eq`). -/
 
 private def common : CommonPrepare.Common := CommonPrepare.common #[leaf generatorPoly]
 private def leaves : Array common.E := common.values #[leaf generatorPoly]
 private def wide : FieldProgram.Limits := ⟨2 ^ 20, 2 ^ 20⟩
+private def coeffsOf (values : Array common.E) : List (DensePoly Rat) :=
+  (values.map (·.coeffs)).toList
 
 open FieldProgram in
--- `√2 · √2 - 2 = 0`.
-#guard match run wide leaves [.leaf 0, .mul 0 0, .rat 2, .sub 1 2] with
-  | .ok values => values.size == 4 && values[3]? == some 0 && values[0]? != some 0
+-- `√2`, `√2 · √2 = 2`, `2`, `2 - 2 = 0`, `-√2`, `√2 + -√2 = 0`.
+#guard match run wide leaves [.leaf 0, .mul 0 0, .rat 2, .sub 1 2, .neg 0, .add 0 4] with
+  | .ok values => coeffsOf values ==
+      [generatorPoly, DensePoly.C 2, DensePoly.C 2, 0, DensePoly.ofList [0, -1], 0]
+  | .error _ => false
+open FieldProgram in
+-- `1 / √2 = √2 / 2`.
+#guard match run wide leaves [.leaf 0, .rat 1, .div 1 0] with
+  | .ok values => coeffsOf values == [generatorPoly, DensePoly.C 1, DensePoly.ofList [0, 1 / 2]]
   | .error _ => false
 open FieldProgram in
 -- Edge: `√2 / (√2 - √2)` divides by the zero value of node 2, reported at node 3.
@@ -292,11 +320,15 @@ open FieldProgram in
 -- Adversarial: with no work allowed the product is refused before it runs.
 #guard run ⟨2 ^ 20, 0⟩ leaves [.leaf 0, .mul 0 0] matches .error (.work _)
 open FieldProgram in
+-- Adversarial: with no work allowed the inverse is refused before it runs.
+#guard run ⟨2 ^ 20, 0⟩ leaves [.leaf 0, .rat 1, .div 1 0] matches .error (.work _)
+open FieldProgram in
 -- Adversarial: with no bits allowed the leaf `√2` itself is refused.
 #guard run ⟨0, 2 ^ 20⟩ leaves [.leaf 0] matches .error (.bits _)
 open FieldProgram in
--- Limits equal to `need` let the guarded run reproduce the unguarded values (`run_eq`).
-#guard let nodes := [Node.leaf 0, .rat (1 / 3), .add 0 1, .pow 2 5, .div 3 0]
+-- Limits equal to `need` let the guarded run reproduce the unguarded values (`run_eq`); the
+-- one division is by `(√2 + 1 / 3) ^ 5 ≠ 0`.
+#guard let nodes := [Node.leaf 0, .rat (1 / 3), .add 0 1, .pow 2 5, .div 0 3]
   match run (need leaves nodes) leaves nodes with
   | .ok values => values == plain leaves nodes
   | .error _ => false
@@ -306,13 +338,24 @@ open FieldProgram in
 `Common.input` refuses the first original divisor whose program value is zero and
 otherwise binds the coefficients, divisors and sentence. -/
 
+/-- `√2`, `√2`, `0`, `0`. -/
 private def program : Array common.E :=
-  FieldProgram.plain leaves [.leaf 0, .leaf 0, .sub 0 1]
+  FieldProgram.plain leaves [.leaf 0, .leaf 0, .sub 0 1, .sub 1 0]
+private def gtZero : RealFormula.QF 2 := .atom ⟨MvPoly.X 0, .gt⟩
 
-#guard common.input program #[0] [0, 2] (.atom ⟨MvPoly.X 0, .gt⟩) .forallReal matches
-  .error (.divisor 2)
-#guard common.input program #[0] [0] (.atom ⟨MvPoly.X 0, .gt⟩) .forallReal matches .ok _
-#guard common.input program #[] [] .tt .existsReal matches .ok _
+-- Adversarial: the divisors at nodes 2 and 3 are both zero; the first is reported.
+#guard common.input program #[0] [0, 3, 2] gtZero .forallReal matches .error (.divisor 3)
+#guard common.input program #[0] [0, 2, 3] gtZero .forallReal matches .error (.divisor 2)
+-- Typical: the coefficient, divisor, formula and quantifier are bound as given.
+#guard match common.input program #[1] [0] gtZero .existsReal with
+  | .ok input => input.values 0 == FieldProgram.get program 1 &&
+      input.divisors == [FieldProgram.get program 0] && input.formula == gtZero &&
+      input.quantifier == .existsReal
+  | .error _ => false
+-- Edge: no coefficients and no divisors.
+#guard match common.input program #[] [] .tt .forallReal with
+  | .ok input => input.divisors.isEmpty && input.formula == .tt
+  | .error _ => false
 
 end Common
 
@@ -377,17 +420,29 @@ run_meta do
     throwError "an interrupt returned"
   logInfo m!"heartbeats: {beats.isMaxHeartbeat}, interrupt: {stop.isInterrupt}"
 
--- The replay's declarations are discarded whether it succeeds or fails.
+-- The replay's declaration exists while it runs and is discarded afterwards, whether it
+-- succeeds (a replayed verdict) or fails (not a verdict).
+/--
+info: [rcf: the universal sentence is false on the prepared cells,
+ rcf: the universal sentence may be false on the prepared cells, but its refutation was not replayed
+ replay failed]
+-/
+#guard_msgs in
 run_meta do
   let name := `Hex.RCF.RealCoefficients.Conformance.replayScratch
-  let declare : MetaM Unit := addDecl (.defnDecl {
-    name, levelParams := [], type := mkConst ``Nat, value := mkNatLit 0,
-    hints := .abbrev, safety := .safe })
+  let declare : MetaM Unit := do
+    addDecl (.defnDecl {
+      name, levelParams := [], type := mkConst ``Nat, value := mkNatLit 0,
+      hints := .abbrev, safety := .safe })
+    unless (← getEnv).contains name do throwError "the replay's declaration was not added"
+  let mut texts := #[]
   for fail in [false, true] do
     let replay := if fail then declare *> throwError "replay failed" else declare
-    let some _ ← caught (FieldLiteral.throwRefuted .forallReal replay) |
+    let some (_, text) ← caught (FieldLiteral.throwRefuted .forallReal replay) |
       throwError "throwRefuted returned"
     if (← getEnv).contains name then throwError "the replay's declaration survived"
+    texts := texts.push text
+  logInfo m!"{texts}"
 
 end Refutation
 
@@ -400,12 +455,18 @@ original goal, and a false one the replayed false verdict, never a proof. -/
 section Total
 open Lean Meta Qq
 
-/-- Prepare `target` and prove it with complete production, returning the error text. -/
-private meta def proveTotal (target : Q(Prop)) : MetaM (Option String) := do
+/-- Prepare `target` and prove it with complete production, with the bounded direct
+isolation proposal disabled (`rcf.algebraic.directDepth 0`), as `FrozenReplay` does. A
+proof is added as the theorem `name`, so the kernel checks it against `target`; otherwise
+the error text is returned. -/
+private meta def proveTotal (name : Name) (target : Q(Prop)) : MetaM (Option String) := do
   let .ok prepared ← Coefficients.prepare target | throwError "preparation declined"
+  unless prepared.polynomial == SquareTwo.polynomial do
+    throwError "the coefficient field is not ℚ(√2)"
   try
-    let proof ← prepared.proveTotal
-    unless ← isDefEq (← inferType proof) target do throwError "proof of a different goal"
+    let proof ← withOptions (fun o => o.set `rcf.algebraic.directDepth (0 : Nat))
+      prepared.proveTotal
+    addDecl (.thmDecl { name, levelParams := [], type := target, value := proof })
     pure none
   catch error => pure (some (← error.toMessageData.toString))
 
@@ -415,12 +476,27 @@ set_option maxRecDepth 32768 in
 #guard_msgs in
 run_meta do
   -- `x ^ 2 ≥ 0` and `1 / √2 > 0`; the divisor `√2` is guarded.
-  let guarded ← proveTotal q(∀ x : ℝ, x ^ 2 + 1 / Real.sqrt 2 > 0)
+  let guarded ← proveTotal `Hex.RCF.RealCoefficients.Conformance.totalGuarded
+    q(∀ x : ℝ, x ^ 2 + 1 / Real.sqrt 2 > 0)
   -- `x = 2 ^ (1 / 4)` is a root of `x ^ 2 - √2`, outside `ℚ(√2)`.
-  let root ← proveTotal q(∃ x : ℝ, x ^ 2 = Real.sqrt 2)
+  let root ← proveTotal `Hex.RCF.RealCoefficients.Conformance.totalRoot
+    q(∃ x : ℝ, x ^ 2 = Real.sqrt 2)
   -- False at every `x`, since `x ^ 2 + √2 > 0`.
-  let refuted ← proveTotal q(∀ x : ℝ, x ^ 2 + Real.sqrt 2 < 0)
+  let refuted ← proveTotal `Hex.RCF.RealCoefficients.Conformance.totalRefuted
+    q(∀ x : ℝ, x ^ 2 + Real.sqrt 2 < 0)
   logInfo m!"{[guarded, root, refuted]}"
+
+/--
+info: 'Hex.RCF.RealCoefficients.Conformance.totalGuarded' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Hex.RCF.RealCoefficients.Conformance.totalGuarded
+
+/--
+info: 'Hex.RCF.RealCoefficients.Conformance.totalRoot' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Hex.RCF.RealCoefficients.Conformance.totalRoot
 
 end Total
 
