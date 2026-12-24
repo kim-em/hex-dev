@@ -117,8 +117,8 @@ benchmarks (`bench/HexRCF`), not to this merge-gating module.
   proof;
 * a false fixed-field verdict is reported only after its refutation replays;
   an ordinary replay failure is reported as a sentence that may be false, which
-  is not a verdict, while heartbeat exhaustion, interruption and a failed
-  invariant propagate, and a declaration the replay adds is discarded on
+  is not a verdict, while exhaustion of the caller's heartbeats (an injected
+  heartbeat exception), interruption and a failed invariant propagate, and a declaration the replay adds is discarded on
   success and on failure;
 * `CommonPrepare.prepare` accepts exactly the leaves whose source polynomial
   and square select their anchor, deduplicates repeated anchors (a single
@@ -139,8 +139,8 @@ benchmarks (`bench/HexRCF`), not to this merge-gating module.
   the diagnostic, and the `FieldLiteral.throwRefuted` cases check how the
   report depends on the replay outcome;
 * `Coordinates.checkDomains` accepts prepared coordinates and refuses ones
-  whose original divisor proofs were dropped, and so does `Coordinates.buildTotal`
-  before producing anything;
+  whose original divisor proofs were dropped, and `Coordinates.buildTotal`
+  refuses the latter with the same diagnostic;
 * frozen certificates are rejected after tampering with signs, rows,
   coefficient subjects, provider versions, precision requests, divisor guards
   and enclosure observations;
@@ -455,8 +455,9 @@ run_meta do
   unless Hex.RCF.invariant error do throwError "the invariant tag was lost: {text}"
   logInfo text
 
--- Heartbeat exhaustion and interruption in the replay propagate as themselves, not as a
--- sentence that may be false.
+-- Exhaustion of the caller's heartbeats (here an injected heartbeat exception) and
+-- interruption in the replay propagate as themselves, not as a sentence that may be false.
+-- A fresh allowance exhausted inside the replay is an ordinary replay failure (SPEC).
 /-- info: heartbeats: true, interrupt: true -/
 #guard_msgs in
 run_meta do
@@ -544,8 +545,8 @@ run_meta do
         throwError "{name} depends on {axiomName}"
 
 -- `Coordinates.checkDomains` validates prepared coordinates and retains no declarations;
--- `Coordinates.buildTotal` refuses coordinates whose divisor proofs were dropped before it
--- produces anything.
+-- `Coordinates.buildTotal` refuses coordinates whose divisor proofs were dropped, with the
+-- same diagnostic.
 /--
 info: [none,
  none,
