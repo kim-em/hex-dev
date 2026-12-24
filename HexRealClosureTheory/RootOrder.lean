@@ -191,6 +191,7 @@ private theorem compare_swap (x y : K) : (Ord.compare x y).swap = Ord.compare y 
     simp
   · simp [compare_gt_iff_gt.mpr greater, compare_lt_iff_lt.mpr greater]
 
+omit [Div E] in
 include hz h1 ha hs hm hnat hsign in
 /-- The swapped selected-root/point order is the point/selected-root order. -/
 private theorem comparePoint_swap {context : Ctx}
@@ -221,6 +222,7 @@ theorem Root.compare_selected (hn : ∀ a, φ (-a) = -φ a)
       .ok (Ord.compare (d.root φ hz h1 ha hs hm hnat hsign) (φ point)) :=
   Root.comparePoint_success φ hz h1 ha hs hm hnat hsign hn hi d point
 
+omit [Div E] in
 include hz h1 ha hs hm hnat hsign in
 private theorem comparePoint_swap_success (hn : ∀ a, φ (-a) = -φ a)
     (hi : ∀ a, φ a⁻¹ = (φ a)⁻¹) {context : Ctx}

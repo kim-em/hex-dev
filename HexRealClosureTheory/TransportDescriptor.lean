@@ -114,6 +114,7 @@ theorem descriptor_wellFormed (read : E → K) (zero : read 0 = 0) (contextMap :
 
 namespace Finite
 
+omit [One E] [Add E] [Sub E] in
 /-- Reconstructed target derivative queries equal the interpreted original
 queries, including implicit zero reads at invalid indices. -/
 theorem descriptor_queries (read : E → K) (zero : read 0 = 0)

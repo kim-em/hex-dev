@@ -109,6 +109,7 @@ theorem polynomial_specialize (model : Model context K)
   change interpretation.map (q.coeff i : model.field) = interpretation.value (q.coeff i)
   exact interpretation.map_mem (q.coeff i : model.field) (q.coeff i).property
 
+omit [DecidableEq K] [DecidableEq G] in
 /-- Semantic arithmetic supplies the closed interpretation domain needed by
 the existing raw-coefficient certificate transport, without a field instance
 on native tower syntax. -/

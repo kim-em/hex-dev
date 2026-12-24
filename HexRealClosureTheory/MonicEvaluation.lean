@@ -163,8 +163,7 @@ theorem algebraic_root (interpretation : CoefficientMap F G) (root : K) (selecte
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.CoefficientMap.algebraic_root
 
-omit [DecidableEq K] [DecidableEq G] in
-omit [DecidableEq F] in
+omit [DecidableEq F] [DecidableEq K] [DecidableEq G] in
 /-- Every polynomial in the original generator lies in the interpreted
 domain, and its specialized value is independent of its presentation. -/
 theorem algebraic_polynomial (interpretation : CoefficientMap F G) (root : K) (selected : G)
@@ -186,7 +185,7 @@ theorem algebraic_polynomial (interpretation : CoefficientMap F G) (root : K) (s
       ((Specialize.Algebraic.source interpretation.domain root).rangeRestrict p) = _
   exact Specialize.Algebraic.evaluation_apply _ _ _ _ _ _ _ _ p
 
-omit [DecidableEq F] in
+omit [DecidableEq F] [DecidableEq K] [DecidableEq G] in
 /-- Adjoining the specialized root preserves every previously interpreted
 coefficient through the original ambient field inclusion. -/
 theorem algebraic_map (interpretation : CoefficientMap F G) (root : K) (selected : G)

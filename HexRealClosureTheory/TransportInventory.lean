@@ -241,6 +241,7 @@ retained row's actual reduction and Tarski certificate. -/
         query p (Hex.SignDet.queryPoly (Hex.SignDet.QueryReduction.operands qs n.preparation)
           n.system.rows[i] n.reductions[i]) a b n.moments[i]))))
 
+omit [DecidableEq K] in
 /-- For a `Closed` domain `S`, agreement on the inventory of a sign-determination node supplies
 its closed-domain transport premises `NodeData`. -/
 theorem node_data {C : Type w} {read : E → K} {S : E → Prop} {sourceSign : E → Int}

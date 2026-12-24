@@ -99,6 +99,7 @@ polynomial and the endpoints `a`, `b`. -/
     (Hex.SignDet.queryPoly (Hex.SignDet.QueryReduction.operands qs n.preparation)
       n.system.rows[i] n.reductions[i]) a b n.moments[i]
 
+omit [DecidableEq K] in
 /-- Existing closed-domain node data supplies each reached finite operation. -/
 theorem NodeData.of_closed (read : E → K) (S : E → Prop) (closed : Closed read S)
     (sourceSign : E → Int) (targetSign : K → Int)

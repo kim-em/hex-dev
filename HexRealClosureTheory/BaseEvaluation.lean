@@ -82,6 +82,7 @@ noncomputable def baseInterpretation (base : BaseContext.Context registry B sign
     (interpretation : letI : Field B := HexPolyTheory.fieldOfGrind; CoefficientMap B ℝ) :
     CoefficientMap model.field ℝ := interpretation.comap (model.baseEquiv base).symm.toRingHom
 
+omit [DecidableEq K] in
 /-- Semantic-base membership is exactly native coefficient membership. -/
 theorem baseInterpretation_domain (base : BaseContext.Context registry B sign)
     (model : Model (Context.base base) K)
