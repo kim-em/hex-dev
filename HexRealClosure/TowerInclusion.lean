@@ -16,8 +16,7 @@ public section
 An `Inclusion source target` is a checked `Conversion` of `source` whose result is `target`.
 `Inclusion.value`, `Inclusion.native` and `Inclusion.polynomial` apply it to values and
 polynomials, and `Inclusion.identity` and `Inclusion.comp` form a category (`id_comp`, `comp_id`,
-`comp_assoc`). `Conversion.extendBase` includes a base into its extension by further
-infinitesimals. `Inclusion.base?` includes one staged base into another when
+`comp_assoc`). `Inclusion.base?` includes one staged base into another when
 its constants form an ordered subsequence and its infinitesimal depth is no larger, and
 `Inclusion.reconcileBase?` also accepts reordered constants, agreeing with `Inclusion.base?` on
 ordered inputs (`reconcileBase?_ordered`).
@@ -120,36 +119,6 @@ theorem Inclusion.comp_assoc {source middle later target : Context registry}
     (last : Inclusion later target) (a : source.Value) :
     ((first.comp next).comp last).value a = (first.comp (next.comp last)).value a := by
   simp only [Inclusion.comp_value]
-
-/-- Extend a completed staged base by finitely many infinitesimals, using
-constant-rational-function inclusions at every actual native level. -/
-def Conversion.extendBase (base : BaseContext.PackedContext registry) :
-    Nat → Conversion (Context.ofBase base)
-  | 0 => Conversion.identity (Context.ofBase base)
-  | n + 1 => by
-    cases base with
-    | pack base =>
-      let first := Conversion.infinitesimal base
-      let next := Conversion.extendBase (.pack base.infinitesimal) n
-      exact first.comp (next.cast (Conversion.infinitesimal_spec base).1.symm)
-
-/-- The iterated checked conversion returns precisely the native extended base. -/
-theorem Conversion.extendBase_context (base : BaseContext.PackedContext registry) (n : Nat) :
-    (Conversion.extendBase base n).context = Context.ofBase (base.extend n) := by
-  induction n generalizing base with
-  | zero => exact (Conversion.identity_spec _).1
-  | succ n ih =>
-    cases base with
-    | pack base =>
-      let first := Conversion.infinitesimal base
-      let next := Conversion.extendBase (.pack base.infinitesimal) n
-      have final : Context.ofBase ((BaseContext.PackedContext.pack base.infinitesimal).extend n) =
-          Context.ofBase ((BaseContext.PackedContext.pack base).extend (n + 1)) :=
-        congrArg Context.ofBase
-          (BaseContext.PackedContext.extend_infinitesimal (.pack base) n)
-      exact (first.comp_spec (next.cast (Conversion.infinitesimal_spec base).1.symm)).1.trans
-        (((next.cast_spec (Conversion.infinitesimal_spec base).1.symm).1).trans
-          ((ih (.pack base.infinitesimal)).trans final))
 
 /-- Check the complete real-key subsequence and infinitesimal order before
 including a staged base. The original keys are retained in the target;

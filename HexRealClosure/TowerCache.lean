@@ -39,8 +39,9 @@ structure InclusionCache (target : Context registry) : Type 1 where
   /-- Candidate generator values in `target`, tried when matching a root. -/
   candidates : List target.Value := []
 
-/-- Try each candidate value, then its negation, against the root constraints and return the
-first match. `seen` holds the values already tried, so no value is tried twice. -/
+/-- Try the candidate values in order against the root constraints and return the first match.
+A value not in `seen` is tried, then its negation unless that is the value itself or is already in
+`seen`; every value tried is added to `seen`. -/
 private def findCachedRoot {target : Context registry}
     {descriptor : SignDet.Descriptor target.Value Signature target.sign target.signature}
     (constraints : RootConstraints target descriptor) (seen : List target.Value) :
