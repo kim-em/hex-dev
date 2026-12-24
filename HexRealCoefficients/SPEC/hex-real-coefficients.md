@@ -904,9 +904,12 @@ its unshared size: for `∀ x, x ^ 2 + s_d > 0` with `s_0 = π` and `s_{k+1} = s
 sources had 75 387, 272 137 and 1 059 377 objects at `d = 6, 8, 10` and took
 283, 627 and 3 706 ms to build and check, against about 10 800 objects and 161, 111
 and 113 ms over coefficient variables (#11611, medians of three paired runs on one
-core; not a retained benchmark). Over coefficient variables, building, checking
-and adding the proof took 254, 257 and 265 ms in one run each, and the
-declarations it adds have 13 609, 14 131 and 14 677 expression objects
+core; not a retained benchmark). In a later run with a different scope, which
+the #11611 figures cannot be compared with, the current tactic proves each of
+these goals over coefficient variables without the retry: `Hex.RCF.proveGoal`,
+the kernel check of its result and adding it as a theorem took 254, 257 and
+265 ms in one run each, and the values of the declarations it adds have 13 609,
+14 131 and 14 677 expression objects in total
 (`reports/data/hex-real-coefficients-p4-remeasure.json`, cases `S6`, `S8`, `S10`). When the variables lose a relation the proof
 needs, such as `π ^ 2 = π · π` between the coefficients `π` and `π ^ 2`, the
 statement over the sources is tried next, as before, after a failure of the
