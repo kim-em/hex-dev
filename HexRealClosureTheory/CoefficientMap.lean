@@ -35,7 +35,9 @@ variable {F G : Type} [Field F] [DecidableEq F] [Field G] [DecidableEq G]
 /-- A coefficient interpretation on a subring. Certificate transfer requires
 membership only for the actual finite coefficient inventory it uses. -/
 structure CoefficientMap (F G : Type) [Field F] [Field G] where
+  /-- The subring of coefficients on which the interpretation is defined. -/
   domain : Subring F
+  /-- The ring homomorphism interpreting coefficients in the domain. -/
   value : domain →+* G
 
 namespace CoefficientMap
@@ -65,6 +67,7 @@ noncomputable def map (coefficient : F) : G := by
   exact if member : coefficient ∈ interpretation.domain then
     interpretation.value ⟨coefficient, member⟩ else 0
 
+/-- On a coefficient in the domain, the total reader `map` agrees with `value`. -/
 theorem map_mem (coefficient : F) (member : coefficient ∈ interpretation.domain) :
     interpretation.map coefficient = interpretation.value ⟨coefficient, member⟩ := by
   simp only [map, dite_eq_left member]
@@ -82,20 +85,24 @@ theorem map_nonmem (coefficient : F) (outside : coefficient ∉ interpretation.d
     interpretation.map coefficient = 0 := by
   simp only [map, dite_eq_right outside]
 
+/-- The total reader sends `0` to `0`. -/
 theorem map_zero : interpretation.map 0 = 0 := by
   rw [map_mem _ _ interpretation.domain.zero_mem]
   exact interpretation.value.map_zero
 
+/-- The total reader sends `1` to `1`. -/
 theorem map_one : interpretation.map 1 = 1 := by
   rw [map_mem _ _ interpretation.domain.one_mem]
   exact interpretation.value.map_one
 
+/-- The total reader preserves the sum of two coefficients in the domain. -/
 theorem map_add {first second : F} (left : first ∈ interpretation.domain)
     (right : second ∈ interpretation.domain) :
     interpretation.map (first + second) = interpretation.map first + interpretation.map second := by
   rw [map_mem _ _ (interpretation.domain.add_mem left right), map_mem _ _ left, map_mem _ _ right]
   exact interpretation.value.map_add ⟨first, left⟩ ⟨second, right⟩
 
+/-- The total reader preserves the product of two coefficients in the domain. -/
 theorem map_mul {first second : F} (left : first ∈ interpretation.domain)
     (right : second ∈ interpretation.domain) :
     interpretation.map (first * second) = interpretation.map first * interpretation.map second := by
@@ -107,6 +114,7 @@ theorem map_neg {coefficient : F} (member : coefficient ∈ interpretation.domai
   rw [map_mem _ _ (interpretation.domain.neg_mem member), map_mem _ _ member]
   exact interpretation.value.map_neg ⟨coefficient, member⟩
 
+/-- The total reader preserves the difference of two coefficients in the domain. -/
 theorem map_sub {first second : F} (left : first ∈ interpretation.domain)
     (right : second ∈ interpretation.domain) :
     interpretation.map (first - second) = interpretation.map first - interpretation.map second := by
@@ -135,6 +143,7 @@ theorem polynomial_coeff (p : Hex.DensePoly F) (i : Nat) :
       rfl
     simp only [Option.map_some, Option.getD_some, original]
 
+/-- Coefficient substitution sends the polynomial `1` to `1`. -/
 theorem polynomial_one : interpretation.polynomial 1 = 1 := by
   apply Hex.DensePoly.ext_coeff
   intro i
@@ -245,6 +254,8 @@ theorem polynomial_size (p : Hex.DensePoly F)
     simp only [Hex.DensePoly.natDegree_eq_size_sub_one] at degree
     omega
 
+/-- If the interpretation preserves and reflects zero on each stored coefficient, the substituted
+polynomial is zero exactly when the original is. -/
 theorem polynomial_isZero (p : Hex.DensePoly F)
     (reflects : ∀ i < p.size, interpretation.map (p.coeff i) = 0 ↔ p.coeff i = 0) :
     (interpretation.polynomial p).isZero = p.isZero := by

@@ -34,8 +34,12 @@ variable {source target : BaseContext.PackedContext registry}
 /-- Both actual native bases are interpreted in the same ordered field, and
 their checked inclusion preserves every original coefficient value. -/
 structure Model (inclusion : BaseInclusion source target) where
+  /-- Interpretation of the source base context in `R`. -/
   source : Tower.Model (Context.ofBase source) R
+  /-- Interpretation of the target base context in `R`. -/
   target : Tower.Model (Context.ofBase target) R
+  /-- The inclusion preserves values: each source element and its image in the target
+  context have the same value in `R`. -/
   value : ∀ a, target.value (inclusion.value a) = source.value a
 
 /-- Interpret the checked coefficient map in one target model. Both chain

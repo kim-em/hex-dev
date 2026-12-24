@@ -66,6 +66,7 @@ This semantic coefficient lift is used only to prove native coverage. -/
 noncomputable def representative (model : Model context K) (a : model.field) : context.Value :=
   (model.toValue_surjective a).choose
 
+/-- The chosen representative of an element of `model.field` has that element as its value. -/
 theorem representative_value (model : Model context K) (a : model.field) :
     model.value (model.representative a) = (a : K) :=
   congrArg Subtype.val (model.toValue_surjective a).choose_spec
@@ -76,6 +77,7 @@ noncomputable def nativePoly (model : Model context K) (p : Polynomial model.fie
     DensePoly context.Value :=
   Transport.polynomial model.representative (equiv.symm p)
 
+/-- Interpreting `model.nativePoly p` recovers `p` with coefficients viewed in `K`. -/
 theorem nativePoly_value (model : Model context K) (p : Polynomial model.field) :
     interpret model.value model.zero_iff (model.nativePoly p) = p.map model.field.subtype := by
   have zero : model.representative 0 = 0 := (model.zero_iff _).mp (by

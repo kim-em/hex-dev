@@ -221,6 +221,8 @@ def Shared.inventory (shared : Shared base owners)
     List shared.input.context.Value :=
   (List.finRange owners.length).flatMap fun index => (values index).map (shared.value index)
 
+/-- The image in the shared context of each requested operand of each owner belongs to
+`Shared.inventory`. -/
 theorem Shared.mem_inventory (shared : Shared base owners)
     (values : (index : Fin owners.length) → List (owners[index]).Value)
     (index : Fin owners.length) (a : (owners[index]).Value) (member : List.Mem a (values index)) :
@@ -244,6 +246,8 @@ noncomputable def ownerHom (index : Fin owners.length) :
     rintro a ⟨value, rfl⟩
     exact ⟨shared.value index value, model.value index value⟩)
 
+/-- `ownerHom` sends the value of an owner's element to the target value of its image in
+the shared context. -/
 theorem ownerHom_value (index : Fin owners.length) (a : (owners[index]).Value) :
     model.ownerHom index ((model.owners.get index).1.toValue a) =
       model.target.toValue (shared.value index a) := by
@@ -255,6 +259,8 @@ noncomputable def ownerRead (interpretation : CoefficientMap model.target.field 
     (index : Fin owners.length) : (owners[index]).Value → ℝ :=
   (model.owners.get index).1.read (interpretation.comap (model.ownerHom index))
 
+/-- The domain of `ownerRead`: owner `index`'s domain for the interpretation pulled back
+along `ownerHom index`. -/
 def ownerDomain (interpretation : CoefficientMap model.target.field ℝ)
     (index : Fin owners.length) : (owners[index]).Value → Prop :=
   (model.owners.get index).1.domain (interpretation.comap (model.ownerHom index))
@@ -273,6 +279,8 @@ theorem ownerDomain_eq (interpretation : CoefficientMap model.target.field ℝ)
       (model.owners.get index).1.domain (interpretation.comap (model.ownerHom index)) := by
   unfold ownerDomain; rfl
 
+/-- Owner `index` reads each value as the target reader reads its image in the shared
+context. -/
 theorem ownerRead_apply (interpretation : CoefficientMap model.target.field ℝ)
     (index : Fin owners.length) (a : (owners[index]).Value) :
     model.ownerRead interpretation index a =
@@ -281,6 +289,8 @@ theorem ownerRead_apply (interpretation : CoefficientMap model.target.field ℝ)
   rw [Tower.Model.read_apply, CoefficientMap.comap_map, model.ownerHom_value,
     Tower.Model.read_apply]
 
+/-- An owner's value is in the owner's domain exactly when its image in the shared
+context is in the target's domain. -/
 theorem ownerDomain_iff (interpretation : CoefficientMap model.target.field ℝ)
     (index : Fin owners.length) (a : (owners[index]).Value) :
     model.ownerDomain interpretation index a ↔
@@ -302,20 +312,35 @@ canonical owner models and finite inventories. -/
 structure Realized (values : (index : Fin owners.length) → List (owners[index]).Value)
     (extra : List shared.input.context.Value)
     (interpretation : CoefficientMap model.target.field ℝ) : Prop where
+  /-- Each owner's domain contains `0`, `1` and natural-number casts and is closed under
+  `+`, `-` and `*`, and the owner's reader preserves `0`, `1`, the natural-number casts and
+  `+`, `-` and `*` on that domain. -/
   ownerClosed : ∀ index, Transport.Closed (model.ownerRead interpretation index)
     (model.ownerDomain interpretation index)
+  /-- Each requested operand of each owner is in that owner's domain and is read with its
+  native sign. -/
   finite : ∀ index a, a ∈ values index →
     model.ownerDomain interpretation index a ∧
       (SignType.sign (model.ownerRead interpretation index a) : Int) = (owners[index]).sign a
+  /-- Each extra shared-context value is in the target's domain and is read with its native
+  sign. -/
   additional : ∀ a ∈ extra, model.target.domain interpretation a ∧
     (SignType.sign (model.target.read interpretation a) : Int) = shared.input.context.sign a
+  /-- Shared-context values with equal interpretations in `K` are read as the same real
+  number. -/
   coherent : ∀ a b, model.target.value a = model.target.value b →
     model.target.read interpretation a = model.target.read interpretation b
+  /-- Every shared-context value with a prescribed real value from the base realization is
+  in the target's domain and is read as that real value. -/
   real : ∀ a r, shared.input.context.origin.RealValue (shared.base_eq.symm ▸ following) a r →
     model.target.domain interpretation a ∧ model.target.read interpretation a = r
+  /-- Every shared-context value whose interpretation in `K` equals that of a base value
+  with a prescribed real value is in the target's domain and is read as that real value. -/
   representativeFixed : ∀ b r, BaseContext.PackedContext.Realization.RealValue following b r →
     ∀ a, model.target.value a = reference.value b →
       model.target.domain interpretation a ∧ model.target.read interpretation a = r
+  /-- For each owner, every value with a prescribed real value from a realization of that
+  owner's base is in the owner's domain and is read as that real value. -/
   ownerFixed : ∀ index (original : (owners[index]).origin.base.Realization) a r,
     (owners[index]).origin.RealValue original a r →
       model.ownerDomain interpretation index a ∧ model.ownerRead interpretation index a = r
@@ -447,12 +472,21 @@ structure Shared.Realized (shared : Shared base owners) (following : base.Realiz
     (values : (index : Fin owners.length) → List (owners[index]).Value)
     (extra : List shared.input.context.Value)
     (read : shared.input.context.Value → ℝ) (domain : shared.input.context.Value → Prop) : Prop where
+  /-- `domain` contains `0`, `1` and natural-number casts and is closed under `+`, `-` and
+  `*`, and `read` preserves `0`, `1`, the natural-number casts and `+`, `-` and `*` on it. -/
   closed : Transport.Closed read domain
+  /-- Pulled back along each owner's map into the shared context, `domain` contains `0`,
+  `1` and the natural-number casts and is closed under `+`, `-` and `*`, and `read`
+  preserves these constants and operations on it (`Transport.Closed`). -/
   ownerClosed : ∀ index, Transport.Closed (fun a => read (shared.value index a))
     (fun a => domain (shared.value index a))
+  /-- The image of each requested operand of each owner is in `domain`, is read with the
+  owner's native sign, and is read as `0` exactly when the operand is zero. -/
   finite : ∀ index a, a ∈ values index → domain (shared.value index a) ∧
     (SignType.sign (read (shared.value index a)) : Int) = (owners[index]).sign a ∧
     (read (shared.value index a) = 0 ↔ a = 0)
+  /-- Each extra value is in `domain`, is read with its native sign, and is read as `0`
+  exactly when it is zero. -/
   additional : ∀ a ∈ extra, domain a ∧ (SignType.sign (read a) : Int) = shared.input.context.sign a ∧
     (read a = 0 ↔ a = 0)
   coherent : ∀ a b, shared.input.context.equal a b = true → read a = read b
@@ -460,6 +494,8 @@ structure Shared.Realized (shared : Shared base owners) (following : base.Realiz
     domain a ∧ read a = r
   baseFixed : ∀ b r, BaseContext.PackedContext.Realization.RealValue following b r →
     domain (shared.input.value b) ∧ read (shared.input.value b) = r
+  /-- For each owner, the image of every value with a prescribed real value from a
+  realization of that owner's base is in `domain` and is read as that real value. -/
   ownerFixed : ∀ index (original : (owners[index]).origin.base.Realization) a r,
     (owners[index]).origin.RealValue original a r →
       domain (shared.value index a) ∧ read (shared.value index a) = r
@@ -624,15 +660,24 @@ structure Enlargement.Realized {request : Request registry} {original : Collecti
     (domain : result.collection.shared.input.context.Value → Prop) : Prop
     extends toShared : result.collection.shared.Realized
       following.infinitesimal request.inventory fresh read domain where
+  /-- Pulled back along the inclusion `result.previous` of the previous shared context,
+  `domain` contains `0`, `1` and the natural-number casts and is closed under `+`, `-` and
+  `*`, and `read` preserves these constants and operations on it (`Transport.Closed`). -/
   previousClosed : Transport.Closed (fun a => read (result.previous.value a))
     (fun a => domain (result.previous.value a))
+  /-- The image of each listed previous value is in `domain`, is read with its sign in the
+  previous context, and is read as `0` exactly when the value is zero. -/
   previous : ∀ a ∈ values, domain (result.previous.value a) ∧
     (SignType.sign (read (result.previous.value a)) : Int) = original.shared.input.context.sign a ∧
     (read (result.previous.value a) = 0 ↔ a = 0)
+  /-- Each base value with a prescribed real value, included through the previous shared
+  context, is in `domain` and is read as that real value. -/
   previousBaseFixed : ∀ b r, BaseContext.PackedContext.Realization.RealValue following b r →
     domain (result.previous.value (original.shared.input.value b)) ∧
     read (result.previous.value (original.shared.input.value b)) = r
+  /-- The added infinitesimal parameter is in `domain`. -/
   parameter : domain result.parameter
+  /-- The added infinitesimal parameter is read as a positive real number. -/
   positive : 0 < read result.parameter
 
 /-- The canonical model additionally fixes every native representative of
@@ -647,6 +692,9 @@ structure Enlargement.ModelRealized [IsStrictOrderedRing K] [IsRealClosed K]
     (read : result.collection.shared.input.context.Value → ℝ)
     (domain : result.collection.shared.input.context.Value → Prop)
     : Prop extends result.Realized following values fresh read domain where
+  /-- Every previous shared-context value whose interpretation under `old` equals that of a
+  base value with a prescribed real value is, after inclusion, in `domain` and is read
+  as that real value. -/
   representativeFixed : ∀ b r, BaseContext.PackedContext.Realization.RealValue following b r →
     ∀ a, old.target.value a = reference.value b →
       domain (result.previous.value a) ∧ read (result.previous.value a) = r

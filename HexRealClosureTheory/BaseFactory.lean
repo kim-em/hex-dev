@@ -34,21 +34,33 @@ namespace Hex.RealClosure.BaseContext
 /-- An ordered real-closed reference field and interpretation for one packed
 native base. Its field is constructed from the base's actual realization. -/
 structure PackedContext.Reference {registry : Registry} (base : PackedContext registry) where
+  /-- The underlying type of the reference field. -/
   Carrier : Type
+  /-- The field structure on `Carrier`. -/
   field : Field Carrier
+  /-- The linear order on `Carrier`. -/
   order : LinearOrder Carrier
+  /-- `field` and `order` make `Carrier` a strictly ordered ring. -/
   ordered : letI := field; letI := order; IsStrictOrderedRing Carrier
+  /-- `Carrier` is real closed. -/
   closed : letI := field; IsRealClosed Carrier
+  /-- The interpretation of the tower context of `base` in `Carrier`. -/
   model : letI := field; letI := order; Tower.Model (Tower.Context.ofBase base) Carrier
+  /-- The map sending native base elements into `Carrier`. -/
   inclusion : base.Carrier → Carrier
+  /-- `model` sends each base value to the image under `inclusion` of its stored native
+element. -/
   value : ∀ a, model.value a = inclusion (Tower.Context.baseStored base a)
 
 instance {registry : Registry} {base : PackedContext registry} (reference : base.Reference) :
     Field reference.Carrier := reference.field
 instance {registry : Registry} {base : PackedContext registry} (reference : base.Reference) :
     LinearOrder reference.Carrier := reference.order
+/-- The stored proof `reference.ordered`: the carrier is a strictly ordered ring for its
+field and order. -/
 instance {registry : Registry} {base : PackedContext registry} (reference : base.Reference) :
     IsStrictOrderedRing reference.Carrier := reference.ordered
+/-- The stored proof `reference.closed`: the carrier is real closed. -/
 instance {registry : Registry} {base : PackedContext registry} (reference : base.Reference) :
     IsRealClosed reference.Carrier := reference.closed
 

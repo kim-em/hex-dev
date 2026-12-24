@@ -37,6 +37,7 @@ variable (B : Type u) (R : Type v) [Field B] [Field R] [Algebra B R]
 noncomputable abbrev field : IntermediateField B R :=
   algebraicClosure B R
 
+/-- The type of elements of `R` algebraic over `B`, the coercion of `Union.field B R`. -/
 abbrev Carrier : Type v := field B R
 
 variable {B R}

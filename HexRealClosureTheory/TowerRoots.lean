@@ -144,6 +144,8 @@ theorem Root.compare_correct (a b : Root parent) (model : Model parent K) :
 @[expose] noncomputable def RootEntry.denote (entry : RootEntry parent) (model : Model parent K) : K :=
   entry.root.denote model
 
+/-- Converting a root-isolation entry to a native root entry keeps its value: the entry's root
+denotes the value the isolation entry selects in the model. -/
 theorem RootEntry.denote_ofEntry (entry : Roots.Entry parent.sign parent.signature)
     (model : Model parent K) :
     (RootEntry.ofEntry parent entry).denote model = entry.value model.value model.zero_iff

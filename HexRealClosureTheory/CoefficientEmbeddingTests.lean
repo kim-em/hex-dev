@@ -110,7 +110,6 @@ def countNode : Node Second Unit where
     adj := Matrix.identity 1 }
 
 set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 theorem countAccepted :
     (Replay.leaf countNode).check sign () raw.head raw.lower raw.upper raw.queries = true := by
   simp only [raw, RawDescriptor.queries, List.map_nil, Replay.check, Node.check_eq, checkMoment_eq, queryPoly, Sturm.check,
@@ -180,7 +179,6 @@ def selectedNode : Node Second Unit where
     adj := Matrix.identity 1 }
 
 set_option maxRecDepth 32768 in
-set_option maxHeartbeats 2000000 in
 theorem signsAccepted :
     raw.checkSigns sign () [query] #v[1] (.leaf selectedNode) = true := by
   simp only [RawDescriptor.checkSigns, Replay.check, Node.check_eq, checkMoment_eq,

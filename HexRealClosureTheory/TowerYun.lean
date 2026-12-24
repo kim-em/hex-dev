@@ -51,6 +51,7 @@ theorem mapPoly_def (p : DensePoly context.Value) :
     (model.mapPoly p).coeff i = model.value (p.coeff i) :=
   DensePoly.Interpret.map_coeff model.value model.zero_iff p i
 
+/-- Interpreting a native polynomial in `K` preserves its degree. -/
 @[simp] theorem natDegree_mapPoly (p : DensePoly context.Value) :
     (model.mapPoly p).natDegree = p.natDegree :=
   DensePoly.Interpret.map_degree model.value model.zero_iff p

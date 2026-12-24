@@ -34,6 +34,7 @@ noncomputable def polyValue {context : Nat} {d : Root context}
   HexPolyTheory.Interpret.interpret Element.toValue
     (fun a => Element.toValue_eq_zero_iff a) p
 
+/-- Each coefficient of `polyValue p` is the value of the corresponding coefficient of `p`. -/
 theorem polyValue_coeff {context : Nat} {d : Root context}
     (p : DensePoly (Element d)) (i : Nat) :
     (polyValue p).coeff i = (p.coeff i).toValue := by
@@ -46,11 +47,15 @@ noncomputable def polyDenote {context : Nat} {d : Root context}
   HexPolyTheory.Interpret.interpret Element.value
     (fun a => (Element.eq_zero_iff a).symm) p
 
+/-- Each coefficient of `polyDenote p` is the real algebraic number denoted by the
+corresponding coefficient of `p`. -/
 theorem polyDenote_coeff {context : Nat} {d : Root context}
     (p : DensePoly (Element d)) (i : Nat) :
     (polyDenote p).coeff i = (p.coeff i).value := by
   simp [polyDenote]
 
+/-- `polyDenote` is `polyValue` followed by the inclusion of the value field into
+`Hex.RealAlgebraicNumber`. -/
 theorem polyDenote_eq_map {context : Nat} {d : Root context}
     (p : DensePoly (Element d)) :
     polyDenote p = (polyValue p).map (valueField d).subtype := by
@@ -263,6 +268,7 @@ private theorem polyMap_eq {E F : Type*} [Zero E] [DecidableEq E]
   rw [← DensePoly.Interpret.map_ofCoeffs f hz p.toArray,
     DensePoly.ofCoeffs_toArray]
 
+/-- `transportPoly r` is the coefficientwise map of `transport r`. -/
 theorem Element.transportPoly_eq_map {context : Nat} {d : Root context}
     {head : DensePoly Rat} {lower upper : Endpoint Rat}
     (r : SignDet.Reencoding d head lower upper)
@@ -271,12 +277,14 @@ theorem Element.transportPoly_eq_map {context : Nat} {d : Root context}
       (transport_zero_iff r) p :=
   polyMap_eq (transport r) (transport_zero_iff r) p
 
+/-- `rebindPoly r` is the coefficientwise map of `rebind r`. -/
 theorem Element.rebindPoly_eq_map {context version : Nat} {d : Root context}
     (r : Rebinding d version) (p : DensePoly (Element d)) :
     rebindPoly r p = DensePoly.Interpret.map (rebind r)
       (rebind_zero_iff r) p :=
   polyMap_eq (rebind r) (rebind_zero_iff r) p
 
+/-- `refinePoly r` is the coefficientwise map of `refine r`. -/
 theorem Element.refinePoly_eq_map {context version : Nat} {d : Root context}
     {head : DensePoly Rat} {lower upper : Endpoint Rat}
     (r : Refinement d head lower upper version)
@@ -329,6 +337,8 @@ theorem Element.refinePoly_degree {context version : Nat} {d : Root context}
   rw [refinePoly_eq_map]
   exact DensePoly.Interpret.map_degree (refine r) (refine_zero_iff r) p
 
+/-- Transporting a polynomial along a re-encoding of the root preserves the value of
+every coefficient. -/
 theorem Element.transportPoly_coeff {context : Nat} {d : Root context}
     {head : DensePoly Rat} {lower upper : Endpoint Rat}
     (r : SignDet.Reencoding d head lower upper)
@@ -337,12 +347,16 @@ theorem Element.transportPoly_coeff {context : Nat} {d : Root context}
   rw [transportPoly_eq_map, DensePoly.Interpret.map_coeff]
   exact value_transport r (p.coeff i)
 
+/-- Rebinding a polynomial to the context version specified by `r` preserves the value of
+every coefficient. -/
 theorem Element.rebindPoly_coeff {context version : Nat} {d : Root context}
     (r : Rebinding d version) (p : DensePoly (Element d)) (i : Nat) :
     ((rebindPoly r p).coeff i).value = (p.coeff i).value := by
   rw [rebindPoly_eq_map, DensePoly.Interpret.map_coeff]
   exact value_rebind r (p.coeff i)
 
+/-- Moving a polynomial to a refinement of the root preserves the value of every
+coefficient. -/
 theorem Element.refinePoly_coeff {context version : Nat} {d : Root context}
     {head : DensePoly Rat} {lower upper : Endpoint Rat}
     (r : Refinement d head lower upper version)
@@ -351,6 +365,8 @@ theorem Element.refinePoly_coeff {context version : Nat} {d : Root context}
   rw [refinePoly_eq_map, DensePoly.Interpret.map_coeff]
   exact value_refine r (p.coeff i)
 
+/-- Transporting along a re-encoding of the root does not change the denoted polynomial
+over `Hex.RealAlgebraicNumber`. -/
 theorem polyDenote_transport {context : Nat} {d : Root context}
     {head : DensePoly Rat} {lower upper : Endpoint Rat}
     (r : SignDet.Reencoding d head lower upper)
@@ -359,12 +375,16 @@ theorem polyDenote_transport {context : Nat} {d : Root context}
   ext i
   rw [polyDenote_coeff, polyDenote_coeff, Element.transportPoly_coeff]
 
+/-- Rebinding to the context version specified by `r` does not change the denoted
+polynomial over `Hex.RealAlgebraicNumber`. -/
 theorem polyDenote_rebind {context version : Nat} {d : Root context}
     (r : Rebinding d version) (p : DensePoly (Element d)) :
     polyDenote (Element.rebindPoly r p) = polyDenote p := by
   ext i
   rw [polyDenote_coeff, polyDenote_coeff, Element.rebindPoly_coeff]
 
+/-- Moving to a refinement of the root does not change the denoted polynomial over
+`Hex.RealAlgebraicNumber`. -/
 theorem polyDenote_refine {context version : Nat} {d : Root context}
     {head : DensePoly Rat} {lower upper : Endpoint Rat}
     (r : Refinement d head lower upper version)

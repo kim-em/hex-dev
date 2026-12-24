@@ -122,27 +122,36 @@ variable {sign : K → Int} (context : Context registry K sign)
 
 /-- Recursive base cleanliness is closed under the operations used by monic division. -/
 theorem Context.clean_zero : context.isClean 0 = true := context.chain.closed.1
+/-- The base field's `1` is clean. -/
 theorem Context.clean_one : context.isClean 1 = true := context.chain.closed.2.1
+/-- The sum of two clean base-field values is clean. -/
 theorem Context.clean_add (a b : K) (ha : context.isClean a = true)
     (hb : context.isClean b = true) : context.isClean (a + b) = true :=
   context.chain.closed.2.2.1 a b ha hb
+/-- The difference of two clean base-field values is clean. -/
 theorem Context.clean_sub (a b : K) (ha : context.isClean a = true)
     (hb : context.isClean b = true) : context.isClean (a - b) = true :=
   context.chain.closed.2.2.2.1 a b ha hb
+/-- The product of two clean base-field values is clean. -/
 theorem Context.clean_mul (a b : K) (ha : context.isClean a = true)
     (hb : context.isClean b = true) : context.isClean (a * b) = true :=
   context.chain.closed.2.2.2.2 a b ha hb
 
 namespace Element
 
+/-- The zero element of a base `Context` is clean. -/
 theorem clean_zero : (0 : Element context).isClean = true := context.clean_zero
+/-- The element `1` of a base `Context` is clean. -/
 theorem clean_one : (1 : Element context).isClean = true := context.clean_one
+/-- The sum of two clean elements is clean. -/
 theorem clean_add (a b : Element context) (ha : a.isClean = true)
     (hb : b.isClean = true) : (a + b).isClean = true :=
   context.clean_add a.stored b.stored ha hb
+/-- The difference of two clean elements is clean. -/
 theorem clean_sub (a b : Element context) (ha : a.isClean = true)
     (hb : b.isClean = true) : (a - b).isClean = true :=
   context.clean_sub a.stored b.stored ha hb
+/-- The product of two clean elements is clean. -/
 theorem clean_mul (a b : Element context) (ha : a.isClean = true)
     (hb : b.isClean = true) : (a * b).isClean = true :=
   context.clean_mul a.stored b.stored ha hb

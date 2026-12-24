@@ -212,11 +212,18 @@ The derivative quotient records how many copies remain in the original input.
 The fields refer to the polynomials carried by the executable recurrence. -/
 structure Invariant {K : Type*} [Field K] [DecidableEq K]
     (f : DensePoly K) (i : Nat) (v w : DensePoly K) : Prop where
+  /-- The multiplicity counter is positive. -/
   positive : 0 < i
+  /-- The current polynomial is nonzero. -/
   nonzero : v ≠ 0
+  /-- Every root in `K` of the current polynomial has multiplicity at most one. -/
   simple : ∀ x, (HexPolyTheory.toPolynomial v).rootMultiplicity x ≤ 1
+  /-- A point `x : K` is a root of the current polynomial exactly when its multiplicity as a
+  root of `f` is at least `i` (`rootMultiplicity`, which is `0` everywhere when `f = 0`). -/
   roots : ∀ x, (HexPolyTheory.toPolynomial v).IsRoot x ↔
     i ≤ (HexPolyTheory.toPolynomial f).rootMultiplicity x
+  /-- At each root `x : K` of `v`, `w(x) = (m - i + 1) * v'(x)`, where `m` is the
+multiplicity of `x` in `f`. -/
   derivative : ∀ x, (HexPolyTheory.toPolynomial v).IsRoot x →
     (HexPolyTheory.toPolynomial w).eval x =
       (((HexPolyTheory.toPolynomial f).rootMultiplicity x : K) - (i : K) + 1) *
@@ -662,10 +669,17 @@ theorem decompose_root {K : Type*} [Field K] [CharZero K] [DecidableEq K]
 /-- The properties of one produced multiplicity component. -/
 structure Component {K : Type*} [Field K] [DecidableEq K]
     (f : DensePoly K) (entry : DensePoly K × Nat) : Prop where
+  /-- The recorded multiplicity is positive. -/
   positive : 0 < entry.2
+  /-- The component polynomial is nonconstant. -/
   nonconstant : 0 < entry.1.natDegree
+  /-- The component polynomial is monic. -/
   monic : entry.1.Monic
+  /-- Every root in `K` of the component polynomial has multiplicity at most one. -/
   simple : ∀ x, (HexPolyTheory.toPolynomial entry.1).rootMultiplicity x ≤ 1
+  /-- A point `x : K` is a root of the component exactly when its multiplicity as a root of
+  `f` is the recorded multiplicity (`rootMultiplicity`, which is `0` everywhere when
+  `f = 0`). -/
   roots : ∀ x, (HexPolyTheory.toPolynomial entry.1).IsRoot x ↔
     (HexPolyTheory.toPolynomial f).rootMultiplicity x = entry.2
 

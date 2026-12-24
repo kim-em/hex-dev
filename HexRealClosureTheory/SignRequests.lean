@@ -90,6 +90,7 @@ theorem, rather than recomputed while selecting the supplied evidence. -/
       have bound : signs.index.val < signs.queries.length := signs.index.isLt
       simpa [Hex.SignDet.signsAt, bound, signs.query, signs.sign] using slot.symm⟩
 
+/-- A fact returned by `readRequest?` records the request's polynomial and sign. -/
 theorem Context.readRequest_fields (context : Context E Ctx coeffSign parent)
     {head : DensePoly E} {lower upper : Endpoint E}
     (memo : Array (SignDet.Dag.Checked coeffSign parent head lower upper))

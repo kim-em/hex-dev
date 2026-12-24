@@ -35,6 +35,8 @@ variable {registry : Registry}
 /-- A real-prefix factory preserves the interpretations of both actual
 provider histories. The staged lift uses this law at its real base case. -/
 structure RealChain.Factory.Valid (factory : RealChain.Factory registry) : Prop where
+  /-- For realized real chains `target` and `source`, every map `factory target source` returns
+commutes with the two real interpretations: `model.hom (map.value a) = original.hom a`. -/
   value : ∀ {K S : Type} [Lean.Grind.Field K] [DecidableEq K]
     [Lean.Grind.Field S] [DecidableEq S]
     {approx : K → Rat → Bounds} {sign : K → Int}
@@ -205,6 +207,8 @@ theorem Chain.Realization.lift_realValue
           refine ⟨previousMap.value b, ?_, ih sourceParent sourceProof previousMap found b real⟩
           rw [FieldEmbedding.rationalFunctions_value, RationalFn.mapCoeffs_C]
 
+/-- The checked real-prefix subsequence factory `RealChain.subsequence?` preserves real
+interpretations, so the staged lift laws apply to checked subsequences. -/
 theorem RealChain.subsequence_valid :
     RealChain.Factory.Valid (registry := registry) (fun target source => target.subsequence? source) :=
 by

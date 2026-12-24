@@ -257,6 +257,8 @@ theorem Map.Model.value_one (model : source.Model original) : source.value 1 = 1
   apply RealAlgebraicNumber.toReal_injective
   rw [model 1, original.one, RealAlgebraicNumber.one_toReal]
 
+/-- If `source.Model original` holds, conversion to canonical real algebraic numbers
+preserves addition. -/
 theorem Map.Model.value_add (model : source.Model original) (a b : parent.Value) :
     source.value (a + b) = source.value a + source.value b := by
   apply RealAlgebraicNumber.toReal_injective

@@ -37,16 +37,27 @@ These are companion conclusions, never arguments of executable constructors.
 Literal equality of stored nonzero expressions need not reflect equality here. -/
 structure Model {registry : BaseContext.Registry} (context : Context registry)
     (K : Type u) [Field K] [LinearOrder K] where
+  /-- The value in `K` of a stored expression. -/
   value : context.Value → K
+  /-- An expression has value zero exactly when it is the canonical zero. -/
   zero_iff : ∀ a, value a = 0 ↔ a = 0
+  /-- The expression `1` has value `1`. -/
   one : value 1 = 1
+  /-- Values respect addition. -/
   add : ∀ a b, value (a + b) = value a + value b
+  /-- Values respect subtraction. -/
   sub : ∀ a b, value (a - b) = value a - value b
+  /-- Values respect multiplication. -/
   mul : ∀ a b, value (a * b) = value a * value b
+  /-- Values respect natural-number casts. -/
   nat : ∀ n : Nat, value (n : context.Value) = (n : K)
+  /-- Values respect negation. -/
   neg : ∀ a, value (-a) = -value a
+  /-- Values respect inversion. -/
   inv : ∀ a, value a⁻¹ = (value a)⁻¹
+  /-- Values respect division. -/
   div : ∀ a b, value (a / b) = value a / value b
+  /-- The executable sign of an expression is the sign of its value in `K`. -/
   sign : ∀ a, context.sign a = (SignType.sign (value a) : Int)
 
 variable {registry : BaseContext.Registry} {K : Type u}
@@ -126,13 +137,16 @@ and order laws. This map identifies semantically equal nonzero expressions. -/
 @[expose] noncomputable def toValue {context : Context registry} (model : Model context K)
     (a : context.Value) : model.field := ⟨model.value a, ⟨a, rfl⟩⟩
 
+/-- The underlying element of `model.toValue a` in `K` is `model.value a`. -/
 @[simp] theorem coe_toValue {context : Context registry} (model : Model context K)
     (a : context.Value) : (model.toValue a : K) = model.value a := rfl
 
+/-- Two expressions have equal images in `model.field` exactly when their values are equal. -/
 theorem toValue_equal {context : Context registry} (model : Model context K)
     (a b : context.Value) : model.toValue a = model.toValue b ↔ model.value a = model.value b :=
   Subtype.ext_iff
 
+/-- Every element of `model.field` is the value of some stored expression. -/
 theorem toValue_surjective {context : Context registry} (model : Model context K) :
     Function.Surjective model.toValue := by
   intro a

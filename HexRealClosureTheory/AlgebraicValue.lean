@@ -76,11 +76,14 @@ noncomputable example (context : Context E Ctx coeffSign parent) :
 noncomputable example (context : Context E Ctx coeffSign parent) :
     IsStrictOrderedRing (Value f hz h1 ha hs hm hnat hsign hn hi context) := inferInstance
 
+/-- The value of a stored element in the subfield `Context.field` of selected values. -/
 @[expose] noncomputable def Element.toValue {context : Context E Ctx coeffSign parent}
     (a : Element context) : context.field f hz h1 ha hs hm hnat hsign hn hi :=
   ⟨a.denote f hz h1 ha hs hm hnat hsign, ⟨a, rfl⟩⟩
 
 include hn hi in
+/-- Two stored elements have the same value exactly when the executable `Element.equal`
+returns `true`. -/
 theorem Element.toValue_equal {context : Context E Ctx coeffSign parent}
     (a b : Element context) :
     a.toValue f hz h1 ha hs hm hnat hsign hn hi =
@@ -89,6 +92,7 @@ theorem Element.toValue_equal {context : Context E Ctx coeffSign parent}
   exact (Element.equal_spec f hz h1 ha hs hm hnat hsign hn hi a b).symm
 
 include hn hi in
+/-- Every selected value is the value of some stored element. -/
 theorem Element.toValue_surjective {context : Context E Ctx coeffSign parent} :
     Function.Surjective (Element.toValue f hz h1 ha hs hm hnat hsign hn hi
       (context := context)) := by
@@ -102,18 +106,21 @@ namespace Element
 variable {context : Context E Ctx coeffSign parent}
 
 include hn hi in
+/-- The value of the zero element is `0`. -/
 theorem toValue_zero : toValue f hz h1 ha hs hm hnat hsign hn hi
     (0 : Element context) = 0 := by
   apply Subtype.ext
   exact denote_zero f hz h1 ha hs hm hnat hsign
 
 include hn hi in
+/-- The value of the one element is `1`. -/
 theorem toValue_one : toValue f hz h1 ha hs hm hnat hsign hn hi
     (1 : Element context) = 1 := by
   apply Subtype.ext
   exact denote_one f hz h1 ha hs hm hnat hsign hn hi
 
 include hn hi in
+/-- The value map commutes with executable addition. -/
 theorem toValue_add (a b : Element context) :
     (a + b).toValue f hz h1 ha hs hm hnat hsign hn hi =
       a.toValue f hz h1 ha hs hm hnat hsign hn hi +
@@ -122,6 +129,7 @@ theorem toValue_add (a b : Element context) :
   exact denote_add f hz h1 ha hs hm hnat hsign hn hi a b
 
 include hn hi in
+/-- The value map commutes with executable subtraction. -/
 theorem toValue_sub (a b : Element context) :
     (a - b).toValue f hz h1 ha hs hm hnat hsign hn hi =
       a.toValue f hz h1 ha hs hm hnat hsign hn hi -
@@ -130,6 +138,7 @@ theorem toValue_sub (a b : Element context) :
   exact denote_sub f hz h1 ha hs hm hnat hsign hn hi a b
 
 include hn hi in
+/-- The value map commutes with executable negation. -/
 theorem toValue_neg (a : Element context) :
     (-a).toValue f hz h1 ha hs hm hnat hsign hn hi =
       -(a.toValue f hz h1 ha hs hm hnat hsign hn hi) := by
@@ -137,6 +146,7 @@ theorem toValue_neg (a : Element context) :
   exact denote_neg f hz h1 ha hs hm hnat hsign hn hi a
 
 include hn hi in
+/-- The value map commutes with executable multiplication. -/
 theorem toValue_mul (a b : Element context) :
     (a * b).toValue f hz h1 ha hs hm hnat hsign hn hi =
       a.toValue f hz h1 ha hs hm hnat hsign hn hi *
@@ -145,6 +155,7 @@ theorem toValue_mul (a b : Element context) :
   exact denote_mul f hz h1 ha hs hm hnat hsign hn hi a b
 
 include hn hi in
+/-- The value map commutes with executable inversion. -/
 theorem toValue_inv (a : Element context) :
     (a⁻¹).toValue f hz h1 ha hs hm hnat hsign hn hi =
       (a.toValue f hz h1 ha hs hm hnat hsign hn hi)⁻¹ := by
@@ -152,6 +163,7 @@ theorem toValue_inv (a : Element context) :
   exact denote_inv f hz h1 ha hs hm hnat hsign hn hi a
 
 include hn hi in
+/-- The value map commutes with executable division. -/
 theorem toValue_div (a b : Element context) :
     (a / b).toValue f hz h1 ha hs hm hnat hsign hn hi =
       a.toValue f hz h1 ha hs hm hnat hsign hn hi /
@@ -160,12 +172,14 @@ theorem toValue_div (a b : Element context) :
   exact denote_div f hz h1 ha hs hm hnat hsign hn hi a b
 
 include hn hi in
+/-- The value map sends the natural-number cast `n` to `n`. -/
 theorem toValue_nat (n : Nat) :
     (n : Element context).toValue f hz h1 ha hs hm hnat hsign hn hi = n := by
   apply Subtype.ext
   exact denote_nat f hz h1 ha hs hm hnat hsign hn hi n
 
 include hn hi in
+/-- The executable sign of an element is the sign of its image under `toValue`. -/
 theorem sign_toValue (a : Element context) : a.sign =
     (SignType.sign (a.toValue f hz h1 ha hs hm hnat hsign hn hi) : Int) := by
   rw [a.sign_spec f hz h1 ha hs hm hnat hsign hn hi]
@@ -190,6 +204,8 @@ from the actual sign-query semantics; no representative field laws are assumed. 
         (((Element.equal_spec f hz h1 ha hs hm hnat hsign hn hi a b).mp hab).trans
           ((Element.equal_spec f hz h1 ha hs hm hnat hsign hn hi b c).mp hbc)) }
 
+/-- Evaluation of semantic-equality classes of stored elements in the subfield of selected
+values, well defined by `Element.toValue_equal`. -/
 @[expose] noncomputable def Context.quotientMap (context : Context E Ctx coeffSign parent) :
     Quotient (context.setoid f hz h1 ha hs hm hnat hsign hn hi) →
       context.field f hz h1 ha hs hm hnat hsign hn hi :=
@@ -639,26 +655,38 @@ theorem Context.quotientOrdered :
 
 /-! Every quotient operation is, definitionally, the class of the packed operation. -/
 
+/-- Quotient addition is, by definition, the class of the executable addition of
+representatives. -/
 theorem Context.quotient_add (a b : Element context) :
     letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi
     Quotient.mk S (a + b) = Quotient.mk S a + Quotient.mk S b := rfl
 
+/-- Quotient subtraction is, by definition, the class of the executable subtraction of
+representatives. -/
 theorem Context.quotient_sub (a b : Element context) :
     letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi
     Quotient.mk S (a - b) = Quotient.mk S a - Quotient.mk S b := rfl
 
+/-- Quotient multiplication is, by definition, the class of the executable multiplication of
+representatives. -/
 theorem Context.quotient_mul (a b : Element context) :
     letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi
     Quotient.mk S (a * b) = Quotient.mk S a * Quotient.mk S b := rfl
 
+/-- Quotient division is, by definition, the class of the executable division of
+representatives. -/
 theorem Context.quotient_div (a b : Element context) :
     letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi
     Quotient.mk S (a / b) = Quotient.mk S a / Quotient.mk S b := rfl
 
+/-- Quotient negation is, by definition, the class of the executable negation of
+representatives. -/
 theorem Context.quotient_neg (a : Element context) :
     letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi
     Quotient.mk S (-a) = -Quotient.mk S a := rfl
 
+/-- Quotient inversion is, by definition, the class of the executable inversion of
+representatives. -/
 theorem Context.quotient_inv (a : Element context) :
     letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi
     Quotient.mk S a⁻¹ = (Quotient.mk S a)⁻¹ := rfl
@@ -671,6 +699,7 @@ theorem Context.quotient_one :
     letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi
     Quotient.mk S (1 : Element context) = 1 := rfl
 
+/-- The natural-number cast in the quotient field is the class of the executable cast. -/
 theorem Context.quotient_nat (n : Nat) :
     letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi
     Quotient.mk S (n : Element context) = n := rfl
@@ -685,6 +714,7 @@ theorem Context.quotient_le (a b : Element context) :
     letI := context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi
     (Quotient.mk S a ≤ Quotient.mk S b) = (a.compare b ≠ .gt) := rfl
 
+/-- The order's `<` is `compare = .lt` on representatives. -/
 theorem Context.quotient_lt (a b : Element context) :
     letI := context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi
     (Quotient.mk S a < Quotient.mk S b) = (a.compare b = .lt) := rfl

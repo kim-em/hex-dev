@@ -249,7 +249,6 @@ def producedNestedPass (shared : Bool := false) : Bool :=
 @[expose] def kernelLowerReader := Element.signCodec ValueCodec.rat kernelLowerFacts
 
 set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 /-- The ordinary kernel verifies coverage of every stored literal in this
 upper packet, including its scales, quotients and finite endpoints. -/
 theorem upper_coverage : kernelLowerReader.Covers
@@ -279,7 +278,6 @@ nested-root fixture. It has no global roundtrip law. -/
     let n ← ValueCodec.nat.decode json
     if n = 8 then return n else throw "context literal missing"
 
-set_option maxHeartbeats 1000000 in
 /-- The existing finite predecessor facts cover the descriptor's endpoints,
 head and every retained moment coefficient read from the literal evidence tree. -/
 theorem descriptor_coverage :
