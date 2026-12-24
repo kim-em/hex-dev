@@ -171,7 +171,7 @@ private theorem producer :
     · simp [head, HexPolyTheory.Interpret.coeff_interpret, DensePoly.coeff_monomial,
         Polynomial.coeff_X, equal, model.one]
     · simp only [head, HexPolyTheory.Interpret.coeff_interpret, DensePoly.coeff_monomial,
-        Polynomial.coeff_X, ite_eq_right equal, ite_eq_right (Ne.symm equal)]
+        Polynomial.coeff_X, ite_eq_right equal]
       exact (model.zero_iff 0).mpr rfl
   have domain : HexSturmTheory.Domain model.value model.zero_iff head .negInf .posInf := by
     rw [HexSturmTheory.Domain, polynomial]

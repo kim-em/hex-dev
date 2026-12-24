@@ -56,6 +56,7 @@ noncomputable def comap {E : Type} [Field E] (embedding : E →+* F) : Coefficie
     map_add' := fun a b => Subtype.ext (embedding.map_add a b)
     map_mul' := fun a b => Subtype.ext (embedding.map_mul a b) }
 
+omit [DecidableEq F] [DecidableEq G] in
 /-- Membership is tested in the original interpretation at the included value. -/
 theorem comap_domain {E : Type} [Field E] (embedding : E →+* F) (a : E) :
     a ∈ (interpretation.comap embedding).domain ↔ embedding a ∈ interpretation.domain := Iff.rfl
@@ -67,11 +68,13 @@ noncomputable def map (coefficient : F) : G := by
   exact if member : coefficient ∈ interpretation.domain then
     interpretation.value ⟨coefficient, member⟩ else 0
 
+omit [DecidableEq F] [DecidableEq G] in
 /-- On a coefficient in the domain, the total reader `map` agrees with `value`. -/
 theorem map_mem (coefficient : F) (member : coefficient ∈ interpretation.domain) :
     interpretation.map coefficient = interpretation.value ⟨coefficient, member⟩ := by
   simp only [map, dite_eq_left member]
 
+omit [DecidableEq F] [DecidableEq G] in
 /-- Restriction preserves the total reader, including its outside-domain fallback. -/
 theorem comap_map {E : Type} [Field E] [DecidableEq E] (embedding : E →+* F) (a : E) :
     (interpretation.comap embedding).map a = interpretation.map (embedding a) := by
@@ -152,6 +155,7 @@ theorem polynomial_one : interpretation.polynomial 1 = 1 := by
   simp only [← HexPolyTheory.coeff_toPolynomial, HexPolyTheory.toPolynomial_one, Polynomial.coeff_one]
   split_ifs <;> simp only [map_one, map_zero]
 
+omit [DecidableEq G] in
 /-- The finite stored coefficient guards lift the entire actual polynomial
 into the interpretation's subring. -/
 theorem polynomial_lift (p : Hex.DensePoly F)

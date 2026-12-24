@@ -34,6 +34,7 @@ private theorem toPolynomial_natPow {K : Type} [Field K] [DecidableEq K]
   | zero => rw [Hex.DensePoly.natPow_zero, HexPolyTheory.toPolynomial_one, pow_zero]
   | succ n ih => rw [Hex.DensePoly.natPow_succ, HexPolyTheory.toPolynomial_mul, ih, pow_succ]
 
+omit [DecidableEq G] in
 private theorem regular_coefficients (interpretation : RealClosure.CoefficientMap F G)
     (p : Hex.DensePoly F) (q : Polynomial (interpretation.domain))
     (lift : q.map (interpretation.domain).subtype = HexPolyTheory.toPolynomial p) :

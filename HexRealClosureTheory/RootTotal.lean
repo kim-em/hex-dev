@@ -43,6 +43,7 @@ variable {sign : E → Int} (hsign : ∀ a, sign a = (SignType.sign (φ a) : Int
 variable (hn : ∀ a, φ (-a) = -φ a) (hi : ∀ a, φ a⁻¹ = (φ a)⁻¹)
 variable (hd : ∀ a b, φ (a / b) = φ a / φ b)
 
+omit [Div E] in
 include hz h1 ha hs hm hnat hsign hn hi in
 /-- A finite list of nonzero squarefree factors with positive labels has a
 successful actual root completion. -/

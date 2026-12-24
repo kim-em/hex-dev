@@ -59,7 +59,7 @@ theorem minimal_query (model : Model context K)
         model.mul model.nat model.sign) = 0 := by
     rw [← model.adjoin_generator descriptor, ← model.polynomial_eval, original]
     exact minpoly.aeval model.field _
-  simp only [SignDet.signsAt, List.map_cons, List.map_nil, zero, sign_zero] at values
+  simp only [SignDet.signsAt, List.map_cons, zero, sign_zero] at values
   rw [← model.adjoin_generator descriptor] at values
   change s.values.toList = (0 : Int) :: SignDet.signsAt model.value model.zero_iff qs
     ((model.adjoin descriptor).value (context.adjoin descriptor).generator) at values

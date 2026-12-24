@@ -48,8 +48,8 @@ noncomputable example (old : Ambient Rat) [DecidableEq old.Carrier] :
     letI : Algebra (Hex.RationalFn Rat) next.Carrier :=
       (Ambient.mappedHom (algebraMap Rat old.Carrier) next).toAlgebra
     Algebra.IsAlgebraic (Hex.RationalFn Rat) next.Carrier := by
-  letI : Algebra Rat old.Carrier := old.inclusion.toAlgebra
-  letI : Algebra.IsAlgebraic Rat old.Carrier := ⟨fun x => old.algebraic x⟩
+  let : Algebra Rat old.Carrier := old.inclusion.toAlgebra
+  let : Algebra.IsAlgebraic Rat old.Carrier := ⟨fun x => old.algebraic x⟩
   exact Ambient.mapped_algebraic Rat old.Carrier (Ambient.infinitesimal old.Carrier)
 
 end Semantic
@@ -68,7 +68,7 @@ noncomputable example :
     Algebra.IsAlgebraic (Hex.RationalFn (Hex.RationalFn Rat)) next.Carrier := by
   classical
   let old := Ambient.infinitesimal Rat
-  letI : Field (Hex.RationalFn Rat) := HexPolyTheory.fieldOfGrind
+  let : Field (Hex.RationalFn Rat) := HexPolyTheory.fieldOfGrind
   let f := Ambient.nativeHom HexRationalFnTheory.ratField_eq old
   exact Ambient.mappedNative_algebraic HexPolyTheory.toGrind_fieldOfGrind f
     (Ambient.nativeHom_algebraic HexRationalFnTheory.ratField_eq old)
@@ -84,7 +84,7 @@ noncomputable example {B : Type} [Field B] [LinearOrder B]
     ∀ x : Union.Carrier B mid.Carrier, 0 < x →
       mid.inclusion (Hex.RationalFn.X : Hex.RationalFn B) <
         Union.inclusion (B := B) (R := mid.Carrier) x := by
-  letI : Algebra B mid.Carrier := (Ambient.coefficientHom mid).toAlgebra
+  let : Algebra B mid.Carrier := (Ambient.coefficientHom mid).toAlgebra
   intro x hx
   let f : B →+* Union.Carrier B mid.Carrier := algebraMap B _
   let e : Union.Carrier B mid.Carrier →+* mid.Carrier :=

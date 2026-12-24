@@ -46,6 +46,8 @@ variable (hm : ∀ a b, φ (a * b) = φ a * φ b)
 variable (hnat : ∀ n : Nat, φ (n : E) = (n : K))
 variable {sign : E → Int} (hsign : ∀ a, sign a = (SignType.sign (φ a) : Int))
 
+omit [Add E] [Mul E] [NatCast E] [Neg E] [Inv E] [Div E] [LinearOrder K] [IsStrictOrderedRing K]
+  [IsRealClosed K] in
 include hz h1 hs in
 /-- The actual mixed-comparison query evaluates to root minus point. -/
 theorem pointQuery_eval (point : E) (x : K) :
@@ -55,11 +57,12 @@ theorem pointQuery_eval (point : E) (x : K) :
     by_cases h : i = 1
     · simp [coeff_interpret, DensePoly.coeff_monomial, Polynomial.coeff_X, h, h1]
     · simp [coeff_interpret, DensePoly.coeff_monomial, Polynomial.coeff_X, h,
-        (hz (Zero.zero : E)).mpr rfl, eq_comm]
+        (hz (Zero.zero : E)).mpr rfl]
 
   rw [pointQuery, interpret_sub φ hz hs, mono, interpret_C]
   simp
 
+omit [DecidableEq K] [IsRealClosed K] in
 /-- A semantic pointQuery sign has the ordinary field comparison. -/
 theorem signOrder_sub (x y : K) :
     signOrder (SignType.sign (x - y) : Int) = .ok (Ord.compare x y) := by
@@ -396,11 +399,12 @@ theorem Root.sort_values {context : Ctx} {roots out : List (Root sign context)}
       (roots.map (Root.value φ hz h1 ha hs hm hnat hsign)) :=
   (Root.sort_perm accepted).map _
 
+omit [Neg E] [Inv E] [Div E] in
 include hz h1 ha hs hm hnat hsign in
 /-- Collecting the executable forms gives precisely the proved completion values. -/
 theorem Output.entries_values {context : Ctx} (output : Output sign context) :
     output.entries.map (Root.value φ hz h1 ha hs hm hnat hsign) = output.values φ hz h1 ha hs hm hnat hsign := by
-  simp [Output.entries, Output.values, Root.value, List.map_map, Function.comp_def]
+  simp [Output.entries, Output.values]
 
 include hz h1 ha hs hm hnat hsign in
 /-- A successful sort of completed isolation retains exact coverage and

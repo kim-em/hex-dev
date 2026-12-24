@@ -109,6 +109,7 @@ theorem Closed.coeff_moment (read : E → K) (S : E → Prop) (data : Closed rea
   | [], _ => True
   | p :: ps, initial => Product read initial p ∧ FoldData read ps (initial * p)
 
+omit [One E] [Sub E] [NatCast E] in
 /-- Interpret a product fold from the reached multiplications alone. -/
 theorem FoldData.polynomial (read : E → K) (zero : read 0 = 0)
     (xs : List (Hex.DensePoly E)) (initial : Hex.DensePoly E)
@@ -130,6 +131,7 @@ structure MomentData (read : E → K) (qs : List (Hex.DensePoly E)) (es : List N
   /-- The product-fold obligations for multiplying the powers together, starting from `1`. -/
   products : FoldData read ((qs.zip es).map (fun (q, k) => q.natPow k)) 1
 
+omit [DecidableEq K] in
 /-- A closed arithmetic domain supplies the finite fold data as a corollary. -/
 theorem FoldData.of_closed (read : E → K) (S : E → Prop) (closed : Closed read S)
     (xs : List (Hex.DensePoly E)) (members : ∀ p ∈ xs, ∀ i < p.size, S (p.coeff i))

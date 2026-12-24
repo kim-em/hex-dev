@@ -48,6 +48,7 @@ field. No algebraic or infinitesimal generator is omitted from this map. -/
     map_add' := fun a b => Subtype.ext (model.add ⟨a⟩ ⟨b⟩)
     map_mul' := fun a b => Subtype.ext (model.mul ⟨a⟩ ⟨b⟩) }
 
+omit [DecidableEq K] in
 /-- Every actual semantic base value has its stored native coefficient. -/
 theorem baseField_surjective (base : BaseContext.Context registry B sign)
     (model : Model (Context.base base) K) : Function.Surjective (model.baseField base) := by

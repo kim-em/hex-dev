@@ -91,6 +91,7 @@ theorem cell_enumeration_present (context : Ctx) {head : DensePoly E}
   exact (SignDet.Descriptor.buildRoots_none_iff φ hz h1 ha hs hm hnat hsign hn hi
     context head (.finite cell.lower) (.finite cell.upper)).mp absent valid
 
+omit [IsRealClosed K] in
 include hz h1 ha hs hm hnat hsign hn hi in
 /-- Whole-line domain validity eliminates the absent enumeration result. -/
 theorem Whole.enumeration_present (context : Ctx) {p : DensePoly E} (whole : Whole sign p) :

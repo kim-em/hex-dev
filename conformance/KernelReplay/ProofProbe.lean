@@ -136,7 +136,7 @@ private theorem graph_read (facts : List (SignFact context))
       all_goals simp [NestedSignsConformance.linearNode, NestedSignsConformance.queryNode,
         Vector.toList, NestedSignsConformance.unitPoly, Conformance.singletonNode,
         Conformance.literalNode, Conformance.literalSystem, Conformance.selectedNode, System.positive]
-      all_goals decide +kernel
+      decide +kernel
   · intro e he
     simp only [NestedSignsConformance.graph, Array.mem_def,
       List.mem_cons, List.not_mem_nil, or_false] at he

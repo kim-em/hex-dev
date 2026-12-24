@@ -40,8 +40,8 @@ theorem suffix_algebraic {B : Type} [Lean.Grind.Field B] [DecidableEq B]
     letI : Algebra B K := (initial.baseHom base).toAlgebra
     ∀ a : suffix.context.Value, IsAlgebraic B (old.value a) := by
   let initial := suffix.restrict reference old
-  letI : Field B := HexPolyTheory.fieldOfGrind
-  letI : Algebra B K := (initial.baseHom base).toAlgebra
+  let : Field B := HexPolyTheory.fieldOfGrind
+  let : Algebra B K := (initial.baseHom base).toAlgebra
   change ∀ a : suffix.context.Value, IsAlgebraic B (old.value a)
   have same : old = (Model.base base (initial.baseHom base)
       (baseHom_sign base initial)).extend suffix := by
@@ -83,8 +83,8 @@ inclusion into the original ambient field. -/
     ∀ a : suffix.context.Value,
       ((baseRestrict base f hsign suffix).value a : K) =
         ((Model.base base f hsign).extend suffix).value a := by
-  letI : Field B := HexPolyTheory.fieldOfGrind
-  letI : Algebra B K := f.toAlgebra
+  let : Field B := HexPolyTheory.fieldOfGrind
+  let : Algebra B K := f.toAlgebra
   intro a
   rfl
 
@@ -102,8 +102,8 @@ theorem baseRestrict_embed {B : Type} [Lean.Grind.Field B]
     ∀ a : (Context.base base).Value,
       (baseRestrict base f hsign suffix).value (suffix.embed a) =
         algebraMap B (Union.Carrier B K) a.stored := by
-  letI : Field B := HexPolyTheory.fieldOfGrind
-  letI : Algebra B K := f.toAlgebra
+  let : Field B := HexPolyTheory.fieldOfGrind
+  let : Algebra B K := f.toAlgebra
   intro a
   apply Subtype.ext
   change ((Model.base base f hsign).extend suffix).value (suffix.embed a) = f a.stored

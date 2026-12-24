@@ -63,8 +63,8 @@ example (suffix : Suffix base) (old : Model suffix.context ℝ) :
       (Ambient.mappedNativeHom HexPolyTheory.toGrind_fieldOfGrind coefficient ambient).toAlgebra
     Algebra.IsAlgebraic (Hex.RationalFn Rat) ambient.Carrier := by
   intro initial
-  letI : Field Rat := HexPolyTheory.fieldOfGrind
-  letI : Algebra Rat ℝ := (initial.baseHom rationalBase).toAlgebra
+  let : Field Rat := HexPolyTheory.fieldOfGrind
+  let : Algebra Rat ℝ := (initial.baseHom rationalBase).toAlgebra
   exact Model.suffixRestrict_algebraic rationalBase suffix rational old
     (Ambient.infinitesimal (Union.Carrier Rat ℝ))
 
@@ -109,8 +109,8 @@ example (suffix : Suffix base) (old : Model suffix.context ℝ) :
         ∀ a, suffix.context.sign a = 1 → result.conversion.context.sign
           (result.parameter - result.conversion.value a) = -1 := by
   intro initial
-  letI : Field Rat := HexPolyTheory.fieldOfGrind
-  letI : Algebra Rat ℝ := (initial.baseHom rationalBase).toAlgebra
+  let : Field Rat := HexPolyTheory.fieldOfGrind
+  let : Algebra Rat ℝ := (initial.baseHom rationalBase).toAlgebra
   let ambient := Ambient.infinitesimal (Union.Carrier Rat ℝ)
   obtain ⟨_, _, rebuilt, enlarged, model, _, _, positive, small⟩ :=
     Context.enlargeWithParameter?_algebraic rationalBase suffix rational old ambient

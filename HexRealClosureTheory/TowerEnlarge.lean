@@ -264,7 +264,7 @@ theorem Context.enlarge?_hom {context : Context registry}
     ∃ result : Conversion context, context.enlarge? = some result ∧
       Nonempty (Conversion.Model result (old.liftInfinitesimal ambient)) := by
   let reference := Ambient.ofField R
-  letI : Field B := HexPolyTheory.fieldOfGrind
+  let : Field B := HexPolyTheory.fieldOfGrind
   let embedding := reference.inclusion.comp f
   have compatible : ∀ a, sign a = (SignType.sign (embedding a) : Int) := by
     intro a

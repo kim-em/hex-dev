@@ -36,6 +36,7 @@ variable (sign : E → Int) (hsign : ∀ a, sign a = (SignType.sign (φ a) : Int
 variable (hn : ∀ a, φ (-a) = -φ a) (hi : ∀ a, φ a⁻¹ = (φ a)⁻¹)
 variable (hnat : ∀ n : Nat, φ (n : E) = (n : K))
 
+omit [IsRealClosed K] in
 include hz h1 ha hs hm hn hi hnat hsign in
 /-- Every permitted finite policy dispatches every nonzero squarefree input.
 Omitting an optimization never adds a coefficient precision requirement. -/
@@ -57,6 +58,7 @@ theorem dispatch?_success (policy : Policy) (p : DensePoly E)
       | none => simp [Isolation.dispatch?, bound, prepared] at standard
       | some frontier => simp [prepared]
 
+omit [IsRealClosed K] in
 include hz h1 ha hs hm hn hi hnat hsign in
 private theorem standard_roots (p : DensePoly E) (route : Route sign p)
     (returned : Isolation.dispatch? sign p = some route) (x : K) :
@@ -71,6 +73,7 @@ private theorem standard_roots (p : DensePoly E) (route : Route sign p)
     rw [← same]
     exact search.roots φ hz h1 ha hs hm sign hsign hn hi hnat x
 
+omit [IsStrictOrderedRing K] [IsRealClosed K] in
 private theorem whole_roots (p : DensePoly E) (whole : Whole sign p) (x : K) :
     (Route.whole whole).Roots φ hz sign x ↔ (interpret φ hz p).IsRoot x := by
   change (interpret φ hz whole.domain.head).IsRoot x ∧
@@ -208,7 +211,7 @@ theorem complete?_coverage (policy : Policy) (context : Ctx) (p : DensePoly E)
         exact completion.coverage φ hz h1 ha hs hm hnat hsign hn hi x
   | bounded =>
     cases dispatched : dispatch? .bounded sign p with
-    | none => simp [Except.map, complete?, dispatched] at built
+    | none => simp [complete?, dispatched] at built
     | some route =>
       cases completed : route.complete context with
       | error error => simp [Except.map, complete?, dispatched, completed] at built
@@ -221,7 +224,7 @@ theorem complete?_coverage (policy : Policy) (context : Ctx) (p : DensePoly E)
           (dispatch?_roots φ hz h1 ha hs hm sign hsign hn hi hnat .bounded p route dispatched x)
   | whole =>
     cases dispatched : dispatch? .whole sign p with
-    | none => simp [Except.map, complete?, dispatched] at built
+    | none => simp [complete?, dispatched] at built
     | some route =>
       cases completed : route.complete context with
       | error error => simp [Except.map, complete?, dispatched, completed] at built
@@ -233,6 +236,7 @@ theorem complete?_coverage (policy : Policy) (context : Ctx) (p : DensePoly E)
           completed x).trans
           (dispatch?_roots φ hz h1 ha hs hm sign hsign hn hi hnat .whole p route dispatched x)
 
+omit hn hi in
 include hz h1 ha hs hm hn hi hnat hsign in
 private theorem whole_sorted (context : Ctx) (p : DensePoly E)
     (stored : Whole sign p) (out : Output sign context)

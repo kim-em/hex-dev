@@ -31,7 +31,7 @@ private def Closed {K : Type} [Zero K] [One K] [Add K] [Sub K] [Mul K]
 
 private theorem rational_closed : Closed (fun q : Rat => q.den == 1) := by
   have integral (q : Rat) (h : (q.den == 1) = true) : (q.num : Rat) = q :=
-    Rat.coe_int_num_of_den_eq_one (by simpa using h)
+    Rat.intCast_num_of_den_eq_one (by simpa using h)
   refine ⟨by decide, by decide, ?_, ?_, ?_⟩
   · intro a b ha hb
     rw [← integral a ha, ← integral b hb, ← Int.cast_add]

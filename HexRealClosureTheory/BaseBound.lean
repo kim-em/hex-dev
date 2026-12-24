@@ -98,7 +98,7 @@ theorem exists_base_upper {B R : Type*} [Field B] [LinearOrder B]
     (x : R)
     (algebraic : letI : Algebra B R := f.toAlgebra; IsAlgebraic B x) :
     ∃ b : B, x < f b := by
-  letI : Algebra B R := f.toAlgebra
+  let : Algebra B R := f.toAlgebra
   obtain ⟨p, hp, hroot⟩ := algebraic
   have hmap : p.map f ≠ 0 :=
     (Polynomial.map_ne_zero_iff ordered.injective).mpr hp
@@ -128,7 +128,7 @@ theorem exists_base_lower {B R : Type*} [Field B] [LinearOrder B]
     (x : R) (hx : 0 < x)
     (algebraic : letI : Algebra B R := f.toAlgebra; IsAlgebraic B x) :
     ∃ b : B, 0 < b ∧ f b < x := by
-  letI : Algebra B R := f.toAlgebra
+  let : Algebra B R := f.toAlgebra
   obtain ⟨b, hb⟩ := exists_base_upper f ordered x⁻¹ algebraic.inv
   have hfb : 0 < f b := (inv_pos.mpr hx).trans hb
   have hbpos : 0 < b := by
@@ -148,8 +148,8 @@ theorem exists_mapped_lower {B R : Type*} [Field B]
     (f : B →+* R) (x : R) (hx : 0 < x)
     (algebraic : letI : Algebra B R := f.toAlgebra; IsAlgebraic B x) :
     ∃ b : B, 0 < f b ∧ f b < x := by
-  letI : LinearOrder B := LinearOrder.lift' f f.injective
-  letI : IsStrictOrderedRing B :=
+  let : LinearOrder B := LinearOrder.lift' f f.injective
+  let : IsStrictOrderedRing B :=
     Function.Injective.isStrictOrderedRing f f.map_zero f.map_one
       f.map_add f.map_mul (fun {_ _} => Iff.rfl) (fun {_ _} => Iff.rfl)
   have hf : StrictMono f := fun _ _ h => h

@@ -79,6 +79,7 @@ theorem Frame.transport?_success (frame : Frame owner) (inclusion : Inclusion ow
   exact ⟨⟨frame.values.map inclusion.value, frame.polynomials.map inclusion.polynomial,
     descriptors⟩, by simp [Frame.transport?, checked]⟩
 
+omit [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K] in
 /-- Every requested value keeps its original meaning in the common target. -/
 theorem Frame.transport?_value {inclusion : Inclusion owner target}
     {original : Model owner K} (model : Inclusion.Model inclusion original)
@@ -87,6 +88,7 @@ theorem Frame.transport?_value {inclusion : Inclusion owner target}
   rw [Frame.transport?_values frame inclusion result produced, List.map_map]
   simp only [Function.comp_def, model.value]
 
+omit [IsStrictOrderedRing K] [IsRealClosed K] in
 /-- Requested polynomials retain their complete interpreted coefficients. -/
 theorem Frame.transport?_polynomial {inclusion : Inclusion owner target}
     {original : Model owner K} (model : Inclusion.Model inclusion original)
@@ -244,7 +246,7 @@ theorem Request.transport?_semantics {target : Context registry}
     (model : Model target K) (owners : Inclusions.Models model maps)
     (frames : List (Frame target)) (produced : Request.transport? request maps = some frames)
     (index : Fin request.length) :
-    let original := (owners.get ⟨index.val, by simpa [Request.owners] using index.isLt⟩).1
+    let original := (owners.get ⟨index.val, by simp [Request.owners]⟩).1
     ∃ frame, frames[index.val]? = some frame ∧
       frame.values.map model.value = (request.frame index).values.map original.value ∧
       frame.polynomials.map (HexPolyTheory.Interpret.interpret model.value model.zero_iff) =
@@ -255,7 +257,7 @@ theorem Request.transport?_semantics {target : Context registry}
       ((request.frame index).descriptors.map fun d => d.root original.value original.zero_iff
         original.one original.add original.sub original.mul original.nat original.sign) := by
   obtain ⟨frame, atIndex, checked⟩ := request.transport?_frame maps frames produced index
-  let interpreted := owners.get ⟨index.val, by simpa [Request.owners] using index.isLt⟩
+  let interpreted := owners.get ⟨index.val, by simp [Request.owners]⟩
   have values := Frame.transport?_value interpreted.2.val (request.frame index) frame checked
   have polynomials := Frame.transport?_polynomial interpreted.2.val (request.frame index) frame checked
   have roots := Frame.transport?_root interpreted.2.val (request.frame index) frame checked

@@ -143,8 +143,8 @@ private def Level.scalars (level : Level) (type : Expr) : MetaM (Option (Array E
   let native := mkApp3 (mkConst ``Nat.cast [levels[0]!]) parameters[0]! parameters[11]! n
   -- The real cast's dictionary is the global one; `n` may be a leaf local.
   let realCast ← withLCtx {} {} do
-    synthInstance (mkApp (mkConst ``NatCast [levelZero]) (mkConst ``Real))
-  let real := mkApp3 (mkConst ``Nat.cast [levelZero]) (mkConst ``Real) realCast n
+    synthInstance (mkApp (mkConst ``NatCast [Level.zero]) (mkConst ``Real))
+  let real := mkApp3 (mkConst ``Nat.cast [Level.zero]) (mkConst ``Real) realCast n
   unless ← withTransparency .all (isDefEq args[2]! real) do return none
   let constant := mkAppN (mkConst ``DensePoly.C [levels[0]!])
     #[parameters[0]!, parameters[2]!, parameters[3]!, native]

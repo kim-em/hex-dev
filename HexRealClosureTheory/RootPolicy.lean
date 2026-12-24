@@ -50,6 +50,7 @@ variable (hd : ∀ a b, φ (a / b) = φ a / φ b)
 
 
 variable (policy : Isolation.Policy)
+omit [Div E] in
 include hz h1 ha hs hm hnat hsign hn hi in
 /-- A finite list of nonzero squarefree factors with positive labels has a
 successful actual root completion. -/

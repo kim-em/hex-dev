@@ -47,7 +47,7 @@ private theorem interpret_X :
   by_cases h : i = 1
   · simp [coeff_interpret, DensePoly.coeff_monomial, Polynomial.coeff_X, h, h1]
   · simp [coeff_interpret, DensePoly.coeff_monomial, Polynomial.coeff_X, h,
-      (hz (Zero.zero : E)).mpr rfl, eq_comm]
+      (hz (Zero.zero : E)).mpr rfl]
 
 include hn hi in
 /-- The selected root is the value of packing the polynomial `X`. -/

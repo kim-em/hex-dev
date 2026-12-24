@@ -75,8 +75,8 @@ the actual inclusion rather than a separately chosen base embedding. -/
 theorem exists_ambient : Nonempty (Ambient K) := by
   obtain ⟨R, field, order, ordered, closed, inclusion, monotone, algebraic⟩ :=
     TauCeti.RealClosure.exists_realClosure K
-  letI : Field R := field
-  letI : LinearOrder R := order
+  let : Field R := field
+  let : LinearOrder R := order
   let : Algebra K R := inclusion.toAlgebra
   let : Algebra.IsAlgebraic K R := algebraic
   refine ⟨⟨R, field, order, ordered, closed, inclusion, monotone, ?_⟩⟩
@@ -368,7 +368,7 @@ theorem nativeHom_zero [g : Lean.Grind.Field L]
     (compatible : Field.toGrindField (K := L) = g)
     (model : Ambient (@Hex.RationalFn L (Field.toGrindField (K := L)) inferInstance))
     (f : @Hex.RationalFn L g inferInstance) : nativeHom compatible model f = 0 ↔ f = 0 := by
-  letI : Field (@Hex.RationalFn L g inferInstance) := HexPolyTheory.fieldOfGrind
+  let : Field (@Hex.RationalFn L g inferInstance) := HexPolyTheory.fieldOfGrind
   exact (nativeHom compatible model).map_eq_zero_iff
 
 set_option linter.overlappingInstances false in
@@ -378,7 +378,7 @@ theorem nativeHom_inv [g : Lean.Grind.Field L]
     (model : Ambient (@Hex.RationalFn L (Field.toGrindField (K := L)) inferInstance))
     (f : @Hex.RationalFn L g inferInstance) :
     nativeHom compatible model f⁻¹ = (nativeHom compatible model f)⁻¹ := by
-  letI : Field (@Hex.RationalFn L g inferInstance) := HexPolyTheory.fieldOfGrind
+  let : Field (@Hex.RationalFn L g inferInstance) := HexPolyTheory.fieldOfGrind
   exact map_inv₀ (nativeHom compatible model) f
 
 set_option linter.overlappingInstances false in
@@ -389,7 +389,7 @@ theorem nativeHom_div [g : Lean.Grind.Field L]
     (f h : @Hex.RationalFn L g inferInstance) :
     nativeHom compatible model (f / h) =
       nativeHom compatible model f / nativeHom compatible model h := by
-  letI : Field (@Hex.RationalFn L g inferInstance) := HexPolyTheory.fieldOfGrind
+  let : Field (@Hex.RationalFn L g inferInstance) := HexPolyTheory.fieldOfGrind
   exact map_div₀ (nativeHom compatible model) f h
 
 /-- The positive square root of the represented infinitesimal lies above it. -/

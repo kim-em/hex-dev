@@ -40,6 +40,7 @@ namespace Finite
   | 0 => True
   | n + 1 => Differentiation read p ∧ DerivativeData read p.derivative n
 
+omit [DecidableEq K] in
 /-- A closed domain supplies the finite derivative sequence. -/
 theorem DerivativeData.of_closed (read : E → K) (S : E → Prop) (closed : Closed read S)
     (p : Hex.DensePoly E) (n : Nat) (members : ∀ i < p.size, S (p.coeff i)) :
@@ -50,6 +51,7 @@ theorem DerivativeData.of_closed (read : E → K) (S : E → Prop) (closed : Clo
     exact ⟨Differentiation.of_closed read S closed p members,
       ih p.derivative (fun i _ => closed.coeff_derivative read S p members i)⟩
 
+omit [One E] [Add E] [Sub E] in
 /-- Transport the reached derivatives without a universally closed domain. -/
 theorem derivativesFrom_polynomial (read : E → K) (zero : read 0 = 0)
     (p : Hex.DensePoly E) (n : Nat) (data : DerivativeData read p n) :
@@ -208,6 +210,7 @@ value. -/
   /-- The finite obligations of every node of the replay tree, with its query slices. -/
   replay : ReplayData read sourceSign targetSign raw.head raw.lower raw.upper raw.queries evidence
 
+omit [DecidableEq C] in
 /-- Closed descriptor data implies its finite arithmetic obligations. -/
 theorem DescriptorData.of_closed (read : E → K) (S : E → Prop) (closed : Closed read S)
     (sourceSign : E → Int) (targetSign : K → Int) (raw : Hex.SignDet.RawDescriptor E C)

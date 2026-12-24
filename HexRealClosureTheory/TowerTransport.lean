@@ -131,8 +131,8 @@ theorem extend_base_algebraic {B : Type} [Lean.Grind.Field B] [DecidableEq B]
     letI : Algebra B K := f.toAlgebra
     ∀ a : suffix.context.Value,
       IsAlgebraic B (((Model.base base f hsign).extend suffix).value a) := by
-  letI : Field B := HexPolyTheory.fieldOfGrind
-  letI : Algebra B K := f.toAlgebra
+  let : Field B := HexPolyTheory.fieldOfGrind
+  let : Algebra B K := f.toAlgebra
   exact (Model.base base f hsign).extend_algebraic_over suffix
     (Model.base_algebraic base f hsign)
 
@@ -147,8 +147,8 @@ theorem extend_base_field_algebraic {B : Type} [Lean.Grind.Field B] [DecidableEq
     letI : Algebra B K := f.toAlgebra
     ∀ a : ((Model.base base f hsign).extend suffix).field,
       IsAlgebraic B (a : K) := by
-  letI : Field B := HexPolyTheory.fieldOfGrind
-  letI : Algebra B K := f.toAlgebra
+  let : Field B := HexPolyTheory.fieldOfGrind
+  let : Algebra B K := f.toAlgebra
   intro a
   exact (Model.base base f hsign).extend_field_algebraic_over suffix
     (Model.base_algebraic base f hsign) a
@@ -241,8 +241,7 @@ theorem polynomial (p : DensePoly source.Value) :
     HexPolyTheory.Interpret.interpret model.target.value model.target.zero_iff
       (DensePoly.ofCoeffs (p.toArray.map conversion.value)) =
     HexPolyTheory.Interpret.interpret original.value original.zero_iff p := by
-  apply Polynomial.ext
-  intro i
+  ext i
   rw [HexPolyTheory.Interpret.coeff_interpret,
     HexPolyTheory.Interpret.coeff_interpret, model.map_dense,
     DensePoly.Interpret.map_coeff, model.value]
@@ -611,9 +610,9 @@ theorem rebuild_rational (registry : BaseContext.Registry)
       (Conversion.infinitesimal (BaseContext.rational registry)).rebuild? suffix =
         some rebuilt := by
   let wide := Ambient.infinitesimal Rat
-  letI : Field wide.Carrier := wide.field
-  letI : LinearOrder wide.Carrier := wide.order
-  letI : IsStrictOrderedRing wide.Carrier := wide.ordered
+  let : Field wide.Carrier := wide.field
+  let : LinearOrder wide.Carrier := wide.order
+  let : IsStrictOrderedRing wide.Carrier := wide.ordered
   let g := Ambient.nativeHom HexRationalFnTheory.ratField_eq wide
   have hOld (a : Rat) : Hex.OrderedFn.orderSign a =
       (SignType.sign ((Rat.castHom wide.Carrier) a) : Int) := by
@@ -804,7 +803,7 @@ theorem infinitesimalMapped_X {B : Type} [Lean.Grind.Field B] [DecidableEq B]
       (_root_.cast (congrArg Context.Value (Conversion.infinitesimal_spec context).1.symm)
         (BaseContext.Element.infinitesimal context)) =
       ambient.inclusion (Hex.RationalFn.X : Hex.RationalFn R) := by
-  letI : Field B := HexPolyTheory.fieldOfGrind
+  let : Field B := HexPolyTheory.fieldOfGrind
   let g := Ambient.mappedNativeHom HexPolyTheory.toGrind_fieldOfGrind f ambient
   have hnew (q : Hex.RationalFn B) :
       Hex.OrderedFn.Infinitesimal.sign sign q = (SignType.sign (g q) : Int) :=

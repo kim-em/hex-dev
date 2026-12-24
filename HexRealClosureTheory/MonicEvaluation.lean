@@ -129,6 +129,7 @@ noncomputable def algebraic (interpretation : CoefficientMap F G) (root : K) (se
   value := Specialize.Algebraic.evaluation interpretation.domain interpretation.value
     root selected minimal monic original chosen
 
+omit [DecidableEq F] [DecidableEq K] [DecidableEq G] in
 /-- The interpreted algebraic domain contains its original selected generator. -/
 theorem algebraic_mem (interpretation : CoefficientMap F G) (root : K) (selected : G)
     (minimal : Polynomial interpretation.domain) (monic : minimal.Monic)
@@ -161,6 +162,7 @@ theorem algebraic_root (interpretation : CoefficientMap F G) (root : K) (selecte
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.CoefficientMap.algebraic_root
 
+omit [DecidableEq F] in
 /-- Every polynomial in the original generator lies in the interpreted
 domain, and its specialized value is independent of its presentation. -/
 theorem algebraic_polynomial (interpretation : CoefficientMap F G) (root : K) (selected : G)
