@@ -613,8 +613,9 @@ and the natural-number casts, closed under addition, subtraction and
 multiplication, on which the reader preserves these operations. Every listed
 value lies in that domain and its real image has the context's sign. Every
 fixed real value that the realization assigns through the context's origin
-also lies in the domain, and the reader agrees with it. This is
-a statement about finitely many values, not an embedding of the whole field.
+also lies in the domain, and the reader agrees with it. The sign guarantee is
+for the supplied finite list; the theorem gives no embedding of the whole
+field.
 
 Given a realization of the base, a successful ordered gather of a live
 collection, supplied packing records, frozen replays, owner obligations and a
@@ -630,5 +631,8 @@ base's and whose infinitesimal depth is at most the base's,
 `Tower.Live.Nested.export?_isSome` states that the nested exporter succeeds
 exactly when every owner's claims hold in that owner's model. These results
 are in the unreleased `HexRealCoefficientsSamples` development under
-`adapters/HexRealClosureTheory/` in `hex-dev`. The ordinary-real tactic
+`adapters/HexRealClosureTheory/` in `hex-dev`. Constructing these premises from an arbitrary live context is not
+proved: the recursive collector over arbitrary live contexts and
+interleaved stages, and dependency-closed normalization through them,
+remain open. The ordinary-real tactic
 interface and its examples are in the {ref "hex-rcf"}[real-coefficient `rcf` manual].

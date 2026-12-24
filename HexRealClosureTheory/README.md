@@ -108,10 +108,7 @@ is proved for an actual context given a realization of its base
 (`Context.realize_values`). The base realization is constructed for rational
 and infinitesimal bases; for a registered constant the caller supplies its real
 value, the containment proof, its transcendence over the preceding field and
-accessibility proofs for its sign and approximation search. Constructing those premises from an arbitrary live context is not
-proved: the recursive collector over arbitrary live contexts and
-interleaved stages, and dependency-closed normalization through them,
-remain open. See the
+accessibility proofs for its sign and approximation search. See the
 [specification](SPEC/hex-real-closure-theory.md) for the full contracts.
 
 The companion proves `Live.Request.gatherReconciledFrom?_realize`: a
@@ -135,7 +132,10 @@ that, given a realization and a model of the target base and a model of each
 owner in the same ordered real closed field, for owners whose provider keys
 form an ordered sublist of the base's and whose infinitesimal depth is at
 most the base's, the nested exporter succeeds exactly when every owner's
-claims hold in that owner's model.
+claims hold in that owner's model. Constructing these premises from an arbitrary live context is not
+proved: the recursive collector over arbitrary live contexts and
+interleaved stages, and dependency-closed normalization through them,
+remain open.
 
 # Contributing
 
