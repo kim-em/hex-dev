@@ -69,6 +69,7 @@ private theorem fieldHom_value (a : source.Value) :
   apply Subtype.ext
   exact (model.value a).symm
 
+omit [DecidableEq K] in
 /-- Restrict the same ordinary reader to an original owner. This is agreement
 of total readers, including the fallback outside their common domain. -/
 theorem read_comap (interpretation : CoefficientMap model.target.field ℝ) (a : source.Value) :

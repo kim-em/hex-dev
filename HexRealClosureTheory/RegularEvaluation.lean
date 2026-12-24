@@ -206,8 +206,7 @@ theorem regular_inv
 
 /-- Restricting regular fractions to a field inclusion preserves inverse
 membership and values whenever the interpreted denominator is nonzero. -/
-theorem regular_comap_inv {E : Type} [Field E] [DecidableEq E]
-    [DecidableEq F] [DecidableEq G] (interpretation : CoefficientMap F G)
+theorem regular_comap_inv {E : Type} [Field E] (interpretation : CoefficientMap F G)
     (embedding : E →+* F) (a : E)
     (member : a ∈ (interpretation.regular.comap embedding).domain)
     (nonzero : (interpretation.regular.comap embedding).map a ≠ 0) :

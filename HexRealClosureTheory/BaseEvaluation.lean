@@ -94,6 +94,7 @@ theorem baseInterpretation_domain (base : BaseContext.Context registry B sign)
   change (model.baseEquiv base).symm (model.toValue a) ∈ interpretation.domain ↔ _
   rw [baseEquiv_symm]
 
+omit [DecidableEq K] in
 /-- The semantic-base reader is the same native partial coefficient reader. -/
 theorem baseInterpretation_read (base : BaseContext.Context registry B sign)
     (model : Model (Context.base base) K)

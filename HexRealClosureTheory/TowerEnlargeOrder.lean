@@ -130,7 +130,7 @@ theorem suffix_infinitesimal {B : Type} [Lean.Grind.Field B] [DecidableEq B]
     {S : Type v} [Field S] [LinearOrder S] [DecidableEq S]
     [IsStrictOrderedRing S] [IsRealClosed S]
     (reference : Model (Context.base base) S) (old : Model suffix.context K)
-    {L : Type w} [Field L] [LinearOrder L] [IsStrictOrderedRing L]
+    {L : Type w} [Field L] [LinearOrder L]
     (embedding : K →+* L) (ordered : StrictMono embedding) (parameter : L) :
     let initial := suffix.restrict reference old
     letI : Field B := HexPolyTheory.fieldOfGrind
