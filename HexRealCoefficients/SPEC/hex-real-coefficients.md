@@ -809,7 +809,8 @@ coefficient with each other, and rational sizes can grow faster. On the chains
 measured in #11800, the time from a division estimated at 4.5·10^9 to the next guard
 call, which includes some work besides the division, was 0.83 s (one sample), and at
 1.2·10^9 it was 165 and 166 ms (two samples); these are observations, not a retained
-benchmark. The largest estimate among the existing tests is 4.5·10^9. The hard stop: every division
+benchmark. The largest estimate among the existing tests that must prove is 4.5·10^9;
+the guard-rejection test exceeds the limit on purpose. The hard stop: every division
 runs as `DensePoly.positivePseudoDivWith` with `MvPoly.mulM`, which polls heartbeats and
 cancellation (`Finite.chainTick`) before every coefficient multiplication and, within a
 product with no one-term factor and at least 32 term products, before each row or heap
@@ -851,9 +852,10 @@ multiplication of the inputs; certificate replay also multiplies unguarded.
 guarded construction builds the same certificates.
 For `∀ x, x ^ 2 - π > 0 ∨ x < 2 ∨ x = 1/7 ∨ … ∨ x = m/7` with `m = 8, 16, 32`
 equalities, goals reconstructed from the description since those of #11619 are not
-recorded, elaborating and checking the goal took 1.8, 2.2 and 3.3 s on this split in one
-run each (profiled time excluding imports;
-`reports/data/hex-real-coefficients-p4-remeasure.json`, cases `L8`, `L16`, `L32`).
+recorded, the total profiled time of the file excluding imports (elaboration, kernel
+checking, interpretation, initialization, compilation and linting) was 1.8, 2.2 and
+3.3 s on this split in one run each
+(`reports/data/hex-real-coefficients-p4-remeasure.json`, cases `L8`, `L16`, `L32`).
 Before the split, the failed direct search followed by purification and
 `virtual_subst` took 2.2, 3.8 and 9.7 s, against 1.9, 2.2 and 3.7 s for the split
 in the same measurement (#11619, medians of three paired runs on one core; not a
