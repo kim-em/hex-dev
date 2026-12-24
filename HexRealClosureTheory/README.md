@@ -18,7 +18,7 @@ towers is real closed. It depends on
 [`hex-ordered-fn-theory`](https://github.com/kim-em/hex-dev/tree/main/HexOrderedFnTheory),
 [`hex-real-algebraic-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRealAlgebraicTheory),
 [`hex-number-field-theory`](https://github.com/leanprover/hex-number-field-theory),
-Mathlib and Tau Ceti. All of its modules, including the tower-root, sample,
+Mathlib and Tau Ceti. Its public modules, including the tower-root, sample,
 collection and inverse theorems, are imported by the `HexRealClosureTheory`
 umbrella. The
 [manual](https://kim-em.github.io/hex-dev/find/?domain=Verso.Genre.Manual.section&name=hex-real-closure)
@@ -32,21 +32,23 @@ the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
 
 ```lean
 import HexRealClosureTheory
-open Hex Hex.RealClosure Hex.RealClosure.Tower
+open Hex Hex.RealClosure Hex.RealClosure.Tower HexPolyTheory.Interpret
 
--- Under any model of the context, the root producer succeeds.
+-- A finite root list is exactly the roots, with their multiplicities.
 example {registry : BaseContext.Registry}
     {parent : Context registry} {K : Type}
     [Field K] [LinearOrder K] [DecidableEq K]
     [IsStrictOrderedRing K] [IsRealClosed K]
-    (model : Model parent K) (p : DensePoly parent.Value) :
-    parent.roots? p = .ok (parent.roots p) :=
-  Context.roots?_success model p
+    (model : Model parent K) (p : DensePoly parent.Value)
+    {out : List (RootEntry parent)}
+    (returned : parent.roots p = .finite out) (x : K) (m : Nat) :
+    (∃ e ∈ out, e.denote model = x ∧ e.multiplicity = m) ↔
+      (interpret model.value model.zero_iff p).IsRoot x ∧
+      m = (interpret model.value model.zero_iff p).rootMultiplicity x :=
+  Context.roots_spec model p returned x m
 
--- It returns exactly the roots with their multiplicities, in increasing order.
-#check @Context.roots_spec
-#check @Context.roots_sorted
--- The union of compatible towers is real closed.
+-- The producer succeeds; the union of compatible towers is real closed.
+#check @Context.roots?_success
 #check @Union.realClosed
 ```
 
@@ -65,14 +67,16 @@ example {registry : BaseContext.Registry}
   identify the coefficient embedding into a root's context and the selected
   value; selected-root arithmetic is proved to reflect zero and to invert
   correctly, including for reducible defining polynomials.
-- `Partition.coverage`, `Partition.sorted` and `signs_correct`: the sample
-  family meets every section and sector of a list of polynomials, with the
-  correct signs.
+- `Partition.coverage` and `Partition.sorted`: the boundary values of a
+  sample family are exactly the roots of the nonzero input polynomials, in
+  strictly increasing order. `Family.cell_signs`: each cell sample lies in its
+  cell and computes the input signs at every point of that cell;
+  `signs_correct` identifies sample evaluation with evaluation in the model.
 - `Context.enlarge?_model` and the related `enlarge?` theorems,
   `Context.collect_success` and the transport modules: enlargement,
   gathering and re-encoding preserve values, roots and order.
-- `Union.realClosed`: the union of compatible towers over a fixed base is
-  real closed and algebraic over the base.
+- `Union.realClosed` and `Union.algebraic`: the union of compatible towers
+  over a fixed base is real closed and algebraic over the base.
 - `Trivial.Rational.roots_eq`: the rational-base root list agrees with the rational real-algebraic path of
   [`hex-real-algebraic-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRealAlgebraicTheory);
   `NumberField.Presentation.model_eq` and the `NumberField` theorems cover
@@ -80,8 +84,8 @@ example {registry : BaseContext.Registry}
 
 # Verification
 
-All theorems are proved with no `sorry`, for any model into an ordered real
-closed field; the field may be non-Archimedean, and stored representations
+All theorems are proved with no `sorry`. The correspondence theorems hold for
+any model into an ordered real closed field; the field may be non-Archimedean, and stored representations
 need not be injective. The headline root theorem is
 
 ```lean
@@ -104,14 +108,19 @@ value, the containment proof, its transcendence over the preceding field and
 accessibility proofs for its sign and approximation search. See the
 [specification](SPEC/hex-real-closure-theory.md) for the full contracts.
 
-The results for gathered collections and sample requests are not part of this
+The companion proves `Live.Request.gatherReconciledFrom?_realize`: a
+successful catalog gather has one ordinary-real reader for its finite
+inventory. The replay, claim-checking and export results are not part of this
 package. They are in the unreleased `HexRealCoefficientsSamples` development
 in [`hex-dev`](https://github.com/kim-em/hex-dev), under
-`adapters/HexRealClosureTheory/`: `Collection.realizeReplay` for a gathered
-collection with its provider history, `Sample.check?_isSome` and
-`Tower.Live.Nested.check?_isSome` for checking claims against a model,
-`Collection.realizeClaims` for realizing accepted claims, and
-`Tower.Live.Nested.export?_isSome` for the nested exporter.
+`adapters/HexRealClosureTheory/`: `Collection.realizeReplay` gives one
+ordinary-real reader for a successful ordered gather with supplied packing
+records, frozen replays and owner obligations; `Sample.check?_isSome` and
+`Tower.Live.Nested.check?_isSome` characterize native claim checks by the
+claims holding in a model; `Collection.realizeClaims` realizes claims accepted
+by those checks; and `Tower.Live.Nested.export?_isSome` states that the nested
+exporter succeeds exactly when every owner's claims hold in that owner's
+model.
 
 # Contributing
 

@@ -112,8 +112,9 @@ arithmetic and inversion, sample signs, enlargement and gathering, the
 rational and number-field paths, and that the union of compatible towers is
 real closed. Finite sign conditions are realized at ordinary real points for an
 actual context, given a realization of its base (`Context.realize_values`).
-The corresponding result for a gathered collection with its provider history
-(`Collection.realizeReplay`) is not part of the companion: it is in the
+The corresponding result for a successful ordered gather with supplied packing
+records, frozen replays and owner obligations (`Collection.realizeReplay`) is
+not part of the companion: it is in the
 unreleased `HexRealCoefficientsSamples` development in
 [`hex-dev`](https://github.com/kim-em/hex-dev).
 

@@ -33,7 +33,7 @@ The library combines the polynomial kernels, {ref "hex-sturm"}[Sturm queries],
 
 Import `HexRealClosure` for the Mathlib-free computational API. The proofs
 are in the Mathlib-based companion `HexRealClosureTheory`, whose umbrella
-imports every theory module used below: the tower root and collection theorems
+imports every theory API module used below: the tower root and collection theorems
 of `HexRealClosureTheory.TowerRoots` and `HexRealClosureTheory.RootCollection`,
 the installed-catalog laws of `HexRealClosureTheory.ReconciledCatalog`, the
 constructed-history laws of `HexRealClosureTheory.ConstructedCatalog` and the
@@ -234,7 +234,7 @@ Canonical zero uses {name Hex.RealClosure.Algebraic.Element.inv_zero}`Element.in
 and does not need a nonzero inverse record. Source-expression divisor guards
 remain an obligation of the expression consumer.
 
-The library's `InversePackingTests` runs both readers on monic and
+The conformance module `InversePackingTests` runs both readers on monic and
 non-monic reducible defining polynomials. It checks acceptance of a supplied alternate
 inverse and rejection of a bad inverse, changed operand, wrong root domain,
 out-of-range memo index and zero operand. These finite controls complement
@@ -329,9 +329,9 @@ reader conclusion, not an ordinary-real embedding of the whole infinitesimal
 field. It also does not supply a recursive exporter for arbitrary serialized
 tower evidence.
 
-Examples are in the library's `BaseTests`, `ReconciledGatherTests`
-and `ReconciledBaseTests`, and the semantic `ReconciledCatalogTests` and
-`ReconciledEnlargementTests`. Their executable selection, gathering and
+Examples are in the conformance modules `BaseTests`, `ReconciledGatherTests`
+and `ReconciledBaseTests`, and the theory test modules `ReconciledCatalogTests`
+and `ReconciledEnlargementTests`. Their executable selection, gathering and
 conditional provider-model theorems exercise different parts of this interface;
 the success theorem above supplies the general producer guarantee.
 
@@ -352,7 +352,7 @@ registry history.
 
 The two-stage fixture supplies the second packet at the newly constructed
 first predecessor. The example uses the
-{name}`Hex.RealClosure.BaseContext.HistoryTests.construct_two` proof from the library's tests:
+{name}`Hex.RealClosure.BaseContext.HistoryTests.construct_two` proof from the conformance tests:
 
 ```lean
 namespace ConstructedHistory
@@ -398,8 +398,9 @@ Starting with a provider model of the seed prefix and those step premises,
 the actual returned prefix has a provider model, and
 {name}`Hex.RealClosure.BaseContext.RealPrefix.Model.extend?_embedding` preserves
 its predecessor interpretation. No model of a completed joint target is an input.
-The library's `BaseHistoryTests` also cover duplicate-key reuse and rejection of
-a missing second step. The semantic `HexRealClosureTheory.BaseHistoryTests`
+The conformance module `BaseHistoryTests` also covers duplicate-key reuse and
+rejection of a missing second step. The theory test module
+`HexRealClosureTheory.BaseHistoryTests`
 contains `install_providers`, which derives readiness, validity and a staged
 realization for its two-stage reader from containment, width and transcendence
 at the two actual predecessors.
@@ -511,7 +512,7 @@ These are conformance examples for native infinitesimal computation. They do
 not assert the inequalities for every positive real choice of `ε` and `δ`.
 Comparisons involving π need a caller-supplied provider for π.
 
-The library's `ExplorationTests` cover the remaining exploration examples over
+The conformance module `ExplorationTests` covers further examples over
 `ℚ(ε)`. They check `1 / ε > n` for fixed integers of both signs and
 `0 < ε < sqrt(ε) < 1` for the selected positive root of `X² - ε`. A second
 infinitesimal `δ`, adjoined after that root, lies below the fixed powers
@@ -519,10 +520,10 @@ infinitesimal `δ`, adjoined after that root, lies below the fixed powers
 `(εX² - 1)(εX³ - 1)` has the three simple roots `-v < u < v`,
 where `u = ε^(-1/3)` and `v = ε^(-1/2)`. The signs of `P''' = 60ε²X² - 6ε` at
 these roots are `1, -1, 1`, which separates the two positive roots.
-`BasicConformance` emits the same Example 3 root descriptors for the exact Z3
-oracle. The descriptors' normalized head is `P / ε²`, with coefficients `1/ε`,
-so the oracle checks that `ε²` times the head is `P` and selects the roots
-of `P`.
+`BasicConformance` emits root descriptors for the same polynomial for the
+exact Z3 oracle. The descriptors' normalized head is `P / ε²`, with
+coefficients `-1/ε` and constant `1/ε²`, so the oracle checks that `ε²` times
+the head is `P` and selects the roots of `P`.
 
 # The Mathlib correspondence
 
@@ -541,7 +542,8 @@ hypothesis, not a runtime root-constructor argument.
 {name}`Hex.RealClosure.Tower.Context.roots_all` characterizes the zero
 polynomial; {name}`Hex.RealClosure.Tower.Context.roots?_success` proves
 actual diagnostic success; {name}`Hex.RealClosure.Tower.Context.roots_sorted`
-proves strict order of the returned native values. Their common model is
+proves that the denotations of the returned roots are strictly increasing in
+the common model. Their common model is
 essential. It does not give an ordinary-real embedding of an infinitesimal.
 
 This example reuses the downstream tower consumer's composition. Given
@@ -589,7 +591,7 @@ backend directly when that conversion is unnecessary.
 Ordinary-real tactic proofs belong to the real-coefficient `rcf` adapter and
 its {ref "hex-rcf"}[manual]. Its source-expression guards, selected embeddings
 and accepted-certificate realization are separate from the root-model
-hypotheses here. The library's Lean tests and conformance cover non-monic
+hypotheses here. The conformance and theory test modules cover non-monic
 definitions, reducible inversion, nested roots, stale evidence and transport,
 and exact Z3 and python-flint oracles check the emitted arithmetic and root
 fixtures.
@@ -598,17 +600,22 @@ fixtures.
 
 A finite set of sign conditions can hold at chosen real coordinates even though
 a positive infinitesimal field has no order-preserving embedding into the reals.
-{name}`Hex.RealClosure.Tower.Context.realize_values` gives such coordinates for
-an actual context. From a realization of the context's base and a finite list
-of its values, it produces a reader into `ℝ` and a domain on which the reader
-preserves the reached arithmetic. Every listed value lies in that domain and
-its real image has the context's sign. The reader also agrees with every fixed
-real value that the realization assigns through the context's origin. This is
+{name}`Hex.RealClosure.Tower.Context.realize_values` realizes the signs of a
+finite list of values of an actual context. From a realization of the
+context's base, it produces a reader into `ℝ` and a domain containing `0`, `1`
+and the natural-number casts, closed under addition, subtraction and
+multiplication, on which the reader preserves these operations. Every listed
+value lies in that domain and its real image has the context's sign. Every
+fixed real value that the realization assigns through the context's origin
+also lies in the domain, and the reader agrees with it. This is
 a statement about finitely many values, not an embedding of the whole field.
 
-The corresponding results for gathered live collections and nested sample
-requests (`Collection.realizeReplay`, `Collection.realizeClaims` and
-`Tower.Live.Nested.export?_isSome`) are in the unreleased
-`HexRealCoefficientsSamples` development under `adapters/HexRealClosureTheory/`
-in `hex-dev`. The ordinary-real tactic interface and its examples are in the
+For a successful ordered gather of a live collection, with supplied packing
+records, `Collection.realizeReplay` gives one ordinary-real reader for the
+gathered values, frozen replays and owner obligations, and
+`Collection.realizeClaims` gives one for claims accepted by the native checks.
+`Tower.Live.Nested.export?_isSome` states that the nested exporter succeeds
+exactly when every owner's claims hold in that owner's model. These results
+are in the unreleased `HexRealCoefficientsSamples` development under
+`adapters/HexRealClosureTheory/` in `hex-dev`. The ordinary-real tactic interface and its examples are in the
 {ref "hex-rcf"}[real-coefficient `rcf` manual].
