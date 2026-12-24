@@ -105,6 +105,7 @@ theorem baseInterpretation_read (base : BaseContext.Context registry B sign)
   change interpretation.map ((model.baseEquiv base).symm (model.toValue a)) = _
   rw [baseEquiv_symm]
 
+omit [DecidableEq K] in
 /-- Every finite native base inventory has an ordinary-real interpretation
 on its actual semantic field, retaining the caller's fixed real coefficients. -/
 theorem base_inventory (base : BaseContext.Context registry B sign)
