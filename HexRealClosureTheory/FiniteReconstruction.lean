@@ -68,12 +68,24 @@ private def retain (value : Expr) : MetaM Expr := do
 verified prefixes are retained for inspection; no temporary discovery reader
 is a premise of the existential. -/
 structure Reconstruction where
+  /-- The base coefficient list passed to the base bootstrap: the first level's descriptor and
+record support, if there is a level, followed by the caller's extra support and the coefficient
+lists extracted from the discovery leaves. -/
   support : Expr
+  /-- The base interpretation chosen (by `Classical.choose`) from the bootstrap existential. -/
   interpretation : Expr
+  /-- The verified levels, in predecessor order. -/
   prefixes : Array Prefix
+  /-- The proved guards, discovered leaves followed by requested statements. Each is abstracted
+over the local declarations it uses that are outside the caller's local context, then rewritten
+with the reconstructed readers. -/
   guards : Array Expr
+  /-- The guards coming from the caller's requested statements, in the same form as `guards`. -/
   requested : Array Expr
+  /-- The joint existential over the base interpretation and all algebraic coordinates, closed
+over the local declarations used by the statement or its proof and their dependencies. -/
   type : Expr
+  /-- A kernel-checked proof of `type`. -/
   proof : Expr
 
 private def nativeOnly (term : Expr) (readers : Array Expr) : MetaM Unit := do

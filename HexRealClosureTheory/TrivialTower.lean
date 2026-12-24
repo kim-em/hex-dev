@@ -253,6 +253,8 @@ theorem Map.Model.equal (model : source.Model original) (a b : parent.Value) :
 theorem Map.Model.value_zero (model : source.Model original) : source.value 0 = 0 :=
   (model.zero 0).mpr rfl
 
+/-- If `source.Model original` holds, conversion to canonical real algebraic numbers
+preserves one. -/
 theorem Map.Model.value_one (model : source.Model original) : source.value 1 = 1 := by
   apply RealAlgebraicNumber.toReal_injective
   rw [model 1, original.one, RealAlgebraicNumber.one_toReal]
@@ -264,31 +266,43 @@ theorem Map.Model.value_add (model : source.Model original) (a b : parent.Value)
   apply RealAlgebraicNumber.toReal_injective
   rw [model (a + b), RealAlgebraicNumber.add_toReal, model a, model b, original.add]
 
+/-- If `source.Model original` holds, conversion to canonical real algebraic numbers
+preserves subtraction. -/
 theorem Map.Model.value_sub (model : source.Model original) (a b : parent.Value) :
     source.value (a - b) = source.value a - source.value b := by
   apply RealAlgebraicNumber.toReal_injective
   rw [model (a - b), RealAlgebraicNumber.sub_toReal, model a, model b, original.sub]
 
+/-- If `source.Model original` holds, conversion to canonical real algebraic numbers
+preserves multiplication. -/
 theorem Map.Model.value_mul (model : source.Model original) (a b : parent.Value) :
     source.value (a * b) = source.value a * source.value b := by
   apply RealAlgebraicNumber.toReal_injective
   rw [model (a * b), RealAlgebraicNumber.mul_toReal, model a, model b, original.mul]
 
+/-- If `source.Model original` holds, conversion to canonical real algebraic numbers
+preserves negation. -/
 theorem Map.Model.value_neg (model : source.Model original) (a : parent.Value) :
     source.value (-a) = -source.value a := by
   apply RealAlgebraicNumber.toReal_injective
   rw [model (-a), RealAlgebraicNumber.neg_toReal, model a, original.neg]
 
+/-- If `source.Model original` holds, conversion to canonical real algebraic numbers
+preserves inversion. -/
 theorem Map.Model.value_inv (model : source.Model original) (a : parent.Value) :
     source.value a⁻¹ = (source.value a)⁻¹ := by
   apply RealAlgebraicNumber.toReal_injective
   rw [model a⁻¹, RealAlgebraicNumber.inv_toReal, model a, original.inv]
 
+/-- If `source.Model original` holds, conversion to canonical real algebraic numbers
+preserves division. -/
 theorem Map.Model.value_div (model : source.Model original) (a b : parent.Value) :
     source.value (a / b) = source.value a / source.value b := by
   apply RealAlgebraicNumber.toReal_injective
   rw [model (a / b), RealAlgebraicNumber.div_toReal, model a, model b, original.div]
 
+/-- If `source.Model original` holds, conversion to canonical real algebraic numbers
+preserves natural-number casts. -/
 theorem Map.Model.value_nat (model : source.Model original) (n : Nat) :
     source.value (n : parent.Value) = (n : RealAlgebraicNumber) := by
   apply RealAlgebraicNumber.toReal_injective

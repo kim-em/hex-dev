@@ -123,8 +123,12 @@ theorem find_mem (entries : List (Packing context)) (p : DensePoly E)
 addition. Every original packing key must occur in the supplied inventory. -/
 structure SumData (entries : List (Packing context)) (read : E → K)
     (p q : DensePoly (Element context)) : Prop where
+  /-- For each coefficient index below `max p.size q.size`, `entries` has a packing record for
+the sum of the polynomials of the coefficients of `p` and `q` at that index. -/
   keys : ∀ i < max p.size q.size,
     (Packing.find entries ((p.coeff i).polynomial + (q.coeff i).polynomial)).isSome = true
+  /-- At each such index, `read` respects the predecessor coefficient sums of that polynomial
+addition. -/
   sums : ∀ i < max p.size q.size,
     Transport.Sum read (p.coeff i).polynomial (q.coeff i).polynomial
 
@@ -146,8 +150,12 @@ theorem lift_sum (entries : List (Packing context)) (read : E → K)
 /-- The finite lower-level work at each coefficient of subtraction. -/
 structure DifferenceData (entries : List (Packing context)) (read : E → K)
     (p q : DensePoly (Element context)) : Prop where
+  /-- For each coefficient index below `max p.size q.size`, `entries` has a packing record for
+the difference of the polynomials of the coefficients of `p` and `q` at that index. -/
   keys : ∀ i < max p.size q.size,
     (Packing.find entries ((p.coeff i).polynomial - (q.coeff i).polynomial)).isSome = true
+  /-- At each such index, `read` respects the predecessor coefficient differences of that
+polynomial subtraction. -/
   differences : ∀ i < max p.size q.size,
     Transport.Difference read (p.coeff i).polynomial (q.coeff i).polynomial
 
@@ -169,14 +177,22 @@ theorem lift_difference (entries : List (Packing context)) (read : E → K)
 executed by the higher-level polynomial multiplication. -/
 structure ProductData (entries : List (Packing context)) (read : E → K)
     (p q : DensePoly (Element context)) : Prop where
+  /-- For each coefficient pair `(i, j)` of `p` and `q`, `entries` has a packing record for the
+product of their polynomials. -/
   productKeys : ∀ i < p.size, ∀ j < q.size,
     (Packing.find entries ((p.coeff i).polynomial * (q.coeff j).polynomial)).isSome = true
+  /-- For each such pair, `read` respects the predecessor products and accumulator sums of that
+polynomial multiplication. -/
   products : ∀ i < p.size, ∀ j < q.size,
     Transport.Product read (p.coeff i).polynomial (q.coeff j).polynomial
+  /-- For each such pair, `entries` has a packing record for the sum of the polynomial of the
+schoolbook accumulator before step `(i, j)` and the polynomial of the coefficient product. -/
   sumKeys : ∀ i < p.size, ∀ j < q.size,
     (Packing.find entries
       ((Transport.productPrefix p q (i+j) i j).polynomial +
         (p.coeff i * q.coeff j).polynomial)).isSome = true
+  /-- For each such pair, `read` respects the predecessor coefficient sums of that accumulator
+addition. -/
   sums : ∀ i < p.size, ∀ j < q.size,
     Transport.Sum read (Transport.productPrefix p q (i+j) i j).polynomial
       (p.coeff i * q.coeff j).polynomial
@@ -204,8 +220,12 @@ theorem lift_product (entries : List (Packing context)) (read : E → K)
 /-- The exact original multiplication keys reached by coefficient scaling. -/
 structure ScalingData (entries : List (Packing context)) (read : E → K)
     (scalar : Element context) (p : DensePoly (Element context)) : Prop where
+  /-- For each coefficient of `p`, `entries` has a packing record for the product of the
+polynomials of `scalar` and that coefficient. -/
   keys : ∀ i < p.size,
     (Packing.find entries (scalar.polynomial * (p.coeff i).polynomial)).isSome = true
+  /-- For each such coefficient, `read` respects the predecessor products and accumulator sums
+of that polynomial multiplication. -/
   products : ∀ i < p.size, Transport.Product read scalar.polynomial (p.coeff i).polynomial
 
 /-- Lift the executed coefficient scaling from its original packing equations. -/
@@ -237,12 +257,19 @@ theorem eval_nat (entry : Packing context) (n : Nat)
 /-- Differentiation retains both the cast and multiplication at each reached index. -/
 structure DifferentiationData (entries : List (Packing context)) (read : E → K)
     (p : DensePoly (Element context)) : Prop where
+  /-- For each `i < p.size - 1`, `entries` has a packing record for the constant polynomial
+`C (i + 1)`. -/
   castKeys : ∀ i < p.size - 1,
     (Packing.find entries (DensePoly.C ((i + 1 : Nat) : E))).isSome = true
+  /-- For each such `i`, `read` sends the cast of `i + 1` in `E` to its cast in `K`. -/
   casts : ∀ i < p.size - 1, read ((i + 1 : Nat) : E) = ((i + 1 : Nat) : K)
+  /-- For each such `i`, `entries` has a packing record for the product of the polynomials of the
+element `i + 1` and of coefficient `i + 1` of `p`. -/
   productKeys : ∀ i < p.size - 1,
     (Packing.find entries ((((i + 1 : Nat) : Element context).polynomial) *
       (p.coeff (i + 1)).polynomial)).isSome = true
+  /-- For each such `i`, `read` respects the predecessor products and accumulator sums of that
+polynomial multiplication. -/
   products : ∀ i < p.size - 1,
     Transport.Product read (((i + 1 : Nat) : Element context).polynomial)
       (p.coeff (i + 1)).polynomial
@@ -269,14 +296,21 @@ theorem lift_differentiation (entries : List (Packing context)) (read : E → K)
 The recorded keys retain each actual source accumulator and coefficient. -/
 structure EvaluationData (entries : List (Packing context)) (read : E → K)
     (p : DensePoly (Element context)) (argument : Element context) : Prop where
+  /-- For each `i < p.size`, `entries` has a packing record for the product of the polynomials of
+the Horner accumulator after `i` steps and of `argument`. -/
   productKeys : ∀ i < p.size,
     (Packing.find entries ((Transport.hornerPrefix p argument i).polynomial *
       argument.polynomial)).isSome = true
+  /-- For each such `i`, `read` respects the predecessor products and accumulator sums of that
+polynomial multiplication. -/
   products : ∀ i < p.size,
     Transport.Product read (Transport.hornerPrefix p argument i).polynomial argument.polynomial
+  /-- For each such `i`, `entries` has a packing record for the sum of the polynomials of the
+accumulator times `argument` and of coefficient `p.size - 1 - i` of `p`. -/
   sumKeys : ∀ i < p.size,
     (Packing.find entries ((Transport.hornerPrefix p argument i * argument).polynomial +
       (p.coeff (p.size - 1 - i)).polynomial)).isSome = true
+  /-- For each such `i`, `read` respects the predecessor coefficient sums of that addition. -/
   sums : ∀ i < p.size,
     Transport.Sum read (Transport.hornerPrefix p argument i * argument).polynomial
       (p.coeff (p.size - 1 - i)).polynomial

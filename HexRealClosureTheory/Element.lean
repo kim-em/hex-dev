@@ -349,6 +349,7 @@ theorem inverse?_sound {context : Nat} {d : Root context} (a b : Element d)
   intro hv
   exact ha ((eq_zero_iff a).mpr hv)
 
+/-- Element division divides values. -/
 theorem value_div {context : Nat} {d : Root context} (a b : Element d) :
     (a / b).value = a.value / b.value := by
   change (mul a (inv b)).value = a.value / b.value
@@ -378,6 +379,7 @@ theorem sign_sound {context : Nat} {d : Root context} (a : Element d) :
         lt_of_le_of_ne (le_of_not_gt hn) (Ne.symm hz)
       simp [hn, hz, sign_eq_one_iff.mpr hp]
 
+/-- The computed sign of an element is `0` exactly when the element is zero. -/
 theorem sign_zero_iff {context : Nat} {d : Root context} (a : Element d) :
     a.sign = 0 ↔ a = 0 := by
   rw [sign, Hex.RealAlgebraicNumber.sign_eq]
@@ -500,6 +502,7 @@ theorem Element.toValue_val {context : Nat} {d : Root context}
     (a : Element d) : a.toValue.val = a.value := by
   simp [Element.toValue]
 
+/-- `toValue` identifies two elements exactly when the equality test `Element.equal` succeeds. -/
 theorem Element.toValue_eq_iff {context : Nat} {d : Root context}
     (a b : Element d) : a.toValue = b.toValue ↔ Element.equal a b = true := by
   rw [Element.equal_iff]
@@ -509,6 +512,7 @@ theorem Element.toValue_eq_iff {context : Nat} {d : Root context}
   · intro h
     exact Subtype.ext h
 
+/-- Every member of `Value d` is the value of some element. -/
 theorem Element.toValue_surjective {context : Nat} {d : Root context} :
     Function.Surjective (Element.toValue (d := d)) := by
   intro x
@@ -533,6 +537,7 @@ theorem Element.toValue_eq_zero_iff {context : Nat} {d : Root context}
     subst a
     exact Element.toValue_zero (d := d)
 
+/-- `toValue` sends the unit element to one. -/
 theorem Element.toValue_one {context : Nat} {d : Root context} :
     (1 : Element d).toValue = 1 := by
   apply Subtype.ext
@@ -544,10 +549,12 @@ theorem Element.toValue_add {context : Nat} {d : Root context}
     (a b : Element d) : (a + b).toValue = a.toValue + b.toValue :=
   Subtype.ext (Element.value_add a b)
 
+/-- `toValue` commutes with negation. -/
 theorem Element.toValue_neg {context : Nat} {d : Root context}
     (a : Element d) : (-a).toValue = -a.toValue :=
   Subtype.ext (Element.value_neg a)
 
+/-- `toValue` commutes with subtraction. -/
 theorem Element.toValue_sub {context : Nat} {d : Root context}
     (a b : Element d) : (a - b).toValue = a.toValue - b.toValue :=
   Subtype.ext (Element.value_sub a b)
@@ -562,10 +569,12 @@ theorem Element.toValue_inv {context : Nat} {d : Root context}
     (a : Element d) : a⁻¹.toValue = a.toValue⁻¹ :=
   Subtype.ext (Element.value_inv a)
 
+/-- `toValue` commutes with division. -/
 theorem Element.toValue_div {context : Nat} {d : Root context}
     (a b : Element d) : (a / b).toValue = a.toValue / b.toValue :=
   Subtype.ext (Element.value_div a b)
 
+/-- `toValue` commutes with the natural-number cast. -/
 theorem Element.toValue_natCast {context : Nat} {d : Root context} (n : Nat) :
     (n : Element d).toValue = (n : Value d) :=
   Subtype.ext (Element.value_natCast (d := d) n)
@@ -582,6 +591,7 @@ noncomputable def toValue {context : Nat} {d : Root context}
     {h : Root.Handle d} (a : Root.Handle.Value h) : Hex.RealClosure.Value d :=
   a.stored.toValue
 
+/-- The underlying real algebraic number of a cached coefficient's `toValue` is its value. -/
 theorem toValue_val {context : Nat} {d : Root context}
     {h : Root.Handle d} (a : Root.Handle.Value h) :
     a.toValue.val = a.value := by
@@ -605,6 +615,7 @@ theorem eq_zero_iff {context : Nat} {d : Root context}
       cases hs
       rfl
 
+/-- Addition of cached coefficients adds values. -/
 theorem value_add {context : Nat} {d : Root context}
     {h : Root.Handle d} (a b : Root.Handle.Value h) :
     (a + b).value = a.value + b.value := by
@@ -613,18 +624,21 @@ theorem value_add {context : Nat} {d : Root context}
   simpa only [Root.Handle.Value.value_eq, Root.Handle.Value.stored_add] using
     hv
 
+/-- The zero cached coefficient has value zero. -/
 theorem value_zero {context : Nat} {d : Root context}
     {h : Root.Handle d} :
     (0 : Root.Handle.Value h).value = 0 := by
   rw [Root.Handle.Value.value_eq, Root.Handle.Value.stored_zero]
   exact Element.value_zero
 
+/-- The unit cached coefficient has value one. -/
 theorem value_one {context : Nat} {d : Root context}
     {h : Root.Handle d} :
     (1 : Root.Handle.Value h).value = 1 := by
   rw [Root.Handle.Value.value_eq, Root.Handle.Value.stored_one]
   exact Element.value_one
 
+/-- Negation of cached coefficients negates values. -/
 theorem value_neg {context : Nat} {d : Root context}
     {h : Root.Handle d} (a : Root.Handle.Value h) :
     (-a).value = -a.value := by
@@ -660,6 +674,7 @@ theorem value_inv {context : Nat} {d : Root context}
   simpa only [Root.Handle.Value.value_eq, Root.Handle.Value.stored_inv] using
     hv
 
+/-- Division of cached coefficients divides values. -/
 theorem value_div {context : Nat} {d : Root context}
     {h : Root.Handle d} (a b : Root.Handle.Value h) :
     (a / b).value = a.value / b.value := by
@@ -674,6 +689,7 @@ theorem value_natCast {context : Nat} {d : Root context}
   rw [Root.Handle.Value.value_eq, Root.Handle.Value.stored_natCast]
   exact Element.value_natCast n
 
+/-- `toValue` on cached coefficients commutes with addition. -/
 theorem toValue_add {context : Nat} {d : Root context}
     {h : Root.Handle d} (a b : Root.Handle.Value h) :
     (a + b).toValue = a.toValue + b.toValue := by
@@ -682,6 +698,7 @@ theorem toValue_add {context : Nat} {d : Root context}
   rw [Root.Handle.Value.stored_add]
   exact Element.toValue_add a.stored b.stored
 
+/-- `toValue` on cached coefficients commutes with multiplication. -/
 theorem toValue_mul {context : Nat} {d : Root context}
     {h : Root.Handle d} (a b : Root.Handle.Value h) :
     (a * b).toValue = a.toValue * b.toValue := by
@@ -690,6 +707,8 @@ theorem toValue_mul {context : Nat} {d : Root context}
   rw [Root.Handle.Value.stored_mul]
   exact Element.toValue_mul a.stored b.stored
 
+/-- The sign of a cached coefficient is the sign of the real number denoted by its stored
+element's expression. -/
 theorem sign_sound {context : Nat} {d : Root context}
     {h : Root.Handle d} (a : Root.Handle.Value h) :
     a.sign = (SignType.sign a.stored.toExpression.denote : Int) := by

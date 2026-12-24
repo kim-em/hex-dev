@@ -30,20 +30,34 @@ variable [CommRing K] [DecidableEq K]
 /-- A domain on which interpretation preserves arithmetic. Closure supplies
 membership of reached accumulators; no equation outside this domain is required. -/
 structure Closed (read : E → K) (S : E → Prop) : Prop where
+  /-- `S` contains `0`. -/
   zero : S 0
+  /-- `S` is closed under addition. -/
   add : ∀ a b, S a → S b → S (a + b)
+  /-- `S` is closed under multiplication. -/
   mul : ∀ a b, S a → S b → S (a * b)
+  /-- `S` is closed under subtraction. -/
   sub : ∀ a b, S a → S b → S (a - b)
+  /-- `S` contains `1`. -/
   one : S 1
+  /-- `S` contains every natural-number cast. -/
   natCast : ∀ n : Nat, S (n : E)
+  /-- `read` sends `0` to `0`. -/
   read_zero : read 0 = 0
+  /-- `read` preserves the sum of two elements of `S`. -/
   read_add : ∀ a b, S a → S b → read (a + b) = read a + read b
+  /-- `read` preserves the product of two elements of `S`. -/
   read_mul : ∀ a b, S a → S b → read (a * b) = read a * read b
+  /-- `read` preserves the difference of two elements of `S`. -/
   read_sub : ∀ a b, S a → S b → read (a - b) = read a - read b
+  /-- `read` sends `1` to `1`. -/
   read_one : read 1 = 1
+  /-- `read` sends each natural-number cast in `E` to the same cast in `K`. -/
   read_natCast : ∀ n : Nat, read (n : E) = (n : K)
 
 omit [DecidableEq K] in
+/-- Every coefficient `p.coeff i` lies in a closed domain `S` once the stored coefficients
+(`i < p.size`) do, since coefficients beyond the size are `0`. -/
 theorem Closed.coefficient (read : E → K) (S : E → Prop) (data : Closed read S)
     (p : Hex.DensePoly E) (coefficients : ∀ i < p.size, S (p.coeff i)) (i : Nat) :
     S (p.coeff i) := by
