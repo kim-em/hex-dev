@@ -37,9 +37,15 @@ private def diagnostic (message : String) : MetaM Unit := do
 field. The base history supplies the reference; no ordinary-real specialization
 point or interpretation of raw expressions as a field is asserted here. -/
 structure NativeModels where
+  /-- The reference field `BaseContext.PackedContext.Realization.reference` of the validated base
+history. -/
   reference : Expr
+  /-- The carrier type `reference.Carrier` of the reference field. -/
   carrier : Expr
+  /-- The packed contexts of the retained prefixes, from the base context to the full chain. -/
   prefixes : Array Expr
+  /-- For each entry of `prefixes`, its `Tower.Model` in `carrier`, with the reference field
+instances bound by `let`. -/
   models : Array Expr
 
 private def check (value expected : Expr) : MetaM Unit := withExporting (isExporting := false) do

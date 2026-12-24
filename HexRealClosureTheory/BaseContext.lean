@@ -259,6 +259,9 @@ theorem RealContext.source_correct
   · exact hc
 
 omit [Field K] in
+/-- The source for registering `nextKey` over `parent.constant key present sp ap` meets every
+positive requested width: its coefficient bounds by the approximation progress proof `ap`, and
+its constant bounds by `hw`, the same property of the registered provider for `nextKey`. -/
 theorem RealContext.source_width (nextKey : ConstantKey)
     (nextPresent : (registry nextKey).isSome = true)
     (hw : ∀ δ, 0 < δ → ((registry nextKey).get nextPresent δ).width ≤ δ) :
@@ -304,18 +307,28 @@ theorem RealContext.constant_zero
 
 variable (h : Real.Valid (parent.source key present))
 
+/-- For a registration built with the field-dictionary compatibility `compatible` and the source
+validity `h`, approximation correctness `ha` identifies the executable sign of a fraction over
+`RealContext.register` with the sign of the transported fraction evaluated at `τ` through `ι`. -/
 theorem RealContext.register_sign
     (ha : ApproximationCorrect ι τ (parent.source key present)) (f : RationalFn K) :
     (⟨f⟩ : Element (.real (RealContext.register compatible parent key present h))).sign =
       sgn (Real.eval ι τ (modelFraction compatible f)) :=
   parent.constant_sign compatible key present _ _ ha f
 
+/-- For a registration built with the field-dictionary compatibility `compatible` and the source
+validity `h`, approximation correctness `ha` ensures that the bounds computed over
+`RealContext.register` at every rational request enclose the transported fraction evaluated at `τ`
+through `ι`. -/
 theorem RealContext.register_contains
     (ha : ApproximationCorrect ι τ (parent.source key present)) (f : RationalFn K) (δ : Rat) :
     Contains ((RealContext.register compatible parent key present h).approx f δ)
       (Real.eval ι τ (modelFraction compatible f)) :=
   parent.constant_contains compatible key present _ _ ha f δ
 
+/-- For a registration built with the field-dictionary compatibility `compatible` and the source
+validity `h`, approximation correctness `ha` and relative transcendence `ht` imply that a fraction
+element over `RealContext.register` has executable sign `0` exactly when it is zero. -/
 theorem RealContext.register_zero
     (ha : ApproximationCorrect ι τ (parent.source key present))
     (ht : Real.RelativeTranscendence ι τ) (f : RationalFn K) :

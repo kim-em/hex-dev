@@ -87,12 +87,20 @@ owners, and predecessor cache. No independent coefficient agreement is required.
 structure Shared.Model {contexts : List (Context registry)} (shared : Shared base contexts)
     (following : base.Realization) (reference : Tower.Model (Context.ofBase base) R)
     (reader : OwnerReader registry R := OwnerReader.ordered following reference) where
+  /-- The model of the shared target context. -/
   target : Tower.Model shared.input.context R
+  /-- The owner reader returns `target` as its model of the shared target context. -/
   canonical : reader.read shared.input.context = some target
+  /-- `target` sends the image of each base value under the input conversion to the value that
+`reference` assigns to it. -/
   input : ∀ a, target.value (shared.input.value a) = reference.value a
+  /-- Models of every original owner, each with its inclusion into the shared target modelled
+in `target`. -/
   owners : Inclusions.Models target shared.maps
+  /-- For each original owner, the owner reader returns the model of it recorded in `owners`. -/
   canonicalOwners : ∀ index : Fin contexts.length,
     reader.read (contexts[index]) = some (owners.get index).1
+  /-- Models in `target` of every entry of the shared inclusion cache. -/
   cache : InclusionCache.Models following reference target shared.cache reader
 
 private theorem Shared.Model.suffix

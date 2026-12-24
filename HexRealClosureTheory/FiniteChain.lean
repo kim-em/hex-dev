@@ -71,8 +71,12 @@ private def retainOwner (owner : Expr) : MetaM Expr := do
 /-- The staged base and actual algebraic owners retained by a native packed
 tower, in predecessor order. Extraction does not rebuild root contexts. -/
 structure NativeChain where
+  /-- The caller's packed tower context expression. -/
   context : Expr
+  /-- The retained expression for the staged base context at the bottom of the chain. -/
   base : Expr
+  /-- The retained algebraic owner contexts, one per root constructor, in predecessor order
+(the owner adjoined directly to the base first). -/
   owners : Array Expr
   /-- Ordinary-kernel equalities linking the caller's context and every
   retained base/owner definition to the expressions extracted from it. -/

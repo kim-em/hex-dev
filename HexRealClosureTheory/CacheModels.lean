@@ -43,8 +43,12 @@ provider-history factory, rather than an independently chosen interpretation. -/
 structure EntryModel {source destination : Context registry}
     (target : Tower.Model destination R) (inclusion : Inclusion source destination)
     (reader : OwnerReader registry R := OwnerReader.ordered following reference) where
+  /-- The model of the source context. -/
   original : Tower.Model source R
+  /-- The owner reader returns `original` as its model of the source context. -/
   produced : reader.read source = some original
+  /-- The target model sends the image of each source value under the inclusion to the value
+that `original` assigns to it. -/
   value : ∀ a, target.value (inclusion.value a) = original.value a
 
 /-- Every actual cache entry has its factory-derived owner interpretation and

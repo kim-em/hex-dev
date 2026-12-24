@@ -109,6 +109,7 @@ theorem map_mul {first second : F} (left : first ∈ interpretation.domain)
   rw [map_mem _ _ (interpretation.domain.mul_mem left right), map_mem _ _ left, map_mem _ _ right]
   exact interpretation.value.map_mul ⟨first, left⟩ ⟨second, right⟩
 
+/-- The total reader preserves the negation of a coefficient in the domain. -/
 theorem map_neg {coefficient : F} (member : coefficient ∈ interpretation.domain) :
     interpretation.map (-coefficient) = -interpretation.map coefficient := by
   rw [map_mem _ _ (interpretation.domain.neg_mem member), map_mem _ _ member]

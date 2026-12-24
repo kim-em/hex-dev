@@ -691,10 +691,12 @@ theorem Context.quotient_inv (a : Element context) :
     letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi
     Quotient.mk S a⁻¹ = (Quotient.mk S a)⁻¹ := rfl
 
+/-- The zero of the quotient field is, by definition, the class of the executable zero. -/
 theorem Context.quotient_zero :
     letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi
     Quotient.mk S (0 : Element context) = 0 := rfl
 
+/-- The one of the quotient field is, by definition, the class of the executable one. -/
 theorem Context.quotient_one :
     letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi
     Quotient.mk S (1 : Element context) = 1 := rfl

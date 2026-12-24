@@ -40,8 +40,13 @@ private def diagnostic (message : String) : MetaM Unit := do
 The callback receives equal cached predecessor operations and a strict codec.
 Fuel bounds discovery; exhausted or unregistered evidence remains an error. -/
 structure NativeAssembly where
+  /-- The original owners, indexed by depth in predecessor order. -/
   factory : NativeFactory
+  /-- Build the optional scalar sign reader expression at a depth from the predecessor operations,
+a graph codec, a polynomial, a claimed sign and a JSON packet. -/
   read : Nat → NativeOperations → Expr → Expr → Expr → Expr → MetaM Expr
+  /-- The fuel passed to `collectMany`: the maximum number of predecessor records it adds per
+call. -/
   fuel : Nat := 500
 
 private initialize recordCache : EnvExtension (PHashMap (Array Expr) Expr) ←
