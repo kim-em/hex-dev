@@ -507,8 +507,9 @@ tag := "hex-real-tactic-options"
 
 `rcf` tries five methods in a fixed order and stops at the first that proves
 the goal. Automatic dispatch skips a method whose shape requirement the goal
-does not meet; the requirements are those of the table, as checked by
-{ref "hex-real-tactic-dispatch"}[the shape scan].
+does not meet, as checked by {ref "hex-real-tactic-dispatch"}[the shape scan].
+The degree bound of virtual substitution is not part of that scan: the method
+checks it itself, for each variable as it is eliminated.
 
 :::table +header
 * * Method and option
@@ -519,7 +520,8 @@ does not meet; the requirements are those of the table, as checked by
 * * Positivstellensatz, `.psatz`
   * one block of `∀` at the head, or no quantifier, over a polynomial body
 * * virtual substitution, `.virtualSubst`
-  * any quantifiers; degree at most two in each eliminated variable
+  * any quantifiers; in general, degree at most two in each eliminated
+    variable
 * * cylindrical algebraic coverings, `.nra`
   * one block of `∀` or of `∃` at the head, or no quantifier, any degree; an
     `∃` block may not mention parameters
@@ -531,6 +533,9 @@ Four of the methods are also tactics of their own: the univariate method is
 `rcf` of {ref "hex-rcf"}[HexRCF], and the others are
 {ref "hex-virtual-subst"}[`virtual_subst`], {ref "hex-coverings"}[`nra`] and
 {ref "hex-cad"}[`cad`]. The Positivstellensatz method has no tactic of its own.
+Virtual substitution also eliminates a variable of any degree that a conjunct
+`b x + c = 0`, with `b` a nonzero integer, determines, and it hands a sentence
+in one variable to the univariate method whatever its degree.
 
 The options are:
 
@@ -585,8 +590,9 @@ To spend more time on a goal:
 
 * write `set_option maxHeartbeats N in` before the declaration. Inside the
   proof, as a tactic, `set_option maxHeartbeats` does not change the
-  elaborator's limit of the running declaration; it changes only the limit
-  the kernel applies when it checks the proof;
+  elaborator's limit of the running declaration; it changes the limit the
+  kernel applies when it checks the proof, and the coefficient limits that
+  grow with the heartbeat limit (see {ref "hex-real-tactic-limits"}[limits]);
 * pin the method you expect to succeed, with `(method := .m)`, so that no
   time is spent on the others. A pinned method runs with the declaration's
   own budget.
@@ -694,17 +700,19 @@ SPECs of the individual libraries list the remaining internal limits.
 * * `nra`, `cad`
   * `dense coefficients`: the dense coefficient arrays of an input polynomial,
     checked before the search or the projection; the report of `rcf` keeps
-    its remedy, a larger heartbeat limit
+    its remedy (below)
   * grows with the heartbeat limit (below)
 * * `nra`, `cad`
   * `projection coefficients`: the dense coefficient arrays of a projection
     polynomial, checked before it is factored; the report of `rcf` keeps its
-    remedy, a larger heartbeat limit
+    remedy (below)
   * grows with the heartbeat limit (below)
 :::
 
 The three limits that grow with the heartbeat limit are `maxHeartbeats` × 1000,
-or 200000000 under `maxHeartbeats 0`.
+or 200000000 under `maxHeartbeats 0`. A larger `maxHeartbeats` raises them;
+since `maxHeartbeats 0` counts as 200000 here, raising them from there needs a
+value above 200000.
 
 Two examples of a method declining a step it could not interrupt:
 
