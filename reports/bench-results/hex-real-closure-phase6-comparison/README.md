@@ -76,18 +76,19 @@ Each of these medians lies near one of two levels, about 95 µs and about 126 µ
 
 ## Generated code
 
-Three commits follow the candidate. `7419f591ab` adds docstrings to private helpers in six
-modules. `e2365989a4` removes `Conversion.extendBase` and `Conversion.extendBase_context` from
-`TowerInclusion` and changes a docstring in `TowerCache`. `e544674347` changes the docstring of
-the private `Tower.findCachedRoot` in `TowerCache` again. The generated code of each commit was
-compared with that of the previous one. The C classifiers replace every local-variable
-identifier `v_<name>_<n>_` by one token. For IR declarations whose lines differ, the
-first normalization tested is renumbering variables and join points (`x_N`, `block_N`) in order
-of first occurrence. Failing that, they erase those numbers and compare the declaration's lines as a multiset; the
-join-point test also sorts each join point's parameter list before sorting all lines, jump
-lines included. These multiset tests do not check control flow or that the arguments of a jump
-correspond to the parameters of its target. The results below are the classifiers' labels,
-that is, equality under these normalizations.
+Three commits after the candidate change Lean source. `7419f591ab` adds docstrings to private
+helpers in six modules. `e2365989a4` removes `Conversion.extendBase` and
+`Conversion.extendBase_context` from `TowerInclusion` and changes a docstring in `TowerCache`.
+`e544674347` changes the docstring of the private `Tower.findCachedRoot` in `TowerCache`
+again. The generated code of each commit was compared with that of the previous one. The C
+classifiers replace every local-variable identifier `v_<name>_<n>_` by one token. For IR
+declarations whose lines differ, the first normalization tested is renumbering variables and
+join points (`x_N`, `block_N`) in order of first occurrence. Failing that, they erase those
+numbers and compare the declaration's lines as a multiset; the join-point test also sorts each
+join point's parameter list before sorting all lines, jump lines included. These multiset
+tests do not check control flow or that the arguments of a jump correspond to the parameters
+of its target. The results below are the classifiers' labels, that is, equality under these
+normalizations.
 
 `1486aa01c1` → `7419f591ab`, with [scripts/cclass.py](scripts/cclass.py) for C and
 [scripts/irclass2.py](scripts/irclass2.py), which loads [scripts/irclass.py](scripts/irclass.py),
@@ -124,8 +125,10 @@ numeric-literal test, for the IR
 
 `e2365989a4` → `e544674347`: all 157 C files are byte-identical
 ([c-check/e544674347/c-cmp.txt](c-check/e544674347/c-cmp.txt)), and so is the IR of
-`TowerCache`. The edited docstring is on a private definition, so the build of `e544674347`
-recompiled only `TowerCache` and the lint target.
+`TowerCache` ([c-check/e544674347/ir-cmp.txt](c-check/e544674347/ir-cmp.txt)). The edited
+docstring is on a private definition, so the build of `e544674347` recompiled only
+`TowerCache` and the lint target
+([c-check/e544674347/built.txt](c-check/e544674347/built.txt)).
 
 No benchmark or conformance driver refers to `extendBase`. The timings are those of
 `1486aa01c1`. In the modules checked at each step, every common IR declaration was identical
