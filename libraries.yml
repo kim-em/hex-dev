@@ -741,7 +741,7 @@ libraries:
     mathlib: true
     tauceti: true
     proof_probes: [bench/HexRealCoefficients/ProofProbe]
-    done_through: 3
+    done_through: 4
     status: active
   HexSignDet:
     deps: [HexSturm, HexPoly, HexMatrix, HexRowReduce, HexRank]
