@@ -39,8 +39,8 @@ structure CacheResult.Model {previous original : Context registry}
   target : Tower.Model result.target R
   /-- `target` is the interpretation that `reader` assigns to `result.target`. -/
   produced : reader.read result.target = some target
-  /-- The predecessor inclusion `result.inclusion` carries each value of `old` to the same
-element of `R` under `target`. -/
+  /-- `target` sends the image under `result.inclusion` of each value of `previous` to the
+element of `R` that `old` assigns to it. -/
   previous : ∀ a, target.value (result.inclusion.value a) = old.value a
   /-- The inclusion `result.original` of the original owner preserves that owner's
 `reader` interpretation in `target`. -/

@@ -39,7 +39,7 @@ structure ReductionStepData (entries : List (Packing context)) (records : List (
   /-- If `p` is nonempty, its leading stored coefficient has a cached sign record in
 `records`. -/
   head : ValueSign.LeadingData records p
-  /-- The packing keys and predecessor arithmetic of the step's product identity
+  /-- The packing records and predecessor arithmetic of the step's product identity
 `leftScale * (prev * factor) = quotient * p + rightScale * next`. -/
   identity : ProductIdentityData entries read p prev factor step.next
     step.witness.leftScale step.witness.quotient step.witness.rightScale

@@ -261,7 +261,7 @@ theorem RealContext.source_correct
 omit [Field K] in
 /-- If the registered provider for `nextKey` meets every positive requested width (`hw`), then
 so does the source for registering `nextKey` over `parent.constant key present sp ap`; its
-coefficient enclosures meet requested widths unconditionally. -/
+coefficient enclosures meet requested widths with no further hypothesis. -/
 theorem RealContext.source_width (nextKey : ConstantKey)
     (nextPresent : (registry nextKey).isSome = true)
     (hw : ∀ δ, 0 < δ → ((registry nextKey).get nextPresent δ).width ≤ δ) :
