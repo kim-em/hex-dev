@@ -8,6 +8,7 @@ module
 public import HexRealClosure.Algebraic
 public import HexRealClosureTheory.Scaled
 public import HexRealClosureTheory.ExceptDecidableEq
+public import HexRealClosureTheory.Sign
 public import HexSignDetTheory.QueryHandle
 public import HexPolyTheory.Interpret
 public import HexPolyTheory.Pseudo
@@ -208,16 +209,6 @@ private theorem sign_neg_iff (x : K) : (SignType.sign x : Int) = -1 ↔ x < 0 :=
   · intro h
     rw [sign_eq_neg_one_iff.mpr h]
     rfl
-
-omit [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K] in
-private theorem sign_zero_iff (x : K) : (SignType.sign x : Int) = 0 ↔ x = 0 := by
-  constructor
-  · intro h
-    have sign : SignType.sign x = 0 := by
-      cases chosen : SignType.sign x <;> simp [chosen] at h ⊢
-    exact sign_eq_zero_iff.mp sign
-  · intro h
-    simp [h]
 
 omit [DecidableEq K] [IsRealClosed K] in
 private theorem linear_lower_sign {a b lower upper x : K}
@@ -426,7 +417,7 @@ theorem Context.rootSide_spec (context : Context E Ctx coeffSign parent)
   simp only [atRoot, atUpper] at accepted
   split at accepted
   · rename_i zero
-    have hcz : H.eval c = 0 := (sign_zero_iff _).mp zero
+    have hcz : H.eval c = 0 := (cast_sign_eq_zero _).mp zero
     have hcx := unique c inside.1 inside.2 hcz
     rw [← Option.some.inj accepted, ← hcx, hroot]
     simp
@@ -494,12 +485,12 @@ theorem Context.intervalSign?_spec (context : Context E Ctx coeffSign parent)
     split at accepted
     · rename_i zero
       have equal : coeffSign (p.eval b) = sign := Option.some.inj accepted
-      have left := (sign_zero_iff _).mp ((atEndpoint a).symm.trans zero)
+      have left := (cast_sign_eq_zero _).mp ((atEndpoint a).symm.trans zero)
       rw [← equal, atEndpoint b, linear_lower_sign bounds left]
     · split at accepted
       · rename_i zero
         have equal : coeffSign (p.eval a) = sign := Option.some.inj accepted
-        have right := (sign_zero_iff _).mp ((atEndpoint b).symm.trans zero)
+        have right := (cast_sign_eq_zero _).mp ((atEndpoint b).symm.trans zero)
         rw [← equal, atEndpoint a, linear_upper_sign bounds right]
       · split at accepted
         · cases accepted
@@ -647,21 +638,11 @@ theorem sign_spec (a : Element context) :
     rw [← p.checked]
     exact context.signPoly_spec f hz h1 ha hs hm hnat hsign hn hi p.polynomial
 
-omit [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K] in
-private theorem int_sign_zero (x : K) : (SignType.sign x : Int) = 0 ↔ x = 0 := by
-  constructor
-  · intro h
-    apply sign_eq_zero_iff.mp
-    cases hx : SignType.sign x <;> simp_all
-  · intro h
-    subst x
-    simp only [_root_.sign_zero, SignType.coe_zero]
-
 include hn hi in
 /-- Zero is canonical even though nonzero representatives need not be. -/
 theorem denote_eq_zero (a : Element context) :
     a.denote f hz h1 ha hs hm hnat hsign = 0 ↔ a = 0 := by
-  rw [← int_sign_zero, ← a.sign_spec f hz h1 ha hs hm hnat hsign hn hi]
+  rw [← cast_sign_eq_zero, ← a.sign_spec f hz h1 ha hs hm hnat hsign hn hi]
   exact a.sign_eq_zero
 
 include hn hi in
@@ -675,7 +656,7 @@ theorem denote_ofPoly (p : DensePoly E) :
   by_cases hzero : context.signPoly (context.reduce p) = 0
   · simp only [hzero, ↓reduceDIte]
     have hv : context.evalPoly f hz h1 ha hs hm hnat hsign (context.reduce p) = 0 := by
-      apply (int_sign_zero _).mp
+      apply (cast_sign_eq_zero _).mp
       rw [← context.signPoly_spec f hz h1 ha hs hm hnat hsign hn hi]
       exact hzero
     rw [context.evalPoly_zero f hz h1 ha hs hm hnat hsign,
@@ -746,7 +727,7 @@ of the values in `K`, not of the stored representatives. -/
 theorem equal_spec (a b : Element context) : a.equal b = true ↔
     a.denote f hz h1 ha hs hm hnat hsign = b.denote f hz h1 ha hs hm hnat hsign := by
   rw [equal, decide_eq_true_eq, sign_spec f hz h1 ha hs hm hnat hsign hn hi,
-    int_sign_zero, denote_sub f hz h1 ha hs hm hnat hsign hn hi, sub_eq_zero]
+    cast_sign_eq_zero, denote_sub f hz h1 ha hs hm hnat hsign hn hi, sub_eq_zero]
 
 include hn hi in
 /-- If `f` also preserves negation and inversion (`hn`, `hi`), the element built from a
@@ -769,7 +750,7 @@ theorem compare_spec (a b : Element context) :
       else if a.denote f hz h1 ha hs hm hnat hsign = b.denote f hz h1 ha hs hm hnat hsign
         then .eq else .gt := by
   simp only [compare, sign_spec f hz h1 ha hs hm hnat hsign hn hi,
-    denote_sub f hz h1 ha hs hm hnat hsign hn hi, int_sign_neg, int_sign_zero,
+    denote_sub f hz h1 ha hs hm hnat hsign hn hi, int_sign_neg, cast_sign_eq_zero,
     sub_neg, sub_eq_zero]
 
 variable (hd : ∀ a b, f (a / b) = f a / f b)

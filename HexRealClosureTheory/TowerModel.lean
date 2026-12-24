@@ -157,16 +157,6 @@ section Order
 variable [DecidableEq K] [IsStrictOrderedRing K] {context : Context registry}
 
 omit [DecidableEq K] [IsStrictOrderedRing K] in
-private theorem sign_zero (a : K) : (SignType.sign a : Int) = 0 ↔ a = 0 := by
-  constructor
-  · intro h
-    apply sign_eq_zero_iff.mp
-    cases hs : SignType.sign a <;> simp_all
-  · intro h
-    subst a
-    simp
-
-omit [DecidableEq K] [IsStrictOrderedRing K] in
 private theorem sign_neg (a : K) : (SignType.sign a : Int) < 0 ↔ a < 0 := by
   rw [← (sign_eq_neg_one_iff (a := a))]
   cases SignType.sign a <;> decide
@@ -175,14 +165,14 @@ omit [IsStrictOrderedRing K] in
 /-- Executable context equality compares the interpreted mathematical values. -/
 theorem equal_spec (model : Model context K) (a b : context.Value) :
     context.equal a b = decide (model.value a = model.value b) := by
-  simp only [Context.equal, model.sign, model.sub, sign_zero, sub_eq_zero]
+  simp only [Context.equal, model.sign, model.sub, cast_sign_eq_zero, sub_eq_zero]
 
 /-- Executable comparison uses the order on the same mathematical values. -/
 theorem compare_spec (model : Model context K) (a b : context.Value) :
     context.compare a b =
       if model.value a < model.value b then .lt
       else if model.value a = model.value b then .eq else .gt := by
-  simp only [Context.compare, model.sign, model.sub, sign_neg, sign_zero,
+  simp only [Context.compare, model.sign, model.sub, sign_neg, cast_sign_eq_zero,
     sub_neg, sub_eq_zero]
 end Order
 

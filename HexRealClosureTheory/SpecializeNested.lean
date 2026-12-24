@@ -121,17 +121,11 @@ theorem evalFraction_zero (t : ℝ) : evalFraction (0 : Hex.RationalFn ℝ) t = 
   simpa only [evalMapped, Polynomial.map_id, evalFraction] using
     evalMapped_zero (RingHom.id ℝ) t
 
-private theorem cast_sign_zero (a : ℝ) : (SignType.sign a : Int) = 0 ↔ a = 0 := by
-  rcases lt_trichotomy a 0 with negative | rfl | positive
-  · simp [negative, negative.ne]
-  · simp
-  · simp [positive, positive.ne']
-
 /-- First-level data reflects zero on each actual stored coefficient. -/
 theorem CoefficientData.zero_iff {p : Polynomial (Hex.RationalFn ℝ)} {t : ℝ}
     (data : CoefficientData p t) (i : Nat) :
     evalFraction (p.coeff i) t = 0 ↔ p.coeff i = 0 := by
-  rw [← cast_sign_zero, (data i).2, Hex.OrderedFn.Infinitesimal.sign_eq_zero_iff]
+  rw [← cast_sign_eq_zero, (data i).2, Hex.OrderedFn.Infinitesimal.sign_eq_zero_iff]
 
 /-- The infinitesimal sign `Infinitesimal.sign orderSign q` over the base sign `orderSign` equals
 `orderSign q` computed in the linear order of `Hex.RationalFn ℝ`. -/
@@ -181,7 +175,7 @@ theorem nested_polynomials_near (polynomials : Finset (Polynomial (Hex.RationalF
   filter_upwards [stable] with second signs
   intro p hp
   have reflect (i : Nat) : f (p.coeff i) = 0 ↔ p.coeff i = 0 := by
-    rw [← cast_sign_zero, (coefficients p hp i).2,
+    rw [← cast_sign_eq_zero, (coefficients p hp i).2,
       Hex.OrderedFn.Infinitesimal.sign_eq_zero_iff]
   have integer := congrArg (fun s : SignType => (s : Int)) (signs p hp)
   rw [mapCoefficients_trailing f zero p reflect] at integer
@@ -205,7 +199,7 @@ theorem exists_nested_parameters (polynomials : Finset (Polynomial (Hex.Rational
   obtain ⟨second, hsecond, ordered, signs⟩ := exists_parameter mapped first hfirst
   refine ⟨first, hfirst, below, second, hsecond, ordered, fun p hp => ?_⟩
   have reflect (i : Nat) : f (p.coeff i) = 0 ↔ p.coeff i = 0 := by
-    rw [← cast_sign_zero, (coefficients p hp i).2,
+    rw [← cast_sign_eq_zero, (coefficients p hp i).2,
       Hex.OrderedFn.Infinitesimal.sign_eq_zero_iff]
   have stable := signs (mapCoefficients f zero p)
     (Finset.mem_image.mpr ⟨p, hp, rfl⟩)
@@ -976,7 +970,7 @@ theorem nested_fractions_near (fractions : Finset (Hex.RationalFn (Hex.RationalF
       (signs _ (Finset.mem_union_left _ (Finset.mem_image.mpr ⟨fraction, present, rfl⟩)))
       (signs _ (Finset.mem_union_right _ (Finset.mem_image.mpr ⟨fraction, present, rfl⟩)))
     refine ⟨guard, agreement, ?_⟩
-    rw [← cast_sign_zero, agreement, nested_sign_zero_iff]
+    rw [← cast_sign_eq_zero, agreement, nested_sign_zero_iff]
 
 /-- Before the second indeterminate is evaluated, one first-parameter
 neighborhood preserves all recorded signs, zero tests and arithmetic steps.

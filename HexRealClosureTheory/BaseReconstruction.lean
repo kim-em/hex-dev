@@ -7,6 +7,7 @@ module
 
 public import HexRealClosureTheory.BaseReconciliationModel
 public import HexRealClosureTheory.BaseFactory
+import all HexRealClosureTheory.BaseModels
 import all HexRealClosureTheory.BasePermutation
 
 public section
@@ -241,17 +242,6 @@ theorem RealPrefix.Model.reconstruct?_isSome {registry : Registry}
           RealContext.ofChain_chain] using
           not_congr (target.reorder?_isSome source.chain) |>.mp (by assumption)
 
-/-- If the keys of `model.context` are the real constant keys of the signature of `context`,
-then extending `model.context.finish` by the signature's number of infinitesimals gives
-`context`. -/
-private theorem reconstructed_prefix {registry : Registry} (model : RealPrefix.Model registry)
-    (context : PackedContext registry)
-    (keys : model.context.keys = context.signature.constants) :
-    model.context.finish.extend context.signature.infinitesimals = context := by
-  apply PackedContext.signature_inj
-  rw [PackedContext.extend_signature, RealPrefix.finish_signature, keys]
-  simp only [Nat.zero_add]
-
 /-- Rebuild an actual source base from the target's provider realization and
 its native key/depth checks. Infinitesimals remain successive formal variables. -/
 noncomputable def PackedContext.Realization.reconstruct? {registry : Registry}
@@ -263,7 +253,7 @@ noncomputable def PackedContext.Realization.reconstruct? {registry : Registry}
       let produced := Option.mem_def.mp found.property
       let keys := (following.provider.reconstruct?_keys model source.realPrefix produced).trans
         (PackedContext.prefix_keys source)
-      reconstructed_prefix model source keys ▸ model.staged source.signature.infinitesimals
+      reconstruct_prefix model source keys ▸ model.staged source.signature.infinitesimals
   else none
 
 /-- Source-base reconstruction checks exactly the provider inclusion and

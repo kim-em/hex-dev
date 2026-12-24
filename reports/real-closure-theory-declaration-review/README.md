@@ -163,8 +163,8 @@ Making `Yun.loop_bound_map` private also removes its `#print axioms` check. The 
 docstring on every private helper that encodes an invariant, an algorithmic choice or a
 non-trivial specification, and exempts routine private plumbing.
 [private.tsv](private.tsv) reviews the private declarations against that rule. It has one
-row for each of the 651 private declarations, other than `private initialize`, of
-`HexRealClosureTheory/` (578), `adapters/HexRealClosureTheory/` (10),
+row for each of the 641 private declarations, other than `private initialize`, of
+`HexRealClosureTheory/` (569), `adapters/HexRealClosureTheory/` (9),
 `conformance/HexRealClosureTheory/` (41) and `conformance/KernelReplay/` (22). It also has one
 row for each of the four deleted declarations.
 Each row gives the declaration's location, its disposition and, for a routine row, the
@@ -175,11 +175,11 @@ extensions used as caches, are not rows: five are in `HexRealClosureTheory/` and
 | Disposition | Count |
 | --- | ---: |
 | routine: fixture/test | 234 |
-| routine: aux step | 107 |
+| routine: aux step | 98 |
 | routine: trivial getter/abbrev | 15 |
 | routine: unfolding/rfl/simp lemma | 3 |
 | documented (existing docstring) | 61 |
-| documented (docstring added) | 231 |
+| documented (docstring added) | 230 |
 | deleted: no use | 4 |
 
 - **fixture/test** rows are declarations of a test or conformance module. Twenty-six of
@@ -200,8 +200,9 @@ convention that other code reads, is relied on by a soundness lemma for its mean
 a choice such as a transparency setting, fuel, an ordering or a fast path. Doubtful rows are
 documented. The reason column of each routine row says why it is routine.
 
-A private name is local to its file. The four deleted declarations had no use in their own
-file, or in any other file of the four trees. Their locations are given at `cceea3368f`:
+Ordinary imports hide private names; `import all` makes them available in the importing
+module's private scope. The four deleted declarations had no use in their own file, or in any
+other file of the four trees. Their locations are given at `cceea3368f`:
 
 - the two `prefixContext` abbreviations of `GatherTests` and `BaseFactoryTests`;
 - `compare_eq` and `compare_gt` of `Sample`.

@@ -19,6 +19,7 @@ public import HexRealClosureTheory.BaseModels
 
 public import HexRealClosureTheory.BaseStagedReorder
 public import HexRealClosureTheory.Specialize
+public import HexRealClosureTheory.Sign
 public import HexRealClosureTheory.SignFacts
 public import HexRealClosureTheory.SignRequests
 public import HexRealClosureTheory.SignEvidence

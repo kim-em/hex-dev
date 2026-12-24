@@ -178,16 +178,6 @@ theorem polynomial_trailing (first : CoefficientMap F ℝ) (p : Hex.DensePoly F)
       (fun i => by simpa only [HexPolyTheory.coeff_toPolynomial] using all i),
     Hex.OrderedFn.Infinitesimal.lowestCoeff_eq]
 
-private theorem cast_sign_zero {A : Type} [Zero A] [LinearOrder A] (a : A) :
-    (SignType.sign a : Int) = 0 ↔ a = 0 := by
-  constructor
-  · intro zero
-    apply sign_eq_zero_iff.mp
-    cases sign : SignType.sign a <;> simp_all
-  · intro zero
-    subst a
-    simp
-
 private theorem coefficient_sign [LinearOrder F] (first : CoefficientMap F ℝ)
     (p : Hex.DensePoly F)
     (signs : ∀ i < p.size, (SignType.sign (first.map (p.coeff i)) : Int) =
@@ -219,7 +209,7 @@ theorem fractions_sign [LinearOrder F] [IsStrictOrderedRing F]
       (signs : ∀ i < p.size, (SignType.sign (first.map (p.coeff i)) : Int) =
         (SignType.sign (p.coeff i) : Int)) (i : Nat) (bound : i < p.size) :
       first.map (p.coeff i) = 0 ↔ p.coeff i = 0 := by
-    rw [← cast_sign_zero, signs i bound, cast_sign_zero]
+    rw [← cast_sign_eq_zero, signs i bound, cast_sign_eq_zero]
   obtain ⟨presentation, mappedNum, mappedDen⟩ :=
     fraction_presentation first q num den (reflect q.den denSigns)
   refine ⟨fractions_mem first q presentation, ?_⟩
