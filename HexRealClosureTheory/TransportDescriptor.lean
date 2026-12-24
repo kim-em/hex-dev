@@ -64,6 +64,7 @@ theorem derivativesFrom_polynomial (read : E → K) (zero : read 0 = 0)
     simp only [Hex.SignDet.derivativesFrom, List.map_cons]
     rw [ih p.derivative data.2, Ring.polynomial_derivative read zero p data.1.products]
 
+omit [One E] [Add E] [Sub E] in
 /-- Leading reflection fixes the length; finite derivative data fixes every row. -/
 theorem derivatives_polynomial (read : E → K) (zero : read 0 = 0)
     (p : Hex.DensePoly E) (data : DerivativeData read p p.natDegree) (head : Leading read p) :

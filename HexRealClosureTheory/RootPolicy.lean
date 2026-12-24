@@ -106,6 +106,7 @@ theorem factorEntries_yun (context : Ctx) (p : DensePoly E)
     exact Yun.check_factor_squarefree mapped (φ unit) mappedFactors _ present checked
 
 
+omit [Div E] in
 include hz h1 ha hs hm hnat hsign hn hi in
 /-- The policy changes the descriptors retained for a factor, while preserving
 its mathematical values and original positive multiplicity exactly. -/
@@ -209,6 +210,7 @@ theorem assemble_perm (context : Ctx) (p : DensePoly E)
           rw [same, oldSame]
           exact preserved
 
+omit [Div E] in
 include hz h1 ha hs hm hnat hsign hn hi in
 /-- Every factor run lists its roots in strictly increasing order under every
 policy. -/

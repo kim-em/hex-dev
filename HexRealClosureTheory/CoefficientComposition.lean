@@ -37,6 +37,7 @@ attribute [local instance 2000] Field.toGrindField
 variable {F G H : Type} [Field F] [Field G] [Field H]
 variable [DecidableEq F] [DecidableEq G] [DecidableEq H]
 
+omit [DecidableEq F] [DecidableEq G] in
 private theorem subtype_map (first : CoefficientMap F G) (a : first.domain) :
     first.map (first.domain.subtype a) = first.value a := by
   change first.map (a : F) = first.value a

@@ -110,6 +110,7 @@ theorem Root.compare_linear {context : Ctx}
       -φ (a.raw.head.coeff 0) - -φ (b.raw.head.coeff 0) by ring]
   exact signOrder_sub _ _
 
+omit [DecidableEq K] [IsRealClosed K] in
 include hs hsign in
 /-- Point comparisons denote the order in the common ambient field. -/
 theorem Root.compare_points {context : Ctx} (a b : E) :
@@ -117,6 +118,7 @@ theorem Root.compare_points {context : Ctx} (a b : E) :
   simp only [Root.compare, hsign, hs]
   exact signOrder_sub (φ a) (φ b)
 
+omit [Div E] in
 include hz h1 ha hs hm hnat hsign in
 /-- A successful selected-root/point order is its mathematical order. -/
 theorem Root.comparePoint_sound {context : Ctx}
@@ -140,6 +142,7 @@ theorem Root.comparePoint_sound {context : Ctx}
       simpa only [Root.comparePoint, shortcut, built, value, signOrder_sub] using accepted
     exact (Except.ok.inj same).symm
 
+omit [Div E] in
 include hz h1 ha hs hm hnat hsign in
 /-- The upstream selected-sign success theorem discharges the fallback. -/
 theorem Root.comparePoint_success (hn : ∀ a, φ (-a) = -φ a)

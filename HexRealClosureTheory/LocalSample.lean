@@ -195,7 +195,7 @@ theorem Family.regions_correct {polynomials : List parent.Poly} (family : Family
   | nil =>
     simp only [Family.regions, boundaries, List.mem_singleton] at present
     subst region
-    exact ⟨trivial, fun _ _ root member => False.elim (by simp [boundaries] at member)⟩
+    exact ⟨trivial, fun _ _ root member => False.elim (by simp at member)⟩
   | cons first rest =>
     rw [boundaries] at ordered
     simp only [Family.regions, boundaries, List.mem_cons] at present

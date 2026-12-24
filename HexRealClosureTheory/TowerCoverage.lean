@@ -80,6 +80,7 @@ noncomputable def nativePoly (model : Model context K) (p : Polynomial model.fie
     DensePoly context.Value :=
   Transport.polynomial model.representative (equiv.symm p)
 
+omit [IsStrictOrderedRing K] [IsRealClosed K] in
 /-- Interpreting `model.nativePoly p` recovers `p` with coefficients viewed in `K`. -/
 theorem nativePoly_value (model : Model context K) (p : Polynomial model.field) :
     interpret model.value model.zero_iff (model.nativePoly p) = p.map model.field.subtype := by

@@ -31,6 +31,7 @@ namespace Hex.RealClosure.CoefficientMap
 attribute [local instance 2000] Field.toGrindField
 variable {F G : Type} [Field F] [DecidableEq F] [Field G] [DecidableEq G]
 
+omit [DecidableEq G] in
 private theorem regular_derivative (interpretation : RealClosure.CoefficientMap F G)
     (p : Hex.DensePoly F)
     (regular : ∀ i < p.size, (p.coeff i) ∈ interpretation.domain) :

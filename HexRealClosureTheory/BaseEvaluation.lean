@@ -66,6 +66,7 @@ field, preserving the native operations rather than supplying a new model. -/
   exact RingEquiv.ofBijective (model.baseField base)
     ⟨(model.baseField base).injective, model.baseField_surjective base⟩
 
+omit [DecidableEq K] in
 /-- The equivalence reads exactly the stored native coefficient. -/
 theorem baseEquiv_symm (base : BaseContext.Context registry B sign)
     (model : Model (Context.base base) K) (a : (Context.base base).Value) :

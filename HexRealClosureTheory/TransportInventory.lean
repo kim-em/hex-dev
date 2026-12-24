@@ -194,6 +194,7 @@ theorem endpoint_data {read : E → K} {S : E → Prop} {sourceSign : E → Int}
   | negInf => exact ⟨trivial, (data p.leadingCoeff (by simp [endpointValues])).2.1⟩
   | posInf => exact ⟨trivial, (data p.leadingCoeff (by simp [endpointValues])).2.1⟩
 
+omit [DecidableEq K] in
 /-- For a `Closed` domain `S`, agreement on the inventory `query p f a b cert`, which takes the
 coefficients and endpoints from `p`, `f`, `a`, `b` and the chains from `cert`, supplies the finite
 transport premises `QueryData`. -/

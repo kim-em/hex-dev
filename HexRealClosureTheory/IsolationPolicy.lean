@@ -81,6 +81,7 @@ private theorem whole_roots (p : DensePoly E) (whole : Whole sign p) (x : K) :
   rw [whole.bound.2.1, whole.bound.2.2.1, whole.bound.2.2.2]
   simp only [Endpoint.map, inInterval_univ, and_true]
 
+omit [IsRealClosed K] in
 include hz h1 ha hs hm hn hi hnat hsign in
 /-- The actual retained route covers precisely the original polynomial's
 roots for every permitted choice, including whole-line BKR alone. -/

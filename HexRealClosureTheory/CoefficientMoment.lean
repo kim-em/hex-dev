@@ -46,6 +46,7 @@ private theorem regular_coefficients (interpretation : RealClosure.CoefficientMa
   rw [← coefficient]
   exact (q.coeff i).property
 
+omit [DecidableEq G] in
 private theorem regular_product (interpretation : RealClosure.CoefficientMap F G)
     (p q : Hex.DensePoly F)
     (hp : ∀ i < p.size, (p.coeff i) ∈ interpretation.domain)
@@ -58,6 +59,7 @@ private theorem regular_product (interpretation : RealClosure.CoefficientMap F G
     rw [Polynomial.map_mul, hP, hQ, HexPolyTheory.toPolynomial_mul]
   exact fun i _ => regular_coefficients interpretation (p * q) (P * Q) lift i
 
+omit [DecidableEq G] in
 private theorem regular_power (interpretation : RealClosure.CoefficientMap F G)
     (p : Hex.DensePoly F) (n : Nat)
     (hp : ∀ i < p.size, (p.coeff i) ∈ interpretation.domain) :
