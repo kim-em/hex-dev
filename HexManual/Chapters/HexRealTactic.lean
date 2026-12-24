@@ -511,25 +511,19 @@ does not meet; the requirements are those of the table, as checked by
 {ref "hex-real-tactic-dispatch"}[the shape scan].
 
 :::table +header
-* * Method
-  * Option
+* * Method and option
   * Goals
-* * univariate
-  * `.rcf`
+* * univariate, `.rcf`
   * one real quantifier, at the head, or none (a dummy one is added);
     closed constants allowed
-* * Positivstellensatz
-  * `.psatz`
+* * Positivstellensatz, `.psatz`
   * one block of `∀` at the head, or no quantifier, over a polynomial body
-* * virtual substitution
-  * `.virtualSubst`
+* * virtual substitution, `.virtualSubst`
   * any quantifiers; degree at most two in each eliminated variable
-* * cylindrical algebraic coverings
-  * `.nra`
+* * cylindrical algebraic coverings, `.nra`
   * one block of `∀` or of `∃` at the head, or no quantifier, any degree; an
     `∃` block may not mention parameters
-* * cylindrical algebraic decomposition
-  * `.cad`
+* * cylindrical algebraic decomposition, `.cad`
   * any formula, including `P ↔ R` with `R` quantifier-free
 :::
 
@@ -690,7 +684,7 @@ SPECs of the individual libraries list the remaining internal limits.
   * 100000; 1000000; 1000000
 * * virtual substitution
   * `dense residual coefficients`: a residual handed to the univariate method
-  * `maxHeartbeats` × 1000, or 200000000 under `maxHeartbeats 0`
+  * grows with the heartbeat limit (below)
 * * `nra`, `cad`
   * `exportDegree`: the degree of the number field a sample is exported in
   * 64
@@ -700,14 +694,17 @@ SPECs of the individual libraries list the remaining internal limits.
 * * `nra`, `cad`
   * `dense coefficients`: the dense coefficient arrays of an input polynomial,
     checked before the search or the projection; the report of `rcf` keeps
-    its remedy, a larger `maxHeartbeats`
-  * `maxHeartbeats` × 1000, or 200000000 under `maxHeartbeats 0`
+    its remedy, a larger heartbeat limit
+  * grows with the heartbeat limit (below)
 * * `nra`, `cad`
   * `projection coefficients`: the dense coefficient arrays of a projection
     polynomial, checked before it is factored; the report of `rcf` keeps its
-    remedy, a larger `maxHeartbeats`
-  * `maxHeartbeats` × 1000, or 200000000 under `maxHeartbeats 0`
+    remedy, a larger heartbeat limit
+  * grows with the heartbeat limit (below)
 :::
+
+The three limits that grow with the heartbeat limit are `maxHeartbeats` × 1000,
+or 200000000 under `maxHeartbeats 0`.
 
 Two examples of a method declining a step it could not interrupt:
 
