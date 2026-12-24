@@ -34,8 +34,12 @@ chain for its head, and a root cut transports pending cells to the quotient
 unchanged. The companion proves the cached count for every cell of an actual
 frontier. -/
 structure Cell (sign : E → Int) (p : DensePoly E) where
+  /-- The lower endpoint of the open interval. -/
   lower : E
+  /-- The upper endpoint of the open interval. -/
   upper : E
+  /-- The stored count. Frontier producers initialize it with `Sturm.countPrepared` and carry it
+  forward for cells that are not split. -/
   count : Int
 
 /-- Bind a pending cell to the deflated head after a root cut outside it. Its
@@ -44,12 +48,15 @@ endpoints and count are retained, with no new preparation or count. -/
     (head : DensePoly E) : Cell sign head :=
   ⟨cell.lower, cell.upper, cell.count⟩
 
+/-- Transport keeps the lower endpoint. -/
 @[simp] theorem Cell.transport_lower {sign : E → Int} {p : DensePoly E} (cell : Cell sign p)
     (head : DensePoly E) : (cell.transport head).lower = cell.lower := rfl
 
+/-- Transport keeps the upper endpoint. -/
 @[simp] theorem Cell.transport_upper {sign : E → Int} {p : DensePoly E} (cell : Cell sign p)
     (head : DensePoly E) : (cell.transport head).upper = cell.upper := rfl
 
+/-- Transport copies the stored count to the cell with the new head. -/
 @[simp] theorem Cell.transport_count {sign : E → Int} {p : DensePoly E} (cell : Cell sign p)
     (head : DensePoly E) : (cell.transport head).count = cell.count := rfl
 
@@ -281,11 +288,19 @@ and an ordered list of cells bound to that head and emitted coefficient roots.
 Every cell reuses the chain through `withEndpoints?`. -/
 structure Frontier (sign : E → Int) where
   private mk ::
+  /-- The current polynomial, after any root cuts. -/
   head : DensePoly E
+  /-- A prepared domain whose Sturm chain is reused to prepare each cell with its own endpoints. -/
   chain : Sturm.PreparedDomain E
+  /-- The chain has the frontier's sign and head. -/
   bound : chain.sign = sign ∧ chain.head = head
+  /-- The retained cells and emitted root cut points. Under the coefficient laws,
+  `Frontier.refine?_spec` proves that each interpreted position lies strictly to the left of
+  every later one after successful preparation and refinement. -/
   items : List (Item sign head)
+  /-- The number of bisection nodes used so far. -/
   nodes : Nat
+  /-- The frontier retains at least one cell. -/
   nonempty : cellsOf items ≠ []
 
 /-- The retained open cells, in increasing order. -/

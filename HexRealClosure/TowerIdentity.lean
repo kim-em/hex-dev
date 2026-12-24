@@ -100,10 +100,12 @@ def Chain.same? {E : Type} [Zero E] [DecidableEq E] [One E] [Add E] [Neg E]
                 rfl⟩
             else none
 
+/-- Check native context identity by `Chain.same?`, returning a proof of equality on success. -/
 def Context.same? (left right : Context registry) : Option (PLift (left = right)) := by
   cases left with
   | pack chain => exact chain.same? right
 
+/-- A chain is identified with its own packed context. -/
 theorem Chain.same?_self {E : Type} [Zero E] [DecidableEq E] [One E] [Add E] [Neg E]
     [Sub E] [Mul E] [Inv E] [Div E] [NatCast E]
     {sign : E → Int} {clean : E → Bool} {codec : SignDet.ValueCodec E}

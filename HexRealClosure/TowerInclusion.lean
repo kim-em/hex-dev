@@ -31,7 +31,10 @@ variable {registry : BaseContext.Registry}
 conversion records the actual native steps, and the equality identifies its
 returned target with the shared context. -/
 structure Inclusion (source target : Context registry) : Type 1 where
+  /-- The conversion from `source`, carrying its target context, value map, and proof of the
+  native transport steps. -/
   conversion : Conversion source
+  /-- The conversion ends at `target`. -/
   context_eq : conversion.context = target
 
 /-- Include one original value in the shared target. -/

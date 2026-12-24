@@ -33,9 +33,14 @@ structure Split (first : Suffix parent)
     (descriptor : SignDet.Descriptor first.context.Value Signature
       first.context.sign first.context.signature)
     (later : Suffix (first.context.adjoin descriptor).context) : Type 1 where
+  /-- The polynomial that re-encodes the split root level. -/
   head : DensePoly first.context.Value
+  /-- The checked re-encoding of the descriptor by `head`, on the same interval. -/
   encoding : SignDet.Reencoding descriptor head descriptor.raw.lower descriptor.raw.upper
+  /-- The reconstruction of every later level over the re-encoded level. -/
   rebuilt : Rebuilt (Conversion.refine first.context encoding) later
+  /-- The frame in the rebuilt final context. `Split.build?` fills it by transporting the input
+  values and polynomials and revalidating the input descriptors there. -/
   frame : Live.Frame rebuilt.result.context
 
 namespace Split

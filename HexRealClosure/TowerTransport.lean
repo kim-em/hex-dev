@@ -88,8 +88,11 @@ The erased proof records the native steps used to construct it. The transport
 constructors certify the exact source, target and value map; a public record
 constructor cannot supply an unrelated map or omit its native provenance. -/
 structure Conversion (source : Context registry) : Type 1 where
+  /-- The target context. -/
   context : Context registry
+  /-- The value map from `source` to the target. -/
   value : source.Value → context.Value
+  /-- The erased derivation of the value map from the native steps. -/
   checked : Transport source context value
 
 /-- Package a native conversion with its finite transport derivation. -/
@@ -444,13 +447,20 @@ native step. -/
 structure Rebuilt {source : Context registry} (initial : Conversion source)
     (original : Suffix source) : Type 1 where
   private mk ::
+  /-- The conversion from the original suffix's context to the rebuilt context. -/
   result : Conversion original.context
+  /-- The rebuilt suffix over the target of `initial`, with the new descriptors. -/
   suffix : Suffix initial.context
+  /-- The rebuilt suffix ends in the target of `result`. -/
   context_eq : suffix.context = result.context
+  /-- The erased trace pinning each new descriptor to its validated native step. -/
   checked : Rebuilds initial original result suffix
+  /-- The inclusion of the target of `initial` into the rebuilt context. -/
   includeValue : initial.context.Value → result.context.Value
+  /-- `includeValue` is the embedding along the rebuilt suffix, cast along `context_eq`. -/
   include_eq : ∀ a, includeValue a =
     _root_.cast (congrArg Context.Value context_eq) (suffix.embed a)
+  /-- The erased derivation of `includeValue`. -/
   includeChecked : Transport initial.context result.context includeValue
 
 /-- The cached inclusion of the entire initial context, with the native
@@ -460,6 +470,7 @@ def Rebuilt.input {source : Context registry} {initial : Conversion source}
     Conversion initial.context :=
   ⟨rebuilt.result.context, rebuilt.includeValue, rebuilt.includeChecked⟩
 
+/-- `Rebuilt.input` ends in the rebuilt context and its value map is `includeValue`. -/
 theorem Rebuilt.input_spec {source : Context registry} {initial : Conversion source}
     {original : Suffix source} (rebuilt : Rebuilt initial original) :
     rebuilt.input.context = rebuilt.result.context ∧

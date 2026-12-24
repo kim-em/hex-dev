@@ -35,7 +35,9 @@ open SignDet
 algebraic frame retains the literal selected-root descriptor and replay graph;
 short names and hashes never replace these fields. -/
 structure Signature where
+  /-- The signature of the base context. -/
   base : BaseContext.Signature
+  /-- The literal frame of each adjoined root, in order of adjunction. -/
   roots : List Literal
   deriving DecidableEq, Repr
 
@@ -47,12 +49,15 @@ instance (priority := high) : DecidableEq Signature := fun a b =>
   withPtrEqDecEq withPtrEq (fun _ _ _ _ => rfl) a b
     (fun _ => instDecidableEqSignature a b)
 
+/-- Encode the signature as an array containing the ordered constant keys as name-version pairs,
+the infinitesimal count, and the ordered root frames. -/
 @[expose] def Signature.literal (signature : Signature) : Literal :=
   .array (.cons (.array (Literals.ofList (signature.base.constants.map fun key =>
     .array (.cons (.string key.name) (.cons (.number key.version) .nil)))))
     (.cons (.number signature.base.infinitesimals)
       (.cons (.array (Literals.ofList signature.roots)) .nil)))
 
+/-- Append one root frame to a signature. -/
 @[expose] def Signature.extend (signature : Signature) (frame : Literal) : Signature :=
   { signature with roots := signature.roots ++ [frame] }
 
@@ -93,6 +98,7 @@ private theorem readKeys_write (keys : List BaseContext.ConstantKey) :
       some keys := by
   simpa [readKeys] using readKeysLoop_write keys []
 
+/-- `Signature.ofLiteral` inverts `Signature.literal`. -/
 theorem Signature.ofLiteral_literal (signature : Signature) :
     Signature.ofLiteral signature.literal = some signature := by
   cases signature with
@@ -115,6 +121,7 @@ def Signature.codec : ValueCodec Signature where
     | none => .error "unsupported signature literal"
     | some literal => require "invalid full signature" (Signature.ofLiteral literal)
 
+/-- `Signature.codec` is lawful: decoding inverts encoding. -/
 theorem Signature.codec_lawful : Signature.codec.Lawful := by
   intro signature
   simp [Signature.codec, Literal.ofJson_toJson, Signature.ofLiteral_literal, require]
@@ -167,6 +174,7 @@ Reading this token does not validate that signature or its selected roots. -/
     · split <;> simp_all
   · simp_all
 
+/-- `contextCodec parent` is lawful: decoding inverts encoding. -/
 theorem contextCodec_lawful (parent : Signature) : (contextCodec parent).Lawful := by
   intro context
   by_cases h : context = parent
@@ -245,6 +253,7 @@ inductive Context (registry : BaseContext.Registry) : Type 1
       {sign : E → Int} {clean : E → Bool} {codec : ValueCodec E} {binding : Signature}
       (chain : Chain registry E sign clean codec binding)
 
+/-- The value type of a context. -/
 @[expose, reducible] def Context.Value (context : Context registry) : Type := by
   cases context with
   | @pack E => exact E
@@ -280,22 +289,28 @@ inductive Context (registry : BaseContext.Registry) : Type 1
   cases context with
   | @pack E => change NatCast E; exact inferInstance
 
+/-- The full signature of a context. -/
 @[expose, reducible] def Context.signature (context : Context registry) : Signature := by
   cases context with
   | @pack _ _ _ _ _ _ _ _ _ _ _ _ _ _ binding => exact binding
 
+/-- The sign of a value of a context. -/
 @[expose, reducible] def Context.sign (context : Context registry) : context.Value → Int := by
   cases context with
   | @pack _ _ _ _ _ _ _ _ _ _ _ sign => exact sign
 
+/-- Test whether a value's stored representation is clean. A root extension reduces
+representatives when its defining polynomial is monic and every coefficient passes this test. -/
 @[expose, reducible] def Context.isClean (context : Context registry) : context.Value → Bool := by
   cases context with
   | @pack _ _ _ _ _ _ _ _ _ _ _ _ clean => exact clean
 
+/-- The JSON codec for values of a context. -/
 @[expose, reducible] def Context.codec (context : Context registry) : ValueCodec context.Value := by
   cases context with
   | @pack _ _ _ _ _ _ _ _ _ _ _ _ _ codec => exact codec
 
+/-- The codec of every context is lawful: decoding inverts encoding. -/
 theorem Context.codec_lawful (context : Context registry) : context.codec.Lawful := by
   cases context with
   | pack chain => exact chain.codec_lawful
@@ -321,6 +336,8 @@ private theorem Context.base_signature_proof {K : Type} [Lean.Grind.Field K] [De
     {sign : K → Int} (context : BaseContext.Context registry K sign) :
     (Context.base context).signature = ⟨context.signature, []⟩ := rfl
 
+/-- `Context.base` retains the original base signature and sets the tower's root-frame list to
+empty. -/
 theorem Context.base_signature {K : Type} [Lean.Grind.Field K] [DecidableEq K]
     {sign : K → Int} (context : BaseContext.Context registry K sign) :
     (Context.base context).signature = ⟨context.signature, []⟩ :=
@@ -331,12 +348,21 @@ selected generator. The old context and its values retain their ownership. -/
 structure Extension (parent : Context registry)
     (descriptor : Descriptor parent.Value Signature parent.sign parent.signature) : Type 1 where
   private mk ::
+  /-- The literal frame of the adjoined root. -/
   frame : Literal
+  /-- `frame` is the literal form of the descriptor's root data. -/
   encoded : Literal.ofJson (rootData parent.codec descriptor) = some frame
+  /-- The extended context. -/
   context : Context registry
+  /-- The extended signature is the parent's extended by `frame`. -/
   binding : context.signature = parent.signature.extend frame
+  /-- The embedding of the parent's values. -/
   embed : parent.Value → context.Value
+  /-- The generator of the extended context. -/
   generator : context.Value
+  /-- Pack a polynomial over `parent` at the selected generator. Apply the extension's reduction
+  rule, return canonical zero if the computed sign is zero, and otherwise store the resulting
+  polynomial with its sign. -/
   pack : DensePoly parent.Value → context.Value
 
 /-- The descriptor uses this context's exact value type, sign and signature.
