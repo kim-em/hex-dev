@@ -118,7 +118,8 @@ benchmarks (`bench/HexRCF`), not to this merge-gating module.
 * a false fixed-field verdict is reported only after its refutation replays;
   an ordinary replay failure is reported as a sentence that may be false, which
   is not a verdict, while heartbeat exhaustion, interruption and a failed
-  invariant propagate, and the replay leaves no declarations;
+  invariant propagate, and a declaration the replay adds is discarded on
+  success and on failure;
 * `CommonPrepare.prepare` accepts exactly the leaves whose source polynomial
   and square select their anchor, deduplicates repeated anchors (a single
   distinct anchor is its own generator), and gives each leaf its field
@@ -138,7 +139,8 @@ benchmarks (`bench/HexRCF`), not to this merge-gating module.
   the diagnostic, and the `FieldLiteral.throwRefuted` cases check how the
   report depends on the replay outcome;
 * `Coordinates.checkDomains` accepts prepared coordinates and refuses ones
-  whose original divisor proofs were dropped;
+  whose original divisor proofs were dropped, and so does `Coordinates.buildTotal`
+  before producing anything;
 * frozen certificates are rejected after tampering with signs, rows,
   coefficient subjects, provider versions, precision requests, divisor guards
   and enclosure observations;
@@ -398,7 +400,7 @@ end Common
 `FieldLiteral.throwRefuted` reports a false fixed-field verdict only once the refutation has
 replayed. An ordinary failure of the replay is reported as a sentence that may be false, which
 is not a verdict, with the replay's error appended; a failed invariant propagates unchanged,
-and the replay leaves no state. -/
+and a declaration the replay adds is discarded. -/
 
 section Refutation
 open Lean Meta
@@ -541,9 +543,14 @@ run_meta do
       unless [``propext, ``Classical.choice, ``Quot.sound].contains axiomName do
         throwError "{name} depends on {axiomName}"
 
--- `Coordinates.checkDomains` validates prepared coordinates and adds no declarations.
+-- `Coordinates.checkDomains` validates prepared coordinates and retains no declarations;
+-- `Coordinates.buildTotal` refuses coordinates whose divisor proofs were dropped before it
+-- produces anything.
 /--
-info: [none, none, some (rcf: prepared coefficient environment omitted an original divisor)]
+info: [none,
+ none,
+ some (rcf: prepared coefficient environment omitted an original divisor),
+ some (rcf: prepared coefficient environment omitted an original divisor)]
 -/
 #guard_msgs in
 run_meta do
@@ -557,8 +564,10 @@ run_meta do
   -- Typical: one original divisor `√2` with its proof; edge: no divisor; adversarial: the
   -- proof of the original divisor dropped.
   let before := (← getEnv).constants.map₂.toList.length
-  let results := [← domains guarded, ← domains plain,
-    ← domains {guarded with divisorProofs := #[]}]
+  let dropped := {guarded with divisorProofs := #[]}
+  let results := [← domains guarded, ← domains plain, ← domains dropped,
+    ← (try discard dropped.buildTotal; pure none
+      catch error => pure (some (← error.toMessageData.toString)))]
   unless (← getEnv).constants.map₂.toList.length == before do
     throwError "checkDomains retained declarations"
   logInfo m!"{results}"
