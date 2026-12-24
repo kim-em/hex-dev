@@ -1,0 +1,31 @@
+import HexVirtualSubst
+import Lean
+open Lean Meta
+
+/-- Every constant of a `HexVirtualSubst` module, with its kind and its direct references
+to constants of `Hex*` modules. -/
+def main : IO Unit := do
+  initSearchPath (← findSysroot)
+  let env ← importModules #[{ module := `HexVirtualSubst }] {} (trustLevel := 1024)
+  let mods := env.header.moduleNames
+  let isHex (n : Name) : Bool :=
+    match env.getModuleIdxFor? n with
+    | some i => (mods[i.toNat]!).getRoot.toString.startsWith "Hex"
+    | none => false
+  let modOf (n : Name) : String :=
+    match env.getModuleIdxFor? n with
+    | some i => (mods[i.toNat]!).toString
+    | none => ""
+  let h ← IO.FS.Handle.mk "dump.tsv" .write
+  for (n, ci) in env.constants.toList do
+    let m := modOf n
+    unless m == "HexVirtualSubst" || m.startsWith "HexVirtualSubst." do continue
+    let kind := match ci with
+      | .thmInfo _ => "thm" | .defnInfo _ => "def" | .axiomInfo _ => "axiom"
+      | .opaqueInfo _ => "opaque" | .inductInfo _ => "induct" | .ctorInfo _ => "ctor"
+      | .recInfo _ => "rec" | .quotInfo _ => "quot"
+    let mut refs : NameSet := ci.type.getUsedConstantsAsSet
+    if let some v := ci.value? (allowOpaque := true) then
+      refs := refs.union v.getUsedConstantsAsSet
+    let rs := refs.toList.filter isHex |>.map toString
+    h.putStrLn s!"{n}\t{kind}\t{m}\t{n.isInternalDetail}\t{" ".intercalate rs}"

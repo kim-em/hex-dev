@@ -1,0 +1,26 @@
+import Lean
+open Lean
+
+/-- For every constant of a downstream module, the `HexVirtualSubst` constants it references. -/
+def main : IO Unit := do
+  initSearchPath (← findSysroot)
+  let names := (← IO.FS.lines "down-mods.txt").filter (· ≠ "")
+  let imports := names.map fun s => ({ module := s.toName } : Import)
+  let env ← importModules imports {} (trustLevel := 1024)
+  let mods := env.header.moduleNames
+  let modOf (n : Name) : String :=
+    match env.getModuleIdxFor? n with
+    | some i => (mods[i.toNat]!).toString
+    | none => ""
+  let isExec (m : String) : Bool := m == "HexVirtualSubst" || m.startsWith "HexVirtualSubst."
+  let down : Std.HashSet String := names.foldl (·.insert ·) {}
+  let h ← IO.FS.Handle.mk "down-refs.txt" .write
+  let mut out : NameSet := {}
+  for (n, ci) in env.constants.toList do
+    unless down.contains (modOf n) do continue
+    let mut refs : NameSet := ci.type.getUsedConstantsAsSet
+    if let some v := ci.value? (allowOpaque := true) then
+      refs := refs.union v.getUsedConstantsAsSet
+    for r in refs.toList do
+      if isExec (modOf r) then out := out.insert r
+  for r in out.toList do h.putStrLn (toString r)
