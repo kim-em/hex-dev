@@ -17,8 +17,11 @@ reach through the type and value references. The roots are:
 - every backticked name in the SPEC and the library README ([spec-names.txt](spec-names.txt));
 - every word that the library's sources mark with one or two backticks, among them the names
   the meta code quotes to build a proof term ([quoted.txt](quoted.txt));
-- the `@[tactic]` elaborators and quoted readers of [attr.txt](attr.txt), which the tactic
-  framework uses without naming them;
+- the textual candidates of [attr.txt](attr.txt): the `@[command_elab]` elaborator
+  `elaborate` of `ReprProviderTests` and the sign-evidence readers and decoders that
+  conformance code quotes. Nine of the reader entries lack the trailing `?` of the reader's
+  name (`Context.readEvidenceWith`, for `Context.readEvidenceWith?`) and resolve to no
+  constant. The closure reaches each of those `?` readers from the other roots;
 - every constant of a test module in [testmods.txt](testmods.txt). These constants are roots
   and are not themselves review candidates;
 - every constant named by a Lean source outside the `HexRealClosureTheory/` directory: other
@@ -57,8 +60,8 @@ Some uses leave no constant in any term the audit reads:
 
 - a `rfl` lemma used by `simp` or `dsimp`;
 - a field read by dot notation in a file that does not open the namespace;
-- a use inside an `example`, `#guard_msgs` or `#print axioms` command, none of which adds a
-  constant to the environment.
+- a use inside an `example`, or inside a `#print axioms` check, with or without its
+  `#guard_msgs` wrapper. None of these adds a constant to the environment.
 
 Each constant outside the closure was therefore searched for by name across the repository,
 both by its last component as a word and by its qualified name. The readers listed in
@@ -102,7 +105,8 @@ built and read. Two kinds of field are kept although nothing reads them by proje
 - `Shared.Realized.coherent` and `Shared.Realized.baseFixed` are laws of a public conclusion
   structure. The SPEC promises that the exported reader satisfies every owner law of
   `Shared.Realized`, and both theorems that build the structure prove them.
-- The six fields of `KernelReplay.FiniteData.Reconstruction` belong to the result of
+- The six fields of `KernelReplay.FiniteData.Reconstruction` outside the closure belong to
+  the result of
   `FiniteData.reconstruct`. That function, `NativeChain.reconstruct` and
   `NativeChain.reconstructModels` are kept as the deferred native reconstruction contract of
   issue #11889. `NativeChain.reconstructModels` is `unsafe` and has no caller.
@@ -117,7 +121,7 @@ built and read. Two kinds of field are kept although nothing reads them by proje
   `RealChain.Realization` and `Inclusions.Models`;
 - `decEq` from `deriving instance DecidableEq for Except`.
 
-**delete.** Six declarations have no reader anywhere:
+**delete.** After these six deletions, no source outside `reports/` refers to any of them:
 
 - `Expression.candidate_mul_eq_one_of_split`, which `candidate_mul_eq_one_of_nonzero`
   supersedes. Its `#print axioms` check goes with it.
