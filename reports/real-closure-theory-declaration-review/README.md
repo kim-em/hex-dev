@@ -204,3 +204,41 @@ file, or in any other file of the four trees. Their locations are given at `ccee
 
 - the two `prefixContext` abbreviations of `GatherTests` and `BaseFactoryTests`;
 - `compare_eq` and `compare_gt` of `Sample`.
+
+## Phase 6 criteria
+
+The exit criteria of [PLAN/Phase6.md](../../PLAN/Phase6.md), with their evidence:
+
+- **Mathlib linter.** [LintTests.lean](../../HexRealClosureTheory/LintTests.lean) ends with
+  `#lint- docBlame docBlameThm in HexRealClosureTheory`. That command runs every default
+  linter, `docBlame` and `docBlameThm` on the declarations of the library's modules. The
+  `HexRealClosureTheoryLintTests` library builds the file (`ci: lib`). The
+  library and its adapters, conformance, kernel-replay and bench sources build without
+  linter warnings.
+- **Docstrings.** `docBlame` and `docBlameThm` cover the public declarations. Private
+  declarations are covered by the review under "Private declarations" above.
+- **Dead declarations.** The public constants are reviewed in
+  [dispositions.tsv](dispositions.tsv) and the private ones in [private.tsv](private.tsv).
+  Every declaration with no use is deleted, except public characterising lemmas of public
+  operations (listed in [dispositions.tsv](dispositions.tsv) with their operation) and the
+  #11889 contract described under **field** above.
+- **Performance regression.** Not applicable. `HexRealClosureTheory` has no benchmarked
+  computational path and no benchmark baseline: `bench/HexRealClosureTheory/` holds only the
+  proof probe. Its executable definitions are thin wrappers over `HexRealClosure` operations,
+  such as `Context.quotientCompare` and `Context.decodeEvidenceWith`, and its meta code,
+  including the deferred kernel-proof generator of
+  [#11889](https://github.com/kim-em/hex-dev/issues/11889), runs while proofs are elaborated.
+  The SPEC asks for no timing sweeps of ordinary theorem applications.
+- **Native computation.** None of the library, adapters, conformance, kernel-replay or bench
+  sources uses `native_decide`, `implemented_by`, `@[extern]` or `axiom`, as the SPEC requires
+  ("No `native_decide`, introduced axiom or trusted oracle is permitted"). The kernel-replay
+  audit `auditedAxioms` accepts only `propext`, `Classical.choice` and `Quot.sound`.
+- **Lean-checked claims.** Every exposed claim is a Lean theorem, including the real closedness
+  of the tower union (`Union.realClosed`). No claim relies on an external oracle. The library
+  makes no irreducibility claim: its towers carry no irreducibility hypothesis.
+
+`HexRealClosureTheory/` raises no `maxHeartbeats`. Raised limits remain only in six
+kernel-replay modules under `conformance/KernelReplay/`.
+
+The SPEC contracts still open are carried in
+[reports/deferrals/HexRealClosureTheory.md](../deferrals/HexRealClosureTheory.md).
