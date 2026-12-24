@@ -35,6 +35,8 @@ private theorem toPolynomial_natPow {K : Type} [Field K] [DecidableEq K]
   | zero => rw [Hex.DensePoly.natPow_zero, HexPolyTheory.toPolynomial_one, pow_zero]
   | succ n ih => rw [Hex.DensePoly.natPow_succ, HexPolyTheory.toPolynomial_mul, ih, pow_succ]
 
+/-- If mapping the polynomial `q` over the regular ring at `t` along its inclusion gives
+`HexPolyTheory.toPolynomial p`, then every coefficient of `p` is regular at `t`. -/
 private theorem regular_coefficients (embedding : F →+* ℝ) (t : ℝ)
     (p : Hex.DensePoly (Hex.RationalFn F)) (q : Polynomial (regularRing embedding t))
     (lift : q.map (regularRing embedding t).subtype = HexPolyTheory.toPolynomial p) :

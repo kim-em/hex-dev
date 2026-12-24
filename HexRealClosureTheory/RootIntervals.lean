@@ -37,6 +37,9 @@ variable {sign : E → Int} (hsign : ∀ a, sign a = (SignType.sign (φ a) : Int
 omit [Zero E] [DecidableEq E] [One E] [Add E] [Mul E] [NatCast E]
   [DecidableEq K] [IsRealClosed K] in
 include hs hsign in
+/-- If `x` lies below the interpreted endpoint `upper`, `y` lies above the interpreted endpoint
+`lower`, and `endpointsLE sign upper lower = true`, then `x < y`. Only finite endpoints `u` and `l`
+pass the check, and then `hs` and `hsign` give `φ u ≤ φ l`. -/
 private theorem endpointsLE_bound (upper lower : Endpoint E) (x y : K)
     (upperBound : match upper.map φ with
       | .posInf => True | .finite value => x < value | .negInf => False)

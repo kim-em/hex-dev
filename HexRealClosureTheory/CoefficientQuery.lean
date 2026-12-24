@@ -49,6 +49,9 @@ private theorem subIsZero_eq {K : Type} [Field K] [DecidableEq K]
 
 variable {F G : Type} [Field F] [DecidableEq F] [Field G] [DecidableEq G]
 
+/-- If the recurrence `leftScale • (f * p') = quotient * p + rightScale • c` of `step` holds and
+all coefficients involved lie in the domain of `interpretation`, then it holds after mapping
+`p`, `f`, `c`, the quotient and both scales by `interpretation`. -/
 private theorem initial_map (interpretation : RealClosure.CoefficientMap F G)
     (p f c : Hex.DensePoly (F)) (step : Hex.RemainderStep (F))
     (hp : ∀ i < p.size, p.coeff i ∈ interpretation.domain)
@@ -91,6 +94,9 @@ private theorem initial_map (interpretation : RealClosure.CoefficientMap F G)
     polynomial_map interpretation p P hP, polynomial_map interpretation f G hG,
     polynomial_map interpretation c C hC, polynomial_map interpretation step.quotient Q hQ] using evaluated
 
+/-- If `scale • a - q * b` is zero, the stored coefficients of `a`, `b` and `q` lie in the domain
+of `interpretation`, and so does the scalar `scale`, then the same identity holds after mapping
+them by `interpretation`. -/
 private theorem terminal_map (interpretation : RealClosure.CoefficientMap F G)
     (a b q : Hex.DensePoly (F)) (scale : F)
     (ha : ∀ i < a.size, a.coeff i ∈ interpretation.domain)

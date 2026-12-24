@@ -88,6 +88,11 @@ theorem Collection.enlargeReconciled?_models {base : BaseContext.PackedContext r
   rw [same]
   exact ⟨returned, parameter, previous, aligned⟩
 
+/-- Given `oldModel` under the reconciled reader for `following` and `reference`, if
+`original.enlarge?` returns `result`, there is a model of the enlarged shared target under the
+enlarged reconciled reader that sends `result.parameter` to `ambient.inclusion Hex.RationalFn.X`,
+and `result.previous` has a model from `oldModel.target.liftInfinitesimal ambient` with the same
+target. -/
 private theorem Enlargement.reconciledModel_exists {base : BaseContext.PackedContext registry}
     {request : Request registry} {original : Collection base request}
     (result : Enlargement original) {following : base.Realization}

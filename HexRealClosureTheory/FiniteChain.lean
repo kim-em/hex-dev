@@ -82,6 +82,8 @@ structure NativeChain where
   retained base/owner definition to the expressions extracted from it. -/
   bindings : Array Expr := #[]
 
+/-- Abstract the local hypotheses that `type` and `proof` use, audit the proof, and kernel-check
+it as a theorem of the abstracted type. Throws if either check fails. -/
 private def checkProof (type proof : Expr) : MetaM Unit := do
   let locals := (← getLCtx).getFVarIds.map mkFVar
   let proof ← mkLambdaFVars locals proof (usedOnly := true)
@@ -92,6 +94,8 @@ private def checkProof (type proof : Expr) : MetaM Unit := do
 private def checkEquality (left right : Expr) : MetaM Unit := do
   checkProof (← mkEq left right) (← mkEqRefl left)
 
+/-- Return `proof` wrapped as `@id statement proof`, so that its inferred type is exactly
+`statement`, after checking it with `checkProof`. -/
 private def retainProof (statement proof : Expr) : MetaM Expr := do
   -- Fix the advertised equality before checking reflexivity, so inference
   -- does not replace the source binding with a reflexive equality.

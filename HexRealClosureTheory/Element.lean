@@ -97,6 +97,8 @@ theorem Element.clean_iff_coeff (p : DensePoly Rat) :
       simp [Array.getD, hip]
     simpa [clean, hcoeff] using hc
 
+/-- The integer polynomial whose coefficients are the numerators of the stored coefficients of
+`p`. -/
 private noncomputable def integerPoly (p : DensePoly Rat) : Polynomial Int :=
   HexPolyTheory.toPolynomial (DensePoly.ofCoeffs (p.toArray.map Rat.num))
 

@@ -134,6 +134,10 @@ private def diagnostic (message : String) : MetaM Unit := do
       handle.putStrLn s!"{message} [heartbeats={(← IO.getNumHeartbeats) / 1000}]"
       handle.flush
 
+/-- When `HEX_NATIVE_ASSEMBLY_TRACE` is set, log the head constants of `obtained` and `required`,
+then the binder name and argument heads at syntactically differing argument positions, scanning
+positions present in both applications while the declared type of `required`'s head supplies
+binders. Does nothing otherwise. -/
 private def diagnoseTypes (obtained required : Expr) : MetaM Unit := do
   if (← IO.getEnv "HEX_NATIVE_ASSEMBLY_TRACE").isNone then return
   let left := obtained.getAppArgs
@@ -162,6 +166,9 @@ under which the structural traversal reached it. -/
 def Leaf.withContext (leaf : Leaf) (action : MetaM α) : MetaM α :=
   withLCtx leaf.context leaf.instances action
 
+/-- Weak-head normalize, at full transparency, the left side of each `Option` equation and the
+collection of each membership in the quantifier telescope of `type`, when that expression has no
+loose bound variables. Other subterms are left unchanged. -/
 private def normalizeFinite (type : Expr) : MetaM Expr :=
   Core.transform type (pre := fun expression => do
     if expression.isForall then return .continue
@@ -176,6 +183,9 @@ private def normalizeFinite (type : Expr) : MetaM Expr :=
       return .done (mkAppN expression.getAppFn (arguments.set! 3 collection))
     return .done expression)
 
+/-- Simplify the goal's target with a fixed set of list, option, product and quantifier rules,
+stopping at `Classical.choose` applications and at non-propositional expressions with no loose
+bound variables. Returns `none` if the goal is closed, and otherwise the simplified goal. -/
 private def simplify (goal : MVarId) : MetaM (Option MVarId) := do
   let mut rules : SimpTheorems := {}
   for name in #[``List.forall_mem_cons, ``List.forall_mem_nil,
@@ -210,6 +220,9 @@ private def simplify (goal : MVarId) : MetaM (Option MVarId) := do
     return none
   applySimpResultToTarget goal target result
 
+/-- If `type` has the form `∀ i : Nat, i < n → _` with the standard `Nat` order and no loose bound
+variables in `n`, reduce `n` at full transparency and return its value if it is a natural number
+literal. Returns `none` otherwise. -/
 private def finiteRange? (type : Expr) : MetaM (Option Nat) := do
   let .forallE _ domain body _ := type | return none
   unless domain.isConstOf ``Nat do return none
@@ -228,6 +241,8 @@ private def finiteRange? (type : Expr) : MetaM (Option Nat) := do
   withTransparency .all do
     getNatValue? (← reduce arguments.back!)
 
+/-- Whether the head of `type` is one of the packed finite replay data structures (derivative,
+replay, power, fold, reduction or preparation data, or `Transport.PowerData`). -/
 private def dataContainer (type : Expr) : Bool :=
   type.getAppFn.constName?.any fun name => #[``Packing.DerivativeData, ``Packing.ReplayData,
     ``Packing.PowerData, ``Packing.FoldData, ``Packing.ReductionData,

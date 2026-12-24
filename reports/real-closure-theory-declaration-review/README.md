@@ -151,3 +151,50 @@ not changed here.
 
 Making `Yun.loop_bound_map` private also removes its `#print axioms` check. The public
 `Yun.decompose_bound`, which it proves, keeps its own check.
+
+## Private declarations
+
+[SPEC/design-principles.md](../../SPEC/design-principles.md) (lines 285-290) asks for a
+docstring on every private helper that encodes an invariant, an algorithmic choice or a
+non-trivial specification, and exempts routine private plumbing.
+[private.tsv](private.tsv) reviews the private declarations against that rule. It has one
+row for each of the 651 private declarations, other than `private initialize`, of
+`HexRealClosureTheory/` (578), `adapters/HexRealClosureTheory/` (10),
+`conformance/HexRealClosureTheory/` (41) and `conformance/KernelReplay/` (22). It also has one
+row for each of the four deleted declarations.
+Each row gives the declaration's location, its disposition and, for a routine row, the
+reason it is routine. The six `private initialize` declarations, which register environment
+extensions used as caches, are not rows: five are in `HexRealClosureTheory/` and one in
+`conformance/KernelReplay/`.
+
+| Disposition | Count |
+| --- | ---: |
+| routine: fixture/test | 234 |
+| routine: aux step | 194 |
+| routine: trivial getter/abbrev | 38 |
+| routine: unfolding/rfl/simp lemma | 4 |
+| documented (existing docstring) | 61 |
+| documented (docstring added) | 120 |
+| deleted: no use | 4 |
+
+- **fixture/test** rows are declarations of a test or conformance module. Twenty-six of
+  them already have a docstring.
+- **aux step** rows are proof helpers. Each row names the public declarations whose proofs
+  they serve.
+- **trivial getter/abbrev** rows are accessors, abbreviations, dependent casts, `Expr`
+  wrappers, short checks and trace loggers.
+- **unfolding/rfl/simp** rows are lemmas proved by `rfl` or a single `simp`.
+- **documented** rows are the remaining private declarations, and each of them has a
+  docstring. In some cases the docstring replaces an existing `--` comment.
+
+Every aux step and getter row was checked against one test: would a reader of the public
+proof need to be told what the declaration establishes, or why it holds? Rows that the public
+proofs rely on for a specification of a named operation, a fuel or termination bound, or an
+invariant are documented when they need that explanation. A row, a specification among them,
+stays routine when its statement is short and explains itself, and its reason column says so.
+
+A private name is local to its file. The four deleted declarations had no use in their own
+file, or in any other file of the four trees. Their locations are given at `cceea3368f`:
+
+- the two `prefixContext` abbreviations of `GatherTests` and `BaseFactoryTests`;
+- `compare_eq` and `compare_gt` of `Sample`.

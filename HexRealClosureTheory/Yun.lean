@@ -238,6 +238,9 @@ private theorem separable_rootMultiplicity_one {K : Type*} [Field K]
     (Polynomial.rootMultiplicity_le_one_of_separable hsep x)
     ((Polynomial.rootMultiplicity_pos hsep.ne_zero).mpr hroot)
 
+/-- For a list `l` of pairwise coprime separable polynomials with labels, if `x` is a root of the
+polynomial of `selected ∈ l`, then the sum over `l` of each label times the root multiplicity of
+`x` in its polynomial equals the label of `selected`. -/
 private theorem rootMultiplicity_label {K : Type*} [Field K]
     (l : List (Polynomial K × Nat))
     (selected : Polynomial K × Nat) (x : K) :

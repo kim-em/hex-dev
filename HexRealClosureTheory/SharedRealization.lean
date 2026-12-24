@@ -402,6 +402,10 @@ theorem realized_of
     exact ⟨(model.ownerDomain_iff interpretation index a).mpr preserved.1,
       (model.ownerRead_apply interpretation index a).trans preserved.2⟩
 
+/-- Under `canonicalTarget` and `ownerImages`, some `CoefficientMap` `interpretation`, defined on a
+subring of the target field with values in `ℝ`, satisfies
+`model.Realized values extra interpretation`. It is obtained from
+`Context.realize` on `shared.inventory values ++ extra` and `realized_of`. -/
 private theorem realizeWith
     (canonicalTarget : shared.input.context.model? following reference = some model.target)
     (ownerImages : ∀ index (original : (owners[index]).origin.base.Realization) a r,
@@ -841,6 +845,10 @@ theorem Enlargement.realized [IsStrictOrderedRing K] [IsRealClosed K]
       cases value : SignType.sign (returned.target.read interpretation result.parameter) <;> simp_all
     exact sign_eq_one_iff.mp realSign
 
+/-- Given a returned model sending `result.parameter` to `ambient.inclusion Hex.RationalFn.X`, an
+aligned predecessor inclusion model, and an interpretation realizing `request.inventory` and
+`values.map result.previous.value ++ result.parameter :: fresh`, some read function and domain
+satisfy `result.ModelRealized`. This is the existential form of `Enlargement.realized`. -/
 private theorem Enlargement.realizeWith [IsStrictOrderedRing K] [IsRealClosed K]
     {request : Request registry} {original : Collection base request}
     {following : base.Realization} {reference : Tower.Model (Context.ofBase base) K}

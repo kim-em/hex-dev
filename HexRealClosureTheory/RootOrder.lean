@@ -244,6 +244,8 @@ theorem Root.compare_point (hn : ∀ a, φ (-a) = -φ a)
 
 omit [Neg E] [Inv E] [Div E] in
 include hz h1 ha hs hm hnat hsign in
+/-- If `left.fullOrder right` returns `some order`, then `order` is `Ord.compare` of the two
+descriptors' interpreted roots. -/
 private theorem full_order {context : Ctx}
     (left right : SignDet.Descriptor E Ctx sign context) {order : Ordering}
     (accepted : left.fullOrder right = some order) :

@@ -143,6 +143,9 @@ theorem Family.coverage {polynomials : List parent.Poly} (family : Family parent
   exact roots_mem original polynomials x
 
 
+/-- If `lower :: rest` is strictly increasing in `original`, every region in
+`afterRegions lower rest` is ordered, and each of its points lies above `lower` and differs from
+every root of `lower :: rest`. -/
 private theorem afterRegions_correct (original : Model parent K) (lower : Root parent)
     (rest : List (Root parent))
     (ordered : (lower :: rest).Pairwise (fun a b => a.denote original < b.denote original))
@@ -300,6 +303,8 @@ private theorem afterRootCells_above (original : Model parent K) (lower : Root p
     exact inside ▸ (List.pairwise_cons.mp ordered).1 boundary present
   · exact ((afterRegions_correct original lower rest ordered region sectorMember).2 x inside).1
 
+/-- If `lower :: rest` is strictly increasing in `original` and `x` lies above `lower`, then
+exactly one region of `afterRootCells lower rest` contains `x`. -/
 private theorem afterRootCells_unique (original : Model parent K) (lower : Root parent)
     (rest : List (Root parent))
     (ordered : (lower :: rest).Pairwise (fun a b => a.denote original < b.denote original))
@@ -499,6 +504,8 @@ private theorem sameRoot_iff (original : Model parent K) (a b : Root parent) :
     sameRoot a b = true ↔ a.denote original = b.denote original := by
   simp only [sameRoot, decide_eq_true_eq, a.compare_correct b original, compare_eq_iff_eq]
 
+/-- Every finite endpoint of a region in `afterRegions lower rest` is a member of
+`lower :: rest`. -/
 private theorem afterRegions_boundaries (lower : Root parent) (rest : List (Root parent))
     (region : Region parent) (present : region ∈ afterRegions lower rest)
     (a b : Endpoint (Root parent)) (coordinates : region.endpoints? = some (a, b)) :

@@ -48,6 +48,10 @@ history. -/
 instances bound by `let`. -/
   models : Array Expr
 
+/-- Check that `value` has type `expected`. If the two types are not definitionally equal at full
+transparency, throw, naming the first differing argument or else the owner mismatch. Otherwise audit
+and kernel-check the proof `Eq.refl value` of `value = value`, with `value` taken at type `expected`
+and the locals it uses abstracted. -/
 private def check (value expected : Expr) : MetaM Unit := withExporting (isExporting := false) do
   let actualType ← withTransparency .all (whnf (← inferType value))
   let requestedType ← withTransparency .all (whnf expected)
@@ -66,6 +70,9 @@ private def check (value expected : Expr) : MetaM Unit := withExporting (isExpor
   let _ ← auditProof proof type
   kernelCheck `__nativePrefixModel type proof
 
+/-- Run `action` with `let`-bound local declarations of the `field`, `order`, `ordered` and
+`closed` instances of `reference` and of `Classical.decEq` on `carrier`, passing these five local
+variables in that order. -/
 private def withReferenceInstances (reference : Expr) (carrier : Expr)
     (action : Array Expr → MetaM α) : MetaM α :=
   go [``BaseContext.PackedContext.Reference.field, ``BaseContext.PackedContext.Reference.order,

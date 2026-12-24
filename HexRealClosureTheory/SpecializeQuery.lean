@@ -83,6 +83,11 @@ theorem coefficient_mem (p : Hex.DensePoly (Hex.RationalFn F)) (i : Nat) (hi : i
     exact Array.getElem_eq_getD (h := hi') 0
   simpa using Array.mem_of_getElem? entry
 
+/-- If the executable remainder-step check
+`subIsZero (scale step.leftScale (f * p.derivative)) (step.quotient * p + scale step.rightScale c)`
+accepts, every stored coefficient of `p`, `f`, `c` and `step.quotient` is `Regular embedding t`,
+and both scales are `Regular embedding t`, then the same check accepts after specializing every
+polynomial and scale at `t` through `embedding`. -/
 private theorem initial_specialize (embedding : F →+* ℝ) (t : ℝ)
     (p f c : Hex.DensePoly (Hex.RationalFn F)) (step : Hex.RemainderStep (Hex.RationalFn F))
     (hp : ∀ i < p.size, Regular embedding t (p.coeff i))
@@ -125,6 +130,10 @@ private theorem initial_specialize (embedding : F →+* ℝ) (t : ℝ)
     polynomial_map embedding t p P hP, polynomial_map embedding t f G hG,
     polynomial_map embedding t c C hC, polynomial_map embedding t step.quotient Q hQ] using evaluated
 
+/-- If the executable check `subIsZero (scale scale a) (q * b)` accepts, every stored coefficient
+of `a`, `b` and `q` is `Regular embedding t`, and the scalar `scale` is `Regular embedding t`, then
+the same check accepts after specializing every polynomial and `scale` at `t` through
+`embedding`. -/
 private theorem terminal_specialize (embedding : F →+* ℝ) (t : ℝ)
     (a b q : Hex.DensePoly (Hex.RationalFn F)) (scale : Hex.RationalFn F)
     (ha : ∀ i < a.size, Regular embedding t (a.coeff i))

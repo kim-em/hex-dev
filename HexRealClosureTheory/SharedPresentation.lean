@@ -43,6 +43,9 @@ variable {R : Type u} [Field R] [LinearOrder R] [DecidableEq R]
 variable [IsStrictOrderedRing R] [IsRealClosed R]
 variable {reader : OwnerReader registry R}
 
+/-- For each `a : context.Value`, cast `origin.presentation a` along `sameBase` to a presentation
+over `Context.ofBase base`. If the origin produces the model `target` from `following` and
+`reference`, that presentation denotes `target.value a` in `reference`. -/
 private theorem Origin.presentation_denote {context : Context registry}
     (origin : Origin context) (sameBase : origin.base = base)
     (following : base.Realization) (reference : Tower.Model (Context.ofBase base) R)

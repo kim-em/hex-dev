@@ -75,6 +75,9 @@ cache follows the environment, so rollback also rolls back retained records. -/
 private initialize scalarCache : EnvExtension (PHashMap (Array Expr) Expr) ←
   registerEnvExtension (pure {}) (asyncMode := .local)
 
+/-- Check that `fact` is a `SignFact` at the original algebraic `owner`, whose type must be a
+`Context` application, and that its first two fields are the original `polynomial` and `claimed`
+sign. Each check is a kernel-checked declaration; throws if any check fails. -/
 private def checkScalar (owner polynomial claimed fact : Expr) : MetaM Unit := do
   -- The actual owner already retains every coefficient dictionary. Reuse
   -- those arguments rather than synthesizing them again from its carrier.

@@ -99,6 +99,10 @@ private def shareRecord (record : Expr) : MetaM Expr := do
       compileDecl declaration
   return mkConst name (levels.map Level.param)
 
+/-- Build the native operations of the first `index` levels: start from the base operations of
+owner 0, then extend through each owner `i < index` with its packing, sign and inverse inventories
+`inventories[3 * i]`, `inventories[3 * i + 1]` and `inventories[3 * i + 2]`. Throws if
+`inventories` does not have size `3 * index` or the base owner's type is not a `Context`. -/
 private def operations (data : NativeAssembly) (index : Nat)
     (inventories : Array Inventory) : MetaM NativeOperations := do
   unless inventories.size == 3 * index do throwError "native assembly lost an inventory"

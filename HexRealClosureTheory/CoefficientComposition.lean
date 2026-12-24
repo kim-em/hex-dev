@@ -288,6 +288,8 @@ private theorem nativeMap_one {A B : Type} [CommRing A] [Field B] [DecidableEq B
   change HexPolyTheory.toPolynomial (Specialize.nativeMap hom 1) = HexPolyTheory.toPolynomial 1
   rw [Specialize.nativeMap_toPolynomial, Polynomial.map_one, HexPolyTheory.toPolynomial_one]
 
+/-- The presentation of the constant rational function `C a` as the fraction `C a / 1` over the
+domain of `first`. -/
 private noncomputable def constantPresentation (first : CoefficientMap F ℝ) (a : first.domain) :
     Specialize.FractionPresentation first.domain first.value (Hex.RationalFn.C (a : F)) where
   num := Polynomial.C a
@@ -341,6 +343,8 @@ private theorem nativeMap_X {A B : Type} [CommRing A] [Field B] [DecidableEq B]
   rw [Specialize.nativeMap_toPolynomial, Polynomial.map_X,
     HexPolyTheory.toPolynomial_monomial, Polynomial.monomial_one_one_eq_X]
 
+/-- The presentation of the indeterminate `X` as the fraction `X / 1` over the domain of
+`first`. -/
 private noncomputable def variablePresentation (first : CoefficientMap F ℝ) :
     Specialize.FractionPresentation first.domain first.value (Hex.RationalFn.X : Hex.RationalFn F) where
   num := Polynomial.X

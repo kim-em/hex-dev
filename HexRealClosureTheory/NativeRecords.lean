@@ -74,6 +74,9 @@ def fieldsExpr : Codec.Json.Fields → Expr
       #[toExpr key, jsonExpr value, fieldsExpr rest]
 end
 
+/-- For error messages: while `fuel` remains, weak-head normalize `expression` and continue into a
+projection's receiver, an `mdata` body or a recursor application's major premise. Returns the
+expression reached when this stops. -/
 private def blocked (expression : Expr) (fuel : Nat) : MetaM Expr := do
   let fuel + 1 := fuel | return expression
   let expression ← withTransparency .all (whnf expression)

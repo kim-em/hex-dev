@@ -407,6 +407,9 @@ variable {R : Type u} [Field R] [LinearOrder R] [DecidableEq R]
 variable [IsStrictOrderedRing R] [IsRealClosed R]
 variable {reader : OwnerReader registry R}
 
+/-- By induction on `suffix`: if `reader` reads `model` at `source`, build
+`InclusionCache.Models` for the predecessor cache `suffix.prefixes.cache` in the extended model
+`model.extend suffix`. -/
 private noncomputable def prefixesModelsProof
     (following : base.Realization) (reference : Tower.Model (Context.ofBase base) R)
     {source : Context registry} (suffix : Suffix source) :

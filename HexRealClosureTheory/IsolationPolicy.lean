@@ -60,6 +60,8 @@ theorem dispatch?_success (policy : Policy) (p : DensePoly E)
 
 omit [IsRealClosed K] in
 include hz h1 ha hs hm hn hi hnat hsign in
+/-- If the standard dispatch `Isolation.dispatch? sign p` returns `route`, then `x` is in the
+route's root set exactly when it is a root of the interpreted polynomial `p`. -/
 private theorem standard_roots (p : DensePoly E) (route : Route sign p)
     (returned : Isolation.dispatch? sign p = some route) (x : K) :
     route.Roots φ hz sign x ↔ (interpret φ hz p).IsRoot x := by

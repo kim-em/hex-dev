@@ -45,6 +45,8 @@ structure NativeOperations where
   `fun value => Element.sign value`). -/
   signEquation : Expr
 
+/-- The operation classes `One`, `Add`, `Neg`, `Sub`, `Mul`, `Inv`, `Div` and `NatCast`, in the
+order of the dictionaries in `NativeOperations.operations`. -/
 private def classes : Array Name :=
   #[``One, ``Add, ``Neg, ``Sub, ``Mul, ``Inv, ``Div, ``NatCast]
 
@@ -54,6 +56,9 @@ private def diagnostic (message : String) : MetaM Unit := do
       handle.putStrLn message
       handle.flush
 
+/-- Check that `value` has type `expected` by definitional equality at full transparency, throwing
+if not, and then audit and kernel-check the proof `Eq.refl value` of `value = value`, with `value`
+taken at type `expected` and the locals it uses abstracted. -/
 private def check (value expected : Expr) : MetaM Unit := do
   diagnostic "operation: begin type equality"
   unless ← withTransparency .all (isDefEq (← inferType value) expected) do

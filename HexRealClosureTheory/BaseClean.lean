@@ -22,6 +22,8 @@ no closure premises supplied by the caller.
 
 namespace Hex.RealClosure.BaseContext
 
+/-- The predicate `clean` holds at `0` and `1` and is preserved by addition, subtraction and
+multiplication. -/
 private def Closed {K : Type} [Zero K] [One K] [Add K] [Sub K] [Mul K]
     (clean : K → Bool) : Prop :=
   clean 0 = true ∧ clean 1 = true ∧
@@ -54,6 +56,8 @@ theorem rational_clean :
     (∀ a b : Rat, (a.den == 1) = true → (b.den == 1) = true → ((a * b).den == 1) = true) :=
   rational_closed
 
+/-- If `clean` is `Closed` on `K`, then so is the predicate on `RationalFn K` that holds when the
+denominator is `1` and every stored numerator coefficient is clean. -/
 private theorem function_closed {K : Type} [Lean.Grind.Field K] [DecidableEq K]
     (clean : K → Bool) (hc : Closed clean) :
     Closed (fun f : RationalFn K => (f.den == 1) && f.num.toArray.all clean) := by

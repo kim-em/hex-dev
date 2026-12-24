@@ -234,6 +234,8 @@ namespace FractionRing
 
 variable (domain : Subring F) (value : domain →+* G)
 
+/-- A presentation of the ring member `fraction`, chosen by `Classical.choice` from its membership
+witness. -/
 private noncomputable def chosen (fraction : fractionRing domain value) :
     FractionPresentation domain value fraction.val :=
   Classical.choice fraction.property

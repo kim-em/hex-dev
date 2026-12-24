@@ -664,6 +664,9 @@ theorem rebuildInput_target (suffix : Suffix source)
       (((model.target.extend rebuilt.suffix).cast_heq rebuilt.context_eq).trans
         (model.rebuild_target suffix rebuilt).symm)
 
+/-- If `conversion.extend? suffix` returns `result`, then `conversion.rebuild? suffix` returns some
+`rebuilt`, and `result` has a model over `original.extend suffix` whose target is heterogeneously
+equal to `model.target.extend rebuilt.suffix`. -/
 private theorem extend_aligned (suffix : Suffix source) (result : Conversion suffix.context)
     (h : conversion.extend? suffix = some result) :
     ∃ witness : Model result (original.extend suffix),

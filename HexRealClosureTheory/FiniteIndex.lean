@@ -77,6 +77,10 @@ structure CoefficientWalk where
 /-- Scope traversal reuse to the lifetime of one agreement supplier. -/
 abbrev CoefficientCache := IO.Ref (Option CoefficientWalk)
 
+/-- Search the literal list `inventory` for the first entry `function i` whose index `i` reads as
+the natural `wanted`, returning its position and the entry, or `none` if no entry matches. With a
+`cache`, reuse and extend the stored walk of the same inventory. Throws if a tail reached before a
+match does not reduce to `List.cons` or `List.nil`. -/
 private def findCoefficient (inventory function : Expr) (wanted : Nat)
     (cache : Option CoefficientCache) : MetaM (Option (Nat × Expr)) := do
   if let some cache := cache then
@@ -138,6 +142,12 @@ An earlier request keeps later suffixes available for subsequent requests. -/
 private initialize suffixes : EnvExtension (PHashMap Expr (Array Suffix)) ←
   registerEnvExtension (pure {}) (asyncMode := .local)
 
+/-- A proof that `value` is a member of the closed list `inventory`, given that it sits at
+`position`. It uses the retained checked suffix of `inventory` with the largest start at most
+`position`; if there is none, it creates and retains one at `position`, from the cached cell when a
+`cache` is supplied or by reducing `List.drop` otherwise. Throws if `inventory` or `value` is not
+closed or a check fails, and, when a suffix is created from a supplied `cache`, if its walk is
+missing, belongs to another inventory or lacks that cell. -/
 private def suffixMember (inventory : Expr) (position : Nat) (value : Expr)
     (cache : Option CoefficientCache) : MetaM Expr := do
   let inventory ← instantiateMVars inventory

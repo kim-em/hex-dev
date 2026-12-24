@@ -160,6 +160,8 @@ def lookupSupplier (known : IO.Ref (Array KnownLookup)) (decisions : Supplier) :
     if let some entry ← lookup.remember proof then known.modify (·.push entry)
   return supplied
 
+/-- Add `proof` as a kernel-checked auxiliary theorem of statement `type` to the environment and
+return the constant referring to it. Throws if the kernel rejects the declaration. -/
 private def retainBinding (type proof : Expr) : MetaM Expr := do
   let name ← mkAuxDeclName `__finiteSupportBinding
   let levels := collectLevelParams (collectLevelParams {} type) proof |>.params.toList
@@ -185,6 +187,12 @@ def Lookup.inventoryIndex (lookup : Lookup) (inventories : Array Inventory) : Me
     throwError "finite lookup refers to an unregistered inventory"
   return index
 
+/-- Prepend the closed record `fact` to the registered inventory of `lookup`, after checking that
+it has the requested kind and context and binds `lookup.key`, and kernel-checking that binding.
+Returns the updated inventories, with a `KnownLookup` for the new head only when closing the
+binding leaves its statement unchanged and free of local variables and `Lookup.remember` accepts
+the new-head proof. Throws if a record or binding check fails or the inventory is not
+registered. -/
 private def addRecord (lookup : Lookup) (fact : Expr)
     (inventories : Array Inventory) : MetaM (Array Inventory × Option KnownLookup) := lookup.leaf.withContext do
   if fact.hasFVar || fact.hasMVar || fact.hasSorry then throwError "incomplete finite support record"

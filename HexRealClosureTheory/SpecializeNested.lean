@@ -250,6 +250,8 @@ noncomputable def mapFraction (f : Hex.RationalFn (Hex.RationalFn ℝ)) (first :
   let denominator := polynomial (RingHom.id ℝ) f.den first
   if zero : denominator = 0 then 0 else Hex.RationalFn.normalize numerator denominator zero
 
+/-- Given `CoefficientData` for `p` at `first`, specializing the coefficients of `p` at `first`
+gives the zero polynomial exactly when `p` is zero. -/
 private theorem polynomial_reflects (p : Hex.DensePoly (Hex.RationalFn ℝ)) (first : ℝ)
     (data : CoefficientData (HexPolyTheory.toPolynomial p) first) :
     polynomial (RingHom.id ℝ) p first = 0 ↔ p = 0 := by
@@ -342,6 +344,9 @@ theorem mapFraction_one (first : ℝ) :
   rw [polynomial_one]
   exact Hex.RationalFn.represents_self _
 
+/-- The trailing coefficient of the specialization of `p` at `first` is the trailing coefficient of
+`p` evaluated at `first`. By `CoefficientData.zero_iff`, a coefficient evaluates to zero exactly
+when it is zero, so specialization preserves the support of `p`. -/
 private theorem polynomial_trailing (p : Hex.DensePoly (Hex.RationalFn ℝ)) (first : ℝ)
     (data : CoefficientData (HexPolyTheory.toPolynomial p) first) :
     (HexPolyTheory.toPolynomial (polynomial (RingHom.id ℝ) p first)).trailingCoeff =
@@ -355,6 +360,8 @@ private theorem polynomial_trailing (p : Hex.DensePoly (Hex.RationalFn ℝ)) (fi
   rw [mapped]
   exact mapCoefficients_trailing _ _ _ data.zero_iff
 
+/-- Given `CoefficientData` for `p` at `first`, the order sign of the lowest coefficient of the
+specialization of `p` at `first` equals the infinitesimal sign of the lowest coefficient of `p`. -/
 private theorem lowest_sign (p : Hex.DensePoly (Hex.RationalFn ℝ)) (first : ℝ)
     (data : CoefficientData (HexPolyTheory.toPolynomial p) first) :
     Hex.OrderedFn.orderSign (Hex.OrderedFn.Infinitesimal.lowestCoeff
@@ -859,6 +866,9 @@ theorem nested_fraction_sub (f g : Hex.RationalFn (Hex.RationalFn ℝ)) (first s
       (by simpa only [sub_eq_add_neg] using difference) leftDen rightDen
       (by simpa only [sub_eq_add_neg] using differenceDen)
 
+/-- If the signs of the numerator and denominator of `fraction` evaluated at `(first, second)`
+equal the infinitesimal signs of their trailing coefficients, then the evaluated denominator is
+nonzero and the sign of the evaluated fraction is the infinitesimal sign of `fraction`. -/
 private theorem nested_fraction_sign
     (fraction : Hex.RationalFn (Hex.RationalFn ℝ)) (first second : ℝ)
     (numerator : (SignType.sign (evalNestedPolynomial
