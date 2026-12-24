@@ -32,9 +32,16 @@ open Lean Meta
 /-- An exact lookup reached by finite transport, together with its original
 local hypotheses. The inventory is retained separately from the requested key. -/
 structure Lookup where
+  /-- The obligation `(find inventory key).isSome = true`, with the local context and instances
+under which it was reached. -/
   leaf : Leaf
+  /-- The record list searched by the lookup, its second-to-last argument. -/
   inventory : Expr
+  /-- The searched key, the last argument of the lookup: a polynomial for packing lookups and an
+element for stored-sign and inverse lookups. -/
   key : Expr
+  /-- The owner context, polynomial and evidence kind of the demanded record; sign and inverse
+requests also keep the key element as `value`. -/
   request : Request
 
 /-- Close a statement and its proof over the same used declarations. Solved
@@ -91,7 +98,9 @@ def Lookup.withInventory (lookup : Lookup) (inventory : Expr) : Lookup := Id.run
 /-- A lookup proof with its exact native owner, key and inventory. Only closed
 statements are retained, so discovery hypotheses cannot escape their scope. -/
 structure KnownLookup where
+  /-- The lookup whose obligation `proof` proves. -/
   lookup : Lookup
+  /-- A closed proof of the statement `lookup.leaf.type`. -/
   proof : Expr
 
 /-- Retain a supplied proof only when its statement and term are closed. -/
@@ -243,7 +252,10 @@ def Lookup.insertKnown (lookup : Lookup) (fact : Expr) (inventories : Array Inve
 /-- The inventories actually used by finite transport, including records for
 keys reached only by construction equations or transport guards. -/
 structure Support where
+  /-- The inventories after inserting every supplied record. -/
   inventories : Array Inventory
+  /-- Either the closed kernel-checked theorem for the statement built from `inventories`, or the
+obligations that remain unresolved. -/
   result : SupportResult
 
 /-- Collect lookup records reached by the finite proof premises, rather than

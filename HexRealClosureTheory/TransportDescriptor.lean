@@ -185,8 +185,11 @@ derives the complete derivative arithmetic from the original head alone. -/
 structure DescriptorData (read : E → K) (S : E → Prop) (sourceSign : E → Int)
     (targetSign : K → Int) (raw : Hex.SignDet.RawDescriptor E C)
     (evidence : Hex.SignDet.Replay E C) : Prop where
+  /-- Every stored coefficient of the head polynomial lies in the closed domain `S`. -/
   members : ∀ i < raw.head.size, S (raw.head.coeff i)
+  /-- `read` sends the leading stored coefficient of the head polynomial to a nonzero value. -/
   head : Leading read raw.head
+  /-- The closed-domain premises of every node of the replay tree, with its query slices. -/
   replay : ReplayData read S sourceSign targetSign raw.head raw.lower raw.upper raw.queries evidence
 
 namespace Finite
@@ -195,8 +198,12 @@ namespace Finite
 structure DescriptorData (read : E → K) (sourceSign : E → Int)
     (targetSign : K → Int) (raw : Hex.SignDet.RawDescriptor E C)
     (evidence : Hex.SignDet.Replay E C) : Prop where
+  /-- The cast and product obligations of every derivative of the head polynomial, up to its
+degree. -/
   derivatives : DerivativeData read raw.head raw.head.natDegree
+  /-- `read` sends the leading stored coefficient of the head polynomial to a nonzero value. -/
   head : Leading read raw.head
+  /-- The finite obligations of every node of the replay tree, with its query slices. -/
   replay : ReplayData read sourceSign targetSign raw.head raw.lower raw.upper raw.queries evidence
 
 /-- Closed descriptor data implies its finite arithmetic obligations. -/

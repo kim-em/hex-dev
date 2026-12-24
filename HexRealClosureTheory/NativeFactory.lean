@@ -31,11 +31,18 @@ open Lean Meta Hex.SignDet
 independent scalar reader. The callback constructs a reader expression from
 literal graph data; it does not supply a native proof object. -/
 structure NativeOwner where
+  /-- The owner's tower context expression. -/
   context : Expr
+  /-- The `ValueCodec` expression for the owner's coefficient values. -/
   valueCodec : Expr
+  /-- The `ValueCodec` expression for the owner's predecessor context. -/
   contextCodec : Expr
+  /-- The reduction function `DensePoly E → DensePoly E` passed to `Packing.readPacket?`. -/
   reduction : Expr
+  /-- A proof that `reduction` equals the owner's `context.reduce`. -/
   reductionEquation : Expr
+  /-- Build a scalar sign reader expression from a polynomial, a claimed sign and a JSON packet,
+all given as expressions. -/
   scalarReader : Expr → Expr → Expr → MetaM Expr
 
 /-- Use the actual retained predecessor model for scalar correspondence laws.
@@ -50,6 +57,7 @@ def NativeModels.owner (models : NativeModels) (predecessor : Nat)
 by an independent reader and checked by the ordinary kernel at the original
 owner and original request. Registered owners need not share a coefficient type. -/
 structure NativeFactory where
+  /-- The registered owners; requests are answered at the first owner whose context matches. -/
   owners : Array NativeOwner
 
 private def retained (factory : NativeFactory) : Array Expr :=

@@ -41,12 +41,14 @@ For a native model, sign agreement supplies zero reflection. -/
   ∀ x ∈ xs, S x ∧ targetSign (read x) = sourceSign x ∧ (read x = 0 ↔ x = 0)
 
 omit [DecidableEq E] [DecidableEq K] in
+/-- Agreement on a list implies agreement on every list whose members all belong to it. -/
 theorem Agreement.mono {read : E → K} {S : E → Prop} {sourceSign : E → Int}
     {targetSign : K → Int} {xs ys : List E}
     (data : Agreement read S sourceSign targetSign ys) (subset : ∀ x ∈ xs, x ∈ ys) :
     Agreement read S sourceSign targetSign xs := fun x member => data x (subset x member)
 
 omit [DecidableEq E] [DecidableEq K] in
+/-- Agreement on a concatenation gives agreement on each of the two parts. -/
 theorem Agreement.append {read : E → K} {S : E → Prop} {sourceSign : E → Int}
     {targetSign : K → Int} {xs ys : List E}
     (data : Agreement read S sourceSign targetSign (xs ++ ys)) :
@@ -54,11 +56,13 @@ theorem Agreement.append {read : E → K} {S : E → Prop} {sourceSign : E → I
   ⟨data.mono (fun _ h => List.mem_append_left _ h),
     data.mono (fun _ h => List.mem_append_right _ h)⟩
 
+/-- Every stored coefficient of `p` occurs in its coefficient inventory. -/
 theorem coefficient_mem (p : Hex.DensePoly E) (i : Nat) (bound : i < p.size) :
     p.coeff i ∈ coefficients p := by
   exact List.mem_map.mpr ⟨i, List.mem_range.mpr bound, rfl⟩
 
 omit [DecidableEq K] in
+/-- Agreement on the coefficient inventory places every stored coefficient of `p` in `S`. -/
 theorem Agreement.members {read : E → K} {S : E → Prop} {sourceSign : E → Int}
     {targetSign : K → Int} {p : Hex.DensePoly E}
     (data : Agreement read S sourceSign targetSign (coefficients p)) :
@@ -66,6 +70,8 @@ theorem Agreement.members {read : E → K} {S : E → Prop} {sourceSign : E → 
   fun i bound => (data _ (coefficient_mem p i bound)).1
 
 omit [DecidableEq K] in
+/-- Agreement on the coefficient inventory implies that the read leading coefficient of a
+nonempty `p` is nonzero, by zero reflection and the normalization of `Hex.DensePoly`. -/
 theorem Agreement.leading {read : E → K} {S : E → Prop} {sourceSign : E → Int}
     {targetSign : K → Int} {p : Hex.DensePoly E}
     (data : Agreement read S sourceSign targetSign (coefficients p)) : Leading read p := by
@@ -79,6 +85,8 @@ theorem Agreement.leading {read : E → K} {S : E → Prop} {sourceSign : E → 
     coefficients s.witness.quotient
 
 omit [DecidableEq K] in
+/-- Agreement on the inventory of a reduction step supplies its domain membership and the sign
+agreement of its two scales. -/
 theorem reduction_data {read : E → K} {S : E → Prop} {sourceSign : E → Int}
     {targetSign : K → Int} (s : Hex.SignDet.ReductionStep E)
     (data : Agreement read S sourceSign targetSign (reduction s)) :
@@ -90,6 +98,7 @@ theorem reduction_data {read : E → K} {S : E → Prop} {sourceSign : E → Int
   exact ⟨⟨next.members, left.1, right.1, quotient.members⟩, ⟨left.2.1, right.2.1⟩⟩
 
 omit [DecidableEq E] [DecidableEq K] in
+/-- Agreement on `xs.flatMap f` gives agreement on `f a` for each member `a` of `xs`. -/
 theorem Agreement.flatMap {A : Type w} {read : E → K} {S : E → Prop}
     {sourceSign : E → Int} {targetSign : K → Int} {xs : List A} {f : A → List E}
     (data : Agreement read S sourceSign targetSign (xs.flatMap f))
@@ -110,6 +119,8 @@ The index schedule is the checker's original schedule, with the same defaults. -
         witness step.leftScale step.rightScale step.quotient) ++
       cert.terminal.toList.flatMap (fun pair => pair.1 :: coefficients pair.2)))
 
+/-- Agreement on the inventory of a signed remainder chain supplies its domain membership, the
+sign agreement of its scales and nonzero read leading coefficients of its rows. -/
 theorem chain_data {read : E → K} {S : E → Prop} {sourceSign : E → Int}
     {targetSign : K → Int} (cert : Hex.SignedRemainderChain E)
     (data : Agreement read S sourceSign targetSign (chain cert)) :
@@ -169,6 +180,9 @@ values are taken from the original head and original remainder rows. -/
       cert.remainders.chain.toList.flatMap (fun r => endpointValues r a ++ endpointValues r b)))))))
 
 omit [DecidableEq K] [Sub E] [One E] [NatCast E] in
+/-- Agreement on the values queried at an endpoint supplies its domain membership and the sign
+agreement of `p` there (at the evaluation for a finite endpoint, otherwise at the leading
+coefficient). -/
 theorem endpoint_data {read : E → K} {S : E → Prop} {sourceSign : E → Int}
     {targetSign : K → Int} (p : Hex.DensePoly E) (a : Hex.Endpoint E)
     (data : Agreement read S sourceSign targetSign (endpointValues p a)) :
@@ -179,6 +193,8 @@ theorem endpoint_data {read : E → K} {S : E → Prop} {sourceSign : E → Int}
   | negInf => exact ⟨trivial, (data p.leadingCoeff (by simp [endpointValues])).2.1⟩
   | posInf => exact ⟨trivial, (data p.leadingCoeff (by simp [endpointValues])).2.1⟩
 
+/-- For a `Closed` domain `S`, agreement on the inventory of a stored Tarski certificate
+supplies its closed-domain transport premises `QueryData`. -/
 theorem query_data {C : Type w} {read : E → K} {S : E → Prop} {sourceSign : E → Int}
     {targetSign : K → Int} (closed : Closed read S) (p f : Hex.DensePoly E)
     (a b : Hex.Endpoint E) (cert : Hex.TarskiCertificate E E C)
@@ -222,6 +238,8 @@ retained row's actual reduction and Tarski certificate. -/
         query p (Hex.SignDet.queryPoly (Hex.SignDet.QueryReduction.operands qs n.preparation)
           n.system.rows[i] n.reductions[i]) a b n.moments[i]))))
 
+/-- For a `Closed` domain `S`, agreement on the inventory of a sign-determination node supplies
+its closed-domain transport premises `NodeData`. -/
 theorem node_data {C : Type w} {read : E → K} {S : E → Prop} {sourceSign : E → Int}
     {targetSign : K → Int} (closed : Closed read S) (p : Hex.DensePoly E)
     (a b : Hex.Endpoint E) (qs : List (Hex.DensePoly E)) (n : Hex.SignDet.Node E C)
@@ -265,6 +283,8 @@ theorem node_data {C : Type w} {read : E → K} {S : E → Prop} {sourceSign : E
       (replay p a b (qs.take (qs.length / 2)) l ++
         replay p a b (qs.drop (qs.length / 2)) r)
 
+/-- For a `Closed` domain `S`, agreement on the inventory of a sign-determination replay tree
+supplies its closed-domain transport premises `ReplayData`. -/
 theorem replay_data {C : Type w} {read : E → K} {S : E → Prop} {sourceSign : E → Int}
     {targetSign : K → Int} (closed : Closed read S) (p : Hex.DensePoly E)
     (a b : Hex.Endpoint E) (qs : List (Hex.DensePoly E)) (t : Hex.SignDet.Replay E C)
@@ -281,6 +301,8 @@ theorem replay_data {C : Type w} {read : E → K} {S : E → Prop} {sourceSign :
     (evidence : Hex.SignDet.Replay E C) : List E :=
   coefficients raw.head ++ replay raw.head raw.lower raw.upper raw.queries evidence
 
+/-- For a `Closed` domain `S`, agreement on the inventory of a raw descriptor and its replay
+supplies its closed-domain transport premises `DescriptorData`. -/
 theorem descriptor_data {C : Type w} [DecidableEq C] {read : E → K} {S : E → Prop}
     {sourceSign : E → Int} {targetSign : K → Int} (closed : Closed read S)
     (raw : Hex.SignDet.RawDescriptor E C) (evidence : Hex.SignDet.Replay E C)

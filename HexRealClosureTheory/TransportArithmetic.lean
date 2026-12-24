@@ -32,11 +32,13 @@ variable {E : Type u} {K : Type v} [Zero E] [DecidableEq E] [CommRing K] [Decida
 
 /-- The finite scalar obligations of one native polynomial subtraction. -/
 structure Difference [Sub E] (read : E → K) (p q : Hex.DensePoly E) : Prop where
+  /-- Below the larger size, `read` commutes with subtracting coefficients. -/
   differences : ∀ i < max p.size q.size,
     read (p.coeff i - q.coeff i) = read (p.coeff i) - read (q.coeff i)
 
 /-- The finite scalar obligations of one native polynomial scaling. -/
 structure Scaling [Mul E] (read : E → K) (scalar : E) (p : Hex.DensePoly E) : Prop where
+  /-- `read` commutes with multiplying each stored coefficient of `p` by `scalar`. -/
   products : ∀ i < p.size,
     read (scalar * p.coeff i) = read scalar * read (p.coeff i)
 
@@ -44,8 +46,11 @@ structure Scaling [Mul E] (read : E → K) (scalar : E) (p : Hex.DensePoly E) : 
 one native schoolbook multiplication. -/
 structure Product [Add E] [Mul E]
     (read : E → K) (p q : Hex.DensePoly E) : Prop where
+  /-- `read` commutes with multiplying each pair of stored coefficients. -/
   products : ∀ i < p.size, ∀ j < q.size,
     read (p.coeff i * q.coeff j) = read (p.coeff i) * read (q.coeff j)
+  /-- `read` commutes with adding each pair product to the accumulator `productPrefix` that the
+schoolbook loop holds for coefficient `i + j` just before that pair. -/
   sums : ∀ i < p.size, ∀ j < q.size,
     read (productPrefix p q (i + j) i j + p.coeff i * q.coeff j) =
       read (productPrefix p q (i + j) i j) + read (p.coeff i * q.coeff j)
@@ -71,12 +76,14 @@ variable [Add E] [Mul E]
 
 /-- The finite scalar obligations of one native polynomial addition. -/
 structure Sum (read : E → K) (p q : Hex.DensePoly E) : Prop where
+  /-- Below the larger size, `read` commutes with adding coefficients. -/
   sums : ∀ i < max p.size q.size,
     read (p.coeff i + q.coeff i) = read (p.coeff i) + read (q.coeff i)
 
 /-- The finite cast-times-coefficient obligations of differentiation. -/
 structure Differentiation [NatCast E]
     (read : E → K) (p : Hex.DensePoly E) : Prop where
+  /-- `read` commutes with multiplying each coefficient `i + 1` by the cast of `i + 1`. -/
   products : ∀ i < p.size - 1,
     read (((i + 1 : Nat) : E) * p.coeff (i + 1)) =
       ((i + 1 : Nat) : K) * read (p.coeff (i + 1))
@@ -85,10 +92,15 @@ structure Differentiation [NatCast E]
 checker, with finite arithmetic obligations for each actual intermediate. -/
 structure Recurrence (read : E → K) (a b c : Hex.DensePoly E)
     (left : E) (quotient : Hex.DensePoly E) (right : E) : Prop where
+  /-- Obligations for scaling `a` by `left`. -/
   leftScale : Scaling read left a
+  /-- Obligations for the product `quotient * b`. -/
   quotientProduct : Product read quotient b
+  /-- Obligations for scaling `c` by `right`. -/
   rightScale : Scaling read right c
+  /-- Obligations for the subtraction `quotient * b - scale right c`. -/
   remainder : Difference read (quotient * b) (Hex.DensePoly.scale right c)
+  /-- Obligations for the outer subtraction `scale left a - (quotient * b - scale right c)`. -/
   identity : Difference read (Hex.DensePoly.scale left a)
     (quotient * b - Hex.DensePoly.scale right c)
 
@@ -114,12 +126,19 @@ theorem Recurrence.zero (read : E → K) (zero : read 0 = 0) (a b c : Hex.DenseP
 The stored quotient and scales are retained literally. -/
 structure Initial [NatCast E] (read : E → K) (p f c : Hex.DensePoly E)
     (left : E) (quotient : Hex.DensePoly E) (right : E) : Prop where
+  /-- Obligations for differentiating `p`. -/
   derivative : Differentiation read p
+  /-- Obligations for the product `f * p'`. -/
   inputProduct : Product read f p.derivative
+  /-- Obligations for scaling `f * p'` by `left`. -/
   leftScale : Scaling read left (f * p.derivative)
+  /-- Obligations for the product `quotient * p`. -/
   quotientProduct : Product read quotient p
+  /-- Obligations for scaling `c` by `right`. -/
   rightScale : Scaling read right c
+  /-- Obligations for the sum `quotient * p + scale right c`. -/
   remainder : Sum read (quotient * p) (Hex.DensePoly.scale right c)
+  /-- Obligations for the subtraction `scale left (f * p') - (quotient * p + scale right c)`. -/
   identity : Difference read (Hex.DensePoly.scale left (f * p.derivative))
     (quotient * p + Hex.DensePoly.scale right c)
 
@@ -147,8 +166,11 @@ theorem Initial.zero [NatCast E]
 /-- The finite scalar work in the checker's separate terminal zero identity. -/
 structure Terminal (read : E → K) (a b : Hex.DensePoly E)
     (scale : E) (quotient : Hex.DensePoly E) : Prop where
+  /-- Obligations for scaling `a` by `scale`. -/
   scaling : Scaling read scale a
+  /-- Obligations for the product `quotient * b`. -/
   product : Product read quotient b
+  /-- Obligations for subtracting `quotient * b` from `a` scaled by `scale`. -/
   identity : Difference read (Hex.DensePoly.scale scale a) (quotient * b)
 
 /-- Transport the actual accepted terminal identity without running division. -/

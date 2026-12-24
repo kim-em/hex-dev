@@ -36,8 +36,11 @@ variable [Add E] [Sub E] [Mul E]
 
 /-- Finite products and sums at the actual descending Horner accumulators. -/
 structure Evaluation (read : E → K) (p : Hex.DensePoly E) (x : E) : Prop where
+  /-- At each Horner step `i < p.size`, `read` respects the product of the accumulator and `x`. -/
   products : ∀ i < p.size,
     read (hornerPrefix p x i * x) = read (hornerPrefix p x i) * read x
+  /-- At each Horner step `i < p.size`, `read` respects the sum of that product and coefficient
+`p.size - 1 - i` of `p`. -/
   sums : ∀ i < p.size,
     read (hornerPrefix p x i * x + p.coeff (p.size - 1 - i)) =
       read (hornerPrefix p x i * x) + read (p.coeff (p.size - 1 - i))
@@ -125,12 +128,19 @@ variable [One E] [NatCast E]
 comparison and sign queried by the full Tarski checker. -/
 structure QueryData {C : Type w} (read : E → K) (sourceSign : E → Int) (targetSign : K → Int)
     (p f : Hex.DensePoly E) (a b : Hex.Endpoint E) (cert : Hex.TarskiCertificate E E C) : Prop where
+  /-- The obligations of the stored chain `cert.squarefree` of `p` with multiplier `1`. -/
   squarefree : ChainData read sourceSign targetSign p 1 cert.squarefree
+  /-- The obligations of the stored chain `cert.remainders` of `p` with multiplier `f`. -/
   remainders : ChainData read sourceSign targetSign p f cert.remainders
+  /-- The scalar difference and sign used to compare the endpoints `a` and `b`. -/
   order : OrderData read sourceSign targetSign a b
+  /-- The obligations of the sign of `p` at the lower endpoint `a`. -/
   lower : EndpointData read sourceSign targetSign p a
+  /-- The obligations of the sign of `p` at the upper endpoint `b`. -/
   upper : EndpointData read sourceSign targetSign p b
+  /-- The obligations of the sign of every entry of `cert.remainders` at `a`. -/
   lowerRows : ∀ r ∈ cert.remainders.chain, EndpointData read sourceSign targetSign r a
+  /-- The obligations of the sign of every entry of `cert.remainders` at `b`. -/
   upperRows : ∀ r ∈ cert.remainders.chain, EndpointData read sourceSign targetSign r b
 
 /-- Complete accepted Tarski replay transports the finite arithmetic and sign

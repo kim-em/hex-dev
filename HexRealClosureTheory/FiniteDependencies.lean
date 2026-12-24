@@ -33,11 +33,19 @@ open Lean Meta
 /-- The native owner and inventories of one level, with local reader variables
 for dependency discovery. No point or interpretation proof has been chosen. -/
 structure Level where
+  /-- The level's algebraic owner, an expression of `Context` type. -/
   context : Expr
+  /-- The owner's packing inventory, a list expression of `Packing` records. -/
   entries : Expr
+  /-- The owner's sign inventory, a list expression of `ValueSign` records. -/
   records : Expr
+  /-- The owner's inverse inventory, a list expression of `InverseFact` records. -/
   facts : Expr
+  /-- The reader of the predecessor carrier into `Real`: the base reader for the first level,
+  otherwise the previous level's `reader` variable. -/
   read : Expr
+  /-- The local variable of type `Element context → Real` that stands for this level's reader;
+  a leaf belongs to the level when its reader is definitionally equal to it. -/
   reader : Expr
 
 private def Level.usesReader (level : Level) (reader : Expr) : MetaM Bool :=
@@ -197,8 +205,11 @@ where
 remaining base operation or guard. Saturation means only that no missing
 lookup remains; it is not a proof of realization or arithmetic agreement. -/
 structure Discovery where
+  /-- The levels with their inventories updated by the inserted records. -/
   levels : Array Level
+  /-- The remaining base operations and guards that no level lowers further. -/
   leaves : Array Leaf
+  /-- Whether the final discovery pass found no missing lookup. -/
   saturated : Bool
   /-- Closed lookup terms, including projections of checked batches and
   compositions of checked key bindings. Consumers must kernel-check the terms

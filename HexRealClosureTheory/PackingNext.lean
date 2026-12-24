@@ -37,29 +37,47 @@ structure NextData (entries : List (Packing context)) (records : List (ValueSign
     (read : E → K) (next : Context (Element context) C Element.sign binding)
     (nextEntries : List (Packing next)) (nextRecords : List (ValueSign next))
     (nextFacts : List (InverseFact next)) : Prop where
+  /-- The current-level premises of the next level's root descriptor: its derivative queries,
+head guard and selected-root replay. -/
   descriptor : Packing.DescriptorData entries records read next.root.raw next.root.evidence
+  /-- For each next-level packing record, the current-level premises of its joint replay of the
+next root's queries followed by the representative and the original minus the representative. -/
   packingReplay : ∀ entry ∈ nextEntries,
     Packing.ReplayData entries records read next.root.raw.head next.root.raw.lower next.root.raw.upper
       (next.root.raw.queries ++ [entry.representative, entry.original - entry.representative])
       entry.signs.evidence
+  /-- For each next-level packing record, the current-level premises of the coefficient
+subtraction `entry.original - entry.representative`. -/
   packingDifference : ∀ entry ∈ nextEntries,
     Packing.DifferenceData entries read entry.original entry.representative
+  /-- For each next-level cached input-sign record, the current-level premises of its replay of
+the next root's queries followed by the record's polynomial. -/
   signs : ∀ record ∈ nextRecords,
     Packing.ReplayData entries records read next.root.raw.head next.root.raw.lower next.root.raw.upper
       (next.root.raw.queries ++ [record.value.polynomial]) record.signs.evidence
+  /-- For each next-level inverse fact, the current-level premises of its packing record's joint
+replay (representative and original minus representative). -/
   inversePacking : ∀ fact ∈ nextFacts,
     Packing.ReplayData entries records read next.root.raw.head next.root.raw.lower next.root.raw.upper
       (next.root.raw.queries ++ [fact.entry.representative,
         fact.entry.original - fact.entry.representative]) fact.entry.signs.evidence
+  /-- For each next-level inverse fact, the current-level premises of the coefficient
+subtraction of its packing record's original and representative. -/
   inverseOriginal : ∀ fact ∈ nextFacts,
     Packing.DifferenceData entries read fact.entry.original fact.entry.representative
+  /-- For each next-level inverse fact, the current-level premises of its inverse replay of the
+next root's queries followed by the operand `a` and `a * v - 1`, where `v` is the packed value. -/
   inverseReplay : ∀ fact ∈ nextFacts,
     Packing.ReplayData entries records read next.root.raw.head next.root.raw.lower next.root.raw.upper
       (next.root.raw.queries ++ [fact.inverse.argument.polynomial,
         fact.inverse.argument.polynomial * fact.entry.value.polynomial - 1])
       fact.inverse.signs.evidence
+  /-- For each next-level inverse fact, the current-level premises of the product of the operand
+and the packed value. -/
   inverseProduct : ∀ fact ∈ nextFacts,
     Packing.ProductData entries read fact.inverse.argument.polynomial fact.entry.value.polynomial
+  /-- For each next-level inverse fact, the current-level premises of subtracting `1` from the
+product of the operand and the packed value. -/
   inverseDifference : ∀ fact ∈ nextFacts,
     Packing.DifferenceData entries read (fact.inverse.argument.polynomial * fact.entry.value.polynomial) 1
 

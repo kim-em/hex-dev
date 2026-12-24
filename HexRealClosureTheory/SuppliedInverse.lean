@@ -34,13 +34,18 @@ variable [Field K] [DecidableEq K] [LinearOrder K] [IsStrictOrderedRing K] [IsRe
 equation. The packing equation is retained separately; neither premise says
 that the supplied output is the native algorithm's literal candidate. -/
 structure Inverse.Equation.Data (record : Inverse.Equation entry) (read : E → K) : Prop where
+  /-- The finite premises of the packing record `entry` itself. -/
   packing : Packing.Data entry read
+  /-- The finite replay premises, under `read`, of the inverse record's joint replay of the
+root's queries followed by the operand `a` and `a * v - 1`, where `v` is the packed value. -/
   replay : Transport.Finite.ReplayData read coeffSign (fun x : K => (SignType.sign x : Int))
     context.root.raw.head context.root.raw.lower context.root.raw.upper
     (context.root.raw.queries ++
       [record.argument.polynomial, record.argument.polynomial * entry.value.polynomial - 1])
     record.signs.evidence
+  /-- `read` commutes with the coefficient products and accumulator sums of `a * v`. -/
   product : Transport.Product read record.argument.polynomial entry.value.polynomial
+  /-- `read` commutes with the coefficient subtraction of `a * v - 1`. -/
   difference : Transport.Difference read (record.argument.polynomial * entry.value.polynomial) 1
 
 omit [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K] in

@@ -28,28 +28,43 @@ variable [Add E] [Sub E] [Mul E] [One E] [NatCast E] [CommRing K] [DecidableEq K
 
 /-- Membership premises concern only the literal finite data stored in a chain. -/
 structure ChainDomain (S : E → Prop) (cert : Hex.SignedRemainderChain E) : Prop where
+  /-- Every stored coefficient of every polynomial in the chain lies in `S`. -/
   entries : ∀ p ∈ cert.chain, ∀ i < p.size, S (p.coeff i)
+  /-- The left scale of the initial reduction lies in `S`. -/
   initialLeft : S cert.initial.leftScale
+  /-- The right scale of the initial reduction lies in `S`. -/
   initialRight : S cert.initial.rightScale
+  /-- Every stored coefficient of the initial reduction's quotient lies in `S`. -/
   initialQuotient : ∀ i < cert.initial.quotient.size, S (cert.initial.quotient.coeff i)
+  /-- The left scale of every recurrence step lies in `S`. -/
   stepLeft : ∀ i < cert.steps.size, S (cert.steps.getD i ⟨0, 0, 0⟩).leftScale
+  /-- The right scale of every recurrence step lies in `S`. -/
   stepRight : ∀ i < cert.steps.size, S (cert.steps.getD i ⟨0, 0, 0⟩).rightScale
+  /-- Every stored coefficient of every recurrence step's quotient lies in `S`. -/
   stepQuotient : ∀ i < cert.steps.size, ∀ j < (cert.steps.getD i ⟨0, 0, 0⟩).quotient.size,
     S ((cert.steps.getD i ⟨0, 0, 0⟩).quotient.coeff j)
+  /-- If the chain has a terminal identity, its scale lies in `S`. -/
   terminalScale : ∀ scale q, cert.terminal = some (scale, q) → S scale
+  /-- If the chain has a terminal identity, every stored coefficient of its quotient lies
+in `S`. -/
   terminalQuotient : ∀ scale q, cert.terminal = some (scale, q) → ∀ i < q.size, S (q.coeff i)
 
 /-- Sign agreement is required only at the literal scales used by the checker. -/
 structure ChainSigns (read : E → K) (sourceSign : E → Int) (targetSign : K → Int)
     (cert : Hex.SignedRemainderChain E) : Prop where
+  /-- `read` preserves the sign of the initial reduction's left scale. -/
   initialLeft : targetSign (read cert.initial.leftScale) = sourceSign cert.initial.leftScale
+  /-- `read` preserves the sign of the initial reduction's right scale. -/
   initialRight : targetSign (read cert.initial.rightScale) = sourceSign cert.initial.rightScale
+  /-- `read` preserves the sign of every recurrence step's left scale. -/
   stepLeft : ∀ i < cert.steps.size,
     targetSign (read (cert.steps.getD i ⟨0, 0, 0⟩).leftScale) =
       sourceSign (cert.steps.getD i ⟨0, 0, 0⟩).leftScale
+  /-- `read` preserves the sign of every recurrence step's right scale. -/
   stepRight : ∀ i < cert.steps.size,
     targetSign (read (cert.steps.getD i ⟨0, 0, 0⟩).rightScale) =
       sourceSign (cert.steps.getD i ⟨0, 0, 0⟩).rightScale
+  /-- If the chain has a terminal identity, `read` preserves the sign of its scale. -/
   terminal : ∀ scale q, cert.terminal = some (scale, q) →
     targetSign (read scale) = sourceSign scale
 

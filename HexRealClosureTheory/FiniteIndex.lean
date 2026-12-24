@@ -54,15 +54,24 @@ private def retainEntry (statement proof : Expr) : MetaM Expr := do
 
 /-- One reduced inventory cell, with a lazily read natural coefficient index. -/
 structure CoefficientCell where
+  /-- The list element stored in this cell. -/
   value : Expr
+  /-- The reduced `List.cons` expression whose head is `value`, i.e. the inventory suffix that
+starts at this cell. -/
   tail : Expr
+  /-- The natural index of `value` once read: `none` if not yet read, `some none` if the index
+did not reduce to a natural literal. -/
   index : Option (Option Nat) := none
 
 /-- A prefix of one exact closed inventory. No proof terms are cached. -/
 structure CoefficientWalk where
+  /-- The closed inventory list expression being walked. -/
   inventory : Expr
+  /-- The not yet reduced remainder of `inventory` after the cells in `cells`. -/
   rest : Expr
+  /-- The reduced cells of `inventory` visited so far, in list order. -/
   cells : Array CoefficientCell := #[]
+  /-- Whether `rest` has reduced to `List.nil`, so that `cells` lists the whole inventory. -/
   complete : Bool := false
 
 /-- Scope traversal reuse to the lifetime of one agreement supplier. -/

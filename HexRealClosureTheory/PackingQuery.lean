@@ -37,10 +37,21 @@ literal recurrence identity. No source coefficient field laws are assumed. -/
 structure RecurrenceData (entries : List (Packing context)) (read : E → K)
     (a b c : Hex.DensePoly (Element context))
     (left : Element context) (quotient : Hex.DensePoly (Element context)) (right : Element context) : Prop where
+  /-- Packing keys for the coefficient products of the scaling `Hex.DensePoly.scale left a`, and
+`read` preserves those products. -/
   leftScale : ScalingData entries read left a
+  /-- Packing keys for the coefficient products and accumulator sums of the product `quotient * b`,
+and `read` preserves those operations. -/
   quotientProduct : ProductData entries read quotient b
+  /-- Packing keys for the coefficient products of the scaling `Hex.DensePoly.scale right c`, and
+`read` preserves those products. -/
   rightScale : ScalingData entries read right c
+  /-- Packing keys for the coefficient differences of `quotient * b` and
+`Hex.DensePoly.scale right c`, and `read` preserves those differences. -/
   remainder : DifferenceData entries read (quotient * b) (Hex.DensePoly.scale right c)
+  /-- Packing keys for the coefficient differences of the two sides `Hex.DensePoly.scale left a` and
+`quotient * b - Hex.DensePoly.scale right c` of the recurrence, and `read` preserves those
+differences. -/
   identity : DifferenceData entries read (Hex.DensePoly.scale left a) (quotient * b - Hex.DensePoly.scale right c)
 
 /-- Lift the actual stored recurrence identity at one point using every
@@ -64,12 +75,27 @@ literal initial identity. No source coefficient field laws are assumed. -/
 structure InitialData (entries : List (Packing context)) (read : E → K)
     (p f c : Hex.DensePoly (Element context))
     (left : Element context) (quotient : Hex.DensePoly (Element context)) (right : Element context) : Prop where
+  /-- Packing keys for the casts and coefficient products in the derivative of `p`, and `read`
+preserves those casts and products. -/
   derivative : DifferentiationData entries read p
+  /-- Packing keys for the coefficient products and accumulator sums of the product
+`f * p.derivative`, and `read` preserves those operations. -/
   inputProduct : ProductData entries read f p.derivative
+  /-- Packing keys for the coefficient products of the scaling
+`Hex.DensePoly.scale left (f * p.derivative)`, and `read` preserves those products. -/
   leftScale : ScalingData entries read left (f * p.derivative)
+  /-- Packing keys for the coefficient products and accumulator sums of the product `quotient * p`,
+and `read` preserves those operations. -/
   quotientProduct : ProductData entries read quotient p
+  /-- Packing keys for the coefficient products of the scaling `Hex.DensePoly.scale right c`, and
+`read` preserves those products. -/
   rightScale : ScalingData entries read right c
+  /-- Packing keys for the coefficient sums of `quotient * p` and `Hex.DensePoly.scale right c`, and
+`read` preserves those sums. -/
   remainder : SumData entries read (quotient * p) (Hex.DensePoly.scale right c)
+  /-- Packing keys for the coefficient differences of the two sides
+`Hex.DensePoly.scale left (f * p.derivative)` and `quotient * p + Hex.DensePoly.scale right c` of
+the initial identity, and `read` preserves those differences. -/
   identity : DifferenceData entries read (Hex.DensePoly.scale left (f * p.derivative)) (quotient * p + Hex.DensePoly.scale right c)
 
 /-- Lift the actual stored initial identity at one point using every
@@ -95,8 +121,14 @@ literal terminal identity. No source coefficient field laws are assumed. -/
 structure TerminalData (entries : List (Packing context)) (read : E → K)
     (a b : Hex.DensePoly (Element context)) (scale : Element context)
     (quotient : Hex.DensePoly (Element context)) : Prop where
+  /-- Packing keys for the coefficient products of the scaling `Hex.DensePoly.scale scale a`, and
+`read` preserves those products. -/
   scaling : ScalingData entries read scale a
+  /-- Packing keys for the coefficient products and accumulator sums of the product `quotient * b`,
+and `read` preserves those operations. -/
   product : ProductData entries read quotient b
+  /-- Packing keys for the coefficient differences of the two sides `Hex.DensePoly.scale scale a`
+and `quotient * b` of the terminal identity, and `read` preserves those differences. -/
   identity : DifferenceData entries read (Hex.DensePoly.scale scale a) (quotient * b)
 
 /-- Lift the actual stored terminal identity at one point using every
@@ -118,11 +150,24 @@ literal product identity. No source coefficient field laws are assumed. -/
 structure ProductIdentityData (entries : List (Packing context)) (read : E → K)
     (p prev factor next : Hex.DensePoly (Element context))
     (left : Element context) (quotient : Hex.DensePoly (Element context)) (right : Element context) : Prop where
+  /-- Packing keys for the coefficient products and accumulator sums of the product `prev * factor`,
+and `read` preserves those operations. -/
   inputProduct : ProductData entries read prev factor
+  /-- Packing keys for the coefficient products of the scaling
+`Hex.DensePoly.scale left (prev * factor)`, and `read` preserves those products. -/
   leftScale : ScalingData entries read left (prev * factor)
+  /-- Packing keys for the coefficient products and accumulator sums of the product `quotient * p`,
+and `read` preserves those operations. -/
   quotientProduct : ProductData entries read quotient p
+  /-- Packing keys for the coefficient products of the scaling `Hex.DensePoly.scale right next`, and
+`read` preserves those products. -/
   rightScale : ScalingData entries read right next
+  /-- Packing keys for the coefficient sums of `quotient * p` and `Hex.DensePoly.scale right next`,
+and `read` preserves those sums. -/
   remainder : SumData entries read (quotient * p) (Hex.DensePoly.scale right next)
+  /-- Packing keys for the coefficient differences of the two sides
+`Hex.DensePoly.scale left (prev * factor)` and `quotient * p + Hex.DensePoly.scale right next` of
+the product identity, and `read` preserves those differences. -/
   identity : DifferenceData entries read (Hex.DensePoly.scale left (prev * factor)) (quotient * p + Hex.DensePoly.scale right next)
 
 /-- Lift the actual stored product identity at one point using every
@@ -149,23 +194,37 @@ and reached predecessor operations, retaining every positional recurrence. -/
 structure ChainData (entries : List (Packing context)) (records : List (ValueSign context))
     (read : E → K) (p f : Hex.DensePoly (Element context))
     (cert : Hex.SignedRemainderChain (Element context)) : Prop where
+  /-- If `p` has positive size, its leading coefficient has a sign record in `records`. -/
   head : ValueSign.LeadingData records p
+  /-- Every polynomial of `cert.chain` of positive size has a sign record in `records` for its
+leading coefficient. -/
   rows : ∀ r ∈ cert.chain, ValueSign.LeadingData records r
+  /-- `InitialData` for the initial reduction of `f * p.derivative` by `p` to the chain entry
+`cert.chain.getD 1 0`, with the scales and quotient stored in `cert.initial`. -/
   initial : InitialData entries read p f (cert.chain.getD 1 0)
     cert.initial.leftScale cert.initial.quotient cert.initial.rightScale
+  /-- The left scale `cert.initial.leftScale` has a sign record in `records`. -/
   initialLeft : (ValueSign.find records cert.initial.leftScale).isSome = true
+  /-- The right scale `cert.initial.rightScale` has a sign record in `records`. -/
   initialRight : (ValueSign.find records cert.initial.rightScale).isSome = true
+  /-- For each stored step `i`, `RecurrenceData` for the recurrence relating chain entries `i`,
+`i + 1` and `i + 2`, with the scales and quotient of that step. -/
   recurrences : ∀ i < cert.steps.size,
     RecurrenceData entries read (cert.chain.getD i 0) (cert.chain.getD (i + 1) 0)
       (cert.chain.getD (i + 2) 0) (cert.steps.getD i ⟨0, 0, 0⟩).leftScale
       (cert.steps.getD i ⟨0, 0, 0⟩).quotient (cert.steps.getD i ⟨0, 0, 0⟩).rightScale
+  /-- The left scale of each stored step has a sign record in `records`. -/
   stepLeft : ∀ i < cert.steps.size,
     (ValueSign.find records (cert.steps.getD i ⟨0, 0, 0⟩).leftScale).isSome = true
+  /-- The right scale of each stored step has a sign record in `records`. -/
   stepRight : ∀ i < cert.steps.size,
     (ValueSign.find records (cert.steps.getD i ⟨0, 0, 0⟩).rightScale).isSome = true
+  /-- If the chain stores a terminal pair `(scale, q)`, `TerminalData` for the terminal identity
+between the last two chain entries. -/
   terminal : ∀ scale q, cert.terminal = some (scale, q) →
     TerminalData entries read (cert.chain.getD (cert.chain.size - 2) 0)
       (cert.chain.getD (cert.chain.size - 1) 0) scale q
+  /-- If the chain stores a terminal pair `(scale, q)`, `scale` has a sign record in `records`. -/
   terminalSign : ∀ scale q, cert.terminal = some (scale, q) →
     (ValueSign.find records scale).isSome = true
 
@@ -240,12 +299,22 @@ structure QueryData {C : Type z} (entries : List (Packing context))
     (records : List (ValueSign context)) (read : E → K)
     (p f : Hex.DensePoly (Element context)) (a b : Hex.Endpoint (Element context))
     (cert : Hex.TarskiCertificate (Element context) (Element context) C) : Prop where
+  /-- `ChainData` for the squarefreeness chain `cert.squarefree`, built from `p` and the constant
+`1`. -/
   squarefree : ChainData entries records read p 1 cert.squarefree
+  /-- `ChainData` for the query chain `cert.remainders`, built from `p` and `f`. -/
   remainders : ChainData entries records read p f cert.remainders
+  /-- `OrderData` for the comparison of the endpoints `a` and `b`. -/
   order : OrderData entries records read a b
+  /-- `Packing.EndpointData` for the sign of `p` at the endpoint `a`. -/
   lower : Packing.EndpointData entries records read p a
+  /-- `Packing.EndpointData` for the sign of `p` at the endpoint `b`. -/
   upper : Packing.EndpointData entries records read p b
+  /-- `Packing.EndpointData` for the sign of every polynomial of `cert.remainders.chain` at the
+endpoint `a`. -/
   lowerRows : ∀ r ∈ cert.remainders.chain, Packing.EndpointData entries records read r a
+  /-- `Packing.EndpointData` for the sign of every polynomial of `cert.remainders.chain` at the
+endpoint `b`. -/
   upperRows : ∀ r ∈ cert.remainders.chain, Packing.EndpointData entries records read r b
 
 /-- Assemble a complete query's finite premises from retained original keys,

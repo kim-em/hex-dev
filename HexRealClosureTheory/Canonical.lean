@@ -64,6 +64,8 @@ theorem evalCanonical_real (p : DensePoly Rat) (x : Hex.RealAlgebraicNumber) :
         (Hex.RealAlgebraicNumber.toRealHom x)
   rw [Polynomial.eval_map_apply]
 
+/-- The sign of the executable Horner evaluation at a canonical real-algebraic argument is the
+sign of the real polynomial `realPoly p` at its real value. -/
 theorem evalCanonical_sign (p : DensePoly Rat) (x : Hex.RealAlgebraicNumber) :
     (evalCanonical p x).sign =
       (SignType.sign ((realPoly p).eval x.toReal) : Int) := by
@@ -76,6 +78,8 @@ theorem evalCanonical_sign (p : DensePoly Rat) (x : Hex.RealAlgebraicNumber) :
         lt_of_le_of_ne (le_of_not_gt hn) (Ne.symm hz)
       simp [hn, hz, sign_eq_one_iff.mpr hp]
 
+/-- The executable lower-endpoint test holds exactly when the real value of `x` lies strictly
+above the real image of the endpoint (always for `-∞`, never for `+∞`). -/
 theorem lowerMatches_iff (lower : Endpoint Rat) (x : Hex.RealAlgebraicNumber) :
     lowerMatches lower x = true ↔
       (match lower.map ratCast with
@@ -86,6 +90,8 @@ theorem lowerMatches_iff (lower : Endpoint Rat) (x : Hex.RealAlgebraicNumber) :
     simp [lowerMatches, Endpoint.map, Hex.RealAlgebraicNumber.lt_iff,
       Hex.RealAlgebraicNumber.ofRat_toReal, ratCast]
 
+/-- The executable upper-endpoint test holds exactly when the real value of `x` lies strictly
+below the real image of the endpoint (always for `+∞`, never for `-∞`). -/
 theorem upperMatches_iff (upper : Endpoint Rat) (x : Hex.RealAlgebraicNumber) :
     upperMatches upper x = true ↔
       (match upper.map ratCast with
@@ -206,9 +212,12 @@ conversion still has to select the matching entry of the finite root list. -/
 noncomputable def Root.canonical {context : Nat} (d : Root context) :
     Hex.RealAlgebraicNumber := d.exists_canonical.choose
 
+/-- The chosen canonical witness has the selected real root as its real value. -/
 theorem Root.canonical_real {context : Nat} (d : Root context) :
     d.canonical.toReal = d.real := d.exists_canonical.choose_spec.2
 
+/-- The chosen canonical witness belongs to the real-root list of the denominator-cleared
+defining polynomial. -/
 theorem Root.canonical_mem {context : Nat} (d : Root context) :
     d.canonical ∈ (Hex.ZPoly.clearDenominators d.raw.head).2.realAlgebraicRoots :=
   d.exists_canonical.choose_spec.1
@@ -220,6 +229,8 @@ theorem Root.canonical_unique {context : Nat} (d : Root context)
     a = d.canonical :=
   Hex.RealAlgebraicNumber.toReal_injective (h.trans d.canonical_real.symm)
 
+/-- Rebinding a selected root to a new context version keeps the same canonical algebraic
+value. -/
 theorem Rebinding.canonical_eq_source {context version : Nat} {source : Root context}
     (r : Rebinding source version) :
     r.target.canonical = source.canonical := by
@@ -260,11 +271,14 @@ theorem Root.canonical?_isSome {context : Nat} (d : Root context) :
     have hint := (HexRealRootsTheory.Tarski.mem_rootsIn_iff _ hne _ _ _).mp hs.1 |>.2
     exact ⟨hint, hs.2⟩
 
+/-- The executable conversion `Root.toCanonical` returns a canonical number whose real value is
+the selected real root. -/
 theorem Root.toCanonical_real {context : Nat} (d : Root context) :
     d.toCanonical.toReal = d.real := by
   obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp d.canonical?_isSome
   simpa [Root.toCanonical, hx] using d.canonical?_sound x hx
 
+/-- The executable conversion `Root.toCanonical` equals the semantic witness `Root.canonical`. -/
 theorem Root.toCanonical_eq_canonical {context : Nat} (d : Root context) :
     d.toCanonical = d.canonical :=
   d.canonical_unique d.toCanonical d.toCanonical_real
@@ -322,40 +336,48 @@ theorem canonicalValue_eq_iff {context : Nat} {d : Root context}
     apply Hex.RealAlgebraicNumber.toReal_injective
     simpa [canonicalValue_real] using h
 
+/-- The zero expression has canonical value `0`. -/
 theorem canonicalValue_zero {context : Nat} {d : Root context} :
     (zero (d := d)).canonicalValue = 0 := by
   apply Hex.RealAlgebraicNumber.toReal_injective
   simp [canonicalValue_real]
 
+/-- The unit expression has canonical value `1`. -/
 theorem canonicalValue_one {context : Nat} {d : Root context} :
     (one (d := d)).canonicalValue = 1 := by
   apply Hex.RealAlgebraicNumber.toReal_injective
   simp [canonicalValue_real]
 
+/-- Expression addition is canonical algebraic addition. -/
 theorem canonicalValue_add {context : Nat} {d : Root context}
     (a b : Expression d) :
     (add a b).canonicalValue = a.canonicalValue + b.canonicalValue := by
   apply Hex.RealAlgebraicNumber.toReal_injective
   simp only [canonicalValue_real, denote_add, Hex.RealAlgebraicNumber.add_toReal]
 
+/-- Expression multiplication is canonical algebraic multiplication. -/
 theorem canonicalValue_mul {context : Nat} {d : Root context}
     (a b : Expression d) :
     (mul a b).canonicalValue = a.canonicalValue * b.canonicalValue := by
   apply Hex.RealAlgebraicNumber.toReal_injective
   simp only [canonicalValue_real, denote_mul, Hex.RealAlgebraicNumber.mul_toReal]
 
+/-- Expression negation is canonical algebraic negation. -/
 theorem canonicalValue_neg {context : Nat} {d : Root context}
     (a : Expression d) :
     (neg a).canonicalValue = -a.canonicalValue := by
   apply Hex.RealAlgebraicNumber.toReal_injective
   simp only [canonicalValue_real, denote_neg, Hex.RealAlgebraicNumber.neg_toReal]
 
+/-- Expression subtraction is canonical algebraic subtraction. -/
 theorem canonicalValue_sub {context : Nat} {d : Root context}
     (a b : Expression d) :
     (sub a b).canonicalValue = a.canonicalValue - b.canonicalValue := by
   apply Hex.RealAlgebraicNumber.toReal_injective
   simp only [canonicalValue_real, denote_sub, Hex.RealAlgebraicNumber.sub_toReal]
 
+/-- When `inverse?` returns an expression `b`, the canonical value of `b` is the canonical
+inverse of that of `a`. -/
 theorem canonicalValue_inverse? {context : Nat} {d : Root context}
     (a b : Expression d) (h : a.inverse? = .ok (some b)) :
     b.canonicalValue = a.canonicalValue⁻¹ := by
@@ -363,6 +385,7 @@ theorem canonicalValue_inverse? {context : Nat} {d : Root context}
   rw [canonicalValue_real, Hex.RealAlgebraicNumber.inv_toReal, canonicalValue_real]
   exact eq_inv_of_mul_eq_one_right (inverse?_sound a b h)
 
+/-- When `inverse?` reports no inverse, the canonical value of `a` is `0`. -/
 theorem canonicalValue_inverse?_none {context : Nat} {d : Root context}
     (a : Expression d) (h : a.inverse? = .ok none) :
     a.canonicalValue = 0 := by
@@ -391,30 +414,39 @@ theorem canonicalValue_sign? {context : Nat} {d : Root context}
     · have hp : 0 < a.denote := lt_of_le_of_ne (le_of_not_gt hn) (Ne.symm hz)
       simp [hn, hz, sign_eq_one_iff.mpr hp]
 
+/-- The executable conversion `toCanonical` maps expression addition to canonical addition. -/
 theorem toCanonical_add {context : Nat} {d : Root context}
     (a b : Expression d) :
     (add a b).toCanonical = a.toCanonical + b.toCanonical := by
   rw [toCanonical_eq_canonicalValue, canonicalValue_add,
     a.toCanonical_eq_canonicalValue, b.toCanonical_eq_canonicalValue]
 
+/-- The executable conversion `toCanonical` maps expression multiplication to canonical
+multiplication. -/
 theorem toCanonical_mul {context : Nat} {d : Root context}
     (a b : Expression d) :
     (mul a b).toCanonical = a.toCanonical * b.toCanonical := by
   rw [toCanonical_eq_canonicalValue, canonicalValue_mul,
     a.toCanonical_eq_canonicalValue, b.toCanonical_eq_canonicalValue]
 
+/-- When `inverse?` returns an expression `b`, the executable conversion of `b` is the canonical
+inverse of that of `a`. -/
 theorem toCanonical_inverse? {context : Nat} {d : Root context}
     (a b : Expression d) (h : a.inverse? = .ok (some b)) :
     b.toCanonical = a.toCanonical⁻¹ := by
   rw [b.toCanonical_eq_canonicalValue, a.toCanonical_eq_canonicalValue]
   exact canonicalValue_inverse? a b h
 
+/-- A sign returned by `sign?` is the sign of the executable canonical conversion of the
+expression. -/
 theorem toCanonical_sign? {context : Nat} {d : Root context}
     (a : Expression d) (value : Int) (h : a.sign? = .ok value) :
     value = a.toCanonical.sign := by
   rw [a.toCanonical_eq_canonicalValue]
   exact canonicalValue_sign? a value h
 
+/-- Transporting an expression along a checked refinement does not change its executable
+canonical conversion. -/
 theorem toCanonical_refine {context version : Nat} {d : Root context}
     {head : DensePoly Rat} {lower upper : Endpoint Rat}
     (r : Refinement d head lower upper version) (a : Expression d) :

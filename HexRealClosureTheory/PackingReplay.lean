@@ -35,14 +35,21 @@ structure NodeData {C : Type z} (entries : List (Packing context))
     (records : List (ValueSign context)) (read : E → K)
     (p : Hex.DensePoly (Element context)) (a b : Hex.Endpoint (Element context))
     (qs : List (Hex.DensePoly (Element context))) (n : Hex.SignDet.Node (Element context) C) : Prop where
+  /-- A cached sign record for the leading coefficient of the node polynomial `p`. -/
   head : ValueSign.LeadingData records p
+  /-- When the node has a query preparation, the retained data for its preparation steps. -/
   preparation : ∀ r, n.preparation = some r → PreparationData entries records read p qs r.steps
+  /-- For each unreduced row, the packing keys of its powers and accumulator products. -/
   products : ∀ i : Fin n.size, n.reductions[i] = none →
     MomentData entries read (Hex.SignDet.QueryReduction.operands qs n.preparation) n.system.rows[i]
+  /-- For each reduced row, the retained data for its reduction steps and final result, starting
+  from `1` and the row's factors. -/
   reductions : ∀ i : Fin n.size, ∀ r, n.reductions[i] = some r →
     ReductionData entries records read p 1
       (Hex.SignDet.factors (Hex.SignDet.QueryReduction.operands qs n.preparation) n.system.rows[i])
       r.steps r.result
+  /-- For each row, the retained data of the Tarski query of `p` on the interval `a`, `b` with the
+  row's query polynomial and stored moment. -/
   moments : ∀ i : Fin n.size, QueryData entries records read p
     (Hex.SignDet.queryPoly (Hex.SignDet.QueryReduction.operands qs n.preparation)
       n.system.rows[i] n.reductions[i]) a b n.moments[i]
@@ -135,8 +142,13 @@ structure DescriptorData {C : Type z} (entries : List (Packing context))
     (records : List (ValueSign context)) (read : E → K)
     (raw : Hex.SignDet.RawDescriptor (Element context) C)
     (evidence : Hex.SignDet.Replay (Element context) C) : Prop where
+  /-- Packing keys for the iterated derivatives of the defining polynomial, up to its natural
+  degree. -/
   derivatives : DerivativeData entries read raw.head raw.head.natDegree
+  /-- A cached sign record for the leading coefficient of the defining polynomial. -/
   head : ValueSign.LeadingData records raw.head
+  /-- The retained data of the selected-root replay tree on the descriptor's interval and
+  queries. -/
   replay : ReplayData entries records read raw.head raw.lower raw.upper raw.queries evidence
 
 /-- Assemble the next descriptor's finite premises from the predecessor's one

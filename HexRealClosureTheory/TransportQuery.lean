@@ -88,25 +88,38 @@ variable [NatCast E]
 initial identity, recurrence entries and terminal pair of one chain. -/
 structure ChainData (read : E → K) (sourceSign : E → Int) (targetSign : K → Int)
     (p f : Hex.DensePoly E) (cert : Hex.SignedRemainderChain E) : Prop where
+  /-- `read` sends the leading stored coefficient of `p` to a nonzero value. -/
   head : Leading read p
+  /-- `read` sends the leading stored coefficient of every chain entry to a nonzero value. -/
   entries : ∀ r ∈ cert.chain, Leading read r
+  /-- The scalar obligations of the initial reduction of `f * p'` to chain entry `1`, with the
+stored initial quotient and scales. -/
   initial : Initial read p f (cert.chain.getD 1 0)
     cert.initial.leftScale cert.initial.quotient cert.initial.rightScale
+  /-- `read` preserves the sign of the initial left scale. -/
   initialLeft : targetSign (read cert.initial.leftScale) = sourceSign cert.initial.leftScale
+  /-- `read` preserves the sign of the initial right scale. -/
   initialRight : targetSign (read cert.initial.rightScale) = sourceSign cert.initial.rightScale
+  /-- For each stored step `i`, the scalar obligations of the recurrence from chain entries `i`
+and `i + 1` to entry `i + 2`, with that step's quotient and scales. -/
   recurrences : ∀ i < cert.steps.size,
     Recurrence read (cert.chain.getD i 0) (cert.chain.getD (i + 1) 0)
       (cert.chain.getD (i + 2) 0) (cert.steps.getD i ⟨0, 0, 0⟩).leftScale
         (cert.steps.getD i ⟨0, 0, 0⟩).quotient (cert.steps.getD i ⟨0, 0, 0⟩).rightScale
+  /-- `read` preserves the sign of the left scale of each stored step. -/
   stepLeft : ∀ i < cert.steps.size,
     targetSign (read (cert.steps.getD i ⟨0, 0, 0⟩).leftScale) =
       sourceSign (cert.steps.getD i ⟨0, 0, 0⟩).leftScale
+  /-- `read` preserves the sign of the right scale of each stored step. -/
   stepRight : ∀ i < cert.steps.size,
     targetSign (read (cert.steps.getD i ⟨0, 0, 0⟩).rightScale) =
       sourceSign (cert.steps.getD i ⟨0, 0, 0⟩).rightScale
+  /-- If the chain stores a terminal pair `(scale, q)`, the scalar obligations of its zero
+identity between the last two chain entries. -/
   terminal : ∀ scale q, cert.terminal = some (scale, q) →
     Terminal read (cert.chain.getD (cert.chain.size - 2) 0)
       (cert.chain.getD (cert.chain.size - 1) 0) scale q
+  /-- `read` preserves the sign of a stored terminal scale. -/
   terminalSign : ∀ scale q, cert.terminal = some (scale, q) →
     targetSign (read scale) = sourceSign scale
 

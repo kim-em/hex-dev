@@ -41,6 +41,7 @@ noncomputable def nativeMap {S : Type} [CommRing S] (hom : S →+* F) :
     Polynomial S →+* Hex.DensePoly F :=
   (HexPolyTheory.equiv (R := F)).symm.toRingHom.comp (Polynomial.mapRingHom hom)
 
+/-- Converting `nativeMap hom p` back to a Mathlib polynomial gives `p.map hom`. -/
 theorem nativeMap_toPolynomial {S : Type} [CommRing S] (hom : S →+* F)
     (p : Polynomial S) : HexPolyTheory.toPolynomial (nativeMap hom p) = p.map hom :=
   (HexPolyTheory.equiv (R := F)).apply_symm_apply _
@@ -50,10 +51,15 @@ denominator survives the prescribed substitution. Canonical coefficients need
 not belong to that subring. -/
 structure FractionPresentation (domain : Subring F) (value : domain →+* G)
     (fraction : Hex.RationalFn F) where
+  /-- The numerator, with coefficients in `domain`. -/
   num : Polynomial domain
+  /-- The denominator, with coefficients in `domain`. -/
   den : Polynomial domain
+  /-- Over `F`, `num / den` equals `fraction`, stated as the cross-product identity
+`Hex.RationalFn.Represents`. -/
   represents : Hex.RationalFn.Represents fraction
     (nativeMap domain.subtype num) (nativeMap domain.subtype den)
+  /-- The denominator stays nonzero after substituting its coefficients by `value`. -/
   nonzero : nativeMap value den ≠ 0
 
 namespace FractionPresentation
@@ -67,6 +73,7 @@ noncomputable def eval (presentation : FractionPresentation domain value fractio
   Hex.RationalFn.normalize (nativeMap value presentation.num)
     (nativeMap value presentation.den) presentation.nonzero
 
+/-- The substituted fraction is represented by the substituted numerator and denominator. -/
 theorem eval_spec (presentation : FractionPresentation domain value fraction) :
     Hex.RationalFn.Represents presentation.eval (nativeMap value presentation.num)
       (nativeMap value presentation.den) :=
@@ -102,6 +109,7 @@ theorem eval_eq (first second : FractionPresentation domain value fraction) :
   unfold Hex.RationalFn.Represents at left right
   grind
 
+/-- The presentation `0 / 1` of the zero fraction. -/
 noncomputable def zero (domain : Subring F) (value : domain →+* G) :
     FractionPresentation domain value 0 where
   num := 0
@@ -113,6 +121,7 @@ noncomputable def zero (domain : Subring F) (value : domain →+* G) :
     rw [map_one]
     exact Hex.DensePoly.monic_ne_zero Hex.DensePoly.monic_one
 
+/-- The presentation `1 / 1` of the unit fraction. -/
 noncomputable def one (domain : Subring F) (value : domain →+* G) :
     FractionPresentation domain value 1 where
   num := 1
@@ -124,6 +133,8 @@ noncomputable def one (domain : Subring F) (value : domain →+* G) :
     rw [map_one]
     exact Hex.DensePoly.monic_ne_zero Hex.DensePoly.monic_one
 
+/-- The presentation `(a * d + c * b) / (b * d)` of the sum of fractions presented by `a / b`
+and `c / d`. -/
 noncomputable def add {first second : Hex.RationalFn F}
     (left : FractionPresentation domain value first)
     (right : FractionPresentation domain value second) :
@@ -136,6 +147,8 @@ noncomputable def add {first second : Hex.RationalFn F}
     rw [map_mul]
     exact Hex.DensePoly.mul_ne_zero left.nonzero right.nonzero
 
+/-- The presentation `(a * c) / (b * d)` of the product of fractions presented by `a / b` and
+`c / d`. -/
 noncomputable def mul {first second : Hex.RationalFn F}
     (left : FractionPresentation domain value first)
     (right : FractionPresentation domain value second) :
@@ -148,6 +161,7 @@ noncomputable def mul {first second : Hex.RationalFn F}
     rw [map_mul]
     exact Hex.DensePoly.mul_ne_zero left.nonzero right.nonzero
 
+/-- The presentation `(-a) / b` of the negation of a fraction presented by `a / b`. -/
 noncomputable def neg (presentation : FractionPresentation domain value fraction) :
     FractionPresentation domain value (-fraction) where
   num := -presentation.num
@@ -156,18 +170,21 @@ noncomputable def neg (presentation : FractionPresentation domain value fraction
     simpa only [map_neg] using presentation.represents.neg
   nonzero := presentation.nonzero
 
+/-- The zero presentation substitutes to `0`. -/
 theorem eval_zero (domain : Subring F) (value : domain →+* G) :
     (zero domain value).eval = 0 := by
   apply (zero domain value).eval_spec.eq _ (zero domain value).nonzero
   change 0 * nativeMap value 1 = nativeMap value 0 * 1
   rw [map_one, map_zero]
 
+/-- The unit presentation substitutes to `1`. -/
 theorem eval_one (domain : Subring F) (value : domain →+* G) :
     (one domain value).eval = 1 := by
   apply (one domain value).eval_spec.eq _ (one domain value).nonzero
   change 1 * nativeMap value 1 = nativeMap value 1 * 1
   rw [map_one]
 
+/-- Substitution of the sum presentation is the sum of the substituted fractions. -/
 theorem eval_add {first second : Hex.RationalFn F}
     (left : FractionPresentation domain value first)
     (right : FractionPresentation domain value second) :
@@ -175,6 +192,7 @@ theorem eval_add {first second : Hex.RationalFn F}
   apply (left.add right).eval_spec.eq _ (left.add right).nonzero
   simpa only [add, map_mul, map_add] using left.eval_spec.add right.eval_spec
 
+/-- Substitution of the product presentation is the product of the substituted fractions. -/
 theorem eval_mul {first second : Hex.RationalFn F}
     (left : FractionPresentation domain value first)
     (right : FractionPresentation domain value second) :
@@ -182,6 +200,7 @@ theorem eval_mul {first second : Hex.RationalFn F}
   apply (left.mul right).eval_spec.eq _ (left.mul right).nonzero
   simpa only [mul, map_mul] using left.eval_spec.mul right.eval_spec
 
+/-- Substitution of the negated presentation is the negation of the substituted fraction. -/
 theorem eval_neg (presentation : FractionPresentation domain value fraction) :
     presentation.neg.eval = -presentation.eval := by
   apply presentation.neg.eval_spec.eq _ presentation.neg.nonzero

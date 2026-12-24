@@ -37,19 +37,28 @@ open HexPolyTheory.Interpret
 
 /-- The coefficient embedding used for rational selected-root interpretation. -/
 @[expose] def ratCast : Rat → ℝ := fun q => (q : ℝ)
+/-- `ratCast` sends exactly `0` to `0`. -/
 theorem ratZero (q : Rat) : ratCast q = 0 ↔ q = 0 := Rat.cast_eq_zero
+/-- `ratCast` preserves `1`. -/
 theorem ratOne : ratCast (1 : Rat) = 1 := by simp [ratCast]
+/-- `ratCast` preserves addition. -/
 theorem ratAdd (a b : Rat) : ratCast (a + b) = ratCast a + ratCast b := by
   simp [ratCast]
+/-- `ratCast` preserves subtraction. -/
 theorem ratSub (a b : Rat) : ratCast (a - b) = ratCast a - ratCast b := by
   simp [ratCast]
+/-- `ratCast` preserves multiplication. -/
 theorem ratMul (a b : Rat) : ratCast (a * b) = ratCast a * ratCast b := by
   simp [ratCast]
+/-- `ratCast` preserves division. -/
 theorem ratDiv (a b : Rat) : ratCast (a / b) = ratCast a / ratCast b := by
   simp [ratCast]
+/-- `ratCast` sends the cast of a natural number to its cast in `ℝ`. -/
 theorem ratNat (n : Nat) : ratCast (n : Rat) = (n : ℝ) := by
   simp [ratCast]
 
+/-- The executable sign `Sturm.orderSign` of a rational is the sign of its image under
+`ratCast`. -/
 theorem ratSign (q : Rat) :
     Sturm.orderSign q = (SignType.sign (ratCast q) : Int) := by
   by_cases hn : q < 0
@@ -66,10 +75,12 @@ theorem ratSign (q : Rat) :
 @[expose] noncomputable def realPoly (p : DensePoly Rat) : Polynomial ℝ :=
   interpret ratCast ratZero p
 
+/-- `realPoly` preserves multiplication of rational dense polynomials. -/
 theorem realPoly_mul (p q : DensePoly Rat) :
     realPoly (p * q) = realPoly p * realPoly q :=
   interpret_mul ratCast ratZero ratAdd ratMul p q
 
+/-- `realPoly` preserves addition of rational dense polynomials. -/
 theorem realPoly_add (p q : DensePoly Rat) :
     realPoly (p + q) = realPoly p + realPoly q :=
   interpret_add ratCast ratZero ratAdd p q
@@ -124,9 +135,12 @@ namespace Expression
 @[expose] noncomputable def denote {context : Nat} {d : Root context} (a : Expression d) : ℝ :=
   (realPoly a.polynomial).eval d.real
 
+/-- The expression of a rational polynomial denotes its real evaluation at the selected root. -/
 @[simp] theorem denote_ofPoly {context : Nat} {d : Root context} (p : DensePoly Rat) :
     (ofPoly p : Expression d).denote = (realPoly p).eval d.real := rfl
 
+/-- The defining polynomial of the descriptor denotes `0`, since the selected real root is a
+root of it. -/
 @[simp] theorem denote_head {context : Nat} {d : Root context} :
     (ofPoly d.raw.head : Expression d).denote = 0 := by
   have hne : realPoly d.raw.head ≠ 0 := d.head_ne_zero ratCast ratZero
@@ -134,26 +148,32 @@ namespace Expression
     d.real_spec.1
   exact hroot.1
 
+/-- The zero expression denotes `0`. -/
 @[simp] theorem denote_zero {context : Nat} {d : Root context} :
     (zero (d := d)).denote = 0 := by
   simp [denote, zero, realPoly]
 
+/-- The unit expression denotes `1`. -/
 @[simp] theorem denote_one {context : Nat} {d : Root context} :
     (one (d := d)).denote = 1 := by
   simp [denote, one, realPoly, interpret_one ratCast ratZero ratOne]
 
+/-- Expression addition denotes the sum of the real values. -/
 @[simp] theorem denote_add {context : Nat} {d : Root context} (a b : Expression d) :
     (add a b).denote = a.denote + b.denote := by
   simp [denote, add, realPoly, interpret_add ratCast ratZero ratAdd]
 
+/-- Expression negation denotes the negated real value. -/
 @[simp] theorem denote_neg {context : Nat} {d : Root context} (a : Expression d) :
     (neg a).denote = -a.denote := by
   simp [denote, neg, realPoly, interpret_neg ratCast ratZero ratSub]
 
+/-- Expression subtraction denotes the difference of the real values. -/
 @[simp] theorem denote_sub {context : Nat} {d : Root context} (a b : Expression d) :
     (sub a b).denote = a.denote - b.denote := by
   simp [denote, sub, realPoly, interpret_sub ratCast ratZero ratSub]
 
+/-- Expression multiplication denotes the product of the real values. -/
 @[simp] theorem denote_mul {context : Nat} {d : Root context} (a b : Expression d) :
     (mul a b).denote = a.denote * b.denote := by
   simp [denote, mul, realPoly, interpret_mul ratCast ratZero ratAdd ratMul]
@@ -322,6 +342,9 @@ theorem cofactor_laws {context : Nat} {d : Root context}
     exact hrel hz_h hz_g
   exact ⟨hsq.of_mul_left, hc⟩
 
+/-- For an expression with nonzero value, the cofactor `a.inverseFactor.2` of the defining
+polynomial is coprime to the expression's polynomial over `ℝ`, so their extended gcd is a
+nonzero constant (`cofactor_xgcd_constant`). -/
 theorem cofactor_coprime {context : Nat} {d : Root context}
     (a : Expression d) (ha : a.denote ≠ 0) :
     IsRelPrime (realPoly a.inverseFactor.2) (realPoly a.polynomial) :=

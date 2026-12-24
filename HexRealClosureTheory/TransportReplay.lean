@@ -52,14 +52,22 @@ moments. The retained integer system and rank witness need no interpretation. -/
 structure NodeData (read : E → K) (S : E → Prop) (sourceSign : E → Int) (targetSign : K → Int)
     (p : Hex.DensePoly E) (a b : Hex.Endpoint E) (qs : List (Hex.DensePoly E))
     (n : Hex.SignDet.Node E C) : Prop where
+  /-- `read` keeps the leading coefficient of `p` nonzero. -/
   head : Leading read p
+  /-- Every stored coefficient of every query operand (the queries `qs`, or their reduced forms
+when the node has a preparation) lies in `S`. -/
   members : ∀ q ∈ Hex.SignDet.QueryReduction.operands qs n.preparation,
     ∀ i < q.size, S (q.coeff i)
+  /-- If the node stores a query preparation, its reduction steps satisfy `PreparationData`. -/
   preparation : ∀ r, n.preparation = some r → PreparationData read sourceSign targetSign p qs r.steps
+  /-- Every stored product reduction of a moment row satisfies `ReductionData` for that row's
+factors of the query operands. -/
   reductions : ∀ i : Fin n.size, ∀ r, n.reductions[i] = some r →
     ReductionData read sourceSign targetSign p 1
       (Hex.SignDet.factors (Hex.SignDet.QueryReduction.operands qs n.preparation) n.system.rows[i])
       r.steps r.result
+  /-- Every stored Tarski query certificate satisfies `QueryData` for its row's query
+polynomial and the endpoints `a`, `b`. -/
   moments : ∀ i : Fin n.size, QueryData read sourceSign targetSign p
     (Hex.SignDet.queryPoly (Hex.SignDet.QueryReduction.operands qs n.preparation)
       n.system.rows[i] n.reductions[i]) a b n.moments[i]
@@ -71,14 +79,22 @@ operations; reduced moments retain their literal checked reduction witnesses. -/
 structure NodeData (read : E → K) (sourceSign : E → Int) (targetSign : K → Int)
     (p : Hex.DensePoly E) (a b : Hex.Endpoint E) (qs : List (Hex.DensePoly E))
     (n : Hex.SignDet.Node E C) : Prop where
+  /-- `read` keeps the leading coefficient of `p` nonzero. -/
   head : Leading read p
+  /-- If the node stores a query preparation, its reduction steps satisfy `PreparationData`. -/
   preparation : ∀ r, n.preparation = some r → PreparationData read sourceSign targetSign p qs r.steps
+  /-- Every moment row without a stored reduction satisfies `MomentData` for the power and
+product computation of its moment polynomial. -/
   products : ∀ i : Fin n.size, n.reductions[i] = none →
     MomentData read (Hex.SignDet.QueryReduction.operands qs n.preparation) n.system.rows[i]
+  /-- Every stored product reduction of a moment row satisfies `ReductionData` for that row's
+factors of the query operands. -/
   reductions : ∀ i : Fin n.size, ∀ r, n.reductions[i] = some r →
     ReductionData read sourceSign targetSign p 1
       (Hex.SignDet.factors (Hex.SignDet.QueryReduction.operands qs n.preparation) n.system.rows[i])
       r.steps r.result
+  /-- Every stored Tarski query certificate satisfies `QueryData` for its row's query
+polynomial and the endpoints `a`, `b`. -/
   moments : ∀ i : Fin n.size, QueryData read sourceSign targetSign p
     (Hex.SignDet.queryPoly (Hex.SignDet.QueryReduction.operands qs n.preparation)
       n.system.rows[i] n.reductions[i]) a b n.moments[i]

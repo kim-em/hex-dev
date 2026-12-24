@@ -98,6 +98,8 @@ abbrev Presentation.Quotient (model : Model parent K) : Type 1 :=
     Presentation.Quotient model → Union.Carrier model.field K :=
   _root_.Quotient.lift (fun a => a.toUnion model) (fun _ _ h => Subtype.ext h)
 
+/-- The inclusion sends the class of a presentation to its image `toUnion` in the relative
+algebraic closure. -/
 theorem Presentation.inclusion_mk (model : Model parent K) (a : Presentation parent) :
     inclusion model (_root_.Quotient.mk (setoid model) a) = a.toUnion model := rfl
 
@@ -363,6 +365,7 @@ identification with it preserves both field operations and the original base map
       obtain ⟨a, same⟩ := Presentation.denote_surjective model x
       exact ⟨a.toValue model, same⟩)
 
+/-- The zero of a finite-tower suffix maps to the zero of the union field. -/
 theorem Presentation.toValue_zero (model : Model parent K) (suffix : Suffix parent) :
     (Presentation.mk suffix 0).toValue model = 0 := by
   apply (Presentation.ringEquiv model).injective
@@ -370,6 +373,7 @@ theorem Presentation.toValue_zero (model : Model parent K) (suffix : Suffix pare
   apply Subtype.ext
   exact ((model.extend suffix).zero_iff 0).mpr rfl
 
+/-- The one of a finite-tower suffix maps to the one of the union field. -/
 theorem Presentation.toValue_one (model : Model parent K) (suffix : Suffix parent) :
     (Presentation.mk suffix 1).toValue model = 1 := by
   apply (Presentation.ringEquiv model).injective
@@ -397,6 +401,7 @@ theorem Presentation.toValue_mul (model : Model parent K) (suffix : Suffix paren
   apply Subtype.ext
   exact (model.extend suffix).mul a b
 
+/-- Finite-tower negation descends to the union field. -/
 theorem Presentation.toValue_neg (model : Model parent K) (suffix : Suffix parent)
     (a : suffix.context.Value) :
     (Presentation.mk suffix (-a)).toValue model = -(Presentation.mk suffix a).toValue model := by
@@ -405,6 +410,7 @@ theorem Presentation.toValue_neg (model : Model parent K) (suffix : Suffix paren
   apply Subtype.ext
   exact (model.extend suffix).neg a
 
+/-- Finite-tower subtraction descends to the union field. -/
 theorem Presentation.toValue_sub (model : Model parent K) (suffix : Suffix parent)
     (a b : suffix.context.Value) :
     (Presentation.mk suffix (a - b)).toValue model =
@@ -423,6 +429,7 @@ theorem Presentation.toValue_inv (model : Model parent K) (suffix : Suffix paren
   apply Subtype.ext
   exact (model.extend suffix).inv a
 
+/-- Finite-tower division descends to the union field, including division by zero. -/
 theorem Presentation.toValue_div (model : Model parent K) (suffix : Suffix parent)
     (a b : suffix.context.Value) :
     (Presentation.mk suffix (a / b)).toValue model =
@@ -432,6 +439,8 @@ theorem Presentation.toValue_div (model : Model parent K) (suffix : Suffix paren
   apply Subtype.ext
   exact (model.extend suffix).div a b
 
+/-- The natural-number cast in a finite-tower suffix maps to the same cast in the union
+field. -/
 theorem Presentation.toValue_nat (model : Model parent K) (suffix : Suffix parent) (n : Nat) :
     (Presentation.mk suffix (n : suffix.context.Value)).toValue model = n := by
   apply (Presentation.ringEquiv model).injective

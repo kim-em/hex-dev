@@ -48,11 +48,23 @@ variable [Add E] [Sub E] [Mul E]
 /-- The finite native arithmetic in a positive-scaled product reduction. -/
 structure ProductIdentity (read : E → K) (p prev factor next : Hex.DensePoly E)
     (left : E) (quotient : Hex.DensePoly E) (right : E) : Prop where
+  /-- `read` preserves the coefficient products and accumulator sums of the product `prev * factor`.
+-/
   inputProduct : Product read prev factor
+  /-- `read` preserves the coefficient products of the scaling
+`Hex.DensePoly.scale left (prev * factor)`. -/
   leftScale : Scaling read left (prev * factor)
+  /-- `read` preserves the coefficient products and accumulator sums of the product `quotient * p`.
+-/
   quotientProduct : Product read quotient p
+  /-- `read` preserves the coefficient products of the scaling `Hex.DensePoly.scale right next`. -/
   rightScale : Scaling read right next
+  /-- `read` preserves the coefficient sums of `quotient * p` and `Hex.DensePoly.scale right next`.
+-/
   remainder : Sum read (quotient * p) (Hex.DensePoly.scale right next)
+  /-- `read` preserves the coefficient differences of the two sides
+`Hex.DensePoly.scale left (prev * factor)` and `quotient * p + Hex.DensePoly.scale right next` of
+the product identity. -/
   identity : Difference read (Hex.DensePoly.scale left (prev * factor))
     (quotient * p + Hex.DensePoly.scale right next)
 
@@ -78,10 +90,18 @@ theorem ProductIdentity.zero (read : E → K) (zero : read 0 = 0)
 Only the root head needs its degree retained. -/
 structure ReductionStepData (read : E → K) (sourceSign : E → Int) (targetSign : K → Int)
     (p prev factor : Hex.DensePoly E) (s : Hex.SignDet.ReductionStep E) : Prop where
+  /-- If `p` has positive size, `read` does not send its leading coefficient to `0`, so
+interpretation keeps the degree of `p`. -/
   head : Leading read p
+  /-- The finite arithmetic of the step's product identity, with `s.next` and the scales and
+quotient stored in `s.witness`. -/
   identity : ProductIdentity read p prev factor s.next
     s.witness.leftScale s.witness.quotient s.witness.rightScale
+  /-- `targetSign` of the interpreted left scale `s.witness.leftScale` agrees with its `sourceSign`.
+-/
   left : targetSign (read s.witness.leftScale) = sourceSign s.witness.leftScale
+  /-- `targetSign` of the interpreted right scale `s.witness.rightScale` agrees with its
+`sourceSign`. -/
   right : targetSign (read s.witness.rightScale) = sourceSign s.witness.rightScale
 
 /-- Preserve the full indexed reduction-step check, including its strict degree

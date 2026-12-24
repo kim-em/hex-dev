@@ -48,19 +48,35 @@ open Lean Meta
 /-- One verified level, retaining its exact native owner and three inventories.
 The reader's finite laws are generated from these records at its shared point. -/
 structure Prefix where
+  /-- The algebraic level's `Context` (its native owner). -/
   context : Expr
+  /-- The level's packing inventory, a `List (Packing context)`. -/
   entries : Expr
+  /-- The level's cached input-sign inventory, a `List (ValueSign context)`. -/
   records : Expr
+  /-- The level's inverse-fact inventory, a `List (InverseFact context)`. -/
   facts : Expr
+  /-- The predecessor reader `read : E → ℝ` interpreting the level's coefficients. -/
   read : Expr
+  /-- A proof of `read 0 = 0`. -/
   zero : Expr
+  /-- A proof of `read 1 = 1`. -/
   unit : Expr
+  /-- A proof of `Packing.Inventory.Data context entries records facts read`. -/
   data : Expr
+  /-- The descriptor premise `data.descriptor` (`Packing.Inventory.Data.descriptor`). -/
   descriptor : Expr
+  /-- The packing premises `data.packings` (`Packing.Inventory.Data.packings`). -/
   packings : Expr
+  /-- The cached-sign premises `data.signs` (`Packing.Inventory.Data.signs`). -/
   signs : Expr
+  /-- The level's selected point `context.finitePoint read zero unit descriptor`. -/
   point : Expr
+  /-- The level's reader `context.finiteRead read zero unit descriptor`, evaluating elements
+at `point`. -/
   reader : Expr
+  /-- The proof `Packing.Inventory.Data.equations data zero unit` that every retained packing
+equation holds at `point`. -/
   equations : Expr
 
 /-- Recover a level from its actual finite-data proof. No field instance or
