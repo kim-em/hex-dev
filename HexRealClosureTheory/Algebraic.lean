@@ -102,7 +102,8 @@ theorem Context.evalPoly_const (context : Context E Ctx coeffSign parent)
     _ = f (p.coeff 0) := by simp only [evalPoly, interpret_C, Polynomial.eval_C]
 
 include hn hi in
-/-- The sign query on a stored polynomial returns the sign of its value at the selected root. -/
+/-- If `f` also preserves negation and inversion (`hn`, `hi`), the sign query on a stored
+polynomial returns the sign of its value at the selected root. -/
 theorem Context.signQuery_spec (context : Context E Ctx coeffSign parent) (p : DensePoly E) :
     context.signQuery p =
       (SignType.sign (context.evalPoly f hz h1 ha hs hm hnat hsign p) : Int) := by
@@ -674,7 +675,8 @@ theorem denote_ofPoly (p : DensePoly E) :
     exact context.evalPoly_reduce f hz h1 ha hs hm hnat hsign p
 
 include hn hi in
-/-- Addition of elements is addition of their values in `K`. -/
+/-- If `f` also preserves negation and inversion (`hn`, `hi`), addition of elements is addition
+of their values in `K`. -/
 theorem denote_add (a b : Element context) :
     (a + b).denote f hz h1 ha hs hm hnat hsign =
       a.denote f hz h1 ha hs hm hnat hsign + b.denote f hz h1 ha hs hm hnat hsign := by
@@ -683,7 +685,8 @@ theorem denote_add (a b : Element context) :
   simp only [denote, Context.evalPoly, interpret_add f hz ha, Polynomial.eval_add]
 
 include hn hi in
-/-- Subtraction of elements is subtraction of their values in `K`. -/
+/-- If `f` also preserves negation and inversion (`hn`, `hi`), subtraction of elements is
+subtraction of their values in `K`. -/
 theorem denote_sub (a b : Element context) :
     (a - b).denote f hz h1 ha hs hm hnat hsign =
       a.denote f hz h1 ha hs hm hnat hsign - b.denote f hz h1 ha hs hm hnat hsign := by
@@ -692,7 +695,8 @@ theorem denote_sub (a b : Element context) :
   simp only [denote, Context.evalPoly, interpret_sub f hz hs, Polynomial.eval_sub]
 
 include hn hi in
-/-- Negation of an element negates its value in `K`. -/
+/-- If `f` also preserves negation and inversion (`hn`, `hi`), negation of an element negates
+its value in `K`. -/
 theorem denote_neg (a : Element context) :
     (-a).denote f hz h1 ha hs hm hnat hsign =
       -(a.denote f hz h1 ha hs hm hnat hsign) := by
@@ -702,7 +706,8 @@ theorem denote_neg (a : Element context) :
     zero_sub, Polynomial.eval_neg]
 
 include hn hi in
-/-- Multiplication of elements is multiplication of their values in `K`. -/
+/-- If `f` also preserves negation and inversion (`hn`, `hi`), multiplication of elements is
+multiplication of their values in `K`. -/
 theorem denote_mul (a b : Element context) :
     (a * b).denote f hz h1 ha hs hm hnat hsign =
       a.denote f hz h1 ha hs hm hnat hsign * b.denote f hz h1 ha hs hm hnat hsign := by
@@ -711,14 +716,15 @@ theorem denote_mul (a b : Element context) :
   simp only [denote, Context.evalPoly, interpret_mul f hz ha hm, Polynomial.eval_mul]
 
 include hn hi in
-/-- The element `1` denotes `1`. -/
+/-- If `f` also preserves negation and inversion (`hn`, `hi`), the element `1` denotes `1`. -/
 theorem denote_one : (1 : Element context).denote f hz h1 ha hs hm hnat hsign = 1 := by
   change (ofPoly 1).denote _ _ _ _ _ _ _ _ = _
   rw [denote_ofPoly f hz h1 ha hs hm hnat hsign hn hi]
   simp only [Context.evalPoly, interpret_one f hz h1, Polynomial.eval_one]
 
 include hn hi in
-/-- The natural-number cast into elements denotes the same natural number in `K`. -/
+/-- If `f` also preserves negation and inversion (`hn`, `hi`), the natural-number cast into
+elements denotes the same natural number in `K`. -/
 theorem denote_nat (n : Nat) :
     (n : Element context).denote f hz h1 ha hs hm hnat hsign = (n : K) := by
   change (ofPoly (DensePoly.C (n : E))).denote _ _ _ _ _ _ _ _ = _
@@ -726,14 +732,16 @@ theorem denote_nat (n : Nat) :
   simp only [Context.evalPoly, interpret_C, Polynomial.eval_C, hnat]
 
 include hn hi in
-/-- `Element.equal` decides equality of the values in `K`, not of the stored representatives. -/
+/-- If `f` also preserves negation and inversion (`hn`, `hi`), `Element.equal` decides equality
+of the values in `K`, not of the stored representatives. -/
 theorem equal_spec (a b : Element context) : a.equal b = true ↔
     a.denote f hz h1 ha hs hm hnat hsign = b.denote f hz h1 ha hs hm hnat hsign := by
   rw [equal, decide_eq_true_eq, sign_spec f hz h1 ha hs hm hnat hsign hn hi,
     int_sign_zero, denote_sub f hz h1 ha hs hm hnat hsign hn hi, sub_eq_zero]
 
 include hn hi in
-/-- The element built from a coefficient `c` denotes the interpretation `f c`. -/
+/-- If `f` also preserves negation and inversion (`hn`, `hi`), the element built from a
+coefficient `c` denotes the interpretation `f c`. -/
 theorem denote_ofCoeff (c : E) :
     (ofCoeff (context := context) c).denote f hz h1 ha hs hm hnat hsign = f c := by
   rw [ofCoeff, denote_ofPoly f hz h1 ha hs hm hnat hsign hn hi]
@@ -1101,7 +1109,8 @@ theorem denote_inv (a : Element context) :
     exact p.nonzero (by simpa only [sign, h] using hsignzero)
 
 include hn hi in
-/-- Division of elements is division of their values in `K`. -/
+/-- If `f` also preserves negation and inversion (`hn`, `hi`), division of elements is division
+of their values in `K`. -/
 theorem denote_div (a b : Element context) :
     (a / b).denote f hz h1 ha hs hm hnat hsign =
       a.denote f hz h1 ha hs hm hnat hsign / b.denote f hz h1 ha hs hm hnat hsign := by
