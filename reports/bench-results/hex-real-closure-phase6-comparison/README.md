@@ -41,6 +41,12 @@ average recorded at the start of each of the 96 arms in [run/runs.json](run/runs
 between 58.65 and 124.95, with 72.76 at the first and 62.34 at the last. The 4 arms of the
 rerun ([rerun/runs.json](rerun/runs.json)) started at 50.66. The host has 192 CPUs.
 
+[scripts/run.sh](scripts/run.sh) and [scripts/rerun.sh](scripts/rerun.sh) expect the two arm
+executables at the scratch paths written in them, which are not part of this directory. To
+reproduce the collection, rebuild `hexrealclosure_bench` at `dab03cf584` and at `1486aa01c1`,
+check each executable against its SHA-256 in [binaries.json](binaries.json), and point the
+scripts at the result.
+
 ## Verdict rule
 
 The rule was fixed before any results were examined. For each parameter with a valid per-call
