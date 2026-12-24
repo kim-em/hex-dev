@@ -63,13 +63,11 @@ benchmarks (`bench/HexRCF`), not to this merge-gating module.
 **Covered operations:**
 
 * `rcf` through `HexRealCoefficients.Basic`, whose registered handlers are
-  exactly `CommonTactic.dispatch`, `Tactic.single` and `Tactic.supplied`
-  (`NamedConstants`): with exact algebraic coefficients through
-  `CommonTactic.dispatch`, which runs the common-field route and otherwise
-  the single-generator frontend itself (`Tactic.proveSource` on a prepared
-  source, `Tactic.handle` on a declined one), so `Tactic.single` declines
-  under it (`RealCoefficientTactic`, `RealCoefficientCommonField`,
-  `AlgebraicRoots`, `FiniteDefault`); with registered constants through
+  exactly `CommonTactic.dispatch`, `Tactic.single` and `Tactic.supplied`, in
+  that order (`NamedConstants`): with exact algebraic coefficients
+  (`RealCoefficientTactic`, `RealCoefficientCommonField`, `AlgebraicRoots`,
+  `FiniteDefault`), checked through tactic outcomes, not through which
+  internal route decided them; with registered constants through
   `Tactic.supplied` (`RegisteredConstants`, `MixedConstants`,
   `PolynomialTactic`, `NamedConstants`, `CoarseConstants`); and through
   `HexRealTactic` with the shipped `HexRealCoefficients.Pi` registration
@@ -84,8 +82,8 @@ benchmarks (`bench/HexRCF`), not to this merge-gating module.
 * `CommonPrepare.prepare`, `FieldProgram.run` and `CommonPrepare.Common.input`
   (below);
 * `Coefficients.prepare` and the `Coordinates` methods `build`, `check`,
-  `buildTotal`, `proveTotal` (below), `prove` (`FiniteSourceTactic`) and
-  `checkDomains` (`FiniteCoordinates`);
+  `buildTotal`, `proveTotal` and `checkDomains` (below, and
+  `FiniteCoordinates`) and `prove` (`FiniteSourceTactic`);
   `FieldBuild.produceWithin`, `FieldCells.produce`, `FieldCells.check`,
   `FieldCells.forall_formula`, `FieldCells.exists_formula`,
   `Replay.buildCellsTotal` and `Replay.checkCells` (`FrozenReplay`,
@@ -134,9 +132,13 @@ benchmarks (`bench/HexRCF`), not to this merge-gating module.
 * `Common.input` refuses the first original divisor whose value is zero, in
   divisor order, and otherwise binds the given coefficients, divisors,
   formula and quantifier;
-* `Coordinates.proveTotal` proves a true sentence with complete production
-  and a kernel-checked theorem of the original goal, and reports the replayed
-  false verdict of a false one;
+* `Coordinates.proveTotal` returns kernel-checked proofs of the original
+  goal for the committed true sentences and emits the fixed-field false
+  diagnostic for the committed false sentence; the end-to-end case observes
+  the diagnostic, and the `FieldLiteral.throwRefuted` cases check how the
+  report depends on the replay outcome;
+* `Coordinates.checkDomains` accepts prepared coordinates and refuses ones
+  whose original divisor proofs were dropped;
 * frozen certificates are rejected after tampering with signs, rows,
   coefficient subjects, provider versions, precision requests, divisor guards
   and enclosure observations;
@@ -283,6 +285,11 @@ private def pair : Array CommonPrepare.Leaf := #[leaf generatorPoly, leaf square
 #guard CommonPrepare.prepare #[leaf generatorPoly sourcePoly ⟨0, 0, 0⟩] matches
   .error .presentation
 #guard CommonPrepare.prepare #[leaf generatorPoly sourcePoly ⟨0, 0, -1⟩] matches .ok _
+-- Adversarial: every leaf is checked, so a valid first leaf does not admit a second leaf
+-- whose source polynomial `x ^ 2 - 3` does not vanish at `√2`.
+#guard CommonPrepare.prepare
+    #[leaf generatorPoly, leaf squarePoly (DensePoly.ofList [-3, 0, 1])] matches
+  .error .presentation
 -- Adversarial: the disc of the conjugate `-√2`'s square does not contain `√2`.
 #guard CommonPrepare.prepare #[leaf generatorPoly sourcePoly conjugateSquare] matches
   .error .presentation
@@ -328,14 +335,14 @@ open FieldProgram in
 -- Edge: `√2 / (√2 - √2)` divides by the zero value of node 2, reported at node 3.
 #guard run wide leaves [.leaf 0, .leaf 0, .sub 0 1, .div 0 2] matches .error (.zero 3)
 open FieldProgram in
--- Adversarial: with no work allowed the product is refused before it runs, at its
--- `PolyQuot.productBits` bound.
+-- Adversarial: with no work allowed the product is refused, reporting its
+-- `PolyQuot.productBits` estimate.
 #guard match run ⟨2 ^ 20, 0⟩ leaves [.leaf 0, .mul 0 0] with
   | .error (.work n) => n == PolyQuot.productBits (get leaves 0) (get leaves 0)
   | _ => false
 open FieldProgram in
--- Adversarial: with no work allowed the inverse is refused before it runs, at its
--- `PolyQuot.inverseBits` bound, before the product that follows it.
+-- Adversarial: with no work allowed the division is refused, reporting the
+-- `PolyQuot.inverseBits` estimate of its inverse rather than that of its product.
 #guard match run ⟨2 ^ 20, 0⟩ leaves [.leaf 0, .rat 1, .div 1 0] with
   | .error (.work n) => n == PolyQuot.inverseBits (get leaves 0)
   | _ => false
@@ -371,10 +378,10 @@ private def gtZero : RealFormula.QF 2 := .atom ⟨MvPoly.X 0, .gt⟩
       input.quantifier == .existsReal
   | .error _ => false
 -- Two coefficients and two divisors are bound in the order given.
-#guard match common.input program #[1, 0] [0, 1] (.atom ⟨MvPoly.X 0, .gt⟩) .forallReal with
+#guard match common.input program #[1, 0] [1, 0] (.atom ⟨MvPoly.X 0, .gt⟩) .forallReal with
   | .ok input => input.values 0 == FieldProgram.get program 1 &&
       input.values 1 == FieldProgram.get program 0 &&
-      input.divisors == [FieldProgram.get program 0, FieldProgram.get program 1]
+      input.divisors == [FieldProgram.get program 1, FieldProgram.get program 0]
   | .error _ => false
 -- Edge: no coefficients and no divisors.
 #guard match common.input program #[] [] .tt .forallReal with
@@ -485,15 +492,16 @@ end Refutation
 /-! ## Complete production
 
 `Coefficients.Coordinates.proveTotal` runs the unbounded producer and checks its frozen
-certificate as `Coordinates.check` does: a true sentence gets a kernel-checked proof of the
-original goal, and a false one the replayed false verdict, never a proof. -/
+certificate as `Coordinates.check` does. The committed true sentences get kernel-checked
+proofs of the original goal and the committed false one the fixed-field false diagnostic,
+never a proof; this end-to-end case observes the diagnostic, and the refutation-replay cases
+above check how the report depends on the replay outcome. -/
 
 section Total
 open Lean Meta Qq
 
-/-- Prepare `target` and prove it with complete production, with the bisection of the
-direct isolation proposal disabled (`rcf.algebraic.directDepth 0`), as `FrozenReplay` does,
-so a carrier with real roots needs the complete producer's root enclosures. A
+/-- Prepare `target` and prove it through `proveTotal`, with the bisection of the direct
+isolation proposal disabled (`rcf.algebraic.directDepth 0`), as `FrozenReplay` does. A
 proof is added as the theorem `name`, so the kernel checks it against `target`; otherwise
 the error text is returned. -/
 private meta def proveTotal (name : Name) (target : Q(Prop)) : MetaM (Option String) := do
@@ -534,6 +542,24 @@ info: 'Hex.RCF.RealCoefficients.Conformance.totalRoot' depends on axioms: [prope
 -/
 #guard_msgs in
 #print axioms Hex.RCF.RealCoefficients.Conformance.totalRoot
+
+-- `Coordinates.checkDomains` validates prepared coordinates without retaining theorems.
+/--
+info: [none, none, some (rcf: prepared coefficient environment omitted an original divisor)]
+-/
+#guard_msgs in
+run_meta do
+  let domains (prepared : Coefficients.Coordinates) : MetaM (Option String) := do
+    try prepared.checkDomains; pure none
+    catch error => pure (some (← error.toMessageData.toString))
+  let .ok guarded ← Coefficients.prepare q(∀ x : ℝ, x ^ 2 + 1 / Real.sqrt 2 > 0) |
+    throwError "guarded preparation declined"
+  let .ok plain ← Coefficients.prepare q(∀ x : ℝ, x ^ 2 + Real.sqrt 2 > 0) |
+    throwError "preparation declined"
+  -- Typical: one original divisor `√2` with its proof; edge: no divisor; adversarial: the
+  -- proof of the original divisor dropped.
+  logInfo m!"{[← domains guarded, ← domains plain,
+    ← domains {guarded with divisorProofs := #[]}]}"
 
 end Total
 
