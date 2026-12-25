@@ -18,6 +18,9 @@ queries, and `prepareSign` constructs a reusable Sturm domain.
 exact real signs. -/
 
 namespace Hex.RCF.RealCoefficients.Field
+/-- Any real root in the closed interval `s.re ± s.radiusHi` is the selected root:
+embedded in `ℂ`, two distinct roots within the interval would contradict Mahler
+separation. -/
 private theorem literal_unique (p : ZPoly) (s : DyadicSquare)
     (hw : atomWitness p s) (hp : (mahlerPrec p : Int) ≤ s.prec)
     (real : s.meetsRealAxis = true) (x : ℝ)

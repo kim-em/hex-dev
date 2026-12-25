@@ -70,6 +70,10 @@ theorem lookup_entry (entries : Array (Entry D)) (compare : D → D → Ordering
         | eq => simp only [direction, reduceCtorEq] at hit
         | gt => exact ihRight (by simpa only [direction] using hit)
 
+/-- A search tree over positions already in key order: the middle position is the
+root and both halves are built recursively. An empty list or zero fuel gives an
+empty tree; `build` supplies the list length, which is enough fuel to include
+every position. -/
 private def balanced : Nat → List Nat → Index
   | 0, _ => .empty
   | fuel + 1, positions =>

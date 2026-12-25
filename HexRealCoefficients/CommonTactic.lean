@@ -80,6 +80,9 @@ meta def certify (p : ZPoly) (pExpr : Q(ZPoly)) (degree : Expr) : MetaM Expr := 
             mkAppM ``ZPoly.CheckedIrreducible.ofIsIrreducible #[checked, degree]
   mkAuxTheorem target candidate (zetaDelta := true) (cache := false)
 
+/-- Close `goal` by unfolding the presentation, sign-table and Sturm checks into
+their conjuncts and deciding each conjunct in the kernel (`decide +kernel`).
+Any conjunct left open is reported as an error. -/
 private meta def kernelDecide (goal : Expr) : MetaM Expr := do
   let candidate ← mkFreshExprMVar goal
   let remaining ← Lean.Elab.runTactic' candidate.mvarId!
@@ -95,6 +98,10 @@ private meta def kernelDecide (goal : Expr) : MetaM Expr := do
     throwError "rcf: literal source replay did not close: {MessageData.joinSep goals m!"\n"}"
   return ← instantiateMVars candidate
 
+/-- For a direct `Real.sqrt r`, lower `r` and recognise a positive integer value by
+`norm_num`, returning it as a natural number. `none` for another head, a failed
+rational recognition, or a nonpositive or non-integral value; lowering errors
+propagate. -/
 private meta def naturalSquareRoot? (source : Expr) : MetaM (Option Nat) := do
   unless source.isAppOfArity ``Real.sqrt 1 do return none
   let base : Q(ℝ) ← Reify.lowerSources #[] source.appArg!
@@ -119,6 +126,11 @@ private meta def rootAlias (source : Expr) (radicand : Nat) : MetaM Expr := do
   let proof ← mkEqTrans equality (← instantiateMVars candidate)
   return ← mkEqSymm (← mkAppM ``congrArg #[mkConst ``Real.sqrt, proof])
 
+/-- How a source leaf names its anchor root, with the evidence tying the source
+syntax to that root: a natural square root or a rational root with its alias
+proof, a `Selected.real` application with its transported irreducibility
+instance, or a normalized algebraic number with its selection proof and, when
+the source carries one, its irreducibility instance. -/
 private inductive SourceKind where
   | radical (radicand : Nat) (aliasProof : Expr)
   | root (parameters : RationalRoot.Parameters) (aliasProof : Expr)
@@ -126,6 +138,10 @@ private inductive SourceKind where
   | normalized (selected : Expr) (checked : Option Expr)
   deriving Inhabited
 
+/-- The authenticated plan for one source leaf: its anchor root as a real
+expression and as a value, the defining polynomial and isolating square that the
+source syntax authenticates, the leaf's coordinates `field` over the anchor with
+their literal, the proof `sourceProof`, and how the leaf was recognised. -/
 private structure SourcePlan where
   anchorReal : Expr
   anchorValue : RealAlgebraicNumber
@@ -137,16 +153,23 @@ private structure SourcePlan where
   sourceProof : Expr
   kind : SourceKind
 
+/-- A placeholder inhabitant of `SourcePlan`. Its fields are not authenticated
+evidence; an authenticated plan comes only from source recognition. -/
 private instance : Inhabited SourcePlan where
   default := ⟨default, RealAlgebraicNumber.ofRat 0,
     DensePoly.ofList [], ⟨0, 0, 0⟩,
     DensePoly.ofList [], default, default, .radical 1 default⟩
 
+/-- The ten arguments of `Selected.real` when it is the head of `e` after the
+bounded unfolding of `FieldRuntime.unfoldHead?`; `none` otherwise. -/
 private meta def selectedArgs? (e : Expr) : MetaM (Option (Array Expr)) := do
   let some selected ← FieldRuntime.unfoldHead? e (·.isAppOfArity ``Selected.real 10) |
     return none
   return some selected.getAppArgs
 
+/-- Prove `value = expression` by `decide +kernel`. This checks that a field
+element's coordinates are exactly their quoted literal; a residual goal is an
+error. -/
 private meta def coefficientProof (value expression : Expr) : MetaM Expr := do
   let goal ← mkAppM ``Eq #[value, expression]
   let candidate ← mkFreshExprMVar goal
@@ -155,6 +178,11 @@ private meta def coefficientProof (value expression : Expr) : MetaM Expr := do
     throwError "rcf: source field coefficients differ from their literal encoding"
   return ← instantiateMVars candidate
 
+/-- Decline an argument that `selectedArgs?` recognises. Otherwise recognise
+`RealAlgebraicNumber.ofAlgebraic` and then `AlgebraicNumber.ofNormalized` in its
+first argument, each by a separate bounded `FieldRuntime.unfoldHead?` search, and
+return the normalized constructor's arguments and the proof that its value is
+real; `none` if either search fails. -/
 private meta def normalizedArgs? (argument : Expr) :
     MetaM (Option (Array Expr × Expr)) := do
   if (← selectedArgs? argument).isSome then return none
@@ -192,6 +220,10 @@ private partial def hasRoot (source : Expr) : MetaM Bool := do
     return found
   (visit source).run' {}
 
+/-- The first eligibility check of the common-field frontend: `target` has free
+variables, so that preparation can resolve checked aliases, or `hasRoot` finds
+root notation, a real power or a `RealAlgebraicNumber.toReal` application.
+`attempt` checks `Registration.deferExact` separately. -/
 private meta def candidate (target : Expr) : MetaM Bool := do
   -- Local aliases are resolved by the shared frontend, with their proofs.
   if target.hasFVar then return true
@@ -216,6 +248,9 @@ private meta def rationalGuards (divisors : Array Expr) : MetaM Bool := do
     return true
   finally saved.restore
 
+/-- `RationalRoot.parameters?`, with an `unsupported` error turned into `none`, so
+that a source that is not a rational root falls through to the other
+recognisers. Other errors, such as resource limits, are kept. -/
 private meta def rootParameters? (source : Expr) :
     MetaM (Except Hex.RealFormula.Reify.Error (Option RationalRoot.Parameters)) := do
   match ← RationalRoot.parameters? source with
@@ -262,6 +297,8 @@ private meta def bindLiteral (goal : Expr) (literal : Expr)
     Hex.RCF.throwInvariant
       m!"rcf: {kind} source {label} must reduce to its literal encoding in the kernel\n{error.toMessageData}"
 
+/-- Transport a `ZPoly.CheckedIrreducible` instance along an equality between a
+source polynomial and its literal. -/
 private meta def transportChecked (checked equality : Expr) : MetaM Expr := do
   let types ← mkAppM ``congrArg #[mkConst ``ZPoly.CheckedIrreducible, equality]
   mkAppM ``Eq.mp #[types, checked]
@@ -276,6 +313,12 @@ private meta def rootTreeFits (argument : Expr) : MetaM Unit := do
     throwError "rcf: {Hex.RealFormula.Reify.Error.toMessageData
       (.exceeded EvalGuard.nodesName limit 0 nodes)}"
 
+/-- Recognise `argument` as a `Selected.real` application or, failing that, a
+normalized real algebraic number, and return its value, polynomial, square and
+source evidence. The argument tree must fit the node guard, and the polynomial is
+bound to its literal in the kernel. A normalized number must also have a root
+witness and enough precision, and its square is bound to its literal. A failed
+check is an error; an unrecognised argument gives `none`. -/
 private meta def sourceRoot? (argument : Expr) :
     MetaM (Option (RealAlgebraicNumber × ZPoly × DyadicSquare × SourceKind)) := do
   if let some args ← selectedArgs? argument then
@@ -312,6 +355,12 @@ private meta def sourceRoot? (argument : Expr) :
     (args ++ #[hreal, literalP, hpoly, literalSquare, hw, hp, hs])
   return some (← FieldRuntime.evalReal argument, p, s, .normalized selected (some checked))
 
+/-- Build the `SourcePlan` of one source leaf. When `general` is present, the
+supplied algebraic base and root degree are authenticated first. Otherwise the
+leaf is recognised as a positive natural square root, by the supplied
+rational-root parameters `root`, or as a selected or normalized generator,
+possibly with a field element over it. `none` when no form is recognised; once a
+form is chosen, its degree, witness, alias and coordinate errors propagate. -/
 private meta def sourcePlan? (source : Expr) (root : Option RationalRoot.Parameters)
     (general : Option (Expr × Nat))
     (prepareBase : Expr → MetaM (Except Hex.RealFormula.Reify.Error Coefficients.Coordinates))
@@ -405,6 +454,8 @@ private meta def sourcePlan? (source : Expr) (root : Option RationalRoot.Paramet
     field, fieldExpr, sourceProof,
     kind⟩
 
+/-- The quantifier and matrix of a formula with exactly one quantifier; `none` for a
+bare matrix or nested quantifiers. -/
 private def oneQuantifier {n : Nat} (formula : RealFormula.Prenex n) :
     Option (RealFormula.Quantifier × RealFormula.QF (n + 1)) :=
   match formula with
@@ -650,6 +701,11 @@ private meta def coordinates (source : Reify.Source) (leafSources : Array Expr)
     divisors := input.divisors, divisorExpressions, divisorIdentities
   }
 
+/-- Compute the common-field coordinates of `source` and an irreducibility
+instance for the common polynomial: the first source instance whose polynomial
+is the common one, which must have the expected literal type, or else the
+result of `certify`, which reuses a checked instance or constructs one.
+Certification errors propagate. -/
 private meta def prepareField (source : Reify.Source) (leafSources : Array Expr)
     (plans : Array SourcePlan) : MetaM Coefficients.Environment := do
   let prepared ← coordinates source leafSources plans
@@ -700,6 +756,9 @@ private meta def proveFresh (prepared : Coefficients.Coordinates) : MetaM Expr :
     let specialized ← mkAppM ``Eq.mp #[congr, fixed]
     mkAppM ``Iff.mp #[prepared.source.proof, specialized]
 
+/-- Prove `source` in its common field: compute and quote its coordinates and close
+the goal with `proveFresh`, with kernel checking and synchronous elaboration
+forced on. -/
 private meta def prove (source : Reify.Source) (leafSources : Array Expr)
     (plans : Array SourcePlan) : MetaM Expr :=
     withOptions (fun options =>
@@ -708,11 +767,18 @@ private meta def prove (source : Reify.Source) (leafSources : Array Expr)
     (do
       proveFresh (← coordinates source leafSources plans))
 
+/-- Prove a source with no algebraic leaves by the base rational solver, after
+checking its divisor guards, and transport the proof back along the source
+equivalence. -/
 private meta def proveRational (source : Reify.Source) : MetaM Expr := do
   Tactic.checkGuards source
   let proof ← Hex.RCF.proveRationalGoal source.sentence
   mkAppM ``Iff.mp #[source.sentenceProof, proof]
 
+/-- The algebraic leaves from the coefficients and divisors, in first-seen order,
+with their rational-root parameters or general-root bases and degrees where
+available. `error` holds the first deferred error that gathering retains;
+`sourcePlans` reports it once every scalar has been gathered. -/
 private structure Leaves where
   sources : Array Expr := #[]
   roots : ExprMap RationalRoot.Parameters := {}
@@ -727,6 +793,9 @@ private structure Leaves where
   is gathered once. -/
   bases : Std.HashMap Sym.ExprPtr (Bool × Option Hex.RealFormula.Reify.Error) := {}
 
+/-- The radicand and exponent `1 / 2` of `Real.sqrt`, the operands of
+`Real.rpow`, or the base and exponent of a generic power with a real exponent
+that is definitionally the standard real power; `none` otherwise. -/
 private meta def rootParts? (source : Expr) : MetaM (Option (Expr × Expr)) := do
   let e := source.consumeMData
   if e.isAppOfArity ``Real.sqrt 1 then return some (e.appArg!, q(1 / 2 : ℝ))
@@ -740,6 +809,9 @@ private meta def rootParts? (source : Expr) : MetaM (Option (Expr × Expr)) := d
 
 mutual
 
+/-- Run `gatherStep` unless this expression pointer has already been gathered in
+the same mode, inside a root base or outside one. The visit is recorded when
+gathering returns leaves. -/
 private meta partial def gatherCore (source : Expr) (leaves : Leaves)
     (bounded : Bool := false) :
     MetaM (Except Hex.RealFormula.Reify.Error (Option Leaves)) := do
@@ -749,6 +821,17 @@ private meta partial def gatherCore (source : Expr) (leaves : Leaves)
   | .ok (some result) => return .ok (some {result with visited := result.visited.insert key})
   | other => return other
 
+/-- Collect the algebraic subterms that the common field needs. Inside a root base,
+a subterm without roots is tried by bounded rational admission: success adds no
+leaf, budget and limit errors are deferred, and an unsupported admission falls
+through. When gathering a root's base finds algebraic leaves, the outer root is
+recorded with its base and degree; an unsupported degree declines, and a degree
+budget or limit error takes precedence over the base's deferred error. Otherwise
+eligible leaves are recorded, deferring their budget and limit errors, or the
+arithmetic operands are walked. Before whole-root rational normalization, root
+notation must pass `RationalRoot.hasSyntax` and `RationalRoot.parameters?` is
+called: either `.ok` result permits normalization, failed syntax admission or an
+`unsupported` error declines, and other parameter errors propagate. -/
 private meta partial def gatherStep (source : Expr) (leaves : Leaves)
     (bounded : Bool) :
     MetaM (Except Hex.RealFormula.Reify.Error (Option Leaves)) := do
@@ -835,8 +918,8 @@ private meta partial def gatherStep (source : Expr) (leaves : Leaves)
 
 end
 
--- Registered subjects are handled before this frontend. Lower the entire
--- scalar once, rather than lowering each suffix again during its traversal.
+/-- Lower the entire scalar once, with no registered subjects, and collect its
+algebraic subterms with `gatherCore`. -/
 private meta def gather (source : Expr) (leaves : Leaves) :
     MetaM (Except Hex.RealFormula.Reify.Error (Option Leaves)) := do
   gatherCore (← Reify.lowerSources #[] source) leaves
@@ -855,6 +938,13 @@ private def PlanError.toMessageData : PlanError → MessageData
   | .recognition error => error.toMessageData
   | e@(.commonDegree ..) => m!"rcf: {e.toError.toMessageData}"
 
+/-- Screen the source proofs, coefficients and divisors with `checkExpr`. Gather the
+coefficients and then the divisors, giving `none` on a decline and tagging
+structured errors as `recognition`; a retained deferred error is reported after
+gathering succeeds. Leaves are authenticated in first-seen order, a missing plan
+being an internal error. For each distinct anchor value the degree product is
+multiplied by the degree of its canonical polynomial, and `commonDegree` is
+returned as soon as the product exceeds `rcf.algebraic.commonDegree`. -/
 private meta def sourcePlans (source : Reify.Source)
     (prepareBase : Expr → MetaM (Except Hex.RealFormula.Reify.Error Coefficients.Coordinates))
     (baseCache : IO.Ref (ExprMap AlgebraicRoot.Identity)) :
@@ -911,6 +1001,12 @@ private meta def prepareSourceWith {α : Type}
   if leaves.isEmpty then return .ok none
   return .ok (some (← finish source leaves plans))
 
+/-- Prepare `target` and run `finish` on its leaves and plans, at a new
+metavariable depth, with kernel checking on and asynchronous elaboration off.
+The result is `unsupported` when leaf collection declines or finds no
+algebraic leaves. On success the caller's metavariable state is restored and
+auxiliary declarations are kept; on an error or exception the saved state is
+restored. -/
 private meta def prepareWith {α : Type}
     (finish : Reify.Source → Array Expr → Array SourcePlan → MetaM α)
     (prepareBase : Expr → MetaM (Except Hex.RealFormula.Reify.Error Coefficients.Coordinates))
@@ -935,6 +1031,8 @@ private meta def prepareWith {α : Type}
       | _ => saved.restore)
   return result
 
+/-- `prepareWith` producing authenticated coordinates. Algebraic bases are
+prepared by the same function, sharing `baseCache` across the recursion. -/
 private meta partial def prepareCached (baseCache : IO.Ref (ExprMap AlgebraicRoot.Identity))
     (target : Expr) : MetaM (Except Hex.RealFormula.Reify.Error Coefficients.Coordinates) :=
   prepareWith (fun source leaves plans => do
@@ -948,6 +1046,15 @@ private inductive Outcome where
   | prepared (prepared : Except Hex.RealFormula.Reify.Error Reify.Source)
       (state : Meta.SavedState)
 
+/-- Run the common-field frontend on `target`. It declines before preparation when
+`target` is not a `candidate` or `Registration.deferExact` defers it. It returns
+`.prepared` for an unsupported preparation, for a single coefficient that
+`Tactic` handles with rational guards, and for a decline during leaf
+recognition; `dispatch` passes only a successfully prepared source on to
+`Tactic.proveSource`. The rational solver proves a source with no coefficients
+and rational guards, or whose leaf collection finds no algebraic leaves; any
+other source is proved in its common field. Other preparation and recognition
+errors fail. -/
 private meta def attempt (target : Expr) : MetaM Outcome := do
   unless ← candidate target do return .declined
   if ← Registration.deferExact target then return .declined

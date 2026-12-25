@@ -89,6 +89,9 @@ private theorem evaluate_prod_zero (rep : RefinedIsolation p)
       · simp [hz]
       · simp [ih hq]
 
+/-- A specialized atom is either identically zero or a factor of the carrier
+product, which omits zero factors; in the second case every real root of the
+atom is a root of the carrier. -/
 private theorem atom_root (rep : RefinedIsolation p)
     (hrep : SimpleRoot.mk rep = root) (hr : rep.root.im = 0)
     (values : Fin n → PolyQuot p root) (formula : QF (n + 1))

@@ -55,6 +55,14 @@ structure Identity where
 /-- The name reported when a field degree exceeds `rcf.algebraic.commonDegree`. -/
 meta def commonDegreeName : String := "common-field degree (rcf.algebraic.commonDegree)"
 
+/-- Authenticate `source` as the base of a root of degree `degree`. An excessive root
+degree is rejected first. A cached identity is reused only if its proof constant
+is still in the environment and the degree product fits `degreeLimit`. On a
+cache miss, `∀ _ : ℝ, 0 ≤ source` is prepared, the degree product is checked,
+and `source` is compiled with the prepared divisor guards; a real conversion, a
+literal root witness with enough precision, and sign evidence identifying the
+selected root with `source` are required. Preparation errors propagate, an
+`unsupported` error about the synthetic goal being reported against `source`. -/
 private meta def identifyBase (source : Expr)
     (prepareBase : Expr → MetaM (Except Hex.RealFormula.Reify.Error Coefficients.Coordinates))
     (degree degreeLimit : Nat) (cache : Option (IO.Ref (ExprMap Identity))) :

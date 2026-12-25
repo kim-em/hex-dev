@@ -62,6 +62,8 @@ structure Source where
 
 private abbrev FrontendM := Hex.RealFormula.Reify.ReifyM
 
+/-- Report `e` with its diagnostic as a structured `unsupported` error, so that the
+caller can recognise a syntax decline. -/
 private def reject (e : Expr) (message : String) : FrontendM α :=
   throwThe Hex.RealFormula.Reify.Error (.unsupported e message)
 
@@ -171,6 +173,9 @@ private partial def lowerGo (registered : Array Expr) (source : Expr) : LowerM E
     return .continue) (skipInstances := true)
   return lowered
 
+/-- Run the lowering traversal with a fresh expression cache and the caller's
+accumulated conversion equations, store the extended equations, and return the
+lowered expression. -/
 private def lowerCore (registered : Array Expr) (source : Expr) :
     StateRefT (Array Expr) MetaM Expr := do
   let proofs ← get
@@ -182,6 +187,15 @@ private def lowerCore (registered : Array Expr) (source : Expr) :
 def lowerSources (registered : Array Expr) (source : Expr) : MetaM Expr :=
   Prod.fst <$> (lowerCore registered source).run #[]
 
+/-- Validate closed real coefficient syntax and collect its original divisor
+obligations, once per subterm. A whole registered subject is admitted after its
+divisors are checked to be closed and of a supported type. In real algebraic
+payloads, the divisors recognised by `Conversion.divisor?` and supported
+`HDiv.hDiv` and `Inv.inv` applications are collected, rational constructor
+arguments go through `castGuards`, and the unsupported carrier divisions and
+integer powers that the payload scan checks for are rejected. A real power needs
+a bounded reciprocal exponent, and a natural power a bounded literal exponent;
+arithmetic and numerals need the standard real instances where checked. -/
 private partial def scalar (registered : Array Expr) (source : Expr) : ScanM Unit := do
   if ← (seen (·.scalar) (fun s c => { s with scalar := c }) source :
       StateRefT ScanSeen FrontendM Bool) then
@@ -326,6 +340,8 @@ private partial def scalar (registered : Array Expr) (source : Expr) : ScanM Uni
     return ()
   reject e "unsupported closed coefficient syntax"
 
+/-- Reject a set membership unless it is `x ∈ Set.Ioc a b` with closed dyadic
+rational endpoints that pass the numerator bound. -/
 private def checkInterval (source : Expr) : FrontendM Unit := do
   if let (``Membership.mem, #[_, _, _, set, _]) := source.getAppFnArgs then
     let (kind, args) := set.getAppFnArgs
@@ -346,6 +362,10 @@ private def checkDomains (source : Expr) : FrontendM Unit := do
     checkInterval e
     return .continue) (skipInstances := true)
 
+/-- Walk `source`, skipping instance arguments, and pass each outermost closed real
+subterm to `scalar` for validation and divisor collection. An open real division
+needs real operands, the standard division instance and a closed denominator,
+which is recorded. An open inverse is rejected. -/
 private def preflight (registered : Array Expr) (source : Expr) : FrontendM (Array Expr) := do
   let ((_, divisors), _) ← ((Meta.transformWithCache (m := ScanM) source {} (pre := fun e => do
     if ← isReal e then
@@ -365,6 +385,9 @@ private def preflight (registered : Array Expr) (source : Expr) : FrontendM (Arr
     return .continue) (skipInstances := true)).run #[]).run {}
   return divisors
 
+/-- Whether `e` is a named coefficient source: a registered subject, a
+real-algebraic value, a square root, `Real.rpow`, `π`, `Real.exp`, or a power
+with a real exponent. -/
 private def isNamedSource (registered : Array Expr) (e : Expr) : MetaM Bool := do
   let e := e.consumeMData
   if (← registered.anyM (Registration.sameSubject e)) ||
@@ -375,9 +398,10 @@ private def isNamedSource (registered : Array Expr) (e : Expr) : MetaM Bool := d
     return ← isRealExponent e.getAppArgs[5]!
   return false
 
--- A collection pass shares this cache across all closed real subterms. In
--- particular rational subtrees are inspected once, even when no named source
--- is present. Types, proofs and instance arguments cannot supply coefficients.
+/-- Whether `source` is a named source or one occurs among its application
+arguments, searched recursively, stopping at types and proofs and skipping
+instance arguments. Answers are cached by the expression without its outer
+metadata; a collection pass shares `cache` across all closed real subterms. -/
 private partial def hasNamedSource (cache : IO.Ref (ExprMap Bool))
     (registered : Array Expr) (source : Expr) : MetaM Bool := do
   let e := source.consumeMData
@@ -418,12 +442,16 @@ def firstNamed? (registered : Array Expr) (sources : Array Expr) : MetaM (Option
     if found.isSome then break
   return found
 
+/-- Extend the simp set with `Nat.cast_ofNat`, `Nat.cast_zero`, `Nat.cast_one` and
+`Int.cast_ofNat`, for reconstructing source equalities. -/
 private def addCasts (theorems : SimpTheorems := {}) : MetaM SimpTheorems := do
   let mut theorems := theorems
   for name in #[``Nat.cast_ofNat, ``Nat.cast_zero, ``Nat.cast_one, ``Int.cast_ofNat] do
     theorems ← theorems.addConst name
   return theorems
 
+/-- Simplify each goal by the natural and integer cast lemmas (`addCasts`) and try
+reducible `rfl`, returning the goals still open. -/
 private def castGoals (goals : List MVarId) : MetaM (List MVarId) := do
   let context ← Simp.mkContext (simpTheorems := #[← addCasts])
     (congrTheorems := ← getSimpCongrTheorems)
@@ -435,6 +463,9 @@ private def castGoals (goals : List MVarId) : MetaM (List MVarId) := do
         (← Lean.Elab.runTactic' id (← `(tactic| try with_reducible rfl)))
   return remaining
 
+/-- Prove `source = lowered` by simplifying with the lowering's conversion
+equations, the cast lemmas and `RealAlgebraicNumber.ofRat_toReal`, then
+reducible `rfl`. Any goal left open is an error. -/
 private def lowerProof (source lowered : Expr) (proofs : Array Expr) : MetaM Expr := do
   if source == lowered then return ← mkEqRefl source
   let mut theorems : SimpTheorems := {}
@@ -552,6 +583,8 @@ private def collect (registered : Array Expr) (exponent : Nat) (split : Bool)
       return false
     return (← reachable memo registered exponent e).any shared.contains
 
+/-- Run `k` with fresh real local variables `c_i`, one for each value from index
+`i` on, appended to `parameters`. -/
 private def withParameters (values : Array Expr) (i : Nat) (parameters : Array Expr)
     (k : Array Expr → MetaM α) : MetaM α := do
   if h : i < values.size then
@@ -577,6 +610,13 @@ private def closeSource (source : Expr) : FrontendM (Expr × Expr) := do
   unless isClosed closed do reject source "source sentence has free parameters"
   return (closed, proof)
 
+/-- Prepare a source with one real quantifier. Domains are validated, checked
+aliases substituted and original divisors collected before the sentence is
+lowered with a proof. If lowering changes the sentence, a lowered divisor that
+rational admission and normalization find to be zero is rejected. The sentence
+is then normalized, its coefficients abstracted and reified, exactly one real
+quantifier is required, and the equivalences to the original proposition are
+constructed. -/
 private def prepareCore (registered : Array Expr) (original : Expr) (config : Hex.RealFormula.Reify.Config)
     (split : Bool := false) : FrontendM Source := do
   checkDomains original

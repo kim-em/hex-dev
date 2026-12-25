@@ -48,8 +48,9 @@ structure Prepared where
   /-- Ordinary proof of `RealAlgebraicNumber.toReal value = source`. -/
   proof : Expr
 
--- This is only a size view: rational evaluation still uses the original source.
--- Retaining a zero power's base prevents the shared bound from erasing its cost.
+/-- The ring view used only to bound sizes: a zero power `a ^ 0` is replaced by its
+base `a`, so the shared coefficient bound still pays for that base. Rational
+evaluation uses the original source. -/
 private def retainBases : Hex.Reflect.RingExpr → Hex.Reflect.RingExpr
   | .pow a 0 => retainBases a
   | .pow a k => .pow (retainBases a) k
@@ -90,6 +91,9 @@ def admitRational (source : Expr) : ReifyM Unit := do
   let view ← cleared #[] normalized
   boundNumerator view.numerator
 
+/-- Record an admitted guard together with the subterms reached through its
+arithmetic operands and power bases. Later guard admission reuses the enclosing
+guard's shared bound for those subterms. -/
 private partial def coverSubterms (source : Expr) : StateM ExprSet Unit := do
   if (← get).contains source then return ()
   modify (·.insert source)
@@ -163,6 +167,8 @@ def rootDegree (source : Expr) : ReifyM Nat := do
   EvalGuard.exponent value.den
   return value.den
 
+/-- `⟨value, proof⟩` after checking that `proof` proves
+`RealAlgebraicNumber.toReal value = source`; a mismatch is an internal error. -/
 private def checked (source : Expr) (value proof : Expr) : ReifyM Prepared := do
   let target ← mkEq (← mkAppM ``RealAlgebraicNumber.toReal #[value]) source
   unless ← isDefEq (← inferType proof) target do
@@ -193,6 +199,15 @@ private partial def interpretCore (source : Expr)
   modify fun s => { s with cache := s.cache.insert key r }
   return r
 
+/-- Interpret a closed real expression as a `RealAlgebraicNumber` with a proof of
+equality. Real algebraic values under the node guard, standard arithmetic and
+literal natural powers under the exponent guard are accepted. For a radical, the
+degree is two for `Real.sqrt`; otherwise `rootDegree` validates the exponent as
+`1 / n` and returns `n`. Then the base is interpreted. Degree one returns that
+value by the exponent-one equality; a higher degree needs a nonnegativity proof
+from `nonnegative`, without which the source is unsupported, and a proof of the
+wrong proposition is an internal error. Any other syntax must pass `cleared` and
+rational normalization. -/
 private partial def interpretStep (source : Expr)
     (nonnegative : Expr → MetaM (Option Expr)) :
     StateRefT InterpretState ReifyM Prepared := do

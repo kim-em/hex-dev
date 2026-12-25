@@ -294,6 +294,15 @@ private meta partial def compileGo {p : ZPoly} {root : SimpleRoot p}
   modify fun state => {state with cache := state.cache.insert source r}
   return r
 
+/-- Compile one subterm to a program index and a field result. A subterm that
+`leaf` recognises is a leaf reference; conversions and `toReal (ofRat q)` reuse
+the index of the recursively compiled expression. Standard real arithmetic,
+negation, inverse and literal natural powers emit guarded nodes, and exponent
+zero emits one without compiling the base. Division and inverse pass the guarded
+quotient to `divide` for its proof: a division returns that result, and an
+inverse transports and checks its equality. A zero divisor or an exceeded
+program limit fails; any other syntax must have a rational value under
+`norm_num`. -/
 private meta partial def compileStep {p : ZPoly} {root : SimpleRoot p}
     [ZPoly.CheckedIrreducible p] (pExpr rootExpr rep hrep hr : Expr)
     (divide : Result p root → Result p root → PolyQuot p root → Expr → MetaM (Result p root))

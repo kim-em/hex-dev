@@ -26,6 +26,9 @@ variable (f : E → ℝ) (hz : ∀ a, f a = 0 ↔ a = 0)
   (sign : E → Int) (hsign : ∀ a, sign a = (SignType.sign (f a) : Int))
   (point : Dyadic → E)
 include h1 ha hs hm hn hi hnat hsign
+/-- Endpoint validity retargets the prepared Sturm domain. Its bindings preserve
+the sign function and chain, so the prepared count check applies to the
+certificate assembled at the new endpoints. -/
 private theorem countRetarget {Ctx : Type v} [DecidableEq Ctx]
     (context : Ctx) (domain : Sturm.PreparedDomain E)
     (binding : domain.sign = sign)
@@ -181,6 +184,10 @@ private theorem rootOutside (isolations : IsolationCert) (gaps : isolations.chec
       (IsolationCert.gaps_of_check gaps i j after)).trans (bounds j).1
 
 omit h1 ha hs hm hn hi hnat hsign in
+/-- Completeness identifies all real roots with the indexed family, and the gaps
+make the family strictly ordered, so the number of roots is the number of
+intervals. Each indexed root lies strictly inside its own interval, and the gaps
+exclude every other root from that interval and its endpoints. -/
 private theorem isolationCards (polynomial : Polynomial ℝ) (nonzero : polynomial ≠ 0)
     (isolations : IsolationCert) (gaps : isolations.checkGaps = true)
     (root : Fin isolations.intervals.size → ℝ)

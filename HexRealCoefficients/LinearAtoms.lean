@@ -170,6 +170,8 @@ def affine? (atom : RealFormula.Poly (n + 1)) : Option (Rat × Rat) := do
   if slope == 0 then none
   some (constant, slope)
 
+/-- Insert `q` before the first larger rational of a sorted list, leaving the list
+unchanged when `q` is already present. -/
 private def insertSorted (q : Rat) : List Rat → List Rat
   | [] => [q]
   | p :: ps => if q < p then q :: p :: ps else if q == p then p :: ps else p :: insertSorted q ps
@@ -192,6 +194,10 @@ def classify (formula : QF (n + 1)) : Array (Linear n) × Array Rat := Id.run do
     | none => none
   return (linear, points)
 
+/-- The Tarski query value of the constant query `1` on `(lower, upper)`, from the
+remainder chains of `total`. It is the number of distinct roots of `head` there
+when the chains are valid for `head` and `point` and `sign` are exact. `none`
+when `lower ≥ upper` or `sign` gives zero at either endpoint. -/
 private def count? (sign : E → Int) (point : Dyadic → E) [Zero E] [DecidableEq E] [One E]
     [Add E] [Sub E] [Mul E] [NatCast E]
     (head : DensePoly E) (total : TarskiCertificate E E Unit) (lower upper : Dyadic) : Option Int :=

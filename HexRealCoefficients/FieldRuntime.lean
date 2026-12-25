@@ -65,6 +65,8 @@ private meta unsafe def evalSquareUnsafe (e : Expr) : MetaM DyadicSquare :=
 @[implemented_by evalSquareUnsafe]
 meta opaque evalSquare (e : Expr) : MetaM DyadicSquare
 
+/-- Evaluate the rational polynomial under `limited`, which applies the field-work
+bound and the caller's heartbeat deadline and cancellation token. -/
 private meta unsafe def evalRatPolyUnsafe (e : Expr) : MetaM (DensePoly Rat) := do
   limited (evalExpr (DensePoly Rat) q(DensePoly Rat) e)
 

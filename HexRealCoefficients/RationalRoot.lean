@@ -114,6 +114,11 @@ private partial def rationalSyntaxGo (source : Expr) :
   modify (·.insert key b)
   return b
 
+/-- Whether `source` has the shape of rational arithmetic: literals, supported casts,
+and arithmetic operands, with a literal natural exponent for powers, and for
+scientific notation a recognisable natural exponent and a mantissa that passes
+the same test. Instances and values are checked later, by bounded rational
+evaluation. One step of `rationalSyntaxGo`, which caches by pointer. -/
 private partial def rationalSyntaxStep (source : Expr) :
     StateRefT (Std.HashMap Sym.ExprPtr Bool) MetaM Bool := do
   let e := source.consumeMData
@@ -143,6 +148,8 @@ end
 private def rationalSyntax (source : Expr) : MetaM Bool :=
   (rationalSyntaxGo source).run' {}
 
+/-- The base and exponent of `√a`, `Real.rpow a b` or a real power `a ^ b`, each
+with its sources lowered; `none` for any other source. -/
 private def parts? (original : Expr) : MetaM (Option (Expr × Expr)) := do
   let source := original.consumeMData
   let args := source.getAppArgs
