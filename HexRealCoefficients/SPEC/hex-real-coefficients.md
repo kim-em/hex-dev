@@ -848,8 +848,9 @@ coefficients, whose enclosures come from `Contains.sqrt` rounding at each
 request or from selected-root replay at the finest request, with a per-request
 fallback as above; `∃ x, x ^ 2 = π + √2 ∧ 2 < x ∧ x < 3` needs a
 request finer than `2⁻⁴` for `√2`. A square root or reciprocal real power
-`c ^ (1 / n : ℝ)` whose base mentions a registered subject and is outside the
-exact algebraic syntax, such as `√π` or `π ^ (1 / 3 : ℝ)`, is not given a
+`c ^ (1 / n : ℝ)` outside the rational-root syntax (`RationalRoot.hasSyntax`),
+whose base mentions a registered subject and is outside the exact algebraic
+syntax, such as `√π` or `π ^ (1 / 3 : ℝ)`, is not given a
 selected-field presentation. The extended pass tries to enclose it from the base's bounds by
 monotonicity of the root (`Contains.sqrt`, `Contains.rpow`), rounded outward to
 a dyadic grid of width at most a quarter of the request, finer when a positive
