@@ -851,8 +851,9 @@ request finer than `2⁻⁴` for `√2`. A square root or reciprocal real power
 `c ^ (1 / n : ℝ)` outside the rational-root syntax (`RationalRoot.hasSyntax`),
 whose base mentions a registered subject and is outside the exact algebraic
 syntax, such as `√π` or `π ^ (1 / 3 : ℝ)`, is a candidate for an interval
-enclosure; for a real power the subject must occur outside the base of a zero
-natural power such as `π ^ (0 : ℕ)`, which the exact frontends read as `1`. The
+enclosure; for a real power, a registered subject outside the exact algebraic
+syntax must occur outside the base of a zero natural power such as
+`π ^ (0 : ℕ)`, which the exact frontends read as `1`. The
 extended pass tries to enclose such a root from the base's bounds by
 monotonicity of the root (`Contains.sqrt`, `Contains.rpow`), rounded outward to
 a dyadic grid of width at most a quarter of the request, finer when a positive

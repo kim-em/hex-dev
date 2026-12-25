@@ -342,17 +342,17 @@ private def realPowerParts? (e : Expr) : MetaM (Option (Expr × Expr)) := do
   if ← RationalRoot.isRealPower e then return some (e.getArg! 4, e.getArg! 5)
   return none
 
-/-- Whether `e` mentions a registered subject other than inside the base of a
-literal zero natural power, which the exact frontends read as `1` without that
-base. -/
-private def mentionsOutsideZeroPower (entries : Array (Name × Expr)) (e : Expr) :
+/-- Whether `e` mentions a registered subject outside the exact algebraic syntax,
+such as `π`, other than inside the base of a literal zero natural power, which the
+exact frontends read as `1` without that base. -/
+private def mentionsNonAlgebraic (entries : Array (Name × Expr)) (e : Expr) :
     MetaM Bool := do
   let found ← IO.mkRef false
   discard <| Meta.transform e (pre := fun s => do
     if ← found.get then return .done s
     for (_, subject) in entries do
       if ← Registration.sameSubject s subject then
-        found.set true
+        unless ← Registration.exactSyntax s do found.set true
         return .done s
     let t := s.consumeMData
     if t.isAppOfArity ``HPow.hPow 6 then
@@ -365,8 +365,9 @@ private def mentionsOutsideZeroPower (entries : Array (Name × Expr)) (e : Expr)
 /-- A square root or real power the extended pass encloses as one coordinate: its
 base mentions a registered subject, and the root is outside both the
 rational-root and the exact algebraic syntax, as for `√π` or `π ^ (1 / 3 : ℝ)`.
-For a real power the subject must occur outside the base of a zero natural power,
-so a base that is algebraic once that power is read as `1` keeps the algebraic
+For a real power a registered subject outside the exact algebraic syntax must
+occur outside the base of a zero natural power (`mentionsNonAlgebraic`), so a
+base that is algebraic once that power is read as `1` keeps the algebraic
 enclosure.
 As for `deferExact`, the goal's syntax decides, so a registered algebraic alias
 keeps the exact route. Matching is read-only; the providers used are validated
@@ -376,7 +377,7 @@ private def rootCoordinate (entries : Array (Name × Expr)) (source : Expr) : Me
   let base ← if e.isAppOfArity ``Real.sqrt 1 then pure e.appArg! else
     match ← realPowerParts? e with
     | some (base, _) =>
-      unless ← mentionsOutsideZeroPower entries base do return false
+      unless ← mentionsNonAlgebraic entries base do return false
       pure base
     | none => return false
   if ← RationalRoot.hasSyntax source then return false
