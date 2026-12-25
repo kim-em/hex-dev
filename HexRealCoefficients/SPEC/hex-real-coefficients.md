@@ -161,6 +161,11 @@ The paths, each with the lemma that closes its proof term, are:
   comparison, and for a non-strict comparison or a disequality
   `Purify.Standard.le_of_lt`, `ne_of_lt` or `ne_of_gt` concludes the goal.
 
+`HexRealCoefficients.Tactic` registers no handler; `Tactic.handle` and
+`Tactic.proveSource` run only through `CommonTactic.dispatch`. The supported
+import surfaces are `HexRealCoefficients.Basic` and `HexRealCoefficients`, and
+both register `CommonTactic.dispatch`.
+
 A refutation on the selected-root path closes on
 `FieldBuild.Result.forall_formula` or `FieldBuild.Result.exists_formula`
 (`HexRealCoefficients/FieldIndex.lean`).
@@ -298,7 +303,7 @@ used; in particular a registered power beyond the exponent guard, such as
 shared occurrence, such as a purely algebraic coefficient, is never split.
 Splitting loses the bounds of the whole subterms (`(late - 3) ^ 2 + 1` encloses
 more tightly than its expansion), which is why it is only a fallback; the
-algebraic handlers never split. The result is a `RealFormula.Prenex` sentence with parameters
+algebraic handler `CommonTactic.dispatch` never splits. The result is a `RealFormula.Prenex` sentence with parameters
 ordered before the bound variable, the fixed valuation `ρ` of the parameters,
 the ordered divisor guards, and a kernel proof of
 `Prenex.toProp formula ρ ↔ goal`. Bounded domains become the guard atoms

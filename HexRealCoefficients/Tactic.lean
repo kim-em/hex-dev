@@ -191,8 +191,9 @@ meta def proveSource (source : Reify.Source) : MetaM HandlerResult := do
 
 /-- The single-coefficient frontend for one bare selected-root coordinate; it
 declines every other source. The registered handler `CommonTactic.dispatch`
-tries the common-field frontend first and passes its prepared source to
-`proveSource`. -/
+tries the common-field frontend first. When that frontend declines before
+preparing the target it calls `handle`; when it declines after preparation it
+passes the prepared source to `proveSource`. -/
 meta def handle : Handler := fun target => do
   if ← Registration.deferExact target then return .declined
   let source ← match ← Reify.prepare target with

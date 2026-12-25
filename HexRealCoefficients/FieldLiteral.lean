@@ -602,29 +602,6 @@ meta def replay {p : ZPoly} {s : DyadicSquare}
     (fun result => unless result.isSome do saved.restore)
   return proof
 
-/-- Construct a checked proof for a fixed-field existential or universal
-sentence. Search runs in meta code; the resulting term contains only literal
-certificate data, the Boolean replay proof, and its soundness theorem. Return
-the producer result and checked verdict as well so another checker can use the
-same finite sign table without running search or replay a second time. -/
-meta def proveWithCertificate {p : ZPoly} {s : DyadicSquare}
-    {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}
-    [ZPoly.CheckedIrreducible p] {n : Nat}
-    (pExpr rootExpr valuesExpr formulaExpr : Expr)
-    (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
-    (formula : RealFormula.QF (n + 1))
-    (quantifier : RealFormula.Quantifier) (precision : Nat := 8)
-    (extraSignKeys : List (PolyQuot p (SimpleRoot.ofSquare p s hw hp)) := [])
-    (validate : FieldBuild.Result p s hw hp Unit (n + 1) → MetaM Unit := fun _ => pure ()) :
-    MetaM (Expr × Expr × FieldBuild.Result p s hw hp Unit (n + 1) × Expr) := do
-  let proposed := profileit "rcf certificate production" (← getOptions) fun _ =>
-    FieldBuild.build p s hw hp values formula () precision extraSignKeys
-  let some data := proposed |
-    throwError "rcf: fixed-field certificate construction failed"
-  let data ← refineCertificate values formula quantifier extraSignKeys validate data
-  return ← quoteCertificate pExpr rootExpr valuesExpr formulaExpr values formula
-    quantifier extraSignKeys validate data
-
 /-- Produce a fixed-field certificate with the bounded producer, starting at the
 `rcf.algebraic.maxDoublings` budget and doubling it after each exhausted
 attempt until production succeeds or heartbeats run out. The result can carry a
