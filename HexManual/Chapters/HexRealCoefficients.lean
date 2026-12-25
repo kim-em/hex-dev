@@ -142,16 +142,15 @@ tag := "hex-real-coefficients-correspondence"
 %%%
 
 The headline correctness theorem of this library is a family of closing
-lemmas, one for each certificate format that the coefficient handlers replay.
-Each lemma takes the inputs of a Boolean checker and its accepted check. The
+lemmas, one for each Boolean decision certificate that the coefficient
+handlers replay. Each lemma takes the inputs of a Boolean checker and its accepted check. The
 single-generator and registered-constant lemmas then conclude the real
 sentence. The common-field lemmas instead state that the fold over the cells
 is `some true` exactly when the sentence holds, and replay applies the forward
 direction to the fold result the kernel decides. The statements are in
-namespace `Hex.RCF.RealCoefficients`. The family covers the Boolean decision
-certificates; direct containment of registered constants, listed among the
-paths below, replays a certificate that carries an ordinary proof and has no
-fixed closing lemma.
+namespace `Hex.RCF.RealCoefficients`. Direct containment of registered
+constants, listed among the paths below, replays a certificate that carries an
+ordinary proof and has no fixed closing lemma.
 
 {docstring Hex.RCF.RealCoefficients.FieldCells.forall_formula}
 

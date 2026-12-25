@@ -849,15 +849,16 @@ request or from selected-root replay at the finest request, with a per-request
 fallback as above; `∃ x, x ^ 2 = π + √2 ∧ 2 < x ∧ x < 3` needs a
 request finer than `2⁻⁴` for `√2`. A square root or reciprocal real power
 `c ^ (1 / n : ℝ)` whose base mentions a registered subject and is outside the
-exact algebraic syntax, such as `√π` or `π ^ (1 / 3 : ℝ)`, has no selected-field
-presentation. In the extended pass it is enclosed from the base's bounds by
+exact algebraic syntax, such as `√π` or `π ^ (1 / 3 : ℝ)`, is not given a
+selected-field presentation. The extended pass tries to enclose it from the base's bounds by
 monotonicity of the root (`Contains.sqrt`, `Contains.rpow`), rounded outward to
 a dyadic grid of width at most a quarter of the request, finer when a positive
 base bound needs it; identities such as `(√π) ^ 2 = π` are not used. For a real
 power, `Coefficients.rootDegree` reads `n` from the exponent, `norm_num` proves
 the exponent equal to `1 / n`, and the base's enclosure must have a nonnegative
 lower bound; otherwise the request fails, so a negative base such as
-`(-π) ^ (1 / 3 : ℝ)` has no enclosure. It is a separate coordinate when
+`(-π) ^ (1 / 3 : ℝ)` has no enclosure. The claims of providers matched in the
+exponent are frozen as observations too. It is a separate coordinate when
 coordinate collection reaches it alone; in `√π + 1` the coordinate is the whole
 sum, whose enclosure encloses `√π` recursively. As for exact-handler deferral, the goal's syntax
 decides, so a registered algebraic alias under a root keeps the exact algebraic

@@ -375,16 +375,20 @@ private def sqrtOf (request : Rat) (source : Expr) (inner : Enclosure) : MetaM E
   checked source bounds
     (← mkAppM ``Contains.sqrt #[inner.proof, literal, lowerSide, upperSide]) inner.observations
 
-/-- The floor of the `n`-th root of `m`, for `0 < n`, by bisection. -/
-private def natRoot (n m : Nat) : Nat := Id.run do
-  let mut lo := 0
-  -- `lo ^ n ≤ m < hi ^ n` throughout.
-  let mut hi := 2 ^ (m.log2 / n + 1)
-  for _ in [0:hi.log2 + 2] do
-    if hi - lo ≤ 1 then break
-    let mid := (lo + hi) / 2
-    if mid ^ n ≤ m then lo := mid else hi := mid
-  return lo
+/-- An approximation from above of the floor of the `n`-th root of `m`, for `0 < n`:
+integer Newton iteration from `2 ^ (⌊log₂ m⌋ / n + 1)`, which exceeds the root and
+decreases to its floor. Fuel bounds the iterations, so the result is at least the
+floor of the root, and equal to it unless the fuel ran out; `rootBounds` checks
+which. -/
+private def natRoot (n m : Nat) : Nat :=
+  if n ≤ 1 || m ≤ 1 then m else
+    go (4 * n + 2 * m.log2 + 8) (2 ^ (m.log2 / n + 1))
+where
+  go : Nat → Nat → Nat
+    | 0, x => x
+    | fuel + 1, x =>
+      let y := ((n - 1) * x + m / x ^ (n - 1)) / n
+      if y < x then go fuel y else x
 
 /-- Dyadic bounds for `x ^ (1 / n : ℝ)` from bounds for `x` with a nonnegative lower
 bound, rounded outward as in `sqrtBounds`: to a grid of width at most `request / 4`,
@@ -397,11 +401,15 @@ private def rootBounds (request : Rat) (n : Nat) (a : Bounds) : Bounds :=
   -- grid keeps it positive.
   let small := if 0 < a.lower then (a.lower.den.log2 + 1) - a.lower.num.natAbs.log2 else 0
   let scale : Nat := 2 ^ max grid (small / n + 2)
+  -- `natRoot` is at least the floor of the root: it is a lower endpoint when its
+  -- power is at most the scaled bound, and otherwise `0` is.
   let lower : Rat := if a.lower ≤ 0 then 0 else
-    (natRoot n (a.lower * (scale ^ n : Nat)).floor.toNat : Rat) / scale
+    let m := (a.lower * (scale ^ n : Nat)).floor.toNat
+    let root := natRoot n m
+    (if root ^ n ≤ m then root else 0 : Nat) / scale
   let m := (a.upper * (scale ^ n : Nat)).ceil.toNat
   let root := natRoot n m
-  let upper : Rat := (if root ^ n == m then root else root + 1 : Nat) / scale
+  let upper : Rat := (if m ≤ root ^ n then root else root + 1 : Nat) / scale
   if h : lower ≤ upper then ⟨lower, upper, h⟩ else .singleton upper
 
 /-- The degree `n` of a reciprocal root exponent `1 / n`, admitted by
@@ -584,7 +592,9 @@ private partial def root (cache : Cache) (entries : Array (Name × Expr)) (reque
     return ← sqrtOf request source (← enclose cache entries request e.appArg!)
   let some (base, exponent) ← realPowerParts? e |
     throwInvariant "rcf: a root coordinate is neither a square root nor a real power"
-  rootOf request source exponent (← enclose cache entries request base)
+  -- A registered subterm of the exponent is observed too.
+  observed cache entries request (← rootOf request source exponent
+    (← enclose cache entries request base))
 
 /-- Enclose `source`, using `request` for provider and algebraic enclosures. A
 whole-subject provider takes priority; an ordinary failure computing its

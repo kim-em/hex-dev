@@ -777,11 +777,28 @@ theorem sqrtPi : ∀ x : ℝ, x ^ 2 + Real.sqrt Real.pi > 0 := by rcf
 theorem cubeRootPi : ∀ x : ℝ, x ^ 2 + Real.pi ^ (1 / 3 : ℝ) > 0 := by rcf
 
 -- The registered bounds `3 ≤ π ≤ 63 / 20` give `π ^ (1 / 3) ≥ 3 ^ (1 / 3) ≈ 1.44225`, so
--- this needs a rounding grid finer than `0.0022`.
+-- this needs a finer rounding grid than the first request's.
 theorem cubeRootPiTight : ∀ x : ℝ, x ^ 2 + (Real.pi ^ (1 / 3 : ℝ) - 36 / 25) > 0 := by rcf
 
 -- `Real.rpow`, with an exponent that is `1 / 3` after rational arithmetic.
 theorem cubeRootPiRpow : ∀ x : ℝ, x ^ 2 + Real.rpow Real.pi (1 / 6 + 1 / 6) > 0 := by rcf
+
+-- An exponent over a reducible alias of `ℝ`.
+theorem cubeRootPiAlias : ∀ x : ℝ,
+    x ^ 2 + Real.pi ^ (1 / 3 : Hex.RCF.NamedConstants.AliasReal) > 0 := by rcf
+
+-- Degree 64, the root-degree guard: `π ^ (1 / 64) ≥ 3 ^ (1 / 64) ≈ 1.0173`.
+theorem rootPi64 : ∀ x : ℝ, x ^ 2 + (Real.pi ^ (1 / 64 : ℝ) - 1) > 0 := by rcf
+
+-- Degree 65 exceeds the root-degree guard; `2 / 3` is not a reciprocal exponent.
+/-- error: coefficient exponent (uninterruptible-evaluation guard) exceeded: limit 64, consumed 0, requested 65 -/
+#guard_msgs (whitespace := lax) in
+example : ∀ x : ℝ, x ^ 2 + Real.pi ^ (1 / 65 : ℝ) > 0 := by rcf
+
+/-- error: rcf: symbolic or non-rational coefficient
+  Real.pi ^ (2 / 3) -/
+#guard_msgs (whitespace := lax) in
+example : ∀ x : ℝ, x ^ 2 + Real.pi ^ (2 / 3 : ℝ) > 0 := by rcf
 
 -- `π ^ (1 / 3) < 3 / 2`: the false sentence is not proved.
 example : True := by
@@ -851,6 +868,10 @@ run_elab do
   containment _ _ := by norm_num [Hex.OrderedFn.Oracle.Contains]
 
 theorem pi_coarse_radicand : ∀ x : ℝ, x ^ 2 + Real.pi - Real.sqrt 3 > 0 := by rcf
+
+-- The exponent `1 / 3` mentions the registered `3`, whose claim is observed with the
+-- base's.
+theorem cubeRootPiObserved : ∀ x : ℝ, x ^ 2 + Real.pi ^ (1 / 3 : ℝ) > 0 := by rcf
 
 run_elab do
   let prepared ← Finite.prepare q(∀ x : ℝ, x ^ 2 + Real.pi - Real.sqrt 3 > 0)
