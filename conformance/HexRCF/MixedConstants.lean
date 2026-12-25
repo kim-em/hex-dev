@@ -772,6 +772,40 @@ set_option maxHeartbeats 2400000
 -- `√π` has no selected-field presentation; it is enclosed from `π`'s bounds.
 theorem sqrtPi : ∀ x : ℝ, x ^ 2 + Real.sqrt Real.pi > 0 := by rcf
 
+-- `π ^ (1 / 3 : ℝ)` has no selected-field presentation either; it is enclosed from `π`'s
+-- bounds by monotonicity of the cube root (`Contains.rpow`).
+theorem cubeRootPi : ∀ x : ℝ, x ^ 2 + Real.pi ^ (1 / 3 : ℝ) > 0 := by rcf
+
+-- The registered bounds `3 ≤ π ≤ 63 / 20` give `π ^ (1 / 3) ≥ 3 ^ (1 / 3) ≈ 1.44225`, so
+-- this needs a rounding grid finer than `0.0022`.
+theorem cubeRootPiTight : ∀ x : ℝ, x ^ 2 + (Real.pi ^ (1 / 3 : ℝ) - 36 / 25) > 0 := by rcf
+
+-- `Real.rpow`, with an exponent that is `1 / 3` after rational arithmetic.
+theorem cubeRootPiRpow : ∀ x : ℝ, x ^ 2 + Real.rpow Real.pi (1 / 6 + 1 / 6) > 0 := by rcf
+
+-- `π ^ (1 / 3) < 3 / 2`: the false sentence is not proved.
+example : True := by
+  fail_if_success
+    have : ∀ x : ℝ, x ^ 2 + (Real.pi ^ (1 / 3 : ℝ) - 3 / 2) > 0 := by rcf
+  trivial
+
+-- The root bounds' side conditions are checked: `(3 / 2) ^ 3 > 3` refutes this lower
+-- bound, while `[1, 2]` is accepted.
+/--
+error: Tactic `decide` proved that the proposition
+  0 ≤ { lower := mkRat 3 2, upper := 2, ordered := ⋯ }.lower ∧
+    { lower := mkRat 3 2, upper := 2, ordered := ⋯ }.lower ^ 3 ≤ { lower := 3, upper := 4, ordered := ⋯ }.lower
+is false
+-/
+#guard_msgs in
+example (h : Hex.OrderedFn.Oracle.Contains ⟨3, 4, by decide⟩ Real.pi) :
+    Hex.OrderedFn.Oracle.Contains ⟨mkRat 3 2, 2, by decide⟩ (Real.pi ^ (1 / ((3 : ℕ) : ℝ))) :=
+  Hex.RCF.RealCoefficients.Contains.rpow h (by decide) _ (by decide) (by decide) (by decide)
+
+example (h : Hex.OrderedFn.Oracle.Contains ⟨3, 4, by decide⟩ Real.pi) :
+    Hex.OrderedFn.Oracle.Contains ⟨1, 2, by decide⟩ (Real.pi ^ (1 / ((3 : ℕ) : ℝ))) :=
+  Hex.RCF.RealCoefficients.Contains.rpow h (by decide) _ (by decide) (by decide) (by decide)
+
 @[rcf_constant] def outerRegistration : Registration (Real.sqrt (Real.sqrt 2)) where
   version := 1
   approximation _ := ⟨1, 2, by decide⟩

@@ -35,7 +35,10 @@ coefficients. Integer and rational goals keep the base certificate path.
 ## Headline correctness theorem
 
 The headline correctness theorem of this library is a family of closing
-lemmas, one for each certificate format that the coefficient handlers replay.
+lemmas, one for each Boolean decision certificate that the coefficient handlers
+replay. Direct containment of registered constants, listed among the paths
+below, replays a certificate that carries an ordinary proof and has no fixed
+closing lemma.
 Each lemma takes the inputs of a Boolean checker and its accepted check. The
 single-generator and registered-constant lemmas then conclude the real
 sentence. The common-field lemmas instead state that the fold over the cells
@@ -826,8 +829,8 @@ not stop the pass, though the same argument would apply. The tangent
 cell route it takes, stops after its first request; the failure reported for the pass is that
 request's. When every request fails with the maximal
 coordinates, the whole schedule is repeated once in an *extended pass*: shared
-registered subjects are split (see [Frontend](#frontend)), square roots of
-registered non-algebraic radicands are enclosed, and some universal quadratics
+registered subjects are split (see [Frontend](#frontend)), square roots and
+reciprocal real powers of registered non-algebraic bases are enclosed, and some universal quadratics
 go to cells, as described below. The first pass is exactly the procedure without these
 three extensions, so every goal it proves keeps its proof. The extended pass
 runs only when one of the extensions applies. When it applies but cannot help,
@@ -844,12 +847,17 @@ the tactic fails, with the diagnostic of the failing route. Registered constants
 coefficients, whose enclosures come from `Contains.sqrt` rounding at each
 request or from selected-root replay at the finest request, with a per-request
 fallback as above; `∃ x, x ^ 2 = π + √2 ∧ 2 < x ∧ x < 3` needs a
-request finer than `2⁻⁴` for `√2`. A square root whose radicand mentions a registered subject and is
-outside the exact algebraic syntax, such as `√π`, has no selected-field
-presentation. In the extended pass it is enclosed from the
-radicand's bounds (`Contains.sqrt`), rounded outward to a dyadic grid of width
-at most a quarter of the request, finer when a positive radicand bound needs it;
-the identity `(√π) ^ 2 = π` is not used. It is a separate coordinate when
+request finer than `2⁻⁴` for `√2`. A square root or reciprocal real power
+`c ^ (1 / n : ℝ)` whose base mentions a registered subject and is outside the
+exact algebraic syntax, such as `√π` or `π ^ (1 / 3 : ℝ)`, has no selected-field
+presentation. In the extended pass it is enclosed from the base's bounds by
+monotonicity of the root (`Contains.sqrt`, `Contains.rpow`), rounded outward to
+a dyadic grid of width at most a quarter of the request, finer when a positive
+base bound needs it; identities such as `(√π) ^ 2 = π` are not used. For a real
+power, `Coefficients.rootDegree` reads `n` from the exponent, `norm_num` proves
+the exponent equal to `1 / n`, and the base's enclosure must have a nonnegative
+lower bound; otherwise the request fails, so a negative base such as
+`(-π) ^ (1 / 3 : ℝ)` has no enclosure. It is a separate coordinate when
 coordinate collection reaches it alone; in `√π + 1` the coordinate is the whole
 sum, whose enclosure encloses `√π` recursively. As for exact-handler deferral, the goal's syntax
 decides, so a registered algebraic alias under a root keeps the exact algebraic

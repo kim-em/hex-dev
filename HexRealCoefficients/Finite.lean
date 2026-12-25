@@ -333,17 +333,29 @@ private def sqrtBounds (request : Rat) (a : Bounds) : Bounds :=
   let upper : Rat := (if root * root == n then root else root + 1 : Nat) / scale
   if h : lower ≤ upper then ⟨lower, upper, h⟩ else .singleton upper
 
-/-- A square root the extended pass encloses as one coordinate: its radicand
-mentions a registered subject, and the root is outside both the rational-root
-and the exact algebraic syntax, as for `√π`. As for `deferExact`, the goal's
-syntax decides, so a registered algebraic alias keeps the exact route. Matching
-is read-only; the providers used are validated during preparation. -/
+/-- The base and exponent of a real power `Real.rpow x y` or `x ^ y` with a real
+exponent `y`; `none` for any other term. -/
+private def realPowerParts? (e : Expr) : MetaM (Option (Expr × Expr)) := do
+  let e := e.consumeMData
+  if e.isAppOfArity ``Real.rpow 2 then return some (e.getArg! 0, e.getArg! 1)
+  if ← RationalRoot.isRealPower e then return some (e.getArg! 4, e.getArg! 5)
+  return none
+
+/-- A square root or real power the extended pass encloses as one coordinate: its
+base mentions a registered subject, and the root is outside both the
+rational-root and the exact algebraic syntax, as for `√π` or `π ^ (1 / 3 : ℝ)`.
+As for `deferExact`, the goal's syntax decides, so a registered algebraic alias
+keeps the exact route. Matching is read-only; the providers used are validated
+during preparation. -/
 private def rootCoordinate (entries : Array (Name × Expr)) (source : Expr) : MetaM Bool := do
   let e := source.consumeMData
-  unless e.isAppOfArity ``Real.sqrt 1 do return false
+  let base ← if e.isAppOfArity ``Real.sqrt 1 then pure e.appArg! else
+    match ← realPowerParts? e with
+    | some (base, _) => pure base
+    | none => return false
   if ← RationalRoot.hasSyntax source then return false
-  if (← Registration.matching entries #[e.appArg!]).isEmpty then return false
-  return !(← Registration.exactSyntax e.appArg!)
+  if (← Registration.matching entries #[base]).isEmpty then return false
+  return !(← Registration.exactSyntax base)
 
 /-- Bounds for `√x` from an enclosure of `x`, rounded outward by `sqrtBounds`. -/
 private def sqrtOf (request : Rat) (source : Expr) (inner : Enclosure) : MetaM Enclosure := do
@@ -362,6 +374,77 @@ private def sqrtOf (request : Rat) (source : Expr) (inner : Enclosure) : MetaM E
         ← mkAppM ``HMul.hMul #[upper, upper]]])
   checked source bounds
     (← mkAppM ``Contains.sqrt #[inner.proof, literal, lowerSide, upperSide]) inner.observations
+
+/-- The floor of the `n`-th root of `m`, for `0 < n`, by bisection. -/
+private def natRoot (n m : Nat) : Nat := Id.run do
+  let mut lo := 0
+  -- `lo ^ n ≤ m < hi ^ n` throughout.
+  let mut hi := 2 ^ (m.log2 / n + 1)
+  for _ in [0:hi.log2 + 2] do
+    if hi - lo ≤ 1 then break
+    let mid := (lo + hi) / 2
+    if mid ^ n ≤ m then lo := mid else hi := mid
+  return lo
+
+/-- Dyadic bounds for `x ^ (1 / n : ℝ)` from bounds for `x` with a nonnegative lower
+bound, rounded outward as in `sqrtBounds`: to a grid of width at most `request / 4`,
+finer when needed to keep a positive lower bound positive. -/
+private def rootBounds (request : Rat) (n : Nat) (a : Bounds) : Bounds :=
+  -- The least `e` with `2 ^ e ≥ 4 / request`.
+  let target := (4 / request).ceil.toNat
+  let grid := if 2 ^ target.log2 < target then target.log2 + 1 else target.log2
+  -- A positive lower bound `x ≥ 2 ^ (-s)` has `x ^ (1 / n) ≥ 2 ^ (-s / n)`; a finer
+  -- grid keeps it positive.
+  let small := if 0 < a.lower then (a.lower.den.log2 + 1) - a.lower.num.natAbs.log2 else 0
+  let scale : Nat := 2 ^ max grid (small / n + 2)
+  let lower : Rat := if a.lower ≤ 0 then 0 else
+    (natRoot n (a.lower * (scale ^ n : Nat)).floor.toNat : Rat) / scale
+  let m := (a.upper * (scale ^ n : Nat)).ceil.toNat
+  let root := natRoot n m
+  let upper : Rat := (if root ^ n == m then root else root + 1 : Nat) / scale
+  if h : lower ≤ upper then ⟨lower, upper, h⟩ else .singleton upper
+
+/-- The degree `n` of a reciprocal root exponent `1 / n`, admitted by
+`Coefficients.rootDegree`; any refusal fails the request. -/
+private def rootDegree (exponent : Expr) : MetaM Nat := do
+  let config : Hex.RealFormula.Reify.Config := {}
+  let action := Coefficients.rootDegree (← Reify.lowerSources #[] exponent)
+  match ← (action.run {config, budget := .ofBudget config.ring.budget}).run with
+  | .ok (degree, _) => return degree
+  | .error error => throwRetry m!"rcf: {Hex.RealFormula.Reify.Error.toMessageData error}"
+
+/-- Bounds for the real power `source` of base `x` and exponent `exponent` from an
+enclosure of `x`, rounded outward by `rootBounds`. The exponent is proved equal to
+`1 / n` by `norm_num`, and the base enclosure must have a nonnegative lower bound
+(`Contains.rpow`); otherwise the request fails. -/
+private def rootOf (request : Rat) (source exponent : Expr) (inner : Enclosure) :
+    MetaM Enclosure := do
+  let n ← rootDegree exponent
+  unless 0 ≤ inner.bounds.lower do
+    throwRetry m!"rcf: the base of a real root has no nonnegative lower bound{indentExpr source}"
+  let bounds := rootBounds request n inner.bounds
+  endpointGuard (endpointBits bounds)
+  let literal ← boundsExpr bounds
+  let a : Q(Bounds) := inner.literal
+  let b : Q(Bounds) := literal
+  let k : Q(ℕ) := mkNatLit n
+  let positive ← mkDecideProof q(0 < $k)
+  let base ← mkDecideProof q(0 ≤ ($a).lower)
+  let lowerSide ← mkDecideProof q(0 ≤ ($b).lower ∧ ($b).lower ^ $k ≤ ($a).lower)
+  let upperSide ← mkDecideProof q(0 ≤ ($b).upper ∧ ($a).upper ≤ ($b).upper ^ $k)
+  let root ← mkAppM ``Contains.rpow #[inner.proof, positive, literal, base, lowerSide, upperSide]
+  -- The source exponent is `1 / n` up to closed rational arithmetic.
+  let y : Q(ℝ) := exponent
+  let equality ← mkFreshExprMVar q((1 : ℝ) / ($k : ℝ) = $y)
+  let rest ← retryable <| runStrict equality.mvarId! (← `(tactic| norm_num))
+  unless rest.isEmpty do throwRetry "rcf: failed to prove the root exponent"
+  let x : Q(ℝ) := inner.source
+  let predicate ← withLocalDeclD `exponent q(ℝ) fun z => do
+    let z : Q(ℝ) := z
+    mkLambdaFVars #[z] (← mkAppM ``Contains #[b, q($x ^ $z)])
+  let proof ← mkAppM ``Eq.mp
+    #[← mkAppM ``congrArg #[predicate, ← instantiateMVars equality], root]
+  checked source bounds proof inner.observations
 
 /-- Whether `e` is a rational literal of the source: a numeral, a decimal literal, a cast to `ℝ`
 of a natural, integer or rational term built from numerals, negation and division, or the
@@ -492,17 +575,24 @@ private partial def algebraic (cache : Cache) (entries : Array (Name × Expr)) (
         throwRetry "rcf: algebraic enclosure deferred to the shared enclosures"
   observed cache entries request (← checked source bounds proof)
 
-/-- Bounds for `√x` from bounds for `x`, rounded outward by `sqrtBounds`. -/
-private partial def sqrt (cache : Cache) (entries : Array (Name × Expr)) (request : Rat)
-    (source radicand : Expr) : MetaM Enclosure := do
-  sqrtOf request source (← enclose cache entries request radicand)
+/-- Bounds for `√x` or `x ^ (1 / n : ℝ)` from bounds for `x`, rounded outward by
+`sqrtBounds` or `rootBounds`. -/
+private partial def root (cache : Cache) (entries : Array (Name × Expr)) (request : Rat)
+    (source : Expr) : MetaM Enclosure := do
+  let e := source.consumeMData
+  if e.isAppOfArity ``Real.sqrt 1 then
+    return ← sqrtOf request source (← enclose cache entries request e.appArg!)
+  let some (base, exponent) ← realPowerParts? e |
+    throwInvariant "rcf: a root coordinate is neither a square root nor a real power"
+  rootOf request source exponent (← enclose cache entries request base)
 
 /-- Enclose `source`, using `request` for provider and algebraic enclosures. A
 whole-subject provider takes priority; an ordinary failure computing its
 approximation or checking its containment fails only this request, and its
 version is evaluated afterwards, outside `retryable`. A root outside
-rational-root syntax is enclosed algebraically, except for a square root that
-`rootCoordinate` makes a further coordinate in the extended pass. For admitted
+rational-root syntax is enclosed algebraically, except for a square root or
+reciprocal real power that `rootCoordinate` makes a further coordinate in the
+extended pass. For admitted
 root syntax, an error from `RationalRoot.parameters?` propagates; for these roots
 and real algebraic values, a recognised rational value is enclosed exactly, a
 square root of a recognised rational radicand uses that exact radicand, and the
@@ -547,10 +637,10 @@ private partial def encloseCore (cache : Cache) (entries : Array (Name × Expr))
       e.isAppOfArity ``Real.sqrt 1 || e.isAppOfArity ``Real.rpow 2 || realPower then
     if (← RationalRoot.isNotation source) || realPower then
       unless ← RationalRoot.hasSyntax source do
-        -- `√π` has no selected-field presentation: in the extended pass,
-        -- enclose it from the radicand's bounds as one more coordinate.
+        -- `√π` and `π ^ (1 / 3 : ℝ)` have no selected-field presentation: in the
+        -- extended pass, enclose them from the base's bounds as one more coordinate.
         if cache.extended && (← rootCoordinate entries source) then
-          return ← sqrt cache entries request source e.appArg!
+          return ← root cache entries request source
         -- General algebraic bases need checked source authentication before
         -- whole-root rational normalization, even when their value is rational.
         return ← algebraic cache entries request source
@@ -1189,7 +1279,7 @@ def build (prepared : Prepared) : MetaM Certificate := transaction (buildCore pr
 
 /-- Whether the extended pass of `handle` could build a different certificate
 from the same coordinates: a universal quadratic the routing rule sends to cells,
-or a square root that `enclose` would treat as one coordinate. Like
+or a square root or real power that `enclose` would treat as one coordinate. Like
 `enclose`, the scan stops at whole registered subjects and at other roots. -/
 private def extensible (entries : Array (Name × Expr)) (source : Reify.Source) :
     MetaM Bool := do
@@ -1577,8 +1667,8 @@ private def handleCore (exhausted : IO.Ref Bool) (shared : Option Shared) :
   if ← Shared.deferred shared then
     exhausted.set true
     throw (← report)
-  -- The extended pass: shared subjects split, square roots of registered
-  -- non-algebraic radicands enclosed, and universal quadratics sent to cells.
+  -- The extended pass: shared subjects split, square roots and reciprocal real powers
+  -- of registered non-algebraic bases enclosed, and universal quadratics sent to cells.
   let split ← match ← Reify.prepare target {} (entries.map Prod.snd) (split := true) with
     | .ok split => pure split
     | .error _ => pure source
