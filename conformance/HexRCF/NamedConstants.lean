@@ -159,12 +159,13 @@ example : True := by
 example : ∀ x : ℝ, x ^ 2 + 0 / unknown ≥ 0 := by rcf
 
 -- A kept zero power of a registered subject is enclosed through its base, so a
--- base without an enclosure declines, and a zero divisor under it is refused.
+-- base without an enclosure declines, and a zero divisor under it is refused. A real
+-- root of the negative base `-π` has no enclosure.
 /-- error: rcf: no selected-field environment
-  Real.pi ^ (1 / 3) -/
+  (-Real.pi) ^ (1 / 3) -/
 #guard_msgs (whitespace := lax) in
 example : ∀ x : ℝ,
-    x ^ 2 + Real.pi + ((Real.pi ^ (1 / 3 : ℝ)) / Real.pi) ^ (0 : ℕ) > 0 := by rcf
+    x ^ 2 + Real.pi + (((-Real.pi) ^ (1 / 3 : ℝ)) / Real.pi) ^ (0 : ℕ) > 0 := by rcf
 
 /-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs (whitespace := lax) in

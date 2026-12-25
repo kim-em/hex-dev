@@ -772,6 +772,72 @@ set_option maxHeartbeats 2400000
 -- `√π` has no selected-field presentation; it is enclosed from `π`'s bounds.
 theorem sqrtPi : ∀ x : ℝ, x ^ 2 + Real.sqrt Real.pi > 0 := by rcf
 
+-- `π ^ (1 / 3 : ℝ)` has no selected-field presentation either; it is enclosed from `π`'s
+-- bounds by monotonicity of the cube root (`Contains.rpow`).
+theorem cubeRootPi : ∀ x : ℝ, x ^ 2 + Real.pi ^ (1 / 3 : ℝ) > 0 := by rcf
+
+-- The registered bounds `3 ≤ π ≤ 63 / 20` give `π ^ (1 / 3) ≥ 3 ^ (1 / 3) ≈ 1.44225`, so
+-- this needs a finer rounding grid than the first request's.
+theorem cubeRootPiTight : ∀ x : ℝ, x ^ 2 + (Real.pi ^ (1 / 3 : ℝ) - 36 / 25) > 0 := by rcf
+
+-- `Real.rpow`, with an exponent that is `1 / 3` after rational arithmetic.
+theorem cubeRootPiRpow : ∀ x : ℝ, x ^ 2 + Real.rpow Real.pi (1 / 6 + 1 / 6) > 0 := by rcf
+
+-- An exponent over a reducible alias of `ℝ`.
+theorem cubeRootPiAlias : ∀ x : ℝ,
+    x ^ 2 + Real.pi ^ (1 / 3 : Hex.RCF.NamedConstants.AliasReal) > 0 := by rcf
+
+-- Degree 64, the root-degree guard: `π ^ (1 / 64) ≥ 3 ^ (1 / 64) ≈ 1.0173`.
+theorem rootPi64 : ∀ x : ℝ, x ^ 2 + (Real.pi ^ (1 / 64 : ℝ) - 1) > 0 := by rcf
+
+-- Degree 65 exceeds the root-degree guard; `2 / 3` is not a reciprocal exponent.
+/-- error: coefficient exponent (uninterruptible-evaluation guard) exceeded: limit 64, consumed 0, requested 65 -/
+#guard_msgs (whitespace := lax) in
+example : ∀ x : ℝ, x ^ 2 + Real.pi ^ (1 / 65 : ℝ) > 0 := by rcf
+
+/-- error: rcf: symbolic or non-rational coefficient
+  Real.pi ^ (2 / 3) -/
+#guard_msgs (whitespace := lax) in
+example : ∀ x : ℝ, x ^ 2 + Real.pi ^ (2 / 3 : ℝ) > 0 := by rcf
+
+-- The base `π - π` is enclosed by the zero singleton, and so is its root.
+theorem rootZero : ∀ x : ℝ,
+    x ^ 2 + (Real.pi - Real.pi) ^ (1 / 3 : ℝ) ≥ 0 ∧ x ^ 2 + Real.pi ^ (1 / 3 : ℝ) > 0 := by rcf
+
+-- `π ^ (1 / 3) < 3 / 2`: the false sentence is not proved.
+example : True := by
+  fail_if_success
+    have : ∀ x : ℝ, x ^ 2 + (Real.pi ^ (1 / 3 : ℝ) - 3 / 2) > 0 := by rcf
+  trivial
+
+-- The root bounds' side conditions are checked: `(3 / 2) ^ 3 > 3` refutes the lower
+-- bound `3 / 2` and `(3 / 2) ^ 3 < 4` the upper bound `3 / 2`, while `[1, 2]` is accepted.
+/--
+error: Tactic `decide` proved that the proposition
+  0 ≤ { lower := mkRat 3 2, upper := 2, ordered := ⋯ }.lower ∧
+    { lower := mkRat 3 2, upper := 2, ordered := ⋯ }.lower ^ 3 ≤ { lower := 3, upper := 4, ordered := ⋯ }.lower
+is false
+-/
+#guard_msgs in
+example (h : Hex.OrderedFn.Oracle.Contains ⟨3, 4, by decide⟩ Real.pi) :
+    Hex.OrderedFn.Oracle.Contains ⟨mkRat 3 2, 2, by decide⟩ (Real.pi ^ (1 / ((3 : ℕ) : ℝ))) :=
+  Hex.RCF.RealCoefficients.Contains.rpow h (by decide) _ (by decide) (by decide) (by decide)
+
+/--
+error: Tactic `decide` proved that the proposition
+  0 ≤ { lower := 1, upper := mkRat 3 2, ordered := ⋯ }.upper ∧
+    { lower := 3, upper := 4, ordered := ⋯ }.upper ≤ { lower := 1, upper := mkRat 3 2, ordered := ⋯ }.upper ^ 3
+is false
+-/
+#guard_msgs in
+example (h : Hex.OrderedFn.Oracle.Contains ⟨3, 4, by decide⟩ Real.pi) :
+    Hex.OrderedFn.Oracle.Contains ⟨1, mkRat 3 2, by decide⟩ (Real.pi ^ (1 / ((3 : ℕ) : ℝ))) :=
+  Hex.RCF.RealCoefficients.Contains.rpow h (by decide) _ (by decide) (by decide) (by decide)
+
+example (h : Hex.OrderedFn.Oracle.Contains ⟨3, 4, by decide⟩ Real.pi) :
+    Hex.OrderedFn.Oracle.Contains ⟨1, 2, by decide⟩ (Real.pi ^ (1 / ((3 : ℕ) : ℝ))) :=
+  Hex.RCF.RealCoefficients.Contains.rpow h (by decide) _ (by decide) (by decide) (by decide)
+
 @[rcf_constant] def outerRegistration : Registration (Real.sqrt (Real.sqrt 2)) where
   version := 1
   approximation _ := ⟨1, 2, by decide⟩
@@ -817,6 +883,10 @@ run_elab do
   containment _ _ := by norm_num [Hex.OrderedFn.Oracle.Contains]
 
 theorem pi_coarse_radicand : ∀ x : ℝ, x ^ 2 + Real.pi - Real.sqrt 3 > 0 := by rcf
+
+-- The exponent `1 / 3` mentions the registered `3`, whose claim is observed with the
+-- base's.
+theorem cubeRootPiObserved : ∀ x : ℝ, x ^ 2 + Real.pi ^ (1 / 3 : ℝ) > 0 := by rcf
 
 run_elab do
   let prepared ← Finite.prepare q(∀ x : ℝ, x ^ 2 + Real.pi - Real.sqrt 3 > 0)
