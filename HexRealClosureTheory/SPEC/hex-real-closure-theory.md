@@ -753,11 +753,7 @@ There is no embedding of its full non-Archimedean field into `ℝ`.
 A sector certificate includes boundary order and completeness/adjacency:
 no nonzero member of `Q` has a root in the open cell. Zero polynomials retain
 zero sign. It records the sample's strict cell membership and all requested
-signs. `Sample.realize` (remaining; no declaration has this name; of the theorems
-listed under `Sample.specialize` below, `Specialize.realizeReplay` takes an ordered
-embedding into `ℝ` and a checked single-level replay, `Specialize.exists_nested_selected`
-a descriptor and sign evidence over `RationalFn (RationalFn ℝ)`, and the others a native
-tower with a base realization; none covers the symbolic-parameter clause) concludes
+signs. `Sample.realize` concludes
 
 ```text
 ∃ x : ℝ, a < x ∧ x < b ∧
@@ -769,6 +765,23 @@ root selections and guards used to interpret `Q`; if those parameters are
 symbolic, the conclusion existentially quantifies their real realizations
 as well. Fixed real constants remain fixed. An infinitesimal literal alone
 cannot discharge this existential.
+
+For native towers this is `Hex.RealClosure.Tower.Sample.realize`
+(`HexRealClosureTheory/SampleRealize.lean`). For every cell `region` of a complete family
+`Sample.family parent Q` and every model of `parent` in a real closed ordered field, taken
+as `ℝ` here, it gives one point `x` with `region.Mem original x`, at which the sample's
+native membership check `region.sample.cell.contains` succeeds, and both its ordinary
+signs `region.sample.signs Q` and its infinitesimal signs `region.localSigns Q` equal the
+signs of the interpreted members of `Q` at `x`. `Region.Mem` is the strict inequality at
+each finite boundary, omits it at an infinite one, and is equality with the root for a
+section. The model interprets the tower's base and adjoined roots in that one ordered
+field, so boundaries and coefficients are read through a single ordered embedding. The
+symbolic-parameter clause is not covered: a native `Sample` has no symbolic parameters,
+and stating that clause needs a data shape for samples over a symbolic parameter, which
+does not exist (`reports/deferrals/HexRealClosureTheory.md`). Of the theorems listed under
+`Sample.specialize` below, `Specialize.realizeReplay` takes an ordered embedding into `ℝ`
+and a checked single-level replay, and `Specialize.exists_nested_selected` a descriptor
+and sign evidence over `RationalFn (RationalFn ℝ)`; neither covers that clause either.
 
 For `r+ε`, with `r` real and coefficients interpreted in `ℝ`, write the finite
 Taylor polynomial `q(r+t)=∑ cⱼ tʲ`. A nonzero `q` has a first nonzero `cₖ`;
