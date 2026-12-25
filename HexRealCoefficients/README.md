@@ -56,12 +56,14 @@ example : Real.pi < √10 := by rcf
 - Routing is per goal. `CommonTactic.dispatch` runs the exact frontends: a
   goal whose one coefficient is a bare selected root (`Selected.real` or
   `Selected.field`) with rational divisor guards is decided in the field of
-  that root, and other goals with exact algebraic coefficients are converted
-  to a common number field, where the goal's polynomial is specialized, its
-  roots are isolated and the sign conditions are decided on checked cells. A
-  goal containing a registered subject outside the exact syntax, such as `π`,
-  is passed to `Tactic.supplied`, which works from checked rational enclosures
-  of the coefficients.
+  that root; a goal left with no algebraic coefficients after preparation is
+  proved through the rational certificates of `hex-rcf`; other goals with
+  exact algebraic coefficients are converted to a common number field, where
+  the goal's polynomial is specialized, its roots are isolated and the sign
+  conditions are decided on checked cells. A goal containing a registered
+  subject outside the exact syntax, such as `π`, is passed to
+  `Tactic.supplied`, which works from checked rational enclosures of the
+  coefficients.
 - `HexRealCoefficients.Pi` registers `Real.pi`, enclosed by Mathlib's decimal
   bounds and, for finer requests, by Machin's formula. The umbrella imports it;
   `import HexRealCoefficients.Basic` gives the two handlers
@@ -76,24 +78,29 @@ grammar and the certificate formats.
 
 # Verification
 
-The kernel checks every proof `rcf` returns. Each certificate format that the handlers replay has its own closing lemma, in
+The kernel checks every proof `rcf` returns. Each Boolean decision
+certificate format that the handlers replay has its own closing lemma, in
 namespace `Hex.RCF.RealCoefficients`: `FieldCells.forall_formula` and
 `exists_formula` for the common field, `FieldBuild.Result.checkForall_sound`
 and `checkExists_sound` for one selected-root coordinate,
 `LinearAtoms.check_sound` and `PolynomialBuild.check_sound` for registered
 constants, and `Hex.RCF.check_sound` of `hex-rcf` for goals that lower to
-rational ones. A goal closed by direct containment of registered constants
-has no fixed closing lemma: its leaves are closed by `norm_num` and
-`nlinarith` over the checked enclosures. These rest on the soundness theorems
+rational ones. For direct containment of registered constants the replayed
+certificate instead carries an ordinary proof, whose leaves are closed by
+`norm_num` and `nlinarith` over the frozen enclosures, and there is no fixed
+closing lemma. These rest on the soundness theorems
 of the arithmetic libraries
 ([`hex-real-closure-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRealClosureTheory),
 [`hex-number-field-theory`](https://github.com/leanprover/hex-number-field-theory),
 [`hex-real-algebraic-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRealAlgebraicTheory)).
 Conversion, isolation and cell search run as untrusted producer code; a wrong
 answer from them can make `rcf` fail, but not prove a false statement. A
-registered constant is trusted only through its containment proof. Every
-theorem proved this way depends only on `propext`, `Classical.choice` and
-`Quot.sound`.
+registered constant is trusted only through its containment proof. The proof
+construction these handlers ship uses no axiom beyond `propext`,
+`Classical.choice` and `Quot.sound`, and the univariate method audits the
+axiom dependencies of every proof a handler returns. Declarations a caller
+supplies, such as a registration's containment proof or hints to `rcf`,
+carry their own dependencies into the proof.
 
 Coverage is partial. For prepared exact-field input with nonzero original
 divisors, `Replay.buildCellsTotal_spec` and `Replay.buildTotal_spec` prove

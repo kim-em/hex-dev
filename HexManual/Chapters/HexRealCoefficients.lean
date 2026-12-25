@@ -24,9 +24,10 @@ keep the base certificate path of `HexRCF`. The coefficient arithmetic comes
 from {ref "hex-real-algebraic"}[HexRealAlgebraic],
 {ref "hex-number-field"}[HexNumberField], {ref "hex-sturm"}[HexSturm],
 {ref "hex-ordered-fn"}[HexOrderedFn] and
-{ref "hex-real-closure"}[HexRealClosure], with their theory companions;
-{ref "hex-berlekamp-zassenhaus"}[HexBerlekampZassenhaus] supplies the
-irreducibility proofs for the defining polynomials of the coefficient fields.
+{ref "hex-real-closure"}[HexRealClosure], with their theory companions.
+The irreducibility proofs for the defining polynomials of the coefficient
+fields come from an existing instance, a quadratic-norm certificate or the
+{ref "hex-berlekamp-zassenhaus-theory"}[HexBerlekampZassenhausTheory] checker.
 
 The library has four import surfaces:
 
@@ -50,10 +51,11 @@ computational part is producer code: coefficient conversion to a common
 number field, root isolation over that field, cell search and the numerical
 enclosure of registered constants. A wrong answer from the producers can make
 `rcf` fail, but not prove a false statement. The kernel checks every proof.
-Each certificate format that the handlers replay closes through one of the
-lemmas in {ref "hex-real-coefficients-correspondence"}[the Mathlib correspondence];
-a goal closed by direct containment of registered constants is instead an
-ordinary proof over checked rational enclosures, with no fixed closing lemma.
+Each Boolean decision certificate that the handlers replay closes through one
+of the lemmas in {ref "hex-real-coefficients-correspondence"}[the Mathlib correspondence].
+For direct containment of registered constants the replayed certificate
+instead carries an ordinary proof over its frozen rational enclosures, and
+there is no fixed closing lemma.
 A registered constant enters only through its containment proof.
 
 ```lean
