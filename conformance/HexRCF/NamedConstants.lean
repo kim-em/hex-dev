@@ -56,6 +56,23 @@ theorem exp_square : ∀ x : ℝ, x ^ 2 + Real.exp 1 > 2 := by rcf
 theorem exp_witness : ∃ x : ℝ, x = Real.exp 1 ∧ 2 < x ∧ x < 3 := by rcf
 theorem pi_inverse : ∀ x : ℝ, x ^ 2 + 1 / (4 - Real.pi) > 0 := by rcf
 
+-- With the fixed bounds of `π`, the cells of these universal quadratics leave a sign key
+-- such as `16 (√π - 7/5) ^ 2` unresolved, and `(π - π) ^ (1/3)` gives a repeated root;
+-- direct containment proves them from the coordinate bounds.
+theorem sqrt_pi_shift : ∀ x : ℝ, x ^ 2 + Real.sqrt Real.pi - 7 / 5 > 0 := by rcf
+theorem sqrt_pi_reordered : ∀ x : ℝ, x ^ 2 - 7 / 5 + Real.sqrt Real.pi > 0 := by rcf
+theorem cbrt_pi_shift : ∀ x : ℝ, x ^ 2 + Real.pi ^ (1 / 3 : ℝ) - 36 / 25 > 0 := by rcf
+theorem zero_cbrt : ∀ x : ℝ, x ^ 2 + (Real.pi - Real.pi) ^ (1 / 3 : ℝ) ≥ 0 := by rcf
+
+-- False at `x = 0`, since `√π < 2`: both passes fail, and both failures are reported.
+/--
+error: rcf: no selected-field environment
+  √Real.pi
+rcf: the extended pass failed: rcf: polynomial query production remains unresolved
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + Real.sqrt Real.pi - 2 > 0 := by rcf
+
 /-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + 0 / (Real.pi - Real.pi) ≥ 0 := by rcf
@@ -185,3 +202,15 @@ end Hex.RCF.NamedConstants
 /-- info: 'Hex.RCF.NamedConstants.pi_inverse' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RCF.NamedConstants.pi_inverse
+/-- info: 'Hex.RCF.NamedConstants.sqrt_pi_shift' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RCF.NamedConstants.sqrt_pi_shift
+/-- info: 'Hex.RCF.NamedConstants.sqrt_pi_reordered' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RCF.NamedConstants.sqrt_pi_reordered
+/-- info: 'Hex.RCF.NamedConstants.cbrt_pi_shift' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RCF.NamedConstants.cbrt_pi_shift
+/-- info: 'Hex.RCF.NamedConstants.zero_cbrt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RCF.NamedConstants.zero_cbrt

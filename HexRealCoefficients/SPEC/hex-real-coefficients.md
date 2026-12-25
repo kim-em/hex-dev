@@ -800,15 +800,17 @@ continues, since a provider may improve only at a later request. Unresolved
 signs, guards and failed proof searches are retried at the next request. A
 false verdict is reported only after the kernel has checked its refutation
 (`PolynomialBuild.check_refutes`, `LinearAtoms.check_refutes`) from the frozen
-certificate; a verdict whose replay fails, including by reaching the maximum
+certificate; a verdict whose replay fails the request, including by reaching the maximum
 recursion depth, is an ordinary failure and is retried at the next request (on the
-disjunction fallback below, after direct containment at the same request), and so
+disjunction fallback below, after direct containment at the same request; the
+quadratic fallback below tries direct containment once, after the last request), and so
 is a failed kernel replay of the final certificate check. A replay that reaches
 the maximum recursion depth at the last request reports it by name.
 A replayed false verdict and an exactly zero original divisor are final, since
 finer bounds cannot change them. A cell construction that fails before any
 verdict replay (outside the disjunction fallback below, where direct containment
-is tried next) ends the pass when
+is tried next; on the quadratic fallback, once direct containment fails its request
+too without reaching the maximum recursion depth) ends the pass when
 the radical of the non-linear atoms has a repeated root at the source
 valuation: replay needs a nonzero leading coefficient on every element of the
 radical's squarefree chain, so no request can certify those cells, singleton
@@ -826,7 +828,8 @@ representation. Zeros shown only by registered providers, such as singleton boun
 not stop the pass, though the same argument would apply. The tangent
 `x ^ 2 - 2 * √2 * π * x + 2 * π ^ 2` ends its chain in such a constant (its
 `π²` coefficient vanishes through `(√2)² = 2`), so the extended pass, whose
-cell route it takes, stops after its first request; the failure reported for the pass is that
+cell route it takes, stops after its first request once direct containment fails its
+request there too without reaching the maximum recursion depth; the failure reported for the pass is that
 request's. When every request fails with the maximal
 coordinates, the whole schedule is repeated once in an *extended pass*: shared
 registered subjects are split (see [Frontend](#frontend)), square roots and
@@ -835,8 +838,10 @@ go to cells, as described below. The first pass is exactly the procedure without
 three extensions, so every goal it proves keeps its proof. The extended pass
 runs only when one of the extensions applies. When it applies but cannot help,
 the failure is reported only after a second request schedule. A false verdict or zero divisor from either pass is
-reported at once; otherwise, if the extended pass also fails, the last failure
-of the first pass is reported.
+reported at once; otherwise, if the extended pass also fails and the original
+target's failure is reported (no reduced target proves the goal or reports its own
+failure), the last failure of the first pass is reported, followed by the extended pass's last failure
+(`rcf: the extended pass failed: …`) when its message differs.
 
 Enclosures prove strict signs (a positive lower or negative upper bound), and a
 zero sign only from a checked zero singleton, such as the root `√(π - 4)` of a
@@ -974,7 +979,7 @@ carrier roots are `±√π` and `±2√π` (`k = 4`) and whose rational points a
 A universal statement whose body is a disjunction, with linear atoms beside
 other atoms and no retained caller hypotheses, that the rules below do not
 already send to cells (degree above two, or the extended pass's quadratic
-rules, which go to cells without this fallback), is sent to cells, which try
+rules, which also try direct containment on a retryable cell failure), is sent to cells, which try
 this split first, even at degree two (`∀ x, x ^ 2 - π > 0 ∨ x < 2 ∨ x = 1/7 ∨ …`).
 Direct containment has no disjunction case, and with consistent bound facts its
 `nlinarith` cannot close one. If building the cell certificate fails the request
@@ -1040,12 +1045,13 @@ bounded by the polled work (#11796). The work failure is retried at the next
 provider request like any other, except that a request whose frozen bounds repeat
 the previous attempt's skips construction, so a pass makes at most
 `Finite.requests.size` (five) attempts, and the extended pass, when it applies, at
-most five more. When both passes fail with ordinary errors the last failure of the
-first pass is reported; a final verdict or zero divisor in the extended pass or on
+most five more, plus the one direct-containment attempt of an extended-pass quadratic
+described below. When both passes fail with ordinary errors the last failure of the
+first pass is reported for the original target, followed by the extended pass's when it differs; a final verdict or zero divisor in the extended pass or on
 a reduced target supersedes it, and deferred algebraic enclosures can restart the
-round. A work failure never becomes a silent decline. On the disjunction fallback,
+round. A work failure never becomes a silent decline. On the disjunction and quadratic fallbacks,
 direct containment is still tried after a work failure, and the work failure is
-reported if it fails too. Unguarded are the steps before the chains: the product of
+reported if it fails its request too without reaching the maximum recursion depth. Unguarded are the steps before the chains: the product of
 the atoms, the radical, computed by `PolynomialRadical.build` whose multivariate gcd
 is not guarded (#11790), and each chain's initial product `f * p'`, one
 multiplication of the inputs; certificate replay also multiplies unguarded.
@@ -1088,20 +1094,38 @@ under any Boolean connectives and constants, quadratic with a coefficient in
 the coordinates (`∀ x, x ^ 2 - π * x + 3 > 0`), or that has a quadratic atom
 with a rational leading coefficient, a constant term in the coordinates and a
 formally zero discriminant (`∀ x, x ^ 2 - 2 * π * x + π ^ 2 ≥ 0`, once `π` is
-shared), the last two only in the extended pass. After those rules and before
+shared), the last two only in the extended pass. When building the cells of
+one of these extended-pass quadratics fails the request, the next request tries
+the cells again; once every request has failed, direct containment is tried once,
+at the finest request whose cells failed, and at once after a repeated root of the
+cells, which ends the requests. If direct containment fails its request too, the
+cells' failure is reported, or the maximum recursion depth when direct containment
+reached it. A replayed false verdict of the
+cells is final, and the certificate's separate final check (`Finite.check`) is not
+followed by direct containment. This addresses interval dependency under
+fixed-width registrations: a sign key of the cell certificate such as
+`16 c ^ 2 - (224/5) c + 784/25 = 16 (c - 7/5) ^ 2`, evaluated monomial by
+monomial over the bounds of `c = √π`, contains zero when `π` is registered with
+the fixed bounds `[3, 63/20]`, which no finer request narrows, while direct
+containment proves `∀ x, x ^ 2 + √π - 7/5 > 0` from those bounds; it also proves
+`∀ x, x ^ 2 + (π - π) ^ (1/3) ≥ 0`, whose zero coordinate gives the radical a
+repeated root. After those rules and before
 direct containment, a universal goal with no retained caller hypothesis whose
 body is a disjunction with linear atoms beside other atoms tries cells with a
-direct-containment fallback (described above); every
-other goal keeps direct containment, including a rational tangent such as `x ^ 2 ≥ 0`. Direct
+direct-containment fallback (described above), and the extended-pass quadratics
+fall back to it once, as just described; every other goal not sent to cells keeps direct containment, including a rational tangent such as `x ^ 2 ≥ 0`. Direct
 containment runs `norm_num` and then `nlinarith` on the remaining goals, which
 proves `∀ x, x ^ 2 + π > 0`. It emits no root-isolation or multiplicity
 certificate, so it cannot certify a double root by isolation. For an equality witness it substitutes the
 witness, so `∃ x : ℝ, x = π ∧ (x - π) ^ 2 = 0` is proved at `x = π`. A
 failed search reports `rcf: supplied bounds did not establish the goal`. A witness that is a source coefficient is substituted
 exactly, so `x - π` at `x = π` is zero. A witness the bounds leave undecided is
-not refuted, since direct bounds may still prove it. Apart from that disjunction
-route, neither method retries the
-other after a false verdict, replay failure or exhausted isolation depth.
+not refuted, since direct bounds may still prove it. Apart from the disjunction
+and extended-pass quadratic routes, where direct containment is tried after building the
+cells fails the request (on the quadratic route once, after the last request), a retryable failure of the verdict's replay or
+exhausted isolation depth included (not a failure of the separate `Finite.check`),
+neither method retries the other after a false verdict, replay failure or exhausted
+isolation depth; a replayed false verdict is final on every route.
 
 Direct containment first proves the statement with every enclosed coefficient
 source replaced by a variable, from the bounds of those variables and the

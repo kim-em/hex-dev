@@ -375,6 +375,7 @@ run_meta do
 -- When the handler then fails, its error names the bound on a final line.
 /--
 error: rcf: remainder-chain work 141854045760 of one pseudo-division exceeds the limit 10000000000
+rcf: the extended pass failed: rcf: remainder-chain work 302727164400 of one pseudo-division exceeds the limit 10000000000
 the coefficient rewrite was declined: collected exponent (Relations.maxExponent) exceeded: limit 64, requested 65
 -/
 #guard_msgs in
@@ -389,10 +390,11 @@ theorem relationVacuous : ∀ _ : ℝ,
 -- `x² - 2√2πx + 2π² = (x - √2π)²` the residue `(2 - (√2)²)π²` is zero.
 theorem squareTangent : ∀ x : ℝ,
     x ^ 2 - 2 * Real.sqrt 2 * Real.pi * x + 2 * Real.pi ^ 2 ≥ 0 := by rcf
--- Before that rewrite, the original cells fail at every request: the
+-- Before that rewrite, the extended pass's cells fail at every request: the
 -- remainder chain of `x² - 2√2πx + 2π²` and its derivative ends in a constant
 -- with the exactly zero coefficient `8 - 4(√2)²`, a repeated root that no
--- certificate can avoid, so each pass stops after its first request. The
+-- certificate can avoid, so once direct containment fails too the pass stops after
+-- its first request. The
 -- atom `x² - 2√2πx + 2π² - 1/100` of `nearTangent` has simple roots, so its
 -- passes are not stopped.
 theorem nearTangent : ∃ x : ℝ,
