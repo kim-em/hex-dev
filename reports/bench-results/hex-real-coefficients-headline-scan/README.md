@@ -32,6 +32,6 @@ Paths, with the closing lemma found in the proof term:
 | `s_linear`, `s_cells` | registered constants, linear-atom split | `LinearAtoms.check_sound` |
 | `s_square` | registered constants, polynomial cells | `PolynomialBuild.check_sound` |
 | `s_direct`, `s_witness` | registered constants, direct containment | none: `norm_num` and `nlinarith` over `Registration.containment` |
-| `s_reduced` | registered constants, reduced target | `FieldCells.forall_formula` |
-| `s_relations` | registered constants, reduced target | `LinearAtoms.check_sound` |
+| `s_reduced` | registered constants, reduced target (`reduceRational`) | none: direct containment over `Registration.containment`; `FieldCells.forall_formula` appears in the proof of the rewrite `√2 * √2 - 2 = 0` |
+| `s_relations` | registered constants, linear-atom split | `LinearAtoms.check_sound`; no `Relations` rewrite lemma appears |
 | `f_separate` | separation of a closed comparison | `FieldCells.forall_formula`, with `Purify.Standard.lt_trans` |

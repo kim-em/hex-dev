@@ -133,20 +133,25 @@ The paths, each with the lemma that closes its proof term, are:
   `nlinarith` on any remaining subgoals, over these enclosure facts. An
   existential body is closed at the selected witness by `Exists.intro`. The
   kernel checks these proofs like any other proof term.
-- registered constants, reduced target → the lemma of the path that closes
-  the reduced target. `Tactic.supplied` rewrites the target by
-  `Relations.reduceLimit?`, and the rewritten target is proved, by the
-  enclosure handler again or by `solveReduced`, which tries
-  `Hex.RCF.proveRationalGoal`, `CommonTactic.handle` and `Tactic.handle` in
-  that order. The proof is transported back along the rewrite.
+- registered constants, reduced target → the closing lemma of the path that
+  closes the reduced target. `Tactic.supplied` first replaces closed algebraic
+  subterms whose value is rational by that value (`reduceRational`), each
+  equation proved by the exact frontend (`AlgebraicBounds.rational?`), and
+  proves the result with the registered-constant handler again. It then
+  rewrites by the two variants of `Relations.reduceLimit?`, and `solveReduced`
+  proves the rewritten target with the registered-constant handler or, when
+  that declines, with `Hex.RCF.proveRationalGoal`, `CommonTactic.handle` and
+  `Tactic.handle`, in that order. A reduced target can therefore close by
+  direct containment. The proof is transported back along the rewrite.
 - separation of a closed comparison (front end) → for each half, the closing
   lemma of the path above that `Hex.RCF.proveGoal` selects for that half.
   `Purify.Standard.lt_trans` composes the halves.
 
-The registered handler `Tactic.single` is not reached under `rcf`. It declines
-when `CommonTactic.dispatch` is registered (`HexRealCoefficients/Tactic.lean`,
-`single`), and `HexRealCoefficients.Basic` imports
-`HexRealCoefficients.CommonTactic`, which registers it. It runs only in an
+The registered handler `Tactic.single` proves nothing under the shipped
+imports. `rcf` calls it after `CommonTactic.dispatch` declines, and it then
+declines at once, because `CommonTactic.dispatch` is registered
+(`HexRealCoefficients/Tactic.lean`, `single`) whenever
+`HexRealCoefficients.Basic` is imported. It reaches `Tactic.handle` only in an
 environment that imports `HexRealCoefficients.Tactic` without
 `HexRealCoefficients.CommonTactic`. The replay it wraps, `Tactic.handle` and
 `Tactic.proveSource`, is live through `CommonTactic.dispatch` and
@@ -178,10 +183,13 @@ polynomial at an authenticated real map evaluates by
 Outside the `rcf` paths, the nested exporter of the
 [tower samples](#tower-samples), which no handler reaches, has a completeness
 theorem, `Hex.RealClosure.Tower.Live.Collection.realizeClaimsWith`
-(`adapters/HexRealClosureTheory/SampleExport.lean`). Given a lawful canonical
-model of an actual gather, it shows that one reader satisfies the laws of
-`Collection.realizeReplayWith` for the obligations the native checker
-reached, and that every claim the checker accepts holds.
+(`adapters/HexRealClosureTheory/SampleExport.lean`). Its inputs are a lawful
+canonical model of an actual gather, the final context's packings, and
+successful native checks of the final-context claims and of each owner's
+claims. It concludes that one reader satisfies the laws of
+`Collection.realizeReplayWith` for the obligations the checker reached, that
+the final-context claims hold at that reader, and that each owner's claims hold
+at the reader pulled back through that owner's retained inclusion.
 
 The evidence for the paths is the scan in
 `reports/bench-results/hex-real-coefficients-headline-scan/`.
@@ -392,15 +400,16 @@ The algebraic handler (`CommonTactic.lean`) proceeds as follows.
    unproved.
 5. **Replay.** On the common-field route the kernel decides
    `FieldCells.checkIndex`, which `checkIndex_eq` rewrites to
-   `FieldCells.check … = true`; `FieldCells.forall_formula` and
-   `FieldCells.exists_formula` turn this into
+   `FieldCells.check … = true`, and decides that the fold over the cells is
+   `some true`; the forward direction of `FieldCells.forall_formula` or
+   `FieldCells.exists_formula` turns this into
    `∀ x, formula.toProp (valuation x)` or `∃ x, …` at the authenticated real
    values, and the frontend equivalence gives the goal. On the single-generator
    route (`Tactic.proveSource`, which `CommonTactic.dispatch` calls for one bare
    selected-root coordinate, and `Environment.prove`, both through
    `FieldLiteral.proveRefining`) the kernel decides
    `FieldBuild.Result.checkForallIndex` or `checkExistsIndex` instead
-   (`checkForallIndex_eq`), and `FieldBuild.Result.checkForall_sound` or its
+   (`checkForallIndex_eq`, `checkExistsIndex_eq`), and `FieldBuild.Result.checkForall_sound` or its
    existential form gives the sentence. `Environment.proveReplay`, which the
    tactic does not call, decides `Replay.check … = .ok true` and applies
    `Replay.check_sound`.

@@ -718,8 +718,10 @@ end Tamper
 A source whose one coefficient is a bare `α.toReal` of a selected root, with
 rational divisor guards, is passed by `CommonTactic.dispatch` to
 `Tactic.proveSource` (SPEC § Headline correctness theorem). The proof term of
-each case must close on `FieldBuild.Result.checkForall_sound` or
-`FieldBuild.Result.checkExists_sound`, not on the common-field lemmas. `α` is
+each case, with the auxiliary declarations of this module it reaches, must
+contain `FieldBuild.Result.checkForall_sound` or
+`FieldBuild.Result.checkExists_sound` and not the matching common-field lemma.
+This checks which lemmas occur, not which application closes the goal. `α` is
 the selected quartic root near `1.355` of `HexRCF.CertificationInputs`. -/
 
 namespace SelectedRoot
