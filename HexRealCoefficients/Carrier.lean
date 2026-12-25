@@ -57,8 +57,8 @@ private theorem evaluate_prod_zero (x : ℝ)
       · simp [hz]
       · simp [ih hp]
 
-/- An atom is either identically zero or its real roots are roots of the
-product. In particular, filtering zero atoms cannot lose a root. -/
+/-- Split on whether the specialized atom is zero. In the nonzero case it survives
+the carrier's filter, so every real root of that atom is a root of the product. -/
 private theorem atom_root (values : Fin n → RealAlgebraicNumber)
     (formula : QF (n + 1)) (p : Hex.RealFormula.Poly (n + 1))
     (hp : p ∈ formula.polys) :

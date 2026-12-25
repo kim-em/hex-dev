@@ -14,6 +14,9 @@ public section
 
 namespace Hex.RCF.RealCoefficients
 
+/-- Pick a point of the cell to show that sign evaluation returns a verdict, and use
+the supplied sign agreement to identify that verdict with the proposition at
+every point of the cell. -/
 private theorem cell_eval {m n : Nat} (root : Fin m → ℝ)
     (hmono : StrictMono root) (formula : Hex.RealFormula.QF n)
     (valuation : ℝ → Fin n → ℝ)

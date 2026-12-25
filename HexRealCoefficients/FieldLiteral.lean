@@ -104,12 +104,16 @@ meta def evidenceLemmas : MetaM (TSyntaxArray ``Parser.Tactic.simpLemma) := do
 private def ratExpr (q : Rat) : MetaM Expr :=
   mkAppM ``mkRat #[mkIntLit q.num, mkNatLit q.den]
 
+/-- Quote a dyadic as `Dyadic.ofInt num >>> k`, where `2 ^ k` is its denominator,
+or as `Dyadic.ofInt num` when it is an integer. -/
 private def dyadicExpr (d : Dyadic) : MetaM Expr := do
   let q := d.toRat
   let base ← mkAppM ``Dyadic.ofInt #[mkIntLit q.num]
   if q.den = 1 then return base
   mkAppM ``HShiftRight.hShiftRight #[base, mkIntLit (Int.ofNat q.den.log2)]
 
+/-- Quote a dyadic interval. Its order proof is frozen as a cached auxiliary
+declaration whose axioms are checked. -/
 private def intervalExpr (interval : DyadicInterval) : MetaM Expr := do
   let lower ← dyadicExpr interval.lower
   let upper ← dyadicExpr interval.upper
@@ -124,6 +128,8 @@ private def intervalExpr (interval : DyadicInterval) : MetaM Expr := do
   Hex.RCF.checkAxioms `Hex.RCF.RealCoefficients.FieldLiteral.intervalExpr order
   mkAppM ``DyadicInterval.mk #[lower, upper, order]
 
+/-- Quote the coefficients in order as `DensePoly.ofCoeffs`. The element type is
+inferred from `elem 0`, which is called even for an empty coefficient array. -/
 private def denseExpr {E : Type} [Zero E] [DecidableEq E]
     (elem : E → MetaM Expr) (poly : DensePoly E) : MetaM Expr := do
   let coeffs ← poly.toArray.toList.mapM elem
@@ -337,6 +343,9 @@ meta def rowsExpr {E : Type} [Zero E] [DecidableEq E] {n roots : Nat}
   mkAppM ``FieldRootSigns.Table.mk #[listLit entryTy rows.reverse]
 
 
+/-- Quote the root-sign rows in table order. The row count and each row's position
+and atom are checked against `polys`, and each quoted atom is taken from
+`formulaExpr` at the same position by `atomAtExpr`, whose default is zero. -/
 private def rootSignsExpr {p : ZPoly} {root : SimpleRoot p} {n roots : Nat}
     (pExpr rootExpr formulaExpr : Expr) (polys : List (RealFormula.Poly n))
     (table : FieldRootSigns.Table (PolyQuot p root) Unit n roots) : MetaM Expr :=
@@ -357,6 +366,11 @@ meta def resultExpr {p : ZPoly} {s : DyadicSquare}
   let signs ← signTableExpr pExpr rootExpr data.signs
   mkAppM ``FieldBuild.Result.mk #[radical, isolation, roots, signs]
 
+/-- Run `validate`, require every replay, cell and extra sign key to be in the
+table, and compute the native verdict. For a false or unresolved verdict, the
+native evidence check must also pass. Missing signs, a failed check and an
+unresolved verdict are errors. Proof-producing callers replay the verdict in the
+kernel; certificate production can return the evidence for later replay. -/
 private meta def checkPreview {p : ZPoly} {s : DyadicSquare}
     {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}
     [ZPoly.CheckedIrreducible p] {n : Nat}
@@ -492,10 +506,15 @@ private meta def refineCertificate {p : ZPoly} {s : DyadicSquare}
       validate result
       return result
 
-/-- Quote and replay one fixed-field certificate. Search is already complete;
-all finite sign operands are checked before evaluating the source verdict. A
-false verdict is raised only after its refutation is kernel-checked
-(`throwRefuted`). -/
+/-- Quote and replay one fixed-field certificate. Search is already complete.
+The native verdict is computed before any kernel replay. With `preview` (the
+default), `checkPreview` validates the data, requires every needed sign key, and
+runs the native evidence check when the verdict is not `true`. With
+`preview := false`, used only by a producer whose data has just passed
+`checkPreview`, the verdict is evaluated directly over the cells from the sign
+table and root signs. A false verdict is raised only after its refutation is
+kernel-checked (`throwRefuted`); a true one is quoted and replayed by the
+kernel. -/
 private meta def quoteCertificate {p : ZPoly} {s : DyadicSquare}
     {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}
     [ZPoly.CheckedIrreducible p] {n : Nat}

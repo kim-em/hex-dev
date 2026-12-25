@@ -18,12 +18,17 @@ namespace Hex.RCF.RealCoefficients.RadicalCert
 variable {E : Type u} {Ctx : Type v} [Zero E] [DecidableEq E]
 variable [One E] [Add E] [Sub E] [Mul E] [Div E] [NatCast E] [DecidableEq Ctx]
 
+/-- The candidate certificate at `exponent`, whose cofactor is the quotient part of
+dividing `core ^ (exponent + 1)` by `quotient`. The remainder is not checked
+here; the certificate check verifies both polynomial identities. -/
 private def candidate (context : Ctx) (core quotient : DensePoly E)
     (exponent : Nat) : RadicalCert E Ctx :=
   { context, core, quotient, exponent
     cofactor := (DensePoly.divMod
       (DensePoly.natPow core (exponent + 1)) quotient).1 }
 
+/-- The first exponent in the list whose candidate certificate passes its check
+against `product`, as that certificate; `none` when no exponent does. -/
 private def search (context : Ctx) (product core quotient : DensePoly E) :
     List Nat → Option (RadicalCert E Ctx)
   | [] => none
@@ -178,6 +183,9 @@ theorem buildMonic_nonzero [Inv E] (context : Ctx) (product : DensePoly E)
     ite_eq_left] at produced
   contradiction
 
+/-- The candidate at `product.natDegree`, the last exponent of the search range,
+passes because `core` is nonzero and both certificate identities hold, so the
+search returns a certificate. -/
 private theorem search_fromIdentities (context : Ctx) (product core : DensePoly E)
     (identities :
       let quotient := (DensePoly.divMod product core).1

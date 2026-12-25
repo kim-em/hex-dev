@@ -118,6 +118,9 @@ private unsafe def evalNatUnsafe (e : Expr) : MetaM Nat :=
 @[implemented_by evalNatUnsafe]
 private opaque evalNat (e : Expr) : MetaM Nat
 
+/-- Run `action` as a transaction. On success only the metavariable state is rolled
+back, so auxiliary declarations remain; on failure or interruption the entire
+saved state is restored. -/
 private def transaction (action : MetaM α) : MetaM α := do
   let saved ← saveState
   let (result, _) ← tryFinally' action fun result => do
@@ -223,6 +226,10 @@ corners are products with the divisor's endpoints inverted, of the same bits. -/
 private def guardProduct (x y : Bounds) : MetaM Unit :=
   endpointGuard (endpointBits x + endpointBits y)
 
+/-- The checked enclosure of `source` in `bounds`. `proof` proves containment in
+the literal `computed` (by default the quoted bounds); it is transported to the
+quoted literal along an identity decided in the kernel. The enclosure is
+declined first when its endpoints exceed the endpoint guard. -/
 private def checked (source : Expr) (bounds : Bounds) (proof : Expr)
     (observations : Array Observation := #[]) (computed : Option Expr := none) :
     MetaM Enclosure := do
@@ -242,6 +249,8 @@ private def checked (source : Expr) (bounds : Bounds) (proof : Expr)
     #[← mkAppM ``congrArg #[predicate, identity], proof]
   return ⟨source, bounds, literal, ← ordinary transported expected true, observations⟩
 
+/-- Run tactic `code` on `goal` without error recovery and return the goals it
+leaves open. A tactic error is thrown, not recovered from. -/
 private def runStrict (goal : MVarId) (code : Syntax) : MetaM (List MVarId) := do
   instantiateMVarDeclMVars goal
   let action : Elab.TermElabM (List MVarId) :=
@@ -250,6 +259,10 @@ private def runStrict (goal : MVarId) (code : Syntax) : MetaM (List MVarId) := d
         (Elab.Tactic.evalTactic code *> Elab.Tactic.pruneSolvedGoals)
   action.run' {} {}
 
+/-- The exact enclosure of a source with a rational value: `norm_num` computes the
+value and proves containment in its singleton bounds, and the enclosure is
+checked. An ordinary search failure fails this request; interruption and
+exhaustion of the caller's heartbeats propagate. -/
 private def rational (source : Expr) : MetaM Enclosure := do
   let source : Q(ℝ) := source
   -- Both searches fail only the request, by a thrown error or by residual goals.
@@ -284,12 +297,16 @@ auxiliary can be followed by a different auxiliary under the same name. -/
 private def Shared.signature (proof : Expr) : MetaM (Array (Name × Expr)) :=
   proof.getUsedConstants.mapM fun name => return (name, (← getConstInfo name).type)
 
+/-- Whether the optional shared cache has pending enclosure requests, which
+`handle` can prove before running again when the outcome permits another
+round. -/
 private def Shared.deferred (shared : Option Shared) : MetaM Bool := do
   let some shared := shared | return false
   return !(← shared.pending.get).isEmpty
 
--- One preparation fixes the registry and request. Exact source keys preserve
--- subject/embedding identity; the local cache never enters a certificate.
+/-- The enclosure cache of one preparation, which fixes the registry and the
+request. Entries are keyed by the exact source expression, preserving subject
+and embedding identity; the cache never enters a certificate. -/
 private structure Cache where
   map : IO.Ref (ExprMap Enclosure)
   /-- Whether the extensions of the second, split pass apply (`Prepared.extended`). -/
@@ -408,6 +425,7 @@ private def union (left right : Array Observation) : Array Observation :=
     if acc.any (·.declaration == o.declaration) then acc else acc.push o
 
 mutual
+/-- `encloseCore`, memoized in the preparation's cache by source expression. -/
 private partial def enclose (cache : Cache) (entries : Array (Name × Expr)) (request : Rat)
     (source : Expr) : MetaM Enclosure := do
   if let some evidence := (← cache.map.get)[source]? then return evidence
@@ -415,6 +433,11 @@ private partial def enclose (cache : Cache) (entries : Array (Name × Expr)) (re
   cache.map.modify (·.insert source evidence)
   return evidence
 
+/-- Replace `evidence.observations` by the claims of the providers that
+`Registration.used` selects for its source, stopping descent at whole-subject
+matches. Each selected subject is enclosed at `request`, with one observation
+per provider; the containment proof is unchanged, and registry and enclosure
+failures propagate. -/
 private partial def observed (cache : Cache) (entries : Array (Name × Expr)) (request : Rat)
     (evidence : Enclosure) : MetaM Enclosure := do
   -- Exact leaf containment does not use a registered subterm's bounds.
@@ -425,9 +448,13 @@ private partial def observed (cache : Cache) (entries : Array (Name × Expr)) (r
     observations := union observations child.observations
   return {evidence with observations}
 
-/-- A divisor's enclosure: exact for a rational literal, even when a provider is registered
-for it, whose claim is still frozen; otherwise, or when the literal does not evaluate, the
-ordinary enclosure. -/
+/-- A divisor's enclosure. For a rational literal, the exact enclosure, with the claims of
+the matching registered providers still frozen: a provider for the whole divisor takes
+precedence, and a matched subterm is not searched further (`Registration.used`). Interruptions, heartbeat exhaustion
+(`recover`), runtime and invariant errors propagate. Any other failure anywhere in that
+attempt, including while collecting provider observations, restores the saved Lean state
+(updates to the `IO.Ref` enclosure cache persist) and falls back to the ordinary enclosure,
+which other divisors use directly. -/
 private partial def literalOrEnclose (cache : Cache) (entries : Array (Name × Expr))
     (request : Rat) (divisor : Expr) : MetaM Enclosure := do
   if rationalLiteral divisor then
@@ -440,6 +467,12 @@ private partial def literalOrEnclose (cache : Cache) (entries : Array (Name × E
       saved.restore
   enclose cache entries request divisor
 
+/-- The enclosure of an algebraic coefficient. A shared enclosure is reused only if
+every constant in its proof signature still has the recorded type; otherwise it
+is an error. A shared-cache miss records the source as pending and fails the
+request so that it can be retried. With no shared cache, or after the finest
+shared enclosure failed, `AlgebraicBounds.enclose` runs at this request. The
+enclosure is checked and the provider observations attached. -/
 private partial def algebraic (cache : Cache) (entries : Array (Name × Expr)) (request : Rat)
     (source : Expr) : MetaM Enclosure := do
   -- An enclosure at this request, or its deferral, fails only this request.
@@ -464,6 +497,22 @@ private partial def sqrt (cache : Cache) (entries : Array (Name × Expr)) (reque
     (source radicand : Expr) : MetaM Enclosure := do
   sqrtOf request source (← enclose cache entries request radicand)
 
+/-- Enclose `source`, using `request` for provider and algebraic enclosures. A
+whole-subject provider takes priority; an ordinary failure computing its
+approximation or checking its containment fails only this request, and its
+version is evaluated afterwards, outside `retryable`. A root outside
+rational-root syntax is enclosed algebraically, except for a square root that
+`rootCoordinate` makes a further coordinate in the extended pass. For admitted
+root syntax, an error from `RationalRoot.parameters?` propagates; for these roots
+and real algebraic values, a recognised rational value is enclosed exactly, a
+square root of a recognised rational radicand uses that exact radicand, and the
+rest are enclosed algebraically. Arithmetic combines operand enclosures under the
+endpoint guards, with exact zero for the difference of matching subjects and
+square and multiply for powers, which need a literal natural exponent once they
+reach that branch. A division whose denominator is enclosed by the singleton
+zero is terminal, and one whose denominator interval is not separated from zero
+is retryable after the work guard; an inverse is enclosed as `1 / x`.
+Expressions that reach the final fallback are enclosed as rationals. -/
 private partial def encloseCore (cache : Cache) (entries : Array (Name × Expr)) (request : Rat)
     (source : Expr) : MetaM Enclosure := do
   -- Whole-subject matching precedes arithmetic and rational normalization.
@@ -633,6 +682,9 @@ private partial def equalityWitness? (expression : Expr) : Option Expr := do
       return value
   none
 
+/-- The body of a direct `Exists` application whose predicate is a lambda, with the
+witness as loose bound variable zero, after removing outer metadata; `none` for
+any other form. -/
 private def existentialBody? (expression : Expr) : Option Expr := do
   let expression := expression.consumeMData
   unless expression.isAppOfArity ``Exists 2 do none
@@ -682,8 +734,10 @@ private def equationDegree (i : Fin n) : Hex.RealFormula.QF n → Nat
   | .not p => equationDegree i p
   | .and p q | .or p q | .iff p q => max (equationDegree i p) (equationDegree i q)
 
--- The supported source has exactly one quantifier. Universal goals never
--- need a witness, and explicit equality witnesses need no default enclosure.
+/-- For an existential without an equality witness, the first named or registered
+subject in its coefficients in source order, keeping a quotient or inverse
+whole when it contains one. `none` when no candidate is found, the existential
+body is unavailable, or an equality already supplies the witness. -/
 private def witnessSource? (source : Reify.Source) (entries : Array (Name × Expr)) :
     MetaM (Option Expr) := do
   let some statement := existentialBody? source.original | return none
@@ -753,6 +807,10 @@ restoring the complete saved state on every failure or interruption. -/
 def prepare (target : Expr) (request : Rat := 1 / 16) : MetaM Prepared :=
   transaction (prepareCore target request)
 
+/-- Introduce universal binders, split conjunctions, and prove an existential at its
+equality witness when there is one, otherwise at `witness`. Each remaining goal
+is normalized with `norm_num only [mkRat, div_eq_mul_inv]` and any goal still
+open is passed to `nlinarith`; a failed search fails the request. -/
 private partial def prove (target : Expr) (witness : Expr) : MetaM Expr := do
   let target := target.consumeMData
   let goal ← mkFreshExprMVar target
@@ -1156,6 +1214,11 @@ private def extensible (entries : Array (Name × Expr)) (source : Reify.Source) 
       return .continue)
     found.get
 
+/-- Check `evidence` against the registry and the request. Its literal must agree
+definitionally with its bounds, and it must have exactly one observation per
+matched provider, at this request, with the registered subject and current
+version. Each provider's approximation equality and containment proof is
+checked, and so is the containment proof of the enclosure itself. -/
 private def checkEnclosure (entries : Array (Name × Expr)) (request : Rat)
     (evidence : Enclosure) : MetaM Unit := do
   let literal ← boundsExpr evidence.bounds

@@ -55,6 +55,9 @@ theorem finiteSign_of_some {data : Result p s hw hp Ctx n}
       data.isolation (data.rootSigns.value data.isolation.total) cell))
 
 omit [ZPoly.CheckedIrreducible p] [DecidableEq Ctx] in
+/-- The two sign functions give the same formula value on every cell. Root cells use
+the same root-sign data, and on open cells every atom's sign at the cell sample
+is recorded, so table lookup agrees with the computed sign there. -/
 private theorem formula_agree (data : Result p s hw hp Ctx (n + 1))
     (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
     (formula : RealFormula.QF (n + 1))
@@ -90,6 +93,9 @@ private theorem formula_agree (data : Result p s hw hp Ctx (n + 1))
       | some value => simp only [finiteSign, sign, LiteralSign.Table.sign, found]
     exact congrArg (fun value => some (Sign.ofInt value)) same
 
+/-- Ordered real roots and correct signs for every atom throughout each cell,
+assembled from the real selected generator given by the sign-table check, its
+sign specification, and the checked radical, isolation and per-root queries. -/
 private theorem cells (data : Result p s hw hp Ctx (n + 1))
     (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
     (formula : RealFormula.QF (n + 1)) (context : Ctx)

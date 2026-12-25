@@ -94,17 +94,25 @@ public meta section
 
 open Lean Meta Qq
 
+/-- The real algebraic operand of a direct `RealAlgebraicNumber.toAlgebraic` or
+`AlgebraicNumber.ofReal` application; `none` for any other head. -/
 private def realArgument? (source : Expr) : Option Expr :=
   if source.isAppOfArity ``RealAlgebraicNumber.toAlgebraic 1 ||
       source.isAppOfArity ``AlgebraicNumber.ofReal 1 then some source.appArg!
   else none
 
+/-- The generator and field element of a direct `QAdjoin.toAlgebraicNumber`
+application whose generator `realArgument?` recognises; `none` otherwise. -/
 private def fieldArguments? (source : Expr) : Option (Expr × Expr) := do
   unless source.isAppOfArity ``QAdjoin.toAlgebraicNumber 2 do none
   let args := source.getAppArgs
   let value ← realArgument? args[0]!
   return (value, args[1]!)
 
+/-- The generic operator name and operands of `RealAlgebraicNumber.add`, `sub`,
+`mul` or `div`, or of a generic operator application that is definitionally the
+corresponding standard real algebraic operation; `none` for any other form or a
+nonstandard instance. -/
 private def binaryArguments? (source : Expr) : MetaM (Option (Name × Expr × Expr)) := do
   let (op, args) := source.getAppFnArgs
   let pairs := #[(``HAdd.hAdd, ``RealAlgebraicNumber.add),
@@ -123,6 +131,9 @@ private def binaryArguments? (source : Expr) : MetaM (Option (Name × Expr × Ex
       return some (op, a, b)
   return none
 
+/-- The generic operator name and operand of `RealAlgebraicNumber.neg` or `inv`,
+or of a generic negation or inverse that is definitionally the corresponding
+standard real algebraic operation; `none` otherwise. -/
 private def unaryArgument? (source : Expr) : MetaM (Option (Name × Expr)) := do
   let (op, args) := source.getAppFnArgs
   for (operatorName, constructor) in #[(``Neg.neg, ``RealAlgebraicNumber.neg),

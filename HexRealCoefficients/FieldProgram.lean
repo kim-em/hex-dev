@@ -338,6 +338,9 @@ theorem step_ok (limits : Limits) (leaves values : Array E) (index : Nat) (node 
     obtain ⟨result, _⟩ := covered
     simp only [Node.step, Node.plain, pure_ok, ok_bind, guardBits_ok result]
 
+/-- If `limits` covers the final requirements of the fold, it covers the starting
+accumulator `acc`, since each step combines the accumulated and new
+requirements by componentwise maximum. -/
 private theorem covers_acc (leaves : Array E) (nodes : List Node) (values : Array E)
     (acc : Limits) (limits : Limits)
     (covered : limits.covers (nodes.foldl (fun (state : Array E × Limits) node =>
@@ -349,6 +352,10 @@ private theorem covers_acc (leaves : Array E) (nodes : List Node) (values : Arra
     simp only [List.foldl_cons] at covered
     exact (Limits.covers_max.mp (ih _ _ covered)).1
 
+/-- Guarded execution agrees with the plain fold when `limits` covers the final
+requirements accumulated from `acc` and each division's denominator is nonzero
+on its prefix: the final bound covers each step, and the denominator hypotheses
+restrict to the tail. -/
 private theorem run_foldlM (limits : Limits) (leaves : Array E) (nodes : List Node)
     (values : Array E) (acc : Limits)
     (covered : limits.covers (nodes.foldl (fun (state : Array E × Limits) node =>

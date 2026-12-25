@@ -50,6 +50,10 @@ meta def checkGuards (source : Reify.Source) : MetaM Unit := do
     -- kernel check.
     Hex.Reflect.kernelCheck proof
 
+/-- The selected-root arguments of a direct `RealAlgebraicNumber.toReal a`. The
+original `a` is tried, then one default-transparency unfold of it, then reducible
+weak-head normalization of the original. The result is the ten `Selected.real`
+arguments and, for `Selected.field`, its field element; `none` otherwise. -/
 private meta def selectedArgs? (coefficient : Expr) :
     MetaM (Option (Array Expr × Option Expr)) := do
   unless coefficient.isAppOfArity ``RealAlgebraicNumber.toReal 1 do return none
@@ -74,6 +78,15 @@ private meta def selectedArgs? (coefficient : Expr) :
     return some (args.extract 0 10, some args[10]!)
   return none
 
+/-- Check the divisor guards and require one quantifier over a matrix. The
+polynomial and square are quoted and must have a root witness and enough
+precision, and the polynomial must be irreducible of positive degree. Any field
+payload is compiled and the fixed-field sentence is replayed by
+`FieldLiteral.proveRefining`, using the source's checked irreducibility instance
+in the proof; a replayed false verdict is reported there. The square must meet
+the real axis and any original payload coefficients must equal the quoted
+coordinates; a successful proof is transported back by the selected-root
+valuation equality and the source equivalence. -/
 private meta def proveSelected (source : Reify.Source) (args : Array Expr)
     (fieldValue? : Option Expr) : MetaM Expr := do
   checkGuards source

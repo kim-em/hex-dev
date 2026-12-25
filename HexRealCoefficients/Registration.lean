@@ -117,6 +117,8 @@ def candidates : MetaM (Array (Name × Expr)) := do
   return entries.foldl (fun result entry =>
     if result.any (fun previous => previous.1 == entry.1) then result else result.push entry) #[]
 
+/-- Throw when two entries register the same subject (`sameSubject`), naming both
+registrations. -/
 private def validate (entries : Array (Name × Expr)) : MetaM Unit := do
   for i in [:entries.size] do
     for j in [:i] do
@@ -165,6 +167,9 @@ private def withinGuards (e : Expr) : MetaM Bool := do
     if error.isInterrupt || error.isRuntime then throw error
     return false
 
+/-- Whether `exponent` is within the rational guards and evaluates to `1 / n` with
+`n` at most `EvalGuard.maxExponent`, the root exponents that the exact handlers
+parse. -/
 private def exactRoot (exponent : Expr) : MetaM Bool := do
   unless ← withinGuards exponent do return false
   let exponent : Q(ℝ) := exponent
@@ -175,6 +180,8 @@ private def exactRoot (exponent : Expr) : MetaM Bool := do
   let some value := result | return false
   return value.num == 1 && value.den ≤ EvalGuard.maxExponent
 
+/-- Whether `value` is within the rational guards and evaluates to a rational whose
+numerator and denominator together fit the default coefficient bit budget. -/
 private def exactLiteral (value : Expr) : MetaM Bool := do
   unless ← withinGuards value do return false
   let value : Q(ℝ) := value
@@ -189,6 +196,12 @@ private def exactLiteral (value : Expr) : MetaM Bool := do
 /-- Pointer-keyed answers of `exactSyntax` within one query. -/
 private abbrev SyntaxM := StateRefT (Std.HashMap Lean.Meta.Sym.ExprPtr Bool) MetaM
 
+/-- `exactSyntax` on one subterm, cached by expression pointer.
+`RealAlgebraicNumber.toReal` is accepted directly. Square roots and arithmetic
+are accepted when their operands are; a real power also needs `exactRoot`, and a
+natural power a literal exponent within `EvalGuard.maxExponent`. Numerals must
+fit the default bit budget, and casts and scientific literals must pass
+`exactLiteral`. -/
 private partial def exactSyntaxCore (source : Expr) : SyntaxM Bool := do
   if let some known := (← get)[({ expr := source } : Lean.Meta.Sym.ExprPtr)]? then
     return known

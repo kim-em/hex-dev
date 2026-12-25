@@ -77,9 +77,13 @@ def Limit.describe : Limit → String
 /-- The first bound that declined a rewrite. -/
 private abbrev Hit := IO.Ref (Option Limit)
 
+/-- Record the bound `l`, unless an earlier bound is already recorded. -/
 private def Hit.note (hit : Hit) (l : Limit) : MetaM Unit :=
   hit.modify fun h => h.orElse fun _ => some l
 
+/-- The product of two monomials, each a list of `(variable index, exponent)` pairs
+sorted by strictly increasing index: a sorted merge that adds the exponents of equal
+indices, so the result is sorted the same way. -/
 private def Monomial.mul : Monomial → Monomial → Monomial
   | [], m => m
   | m, [] => m
@@ -99,6 +103,8 @@ private def Poly.const (q : Rat) : Poly := if q == 0 then {} else ({} : Poly).in
 
 private def Poly.atom (i : Nat) : Poly := ({} : Poly).insert [(i, 1)] 1
 
+/-- Add `q` to the coefficient of `m`, an absent entry counting as zero, and erase
+the entry when the sum is zero, so that no zero coefficient is stored. -/
 private def Poly.addTerm (p : Poly) (m : Monomial) (q : Rat) : Poly :=
   let r := p.getD m 0 + q
   if r == 0 then p.erase m else p.insert m r
@@ -113,6 +119,8 @@ private def Poly.mul (p r : Poly) : Poly :=
 
 private def Monomial.degree (m : Monomial) : Nat := m.foldl (fun d (_, k) => d + k) 0
 
+/-- The coefficient size compared with `maxBits`, computed as
+`Nat.log2 q.num.natAbs + Nat.log2 q.den`. -/
 private def bits (q : Rat) : Nat := q.num.natAbs.log2 + q.den.log2
 
 /-- The first term, degree or coefficient-size bound that `p` exceeds. -/
@@ -141,12 +149,17 @@ private structure Atoms where
 
 private abbrev CollectM := ReaderT Hit (StateT Atoms (OptionT MetaM))
 
+/-- The index of atom `e`. A structurally equal atom already collected is reused,
+keeping its recorded algebraic classification; otherwise `e` is appended with
+`algebraic`. -/
 private def atomIndex (e : Expr) (algebraic : Bool) : CollectM Nat := do
   let atoms ← get
   if let some i := atoms.exprs.findIdx? (· == e) then return i
   set { atoms with exprs := atoms.exprs.push e, algebraic := atoms.algebraic.push algebraic }
   return atoms.exprs.size
 
+/-- Decline collection through the option layer, without recording a resource-limit
+hit. -/
 private def fail {α : Type} : CollectM α := failure
 
 /-- Decline at a collection bound, noting it. -/
@@ -297,6 +310,8 @@ private def literal (q : Rat) : MetaM Expr := do
   if q.den == 1 then return numerator
   mkAppM ``HDiv.hDiv #[numerator, ← natural q.den]
 
+/-- The product of the atom powers of `m`, left to right; `none` for the empty
+monomial. -/
 private def monomialExpr (atoms : Array Expr) (m : Monomial) : MetaM (Option Expr) := do
   let mut result : Option Expr := none
   for (i, k) in m do
@@ -320,6 +335,8 @@ private def sumExpr (terms : Array (Expr × Monomial)) (atoms : Array Expr) : Me
   | some r => return r
   | none => mkNumeral (mkConst ``Real) 0
 
+/-- `p` as a real sum of rational literals times monomials, in descending
+lexicographic monomial order, so the term order is deterministic. -/
 private def Poly.toExpr (p : Poly) (atoms : Array Expr) : MetaM Expr := do
   let terms := p.toArray.qsort (fun a b => a.1.gt b.1)
   sumExpr (← terms.mapM fun (m, q) => return (← literal q, m)) atoms
@@ -348,6 +365,8 @@ def congruence (key : Name) (marked original : Expr)
       equality ← mkCongr equality proof
     return some ((mkAppN motive (holes.map (·.2.1))).headBeta, equality)
 
+/-- Wrap `e` in metadata marking it as occurrence `i` under `key`, as read by
+`congruence`. -/
 private def mark (key : Name) (i : Nat) (e : Expr) : Expr :=
   mkMData (KVMap.empty.insert key (.ofNat i)) e
 

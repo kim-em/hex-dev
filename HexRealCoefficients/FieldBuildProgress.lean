@@ -452,6 +452,9 @@ theorem build_progress [RealAlgebraicNumber.Laws] (p : ZPoly) (s : DyadicSquare)
     | some signs => some (Result.mk radical isolation rootSigns signs)) = _
   rw [signed]
 
+/-- From the checked table, the selected generator is real and the table's signs
+equal the proposal's signs; the isolation and root-query checks are transported
+along that equality to assemble the evidence check. -/
 private theorem checkedResult [RealAlgebraicNumber.Laws] (p : ZPoly) (s : DyadicSquare)
     (hw : atomWitness p s) (hp : (mahlerPrec p : Int) ≤ s.prec)
     [ZPoly.CheckedIrreducible p] {Ctx : Type u} [DecidableEq Ctx]

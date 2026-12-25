@@ -29,6 +29,9 @@ private theorem polynomial_ne_zero {K : Type*} [Field K] [DecidableEq K]
   intro h
   exact nonzero ((equiv (R := K)).injective (h.trans toPolynomial_zero.symm))
 
+/-- Yun's initial invariant shows that the quotient by the monic gcd with the
+derivative is nonzero with every root of multiplicity at most one, which over an
+algebraically closed field is separability. -/
 private theorem normalizedCore_separable {K : Type*} [Field K] [DecidableEq K]
     [CharZero K] [IsAlgClosed K] (input : DensePoly K) (nonzero : input ≠ 0)
     (degree : 0 < input.natDegree) :
@@ -61,6 +64,9 @@ private theorem divide_dvd {K : Type*} [Field K] [DecidableEq K]
   apply (equiv (R := K)).injective
   simpa only [equiv_apply, toPolynomial_mul] using (divide_mul input divisor divides).symm
 
+/-- Compare the exact division identities for the gcd and its monic normalization:
+cancelling the nonzero gcd shows that the original quotient is the normalized
+quotient scaled by the inverse of the gcd's leading coefficient, a unit. -/
 private theorem core_associated {K : Type*} [Field K] [DecidableEq K]
     (input : DensePoly K) (nonzero : input ≠ 0) :
     Associated (toPolynomial (input / DensePoly.gcd input input.derivativeImpl))
@@ -100,6 +106,9 @@ private theorem core_separable_pos {K : Type*} [Field K] [DecidableEq K]
   (core_associated input nonzero).symm.separable
     (normalizedCore_separable input nonzero degree)
 
+/-- Yun's initial invariant gives the roots of the quotient by the monic gcd; root
+membership transfers along its association with the quotient by the original
+gcd. -/
 private theorem core_roots_pos {K : Type*} [Field K] [DecidableEq K] [CharZero K]
     (input : DensePoly K) (nonzero : input ≠ 0) (degree : 0 < input.natDegree) (x : K) :
     (toPolynomial (input / DensePoly.gcd input input.derivativeImpl)).IsRoot x ↔
@@ -117,6 +126,9 @@ private theorem core_roots_pos {K : Type*} [Field K] [DecidableEq K] [CharZero K
     invariant.roots, ← Polynomial.rootMultiplicity_pos (polynomial_ne_zero input nonzero)]
   omega
 
+/-- Separability of the quotient by the gcd with the derivative: from Yun's invariant
+at positive degree, and at degree zero because the input is a nonzero constant
+that the quotient divides. -/
 private theorem core_separable {K : Type*} [Field K] [DecidableEq K]
     [CharZero K] [IsAlgClosed K] (input : DensePoly K) (nonzero : input ≠ 0) :
     (toPolynomial (input / DensePoly.gcd input input.derivativeImpl)).Separable := by
@@ -137,6 +149,10 @@ private theorem core_separable {K : Type*} [Field K] [DecidableEq K]
     exact ⟨toPolynomial (DensePoly.gcd input input.derivativeImpl),
       (divide_mul input _ (DensePoly.gcd_dvd_left _ _)).symm⟩
 
+/-- The quotient by the gcd with the derivative has the roots of the input: by Yun's
+invariant at positive degree, and at degree zero because the input is a nonzero
+constant and the division identity would make a root of the quotient a root of
+that constant. -/
 private theorem core_roots {K : Type*} [Field K] [DecidableEq K] [CharZero K]
     (input : DensePoly K) (nonzero : input ≠ 0) (x : K) :
     (toPolynomial (input / DensePoly.gcd input input.derivativeImpl)).IsRoot x ↔
@@ -160,6 +176,9 @@ private theorem core_roots {K : Type*} [Field K] [DecidableEq K] [CharZero K]
       exact Polynomial.root_mul_right_of_isRoot _ root
     · exact fun root => False.elim (noRoot root)
 
+/-- Compare root multiplicities over the algebraically closed field: each root of
+`quotient` has multiplicity at most the input degree and is a root of `core`, so
+`core ^ (input.natDegree + 1)` has enough multiplicity for divisibility. -/
 private theorem quotient_dvd_power {K : Type*} [Field K] [DecidableEq K] [IsAlgClosed K]
     (input core quotient : Polynomial K) (nonzero : input ≠ 0)
     (product : core * quotient = input)
@@ -279,6 +298,9 @@ include h1 ha in
 -- Mapping the two native division identities expands the quotient algorithms
 -- during elaboration; this local allowance does not change executable search.
 set_option maxHeartbeats 800000 in
+/-- The computed core interprets as the quotient by the gcd with the derivative; its
+divisibility and root preservation give both exact division identities at
+exponent `input.natDegree`. -/
 private theorem candidate_identities (input : DensePoly E) (nonzero : input ≠ 0) :
     let core := (DensePoly.divMod input (DensePoly.gcd input input.derivativeImpl)).1
     let quotient := (DensePoly.divMod input core).1
@@ -389,6 +411,8 @@ theorem buildMonic_success [Inv E] (hi : ∀ a, f a⁻¹ = (f a)⁻¹)
     (identities_for f hz hs hm hd h1 ha input core nonzero divides roots) coreNe
 
 omit hz hs hm hd hnat in
+/-- Embed the real interpretation into `ℂ`, prove separability there, and transfer
+it back along `Complex.ofRealHom` to obtain squarefreeness over `ℝ`. -/
 private theorem core_squarefree (value : E → ℝ) (zero : ∀ a, value a = 0 ↔ a = 0)
     (sub : ∀ a b, value (a-b) = value a - value b)
     (mul : ∀ a b, value (a*b) = value a * value b)

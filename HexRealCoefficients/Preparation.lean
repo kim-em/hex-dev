@@ -78,6 +78,8 @@ structure Environment extends Coordinates where
 
 namespace Coordinates
 
+/-- Instantiate `expression` and check it (`Hex.RCF.checkExpr`). A remaining
+metavariable is an error. -/
 private meta def closed (expression : Expr) : MetaM Expr := do
   let expression ← instantiateMVars expression
   if expression.hasMVar then throwError "rcf: prepared environment contains unresolved metavariables"
@@ -107,6 +109,10 @@ meta def instantiate (prepared : Coordinates) : MetaM Coordinates := do
     divisorExpressions := ← prepared.divisorExpressions.mapM closed
     divisorIdentities := ← prepared.divisorIdentities.mapM closed}
 
+/-- Run `action` at a new metavariable depth, with kernel checking on and
+asynchronous elaboration off. On success the caller's metavariable state is
+restored and auxiliary declarations are kept; on an exception the saved state is
+restored. -/
 private meta def restoreOnFailure (action : MetaM α) : MetaM α := do
   let saved ← saveState
   let (result, _) ← tryFinally' (withNewMCtxDepth <| withOptions (fun options =>

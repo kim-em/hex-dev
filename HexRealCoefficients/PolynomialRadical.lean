@@ -17,6 +17,10 @@ successful proposal satisfies the literal identities checked by replay. -/
 namespace Hex.RCF.RealCoefficients.PolynomialRadical
 open Hex PolynomialBounds
 
+/-- Divide `core ^ (exponent + 1)` exactly by `quotient` in multivariate form to
+obtain the cofactor, and convert the core, quotient and cofactor to polynomials
+in the last variable for the certificate. `none` when the divisor is zero, the
+division is inexact, or the certificate fails its check against `product`. -/
 private def candidate {Ctx : Type u} [DecidableEq Ctx] (context : Ctx)
     (product : DensePoly (Poly n)) (core quotient : Poly (n + 1)) (exponent : Nat) :
     Option (RadicalCert (Poly n) Ctx) :=
