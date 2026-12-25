@@ -76,8 +76,7 @@ grammar and the certificate formats.
 
 # Verification
 
-Every goal is closed by a certificate that the kernel checks. Each
-certificate format that the handlers replay has its own closing lemma, in
+The kernel checks every proof `rcf` returns. Each certificate format that the handlers replay has its own closing lemma, in
 namespace `Hex.RCF.RealCoefficients`: `FieldCells.forall_formula` and
 `exists_formula` for the common field, `FieldBuild.Result.checkForall_sound`
 and `checkExists_sound` for one selected-root coordinate,
@@ -95,6 +94,15 @@ answer from them can make `rcf` fail, but not prove a false statement. A
 registered constant is trusted only through its containment proof. Every
 theorem proved this way depends only on `propext`, `Classical.choice` and
 `Quot.sound`.
+
+Coverage is partial. For prepared exact-field input with nonzero original
+divisors, `Replay.buildCellsTotal_spec` and `Replay.buildTotal_spec` prove
+that the unbounded producers are accepted with the exact verdict. The tactic
+does not call them: it runs bounded attempts and can fail on a true sentence
+through its named resource limits. With registered constants, which are known only through finite
+enclosures, the procedure is incomplete: it cannot decide a relation that
+needs an exact identity between constants beyond the polynomial identities
+in shared subjects that the frontend exposes.
 
 # Contributing
 

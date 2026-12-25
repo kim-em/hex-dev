@@ -20,7 +20,13 @@ tag := "hex-real-coefficients"
 `HexRealCoefficients` extends the univariate `rcf` of {ref "hex-rcf"}[HexRCF]
 to goals whose coefficients are real algebraic numbers, such as `Real.sqrt 2`,
 or registered closed constants, such as `Real.pi`. Integer and rational goals
-keep the base certificate path of `HexRCF`.
+keep the base certificate path of `HexRCF`. The coefficient arithmetic comes
+from {ref "hex-real-algebraic"}[HexRealAlgebraic],
+{ref "hex-number-field"}[HexNumberField], {ref "hex-sturm"}[HexSturm],
+{ref "hex-ordered-fn"}[HexOrderedFn] and
+{ref "hex-real-closure"}[HexRealClosure], with their theory companions;
+{ref "hex-berlekamp-zassenhaus"}[HexBerlekampZassenhaus] supplies the
+irreducibility proofs for the defining polynomials of the coefficient fields.
 
 The library has four import surfaces:
 
@@ -34,7 +40,7 @@ The library has four import surfaces:
   `rcf` front end reaches these coefficients through the univariate method. It
   is the one import for the whole `rcf` family.
 * `HexRealCoefficients.RealFormula` translates between the sentence language
-  of `HexRCF` and the shared formulas of `HexRealFormula`.
+  of `HexRCF` and the shared formulas of {ref "hex-real-formula"}[HexRealFormula].
 * `import HexRealCoefficientsSamples` loads the unreleased
   {ref "hex-real-coefficients-samples"}[tower-sample development], which no
   handler reaches.
@@ -86,7 +92,9 @@ and its subsection on {ref "hex-rcf-closed-coefficients"}[closed coefficient ari
 
 Routing is per goal. The univariate `rcf` tries its registered handlers in
 name order; a proof or a failure ends the search, and a decline passes the
-goal on. {name}`Hex.RCF.RealCoefficients.CommonTactic.dispatch` runs first.
+goal on. Of the two handlers this library ships,
+{name}`Hex.RCF.RealCoefficients.CommonTactic.dispatch` runs first; a handler a
+caller installs may sort before or between them.
 Its common-field frontend declines before preparing the target when the
 target is not a candidate, or when `Registration.deferExact` selects the
 supplied frontend because the target contains a registered subject outside
@@ -96,7 +104,8 @@ frontend declines after a successful preparation, as for a goal whose one
 coefficient is a bare selected root with rational divisor guards, `dispatch`
 passes the prepared source to
 {name}`Hex.RCF.RealCoefficients.Tactic.proveSource`; an unsupported
-preparation declines. A goal that `dispatch` declines reaches
+preparation declines. A goal that `dispatch` declines reaches, among the
+shipped handlers,
 {name}`Hex.RCF.RealCoefficients.Tactic.supplied`, which works from checked
 rational enclosures of the coefficients and may itself decline or fail.
 Specialization of the goal polynomial to the common field and the ordinary
