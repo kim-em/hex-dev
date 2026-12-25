@@ -5,21 +5,33 @@ This scan is the evidence for the `## Headline correctness theorem` section of
 `reports/bench-results/hex-real-tactic-headline-scan/`.
 
 - `Scan.lean.txt` imports `HexRealCoefficients` and turns on `trace.rcf.dispatch`
-  and `trace.Hex.RCF.Finite`. It proves 13 sample goals with `rcf`, one or more
-  for each handler route, and adds each one as a theorem. It then walks the type
-  and value of each proof, following the auxiliary declarations of its own
-  module, and records two groups of theorems: those from `HexRealCoefficients.*`
-  modules (`HRC`) and those from the other Hex libraries (`OTHER`).
+  and `trace.Hex.RCF.Finite`. It proves 13 sample goals with `rcf` and adds each
+  one as a theorem. It then walks the type and value of each proof, following
+  the auxiliary declarations of its own module, and records two groups of
+  theorems: those from `HexRealCoefficients.*` modules (`HRC`) and those from
+  the other Hex libraries (`OTHER`).
 - `scan.out` is its output: one `lake lean` run at LEAN_NUM_THREADS=1 with rc 0.
   Local paths are removed.
+- `Scan2.lean.txt` runs the same walk on two goals whose one coefficient is a
+  bare `α.toReal` of the selected quartic root of `HexRCF.CertificationInputs`,
+  which `CommonTactic.dispatch` passes to `Tactic.proveSource`. It also imports
+  `HexRCF.CertificationInputs`. `scan2.out` is its output, from one run made the
+  same way.
 
-Routes, with the closing lemma in the proof term:
+The scan records which theorems a proof term contains, not which metaprogram
+built it, and it does not attribute theorems to the parts of a composed proof.
+Paths, with the closing lemma found in the proof term:
 
-| Goal | Route | Closing lemma |
+| Goal | Path | Closing lemma in the proof term |
 | --- | --- | --- |
-| `c_guarded`, `c_rpow`, `s_reduced`, `f_separate` | common field (`CommonTactic.dispatch`); `s_reduced` after a reduced target, `f_separate` per half after separation | `FieldCells.forall_formula` |
+| `c_guarded`, `c_rpow` | common field | `FieldCells.forall_formula` |
 | `c_nested`, `c_root` | common field | `FieldCells.exists_formula` |
+| `g_forall` (`Scan2`) | one selected-root coordinate | `FieldBuild.Result.checkForall_sound` |
+| `g_exists` (`Scan2`) | one selected-root coordinate | `FieldBuild.Result.checkExists_sound` |
 | `c_lowered` | rational lowering | `Hex.RCF.check_sound` (HexRCF) |
-| `s_linear`, `s_cells`, `s_relations` | registered constants (`Tactic.supplied`), linear-atom split; `s_relations` after `Relations.reduce?` | `LinearAtoms.check_sound` |
+| `s_linear`, `s_cells` | registered constants, linear-atom split | `LinearAtoms.check_sound` |
 | `s_square` | registered constants, polynomial cells | `PolynomialBuild.check_sound` |
 | `s_direct`, `s_witness` | registered constants, direct containment | none: `norm_num` and `nlinarith` over `Registration.containment` |
+| `s_reduced` | registered constants, reduced target | `FieldCells.forall_formula` |
+| `s_relations` | registered constants, reduced target | `LinearAtoms.check_sound` |
+| `f_separate` | separation of a closed comparison | `FieldCells.forall_formula`, with `Purify.Standard.lt_trans` |

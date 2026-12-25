@@ -67,7 +67,8 @@ benchmarks (`bench/HexRCF`), not to this merge-gating module.
   that order (`NamedConstants`): with exact algebraic coefficients
   (`RealCoefficientTactic`, `RealCoefficientCommonField`, `AlgebraicRoots`,
   `FiniteDefault`), checked through tactic outcomes, not through which
-  internal route decided them; with registered constants through
+  internal route decided them, except that the selected-root route is checked
+  by the closing lemma in its proof term (§ Selected-root route); with registered constants through
   `Tactic.supplied` (`RegisteredConstants`, `MixedConstants`,
   `PolynomialTactic`, `NamedConstants`, `CoarseConstants`); and through
   `HexRealTactic` with the shipped `HexRealCoefficients.Pi` registration
@@ -711,5 +712,59 @@ run_meta do
   logInfo m!"{results}"
 
 end Tamper
+
+/-! ## Selected-root route
+
+A source whose one coefficient is a bare `α.toReal` of a selected root, with
+rational divisor guards, is passed by `CommonTactic.dispatch` to
+`Tactic.proveSource` (SPEC § Headline correctness theorem). The proof term of
+each case must close on `FieldBuild.Result.checkForall_sound` or
+`FieldBuild.Result.checkExists_sound`, not on the common-field lemmas. `α` is
+the selected quartic root near `1.355` of `HexRCF.CertificationInputs`. -/
+
+namespace SelectedRoot
+
+open Lean Meta
+
+/-- Whether the proof of `thm`, or of a declaration of this module that it reaches (the
+auxiliary proofs `rcf` adds), uses `c`. -/
+private meta def proofUses (thm c : Name) : MetaM Bool := do
+  let env ← getEnv
+  let mut todo := [thm]
+  let mut seen : NameSet := {}
+  while !todo.isEmpty do
+    let n := todo.head!
+    todo := todo.tail!
+    if seen.contains n then continue
+    seen := seen.insert n
+    let some info := env.find? n | continue
+    let some v := info.value? (allowOpaque := true) | continue
+    for d in v.getUsedConstants do
+      if d == c then return true
+      if (env.getModuleIdxFor? d).isNone then todo := d :: todo
+  return false
+
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 32768 in
+-- `α > 0`, so `x ^ 2 + α > 0`.
+theorem selectedForall : ∀ x : ℝ, x ^ 2 + Hex.RCF.CertificationInputs.realAlgebraic.toReal > 0 := by
+  rcf
+
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 32768 in
+-- `√α` lies in `(1, 2)` since `1 < α < 4`.
+theorem selectedExists :
+    ∃ x : ℝ, x ^ 2 = Hex.RCF.CertificationInputs.realAlgebraic.toReal ∧ 1 < x ∧ x < 2 := by
+  rcf
+
+#guard_msgs in
+run_meta do
+  for (thm, used, unused) in [
+      (``selectedForall, ``FieldBuild.Result.checkForall_sound, ``FieldCells.forall_formula),
+      (``selectedExists, ``FieldBuild.Result.checkExists_sound, ``FieldCells.exists_formula)] do
+    unless ← proofUses thm used do throwError "{thm}: no {used}"
+    if ← proofUses thm unused then throwError "{thm}: uses {unused}"
+
+end SelectedRoot
 
 end Hex.RCF.RealCoefficients.Conformance

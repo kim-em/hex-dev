@@ -36,9 +36,12 @@ coefficients. Integer and rational goals keep the base certificate path.
 
 The headline correctness theorem of this library is a family of closing
 lemmas, one for each certificate format that the coefficient handlers replay.
-Each lemma takes the inputs of a Boolean checker, assumes that the kernel has
-decided the check to `true`, and concludes the real sentence. The statements
-are in namespace `Hex.RCF.RealCoefficients`.
+Each lemma takes the inputs of a Boolean checker and its accepted check. The
+single-generator and registered-constant lemmas then conclude the real
+sentence. The common-field lemmas instead state that the fold over the cells
+is `some true` exactly when the sentence holds, and replay applies the forward
+direction to the fold result the kernel decides. The statements are in
+namespace `Hex.RCF.RealCoefficients`.
 
 ```lean
 theorem FieldCells.forall_formula (signs : LiteralSign.Table E) (context : Ctx)
@@ -55,6 +58,13 @@ theorem FieldCells.forall_formula (signs : LiteralSign.Table E) (context : Ctx)
       (fun cell => formula.evalSigns (Decision.cellSign (FieldQuery.cached signs)
         FieldDecision.point query cert (rows.value cert.total) cell)) = some true ↔
       ∀ x, formula.toProp (valuation x)
+
+theorem FieldBuild.Result.checkForall_sound (data : Result p s hw hp Ctx (n + 1))
+    (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
+    (formula : RealFormula.QF (n + 1)) (context : Ctx)
+    (h : data.checkForall values formula context = true) :
+    ∀ x, formula.toProp
+      (RealFormula.append (fun j => Field.value (Field.literalRep p s hw hp) (values j)) x)
 
 theorem LinearAtoms.check_sound (bounds : Fin n → Bounds) (valuation : Fin n → ℝ)
     (contained : ∀ i, Contains (bounds i) (valuation i))
@@ -79,6 +89,13 @@ theorem PolynomialBuild.check_sound (bounds : Fin n → Bounds) (valuation : Fin
   the cells is `some true` exactly when `∀ x, formula.toProp (valuation x)`
   holds. `exists_formula` is the same statement with `OptionFold.anyArray` and
   `∃ x`.
+- `FieldBuild.Result.checkForall_sound` and `FieldBuild.Result.checkExists_sound`
+  (`HexRealCoefficients/FieldBuild.lean`) cover one selected-root coordinate.
+  The input is a fixed-field result `data` for the field of one selected root,
+  the coordinates `values` of the parameters in that field and a formula. The
+  check is `data.checkForall values formula context = true` (respectively
+  `checkExists`). The post-condition is `∀ x` (respectively `∃ x`) of the
+  formula at the real values of the coordinates.
 - `LinearAtoms.check_sound` (`HexRealCoefficients/LinearAtomsSoundness.lean`)
   covers the linear-atom split over registered constants. The input is
   rational bounds that contain the real values of the coefficient parameters
@@ -91,18 +108,24 @@ theorem PolynomialBuild.check_sound (bounds : Fin n → Bounds) (valuation : Fin
   check and post-condition shape. It holds independently of the numerical
   producer, its convergence and any transcendence hypothesis.
 
-The handler paths, each with the lemma that closes its proof term, are:
+The paths, each with the lemma that closes its proof term, are:
 
 - common field (`CommonTactic.dispatch`) → `FieldCells.forall_formula` or
   `FieldCells.exists_formula`, after `FieldCells.checkIndex_eq` rewrites the
-  indexed check. This includes a reduced target and each half of a separation,
-  whose halves `Purify.Standard.lt_trans` composes. The coordinates from
-  `CommonTactic.coordinates` (`Field.value rep (values i) = source.valuation
-  i`) and the frontend equivalence carry the verdict to the goal.
+  indexed check. The coordinates from `CommonTactic.coordinates`
+  (`Field.value rep (values i) = source.valuation i`) and the frontend
+  equivalence carry the verdict to the goal.
+- one selected-root coordinate → `FieldBuild.Result.checkForall_sound` or
+  `FieldBuild.Result.checkExists_sound`, after
+  `FieldBuild.Result.checkForallIndex_eq` or `checkExistsIndex_eq`
+  (`HexRealCoefficients/FieldIndex.lean`) rewrites the indexed check. A source
+  whose one coefficient is a bare `α.toReal` of a selected root, with rational
+  divisor guards, is passed by `CommonTactic.dispatch` to
+  `Tactic.proveSource`, which replays it through `FieldLiteral.proveRefining`.
 - rational lowering → `Hex.RCF.check_sound` (`HexRCF/Soundness.lean`,
   `cert.check s = true → s.toProp`).
-- registered constants (`Tactic.supplied`), linear-atom split, including after
-  `Relations.reduce?` → `LinearAtoms.check_sound`.
+- registered constants (`Tactic.supplied`), linear-atom split →
+  `LinearAtoms.check_sound`.
 - registered constants, polynomial cells → `PolynomialBuild.check_sound`.
 - registered constants, direct containment → no fixed closing lemma. The
   input is each registration's `containment : ∀ δ, 0 < δ → Contains
@@ -110,29 +133,36 @@ The handler paths, each with the lemma that closes its proof term, are:
   `nlinarith` on any remaining subgoals, over these enclosure facts. An
   existential body is closed at the selected witness by `Exists.intro`. The
   kernel checks these proofs like any other proof term.
+- registered constants, reduced target → the lemma of the path that closes
+  the reduced target. `Tactic.supplied` rewrites the target by
+  `Relations.reduceLimit?`, and the rewritten target is proved, by the
+  enclosure handler again or by `solveReduced`, which tries
+  `Hex.RCF.proveRationalGoal`, `CommonTactic.handle` and `Tactic.handle` in
+  that order. The proof is transported back along the rewrite.
+- separation of a closed comparison (front end) → for each half, the closing
+  lemma of the path above that `Hex.RCF.proveGoal` selects for that half.
+  `Purify.Standard.lt_trans` composes the halves.
 
-The single-generator handler `Tactic.single` declines when
-`CommonTactic.dispatch` is registered (`HexRealCoefficients/Tactic.lean`,
-`single`). `HexRealCoefficients.CommonTactic` imports
-`HexRealCoefficients.Tactic`, and `HexRealCoefficients.Basic` imports both, so
-`single` runs only in an environment that imports `HexRealCoefficients.Tactic`
-without `HexRealCoefficients.CommonTactic`. On that route the kernel decides
-`FieldBuild.Result.checkForallIndex` or `checkExistsIndex`. These are rewritten
-by `FieldBuild.Result.checkForallIndex_eq` or `checkExistsIndex_eq`
-(`HexRealCoefficients/FieldIndex.lean`), and the proof closes on
-`FieldBuild.Result.checkForall_sound` or `checkExists_sound`
-(`HexRealCoefficients/FieldBuild.lean`). A refutation on that route closes on
+The registered handler `Tactic.single` is not reached under `rcf`. It declines
+when `CommonTactic.dispatch` is registered (`HexRealCoefficients/Tactic.lean`,
+`single`), and `HexRealCoefficients.Basic` imports
+`HexRealCoefficients.CommonTactic`, which registers it. It runs only in an
+environment that imports `HexRealCoefficients.Tactic` without
+`HexRealCoefficients.CommonTactic`. The replay it wraps, `Tactic.handle` and
+`Tactic.proveSource`, is live through `CommonTactic.dispatch` and
+`solveReduced`. A refutation on the selected-root path closes on
 `FieldBuild.Result.forall_formula` or `FieldBuild.Result.exists_formula`
 (`HexRealCoefficients/FieldIndex.lean`).
 
 There is no single theorem because the paths replay different certificates
-over different carriers. These are a number field with authenticated
-coordinates, rational enclosures of registered constants, and the rational
-certificates of `HexRCF`. Each handler's frontend (reification, purification
-and coordinate transport) is a metaprogram, and the `rcf` dispatcher checks
-its assembled proof against the original goal in the kernel. The end-to-end
-post-condition of the handlers is that a goal they close is true. The kernel
-enforces it by checking every proof term the handlers produce, as in
+over different carriers. These are a common number field with authenticated
+coordinates, the field of one selected root, rational enclosures of
+registered constants, and the rational certificates of `HexRCF`. Each
+handler's frontend (reification, purification and coordinate transport) is a
+metaprogram, and the `rcf` dispatcher checks its assembled proof against the
+original goal in the kernel. The end-to-end post-condition of the handlers is
+that a goal they close is true. The kernel enforces it by checking every proof
+term the handlers produce, as in
 [hex-real-tactic](../../HexRealTactic/SPEC/hex-real-tactic.md#headline-correctness-theorem).
 
 Supporting lemmas on the common-field path are
@@ -142,12 +172,19 @@ Supporting lemmas on the common-field path are
 `FieldCells.signs_checked`, `FieldCells.specialize`,
 `FieldQuery.cachedIndex_eq`, and `SquareRoot.selected` and
 `RationalRoot.selected` for the selected roots. The specialization of a
-polynomial at the authenticated real map evaluates by
-`RepresentationSpecialize.polynomial_eval`. The nested exporter of the
-[tower samples](#tower-samples) is complete by
-`Hex.RealClosure.Tower.Live.Collection.realizeClaimsWith`
-(`adapters/HexRealClosureTheory/SampleExport.lean`). The evidence for the paths is the
-scan in `reports/bench-results/hex-real-coefficients-headline-scan/`.
+polynomial at an authenticated real map evaluates by
+`RepresentationSpecialize.polynomial_eval`.
+
+Outside the `rcf` paths, the nested exporter of the
+[tower samples](#tower-samples), which no handler reaches, has a completeness
+theorem, `Hex.RealClosure.Tower.Live.Collection.realizeClaimsWith`
+(`adapters/HexRealClosureTheory/SampleExport.lean`). Given a lawful canonical
+model of an actual gather, it shows that one reader satisfies the laws of
+`Collection.realizeReplayWith` for the obligations the native checker
+reached, and that every claim the checker accepts holds.
+
+The evidence for the paths is the scan in
+`reports/bench-results/hex-real-coefficients-headline-scan/`.
 
 ## Coefficient grammar
 
@@ -359,7 +396,8 @@ The algebraic handler (`CommonTactic.lean`) proceeds as follows.
    `FieldCells.exists_formula` turn this into
    `∀ x, formula.toProp (valuation x)` or `∃ x, …` at the authenticated real
    values, and the frontend equivalence gives the goal. On the single-generator
-   route (`Tactic.single`, `Environment.prove`, both through
+   route (`Tactic.proveSource`, which `CommonTactic.dispatch` calls for one bare
+   selected-root coordinate, and `Environment.prove`, both through
    `FieldLiteral.proveRefining`) the kernel decides
    `FieldBuild.Result.checkForallIndex` or `checkExistsIndex` instead
    (`checkForallIndex_eq`), and `FieldBuild.Result.checkForall_sound` or its
@@ -966,8 +1004,9 @@ the atoms, the radical, computed by `PolynomialRadical.build` whose multivariate
 is not guarded (#11790), and each chain's initial product `f * p'`, one
 multiplication of the inputs; certificate replay also multiplies unguarded.
 `PolynomialBuild.buildResultM_pure` and `LinearAtoms.buildM_pure` show that the
-guarded construction builds the same certificates when its polling callback is the
-no-op `fun _ _ => pure ()` in `Id`; their statements cover only that specialization.
+guarded construction builds the same certificates in `Id` with the no-op guard
+`fun _ _ => pure ()` and the default no-op `tick := pure ()`; their statements cover
+only that specialization.
 For `∀ x, x ^ 2 - π > 0 ∨ x < 2 ∨ x = 1/7 ∨ … ∨ x = m/7` with `m = 8, 16, 32`
 equalities, goals reconstructed from the description since those of #11619 are not
 recorded, the sum of Lean's cumulative profiler categories other than `import` (which
