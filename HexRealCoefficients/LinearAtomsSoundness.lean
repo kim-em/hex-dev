@@ -494,14 +494,6 @@ theorem Linear.eval (valuation : Fin n → ℝ) (points : Array Rat) (l : Linear
     rw [show points[(⟨l.index, hlt⟩ : Fin points.size)] = p from hget]
     ring
 
-private theorem sign_toInt (s : Sign) (y : ℝ)
-    (h : (s = .pos ∧ 0 < y) ∨ (s = .neg ∧ y < 0) ∨ (s = .zero ∧ y = 0)) :
-    SignType.sign (((s.toInt : Int) : ℝ)) = SignType.sign y := by
-  rcases h with ⟨rfl, hy⟩ | ⟨rfl, hy⟩ | ⟨rfl, hy⟩
-  · simp [Sign.toInt, sign_pos hy]
-  · simp [Sign.toInt, sign_neg hy]
-  · simp [Sign.toInt, hy]
-
 /-- A linear sign is exact on every rational cell. -/
 theorem Linear.sign_spec (valuation : Fin n → ℝ) (points : Array Rat) (l : Linear n)
     (checked : l.check points = true) (mono : StrictMono (real points))

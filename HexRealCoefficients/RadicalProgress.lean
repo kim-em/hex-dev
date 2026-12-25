@@ -58,12 +58,6 @@ private theorem divide_mul {K : Type*} [Field K] [DecidableEq K]
   simpa only [toPolynomial_add, toPolynomial_mul, toPolynomial_zero, add_zero] using
     congrArg toPolynomial identity
 
-private theorem divide_dvd {K : Type*} [Field K] [DecidableEq K]
-    (input divisor : DensePoly K) (divides : divisor ∣ input) : (input / divisor) ∣ input := by
-  refine ⟨divisor, ?_⟩
-  apply (equiv (R := K)).injective
-  simpa only [equiv_apply, toPolynomial_mul] using (divide_mul input divisor divides).symm
-
 /-- Compare the exact division identities for the gcd and its monic normalization:
 cancelling the nonzero gcd shows that the original quotient is the normalized
 quotient scaled by the inverse of the gcd's leading coefficient, a unit. -/
