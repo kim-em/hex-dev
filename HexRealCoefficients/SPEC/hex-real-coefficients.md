@@ -148,7 +148,8 @@ The paths, each with the lemma that closes its proof term, are:
   the exact frontend (`AlgebraicBounds.rational?`); the result is proved by the
   registered-constant handler again. The other two each call
   `Relations.reduceLimit?`, one normalizing and one completing squares or
-  quartics, and skip a target whose rewrite could remove a divisor;
+  quartics, and skip a target whose rewrite could remove a divisor other
+  than a nonzero rational literal that is no registered subject;
   `solveReduced` proves the rewritten target with the
   registered-constant handler or, when that declines, with
   `Hex.RCF.proveRationalGoal`, `CommonTactic.handle` and `Tactic.handle`, in
