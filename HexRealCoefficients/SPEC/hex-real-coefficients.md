@@ -943,6 +943,18 @@ transport to the original goal uses the checked source equivalence.
 Infinitesimals stay internal: a real existential is concluded only after the finite constraints
 at the sample are realized at an ordinary real point.
 
+## Conformance
+
+The `core` profile is `conformance/HexRealCoefficients/Conformance.lean`
+([SPEC/testing.md § Per-library module contract](../../SPEC/testing.md#per-library-module-contract)).
+Its oracle, which [§ Oracle strategy](../../SPEC/testing.md#oracle-strategy)
+leaves to each library SPEC, is none, in mode `always`: the library
+emits no fixtures, and each expected value is derived from the contract above
+or the documented interface of the operation (a sign, a root, a field identity
+or a named diagnostic), not from an external tool or from running the
+operation. The module's docstring lists the covered operations, properties and edge
+cases, most of whose checks are in the `conformance/HexRCF` modules it names.
+
 ## Library boundary
 
 The real-coefficient support is the library `HexRealCoefficients`
