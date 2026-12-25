@@ -694,18 +694,6 @@ meta def proveRefiningWithCertificate {p : ZPoly} {s : DyadicSquare}
   quoteCertificate pExpr rootExpr valuesExpr formulaExpr values formula
     quantifier extraSignKeys (fun _ => pure ()) data (preview := false)
 
-/-- Construct the checked fixed-field proof when no additional sign queries
-are needed by an enclosing coefficient-presentation checker. -/
-meta def prove {p : ZPoly} {s : DyadicSquare}
-    {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}
-    [ZPoly.CheckedIrreducible p] {n : Nat}
-    (pExpr rootExpr valuesExpr formulaExpr : Expr)
-    (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
-    (formula : RealFormula.QF (n + 1))
-    (quantifier : RealFormula.Quantifier) (precision : Nat := 8) : MetaM Expr := do
-  return (← proveWithCertificate pExpr rootExpr valuesExpr formulaExpr values formula
-    quantifier precision).1
-
 /-- Quote a refining algebraic field search with no extra presentation keys. -/
 meta def proveRefining {p : ZPoly} {s : DyadicSquare}
     {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}

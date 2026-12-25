@@ -23,17 +23,6 @@ variable {D : Type u} [Zero D] [DecidableEq D]
 @[expose] def chain (cert : SignedRemainderChain D) : List D :=
   cert.signOperands
 
-/-- The coefficient passed to `sign` at one finite or infinite endpoint. -/
-@[expose] def endpoint [Add D] [Mul D]
-    (q : DensePoly D) (bound : Endpoint D) : List D :=
-  [bound.signOperand q]
-
-/-- The shared finite-endpoint order and nonvanishing operands. -/
-@[expose] def guards [Sub D] [Add D] [Mul D]
-    (head : DensePoly D) (lower upper : Endpoint D) : List D :=
-  Endpoint.orderOperands lower upper ++ lower.nonvanishingOperands head ++
-    upper.nonvanishingOperands head
-
 /-- Reuse the core finite sign inventory for this literal Tarski replay.
 The caller may deduplicate by exact coordinate equality before building its
 finite rational sign table. The inventory describes result dependencies,

@@ -218,24 +218,6 @@ meta def memoNonzero {p : ZPoly} {root : SimpleRoot p}
     cache.modify (·.push (value,proof))
     return proof
 
-private meta def quotient {p : ZPoly} {root : SimpleRoot p}
-    (pExpr rootExpr rep hrep hr : Expr)
-    (a b : Result p root) (value : PolyQuot p root) (source : Expr) : MetaM (Result p root) := do
-  let expression ← FieldLiteral.fieldExpr pExpr rootExpr value
-  let reflect ← mkAppM ``Field.value_quotient
-    #[rep, hrep, hr, a.expression, b.expression, expression]
-  let goal := (← whnf (← inferType reflect)).bindingDomain!
-  let certificate ← mkDecideProof goal
-  let mapped := mkApp reflect certificate
-  let left : Q(ℝ) ← pure (← inferType a.proof).getAppArgs[2]!
-  let right : Q(ℝ) ← pure (← inferType b.proof).getAppArgs[2]!
-  let va : Q(ℝ) ← mkAppM ``Field.value #[rep, a.expression]
-  let vb : Q(ℝ) ← mkAppM ``Field.value #[rep, b.expression]
-  let ha : Q($va = $left) ← pure a.proof
-  let hb : Q($vb = $right) ← pure b.proof
-  let proof ← mkEqTrans mapped q(congrArg₂ (fun x y : ℝ => x / y) $ha $hb)
-  return ← checked rep source ⟨value, expression, proof⟩
-
 /-- The program a compilation records: a cache from source expressions to their
 results and nodes, the nodes in evaluation order with their values, and the
 leaf values. -/
@@ -431,14 +413,6 @@ meta def compileWith {p : ZPoly} {root : SimpleRoot p} [ZPoly.CheckedIrreducible
     modify fun state => {state with leaves := state.leaves.push result.value}
     return some (index, result)
   return (← (compileGo pExpr rootExpr rep hrep hr divide collect source).run' {}).1
-
-/-- Compile with the existing global field-interpretation proof. -/
-meta def compile {p : ZPoly} {root : SimpleRoot p}
-    [ZPoly.CheckedIrreducible p] (pExpr rootExpr rep hrep hr : Expr)
-    (leaf : Expr → MetaM (Option (Result p root))) (source : Expr) :
-    MetaM (Result p root) :=
-  compileWith pExpr rootExpr rep hrep hr
-    (fun a b value source => quotient pExpr rootExpr rep hrep hr a b value source) leaf source
 
 /-- Native field division proposes coordinates. Its proof uses only the checked
 nonzero interpretation of the denominator and the literal multiplication
