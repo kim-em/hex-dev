@@ -25,9 +25,10 @@ from {ref "hex-real-algebraic"}[HexRealAlgebraic],
 {ref "hex-number-field"}[HexNumberField], {ref "hex-sturm"}[HexSturm],
 {ref "hex-ordered-fn"}[HexOrderedFn] and
 {ref "hex-real-closure"}[HexRealClosure], with their theory companions.
-The irreducibility proofs for the defining polynomials of the coefficient
-fields come from an existing instance, a quadratic-norm certificate or the
-{ref "hex-berlekamp-zassenhaus-theory"}[HexBerlekampZassenhausTheory] checker.
+The irreducibility proof for the defining polynomial of a coefficient field
+is an existing instance, a quadratic-norm certificate, or irreducibility
+evidence found and checked by the factorization tactic of
+{ref "hex-berlekamp-zassenhaus-theory"}[HexBerlekampZassenhausTheory].
 
 The library has four import surfaces:
 
@@ -92,8 +93,9 @@ and its subsection on {ref "hex-rcf-closed-coefficients"}[closed coefficient ari
 
 # Routing a goal
 
-Routing is per goal. The univariate `rcf` tries its registered handlers in
-name order; a proof or a failure ends the search, and a decline passes the
+Routing is per goal. The univariate `rcf` first reads the goal as a rational
+sentence; only a goal it declines as having unsupported coefficients reaches
+the registered handlers, which it tries in name order; a proof or a failure ends the search, and a decline passes the
 goal on. Of the two handlers this library ships,
 {name}`Hex.RCF.RealCoefficients.CommonTactic.dispatch` runs first; a handler a
 caller installs may sort before or between them.

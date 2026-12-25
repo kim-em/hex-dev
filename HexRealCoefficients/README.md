@@ -23,8 +23,9 @@ determination of
 [`hex-real-closure`](https://github.com/kim-em/hex-dev/tree/main/HexRealClosure)
 with their theory companions, and on
 [`hex-berlekamp-zassenhaus-theory`](https://github.com/leanprover/hex-berlekamp-zassenhaus-theory),
-whose checker proves the irreducibility of a coefficient field's defining
-polynomial when no existing instance or quadratic-norm certificate does.
+whose factorization tactic finds and checks irreducibility evidence for a
+coefficient field's defining polynomial when no existing instance or
+quadratic-norm certificate applies.
 The library imports Mathlib and has no separate theory companion: its
 correctness lemmas are in the library itself. The
 [manual](https://kim-em.github.io/hex-dev/find/?domain=Verso.Genre.Manual.section&name=hex-real-coefficients)
@@ -54,17 +55,18 @@ example : Real.pi < √10 := by rcf
   `Real.sqrt`, roots and field operations, and constants registered with
   `@[rcf_constant]`: an exact closed real subject, an approximation procedure
   and a proof that the approximations contain it.
-- Routing is per goal. `CommonTactic.dispatch` runs the exact frontends: a
-  goal whose one coefficient is a bare selected root (`Selected.real` or
-  `Selected.field`) with rational divisor guards is decided in the field of
-  that root; a goal left with no algebraic coefficients after preparation is
-  proved through the rational certificates of `hex-rcf`; other goals with
-  exact algebraic coefficients are converted to a common number field, where
-  the goal's polynomial is specialized, its roots are isolated and the sign
-  conditions are decided on checked cells. A goal containing a registered
-  subject outside the exact syntax, such as `π`, is passed to
-  `Tactic.supplied`, which works from checked rational enclosures of the
-  coefficients.
+- Routing is per goal. A goal that the univariate `rcf` cannot read as a
+  rational sentence reaches the coefficient handlers. `CommonTactic.dispatch`
+  runs the exact frontends: a goal whose one coefficient is a bare selected
+  root (`Selected.real` or `Selected.field`) with rational divisor guards is
+  decided in the field of that root; a goal whose prepared coefficients and
+  divisor guards contain no algebraic leaves is proved through the rational
+  certificates of `hex-rcf`; other goals with exact algebraic coefficients
+  are converted to a common number field, where the goal's polynomial is
+  specialized, its roots are isolated and the sign conditions are decided on
+  checked cells. A goal containing a registered subject outside the exact
+  syntax, such as `π`, is passed to `Tactic.supplied`, which works from
+  checked rational enclosures of the coefficients.
 - `HexRealCoefficients.Pi` registers `Real.pi`, enclosed by Mathlib's decimal
   bounds and, for finer requests, by Machin's formula. The umbrella imports it;
   `import HexRealCoefficients.Basic` gives the two handlers
