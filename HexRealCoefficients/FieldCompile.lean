@@ -29,15 +29,9 @@ structure Result (p : ZPoly) (root : SimpleRoot p) where
   /-- Ordinary proof that the coordinate has the original scalar value. -/
   proof : Expr
 
-/-- The name reported when `fieldWorkLimit` declines. -/
-def fieldWorkName : String := "field operation bits (uninterruptible-evaluation guard)"
-
-/-- The largest estimated size of the numbers one native field operation builds. -/
-def fieldWorkLimit : Nat := 2 ^ 23
-
 /-- The fixed evaluation limits: `EvalGuard.maxBits` coordinate bits and
-`fieldWorkLimit` bits for one native product or inverse. -/
-def limits : FieldProgram.Limits := ⟨EvalGuard.maxBits, fieldWorkLimit⟩
+`FieldLimit.fieldWorkLimit` bits for one native product or inverse. -/
+def limits : FieldProgram.Limits := ⟨EvalGuard.maxBits, FieldLimit.fieldWorkLimit⟩
 
 /-- Poll for heartbeats and cancellation, then run a guarded step and report a
 declined guard by name. The step is a thunk, so the poll precedes its work. -/
@@ -50,7 +44,8 @@ private meta def lift (result : Unit → Except FieldProgram.Error α) : MetaM �
       { dimension := .coefficientBits, limit := limits.bits, consumed := 0, requested }
     throwError m!"rcf: {exhausted.toMessageData}"
   | .error (.work requested) =>
-    throwError "rcf: {fieldWorkName} exceeded: limit {fieldWorkLimit}, requested {requested}"
+    throwError "rcf: {FieldLimit.fieldWorkName} exceeded: limit {FieldLimit.fieldWorkLimit}, \
+      requested {requested}"
   | .error (.zero _) => throwError Hex.RCF.Reify.zeroDivisor
 
 /-- Bound the coordinates of a value. -/
@@ -183,7 +178,7 @@ natural-literal powers, `let` and definitions unfolding to them run through
 product; `x ^ 0` is `1` without evaluating `x` unless `pruneZero` is false, as
 for a caller that evaluates the payload natively again. Any other subterm, including a
 power with another exponent or instance, is evaluated by `leaf` as written; the callers'
-leaves evaluate under `FieldRuntime.limited`, which bounds and polls the field powers and
+leaves evaluate under `FieldLimit.limited`, which bounds and polls the field powers and
 inverses inside it. Its value, like every intermediate value, is bounded by `guardBits`
 before it is used. -/
 meta def payload {p : ZPoly} {root : SimpleRoot p} [ZPoly.CheckedIrreducible p]

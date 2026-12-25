@@ -36,7 +36,10 @@ meta def build {p : ZPoly} {s : DyadicSquare}
     (fun data => unless FieldCells.check data.signs () query formula data.radical
         data.isolation data.rootSigns do
       throwError "rcf: finite real-cell certificate failed replay")
-    (fun data => FieldCells.keys query formula data.radical.core data.isolation data.rootSigns)
+  -- No `required` keys: the cell keys `FieldCells.keys query formula` are among the keys
+  -- `produceRefining`'s own production builds its table over, so the table records each
+  -- (`FieldBuild.buildTable_lookup`), and checking them again would compare every key with
+  -- every entry for nothing. The kernel replays the certificate in any case.
 
 /-- Quote frozen finite real-cell evidence without invoking a producer or
 requiring an irreducibility instance. Expected inputs are independent of the

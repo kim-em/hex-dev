@@ -25,7 +25,8 @@ unsupported exact sources return a structured decline, while authentication,
 search and kernel failures are terminal.
 
 {name}`Hex.RCF.RealCoefficients.Coefficients.Coordinates.build` returns a frozen
-certificate for either verdict.
+certificate for either verdict. Its production, like the tactic's, stops by name when
+the certificate needs more sign keys than `rcf.algebraic.maxSignKeys`.
 {name}`Hex.RCF.RealCoefficients.Coefficients.Coordinates.check` checks the exact
 expected sentence, coefficients and original divisors, then quotes finite
 real-cell evidence and transports a true result to the original goal. It
@@ -359,13 +360,19 @@ rejects also falls back. This frontend calls the existing fixed-field root
 driver directly and retains its selected coordinates, avoiding a redundant
 common-field reconstruction. An exhausted attempt is retried with twice the
 budget; `FieldBuild.produceWithin_eventually` proves that some budget succeeds,
-so the search ends with a certificate or when heartbeats run out, and the
-error then names the heartbeat limit. Rejected
+so the search ends with a certificate, when heartbeats run out (the error then
+names the heartbeat limit), or at a named limit. Rejected
 construction/replay is terminal. The complete library producer retains raw
 cores and its progress/decision laws are unaffected by the frontend budget or
 the tactic's monic default. A larger initial budget saves retries; it does not
 bypass kernel replay. Heartbeats and Lean cancellation are checked between
-attempts. Individual native root computations run until they
-return and do not check Lean's cancellation token or elaboration heartbeats.
+attempts. Each attempt runs `produceWithin` as its two stages, the cells and then
+the sign table over their keys; the fixed-field powers and inverses inside them
+poll heartbeats and cancellation, but other native work, such as root
+computations, building the sign table and the verdict and evidence checks over
+it, does not; the check that every sign key is recorded polls every 256 keys. Since building and checking the
+sign table grows quadratically in the number of sign keys, that number is
+compared with `rcf.algebraic.maxSignKeys` (default 32768) before the table is
+built and before keys are checked against it, and the method stops by name above it.
 
 

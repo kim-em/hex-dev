@@ -507,12 +507,26 @@ false. Its hypotheses are:
 bounded producer's part (acceptance and verdict), and the
 tactic retries an exhausted attempt with twice the `rcf.algebraic.maxDoublings`
 budget, checking heartbeats between attempts, so budget exhaustion does not
-end the search: it ends with a certificate or when heartbeats run out, and
-the error then names the heartbeat limit. Heartbeats are checked only between
-attempts. One attempt of `FieldBuild.produceWithin` (specialization, the
-carrier product and its radical, isolation, the atom chains and the sign table)
-is a single native step with no named limit, so `maxHeartbeats` cannot stop an
-attempt that runs long. This is a known gap, tracked in
+end the search: it ends with a certificate, when heartbeats run out, and the
+error then names the heartbeat limit, or at a named limit (a field operation
+above 2^23 bits, or more sign keys than `rcf.algebraic.maxSignKeys`). The tactic runs one attempt of
+`FieldBuild.produceWithin` in two native stages
+(`FieldBuild.produceWithin_eq_cellsWithin`): `FieldBuild.cellsWithin`
+(specialization, the carrier product and its radical, isolation, the atom
+chains and the sign keys) and `FieldBuild.Cells.finish` (the sign table). Both
+run under `FieldLimit.limited`, so their fixed-field powers and inverses poll
+heartbeats and cancellation and are bounded by the field-operation limit; their
+other work polls nothing and counts few heartbeats (the counter counts small
+allocations). A refused field operation returns a substitute, the stage runs on until
+it returns, and its value is discarded. Building the sign table and
+checking keys against it compare each key with the table's entries, so between
+the stages, and before each check of keys against a table in production, the
+number of sign keys is compared with `rcf.algebraic.maxSignKeys` (default 32768): above it the
+method stops with `the fixed-field certificate needs K sign keys at <stage>,
+above rcf.algebraic.maxSignKeys (L)`, naming the option. The cell stage's work
+outside its guarded powers and inverses has no named limit, so `maxHeartbeats`
+cannot stop a cell stage that runs long. This is
+a known gap, tracked in
 [#12448](https://github.com/kim-em/hex-dev/issues/12448). The degree cap
 `rcf.algebraic.commonDegree` is checked when the leaves are authenticated,
 before the core runs. Completeness stops at native acceptance: kernel replay
@@ -524,14 +538,17 @@ exact-field input with the unbounded producer `FieldCells.produce`, and
 entry points `Coordinates.buildTotal`, `Coordinates.proveTotal` and
 `Environment.proveTotalReplay` call these unbounded producers as one native
 step: they check for interruption only before and after it, so heartbeats do
-not bound them. The tactic does not use them.
+not bound them. The tactic does not use them. `Environment.proveReplay` likewise
+runs `Replay.build`, and so `produceWithin`, as one step, without the sign-key
+limit, and supplied frozen evidence is checked without it.
 
 Besides Lean's heartbeat and recursion-depth limits, the tactic may
 therefore fail with a resource diagnostic on a true sentence only through
 these fixed, named limits, each of which bounds one
-uninterruptible native step (one fixed-field production attempt is not yet
-bounded by such a limit; see
-[#12448](https://github.com/kim-em/hex-dev/issues/12448)): the degree cap above, and the evaluation guards
+uninterruptible native step (the work of a fixed-field production attempt's cell
+stage outside its guarded powers and inverses is not yet bounded by such a limit; see
+[#12448](https://github.com/kim-em/hex-dev/issues/12448)): the degree cap above,
+the sign-key count `rcf.algebraic.maxSignKeys` above, and the evaluation guards
 of step 2 (a source or rational exponent above 64, a tree above 100000 nodes,
 a value above 262144 bits, a field product or inverse above 2^23 bits), and
 the shared reifier's own limits: 20000 formula nodes after biconditional
