@@ -23,9 +23,10 @@ determination of
 [`hex-real-closure`](https://github.com/kim-em/hex-dev/tree/main/HexRealClosure)
 with their theory companions, and on
 [`hex-berlekamp-zassenhaus-theory`](https://github.com/leanprover/hex-berlekamp-zassenhaus-theory),
-which supplies the irreducibility proofs for the defining polynomials of the
-coefficient fields. The library imports Mathlib and has no separate theory
-companion: its correctness lemmas are in the library itself. The
+whose checker proves the irreducibility of a coefficient field's defining
+polynomial when no existing instance or quadratic-norm certificate does.
+The library imports Mathlib and has no separate theory companion: its
+correctness lemmas are in the library itself. The
 [manual](https://kim-em.github.io/hex-dev/find/?domain=Verso.Genre.Manual.section&name=hex-real-coefficients)
 explains the API with checked examples.
 
@@ -79,17 +80,17 @@ grammar and the certificate formats.
 # Verification
 
 The kernel checks every proof `rcf` returns. Each Boolean decision
-certificate format that the handlers replay has its own closing lemma, in
-namespace `Hex.RCF.RealCoefficients`: `FieldCells.forall_formula` and
-`exists_formula` for the common field, `FieldBuild.Result.checkForall_sound`
-and `checkExists_sound` for one selected-root coordinate,
-`LinearAtoms.check_sound` and `PolynomialBuild.check_sound` for registered
-constants, and `Hex.RCF.check_sound` of `hex-rcf` for goals that lower to
-rational ones. For direct containment of registered constants the replayed
-certificate instead carries an ordinary proof, whose leaves are closed by
-`norm_num` and `nlinarith` over the frozen enclosures, and there is no fixed
-closing lemma. These rest on the soundness theorems
-of the arithmetic libraries
+certificate format that the handlers replay has its own closing lemma. In
+namespace `Hex.RCF.RealCoefficients` these are `FieldCells.forall_formula`
+and `FieldCells.exists_formula` for the common field,
+`FieldBuild.Result.checkForall_sound` and `FieldBuild.Result.checkExists_sound`
+for one selected-root coordinate, and `LinearAtoms.check_sound` and
+`PolynomialBuild.check_sound` for registered constants; goals that lower to
+rational ones close by `Hex.RCF.check_sound` of `hex-rcf`. For direct
+containment of registered constants the replayed certificate instead carries
+an ordinary proof, whose leaves are closed by `norm_num` and `nlinarith` over
+the frozen enclosures, and there is no fixed closing lemma. These rest on the
+soundness theorems of the arithmetic libraries
 ([`hex-real-closure-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRealClosureTheory),
 [`hex-number-field-theory`](https://github.com/leanprover/hex-number-field-theory),
 [`hex-real-algebraic-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRealAlgebraicTheory)).
