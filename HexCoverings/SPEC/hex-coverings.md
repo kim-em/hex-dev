@@ -289,10 +289,27 @@ certificate data. Only when the bisection fails does `r` need a Tarski
 certificate `TaQ(m, r; l, u) = sign r(θ)`. Root indices checked under these
 substitutions distinguish conjugates.
 
-Deferred with `CellCert` (#11383): `export : SearchSample n → Budget → ExportOutcome n` produces this data from a
-search sample. `export_sound` states that accepted export denotes the search
-tuple, but the final theorems do not depend on it: they check the literal
-data. Export terminates by explicit fuel and returns `unknown` on exhaustion.
+`exportSample (s : Array RAN) (degree : Nat := 64) (fuel : Nat := 12) :
+Except String LiteralSample` produces this data from a search sample. Its
+budgeted callers, `modelCert` and, through the ticked form `exportSampleM`,
+`modelCertM` and the point export `pointOfM` of refutation and CAD
+certificates, pass `Budget.exportDegree` and `Budget.exportFuel`, whose
+defaults are the same. A rational tuple gets `m = t`, the interval `(-1, 1)` and coordinates
+`qᵢ.num / qᵢ.den`, and neither guard applies. Otherwise `presentationWithin
+degree` finds one number field `ℚ(γ)` for the coordinates or returns an error
+naming `exportDegreeName` (§ Search, termination and fall-through), `m` is the
+defining polynomial of `γ`, and `isolate` tries at most `fuel` intervals around
+`γ`, at 8 bits of precision and then doubling it each time, until a Tarski
+certificate gives `TaQ(m, 1; lo, hi) = 1`. If the fuel runs out, the export
+returns an error naming `exportFuelName`. `modelCert (φ : Kernel.Body) (model :
+Array RAN) (budget : Budget := {}) : Except String ModelCert` exports the model
+under the budget's two guards and adds one `signWitness` per atom polynomial,
+left to right (`Kernel.atomPolys`). `solve` reports an export error as
+`unknown` and checks an exported model (`checkModelM`) before returning `sat`.
+The ticked forms `exportSampleM` and `modelCertM` are described in § Search,
+termination and fall-through. The final theorems do not depend on export: they check
+the literal data. `export_sound`, that an accepted `exportSample` passes
+`LiteralSample.check` and denotes the search tuple, is deferred (#11383).
 
 ## One cell explanation
 
