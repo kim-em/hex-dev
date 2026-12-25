@@ -128,28 +128,36 @@ The paths, each with the lemma that closes its proof term, are:
   `LinearAtoms.check_sound`.
 - registered constants, polynomial cells → `PolynomialBuild.check_sound`.
 - registered constants, direct containment → no fixed closing lemma. The
-  input is each registration's `containment : ∀ δ, 0 < δ → Contains
-  (approximation δ) subject`. Each leaf is closed by `norm_num`, followed by
-  `nlinarith` on any remaining subgoals, over these enclosure facts. An
+  inputs are checked enclosures of the coefficients and of an existential's
+  witness, each from a registration's `containment : ∀ δ, 0 < δ → Contains
+  (approximation δ) subject`, and the hypotheses used by the source's checked
+  alias equivalence. Each leaf is closed by `norm_num`, followed by
+  `nlinarith` on any remaining subgoals, over these facts. An
   existential body is closed at the selected witness by `Exists.intro`. The
   kernel checks these proofs like any other proof term.
 - registered constants, reduced target → the closing lemma of the path that
-  closes the reduced target. `Tactic.supplied` first replaces closed algebraic
-  subterms whose value is rational by that value (`reduceRational`), each
-  equation proved by the exact frontend (`AlgebraicBounds.rational?`), and
-  proves the result with the registered-constant handler again. It then
-  rewrites by the two variants of `Relations.reduceLimit?`, and `solveReduced`
-  proves the rewritten target with the registered-constant handler or, when
-  that declines, with `Hex.RCF.proveRationalGoal`, `CommonTactic.handle` and
-  `Tactic.handle`, in that order. A reduced target can therefore close by
-  direct containment. The proof is transported back along the rewrite.
-- separation of a closed comparison (front end) → for each half, the closing
-  lemma of the path above that `Hex.RCF.proveGoal` selects for that half.
-  `Purify.Standard.lt_trans` composes the halves.
+  closes the reduced target. When `Tactic.supplied` fails its request on the
+  original target, it tries three reductions of that same target in turn, and
+  the first that proves it ends the search. `reduceRational` replaces the
+  eligible closed algebraic subterms whose value is rational by that value,
+  keeping registered subjects and divisor guards, with each equation proved by
+  the exact frontend (`AlgebraicBounds.rational?`); the result is proved by the
+  registered-constant handler again. The two others rewrite by
+  `Relations.reduceLimit?`, first normalizing and then completing squares or
+  quartics, and `solveReduced` proves the rewritten target with the
+  registered-constant handler or, when that declines, with
+  `Hex.RCF.proveRationalGoal`, `CommonTactic.handle` and `Tactic.handle`, in
+  that order. A reduced target can therefore close by direct containment. The
+  proof is transported back along the rewrite.
+- separation of a closed comparison (front end) → for each half, the path
+  above that `Hex.RCF.proveGoal` selects for that half, which may be direct
+  containment. `Purify.Standard.lt_trans` composes the halves into a strict
+  comparison, and for a non-strict comparison or a disequality
+  `Purify.Standard.le_of_lt`, `ne_of_lt` or `ne_of_gt` concludes the goal.
 
-The registered handler `Tactic.single` proves nothing under the shipped
-imports. `rcf` calls it after `CommonTactic.dispatch` declines, and it then
-declines at once, because `CommonTactic.dispatch` is registered
+The registered handler `Tactic.single` proves nothing after
+`import HexRealCoefficients.Basic` or `import HexRealCoefficients`. `rcf`
+calls it after `CommonTactic.dispatch` declines, and it then declines at once, because `CommonTactic.dispatch` is registered
 (`HexRealCoefficients/Tactic.lean`, `single`) whenever
 `HexRealCoefficients.Basic` is imported. It reaches `Tactic.handle` only in an
 environment that imports `HexRealCoefficients.Tactic` without
@@ -191,8 +199,9 @@ claims. It concludes that one reader satisfies the laws of
 the final-context claims hold at that reader, and that each owner's claims hold
 at the reader pulled back through that owner's retained inclusion.
 
-The evidence for the paths is the scan in
-`reports/bench-results/hex-real-coefficients-headline-scan/`.
+The scan in `reports/bench-results/hex-real-coefficients-headline-scan/`
+records which of these theorems occur in sample proof terms; the attribution
+of each to a proof step rests on the source cited above.
 
 ## Coefficient grammar
 

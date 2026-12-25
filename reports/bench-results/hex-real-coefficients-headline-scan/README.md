@@ -20,9 +20,10 @@ This scan is the evidence for the `## Headline correctness theorem` section of
 
 The scan records which theorems a proof term contains, not which metaprogram
 built it, and it does not attribute theorems to the parts of a composed proof.
-Paths, with the closing lemma found in the proof term:
+Paths, with the closing lemma among the theorems the proof term contains; the
+attribution of a theorem to a proof step rests on the source the SPEC cites:
 
-| Goal | Path | Closing lemma in the proof term |
+| Goal | Path | Closing lemma |
 | --- | --- | --- |
 | `c_guarded`, `c_rpow` | common field | `FieldCells.forall_formula` |
 | `c_nested`, `c_root` | common field | `FieldCells.exists_formula` |
