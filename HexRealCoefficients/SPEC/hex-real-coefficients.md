@@ -163,8 +163,10 @@ The paths, each with the lemma that closes its proof term, are:
 
 `HexRealCoefficients.Tactic` registers no handler. The supported import
 surfaces are `HexRealCoefficients.Basic` and `HexRealCoefficients`, and both
-register `CommonTactic.dispatch`, which calls `Tactic.handle` or
-`Tactic.proveSource` when the common-field frontend declines.
+register `CommonTactic.dispatch`. When its common-field frontend declines
+before preparing the target, it calls `Tactic.handle`; when it declines after a
+successful preparation, it calls `Tactic.proveSource` on the prepared source;
+an unsupported preparation declines.
 
 A refutation on the selected-root path closes on
 `FieldBuild.Result.forall_formula` or `FieldBuild.Result.exists_formula`

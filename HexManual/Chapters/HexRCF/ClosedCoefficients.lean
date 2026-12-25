@@ -20,9 +20,10 @@ The frontend keeps a whole closed arithmetic expression as one coefficient.
 For example, `Real.sqrt 2 + Real.sqrt 3` is one coordinate, as are its square
 and its negative; repeated occurrences share that coordinate. The coefficient
 interpreter evaluates the expression in the selected common field.
-A bare selected root keeps its direct handler. Other closed coefficients,
-including `Real.sqrt 2` and arithmetic around a selected root, use the
-common-field handler, reusing that same field for a single generator.
+A bare selected root is proved by the single-coordinate frontend. Other closed
+coefficients, including `Real.sqrt 2` and arithmetic around a selected root, use
+the common-field frontend, reusing that same field for a single generator. One
+registered handler runs both frontends.
 
 Here `√2` is Lean's notation for `Real.sqrt 2`.
 
