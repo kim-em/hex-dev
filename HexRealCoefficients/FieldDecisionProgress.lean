@@ -31,13 +31,6 @@ cannot determine a verdict. -/
   | some value => value
   | none => 0
 
-omit [ZPoly.CheckedIrreducible p] [DecidableEq Ctx] in
-/-- A recorded entry is what `finiteSign` returns. -/
-theorem finiteSign_of_some {data : Result p s hw hp Ctx n}
-    {a : PolyQuot p (SimpleRoot.ofSquare p s hw hp)} {v : Int}
-    (h : data.signs.lookup? a = some v) : data.finiteSign a = v := by
-  simp only [finiteSign, h]
-
 /-- The strict universal fold used by compiled presentation preview. -/
 @[expose] def allValue (data : Result p s hw hp Ctx (n + 1))
     (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))

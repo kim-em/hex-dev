@@ -340,28 +340,6 @@ quantifier verdict. A valid envelope can still describe a false sentence. -/
         (FieldDecision.cellSign data.sign values data.isolation
           (data.rootSigns.value data.isolation.total) cell)) == some true
 
-omit [ZPoly.CheckedIrreducible p] in
-/-- Universal replay uses exactly the common evidence envelope before its fold. -/
-theorem checkForall_eq (data : Result p s hw hp Ctx (n + 1))
-    (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
-    (formula : RealFormula.QF (n + 1)) (context : Ctx) :
-    data.checkForall values formula context =
-      (data.checkEvidence values formula context &&
-        OptionFold.allArray (Cell.all data.isolation.isolations.intervals.size)
-          (fun cell => formula.evalSigns (FieldDecision.cellSign data.sign values data.isolation
-            (data.rootSigns.value data.isolation.total) cell)) == some true) := rfl
-
-omit [ZPoly.CheckedIrreducible p] in
-/-- The universal verdict already checked the sign table used by presentation
-replay. -/
-theorem checkForall_signTable (data : Result p s hw hp Ctx (n + 1))
-    (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
-    (formula : RealFormula.QF (n + 1)) (context : Ctx)
-    (h : data.checkForall values formula context = true) :
-    Field.checkSignTable p s hw hp data.signs = true := by
-  simp only [checkForall, Bool.and_eq_true] at h
-  exact h.1.1.1.1
-
 /-- A true checked universal verdict proves the original fixed-field formula
 at every real argument. The producer's canonical search is absent from the
 proof term. -/
@@ -397,27 +375,6 @@ theorem checkForall_sound (data : Result p s hw hp Ctx (n + 1))
       (fun cell => formula.evalSigns
         (FieldDecision.cellSign data.sign values data.isolation
           (data.rootSigns.value data.isolation.total) cell)) == some true
-
-omit [ZPoly.CheckedIrreducible p] in
-/-- Existential replay uses the same common evidence envelope. -/
-theorem checkExists_eq (data : Result p s hw hp Ctx (n + 1))
-    (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
-    (formula : RealFormula.QF (n + 1)) (context : Ctx) :
-    data.checkExists values formula context =
-      (data.checkEvidence values formula context &&
-        OptionFold.anyArray (Cell.all data.isolation.isolations.intervals.size)
-          (fun cell => formula.evalSigns (FieldDecision.cellSign data.sign values data.isolation
-            (data.rootSigns.value data.isolation.total) cell)) == some true) := rfl
-
-omit [ZPoly.CheckedIrreducible p] in
-/-- The existential verdict uses the same checked sign table. -/
-theorem checkExists_signTable (data : Result p s hw hp Ctx (n + 1))
-    (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
-    (formula : RealFormula.QF (n + 1)) (context : Ctx)
-    (h : data.checkExists values formula context = true) :
-    Field.checkSignTable p s hw hp data.signs = true := by
-  simp only [checkExists, Bool.and_eq_true] at h
-  exact h.1.1.1.1
 
 /-- A true checked existential verdict proves the original fixed-field
 formula has a real witness. -/
