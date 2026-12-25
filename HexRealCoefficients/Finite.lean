@@ -1594,7 +1594,7 @@ private def handleCore (exhausted : IO.Ref Bool) (shared : Option Shared) :
 
 /-- Solve a reduced target without recursing into this handler: by the
 enclosure-based proof, or, when the reduction removed every registered
-subject, by the rational solver and then the exact algebraic handlers. `last` marks
+subject, by the rational solver and then the exact algebraic frontends. `last` marks
 the last reduced target, and `decorate` adds the notes of earlier steps to the failure
 that then propagates. -/
 private def solveReduced (shared : Shared) (target : Expr) (last : Bool)
