@@ -173,9 +173,11 @@ polynomial syntax. All original divisor obligations are collected before this
 abstraction, including inside zero products and quotients.
 A target whose only coefficient is a bare selected-root coordinate and whose
 divisor guards are all rational is handled by the single-coordinate frontend.
-Every other closed coefficient, such as `Real.sqrt 2` or `2 * Real.sqrt 2`, uses
-the common-field frontend, which reuses a single selected field when there is
-only one generator. One registered handler, `CommonTactic.dispatch`, runs both. Its checked coefficient
+Every other closed coefficient with an exact algebraic presentation, such as
+`Real.sqrt 2` or `2 * Real.sqrt 2`, uses the common-field frontend, which reuses
+a single selected field when there is only one generator; registered constants
+such as `π`, which it declines, take the supplied-bound path. One registered
+handler, `CommonTactic.dispatch`, runs both frontends. Its checked coefficient
 valuation still contains the entire expression. In the supplied-bound path,
 an equality conjunct `x = c` or `c = x` selects `c`. Otherwise the single
 witness attempt uses the first named or registered subject in coefficient
