@@ -740,7 +740,8 @@ libraries:
     deps: [HexRealTactic, HexRCF, HexRealClosureTheory, HexNumberFieldTheory, HexRealAlgebraicTheory, HexRealFormulaTheory, HexBerlekampZassenhausTheory, HexPolyTheory, HexPolyZTheory, HexMvPolyTheory, HexMvGcd, HexOrderedFnTheory, HexSignDetTheory, HexSturmTheory, HexRealRootsTheory, HexRootsTheory, HexVirtualSubstTheory, HexReflect]
     mathlib: true
     tauceti: true
-    done_through: 3
+    proof_probes: [bench/HexRealCoefficients/ProofProbe]
+    done_through: 4
     status: active
   HexSignDet:
     deps: [HexSturm, HexPoly, HexMatrix, HexRowReduce, HexRank]
