@@ -85,7 +85,8 @@ structure Prepared where
   extended : Bool := false
   /-- Each source divisor paired with a proof that it is nonzero. -/
   guards : Array (Expr × Expr)
-  /-- One separating enclosure per source divisor, in order. -/
+  /-- One enclosure per source divisor, in order. Preparation produces enclosures that
+  exclude zero; replay checks their containment and verifies nonvanishing from `guards`. -/
   guardBounds : Array Enclosure
 
 /-- The proposed proof is ordinary Lean evidence. All source guard proofs are
