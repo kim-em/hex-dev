@@ -55,18 +55,19 @@ example : Real.pi < √10 := by rcf
   `Real.sqrt`, roots and field operations, and constants registered with
   `@[rcf_constant]`: an exact closed real subject, an approximation procedure
   and a proof that the approximations contain it.
-- Routing is per goal. A goal that the univariate `rcf` cannot read as a
-  rational sentence reaches the coefficient handlers. `CommonTactic.dispatch`
-  runs the exact frontends: a goal whose one coefficient is a bare selected
-  root (`Selected.real` or `Selected.field`) with rational divisor guards is
-  decided in the field of that root; a goal whose prepared coefficients and
-  divisor guards contain no algebraic leaves is proved through the rational
-  certificates of `hex-rcf`; other goals with exact algebraic coefficients
-  are converted to a common number field, where the goal's polynomial is
-  specialized, its roots are isolated and the sign conditions are decided on
-  checked cells. A goal containing a registered subject outside the exact
-  syntax, such as `π`, is passed to `Tactic.supplied`, which works from
-  checked rational enclosures of the coefficients.
+- Routing is per goal. A goal that the univariate `rcf` declines because its
+  coefficients are not rational reaches the coefficient handlers, in name
+  order. `CommonTactic.dispatch` runs first, with the exact frontends: a goal
+  whose one coefficient is a bare selected root (`Selected.real` or
+  `Selected.field`) with rational divisor guards is decided in the field of
+  that root; a goal whose prepared coefficients and divisor guards contain no
+  algebraic leaves is proved through the rational certificates of `hex-rcf`;
+  other goals with exact algebraic coefficients are converted to a common
+  number field, where the goal's polynomial is specialized, its roots are
+  isolated and the sign conditions are decided on checked cells. A goal
+  containing a registered subject outside the exact syntax, such as `π`, is
+  declined by both exact frontends and reaches `Tactic.supplied`, which works
+  from checked rational enclosures of the coefficients.
 - `HexRealCoefficients.Pi` registers `Real.pi`, enclosed by Mathlib's decimal
   bounds and, for finer requests, by Machin's formula. The umbrella imports it;
   `import HexRealCoefficients.Basic` gives the two handlers
