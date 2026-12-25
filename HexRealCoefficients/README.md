@@ -1,13 +1,22 @@
 # hex-real-coefficients
 
-Closed real coefficients for the `rcf` tactic. With this library a goal may
-contain real algebraic numbers such as `Real.sqrt 2` and registered closed
-constants such as `Real.pi` in its coefficients. They are read by the
-univariate method of [`hex-rcf`](https://github.com/leanprover/hex-rcf), and
-the other methods of [`hex-real-tactic`](https://github.com/kim-em/hex-dev/tree/main/HexRealTactic)
+Part of [`hex`](https://github.com/kim-em/hex-dev), a computer algebra
+library for Lean 4. The aim is fast executable code, fully verified, built
+with spec-driven development.
+
+`hex-real-coefficients` adds closed real coefficients to the `rcf` tactic.
+With this library a goal may contain real algebraic numbers such as
+`Real.sqrt 2` and registered closed constants such as `Real.pi` in its
+coefficients. They are read by the univariate method of
+[`hex-rcf`](https://github.com/leanprover/hex-rcf), and the other methods of
+[`hex-real-tactic`](https://github.com/kim-em/hex-dev/tree/main/HexRealTactic)
 see them after purification, as variables with rational bounds.
 `import HexRealCoefficients` is the one import for the whole `rcf` family: it
-brings in `hex-real-tactic` and the registration of `π`.
+brings in `hex-real-tactic` and the registration of `π`. The library imports
+Mathlib and has no separate theory companion: its correctness lemmas are in
+the library itself. The
+[manual](https://kim-em.github.io/hex-dev/find/?domain=Verso.Genre.Manual.section&name=hex-real-coefficients)
+explains the API with checked examples.
 
 # Quickstart
 
@@ -33,14 +42,21 @@ example : Real.pi < √10 := by rcf
   `Real.sqrt`, roots and field operations, and constants registered with
   `@[rcf_constant]`: an exact closed real subject, an approximation procedure
   and a proof that the approximations contain it.
-- Algebraic coefficients are converted to a common number field, and the
-  goal's polynomial is specialized to that field; roots are isolated and the
-  sign conditions are decided on checked cells.
+- Routing is per goal. `CommonTactic.dispatch` runs the exact frontends: a
+  goal whose one coefficient is a bare selected root (`Selected.real` or
+  `Selected.field`) with
+  rational divisor guards is decided in the field of that root, and other
+  goals with exact algebraic coefficients are converted to a common number
+  field, where the goal's polynomial is specialized, its roots are isolated
+  and the sign conditions are decided on checked cells. A goal containing a
+  registered constant that the exact frontends do not parse goes whole to
+  `Tactic.supplied`, which decides it from checked rational enclosures of the
+  coefficients.
 - `HexRealCoefficients.Pi` registers `Real.pi`, enclosed by Mathlib's decimal
   bounds and, for finer requests, by Machin's formula. The umbrella imports it;
-  `import HexRealCoefficients.Basic` gives the handlers without it, for a
-  caller that registers its own `π`, and without the `hex-real-tactic`
-  front-end.
+  `import HexRealCoefficients.Basic` gives the two handlers
+  (`CommonTactic.dispatch` and `Tactic.supplied`) without it, for a caller
+  that registers its own `π`, and without the `hex-real-tactic` front-end.
 - `HexRealCoefficients.RealFormula` translates between RCF's sentence
   language and the shared formulas of
   [`hex-real-formula-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRealFormulaTheory).
@@ -50,8 +66,17 @@ grammar and the certificate formats.
 
 # Verification
 
-Every goal is closed by a certificate that the kernel checks, through the
-soundness theorems of `hex-rcf` and of the arithmetic libraries
+Every goal is closed by a certificate that the kernel checks. Each
+certificate format that the handlers replay has its own closing lemma, in
+namespace `Hex.RCF.RealCoefficients`: `FieldCells.forall_formula` and
+`exists_formula` for the common field, `FieldBuild.Result.checkForall_sound`
+and `checkExists_sound` for one selected-root coordinate,
+`LinearAtoms.check_sound` and `PolynomialBuild.check_sound` for registered
+constants, and `Hex.RCF.check_sound` of `hex-rcf` for goals that lower to
+rational ones. A goal closed by direct containment of registered constants
+has no fixed closing lemma: its leaves are closed by `norm_num` and
+`nlinarith` over the checked enclosures. These rest on the soundness theorems
+of the arithmetic libraries
 ([`hex-real-closure-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRealClosureTheory),
 [`hex-number-field-theory`](https://github.com/leanprover/hex-number-field-theory),
 [`hex-real-algebraic-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRealAlgebraicTheory)).
