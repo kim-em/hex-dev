@@ -20,7 +20,7 @@ This scan is the evidence for the `## Headline correctness theorem` section of
 
 The scan records which theorems a proof term contains, not which metaprogram
 built it, and it does not attribute theorems to the parts of a composed proof.
-Paths, with the closing lemma among the theorems the proof term contains; the
+Paths, with the closing lemma among the theorems the walk records; the
 attribution of a theorem to a proof step rests on the source the SPEC cites:
 
 | Goal | Path | Closing lemma |
@@ -33,6 +33,6 @@ attribution of a theorem to a proof step rests on the source the SPEC cites:
 | `s_linear`, `s_cells` | registered constants, linear-atom split | `LinearAtoms.check_sound` |
 | `s_square` | registered constants, polynomial cells | `PolynomialBuild.check_sound` |
 | `s_direct`, `s_witness` | registered constants, direct containment | none: `norm_num` and `nlinarith` over `Registration.containment` |
-| `s_reduced` | registered constants, reduced target (`reduceRational`) | none: direct containment over `Registration.containment`; `FieldCells.forall_formula` appears in the proof of the rewrite `√2 * √2 - 2 = 0` |
+| `s_reduced` | registered constants, reduced target (`reduceRational`) | none: direct containment over `Registration.containment` and `Hex.OrderedFn.Oracle.Contains.mul`; `FieldCells.forall_formula` appears in the proof of the rewrite `√2 * √2 - 2 = 0` |
 | `s_relations` | registered constants, linear-atom split | `LinearAtoms.check_sound`; no `Relations` rewrite lemma appears |
 | `f_separate` | separation of a closed comparison | `FieldCells.forall_formula`, with `Purify.Standard.lt_trans` |

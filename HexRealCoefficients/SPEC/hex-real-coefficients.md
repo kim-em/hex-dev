@@ -128,23 +128,26 @@ The paths, each with the lemma that closes its proof term, are:
   `LinearAtoms.check_sound`.
 - registered constants, polynomial cells → `PolynomialBuild.check_sound`.
 - registered constants, direct containment → no fixed closing lemma. The
-  inputs are checked enclosures of the coefficients and of an existential's
-  witness, each from a registration's `containment : ∀ δ, 0 < δ → Contains
-  (approximation δ) subject`, and the hypotheses used by the source's checked
-  alias equivalence. Each leaf is closed by `norm_num`, followed by
-  `nlinarith` on any remaining subgoals, over these facts. An
+  inputs are checked rational enclosures of the coefficients and, unless an
+  existential has an explicit equality witness, of its witness, together with
+  the hypotheses used by the source's checked alias equivalence. A registered
+  constant's enclosure comes from its registration's `containment : ∀ δ, 0 <
+  δ → Contains (approximation δ) subject`. Each leaf is closed by `norm_num`,
+  followed by `nlinarith` on any remaining subgoals, over these facts. An
   existential body is closed at the selected witness by `Exists.intro`. The
   kernel checks these proofs like any other proof term.
 - registered constants, reduced target → the closing lemma of the path that
-  closes the reduced target. When `Tactic.supplied` fails its request on the
-  original target, it tries three reductions of that same target in turn, and
-  the first that proves it ends the search. `reduceRational` replaces the
+  closes the reduced target. When `Tactic.supplied` exhausts its requests on
+  the original target with no shared enclosure pending, it tries three
+  reductions of that same target in turn, and the first that proves it ends
+  the search. `reduceRational` replaces the
   eligible closed algebraic subterms whose value is rational by that value,
   keeping registered subjects and divisor guards, with each equation proved by
   the exact frontend (`AlgebraicBounds.rational?`); the result is proved by the
-  registered-constant handler again. The two others rewrite by
-  `Relations.reduceLimit?`, first normalizing and then completing squares or
-  quartics, and `solveReduced` proves the rewritten target with the
+  registered-constant handler again. The other two each call
+  `Relations.reduceLimit?`, one normalizing and one completing squares or
+  quartics, and skip a target whose rewrite could remove a divisor;
+  `solveReduced` proves the rewritten target with the
   registered-constant handler or, when that declines, with
   `Hex.RCF.proveRationalGoal`, `CommonTactic.handle` and `Tactic.handle`, in
   that order. A reduced target can therefore close by direct containment. The
@@ -174,8 +177,8 @@ registered constants, and the rational certificates of `HexRCF`. Each
 handler's frontend (reification, purification and coordinate transport) is a
 metaprogram, and the `rcf` dispatcher checks its assembled proof against the
 original goal in the kernel. The end-to-end post-condition of the handlers is
-that a goal they close is true. The kernel enforces it by checking every proof
-term the handlers produce, as in
+that a goal they close is true. The kernel enforces it: the dispatcher checks
+each proof a handler returns against its target, as in
 [hex-real-tactic](../../HexRealTactic/SPEC/hex-real-tactic.md#headline-correctness-theorem).
 
 Supporting lemmas on the common-field path are
@@ -191,16 +194,20 @@ polynomial at an authenticated real map evaluates by
 Outside the `rcf` paths, the nested exporter of the
 [tower samples](#tower-samples), which no handler reaches, has a completeness
 theorem, `Hex.RealClosure.Tower.Live.Collection.realizeClaimsWith`
-(`adapters/HexRealClosureTheory/SampleExport.lean`). Its inputs are a lawful
-canonical model of an actual gather, the final context's packings, and
+(`adapters/HexRealClosureTheory/SampleExport.lean`). Its inputs are a
+collection, a lawful shared model of it, the final context's packings, and
 successful native checks of the final-context claims and of each owner's
 claims. It concludes that one reader satisfies the laws of
 `Collection.realizeReplayWith` for the obligations the checker reached, that
 the final-context claims hold at that reader, and that each owner's claims hold
 at the reader pulled back through that owner's retained inclusion.
+`Collection.realizeClaims` and `Collection.realizeReconciledClaims` specialize
+it to an actual ordered or reconciled gather, building the model from the
+successful gather.
 
 The scan in `reports/bench-results/hex-real-coefficients-headline-scan/`
-records which of these theorems occur in sample proof terms; the attribution
+records which of these theorems occur in the types and values of sample
+proofs and of the auxiliary declarations they reach; the attribution
 of each to a proof step rests on the source cited above.
 
 ## Coefficient grammar
