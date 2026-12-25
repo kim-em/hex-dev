@@ -29,7 +29,8 @@ namespace Hex.RCF.RealCoefficients.CommonTactic
 open Hex Lean Meta Qq
 
 /-- Upper bound on the product of the degrees of the distinct selected generators before
-`rcf` searches for a common field. -/
+`rcf` searches for a common field. For a general algebraic root it also bounds the root
+degree times the degree of the field used to prepare the base. -/
 register_option rcf.algebraic.commonDegree : Nat := {
   defValue := 64
   descr := "upper bound on the product of the degrees of the distinct selected generators before common-field search"

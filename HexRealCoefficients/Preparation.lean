@@ -33,7 +33,8 @@ structure Coordinates where
   polynomial : ZPoly
   /-- A dyadic square locating the selected root of `polynomial`. -/
   square : DyadicSquare
-  /-- A certificate that `polynomial` has exactly one simple root located by `square`. -/
+  /-- A certificate that `polynomial` has exactly one simple root in the region `atomWitness`
+  certifies: the closed square, or its circumscribed disc. -/
   witness : atomWitness polynomial square
   /-- `square` is at least as precise as the Mahler-bound precision of `polynomial`. -/
   precision : (mahlerPrec polynomial : Int) ≤ square.prec

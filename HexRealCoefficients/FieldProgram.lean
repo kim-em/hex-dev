@@ -39,9 +39,11 @@ inductive Node where
 /-- Limits on computed coordinate bits and on the worst-case bits of one native
 field product or inverse. -/
 structure Limits where
-  /-- Bound on the coordinate bits of every computed value. -/
+  /-- Maximum coordinate bit count the guards accept for node results, inverses and the
+  intermediate left operands of binary powering. -/
   bits : Nat
-  /-- Bound on the worst-case bits of one native field product or inverse. -/
+  /-- Maximum `productBits` or `inverseBits` estimate accepted before a guarded
+  multiplication or inversion. -/
   work : Nat
   deriving Repr, Inhabited
 
