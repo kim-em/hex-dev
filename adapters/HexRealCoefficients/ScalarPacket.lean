@@ -125,8 +125,8 @@ requires their checked operations. The model is used only in proofs. -/
   context.readSignFact? original.value original.zero_iff original.one original.add original.sub
     original.mul original.nat original.sign original.neg original.inv p claimed memo graph.root
 
--- Generic in the caller's `Hashable Signature` instance, which HexRealClosure's
--- hash-consing uses; each caller family fixes one (JSON-encode hash).
+-- Generic in the caller's `Hashable Signature` instance, which the hash-consing of
+-- `SignDet.Dag.encode` uses; each caller family fixes one (JSON-encode hash).
 set_option linter.concreteInstances false in
 /-- Checked selected-sign evidence passes literal scalar replay with finite
 coverage of the actual polynomial and graph coefficients. A partial reader

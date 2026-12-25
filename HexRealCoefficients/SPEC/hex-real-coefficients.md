@@ -161,10 +161,10 @@ The paths, each with the lemma that closes its proof term, are:
   comparison, and for a non-strict comparison or a disequality
   `Purify.Standard.le_of_lt`, `ne_of_lt` or `ne_of_gt` concludes the goal.
 
-`HexRealCoefficients.Tactic` registers no handler; `Tactic.handle` and
-`Tactic.proveSource` run only through `CommonTactic.dispatch`. The supported
-import surfaces are `HexRealCoefficients.Basic` and `HexRealCoefficients`, and
-both register `CommonTactic.dispatch`.
+`HexRealCoefficients.Tactic` registers no handler. The supported import
+surfaces are `HexRealCoefficients.Basic` and `HexRealCoefficients`, and both
+register `CommonTactic.dispatch`, which calls `Tactic.handle` or
+`Tactic.proveSource` when the common-field frontend declines.
 
 A refutation on the selected-root path closes on
 `FieldBuild.Result.forall_formula` or `FieldBuild.Result.exists_formula`
