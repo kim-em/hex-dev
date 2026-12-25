@@ -1217,7 +1217,8 @@ private def disjunctive {n : Nat} (original : Expr)
 
 /-- Select proof construction before search. The direct containment path uses
 ordinary nonlinear arithmetic; the cell path checks a complete finite proposal. -/
-private def buildCore (prepared : Prepared) : MetaM Certificate := do
+private def buildCore (prepared : Prepared) (skipCells : Bool := false)
+    (cellsFailed : Option (IO.Ref Bool) := none) : MetaM Certificate := do
   let sourceFormula ← FieldRuntime.evalFormula prepared.source.coefficients.size prepared.source.formula
   let .quant quantifier (.matrix formula) := sourceFormula |
     throwError "rcf: expected one real quantifier over a matrix"
@@ -1241,29 +1242,17 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
   -- use cells.
   let cells := !explicitWitness && (2 < degree ||
     (quantifier == .existsReal && 1 < equations && rootEquation) ||
-    (quantifier == .existsReal && 1 < degree && (tie || witnessFails prepared formula)) ||
-    (prepared.extended && quantifier == .forallReal && cellQuadratic formula))
+    (quantifier == .existsReal && 1 < degree && (tie || witnessFails prepared formula)))
   if cells then
     return ← buildPolynomial prepared formula quantifier
-  -- Preserve only source variables and the hypotheses used by its checked
-  -- alias equivalence. Unrelated caller hypotheses cannot settle the search.
-  let roots := #[prepared.source.original, prepared.source.proof,
-    prepared.source.formula, prepared.source.valuation]
-  let used ← (roots.foldl (fun used e => Lean.collectFVars used e) {}).addDependencies
-  -- Without retained hypotheses the bound facts are consistent, so direct
-  -- containment can prove a disjunction only if `norm_num` removes it. Cells
-  -- come first; only a failure of the request (`retried`) falls back to direct
-  -- containment, the maximum recursion depth and a repeated root included. An
-  -- interruption, heartbeat exhaustion, a final verdict and a failed validation or
-  -- invariant stand. A remainder-chain work failure, or the maximum recursion depth,
-  -- is reported if direct containment then fails its request too.
-  let assumes ← used.fvarIds.anyM fun fvarId => do isProp (← fvarId.getType)
-  let mut guarded : Option Exception := none
-  let mut exhausted : Option Exception := none
-  if quantifier == .forallReal && !assumes && disjunctive prepared.source.original formula then
+  -- Cells first for an extended-pass quadratic, and for a universal disjunction with
+  -- linear atoms and no retained caller hypothesis, as below; only a failure of the
+  -- request (`retried`), the maximum recursion depth and a repeated root included, is
+  -- returned for a fallback to direct containment. An interruption, heartbeat
+  -- exhaustion, a final verdict and a failed validation or invariant stand.
+  let cellsFirst : MetaM (Except Exception Certificate) := do
     let saved ← saveState
-    let proved : Except Exception Certificate ← tryCatchRuntimeEx
-      (Except.ok <$> buildPolynomial prepared formula quantifier)
+    tryCatchRuntimeEx (Except.ok <$> buildPolynomial prepared formula quantifier)
       fun error => do
         if ← final error then throw error
         recover error
@@ -1272,11 +1261,45 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
         unless retried error do throw error
         saved.restore
         pure (Except.error error)
-    match proved with
+  -- A quadratic's cells fail, for instance, when monomial-wise interval evaluation of
+  -- a sign key such as `16 c ^ 2 - (224/5) c + 784/25` (that is, `16 (c - 7/5) ^ 2`)
+  -- over the bounds of `c` contains zero: with a fixed-width registration finer
+  -- requests leave the provider's interval, and so this dependency, in place; direct
+  -- containment needs only the bounds of `c`. A successful
+  -- quadratic certificate is returned before direct containment is set up. A failure
+  -- of the cells fails the request, recorded in `cellsFailed`, so the next request
+  -- tries them again; direct containment runs once, after the last request or after a
+  -- repeated root, which ends the requests (`skipCells`, see `handleCore`).
+  let quadratic := !explicitWitness && prepared.extended && quantifier == .forallReal &&
+    cellQuadratic formula
+  if quadratic && !skipCells then
+    match ← cellsFirst with
     | .ok certificate => return certificate
     | .error error =>
-      if depthError error then exhausted := some error
-      if taggedWith chainWorkTag error then guarded := some error
+      if let some failed := cellsFailed then failed.set true
+      throw error
+  -- Preserve only source variables and the hypotheses used by its checked
+  -- alias equivalence. Unrelated caller hypotheses cannot settle the search.
+  let roots := #[prepared.source.original, prepared.source.proof,
+    prepared.source.formula, prepared.source.valuation]
+  let used ← (roots.foldl (fun used e => Lean.collectFVars used e) {}).addDependencies
+  -- Without retained hypotheses the bound facts are consistent, so direct
+  -- containment can prove a disjunction only if `norm_num` removes it.
+  let mut failure : Option Exception := none
+  if !quadratic then
+    let assumes ← used.fvarIds.anyM fun fvarId => do isProp (← fvarId.getType)
+    if quantifier == .forallReal && !assumes && disjunctive prepared.source.original formula then
+      match ← cellsFirst with
+      | .ok certificate => return certificate
+      | .error error => failure := some error
+  -- If direct containment then fails its request too without reaching the maximum
+  -- recursion depth, a remainder-chain work failure of the disjunction's cells is
+  -- reported; see the final match.
+  let mut guarded : Option Exception := none
+  let mut exhausted : Option Exception := none
+  if let some error := failure then
+    if depthError error then exhausted := some error
+    if taggedWith chainWorkTag error then guarded := some error
   -- Its searches fail only the request (`prove`); an invariant failure stands.
   let contain : MetaM Certificate := do
     let vars := (← getLCtx).getFVarIds.map mkFVar
@@ -1326,10 +1349,11 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
           trace[Hex.RCF.Finite] "direct bounds over coefficient variables failed; retrying the original statement"
           after error (close #[])
       return ⟨prepared, ← mkAppM ``Iff.mpr #[prepared.source.proof, ← direct]⟩
-  -- A saved work failure is reported if direct containment fails the request, from
-  -- its setup on; the maximum recursion depth and an error that stands are reported
-  -- themselves. After the maximum recursion depth in construction or verdict replay,
-  -- the first is reported if direct containment fails its request (`after`).
+  -- A saved cell failure (`guarded`) is reported if direct containment fails the
+  -- request, from its setup on; the maximum recursion depth of direct containment and
+  -- an error that stands are reported themselves. When there is no guarded failure,
+  -- after the maximum recursion depth in construction or verdict replay, the first is
+  -- reported if direct containment fails its request (`after`).
   match guarded, exhausted with
   | some guard, _ => tryCatchRuntimeEx contain fun error => do
       recover error
@@ -1338,8 +1362,12 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
   | none, some first => after first contain
   | none, none => contain
 
-/-- Construct a finite proof transactionally from checked preparation data. -/
-def build (prepared : Prepared) : MetaM Certificate := transaction (buildCore prepared)
+/-- Construct a finite proof transactionally from checked preparation data. With
+`skipCells`, an extended-pass universal quadratic skips its cells for direct
+containment; a failure of its cells sets `cellsFailed`. -/
+def build (prepared : Prepared) (skipCells : Bool := false)
+    (cellsFailed : Option (IO.Ref Bool) := none) : MetaM Certificate :=
+  transaction (buildCore prepared skipCells cellsFailed)
 
 /-- Whether the extended pass of `handle` could build a different certificate
 from the same coordinates: a universal quadratic the routing rule sends to cells,
@@ -1680,7 +1708,11 @@ private def handleCore (exhausted : IO.Ref Bool) (shared : Option Shared) :
       MetaM (Except Exception Expr) := do
     let tried ← IO.mkRef (none : Option (Array Bounds))
     let mut failure : Option Exception := none
+    -- The finest request at which an extended-pass quadratic's cells failed, with
+    -- the cells' failure.
+    let mut finest : Option (Rat × Exception) := none
     for request in requests do
+      let cellsFailed ← IO.mkRef false
       let attempt : MetaM (Option Expr) := transaction do
         let prepared ← prepareCore target request (some source) extended shared
         let bounds := frozenBounds prepared
@@ -1688,7 +1720,7 @@ private def handleCore (exhausted : IO.Ref Bool) (shared : Option Shared) :
         -- certificate would not change, so skip it but keep refining.
         if (← tried.get) == some bounds then return none
         tried.set (some bounds)
-        let certificate ← build prepared
+        let certificate ← build prepared (cellsFailed := some cellsFailed)
         return some (← check prepared.source certificate prepared.request)
       let saved ← saveState
       let outcome ← tryCatchRuntimeEx (Except.ok <$> attempt) fun error => do
@@ -1713,8 +1745,34 @@ private def handleCore (exhausted : IO.Ref Bool) (shared : Option Shared) :
             else error
           | other => other
         if depthError error then depth.set true
+        if ← cellsFailed.get then finest := (request, ·) <$> failure
         -- A repeated root of the cell radical fails at every request.
         if taggedWith repeatedTag error then break
+    -- Direct containment once, at the finest request whose cells failed, the request
+    -- of a repeated root included. If it fails its request too, the cells' failure is
+    -- reported, or the maximum recursion depth that direct containment reached.
+    -- `handle` reruns once the deferred enclosures are proved.
+    if ← Shared.deferred shared then finest := none
+    if let some (request, cellsFailure) := finest then
+      let attempt : MetaM Expr := transaction do
+        let prepared ← prepareCore target request (some source) extended shared
+        let certificate ← build prepared (skipCells := true)
+        check prepared.source certificate prepared.request
+      let outcome ← tryCatchRuntimeEx (Except.ok <$> attempt) fun error => do
+        if ← final error then throw error
+        recover error
+        pure (.error error)
+      match outcome with
+      | .ok proof => return .ok proof
+      | .error error =>
+        unless retried error do throw error
+        failure := some cellsFailure
+        if depthError error then
+          depth.set true
+          failure := some <| match error with
+            | .error ref message =>
+              if error.isMaxRecDepth then .error ref (.tagged depthTag message) else error
+            | other => other
     return .error (failure.getD (.error .missing m!"rcf: no provider request was attempted"))
   -- Maximal coordinates first, so every goal they prove keeps its proof. Only
   -- then split shared registered subjects, which exposes exact identities such
@@ -1741,10 +1799,13 @@ private def handleCore (exhausted : IO.Ref Bool) (shared : Option Shared) :
     throw (← report)
   match ← refine split (extended := true) with
   | .ok proof => return .proved proof
-  -- Report the maximal coordinates' failure, as before splitting existed.
-  | .error _ =>
+  -- Report the maximal coordinates' failure, then the extended pass's when it differs.
+  | .error extendedError =>
     exhausted.set true
-    throw (← report)
+    let failure ← report
+    let message ← extendedError.toMessageData.toString
+    if message == (← firstError.toMessageData.toString) then throw failure
+    throw <| appendNote failure m!"rcf: the extended pass failed: {extendedError.toMessageData}"
 
 /-- Solve a reduced target without recursing into this handler: by the
 enclosure-based proof, or, when the reduction removed every registered
