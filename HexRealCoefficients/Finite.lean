@@ -602,8 +602,11 @@ private partial def root (cache : Cache) (entries : Array (Name × Expr)) (reque
   -- Monotonicity of the root needs a nonnegative base enclosure. Otherwise, as before
   -- this enclosure existed, the power is enclosed algebraically, which succeeds when
   -- the base is algebraic after source lowering. Interruptions, heartbeat exhaustion
-  -- (`recover`), runtime and invariant errors propagate.
+  -- (`recover`), runtime and invariant errors propagate. On a fallback the Lean state
+  -- and the enclosure cache are both restored, so no cached enclosure outlives the
+  -- auxiliary declarations of its proof.
   let saved ← saveState
+  let map ← cache.map.get
   try
     -- A registered subterm of the exponent is observed too.
     observed cache entries request (← rootOf request source exponent
@@ -612,6 +615,7 @@ private partial def root (cache : Cache) (entries : Array (Name × Expr)) (reque
     recover ex
     if ex.isRuntime || Hex.RCF.invariant ex then throw ex
     saved.restore
+    cache.map.set map
     algebraic cache entries request source
 
 /-- Enclose `source`, using `request` for provider and algebraic enclosures. A

@@ -800,6 +800,10 @@ example : ∀ x : ℝ, x ^ 2 + Real.pi ^ (1 / 65 : ℝ) > 0 := by rcf
 #guard_msgs (whitespace := lax) in
 example : ∀ x : ℝ, x ^ 2 + Real.pi ^ (2 / 3 : ℝ) > 0 := by rcf
 
+-- The base `π - π` is enclosed by the zero singleton, and so is its root.
+theorem rootZero : ∀ x : ℝ,
+    x ^ 2 + (Real.pi - Real.pi) ^ (1 / 3 : ℝ) ≥ 0 ∧ x ^ 2 + Real.pi ^ (1 / 3 : ℝ) > 0 := by rcf
+
 -- `π ^ (1 / 3) < 3 / 2`: the false sentence is not proved.
 example : True := by
   fail_if_success

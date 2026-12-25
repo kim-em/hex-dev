@@ -854,11 +854,15 @@ selected-field presentation. The extended pass tries to enclose it from the base
 monotonicity of the root (`Contains.sqrt`, `Contains.rpow`), rounded outward to
 a dyadic grid of width at most a quarter of the request, finer when a positive
 base bound needs it; identities such as `(√π) ^ 2 = π` are not used. For a real
-power, `Coefficients.rootDegree` reads `n` from the exponent, `norm_num` proves
-the exponent equal to `1 / n`, and the base's enclosure must have a nonnegative
-lower bound; otherwise the request fails, so a negative base such as
-`(-π) ^ (1 / 3 : ℝ)` has no enclosure. The claims of providers matched in the
-exponent are frozen as observations too. It is a separate coordinate when
+power, `Coefficients.rootDegree` reads `n` from the exponent, with
+`1 ≤ n ≤ 64`, `norm_num` proves the exponent equal to `1 / n`, and the base's
+enclosure must have a nonnegative lower bound. If this enclosure fails, the power
+is enclosed algebraically, as in the first pass; so a negative base such as
+`(-π) ^ (1 / 3 : ℝ)` has no enclosure, while a base that is algebraic only after
+source lowering keeps its algebraic enclosure. A successful root enclosure is
+not compared with the algebraic one, so for such a base it may be the looser of
+the two. The claims of providers matched in the exponent are frozen as
+observations too. It is a separate coordinate when
 coordinate collection reaches it alone; in `√π + 1` the coordinate is the whole
 sum, whose enclosure encloses `√π` recursively. As for exact-handler deferral, the goal's syntax
 decides, so a registered algebraic alias under a root keeps the exact algebraic
