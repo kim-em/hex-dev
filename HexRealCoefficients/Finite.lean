@@ -599,10 +599,11 @@ private partial def root (cache : Cache) (entries : Array (Name × Expr)) (reque
     return ← sqrtOf request source (← enclose cache entries request e.appArg!)
   let some (base, exponent) ← realPowerParts? e |
     throwInvariant "rcf: a root coordinate is neither a square root nor a real power"
-  -- Monotonicity of the root needs a nonnegative base enclosure. Otherwise, as before
-  -- this enclosure existed, the power is enclosed algebraically, which succeeds when
-  -- the base is algebraic after source lowering. Interruptions, heartbeat exhaustion
-  -- (`recover`), runtime and invariant errors propagate. On a fallback the Lean state
+  -- Monotonicity of the root needs a nonnegative base enclosure. After a failure of
+  -- this request (`retried`), as before this enclosure existed, the power is enclosed
+  -- algebraically, which succeeds when the base is algebraic after source lowering.
+  -- Interruptions, heartbeat exhaustion (`recover`), runtime and invariant errors, and
+  -- every other failure propagate. On a fallback the Lean state
   -- and the enclosure cache are both restored, so no cached enclosure outlives the
   -- auxiliary declarations of its proof.
   let saved ← saveState
@@ -613,7 +614,7 @@ private partial def root (cache : Cache) (entries : Array (Name × Expr)) (reque
       (← enclose cache entries request base))
   catch ex =>
     recover ex
-    if ex.isRuntime || Hex.RCF.invariant ex then throw ex
+    if ex.isRuntime || Hex.RCF.invariant ex || !retried ex then throw ex
     saved.restore
     cache.map.set map
     algebraic cache entries request source

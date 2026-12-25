@@ -856,8 +856,8 @@ a dyadic grid of width at most a quarter of the request, finer when a positive
 base bound needs it; identities such as `(√π) ^ 2 = π` are not used. For a real
 power, `Coefficients.rootDegree` reads `n` from the exponent, with
 `1 ≤ n ≤ 64`, `norm_num` proves the exponent equal to `1 / n`, and the base's
-enclosure must have a nonnegative lower bound. If this enclosure fails, the power
-is enclosed algebraically, as in the first pass; so a negative base such as
+enclosure must have a nonnegative lower bound. If this enclosure fails the
+request, the handler tries the algebraic enclosure of the first pass instead; so a negative base such as
 `(-π) ^ (1 / 3 : ℝ)` has no enclosure, while a base that is algebraic only after
 source lowering keeps its algebraic enclosure. A successful root enclosure is
 not compared with the algebraic one, so for such a base it may be the looser of
