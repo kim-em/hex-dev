@@ -766,22 +766,28 @@ symbolic, the conclusion existentially quantifies their real realizations
 as well. Fixed real constants remain fixed. An infinitesimal literal alone
 cannot discharge this existential.
 
-For native towers this is `Hex.RealClosure.Tower.Sample.realize`
-(`HexRealClosureTheory/SampleRealize.lean`). For every cell `region` of a complete family
-`Sample.family parent Q` and every model of `parent` in a real closed ordered field, taken
-as `ℝ` here, it gives one point `x` with `region.Mem original x`, at which the sample's
-native membership check `region.sample.cell.contains` succeeds, and both its ordinary
-signs `region.sample.signs Q` and its infinitesimal signs `region.localSigns Q` equal the
-signs of the interpreted members of `Q` at `x`. `Region.Mem` is the strict inequality at
-each finite boundary, omits it at an infinite one, and is equality with the root for a
-section. The model interprets the tower's base and adjoined roots in that one ordered
-field, so boundaries and coefficients are read through a single ordered embedding. The
-symbolic-parameter clause is not covered: a native `Sample` has no symbolic parameters,
-and stating that clause needs a data shape for samples over a symbolic parameter, which
-does not exist (`reports/deferrals/HexRealClosureTheory.md`). Of the theorems listed under
+For native towers, `Hex.RealClosure.Tower.Sample.realize`
+(`HexRealClosureTheory/SampleRealize.lean`) proves the joint membership-and-sign
+conclusion over a supplied model. For every cell `region` of a complete family
+`Sample.family parent Q` and every model `original : Model parent K` in a real closed
+ordered field `K`, taken as `ℝ` here, it gives one point `x` with `region.Mem original x`,
+at which the sample's native membership check `region.sample.cell.contains` succeeds, and
+both its ordinary signs `region.sample.signs Q` and its infinitesimal signs
+`region.localSigns Q` equal the signs of the interpreted members of `Q` at `x`.
+`Region.Mem` is the strict inequality at each finite boundary, omits it at an infinite one,
+and is equality with the root for a section. The parameter equations, root selections and
+guards that interpret `Q` are laws of the hypothesis `original`, not conclusions of the
+theorem: the arithmetic and sign fields of `Tower.Model`
+(`HexRealClosureTheory/TowerModel.lean:38-60`) and, for each boundary, its selected root
+through `Root.denote_selection` (`HexRealClosureTheory/TowerRoots.lean:51`).
+The symbolic-parameter clause is not covered. The parent's base may contain
+infinitesimals, and the deferred statement realizes those symbolic parameters at real values
+jointly with the interpretation obligations above and the cell's signs. Stating it needs a
+data shape for samples over a symbolic parameter, which does not exist
+(`reports/deferrals/HexRealClosureTheory.md`). Of the theorems listed under
 `Sample.specialize` below, `Specialize.realizeReplay` takes an ordered embedding into `ℝ`
 and a checked single-level replay, and `Specialize.exists_nested_selected` a descriptor
-and sign evidence over `RationalFn (RationalFn ℝ)`; neither covers that clause either.
+and sign evidence over `RationalFn (RationalFn ℝ)`; neither covers that clause.
 
 For `r+ε`, with `r` real and coefficients interpreted in `ℝ`, write the finite
 Taylor polynomial `q(r+t)=∑ cⱼ tʲ`. A nonzero `q` has a first nonzero `cₖ`;
@@ -2203,7 +2209,7 @@ its native check, or why no runtime check exists.
   `sqrt(ε)` and checks the retained root.
 - The bounded sector between two roots: `cell_kinds` in `KernelIsolation` kernel-checks the
   cell kinds of a section, both rays and the whole line. The bounded sector is proved generically in
-  `HexRealClosureTheory/LocalSampleTests.lean:93` and run natively in
+  `HexRealClosureTheory/LocalSampleTests.lean:97` and run natively in
   `conformance/HexRealClosure/LocalSampleTests.lean:125` (`#eval run`).
 - Joint nested realization: there is no kernel instance of `Nested.export?`. The concrete run is `#eval run` in
   `adapters/HexRealClosureTheory/SampleExportTests.lean:222`; `export_holds` proves the

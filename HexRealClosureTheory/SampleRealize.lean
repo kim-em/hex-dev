@@ -15,9 +15,10 @@ public section
 one point of the cell in a real closed model of the parent context at which every input
 polynomial takes the sign recorded by the cell's sample. The recorded signs are both the
 ordinary sample signs `Sample.signs` and the infinitesimal signs `Region.localSigns`. With the
-model taken in `ℝ`, this is the non-symbolic `Sample.realize` contract of the SPEC: the point
-lies strictly between the finite boundaries (a section's point is its root), and an infinite
-endpoint imposes no inequality. -/
+model taken in `ℝ`, this is the joint membership-and-sign conclusion of the SPEC's
+`Sample.realize` over a supplied model: the point lies strictly between the finite boundaries
+(a section's point is its root), and an infinite endpoint imposes no inequality. The root
+selections and arithmetic laws that interpret the polynomials are laws of the model. -/
 
 namespace Hex.RealClosure.Tower.Sample
 variable {registry : BaseContext.Registry} {parent : Context registry} {K : Type u}
