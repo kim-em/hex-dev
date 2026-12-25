@@ -753,11 +753,7 @@ There is no embedding of its full non-Archimedean field into `ℝ`.
 A sector certificate includes boundary order and completeness/adjacency:
 no nonzero member of `Q` has a root in the open cell. Zero polynomials retain
 zero sign. It records the sample's strict cell membership and all requested
-signs. `Sample.realize` (remaining; no declaration has this name; of the theorems
-listed under `Sample.specialize` below, `Specialize.realizeReplay` takes an ordered
-embedding into `ℝ` and a checked single-level replay, `Specialize.exists_nested_selected`
-a descriptor and sign evidence over `RationalFn (RationalFn ℝ)`, and the others a native
-tower with a base realization; none covers the symbolic-parameter clause) concludes
+signs. `Sample.realize` concludes
 
 ```text
 ∃ x : ℝ, a < x ∧ x < b ∧
@@ -769,6 +765,30 @@ root selections and guards used to interpret `Q`; if those parameters are
 symbolic, the conclusion existentially quantifies their real realizations
 as well. Fixed real constants remain fixed. An infinitesimal literal alone
 cannot discharge this existential.
+
+For native towers, `Hex.RealClosure.Tower.Sample.realize`
+(`HexRealClosureTheory/SampleRealize.lean`) proves the joint membership-and-sign
+conclusion over a supplied model. For every cell `region` of a complete family
+`Sample.family parent Q` and every model `original : Model parent K` in a real closed
+ordered field `K`, taken as `ℝ` here, it gives one point `x` with `region.Mem original x`,
+at which the sample's native membership check `region.sample.cell.contains` succeeds, and
+both its ordinary signs `region.sample.signs Q` and its infinitesimal signs
+`region.localSigns Q` equal the signs of the interpreted members of `Q` at `x`.
+`Region.Mem` is the strict inequality at each finite boundary, omits it at an infinite one,
+and is equality with the root for a section. The parameter equations, root selections and
+guards that interpret `Q` are laws of the hypothesis `original`, not conclusions of the
+theorem: the arithmetic and sign fields of `Tower.Model`
+(`HexRealClosureTheory/TowerModel.lean:38-61`) and, for each boundary, its selected root
+through `Root.denote_selection` (`HexRealClosureTheory/TowerRoots.lean:51`).
+The symbolic-parameter clause is not covered. The parent's base may contain
+infinitesimals, and the deferred statement realizes those symbolic parameters at real values
+jointly with the interpretation obligations above and the cell's signs. Native samples over
+such a parent exist; what does not exist is a data shape recording, for a sample over a
+symbolic parameter, the finite evidence of that joint real realization, so the clause has no
+statement yet (`reports/deferrals/HexRealClosureTheory.md`). Of the theorems listed under
+`Sample.specialize` below, `Specialize.realizeReplay` takes an ordered embedding into `ℝ`
+and a checked single-level replay, and `Specialize.exists_nested_selected` a descriptor
+and sign evidence over `RationalFn (RationalFn ℝ)`; neither covers that clause.
 
 For `r+ε`, with `r` real and coefficients interpreted in `ℝ`, write the finite
 Taylor polynomial `q(r+t)=∑ cⱼ tʲ`. A nonzero `q` has a first nonzero `cₖ`;
@@ -2190,7 +2210,7 @@ its native check, or why no runtime check exists.
   `sqrt(ε)` and checks the retained root.
 - The bounded sector between two roots: `cell_kinds` in `KernelIsolation` kernel-checks the
   cell kinds of a section, both rays and the whole line. The bounded sector is proved generically in
-  `HexRealClosureTheory/LocalSampleTests.lean:93` and run natively in
+  `HexRealClosureTheory/LocalSampleTests.lean:97` and run natively in
   `conformance/HexRealClosure/LocalSampleTests.lean:125` (`#eval run`).
 - Joint nested realization: there is no kernel instance of `Nested.export?`. The concrete run is `#eval run` in
   `adapters/HexRealClosureTheory/SampleExportTests.lean:222`; `export_holds` proves the
