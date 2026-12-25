@@ -22,7 +22,7 @@ open Hex.RealFormula (QF Quantifier)
 /-- An atom whose compiled query is `constant + slope * X`, with its root at
 `points[index]`. -/
 structure Linear (n : Nat) where
-  /-- The source atom. -/
+  /-- The polynomial compared with zero in the source atom. -/
   atom : RealFormula.Poly (n + 1)
   /-- The constant coefficient of the compiled query. -/
   constant : Rat
@@ -34,7 +34,7 @@ structure Linear (n : Nat) where
 /-- Linear atoms, their sorted rational roots, and the cell certificate of the
 remaining atoms. -/
 structure Certificate (n : Nat) where
-  /-- The linear atoms. -/
+  /-- The linear entries, keyed by source atom polynomial. -/
   linear : Array (Linear n)
   /-- Strictly increasing rational breakpoints containing every recorded linear root. -/
   points : Array Rat

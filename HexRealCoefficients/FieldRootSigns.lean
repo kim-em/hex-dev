@@ -16,13 +16,13 @@ namespace Hex.RCF.RealCoefficients.FieldRootSigns
 
 open Hex Hex.RealFormula
 
-/-- One row of a root-sign table: a formula atom with one sign certificate per isolated
-root. -/
+/-- One row of a root-sign table, keyed by a formula atom's polynomial, with one sign
+certificate per isolated root. -/
 structure Entry (E : Type u) (Ctx : Type v) (n roots : Nat)
     [Zero E] [DecidableEq E] where
-  /-- The formula atom. -/
+  /-- The polynomial compared with zero in the formula atom. -/
   atom : RealFormula.Poly n
-  /-- The sign certificate of the atom at each isolated root. -/
+  /-- A certificate for the sign of that polynomial at each isolated root. -/
   evidence : Vector (TarskiCertificate E E Ctx) roots
 
 /-- Root-sign rows for the atoms of one formula. -/
@@ -37,7 +37,7 @@ variable {E : Type u} {Ctx : Type v} {n roots : Nat}
 variable [Zero E] [DecidableEq E] [One E] [Add E] [Sub E] [Mul E]
 variable [NatCast E] [DecidableEq Ctx]
 
-/-- `row` is the row for `atom`. -/
+/-- Whether `row.atom` equals the supplied polynomial. -/
 @[expose] def sameAtom (atom : RealFormula.Poly n) (row : Entry E Ctx n roots) : Bool :=
   if row.atom = atom then true else false
 

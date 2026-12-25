@@ -298,8 +298,8 @@ theorem powGuarded_ok (limits : Limits) (a : E) :
         simp only [pure_ok, ok_bind, powStep, guardBits_ok bits, mulGuarded_ok work,
           even, ↓reduceIte, guardBits_ok bits2, mulGuarded_ok work2]
 
-/-- `divGuarded` returns `a * b⁻¹` when the inverse, its computation, the product, and the
-result are all within `limits`. -/
+/-- `divGuarded` returns `a * b⁻¹` when the inversion and multiplication estimates fit
+`limits.work` and the inverse and quotient coordinate sizes fit `limits.bits`. -/
 theorem divGuarded_ok {limits : Limits} {a b : E}
     (bits : PolyQuot.coordinateBits b⁻¹ ≤ limits.bits)
     (work : PolyQuot.inverseBits b ≤ limits.work)
