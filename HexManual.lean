@@ -51,6 +51,7 @@ import HexManual.Chapters.HexOrderedFn
 import HexManual.Chapters.HexSturm
 import HexManual.Chapters.HexSignDet
 import HexManual.Chapters.HexRealClosure
+import HexManual.Chapters.HexRealCoefficients
 import HexManual.Chapters.HexRealCoefficientsSamples
 import HexManual.Chapters.HexLatticeEnum
 import HexManual.Chapters.HexIntFactor
@@ -233,6 +234,8 @@ here to keep the reference chapters above focused on the released libraries.
 {include 2 HexManual.Chapters.HexSignDet}
 
 {include 2 HexManual.Chapters.HexRealClosure}
+
+{include 2 HexManual.Chapters.HexRealCoefficients}
 
 {include 2 HexManual.Chapters.HexRealCoefficientsSamples}
 
