@@ -17,8 +17,10 @@ is the singleton zero. -/
 namespace Hex.RCF.RealCoefficients.PolynomialBounds
 open Hex.OrderedFn.Oracle
 
-scoped instance : One Bounds := ⟨Bounds.singleton 1⟩
-scoped instance : Mul Bounds := ⟨Bounds.mul⟩
+/-- The singleton enclosure of `1`. -/
+scoped instance instOneBounds : One Bounds := ⟨Bounds.singleton 1⟩
+/-- Interval multiplication of enclosures (`Bounds.mul`). -/
+scoped instance instMulBounds : Mul Bounds := ⟨Bounds.mul⟩
 
 open scoped Hex.RCF.RealCoefficients.PolynomialBounds
 

@@ -16,7 +16,9 @@ namespace Hex.RCF.RealCoefficients.Specialize
 
 open Hex.RealFormula HexPolyTheory.Interpret
 
-local instance : CommRing (DensePoly RealAlgebraicNumber) := HexPolyTheory.denseCommRing
+/-- The Mathlib ring structure on dense polynomials over real algebraic numbers. -/
+local instance instCommRingDensePolyCarrier :
+    CommRing (DensePoly RealAlgebraicNumber) := HexPolyTheory.denseCommRing
 
 theorem toReal_eq_zero (a : RealAlgebraicNumber) :
     a.toReal = 0 ↔ a = 0 := by
