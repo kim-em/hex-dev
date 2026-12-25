@@ -806,8 +806,8 @@ example : True := by
     have : ∀ x : ℝ, x ^ 2 + (Real.pi ^ (1 / 3 : ℝ) - 3 / 2) > 0 := by rcf
   trivial
 
--- The root bounds' side conditions are checked: `(3 / 2) ^ 3 > 3` refutes this lower
--- bound, while `[1, 2]` is accepted.
+-- The root bounds' side conditions are checked: `(3 / 2) ^ 3 > 3` refutes the lower
+-- bound `3 / 2` and `(3 / 2) ^ 3 < 4` the upper bound `3 / 2`, while `[1, 2]` is accepted.
 /--
 error: Tactic `decide` proved that the proposition
   0 ≤ { lower := mkRat 3 2, upper := 2, ordered := ⋯ }.lower ∧
@@ -817,6 +817,17 @@ is false
 #guard_msgs in
 example (h : Hex.OrderedFn.Oracle.Contains ⟨3, 4, by decide⟩ Real.pi) :
     Hex.OrderedFn.Oracle.Contains ⟨mkRat 3 2, 2, by decide⟩ (Real.pi ^ (1 / ((3 : ℕ) : ℝ))) :=
+  Hex.RCF.RealCoefficients.Contains.rpow h (by decide) _ (by decide) (by decide) (by decide)
+
+/--
+error: Tactic `decide` proved that the proposition
+  0 ≤ { lower := 1, upper := mkRat 3 2, ordered := ⋯ }.upper ∧
+    { lower := 3, upper := 4, ordered := ⋯ }.upper ≤ { lower := 1, upper := mkRat 3 2, ordered := ⋯ }.upper ^ 3
+is false
+-/
+#guard_msgs in
+example (h : Hex.OrderedFn.Oracle.Contains ⟨3, 4, by decide⟩ Real.pi) :
+    Hex.OrderedFn.Oracle.Contains ⟨1, mkRat 3 2, by decide⟩ (Real.pi ^ (1 / ((3 : ℕ) : ℝ))) :=
   Hex.RCF.RealCoefficients.Contains.rpow h (by decide) _ (by decide) (by decide) (by decide)
 
 example (h : Hex.OrderedFn.Oracle.Contains ⟨3, 4, by decide⟩ Real.pi) :

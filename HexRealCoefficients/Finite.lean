@@ -79,8 +79,9 @@ structure Prepared where
   named source. Universal and explicit-equality goals use `none`. A hand-built
   default-witness preparation must supply this checked enclosure. -/
   witness : Option Enclosure := none
-  /-- The second pass of `handle`: split coordinates, square-root enclosures
-  of registered non-algebraic radicands and the quadratic routing rule. The
+  /-- The second pass of `handle`: split coordinates, square-root and reciprocal
+  real-power enclosures of registered non-algebraic bases and the quadratic
+  routing rule. The
   first pass, with this `false`, is the method selection without them. -/
   extended : Bool := false
   /-- Each source divisor paired with a proof that it is nonzero. -/
@@ -390,17 +391,21 @@ where
       let y := ((n - 1) * x + m / x ^ (n - 1)) / n
       if y < x then go fuel y else x
 
-/-- Dyadic bounds for `x ^ (1 / n : ℝ)` from bounds for `x` with a nonnegative lower
-bound, rounded outward as in `sqrtBounds`: to a grid of width at most `request / 4`,
-finer when needed to keep a positive lower bound positive. -/
-private def rootBounds (request : Rat) (n : Nat) (a : Bounds) : Bounds :=
+/-- The binary exponent `e` of the grid `2 ^ (-e)` of `rootBounds`: of width at most
+`request / 4`, finer when needed to keep a positive lower bound of `x` positive. -/
+private def rootGrid (request : Rat) (n : Nat) (a : Bounds) : Nat :=
   -- The least `e` with `2 ^ e ≥ 4 / request`.
   let target := (4 / request).ceil.toNat
   let grid := if 2 ^ target.log2 < target then target.log2 + 1 else target.log2
   -- A positive lower bound `x ≥ 2 ^ (-s)` has `x ^ (1 / n) ≥ 2 ^ (-s / n)`; a finer
   -- grid keeps it positive.
   let small := if 0 < a.lower then (a.lower.den.log2 + 1) - a.lower.num.natAbs.log2 else 0
-  let scale : Nat := 2 ^ max grid (small / n + 2)
+  max grid (small / n + 2)
+
+/-- Dyadic bounds for `x ^ (1 / n : ℝ)` from bounds for `x` with a nonnegative lower
+bound, rounded outward to the grid of `rootGrid`. -/
+private def rootBounds (request : Rat) (n : Nat) (a : Bounds) : Bounds :=
+  let scale : Nat := 2 ^ rootGrid request n a
   -- `natRoot` is at least the floor of the root: it is a lower endpoint when its
   -- power is at most the scaled bound, and otherwise `0` is.
   let lower : Rat := if a.lower ≤ 0 then 0 else
@@ -430,6 +435,8 @@ private def rootOf (request : Rat) (source exponent : Expr) (inner : Enclosure) 
   let n ← rootDegree exponent
   unless 0 ≤ inner.bounds.lower do
     throwRetry m!"rcf: the base of a real root has no nonnegative lower bound{indentExpr source}"
+  -- The scaled base endpoints, whose roots `rootBounds` computes, are bounded first.
+  endpointGuard (endpointBits inner.bounds + n * (rootGrid request n inner.bounds + 1))
   let bounds := rootBounds request n inner.bounds
   endpointGuard (endpointBits bounds)
   let literal ← boundsExpr bounds
@@ -592,9 +599,20 @@ private partial def root (cache : Cache) (entries : Array (Name × Expr)) (reque
     return ← sqrtOf request source (← enclose cache entries request e.appArg!)
   let some (base, exponent) ← realPowerParts? e |
     throwInvariant "rcf: a root coordinate is neither a square root nor a real power"
-  -- A registered subterm of the exponent is observed too.
-  observed cache entries request (← rootOf request source exponent
-    (← enclose cache entries request base))
+  -- Monotonicity of the root needs a nonnegative base enclosure. Otherwise, as before
+  -- this enclosure existed, the power is enclosed algebraically, which succeeds when
+  -- the base is algebraic after source lowering. Interruptions, heartbeat exhaustion
+  -- (`recover`), runtime and invariant errors propagate.
+  let saved ← saveState
+  try
+    -- A registered subterm of the exponent is observed too.
+    observed cache entries request (← rootOf request source exponent
+      (← enclose cache entries request base))
+  catch ex =>
+    recover ex
+    if ex.isRuntime || Hex.RCF.invariant ex then throw ex
+    saved.restore
+    algebraic cache entries request source
 
 /-- Enclose `source`, using `request` for provider and algebraic enclosures. A
 whole-subject provider takes priority; an ordinary failure computing its
