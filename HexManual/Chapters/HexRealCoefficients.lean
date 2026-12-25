@@ -43,14 +43,17 @@ The library imports Mathlib; there is no separate theory companion. Its
 computational part is producer code: coefficient conversion to a common
 number field, root isolation over that field, cell search and the numerical
 enclosure of registered constants. A wrong answer from the producers can make
-`rcf` fail, but not prove a false statement. Every proof replays a checked
-certificate in the kernel through one of the closing lemmas in
-{ref "hex-real-coefficients-correspondence"}[the Mathlib correspondence]. A
-registered constant enters only through its containment proof.
+`rcf` fail, but not prove a false statement. The kernel checks every proof.
+Each certificate format that the handlers replay closes through one of the
+lemmas in {ref "hex-real-coefficients-correspondence"}[the Mathlib correspondence];
+a goal closed by direct containment of registered constants is instead an
+ordinary proof over checked rational enclosures, with no fixed closing lemma.
+A registered constant enters only through its containment proof.
 
 ```lean
 theorem rc_sqrt_two :
-    ∀ x : ℝ, x ^ 2 + Real.sqrt 2 > 0 := by
+    ∀ x : ℝ,
+      x ^ 2 + Real.sqrt 2 > 0 := by
   rcf
 ```
 
@@ -81,14 +84,24 @@ and its subsection on {ref "hex-rcf-closed-coefficients"}[closed coefficient ari
 
 # Routing a goal
 
-Routing is per goal. {name}`Hex.RCF.RealCoefficients.CommonTactic.dispatch`
-runs both exact frontends: the common-field frontend, and for a goal whose one
-coefficient is a bare selected root with rational divisor guards,
-{name}`Hex.RCF.RealCoefficients.Tactic.proveSource`. A goal containing a
-registered constant that the exact frontends do not parse goes whole to
-{name}`Hex.RCF.RealCoefficients.Tactic.supplied`. Specialization of the goal
-polynomial to the common field and the ordinary real enclosures are described
-in {ref "hex-rcf-specialization-enclosures"}[specialization and ordinary real enclosures].
+Routing is per goal. The univariate `rcf` tries its registered handlers in
+name order; a proof or a failure ends the search, and a decline passes the
+goal on. {name}`Hex.RCF.RealCoefficients.CommonTactic.dispatch` runs first.
+Its common-field frontend declines before preparing the target when the
+target is not a candidate, or when `Registration.deferExact` selects the
+supplied frontend because the target contains a registered subject outside
+the exact syntax, such as `π`. That is an eligibility check, not a fallback
+after a failure. On such a decline `dispatch` calls `Tactic.handle`. When the
+frontend declines after a successful preparation, as for a goal whose one
+coefficient is a bare selected root with rational divisor guards, `dispatch`
+passes the prepared source to
+{name}`Hex.RCF.RealCoefficients.Tactic.proveSource`; an unsupported
+preparation declines. A goal that `dispatch` declines reaches
+{name}`Hex.RCF.RealCoefficients.Tactic.supplied`, which works from checked
+rational enclosures of the coefficients and may itself decline or fail.
+Specialization of the goal polynomial to the common field and the ordinary
+real enclosures are described in
+{ref "hex-rcf-specialization-enclosures"}[specialization and ordinary real enclosures].
 The {ref "hex-real-tactic-dispatch"}[HexRealTactic dispatcher] decides which
 method sees a goal at all.
 
@@ -195,8 +208,19 @@ The paths, each with the lemma that closes its proof term, are:
   closes the reduced target. When the registered-constant handler fails on the
   original target with a failure that admits a retry, and no shared enclosure
   is pending, it tries three reductions of that same target in turn, and the
-  first that proves it ends the search. The proof is transported back along
-  the rewrite.
+  first that proves it ends the search. `reduceRational` replaces the
+  eligible closed algebraic subterms whose value is rational by that value,
+  keeping registered subjects, with each equation proved by the exact
+  frontend (`AlgebraicBounds.rational?`); the result is proved by the
+  registered-constant handler again. The other two each call
+  `Relations.reduceLimit?`, one normalizing and one completing squares or
+  quartics, and skip a target whose rewrite could remove a divisor other
+  than a nonzero rational literal that is no registered subject;
+  `solveReduced` proves the rewritten target with the registered-constant
+  handler or, when that declines, with `Hex.RCF.proveRationalGoal`,
+  `CommonTactic.handle` and `Tactic.handle`, in that order. A reduced target
+  can therefore close by direct containment. The proof is transported back
+  along the rewrite.
 * separation of a closed comparison (front end) → for each half, the path
   above that `Hex.RCF.proveGoal` selects for that half, which may be direct
   containment. `Purify.Standard.lt_trans` composes the halves into a strict
@@ -217,10 +241,29 @@ that a goal they close is true. The kernel enforces it: the dispatcher checks
 each proof a handler returns against its target, as in
 {ref "hex-real-tactic-trust"}[HexRealTactic].
 
+Supporting lemmas on the common-field path are
+`CommonPresentation.checkPolynomials_sound`,
+`CommonPresentation.generator_eval`, `Field.literalRep_mk`,
+`Field.literalRep_real`, `FieldCells.checkIndex_eq`,
+`FieldCells.signs_checked`, `FieldCells.specialize`,
+`FieldQuery.cachedIndex_eq`, and `SquareRoot.selected` and
+`RationalRoot.selected` for the selected roots. The specialization of a
+polynomial at an authenticated real map evaluates by
+`RepresentationSpecialize.polynomial_eval`.
+
 # Tower samples
 
 The {ref "hex-real-coefficients-samples"}[tower-sample development] builds
 ordinary real samples over selected fields and infinitesimal towers. No
-handler reaches it. Its nested exporter has a completeness theorem,
-`Hex.RealClosure.Tower.Live.Collection.realizeClaimsWith`, stated with its
-hypotheses in the specification.
+handler reaches it. Outside the `rcf` paths, its nested exporter has a
+completeness theorem, `Hex.RealClosure.Tower.Live.Collection.realizeClaimsWith`
+(`adapters/HexRealClosureTheory/SampleExport.lean`). Its inputs are a
+collection, a lawful shared model of it, the final context's packings, and
+successful native checks of the final-context claims and of each owner's
+claims. It concludes that one reader satisfies the laws of
+`Collection.realizeReplayWith` for the obligations the checker reached, that
+the final-context claims hold at that reader, and that each owner's claims
+hold at the reader pulled back through that owner's retained inclusion.
+`Collection.realizeClaims` and `Collection.realizeReconciledClaims`
+specialize it to an actual ordered or reconciled gather, building the model
+from the successful gather.

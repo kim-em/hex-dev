@@ -10,11 +10,22 @@ With this library a goal may contain real algebraic numbers such as
 coefficients. They are read by the univariate method of
 [`hex-rcf`](https://github.com/leanprover/hex-rcf), and the other methods of
 [`hex-real-tactic`](https://github.com/kim-em/hex-dev/tree/main/HexRealTactic)
-see them after purification, as variables with rational bounds.
+see them after purification, as variables constrained by what purification
+knows about each term, such as the graph of `Real.sqrt` or bounds on `π`.
 `import HexRealCoefficients` is the one import for the whole `rcf` family: it
-brings in `hex-real-tactic` and the registration of `π`. The library imports
-Mathlib and has no separate theory companion: its correctness lemmas are in
-the library itself. The
+brings in `hex-real-tactic` and the registration of `π`. Besides those two
+libraries it is built on the exact arithmetic, root isolation and sign
+determination of
+[`hex-real-algebraic`](https://github.com/kim-em/hex-dev/tree/main/HexRealAlgebraic),
+[`hex-sturm`](https://github.com/kim-em/hex-dev/tree/main/HexSturm),
+[`hex-number-field`](https://github.com/leanprover/hex-number-field),
+[`hex-ordered-fn`](https://github.com/kim-em/hex-dev/tree/main/HexOrderedFn) and
+[`hex-real-closure`](https://github.com/kim-em/hex-dev/tree/main/HexRealClosure)
+with their theory companions, and on
+[`hex-berlekamp-zassenhaus-theory`](https://github.com/leanprover/hex-berlekamp-zassenhaus-theory),
+which supplies the irreducibility proofs for the defining polynomials of the
+coefficient fields. The library imports Mathlib and has no separate theory
+companion: its correctness lemmas are in the library itself. The
 [manual](https://kim-em.github.io/hex-dev/find/?domain=Verso.Genre.Manual.section&name=hex-real-coefficients)
 explains the API with checked examples.
 
@@ -44,14 +55,13 @@ example : Real.pi < √10 := by rcf
   and a proof that the approximations contain it.
 - Routing is per goal. `CommonTactic.dispatch` runs the exact frontends: a
   goal whose one coefficient is a bare selected root (`Selected.real` or
-  `Selected.field`) with
-  rational divisor guards is decided in the field of that root, and other
-  goals with exact algebraic coefficients are converted to a common number
-  field, where the goal's polynomial is specialized, its roots are isolated
-  and the sign conditions are decided on checked cells. A goal containing a
-  registered constant that the exact frontends do not parse goes whole to
-  `Tactic.supplied`, which decides it from checked rational enclosures of the
-  coefficients.
+  `Selected.field`) with rational divisor guards is decided in the field of
+  that root, and other goals with exact algebraic coefficients are converted
+  to a common number field, where the goal's polynomial is specialized, its
+  roots are isolated and the sign conditions are decided on checked cells. A
+  goal containing a registered subject outside the exact syntax, such as `π`,
+  is passed to `Tactic.supplied`, which works from checked rational enclosures
+  of the coefficients.
 - `HexRealCoefficients.Pi` registers `Real.pi`, enclosed by Mathlib's decimal
   bounds and, for finer requests, by Machin's formula. The umbrella imports it;
   `import HexRealCoefficients.Basic` gives the two handlers
