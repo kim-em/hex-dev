@@ -778,13 +778,14 @@ both its ordinary signs `region.sample.signs Q` and its infinitesimal signs
 and is equality with the root for a section. The parameter equations, root selections and
 guards that interpret `Q` are laws of the hypothesis `original`, not conclusions of the
 theorem: the arithmetic and sign fields of `Tower.Model`
-(`HexRealClosureTheory/TowerModel.lean:38-60`) and, for each boundary, its selected root
+(`HexRealClosureTheory/TowerModel.lean:38-61`) and, for each boundary, its selected root
 through `Root.denote_selection` (`HexRealClosureTheory/TowerRoots.lean:51`).
 The symbolic-parameter clause is not covered. The parent's base may contain
 infinitesimals, and the deferred statement realizes those symbolic parameters at real values
-jointly with the interpretation obligations above and the cell's signs. Stating it needs a
-data shape for samples over a symbolic parameter, which does not exist
-(`reports/deferrals/HexRealClosureTheory.md`). Of the theorems listed under
+jointly with the interpretation obligations above and the cell's signs. Native samples over
+such a parent exist; what does not exist is a data shape recording, for a sample over a
+symbolic parameter, the finite evidence of that joint real realization, so the clause has no
+statement yet (`reports/deferrals/HexRealClosureTheory.md`). Of the theorems listed under
 `Sample.specialize` below, `Specialize.realizeReplay` takes an ordered embedding into `ℝ`
 and a checked single-level replay, and `Specialize.exists_nested_selected` a descriptor
 and sign evidence over `RationalFn (RationalFn ℝ)`; neither covers that clause.
