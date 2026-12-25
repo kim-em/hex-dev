@@ -817,7 +817,42 @@ The leading block of `∀ x : ℝ` binders of the target, with the antecedents
 between them, is introduced first when the target has a term to purify, so
 that terms in those variables can be replaced. A term that depends on any
 other bound variable, under an `∃` or a nested quantifier, stays, and the
-methods refuse it as before.
+methods refuse it as before, except `|e|`, `max a b` and `min a b` under
+the standard instances, which are expanded in the target before the other
+terms are collected, antecedents of the leading block included. The target
+is read through `∧`, `∨`, `↔`, `¬`, `→`, `∀` and `∃`, and each real
+comparison through the standard polynomial operations of its sides, as the
+reifier reads them (a power only with a literal natural exponent, a
+quotient only by a closed scalar with a nonzero value), and the arguments
+of these three terms; a term inside another function or a nonstandard
+operation is not entered, nor a comparison under a nonstandard order. Each comparison holding one is rewritten by an
+equivalence, so the rewrite is valid at every position,
+under `¬`, on either side of `→` and `↔`, and under every quantifier. When
+the term is a whole side of `<` or `≤` (`>` and `≥` read reversed) the
+rewrite is direct, with no case split: `|t| < d` becomes `-d < t ∧ t < d`,
+`|t| ≤ d` becomes `-d ≤ t ∧ t ≤ d`, `d < |t|` becomes `d < t ∨ d < -t`,
+`d ≤ |t|` becomes `d ≤ t ∨ d ≤ -t`, and `max` and `min` become the
+conjunction or disjunction of the two comparisons (`max_lt_iff`,
+`le_max_iff` and the like). Every other position, `=` and `≠` and a term
+inside arithmetic, is split on the cases of the term's constraint in the
+table above: `P |t|` becomes `(0 ≤ t ∧ P t) ∨ (t < 0 ∧ P (-t))`, `P (max a
+b)` becomes `(b ≤ a ∧ P a) ∨ (a < b ∧ P b)` and `P (min a b)` becomes
+`(a ≤ b ∧ P a) ∨ (b < a ∧ P b)`, innermost term first, every syntactic
+occurrence of the term at once; when the abstracted comparison does not
+type-check, it is left in place. A split makes two copies of the
+comparison, each beside its case condition. At most 4 splits are made
+along one branch of a comparison, and at most 64 copies in the target: a
+split of a comparison of the target counts 2, a split of a copy 1 more,
+and a repeated comparison counts each time, so a comparison split k times
+on every branch counts 2^k. Direct rewrites count toward neither bound. Past
+either bound purification fails with `expanding |·|, max and min under
+binders needs more case splits than allowed`. A term in the leading
+block's variables or the context's locals is not expanded but purified as
+above, and the hypotheses are not expanded. A target whose leading block
+has a binder whose type mentions an earlier binder is not expanded. The
+report's parentheses then name `|·|, max and min under binders expanded in
+N steps`, the number of rewrites in the expanded target, after the
+purified terms.
 
 A proof of the purified goal proves the original goal by instantiating each
 `ρᵢ` with its term; the methods still close it only through their own
@@ -1393,6 +1428,16 @@ inputs, not performance claims.
   up to the sizes at which memory, the 20000-node guard or the time limit
   stops them: each failing run ends in a clean error, the memory cap or the
   timeout (#12005). Single observation (#12005), not a retained benchmark.
+- **Shared terms in the expansion under binders.** The expansion of `|·|`,
+  `max` and `min` under binders opens each binder with a fresh local, so a
+  proposition shared under `n` nested `∀` and `∃` binders, as a term
+  elaborator can build it with linear size, is read once per path, `2ⁿ`
+  times, even when nothing is expanded. Each proposition and comparison
+  read polls `Core.checkSystem`, so cancellation stops it, and so do
+  heartbeats, except under `maxHeartbeats 0` when no method applied to the
+  original goal. The test for a local bound inside the target rescans shared
+  arithmetic, which is quadratic in the depth of a shared sum such as
+  `tᵢ₊₁ = tᵢ + tᵢ`. Both cases were found in review and are not measured.
 - **Fixed-field payload leaves.** A payload leaf that the guarded field
   interpreter does not decompose (an opaque constant, a power with a
   non-literal exponent, a `QAdjoin.ofCoeffs` coordinate list) is evaluated

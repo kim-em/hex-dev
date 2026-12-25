@@ -59,6 +59,7 @@ counterexample), not from running `rcf`.
 - strict and non-strict boundaries at a double root;
 - a goal that is false only at one point;
 - division, absolute value and `max` (purification);
+- `|·|`, `max` and `min` under binders: direct rewrites, case splits, and both bounds;
 - a comparison that is not between reals;
 - a hint on a goal over `ℚ`, and a nonlinear goal over `ℚ`;
 - a local whose type mentions a variable; a goal with no allowed method that applies;
@@ -544,6 +545,97 @@ example : ∀ x : ℝ, |x| ^ 2 = x ^ 2 := by rcf (methods := [.nra])
 #guard_msgs (substring := true) in
 example : ∀ x : ℝ, |x| = x := by rcf (methods := [.nra])
 
+/-! ## `|·|`, `max` and `min` under binders (§ Purification, lines 818–855) -/
+
+-- Continuity of `x²` at `0`: given `ε > 0`, `δ = min 1 ε` works, since `|x| < δ ≤ 1` gives
+-- `|x²| = |x|² ≤ |x| < ε`. `|x| < δ` and `|x²| < ε` are whole sides of `<`: direct rewrites.
+public theorem sq_continuous :
+    ∀ ε : ℝ, ε > 0 → ∃ δ : ℝ, δ > 0 ∧ ∀ x : ℝ, |x| < δ → |x ^ 2| < ε := by rcf
+
+-- The same with `≤`: `δ = min 1 ε` gives `|x²| ≤ |x| ≤ δ ≤ ε`.
+example : ∀ ε : ℝ, ε > 0 → ∃ δ : ℝ, δ > 0 ∧ ∀ x : ℝ, |x| ≤ δ → |x ^ 2| ≤ ε := by rcf
+
+-- `|·|` on the right of `<`: `x = |d| + 1` has `|x| > d`.
+example : ∀ d : ℝ, ∃ x : ℝ, d < |x| := by rcf
+
+-- `|x|` inside arithmetic, split on the sign of `x`: `δ = min 1 (ε / 2)` gives
+-- `|x|² + |x| ≤ 2|x| < ε`.
+example : ∀ ε : ℝ, ε > 0 → ∃ δ : ℝ, δ > 0 ∧ ∀ x : ℝ, |x| < δ → |x| ^ 2 + |x| < ε := by rcf
+
+-- An equation, split: for `d ≥ 0`, `x = d` has `|x| = d`.
+example : ∀ d : ℝ, d ≥ 0 → ∃ x : ℝ, |x| = d := by rcf
+
+-- `max x (-x) = |x|`, a whole side of `<`: `δ = min 1 ε` works as above.
+example : ∀ ε : ℝ, ε > 0 → ∃ δ : ℝ, δ > 0 ∧ ∀ x : ℝ, max x (-x) < δ → x ^ 2 < ε := by rcf
+
+-- `min` in an inequality and in an equation: `x = a - 1` has `min x a = x ≤ a`.
+example : ∀ a : ℝ, ∃ x : ℝ, min x a ≤ a ∧ min a x = x := by rcf
+
+-- An antecedent of the leading block is expanded too (lines 818–825): no `x` has `|x| < 0`.
+example : (∃ x : ℝ, |x| < 0) → False := by rcf
+
+-- On a proved goal the expansion is visible in the `rcf.dispatch` trace (lines 852–855).
+/-- purified: |·|, max and min under binders expanded in 2 steps -/
+#guard_msgs (substring := true) in
+set_option trace.rcf.dispatch true in
+example : ∀ ε : ℝ, ε > 0 → ∃ δ : ℝ, δ > 0 ∧ ∀ x : ℝ, |x| < δ → |x ^ 2| < ε := by rcf
+
+-- A term in the leading block's variables is purified, not expanded (lines 849–851):
+-- `y = |x| + 1` works.
+open Lean Elab Command in
+run_cmd do
+  let saved ← get
+  elabCommand (← `(command|
+    set_option trace.rcf.dispatch true in
+    example : ∀ x : ℝ, ∃ y : ℝ, y > |x| := by rcf))
+  let texts ← (← get).messages.toList.mapM fun m => m.toString
+  set saved
+  unless texts.any (·.contains "purified: ρ₁ := |x") do throwError "not purified: {texts}"
+  if texts.any (·.contains "expanded") then throwError "expanded: {texts}"
+  if texts.any (·.contains "error") then throwError "not proved: {texts}"
+
+-- `Real.sin x` under the binders is not expanded, so the goal still declines after the
+-- expansion of the two `|·|`.
+/-- After purification (|·|, max and min under binders expanded in 2 steps):
+  psatz          not applicable: the goal is not polynomial: it contains Real.sin -/
+#guard_msgs (substring := true) in
+example : ∀ ε : ℝ, ε > 0 → ∃ δ : ℝ, δ > 0 ∧ ∀ x : ℝ, |x| < δ → |Real.sin x| < ε := by rcf
+
+-- False at `x = 0`: no `y` has `|y| < 0`. The expanded goal is equivalent, but a false verdict
+-- after purification does not decide the goal (lines 859–861).
+/-- cad            the formula it read from the purified goal is false, which does not decide the goal -/
+#guard_msgs (substring := true) in
+example : ∀ x : ℝ, ∃ y : ℝ, |y| < x := by rcf
+
+-- Five `|·|` inside one sum need five splits along a branch, past the bound of 4 (lines 842–849).
+/-- purification  expanding |·|, max and min under binders needs more case splits than allowed -/
+#guard_msgs (substring := true) in
+example : ∃ x : ℝ, |x - 1| + |x - 2| + |x - 3| + |x - 4| + |x - 5| = 6 := by rcf
+
+-- Seventeen comparisons with two `|·|` each split into 4 comparisons apiece, 68 in all, past the
+-- bound of 64 (lines 842–849). Each comparison holds for every `x`.
+/-- purification  expanding |·|, max and min under binders needs more case splits than allowed -/
+#guard_msgs (substring := true) in
+example : ∃ x : ℝ,
+    |x - 1| + |x + 1| ≥ 0 ∧ |x - 2| + |x + 2| ≥ 0 ∧ |x - 3| + |x + 3| ≥ 0 ∧
+    |x - 4| + |x + 4| ≥ 0 ∧ |x - 5| + |x + 5| ≥ 0 ∧ |x - 6| + |x + 6| ≥ 0 ∧
+    |x - 7| + |x + 7| ≥ 0 ∧ |x - 8| + |x + 8| ≥ 0 ∧ |x - 9| + |x + 9| ≥ 0 ∧
+    |x - 10| + |x + 10| ≥ 0 ∧ |x - 11| + |x + 11| ≥ 0 ∧ |x - 12| + |x + 12| ≥ 0 ∧
+    |x - 13| + |x + 13| ≥ 0 ∧ |x - 14| + |x + 14| ≥ 0 ∧ |x - 15| + |x + 15| ≥ 0 ∧
+    |x - 16| + |x + 16| ≥ 0 ∧ |x - 17| + |x + 17| ≥ 0 := by rcf
+
+-- A repeated comparison counts each time it occurs (lines 842–849): 33 copies of `|x| + 1 = 2`,
+-- true at `x = 1`, split in two each, make 66 copies, past the bound of 64.
+/-- purification  expanding |·|, max and min under binders needs more case splits than allowed -/
+#guard_msgs (substring := true) in
+example : ∃ x : ℝ,
+    |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧
+    |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧
+    |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧
+    |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧
+    |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧
+    |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 := by rcf
+
 end Front
 
 /-! ## Axioms -/
@@ -559,5 +651,9 @@ end Front
 /-- info: 'Hex.RealTactic.Conformance.amgm2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms amgm2
+
+/-- info: 'Hex.RealTactic.Conformance.sq_continuous' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms sq_continuous
 
 end Hex.RealTactic.Conformance

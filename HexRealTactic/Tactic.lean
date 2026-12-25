@@ -911,7 +911,7 @@ def purified (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
   replaceMainGoal [r.goal]
   let hints := r.hints.map (· ++ r.hyps.map Expr.fvar)
   let result ← r.goal.withContext do
-    let head := s!"{", ".intercalate (r.entries.toList.map (·.shown))}\
+    let head := s!"{", ".intercalate r.shown}\
       {r.generalized}"
     trace[rcf.dispatch] "purified: {head}"
     let mut rows := #[]
