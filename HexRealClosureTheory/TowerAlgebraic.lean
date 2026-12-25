@@ -32,6 +32,7 @@ variable [Field K] [LinearOrder K] [DecidableEq K]
 variable {context : Context registry} (model : Model context K)
 
 omit [DecidableEq K] in
+/-- The interpretation in the subfield `model.field` sends exactly the native zero to zero. -/
 theorem toValue_zero (a : context.Value) : model.toValue a = 0 ↔ a = 0 := by
   rw [Subtype.ext_iff]
   simpa only [coe_toValue, Subfield.coe_zero] using model.zero_iff a
@@ -48,11 +49,12 @@ noncomputable def polynomial (p : DensePoly context.Value) : Polynomial model.fi
 /-- Coercing these coefficients gives the original ambient interpretation. -/
 theorem polynomial_map (p : DensePoly context.Value) :
     (model.polynomial p).map model.field.subtype = interpret model.value model.zero_iff p := by
-  apply Polynomial.ext
-  intro i
+  ext i
   simp only [polynomial, Polynomial.coeff_map, coeff_interpret]
   exact model.coe_toValue (p.coeff i)
 
+/-- Evaluating the interpreted polynomial at `a : K` agrees with evaluating the ambient
+interpretation of `p` at `a`. -/
 theorem polynomial_eval (p : DensePoly context.Value) (a : K) :
     Polynomial.aeval a (model.polynomial p) =
       (interpret model.value model.zero_iff p).eval a := by

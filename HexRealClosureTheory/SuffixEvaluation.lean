@@ -68,7 +68,7 @@ theorem polynomial_congr {read read' : E → K} (p : Hex.DensePoly E)
 
 omit [Zero E] [DecidableEq E] [DecidableEq K] [Field K] in
 /-- Interpretation reads only the finite endpoint value. -/
-theorem endpoint_congr [CommRing K] {read read' : E → K} (a : Hex.Endpoint E)
+theorem endpoint_congr {read read' : E → K} (a : Hex.Endpoint E)
     (agree : ∀ x ∈ endpointValue a, read x = read' x) :
     endpoint read a = endpoint read' a := by
   cases a with

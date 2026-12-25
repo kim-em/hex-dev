@@ -40,6 +40,7 @@ joint replay and the operands of its original-minus-representative equation. -/
       (Transport.Inventory.coefficients entry.original ++
         Transport.Inventory.coefficients entry.representative)
 
+omit [DecidableEq K] in
 /-- Derive every reached packing premise from agreement on that finite list
 and arithmetic on the predecessor's actual guarded domain. -/
 theorem packing_data (entry : Packing context) (read : E → K) (S : E → Prop)
@@ -57,6 +58,7 @@ value's selected-sign replay, with the original query positions. -/
   Transport.Inventory.replay context.root.raw.head context.root.raw.lower context.root.raw.upper
     (context.root.raw.queries ++ [record.value.polynomial]) record.signs.evidence
 
+omit [DecidableEq K] in
 /-- Assemble the input-sign premise from its own predecessor inventory. -/
 theorem inputSign_data (record : ValueSign context) (read : E → K) (S : E → Prop)
     (closed : Transport.Closed read S)
@@ -76,6 +78,7 @@ product-minus-one equation. The constant unit belongs to every closed domain. -/
     (Transport.Inventory.coefficients fact.inverse.argument.polynomial ++
       Transport.Inventory.coefficients fact.entry.value.polynomial))
 
+omit [DecidableEq K] in
 /-- Assemble the exact inverse record's two replays, original equation and
 finite product/subtraction operations from one predecessor inventory. -/
 theorem inverse_data (fact : InverseFact context) (read : E → K) (S : E → Prop)
@@ -105,12 +108,18 @@ level. All three typed record inventories share the original descriptor. -/
 structure Data (context : Context E Ctx coeffSign parent)
     (entries : List (Packing context)) (records : List (ValueSign context))
     (facts : List (InverseFact context)) (read : E → K) : Prop where
+  /-- The finite premises under `read` for the context's root descriptor and its replay, with
+target signs given by `SignType.sign` in `K`. -/
   descriptor : Transport.Finite.DescriptorData read coeffSign
     (fun x : K => (SignType.sign x : Int)) context.root.raw context.root.evidence
+  /-- Every listed packing record has its finite premises under `read`. -/
   packings : ∀ entry ∈ entries, Packing.Data entry read
+  /-- Every listed stored-value sign record has its finite premises under `read`. -/
   signs : ∀ record ∈ records, ValueSign.Data record read
+  /-- Every listed inverse record has its finite premises under `read`. -/
   inverses : ∀ fact ∈ facts, InverseFact.Data fact read
 
+omit [DecidableEq K] in
 /-- Assemble the complete level from one predecessor reader and its finite
 agreement. No packing, sign or inverse record selects an independent point. -/
 theorem level_data (context : Context E Ctx coeffSign parent)

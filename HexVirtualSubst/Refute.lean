@@ -215,6 +215,7 @@ inductive Leaf where
 
 /-- A refutation of a conjunct list. -/
 inductive Refutation where
+  /-- Close the current conjunct list by the leaf rule `rule`. -/
   | leaf (rule : Leaf)
   /-- Conjunct `i` is a disjunction, a biconditional `p ↔ q` read as `(¬p ∧ ¬q) ∨ (q ∧ p)`,
   `p ≠ 0` read as `p < 0 ∨ p > 0`, `p ≥ 0` read as `p > 0 ∨ p = 0`, or `p ≤ 0` read as

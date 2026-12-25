@@ -81,16 +81,6 @@ private theorem value_zero (model : Model parent K) : model.value 0 = 0 :=
   (model.zero_iff 0).mpr rfl
 
 omit [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K] in
-private theorem int_sign_zero (x : K) : (SignType.sign x : Int) = 0 ↔ x = 0 := by
-  constructor
-  · intro h
-    apply sign_eq_zero_iff.mp
-    cases hx : SignType.sign x <;> simp_all
-  · intro h
-    subst x
-    simp
-
-omit [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K] in
 /-- A defined expression is accepted with its native value. -/
 theorem Term.check?_defined (model : Model parent K) :
     ∀ t : Term parent, t.Defined model → ∃ gs, t.check? = some (t.eval, gs)
@@ -278,7 +268,7 @@ theorem Packing.equation_model (model : Model parent K)
   rw [interpret_sub model.value model.zero_iff model.sub, Polynomial.eval_sub] at difference
   have zero : (SignType.sign (evalAt model entry.original (root model d) -
       evalAt model entry.representative (root model d)) : Int) = 0 := difference.symm
-  exact sub_eq_zero.mp ((int_sign_zero _).mp zero)
+  exact sub_eq_zero.mp ((cast_sign_eq_zero _).mp zero)
 
 /-- A packing record is built exactly when the supplied representative agrees
 with the original polynomial at the selected root. -/
@@ -298,7 +288,7 @@ theorem Packing.build?_isSome (model : Model parent K)
     rw [observed, List.cons.injEq, List.cons.injEq] at values
     have zero := values.2.1
     simp only [Option.isSome_some, true_iff]
-    exact sub_eq_zero.mp ((int_sign_zero _).mp zero.symm)
+    exact sub_eq_zero.mp ((cast_sign_eq_zero _).mp zero.symm)
   · next mismatch =>
     simp only [Option.isSome_none, Bool.false_eq_true, false_iff]
     intro same

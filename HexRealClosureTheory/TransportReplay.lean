@@ -45,10 +45,6 @@ integer system, moment positions and rank certificate. -/
     preparation := n.preparation.map (preparation read)
     basis := n.basis }
 
-/-- Retained independent rows keep the native rank witness's original order. -/
-theorem node_rows (read : E → K) (contextMap : C → D) (n : Hex.SignDet.Node E C) :
-    (node read contextMap n).rows = n.rows := rfl
-
 variable [One E] [Add E] [Sub E] [Mul E] [NatCast E]
 
 /-- Finite obligations of the node's actual shared preprocessing and indexed
@@ -56,14 +52,22 @@ moments. The retained integer system and rank witness need no interpretation. -/
 structure NodeData (read : E → K) (S : E → Prop) (sourceSign : E → Int) (targetSign : K → Int)
     (p : Hex.DensePoly E) (a b : Hex.Endpoint E) (qs : List (Hex.DensePoly E))
     (n : Hex.SignDet.Node E C) : Prop where
+  /-- If `p` is nonempty, `read` keeps its leading stored coefficient nonzero. -/
   head : Leading read p
+  /-- Every stored coefficient of every query operand lies in `S`: the queries `qs` when the node
+has no preparation, otherwise the `next` polynomials stored in the preparation steps. -/
   members : ∀ q ∈ Hex.SignDet.QueryReduction.operands qs n.preparation,
     ∀ i < q.size, S (q.coeff i)
+  /-- If the node stores a query preparation, its reduction steps satisfy `PreparationData`. -/
   preparation : ∀ r, n.preparation = some r → PreparationData read sourceSign targetSign p qs r.steps
+  /-- Every stored product reduction of a moment row satisfies `ReductionData` for that row's
+factors of the query operands. -/
   reductions : ∀ i : Fin n.size, ∀ r, n.reductions[i] = some r →
     ReductionData read sourceSign targetSign p 1
       (Hex.SignDet.factors (Hex.SignDet.QueryReduction.operands qs n.preparation) n.system.rows[i])
       r.steps r.result
+  /-- Every stored Tarski query certificate satisfies `QueryData` for its row's query
+polynomial and the endpoints `a`, `b`. -/
   moments : ∀ i : Fin n.size, QueryData read sourceSign targetSign p
     (Hex.SignDet.queryPoly (Hex.SignDet.QueryReduction.operands qs n.preparation)
       n.system.rows[i] n.reductions[i]) a b n.moments[i]
@@ -75,18 +79,27 @@ operations; reduced moments retain their literal checked reduction witnesses. -/
 structure NodeData (read : E → K) (sourceSign : E → Int) (targetSign : K → Int)
     (p : Hex.DensePoly E) (a b : Hex.Endpoint E) (qs : List (Hex.DensePoly E))
     (n : Hex.SignDet.Node E C) : Prop where
+  /-- If `p` is nonempty, `read` keeps its leading stored coefficient nonzero. -/
   head : Leading read p
+  /-- If the node stores a query preparation, its reduction steps satisfy `PreparationData`. -/
   preparation : ∀ r, n.preparation = some r → PreparationData read sourceSign targetSign p qs r.steps
+  /-- Every moment row without a stored reduction satisfies `MomentData` for the power and
+product computation of its moment polynomial. -/
   products : ∀ i : Fin n.size, n.reductions[i] = none →
     MomentData read (Hex.SignDet.QueryReduction.operands qs n.preparation) n.system.rows[i]
+  /-- Every stored product reduction of a moment row satisfies `ReductionData` for that row's
+factors of the query operands. -/
   reductions : ∀ i : Fin n.size, ∀ r, n.reductions[i] = some r →
     ReductionData read sourceSign targetSign p 1
       (Hex.SignDet.factors (Hex.SignDet.QueryReduction.operands qs n.preparation) n.system.rows[i])
       r.steps r.result
+  /-- Every stored Tarski query certificate satisfies `QueryData` for its row's query
+polynomial and the endpoints `a`, `b`. -/
   moments : ∀ i : Fin n.size, QueryData read sourceSign targetSign p
     (Hex.SignDet.queryPoly (Hex.SignDet.QueryReduction.operands qs n.preparation)
       n.system.rows[i] n.reductions[i]) a b n.moments[i]
 
+omit [DecidableEq K] in
 /-- Existing closed-domain node data supplies each reached finite operation. -/
 theorem NodeData.of_closed (read : E → K) (S : E → Prop) (closed : Closed read S)
     (sourceSign : E → Int) (targetSign : K → Int)
@@ -94,7 +107,7 @@ theorem NodeData.of_closed (read : E → K) (S : E → Prop) (closed : Closed re
     (n : Hex.SignDet.Node E C)
     (data : Hex.RealClosure.Transport.NodeData read S sourceSign targetSign p a b qs n) :
     NodeData read sourceSign targetSign p a b qs n :=
-  ⟨data.head, data.preparation, fun i _ => MomentData.of_closed read S closed _ _ data.members,
+  ⟨data.head, data.preparation, fun _ _ => MomentData.of_closed read S closed _ _ data.members,
     data.reductions, data.moments⟩
 
 /-- Full node replay transports every literal binding, preprocessing step and
@@ -177,6 +190,7 @@ namespace Finite
       ReplayData read sourceSign targetSign p a b (qs.take (qs.length / 2)) l ∧
       ReplayData read sourceSign targetSign p a b (qs.drop (qs.length / 2)) r
 
+omit [DecidableEq K] in
 /-- Closed replay data derives finite data without altering a node or query slice. -/
 theorem ReplayData.of_closed (read : E → K) (S : E → Prop) (closed : Closed read S)
     (sourceSign : E → Int) (targetSign : K → Int)
@@ -204,13 +218,13 @@ theorem replay_check [DecidableEq C] [DecidableEq D]
   | leaf n =>
     have accepted := Hex.SignDet.Replay.check_leaf.mp accepted
     apply Hex.SignDet.Replay.check_leaf.mpr
-    simp only [replay, node, List.length_map]
+    simp only [node, List.length_map]
     exact ⟨accepted.1, accepted.2.1, accepted.2.2.1,
       node_check read zero unit contextMap sourceSign targetSign context p a b qs n data accepted.2.2.2⟩
   | split n l r ihl ihr =>
     have accepted := Hex.SignDet.Replay.check_split.mp accepted
     apply Hex.SignDet.Replay.check_split.mpr
-    simp only [replay, replay_node, node, List.length_map]
+    simp only [replay_node, node, List.length_map]
     refine ⟨accepted.1, ?_, ?_, ?_, ?_, ?_⟩
     · simpa only [List.map_take] using ihl _ data.2.1 accepted.2.1
     · simpa only [List.map_drop] using ihr _ data.2.2 accepted.2.2.1
@@ -238,9 +252,6 @@ theorem replay_check [DecidableEq C] [DecidableEq D]
 
 end Hex.RealClosure.Transport
 
-/-- info: 'Hex.RealClosure.Transport.node_rows' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms Hex.RealClosure.Transport.node_rows
 /-- info: 'Hex.RealClosure.Transport.node_check' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.node_check

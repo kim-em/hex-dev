@@ -30,7 +30,9 @@ open scoped HexMvPolyTheory
 -- The transport retains the executable operations.
 attribute [local instance 2500] Semiring.toGrindSemiring
 
-local instance : CommRing (DensePoly RealAlgebraicNumber) := HexPolyTheory.denseCommRing
+/-- The Mathlib ring structure on dense polynomials over real algebraic numbers. -/
+local instance instCommRingDensePolyRealAlgebraicNumber :
+    CommRing (DensePoly RealAlgebraicNumber) := HexPolyTheory.denseCommRing
 
 /-- Parameters become constant polynomials; the last coordinate remains the variable. -/
 @[expose] def coordinate (values : Fin n → RealAlgebraicNumber)
@@ -55,6 +57,8 @@ repeated, zero, and domain-guard atoms before carrier construction. -/
   (Polynomial.eval₂RingHom RealAlgebraicNumber.toRealHom x).comp
     HexPolyTheory.equiv.toRingHom
 
+/-- Evaluating `coordinate values i` at `x` gives the `i`-th entry of the real values
+of `values` followed by `x`. -/
 theorem evaluate_coordinate (values : Fin n → RealAlgebraicNumber)
     (x : ℝ) (i : Fin (n + 1)) :
     evaluate x (coordinate values i) = append (fun j => (values j).toReal) x i := by

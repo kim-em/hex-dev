@@ -33,6 +33,8 @@ variable {source destination : Context registry}
 inclusion. Target ownership is fixed by its native context equality. -/
 structure Model (inclusion : Inclusion source destination)
     (original : Tower.Model source K) where
+  /-- A model of the underlying conversion's target context that agrees with `original` on
+converted values. -/
   conversion : Conversion.Model inclusion.conversion original
 
 namespace Model
@@ -139,8 +141,7 @@ theorem polynomial (p : source.Poly) :
     HexPolyTheory.Interpret.interpret model.target.value model.target.zero_iff
       (inclusion.polynomial p) =
     HexPolyTheory.Interpret.interpret original.value original.zero_iff p := by
-  apply Polynomial.ext
-  intro i
+  ext i
   rw [HexPolyTheory.Interpret.coeff_interpret, HexPolyTheory.Interpret.coeff_interpret]
   unfold Inclusion.polynomial
   have coefficient := Transport.polynomial_coeff inclusion.value model.zero p i

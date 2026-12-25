@@ -16,13 +16,19 @@ namespace Hex.RCF.RealCoefficients.FieldRootSigns
 
 open Hex Hex.RealFormula
 
+/-- One row of a root-sign table, keyed by a formula atom's polynomial, with one sign
+certificate per isolated root. -/
 structure Entry (E : Type u) (Ctx : Type v) (n roots : Nat)
     [Zero E] [DecidableEq E] where
+  /-- The polynomial compared with zero in the formula atom. -/
   atom : RealFormula.Poly n
+  /-- A certificate for the sign of that polynomial at each isolated root. -/
   evidence : Vector (TarskiCertificate E E Ctx) roots
 
+/-- Root-sign rows for the atoms of one formula. -/
 structure Table (E : Type u) (Ctx : Type v) (n roots : Nat)
     [Zero E] [DecidableEq E] where
+  /-- The rows of the table. -/
   entries : List (Entry E Ctx n roots)
 
 namespace Table
@@ -31,6 +37,7 @@ variable {E : Type u} {Ctx : Type v} {n roots : Nat}
 variable [Zero E] [DecidableEq E] [One E] [Add E] [Sub E] [Mul E]
 variable [NatCast E] [DecidableEq Ctx]
 
+/-- Whether `row.atom` equals the supplied polynomial. -/
 @[expose] def sameAtom (atom : RealFormula.Poly n) (row : Entry E Ctx n roots) : Bool :=
   if row.atom = atom then true else false
 
@@ -42,6 +49,7 @@ rejects this case for every atom used in the formula. -/
   ((table.entries.find? (sameAtom atom)).map
     (fun row => row.evidence[i])).getD fallback
 
+/-- The sign recorded for `atom` at root `i`, from `evidence` with the given fallback. -/
 @[expose] def value (table : Table E Ctx n roots)
     (fallback : TarskiCertificate E E Ctx) (i : Fin roots)
     (atom : RealFormula.Poly n) : Int :=
@@ -296,6 +304,7 @@ theorem build_eq_rows [Neg E] [Inv E] (sign : E → Int) (point : Dyadic → E)
       exact ⟨rfl, hc⟩
   · simp at h
 
+/-- A table returned by `build` passes `Table.check`. -/
 theorem build_checked [Neg E] [Inv E] (sign : E → Int) (point : Dyadic → E)
     (context : Ctx) (head : DensePoly E)
     (cert : IsolationReplay E Ctx) (query : RealFormula.Poly n → DensePoly E)

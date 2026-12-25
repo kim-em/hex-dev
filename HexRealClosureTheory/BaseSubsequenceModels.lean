@@ -37,8 +37,8 @@ theorem FieldEmbedding.transcendence {K L : Type}
       Real.RelativeTranscendence following τ) :
     letI : Field K := HexPolyTheory.fieldOfGrind
     Real.RelativeTranscendence original τ := by
-  letI : Field K := HexPolyTheory.fieldOfGrind
-  letI : Field L := HexPolyTheory.fieldOfGrind
+  let : Field K := HexPolyTheory.fieldOfGrind
+  let : Field L := HexPolyTheory.fieldOfGrind
   have same : following.comp map.hom = original := by
     ext a
     exact agreement a

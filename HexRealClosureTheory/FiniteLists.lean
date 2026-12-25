@@ -58,6 +58,9 @@ def supportHead (value : Expr) : MetaM Expr := do
     value := (info.value.instantiateLevelParams info.levelParams levels).beta value.getAppArgs
   return value
 
+/-- Append the list expressions `blocks` in input order as a tree of `List.append`, pairing adjacent
+blocks at each level and carrying any unmatched final block forward. An empty array gives the empty
+list of element type `coefficient`. -/
 private def combine (coefficient : Expr) (blocks : Array Expr) : MetaM Expr := do
   let mut blocks := blocks
   while blocks.size > 1 do
@@ -72,6 +75,9 @@ private def combine (coefficient : Expr) (blocks : Array Expr) : MetaM Expr := d
   if let some block := blocks[0]? then return block
   mkListLit coefficient []
 
+/-- Add the closed definition `value : type` to the environment under a fresh `__finiteSupport`
+name, checked by the kernel, and return the constant applied to its universe parameters. Throws if
+`type` or `value` has free or loose bound variables, metavariables or `sorry`. -/
 private def checkedData (type value : Expr) : MetaM Expr := do
   for expression in #[type, value] do
     if expression.hasFVar || expression.hasMVar || expression.hasSorry || expression.hasLooseBVars then
@@ -86,10 +92,13 @@ private def checkedData (type value : Expr) : MetaM Expr := do
     declaration none (doCheck := true))
   return mkConst name (levels.map Level.param)
 
+/-- A binary tree whose leaves are support block expressions. -/
 private inductive Blocks where
   | leaf (value : Expr)
   | node (left right : Blocks)
 
+/-- Arrange `input` into a `Blocks` tree in input order, pairing adjacent subtrees at each level and
+carrying any unmatched final subtree forward. Throws if `input` is empty. -/
 private def shape (input : Array Expr) : MetaM Blocks := do
   let mut current := input.map Blocks.leaf
   while current.size > 1 do
@@ -101,6 +110,9 @@ private def shape (input : Array Expr) : MetaM Blocks := do
   let some result := current[0]? | throwError "support sharing requires a block"
   return result
 
+/-- The nested product type of a `Blocks` tree whose leaves have type `leafType`, and the nested
+`Prod.mk` value of its leaves. The type of every `node` is added as a checked definition by
+`checkedData`. -/
 private def tuple (leafType : Expr) : Blocks → MetaM (Expr × Expr)
   | .leaf value => pure (leafType, value)
   | .node left right => do
@@ -112,6 +124,9 @@ private def tuple (leafType : Expr) : Blocks → MetaM (Expr × Expr)
       #[some leftType, some rightType, some leftValue, some rightValue]
     return (type, value)
 
+/-- For a `Blocks` subtree at projection `path` inside a value of the tuple type `sourceType`, a
+checked definition sending that value to its leaf, for a `leaf`, or to the append of its two
+subtrees' lists of element type `carrier`, for a `node`. -/
 private def functions (carrier sourceType : Expr) :
     Blocks → Array Nat → MetaM Expr
   | .leaf _, path => do

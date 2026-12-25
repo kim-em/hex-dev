@@ -24,6 +24,8 @@ embedding is authenticated by a real-axis isolating square. -/
 @[expose] def polynomial (base : Rat) (degree : Nat) : ZPoly :=
   DensePoly.monomial degree (base.den : Int) - DensePoly.C base.num
 
+/-- Over the reals, `polynomial base degree` is `den * X ^ degree - num`, where `num / den`
+is `base` in lowest terms. -/
 theorem interpret (base : Rat) (degree : Nat) :
     LiteralSign.realPoly (ZPoly.toRatPoly (polynomial base degree)) =
       Polynomial.C (base.den : ℝ) * (Polynomial.X : Polynomial ℝ) ^ degree -
@@ -31,10 +33,13 @@ theorem interpret (base : Rat) (degree : Nat) :
   ext i
   simp [LiteralSign.realPoly, polynomial, HexPolyTheory.Interpret.coeff_interpret,
     ZPoly.coeff_toRatPoly, DensePoly.coeff_monomial,
-    DensePoly.coeff_C, Polynomial.coeff_sub, Polynomial.coeff_X_pow]
+    DensePoly.coeff_C, Polynomial.coeff_X_pow]
   simp only [← Polynomial.C_eq_intCast, Polynomial.coeff_C]
   split_ifs <;> norm_num
 
+/-- For nonzero `degree`, if a checked dyadic square `s` for `polynomial base degree` meets the
+real axis and `0 < (s.re - s.radiusHi).toRat`, the real part of the root it selects is
+`(base : ℝ) ^ (1 / (degree : ℝ))`. -/
 theorem selected (base : Rat) (degree : Nat) (hdegree : degree ≠ 0)
     (s : DyadicSquare)
     (hw : atomWitness (polynomial base degree) s)
@@ -63,8 +68,12 @@ public meta section
 namespace Hex.RCF.RealCoefficients.RationalRoot
 open Hex Lean Meta Qq Hex.RealFormula.Reify
 
+/-- The positive rational base and natural degree of a recognized real root expression
+`base ^ (1 / degree)`. -/
 structure Parameters where
+  /-- The positive rational base. -/
   base : Rat
+  /-- The degree of the root. -/
   degree : Nat
   deriving Inhabited
 
@@ -105,6 +114,11 @@ private partial def rationalSyntaxGo (source : Expr) :
   modify (·.insert key b)
   return b
 
+/-- Whether `source` has the shape of rational arithmetic: literals, supported casts,
+and arithmetic operands, with a literal natural exponent for powers, and for
+scientific notation a recognisable natural exponent and a mantissa that passes
+the same test. Instances and values are checked later, by bounded rational
+evaluation. One step of `rationalSyntaxGo`, which caches by pointer. -/
 private partial def rationalSyntaxStep (source : Expr) :
     StateRefT (Std.HashMap Sym.ExprPtr Bool) MetaM Bool := do
   let e := source.consumeMData
@@ -134,6 +148,8 @@ end
 private def rationalSyntax (source : Expr) : MetaM Bool :=
   (rationalSyntaxGo source).run' {}
 
+/-- The base and exponent of `√a`, `Real.rpow a b` or a real power `a ^ b`, each
+with its sources lowered; `none` for any other source. -/
 private def parts? (original : Expr) : MetaM (Option (Expr × Expr)) := do
   let source := original.consumeMData
   let args := source.getAppArgs

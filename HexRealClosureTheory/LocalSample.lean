@@ -48,6 +48,8 @@ variable [Field K] [LinearOrder K] [DecidableEq K] [IsStrictOrderedRing K] [IsRe
   | .between lower upper => lower.denote original < upper.denote original
   | _ => True
 
+/-- In a model of the collection `parent.collect [a, b]`, the first and second collected values
+(read with `headD 0`) are interpreted as the values of `a` and `b` in `original`. -/
 private theorem pair_values (original : Model parent K) (a b : Root parent)
     (model : Collection.Model (parent.collect [a, b]) original) :
     model.input.target.value ((parent.collect [a, b]).values.headD 0) = a.denote original ∧
@@ -143,6 +145,9 @@ theorem Family.coverage {polynomials : List parent.Poly} (family : Family parent
   exact roots_mem original polynomials x
 
 
+/-- If `lower :: rest` is strictly increasing in `original`, every region in
+`afterRegions lower rest` is ordered, and each of its points lies above `lower` and differs from
+every root of `lower :: rest`. -/
 private theorem afterRegions_correct (original : Model parent K) (lower : Root parent)
     (rest : List (Root parent))
     (ordered : (lower :: rest).Pairwise (fun a b => a.denote original < b.denote original))
@@ -195,7 +200,7 @@ theorem Family.regions_correct {polynomials : List parent.Poly} (family : Family
   | nil =>
     simp only [Family.regions, boundaries, List.mem_singleton] at present
     subst region
-    exact ⟨trivial, fun _ _ root member => False.elim (by simpa [boundaries] using member)⟩
+    exact ⟨trivial, fun _ _ root member => False.elim (by simp at member)⟩
   | cons first rest =>
     rw [boundaries] at ordered
     simp only [Family.regions, boundaries, List.mem_cons] at present
@@ -279,6 +284,9 @@ theorem Family.cell_signs {polynomials : List parent.Poly} (family : Family pare
   · obtain ⟨realization, checked, _, signs⟩ := family.region_signs original region sectorMember
     exact ⟨checked, signs⟩
 
+/-- The sections at the roots of `rest`, followed by `afterRegions lower rest`: the sectors
+between consecutive roots of `lower :: rest` and the ray above its last root. When `lower :: rest`
+is strictly increasing, these are the regions above `lower`. -/
 private def afterRootCells (lower : Root parent) (rest : List (Root parent)) : List (Region parent) :=
   rest.map Region.section ++ afterRegions lower rest
 
@@ -290,6 +298,8 @@ private theorem afterRootCells_cons (lower upper : Root parent) (rest : List (Ro
   simp only [afterRootCells, afterRegions, List.map_cons, List.mem_append, List.mem_cons]
   tauto
 
+/-- If `lower :: rest` is strictly increasing in `original`, every point of every region of
+`afterRootCells lower rest` lies strictly above `lower`. -/
 private theorem afterRootCells_above (original : Model parent K) (lower : Root parent)
     (rest : List (Root parent))
     (ordered : (lower :: rest).Pairwise (fun a b => a.denote original < b.denote original))
@@ -300,6 +310,8 @@ private theorem afterRootCells_above (original : Model parent K) (lower : Root p
     exact inside ▸ (List.pairwise_cons.mp ordered).1 boundary present
   · exact ((afterRegions_correct original lower rest ordered region sectorMember).2 x inside).1
 
+/-- If `lower :: rest` is strictly increasing in `original` and `x` lies above `lower`, then
+exactly one region of `afterRootCells lower rest` contains `x`. -/
 private theorem afterRootCells_unique (original : Model parent K) (lower : Root parent)
     (rest : List (Root parent))
     (ordered : (lower :: rest).Pairwise (fun a b => a.denote original < b.denote original))
@@ -351,7 +363,7 @@ theorem Family.cells_unique {polynomials : List parent.Poly} (family : Family pa
     ∃! region, region ∈ family.cells ∧ region.Mem original x := by
   cases boundaries : family.boundaries with
   | nil =>
-    simp only [Family.cells, boundaries, List.map_nil, List.nil_append, Family.regions,
+    simp only [Family.cells, List.map_nil, List.nil_append, Family.regions,
       boundaries, List.mem_singleton]
     exact ⟨.whole, ⟨rfl, trivial⟩, fun _ h => h.1⟩
   | cons first rest =>
@@ -359,7 +371,7 @@ theorem Family.cells_unique {polynomials : List parent.Poly} (family : Family pa
       simpa only [boundaries] using family.sorted original
     have membership (region : Region parent) : region ∈ family.cells ↔
         region = .left first ∨ region = .section first ∨ region ∈ afterRootCells first rest := by
-      simp only [Family.cells, boundaries, Family.regions, boundaries, List.map_cons,
+      simp only [Family.cells, Family.regions, boundaries, List.map_cons,
         List.mem_append, List.mem_cons, afterRootCells]
       tauto
     by_cases less : x < first.denote original
@@ -403,6 +415,8 @@ theorem Family.cells_unique {polynomials : List parent.Poly} (family : Family pa
     | .finite root => x < root.denote original
     | .negInf => False)
 
+/-- If `matchesRegion lower upper region` accepts, then `x` lies in `region` exactly when
+`Requested original lower upper x` holds. -/
 private theorem matchesRegion_correct (original : Model parent K)
     (lower upper : Endpoint (Root parent)) (region : Region parent) (x : K)
     (accepted : matchesRegion lower upper region = true) :
@@ -410,7 +424,7 @@ private theorem matchesRegion_correct (original : Model parent K)
   have equal (a b : Root parent) : sameRoot a b = true ↔ a.denote original = b.denote original := by
     simp only [sameRoot, decide_eq_true_eq, a.compare_correct b original, compare_eq_iff_eq]
   cases region <;> cases lower <;> cases upper <;>
-    simp_all [matchesRegion, equal, Region.Mem, Requested]
+    simp_all [matchesRegion, Region.Mem, Requested]
 
 /-- Accepted endpoint requests retain the exact requested interval and original
 coefficient map in the actual local context of the returned sample. -/
@@ -450,6 +464,8 @@ theorem Family.sectorBetween?_signs {polynomials : List parent.Poly} (family : F
     exact signs x ((matchesRegion_correct original lower upper region x
       (List.find?_some found)).mpr inside)
 
+/-- If `region.endpoints?` is `(a, b)` and, after interpreting roots in `original`, `lower` equals
+`a` and `upper` equals `b`, then `matchesRegion lower upper region` accepts. -/
 private theorem matchesRegion_eq (original : Model parent K) (lower upper : Endpoint (Root parent))
     (region : Region parent) (a b : Endpoint (Root parent))
     (coordinates : region.endpoints? = some (a, b))
@@ -460,7 +476,7 @@ private theorem matchesRegion_eq (original : Model parent K) (lower upper : Endp
     simp only [sameRoot, decide_eq_true_eq, c.compare_correct d original, compare_eq_iff_eq]
   cases region <;> simp [Region.endpoints?] at coordinates
   all_goals rcases coordinates with ⟨rfl, rfl⟩
-  all_goals cases lower <;> cases upper <;> simp_all [matchesRegion, Endpoint.map, equal]
+  all_goals cases lower <;> cases upper <;> simp_all [matchesRegion, Endpoint.map]
 
 /-- Any actual adjacent sector succeeds when requested with roots denoting the
 same endpoints, even if those roots use different valid defining polynomials. -/
@@ -495,10 +511,14 @@ between them. -/
     Boundary original polynomials (root.denote original)) ∧
   ∀ x, Requested original lower upper x → ¬ Boundary original polynomials x
 
+/-- The endpoint test `sameRoot a b` used by `matchesRegion` holds exactly when `a` and `b`
+denote the same value in `original`. -/
 private theorem sameRoot_iff (original : Model parent K) (a b : Root parent) :
     sameRoot a b = true ↔ a.denote original = b.denote original := by
   simp only [sameRoot, decide_eq_true_eq, a.compare_correct b original, compare_eq_iff_eq]
 
+/-- Every finite endpoint of a region in `afterRegions lower rest` is a member of
+`lower :: rest`. -/
 private theorem afterRegions_boundaries (lower : Root parent) (rest : List (Root parent))
     (region : Region parent) (present : region ∈ afterRegions lower rest)
     (a b : Endpoint (Root parent)) (coordinates : region.endpoints? = some (a, b)) :

@@ -64,11 +64,22 @@ def EvidenceKind.record : EvidenceKind → Name
 /-- The literal polynomial and immutable owner of a demanded record. Input
 sign and inverse requests retain the exact value, without repacking it. -/
 structure Request where
+  /-- The owner context expression of the `Element` type at which the fact is demanded. -/
   context : Expr
+  /-- The polynomial expression carried by the request: the argument of `Element.missing` or
+`Element.missingPacking`; `Element.polynomial` of the input value for a sign request;
+`Element.inverseCandidate` of the input value at an `Element.missingInverse` boundary; or
+`Element.polynomial` of the operand for an `InverseFact.find` lookup. -/
   polynomial : Expr
+  /-- The kind of record that answers the request. -/
   kind : EvidenceKind := .coefficient
+  /-- The input value of a stored-value sign or inverse request; `none` otherwise. -/
   value : Option Expr := none
 
+/-- Turn a stuck `Element.missing`, `Element.missingPacking`, `Element.missingSign` or
+`Element.missingInverse` application into the `Request` naming its owner context, polynomial
+expression, evidence kind and (for sign and inverse requests) input value. Throws on any other
+application or an unexpected element type. -/
 def request (application : Expr) : MetaM Request := do
   if application.getAppFn.isConstOf ``Element.missingSign ||
       application.getAppFn.isConstOf ``Element.missingInverse then
@@ -96,10 +107,13 @@ def request (application : Expr) : MetaM Request := do
 private initialize auditedConstants : EnvExtension (PHashMap Name (Array Name)) ←
   registerEnvExtension (pure {}) (asyncMode := .local)
 
--- Environment scoping is essential: a declaration and all its dependencies
--- are immutable in descendants of the environment that checked them. Rollback
--- discards entries even when an unchanged declaration later refers to a reused
--- dependency name. Lean already precomputes imported declarations' axiom sets.
+/-- The axioms the constant `name` depends on, throwing if any is not `propext`, `Classical.choice`
+or `Quot.sound`. On a cache miss, a checked local definition, theorem, opaque, constructor,
+recursor or inductive is traversed through its dependencies; imported constants, whose axiom sets
+Lean precomputes, names already in `active` and all other cases use `collectAxioms`. The result is
+cached for checked local declarations. The cache is scoped to the environment: a
+checked declaration and its dependencies are immutable in its descendants, and rollback discards
+entries even when an unchanged declaration later refers to a reused dependency name. -/
 private partial def auditedAxioms (name : Name) (active : NameSet := {}) : MetaM (Array Name) := do
   let environment ← getEnv
   if let some axioms := auditedConstants.getState environment |>.find? name then return axioms
@@ -131,6 +145,10 @@ private partial def auditedAxioms (name : Name) (active : NameSet := {}) : MetaM
     modifyEnv fun environment => auditedConstants.modifyState environment (·.insert name axioms)
   return axioms
 
+/-- Check that `proof` and `type` contain no `sorry` or metavariables and that every constant
+they use depends only on the axioms `propext`, `Classical.choice` and `Quot.sound`, throwing
+otherwise. Returns the distinct axioms, scanning the axiom list of each used constant in traversal
+order and keeping the first occurrence of each name. -/
 def auditProof (proof type : Expr) : MetaM (Array Name) := do
   let began ← IO.getNumHeartbeats
   if proof.hasSorry || proof.hasMVar || type.hasSorry || type.hasMVar then
@@ -406,8 +424,13 @@ def assemble (expression : Expr) (context : Simp.Context) :
 Missing outcomes include the unresolved request; they establish no Boolean
 result and make no completeness claim. -/
 structure Collection where
+  /-- The fact list expression passed to the program in the final check: the initial facts
+with every supplied fact prepended. -/
   facts : Expr
+  /-- The result of the final check: a kernel-checked Boolean equation, or the missing-fact
+application that blocked it. -/
   outcome : Outcome
+  /-- Every request made during collection, in order, including an unresolved final one. -/
   requests : Array Request
 
 /-- Audit and kernel check a collection program applied to its initial
@@ -457,6 +480,7 @@ where
 signs and inverse equations have distinct types. Entries may have different coefficient
 carriers; their expressions are never cast to a common mathematical carrier. -/
 structure Inventory where
+  /-- The expression of the typed fact list. -/
   facts : Expr
 
 /-- Check closed fact data, including its semantic proof, with the ordinary
@@ -474,6 +498,10 @@ private def checkFact (fact : Expr) : MetaM Expr := do
   kernelCheck `__kernelReplayInventoryFact equation proof
   return type
 
+/-- The element type of the fact list `inventory.facts`: `SignFact`, `Packing`, `ValueSign` or
+`InverseFact`. The list is audited and kernel-checked through the equation `facts = facts`. Throws
+if the list has `sorry`, metavariables or free variables, or unless its weak-head-normalized type
+is `List α` with `α` headed by one of these four. -/
 private def inventoryType (inventory : Inventory) : MetaM Expr := do
   let facts := inventory.facts
   if facts.hasSorry || facts.hasMVar || facts.hasFVar then
@@ -494,8 +522,13 @@ private def inventoryType (inventory : Inventory) : MetaM Expr := do
 /-- Preserve the inventories actually used by a multi-field check. Each request
 retains its exact context, even when another field has the same label. -/
 structure Collections where
+  /-- The inventories passed to the program in the final check: the initial ones with every
+supplied fact prepended to the inventory of its type. -/
   inventories : Array Inventory
+  /-- The result of the final check: a kernel-checked Boolean equation, or the missing-fact
+application that blocked it. -/
   outcome : Outcome
+  /-- Every request made during collection, in order, including an unresolved final one. -/
   requests : Array Request
 
 /-- Collect demanded intermediate facts in several coefficient fields. The

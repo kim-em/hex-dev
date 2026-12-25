@@ -56,8 +56,8 @@ noncomputable def Context.model? (context : Context registry)
     (following : base.Realization) (target : Tower.Model (Context.ofBase base) R) :
     Option (Tower.Model context R) := context.origin.model? following target
 
--- A public theorem whose body is literally `rfl` is checked as `@[defeq]` in the exported
--- context, where non-exposed definitions do not unfold; such proofs stay in private wrappers.
+/-- The `rfl` proof of the public lemma `Context.model?_origin` (stating that `Context.model?`
+is `Origin.model?` on the stored `context.origin`), kept private. -/
 private theorem Context.model?_origin_proof (context : Context registry)
     (following : base.Realization) (target : Tower.Model (Context.ofBase base) R) :
     context.model? following target = context.origin.model? following target := rfl
@@ -141,6 +141,8 @@ theorem Context.model?_base
       rw [BaseInclusion.Model.derive_target] at preserved
       exact preserved.symm.trans (congrArg target.value (inclusion.self_value a))
 
+/-- Extending `model` along `suffix.snoc descriptor` agrees, up to the context equality, with
+extending along `suffix` and then adjoining `descriptor`. -/
 private theorem Model.extend_snoc {source : Context registry} (model : Model source R)
     (suffix : Suffix source)
     (descriptor : SignDet.Descriptor suffix.context.Value Signature
@@ -150,6 +152,8 @@ private theorem Model.extend_snoc {source : Context registry} (model : Model sou
   | nil => rfl
   | root first rest ih => exact ih (model.adjoin first) descriptor
 
+/-- Interpreting `origin.snoc descriptor` gives the model of `origin` with `descriptor` adjoined,
+and `none` when `origin` has no model. -/
 private theorem Origin.model?_snoc_proof {context : Context registry} (origin : Origin context)
     (following : base.Realization) (target : Tower.Model (Context.ofBase base) R)
     (descriptor : SignDet.Descriptor context.Value Signature context.sign context.signature) :

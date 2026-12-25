@@ -115,12 +115,15 @@ rational Sturm query. Inconclusive intervals never assert equality to zero. -/
       let evidence := Sturm.certifyPrepared () domain (query key)
       ⟨key, evidence.value, some evidence⟩
 
+/-- The entry built for `key` records `key`. -/
 @[simp] theorem build_key {D : Type u} (domain : Sturm.PreparedDomain Rat)
     (lower upper : Rat) (key : D) (query : D → DensePoly Rat) :
     (build domain lower upper key query).key = key := by
   unfold build
   cases IntervalSign.sign? (query key) lower upper <;> rfl
 
+/-- When the prepared Sturm certificate for `query key` is accepted, the entry built for `key`
+passes `Entry.check`. -/
 theorem build_checked {D : Type u} (domain : Sturm.PreparedDomain Rat)
     (head : DensePoly Rat) (lower upper : Rat) (key : D) (query : D → DensePoly Rat)
     (accepted : Sturm.check Sturm.orderSign () head (query key)
@@ -169,8 +172,11 @@ private theorem checked_count (p : DensePoly Rat) (lower upper : Rat)
 /-- A frozen inner generator interval with its count-one certificate. It is
 trusted only after checking containment in the original count-one interval. -/
 structure Window where
+  /-- Lower endpoint of the inner interval. -/
   lower : Rat
+  /-- Upper endpoint of the inner interval. -/
   upper : Rat
+  /-- Certificate that the generator polynomial has exactly one root in the inner interval. -/
   count : TarskiCertificate Rat Rat Unit
 
 namespace Window
@@ -221,11 +227,17 @@ end Window
 /-- Exact interval signs or rational queries for finitely many field values.
 The same authenticated count-one interval is used for every entry. -/
 structure Table (D : Type u) where
+  /-- The polynomial whose unique root in the original interval is the generator. -/
   head : DensePoly Rat
+  /-- Lower endpoint of the original count-one interval. -/
   lower : Rat
+  /-- Upper endpoint of the original count-one interval. -/
   upper : Rat
+  /-- Certificate that `head` has exactly one root in the original interval. -/
   count : TarskiCertificate Rat Rat Unit
+  /-- The recorded sign entries. -/
   entries : List (Entry D)
+  /-- An optional checked inner window used for the recorded signs. -/
   refinement : Option Window := none
 
 namespace Table
@@ -260,6 +272,7 @@ consumers can use `lookup?` to require a recorded finite hit. -/
   | some value => value
   | none => (SignType.sign (eval a) : Int)
 
+omit [DecidableEq D] in
 /-- Every stored entry of an accepted table has the sign at the original
 selected root, including when its evidence uses a checked tighter window. -/
 theorem entry_spec (table : Table D) (query : D → DensePoly Rat)
@@ -478,6 +491,7 @@ not run the preparation or certificate producer. -/
       let result := {table with entries, refinement := some window}
       if result.check query then some result else none
 
+omit [DecidableEq D] in
 /-- Successful refinement passes the same independent table checker. -/
 theorem refine_checked (table : Table D) (lower upper : Rat)
     (query : D → DensePoly Rat) (result : Table D)
@@ -493,6 +507,7 @@ theorem refine_checked (table : Table D) (lower upper : Rat)
         assumption
       · contradiction
 
+omit [DecidableEq D] in
 /-- Refinement preserves the original selected-domain binding and every key in
 its exact entry order; only the sign evidence window is replaced. -/
 theorem refine_bindings (table : Table D) (lower upper : Rat)

@@ -61,15 +61,22 @@ def jsonExpr : Codec.Json → Expr
   | .string value => mkApp (mkConst ``Codec.Json.Value.string) (toExpr value)
   | .array values => mkApp (mkConst ``Codec.Json.Value.array) (valuesExpr values)
   | .object fields => mkApp (mkConst ``Codec.Json.Value.object) (fieldsExpr fields)
+/-- Quote a list of JSON values as `Codec.Json.Values.nil`/`cons` constructor applications,
+quoting each element with `jsonExpr`. -/
 def valuesExpr : Codec.Json.Values → Expr
   | .nil => mkConst ``Codec.Json.Values.nil
   | .cons value rest => mkApp2 (mkConst ``Codec.Json.Values.cons) (jsonExpr value) (valuesExpr rest)
+/-- Quote a list of JSON object fields as `Codec.Json.Fields.nil`/`cons` constructor
+applications, quoting each key as a string literal and each value with `jsonExpr`. -/
 def fieldsExpr : Codec.Json.Fields → Expr
   | .nil => mkConst ``Codec.Json.Fields.nil
   | .cons key value rest => mkAppN (mkConst ``Codec.Json.Fields.cons)
       #[toExpr key, jsonExpr value, fieldsExpr rest]
 end
 
+/-- For error messages: while `fuel` remains, weak-head normalize `expression` and continue into a
+projection's receiver, an `mdata` body or a recursor application's major premise. Returns the
+expression reached when this stops. -/
 private def blocked (expression : Expr) (fuel : Nat) : MetaM Expr := do
   let fuel + 1 := fuel | return expression
   let expression ← withTransparency .all (whnf expression)
@@ -83,6 +90,8 @@ private def blocked (expression : Expr) (fuel : Nat) : MetaM Expr := do
           return ← blocked major fuel
     return expression
 
+/-- When the environment variable `HEX_NATIVE_RECORD_TRACE` names a file, append `message` to it
+as one line; otherwise do nothing. -/
 private def diagnostic (message : String) : MetaM Unit := do
   if let some path ← IO.getEnv "HEX_NATIVE_RECORD_TRACE" then
     IO.FS.withFile path .append fun handle => do

@@ -233,7 +233,7 @@ theorem Context.reductionData (context : Context E Ctx coeffSign parent)
 include hn hi in
 /-- A native node over actual algebraic values carries all finite replay
 interpretation facts for its original coefficient positions. -/
-theorem Context.nodeData {NextCtx : Type z} [DecidableEq NextCtx]
+theorem Context.nodeData {NextCtx : Type z}
     (context : Context E Ctx coeffSign parent)
     (p : DensePoly (Element context))
     (a b : Hex.Endpoint (Element context))
@@ -259,7 +259,7 @@ theorem Context.nodeData {NextCtx : Type z} [DecidableEq NextCtx]
 include hn hi in
 /-- Every node of an actual algebraic replay retains its finite interpretation
 data, including the positional query slices at recursive edges. -/
-theorem Context.replayData {NextCtx : Type z} [DecidableEq NextCtx]
+theorem Context.replayData {NextCtx : Type z}
     (context : Context E Ctx coeffSign parent)
     (p : DensePoly (Element context)) (a b : Hex.Endpoint (Element context))
     (qs : List (DensePoly (Element context)))

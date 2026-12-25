@@ -49,6 +49,8 @@ preserving all its native arithmetic, sign and equality laws. -/
     Model root.context (Union.Carrier model.field K) :=
   (root.model model).restrictUnion (root.values_algebraic model)
 
+/-- In `K`, the value of `Root.unionModel` at each root-context value is the value assigned by
+`Root.model`. -/
 theorem Root.unionModel_value (root : Root context) (model : Model context K)
     (a : root.context.Value) :
     ((root.unionModel model).value a : K) = (root.model model).value a := rfl
@@ -66,6 +68,8 @@ This semantic coefficient lift is used only to prove native coverage. -/
 noncomputable def representative (model : Model context K) (a : model.field) : context.Value :=
   (model.toValue_surjective a).choose
 
+omit [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K] in
+/-- The chosen representative of an element of `model.field` has that element as its value. -/
 theorem representative_value (model : Model context K) (a : model.field) :
     model.value (model.representative a) = (a : K) :=
   congrArg Subtype.val (model.toValue_surjective a).choose_spec
@@ -76,12 +80,13 @@ noncomputable def nativePoly (model : Model context K) (p : Polynomial model.fie
     DensePoly context.Value :=
   Transport.polynomial model.representative (equiv.symm p)
 
+omit [IsStrictOrderedRing K] [IsRealClosed K] in
+/-- Interpreting `model.nativePoly p` recovers `p` with coefficients viewed in `K`. -/
 theorem nativePoly_value (model : Model context K) (p : Polynomial model.field) :
     interpret model.value model.zero_iff (model.nativePoly p) = p.map model.field.subtype := by
   have zero : model.representative 0 = 0 := (model.zero_iff _).mp (by
     rw [model.representative_value]; rfl)
-  apply Polynomial.ext
-  intro i
+  ext i
   rw [coeff_interpret, nativePoly, Transport.polynomial_coeff _ zero,
     model.representative_value, Polynomial.coeff_map]
   have coefficient : (equiv.symm p).coeff i = p.coeff i := by

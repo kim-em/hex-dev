@@ -65,6 +65,9 @@ theorem defining_value (generator : RealAlgebraicNumber) (registry : BaseContext
     erw [DensePoly.toArray, hi, Option.map_some, Option.getD_some]
     simp [DensePoly.coeff, Array.getD_eq_getD_getElem?, hi]
 
+/-- Mapping the real interpretation of `defining generator registry` into `ℂ` gives
+`HexRootsTheory.toPolyℂ generator.toAlgebraic.p`, the complex image of the generator's integer
+polynomial. -/
 private theorem defining_complex (generator : RealAlgebraicNumber) (registry : BaseContext.Registry) :
     (interpret (rationalModel registry).value (rationalModel registry).zero_iff
       (defining generator registry)).map Complex.ofRealHom =
@@ -75,6 +78,8 @@ private theorem defining_complex (generator : RealAlgebraicNumber) (registry : B
     RingHom.ext_int _ _
   rw [same]
 
+/-- The real interpretation of `defining generator registry` is nonzero, because its complex image
+`HexRootsTheory.toPolyℂ generator.toAlgebraic.p` has positive degree. -/
 private theorem defining_nonzero (generator : RealAlgebraicNumber) (registry : BaseContext.Registry) :
     interpret (rationalModel registry).value (rationalModel registry).zero_iff
       (defining generator registry) ≠ 0 := by
@@ -85,6 +90,7 @@ private theorem defining_nonzero (generator : RealAlgebraicNumber) (registry : B
   rw [← HexRootsTheory.natDegree_toPolyℂ, complexZero, Polynomial.natDegree_zero] at positive
   exact Nat.lt_irrefl 0 positive
 
+/-- `generator.toReal` is a root of the real interpretation of `defining generator registry`. -/
 private theorem defining_root (generator : RealAlgebraicNumber) (registry : BaseContext.Registry) :
     (interpret (rationalModel registry).value (rationalModel registry).zero_iff
       (defining generator registry)).IsRoot generator.toReal := by
@@ -140,12 +146,16 @@ theorem generator_value (source : Presentation generator registry) :
   exact ((Trivial.Map.rational_model registry).root source.root).symm.trans
     (congrArg RealAlgebraicNumber.toReal same)
 
+/-- The model value of the rational `q`, converted from the base context by
+`source.root.conversion`, is its real cast `(q : ℝ)`. -/
 private theorem rat_value (source : Presentation generator registry) (q : Rat) :
     source.model.value (source.root.conversion.value ⟨q⟩) = (q : ℝ) := by
   exact ((source.root.conversionModel (rationalModel registry)).value
     (⟨q⟩ : (base registry).Value)).trans
     (Tower.Model.base_value (BaseContext.rational registry) (Rat.castHom ℝ) ratSign ⟨q⟩)
 
+/-- The model value of `DensePoly.evalCoeffList` on the converted rationals `coefficients` at the
+converted generator is `DensePoly.evalCoeffList` on their real casts at `generator.toReal`. -/
 private theorem coordinates (source : Presentation generator registry) (coefficients : List Rat) :
     source.model.value (DensePoly.evalCoeffList
       (coefficients.map fun q => source.root.conversion.value ⟨q⟩)
@@ -170,6 +180,7 @@ private theorem canonical_coordinates (coefficients : List Rat) (x : RealAlgebra
     rw [ih, RealAlgebraicNumber.ofRat_toReal]
     rfl
 
+/-- `value generator a` is the evaluation of `realPoly a.coeffs` at `generator.toReal`. -/
 private theorem value_eval (a : QAdjoin generator.toAlgebraic) :
     value generator a = (realPoly a.coeffs).eval generator.toReal := by
   have mapped : (realPoly a.coeffs).map Complex.ofRealHom =
@@ -228,6 +239,8 @@ theorem pack_sign (source : Presentation generator registry)
     source.context.sign (source.pack a) = generator.signField a := by
   rw [source.model.sign, pack_value, sign_spec]
 
+/-- `source.polynomial p` is the coefficientwise map `DensePoly.Interpret.map` of `p` along
+`source.pack`. -/
 private theorem polynomial_map (source : Presentation generator registry)
     (p : DensePoly (QAdjoin generator.toAlgebraic)) :
     source.polynomial p = DensePoly.Interpret.map source.pack source.pack_zero p := by

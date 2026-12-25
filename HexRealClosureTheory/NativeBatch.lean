@@ -20,6 +20,9 @@ skipped and remain for the ordinary decider and record supplier. The option
 `Hex.RealClosure.batchLookups` (default `true`) enables this preparation.
 -/
 
+/-- When `true` (the default), `NativeChain.reconstructModels` passes `NativeBatch.prepare` to
+dependency discovery, which evaluates eligible closed Boolean lookups natively in batches and
+kernel-checks the suggested successes. -/
 register_option Hex.RealClosure.batchLookups : Bool := {
   defValue := true
   descr := "prepare checked native lookups in bounded batches before dependency discovery"
@@ -28,6 +31,8 @@ register_option Hex.RealClosure.batchLookups : Bool := {
 namespace Hex.RealClosure.Algebraic.KernelReplay.FiniteData.NativeBatch
 open Lean Meta
 
+/-- Whether `name` is a non-imported definition with no compiled IR declaration (`IR.findEnvDecl`).
+`prepare` skips lookups that mention such a constant. -/
 private def unavailable (environment : Environment) (name : Name) : Bool :=
   if environment.isImportedConst name then false
   else match environment.find? name with

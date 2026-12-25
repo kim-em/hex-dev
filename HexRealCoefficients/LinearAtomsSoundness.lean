@@ -26,6 +26,7 @@ attribute [local instance 2500] MvPoly.instZero MvPoly.instOneOfLawfulBEq
   MvPoly.instMulOfAddOfLawfulBEq MvPoly.instNegOfLawfulBEq MvPoly.instSubOfAddOfNegOfLawfulBEq
   MvPoly.instNatCast
 
+/-- The polynomials of `ofPolys ps` are `ps`. -/
 theorem polys_ofPolys (ps : List (RealFormula.Poly m)) : (ofPolys ps).polys = ps := by
   induction ps with
   | nil => rfl
@@ -148,6 +149,7 @@ theorem sides_spec (fuel : Nat) (last : Option Rat) (is : List DyadicInterval) (
             · exact le_trans hup (le_of_lt (tail.1 q' hq'))
           · exact later J hJ
 
+/-- A list accepted by `ascending` is strictly increasing. -/
 theorem pairwise_of_ascending : ∀ {qs : List Rat}, ascending qs = true → qs.Pairwise (· < ·)
   | [], _ => List.Pairwise.nil
   | [_], _ => List.pairwise_singleton _ _
@@ -159,6 +161,8 @@ theorem pairwise_of_ascending : ∀ {qs : List Rat}, ascending qs = true → qs.
     · exact h.1
     · exact lt_trans h.1 ((List.pairwise_cons.mp tail).1 x hx)
 
+/-- When `separated` accepts sorted points, every point lies on or above the upper endpoint
+or on or below the lower endpoint of every interval. -/
 theorem separated_spec {intervals : Array DyadicInterval} {points : Array Rat}
     (sorted : points.toList.Pairwise (· < ·)) (apart : separated intervals points = true)
     (i : Fin intervals.size) (j : Fin points.size) :
@@ -181,6 +185,9 @@ variable (apart : ∀ (i : Fin intervals.size) (j : Fin points.size),
   ((points[j] : ℚ) : ℝ)
 
 include inside apart in
+/-- If each root `A i` lies strictly inside its interval and each point is on or above the
+upper endpoint or on or below the lower endpoint of every interval, then an interval's upper
+endpoint is at most a point exactly when the root it isolates is below that point. -/
 theorem upper_le_iff (i : Fin intervals.size) (j : Fin points.size) :
     intervals[i].upper.toRat ≤ points[j] ↔ A i < real points j := by
   have side := apart i j
@@ -199,6 +206,9 @@ theorem upper_le_iff (i : Fin intervals.size) (j : Fin points.size) :
       exact absurd (lt_trans hlt (lt_of_le_of_lt hge hl)) (lt_irrefl _)
 
 include inside apart in
+/-- If each root `A i` lies strictly inside its interval and each point is on or above the
+upper endpoint or on or below the lower endpoint of every interval, then an interval's upper
+endpoint exceeds a point exactly when the root it isolates is above that point. -/
 theorem not_upper_le_iff (i : Fin intervals.size) (j : Fin points.size) :
     ¬ intervals[i].upper.toRat ≤ points[j] ↔ real points j < A i := by
   have side := apart i j
@@ -228,6 +238,8 @@ noncomputable def highs (a : Fin (intervals.size + 1)) (c : Fin (points.size + 1
   (if h : a.val < intervals.size then [A ⟨a.val, h⟩] else []) ++
     (if h : c.val < points.size then [real points ⟨c.val, h⟩] else [])
 
+/-- The members of `lows A a c`: the root below cell `a` and the point below cell `c`,
+when present. -/
 theorem mem_lows {a : Fin (intervals.size + 1)} {c : Fin (points.size + 1)} {l : ℝ} : l ∈ lows A a c ↔
     (∃ h : 0 < a.val, l = A ⟨a.val - 1, by omega⟩) ∨
       ∃ h : 0 < c.val, l = real points ⟨c.val - 1, by omega⟩ := by
@@ -237,6 +249,8 @@ theorem mem_lows {a : Fin (intervals.size + 1)} {c : Fin (points.size + 1)} {l :
       simp only [List.mem_singleton, List.not_mem_nil] at hl <;> exact ⟨by assumption, hl⟩
   · rintro (⟨h, rfl⟩ | ⟨h, rfl⟩) <;> simp [h]
 
+/-- The members of `highs A a c`: the root above cell `a` and the point above cell `c`,
+when present. -/
 theorem mem_highs {a : Fin (intervals.size + 1)} {c : Fin (points.size + 1)} {u : ℝ} : u ∈ highs A a c ↔
     (∃ h : a.val < intervals.size, u = A ⟨a.val, h⟩) ∨
       ∃ h : c.val < points.size, u = real points ⟨c.val, h⟩ := by
@@ -280,6 +294,8 @@ theorem rootNext_true {a : Fin (intervals.size + 1)} {c : Fin (points.size + 1)}
   · rw [List.drop_eq_nil_of_le (as := intervals.toList) (i := a.val) (by simp; omega)] at h
     simp [rootNext] at h
 
+/-- When the walk does not take the next interval first and an interval remains, a point
+remains and lies below that interval's upper endpoint. -/
 theorem rootNext_false {a : Fin (intervals.size + 1)} {c : Fin (points.size + 1)}
     (h : rootNext (intervals.toList.drop a.val) (points.toList.drop c.val) = false)
     (ha : a.val < intervals.size) :
@@ -432,6 +448,7 @@ end Compare
 
 /-! Exact signs of linear atoms. -/
 
+/-- A constant polynomial `MvPoly.C c` takes the value `c` at every valuation. -/
 theorem value_C (valuation : Fin n → ℝ) (c : Rat) :
     PolynomialBounds.value valuation (MvPoly.C c : PolynomialBounds.Poly n) = (c : ℝ) := by
   unfold PolynomialBounds.value
@@ -476,14 +493,6 @@ theorem Linear.eval (valuation : Fin n → ℝ) (points : Array Rat) (l : Linear
     simp only [real, hc]
     rw [show points[(⟨l.index, hlt⟩ : Fin points.size)] = p from hget]
     ring
-
-private theorem sign_toInt (s : Sign) (y : ℝ)
-    (h : (s = .pos ∧ 0 < y) ∨ (s = .neg ∧ y < 0) ∨ (s = .zero ∧ y = 0)) :
-    SignType.sign (((s.toInt : Int) : ℝ)) = SignType.sign y := by
-  rcases h with ⟨rfl, hy⟩ | ⟨rfl, hy⟩ | ⟨rfl, hy⟩
-  · simp [Sign.toInt, sign_pos hy]
-  · simp [Sign.toInt, sign_neg hy]
-  · simp [Sign.toInt, hy]
 
 /-- A linear sign is exact on every rational cell. -/
 theorem Linear.sign_spec (valuation : Fin n → ℝ) (points : Array Rat) (l : Linear n)

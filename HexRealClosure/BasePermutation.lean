@@ -24,6 +24,10 @@ maps to a target variable with the same key (`Inclusion.binding`). For duplicate
 
 namespace Hex.RealClosure.BaseContext.BaseTower
 
+/-- The adjacent exchanges that reorder `source` into `target`. For each key of `target` in
+turn, it lists the positions, counted from `offset`, of the exchanges that move the key from its
+place in the remaining `source` to the front. It is `none` unless `target` is a permutation of
+`source`. -/
 private def word (source : List ConstantKey) : List ConstantKey → Nat → Option (List Nat)
   | [], _ => if source.isEmpty then some [] else none
   | key :: target, offset => do

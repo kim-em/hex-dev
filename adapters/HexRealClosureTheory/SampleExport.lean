@@ -170,6 +170,9 @@ theorem Term.checkInto?_acc : ∀ (t : Term parent) (acc : List parent.Value),
       | none => rfl
       | some second => simp only [Option.map_some]; split <;> [rfl; (split <;> simp)]
 
+/-- If `into []` checks `a` and then `b` with the accumulated list and combines their values with
+`op`, then reversing the returned list of `into []` gives `op x y` with `gx ++ gy` when `a.check?`
+and `b.check?` return `(x, gx)` and `(y, gy)`, and `none` otherwise. -/
 private theorem Term.check?_binary (a b : Term parent)
     (op : parent.Value → parent.Value → parent.Value)
     (into : List parent.Value → Option (parent.Value × List parent.Value))

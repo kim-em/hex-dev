@@ -58,6 +58,8 @@ reduced query uses the predecessor's ordinary coefficient operations. -/
       have checked := context.signPoly_checked f hz h1 ha hs hm hnat hsign hn hi p signs
       exact checked.trans (Context.readSigns_value h)⟩
 
+/-- A fact returned by `readSignFact?` is about the requested polynomial `p` and has the
+claimed sign. -/
 theorem Context.readSignFact_fields (context : Context E Ctx coeffSign parent)
     (p : DensePoly E) (claimed : Int) {head : DensePoly E} {lower upper : Endpoint E}
     (memo : Array (SignDet.Dag.Checked coeffSign parent head lower upper)) (index : Nat)
@@ -137,9 +139,11 @@ theorem Context.readSignPacket_evidence (context : Context E Ctx coeffSign paren
         context.root.raw.lower context.root.raw.upper with
     | none => simp [hmemo] at h
     | some memo =>
-      simp only [hmemo, bind, Option.bind] at h
+      simp only [hmemo] at h
       exact ⟨graph, memo, rfl, hmemo, h⟩
 
+/-- A fact returned by `readSignPacket?` is about the requested polynomial `p` and has
+the claimed sign. -/
 theorem Context.readSignPacket_fields (context : Context E Ctx coeffSign parent)
     (value : SignDet.ValueCodec E) (ctx : SignDet.ValueCodec Ctx)
     (p : DensePoly E) (claimed : Int) (packet : SignDet.Codec.Json)

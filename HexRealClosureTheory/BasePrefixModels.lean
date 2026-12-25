@@ -46,6 +46,8 @@ noncomputable def RealPrefix.Model.prefix? (model : Model registry)
   cases model with
   | pack chain interpretation realization => exact realization.lookup keys
 
+/-- If `realization.lookup keys` returns the model `found`, then the keys of `found`'s context are
+exactly `keys`. -/
 private theorem RealChain.Realization.lookup_keys
     {K : Type} [Lean.Grind.Field K] [DecidableEq K]
     {approx : K → Rat → OrderedFn.Oracle.Bounds} {sign : K → Int}
@@ -101,6 +103,7 @@ private theorem prefix_step (keys parent : List ConstantKey) (key : ConstantKey)
       omega)
   · exact List.prefix_append_of_prefix
 
+/-- `realization.lookup keys` succeeds exactly when `keys` is a prefix of the chain's keys. -/
 private theorem RealChain.Realization.lookup_isSome
     {K : Type} [Lean.Grind.Field K] [DecidableEq K]
     {approx : K → Rat → OrderedFn.Oracle.Bounds} {sign : K → Int}

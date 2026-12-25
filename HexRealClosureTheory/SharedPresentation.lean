@@ -43,6 +43,9 @@ variable {R : Type u} [Field R] [LinearOrder R] [DecidableEq R]
 variable [IsStrictOrderedRing R] [IsRealClosed R]
 variable {reader : OwnerReader registry R}
 
+/-- For each `a : context.Value`, cast `origin.presentation a` along `sameBase` to a presentation
+over `Context.ofBase base`. If the origin produces the model `target` from `following` and
+`reference`, that presentation denotes `target.value a` in `reference`. -/
 private theorem Origin.presentation_denote {context : Context registry}
     (origin : Origin context) (sameBase : origin.base = base)
     (following : base.Realization) (reference : Tower.Model (Context.ofBase base) R)
@@ -136,7 +139,6 @@ theorem Shared.Model.toUnion_value {owners : List (Context registry)}
 theorem Shared.Model.algEquiv_toValue {owners : List (Context registry)}
     {shared : Shared base owners} {following : base.Realization}
     {reference : Tower.Model (Context.ofBase base) R}
-    [reader.Agrees following reference]
     (model : Shared.Model (reader := reader) shared following reference)
     (index : Fin owners.length) (a : (owners[index]).Value) :
     Presentation.algEquiv reference ((shared.presentation index a).toValue reference) =

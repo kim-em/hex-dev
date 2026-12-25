@@ -88,7 +88,7 @@ example {registry : BaseContext.Registry} {context : Tower.Context registry}
     letI : Algebra Rat ambient.Carrier := ambient.inclusion.toAlgebra
     ∃ restricted : Tower.Model context (Carrier Rat ambient.Carrier),
       ∀ a, ((restricted.value a : ambient.Carrier) = model.value a) := by
-  letI : Algebra Rat ambient.Carrier := ambient.inclusion.toAlgebra
+  let : Algebra Rat ambient.Carrier := ambient.inclusion.toAlgebra
   have algebraic (a : context.Value) : IsAlgebraic Rat (model.value a) := by
     obtain ⟨p, nonzero, root⟩ := ambient.algebraic (model.value a)
     exact ⟨p, nonzero, root⟩

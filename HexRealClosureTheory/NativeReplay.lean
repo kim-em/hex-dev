@@ -31,21 +31,36 @@ open Lean Meta
 one, addition, negation, subtraction, multiplication, inverse, division, cast.
 The sign callback also retains its equality with the original stored tag. -/
 structure NativeOperations where
+  /-- The native carrier type. -/
   carrier : Expr
+  /-- The eight operation dictionaries on `carrier`, in the order one, addition, negation,
+  subtraction, multiplication, inverse, division, natural-number cast. -/
   operations : Array Expr
+  /-- For each entry of `operations`, a proof that it equals the instance synthesized for
+  `carrier`. -/
   equations : Array Expr
+  /-- The sign callback, a function from `carrier` to `Int`. -/
   sign : Expr
+  /-- A proof that `sign` equals the original sign callback (for an extension,
+  `fun value => Element.sign value`). -/
   signEquation : Expr
 
+/-- The operation classes `One`, `Add`, `Neg`, `Sub`, `Mul`, `Inv`, `Div` and `NatCast`, in the
+order of the dictionaries in `NativeOperations.operations`. -/
 private def classes : Array Name :=
   #[``One, ``Add, ``Neg, ``Sub, ``Mul, ``Inv, ``Div, ``NatCast]
 
+/-- When the environment variable `HEX_NATIVE_RECORD_TRACE` is set, append `message` as one line
+to the file at that path; otherwise do nothing. -/
 private def diagnostic (message : String) : MetaM Unit := do
   if let some path ← IO.getEnv "HEX_NATIVE_RECORD_TRACE" then
     IO.FS.withFile path .append fun handle => do
       handle.putStrLn message
       handle.flush
 
+/-- Check that `value` has type `expected` by definitional equality at full transparency, throwing
+if not, and then audit and kernel-check the proof `Eq.refl value` of `value = value`, with `value`
+taken at type `expected` and the locals it uses abstracted. -/
 private def check (value expected : Expr) : MetaM Unit := do
   diagnostic "operation: begin type equality"
   unless ← withTransparency .all (isDefEq (← inferType value) expected) do

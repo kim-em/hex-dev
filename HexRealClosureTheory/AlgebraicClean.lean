@@ -32,6 +32,7 @@ private def lift (clean : E → Bool) [Zero (Coeff clean)]
   DensePoly.ofCoeffs (Array.ofFn (fun i : Fin p.size => ⟨p.coeff i, hp i⟩))
 
 omit [One E] [Add E] [Sub E] [Mul E] in
+/-- Mapping `lift clean p hp` back along `Subtype.val` gives `p`. -/
 private theorem map_lift (clean : E → Bool) [Zero (Coeff clean)]
     (hz : ∀ a : Coeff clean, a.val = 0 ↔ a = 0)
     (p : DensePoly E) (hp : ∀ i, clean (p.coeff i) = true) :
@@ -46,6 +47,7 @@ private theorem map_lift (clean : E → Bool) [Zero (Coeff clean)]
     exact (hz 0).mpr rfl
 
 omit [One E] [Add E] [Sub E] [Mul E] in
+/-- Every coefficient of the image of `p` under `Subtype.val` satisfies `clean`. -/
 private theorem map_clean (clean : E → Bool) [Zero (Coeff clean)]
     (hz : ∀ a : Coeff clean, a.val = 0 ↔ a = 0) (p : DensePoly (Coeff clean)) :
     ∀ i, clean ((DensePoly.Interpret.map Subtype.val hz p).coeff i) = true := by
@@ -134,6 +136,8 @@ theorem remainder (p q : DensePoly E)
   exact ((DensePoly.divModMonic P Q hQmonic).2.coeff i).property
 omit [One E] [Sub E] [Mul E] in
 include hz ha in
+/-- Polynomial addition preserves a coefficient predicate that holds at zero and is closed
+under coefficient addition. -/
 theorem add (p q : DensePoly E) (hp : ∀ i, clean (p.coeff i) = true)
     (hq : ∀ i, clean (q.coeff i) = true) : ∀ i, clean ((p + q).coeff i) = true := by
   let C := Coeff clean
@@ -152,6 +156,8 @@ theorem add (p q : DensePoly E) (hp : ∀ i, clean (p.coeff i) = true)
 
 omit [One E] [Add E] [Mul E] in
 include hz hs in
+/-- Polynomial subtraction preserves a coefficient predicate that holds at zero and is closed
+under coefficient subtraction. -/
 theorem sub (p q : DensePoly E) (hp : ∀ i, clean (p.coeff i) = true)
     (hq : ∀ i, clean (q.coeff i) = true) : ∀ i, clean ((p - q).coeff i) = true := by
   let C := Coeff clean
@@ -170,6 +176,8 @@ theorem sub (p q : DensePoly E) (hp : ∀ i, clean (p.coeff i) = true)
 
 omit [One E] [Sub E] in
 include hz ha hm in
+/-- Polynomial multiplication preserves a coefficient predicate that holds at zero and is
+closed under coefficient addition and multiplication. -/
 theorem mul (p q : DensePoly E) (hp : ∀ i, clean (p.coeff i) = true)
     (hq : ∀ i, clean (q.coeff i) = true) : ∀ i, clean ((p * q).coeff i) = true := by
   let C := Coeff clean
@@ -236,6 +244,7 @@ theorem Element.ofPoly_clean (p : DensePoly E) (hp : p.toArray.all context.clean
 namespace Element
 
 include hz in
+/-- The zero element has clean stored coefficients whenever the predicate holds at zero. -/
 theorem zero_clean : (0 : Element context).isClean = true := by
   rw [isClean, polynomial_zero]
   apply (Clean.array_iff context.cleanCoeff hz 0).mpr
@@ -244,6 +253,8 @@ theorem zero_clean : (0 : Element context).isClean = true := by
   exact hz
 
 include hz h1 ha hs hm in
+/-- If `context.cleanCoeff` accepts `0` and `1` and is closed under `+`, `-` and `*`, embedding
+a clean predecessor coefficient as a constant element yields a clean element. -/
 theorem ofCoeff_clean (c : E) (hc : context.cleanCoeff c = true) :
     (ofCoeff (context := context) c).isClean = true := by
   rw [ofCoeff]
@@ -256,10 +267,14 @@ theorem ofCoeff_clean (c : E) (hc : context.cleanCoeff c = true) :
   · exact hz
 
 include hz h1 ha hs hm in
+/-- If `context.cleanCoeff` accepts `0` and `1` and is closed under `+`, `-`
+and `*`, then `1`, the embedded constant `1`, is clean. -/
 theorem one_clean : (1 : Element context).isClean = true :=
   ofCoeff_clean context hz h1 ha hs hm 1 h1
 
 include hz h1 ha hs hm in
+/-- If `context.cleanCoeff` accepts `0` and `1` and is closed under `+`, `-` and `*`, the sum
+of two clean elements is clean. -/
 theorem add_clean (a b : Element context) (hac : a.isClean = true) (hbc : b.isClean = true) :
     (a + b).isClean = true := by
   change (ofPoly (a.polynomial + b.polynomial)).isClean = true
@@ -270,6 +285,8 @@ theorem add_clean (a b : Element context) (hac : a.isClean = true) (hbc : b.isCl
     ((Clean.array_iff context.cleanCoeff hz _).mp hbc)
 
 include hz h1 ha hs hm in
+/-- If `context.cleanCoeff` accepts `0` and `1` and is closed under `+`, `-` and `*`, the
+difference of two clean elements is clean. -/
 theorem sub_clean (a b : Element context) (hac : a.isClean = true) (hbc : b.isClean = true) :
     (a - b).isClean = true := by
   change (ofPoly (a.polynomial - b.polynomial)).isClean = true
@@ -280,6 +297,8 @@ theorem sub_clean (a b : Element context) (hac : a.isClean = true) (hbc : b.isCl
     ((Clean.array_iff context.cleanCoeff hz _).mp hbc)
 
 include hz h1 ha hs hm in
+/-- If `context.cleanCoeff` accepts `0` and `1` and is closed under `+`, `-` and `*`, the
+product of two clean elements is clean. -/
 theorem mul_clean (a b : Element context) (hac : a.isClean = true) (hbc : b.isClean = true) :
     (a * b).isClean = true := by
   change (ofPoly (a.polynomial * b.polynomial)).isClean = true
@@ -290,6 +309,8 @@ theorem mul_clean (a b : Element context) (hac : a.isClean = true) (hbc : b.isCl
     ((Clean.array_iff context.cleanCoeff hz _).mp hbc)
 
 include hz h1 ha hs hm in
+/-- If `context.cleanCoeff` accepts `0` and `1` and is closed under `+`, `-` and `*`, the
+negation of a clean element is clean. -/
 theorem neg_clean (a : Element context) (hac : a.isClean = true) : (-a).isClean = true := by
   change (ofPoly (0 - a.polynomial)).isClean = true
   apply ofPoly_clean context hz h1 ha hs hm

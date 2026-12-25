@@ -35,11 +35,19 @@ private meta def kernelDecide (goal : Expr) : MetaM Expr :=
   unless remaining.isEmpty do throwError "rcf: algebraic-root literal evidence did not check"
   return ← instantiateMVars candidate
 
+/-- An authenticated closed algebraic source: its value as a real algebraic number,
+a real expression for the selected root of the value's literal representation, and a
+proof that this expression equals the source. -/
 structure Identity where
+  /-- The source's value as a real algebraic number. -/
   value : RealAlgebraicNumber
+  /-- The real part of the selected root of `value`'s polynomial at its square. -/
   expression : Expr
+  /-- Proof that `expression` equals the source. -/
   proof : Expr
+  /-- Proof of `atomWitness p s` for the polynomial `p` and square `s` of `value`. -/
   witness : Expr
+  /-- Proof of `(mahlerPrec p : Int) ≤ s.prec` for the same `p` and `s`. -/
   precision : Expr
   /-- Degree of the field used to authenticate this source, before root production. -/
   fieldDegree : Nat
@@ -47,6 +55,14 @@ structure Identity where
 /-- The name reported when a field degree exceeds `rcf.algebraic.commonDegree`. -/
 meta def commonDegreeName : String := "common-field degree (rcf.algebraic.commonDegree)"
 
+/-- Authenticate `source` as the base of a root of degree `degree`. An excessive root
+degree is rejected first. A cached identity is reused only if its proof constant
+is still in the environment and the degree product fits `degreeLimit`. On a
+cache miss, `∀ _ : ℝ, 0 ≤ source` is prepared, the degree product is checked,
+and `source` is compiled with the prepared divisor guards; a real conversion, a
+literal root witness with enough precision, and sign evidence identifying the
+selected root with `source` are required. Preparation errors propagate, an
+`unsupported` error about the synthetic goal being reported against `source`. -/
 private meta def identifyBase (source : Expr)
     (prepareBase : Expr → MetaM (Except Hex.RealFormula.Reify.Error Coefficients.Coordinates))
     (degree degreeLimit : Nat) (cache : Option (IO.Ref (ExprMap Identity))) :

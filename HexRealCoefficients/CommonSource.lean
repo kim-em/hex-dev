@@ -46,6 +46,8 @@ private theorem extend_real (theta alpha gamma : AlgebraicNumber)
     simpa [same] using
       AlgebraicPoly.Common.extendShift?_source theta alpha shifted selected
 
+/-- Carry realness through the left fold, applying `extend_real` to each successful
+extension of the current real generator. -/
 private theorem fold_real (items : List AlgebraicNumber)
     (allReal : ∀ a ∈ items, a.isReal = true) (initial out : AlgebraicNumber)
     (initialReal : initial.isReal = true)
@@ -72,6 +74,8 @@ private theorem first_real (items : Array AlgebraicNumber)
     exact Array.getElem_mem bound
   exact allReal first (Array.mem_filter.mp member).1
 
+/-- Start from the first nonzero input, which is real, and carry realness through
+the left fold of `extend?` over the remaining nonzero inputs. -/
 private theorem primitive_real (items : Array AlgebraicNumber)
     (allReal : ∀ a ∈ items, a.isReal = true) (generator : AlgebraicNumber)
     (produced : AlgebraicPoly.Common.primitive? items = some generator) :
@@ -100,6 +104,10 @@ private theorem presentationAt_real (generator : AlgebraicNumber)
   rw [← same]
   exact generatorReal
 
+/-- A successful presentation has a real generator. The first nonzero input is used
+when its degree is divisible by every input degree and `presentationAt?`
+succeeds there; otherwise the generator from `primitive?` is real and realness
+transfers to its successful presentation. -/
 private theorem presentation_real (items : Array AlgebraicNumber)
     (allReal : ∀ a ∈ items, a.isReal = true)
     (presentation : AlgebraicPoly.Common.Presentation)
@@ -135,6 +143,8 @@ private theorem presentation_real (items : Array AlgebraicNumber)
     exact presentationAt_real generator items presentation
       (primitive_real items allReal generator built) checked
 
+/-- A successful `fastPair?` presentation keeps the generator of the shift by one,
+which is real by `shift_real` applied to the two real inputs. -/
 private theorem fastPair_real (theta alpha : AlgebraicNumber)
     (thetaReal : theta.isReal = true) (alphaReal : alpha.isReal = true)
     (presentation : QAdjoin.Presentation)
@@ -150,6 +160,9 @@ private theorem fastPair_real (theta alpha : AlgebraicNumber)
     exact shift_real theta alpha gamma 1 thetaReal alphaReal shifted
   · cases rest
 
+/-- A nonzero input makes `presentation?` succeed; the fallback copies its generator
+and coefficients into a `QAdjoin.Presentation`, and `presentation_real` shows
+that the copied generator is real. -/
 private theorem fallback_real (items : Array AlgebraicNumber)
     (allReal : ∀ a ∈ items, a.isReal = true)
     (nonzero : items.all (fun a => a.isZero) ≠ true) :
@@ -166,6 +179,9 @@ private theorem fallback_real (items : Array AlgebraicNumber)
   rw [built]
   exact presentation_real items allReal presentation built
 
+/-- Realness along the branches of `QAdjoin.common`: zero for all-zero input,
+`fastPair_real` for a successful two-input attempt, the presentation check for a
+successful fold of pairs, and `fallback_real` when either attempt fails. -/
 private theorem common_real_of (items : Array AlgebraicNumber)
     (allReal : ∀ a ∈ items, a.isReal = true) :
     (QAdjoin.common items).generator.isReal = true := by

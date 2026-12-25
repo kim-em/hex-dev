@@ -17,13 +17,17 @@ is the singleton zero. -/
 namespace Hex.RCF.RealCoefficients.PolynomialBounds
 open Hex.OrderedFn.Oracle
 
-scoped instance : One Bounds := ⟨Bounds.singleton 1⟩
-scoped instance : Mul Bounds := ⟨Bounds.mul⟩
+/-- The singleton enclosure of `1`. -/
+scoped instance instOneBounds : One Bounds := ⟨Bounds.singleton 1⟩
+/-- Interval multiplication of enclosures (`Bounds.mul`). -/
+scoped instance instMulBounds : Mul Bounds := ⟨Bounds.mul⟩
 
 open scoped Hex.RCF.RealCoefficients.PolynomialBounds
 
+/-- The enclosure `1` is the singleton `Bounds.singleton 1`. -/
 @[simp] theorem one_eq : (1 : Bounds) = Bounds.singleton 1 := rfl
 
+/-- Multiplication of enclosures is `Bounds.mul`. -/
 @[simp] theorem mul_eq (a b : Bounds) : a * b = a.mul b := rfl
 
 /-- Existing polynomial storage over rational coefficients. The source

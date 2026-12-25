@@ -50,6 +50,7 @@ theorem checkedIrreducibleQuadraticNorm (p : ZPoly)
     RefinedIsolation p :=
   ⟨⟨s, .ofWitness hw⟩, hp⟩
 
+/-- The isolating square of `literalRep p s hw hp` is `s`. -/
 @[simp] theorem literalRep_square (p : ZPoly) (s : DyadicSquare)
     (hw : atomWitness p s) (hp : (mahlerPrec p : Int) ≤ s.prec) :
     (literalRep p s hw hp).1.square = s := rfl
@@ -256,38 +257,7 @@ theorem common_value (bs : Array RealAlgebraicNumber)
   change ((QAdjoin.common inputs).entries[i]'(by simpa [inputs] using hi)).toAlgebraicNumber.toComplex =
     (bs[i].toReal : ℂ)
   rw [QAdjoin.common_get inputs i (by simpa [inputs] using hi)]
-  simpa [inputs] using (RealAlgebraicNumber.ofReal_toReal bs[i]).symm
-
-/-- Change an existing field coordinate to the printable square presentation
-of the same selected root. Only the dependent root index changes. -/
-def onSquare (a : AlgebraicNumber)
-    (hw : atomWitness a.p a.rep.1.square)
-    (hp : (mahlerPrec a.p : Int) ≤ a.rep.1.square.prec)
-    (v : QAdjoin a) :
-    PolyQuot a.p (SimpleRoot.ofSquare a.p a.rep.1.square hw hp) :=
-  (HexRootsTheory.SimpleRoot.ofSquare_mk a.rep hw hp).symm ▸ v
-
-private theorem cast_coeffs {p : ZPoly} {x y : SimpleRoot p}
-    (h : x = y) (v : PolyQuot p y) :
-    (h.symm ▸ v : PolyQuot p x).coeffs = v.coeffs := by
-  cases h
-  rfl
-
-theorem onSquare_value (a : RealAlgebraicNumber)
-    (hw : atomWitness a.toAlgebraic.p a.toAlgebraic.rep.1.square)
-    (hp : (mahlerPrec a.toAlgebraic.p : Int) ≤ a.toAlgebraic.rep.1.square.prec)
-    (v : QAdjoin a.toAlgebraic) :
-    value (literalRep a.toAlgebraic.p a.toAlgebraic.rep.1.square hw hp)
-      (onSquare a.toAlgebraic hw hp v) =
-    value a.toAlgebraic.rep v := by
-  have hroot : (literalRep a.toAlgebraic.p a.toAlgebraic.rep.1.square hw hp).root =
-      a.toAlgebraic.rep.root := by
-    exact congrArg HexRootsTheory.SimpleRoot.rootOf
-      (HexRootsTheory.SimpleRoot.ofSquare_mk a.toAlgebraic.rep hw hp)
-  have hcoeff : (onSquare a.toAlgebraic hw hp v).coeffs = v.coeffs := by
-    exact cast_coeffs (HexRootsTheory.SimpleRoot.ofSquare_mk a.toAlgebraic.rep hw hp) v
-  unfold value
-  rw [hcoeff, hroot]
+  simp [inputs]
 
 /-- A checked canonical-number identity binds a literal field coordinate to a
 user-facing real algebraic coefficient without changing the selected root. -/
@@ -329,37 +299,45 @@ variable (rep : RefinedIsolation p) (hrep : SimpleRoot.mk rep = x)
 variable (hr : rep.root.im = 0)
 include hrep hr
 
+/-- `value` sends zero to zero. -/
 @[simp] theorem value_zero : value rep (0 : PolyQuot p x) = 0 := by
   apply Complex.ofReal_injective
   rw [value_complex rep hrep hr, PolyQuot.map_zero, Complex.ofReal_zero]
 
+/-- `value` sends one to one. -/
 @[simp] theorem value_one : value rep (1 : PolyQuot p x) = 1 := by
   apply Complex.ofReal_injective
   rw [value_complex rep hrep hr, PolyQuot.map_one, Complex.ofReal_one]
 
+/-- `value` is additive. -/
 theorem value_add (a b : PolyQuot p x) :
     value rep (a + b) = value rep a + value rep b := by
   apply Complex.ofReal_injective
   rw [Complex.ofReal_add, value_complex rep hrep hr,
     value_complex rep hrep hr, value_complex rep hrep hr, PolyQuot.map_add]
 
+/-- `value` commutes with subtraction. -/
 theorem value_sub (a b : PolyQuot p x) :
     value rep (a - b) = value rep a - value rep b := by
   apply Complex.ofReal_injective
   rw [Complex.ofReal_sub, value_complex rep hrep hr,
     value_complex rep hrep hr, value_complex rep hrep hr, PolyQuot.map_sub]
 
+/-- When `rep` represents `x` and `rep.root` is real, `value` is multiplicative. -/
 theorem value_mul (a b : PolyQuot p x) :
     value rep (a * b) = value rep a * value rep b := by
   apply Complex.ofReal_injective
   rw [Complex.ofReal_mul, value_complex rep hrep hr,
     value_complex rep hrep hr, value_complex rep hrep hr, PolyQuot.map_mul]
 
+/-- `value` commutes with negation. -/
 theorem value_neg (a : PolyQuot p x) : value rep (-a) = -(value rep a) := by
   apply Complex.ofReal_injective
   rw [Complex.ofReal_neg, value_complex rep hrep hr,
     value_complex rep hrep hr, PolyQuot.map_neg]
 
+/-- When `rep` represents `x` and `rep.root` is real, `value` commutes with
+natural-number powers. -/
 theorem value_pow (a : PolyQuot p x) (n : Nat) :
     value rep (a ^ n) = (value rep a) ^ n := by
   apply Complex.ofReal_injective
@@ -367,6 +345,7 @@ theorem value_pow (a : PolyQuot p x) (n : Nat) :
     value_complex rep hrep hr]
   exact PolyQuot.map_natPow a n rep hrep
 
+/-- `value` sends the cast of a natural number `n` to `n`. -/
 theorem value_natCast (n : Nat) : value rep (n : PolyQuot p x) = (n : ℝ) := by
   apply Complex.ofReal_injective
   rw [value_complex rep hrep hr]
@@ -387,11 +366,15 @@ theorem value_eq_zero (a : PolyQuot p x) : value rep a = 0 ↔ a = 0 := by
   · rintro rfl
     exact value_zero rep hrep hr
 
+/-- Over an irreducible defining polynomial, when `rep` represents `x` and `rep.root` is real,
+`value` commutes with inversion. -/
 theorem value_inv (a : PolyQuot p x) : value rep a⁻¹ = (value rep a)⁻¹ := by
   apply Complex.ofReal_injective
   rw [Complex.ofReal_inv, value_complex rep hrep hr,
     value_complex rep hrep hr, PolyQuot.map_inv]
 
+/-- Over an irreducible defining polynomial, when `rep` represents `x` and `rep.root` is real,
+`value` commutes with division. -/
 theorem value_div (a b : PolyQuot p x) :
     value rep (a / b) = value rep a / value rep b := by
   apply Complex.ofReal_injective
@@ -399,12 +382,15 @@ theorem value_div (a b : PolyQuot p x) :
     value_complex rep hrep hr, value_complex rep hrep hr, PolyQuot.map_div]
 
 omit hrep hr [ZPoly.CheckedIrreducible p] in
+/-- An element of `PolyQuot p x` with a nonzero coordinate polynomial is nonzero. -/
 theorem coordinate_ne_zero (a : PolyQuot p x) (h : a.coeffs ≠ 0) : a ≠ 0 := by
   intro ha
   apply h
   rw [ha]
   rfl
 
+/-- Over an irreducible defining polynomial, when `rep` represents `x` and `rep.root` is real,
+the real value `source` of a nonzero field element is nonzero. -/
 theorem value_ne_zero (a : PolyQuot p x)
     (source : ℝ) (hsource : value rep a = source) (hne : a ≠ 0) : source ≠ 0 := by
   rw [← hsource]

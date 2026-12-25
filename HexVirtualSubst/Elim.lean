@@ -28,39 +28,60 @@ open Hex.RealFormula
 /-- Resource limits, separate from Lean's heartbeats. Each applies to one
 elimination step; a prefix receives the same limits at every step. -/
 structure Budget where
-  /-- Test points of one elimination, checked before any substitution. -/
+  /-- Caps the number of test points per elimination, checked before substitution, and the
+  length of a certificate trace. Zero skips Gauss pivot attempts. -/
   maxSteps : Nat := 100000
-  /-- Nodes of the formula produced by one elimination. -/
+  /-- Caps the running node count of the folded disjuncts, skipping `false`, and the node count
+  of the final formula. Also checks Gauss pivot outputs and certificate formulas. -/
   maxNodes : Nat := 1000000
-  /-- Polynomial terms over all atom occurrences of the formula produced by one
-  elimination. -/
+  /-- Caps the running count of substituted atom terms and guard terms, and the term count of
+  the final formula. For each attempted coordinate, it caps the sum of the work estimates for
+  Gauss pivot substitutions that are performed. In certificate checking it caps the term count of
+  each proposed output and intermediate replay formula, and the witness term count of each
+  trace step. -/
   maxTerms : Nat := 1000000
-  /-- Whether a prefix block of like quantifiers is eliminated in the order
-  `Order.orderBy` rather than innermost first. -/
+  /-- When no valid plan coordinate is supplied for a prefix step, try the ranked candidates
+  that pass the feasibility check if enabled, or the innermost binder if disabled. -/
   reorder : Bool := true
   deriving DecidableEq, Repr, Inhabited
 
-/-- Stable decline reasons. `replayBudget` and `certificateRejected` come from
-the certificate route; the rest from the eliminator. -/
+/-- Stable decline reasons. `replayBudget` and `certificateRejected` come only
+from the certificate route. For `Kernel.qe`, the `coordinate` in `degreeExceeded` or
+`pivotBudget` is the binder's coordinate in the original input matrix. -/
 inductive Reason where
+  /-- The first offending atom has degree `degree` in `coordinate`, above `bound`. The normalized
+  formula has no Gauss pivot for that coordinate, or pivots were not tried (`maxSteps = 0`). -/
   | degreeExceeded (coordinate degree bound : Nat)
-  /-- The coordinate has degree above two and a Gauss pivot, but every pivot's
-  work estimate exceeds `maxTerms` or its result exceeds `maxNodes` or
-  `maxTerms`. -/
+  /-- The coordinate has degree above two and a Gauss pivot, but each pivot exceeds the
+  remaining work budget or produces a formula that exceeds the node or term budget. -/
   | pivotBudget (coordinate degree : Nat)
+  /-- A formula is not valid at its arity, a result cannot be decoded, or a quantifier tree
+  does not match its arity. -/
   | malformed
+  /-- The elimination set has more test points than `maxSteps`. -/
   | stepBudget
+  /-- The running node count of the folded disjuncts, skipping `false`, or the node count of the
+  final formula exceeds `maxNodes`. -/
   | nodeBudget
+  /-- The running count of substituted atom terms and guard terms, or the term count of the final
+  formula, exceeds `maxTerms`. Substituted atom terms are counted before the surrounding
+  connectives are folded. -/
   | termBudget
   /-- No binder of a block is estimated to fit the node and term budgets (`feasible`). -/
   | sizeEstimate
+  /-- After the elimination and the trace replay succeed, comparing the proposal with the replay
+  result needs a sign table of more than `maxRows` rows. -/
   | replayBudget
+  /-- The number of proposals differs from the length of the prefix, a proposal fails its arity or
+  budget checks, its trace does not replay, or the sign comparison finds a disagreement. -/
   | certificateRejected
   deriving DecidableEq, Repr, Inhabited
 
 /-- Outcome of one elimination step. -/
 inductive ElimResult (α : Type) where
+  /-- The step succeeded with the output `ψ`. -/
   | success (ψ : α)
+  /-- The step declined, for `reason`. -/
   | declined (reason : Reason)
   deriving DecidableEq, Repr
 
@@ -815,9 +836,12 @@ def elimBatch (q : Quantifier) (m : Nat) (sel : List Nat) (φ : Formula) : Optio
     (Gauss.batch m sel (.not φ)).map fun ψ => Formula.simplify (mkNot (Gauss.truncate k ψ))
 
 /-- Outcome of quantifier elimination on a prefix. A residual retains the
-remaining prefix, outermost first, over the partially eliminated matrix. -/
+remaining prefix, outermost first, over the current matrix, which may be the original input. -/
 inductive Outcome where
+  /-- Every quantifier was eliminated, with the quantifier-free result `ψ`. -/
   | success (ψ : Formula)
+  /-- Elimination stopped for `reason`, leaving the quantifiers `«prefix»`, outermost first, over
+  the current `matrix`, which may be the original input. -/
   | residual («prefix» : List Quantifier) (matrix : Formula) (reason : Reason)
   deriving DecidableEq, Repr
 
@@ -1295,9 +1319,12 @@ def qeAux (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget)
     (plan : List (List Nat) := []) : Outcome :=
   qeBlocks n budget (blocks qs) plan φ
 
-/-- Eliminate the prefix `qs` over the free arity `n`, innermost block first,
-in the order `Order.orderBy` within a block, or that of `plan`, one elimination
-order per maximal block of `qs`, outermost first. The matrix must have arity
+/-- Eliminate the prefix `qs` over the free arity `n`, innermost block first. The
+optional `plan` lists block orders, outermost first. At each step, a plan head
+in the current block is the sole candidate and names a coordinate in the
+current matrix. Otherwise the driver tries the ranked candidates
+(`Order.orderBy`) that pass the feasibility check when `budget.reorder` is on,
+or the innermost binder when it is off. The matrix must have arity
 `n + qs.length`. -/
 def qe (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget := {})
     (plan : List (List Nat) := []) : Outcome :=
@@ -1349,11 +1376,17 @@ def decide? (qs : List Quantifier) (φ : Formula) (budget : Budget := {})
 /-- A formula with quantifiers under connectives, its leaves list-form
 matrices. A leaf under `k` binders of a tree of arity `n` has arity `n + k`. -/
 inductive Tree where
+  /-- A quantifier-free matrix. -/
   | body (φ : Formula)
+  /-- The negation of `t`. -/
   | not (t : Tree)
+  /-- The conjunction of `s` and `t`. -/
   | and (s t : Tree)
+  /-- The disjunction of `s` and `t`. -/
   | or (s t : Tree)
+  /-- The biconditional of `s` and `t`. -/
   | iff (s t : Tree)
+  /-- The quantifier `q` binding a new last coordinate in `t`. -/
   | quant (q : Quantifier) (t : Tree)
   deriving Repr
 
@@ -2395,7 +2428,9 @@ def kernelPartsImpl (p : Prenex n) : List Quantifier × Formula := kernelPartsOn
 
 /-- Outcome of public quantifier elimination. -/
 inductive QeOutcome (n : Nat) where
+  /-- Every quantifier was eliminated, with the quantifier-free result `ψ`. -/
   | success (ψ : QF n)
+  /-- Elimination stopped for `reason`, leaving the prenex formula `p`. -/
   | residual (p : Prenex n) (reason : Reason)
 
 /-- Eliminate one quantifier from `QF (n+1)`; `∀` is eliminated as `¬ ∃ ¬`, and

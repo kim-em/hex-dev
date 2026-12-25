@@ -29,6 +29,9 @@ request.
 
 namespace Hex.RealClosure.Algebraic
 
+/-- If `xs.mapM' f` succeeds with `ys`, then `f` sends each slot `xs[i]` to `some ys[i]`, so output
+slot `i` comes from input slot `i`. `Context.readRequests_fields` uses this to match each checked
+fact to its request. -/
 private theorem mapM_slots {α β : Type} (f : α → Option β) (xs : Array α)
     (ys : {a : Array β // a.size = xs.size}) (h : xs.mapM' f = some ys) :
     ∀ i (hi : i < xs.size), f xs[i] = some (ys.val[i]'(by omega)) := by
@@ -90,6 +93,7 @@ theorem, rather than recomputed while selecting the supplied evidence. -/
       have bound : signs.index.val < signs.queries.length := signs.index.isLt
       simpa [Hex.SignDet.signsAt, bound, signs.query, signs.sign] using slot.symm⟩
 
+/-- A fact returned by `readRequest?` records the request's polynomial and sign. -/
 theorem Context.readRequest_fields (context : Context E Ctx coeffSign parent)
     {head : DensePoly E} {lower upper : Endpoint E}
     (memo : Array (SignDet.Dag.Checked coeffSign parent head lower upper))

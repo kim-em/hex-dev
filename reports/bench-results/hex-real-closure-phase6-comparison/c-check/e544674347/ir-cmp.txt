@@ -1,0 +1,2 @@
+# cmp of the TowerCache IR dump (lake lean HexRealClosure/TowerCache.lean -- -Dtrace.compiler.ir.result=true) at e2365989a4 and e544674347
+TowerCache IR: identical (9643 lines)

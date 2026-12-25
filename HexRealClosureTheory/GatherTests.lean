@@ -48,8 +48,6 @@ local instance (priority := 2000) : Lean.Grind.Field Rat := Lean.Grind.instField
 private def key (version : Nat) : ConstantKey := ⟨"liouville", version⟩
 private def registry : Registry := fun k =>
   if k.name = "liouville" then some OrderedFn.LiouvilleTests.provider else none
-private abbrev prefixContext := RealContext.rational registry
-
 private theorem present (version : Nat) : (registry (key version)).isSome = true := by
   simp [registry, key]
 

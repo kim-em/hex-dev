@@ -58,6 +58,9 @@ theorem prepare_success (model : Model parent ℝ) (values : Fin n → parent.Va
   refine ⟨packet, ?_, checked⟩
   simp only [prepare, all, ↓reduceIte, produced, Except.mapError]
 
+-- Generic in the caller's `Hashable Signature` instance, which the hash-consing of
+-- `SignDet.Dag.encode` uses; each caller family fixes one (RowEncode.hashable Signature.codec).
+set_option linter.concreteInstances false in
 /-- Standalone helper freezing an independently produced joint sign row with its exact descriptor. -/
 @[expose] def row [Hashable parent.Value] [Hashable Signature]
     (root : Descriptor parent.Value Signature parent.sign parent.signature)
@@ -124,6 +127,9 @@ guards are preflighted before any section or sector work. -/
     return ⟨sector,row⟩)
   return ⟨sections,fun cut => (sectors cut).sector,fun cut => (sectors cut).row⟩
 
+-- Generic in the caller's `Hashable Signature` instance, which the hash-consing of
+-- `SignDet.Dag.encode` uses; each caller family fixes one (RowEncode.hashable Signature.codec).
+set_option linter.concreteInstances false in
 /-- Freeze all sections, strict boundaries and ordinary-point rows without
 rerunning a root or selected-sign producer. -/
 @[expose] def packet [Hashable parent.Value] [Hashable Signature]
@@ -132,6 +138,9 @@ rerunning a root or selected-sign producer. -/
     (data : CellReplay.Evidence roots values formula) : Codec.Json :=
   CellEncode.packet parent.codec data
 
+-- Generic in the caller's `Hashable Signature` instance, which the hash-consing of
+-- `SignDet.Dag.encode` uses; each caller family fixes one (RowEncode.hashable Signature.codec).
+set_option linter.concreteInstances false in
 /-- A partial reader sharing the native writer restores the exact complete
 typed cells when it covers their finite stored coefficient inventory. -/
 theorem packet_read [Hashable parent.Value] [Hashable Signature]
@@ -145,6 +154,9 @@ theorem packet_read [Hashable parent.Value] [Hashable Signature]
   rw [packet, ← CellCodec.packet_eq value parent.codec same data]
   exact CellFootprint.read_packet value data guards guarded covered
 
+-- Generic in the caller's `Hashable Signature` instance, which the hash-consing of
+-- `SignDet.Dag.encode` uses; each caller family fixes one (RowEncode.hashable Signature.codec).
+set_option linter.concreteInstances false in
 /-- Produce and freeze complete cells at proposed ordinary points. The typed
 producer retains every checked row; serialization preserves the established
 packet layout. This does not construct predecessor scalar inventories. -/

@@ -29,6 +29,8 @@ staged reconstruction of `FiniteReconstruction` from the validated base history.
 namespace Hex.RealClosure.Algebraic.KernelReplay.FiniteData
 open Lean Meta
 
+/-- When the environment variable `HEX_NATIVE_ASSEMBLY_TRACE` is set, append `message` as one line
+to the file it names and flush; otherwise do nothing. -/
 private def diagnostic (message : String) : MetaM Unit := do
   if let some path ← IO.getEnv "HEX_NATIVE_ASSEMBLY_TRACE" then
     IO.FS.withFile path .append fun handle => do
@@ -71,13 +73,19 @@ private def retainOwner (owner : Expr) : MetaM Expr := do
 /-- The staged base and actual algebraic owners retained by a native packed
 tower, in predecessor order. Extraction does not rebuild root contexts. -/
 structure NativeChain where
+  /-- The caller's packed tower context expression. -/
   context : Expr
+  /-- The retained expression for the staged base context at the bottom of the chain. -/
   base : Expr
+  /-- The retained algebraic owner contexts, one per root constructor, in predecessor order
+(the owner adjoined directly to the base first). -/
   owners : Array Expr
   /-- Ordinary-kernel equalities linking the caller's context and every
   retained base/owner definition to the expressions extracted from it. -/
   bindings : Array Expr := #[]
 
+/-- Abstract the local hypotheses that `type` and `proof` use, audit the proof, and kernel-check
+it as a theorem of the abstracted type. Throws if either check fails. -/
 private def checkProof (type proof : Expr) : MetaM Unit := do
   let locals := (← getLCtx).getFVarIds.map mkFVar
   let proof ← mkLambdaFVars locals proof (usedOnly := true)
@@ -85,9 +93,13 @@ private def checkProof (type proof : Expr) : MetaM Unit := do
   let _ ← auditProof proof type
   kernelCheck `__finiteNativeChain type proof
 
+/-- Kernel-check `left = right` with `checkProof` and the proof `Eq.refl left`, so the check
+succeeds only when the kernel accepts `left` and `right` as definitionally equal. -/
 private def checkEquality (left right : Expr) : MetaM Unit := do
   checkProof (← mkEq left right) (← mkEqRefl left)
 
+/-- Return `proof` wrapped as `@id statement proof`, so that its inferred type is exactly
+`statement`, after checking it with `checkProof`. -/
 private def retainProof (statement proof : Expr) : MetaM Expr := do
   -- Fix the advertised equality before checking reflexivity, so inference
   -- does not replace the source binding with a reflexive equality.
@@ -97,6 +109,8 @@ private def retainProof (statement proof : Expr) : MetaM Expr := do
   checkProof statement proof
   return proof
 
+/-- Return a checked proof of `left = right`: `retainProof` wraps `Eq.refl right` at the stated
+equality, so the kernel check succeeds only when `left` and `right` are definitionally equal. -/
 private def retainBinding (left right : Expr) : MetaM Expr := do
   retainProof (← mkEq left right) (← mkEqRefl right)
 

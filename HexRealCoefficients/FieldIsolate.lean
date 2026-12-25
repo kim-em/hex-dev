@@ -18,6 +18,10 @@ namespace Hex.RCF.RealCoefficients.FieldIsolate
 variable {E : Type u} [Zero E] [DecidableEq E] [One E] [Add E] [Sub E]
   [Mul E] [NatCast E]
 
+/-- The Tarski query value of the constant query `1` on `(lower, upper)`, from the
+remainder chains of `total`. It is the number of distinct roots of `head` there
+when the chains are valid for `head` and `point` and `sign` are exact. `none`
+when `lower ≥ upper` or `sign` gives zero at either endpoint. -/
 private def count? (sign : E → Int) (point : Dyadic → E)
     (head : DensePoly E) (total : TarskiCertificate E E Unit)
     (lower upper : Dyadic) : Option Int := do
@@ -29,6 +33,9 @@ private def count? (sign : E → Int) (point : Dyadic → E)
       head 1 (.finite (point lower)) (.finite (point upper))
       total.squarefree total.remainders).value
 
+/-- Try `(-2 ^ e, 2 ^ e)` for increasing `e` from `exponent` and return the first
+bracket whose computed count is `total.value`. An unavailable count is skipped;
+`none` when no bracket matches within the fuel. -/
 private def bracket? (sign : E → Int) (point : Dyadic → E)
     (head : DensePoly E) (total : TarskiCertificate E E Unit) :
     Nat → Nat → Option (Dyadic × Dyadic)
@@ -87,6 +94,9 @@ private def fujiwara? (sign : E → Int) (point : Dyadic → E) (head : DensePol
       let upper ← grow? test 64 1
       some (least test 64 (upper / 2) upper)
 
+/-- A dyadic point strictly inside `(lower, upper)` at which `sign` of `head` is
+nonzero, trying the midpoint of `(lower, upper)`, then of `(lower, mid)`, and so
+on toward `lower`; `none` when the fuel runs out first. -/
 private def pivot? (sign : E → Int) (point : Dyadic → E)
     (head : DensePoly E) (lower upper : Dyadic) : Nat → Option Dyadic
   | 0 => none
@@ -97,6 +107,13 @@ private def pivot? (sign : E → Int) (point : Dyadic → E)
         some mid
       else pivot? sign point head lower mid fuel
 
+/-- Propose isolating intervals in `(lower, upper)` from the supplied count `n`,
+which is taken on trust. At any fuel, zero gives no intervals and one gives the
+interval itself when its endpoints are strictly ordered. A larger count tries at
+most `head.natDegree + 1` pivots, requires the two computed counts to add up to
+`n`, and visits the left half before the right with one less unit of fuel.
+`none` for a negative count, an unordered singleton, exhausted fuel for a split,
+an unavailable pivot or count, or inconsistent counts. -/
 private def visit? (sign : E → Int) (point : Dyadic → E)
     (head : DensePoly E) (total : TarskiCertificate E E Unit) :
     Nat → Dyadic → Dyadic → Int → Option (List DyadicInterval)
@@ -116,6 +133,11 @@ private def visit? (sign : E → Int) (point : Dyadic → E)
           let after ← visit? sign point head total fuel mid upper right
           some (before ++ after)
 
+/-- Separate two adjacent isolating intervals. With positive fuel, a pair with
+`left.upper < right.lower` is returned unchanged. When the endpoints touch, both
+intervals are pulled inward by `2 ^ (-shift)` times the smaller width, halving
+the displacement on each retry, and the pair is accepted when both counts are
+one. `none` for overlap, reversed order or exhausted fuel. -/
 private def gap? (sign : E → Int) (point : Dyadic → E)
     (head : DensePoly E) (total : TarskiCertificate E E Unit)
     (left right : DyadicInterval) : Nat → Nat → Option (DyadicInterval × DyadicInterval)
@@ -137,6 +159,10 @@ private def gap? (sign : E → Int) (point : Dyadic → E)
           else gap? sign point head total left right fuel (shift + 1)
         else gap? sign point head total left right fuel (shift + 1)
 
+/-- Separate adjacent isolating intervals from left to right, carrying the
+adjusted right interval into the next pair. Each pair costs one unit of fuel and
+calls `gap?` with 64 attempts starting at shift two. `none` when a pair fails or
+the fuel runs out before an empty or single-interval tail. -/
 private def separate? (sign : E → Int) (point : Dyadic → E)
     (head : DensePoly E) (total : TarskiCertificate E E Unit) :
     Nat → List DyadicInterval → Option (List DyadicInterval)

@@ -7,6 +7,7 @@ module
 
 public import HexRealClosureTheory.BaseReconciliationModel
 public import HexRealClosureTheory.BaseFactory
+import all HexRealClosureTheory.BaseModels
 import all HexRealClosureTheory.BasePermutation
 
 public section
@@ -43,8 +44,8 @@ theorem hom_transcendence {K : Type} [Lean.Grind.Field K] [DecidableEq K]
       RationalFn K →+* ℝ) :
     letI : Field K := HexPolyTheory.fieldOfGrind
     OrderedFn.Real.RelativeTranscendence (f.comp (FieldEmbedding.constants K).hom) (f RationalFn.X) := by
-  letI : Field K := HexPolyTheory.fieldOfGrind
-  letI : Field (RationalFn K) := HexPolyTheory.fieldOfGrind
+  let : Field K := HexPolyTheory.fieldOfGrind
+  let : Field (RationalFn K) := HexPolyTheory.fieldOfGrind
   have evaluate (p : DensePoly K) :
       (HexPolyTheory.toPolynomial p).eval₂ (f.comp (FieldEmbedding.constants K).hom) (f RationalFn.X) =
         f (RationalFn.ofPoly p) := by
@@ -103,8 +104,8 @@ theorem RealChain.realize {registry : Registry} {K : Type}
     ext a
     exact DFunLike.congr_fun (RingHom.ext_rat canonical native) a
   | @step S field eq sourceApprox sourceSign parent key bounds registered sp ap ih =>
-    letI : Field S := HexPolyTheory.fieldOfGrind
-    letI : Field (RationalFn S) := HexPolyTheory.fieldOfGrind
+    let : Field S := HexPolyTheory.fieldOfGrind
+    let : Field (RationalFn S) := HexPolyTheory.fieldOfGrind
     let restriction := f.comp (FieldEmbedding.constants S).hom
     have keys : (parent.step key bounds registered sp ap).keys = parent.keys ++ [key] := rfl
     have depth : parent.keys.length + 1 = (parent.step key bounds registered sp ap).keys.length := by
@@ -165,8 +166,8 @@ theorem RealChain.Realization.reconstruct
     ∃ original : (RealContext.ofChain source).Interpretation,
       Nonempty (source.Realization registry original) ∧
         original.hom = targetModel.hom.comp map.hom := by
-  letI : Field S := HexPolyTheory.fieldOfGrind
-  letI : Field K := HexPolyTheory.fieldOfGrind
+  let : Field S := HexPolyTheory.fieldOfGrind
+  let : Field K := HexPolyTheory.fieldOfGrind
   rw [RealChain.reorder?] at produced
   cases accepted : BaseTower.Inclusion.make? source.keys target.keys with
   | none => simp only [accepted, Option.map_none] at produced; contradiction
@@ -241,14 +242,6 @@ theorem RealPrefix.Model.reconstruct?_isSome {registry : Registry}
           RealContext.ofChain_chain] using
           not_congr (target.reorder?_isSome source.chain) |>.mp (by assumption)
 
-private theorem reconstructed_prefix {registry : Registry} (model : RealPrefix.Model registry)
-    (context : PackedContext registry)
-    (keys : model.context.keys = context.signature.constants) :
-    model.context.finish.extend context.signature.infinitesimals = context := by
-  apply PackedContext.signature_inj
-  rw [PackedContext.extend_signature, RealPrefix.finish_signature, keys]
-  simp only [Nat.zero_add]
-
 /-- Rebuild an actual source base from the target's provider realization and
 its native key/depth checks. Infinitesimals remain successive formal variables. -/
 noncomputable def PackedContext.Realization.reconstruct? {registry : Registry}
@@ -260,7 +253,7 @@ noncomputable def PackedContext.Realization.reconstruct? {registry : Registry}
       let produced := Option.mem_def.mp found.property
       let keys := (following.provider.reconstruct?_keys model source.realPrefix produced).trans
         (PackedContext.prefix_keys source)
-      reconstructed_prefix model source keys ▸ model.staged source.signature.infinitesimals
+      reconstruct_prefix model source keys ▸ model.staged source.signature.infinitesimals
   else none
 
 /-- Source-base reconstruction checks exactly the provider inclusion and

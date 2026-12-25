@@ -23,17 +23,6 @@ variable {D : Type u} [Zero D] [DecidableEq D]
 @[expose] def chain (cert : SignedRemainderChain D) : List D :=
   cert.signOperands
 
-/-- The coefficient passed to `sign` at one finite or infinite endpoint. -/
-@[expose] def endpoint [Add D] [Mul D]
-    (q : DensePoly D) (bound : Endpoint D) : List D :=
-  [bound.signOperand q]
-
-/-- The shared finite-endpoint order and nonvanishing operands. -/
-@[expose] def guards [Sub D] [Add D] [Mul D]
-    (head : DensePoly D) (lower upper : Endpoint D) : List D :=
-  Endpoint.orderOperands lower upper ++ lower.nonvanishingOperands head ++
-    upper.nonvanishingOperands head
-
 /-- Reuse the core finite sign inventory for this literal Tarski replay.
 The caller may deduplicate by exact coordinate equality before building its
 finite rational sign table. The inventory describes result dependencies,
@@ -45,7 +34,7 @@ not an ordered trace of runtime calls. -/
 
 /-- Sign arguments read when an isolation replay checks its total count and
 each count-one interval. -/
-@[expose] def isolation [One D] [Sub D] [Add D] [Mul D]
+@[expose] def isolation [Sub D] [Add D] [Mul D]
     {Ctx : Type v} (point : Dyadic → D) (head : DensePoly D)
     (cert : IsolationReplay D Ctx) : List D :=
   certificate head .negInf .posInf cert.total ++
@@ -79,7 +68,7 @@ just as it records signs read while checking certificates. -/
     | .root _ => []
 
 /-- The shared core chain congruence, specialized to the adapter inventory. -/
-theorem chain_check_congr [One D] [Add D] [Sub D] [Mul D] [NatCast D]
+theorem chain_check_congr [Add D] [Sub D] [Mul D] [NatCast D]
     (sign₁ sign₂ : D → Int) (p q : DensePoly D) (cert : SignedRemainderChain D)
     (h : ∀ x ∈ chain cert, sign₁ x = sign₂ x) :
     SignedRemainderChain.check sign₁ p q cert =

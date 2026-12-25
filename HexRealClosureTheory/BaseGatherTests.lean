@@ -66,7 +66,7 @@ theorem gather_insert_before {registry : Registry} (source parent : RealPrefix.M
   have same : owner = suffix.context := by simpa only [List.mem_singleton] using member
   subst owner
   rw [Tower.Suffix.base_eq, Tower.Context.ofBase_origin_base]
-  simp only [base, PackedContext.extend_signature, RealPrefix.finish_signature]
+  simp only [PackedContext.extend_signature, RealPrefix.finish_signature]
   constructor
   · rw [sourceKeys, RealPrefix.Model.register_keys, parentKeys]
     exact List.sublist_append_right [α] [β]

@@ -34,6 +34,7 @@ private theorem toPolynomial_natPow {K : Type} [Field K] [DecidableEq K]
   | zero => rw [Hex.DensePoly.natPow_zero, HexPolyTheory.toPolynomial_one, pow_zero]
   | succ n ih => rw [Hex.DensePoly.natPow_succ, HexPolyTheory.toPolynomial_mul, ih, pow_succ]
 
+omit [DecidableEq G] in
 private theorem regular_coefficients (interpretation : RealClosure.CoefficientMap F G)
     (p : Hex.DensePoly F) (q : Polynomial (interpretation.domain))
     (lift : q.map (interpretation.domain).subtype = HexPolyTheory.toPolynomial p) :
@@ -45,6 +46,9 @@ private theorem regular_coefficients (interpretation : RealClosure.CoefficientMa
   rw [← coefficient]
   exact (q.coeff i).property
 
+omit [DecidableEq G] in
+/-- If the stored coefficients of `p` and of `q` lie in the domain of `interpretation`, then so do
+the stored coefficients of `p * q`. -/
 private theorem regular_product (interpretation : RealClosure.CoefficientMap F G)
     (p q : Hex.DensePoly F)
     (hp : ∀ i < p.size, (p.coeff i) ∈ interpretation.domain)
@@ -57,6 +61,9 @@ private theorem regular_product (interpretation : RealClosure.CoefficientMap F G
     rw [Polynomial.map_mul, hP, hQ, HexPolyTheory.toPolynomial_mul]
   exact fun i _ => regular_coefficients interpretation (p * q) (P * Q) lift i
 
+omit [DecidableEq G] in
+/-- If the stored coefficients of `p` lie in the domain of `interpretation`, then so do the stored
+coefficients of `p.natPow n`. -/
 private theorem regular_power (interpretation : RealClosure.CoefficientMap F G)
     (p : Hex.DensePoly F) (n : Nat)
     (hp : ∀ i < p.size, (p.coeff i) ∈ interpretation.domain) :

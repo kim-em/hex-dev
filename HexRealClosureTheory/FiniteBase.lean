@@ -32,6 +32,8 @@ coefficients give no proof, and callers kernel-check the assembled term.
 namespace Hex.RealClosure.Algebraic.KernelReplay.FiniteData
 open Lean Meta
 
+/-- When the environment variable `HEX_NATIVE_ASSEMBLY_TRACE` is set, append `message` and the
+current heartbeat count divided by 1000 to the file at that path; otherwise do nothing. -/
 private def diagnostic (message : String) : MetaM Unit := do
   if let some path ← IO.getEnv "HEX_NATIVE_ASSEMBLY_TRACE" then
     IO.FS.withFile path .append fun handle => do
@@ -41,10 +43,15 @@ private def diagnostic (message : String) : MetaM Unit := do
 /-- A guarded base interpretation. Its closure proof is supplied by the
 validated base history, separately from finite coefficient memberships. -/
 structure Base where
+  /-- The interpretation map `read : E → K` of the base. -/
   read : Expr
+  /-- The guarded domain `S : E → Prop` on which `read` preserves arithmetic. -/
   domain : Expr
+  /-- A proof of `Transport.Closed read domain`. -/
   closed : Expr
 
+/-- Build a `Base` from a proof of `Transport.Closed read S`, taking `read` and `S` from the
+last two arguments of its type. Fails if the type is not a `Transport.Closed` application. -/
 def Base.ofClosed (closed : Expr) : MetaM Base := do
   let type ← inferType closed
   unless type.getAppFn.isConstOf ``Transport.Closed do
@@ -88,17 +95,25 @@ def Base.bindAgreement (base : Base) (agreement : Expr) : MetaM Expr := do
   diagnostic "base agreement: named proof kernel checked"
   return mkConst name (levels.map Level.param)
 
+/-- Whether the inferred type of `proof` is definitionally equal to `type` at full transparency,
+checked at a fresh metavariable depth so that the caller's metavariables are not assigned. -/
 private def sameType (proof type : Expr) : MetaM Bool :=
   withNewMCtxDepth do
     withTransparency .all do isDefEq (← inferType proof) type
 
+/-- Whether `left` and `right` are equal: returns `true` at once if they are syntactically equal,
+and otherwise tests definitional equality at full transparency at a fresh metavariable depth, so
+the caller's metavariables are not assigned. -/
 private def same (left right : Expr) : MetaM Bool := do
   if left == right then return true
   withNewMCtxDepth do withTransparency .all (isDefEq left right)
 
--- Follow arithmetic operands and native coefficient wrappers, without
--- traversing dictionaries or context signatures. A reached natural cast is
--- only a proof-search hint: its complete guarded proposition must still match.
+/-- Collect the distinct `Nat` operand expressions of the natural casts and numerals reached from
+`coefficient`, excluding raw literals `0` and `1`, for casts into the carrier of `coefficient`,
+`Rat` or a `RationalFn` type. The traversal follows the operands of addition, subtraction and
+multiplication and the argument of `BaseContext.Element.mk`, `BaseContext.Element.stored` and
+`RationalFn.C`, and otherwise tries `whnf`, for at most `limit` steps. The results are only
+proof-search hints; callers must still match the full proposition. -/
 private def naturalCasts (limit : Nat) (coefficient : Expr) : MetaM (Array Expr) := do
   let carrier ← inferType coefficient
   let mut pending := [coefficient]
@@ -161,6 +176,9 @@ def Base.domains (base : Base) (previous : Supplier) : Supplier := fun type => d
 private initialize membershipCache : EnvExtension (PHashMap (Array Expr) Expr) ←
   registerEnvExtension (pure {}) (asyncMode := .local)
 
+/-- Prove `∀ i, i < p.size → base.domain (p.coeff i)` using the supplier `domains`. The proof is
+cached in the environment when `base.read`, `base.domain`, `base.closed` and `p` contain neither
+free variables nor metavariables and the resulting proof has no free variables. -/
 private def Base.members (base : Base) (p : Expr) (domains : Supplier) : MetaM Expr := do
   let key := #[base.read, base.domain, base.closed, p]
   let cacheable := !key.any (fun expression => expression.hasFVar || expression.hasMVar)
@@ -232,6 +250,8 @@ def Base.supply (base : Base) (domains previous : Supplier) : Supplier := fun ty
           if ← sameType proof type then return some proof
   previous type
 
+/-- Build a proof that `value` belongs to the list `earlier[0] :: ... :: value :: rest`, from
+`List.mem_cons_self` and one `List.mem_cons_of_mem` step per element of the array `earlier`. -/
 private def agreementMember (elementType value rest : Expr) (earlier : Array Expr) :
     MetaM Expr := do
   let mut member ← mkAppOptM ``List.mem_cons_self #[some elementType, some value, some rest]
@@ -239,6 +259,10 @@ private def agreementMember (elementType value rest : Expr) (earlier : Array Exp
     member ← mkAppM ``List.mem_cons_of_mem #[head, member]
   return member
 
+/-- Fast path for a request `S (DensePoly.coeff ..)` whose predicate `S` is syntactically the
+agreement's domain: when the first entry of the agreement's closed inventory is definitionally
+equal to the requested coefficient, project its domain membership from the agreement. Returns the
+proof only if its type is exactly the request, and `none` in every other case. -/
 private def agreementHead (agreement : Expr) : Supplier := fun type => withNewMCtxDepth do
   let agreement ← instantiateMVars agreement
   let type ← instantiateMVars type
@@ -369,6 +393,10 @@ private def agreementLookup (agreement : Expr) (cache : Option CoefficientCache)
     earlier := earlier.push value
   return none
 
+/-- Search the inventory's `List.append`/`List.cons` structure for a
+`Transport.Inventory.coefficients` entry with the same arguments as `function`, returning the path
+of directions taken (`0`/`1` for the left/right of an append, `2` for a cons tail). Returns `none`
+if no such entry is found within 10000 steps. -/
 private def coefficientPath (inventory function : Expr) : MetaM (Option (Array Nat)) := do
   let mut pending := [(inventory, #[])]
   for _ in [:10000] do
@@ -385,12 +413,10 @@ private def coefficientPath (inventory function : Expr) : MetaM (Option (Array N
       pending := (args.back!, path.push 2) :: pending
   return none
 
--- A whole coefficient list was retained before choosing this interpretation.
--- Project its agreement rather than enumerate its indices and prove each
--- global list position separately. The complete original quantified type,
--- including its bound, coefficient dictionaries and guarded predicate, must
--- match. These are ordinary theorem applications, checked with the enclosing
--- finite-data proof; this adds no proof cache or new trusted boundary.
+/-- Supply a bounded goal `∀ i, i < p.size → S (p.coeff i)`, with `S` syntactically the
+agreement's domain, by projecting the agreement onto the whole coefficient list of `p` found in its
+closed inventory, rather than proving each list position separately. Returns `none` if the goal
+has another shape, the list is not found, or the projected proof fails the goal-type check. -/
 private def agreementMembers (agreement : Expr) : Supplier := fun type =>
     withNewMCtxDepth <| withTransparency .all do
   let type ← instantiateMVars type
@@ -447,10 +473,10 @@ private def agreementMembers (agreement : Expr) : Supplier := fun type =>
   diagnostic s!"base support: whole coefficient memberships supplied, depth={path.size} supplyHB={((← IO.getNumHeartbeats)-before)/1000}"
   return some proof
 
--- Project a reached closed index from its retained whole coefficient block.
--- The natural bound is checked on the original polynomial; no global list
--- position or new proof cache is needed. Unsupported requests keep the
--- individual membership fallback.
+/-- Supply a domain membership `S (p.coeff n)` by applying the whole-block projection of
+`agreementMembers` at `n`. Reduces `n` and `p.size` to natural numbers, requires `n < p.size`, and
+builds the bound proof with `Nat.decLt`. Returns `none` in every other case, leaving the individual
+membership fallback to the caller. -/
 private def agreementCoefficient (agreement : Expr) : Supplier := fun type =>
     withNewMCtxDepth <| withTransparency .all do
   let agreement ← instantiateMVars agreement

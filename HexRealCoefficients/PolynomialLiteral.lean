@@ -53,6 +53,8 @@ meta def certificateExpr (formulaExpr : Expr) (formula : QF (n + 1))
   mkAppM ``PolynomialBuild.Certificate.mk
     #[radical, isolation, rows, ← mkArrayLit entryTy entries, FieldLiteral.indexExpr cert.index]
 
+/-- Run tactic `code` on `goal` without error recovery and return the goals it
+leaves open. A tactic error is thrown, not recovered from. -/
 private meta def runStrict (goal : MVarId) (code : Syntax) : MetaM (List MVarId) := do
   instantiateMVarDeclMVars goal
   let action : Elab.TermElabM (List MVarId) := Elab.Term.withSynthesize do
@@ -65,6 +67,8 @@ private meta def runStrict (goal : MVarId) (code : Syntax) : MetaM (List MVarId)
 private meta def checkReplay (target proof : Expr) : MetaM Expr :=
   replayed <| Hex.RCF.checkProof `Hex.RCF.RealCoefficients.PolynomialLiteral target proof
 
+/-- Prove `target` by `script` under `replayed`, then check the proof in the kernel.
+Goals left open fail the request. -/
 private meta def prove (target : Expr) (script : Syntax) : MetaM Expr := do
   let candidate ← mkFreshExprMVar target
   let remaining ← replayed (runStrict candidate.mvarId! script)
@@ -85,6 +89,12 @@ private meta def guardReplay (value : Bool) (action : MetaM α) : MetaM α := do
     throwDepth m!"rcf: replay of a {if value then "true" else "false"} verdict reached the \
       maximum recursion depth"
 
+/-- Replay a polynomial certificate: check it and compute its verdict natively,
+freeze its quoted literal as a reducible auxiliary definition, and prove the
+check and the verdict on that definition by `decide +kernel`. A true verdict
+yields the `PolynomialBuild.check_sound` proof; a false verdict is reported only
+after its refutation has been checked. A native check failure or an unresolved
+cell fails the request. -/
 private meta def checkCore (bounds : Fin n → Bounds) (formula : QF (n + 1))
     (quantifier : Quantifier) (cert : PolynomialBuild.Certificate n)
     (boundsExpr valuationExpr containedExpr formulaExpr : Expr) : MetaM Expr := do
@@ -146,6 +156,9 @@ meta def linearExpr (formulaExpr : Expr) (formula : QF (n + 1))
   let base ← certificateExpr symbolicExpr (LinearAtoms.symbolic cert.linear formula) cert.base
   mkAppM ``LinearAtoms.Certificate.mk #[linearArr, points, base]
 
+/-- `checkCore` for a split certificate over linear atoms, with its verdict `value`
+supplied by the caller. No native check runs here; the kernel checks both the
+certificate and the verdict on the frozen literal. -/
 private meta def checkLinearCore (formula : QF (n + 1))
     (quantifier : Quantifier) (cert : LinearAtoms.Certificate n) (value : Bool)
     (boundsExpr valuationExpr containedExpr formulaExpr : Expr) : MetaM Expr := do

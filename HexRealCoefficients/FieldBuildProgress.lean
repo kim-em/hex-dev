@@ -143,7 +143,7 @@ theorem canonical_polynomial (rep : RefinedIsolation p) (hrep : SimpleRoot.mk re
 
 /-- The alternative canonical proposal API eventually produces separated intervals
 for every nonzero fixed-field head along a cofinal precision schedule. -/
-theorem proposeCanonical_progress [RealAlgebraicNumber.Laws]
+theorem proposeCanonical_progress
     (rep : RefinedIsolation p) (hrep : SimpleRoot.mk rep = root) (real : rep.root.im = 0)
     (head : DensePoly (PolyQuot p root)) (nonzero : head ≠ 0)
     (schedule : Nat → Nat) (progress : Filter.Tendsto schedule Filter.atTop Filter.atTop) :
@@ -165,7 +165,7 @@ theorem proposeCanonical_progress [RealAlgebraicNumber.Laws]
 
 /-- A separated canonical proposal is accepted over the original field
 coordinates when their interpreted head is nonzero and squarefree. -/
-theorem proposeCanonical_accepted [RealAlgebraicNumber.Laws] {Ctx : Type u} [DecidableEq Ctx]
+theorem proposeCanonical_accepted {Ctx : Type u} [DecidableEq Ctx]
     (rep : RefinedIsolation p) (hrep : SimpleRoot.mk rep = root) (real : rep.root.im = 0)
     (context : Ctx) (head : DensePoly (PolyQuot p root)) (nonzero : head ≠ 0)
     (squarefree : Squarefree (HexPolyTheory.Interpret.interpret
@@ -201,7 +201,7 @@ theorem proposeCanonical_accepted [RealAlgebraicNumber.Laws] {Ctx : Type u} [Dec
 /-- The preferred bounded search or its selected-field fallback eventually
 yields accepted fixed-field isolation evidence for a nonzero squarefree head.
 The statement does not assert full certificate construction or tactic totality. -/
-theorem isolateAt_progress [RealAlgebraicNumber.Laws] {Ctx : Type u} [DecidableEq Ctx]
+theorem isolateAt_progress {Ctx : Type u} [DecidableEq Ctx]
     (rep : RefinedIsolation p) (hrep : SimpleRoot.mk rep = root) (real : rep.root.im = 0)
     (context : Ctx) (head : DensePoly (PolyQuot p root)) (nonzero : head ≠ 0)
     (squarefree : Squarefree (HexPolyTheory.Interpret.interpret
@@ -232,7 +232,7 @@ Refinement checks only interval gaps; the accepted replay is built once.
 Quotation must emit the literal certificate and recheck it in the ordinary
 kernel; kernel reduction of this compiled search is not required. This entry
 point constructs the checked root envelope. -/
-def isolateUsing [RealAlgebraicNumber.Laws] {Ctx : Type u} [DecidableEq Ctx]
+def isolateUsing {Ctx : Type u} [DecidableEq Ctx]
     (rep : RefinedIsolation p) (hrep : SimpleRoot.mk rep = root) (real : rep.root.im = 0)
     (context : Ctx) (head : DensePoly (PolyQuot p root)) (nonzero : head ≠ 0)
     (squarefree : Squarefree (HexPolyTheory.Interpret.interpret
@@ -303,7 +303,7 @@ def isolateUsing [RealAlgebraicNumber.Laws] {Ctx : Type u} [DecidableEq Ctx]
     exact ⟨cert, (IsolationReplay.build_checked _ _ _ _ _ _ built).2, ⟨isolations, built⟩⟩
 
 /-- The canonical search oracle remains available to existing callers. -/
-def isolate [RealAlgebraicNumber.Laws] {Ctx : Type u} [DecidableEq Ctx]
+def isolate {Ctx : Type u} [DecidableEq Ctx]
     (rep : RefinedIsolation p) (hrep : SimpleRoot.mk rep = root) (real : rep.root.im = 0)
     (context : Ctx) (head : DensePoly (PolyQuot p root)) (nonzero : head ≠ 0)
     (squarefree : Squarefree (HexPolyTheory.Interpret.interpret
@@ -315,7 +315,7 @@ Repeated and common atom roots are reduced by the actual checked gcd quotient;
 squarefreeness is a proved producer conclusion. The formula retains its guard
 atoms. This constructs the root envelope, not the full sign-table/decision
 certificate or a quoted theorem of the source goal. -/
-def isolateFormulaUsing [RealAlgebraicNumber.Laws] {Ctx : Type u} [DecidableEq Ctx]
+def isolateFormulaUsing {Ctx : Type u} [DecidableEq Ctx]
     (rep : RefinedIsolation p) (hrep : SimpleRoot.mk rep = root) (real : rep.root.im = 0)
     (context : Ctx) (values : Fin n → PolyQuot p root) (formula : RealFormula.QF (n + 1))
     (sign : PolyQuot p root → Int) (same : sign = proposalSign rep hrep)
@@ -342,7 +342,7 @@ def isolateFormulaUsing [RealAlgebraicNumber.Laws] {Ctx : Type u} [DecidableEq C
     (RadicalCert.core_ne_zero context product radical.val radical.property.2) squarefree sign same depth⟩
 
 /-- Produce the root envelope using the canonical coordinate search signs. -/
-def isolateFormula [RealAlgebraicNumber.Laws] {Ctx : Type u} [DecidableEq Ctx]
+def isolateFormula {Ctx : Type u} [DecidableEq Ctx]
     (rep : RefinedIsolation p) (hrep : SimpleRoot.mk rep = root) (real : rep.root.im = 0)
     (context : Ctx) (values : Fin n → PolyQuot p root) (formula : RealFormula.QF (n + 1)) :=
   isolateFormulaUsing rep hrep real context values formula (proposalSign rep hrep) rfl
@@ -350,7 +350,7 @@ def isolateFormula [RealAlgebraicNumber.Laws] {Ctx : Type u} [DecidableEq Ctx]
 /-- The total formula root producer carries the exact binding consumed by
 atom-query production, so every root query is built and checked at that same
 selected embedding, carrier core and isolation interval. -/
-theorem isolateFormula_queries [RealAlgebraicNumber.Laws] {Ctx : Type u} [DecidableEq Ctx]
+theorem isolateFormula_queries {Ctx : Type u} [DecidableEq Ctx]
     (rep : RefinedIsolation p) (hrep : SimpleRoot.mk rep = root) (real : rep.root.im = 0)
     (context : Ctx) (values : Fin n → PolyQuot p root) (formula : RealFormula.QF (n + 1)) :
     let data := isolateFormula rep hrep real context values formula
@@ -390,7 +390,7 @@ theorem buildTable_success (p : ZPoly) (s : DyadicSquare)
 every cofinal precision schedule. Radical, isolation, root-query and literal
 sign evidence are produced by the actual builders. This is production of a
 checked envelope for either verdict, not acceptance of a false source goal. -/
-theorem build_progress [RealAlgebraicNumber.Laws] (p : ZPoly) (s : DyadicSquare)
+theorem build_progress (p : ZPoly) (s : DyadicSquare)
     (hw : atomWitness p s) (hp : (mahlerPrec p : Int) ≤ s.prec)
     [ZPoly.CheckedIrreducible p] (real : s.meetsRealAxis = true)
     {Ctx : Type u} [DecidableEq Ctx]
@@ -452,7 +452,10 @@ theorem build_progress [RealAlgebraicNumber.Laws] (p : ZPoly) (s : DyadicSquare)
     | some signs => some (Result.mk radical isolation rootSigns signs)) = _
   rw [signed]
 
-private theorem checkedResult [RealAlgebraicNumber.Laws] (p : ZPoly) (s : DyadicSquare)
+/-- From the checked table, the selected generator is real and the table's signs
+equal the proposal's signs; the isolation and root-query checks are transported
+along that equality to assemble the evidence check. -/
+private theorem checkedResult (p : ZPoly) (s : DyadicSquare)
     (hw : atomWitness p s) (hp : (mahlerPrec p : Int) ≤ s.prec)
     [ZPoly.CheckedIrreducible p] {Ctx : Type u} [DecidableEq Ctx]
     (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
@@ -485,7 +488,7 @@ The radical and root producer, atom-query builder and literal sign-table
 builder each execute once. Mathematical progress proofs are erased; the
 real embedding is never passed as executable data. The returned check does
 not assert that the universal or existential source sentence is true. -/
-def produce [RealAlgebraicNumber.Laws] (p : ZPoly) (s : DyadicSquare)
+def produce (p : ZPoly) (s : DyadicSquare)
     (hw : atomWitness p s) (hp : (mahlerPrec p : Int) ≤ s.prec)
     [ZPoly.CheckedIrreducible p] (real : s.meetsRealAxis = true)
     {Ctx : Type u} [DecidableEq Ctx]

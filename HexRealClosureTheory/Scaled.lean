@@ -47,6 +47,8 @@ private theorem mulInv_hom :
   rw [hm, hi, div_eq_mul_inv]
 
 include hs hm hi in
+/-- If `f` preserves and reflects zero and preserves subtraction, multiplication and inversion,
+mapping coefficients through `f` carries `Scaled.divMod` to `DensePoly.divMod` over `K`. -/
 theorem map_divMod_eq_divMod (p q : DensePoly E) :
     let r := divMod p q
     (DensePoly.Interpret.map f hz r.1, DensePoly.Interpret.map f hz r.2) =
@@ -57,6 +59,8 @@ theorem map_divMod_eq_divMod (p q : DensePoly E) :
   exact DensePoly.Interpret.map_divMod f hz hs hm hr p q
 
 include hs hm hi in
+/-- If `f` preserves and reflects zero and preserves subtraction, multiplication and inversion,
+mapping coefficients through `f` carries `Scaled.gcd` to `DensePoly.gcd` over `K`. -/
 theorem map_gcd_eq_gcd (p q : DensePoly E) :
     DensePoly.Interpret.map f hz (gcd p q) =
       DensePoly.gcd (DensePoly.Interpret.map f hz p) (DensePoly.Interpret.map f hz q) := by

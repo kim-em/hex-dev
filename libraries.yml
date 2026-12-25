@@ -110,13 +110,13 @@ libraries:
   HexVirtualSubst:
     deps: [HexRealFormula, HexMvPoly]
     mathlib: false
-    done_through: 6
+    done_through: 7
     status: active
   HexVirtualSubstTheory:
     deps: [HexVirtualSubst, HexRealFormulaTheory, HexMvPolyTheory, HexRCF]
     mathlib: true
     tauceti: true
-    done_through: 6
+    done_through: 7
     status: active
     proof_probes: [bench/HexVirtualSubstTheory/ProofProbe]
   HexCoveringsTheory:
@@ -740,7 +740,8 @@ libraries:
     deps: [HexRealTactic, HexRCF, HexRealClosureTheory, HexNumberFieldTheory, HexRealAlgebraicTheory, HexRealFormulaTheory, HexBerlekampZassenhausTheory, HexPolyTheory, HexPolyZTheory, HexMvPolyTheory, HexMvGcd, HexOrderedFnTheory, HexSignDetTheory, HexSturmTheory, HexRealRootsTheory, HexRootsTheory, HexVirtualSubstTheory, HexReflect]
     mathlib: true
     tauceti: true
-    done_through: 2
+    proof_probes: [bench/HexRealCoefficients/ProofProbe]
+    done_through: 5
     status: active
   HexSignDet:
     deps: [HexSturm, HexPoly, HexMatrix, HexRowReduce, HexRank]
@@ -757,14 +758,14 @@ libraries:
   HexRealClosure:
     deps: [HexSignDet, HexSturm, HexPoly, HexRealAlgebraic, HexOrderedFn]
     mathlib: false
-    done_through: 5
+    done_through: 6
     status: active
   HexRealClosureTheory:
     deps: [HexRealClosure, HexSignDetTheory, HexSturmTheory, HexRealRootsTheory, HexPolyTheory, HexRealAlgebraicTheory, HexOrderedFnTheory, HexNumberFieldTheory]
     mathlib: true
     tauceti: true
     proof_probes: [bench/HexRealClosureTheory/ProofProbe]
-    done_through: 5
+    done_through: 6
     status: active
   HexSturmTheory:
     deps: [HexSturm, HexPolyTheory, HexRealRootsTheory]

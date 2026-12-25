@@ -109,6 +109,7 @@ theorem Closed.coeff_moment (read : E → K) (S : E → Prop) (data : Closed rea
   | [], _ => True
   | p :: ps, initial => Product read initial p ∧ FoldData read ps (initial * p)
 
+omit [One E] [Sub E] [NatCast E] in
 /-- Interpret a product fold from the reached multiplications alone. -/
 theorem FoldData.polynomial (read : E → K) (zero : read 0 = 0)
     (xs : List (Hex.DensePoly E)) (initial : Hex.DensePoly E)
@@ -125,9 +126,12 @@ theorem FoldData.polynomial (read : E → K) (zero : read 0 = 0)
 
 /-- The actual moment's finite binary-power trees and product fold. -/
 structure MomentData (read : E → K) (qs : List (Hex.DensePoly E)) (es : List Nat) : Prop where
+  /-- The binary-powering obligations for each query-exponent pair in `qs.zip es`. -/
   powers : ∀ pair ∈ qs.zip es, PowerData read pair.1 pair.2
+  /-- The product-fold obligations for multiplying the powers together, starting from `1`. -/
   products : FoldData read ((qs.zip es).map (fun (q, k) => q.natPow k)) 1
 
+omit [DecidableEq K] in
 /-- A closed arithmetic domain supplies the finite fold data as a corollary. -/
 theorem FoldData.of_closed (read : E → K) (S : E → Prop) (closed : Closed read S)
     (xs : List (Hex.DensePoly E)) (members : ∀ p ∈ xs, ∀ i < p.size, S (p.coeff i))
@@ -141,6 +145,7 @@ theorem FoldData.of_closed (read : E → K) (S : E → Prop) (closed : Closed re
       ih (fun q member => members q (List.mem_cons_of_mem _ member)) (initial * p)
         (fun i _ => closed.coeff_mul read S initial p start hp i)⟩
 
+omit [DecidableEq K] in
 /-- Membership in a closed domain derives the reached finite moment operations. -/
 theorem MomentData.of_closed (read : E → K) (S : E → Prop) (closed : Closed read S)
     (qs : List (Hex.DensePoly E)) (es : List Nat)
@@ -156,6 +161,7 @@ theorem MomentData.of_closed (read : E → K) (S : E → Prop) (closed : Closed 
 
 namespace Finite
 
+omit [Sub E] [NatCast E] in
 /-- Moment interpretation requires only the reached power and product operations. -/
 theorem moment_polynomial (read : E → K) (zero : read 0 = 0) (unit : read 1 = 1)
     (qs : List (Hex.DensePoly E)) (es : List Nat) (data : MomentData read qs es) :

@@ -128,7 +128,7 @@ theorem solverIntervals_progress (solver : RealAlgebraicPoly) (nonzero : solver.
 
 /-- Every nonzero canonical head eventually proposes strictly separated
 isolations under an explicitly cofinal precision schedule. -/
-theorem proposeIsolations_separated [RealAlgebraicNumber.Laws]
+theorem proposeIsolations_separated
     (head : DensePoly RealAlgebraicNumber) (nonzero : head ≠ 0)
     (schedule : Nat → Nat) (progress : Filter.Tendsto schedule Filter.atTop Filter.atTop) :
     ∃ K : Nat, ∀ k ≥ K, ∃ cert : IsolationCert,
@@ -186,7 +186,7 @@ theorem solverIntervals_spec (solver : RealAlgebraicPoly) (precision : Nat) (iso
 
 /-- Canonical proposals enclose a complete root list for the original
 interpreted coefficient polynomial. -/
-theorem proposeIsolations_spec [RealAlgebraicNumber.Laws]
+theorem proposeIsolations_spec
     (head : DensePoly RealAlgebraicNumber) (precision : Nat) (isolations : IsolationCert)
     (produced : proposeIsolations head precision = some isolations) :
     ∃ root : Fin isolations.intervals.size → ℝ,
@@ -198,7 +198,7 @@ theorem proposeIsolations_spec [RealAlgebraicNumber.Laws]
 
 /-- Separated proposals for a genuinely squarefree head are accepted
 by the actual isolation builder, with domain and root counts derived. -/
-theorem proposeIsolations_accepted [RealAlgebraicNumber.Laws] {Ctx : Type u} [DecidableEq Ctx]
+theorem proposeIsolations_accepted {Ctx : Type u} [DecidableEq Ctx]
     (context : Ctx) (head : DensePoly RealAlgebraicNumber)
     (squarefree : Squarefree (interpret RealAlgebraicNumber.toReal algebraic_zero head))
     (precision : Nat) (isolations : IsolationCert)
@@ -223,7 +223,7 @@ theorem proposeIsolations_accepted [RealAlgebraicNumber.Laws] {Ctx : Type u} [De
 
 /-- Every nonzero squarefree canonical head eventually yields accepted
 isolation evidence. This is isolation progress, not full tactic completeness. -/
-theorem isolateAt_progress [RealAlgebraicNumber.Laws] {Ctx : Type u} [DecidableEq Ctx]
+theorem isolateAt_progress {Ctx : Type u} [DecidableEq Ctx]
     (context : Ctx) (head : DensePoly RealAlgebraicNumber) (nonzero : head ≠ 0)
     (squarefree : Squarefree (interpret RealAlgebraicNumber.toReal algebraic_zero head))
     (schedule : Nat → Nat) (progress : Filter.Tendsto schedule Filter.atTop Filter.atTop) :
@@ -250,7 +250,7 @@ The returned proof checks the literal evidence, without a search-fuel premise.
 This is a compiled producer: quotation must emit its literal certificate and
 recheck that certificate in the ordinary kernel. It does not change the
 tactic's bounded attempt. -/
-def isolate [RealAlgebraicNumber.Laws] {Ctx : Type u} [DecidableEq Ctx]
+def isolate {Ctx : Type u} [DecidableEq Ctx]
     (context : Ctx) (head : DensePoly RealAlgebraicNumber) (nonzero : head ≠ 0)
     (squarefree : Squarefree (HexPolyTheory.Interpret.interpret
       RealAlgebraicNumber.toReal algebraic_zero head)) :

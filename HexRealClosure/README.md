@@ -66,13 +66,18 @@ def entries := match base.roots (x * x * (x * x - DensePoly.C two)) with
   defining polynomial.
 - `Roots.roots` and `Tower.Context.roots` return all real roots of a
   polynomial in increasing order with their multiplicities (or `.all` for
-  zero), using `Yun.decompose` for the squarefree decomposition; each
+  zero) under the coefficient model laws, using `Yun.decomposeRaw` for the
+  squarefree decomposition; each
   `Tower.Root` carries its own context, `embed` and `signAt`, and
-  `Root.compare` compares roots.
-- `Sample.section`, `partition` and `family` give a sample point in every
-  section and sector of a list of polynomials, with `Sample.signs` evaluating
-  their signs there; `Sample.sector` is the checked request for one sector
-  between adjacent boundaries.
+  `Root.compare` compares roots. `Roots.roots` reports an internal failure
+  as `.error`; `Tower.Context.roots` returns `.all` with a diagnostic in that
+  case, and `Tower.Context.roots?` retains the error.
+- Under the coefficient model laws, `partition` and `family` give a sample
+  point in every section and sector of a list of polynomials (`Partition.sections`, `Partition.sectors`,
+  `Family.sections`, `Family.sectors`), with `Sample.signs` evaluating their signs there;
+  `Sample.section` makes one sample from a validated descriptor, and
+  `Sample.sector` is the checked request for one sector between adjacent
+  boundaries, a ray, or the whole line.
 - `Context.refine`, `Context.enlarge?` and `Context.collect` move values
   between towers: refinement by re-encoding, enlargement of the base, and
   gathering roots of several towers into one context.
@@ -109,12 +114,17 @@ theorem Context.roots_spec (model : Model parent K) (p : DensePoly parent.Value)
 
 The companion also proves correctness of root comparison, selected-root
 arithmetic and inversion, sample signs, enlargement and gathering, the
-rational and number-field paths, and that the union of compatible towers is
-real closed. Finite sign conditions are realized at ordinary real points for an actual
-context, given a realization of its base (`Context.realize_values`), and for
-an actual gathered collection with its provider history
-(`Collection.realizeReplay`); building those premises automatically from an
-arbitrary live context remains open.
+rational and number-field paths, and that the relative algebraic closure of
+the base in a real closed field is real closed. Finite sign conditions are realized at ordinary real points for an
+actual context, given a realization of its base (`Context.realize_values`).
+The corresponding result for a successful ordered gather, given a realization
+of its base and supplied packing records, frozen replays, owner obligations and further target values
+(`Collection.realizeReplay`), is not part of the companion: it is in the
+unreleased `HexRealCoefficientsSamples` development in
+[`hex-dev`](https://github.com/kim-em/hex-dev). Constructing those premises from an arbitrary live context is not
+proved: the recursive collector over arbitrary live contexts and
+interleaved stages, and dependency-closed normalization through them,
+remain open.
 
 # Contributing
 

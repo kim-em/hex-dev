@@ -51,21 +51,12 @@ variable [Field K] [LinearOrder K] [DecidableEq K] [IsStrictOrderedRing K]
       | .finite bound => x < model.value bound
       | .negInf => False)
 
+/-- `context.compare a b` returns `.lt` exactly when `model.value a < model.value b`; this is the
+strict boundary test of `Cell.contains`. -/
 private theorem compare_lt (model : Model context K) (a b : context.Value) :
     context.compare a b = .lt ↔ model.value a < model.value b := by
   rw [model.compare_spec]
   split_ifs <;> simp_all
-
-private theorem compare_eq (model : Model context K) (a b : context.Value) :
-    context.compare a b = .eq ↔ model.value a = model.value b := by
-  rw [model.compare_spec]
-  split_ifs <;> simp_all
-  order
-
-private theorem compare_gt (model : Model context K) (a b : context.Value) :
-    context.compare a b = .gt ↔ model.value b < model.value a := by
-  rw [model.compare_spec]
-  split_ifs <;> simp_all <;> order
 
 /-- The actual native membership check uses the interpreted strict boundaries. -/
 theorem Cell.contains_correct (model : Model context K) (cell : Cell context) (a : context.Value) :
@@ -107,6 +98,7 @@ theorem Cell.sign_eq [IsRealClosed K] (model : Model context K) (cell : Cell con
 namespace Sample
 
 omit [DecidableEq K] in
+/-- If `a` is below `b` in `model`, the sample point of `bounded context a b` lies in its cell. -/
 private theorem bounded_mem (model : Model context K) (a b : context.Value)
     (less : model.value a < model.value b) :
     (bounded context a b).2.Mem model (model.value (bounded context a b).1) := by
@@ -115,6 +107,9 @@ private theorem bounded_mem (model : Model context K) (a b : context.Value)
   exact ⟨left_lt_add_div_two.mpr less, add_div_two_lt_right.mpr less⟩
 
 omit [DecidableEq K] in
+/-- If `lower :: rest` is strictly increasing in `model`, each pair in `between context lower rest`
+has its value in its cell, its cell lies above `lower`, and its cell contains no value of
+`lower :: rest`. -/
 private theorem between_correct (model : Model context K) (lower : context.Value)
     (rest : List context.Value)
     (ordered : (lower :: rest).Pairwise (fun a b => model.value a < model.value b)) :
@@ -154,6 +149,8 @@ private theorem between_correct (model : Model context K) (lower : context.Value
       · exact excluded boundary member contained
 
 omit [DecidableEq K] in
+/-- If `values` is strictly increasing in `model`, each pair in `sectors context values` has its
+value in its cell, and its cell contains no value of `values`. -/
 private theorem sector_coordinates_correct (model : Model context K) (values : List context.Value)
     (ordered : values.Pairwise (fun a b => model.value a < model.value b)) :
     ∀ point ∈ sectors context values,
@@ -189,8 +186,7 @@ theorem signs_correct (sample : Tower.Sample parent) (original : Model parent K)
       model.target.add model.target.mul]
   congr 2
   apply congrArg (Polynomial.eval (model.target.value sample.value))
-  apply Polynomial.ext
-  intro i
+  ext i
   rw [HexPolyTheory.Interpret.coeff_interpret, HexPolyTheory.Interpret.coeff_interpret]
   have coefficient := Transport.polynomial_coeff sample.input.value
     ((model.target.zero_iff _).mp (by
@@ -200,6 +196,9 @@ theorem signs_correct (sample : Tower.Sample parent) (original : Model parent K)
     original.value (p.coeff i)
   rw [coefficient, model.value]
 
+/-- The section cells at the values of `rest`, followed by the cells of
+`between context lower rest`: the bounded sectors between consecutive values of `lower :: rest`
+and the ray above its last value. -/
 private def afterCells (context : Context registry) (lower : context.Value)
     (rest : List context.Value) : List (Cell context) :=
   rest.map Cell.section ++ (between context lower rest).map Prod.snd
@@ -213,6 +212,8 @@ private theorem afterCells_cons (lower upper : context.Value) (rest : List conte
   tauto
 
 omit [DecidableEq K] in
+/-- If `lower :: rest` is strictly increasing in `model`, every point of a cell of
+`afterCells context lower rest` lies above `lower`. -/
 private theorem afterCells_above (model : Model context K) (lower : context.Value)
     (rest : List context.Value)
     (ordered : (lower :: rest).Pairwise (fun a b => model.value a < model.value b))
@@ -225,6 +226,8 @@ private theorem afterCells_above (model : Model context K) (lower : context.Valu
     rw [← equal] at inside
     exact (between_correct model lower rest ordered point present).2.1 x inside
 
+/-- If `lower :: rest` is strictly increasing in `model` and `x` lies above `lower`, then exactly
+one cell of `afterCells context lower rest` contains `x`. -/
 private theorem afterCells_unique (model : Model context K) (lower : context.Value)
     (rest : List context.Value)
     (ordered : (lower :: rest).Pairwise (fun a b => model.value a < model.value b))
@@ -272,6 +275,8 @@ private theorem afterCells_unique (model : Model context K) (lower : context.Val
         · exact unique other ⟨later, inside⟩
 
 omit [IsStrictOrderedRing K] in
+/-- If `sameEndpoint` accepts `lower` with `a` and `upper` with `b`, then `Cell.sector lower upper`
+and `Cell.sector a b` contain the same points in `model`. -/
 private theorem sector_mem_eq (model : Model context K)
     (lower upper a b : Endpoint context.Value)
     (lowerSame : sameEndpoint context lower a = true)

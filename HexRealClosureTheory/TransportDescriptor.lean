@@ -40,6 +40,7 @@ namespace Finite
   | 0 => True
   | n + 1 => Differentiation read p ∧ DerivativeData read p.derivative n
 
+omit [DecidableEq K] in
 /-- A closed domain supplies the finite derivative sequence. -/
 theorem DerivativeData.of_closed (read : E → K) (S : E → Prop) (closed : Closed read S)
     (p : Hex.DensePoly E) (n : Nat) (members : ∀ i < p.size, S (p.coeff i)) :
@@ -50,6 +51,7 @@ theorem DerivativeData.of_closed (read : E → K) (S : E → Prop) (closed : Clo
     exact ⟨Differentiation.of_closed read S closed p members,
       ih p.derivative (fun i _ => closed.coeff_derivative read S p members i)⟩
 
+omit [One E] [Add E] [Sub E] in
 /-- Transport the reached derivatives without a universally closed domain. -/
 theorem derivativesFrom_polynomial (read : E → K) (zero : read 0 = 0)
     (p : Hex.DensePoly E) (n : Nat) (data : DerivativeData read p n) :
@@ -62,6 +64,7 @@ theorem derivativesFrom_polynomial (read : E → K) (zero : read 0 = 0)
     simp only [Hex.SignDet.derivativesFrom, List.map_cons]
     rw [ih p.derivative data.2, Ring.polynomial_derivative read zero p data.1.products]
 
+omit [One E] [Add E] [Sub E] in
 /-- Leading reflection fixes the length; finite derivative data fixes every row. -/
 theorem derivatives_polynomial (read : E → K) (zero : read 0 = 0)
     (p : Hex.DensePoly E) (data : DerivativeData read p p.natDegree) (head : Leading read p) :
@@ -111,6 +114,7 @@ theorem descriptor_wellFormed (read : E → K) (zero : read 0 = 0) (contextMap :
 
 namespace Finite
 
+omit [One E] [Add E] [Sub E] in
 /-- Reconstructed target derivative queries equal the interpreted original
 queries, including implicit zero reads at invalid indices. -/
 theorem descriptor_queries (read : E → K) (zero : read 0 = 0)
@@ -185,8 +189,12 @@ derives the complete derivative arithmetic from the original head alone. -/
 structure DescriptorData (read : E → K) (S : E → Prop) (sourceSign : E → Int)
     (targetSign : K → Int) (raw : Hex.SignDet.RawDescriptor E C)
     (evidence : Hex.SignDet.Replay E C) : Prop where
+  /-- Every stored coefficient of the head polynomial belongs to `S`. -/
   members : ∀ i < raw.head.size, S (raw.head.coeff i)
+  /-- If the head polynomial is nonempty, `read` sends its leading stored coefficient to a nonzero
+value. -/
   head : Leading read raw.head
+  /-- The closed-domain premises of every node of the replay tree, with its query slices. -/
   replay : ReplayData read S sourceSign targetSign raw.head raw.lower raw.upper raw.queries evidence
 
 namespace Finite
@@ -195,10 +203,16 @@ namespace Finite
 structure DescriptorData (read : E → K) (sourceSign : E → Int)
     (targetSign : K → Int) (raw : Hex.SignDet.RawDescriptor E C)
     (evidence : Hex.SignDet.Replay E C) : Prop where
+  /-- The cast-times-coefficient equations for each differentiation step through
+`raw.head.natDegree`. -/
   derivatives : DerivativeData read raw.head raw.head.natDegree
+  /-- If the head polynomial is nonempty, `read` sends its leading stored coefficient to a nonzero
+value. -/
   head : Leading read raw.head
+  /-- The finite obligations of every node of the replay tree, with its query slices. -/
   replay : ReplayData read sourceSign targetSign raw.head raw.lower raw.upper raw.queries evidence
 
+omit [DecidableEq K] [DecidableEq C] in
 /-- Closed descriptor data implies its finite arithmetic obligations. -/
 theorem DescriptorData.of_closed (read : E → K) (S : E → Prop) (closed : Closed read S)
     (sourceSign : E → Int) (targetSign : K → Int) (raw : Hex.SignDet.RawDescriptor E C)

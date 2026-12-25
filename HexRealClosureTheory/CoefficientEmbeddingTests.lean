@@ -110,12 +110,11 @@ def countNode : Node Second Unit where
     adj := Matrix.identity 1 }
 
 set_option maxRecDepth 16384 in
-set_option maxHeartbeats 2000000 in
 theorem countAccepted :
     (Replay.leaf countNode).check sign () raw.head raw.lower raw.upper raw.queries = true := by
   simp only [raw, RawDescriptor.queries, List.map_nil, Replay.check, Node.check_eq, checkMoment_eq, queryPoly, Sturm.check,
     TarskiCertificate.check_eq, SignedRemainderChain.check,
-    ← Array.all_toList, Array.toList_range]
+    ← Array.all_toList]
   decide +kernel
 
 def descriptor : Descriptor Second Unit sign () :=
@@ -180,12 +179,11 @@ def selectedNode : Node Second Unit where
     adj := Matrix.identity 1 }
 
 set_option maxRecDepth 32768 in
-set_option maxHeartbeats 2000000 in
 theorem signsAccepted :
     raw.checkSigns sign () [query] #v[1] (.leaf selectedNode) = true := by
   simp only [RawDescriptor.checkSigns, Replay.check, Node.check_eq, checkMoment_eq,
     queryPoly, Sturm.check, TarskiCertificate.check_eq, SignedRemainderChain.check,
-    ← Array.all_toList, Array.toList_range]
+    ← Array.all_toList]
   decide +kernel
 
 @[expose] def selected : SelectedSigns descriptor [query] where
@@ -235,7 +233,7 @@ theorem embedded_selected :
             OrderedFn.Infinitesimal.sign (OrderedFn.Infinitesimal.sign OrderedFn.orderSign) constant ∧
           (evalNestedFraction constant first second = 0 ↔ constant = 0) := by
   dsimp only
-  letI : Lean.Grind.Field Rat := Field.toGrindField
+  let : Lean.Grind.Field Rat := Field.toGrindField
   let data := Native.nestedEvidence (F := Rat) (context := ()) Lean.Grind.instFieldRat
     HexRationalFnTheory.ratField_eq descriptor [query] selected
   refine ⟨Native.nestedEvidence_descriptor _ _ _ _ _,

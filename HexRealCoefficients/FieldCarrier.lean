@@ -25,11 +25,18 @@ is omitted because its sign is already identically zero. -/
   ((FieldSpecialize.prepare values formula).filter
     (fun q => !q.isZero)).foldr (· * ·) 1
 
-noncomputable local instance : Field (PolyQuot p root) := Hex.PolyQuot.field p root
-noncomputable local instance : CommRing (DensePoly (PolyQuot p root)) :=
+/-- The field structure of the quotient by the irreducible defining polynomial. -/
+noncomputable local instance instFieldPolyQuot : Field (PolyQuot p root) :=
+  Hex.PolyQuot.field p root
+/-- The Mathlib ring structure on dense polynomials over the quotient field. -/
+noncomputable local instance instCommRingDensePolyPolyQuot :
+    CommRing (DensePoly (PolyQuot p root)) :=
   HexPolyTheory.denseCommRing
 
-noncomputable local instance : IsDomain (DensePoly (PolyQuot p root)) :=
+/-- Dense polynomials over the quotient field form a domain, transported from
+`Polynomial` along `HexPolyTheory.equiv`. -/
+noncomputable local instance instIsDomainDensePolyPolyQuot :
+    IsDomain (DensePoly (PolyQuot p root)) :=
   MulEquiv.isDomain (Polynomial (PolyQuot p root))
     (HexPolyTheory.equiv (R := PolyQuot p root)).toMulEquiv
 
@@ -82,6 +89,9 @@ private theorem evaluate_prod_zero (rep : RefinedIsolation p)
       · simp [hz]
       · simp [ih hq]
 
+/-- A specialized atom is either identically zero or a factor of the carrier
+product, which omits zero factors; in the second case every real root of the
+atom is a root of the carrier. -/
 private theorem atom_root (rep : RefinedIsolation p)
     (hrep : SimpleRoot.mk rep = root) (hr : rep.root.im = 0)
     (values : Fin n → PolyQuot p root) (formula : QF (n + 1))

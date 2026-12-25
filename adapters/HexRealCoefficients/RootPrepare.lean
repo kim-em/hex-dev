@@ -71,7 +71,7 @@ private def decoderWith (context binding rootBinding : Expr) (config : Simp.Conf
     if expression.hasLooseBVars || expression.hasMVar then return none
     unless (← withTransparency .reducible <| whnf (← inferType expression)).isConstOf ``Bool do
       return none
-    let (result,work) ← Meta.simpCore expression simpContext
+    let (result, _) ← Meta.simpCore expression simpContext
     if result.expr == expression then return none
     let target ← mkEq expression result.expr
     return some (← checked `RootPrepare.rewrite target (← result.getProof' expression))

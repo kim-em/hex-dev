@@ -463,7 +463,8 @@ theorem refute_sound {budget : Budget} :
       hL, swapList_swapList (by simpa using hj) (by simp)]
     exact hcs c hc
 
-/-- `checkRefute_sound`: an accepted refutation of `∃ x, φ`. -/
+/-- An accepted refutation shows that `∃ x, φ` fails at every valuation of the `n` free
+coordinates. -/
 theorem checkRefute_sound {n : Nat} {φ : Formula} {r : Refutation} {budget : Budget}
     (h : checkRefute n φ r budget = true) (ρ : Fin n → ℝ) :
     ¬ ∃ x, RealFormula.Kernel.Body.toProp φ (append ρ x) := by

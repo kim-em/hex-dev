@@ -55,7 +55,7 @@ theorem RealChain.Realization.keys_nodup
       let a := parent.decode.value (BaseTower.generator parent.keys.length i parentBound)
       have same : τ = parentModel.hom a :=
         previous.provider_unique key member bounds registered τ (parentModel.hom a) contained inside
-      letI : Field S := HexPolyTheory.fieldOfGrind
+      let : Field S := HexPolyTheory.fieldOfGrind
       have nonzero : Polynomial.X - Polynomial.C a ≠ 0 := Polynomial.X_sub_C_ne_zero a
       have nonvanishing := transcendental (Polynomial.X - Polynomial.C a) nonzero
       apply nonvanishing

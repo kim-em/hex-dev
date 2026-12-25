@@ -32,9 +32,16 @@ open Lean Meta
 /-- An exact lookup reached by finite transport, together with its original
 local hypotheses. The inventory is retained separately from the requested key. -/
 structure Lookup where
+  /-- The obligation `(find inventory key).isSome = true`, with the local context and instances
+under which it was reached. -/
   leaf : Leaf
+  /-- The record list searched by the lookup, its second-to-last argument. -/
   inventory : Expr
+  /-- The searched key, the last argument of the lookup: a polynomial for packing lookups and an
+element for stored-sign and inverse lookups. -/
   key : Expr
+  /-- The owner context, polynomial and evidence kind of the demanded record; sign and inverse
+requests also keep the key element as `value`. -/
   request : Request
 
 /-- Close a statement and its proof over the same used declarations. Solved
@@ -91,7 +98,9 @@ def Lookup.withInventory (lookup : Lookup) (inventory : Expr) : Lookup := Id.run
 /-- A lookup proof with its exact native owner, key and inventory. Only closed
 statements are retained, so discovery hypotheses cannot escape their scope. -/
 structure KnownLookup where
+  /-- The lookup whose obligation `proof` proves. -/
   lookup : Lookup
+  /-- A closed proof of the statement `lookup.leaf.type`. -/
   proof : Expr
 
 /-- Retain a supplied proof only when its statement and term are closed. -/
@@ -151,6 +160,8 @@ def lookupSupplier (known : IO.Ref (Array KnownLookup)) (decisions : Supplier) :
     if let some entry ← lookup.remember proof then known.modify (·.push entry)
   return supplied
 
+/-- Add `proof` as a kernel-checked auxiliary theorem of statement `type` to the environment and
+return the constant referring to it. Throws if the kernel rejects the declaration. -/
 private def retainBinding (type proof : Expr) : MetaM Expr := do
   let name ← mkAuxDeclName `__finiteSupportBinding
   let levels := collectLevelParams (collectLevelParams {} type) proof |>.params.toList
@@ -176,6 +187,12 @@ def Lookup.inventoryIndex (lookup : Lookup) (inventories : Array Inventory) : Me
     throwError "finite lookup refers to an unregistered inventory"
   return index
 
+/-- Prepend the closed record `fact` to the registered inventory of `lookup`, after checking that
+it has the requested kind and context and binds `lookup.key`, and kernel-checking that binding.
+Returns the updated inventories, with a `KnownLookup` for the new head only when closing the
+binding leaves its statement unchanged and free of local variables and `Lookup.remember` accepts
+the new-head proof. Throws if a record or binding check fails or the inventory is not
+registered. -/
 private def addRecord (lookup : Lookup) (fact : Expr)
     (inventories : Array Inventory) : MetaM (Array Inventory × Option KnownLookup) := lookup.leaf.withContext do
   if fact.hasFVar || fact.hasMVar || fact.hasSorry then throwError "incomplete finite support record"
@@ -243,8 +260,10 @@ def Lookup.insertKnown (lookup : Lookup) (fact : Expr) (inventories : Array Inve
 /-- The inventories actually used by finite transport, including records for
 keys reached only by construction equations or transport guards. -/
 structure Support where
+  /-- The inventories after inserting every supplied record. -/
   inventories : Array Inventory
-  requests : Array Request
+  /-- Either the closed kernel-checked theorem for the statement built from `inventories`, or the
+obligations that remain unresolved. -/
   result : SupportResult
 
 /-- Collect lookup records reached by the finite proof premises, rather than
@@ -272,10 +291,9 @@ def collectSupport (fuel : Nat) (initial : Array Inventory)
     let proof ← mkEqRefl inventory.facts
     let _ ← auditProof proof equation
     kernelCheck `__finiteSupportInventory equation proof
-  go fuel initial #[]
+  go fuel initial
 where
-  go (remaining : Nat) (inventories : Array Inventory) (requests : Array Request) :
-      MetaM Support := do
+  go (remaining : Nat) (inventories : Array Inventory) : MetaM Support := do
     let statement ← type inventories
     if statement.hasMVar || statement.hasSorry then
       throwError "incomplete finite support statement"
@@ -287,16 +305,16 @@ where
       if statement.hasFVar || proof.hasFVar then throwError "open finite support theorem"
       let _ ← auditProof proof statement
       kernelCheck `__finiteSupportProof statement proof
-      return ⟨inventories, requests, .complete statement proof⟩
+      return ⟨inventories, .complete statement proof⟩
     for leaf in missing do
       if let some lookup ← leaf.lookup? then
         match remaining with
-        | 0 => return ⟨inventories, requests, .unresolved missing⟩
+        | 0 => return ⟨inventories, .unresolved missing⟩
         | n + 1 =>
           let supplied ← lookup.leaf.withContext (record lookup inventories)
-          let some fact := supplied | return ⟨inventories, requests, .unresolved missing⟩
+          let some fact := supplied | return ⟨inventories, .unresolved missing⟩
           let (inventories, _) ← addRecord lookup fact inventories
-          return ← go n inventories (requests.push lookup.request)
-    return ⟨inventories, requests, .unresolved missing⟩
+          return ← go n inventories
+    return ⟨inventories, .unresolved missing⟩
 
 end Hex.RealClosure.Algebraic.KernelReplay.FiniteData

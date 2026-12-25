@@ -37,6 +37,7 @@ attribute [local instance 2000] Field.toGrindField
 variable {F G H : Type} [Field F] [Field G] [Field H]
 variable [DecidableEq F] [DecidableEq G] [DecidableEq H]
 
+omit [DecidableEq F] [DecidableEq G] in
 private theorem subtype_map (first : CoefficientMap F G) (a : first.domain) :
     first.map (first.domain.subtype a) = first.value a := by
   change first.map (a : F) = first.value a
@@ -72,7 +73,7 @@ noncomputable def comp (second : CoefficientMap G H) (first : CoefficientMap F G
       · obtain ⟨x, _, equal⟩ := b.property
         exact equal ▸ x.property }
 
-omit [DecidableEq H] in
+omit [DecidableEq F] [DecidableEq G] [DecidableEq H] in
 /-- The composed domain is the actual two successive membership conditions. -/
 theorem comp_domain (second : CoefficientMap G H) (first : CoefficientMap F G) (a : F) :
     a ∈ (second.comp first).domain ↔ a ∈ first.domain ∧ first.map a ∈ second.domain := by
@@ -86,6 +87,7 @@ theorem comp_domain (second : CoefficientMap G H) (first : CoefficientMap F G) (
     change first.value ⟨a, member⟩ ∈ second.domain
     simpa only [first.map_mem _ member] using mapped
 
+omit [DecidableEq F] [DecidableEq G] [DecidableEq H] in
 /-- The total readers compose even outside the domains, because both use
 zero as their fallback and every interpretation maps zero to zero. -/
 theorem comp_map (second : CoefficientMap G H) (first : CoefficientMap F G) (a : F) :
@@ -176,16 +178,6 @@ theorem polynomial_trailing (first : CoefficientMap F ℝ) (p : Hex.DensePoly F)
       (fun i => by simpa only [HexPolyTheory.coeff_toPolynomial] using all i),
     Hex.OrderedFn.Infinitesimal.lowestCoeff_eq]
 
-private theorem cast_sign_zero {A : Type} [Zero A] [LinearOrder A] (a : A) :
-    (SignType.sign a : Int) = 0 ↔ a = 0 := by
-  constructor
-  · intro zero
-    apply sign_eq_zero_iff.mp
-    cases sign : SignType.sign a <;> simp_all
-  · intro zero
-    subst a
-    simp
-
 private theorem coefficient_sign [LinearOrder F] (first : CoefficientMap F ℝ)
     (p : Hex.DensePoly F)
     (signs : ∀ i < p.size, (SignType.sign (first.map (p.coeff i)) : Int) =
@@ -217,7 +209,7 @@ theorem fractions_sign [LinearOrder F] [IsStrictOrderedRing F]
       (signs : ∀ i < p.size, (SignType.sign (first.map (p.coeff i)) : Int) =
         (SignType.sign (p.coeff i) : Int)) (i : Nat) (bound : i < p.size) :
       first.map (p.coeff i) = 0 ↔ p.coeff i = 0 := by
-    rw [← cast_sign_zero, signs i bound, cast_sign_zero]
+    rw [← cast_sign_eq_zero, signs i bound, cast_sign_eq_zero]
   obtain ⟨presentation, mappedNum, mappedDen⟩ :=
     fraction_presentation first q num den (reflect q.den denSigns)
   refine ⟨fractions_mem first q presentation, ?_⟩
@@ -240,6 +232,8 @@ noncomputable def pointMap (t : ℝ) : CoefficientMap (Hex.RationalFn ℝ) ℝ w
   domain := Specialize.regularRing (RingHom.id ℝ) t
   value := Specialize.evaluation (RingHom.id ℝ) t
 
+/-- A rational function lies in the domain of evaluation at `t` exactly when its canonical
+denominator does not vanish at `t`. -/
 theorem pointMap_domain (t : ℝ) (q : Hex.RationalFn ℝ) :
     q ∈ (pointMap t).domain ↔ Specialize.Regular (RingHom.id ℝ) t q := Iff.rfl
 
@@ -271,6 +265,8 @@ theorem parameterMap_map (first : CoefficientMap F ℝ) (t : ℝ) (q : Hex.Ratio
     (first.parameterMap t).map q = Specialize.evalFraction presentation.eval t := by
   rw [parameterMap, comp_map, fractions_map first q presentation, pointMap_map t _ regular]
 
+/-- `Specialize.nativeMap hom` sends the constant polynomial `Polynomial.C a` to the native
+constant `Hex.DensePoly.C (hom a)`. -/
 private theorem nativeMap_C {A B : Type} [CommRing A] [Field B] [DecidableEq B]
     (hom : A →+* B) (a : A) : Specialize.nativeMap hom (Polynomial.C a) = Hex.DensePoly.C (hom a) := by
   apply (HexPolyTheory.equiv (R := B)).injective
@@ -278,12 +274,15 @@ private theorem nativeMap_C {A B : Type} [CommRing A] [Field B] [DecidableEq B]
     HexPolyTheory.toPolynomial (Hex.DensePoly.C (hom a))
   rw [Specialize.nativeMap_toPolynomial, Polynomial.map_C, HexPolyTheory.toPolynomial_C]
 
+/-- `Specialize.nativeMap hom` sends `1` to the native polynomial `1`. -/
 private theorem nativeMap_one {A B : Type} [CommRing A] [Field B] [DecidableEq B]
     (hom : A →+* B) : Specialize.nativeMap hom 1 = 1 := by
   apply (HexPolyTheory.equiv (R := B)).injective
   change HexPolyTheory.toPolynomial (Specialize.nativeMap hom 1) = HexPolyTheory.toPolynomial 1
   rw [Specialize.nativeMap_toPolynomial, Polynomial.map_one, HexPolyTheory.toPolynomial_one]
 
+/-- The presentation of the constant rational function `C a` as the fraction `C a / 1` over the
+domain of `first`. -/
 private noncomputable def constantPresentation (first : CoefficientMap F ℝ) (a : first.domain) :
     Specialize.FractionPresentation first.domain first.value (Hex.RationalFn.C (a : F)) where
   num := Polynomial.C a
@@ -295,6 +294,8 @@ private noncomputable def constantPresentation (first : CoefficientMap F ℝ) (a
     rw [nativeMap_one]
     exact Hex.DensePoly.monic_ne_zero Hex.DensePoly.monic_one
 
+/-- Substituting `constantPresentation first a` by `first.value` gives the constant fraction
+`Hex.RationalFn.C (first.value a)`. -/
 private theorem constantPresentation_eval (first : CoefficientMap F ℝ) (a : first.domain) :
     (constantPresentation first a).eval = Hex.RationalFn.C (first.value a) := by
   have representation := (constantPresentation first a).eval_spec
@@ -329,6 +330,8 @@ theorem parameterMap_C (first : CoefficientMap F ℝ) (t : ℝ) (a : F)
     simpa only [Specialize.evalMapped, Polynomial.map_id, Specialize.evalFraction, RingHom.id_apply] using
       Specialize.evalMapped_C (RingHom.id ℝ) (first.map a) t
 
+/-- `Specialize.nativeMap hom` sends `Polynomial.X` to the native monomial
+`Hex.DensePoly.monomial 1 1`. -/
 private theorem nativeMap_X {A B : Type} [CommRing A] [Field B] [DecidableEq B]
     (hom : A →+* B) : Specialize.nativeMap hom Polynomial.X = Hex.DensePoly.monomial 1 1 := by
   apply (HexPolyTheory.equiv (R := B)).injective
@@ -337,6 +340,8 @@ private theorem nativeMap_X {A B : Type} [CommRing A] [Field B] [DecidableEq B]
   rw [Specialize.nativeMap_toPolynomial, Polynomial.map_X,
     HexPolyTheory.toPolynomial_monomial, Polynomial.monomial_one_one_eq_X]
 
+/-- The presentation of the indeterminate `X` as the fraction `X / 1` over the domain of
+`first`. -/
 private noncomputable def variablePresentation (first : CoefficientMap F ℝ) :
     Specialize.FractionPresentation first.domain first.value (Hex.RationalFn.X : Hex.RationalFn F) where
   num := Polynomial.X
@@ -348,6 +353,8 @@ private noncomputable def variablePresentation (first : CoefficientMap F ℝ) :
     rw [nativeMap_one]
     exact Hex.DensePoly.monic_ne_zero Hex.DensePoly.monic_one
 
+/-- Substituting `variablePresentation first` by `first.value` gives the indeterminate
+`Hex.RationalFn.X` over `ℝ`. -/
 private theorem variablePresentation_eval (first : CoefficientMap F ℝ) :
     (variablePresentation first).eval = (Hex.RationalFn.X : Hex.RationalFn ℝ) := by
   have representation := (variablePresentation first).eval_spec
@@ -409,11 +416,17 @@ fraction family. All unstored coefficient positions are zero. -/
 @[expose] def coefficients (qs : List (Hex.RationalFn F)) : List F :=
   nativeCoefficients qs
 
+/-- Each numerator coefficient `q.num.coeff i` with `i < q.num.size` of a member `q` of `qs` lies
+in `coefficients qs`. `nativeCoefficients` lists, for each fraction, its numerator coefficients
+followed by its denominator coefficients; this lemma uses the numerator part. -/
 private theorem num_mem (qs : List (Hex.RationalFn F)) (q : Hex.RationalFn F)
     (member : q ∈ qs) (i : Nat) (bound : i < q.num.size) : q.num.coeff i ∈ coefficients qs :=
   List.mem_flatMap.mpr ⟨q, member, List.mem_append_left _
     (List.mem_map.mpr ⟨i, List.mem_range.mpr bound, rfl⟩)⟩
 
+/-- Each denominator coefficient `q.den.coeff i` with `i < q.den.size` of a member `q` of `qs`
+lies in `coefficients qs`. `nativeCoefficients` lists, for each fraction, its numerator
+coefficients followed by its denominator coefficients; this lemma uses the denominator part. -/
 private theorem den_mem (qs : List (Hex.RationalFn F)) (q : Hex.RationalFn F)
     (member : q ∈ qs) (i : Nat) (bound : i < q.den.size) : q.den.coeff i ∈ coefficients qs :=
   List.mem_flatMap.mpr ⟨q, member, List.mem_append_right _

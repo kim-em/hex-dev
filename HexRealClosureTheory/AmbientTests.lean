@@ -129,7 +129,7 @@ example (root : Hex.RationalFn Rat) :
       (Ambient.nativeHom_zero HexRationalFnTheory.ratField_eq (Ambient.infinitesimal Rat))
       (linearFactor root) = Polynomial.X - Polynomial.C
         (Ambient.nativeHom HexRationalFnTheory.ratField_eq (Ambient.infinitesimal Rat) root) := by
-  letI : Field (Hex.RationalFn Rat) := HexPolyTheory.fieldOfGrind
+  let : Field (Hex.RationalFn Rat) := HexPolyTheory.fieldOfGrind
   let hom := Ambient.nativeHom HexRationalFnTheory.ratField_eq (Ambient.infinitesimal Rat)
   exact interpret_linearFactor hom
     (Ambient.nativeHom_zero HexRationalFnTheory.ratField_eq (Ambient.infinitesimal Rat))

@@ -26,7 +26,7 @@ Entry models are built for the identity (`EntryModel.identity`), checked base in
 (`EntryModel.reuseRoot`), and are carried through further inclusions (`comp`, `transport`,
 `extend`), reader morphisms (`withReader`) and field embeddings into the next infinitesimal base
 (`mapBase`, `nextBase`). `Models.parent_agree` shows that a cache hit agrees with the incoming
-parent inclusion on every parent value, and `Suffix.prefixes_models` models the predecessor cache
+parent inclusion on every parent value, and `Suffix.prefixesModels` models the predecessor cache
 of a suffix of root adjunctions. `CacheRebuild` and `CacheGather` build on these.
 -/
 
@@ -43,8 +43,12 @@ provider-history factory, rather than an independently chosen interpretation. -/
 structure EntryModel {source destination : Context registry}
     (target : Tower.Model destination R) (inclusion : Inclusion source destination)
     (reader : OwnerReader registry R := OwnerReader.ordered following reference) where
+  /-- The model of the source context. -/
   original : Tower.Model source R
+  /-- The owner reader returns `original` as its model of the source context. -/
   produced : reader.read source = some original
+  /-- The target model sends the image of each source value under the inclusion to the value
+that `original` assigns to it. -/
   value : ∀ a, target.value (inclusion.value a) = original.value a
 
 /-- Every actual cache entry has its factory-derived owner interpretation and
@@ -74,8 +78,8 @@ noncomputable def EntryModel.native {source destination : Context registry}
   target := target
   value := model.value
 
--- A public theorem whose body is literally `rfl` is checked as `@[defeq]` in the exported
--- context, where non-exposed definitions do not unfold; such proofs stay in private wrappers.
+/-- The `rfl` proof of the public lemma `EntryModel.native_target` (stating that
+`model.native.target` is `target`), kept private. -/
 private theorem EntryModel.native_target_proof {source destination : Context registry}
     {target : Tower.Model destination R} {inclusion : Inclusion source destination}
     (model : EntryModel (reader := reader) following reference target inclusion) :
@@ -403,7 +407,10 @@ variable {R : Type u} [Field R] [LinearOrder R] [DecidableEq R]
 variable [IsStrictOrderedRing R] [IsRealClosed R]
 variable {reader : OwnerReader registry R}
 
-private noncomputable def prefixes_models_proof
+/-- By induction on `suffix`: if `reader` reads `model` at `source`, build
+`InclusionCache.Models` for the predecessor cache `suffix.prefixes.cache` in the extended model
+`model.extend suffix`. -/
+private noncomputable def prefixesModelsProof
     (following : base.Realization) (reference : Tower.Model (Context.ofBase base) R)
     {source : Context registry} (suffix : Suffix source) :
     ∀ (model : Tower.Model source R), reader.read source = some model →
@@ -440,12 +447,12 @@ private noncomputable def prefixes_models_proof
 
 /-- The actual native predecessor cache of a suffix has canonical owner
 models at every retained level in its final interpretation. -/
-noncomputable def prefixes_models
+noncomputable def prefixesModels
     (following : base.Realization) (reference : Tower.Model (Context.ofBase base) R)
     {source : Context registry} (suffix : Suffix source) (model : Tower.Model source R)
     (canonical : reader.read source = some model) :
     InclusionCache.Models (reader := reader) following reference (model.extend suffix) suffix.prefixes.cache :=
-  prefixes_models_proof following reference suffix model canonical
+  prefixesModelsProof following reference suffix model canonical
 
 end Hex.RealClosure.Tower.Suffix
 

@@ -46,6 +46,8 @@ private theorem top_ne (P : K[X]) (r : K) (h : P ≠ 0) :
   exact mul_ne_zero (by exact_mod_cast (Nat.factorial_pos _).ne') (leadingCoeff_ne_zero.mpr h)
 
 omit [IsStrictOrderedRing K] [IsRealClosed K] in
+/-- If the interpretation of `p` in `original` is nonzero, its degree is less than `p.size`, the
+stored coefficient count. -/
 private theorem natDegree_lt_size (original : Model parent K) (p : parent.Poly)
     (h : HexPolyTheory.Interpret.interpret original.value original.zero_iff p ≠ 0) :
     (HexPolyTheory.Interpret.interpret original.value original.zero_iff p).natDegree < p.size := by
@@ -56,6 +58,11 @@ private theorem natDegree_lt_size (original : Model parent K) (p : parent.Poly)
     DensePoly.coeff_eq_zero_of_size_le p large]
   exact (original.zero_iff 0).mpr rfl
 
+/-- Loop invariant of `root.scan fuel k q`, with `P` the interpretation of `p`: if `q` interprets
+as the `k`-th derivative of `P`, the derivatives of `P` below order `k` vanish at the root, and
+`P ≠ 0` implies `P.natDegree < k + fuel`, then all derivatives below the returned order `j` vanish
+at the root, and either `P = 0` and the returned sign is `0`, or the `j`-th derivative is nonzero
+at the root and the returned sign is its sign. -/
 private theorem scan_spec (root : Root parent) (original : Model parent K) (p : parent.Poly) :
     ∀ fuel k (q : parent.Poly),
       HexPolyTheory.Interpret.interpret original.value original.zero_iff q =
@@ -108,6 +115,9 @@ private theorem scan_spec (root : Root parent) (original : Model parent K) (p : 
       rw [vanish] at sign
       exact zero (by simpa using sign)
 
+/-- `root.lowest p` returns an order `j` such that all derivatives of the interpreted `p` below
+order `j` vanish at the root, together with a sign: either the interpreted `p` is zero and the sign
+is `0`, or the `j`-th derivative is nonzero at the root and the sign is its sign. -/
 private theorem lowest_spec (root : Root parent) (original : Model parent K) (p : parent.Poly) :
     let P := HexPolyTheory.Interpret.interpret original.value original.zero_iff p
     let r := root.denote original

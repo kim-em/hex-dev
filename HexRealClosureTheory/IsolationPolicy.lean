@@ -36,6 +36,7 @@ variable (sign : E → Int) (hsign : ∀ a, sign a = (SignType.sign (φ a) : Int
 variable (hn : ∀ a, φ (-a) = -φ a) (hi : ∀ a, φ a⁻¹ = (φ a)⁻¹)
 variable (hnat : ∀ n : Nat, φ (n : E) = (n : K))
 
+omit [IsRealClosed K] in
 include hz h1 ha hs hm hn hi hnat hsign in
 /-- Every permitted finite policy dispatches every nonzero squarefree input.
 Omitting an optimization never adds a coefficient precision requirement. -/
@@ -57,7 +58,10 @@ theorem dispatch?_success (policy : Policy) (p : DensePoly E)
       | none => simp [Isolation.dispatch?, bound, prepared] at standard
       | some frontier => simp [prepared]
 
+omit [IsRealClosed K] in
 include hz h1 ha hs hm hn hi hnat hsign in
+/-- If the standard dispatch `Isolation.dispatch? sign p` returns `route`, then `x` is in the
+route's root set exactly when it is a root of the interpreted polynomial `p`. -/
 private theorem standard_roots (p : DensePoly E) (route : Route sign p)
     (returned : Isolation.dispatch? sign p = some route) (x : K) :
     route.Roots φ hz sign x ↔ (interpret φ hz p).IsRoot x := by
@@ -71,6 +75,9 @@ private theorem standard_roots (p : DensePoly E) (route : Route sign p)
     rw [← same]
     exact search.roots φ hz h1 ha hs hm sign hsign hn hi hnat x
 
+omit [IsStrictOrderedRing K] [IsRealClosed K] in
+/-- The root set of the whole-line route built from `whole` is exactly the set of roots of the
+interpreted `p`. -/
 private theorem whole_roots (p : DensePoly E) (whole : Whole sign p) (x : K) :
     (Route.whole whole).Roots φ hz sign x ↔ (interpret φ hz p).IsRoot x := by
   change (interpret φ hz whole.domain.head).IsRoot x ∧
@@ -78,6 +85,7 @@ private theorem whole_roots (p : DensePoly E) (whole : Whole sign p) (x : K) :
   rw [whole.bound.2.1, whole.bound.2.2.1, whole.bound.2.2.2]
   simp only [Endpoint.map, inInterval_univ, and_true]
 
+omit [IsRealClosed K] in
 include hz h1 ha hs hm hn hi hnat hsign in
 /-- The actual retained route covers precisely the original polynomial's
 roots for every permitted choice, including whole-line BKR alone. -/
@@ -208,7 +216,7 @@ theorem complete?_coverage (policy : Policy) (context : Ctx) (p : DensePoly E)
         exact completion.coverage φ hz h1 ha hs hm hnat hsign hn hi x
   | bounded =>
     cases dispatched : dispatch? .bounded sign p with
-    | none => simp [Except.map, complete?, dispatched] at built
+    | none => simp [complete?, dispatched] at built
     | some route =>
       cases completed : route.complete context with
       | error error => simp [Except.map, complete?, dispatched, completed] at built
@@ -221,7 +229,7 @@ theorem complete?_coverage (policy : Policy) (context : Ctx) (p : DensePoly E)
           (dispatch?_roots φ hz h1 ha hs hm sign hsign hn hi hnat .bounded p route dispatched x)
   | whole =>
     cases dispatched : dispatch? .whole sign p with
-    | none => simp [Except.map, complete?, dispatched] at built
+    | none => simp [complete?, dispatched] at built
     | some route =>
       cases completed : route.complete context with
       | error error => simp [Except.map, complete?, dispatched, completed] at built
@@ -233,7 +241,9 @@ theorem complete?_coverage (policy : Policy) (context : Ctx) (p : DensePoly E)
           completed x).trans
           (dispatch?_roots φ hz h1 ha hs hm sign hsign hn hi hnat .whole p route dispatched x)
 
-include hz h1 ha hs hm hn hi hnat hsign in
+include hz h1 ha hs hm hnat hsign in
+/-- If the whole-line route built from `stored` completes with output `out`, the values of `out`
+are strictly increasing. -/
 private theorem whole_sorted (context : Ctx) (p : DensePoly E)
     (stored : Whole sign p) (out : Output sign context)
     (built : (Route.whole stored).complete context = .ok out) :
@@ -251,6 +261,8 @@ private theorem whole_sorted (context : Ctx) (p : DensePoly E)
         SignDet.Descriptor.buildRoots_ordered φ hz h1 ha hs hm hnat hsign produced
 
 include hz h1 ha hs hm hn hi hnat hsign in
+/-- If the bisection frontier is prepared on `[-bound.value, bound.value]` and the bounded route
+completes with output `out`, the values of `out` are strictly increasing. -/
 private theorem bounded_sorted (context : Ctx) (p : DensePoly E)
     (bound : Bounds.Bound sign p) (frontier : Bisection.Frontier sign)
     (prepared : Bisection.Frontier.prepare? sign p (-bound.value) bound.value = some frontier)
@@ -288,7 +300,7 @@ theorem complete?_sorted (policy : Policy) (context : Ctx) (p : DensePoly E)
       have completed : (Route.whole stored).complete context = .ok out := by
         cases result : (Route.whole stored).complete context <;>
           simp_all [complete?, dispatch?, Except.map]
-      exact whole_sorted φ hz h1 ha hs hm sign hsign hn hi hnat context p stored out completed
+      exact whole_sorted φ hz h1 ha hs hm sign hsign hnat context p stored out completed
   | bounded =>
     cases bound : Bounds.find? sign p with
     | none =>
@@ -298,7 +310,7 @@ theorem complete?_sorted (policy : Policy) (context : Ctx) (p : DensePoly E)
         have completed : (Route.whole stored).complete context = .ok out := by
           cases result : (Route.whole stored).complete context <;>
             simp_all [complete?, dispatch?, Except.map]
-        exact whole_sorted φ hz h1 ha hs hm sign hsign hn hi hnat context p stored out completed
+        exact whole_sorted φ hz h1 ha hs hm sign hsign hnat context p stored out completed
     | some b =>
       cases prepared : Bisection.Frontier.prepare? sign p (-b.value) b.value with
       | none => simp [complete?, dispatch?, bound, prepared] at built

@@ -66,8 +66,7 @@ its actual initial coefficient field inside its old ambient interpretation. -/
     letI : Algebra B K := (initial.baseHom base).toAlgebra
     ∀ a : suffix.context.Value, ((suffixRestrict base suffix reference old).value a : K) =
       old.value a := by
-  intro initial
-  intro a
+  intro initial a
   rfl
 
 /-- The initial coefficient map of the restricted native tower is precisely
@@ -107,8 +106,8 @@ theorem suffixRestrict_algebraic {B : Type} [Lean.Grind.Field B] [DecidableEq B]
       (Ambient.mappedNativeHom HexPolyTheory.toGrind_fieldOfGrind coefficient ambient).toAlgebra
     Algebra.IsAlgebraic (Hex.RationalFn B) ambient.Carrier := by
   intro initial ambient
-  letI : Field B := HexPolyTheory.fieldOfGrind
-  letI : Algebra B K := (initial.baseHom base).toAlgebra
+  let : Field B := HexPolyTheory.fieldOfGrind
+  let : Algebra B K := (initial.baseHom base).toAlgebra
   let coefficient := (suffix.restrict reference (suffixRestrict base suffix reference old)).baseHom base
   have coefficient_eq : coefficient = algebraMap B (Union.Carrier B K) :=
     suffixRestrict_baseHom base suffix reference old
@@ -131,14 +130,14 @@ theorem suffix_infinitesimal {B : Type} [Lean.Grind.Field B] [DecidableEq B]
     {S : Type v} [Field S] [LinearOrder S] [DecidableEq S]
     [IsStrictOrderedRing S] [IsRealClosed S]
     (reference : Model (Context.base base) S) (old : Model suffix.context K)
-    {L : Type w} [Field L] [LinearOrder L] [IsStrictOrderedRing L]
+    {L : Type w} [Field L] [LinearOrder L]
     (embedding : K →+* L) (ordered : StrictMono embedding) (parameter : L) :
     let initial := suffix.restrict reference old
     letI : Field B := HexPolyTheory.fieldOfGrind
     (∀ b, 0 < initial.baseHom base b → parameter < embedding (initial.baseHom base b)) →
       ∀ a, 0 < old.value a → parameter < embedding (old.value a) := by
   intro initial small a positive
-  letI : Field B := HexPolyTheory.fieldOfGrind
+  let : Field B := HexPolyTheory.fieldOfGrind
   exact infinitesimal_lt_algebraic (initial.baseHom base) embedding ordered parameter small
     (old.value a) positive (suffix_algebraic base suffix reference old a)
 
@@ -169,6 +168,7 @@ namespace Hex.RealClosure.Tower
 variable {registry : BaseContext.Registry} {K : Type u}
 variable [Field K] [LinearOrder K] [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K]
 
+omit [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K] in
 private theorem value_heq {source target : Context registry} (same : source = target)
     (original : Model source K) (actual : Model target K) (aligned : HEq actual original)
     (a : source.Value) (b : target.Value) (owned : HEq b a) :
@@ -217,7 +217,7 @@ theorem Context.enlarge?_ordered {context : Context registry}
     ∃ rebuilt : Rebuilt (Conversion.infinitesimal base) suffix,
       (Conversion.infinitesimal base).rebuild? suffix = some rebuilt ∧
         context.enlarge? = some (rebuilt.result.cast target_eq) ∧
-        ∃ model : Conversion.Model (rebuilt.result.cast target_eq) (old.liftInfinitesimal ambient),
+        ∃ _ : Conversion.Model (rebuilt.result.cast target_eq) (old.liftInfinitesimal ambient),
           let parameter := _root_.cast
             (congrArg Context.Value (rebuilt.result.cast_spec target_eq).1.symm)
             (rebuilt.parameter base)
@@ -336,8 +336,8 @@ theorem Context.enlargeWithParameter?_algebraic
             ∀ a, suffix.context.sign a = 1 → result.conversion.context.sign
               (result.parameter - result.conversion.value a) = -1 := by
   intro initial ambient
-  letI : Field B := HexPolyTheory.fieldOfGrind
-  letI : Algebra B K := (initial.baseHom base).toAlgebra
+  let : Field B := HexPolyTheory.fieldOfGrind
+  let : Algebra B K := (initial.baseHom base).toAlgebra
   refine ⟨Model.suffixRestrict_value base suffix reference old,
     Model.suffixRestrict_algebraic base suffix reference old ambient, ?_⟩
   exact Context.enlargeWithParameter?_model base suffix rfl reference

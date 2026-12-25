@@ -31,7 +31,7 @@ theorem selected (n : Nat) (s : DyadicSquare)
   have hpoly : LiteralSign.realPoly (ZPoly.toRatPoly (polynomial n)) =
       (Polynomial.X : Polynomial ℝ) ^ 2 - Polynomial.C (n : ℝ) := by
     ext i
-    simp [LiteralSign.realPoly, polynomial, Polynomial.coeff_sub,
+    simp [LiteralSign.realPoly, polynomial,
       Polynomial.coeff_X_pow]
     by_cases hi : i < 3
     · interval_cases i <;> norm_num at *

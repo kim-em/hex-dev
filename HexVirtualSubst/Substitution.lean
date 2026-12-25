@@ -45,8 +45,12 @@ triple. -/
 
 /-- The three kinds of test point. -/
 inductive Point where
+  /-- Negative infinity: every sufficiently negative value of the coordinate. -/
   | negInf
+  /-- The root `r` itself. -/
   | root (r : Root)
+  /-- The point immediately to the right of `r`: every value of the coordinate in a small open
+  interval above `r`. -/
   | eps (r : Root)
   deriving DecidableEq, Repr
 

@@ -64,9 +64,9 @@ run_elab do
 run_elab do
   discard <| run (← `(stuck))
 
-/-- A discovery with no levels, requests, leaves or known lookups. -/
+/-- A discovery with no levels, leaves or known lookups. -/
 meta def emptyDiscovery (saturated : Bool) : KernelReplay.FiniteData.Discovery :=
-  { levels := #[], requests := #[], leaves := #[], saturated, known := #[] }
+  { levels := #[], leaves := #[], saturated, known := #[] }
 
 /-- Run `reconstruct` on placeholder inputs whose extra coefficients are not a list. -/
 meta def reconstructWith (saturated : Bool) : MetaM Unit := do

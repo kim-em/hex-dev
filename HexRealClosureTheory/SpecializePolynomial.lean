@@ -6,6 +6,7 @@ Authors: Kim Morrison
 module
 
 public import HexRealClosureTheory.Specialize
+public import HexRealClosureTheory.Sign
 
 public section
 
@@ -119,10 +120,6 @@ theorem polynomial_leading (embedding : F →+* ℝ)
     HexPolyTheory.natDegree_toPolynomial, HexPolyTheory.coeff_toPolynomial,
     polynomial_degree embedding p t reflects, polynomial_coeff, leading]
 
-private theorem sign_zero (a : ℝ) : (SignType.sign a : Int) = 0 ↔ a = 0 := by
-  rw [← _root_.sign_eq_zero_iff (a := a)]
-  cases SignType.sign a <;> decide
-
 variable [LinearOrder F] [IsStrictOrderedRing F]
 
 /-- Agreement with the actual infinitesimal sign reflects zero for this one
@@ -131,7 +128,7 @@ theorem fraction_zero (embedding : F →+* ℝ) (fraction : Hex.RationalFn F) (t
     (agrees : (SignType.sign (evalMapped embedding fraction t) : Int) =
       Hex.OrderedFn.Infinitesimal.sign Hex.OrderedFn.orderSign fraction) :
     evalMapped embedding fraction t = 0 ↔ fraction = 0 := by
-  rw [← sign_zero, agrees, Hex.OrderedFn.Infinitesimal.sign_eq_zero_iff]
+  rw [← cast_sign_eq_zero, agrees, Hex.OrderedFn.Infinitesimal.sign_eq_zero_iff]
 
 /-- A common positive neighborhood preserves the stored polynomial's
 coefficient signs, coefficient denominator guards, zero status and degree.

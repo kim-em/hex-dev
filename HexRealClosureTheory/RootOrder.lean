@@ -46,6 +46,8 @@ variable (hm : ∀ a b, φ (a * b) = φ a * φ b)
 variable (hnat : ∀ n : Nat, φ (n : E) = (n : K))
 variable {sign : E → Int} (hsign : ∀ a, sign a = (SignType.sign (φ a) : Int))
 
+omit [Add E] [Mul E] [NatCast E] [Neg E] [Inv E] [Div E] [LinearOrder K] [IsStrictOrderedRing K]
+  [IsRealClosed K] in
 include hz h1 hs in
 /-- The actual mixed-comparison query evaluates to root minus point. -/
 theorem pointQuery_eval (point : E) (x : K) :
@@ -55,11 +57,12 @@ theorem pointQuery_eval (point : E) (x : K) :
     by_cases h : i = 1
     · simp [coeff_interpret, DensePoly.coeff_monomial, Polynomial.coeff_X, h, h1]
     · simp [coeff_interpret, DensePoly.coeff_monomial, Polynomial.coeff_X, h,
-        (hz (Zero.zero : E)).mpr rfl, eq_comm]
+        (hz (Zero.zero : E)).mpr rfl]
 
   rw [pointQuery, interpret_sub φ hz hs, mono, interpret_C]
   simp
 
+omit [DecidableEq K] [IsRealClosed K] in
 /-- A semantic pointQuery sign has the ordinary field comparison. -/
 theorem signOrder_sub (x y : K) :
     signOrder (SignType.sign (x - y) : Int) = .ok (Ord.compare x y) := by
@@ -73,6 +76,8 @@ theorem signOrder_sub (x y : K) :
 
 omit [Neg E] [Inv E] [Div E] in
 include hz h1 ha hs hm hnat hsign in
+/-- If the head of `d` has `size = 2` and leading coefficient `1`, the root of `d` is `-φ` of the
+head's constant coefficient. -/
 private theorem linear_root {context : Ctx}
     (d : SignDet.Descriptor E Ctx sign context)
     (size : d.raw.head.size = 2) (monic : d.raw.head.leadingCoeff = 1) :
@@ -107,6 +112,7 @@ theorem Root.compare_linear {context : Ctx}
       -φ (a.raw.head.coeff 0) - -φ (b.raw.head.coeff 0) by ring]
   exact signOrder_sub _ _
 
+omit [DecidableEq K] [IsRealClosed K] in
 include hs hsign in
 /-- Point comparisons denote the order in the common ambient field. -/
 theorem Root.compare_points {context : Ctx} (a b : E) :
@@ -114,6 +120,7 @@ theorem Root.compare_points {context : Ctx} (a b : E) :
   simp only [Root.compare, hsign, hs]
   exact signOrder_sub (φ a) (φ b)
 
+omit [Div E] in
 include hz h1 ha hs hm hnat hsign in
 /-- A successful selected-root/point order is its mathematical order. -/
 theorem Root.comparePoint_sound {context : Ctx}
@@ -137,6 +144,7 @@ theorem Root.comparePoint_sound {context : Ctx}
       simpa only [Root.comparePoint, shortcut, built, value, signOrder_sub] using accepted
     exact (Except.ok.inj same).symm
 
+omit [Div E] in
 include hz h1 ha hs hm hnat hsign in
 /-- The upstream selected-sign success theorem discharges the fallback. -/
 theorem Root.comparePoint_success (hn : ∀ a, φ (-a) = -φ a)
@@ -185,6 +193,7 @@ private theorem compare_swap (x y : K) : (Ord.compare x y).swap = Ord.compare y 
     simp
   · simp [compare_gt_iff_gt.mpr greater, compare_lt_iff_lt.mpr greater]
 
+omit [Div E] in
 include hz h1 ha hs hm hnat hsign in
 /-- The swapped selected-root/point order is the point/selected-root order. -/
 private theorem comparePoint_swap {context : Ctx}
@@ -215,7 +224,10 @@ theorem Root.compare_selected (hn : ∀ a, φ (-a) = -φ a)
       .ok (Ord.compare (d.root φ hz h1 ha hs hm hnat hsign) (φ point)) :=
   Root.comparePoint_success φ hz h1 ha hs hm hnat hsign hn hi d point
 
+omit [Div E] in
 include hz h1 ha hs hm hnat hsign in
+/-- Under the interpretation laws, `Root.comparePoint d point` succeeds and its swapped result is
+the order of `φ point` against the selected root of `d`. -/
 private theorem comparePoint_swap_success (hn : ∀ a, φ (-a) = -φ a)
     (hi : ∀ a, φ a⁻¹ = (φ a)⁻¹) {context : Ctx}
     (d : SignDet.Descriptor E Ctx sign context) (point : E) :
@@ -236,6 +248,8 @@ theorem Root.compare_point (hn : ∀ a, φ (-a) = -φ a)
 
 omit [Neg E] [Inv E] [Div E] in
 include hz h1 ha hs hm hnat hsign in
+/-- If `left.fullOrder right` returns `some order`, then `order` is `Ord.compare` of the two
+descriptors' interpreted roots. -/
 private theorem full_order {context : Ctx}
     (left right : SignDet.Descriptor E Ctx sign context) {order : Ordering}
     (accepted : left.fullOrder right = some order) :
@@ -396,11 +410,12 @@ theorem Root.sort_values {context : Ctx} {roots out : List (Root sign context)}
       (roots.map (Root.value φ hz h1 ha hs hm hnat hsign)) :=
   (Root.sort_perm accepted).map _
 
+omit [Neg E] [Inv E] [Div E] in
 include hz h1 ha hs hm hnat hsign in
 /-- Collecting the executable forms gives precisely the proved completion values. -/
 theorem Output.entries_values {context : Ctx} (output : Output sign context) :
     output.entries.map (Root.value φ hz h1 ha hs hm hnat hsign) = output.values φ hz h1 ha hs hm hnat hsign := by
-  simp [Output.entries, Output.values, Root.value, List.map_map, Function.comp_def]
+  simp [Output.entries, Output.values]
 
 include hz h1 ha hs hm hnat hsign in
 /-- A successful sort of completed isolation retains exact coverage and

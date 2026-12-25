@@ -37,8 +37,8 @@ Zero reflection suffices even when nonzero representatives are noncanonical. -/
 noncomputable def mapPoly (p : DensePoly context.Value) : DensePoly K :=
   DensePoly.Interpret.map model.value model.zero_iff p
 
--- A public theorem whose body is literally `rfl` is checked as `@[defeq]` in the exported
--- context, where non-exposed definitions do not unfold; such proofs stay in private wrappers.
+/-- The `rfl` proof of the public lemma `mapPoly_def` (stating that `model.mapPoly p` is the
+coefficientwise map `DensePoly.Interpret.map model.value model.zero_iff p`), kept private. -/
 private theorem mapPoly_def_proof (p : DensePoly context.Value) :
     model.mapPoly p = DensePoly.Interpret.map model.value model.zero_iff p := rfl
 
@@ -47,10 +47,13 @@ theorem mapPoly_def (p : DensePoly context.Value) :
     model.mapPoly p = DensePoly.Interpret.map model.value model.zero_iff p :=
   model.mapPoly_def_proof p
 
+/-- Each coefficient of `model.mapPoly p` is the interpretation of the corresponding coefficient
+of `p`. -/
 @[simp] theorem coeff_mapPoly (p : DensePoly context.Value) (i : Nat) :
     (model.mapPoly p).coeff i = model.value (p.coeff i) :=
   DensePoly.Interpret.map_coeff model.value model.zero_iff p i
 
+/-- Interpreting a native polynomial in `K` preserves its degree. -/
 @[simp] theorem natDegree_mapPoly (p : DensePoly context.Value) :
     (model.mapPoly p).natDegree = p.natDegree :=
   DensePoly.Interpret.map_degree model.value model.zero_iff p

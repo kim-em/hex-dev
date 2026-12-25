@@ -34,6 +34,10 @@ callers decode it with independent readers and check the result with the kernel
 namespace Hex.RealClosure.Algebraic.KernelReplay.NativePackets
 open Lean Meta Hex.SignDet
 
+/-- Instantiate `program` and throw unless it has no metavariables, free variables or `sorry`.
+Rewrite each application of a helper `w._f` for which `w` exists and the application supplies the
+helper's `below` argument: use the head `w` and drop that argument. If anything changed, audit and
+kernel-check equality with `program`, throwing on failure. Returns the rewritten program. -/
 private def complete (program : Expr) : MetaM Expr := do
   let program ← instantiateMVars program
   if program.hasMVar || program.hasFVar || program.hasSorry then

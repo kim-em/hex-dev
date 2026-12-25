@@ -37,16 +37,27 @@ These are companion conclusions, never arguments of executable constructors.
 Literal equality of stored nonzero expressions need not reflect equality here. -/
 structure Model {registry : BaseContext.Registry} (context : Context registry)
     (K : Type u) [Field K] [LinearOrder K] where
+  /-- The value in `K` of a stored expression. -/
   value : context.Value → K
+  /-- An expression has value zero exactly when it is the canonical zero. -/
   zero_iff : ∀ a, value a = 0 ↔ a = 0
+  /-- The expression `1` has value `1`. -/
   one : value 1 = 1
+  /-- Values respect addition. -/
   add : ∀ a b, value (a + b) = value a + value b
+  /-- Values respect subtraction. -/
   sub : ∀ a b, value (a - b) = value a - value b
+  /-- Values respect multiplication. -/
   mul : ∀ a b, value (a * b) = value a * value b
+  /-- Values respect natural-number casts. -/
   nat : ∀ n : Nat, value (n : context.Value) = (n : K)
+  /-- Values respect negation. -/
   neg : ∀ a, value (-a) = -value a
+  /-- Values respect inversion. -/
   inv : ∀ a, value a⁻¹ = (value a)⁻¹
+  /-- Values respect division. -/
   div : ∀ a b, value (a / b) = value a / value b
+  /-- The executable sign of an expression is the sign of its value in `K`. -/
   sign : ∀ a, context.sign a = (SignType.sign (value a) : Int)
 
 variable {registry : BaseContext.Registry} {K : Type u}
@@ -126,13 +137,16 @@ and order laws. This map identifies semantically equal nonzero expressions. -/
 @[expose] noncomputable def toValue {context : Context registry} (model : Model context K)
     (a : context.Value) : model.field := ⟨model.value a, ⟨a, rfl⟩⟩
 
+/-- The underlying element of `model.toValue a` in `K` is `model.value a`. -/
 @[simp] theorem coe_toValue {context : Context registry} (model : Model context K)
     (a : context.Value) : (model.toValue a : K) = model.value a := rfl
 
+/-- Two expressions have equal images in `model.field` exactly when their values are equal. -/
 theorem toValue_equal {context : Context registry} (model : Model context K)
     (a b : context.Value) : model.toValue a = model.toValue b ↔ model.value a = model.value b :=
   Subtype.ext_iff
 
+/-- Every element of `model.field` is the value of some stored expression. -/
 theorem toValue_surjective {context : Context registry} (model : Model context K) :
     Function.Surjective model.toValue := by
   intro a
@@ -143,16 +157,6 @@ section Order
 variable [DecidableEq K] [IsStrictOrderedRing K] {context : Context registry}
 
 omit [DecidableEq K] [IsStrictOrderedRing K] in
-private theorem sign_zero (a : K) : (SignType.sign a : Int) = 0 ↔ a = 0 := by
-  constructor
-  · intro h
-    apply sign_eq_zero_iff.mp
-    cases hs : SignType.sign a <;> simp_all
-  · intro h
-    subst a
-    simp
-
-omit [DecidableEq K] [IsStrictOrderedRing K] in
 private theorem sign_neg (a : K) : (SignType.sign a : Int) < 0 ↔ a < 0 := by
   rw [← (sign_eq_neg_one_iff (a := a))]
   cases SignType.sign a <;> decide
@@ -161,14 +165,14 @@ omit [IsStrictOrderedRing K] in
 /-- Executable context equality compares the interpreted mathematical values. -/
 theorem equal_spec (model : Model context K) (a b : context.Value) :
     context.equal a b = decide (model.value a = model.value b) := by
-  simp only [Context.equal, model.sign, model.sub, sign_zero, sub_eq_zero]
+  simp only [Context.equal, model.sign, model.sub, cast_sign_eq_zero, sub_eq_zero]
 
 /-- Executable comparison uses the order on the same mathematical values. -/
 theorem compare_spec (model : Model context K) (a b : context.Value) :
     context.compare a b =
       if model.value a < model.value b then .lt
       else if model.value a = model.value b then .eq else .gt := by
-  simp only [Context.compare, model.sign, model.sub, sign_neg, sign_zero,
+  simp only [Context.compare, model.sign, model.sub, sign_neg, cast_sign_eq_zero,
     sub_neg, sub_eq_zero]
 end Order
 
@@ -195,6 +199,8 @@ noncomputable def base
       inv := fun a => map_inv₀ f a.stored
       div := fun a b => map_div₀ f a.stored b.stored
       sign := fun a => hsign a.stored }
+/-- `Model.base context f hsign` interprets `a` as `f a.stored`, by `rfl`. This is the proof term
+of the public `@[simp]` lemma `base_value`, which states the same equation. -/
 private theorem base_value_proof
     (f : letI : Field B := HexPolyTheory.fieldOfGrind; B →+* K)
     (hsign : ∀ a, sign a = (SignType.sign (f a) : Int))
@@ -248,6 +254,8 @@ noncomputable def root : Model (.pack (.root chain descriptor frame encoded)) K 
   sign := Algebraic.Element.sign_spec model.value model.zero_iff model.one model.add
     model.sub model.mul model.nat model.sign model.neg model.inv
 
+/-- `model.root chain descriptor frame encoded` interprets `a` by `Algebraic.Element.denote` over
+`model`, by `rfl`. This is the proof term of the public `@[simp]` lemma `root_value`. -/
 private theorem root_value_proof
     (a : Algebraic.Element (Algebraic.Context.adjoin descriptor clean)) :
     (model.root chain descriptor frame encoded).value a =
@@ -283,8 +291,7 @@ theorem root_generator :
     (model.zero_iff (@Zero.zero E inferInstance)).mpr rfl
   have hx : HexPolyTheory.Interpret.interpret model.value model.zero_iff
       (DensePoly.ofCoeffs #[0, 1]) = Polynomial.X := by
-    apply Polynomial.ext
-    intro i
+    ext i
     rw [HexPolyTheory.Interpret.coeff_interpret, DensePoly.coeff_ofCoeffs]
     cases i with
     | zero => simp [model.zero_iff 0 |>.mpr rfl]

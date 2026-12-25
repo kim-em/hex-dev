@@ -1,0 +1,33 @@
+== TowerInclusion.c
+items base 107 head 94; removed 13; added 0; changed 0; common order equal False
+  removed top lp_Hex_Hex_OrderedFn_Infinitesimal_signImpl___redArg
+  removed top lp_Hex_Hex_RealClosure_Tower_Context_ofBase
+  removed top lp_Hex_Hex_RealClosure_Tower_Conversion_infinitesimal___redArg
+  removed top lp_Hex_Hex_RationalFn_instField___redArg
+  removed top lp_Hex_Hex_RationalFn_instDecidableEq___boxed
+  removed top lp_Hex_Hex_RealClosure_Tower_Conversion_extendBase___lam__0
+  removed top lp_Hex_Hex_RealClosure_Tower_Conversion_extendBase___lam__0___boxed
+  removed top lp_Hex_Hex_RealClosure_Tower_Conversion_extendBase
+  removed top lp_Hex_Hex_RealClosure_Tower_Conversion_extendBase___boxed
+  removed def lp_Hex_Hex_RealClosure_Tower_Conversion_extendBase___lam__0
+  removed def lp_Hex_Hex_RealClosure_Tower_Conversion_extendBase___lam__0___boxed
+  removed def lp_Hex_Hex_RealClosure_Tower_Conversion_extendBase
+  removed def lp_Hex_Hex_RealClosure_Tower_Conversion_extendBase___boxed
+defs base 28 head 24 ; common defs equal (locals erased) True ; common defs order equal True
+common non-definition items 70 ; same multiset True ; positions differing 12
+  position 19 base lean_nat_dec_eq head lp_Hex_Hex_RealClosure_Tower_Conversion_comp___redArg
+  position 20 base lp_Hex_Hex_RealClosure_Tower_Conversion_identity___redArg head lp_Hex_Hex_RealClosure_Tower_BaseInclusion_make_x3f
+  position 21 base lean_nat_sub head lp_Hex_Hex_RealClosure_Tower_Conversion_base
+  position 22 base lp_Hex_Hex_RealClosure_Tower_Conversion_comp___redArg head lean_array_get_size
+  position 23 base lp_Hex_Hex_RealClosure_Tower_BaseInclusion_make_x3f head lean_nat_dec_eq
+  position 24 base lp_Hex_Hex_RealClosure_Tower_Conversion_base head lp_Hex_Hex_RealClosure_Tower_instDecidableEqValue___boxed
+  position 25 base lean_array_get_size head lean_nat_sub
+  position 26 base lp_Hex_Hex_RealClosure_Tower_instDecidableEqValue___boxed head l_Option_instDecidableEq___redArg
+  position 27 base l_Option_instDecidableEq___redArg head lean_array_pop
+  position 28 base lean_array_pop head lean_nat_dec_lt
+  position 29 base lean_nat_dec_lt head lean_array_fget_borrowed
+  position 30 base lean_array_fget_borrowed head lp_Hex_Hex_RealClosure_Tower_Conversion_identity___redArg
+== TowerCache.c
+items base 1140 head 1140; removed 0; added 0; changed 0; common order equal True
+defs base 473 head 473 ; common defs equal (locals erased) True ; common defs order equal True
+common non-definition items 667 ; same multiset True ; positions differing 0

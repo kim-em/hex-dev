@@ -68,6 +68,8 @@ def catalog (version : Nat) : Catalog registry := .ofBase (baseCatalog version)
 
 def emptyCatalog : Catalog registry := .ofBase (BaseContext.Catalog.empty registry)
 
+/-- The real context of `registered 1`, the prefix that `catalog 1` installs; the samples are
+built over version 1 of `key`. -/
 private abbrev native := BaseContext.Context.real (registered 1)
 private def initial : Context registry := .base native.infinitesimal
 private def coefficient : initial.Value :=

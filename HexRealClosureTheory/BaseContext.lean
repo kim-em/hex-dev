@@ -89,10 +89,13 @@ field is the existing lawful core field interpreted through `fieldOfGrind`. -/
       map_add' := by intro a b; subst g; exact (Real.evalHom ht).map_add a b
       map_mul' := by intro a b; subst g; exact (Real.evalHom ht).map_mul a b }
 
+/-- `RealModel.evalHom` sends a fraction to the real evaluation `Real.eval ι τ` of its model
+fraction. -/
 theorem RealModel.evalHom_apply (ht : Real.RelativeTranscendence ι τ) (f : RationalFn K) :
     RealModel.evalHom compatible ht f = Real.eval ι τ (modelFraction compatible f) :=
   Real.evalHom_apply ht _
 
+/-- The real embedding is injective, so it can induce an order on the fraction carrier. -/
 theorem RealModel.evalHom_injective (ht : Real.RelativeTranscendence ι τ) :
     Function.Injective (RealModel.evalHom compatible ht) := by
   subst g
@@ -114,6 +117,8 @@ theorem RealModel.strictOrderedRing (ht : Real.RelativeTranscendence ι τ) :
   exact Function.Injective.isStrictOrderedRing (RealModel.evalHom compatible ht)
     (map_zero _) (map_one _) (map_add _) (map_mul _) (by intros; rfl) (by intros; rfl)
 
+/-- The sign of the real image of a fraction is its sign in the induced order
+`RealModel.linearOrder`. -/
 theorem RealModel.sign_evalHom (ht : Real.RelativeTranscendence ι τ) (f : RationalFn K) :
     letI : Field (RationalFn K) := HexPolyTheory.fieldOfGrind
     letI : LinearOrder (RationalFn K) := RealModel.linearOrder compatible ht
@@ -140,16 +145,22 @@ variable [LinearOrder K] [IsStrictOrderedRing K]
       map_mul' := by intro a b; subst g; exact Infinitesimal.embed.map_mul a b }
 
 omit [LinearOrder K] [IsStrictOrderedRing K] in
+/-- The Hahn-series embedding is injective, so it can induce an order on the fraction carrier. -/
 theorem InfinitesimalModel.embed_injective :
     Function.Injective (InfinitesimalModel.embed compatible) := by
   subst g
   exact Infinitesimal.embed_injective
 
+/-- The order on the native fraction carrier induced by its injective Hahn-series embedding,
+using `compatible` to identify the native and Mathlib field structures. When `K` is an ordered
+field, `X` is a positive infinitesimal in this order. -/
 @[instance_reducible, expose] noncomputable def InfinitesimalModel.linearOrder :
     LinearOrder (RationalFn K) :=
   LinearOrder.lift' (InfinitesimalModel.embed compatible)
     (InfinitesimalModel.embed_injective compatible)
 
+/-- When `K` is an ordered field, the induced infinitesimal order makes the fraction field a
+strictly ordered ring. -/
 theorem InfinitesimalModel.strictOrderedRing :
     letI : Field (RationalFn K) := HexPolyTheory.fieldOfGrind
     letI : LinearOrder (RationalFn K) := InfinitesimalModel.linearOrder compatible
@@ -160,6 +171,8 @@ theorem InfinitesimalModel.strictOrderedRing :
     (map_zero _) (map_one _) (map_add _) (map_mul _) (by intros; rfl) (by intros; rfl)
 
 omit [IsStrictOrderedRing K] in
+/-- The sign of the Hahn-series image of a fraction is its sign in the induced order
+`InfinitesimalModel.linearOrder`. -/
 theorem InfinitesimalModel.sign_embed (f : RationalFn K) :
     letI : Field (RationalFn K) := HexPolyTheory.fieldOfGrind
     letI : LinearOrder (RationalFn K) := InfinitesimalModel.linearOrder compatible
@@ -169,6 +182,7 @@ theorem InfinitesimalModel.sign_embed (f : RationalFn K) :
   have hm : StrictMono (InfinitesimalModel.embed compatible) := by intro a b hab; exact hab
   exact congrArg (fun s : SignType => (s : Int)) (hm.sign_comp f)
 
+/-- When `K` is an ordered field, `X` is positive in the induced infinitesimal order. -/
 theorem InfinitesimalModel.X_pos :
     letI : Field (RationalFn K) := HexPolyTheory.fieldOfGrind
     letI : LinearOrder (RationalFn K) := InfinitesimalModel.linearOrder compatible
@@ -179,6 +193,8 @@ theorem InfinitesimalModel.X_pos :
   change Infinitesimal.embed 0 < Infinitesimal.embed (RationalFn.X : RationalFn K)
   exact (Infinitesimal.embed_lt _ _).mp Infinitesimal.X_pos
 
+/-- When `K` is an ordered field, `X` is smaller than every positive constant in the induced
+infinitesimal order, so it is infinitesimal. -/
 theorem InfinitesimalModel.X_lt_C (a : K) (ha : 0 < a) :
     letI : Field (RationalFn K) := HexPolyTheory.fieldOfGrind
     letI : LinearOrder (RationalFn K) := InfinitesimalModel.linearOrder compatible
@@ -243,6 +259,9 @@ theorem RealContext.source_correct
   · exact hc
 
 omit [Field K] in
+/-- The source for registering `nextKey` over `parent.constant key present sp ap` meets every
+positive requested width: its coefficient bounds by the approximation progress proof `ap`, and
+its constant bounds by `hw`, the same property of the registered provider for `nextKey`. -/
 theorem RealContext.source_width (nextKey : ConstantKey)
     (nextPresent : (registry nextKey).isSome = true)
     (hw : ∀ δ, 0 < δ → ((registry nextKey).get nextPresent δ).width ≤ δ) :
@@ -288,18 +307,28 @@ theorem RealContext.constant_zero
 
 variable (h : Real.Valid (parent.source key present))
 
+/-- For a registration built with the field-dictionary compatibility `compatible` and the source
+validity `h`, approximation correctness `ha` identifies the executable sign of a fraction over
+`RealContext.register` with the sign of the transported fraction evaluated at `τ` through `ι`. -/
 theorem RealContext.register_sign
     (ha : ApproximationCorrect ι τ (parent.source key present)) (f : RationalFn K) :
     (⟨f⟩ : Element (.real (RealContext.register compatible parent key present h))).sign =
       sgn (Real.eval ι τ (modelFraction compatible f)) :=
   parent.constant_sign compatible key present _ _ ha f
 
+/-- For a registration built with the field-dictionary compatibility `compatible` and the source
+validity `h`, approximation correctness `ha` ensures that the bounds computed over
+`RealContext.register` at every rational request enclose the transported fraction evaluated at `τ`
+through `ι`. -/
 theorem RealContext.register_contains
     (ha : ApproximationCorrect ι τ (parent.source key present)) (f : RationalFn K) (δ : Rat) :
     Contains ((RealContext.register compatible parent key present h).approx f δ)
       (Real.eval ι τ (modelFraction compatible f)) :=
   parent.constant_contains compatible key present _ _ ha f δ
 
+/-- For a registration built with the field-dictionary compatibility `compatible` and the source
+validity `h`, approximation correctness `ha` and relative transcendence `ht` imply that a fraction
+element over `RealContext.register` has executable sign `0` exactly when it is zero. -/
 theorem RealContext.register_zero
     (ha : ApproximationCorrect ι τ (parent.source key present))
     (ht : Real.RelativeTranscendence ι τ) (f : RationalFn K) :
@@ -331,6 +360,9 @@ theorem Element.infinitesimal_orderSign (context : Context registry K baseSign)
   exact InfinitesimalModel.sign_embed compatible a.stored
 
 include compatible in
+/-- If the native field structure `g` is the one induced by the field `K` (`compatible`)
+and the predecessor's sign function `baseSign` agrees with the order on `K`, the
+executable sign of the adjoined infinitesimal `Element.infinitesimal context` is `1`. -/
 theorem Element.infinitesimal_pos (context : Context registry K baseSign)
     (hs : ∀ a, baseSign a = (SignType.sign a : Int)) :
     (Element.infinitesimal context).sign = 1 := by
@@ -341,6 +373,10 @@ theorem Element.infinitesimal_pos (context : Context registry K baseSign)
     (sign_eq_one_iff.mpr (InfinitesimalModel.X_pos compatible))
 
 include compatible in
+/-- If the native field structure `g` is the one induced by the field `K` (`compatible`)
+and the predecessor's sign function `baseSign` agrees with the order on `K`, executable
+comparison places the adjoined infinitesimal below the embedding of every positive element
+of the predecessor. -/
 theorem Element.infinitesimal_lt (context : Context registry K baseSign)
     (hs : ∀ a, baseSign a = (SignType.sign a : Int))
     (a : Element context) (ha : 0 < a.stored) :
@@ -358,6 +394,9 @@ theorem Element.infinitesimal_lt (context : Context registry K baseSign)
   simp [hn]
 
 include compatible in
+/-- If the native field structure `g` is the one induced by the field `K` (`compatible`)
+and the predecessor's sign function `baseSign` agrees with the order on `K`, embedding a
+predecessor element into the infinitesimal extension preserves its executable sign. -/
 theorem Element.embed_sign (context : Context registry K baseSign)
     (hs : ∀ a, baseSign a = (SignType.sign a : Int)) (a : Element context) :
     a.embed.sign = a.sign := by

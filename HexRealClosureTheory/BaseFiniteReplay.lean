@@ -29,7 +29,8 @@ variable {registry : Registry} {B : Type} [Lean.Grind.Field B] [DecidableEq B]
 variable {sign : B → Int} {base : Context registry B sign}
 variable {C : Type u} [DecidableEq C] {binding : C}
 
-local instance : Field B := HexPolyTheory.fieldOfGrind
+/-- The Mathlib field structure on `B` induced by its `Lean.Grind.Field` instance. -/
+local instance instFieldFiniteReplay : Field B := HexPolyTheory.fieldOfGrind
 
 /-- Construct the entire first algebraic level's finite premises from its
 three actual record inventories and the validated staged provider history.

@@ -22,16 +22,23 @@ open Hex.RealFormula (QF Quantifier)
 /-- An atom whose compiled query is `constant + slope * X`, with its root at
 `points[index]`. -/
 structure Linear (n : Nat) where
+  /-- The polynomial compared with zero in the source atom. -/
   atom : RealFormula.Poly (n + 1)
+  /-- The constant coefficient of the compiled query. -/
   constant : Rat
+  /-- The coefficient of `X` in the compiled query, required to be nonzero. -/
   slope : Rat
+  /-- The position of the atom's root in `points`. -/
   index : Nat
 
 /-- Linear atoms, their sorted rational roots, and the cell certificate of the
 remaining atoms. -/
 structure Certificate (n : Nat) where
+  /-- The linear entries, keyed by source atom polynomial. -/
   linear : Array (Linear n)
+  /-- Strictly increasing rational breakpoints containing every recorded linear root. -/
   points : Array Rat
+  /-- The polynomial-cell certificate for the remaining atoms. -/
   base : PolynomialBuild.Certificate n
 
 /-- The first linear entry for an atom. Filtering and sign lookup share it. -/
@@ -82,6 +89,8 @@ points this is one merge walk; it accepts intervals in ascending order. -/
   | p :: q :: qs => decide (p < q) && ascending (q :: qs)
   | _ => true
 
+/-- Check the cell certificate of the remaining atoms, each linear entry, that the points
+are strictly increasing, and that no point lies strictly inside a root interval. -/
 @[expose] def check (bounds : Fin n → Bounds) (formula : QF (n + 1)) (cert : Certificate n) : Bool :=
   PolynomialBuild.check bounds (symbolic cert.linear formula) cert.base &&
     cert.linear.toList.all (Linear.check cert.points) &&
@@ -161,6 +170,8 @@ def affine? (atom : RealFormula.Poly (n + 1)) : Option (Rat × Rat) := do
   if slope == 0 then none
   some (constant, slope)
 
+/-- Insert `q` before the first larger rational of a sorted list, leaving the list
+unchanged when `q` is already present. -/
 private def insertSorted (q : Rat) : List Rat → List Rat
   | [] => [q]
   | p :: ps => if q < p then q :: p :: ps else if q == p then p :: ps else p :: insertSorted q ps
@@ -183,8 +194,12 @@ def classify (formula : QF (n + 1)) : Array (Linear n) × Array Rat := Id.run do
     | none => none
   return (linear, points)
 
+/-- The Tarski query value of the constant query `1` on `(lower, upper)`, from the
+remainder chains of `total`. It is the number of distinct roots of `head` there
+when the chains are valid for `head` and `point` and `sign` are exact. `none`
+when `lower ≥ upper` or `sign` gives zero at either endpoint. -/
 private def count? (sign : E → Int) (point : Dyadic → E) [Zero E] [DecidableEq E] [One E]
-    [Add E] [Sub E] [Mul E] [NatCast E]
+    [Add E] [Sub E] [Mul E]
     (head : DensePoly E) (total : TarskiCertificate E E Unit) (lower upper : Dyadic) : Option Int :=
   if !(decide (lower < upper)) || sign (head.eval (point lower)) == 0 ||
       sign (head.eval (point upper)) == 0 then
@@ -264,6 +279,7 @@ def buildM {m : Type → Type} [Monad m] [MonadCharge m]
   let cert : Certificate n := ⟨linear, points, base⟩
   return if check bounds formula cert then some cert else none
 
+/-- `buildM` run in `Id` with a trivial guard equals `build`. -/
 theorem buildM_pure (bounds : Fin n → Bounds) (formula : QF (n + 1)) (depth : Nat) :
     Id.run (buildM (fun _ _ => pure ()) bounds formula depth) = build bounds formula depth := by
   have idBind : ∀ {α β : Type} (x : Id α) (f : α → Id β), x >>= f = f x := fun _ _ => rfl

@@ -71,7 +71,7 @@ namespace Model
 
 variable {source target : Context registry}
 
-omit [IsStrictOrderedRing K] [IsRealClosed K] in
+omit [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K] in
 /-- A model whose values extend a source model through `φ` reads the source
 closedly through `φ` at every interpretation. -/
 theorem closed_comp (model : Model target K) (original : Model source K)

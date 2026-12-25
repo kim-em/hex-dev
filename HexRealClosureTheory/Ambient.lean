@@ -37,13 +37,22 @@ universe u v
 /-- An ordered algebraic real closure of a semantic coefficient field.
 This companion object is not an executable carrier or a native constructor premise. -/
 structure Ambient (K : Type u) [Field K] [LinearOrder K] where
+  /-- The underlying type of the real closed field. -/
   Carrier : Type u
+  /-- The field structure on `Carrier`. -/
   field : Field Carrier
+  /-- The linear order on `Carrier`. -/
   order : LinearOrder Carrier
+  /-- The field and order make `Carrier` a strictly ordered ring. -/
   ordered : letI := field; letI := order; IsStrictOrderedRing Carrier
+  /-- `Carrier` is real closed. -/
   closed : letI := field; IsRealClosed Carrier
+  /-- The ring homomorphism including the coefficient field `K` in `Carrier`. -/
   inclusion : letI := field; K →+* Carrier
+  /-- The inclusion is strictly monotone, so `Carrier` extends the order of `K`. -/
   monotone : letI := field; letI := order; StrictMono inclusion
+  /-- Every element of `Carrier` is a root of a nonzero polynomial over `K`, evaluated through
+`inclusion`. -/
   algebraic : letI := field; ∀ x : Carrier, ∃ p : Polynomial K,
     p ≠ 0 ∧ p.eval₂ inclusion x = 0
 
@@ -53,7 +62,10 @@ variable {K : Type u} [Field K] [LinearOrder K]
 
 instance (ambient : Ambient K) : Field ambient.Carrier := ambient.field
 instance (ambient : Ambient K) : LinearOrder ambient.Carrier := ambient.order
+/-- The stored proof `ambient.ordered`: the carrier is a strictly ordered ring for its
+field and order. -/
 instance (ambient : Ambient K) : IsStrictOrderedRing ambient.Carrier := ambient.ordered
+/-- The stored proof `ambient.closed`: the carrier is real closed. -/
 instance (ambient : Ambient K) : IsRealClosed ambient.Carrier := ambient.closed
 
 variable [IsStrictOrderedRing K]
@@ -63,8 +75,8 @@ the actual inclusion rather than a separately chosen base embedding. -/
 theorem exists_ambient : Nonempty (Ambient K) := by
   obtain ⟨R, field, order, ordered, closed, inclusion, monotone, algebraic⟩ :=
     TauCeti.RealClosure.exists_realClosure K
-  letI : Field R := field
-  letI : LinearOrder R := order
+  let : Field R := field
+  let : LinearOrder R := order
   let : Algebra K R := inclusion.toAlgebra
   let : Algebra.IsAlgebraic K R := algebraic
   refine ⟨⟨R, field, order, ordered, closed, inclusion, monotone, ?_⟩⟩
@@ -80,10 +92,12 @@ noncomputable def ofField (K : Type u) [Field K] [LinearOrder K]
 variable (ambient : Ambient K)
 
 omit [IsStrictOrderedRing K] in
+/-- The inclusion reflects and preserves the strict order of coefficients. -/
 theorem inclusion_lt (a b : K) : ambient.inclusion a < ambient.inclusion b ↔ a < b :=
   ambient.monotone.lt_iff_lt
 
 omit [IsStrictOrderedRing K] in
+/-- A coefficient is included as zero exactly when it is zero. -/
 theorem inclusion_zero (a : K) : ambient.inclusion a = 0 ↔ a = 0 :=
   ambient.inclusion.map_eq_zero_iff
 
@@ -142,6 +156,8 @@ theorem coefficientHom_strictMono (model : Ambient (Hex.RationalFn L)) :
   exact model.monotone
     ((Hex.OrderedFn.Infinitesimal.C_lt a b).mpr less)
 
+/-- `coefficientHom model a` is the image of the constant rational function `C a` under
+`model.inclusion`. -/
 theorem coefficientHom_apply (model : Ambient (Hex.RationalFn L)) (a : L) :
     coefficientHom model a = model.inclusion (Hex.RationalFn.C a) := rfl
 
@@ -352,7 +368,7 @@ theorem nativeHom_zero [g : Lean.Grind.Field L]
     (compatible : Field.toGrindField (K := L) = g)
     (model : Ambient (@Hex.RationalFn L (Field.toGrindField (K := L)) inferInstance))
     (f : @Hex.RationalFn L g inferInstance) : nativeHom compatible model f = 0 ↔ f = 0 := by
-  letI : Field (@Hex.RationalFn L g inferInstance) := HexPolyTheory.fieldOfGrind
+  let : Field (@Hex.RationalFn L g inferInstance) := HexPolyTheory.fieldOfGrind
   exact (nativeHom compatible model).map_eq_zero_iff
 
 set_option linter.overlappingInstances false in
@@ -362,7 +378,7 @@ theorem nativeHom_inv [g : Lean.Grind.Field L]
     (model : Ambient (@Hex.RationalFn L (Field.toGrindField (K := L)) inferInstance))
     (f : @Hex.RationalFn L g inferInstance) :
     nativeHom compatible model f⁻¹ = (nativeHom compatible model f)⁻¹ := by
-  letI : Field (@Hex.RationalFn L g inferInstance) := HexPolyTheory.fieldOfGrind
+  let : Field (@Hex.RationalFn L g inferInstance) := HexPolyTheory.fieldOfGrind
   exact map_inv₀ (nativeHom compatible model) f
 
 set_option linter.overlappingInstances false in
@@ -373,7 +389,7 @@ theorem nativeHom_div [g : Lean.Grind.Field L]
     (f h : @Hex.RationalFn L g inferInstance) :
     nativeHom compatible model (f / h) =
       nativeHom compatible model f / nativeHom compatible model h := by
-  letI : Field (@Hex.RationalFn L g inferInstance) := HexPolyTheory.fieldOfGrind
+  let : Field (@Hex.RationalFn L g inferInstance) := HexPolyTheory.fieldOfGrind
   exact map_div₀ (nativeHom compatible model) f h
 
 /-- The positive square root of the represented infinitesimal lies above it. -/

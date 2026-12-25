@@ -17,6 +17,9 @@ return. -/
 
 namespace Hex.RCF.RealCoefficients.FieldBuild
 
+/-- A refined table still passes `Field.checkSignTable`: `refine_bindings` keeps the
+field and root binding checks, and `refine_checked` gives the new literal
+sign-table check. -/
 private theorem checkRefinement (p : ZPoly) (s : DyadicSquare)
     (hw : atomWitness p s) (hp : (mahlerPrec p : Int) ≤ s.prec)
     (table result : LiteralSign.Table (PolyQuot p (SimpleRoot.ofSquare p s hw hp)))
@@ -29,6 +32,12 @@ private theorem checkRefinement (p : ZPoly) (s : DyadicSquare)
   rw [binding.1, binding.2.1, binding.2.2.1]
   exact ⟨checked.1, accepted⟩
 
+/-- Refine the sign window for at most the given number of rounds, stopping when
+every entry has a determined interval sign. Each round asks `rep` for eight more
+bits. The current table is kept when refinement is unavailable or the proposed
+window fails containment in the original table interval or is not strictly
+narrower than the current window; a proposal passing both tests that
+`table.refine` rejects is `invalidReplay`. -/
 private def refineLoop (p : ZPoly) (s : DyadicSquare)
     (hw : atomWitness p s) (hp : (mahlerPrec p : Int) ≤ s.prec)
     (table : LiteralSign.Table (PolyQuot p (SimpleRoot.ofSquare p s hw hp)))

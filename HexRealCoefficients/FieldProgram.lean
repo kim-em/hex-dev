@@ -39,7 +39,11 @@ inductive Node where
 /-- Limits on computed coordinate bits and on the worst-case bits of one native
 field product or inverse. -/
 structure Limits where
+  /-- Maximum coordinate bit count the guards accept for node results, inverses and the
+  intermediate left operands of binary powering. -/
   bits : Nat
+  /-- Maximum `productBits` or `inverseBits` estimate accepted before a guarded
+  multiplication or inversion. -/
   work : Nat
   deriving Repr, Inhabited
 
@@ -53,9 +57,11 @@ structure Limits where
 @[expose] def Limits.covers (limits need : Limits) : Prop :=
   need.bits ≤ limits.bits ∧ need.work ≤ limits.work
 
+/-- `limits` covers `⟨bits, work⟩` exactly when both components are within `limits`. -/
 @[simp] theorem Limits.covers_mk {limits : Limits} {bits work : Nat} :
     limits.covers ⟨bits, work⟩ ↔ bits ≤ limits.bits ∧ work ≤ limits.work := Iff.rfl
 
+/-- `limits` covers the maximum of two requirements exactly when it covers each. -/
 theorem Limits.covers_max {limits a b : Limits} :
     limits.covers (a.max b) ↔ limits.covers a ∧ limits.covers b := by
   simp only [covers, max, Nat.max_le]
@@ -238,28 +244,34 @@ the values of earlier nodes. Every result is bounded by `limits.bits`. -/
 /-! # Guards accept at covering limits -/
 
 omit [ZPoly.CheckedIrreducible p] in
+/-- Binding a successful result applies the continuation to its value. -/
 @[simp] theorem ok_bind {α β : Type} (a : α) (f : α → Except Error β) :
     (Except.ok a : Except Error α) >>= f = f a := rfl
 
 omit [ZPoly.CheckedIrreducible p] in
+/-- `pure` in `Except Error` is `Except.ok`. -/
 @[simp] theorem pure_ok {α : Type} (a : α) : (pure a : Except Error α) = .ok a := rfl
 
 omit [ZPoly.CheckedIrreducible p] in
+/-- `guardBits` accepts a value whose coordinate bits are within `limits.bits`. -/
 theorem guardBits_ok {limits : Limits} {value : E}
     (h : PolyQuot.coordinateBits value ≤ limits.bits) : guardBits limits value = .ok () := by
   simp [guardBits, Nat.not_lt.mpr h]
 
 omit [ZPoly.CheckedIrreducible p] in
+/-- `guardWork` accepts a request within `limits.work`. -/
 theorem guardWork_ok {limits : Limits} {requested : Nat}
     (h : requested ≤ limits.work) : guardWork limits requested = .ok () := by
   simp [guardWork, Nat.not_lt.mpr h]
 
 omit [ZPoly.CheckedIrreducible p] in
+/-- `mulGuarded` returns `a * b` when `PolyQuot.productBits a b` is within `limits.work`. -/
 theorem mulGuarded_ok {limits : Limits} {a b : E}
     (h : PolyQuot.productBits a b ≤ limits.work) : mulGuarded limits a b = .ok (a * b) := by
   simp only [mulGuarded, guardWork_ok h, ok_bind, pure_ok]
 
 omit [ZPoly.CheckedIrreducible p] in
+/-- Limits covering `powNeed a n` let `powGuarded` return the unguarded power `powPlain a n`. -/
 theorem powGuarded_ok (limits : Limits) (a : E) :
     ∀ n, limits.covers (powNeed a n) → powGuarded limits a n = .ok (powPlain a n) := by
   intro n
@@ -286,6 +298,8 @@ theorem powGuarded_ok (limits : Limits) (a : E) :
         simp only [pure_ok, ok_bind, powStep, guardBits_ok bits, mulGuarded_ok work,
           even, ↓reduceIte, guardBits_ok bits2, mulGuarded_ok work2]
 
+/-- `divGuarded` returns `a * b⁻¹` when the inversion and multiplication estimates fit
+`limits.work` and the inverse and quotient coordinate sizes fit `limits.bits`. -/
 theorem divGuarded_ok {limits : Limits} {a b : E}
     (bits : PolyQuot.coordinateBits b⁻¹ ≤ limits.bits)
     (work : PolyQuot.inverseBits b ≤ limits.work)
@@ -295,6 +309,8 @@ theorem divGuarded_ok {limits : Limits} {a b : E}
   simp only [divGuarded, invGuarded, guardWork_ok work, ok_bind, guardBits_ok bits,
     mulGuarded_ok product, guardBits_ok result, pure_ok]
 
+/-- Limits covering a node's need, with a nonzero divisor, let `Node.step` return the
+unguarded value `Node.plain`. -/
 theorem step_ok (limits : Limits) (leaves values : Array E) (index : Nat) (node : Node)
     (covered : limits.covers (node.need leaves values)) (nonzero : node.nonzero values) :
     node.step limits leaves values index = .ok (node.plain leaves values) := by
@@ -322,6 +338,9 @@ theorem step_ok (limits : Limits) (leaves values : Array E) (index : Nat) (node 
     obtain ⟨result, _⟩ := covered
     simp only [Node.step, Node.plain, pure_ok, ok_bind, guardBits_ok result]
 
+/-- If `limits` covers the final requirements of the fold, it covers the starting
+accumulator `acc`, since each step combines the accumulated and new
+requirements by componentwise maximum. -/
 private theorem covers_acc (leaves : Array E) (nodes : List Node) (values : Array E)
     (acc : Limits) (limits : Limits)
     (covered : limits.covers (nodes.foldl (fun (state : Array E × Limits) node =>
@@ -333,6 +352,10 @@ private theorem covers_acc (leaves : Array E) (nodes : List Node) (values : Arra
     simp only [List.foldl_cons] at covered
     exact (Limits.covers_max.mp (ih _ _ covered)).1
 
+/-- Guarded execution agrees with the plain fold when `limits` covers the final
+requirements accumulated from `acc` and each division's denominator is nonzero
+on its prefix: the final bound covers each step, and the denominator hypotheses
+restrict to the tail. -/
 private theorem run_foldlM (limits : Limits) (leaves : Array E) (nodes : List Node)
     (values : Array E) (acc : Limits)
     (covered : limits.covers (nodes.foldl (fun (state : Array E × Limits) node =>
@@ -406,6 +429,8 @@ variable (hr : rep.root.im = 0)
 include hrep hr
 
 omit [ZPoly.CheckedIrreducible p] in
+/-- When `rep` represents `root` and `rep.root` is real, unguarded binary powering denotes
+the real power: the value of `powPlain a n` is the `n`th power of the value of `a`. -/
 theorem value_powPlain (a : E) :
     ∀ n, Field.value rep (powPlain a n) = Field.value rep a ^ n := by
   intro n
@@ -425,6 +450,8 @@ theorem value_powPlain (a : E) :
         congr 1; omega
 
 omit [ZPoly.CheckedIrreducible p] in
+/-- When `rep` represents `root` and `rep.root` is real, the value of
+`power a n powPlain id` is the `n`th power of the value of `a`. -/
 theorem value_power (a : E) (n : Nat) :
     Field.value rep (power a n powPlain id) = Field.value rep a ^ n := by
   unfold power
@@ -438,6 +465,9 @@ theorem value_power (a : E) (n : Nat) :
     simp [Field.value_one rep hrep hr]
   · exact value_powPlain rep hrep hr a n
 
+/-- When `rep` represents `root`, `rep.root` is real, and leaf and earlier node values
+denote the given reals, the value of a node's unguarded coordinates is the node's real
+meaning `Node.real`. -/
 theorem value_node (leaves values : Array E) (leafReals real : Array ℝ)
     (hleaves : ∀ i, Field.value rep (get leaves i) = getReal leafReals i)
     (same : ∀ i, Field.value rep (get values i) = getReal real i) (node : Node) :

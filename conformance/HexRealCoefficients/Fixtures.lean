@@ -49,8 +49,7 @@ theorem coordinate_root (s : DyadicSquare)
       DensePoly.coeff_monomial, Polynomial.coeff_X]
     by_cases hi : i = 1
     · subst i; norm_num
-    · have hi' : 1 ≠ i := Ne.symm hi
-      simp only [if_neg hi, if_neg hi']
+    · simp only [ite_eq_right hi]
       norm_num
   rw [hpoly, Polynomial.eval_X]
 
@@ -76,8 +75,7 @@ theorem value (s : DyadicSquare)
         DensePoly.coeff_monomial, Polynomial.coeff_X]
       by_cases hi : i = 1
       · subst i; norm_num
-      · have hi' : 1 ≠ i := Ne.symm hi
-        simp only [if_neg hi, if_neg hi']
+      · simp only [ite_eq_right hi]
         norm_num
     rw [hpoly, Polynomial.eval_X]
   have hroot := Field.literalRep_root polynomial s hw hp hreal
@@ -97,7 +95,7 @@ theorem value (s : DyadicSquare)
       have h3 : 3 ≤ i := by omega
       rw [List.getD_eq_getElem?_getD,
         List.getElem?_eq_none (show [(-2 : Int), 0, 1].length ≤ i by simp; omega)]
-      simp only [Option.getD_none, if_neg h0, if_neg h2]
+      simp only [Option.getD_none, ite_eq_right h0, ite_eq_right h2]
       norm_num
     rw [hpoly] at hroot
     simp only [Polynomial.IsRoot, Polynomial.eval_sub, Polynomial.eval_pow,
@@ -146,7 +144,7 @@ theorem checked : polynomial.CheckedIrreducible :=
 
 theorem squarefree : HasOnlySimpleRoots polynomial := by
   have hne : polynomial ≠ 0 := by decide
-  letI : polynomial.CheckedIrreducible := checked
+  let : polynomial.CheckedIrreducible := checked
   exact (HexRootsTheory.hasOnlySimpleRoots_iff_separable polynomial hne).mpr
     (ZPoly.CheckedIrreducible.separable polynomial)
 
@@ -186,8 +184,7 @@ theorem coordinate_value (s : DyadicSquare)
       DensePoly.coeff_monomial, Polynomial.coeff_X]
     by_cases hi : i = 1
     · subst i; norm_num
-    · have hi' : 1 ≠ i := Ne.symm hi
-      simp only [if_neg hi, if_neg hi']
+    · simp only [ite_eq_right hi]
       norm_num
   rw [hpoly, Polynomial.eval_X]
 
@@ -218,7 +215,7 @@ theorem value (s : DyadicSquare)
       have h4 : 4 ≤ i := by omega
       rw [List.getD_eq_getElem?_getD,
         List.getElem?_eq_none (show [(-2 : Int), 0, 0, 1].length ≤ i by simp; omega)]
-      simp only [Option.getD_none, if_neg h0, if_neg h3]
+      simp only [Option.getD_none, ite_eq_right h0, ite_eq_right h3]
       norm_num
     rw [hpoly] at hroot
     simp only [Polynomial.IsRoot, Polynomial.eval_sub, Polynomial.eval_pow,
@@ -253,7 +250,7 @@ theorem checked : polynomial.CheckedIrreducible :=
 
 theorem squarefree : HasOnlySimpleRoots polynomial := by
   have hne : polynomial ≠ 0 := by decide
-  letI : polynomial.CheckedIrreducible := checked
+  let : polynomial.CheckedIrreducible := checked
   exact (HexRootsTheory.hasOnlySimpleRoots_iff_separable polynomial hne).mpr
     (ZPoly.CheckedIrreducible.separable polynomial)
 
@@ -308,7 +305,7 @@ theorem shifted_value (s : DyadicSquare)
     (hreal : s.meetsRealAxis = true) :
     Field.value (Field.literalRep polynomial s hw hp)
         (shiftedCoordinate s hw hp) = shifted.toReal := by
-  letI : polynomial.CheckedIrreducible := checked
+  let : polynomial.CheckedIrreducible := checked
   have hrep := Field.literalRep_mk polynomial s hw hp
   have hroot := Field.literalRep_real polynomial s hw hp hreal
   rw [Field.value_add (Field.literalRep polynomial s hw hp) hrep hroot,

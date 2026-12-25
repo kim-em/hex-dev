@@ -40,7 +40,7 @@ theorem real_hom_ext {K : Type} [Lean.Grind.Field K] [DecidableEq K]
       RationalFn K →+* ℝ)
     (coefficients : ∀ a : K, first (RationalFn.C a) = next (RationalFn.C a))
     (generator : first RationalFn.X = next RationalFn.X) : first = next := by
-  letI : Field (RationalFn K) := HexPolyTheory.fieldOfGrind
+  let : Field (RationalFn K) := HexPolyTheory.fieldOfGrind
   have polynomial (p : DensePoly K) : first (RationalFn.ofPoly p) = next (RationalFn.ofPoly p) := by
     have loop (cs : List K) :
         first (DensePoly.evalCoeffList (cs.map RationalFn.C) RationalFn.X) =
@@ -105,6 +105,8 @@ theorem BaseTower.hom_ext (n : Nat)
         FieldEmbedding.constants_value] using DFunLike.congr_fun coefficients a
     · simpa only [BaseTower.generator] using images ⟨0, by omega⟩
 
+/-- After transporting `map.rationalFunctions` along `depth : m + 1 = n`, it sends generator `0`
+of `BaseTower n` to `RationalFn.X`. -/
 private theorem lifted_outer {K : Type} [Lean.Grind.Field K] [DecidableEq K]
     {m n : Nat} (map : FieldEmbedding (BaseTower m) K) (depth : m + 1 = n) :
     (depth ▸ (show FieldEmbedding (BaseTower (m + 1)) (RationalFn K) from
@@ -115,6 +117,9 @@ private theorem lifted_outer {K : Type} [Lean.Grind.Field K] [DecidableEq K]
   change map.rationalFunctions.value RationalFn.X = RationalFn.X
   exact FieldEmbedding.rationalFunctions_X map
 
+/-- After transporting `map.rationalFunctions` along `depth : m + 1 = n`, it sends generator
+`i + 1` of `BaseTower n` to the constant `RationalFn.C` of the image under `map` of generator `i`
+of `BaseTower m`. -/
 private theorem lifted_inner {K : Type} [Lean.Grind.Field K] [DecidableEq K]
     {m n : Nat} (map : FieldEmbedding (BaseTower m) K) (depth : m + 1 = n) (i : Fin m) :
     (depth ▸ (show FieldEmbedding (BaseTower (m + 1)) (RationalFn K) from
@@ -240,8 +245,8 @@ theorem RealChain.Realization.inclusion {registry : Registry} {K L : Type}
     (permutation : BaseTower.Inclusion source.keys target.keys) (a : K) :
     following.hom (target.decode.value (permutation.embedding.value (source.encode.value a))) =
       original.hom a := by
-  letI : Field K := HexPolyTheory.fieldOfGrind
-  letI : Field L := HexPolyTheory.fieldOfGrind
+  let : Field K := HexPolyTheory.fieldOfGrind
+  let : Field L := HexPolyTheory.fieldOfGrind
   have same : (following.hom.comp target.decode.hom).comp permutation.embedding.hom =
       original.hom.comp source.decode.hom := by
     apply BaseTower.hom_ext source.keys.length

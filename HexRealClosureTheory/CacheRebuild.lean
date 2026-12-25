@@ -35,10 +35,18 @@ structure CacheResult.Model {previous original : Context registry}
     (result : CacheResult previous original) (following : base.Realization)
     (reference : Tower.Model (Context.ofBase base) R) (old : Tower.Model previous R)
     (reader : OwnerReader registry R := OwnerReader.ordered following reference) where
+  /-- The interpretation of the rebuilt context `result.target` in `R`. -/
   target : Tower.Model result.target R
+  /-- `target` is the interpretation that `reader` assigns to `result.target`. -/
   produced : reader.read result.target = some target
+  /-- `target` sends the image under `result.inclusion` of each value of `previous` to the
+element of `R` that `old` assigns to it. -/
   previous : ∀ a, target.value (result.inclusion.value a) = old.value a
+  /-- The inclusion `result.original` of the original owner preserves that owner's
+`reader` interpretation in `target`. -/
   original : InclusionCache.EntryModel (reader := reader) following reference target result.original
+  /-- Every entry of the updated cache `result.cache` preserves its owner's `reader`
+interpretation in `target`. -/
   cache : InclusionCache.Models (reader := reader) following reference target result.cache
 
 /-- Rebuilding a compatible canonical owner always succeeds. Every cache hit

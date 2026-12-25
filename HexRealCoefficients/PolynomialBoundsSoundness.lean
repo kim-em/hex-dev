@@ -88,6 +88,8 @@ theorem enclose_sound (bounds : Fin n → Bounds) (values : Fin n → ℝ)
         (monomial bounds values contained term.1)))
   exact fold p.termsList _ _ (by simpa using Contains.singleton 0)
 
+/-- If each value lies in its bounds, a sign reported by `sign?` is the sign of the
+polynomial's value. -/
 theorem sign_spec (bounds : Fin n → Bounds) (values : Fin n → ℝ)
     (contained : ∀ i, Contains (bounds i) (values i)) (p : Poly n)
     (observed : Int) (accepted : sign? bounds p = some observed) :
@@ -145,6 +147,7 @@ theorem closed_native (values : Fin n → ℝ) :
       rw [← HexMvPolyTheory.eval₂_toMvPolynomial]
       simp }
 
+/-- Evaluation commutes with negation. -/
 theorem value_neg (values : Fin n → ℝ) (p : Poly n) :
     value values (-p) = -value values p := by
   unfold value

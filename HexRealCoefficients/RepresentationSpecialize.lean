@@ -35,6 +35,7 @@ variable (h1 : f 1 = 1) (ha : ∀ a b, f (a + b) = f a + f b)
 variable (hm : ∀ a b, f (a * b) = f a * f b)
 variable (hn : ∀ n : Nat, f (n : E) = (n : K)) (hneg : ∀ a, f (-a) = -f a)
 
+/-- Evaluate the interpretation of a dense polynomial under `f` at `x`. -/
 @[expose] noncomputable def evaluate (x : K) (p : DensePoly E) : K :=
   (HexPolyTheory.Interpret.interpret f hz p).eval x
 
@@ -59,7 +60,7 @@ private theorem evaluate_monomial (x : K) (k : Nat) (c : E) :
     by_cases at_degree : i = k
     · subst i
       simp only [ite_true]
-    · simp only [ite_eq_right at_degree, ite_eq_right (Ne.symm at_degree)]
+    · simp only [ite_eq_right at_degree]
       exact (hz (0 : E)).mpr rfl
   simp only [evaluate, interpreted, Polynomial.eval_monomial]
 

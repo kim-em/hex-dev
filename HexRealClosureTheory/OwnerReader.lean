@@ -33,7 +33,10 @@ variable [Field R] [LinearOrder R] [DecidableEq R] [IsStrictOrderedRing R] [IsRe
 its context extends. Cache proofs depend on this law rather than key order. -/
 structure OwnerReader (registry : BaseContext.Registry) (R : Type u)
     [Field R] [LinearOrder R] [DecidableEq R] [IsStrictOrderedRing R] [IsRealClosed R] where
+  /-- The model assigned to a context, or `none` if the reader assigns no model to it. -/
   read : (context : Context registry) → Option (Tower.Model context R)
+  /-- The model read at a child is the parent's model extended by `descriptor`, and is
+  `none` when the parent has no model. -/
   adjoin : ∀ context descriptor,
     read (context.adjoin descriptor).context = (read context).map (fun model => model.adjoin descriptor)
 
@@ -56,9 +59,11 @@ still require provider-key reconciliation. -/
 class OwnerReader.Agrees {base : BaseContext.PackedContext registry}
     (reader : OwnerReader registry R) (following : base.Realization)
     (reference : Tower.Model (Context.ofBase base) R) : Prop where
+  /-- On every context whose origin base is `base`, the reader returns `Context.model?`. -/
   read_eq : ∀ context : Context registry, context.origin.base = base →
     reader.read context = context.model? following reference
 
+/-- The ordered reader agrees with `Context.model?` by definition. -/
 instance OwnerReader.agrees_ordered {base : BaseContext.PackedContext registry} (following : base.Realization)
     (reference : Tower.Model (Context.ofBase base) R) :
     (OwnerReader.ordered following reference).Agrees following reference where
@@ -70,6 +75,8 @@ class OwnerReader.Morphism {S : Type v}
     [Field S] [LinearOrder S] [DecidableEq S] [IsStrictOrderedRing S] [IsRealClosed S]
     (reader : OwnerReader registry R) (next : OwnerReader registry S)
     (embedding : R →+* S) (ordered : StrictMono embedding) : Prop where
+  /-- Whenever `reader` assigns `original` to a context, `next` assigns the image of
+  `original` under `embedding`. -/
   model : ∀ (context : Context registry) (original : Tower.Model context R),
     reader.read context = some original →
       next.read context = some (original.map embedding ordered)

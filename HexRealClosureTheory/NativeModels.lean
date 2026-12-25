@@ -27,6 +27,8 @@ model's sign and arithmetic laws. No ordinary-real specialization point is chose
 namespace Hex.RealClosure.Algebraic.KernelReplay.FiniteData
 open Lean Meta
 
+/-- When the environment variable `HEX_NATIVE_ASSEMBLY_TRACE` is set, append `message` as one line
+to the file it names and flush; otherwise do nothing. -/
 private def diagnostic (message : String) : MetaM Unit := do
   if let some path ← IO.getEnv "HEX_NATIVE_ASSEMBLY_TRACE" then
     IO.FS.withFile path .append fun handle => do
@@ -37,11 +39,21 @@ private def diagnostic (message : String) : MetaM Unit := do
 field. The base history supplies the reference; no ordinary-real specialization
 point or interpretation of raw expressions as a field is asserted here. -/
 structure NativeModels where
+  /-- The reference field `BaseContext.PackedContext.Realization.reference` of the validated base
+history. -/
   reference : Expr
+  /-- The carrier type `reference.Carrier` of the reference field. -/
   carrier : Expr
+  /-- The packed contexts of the retained prefixes, from the base context to the full chain. -/
   prefixes : Array Expr
+  /-- For each entry of `prefixes`, its `Tower.Model` in `carrier`, with the reference field
+instances bound by `let`. -/
   models : Array Expr
 
+/-- Check that `value` has type `expected`. If the two types are not definitionally equal at full
+transparency, throw, naming the first differing argument or else the owner mismatch. Otherwise audit
+and kernel-check the proof `Eq.refl value` of `value = value`, with `value` taken at type `expected`
+and the locals it uses abstracted. -/
 private def check (value expected : Expr) : MetaM Unit := withExporting (isExporting := false) do
   let actualType ← withTransparency .all (whnf (← inferType value))
   let requestedType ← withTransparency .all (whnf expected)
@@ -60,6 +72,9 @@ private def check (value expected : Expr) : MetaM Unit := withExporting (isExpor
   let _ ← auditProof proof type
   kernelCheck `__nativePrefixModel type proof
 
+/-- Run `action` with `let`-bound local declarations of the `field`, `order`, `ordered` and
+`closed` instances of `reference` and of `Classical.decEq` on `carrier`, passing these five local
+variables in that order. -/
 private def withReferenceInstances (reference : Expr) (carrier : Expr)
     (action : Array Expr → MetaM α) : MetaM α :=
   go [``BaseContext.PackedContext.Reference.field, ``BaseContext.PackedContext.Reference.order,

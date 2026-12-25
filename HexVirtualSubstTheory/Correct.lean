@@ -394,7 +394,9 @@ theorem eliminate_complete (ρ : List ℝ) (φ : Formula) (hφ : Bounded ρ.leng
     · exact hne ⟨z, hzR, hzx⟩
     · exact hxR hzR
 
-/-- The elimination-set theorem. -/
+/-- The elimination-set theorem: if every term in every atom of `φ` has exponent at most two in
+coordinate `ρ.length` (`Bounded`), the test-point formula `eliminate ρ.length φ` holds at `ρ`
+exactly when `φ` holds at `ρ ++ [x]` for some real `x`. -/
 theorem eliminate_correct (ρ : List ℝ) (φ : Formula) (hφ : Bounded ρ.length φ) :
     (∃ x, holds (ρ ++ [x]) φ) ↔ holds ρ (eliminate ρ.length φ) :=
   ⟨fun ⟨_, hx⟩ => eliminate_complete ρ φ hφ hx, eliminate_sound ρ φ hφ⟩

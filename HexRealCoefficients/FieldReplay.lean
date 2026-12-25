@@ -19,6 +19,7 @@ open Hex Hex.RealFormula
 variable {p : ZPoly} {root : SimpleRoot p} [ZPoly.CheckedIrreducible p]
 variable {Ctx : Type u} [DecidableEq Ctx]
 
+/-- The certificate's isolating intervals, as a vector indexed by root. -/
 @[expose] def intervals (cert : IsolationReplay (PolyQuot p root) Ctx) :
     Vector DyadicInterval cert.isolations.intervals.size :=
   cert.isolations.intervals.toVector

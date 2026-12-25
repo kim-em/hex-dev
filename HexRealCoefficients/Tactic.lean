@@ -11,12 +11,15 @@ public meta import HexRealCoefficients.FieldCompile
 
 public meta section
 
-/-! Checked real-coefficient handler for the existing `rcf` tactic. -/
+/-! The checked selected-root frontend of the coefficient handlers. It registers no
+`rcf` handler: `CommonTactic.dispatch` calls `handle` and `proveSource`. -/
 
 namespace Hex.RCF.RealCoefficients.Tactic
 
 open Hex Lean Meta Qq
 
+/-- Prove `0 < s.re - s.radiusHi` for the selected square `s`, deciding the inequality in `ℚ`;
+throws an error if it does not hold. -/
 meta def positiveLowerBound (s : Q(DyadicSquare)) : MetaM Expr := do
   let goal : Q(Prop) := q(0 < ((($s).re - ($s).radiusHi).toRat : ℝ))
   let proof ← mkFreshExprMVar goal
@@ -28,6 +31,8 @@ meta def positiveLowerBound (s : Q(DyadicSquare)) : MetaM Expr := do
     throwError "rcf: selected square has no checked positive lower bound"
   return ← instantiateMVars proof
 
+/-- Prove that every closed divisor of `source` is nonzero, using `norm_num` on its lowered
+form, and kernel-check each proof; throws an error if one cannot be proved. -/
 meta def checkGuards (source : Reify.Source) : MetaM Unit := do
   for divisor in source.divisors do
     let divisor : Q(ℝ) := divisor
@@ -46,6 +51,10 @@ meta def checkGuards (source : Reify.Source) : MetaM Unit := do
     -- kernel check.
     Hex.Reflect.kernelCheck proof
 
+/-- The selected-root arguments of a direct `RealAlgebraicNumber.toReal a`. The
+original `a` is tried, then one default-transparency unfold of it, then reducible
+weak-head normalization of the original. The result is the ten `Selected.real`
+arguments and, for `Selected.field`, its field element; `none` otherwise. -/
 private meta def selectedArgs? (coefficient : Expr) :
     MetaM (Option (Array Expr × Option Expr)) := do
   unless coefficient.isAppOfArity ``RealAlgebraicNumber.toReal 1 do return none
@@ -70,6 +79,15 @@ private meta def selectedArgs? (coefficient : Expr) :
     return some (args.extract 0 10, some args[10]!)
   return none
 
+/-- Check the divisor guards and require one quantifier over a matrix. The
+polynomial and square are quoted and must have a root witness and enough
+precision, and the polynomial must be irreducible of positive degree. Any field
+payload is compiled and the fixed-field sentence is replayed by
+`FieldLiteral.proveRefining`, using the source's checked irreducibility instance
+in the proof; a replayed false verdict is reported there. The square must meet
+the real axis and any original payload coefficients must equal the quoted
+coordinates; a successful proof is transported back by the selected-root
+valuation equality and the source equivalence. -/
 private meta def proveSelected (source : Reify.Source) (args : Array Expr)
     (fieldValue? : Option Expr) : MetaM Expr := do
   checkGuards source
@@ -172,9 +190,10 @@ meta def proveSource (source : Reify.Source) : MetaM HandlerResult := do
   return .proved (← proveSelected source args fieldValue?)
 
 /-- The single-coefficient frontend for one bare selected-root coordinate; it
-declines every other source. When the common-field frontend is loaded, its
-registered handler `CommonTactic.dispatch` tries that frontend first and passes
-its prepared source to `proveSource`. -/
+declines every other source. The registered handler `CommonTactic.dispatch`
+tries the common-field frontend first. When that frontend declines before
+preparing the target it calls `handle`; when it declines after a successful
+preparation it passes the prepared source to `proveSource`. -/
 meta def handle : Handler := fun target => do
   if ← Registration.deferExact target then return .declined
   let source ← match ← Reify.prepare target with
@@ -182,13 +201,5 @@ meta def handle : Handler := fun target => do
     | .error (.unsupported _ _) => return .declined
     | .error error => return .failed (Hex.RealFormula.Reify.Error.toMessageData error)
   proveSource source
-
-/-- The registered single-coefficient handler, for an environment without the
-common-field frontend. With it, `CommonTactic.dispatch` already ran `handle`'s
-work, so this declines. -/
-@[rcf_handler] meta def single : Handler := fun target => do
-  if (← handlerNames).contains `Hex.RCF.RealCoefficients.CommonTactic.dispatch then
-    return .declined
-  handle target
 
 end Hex.RCF.RealCoefficients.Tactic

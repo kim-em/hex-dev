@@ -146,8 +146,8 @@ Concretely:
   libraries, the bench exes, the conformance `#guard` drivers, and the
   emit-fixture exes — including the `HexBerlekampZassenhausTheory`
   bridge required by integer-factorization correctness — followed by a
-  separate memory-bounded `lake build HexManual` on the tiers that build the
-  manual, see § Tiers). The conformance build
+  separate memory-bounded `lake build HexManual HexManual.Theme` on the tiers
+  that build the manual, see § Tiers). The conformance build
   is memory-scheduled: the few conformance modules measured above 6 GiB of
   peak memory are checked one at a time after their imports, and the rest
   build two Lake jobs at a time; see the comment in `ci.yml` for the

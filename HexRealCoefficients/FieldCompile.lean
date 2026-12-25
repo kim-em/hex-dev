@@ -19,8 +19,12 @@ public meta section
 namespace Hex.RCF.RealCoefficients.FieldCompile
 open Lean Meta Qq Hex
 
+/-- A compiled real scalar: its field coordinate, a Lean expression for that coordinate,
+and a proof that the coordinate has the scalar's value. -/
 structure Result (p : ZPoly) (root : SimpleRoot p) where
+  /-- The field coordinate of the scalar. -/
   value : PolyQuot p root
+  /-- A Lean expression denoting `value`. -/
   expression : Expr
   /-- Ordinary proof that the coordinate has the original scalar value. -/
   proof : Expr
@@ -214,33 +218,20 @@ meta def memoNonzero {p : ZPoly} {root : SimpleRoot p}
     cache.modify (·.push (value,proof))
     return proof
 
-private meta def quotient {p : ZPoly} {root : SimpleRoot p}
-    (pExpr rootExpr rep hrep hr : Expr)
-    (a b : Result p root) (value : PolyQuot p root) (source : Expr) : MetaM (Result p root) := do
-  let expression ← FieldLiteral.fieldExpr pExpr rootExpr value
-  let reflect ← mkAppM ``Field.value_quotient
-    #[rep, hrep, hr, a.expression, b.expression, expression]
-  let goal := (← whnf (← inferType reflect)).bindingDomain!
-  let certificate ← mkDecideProof goal
-  let mapped := mkApp reflect certificate
-  let left : Q(ℝ) ← pure (← inferType a.proof).getAppArgs[2]!
-  let right : Q(ℝ) ← pure (← inferType b.proof).getAppArgs[2]!
-  let va : Q(ℝ) ← mkAppM ``Field.value #[rep, a.expression]
-  let vb : Q(ℝ) ← mkAppM ``Field.value #[rep, b.expression]
-  let ha : Q($va = $left) ← pure a.proof
-  let hb : Q($vb = $right) ← pure b.proof
-  let proof ← mkEqTrans mapped q(congrArg₂ (fun x y : ℝ => x / y) $ha $hb)
-  return ← checked rep source ⟨value, expression, proof⟩
-
 /-- The program a compilation records: a cache from source expressions to their
 results and nodes, the nodes in evaluation order with their values, and the
 leaf values. -/
 structure Program (p : ZPoly) (root : SimpleRoot p) where
+  /-- Compiled source expressions, with their results and node indices. -/
   cache : Std.HashMap Expr (Result p root × Nat) := {}
+  /-- The program nodes in evaluation order. -/
   nodes : Array FieldProgram.Node := #[]
+  /-- The value of each node, indexed like `nodes`. -/
   values : Array (PolyQuot p root) := #[]
+  /-- The values of the leaves. -/
   leaves : Array (PolyQuot p root) := #[]
 
+/-- The compilation monad: `MetaM` with the recorded `Program` as state. -/
 abbrev CompileM (p : ZPoly) (root : SimpleRoot p) := StateRefT (Program p root) MetaM
 
 /-- Append a node and compute its value with `FieldProgram.Node.step` at the
@@ -285,6 +276,15 @@ private meta partial def compileGo {p : ZPoly} {root : SimpleRoot p}
   modify fun state => {state with cache := state.cache.insert source r}
   return r
 
+/-- Compile one subterm to a program index and a field result. A subterm that
+`leaf` recognises is a leaf reference; conversions and `toReal (ofRat q)` reuse
+the index of the recursively compiled expression. Standard real arithmetic,
+negation, inverse and literal natural powers emit guarded nodes, and exponent
+zero emits one without compiling the base. Division and inverse pass the guarded
+quotient to `divide` for its proof: a division returns that result, and an
+inverse transports and checks its equality. A zero divisor or an exceeded
+program limit fails; any other syntax must have a rational value under
+`norm_num`. -/
 private meta partial def compileStep {p : ZPoly} {root : SimpleRoot p}
     [ZPoly.CheckedIrreducible p] (pExpr rootExpr rep hrep hr : Expr)
     (divide : Result p root → Result p root → PolyQuot p root → Expr → MetaM (Result p root))
@@ -413,14 +413,6 @@ meta def compileWith {p : ZPoly} {root : SimpleRoot p} [ZPoly.CheckedIrreducible
     modify fun state => {state with leaves := state.leaves.push result.value}
     return some (index, result)
   return (← (compileGo pExpr rootExpr rep hrep hr divide collect source).run' {}).1
-
-/-- Compile with the existing global field-interpretation proof. -/
-meta def compile {p : ZPoly} {root : SimpleRoot p}
-    [ZPoly.CheckedIrreducible p] (pExpr rootExpr rep hrep hr : Expr)
-    (leaf : Expr → MetaM (Option (Result p root))) (source : Expr) :
-    MetaM (Result p root) :=
-  compileWith pExpr rootExpr rep hrep hr
-    (fun a b value source => quotient pExpr rootExpr rep hrep hr a b value source) leaf source
 
 /-- Native field division proposes coordinates. Its proof uses only the checked
 nonzero interpretation of the denominator and the literal multiplication

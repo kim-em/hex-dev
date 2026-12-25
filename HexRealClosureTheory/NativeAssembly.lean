@@ -28,6 +28,9 @@ open Lean Meta Hex.SignDet
 
 initialize registerTraceClass `Hex.RealClosure.nativeAssembly
 
+/-- Emit `message` on the trace class `Hex.RealClosure.nativeAssembly` when it is enabled, and,
+when the environment variable `HEX_NATIVE_ASSEMBLY_TRACE` is set, also append `message` as one
+line to the file it names and flush. -/
 private def diagnostic (message : String) : MetaM Unit := do
   if (← isTracingEnabledFor `Hex.RealClosure.nativeAssembly) then
     trace[Hex.RealClosure.nativeAssembly] "{message}"
@@ -40,8 +43,13 @@ private def diagnostic (message : String) : MetaM Unit := do
 The callback receives equal cached predecessor operations and a strict codec.
 Fuel bounds discovery; exhausted or unregistered evidence remains an error. -/
 structure NativeAssembly where
+  /-- The original owners, indexed by depth in predecessor order. -/
   factory : NativeFactory
+  /-- Build the optional scalar sign reader expression at a depth from the predecessor operations,
+a graph codec, a polynomial, a claimed sign and a JSON packet. -/
   read : Nat → NativeOperations → Expr → Expr → Expr → Expr → MetaM Expr
+  /-- The fuel passed to `collectMany`: the maximum number of predecessor records it adds per
+call. -/
   fuel : Nat := 500
 
 private initialize recordCache : EnvExtension (PHashMap (Array Expr) Expr) ←
@@ -94,6 +102,10 @@ private def shareRecord (record : Expr) : MetaM Expr := do
       compileDecl declaration
   return mkConst name (levels.map Level.param)
 
+/-- Build the native operations of the first `index` levels: start from the base operations of
+owner 0, then extend through each owner `i < index` with its packing, sign and inverse inventories
+`inventories[3 * i]`, `inventories[3 * i + 1]` and `inventories[3 * i + 2]`. Throws if
+`inventories` does not have size `3 * index` or the base owner's type is not a `Context`. -/
 private def operations (data : NativeAssembly) (index : Nat)
     (inventories : Array Inventory) : MetaM NativeOperations := do
   unless inventories.size == 3 * index do throwError "native assembly lost an inventory"

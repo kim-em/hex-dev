@@ -1,0 +1,62 @@
+[
+ {
+  "exit": 0,
+  "cpu": "5",
+  "load_start": [
+   50.66,
+   65.29,
+   73.44
+  ],
+  "wall_seconds": 0.851,
+  "name": "Hex.RealClosure.Bench.runYun",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "5",
+  "load_start": [
+   50.66,
+   65.29,
+   73.44
+  ],
+  "wall_seconds": 0.85,
+  "name": "Hex.RealClosure.Bench.runYun",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "5",
+  "load_start": [
+   50.66,
+   65.29,
+   73.44
+  ],
+  "wall_seconds": 0.828,
+  "name": "Hex.RealClosure.Bench.runYun",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "5",
+  "load_start": [
+   50.66,
+   65.29,
+   73.44
+  ],
+  "wall_seconds": 0.891,
+  "name": "Hex.RealClosure.Bench.runYun",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ }
+]

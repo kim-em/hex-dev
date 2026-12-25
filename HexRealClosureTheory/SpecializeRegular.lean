@@ -39,6 +39,8 @@ embedding and ordinary parameter substitution. -/
 @[expose] def Regular (embedding : F →+* ℝ) (t : ℝ) (fraction : Hex.RationalFn F) : Prop :=
   ((HexPolyTheory.toPolynomial fraction.den).map embedding).eval t ≠ 0
 
+/-- If `num / den` represents `fraction` and the denominator `den`, mapped along `embedding`, does
+not vanish at `t`, then `fraction` is regular at `t`: its stored denominator divides `den`. -/
 private theorem regular_of_represents (embedding : F →+* ℝ) (t : ℝ)
     {fraction : Hex.RationalFn F} {num den : Hex.DensePoly F}
     (represents : Hex.RationalFn.Represents fraction num den)

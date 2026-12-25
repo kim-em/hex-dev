@@ -95,10 +95,14 @@ theorem Context.finitePoint_spec (read : E → K) (zero : read 0 = 0) (unit : re
 
 /-- Only the ordinary record's reached replay and coefficient differences. -/
 structure Packing.Data (entry : Packing context) (read : E → K) : Prop where
+  /-- The finite replay premises, under `read`, of the record's joint replay of the root's
+queries followed by the representative and the original minus the representative. -/
   replay : Transport.Finite.ReplayData read coeffSign (fun x : K => (SignType.sign x : Int))
     context.root.raw.head context.root.raw.lower context.root.raw.upper
     (context.root.raw.queries ++ [entry.representative, entry.original - entry.representative])
     entry.signs.evidence
+  /-- `read` commutes with the coefficient subtraction of `entry.original - entry.representative`
+below the larger size. -/
   difference : Transport.Difference read entry.original entry.representative
 
 /-- Ordinary packing equations and signs hold at the common finite point. -/
@@ -206,6 +210,8 @@ theorem ValueSign.lookup_sign (records : List (ValueSign context)) (value : Elem
 /-- Only the actual nonzero leading coefficient needs a cached input-sign record. -/
 structure ValueSign.LeadingData (records : List (ValueSign context))
     (p : DensePoly (Element context)) : Prop where
+  /-- If `p` is nonempty, its last stored coefficient has a cached input-sign record in
+`records`. -/
   key : 0 < p.size → (ValueSign.find records (p.coeff (p.size - 1))).isSome = true
 
 /-- A retained cached sign prevents the next polynomial's leading coefficient
@@ -233,10 +239,15 @@ stored value whose sign is queried. Infinity only reads the leading coefficient.
 structure Packing.EndpointData (entries : List (Packing context))
     (records : List (ValueSign context)) (read : E → K)
     (p : DensePoly (Element context)) (endpoint : Hex.Endpoint (Element context)) : Prop where
+  /-- If `p` is nonempty, its last stored coefficient has a cached input-sign record. -/
   leading : ValueSign.LeadingData records p
+  /-- At a finite endpoint, the packing keys and coefficient transport premises of the Horner
+evaluation of `p` there (`Packing.EvaluationData`); nothing at an infinite endpoint. -/
   evaluation : match endpoint with
     | .finite argument => Packing.EvaluationData entries read p argument
     | _ => True
+  /-- The queried value has a cached input-sign record: `p.eval argument` at a finite endpoint,
+`p.leadingCoeff` at an infinite one. -/
   sign : match endpoint with
     | .finite argument => (ValueSign.find records (p.eval argument)).isSome = true
     | _ => (ValueSign.find records p.leadingCoeff).isSome = true

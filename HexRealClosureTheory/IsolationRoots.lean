@@ -69,6 +69,9 @@ variable [IsRealClosed K]
   roots.roots.map (Root.value φ hz h1 ha hs hm hnat hsign)
 
 include hz h1 ha hs hm hnat hsign hn hi in
+/-- If `buildRoots` accepts `head` between `lower` and `upper` with descriptors `out`, then `x` is
+the root of a descriptor in `out` exactly when `x` is a root of the interpreted `head` lying in
+`InInterval` of the interpreted endpoints. -/
 private theorem enumeration_coverage {context : Ctx} {head : DensePoly E}
     {lower upper : Endpoint E} {out : List (SignDet.Descriptor E Ctx sign context)}
     (accepted : SignDet.Descriptor.buildRoots sign context head lower upper = .ok (some out))
@@ -91,6 +94,7 @@ theorem cell_enumeration_present (context : Ctx) {head : DensePoly E}
   exact (SignDet.Descriptor.buildRoots_none_iff φ hz h1 ha hs hm hnat hsign hn hi
     context head (.finite cell.lower) (.finite cell.upper)).mp absent valid
 
+omit [IsRealClosed K] in
 include hz h1 ha hs hm hnat hsign hn hi in
 /-- Whole-line domain validity eliminates the absent enumeration result. -/
 theorem Whole.enumeration_present (context : Ctx) {p : DensePoly E} (whole : Whole sign p) :

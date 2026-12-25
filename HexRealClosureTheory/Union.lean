@@ -37,6 +37,7 @@ variable (B : Type u) (R : Type v) [Field B] [Field R] [Algebra B R]
 noncomputable abbrev field : IntermediateField B R :=
   algebraicClosure B R
 
+/-- The type of elements of `R` algebraic over `B`, the coercion of `Union.field B R`. -/
 abbrev Carrier : Type v := field B R
 
 variable {B R}
@@ -83,7 +84,7 @@ theorem adjoin_le (generators : Finset R)
   exact IntermediateField.adjoin_le_iff.mpr fun x hx => (mem_iff x).mpr (algebraic x hx)
 
 /-- Each finite adjunction of union elements is a finite extension of the base. -/
-theorem adjoin_finite (generators : Finset R)
+private theorem adjoin_finite (generators : Finset R)
     (algebraic : ∀ x ∈ generators, IsAlgebraic B x) :
     FiniteDimensional B (adjoin (B := B) generators) := by
   exact IntermediateField.finiteDimensional_adjoin fun x hx => (algebraic x hx).isIntegral

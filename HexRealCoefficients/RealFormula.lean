@@ -25,6 +25,7 @@ open scoped HexMvPolyTheory
   ((List.range p.size).map fun i =>
     MvPoly.C (p.coeff i) * (MvPoly.X 0 : Poly 1) ^ i).sum
 
+/-- `ofPoly p` evaluates at `ρ` to the value of `p` at `ρ 0`. -/
 theorem ofPoly_correct (p : ZPoly) (ρ : Fin 1 → ℝ) :
     (ofPoly p).eval ρ = Polynomial.aeval (ρ 0) (HexPolyZTheory.toPolynomial p) := by
   change HexMvPolyTheory.aeval ρ (ofPoly p) = _
@@ -41,6 +42,7 @@ theorem ofPoly_correct (p : ZPoly) (ρ : Fin 1 → ℝ) :
   | .eq => .eq | .ne => .ne | .lt => .lt
   | .le => .le | .gt => .gt | .ge => .ge
 
+/-- `ofCmp c` compares `x` with zero exactly as `c` does. -/
 theorem ofCmp_correct (c : Hex.RCF.Cmp) (x : ℝ) :
     (ofCmp c).toProp x ↔ c.toProp x 0 := by cases c <;> rfl
 
@@ -54,6 +56,7 @@ theorem ofCmp_correct (c : Hex.RCF.Cmp) (x : ℝ) :
   | .imp p q => (ofFormula p).imp (ofFormula q)
   | .iff p q => .iff (ofFormula p) (ofFormula q)
 
+/-- `ofFormula p` holds at `ρ` exactly when `p` holds at `ρ 0`. -/
 theorem ofFormula_correct (p : Formula) (ρ : Fin 1 → ℝ) :
     (ofFormula p).toProp ρ ↔ p.toProp (ρ 0) := by
   induction p with
@@ -70,6 +73,7 @@ theorem ofFormula_correct (p : Formula) (ρ : Fin 1 → ℝ) :
 @[expose] def bound (q : Rat) : Poly 1 :=
   MvPoly.C (Int.ofNat q.den) * MvPoly.X 0 - MvPoly.C q.num
 
+/-- `bound q` evaluates at `ρ` to `(ρ 0 - q) * q.den`. -/
 theorem bound_correct (q : Rat) (ρ : Fin 1 → ℝ) :
     (bound q).eval ρ = (ρ 0 - (q : ℝ)) * q.den := by
   change HexMvPolyTheory.aeval ρ (bound q) = _
@@ -84,6 +88,7 @@ theorem bound_correct (q : Rat) (ρ : Fin 1 → ℝ) :
 @[expose] def guard (a b : Dyadic) : QF 1 :=
   .and (.atom ⟨bound a.toRat, .gt⟩) (.atom ⟨bound b.toRat, .le⟩)
 
+/-- `guard a b` holds at `ρ` exactly when `ρ 0` lies in the interval `(a, b]`. -/
 theorem guard_correct (a b : Dyadic) (ρ : Fin 1 → ℝ) :
     (guard a b).toProp ρ ↔
       ρ 0 ∈ Set.Ioc (HexRealRootsTheory.Dyadic.toReal a)
@@ -101,6 +106,7 @@ theorem guard_correct (a b : Dyadic) (ρ : Fin 1 → ℝ) :
   | .forallIoc a b p => .quant .forallReal (.matrix ((guard a b).imp (ofFormula p)))
   | .existsIoc a b p => .quant .existsReal (.matrix (.and (guard a b) (ofFormula p)))
 
+/-- `ofSentence s` holds exactly when the RCF sentence `s` holds. -/
 theorem ofSentence_correct (s : Hex.RCF.Sentence) (ρ : Fin 0 → ℝ) :
     (ofSentence s).toProp ρ ↔ s.toProp := by
   cases s <;> simp [ofSentence, Prenex.toProp, QF.toProp, QF.imp_correct,
@@ -112,6 +118,7 @@ theorem ofSentence_correct (s : Hex.RCF.Sentence) (ρ : Fin 0 → ℝ) :
   | .quant .existsReal (.matrix p) => some (.existsReal (toFormula p))
   | _ => none
 
+/-- If `toSentence? s = some t`, then `t` holds exactly when `s` holds. -/
 theorem toSentence_correct {s : Hex.RealFormula.Sentence} {t : Hex.RCF.Sentence}
     (h : toSentence? s = some t) (ρ : Fin 0 → ℝ) : t.toProp ↔ s.toProp ρ := by
   cases s with
@@ -135,6 +142,7 @@ theorem check_sound {s : Hex.RealFormula.Sentence} {t : Hex.RCF.Sentence}
 @[expose] def decide? (s : Hex.RealFormula.Sentence) : Option Bool :=
   (toSentence? s).bind Hex.RCF.decide
 
+/-- If `decide? s = some true`, then `s` holds. -/
 theorem decide_sound {s : Hex.RealFormula.Sentence} (h : decide? s = some true)
     (ρ : Fin 0 → ℝ) : s.toProp ρ := by
   obtain ⟨t, ht, hdec⟩ := Option.bind_eq_some_iff.mp h

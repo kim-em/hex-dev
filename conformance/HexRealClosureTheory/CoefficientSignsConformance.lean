@@ -50,7 +50,7 @@ private theorem child_checked :
   simp only [Descriptor.checkSigns, source_raw, RawDescriptor.checkSigns,
     Replay.check, Node.check_eq, checkMoment_eq, queryPoly, Sturm.check,
     TarskiCertificate.check_eq, SignedRemainderChain.check,
-    ← Array.all_toList, Array.toList_range]
+    ← Array.all_toList]
   decide +kernel
 
 set_option maxRecDepth 32768 in
@@ -64,7 +64,7 @@ theorem rejected_kernel :
   simp only [Descriptor.checkSigns, source_raw, RawDescriptor.checkSigns,
     Replay.check, Node.check_eq, checkMoment_eq, queryPoly, Sturm.check,
     TarskiCertificate.check_eq, SignedRemainderChain.check,
-    ← Array.all_toList, Array.toList_range]
+    ← Array.all_toList]
   decide +kernel
 
 private theorem rational_sign (x : Rat) :

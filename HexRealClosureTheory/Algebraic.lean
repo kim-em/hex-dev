@@ -8,6 +8,7 @@ module
 public import HexRealClosure.Algebraic
 public import HexRealClosureTheory.Scaled
 public import HexRealClosureTheory.ExceptDecidableEq
+public import HexRealClosureTheory.Sign
 public import HexSignDetTheory.QueryHandle
 public import HexPolyTheory.Interpret
 public import HexPolyTheory.Pseudo
@@ -55,6 +56,8 @@ real closed field. This interpretation is never a core constructor argument. -/
 @[expose] noncomputable def Context.rootValue (context : Context E Ctx coeffSign parent) : K :=
   context.root.root f hz h1 ha hs hm hnat hsign
 
+/-- Evaluate a stored polynomial, with coefficients interpreted by `f`, at the selected root
+`Context.rootValue`. -/
 @[expose] noncomputable def Context.evalPoly (context : Context E Ctx coeffSign parent)
     (p : DensePoly E) : K :=
   (interpret f hz p).eval (context.rootValue f hz h1 ha hs hm hnat hsign)
@@ -81,6 +84,7 @@ theorem Context.buildSigns_ne_error (context : Context E Ctx coeffSign parent)
   intro he
   cases he
 
+/-- A polynomial of size at most one evaluates to the interpretation of its constant coefficient. -/
 theorem Context.evalPoly_const (context : Context E Ctx coeffSign parent)
     (p : DensePoly E) (hsize : p.size ≤ 1) :
     context.evalPoly f hz h1 ha hs hm hnat hsign p = f (p.coeff 0) := by
@@ -99,6 +103,8 @@ theorem Context.evalPoly_const (context : Context E Ctx coeffSign parent)
     _ = f (p.coeff 0) := by simp only [evalPoly, interpret_C, Polynomial.eval_C]
 
 include hn hi in
+/-- If `f` also preserves negation and inversion (`hn`, `hi`), the sign query on a stored
+polynomial returns the sign of its value at the selected root. -/
 theorem Context.signQuery_spec (context : Context E Ctx coeffSign parent) (p : DensePoly E) :
     context.signQuery p =
       (SignType.sign (context.evalPoly f hz h1 ha hs hm hnat hsign p) : Int) := by
@@ -110,6 +116,7 @@ theorem Context.signQuery_spec (context : Context E Ctx coeffSign parent) (p : D
     rw [context.signQuery_of_success p signs h (by omega)]
     exact signs.value_at_root f hz h1 ha hs hm hnat hsign
 
+/-- The selected root is a root of the interpreted defining polynomial `context.root.raw.head`. -/
 theorem Context.evalPoly_head (context : Context E Ctx coeffSign parent) :
     context.evalPoly f hz h1 ha hs hm hnat hsign context.root.raw.head = 0 := by
   have hr := (context.root.root_spec f hz h1 ha hs hm hnat hsign).1
@@ -154,12 +161,13 @@ theorem Context.queryPoly_sign (context : Context E Ctx coeffSign parent) (p : D
       rw [context.evalPoly_head f hz h1 ha hs hm hnat hsign, mul_zero, zero_add] at he
       rw [← he, _root_.sign_mul, _root_.sign_pos hpos, one_mul]
 
+omit [One E] [Add E] [Neg E] [Sub E] [Mul E] [Inv E] [Div E] [NatCast E] [LinearOrder K]
+  [IsStrictOrderedRing K] [IsRealClosed K] in
 private theorem linear_eval (p : DensePoly E) (small : p.size ≤ 2) (x : K) :
     (interpret f hz p).eval x = f (p.coeff 0) + f (p.coeff 1) * x := by
   have polynomial : interpret f hz p =
       Polynomial.C (f (p.coeff 0)) + Polynomial.C (f (p.coeff 1)) * Polynomial.X := by
-    apply Polynomial.ext
-    intro i
+    ext i
     rcases i with _ | i
     · simp [coeff_interpret]
     · rcases i with _ | i
@@ -170,6 +178,7 @@ private theorem linear_eval (p : DensePoly E) (small : p.size ≤ 2) (x : K) :
   rw [polynomial]
   simp
 
+omit [DecidableEq K] [IsRealClosed K] in
 private theorem linear_pos {a b lower upper x : K}
     (bounds : lower ≤ x ∧ x ≤ upper)
     (left : 0 < a + b * lower) (right : 0 < a + b * upper) : 0 < a + b * x := by
@@ -179,6 +188,7 @@ private theorem linear_pos {a b lower upper x : K}
   · have antitone := mul_le_mul_of_nonpos_left bounds.2 (le_of_lt (lt_of_not_ge nonnegative))
     linarith
 
+omit [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K] in
 private theorem sign_pos_iff (x : K) : (SignType.sign x : Int) = 1 ↔ 0 < x := by
   constructor
   · intro h
@@ -189,6 +199,7 @@ private theorem sign_pos_iff (x : K) : (SignType.sign x : Int) = 1 ↔ 0 < x := 
     rw [sign_eq_one_iff.mpr h]
     rfl
 
+omit [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K] in
 private theorem sign_neg_iff (x : K) : (SignType.sign x : Int) = -1 ↔ x < 0 := by
   constructor
   · intro h
@@ -199,15 +210,7 @@ private theorem sign_neg_iff (x : K) : (SignType.sign x : Int) = -1 ↔ x < 0 :=
     rw [sign_eq_neg_one_iff.mpr h]
     rfl
 
-private theorem sign_zero_iff (x : K) : (SignType.sign x : Int) = 0 ↔ x = 0 := by
-  constructor
-  · intro h
-    have sign : SignType.sign x = 0 := by
-      cases chosen : SignType.sign x <;> simp [chosen] at h ⊢
-    exact sign_eq_zero_iff.mp sign
-  · intro h
-    simp [h]
-
+omit [DecidableEq K] [IsRealClosed K] in
 private theorem linear_lower_sign {a b lower upper x : K}
     (bounds : lower < x ∧ x < upper) (zero : a + b * lower = 0) :
     SignType.sign (a + b * x) = SignType.sign (a + b * upper) := by
@@ -219,6 +222,7 @@ private theorem linear_lower_sign {a b lower upper x : K}
   simpa only [_root_.sign_mul, _root_.sign_pos (sub_pos.mpr (lt_trans bounds.1 bounds.2)),
     _root_.sign_pos (sub_pos.mpr bounds.1), mul_one] using signs
 
+omit [DecidableEq K] [IsRealClosed K] in
 private theorem linear_upper_sign {a b lower upper x : K}
     (bounds : lower < x ∧ x < upper) (zero : a + b * upper = 0) :
     SignType.sign (a + b * x) = SignType.sign (a + b * lower) := by
@@ -231,6 +235,9 @@ private theorem linear_upper_sign {a b lower upper x : K}
     _root_.sign_pos (sub_pos.mpr bounds.2), mul_one] using signs
 
 include h1 ha hs hm hnat hsign in
+/-- If `f` preserves and reflects zero, preserves `1`, `+`, `-`, `*` and natural-number casts,
+and agrees with `coeffSign` on signs, the interpreted defining polynomial is squarefree, as
+checked by the accepted descriptor. -/
 theorem Context.head_squarefree (context : Context E Ctx coeffSign parent) :
     Squarefree (interpret f hz context.root.raw.head) := by
   obtain ⟨_, _, hc, _⟩ := SignDet.RawDescriptor.check_eq context.root.accepted
@@ -410,7 +417,7 @@ theorem Context.rootSide_spec (context : Context E Ctx coeffSign parent)
   simp only [atRoot, atUpper] at accepted
   split at accepted
   · rename_i zero
-    have hcz : H.eval c = 0 := (sign_zero_iff _).mp zero
+    have hcz : H.eval c = 0 := (cast_sign_eq_zero _).mp zero
     have hcx := unique c inside.1 inside.2 hcz
     rw [← Option.some.inj accepted, ← hcx, hroot]
     simp
@@ -478,12 +485,12 @@ theorem Context.intervalSign?_spec (context : Context E Ctx coeffSign parent)
     split at accepted
     · rename_i zero
       have equal : coeffSign (p.eval b) = sign := Option.some.inj accepted
-      have left := (sign_zero_iff _).mp ((atEndpoint a).symm.trans zero)
+      have left := (cast_sign_eq_zero _).mp ((atEndpoint a).symm.trans zero)
       rw [← equal, atEndpoint b, linear_lower_sign bounds left]
     · split at accepted
       · rename_i zero
         have equal : coeffSign (p.eval a) = sign := Option.some.inj accepted
-        have right := (sign_zero_iff _).mp ((atEndpoint b).symm.trans zero)
+        have right := (cast_sign_eq_zero _).mp ((atEndpoint b).symm.trans zero)
         rw [← equal, atEndpoint a, linear_upper_sign bounds right]
       · split at accepted
         · cases accepted
@@ -563,6 +570,7 @@ theorem Context.signPoly_spec (context : Context E Ctx coeffSign parent) (p : De
       rw [context.intervalSign?_spec f hz h1 ha hs hm hnat hsign hn hi _ sign accepted,
         context.queryPoly_sign f hz h1 ha hs hm hnat hsign hn]
 
+/-- Reduction by the defining polynomial does not change the value at the selected root. -/
 theorem Context.evalPoly_reduce (context : Context E Ctx coeffSign parent) (p : DensePoly E) :
     context.evalPoly f hz h1 ha hs hm hnat hsign (context.reduce p) =
       context.evalPoly f hz h1 ha hs hm hnat hsign p := by
@@ -597,6 +605,7 @@ theorem Context.signPoly_checked (context : Context E Ctx coeffSign parent)
     ← context.queryPoly_sign f hz h1 ha hs hm hnat hsign hn p]
   exact (signs.value_at_root f hz h1 ha hs hm hnat hsign).symm
 
+/-- The zero polynomial evaluates to zero. -/
 theorem Context.evalPoly_zero (context : Context E Ctx coeffSign parent) :
     context.evalPoly f hz h1 ha hs hm hnat hsign 0 = 0 := by
   simp [evalPoly]
@@ -610,6 +619,7 @@ variable {context : Context E Ctx coeffSign parent}
 @[expose] noncomputable def denote (a : Element context) : K :=
   context.evalPoly f hz h1 ha hs hm hnat hsign a.polynomial
 
+/-- The zero element denotes zero. -/
 @[simp] theorem denote_zero : denote f hz h1 ha hs hm hnat hsign (0 : Element context) = 0 := by
   rw [denote, polynomial_zero]
   exact context.evalPoly_zero f hz h1 ha hs hm hnat hsign
@@ -628,21 +638,11 @@ theorem sign_spec (a : Element context) :
     rw [← p.checked]
     exact context.signPoly_spec f hz h1 ha hs hm hnat hsign hn hi p.polynomial
 
-omit [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K] in
-private theorem int_sign_zero (x : K) : (SignType.sign x : Int) = 0 ↔ x = 0 := by
-  constructor
-  · intro h
-    apply sign_eq_zero_iff.mp
-    cases hx : SignType.sign x <;> simp_all
-  · intro h
-    subst x
-    simp only [_root_.sign_zero, SignType.coe_zero]
-
 include hn hi in
 /-- Zero is canonical even though nonzero representatives need not be. -/
 theorem denote_eq_zero (a : Element context) :
     a.denote f hz h1 ha hs hm hnat hsign = 0 ↔ a = 0 := by
-  rw [← int_sign_zero, ← a.sign_spec f hz h1 ha hs hm hnat hsign hn hi]
+  rw [← cast_sign_eq_zero, ← a.sign_spec f hz h1 ha hs hm hnat hsign hn hi]
   exact a.sign_eq_zero
 
 include hn hi in
@@ -656,7 +656,7 @@ theorem denote_ofPoly (p : DensePoly E) :
   by_cases hzero : context.signPoly (context.reduce p) = 0
   · simp only [hzero, ↓reduceDIte]
     have hv : context.evalPoly f hz h1 ha hs hm hnat hsign (context.reduce p) = 0 := by
-      apply (int_sign_zero _).mp
+      apply (cast_sign_eq_zero _).mp
       rw [← context.signPoly_spec f hz h1 ha hs hm hnat hsign hn hi]
       exact hzero
     rw [context.evalPoly_zero f hz h1 ha hs hm hnat hsign,
@@ -665,6 +665,8 @@ theorem denote_ofPoly (p : DensePoly E) :
     exact context.evalPoly_reduce f hz h1 ha hs hm hnat hsign p
 
 include hn hi in
+/-- If `f` also preserves negation and inversion (`hn`, `hi`), addition of elements is addition
+of their values in `K`. -/
 theorem denote_add (a b : Element context) :
     (a + b).denote f hz h1 ha hs hm hnat hsign =
       a.denote f hz h1 ha hs hm hnat hsign + b.denote f hz h1 ha hs hm hnat hsign := by
@@ -673,6 +675,8 @@ theorem denote_add (a b : Element context) :
   simp only [denote, Context.evalPoly, interpret_add f hz ha, Polynomial.eval_add]
 
 include hn hi in
+/-- If `f` also preserves negation and inversion (`hn`, `hi`), subtraction of elements is
+subtraction of their values in `K`. -/
 theorem denote_sub (a b : Element context) :
     (a - b).denote f hz h1 ha hs hm hnat hsign =
       a.denote f hz h1 ha hs hm hnat hsign - b.denote f hz h1 ha hs hm hnat hsign := by
@@ -681,6 +685,8 @@ theorem denote_sub (a b : Element context) :
   simp only [denote, Context.evalPoly, interpret_sub f hz hs, Polynomial.eval_sub]
 
 include hn hi in
+/-- If `f` also preserves negation and inversion (`hn`, `hi`), negation of an element negates
+its value in `K`. -/
 theorem denote_neg (a : Element context) :
     (-a).denote f hz h1 ha hs hm hnat hsign =
       -(a.denote f hz h1 ha hs hm hnat hsign) := by
@@ -690,6 +696,8 @@ theorem denote_neg (a : Element context) :
     zero_sub, Polynomial.eval_neg]
 
 include hn hi in
+/-- If `f` also preserves negation and inversion (`hn`, `hi`), multiplication of elements is
+multiplication of their values in `K`. -/
 theorem denote_mul (a b : Element context) :
     (a * b).denote f hz h1 ha hs hm hnat hsign =
       a.denote f hz h1 ha hs hm hnat hsign * b.denote f hz h1 ha hs hm hnat hsign := by
@@ -698,12 +706,15 @@ theorem denote_mul (a b : Element context) :
   simp only [denote, Context.evalPoly, interpret_mul f hz ha hm, Polynomial.eval_mul]
 
 include hn hi in
+/-- If `f` also preserves negation and inversion (`hn`, `hi`), the element `1` denotes `1`. -/
 theorem denote_one : (1 : Element context).denote f hz h1 ha hs hm hnat hsign = 1 := by
   change (ofPoly 1).denote _ _ _ _ _ _ _ _ = _
   rw [denote_ofPoly f hz h1 ha hs hm hnat hsign hn hi]
   simp only [Context.evalPoly, interpret_one f hz h1, Polynomial.eval_one]
 
 include hn hi in
+/-- If `f` also preserves negation and inversion (`hn`, `hi`), the natural-number cast into
+elements denotes the same natural number in `K`. -/
 theorem denote_nat (n : Nat) :
     (n : Element context).denote f hz h1 ha hs hm hnat hsign = (n : K) := by
   change (ofPoly (DensePoly.C (n : E))).denote _ _ _ _ _ _ _ _ = _
@@ -711,12 +722,16 @@ theorem denote_nat (n : Nat) :
   simp only [Context.evalPoly, interpret_C, Polynomial.eval_C, hnat]
 
 include hn hi in
+/-- If `f` also preserves negation and inversion (`hn`, `hi`), `Element.equal` decides equality
+of the values in `K`, not of the stored representatives. -/
 theorem equal_spec (a b : Element context) : a.equal b = true ↔
     a.denote f hz h1 ha hs hm hnat hsign = b.denote f hz h1 ha hs hm hnat hsign := by
   rw [equal, decide_eq_true_eq, sign_spec f hz h1 ha hs hm hnat hsign hn hi,
-    int_sign_zero, denote_sub f hz h1 ha hs hm hnat hsign hn hi, sub_eq_zero]
+    cast_sign_eq_zero, denote_sub f hz h1 ha hs hm hnat hsign hn hi, sub_eq_zero]
 
 include hn hi in
+/-- If `f` also preserves negation and inversion (`hn`, `hi`), the element built from a
+coefficient `c` denotes the interpretation `f c`. -/
 theorem denote_ofCoeff (c : E) :
     (ofCoeff (context := context) c).denote f hz h1 ha hs hm hnat hsign = f c := by
   rw [ofCoeff, denote_ofPoly f hz h1 ha hs hm hnat hsign hn hi]
@@ -735,7 +750,7 @@ theorem compare_spec (a b : Element context) :
       else if a.denote f hz h1 ha hs hm hnat hsign = b.denote f hz h1 ha hs hm hnat hsign
         then .eq else .gt := by
   simp only [compare, sign_spec f hz h1 ha hs hm hnat hsign hn hi,
-    denote_sub f hz h1 ha hs hm hnat hsign hn hi, int_sign_neg, int_sign_zero,
+    denote_sub f hz h1 ha hs hm hnat hsign hn hi, int_sign_neg, cast_sign_eq_zero,
     sub_neg, sub_eq_zero]
 
 variable (hd : ∀ a b, f (a / b) = f a / f b)
@@ -801,7 +816,6 @@ theorem cofactor_map (a : Element context) :
           (DensePoly.Interpret.map f hz a.polynomial)))).1 := by
   exact inverseFactors_map (f := f) (hz := hz) (hs := hs) (hm := hm) (hi := hi) _ _
 
-set_option maxHeartbeats 800000 in
 include hi in
 /-- The actual gcd split keeps the selected root in the complementary factor,
 which is squarefree and relatively prime to the nonzero operand. The stored gcd
@@ -905,7 +919,6 @@ theorem cofactor_spec (a : Element context)
   · rw [Context.evalPoly, hgstored]
     exact hgval
 
-set_option maxHeartbeats 800000 in
 include hi in
 /-- The one-sided extended gcd returned for the complementary factor is an
 actual nonzero constant polynomial over the stored predecessor coefficients. -/
@@ -940,7 +953,6 @@ theorem cofactor_constant (a : Element context)
   exact ⟨eg.gcd.leadingCoeff, DensePoly.leadingCoeff_ne_zero_of_pos_size eg.gcd (by omega),
     DensePoly.eq_C_leadingCoeff_of_size_one hsize⟩
 
-set_option maxHeartbeats 800000 in
 include hi in
 /-- The exact inverse polynomial computed by inversion, from pseudo-division by a
 linear operand or from a scaled Bézout coefficient, is the inverse at the selected
@@ -1087,6 +1099,8 @@ theorem denote_inv (a : Element context) :
     exact p.nonzero (by simpa only [sign, h] using hsignzero)
 
 include hn hi in
+/-- If `f` also preserves negation and inversion (`hn`, `hi`), division of elements is division
+of their values in `K`. -/
 theorem denote_div (a b : Element context) :
     (a / b).denote f hz h1 ha hs hm hnat hsign =
       a.denote f hz h1 ha hs hm hnat hsign / b.denote f hz h1 ha hs hm hnat hsign := by

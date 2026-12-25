@@ -5,6 +5,7 @@ Authors: Kim Morrison
 -/
 
 import HexRealClosure
+import HexRealClosureTheory
 import Batteries.Linter
 import Mathlib.Tactic.Linter.Lint
 import Mathlib.Tactic.Linter.Style
@@ -12,7 +13,7 @@ import Mathlib.Tactic.Linter.TacticDocumentation
 import Mathlib.Tactic.SetNotationForOrder
 
 /-!
-# Lint regression for `HexRealClosure`
+# Lint regression for `HexRealClosure` and `HexRealClosureTheory`
 
 This file intentionally uses legacy file syntax rather than `module`. Imported
 docstring metadata is not available to the linter through module imports,
@@ -26,6 +27,10 @@ projection documentation subject to its exclusions.
 `HexRealClosure` cannot carry `@[nolint]` attributes because it does not depend on
 Batteries, so the run replaces `docBlameThm`, `simpNF`, `structureInType` and
 `unusedArguments` with copies that skip the declarations listed in their docstrings.
+
+`#lint- docBlame docBlameThm in HexRealClosureTheory` runs every default linter, together with
+`docBlame` and `docBlameThm`, on the declarations of the Mathlib-facing library
+`HexRealClosureTheory`, this file included.
 -/
 
 open Batteries Batteries.Linter in
@@ -83,3 +88,5 @@ on purpose: they are the characteristic-zero precondition. -/
   realClosureSimpNF realClosureStructureInType synTaut realClosureUnusedArguments
   unusedHavesSuffices defsWithUnderscore tacticDocs tacticAlt subsetDotNotationLinter
   realClosureDocBlameThm in HexRealClosure
+
+#lint- docBlame docBlameThm in HexRealClosureTheory

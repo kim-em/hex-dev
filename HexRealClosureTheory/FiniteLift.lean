@@ -48,19 +48,35 @@ open Lean Meta
 /-- One verified level, retaining its exact native owner and three inventories.
 The reader's finite laws are generated from these records at its shared point. -/
 structure Prefix where
+  /-- The algebraic level's `Context` (its native owner). -/
   context : Expr
+  /-- The level's packing inventory, a `List (Packing context)`. -/
   entries : Expr
+  /-- The level's cached input-sign inventory, a `List (ValueSign context)`. -/
   records : Expr
+  /-- The level's inverse-fact inventory, a `List (InverseFact context)`. -/
   facts : Expr
+  /-- The predecessor reader `read : E → ℝ` interpreting the level's coefficients. -/
   read : Expr
+  /-- A proof of `read 0 = 0`. -/
   zero : Expr
+  /-- A proof of `read 1 = 1`. -/
   unit : Expr
+  /-- A proof of `Packing.Inventory.Data context entries records facts read`. -/
   data : Expr
+  /-- The descriptor premise `data.descriptor` (`Packing.Inventory.Data.descriptor`). -/
   descriptor : Expr
+  /-- The packing premises `data.packings` (`Packing.Inventory.Data.packings`). -/
   packings : Expr
+  /-- The cached-sign premises `data.signs` (`Packing.Inventory.Data.signs`). -/
   signs : Expr
+  /-- The level's selected point `context.finitePoint read zero unit descriptor`. -/
   point : Expr
+  /-- The level's reader `context.finiteRead read zero unit descriptor`, evaluating elements
+at `point`. -/
   reader : Expr
+  /-- The proof `Packing.Inventory.Data.equations data zero unit` that every retained packing
+equation holds at `point`. -/
   equations : Expr
 
 /-- Recover a level from its actual finite-data proof. No field instance or
@@ -102,13 +118,20 @@ def Prefix.ofData (data zero unit : Expr) : MetaM Prefix := do
     equations := equations
   }
 
+/-- Whether `reader` is this level's reader: `true` if it is syntactically `level.reader`, `false`
+if it is syntactically the predecessor reader `level.read`, and otherwise definitional equality with
+`level.reader` at full transparency. Obligations on the predecessor belong to its supplier, and the
+early `false` avoids unfolding the selected point while dispatching them. -/
 private def usesReader (level : Prefix) (reader : Expr) : MetaM Bool := do
   if reader == level.reader then return true
-  -- Obligations on the retained predecessor belong to its supplier. Avoid
-  -- unfolding the current selected point while dispatching those obligations.
   if reader == level.read then return false
   withTransparency .all (isDefEq reader level.reader)
 
+/-- Prove an arithmetic operation statement (`Transport.Sum`, `Product`, `Difference`, `Scaling`,
+`Differentiation`, `Evaluation` or `PowerData`) on this level's reader by building its `Packing`
+premise with the predecessor supplier `previous` and applying the matching `Packing.lift_*` theorem.
+Returns `none` if `type` is no such statement or uses another reader, and throws if the application
+has too few arguments or the premise cannot be built. -/
 private def operation (level : Prefix) (previous : Supplier) (type : Expr) :
     MetaM (Option Expr) := do
   let args := type.getAppArgs
@@ -132,6 +155,10 @@ private def operation (level : Prefix) (previous : Supplier) (type : Expr) :
       return some proof
   return none
 
+/-- Prove a finite replay statement (`DescriptorData`, `ReplayData` or `NodeData`) on this level's
+reader by building its `Packing` premise with the predecessor supplier `previous` and applying the
+matching `Packing.lift_*` theorem. Returns `none` if `type` is no such statement or uses another
+reader, and throws if the application has too few arguments or the premise cannot be built. -/
 private def replay (level : Prefix) (previous : Supplier) (type : Expr) :
     MetaM (Option Expr) := do
   let args := type.getAppArgs

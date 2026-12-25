@@ -77,6 +77,6 @@ theorem read_of_descriptor (value : ValueCodec E) (ctx : ValueCodec Ctx)
     simp [CellPacketRead.read, CellPacketRead.readUsing, packet, Codec.tuple, Codec.Json.getArr_arr,
       positive, bounded, point, descriptor, leftRead, rightRead, ls, rs, bound, rowRead,
       bind, Except.bind, pure, Except.pure]
-  all_goals first | rfl | (funext h; contradiction) | (constructor <;> funext h <;> contradiction)
+  all_goals first | (funext h; contradiction) | (constructor <;> funext h <;> contradiction)
 
 end Hex.RCF.RealCoefficients.SectorEncode

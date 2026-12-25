@@ -48,15 +48,21 @@ theorem ProductIdentity.of_closed (read : E → K) (S : E → Prop) (data : Clos
 
 /-- Membership of the literal next representative, scales and quotient of a step. -/
 structure ReductionDomain (S : E → Prop) (s : Hex.SignDet.ReductionStep E) : Prop where
+  /-- Every stored coefficient of the step's next representative lies in `S`. -/
   next : ∀ i < s.next.size, S (s.next.coeff i)
+  /-- The witness's left scale lies in `S`. -/
   left : S s.witness.leftScale
+  /-- The witness's right scale lies in `S`. -/
   right : S s.witness.rightScale
+  /-- Every stored coefficient of the witness's quotient lies in `S`. -/
   quotient : ∀ i < s.witness.quotient.size, S (s.witness.quotient.coeff i)
 
 /-- Agreement only at the two scales actually queried by one reduction step. -/
 structure ReductionSigns (read : E → K) (sourceSign : E → Int) (targetSign : K → Int)
     (s : Hex.SignDet.ReductionStep E) : Prop where
+  /-- `read` preserves the sign of the witness's left scale. -/
   left : targetSign (read s.witness.leftScale) = sourceSign s.witness.leftScale
+  /-- `read` preserves the sign of the witness's right scale. -/
   right : targetSign (read s.witness.rightScale) = sourceSign s.witness.rightScale
 
 omit [DecidableEq K] in

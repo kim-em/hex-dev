@@ -12,8 +12,9 @@ public import Mathlib.Analysis.Real.Pi.Bounds
 
 public section
 
-/-! An `rcf_constant` registration of `Real.pi` whose enclosure at a request `δ > 0`
-has width at most `δ`, so it refines past any rational other than `π`.
+/-! An `rcf_constant` registration of `Real.pi` whose enclosure at a request `δ > 0` is
+intended to have width at most `δ`, so that it refines past any rational other than `π`.
+The registration proves containment only; the width bound is not yet a theorem (#12450).
 
 Requests at `2⁻⁶⁰` and above get Mathlib's twenty-digit bounds `Real.pi_gt_d20` and
 `Real.pi_lt_d20`, which are cheap for the tactic to use. Finer requests use
@@ -39,6 +40,7 @@ open Hex.OrderedFn.Oracle Filter Topology Finset
 /-- The `i`-th term of the series of `arctan (1 / m)`, without its sign. -/
 noncomputable def arctanTerm (m i : ℕ) : ℝ := (m : ℝ)⁻¹ ^ (2 * i + 1) / (2 * i + 1)
 
+/-- `arctanSum m n` is the signed sum of the first `n` terms `arctanTerm m i`. -/
 theorem arctanSum_cast (m n : ℕ) :
     (arctanSum m n : ℝ) = ∑ i ∈ range n, (-1) ^ i * arctanTerm m i := by
   induction n with
@@ -49,6 +51,7 @@ theorem arctanSum_cast (m n : ℕ) :
       simp only [inv_pow, div_eq_mul_inv, mul_inv]
       ring
 
+/-- For `m ≥ 1`, the terms `arctanTerm m i` decrease in `i`. -/
 theorem arctanTerm_antitone {m : ℕ} (hm : 1 ≤ m) : Antitone (arctanTerm m) := by
   refine antitone_nat_of_succ_le fun n => ?_
   have hx : (0 : ℝ) ≤ (m : ℝ)⁻¹ := by positivity
@@ -57,6 +60,7 @@ theorem arctanTerm_antitone {m : ℕ} (hm : 1 ≤ m) : Antitone (arctanTerm m) :
   exact div_le_div₀ (by positivity) (pow_le_pow_of_le_one hx hx1 (by omega)) (by positivity)
     (by push_cast; linarith)
 
+/-- For `m ≥ 2`, the partial sums of the series of `arctan (1 / m)` converge to it. -/
 theorem arctanSum_tendsto {m : ℕ} (hm : 2 ≤ m) :
     Tendsto (fun n => ∑ i ∈ range n, (-1) ^ i * arctanTerm m i) atTop
       (𝓝 (Real.arctan (m : ℝ)⁻¹)) := by
@@ -83,6 +87,7 @@ theorem arctanSum_le {m : ℕ} (hm : 2 ≤ m) (k : ℕ) :
 /-- The upper bound of `π` from `k` pairs of terms. -/
 @[expose] def piUpper (k : ℕ) : ℚ := 16 * arctanSum 5 (2 * k + 1) - 4 * arctanSum 239 (2 * k)
 
+/-- `piLower k ≤ π ≤ piUpper k` for every `k`. -/
 theorem pi_mem (k : ℕ) : (piLower k : ℝ) ≤ Real.pi ∧ Real.pi ≤ piUpper k := by
   have machin := Real.four_mul_arctan_inv_5_sub_arctan_inv_239
   obtain ⟨a, b⟩ := arctanSum_le (m := 5) (by norm_num) k
@@ -98,10 +103,12 @@ theorem pi_mem (k : ℕ) : (piLower k : ℝ) ≤ Real.pi ∧ Real.pi ≤ piUpper
 /-- `q` rounded up to `d` decimal places. -/
 @[expose] def roundUp (q : ℚ) (d : ℕ) : ℚ := ⌈q * 10 ^ d⌉ / 10 ^ d
 
+/-- Rounding down does not increase a rational. -/
 theorem roundDown_le (q : ℚ) (d : ℕ) : roundDown q d ≤ q := by
   rw [roundDown, div_le_iff₀ (by positivity)]
   exact Int.floor_le _
 
+/-- Rounding up does not decrease a rational. -/
 theorem le_roundUp (q : ℚ) (d : ℕ) : q ≤ roundUp q d := by
   rw [roundUp, le_div_iff₀ (by positivity)]
   exact Int.le_ceil _
@@ -119,6 +126,7 @@ requests at width about `10⁻²¹`, with 21 decimal places. -/
 /-- The upper bound of `π` at `piTerms δ`, rounded up to `3 k - 3` decimal places. -/
 @[expose] def piBoundsUpper (δ : ℚ) : ℚ := roundUp (piUpper (piTerms δ)) (3 * piTerms δ - 3)
 
+/-- `piBoundsLower δ ≤ π ≤ piBoundsUpper δ` for every `δ`. -/
 theorem pi_mem_bounds (δ : ℚ) :
     (piBoundsLower δ : ℝ) ≤ Real.pi ∧ Real.pi ≤ piBoundsUpper δ := by
   obtain ⟨lo, hi⟩ := pi_mem (piTerms δ)
@@ -131,26 +139,32 @@ theorem pi_mem_bounds (δ : ℚ) :
   ⟨mkRat 314159265358979323846 (10 ^ 20), mkRat 314159265358979323847 (10 ^ 20), by
     norm_num⟩
 
+/-- `piDigits` contains `π`. -/
 theorem pi_mem_digits : Contains piDigits Real.pi := by
   norm_num [Contains, piDigits]
   constructor
   · linarith [Real.pi_gt_d20]
   · linarith [Real.pi_lt_d20]
 
-/-- `π` within width `δ` for every `δ > 0`: Mathlib's twenty-digit bounds for requests at
-`2⁻⁶⁰` and above, the series below. The fixed bounds are cheaper for the tactic to use. A
-request `δ ≤ 0` gets the series at eight pairs, still a valid enclosure. -/
+/-- Enclosures of `π`, intended to have width at most `δ` for every `δ > 0` (unproved,
+#12450): Mathlib's twenty-digit bounds for requests at `2⁻⁶⁰` and above, the series below.
+The fixed bounds are cheaper for the tactic to use. A request `δ ≤ 0` gets the series at
+eight pairs, still a valid enclosure. -/
 @[expose] def piBounds (δ : ℚ) : Bounds :=
   if 1 / 2 ^ 60 ≤ δ then piDigits else
   ⟨piBoundsLower δ, piBoundsUpper δ, by
     exact_mod_cast (pi_mem_bounds δ).1.trans (pi_mem_bounds δ).2⟩
 
+/-- Every enclosure `piBounds δ` contains `π`. This is the registration's containment; it
+says nothing about width. -/
 theorem pi_mem_piBounds (δ : ℚ) : Contains (piBounds δ) Real.pi := by
   unfold piBounds
   split
   · exact pi_mem_digits
   · exact pi_mem_bounds δ
 
+/-- The `rcf_constant` registration of `Real.pi`, with approximations `piBounds` and their
+containment `pi_mem_piBounds`. -/
 @[rcf_constant, expose] def pi : Registration Real.pi where
   version := 2
   approximation := piBounds

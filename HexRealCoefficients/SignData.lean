@@ -15,8 +15,11 @@ namespace Hex.RCF.RealCoefficients.LiteralSign
 /-- A sign attached to an exact key. Consumers authenticate its value and any
 retained rational query evidence against their own fixed interpretation. -/
 structure Entry (D : Type u) where
+  /-- The key whose sign is recorded. -/
   key : D
+  /-- The recorded sign of `key`. -/
   value : Int
+  /-- Optional rational Tarski-query evidence for the sign. -/
   evidence : Option (TarskiCertificate Rat Rat Unit)
 
 /-- A search tree contains positions in the original evidence array, rather
@@ -67,6 +70,10 @@ theorem lookup_entry (entries : Array (Entry D)) (compare : D → D → Ordering
         | eq => simp only [direction, reduceCtorEq] at hit
         | gt => exact ihRight (by simpa only [direction] using hit)
 
+/-- A search tree over positions already in key order: the middle position is the
+root and both halves are built recursively. An empty list or zero fuel gives an
+empty tree; `build` supplies the list length, which is enough fuel to include
+every position. -/
 private def balanced : Nat → List Nat → Index
   | 0, _ => .empty
   | fuel + 1, positions =>

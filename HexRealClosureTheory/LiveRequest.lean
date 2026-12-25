@@ -48,6 +48,8 @@ variable {registry : BaseContext.Registry} {owner target : Context registry}
 variable {K : Type u} [Field K] [LinearOrder K] [DecidableEq K]
 variable [IsStrictOrderedRing K] [IsRealClosed K]
 
+/-- View a semantic model of `inclusion` as a conversion model of its native inclusion, with the
+same target model and value agreement. -/
 private noncomputable def nativeModel {inclusion : Inclusion owner target}
     {original : Model owner K} (model : Inclusion.Model inclusion original) :
     Conversion.Model inclusion.native original where
@@ -79,6 +81,7 @@ theorem Frame.transport?_success (frame : Frame owner) (inclusion : Inclusion ow
   exact ⟨⟨frame.values.map inclusion.value, frame.polynomials.map inclusion.polynomial,
     descriptors⟩, by simp [Frame.transport?, checked]⟩
 
+omit [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K] in
 /-- Every requested value keeps its original meaning in the common target. -/
 theorem Frame.transport?_value {inclusion : Inclusion owner target}
     {original : Model owner K} (model : Inclusion.Model inclusion original)
@@ -87,6 +90,7 @@ theorem Frame.transport?_value {inclusion : Inclusion owner target}
   rw [Frame.transport?_values frame inclusion result produced, List.map_map]
   simp only [Function.comp_def, model.value]
 
+omit [IsStrictOrderedRing K] [IsRealClosed K] in
 /-- Requested polynomials retain their complete interpreted coefficients. -/
 theorem Frame.transport?_polynomial {inclusion : Inclusion owner target}
     {original : Model owner K} (model : Inclusion.Model inclusion original)
@@ -244,7 +248,7 @@ theorem Request.transport?_semantics {target : Context registry}
     (model : Model target K) (owners : Inclusions.Models model maps)
     (frames : List (Frame target)) (produced : Request.transport? request maps = some frames)
     (index : Fin request.length) :
-    let original := (owners.get ⟨index.val, by simpa [Request.owners] using index.isLt⟩).1
+    let original := (owners.get ⟨index.val, by simp [Request.owners]⟩).1
     ∃ frame, frames[index.val]? = some frame ∧
       frame.values.map model.value = (request.frame index).values.map original.value ∧
       frame.polynomials.map (HexPolyTheory.Interpret.interpret model.value model.zero_iff) =
@@ -255,7 +259,7 @@ theorem Request.transport?_semantics {target : Context registry}
       ((request.frame index).descriptors.map fun d => d.root original.value original.zero_iff
         original.one original.add original.sub original.mul original.nat original.sign) := by
   obtain ⟨frame, atIndex, checked⟩ := request.transport?_frame maps frames produced index
-  let interpreted := owners.get ⟨index.val, by simpa [Request.owners] using index.isLt⟩
+  let interpreted := owners.get ⟨index.val, by simp [Request.owners]⟩
   have values := Frame.transport?_value interpreted.2.val (request.frame index) frame checked
   have polynomials := Frame.transport?_polynomial interpreted.2.val (request.frame index) frame checked
   have roots := Frame.transport?_root interpreted.2.val (request.frame index) frame checked
@@ -289,6 +293,11 @@ noncomputable def Collection.model {base : BaseContext.PackedContext registry}
   Shared.Model.ofGather following reference request.owners collection.shared
     (Request.gather?_shared base request collection produced)
 
+/-- If the root `root` is selected by `descriptor` and the request `pre ++ rootRequest root ++ post`
+transports to `frames` along inclusions with canonical models, then the frames at positions
+`pre.length` and `pre.length + 1` are a predecessor with a single refreshed descriptor `fresh` and a
+child with a single value whose meaning is the root selected by `fresh`; that root also equals the
+root selected by `descriptor` in the parent's canonical model. -/
 private theorem root_frames (reader : OwnerReader registry K) {parent target : Context registry}
     (root : Root parent)
     (descriptor : SignDet.Descriptor parent.Value Signature parent.sign parent.signature)
@@ -464,6 +473,10 @@ theorem Collection.enlarge?_models {base : BaseContext.PackedContext registry}
   rw [same]
   exact ⟨returned, parameter, previous, aligned⟩
 
+/-- For an actual enlargement `result` of `original` (with `original.enlarge? = some result`) and
+a shared model `oldModel` of the original collection, there is a shared model of the enlarged
+collection in `Model.next base reference ambient` that sends the new parameter to
+`ambient.inclusion X`, together with a model of the predecessor inclusion with the same target. -/
 private theorem Enlargement.model_exists {base : BaseContext.PackedContext registry}
     {request : Request registry} {original : Collection base request}
     (result : Enlargement original) {following : base.Realization}
@@ -580,6 +593,9 @@ theorem Enlargement.root_agreement {base : BaseContext.PackedContext registry}
     (descriptor : SignDet.Descriptor owner.Value Signature owner.sign owner.signature) : K :=
   descriptor.root model.value model.zero_iff model.one model.add model.sub model.mul model.nat model.sign
 
+/-- If `parent.model? following reference` returns `old`, then at `following.infinitesimal` and
+`Model.next base reference ambient` it returns `old` mapped along
+`Ambient.coefficientHom ambient`. -/
 private theorem canonical_next {base : BaseContext.PackedContext registry}
     {parent : Context registry} (following : base.Realization)
     (reference : Model (Context.ofBase base) K) (ambient : Ambient (Hex.RationalFn K))

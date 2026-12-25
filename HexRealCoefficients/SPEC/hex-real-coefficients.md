@@ -12,8 +12,8 @@ defining polynomials of the coefficient fields; the full list is declared in
 
 Imports:
 
-- `import HexRealCoefficients.Basic` adds the three coefficient handlers
-  (`CommonTactic.dispatch`, `Tactic.single`, `Tactic.supplied`) with the
+- `import HexRealCoefficients.Basic` adds the two coefficient handlers
+  (`CommonTactic.dispatch`, `Tactic.supplied`) with the
   modules they run, the `rcf_constant` registration interface and the
   coefficient constructors below to the univariate `rcf`, and nothing else; a caller that registers its own
   `π` imports this.
@@ -31,6 +31,186 @@ Imports:
 `HexRealCoefficients.Basic` keeps the one-variable, one-quantifier fragment and
 the dyadic `Ioc` domains, and allows closed real constants in the
 coefficients. Integer and rational goals keep the base certificate path.
+
+## Headline correctness theorem
+
+The headline correctness theorem of this library is a family of closing
+lemmas, one for each certificate format that the coefficient handlers replay.
+Each lemma takes the inputs of a Boolean checker and its accepted check. The
+single-generator and registered-constant lemmas then conclude the real
+sentence. The common-field lemmas instead state that the fold over the cells
+is `some true` exactly when the sentence holds, and replay applies the forward
+direction to the fold result the kernel decides. The statements are in
+namespace `Hex.RCF.RealCoefficients`.
+
+```lean
+theorem FieldCells.forall_formula (signs : LiteralSign.Table E) (context : Ctx)
+    (query : RealFormula.Poly n → DensePoly E) (formula : QF n)
+    (radical : RadicalCert E Ctx) (cert : IsolationReplay E Ctx)
+    (rows : FieldRootSigns.Table E Ctx n cert.isolations.intervals.size)
+    (valuation : ℝ → Fin n → ℝ)
+    (atom_eval : ∀ atom x,
+      (interpret (fun x : ℝ => x) (fun _ => Iff.rfl)
+        (Transport.polynomial (Field.value (Field.literalRep p s hw hp)) (query atom))).eval x =
+          atom.eval (valuation x))
+    (accepted : check signs context query formula radical cert rows = true) :
+    OptionFold.allArray (Cell.all cert.isolations.intervals.size)
+      (fun cell => formula.evalSigns (Decision.cellSign (FieldQuery.cached signs)
+        FieldDecision.point query cert (rows.value cert.total) cell)) = some true ↔
+      ∀ x, formula.toProp (valuation x)
+
+theorem FieldBuild.Result.checkForall_sound (data : Result p s hw hp Ctx (n + 1))
+    (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
+    (formula : RealFormula.QF (n + 1)) (context : Ctx)
+    (h : data.checkForall values formula context = true) :
+    ∀ x, formula.toProp
+      (RealFormula.append (fun j => Field.value (Field.literalRep p s hw hp) (values j)) x)
+
+theorem LinearAtoms.check_sound (bounds : Fin n → Bounds) (valuation : Fin n → ℝ)
+    (contained : ∀ i, Contains (bounds i) (valuation i))
+    (formula : QF (n + 1)) (quantifier : Quantifier) (cert : Certificate n)
+    (checked : check bounds formula cert = true) (folded : run formula quantifier cert = some true) :
+    (Prenex.quant quantifier (.matrix formula)).toProp valuation
+
+theorem PolynomialBuild.check_sound (bounds : Fin n → Bounds) (valuation : Fin n → ℝ)
+    (contained : ∀ i, Contains (bounds i) (valuation i))
+    (formula : QF (n + 1)) (quantifier : Quantifier) (cert : Certificate n)
+    (checked : check bounds formula cert = true) (folded : run formula quantifier cert = some true) :
+    (Prenex.quant quantifier (.matrix formula)).toProp valuation
+```
+
+- `FieldCells.forall_formula` and `FieldCells.exists_formula`
+  (`HexRealCoefficients/FieldCells.lean`) cover the common field. The input is
+  a literal sign table and query polynomials over the common field `E`, with a
+  radical certificate, an isolation replay and root-sign rows for the cells.
+  `atom_eval` states that each query polynomial, read at the real value of its
+  field coefficients, evaluates to its atom at the valuation. The check is
+  `FieldCells.check … = true`. The post-condition is that the strict fold over
+  the cells is `some true` exactly when `∀ x, formula.toProp (valuation x)`
+  holds. `exists_formula` is the same statement with `OptionFold.anyArray` and
+  `∃ x`.
+- `FieldBuild.Result.checkForall_sound` and `FieldBuild.Result.checkExists_sound`
+  (`HexRealCoefficients/FieldBuild.lean`) cover one selected-root coordinate.
+  The input is a fixed-field result `data` for the field of one selected root,
+  the coordinates `values` of the parameters in that field and a formula. The
+  check is `data.checkForall values formula context = true` (respectively
+  `checkExists`). The post-condition is `∀ x` (respectively `∃ x`) of the
+  formula at the real values of the coordinates.
+- `LinearAtoms.check_sound` (`HexRealCoefficients/LinearAtomsSoundness.lean`)
+  covers the linear-atom split over registered constants. The input is
+  rational bounds that contain the real values of the coefficient parameters
+  (`contained`), a formula in those parameters and one variable, a quantifier
+  and a certificate. The check is `LinearAtoms.check bounds formula cert =
+  true` together with a fold `run formula quantifier cert = some true`. The
+  post-condition is the quantified sentence at the valuation.
+- `PolynomialBuild.check_sound` (`HexRealCoefficients/PolynomialSoundness.lean`)
+  covers polynomial cells over registered constants, with the same input,
+  check and post-condition shape. It holds independently of the numerical
+  producer, its convergence and any transcendence hypothesis.
+
+The paths, each with the lemma that closes its proof term, are:
+
+- common field (`CommonTactic.dispatch`) → `FieldCells.forall_formula` or
+  `FieldCells.exists_formula`, after `FieldCells.checkIndex_eq` rewrites the
+  indexed check. The coordinates from `CommonTactic.coordinates`
+  (`Field.value rep (values i) = source.valuation i`) and the frontend
+  equivalence carry the verdict to the goal.
+- one selected-root coordinate → `FieldBuild.Result.checkForall_sound` or
+  `FieldBuild.Result.checkExists_sound`, after
+  `FieldBuild.Result.checkForallIndex_eq` or `checkExistsIndex_eq`
+  (`HexRealCoefficients/FieldIndex.lean`) rewrites the indexed check. A source
+  whose one coefficient is a bare `α.toReal` of a selected root, with rational
+  divisor guards, is passed by `CommonTactic.dispatch` to
+  `Tactic.proveSource`, which replays it through `FieldLiteral.proveRefining`.
+- rational lowering → `Hex.RCF.check_sound` (`HexRCF/Soundness.lean`,
+  `cert.check s = true → s.toProp`).
+- registered constants (`Tactic.supplied`), linear-atom split →
+  `LinearAtoms.check_sound`.
+- registered constants, polynomial cells → `PolynomialBuild.check_sound`.
+- registered constants, direct containment → no fixed closing lemma. The
+  inputs are checked rational enclosures of the coefficients and, unless an
+  existential has an explicit equality witness, of its witness, together with
+  the hypotheses used by the source's checked alias equivalence. A registered
+  constant's enclosure comes from its registration's `containment : ∀ δ, 0 <
+  δ → Contains (approximation δ) subject`. Each leaf is closed by `norm_num`,
+  followed by `nlinarith` on any remaining subgoals, over these facts. An
+  existential is closed by `Exists.intro` at the selected witness, applied to
+  the proof of the instantiated body. The
+  kernel checks these proofs like any other proof term.
+- registered constants, reduced target → the closing lemma of the path that
+  closes the reduced target. When the registered-constant handler fails on
+  the original target with a failure that admits a retry, and no shared
+  enclosure is pending, it tries three
+  reductions of that same target in turn, and the first that proves it ends
+  the search. `reduceRational` replaces the
+  eligible closed algebraic subterms whose value is rational by that value,
+  keeping registered subjects, with each equation proved by
+  the exact frontend (`AlgebraicBounds.rational?`); the result is proved by the
+  registered-constant handler again. The other two each call
+  `Relations.reduceLimit?`, one normalizing and one completing squares or
+  quartics, and skip a target whose rewrite could remove a divisor other
+  than a nonzero rational literal that is no registered subject;
+  `solveReduced` proves the rewritten target with the
+  registered-constant handler or, when that declines, with
+  `Hex.RCF.proveRationalGoal`, `CommonTactic.handle` and `Tactic.handle`, in
+  that order. A reduced target can therefore close by direct containment. The
+  proof is transported back along the rewrite.
+- separation of a closed comparison (front end) → for each half, the path
+  above that `Hex.RCF.proveGoal` selects for that half, which may be direct
+  containment. `Purify.Standard.lt_trans` composes the halves into a strict
+  comparison, and for a non-strict comparison or a disequality
+  `Purify.Standard.le_of_lt`, `ne_of_lt` or `ne_of_gt` concludes the goal.
+
+`HexRealCoefficients.Tactic` registers no handler. The supported import
+surfaces are `HexRealCoefficients.Basic` and `HexRealCoefficients`, and both
+register `CommonTactic.dispatch`. When its common-field frontend declines
+before preparing the target, it calls `Tactic.handle`; when it declines after a
+successful preparation, it calls `Tactic.proveSource` on the prepared source;
+an unsupported preparation declines.
+
+A refutation on the selected-root path closes on
+`FieldBuild.Result.forall_formula` or `FieldBuild.Result.exists_formula`
+(`HexRealCoefficients/FieldIndex.lean`).
+
+There is no single theorem because the paths replay different certificates
+over different carriers. These are a common number field with authenticated
+coordinates, the field of one selected root, rational enclosures of
+registered constants, and the rational certificates of `HexRCF`. Each
+handler's frontend (reification, purification and coordinate transport) is a
+metaprogram, and the `rcf` dispatcher checks its assembled proof against the
+original goal in the kernel. The end-to-end post-condition of the handlers is
+that a goal they close is true. The kernel enforces it: the dispatcher checks
+each proof a handler returns against its target, as in
+[hex-real-tactic](../../HexRealTactic/SPEC/hex-real-tactic.md#headline-correctness-theorem).
+
+Supporting lemmas on the common-field path are
+`CommonPresentation.checkPolynomials_sound`,
+`CommonPresentation.generator_eval`, `Field.literalRep_mk`,
+`Field.literalRep_real`, `FieldCells.checkIndex_eq`,
+`FieldCells.signs_checked`, `FieldCells.specialize`,
+`FieldQuery.cachedIndex_eq`, and `SquareRoot.selected` and
+`RationalRoot.selected` for the selected roots. The specialization of a
+polynomial at an authenticated real map evaluates by
+`RepresentationSpecialize.polynomial_eval`.
+
+Outside the `rcf` paths, the nested exporter of the
+[tower samples](#tower-samples), which no handler reaches, has a completeness
+theorem, `Hex.RealClosure.Tower.Live.Collection.realizeClaimsWith`
+(`adapters/HexRealClosureTheory/SampleExport.lean`). Its inputs are a
+collection, a lawful shared model of it, the final context's packings, and
+successful native checks of the final-context claims and of each owner's
+claims. It concludes that one reader satisfies the laws of
+`Collection.realizeReplayWith` for the obligations the checker reached, that
+the final-context claims hold at that reader, and that each owner's claims hold
+at the reader pulled back through that owner's retained inclusion.
+`Collection.realizeClaims` and `Collection.realizeReconciledClaims` specialize
+it to an actual ordered or reconciled gather, building the model from the
+successful gather.
+
+The scan in `reports/bench-results/hex-real-coefficients-headline-scan/`
+records which of these theorems occur in the types and values of sample
+proofs and of the auxiliary declarations they reach; the attribution
+of each to a proof step rests on the source cited above.
 
 ## Coefficient grammar
 
@@ -125,7 +305,7 @@ used; in particular a registered power beyond the exponent guard, such as
 shared occurrence, such as a purely algebraic coefficient, is never split.
 Splitting loses the bounds of the whole subterms (`(late - 3) ^ 2 + 1` encloses
 more tightly than its expansion), which is why it is only a fallback; the
-algebraic handlers never split. The result is a `RealFormula.Prenex` sentence with parameters
+algebraic handler `CommonTactic.dispatch` never splits. The result is a `RealFormula.Prenex` sentence with parameters
 ordered before the bound variable, the fixed valuation `ρ` of the parameters,
 the ordered divisor guards, and a kernel proof of
 `Prenex.toProp formula ρ ↔ goal`. Bounded domains become the guard atoms
@@ -133,7 +313,8 @@ the ordered divisor guards, and a kernel proof of
 
 ## Algebraic coefficients
 
-The algebraic handler (`CommonTactic.lean`) proceeds as follows.
+The common-field frontend of `CommonTactic.dispatch` (`CommonTactic.lean`)
+proceeds as follows.
 
 1. **Authenticate each generator** as a selected real root: a defining
    polynomial with an isolating square whose replay fixes one embedding. A
@@ -238,14 +419,16 @@ The algebraic handler (`CommonTactic.lean`) proceeds as follows.
    unproved.
 5. **Replay.** On the common-field route the kernel decides
    `FieldCells.checkIndex`, which `checkIndex_eq` rewrites to
-   `FieldCells.check … = true`; `FieldCells.forall_formula` and
-   `FieldCells.exists_formula` turn this into
+   `FieldCells.check … = true`, and decides that the fold over the cells is
+   `some true`; the forward direction of `FieldCells.forall_formula` or
+   `FieldCells.exists_formula` turns this into
    `∀ x, formula.toProp (valuation x)` or `∃ x, …` at the authenticated real
    values, and the frontend equivalence gives the goal. On the single-generator
-   route (`Tactic.single`, `Environment.prove`, both through
+   route (`Tactic.proveSource`, which `CommonTactic.dispatch` calls for one bare
+   selected-root coordinate, and `Environment.prove`, both through
    `FieldLiteral.proveRefining`) the kernel decides
    `FieldBuild.Result.checkForallIndex` or `checkExistsIndex` instead
-   (`checkForallIndex_eq`), and `FieldBuild.Result.checkForall_sound` or its
+   (`checkForallIndex_eq`, `checkExistsIndex_eq`), and `FieldBuild.Result.checkForall_sound` or its
    existential form gives the sentence. `Environment.proveReplay`, which the
    tactic does not call, decides `Replay.check … = .ok true` and applies
    `Replay.check_sound`.
@@ -761,10 +944,14 @@ adjacent points, and the separation check and the pair enumeration each take
 reduction of the separation check, the sortedness check and the enumeration
 took about 43, 14 and 32 ms, against 396, 123 and 2 321 ms for an all-pairs
 separation check, `List.Pairwise` and a filter of all `(2k + 1)(2r + 1)` pairs
-of cells. At `k = 4` and `r = 8` the three steps take about 15 ms (78 ms
-before), against about 12 s of kernel time for the whole goal
-`∀ x, x ^ 2 - π > 0 ∨ x ^ 2 - 4π < 0 ∨ x < 2 ∨ x = 1/7 ∨ …`, which has these
-`k` and `r`.
+of cells; at `k = 4` and `r = 8` the three steps took about 15 ms (78 ms
+before). These are observations from #11700 (medians of three runs on one core),
+not a retained benchmark. A goal of this shape, reconstructed from the description
+since the goal of #11700 is not recorded,
+`∀ x, x ^ 2 - π > 0 ∨ x ^ 2 - 4π < 0 ∨ x < 2 ∨ x = 1/7 ∨ … ∨ x = 7/7`, whose
+carrier roots are `±√π` and `±2√π` (`k = 4`) and whose rational points are `2` and
+`i/7` for `i = 1, …, 7` (`r = 8`), took 9.9 s of kernel time in one run
+(`reports/data/hex-real-coefficients-p4-remeasure.json`, case `K4`).
 
 A universal statement whose body is a disjunction, with linear atoms beside
 other atoms and no retained caller hypotheses, that the rules below do not
@@ -801,9 +988,12 @@ coefficient of the dividend and the divisor) and the monomials within the degree
 box those steps allow. The estimate is `d` times that bound times the products per
 step, times `d + 1` times the largest coefficient bit size. It is an estimate,
 not a bound: `DensePoly.pseudoDivMod` also multiplies stored powers of the leading
-coefficient with each other, and rational sizes can grow faster. On the measured chains
-a division estimated at 4.5·10^9 took 0.8 s and one at 1.2·10^9 took 0.17 s; the
-largest estimate among the existing tests is 4.5·10^9. The hard stop: every division
+coefficient with each other, and rational sizes can grow faster. On the chains
+measured in #11800, the time from a division estimated at 4.5·10^9 to the next guard
+call, which includes some work besides the division, was 0.83 s (one sample), and at
+1.2·10^9 it was 165 and 166 ms (two samples); these are observations, not a retained
+benchmark. The largest estimate among the existing tests that must prove is 4.5·10^9;
+the guard-rejection test exceeds the limit on purpose. The hard stop: every division
 runs as `DensePoly.positivePseudoDivWith` with `MvPoly.mulM`, which polls heartbeats and
 cancellation (`Finite.chainTick`) before every coefficient multiplication and, within a
 product with no one-term factor and at least 32 term products, before each row or heap
@@ -842,10 +1032,20 @@ the atoms, the radical, computed by `PolynomialRadical.build` whose multivariate
 is not guarded (#11790), and each chain's initial product `f * p'`, one
 multiplication of the inputs; certificate replay also multiplies unguarded.
 `PolynomialBuild.buildResultM_pure` and `LinearAtoms.buildM_pure` show that the
-guarded construction builds the same certificates.
-For `m = 8, 16, 32` equalities the tactic took 1.9, 2.2 and 3.7 s on this
-split, against 2.2, 3.8 and 9.7 s before for the failed direct search followed
-by purification and `virtual_subst` (medians of three paired runs on one core).
+guarded construction builds the same certificates in `Id` with the no-op guard
+`fun _ _ => pure ()` and the default no-op `tick := pure ()`; their statements cover
+only that specialization.
+For `∀ x, x ^ 2 - π > 0 ∨ x < 2 ∨ x = 1/7 ∨ … ∨ x = m/7` with `m = 8, 16, 32`
+equalities, goals reconstructed from the description since those of #11619 are not
+recorded, the sum of Lean's cumulative profiler categories other than `import` (which
+still includes elaboration, kernel checking, interpretation, among it about 0.15 s of
+imported initializers, compilation and linting) was 1.8, 2.2 and 3.3 s on this split in
+one run each
+(`reports/data/hex-real-coefficients-p4-remeasure.json`, cases `L8`, `L16`, `L32`).
+In total tactic time, a different scope, the failed direct search followed by
+purification and `virtual_subst` took 2.2, 3.8 and 9.7 s before the split, against
+1.9, 2.2 and 3.7 s for the split in the same measurement (#11619, medians of three paired runs on one core; not a
+retained benchmark).
 
 ```lean
 example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 1 < x ∧ x < 2 := by rcf
@@ -892,10 +1092,18 @@ sources. Mathlib's `ring`, which `nlinarith` uses for its certificate,
 normalises an expression as a tree, so a source with shared subterms would cost
 its unshared size: for `∀ x, x ^ 2 + s_d > 0` with `s_0 = π` and `s_{k+1} = s_k
 + s_k` (a source of `d + 1` distinct subterms), the certificate proof over the
-sources has 75 387, 272 137 and 1 059 377 objects at `d = 6, 8, 10` and takes
-283, 627 and 3 706 ms to build and check; over coefficient variables it has
-about 10 800 objects at every depth and takes 161, 111 and 113 ms (medians of
-three paired runs on one core). When the variables lose a relation the proof
+sources had 75 387, 272 137 and 1 059 377 objects at `d = 6, 8, 10` and took
+283, 627 and 3 706 ms to build and check, against about 10 800 objects and 161, 111
+and 113 ms over coefficient variables (#11611, medians of three paired runs on one
+core; not a retained benchmark). In a later run with a different scope, which
+the #11611 figures cannot be compared with, the current tactic proves each goal of
+this family, built in MetaM with shared subterms by a driver of our own (the drivers
+of #11611 are not recorded), over coefficient variables without the retry:
+`Hex.RCF.proveGoal`, the whole of `Hex.RCF.checkProof` (term sharing, goal
+agreement, dependency checks and the kernel check) and adding the result as a
+theorem took 254, 257 and 265 ms in one run each, and the values of the declarations it adds have 13 609,
+14 131 and 14 677 expression objects in total
+(`reports/data/hex-real-coefficients-p4-remeasure.json`, cases `S6`, `S8`, `S10`). When the variables lose a relation the proof
 needs, such as `π ^ 2 = π · π` between the coefficients `π` and `π ^ 2`, the
 statement over the sources is tried next, as before, after a failure of the
 request in the first attempt, the maximum recursion depth included. Both attempts share the caller's heartbeat budget, so heartbeat
@@ -905,7 +1113,8 @@ type-correct, which replacement inside a dependent argument can produce, fails
 inside the first attempt. The retry keeps `ring`'s unshared cost; a goal that
 needs it, or fails, pays for the first attempt as well. On the conformance
 suites and the real-coefficient goals of the `rcf` usefulness corpus the retry
-ran 23 times in 94 direct searches and proved none of them.
+ran 23 times in 94 direct searches and proved none of them (#11611, one
+instrumented run with an uncommitted counter; not retained).
 
 With finite enclosures the procedure is incomplete: it cannot decide a
 relation that needs an exact identity between constants, beyond the polynomial
@@ -942,6 +1151,18 @@ count into an ordinary real witness for the interpreted shared formula;
 transport to the original goal uses the checked source equivalence.
 Infinitesimals stay internal: a real existential is concluded only after the finite constraints
 at the sample are realized at an ordinary real point.
+
+## Conformance
+
+The `core` profile is `conformance/HexRealCoefficients/Conformance.lean`
+([SPEC/testing.md § Per-library module contract](../../SPEC/testing.md#per-library-module-contract)).
+Its oracle, which [§ Oracle strategy](../../SPEC/testing.md#oracle-strategy)
+leaves to each library SPEC, is none, in mode `always`: the library
+emits no fixtures, and each expected value is derived from the contract above
+or the documented interface of the operation (a sign, a root, a field identity
+or a named diagnostic), not from an external tool or from running the
+operation. The module's docstring lists the covered operations, properties and edge
+cases, most of whose checks are in the `conformance/HexRCF` modules it names.
 
 ## Library boundary
 

@@ -139,7 +139,7 @@ theorem matrix_correct (formula : RealFormula.QF (n+1)) (generator : ℝ)
       RealFormula.append values x := by
     funext i
     by_cases present : i.val < n <;>
-      simp [RealFormula.append, Function.comp_def, present]
+      simp [RealFormula.append, present]
   rw [same]
 
 /-- A true matrix row in the actual fixed-field presentation holds at the

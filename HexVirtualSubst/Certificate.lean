@@ -1269,9 +1269,10 @@ def Proposal.admissible (n : Nat) (budget : Budget) (p : Proposal) : Bool :=
 namespace Kernel
 
 /-- Accept the proposal `p` as the elimination of the last coordinate of `φ`
-(arity `n + 1`) under `q`, when its output has arity `n`, is within the node
-and term budgets, and is the exact output rewritten by its trace, or
-sign-equivalent to it. -/
+(arity `n + 1`) under `q` when its output is valid at arity `n` and fits the
+node and term budgets, its trace fits `maxSteps`, and elimination and trace
+replay succeed. The output must equal the replay result syntactically or agree
+with it on all rows of the normalized sign table, within `maxRows`. -/
 noncomputable def checkElim (q : Quantifier) (n : Nat) (φ : Formula) (p : Proposal)
     (budget : Budget := {}) (maxRows : Nat := 100000) : Bool :=
   match elimQuant q n φ budget with
@@ -1316,7 +1317,9 @@ within `maxRows`, after normalizing both formulas' atom polynomials. -/
 
 /-- Check a certificate for the prefix `qs` over the free arity `n`: one
 proposed output per quantifier, in prefix order (the outermost quantifier's
-output first). Returns the outermost output. -/
+output first). On acceptance, returns the outermost proposal's output. With an
+empty prefix and certificate, returns the input matrix if it is valid at arity
+`n`. -/
 def checkPrefix (n : Nat) (qs : List Quantifier) (φ : Formula) (cert : List Proposal)
     (budget : Budget := {}) (maxRows : Nat := 100000) : Option Formula :=
   match qs, cert with
@@ -1460,14 +1463,15 @@ first failure from the inside out. -/
       · simp only [List.foldl_append, List.foldl_cons, List.foldl_nil]
         cases List.foldl (checkStep budget maxRows) _ ss <;> rfl
 
-/-- Why `checkPrefix` rejects a certificate: the first failing step, innermost
-first, as its coordinate and reason. `replayBudget` means the sign table
-exceeds `maxRows`; `certificateRejected` means the proposal disagrees with the
-exact output on some sign assignment or its trace does not apply. The steps are
-checked in one innermost-first pass; unless the failing proposal fails the
-checks that do not depend on the elimination (`Proposal.admissible`), its
-elimination and trace are then replayed once more for the reason. A diagnostic only; nothing is proved about
-it. -/
+/-- Why `checkPrefix` rejects a certificate. Returns `none` for an accepted
+certificate. A length mismatch reports the arity reached after the matching
+outer prefix, with `certificateRejected`. If the lengths match, an invalid
+matrix reports the expected matrix arity, with `malformed`. Otherwise the first failing step,
+checked innermost first, reports its coordinate and either the eliminator's
+decline reason or the proposal's rejection reason. For an admissible proposal
+(`Proposal.admissible`), the diagnostic reruns the elimination and, if it
+succeeds, attempts the trace replay again. A diagnostic only; nothing is proved
+about it. -/
 def failure (n : Nat) (qs : List Quantifier) (φ : Formula) (cert : List Proposal)
     (budget : Budget := {}) (maxRows : Nat := 100000) : Option (Nat × Reason) :=
   match checkSteps n qs φ cert budget maxRows with
@@ -1743,9 +1747,9 @@ def produceSteps {m : Type → Type} [Monad m] (tick : m Unit) (φ : Formula) (b
     | .declined _ => pure none
 
 /-- Produce a certificate for the prefix `qs` in prefix order, running `tick`
-before each elimination and each replay check: eliminate innermost first,
-simplifying each output, and keep the exact output when the simplification
-would exceed the replay budget. Returns `none` when an elimination declines. The quantifiers
+before each elimination and each replay check: eliminate innermost first, try
+the simplified output with an empty trace, and keep the exact output when the
+check rejects the simplification. Returns `none` when an elimination declines. The quantifiers
 run innermost first from a list (`produceSteps`), at constant native stack in
 the compiled `Id` and `EIO` specializations. -/
 def produceM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (qs : List Quantifier)
@@ -1753,10 +1757,11 @@ def produceM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (qs : List 
     m (Option (List Proposal)) :=
   produceSteps tick φ budget maxRows [] (qs.zipIdx n).reverse
 
-/-- Produce a certificate for the prefix `qs` in prefix order: eliminate
-innermost first, simplifying each output, and keep the exact output when the
-simplification would exceed the replay budget. Returns `none` when an
-elimination declines. -/
+/-- Produce one proposal per quantifier of `qs`, in prefix order. Each step
+eliminates innermost first, tries the simplified output with an empty trace,
+and keeps the exact output when the check rejects the simplification. Returns
+`none` when an elimination declines. An empty prefix returns `some []` without
+validating the matrix. -/
 def produce (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget := {})
     (maxRows : Nat := 100000) : Option (List Proposal) :=
   Id.run (produceM (pure ()) n qs φ budget maxRows)

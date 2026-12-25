@@ -31,6 +31,9 @@ namespace Hex.RealClosure.CoefficientMap
 attribute [local instance 2000] Field.toGrindField
 variable {F G : Type} [Field F] [DecidableEq F] [Field G] [DecidableEq G]
 
+omit [DecidableEq G] in
+/-- If every stored coefficient of `p` lies in the domain of `interpretation`, then every
+coefficient of `p.derivative` does. -/
 private theorem regular_derivative (interpretation : RealClosure.CoefficientMap F G)
     (p : Hex.DensePoly F)
     (regular : ∀ i < p.size, (p.coeff i) ∈ interpretation.domain) :

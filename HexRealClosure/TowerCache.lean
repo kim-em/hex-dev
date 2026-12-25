@@ -39,6 +39,10 @@ structure InclusionCache (target : Context registry) : Type 1 where
   /-- Candidate generator values in `target`, tried when matching a root. -/
   candidates : List target.Value := []
 
+/-- Try the candidate values in order against the root constraints and return the first match.
+A candidate in `seen` is skipped. Otherwise the candidate is tried and, if it does not match, so
+is its negation unless that is the candidate itself or is in `seen`; if neither matches, the
+values tried are added to `seen` before the search continues. -/
 private def findCachedRoot {target : Context registry}
     {descriptor : SignDet.Descriptor target.Value Signature target.sign target.signature}
     (constraints : RootConstraints target descriptor) (seen : List target.Value) :

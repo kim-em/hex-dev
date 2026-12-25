@@ -33,6 +33,9 @@ namespace Hex.RealClosure.BaseContext
 
 open OrderedFn OrderedFn.Oracle
 
+/-- The coefficient arrays of `f`, numerator first and denominator second.
+`RealModel.eval_interpret` reads `Prod.fst` as the numerator and `Prod.snd` as the denominator
+through `fraction_arrays`. -/
 private def fractionParts {K : Type} [Lean.Grind.Field K] [DecidableEq K]
     (f : RationalFn K) : Array K × Array K := (f.num.coeffs, f.den.coeffs)
 
@@ -52,11 +55,11 @@ theorem RealModel.eval_interpret {K : Type} [g : Lean.Grind.Field K] [DecidableE
     (τ : ℝ) (f : RationalFn K) :
     letI : Field K := HexPolyTheory.fieldOfGrind
     Real.eval hom τ (modelFraction HexPolyTheory.toGrind_fieldOfGrind f) =
-      (HexPolyTheory.Interpret.interpret hom (fun a => map_eq_zero hom) f.num).eval τ /
-        (HexPolyTheory.Interpret.interpret hom (fun a => map_eq_zero hom) f.den).eval τ := by
-  letI : Field K := HexPolyTheory.fieldOfGrind
+      (HexPolyTheory.Interpret.interpret hom (fun _ => map_eq_zero hom) f.num).eval τ /
+        (HexPolyTheory.Interpret.interpret hom (fun _ => map_eq_zero hom) f.den).eval τ := by
+  let : Field K := HexPolyTheory.fieldOfGrind
   have polynomial (p : DensePoly K) :
-      HexPolyTheory.Interpret.interpret hom (fun a => map_eq_zero hom) p =
+      HexPolyTheory.Interpret.interpret hom (fun _ => map_eq_zero hom) p =
         (HexPolyTheory.toPolynomial p).map hom := by
     ext i
     rw [HexPolyTheory.Interpret.coeff_interpret, Polynomial.coeff_map,
@@ -77,9 +80,9 @@ theorem RealModel.evalHom_interpret {K : Type} [g : Lean.Grind.Field K] [Decidab
       Real.RelativeTranscendence hom τ) (f : RationalFn K) :
     letI : Field K := HexPolyTheory.fieldOfGrind
     RealModel.evalHom HexPolyTheory.toGrind_fieldOfGrind transcendental f =
-      (HexPolyTheory.Interpret.interpret hom (fun a => map_eq_zero hom) f.num).eval τ /
-        (HexPolyTheory.Interpret.interpret hom (fun a => map_eq_zero hom) f.den).eval τ := by
-  letI : Field K := HexPolyTheory.fieldOfGrind
+      (HexPolyTheory.Interpret.interpret hom (fun _ => map_eq_zero hom) f.num).eval τ /
+        (HexPolyTheory.Interpret.interpret hom (fun _ => map_eq_zero hom) f.den).eval τ := by
+  let : Field K := HexPolyTheory.fieldOfGrind
   rw [RealModel.evalHom_apply]
   exact RealModel.eval_interpret hom τ f
 
@@ -90,20 +93,20 @@ theorem RealModel.eval_X {K : Type} [g : Lean.Grind.Field K] [DecidableEq K]
     letI : Field K := HexPolyTheory.fieldOfGrind
     Real.eval hom τ (modelFraction HexPolyTheory.toGrind_fieldOfGrind
       (RationalFn.X : RationalFn K)) = τ := by
-  letI : Field K := HexPolyTheory.fieldOfGrind
+  let : Field K := HexPolyTheory.fieldOfGrind
   rw [RealModel.eval_interpret]
-  have numerator : HexPolyTheory.Interpret.interpret hom (fun a => map_eq_zero hom)
+  have numerator : HexPolyTheory.Interpret.interpret hom (fun _ => map_eq_zero hom)
       (RationalFn.X : RationalFn K).num = Polynomial.X := by
     ext i
     simp only [HexPolyTheory.Interpret.coeff_interpret, RationalFn.X, RationalFn.ofPoly,
       DensePoly.coeff_monomial, Polynomial.coeff_X]
     by_cases same : i = 1
     · simp only [same, ↓reduceIte, hom.map_one]
-    · simp only [same, Ne.symm same, ↓reduceIte]
+    · simp only [same, ↓reduceIte]
       exact hom.map_zero
-  have denominator : HexPolyTheory.Interpret.interpret hom (fun a => map_eq_zero hom)
+  have denominator : HexPolyTheory.Interpret.interpret hom (fun _ => map_eq_zero hom)
       (RationalFn.X : RationalFn K).den = 1 := by
-    exact HexPolyTheory.Interpret.interpret_one hom (fun a => map_eq_zero hom) hom.map_one
+    exact HexPolyTheory.Interpret.interpret_one hom (fun _ => map_eq_zero hom) hom.map_one
   rw [numerator, denominator, Polynomial.eval_X, Polynomial.eval_one, div_one]
 
 /-- Retaining the formal variable commutes with real evaluation when the
@@ -123,8 +126,8 @@ theorem RealModel.evalHom_map {K L : Type}
     RealModel.evalHom HexPolyTheory.toGrind_fieldOfGrind targetTranscendental
       (map.rationalFunctions.value f) =
         RealModel.evalHom HexPolyTheory.toGrind_fieldOfGrind sourceTranscendental f := by
-  letI : Field K := HexPolyTheory.fieldOfGrind
-  letI : Field L := HexPolyTheory.fieldOfGrind
+  let : Field K := HexPolyTheory.fieldOfGrind
+  let : Field L := HexPolyTheory.fieldOfGrind
   have polynomial (p : DensePoly K) :
       HexPolyTheory.Interpret.interpret following (fun a => map_eq_zero following)
         (DensePoly.Interpret.map map.value map.zero p) =
@@ -149,7 +152,7 @@ theorem RealContext.provider_unique {registry : Registry} {K : Type}
     (τ σ : ℝ)
     (left : ∀ δ, 0 < δ → Contains ((registry key).get present δ) τ)
     (right : ∀ δ, 0 < δ → Contains ((registry key).get present δ) σ) : τ = σ := by
-  letI : Field K := HexPolyTheory.fieldOfGrind
+  let : Field K := HexPolyTheory.fieldOfGrind
   let child := parent.constant key present sp ap
   let formalX : RationalFn K := RationalFn.X
   have contains (x : ℝ)
@@ -164,6 +167,9 @@ theorem RealContext.provider_unique {registry : Registry} {K : Type}
     (Contains.endpoints_tendsto (fun n => contains τ left (Real.precision n)) widths).1
     (Contains.endpoints_tendsto (fun n => contains σ right (Real.precision n)) widths).1
 
+/-- Chain form of `RealContext.provider_unique`: if `registry key = some bounds` and both `τ` and
+`σ` lie in `bounds δ` for every positive `δ`, then `τ = σ`, given the termination witnesses `sp`
+and `ap` for the chain's attempts at that provider. -/
 private theorem RealChain.provider_unique {registry : Registry} {K : Type}
     [Lean.Grind.Field K] [DecidableEq K]
     {approx : K → Rat → Bounds} {sign : K → Int}
@@ -239,8 +245,8 @@ theorem RealChain.Realization.subsequence
         | some previousMap =>
           simp only [found, Option.map_some, Option.some.injEq] at produced
           subst map
-          letI : Field A := HexPolyTheory.fieldOfGrind
-          letI : Field B := HexPolyTheory.fieldOfGrind
+          let : Field A := HexPolyTheory.fieldOfGrind
+          let : Field B := HexPolyTheory.fieldOfGrind
           change RealModel.evalHom HexPolyTheory.toGrind_fieldOfGrind transcendental
             (previousMap.rationalFunctions.value a) =
               RealModel.evalHom HexPolyTheory.toGrind_fieldOfGrind sourceTranscendental a

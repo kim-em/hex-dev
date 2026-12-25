@@ -200,6 +200,10 @@ theorem eventually_left (q : ℝ[X]) (r : ℝ) :
   exact mem_nhdsLT_iff_exists_Ioo_subset.mpr ⟨r - η, sub_lt_self r hη,
     fun x hx => near x hx.1 hx.2 q (List.mem_singleton_self q)⟩
 
+/-- If `q` is asymptotically equivalent along `l` to its leading term
+`q.leadingCoeff * x ^ q.natDegree`, and `x ^ q.natDegree` is eventually nonzero, then `q`
+eventually has the sign of its leading term. For nonzero `q`, the difference is eventually
+at most half the absolute value of the leading term. -/
 private theorem eventually_lead (q : ℝ[X]) (l : Filter ℝ)
     (equivalent : (fun x => q.eval x) ~[l] fun x => q.leadingCoeff * x ^ q.natDegree)
     (power : ∀ᶠ x in l, x ^ q.natDegree ≠ 0) :
@@ -267,7 +271,7 @@ theorem exists_atBot_nhds (Q : List ℝ[X]) :
 
 /-- A polynomial with no root in a preconnected set has the same sign at any
 two of its points. -/
-theorem sign_eq_of_rootFree (q : ℝ[X]) {s : Set ℝ} (connected : IsPreconnected s)
+private theorem sign_eq_of_rootFree (q : ℝ[X]) {s : Set ℝ} (connected : IsPreconnected s)
     (rootFree : ∀ y ∈ s, q.eval y ≠ 0) {x y : ℝ} (hx : x ∈ s) (hy : y ∈ s) :
     SignType.sign (q.eval x) = SignType.sign (q.eval y) := by
   have image := connected.image (fun t => q.eval t) q.continuous.continuousOn

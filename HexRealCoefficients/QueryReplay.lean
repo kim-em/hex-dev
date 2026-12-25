@@ -27,6 +27,8 @@ and coverage proves that both functions agree at every demanded key. -/
 noncomputable def sign (lookup : E → Option Int) (read : E → ℝ) (x : E) : Int :=
   (lookup x).getD (SignType.sign (read x) : Int)
 
+/-- When every recorded sign is the sign of the real value, `sign` is the sign of the real
+value at every key. -/
 theorem sign_spec (lookup : E → Option Int) (read : E → ℝ)
     (sound : ∀ x value, lookup x = some value → value = (SignType.sign (read x) : Int))
     (x : E) : sign lookup read x = (SignType.sign (read x) : Int) := by
@@ -34,11 +36,7 @@ theorem sign_spec (lookup : E → Option Int) (read : E → ℝ)
   | none => simp only [sign, found, Option.getD_none]
   | some value => simpa only [sign, found, Option.getD_some] using sound x value found
 
-/-- A recorded entry is what `cached` returns. -/
-theorem cached_of_some {lookup : E → Option Int} {x : E} {v : Int}
-    (h : lookup x = some v) : cached lookup x = v := by
-  simp only [cached, h]
-
+/-- At a key that the lookup covers, `cached` agrees with `sign`. -/
 theorem cached_eq (lookup : E → Option Int) (keys : List E)
     (coverage : covered lookup keys = true) (x : E) (member : x ∈ keys)
     (read : E → ℝ) : cached lookup x = sign lookup read x := by
@@ -49,6 +47,8 @@ theorem cached_eq (lookup : E → Option Int) (keys : List E)
 
 variable [Zero E] [DecidableEq E]
 
+/-- When every recorded sign is the sign of the real value, a nonempty polynomial accepted
+by `leading` has a leading coefficient with nonzero real value (`Transport.Leading`). -/
 theorem leading_spec (lookup : E → Option Int) (read : E → ℝ)
     (sound : ∀ x value, lookup x = some value → value = (SignType.sign (read x) : Int))
     (q : DensePoly E) (accepted : leading lookup q = true) :
@@ -130,6 +130,7 @@ theorem checked {C : Type v} [DecidableEq C] (lookup : E → Option Int)
     (fun r member => leading_spec lookup read sound r
       (Array.all_eq_true_iff_forall_mem.mp remainders r member)) accepted
 
+/-- If a sign demanded by the certificate is missing from the lookup, `check` rejects. -/
 theorem missing_rejects {C : Type v} [DecidableEq C]
     (lookup : E → Option Int) (context : C) (head test : DensePoly E)
     (a b : Endpoint E) (value : Int) (cert : TarskiCertificate E E C)

@@ -40,6 +40,8 @@ private def replayDecEq {E : Type} [Zero E] [DecidableEq E]
 private instance {E : Type} [Zero E] [DecidableEq E] :
     DecidableEq (SignDet.Replay E Signature) := replayDecEq
 
+/-- Decide equality of descriptors from their raw data and evidence. The raw contexts are not
+compared: `RawDescriptor.check_eq` shows that both are determined by the shared binding. -/
 private def descriptorDecEq {E : Type} [Zero E] [DecidableEq E] [One E] [Add E]
     [Sub E] [Mul E] [NatCast E] {sign : E → Int} {binding : Signature} :
     DecidableEq (SignDet.Descriptor E Signature sign binding) := fun left right =>

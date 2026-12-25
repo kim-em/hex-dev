@@ -106,6 +106,7 @@ common target model. -/
     | zero => exact ⟨original, model, aligned⟩
     | succ n => exact ih ⟨n, Nat.lt_of_succ_lt_succ valid⟩
 
+omit [DecidableEq R] [IsStrictOrderedRing R] in
 /-- Later inclusion preserves every original owner's model, with the same
 order of indices as the immutable owner collection. -/
 theorem Inclusions.Models.extend_original {source destination : Context registry}
@@ -125,6 +126,7 @@ theorem Inclusions.Models.extend_original {source destination : Context registry
       rfl
     | succ n => exact ih ⟨n, Nat.lt_of_succ_lt_succ valid⟩
 
+omit [DecidableEq R] [IsStrictOrderedRing R] in
 /-- Lifting a coherent family retains each original owner with exactly the
 same ordered field embedding, in its original index position. -/
 theorem Inclusions.Models.map_original {destination : Context registry}
@@ -143,6 +145,7 @@ theorem Inclusions.Models.map_original {destination : Context registry}
     | zero => rfl
     | succ n => exact ih ⟨n, Nat.lt_of_succ_lt_succ valid⟩
 
+omit [DecidableEq R] [IsStrictOrderedRing R] in
 /-- Each retained original value has its original interpretation in the one
 common target model. -/
 theorem Inclusions.Models.value {destination : Context registry}
@@ -154,6 +157,7 @@ theorem Inclusions.Models.value {destination : Context registry}
   exact (congrArg (fun m : Tower.Model destination R =>
     m.value ((maps.get index).value a)) entry.2.property).symm.trans (entry.2.val.value a)
 
+omit [IsStrictOrderedRing R] in
 /-- Every polynomial shares its owner's checked coefficient interpretation. -/
 theorem Inclusions.Models.polynomial {destination : Context registry}
     {contexts : List (Context registry)} {maps : Inclusions destination contexts}

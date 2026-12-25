@@ -7,6 +7,7 @@ module
 
 public import HexRealClosureTheory.TransportInventory
 public import HexRealClosureTheory.TransportSample
+public import HexRealClosureTheory.Sign
 public import HexRealClosure.TowerPolynomial
 public import HexRealClosure.TowerCatalog
 public import HexRealClosure.Packing
@@ -27,21 +28,14 @@ variable {G : Type} [Field G] [LinearOrder G] [DecidableEq G] [IsStrictOrderedRi
 
 namespace Sample
 
-/-- An ordered field element has integer sign zero exactly when it is zero. -/
-theorem signCast_eq_zero {K : Type} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
-    (x : K) : ((SignType.sign x : Int)) = 0 ↔ x = 0 := by
-  constructor
-  · intro h
-    apply sign_eq_zero_iff.mp
-    cases hs : SignType.sign x <;> simp_all
-  · rintro rfl
-    simp
-
 /-- A frozen selected-root replay over `parent`: a checked descriptor with
 checked joint signs for further queries. -/
 structure Frozen (parent : Context registry) where
+  /-- The checked descriptor of the selected root. -/
   descriptor : Descriptor parent.Value Signature parent.sign parent.signature
+  /-- The further query polynomials whose signs at the root are recorded. -/
   queries : List parent.Poly
+  /-- The checked joint signs of `queries` at the descriptor's root. -/
   signs : SelectedSigns descriptor queries
 
 /-- The frozen replay's sign condition holds at exactly one real root of the
@@ -65,6 +59,13 @@ descriptor's own retained replay. -/
     Transport.Inventory.replay replay.descriptor.raw.head replay.descriptor.raw.lower
       replay.descriptor.raw.upper replay.descriptor.raw.queries replay.descriptor.evidence
 
+/-- If `domain` contains `0`, `1` and every natural-number cast, is closed under addition,
+subtraction and multiplication, and `read` preserves these constants, casts and operations on
+`domain` (`closed`), and every entry of `replay.inventory` belongs to `domain`, has its native sign
+under `read` and is read as zero exactly when it is zero (`agreement`), then `read` realizes the
+frozen replay: exactly one root in the real closed field `G` of the interpreted head in the
+interpreted interval has the descriptor's signs on its interpreted queries followed by the recorded
+signs of `replay.queries`. -/
 theorem Frozen.realized {parent : Context registry} (replay : Frozen parent)
     {read : parent.Value → G} {domain : parent.Value → Prop}
     (closed : Transport.Closed read domain)
@@ -88,7 +89,9 @@ theorem Frozen.realized {parent : Context registry} (replay : Frozen parent)
 /-- Obligations reached by an accepted run in one context: values whose native
 signs it consulted, and the frozen selected-sign replays it accepted. -/
 structure Obligations (parent : Context registry) where
+  /-- The values whose native signs the run consulted; empty by default. -/
   guards : List parent.Value := []
+  /-- The frozen selected-sign replays the run accepted; empty by default. -/
   replays : List (Frozen parent) := []
 
 /-- The guards followed by every coefficient reached by the replays. -/
@@ -128,6 +131,12 @@ mapped derivative queries. -/
     (d : Descriptor parent.Value Signature parent.sign parent.signature) : List parent.Value :=
   Transport.Inventory.replay d.raw.head d.raw.lower d.raw.upper d.raw.queries d.evidence
 
+/-- If `domain` contains `0`, `1` and every natural-number cast, is closed under addition,
+subtraction and multiplication, and `read` preserves these constants, casts and operations on
+`domain` (`closed`), and every entry of `descriptorInventory d` belongs to `domain`, has its native
+sign under `read` and is read as zero exactly when it is zero (`agreement`), then `read` realizes
+the checked descriptor `d`: exactly one root in the real closed field `G` of the interpreted head in
+the interpreted interval has the descriptor's signs on its interpreted queries. -/
 theorem descriptor_realized {parent : Context registry}
     (d : Descriptor parent.Value Signature parent.sign parent.signature)
     {read : parent.Value → G} {domain : parent.Value → Prop}
@@ -150,10 +159,16 @@ representative is the actual native reduction. A canonical-zero packing has
 sign `0`, so its record retains the original equation. -/
 structure Packing {source : Context registry}
     (descriptor : Descriptor source.Value Signature source.sign source.signature) where
+  /-- The original polynomial. -/
   original : source.Poly
+  /-- The representative polynomial standing for `original` at the descriptor's root. -/
   representative : source.Poly
+  /-- The recorded sign of the representative at the descriptor's root. -/
   sign : Int
+  /-- The checked joint signs of `representative` and `original - representative` at the
+descriptor's root. -/
   signs : SelectedSigns descriptor [representative, original - representative]
+  /-- The joint signs are `sign` for the representative and `0` for the difference. -/
   observed : signs.values.toList = [sign, 0]
 
 /-- The packing record's joint replay as a frozen replay. -/
@@ -239,7 +254,7 @@ theorem Packing.realized {source : Context registry}
       closed.read_sub _ _ (originalMem i) (representativeMem i)
   rw [sub, interpret_sub (fun y : G => y) (fun _ => Iff.rfl) (fun _ _ => rfl),
     Polynomial.eval_sub] at difference
-  have equal := sub_eq_zero.mp ((signCast_eq_zero _).mp difference)
+  have equal := sub_eq_zero.mp ((cast_sign_eq_zero _).mp difference)
   exact ⟨equal, equal ▸ representative⟩
 
 section

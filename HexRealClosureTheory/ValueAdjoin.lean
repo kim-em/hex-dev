@@ -41,13 +41,15 @@ variable (hd : ∀ a b, f (a / b) = f a / f b)
 omit [Add E] [Neg E] [Sub E] [Mul E] [Inv E] [Div E] [NatCast E] [LinearOrder K]
   [IsStrictOrderedRing K] [IsRealClosed K] in
 include h1 in
+/-- The interpretation of the native monomial `DensePoly.monomial 1 1` is `Polynomial.X`.
+`Context.rootValue_mem` uses it to show that packing this monomial gives the selected root. -/
 private theorem interpret_X :
     interpret f hz (DensePoly.monomial 1 (1 : E)) = Polynomial.X := by
   ext i
   by_cases h : i = 1
   · simp [coeff_interpret, DensePoly.coeff_monomial, Polynomial.coeff_X, h, h1]
   · simp [coeff_interpret, DensePoly.coeff_monomial, Polynomial.coeff_X, h,
-      (hz (Zero.zero : E)).mpr rfl, eq_comm]
+      (hz (Zero.zero : E)).mpr rfl]
 
 include hn hi in
 /-- The selected root is the value of packing the polynomial `X`. -/

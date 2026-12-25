@@ -43,7 +43,7 @@ variable {F : Type} [Field F]
 not require the function to preserve arithmetic outside these coefficients. -/
 noncomputable def mapCoefficients (f : F → ℝ) (zero : f 0 = 0)
     (p : Polynomial F) : Polynomial ℝ :=
-  Polynomial.ofFinsupp (AddMonoidAlgebra.ofCoeff (p.toFinsupp.coeff.mapRange f zero))
+  AddMonoidAlgebra.ofCoeff (p.coeff.mapRange f zero)
 
 /-- Each coefficient is the actual substituted source coefficient. -/
 theorem mapCoefficients_coeff (f : F → ℝ) (zero : f 0 = 0)
@@ -121,18 +121,14 @@ theorem evalFraction_zero (t : ℝ) : evalFraction (0 : Hex.RationalFn ℝ) t = 
   simpa only [evalMapped, Polynomial.map_id, evalFraction] using
     evalMapped_zero (RingHom.id ℝ) t
 
-private theorem cast_sign_zero (a : ℝ) : (SignType.sign a : Int) = 0 ↔ a = 0 := by
-  rcases lt_trichotomy a 0 with negative | rfl | positive
-  · simp [negative, negative.ne]
-  · simp
-  · simp [positive, positive.ne']
-
 /-- First-level data reflects zero on each actual stored coefficient. -/
 theorem CoefficientData.zero_iff {p : Polynomial (Hex.RationalFn ℝ)} {t : ℝ}
     (data : CoefficientData p t) (i : Nat) :
     evalFraction (p.coeff i) t = 0 ↔ p.coeff i = 0 := by
-  rw [← cast_sign_zero, (data i).2, Hex.OrderedFn.Infinitesimal.sign_eq_zero_iff]
+  rw [← cast_sign_eq_zero, (data i).2, Hex.OrderedFn.Infinitesimal.sign_eq_zero_iff]
 
+/-- The infinitesimal sign `Infinitesimal.sign orderSign q` over the base sign `orderSign` equals
+`orderSign q` computed in the linear order of `Hex.RationalFn ℝ`. -/
 private theorem inner_sign (q : Hex.RationalFn ℝ) :
     Hex.OrderedFn.Infinitesimal.sign Hex.OrderedFn.orderSign q = Hex.OrderedFn.orderSign q := by
   rw [Hex.OrderedFn.Infinitesimal.orderSign_eq]
@@ -179,7 +175,7 @@ theorem nested_polynomials_near (polynomials : Finset (Polynomial (Hex.RationalF
   filter_upwards [stable] with second signs
   intro p hp
   have reflect (i : Nat) : f (p.coeff i) = 0 ↔ p.coeff i = 0 := by
-    rw [← cast_sign_zero, (coefficients p hp i).2,
+    rw [← cast_sign_eq_zero, (coefficients p hp i).2,
       Hex.OrderedFn.Infinitesimal.sign_eq_zero_iff]
   have integer := congrArg (fun s : SignType => (s : Int)) (signs p hp)
   rw [mapCoefficients_trailing f zero p reflect] at integer
@@ -203,7 +199,7 @@ theorem exists_nested_parameters (polynomials : Finset (Polynomial (Hex.Rational
   obtain ⟨second, hsecond, ordered, signs⟩ := exists_parameter mapped first hfirst
   refine ⟨first, hfirst, below, second, hsecond, ordered, fun p hp => ?_⟩
   have reflect (i : Nat) : f (p.coeff i) = 0 ↔ p.coeff i = 0 := by
-    rw [← cast_sign_zero, (coefficients p hp i).2,
+    rw [← cast_sign_eq_zero, (coefficients p hp i).2,
       Hex.OrderedFn.Infinitesimal.sign_eq_zero_iff]
   have stable := signs (mapCoefficients f zero p)
     (Finset.mem_image.mpr ⟨p, hp, rfl⟩)
@@ -218,6 +214,8 @@ noncomputable def evalNestedFraction (fraction : Hex.RationalFn (Hex.RationalFn 
   evalNestedPolynomial (HexPolyTheory.toPolynomial fraction.num) first second /
     evalNestedPolynomial (HexPolyTheory.toPolynomial fraction.den) first second
 
+/-- Nested evaluation of the zero polynomial is `0` at every `first` and `second`.
+`nested_fraction_inv` and `nested_fraction_sign` use it in their zero branches. -/
 private theorem evalNestedPolynomial_zero (first second : ℝ) :
     evalNestedPolynomial 0 first second = 0 := by
   have mapped : mapCoefficients (fun q => evalFraction q first)
@@ -250,6 +248,8 @@ noncomputable def mapFraction (f : Hex.RationalFn (Hex.RationalFn ℝ)) (first :
   let denominator := polynomial (RingHom.id ℝ) f.den first
   if zero : denominator = 0 then 0 else Hex.RationalFn.normalize numerator denominator zero
 
+/-- Given `CoefficientData` for `p` at `first`, specializing the coefficients of `p` at `first`
+gives the zero polynomial exactly when `p` is zero. -/
 private theorem polynomial_reflects (p : Hex.DensePoly (Hex.RationalFn ℝ)) (first : ℝ)
     (data : CoefficientData (HexPolyTheory.toPolynomial p) first) :
     polynomial (RingHom.id ℝ) p first = 0 ↔ p = 0 := by
@@ -279,6 +279,8 @@ theorem mapFraction_represents (f : Hex.RationalFn (Hex.RationalFn ℝ)) (first 
   simp only [mapFraction, dite_eq_right (polynomial_den_ne_zero f first)]
   exact Hex.RationalFn.normalize_spec _ _ _
 
+/-- Specializing the constant polynomial `Hex.DensePoly.C coefficient` at `first` gives the
+constant polynomial `evalFraction coefficient first`. -/
 private theorem polynomial_C (coefficient : Hex.RationalFn ℝ) (first : ℝ) :
     polynomial (RingHom.id ℝ) (Hex.DensePoly.C coefficient) first =
       Hex.DensePoly.C (evalFraction coefficient first) := by
@@ -289,6 +291,7 @@ private theorem polynomial_C (coefficient : Hex.RationalFn ℝ) (first : ℝ) :
   · simp only [evalFraction, evalMapped, Polynomial.map_id]
   · exact evalMapped_zero (RingHom.id ℝ) first
 
+/-- Specializing the polynomial `1` at `first` gives the polynomial `1`. -/
 private theorem polynomial_one (first : ℝ) :
     polynomial (RingHom.id ℝ) (1 : Hex.DensePoly (Hex.RationalFn ℝ)) first = 1 := by
   apply Hex.DensePoly.ext_coeff
@@ -342,6 +345,9 @@ theorem mapFraction_one (first : ℝ) :
   rw [polynomial_one]
   exact Hex.RationalFn.represents_self _
 
+/-- The trailing coefficient of the specialization of `p` at `first` is the trailing coefficient of
+`p` evaluated at `first`. By `CoefficientData.zero_iff`, a coefficient evaluates to zero exactly
+when it is zero, so specialization preserves the support of `p`. -/
 private theorem polynomial_trailing (p : Hex.DensePoly (Hex.RationalFn ℝ)) (first : ℝ)
     (data : CoefficientData (HexPolyTheory.toPolynomial p) first) :
     (HexPolyTheory.toPolynomial (polynomial (RingHom.id ℝ) p first)).trailingCoeff =
@@ -355,6 +361,8 @@ private theorem polynomial_trailing (p : Hex.DensePoly (Hex.RationalFn ℝ)) (fi
   rw [mapped]
   exact mapCoefficients_trailing _ _ _ data.zero_iff
 
+/-- Given `CoefficientData` for `p` at `first`, the order sign of the lowest coefficient of the
+specialization of `p` at `first` equals the infinitesimal sign of the lowest coefficient of `p`. -/
 private theorem lowest_sign (p : Hex.DensePoly (Hex.RationalFn ℝ)) (first : ℝ)
     (data : CoefficientData (HexPolyTheory.toPolynomial p) first) :
     Hex.OrderedFn.orderSign (Hex.OrderedFn.Infinitesimal.lowestCoeff
@@ -448,6 +456,9 @@ theorem nested_polynomial_mul (p q : Hex.DensePoly (Hex.RationalFn ℝ)) (first 
     HexPolyTheory.toPolynomial_mul, Polynomial.eval_mul,
     ← nested_polynomial_eq, ← nested_polynomial_eq]
 
+/-- If mapping `P` along the inclusion of the regular ring at `first` gives
+`HexPolyTheory.toPolynomial p`, then the nested evaluation of `p` at `first` and `second` is the
+evaluation at `second` of `P` mapped along `evaluation (RingHom.id ℝ) first`. -/
 private theorem nested_lift_eval (p : Hex.DensePoly (Hex.RationalFn ℝ))
     (first second : ℝ) (P : Polynomial (regularRing (RingHom.id ℝ) first))
     (lift : P.map (regularRing (RingHom.id ℝ) first).subtype = HexPolyTheory.toPolynomial p) :
@@ -787,6 +798,8 @@ theorem mapFraction_neg (f : Hex.RationalFn (Hex.RationalFn ℝ)) (first : ℝ)
   rw [polynomial_neg]
   exact (mapFraction_represents f first).neg
 
+/-- Nested evaluation commutes with negation of a native polynomial `p`, at every `first` and
+`second`. `nested_fraction_neg` uses it for the numerator. -/
 private theorem evalNestedPolynomial_neg (p : Hex.DensePoly (Hex.RationalFn ℝ))
     (first second : ℝ) :
     evalNestedPolynomial (HexPolyTheory.toPolynomial (-p)) first second =
@@ -859,6 +872,9 @@ theorem nested_fraction_sub (f g : Hex.RationalFn (Hex.RationalFn ℝ)) (first s
       (by simpa only [sub_eq_add_neg] using difference) leftDen rightDen
       (by simpa only [sub_eq_add_neg] using differenceDen)
 
+/-- If the signs of the numerator and denominator of `fraction` evaluated at `(first, second)`
+equal the infinitesimal signs of their trailing coefficients, then the evaluated denominator is
+nonzero and the sign of the evaluated fraction is the infinitesimal sign of `fraction`. -/
 private theorem nested_fraction_sign
     (fraction : Hex.RationalFn (Hex.RationalFn ℝ)) (first second : ℝ)
     (numerator : (SignType.sign (evalNestedPolynomial
@@ -884,7 +900,7 @@ private theorem nested_fraction_sign
       Hex.DensePoly.coeff_zero] using equal
   have lowest : Hex.OrderedFn.Infinitesimal.lowestCoeff fraction.den ≠ 0 := by
     rw [Hex.OrderedFn.Infinitesimal.lowestCoeff_eq]
-    exact trailingCoeff_nonzero_iff_nonzero.mpr nonzero
+    exact trailingCoeff_ne_zero.mpr nonzero
   have guard : evalNestedPolynomial (HexPolyTheory.toPolynomial fraction.den) first second ≠ 0 := by
     intro zero
     have vanishes : Hex.OrderedFn.Infinitesimal.sign Hex.OrderedFn.orderSign
@@ -954,7 +970,7 @@ theorem nested_fractions_near (fractions : Finset (Hex.RationalFn (Hex.RationalF
       (signs _ (Finset.mem_union_left _ (Finset.mem_image.mpr ⟨fraction, present, rfl⟩)))
       (signs _ (Finset.mem_union_right _ (Finset.mem_image.mpr ⟨fraction, present, rfl⟩)))
     refine ⟨guard, agreement, ?_⟩
-    rw [← cast_sign_zero, agreement, nested_sign_zero_iff]
+    rw [← cast_sign_eq_zero, agreement, nested_sign_zero_iff]
 
 /-- Before the second indeterminate is evaluated, one first-parameter
 neighborhood preserves all recorded signs, zero tests and arithmetic steps.

@@ -68,14 +68,28 @@ private def retain (value : Expr) : MetaM Expr := do
 verified prefixes are retained for inspection; no temporary discovery reader
 is a premise of the existential. -/
 structure Reconstruction where
+  /-- The base coefficient list passed to the base bootstrap: the first level's descriptor and
+record support, if there is a level, followed by the caller's extra support and the coefficient
+lists extracted from the discovery leaves. -/
   support : Expr
+  /-- The base interpretation chosen (by `Classical.choose`) from the bootstrap existential. -/
   interpretation : Expr
+  /-- The verified levels, in predecessor order. -/
   prefixes : Array Prefix
+  /-- The proved guards, discovered leaves followed by requested statements. Each is abstracted
+over the local declarations it uses that are outside the caller's local context, then rewritten
+with the reconstructed readers. -/
   guards : Array Expr
+  /-- The guards coming from the caller's requested statements, in the same form as `guards`. -/
   requested : Array Expr
+  /-- The joint existential over the base interpretation and all algebraic coordinates, closed
+over the local declarations used by the statement or its proof and their dependencies. -/
   type : Expr
+  /-- A kernel-checked proof of `type`. -/
   proof : Expr
 
+/-- Check that `term` has no metavariables or `sorry`, that every free variable in it is in the
+current local context, and that it contains none of `readers`. Throws an error otherwise. -/
 private def nativeOnly (term : Expr) (readers : Array Expr) : MetaM Unit := do
   if term.hasMVar || term.hasSorry then throwError "incomplete reconstruction input"
   let locals ← getLCtx
@@ -87,6 +101,8 @@ private def nativeOnly (term : Expr) (readers : Array Expr) : MetaM Unit := do
     if term.find? (· == reader) |>.isSome then
       throwError "native support depends on a temporary discovery reader"
 
+/-- Build the proof `⟨proofs[0], ⟨proofs[1], …, True.intro⟩⟩` with `And.intro`, matching the
+right-associated conjunction ending in `True` that `andStatements` builds. -/
 private def conjunction (proofs : Array Expr) : MetaM Expr := do
   let mut result := mkConst ``True.intro
   for proof in proofs.reverse do result ← mkAppM ``And.intro #[proof, result]
@@ -115,6 +131,10 @@ where
         throwError "joint reconstruction proof does not match its witness predicate"
       return (body, proof)
 
+/-- Build one `Packing.Inventory.Conditions` statement per level at the matching coordinate in
+`points`. The first level uses `read`; each later level uses the reader that evaluates an element's
+polynomial with the previous reader at the previous coordinate. Throws if `points` and `levels`
+have different sizes. -/
 private def pointConditions (levels : Array Prefix) (read : Expr) (points : Array Expr) :
     MetaM (Array Expr) := do
   unless points.size == levels.size do throwError "joint coordinate count changed"
@@ -131,6 +151,8 @@ private def pointConditions (levels : Array Prefix) (read : Expr) (points : Arra
       mkLambdaFVars #[value] (← mkAppM ``Packing.eval #[reader, point, polynomial])
   return statements
 
+/-- Build the right-associated conjunction `statements[0] ∧ (statements[1] ∧ (… ∧ True))`; the
+proofs for it are built in the same order by `conjunction`. -/
 private def andStatements (statements : Array Expr) : MetaM Expr := do
   let mut statement := mkConst ``True
   for item in statements.reverse do statement ← mkAppM ``And #[item, statement]

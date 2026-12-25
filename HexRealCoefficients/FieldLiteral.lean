@@ -23,21 +23,28 @@ namespace Hex.RCF.RealCoefficients.FieldLiteral
 
 open Hex Lean Meta
 
+/-- Maximum bisection depth for direct isolation of algebraic intervals. -/
 register_option rcf.algebraic.directDepth : Nat := {
   defValue := 256
   descr := "maximum direct algebraic interval bisection depth"
 }
 
+/-- Budget of fallback fixed-field root enclosure attempts at precisions 1, 2, 4, ... bits.
+After an exhausted attempt the tactic retries with twice the previous budget, and at least
+one; prepared finite replay uses the configured budget for a single production run. -/
 register_option rcf.algebraic.maxDoublings : Nat := {
   defValue := 10
-  descr := "initial fixed-field enclosure attempts at precisions 1, 2, 4, ... bits; doubled after each exhausted attempt"
+  descr := "initial fallback fixed-field enclosure attempts at precisions 1, 2, 4, ... bits; the tactic retries with twice the budget, at least one, after exhaustion"
 }
 
+/-- Maximum number of checked refinements of the generator window when a Horner sign
+evaluation is inconclusive. -/
 register_option rcf.algebraic.signRefinements : Nat := {
   defValue := 0
   descr := "maximum checked generator-window refinement steps for inconclusive Horner signs"
 }
 
+/-- Quote a `LiteralSign.Index` tree as a Lean expression. -/
 meta def indexExpr : LiteralSign.Index → Expr
   | .empty => mkConst ``LiteralSign.Index.empty
   | .node position left right =>
@@ -97,12 +104,16 @@ meta def evidenceLemmas : MetaM (TSyntaxArray ``Parser.Tactic.simpLemma) := do
 private def ratExpr (q : Rat) : MetaM Expr :=
   mkAppM ``mkRat #[mkIntLit q.num, mkNatLit q.den]
 
+/-- Quote a dyadic as `Dyadic.ofInt num >>> k`, where `2 ^ k` is its denominator,
+or as `Dyadic.ofInt num` when it is an integer. -/
 private def dyadicExpr (d : Dyadic) : MetaM Expr := do
   let q := d.toRat
   let base ← mkAppM ``Dyadic.ofInt #[mkIntLit q.num]
   if q.den = 1 then return base
   mkAppM ``HShiftRight.hShiftRight #[base, mkIntLit (Int.ofNat q.den.log2)]
 
+/-- Quote a dyadic interval. Its order proof is frozen as a cached auxiliary
+declaration whose axioms are checked. -/
 private def intervalExpr (interval : DyadicInterval) : MetaM Expr := do
   let lower ← dyadicExpr interval.lower
   let upper ← dyadicExpr interval.upper
@@ -117,6 +128,8 @@ private def intervalExpr (interval : DyadicInterval) : MetaM Expr := do
   Hex.RCF.checkAxioms `Hex.RCF.RealCoefficients.FieldLiteral.intervalExpr order
   mkAppM ``DyadicInterval.mk #[lower, upper, order]
 
+/-- Quote the coefficients in order as `DensePoly.ofCoeffs`. The element type is
+inferred from `elem 0`, which is called even for an empty coefficient array. -/
 private def denseExpr {E : Type} [Zero E] [DecidableEq E]
     (elem : E → MetaM Expr) (poly : DensePoly E) : MetaM Expr := do
   let coeffs ← poly.toArray.toList.mapM elem
@@ -330,6 +343,9 @@ meta def rowsExpr {E : Type} [Zero E] [DecidableEq E] {n roots : Nat}
   mkAppM ``FieldRootSigns.Table.mk #[listLit entryTy rows.reverse]
 
 
+/-- Quote the root-sign rows in table order. The row count and each row's position
+and atom are checked against `polys`, and each quoted atom is taken from
+`formulaExpr` at the same position by `atomAtExpr`, whose default is zero. -/
 private def rootSignsExpr {p : ZPoly} {root : SimpleRoot p} {n roots : Nat}
     (pExpr rootExpr formulaExpr : Expr) (polys : List (RealFormula.Poly n))
     (table : FieldRootSigns.Table (PolyQuot p root) Unit n roots) : MetaM Expr :=
@@ -350,9 +366,14 @@ meta def resultExpr {p : ZPoly} {s : DyadicSquare}
   let signs ← signTableExpr pExpr rootExpr data.signs
   mkAppM ``FieldBuild.Result.mk #[radical, isolation, roots, signs]
 
+/-- Run `validate`, require every replay, cell and extra sign key to be in the
+table, and compute the native verdict. For a false or unresolved verdict, the
+native evidence check must also pass. Missing signs, a failed check and an
+unresolved verdict are errors. Proof-producing callers replay the verdict in the
+kernel; certificate production can return the evidence for later replay. -/
 private meta def checkPreview {p : ZPoly} {s : DyadicSquare}
     {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}
-    [ZPoly.CheckedIrreducible p] {n : Nat}
+    {n : Nat}
     (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
     (formula : RealFormula.QF (n + 1)) (quantifier : RealFormula.Quantifier)
     (extraSignKeys : List (PolyQuot p (SimpleRoot.ofSquare p s hw hp)))
@@ -460,7 +481,7 @@ meta def refute {p : ZPoly} {s : DyadicSquare}
 certificate passes. Frozen replay never invokes this optimization. -/
 private meta def refineCertificate {p : ZPoly} {s : DyadicSquare}
     {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}
-    [ZPoly.CheckedIrreducible p] {n : Nat}
+    {n : Nat}
     (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
     (formula : RealFormula.QF (n + 1)) (quantifier : RealFormula.Quantifier)
     (extraSignKeys : List (PolyQuot p (SimpleRoot.ofSquare p s hw hp)))
@@ -485,13 +506,18 @@ private meta def refineCertificate {p : ZPoly} {s : DyadicSquare}
       validate result
       return result
 
-/-- Quote and replay one fixed-field certificate. Search is already complete;
-all finite sign operands are checked before evaluating the source verdict. A
-false verdict is raised only after its refutation is kernel-checked
-(`throwRefuted`). -/
+/-- Quote and replay one fixed-field certificate. Search is already complete.
+The native verdict is computed before any kernel replay. With `preview` (the
+default), `checkPreview` validates the data, requires every needed sign key, and
+runs the native evidence check when the verdict is not `true`. With
+`preview := false`, used only by a producer whose data has just passed
+`checkPreview`, the verdict is evaluated directly over the cells from the sign
+table and root signs. A false verdict is raised only after its refutation is
+kernel-checked (`throwRefuted`); a true one is quoted and replayed by the
+kernel. -/
 private meta def quoteCertificate {p : ZPoly} {s : DyadicSquare}
     {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}
-    [ZPoly.CheckedIrreducible p] {n : Nat}
+    {n : Nat}
     (pExpr rootExpr valuesExpr formulaExpr : Expr)
     (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
     (formula : RealFormula.QF (n + 1)) (quantifier : RealFormula.Quantifier)
@@ -555,10 +581,12 @@ private meta def quoteCertificate {p : ZPoly} {s : DyadicSquare}
 /-- Replay a supplied frozen result without production. Original extra operands
 must already be recorded. Errors restore caller state and remain terminal;
 accepted false is diagnostic. The returned fixed-field proof is checked in the
-ordinary kernel and rejects every nonstandard axiom dependency. -/
+ordinary kernel and rejects every nonstandard axiom dependency. The quoted
+soundness and refutation lemmas need a `ZPoly.CheckedIrreducible` instance for
+`pExpr` that Lean can synthesize in the caller's context. -/
 meta def replay {p : ZPoly} {s : DyadicSquare}
     {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}
-    [ZPoly.CheckedIrreducible p] {n : Nat}
+    {n : Nat}
     (pExpr rootExpr valuesExpr formulaExpr : Expr)
     (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
     (formula : RealFormula.QF (n + 1)) (quantifier : RealFormula.Quantifier)
@@ -575,29 +603,6 @@ meta def replay {p : ZPoly} {s : DyadicSquare}
     return proof)
     (fun result => unless result.isSome do saved.restore)
   return proof
-
-/-- Construct a checked proof for a fixed-field existential or universal
-sentence. Search runs in meta code; the resulting term contains only literal
-certificate data, the Boolean replay proof, and its soundness theorem. Return
-the producer result and checked verdict as well so another checker can use the
-same finite sign table without running search or replay a second time. -/
-meta def proveWithCertificate {p : ZPoly} {s : DyadicSquare}
-    {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}
-    [ZPoly.CheckedIrreducible p] {n : Nat}
-    (pExpr rootExpr valuesExpr formulaExpr : Expr)
-    (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
-    (formula : RealFormula.QF (n + 1))
-    (quantifier : RealFormula.Quantifier) (precision : Nat := 8)
-    (extraSignKeys : List (PolyQuot p (SimpleRoot.ofSquare p s hw hp)) := [])
-    (validate : FieldBuild.Result p s hw hp Unit (n + 1) → MetaM Unit := fun _ => pure ()) :
-    MetaM (Expr × Expr × FieldBuild.Result p s hw hp Unit (n + 1) × Expr) := do
-  let proposed := profileit "rcf certificate production" (← getOptions) fun _ =>
-    FieldBuild.build p s hw hp values formula () precision extraSignKeys
-  let some data := proposed |
-    throwError "rcf: fixed-field certificate construction failed"
-  let data ← refineCertificate values formula quantifier extraSignKeys validate data
-  return ← quoteCertificate pExpr rootExpr valuesExpr formulaExpr values formula
-    quantifier extraSignKeys validate data
 
 /-- Produce a fixed-field certificate with the bounded producer, starting at the
 `rcf.algebraic.maxDoublings` budget and doubling it after each exhausted
@@ -667,18 +672,6 @@ meta def proveRefiningWithCertificate {p : ZPoly} {s : DyadicSquare}
   -- A false verdict is refuted in the kernel before it is reported.
   quoteCertificate pExpr rootExpr valuesExpr formulaExpr values formula
     quantifier extraSignKeys (fun _ => pure ()) data (preview := false)
-
-/-- Construct the checked fixed-field proof when no additional sign queries
-are needed by an enclosing coefficient-presentation checker. -/
-meta def prove {p : ZPoly} {s : DyadicSquare}
-    {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}
-    [ZPoly.CheckedIrreducible p] {n : Nat}
-    (pExpr rootExpr valuesExpr formulaExpr : Expr)
-    (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
-    (formula : RealFormula.QF (n + 1))
-    (quantifier : RealFormula.Quantifier) (precision : Nat := 8) : MetaM Expr := do
-  return (← proveWithCertificate pExpr rootExpr valuesExpr formulaExpr values formula
-    quantifier precision).1
 
 /-- Quote a refining algebraic field search with no extra presentation keys. -/
 meta def proveRefining {p : ZPoly} {s : DyadicSquare}

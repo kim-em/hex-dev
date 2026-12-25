@@ -47,6 +47,8 @@ variable {F : Type} [Field F] [DecidableEq F]
     (p.toArray.toList ++ prev.toArray.toList ++ factor.toArray.toList ++
       s.next.toArray.toList).toFinset
 
+/-- `SignedRemainderChain.subIsZero p q`, the zero-difference test of the chain checks, holds
+exactly when `p` and `q` are equal as Mathlib polynomials. -/
 private theorem subIsZero_eq {K : Type} [Field K] [DecidableEq K]
     (p q : DensePoly K) : SignedRemainderChain.subIsZero p q = true ↔
       HexPolyTheory.toPolynomial p = HexPolyTheory.toPolynomial q := by

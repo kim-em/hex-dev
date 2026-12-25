@@ -131,8 +131,8 @@ theorem extend_base_algebraic {B : Type} [Lean.Grind.Field B] [DecidableEq B]
     letI : Algebra B K := f.toAlgebra
     ∀ a : suffix.context.Value,
       IsAlgebraic B (((Model.base base f hsign).extend suffix).value a) := by
-  letI : Field B := HexPolyTheory.fieldOfGrind
-  letI : Algebra B K := f.toAlgebra
+  let : Field B := HexPolyTheory.fieldOfGrind
+  let : Algebra B K := f.toAlgebra
   exact (Model.base base f hsign).extend_algebraic_over suffix
     (Model.base_algebraic base f hsign)
 
@@ -147,8 +147,8 @@ theorem extend_base_field_algebraic {B : Type} [Lean.Grind.Field B] [DecidableEq
     letI : Algebra B K := f.toAlgebra
     ∀ a : ((Model.base base f hsign).extend suffix).field,
       IsAlgebraic B (a : K) := by
-  letI : Field B := HexPolyTheory.fieldOfGrind
-  letI : Algebra B K := f.toAlgebra
+  let : Field B := HexPolyTheory.fieldOfGrind
+  let : Algebra B K := f.toAlgebra
   intro a
   exact (Model.base base f hsign).extend_field_algebraic_over suffix
     (Model.base_algebraic base f hsign) a
@@ -162,6 +162,8 @@ closure of the old ambient field's infinitesimal extension. -/
   model.map (Ambient.coefficientHom ambient)
     (Ambient.coefficientHom_strictMono ambient)
 
+/-- Each value of the lifted model is the image of the original value under the
+coefficient embedding `Ambient.coefficientHom ambient`. -/
 @[simp] theorem liftInfinitesimal_value {source : Context registry} {R : Type u}
     [Field R] [LinearOrder R] [IsStrictOrderedRing R] [DecidableEq R]
     (ambient : Ambient (Hex.RationalFn R)) (model : Model source R)
@@ -193,7 +195,10 @@ variable {source : Context registry}
 companion witness is never an argument of an executable constructor. -/
 structure Model (conversion : Conversion source)
     (original : Hex.RealClosure.Tower.Model source K) where
+  /-- Interpretation in `K` of the converted context. -/
   target : Hex.RealClosure.Tower.Model conversion.context K
+  /-- The conversion preserves values: each element and its converted image have the same
+  value in `K`. -/
   value : ∀ x, target.value (conversion.value x) = original.value x
 
 namespace Model
@@ -236,8 +241,7 @@ theorem polynomial (p : DensePoly source.Value) :
     HexPolyTheory.Interpret.interpret model.target.value model.target.zero_iff
       (DensePoly.ofCoeffs (p.toArray.map conversion.value)) =
     HexPolyTheory.Interpret.interpret original.value original.zero_iff p := by
-  apply Polynomial.ext
-  intro i
+  ext i
   rw [HexPolyTheory.Interpret.coeff_interpret,
     HexPolyTheory.Interpret.coeff_interpret, model.map_dense,
     DensePoly.Interpret.map_coeff, model.value]
@@ -409,6 +413,8 @@ private theorem endpoint (point : Endpoint source.Value) :
   cases point <;> simp only [Endpoint.map, model.value]
 
 omit [IsStrictOrderedRing K] [IsRealClosed K] in
+/-- The Sturm domain condition `HexSturmTheory.Domain` for `p`, `lower` and `upper` in `original`
+is equivalent to the same condition in `model.target` for their images under `conversion.value`. -/
 private theorem domain (p : DensePoly source.Value) (lower upper : Endpoint source.Value) :
     HexSturmTheory.Domain model.target.value model.target.zero_iff
       (DensePoly.ofCoeffs (p.toArray.map conversion.value))
@@ -423,6 +429,8 @@ variable (descriptor : SignDet.Descriptor source.Value Signature source.sign sou
 
 omit [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K] in
 include model in
+/-- Mapping the accepted `descriptor` along `conversion` with `Context.mapDescriptor` keeps the
+`wellFormed` shape check true, since `model` preserves the degree of the head polynomial. -/
 private theorem wellFormed :
     (source.mapDescriptor conversion.context conversion.value descriptor).wellFormed = true := by
   have hw := (SignDet.RawDescriptor.check_eq descriptor.accepted).1
@@ -606,9 +614,9 @@ theorem rebuild_rational (registry : BaseContext.Registry)
       (Conversion.infinitesimal (BaseContext.rational registry)).rebuild? suffix =
         some rebuilt := by
   let wide := Ambient.infinitesimal Rat
-  letI : Field wide.Carrier := wide.field
-  letI : LinearOrder wide.Carrier := wide.order
-  letI : IsStrictOrderedRing wide.Carrier := wide.ordered
+  let : Field wide.Carrier := wide.field
+  let : LinearOrder wide.Carrier := wide.order
+  let : IsStrictOrderedRing wide.Carrier := wide.ordered
   let g := Ambient.nativeHom HexRationalFnTheory.ratField_eq wide
   have hOld (a : Rat) : Hex.OrderedFn.orderSign a =
       (SignType.sign ((Rat.castHom wide.Carrier) a) : Int) := by
@@ -660,6 +668,9 @@ theorem rebuildInput_target (suffix : Suffix source)
       (((model.target.extend rebuilt.suffix).cast_heq rebuilt.context_eq).trans
         (model.rebuild_target suffix rebuilt).symm)
 
+/-- If `conversion.extend? suffix` returns `result`, then `conversion.rebuild? suffix` returns some
+`rebuilt`, and `result` has a model over `original.extend suffix` whose target is heterogeneously
+equal to `model.target.extend rebuilt.suffix`. -/
 private theorem extend_aligned (suffix : Suffix source) (result : Conversion suffix.context)
     (h : conversion.extend? suffix = some result) :
     ∃ witness : Model result (original.extend suffix),
@@ -752,7 +763,7 @@ variable [Field R] [LinearOrder R] [IsStrictOrderedRing R] [DecidableEq R]
 
 /-- The old base embedding retains its prescribed sign after inclusion as
 constants in the enlarged semantic field. -/
-theorem mapped_base_sign {B : Type} [Lean.Grind.Field B] [DecidableEq B]
+theorem mapped_base_sign {B : Type} [Lean.Grind.Field B]
     {sign : B → Int} (f : letI : Field B := HexPolyTheory.fieldOfGrind; B →+* R)
     (hsign : ∀ a, sign a = (SignType.sign (f a) : Int))
     (ambient : Ambient (Hex.RationalFn R)) (a : B) :
@@ -799,7 +810,7 @@ theorem infinitesimalMapped_X {B : Type} [Lean.Grind.Field B] [DecidableEq B]
       (_root_.cast (congrArg Context.Value (Conversion.infinitesimal_spec context).1.symm)
         (BaseContext.Element.infinitesimal context)) =
       ambient.inclusion (Hex.RationalFn.X : Hex.RationalFn R) := by
-  letI : Field B := HexPolyTheory.fieldOfGrind
+  let : Field B := HexPolyTheory.fieldOfGrind
   let g := Ambient.mappedNativeHom HexPolyTheory.toGrind_fieldOfGrind f ambient
   have hnew (q : Hex.RationalFn B) :
       Hex.OrderedFn.Infinitesimal.sign sign q = (SignType.sign (g q) : Int) :=

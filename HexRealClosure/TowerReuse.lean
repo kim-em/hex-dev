@@ -106,8 +106,8 @@ predecessors. A staged base has no algebraic generator. -/
       ((source.polynomial descriptor x).toArray.map conversion.value)).eval candidate,
     .reuse conversion.checked descriptor converted binding candidate selected⟩
 
--- A public theorem whose body is literally `rfl` is checked as `@[defeq]` in the exported
--- context, where non-exposed definitions do not unfold; such proofs stay in private wrappers.
+-- Each private theorem `X_proof` in this file is the `rfl` proof of the public lemma `X`,
+-- kept private.
 private theorem Conversion.reuseRoot_context_proof {source : Context registry}
     (conversion : Conversion source)
     (descriptor : SignDet.Descriptor source.Value Signature source.sign source.signature)

@@ -34,6 +34,8 @@ equations. Each polynomial is read with the same predecessor interpretation. -/
 structure Conditions (context : Context E Ctx coeffSign parent)
     (entries : List (Packing context)) (records : List (ValueSign context))
     (facts : List (InverseFact context)) (read : E → K) (x : K) : Prop where
+  /-- `x` belongs to `Tarski.rootsIn` for the interpreted defining polynomial and interpreted
+  endpoints, and the interpreted query polynomials have the stored derivative-sign word at `x`. -/
   selected : x ∈ Tarski.rootsIn
       (interpret (fun y : K => y) (fun _ => Iff.rfl)
         (Transport.polynomial read context.root.raw.head))
@@ -41,11 +43,16 @@ structure Conditions (context : Context E Ctx coeffSign parent)
       ((Transport.endpoint read context.root.raw.upper).map (fun y : K => y)) ∧
     signsAt (fun y : K => y) (fun _ => Iff.rfl)
       (context.root.raw.queries.map (Transport.polynomial read)) x = context.root.raw.signs
+  /-- Each packing's packed polynomial and original polynomial take the same value at `x`, with
+  the stored sign. -/
   packings : ∀ entry ∈ entries,
     eval read x entry.value.polynomial = eval read x entry.original ∧
       (SignType.sign (eval read x entry.original) : Int) = entry.value.sign
+  /-- Each cached value sign is the sign of its polynomial's value at `x`. -/
   signs : ∀ record ∈ records,
     (SignType.sign (eval read x record.value.polynomial) : Int) = record.value.sign
+  /-- For each inverse fact, the packed value equals the original value and the inverse of the
+  argument's value at `x`, and both the packed value and the argument have their stored signs. -/
   inverses : ∀ fact ∈ facts,
     eval read x fact.entry.value.polynomial = eval read x fact.entry.original ∧
       eval read x fact.entry.value.polynomial = (eval read x fact.inverse.argument.polynomial)⁻¹ ∧

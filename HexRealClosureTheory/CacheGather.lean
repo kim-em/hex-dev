@@ -57,6 +57,8 @@ private theorem conversion_target_cast {source : Context registry}
   cases same
   rfl
 
+/-- If `old` is `reference.extend suffix` transported along `same`, then restricting `old`
+(transported back along `same`) through `suffix` returns `reference`. -/
 private theorem restrict_model {source target : Context registry}
     (suffix : Suffix source) (same : suffix.context = target)
     (reference : Tower.Model source R) (old : Tower.Model target R)
@@ -87,14 +89,25 @@ owners, and predecessor cache. No independent coefficient agreement is required.
 structure Shared.Model {contexts : List (Context registry)} (shared : Shared base contexts)
     (following : base.Realization) (reference : Tower.Model (Context.ofBase base) R)
     (reader : OwnerReader registry R := OwnerReader.ordered following reference) where
+  /-- The model of the shared target context. -/
   target : Tower.Model shared.input.context R
+  /-- The owner reader returns `target` as its model of the shared target context. -/
   canonical : reader.read shared.input.context = some target
+  /-- `target` sends the image of each base value under the input conversion to the value that
+`reference` assigns to it. -/
   input : ∀ a, target.value (shared.input.value a) = reference.value a
+  /-- Models of every original owner, each with its inclusion into the shared target modelled
+in `target`. -/
   owners : Inclusions.Models target shared.maps
+  /-- For each original owner, the owner reader returns the model of it recorded in `owners`. -/
   canonicalOwners : ∀ index : Fin contexts.length,
     reader.read (contexts[index]) = some (owners.get index).1
+  /-- Models in `target` of every entry of the shared inclusion cache. -/
   cache : InclusionCache.Models following reference target shared.cache reader
 
+/-- When the shared input context has origin `Origin.pack base suffix same` and `reader` agrees
+with `following` and `reference`, the target of `model` is `reference.extend suffix`, transported
+along `same`. -/
 private theorem Shared.Model.suffix
     {B : Type} [Lean.Grind.Field B] [DecidableEq B] {sign : B → Int}
     (base : BaseContext.Context registry B sign) {owners : List (Context registry)}
@@ -129,6 +142,9 @@ private theorem model_produced_cast (reader : OwnerReader registry R)
   cases eq_of_heq aligned
   exact produced
 
+/-- Assemble a `Shared.Model` of `shared` from a conversion `conversion` equal to `shared.input`,
+maps and cache heterogeneously equal to `shared.maps` and `shared.cache`, and models of each part
+stated over `conversion.context`. -/
 private noncomputable def Shared.Model.ofParts {owners : List (Context registry)}
     (shared : Shared base owners) (following : base.Realization)
     (reference : Tower.Model (Context.ofBase base) R)
@@ -148,6 +164,9 @@ private noncomputable def Shared.Model.ofParts {owners : List (Context registry)
   cases eq_of_heq cacheEq
   exact ⟨target, canonical, preserved, ownersModel, canonicalOwners, cacheModel⟩
 
+/-- The target of `Shared.Model.ofParts` sends `retained.value a` to `old.value a` whenever the
+inclusion `retained` is heterogeneously equal to `previous` and `target` sends `previous.value a`
+to `old.value a` for every `a`. -/
 private theorem Shared.Model.ofParts_value {owners : List (Context registry)}
     (shared : Shared base owners) (following : base.Realization)
     (reference : Tower.Model (Context.ofBase base) R)
@@ -235,6 +254,7 @@ private noncomputable def castModels {destination : Context registry}
     {left right : Tower.Model destination R} (same : left = right)
     (models : Inclusions.Models left maps) : Inclusions.Models right maps := same ▸ models
 
+omit [DecidableEq R] [IsStrictOrderedRing R] [IsRealClosed R] in
 private theorem castModels_original {destination : Context registry}
     {contexts : List (Context registry)} {maps : Inclusions destination contexts}
     {left right : Tower.Model destination R} (same : left = right)
@@ -243,6 +263,9 @@ private theorem castModels_original {destination : Context registry}
   cases same
   rfl
 
+/-- If `reader` returns the recorded model of every owner in `contexts` and returns `original` for
+`source`, then it returns the recorded model of every owner in `contexts ++ [source]` after
+appending `original` with `models.snoc`. -/
 private theorem canonical_snoc (reader : OwnerReader registry R)
     {destination source : Context registry}
     {contexts : List (Context registry)} {maps : Inclusions destination contexts}
@@ -608,6 +631,9 @@ theorem Shared.Model.enlarge? {owners : List (Context registry)}
               Ambient.coefficientHom ambient ((model.owners.get index).1.value a) :=
   shared.enlarge?_models reference model.target model.owners ambient
 
+/-- If `shared.enlargeOrigin?` succeeds with `result` on a packed origin whose suffix rebuilds to
+`rebuilt`, then the cache of `result.shared` is the prefix cache of `rebuilt.suffix`, transported
+to the new input context, followed by `shared.cache` extended along `result.previous`. -/
 private theorem Shared.enlargeOrigin_cache
     {B : Type} [Lean.Grind.Field B] [DecidableEq B] {sign : B → Int}
     (base : BaseContext.Context registry B sign) {owners : List (Context registry)}
@@ -634,6 +660,9 @@ private theorem conversion_cast_apply {source other : Context registry}
   cases same
   rfl
 
+/-- If `shared.enlargeOrigin?` succeeds with `result` on a packed origin whose suffix rebuilds to
+`rebuilt`, then `result.parameter` is the image of the base infinitesimal under
+`result.shared.input.value`. -/
 private theorem Shared.enlargeOrigin_parameter
     {B : Type} [Lean.Grind.Field B] [DecidableEq B] {sign : B → Int}
     (base : BaseContext.Context registry B sign) {owners : List (Context registry)}
@@ -652,6 +681,12 @@ private theorem Shared.enlargeOrigin_parameter
     (conversion_cast_apply rebuilt.input (Conversion.infinitesimal_spec base).1
       (BaseContext.Element.infinitesimal base)).symm)
 
+/-- Given the shared model `model`, the packed origin `Origin.pack base suffix same` of the shared
+input context, agreement of `reader` with `following` and `reference`, and the morphisms
+`morphism` and `prefixes` into `nextReader`, `shared.enlargeOrigin?` succeeds. Its result has a
+model under `nextReader` over `Tower.Model.nextBase base reference ambient` that sends the
+parameter to `ambient.inclusion Hex.RationalFn.X`, and `result.previous` has a model from
+`model.target.liftInfinitesimal ambient` with the same target. -/
 private theorem Shared.Model.enlargeOrigin
     {B : Type} [Lean.Grind.Field B] [DecidableEq B] {sign : B → Int}
     (base : BaseContext.Context registry B sign) {owners : List (Context registry)}
@@ -761,7 +796,7 @@ private theorem Shared.Model.enlargeOrigin
   let nativeCache := (cache_cast nativeEq following.infinitesimal nextReference
     (input.target.extend rebuilt.suffix) previous.target previousAligned
     rebuilt.suffix.prefixes.cache
-    (rebuilt.suffix.prefixes_models (reader := OwnerReader.ordered following.infinitesimal nextReference)
+    (rebuilt.suffix.prefixesModels (reader := OwnerReader.ordered following.infinitesimal nextReference)
       following.infinitesimal nextReference input.target inputCanonical)).withReader prefixes
   let oldCache : InclusionCache.Models (reader := nextReader) following.infinitesimal nextReference
       previous.target (shared.cache.extend result.previous) := model.cache.mapBase (Ambient.coefficientHom ambient)

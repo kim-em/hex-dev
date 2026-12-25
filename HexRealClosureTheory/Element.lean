@@ -31,16 +31,21 @@ resulting ordered field; `Element.toValue` is a surjection onto it compatible wi
 
 namespace Hex.RealClosure
 
+/-- The zero test `isZero d p` succeeds exactly when `p` evaluates to zero at the selected
+canonical root. -/
 theorem isZero_iff {context : Nat} (d : Root context) (p : DensePoly Rat) :
     isZero d p = true ↔ evalCanonical p d.toCanonical = 0 :=
   Hex.RealAlgebraicNumber.Laws.beq_iff _ _
 
+/-- The zero polynomial evaluates to zero at every real algebraic number. -/
 theorem evalCanonical_zero (x : Hex.RealAlgebraicNumber) :
     evalCanonical (0 : DensePoly Rat) x = 0 := by
   apply Hex.RealAlgebraicNumber.toReal_injective
   rw [evalCanonical_real]
   simp [realPoly]
 
+/-- Reducing modulo the defining polynomial `d.raw.head` does not change the value at the
+selected root, since that root is a zero of the defining polynomial. -/
 theorem evalCanonical_mod {context : Nat} (d : Root context) (p : DensePoly Rat) :
     evalCanonical (p % d.raw.head) d.toCanonical =
       evalCanonical p d.toCanonical := by
@@ -55,6 +60,7 @@ theorem evalCanonical_mod {context : Nat} (d : Root context) (p : DensePoly Rat)
   rw [DensePoly.mod_eq_divMod]
   exact heval
 
+/-- Packing a polynomial preserves its value at the selected root. -/
 theorem Element.packedPoly_value {context : Nat} (d : Root context)
     (p : DensePoly Rat) :
     evalCanonical (packedPoly d p) d.toCanonical =
@@ -64,6 +70,8 @@ theorem Element.packedPoly_value {context : Nat} (d : Root context)
   · exact evalCanonical_mod d p
   · rfl
 
+/-- `clean p` holds exactly when every coefficient of `p` has denominator one, i.e. `p` has
+integer coefficients. -/
 theorem Element.clean_iff_coeff (p : DensePoly Rat) :
     clean p = true ↔ ∀ i, (p.coeff i).den = 1 := by
   constructor
@@ -89,9 +97,13 @@ theorem Element.clean_iff_coeff (p : DensePoly Rat) :
       simp [Array.getD, hip]
     simpa [clean, hcoeff] using hc
 
+/-- The integer polynomial whose coefficients are the numerators of the stored coefficients of
+`p`. -/
 private noncomputable def integerPoly (p : DensePoly Rat) : Polynomial Int :=
   HexPolyTheory.toPolynomial (DensePoly.ofCoeffs (p.toArray.map Rat.num))
 
+/-- If `Element.clean p = true`, then mapping `integerPoly p` along the cast `Int → Rat` gives
+`HexPolyTheory.toPolynomial p`. -/
 private theorem integerPoly_map (p : DensePoly Rat) (hp : Element.clean p = true) :
     (integerPoly p).map (Int.castRingHom Rat) = HexPolyTheory.toPolynomial p := by
   ext i
@@ -104,7 +116,7 @@ private theorem integerPoly_map (p : DensePoly Rat) (hp : Element.clean p = true
       simp [Array.getD, hip]
     have hden := (Element.clean_iff_coeff p).mp hp i
     have hip : i < p.size := by simpa using hi
-    simp [Array.getD, hip, hcoeff, Rat.coe_int_num_of_den_eq_one hden]
+    simp [Array.getD, hip, hcoeff, Rat.intCast_num_of_den_eq_one hden]
   · have hzero : p.coeff i = 0 := by
       apply DensePoly.coeff_eq_zero_of_size_le
       simpa using Nat.le_of_not_gt hi
@@ -112,6 +124,8 @@ private theorem integerPoly_map (p : DensePoly Rat) (hp : Element.clean p = true
     simp [Array.getD, hip, hzero]
     rfl
 
+/-- If `Element.clean p = true` and `p.leadingCoeff = 1`, then `integerPoly p` is monic, since
+mapping it along the injective cast `Int → Rat` gives `HexPolyTheory.toPolynomial p`. -/
 private theorem integerPoly_monic (p : DensePoly Rat)
     (hp : Element.clean p = true) (hm : p.leadingCoeff = 1) :
     (integerPoly p).Monic := by
@@ -124,6 +138,8 @@ private theorem integerPoly_monic (p : DensePoly Rat)
   change (HexPolyTheory.toPolynomial p).leadingCoeff = 1
   simpa using hm
 
+/-- The remainder of a polynomial with integer coefficients modulo a monic polynomial with
+integer coefficients again has integer coefficients. -/
 theorem Element.clean_mod_monic (p q : DensePoly Rat)
     (hp : clean p = true) (hq : clean q = true)
     (hm : q.leadingCoeff = 1) : clean (p % q) = true := by
@@ -148,6 +164,8 @@ theorem Element.clean_mod_monic (p q : DensePoly Rat)
   rw [hcoeff]
   simp
 
+/-- Packing preserves integer coefficients: reduction happens only modulo a monic defining
+polynomial with integer coefficients. -/
 theorem Element.packedPoly_clean {context : Nat} (d : Root context)
     (p : DensePoly Rat) (hp : clean p = true) :
     clean (packedPoly d p) = true := by
@@ -160,6 +178,7 @@ theorem Element.packedPoly_clean {context : Nat} (d : Root context)
 
 namespace Element
 
+/-- The element packed from `p` has the value of `p` at the selected root. -/
 theorem ofPoly_value {context : Nat} {d : Root context} (p : DensePoly Rat) :
     (ofPoly p : Element d).value = evalCanonical p d.toCanonical := by
   let stored := packedPoly d p
@@ -173,6 +192,8 @@ theorem ofPoly_value {context : Nat} {d : Root context} (p : DensePoly Rat) :
       exact hz
     simp [ofPoly, stored, h, value, hzero]
 
+/-- Packing a polynomial with integer coefficients stores a polynomial with integer
+coefficients. -/
 theorem ofPoly_clean {context : Nat} {d : Root context}
     (p : DensePoly Rat) (hp : clean p = true) :
     clean (ofPoly p : Element d).polynomial = true := by
@@ -186,17 +207,21 @@ theorem ofPoly_clean {context : Nat} {d : Root context}
       simp
     simpa [ofPoly, polynomial, stored, h] using hzero
 
+/-- The value of an element is its stored polynomial evaluated at the selected root. -/
 theorem value_eq_eval {context : Nat} {d : Root context} (a : Element d) :
     a.value = evalCanonical a.polynomial d.toCanonical := by
   cases a with
   | none => simp [value, polynomial, evalCanonical_zero]
   | some v => rfl
 
+/-- The real value of an element equals the real denotation of its expression. -/
 theorem value_eq_denote {context : Nat} {d : Root context} (a : Element d) :
     a.value.toReal = a.toExpression.denote := by
   rw [value_eq_eval, evalCanonical_real, d.toCanonical_real]
   rfl
 
+/-- An element is the zero representative exactly when its value is zero, so zero has a
+unique representation. -/
 theorem eq_zero_iff {context : Nat} {d : Root context} (a : Element d) :
     a = 0 ↔ a.value = 0 := by
   cases a with
@@ -211,22 +236,26 @@ theorem eq_zero_iff {context : Nat} {d : Root context} (a : Element d) :
       simp [hne] at hb
     simp [value, hv]
 
+/-- Packing `p` gives zero exactly when `p` vanishes at the selected root. -/
 theorem ofPoly_eq_zero_iff {context : Nat} {d : Root context} (p : DensePoly Rat) :
     (ofPoly p : Element d) = 0 ↔ evalCanonical p d.toCanonical = 0 := by
   rw [eq_zero_iff, ofPoly_value]
 
+/-- Addition of elements adds values. -/
 theorem value_add {context : Nat} {d : Root context} (a b : Element d) :
     (add a b).value = a.value + b.value := by
   have h := Expression.toCanonical_add a.toExpression b.toExpression
   rw [add, ofPoly_value, value_eq_eval a, value_eq_eval b]
   simpa [Expression.toCanonical, Expression.add, toExpression] using h
 
+/-- Multiplication of elements multiplies values. -/
 theorem value_mul {context : Nat} {d : Root context} (a b : Element d) :
     (mul a b).value = a.value * b.value := by
   have h := Expression.toCanonical_mul a.toExpression b.toExpression
   rw [mul, ofPoly_value, value_eq_eval a, value_eq_eval b]
   simpa [Expression.toCanonical, Expression.mul, toExpression] using h
 
+/-- Negation of an element negates its value. -/
 theorem value_neg {context : Nat} {d : Root context} (a : Element d) :
     (neg a).value = -a.value := by
   cases a with
@@ -238,6 +267,7 @@ theorem value_neg {context : Nat} {d : Root context} (a : Element d) :
       Hex.RealAlgebraicNumber.neg_toReal, value_eq_denote]
     exact Expression.denote_neg (⟨v.1⟩ : Expression d)
 
+/-- Subtraction of elements subtracts values. -/
 theorem value_sub {context : Nat} {d : Root context} (a b : Element d) :
     (sub a b).value = a.value - b.value := by
   rw [sub, ofPoly_value]
@@ -247,9 +277,11 @@ theorem value_sub {context : Nat} {d : Root context} (a b : Element d) :
     value_eq_denote, value_eq_denote]
   exact Expression.denote_sub a.toExpression b.toExpression
 
+/-- The zero element has value zero. -/
 theorem value_zero {context : Nat} {d : Root context} :
     (0 : Element d).value = 0 := rfl
 
+/-- The element one has value one. -/
 theorem value_one {context : Nat} {d : Root context} :
     (1 : Element d).value = 1 := by
   change (ofPoly (1 : DensePoly Rat) : Element d).value = 1
@@ -259,6 +291,8 @@ theorem value_one {context : Nat} {d : Root context} :
     Hex.RealAlgebraicNumber.one_toReal]
   simpa [Expression.denote, Expression.one] using Expression.denote_one (d := d)
 
+/-- For an expression with nonzero denotation, the packed inverse candidate has the inverse of
+the expression's canonical value. -/
 theorem candidate_value {context : Nat} {d : Root context} (e : Expression d)
     (ha : e.denote ≠ 0) :
     (ofPoly e.inverseCandidate.polynomial : Element d).value =
@@ -270,6 +304,7 @@ theorem candidate_value {context : Nat} {d : Root context} (e : Expression d)
   exact eq_inv_of_mul_eq_one_right
     (Expression.candidate_mul_eq_one_of_nonzero e ha)
 
+/-- Inversion of elements inverts values, with the inverse of zero equal to zero. -/
 theorem value_inv {context : Nat} {d : Root context} (a : Element d) :
     (inv a).value = a.value⁻¹ := by
   cases a with
@@ -290,6 +325,7 @@ theorem value_inv {context : Nat} {d : Root context} (a : Element d) :
     simpa only [inv, value, Expression.toCanonical, e] using
       candidate_value e ha
 
+/-- `inverse?` fails exactly on the zero element. -/
 theorem inverse?_none_iff {context : Nat} {d : Root context} (a : Element d) :
     a.inverse? = none ↔ a = 0 := by
   cases a with
@@ -298,12 +334,14 @@ theorem inverse?_none_iff {context : Nat} {d : Root context} (a : Element d) :
     simp
   | some v => simp [inverse?]
 
+/-- On a nonzero element, `inverse?` returns `inv a`. -/
 theorem inverse?_eq_some_inv {context : Nat} {d : Root context} (a : Element d)
     (ha : a ≠ 0) : a.inverse? = some (inv a) := by
   cases a with
   | none => contradiction
   | some v => rfl
 
+/-- An inverse returned by `inverse?` is a multiplicative inverse of the value. -/
 theorem inverse?_sound {context : Nat} {d : Root context} (a b : Element d)
     (h : a.inverse? = some b) : a.value * b.value = 1 := by
   have ha : a ≠ 0 := by
@@ -317,12 +355,14 @@ theorem inverse?_sound {context : Nat} {d : Root context} (a b : Element d)
   intro hv
   exact ha ((eq_zero_iff a).mpr hv)
 
+/-- Element division divides values. -/
 theorem value_div {context : Nat} {d : Root context} (a b : Element d) :
     (a / b).value = a.value / b.value := by
   change (mul a (inv b)).value = a.value / b.value
   rw [value_mul, value_inv]
   exact (Hex.RealAlgebraicNumber.Laws.div_eq_mul_inv _ _).symm
 
+/-- The element cast from a natural number `n` has value `n`. -/
 theorem value_natCast {context : Nat} {d : Root context} (n : Nat) :
     (n : Element d).value = (n : Hex.RealAlgebraicNumber) := by
   change (ofPoly (DensePoly.C (n : Rat)) : Element d).value =
@@ -333,6 +373,7 @@ theorem value_natCast {context : Nat} {d : Root context} (n : Nat) :
     Hex.RealAlgebraicNumber.ofRat_toReal]
   simp [realPoly, HexPolyTheory.Interpret.interpret_C, ratCast]
 
+/-- The computed sign of an element is the sign of the real number its expression denotes. -/
 theorem sign_sound {context : Nat} {d : Root context} (a : Element d) :
     a.sign = (SignType.sign a.toExpression.denote : Int) := by
   rw [sign, Hex.RealAlgebraicNumber.sign_eq, value_eq_denote]
@@ -344,6 +385,7 @@ theorem sign_sound {context : Nat} {d : Root context} (a : Element d) :
         lt_of_le_of_ne (le_of_not_gt hn) (Ne.symm hz)
       simp [hn, hz, sign_eq_one_iff.mpr hp]
 
+/-- The computed sign of an element is `0` exactly when the element is zero. -/
 theorem sign_zero_iff {context : Nat} {d : Root context} (a : Element d) :
     a.sign = 0 ↔ a = 0 := by
   rw [sign, Hex.RealAlgebraicNumber.sign_eq]
@@ -361,6 +403,8 @@ theorem sign_zero_iff {context : Nat} {d : Root context} (a : Element d) :
     · simp [hz]
     · simp [hn, hz]
 
+/-- The equality test `equal a b` succeeds exactly when `a` and `b` have the same value, even
+when their stored polynomials differ. -/
 theorem equal_iff {context : Nat} {d : Root context} (a b : Element d) :
     equal a b = true ↔ a.value = b.value := by
   rw [equal, Option.isNone_iff_eq_none]
@@ -368,6 +412,8 @@ theorem equal_iff {context : Nat} {d : Root context} (a b : Element d) :
   rw [eq_zero_iff, value_sub]
   exact sub_eq_zero
 
+/-- Transporting an element along a checked re-encoding of the selected root preserves its
+value. -/
 theorem value_transport {context : Nat} {d : Root context}
     {head : DensePoly Rat} {lower upper : Endpoint Rat}
     (r : SignDet.Reencoding d head lower upper) (a : Element d) :
@@ -380,6 +426,7 @@ theorem value_transport {context : Nat} {d : Root context}
     rw [evalCanonical_real, Root.toCanonical_real r.target, value_eq_denote]
     exact Expression.denote_transport r (⟨v.1⟩ : Expression d)
 
+/-- Rebinding an element to the context version specified by `r` preserves its value. -/
 theorem value_rebind {context version : Nat} {d : Root context}
     (r : Rebinding d version) (a : Element d) :
     (rebind r a).value = a.value := by
@@ -391,6 +438,8 @@ theorem value_rebind {context version : Nat} {d : Root context}
     rw [evalCanonical_real, Root.toCanonical_real r.target, value_eq_denote]
     exact Expression.denote_rebind r (⟨v.1⟩ : Expression d)
 
+/-- Repacking an element in the target of a checked root re-encoding and context
+rebinding preserves its value. -/
 theorem value_refine {context version : Nat} {d : Root context}
     {head : DensePoly Rat} {lower upper : Endpoint Rat}
     (r : Refinement d head lower upper version) (a : Element d) :
@@ -403,17 +452,20 @@ theorem value_refine {context version : Nat} {d : Root context}
       Expression.transport, toExpression, polynomial] using
       Expression.toCanonical_refine r (⟨v.1⟩ : Expression d)
 
+/-- Transport sends exactly the zero element to zero. -/
 theorem transport_zero_iff {context : Nat} {d : Root context}
     {head : DensePoly Rat} {lower upper : Endpoint Rat}
     (r : SignDet.Reencoding d head lower upper) (a : Element d) :
     transport r a = 0 ↔ a = 0 := by
   rw [eq_zero_iff (transport r a), eq_zero_iff a, value_transport]
 
+/-- Rebinding sends exactly the zero element to zero. -/
 theorem rebind_zero_iff {context version : Nat} {d : Root context}
     (r : Rebinding d version) (a : Element d) :
     rebind r a = 0 ↔ a = 0 := by
   rw [eq_zero_iff (rebind r a), eq_zero_iff a, value_rebind]
 
+/-- Refinement sends exactly the zero element to zero. -/
 theorem refine_zero_iff {context version : Nat} {d : Root context}
     {head : DensePoly Rat} {lower upper : Endpoint Rat}
     (r : Refinement d head lower upper version) (a : Element d) :
@@ -451,10 +503,12 @@ def Element.toValue {context : Nat} {d : Root context} (a : Element d) : Value d
     change ∃ b : Element d, b.value = a.value
     exact ⟨a, rfl⟩⟩
 
+/-- The underlying real algebraic number of `a.toValue` is `a.value`. -/
 theorem Element.toValue_val {context : Nat} {d : Root context}
     (a : Element d) : a.toValue.val = a.value := by
   simp [Element.toValue]
 
+/-- `toValue` identifies two elements exactly when the equality test `Element.equal` succeeds. -/
 theorem Element.toValue_eq_iff {context : Nat} {d : Root context}
     (a b : Element d) : a.toValue = b.toValue ↔ Element.equal a b = true := by
   rw [Element.equal_iff]
@@ -464,6 +518,7 @@ theorem Element.toValue_eq_iff {context : Nat} {d : Root context}
   · intro h
     exact Subtype.ext h
 
+/-- Every member of `Value d` is the value of some element. -/
 theorem Element.toValue_surjective {context : Nat} {d : Root context} :
     Function.Surjective (Element.toValue (d := d)) := by
   intro x
@@ -471,10 +526,12 @@ theorem Element.toValue_surjective {context : Nat} {d : Root context} :
   refine ⟨a, ?_⟩
   exact Subtype.ext ha
 
+/-- `toValue` sends the zero element to zero. -/
 theorem Element.toValue_zero {context : Nat} {d : Root context} :
     (0 : Element d).toValue = 0 :=
   Subtype.ext (Element.value_zero (d := d))
 
+/-- `toValue` sends an element to zero exactly when it is the zero element. -/
 theorem Element.toValue_eq_zero_iff {context : Nat} {d : Root context}
     (a : Element d) : a.toValue = 0 ↔ a = 0 := by
   constructor
@@ -486,36 +543,44 @@ theorem Element.toValue_eq_zero_iff {context : Nat} {d : Root context}
     subst a
     exact Element.toValue_zero (d := d)
 
+/-- `toValue` sends the unit element to one. -/
 theorem Element.toValue_one {context : Nat} {d : Root context} :
     (1 : Element d).toValue = 1 := by
   apply Subtype.ext
   simpa only [Element.toValue, OneMemClass.coe_one] using
     Element.value_one (d := d)
 
+/-- `toValue` commutes with addition. -/
 theorem Element.toValue_add {context : Nat} {d : Root context}
     (a b : Element d) : (a + b).toValue = a.toValue + b.toValue :=
   Subtype.ext (Element.value_add a b)
 
+/-- `toValue` commutes with negation. -/
 theorem Element.toValue_neg {context : Nat} {d : Root context}
     (a : Element d) : (-a).toValue = -a.toValue :=
   Subtype.ext (Element.value_neg a)
 
+/-- `toValue` commutes with subtraction. -/
 theorem Element.toValue_sub {context : Nat} {d : Root context}
     (a b : Element d) : (a - b).toValue = a.toValue - b.toValue :=
   Subtype.ext (Element.value_sub a b)
 
+/-- `toValue` commutes with multiplication. -/
 theorem Element.toValue_mul {context : Nat} {d : Root context}
     (a b : Element d) : (a * b).toValue = a.toValue * b.toValue :=
   Subtype.ext (Element.value_mul a b)
 
+/-- `toValue` commutes with inversion. -/
 theorem Element.toValue_inv {context : Nat} {d : Root context}
     (a : Element d) : a⁻¹.toValue = a.toValue⁻¹ :=
   Subtype.ext (Element.value_inv a)
 
+/-- `toValue` commutes with division. -/
 theorem Element.toValue_div {context : Nat} {d : Root context}
     (a b : Element d) : (a / b).toValue = a.toValue / b.toValue :=
   Subtype.ext (Element.value_div a b)
 
+/-- `toValue` commutes with the natural-number cast. -/
 theorem Element.toValue_natCast {context : Nat} {d : Root context} (n : Nat) :
     (n : Element d).toValue = (n : Value d) :=
   Subtype.ext (Element.value_natCast (d := d) n)
@@ -532,11 +597,13 @@ noncomputable def toValue {context : Nat} {d : Root context}
     {h : Root.Handle d} (a : Root.Handle.Value h) : Hex.RealClosure.Value d :=
   a.stored.toValue
 
+/-- The underlying real algebraic number of a cached coefficient's `toValue` is its value. -/
 theorem toValue_val {context : Nat} {d : Root context}
     {h : Root.Handle d} (a : Root.Handle.Value h) :
     a.toValue.val = a.value := by
   rw [toValue, Element.toValue_val, Root.Handle.Value.value_eq]
 
+/-- A cached coefficient is zero exactly when its value is zero. -/
 theorem eq_zero_iff {context : Nat} {d : Root context}
     {h : Root.Handle d} (a : Root.Handle.Value h) :
     a = 0 ↔ a.value = 0 := by
@@ -554,6 +621,7 @@ theorem eq_zero_iff {context : Nat} {d : Root context}
       cases hs
       rfl
 
+/-- Addition of cached coefficients adds values. -/
 theorem value_add {context : Nat} {d : Root context}
     {h : Root.Handle d} (a b : Root.Handle.Value h) :
     (a + b).value = a.value + b.value := by
@@ -562,18 +630,21 @@ theorem value_add {context : Nat} {d : Root context}
   simpa only [Root.Handle.Value.value_eq, Root.Handle.Value.stored_add] using
     hv
 
+/-- The zero cached coefficient has value zero. -/
 theorem value_zero {context : Nat} {d : Root context}
     {h : Root.Handle d} :
     (0 : Root.Handle.Value h).value = 0 := by
   rw [Root.Handle.Value.value_eq, Root.Handle.Value.stored_zero]
   exact Element.value_zero
 
+/-- The unit cached coefficient has value one. -/
 theorem value_one {context : Nat} {d : Root context}
     {h : Root.Handle d} :
     (1 : Root.Handle.Value h).value = 1 := by
   rw [Root.Handle.Value.value_eq, Root.Handle.Value.stored_one]
   exact Element.value_one
 
+/-- Negation of cached coefficients negates values. -/
 theorem value_neg {context : Nat} {d : Root context}
     {h : Root.Handle d} (a : Root.Handle.Value h) :
     (-a).value = -a.value := by
@@ -582,6 +653,7 @@ theorem value_neg {context : Nat} {d : Root context}
   simpa only [Root.Handle.Value.value_eq, Root.Handle.Value.stored_neg] using
     hv
 
+/-- Multiplication of cached coefficients multiplies values. -/
 theorem value_mul {context : Nat} {d : Root context}
     {h : Root.Handle d} (a b : Root.Handle.Value h) :
     (a * b).value = a.value * b.value := by
@@ -590,6 +662,7 @@ theorem value_mul {context : Nat} {d : Root context}
   simpa only [Root.Handle.Value.value_eq, Root.Handle.Value.stored_mul] using
     hv
 
+/-- Subtraction of cached coefficients subtracts values. -/
 theorem value_sub {context : Nat} {d : Root context}
     {h : Root.Handle d} (a b : Root.Handle.Value h) :
     (a - b).value = a.value - b.value := by
@@ -598,6 +671,7 @@ theorem value_sub {context : Nat} {d : Root context}
   simpa only [Root.Handle.Value.value_eq, Root.Handle.Value.stored_sub] using
     hv
 
+/-- Inversion of cached coefficients inverts values, with the inverse of zero equal to zero. -/
 theorem value_inv {context : Nat} {d : Root context}
     {h : Root.Handle d} (a : Root.Handle.Value h) :
     (a⁻¹).value = a.value⁻¹ := by
@@ -606,6 +680,7 @@ theorem value_inv {context : Nat} {d : Root context}
   simpa only [Root.Handle.Value.value_eq, Root.Handle.Value.stored_inv] using
     hv
 
+/-- Division of cached coefficients divides values. -/
 theorem value_div {context : Nat} {d : Root context}
     {h : Root.Handle d} (a b : Root.Handle.Value h) :
     (a / b).value = a.value / b.value := by
@@ -613,12 +688,14 @@ theorem value_div {context : Nat} {d : Root context}
   simpa only [Root.Handle.Value.value_eq, Root.Handle.Value.stored_div] using
     hv
 
+/-- The cached coefficient cast from a natural number `n` has value `n`. -/
 theorem value_natCast {context : Nat} {d : Root context}
     {h : Root.Handle d} (n : Nat) :
     (n : Root.Handle.Value h).value = (n : Hex.RealAlgebraicNumber) := by
   rw [Root.Handle.Value.value_eq, Root.Handle.Value.stored_natCast]
   exact Element.value_natCast n
 
+/-- `toValue` on cached coefficients commutes with addition. -/
 theorem toValue_add {context : Nat} {d : Root context}
     {h : Root.Handle d} (a b : Root.Handle.Value h) :
     (a + b).toValue = a.toValue + b.toValue := by
@@ -627,6 +704,7 @@ theorem toValue_add {context : Nat} {d : Root context}
   rw [Root.Handle.Value.stored_add]
   exact Element.toValue_add a.stored b.stored
 
+/-- `toValue` on cached coefficients commutes with multiplication. -/
 theorem toValue_mul {context : Nat} {d : Root context}
     {h : Root.Handle d} (a b : Root.Handle.Value h) :
     (a * b).toValue = a.toValue * b.toValue := by
@@ -635,6 +713,8 @@ theorem toValue_mul {context : Nat} {d : Root context}
   rw [Root.Handle.Value.stored_mul]
   exact Element.toValue_mul a.stored b.stored
 
+/-- The sign of a cached coefficient is the sign of the real number denoted by its stored
+element's expression. -/
 theorem sign_sound {context : Nat} {d : Root context}
     {h : Root.Handle d} (a : Root.Handle.Value h) :
     a.sign = (SignType.sign a.stored.toExpression.denote : Int) := by

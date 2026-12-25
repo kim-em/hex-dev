@@ -26,6 +26,8 @@ attribute [local instance] Polynomial.algebra
 attribute [local instance 2000] Field.toGrindField
 open scoped Hex.OrderedFn.Infinitesimal
 
+/-- The `RatFunc B`-algebra structure on `RatFunc R` obtained by `RatFunc.liftAlgebra`, using that
+`algebraMap B R` is injective. -/
 private noncomputable abbrev ratFuncAlgebra (B R : Type*) [Field B] [Field R]
     [Algebra B R] : Algebra (RatFunc B) (RatFunc R) := by
   letI : FaithfulSMul B R :=
@@ -33,38 +35,42 @@ private noncomputable abbrev ratFuncAlgebra (B R : Type*) [Field B] [Field R]
       (RingHom.injective (algebraMap B R))
   exact RatFunc.liftAlgebra B (RatFunc R)
 
+/-- If `R` is algebraic over `B`, then `RatFunc R` is algebraic over `RatFunc B` with the algebra
+structure `ratFuncAlgebra B R`. -/
 private theorem ratFunc_algebraic (B R : Type*) [Field B] [Field R]
     [Algebra B R] [Algebra.IsAlgebraic B R] :
     letI : Algebra (RatFunc B) (RatFunc R) := ratFuncAlgebra B R
     Algebra.IsAlgebraic (RatFunc B) (RatFunc R) := by
-  letI : FaithfulSMul B R :=
+  let : FaithfulSMul B R :=
     (faithfulSMul_iff_algebraMap_injective ..).mpr
       (RingHom.injective (algebraMap B R))
-  letI : Algebra (RatFunc B) (RatFunc R) := ratFuncAlgebra B R
-  letI : IsScalarTower (Polynomial B) (RatFunc B) (RatFunc R) :=
+  let : Algebra (RatFunc B) (RatFunc R) := ratFuncAlgebra B R
+  let : IsScalarTower (Polynomial B) (RatFunc B) (RatFunc R) :=
     RatFunc.isScalarTower_liftAlgebra B (RatFunc R)
   have hfrac : Algebra.IsAlgebraic (Polynomial R) (RatFunc R) :=
     (IsFractionRing.comap_isAlgebraic_iff
       (A := Polynomial R) (K := RatFunc R) (C := RatFunc R)).mpr inferInstance
-  letI : Algebra.IsAlgebraic (Polynomial R) (RatFunc R) := hfrac
+  let : Algebra.IsAlgebraic (Polynomial R) (RatFunc R) := hfrac
   have hpoly : Algebra.IsAlgebraic (Polynomial B) (Polynomial R) := inferInstance
-  letI : Algebra.IsAlgebraic (Polynomial B) (Polynomial R) := hpoly
+  let : Algebra.IsAlgebraic (Polynomial B) (Polynomial R) := hpoly
   have h : Algebra.IsAlgebraic (Polynomial B) (RatFunc R) :=
     Algebra.IsAlgebraic.trans (Polynomial B) (Polynomial R) (RatFunc R)
   exact (IsFractionRing.comap_isAlgebraic_iff
     (A := Polynomial B) (K := RatFunc B) (C := RatFunc R)).mp h
 
+/-- The algebra map of `ratFuncAlgebra B R` is the map of rational functions induced by mapping
+polynomial coefficients along `algebraMap B R`. -/
 private theorem ratFuncAlgebra_eq_map (B R : Type*) [Field B] [Field R]
     [Algebra B R] :
     letI : Algebra (RatFunc B) (RatFunc R) := ratFuncAlgebra B R
     algebraMap (RatFunc B) (RatFunc R) =
       RatFunc.mapRingHom (Polynomial.mapRingHom (algebraMap B R))
         (HexRationalFnTheory.map_nonzero (algebraMap B R)) := by
-  letI : Algebra (RatFunc B) (RatFunc R) := ratFuncAlgebra B R
-  letI : FaithfulSMul B R :=
+  let : Algebra (RatFunc B) (RatFunc R) := ratFuncAlgebra B R
+  let : FaithfulSMul B R :=
     (faithfulSMul_iff_algebraMap_injective ..).mpr
       (RingHom.injective (algebraMap B R))
-  letI : IsScalarTower (Polynomial B) (RatFunc B) (RatFunc R) :=
+  let : IsScalarTower (Polynomial B) (RatFunc B) (RatFunc R) :=
     RatFunc.isScalarTower_liftAlgebra B (RatFunc R)
   apply IsFractionRing.ringHom_ext (A := Polynomial B)
   intro p
@@ -76,18 +82,22 @@ private theorem ratFuncAlgebra_eq_map (B R : Type*) [Field B] [Field R]
     (RatFunc.map_apply_div (Polynomial.mapRingHom (algebraMap B R))
       (HexRationalFnTheory.map_nonzero (algebraMap B R)) p 1).symm
 
+/-- The `Hex.RationalFn B`-algebra structure on `Hex.RationalFn R` given by mapping coefficients
+along `algebraMap B R`. -/
 private abbrev hexAlgebra (B R : Type*) [Field B] [Field R]
     [DecidableEq B] [DecidableEq R] [Algebra B R] :
     Algebra (Hex.RationalFn B) (Hex.RationalFn R) :=
   RingHom.toAlgebra (HexRationalFnTheory.mapHom (algebraMap B R))
 
+/-- If `R` is algebraic over `B`, then `Hex.RationalFn R` is algebraic over `Hex.RationalFn B` with
+the algebra structure `hexAlgebra B R`, transferred from `ratFunc_algebraic`. -/
 private theorem hex_algebraic (B R : Type*) [Field B] [Field R]
     [DecidableEq B] [DecidableEq R] [Algebra B R]
     [Algebra.IsAlgebraic B R] :
     letI : Algebra (Hex.RationalFn B) (Hex.RationalFn R) := hexAlgebra B R
     Algebra.IsAlgebraic (Hex.RationalFn B) (Hex.RationalFn R) := by
-  letI : Algebra (Hex.RationalFn B) (Hex.RationalFn R) := hexAlgebra B R
-  letI : Algebra (RatFunc B) (RatFunc R) := ratFuncAlgebra B R
+  let : Algebra (Hex.RationalFn B) (Hex.RationalFn R) := hexAlgebra B R
+  let : Algebra (RatFunc B) (RatFunc R) := ratFuncAlgebra B R
   have h : RingHom.comp (algebraMap (RatFunc B) (RatFunc R))
         (HexRationalFnTheory.equiv (K := B)).toRingHom =
       RingHom.comp (HexRationalFnTheory.equiv (K := R)).toRingHom
@@ -113,17 +123,17 @@ theorem mapped_algebraic (B R : Type*) [Field B] [Field R]
     letI : Algebra (Hex.RationalFn B) ambient.Carrier :=
       (mappedHom (algebraMap B R) ambient).toAlgebra
     Algebra.IsAlgebraic (Hex.RationalFn B) ambient.Carrier := by
-  letI : Algebra (Hex.RationalFn B) (Hex.RationalFn R) := hexAlgebra B R
-  letI : Algebra (Hex.RationalFn R) ambient.Carrier := ambient.inclusion.toAlgebra
-  letI : Algebra (Hex.RationalFn B) ambient.Carrier :=
+  let : Algebra (Hex.RationalFn B) (Hex.RationalFn R) := hexAlgebra B R
+  let : Algebra (Hex.RationalFn R) ambient.Carrier := ambient.inclusion.toAlgebra
+  let : Algebra (Hex.RationalFn B) ambient.Carrier :=
     (mappedHom (algebraMap B R) ambient).toAlgebra
-  letI : IsScalarTower (Hex.RationalFn B) (Hex.RationalFn R) ambient.Carrier :=
+  let : IsScalarTower (Hex.RationalFn B) (Hex.RationalFn R) ambient.Carrier :=
     IsScalarTower.of_algebraMap_eq
       (R := Hex.RationalFn B) (S := Hex.RationalFn R) (A := ambient.Carrier)
       (fun _ => rfl)
-  letI : Algebra.IsAlgebraic (Hex.RationalFn B) (Hex.RationalFn R) :=
+  let : Algebra.IsAlgebraic (Hex.RationalFn B) (Hex.RationalFn R) :=
     hex_algebraic B R
-  letI : Algebra.IsAlgebraic (Hex.RationalFn R) ambient.Carrier :=
+  let : Algebra.IsAlgebraic (Hex.RationalFn R) ambient.Carrier :=
     ⟨fun x => ambient.algebraic x⟩
   exact Algebra.IsAlgebraic.trans (Hex.RationalFn B) (Hex.RationalFn R) ambient.Carrier
 
@@ -142,8 +152,8 @@ theorem mappedNative_algebraic {B R : Type*} [Field B]
       (mappedNativeHom compatible f ambient).toAlgebra
     Algebra.IsAlgebraic (@Hex.RationalFn B g inferInstance) ambient.Carrier := by
   subst g
-  letI : Algebra B R := f.toAlgebra
-  letI : Algebra.IsAlgebraic B R := halg
+  let : Algebra B R := f.toAlgebra
+  let : Algebra.IsAlgebraic B R := halg
   exact mapped_algebraic B R ambient
 
 set_option linter.overlappingInstances false in
@@ -159,8 +169,8 @@ theorem nativeHom_algebraic {L : Type*} [Field L] [LinearOrder L]
       (nativeHom compatible ambient).toAlgebra
     Algebra.IsAlgebraic (@Hex.RationalFn L g inferInstance) ambient.Carrier := by
   subst g
-  letI : Field (Hex.RationalFn L) := HexPolyTheory.fieldOfGrind
-  letI : Algebra (Hex.RationalFn L) ambient.Carrier :=
+  let : Field (Hex.RationalFn L) := HexPolyTheory.fieldOfGrind
+  let : Algebra (Hex.RationalFn L) ambient.Carrier :=
     (nativeHom rfl ambient).toAlgebra
   refine ⟨fun x => ?_⟩
   obtain ⟨p, hp, hr⟩ := ambient.algebraic x

@@ -22,6 +22,8 @@ no closure premises supplied by the caller.
 
 namespace Hex.RealClosure.BaseContext
 
+/-- The predicate `clean` holds at `0` and `1` and is preserved by addition, subtraction and
+multiplication. -/
 private def Closed {K : Type} [Zero K] [One K] [Add K] [Sub K] [Mul K]
     (clean : K → Bool) : Prop :=
   clean 0 = true ∧ clean 1 = true ∧
@@ -29,9 +31,10 @@ private def Closed {K : Type} [Zero K] [One K] [Add K] [Sub K] [Mul K]
   (∀ a b, clean a = true → clean b = true → clean (a - b) = true) ∧
   (∀ a b, clean a = true → clean b = true → clean (a * b) = true)
 
+/-- The predicate `q.den == 1` on `Rat` is `Closed`. -/
 private theorem rational_closed : Closed (fun q : Rat => q.den == 1) := by
   have integral (q : Rat) (h : (q.den == 1) = true) : (q.num : Rat) = q :=
-    Rat.coe_int_num_of_den_eq_one (by simpa using h)
+    Rat.intCast_num_of_den_eq_one (by simpa using h)
   refine ⟨by decide, by decide, ?_, ?_, ?_⟩
   · intro a b ha hb
     rw [← integral a ha, ← integral b hb, ← Int.cast_add]
@@ -54,6 +57,8 @@ theorem rational_clean :
     (∀ a b : Rat, (a.den == 1) = true → (b.den == 1) = true → ((a * b).den == 1) = true) :=
   rational_closed
 
+/-- If `clean` is `Closed` on `K`, then so is the predicate on `RationalFn K` that holds when the
+denominator is `1` and every stored numerator coefficient is clean. -/
 private theorem function_closed {K : Type} [Lean.Grind.Field K] [DecidableEq K]
     (clean : K → Bool) (hc : Closed clean) :
     Closed (fun f : RationalFn K => (f.den == 1) && f.num.toArray.all clean) := by
@@ -103,6 +108,7 @@ private theorem function_closed {K : Type} [Lean.Grind.Field K] [DecidableEq K]
     rw [as_poly a hac, as_poly b hbc, ← RationalFn.ofPoly_mul]
     exact of_poly _ (Algebraic.Clean.mul clean hz ha hm _ _ hap hbp)
 
+/-- The cleanliness predicate `chain.isClean` of a real chain is `Closed`. -/
 private theorem RealChain.closed {registry : Registry} {K : Type}
     [Lean.Grind.Field K] [DecidableEq K] {approx : K → Rat → OrderedFn.Oracle.Bounds}
     {sign : K → Int} (chain : RealChain registry K approx sign) : Closed chain.isClean := by
@@ -110,6 +116,7 @@ private theorem RealChain.closed {registry : Registry} {K : Type}
   | base => exact rational_closed
   | step parent _ _ _ _ _ ih => exact function_closed parent.isClean ih
 
+/-- The cleanliness predicate `chain.isClean` of a chain is `Closed`. -/
 private theorem Chain.closed {registry : Registry} {K : Type}
     [Lean.Grind.Field K] [DecidableEq K] {sign : K → Int}
     (chain : Chain registry K sign) : Closed chain.isClean := by
@@ -122,27 +129,36 @@ variable {sign : K → Int} (context : Context registry K sign)
 
 /-- Recursive base cleanliness is closed under the operations used by monic division. -/
 theorem Context.clean_zero : context.isClean 0 = true := context.chain.closed.1
+/-- The base field's `1` is clean. -/
 theorem Context.clean_one : context.isClean 1 = true := context.chain.closed.2.1
+/-- The sum of two clean base-field values is clean. -/
 theorem Context.clean_add (a b : K) (ha : context.isClean a = true)
     (hb : context.isClean b = true) : context.isClean (a + b) = true :=
   context.chain.closed.2.2.1 a b ha hb
+/-- The difference of two clean base-field values is clean. -/
 theorem Context.clean_sub (a b : K) (ha : context.isClean a = true)
     (hb : context.isClean b = true) : context.isClean (a - b) = true :=
   context.chain.closed.2.2.2.1 a b ha hb
+/-- The product of two clean base-field values is clean. -/
 theorem Context.clean_mul (a b : K) (ha : context.isClean a = true)
     (hb : context.isClean b = true) : context.isClean (a * b) = true :=
   context.chain.closed.2.2.2.2 a b ha hb
 
 namespace Element
 
+/-- The zero element of a base `Context` is clean. -/
 theorem clean_zero : (0 : Element context).isClean = true := context.clean_zero
+/-- The element `1` of a base `Context` is clean. -/
 theorem clean_one : (1 : Element context).isClean = true := context.clean_one
+/-- The sum of two clean elements is clean. -/
 theorem clean_add (a b : Element context) (ha : a.isClean = true)
     (hb : b.isClean = true) : (a + b).isClean = true :=
   context.clean_add a.stored b.stored ha hb
+/-- The difference of two clean elements is clean. -/
 theorem clean_sub (a b : Element context) (ha : a.isClean = true)
     (hb : b.isClean = true) : (a - b).isClean = true :=
   context.clean_sub a.stored b.stored ha hb
+/-- The product of two clean elements is clean. -/
 theorem clean_mul (a b : Element context) (ha : a.isClean = true)
     (hb : b.isClean = true) : (a * b).isClean = true :=
   context.clean_mul a.stored b.stored ha hb

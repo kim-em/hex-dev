@@ -92,8 +92,7 @@ private theorem trailing_map (embedding : F →+* ℝ) (p : Polynomial F) :
   have mapped : p.map embedding ≠ 0 := by
     intro h
     apply zero
-    apply Polynomial.ext
-    intro i
+    ext i
     have coefficient := congrArg (fun q : Polynomial ℝ => q.coeff i) h
     exact embedding.injective (by simpa using coefficient)
   have degree : (p.map embedding).natTrailingDegree = p.natTrailingDegree := by
@@ -153,7 +152,7 @@ theorem fraction_sign (f : Hex.RationalFn ℝ) :
       Hex.DensePoly.coeff_zero] using equal
   have lowest : Hex.OrderedFn.Infinitesimal.lowestCoeff f.den ≠ 0 := by
     rw [Hex.OrderedFn.Infinitesimal.lowestCoeff_eq]
-    exact trailingCoeff_nonzero_iff_nonzero.mpr nonzero
+    exact trailingCoeff_ne_zero.mpr nonzero
   filter_upwards [native_polynomial_sign f.num, native_polynomial_sign f.den] with t numerator denominator
   have guard : (HexPolyTheory.toPolynomial f.den).eval t ≠ 0 := by
     intro zero
@@ -280,8 +279,7 @@ theorem evalMapped_nat (embedding : F →+* ℝ) (n : Nat) (t : ℝ) :
   rw [Hex.RationalFn.natCast_eq]
   change evalMapped embedding (Hex.RationalFn.ofPoly (n : Hex.DensePoly F)) t = _
   have polynomial : HexPolyTheory.toPolynomial (n : Hex.DensePoly F) = (n : Polynomial F) := by
-    apply Polynomial.ext
-    intro i
+    ext i
     simp only [HexPolyTheory.coeff_toPolynomial, Hex.DensePoly.coeff_natCast, Polynomial.coeff_natCast_ite,
       Nat.cast_ite, Nat.cast_zero]
   rw [evalMapped_ofPoly, polynomial, Polynomial.map_natCast, Polynomial.eval_natCast]
@@ -375,7 +373,7 @@ theorem fraction_sign_map (embedding : F →+* ℝ) (ordered : StrictMono embedd
     simpa only [HexPolyTheory.coeff_toPolynomial, Polynomial.coeff_zero,
       Hex.DensePoly.coeff_zero] using equal
   have lowest : (HexPolyTheory.toPolynomial fraction.den).trailingCoeff ≠ 0 :=
-    trailingCoeff_nonzero_iff_nonzero.mpr nonzero
+    trailingCoeff_ne_zero.mpr nonzero
   filter_upwards [polynomial_sign_map embedding ordered (HexPolyTheory.toPolynomial fraction.num),
     polynomial_sign_map embedding ordered (HexPolyTheory.toPolynomial fraction.den)] with t numerator denominator
   have guard : ((HexPolyTheory.toPolynomial fraction.den).map embedding).eval t ≠ 0 := by

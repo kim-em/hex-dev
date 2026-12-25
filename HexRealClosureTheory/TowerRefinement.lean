@@ -141,8 +141,7 @@ theorem refine_poly (p : DensePoly (parent.adjoin source).context.Value) :
       (model.refine encoding).zero_iff ((parent.refine encoding).mapPoly p) =
       HexPolyTheory.Interpret.interpret (model.adjoin source).value
         (model.adjoin source).zero_iff p := by
-  apply Polynomial.ext
-  intro i
+  ext i
   rw [HexPolyTheory.Interpret.coeff_interpret,
     HexPolyTheory.Interpret.coeff_interpret, model.refine_map,
     DensePoly.Interpret.map_coeff, model.refine_value]
@@ -152,6 +151,10 @@ private theorem refine_endpoint (endpoint : Endpoint (parent.adjoin source).cont
       endpoint.map (model.adjoin source).value := by
   cases endpoint <;> simp only [Endpoint.map, model.refine_value]
 
+/-- The Sturm domain condition `HexSturmTheory.Domain` (a nonzero squarefree polynomial, ordered
+endpoints and nonvanishing at finite endpoints) holds for the refined polynomial and endpoints
+exactly when it holds for `p`, `lower` and `upper` in the adjoined model. `refine_descriptor` uses
+it to discharge the domain premise of revalidation. -/
 private theorem refine_domain (p : DensePoly (parent.adjoin source).context.Value)
     (lower upper : Endpoint (parent.adjoin source).context.Value) :
     HexSturmTheory.Domain (model.refine encoding).value (model.refine encoding).zero_iff
@@ -169,6 +172,8 @@ variable (descriptor : SignDet.Descriptor (parent.adjoin source).context.Value S
   (parent.adjoin source).context.sign (parent.adjoin source).context.signature)
 
 include model decK orderK closedK in
+/-- The shape check `RawDescriptor.wellFormed` accepts `(parent.refine encoding).mapRaw descriptor`:
+the conversion keeps the indices and signs, and `refine_degree` preserves the head degree. -/
 private theorem refine_wellFormed :
     ((parent.refine encoding).mapRaw descriptor).wellFormed = true := by
   have hw := (SignDet.RawDescriptor.check_eq descriptor.accepted).1

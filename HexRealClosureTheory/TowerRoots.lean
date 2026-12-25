@@ -108,8 +108,7 @@ theorem Root.embedPoly_value (root : Root parent) (model : Model parent K)
   have zero : root.embed 0 = 0 := (root.model model).zero_iff _ |>.mp (by
     rw [root.embed_value model]
     exact (model.zero_iff 0).mpr rfl)
-  apply Polynomial.ext
-  intro i
+  ext i
   rw [HexPolyTheory.Interpret.coeff_interpret, HexPolyTheory.Interpret.coeff_interpret]
   have coefficient := Transport.polynomial_coeff root.embed zero p i
   change (root.embedPoly p).coeff i = root.embed (p.coeff i) at coefficient
@@ -144,6 +143,8 @@ theorem Root.compare_correct (a b : Root parent) (model : Model parent K) :
 @[expose] noncomputable def RootEntry.denote (entry : RootEntry parent) (model : Model parent K) : K :=
   entry.root.denote model
 
+/-- Converting a root-isolation entry to a native root entry keeps its value: the entry's root
+denotes the value the isolation entry selects in the model. -/
 theorem RootEntry.denote_ofEntry (entry : Roots.Entry parent.sign parent.signature)
     (model : Model parent K) :
     (RootEntry.ofEntry parent entry).denote model = entry.value model.value model.zero_iff

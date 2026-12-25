@@ -43,6 +43,7 @@ degree guards. The original atom and interval are independently supplied. -/
       (.finite (PolyQuot.ofRat interval.lower.toRat))
       (.finite (PolyQuot.ofRat interval.upper.toRat)) cert.value cert
 
+/-- `checkTransportWith` reading signs from the sign table `signs`. -/
 @[expose] def checkTransport (table : Table K Ctx n roots)
     (signs : LiteralSign.Table K) (context : Ctx) (head : DensePoly K)
     (intervals : Vector DyadicInterval roots)
@@ -99,6 +100,7 @@ ordinary sector sample. No numerical producer is called during this check. -/
   Field.checkSignTable p s hw hp signs &&
     QueryCells.check lookup FieldDecision.point context query formula radical cert rows
 
+/-- `checkWith` reading signs from the sign table `signs`. -/
 @[expose] def check (signs : LiteralSign.Table E) (context : Ctx)
     (query : RealFormula.Poly n → DensePoly E) (formula : QF n)
     (radical : RadicalCert E Ctx) (cert : IsolationReplay E Ctx)

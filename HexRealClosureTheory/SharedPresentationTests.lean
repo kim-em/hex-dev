@@ -133,10 +133,10 @@ example (parent : Root initial) (child : Root parent.context)
     let reference := following.reference.model
     ∃ shared : Shared (base.extend 2) owners,
       Shared.gather? (base.extend 2) owners = some shared ∧
-      ∃ model : Shared.Model shared following reference,
+      ∃ _ : Shared.Model shared following reference,
         ∃ packet : Registration shared child.context,
           shared.register? child.context = some packet ∧
-          ∃ returned : Shared.Model packet.shared following reference,
+          ∃ _ : Shared.Model packet.shared following reference,
             packet.shared.targetToUnion reference
                 (packet.previous.value
                   ((shared.value 0 parent.value + shared.value 1 epsilon) * shared.value 2 delta)) =

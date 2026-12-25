@@ -66,7 +66,7 @@ theorem Map.Model.polynomial (model : source.Model original) (p : DensePoly pare
   cases h : p.coeffs[i]? with
   | some a => simpa only [h, Option.map_some, Option.getD_some] using model a
   | none =>
-    simp only [h, Option.map_none, Option.getD_none, RealAlgebraicNumber.zero_toReal]
+    simp only [Option.map_none, Option.getD_none, RealAlgebraicNumber.zero_toReal]
     exact ((original.zero_iff 0).mpr rfl).symm
 
 /-- Actual canonical Horner arithmetic preserves the selected real value. -/
@@ -253,40 +253,56 @@ theorem Map.Model.equal (model : source.Model original) (a b : parent.Value) :
 theorem Map.Model.value_zero (model : source.Model original) : source.value 0 = 0 :=
   (model.zero 0).mpr rfl
 
+/-- If `source.Model original` holds, conversion to canonical real algebraic numbers
+preserves one. -/
 theorem Map.Model.value_one (model : source.Model original) : source.value 1 = 1 := by
   apply RealAlgebraicNumber.toReal_injective
   rw [model 1, original.one, RealAlgebraicNumber.one_toReal]
 
+/-- If `source.Model original` holds, conversion to canonical real algebraic numbers
+preserves addition. -/
 theorem Map.Model.value_add (model : source.Model original) (a b : parent.Value) :
     source.value (a + b) = source.value a + source.value b := by
   apply RealAlgebraicNumber.toReal_injective
   rw [model (a + b), RealAlgebraicNumber.add_toReal, model a, model b, original.add]
 
+/-- If `source.Model original` holds, conversion to canonical real algebraic numbers
+preserves subtraction. -/
 theorem Map.Model.value_sub (model : source.Model original) (a b : parent.Value) :
     source.value (a - b) = source.value a - source.value b := by
   apply RealAlgebraicNumber.toReal_injective
   rw [model (a - b), RealAlgebraicNumber.sub_toReal, model a, model b, original.sub]
 
+/-- If `source.Model original` holds, conversion to canonical real algebraic numbers
+preserves multiplication. -/
 theorem Map.Model.value_mul (model : source.Model original) (a b : parent.Value) :
     source.value (a * b) = source.value a * source.value b := by
   apply RealAlgebraicNumber.toReal_injective
   rw [model (a * b), RealAlgebraicNumber.mul_toReal, model a, model b, original.mul]
 
+/-- If `source.Model original` holds, conversion to canonical real algebraic numbers
+preserves negation. -/
 theorem Map.Model.value_neg (model : source.Model original) (a : parent.Value) :
     source.value (-a) = -source.value a := by
   apply RealAlgebraicNumber.toReal_injective
   rw [model (-a), RealAlgebraicNumber.neg_toReal, model a, original.neg]
 
+/-- If `source.Model original` holds, conversion to canonical real algebraic numbers
+preserves inversion. -/
 theorem Map.Model.value_inv (model : source.Model original) (a : parent.Value) :
     source.value a⁻¹ = (source.value a)⁻¹ := by
   apply RealAlgebraicNumber.toReal_injective
   rw [model a⁻¹, RealAlgebraicNumber.inv_toReal, model a, original.inv]
 
+/-- If `source.Model original` holds, conversion to canonical real algebraic numbers
+preserves division. -/
 theorem Map.Model.value_div (model : source.Model original) (a b : parent.Value) :
     source.value (a / b) = source.value a / source.value b := by
   apply RealAlgebraicNumber.toReal_injective
   rw [model (a / b), RealAlgebraicNumber.div_toReal, model a, model b, original.div]
 
+/-- If `source.Model original` holds, conversion to canonical real algebraic numbers
+preserves natural-number casts. -/
 theorem Map.Model.value_nat (model : source.Model original) (n : Nat) :
     source.value (n : parent.Value) = (n : RealAlgebraicNumber) := by
   apply RealAlgebraicNumber.toReal_injective
@@ -316,6 +332,9 @@ private theorem count_ext (a b : RealRootCount) (root : a.root = b.root)
 theorem Map.Model.entry (model : source.Model original) (e : Tower.RootEntry parent) :
     (source.entry e).root.toReal = e.denote original := model.root e.root
 
+/-- Given `model : source.Model original`, if `parent.roots p` returns `.finite out`, then
+`s ∈ out.map source.entry` exactly when `s.root.toReal` is a root of `p` interpreted in `original`
+and `s.multiplicity` is its root multiplicity. -/
 private theorem entries_spec (model : source.Model original) (p : DensePoly parent.Value)
     {out : List (Tower.RootEntry parent)} (returned : parent.roots p = .finite out)
     (s : RealRootCount) :
@@ -333,6 +352,8 @@ private theorem entries_spec (model : source.Model original) (p : DensePoly pare
     exact ⟨e, present, count_ext _ _
       (RealAlgebraicNumber.toReal_injective ((model.entry e).trans value)) multiplicity⟩
 
+/-- Given `model : source.Model original`, if `parent.roots p` returns `.finite out`, the real
+values of the roots of `out.map source.entry` are strictly increasing. -/
 private theorem entries_sorted (model : source.Model original) (p : DensePoly parent.Value)
     {out : List (Tower.RootEntry parent)} (returned : parent.roots p = .finite out) :
     (out.map source.entry).Pairwise (fun a b => a.root.toReal < b.root.toReal) := by
@@ -342,6 +363,9 @@ private theorem entries_sorted (model : source.Model original) (p : DensePoly pa
   intro a b less
   simpa only [model.entry] using less
 
+/-- Given `model : source.Model original`, if `(source.polynomial p).roots` returns `.finite out`,
+then `s ∈ out.toList` exactly when `s.root.toReal` is a root of `p` interpreted in `original` and
+`s.multiplicity` is its root multiplicity. -/
 private theorem backend_spec (model : source.Model original) (p : DensePoly parent.Value)
     {out : Array RealRootCount} (returned : (source.polynomial p).roots = .finite out)
     (s : RealRootCount) :

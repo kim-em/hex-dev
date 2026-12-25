@@ -108,6 +108,7 @@ only the supplied table; it performs no root or sign search. -/
       (FieldSpecialize.literalPolynomial values) formula
 
 omit [DecidableEq Ctx] in
+/-- When `recorded` accepts, the sign table records a sign for every key in `signKeys`. -/
 theorem recorded_spec (data : Result p s hw hp Ctx (n + 1))
     (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
     (formula : RealFormula.QF (n + 1)) (guards)
