@@ -199,7 +199,7 @@ inductive BuildError where
 /-- Assemble a finite fixed-field certificate using the existing owner-backed
 producer, retaining original guard operands. A rejected replay is terminal.
 Acceptance is checked before returning the certificate, including false. -/
-def build [RealAlgebraicNumber.Laws] (input : Input p s hw hp Ctx n)
+def build (input : Input p s hw hp Ctx n)
     (real : s.meetsRealAxis = true) (depth doublings : Nat)
     (monicCore : Bool := true) : Except BuildError (Certificate p s hw hp Ctx n) :=
   if !input.divisors.all (fun divisor => Decidable.decide (divisor ≠ 0)) then .error .divisor
@@ -214,7 +214,7 @@ def build [RealAlgebraicNumber.Laws] (input : Input p s hw hp Ctx n)
 
 /-- Every returned certificate has an accepted verdict; the producer does not
 claim the verdict is true, or that a bounded search must succeed. -/
-theorem build_checked [RealAlgebraicNumber.Laws] (input : Input p s hw hp Ctx n)
+theorem build_checked (input : Input p s hw hp Ctx n)
     (real : s.meetsRealAxis = true) (depth doublings : Nat) (monicCore : Bool)
     (cert : Certificate p s hw hp Ctx n)
     (h : build input real depth doublings monicCore = .ok cert) :
@@ -236,7 +236,7 @@ theorem build_checked [RealAlgebraicNumber.Laws] (input : Input p s hw hp Ctx n)
 
 /-- Successful bounded construction is both accepted and semantically exact.
 This law says nothing about attempts which exhaust their finite resources. -/
-theorem build_spec [RealAlgebraicNumber.Laws] (input : Input p s hw hp Ctx n)
+theorem build_spec (input : Input p s hw hp Ctx n)
     (real : s.meetsRealAxis = true) (depth doublings : Nat) (monicCore : Bool)
     (cert : Certificate p s hw hp Ctx n)
     (h : build input real depth doublings monicCore = .ok cert) :
@@ -248,7 +248,7 @@ theorem build_spec [RealAlgebraicNumber.Laws] (input : Input p s hw hp Ctx n)
 Every original zero divisor is rejected before production. This API retains
 raw carrier production and its erased progress laws; it does not consume the
 bounded tactic resources or represent caller-registered constants/towers. -/
-def buildTotal [RealAlgebraicNumber.Laws] (input : Input p s hw hp Ctx n)
+def buildTotal (input : Input p s hw hp Ctx n)
     (real : s.meetsRealAxis = true) (depth : Nat := 256) :
     Except BuildError (Certificate p s hw hp Ctx n) :=
   if input.divisors.all (fun divisor => Decidable.decide (divisor ≠ 0)) then
@@ -258,7 +258,7 @@ def buildTotal [RealAlgebraicNumber.Laws] (input : Input p s hw hp Ctx n)
 
 /-- The complete producer records all operands, passes finite replay and decides
 both true and false sentences. No root/sign oracle is an unproved premise. -/
-theorem buildTotal_checked [RealAlgebraicNumber.Laws] (input : Input p s hw hp Ctx n)
+theorem buildTotal_checked (input : Input p s hw hp Ctx n)
     (real : s.meetsRealAxis = true) (depth : Nat)
     (cert : Certificate p s hw hp Ctx n)
     (h : buildTotal input real depth = .ok cert) :
@@ -303,7 +303,7 @@ theorem buildTotal_checked [RealAlgebraicNumber.Laws] (input : Input p s hw hp C
 /-- Every valid exact-field input produces an accepted correct verdict,
 independently of the direct proposal depth. Original divisor nonvanishing is
 the valid-input condition, not an assumed certificate or goal truth. -/
-theorem buildTotal_spec [RealAlgebraicNumber.Laws] (input : Input p s hw hp Ctx n)
+theorem buildTotal_spec (input : Input p s hw hp Ctx n)
     (real : s.meetsRealAxis = true) (depth : Nat)
     (domains : ∀ divisor ∈ input.divisors, divisor ≠ 0) :
     ∃ cert value, buildTotal input real depth = .ok cert ∧

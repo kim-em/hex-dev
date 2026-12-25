@@ -183,6 +183,7 @@ theorem buildMonic_nonzero [Inv E] (context : Ctx) (product : DensePoly E)
     ite_eq_left] at produced
   contradiction
 
+omit [NatCast E] in
 /-- The candidate at `product.natDegree`, the last exponent of the search range,
 passes because `core` is nonzero and both certificate identities hold, so the
 search returns a certificate. -/

@@ -373,7 +373,7 @@ unresolved verdict are errors. Proof-producing callers replay the verdict in the
 kernel; certificate production can return the evidence for later replay. -/
 private meta def checkPreview {p : ZPoly} {s : DyadicSquare}
     {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}
-    [ZPoly.CheckedIrreducible p] {n : Nat}
+    {n : Nat}
     (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
     (formula : RealFormula.QF (n + 1)) (quantifier : RealFormula.Quantifier)
     (extraSignKeys : List (PolyQuot p (SimpleRoot.ofSquare p s hw hp)))

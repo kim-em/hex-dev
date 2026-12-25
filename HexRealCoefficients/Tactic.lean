@@ -189,9 +189,9 @@ meta def proveSource (source : Reify.Source) : MetaM HandlerResult := do
   return .proved (← proveSelected source args fieldValue?)
 
 /-- The single-coefficient frontend for one bare selected-root coordinate; it
-declines every other source. When the common-field frontend is loaded, its
-registered handler `CommonTactic.dispatch` tries that frontend first and passes
-its prepared source to `proveSource`. -/
+declines every other source. The registered handler `CommonTactic.dispatch`
+tries the common-field frontend first and passes its prepared source to
+`proveSource`. -/
 meta def handle : Handler := fun target => do
   if ← Registration.deferExact target then return .declined
   let source ← match ← Reify.prepare target with
@@ -199,13 +199,5 @@ meta def handle : Handler := fun target => do
     | .error (.unsupported _ _) => return .declined
     | .error error => return .failed (Hex.RealFormula.Reify.Error.toMessageData error)
   proveSource source
-
-/-- The registered single-coefficient handler, for an environment without the
-common-field frontend. With it, `CommonTactic.dispatch` already ran `handle`'s
-work, so this declines. -/
-@[rcf_handler] meta def single : Handler := fun target => do
-  if (← handlerNames).contains `Hex.RCF.RealCoefficients.CommonTactic.dispatch then
-    return .declined
-  handle target
 
 end Hex.RCF.RealCoefficients.Tactic

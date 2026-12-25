@@ -25,7 +25,7 @@ set_option rcf.times false
 run_meta do
   let handlers ← Hex.RCF.handlerNames
   unless handlers == #[``Hex.RCF.RealCoefficients.CommonTactic.dispatch,
-      ``Hex.RCF.RealCoefficients.Tactic.single, ``Hex.RCF.RealCoefficients.Tactic.supplied] do
+      ``Hex.RCF.RealCoefficients.Tactic.supplied] do
     throwError "unexpected rcf handlers under HexRealCoefficients.Pi: {handlers}"
   let constants ← Hex.RCF.RealCoefficients.Registration.names
   unless constants == #[``Hex.RCF.RealCoefficients.pi] do

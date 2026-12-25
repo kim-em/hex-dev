@@ -12,8 +12,8 @@ defining polynomials of the coefficient fields; the full list is declared in
 
 Imports:
 
-- `import HexRealCoefficients.Basic` adds the three coefficient handlers
-  (`CommonTactic.dispatch`, `Tactic.single`, `Tactic.supplied`) with the
+- `import HexRealCoefficients.Basic` adds the two coefficient handlers
+  (`CommonTactic.dispatch`, `Tactic.supplied`) with the
   modules they run, the `rcf_constant` registration interface and the
   coefficient constructors below to the univariate `rcf`, and nothing else; a caller that registers its own
   `π` imports this.
@@ -161,15 +161,7 @@ The paths, each with the lemma that closes its proof term, are:
   comparison, and for a non-strict comparison or a disequality
   `Purify.Standard.le_of_lt`, `ne_of_lt` or `ne_of_gt` concludes the goal.
 
-The registered handler `Tactic.single` proves nothing after
-`import HexRealCoefficients.Basic` or `import HexRealCoefficients`. `rcf`
-calls it after `CommonTactic.dispatch` declines, and it then declines at once, because `CommonTactic.dispatch` is registered
-(`HexRealCoefficients/Tactic.lean`, `single`) whenever
-`HexRealCoefficients.Basic` is imported. It reaches `Tactic.handle` only in an
-environment that imports `HexRealCoefficients.Tactic` without
-`HexRealCoefficients.CommonTactic`. The replay it wraps, `Tactic.handle` and
-`Tactic.proveSource`, is live through `CommonTactic.dispatch` and
-`solveReduced`. A refutation on the selected-root path closes on
+A refutation on the selected-root path closes on
 `FieldBuild.Result.forall_formula` or `FieldBuild.Result.exists_formula`
 (`HexRealCoefficients/FieldIndex.lean`).
 

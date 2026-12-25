@@ -45,7 +45,7 @@ not an ordered trace of runtime calls. -/
 
 /-- Sign arguments read when an isolation replay checks its total count and
 each count-one interval. -/
-@[expose] def isolation [One D] [Sub D] [Add D] [Mul D]
+@[expose] def isolation [Sub D] [Add D] [Mul D]
     {Ctx : Type v} (point : Dyadic → D) (head : DensePoly D)
     (cert : IsolationReplay D Ctx) : List D :=
   certificate head .negInf .posInf cert.total ++
@@ -79,7 +79,7 @@ just as it records signs read while checking certificates. -/
     | .root _ => []
 
 /-- The shared core chain congruence, specialized to the adapter inventory. -/
-theorem chain_check_congr [One D] [Add D] [Sub D] [Mul D] [NatCast D]
+theorem chain_check_congr [Add D] [Sub D] [Mul D] [NatCast D]
     (sign₁ sign₂ : D → Int) (p q : DensePoly D) (cert : SignedRemainderChain D)
     (h : ∀ x ∈ chain cert, sign₁ x = sign₂ x) :
     SignedRemainderChain.check sign₁ p q cert =

@@ -257,7 +257,7 @@ theorem common_value (bs : Array RealAlgebraicNumber)
   change ((QAdjoin.common inputs).entries[i]'(by simpa [inputs] using hi)).toAlgebraicNumber.toComplex =
     (bs[i].toReal : ℂ)
   rw [QAdjoin.common_get inputs i (by simpa [inputs] using hi)]
-  simpa [inputs] using (RealAlgebraicNumber.ofReal_toReal bs[i]).symm
+  simp [inputs]
 
 /-- Change an existing field coordinate to the printable square presentation
 of the same selected root. Only the dependent root index changes. -/

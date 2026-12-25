@@ -63,7 +63,7 @@ benchmarks (`bench/HexRCF`), not to this merge-gating module.
 **Covered operations:**
 
 * `rcf` through `HexRealCoefficients.Basic`, whose registered handlers are
-  exactly `CommonTactic.dispatch`, `Tactic.single` and `Tactic.supplied`, in
+  exactly `CommonTactic.dispatch` and `Tactic.supplied`, in
   that order (`NamedConstants`): with exact algebraic coefficients
   (`RealCoefficientTactic`, `RealCoefficientCommonField`, `AlgebraicRoots`,
   `FiniteDefault`), checked through tactic outcomes, not through which

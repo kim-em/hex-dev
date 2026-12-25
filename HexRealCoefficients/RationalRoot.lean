@@ -33,7 +33,7 @@ theorem interpret (base : Rat) (degree : Nat) :
   ext i
   simp [LiteralSign.realPoly, polynomial, HexPolyTheory.Interpret.coeff_interpret,
     ZPoly.coeff_toRatPoly, DensePoly.coeff_monomial,
-    DensePoly.coeff_C, Polynomial.coeff_sub, Polynomial.coeff_X_pow]
+    DensePoly.coeff_C, Polynomial.coeff_X_pow]
   simp only [← Polynomial.C_eq_intCast, Polynomial.coeff_C]
   split_ifs <;> norm_num
 
