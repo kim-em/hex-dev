@@ -82,11 +82,17 @@ variable [Hashable parent.Value] [Hashable Signature]
 variable {p : DensePoly parent.Value} {roots : RootReplay.Result p .negInf .posInf}
 variable {values : Fin n → parent.Value} {formula : RealFormula.QF (n+1)}
 
+-- Generic in the hash-consing key HexRealClosure takes; each caller family fixes one
+-- hash (RowEncode.hashable Signature.codec).
+set_option linter.concreteInstances false in
 /-- Every stored scalar in the root graph and complete-cell payload, in that
 order. Source authentication and intermediate arithmetic records are separate. -/
 @[expose] def coefficients (data : CellReplay.Evidence roots values formula) : List parent.Value :=
   Codec.Coefficients.graph (Dag.encode roots.replay) ++ CellFootprint.coefficients data
 
+-- Generic in the hash-consing key HexRealClosure takes; each caller family fixes one
+-- hash (RowEncode.hashable Signature.codec).
+set_option linter.concreteInstances false in
 /-- Finite complete-packet coverage restores both exact dependent components.
 No root-producer success or descriptor-reader success is assumed. -/
 theorem read_covered (value : ValueCodec parent.Value)
@@ -100,6 +106,9 @@ theorem read_covered (value : ValueCodec parent.Value)
     CellFootprint.read_packet value data guards guarded parts.2,
     bind, Except.bind, pure, Except.pure]
 
+-- Generic in the hash-consing key HexRealClosure takes; each caller family fixes one
+-- hash (RowEncode.hashable Signature.codec).
+set_option linter.concreteInstances false in
 /-- Independent complete-packet checking agrees exactly with the checked typed
 fold, including its false result and radical-binding failures. -/
 theorem check_covered (value : ValueCodec parent.Value) (values : Fin n → parent.Value)

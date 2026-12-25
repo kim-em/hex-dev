@@ -125,6 +125,9 @@ requires their checked operations. The model is used only in proofs. -/
   context.readSignFact? original.value original.zero_iff original.one original.add original.sub
     original.mul original.nat original.sign original.neg original.inv p claimed memo graph.root
 
+-- Generic in the hash-consing key HexRealClosure takes; each caller family fixes one
+-- hash (JSON-encode hash).
+set_option linter.concreteInstances false in
 /-- Checked selected-sign evidence passes literal scalar replay with finite
 coverage of the actual polynomial and graph coefficients. A partial reader
 needs no global codec law. Graph shape, bindings and bounds are checked

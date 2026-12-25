@@ -24,6 +24,9 @@ variable {registry : BaseContext.Registry} {parent : Tower.Context registry}
 variable {p : DensePoly parent.Value} {roots : RootReplay.Result p .negInf .posInf}
 variable {values : Fin n → parent.Value} {formula : RealFormula.QF (n+1)}
 
+-- Generic in the hash-consing key HexRealClosure takes; each caller family fixes one
+-- hash (RowEncode.hashable Signature.codec).
+set_option linter.concreteInstances false in
 /-- Replacing only the coefficient decoder cannot change a frozen packet.
 The actual encoding functions must agree; finite reader coverage alone would
 not justify replaying the native writer's bytes. -/
@@ -59,6 +62,9 @@ theorem collect_eq {ε : Type} {m : Nat} (failure : ε) (P : Fin m → Type)
     exact Except.ok.inj ((children i).symm.trans (accepted i))
   simpa only [same] using done
 
+-- Generic in the hash-consing key HexRealClosure takes; each caller family fixes one
+-- hash (RowEncode.hashable Signature.codec).
+set_option linter.concreteInstances false in
 /-- Finite row coverage and descriptor restoration assemble the exact complete
 cell reader result. `RootCodec.read_covered` supplies the descriptor restoration
 for the higher-level finite-inventory theorem. Predecessor histories remain separate. -/

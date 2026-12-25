@@ -113,6 +113,9 @@ theorem evidence_success {p : DensePoly parent.Value} (model : Model parent ℝ)
   simp only [all, ↓reduceIte, sectionDone, sectorDone,
     bind, Except.bind, pure, Except.pure]
 
+-- Generic in the hash-consing key HexRealClosure takes; each caller family fixes one
+-- hash (RowEncode.hashable Signature.codec).
+set_option linter.concreteInstances false in
 /-- Every complete typed construction freezes successfully, retaining the
 established literal layout. Finite-codec replay is a separate obligation. -/
 theorem build_success [Hashable parent.Value] [Hashable Signature]

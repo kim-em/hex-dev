@@ -25,6 +25,9 @@ variable {values : Fin n → parent.Value} {formula : RealFormula.QF (n+1)}
     (data.sectors cut).right, (data.sectors cut).rightSign⟩,
     ⟨(data.sectorRows cut).root, (data.sectorRows cut).bound, (data.sectorRows cut).signs⟩⟩
 
+-- Generic in the hash-consing key HexRealClosure takes; each caller family fixes one
+-- hash (RowEncode.hashable Signature.codec).
+set_option linter.concreteInstances false in
 /-- Freeze complete supplied cells without invoking root or sign production.
 The coefficient writer is explicit so a partial reader can use the same literal
 encoding as native construction. The established packet layout is retained. -/

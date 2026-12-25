@@ -96,17 +96,26 @@ variable [Hashable parent.Value] [Hashable Signature]
 variable {p : DensePoly parent.Value} {table : RootReplay.Result p .negInf .posInf}
 variable {values : Fin n → parent.Value} {formula : RealFormula.QF (n+1)}
 
+-- Generic in the hash-consing key HexRealClosure takes; each caller family fixes one
+-- hash (RowEncode.hashable Signature.codec).
+set_option linter.concreteInstances false in
 /-- Every scalar serialized by the complete-cell payload. Original source
 guards and reached arithmetic keys are separate inventories. -/
 @[expose] def coefficients (data : CellReplay.Evidence table values formula) : List parent.Value :=
   (List.finRange table.roots.length).flatMap (fun i => rowValues (data.sections i)) ++
     (List.finRange (table.roots.length+1)).flatMap (fun cut => sectorValues (CellEncode.sector data cut))
 
+-- Generic in the hash-consing key HexRealClosure takes; each caller family fixes one
+-- hash (RowEncode.hashable Signature.codec).
+set_option linter.concreteInstances false in
 /-- Every full context serialized by the same payload, in traversal order. -/
 @[expose] def contexts (data : CellReplay.Evidence table values formula) : List Signature :=
   (List.finRange table.roots.length).flatMap (fun i => rowContexts (data.sections i)) ++
     (List.finRange (table.roots.length+1)).flatMap (fun cut => sectorContexts (CellEncode.sector data cut))
 
+-- Generic in the hash-consing key HexRealClosure takes; each caller family fixes one
+-- hash (RowEncode.hashable Signature.codec).
+set_option linter.concreteInstances false in
 /-- Complete payload coverage supplies all section, sector and ordinary-point
 reader premises. The inventory also retains point-descriptor graph literals. -/
 theorem covered (value : ValueCodec parent.Value)
@@ -127,6 +136,9 @@ theorem covered (value : ValueCodec parent.Value)
   intro i
   exact ⟨hv.1 i (List.mem_finRange i),hc.1 i (List.mem_finRange i)⟩
 
+-- Generic in the hash-consing key HexRealClosure takes; each caller family fixes one
+-- hash (RowEncode.hashable Signature.codec).
+set_option linter.concreteInstances false in
 /-- The actual finite payload inventory suffices for the surrounding parser.
 The owner signature codec supplies context roundtrips. Only descriptor
 restoration and original guard validity remain explicit;
@@ -144,6 +156,9 @@ theorem read_covered (value : ValueCodec parent.Value)
     (Signature.codec_lawful.covers (contexts data))
   exact CellCodec.read_of_descriptors value data guards guarded sections points left right rows descriptors
 
+-- Generic in the hash-consing key HexRealClosure takes; each caller family fixes one
+-- hash (RowEncode.hashable Signature.codec).
+set_option linter.concreteInstances false in
 /-- Finite coverage of the stored coefficient inventory is sufficient for
 exact full-payload restoration. Point descriptors are restored by the actual
 owner graph/binding laws, rather than supplied as reader-success premises. -/
