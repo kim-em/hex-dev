@@ -101,8 +101,8 @@ theorem generator_eval (x : ℝ) :
   rw [hlist]
   norm_num [DensePoly.evalCoeffList]
 
-/-- The value of `evalAt f v` at the selected root is the real polynomial of `f` evaluated
-at the value of `v`. -/
+/-- When the checked square `s` meets the real axis, the value of `evalAt f v` at the
+selected real root is the real polynomial of `f` evaluated at the value of `v`. -/
 theorem evalAt_realPoly {p : ZPoly} {s : DyadicSquare}
     (hw : atomWitness p s) (hp : (mahlerPrec p : Int) ≤ s.prec)
     (hreal : s.meetsRealAxis = true) (f : DensePoly Rat)
@@ -188,9 +188,10 @@ isolation's complex disc. All constants are rational dyadics. -/
   PolyQuot.ofRat (2 * width ^ 2 - im ^ 2) -
     (v - PolyQuot.ofRat re) * (v - PolyQuot.ofRat re)
 
-/-- The value of `discSlack sourceSquare v` is the squared-radius margin
-`2 * w ^ 2 - b ^ 2 - (x - a) ^ 2`, where `x` is the value of `v` and the source square has
-center `a + b i` and half-width `w`. -/
+/-- When the checked square `s` meets the real axis, the value of `discSlack sourceSquare v`
+at the selected real root is the squared-radius margin `2 * w ^ 2 - b ^ 2 - (x - a) ^ 2`,
+where `x` is the value of `v` and the source square has center `a + b i` and half-width
+`w`. -/
 theorem discSlack_value {p : ZPoly} {s : DyadicSquare}
     (hw : atomWitness p s) (hp : (mahlerPrec p : Int) ≤ s.prec)
     (hreal : s.meetsRealAxis = true) (sourceSquare : DyadicSquare)

@@ -50,7 +50,7 @@ structure Observation where
   deriving BEq
 
 /-- Frozen rational bounds for a real source term, with a proof that they contain it
-and the provider observations the proof depends on. -/
+and the provider observations frozen for replay. -/
 structure Enclosure where
   /-- The real term being enclosed. -/
   source : Expr
@@ -60,12 +60,12 @@ structure Enclosure where
   literal : Expr
   /-- Proof of `Contains literal source`. -/
   proof : Expr
-  /-- The provider observations used by `proof`, each provider at most once. -/
+  /-- Provider claims frozen for replay, at most one per provider. -/
   observations : Array Observation := #[]
   deriving BEq
 
-/-- A reified source together with frozen enclosures of its coefficients, a witness
-and its divisors, and proofs that every divisor is nonzero. -/
+/-- A reified source together with frozen enclosures of its coefficients, an optional
+witness and its divisors, and proofs that every divisor is nonzero. -/
 structure Prepared where
   /-- The reified source sentence. -/
   source : Reify.Source

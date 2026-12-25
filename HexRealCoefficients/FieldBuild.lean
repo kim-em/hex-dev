@@ -256,9 +256,11 @@ assuming the search oracle's signs. -/
 structure Result (p : ZPoly) (s : DyadicSquare)
     (hw : atomWitness p s) (hp : (mahlerPrec p : Int) ≤ s.prec)
     (Ctx : Type u) (n : Nat) where
-  /-- Certificate for the squarefree part of the product of the formula's polynomials. -/
+  /-- Certificate that the proposed core has the same roots as the product of the nonzero
+  specialized atom polynomials. -/
   radical : RadicalCert (PolyQuot p (SimpleRoot.ofSquare p s hw hp)) Ctx
-  /-- Root isolation of that squarefree part, replayed with the field sign oracle. -/
+  /-- Proposed isolating intervals and root-count certificates for `radical.core`, replayed
+  with the field sign oracle. -/
   isolation : IsolationReplay (PolyQuot p (SimpleRoot.ofSquare p s hw hp)) Ctx
   /-- Signs of the formula's polynomials at the isolated roots. -/
   rootSigns : FieldRootSigns.Table

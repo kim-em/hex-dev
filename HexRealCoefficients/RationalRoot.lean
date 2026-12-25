@@ -37,8 +37,9 @@ theorem interpret (base : Rat) (degree : Nat) :
   simp only [← Polynomial.C_eq_intCast, Polynomial.coeff_C]
   split_ifs <;> norm_num
 
-/-- When a checked dyadic square for `polynomial base degree` meets the real axis to the
-right of zero, the root it selects is `base ^ (1 / degree)`. -/
+/-- For nonzero `degree`, if a checked dyadic square `s` for `polynomial base degree` meets the
+real axis and `0 < (s.re - s.radiusHi).toRat`, the real part of the root it selects is
+`(base : ℝ) ^ (1 / (degree : ℝ))`. -/
 theorem selected (base : Rat) (degree : Nat) (hdegree : degree ≠ 0)
     (s : DyadicSquare)
     (hw : atomWitness (polynomial base degree) s)
@@ -67,7 +68,8 @@ public meta section
 namespace Hex.RCF.RealCoefficients.RationalRoot
 open Hex Lean Meta Qq Hex.RealFormula.Reify
 
-/-- A recognized positive rational root `base ^ (1 / degree)`. -/
+/-- The positive rational base and natural degree of a recognized real root expression
+`base ^ (1 / degree)`. -/
 structure Parameters where
   /-- The positive rational base. -/
   base : Rat

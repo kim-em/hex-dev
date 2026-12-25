@@ -356,7 +356,7 @@ theorem value_sub (a b : PolyQuot p x) :
   rw [Complex.ofReal_sub, value_complex rep hrep hr,
     value_complex rep hrep hr, value_complex rep hrep hr, PolyQuot.map_sub]
 
-/-- `value` is multiplicative. -/
+/-- When `rep` represents `x` and `rep.root` is real, `value` is multiplicative. -/
 theorem value_mul (a b : PolyQuot p x) :
     value rep (a * b) = value rep a * value rep b := by
   apply Complex.ofReal_injective
@@ -369,7 +369,8 @@ theorem value_neg (a : PolyQuot p x) : value rep (-a) = -(value rep a) := by
   rw [Complex.ofReal_neg, value_complex rep hrep hr,
     value_complex rep hrep hr, PolyQuot.map_neg]
 
-/-- `value` commutes with natural-number powers. -/
+/-- When `rep` represents `x` and `rep.root` is real, `value` commutes with
+natural-number powers. -/
 theorem value_pow (a : PolyQuot p x) (n : Nat) :
     value rep (a ^ n) = (value rep a) ^ n := by
   apply Complex.ofReal_injective
@@ -398,13 +399,15 @@ theorem value_eq_zero (a : PolyQuot p x) : value rep a = 0 ↔ a = 0 := by
   · rintro rfl
     exact value_zero rep hrep hr
 
-/-- Over an irreducible defining polynomial, `value` commutes with inversion. -/
+/-- Over an irreducible defining polynomial, when `rep` represents `x` and `rep.root` is real,
+`value` commutes with inversion. -/
 theorem value_inv (a : PolyQuot p x) : value rep a⁻¹ = (value rep a)⁻¹ := by
   apply Complex.ofReal_injective
   rw [Complex.ofReal_inv, value_complex rep hrep hr,
     value_complex rep hrep hr, PolyQuot.map_inv]
 
-/-- Over an irreducible defining polynomial, `value` commutes with division. -/
+/-- Over an irreducible defining polynomial, when `rep` represents `x` and `rep.root` is real,
+`value` commutes with division. -/
 theorem value_div (a b : PolyQuot p x) :
     value rep (a / b) = value rep a / value rep b := by
   apply Complex.ofReal_injective
@@ -412,15 +415,15 @@ theorem value_div (a b : PolyQuot p x) :
     value_complex rep hrep hr, value_complex rep hrep hr, PolyQuot.map_div]
 
 omit hrep hr [ZPoly.CheckedIrreducible p] in
-/-- A field element whose coordinate polynomial is nonzero is itself nonzero. -/
+/-- An element of `PolyQuot p x` with a nonzero coordinate polynomial is nonzero. -/
 theorem coordinate_ne_zero (a : PolyQuot p x) (h : a.coeffs ≠ 0) : a ≠ 0 := by
   intro ha
   apply h
   rw [ha]
   rfl
 
-/-- Over an irreducible defining polynomial, the real value `source` of a nonzero field element
-is nonzero. -/
+/-- Over an irreducible defining polynomial, when `rep` represents `x` and `rep.root` is real,
+the real value `source` of a nonzero field element is nonzero. -/
 theorem value_ne_zero (a : PolyQuot p x)
     (source : ℝ) (hsource : value rep a = source) (hne : a ≠ 0) : source ≠ 0 := by
   rw [← hsource]

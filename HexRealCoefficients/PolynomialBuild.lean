@@ -36,9 +36,10 @@ with coefficients polynomials in the first `n` variables. -/
 sign records. Expected formula, bounds and source bindings are supplied by the
 consumer; none is trusted merely because it was copied into a proposal. -/
 structure Certificate (n : Nat) where
-  /-- The radical certificate for the product of the atom polynomials. -/
+  /-- Certificate that the proposed core has the same roots as the product of the nonzero
+  atom polynomials. -/
   radical : RadicalCert (Poly n) Unit
-  /-- The isolating intervals for the real roots of the radical, with their counting queries. -/
+  /-- Proposed isolating intervals and root-count certificates for `radical.core`. -/
   isolation : IsolationReplay (Poly n) Unit
   /-- The sign rows of the atoms at the isolated roots. -/
   rows : FieldRootSigns.Table (Poly n) Unit (n + 1) isolation.isolations.intervals.size

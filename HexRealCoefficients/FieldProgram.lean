@@ -420,8 +420,8 @@ variable (hr : rep.root.im = 0)
 include hrep hr
 
 omit [ZPoly.CheckedIrreducible p] in
-/-- Unguarded binary powering denotes the real power: the value of `powPlain a n` is the
-`n`th power of the value of `a`. -/
+/-- When `rep` represents `root` and `rep.root` is real, unguarded binary powering denotes
+the real power: the value of `powPlain a n` is the `n`th power of the value of `a`. -/
 theorem value_powPlain (a : E) :
     ∀ n, Field.value rep (powPlain a n) = Field.value rep a ^ n := by
   intro n
@@ -441,7 +441,8 @@ theorem value_powPlain (a : E) :
         congr 1; omega
 
 omit [ZPoly.CheckedIrreducible p] in
-/-- The value of `power a n powPlain id` is the `n`th power of the value of `a`. -/
+/-- When `rep` represents `root` and `rep.root` is real, the value of
+`power a n powPlain id` is the `n`th power of the value of `a`. -/
 theorem value_power (a : E) (n : Nat) :
     Field.value rep (power a n powPlain id) = Field.value rep a ^ n := by
   unfold power
@@ -455,8 +456,9 @@ theorem value_power (a : E) (n : Nat) :
     simp [Field.value_one rep hrep hr]
   · exact value_powPlain rep hrep hr a n
 
-/-- When leaf and earlier node values denote the given reals, the value of a node's
-unguarded coordinates is the node's real meaning `Node.real`. -/
+/-- When `rep` represents `root`, `rep.root` is real, and leaf and earlier node values
+denote the given reals, the value of a node's unguarded coordinates is the node's real
+meaning `Node.real`. -/
 theorem value_node (leaves values : Array E) (leafReals real : Array ℝ)
     (hleaves : ∀ i, Field.value rep (get leaves i) = getReal leafReals i)
     (same : ∀ i, Field.value rep (get values i) = getReal real i) (node : Node) :

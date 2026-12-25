@@ -29,11 +29,12 @@ register_option rcf.algebraic.directDepth : Nat := {
   descr := "maximum direct algebraic interval bisection depth"
 }
 
-/-- Number of fixed-field enclosure attempts at precisions 1, 2, 4, ... bits before the
-budget is doubled. -/
+/-- Budget of fixed-field root enclosure attempts at precisions 1, 2, 4, ... bits. Certificate
+production uses it as the initial budget and doubles it after each exhausted attempt; prepared
+finite replay uses it once. -/
 register_option rcf.algebraic.maxDoublings : Nat := {
   defValue := 10
-  descr := "initial fixed-field enclosure attempts at precisions 1, 2, 4, ... bits; doubled after each exhausted attempt"
+  descr := "initial fixed-field enclosure attempts at precisions 1, 2, 4, ... bits; certificate production doubles it after each exhausted attempt"
 }
 
 /-- Maximum number of checked refinements of the generator window when a Horner sign

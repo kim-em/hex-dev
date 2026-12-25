@@ -54,7 +54,7 @@ structure Coordinates where
   rootExpr : Expr
   /-- A Lean expression denoting `values`. -/
   valuesExpr : Expr
-  /-- A Lean expression denoting the prenex sentence whose matrix is `formula`. -/
+  /-- A Lean expression denoting the quantifier-free matrix `formula`. -/
   formulaExpr : Expr
   /-- Equality between interpreted coordinates and `source.valuation`. -/
   valuationProof : Expr

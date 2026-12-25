@@ -185,8 +185,9 @@ variable (apart : ∀ (i : Fin intervals.size) (j : Fin points.size),
   ((points[j] : ℚ) : ℝ)
 
 include inside apart in
-/-- An interval's upper endpoint is at most a point exactly when the root it isolates is
-below that point. -/
+/-- If each root `A i` lies strictly inside its interval and each point is on or above the
+upper endpoint or on or below the lower endpoint of every interval, then an interval's upper
+endpoint is at most a point exactly when the root it isolates is below that point. -/
 theorem upper_le_iff (i : Fin intervals.size) (j : Fin points.size) :
     intervals[i].upper.toRat ≤ points[j] ↔ A i < real points j := by
   have side := apart i j
@@ -205,8 +206,9 @@ theorem upper_le_iff (i : Fin intervals.size) (j : Fin points.size) :
       exact absurd (lt_trans hlt (lt_of_le_of_lt hge hl)) (lt_irrefl _)
 
 include inside apart in
-/-- An interval's upper endpoint exceeds a point exactly when the root it isolates is
-above that point. -/
+/-- If each root `A i` lies strictly inside its interval and each point is on or above the
+upper endpoint or on or below the lower endpoint of every interval, then an interval's upper
+endpoint exceeds a point exactly when the root it isolates is above that point. -/
 theorem not_upper_le_iff (i : Fin intervals.size) (j : Fin points.size) :
     ¬ intervals[i].upper.toRat ≤ points[j] ↔ real points j < A i := by
   have side := apart i j

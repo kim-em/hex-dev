@@ -52,8 +52,8 @@ theorem cached_eq (lookup : E → Option Int) (keys : List E)
 
 variable [Zero E] [DecidableEq E]
 
-/-- When every recorded sign is the sign of the real value, a polynomial accepted by
-`leading` has a leading coefficient with nonzero real value (`Transport.Leading`). -/
+/-- When every recorded sign is the sign of the real value, a nonempty polynomial accepted
+by `leading` has a leading coefficient with nonzero real value (`Transport.Leading`). -/
 theorem leading_spec (lookup : E → Option Int) (read : E → ℝ)
     (sound : ∀ x value, lookup x = some value → value = (SignType.sign (read x) : Int))
     (q : DensePoly E) (accepted : leading lookup q = true) :

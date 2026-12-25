@@ -43,8 +43,8 @@ theorem closed (rep : RefinedIsolation p) (same : SimpleRoot.mk rep = root)
   read_one := Field.value_one rep same real
   read_natCast := Field.value_natCast rep same real
 
-/-- If `q * b = a` and `b` has nonzero real value, then the value of `q` is the quotient
-of the values of `a` and `b`. -/
+/-- When `rep` represents `root` and `rep.root` is real, if `q * b = a` and `b` has nonzero
+real value, then the value of `q` is the quotient of the values of `a` and `b`. -/
 theorem quotient (rep : RefinedIsolation p) (same : SimpleRoot.mk rep = root)
     (real : rep.root.im = 0) (a b q : PolyQuot p root)
     (denominator : Field.value rep b ≠ 0) (identity : q * b = a) :
@@ -92,8 +92,8 @@ theorem point (table : LiteralSign.Table E)
 @[expose] def leadingCheck (table : LiteralSign.Table E) (q : DensePoly E) : Bool :=
   leadingWith table.lookup? q
 
-/-- An accepted `leadingCheck` shows the real value of the leading coefficient of a
-nonempty `q` is nonzero. -/
+/-- For a sign table accepted by `Field.checkSignTable`, acceptance by `leadingCheck` shows
+that a nonempty `q` has a leading coefficient with nonzero real value. -/
 theorem leading (table : LiteralSign.Table E)
     (checked : Field.checkSignTable p s hw hp table = true) (q : DensePoly E)
     (accepted : leadingCheck table q = true) :
@@ -102,8 +102,10 @@ theorem leading (table : LiteralSign.Table E)
     (fun x value found => Field.checkSignTable_lookup p s hw hp table checked x value found)
     q accepted
 
-/-- An accepted Sturm query over the field, with checked leading coefficients, remains
-accepted after transporting its polynomials, endpoints and certificate to `ℝ`. -/
+/-- For a sign table accepted by `Field.checkSignTable` and a real selected root, an accepted
+Sturm query over the field remains accepted after transporting its polynomials, endpoints
+and certificate to `ℝ`, provided `leadingCheck` accepts the head and every polynomial in
+both certificate chains. -/
 theorem query {C : Type u} [DecidableEq C]
     (table : LiteralSign.Table E)
     (checked : Field.checkSignTable p s hw hp table = true)
