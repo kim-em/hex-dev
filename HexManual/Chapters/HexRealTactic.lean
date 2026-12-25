@@ -392,8 +392,14 @@ example (x : ℝ) (hx : 0 ≤ x) (h : x + 1 ≤ Real.exp x) :
 Purification replaces only terms that do not depend on a variable bound
 inside the goal, other than the leading `∀` block. A term under an `∃`, such
 as the `Real.exp y` in `∃ y, Real.exp y < y + 2`, is left in place, and the
-methods refuse it. In such cases, or when you want to control exactly what
-`rcf` sees, prove the facts about the term and generalize it yourself:
+methods refuse it. The exceptions are `|t|`, `max a b` and `min a b` in the
+polynomial arithmetic of a comparison: such a comparison is rewritten by an
+equivalence, so
+`∀ ε > 0, ∃ δ > 0, ∀ x, |x| < δ → |x ^ 2| < ε` is read with `-δ < x ∧ x < δ`
+and `-ε < x ^ 2 ∧ x ^ 2 < ε`, and a term inside arithmetic, as in
+`|x| ^ 2 + |x| < ε`, is split on the sign of `x`. For the other terms, or
+when you want to control exactly what `rcf` sees, prove the facts about the
+term and generalize it yourself:
 
 ```lean
 example (x : ℝ) (hx : 0 < x) :

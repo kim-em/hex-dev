@@ -28,6 +28,10 @@ constraint.
   with a real `y`, is *opaque*: it becomes a variable with at most a valid bound (`0 ≤ ↑n`,
   `0 < Real.exp x`, bounds on `π`, signs of powers). This is a weakening.
 
+A term that mentions a variable bound inside the target, under an `∃` or a nested quantifier,
+cannot become a variable. When it is `|e|`, `max a b` or `min a b`, each comparison holding it
+is rewritten by an equivalence instead (`expandBound`); other such terms stay.
+
 A proof of the purified goal proves the original goal by instantiating the fresh variables with
 the terms; the methods still close it only through their own certificates. A failure after
 purification is not a verdict about the original goal.
@@ -129,6 +133,79 @@ theorem natCast_bound (n : ℕ) (t : ℝ) (h : t = n) : 0 ≤ t := h ▸ Nat.cas
 
 /-- `Real.exp` is positive. -/
 theorem exp_bound (x t : ℝ) (h : t = Real.exp x) : 0 < t := h ▸ Real.exp_pos x
+
+/-! ## Expansion under binders
+
+A comparison that holds `|t|`, `max a b` or `min a b` in a variable bound inside the goal is
+rewritten by an equivalence: directly, when the term is a whole side of `<` or `≤`, and otherwise
+by the case split of the term's defining constraint. The statements are over `ℝ` under the
+instances the goal elaborates to. -/
+
+namespace Expand
+
+/-- `|t| < d` as two comparisons. -/
+theorem abs_lt (t d : ℝ) : |t| < d ↔ -d < t ∧ t < d := _root_.abs_lt
+
+/-- `|t| ≤ d` as two comparisons. -/
+theorem abs_le (t d : ℝ) : |t| ≤ d ↔ -d ≤ t ∧ t ≤ d := _root_.abs_le
+
+/-- `d < |t|` as two comparisons. -/
+theorem lt_abs (d t : ℝ) : d < |t| ↔ d < t ∨ d < -t := _root_.lt_abs
+
+/-- `d ≤ |t|` as two comparisons. -/
+theorem le_abs (d t : ℝ) : d ≤ |t| ↔ d ≤ t ∨ d ≤ -t := _root_.le_abs
+
+/-- `max a b < d` as two comparisons. -/
+theorem max_lt (a b d : ℝ) : max a b < d ↔ a < d ∧ b < d := max_lt_iff
+
+/-- `max a b ≤ d` as two comparisons. -/
+theorem max_le (a b d : ℝ) : max a b ≤ d ↔ a ≤ d ∧ b ≤ d := max_le_iff
+
+/-- `d < max a b` as two comparisons. -/
+theorem lt_max (d a b : ℝ) : d < max a b ↔ d < a ∨ d < b := lt_max_iff
+
+/-- `d ≤ max a b` as two comparisons. -/
+theorem le_max (d a b : ℝ) : d ≤ max a b ↔ d ≤ a ∨ d ≤ b := le_max_iff
+
+/-- `min a b < d` as two comparisons. -/
+theorem min_lt (a b d : ℝ) : min a b < d ↔ a < d ∨ b < d := min_lt_iff
+
+/-- `min a b ≤ d` as two comparisons. -/
+theorem min_le (a b d : ℝ) : min a b ≤ d ↔ a ≤ d ∨ b ≤ d := min_le_iff
+
+/-- `d < min a b` as two comparisons. -/
+theorem lt_min (d a b : ℝ) : d < min a b ↔ d < a ∧ d < b := lt_min_iff
+
+/-- `d ≤ min a b` as two comparisons. -/
+theorem le_min (d a b : ℝ) : d ≤ min a b ↔ d ≤ a ∧ d ≤ b := le_min_iff
+
+/-- A statement about `|t|`, split on the sign of `t`, as in `abs_graph`. -/
+theorem abs_split (P : ℝ → Prop) (t : ℝ) : P |t| ↔ (0 ≤ t ∧ P t) ∨ (t < 0 ∧ P (-t)) := by
+  rcases le_or_gt 0 t with h | h
+  · rw [abs_of_nonneg h]
+    exact ⟨fun p => .inl ⟨h, p⟩, fun q => q.elim (·.2) fun q => absurd h (not_le.mpr q.1)⟩
+  · rw [abs_of_neg h]
+    exact ⟨fun p => .inr ⟨h, p⟩, fun q => q.elim (fun q => absurd h (not_lt.mpr q.1)) (·.2)⟩
+
+/-- A statement about `max a b`, split on the order of `a` and `b`, as in `max_graph`. -/
+theorem max_split (P : ℝ → Prop) (a b : ℝ) :
+    P (max a b) ↔ (b ≤ a ∧ P a) ∨ (a < b ∧ P b) := by
+  rcases le_or_gt b a with h | h
+  · rw [max_eq_left h]
+    exact ⟨fun p => .inl ⟨h, p⟩, fun q => q.elim (·.2) fun q => absurd h (not_le.mpr q.1)⟩
+  · rw [max_eq_right h.le]
+    exact ⟨fun p => .inr ⟨h, p⟩, fun q => q.elim (fun q => absurd h (not_lt.mpr q.1)) (·.2)⟩
+
+/-- A statement about `min a b`, split on the order of `a` and `b`, as in `min_graph`. -/
+theorem min_split (P : ℝ → Prop) (a b : ℝ) :
+    P (min a b) ↔ (a ≤ b ∧ P a) ∨ (b < a ∧ P b) := by
+  rcases le_or_gt a b with h | h
+  · rw [min_eq_left h]
+    exact ⟨fun p => .inl ⟨h, p⟩, fun q => q.elim (·.2) fun q => absurd h (not_le.mpr q.1)⟩
+  · rw [min_eq_right h.le]
+    exact ⟨fun p => .inr ⟨h, p⟩, fun q => q.elim (fun q => absurd h (not_lt.mpr q.1)) (·.2)⟩
+
+end Expand
 
 /-! ## Standard operations
 
@@ -919,10 +996,19 @@ structure Result where
   owners : Array Nat := #[]
   /-- Hints, remapped into the purified goal's context. -/
   hints : Option (Array Expr) := none
+  /-- The rewriting steps that expanded `|·|`, `max` and `min` under binders (`expandBound`). -/
+  expanded : Nat := 0
 
 /-- Whether every purified term was interpreted, so that the purified goal is equivalent to the
 original (under the hypotheses that the methods keep). -/
 def Result.exact (r : Result) : Bool := r.entries.all (·.exact)
+
+/-- The terms of the report on the purified goal: each variable with its term, then the
+expansion under binders, if any. -/
+def Result.shown (r : Result) : List String :=
+  r.entries.toList.map (·.shown) ++ if r.expanded == 0 then [] else
+    [s!"|·|, max and min under binders expanded in {r.expanded} \
+      {if r.expanded == 1 then "step" else "steps"}"]
 
 /-- The note of the report on a purified goal that is not equivalent to the original: that
 opaque terms were generalized, naming the guard `maxBits` and the variables of the closed
@@ -1098,6 +1184,331 @@ def generalizeAll (goal : MVarId) (terms : Array Expr) (aliases : Array (Expr ×
 
 
 
+/-! ## `|·|`, `max` and `min` under binders
+
+A term that mentions a variable bound inside the target cannot become a variable `ρᵢ`. When it is
+`|t|`, `max a b` or `min a b`, each comparison holding it is rewritten instead, by an equivalence
+(`Expand`): directly when the term is a whole side of `<` or `≤` (with `>` and `≥` read reversed),
+and otherwise by the case split of the term's defining constraint, innermost term first. -/
+
+/-- The most case splits along one branch of the expansion of a comparison. -/
+def splitDepth : Nat := 4
+
+/-- The most copies of comparisons that case splits may produce in a target. A split of a
+comparison of the target makes two copies of it; a split of a copy makes one more. -/
+def splitCopies : Nat := 64
+
+/-- The decline when the expansion would pass `splitDepth` or `splitCopies`. -/
+def splitLimit : MessageData :=
+  m!"expanding |·|, max and min under binders needs more case splits than allowed: at most \
+    {splitDepth} along one branch of a comparison and {splitCopies} copies of comparisons"
+
+/-- The progress of an expansion: its rewriting steps, the copies of comparisons its case splits
+made, and each proposition already expanded, with the steps and copies its expansion took. -/
+structure Expansion where
+  /-- The rewriting steps. -/
+  steps : Nat := 0
+  /-- The copies of comparisons made by case splits. -/
+  copies : Nat := 0
+  /-- Each proposition expanded, with its expansion and the steps and copies it took. -/
+  done : Std.HashMap Expr (Option (Expr × Expr) × Nat × Nat) := {}
+  /-- Each comparison expanded, by its case-split depth, with the same. -/
+  atoms : Std.HashMap (Expr × Nat) (Option (Expr × Expr) × Nat × Nat) := {}
+
+/-- Count `steps` and `copies` more, and decline past `splitCopies`. -/
+def Expansion.charge (st : IO.Ref Expansion) (steps copies : Nat) : MetaM Unit := do
+  st.modify fun s => { s with steps := s.steps + steps, copies := s.copies + copies }
+  if (← st.get).copies > splitCopies then throwError splitLimit
+
+/-- Whether `e` mentions a local not in `outer`. Each shared subterm is read once. -/
+def mentionsInner (outer : FVarIdSet) (e : Expr) : Bool :=
+  (e.find? fun s => s.isFVar && !outer.contains s.fvarId!).isSome
+
+/-- The kind of `e` when it is `|t|`, `max a b` or `min a b` over `ℝ` under the standard instances
+and mentions a local not in `outer`. -/
+def splittable (outer : FVarIdSet) (e : Expr) : MetaM (Option Kind) := do
+  unless mentionsInner outer e do return none
+  match (headArgs e.consumeMData).1 with
+  | some ``abs | some ``Max.max | some ``Min.min =>
+      match ← kind e with
+      | k@(.abs _) | k@(.max ..) | k@(.min ..) => return some k
+      | _ => return none
+  | _ => return none
+
+/-- The first `splittable` subterm of the real term `e` none of whose arguments holds another,
+read through the polynomial operations as purification reads them (`polyHead`, `polyArgs`) and
+the arguments of `splittable` terms. Other terms are not entered. A subterm searched without
+result is not searched again (`Seen.searched`). -/
+partial def innermost (outer : FVarIdSet) (e : Expr) : SeenM (Option (Expr × Kind)) := do
+  let e := e.consumeMData
+  if (← get).searched.contains ⟨e⟩ then return none
+  Core.checkSystem "rcf purification"
+  let r ← go e
+  if r.isNone then modify fun s => { s with searched := s.searched.insert ⟨e⟩ }
+  return r
+where
+  /-- `innermost` on a subterm not searched before. -/
+  go (e : Expr) : SeenM (Option (Expr × Kind)) := do
+    unless mentionsInner outer e do return none
+    if let some k ← splittable outer e then
+      for a in k.args do
+        if let some r ← innermost outer a then return some r
+      return some (e, k)
+    unless e.isApp && (← polyHead e) do return none
+    for a in polyArgs e do
+      if let some r ← innermost outer a then return some r
+    return none
+
+/-- The real comparison `p` as its relation and sides, `>` and `≥` reversed to `<` and `≤`; an
+order under a nonstandard instance is not a comparison here. -/
+def realComparison? (p : Expr) : MetaM (Option (Name × Expr × Expr)) := do
+  let (rel, ty, a, b, args) ← match (head? p.consumeMData).getD (.anonymous, #[]) with
+    | (``LT.lt, args@#[ty, _, a, b]) => pure (``LT.lt, ty, a, b, args)
+    | (``GT.gt, args@#[ty, _, a, b]) => pure (``LT.lt, ty, b, a, args)
+    | (``LE.le, args@#[ty, _, a, b]) => pure (``LE.le, ty, a, b, args)
+    | (``GE.ge, args@#[ty, _, a, b]) => pure (``LE.le, ty, b, a, args)
+    | (``Eq, #[ty, a, b]) => pure (``Eq, ty, a, b, #[])
+    | (``Ne, #[ty, a, b]) => pure (``Ne, ty, a, b, #[])
+    | _ => return none
+  unless ← isRealTy ty do return none
+  -- An order under another instance is not read, as `standard` reads an operation.
+  if !args.isEmpty && !(← standardArgs rel args) then return none
+  return some (rel, a, b)
+
+/-- The direct rewrite of the comparison `l rel r` with `rel` one of `<` and `≤`, when one side
+is `splittable`: the statement of `Expand` and its arguments. -/
+def direct (outer : FVarIdSet) (rel : Name) (l r : Expr) : MetaM (Option (Name × Array Expr)) := do
+  let lt := rel == ``LT.lt
+  unless lt || rel == ``LE.le do return none
+  if let some k ← splittable outer l then
+    match k with
+    | .abs t => return some (if lt then ``Expand.abs_lt else ``Expand.abs_le, #[t, r])
+    | .max a b => return some (if lt then ``Expand.max_lt else ``Expand.max_le, #[a, b, r])
+    | .min a b => return some (if lt then ``Expand.min_lt else ``Expand.min_le, #[a, b, r])
+    | _ => pure ()
+  if let some k ← splittable outer r then
+    match k with
+    | .abs t => return some (if lt then ``Expand.lt_abs else ``Expand.le_abs, #[l, t])
+    | .max a b => return some (if lt then ``Expand.lt_max else ``Expand.le_max, #[l, a, b])
+    | .min a b => return some (if lt then ``Expand.lt_min else ``Expand.le_min, #[l, a, b])
+    | _ => pure ()
+  return none
+
+/-- `(c₁ ∧ P x) ∨ (c₂ ∧ P y)` with the applications of the motive `P` beta-reduced. -/
+def betaSplit (q : Expr) : Expr :=
+  match q.app2? ``Or with
+  | some (a, b) =>
+      match a.app2? ``And, b.app2? ``And with
+      | some (c₁, x), some (c₂, y) => mkOr (mkAnd c₁ x.headBeta) (mkAnd c₂ y.headBeta)
+      | _, _ => q
+  | none => q
+
+/-- `p ↔ q'` from `pf : p ↔ q`, stated as `p ↔ q`, and the expansion of `q`, if any. -/
+def chain (p q pf : Expr) (rest : Option (Expr × Expr)) : MetaM (Expr × Expr) := do
+  let pf ← mkExpectedTypeHint pf (mkIff p q)
+  match rest with
+  | none => return (q, pf)
+  | some (q', pq) => return (q', ← mkAppM ``Iff.trans #[pf, pq])
+
+/-- The expansions `ra` of `a` and `rb` of `b` combined by `congr`, a statement
+`(a ↔ a') → (b ↔ b') → (op a b ↔ op a' b')` that `mk` builds the right side of. -/
+def combine (a b : Expr) (ra rb : Option (Expr × Expr)) (mk : Expr → Expr → Expr)
+    (congr : Name) : MetaM (Option (Expr × Expr)) := do
+  if ra.isNone && rb.isNone then return none
+  let (a', pa) ← ra.getDM do return (a, ← mkAppM ``Iff.refl #[a])
+  let (b', pb) ← rb.getDM do return (b, ← mkAppM ``Iff.refl #[b])
+  return some (mk a' b', ← mkAppM congr #[pa, pb])
+
+mutual
+
+/-- Expand the comparison `p` at case-split depth `depth`: the expanded proposition and a proof
+of `p ↔ p'`, or `none` when `p` is not a real comparison or holds no `splittable` term that can
+be expanded. -/
+partial def expandAtom (outer : FVarIdSet) (st : IO.Ref Expansion) (depth : Nat) (p : Expr) :
+    MetaM (Option (Expr × Expr)) := do
+  Core.checkSystem "rcf purification"
+  if let some (r, steps, copies) := (← st.get).atoms[(p, depth)]? then
+    Expansion.charge st steps copies
+    return r
+  unless mentionsInner outer p do return none
+  let (steps, copies) := ((← st.get).steps, (← st.get).copies)
+  let r ← expandNew outer st depth p
+  st.modify fun s =>
+    { s with atoms := s.atoms.insert (p, depth) (r, s.steps - steps, s.copies - copies) }
+  return r
+
+/-- `expandAtom` on a comparison not expanded before at this depth. -/
+partial def expandNew (outer : FVarIdSet) (st : IO.Ref Expansion) (depth : Nat) (p : Expr) :
+    MetaM (Option (Expr × Expr)) := do
+  let some (rel, l, r) ← realComparison? p | return none
+  if let some (thm, args) ← direct outer rel l r then
+    let pf ← mkAppM thm args
+    if let some (lhs, rhs) := (← inferType pf).iff? then
+      if ← withNewMCtxDepth <| withReducibleAndInstances <| isDefEq lhs p then
+        Expansion.charge st 1 0
+        return some (← chain p rhs pf (← expandParts outer st depth rhs))
+  let some (occ, k) ← (do
+      if let some r ← innermost outer l then return some r
+      innermost outer r : SeenM _).run' {} | return none
+  -- Every occurrence of `occ`, up to syntactic equality, is abstracted.
+  let motive ← withLocalDeclD `y (mkConst ``Real) fun y =>
+    mkLambdaFVars #[y] (p.replace fun s => if s == occ then some y else none)
+  unless ← isTypeCorrect motive do return none
+  if depth ≥ splitDepth then throwError splitLimit
+  Expansion.charge st 1 (if depth == 0 then 2 else 1)
+  let (thm, args) := match k with
+    | .abs t => (``Expand.abs_split, #[t])
+    | .max a b => (``Expand.max_split, #[a, b])
+    | _ => (``Expand.min_split, k.args)
+  let pf ← mkAppM thm (#[motive] ++ args)
+  let some (_, rhs) := (← inferType pf).iff? | return none
+  let rhs := betaSplit rhs
+  return some (← chain p rhs pf (← expandParts outer st (depth + 1) rhs))
+
+/-- Expand the comparisons of `q` read through `∧` and `∨`. -/
+partial def expandParts (outer : FVarIdSet) (st : IO.Ref Expansion) (depth : Nat) (q : Expr) :
+    MetaM (Option (Expr × Expr)) := do
+  if let some (a, b) := q.app2? ``And then
+    return ← combine a b (← expandParts outer st depth a) (← expandParts outer st depth b)
+      mkAnd ``and_congr
+  if let some (a, b) := q.app2? ``Or then
+    return ← combine a b (← expandParts outer st depth a) (← expandParts outer st depth b)
+      mkOr ``or_congr
+  expandAtom outer st depth q
+
+end
+
+/-- Expand the comparisons of the proposition `p`, read through `∧`, `∨`, `↔`, `¬`, `→`, `∀`
+and `∃` as the reifier reads them, binders opened as fresh locals. Each proposition is expanded
+once; a repeat counts the steps and copies of its first expansion again. With `leading`, the
+leading block of `∀ x : ℝ` binders and the antecedents between them, as `introBlock` reads it,
+is read first: its variables join `outer`, so terms in them are left to purification. -/
+partial def expandProp (outer : FVarIdSet) (st : IO.Ref Expansion) (p : Expr)
+    (leading := false) : MetaM (Option (Expr × Expr)) := do
+  let p := p.consumeMData
+  Core.checkSystem "rcf purification"
+  if leading then
+    if let .forallE n d b bi := p then
+      if !b.hasLooseBVar 0 && (← isProp d) then
+        return ← combine d b (← expandProp outer st d) (← expandProp outer st b (leading := true))
+          (fun a b => .forallE n a b bi) ``imp_congr
+      if ← isRealTy d then
+        return ← withLocalDecl n bi d fun x => do
+          let some (q, pf) ← expandProp (outer.insert x.fvarId!) st (b.instantiate1 x)
+              (leading := true) | return none
+          return some (← mkForallFVars #[x] q,
+            ← mkAppM ``forall_congr' #[← mkLambdaFVars #[x] pf])
+  if let some (r, steps, copies) := (← st.get).done[p]? then
+    Expansion.charge st steps copies
+    return r
+  let (steps, copies) := ((← st.get).steps, (← st.get).copies)
+  let two (a b : Expr) (mk : Expr → Expr → Expr) (congr : Name) := do
+    combine a b (← expandProp outer st a) (← expandProp outer st b) mk congr
+  let r ← match p with
+    | .forallE n d b bi =>
+        if !b.hasLooseBVar 0 && (← isProp d) then
+          two d b (fun a b => .forallE n a b bi) ``imp_congr
+        else withLocalDecl n bi d fun x => do
+          let some (q, pf) ← expandProp outer st (b.instantiate1 x) | return none
+          return some (← mkForallFVars #[x] q, ← mkAppM ``forall_congr' #[← mkLambdaFVars #[x] pf])
+    | _ =>
+      match (head? p).getD (.anonymous, #[]) with
+      | (``And, #[a, b]) => two a b mkAnd ``and_congr
+      | (``Or, #[a, b]) => two a b mkOr ``or_congr
+      | (``Iff, #[a, b]) => two a b mkIff ``iff_congr
+      | (``Not, #[a]) =>
+          match ← expandProp outer st a with
+          | some (a', pa) => pure (some (mkNot a', ← mkAppM ``not_congr #[pa]))
+          | none => pure none
+      | (``Exists, #[α, f]) =>
+          match f.consumeMData with
+          | .lam n d b bi => withLocalDecl n bi d fun x => do
+              let some (q, pf) ← expandProp outer st (b.instantiate1 x) | return none
+              let q' := mkApp2 (.const ``Exists p.getAppFn.constLevels!) α (← mkLambdaFVars #[x] q)
+              return some (q', ← mkAppM ``exists_congr #[← mkLambdaFVars #[x] pf])
+          | _ => pure none
+      | _ => expandAtom outer st 0 p
+  st.modify fun s =>
+    { s with done := s.done.insert p (r, s.steps - steps, s.copies - copies) }
+  return r
+
+/-- The subterms read by `innerCandidate`, with their binder depths, and whether each mentions a
+loose bound variable below a depth. -/
+structure Candidates where
+  /-- The subterms searched, with their depths. -/
+  searched : Std.HashSet (Sym.ExprPtr × Nat) := {}
+  /-- Whether a subterm has a loose bound variable of index below the depth. -/
+  below : Std.HashMap (Sym.ExprPtr × Nat) Bool := {}
+
+/-- Whether `e` has a loose bound variable of index below `k`. Each shared subterm is read once
+per `k`. -/
+partial def bvarBelow (e : Expr) (k : Nat) : StateRefT Candidates MetaM Bool := do
+  if e.looseBVarRange == 0 || k == 0 then return false
+  if let some b := (← get).below[((⟨e⟩ : Sym.ExprPtr), k)]? then return b
+  Core.checkSystem "rcf purification"
+  let r ← match e with
+    | .bvar i => pure (decide (i < k))
+    | .app f a => pure ((← bvarBelow f k) || (← bvarBelow a k))
+    | .lam _ d b _ | .forallE _ d b _ => pure ((← bvarBelow d k) || (← bvarBelow b (k + 1)))
+    | .letE _ t v b _ =>
+        pure ((← bvarBelow t k) || (← bvarBelow v k) || (← bvarBelow b (k + 1)))
+    | .mdata _ b | .proj _ _ b => bvarBelow b k
+    | _ => pure false
+  modify fun s => { s with below := s.below.insert (⟨e⟩, k) r }
+  return r
+
+/-- Whether `e`, entered under `depth` binders past the leading block, has an application of
+`abs`, `max` or `min` that mentions one of those binders. Each shared subterm is read once per
+depth. -/
+partial def innerCandidate (e : Expr) (depth : Nat) : StateRefT Candidates MetaM Bool := do
+  if (← get).searched.contains (⟨e⟩, depth) then return false
+  modify fun s => { s with searched := s.searched.insert (⟨e⟩, depth) }
+  Core.checkSystem "rcf purification"
+  if (e.isAppOfArity ``abs 4 || e.isAppOfArity ``Max.max 4 || e.isAppOfArity ``Min.min 4) &&
+      (← bvarBelow e depth) then
+    return true
+  match e with
+  | .app f a => return (← innerCandidate f depth) || (← innerCandidate a depth)
+  | .lam _ d b _ | .forallE _ d b _ =>
+      return (← innerCandidate d depth) || (← innerCandidate b (depth + 1))
+  | .letE _ t v b _ =>
+      return (← innerCandidate t depth) || (← innerCandidate v depth) ||
+        (← innerCandidate b (depth + 1))
+  | .mdata _ b | .proj _ _ b => innerCandidate b depth
+  | _ => return false
+
+/-- Whether the target `p` has an application of `abs`, `max` or `min` that mentions a variable
+bound inside it, other than those of the leading block of `∀ x : ℝ` binders that `introBlock`
+reads. Only such a target is expanded. A leading binder whose type mentions an earlier one ends
+the search: such a target is not expanded. -/
+partial def hasCandidate (p : Expr) : StateRefT Candidates MetaM Bool :=
+  return (← go p).getD false
+where
+  /-- `hasCandidate` on `p`, or `none` when its leading block has a binder whose type mentions
+  an earlier binder. -/
+  go (p : Expr) : StateRefT Candidates MetaM (Option Bool) := do
+    let p := p.consumeMData
+    if let .forallE _ d b _ := p then
+      if !b.hasLooseBVar 0 && (← isProp d) then
+        let some rest ← go b | return none
+        return some ((← innerCandidate d 0) || rest)
+      if d.hasLooseBVars then return none
+      if ← isRealTy d then return ← go b
+    return some (← innerCandidate p 0)
+
+/-- Expand `|·|`, `max` and `min` in variables bound inside the target of `goal` (`Expand`),
+other than those of its leading block of `∀ x : ℝ` binders, which `introBlock` introduces.
+Returns the new goal and the number of rewriting steps, or `goal` itself and `0` when there is
+nothing to expand. Throws `splitLimit` when the case splits would pass `splitDepth` or
+`splitCopies`. -/
+def expandBound (goal : MVarId) : MetaM (MVarId × Nat) := goal.withContext do
+  let target ← instantiateMVars (← goal.getType)
+  unless ← (hasCandidate target).run' {} do return (goal, 0)
+  let outer : FVarIdSet := (← getLCtx).foldl (fun s d => s.insert d.fvarId) {}
+  let st ← IO.mkRef ({} : Expansion)
+  let some (target', pf) ← expandProp outer st target (leading := true) | return (goal, 0)
+  return (← goal.replaceTargetEq target' (← mkPropExt pf), (← st.get).steps)
+
 /-- Purify `goal`: replace the non-polynomial real terms of its target and hypotheses by fresh
 variables `ρᵢ`, numbered innermost first, each with its defining constraint. Each hint becomes a
 hypothesis first, so that its statement is purified with the rest. Returns `none` when nothing
@@ -1114,7 +1525,9 @@ def purify (goal : MVarId) (hints : Option (Array Expr)) : TacticM (Option Resul
   for h in hints.getD #[] do
     let (v, g) ← (← goal.assert `hint (← instantiateMVars (← inferType h)) h).intro1P
     goal := g; tracked := tracked.push (v, true)
-  if (← collect goal (bound := true)).isEmpty then saved.restore; return none
+  let (g, expanded) ← expandBound goal
+  goal := g
+  if expanded == 0 && (← collect goal (bound := true)).isEmpty then saved.restore; return none
   let inTarget ← goal.withContext do
     return (← (propCollect true (← instantiateMVars (← goal.getType))).run {}).2.found
   if !inTarget.isEmpty then
@@ -1122,7 +1535,10 @@ def purify (goal : MVarId) (hints : Option (Array Expr)) : TacticM (Option Resul
     goal := g; tracked := tracked ++ props.map (·, true)
   let seen ← collectSeen goal
   let terms := seen.found
-  if terms.isEmpty then saved.restore; return none
+  if terms.isEmpty then
+    if expanded == 0 then saved.restore; return none
+    return some { goal, expanded, hints := hints.map fun _ => tracked.filterMap fun (h, hint) =>
+      if hint then some (Expr.fvar h) else none }
   -- The constraints, stated on the terms as they occur. A constraint is a fact for the guards of
   -- the terms after it.
   let (constraints, exact, exactAliases) ← goal.withContext do
@@ -1184,6 +1600,6 @@ def purify (goal : MVarId) (hints : Option (Array Expr)) : TacticM (Option Resul
   let hyps := tracked.filterMap fun (h, hint) => if hint then none else some h
   let hints := hints.map fun _ => tracked.filterMap fun (h, hint) =>
     if hint then some (Expr.fvar h) else none
-  return some { goal := g, entries, hyps, owners := constraints.map (·.2.2), hints }
+  return some { goal := g, entries, hyps, owners := constraints.map (·.2.2), hints, expanded }
 
 end Hex.RealTactic.Purify
