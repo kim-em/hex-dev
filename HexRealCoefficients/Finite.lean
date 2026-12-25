@@ -599,6 +599,11 @@ private partial def root (cache : Cache) (entries : Array (Name × Expr)) (reque
     return ← sqrtOf request source (← enclose cache entries request e.appArg!)
   let some (base, exponent) ← realPowerParts? e |
     throwInvariant "rcf: a root coordinate is neither a square root nor a real power"
+  -- An algebraic enclosure the shared cache already holds, which `algebraic` reuses,
+  -- takes precedence, as before this root enclosure existed.
+  if let some shared := cache.shared then
+    if let some (some _) := (← shared.enclosures.get)[source]? then
+      return ← algebraic cache entries request source
   -- Monotonicity of the root needs a nonnegative base enclosure. After a failure of
   -- this request (`retried`), as before this enclosure existed, the power is enclosed
   -- algebraically, which succeeds when the base is algebraic after source lowering.
