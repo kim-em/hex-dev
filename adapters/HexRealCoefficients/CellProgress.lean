@@ -18,6 +18,9 @@ namespace Hex.RCF.RealCoefficients.CellProgress
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet HexPolyTheory.Interpret
 variable {registry : BaseContext.Registry} {parent : Tower.Context registry}
 
+-- Generic in the caller's `Hashable Signature` instance, which the hash-consing of
+-- `SignDet.Dag.encode` uses; each caller family fixes one (RowEncode.hashable Signature.codec).
+set_option linter.concreteInstances false in
 /-- The standalone frozen-row helper progresses through the actual selected-sign producer. -/
 theorem row_success [Hashable parent.Value] [Hashable Signature] (model : Model parent ℝ)
     (root : Descriptor parent.Value Signature parent.sign parent.signature)

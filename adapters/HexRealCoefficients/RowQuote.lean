@@ -133,7 +133,7 @@ private def valueWith (left : Expr) : ReifyM (Expr × Expr) := do
   let mut conversion := mkExpectedPropHint (← mkEqRefl reduced) (← mkEq values reduced)
   for _ in [:4] do
     checkpoint "selected-sign value simplification"
-    let (result,work) ← Meta.simpCore reduced context
+    let (result, _) ← Meta.simpCore reduced context
     conversion ← mkEqTrans conversion (← result.getProof' reduced)
     reduced ← withTransparency .all (whnf result.expr)
     conversion ← mkEqTrans conversion

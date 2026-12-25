@@ -142,7 +142,8 @@ identities still bind each coordinate to its original selected coefficient;
 checks both its polynomial equation and its selected enclosure. Original
 divisor guards remain a frontend obligation before applying these formula laws.
 
-The automatic common-field handler uses this finite replay boundary. Source
+The common-field frontend of `CommonTactic.dispatch` uses this finite replay
+boundary. Source
 preparation authenticates each selected coefficient and retains every original
 divisor before normalization. A proposed quotient is checked by multiplication
 and a proof that its original denominator is nonzero. The accepted proof needs

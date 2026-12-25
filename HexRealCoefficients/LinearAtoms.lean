@@ -199,7 +199,7 @@ remainder chains of `total`. It is the number of distinct roots of `head` there
 when the chains are valid for `head` and `point` and `sign` are exact. `none`
 when `lower ≥ upper` or `sign` gives zero at either endpoint. -/
 private def count? (sign : E → Int) (point : Dyadic → E) [Zero E] [DecidableEq E] [One E]
-    [Add E] [Sub E] [Mul E] [NatCast E]
+    [Add E] [Sub E] [Mul E]
     (head : DensePoly E) (total : TarskiCertificate E E Unit) (lower upper : Dyadic) : Option Int :=
   if !(decide (lower < upper)) || sign (head.eval (point lower)) == 0 ||
       sign (head.eval (point upper)) == 0 then

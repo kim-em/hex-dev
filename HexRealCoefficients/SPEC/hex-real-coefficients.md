@@ -12,8 +12,8 @@ defining polynomials of the coefficient fields; the full list is declared in
 
 Imports:
 
-- `import HexRealCoefficients.Basic` adds the three coefficient handlers
-  (`CommonTactic.dispatch`, `Tactic.single`, `Tactic.supplied`) with the
+- `import HexRealCoefficients.Basic` adds the two coefficient handlers
+  (`CommonTactic.dispatch`, `Tactic.supplied`) with the
   modules they run, the `rcf_constant` registration interface and the
   coefficient constructors below to the univariate `rcf`, and nothing else; a caller that registers its own
   `π` imports this.
@@ -161,15 +161,14 @@ The paths, each with the lemma that closes its proof term, are:
   comparison, and for a non-strict comparison or a disequality
   `Purify.Standard.le_of_lt`, `ne_of_lt` or `ne_of_gt` concludes the goal.
 
-The registered handler `Tactic.single` proves nothing after
-`import HexRealCoefficients.Basic` or `import HexRealCoefficients`. `rcf`
-calls it after `CommonTactic.dispatch` declines, and it then declines at once, because `CommonTactic.dispatch` is registered
-(`HexRealCoefficients/Tactic.lean`, `single`) whenever
-`HexRealCoefficients.Basic` is imported. It reaches `Tactic.handle` only in an
-environment that imports `HexRealCoefficients.Tactic` without
-`HexRealCoefficients.CommonTactic`. The replay it wraps, `Tactic.handle` and
-`Tactic.proveSource`, is live through `CommonTactic.dispatch` and
-`solveReduced`. A refutation on the selected-root path closes on
+`HexRealCoefficients.Tactic` registers no handler. The supported import
+surfaces are `HexRealCoefficients.Basic` and `HexRealCoefficients`, and both
+register `CommonTactic.dispatch`. When its common-field frontend declines
+before preparing the target, it calls `Tactic.handle`; when it declines after a
+successful preparation, it calls `Tactic.proveSource` on the prepared source;
+an unsupported preparation declines.
+
+A refutation on the selected-root path closes on
 `FieldBuild.Result.forall_formula` or `FieldBuild.Result.exists_formula`
 (`HexRealCoefficients/FieldIndex.lean`).
 
@@ -306,7 +305,7 @@ used; in particular a registered power beyond the exponent guard, such as
 shared occurrence, such as a purely algebraic coefficient, is never split.
 Splitting loses the bounds of the whole subterms (`(late - 3) ^ 2 + 1` encloses
 more tightly than its expansion), which is why it is only a fallback; the
-algebraic handlers never split. The result is a `RealFormula.Prenex` sentence with parameters
+algebraic handler `CommonTactic.dispatch` never splits. The result is a `RealFormula.Prenex` sentence with parameters
 ordered before the bound variable, the fixed valuation `ρ` of the parameters,
 the ordered divisor guards, and a kernel proof of
 `Prenex.toProp formula ρ ↔ goal`. Bounded domains become the guard atoms
@@ -314,7 +313,8 @@ the ordered divisor guards, and a kernel proof of
 
 ## Algebraic coefficients
 
-The algebraic handler (`CommonTactic.lean`) proceeds as follows.
+The common-field frontend of `CommonTactic.dispatch` (`CommonTactic.lean`)
+proceeds as follows.
 
 1. **Authenticate each generator** as a selected real root: a defining
    polynomial with an isolating square whose replay fixes one embedding. A

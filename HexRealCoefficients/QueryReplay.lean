@@ -36,11 +36,6 @@ theorem sign_spec (lookup : E → Option Int) (read : E → ℝ)
   | none => simp only [sign, found, Option.getD_none]
   | some value => simpa only [sign, found, Option.getD_some] using sound x value found
 
-/-- A recorded entry is what `cached` returns. -/
-theorem cached_of_some {lookup : E → Option Int} {x : E} {v : Int}
-    (h : lookup x = some v) : cached lookup x = v := by
-  simp only [cached, h]
-
 /-- At a key that the lookup covers, `cached` agrees with `sign`. -/
 theorem cached_eq (lookup : E → Option Int) (keys : List E)
     (coverage : covered lookup keys = true) (x : E) (member : x ∈ keys)

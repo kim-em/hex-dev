@@ -48,7 +48,7 @@ An absent owner result or universal root set remains an absent finite proposal. 
 
 /-- Alternative canonical root proposal API for existing callers. Production
 uses `proposeRoots`, retaining the selected field presentation. -/
-@[expose] def proposeCanonical [RealAlgebraicNumber.Laws]
+@[expose] def proposeCanonical
     (rep : RefinedIsolation p) (hrep : SimpleRoot.mk rep = root)
     (head : DensePoly (PolyQuot p root)) (precision : Nat) :
     Option IsolationCert := do
@@ -96,7 +96,7 @@ retain the existing selected field; both attempts are checked with this sign. -/
   | none => buildProposed sign context head (proposeRoots rep hrep head precision)
 
 /-- Preserve the canonical search sign interface for existing callers. -/
-@[expose] def isolateAt [RealAlgebraicNumber.Laws] {Ctx : Type u} [DecidableEq Ctx]
+@[expose] def isolateAt {Ctx : Type u} [DecidableEq Ctx]
     (rep : RefinedIsolation p) (hrep : SimpleRoot.mk rep = root)
     (context : Ctx) (head : DensePoly (PolyQuot p root))
     (precision : Nat) : Option (IsolationReplay (PolyQuot p root) Ctx) :=
@@ -123,7 +123,7 @@ theorem isolateAtWith_checked {Ctx : Type u} [DecidableEq Ctx]
       exact buildProposed_checked _ _ _ _ _ hdirect
 
 /-- The canonical-sign wrapper preserves the same checker binding. -/
-theorem isolateAt_checked [RealAlgebraicNumber.Laws] {Ctx : Type u} [DecidableEq Ctx]
+theorem isolateAt_checked {Ctx : Type u} [DecidableEq Ctx]
     (rep : RefinedIsolation p) (hrep : SimpleRoot.mk rep = root)
     (context : Ctx) (head : DensePoly (PolyQuot p root))
     (precision : Nat) (cert : IsolationReplay (PolyQuot p root) Ctx)
@@ -164,7 +164,7 @@ theorem isolateAtWith_build {Ctx : Type u} [DecidableEq Ctx]
     exact buildProposed_build _ _ _ _ _ direct
 
 /-- The canonical-sign wrapper preserves the same builder binding. -/
-theorem isolateAt_build [RealAlgebraicNumber.Laws] {Ctx : Type u} [DecidableEq Ctx]
+theorem isolateAt_build {Ctx : Type u} [DecidableEq Ctx]
     (rep : RefinedIsolation p) (hrep : SimpleRoot.mk rep = root)
     (context : Ctx) (head : DensePoly (PolyQuot p root)) (precision : Nat)
     (cert : IsolationReplay (PolyQuot p root) Ctx)
@@ -270,7 +270,7 @@ structure Result (p : ZPoly) (s : DyadicSquare)
 
 /-- Build all literal field evidence. Finite sign keys come from the exact
 arguments read by the checked isolation and root-query certificates. -/
-@[expose] def build [RealAlgebraicNumber.Laws] (p : ZPoly) (s : DyadicSquare)
+@[expose] def build (p : ZPoly) (s : DyadicSquare)
     (hw : atomWitness p s) (hp : (mahlerPrec p : Int) ≤ s.prec)
     [ZPoly.CheckedIrreducible p] {Ctx : Type u} [DecidableEq Ctx]
     (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
@@ -340,28 +340,6 @@ quantifier verdict. A valid envelope can still describe a false sentence. -/
         (FieldDecision.cellSign data.sign values data.isolation
           (data.rootSigns.value data.isolation.total) cell)) == some true
 
-omit [ZPoly.CheckedIrreducible p] in
-/-- Universal replay uses exactly the common evidence envelope before its fold. -/
-theorem checkForall_eq (data : Result p s hw hp Ctx (n + 1))
-    (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
-    (formula : RealFormula.QF (n + 1)) (context : Ctx) :
-    data.checkForall values formula context =
-      (data.checkEvidence values formula context &&
-        OptionFold.allArray (Cell.all data.isolation.isolations.intervals.size)
-          (fun cell => formula.evalSigns (FieldDecision.cellSign data.sign values data.isolation
-            (data.rootSigns.value data.isolation.total) cell)) == some true) := rfl
-
-omit [ZPoly.CheckedIrreducible p] in
-/-- The universal verdict already checked the sign table used by presentation
-replay. -/
-theorem checkForall_signTable (data : Result p s hw hp Ctx (n + 1))
-    (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
-    (formula : RealFormula.QF (n + 1)) (context : Ctx)
-    (h : data.checkForall values formula context = true) :
-    Field.checkSignTable p s hw hp data.signs = true := by
-  simp only [checkForall, Bool.and_eq_true] at h
-  exact h.1.1.1.1
-
 /-- A true checked universal verdict proves the original fixed-field formula
 at every real argument. The producer's canonical search is absent from the
 proof term. -/
@@ -397,27 +375,6 @@ theorem checkForall_sound (data : Result p s hw hp Ctx (n + 1))
       (fun cell => formula.evalSigns
         (FieldDecision.cellSign data.sign values data.isolation
           (data.rootSigns.value data.isolation.total) cell)) == some true
-
-omit [ZPoly.CheckedIrreducible p] in
-/-- Existential replay uses the same common evidence envelope. -/
-theorem checkExists_eq (data : Result p s hw hp Ctx (n + 1))
-    (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
-    (formula : RealFormula.QF (n + 1)) (context : Ctx) :
-    data.checkExists values formula context =
-      (data.checkEvidence values formula context &&
-        OptionFold.anyArray (Cell.all data.isolation.isolations.intervals.size)
-          (fun cell => formula.evalSigns (FieldDecision.cellSign data.sign values data.isolation
-            (data.rootSigns.value data.isolation.total) cell)) == some true) := rfl
-
-omit [ZPoly.CheckedIrreducible p] in
-/-- The existential verdict uses the same checked sign table. -/
-theorem checkExists_signTable (data : Result p s hw hp Ctx (n + 1))
-    (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
-    (formula : RealFormula.QF (n + 1)) (context : Ctx)
-    (h : data.checkExists values formula context = true) :
-    Field.checkSignTable p s hw hp data.signs = true := by
-  simp only [checkExists, Bool.and_eq_true] at h
-  exact h.1.1.1.1
 
 /-- A true checked existential verdict proves the original fixed-field
 formula has a real witness. -/

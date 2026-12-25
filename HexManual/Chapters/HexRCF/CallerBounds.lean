@@ -283,7 +283,7 @@ precision request, coefficient subjects and guards. Checking validates ordinary
 proofs and frozen callback identities; it does not repeat approximation or root
 search. Source coefficients and guards retain the same selected real values.
 
-The existing algebraic handlers retain their documented inputs, including
+The exact algebraic frontends retain their documented inputs, including
 registered small algebraic composites. Before exact reification, a registered
 whole subject outside the exact scalar syntax or exponent envelope selects the
 supplied frontend. Once an eligible backend starts, budget and replay failures

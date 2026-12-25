@@ -1594,7 +1594,7 @@ private def handleCore (exhausted : IO.Ref Bool) (shared : Option Shared) :
 
 /-- Solve a reduced target without recursing into this handler: by the
 enclosure-based proof, or, when the reduction removed every registered
-subject, by the rational solver and then the exact algebraic handlers. `last` marks
+subject, by the rational solver and then the exact algebraic frontends. `last` marks
 the last reduced target, and `decorate` adds the notes of earlier steps to the failure
 that then propagates. -/
 private def solveReduced (shared : Shared) (target : Expr) (last : Bool)
@@ -1810,9 +1810,9 @@ Registering an algebraic alias must not replace its exact cell solver.
 
 A final decline of `Finite.handle` names the first unregistered constant
 instead, but only while this is the last registered handler by `Name.lt` (as
-among the shipped handlers, `CommonTactic.dispatch < Tactic.single <
-Tactic.supplied`). `.failed` is terminal: `dispatchHandlers` (HexRCF/Tactic.lean)
-stops at the first one. When the dispatcher calls this handler, the decline
+among the shipped handlers, `CommonTactic.dispatch < Tactic.supplied`).
+`.failed` is terminal: `dispatchHandlers` (HexRCF/Tactic.lean) stops at the
+first one. When the dispatcher calls this handler, the decline
 would have become the base's final "symbolic or non-rational coefficient"
 failure, so naming the constant loses no proof. A caller-installed handler that
 sorts before this one and calls it directly receives the failure in place of

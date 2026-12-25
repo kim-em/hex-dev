@@ -43,7 +43,7 @@ theorem algebraic_zero (a : RealAlgebraicNumber) :
 
 /-- A successful canonical-algebraic isolation covers every real root of the
 interpreted head and places one in each returned interval. -/
-theorem isolateAt_roots [RealAlgebraicNumber.Laws] {Ctx : Type u} [DecidableEq Ctx]
+theorem isolateAt_roots {Ctx : Type u} [DecidableEq Ctx]
     (context : Ctx) (head : DensePoly RealAlgebraicNumber) (precision : Nat)
     (cert : IsolationReplay RealAlgebraicNumber Ctx)
     (h : isolateAt context head precision = some cert) :
@@ -166,7 +166,7 @@ theorem solver_polynomial (head : DensePoly RealAlgebraicNumber) :
 
 /-- Finite interval proposals exist for every nonzero head and every precision.
 Separation and replay acceptance remain separate obligations. -/
-theorem proposeIsolations_isSome [RealAlgebraicNumber.Laws]
+theorem proposeIsolations_isSome
     (head : DensePoly RealAlgebraicNumber) (hhead : head ≠ 0) (precision : Nat) :
     (proposeIsolations head precision).isSome = true := by
   classical
@@ -189,7 +189,7 @@ theorem proposeIsolations_isSome [RealAlgebraicNumber.Laws]
       simp [proposeIsolations, solverIntervals, hroots, RealRootSet.finite?, hmap]
 
 /-- Zero has a universal root set, so no finite proposal is returned. -/
-theorem proposeIsolations_zero [RealAlgebraicNumber.Laws] (precision : Nat) :
+theorem proposeIsolations_zero (precision : Nat) :
     proposeIsolations (0 : DensePoly RealAlgebraicNumber) precision = none := by
   have hroots : (RealAlgebraicPoly.ofArray
       (0 : DensePoly RealAlgebraicNumber).toArray).roots = .all := by
@@ -199,7 +199,7 @@ theorem proposeIsolations_zero [RealAlgebraicNumber.Laws] (precision : Nat) :
   simp [proposeIsolations, solverIntervals, hroots, RealRootSet.finite?]
 
 /-- The producer's only finite-proposal obstruction is the universal root set. -/
-theorem proposeIsolations_isSome_iff [RealAlgebraicNumber.Laws]
+theorem proposeIsolations_isSome_iff
     (head : DensePoly RealAlgebraicNumber) (precision : Nat) :
     (proposeIsolations head precision).isSome = true ↔ head ≠ 0 := by
   constructor
@@ -211,7 +211,7 @@ theorem proposeIsolations_isSome_iff [RealAlgebraicNumber.Laws]
 
 /-- The canonical specialized carrier always has finite interval proposals,
 including formulas whose atoms specialize to zero or constants. -/
-theorem carrier_proposals [RealAlgebraicNumber.Laws]
+theorem carrier_proposals
     (values : Fin n → RealAlgebraicNumber) (formula : RealFormula.QF (n + 1))
     (precision : Nat) :
     (proposeIsolations (Specialize.product values formula) precision).isSome = true :=

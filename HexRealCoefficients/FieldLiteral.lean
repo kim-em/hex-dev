@@ -373,7 +373,7 @@ unresolved verdict are errors. Proof-producing callers replay the verdict in the
 kernel; certificate production can return the evidence for later replay. -/
 private meta def checkPreview {p : ZPoly} {s : DyadicSquare}
     {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}
-    [ZPoly.CheckedIrreducible p] {n : Nat}
+    {n : Nat}
     (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
     (formula : RealFormula.QF (n + 1)) (quantifier : RealFormula.Quantifier)
     (extraSignKeys : List (PolyQuot p (SimpleRoot.ofSquare p s hw hp)))
@@ -481,7 +481,7 @@ meta def refute {p : ZPoly} {s : DyadicSquare}
 certificate passes. Frozen replay never invokes this optimization. -/
 private meta def refineCertificate {p : ZPoly} {s : DyadicSquare}
     {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}
-    [ZPoly.CheckedIrreducible p] {n : Nat}
+    {n : Nat}
     (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
     (formula : RealFormula.QF (n + 1)) (quantifier : RealFormula.Quantifier)
     (extraSignKeys : List (PolyQuot p (SimpleRoot.ofSquare p s hw hp)))
@@ -517,7 +517,7 @@ kernel-checked (`throwRefuted`); a true one is quoted and replayed by the
 kernel. -/
 private meta def quoteCertificate {p : ZPoly} {s : DyadicSquare}
     {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}
-    [ZPoly.CheckedIrreducible p] {n : Nat}
+    {n : Nat}
     (pExpr rootExpr valuesExpr formulaExpr : Expr)
     (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
     (formula : RealFormula.QF (n + 1)) (quantifier : RealFormula.Quantifier)
@@ -581,10 +581,12 @@ private meta def quoteCertificate {p : ZPoly} {s : DyadicSquare}
 /-- Replay a supplied frozen result without production. Original extra operands
 must already be recorded. Errors restore caller state and remain terminal;
 accepted false is diagnostic. The returned fixed-field proof is checked in the
-ordinary kernel and rejects every nonstandard axiom dependency. -/
+ordinary kernel and rejects every nonstandard axiom dependency. The quoted
+soundness and refutation lemmas need a `ZPoly.CheckedIrreducible` instance for
+`pExpr` that Lean can synthesize in the caller's context. -/
 meta def replay {p : ZPoly} {s : DyadicSquare}
     {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}
-    [ZPoly.CheckedIrreducible p] {n : Nat}
+    {n : Nat}
     (pExpr rootExpr valuesExpr formulaExpr : Expr)
     (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
     (formula : RealFormula.QF (n + 1)) (quantifier : RealFormula.Quantifier)
@@ -601,29 +603,6 @@ meta def replay {p : ZPoly} {s : DyadicSquare}
     return proof)
     (fun result => unless result.isSome do saved.restore)
   return proof
-
-/-- Construct a checked proof for a fixed-field existential or universal
-sentence. Search runs in meta code; the resulting term contains only literal
-certificate data, the Boolean replay proof, and its soundness theorem. Return
-the producer result and checked verdict as well so another checker can use the
-same finite sign table without running search or replay a second time. -/
-meta def proveWithCertificate {p : ZPoly} {s : DyadicSquare}
-    {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}
-    [ZPoly.CheckedIrreducible p] {n : Nat}
-    (pExpr rootExpr valuesExpr formulaExpr : Expr)
-    (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
-    (formula : RealFormula.QF (n + 1))
-    (quantifier : RealFormula.Quantifier) (precision : Nat := 8)
-    (extraSignKeys : List (PolyQuot p (SimpleRoot.ofSquare p s hw hp)) := [])
-    (validate : FieldBuild.Result p s hw hp Unit (n + 1) → MetaM Unit := fun _ => pure ()) :
-    MetaM (Expr × Expr × FieldBuild.Result p s hw hp Unit (n + 1) × Expr) := do
-  let proposed := profileit "rcf certificate production" (← getOptions) fun _ =>
-    FieldBuild.build p s hw hp values formula () precision extraSignKeys
-  let some data := proposed |
-    throwError "rcf: fixed-field certificate construction failed"
-  let data ← refineCertificate values formula quantifier extraSignKeys validate data
-  return ← quoteCertificate pExpr rootExpr valuesExpr formulaExpr values formula
-    quantifier extraSignKeys validate data
 
 /-- Produce a fixed-field certificate with the bounded producer, starting at the
 `rcf.algebraic.maxDoublings` budget and doubling it after each exhausted
@@ -693,18 +672,6 @@ meta def proveRefiningWithCertificate {p : ZPoly} {s : DyadicSquare}
   -- A false verdict is refuted in the kernel before it is reported.
   quoteCertificate pExpr rootExpr valuesExpr formulaExpr values formula
     quantifier extraSignKeys (fun _ => pure ()) data (preview := false)
-
-/-- Construct the checked fixed-field proof when no additional sign queries
-are needed by an enclosing coefficient-presentation checker. -/
-meta def prove {p : ZPoly} {s : DyadicSquare}
-    {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}
-    [ZPoly.CheckedIrreducible p] {n : Nat}
-    (pExpr rootExpr valuesExpr formulaExpr : Expr)
-    (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
-    (formula : RealFormula.QF (n + 1))
-    (quantifier : RealFormula.Quantifier) (precision : Nat := 8) : MetaM Expr := do
-  return (← proveWithCertificate pExpr rootExpr valuesExpr formulaExpr values formula
-    quantifier precision).1
 
 /-- Quote a refining algebraic field search with no extra presentation keys. -/
 meta def proveRefining {p : ZPoly} {s : DyadicSquare}

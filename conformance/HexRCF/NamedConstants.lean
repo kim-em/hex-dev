@@ -40,12 +40,12 @@ set_option Elab.async false
     · linarith [Real.exp_one_gt_d9]
     · linarith [Real.exp_one_lt_d9]
 
--- `HexRealCoefficients.Basic` registers exactly the three coefficient handlers of the
+-- `HexRealCoefficients.Basic` registers exactly the two coefficient handlers of the
 -- umbrella and no constant, so a caller's registrations are the only ones.
 -- `conformance/HexRealTactic/MathlibImport.lean` checks the umbrella with the built-in `π`.
 run_meta do
   let handlers ← Hex.RCF.handlerNames
-  unless handlers == #[``CommonTactic.dispatch, ``Tactic.single, ``Tactic.supplied] do
+  unless handlers == #[``CommonTactic.dispatch, ``Tactic.supplied] do
     throwError "unexpected rcf handlers under HexRealCoefficients.Basic: {handlers}"
   let constants ← Registration.names
   unless constants == #[``expRegistration, ``piRegistration] do

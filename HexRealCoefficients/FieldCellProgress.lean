@@ -324,7 +324,7 @@ polynomials, using the existing radical, selected-field root and query
 algorithms. Termination follows from their proved progress; the returned
 envelope passes finite replay without assuming its acceptance. Every requested
 original divisor has a recorded sign, independently of its nonvanishing. -/
-def FieldCells.produce [RealAlgebraicNumber.Laws]
+def FieldCells.produce
     (real : s.meetsRealAxis = true) {Ctx : Type u} [DecidableEq Ctx]
     (values : Fin n → E) (formula : RealFormula.QF (n + 1)) (context : Ctx)
     (guards : List E := []) (depth : Nat := 256) :
@@ -484,7 +484,7 @@ variable {Ctx : Type u} [DecidableEq Ctx]
 /-- Total algebraic production for grouped source polynomials. Original zero
 divisors reject before any root work. The direct-depth parameter chooses a
 starting strategy, rather than a mathematical limit on the complete search. -/
-def buildCellsTotal [RealAlgebraicNumber.Laws] (input : Input p s hw hp Ctx n)
+def buildCellsTotal (input : Input p s hw hp Ctx n)
     (real : s.meetsRealAxis = true) (depth : Nat := 256) :
     Except BuildError (Certificate p s hw hp Ctx n) :=
   if input.divisors.all (fun divisor => Decidable.decide (divisor ≠ 0)) then
@@ -495,7 +495,7 @@ def buildCellsTotal [RealAlgebraicNumber.Laws] (input : Input p s hw hp Ctx n)
 /-- Every result from the complete algebraic producer passes finite replay
 with its actual verdict. There is no accepted-certificate premise or unproved
 root/sign oracle. Replay itself requires no common-field irreducibility. -/
-theorem buildCellsTotal_checked [RealAlgebraicNumber.Laws]
+theorem buildCellsTotal_checked
     (input : Input p s hw hp Ctx n) (real : s.meetsRealAxis = true) (depth : Nat)
     (cert : Certificate p s hw hp Ctx n)
     (built : buildCellsTotal input real depth = .ok cert) :
@@ -531,7 +531,7 @@ theorem buildCellsTotal_checked [RealAlgebraicNumber.Laws]
 /-- Every algebraic input with valid original divisors produces a certificate
 accepted with the exact true or false real meaning. Finite replay soundness
 continues to derive degrees, complete roots and ordinary real sample points. -/
-theorem buildCellsTotal_spec [RealAlgebraicNumber.Laws]
+theorem buildCellsTotal_spec
     (input : Input p s hw hp Ctx n) (real : s.meetsRealAxis = true) (depth : Nat)
     (domains : ∀ divisor ∈ input.divisors, divisor ≠ 0) :
     ∃ cert value, buildCellsTotal input real depth = .ok cert ∧

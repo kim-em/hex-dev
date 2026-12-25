@@ -272,6 +272,7 @@ consumers can use `lookup?` to require a recorded finite hit. -/
   | some value => value
   | none => (SignType.sign (eval a) : Int)
 
+omit [DecidableEq D] in
 /-- Every stored entry of an accepted table has the sign at the original
 selected root, including when its evidence uses a checked tighter window. -/
 theorem entry_spec (table : Table D) (query : D → DensePoly Rat)
@@ -490,6 +491,7 @@ not run the preparation or certificate producer. -/
       let result := {table with entries, refinement := some window}
       if result.check query then some result else none
 
+omit [DecidableEq D] in
 /-- Successful refinement passes the same independent table checker. -/
 theorem refine_checked (table : Table D) (lower upper : Rat)
     (query : D → DensePoly Rat) (result : Table D)
@@ -505,6 +507,7 @@ theorem refine_checked (table : Table D) (lower upper : Rat)
         assumption
       · contradiction
 
+omit [DecidableEq D] in
 /-- Refinement preserves the original selected-domain binding and every key in
 its exact entry order; only the sign evidence window is replaced. -/
 theorem refine_bindings (table : Table D) (lower upper : Rat)

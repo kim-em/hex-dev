@@ -136,7 +136,10 @@ private inductive SourceKind where
   | root (parameters : RationalRoot.Parameters) (aliasProof : Expr)
   | selected (args : Array Expr) (checked : Expr)
   | normalized (selected : Expr) (checked : Option Expr)
-  deriving Inhabited
+
+/-- The default source kind: a radical with default arguments, the value
+`deriving Inhabited` chose. -/
+private instance : Inhabited SourceKind := ⟨.radical default default⟩
 
 /-- The authenticated plan for one source leaf: its anchor root as a real
 expression and as a value, the defining polynomial and isolating square that the
