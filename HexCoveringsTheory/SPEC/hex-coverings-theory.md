@@ -114,12 +114,19 @@ routing. Its examples are in the conformance module
 
 ## Deferred
 
-The following are designed in hex-coverings and absent from Lean, together
-with their executable counterparts. They are tracked by #11383.
+The following theorems are designed in hex-coverings and absent from Lean.
+They are tracked by #11383. The certificate type `CellCert`, its checker
+`checkCell` and the clause semantics `clauseSem` that `checkCell_sound` is
+stated over are absent too; the function `export_sound` is stated over,
+`Hex.Coverings.exportSample`, exists.
 
 - `checkCell_sound : checkCell atoms c = true → ∀ ρ, clauseSem atoms c.clause ρ`,
   for the single-cell explanation `CellCert`, together with the soundness of
   an LRAT refutation over cell clauses. Refutations go through covering
   trees until then.
-- `export_sound`: accepted export denotes the search tuple. The final
+- `export_sound`: `exportSample s degree fuel = .ok t →
+  t.check = true ∧ ∃ (I : DyadicInterval) (θ : ℝ), t.interval? = some I ∧
+  rootsOf t I = {θ} ∧ samplePoint t.coords θ = s.toList.map RealAlgebraicNumber.toReal`.
+  `RealAlgebraicNumber.toReal` is in `HexRealAlgebraicTheory`, which is not
+  among the dependencies above; stating the theorem adds it. The final
   theorems check literal data and do not use it.
