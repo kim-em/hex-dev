@@ -18,8 +18,8 @@ This scan is the evidence for the `## Headline correctness theorem` section of
   `HexRCF.CertificationInputs`. `scan2.out` is its output, from one run made the
   same way.
 
-The scan records which theorems a proof term contains, not which metaprogram
-built it, and it does not attribute theorems to the parts of a composed proof.
+The scan records which theorems occur in the types and values the walk visits,
+not which metaprogram built the proof, and it does not attribute theorems to the parts of a composed proof.
 Paths, with the closing lemma among the theorems the walk records; the
 attribution of a theorem to a proof step rests on the source the SPEC cites:
 

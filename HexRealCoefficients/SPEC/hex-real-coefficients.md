@@ -134,15 +134,17 @@ The paths, each with the lemma that closes its proof term, are:
   constant's enclosure comes from its registration's `containment : ∀ δ, 0 <
   δ → Contains (approximation δ) subject`. Each leaf is closed by `norm_num`,
   followed by `nlinarith` on any remaining subgoals, over these facts. An
-  existential body is closed at the selected witness by `Exists.intro`. The
+  existential is closed by `Exists.intro` at the selected witness, applied to
+  the proof of the instantiated body. The
   kernel checks these proofs like any other proof term.
 - registered constants, reduced target → the closing lemma of the path that
-  closes the reduced target. When `Tactic.supplied` exhausts its requests on
-  the original target with no shared enclosure pending, it tries three
+  closes the reduced target. When the registered-constant handler fails on
+  the original target with a failure that admits a retry, and no shared
+  enclosure is pending, it tries three
   reductions of that same target in turn, and the first that proves it ends
   the search. `reduceRational` replaces the
   eligible closed algebraic subterms whose value is rational by that value,
-  keeping registered subjects and divisor guards, with each equation proved by
+  keeping registered subjects, with each equation proved by
   the exact frontend (`AlgebraicBounds.rational?`); the result is proved by the
   registered-constant handler again. The other two each call
   `Relations.reduceLimit?`, one normalizing and one completing squares or
