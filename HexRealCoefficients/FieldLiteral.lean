@@ -581,7 +581,9 @@ private meta def quoteCertificate {p : ZPoly} {s : DyadicSquare}
 /-- Replay a supplied frozen result without production. Original extra operands
 must already be recorded. Errors restore caller state and remain terminal;
 accepted false is diagnostic. The returned fixed-field proof is checked in the
-ordinary kernel and rejects every nonstandard axiom dependency. -/
+ordinary kernel and rejects every nonstandard axiom dependency. The quoted
+soundness and refutation lemmas need a `ZPoly.CheckedIrreducible` instance for
+`pExpr` that Lean can synthesize in the caller's context. -/
 meta def replay {p : ZPoly} {s : DyadicSquare}
     {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}
     {n : Nat}

@@ -795,7 +795,7 @@ kernel replay does not repeat inverse search. When all source coordinates use
 one selected generator, the adapter retains that generator and its existing
 power basis; it does not run general common-field search. Polynomial and
 isolation-square checks still authenticate every proposed source coordinate.
-The automatic common-field handler checks the finite polynomial identities,
+The common-field frontend of `CommonTactic.dispatch` checks the finite polynomial identities,
 signs and nonzero leading coefficients used by the answer. These checks
 transport complete root and cell evidence to the selected real interpretation;
 they do not require quotation of a new whole-field irreducibility certificate.

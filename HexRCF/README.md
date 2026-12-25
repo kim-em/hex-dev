@@ -172,7 +172,7 @@ or a natural power stays whole. Purely rational arithmetic remains in the shared
 polynomial syntax. All original divisor obligations are collected before this
 abstraction, including inside zero products and quotients.
 A target whose only coefficient is a bare selected-root coordinate and whose
-divisor guards are all rational is proved by the single-coordinate frontend.
+divisor guards are all rational is handled by the single-coordinate frontend.
 Every other closed coefficient, such as `Real.sqrt 2` or `2 * Real.sqrt 2`, uses
 the common-field frontend, which reuses a single selected field when there is
 only one generator. One registered handler, `CommonTactic.dispatch`, runs both. Its checked coefficient

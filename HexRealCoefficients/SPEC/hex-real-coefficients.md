@@ -313,7 +313,8 @@ the ordered divisor guards, and a kernel proof of
 
 ## Algebraic coefficients
 
-The algebraic handler (`CommonTactic.lean`) proceeds as follows.
+The common-field frontend of `CommonTactic.dispatch` (`CommonTactic.lean`)
+proceeds as follows.
 
 1. **Authenticate each generator** as a selected real root: a defining
    polynomial with an isolating square whose replay fixes one embedding. A
