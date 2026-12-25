@@ -11,7 +11,8 @@ public meta import HexRealCoefficients.FieldCompile
 
 public meta section
 
-/-! Checked real-coefficient handler for the existing `rcf` tactic. -/
+/-! The checked selected-root frontend of the coefficient handlers. It registers no
+`rcf` handler: `CommonTactic.dispatch` calls `handle` and `proveSource`. -/
 
 namespace Hex.RCF.RealCoefficients.Tactic
 

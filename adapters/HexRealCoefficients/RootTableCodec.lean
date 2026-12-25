@@ -51,8 +51,8 @@ variable {registry : BaseContext.Registry} {parent : Tower.Context registry}
 variable [Hashable parent.Value] [Hashable Signature]
 variable {p : DensePoly parent.Value} {lo hi : Endpoint parent.Value}
 
--- Generic in the hash-consing key HexRealClosure takes; each caller family fixes one
--- hash (RowEncode.hashable Signature.codec).
+-- Generic in the caller's `Hashable Signature` instance, which HexRealClosure's
+-- hash-consing uses; each caller family fixes one (RowEncode.hashable Signature.codec).
 set_option linter.concreteInstances false in
 /-- The native-indexed root reader shares the operation-parametric table
 round trip, retaining the exact checked replay and every extracted root. -/

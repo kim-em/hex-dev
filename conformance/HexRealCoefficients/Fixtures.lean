@@ -49,8 +49,7 @@ theorem coordinate_root (s : DyadicSquare)
       DensePoly.coeff_monomial, Polynomial.coeff_X]
     by_cases hi : i = 1
     · subst i; norm_num
-    · have hi' : 1 ≠ i := Ne.symm hi
-      simp only [ite_eq_right hi]
+    · simp only [ite_eq_right hi]
       norm_num
   rw [hpoly, Polynomial.eval_X]
 
@@ -76,8 +75,7 @@ theorem value (s : DyadicSquare)
         DensePoly.coeff_monomial, Polynomial.coeff_X]
       by_cases hi : i = 1
       · subst i; norm_num
-      · have hi' : 1 ≠ i := Ne.symm hi
-        simp only [ite_eq_right hi]
+      · simp only [ite_eq_right hi]
         norm_num
     rw [hpoly, Polynomial.eval_X]
   have hroot := Field.literalRep_root polynomial s hw hp hreal
@@ -186,8 +184,7 @@ theorem coordinate_value (s : DyadicSquare)
       DensePoly.coeff_monomial, Polynomial.coeff_X]
     by_cases hi : i = 1
     · subst i; norm_num
-    · have hi' : 1 ≠ i := Ne.symm hi
-      simp only [ite_eq_right hi]
+    · simp only [ite_eq_right hi]
       norm_num
   rw [hpoly, Polynomial.eval_X]
 
