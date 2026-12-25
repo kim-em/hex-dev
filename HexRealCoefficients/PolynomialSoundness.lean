@@ -24,12 +24,14 @@ attribute [local instance 2500] MvPoly.instZero MvPoly.instOneOfLawfulBEq
   MvPoly.instMulOfAddOfLawfulBEq MvPoly.instNegOfLawfulBEq MvPoly.instSubOfAddOfNegOfLawfulBEq
   MvPoly.instNatCast
 
+/-- At `valuation`, the `i`-th coordinate polynomial `values i` evaluates to `valuation i`. -/
 theorem values_spec (valuation : Fin n → ℝ) (i : Fin n) :
     PolynomialBounds.value valuation (values i) = valuation i := by
   unfold PolynomialBounds.value values
   rw [← HexMvPolyTheory.eval₂_toMvPolynomial]
   simp
 
+/-- The constant polynomial `point d` evaluates to the real value of the dyadic `d`. -/
 theorem point_spec (valuation : Fin n → ℝ) (d : Dyadic) :
     PolynomialBounds.value valuation (point d) = HexRealRootsTheory.Dyadic.toReal d := by
   unfold PolynomialBounds.value point

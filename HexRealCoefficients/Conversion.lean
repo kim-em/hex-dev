@@ -21,11 +21,13 @@ namespace Hex.RCF.RealCoefficients.Conversion
 
 open Hex
 
+/-- Checked conversion of the embedding `a.toAlgebraic` of a real algebraic number returns `a`. -/
 theorem checked_value (a fallback : RealAlgebraicNumber) :
     (RealAlgebraicNumber.ofAlgebraic? a.toAlgebraic).getD fallback = a := by
   rw [(RealAlgebraicNumber.ofAlgebraic?_eq_some _ _).mpr rfl]
   rfl
 
+/-- Checked conversion of the imaginary unit `I` fails, so `getD` returns the fallback. -/
 theorem checked_I (fallback : RealAlgebraicNumber) :
     (RealAlgebraicNumber.ofAlgebraic? AlgebraicNumber.I).getD fallback = fallback := by
   have h : ¬ AlgebraicNumber.I.isReal = true := by
@@ -33,6 +35,7 @@ theorem checked_I (fallback : RealAlgebraicNumber) :
     norm_num
   simp only [RealAlgebraicNumber.ofAlgebraic?, dite_eq_right h, Option.getD_none]
 
+/-- Checked conversion of the rational algebraic number `q` returns the real number `q`. -/
 theorem checked_rat (q : Rat) (fallback : RealAlgebraicNumber) :
     (RealAlgebraicNumber.ofAlgebraic? (AlgebraicNumber.ofRat q)).getD fallback =
       RealAlgebraicNumber.ofRat q := by
@@ -40,6 +43,7 @@ theorem checked_rat (q : Rat) (fallback : RealAlgebraicNumber) :
     (RealAlgebraicNumber.ofRat_toAlgebraic q).symm]
   rfl
 
+/-- Checked conversion of a field element `v` of `ℚ(a)` returns `Coefficients.ofField a v`. -/
 theorem checked_field (a : RealAlgebraicNumber) (v : QAdjoin a.toAlgebraic)
     (fallback : RealAlgebraicNumber) :
     (RealAlgebraicNumber.ofAlgebraic? v.toAlgebraicNumber).getD fallback =
@@ -50,30 +54,38 @@ theorem checked_field (a : RealAlgebraicNumber) (v : QAdjoin a.toAlgebraic)
   rw [h]
   rfl
 
+/-- The real part of the embedding of a real algebraic number `a` is `a`. -/
 theorem project_value (a : RealAlgebraicNumber) : a.toAlgebraic.re = a :=
   AlgebraicNumber.re_ofReal a
 
+/-- The real part of the imaginary unit `I` is `0`. -/
 theorem project_I : AlgebraicNumber.I.re = RealAlgebraicNumber.ofRat 0 := by
   apply RealAlgebraicNumber.toReal_injective
   simp
 
+/-- The real part of the rational algebraic number `q` is the real number `q`. -/
 theorem project_rat (q : Rat) :
     (AlgebraicNumber.ofRat q).re = RealAlgebraicNumber.ofRat q := by
   apply RealAlgebraicNumber.toReal_injective
   simp
 
+/-- The real part of a field element `v` of `ℚ(a)` is `Coefficients.ofField a v`. -/
 theorem project_field (a : RealAlgebraicNumber) (v : QAdjoin a.toAlgebraic) :
     v.toAlgebraicNumber.re = Coefficients.ofField a v :=
   AlgebraicNumber.re_ofReal (Coefficients.ofField a v)
 
+/-- The real part of a sum is the sum of the real parts, as real numbers. -/
 theorem project_add (a b : AlgebraicNumber) :
     (a + b).re.toReal = a.re.toReal + b.re.toReal := by
   rw [AlgebraicNumber.re_add, RealAlgebraicNumber.add_toReal]
 
+/-- A natural-number cast into `RealAlgebraicNumber` has the same real value as the cast
+into `ℝ`. -/
 theorem cast_nat (n : Nat) : (n : RealAlgebraicNumber).toReal = (n : ℝ) := by
   change (RealAlgebraicNumber.ofRat (n : Rat)).toReal = _
   rw [RealAlgebraicNumber.ofRat_toReal, Rat.cast_natCast]
 
+/-- An integer cast into `RealAlgebraicNumber` has the same real value as the cast into `ℝ`. -/
 theorem cast_int (n : Int) : (n : RealAlgebraicNumber).toReal = (n : ℝ) := by
   change (RealAlgebraicNumber.ofRat (n : Rat)).toReal = _
   rw [RealAlgebraicNumber.ofRat_toReal, Rat.cast_intCast]

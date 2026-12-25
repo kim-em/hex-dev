@@ -17,6 +17,8 @@ namespace Hex.RCF.RealCoefficients.Tactic
 
 open Hex Lean Meta Qq
 
+/-- Prove `0 < s.re - s.radiusHi` for the selected square `s`, deciding the inequality in `ℚ`;
+throws an error if it does not hold. -/
 meta def positiveLowerBound (s : Q(DyadicSquare)) : MetaM Expr := do
   let goal : Q(Prop) := q(0 < ((($s).re - ($s).radiusHi).toRat : ℝ))
   let proof ← mkFreshExprMVar goal
@@ -28,6 +30,8 @@ meta def positiveLowerBound (s : Q(DyadicSquare)) : MetaM Expr := do
     throwError "rcf: selected square has no checked positive lower bound"
   return ← instantiateMVars proof
 
+/-- Prove that every closed divisor of `source` is nonzero, using `norm_num` on its lowered
+form, and kernel-check each proof; throws an error if one cannot be proved. -/
 meta def checkGuards (source : Reify.Source) : MetaM Unit := do
   for divisor in source.divisors do
     let divisor : Q(ℝ) := divisor

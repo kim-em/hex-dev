@@ -40,9 +40,13 @@ open Hex
 /-- One authenticated source leaf. Its value is `field` evaluated at `anchor`;
 `sourcePolynomial` and `sourceSquare` are the source data that select `anchor`. -/
 structure Leaf where
+  /-- The real algebraic number at which `field` is evaluated. -/
   anchor : RealAlgebraicNumber
+  /-- The rational polynomial whose value at `anchor` is the leaf's value. -/
   field : DensePoly Rat
+  /-- A source polynomial that vanishes at `anchor`. -/
   sourcePolynomial : DensePoly Rat
+  /-- A source square whose disc contains `anchor` in its interior. -/
   sourceSquare : DyadicSquare
 
 /-- The source data select the anchor: the source polynomial vanishes at it and
@@ -89,11 +93,17 @@ theorem atomWitness_rep (a : AlgebraicNumber) : atomWitness a.p a.rep.1.square :
 
 /-- The common field of the leaves, at its generator's stored square. -/
 structure Common where
+  /-- The defining polynomial of the common generator. -/
   p : ZPoly
+  /-- The isolating square of the common generator. -/
   s : DyadicSquare
+  /-- The square `s` carries an `atomWitness` for `p`. -/
   hw : atomWitness p s
+  /-- The precision of `s` is at least the Mahler precision of `p`. -/
   hp : (mahlerPrec p : Int) ≤ s.prec
+  /-- The polynomial `p` is irreducible, with a checked certificate. -/
   checked : ZPoly.CheckedIrreducible p
+  /-- The square `s` meets the real axis, so the generator is real. -/
   real : s.meetsRealAxis = true
   /-- Each leaf's anchor written in the common field, in leaf order. -/
   coordinates : Array (PolyQuot p (SimpleRoot.ofSquare p s hw hp))
@@ -174,6 +184,7 @@ inductive Error where
 
 /-- The common field with its accepted source presentation table. -/
 structure Prepared extends Common where
+  /-- The sign table that accepted the source presentation. -/
   table : LiteralSign.Table (PolyQuot p (SimpleRoot.ofSquare p s hw hp))
 
 /-- Prepare the common field and authenticate the source presentation. -/

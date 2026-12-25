@@ -256,10 +256,16 @@ assuming the search oracle's signs. -/
 structure Result (p : ZPoly) (s : DyadicSquare)
     (hw : atomWitness p s) (hp : (mahlerPrec p : Int) ≤ s.prec)
     (Ctx : Type u) (n : Nat) where
+  /-- Certificate that the proposed core has the same roots as the product of the nonzero
+  specialized atom polynomials. -/
   radical : RadicalCert (PolyQuot p (SimpleRoot.ofSquare p s hw hp)) Ctx
+  /-- Proposed isolating intervals and root-count certificates for `radical.core`, replayed
+  with the field sign oracle. -/
   isolation : IsolationReplay (PolyQuot p (SimpleRoot.ofSquare p s hw hp)) Ctx
+  /-- Signs of the formula's polynomials at the isolated roots. -/
   rootSigns : FieldRootSigns.Table
     (PolyQuot p (SimpleRoot.ofSquare p s hw hp)) Ctx n isolation.isolations.intervals.size
+  /-- Finite table of signs of the field elements read by the checks. -/
   signs : LiteralSign.Table (PolyQuot p (SimpleRoot.ofSquare p s hw hp))
 
 /-- Build all literal field evidence. Finite sign keys come from the exact
@@ -319,6 +325,7 @@ quantifier verdict. A valid envelope can still describe a false sentence. -/
       (FieldReplay.intervals data.isolation)
       (FieldSpecialize.literalPolynomial values) formula
 
+/-- Check the common evidence and that the formula holds on every isolation cell. -/
 @[expose] noncomputable def checkForall (data : Result p s hw hp Ctx (n + 1))
     (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
     (formula : RealFormula.QF (n + 1)) (context : Ctx) : Bool :=
@@ -376,6 +383,7 @@ theorem checkForall_sound (data : Result p s hw hp Ctx (n + 1))
     values formula context data.radical hradical data.isolation hisolation
     data.rootSigns hroots).mp hcells
 
+/-- Check the common evidence and that the formula holds on some isolation cell. -/
 @[expose] noncomputable def checkExists (data : Result p s hw hp Ctx (n + 1))
     (values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp))
     (formula : RealFormula.QF (n + 1)) (context : Ctx) : Bool :=

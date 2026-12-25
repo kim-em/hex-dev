@@ -42,9 +42,11 @@ root, sign or inverse producer is called during replay. -/
 @[expose] def covered (table : LiteralSign.Table E) (keys : List E) : Bool :=
   coveredWith table.lookup? keys
 
+/-- `cachedWith` using the sign table's lookup. -/
 @[expose] def cached (table : LiteralSign.Table E) (x : E) : Int :=
   cachedWith table.lookup? x
 
+/-- `checkWith` using the sign table's lookup. -/
 @[expose] def check {C : Type u} [DecidableEq C] (table : LiteralSign.Table E) (context : C)
     (head test : DensePoly E) (a b : Endpoint E) (value : Int)
     (cert : TarskiCertificate E E C) : Bool :=
@@ -55,6 +57,7 @@ root, sign or inverse producer is called during replay. -/
     (cert : TarskiCertificate E E C) : List E :=
   QueryReplay.keys head a b cert
 
+/-- On a key covered by the table, `cached` agrees with the table's sign function. -/
 theorem cached_eq (table : LiteralSign.Table E) (keys : List E)
     (coverage : covered table keys = true) (x : E) (member : x ∈ keys)
     (read : E → ℝ) : cached table x = table.sign read x := by
@@ -63,6 +66,8 @@ theorem cached_eq (table : LiteralSign.Table E) (keys : List E)
   | none => simp [hit] at present
   | some value => simp [cached, cachedWith, QueryReplay.cached, LiteralSign.Table.sign, hit]
 
+/-- If the sign table is authenticated and `check` accepts a query, then Sturm's checker accepts
+the query transported to real values at the selected root. -/
 theorem checked {C : Type u} [DecidableEq C]
     (table : LiteralSign.Table E)
     (tableChecked : Field.checkSignTable p s hw hp table = true)
@@ -81,6 +86,7 @@ theorem checked {C : Type u} [DecidableEq C]
     (fun x observed hit => Field.checkSignTable_lookup p s hw hp table tableChecked x observed hit)
     context head test a b value cert accepted
 
+/-- `check` rejects a query when a certificate sign operand has no table entry. -/
 theorem missing_rejects {C : Type u} [DecidableEq C]
     (table : LiteralSign.Table E) (context : C) (head test : DensePoly E)
     (a b : Endpoint E) (value : Int) (cert : TarskiCertificate E E C)

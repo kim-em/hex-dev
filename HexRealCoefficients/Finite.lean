@@ -33,27 +33,47 @@ initialize registerTraceClass `Hex.RCF.Finite
 /-- A frozen callback result and its checked identity/containment. Replay binds
 it to the exact declaration, subject, version and positive request. -/
 structure Observation where
+  /-- The registered provider declaration that produced the bounds. -/
   declaration : Name
+  /-- The registered real subject the provider approximates. -/
   subject : Expr
+  /-- The provider's `Registration.version` at the time of the call. -/
   version : Nat
+  /-- The positive precision request passed to the provider's approximation. -/
   request : Rat
+  /-- The bounds returned by the provider's approximation. -/
   bounds : Bounds
+  /-- Proof that the provider's approximation at `request` equals the bounds literal. -/
   identity : Expr
+  /-- Proof that the bounds literal contains `subject`. -/
   containment : Expr
   deriving BEq
 
+/-- Frozen rational bounds for a real source term, with a proof that they contain it
+and the provider observations frozen for replay. -/
 structure Enclosure where
+  /-- The real term being enclosed. -/
   source : Expr
+  /-- The rational interval enclosing `source`. -/
   bounds : Bounds
+  /-- The `Bounds` literal expression denoting `bounds`. -/
   literal : Expr
+  /-- Proof of `Contains literal source`. -/
   proof : Expr
+  /-- Provider claims frozen for replay, at most one per provider. -/
   observations : Array Observation := #[]
   deriving BEq
 
+/-- A reified source together with frozen enclosures of its coefficients, an optional
+witness and its divisors, and proofs that every divisor is nonzero. -/
 structure Prepared where
+  /-- The reified source sentence. -/
   source : Reify.Source
+  /-- The registered providers used by the source, each with its version literal. -/
   registry : Array (Name × Expr)
+  /-- The positive precision request used for every provider call. -/
   request : Rat
+  /-- One enclosure per source coefficient, in order. -/
   coefficients : Array Enclosure
   /-- Frozen bounds for a default existential witness, matching the recomputed
   named source. Universal and explicit-equality goals use `none`. A hand-built
@@ -63,13 +83,18 @@ structure Prepared where
   of registered non-algebraic radicands and the quadratic routing rule. The
   first pass, with this `false`, is the method selection without them. -/
   extended : Bool := false
+  /-- Each source divisor paired with a proof that it is nonzero. -/
   guards : Array (Expr × Expr)
+  /-- One enclosure per source divisor, in order. Preparation produces enclosures that
+  exclude zero; replay checks their containment and verifies nonvanishing from `guards`. -/
   guardBounds : Array Enclosure
 
 /-- The proposed proof is ordinary Lean evidence. All source guard proofs are
 checked separately, even if the conclusion's proof does not use them. -/
 structure Certificate where
+  /-- The prepared source, enclosures and guard proofs. -/
   prepared : Prepared
+  /-- Proof of the prenex form of the source formula under its valuation. -/
   proof : Expr
 
 private def ratExpr (q : Rat) : MetaM Expr :=

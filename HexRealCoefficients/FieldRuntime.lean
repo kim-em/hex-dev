@@ -47,30 +47,35 @@ meta def limited (act : MetaM α) : MetaM α := do
 private meta unsafe def evalRealUnsafe (e : Expr) : MetaM RealAlgebraicNumber :=
   evalExpr RealAlgebraicNumber (mkConst ``RealAlgebraicNumber) e
 
+/-- Evaluate a closed `RealAlgebraicNumber` expression natively. -/
 @[implemented_by evalRealUnsafe]
 meta opaque evalReal (e : Expr) : MetaM RealAlgebraicNumber
 
 private meta unsafe def evalZPolyUnsafe (e : Expr) : MetaM ZPoly :=
   evalExpr ZPoly (mkConst ``ZPoly) e
 
+/-- Evaluate a closed `ZPoly` expression natively. -/
 @[implemented_by evalZPolyUnsafe]
 meta opaque evalZPoly (e : Expr) : MetaM ZPoly
 
 private meta unsafe def evalSquareUnsafe (e : Expr) : MetaM DyadicSquare :=
   evalExpr DyadicSquare (mkConst ``DyadicSquare) e
 
+/-- Evaluate a closed `DyadicSquare` expression natively. -/
 @[implemented_by evalSquareUnsafe]
 meta opaque evalSquare (e : Expr) : MetaM DyadicSquare
 
 private meta unsafe def evalRatPolyUnsafe (e : Expr) : MetaM (DensePoly Rat) := do
   limited (evalExpr (DensePoly Rat) q(DensePoly Rat) e)
 
+/-- Evaluate a closed `DensePoly Rat` expression natively, under `limited`. -/
 @[implemented_by evalRatPolyUnsafe]
 meta opaque evalRatPoly (e : Expr) : MetaM (DensePoly Rat)
 
 private meta unsafe def evalRatPolysUnsafe (e : Expr) : MetaM (List (DensePoly Rat)) := do
   evalExpr (List (DensePoly Rat)) q(List (DensePoly Rat)) e
 
+/-- Evaluate a closed `List (DensePoly Rat)` expression natively. -/
 @[implemented_by evalRatPolysUnsafe]
 meta opaque evalRatPolys (e : Expr) : MetaM (List (DensePoly Rat))
 
@@ -79,6 +84,7 @@ private meta unsafe def evalFormulaUnsafe (n : Nat) (e : Expr) :
   evalExpr (RealFormula.Prenex n)
     (mkApp (mkConst ``RealFormula.Prenex) (mkNatLit n)) e
 
+/-- Evaluate a closed `RealFormula.Prenex n` expression natively. -/
 @[implemented_by evalFormulaUnsafe]
 meta opaque evalFormula (n : Nat) (e : Expr) : MetaM (RealFormula.Prenex n)
 

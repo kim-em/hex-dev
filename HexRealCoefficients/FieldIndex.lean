@@ -64,6 +64,7 @@ local notation "Element" => PolyQuot p (SimpleRoot.ofSquare p s hw hp)
   data.signs.signIndex compare index (Field.value (Field.literalRep p s hw hp))
 
 omit [ZPoly.CheckedIrreducible p] [DecidableEq Ctx] in
+/-- On an authenticated sign table, indexed sign retrieval agrees with `Result.sign`. -/
 theorem signIndex_eq (data : Result p s hw hp Ctx n)
     (compare : Element → Element → Ordering) (index : LiteralSign.Index)
     (signed : Field.checkSignTable p s hw hp data.signs = true) :
@@ -82,6 +83,8 @@ theorem signIndex_eq (data : Result p s hw hp Ctx n)
     data.rootSigns.check (data.signIndex compare index) FieldDecision.point context data.radical.core
       (FieldReplay.intervals data.isolation) (FieldSpecialize.literalPolynomial values) formula
 
+/-- The universal checker with positional sign retrieval: the evidence check followed
+by the strict fold over all cells requiring the formula to hold on each. -/
 @[expose] noncomputable def checkForallIndex (data : Result p s hw hp Ctx (n + 1))
     (compare : Element → Element → Ordering) (index : LiteralSign.Index)
     (values : Fin n → Element) (formula : RealFormula.QF (n + 1)) (context : Ctx) : Bool :=
@@ -91,6 +94,8 @@ theorem signIndex_eq (data : Result p s hw hp Ctx n)
         (FieldDecision.cellSign (data.signIndex compare index) values data.isolation
           (data.rootSigns.value data.isolation.total) cell)) == some true
 
+/-- The existential checker with positional sign retrieval: the evidence check followed
+by the strict fold over all cells requiring the formula to hold on some cell. -/
 @[expose] noncomputable def checkExistsIndex (data : Result p s hw hp Ctx (n + 1))
     (compare : Element → Element → Ordering) (index : LiteralSign.Index)
     (values : Fin n → Element) (formula : RealFormula.QF (n + 1)) (context : Ctx) : Bool :=
@@ -101,6 +106,7 @@ theorem signIndex_eq (data : Result p s hw hp Ctx n)
           (data.rootSigns.value data.isolation.total) cell)) == some true
 
 omit [ZPoly.CheckedIrreducible p] in
+/-- Acceptance by `checkForallIndex` implies the sign table is authenticated. -/
 theorem checkForallIndex_signTable (data : Result p s hw hp Ctx (n + 1))
     (compare : Element → Element → Ordering) (index : LiteralSign.Index)
     (values : Fin n → Element) (formula : RealFormula.QF (n + 1)) (context : Ctx)
@@ -110,6 +116,7 @@ theorem checkForallIndex_signTable (data : Result p s hw hp Ctx (n + 1))
   exact accepted.1.1.1.1
 
 omit [ZPoly.CheckedIrreducible p] in
+/-- Acceptance by `checkExistsIndex` implies the sign table is authenticated. -/
 theorem checkExistsIndex_signTable (data : Result p s hw hp Ctx (n + 1))
     (compare : Element → Element → Ordering) (index : LiteralSign.Index)
     (values : Fin n → Element) (formula : RealFormula.QF (n + 1)) (context : Ctx)

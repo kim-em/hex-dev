@@ -24,19 +24,28 @@ open Hex.RealFormula (QF Quantifier)
 /-- The shared source coordinates remain in their original order. -/
 @[expose] def values (i : Fin n) : Poly n := MvPoly.X i
 
+/-- An atom polynomial in `n + 1` variables as a univariate polynomial in the last variable,
+with coefficients polynomials in the first `n` variables. -/
 @[expose] def query (atom : RealFormula.Poly (n + 1)) : DensePoly (Poly n) :=
   RepresentationSpecialize.polynomial values atom
 
+/-- The dyadic `d` as a constant polynomial in `n` variables. -/
 @[expose] def point (d : Dyadic) : Poly n := MvPoly.C d.toRat
 
 /-- A finite proposal assembled from existing radical, isolation, atom-row and
 sign records. Expected formula, bounds and source bindings are supplied by the
 consumer; none is trusted merely because it was copied into a proposal. -/
 structure Certificate (n : Nat) where
+  /-- Certificate that the proposed core has the same roots as the product of the nonzero
+  atom polynomials. -/
   radical : RadicalCert (Poly n) Unit
+  /-- Proposed isolating intervals and root-count certificates for `radical.core`. -/
   isolation : IsolationReplay (Poly n) Unit
+  /-- The sign rows of the atoms at the isolated roots. -/
   rows : FieldRootSigns.Table (Poly n) Unit (n + 1) isolation.isolations.intervals.size
+  /-- The sign table for the coefficient polynomials used by the replay. -/
   entries : Array (LiteralSign.Entry (Poly n))
+  /-- The search index into `entries`. -/
   index : LiteralSign.Index
 
 /-- Construction failures remain distinct from either quantified verdict. -/
@@ -196,6 +205,8 @@ private theorem divide_pure (sign : Poly n → Int) (p q : DensePoly (Poly n)) :
   rw [mulM_pure]
   exact DensePoly.positivePseudoDivWith_pure sign p q
 
+/-- With a trivial guard and tick in `Id`, `chainAuxM` is `SignedRemainderChain.buildAux` with
+`normalizeId`. -/
 theorem chainAuxM_pure (sign : Poly n → Int) (fuel : Nat) (prev cur : DensePoly (Poly n))
     (chain : Array (DensePoly (Poly n))) (steps : Array (RemainderStep (Poly n))) :
     Id.run (chainAuxM (fun _ _ => pure ()) (pure ()) (fun q => pure (sign q)) fuel prev cur
@@ -239,6 +250,8 @@ def chainM {m : Type → Type} [Monad m] [MonadCharge m]
            initial := ⟨r.multiplier, r.quotient, factor⟩
            steps := result.2.1, terminal := result.2.2 }
 
+/-- With a trivial guard and tick in `Id`, `chainM` is `SignedRemainderChain.build` with
+`normalizeId`. -/
 theorem chainM_pure (sign : Poly n → Int) (p f : DensePoly (Poly n)) :
     Id.run (chainM (fun _ _ => pure ()) (pure ()) (fun q => pure (sign q)) p f) =
       SignedRemainderChain.build sign SignedRemainderChain.normalizeId p f := by
@@ -292,6 +305,7 @@ def buildResultM {m : Type → Type} [Monad m] [MonadCharge m]
   let cert : Certificate n := ⟨radical, isolation, rows, entries, index⟩
   return if check bounds formula cert then .ok cert else .error .replay
 
+/-- With a trivial guard and the default tick in `Id`, `buildResultM` is `buildResult`. -/
 theorem buildResultM_pure (bounds : Fin n → Bounds) (formula : QF (n + 1)) (depth : Nat)
     (refine : (Poly n → Int) → DensePoly (Poly n) → TarskiCertificate (Poly n) (Poly n) Unit →
       IsolationCert → Option IsolationCert) :

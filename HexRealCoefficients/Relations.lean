@@ -24,12 +24,17 @@ public section
 
 namespace Hex.RCF.RealCoefficients.Relations
 
-/-- A real comparison as a comparison of a difference with zero. -/
+/-- `a ≤ b` is the proposition `a - b ≤ 0`. -/
 theorem le_eq (a b : ℝ) : (a ≤ b) = (a - b ≤ 0) := propext sub_nonpos.symm
+/-- `a < b` is the proposition `a - b < 0`. -/
 theorem lt_eq (a b : ℝ) : (a < b) = (a - b < 0) := propext sub_neg.symm
+/-- `a ≥ b` is the proposition `a - b ≥ 0`. -/
 theorem ge_eq (a b : ℝ) : (a ≥ b) = (a - b ≥ 0) := propext sub_nonneg.symm
+/-- `a > b` is the proposition `a - b > 0`. -/
 theorem gt_eq (a b : ℝ) : (a > b) = (a - b > 0) := propext sub_pos.symm
+/-- `a = b` is the proposition `a - b = 0`. -/
 theorem eq_eq (a b : ℝ) : (a = b) = (a - b = 0) := propext sub_eq_zero.symm
+/-- `a ≠ b` is the proposition `a - b ≠ 0`. -/
 theorem ne_eq (a b : ℝ) : (a ≠ b) = (a - b ≠ 0) := propext sub_ne_zero.symm
 
 end Hex.RCF.RealCoefficients.Relations

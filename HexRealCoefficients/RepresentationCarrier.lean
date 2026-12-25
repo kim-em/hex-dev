@@ -10,8 +10,8 @@ public import HexRealClosureTheory.TransportPower
 
 public section
 /-! The product of the source atoms as a single carrier polynomial.
-`atom_roots_transport` and `atom_roots` show that every real root of a nonzero
-atom is a root of `RepresentationCarrier.product` after interpretation, with
+`atom_roots_transport` and `atom_roots` show that every root of a nonzero
+atom in the target field is a root of `RepresentationCarrier.product` after interpretation, with
 structurally zero factors omitted, and `fold_interpret` and `product_ne_zero`
 describe the interpreted product. -/
 namespace Hex.RCF.RealCoefficients.RepresentationCarrier
@@ -88,6 +88,8 @@ private theorem fold_interpret (ps : List (DensePoly E)) :
       interpret_mul f hz ha hm, ih]
 
 include f hz h1 ha hm in
+/-- If the coefficient map into the field `K` preserves one, addition and multiplication and
+sends exactly zero to zero, then the carrier `product ps` is nonzero. -/
 theorem product_ne_zero (ps : List (DensePoly E)) : product ps ≠ 0 := by
   have nonzero : ((ps.filter (fun p => !p.isZero)).map (interpret f hz)).prod ≠ 0 := by
     apply List.prod_ne_zero
@@ -104,6 +106,8 @@ theorem product_ne_zero (ps : List (DensePoly E)) : product ps ≠ 0 := by
   exact (interpret_eq_zero f hz _).mpr zero
 
 include h1 ha hm in
+/-- Each atom `p` of `ps` either interprets to zero or has every root in `K` also a root
+of the interpreted carrier `product ps`. -/
 theorem atom_roots (ps : List (DensePoly E)) (p : DensePoly E) (member : p ∈ ps) :
     interpret f hz p = 0 ∨ ∀ x, (interpret f hz p).IsRoot x →
       (interpret f hz (product ps)).IsRoot x := by

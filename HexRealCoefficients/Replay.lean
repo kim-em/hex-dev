@@ -27,10 +27,15 @@ The field's defining polynomial and selected root are fixed by the type. -/
 structure Input (p : ZPoly) (s : DyadicSquare)
     (hw : atomWitness p s) (hp : (mahlerPrec p : Int) ≤ s.prec)
     (Ctx : Type u) (n : Nat) where
+  /-- The coefficient values in the fixed field, in source order. -/
   values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp)
+  /-- The quantifier-free matrix, over the coefficients and the bound variable. -/
   formula : RealFormula.QF (n + 1)
+  /-- The quantifier binding the last variable of `formula`. -/
   quantifier : RealFormula.Quantifier
+  /-- The original divisors of the source sentence, in source order. -/
   divisors : List (PolyQuot p (SimpleRoot.ofSquare p s hw hp))
+  /-- The context the evidence is bound to; replay checks it for equality. -/
   context : Ctx
 
 /-- Bind a frozen envelope to its exact input. Equality is checked before any
@@ -38,7 +43,9 @@ certificate evidence or verdict is accepted. -/
 structure Certificate (p : ZPoly) (s : DyadicSquare)
     (hw : atomWitness p s) (hp : (mahlerPrec p : Int) ≤ s.prec)
     (Ctx : Type u) (n : Nat) where
+  /-- The exact input the certificate was produced for. -/
   input : Input p s hw hp Ctx n
+  /-- The frozen field evidence: radical certificate, root isolation and sign tables. -/
   data : FieldBuild.Result p s hw hp Ctx (n + 1)
 
 /-- Exact sentence, coefficient order, original guards and context bindings. -/

@@ -24,8 +24,10 @@ scoped instance instMulBounds : Mul Bounds := ⟨Bounds.mul⟩
 
 open scoped Hex.RCF.RealCoefficients.PolynomialBounds
 
+/-- The enclosure `1` is the singleton `Bounds.singleton 1`. -/
 @[simp] theorem one_eq : (1 : Bounds) = Bounds.singleton 1 := rfl
 
+/-- Multiplication of enclosures is `Bounds.mul`. -/
 @[simp] theorem mul_eq (a b : Bounds) : a * b = a.mul b := rfl
 
 /-- Existing polynomial storage over rational coefficients. The source

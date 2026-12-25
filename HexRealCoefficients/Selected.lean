@@ -24,6 +24,7 @@ private theorem cast_root {p q : ZPoly} (h : p = q)
   cases h
   rfl
 
+/-- The canonical algebraic number for the root of `p` selected by the square `s`. -/
 @[expose] def algebraic (p : ZPoly) (s : DyadicSquare)
     (hw : atomWitness p s) (hp : (mahlerPrec p : Int) ≤ s.prec)
     (prim : ZPoly.Primitive p) (pos_lc : 0 < p.leadingCoeff)
@@ -45,6 +46,7 @@ theorem algebraic_p (p : ZPoly) (s : DyadicSquare)
   exact AlgebraicNumber.ofNormalized_p p prim pos_lc pos_degree checked
     squarefree (Field.literalRep p s hw hp) _
 
+/-- `AlgebraicNumber.ofNormalized` built from `rep` has complex value the root of `rep`. -/
 theorem normalized_toComplex (p : ZPoly)
     (prim : ZPoly.Primitive p) (pos_lc : 0 < p.leadingCoeff)
     (pos_degree : 0 < p.natDegree) (checked : ZPoly.CheckedIrreducible p)
@@ -63,6 +65,7 @@ theorem normalized_toComplex (p : ZPoly)
   change (hpoly ▸ a.isolation).rep.root = _
   exact (cast_root hpoly a.isolation).trans hr
 
+/-- `algebraic p s ...` has complex value the root selected by the square `s`. -/
 theorem algebraic_toComplex (p : ZPoly) (s : DyadicSquare)
     (hw : atomWitness p s) (hp : (mahlerPrec p : Int) ≤ s.prec)
     (prim : ZPoly.Primitive p) (pos_lc : 0 < p.leadingCoeff)
@@ -114,6 +117,7 @@ an arbitrary conjugate or projecting a nonreal value. -/
       rw [AlgebraicNumber.isReal_iff, algebraic_toComplex]
       exact Field.literalRep_real p s hw hp hreal)
 
+/-- `real p s ...` has real value the real part of the root selected by the square `s`. -/
 theorem real_toReal (p : ZPoly) (s : DyadicSquare)
     (hw : atomWitness p s) (hp : (mahlerPrec p : Int) ≤ s.prec)
     (prim : ZPoly.Primitive p) (pos_lc : 0 < p.leadingCoeff)
@@ -303,6 +307,8 @@ theorem field_eval (p : ZPoly) (s : DyadicSquare)
   rw [real_toReal, field_toReal p s hw hp prim pos_lc pos_degree checked
     squarefree hreal value f hcoeff, value_ofSquare p s hw hp hreal f]
 
+/-- When `values 0` is the generator of the field, the valuation given by `values` is the
+one-coordinate valuation at `real p s ...`. -/
 theorem valuation (p : ZPoly) (s : DyadicSquare)
     (hw : atomWitness p s) (hp : (mahlerPrec p : Int) ≤ s.prec)
     (prim : ZPoly.Primitive p) (pos_lc : 0 < p.leadingCoeff)
@@ -319,6 +325,8 @@ theorem valuation (p : ZPoly) (s : DyadicSquare)
     (generator_value p s hw hp hreal).trans
       (real_toReal p s hw hp prim pos_lc pos_degree checked squarefree hreal).symm
 
+/-- When `values 0` has the coordinates `f` of `v`, the valuation given by `values` is the
+one-coordinate valuation at the real value of `field p s ... v`. -/
 theorem field_valuation (p : ZPoly) (s : DyadicSquare)
     (hw : atomWitness p s) (hp : (mahlerPrec p : Int) ≤ s.prec)
     (prim : ZPoly.Primitive p) (pos_lc : 0 < p.leadingCoeff)
