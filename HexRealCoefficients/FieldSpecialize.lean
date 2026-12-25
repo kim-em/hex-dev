@@ -27,7 +27,8 @@ section Generic
 
 variable {D : Type u} [CommRing D] [DecidableEq D]
 
-local instance : CommRing (DensePoly D) := HexPolyTheory.denseCommRing
+/-- The Mathlib ring structure on dense polynomials over `D`. -/
+local instance instCommRingDensePoly : CommRing (DensePoly D) := HexPolyTheory.denseCommRing
 
 /-- Substitute fixed coefficients while retaining the last coordinate as the
 polynomial variable. -/
@@ -114,8 +115,12 @@ zero atoms are retained, including the atoms expressing domain guards. -/
     (formula : RealFormula.QF (n + 1)) : List (DensePoly (PolyQuot p root)) :=
   formula.polys.map (literalPolynomial values)
 
-noncomputable local instance : Field (PolyQuot p root) := Hex.PolyQuot.field p root
-noncomputable local instance : CommRing (DensePoly (PolyQuot p root)) :=
+/-- The field structure of the quotient by the irreducible defining polynomial. -/
+noncomputable local instance instFieldPolyQuot : Field (PolyQuot p root) :=
+  Hex.PolyQuot.field p root
+/-- The Mathlib ring structure on dense polynomials over the quotient field. -/
+noncomputable local instance instCommRingDensePolyPolyQuot :
+    CommRing (DensePoly (PolyQuot p root)) :=
   HexPolyTheory.denseCommRing
 
 omit [ZPoly.CheckedIrreducible p] in
