@@ -20,6 +20,7 @@ open Hex.RealFormula HexPolyTheory.Interpret
 local instance instCommRingDensePolyCarrier :
     CommRing (DensePoly RealAlgebraicNumber) := HexPolyTheory.denseCommRing
 
+/-- A real algebraic number has real value zero exactly when it is zero. -/
 theorem toReal_eq_zero (a : RealAlgebraicNumber) :
     a.toReal = 0 ↔ a = 0 := by
   rw [← RealAlgebraicNumber.zero_toReal]

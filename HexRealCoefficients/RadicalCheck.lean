@@ -18,10 +18,15 @@ say that the core divides the product and every root of the complementary
 factor is already a root of the core. They do not assert squarefreeness; the
 prepared Sturm domain checks that property separately. -/
 structure RadicalCert (E : Type u) (Ctx : Type v) [Zero E] [DecidableEq E] where
+  /-- The context the certificate is bound to. -/
   context : Ctx
+  /-- The proposed core `c`, a divisor of the product with the same roots. -/
   core : DensePoly E
+  /-- The quotient `q` of the product by the core: `product = core * quotient`. -/
   quotient : DensePoly E
+  /-- The cofactor `r` with `core ^ (exponent + 1) = quotient * cofactor`. -/
   cofactor : DensePoly E
+  /-- The exponent `k`, at most the degree of the product, in `core ^ (k + 1)`. -/
   exponent : Nat
 
 namespace RadicalCert
@@ -41,6 +46,7 @@ compiled verdict still needs a proof of this Boolean check for kernel replay. -/
       cert.quotient * cert.cofactor).isZero &&
     !cert.core.isZero
 
+/-- An accepted certificate is bound to the given context. -/
 theorem check_context (context : Ctx) (product : DensePoly E)
     (cert : RadicalCert E Ctx) (h : cert.check context product = true) :
     cert.context = context := by
@@ -54,6 +60,8 @@ theorem check_bound (context : Ctx) (product : DensePoly E)
   simp only [check, Bool.and_eq_true] at h
   exact of_decide_eq_true h.1.1.1.2
 
+/-- An accepted certificate satisfies `product = core * quotient` and
+`core ^ (exponent + 1) = quotient * cofactor` (as zero differences), with nonzero core. -/
 theorem check_identities (context : Ctx) (product : DensePoly E)
     (cert : RadicalCert E Ctx) (h : cert.check context product = true) :
     (product - cert.core * cert.quotient).isZero = true ∧

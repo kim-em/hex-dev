@@ -19,8 +19,12 @@ public meta section
 namespace Hex.RCF.RealCoefficients.FieldCompile
 open Lean Meta Qq Hex
 
+/-- A compiled real scalar: its field coordinate, a Lean expression for that coordinate,
+and a proof that the coordinate has the scalar's value. -/
 structure Result (p : ZPoly) (root : SimpleRoot p) where
+  /-- The field coordinate of the scalar. -/
   value : PolyQuot p root
+  /-- A Lean expression denoting `value`. -/
   expression : Expr
   /-- Ordinary proof that the coordinate has the original scalar value. -/
   proof : Expr
@@ -236,11 +240,16 @@ private meta def quotient {p : ZPoly} {root : SimpleRoot p}
 results and nodes, the nodes in evaluation order with their values, and the
 leaf values. -/
 structure Program (p : ZPoly) (root : SimpleRoot p) where
+  /-- Compiled source expressions, with their results and node indices. -/
   cache : Std.HashMap Expr (Result p root × Nat) := {}
+  /-- The program nodes in evaluation order. -/
   nodes : Array FieldProgram.Node := #[]
+  /-- The value of each node, indexed like `nodes`. -/
   values : Array (PolyQuot p root) := #[]
+  /-- The values of the leaves. -/
   leaves : Array (PolyQuot p root) := #[]
 
+/-- The compilation monad: `MetaM` with the recorded `Program` as state. -/
 abbrev CompileM (p : ZPoly) (root : SimpleRoot p) := StateRefT (Program p root) MetaM
 
 /-- Append a node and compute its value with `FieldProgram.Node.step` at the

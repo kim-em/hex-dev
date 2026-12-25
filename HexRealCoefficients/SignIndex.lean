@@ -34,6 +34,8 @@ theorem lookupIndex_isSome (table : Table D) (compare : D → D → Ordering)
   | none => exact recorded
   | some value => rfl
 
+/-- If the table checks and `x` is a root of its head polynomial strictly between its
+bounds, every indexed hit for `key` is the sign of `eval key`. -/
 theorem lookupIndex_spec (table : Table D) (query : D → Hex.DensePoly Rat)
     (compare : D → D → Ordering) (index : Index) (eval : D → ℝ) (x : ℝ)
     (hx : (realPoly table.head).IsRoot x)
@@ -63,6 +65,8 @@ Executable replay must resolve its finite reads from the checked table. -/
   | some value => value
   | none => (SignType.sign (eval key) : Int)
 
+/-- If the table checks and `x` is a root of its head polynomial strictly between its
+bounds, `signIndex` returns the sign of `eval key` for every key. -/
 theorem signIndex_spec (table : Table D) (query : D → Hex.DensePoly Rat)
     (compare : D → D → Ordering) (index : Index) (eval : D → ℝ) (x : ℝ)
     (hx : (realPoly table.head).IsRoot x)

@@ -24,6 +24,8 @@ embedding is authenticated by a real-axis isolating square. -/
 @[expose] def polynomial (base : Rat) (degree : Nat) : ZPoly :=
   DensePoly.monomial degree (base.den : Int) - DensePoly.C base.num
 
+/-- Over the reals, `polynomial base degree` is `den * X ^ degree - num`, where `num / den`
+is `base` in lowest terms. -/
 theorem interpret (base : Rat) (degree : Nat) :
     LiteralSign.realPoly (ZPoly.toRatPoly (polynomial base degree)) =
       Polynomial.C (base.den : ℝ) * (Polynomial.X : Polynomial ℝ) ^ degree -
@@ -35,6 +37,8 @@ theorem interpret (base : Rat) (degree : Nat) :
   simp only [← Polynomial.C_eq_intCast, Polynomial.coeff_C]
   split_ifs <;> norm_num
 
+/-- When a checked dyadic square for `polynomial base degree` meets the real axis to the
+right of zero, the root it selects is `base ^ (1 / degree)`. -/
 theorem selected (base : Rat) (degree : Nat) (hdegree : degree ≠ 0)
     (s : DyadicSquare)
     (hw : atomWitness (polynomial base degree) s)
@@ -63,8 +67,11 @@ public meta section
 namespace Hex.RCF.RealCoefficients.RationalRoot
 open Hex Lean Meta Qq Hex.RealFormula.Reify
 
+/-- A recognized positive rational root `base ^ (1 / degree)`. -/
 structure Parameters where
+  /-- The positive rational base. -/
   base : Rat
+  /-- The degree of the root. -/
   degree : Nat
   deriving Inhabited
 

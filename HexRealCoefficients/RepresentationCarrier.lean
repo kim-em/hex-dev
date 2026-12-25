@@ -88,6 +88,8 @@ private theorem fold_interpret (ps : List (DensePoly E)) :
       interpret_mul f hz ha hm, ih]
 
 include f hz h1 ha hm in
+/-- Under a zero-reflecting ring-homomorphic interpretation into a field, the carrier
+`product ps` is nonzero. -/
 theorem product_ne_zero (ps : List (DensePoly E)) : product ps ≠ 0 := by
   have nonzero : ((ps.filter (fun p => !p.isZero)).map (interpret f hz)).prod ≠ 0 := by
     apply List.prod_ne_zero
@@ -104,6 +106,8 @@ theorem product_ne_zero (ps : List (DensePoly E)) : product ps ≠ 0 := by
   exact (interpret_eq_zero f hz _).mpr zero
 
 include h1 ha hm in
+/-- Each atom `p` of `ps` either interprets to zero or has every real root also a root
+of the interpreted carrier `product ps`. -/
 theorem atom_roots (ps : List (DensePoly E)) (p : DensePoly E) (member : p ∈ ps) :
     interpret f hz p = 0 ∨ ∀ x, (interpret f hz p).IsRoot x →
       (interpret f hz (product ps)).IsRoot x := by

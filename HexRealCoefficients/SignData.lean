@@ -15,8 +15,11 @@ namespace Hex.RCF.RealCoefficients.LiteralSign
 /-- A sign attached to an exact key. Consumers authenticate its value and any
 retained rational query evidence against their own fixed interpretation. -/
 structure Entry (D : Type u) where
+  /-- The key whose sign is recorded. -/
   key : D
+  /-- The recorded sign of `key`. -/
   value : Int
+  /-- Optional rational Tarski-query evidence for the sign. -/
   evidence : Option (TarskiCertificate Rat Rat Unit)
 
 /-- A search tree contains positions in the original evidence array, rather

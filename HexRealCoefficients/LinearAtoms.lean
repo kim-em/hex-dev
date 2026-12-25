@@ -22,16 +22,23 @@ open Hex.RealFormula (QF Quantifier)
 /-- An atom whose compiled query is `constant + slope * X`, with its root at
 `points[index]`. -/
 structure Linear (n : Nat) where
+  /-- The source atom. -/
   atom : RealFormula.Poly (n + 1)
+  /-- The constant coefficient of the compiled query. -/
   constant : Rat
+  /-- The coefficient of `X` in the compiled query, required to be nonzero. -/
   slope : Rat
+  /-- The position of the atom's root in `points`. -/
   index : Nat
 
 /-- Linear atoms, their sorted rational roots, and the cell certificate of the
 remaining atoms. -/
 structure Certificate (n : Nat) where
+  /-- The linear atoms. -/
   linear : Array (Linear n)
+  /-- The rational roots of the linear atoms, in strictly increasing order. -/
   points : Array Rat
+  /-- The polynomial-cell certificate for the remaining atoms. -/
   base : PolynomialBuild.Certificate n
 
 /-- The first linear entry for an atom. Filtering and sign lookup share it. -/
@@ -82,6 +89,8 @@ points this is one merge walk; it accepts intervals in ascending order. -/
   | p :: q :: qs => decide (p < q) && ascending (q :: qs)
   | _ => true
 
+/-- Check the cell certificate of the remaining atoms, each linear entry, that the points
+are strictly increasing, and that the root intervals avoid the points. -/
 @[expose] def check (bounds : Fin n → Bounds) (formula : QF (n + 1)) (cert : Certificate n) : Bool :=
   PolynomialBuild.check bounds (symbolic cert.linear formula) cert.base &&
     cert.linear.toList.all (Linear.check cert.points) &&
@@ -264,6 +273,7 @@ def buildM {m : Type → Type} [Monad m] [MonadCharge m]
   let cert : Certificate n := ⟨linear, points, base⟩
   return if check bounds formula cert then some cert else none
 
+/-- `buildM` run in `Id` with a trivial guard equals `build`. -/
 theorem buildM_pure (bounds : Fin n → Bounds) (formula : QF (n + 1)) (depth : Nat) :
     Id.run (buildM (fun _ _ => pure ()) bounds formula depth) = build bounds formula depth := by
   have idBind : ∀ {α β : Type} (x : Id α) (f : α → Id β), x >>= f = f x := fun _ _ => rfl

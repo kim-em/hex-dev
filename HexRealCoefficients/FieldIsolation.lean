@@ -39,6 +39,7 @@ The enclosing checker authenticates the shared sign table once. -/
         (.finite (PolyQuot.ofRat interval.lower.toRat))
         (.finite (PolyQuot.ofRat interval.upper.toRat)) 1 cert.counts[i]
 
+/-- `checkWith` reading signs from the finite literal sign table `table`. -/
 @[expose] def check (table : LiteralSign.Table E) (context : Ctx)
     (head : DensePoly E) (cert : IsolationReplay E Ctx) : Bool :=
   checkWith table.lookup? context head cert

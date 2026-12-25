@@ -35,11 +35,19 @@ private meta def kernelDecide (goal : Expr) : MetaM Expr :=
   unless remaining.isEmpty do throwError "rcf: algebraic-root literal evidence did not check"
   return ← instantiateMVars candidate
 
+/-- An authenticated closed algebraic source: its value as a real algebraic number,
+a real expression for the selected root of the value's literal representation, and a
+proof that this expression equals the source. -/
 structure Identity where
+  /-- The source's value as a real algebraic number. -/
   value : RealAlgebraicNumber
+  /-- The real part of the selected root of `value`'s polynomial at its square. -/
   expression : Expr
+  /-- Proof that `expression` equals the source. -/
   proof : Expr
+  /-- Proof of `atomWitness p s` for the polynomial `p` and square `s` of `value`. -/
   witness : Expr
+  /-- Proof of `(mahlerPrec p : Int) ≤ s.prec` for the same `p` and `s`. -/
   precision : Expr
   /-- Degree of the field used to authenticate this source, before root production. -/
   fieldDegree : Nat

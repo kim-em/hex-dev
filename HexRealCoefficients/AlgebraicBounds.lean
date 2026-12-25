@@ -18,6 +18,7 @@ namespace Hex.RCF.RealCoefficients.AlgebraicBounds
 
 open Hex.OrderedFn.Oracle
 
+/-- The bounds `[mkRat ln ld, mkRat un ud]` contain `x` when `ln / ld ≤ x ≤ un / ud`. -/
 theorem contains_mkRat (ln un : Int) (ld ud : Nat)
     (ordered : mkRat ln ld ≤ mkRat un ud) (x : ℝ)
     (h : (((ln : ℚ) / (ld : ℚ) : ℚ) : ℝ) ≤ x ∧

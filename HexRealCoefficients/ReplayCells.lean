@@ -46,6 +46,8 @@ No root, gcd, sign or approximation search is invoked. -/
     | none => .error .unresolved
     | some value => .ok value
 
+/-- An accepted `checkCells` passed each of its checks: the input binding, the divisor
+signs, `FieldCells.check`, and a resolved fold with the returned value. -/
 theorem checkCells_parts (input : Input p s hw hp Ctx n)
     (cert : Certificate p s hw hp Ctx n) (value : Bool)
     (accepted : checkCells input cert = .ok value) :
@@ -124,6 +126,7 @@ theorem checkCells_spec (input : Input p s hw hp Ctx n)
     rw [folded] at meaning
     simpa only [Option.some.injEq, Input.toProp, quantifier, valuation] using meaning
 
+/-- If `checkCells` returns `true`, the input sentence holds. -/
 theorem checkCells_sound (input : Input p s hw hp Ctx n)
     (cert : Certificate p s hw hp Ctx n)
     (accepted : checkCells input cert = .ok true) : input.toProp :=

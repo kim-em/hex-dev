@@ -21,10 +21,12 @@ proofs for square roots and reciprocal powers of degree greater than one.
 
 namespace Hex.RCF.RealCoefficients.Coefficients
 
+/-- The real value of the algebraic rational `n / d` is the real quotient `n / d`. -/
 theorem rational_value (n : Int) (d : Nat) :
     (RealAlgebraicNumber.ofRat ((n : Rat) / d)).toReal = (n : ℝ) / d := by
   simp
 
+/-- A real algebraic number whose real value equals a nonnegative real is nonnegative. -/
 theorem nonneg_value (a : RealAlgebraicNumber) (source : ℝ)
     (h : a.toReal = source) (hs : 0 ≤ source) : 0 ≤ a := by
   simpa only [RealAlgebraicNumber.le_iff, RealAlgebraicNumber.zero_toReal, h] using hs
@@ -41,6 +43,7 @@ open Lean Meta Qq Hex.RealFormula.Reify
 an encoding of a computed value: certificate replay must still authenticate its
 literal data without evaluating algebraic root search in the kernel. -/
 structure Prepared where
+  /-- The `RealAlgebraicNumber` expression interpreting the source. -/
   value : Expr
   /-- Ordinary proof of `RealAlgebraicNumber.toReal value = source`. -/
   proof : Expr

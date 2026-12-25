@@ -50,6 +50,7 @@ theorem checkedIrreducibleQuadraticNorm (p : ZPoly)
     RefinedIsolation p :=
   ⟨⟨s, .ofWitness hw⟩, hp⟩
 
+/-- The isolating square of `literalRep p s hw hp` is `s`. -/
 @[simp] theorem literalRep_square (p : ZPoly) (s : DyadicSquare)
     (hw : atomWitness p s) (hp : (mahlerPrec p : Int) ≤ s.prec) :
     (literalRep p s hw hp).1.square = s := rfl
@@ -273,6 +274,8 @@ private theorem cast_coeffs {p : ZPoly} {x y : SimpleRoot p}
   cases h
   rfl
 
+/-- Moving a field coordinate to the square presentation with `onSquare` preserves its real
+value. -/
 theorem onSquare_value (a : RealAlgebraicNumber)
     (hw : atomWitness a.toAlgebraic.p a.toAlgebraic.rep.1.square)
     (hp : (mahlerPrec a.toAlgebraic.p : Int) ≤ a.toAlgebraic.rep.1.square.prec)
@@ -329,37 +332,44 @@ variable (rep : RefinedIsolation p) (hrep : SimpleRoot.mk rep = x)
 variable (hr : rep.root.im = 0)
 include hrep hr
 
+/-- `value` sends zero to zero. -/
 @[simp] theorem value_zero : value rep (0 : PolyQuot p x) = 0 := by
   apply Complex.ofReal_injective
   rw [value_complex rep hrep hr, PolyQuot.map_zero, Complex.ofReal_zero]
 
+/-- `value` sends one to one. -/
 @[simp] theorem value_one : value rep (1 : PolyQuot p x) = 1 := by
   apply Complex.ofReal_injective
   rw [value_complex rep hrep hr, PolyQuot.map_one, Complex.ofReal_one]
 
+/-- `value` is additive. -/
 theorem value_add (a b : PolyQuot p x) :
     value rep (a + b) = value rep a + value rep b := by
   apply Complex.ofReal_injective
   rw [Complex.ofReal_add, value_complex rep hrep hr,
     value_complex rep hrep hr, value_complex rep hrep hr, PolyQuot.map_add]
 
+/-- `value` commutes with subtraction. -/
 theorem value_sub (a b : PolyQuot p x) :
     value rep (a - b) = value rep a - value rep b := by
   apply Complex.ofReal_injective
   rw [Complex.ofReal_sub, value_complex rep hrep hr,
     value_complex rep hrep hr, value_complex rep hrep hr, PolyQuot.map_sub]
 
+/-- `value` is multiplicative. -/
 theorem value_mul (a b : PolyQuot p x) :
     value rep (a * b) = value rep a * value rep b := by
   apply Complex.ofReal_injective
   rw [Complex.ofReal_mul, value_complex rep hrep hr,
     value_complex rep hrep hr, value_complex rep hrep hr, PolyQuot.map_mul]
 
+/-- `value` commutes with negation. -/
 theorem value_neg (a : PolyQuot p x) : value rep (-a) = -(value rep a) := by
   apply Complex.ofReal_injective
   rw [Complex.ofReal_neg, value_complex rep hrep hr,
     value_complex rep hrep hr, PolyQuot.map_neg]
 
+/-- `value` commutes with natural-number powers. -/
 theorem value_pow (a : PolyQuot p x) (n : Nat) :
     value rep (a ^ n) = (value rep a) ^ n := by
   apply Complex.ofReal_injective
@@ -367,6 +377,7 @@ theorem value_pow (a : PolyQuot p x) (n : Nat) :
     value_complex rep hrep hr]
   exact PolyQuot.map_natPow a n rep hrep
 
+/-- `value` sends the cast of a natural number `n` to `n`. -/
 theorem value_natCast (n : Nat) : value rep (n : PolyQuot p x) = (n : ℝ) := by
   apply Complex.ofReal_injective
   rw [value_complex rep hrep hr]
@@ -387,11 +398,13 @@ theorem value_eq_zero (a : PolyQuot p x) : value rep a = 0 ↔ a = 0 := by
   · rintro rfl
     exact value_zero rep hrep hr
 
+/-- Over an irreducible defining polynomial, `value` commutes with inversion. -/
 theorem value_inv (a : PolyQuot p x) : value rep a⁻¹ = (value rep a)⁻¹ := by
   apply Complex.ofReal_injective
   rw [Complex.ofReal_inv, value_complex rep hrep hr,
     value_complex rep hrep hr, PolyQuot.map_inv]
 
+/-- Over an irreducible defining polynomial, `value` commutes with division. -/
 theorem value_div (a b : PolyQuot p x) :
     value rep (a / b) = value rep a / value rep b := by
   apply Complex.ofReal_injective
@@ -399,12 +412,15 @@ theorem value_div (a b : PolyQuot p x) :
     value_complex rep hrep hr, value_complex rep hrep hr, PolyQuot.map_div]
 
 omit hrep hr [ZPoly.CheckedIrreducible p] in
+/-- A field element whose coordinate polynomial is nonzero is itself nonzero. -/
 theorem coordinate_ne_zero (a : PolyQuot p x) (h : a.coeffs ≠ 0) : a ≠ 0 := by
   intro ha
   apply h
   rw [ha]
   rfl
 
+/-- Over an irreducible defining polynomial, the real value `source` of a nonzero field element
+is nonzero. -/
 theorem value_ne_zero (a : PolyQuot p x)
     (source : ℝ) (hsource : value rep a = source) (hne : a ≠ 0) : source ≠ 0 := by
   rw [← hsource]

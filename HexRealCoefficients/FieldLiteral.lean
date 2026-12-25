@@ -23,21 +23,27 @@ namespace Hex.RCF.RealCoefficients.FieldLiteral
 
 open Hex Lean Meta
 
+/-- Maximum bisection depth for direct isolation of algebraic intervals. -/
 register_option rcf.algebraic.directDepth : Nat := {
   defValue := 256
   descr := "maximum direct algebraic interval bisection depth"
 }
 
+/-- Number of fixed-field enclosure attempts at precisions 1, 2, 4, ... bits before the
+budget is doubled. -/
 register_option rcf.algebraic.maxDoublings : Nat := {
   defValue := 10
   descr := "initial fixed-field enclosure attempts at precisions 1, 2, 4, ... bits; doubled after each exhausted attempt"
 }
 
+/-- Maximum number of checked refinements of the generator window when a Horner sign
+evaluation is inconclusive. -/
 register_option rcf.algebraic.signRefinements : Nat := {
   defValue := 0
   descr := "maximum checked generator-window refinement steps for inconclusive Horner signs"
 }
 
+/-- Quote a `LiteralSign.Index` tree as a Lean expression. -/
 meta def indexExpr : LiteralSign.Index → Expr
   | .empty => mkConst ``LiteralSign.Index.empty
   | .node position left right =>

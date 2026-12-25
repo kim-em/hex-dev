@@ -45,6 +45,8 @@ polynomial variable. -/
 @[expose] noncomputable def evaluate (f : D →+* ℝ) (x : ℝ) : DensePoly D →+* ℝ :=
   (Polynomial.eval₂RingHom f x).comp HexPolyTheory.equiv.toRingHom
 
+/-- Evaluating a substituted coordinate at `x` gives the corresponding entry of the real
+assignment `append (fun j => f (values j)) x`. -/
 theorem evaluate_coordinate (f : D →+* ℝ) (values : Fin n → D)
     (x : ℝ) (i : Fin (n + 1)) :
     evaluate f x (coordinate values i) = append (fun j => f (values j)) x i := by
@@ -103,6 +105,8 @@ coefficient operations. No proof-bearing field instance is evaluated. -/
   if h : i.val < n then DensePoly.C (values ⟨i.val, h⟩)
   else DensePoly.monomial 1 1
 
+/-- Specialize a formula polynomial at the fixed coefficients `values`, summing its terms
+with `literalCoordinate` and the native dense operations. -/
 @[expose] def literalPolynomial (values : Fin n → PolyQuot p root)
     (q : RealFormula.Poly (n + 1)) : DensePoly (PolyQuot p root) :=
   q.foldTerms (fun acc m (c : Int) =>
@@ -134,6 +138,7 @@ theorem value_ofRat (rep : RefinedIsolation p)
   rw [PolyQuot.map_smul, PolyQuot.map_one, mul_one]
   norm_cast
 
+/-- `literalPolynomial` agrees with the ring-theoretic specialization `polynomial`. -/
 theorem literalPolynomial_eq (values : Fin n → PolyQuot p root)
     (q : RealFormula.Poly (n + 1)) :
     literalPolynomial values q = polynomial values q := by

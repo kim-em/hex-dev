@@ -35,6 +35,7 @@ variable (h1 : f 1 = 1) (ha : ∀ a b, f (a + b) = f a + f b)
 variable (hm : ∀ a b, f (a * b) = f a * f b)
 variable (hn : ∀ n : Nat, f (n : E) = (n : K)) (hneg : ∀ a, f (-a) = -f a)
 
+/-- Evaluate the interpretation of a dense polynomial under `f` at `x`. -/
 @[expose] noncomputable def evaluate (x : K) (p : DensePoly E) : K :=
   (HexPolyTheory.Interpret.interpret f hz p).eval x
 

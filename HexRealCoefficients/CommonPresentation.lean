@@ -101,6 +101,8 @@ theorem generator_eval (x : ℝ) :
   rw [hlist]
   norm_num [DensePoly.evalCoeffList]
 
+/-- The value of `evalAt f v` at the selected root is the real polynomial of `f` evaluated
+at the value of `v`. -/
 theorem evalAt_realPoly {p : ZPoly} {s : DyadicSquare}
     (hw : atomWitness p s) (hp : (mahlerPrec p : Int) ≤ s.prec)
     (hreal : s.meetsRealAxis = true) (f : DensePoly Rat)
@@ -186,6 +188,9 @@ isolation's complex disc. All constants are rational dyadics. -/
   PolyQuot.ofRat (2 * width ^ 2 - im ^ 2) -
     (v - PolyQuot.ofRat re) * (v - PolyQuot.ofRat re)
 
+/-- The value of `discSlack sourceSquare v` is the squared-radius margin
+`2 * w ^ 2 - b ^ 2 - (x - a) ^ 2`, where `x` is the value of `v` and the source square has
+center `a + b i` and half-width `w`. -/
 theorem discSlack_value {p : ZPoly} {s : DyadicSquare}
     (hw : atomWitness p s) (hp : (mahlerPrec p : Int) ≤ s.prec)
     (hreal : s.meetsRealAxis = true) (sourceSquare : DyadicSquare)
@@ -256,6 +261,8 @@ margin. The sign table is bound to the literal common generator and square. -/
   Field.checkSignTable p s hw hp table &&
     table.lookup? (discSlack sourceSquare v) == some 1
 
+/-- When `checkDisc` accepts, the real value of `v` lies in the closed disc of the source
+square. -/
 theorem checkDisc_sound {p : ZPoly} {s : DyadicSquare}
     (hw : atomWitness p s) (hp : (mahlerPrec p : Int) ≤ s.prec)
     (table : LiteralSign.Table
@@ -330,6 +337,8 @@ theorem signTable_real {p : ZPoly} {s : DyadicSquare}
   simp only [Field.checkSignTable, Bool.and_eq_true] at accepted
   exact accepted.1.2
 
+/-- When `checkEntry` accepts `v` against the polynomial and square of `source`, the value
+of `v` is `source.toReal`. -/
 theorem checkEntry_sound {p : ZPoly} {s : DyadicSquare}
     (hw : atomWitness p s) (hp : (mahlerPrec p : Int) ≤ s.prec)
     (table : LiteralSign.Table

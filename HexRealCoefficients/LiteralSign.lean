@@ -115,12 +115,15 @@ rational Sturm query. Inconclusive intervals never assert equality to zero. -/
       let evidence := Sturm.certifyPrepared () domain (query key)
       ⟨key, evidence.value, some evidence⟩
 
+/-- The entry built for `key` records `key`. -/
 @[simp] theorem build_key {D : Type u} (domain : Sturm.PreparedDomain Rat)
     (lower upper : Rat) (key : D) (query : D → DensePoly Rat) :
     (build domain lower upper key query).key = key := by
   unfold build
   cases IntervalSign.sign? (query key) lower upper <;> rfl
 
+/-- When the prepared Sturm certificate for `query key` is accepted, the entry built for `key`
+passes `Entry.check`. -/
 theorem build_checked {D : Type u} (domain : Sturm.PreparedDomain Rat)
     (head : DensePoly Rat) (lower upper : Rat) (key : D) (query : D → DensePoly Rat)
     (accepted : Sturm.check Sturm.orderSign () head (query key)
@@ -169,8 +172,11 @@ private theorem checked_count (p : DensePoly Rat) (lower upper : Rat)
 /-- A frozen inner generator interval with its count-one certificate. It is
 trusted only after checking containment in the original count-one interval. -/
 structure Window where
+  /-- Lower endpoint of the inner interval. -/
   lower : Rat
+  /-- Upper endpoint of the inner interval. -/
   upper : Rat
+  /-- Certificate that the generator polynomial has exactly one root in the inner interval. -/
   count : TarskiCertificate Rat Rat Unit
 
 namespace Window
@@ -221,11 +227,17 @@ end Window
 /-- Exact interval signs or rational queries for finitely many field values.
 The same authenticated count-one interval is used for every entry. -/
 structure Table (D : Type u) where
+  /-- The polynomial whose unique root in the original interval is the generator. -/
   head : DensePoly Rat
+  /-- Lower endpoint of the original count-one interval. -/
   lower : Rat
+  /-- Upper endpoint of the original count-one interval. -/
   upper : Rat
+  /-- Certificate that `head` has exactly one root in the original interval. -/
   count : TarskiCertificate Rat Rat Unit
+  /-- The recorded sign entries. -/
   entries : List (Entry D)
+  /-- An optional checked inner window used for the recorded signs. -/
   refinement : Option Window := none
 
 namespace Table

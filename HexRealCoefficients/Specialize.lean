@@ -57,6 +57,8 @@ repeated, zero, and domain-guard atoms before carrier construction. -/
   (Polynomial.eval₂RingHom RealAlgebraicNumber.toRealHom x).comp
     HexPolyTheory.equiv.toRingHom
 
+/-- Evaluating `coordinate values i` at `x` gives the `i`-th entry of the real values
+of `values` followed by `x`. -/
 theorem evaluate_coordinate (values : Fin n → RealAlgebraicNumber)
     (x : ℝ) (i : Fin (n + 1)) :
     evaluate x (coordinate values i) = append (fun j => (values j).toReal) x i := by
