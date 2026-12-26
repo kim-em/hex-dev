@@ -1171,9 +1171,10 @@ decides the same sentence, and only when the verdict is verified: `Refute.check`
 negation from a counterexample, with a kernel-checked proof. An unverified false verdict is a
 failure like any other. When no method proves the goal, the report says that the goal is false only
 when it is verified. `Refute.check` runs at most once per call, and a residue that it leaves is
-proved by dispatch itself, inside which no check runs (`Refute.asResidue`). -/
-partial def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
-    TacticM Unit := do
+proved by dispatch itself, inside which no check runs (`Refute.asResidue`). A verified refutation is also stored in `refutation`, for a
+split that proves the negation of the whole goal from a conjunct's (`splitDispatch`). -/
+partial def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
+    (refutation : Option (IO.Ref (Option Expr)) := none) : TacticM Unit := do
   let goal ← getMainGoal
   -- A residue of the check is proved by dispatch on it, with what is left of the check's budget:
   -- with every method when a real quantifier is left, and otherwise, for a closed instance, with
@@ -1201,6 +1202,7 @@ partial def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
     if let some o ← outcome.get then return o
     let o ← refuted goal residue
     outcome.set (some o)
+    if let (.verified _ proof, some r) := (o, refutation) then r.set (some proof)
     return o
   -- A pinned method's false verdict is verified as dispatch's is: the method's error is kept,
   -- with the evidence when it is verified, and under a header saying that it was not otherwise.
@@ -1460,6 +1462,8 @@ quadratically in `n`.
 
 The goal is the conjunction of its conjuncts, so it fails when one of them does, and the first
 failure is the error, naming that conjunct by its position among the distinct conjuncts. A
+conjunct's verified refutation says the goal is false only once `Refute.lift` has kernel-checked
+the goal's negation from it. A
 failure restores the state before the split. Under a nonzero `maxHeartbeats` the conjuncts share
 the caller's budget, less `reserve`: each is dispatched with what the caller and the earlier
 conjuncts left, so no conjunct starts once the limit is spent or less than the kernel's unit of
@@ -1496,7 +1500,8 @@ def splitDispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
     let some left ← startable? | fail m!"rcf: conjunct {i + 1} of {n} was not tried: the split \
         had used the goal's budget of maxHeartbeats {limit / 1000}.{← statement}"
     setGoals [leaf]
-    let run := dispatch cfg stx hints
+    let refutation ← IO.mkRef none
+    let run := dispatch cfg stx hints (some refutation)
     -- Heartbeat exhaustion outside the methods' attempts, as in dispatch's shape scan, is
     -- caught here too, so that the error names the conjunct. Interrupts propagate.
     tryCatchRuntimeEx (if limit == 0 then run else conjunctBudget left run)
@@ -1506,8 +1511,16 @@ def splitDispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
         -- its dispatch, heartbeat exhaustion, or a fixed limit.
         let report ← (← addMessageContext e.toMessageData).toString
         let head := (report.splitOn "\n").headD ""
-        let how := if report.startsWith "rcf: the goal is false" then
-            "is false, so the goal is false"
+        -- A conjunct's verified refutation proves the goal's negation through the projection of
+        -- the goal onto the conjunct (`Refute.lift`), which the kernel checks.
+        let lifted ← if report.startsWith "rcf: the goal is false" then
+            match ← refutation.get with
+            | some np => pure (← Refute.lift goal (← instantiateMVars (← leaf.getType)) np).isSome
+            | none => pure false
+          else pure false
+        let how := if lifted then "is false, so the goal is false"
+          else if report.startsWith "rcf: the goal is false" then
+            "is false, but the goal's negation was not checked from it"
           else if e.isMaxHeartbeat || head.startsWith "(deterministic) timeout" ||
               head.startsWith "(kernel) deterministic timeout" ||
               (head.splitOn "ran out of heartbeats").length > 1 then

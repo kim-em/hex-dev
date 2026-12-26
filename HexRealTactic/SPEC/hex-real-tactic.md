@@ -486,8 +486,13 @@ The goal is the conjunction of its conjuncts, so it is proved exactly when
 each one is. The first conjunct that fails ends the tactic, restoring the
 state before the split, and the error names it, by its position among the
 distinct conjuncts and its statement, above that conjunct's own report. The
-head says how that report ends: `is false, so the goal is false` for a false
-verdict that ended the conjunct's dispatch (§ Dispatch), `is not proved: it
+head says how that report ends: `is false, so the goal is false` for a
+verified false verdict that ended the conjunct's dispatch (§ Dispatch), when
+the negation of the goal's closure, built from the conjunct's checked
+refutation through the projection of the goal onto the conjunct under its
+binders (`Refute.lift`, by `And.left` and `And.right`), is also kernel-checked;
+`is false, but the goal's negation was not checked from it` when it is not,
+which no conjunct of a split block is expected to reach; `is not proved: it
 ran out of heartbeats` or `is not proved: it reached a fixed limit` for those
 stops, and `is not proved` otherwise.
 Under a nonzero `maxHeartbeats` the conjuncts share the call's budget
