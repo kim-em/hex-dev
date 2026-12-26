@@ -1603,8 +1603,12 @@ it proves the goal or fails, the call leaves the heartbeat counter no further th
 less `reserve`, or than its value when the call began if that is higher (`settled`), so that a
 kernel check's allocations do not leave the counter past the limit for the caller's next step.
 Under `maxHeartbeats 0`, and on an interrupt, the counter is left as it is. A failure on a goal
-whose `∃!` was rewritten carries `ExistsUnique.note` below its first line. -/
-@[tactic rcf] def evalRcf : Tactic := fun stx => settled do
+whose `∃!` was rewritten carries `ExistsUnique.note` below its first line.
+
+The call runs at least at default transparency: a caller at reducible transparency, such as
+`simp`'s discharger or `with_reducible`, would otherwise make the methods' definitional checks
+fail, since they unfold ordinary definitions such as the reflected denotations. -/
+@[tactic rcf] def evalRcf : Tactic := fun stx => settled <| withAtLeastTransparency .default do
   let (cfg, hints) ← withMainContext do
     let cfg ← elabConfig stx[1]
     let hints ← if stx[2].isNone then pure none else
