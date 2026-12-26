@@ -527,7 +527,8 @@ left once `rcf`'s configuration and hints are elaborated, less a reserve of a fi
 report and for the elaborator's steps after it. Each stage runs on a fresh
 counter limited to what is left, and a stage reached once less than a
 thousandth of the limit is left does not run. The kernel's checks of
-auxiliary declarations keep the `maxHeartbeats` option, since such a check
+auxiliary declarations keep the `maxHeartbeats` option (the attempts on a
+cleared goal lower it to their share, § Clearing denominators), since such a check
 can run outside the stage, and the kernel counts on a counter of its own
 that the shared budget does not include (§ Kernel replay and
 `maxHeartbeats`). So an attempt that runs out of heartbeats leaves
@@ -763,12 +764,17 @@ reifier unfolds, counts as degree `1`, so the cap bounds the estimate, not
 the degree a reifier finally reads. The clearing and
 the shape scan of the cleared goal run with a bounded allowance. Under a
 nonzero `maxHeartbeats`, when purification follows, the attempts on the
-cleared goal share at most half of what is left of the call's budget after
-the reserve of § Dispatch, and each attempt runs with what is left of that
-half; purification then runs on the original goal with the rest, so a cleared
-goal that exhausts its half does not keep purification from running. The rows
-of attempts stopped there name that half, and an attempt that the spent
-half kept from starting says so. Without purification to follow, the
+cleared goal share at most half of what is left of the call's budget, after
+the reserve of § Dispatch, above the thousandth of the limit at which a stage
+no longer runs; each attempt runs with what is left of that half, and the
+kernel's checks in them with the `maxHeartbeats` option lowered to it (or a
+lower nonzero option). Purification then runs on the original goal with the
+rest, which is more than that thousandth, so a cleared goal that exhausts its
+half does not keep purification from running. When the half is less than the
+kernel's unit of `1000` heartbeats, no attempt on the cleared goal starts. The
+rows of attempts stopped there name that half, or the lower option when a
+kernel check stopped under it, and an attempt that the spent half kept from
+starting says so. Without purification to follow, the
 attempts share the call's budget as in § Dispatch. Under `maxHeartbeats 0`
 each attempt on the cleared goal runs with the bounded allowance of
 § Dispatch, and the last one is the final one, without a limit, only when no

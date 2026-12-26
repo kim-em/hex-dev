@@ -990,9 +990,11 @@ cleared goal is equivalent to the goal under the hypotheses that gave the signs,
 verdict on it from a method that read them is one on the goal; a method that did not reports the
 goal undecided. Under `maxHeartbeats 0` the last attempt runs without a limit only if
 `finalAllowed`. Under a nonzero limit, when purification follows (`purifies`), the attempts share
-half of what is left of the call's budget after `reserve` (`conjunctBudget`), so that
-purification runs with the rest. `limit` is the call's heartbeat limit, which the rows of
-stopped attempts name, or that half when the attempts run with it. -/
+half of what is left of the call's budget, after `reserve`, above the point where it is `spent`
+(`conjunctBudget`, which lowers the kernel's `maxHeartbeats` option to that half too), so that
+purification runs with the rest; when that half is less than `1000`, no attempt starts. `limit`
+is the call's heartbeat limit, which the rows of stopped attempts name, or that half when the
+attempts run with it. -/
 def denominators (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
     (finalAllowed decisive : Bool) (limit : Option Nat := none) (purifies : Bool := false) :
     TacticM (Option (String × Array (Method × Row))) := do
@@ -1022,9 +1024,15 @@ def denominators (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
   replaceMainGoal [r.goal]
   let head := ", ".intercalate r.divisors.toList
   trace[rcf.dispatch] "denominators: cleared by {head}"
-  let left ← left?
-  let half := if purifies then left.map (· / 2) |>.filter (· ≥ 1000) else none
-  let limit := half <|> limit
+  -- Under a nonzero limit, when purification follows, the attempts get half of what is left above
+  -- the point where `spent` holds, so that they leave purification more than that point.
+  let half : Option Nat ← do
+    let some n ← left? | pure none
+    unless purifies do return none
+    pure (some ((n - (← readThe Core.Context).maxHeartbeats / 1000) / 2))
+  -- A half below the kernel's unit of `1000` is spent: no attempt starts.
+  let short := half.any (· < 1000)
+  let limit := (half.filter (· ≥ 1000)) <|> limit
   let attempts := r.goal.withContext do
     let mut rows := #[]
     let last := (order.filter fun m =>
@@ -1036,7 +1044,7 @@ def denominators (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
         let why ← (← addMessageContext why).toString
         rows := rows.push (m, { label := m.label, text := s!"not applicable: {why}" })
         continue
-      if ← spent then
+      if short || (← spent) then
         trace[rcf.dispatch] "{m.name} after clearing: not tried: the heartbeats are spent"
         let text := if half.isSome then
             "not tried: the half of this call's maxHeartbeats left for the cleared goal was \
@@ -1054,7 +1062,7 @@ def denominators (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
           if row.ending == .falsified && decisive then break
     return some (head, rows)
   let result ← match half with
-    | some n => conjunctBudget n attempts
+    | some n => if short then attempts else conjunctBudget n attempts
     | none => attempts
   if result.isSome then saved.restore (restoreInfo := true)
   return result
