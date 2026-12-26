@@ -284,9 +284,29 @@ skipped and why, and the outcome and wall time of each attempt.
 `set_option trace.rcf.limits true` logs whether each stage runs under a
 heartbeat limit (§ Dispatch).
 
-## Rational goals
+## Unique existence
 
 After the options and hints are elaborated, and before anything else, also
+when a method is pinned, each `∃! x, P x` in the target is rewritten by the
+definition of `ExistsUnique` to `∃ x, P x ∧ ∀ y, P y → y = x`, with `P`
+applied by β-reduction (`ExistsUnique.expandTarget`). Occurrences inside `P`
+are rewritten too. The rewritten target is definitionally equal to the stated
+one, so the proof closes the stated goal with no further step. Hypotheses are
+not rewritten. A target with no `ExistsUnique` is left as it is. The rewritten
+goal has a nested quantifier, so `univariate`, `psatz` and `nra` do not apply
+to it; `virtual_subst` and `cad` do. When `rcf` fails on a rewritten goal, its
+error carries, below its first line,
+
+```
+  ∃! was expanded by its definition: ∃! x, P x to ∃ x, P x ∧ ∀ y, P y → y = x.
+```
+
+Interrupts and runtime exceptions, such as heartbeat exhaustion, propagate
+unchanged.
+
+## Rational goals
+
+After the `∃!` rewriting, also
 when a method is pinned, a goal over `ℚ` is replaced by the same sentence
 over `ℝ`. A goal is over `ℚ` when its target contains a binder of type `ℚ`, an `Exists` over `ℚ`,
 or a comparison `=`, `≠`, `<`, `≤`, `>`, `≥` of rationals; the detection visits each distinct
