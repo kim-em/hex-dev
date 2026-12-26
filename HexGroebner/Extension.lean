@@ -8,6 +8,7 @@ module
 
 public import HexGroebner.ExtensionF4
 public import HexGroebner.CodeF4
+public import HexGroebner.CodeF4Traced
 public import HexGroebner.CertificateBasis
 public import HexGroebner.CertificateNonmember
 public import HexGroebner.Member
@@ -352,13 +353,13 @@ def chargeDivision (n : Nat) (divisors : Array Certificate.Polynomial)
     cost := cost + 1 + 2 * products
   spend limits (cost + products * (divisors.size.log2 + 1))
 
-/-- Compute a reduced basis and its complete certificate in one layout. -/
-def produceIn (n : Nat) (generators : Array Certificate.Polynomial) : M Produced := do
-  let (inputs, reduced) ← reducedBasis A order limits L generators
-  let s ← get
-  let (nodes, roots, forwardReplay) ← prune limits L s.nodes s.costs (reduced.map (·.node))
+/-- The complete certificate of the reduced `basis` of `generators`, packed as
+`inputs`, from its forward derivation: the recorded `nodes` with their replay
+`costs` and the node of every basis element (`roots`). -/
+def certify (n : Nat) (generators : Array Certificate.Polynomial) (inputs basis : Array Poly)
+    (nodes : Array Record) (costs roots : Array Nat) : M Produced := do
+  let (nodes, roots, forwardReplay) ← prune limits L nodes costs roots
   let forward : Certificate.Containment := ⟨nodes, roots⟩
-  let basis := reduced.map (·.poly)
   let polynomials := basis.map (toCertificate order L)
   -- Cofactors of every generator in the basis.
   modify fun s => { s with nodes := #[], costs := #[], replay := forwardReplay }
@@ -374,9 +375,31 @@ def produceIn (n : Nat) (generators : Array Certificate.Polynomial) : M Produced
   return ⟨polynomials, ⟨forward, backward, pairs⟩, forwardReplay, (← get).work - start,
     route A limits n generators⟩
 
-/-- Compute a reduced basis and its complete certificate. -/
+/-- Compute a reduced basis and its complete certificate in one layout. -/
+def produceIn (n : Nat) (generators : Array Certificate.Polynomial) : M Produced := do
+  let (inputs, reduced) ← reducedBasis A order limits L generators
+  let s ← get
+  certify A order limits L n generators inputs (reduced.map (·.poly)) s.nodes s.costs
+    (reduced.map (·.node))
+
+/-- Compute a reduced basis and its complete certificate. Over the adapters of
+`CodeF4.admits`, F4 and its derivation come from the prime route's symbolic
+machinery (`HexGroebner.CodeF4Traced`); an exponent or identifier beyond its
+representation falls back to the packed layouts here. -/
 def produce (n : Nat) (generators : Array Certificate.Polynomial) : M Produced := do
   validate A limits n generators
+  if CodeF4.admits A && route A limits n generators == .f4 then
+    let (result, work) := CodeF4.Traced.run A n order (limits.work - (← get).work) generators
+    match result with
+    | .ok (basis, log, roots) =>
+      spend limits work
+      return ← withLayout order n (maxExponent generators) fun L => do
+        let inputs ← generators.mapM (ofCertificate order L)
+        let packed ← basis.mapM (ofCertificate order L)
+        certify A order limits L n generators inputs packed log.nodes log.costs roots
+    | .error (.representation _) => spend limits work
+    | .error (.exhausted _) => throw .exhausted
+    | .error _ => throw .internal
   withLayout order n (maxExponent generators) fun L => produceIn A order limits L n generators
 
 /-- The unchecked reduced basis in certificate storage. Over the adapters of

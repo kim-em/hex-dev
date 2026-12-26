@@ -281,7 +281,12 @@ none of them reads a coefficient. Packed rows carry the
 field codes at the width of the field size and go to the same kernel through
 `Elimination.attemptPacked`; an independent-reduction mode of that kernel
 reduces the final tails. An exponent beyond 32 bits falls back to the packed
-layouts. Checked results keep the generic producer. Elimination
+layouts. Checked results over the same fields take that machinery too
+(`HexGroebner.CodeF4Traced`): a reducer row is the single-term product of the
+node of its basis element, a pair row the product of its basis element by its
+multiplier, every operation of the elimination trace an addition or scaling
+node, and in the final interreduction the trace of a tail extends the node of
+its element, since its reducers lie below the leading monomial. Elimination
 traces become the same shared derivation nodes as merge steps, and the
 cofactors and S-pair quotient rows of the certificate come from one matrix
 each, with the same quotients as term-by-term division. Code

@@ -104,7 +104,8 @@ def toCertificate (table : MonomialTable) (p : Polynomial) : Certificate.Polynom
   | .lex => terms
   | _ => terms.mergeSort fun a b => (Hex.MvPoly.Kernel.expCmp a.1 b.1).isGE
 
-private def degree (p : Polynomial) : Computation Nat := do
+/-- The total degree of `p`. -/
+def degree (p : Polynomial) : Computation Nat := do
   spend limits p.size
   let table := (← get).table
   return (List.range p.size).foldl (fun d i => max d (table.degree (p.monomial i))) 0
@@ -189,7 +190,8 @@ def reduce (matrix : SymbolicMatrix) : Computation (Array BasisElement) := do
     output := output.set! p.target ⟨← decode limits matrix.columns p.row, output[p.target]!.sugar⟩
   return output
 
-private def install (basis : Array BasisElement) (queue : PairQueue) (start : Nat) :
+/-- `queue` with the pairs of the basis elements from `start` on. -/
+def install (basis : Array BasisElement) (queue : PairQueue) (start : Nat) :
     Computation PairQueue := do
   if basis.size > limits.basis then throw (.exhausted .basis)
   let mut queue := queue
