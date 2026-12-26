@@ -728,9 +728,11 @@ order comparison needs `0 < b` for each divisor `b`, and `l ≤ r` becomes
 a hypothesis or an introduced antecedent, or from `positivity`
 (`Purify.pos`, `Purify.nonzero`). The step is an equivalence through the
 connectives (`and_congr`, `or_congr`, `not_congr`, `imp_congr`,
-`iff_congr`), so a false verdict on the cleared goal is a false verdict on
-the goal under the hypotheses the method read, and follows the rule of
-§ Dispatch: it ends dispatch when there are no hints and the context does not
+`iff_congr`) under the hypotheses that gave the signs, so a false verdict on
+the cleared goal, from a method that read those hypotheses, is a false
+verdict on the goal under the hypotheses the method read; a method that did
+not read one of them reports the goal undecided, as for any dropped
+hypothesis (§ Dispatch). The verdict follows the rule of § Dispatch: it ends dispatch when there are no hints and the context does not
 constrain the goal's variables. The report shows the cleared attempts under
 `After clearing denominators (by <divisors>):`.
 
@@ -755,7 +757,10 @@ estimate is `max (deg nl + deg dr) (deg nr + deg dl)`, the degrees read from
 the expression trees of the numerators and denominators built: each quotient
 contributes the degree of its divisor's numerator to the denominator, and two
 terms with the same denominator, merged by `addSame` or `subSame`,
-contribute it once to the degree but both to the count. The clearing and
+contribute it once to the degree but both to the count. A term the estimate
+does not read as an operation, such as an application of a definition that a
+reifier unfolds, counts as degree `1`, so the cap bounds the estimate, not
+the degree a reifier finally reads. The clearing and
 the shape scan of the cleared goal run with a bounded allowance, and each
 attempt with what is left of the call's budget, as in § Dispatch; under
 `maxHeartbeats 0` the last attempt on the cleared goal is the final one only

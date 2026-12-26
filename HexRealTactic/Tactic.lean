@@ -975,8 +975,9 @@ def purified (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
 /-- Try the methods on the main goal with its denominators cleared (`Denominators.clear`).
 Returns `none` when one proved it, and otherwise the divisors cleared and the rows of the
 attempts, or `some ("", #[])` when there was nothing to clear or the clearing declined, which
-the trace names. With `decisive`, the attempts stop at a false verdict, which ends dispatch. The cleared goal is equivalent to the goal, so a false verdict on it is one on
-the goal under the hypotheses the method read. Under `maxHeartbeats 0` the last attempt runs
+The cleared goal is equivalent to the goal under the hypotheses that gave the signs, so a false
+verdict on it from a method that read them is one on the goal; a method that did not reports the
+goal undecided. Under `maxHeartbeats 0` the last attempt runs
 without a limit only if `finalAllowed`. `limit` is the call's heartbeat limit, which the rows of
 stopped attempts name. -/
 def denominators (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))

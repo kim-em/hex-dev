@@ -730,6 +730,17 @@ run_cmd do
   unless texts.any (·.contains "purified: ρ₁ := x") do throwError "not purified: {texts}"
   if texts.any (·.contains "error") then throwError "not proved: {texts}"
 
+-- A cleared goal that keeps a term the methods do not read, `|x|`, fails each attempt; the state
+-- is restored and purification proves the goal as stated, from `ρ₁ * x = 1`, `ρ₂ = |x| ≥ 0`.
+open Lean Elab Command in
+run_cmd do
+  let texts ← messagesOf (← `(command| set_option trace.rcf.dispatch true in
+    example (x : ℝ) (hx : 0 < x) : 1 / x + |x| > 0 := by rcf))
+  unless texts.any (·.contains "denominators: cleared by x") do throwError "not cleared: {texts}"
+  unless texts.any (·.contains "purified: ρ₁ := 1 / x") do
+    throwError "purification did not see the quotient: {texts}"
+  if texts.any (·.contains "error") then throwError "not proved: {texts}"
+
 -- The degree cap: `0 < 1 / x ^ 12` clears to degree 12, `0 < 1 / x ^ 13` would have degree 13.
 open Lean Elab Command in
 run_cmd do
