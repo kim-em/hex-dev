@@ -1115,7 +1115,9 @@ def denominators (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
           let row ← failedRow m e msg ms limit
           rows := rows.push (m, row)
           -- A false verdict that ends dispatch, once verified, ends the attempts here too.
-          if row.ending == .falsified && decisive && (← verified) then break
+          -- `verified` runs only for a false verdict: a `←` inside the condition would run it first.
+          if row.ending == .falsified && decisive then
+            if ← verified then break
     return some (head, rows)
   let result ← match half with
     | some n => if short then attempts else conjunctBudget n attempts
