@@ -720,7 +720,15 @@ run_cmd do
 
 -- A quotient only in an antecedent leaves the target with nothing to clear, and the goal goes to
 -- purification unchanged: `x / x = 1` rules out `x = 0`, where `x / x = 0`.
-example : ∀ x : ℝ, x / x = 1 → x ≠ 0 := by rcf
+open Lean Elab Command in
+run_cmd do
+  let texts ← messagesOf (← `(command| set_option trace.rcf.dispatch true in
+    example : ∀ x : ℝ, x / x = 1 → x ≠ 0 := by rcf))
+  unless texts.any (·.contains
+      "denominators: not cleared: there is no divisor to clear outside the leading binders") do
+    throwError "the stage did not decline: {texts}"
+  unless texts.any (·.contains "purified: ρ₁ := x") do throwError "not purified: {texts}"
+  if texts.any (·.contains "error") then throwError "not proved: {texts}"
 
 -- The degree cap: `0 < 1 / x ^ 12` clears to degree 12, `0 < 1 / x ^ 13` would have degree 13.
 open Lean Elab Command in
@@ -770,15 +778,19 @@ run_cmd do
 -- cleared goal ends dispatch: `1 / (x² + 1) > 1` is `x² + 1 < 1`, false at every `x`.
 open Lean Elab Command in
 run_cmd do
-  let texts ← messagesOf (← `(command|
+  let texts ← messagesOf (← `(command| set_option trace.rcf.dispatch true in
     example : ∀ x : ℝ, 1 / (x ^ 2 + 1) > 1 := by rcf))
   unless texts.any (·.contains "rcf: the goal is false, so no further method was tried.") do
     throwError "no false verdict ending dispatch: {texts}"
   unless texts.any (·.contains "After clearing denominators (by x") do
     throwError "the verdict is not on the cleared goal: {texts}"
-  -- The univariate method's verdict on the cleared goal is the last attempt.
-  if texts.any fun t => t.contains "After purification" || t.contains "ladder exhausted" then
-    throwError "attempts ran after the verdict: {texts}"
+  -- The univariate method's verdict on the cleared goal is the last attempt: nothing starts after
+  -- it in the trace.
+  let some trace := texts.find? (·.contains "denominators: cleared by") | throwError "no trace"
+  let after := (trace.splitOn "denominators: cleared by").getLastD ""
+  unless after.contains "rcf: failed" do throwError "no univariate verdict: {after}"
+  for m in ["psatz:", "virtual_subst:", "nra:", "cad:", "purified", "purification"] do
+    if after.contains m then throwError "{m} ran after the verdict: {after}"
 
 end Front
 

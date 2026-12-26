@@ -739,18 +739,22 @@ The step declines, and dispatch goes on to purification with only a
 a divisor has no known sign of the kind needed (`0 ≤ b`, `b < 0` or `b ≠ 0`
 alone do not clear an order comparison), when a divisor to clear is in a
 comparison under a binder inside the goal or in a proposition it does not
-read, when an operation or an order is not the standard one on `ℝ`, when
-the goal has a `let`, when the cleared goal is still not polynomial by the
-shape scan or still divides by a variable, antecedents included (another
-non-polynomial term, or a quotient in an antecedent that the reverting
-brought back), or above the caps. A comparison may clear at most
-`maxDivisors = 8` occurrences of a quotient or inverse by a variable, and
-its estimated degree may be at most `maxDegree = 12`. The estimate is
-`max (deg nl + deg dr) (deg nr + deg dl)`, the degrees read from the
-expression trees of the numerators and denominators built: each quotient
-contributes the degree of its divisor's numerator to the denominator, so
-repeated divisors count once only where `addSame` or `subSame` merges
-them. The clearing and
+read, when an operation or an order in a comparison it rewrites is not the
+standard one on `ℝ`, when the goal has a `let` or mentions a local
+definition, when the target has no divisor to clear outside its leading
+binders, when the cleared goal still divides by a variable, antecedents
+included (a quotient in an antecedent that the reverting brought back), when
+the shape scan finds a non-polynomial term in the cleared goal, or above the
+caps. Otherwise the methods' own reifiers judge the cleared goal, as any
+goal: one with a term they do not read, such as `|x|`, fails each attempt,
+and purification of the goal follows. A comparison may clear at most
+`maxDivisors = 8` occurrences of a quotient or inverse by a variable, each
+counted, and its estimated degree may be at most `maxDegree = 12`. The
+estimate is `max (deg nl + deg dr) (deg nr + deg dl)`, the degrees read from
+the expression trees of the numerators and denominators built: each quotient
+contributes the degree of its divisor's numerator to the denominator, and two
+terms with the same denominator, merged by `addSame` or `subSame`,
+contribute it once to the degree but both to the count. The clearing and
 the shape scan of the cleared goal run with a bounded allowance, and each
 attempt with what is left of the call's budget, as in § Dispatch; under
 `maxHeartbeats 0` the last attempt on the cleared goal is the final one only

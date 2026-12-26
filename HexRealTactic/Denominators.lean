@@ -158,28 +158,11 @@ def hasDivisor (e : Expr) : Bool :=
     | some b => b.hasFVar || b.hasLooseBVars
     | none => false).isSome
 
-/-- The degree of a polynomial term as its expression tree states it: a term without a local
-has degree `0`, and a term that is not an operation of the grammar, degree `1`. -/
-partial def degree (e : Expr) : Nat :=
-  let e := e.consumeMData
-  if !e.hasFVar then 0 else
-  match Purify.head? e with
-  | some (``HAdd.hAdd, #[_, _, _, _, a, b]) | some (``HSub.hSub, #[_, _, _, _, a, b]) =>
-      max (degree a) (degree b)
-  | some (``HMul.hMul, #[_, _, _, _, a, b]) => degree a + degree b
-  | some (``Neg.neg, #[_, _, a]) => degree a
-  | some (``HPow.hPow, #[_, _, _, _, a, k]) =>
-      match getNatValue?' k with
-      | some n => n * degree a
-      | none => 1
-  | some (``HDiv.hDiv, #[_, _, _, _, a, _]) => degree a
-  | _ => 1
-where
-  /-- A natural literal, read syntactically. -/
-  getNatValue?' (k : Expr) : Option Nat :=
-    match k.consumeMData.nat? with
-    | some n => some n
-    | none => k.consumeMData.rawNatLit?
+/-- A natural literal, read syntactically, for the degree estimate. -/
+def natLit? (k : Expr) : Option Nat :=
+  match k.consumeMData.nat? with
+  | some n => some n
+  | none => k.consumeMData.rawNatLit?
 
 /-- Which sign each denominator needs: `0 < d` for an order comparison, `d ≠ 0` for an
 equation. -/
@@ -205,9 +188,32 @@ structure State where
   facts : Purify.Facts
   signs : Std.HashMap (Expr × Bool) Expr := {}
   divisors : Array Expr := #[]
+  degrees : Std.HashMap Sym.ExprPtr Nat := {}
 
 /-- A reading of the sides of comparisons. -/
 abbrev ReadM := StateRefT State TacticM
+
+/-- The degree of a polynomial term as its expression tree states it: a term without a local
+has degree `0`, and a term that is not an operation of the grammar, degree `1`. Each subterm in
+memory is read once. -/
+partial def degree (e : Expr) : ReadM Nat := do
+  if let some d := (← get).degrees[(⟨e⟩ : Sym.ExprPtr)]? then return d
+  Core.checkSystem "rcf denominators"
+  let e' := e.consumeMData
+  let d ← if !e'.hasFVar then pure 0 else
+    match Purify.head? e' with
+    | some (``HAdd.hAdd, #[_, _, _, _, a, b]) | some (``HSub.hSub, #[_, _, _, _, a, b]) =>
+        return max (← degree a) (← degree b)
+    | some (``HMul.hMul, #[_, _, _, _, a, b]) => return (← degree a) + (← degree b)
+    | some (``Neg.neg, #[_, _, a]) => degree a
+    | some (``HPow.hPow, #[_, _, _, _, a, k]) =>
+        match natLit? k with
+        | some n => return n * (← degree a)
+        | none => pure 1
+    | some (``HDiv.hDiv, #[_, _, _, _, a, _]) => degree a
+    | _ => pure 1
+  modify fun st => { st with degrees := st.degrees.insert ⟨e⟩ d }
+  return d
 
 /-- Decline the clearing with `why`. -/
 def decline {α : Type} (why : MessageData) : ReadM α :=
@@ -245,7 +251,7 @@ partial def read (s : Sign) (e : Expr) : ReadM Frac := do
   let oneSign := mkConst (if s == .pos then ``one_pos else ``one_ne)
   if !hasDivisor e then
     return { num := e, den := one, proof := mkApp (mkConst ``leaf) e, sign := oneSign,
-             numDeg := degree e, denDeg := 0, count := 0 }
+             numDeg := ← degree e, denDeg := 0, count := 0 }
   let e' := e.consumeMData
   unless ← Purify.standard e' do
     decline m!"{e} is not a standard operation on ℝ"
@@ -418,14 +424,19 @@ cleared, the goal has a `let`, or a division by a variable is left. -/
 def clear (goal : MVarId) : TacticM (Option Result) := do
   let target ← instantiateMVars (← goal.getType)
   if !hasDivisor target then return none
-  -- The methods read a `let` unfolded, which the degree estimate and the checks below do not.
+  -- The methods read a `let` and a local definition unfolded, which the degree estimate and
+  -- the checks below do not.
   if (target.find? (·.isLet)).isSome then
     throwError "denominators: the goal has a `let`"
+  let lctx ← getLCtx
+  if (target.find? fun e => e.isFVar && ((lctx.find? e.fvarId!).map (·.isLet)).getD false).isSome then
+    throwError "denominators: the goal mentions a local definition"
   -- The binders keep their names, which the report and the trace show.
   let (fvars, g) ← goal.introNP (getIntrosSize target)
   g.withContext do
     let p ← instantiateMVars (← g.getType)
-    let (some (p', h), st) ← (prop p).run { facts := ← Purify.facts } | return none
+    let (some (p', h), st) ← (prop p).run { facts := ← Purify.facts }
+      | throwError "denominators: there is no divisor to clear outside the leading binders"
     let g' ← mkFreshExprSyntheticOpaqueMVar p' (← g.getTag)
     let proof := mkApp3 (mkConst ``Iff.mpr) p p' h |>.app g'
     -- The lemmas state the operations with the standard instances; the goal may reach them by
