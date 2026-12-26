@@ -614,16 +614,11 @@ failure, so the only cost is the remaining attempts.
 
 `rcf` says that a goal is false only when that is verified: the negation of the
 closure `∀ Γ, T` of the goal `Γ ⊢ T` over its local context is a kernel-checked
-proof. Most false verdicts are not: `virtual_subst`'s closed computation,
-`nra`'s search, `cad`'s compiled checker and the univariate method's rational
-path are compiled computations. The verdicts whose refutation the kernel has
-checked are listed in `checkedVerdicts`: the univariate method's separated
-closed comparison (`it proves …`) and its replayed real-coefficient
-refutations (`real-coefficient statement is false`, `… on the prepared
-cells`), each of which reports the goal undecided when it did not read every
-hypothesis. Each other false verdict is verified, or not, by
-`Refute.check` (`HexRealTactic/Refute.lean`), which runs at most once per
-call:
+proof. A method's false verdict is not trusted, including the univariate
+method's replayed refutations, which are proved for the sentence that method
+read and not for the goal with every local. Each false verdict is verified, or
+not, by `Refute.check` (`HexRealTactic/Refute.lean`), which runs at most once
+per call:
 
 1. the leading binders and antecedents of the target are introduced in a copy
    of the goal;
@@ -634,12 +629,17 @@ call:
 3. the closure is instantiated at the candidate, on the statement as written,
    so that Lean's conventions `a / 0 = 0`, `0⁻¹ = 0` and `√e = 0` for `e < 0`
    are evaluated and never assumed; each hypothesis instance and the negated
-   conclusion are proved by `norm_num`;
-4. a negated conclusion with a real quantifier left, as `¬ ∃ y, y * y < 0`, is
-   a *residue*, proved by dispatch itself (`Refute.asResidue`) with what is
-   left of the check's budget. Inside that proof no check runs, so the check
-   never runs inside itself; the `rcf.dispatch` trace names the residue. A
-   goal with real locals and a quantifier inside its target has no candidate;
+   conclusion, which are closed, are proved in the empty context by
+   `norm_num`;
+4. what `norm_num` leaves of a closed instance, or the whole instance when it
+   fails, as `¬ 1 - Real.pi + 2 > 0`, and a negated conclusion with a real
+   quantifier left, as `¬ ∃ y, y * y < 0`, are *residues*, proved by dispatch
+   itself (`Refute.asResidue`) with what is left of the check's budget: a
+   closed one by the univariate method only, which reads closed real
+   coefficients, and one with a quantifier by every method. Inside that proof
+   no check runs, so the check never runs inside itself; the `rcf.dispatch`
+   trace names the residue. A goal with real locals and a quantifier inside
+   its target has no candidate;
 5. the proof of `¬ ∀ Γ, T` is checked by the kernel.
 
 The check runs with what is left of the call's budget (`capped`), finite under
@@ -649,12 +649,14 @@ purified goal, changes the header of the report to `rcf: the goal is false.`;
 the report then gives no advice. The evidence is the report's last line:
 `Counterexample (checked by norm_num): x = 1, y = 2 (satisfies hx, hxy)`,
 naming the hypotheses that the instance satisfies, with `rcf` among the tools
-when a residue was proved, or `Its negation is proved (checked by rcf).` when
+when a residue was proved (`norm_num and rcf` when both were used), or `Its negation is proved (checked by rcf).` when
 the goal has no real local. An unverified false verdict on the goal or on the
 cleared goal leaves the header `rcf: no method proved the goal.` and adds
 `The goal may be false: <method> reports a false verdict, which was not
 verified: <why>.`, where the reason names the candidate that did not check and
-what `norm_num` could not prove, or why there was no candidate.
+the instance that neither `norm_num` nor the univariate method proved, or why
+there was no candidate. A pinned method's failure is its own error, which the
+check does not read: `rcf (method := m)` reports `m`'s message as it is.
 
 When every method fails or is skipped, the error has a header, one row per
 attempted method in dispatch order, a row per method whose shape test

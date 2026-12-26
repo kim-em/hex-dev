@@ -427,7 +427,7 @@ def runVirtualSubst (stx : Syntax) (hyps : Array Expr)
     goal.assign proof
   replaceMainGoal []
 
-/-- How the univariate method's checked false verdicts begin. -/
+/-- How the univariate method's false verdicts begin. -/
 def univariateFalse : List String :=
   ["rcf: the existential sentence is false", "rcf: the universal sentence is false",
     "rcf: real-coefficient statement is false", "rcf: the prepared finite sentence is false"]
@@ -716,22 +716,14 @@ def attempt (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Ex
   trace[rcf.dispatch] "{m.name}: proved in {ms} ms"
   return none
 
-/-- How the methods' checked false verdicts begin, the univariate method's included. -/
+/-- How the methods' false verdicts begin, the univariate method's included. Whatever its
+source, a false verdict decides the goal only once `Refute.check` has proved the goal's negation
+(`dispatch`). -/
 def falseVerdicts : List String :=
   univariateFalse ++
     ["rcf: the closed comparison is false", "virtual_subst: the closed computation is false",
       "nra: the goal is false", "cad: the goal is false",
       "cad: the stated answer disagrees with the elimination"]
-
-/-- How the false verdicts begin whose refutation the kernel has checked: the univariate
-method's separated closed comparison, which proves the reversed comparison, and its replayed
-real-coefficient refutations. The other false verdicts come from compiled computations; the
-front-end reports the goal false after one of them only once `Refute.check` has proved its
-negation. -/
-def checkedVerdicts : List String :=
-  ["rcf: the closed comparison is false", "rcf: real-coefficient statement is false",
-    "rcf: the universal sentence is false on the prepared cells",
-    "rcf: the existential sentence is false on the prepared cells"]
 
 /-- Whether the local context may constrain the goal's variables: it has a propositional
 hypothesis, including a local definition or an implementation detail, or a local whose type
@@ -806,8 +798,6 @@ structure Row where
   shortened : Bool := false
   /-- The header of the branch of a split goal that failed (`branchHeader`), or empty. -/
   branch : String := ""
-  /-- A false verdict whose refutation the kernel has checked (`checkedVerdicts`). -/
-  checked : Bool := false
   deriving Inhabited
 
 /-- The text after the first occurrence of `pre` in `s`, if any. -/
@@ -854,8 +844,7 @@ def failedRowOf (m : Method) (e : Exception) (msg : String) (ms : Float)
   if falseVerdicts.any (msg.startsWith ·) then
     -- The verdict's own note that it does not prove the goal is the report's to make.
     let text := (before (dropPrefix msg s!"{m.name}: ") "; the goal is not proved").1
-    let checked := checkedVerdicts.any (msg.startsWith ·)
-    return { row with text, ending := .falsified, checked }
+    return { row with text, ending := .falsified }
   let mut text := reason m msg
   let timeout := text.startsWith "(deterministic) timeout" ||
     text.startsWith "(kernel) deterministic timeout"
@@ -1045,7 +1034,8 @@ def conjunctBudget {α : Type} (left : Nat) (x : TacticM α) : TacticM α := do
 /-- Try the methods on the main goal with its denominators cleared (`Denominators.clear`).
 Returns `none` when one proved it, and otherwise the divisors cleared and the rows of the
 attempts, or `some ("", #[])` when there was nothing to clear or the clearing declined, which
-the trace names. With `decisive`, the attempts stop at a false verdict, which ends dispatch. The
+the trace names. With `decisive`, the attempts stop at a false verdict that `verified` confirms,
+which ends dispatch. The
 cleared goal is equivalent to the goal under the hypotheses that gave the signs, so a false
 verdict on it from a method that read them is one on the goal; a method that did not reports the
 goal undecided. Under `maxHeartbeats 0` the last attempt runs without a limit only if
@@ -1060,7 +1050,8 @@ cost a little outside the attempts, so near the end of the budget purification c
 is the call's heartbeat limit, which the rows of stopped attempts name, or that half when the
 attempts run with it. -/
 def denominators (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
-    (finalAllowed decisive : Bool) (limit : Option Nat := none) (purifies : Bool := false) :
+    (finalAllowed decisive : Bool) (limit : Option Nat := none) (purifies : Bool := false)
+    (verified : TacticM Bool := pure false) :
     TacticM (Option (String × Array (Method × Row))) := do
   let saved ← saveState
   -- The clearing and the shape scan of the cleared goal run with a bounded allowance; when
@@ -1123,8 +1114,8 @@ def denominators (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
           let msg ← (← addMessageContext e.toMessageData).toString
           let row ← failedRow m e msg ms limit
           rows := rows.push (m, row)
-          -- A false verdict that ends dispatch ends the attempts here too.
-          if row.ending == .falsified && decisive then break
+          -- A false verdict that ends dispatch, once verified, ends the attempts here too.
+          if row.ending == .falsified && decisive && (← verified) then break
     return some (head, rows)
   let result ← match half with
     | some n => if short then attempts else conjunctBudget n attempts
@@ -1135,7 +1126,7 @@ def denominators (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
 /-- Check that `goal` is false (`Refute.check`), proving a residue by `prove`, with what is left
 of the call's budget (`capped`), finite even under `maxHeartbeats 0` (`bounded`). A spent budget,
 heartbeat exhaustion or an error leaves the verdict unverified. Interrupts propagate. -/
-def refuted (goal : MVarId) (prove : MVarId → TacticM Bool) : TacticM Refute.Outcome := do
+def refuted (goal : MVarId) (prove : MVarId → Bool → TacticM Bool) : TacticM Refute.Outcome := do
   if ← spent then
     trace[rcf.dispatch] "refute: not tried: the heartbeats are spent"
     return .unverified "this call's maxHeartbeats was spent before it was checked"
@@ -1176,9 +1167,8 @@ def pinned (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Exp
 A method's false verdict decides the goal under the hypotheses that method used, and the methods
 use different hypotheses. Dispatch therefore stops at a false verdict only when there are no
 hints and the local context does not constrain the goal's variables (`constrained`), so that
-every method decides the same sentence, and only when the verdict is verified: its refutation is
-kernel-checked (`checkedVerdicts`), or `Refute.check` proves the goal's negation from a
-counterexample. An unverified false verdict is a failure like any other. When no method proves
+every method decides the same sentence, and only when the verdict is verified: `Refute.check`
+proves the goal's negation from a counterexample, with a kernel-checked proof. An unverified false verdict is a failure like any other. When no method proves
 the goal, the report says that the goal is false only when it is verified. `Refute.check` runs at
 most once per call, and a residue that it leaves is proved by dispatch itself, inside which no
 check runs (`Refute.asResidue`). -/
@@ -1188,14 +1178,19 @@ partial def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
     trace[rcf.dispatch] "{cfg.method.name}: pinned"
     return ← pinned cfg.method cfg stx hints
   let goal ← getMainGoal
-  -- A residue of the check is proved by dispatch on it, with what is left of the check's budget.
-  let residue (g : MVarId) : TacticM Bool := do
+  -- A residue of the check is proved by dispatch on it, with what is left of the check's budget:
+  -- with every method when a real quantifier is left, and otherwise, for a closed instance, with
+  -- the univariate method, which reads closed real coefficients.
+  let residue (g : MVarId) (quantified : Bool) : TacticM Bool := do
     trace[rcf.dispatch] "refute: the residue {← g.withContext do ppExpr (← g.getType)} is tried \
-      by rcf, which checks no counterexample inside it"
+      by rcf{if quantified then "" else " with the univariate method"}, which checks no \
+      counterexample inside it"
     let goals ← getGoals
     setGoals [g]
+    let cfg' := if quantified then { cfg with method := .auto }
+      else { cfg with method := .auto, methods := [.rcf] }
     let ok ← tryCatchRuntimeEx
-        (do Refute.asResidue (dispatch { cfg with method := .auto } stx none); pure true)
+        (do Refute.asResidue (dispatch cfg' stx none); pure true)
       fun e => do
         if e.isInterrupt then throw e
         pure false
@@ -1255,8 +1250,6 @@ partial def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
         tried := tried.push (m, row)
         if row.ending == .falsified && decisive then
           let rows := renderRows times (tried.map (·.2))
-          if row.checked then
-            throwError "rcf: the goal is false, so no further method was tried.\n{rows}"
           match ← refute with
           | .verified line =>
             throwError "rcf: the goal is false, so no further method was tried.\n{rows}\n{line}"
@@ -1269,20 +1262,16 @@ partial def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
   let mut cleared : Option (String × Array (Method × Row)) := none
   if cfg.denominators && !(← spent) then
     match ← denominators cfg stx hints (finalAllowed := applicable.isEmpty && !purifies)
-        decisive (some limit) purifies with
+        decisive (some limit) purifies (return (← refute).isVerified) with
     | none => return
     | some (head, crows) =>
         if !crows.isEmpty then
           if decisive && crows.any (·.2.ending == .falsified) then
-            let line ← if crows.any (·.2.checked) then pure (some "") else
-              match ← refute with
-              | .verified line => pure (some s!"\n{line}")
-              | .unverified _ => pure none
-            if let some line := line then
+            if let .verified line := ← refute then
               throwError "rcf: the goal is false, so no further method was tried.\n\
                 {renderRows times (tried.map (·.2))}\n\
                 After clearing denominators (by {head}):\n\
-                {renderRows times (crows.map (·.2))}{line}"
+                {renderRows times (crows.map (·.2))}\n{line}"
           cleared := some (head, crows)
   let mut after : Option (String × Array (Method × Row)) := none
   if cfg.purify && purifiedMethods.any cfg.methods.contains && (← spent) then
@@ -1328,9 +1317,7 @@ partial def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
   let falsified := (tried ++ (cleared.map (·.2)).getD #[]).filter (·.2.ending == .falsified)
   let purifiedFalse := ((after.map (·.2)).getD #[]).any (·.2.ending == .falsified)
   let verdict : Option Refute.Outcome ←
-    if falsified.any (·.2.checked) then pure (some (.verified ""))
-    else if falsified.isEmpty && !purifiedFalse then pure none
-    else some <$> refute
+    if falsified.isEmpty && !purifiedFalse then pure none else some <$> refute
   let verified := verdict.any (·.isVerified)
   let header := if verified then "rcf: the goal is false."
     else if stopped.isEmpty then "rcf: no method proved the goal."
@@ -1355,8 +1342,7 @@ partial def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
         with `have`, and run `rcf` again without hints: the methods then use them, purified with \
         the goal."
   if verified then
-    if let some (.verified line) := verdict then
-      unless line.isEmpty do out := out ++ s!"\n{line}"
+    if let some (.verified line) := verdict then out := out ++ s!"\n{line}"
     throwError out
   -- A pinned method runs on the original goal, so the advice names only those attempts.
   let advised ← advice rows tried

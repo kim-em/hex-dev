@@ -78,7 +78,7 @@ error: rcf: the goal is false, so no further method was tried.
   univariate     coefficient bits (fixed limit) exceeded: limit 262144, requested 262145
   psatz          coefficient bits exceeded: limit 262144, requested 262145; no Positivstellensatz certificate
   virtual_subst  the closed computation is false
-Counterexample (checked by norm_num): x ≈ -2^262144 (approximately; the exact value is too large to print)
+Counterexample (checked by norm_num): x = a rational of 262146 bits near -2^262144, too large to print
 -/
 #guard_msgs in
 example : ∀ x : ℝ, x + (((2 : ℝ) ^ 64) ^ 64) ^ 64 ≥ 0 := by rcf

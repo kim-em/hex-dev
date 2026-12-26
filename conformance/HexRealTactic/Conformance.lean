@@ -542,7 +542,8 @@ run_cmd do
   let rows := (texts.flatMap (·.splitOn "\n")).filter (·.contains "search found a counterexample")
   unless rows.any (·.contains "y = ") do throwError "the survivor `y` is not named: {texts}"
   if rows.any (·.contains "x = ") then throwError "the eliminated `x` is named: {texts}"
-  unless texts.any (·.contains "Counterexample (checked by norm_num): x = 0, y = ") do
+  -- The binders of the quoted goal are hygienic, so their names carry `✝`.
+  unless texts.any (·.contains "Counterexample (checked by norm_num): x✝ = 0, y✝ = ") do
     throwError "the counterexample does not assign the eliminated `x`: {texts}"
 
 -- The constraint of a purified `|x|` is a disjunction of equations, which splits the goal
@@ -788,7 +789,7 @@ run_cmd do
     throwError "no cleared attempts: {texts}"
   unless texts.any (·.contains "rcf: the goal is false.") do
     throwError "no false verdict: {texts}"
-  unless texts.any (·.contains "Counterexample (checked by norm_num): a = ") do
+  unless texts.any (·.contains "Counterexample (checked by norm_num): a✝ = 1 (satisfies ha✝)") do
     throwError "no counterexample: {texts}"
 
 -- With no hypothesis the sign `0 < x² + 1` is the divisor's own, and the false verdict on the

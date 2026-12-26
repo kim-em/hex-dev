@@ -62,7 +62,7 @@ example : (∃ x : ℝ, x = 0) ∧ (1 : ℝ) < 2 := by
 /--
 error: rcf: the goal is false, so no further method was tried.
   nra  the goal is false; the search found a counterexample: y = -1
-Counterexample (checked by norm_num): x = 0, y = -1
+Counterexample (checked by norm_num): x = 0, y = -1 (satisfies the antecedent)
 -/
 #guard_msgs in
 example : ∀ x y : ℝ, x = 0 → y = 0 := by rcf (methods := [.nra])
@@ -70,7 +70,7 @@ example : ∀ x y : ℝ, x = 0 → y = 0 := by rcf (methods := [.nra])
 /--
 error: rcf: the goal is false, so no further method was tried.
   nra  the goal is false; the search found a counterexample: u = 1/2
-Counterexample (checked by norm_num): u = 1/2, v = 1/2, w = 1/2
+Counterexample (checked by norm_num): u = 1/2, v = 1/2, w = 1/2 (satisfies the 2 antecedents)
 -/
 #guard_msgs in
 example : ∀ u v w : ℝ, u + v = 1 → w = v → u * w ≤ 0 := by rcf (methods := [.nra])
@@ -79,7 +79,7 @@ example : ∀ u v w : ℝ, u + v = 1 → w = v → u * w ≤ 0 := by rcf (method
 /--
 error: rcf: the goal is false, so no further method was tried.
   nra  the goal is false; the search found a counterexample: y = -1
-Counterexample (checked by norm_num): x = 0, z = 0, y = -1
+Counterexample (checked by norm_num): x = 0, z = 0, y = -1 (satisfies the antecedent)
 -/
 #guard_msgs in
 example : ∀ x z y : ℝ, x = 0 → y = 0 := by rcf (methods := [.nra])

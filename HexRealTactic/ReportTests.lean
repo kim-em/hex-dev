@@ -251,7 +251,7 @@ private meta def checkAt (stx : Lean.Term) (q : Rat) : Lean.Elab.Tactic.TacticM 
   Lean.Meta.withLocalDeclD `x (Lean.mkConst ``Real) fun x => do
     let g ← Lean.Meta.mkFreshExprSyntheticOpaqueMVar (p.beta #[x])
     let values : Std.HashMap Lean.FVarId Rat := ({} : Std.HashMap _ _).insert x.fvarId! q
-    let o ← Refute.verify g.mvarId! (fun _ => pure (.ok values)) fun _ => pure false
+    let o ← Refute.verify g.mvarId! (fun _ => pure (.ok values)) fun _ _ => pure false
     Lean.logInfo m!"{if o.isVerified then "verified" else "not verified"}: {o.text}"
 
 /-! A candidate that refutes a weakened goal need not refute the goal. With the defining
@@ -260,7 +260,7 @@ constraint of `ρ := x / x` dropped, `ρ ≤ 1` fails at `x = 0`, `ρ = 2`; but 
 since `√(-1) = 0`. A value that does refute the goal checks. -/
 
 /--
-info: not verified: a candidate counterexample, x = 0, did not check: norm_num could not prove ¬0 / 0 ≤ 1
+info: not verified: a candidate counterexample, x = 0, did not check: neither norm_num nor the univariate method proved ¬0 / 0 ≤ 1
 -/
 #guard_msgs in
 set_option linter.unusedTactic false in
@@ -269,7 +269,7 @@ example : True := by
   trivial
 
 /--
-info: not verified: a candidate counterexample, x = -1, did not check: norm_num could not prove ¬√(-1) ^ 2 ≤ |(-1)|
+info: not verified: a candidate counterexample, x = -1, did not check: neither norm_num nor the univariate method proved ¬√(-1) ^ 2 ≤ |(-1)|
 -/
 #guard_msgs in
 set_option linter.unusedTactic false in
@@ -317,7 +317,7 @@ open Lean Elab Command in
 run_cmd do
   let texts ← messagesOf (← `(command| set_option trace.rcf.dispatch true in
     example : ∃ x : ℝ, x * x < 0 := by rcf))
-  unless texts.any (·.contains "refute: the residue ¬∃ x, x * x < 0 is tried by rcf") do
+  unless texts.any (·.contains "refute: the residue ¬∃ x, x * x < 0 is tried by rcf, which") do
     throwError "the proof of the residue is not traced: {texts}"
   unless texts.any (·.contains "Its negation is proved (checked by rcf).") do
     throwError "the goal is not reported false: {texts}"

@@ -68,6 +68,7 @@ example : ∃ x : ℝ, 31415926535 < x ∧ x ^ 2 - 10000000000 * Real.pi * x + 1
 /--
 error: rcf: the goal is false, so no further method was tried.
   univariate  real-coefficient statement is false
+Counterexample (checked by norm_num and rcf): x = 1
 -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 - Real.pi * x + 2 > 0 := by rcf
@@ -101,6 +102,7 @@ example : Real.pi < √10 := by rcf
 /--
 error: rcf: the goal is false, so no further method was tried.
   univariate  the closed comparison is false: it proves Real.pi < √2 + √3
+Its negation is proved (checked by norm_num and rcf).
 -/
 #guard_msgs in
 example : √2 + √3 < Real.pi := by rcf

@@ -40,7 +40,7 @@ public theorem pi_square : ∀ x : ℝ, x ^ 2 > Real.pi - 4 := by rcf
 example : ∀ x : ℝ, x ^ 2 + 1 / (4 - Real.pi) > 0 := by rcf
 
 /--
-error: rcf: no method proved the goal.
+error: rcf: the goal is false.
   univariate     not applicable: it needs exactly one quantified real variable, and the goal has 2
   psatz          not applicable: the goal is not polynomial: it contains Real.pi
   virtual_subst  not applicable: the goal is not polynomial: it contains Real.pi
@@ -51,7 +51,7 @@ After purification (ρ₁ := Real.pi (opaque terms generalized)):
   virtual_subst  the formula it read from the purified goal is false, which does not decide the goal
   nra            the formula it read from the purified goal is false, which does not decide the goal
   cad            the formula it read from the purified goal is false, which does not decide the goal
-Try: state what the proof needs about the purified terms as hypotheses, with `have`, and run `rcf` again without hints: the methods then use them, purified with the goal.
+Counterexample (checked by norm_num and rcf): x = -2, y = 0
 -/
 #guard_msgs in
 example : ∀ x y : ℝ, x * Real.pi + y ^ 2 + 4 > 0 := by rcf
@@ -135,6 +135,7 @@ run_meta do
 /--
 error: rcf: the goal is false, so no further method was tried.
   univariate  the closed comparison is false: it proves √2 + √3 < √10
+Its negation is proved (checked by norm_num and rcf).
 -/
 #guard_msgs in
 example : √10 < √2 + √3 := by rcf
@@ -226,6 +227,7 @@ example : Real.sqrt 2 ^ (3 : Count) < Real.sqrt 10 := by rcf
 /--
 error: rcf: the goal is false, so no further method was tried.
   univariate  the closed comparison is false: it proves √2 ^ 3 < √10
+Its negation is proved (checked by norm_num and rcf).
 -/
 #guard_msgs in
 example : Real.sqrt 10 < Real.sqrt 2 ^ (3 : Count) := by rcf
@@ -542,6 +544,7 @@ refutation; the front-end then classes it as a verdict and ends dispatch. Single
 /--
 error: rcf: the goal is false, so no further method was tried.
   univariate  the universal sentence is false on the prepared cells
+Counterexample (checked by norm_num and rcf): x = -2
 -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 < Real.sqrt 2 := by rcf
@@ -550,6 +553,7 @@ example : ∀ x : ℝ, x ^ 2 < Real.sqrt 2 := by rcf
 /--
 error: rcf: the goal is false, so no further method was tried.
   univariate  the existential sentence is false on the prepared cells
+Its negation is proved (checked by rcf).
 -/
 #guard_msgs in
 example : ∃ x : ℝ, x ^ 2 + Real.sqrt 3 - Real.sqrt 2 < 0 := by rcf

@@ -23,8 +23,11 @@ compiled search of `nra` for a model of the negated goal, after introducing the 
 binders and antecedents, on the goal itself or, when it is not polynomial, on its purification
 (`Purify.purify`). It then instantiates the closure at the candidate's values, which must be
 rational, proves each hypothesis instance and the negated conclusion by `norm_num`, and checks
-the proof of `¬ ∀ Γ, T` in the kernel. A conclusion that still has a real quantifier after the
-instantiation, as `¬ ∃ y, y * y < 0`, is a *residue*: the caller proves it, by `rcf` itself.
+the proof of `¬ ∀ Γ, T` in the kernel. What `norm_num` leaves of an instance, or the instance
+when it fails, is a *residue*, which the caller proves by `rcf` itself: a closed one, as
+`¬ 1 - Real.pi + 2 > 0`, with the univariate method only, which reads closed real coefficients,
+and a negated conclusion that still has a real quantifier after the instantiation, as
+`¬ ∃ y, y * y < 0`, with every method.
 
 The check reads the original statement, so Lean's conventions `a / 0 = 0`, `0⁻¹ = 0` and
 `√e = 0` for `e < 0` are evaluated, not assumed: a candidate from a weakened goal, such as a
@@ -107,17 +110,17 @@ def ratExpr (q : Rat) : MetaM Expr := do
   let v ← if q.den == 1 then pure n else mkAppM ``HDiv.hDiv #[n, ← mkNumeral real q.den]
   if q.num < 0 then mkAppM ``Neg.neg #[v] else pure v
 
-/-- Prove `p` by `norm_num`, or `none` if it leaves a goal or fails. Interrupts and heartbeat
-exhaustion propagate. -/
-def normNum (p : Expr) : TacticM (Option Expr) := do
+/-- Run `norm_num` on `p`: the proof, with the goals it leaves, or `none` if it fails. Interrupts
+and heartbeat exhaustion propagate. -/
+def normNum (p : Expr) : TacticM (Option (Expr × List MVarId)) := do
   let m ← mkFreshExprMVar p
   let code ← `(tactic| norm_num)
-  let rest ← tryCatch
-      (Term.withSynthesize <| Tactic.run m.mvarId! <| Tactic.withoutRecover
-        (evalTactic code *> pruneSolvedGoals))
-    fun _ => pure [m.mvarId!]
-  unless rest.isEmpty do return none
-  return some (← instantiateMVars m)
+  let rest? ← tryCatch
+      (some <$> (Term.withSynthesize <| Tactic.run m.mvarId! <| Tactic.withoutRecover
+        (evalTactic code *> pruneSolvedGoals)))
+    fun _ => pure none
+  let some rest := rest? | return none
+  return some (m, rest)
 
 /-- The candidate of `check`: the rational values that `nra`'s search gives the real locals of
 `goal`, whose leading binders and antecedents are introduced, in a model of its negation (`search`),
@@ -127,7 +130,7 @@ def candidate (goal : MVarId) : TacticM (Except String (Std.HashMap FVarId Rat))
     goal.withContext do
   let mut reals := #[]
   for d in ← getLCtx do
-    if !d.isAuxDecl && !d.isImplementationDetail && !d.isLet && (← isRealType d.type) then
+    if !d.isAuxDecl && !d.isLet && (← isRealType d.type) then
       reals := reals.push d.fvarId
   if reals.isEmpty then return .ok {}
   if hasRealQuantifier (← instantiateMVars (← goal.getType)) then
@@ -145,48 +148,97 @@ def candidate (goal : MVarId) : TacticM (Except String (Std.HashMap FVarId Rat))
   let some found := found | return .error "the search found no counterexample"
   let mut values : Std.HashMap FVarId Rat := {}
   for (x, q) in found do
-    if let some q := q then values := values.insert x q
-  if reals.any (!values.contains ·) then
-    return .error "the counterexample the search found is irrational"
+    match q with
+    | some q => values := values.insert x q
+    | none =>
+      if reals.contains x then
+        return .error "the counterexample the search found has an irrational coordinate"
   return .ok values
 
+/-- How the report shows the value `q`: `= q`, or, when the bit lengths of its numerator and
+denominator sum to more than `Coverings.Tactic.printBits`, its size, since such a value cannot be
+printed. -/
+def shownValue (q : Rat) : String :=
+  let a := q.num.natAbs.log2
+  let b := q.den.log2
+  if a + b + 2 ≤ Coverings.Tactic.printBits then s!"= {q}"
+  else s!"= a rational of {a + b + 2} bits near {if q < 0 then "-" else ""}2^{(a : Int) - b}, \
+    too large to print"
+
+/-- Run `x`, a kernel check, with the `maxHeartbeats` option, which the kernel reads, lowered to
+what is left of the current limit, so that the check stops within it. -/
+def withinLimit {α : Type} (x : MetaM α) : MetaM α := do
+  let ctx ← readThe Core.Context
+  if ctx.maxHeartbeats == 0 then return ← x
+  let used := (← IO.getNumHeartbeats) - ctx.initHeartbeats
+  let left := (ctx.maxHeartbeats - used) / 1000
+  let option := maxHeartbeats.get (← getOptions)
+  let limit := if option == 0 then max left 1 else max (min option left) 1
+  withOptions (maxHeartbeats.set · limit) x
+
 /-- Check that `goal` is false at the values that `candidate` gives the real locals of a copy of
-`goal` whose leading binders and antecedents are introduced: instantiate the closure of the goal
-there, prove each hypothesis instance and the negated conclusion by `norm_num`, or a residue by
-`residue`, which returns whether it proved it, and check the proof of the negation in the kernel.
-Inside the proof of a residue (`inResidue`) no check runs. -/
+`goal` whose leading binders and antecedents are introduced. The closure of the goal over every
+local of its context but auxiliary declarations is instantiated there; each hypothesis instance
+and the negated conclusion are proved by `norm_num` in the empty context, so that no proof uses
+a local. A negated conclusion with a real quantifier left, and what `norm_num` leaves of a closed
+instance or the instance when it fails, is a residue, proved by `residue`, which is told whether a
+real quantifier is left and returns whether it proved it. The proof of the negation is checked by the kernel. Inside the proof of a residue (`inResidue`)
+no check runs. -/
 def verify (goal : MVarId)
     (candidate : MVarId → TacticM (Except String (Std.HashMap FVarId Rat)))
-    (residue : MVarId → TacticM Bool) : TacticM Outcome := goal.withContext do
+    (residue : MVarId → Bool → TacticM Bool) : TacticM Outcome := goal.withContext do
   if ← inResidue then
     trace[rcf.dispatch] "refute: not run inside the proof of a residue"
     return .unverified "no counterexample is checked inside the proof of a residue"
   let locals := (← getLCtx).foldl (init := #[]) fun acc d =>
-    if d.isAuxDecl || d.isImplementationDetail then acc else acc.push d
-  for d in locals do
-    unless d.isLet || (← isProp d.type) || (← isRealType d.type) do
-      return .unverified s!"the goal depends on {d.userName.eraseMacroScopes} : \
-        {← ppExpr d.type}, which a counterexample does not assign"
+    if d.isAuxDecl then acc else acc.push d
   -- The leading binders and antecedents of the target become locals of a copy of the goal.
   let target ← instantiateMVars (← goal.getType)
   let copy ← mkFreshExprSyntheticOpaqueMVar target
-  let (xs, g) ← copy.mvarId!.intros
+  -- Binder names are kept, so that the report names the goal's own variables.
+  let (xs, g) ← copy.mvarId!.introNP (getIntrosSize target)
   g.withContext do
   let body ← instantiateMVars (← g.getType)
   let vars := locals.map (·.toExpr) ++ xs.map Expr.fvar
-  let closure ← mkForallFVars vars body (usedLetOnly := false)
+  let mut reals := #[]
+  for v in vars do
+    let d ← v.fvarId!.getDecl
+    if d.isLet then continue
+    if ← isRealType d.type then reals := reals.push v.fvarId!
+    else unless ← isProp d.type do
+      return .unverified s!"the goal depends on {← ppExpr v} : {← ppExpr d.type}, which a \
+        counterexample does not assign"
+  let closure ← mkForallFVars vars body (usedLetOnly := false) (generalizeNondepLet := false)
   if closure.hasFVar || closure.hasMVar then
     return .unverified "the goal depends on a local that a counterexample does not assign"
   let values ← match ← candidate g with
     | .ok values => pure values
     | .error why => return .unverified why
+  -- The instances are closed: they are proved in the empty context.
+  let closed {β : Type} (x : TacticM β) : TacticM β := withLCtx {} {} x
+  -- A closed instance is proved by `norm_num`, and what it leaves, or the whole instance when
+  -- it fails, by the univariate method (`residue`), which reads closed real coefficients.
+  let mut byNormNum := false
+  let mut byRcf := false
+  let prove (p : Expr) : TacticM (Option (Expr × Bool × Bool)) := closed do
+    match ← normNum p with
+    | some (np, []) => return some (← instantiateMVars np, true, false)
+    | some (np, rest) =>
+      for g in rest do
+        unless ← residue g false do return none
+      return some (← instantiateMVars np, true, true)
+    | none =>
+      let m ← mkFreshExprSyntheticOpaqueMVar p
+      unless ← residue m.mvarId! false do return none
+      return some (← instantiateMVars m, false, true)
   -- Instantiate the closure at the candidate, proving each hypothesis by `norm_num`.
   let mut t := closure
   let mut args := #[]
   let mut shown := #[]
   let mut satisfied := #[]
+  let mut antecedents := 0
   for v in vars do
-    let d ← v.fvarId!.getDecl
+    let name := toString (← ppExpr v)
     match t with
     | .letE _ _ val b _ => t := b.instantiate1 val
     | .forallE n ty b _ =>
@@ -194,47 +246,63 @@ def verify (goal : MVarId)
         let e ← ratExpr q
         t := b.instantiate1 e
         args := args.push e
-        -- A value too large to print is abbreviated as `nra`'s counterexamples are.
-        shown := shown.push s!"{d.userName.eraseMacroScopes} {Coverings.Tactic.rational q}"
+        shown := shown.push s!"{name} {shownValue q}"
       else
-        let some p ← normNum ty | return .unverified s!"a candidate counterexample, \
-          {", ".intercalate shown.toList}, did not check: norm_num could not prove \
-          {← ppExpr ty}"
+        if reals.contains v.fvarId! then
+          return .unverified s!"the search gave no value to {name}"
+        let some (p, n₁, r₁) ← prove ty | return .unverified s!"a candidate counterexample, \
+          {", ".intercalate shown.toList}, did not check: neither norm_num nor the univariate \
+          method proved {← ppExpr ty}"
+        byNormNum := byNormNum || n₁
+        byRcf := byRcf || r₁
         t := b.instantiate1 p
         args := args.push p
-        unless n.hasMacroScopes do satisfied := satisfied.push n.toString
+        -- An antecedent of the target without a name of its own is counted, not named.
+        if xs.contains v.fvarId! && (n.hasMacroScopes || n.isAnonymous) then
+          antecedents := antecedents + 1
+        else satisfied := satisfied.push name
     | _ => return .unverified "the closure of the goal does not match its locals"
   let tried := if shown.isEmpty then "" else s!"a candidate counterexample, \
     {", ".intercalate shown.toList}, "
-  -- The negated conclusion: by `norm_num`, or as a residue when a real quantifier is left.
+  -- The negated conclusion: as a closed instance, or as a residue with a real quantifier.
   let negation := mkNot t
-  let (np, tool) ← if hasRealQuantifier t then
-      let m ← mkFreshExprSyntheticOpaqueMVar negation
-      unless ← residue m.mvarId! do
-        return .unverified s!"{tried}left {← ppExpr negation}, which rcf did not prove"
-      pure (← instantiateMVars m, "rcf")
+  let stated ← ppExpr negation
+  let np ← if hasRealQuantifier t then
+      let m ← closed (mkFreshExprSyntheticOpaqueMVar negation)
+      unless ← residue m.mvarId! true do
+        return .unverified s!"{tried}left {stated}, which rcf did not prove"
+      byRcf := true
+      instantiateMVars m
     else
-      let some np ← normNum negation | return .unverified s!"{tried}did not check: \
-        norm_num could not prove {← ppExpr negation}"
-      pure (np, "norm_num")
-  let proof ← withLocalDeclD `h closure fun h => do
-    mkLambdaFVars #[h] (mkApp np (mkAppN h args))
-  -- The kernel checks the proof of the negation; the environment is left as it was.
+      let some (np, n₁, r₁) ← prove negation | return .unverified s!"{tried}did not check: \
+        neither norm_num nor the univariate method proved {stated}"
+      byNormNum := byNormNum || n₁
+      byRcf := byRcf || r₁
+      pure np
+  let proof ← closed do
+    withLocalDeclD `h closure fun h => do
+      mkLambdaFVars #[h] (mkApp np (mkAppN h args))
   let proof ← instantiateMVars proof
-  if proof.hasMVar || proof.hasSorry then
-    return .unverified "the proof of its negation is incomplete"
-  withoutModifyingEnv do
+  if proof.hasFVar || proof.hasMVar || proof.hasSorry then
+    return .unverified "the proof of its negation is not closed"
+  -- The kernel checks the proof of the negation within what is left of the limit; the
+  -- environment is left as it was.
+  withoutModifyingEnv <| closed <| withinLimit do
     withOptions (fun o => debug.skipKernelTC.set (Elab.async.set o false) false) do
       discard <| mkAuxTheorem (mkNot closure) proof (zetaDelta := true) (cache := false)
-  let tools := if tool == "rcf" && !satisfied.isEmpty then "norm_num and rcf" else
-    if tool == "rcf" then "rcf" else "norm_num"
+  let counted : Array String := match antecedents with
+    | 0 => #[]
+    | 1 => #["the antecedent"]
+    | k => #[s!"the {k} antecedents"]
+  let parts := satisfied ++ counted
+  let tools := if byRcf && byNormNum then "norm_num and rcf"
+    else if byRcf then "rcf" else "norm_num"
   if shown.isEmpty then return .verified s!"Its negation is proved (checked by {tools})."
-  let sat := if satisfied.isEmpty then "" else
-    s!" (satisfies {", ".intercalate satisfied.toList})"
+  let sat := if parts.isEmpty then "" else s!" (satisfies {", ".intercalate parts.toList})"
   return .verified s!"Counterexample (checked by {tools}): {", ".intercalate shown.toList}{sat}"
 
 /-- Check that `goal` is false (see the module docstring): `verify` at `candidate`'s values. -/
-def check (goal : MVarId) (residue : MVarId → TacticM Bool) : TacticM Outcome :=
+def check (goal : MVarId) (residue : MVarId → Bool → TacticM Bool) : TacticM Outcome :=
   verify goal candidate residue
 
 end Hex.RealTactic.Refute
