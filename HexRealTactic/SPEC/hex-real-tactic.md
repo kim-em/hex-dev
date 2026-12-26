@@ -623,9 +623,11 @@ per call:
 1. the leading binders and antecedents of the target are introduced in a copy
    of the goal;
 2. the candidate is a model of the negated goal found by `nra`'s compiled
-   search, on the goal or, when it does not reify, on its purification with
-   every defining constraint; each real local of the copy must get a rational
-   value. The candidate is only a guess: its source is not trusted;
+   search, on the goal or, when that finds none, on its purification with the
+   defining constraints that reify; each real local of the copy must get a
+   rational value. The candidate is only a guess: its source is not trusted,
+   and a search that reads less than the goal only yields candidates that may
+   fail to check;
 3. the closure is instantiated at the candidate, on the statement as written,
    so that Lean's conventions `a / 0 = 0`, `0⁻¹ = 0` and `√e = 0` for `e < 0`
    are evaluated and never assumed; each hypothesis instance and the negated
@@ -636,11 +638,16 @@ per call:
    quantifier left, as `¬ ∃ y, y * y < 0`, are *residues*, proved by dispatch
    itself (`Refute.asResidue`) with what is left of the check's budget: a
    closed one by the univariate method only, which reads closed real
-   coefficients, and one with a quantifier by every method. Inside that proof
+   coefficients, and one with a quantifier by every method the call allows
+   (`methods`); each draws on what is left of the call's limit, the kernel's
+   included. A real quantifier is recognized syntactically, by a binder of type
+   `ℝ`. Inside that proof
    no check runs, so the check never runs inside itself; the `rcf.dispatch`
    trace names the residue. A goal with real locals and a quantifier inside
    its target has no candidate;
-5. the proof of `¬ ∀ Γ, T` is checked by the kernel.
+5. the proof of `¬ ∀ Γ, T` is checked by the kernel as a theorem whose
+   transitive dependencies use only the standard axioms and no unsafe
+   declaration (`Hex.RCF.checkProof`).
 
 The check runs with what is left of the call's budget (`capped`), finite under
 `maxHeartbeats 0`, and is skipped once the budget is spent. A verified false

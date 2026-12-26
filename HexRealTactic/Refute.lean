@@ -165,14 +165,16 @@ def shownValue (q : Rat) : String :=
   else s!"= a rational of {a + b + 2} bits near {if q < 0 then "-" else ""}2^{(a : Int) - b}, \
     too large to print"
 
-/-- Run `x`, a kernel check, with the `maxHeartbeats` option, which the kernel reads, lowered to
-what is left of the current limit, so that the check stops within it. -/
-def withinLimit {α : Type} (x : MetaM α) : MetaM α := do
-  let ctx ← readThe Core.Context
+/-- Run `x`, a kernel check or the proof of a residue, with the `maxHeartbeats` option, which the
+kernel reads, lowered to what is left of the current limit, so that its kernel checks stop within
+it. -/
+def withinLimit {m : Type → Type} [Monad m] [MonadLiftT CoreM m] [MonadWithOptions m] {α : Type}
+    (x : m α) : m α := do
+  let (ctx, used, option) ← (liftM (m := CoreM) do
+    let ctx ← readThe Core.Context
+    return (ctx, (← IO.getNumHeartbeats) - ctx.initHeartbeats, maxHeartbeats.get (← getOptions)))
   if ctx.maxHeartbeats == 0 then return ← x
-  let used := (← IO.getNumHeartbeats) - ctx.initHeartbeats
   let left := (ctx.maxHeartbeats - used) / 1000
-  let option := maxHeartbeats.get (← getOptions)
   let limit := if option == 0 then max left 1 else max (min option left) 1
   withOptions (maxHeartbeats.set · limit) x
 
@@ -224,14 +226,18 @@ def verify (goal : MVarId)
     match ← normNum p with
     | some (np, []) => return some (← instantiateMVars np, true, false)
     | some (np, rest) =>
+      -- `norm_num` may succeed without changing the instance; then only `rcf` proves it.
+      let changed ← match rest with
+        | [g] => pure ((← instantiateMVars (← g.getType)) != p)
+        | _ => pure true
       for g in rest do
-        unless ← residue g false do return none
-      return some (← instantiateMVars np, true, true)
+        unless ← withinLimit (residue g false) do return none
+      return some (← instantiateMVars np, changed, true)
     | none =>
       let m ← mkFreshExprSyntheticOpaqueMVar p
-      unless ← residue m.mvarId! false do return none
+      unless ← withinLimit (residue m.mvarId! false) do return none
       return some (← instantiateMVars m, false, true)
-  -- Instantiate the closure at the candidate, proving each hypothesis by `norm_num`.
+  -- Instantiate the closure at the candidate, proving each hypothesis instance (`prove`).
   let mut t := closure
   let mut args := #[]
   let mut shown := #[]
@@ -266,16 +272,15 @@ def verify (goal : MVarId)
     {", ".intercalate shown.toList}, "
   -- The negated conclusion: as a closed instance, or as a residue with a real quantifier.
   let negation := mkNot t
-  let stated ← ppExpr negation
   let np ← if hasRealQuantifier t then
       let m ← closed (mkFreshExprSyntheticOpaqueMVar negation)
-      unless ← residue m.mvarId! true do
-        return .unverified s!"{tried}left {stated}, which rcf did not prove"
+      unless ← withinLimit (residue m.mvarId! true) do
+        return .unverified s!"{tried}left {← ppExpr negation}, which rcf did not prove"
       byRcf := true
       instantiateMVars m
     else
       let some (np, n₁, r₁) ← prove negation | return .unverified s!"{tried}did not check: \
-        neither norm_num nor the univariate method proved {stated}"
+        neither norm_num nor the univariate method proved {← ppExpr negation}"
       byNormNum := byNormNum || n₁
       byRcf := byRcf || r₁
       pure np
@@ -285,11 +290,15 @@ def verify (goal : MVarId)
   let proof ← instantiateMVars proof
   if proof.hasFVar || proof.hasMVar || proof.hasSorry then
     return .unverified "the proof of its negation is not closed"
-  -- The kernel checks the proof of the negation within what is left of the limit; the
-  -- environment is left as it was.
-  withoutModifyingEnv <| closed <| withinLimit do
-    withOptions (fun o => debug.skipKernelTC.set (Elab.async.set o false) false) do
-      discard <| mkAuxTheorem (mkNot closure) proof (zetaDelta := true) (cache := false)
+  -- The kernel checks the proof of the negation within what is left of the limit, as a theorem
+  -- whose transitive dependencies use only the standard axioms and no unsafe declaration
+  -- (`Hex.RCF.checkProof`); the environment is left as it was.
+  let rejected ← withoutModifyingEnv <| closed <| withinLimit do
+    tryCatch (do discard <| Hex.RCF.checkProof `rcf.refute (mkNot closure) proof "rcf refutation"
+                 pure none)
+      fun e => return some (← e.toMessageData.toString)
+  if let some why := rejected then
+    return .unverified s!"the proof of its negation was rejected: {why}"
   let counted : Array String := match antecedents with
     | 0 => #[]
     | 1 => #["the antecedent"]

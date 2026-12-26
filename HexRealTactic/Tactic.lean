@@ -1189,10 +1189,11 @@ partial def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
     setGoals [g]
     let cfg' := if quantified then { cfg with method := .auto }
       else { cfg with method := .auto, methods := [.rcf] }
+    -- Running out of heartbeats ends the check (`refuted`), which reports it as such.
     let ok ← tryCatchRuntimeEx
         (do Refute.asResidue (dispatch cfg' stx none); pure true)
       fun e => do
-        if e.isInterrupt then throw e
+        if e.isInterrupt || e.isMaxHeartbeat then throw e
         pure false
     setGoals goals
     return ok
@@ -1313,7 +1314,7 @@ partial def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
   let stopped := (tried ++ (cleared.map (·.2)).getD #[] ++ (after.map (·.2)).getD #[]).filter
     (·.2.ending == .heartbeats)
   -- A false verdict on the goal or the cleared goal, or one on the purified goal, is verified
-  -- when its refutation is kernel-checked or `Refute.check` proves the goal's negation.
+  -- when `Refute.check` proves the goal's negation.
   let falsified := (tried ++ (cleared.map (·.2)).getD #[]).filter (·.2.ending == .falsified)
   let purifiedFalse := ((after.map (·.2)).getD #[]).any (·.2.ending == .falsified)
   let verdict : Option Refute.Outcome ←
