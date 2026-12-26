@@ -303,8 +303,9 @@ applied to the two witnesses. As in the definition, `P` appears twice in the
 rewritten formula, so `k` nested `∃!` whose innermost body mentions every
 witness give `2 ^ k` copies of that body. The note is inserted into the error's text, so expressions in an
 error keep their text but lose their hover information, and the message keeps
-its outermost tag, such as a named error's; an error that
-mentions a synthetic `sorry`, which Lean does not log, is left unchanged. When `rcf` fails on a rewritten goal, its
+its outermost tag, such as a named error's. Rendering also drops the mark by
+which Lean leaves unlogged an error that only follows an earlier elaboration
+error, so such an error on a rewritten goal is logged. When `rcf` fails on a rewritten goal, its
 error carries, below its first line,
 
 ```

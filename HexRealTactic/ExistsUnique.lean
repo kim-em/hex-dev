@@ -75,13 +75,11 @@ def tag? : MessageData → Option Name
 exceptions, such as heartbeat exhaustion, are returned unchanged. The message is rendered as
 text to find its first line, so expressions in it keep their text but not their hover
 information; `dispatch`'s reports are text already. The outermost tag of the message is kept
-(`tag?`). An error that mentions a synthetic `sorry` is returned unchanged. -/
+(`tag?`). Rendering drops the mark by which Lean leaves unlogged an error that only follows
+an earlier elaboration error. -/
 def annotate (e : Exception) : MetaM Exception := do
   if e.isInterrupt || e.isRuntime then return e
   let .error ref msg := e | return e
-  -- An error that mentions a synthetic `sorry` follows an earlier error, and Lean does not log
-  -- it; rendering it as text would lose that mark.
-  if msg.hasSyntheticSorry then return e
   -- The namespace and open declarations are those the message would be logged with.
   let naming := { currNamespace := ← getCurrNamespace, openDecls := ← getOpenDecls }
   let text ← (← addMessageContext (.withNamingContext naming msg)).toString
