@@ -47,13 +47,14 @@ theorem p_cad : ∀ x : ℝ, ∃ y : ℝ, y ^ 3 + x * y + 1 = 0 := by rcf
 theorem p_cadQE (a : ℝ) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a ≥ 0 := by rcf (method := .cad)
 theorem p_rational : ∀ x y : ℚ, x < y → ∃ z : ℚ, x < z ∧ z < y := by rcf
 theorem p_hyp (a b : ℝ) (ha : 0 < a) (hab : a < b) : a ^ 2 < b ^ 2 := by rcf
-theorem p_purifyDiv : ∀ x y : ℝ, y ≠ 0 → x / y * y = x := by rcf
+theorem p_clearDiv : ∀ x y : ℝ, y ≠ 0 → x / y * y = x := by rcf
 theorem p_purifySqrt : ∀ x : ℝ, Real.sqrt (x ^ 2) = |x| := by rcf
 theorem p_gauss : ∀ x y : ℝ, y = x + 1 → y ^ 2 > x ^ 2 + 2 * x := by rcf (methods := [.nra])
 theorem p_conj : ∀ x : ℝ, x ^ 2 ≥ 0 ∧ x ^ 2 + 1 > 0 ∧ (x - 1) ^ 2 ≥ 0 := by rcf
 theorem p_separate : √2 + √3 < √10 := by rcf
 theorem p_coverings : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by rcf (method := .nra)
 theorem p_closed : (2 : ℝ) * 3 < 7 := by rcf
+theorem p_purifyDiv : ∀ x y : ℝ, x / y * y = x ∨ y = 0 := by rcf
 
 #scanRT p_univariate
 #scanRT p_psatz
@@ -63,10 +64,11 @@ theorem p_closed : (2 : ℝ) * 3 < 7 := by rcf
 #scanRT p_cadQE
 #scanRT p_rational
 #scanRT p_hyp
-#scanRT p_purifyDiv
+#scanRT p_clearDiv
 #scanRT p_purifySqrt
 #scanRT p_gauss
 #scanRT p_conj
 #scanRT p_separate
 #scanRT p_coverings
 #scanRT p_closed
+#scanRT p_purifyDiv

@@ -85,9 +85,8 @@ example (a : ℝ) :
 ```
 
 Division by a variable. Strictly, `1 / x` is outside the polynomial language.
-`rcf` replaces it by a fresh variable `t` with the constraint
-`x ≠ 0 ∧ x * t = 1`, using `0 < x` to rule out the case `x = 0`, and proves the
-resulting polynomial goal (see
+Since `0 < x`, `rcf` multiplies both sides by `x` and proves the equivalent
+polynomial goal `2 * x ≤ x * x + 1` (see
 {ref "hex-real-tactic-nonpolynomial"}[non-polynomial terms]).
 
 ```lean
@@ -341,6 +340,24 @@ procedures and without the registration of `π`. Purification still works.
 tag := "hex-real-tactic-nonpolynomial"
 %%%
 
+When no method proves a goal that divides by an expression in its variables,
+`rcf` first *clears* the denominators whose sign it knows, from a hypothesis,
+an antecedent of the goal, or `positivity`: an order comparison needs each
+divisor positive, an equation only nonzero. Each comparison becomes an
+equivalent one without those divisions, such as `4 * a * b ≤ (a + b) ^ 2` for
+the following, so a false verdict on it, from a method that read the
+hypotheses that gave the signs, is a false verdict on the goal:
+
+```lean
+example (a b : ℝ) (ha : 0 < a) (hb : 0 < b) :
+    1 / a + 1 / b ≥ 4 / (a + b) := by
+  rcf
+```
+
+A divisor of unknown sign, one in a comparison under a quantifier inside the
+goal, or more than eight divisors in one comparison, are left to purification.
+`rcf (denominators := false)` turns clearing off.
+
 When no method proves a goal that contains terms outside the language, `rcf`
 *purifies* it. Each such term becomes a fresh variable with a constraint, and
 the polynomial methods run again.
@@ -553,6 +570,8 @@ The options are:
   {ref "hex-real-tactic-hypotheses"}[hypotheses]).
 * `rcf (purify := false)` turns off purification, and the special treatment
   of goals with no quantified variable described below.
+* `rcf (denominators := false)` turns off clearing denominators (see
+  {ref "hex-real-tactic-nonpolynomial"}[non-polynomial terms]).
 * By default, a closed comparison of two irrational sides, such as
   `√2 + √3 < √10`, is first tried split at a rational `q` (see
   {ref "hex-real-tactic-constants"}[constants]). `rcf (separate := false)`
@@ -837,8 +856,10 @@ discarded and the next method runs on the original goal. The order follows
 the measured cost of each method on goals it proves
 ([SPEC](https://github.com/kim-em/hex-dev/blob/main/HexRealTactic/SPEC/hex-real-tactic.md#dispatch-order)).
 
-When no method proves the goal and it contains terms outside the language,
-`rcf` purifies it and runs `psatz`, virtual substitution, `nra` and `cad` again, as
+When no method proves the goal and it divides by an expression in its
+variables, `rcf` clears the denominators whose sign it knows and runs the
+methods on the cleared goal. When no method proves that either and the goal
+contains terms outside the language, `rcf` purifies it and runs `psatz`, virtual substitution, `nra` and `cad` again, as
 far as `methods` allows. A goal with no quantified variable, such as
 `√2 < 1.4143`, is given to the univariate method as `∀ _x : ℝ, …`.
 

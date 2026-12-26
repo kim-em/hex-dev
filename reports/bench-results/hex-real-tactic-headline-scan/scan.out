@@ -1,80 +1,95 @@
 [rcf.dispatch] shape: block [true], nested false, negated false, 1 binder(s), 0 parameter(s), non-polynomial term none
-[rcf.dispatch] rcf: proved in 15.640987 ms
+[rcf.dispatch] rcf: proved in 14.277277 ms
 [rcf.dispatch] shape: block [true,
      true], nested false, negated false, 2 binder(s), 0 parameter(s), non-polynomial term none
 [rcf.dispatch] rcf: not applicable: it needs exactly one quantified real variable, and the goal has 2
-[rcf.dispatch] psatz: proved in 53.471387 ms
+[rcf.dispatch] psatz: proved in 50.222412 ms
 [rcf.dispatch] shape: block [true,
      true,
      false], nested false, negated false, 3 binder(s), 0 parameter(s), non-polynomial term none
 [rcf.dispatch] rcf: not applicable: it needs exactly one quantified real variable, and the goal has 3
 [rcf.dispatch] psatz: not applicable: it needs one block of `∀` quantifiers
-[rcf.dispatch] virtual_subst: proved in 57.540036 ms
+[rcf.dispatch] virtual_subst: proved in 52.691730 ms
 [rcf.dispatch] shape: block [true,
      true], nested false, negated false, 2 binder(s), 0 parameter(s), non-polynomial term none
 [rcf.dispatch] rcf: not applicable: it needs exactly one quantified real variable, and the goal has 2
-[rcf.dispatch] psatz: failed in 13.589413 ms: psatz: ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
+[rcf.dispatch] psatz: failed in 13.940627 ms: psatz: ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
     Other methods may still apply: `rcf` tries them in turn.
-[rcf.dispatch] virtual_subst: failed in 15.683728 ms: virtual_subst: degreeExceeded: `y` has degree 3, above the quadratic bound 2; residual prefix `∀ ∀`. The nested route also declined: degreeExceeded: the binder at depth 1 has degree 3, above the quadratic bound 2. The rcf fallback declined: it needs exactly one remaining quantifier.
-[rcf.dispatch] nra: proved in 728.163582 ms
+[rcf.dispatch] virtual_subst: failed in 19.227662 ms: virtual_subst: degreeExceeded: `y` has degree 3, above the quadratic bound 2; residual prefix `∀ ∀`. The nested route also declined: degreeExceeded: the binder at depth 1 has degree 3, above the quadratic bound 2. The rcf fallback declined: it needs exactly one remaining quantifier.
+[rcf.dispatch] nra: proved in 762.924621 ms
 [rcf.dispatch] shape: block [true,
      false], nested false, negated false, 2 binder(s), 0 parameter(s), non-polynomial term none
 [rcf.dispatch] rcf: not applicable: it needs exactly one quantified real variable, and the goal has 2
 [rcf.dispatch] psatz: not applicable: it needs one block of `∀` quantifiers
-[rcf.dispatch] virtual_subst: failed in 37.790530 ms: virtual_subst: degreeExceeded: `y` has degree 3, above the quadratic bound 2; residual prefix `∀ ∃`. The nested route also declined: degreeExceeded: the binder at depth 1 has degree 3, above the quadratic bound 2. The rcf fallback declined: it needs exactly one remaining quantifier.
+[rcf.dispatch] virtual_subst: failed in 30.640568 ms: virtual_subst: degreeExceeded: `y` has degree 3, above the quadratic bound 2; residual prefix `∀ ∃`. The nested route also declined: degreeExceeded: the binder at depth 1 has degree 3, above the quadratic bound 2. The rcf fallback declined: it needs exactly one remaining quantifier.
 [rcf.dispatch] nra: not applicable: it needs one block of quantifiers that are all `∀` or all `∃`
-[rcf.dispatch] cad: proved in 838.363492 ms
+[rcf.dispatch] cad: proved in 952.914086 ms
 [rcf.dispatch] cad: pinned
 [rcf.dispatch] shape: block [true,
      true,
      false], nested false, negated false, 3 binder(s), 0 parameter(s), non-polynomial term none
 [rcf.dispatch] rcf: not applicable: it needs exactly one quantified real variable, and the goal has 3
 [rcf.dispatch] psatz: not applicable: it needs one block of `∀` quantifiers
-[rcf.dispatch] virtual_subst: proved in 60.320652 ms
+[rcf.dispatch] virtual_subst: proved in 66.603686 ms
 [rcf.dispatch] shape: block [], nested false, negated false, 0 binder(s), 2 parameter(s), non-polynomial term none
 [rcf.dispatch] rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
-[rcf.dispatch] psatz: proved in 41.472277 ms
+[rcf.dispatch] psatz: proved in 46.762392 ms
 [rcf.dispatch] shape: block [true,
      true], nested false, negated false, 2 binder(s), 0 parameter(s), non-polynomial term none
 [rcf.dispatch] rcf: not applicable: it needs exactly one quantified real variable, and the goal has 2
-[rcf.dispatch] psatz: failed in 2.295545 ms: real-formula: division by a non-constant expression is unsupported
+[rcf.dispatch] psatz: failed in 2.469217 ms: real-formula: division by a non-constant expression is unsupported
       x / y
-[rcf.dispatch] virtual_subst: failed in 1.349943 ms: real-formula: division by a non-constant expression is unsupported
+[rcf.dispatch] virtual_subst: failed in 1.417685 ms: real-formula: division by a non-constant expression is unsupported
       x / y
-[rcf.dispatch] nra: failed in 1.117153 ms: real-formula: division by a non-constant expression is unsupported
+[rcf.dispatch] nra: failed in 1.194294 ms: real-formula: division by a non-constant expression is unsupported
       x✝ / y✝
-[rcf.dispatch] cad: failed in 0.899972 ms: real-formula: division by a non-constant expression is unsupported
+[rcf.dispatch] cad: failed in 0.908553 ms: real-formula: division by a non-constant expression is unsupported
       x / y
-[rcf.dispatch] purified: ρ₁ := x / y
-[rcf.dispatch] psatz: proved in 40.387774 ms
+[rcf.dispatch] denominators: cleared by y
+[rcf.dispatch] rcf after clearing: not applicable: it needs exactly one quantified real variable, and the goal has 2
+[rcf.dispatch] psatz: proved in 22.290355 ms
 [rcf.dispatch] shape: block [true], nested false, negated false, 1 binder(s), 0 parameter(s), non-polynomial term √(#0 ^
         2)
-[rcf.dispatch] rcf: failed in 1.518014 ms: rcf: unsupported polynomial syntax
+[rcf.dispatch] rcf: failed in 1.412164 ms: rcf: unsupported polynomial syntax
       √(x ^ 2)
 [rcf.dispatch] psatz: not applicable: the goal is not polynomial: it contains Real.sqrt
 [rcf.dispatch] virtual_subst: not applicable: the goal is not polynomial: it contains Real.sqrt
 [rcf.dispatch] nra: not applicable: the goal is not polynomial: it contains Real.sqrt
 [rcf.dispatch] cad: not applicable: the goal is not polynomial: it contains Real.sqrt
 [rcf.dispatch] purified: ρ₁ := √(x ^ 2), ρ₂ := |x|
-[rcf.dispatch] psatz: proved in 114.910243 ms
+[rcf.dispatch] psatz: proved in 110.146269 ms
 [rcf.dispatch] shape: block [true,
      true], nested false, negated false, 2 binder(s), 0 parameter(s), non-polynomial term none
 [rcf.dispatch] rcf: not allowed by `methods`
 [rcf.dispatch] psatz: not allowed by `methods`
 [rcf.dispatch] virtual_subst: not allowed by `methods`
-[rcf.dispatch] nra: proved in 47.593092 ms
+[rcf.dispatch] nra: proved in 53.694515 ms
 [rcf.dispatch] split: 3 conjuncts
 [rcf.dispatch] shape: block [true], nested false, negated false, 1 binder(s), 0 parameter(s), non-polynomial term none
-[rcf.dispatch] rcf: proved in 6.975486 ms
+[rcf.dispatch] rcf: proved in 7.425064 ms
 [rcf.dispatch] shape: block [true], nested false, negated false, 1 binder(s), 0 parameter(s), non-polynomial term none
-[rcf.dispatch] rcf: proved in 2.995857 ms
+[rcf.dispatch] rcf: proved in 3.391681 ms
 [rcf.dispatch] shape: block [true], nested false, negated false, 1 binder(s), 0 parameter(s), non-polynomial term none
-[rcf.dispatch] rcf: proved in 4.616000 ms
+[rcf.dispatch] rcf: proved in 5.011376 ms
 [rcf.dispatch] shape: block [], nested false, negated false, 0 binder(s), 0 parameter(s), non-polynomial term √2
-[rcf.dispatch] rcf: proved in 2110.547382 ms
+[rcf.dispatch] rcf: proved in 2344.433939 ms
 [rcf.dispatch] nra: pinned
 [rcf.dispatch] shape: block [], nested false, negated false, 0 binder(s), 0 parameter(s), non-polynomial term none
-[rcf.dispatch] rcf: proved in 3.863790 ms
+[rcf.dispatch] rcf: proved in 4.233833 ms
+[rcf.dispatch] shape: block [true,
+     true], nested false, negated false, 2 binder(s), 0 parameter(s), non-polynomial term none
+[rcf.dispatch] rcf: not applicable: it needs exactly one quantified real variable, and the goal has 2
+[rcf.dispatch] psatz: failed in 0.835103 ms: real-formula: division by a non-constant expression is unsupported
+      x / y
+[rcf.dispatch] virtual_subst: failed in 0.617992 ms: real-formula: division by a non-constant expression is unsupported
+      x / y
+[rcf.dispatch] nra: failed in 0.415861 ms: real-formula: division by a non-constant expression is unsupported
+      x✝ / y✝
+[rcf.dispatch] cad: failed in 0.286001 ms: real-formula: division by a non-constant expression is unsupported
+      x / y
+[rcf.dispatch] denominators: not cleared: no sign of the divisor y is known (d ≠ 0 is needed)
+[rcf.dispatch] purified: ρ₁ := x / y
+[rcf.dispatch] psatz: proved in 53.037963 ms
 RT p_univariate: []
 LIB p_univariate: [Hex.RCF.RealExpr.check_sound, Hex.RCF.check_sound, «Hex.RCF»]
 RT p_psatz: []
@@ -105,8 +120,14 @@ RT p_rational: [Hex.RealTactic.Rational.Formula.all,
 LIB p_rational: [«Hex.VirtualSubst»]
 RT p_hyp: []
 LIB p_hyp: [«Hex.VirtualSubst»]
-RT p_purifyDiv: [Hex.RealTactic.Purify.div_graph_of_ne]
-LIB p_purifyDiv: [«Hex.VirtualSubst»]
+RT p_clearDiv: [Hex.RealTactic.Denominators.div,
+ Hex.RealTactic.Denominators.eq,
+ Hex.RealTactic.Denominators.leaf,
+ Hex.RealTactic.Denominators.mul,
+ Hex.RealTactic.Denominators.mul_ne,
+ Hex.RealTactic.Denominators.num_ne,
+ Hex.RealTactic.Denominators.one_ne]
+LIB p_clearDiv: [«Hex.VirtualSubst»]
 RT p_purifySqrt: [Hex.RealTactic.Purify.abs_graph, Hex.RealTactic.Purify.sqrt_graph_of_nonneg]
 LIB p_purifySqrt: [«Hex.VirtualSubst»]
 RT p_gauss: [Hex.RealTactic.Gauss.ofParts]
@@ -119,3 +140,5 @@ RT p_coverings: []
 LIB p_coverings: [HexCoveringsTheory, «Hex.CAD», «Hex.Coverings»]
 RT p_closed: []
 LIB p_closed: [Hex.RCF.RealExpr.check_sound, Hex.RCF.check_sound, «Hex.RCF»]
+RT p_purifyDiv: [Hex.RealTactic.Purify.div_graph]
+LIB p_purifyDiv: [«Hex.VirtualSubst»]
