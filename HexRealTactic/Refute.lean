@@ -217,7 +217,9 @@ def verify (goal : MVarId)
     else unless ← isProp d.type do
       return .unverified s!"the goal depends on {← ppExpr v} : {← ppExpr d.type}, which a \
         counterexample does not assign"
-  let closure ← mkForallFVars vars body (usedLetOnly := false) (generalizeNondepLet := false)
+  -- The values and types of the locals may hold assigned metavariables, which are instantiated.
+  let closure ← instantiateMVars <|
+    ← mkForallFVars vars body (usedLetOnly := false) (generalizeNondepLet := false)
   if closure.hasFVar || closure.hasMVar then
     return .unverified "the goal depends on a local that a counterexample does not assign"
   let values ← match ← candidate g with
@@ -257,12 +259,26 @@ def verify (goal : MVarId)
   let mut satisfied := #[]
   let mut antecedents := 0
   let mut definitions := #[]
+  -- The local definitions that the instance depends on: those that occur in the target, in the
+  -- type of a local that is not a definition, or in the value of one that it depends on.
+  let mut used : Std.HashSet FVarId := {}
+  let mut uses := #[← instantiateMVars (← g.getType)]
+  for v in vars.reverse do
+    let d ← v.fvarId!.getDecl
+    if let some val := d.value? (allowNondep := true) then
+      if uses.any (·.containsFVar v.fvarId!) then
+        used := used.insert v.fvarId!
+        uses := uses.push (← instantiateMVars val) |>.push (← instantiateMVars d.type)
+    else uses := uses.push (← instantiateMVars d.type)
   for v in vars do
     let name := toString (← ppExpr v)
     match t with
     | .letE _ _ val b _ =>
       -- A local definition that the instance depends on is named with its stored value.
-      if b.hasLooseBVar 0 then definitions := definitions.push s!"{name} := {← shownTerm val}"
+      if used.contains v.fvarId! then
+        -- The value as the context states it, in terms of the earlier locals.
+        let stated := ((← v.fvarId!.getDecl).value? (allowNondep := true)).getD val
+        definitions := definitions.push s!"{name} := {← shownTerm (← instantiateMVars stated)}"
       t := b.instantiate1 val
     | .forallE n ty b _ =>
       if let some q := values[v.fvarId!]? then
@@ -378,8 +394,9 @@ def lift (goal : MVarId) (leaf refutation : Expr) : MetaM (Option Expr) := goal.
   if (← locals.anyM fun x => return (← instantiateMVars (← inferType x)).hasMVar) then
     return none
   tryCatch (withNewMCtxDepth do
-      let close (e : Expr) := mkForallFVars locals e (usedLetOnly := false)
-        (generalizeNondepLet := false)
+      let close (e : Expr) : MetaM Expr := do
+        instantiateMVars (← mkForallFVars locals e (usedLetOnly := false)
+          (generalizeNondepLet := false))
       let whole ← close target
       let part ← close leaf
       unless ← withReducible (isDefEq (← inferType refutation) (mkNot part)) do return none

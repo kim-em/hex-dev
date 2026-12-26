@@ -367,6 +367,34 @@ example : True := by
   have : ∀ x : ℝ, x + r > 3 := by rcf
   trivial
 
+/-! A definition is named when one that the instance depends on uses it, and not when only an
+unused one does. -/
+
+/--
+error: rcf: the goal is false, so no further method was tried.
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
+  virtual_subst  the closed computation is false
+Counterexample (checked by norm_num): x = 0, with r := 2, s := r + 1
+-/
+#guard_msgs in
+example : True := by
+  have r : ℝ := 2
+  have s : ℝ := r + 1
+  have : ∀ x : ℝ, x + s > 4 := by rcf
+  trivial
+
+/--
+error: rcf: the goal is false, so no further method was tried.
+  univariate  the universal sentence is false on the open cell at dyadic sample -9
+Counterexample (checked by norm_num): x = 0
+-/
+#guard_msgs in
+example : True := by
+  have r : ℝ := 2
+  have s : ℝ := r + 1
+  have : ∀ x : ℝ, x > 4 := by rcf
+  trivial
+
 /-! A goal false without a counterexample, an existential one, is verified by proving its
 negation, the residue, by `rcf`; the trace names the residue. -/
 

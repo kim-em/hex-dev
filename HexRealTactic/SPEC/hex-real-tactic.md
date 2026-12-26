@@ -625,8 +625,11 @@ recursive references to the declaration being defined, which a proof by `rcf`
 cannot use. A local definition, `let` or `have`, enters the closure with its
 stored value; a refutation of that instance also refutes the statement
 generalized over the local, and the evidence names each local definition the
-instance depends on as `name := value`, as in `Counterexample (checked by
-norm_num): x = 0, with r := 2`. A local of another type without a value, such
+instance depends on, one that occurs in the target, in the type of a local
+that is not a definition, or in the value of a definition it depends on, as
+`name := value`, as in `Counterexample (checked by norm_num): x = 0, with
+r := 2`; a value that prints longer than a shown number may be is given by its
+length. A local of another type without a value, such
 as an opaque `n : ℕ`, still leaves the verdict unverified. A method's false verdict is not trusted, including the univariate
 method's replayed refutations, which are proved for the sentence that method
 read and not for the goal with every local. Each false verdict is verified, or
@@ -686,8 +689,9 @@ handler's error with a line that begins `the goal is false`: `rcf (method := m)`
 verified, and otherwise puts it under the header `rcf: <method> reports a
 false verdict, which was not verified: <why>.`; `virtual_subst`'s remark that
 its verdict is diagnostic is dropped there. A coefficient handler's error is its own
-text: one that says the goal is false elsewhere in a line, as in `handler: the
-goal is false`, is not recognized and is reported as the handler wrote it.
+text: one whose lines neither begin with `the goal is false` nor with a
+method's verdict, as in `handler: the goal is false`, is not recognized and is
+reported as the handler wrote it.
 
 When every method fails or is skipped, the error has a header, one row per
 attempted method in dispatch order, a row per method whose shape test
