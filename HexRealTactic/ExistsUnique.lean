@@ -47,7 +47,7 @@ partial def expand (e : Expr) : MetaM Expr :=
     let p := (← expand p).consumeMData
     let n := match p with | .lam n .. => n | _ => `x
     let ex ← withLocalDeclD n α fun x => withLocalDeclD `y α fun y => do
-      let unique ← mkForallFVars #[y] (← mkArrow (p.beta #[y]) (← mkEq y x))
+      let unique ← mkForallFVars #[y] (← mkArrow (p.beta #[y]) (mkApp3 (mkConst ``Eq [u]) α y x))
       mkLambdaFVars #[x] (mkAnd (p.beta #[x]) unique)
     return .done (mkApp2 (mkConst ``Exists [u]) α ex))
 
