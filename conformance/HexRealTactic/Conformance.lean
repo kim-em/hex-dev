@@ -684,11 +684,13 @@ run_meta do
     throwError "the proof does not clear the denominators"
 
 -- `(denominators := false)` leaves the goal to purification.
-private theorem amgm1' : ∀ x : ℝ, 0 < x → x + 1 / x ≥ 2 := by rcf (denominators := false)
-#guard_msgs in
-run_meta do
-  if ← proofUses ``amgm1' ``Hex.RealTactic.Denominators.ge then
-    throwError "the denominators were cleared"
+open Lean Elab Command in
+run_cmd do
+  let texts ← messagesOf (← `(command| set_option trace.rcf.dispatch true in
+    example : ∀ x : ℝ, 0 < x → x + 1 / x ≥ 2 := by rcf (denominators := false)))
+  if texts.any (·.contains "denominators:") then throwError "the stage ran: {texts}"
+  unless texts.any (·.contains "purified:") do throwError "not purified: {texts}"
+  if texts.any (·.contains "error") then throwError "not proved: {texts}"
 
 -- A divisor of unknown sign is not cleared, and purification proves the goal from the
 -- constraint `(b ≠ 0 ∧ ρ * b = a) ∨ (b = 0 ∧ ρ = 0)`.
@@ -706,11 +708,32 @@ run_cmd do
 
 -- An order comparison needs `0 < b`; `0 ≤ b` is not enough, and purification proves
 -- `0 ≤ a / b` (`b = 0` gives `0`, `b > 0` a positive quotient).
-private theorem nonnegDivisor (a b : ℝ) (ha : 0 < a) (hb : 0 ≤ b) : 0 ≤ a / b := by rcf
-#guard_msgs in
-run_meta do
-  if ← proofUses ``nonnegDivisor ``Hex.RealTactic.Denominators.le then
-    throwError "a divisor without a positive sign was cleared"
+open Lean Elab Command in
+run_cmd do
+  let texts ← messagesOf (← `(command| set_option trace.rcf.dispatch true in
+    example (a b : ℝ) (ha : 0 < a) (hb : 0 ≤ b) : 0 ≤ a / b := by rcf))
+  unless texts.any fun t => (t.contains "denominators: not cleared: no sign of the divisor") &&
+      t.contains "(0 < d is needed)" do
+    throwError "no decline: {texts}"
+  unless texts.any (·.contains "purified:") do throwError "not purified: {texts}"
+  if texts.any (·.contains "error") then throwError "not proved: {texts}"
+
+-- A quotient only in an antecedent leaves the target with nothing to clear, and the goal goes to
+-- purification unchanged: `x / x = 1` rules out `x = 0`, where `x / x = 0`.
+example : ∀ x : ℝ, x / x = 1 → x ≠ 0 := by rcf
+
+-- The degree cap: `0 < 1 / x ^ 12` clears to degree 12, `0 < 1 / x ^ 13` would have degree 13.
+open Lean Elab Command in
+run_cmd do
+  let texts ← messagesOf (← `(command| set_option trace.rcf.dispatch true in
+    example (x : ℝ) (h : 0 < x) : 0 < 1 / x ^ 12 := by rcf (purify := false)))
+  unless texts.any fun t => t.contains "denominators: cleared by x" && t.contains "^ 12" do
+    throwError "not cleared: {texts}"
+  let texts ← messagesOf (← `(command| set_option trace.rcf.dispatch true in
+    example (x : ℝ) (h : 0 < x) : 0 < 1 / x ^ 13 := by rcf (purify := false)))
+  unless texts.any (·.contains
+      "denominators: not cleared: the cleared comparison has degree up to 13, more than 12") do
+    throwError "no decline: {texts}"
 
 -- A divisor in a comparison under an inner binder is not cleared: `∃ x, x / a = 1` holds at
 -- `x = a`, and no method reads it.
@@ -753,6 +776,9 @@ run_cmd do
     throwError "no false verdict ending dispatch: {texts}"
   unless texts.any (·.contains "After clearing denominators (by x") do
     throwError "the verdict is not on the cleared goal: {texts}"
+  -- The univariate method's verdict on the cleared goal is the last attempt.
+  if texts.any fun t => t.contains "After purification" || t.contains "ladder exhausted" then
+    throwError "attempts ran after the verdict: {texts}"
 
 end Front
 

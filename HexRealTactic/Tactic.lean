@@ -982,23 +982,29 @@ stopped attempts name. -/
 def denominators (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
     (finalAllowed decisive : Bool) (limit : Option Nat := none) :
     TacticM (Option (String × Array (Method × Row))) := do
-  unless Denominators.divides (← instantiateMVars (← getMainTarget)) do return some ("", #[])
   let saved ← saveState
   -- The clearing and the shape scan of the cleared goal run with a bounded allowance; when
   -- they fail or stop, dispatch goes on to purification.
   let cleared ← tryCatchRuntimeEx
       (capped (allowance false do
+        unless Denominators.hasDivisor (← instantiateMVars (← getMainTarget)) do return none
         traceLimit "denominators"
         let some r ← Denominators.clear (← getMainGoal) | return none
-        let s ← r.goal.withContext do shape (← r.goal.getType)
-        return some (r, s)))
+        r.goal.withContext do
+          let s ← shape (← r.goal.getType)
+          if let some a := s.atom then
+            throwError m!"denominators: the cleared goal is not polynomial: it contains \
+              {shownAtom a}"
+          return some (r, s)))
     fun e => do
       if e.isInterrupt then throw e
       saved.restore (restoreInfo := true)
       let msg ← (← addMessageContext e.toMessageData).toString
       trace[rcf.dispatch] "denominators: not cleared: {dropPrefix msg "denominators: "}"
       pure none
-  let some (r, s) := cleared | return some ("", #[])
+  let some (r, s) := cleared |
+    saved.restore (restoreInfo := true)
+    return some ("", #[])
   replaceMainGoal [r.goal]
   let head := ", ".intercalate r.divisors.toList
   trace[rcf.dispatch] "denominators: cleared by {head}"

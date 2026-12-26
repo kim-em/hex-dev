@@ -67,6 +67,10 @@ theorem div (a b da db na nb : ℝ) (ha : a * da = na) (hb : b * db = nb) (h : b
   calc a / b * (da * (b * db)) = a / b * b * (da * db) := by ring
     _ = a * da * db := by rw [div_mul_cancel₀ a h]; ring
 
+/-- A quotient by a term without a variable keeps it as a divisor of the numerator. -/
+theorem divConst (a b da na : ℝ) (ha : a * da = na) : a / b * da = na / b := by
+  rw [← ha]; ring
+
 /-- An inverse: its denominator is the numerator of its argument. -/
 theorem inv (b db nb : ℝ) (hb : b * db = nb) (h : b ≠ 0) : b⁻¹ * nb = db := by
   rw [← hb, ← mul_assoc, inv_mul_cancel₀ h, one_mul]
@@ -149,7 +153,7 @@ def divisor? (e : Expr) : Option Expr :=
 
 /-- Whether `e` has a real quotient or inverse whose divisor mentions a variable: a local or a
 variable bound in `e`'s context. -/
-def divides (e : Expr) : Bool :=
+def hasDivisor (e : Expr) : Bool :=
   (e.find? fun x => match divisor? x with
     | some b => b.hasFVar || b.hasLooseBVars
     | none => false).isSome
@@ -239,7 +243,7 @@ partial def read (s : Sign) (e : Expr) : ReadM Frac := do
   Core.checkSystem "rcf denominators"
   let one := q((1 : ℝ))
   let oneSign := mkConst (if s == .pos then ``one_pos else ``one_ne)
-  if !divides e then
+  if !hasDivisor e then
     return { num := e, den := one, proof := mkApp (mkConst ``leaf) e, sign := oneSign,
              numDeg := degree e, denDeg := 0, count := 0 }
   let e' := e.consumeMData
@@ -284,16 +288,21 @@ partial def read (s : Sign) (e : Expr) : ReadM Frac := do
                       proof := mkAppN (mkConst ``Denominators.neg) #[args[2]!, a.den, an, a.proof] }
   | some ``HPow.hPow =>
       unless args[1]!.isConstOf ``Nat do decline m!"{e} has an exponent that is not natural"
-      let some k := degree.getNatValue?' args[5]! | decline m!"{e} has a symbolic exponent"
+      let some k ← Purify.natValue? args[5]! | decline m!"{e} has an exponent that is not a literal"
       let a ← read s args[4]!
       let kQ : Q(ℕ) := toExpr k
       let (an, ad) : Q(ℝ) × Q(ℝ) := (a.num, a.den)
       return { num := q($an ^ $kQ), den := q($ad ^ $kQ),
                proof := mkAppN (mkConst ``Denominators.pow) #[args[4]!, ad, an, kQ, a.proof]
                sign := mkApp3 (mkConst (if s == .pos then ``pow_pos else ``pow_ne)) ad kQ a.sign
-               numDeg := k * a.numDeg, denDeg := k * a.denDeg, count := k * a.count }
+               numDeg := k * a.numDeg, denDeg := k * a.denDeg, count := a.count }
   | some ``HDiv.hDiv =>
       let a ← read s args[4]!
+      if !args[5]!.hasFVar && !args[5]!.hasLooseBVars then
+        -- A divisor without a variable stays: the reifiers read a quotient by a constant.
+        let (an, bt) : Q(ℝ) × Q(ℝ) := (a.num, args[5]!)
+        return { a with num := q($an / $bt),
+                        proof := mkAppN (mkConst ``divConst) #[args[4]!, bt, a.den, an, a.proof] }
       let (bt, b) ← divisorOf args[5]!
       let (an, ad, bn, bd) : Q(ℝ) × Q(ℝ) × Q(ℝ) × Q(ℝ) := (a.num, a.den, b.num, b.den)
       return { num := q($an * $bd), den := q($ad * $bn),
@@ -340,7 +349,14 @@ def comparison (p : Expr) : ReadM (Option (Expr × Expr)) := do
         if ty.isConstOf ``Real then pure (l, r) else return none
     | _, #[ty, _, l, r] => if ty.isConstOf ``Real then pure (l, r) else return none
     | _, _ => return none
-  unless divides l || divides r do return none
+  unless hasDivisor l || hasDivisor r do return none
+  -- The order of `ℝ`, under the standard instance, as the lemmas state it.
+  let order := match h with
+    | ``LE.le | ``GE.ge => some ``LE.le
+    | ``LT.lt | ``GT.gt => some ``LT.lt
+    | _ => none
+  if let some o := order then
+    unless ← Purify.standardArgs o args do decline m!"{p} is not the standard order on ℝ"
   let a ← read s l
   let b ← read s r
   if a.count + b.count > maxDivisors then
@@ -359,7 +375,7 @@ def comparison (p : Expr) : ReadM (Option (Expr × Expr)) := do
 proposition that is not read declines. -/
 partial def prop (p : Expr) : ReadM (Option (Expr × Expr)) := do
   Core.checkSystem "rcf denominators"
-  if !divides p then return none
+  if !hasDivisor p then return none
   if let some r ← comparison p then return some r
   let two (a b : Expr) (k : Expr → Expr → Expr) (congr : Name) :
       ReadM (Option (Expr × Expr)) := do
@@ -398,10 +414,13 @@ structure Result where
 quantifiers and antecedents, whose divisors have the needed sign by the context or those
 antecedents. Returns the cleared goal, with the leading binders restored, whose proof proves
 `goal`; `none` when nothing is to clear. Throws `denominators: <why>` when a divisor cannot be
-cleared or the cleared target is not polynomial. -/
+cleared, the goal has a `let`, or a division by a variable is left. -/
 def clear (goal : MVarId) : TacticM (Option Result) := do
   let target ← instantiateMVars (← goal.getType)
-  if !divides target then return none
+  if !hasDivisor target then return none
+  -- The methods read a `let` unfolded, which the degree estimate and the checks below do not.
+  if (target.find? (·.isLet)).isSome then
+    throwError "denominators: the goal has a `let`"
   -- The binders keep their names, which the report and the trace show.
   let (fvars, g) ← goal.introNP (getIntrosSize target)
   g.withContext do
@@ -413,13 +432,15 @@ def clear (goal : MVarId) : TacticM (Option Result) := do
     -- unfolding.
     unless ← isDefEq (← inferType h) (mkIff p p') do
       throwError "denominators: internal error: the equivalence states another goal"
+    try check proof catch _ =>
+      throwError "denominators: internal error: the equivalence does not type-check"
     g.assign proof
     let shown ← st.divisors.mapM fun d => return toString (← ppExpr d)
     let (_, g'') ← g'.mvarId!.revert fvars (preserveOrder := true)
-    -- The cleared goal, antecedents included, must be one the polynomial methods read.
-    let (_, seen) ← (Purify.propCollect true (← instantiateMVars (← g''.getType))).run {}
-    if let some t := seen.found[0]? then
-      throwError m!"denominators: the cleared goal is not polynomial: it contains {t}"
+    -- No division by a variable is left, antecedents included; the caller checks the rest of
+    -- the polynomial grammar with the shape scan.
+    if hasDivisor (← instantiateMVars (← g''.getType)) then
+      throwError "denominators: the cleared goal still divides by a variable"
     return some { goal := g'', divisors := shown }
 
 end Hex.RealTactic.Denominators

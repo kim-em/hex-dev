@@ -707,19 +707,24 @@ and tries the methods of the dispatch order, those that `methods` allows and
 the shape of the cleared goal admits, on the cleared goal. If none proves
 it, purification runs on the goal as stated, as below.
 
-The leading quantifiers and antecedents of the target are introduced, its
-comparisons outside binders are cleared, and the introduced locals are
-reverted, so the cleared goal has the quantifier shape of the goal. Each
-side `e` of a real comparison is read into a numerator `n` and a denominator
-`d`, products of subterms of `e`, with a proof of `e * d = n`, one lemma per
-operation (`Denominators.add`, `sub`, `mul`, `neg`, `pow`, `div`, `inv`, and
-`addSame`, `subSame` for two terms with the same denominator, which keep it).
-A term with no such divisor is its own numerator, with denominator `1`.
-Nothing is expanded: the methods' reifiers read the products. A comparison
-`l ≤ r`, `<`, `≥`, `>` needs `0 < b` for each divisor `b`, and then becomes
-`nl * dr ≤ nr * dl` by `div_le_div_iff₀` or `div_lt_div_iff₀`
-(`Denominators.le`, `lt`, `ge`, `gt`); `=` and `≠` need `b ≠ 0`, by
-`div_eq_div_iff` (`Denominators.eq`, `ne`). The sign of a divisor comes from
+The leading `∀` binders and antecedents of the target are introduced (a
+leading `∃` is not), its comparisons outside binders are cleared, and the
+introduced locals are reverted, so the cleared goal has the quantifier shape
+of the goal. Each side `e` of a real comparison is read into a numerator `n`
+and a denominator `d`, products of subterms of `e`, with a proof of
+`e * d = n`, one lemma per operation (`Denominators.add`, `sub`, `mul`, `neg`,
+`pow`, `div`, `inv`, `addSame` and `subSame` for two terms with the same
+denominator, which keep it, and `divConst` for a quotient by a term without a
+variable, which stays in the numerator). A term with no division by a
+variable is its own numerator, with denominator `1`. Nothing is expanded: the
+methods' reifiers read the products. With `l * dl = nl` and `r * dr = nr`, an
+order comparison needs `0 < b` for each divisor `b`, and `l ≤ r` becomes
+`nl * dr ≤ nr * dl` by `div_le_div_iff₀` and `l < r` becomes
+`nl * dr < nr * dl` by `div_lt_div_iff₀` (`Denominators.le`, `lt`; `ge` and
+`gt` state `l ≥ r` and `l > r` as `nr * dl ≤ nl * dr` and
+`nr * dl < nl * dr`); `l = r` and `l ≠ r` need `b ≠ 0`, and become
+`nl * dr = nr * dl` and its negation by `div_eq_div_iff`
+(`Denominators.eq`, `ne`). The sign of a divisor comes from
 a hypothesis or an introduced antecedent, or from `positivity`
 (`Purify.pos`, `Purify.nonzero`). The step is an equivalence through the
 connectives (`and_congr`, `or_congr`, `not_congr`, `imp_congr`,
@@ -734,14 +739,18 @@ The step declines, and dispatch goes on to purification with only a
 a divisor has no known sign of the kind needed (`0 ≤ b`, `b < 0` or `b ≠ 0`
 alone do not clear an order comparison), when a divisor to clear is in a
 comparison under a binder inside the goal or in a proposition it does not
-read, when an operation is not the standard one on `ℝ`, when the cleared goal
-is still not polynomial, antecedents included (another non-polynomial term,
-or a quotient in a hypothesis that the reverting brought back), or above the
-caps. A comparison may clear at most `maxDivisors = 8` divisor occurrences,
-and its cleared degree, estimated from the expression trees, may be at most
-`maxDegree = 12`: the cleared degree is the degree of the numerators plus
-the sum of the degrees of the divisors, which equals the degree of the least
-common denominator when the distinct divisors are coprime. The clearing and
+read, when an operation or an order is not the standard one on `ℝ`, when
+the goal has a `let`, when the cleared goal is still not polynomial by the
+shape scan or still divides by a variable, antecedents included (another
+non-polynomial term, or a quotient in an antecedent that the reverting
+brought back), or above the caps. A comparison may clear at most
+`maxDivisors = 8` occurrences of a quotient or inverse by a variable, and
+its estimated degree may be at most `maxDegree = 12`. The estimate is
+`max (deg nl + deg dr) (deg nr + deg dl)`, the degrees read from the
+expression trees of the numerators and denominators built: each quotient
+contributes the degree of its divisor's numerator to the denominator, so
+repeated divisors count once only where `addSame` or `subSame` merges
+them. The clearing and
 the shape scan of the cleared goal run with a bounded allowance, and each
 attempt with what is left of the call's budget, as in § Dispatch; under
 `maxHeartbeats 0` the last attempt on the cleared goal is the final one only
