@@ -22,16 +22,17 @@ set_option rcf.times false
 /-! ## A false goal under hypotheses
 
 `nra` finds a counterexample that satisfies every hypothesis it reads, and the report names it.
-With hypotheses in the context, dispatch does not stop at one method's false verdict. -/
+With hypotheses in the context, dispatch does not stop at one method's false verdict; the report
+says that the goal is false once the counterexample checks on the goal as stated. -/
 
 /--
-error: rcf: no method proved the goal.
+error: rcf: the goal is false.
   psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
-  virtual_subst  the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
+  virtual_subst  the closed computation is false
   nra            the goal is false; the search found a counterexample: p = -2, t1 = -1, t2 = -3/4
   cad            the goal is false for some value of the parameters
   univariate     not applicable: it needs exactly one quantified real variable, and the goal has 0
-The goal may be false: nra reports a false verdict under the hypotheses it reads. With hypotheses or hints, `rcf` does not take one method's false verdict as final.
+Counterexample (checked by norm_num): p = -2, t1 = -1, t2 = -3/4 (satisfies hp, h)
 -/
 #guard_msgs in
 example (p t1 t2 : ℝ) (hp : p < -1) (h : t1 < t2) : (-p) * t1 < (1 - p) * t2 := by rcf
@@ -209,10 +210,117 @@ example : ∃ x y : ℝ, x ^ 9 = 2 ∧ y ^ 8 = 3 := by rcf
 
 /--
 error: rcf: the goal is false, so no further method was tried.
-  virtual_subst  the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
+  virtual_subst  the closed computation is false
+Its negation is proved (checked by rcf).
 -/
 #guard_msgs in
 example : ∃ x y : ℝ, x * x + y * y < 0 := by rcf
+
+/-! ## A false verdict is reported only when it is verified
+
+`rcf` says that a goal is false only when the negation of its closure is kernel-checked. Here the
+methods' false verdicts on the purified goal come from compiled computations, and the
+counterexample of `nra`'s search is checked by `norm_num` on the statement as written, where
+`-1 / 0 = 0`. -/
+
+/--
+error: rcf: the goal is false.
+  psatz          division by a non-constant expression is unsupported
+                   x / y
+  virtual_subst  division by a non-constant expression is unsupported
+                   x / y
+  nra            division by a non-constant expression is unsupported
+                   x / y
+  cad            division by a non-constant expression is unsupported
+                   x / y
+  univariate     not applicable: it needs exactly one quantified real variable, and the goal has 0
+After purification (ρ₁ := x / y):
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
+  virtual_subst  branch y = 0 (1 of 2 branches proved before it): the formula it read from the purified goal is false, which does not decide the goal
+  nra            branch y = 0 (1 of 2 branches proved before it): the formula it read from the purified goal is false, which does not decide the goal
+  cad            branch y = 0 (1 of 2 branches proved before it): the formula it read from the purified goal is false, which does not decide the goal
+Counterexample (checked by norm_num): x = -1, y = 0
+-/
+#guard_msgs in
+example (x y : ℝ) : (x / y) * y = x := by rcf
+
+/-- Check the goal `p x` over a real local `x`, for `p` elaborated from `stx`, at `x = q`
+(`Refute.verify`), proving no residue, and log the outcome. -/
+private meta def checkAt (stx : Lean.Term) (q : Rat) : Lean.Elab.Tactic.TacticM Unit := do
+  let p ← Lean.Elab.Term.elabTermAndSynthesize stx none
+  Lean.Meta.withLocalDeclD `x (Lean.mkConst ``Real) fun x => do
+    let g ← Lean.Meta.mkFreshExprSyntheticOpaqueMVar (p.beta #[x])
+    let values : Std.HashMap Lean.FVarId Rat := ({} : Std.HashMap _ _).insert x.fvarId! q
+    let o ← Refute.verify g.mvarId! (fun _ => pure (.ok values)) fun _ => pure false
+    Lean.logInfo m!"{if o.isVerified then "verified" else "not verified"}: {o.text}"
+
+/-! A candidate that refutes a weakened goal need not refute the goal. With the defining
+constraint of `ρ := x / x` dropped, `ρ ≤ 1` fails at `x = 0`, `ρ = 2`; but `0 / 0 = 0`, so
+`x / x ≤ 1` holds there, and the check fails. So with `ρ := √x` in `ρ ^ 2 ≤ |x|` at `x = -1`,
+since `√(-1) = 0`. A value that does refute the goal checks. -/
+
+/--
+info: not verified: a candidate counterexample, x = 0, did not check: norm_num could not prove ¬0 / 0 ≤ 1
+-/
+#guard_msgs in
+set_option linter.unusedTactic false in
+example : True := by
+  run_tac do checkAt (← `(fun x : ℝ => x / x ≤ 1)) 0
+  trivial
+
+/--
+info: not verified: a candidate counterexample, x = -1, did not check: norm_num could not prove ¬√(-1) ^ 2 ≤ |(-1)|
+-/
+#guard_msgs in
+set_option linter.unusedTactic false in
+example : True := by
+  run_tac do checkAt (← `(fun x : ℝ => Real.sqrt x ^ 2 ≤ |x|)) (-1)
+  trivial
+
+/--
+info: verified: Counterexample (checked by norm_num): x = -1
+-/
+#guard_msgs in
+set_option linter.unusedTactic false in
+example : True := by
+  run_tac do checkAt (← `(fun x : ℝ => Real.sqrt (x ^ 2) = x)) (-1)
+  trivial
+
+/-! Inside the proof of a residue no counterexample is checked, so that the check never runs
+inside itself; the trace says so. -/
+
+/--
+info: not verified: no counterexample is checked inside the proof of a residue
+---
+trace: [rcf.dispatch] refute: not run inside the proof of a residue
+-/
+#guard_msgs in
+set_option trace.rcf.dispatch true in
+set_option linter.unusedTactic false in
+example : True := by
+  run_tac do Refute.asResidue (checkAt (← `(fun x : ℝ => Real.sqrt (x ^ 2) = x)) (-1))
+  trivial
+
+/-! A goal false without a counterexample, an existential one, is verified by proving its
+negation, the residue, by `rcf`; the trace names the residue. -/
+
+open Lean Elab Command in
+/-- The messages of `cmd`, which is elaborated and then rolled back. -/
+private meta def messagesOf (cmd : TSyntax `command) : CommandElabM (List String) := do
+  let saved ← get
+  elabCommand cmd
+  let texts ← (← get).messages.toList.mapM (·.toString)
+  set saved
+  return texts
+
+open Lean Elab Command in
+run_cmd do
+  let texts ← messagesOf (← `(command| set_option trace.rcf.dispatch true in
+    example : ∃ x : ℝ, x * x < 0 := by rcf))
+  unless texts.any (·.contains "refute: the residue ¬∃ x, x * x < 0 is tried by rcf") do
+    throwError "the proof of the residue is not traced: {texts}"
+  unless texts.any (·.contains "Its negation is proved (checked by rcf).") do
+    throwError "the goal is not reported false: {texts}"
 
 /-! ## A comparison that is not real, under an antecedent that purification introduces
 

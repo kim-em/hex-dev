@@ -206,10 +206,10 @@ error: rcf: no method proved the goal.
 example (a : ℝ) (h : a = 2) : ∀ _ : RealAt a, False := by rcf (methods := [.rcf])
 
 /--
-error: rcf: no method proved the goal.
+error: rcf: the goal is false.
   univariate  the universal sentence is false on the sole open cell at dyadic sample 0
   not allowed by `methods`: psatz, virtual_subst, nra, cad
-The goal may be false: univariate reports a false verdict under the hypotheses it reads. With hypotheses or hints, `rcf` does not take one method's false verdict as final.
+Counterexample (checked by norm_num): a = 2 (satisfies h)
 -/
 #guard_msgs in
 example (a : ℝ) (h : a = 2) : a > 3 := by rcf (methods := [.rcf])
@@ -420,7 +420,7 @@ example : ∀ x : ℝ, x ^ 2 + 1 / (Real.pi - Real.pi) ≥ 0 := by rcf (methods 
 -- `1 / (1 / (π - π))` is `0` under total division, so this goal is false. The univariate
 -- refusal is final: it is no retryable failure to separate the divisor from zero.
 /--
-error: rcf: no method proved the goal.
+error: rcf: the goal is false.
   univariate     original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf
   psatz          not applicable: the goal is not polynomial: it contains Real.pi
   virtual_subst  not applicable: the goal is not polynomial: it contains Real.pi
@@ -431,7 +431,7 @@ After purification (ρ₁ := Real.pi, ρ₂ := 1 / (ρ₁ - ρ₁), ρ₃ := 1 /
   virtual_subst  branch ρ₁ - ρ₁ = 0, ρ₂ = 0 (3 of 4 branches proved before it): the formula it read from the purified goal is false, which does not decide the goal
   nra            branch ρ₁ - ρ₁ = 0, ρ₂ = 0 (3 of 4 branches proved before it): the formula it read from the purified goal is false, which does not decide the goal
   cad            branch ρ₁ - ρ₁ = 0, ρ₂ = 0 (3 of 4 branches proved before it): the formula it read from the purified goal is false, which does not decide the goal
-Try: state what the proof needs about the purified terms as hypotheses, with `have`, and run `rcf` again without hints: the methods then use them, purified with the goal.
+Counterexample (checked by norm_num): x = 0
 -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + 1 / (1 / (Real.pi - Real.pi)) > 0 := by rcf
@@ -442,7 +442,7 @@ example : ∀ x : ℝ, x + 1 / (0 : ℝ) + Real.sqrt 2 > x := by rcf
 
 -- When no method proves the goal, the univariate row is the zero-divisor refusal with its hint.
 /--
-error: rcf: no method proved the goal.
+error: rcf: the goal is false.
   univariate     original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf
   psatz          not applicable: the goal is not polynomial: it contains √2
   virtual_subst  not applicable: the goal is not polynomial: it contains √2
@@ -453,7 +453,7 @@ After purification (ρ₁ := 0⁻¹, ρ₂ := √2):
   virtual_subst  branch 0 = 0 (1 of 2 branches proved before it): the formula it read from the purified goal is false, which does not decide the goal
   nra            branch 0 = 0 (1 of 2 branches proved before it): the formula it read from the purified goal is false, which does not decide the goal
   cad            branch 0 = 0 (1 of 2 branches proved before it): the formula it read from the purified goal is false, which does not decide the goal
-Try: state what the proof needs about the purified terms as hypotheses, with `have`, and run `rcf` again without hints: the methods then use them, purified with the goal.
+Counterexample (checked by norm_num): x = 0
 -/
 #guard_msgs in
 example : ∀ x : ℝ, x + (0 : ℝ)⁻¹ + Real.sqrt 2 < x := by rcf
@@ -505,8 +505,10 @@ length: the decimal conversion of this `2 ^ 21`-bit sample is quadratic, takes m
 not poll. -/
 
 /--
-error: rcf: the goal is false, so no further method was tried.
+error: rcf: no method proved the goal.
   univariate  the universal sentence is false on the open cell at dyadic sample ≈ -9.0886e631305 (2097154-bit integer)
+  not allowed by `methods`: psatz, virtual_subst, nra, cad
+The goal may be false: univariate reports a false verdict, which was not verified: the check ran out of heartbeats.
 -/
 #guard_msgs in
 example : ∀ x : ℝ, x + Real.sqrt ((Real.sqrt 4 ^ 256) ^ 256) ^ 64 ≥ 0 := by
@@ -525,8 +527,10 @@ example : ∀ x : ℝ, x ∈ Set.Ioc (0 : ℝ) (Real.sqrt ((Real.sqrt 4 ^ 256) ^
 
 -- So are the endpoints of a root cell.
 /--
-error: rcf: the goal is false, so no further method was tried.
+error: rcf: no method proved the goal.
   univariate  the universal sentence is false on the root cell isolated in (≈ -9.0886e631305 (2097154-bit integer), ≈ 9.0886e631305 (2097154-bit integer)]
+  not allowed by `methods`: psatz, virtual_subst, nra, cad
+The goal may be false: univariate reports a false verdict, which was not verified: the check ran out of heartbeats.
 -/
 #guard_msgs in
 example : ∀ x : ℝ, x ≠ Real.sqrt ((Real.sqrt 4 ^ 256) ^ 256) ^ 64 := by

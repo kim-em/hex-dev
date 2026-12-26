@@ -754,14 +754,21 @@ error: rcf: conjunct 2 of 3 is false, so the goal is false:
   ∀ (x : ℝ), x ^ 2 > 0
 rcf: the goal is false, so no further method was tried.
   univariate  the universal sentence is false on the root cell isolated in (-2, 2]
+Counterexample (checked by norm_num): x = 0
 -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + 1 > 0 ∧ x ^ 2 > 0 ∧ x ^ 2 + 2 > 0 := by rcf
 
--- A conjunct with a quantifier of its own, here `∃`, leaves the goal whole.
+-- A conjunct with a quantifier of its own, here `∃`, leaves the goal whole. Its false verdicts are
+-- not verified, since no counterexample search reads a quantifier inside the goal.
 /--
-error: rcf: the goal is false, so no further method was tried.
-  virtual_subst  the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
+error: rcf: no method proved the goal.
+  virtual_subst  the closed computation is false
+  cad            the goal is false
+  univariate     not applicable: it needs exactly one quantified real variable, and the goal has 2
+  psatz          not applicable: it needs one block of `∀` quantifiers
+  nra            not applicable: it needs one block of quantifiers that are all `∀` or all `∃`
+The goal may be false: cad reports a false verdict, which was not verified: no counterexample search reads a goal with a quantifier inside.
 -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + 1 > 0 ∧ ∃ y : ℝ, y * y < x := by rcf
@@ -772,22 +779,24 @@ error: rcf: conjunct 3 of 3 is false, so the goal is false:
   ∀ (x y : ℝ), y ^ 2 > 0
 rcf: the goal is false, so no further method was tried.
   psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
-  virtual_subst  the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
+  virtual_subst  the closed computation is false
+Counterexample (checked by norm_num): x = 0, y = 0
 -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + 1 > 0 ∧ ∀ y : ℝ, (x - y) ^ 2 ≥ 0 ∧ y ^ 2 > 0 := by rcf
 
--- With a hypothesis, a conjunct's false verdict does not decide it, and the head says so.
+-- With a hypothesis, a conjunct's false verdict decides it once its counterexample checks, and
+-- the head says so.
 /--
-error: rcf: conjunct 2 of 2 is not proved:
+error: rcf: conjunct 2 of 2 is false, so the goal is false:
   ∀ (x : ℝ), x ^ 2 > a
-rcf: no method proved the goal.
+rcf: the goal is false.
   psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
-  virtual_subst  the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
+  virtual_subst  the closed computation is false
   nra            the goal is false; the search found a counterexample: a = 1, x = 0
   cad            the goal is false for some value of the parameters
   univariate     not applicable: the goal mentions 1 real variable(s) of the local context
-The goal may be false: nra reports a false verdict under the hypotheses it reads. With hypotheses or hints, `rcf` does not take one method's false verdict as final.
+Counterexample (checked by norm_num): a = 1, x = 0 (satisfies _h)
 -/
 #guard_msgs in
 example (a : ℝ) (_h : a > 0) : ∀ x : ℝ, x ^ 2 + a > 0 ∧ x ^ 2 > a := by rcf

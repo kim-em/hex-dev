@@ -226,10 +226,13 @@ example : ∃ x : ℝ, x * x < 0 := by rcf (method := .nra)
 #guard_msgs in
 example : ∃ x : ℝ, x * x < 0 := by rcf (method := .cad)
 
--- `cad`'s false verdict, checked by a certificate of its answer, stops dispatch.
+-- `cad`'s false verdict, from its compiled checker, is not verified: no counterexample search
+-- reads a goal with a quantifier inside, so the goal is not reported false.
 /--
-error: rcf: the goal is false, so no further method was tried.
+error: rcf: no method proved the goal.
   cad  the goal is false
+  not allowed by `methods`: univariate, psatz, virtual_subst, nra
+The goal may be false: cad reports a false verdict, which was not verified: no counterexample search reads a goal with a quantifier inside.
 -/
 #guard_msgs in
 example : ∀ x : ℝ, ∃ y : ℝ, x * y = 1 ∧ x * x > 2 := by rcf (methods := [.cad])

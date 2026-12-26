@@ -354,9 +354,9 @@ run_meta do
 #guard_msgs (substring := true) in
 example : ∀ x : ℝ, x ^ 2 > 1 := by rcf
 
--- A hint keeps the false verdict from ending dispatch (line 359), so the report is the
--- all-failed one (lines 388–394).
-/-- error: rcf: no method proved the goal -/
+-- A hint keeps the false verdict from ending dispatch (line 359), so every method runs; the
+-- report says that the goal is false once a counterexample checks on the goal as stated.
+/-- error: rcf: the goal is false. -/
 #guard_msgs (substring := true) in
 example : ∀ x : ℝ, x ^ 2 > 1 := by rcf [show (0 : ℝ) ≤ 1 by norm_num]
 
@@ -527,9 +527,10 @@ run_meta do
 
 -- The pass is visible in a counterexample (lines 464–467): in `∀ x y, x = 0 → y = 0` the
 -- equation eliminates `x`, so `nra`'s false verdict names a model of the surviving `y` only. The
--- goal is false at `x = 0`, `y = 1`, and the verdict ends dispatch (§ Dispatch, line 445). The
--- SPEC promises the names; the check also relies on the model printing each coordinate as a
--- `y = ` or `x = ` fragment.
+-- goal is false at `x = 0`, `y = -1`, and the verdict ends dispatch (§ Dispatch, line 445) once
+-- the counterexample, which assigns every variable of the goal, checks. The SPEC promises the
+-- names; the check also relies on the model printing each coordinate as a `y = ` or `x = `
+-- fragment.
 open Lean Elab Command in
 run_cmd do
   let saved ← get
@@ -538,8 +539,11 @@ run_cmd do
   set saved
   unless texts.any (·.contains "rcf: the goal is false, so no further method was tried.") do
     throwError "no false verdict ending dispatch: {texts}"
-  unless texts.any (·.contains "y = ") do throwError "the survivor `y` is not named: {texts}"
-  if texts.any (·.contains "x = ") then throwError "the eliminated `x` is named: {texts}"
+  let rows := (texts.flatMap (·.splitOn "\n")).filter (·.contains "search found a counterexample")
+  unless rows.any (·.contains "y = ") do throwError "the survivor `y` is not named: {texts}"
+  if rows.any (·.contains "x = ") then throwError "the eliminated `x` is named: {texts}"
+  unless texts.any (·.contains "Counterexample (checked by norm_num): x = 0, y = ") do
+    throwError "the counterexample does not assign the eliminated `x`: {texts}"
 
 -- The constraint of a purified `|x|` is a disjunction of equations, which splits the goal
 -- (lines 477–486): on each side `|x|² = x²`.
@@ -775,15 +779,17 @@ run_cmd do
     throwError "no decline: {texts}"
 
 -- The cleared goal is equivalent to the goal, so its false verdict is reported as one about the
--- goal: for `a > 0`, `1 / a ≤ 0` is `1 ≤ 0 * a`, false at `a = 1`.
+-- goal: for `a > 0`, `1 / a ≤ 0` is `1 ≤ 0 * a`, false at `a = 1`, and the counterexample checks.
 open Lean Elab Command in
 run_cmd do
   let texts ← messagesOf (← `(command|
     example (a : ℝ) (ha : 0 < a) : 1 / a ≤ 0 := by rcf (purify := false)))
   unless texts.any (·.contains "After clearing denominators (by a") do
     throwError "no cleared attempts: {texts}"
-  unless texts.any (·.contains "The goal may be false: nra reports a false verdict") do
+  unless texts.any (·.contains "rcf: the goal is false.") do
     throwError "no false verdict: {texts}"
+  unless texts.any (·.contains "Counterexample (checked by norm_num): a = ") do
+    throwError "no counterexample: {texts}"
 
 -- With no hypothesis the sign `0 < x² + 1` is the divisor's own, and the false verdict on the
 -- cleared goal ends dispatch: `1 / (x² + 1) > 1` is `x² + 1 < 1`, false at every `x`.

@@ -103,6 +103,7 @@ error: rcf: the goal is false, so no further method was
   univariate  the existential sentence is false.
   Every relevant decomposition cell was checked and
   found false, so there is no witness
+Its negation is proved (checked by rcf).
 -/
 #guard_msgs (whitespace := lax) in
 example : ∃ x : ℝ, x * x < 0 := by

@@ -62,6 +62,7 @@ example : (∃ x : ℝ, x = 0) ∧ (1 : ℝ) < 2 := by
 /--
 error: rcf: the goal is false, so no further method was tried.
   nra  the goal is false; the search found a counterexample: y = -1
+Counterexample (checked by norm_num): x = 0, y = -1
 -/
 #guard_msgs in
 example : ∀ x y : ℝ, x = 0 → y = 0 := by rcf (methods := [.nra])
@@ -69,6 +70,7 @@ example : ∀ x y : ℝ, x = 0 → y = 0 := by rcf (methods := [.nra])
 /--
 error: rcf: the goal is false, so no further method was tried.
   nra  the goal is false; the search found a counterexample: u = 1/2
+Counterexample (checked by norm_num): u = 1/2, v = 1/2, w = 1/2
 -/
 #guard_msgs in
 example : ∀ u v w : ℝ, u + v = 1 → w = v → u * w ≤ 0 := by rcf (methods := [.nra])
@@ -77,6 +79,7 @@ example : ∀ u v w : ℝ, u + v = 1 → w = v → u * w ≤ 0 := by rcf (method
 /--
 error: rcf: the goal is false, so no further method was tried.
   nra  the goal is false; the search found a counterexample: y = -1
+Counterexample (checked by norm_num): x = 0, z = 0, y = -1
 -/
 #guard_msgs in
 example : ∀ x z y : ℝ, x = 0 → y = 0 := by rcf (methods := [.nra])
@@ -88,13 +91,13 @@ example (a b : ℝ) : a ≤ max a b ∧ min a b ≤ b := by rcf (methods := [.ca
 
 -- The first branch that fails is named, with the number proved before it.
 /--
-error: rcf: no method proved the goal.
+error: rcf: the goal is false.
   nra  unsupported polynomial expression: `abs` is not a polynomial operation
          |x|
   not allowed by `methods`: univariate, psatz, virtual_subst, cad
 After purification (ρ₁ := |x|):
   nra  branch x < 0 (1 of 2 branches proved before it): the formula it read from the purified goal is false, which does not decide the goal
-Try: state what the proof needs about the purified terms as hypotheses, with `have`, and run `rcf` again without hints: the methods then use them, purified with the goal.
+Counterexample (checked by norm_num): x = -1
 -/
 #guard_msgs in
 example (x : ℝ) : |x| = x := by rcf (methods := [.nra])
@@ -102,10 +105,10 @@ example (x : ℝ) : |x| = x := by rcf (methods := [.nra])
 -- A second hypothesis of a type already split does not take the place of another disjunction:
 -- the failing branch is the one where `z < 0`, so `h₂` was split.
 /--
-error: rcf: no method proved the goal.
+error: rcf: the goal is false.
   nra  branch 0 ≤ x, z < 0 (1 of 4 branches proved before it): the goal is false; the search found a counterexample: y = 1, w = 1
   not allowed by `methods`: univariate, psatz, virtual_subst, cad
-The goal may be false: nra reports a false verdict under the hypotheses it reads. With hypotheses or hints, `rcf` does not take one method's false verdict as final.
+Counterexample (checked by norm_num): x = 0, y = 0, z = -1, w = 1 (satisfies h₁, h₁', h₂)
 -/
 #guard_msgs in
 example (x y z w : ℝ) (h₁ h₁' : (0 ≤ x ∧ y = x) ∨ (x < 0 ∧ y = -x))
