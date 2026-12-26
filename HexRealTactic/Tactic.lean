@@ -1029,10 +1029,11 @@ def denominators (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
   trace[rcf.dispatch] "denominators: cleared by {head}"
   -- Under a nonzero limit, when purification follows, the attempts get half of what is left above
   -- the point where `spent` holds, so that they leave purification more than that point.
-  let half : Option Nat ← do
-    let some n ← left? | pure none
-    unless purifies do return none
-    pure (some ((n - (← readThe Core.Context).maxHeartbeats / 1000) / 2))
+  let half : Option Nat ← match ← left? with
+    | some n =>
+        if purifies then pure (some ((n - (← readThe Core.Context).maxHeartbeats / 1000) / 2))
+        else pure none
+    | none => pure none
   -- A half below the kernel's unit of `1000` is spent: no attempt starts.
   let short := half.any (· < 1000)
   let limit := (half.filter (· ≥ 1000)) <|> limit
