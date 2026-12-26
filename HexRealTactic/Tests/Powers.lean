@@ -59,7 +59,8 @@ example : ∀ x : ℝ, @LT.lt Line etaLT (0 : ℝ) (x ^ 2 + (3 : ℝ) ^ (8202 : 
 -- which normalization squares without charging the limit, so `psatz` and virtual substitution
 -- reach the goal, and virtual substitution finds it false.
 /--
-error: virtual_subst: the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
+error: virtual_subst: the closed computation is false
+Counterexample (checked by norm_num): x = a rational of 262146 bits near -2^262144, too large to print
 -/
 #guard_msgs in
 example : ∀ x : ℝ, x + (((2 : ℝ) ^ 64) ^ 64) ^ 64 ≥ 0 := by rcf (method := .virtualSubst)

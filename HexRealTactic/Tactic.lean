@@ -1164,19 +1164,16 @@ def pinned (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Exp
 
 /-- The front-end: run the pinned method, or try the applicable allowed methods in order.
 
-A method's false verdict decides the goal under the hypotheses that method used, and the methods
-use different hypotheses. Dispatch therefore stops at a false verdict only when there are no
-hints and the local context does not constrain the goal's variables (`constrained`), so that
-every method decides the same sentence, and only when the verdict is verified: `Refute.check`
-proves the goal's negation from a counterexample, with a kernel-checked proof. An unverified false verdict is a failure like any other. When no method proves
-the goal, the report says that the goal is false only when it is verified. `Refute.check` runs at
-most once per call, and a residue that it leaves is proved by dispatch itself, inside which no
-check runs (`Refute.asResidue`). -/
+A method's false verdict decides the goal under the hypotheses that method used, and the methods use
+different hypotheses. Dispatch therefore stops at a false verdict only when there are no hints and
+the local context does not constrain the goal's variables (`constrained`), so that every method
+decides the same sentence, and only when the verdict is verified: `Refute.check` proves the goal's
+negation from a counterexample, with a kernel-checked proof. An unverified false verdict is a
+failure like any other. When no method proves the goal, the report says that the goal is false only
+when it is verified. `Refute.check` runs at most once per call, and a residue that it leaves is
+proved by dispatch itself, inside which no check runs (`Refute.asResidue`). -/
 partial def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
     TacticM Unit := do
-  if cfg.method != .auto then
-    trace[rcf.dispatch] "{cfg.method.name}: pinned"
-    return ← pinned cfg.method cfg stx hints
   let goal ← getMainGoal
   -- A residue of the check is proved by dispatch on it, with what is left of the check's budget:
   -- with every method when a real quantifier is left, and otherwise, for a closed instance, with
@@ -1187,22 +1184,42 @@ partial def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
       counterexample inside it"
     let goals ← getGoals
     setGoals [g]
+    -- A closed residue reaches the univariate method as a closed goal (`notApplicable`).
     let cfg' := if quantified then { cfg with method := .auto }
-      else { cfg with method := .auto, methods := [.rcf] }
-    -- Running out of heartbeats ends the check (`refuted`), which reports it as such.
-    let ok ← tryCatchRuntimeEx
-        (do Refute.asResidue (dispatch cfg' stx none); pure true)
-      fun e => do
-        if e.isInterrupt || e.isMaxHeartbeat then throw e
-        pure false
-    setGoals goals
-    return ok
+      else { cfg with method := .auto, methods := [.rcf], purify := true }
+    -- Running out of heartbeats ends the check (`refuted`), which reports it as such; a method's
+    -- timeout inside the residue's dispatch is one of its rows, and the residue is not proved.
+    try
+      tryCatchRuntimeEx
+          (do Refute.asResidue (dispatch cfg' stx none); pure true)
+        fun e => do
+          if e.isInterrupt || e.isMaxHeartbeat then throw e
+          pure false
+    finally setGoals goals
   let outcome ← IO.mkRef (none : Option Refute.Outcome)
   let refute : TacticM Refute.Outcome := do
     if let some o ← outcome.get then return o
     let o ← refuted goal residue
     outcome.set (some o)
     return o
+  -- A pinned method's false verdict is verified as dispatch's is: the method's error is kept,
+  -- with the evidence when it is verified, and under a header saying that it was not otherwise.
+  if cfg.method != .auto then
+    trace[rcf.dispatch] "{cfg.method.name}: pinned"
+    let saved ← saveState
+    return ← tryCatch (pinned cfg.method cfg stx hints) fun e => do
+      let text ← (← addMessageContext e.toMessageData).toString
+      unless falseVerdicts.any (text.startsWith ·) do throw e
+      -- `virtual_subst`'s own error calls its verdict diagnostic; here it is verified or not.
+      let tail := "; the goal is not proved (a false verdict is diagnostic only)"
+      let parts := text.splitOn tail
+      let report ← if parts.length > 1 then pure m!"{"".intercalate parts}"
+        else addMessageContext e.toMessageData
+      saved.restore
+      match ← refute with
+      | .verified line => throwErrorAt e.getRef m!"{report}\n{line}"
+      | .unverified why => throwErrorAt e.getRef m!"rcf: {cfg.method.label} reports a false \
+          verdict, which was not verified: {why}.{indentD report}"
   -- The shape scan precedes every attempt. Under `maxHeartbeats 0` it runs without a limit, as
   -- a bound here could end dispatch before the final attempt. A fixed limit reached by unfolding
   -- here is reported as `rcf`'s own.

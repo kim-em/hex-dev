@@ -205,26 +205,47 @@ example (K t1 t2 t3 t4 t5 x : ℝ) (hK₁ : 1 < K) (hKφ : K < t2) (hA₁ : t3 �
 
 /-! ## Pinning and restricting the method
 
-A pinned method runs even where the shape pass would skip it, and its own error is reported
-verbatim. Each method's false verdict below has its own wording, so each test shows that its
-method, and only it, ran. -/
+A pinned method runs even where the shape pass would skip it, and its own error is reported,
+with the evidence when its false verdict is verified. Each method's false verdict below has its
+own wording, so each test shows that its method, and only it, ran. -/
 
-/-- error: rcf: the existential sentence is false. Every relevant decomposition
-cell was checked and found false, so there is no witness -/
+/--
+error: rcf: the existential sentence is false. Every relevant decomposition
+cell was checked and found false, so there is no witness
+Its negation is proved (checked by rcf).
+-/
 #guard_msgs in
 example : ∃ x : ℝ, x * x < 0 := by rcf (method := .rcf)
 
-/-- error: virtual_subst: the closed computation is false; the goal is not proved (a false verdict is diagnostic only) -/
+/--
+error: virtual_subst: the closed computation is false
+Its negation is proved (checked by rcf).
+-/
 #guard_msgs in
 example : ∃ x : ℝ, x * x < 0 := by rcf (method := .virtualSubst)
 
-/-- error: nra: the goal is false; the formula has no real solution -/
+/--
+error: nra: the goal is false; the formula has no real solution
+Its negation is proved (checked by rcf).
+-/
 #guard_msgs in
 example : ∃ x : ℝ, x * x < 0 := by rcf (method := .nra)
 
-/-- error: cad: the goal is false -/
+/--
+error: cad: the goal is false
+Its negation is proved (checked by rcf).
+-/
 #guard_msgs in
 example : ∃ x : ℝ, x * x < 0 := by rcf (method := .cad)
+
+/-! A local that a counterexample cannot assign, here `_e : Empty`, makes the closure true, so the
+pinned method's false verdict is not verified. -/
+/--
+error: rcf: cad reports a false verdict, which was not verified: the goal depends on _e : Empty, which a counterexample does not assign.
+  cad: the goal is false
+-/
+#guard_msgs in
+example (_e : Empty) : ∃ x : ℝ, x * x < 0 := by rcf (method := .cad)
 
 -- `cad`'s false verdict, from its compiled checker, is not verified: no counterexample search
 -- reads a goal with a quantifier inside, so the goal is not reported false.
@@ -296,7 +317,10 @@ example : ¬∃ a b c : ℝ, a + b + c = 10 ∧ a + b - c = 8 ∧ a + b + 2 * c 
   rcf (methods := [.nra])
 example : ∀ a : ℝ, a > 0 → ¬∃ x : ℝ, x ^ 2 + a = 0 := by rcf (methods := [.nra])
 
-/-- error: nra: the goal is false; the search found a counterexample: x = 0 -/
+/--
+error: nra: the goal is false; the search found a counterexample: x = 0
+Its negation is proved (checked by rcf).
+-/
 #guard_msgs in
 example : ¬∃ x : ℝ, x ^ 2 = 0 := by rcf (method := .nra)
 

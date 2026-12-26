@@ -614,7 +614,9 @@ failure, so the only cost is the remaining attempts.
 
 `rcf` says that a goal is false only when that is verified: the negation of the
 closure `∀ Γ, T` of the goal `Γ ⊢ T` over its local context is a kernel-checked
-proof. A method's false verdict is not trusted, including the univariate
+proof. The closure is over every local but the auxiliary declarations, the
+recursive references to the declaration being defined, which a proof by `rcf`
+cannot use. A method's false verdict is not trusted, including the univariate
 method's replayed refutations, which are proved for the sentence that method
 read and not for the goal with every local. Each false verdict is verified, or
 not, by `Refute.check` (`HexRealTactic/Refute.lean`), which runs at most once
@@ -639,15 +641,18 @@ per call:
    itself (`Refute.asResidue`) with what is left of the check's budget: a
    closed one by the univariate method only, which reads closed real
    coefficients, and one with a quantifier by every method the call allows
-   (`methods`); each draws on what is left of the call's limit, the kernel's
-   included. A real quantifier is recognized syntactically, by a binder of type
+   (`methods`), with the univariate method reading a closed goal whatever
+   `purify` says. Each runs within what is left of the call's limit, and its
+   kernel checks within what was left when it started. A real quantifier is recognized syntactically, by a binder of type
    `ℝ`. Inside that proof
    no check runs, so the check never runs inside itself; the `rcf.dispatch`
    trace names the residue. A goal with real locals and a quantifier inside
    its target has no candidate;
 5. the proof of `¬ ∀ Γ, T` is checked by the kernel as a theorem whose
    transitive dependencies use only the standard axioms and no unsafe
-   declaration (`Hex.RCF.checkProof`).
+   declaration (`Hex.RCF.checkProof`), within what was left of the limit when
+   the check began. A kernel timeout there is reported as the check running
+   out of heartbeats.
 
 The check runs with what is left of the call's budget (`capped`), finite under
 `maxHeartbeats 0`, and is skipped once the budget is spent. A verified false
@@ -662,8 +667,11 @@ cleared goal leaves the header `rcf: no method proved the goal.` and adds
 `The goal may be false: <method> reports a false verdict, which was not
 verified: <why>.`, where the reason names the candidate that did not check and
 the instance that neither `norm_num` nor the univariate method proved, or why
-there was no candidate. A pinned method's failure is its own error, which the
-check does not read: `rcf (method := m)` reports `m`'s message as it is.
+there was no candidate. A pinned method's false verdict is checked the same
+way: `rcf (method := m)` keeps `m`'s error, followed by the evidence when it is
+verified, and otherwise puts it under the header `rcf: <method> reports a
+false verdict, which was not verified: <why>.`; `virtual_subst`'s remark that
+its verdict is diagnostic is dropped there.
 
 When every method fails or is skipped, the error has a header, one row per
 attempted method in dispatch order, a row per method whose shape test

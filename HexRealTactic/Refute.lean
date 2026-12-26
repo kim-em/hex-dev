@@ -20,18 +20,18 @@ concrete counterexample.
 
 The goal `Γ ⊢ T` is false when its closure `∀ Γ, T` is. `check` finds a candidate by the
 compiled search of `nra` for a model of the negated goal, after introducing the goal's leading
-binders and antecedents, on the goal itself or, when it is not polynomial, on its purification
+binders and antecedents, on the goal itself or, when that finds none, on its purification
 (`Purify.purify`). It then instantiates the closure at the candidate's values, which must be
 rational, proves each hypothesis instance and the negated conclusion by `norm_num`, and checks
 the proof of `¬ ∀ Γ, T` in the kernel. What `norm_num` leaves of an instance, or the instance
 when it fails, is a *residue*, which the caller proves by `rcf` itself: a closed one, as
 `¬ 1 - Real.pi + 2 > 0`, with the univariate method only, which reads closed real coefficients,
 and a negated conclusion that still has a real quantifier after the instantiation, as
-`¬ ∃ y, y * y < 0`, with every method.
+`¬ ∃ y, y * y < 0`, with every method the call allows.
 
 The check reads the original statement, so Lean's conventions `a / 0 = 0`, `0⁻¹ = 0` and
 `√e = 0` for `e < 0` are evaluated, not assumed: a candidate from a weakened goal, such as a
-purified goal with opaque terms, simply fails to check.
+purified goal with opaque terms, is verified only if it refutes the statement as written.
 -/
 
 public meta section
@@ -180,12 +180,12 @@ def withinLimit {m : Type → Type} [Monad m] [MonadLiftT CoreM m] [MonadWithOpt
 
 /-- Check that `goal` is false at the values that `candidate` gives the real locals of a copy of
 `goal` whose leading binders and antecedents are introduced. The closure of the goal over every
-local of its context but auxiliary declarations is instantiated there; each hypothesis instance
-and the negated conclusion are proved by `norm_num` in the empty context, so that no proof uses
-a local. A negated conclusion with a real quantifier left, and what `norm_num` leaves of a closed
-instance or the instance when it fails, is a residue, proved by `residue`, which is told whether a
-real quantifier is left and returns whether it proved it. The proof of the negation is checked by the kernel. Inside the proof of a residue (`inResidue`)
-no check runs. -/
+local of its context but auxiliary declarations is instantiated there; each hypothesis instance and
+the negated conclusion are proved by `norm_num` in the empty context, so that no proof uses a local.
+A negated conclusion with a real quantifier left, and what `norm_num` leaves of a closed instance or
+the instance when it fails, is a residue, proved by `residue`, which is told whether a real
+quantifier is left and returns whether it proved it. The proof of the negation is checked by the
+kernel. Inside the proof of a residue (`inResidue`) no check runs. -/
 def verify (goal : MVarId)
     (candidate : MVarId → TacticM (Except String (Std.HashMap FVarId Rat)))
     (residue : MVarId → Bool → TacticM Bool) : TacticM Outcome := goal.withContext do
@@ -296,7 +296,11 @@ def verify (goal : MVarId)
   let rejected ← withoutModifyingEnv <| closed <| withinLimit do
     tryCatch (do discard <| Hex.RCF.checkProof `rcf.refute (mkNot closure) proof "rcf refutation"
                  pure none)
-      fun e => return some (← e.toMessageData.toString)
+      fun e => do
+        -- A kernel timeout is the check running out of heartbeats, which the caller reports.
+        let text ← e.toMessageData.toString
+        if text.startsWith "(kernel) deterministic timeout" then throw e
+        return some text
   if let some why := rejected then
     return .unverified s!"the proof of its negation was rejected: {why}"
   let counted : Array String := match antecedents with
