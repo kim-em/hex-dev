@@ -166,8 +166,9 @@ def value_add(rows: list[dict], res: dict, ref: dict, hex_arm: str, title: str,
     return lines
 
 
-# A method line of an `rcf` decline that ran out of its budget.
-STOPPED = re.compile(r"^\s+(\w+)\s+(stopped at maxHeartbeats\b.*|.*exceeds max\w+.*)$", re.M)
+# A method line of an `rcf` decline that ran out of its budget, after a split goal's branch header.
+STOPPED = re.compile(r"^\s+(\w+)\s+(?:branch .*?\): )?(stopped at\b.*|kernel check timed out at\b.*"
+                     r"|.*exceeds max\w+.*)$", re.M)
 
 
 def origin(row: dict) -> str:

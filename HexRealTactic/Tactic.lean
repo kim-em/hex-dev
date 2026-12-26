@@ -453,19 +453,51 @@ def spent : CoreM Bool := do
 /-- The row of a method that a spent limit kept from running. -/
 def spentText : String := "not tried: this call's maxHeartbeats was spent before it"
 
+/-- Lower the thread's heartbeat counter to the point where the current limit, less `reserve`, is
+used up, if it is past that point, but never below `floor`; nothing under `maxHeartbeats 0`.
+The kernel stops a check of an auxiliary declaration by its own count of steps, the
+`maxHeartbeats` option, but its allocations count on the thread's counter, so a replay that a
+method runs in the elaborator's thread can take that counter past the limit before the kernel
+stops (`virtual_subst`'s replays do so by several times the limit). Past the limit, the
+caller's next step after the call would fail with a bare heartbeat timeout, such as Lean's
+`admitGoal` after logging the report, and the report would be lost. The counter is never set
+below `floor`, its value when the settled work began, so no heartbeats spent before it are
+refunded, and the limit itself is unchanged. -/
+def settle (floor : Nat) : CoreM Unit := do
+  let ctx ← readThe Core.Context
+  if ctx.maxHeartbeats == 0 then return
+  let target := max floor (ctx.initHeartbeats + ctx.maxHeartbeats - reserve ctx.maxHeartbeats)
+  let now ← IO.getNumHeartbeats
+  if now > target then
+    trace[rcf.limits] "settled: allocations between heartbeat checks, such as a kernel \
+      replay's, took the counter past the limit less the reserve; lowered it by \
+      {now - target} heartbeats"
+    IO.setNumHeartbeats target
+
+/-- Run `x`, then `settle` the counter against the current limit, whether `x` succeeded or
+failed, never below its value before `x`. An interrupt propagates without settling. -/
+def settled {α : Type} (x : TacticM α) : TacticM α := do
+  let floor ← IO.getNumHeartbeats
+  let a ← tryCatchRuntimeEx x fun e => do settle floor; throw e
+  settle floor
+  return a
+
 /-- Run `x`, a stage of one `rcf` call, on a fresh counter limited to what is left of the
 current limit after `reserve`, so that the stages together stay within the caller's
 `maxHeartbeats` and the call's report survives. If the limit is `spent`, `x` does not run, and
 the stage fails with heartbeat exhaustion. The `maxHeartbeats` option, which the kernel reads
 for each check of an auxiliary declaration, is kept: such a check can run outside the stage,
-where a lowered limit would fail it uncaught. Under `maxHeartbeats 0` the counter is fresh and
-unlimited, and `bounded` decides the stage's allowance. -/
+where a lowered limit would fail it uncaught. A kernel check that overran the limit leaves it
+exactly spent (`settled`), so later stages do not run and the reserve is kept. Under
+`maxHeartbeats 0` the counter is fresh and unlimited, and `bounded` decides the stage's
+allowance. -/
 def capped {α : Type} (x : TacticM α) : TacticM α := do
   match ← left? with
   | some n =>
       if ← spent then
         Core.throwMaxHeartbeat `rcf `maxHeartbeats (← readThe Core.Context).maxHeartbeats
-      withTheReader Core.Context (fun c => { c with maxHeartbeats := n }) (withCurrHeartbeats x)
+      settled <|
+        withTheReader Core.Context (fun c => { c with maxHeartbeats := n }) (withCurrHeartbeats x)
   | none => withCurrHeartbeats x
 
 /-- Run `x`, work of an `rcf` call outside its methods' attempts such as a scan of the goal's
@@ -816,7 +848,8 @@ def failedRowOf (m : Method) (e : Exception) (msg : String) (ms : Float)
         | name :: _ :: _ => s!", in {name}"
         | _ => ""
       | none => ""
-    return { row with text := s!"stopped at {max}{stage}", ending := .heartbeats }
+    let head := if text.startsWith "(kernel)" then "kernel check timed out at" else "stopped at"
+    return { row with text := s!"{head} {max}{stage}", ending := .heartbeats }
   if (notRealComparison? text).isSome then
     return { row with text, ending := .notReal }
   let mut shortened := false
@@ -994,7 +1027,8 @@ half of what is left of the call's budget, after `reserve`, above the point wher
 (`conjunctBudget`, which lowers the kernel's `maxHeartbeats` option to that half, or keeps a
 lower nonzero option), so that purification runs with the rest; when that half is less than
 `1000`, no attempt starts. Heartbeats are checked between steps, so an attempt can overrun its
-half by what one step spends, and near the end of the budget that can still leave purification
+half by what one step spends, which `capped` takes back when the attempt ends; the failure rows
+cost a little outside the attempts, so near the end of the budget purification can still be
 `spent`. `limit`
 is the call's heartbeat limit, which the rows of stopped attempts name, or that half when the
 attempts run with it. -/
@@ -1429,8 +1463,12 @@ syntax (name := rcf) (priority := high) "rcf" optConfig (" [" term,* "]")? : tac
 attribute [nolint tacticAlt] rcf
 
 /-- The elaborator of `rcf`: elaborate the options and hints, transfer a linear goal over `ℚ` to
-`ℝ`, then dispatch the main goal, one conjunct at a time when `splitDispatch` applies. -/
-@[tactic rcf] def evalRcf : Tactic := fun stx => do
+`ℝ`, then dispatch the main goal, one conjunct at a time when `splitDispatch` applies. Whether
+it proves the goal or fails, the call leaves the heartbeat counter no further than its limit
+less `reserve`, or than its value when the call began if that is higher (`settled`), so that a
+kernel check's allocations do not leave the counter past the limit for the caller's next step.
+Under `maxHeartbeats 0`, and on an interrupt, the counter is left as it is. -/
+@[tactic rcf] def evalRcf : Tactic := fun stx => settled do
   let (cfg, hints) ← withMainContext do
     let cfg ← elabConfig stx[1]
     let hints ← if stx[2].isNone then pure none else
