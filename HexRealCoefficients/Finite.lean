@@ -919,8 +919,9 @@ private def prepareCore (target : Expr) (request : Rat := 1 / 16)
   -- enclosed before any is reported, so the verdict does not depend on their order.
   let mut enclosures : Array (Except Exception Enclosure) := #[]
   for divisor in source.divisors do
-    -- A failure is held, and the first is rethrown below unless a divisor is zero; a
-    -- deferral is rethrown too, after the later divisors have recorded theirs. So is the
+    -- A failure is held and rethrown below unless a divisor is zero, the first that no
+    -- request retries before the first retryable one; a deferral is rethrown too, after
+    -- the later divisors have recorded theirs. So is the
     -- maximum recursion depth, which fails only this request. Interruptions and exhaustion
     -- of the caller's heartbeat counter propagate at once (`recover`).
     enclosures := enclosures.push <| ← tryCatchRuntimeEx
@@ -937,6 +938,10 @@ private def prepareCore (target : Expr) (request : Rat := 1 / 16)
         unless ← standardArithmetic d do return false
         Relations.zero? entries #[d] #[[([1], 1)]] (formal := true) then
       throwError Hex.RCF.Reify.zeroDivisor
+  -- A failure that no request retries is reported before a retryable one, a deferral
+  -- included, whatever the divisors' order.
+  if let some (.error ex) := enclosures.find? fun | .error ex => !retried ex | .ok _ => false then
+    throw ex
   for divisor in source.divisors, enclosure in enclosures do
     let evidence ← match enclosure with
       | .ok evidence => pure evidence
@@ -1060,7 +1065,8 @@ divisor preparation. A frozen replay proof supplies the shared source formula.
 A failed construction or verdict replay fails only the request (`retryTag`). -/
 private def buildPolynomial (prepared : Prepared)
     (formula : Hex.RealFormula.QF (prepared.source.coefficients.size + 1))
-    (quantifier : Hex.RealFormula.Quantifier) : MetaM Certificate := do
+    (quantifier : Hex.RealFormula.Quantifier)
+    (depthKeys : Option (IO.Ref (Array (Nat × Expr))) := none) : MetaM Certificate := do
   let n := prepared.source.coefficients.size
   if size : prepared.coefficients.size = n then
     let bounds : Fin n → Bounds := fun i => prepared.coefficients[i.val]'(by omega) |>.bounds
@@ -1103,7 +1109,7 @@ private def buildPolynomial (prepared : Prepared)
           throw <| .error (← getRef) (.tagged repeatedTag message)
         throwRetry message
     let proof ← PolynomialLiteral.check bounds formula quantifier data boundsExpr
-      prepared.source.valuation contained formulaExpr
+      prepared.source.valuation contained formulaExpr depthKeys
     return ⟨prepared, proof⟩
   else throwError "rcf: prepared coefficient count differs from the source"
 
@@ -1218,7 +1224,8 @@ private def disjunctive {n : Nat} (original : Expr)
 /-- Select proof construction before search. The direct containment path uses
 ordinary nonlinear arithmetic; the cell path checks a complete finite proposal. -/
 private def buildCore (prepared : Prepared) (skipCells : Bool := false)
-    (cellsFailed : Option (IO.Ref Bool) := none) : MetaM Certificate := do
+    (cellsFailed : Option (IO.Ref Bool) := none)
+    (depthKeys : Option (IO.Ref (Array (Nat × Expr))) := none) : MetaM Certificate := do
   let sourceFormula ← FieldRuntime.evalFormula prepared.source.coefficients.size prepared.source.formula
   let .quant quantifier (.matrix formula) := sourceFormula |
     throwError "rcf: expected one real quantifier over a matrix"
@@ -1244,7 +1251,7 @@ private def buildCore (prepared : Prepared) (skipCells : Bool := false)
     (quantifier == .existsReal && 1 < equations && rootEquation) ||
     (quantifier == .existsReal && 1 < degree && (tie || witnessFails prepared formula)))
   if cells then
-    return ← buildPolynomial prepared formula quantifier
+    return ← buildPolynomial prepared formula quantifier depthKeys
   -- Cells first for an extended-pass quadratic, and for a universal disjunction with
   -- linear atoms and no retained caller hypothesis, as below; only a failure of the
   -- request (`retried`), the maximum recursion depth and a repeated root included, is
@@ -1252,7 +1259,7 @@ private def buildCore (prepared : Prepared) (skipCells : Bool := false)
   -- exhaustion, a final verdict and a failed validation or invariant stand.
   let cellsFirst : MetaM (Except Exception Certificate) := do
     let saved ← saveState
-    tryCatchRuntimeEx (Except.ok <$> buildPolynomial prepared formula quantifier)
+    tryCatchRuntimeEx (Except.ok <$> buildPolynomial prepared formula quantifier depthKeys)
       fun error => do
         if ← final error then throw error
         recover error
@@ -1364,10 +1371,13 @@ private def buildCore (prepared : Prepared) (skipCells : Bool := false)
 
 /-- Construct a finite proof transactionally from checked preparation data. With
 `skipCells`, an extended-pass universal quadratic skips its cells for direct
-containment; a failure of its cells sets `cellsFailed`. -/
+containment; a failure of its cells sets `cellsFailed`. `depthKeys` holds the keys
+of the polynomial certificates whose replay reached the maximum recursion depth
+(`PolynomialLiteral.check`). -/
 def build (prepared : Prepared) (skipCells : Bool := false)
-    (cellsFailed : Option (IO.Ref Bool) := none) : MetaM Certificate :=
-  transaction (buildCore prepared skipCells cellsFailed)
+    (cellsFailed : Option (IO.Ref Bool) := none)
+    (depthKeys : Option (IO.Ref (Array (Nat × Expr))) := none) : MetaM Certificate :=
+  transaction (buildCore prepared skipCells cellsFailed depthKeys)
 
 /-- Whether the extended pass of `handle` could build a different certificate
 from the same coordinates: a universal quadratic the routing rule sends to cells,
@@ -1707,6 +1717,9 @@ private def handleCore (exhausted : IO.Ref Bool) (shared : Option Shared) :
   let refine (source : Reify.Source) (extended := false) :
       MetaM (Except Exception Expr) := do
     let tried ← IO.mkRef (none : Option (Array Bounds))
+    -- A polynomial certificate whose replay reached the maximum recursion depth is not
+    -- replayed again at a finer request; that request fails at once, as at the depth.
+    let depthKeys ← IO.mkRef (#[] : Array (Nat × Expr))
     let mut failure : Option Exception := none
     -- The finest request at which an extended-pass quadratic's cells failed, with
     -- the cells' failure.
@@ -1721,6 +1734,7 @@ private def handleCore (exhausted : IO.Ref Bool) (shared : Option Shared) :
         if (← tried.get) == some bounds then return none
         tried.set (some bounds)
         let certificate ← build prepared (cellsFailed := some cellsFailed)
+          (depthKeys := some depthKeys)
         return some (← check prepared.source certificate prepared.request)
       let saved ← saveState
       let outcome ← tryCatchRuntimeEx (Except.ok <$> attempt) fun error => do
@@ -1732,12 +1746,13 @@ private def handleCore (exhausted : IO.Ref Bool) (shared : Option Shared) :
       | .ok (some proof) => return .ok proof
       | .ok none => saved.restore
       | .error error =>
+        -- Only the failure of this request is retried; any other exception stands, even
+        -- while an enclosure is deferred.
+        unless retried error do throw error
         -- `handle` reruns once the deferred enclosures are proved.
         if ← Shared.deferred shared then
           failure := some error
           break
-        -- Only the failure of this request is retried; any other exception stands.
-        unless retried error do throw error
         -- A raw depth error becomes an ordinary one, so the passes and reduced
         -- targets after it still run.
         failure := some <| match error with
@@ -1794,9 +1809,19 @@ private def handleCore (exhausted : IO.Ref Bool) (shared : Option Shared) :
   let split ← match ← Reify.prepare target {} (entries.map Prod.snd) (split := true) with
     | .ok split => pure split
     | .error _ => pure source
-  unless split.coefficients != source.coefficients || (← extensible entries split) do
-    exhausted.set true
-    throw (← report)
+  unless split.coefficients != source.coefficients do
+    -- The maximum recursion depth in this check, Lean's or the kernel's (`limit?`), ends
+    -- the passes with the maximal coordinates' failure, noting the limit.
+    let extendable ← tryCatchRuntimeEx (extensible entries split) fun error => do
+      recover error
+      unless (← limit? error) == some depthTag do throw error
+      exhausted.set true
+      let failure ← report
+      let note := m!"rcf: the extended-pass check reached the maximum recursion depth"
+      throw <| if depthError failure then appendNote failure note else deepen failure note
+    unless extendable do
+      exhausted.set true
+      throw (← report)
   match ← refine split (extended := true) with
   | .ok proof => return .proved proof
   -- Report the maximal coordinates' failure, then the extended pass's when it differs.
