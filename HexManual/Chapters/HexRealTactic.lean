@@ -345,7 +345,8 @@ When no method proves a goal that divides by an expression in its variables,
 an antecedent of the goal, or `positivity`: an order comparison needs each
 divisor positive, an equation only nonzero. Each comparison becomes an
 equivalent one without those divisions, such as `4 * a * b ≤ (a + b) ^ 2` for
-the following, so a false verdict on it is a false verdict on the goal:
+the following, so a false verdict on it, from a method that read the
+hypotheses that gave the signs, is a false verdict on the goal:
 
 ```lean
 example (a b : ℝ) (ha : 0 < a) (hb : 0 < b) :

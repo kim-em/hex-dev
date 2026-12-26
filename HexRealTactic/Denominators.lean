@@ -365,7 +365,7 @@ def comparison (p : Expr) : ReadM (Option (Expr × Expr)) := do
     decline m!"{a.count + b.count} divisor occurrences, more than {maxDivisors}"
   let deg := max (a.numDeg + b.denDeg) (b.numDeg + a.denDeg)
   if deg > maxDegree then
-    decline m!"the cleared comparison has degree up to {deg}, more than {maxDegree}"
+    decline m!"the cleared comparison has estimated degree {deg}, more than {maxDegree}"
   let iff := mkAppN (mkConst thm)
     #[l, r, a.den, b.den, a.num, b.num, a.proof, b.proof, a.sign, b.sign]
   let ty ← inferType iff

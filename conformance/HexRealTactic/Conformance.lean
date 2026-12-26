@@ -751,7 +751,7 @@ run_cmd do
   let texts ← messagesOf (← `(command| set_option trace.rcf.dispatch true in
     example (x : ℝ) (h : 0 < x) : 0 < 1 / x ^ 13 := by rcf (purify := false)))
   unless texts.any (·.contains
-      "denominators: not cleared: the cleared comparison has degree up to 13, more than 12") do
+      "denominators: not cleared: the cleared comparison has estimated degree 13, more than 12") do
     throwError "no decline: {texts}"
 
 -- A divisor in a comparison under an inner binder is not cleared: `∃ x, x / a = 1` holds at
