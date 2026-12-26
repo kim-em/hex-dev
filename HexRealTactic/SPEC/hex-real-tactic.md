@@ -491,8 +491,9 @@ verified false verdict that ended the conjunct's dispatch (§ Dispatch), when
 the negation of the goal's closure, built from the conjunct's checked
 refutation through the projection of the goal onto the conjunct under its
 binders (`Refute.lift`, by `And.left` and `And.right`), is also kernel-checked;
-`is false, but the goal's negation was not checked from it` when it is not,
-which no conjunct of a split block is expected to reach; `is not proved: it
+`is false, but the goal's negation was not checked from it` when it is not, as
+when the lift runs out of heartbeats or the refutation uses an auxiliary
+declaration that a rollback inside the conjunct's dispatch discarded; `is not proved: it
 ran out of heartbeats` or `is not proved: it reached a fixed limit` for those
 stops, and `is not proved` otherwise.
 Under a nonzero `maxHeartbeats` the conjuncts share the call's budget
@@ -672,8 +673,11 @@ cleared goal leaves the header `rcf: no method proved the goal.` and adds
 `The goal may be false: <method> reports a false verdict, which was not
 verified: <why>.`, where the reason names the candidate that did not check and
 the instance that neither `norm_num` nor the univariate method proved, or why
-there was no candidate. A pinned method's false verdict is checked the same
-way: `rcf (method := m)` keeps `m`'s error, followed by the evidence when it is
+there was no candidate. When only the purified goal has a false verdict, the
+report says `No counterexample to the goal was verified: <why>.` after the
+purified rows. A pinned method's false verdict is checked the same
+way, also when it follows a header such as a branch's or is a coefficient
+handler's `rcf: the goal is false`: `rcf (method := m)` keeps `m`'s error, followed by the evidence when it is
 verified, and otherwise puts it under the header `rcf: <method> reports a
 false verdict, which was not verified: <why>.`; `virtual_subst`'s remark that
 its verdict is diagnostic is dropped there.

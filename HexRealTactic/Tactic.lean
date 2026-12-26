@@ -1211,7 +1211,10 @@ partial def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
     let saved ← saveState
     return ← tryCatch (pinned cfg.method cfg stx hints) fun e => do
       let text ← (← addMessageContext e.toMessageData).toString
-      unless falseVerdicts.any (text.startsWith ·) do throw e
+      -- A verdict may follow a header, such as a branch's (`runSubstituted`), and a coefficient
+      -- handler's error may say that the goal is false.
+      let verdicts := "rcf: the goal is false" :: falseVerdicts
+      unless (text.splitOn "\n").any (fun l => verdicts.any (l.startsWith ·)) do throw e
       -- `virtual_subst`'s own error calls its verdict diagnostic; here it is verified or not.
       let tail := "; the goal is not proved (a false verdict is diagnostic only)"
       let parts := text.splitOn tail
@@ -1357,6 +1360,9 @@ partial def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
   if let some (head, prows) := after then
     out := out ++ if head.isEmpty then s!"\n{renderRows times (prows.map (·.2))}" else
       s!"\nAfter purification ({head}):\n{renderRows times (prows.map (·.2))}"
+    if !verified && falsified.isEmpty && prows.any (·.2.ending == .falsified) then
+      out := out ++ s!"\nNo counterexample to the goal was verified: \
+        {(verdict.map (·.text)).getD ""}."
     if !verified && prows.any (·.2.ending == .falsified) then
       out := out ++ "\nTry: state what the proof needs about the purified terms as hypotheses, \
         with `have`, and run `rcf` again without hints: the methods then use them, purified with \
@@ -1515,7 +1521,11 @@ def splitDispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
         -- the goal onto the conjunct (`Refute.lift`), which the kernel checks.
         let lifted ← if report.startsWith "rcf: the goal is false" then
             match ← refutation.get with
-            | some np => pure (← Refute.lift goal (← instantiateMVars (← leaf.getType)) np).isSome
+            | some np =>
+              -- A runtime error of the lift, such as heartbeat exhaustion, leaves it unchecked.
+              tryCatchRuntimeEx
+                (return (← Refute.lift goal (← instantiateMVars (← leaf.getType)) np).isSome)
+                fun e => do if e.isInterrupt then throw e else pure false
             | none => pure false
           else pure false
         let how := if lifted then "is false, so the goal is false"

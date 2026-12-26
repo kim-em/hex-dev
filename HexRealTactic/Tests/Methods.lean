@@ -207,7 +207,8 @@ example (K t1 t2 t3 t4 t5 x : ℝ) (hK₁ : 1 < K) (hKφ : K < t2) (hA₁ : t3 �
 
 A pinned method runs even where the shape pass would skip it, and its own error is reported,
 with the evidence when its false verdict is verified. Each method's false verdict below has its
-own wording, so each test shows that its method, and only it, ran. -/
+own wording, so each test shows that its method, and no other, gave the verdict; the check of a
+verdict may run another method on a residue. -/
 
 /--
 error: rcf: the existential sentence is false. Every relevant decomposition
@@ -675,6 +676,7 @@ After purification (ρ₁ := ↑n (opaque terms generalized)):
   virtual_subst  the formula it read from the purified goal is false, which does not decide the goal
   nra            the formula it read from the purified goal is false, which does not decide the goal
   cad            the formula it read from the purified goal is false, which does not decide the goal
+No counterexample to the goal was verified: the goal depends on n : ℕ, which a counterexample does not assign.
 Try: state what the proof needs about the purified terms as hypotheses, with `have`, and run `rcf` again without hints: the methods then use them, purified with the goal.
 -/
 #guard_msgs in

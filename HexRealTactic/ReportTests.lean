@@ -158,6 +158,7 @@ After purification (ρ₁ := Real.exp x (opaque terms generalized)):
   virtual_subst  the formula it read from the purified goal is false, which does not decide the goal
   nra            the formula it read from the purified goal is false, which does not decide the goal
   cad            the formula it read from the purified goal is false, which does not decide the goal
+No counterexample to the goal was verified: a candidate counterexample, x = 1, did not check: neither norm_num nor the univariate method proved ¬Real.exp 1 ≥ 1.
 Try: state what the proof needs about the purified terms as hypotheses, with `have`, and run `rcf` again without hints: the methods then use them, purified with the goal.
 -/
 #guard_msgs in
@@ -173,6 +174,7 @@ error: rcf: no method proved the goal.
   not allowed by `methods`: univariate, psatz, nra, cad
 After purification (ρ₁ := Real.exp x, ρ₂ := 1e-5000 (opaque terms generalized; ρ₂ is a closed scalar whose evaluation exceeded maxBits = 4096 bits)):
   virtual_subst  the formula it read from the purified goal is false, which does not decide the goal
+No counterexample to the goal was verified: a candidate counterexample, x = 1, did not check: neither norm_num nor the univariate method proved 1 = 1e-5000.
 Try: state what the proof needs about the purified terms as hypotheses, with `have`, and run `rcf` again without hints: the methods then use them, purified with the goal.
 -/
 #guard_msgs in
@@ -186,6 +188,7 @@ error: rcf: no method proved the goal.
   not allowed by `methods`: univariate, psatz, nra, cad
 After purification (ρ₁ := Real.exp x, ρ₂ := ↑1e-5000 (opaque terms generalized; ρ₂ is a closed scalar whose evaluation exceeded maxBits = 4096 bits)):
   virtual_subst  the formula it read from the purified goal is false, which does not decide the goal
+No counterexample to the goal was verified: a candidate counterexample, x = 1, did not check: neither norm_num nor the univariate method proved 1 = ↑1e-5000.
 Try: state what the proof needs about the purified terms as hypotheses, with `have`, and run `rcf` again without hints: the methods then use them, purified with the goal.
 -/
 #guard_msgs in

@@ -668,6 +668,7 @@ After purification (ρ₁ := min (a * a) (b * b), ρ₂ := min ρ₁ (c * c), ρ
   virtual_subst  branch a * a ≤ b * b, ρ₁ ≤ c * c (0 of 4 branches proved before it): `c` has degree 4, above the quadratic bound 2
   nra            branch a * a ≤ b * b, ρ₁ ≤ c * c (0 of 4 branches proved before it): the formula it read from the purified goal is false, which does not decide the goal
   cad            branch a * a ≤ b * b, ρ₁ ≤ c * c (0 of 4 branches proved before it): stopped at maxHeartbeats 20000
+No counterexample to the goal was verified: the check ran out of heartbeats.
 Try: state what the proof needs about the purified terms as hypotheses, with `have`, and run `rcf` again without hints: the methods then use them, purified with the goal.
 -/
 #guard_msgs in

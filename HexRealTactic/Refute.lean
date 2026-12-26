@@ -237,6 +237,12 @@ def verify (goal : MVarId)
       let m ← mkFreshExprSyntheticOpaqueMVar p
       unless ← withinLimit (residue m.mvarId! false) do return none
       return some (← instantiateMVars m, false, true)
+  -- The whole assignment, which a failure names.
+  let assigned ← vars.filterMapM fun v => do
+    let some q := values[v.fvarId!]? | return none
+    return some s!"{← ppExpr v} {shownValue q}"
+  let tried := if assigned.isEmpty then "the closed goal " else s!"a candidate counterexample, \
+    {", ".intercalate assigned.toList}, "
   -- Instantiate the closure at the candidate, proving each hypothesis instance (`prove`).
   let mut t := closure
   let mut args := #[]
@@ -256,9 +262,8 @@ def verify (goal : MVarId)
       else
         if reals.contains v.fvarId! then
           return .unverified s!"the search gave no value to {name}"
-        let some (p, n₁, r₁) ← prove ty | return .unverified s!"a candidate counterexample, \
-          {", ".intercalate shown.toList}, did not check: neither norm_num nor the univariate \
-          method proved {← ppExpr ty}"
+        let some (p, n₁, r₁) ← prove ty | return .unverified s!"{tried}did not check: neither \
+          norm_num nor the univariate method proved {← ppExpr ty}"
         byNormNum := byNormNum || n₁
         byRcf := byRcf || r₁
         t := b.instantiate1 p
@@ -268,8 +273,6 @@ def verify (goal : MVarId)
           antecedents := antecedents + 1
         else satisfied := satisfied.push name
     | _ => return .unverified "the closure of the goal does not match its locals"
-  let tried := if shown.isEmpty then "" else s!"a candidate counterexample, \
-    {", ".intercalate shown.toList}, "
   -- The negated conclusion: as a closed instance, or as a residue with a real quantifier.
   let negation := mkNot t
   let np ← if hasRealQuantifier t then
@@ -323,50 +326,64 @@ def check (goal : MVarId) (residue : MVarId → Bool → TacticM Bool) : TacticM
 `leaf` begin with the same `∀` binders, and below them `leaf` is reached by `And.left` and
 `And.right`, as a split of a universal conjunction leaves it. Compared up to reducible
 unfolding. -/
-partial def project (h p leaf : Expr) : MetaM (Option Expr) := do
-  let p ← instantiateMVars p
+partial def project (h p leaf : Expr) :
+    StateRefT (Std.HashSet (Expr × Expr)) MetaM (Option Expr) := do
+  -- A conjunct met again, as in `A ∧ A`, is not searched again.
+  if (← get).contains (p, leaf) then return none
   if ← withReducible (isDefEq p leaf) then return some h
-  match p.consumeMData.getAppFnArgs with
+  let found ← match p.consumeMData.getAppFnArgs with
   | (``And, #[a, b]) =>
-    if let some e ← project (mkProj ``And 0 h) a leaf then return some e
-    project (mkProj ``And 1 h) b leaf
+    if let some e ← project (mkProj ``And 0 h) a leaf then pure (some e)
+    else project (mkProj ``And 1 h) b leaf
   | _ =>
-    let .forallE n ty body bi := p.consumeMData | return none
-    let .forallE _ ty' body' _ := leaf.consumeMData | return none
-    unless ← withReducible (isDefEq ty ty') do return none
-    withLocalDecl n bi ty fun x => do
-      let some e ← project (mkApp h x) (body.instantiate1 x) (body'.instantiate1 x) | return none
-      return some (← mkLambdaFVars #[x] e)
+    match p.consumeMData, leaf.consumeMData with
+    | .forallE n ty body bi, .forallE _ ty' body' _ =>
+      if ← withReducible (isDefEq ty ty') then
+        withLocalDecl n bi ty fun x => do
+          let some e ← project (mkApp h x) (body.instantiate1 x) (body'.instantiate1 x)
+            | return none
+          return some (← mkLambdaFVars #[x] e)
+      else pure none
+    | _, _ => pure none
+  if found.isNone then modify (·.insert (p, leaf))
+  return found
 
 /-- The negation of the closure of `goal`, from `refutation`, a proof of the negation of the
 closure of `leaf` over the same context, a conjunct of the target of `goal` under its binders
-(`project`). The proof is checked as `verify`'s is (`Hex.RCF.checkProof`); `none` when `leaf`
-is not such a conjunct or the check rejects the proof. -/
+(`project`). The goal, the conjunct and the refutation must have no metavariables, and none is
+assigned. The proof is checked as `verify`'s is (`Hex.RCF.checkProof`); `none` when `leaf` is not
+such a conjunct, the refutation does not apply, or the check rejects the proof. A kernel timeout
+and other runtime errors propagate. -/
 def lift (goal : MVarId) (leaf refutation : Expr) : MetaM (Option Expr) := goal.withContext do
+  let target ← instantiateMVars (← goal.getType)
+  let leaf ← instantiateMVars leaf
+  let refutation ← instantiateMVars refutation
+  if target.hasMVar || leaf.hasMVar || refutation.hasMVar || refutation.hasFVar then return none
   let locals := (← getLCtx).foldl (init := #[]) fun acc d =>
     if d.isAuxDecl then acc else acc.push d.toExpr
-  let target ← instantiateMVars (← goal.getType)
-  let close (e : Expr) := mkForallFVars locals e (usedLetOnly := false)
-    (generalizeNondepLet := false)
-  let whole ← close target
-  let part ← close (← instantiateMVars leaf)
-  -- `fun H => refutation (fun Γ => π (H Γ))`, with `π` the projection of the target.
-  let some proof ← withLocalDeclD `H whole fun H => do
-      -- A local definition is a `let` of the closure, not an argument.
-      let args ← locals.filterM fun x => return !(← x.fvarId!.isLetVar (allowNondep := true))
-      let some e ← project (mkAppN H args) target leaf | return none
-      let inner ← mkLambdaFVars locals e (usedLetOnly := false) (generalizeNondepLet := false)
-      return some (← mkLambdaFVars #[H] (mkApp refutation inner))
-    | return none
-  let proof ← instantiateMVars proof
-  if proof.hasFVar || proof.hasMVar then return none
-  let goalType := mkNot whole
-  unless ← withReducible (isDefEq (← inferType refutation) (mkNot part)) do return none
-  withoutModifyingEnv <| withLCtx {} {} <| withinLimit do
-    tryCatch (do discard <| Hex.RCF.checkProof `rcf.refute goalType proof "rcf refutation"
-                 pure (some proof))
-      fun e => do
-        if (← e.toMessageData.toString).startsWith "(kernel) deterministic timeout" then throw e
-        return none
+  if (← locals.anyM fun x => return (← instantiateMVars (← inferType x)).hasMVar) then
+    return none
+  tryCatch (withNewMCtxDepth do
+      let close (e : Expr) := mkForallFVars locals e (usedLetOnly := false)
+        (generalizeNondepLet := false)
+      let whole ← close target
+      let part ← close leaf
+      unless ← withReducible (isDefEq (← inferType refutation) (mkNot part)) do return none
+      -- `fun H => refutation (fun Γ => π (H Γ))`, with `π` the projection of the target.
+      let some proof ← withLocalDeclD `H whole fun H => do
+          -- A local definition is a `let` of the closure, not an argument.
+          let args ← locals.filterM fun x => return !(← x.fvarId!.isLetVar (allowNondep := true))
+          let some e ← (project (mkAppN H args) target leaf).run' {} | return none
+          let inner ← mkLambdaFVars locals e (usedLetOnly := false) (generalizeNondepLet := false)
+          return some (← mkLambdaFVars #[H] (mkApp refutation inner))
+        | return none
+      let proof ← instantiateMVars proof
+      if proof.hasFVar || proof.hasMVar then return none
+      withoutModifyingEnv <| withLCtx {} {} <| withinLimit do
+        discard <| Hex.RCF.checkProof `rcf.refute (mkNot whole) proof "rcf refutation"
+        return some proof)
+    fun e => do
+      if (← e.toMessageData.toString).startsWith "(kernel) deterministic timeout" then throw e
+      return none
 
 end Hex.RealTactic.Refute

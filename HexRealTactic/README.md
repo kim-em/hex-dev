@@ -80,8 +80,9 @@ example : ∀ x : ℝ, x ^ 2 > 0 := by rcf
   accepts: for example a non-polynomial term such as `Real.sqrt x` rules out
   every method but the univariate one, and nested or mixed quantifiers rule
   out `nra`.
-- Outcomes are "proved", a false verdict (a diagnostic, not a proof of the
-  negation), or "undecided", with one line per method saying why it did not
+- Outcomes are "proved", a false verdict, reported as "the goal is false"
+  only when the negation of the goal is kernel-checked from a counterexample
+  and otherwise as unverified, or "undecided", with one line per method saying why it did not
   apply or how it failed. A false verdict ends dispatch only when no
   hypothesis could change the answer; a method that dropped a hypothesis
   reports the goal undecided and names the hypothesis.
