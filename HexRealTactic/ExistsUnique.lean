@@ -59,9 +59,9 @@ def expandTarget : TacticM Bool := withMainContext do
   if (target.find? (·.isConstOf ``ExistsUnique)).isNone then return false
   let expanded ← expand target
   if expanded == target then return false
-  -- `ExistsUnique` is a plain definition: check the rewriting at default transparency, also
-  -- under `with_reducible`.
-  replaceMainGoal [← withTransparency .default (goal.change expanded)]
+  -- The rewriting unfolds `ExistsUnique` only: check it at transparency `all`, so that neither
+  -- `with_reducible` nor a local `irreducible` attribute rejects it.
+  replaceMainGoal [← withTransparency .all (goal.change expanded)]
   return true
 
 /-- The outermost tag of `msg`, such as the name of a named error, read through its context
