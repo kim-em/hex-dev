@@ -28,13 +28,20 @@ open Lean Meta Elab Tactic
 def note : String :=
   "  ∃! was expanded by its definition: ∃! x, P x to ∃ x, P x ∧ ∀ y, P y → y = x."
 
+/-- The head of `e` and its arguments, reading through metadata in the function position. -/
+def spine : Expr → List Expr → Expr × List Expr
+  | .app f a, args => spine f (a :: args)
+  | .mdata _ f, args => spine f args
+  | f, args => (f, args)
+
 /-- `e` with every `ExistsUnique α p` replaced by `∃ x, p x ∧ ∀ y, p y → y = x`, `p` applied by
-β-reduction. Occurrences inside `p` are replaced too. -/
+β-reduction. Metadata in the application is read through. Occurrences inside `p` are replaced
+too. -/
 def expand (e : Expr) : MetaM Expr :=
   Meta.transform e (pre := fun e => do
-    let .const ``ExistsUnique [u] := e.getAppFn | return .continue
-    let #[α, p] := e.getAppArgs | return .continue
-    let n := match p.consumeMData with | .lam n .. => n | _ => `x
+    let (.const ``ExistsUnique [u], [α, p]) := spine e [] | return .continue
+    let p := p.consumeMData
+    let n := match p with | .lam n .. => n | _ => `x
     let ex ← withLocalDeclD n α fun x => withLocalDeclD `y α fun y => do
       let unique ← mkForallFVars #[y] (← mkArrow (p.beta #[y]) (← mkEq y x))
       mkLambdaFVars #[x] (mkAnd (p.beta #[x]) unique)
@@ -52,7 +59,9 @@ def expandTarget : TacticM Bool := withMainContext do
   return true
 
 /-- `e` with `note` inserted below the first line of its message. Interrupts and runtime
-exceptions, such as heartbeat exhaustion, are returned unchanged. -/
+exceptions, such as heartbeat exhaustion, are returned unchanged. The message is rendered as
+text to find its first line, so expressions in it keep their text but not their hover
+information; `dispatch`'s reports are text already. -/
 def annotate (e : Exception) : MetaM Exception := do
   if e.isInterrupt || e.isRuntime then return e
   let .error ref msg := e | return e

@@ -224,6 +224,17 @@ example (a : ℝ) : (∃! x : ℝ, x + a = 0) ∧ ∃! x : ℝ, 2 * x = a := by 
 #guard_msgs in
 example : ∃! x : ℝ, ∃! y : ℝ, x + y = 0 ∧ y = 1 := by rcf
 
+-- Metadata inside the application `ExistsUnique p`, as a metaprogram may leave it, is read
+-- through: `x = -1`.
+#guard_msgs in
+example : ∃! x : ℝ, x + 1 = 0 := by
+  run_tac do
+    let g ← Lean.Elab.Tactic.getMainGoal
+    let .app (.app f α) p ← g.getType | throwError "unexpected goal"
+    Lean.Elab.Tactic.replaceMainGoal
+      [← g.replaceTargetDefEq (.app (.mdata {} (.app f α)) p)]
+  rcf
+
 -- The pinned path rewrites too: `x³ + x` is strictly increasing and unbounded both ways.
 #guard_msgs in
 example : ∀ c : ℝ, ∃! x : ℝ, x ^ 3 + x = c := by rcf (method := .cad)
