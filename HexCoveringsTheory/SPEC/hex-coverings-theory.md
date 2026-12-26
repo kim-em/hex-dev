@@ -112,6 +112,19 @@ budget` are specified in hex-coverings § Formula language and tactic
 routing. Its examples are in the conformance module
 `conformance/HexCoveringsTheory/Conformance.lean`.
 
+The kernel checks the certificate (`kernelCheck`) in a task of its own, so its
+work is not charged against the heartbeats of the calling attempt, such as an
+`rcf` attempt. The kernel stops the check by its own count against the
+`maxHeartbeats` option, which is not the heartbeat counter of the attempt or
+of the thread that runs the check. The check can cost far more than the
+search. On three measured goals of five, six and ten variables, a quartic bound
+under box hypotheses and two inequalities involving reciprocals after
+purification, the search and export took 1.4 to 4.4 s and the kernel check 68
+to 186 s, at a peak resident set size of 16 to 29 GiB. The Laplace estimate
+(hex-coverings § Kernel replay: candidate encodings to benchmark) did not
+predict this cost: their certificates had estimates of 0 to 2625 units, with at
+most two determinants of size 3 or more.
+
 ## Deferred
 
 The following theorems are designed in hex-coverings and absent from Lean.

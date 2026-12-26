@@ -805,14 +805,18 @@ exactification; the eliminant's square-free core and the factorization of the en
 polynomial during exactification each run whole after a tick. `realRootsZM` runs `tick`
 before each factor's Sturm count and before its isolation, isolates through the
 ticked `ZPoly.realAlgebraicRootsM` (`HexRealAlgebraic`), and runs `tick` before
-the final sort, and `eliminantRootsM` runs `tick` before each candidate's interval
-exclusion at 64 and 512 bits and before each candidate's field-root test. The
+the final sort, and `eliminantRootsM` computes the specialization eliminant through
+`eliminantM`, whose resultants run through `Poly.pscM` and tick inside the Brown runs it selects
+(it expands a matrix of at most `2 × 2` directly), and runs
+`tick` before each candidate's interval exclusion at 64 and 512 bits and before each candidate's
+field-root test. In `EIO`, those Brown runs charge the estimated limb products of their
+pseudo-division multiplications to the tactic's heartbeat budget before the corresponding ticks. The
 `realRoots` fallback, reached when the bound on the eliminant's degree exceeds
 `eliminantCap`, a resultant vanishes identically or a field-root test is
 undecided, has a tick on each side. No interruption point lies inside the whole steps of
 canonical arithmetic named above, the `realRoots` call (a common field of the
 specialized coefficients, then the isolation of the complex roots of each norm),
-the resultant chain of the specialization eliminant in `eliminantRootsM`, or a sort of
+a single coefficient product or exact division of an eliminant's Brown run, or a sort of
 canonical numbers. Ticks inside the `realRoots` call need a monadic seam in
 `HexRealAlgebraic` and `HexNumberField`. Two measured single operations were long:
 for `∃ x : ℝ, x ^ 5 - x - 1 = 0` the sign at its own root took 47 s in canonical
@@ -1015,7 +1019,7 @@ subresultant coefficient of a pair from one Brown subresultant run
 operations for degrees `m` and `n`, excluding coefficient growth, so the
 compiled Collins projection is polynomial in the main degree. `Poly.pscM`
 (pure form `Poly.pscAt`), behind HexCAD's `resultantsM` and `primCertM`,
-`Chain.laplaceM`, `Chain.laplace` and the lifting's `eliminant`, computes the
+`Chain.laplaceM`, `Chain.laplace` and the lifting's `eliminantM`, computes the
 principal subresultant coefficient `Poly.psc f g (deg f) (deg g) j` of dense
 views at their degrees (`Poly.pscM_id`, on all inputs). It expands a matrix of
 at most `2 × 2` directly; otherwise, for nonzero views, it computes the
