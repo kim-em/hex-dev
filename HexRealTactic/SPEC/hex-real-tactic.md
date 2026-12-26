@@ -622,7 +622,9 @@ failure, so the only cost is the remaining attempts.
 closure `∀ Γ, T` of the goal `Γ ⊢ T` over its local context is a kernel-checked
 proof. The closure is over every local but the auxiliary declarations, the
 recursive references to the declaration being defined, which a proof by `rcf`
-cannot use. A method's false verdict is not trusted, including the univariate
+cannot use. A local definition, `let` or `have`, enters the closure with its
+value; a refutation of that instance also refutes the statement generalized
+over the local. A method's false verdict is not trusted, including the univariate
 method's replayed refutations, which are proved for the sentence that method
 read and not for the goal with every local. Each false verdict is verified, or
 not, by `Refute.check` (`HexRealTactic/Refute.lean`), which runs at most once
@@ -677,7 +679,7 @@ there was no candidate. When only the purified goal has a false verdict, the
 report says `No counterexample to the goal was verified: <why>.` after the
 purified rows. A pinned method's false verdict is checked the same
 way, also when it follows a header such as a branch's or is a coefficient
-handler's `rcf: the goal is false`: `rcf (method := m)` keeps `m`'s error, followed by the evidence when it is
+handler's error that says `the goal is false`: `rcf (method := m)` keeps `m`'s error, followed by the evidence when it is
 verified, and otherwise puts it under the header `rcf: <method> reports a
 false verdict, which was not verified: <why>.`; `virtual_subst`'s remark that
 its verdict is diagnostic is dropped there.

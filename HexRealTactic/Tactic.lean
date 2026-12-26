@@ -1212,8 +1212,8 @@ partial def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
     return ← tryCatch (pinned cfg.method cfg stx hints) fun e => do
       let text ← (← addMessageContext e.toMessageData).toString
       -- A verdict may follow a header, such as a branch's (`runSubstituted`), and a coefficient
-      -- handler's error may say that the goal is false.
-      let verdicts := "rcf: the goal is false" :: falseVerdicts
+      -- handler's error, which is its own text, may say that the goal is false.
+      let verdicts := "rcf: the goal is false" :: "the goal is false" :: falseVerdicts
       unless (text.splitOn "\n").any (fun l => verdicts.any (l.startsWith ·)) do throw e
       -- `virtual_subst`'s own error calls its verdict diagnostic; here it is verified or not.
       let tail := "; the goal is not proved (a false verdict is diagnostic only)"
