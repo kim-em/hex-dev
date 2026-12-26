@@ -11,8 +11,8 @@ public import HexRealTactic
 # Tests of the report of `rcf` when no method proves the goal
 
 One goal for each kind of report: a false goal, an attempt that runs out of heartbeats, a fixed
-limit, a goal that is not a comparison of reals, a purified goal, a decisive false verdict, and a
-replay that the kernel stops.
+limit, a goal that is not a comparison of reals, a purified goal, a decisive false verdict, a
+replay that the kernel stops, and a replay that overruns the elaborator's heartbeat counter.
 Each suggestion that a report makes is followed by a test that it works. -/
 
 namespace Hex.RealTactic.ReportTests
@@ -203,9 +203,9 @@ example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by
 /--
 error: rcf: no method proved the goal; 3 attempts ran out of heartbeats.
   psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
-  virtual_subst  stopped at maxHeartbeats 1
-  nra            stopped at maxHeartbeats 1
-  cad            stopped at maxHeartbeats 1
+  virtual_subst  kernel check timed out at maxHeartbeats 1
+  nra            kernel check timed out at maxHeartbeats 1
+  cad            kernel check timed out at maxHeartbeats 1
   univariate     not applicable: it needs exactly one quantified real variable, and the goal has 2
 Try: the methods share the declaration's maxHeartbeats, the cheaper ones first. To give them more, write `set_option maxHeartbeats 2000000 in` before the declaration; `rcf (method := .cad)` then runs the method that stopped last alone.
 -/
@@ -216,6 +216,132 @@ example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by
 -- The suggested budget, for the suggested method.
 set_option maxHeartbeats 2000000 in
 example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by rcf (method := .cad)
+
+/-! ## A replay that overruns the elaborator's counter
+
+`virtual_subst` replays its certificates in the elaborator's thread. The kernel stops a replay by
+its own count of steps, but the replay's allocations count on the thread's heartbeat counter, at
+several per step, so a replay can take the declaration past its limit. `rcf` lowers the counter
+back to where the limit less the reserve is used up (`settle`). The report is shown, rather than
+Lean's bare heartbeat timeout when the caller admits the goal after logging it. -/
+
+/--
+error: rcf: no method proved the goal; 1 attempt ran out of heartbeats.
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
+  virtual_subst  kernel check timed out at maxHeartbeats 1000
+  univariate     not applicable: the goal mentions 1 real variable(s) of the local context
+  nra            not tried: this call's maxHeartbeats was spent before it
+  cad            not tried: this call's maxHeartbeats was spent before it
+  purification  not tried: this call's maxHeartbeats was spent before it
+Try: the methods share the declaration's maxHeartbeats, the cheaper ones first. To give them more, write `set_option maxHeartbeats 10000 in` before the declaration; `rcf (method := .virtualSubst)` then runs the method that stopped last alone.
+-/
+#guard_msgs in
+set_option maxHeartbeats 1000 in
+example (a : ℝ) (_ha : a > 0) : ∀ x : ℝ, x ^ 1536 + a > 0 := by rcf
+
+-- The advice's tenfold budget is a heuristic, and a known limit here: at the suggested 10000
+-- the method stops, and `maxHeartbeats 30000` proves the goal.
+/-- error: (deterministic) timeout at `isDefEq`, maximum number of heartbeats (10000) has been reached -/
+#guard_msgs (substring := true) in
+set_option maxHeartbeats 10000 in
+example (a : ℝ) (_ha : a > 0) : ∀ x : ℝ, x ^ 1536 + a > 0 := by rcf (method := .virtualSubst)
+set_option maxHeartbeats 30000 in
+example (a : ℝ) (_ha : a > 0) : ∀ x : ℝ, x ^ 1536 + a > 0 := by rcf (method := .virtualSubst)
+
+-- `trace.rcf.limits` shows the step that lowers the counter, by a number of heartbeats that is
+-- not pinned here. The test drops the error, which is the report above.
+/--
+[rcf.limits] settled: allocations between heartbeat checks, such as a kernel replay's, took the counter past the limit less the reserve; lowered it by
+-/
+#guard_msgs (trace, drop error, substring := true) in
+set_option trace.rcf.limits true in
+set_option maxHeartbeats 1000 in
+example (a : ℝ) (_ha : a > 0) : ∀ x : ℝ, x ^ 1536 + a > 0 := by rcf
+
+open Lean Meta Elab Tactic in
+/-- Run `rcf` on `∀ a : ℝ, a > 0 → ∀ x : ℝ, x ^ 1536 + a > 0` in place of the main goal `True`,
+and check that it fails after lowering the counter by more than the whole limit, not only past
+the reserve. The traces it leaves are discarded. -/
+private meta def overrun : TacticM Unit := do
+  let main ← getMainGoal
+  let goal ← withMainContext do
+    mkFreshExprMVar (← elabTerm (← `(∀ a : ℝ, a > 0 → ∀ x : ℝ, x ^ 1536 + a > 0)) none)
+  setGoals [goal.mvarId!]
+  let limit := (← readThe Core.Context).maxHeartbeats
+  let saved ← getTraceState
+  let failed ← tryCatchRuntimeEx
+      (do evalTactic (← `(tactic| intro a ha; rcf)); pure false) fun _ => pure true
+  let traces ← (← getTraceState).traces.toList.mapM fun t => t.msg.toString
+  setTraceState saved
+  let lowered := traces.filterMap fun t =>
+    if t.startsWith "[rcf.limits] settled: " then (t.splitOn "lowered it by ").getLast?.bind
+      fun r => ((r.splitOn " ").headD "").toNat? else none
+  unless failed && lowered.any (· > limit) do
+    throwError "the replay did not overrun the limit: {lowered} against {limit}"
+  main.assign (mkConst ``True.intro)
+  setGoals []
+
+-- The replay above takes the counter past the whole limit.
+#guard_msgs in
+set_option trace.rcf.limits true in
+set_option maxHeartbeats 1000 in
+example : True := by run_tac overrun
+
+-- An ε-δ statement whose report Lean's bare heartbeat timeout replaced before the counter was
+-- lowered: on the purified goal, `virtual_subst`'s replays overrun it.
+/--
+error: rcf: no method proved the goal; 1 attempt ran out of heartbeats.
+  virtual_subst  unsupported polynomial expression: `abs` is not a polynomial operation
+                   |x - a|
+  cad            unsupported polynomial expression: `abs` is not a polynomial operation
+                   |x - a|
+  univariate     not applicable: it needs exactly one quantified real variable, and the goal has 3
+  psatz          not applicable: it needs one block of `∀` quantifiers
+  nra            not applicable: it needs one block of quantifiers that are all `∀` or all `∃`
+After purification (|·|, max and min under binders expanded in 2 steps):
+  psatz          not applicable: it needs one block of `∀` quantifiers
+  virtual_subst  stopped at maxHeartbeats 2000, in virtual_subst
+  nra            not applicable: it needs one block of quantifiers that are all `∀` or all `∃`
+  cad            not tried: this call's maxHeartbeats was spent before it
+-/
+#guard_msgs in
+set_option maxHeartbeats 2000 in
+example (a : ℝ) :
+    ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧
+      ∀ x : ℝ, |x - a| < δ → |x ^ 2 - a ^ 2| < ε := by rcf
+
+open Lean Meta Elab Tactic in
+/-- Close the main goal, `True`, after a kernel check of `(List.range 20000).length = 20000`, with
+the kernel's own limit raised so that it accepts. Its allocations exceed a limit of `1000`. -/
+private meta def heavyReplay : TacticM Unit := do
+  let n := mkNatLit 20000
+  let ty ← mkEq (← mkAppM ``List.length #[← mkAppM ``List.range #[n]]) n
+  let e ← mkExpectedTypeHint (← mkEqRefl n) ty
+  if (← withOptions (maxHeartbeats.set · 1000000) (Hex.Reflect.kernelVerdict e)).isSome then
+    throwError "the kernel rejected the replay"
+  -- The precondition of the test: the replay took the counter past the stage's limit.
+  let ctx ← readThe Core.Context
+  unless (← IO.getNumHeartbeats) - ctx.initHeartbeats > ctx.maxHeartbeats do
+    throwError "the replay did not overrun the stage's limit"
+  (← getMainGoal).assign (mkConst ``True.intro)
+
+open Lean Elab Tactic in
+/-- `heavyReplay` as a stage (`capped`), and a check that the stage left the counter within the
+limit, where the replay alone took it far past. -/
+private meta def heavyStage : TacticM Unit := do
+  Hex.RealTactic.capped heavyReplay
+  let ctx ← readThe Core.Context
+  unless (← IO.getNumHeartbeats) - ctx.initHeartbeats ≤ ctx.maxHeartbeats do
+    throwError "the stage left the counter past the limit"
+
+/- A stage that succeeds after such an overrun leaves the counter settled too, so the steps after
+it run. No `virtual_subst` proof reaches this: its replays are followed by the elaborator's own
+checks, which stop the attempt. A kernel check run as a stage stands in for one. -/
+set_option maxHeartbeats 1000 in
+example : True ∧ True := by
+  constructor
+  · run_tac heavyStage
+  · exact True.intro
 
 /-! ## The dense-coefficients guard
 

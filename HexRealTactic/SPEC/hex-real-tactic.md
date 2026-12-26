@@ -529,9 +529,24 @@ counter limited to what is left, and a stage reached once less than a
 thousandth of the limit is left does not run. The kernel's checks of
 auxiliary declarations keep the `maxHeartbeats` option (the attempts on a
 cleared goal lower it to their share, § Clearing denominators), since such a check
-can run outside the stage, and the kernel counts on a counter of its own
-that the shared budget does not include (§ Kernel replay and
-`maxHeartbeats`). So an attempt that runs out of heartbeats leaves
+can run outside the stage. The kernel stops a check by a count of its own
+steps, which the shared budget does not include (§ Kernel replay and
+`maxHeartbeats`), but a check run in the elaborator's thread, as
+`virtual_subst`'s replays are, also counts its allocations on that thread's
+counter, and can take it past the limit before the kernel stops. When a
+stage ends, and when the call ends, proved or not, `rcf` therefore lowers the
+counter to the point where the limit less the reserve is used up, if it is
+past it, never below its value when the stage or the call began; under
+`set_option trace.rcf.limits true` each such step is traced. Later stages
+then see the limit spent, and the reserve is left for the report and the
+caller's steps after it, which would otherwise fail with Lean's bare
+heartbeat timeout in place of the report. This bounds what the call leaves
+charged to the caller's counter, not the work it does: a kernel check is
+bounded by its own limit of `maxHeartbeats × 1000` kernel steps (none when that
+option is `0`), each costing
+several allocation heartbeats, beyond the elaborator's limit, and neither
+limit bounds the kernel's uncounted start or one long compiled call between
+checks (§ Kernel replay and `maxHeartbeats`, § No size budgets). So an attempt that runs out of heartbeats leaves
 the later ones little or nothing (a stage nested in an attempt keeps its own
 reserve, which the attempt can still spend), and the cheaper methods, tried first, are the ones
 that always run; a method that does not run has the row `not tried: this
@@ -542,11 +557,12 @@ method was tried, and the error is the one line `rcf: no method proved the
 goal; <stage> ran out of heartbeats at maxHeartbeats N, before any method
 was tried.` The report names the call's limit. A pinned method runs as one
 such stage, keeping the reserve, and its heartbeat exhaustion is Lean's
-timeout message naming the call's limit. The reserve is a margin,
+timeout message naming the call's limit; a kernel timeout in it propagates as
+the kernel reports it. The reserve is a margin,
 not a guarantee: Lean stops a stage only when it checks its heartbeats, so
-one long call between checks (see § No size budgets) can still take the
-declaration past its limit, and pretty-printing an error message runs on a
-counter of its own.
+one long call between checks (see § No size budgets) can still take a stage
+past its limit, which the lowering above then settles, and pretty-printing
+an error message runs on a counter of its own.
 
 Under `maxHeartbeats 0`, only the final attempt runs without a limit: the
 last applicable method on the original goal or, when none applies, the last
@@ -611,9 +627,11 @@ A row's reason is the method's own error without the method's name and the
 
 * a heartbeat stop (Lean's maximum-heartbeats error, from elaboration or the
   kernel) becomes `stopped at maxHeartbeats N`, with the stage Lean's message
-  names; N is the kernel's own limit for a kernel timeout. Under
-  `maxHeartbeats 0` it reads `stopped at its allowance of N under maxHeartbeats
-  0`, since there all attempts but one have a finite allowance. A
+  names, or, for the kernel's `(kernel) deterministic timeout`, `kernel check
+  timed out at maxHeartbeats N`, where N is the kernel's own limit. Under
+  `maxHeartbeats 0` they read `stopped at its allowance of N under
+  maxHeartbeats 0` and `kernel check timed out at its allowance of N under
+  maxHeartbeats 0`, since there all attempts but one have a finite allowance. A
   typeclass-synthesis timeout, governed by
   `synthInstance.maxHeartbeats`, keeps Lean's message;
 * a reason whose first line says that a limit named as an
@@ -772,8 +790,9 @@ lower nonzero option). Purification then runs on the original goal with the
 rest, which is more than that thousandth, so a cleared goal that exhausts its
 half does not keep purification from running. The halves are as exact as
 Lean's heartbeat checks, which run between steps: an attempt can overrun its
-half by what one step spends, and the failure rows cost a little outside it,
-so when the call's budget is close to spent, purification can still find it
+half by what one step spends, which the lowering of § Dispatch takes back
+when the attempt ends, and the failure rows cost a little outside it, so
+when the call's budget is close to spent, purification can still find it
 spent. When the half is less than the
 kernel's unit of `1000` heartbeats, no attempt on the cleared goal starts. The
 rows of attempts stopped there name that half, or the lower option when a

@@ -494,6 +494,9 @@ The common reasons a method gives are:
   200000 under maxHeartbeats 0`: the method ran out of time. Raise
   `maxHeartbeats`, or pin the method (see
   {ref "hex-real-tactic-hard-goals"}[hard goals]).
+* `kernel check timed out at maxHeartbeats N`, or the same `at its allowance
+  of 200000 under maxHeartbeats 0`: the kernel stopped the method's replay of
+  its certificate at its own limit. Raise `maxHeartbeats` as for a stop.
 * `limit L = v reached`, or `L (uninterruptible-evaluation guard) exceeded`:
   the method reached a named limit (see
   {ref "hex-real-tactic-limits"}[limits]).
@@ -602,8 +605,9 @@ tag := "hex-real-tactic-hard-goals"
 %%%
 
 On a hard goal, a method usually runs until it reaches `maxHeartbeats`. Its
-line in the error reads `stopped at maxHeartbeats N, in <stage>`, and `rcf`
-goes on to the next method with what is left. The attempts share the
+line in the error reads `stopped at maxHeartbeats N, in <stage>`, or
+`kernel check timed out at maxHeartbeats N` when the kernel stopped its
+replay, and `rcf` goes on to the next method with what is left. The attempts share the
 declaration's budget, the cheaper methods first, and `rcf` keeps a fiftieth
 of it for its report; a method reached once the budget is spent reads
 `not tried: this call's maxHeartbeats was spent before it`. A single compiled
