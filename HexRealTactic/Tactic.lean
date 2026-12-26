@@ -972,6 +972,16 @@ def purified (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
   if result.isSome then saved.restore (restoreInfo := true)
   return result
 
+/-- Run `x`, a conjunct's dispatch or the attempts on a cleared goal, with `left` heartbeats (in
+Core's units, at least `1000`): the counter starts afresh, the elaborator's limit is `left`, and
+the `maxHeartbeats` option, which the kernel reads for the checks that methods run on auxiliary
+declarations, is `left / 1000`, or the option's value if that is lower and nonzero. -/
+def conjunctBudget {α : Type} (left : Nat) (x : TacticM α) : TacticM α := do
+  let option := maxHeartbeats.get (← getOptions)
+  let kernel := if option == 0 then left / 1000 else min option (left / 1000)
+  withOptions (maxHeartbeats.set · kernel) <|
+    withTheReader Core.Context (fun c => { c with maxHeartbeats := left }) (withCurrHeartbeats x)
+
 /-- Try the methods on the main goal with its denominators cleared (`Denominators.clear`).
 Returns `none` when one proved it, and otherwise the divisors cleared and the rows of the
 attempts, or `some ("", #[])` when there was nothing to clear or the clearing declined, which
@@ -979,10 +989,12 @@ the trace names. With `decisive`, the attempts stop at a false verdict, which en
 cleared goal is equivalent to the goal under the hypotheses that gave the signs, so a false
 verdict on it from a method that read them is one on the goal; a method that did not reports the
 goal undecided. Under `maxHeartbeats 0` the last attempt runs without a limit only if
-`finalAllowed`. `limit` is the call's heartbeat limit, which the rows of
-stopped attempts name. -/
+`finalAllowed`. Under a nonzero limit, when purification follows (`purifies`), the attempts share
+half of what is left of the call's budget after `reserve` (`conjunctBudget`), so that
+purification runs with the rest. `limit` is the call's heartbeat limit, which the rows of
+stopped attempts name, or that half when the attempts run with it. -/
 def denominators (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
-    (finalAllowed decisive : Bool) (limit : Option Nat := none) :
+    (finalAllowed decisive : Bool) (limit : Option Nat := none) (purifies : Bool := false) :
     TacticM (Option (String × Array (Method × Row))) := do
   let saved ← saveState
   -- The clearing and the shape scan of the cleared goal run with a bounded allowance; when
@@ -1010,7 +1022,10 @@ def denominators (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
   replaceMainGoal [r.goal]
   let head := ", ".intercalate r.divisors.toList
   trace[rcf.dispatch] "denominators: cleared by {head}"
-  let result ← r.goal.withContext do
+  let left ← left?
+  let half := if purifies then left.map (· / 2) |>.filter (· ≥ 1000) else none
+  let limit := half <|> limit
+  let attempts := r.goal.withContext do
     let mut rows := #[]
     let last := (order.filter fun m =>
       cfg.methods.contains m && (notApplicable s cfg.purify m).isNone).getLast?
@@ -1023,7 +1038,11 @@ def denominators (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
         continue
       if ← spent then
         trace[rcf.dispatch] "{m.name} after clearing: not tried: the heartbeats are spent"
-        rows := rows.push (m, { label := m.label, text := spentText })
+        let text := if half.isSome then
+            "not tried: the half of this call's maxHeartbeats left for the cleared goal was \
+              spent before it"
+          else spentText
+        rows := rows.push (m, { label := m.label, text })
         continue
       match ← attempt m cfg stx hints (final := finalAllowed && last == some m) with
       | none => return none
@@ -1034,6 +1053,9 @@ def denominators (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
           -- A false verdict that ends dispatch ends the attempts here too.
           if row.ending == .falsified && decisive then break
     return some (head, rows)
+  let result ← match half with
+    | some n => conjunctBudget n attempts
+    | none => attempts
   if result.isSome then saved.restore (restoreInfo := true)
   return result
 
@@ -1125,7 +1147,7 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
   let mut cleared : Option (String × Array (Method × Row)) := none
   if cfg.denominators && !(← spent) then
     match ← denominators cfg stx hints (finalAllowed := applicable.isEmpty && !purifies)
-        decisive (some limit) with
+        decisive (some limit) purifies with
     | none => return
     | some (head, crows) =>
         if !crows.isEmpty then
@@ -1282,16 +1304,6 @@ partial def splitProof (bs : Array (Name × Expr × BinderInfo)) (p : Expr) : Sp
       pure (mkApp4 (mkConst ``And.intro) a b (← splitProof bs a) (← splitProof bs b))
   modify fun s => { s with proofs := s.proofs.insert (p, bs.size) e }
   return e
-
-/-- Run `x`, a conjunct's dispatch, with `left` heartbeats (in Core's units, at least `1000`):
-the counter starts afresh, the elaborator's limit is `left`, and the `maxHeartbeats` option, which
-the kernel reads for the checks that methods run on auxiliary declarations, is `left / 1000`, or
-the option's value if that is lower and nonzero. -/
-def conjunctBudget {α : Type} (left : Nat) (x : TacticM α) : TacticM α := do
-  let option := maxHeartbeats.get (← getOptions)
-  let kernel := if option == 0 then left / 1000 else min option (left / 1000)
-  withOptions (maxHeartbeats.set · kernel) <|
-    withTheReader Core.Context (fun c => { c with maxHeartbeats := left }) (withCurrHeartbeats x)
 
 /-- Prove a goal `∀ x₁ … xₖ : ℝ, A₁ ∧ … ∧ Aₙ` by proving each `∀ x₁ … xₖ, Aᵢ` with `dispatch`,
 or return `false` if the goal has another shape. Conjuncts that are again such blocks are

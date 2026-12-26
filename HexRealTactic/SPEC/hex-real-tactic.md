@@ -761,10 +761,18 @@ contribute it once to the degree but both to the count. A term the estimate
 does not read as an operation, such as an application of a definition that a
 reifier unfolds, counts as degree `1`, so the cap bounds the estimate, not
 the degree a reifier finally reads. The clearing and
-the shape scan of the cleared goal run with a bounded allowance, and each
-attempt with what is left of the call's budget, as in § Dispatch; under
-`maxHeartbeats 0` the last attempt on the cleared goal is the final one only
-when no method applied to the goal and purification does not run.
+the shape scan of the cleared goal run with a bounded allowance. Under a
+nonzero `maxHeartbeats`, when purification follows, the attempts on the
+cleared goal share at most half of what is left of the call's budget after
+the reserve of § Dispatch, and each attempt runs with what is left of that
+half; purification then runs on the original goal with the rest, so a cleared
+goal that exhausts its half does not keep purification from running. The rows
+of attempts stopped there name that half, and an attempt that the spent
+half kept from starting says so. Without purification to follow, the
+attempts share the call's budget as in § Dispatch. Under `maxHeartbeats 0`
+each attempt on the cleared goal runs with the bounded allowance of
+§ Dispatch, and the last one is the final one, without a limit, only when no
+method applied to the goal and purification does not run.
 
 ## Purification
 
