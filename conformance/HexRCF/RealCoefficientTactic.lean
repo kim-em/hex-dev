@@ -198,3 +198,18 @@ example : ∀ x : ℝ, x ^ 2 + Real.sqrt 3 - Real.sqrt 2 < 0 := by rcf
 #guard_msgs in
 set_option maxHeartbeats 5000000 in
 example : ∃ x : ℝ, x ^ 2 + Real.sqrt 3 - Real.sqrt 2 < 0 := by rcf
+
+-- Twenty bounds on `x * √2`: the fixed-field certificate needs 93421 sign keys, and the
+-- handler stops by name after building the cells, before the quadratic sign-table work.
+/--
+error: rcf: the fixed-field certificate needs 93421 sign keys at sign-table construction, above rcf.algebraic.maxSignKeys (1000); building and checking its sign table grows quadratically in the key count. To allow it, write `set_option rcf.algebraic.maxSignKeys 93421 in` before the declaration (it may also need more maxHeartbeats).
+-/
+#guard_msgs in
+set_option rcf.algebraic.maxSignKeys 1000 in
+example : ∀ x : ℝ, 0 < x → x < 1 →
+    x * Real.sqrt 2 < 2 ∧ x * Real.sqrt 2 < 3 ∧ x * Real.sqrt 2 < 4 ∧ x * Real.sqrt 2 < 5 ∧
+    x * Real.sqrt 2 < 6 ∧ x * Real.sqrt 2 < 7 ∧ x * Real.sqrt 2 < 8 ∧ x * Real.sqrt 2 < 9 ∧
+    x * Real.sqrt 2 < 10 ∧ x * Real.sqrt 2 < 11 ∧ x * Real.sqrt 2 < 12 ∧ x * Real.sqrt 2 < 13 ∧
+    x * Real.sqrt 2 < 14 ∧ x * Real.sqrt 2 < 15 ∧ x * Real.sqrt 2 < 16 ∧ x * Real.sqrt 2 < 17 ∧
+    x * Real.sqrt 2 < 18 ∧ x * Real.sqrt 2 < 19 ∧ x * Real.sqrt 2 < 20 ∧ x * Real.sqrt 2 < 21 := by
+  rcf

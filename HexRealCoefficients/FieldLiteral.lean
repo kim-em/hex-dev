@@ -7,6 +7,8 @@ module
 
 public meta import HexRealCoefficients.FieldDecisionProgress
 public meta import HexRealCoefficients.FieldBuildBudget
+public meta import HexRealCoefficients.FieldStages
+public meta import HexRealCoefficients.FieldLimit
 public meta import HexRealCoefficients.FiniteReplay
 public meta import HexRealCoefficients.FieldRefinement
 public meta import HexRealCoefficients.FieldCells
@@ -43,6 +45,50 @@ register_option rcf.algebraic.signRefinements : Nat := {
   defValue := 0
   descr := "maximum checked generator-window refinement steps for inconclusive Horner signs"
 }
+
+/-- Maximum number of sign keys, duplicates included, that fixed-field certificate
+production through `produceRefining` may need: the tactic, and the prepared
+`Coordinates.build`, `Coordinates.prove` and `Environment.prove`. Supplied frozen
+evidence, `Environment.proveReplay` and the total producers are not limited. Building
+the sign table deduplicates the keys, and checking keys against it looks each one up in
+a list of entries, so the work grows roughly quadratically in the key count. Building
+the table, and the verdict and evidence checks over it, are native work that polls
+nothing and counts few heartbeats, so `maxHeartbeats` does not stop them once they
+start; the check that every key is recorded polls every 256 keys. On this host,
+with K≈16k keys, deduplication took 3.7 s and one check of the keys against the table
+8.6 s; with K≈44k, that check took 70 s. -/
+register_option rcf.algebraic.maxSignKeys : Nat := {
+  defValue := 32768
+  descr := "maximum number of sign keys that fixed-field certificate production may need; building its sign table and the verdict and evidence checks over it grow quadratically in the key count, and maxHeartbeats does not stop that native work once it starts"
+}
+
+/-- Decline `count` sign keys above `rcf.algebraic.maxSignKeys` before `stage` builds or
+checks a sign table over them. -/
+private meta def checkKeys (stage : String) (count : Nat) : MetaM Unit := do
+  let limit := rcf.algebraic.maxSignKeys.get (← getOptions)
+  if count > limit then
+    throwError "rcf: the fixed-field certificate needs {count} sign keys at {stage}, \
+      above rcf.algebraic.maxSignKeys ({limit}); building and checking its sign table \
+      grows quadratically in the key count. To allow it, write \
+      `set_option rcf.algebraic.maxSignKeys {count} in` before the declaration (it may \
+      also need more maxHeartbeats)."
+
+/-- Whether `table` records every key, polling heartbeats and cancellation every 256
+keys; with `limit`, the key count is checked by `checkKeys` first. -/
+private meta def recordsAll {D : Type} [DecidableEq D] (stage : String)
+    (table : LiteralSign.Table D) (keys : List D) (limit : Bool) : MetaM Bool := do
+  if limit then checkKeys stage keys.length
+  let mut index := 0
+  for key in keys do
+    if index % 256 == 0 then Core.checkSystem "rcf sign-key check"
+    index := index + 1
+    if (table.lookup? key).isNone then return false
+  return true
+
+/-- Run the native value `stage ()` under `FieldLimit.limited`. `IO.lazyPure` delays
+the evaluation until the limit is installed. -/
+private meta def limitedStage {α : Type} (stage : Unit → α) : MetaM α :=
+  FieldLimit.limited (IO.lazyPure stage : IO α)
 
 /-- Quote a `LiteralSign.Index` tree as a Lean expression. -/
 meta def indexExpr : LiteralSign.Index → Expr
@@ -370,7 +416,9 @@ meta def resultExpr {p : ZPoly} {s : DyadicSquare}
 table, and compute the native verdict. For a false or unresolved verdict, the
 native evidence check must also pass. Missing signs, a failed check and an
 unresolved verdict are errors. Proof-producing callers replay the verdict in the
-kernel; certificate production can return the evidence for later replay. -/
+kernel; certificate production can return the evidence for later replay. With
+`limitKeys`, which production passes, the number of sign keys is checked against
+`rcf.algebraic.maxSignKeys` first; supplied frozen evidence is not limited. -/
 private meta def checkPreview {p : ZPoly} {s : DyadicSquare}
     {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}
     {n : Nat}
@@ -378,21 +426,28 @@ private meta def checkPreview {p : ZPoly} {s : DyadicSquare}
     (formula : RealFormula.QF (n + 1)) (quantifier : RealFormula.Quantifier)
     (extraSignKeys : List (PolyQuot p (SimpleRoot.ofSquare p s hw hp)))
     (validate : FieldBuild.Result p s hw hp Unit (n + 1) → MetaM Unit)
-    (data : FieldBuild.Result p s hw hp Unit (n + 1)) : MetaM Bool := do
-  validate data
+    (data : FieldBuild.Result p s hw hp Unit (n + 1)) (limitKeys : Bool := false) :
+    MetaM Bool := do
   let keys := FieldBuild.signKeys values formula data.radical.core data.isolation
     data.rootSigns extraSignKeys
-  unless keys.all (fun key => (data.signs.lookup? key).isSome) do
+  -- `validate` can also compare every key with the table's entries, and polls nothing.
+  if limitKeys then checkKeys "sign-key check" keys.length
+  Core.checkSystem "rcf sign-key check"
+  validate data
+  unless ← recordsAll "sign-key check" data.signs keys false do
     throwError "rcf: fixed-field sign table omitted a replay or cell sign"
+  Core.checkSystem "rcf sign-key check"
   let preview := match quantifier with
     | .forallReal => data.allValue values formula
     | .existsReal => data.anyValue values formula
   -- False or unresolved previews cannot turn malformed frozen evidence into
   -- a goal diagnostic. Either verdict still undergoes kernel replay.
   if preview != some true then
+    Core.checkSystem "rcf sign-key check"
     unless data.checkFinite values formula () extraSignKeys do
       throwError "rcf: fixed-field certificate evidence failed replay"
   let some value := preview | throwError "rcf: finite sign table did not decide the sentence"
+  Core.checkSystem "rcf sign-key check"
   return value
 
 /-- The diagnostic for a false fixed-field verdict whose refutation has been
@@ -491,17 +546,18 @@ private meta def refineCertificate {p : ZPoly} {s : DyadicSquare}
   let options ← getOptions
   let steps := rcf.algebraic.signRefinements.get options
   if steps = 0 then return data
-  let _ ← checkPreview values formula quantifier extraSignKeys validate data
+  let _ ← checkPreview values formula quantifier extraSignKeys validate data (limitKeys := true)
+  Core.checkSystem "rcf sign-key check"
   unless data.checkFinite values formula () extraSignKeys do
     throwError "rcf: original fixed-field certificate evidence failed replay"
-  Core.checkInterrupted
+  Core.checkSystem "rcf generator refinement"
   match profileit "rcf generator refinement" options (fun _ =>
       FieldBuild.refineSigns p s hw hp data.signs steps) with
   | .error _ =>
-      Core.checkInterrupted
+      Core.checkSystem "rcf generator refinement"
       throwError "rcf: generator sign-window refinement produced invalid replay"
   | .ok signs =>
-      Core.checkInterrupted
+      Core.checkSystem "rcf generator refinement"
       let result := {data with signs := signs.val}
       validate result
       return result
@@ -606,11 +662,20 @@ meta def replay {p : ZPoly} {s : DyadicSquare}
 
 /-- Produce a fixed-field certificate with the bounded producer, starting at the
 `rcf.algebraic.maxDoublings` budget and doubling it after each exhausted
-attempt until production succeeds or heartbeats run out. The result can carry a
+attempt until production succeeds, heartbeats run out, or a named limit stops it. The result can carry a
 false verdict; the caller replays its refutation before reporting it. Invalid
 replay is terminal. Search is absent from proofs.
-Heartbeats and cancellation are checked between attempts. Individual native
-root computations do not check Lean cancellation or elaboration heartbeats. -/
+Each attempt runs `FieldBuild.produceWithin` in its two stages
+(`FieldBuild.produceWithin_eq_cellsWithin`), each under `FieldLimit.limited`, so the
+fixed-field powers and inverses they perform poll heartbeats and cancellation; one
+that is refused returns a substitute and the stage runs on until it returns, and its
+value is then discarded. Their other work polls nothing and counts few heartbeats. The
+sign-key count, which drives the quadratic part of it, is checked against
+`rcf.algebraic.maxSignKeys` before the sign table is built and before keys are checked
+against it, and that stop is reported by name; heartbeats and cancellation are checked
+before each of those steps, between attempts, and every 256 keys of a key check.
+`required` names further keys the table must record; when one is missing, the table
+is rebuilt over them. -/
 meta def produceRefining {p : ZPoly} {s : DyadicSquare}
     {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}
     [ZPoly.CheckedIrreducible p] {n : Nat}
@@ -624,19 +689,26 @@ meta def produceRefining {p : ZPoly} {s : DyadicSquare}
   if real : s.meetsRealAxis = true then
     let options ← getOptions
     Core.checkInterrupted
-    let produce (doublings : Nat) := profileit "rcf certificate production" options fun _ =>
-      FieldBuild.produceWithin p s hw hp real values formula ()
-        (rcf.algebraic.directDepth.get options) doublings extraSignKeys true
+    let depth := rcf.algebraic.directDepth.get options
+    let produce (doublings : Nat) :=
+      profileitM Exception "rcf certificate production" options do
+        match ← limitedStage fun _ => FieldBuild.cellsWithin p s hw hp real values formula ()
+            depth doublings extraSignKeys true with
+        | .error error => return .error error
+        | .ok cells =>
+          checkKeys "sign-table construction" cells.keys.length
+          Core.checkSystem "rcf sign-table construction"
+          limitedStage fun _ => cells.finish
     -- `FieldBuild.produceWithin_eventually`: some budget succeeds, so an
-    -- exhausted attempt is retried with twice the budget. One attempt is native
-    -- code; heartbeats and cancellation are checked after every attempt, on each
-    -- of its outcomes, so a heartbeat stop is reported as such.
+    -- exhausted attempt is retried with twice the budget. Heartbeats and
+    -- cancellation are checked after every attempt, on each of its outcomes, so a
+    -- heartbeat stop is reported as such.
     let mut doublings := rcf.algebraic.maxDoublings.get options
-    let mut result := produce doublings
+    let mut result ← produce doublings
     while result matches .error .exhausted do
       Core.checkSystem "rcf algebraic interval refinement"
       doublings := Nat.max 1 (2 * doublings)
-      result := produce doublings
+      result ← produce doublings
     match result with
     | .error _ =>
         Core.checkSystem "rcf algebraic interval refinement"
@@ -644,14 +716,19 @@ meta def produceRefining {p : ZPoly} {s : DyadicSquare}
     | .ok data =>
         Core.checkSystem "rcf algebraic interval refinement"
         let requiredKeys := required data
-        let data ← if requiredKeys.all (fun key => (data.signs.lookup? key).isSome) then pure data else do
-          let keys := data.signs.entries.map (·.key) ++ extraSignKeys ++ requiredKeys
-          let some signs := FieldBuild.buildTable p s hw hp keys |
-            throwError "rcf: additional finite sign production failed"
-          pure {data with signs}
+        let data ← if ← recordsAll "required-key check" data.signs requiredKeys true then
+            pure data
+          else do
+            let keys := data.signs.entries.map (·.key) ++ extraSignKeys ++ requiredKeys
+            checkKeys "sign-table construction" keys.length
+            Core.checkSystem "rcf sign-table construction"
+            let some signs ← limitedStage fun _ => FieldBuild.buildTable p s hw hp keys |
+              throwError "rcf: additional finite sign production failed"
+            pure {data with signs}
         let data ← refineCertificate values formula quantifier extraSignKeys validate data
         Core.checkInterrupted
         let _ ← checkPreview values formula quantifier extraSignKeys validate data
+          (limitKeys := true)
         return data
   else throwError "rcf: selected square does not name a real coefficient field"
 

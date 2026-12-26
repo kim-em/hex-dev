@@ -20,30 +20,6 @@ namespace Hex.RCF.RealCoefficients.FieldRuntime
 
 open Lean Meta Qq
 
-/-- Run a native evaluation under a `Hex.EvalLimit.Limit`, so that the compiled
-fixed-field powers and inverses it performs poll the elaboration's heartbeat limit and
-cancellation and decline an operation above `FieldCompile.fieldWorkLimit` before it runs.
-`evalRatPoly`, which evaluates payload leaves as written, runs under it; the other
-evaluators run library constructions of already bounded values and are not limited. A
-stopped evaluation's value is never used: an interruption is rethrown by
-`Core.checkSystem`, and a declined operation is reported by name. The code the leaf runs,
-library code included, sees the substitute a refused operation returns, and a cache it
-fills keeps it, as `Hex.EvalLimit` describes. -/
-meta def limited (act : MetaM α) : MetaM α := do
-  let ctx ← readThe Core.Context
-  let deadline := if ctx.maxHeartbeats == 0 then none
-    else some (ctx.initHeartbeats + ctx.maxHeartbeats)
-  let (a, stopped) ← Hex.EvalLimit.withLimit
-    { work := FieldCompile.fieldWorkLimit, deadline, cancel := ctx.cancelTk? } act
-  match stopped with
-  | none => return a
-  | some .interrupted =>
-    Core.checkSystem "rcf field evaluation"
-    throwError "rcf: field evaluation was interrupted"
-  | some (.work limit requested) =>
-    throwError "rcf: {FieldCompile.fieldWorkName} exceeded: limit {limit}, \
-      requested {requested}"
-
 private meta unsafe def evalRealUnsafe (e : Expr) : MetaM RealAlgebraicNumber :=
   evalExpr RealAlgebraicNumber (mkConst ``RealAlgebraicNumber) e
 
@@ -65,12 +41,12 @@ private meta unsafe def evalSquareUnsafe (e : Expr) : MetaM DyadicSquare :=
 @[implemented_by evalSquareUnsafe]
 meta opaque evalSquare (e : Expr) : MetaM DyadicSquare
 
-/-- Evaluate the rational polynomial under `limited`, which applies the field-work
-bound and the caller's heartbeat deadline and cancellation token. -/
+/-- Evaluate the rational polynomial under `FieldLimit.limited`, which applies the
+field-work bound and the caller's heartbeat deadline and cancellation token. -/
 private meta unsafe def evalRatPolyUnsafe (e : Expr) : MetaM (DensePoly Rat) := do
-  limited (evalExpr (DensePoly Rat) q(DensePoly Rat) e)
+  FieldLimit.limited (evalExpr (DensePoly Rat) q(DensePoly Rat) e)
 
-/-- Evaluate a closed `DensePoly Rat` expression natively, under `limited`. -/
+/-- Evaluate a closed `DensePoly Rat` expression natively, under `FieldLimit.limited`. -/
 @[implemented_by evalRatPolyUnsafe]
 meta opaque evalRatPoly (e : Expr) : MetaM (DensePoly Rat)
 

@@ -17,7 +17,7 @@ step: once it starts, neither `maxHeartbeats` nor cancellation stops it, so poll
 steps cannot bound it. These guards bound the steps named below before they run, and
 decline by name. Inside caller-supplied definitions evaluated as written, fixed-field
 powers and inverses are bounded and poll through `Hex.EvalLimit`
-(`FieldRuntime.limited`); their other work is not bounded. A
+(`FieldLimit.limited`); their other work is not bounded. A
 declined coefficient falls through to the next path, as `(2 : ℝ) ^ (1 / 1000000 : ℝ)` does:
 its root degree is declined here, and another method proves the goal without evaluating
 that root.
@@ -38,7 +38,7 @@ that root.
   arithmetic is bounded before it is evaluated, by the shared reifier's literal-power guard
   and coefficient-bit budget (`Hex.RealFormula.Reify.cleared`,
   `Coefficients.boundNumerator`).
-- Field operation bits (`FieldCompile.fieldWorkLimit`, 2^23): a worst-case bound on a single
+- Field operation bits (`FieldLimit.fieldWorkLimit`, 2^23): a worst-case bound on a single
   fixed-field product or inverse, from its operands and the defining polynomial, checked
   before it runs, by `FieldCompile` and, for the squarings of compiled powers and compiled inverses during a native
   evaluation, by `Hex.EvalLimit`.
