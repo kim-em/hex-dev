@@ -387,22 +387,26 @@ def eliminantCap : Nat := 1024
 polynomials of the prefix coordinates, at actual degrees. A common root of
 two polynomials is a zero of their resultant at those degrees, so every root
 of the specialization is a root of the eliminant. `none` when a resultant
-vanishes identically or the degree bound exceeds `eliminantCap`. -/
-def eliminant (s : Array RAN) (p : Poly n) : Option ZPoly := do
+vanishes identically or the degree bound exceeds `eliminantCap`. Each resultant
+runs through `Poly.pscM tick`, which ticks before each step of its Brown run and
+each coefficient product and exact division other than sign changes. -/
+def eliminantM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit)
+    (s : Array RAN) (p : Poly n) : m (Option ZPoly) := do
   let k := s.size
   let bound := s.foldl (fun b a => b * a.toAlgebraic.p.natDegree) (Poly.degIn k p)
-  if bound > eliminantCap then none
+  if bound > eliminantCap then return none
   let mut q := p
   for j in [0:k] do
     let i := k - 1 - j
     let d := Poly.degIn i q
     if d = 0 then continue
-    let m : Poly n := minPolyIn i s[i]!
-    let r := Poly.pscAt (Poly.toDense i m) (Poly.toDense i q) 0
-    if r = 0 then none
+    let r ← Poly.pscM tick (Poly.toDense i (minPolyIn i s[i]!)) (Poly.toDense i q) 0
+    if r = 0 then return none
     q := r
-  let cs ← (Poly.coeffsIn k q).mapM constValue?
-  return DensePoly.ofCoeffs cs
+  return ((Poly.coeffsIn k q).mapM constValue?).map DensePoly.ofCoeffs
+
+/-- `eliminantM` without interruption points. -/
+def eliminant (s : Array RAN) (p : Poly n) : Option ZPoly := Id.run (eliminantM (pure ()) s p)
 
 /-- Interval Horner evaluation of rational coefficient enclosures. -/
 def evalBounds (cs : Array (Rat × Rat)) (x : Rat × Rat) : Rat × Rat :=
@@ -578,11 +582,11 @@ def eliminantRoots (s : Array RAN) (p : Poly n) (cs : Array RAN) : Option (Array
     candidates.filterM fun x => fieldRoot? s[i]! x f
   | _ => return Id.run (refineRootsM (pure ()) cs (specializationRootCount s p cs) candidates)
 
-/-- Ticked twin of `eliminantRoots`, through `realRootsZM`. -/
+/-- Ticked twin of `eliminantRoots`, through `eliminantM` and `realRootsZM`. -/
 def eliminantRootsM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit)
     (s : Array RAN) (p : Poly n) (cs : Array RAN) : m (Option (Array RAN)) := do
   tick
-  let some r := eliminant s p | return none
+  let some r ← eliminantM tick s p | return none
   if r.coeffs.all (· == 0) then return none
   let candidates ← (← realRootsZM tick r).filterM fun x => do
     tick
