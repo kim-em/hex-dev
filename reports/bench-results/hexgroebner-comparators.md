@@ -11,9 +11,11 @@ implementation. Current Hex/msolve ratios, per family and family-balanced,
 are in each frame of the [cactus report](hexgroebner-cactus.md), which reuses
 this record's Groebner.jl and Singular runs and a later Giac run as static
 comparator curves. Default msolve is the fastest comparator on every
-family in this record. No fastest-open-source claim is made until the current
-implementation is measured against every comparator;
-[issue #10987](https://github.com/kim-em/hex-dev/issues/10987) remains open.
+family in this record. [hexgroebner-comparators-v3.md](hexgroebner-comparators-v3.md)
+measures Giac, Singular and Groebner.jl against a current Hex build on
+the 120 inputs of `f4-fixed-corpus-v3`, under the cactus frames' process
+limits. The [Hex README](../../HexGroebner/README.md#performance-on-corpus-v3)
+states what those measurements and the latest cactus frame establish.
 
 ## Host
 
