@@ -739,8 +739,9 @@ The step declines, and dispatch goes on to purification with only a
 a divisor has no known sign of the kind needed (`0 ≤ b`, `b < 0` or `b ≠ 0`
 alone do not clear an order comparison), when a divisor to clear is in a
 comparison under a binder inside the goal or in a proposition it does not
-read, when an operation or an order in a comparison it rewrites is not the
-standard one on `ℝ`, when the goal has a `let` or mentions a local
+read, when an operation it reads on the way to a divisor, or the order of a
+comparison it rewrites, is not the standard one on `ℝ` (a term without a
+division by a variable is carried unchanged, and the methods judge it), when the goal has a `let` or mentions a local
 definition, when the target has no divisor to clear outside its leading
 binders, when the cleared goal still divides by a variable, antecedents
 included (a quotient in an antecedent that the reverting brought back), when

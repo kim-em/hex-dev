@@ -144,25 +144,20 @@ def maxDivisors : Nat := 8
 /-- The highest estimated degree of a cleared comparison. -/
 def maxDegree : Nat := 12
 
-/-- The divisor of a real quotient or inverse at the head of `e`, if any. -/
+/-- The divisor of a real quotient or inverse at the head of the application `e`, if any. -/
 def divisor? (e : Expr) : Option Expr :=
-  match Purify.head? e.consumeMData with
+  match Purify.head? e with
   | some (``HDiv.hDiv, #[ty, _, _, _, _, b]) => if ty.isConstOf ``Real then some b else none
   | some (``Inv.inv, #[ty, _, b]) => if ty.isConstOf ``Real then some b else none
   | _ => none
 
 /-- Whether `e` has a real quotient or inverse whose divisor mentions a variable: a local or a
-variable bound in `e`'s context. -/
+variable bound in `e`'s context. Each subterm in memory is visited once (`Expr.find?`), and only
+applications are read. -/
 def hasDivisor (e : Expr) : Bool :=
-  (e.find? fun x => match divisor? x with
+  (e.find? fun x => x.isApp && match divisor? x with
     | some b => b.hasFVar || b.hasLooseBVars
     | none => false).isSome
-
-/-- A natural literal, read syntactically, for the degree estimate. -/
-def natLit? (k : Expr) : Option Nat :=
-  match k.consumeMData.nat? with
-  | some n => some n
-  | none => k.consumeMData.rawNatLit?
 
 /-- Which sign each denominator needs: `0 < d` for an order comparison, `d ≠ 0` for an
 equation. -/
@@ -207,7 +202,8 @@ partial def degree (e : Expr) : ReadM Nat := do
     | some (``HMul.hMul, #[_, _, _, _, a, b]) => return (← degree a) + (← degree b)
     | some (``Neg.neg, #[_, _, a]) => degree a
     | some (``HPow.hPow, #[_, _, _, _, a, k]) =>
-        match natLit? k with
+        -- The exponent as the reifiers read it (`getNatValue?`).
+        match ← getNatValue? k with
         | some n => return n * (← degree a)
         | none => pure 1
     | some (``HDiv.hDiv, #[_, _, _, _, a, _]) => degree a

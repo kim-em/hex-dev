@@ -779,7 +779,10 @@ run_cmd do
 open Lean Elab Command in
 run_cmd do
   let texts ← messagesOf (← `(command| set_option trace.rcf.dispatch true in
+    set_option trace.rcf.limits true in
     example : ∀ x : ℝ, 1 / (x ^ 2 + 1) > 1 := by rcf))
+  if texts.any (·.contains "[rcf.limits] purification") then
+    throwError "purification started after the verdict: {texts}"
   unless texts.any (·.contains "rcf: the goal is false, so no further method was tried.") do
     throwError "no false verdict ending dispatch: {texts}"
   unless texts.any (·.contains "After clearing denominators (by x") do
