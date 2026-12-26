@@ -59,7 +59,9 @@ def expandTarget : TacticM Bool := withMainContext do
   if (target.find? (·.isConstOf ``ExistsUnique)).isNone then return false
   let expanded ← expand target
   if expanded == target then return false
-  replaceMainGoal [← goal.change expanded]
+  -- `ExistsUnique` is a plain definition: check the rewriting at default transparency, also
+  -- under `with_reducible`.
+  replaceMainGoal [← withTransparency .default (goal.change expanded)]
   return true
 
 /-- The outermost tag of `msg`, such as the name of a named error, read through its context
@@ -80,7 +82,9 @@ def annotate (e : Exception) : MetaM Exception := do
   -- An error that mentions a synthetic `sorry` follows an earlier error, and Lean does not log
   -- it; rendering it as text would lose that mark.
   if msg.hasSyntheticSorry then return e
-  let text ← (← addMessageContext msg).toString
+  -- The namespace and open declarations are those the message would be logged with.
+  let naming := { currNamespace := ← getCurrNamespace, openDecls := ← getOpenDecls }
+  let text ← (← addMessageContext (.withNamingContext naming msg)).toString
   let (first, rest) := match text.splitOn "\n" with
     | [] => ("", [])
     | l :: ls => (l, ls)
