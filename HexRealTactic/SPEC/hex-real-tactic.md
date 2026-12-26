@@ -626,7 +626,8 @@ cannot use. A local definition, `let` or `have`, enters the closure with its
 stored value; a refutation of that instance also refutes the statement
 generalized over the local, and the evidence names each local definition the
 instance depends on, one that occurs in the target, in the type of a local
-that is not a definition, or in the value of a definition it depends on, as
+that is not a definition, or in the value or type of a definition it depends
+on, as
 `name := value`, as in `Counterexample (checked by norm_num): x = 0, with
 r := 2`; a value that prints longer than a shown number may be is given by its
 length. A local of another type without a value, such
