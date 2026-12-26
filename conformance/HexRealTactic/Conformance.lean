@@ -22,7 +22,8 @@ counterexample), not from running `rcf`.
 - `rcf (method := .m)` for each of `.rcf`, `.psatz`, `.virtualSubst`, `.nra`, `.cad`;
 - `rcf (methods := [...])`;
 - `rcf [h₁, …]` hypothesis hints;
-- `rcf (purify := false)`;
+- `rcf (purify := false)` and `rcf (denominators := false)`;
+- clearing denominators whose sign the context or an antecedent gives, before purification;
 - `rcf (separate := false)`, in `Coefficients.lean`, where closed comparisons with coefficients
   such as `√2` can be separated;
 - goals over `ℚ` (§ Rational goals);
@@ -59,6 +60,10 @@ counterexample), not from running `rcf`.
 - strict and non-strict boundaries at a double root;
 - a goal that is false only at one point;
 - division, absolute value and `max` (purification);
+- denominators: cleared under positivity, under `≠ 0` for an equation, and declined for an
+  unknown sign, a sign `≥ 0` in an order comparison, a divisor under an inner binder, and more
+  than eight divisors; a false verdict on the cleared goal, reported and ending dispatch;
+- `|·|`, `max` and `min` under binders: direct rewrites, case splits, and both bounds;
 - a comparison that is not between reals;
 - a hint on a goal over `ℚ`, and a nonlinear goal over `ℚ`;
 - a local whose type mentions a variable; a goal with no allowed method that applies;
@@ -416,11 +421,13 @@ example (x : ℝ) : 0 < Real.exp (Real.sqrt x) := by rcf
 example : ∀ x : ℝ, Real.exp (Real.sqrt x) < 1 := by rcf
 
 -- `(purify := false)` leaves polynomial goals to the methods, and a non-polynomial one to their
--- reifiers, which refuse it (§ Options, line 62): `x / x` with a variable divisor.
+-- reifiers, which refuse it (§ Options, line 62): `x / x` with a variable divisor. With
+-- `0 < x`, clearing the denominator still proves it (`x = x`), unless it is turned off too.
 example : ∀ x : ℝ, x ^ 2 + 1 > 0 := by rcf (purify := false)
+example (x : ℝ) (h : 0 < x) : x / x = 1 := by rcf (purify := false)
 /-- error: rcf: no method proved the goal -/
 #guard_msgs (substring := true) in
-example (x : ℝ) (h : 0 < x) : x / x = 1 := by rcf (purify := false)
+example (x : ℝ) (h : 0 < x) : x / x = 1 := by rcf (purify := false) (denominators := false)
 
 -- An operation under a nonstandard local instance is opaque as a whole (lines 596–597,
 -- 605–607), so only what holds of every real proves it.
@@ -544,6 +551,261 @@ example : ∀ x : ℝ, |x| ^ 2 = x ^ 2 := by rcf (methods := [.nra])
 #guard_msgs (substring := true) in
 example : ∀ x : ℝ, |x| = x := by rcf (methods := [.nra])
 
+/-! ## `|·|`, `max` and `min` under binders (§ Purification, lines 818–855) -/
+
+-- Continuity of `x²` at `0`: given `ε > 0`, `δ = min 1 ε` works, since `|x| < δ ≤ 1` gives
+-- `|x²| = |x|² ≤ |x| < ε`. `|x| < δ` and `|x²| < ε` are whole sides of `<`: direct rewrites.
+public theorem sq_continuous :
+    ∀ ε : ℝ, ε > 0 → ∃ δ : ℝ, δ > 0 ∧ ∀ x : ℝ, |x| < δ → |x ^ 2| < ε := by rcf
+
+-- The same with `≤`: `δ = min 1 ε` gives `|x²| ≤ |x| ≤ δ ≤ ε`.
+example : ∀ ε : ℝ, ε > 0 → ∃ δ : ℝ, δ > 0 ∧ ∀ x : ℝ, |x| ≤ δ → |x ^ 2| ≤ ε := by rcf
+
+-- `|·|` on the right of `<`: `x = |d| + 1` has `|x| > d`.
+example : ∀ d : ℝ, ∃ x : ℝ, d < |x| := by rcf
+
+-- `|x|` inside arithmetic, split on the sign of `x`: `δ = min 1 (ε / 2)` gives
+-- `|x|² + |x| ≤ 2|x| < ε`.
+example : ∀ ε : ℝ, ε > 0 → ∃ δ : ℝ, δ > 0 ∧ ∀ x : ℝ, |x| < δ → |x| ^ 2 + |x| < ε := by rcf
+
+-- An equation, split: for `d ≥ 0`, `x = d` has `|x| = d`.
+example : ∀ d : ℝ, d ≥ 0 → ∃ x : ℝ, |x| = d := by rcf
+
+-- `max x (-x) = |x|`, a whole side of `<`: `δ = min 1 ε` works as above.
+example : ∀ ε : ℝ, ε > 0 → ∃ δ : ℝ, δ > 0 ∧ ∀ x : ℝ, max x (-x) < δ → x ^ 2 < ε := by rcf
+
+-- `min` in an inequality and in an equation: `x = a - 1` has `min x a = x ≤ a`.
+example : ∀ a : ℝ, ∃ x : ℝ, min x a ≤ a ∧ min a x = x := by rcf
+
+-- An antecedent of the leading block is expanded too (lines 818–825): no `x` has `|x| < 0`.
+example : (∃ x : ℝ, |x| < 0) → False := by rcf
+
+-- On a proved goal the expansion is visible in the `rcf.dispatch` trace (lines 852–855).
+/-- purified: |·|, max and min under binders expanded in 2 steps -/
+#guard_msgs (substring := true) in
+set_option trace.rcf.dispatch true in
+example : ∀ ε : ℝ, ε > 0 → ∃ δ : ℝ, δ > 0 ∧ ∀ x : ℝ, |x| < δ → |x ^ 2| < ε := by rcf
+
+-- A term in the leading block's variables is purified, not expanded (lines 849–851):
+-- `y = |x| + 1` works.
+open Lean Elab Command in
+run_cmd do
+  let saved ← get
+  elabCommand (← `(command|
+    set_option trace.rcf.dispatch true in
+    example : ∀ x : ℝ, ∃ y : ℝ, y > |x| := by rcf))
+  let texts ← (← get).messages.toList.mapM fun m => m.toString
+  set saved
+  unless texts.any (·.contains "purified: ρ₁ := |x") do throwError "not purified: {texts}"
+  if texts.any (·.contains "expanded") then throwError "expanded: {texts}"
+  if texts.any (·.contains "error") then throwError "not proved: {texts}"
+
+-- `Real.sin x` under the binders is not expanded, so the goal still declines after the
+-- expansion of the two `|·|`.
+/-- After purification (|·|, max and min under binders expanded in 2 steps):
+  psatz          not applicable: the goal is not polynomial: it contains Real.sin -/
+#guard_msgs (substring := true) in
+example : ∀ ε : ℝ, ε > 0 → ∃ δ : ℝ, δ > 0 ∧ ∀ x : ℝ, |x| < δ → |Real.sin x| < ε := by rcf
+
+-- False at `x = 0`: no `y` has `|y| < 0`. The expanded goal is equivalent, but a false verdict
+-- after purification does not decide the goal (lines 859–861).
+/-- cad            the formula it read from the purified goal is false, which does not decide the goal -/
+#guard_msgs (substring := true) in
+example : ∀ x : ℝ, ∃ y : ℝ, |y| < x := by rcf
+
+-- Five `|·|` inside one sum need five splits along a branch, past the bound of 4 (lines 842–849).
+/-- purification  expanding |·|, max and min under binders needs more case splits than allowed -/
+#guard_msgs (substring := true) in
+example : ∃ x : ℝ, |x - 1| + |x - 2| + |x - 3| + |x - 4| + |x - 5| = 6 := by rcf
+
+-- Seventeen comparisons with two `|·|` each split into 4 comparisons apiece, 68 in all, past the
+-- bound of 64 (lines 842–849). Each comparison holds for every `x`.
+/-- purification  expanding |·|, max and min under binders needs more case splits than allowed -/
+#guard_msgs (substring := true) in
+example : ∃ x : ℝ,
+    |x - 1| + |x + 1| ≥ 0 ∧ |x - 2| + |x + 2| ≥ 0 ∧ |x - 3| + |x + 3| ≥ 0 ∧
+    |x - 4| + |x + 4| ≥ 0 ∧ |x - 5| + |x + 5| ≥ 0 ∧ |x - 6| + |x + 6| ≥ 0 ∧
+    |x - 7| + |x + 7| ≥ 0 ∧ |x - 8| + |x + 8| ≥ 0 ∧ |x - 9| + |x + 9| ≥ 0 ∧
+    |x - 10| + |x + 10| ≥ 0 ∧ |x - 11| + |x + 11| ≥ 0 ∧ |x - 12| + |x + 12| ≥ 0 ∧
+    |x - 13| + |x + 13| ≥ 0 ∧ |x - 14| + |x + 14| ≥ 0 ∧ |x - 15| + |x + 15| ≥ 0 ∧
+    |x - 16| + |x + 16| ≥ 0 ∧ |x - 17| + |x + 17| ≥ 0 := by rcf
+
+-- A repeated comparison counts each time it occurs (lines 842–849): 33 copies of `|x| + 1 = 2`,
+-- true at `x = 1`, split in two each, make 66 copies, past the bound of 64.
+/-- purification  expanding |·|, max and min under binders needs more case splits than allowed -/
+#guard_msgs (substring := true) in
+example : ∃ x : ℝ,
+    |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧
+    |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧
+    |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧
+    |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧
+    |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 ∧
+    |x| + 1 = 2 ∧ |x| + 1 = 2 ∧ |x| + 1 = 2 := by rcf
+
+/-! ## Clearing denominators (§ Clearing denominators) -/
+
+/-- The messages of `cmd`, elaborated with `trace.rcf.dispatch` on, its effects rolled back. -/
+private meta def messagesOf (cmd : Lean.Syntax) : Lean.Elab.Command.CommandElabM (List String) := do
+  let saved ← get
+  Lean.Elab.Command.elabCommand cmd
+  let texts ← (← get).messages.toList.mapM fun m => m.toString
+  set saved
+  return texts
+
+-- For `a, b > 0` the cleared comparison is `4ab ≤ (a + b)²`, that is `(a - b)² ≥ 0`.
+private theorem harmonic (a b : ℝ) (ha : 0 < a) (hb : 0 < b) : 1 / a + 1 / b ≥ 4 / (a + b) := by
+  rcf
+#guard_msgs in
+run_meta do
+  unless ← proofUses ``harmonic ``Hex.RealTactic.Denominators.ge do
+    throwError "the proof does not clear the denominators"
+
+-- Nesbitt's inequality: cleared, `2 (a(c + a)(a + b) + b(b + c)(a + b) + c(b + c)(c + a)) ≥
+-- 3 (b + c)(c + a)(a + b)`, whose difference is `Σ (a + b)(a - b)² ≥ 0`.
+private theorem nesbitt (a b c : ℝ) (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) :
+    a / (b + c) + b / (c + a) + c / (a + b) ≥ 3 / 2 := by rcf
+#guard_msgs in
+run_meta do
+  unless ← proofUses ``nesbitt ``Hex.RealTactic.Denominators.ge do
+    throwError "the proof does not clear the denominators"
+
+-- The sign comes from an antecedent of the block: `x + 1/x ≥ 2` is `x² + 1 ≥ 2x`, `(x - 1)² ≥ 0`.
+private theorem amgm1 : ∀ x : ℝ, 0 < x → x + 1 / x ≥ 2 := by rcf
+#guard_msgs in
+run_meta do
+  unless ← proofUses ``amgm1 ``Hex.RealTactic.Denominators.ge do
+    throwError "the proof does not clear the denominators"
+
+-- An equation needs only `y ≠ 0`: cleared, `x * y = x * y`.
+private theorem cancel : ∀ x y : ℝ, y ≠ 0 → x / y * y = x := by rcf
+#guard_msgs in
+run_meta do
+  unless ← proofUses ``cancel ``Hex.RealTactic.Denominators.eq do
+    throwError "the proof does not clear the denominators"
+
+-- `(denominators := false)` leaves the goal to purification.
+open Lean Elab Command in
+run_cmd do
+  let texts ← messagesOf (← `(command| set_option trace.rcf.dispatch true in
+    example : ∀ x : ℝ, 0 < x → x + 1 / x ≥ 2 := by rcf (denominators := false)))
+  if texts.any (·.contains "denominators:") then throwError "the stage ran: {texts}"
+  unless texts.any (·.contains "purified:") do throwError "not purified: {texts}"
+  if texts.any (·.contains "error") then throwError "not proved: {texts}"
+
+-- A divisor of unknown sign is not cleared, and purification proves the goal from the
+-- constraint `(b ≠ 0 ∧ ρ * b = a) ∨ (b = 0 ∧ ρ = 0)`.
+private theorem unsigned (a b : ℝ) : a / b * b = a ∨ b = 0 := by rcf
+#guard_msgs in
+run_meta do
+  if ← proofUses ``unsigned ``Hex.RealTactic.Denominators.eq then
+    throwError "a divisor of unknown sign was cleared"
+open Lean Elab Command in
+run_cmd do
+  let texts ← messagesOf (← `(command| set_option trace.rcf.dispatch true in
+    example (a b : ℝ) : a / b * b = a ∨ b = 0 := by rcf))
+  unless texts.any (·.contains "denominators: not cleared: no sign of the divisor") do
+    throwError "no decline: {texts}"
+
+-- An order comparison needs `0 < b`; `0 ≤ b` is not enough, and purification proves
+-- `0 ≤ a / b` (`b = 0` gives `0`, `b > 0` a positive quotient).
+open Lean Elab Command in
+run_cmd do
+  let texts ← messagesOf (← `(command| set_option trace.rcf.dispatch true in
+    example (a b : ℝ) (ha : 0 < a) (hb : 0 ≤ b) : 0 ≤ a / b := by rcf))
+  unless texts.any fun t => (t.contains "denominators: not cleared: no sign of the divisor") &&
+      t.contains "(0 < d is needed)" do
+    throwError "no decline: {texts}"
+  unless texts.any (·.contains "purified:") do throwError "not purified: {texts}"
+  if texts.any (·.contains "error") then throwError "not proved: {texts}"
+
+-- A quotient only in an antecedent leaves the target with nothing to clear, and the goal goes to
+-- purification unchanged: `x / x = 1` rules out `x = 0`, where `x / x = 0`.
+open Lean Elab Command in
+run_cmd do
+  let texts ← messagesOf (← `(command| set_option trace.rcf.dispatch true in
+    example : ∀ x : ℝ, x / x = 1 → x ≠ 0 := by rcf))
+  unless texts.any (·.contains
+      "denominators: not cleared: there is no divisor to clear outside the leading binders") do
+    throwError "the stage did not decline: {texts}"
+  unless texts.any (·.contains "purified: ρ₁ := x") do throwError "not purified: {texts}"
+  if texts.any (·.contains "error") then throwError "not proved: {texts}"
+
+-- A cleared goal that keeps a term the methods do not read, `|x|`, fails each attempt; the state
+-- is restored and purification proves the goal as stated, from `ρ₁ * x = 1`, `ρ₂ = |x| ≥ 0`.
+open Lean Elab Command in
+run_cmd do
+  let texts ← messagesOf (← `(command| set_option trace.rcf.dispatch true in
+    example (x : ℝ) (hx : 0 < x) : 1 / x + |x| > 0 := by rcf))
+  unless texts.any (·.contains "denominators: cleared by x") do throwError "not cleared: {texts}"
+  unless texts.any (·.contains "purified: ρ₁ := 1 / x") do
+    throwError "purification did not see the quotient: {texts}"
+  if texts.any (·.contains "error") then throwError "not proved: {texts}"
+
+-- The degree cap: `0 < 1 / x ^ 12` clears to degree 12, `0 < 1 / x ^ 13` would have degree 13.
+open Lean Elab Command in
+run_cmd do
+  let texts ← messagesOf (← `(command| set_option trace.rcf.dispatch true in
+    example (x : ℝ) (h : 0 < x) : 0 < 1 / x ^ 12 := by rcf (purify := false)))
+  unless texts.any fun t => t.contains "denominators: cleared by x" && t.contains "^ 12" do
+    throwError "not cleared: {texts}"
+  let texts ← messagesOf (← `(command| set_option trace.rcf.dispatch true in
+    example (x : ℝ) (h : 0 < x) : 0 < 1 / x ^ 13 := by rcf (purify := false)))
+  unless texts.any (·.contains
+      "denominators: not cleared: the cleared comparison has estimated degree 13, more than 12") do
+    throwError "no decline: {texts}"
+
+-- A divisor in a comparison under an inner binder is not cleared: `∃ x, x / a = 1` holds at
+-- `x = a`, and no method reads it.
+open Lean Elab Command in
+run_cmd do
+  let texts ← messagesOf (← `(command| set_option trace.rcf.dispatch true in
+    example (a : ℝ) (ha : 0 < a) : ∃ x : ℝ, x / a = 1 := by rcf))
+  unless texts.any (·.contains "denominators: not cleared: a divisor to clear is under a binder") do
+    throwError "no decline: {texts}"
+  unless texts.any (·.contains "rcf: no method proved the goal.") do throwError "proved: {texts}"
+
+-- Nine divisor occurrences are above the cap of eight.
+open Lean Elab Command in
+run_cmd do
+  let texts ← messagesOf (← `(command| set_option trace.rcf.dispatch true in
+    example : ∀ x : ℝ, 0 < x → 1 / (x + 1) + 1 / (x + 2) + 1 / (x + 3) + 1 / (x + 4) +
+      1 / (x + 5) + 1 / (x + 6) + 1 / (x + 7) + 1 / (x + 8) + 1 / (x + 9) ≥ 0 := by
+      rcf (purify := false)))
+  unless texts.any (·.contains "denominators: not cleared: 9 divisor occurrences, more than 8") do
+    throwError "no decline: {texts}"
+
+-- The cleared goal is equivalent to the goal, so its false verdict is reported as one about the
+-- goal: for `a > 0`, `1 / a ≤ 0` is `1 ≤ 0 * a`, false at `a = 1`.
+open Lean Elab Command in
+run_cmd do
+  let texts ← messagesOf (← `(command|
+    example (a : ℝ) (ha : 0 < a) : 1 / a ≤ 0 := by rcf (purify := false)))
+  unless texts.any (·.contains "After clearing denominators (by a") do
+    throwError "no cleared attempts: {texts}"
+  unless texts.any (·.contains "The goal may be false: nra reports a false verdict") do
+    throwError "no false verdict: {texts}"
+
+-- With no hypothesis the sign `0 < x² + 1` is the divisor's own, and the false verdict on the
+-- cleared goal ends dispatch: `1 / (x² + 1) > 1` is `x² + 1 < 1`, false at every `x`.
+open Lean Elab Command in
+run_cmd do
+  let texts ← messagesOf (← `(command| set_option trace.rcf.dispatch true in
+    set_option trace.rcf.limits true in
+    example : ∀ x : ℝ, 1 / (x ^ 2 + 1) > 1 := by rcf))
+  if texts.any (·.contains "[rcf.limits] purification") then
+    throwError "purification started after the verdict: {texts}"
+  unless texts.any (·.contains "rcf: the goal is false, so no further method was tried.") do
+    throwError "no false verdict ending dispatch: {texts}"
+  unless texts.any (·.contains "After clearing denominators (by x") do
+    throwError "the verdict is not on the cleared goal: {texts}"
+  -- The univariate method's verdict on the cleared goal is the last attempt: nothing starts after
+  -- it in the trace.
+  let some trace := texts.find? (·.contains "denominators: cleared by") | throwError "no trace"
+  let after := (trace.splitOn "denominators: cleared by").getLastD ""
+  unless after.contains "rcf: failed" do throwError "no univariate verdict: {after}"
+  for m in ["psatz:", "virtual_subst:", "nra:", "cad:", "purified", "purification"] do
+    if after.contains m then throwError "{m} ran after the verdict: {after}"
+
 end Front
 
 /-! ## Axioms -/
@@ -559,5 +821,9 @@ end Front
 /-- info: 'Hex.RealTactic.Conformance.amgm2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms amgm2
+
+/-- info: 'Hex.RealTactic.Conformance.sq_continuous' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms sq_continuous
 
 end Hex.RealTactic.Conformance

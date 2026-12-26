@@ -1546,6 +1546,12 @@ lean_lib HexRealCoefficientsProofProbe where
   srcDir := "bench"
   globs := #[`HexRealCoefficients.ProofProbe.Examples].map Glob.one
 
+-- Declaration lint regression for HexRealCoefficients.
+-- ci: lib
+@[default_target]
+lean_lib HexRealCoefficientsLintTests where
+  globs := #[.one `HexRealCoefficients.LintTests]
+
 -- Semantic results connecting accepted queries to roots and selected values.
 -- ci: lib
 @[default_target]

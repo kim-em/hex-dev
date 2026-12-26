@@ -7,6 +7,7 @@ module
 
 public import HexOrderedFnTheory.Oracle
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public meta import Lean
 public meta import Lean.Meta.Sym.ExprPtr
 public meta import HexRCF.Reify
@@ -15,7 +16,8 @@ public meta import HexRealCoefficients.EvalGuard
 
 public section
 /-! A `Registration` supplies rational enclosures for one closed real subject.
-`Contains.sqrt` transports bounds to square roots. `entries` validates the
+`Contains.sqrt` and `Contains.rpow` transport bounds to square roots and to
+reciprocal real powers. `entries` validates the
 full registry. `matching` finds providers in the input expressions and
 `used` validates that subset, rejecting duplicate subjects. `exactSyntax`
 and `deferExact` help choose the exact algebraic handler. -/
@@ -46,6 +48,24 @@ theorem Contains.sqrt {a : Bounds} {x : ℝ} (h : Contains a x) (b : Bounds)
     refine ⟨by exact_mod_cast upper.1, le_trans hhi ?_⟩
     calc (a.upper : ℝ) ≤ ((b.upper * b.upper : ℚ) : ℝ) := by exact_mod_cast upper.2
       _ = (b.upper : ℝ) ^ 2 := by push_cast; ring
+
+/-- Rational bounds for `x ^ (1 / n : ℝ)` from nonnegative bounds for `x`. The side
+conditions are decidable rational facts. -/
+theorem Contains.rpow {a : Bounds} {x : ℝ} (h : Contains a x) {n : ℕ} (hn : 0 < n)
+    (b : Bounds) (base : 0 ≤ a.lower) (lower : 0 ≤ b.lower ∧ b.lower ^ n ≤ a.lower)
+    (upper : 0 ≤ b.upper ∧ a.upper ≤ b.upper ^ n) :
+    Contains b (x ^ (1 / (n : ℝ))) := by
+  obtain ⟨hlo, hhi⟩ := h
+  have hx : 0 ≤ x := le_trans (by exact_mod_cast base) hlo
+  have hn' : (0 : ℝ) < 1 / (n : ℝ) := by positivity
+  have root : ∀ q : ℚ, 0 ≤ q → ((q : ℝ) ^ n) ^ (1 / (n : ℝ)) = q := fun q hq => by
+    rw [one_div, Real.pow_rpow_inv_natCast (by exact_mod_cast hq) hn.ne']
+  constructor
+  · rw [← root b.lower lower.1]
+    exact Real.rpow_le_rpow (pow_nonneg (by exact_mod_cast lower.1) n)
+      (le_trans (by exact_mod_cast lower.2) hlo) hn'.le
+  · rw [← root b.upper upper.1]
+    exact Real.rpow_le_rpow hx (le_trans hhi (by exact_mod_cast upper.2)) hn'.le
 
 /-- A caller's finite bounds for one exact closed real subject. Containment is
 required; requested-width and progress proofs remain separate. A fixed wide
@@ -234,7 +254,7 @@ private partial def exactSyntaxCore (source : Expr) : SyntaxM Bool := do
   modify (·.insert { expr := source } result)
   return result
 
-/-- Whether `e` is syntax the exact algebraic handlers parse themselves.
+/-- Whether `e` is syntax the exact algebraic frontends parse themselves.
 Answers are cached by pointer, so the walk follows the term's DAG size. -/
 def exactSyntax (e : Expr) : MetaM Bool :=
   (exactSyntaxCore e).run' {}

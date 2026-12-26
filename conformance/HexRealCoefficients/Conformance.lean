@@ -160,6 +160,10 @@ benchmarks (`bench/HexRCF`), not to this merge-gating module.
   `2x - 1 ≤ 0` for `(-3/2, 1/2]`);
 * an accepted RCF certificate for a translated sentence proves the shared
   sentence (`RealFormula.check_sound`).
+* a polynomial certificate whose replay reached the maximum recursion depth is not
+  replayed again at a later request (`PolynomialLiteral.replayKey`), and a provider
+  failure that no request retries ends the handler in its first round while another
+  enclosure is deferred (below).
 
 **Covered edge cases:**
 
@@ -768,5 +772,148 @@ run_meta do
     if ← proofUses thm unused then throwError "{thm}: uses {unused}"
 
 end SelectedRoot
+
+
+/-! ## Request retries
+
+A polynomial certificate whose kernel replay reaches the maximum recursion depth is not
+replayed again: its `PolynomialLiteral.replayKey`, the literal with each theorem constant
+replaced by its statement, is recorded, and a later build with an equal key fails at once.
+The cases check the key, which failures record one (`PolynomialLiteral.kernelDepth`), and
+that Lean's own depth records none.
+A provider failure that no request retries ends the handler in its first round, even when
+another divisor's enclosure is deferred to the shared enclosures, in either divisor order. -/
+
+namespace Retries
+
+open Lean Meta Qq Hex.OrderedFn.Oracle
+
+theorem orderOne : (1 : Nat) < 2 := by decide
+theorem orderTwo : (1 : Nat) < 2 := by decide
+theorem orderThree : (1 : Nat) < 3 := by decide
+theorem orderSelf : orderOne = orderOne := rfl
+theorem reflOne.{u} (α : Sort u) (a : α) : a = a := rfl
+theorem reflTwo.{u} (α : Sort u) (a : α) : a = a := rfl
+def one : Nat := 1
+
+run_meta do
+  let key (e : MetaM Expr) := do PolynomialLiteral.replayKey (← e)
+  let pair (p q : Name) := mkAppM ``And.intro #[mkConst p, mkConst q]
+  -- Proofs of one statement give equal keys, also at a universe level; proofs of
+  -- different statements, or of one statement at different levels, do not.
+  unless (← key (pair ``orderOne ``orderOne)).isSome &&
+      (← key (pair ``orderOne ``orderOne)) == (← key (pair ``orderTwo ``orderOne)) do
+    throwError "replayKey separates proofs of one statement"
+  if (← key (pair ``orderOne ``orderOne)) == (← key (pair ``orderThree ``orderOne)) then
+    throwError "replayKey identifies proofs of different statements"
+  let refl (name : Name) (u : Level) := pure (mkConst name [u])
+  unless (← key (refl ``reflOne 1)) == (← key (refl ``reflTwo 1)) do
+    throwError "replayKey separates proofs of one instantiated statement"
+  if (← key (refl ``reflOne 1)) == (← key (refl ``reflOne 2)) then
+    throwError "replayKey identifies statements at different universe levels"
+  -- A proof and its statement are distinguished.
+  if (← key (pure (mkConst ``orderOne))) == (← key (inferType (mkConst ``orderOne))) then
+    throwError "replayKey identifies a proof with its statement"
+  -- A definition is kept as it is.
+  unless (← key (pure (mkConst ``one))) == some (mkConst ``one) do
+    throwError "replayKey replaced a definition"
+  -- A statement that mentions a theorem gives no key.
+  unless (← key (pure (mkConst ``orderSelf))).isNone do
+    throwError "replayKey keyed a statement with a proof"
+
+-- A recorded key matches an equal literal whose auxiliary theorems have other names, under
+-- the same maximum recursion depth only.
+run_meta do
+  let literal (p : Name) := mkAppM ``And.intro #[mkConst p, mkConst ``orderThree]
+  let some key ← PolynomialLiteral.replayKey (← literal ``orderOne) | throwError "no key"
+  unless ← PolynomialLiteral.recorded #[(512, key)] 512 (← literal ``orderTwo) do
+    throwError "recorded missed an equal literal"
+  if ← PolynomialLiteral.recorded #[(512, key)] 1024 (← literal ``orderTwo) then
+    throwError "recorded matched under another limit"
+  if ← PolynomialLiteral.recorded #[(512, key)] 512 (← literal ``orderThree) then
+    throwError "recorded matched a different literal"
+  if ← PolynomialLiteral.recorded #[] 512 (← literal ``orderOne) then
+    throwError "recorded matched with no key"
+
+-- Only the kernel's maximum recursion depth records a key.
+run_meta do
+  let tagged (tag : Name) (text : String) : Exception := .error .missing (.tagged tag text)
+  let kernel := "(kernel) deep recursion detected, use `set_option maxRecDepth <num>`"
+  unless ← PolynomialLiteral.kernelDepth (tagged Retry.depthTag kernel) do
+    throwError "kernelDepth missed the kernel's depth"
+  let lean := "maximum recursion depth has been reached"
+  if ← PolynomialLiteral.kernelDepth (tagged Retry.depthTag lean) then
+    throwError "kernelDepth accepted Lean's depth"
+  if ← PolynomialLiteral.kernelDepth (tagged Retry.retryTag kernel) then
+    throwError "kernelDepth accepted a failure not tagged as the depth"
+
+-- At `maxRecDepth 64` this cubic's replay reaches Lean's maximum recursion depth, not the
+-- kernel's, so the build fails at the depth and records no key.
+set_option Elab.async false in
+set_option debug.skipKernelTC false in
+run_meta do
+  let prepared ← Finite.prepare q(∃ x : ℝ, x ^ 3 = rootThree)
+  let keys ← IO.mkRef (#[] : Array (Nat × Expr))
+  let error? ← tryCatchRuntimeEx
+    (do
+      let _ ← withOptions (maxRecDepth.set · 64) (Finite.build prepared (depthKeys := some keys))
+      pure none)
+    fun error => pure (some error)
+  let some error := error? | throwError "the build passed at maxRecDepth 64"
+  unless Retry.depthError error do throwError "the build failed without the depth"
+  unless (← keys.get).isEmpty do throwError "Lean's depth recorded a key"
+
+/-- A caller constant whose registration's containment is `sorryAx`. -/
+@[irreducible] noncomputable def unproved : ℝ := Real.log 3
+
+def unprovedBounds (_ : Rat) : Bounds := ⟨1, mkRat 6 5, by decide⟩
+
+/-- `unprovedBounds`, counting its evaluations in the first seed of `IO.stdGenRef`. -/
+unsafe def unprovedCounted (δ : Rat) : Bounds :=
+  -- The update reads `δ` and its result picks the branch, so the compiler neither
+  -- hoists nor drops it; the count is never zero.
+  let count := unsafeBaseIO <| IO.stdGenRef.modifyGet fun g =>
+    (g.s1 + δ.den, { g with s1 := g.s1 + 1 })
+  if count == 0 then ⟨0, 2, by decide⟩ else unprovedBounds δ
+
+@[implemented_by unprovedCounted] def unprovedApprox (δ : Rat) : Bounds := unprovedBounds δ
+
+set_option warn.sorry false in
+run_meta do
+  let type := q(∀ δ : Rat, 0 < δ → Contains (unprovedApprox δ) unproved)
+  let value ← mkSorry type false
+  let name := `Hex.RCF.RealCoefficients.Conformance.Retries.unprovedContainment
+  addDecl (.thmDecl { name, levelParams := [], type, value })
+
+@[rcf_constant] def unprovedRegistration : Registration unproved where
+  version := 1
+  approximation := unprovedApprox
+  containment := unprovedContainment
+
+-- The axiom audit of the provider's containment fails, and the provider is queried once,
+-- in either divisor order. With `1 / unproved` (the last two targets) the audit fails in
+-- the first round while the other divisor's enclosure is deferred to the shared
+-- enclosures, and no second round starts. In the first two the whole square root of
+-- `rootThree + unproved` is deferred as well, so the audit fails in the round after the
+-- shared enclosures are proved, and no further round starts.
+set_option Elab.async false in
+run_meta do
+  let generator ← IO.stdGenRef.get
+  for target in [q(∀ x : ℝ, x ^ 2 + 1 / Real.sqrt (rootThree + unproved)
+        + 1 / Real.sqrt (rootThree + (2 : ℝ) ^ (1 / 3 : ℝ)) > 0),
+      q(∀ x : ℝ, x ^ 2 + 1 / Real.sqrt (rootThree + (2 : ℝ) ^ (1 / 3 : ℝ))
+        + 1 / Real.sqrt (rootThree + unproved) > 0),
+      q(∀ x : ℝ, x ^ 2 + 1 / unproved + 1 / Real.sqrt (rootThree + (2 : ℝ) ^ (1 / 3 : ℝ)) > 0),
+      q(∀ x : ℝ, x ^ 2 + 1 / Real.sqrt (rootThree + (2 : ℝ) ^ (1 / 3 : ℝ)) + 1 / unproved > 0)] do
+    let start := (← IO.stdGenRef.get).s1
+    let failure ← tryCatchRuntimeEx (do let _ ← Finite.handle target; pure "")
+      fun error => error.toMessageData.toString
+    unless (failure.splitOn "forbidden axiom sorryAx").length > 1 do
+      throwError "unexpected outcome {failure}"
+    let queries := (← IO.stdGenRef.get).s1 - start
+    unless queries == 1 do throwError "the provider was queried {queries} times"
+  IO.stdGenRef.set generator
+
+end Retries
 
 end Hex.RCF.RealCoefficients.Conformance

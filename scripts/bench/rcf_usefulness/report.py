@@ -47,6 +47,9 @@ from pathlib import Path
 HEX_PREFIXES = ("rcf:", "nra:", "cad:", "psatz:", "virtual_subst:", "rcfuse_method:")
 KERNEL = re.compile(r"\(kernel\)|implementation failure|has the wrong type|ill-typed"
                     r"|does not type-check|failed to type check")
+# The kernel's own heartbeat stop, a line of its own, which a pinned method raises unchanged: a
+# budget stop, not a rejected proof.
+KERNEL_TIMEOUT = re.compile(r"^\s*\(kernel\) deterministic timeout\s*$", re.M)
 # The tactic's own verdict, on the first line of its message.
 REFUTED = re.compile(r"^(rcf|nra|cad|psatz|virtual_subst): .*(\bis false\b|disagrees with the elimination)")
 HEARTBEATS = re.compile(r"maximum number of heartbeats|maxHeartbeats")
@@ -81,7 +84,10 @@ def message_class(msg: str) -> str:
 
 
 def outcome(r: dict, row: dict) -> tuple[str, str]:
-    """The outcome of one attempt and, for a decline or error, its message class."""
+    """The outcome of one attempt and, for a decline or error, its message class. A missing
+    attempt (`{}`) is `n/a`."""
+    if not r:
+        return "n/a", ""
     st = r.get("status")
     if st == "proved":
         if row.get("expect") == "false" and r["arm"] not in REFERENCE:
@@ -91,12 +97,13 @@ def outcome(r: dict, row: dict) -> tuple[str, str]:
         return st, ""
     errs = r.get("errors") or []
     text = "\n".join(errs)
-    if KERNEL.search(text):
-        return "kernel-rejected", message_class(text)
+    rest = KERNEL_TIMEOUT.sub("", text)
+    if KERNEL.search(rest):
+        return "kernel-rejected", message_class(rest)
     if (errs and REFUTED.search(errs[0].lstrip()) and believed_true(row)
             and r["arm"] not in REFERENCE):
         return "refuted-true", message_class(text)
-    if HEARTBEATS.search(text):
+    if HEARTBEATS.search(text) or KERNEL_TIMEOUT.search(text):
         return "declined", "heartbeats"
     if any(e.lstrip().startswith(HEX_PREFIXES) for e in errs) or r["arm"] in REFERENCE:
         return "declined", message_class(text)
@@ -166,8 +173,16 @@ def value_add(rows: list[dict], res: dict, ref: dict, hex_arm: str, title: str,
     return lines
 
 
-# A method line of an `rcf` decline that ran out of its budget.
-STOPPED = re.compile(r"^\s+(\w+)\s+(stopped at maxHeartbeats\b.*|.*exceeds max\w+.*)$", re.M)
+# A method line of an `rcf` decline that ran out of its budget, after a split goal's branch header
+# (`branch <conditions> (i of n branches proved before it): `), whose conditions can wrap onto
+# continuation lines, indented past the method column; a method line is indented by two spaces.
+# The header ends at its first `(i of n branches proved before it): `, and only the reason after
+# it is read: the header is matched in a lookahead and consumed by a backreference, so it is not
+# given back to the reason's alternatives. A condition that quotes that text itself, as an
+# identifier could, is misread.
+STOPPED = re.compile(r"^  (\w+) +(?=\S)"
+                     r"(?:(?=(branch (?:.*\n {4,}(?=\S))*?.*?\(\d+ of \d+ branches proved before it\): ))\2)?"
+                     r"(?!branch )(stopped at\b.*|kernel check timed out at\b.*|.*exceeds max\w+.*)$", re.M)
 
 
 def origin(row: dict) -> str:
@@ -189,14 +204,17 @@ def budget(rows: list[dict], res: dict, hex_arm: str, hex_arms: list[str]) -> li
         o, cls = outcome(r, row)
         if o == "timeout" or (o == "declined" and cls == "heartbeats"):
             text = "\n".join(r.get("errors") or [])
-            stopped = sorted({m for m, _ in STOPPED.findall(text)})
+            stopped = sorted({m.group(1) for m in STOPPED.finditer(text)})
             for x in methods:
                 ox, cx = outcome(res.get((row["id"], x), {}), row)
                 if ox == "timeout" or cx == "heartbeats":
                     stopped.append(f"{x}: {'timeout' if ox == 'timeout' else 'heartbeats'}")
             if o != "timeout" and not STOPPED.search(text):
-                # The budget ran out before or between methods, e.g. in preprocessing.
-                stopped = ["outside the methods"] + stopped
+                # A pinned method's kernel check, which raises the kernel's stop with no method
+                # line; otherwise the budget ran out before or between methods, e.g. in
+                # preprocessing.
+                where = "a kernel check" if KERNEL_TIMEOUT.search(text) else "outside the methods"
+                stopped = [where] + stopped
             hits.append((row, o if o == "timeout" else "heartbeats", stopped))
     if not hits:
         return []

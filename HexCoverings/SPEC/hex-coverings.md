@@ -289,10 +289,27 @@ certificate data. Only when the bisection fails does `r` need a Tarski
 certificate `TaQ(m, r; l, u) = sign r(θ)`. Root indices checked under these
 substitutions distinguish conjugates.
 
-Deferred with `CellCert` (#11383): `export : SearchSample n → Budget → ExportOutcome n` produces this data from a
-search sample. `export_sound` states that accepted export denotes the search
-tuple, but the final theorems do not depend on it: they check the literal
-data. Export terminates by explicit fuel and returns `unknown` on exhaustion.
+`exportSample (s : Array RAN) (degree : Nat := 64) (fuel : Nat := 12) :
+Except String LiteralSample` produces this data from a search sample. Its
+budgeted callers, `modelCert` and, through the ticked form `exportSampleM`,
+`modelCertM` and the point export `pointOfM` of refutation and CAD
+certificates, pass `Budget.exportDegree` and `Budget.exportFuel`, whose
+defaults are the same. A rational tuple gets `m = t`, the interval `(-1, 1)` and coordinates
+`qᵢ.num / qᵢ.den`, and neither guard applies. Otherwise `presentationWithin
+degree` finds one number field `ℚ(γ)` for the coordinates or returns an error
+naming `exportDegreeName` (§ Search, termination and fall-through), `m` is the
+defining polynomial of `γ`, and `isolate` tries at most `fuel` intervals around
+`γ`, at 8 bits of precision and then doubling it each time, until a Tarski
+certificate gives `TaQ(m, 1; lo, hi) = 1`. If the fuel runs out, the export
+returns an error naming `exportFuelName`. `modelCert (φ : Kernel.Body) (model :
+Array RAN) (budget : Budget := {}) : Except String ModelCert` exports the model
+under the budget's two guards and adds one `signWitness` per atom polynomial,
+left to right (`Kernel.atomPolys`). `solve` reports an export error as
+`unknown` and checks an exported model (`checkModelM`) before returning `sat`.
+The ticked forms `exportSampleM` and `modelCertM` are described in § Search,
+termination and fall-through. The final theorems do not depend on export: they check
+the literal data. `export_sound`, that an accepted `exportSample` passes
+`LiteralSample.check` and denotes the search tuple, is deferred (#11383).
 
 ## One cell explanation
 
@@ -788,14 +805,18 @@ exactification; the eliminant's square-free core and the factorization of the en
 polynomial during exactification each run whole after a tick. `realRootsZM` runs `tick`
 before each factor's Sturm count and before its isolation, isolates through the
 ticked `ZPoly.realAlgebraicRootsM` (`HexRealAlgebraic`), and runs `tick` before
-the final sort, and `eliminantRootsM` runs `tick` before each candidate's interval
-exclusion at 64 and 512 bits and before each candidate's field-root test. The
+the final sort, and `eliminantRootsM` computes the specialization eliminant through
+`eliminantM`, whose resultants run through `Poly.pscM` and tick inside the Brown runs it selects
+(it expands a matrix of at most `2 × 2` directly), and runs
+`tick` before each candidate's interval exclusion at 64 and 512 bits and before each candidate's
+field-root test. In `EIO`, those Brown runs charge the estimated limb products of their
+pseudo-division multiplications to the tactic's heartbeat budget before the corresponding ticks. The
 `realRoots` fallback, reached when the bound on the eliminant's degree exceeds
 `eliminantCap`, a resultant vanishes identically or a field-root test is
 undecided, has a tick on each side. No interruption point lies inside the whole steps of
 canonical arithmetic named above, the `realRoots` call (a common field of the
 specialized coefficients, then the isolation of the complex roots of each norm),
-the resultant chain of the specialization eliminant in `eliminantRootsM`, or a sort of
+a single coefficient product or exact division of an eliminant's Brown run, or a sort of
 canonical numbers. Ticks inside the `realRoots` call need a monadic seam in
 `HexRealAlgebraic` and `HexNumberField`. Two measured single operations were long:
 for `∃ x : ℝ, x ^ 5 - x - 1 = 0` the sign at its own root took 47 s in canonical
@@ -998,7 +1019,7 @@ subresultant coefficient of a pair from one Brown subresultant run
 operations for degrees `m` and `n`, excluding coefficient growth, so the
 compiled Collins projection is polynomial in the main degree. `Poly.pscM`
 (pure form `Poly.pscAt`), behind HexCAD's `resultantsM` and `primCertM`,
-`Chain.laplaceM`, `Chain.laplace` and the lifting's `eliminant`, computes the
+`Chain.laplaceM`, `Chain.laplace` and the lifting's `eliminantM`, computes the
 principal subresultant coefficient `Poly.psc f g (deg f) (deg g) j` of dense
 views at their degrees (`Poly.pscM_id`, on all inputs). It expands a matrix of
 at most `2 × 2` directly; otherwise, for nonzero views, it computes the

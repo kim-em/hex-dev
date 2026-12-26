@@ -197,6 +197,7 @@ public import HexRealClosureTheory.RootList
 public import HexRealClosureTheory.Sample
 public import HexRealClosureTheory.LocalSample
 public import HexRealClosureTheory.SampleSigns
+public import HexRealClosureTheory.SampleRealize
 public import HexRealClosureTheory.TowerCoverage
 public import HexRealClosureTheory.Presentation
 public import HexRealClosureTheory.Split

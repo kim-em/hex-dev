@@ -6,6 +6,7 @@ Authors: Kim Morrison
 module
 
 public import HexRealClosureTheory.LocalSample
+public import HexRealClosureTheory.SampleRealize
 
 public section
 
@@ -24,12 +25,15 @@ These `example`s check that the correctness theorems of `LocalSample` compose fo
   - `Family.sector?`
   - `Family.sectorBetween?`
   - `Region.sample`
+  - `Sample.realize`
 - **Covered properties:**
   - every point lies in exactly one cell, whose sample computes the input signs at that point
   - a sector sample computes the input signs at every point of its sector
   - each root gives a section cell sampled by `Tower.Sample.ofRoot`
   - the cell containing a point between two adjacent roots is the bounded sector between them
   - `Family.sectorBetween?` succeeds on the endpoints of every sector
+  - every cell has a model point realizing its recorded ordinary and infinitesimal signs, in a
+    general real closed field and in `ℝ`
 - **Covered edge cases:**
   - empty root family (whole-line sector)
   - left and right exterior rays
@@ -132,5 +136,41 @@ example (before : List (Root parent)) (last : Root parent)
     ∃ sample, family.sectorBetween? (.finite last) .posInf = some sample :=
   family.sectorBetween?_success original (.right last) (family.rightRay_mem before last boundary)
     (.finite last) .posInf (.finite last) .posInf rfl rfl rfl
+
+/-- Every cell has one model point realizing its recorded ordinary and infinitesimal signs. -/
+example (region : Region parent) (present : region ∈ family.cells) :
+    ∃ x : K, region.Mem original x ∧
+      region.localSigns polynomials = region.sample.signs polynomials ∧
+      region.sample.signs polynomials = polynomials.map (fun p => (SignType.sign
+        ((HexPolyTheory.Interpret.interpret original.value original.zero_iff p).eval x) : Int)) := by
+  obtain ⟨x, inside, _, signs, infinitesimal⟩ := realize family original region present
+  exact ⟨x, inside, infinitesimal.trans signs.symm, signs⟩
+
+end Hex.RealClosure.Tower.Sample
+
+namespace Hex.RealClosure.Tower.Sample
+variable {registry : BaseContext.Registry} {parent : Context registry}
+variable {polynomials : List parent.Poly} (family : Family parent polynomials)
+  (original : Model parent ℝ)
+
+/-- In `ℝ`, a root-free family realizes its whole-line signs at one real point. -/
+example (empty : family.boundaries = []) :
+    ∃ x : ℝ, (Region.whole : Region parent).sample.signs polynomials =
+      polynomials.map (fun p => (SignType.sign
+        ((HexPolyTheory.Interpret.interpret original.value original.zero_iff p).eval x) : Int)) := by
+  obtain ⟨x, _, _, signs, _⟩ := realize family original .whole
+    ((family.mem_cells _).mpr (Or.inr (family.wholeLine_mem empty)))
+  exact ⟨x, signs⟩
+
+/-- In `ℝ`, the right ray above the last root realizes its `r+ε` signs at one real point above
+that root; the infinite endpoint imposes no inequality. -/
+example (before : List (Root parent)) (last : Root parent)
+    (boundary : family.boundaries = before ++ [last]) :
+    ∃ x : ℝ, last.denote original < x ∧
+      polynomials.map last.rightSign = polynomials.map (fun p => (SignType.sign
+        ((HexPolyTheory.Interpret.interpret original.value original.zero_iff p).eval x) : Int)) := by
+  obtain ⟨x, inside, _, _, signs⟩ := realize family original (.right last)
+    ((family.mem_cells _).mpr (Or.inr (family.rightRay_mem before last boundary)))
+  exact ⟨x, inside, signs⟩
 
 end Hex.RealClosure.Tower.Sample

@@ -53,6 +53,44 @@ meta def certificateExpr (formulaExpr : Expr) (formula : QF (n + 1))
   mkAppM ``PolynomialBuild.Certificate.mk
     #[radical, isolation, rows, ← mkArrayLit entryTy entries, FieldLiteral.indexExpr cert.index]
 
+/-- The key under which a frozen certificate's replay is remembered: `literal` with each
+constant that is a theorem replaced by a marked copy of its statement (a projection
+of `replayKey` itself, which no term contains). Quotation mints fresh auxiliary
+theorems (the interval order proofs of `FieldLiteral`) whenever a transaction has
+discarded earlier ones, so equal certificates differ in those names. Two closed
+literals with equal keys differ only in theorem constants that prove the same
+statements, so by proof irrelevance they are definitionally equal; the replay assumes
+that the kernel then reaches the same depth on either. `none`, never matched, when a
+statement mentions a theorem itself. -/
+meta def replayKey (literal : Expr) : MetaM (Option Expr) := do
+  let env ← getEnv
+  let statement? : Expr → Option Expr
+    | .const name levels => match env.find? name with
+      | some (.thmInfo info) =>
+        let statement := info.type.instantiateLevelParams info.levelParams levels
+        some (.proj `Hex.RCF.RealCoefficients.PolynomialLiteral.replayKey 0 statement)
+      | _ => none
+    | _ => none
+  for name in literal.getUsedConstants do
+    if let some (.thmInfo info) := env.find? name then
+      if info.type.getUsedConstants.any (env.find? · matches some (.thmInfo _)) then
+        return none
+  return some (literal.replace statement?)
+
+/-- Whether `error` is the kernel's maximum recursion depth, as `replayed` reports it
+(`depthTag` around the kernel's own message). Lean's own depth error is not: it does
+not show that the kernel would reach the depth on an equal certificate. -/
+meta def kernelDepth (error : Exception) : MetaM Bool := do
+  return depthError error &&
+    ((← error.toMessageData.toString).splitOn "(kernel) deep recursion").length > 1
+
+/-- Whether `keys` records `literal`'s `replayKey` under the maximum recursion depth
+`limit`. With no key recorded, no key is computed. -/
+meta def recorded (keys : Array (Nat × Expr)) (limit : Nat) (literal : Expr) : MetaM Bool := do
+  if keys.isEmpty then return false
+  let some key ← replayKey literal | return false
+  return keys.contains (limit, key)
+
 /-- Run tactic `code` on `goal` without error recovery and return the goals it
 leaves open. A tactic error is thrown, not recovered from. -/
 private meta def runStrict (goal : MVarId) (code : Syntax) : MetaM (List MVarId) := do
@@ -97,7 +135,8 @@ after its refutation has been checked. A native check failure or an unresolved
 cell fails the request. -/
 private meta def checkCore (bounds : Fin n → Bounds) (formula : QF (n + 1))
     (quantifier : Quantifier) (cert : PolynomialBuild.Certificate n)
-    (boundsExpr valuationExpr containedExpr formulaExpr : Expr) : MetaM Expr := do
+    (boundsExpr valuationExpr containedExpr formulaExpr : Expr)
+    (depthKeys : Option (IO.Ref (Array (Nat × Expr)))) : MetaM Expr := do
   unless PolynomialBuild.check bounds formula cert do
     throwRetry "rcf: polynomial certificate failed replay"
   let some value := PolynomialBuild.run formula quantifier cert
@@ -106,6 +145,17 @@ private meta def checkCore (bounds : Fin n → Bounds) (formula : QF (n + 1))
     let literal ← instantiateMVars (← certificateExpr formulaExpr formula cert)
     if literal.hasMVar || literal.hasFVar then
       Hex.RCF.throwInvariant m!"rcf: polynomial certificate data is not closed"
+    -- A certificate whose checks reached the maximum recursion depth in the kernel at an
+    -- earlier request, under the same limit, is not replayed again. The key leaves out
+    -- the bounds: it assumes that they, which supply only rational leaves, do not decide
+    -- the depth, which follows the certificate's terms. Only an ordinary request failure
+    -- can result from a wrong guess, never a proof. The key is computed only once a
+    -- replay has reached the depth.
+    let limit := (← readThe Core.Context).maxRecDepth
+    if let some keys := depthKeys then
+      if ← recorded (← keys.get) limit literal then
+        throwDepth "rcf: polynomial certificate replay reached the maximum recursion depth \
+          at an earlier request"
     let frozenName ← mkAuxDeclName `PolynomialData
     let frozen ← mkAuxDefinitionFor frozenName literal (compile := false)
     enableRealizationsForConst frozenName
@@ -114,11 +164,18 @@ private meta def checkCore (bounds : Fin n → Bounds) (formula : QF (n + 1))
     let checkedTarget ← mkEq test (mkConst ``Bool.true)
     let frozenId := mkIdent frozenName
     let lemmas ← FieldLiteral.evidenceLemmas
-    let checked ← prove checkedTarget (← `(tactic|
+    -- Every conjunct is decided on its own, and the first failure propagates with its
+    -- own error, so the maximum recursion depth is recognized (`replayed`).
+    let script ← `(tactic|
       (simp only [$frozenId:ident, PolynomialBuild.check, PolynomialSigns.check,
         QueryCells.check, QueryCells.checkRows, IsolationTransport.check,
         FieldRootSigns.Table.checkRows, $lemmas,*,Bool.and_eq_true];
-        repeat' (any_goals (apply And.intro)); all_goals decide +kernel)))
+        (repeat' (any_goals (apply And.intro))); all_goals decide +kernel))
+    let checked ← tryCatchRuntimeEx (prove checkedTarget script) fun error => do
+      if let some keys := depthKeys then
+        if ← kernelDepth error then
+          if let some key ← replayKey literal then keys.modify (·.push (limit, key))
+      throw error
     let quantifierExpr := mkConst (match quantifier with
       | .forallReal => ``Quantifier.forallReal | .existsReal => ``Quantifier.existsReal)
     let verdict ← mkAppM ``PolynomialBuild.run #[formulaExpr, quantifierExpr, frozen]
@@ -210,11 +267,17 @@ private meta def isolated (action : MetaM Expr) : MetaM Expr := do
   return result
 
 /-- Check frozen evidence and emit an ordinary-kernel proof of the fixed shared
-formula. A false verdict throws `falseVerdict` once its refutation is checked. -/
+formula. A false verdict throws `falseVerdict` once its refutation is checked.
+`depthKeys` holds the maximum recursion depth and the `replayKey` of each certificate
+whose checks reached that depth in the kernel: an equal certificate under the same limit
+fails at once (`depthTag`), before its checks are replayed, and one whose checks reach it
+is added when it has a key. The verdict and the final proof are not recorded. -/
 meta def check (bounds : Fin n → Bounds) (formula : QF (n + 1))
     (quantifier : Quantifier) (cert : PolynomialBuild.Certificate n)
-    (boundsExpr valuationExpr containedExpr formulaExpr : Expr) : MetaM Expr :=
-  isolated (checkCore bounds formula quantifier cert boundsExpr valuationExpr containedExpr formulaExpr)
+    (boundsExpr valuationExpr containedExpr formulaExpr : Expr)
+    (depthKeys : Option (IO.Ref (Array (Nat × Expr))) := none) : MetaM Expr :=
+  isolated (checkCore bounds formula quantifier cert boundsExpr valuationExpr containedExpr formulaExpr
+    depthKeys)
 
 /-- Check a split certificate with exact linear atoms. `none` is the only
 decline: the native preflight rejects the certificate or leaves a cell

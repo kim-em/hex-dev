@@ -85,9 +85,8 @@ example (a : ℝ) :
 ```
 
 Division by a variable. Strictly, `1 / x` is outside the polynomial language.
-`rcf` replaces it by a fresh variable `t` with the constraint
-`x ≠ 0 ∧ x * t = 1`, using `0 < x` to rule out the case `x = 0`, and proves the
-resulting polynomial goal (see
+Since `0 < x`, `rcf` multiplies both sides by `x` and proves the equivalent
+polynomial goal `2 * x ≤ x * x + 1` (see
 {ref "hex-real-tactic-nonpolynomial"}[non-polynomial terms]).
 
 ```lean
@@ -341,6 +340,24 @@ procedures and without the registration of `π`. Purification still works.
 tag := "hex-real-tactic-nonpolynomial"
 %%%
 
+When no method proves a goal that divides by an expression in its variables,
+`rcf` first *clears* the denominators whose sign it knows, from a hypothesis,
+an antecedent of the goal, or `positivity`: an order comparison needs each
+divisor positive, an equation only nonzero. Each comparison becomes an
+equivalent one without those divisions, such as `4 * a * b ≤ (a + b) ^ 2` for
+the following, so a false verdict on it, from a method that read the
+hypotheses that gave the signs, is a false verdict on the goal:
+
+```lean
+example (a b : ℝ) (ha : 0 < a) (hb : 0 < b) :
+    1 / a + 1 / b ≥ 4 / (a + b) := by
+  rcf
+```
+
+A divisor of unknown sign, one in a comparison under a quantifier inside the
+goal, or more than eight divisors in one comparison, are left to purification.
+`rcf (denominators := false)` turns clearing off.
+
 When no method proves a goal that contains terms outside the language, `rcf`
 *purifies* it. Each such term becomes a fresh variable with a constraint, and
 the polynomial methods run again.
@@ -392,8 +409,14 @@ example (x : ℝ) (hx : 0 ≤ x) (h : x + 1 ≤ Real.exp x) :
 Purification replaces only terms that do not depend on a variable bound
 inside the goal, other than the leading `∀` block. A term under an `∃`, such
 as the `Real.exp y` in `∃ y, Real.exp y < y + 2`, is left in place, and the
-methods refuse it. In such cases, or when you want to control exactly what
-`rcf` sees, prove the facts about the term and generalize it yourself:
+methods refuse it. The exceptions are `|t|`, `max a b` and `min a b` in the
+polynomial arithmetic of a comparison: such a comparison is rewritten by an
+equivalence, so
+`∀ ε > 0, ∃ δ > 0, ∀ x, |x| < δ → |x ^ 2| < ε` is read with `-δ < x ∧ x < δ`
+and `-ε < x ^ 2 ∧ x ^ 2 < ε`, and a term inside arithmetic, as in
+`|x| ^ 2 + |x| < ε`, is split on the sign of `x`. For the other terms, or
+when you want to control exactly what `rcf` sees, prove the facts about the
+term and generalize it yourself:
 
 ```lean
 example (x : ℝ) (hx : 0 < x) :
@@ -471,6 +494,9 @@ The common reasons a method gives are:
   200000 under maxHeartbeats 0`: the method ran out of time. Raise
   `maxHeartbeats`, or pin the method (see
   {ref "hex-real-tactic-hard-goals"}[hard goals]).
+* `kernel check timed out at maxHeartbeats N`, or the same `at its allowance
+  of 200000 under maxHeartbeats 0`: the kernel stopped the method's replay of
+  its certificate at its own limit. Raise `maxHeartbeats` as for a stop.
 * `limit L = v reached`, or `L (uninterruptible-evaluation guard) exceeded`:
   the method reached a named limit (see
   {ref "hex-real-tactic-limits"}[limits]).
@@ -547,6 +573,8 @@ The options are:
   {ref "hex-real-tactic-hypotheses"}[hypotheses]).
 * `rcf (purify := false)` turns off purification, and the special treatment
   of goals with no quantified variable described below.
+* `rcf (denominators := false)` turns off clearing denominators (see
+  {ref "hex-real-tactic-nonpolynomial"}[non-polynomial terms]).
 * By default, a closed comparison of two irrational sides, such as
   `√2 + √3 < √10`, is first tried split at a rational `q` (see
   {ref "hex-real-tactic-constants"}[constants]). `rcf (separate := false)`
@@ -577,8 +605,9 @@ tag := "hex-real-tactic-hard-goals"
 %%%
 
 On a hard goal, a method usually runs until it reaches `maxHeartbeats`. Its
-line in the error reads `stopped at maxHeartbeats N, in <stage>`, and `rcf`
-goes on to the next method with what is left. The attempts share the
+line in the error reads `stopped at maxHeartbeats N, in <stage>`, or
+`kernel check timed out at maxHeartbeats N` when the kernel stopped its
+replay, and `rcf` goes on to the next method with what is left. The attempts share the
 declaration's budget, the cheaper methods first, and `rcf` keeps a fiftieth
 of it for its report; a method reached once the budget is spent reads
 `not tried: this call's maxHeartbeats was spent before it`. A single compiled
@@ -831,8 +860,10 @@ discarded and the next method runs on the original goal. The order follows
 the measured cost of each method on goals it proves
 ([SPEC](https://github.com/kim-em/hex-dev/blob/main/HexRealTactic/SPEC/hex-real-tactic.md#dispatch-order)).
 
-When no method proves the goal and it contains terms outside the language,
-`rcf` purifies it and runs `psatz`, virtual substitution, `nra` and `cad` again, as
+When no method proves the goal and it divides by an expression in its
+variables, `rcf` clears the denominators whose sign it knows and runs the
+methods on the cleared goal. When no method proves that either and the goal
+contains terms outside the language, `rcf` purifies it and runs `psatz`, virtual substitution, `nra` and `cad` again, as
 far as `methods` allows. A goal with no quantified variable, such as
 `√2 < 1.4143`, is given to the univariate method as `∀ _x : ℝ, …`.
 

@@ -252,7 +252,8 @@ example (x : ℝ) (hx : 0 < x) : x + 1 / x ≥ 2 := by
   rcf (method := .cad)
 ```
 
-Without a pinned method, `rcf` purifies the same goal and proves it:
+Without a pinned method, `rcf` multiplies through by `x`, positive by `hx`, and
+proves the same goal:
 
 ```lean
 example (x : ℝ) (hx : 0 < x) : x + 1 / x ≥ 2 := by

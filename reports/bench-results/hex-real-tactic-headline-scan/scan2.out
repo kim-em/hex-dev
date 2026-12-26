@@ -17,7 +17,7 @@ PATH p_rational: 1 method-library theorems
     Hex.VirtualSubst.decideScoped_correct | is headline: false | hop 1: no | closure (2535 Hex constants): NONE
 PATH p_hyp: 1 method-library theorems
     Hex.VirtualSubst.refuteSentence_correct | is headline: false | hop 1: no | closure (2357 Hex constants): NONE
-PATH p_purifyDiv: 1 method-library theorems
+PATH p_clearDiv: 1 method-library theorems
     Hex.VirtualSubst.refuteSentence_correct | is headline: false | hop 1: no | closure (2357 Hex constants): NONE
 PATH p_purifySqrt: 1 method-library theorems
     Hex.VirtualSubst.refuteSentence_correct | is headline: false | hop 1: no | closure (2357 Hex constants): NONE
@@ -50,3 +50,5 @@ PATH p_closed: 4 method-library theorems
     Hex.RCF.RealExpr.check_sound | is headline: false | hop 1: no | closure (453 Hex constants): NONE
     Hex.RCF.Sentence.forallReal_iff | is headline: false | hop 1: no | closure (50 Hex constants): NONE
     Hex.RCF.check_sound | is headline: true | hop 1: no | closure (1317 Hex constants): NONE
+PATH p_purifyDiv: 1 method-library theorems
+    Hex.VirtualSubst.refuteSentence_correct | is headline: false | hop 1: no | closure (2357 Hex constants): NONE
