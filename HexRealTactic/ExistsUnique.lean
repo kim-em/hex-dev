@@ -36,16 +36,17 @@ def spine : Expr → List Expr → Expr × List Expr
 
 /-- `e` with every `ExistsUnique α p` replaced by `∃ x, p x ∧ ∀ y, p y → y = x`, `p` applied by
 β-reduction. Metadata in the application is read through. Occurrences inside `p` are replaced
-too. -/
-def expand (e : Expr) : MetaM Expr :=
+first, once, before `p` is applied to the two witnesses. -/
+partial def expand (e : Expr) : MetaM Expr :=
   Meta.transform e (pre := fun e => do
     let (.const ``ExistsUnique [u], [α, p]) := spine e [] | return .continue
-    let p := p.consumeMData
+    Core.checkSystem "rcf ∃! expansion"
+    let p := (← expand p).consumeMData
     let n := match p with | .lam n .. => n | _ => `x
     let ex ← withLocalDeclD n α fun x => withLocalDeclD `y α fun y => do
       let unique ← mkForallFVars #[y] (← mkArrow (p.beta #[y]) (← mkEq y x))
       mkLambdaFVars #[x] (mkAnd (p.beta #[x]) unique)
-    return .visit (mkApp2 (mkConst ``Exists [u]) α ex))
+    return .done (mkApp2 (mkConst ``Exists [u]) α ex))
 
 /-- Rewrite every `∃!` in the main goal's target by its definition, and return whether the
 target had one. A target without `ExistsUnique` is left as it is. -/
@@ -61,10 +62,14 @@ def expandTarget : TacticM Bool := withMainContext do
 /-- `e` with `note` inserted below the first line of its message. Interrupts and runtime
 exceptions, such as heartbeat exhaustion, are returned unchanged. The message is rendered as
 text to find its first line, so expressions in it keep their text but not their hover
-information; `dispatch`'s reports are text already. -/
+information; `dispatch`'s reports are text already. An error that mentions a synthetic `sorry`
+is returned unchanged. -/
 def annotate (e : Exception) : MetaM Exception := do
   if e.isInterrupt || e.isRuntime then return e
   let .error ref msg := e | return e
+  -- An error that mentions a synthetic `sorry` follows an earlier error, and Lean does not log
+  -- it; rendering it as text would lose that mark.
+  if msg.hasSyntheticSorry then return e
   let text ← (← addMessageContext msg).toString
   let (first, rest) := match text.splitOn "\n" with
     | [] => ("", [])

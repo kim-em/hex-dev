@@ -292,13 +292,16 @@ definition of `ExistsUnique` to `∃ x, P x ∧ ∀ y, P y → y = x`, with `P`
 applied by β-reduction (`ExistsUnique.expandTarget`). Occurrences inside `P`
 are rewritten too. The rewritten target is definitionally equal to the stated
 one, so the proof closes the stated goal with no further step. Hypotheses are
-not rewritten. A target with no `ExistsUnique` is left as it is. The rewritten
-goal has a nested quantifier, so `univariate`, `psatz` and `nra` do not apply
-to it; `virtual_subst` and `cad` remain candidates, under their usual
-conditions (§ Shape pass, § Dispatch), and purification (§ Purification) runs
-as for any goal. Metadata inside the application `ExistsUnique p` is read
-through. The note is inserted into the error's text, so expressions in an
-error keep their text but lose their hover information. When `rcf` fails on a rewritten goal, its
+not rewritten. A target with no `ExistsUnique` is left as it is. Where the
+rewritten quantifiers remain in the formula a method reads, the goal has a
+nested quantifier, so `univariate`, `psatz` and `nra` do not apply to it;
+`virtual_subst` and `cad` remain candidates, under their usual conditions
+(§ Shape pass, § Dispatch), and purification (§ Purification) runs as for any
+goal. Metadata inside the application `ExistsUnique p` is read through. The
+occurrences inside `P` are rewritten once, before `P` is applied to the two
+witnesses. The note is inserted into the error's text, so expressions in an
+error keep their text but lose their hover information; an error that
+mentions a synthetic `sorry`, which Lean does not log, is left unchanged. When `rcf` fails on a rewritten goal, its
 error carries, below its first line,
 
 ```

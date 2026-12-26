@@ -239,6 +239,19 @@ example : ∃! x : ℝ, x + 1 = 0 := by
 #guard_msgs in
 example : ∀ c : ℝ, ∃! x : ℝ, x ^ 3 + x = c := by rcf (method := .cad)
 
+-- Over `ℚ`, the rewriting comes before the transfer to `ℝ`: `x = -1`.
+#guard_msgs in
+example : ∃! x : ℚ, x + 1 = 0 := by rcf
+
+-- A pinned method's failure carries the note too: the rewritten goal has an `∃`, which `psatz`
+-- does not read.
+/--
+error: psatz: the goal is not a universal sentence
+  ∃! was expanded by its definition: ∃! x, P x to ∃ x, P x ∧ ∀ y, P y → y = x.
+-/
+#guard_msgs (whitespace := exact) in
+example : ∀ c : ℝ, ∃! x : ℝ, x ^ 3 + x = c := by rcf (method := .psatz)
+
 -- The median `b` is the unique minimizer, but the rewritten goal needs more case splits on `|·|`
 -- than purification allows; the report names the rewriting below its first line.
 /--
