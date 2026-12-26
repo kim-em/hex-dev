@@ -43,20 +43,20 @@ open Lean Meta Elab Tactic Hex Hex.RealFormula
 /-- How a check of a false verdict ended. -/
 inductive Outcome where
   /-- The negation of the goal is kernel-checked; the text is the report's line naming the
-  evidence. -/
-  | verified (evidence : String)
+  evidence, and the proof is the closed, checked proof of the negation of the goal's closure. -/
+  | verified (evidence : String) (proof : Expr)
   /-- The goal was not shown false, for the reason given. -/
   | unverified (why : String)
   deriving Inhabited
 
 /-- Whether the outcome is `verified`. -/
 def Outcome.isVerified : Outcome → Bool
-  | .verified _ => true
+  | .verified .. => true
   | .unverified _ => false
 
 /-- The text of the outcome, its evidence or the reason it is not verified. -/
 def Outcome.text : Outcome → String
-  | .verified e | .unverified e => e
+  | .verified e _ | .unverified e => e
 
 /-- The internal option that marks the proof of a residue (`asResidue`), in which no
 counterexample is checked. It is not registered, so a user cannot set it. -/
@@ -310,12 +310,63 @@ def verify (goal : MVarId)
   let parts := satisfied ++ counted
   let tools := if byRcf && byNormNum then "norm_num and rcf"
     else if byRcf then "rcf" else "norm_num"
-  if shown.isEmpty then return .verified s!"Its negation is proved (checked by {tools})."
+  if shown.isEmpty then return .verified s!"Its negation is proved (checked by {tools})." proof
   let sat := if parts.isEmpty then "" else s!" (satisfies {", ".intercalate parts.toList})"
   return .verified s!"Counterexample (checked by {tools}): {", ".intercalate shown.toList}{sat}"
+    proof
 
 /-- Check that `goal` is false (see the module docstring): `verify` at `candidate`'s values. -/
 def check (goal : MVarId) (residue : MVarId → Bool → TacticM Bool) : TacticM Outcome :=
   verify goal candidate residue
+
+/-- A proof of `leaf` from `h : p`, when `leaf` is a conjunct of `p` under its binders: `p` and
+`leaf` begin with the same `∀` binders, and below them `leaf` is reached by `And.left` and
+`And.right`, as a split of a universal conjunction leaves it. Compared up to reducible
+unfolding. -/
+partial def project (h p leaf : Expr) : MetaM (Option Expr) := do
+  let p ← instantiateMVars p
+  if ← withReducible (isDefEq p leaf) then return some h
+  match p.consumeMData.getAppFnArgs with
+  | (``And, #[a, b]) =>
+    if let some e ← project (mkProj ``And 0 h) a leaf then return some e
+    project (mkProj ``And 1 h) b leaf
+  | _ =>
+    let .forallE n ty body bi := p.consumeMData | return none
+    let .forallE _ ty' body' _ := leaf.consumeMData | return none
+    unless ← withReducible (isDefEq ty ty') do return none
+    withLocalDecl n bi ty fun x => do
+      let some e ← project (mkApp h x) (body.instantiate1 x) (body'.instantiate1 x) | return none
+      return some (← mkLambdaFVars #[x] e)
+
+/-- The negation of the closure of `goal`, from `refutation`, a proof of the negation of the
+closure of `leaf` over the same context, a conjunct of the target of `goal` under its binders
+(`project`). The proof is checked as `verify`'s is (`Hex.RCF.checkProof`); `none` when `leaf`
+is not such a conjunct or the check rejects the proof. -/
+def lift (goal : MVarId) (leaf refutation : Expr) : MetaM (Option Expr) := goal.withContext do
+  let locals := (← getLCtx).foldl (init := #[]) fun acc d =>
+    if d.isAuxDecl then acc else acc.push d.toExpr
+  let target ← instantiateMVars (← goal.getType)
+  let close (e : Expr) := mkForallFVars locals e (usedLetOnly := false)
+    (generalizeNondepLet := false)
+  let whole ← close target
+  let part ← close (← instantiateMVars leaf)
+  -- `fun H => refutation (fun Γ => π (H Γ))`, with `π` the projection of the target.
+  let some proof ← withLocalDeclD `H whole fun H => do
+      -- A local definition is a `let` of the closure, not an argument.
+      let args ← locals.filterM fun x => return !(← x.fvarId!.isLetVar (allowNondep := true))
+      let some e ← project (mkAppN H args) target leaf | return none
+      let inner ← mkLambdaFVars locals e (usedLetOnly := false) (generalizeNondepLet := false)
+      return some (← mkLambdaFVars #[H] (mkApp refutation inner))
+    | return none
+  let proof ← instantiateMVars proof
+  if proof.hasFVar || proof.hasMVar then return none
+  let goalType := mkNot whole
+  unless ← withReducible (isDefEq (← inferType refutation) (mkNot part)) do return none
+  withoutModifyingEnv <| withLCtx {} {} <| withinLimit do
+    tryCatch (do discard <| Hex.RCF.checkProof `rcf.refute goalType proof "rcf refutation"
+                 pure (some proof))
+      fun e => do
+        if (← e.toMessageData.toString).startsWith "(kernel) deterministic timeout" then throw e
+        return none
 
 end Hex.RealTactic.Refute

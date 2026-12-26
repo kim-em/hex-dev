@@ -1217,7 +1217,7 @@ partial def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
         else addMessageContext e.toMessageData
       saved.restore
       match ← refute with
-      | .verified line => throwErrorAt e.getRef m!"{report}\n{line}"
+      | .verified line _ => throwErrorAt e.getRef m!"{report}\n{line}"
       | .unverified why => throwErrorAt e.getRef m!"rcf: {cfg.method.label} reports a false \
           verdict, which was not verified: {why}.{indentD report}"
   -- The shape scan precedes every attempt. Under `maxHeartbeats 0` it runs without a limit, as
@@ -1269,7 +1269,7 @@ partial def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
         if row.ending == .falsified && decisive then
           let rows := renderRows times (tried.map (·.2))
           match ← refute with
-          | .verified line =>
+          | .verified line _ =>
             throwError "rcf: the goal is false, so no further method was tried.\n{rows}\n{line}"
           | .unverified _ => pure ()
   let footer := if disallowed.isEmpty then "" else
@@ -1285,7 +1285,7 @@ partial def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
     | some (head, crows) =>
         if !crows.isEmpty then
           if decisive && crows.any (·.2.ending == .falsified) then
-            if let .verified line := ← refute then
+            if let .verified line _ := ← refute then
               throwError "rcf: the goal is false, so no further method was tried.\n\
                 {renderRows times (tried.map (·.2))}\n\
                 After clearing denominators (by {head}):\n\
@@ -1360,7 +1360,7 @@ partial def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
         with `have`, and run `rcf` again without hints: the methods then use them, purified with \
         the goal."
   if verified then
-    if let some (.verified line) := verdict then out := out ++ s!"\n{line}"
+    if let some (.verified line _) := verdict then out := out ++ s!"\n{line}"
     throwError out
   -- A pinned method runs on the original goal, so the advice names only those attempts.
   let advised ← advice rows tried

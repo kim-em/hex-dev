@@ -301,6 +301,44 @@ example : True := by
   run_tac do Refute.asResidue (checkAt (← `(fun x : ℝ => Real.sqrt (x ^ 2) = x)) (-1))
   trivial
 
+/-- Check the conjunct `leaf` of the goal `goal`, both elaborated from syntax over a real local
+`a`, with `Refute.check`, proving no residue, and lift its refutation to the goal
+(`Refute.lift`); log whether each step succeeded. -/
+private meta def liftAt (goal leaf : Lean.Term) : Lean.Elab.Tactic.TacticM Unit := do
+  let p ← Lean.Elab.Term.elabTermAndSynthesize goal none
+  let l ← Lean.Elab.Term.elabTermAndSynthesize leaf none
+  Lean.Meta.withLocalDeclD `a (Lean.mkConst ``Real) fun a => do
+    let g ← Lean.Meta.mkFreshExprSyntheticOpaqueMVar (p.beta #[a])
+    let m ← Lean.Meta.mkFreshExprSyntheticOpaqueMVar (l.beta #[a])
+    let .verified _ np ← Refute.check m.mvarId! fun _ _ => pure false
+      | Lean.logInfo "the conjunct is not refuted"
+    match ← Refute.lift g.mvarId! (l.beta #[a]) np with
+    | some proof => Lean.logInfo m!"lifted: {← Lean.Meta.inferType proof}"
+    | none => Lean.logInfo "not lifted"
+
+/-! A conjunct's refutation proves the goal's negation through the projection of the goal onto
+the conjunct, under the binders, here the second conjunct of a nested block. A statement that is
+not a conjunct of the goal is not lifted. -/
+
+/--
+info: lifted: (∀ (a x : ℝ), x ≥ a → 0 ≤ x * x ∧ ∀ (y : ℝ), x + y ^ 2 ≥ a ∧ y < a) → False
+-/
+#guard_msgs in
+set_option linter.unusedTactic false in
+example : True := by
+  run_tac do
+    let goal ← `(fun a : ℝ => ∀ x : ℝ, x ≥ a → (0 ≤ x * x ∧ ∀ y : ℝ, x + y ^ 2 ≥ a ∧ y < a))
+    liftAt goal (← `(fun a : ℝ => ∀ x : ℝ, x ≥ a → ∀ y : ℝ, y < a))
+  trivial
+
+/-- info: not lifted -/
+#guard_msgs in
+set_option linter.unusedTactic false in
+example : True := by
+  run_tac do
+    liftAt (← `(fun a : ℝ => ∀ x : ℝ, 0 ≤ x * x ∧ x < a)) (← `(fun a : ℝ => ∀ x : ℝ, x < a + 1))
+  trivial
+
 /-! A goal false without a counterexample, an existential one, is verified by proving its
 negation, the residue, by `rcf`; the trace names the residue. -/
 
