@@ -254,6 +254,14 @@ front-end reaches the univariate method as `(method := .rcf)`, through
 `Hex.RCF.proveGoal`. The method tactics `virtual_subst`, `nra` and `cad`
 remain available as the entry points of their methods.
 
+The front-end runs at least at default transparency
+(`withAtLeastTransparency .default`), so a caller at reducible transparency,
+such as `simp`'s discharger or `with_reducible`, gets the same outcome and the
+same report as a plain call, and a caller at `.all` keeps `.all`. The methods'
+definitional checks unfold ordinary definitions, such as the denotation of the
+reflected syntax, and fail at reducible transparency. The method tactics do
+not raise the transparency.
+
 ## Options
 
 - `(method := .m)` runs the method `m` (`.psatz`, `.rcf`, `.virtualSubst`,
