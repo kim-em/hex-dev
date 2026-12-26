@@ -85,6 +85,39 @@ example (b c : ℝ) (_hb₀ : 0 < b ^ 2) (_hb : b ^ 2 ≤ 1) (_hc : 16 * c ^ 2 �
     main.assign (mkConst ``True.intro)
     setGoals []
 
+/-! A conjunct of a split goal starts only when `startable?`, splitDispatch's only check before a
+conjunct, gives it a budget: not once the limit is spent, even with more than the kernel's unit
+of `1000` left, and not with less than that unit left when the spent point is lower. A goal
+whose earlier conjuncts leave the counter between these points needs heartbeat counts tuned to
+the toolchain, so the check is tested on the counter directly. -/
+
+open Lean in
+/-- `startable?` with `used` heartbeats used of a limit of `limit`, in Core's units. The counter
+is advanced by `used` for the check and put back after it. -/
+private meta def startableAt (limit used : Nat) : CoreM (Option Nat) := do
+  let now ← IO.getNumHeartbeats
+  IO.setNumHeartbeats (now + used)
+  try
+    withTheReader Core.Context (fun c => { c with maxHeartbeats := limit, initHeartbeats := now })
+      startable?
+  finally
+    IO.setNumHeartbeats now
+
+#guard_msgs in
+run_meta do
+  -- Under a limit of 50000000 the reserve is 1000000 and the limit is spent below 50000 left.
+  let limit := 50000000
+  -- 20000 left: more than `1000`, but spent.
+  if let some n ← startableAt limit (limit - 1000000 - 20000) then
+    throwError "started with {n} of 20000 left"
+  -- 80000 left: not spent, and the conjunct starts with what is left.
+  let some n ← startableAt limit (limit - 1000000 - 80000) | throwError "refused with 80000 left"
+  unless 79000 ≤ n && n ≤ 80000 do throwError "started with {n} of 80000 left"
+  -- Under a limit of 500000 the reserve is 10000 and the spent point is 500 left: 800 left is not
+  -- spent, but is less than `1000`.
+  if let some n ← startableAt 500000 (500000 - 10000 - 800) then
+    throwError "started with {n} of 800 left"
+
 /-! ## A fixed limit -/
 
 /--
