@@ -294,7 +294,8 @@ are rewritten too. The rewritten target is definitionally equal to the stated
 one, so the proof closes the stated goal with no further step. Hypotheses are
 not rewritten. A target with no `ExistsUnique` is left as it is. The rewritten
 goal has a nested quantifier, so `univariate`, `psatz` and `nra` do not apply
-to it; `virtual_subst` and `cad` do. When `rcf` fails on a rewritten goal, its
+to it; `virtual_subst` and `cad` apply when its atoms are polynomial, and
+purification (§ Purification) handles the others as for any goal. When `rcf` fails on a rewritten goal, its
 error carries, below its first line,
 
 ```

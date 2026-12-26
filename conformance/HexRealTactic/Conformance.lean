@@ -212,8 +212,8 @@ example : (0 : ℕ) = 1 := by rcf
 
 /-! ## Unique existence -/
 
--- `a * x + b = 0` with `a ≠ 0` has the one solution `x = -b / a`.
 #guard_msgs in
+/-- `a * x + b = 0` with `a ≠ 0` has the one solution `x = -b / a`. -/
 public theorem linear_unique (a b : ℝ) (ha : a ≠ 0) : ∃! x : ℝ, a * x + b = 0 := by rcf
 
 -- Every occurrence is rewritten, in a conjunction and nested: `x = -a` and `x = a / 2`; and
@@ -230,9 +230,19 @@ example : ∀ c : ℝ, ∃! x : ℝ, x ^ 3 + x = c := by rcf (method := .cad)
 
 -- The median `b` is the unique minimizer, but the rewritten goal needs more case splits on `|·|`
 -- than purification allows; the report names the rewriting below its first line.
-/-- error: rcf: no method proved the goal.
-  ∃! was expanded by its definition: ∃! x, P x to ∃ x, P x ∧ ∀ y, P y → y = x. -/
-#guard_msgs (substring := true) in
+/--
+error: rcf: no method proved the goal.
+  ∃! was expanded by its definition: ∃! x, P x to ∃ x, P x ∧ ∀ y, P y → y = x.
+  virtual_subst  unsupported polynomial expression: `abs` is not a polynomial operation
+                   |m - a|
+  cad            unsupported polynomial expression: `abs` is not a polynomial operation
+                   |m - a|
+  univariate     not applicable: it needs exactly one quantified real variable, and the goal has 4
+  psatz          not applicable: it needs one block of `∀` quantifiers
+  nra            not applicable: it needs one block of quantifiers that are all `∀` or all `∃`
+  purification  expanding |·|, max and min under binders needs more case splits than allowed: at most 4 along one branch of a comparison and 64 copies of comparisons
+-/
+#guard_msgs (whitespace := exact) in
 example (a b c : ℝ) (hab : a ≤ b) (hbc : b ≤ c) :
     ∃! m : ℝ, ∀ x : ℝ, |m - a| + |m - b| + |m - c| ≤ |x - a| + |x - b| + |x - c| := by rcf
 
