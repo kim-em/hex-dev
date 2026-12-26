@@ -35,12 +35,15 @@ def spine : Expr → List Expr → Expr × List Expr
   | f, args => (f, args)
 
 /-- `e` with every `ExistsUnique α p` replaced by `∃ x, p x ∧ ∀ y, p y → y = x`, `p` applied by
-β-reduction. Metadata in the application is read through. Occurrences inside `p` are replaced
-first, once, before `p` is applied to the two witnesses. -/
+β-reduction. Metadata in the application is read through. Occurrences inside `α` and `p` are
+replaced first, once, before `p` is applied to the two witnesses. As in the definition, `p`
+appears twice in the result, so `k` nested occurrences whose innermost body mentions every
+witness give `2 ^ k` copies of it. -/
 partial def expand (e : Expr) : MetaM Expr :=
   Meta.transform e (pre := fun e => do
     let (.const ``ExistsUnique [u], [α, p]) := spine e [] | return .continue
     Core.checkSystem "rcf ∃! expansion"
+    let α ← expand α
     let p := (← expand p).consumeMData
     let n := match p with | .lam n .. => n | _ => `x
     let ex ← withLocalDeclD n α fun x => withLocalDeclD `y α fun y => do
@@ -49,7 +52,7 @@ partial def expand (e : Expr) : MetaM Expr :=
     return .done (mkApp2 (mkConst ``Exists [u]) α ex))
 
 /-- Rewrite every `∃!` in the main goal's target by its definition, and return whether the
-target had one. A target without `ExistsUnique` is left as it is. -/
+target changed. A target without `ExistsUnique` is left as it is. -/
 def expandTarget : TacticM Bool := withMainContext do
   let goal ← getMainGoal
   let target ← instantiateMVars (← goal.getType)

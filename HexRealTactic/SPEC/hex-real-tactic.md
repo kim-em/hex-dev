@@ -298,8 +298,10 @@ nested quantifier, so `univariate`, `psatz` and `nra` do not apply to it;
 `virtual_subst` and `cad` remain candidates, under their usual conditions
 (§ Shape pass, § Dispatch), and purification (§ Purification) runs as for any
 goal. Metadata inside the application `ExistsUnique p` is read through. The
-occurrences inside `P` are rewritten once, before `P` is applied to the two
-witnesses. The note is inserted into the error's text, so expressions in an
+occurrences inside `P` and its domain are rewritten once, before `P` is
+applied to the two witnesses. As in the definition, `P` appears twice in the
+rewritten formula, so `k` nested `∃!` whose innermost body mentions every
+witness give `2 ^ k` copies of that body. The note is inserted into the error's text, so expressions in an
 error keep their text but lose their hover information; an error that
 mentions a synthetic `sorry`, which Lean does not log, is left unchanged. When `rcf` fails on a rewritten goal, its
 error carries, below its first line,
