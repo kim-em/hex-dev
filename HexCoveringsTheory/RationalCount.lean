@@ -38,8 +38,10 @@ noncomputable def toR : ZList → ℝ[X]
   | [] => 0
   | c :: cs => C (c : ℝ) + X * toR cs
 
+/-- The empty list denotes `0`. -/
 @[simp] theorem toR_nil : toR [] = 0 := rfl
 
+/-- `c :: cs` denotes `c + X · cs`. -/
 @[simp] theorem toR_cons (c : Int) (cs : ZList) : toR (c :: cs) = C (c : ℝ) + X * toR cs := rfl
 
 /-- Coefficient `n` of `toR l` is entry `n` of `l`, and `0` past its end. -/
@@ -51,6 +53,7 @@ theorem coeff_toR (l : ZList) (n : ℕ) : (toR l).coeff n = ((l.getD n 0 : Int) 
     | zero => simp
     | succ n => rw [toR_cons, coeff_add, coeff_C, coeff_X_mul, ih]; simp
 
+/-- Trimming trailing zeros keeps the polynomial. -/
 theorem toR_trim (l : ZList) : toR (trim l) = toR l := by
   induction l with
   | nil => rfl
@@ -64,6 +67,7 @@ theorem toR_trim (l : ZList) : toR (trim l) = toR l := by
       simp
     · rw [toR_cons, toR_cons, ih]
 
+/-- `addR` is the sum. -/
 theorem toR_addR : ∀ p q : ZList, toR (addR p q) = toR p + toR q
   | [], q => by simp [addR]
   | _ :: _, [] => by simp [addR]
@@ -73,6 +77,7 @@ theorem toR_addR : ∀ p q : ZList, toR (addR p q) = toR p + toR q
     rw [C_add]
     ring
 
+/-- Multiplying every coefficient by `c` multiplies the polynomial by `c`. -/
 theorem toR_map_mul (c : Int) (p : ZList) : toR (p.map (c * ·)) = C (c : ℝ) * toR p := by
   induction p with
   | nil => simp
@@ -82,6 +87,7 @@ theorem toR_map_mul (c : Int) (p : ZList) : toR (p.map (c * ·)) = C (c : ℝ) *
     rw [C_mul]
     ring
 
+/-- Negating every coefficient negates the polynomial. -/
 theorem toR_map_neg (p : ZList) : toR (p.map (- ·)) = - toR p := by
   induction p with
   | nil => simp
@@ -91,12 +97,15 @@ theorem toR_map_neg (p : ZList) : toR (p.map (- ·)) = - toR p := by
     rw [C_neg]
     ring
 
+/-- `scale c` is the product by the constant `c`. -/
 theorem toR_scale (c : Int) (p : ZList) : toR (scale c p) = C (c : ℝ) * toR p := by
   rw [Hex.Coverings.ZList.scale, toR_trim, toR_map_mul]
 
+/-- `sub` is the difference. -/
 theorem toR_sub (p q : ZList) : toR (sub p q) = toR p - toR q := by
   rw [Hex.Coverings.ZList.sub, toR_trim, toR_addR, toR_map_neg, sub_eq_add_neg]
 
+/-- `mul` is the product. -/
 theorem toR_mul (p q : ZList) : toR (mul p q) = toR p * toR q := by
   rw [Hex.Coverings.ZList.mul, toR_trim]
   induction p with
@@ -116,6 +125,7 @@ private theorem toR_derivGo (k : ℕ) (l : ZList) :
     rw [C_mul, C_add, C_1]
     ring
 
+/-- `deriv` is the derivative. -/
 theorem toR_deriv (p : ZList) : toR (deriv p) = derivative (toR p) := by
   rw [Hex.Coverings.ZList.deriv, toR_trim]
   cases p with
@@ -236,6 +246,7 @@ theorem eval_of_size_le {z : ZPoly} (hz : z.size ≤ 1) (θ : ℝ) :
       exact Int.cast_zero
   rw [this, eval_C]
 
+/-- `ofZ?` accepts only polynomials of size at most one, and returns their constant. -/
 theorem ofZ?_spec {z : ZPoly} {v : Int} (h : ofZ? z = some v) : z.size ≤ 1 ∧ v = z.coeff 0 := by
   unfold ofZ? at h
   have hs : z.size = z.coeffs.toList.length := by simp [DensePoly.size]
